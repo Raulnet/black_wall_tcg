@@ -103,11 +103,31 @@ final readonly class RiftboundActionFeatures
                     // 356.2.b — la forme DÉCLARÉE de ce `play:`, quand l'offre en énumère deux
                     // (`#le-cout-est-le-total`). Lue du même endroit que la destination : l'offre,
                     // et jamais de l'identifiant découpé (`MainPhaseViewFactory` `#prefixe`).
-                    ($offer['accelerate'] ?? null) === true ? AdditionalCost::Accelerate : null,
+                    //
+                    // La clef balayée est le VOCABULAIRE des coûts et jamais un littéral : l'offre
+                    // pose `$action[$declared->value] = true` (`RiftboundTurnActions`
+                    // `#une-action-par-forme`), donc un coût de plus se lit ici sans une ligne.
+                    self::declaredIn($offer),
                 );
         }
 
         return $features;
+    }
+
+    /**
+     * **356.2.b — le coût additionnel que CETTE entrée d'offre déclare**, ou `null` pour la forme nue.
+     *
+     * @param array<string, mixed> $offer
+     */
+    private static function declaredIn(array $offer): ?AdditionalCost
+    {
+        foreach (AdditionalCost::cases() as $cost) {
+            if (($offer[$cost->value] ?? null) === true) {
+                return $cost;
+            }
+        }
+
+        return null;
     }
 
     /**

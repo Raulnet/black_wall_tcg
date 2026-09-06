@@ -51,15 +51,22 @@ final class RiftboundAdditionalCostShapeTest extends TestCase
     private const CORPUS = __DIR__.'/../../../../../src/Plugin/Riftbound/Resources/Knowledge/CardAst';
 
     /**
-     * **Les SEIZE lignes que le corpus écrit, et leur somme est 55** — le compte exact des cartes
-     * que `unsupported_ability: additional_cost` portait sous un seul mot.
+     * **Les SEIZE lignes que le corpus écrit, et leur somme est 37** — remesurée le 2026-09-06.
      *
-     * Mesuré le 2026-08-29 sur les 1 180 artefacts, **remesuré le 2026-09-04** : la task-63 fait
-     * cesser `[Weaponmaster]` (821) d'être un refus de mot-clef, donc une carte qui tombait plus
-     * tôt tombe désormais ici — `additional_cost:optional:resource` passe de 9 à 10. Aucun travail
-     * de cette tranche n'a changé, c'est l'obstacle **précédent** qui a disparu. Chaque clef dit **un** travail : déclarer un
-     * coût optionnel (356.2.b), appliquer un coût obligatoire (356.2.a.1), exécuter la conséquence
-     * d'une décision (356.4.f.1), ou répéter l'effet (820.1.d).
+     * Chaque clef dit **un** travail : déclarer un coût optionnel (356.2.b), appliquer un coût
+     * obligatoire (356.2.a.1), exécuter la conséquence d'une décision (356.4.f.1), ou répéter
+     * l'effet (820.1.d).
+     *
+     * <a id="la-somme-a-baisse"></a>
+     * **LA SOMME EST PASSÉE DE 55 À 37, et c'est le RÉSULTAT de la task-82** : `[Repeat]` (820) se
+     * lit, donc `additional_cost:repeat` — **19** cartes le 2026-09-04 — n'est plus rendu par
+     * personne. Ce que la ligne devient est la somme close que le dossier publie : **5** cartes
+     * compilent, **13** tombent sur un motif qui était **au-dessus** de leur coût additionnel, et
+     * **1** garde un refus nommé (`:repeat:discard`, un coût non standard de la 357.2 —
+     * `Square Up`, unl-017-219). Un compte daté se **remesure**, il ne se supprime pas.
+     *
+     * Le nombre de LIGNES, lui, ne bouge pas : `additional_cost:repeat` a cédé la place à
+     * `additional_cost:repeat:discard`, la forme du coût prenant celle du mot-clef.
      */
     private const SHAPES = [
         'additional_cost:applies_to_other' => 1,
@@ -76,7 +83,7 @@ final class RiftboundAdditionalCostShapeTest extends TestCase
         'additional_cost:optional:spend_buff:waive_own_cost' => 2,
         'additional_cost:optional:xp' => 2,
         'additional_cost:optional:xp:cost_modifier' => 2,
-        'additional_cost:repeat' => 19,
+        'additional_cost:repeat:discard' => 1,
         'additional_cost:repeat:instances' => 1,
     ];
 
@@ -113,7 +120,7 @@ final class RiftboundAdditionalCostShapeTest extends TestCase
 
         // La somme d'abord : c'est elle qui dit qu'aucune carte n'a été perdue en chemin, et une
         // ligne qui manquerait la ferait tomber avant que le tableau ne dise laquelle.
-        self::assertSame(55, array_sum($counts), 'rule 356.2 : la somme des lignes nommées est le compte d’avant');
+        self::assertSame(37, array_sum($counts), 'rule 356.2 : la somme des lignes nommées est le compte du jour');
         self::assertSame(self::SHAPES, $counts, 'rule 356.2 : chaque forme du corpus porte son nom');
     }
 
@@ -139,18 +146,22 @@ final class RiftboundAdditionalCostShapeTest extends TestCase
 
     /**
      * <a id="tranche-3-sans-carte"></a>
-     * **AUCUNE carte du corpus n'entre par cette tranche, et c'est MESURÉ.**
+     * **CE QUI PORTE ENCORE CE MOTIF EST REFUSÉ, les 37 sans exception** — le garde qui empêche une
+     * carte d'être offerte en promettant un surcoût que rien ne paierait.
      *
-     * Les quatre points du cadrage — un optionnel en ressources, `[Repeat]`, un optionnel en
-     * `discard`, un obligatoire à cible — valent **zéro** carte chacun, et le fichier le tient par
-     * ce qu'un joueur verrait : les cinquante-cinq restent refusées.
+     * **⚠️ IL S'APPELAIT `test_not_one_of_the_fifty_four_becomes_executable` ET IL A ROUGI** : la
+     * task-42 tranche 3 datait son zéro (« *les quatre points du cadrage valent zéro carte
+     * chacun* »), et la task-82 en a ouvert un — `[Repeat]` (820), dont le montant vient de la
+     * carte et dont la conséquence est une **répétition** que le compilateur écrit. Les cartes
+     * entrées ne sont donc plus comptées ici : ce qui reste est ce qui reste refusé, et le
+     * `#la-somme-a-baisse` ci-dessus dit où sont parties les autres.
      *
-     * Ce que la mesure a montré et qu'aucune lecture n'aurait dit : la forme que le mécanisme de la
-     * tranche 1 porte **verbatim** — un coût optionnel en ressources déclaré à l'étape 2 — a **onze**
-     * occupants au corpus et **aucun** dont ce soit le seul obstacle. Détail :
-     * `.agent/mesures.md#la-356-2-na-aucun-occupant`.
+     * Ce que la mesure de 2026-08-29 avait montré tient toujours pour les non-`[Repeat]` : la
+     * forme que le mécanisme d'`[Accelerate]` porte **verbatim** — un coût optionnel en ressources
+     * déclaré à l'étape 2 — a **dix** occupants au corpus et **aucun** dont ce soit le seul
+     * obstacle. Détail : `.agent/mesures.md#la-356-2-na-aucun-occupant`.
      */
-    public function test_not_one_of_the_fifty_four_becomes_executable(): void
+    public function test_not_one_of_the_thirty_seven_becomes_executable(): void
     {
         $this->skipWithoutCorpus();
 
@@ -171,7 +182,7 @@ final class RiftboundAdditionalCostShapeTest extends TestCase
             ++$refused;
         }
 
-        self::assertSame(55, $refused, 'la tranche 3 de la task-42 n’ouvre aucune carte');
+        self::assertSame(37, $refused, 'les 37 qui restent refusées sous ce motif le sont toutes');
     }
 
     /**

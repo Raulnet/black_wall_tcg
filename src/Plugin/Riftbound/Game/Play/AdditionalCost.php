@@ -77,43 +77,42 @@ use App\Plugin\Riftbound\Game\Chain\ChainItem;
  * ailleurs — donc aucune carte ne change de camp pour ce motif.
  *
  * <a id="un-seul-cas"></a>
- * ## Pourquoi il n'y a toujours QU'UN cas, mesuré le 2026-08-29 (task-42, tranche 3)
+ * ## Il y a DEUX cas, et ce qui reste dehors est nommé — remesuré le 2026-09-06 (task-82)
  *
  * Le corpus écrit **55 nœuds** de la 356.2 sur 55 cartes — 47 en capacité de sorte
- * `additional_cost`, 8 dans le champ `additionalCost` d'un `spell_effect` — et **54 cartes** sont
- * refusées sous ce motif (la 55e, `Akshan, Mischievous`, bute plus tôt sur `[Weaponmaster]`).
- * Chacune porte désormais son nom ({@see \App\Plugin\Riftbound\Service\GameSetup\AdditionalCostShape}),
- * et **aucune n'entre** — ce qui n'est pas une prudence mais un résultat :
+ * `additional_cost`, 8 dans le champ `additionalCost` d'un `spell_effect`. Chacune porte son nom
+ * ({@see \App\Plugin\Riftbound\Service\GameSetup\AdditionalCostShape}), et ce que chaque
+ * famille attend est un travail distinct :
  *
- * | Ce que la tranche 3 visait | Corpus | Ce qui bloque, mesuré |
+ * | Forme | Corpus | État |
  * |---|---|---|
- * | un optionnel en **ressources**, déclaré à l'étape 2 | 11 (+4 en XP) | son montant est écrit sur la CARTE (`#le-montant-vient-de-la-regle`) |
- * | **`[Repeat]`** (820) | 20 | la 820.1.d.1 exécute l'effet une fois DE PLUS, et la 820.2.a lui donne sa PROPRE salve de choix |
+ * | **`[Accelerate]`** (805) | 39 | **écrit** — son montant vient de la règle |
+ * | **`[Repeat]`** (820), une instance à coût de ressource | 19 | **écrit** — son montant vient de la carte (`#qui-ecrit-le-montant`) |
+ * | **`[Repeat]`** à coût NON standard (`discard`, 357.2) | 1 | un coût qui pose une QUESTION à l'étape 2 |
+ * | plusieurs `[Repeat]` sur une carte (820.3) | 1 | l'offre cesserait d'être une liste de formes pour devenir une liste de **combinaisons** (`RiftboundPlayableCard` `#au-plus-un`) |
+ * | un optionnel en **ressources** hors mot-clef | 11 (+4 en XP) | il n'a pas de mot-clef qui le nomme, donc rien ne dit à l'offre qu'une carte le porte |
  * | un optionnel en `discard`, `kill`, `exhaust`, `spend_buff` | 15 | un coût qui **pose une question** à l'étape 2 (357.2) |
  * | un **obligatoire** (356.2.a.1) | 4 | tous les quatre sont un `kill` qui **cible** |
  *
- * **La carte la plus proche est `Clockwork Keeper`** (ogn-044-298), celle que la 356.4.f.1 prend
- * elle-même en exemple : « *As you play me, you may pay [Calm] as an additional cost. If you do,
- * draw 1* ». C'est la **seule** du corpus dont le coût soit une ressource que la 163 compte, sans
- * cible et sans rien d'autre — et il lui manque exactement les deux moitiés que cette tranche n'a
- * pas écrites, le montant lu sur la carte et la conséquence exécutée à la résolution.
- *
- * **Pour les autres, la conséquence n'y change rien** : la 356.4.f.1 n'est atteinte que si le coût
- * a pu être déclaré, donc les nœuds à conséquence sont bloqués par leur coût avant de l'être par
- * elle.
+ * **La carte la plus proche du prochain chantier est `Clockwork Keeper`** (ogn-044-298), celle que
+ * la 356.4.f.1 prend elle-même en exemple : « *As you play me, you may pay [Calm] as an additional
+ * cost. If you do, draw 1* ». C'est la **seule** du corpus dont le coût soit une ressource que la
+ * 163 compte, sans cible et sans rien d'autre — et ce qui lui manque n'est plus le montant mais la
+ * **conséquence**, exécutée à la résolution : là où un `[Repeat]` répète ce que la carte fait déjà,
+ * elle ajoute une instruction que le compilateur devrait poser.
  *
  * <a id="le-montant-vient-de-la-regle"></a>
- * ## Ce qui sépare `[Accelerate]` de tout le reste : QUI écrit le montant
+ * ## Ce qui sépare `[Accelerate]` de `[Repeat]` : QUI écrit le montant
  *
- * `appliedTo()` vit sous `Game/`, qui ne lit pas le corpus (§7.3), et il le peut parce que la
- * 805.1.a écrit `[1][C]` **dans la règle**. Les 54 autres écrivent leur montant sur la carte —
- * `[Repeat] [2]`, « *you may pay [Body] as an additional cost* » —, donc leur surcoût devrait
- * arriver **en argument** comme celui de `[Deflect]` (`PlayCard::complete()` `$deflectSurcharge`,
- * « *la Deflect Value est imprimée sur la carte visée, donc du corpus* »).
+ * `appliedTo()` vit sous `Game/`, qui ne lit pas le corpus (§7.3), et il le peut pour
+ * `[Accelerate]` parce que la 805.1.a écrit `[1][C]` **dans la règle**. Tout le reste écrit son
+ * montant sur la carte — `[Repeat] [2]`, « *you may pay [Body] as an additional cost* » —, donc le
+ * surcoût **arrive en argument** comme celui de `[Deflect]` (`PlayCard::complete()`
+ * `$deflectSurcharge`, « *la Deflect Value est imprimée sur la carte visée, donc du corpus* »).
  *
- * C'est la voie, et elle est nommée plutôt qu'ouverte : ajouter un cas dont `appliedTo()` ne saurait
- * pas rendre le montant produirait un coût **offert et impayable**, c'est-à-dire la machinerie sans
- * entrée que la task-04 a écrite puis retirée une fois.
+ * C'était « la voie » et c'est désormais le chemin : `$written` traverse `totalOn()` puis
+ * `appliedTo()`, et `writtenOnTheCard()` dit lequel des deux cas le lit. Un cas dont personne ne
+ * fournirait le montant **lève** plutôt que de chiffrer une pose gratuite.
  *
  * @see PlayCard::begin()    l'étape 2 qui inscrit la déclaration
  * @see PlayCard::complete() l'étape 3 qui l'additionne, puis l'étape 4 qui la paie
@@ -130,11 +129,79 @@ enum AdditionalCost: string
      */
     case Accelerate = 'accelerate';
 
+    /**
+     * <a id="repeat"></a>
+     * **820 — `[Repeat] [coût]`, payer pour exécuter l'effet UNE FOIS DE PLUS.**
+     *
+     * ```
+     * 820.1.     Repeat is an Optional Additional Cost keyword.
+     * 820.1.b.   … a player may pay to execute the effect of their spells and abilities a second
+     *            time.
+     * 820.1.c.1. The Cost is an Additional Cost to be paid during the steps of playing the spell
+     *            or ability.
+     * 820.1.d.   … "You may pay [Cost] as an additional cost as you play this. If you do, execute
+     *            the instructions of this chain item one additional time during resolution."
+     * ```
+     *
+     * **Il est à `[Accelerate]` ce que la 356.2.b est à elle-même, à UN écart près** — celui que la
+     * task-42 tranche 3 avait nommé et laissé ouvert : **QUI écrit le montant**. La 805.1.a écrit
+     * `[1][C]` dans la RÈGLE, donc `appliedTo()` peut l'additionner sans rien lire ; la 820.1.c
+     * laisse le montant à la CARTE (`[Repeat] [2]`, `[Repeat] [Chaos]`), donc il arrive **en
+     * argument**, exactement comme la Deflect Value (`PlayCard::complete()` `$deflectSurcharge`).
+     * C'est la voie que `#le-montant-vient-de-la-regle` décrivait, et rien d'autre n'a changé.
+     *
+     * **Ce qu'il fait n'est PAS une entrée en jeu mais une RÉPÉTITION** (820.1.d) : `entersReady()`
+     * répond `false`, et ce que « payé » produit est lu par le **compilateur**, qui concatène les
+     * instructions de l'item (`RiftboundEffectCompiler` `#repeat-paye`). C'est ce qui donne
+     * gratuitement la salve de choix de la 820.2.a — les rangs sont dédoublés, donc `target:{rang}`
+     * demande naturellement une seconde cible et `mode:{rang}` un second mode.
+     *
+     * **Il n'est PAS réservé aux unités**, à la différence d'`[Accelerate]` (805.1) : les 20 nœuds
+     * du corpus sont sur des sorts comme sur des permanents, donc `play:{instance}:repeat` existe
+     * **sans** Location (`RiftboundTurnActions::playActionId()`).
+     */
+    case Repeat = 'repeat';
+
     /** La règle qui décrit ce surcoût — celle qu'un refus cite. */
     public function rule(): string
     {
         return match ($this) {
             self::Accelerate => '805.1.a',
+            self::Repeat => '820.1.c.1',
+        };
+    }
+
+    /**
+     * <a id="qui-ecrit-le-montant"></a>
+     * **Le montant de ce surcoût est-il écrit sur la CARTE plutôt que dans la règle ?**
+     *
+     * L'écart que la task-42 tranche 3 avait nommé sans l'ouvrir, devenu un prédicat parce qu'il
+     * décide de deux choses : qui doit fournir `$written` à `appliedTo()`, et ce qu'un `null` y
+     * signifie. `false` pour `[Accelerate]` (805.1.a écrit `[1][C]`), `true` pour `[Repeat]`
+     * (820.1.c laisse le montant à la carte).
+     */
+    public function writtenOnTheCard(): bool
+    {
+        return match ($this) {
+            self::Accelerate => false,
+            self::Repeat => true,
+        };
+    }
+
+    /**
+     * **805.1 — ce surcoût n'est-il déclarable que par une UNITÉ ?**
+     *
+     * « *Accelerate is a Unit ability* » le dit pour le premier ; la 820 ne dit rien de tel, et le
+     * corpus le confirme — les 20 nœuds `[Repeat]` sont majoritairement des **sorts**. Le prédicat
+     * existe parce que deux passages en tirent une conséquence : l'offre, qui ne l'énumère pas sur
+     * une carte de la mauvaise sorte, et l'identifiant d'action, dont la forme change selon qu'une
+     * Location existe ou non.
+     */
+    public function unitsOnly(): bool
+    {
+        return match ($this) {
+            self::Accelerate => true,
+            self::Repeat => false,
         };
     }
 
@@ -157,6 +224,8 @@ enum AdditionalCost: string
     {
         return match ($this) {
             self::Accelerate => true,
+            // 820.1 — « *Repeat is an **Optional** Additional Cost keyword* ».
+            self::Repeat => true,
         };
     }
 
@@ -182,6 +251,10 @@ enum AdditionalCost: string
     {
         return match ($this) {
             self::Accelerate => true,
+            // 820.1.d — payer un `[Repeat]` fait exécuter les instructions une fois de plus, et ne
+            // touche à rien de la façon dont un permanent entre. Le `false` est un fait de la
+            // règle, pas un défaut : un `true` ferait entrer prête une unité que la 359.2.c épuise.
+            self::Repeat => false,
         };
     }
 
@@ -216,13 +289,43 @@ enum AdditionalCost: string
      * **Aucune des deux n'a d'occupant au corpus** : les 39 cartes à `[Accelerate]` sont des unités
      * à **exactement un** domaine, mesuré et non supposé.
      */
-    public function appliedTo(CardCost $printed): CardCost
+    public function appliedTo(CardCost $printed, ?CardCost $written = null): CardCost
     {
         return match ($this) {
             // 805.1.a — « *pay [1][C]* » : un Energy générique (163.1) et un Power (163.2). Le
             // montant est celui de la RÈGLE et pas d'une colonne, donc il est écrit ici et non lu.
             self::Accelerate => new CardCost($printed->energy + 1, $printed->power + 1, $printed->domains),
+            // 820.1.c — le montant est celui de la CARTE (`#repeat`), donc il ARRIVE. Un appelant
+            // qui ne le fournirait pas chiffrerait une pose gratuite : bruyant plutôt que muet,
+            // la stance de `EffectExecutor` `#suspendre`.
+            self::Repeat => self::plus($printed, $written ?? throw new \LogicException(
+                'Rule 820.1.c: the Repeat cost is written on the card and must be passed in.',
+            )),
         };
+    }
+
+    /**
+     * <a id="deux-domaines-ne-sont-pas-payables"></a>
+     * **La somme de deux coûts, domaines COMPRIS** — et ce qu'elle rend quand ils diffèrent.
+     *
+     * Les deux listes de domaines sont **fondues**, jamais choisies : un `[Repeat] [Chaos]` sur une
+     * carte de domaine Chaos rend un coût à un domaine, donc représentable et payable ; un
+     * `[Repeat]` d'un autre domaine que celui de sa carte rendrait un coût à **deux** domaines, que
+     * {@see CardCost::isRepresentable()} refuse déjà — « l'un OU l'autre » n'est pas exprimable, et
+     * `PaymentSolver::options()` rend alors la liste vide, donc la forme n'est pas offerte.
+     *
+     * C'est offrir **moins** que la règle, ce qui est sûr, et c'est la stance exacte des
+     * `#deux-formes-inexprimables` d'`[Accelerate]`. **Aucune carte du corpus n'y tombe** : le seul
+     * `[Repeat]` à Power du corpus (`Called Shot`, sfd-122-221) demande un Chaos sur une carte de
+     * domaine Chaos, les dix-huit autres un Energy — mesuré, pas supposé.
+     */
+    private static function plus(CardCost $printed, CardCost $written): CardCost
+    {
+        return new CardCost(
+            $printed->energy + $written->energy,
+            $printed->power + $written->power,
+            array_values(array_unique([...$printed->domains, ...$written->domains])),
+        );
     }
 
     /**
@@ -232,12 +335,12 @@ enum AdditionalCost: string
      * 356.2 autorise en toutes lettres (« *in any order* ») : additionner des Energy et des Power
      * ne dépend pas de la suite dans laquelle on le fait.
      */
-    public static function totalOn(CardCost $printed, ChainItem $item): CardCost
+    public static function totalOn(CardCost $printed, ChainItem $item, ?CardCost $written = null): CardCost
     {
         $total = $printed;
 
         foreach (self::declaredOn($item) as $cost) {
-            $total = $cost->appliedTo($total);
+            $total = $cost->appliedTo($total, $cost->writtenOnTheCard() ? $written : null);
         }
 
         return $total;

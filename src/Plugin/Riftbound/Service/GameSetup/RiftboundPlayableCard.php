@@ -66,6 +66,8 @@ final readonly class RiftboundPlayableCard
      * @param AdditionalCost|null $declared 356.2.b.1 — ce que l'item **Pending** a déclaré, ou ce
      *                                      que l'action en cours déclare (`withDeclared()`) ;
      *                                      `null` pour la forme nue
+     * @param array<string, CardCost> $additionalWritten 820.1.c — le montant que la CARTE écrit,
+     *                                      clefé par l'identifiant du coût
      */
     public function __construct(
         public string $instanceId,
@@ -84,6 +86,11 @@ final readonly class RiftboundPlayableCard
         public array $additionalCosts = [],
         public array $additionalOptions = [],
         public ?AdditionalCost $declared = null,
+        // 820.1.c — le montant que la CARTE écrit pour un coût additionnel qui en écrit un
+        // ({@see AdditionalCost} `#qui-ecrit-le-montant`), clefé par l'identifiant du coût et
+        // **absent** pour ceux dont la règle écrit le montant. Porté ici pour la raison qui y met
+        // déjà `cost` et `isReaction` : `Game/` ne lit aucun corpus (§7.3).
+        public array $additionalWritten = [],
         // 829.1.c.1 — le coût ALTERNATIF pour lequel cette carte est offerte, `null` quand c'est le
         // sien. Porté ici comme `isReaction` et `carriesAmbush` le sont, et pour la même raison :
         // `PlayCard` est une fonction pure d'un plateau et ne lit aucun corpus, donc ce que la
@@ -98,14 +105,17 @@ final readonly class RiftboundPlayableCard
      * <a id="au-plus-un"></a>
      * ## Un seul déclaré par pose aujourd'hui, et la borne est mesurée
      *
-     * `additionalOptions` est clefé par **un** identifiant de coût et non par une combinaison, ce
-     * qui est exact tant qu'une seule sorte existe : le corpus ne porte que `[Accelerate]` (805),
-     * et la 805.4 rend deux instances **redondantes**. L'offre énumère donc, par Location, la forme
-     * nue puis une forme par coût déclarable.
+     * `additionalOptions` est clefé par **un** identifiant de coût et non par une combinaison, et
+     * c'est exact sur tout le corpus, mesuré plutôt que supposé : **aucune carte ne porte à la fois
+     * `[Accelerate]` (805) et `[Repeat]` (820)** — la 805.1 réserve le premier aux unités et les 20
+     * nœuds `[Repeat]` sont ailleurs —, la 805.4 rend deux `[Accelerate]` redondants, et la seule
+     * carte à plusieurs `[Repeat]` (`Curtain Call`, unl-182-219) est refusée par son nom
+     * (`additional_cost:repeat:instances`). L'offre énumère donc, par Location, la forme nue puis
+     * une forme par coût déclarable.
      *
-     * **Le jour où un second optionnel arrivera** (tranche 3 : `[Repeat]`, les six à ressource),
-     * ce sera une liste de **combinaisons** et non deux clefs — parce qu'un joueur pourra les
-     * déclarer ensemble et que le total les additionne. La borne est ici plutôt que dans un
+     * **Le jour où une carte en portera DEUX déclarables ensemble** — la 820.3 est la voie la plus
+     * courte —, ce sera une liste de **combinaisons** et non deux clefs, parce qu'un joueur pourra
+     * les déclarer ensemble et que le total les additionne. La borne est ici plutôt que dans un
      * commentaire de l'offre, à côté de la structure qu'elle décrit.
      *
      * @return list<AdditionalCost>
@@ -141,6 +151,7 @@ final readonly class RiftboundPlayableCard
             additionalCosts: $this->additionalCosts,
             additionalOptions: $this->additionalOptions,
             declared: $declared,
+            additionalWritten: $this->additionalWritten,
             alternateCost: $this->alternateCost,
         );
     }
@@ -154,7 +165,7 @@ final readonly class RiftboundPlayableCard
      */
     public function totalCost(): CardCost
     {
-        return $this->declared?->appliedTo($this->cost) ?? $this->cost;
+        return $this->declared?->appliedTo($this->cost, $this->writtenCostFor($this->declared)) ?? $this->cost;
     }
 
     /**
@@ -182,6 +193,19 @@ final readonly class RiftboundPlayableCard
         return $declared === null
             ? $this->options
             : ($this->additionalOptions[$declared->value] ?? []);
+    }
+
+    /**
+     * **820.1.c — le montant que la CARTE écrit pour le coût DÉCLARÉ**, ou `null`.
+     *
+     * Le `null` couvre trois absences que l'appelant traite pareil, et c'est ce qui rend le
+     * prédicat d'`AdditionalCost` `#qui-ecrit-le-montant` suffisant chez lui : rien n'est déclaré,
+     * le coût déclaré écrit son montant dans la RÈGLE (`[Accelerate]`), ou la carte ne porte pas
+     * ce coût du tout — auquel cas `assertDeclaredCosts()` l'a déjà refusé.
+     */
+    public function writtenCostFor(?AdditionalCost $declared): ?CardCost
+    {
+        return $declared === null ? null : ($this->additionalWritten[$declared->value] ?? null);
     }
 
     /**
@@ -234,6 +258,7 @@ final readonly class RiftboundPlayableCard
             additionalCosts: $this->additionalCosts,
             additionalOptions: $this->additionalOptions,
             declared: $this->declared,
+            additionalWritten: $this->additionalWritten,
             alternateCost: $this->alternateCost,
         );
     }

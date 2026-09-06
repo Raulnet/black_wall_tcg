@@ -76,6 +76,11 @@ final readonly class CostResolver
      * plateau (une capacité activée, dont le coût est écrit dans son texte) : le balayage rend
      * alors le coût inchangé plutôt que d'appliquer des remises à un objet qu'il ne sait pas
      * décrire — le côté sûr, celui de `PrintedCharacteristics` `#null`.
+     *
+     * `$writtenAdditional` est le montant qu'un coût additionnel écrit sur SA CARTE (820.1.c,
+     * `AdditionalCost` `#qui-ecrit-le-montant`), `null` quand aucun de ceux que l'item a déclarés
+     * n'en écrit — c'est le cas d'`[Accelerate]`, dont la 805.1.a donne le montant. Il arrive par
+     * la même porte que la Deflect Value : `Game/` ne lit aucun corpus (§7.3).
      */
     public function totalFor(
         Boardgame $game,
@@ -84,11 +89,14 @@ final readonly class CostResolver
         ?CardInstance $played,
         ?ChainItem $item = null,
         int $anyPower = 0,
+        ?CardCost $writtenAdditional = null,
     ): CardCost {
         // 356.2 — l'existant, inchangé : les coûts additionnels déclarés puis le surcoût de la
         // cible. Les deux commutent (`CardCost::withAnyPower()` `#any-power`), et ils précèdent la
         // 356.3 parce que le règlement les numérote ainsi.
-        $total = $item === null ? $printedCost : AdditionalCost::totalOn($printedCost, $item);
+        $total = $item === null
+            ? $printedCost
+            : AdditionalCost::totalOn($printedCost, $item, $writtenAdditional);
         $total = $total->withAnyPower($anyPower);
 
         if ($played === null) {

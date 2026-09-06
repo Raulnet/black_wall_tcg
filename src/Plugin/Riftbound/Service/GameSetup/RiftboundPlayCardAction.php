@@ -2071,6 +2071,10 @@ final readonly class RiftboundPlayCardAction
             $playable->carriesAmbush,
             isNonUnitGear: $playable->isNonUnitGear(),
             deflectSurcharge: $deflect,
+            // 820.1.c — le montant que la CARTE écrit pour le coût DÉCLARÉ, lu de l'offre et jamais
+            // du corpus : c'est la même frontière que `carriesAmbush` et `isNonUnitGear` juste
+            // au-dessus ({@see \App\Plugin\Riftbound\Game\Play\AdditionalCost} `#qui-ecrit-le-montant`).
+            writtenAdditional: $playable->writtenCostFor($playable->declared),
         );
 
         // 359.2.c contre 359.2.d — la règle CITÉE suit la carte, comme la règle d'un `play:` suit

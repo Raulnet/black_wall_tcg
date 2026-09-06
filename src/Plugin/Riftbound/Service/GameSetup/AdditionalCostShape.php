@@ -4,6 +4,9 @@ declare(strict_types=1);
 
 namespace App\Plugin\Riftbound\Service\GameSetup;
 
+use App\Plugin\Riftbound\Game\Play\AdditionalCost;
+use App\Plugin\Riftbound\Game\Play\CardCost;
+
 /**
  * **La FORME d'un coût additionnel de la 356.2, nommée** — ce que le refus dit à la place du mot
  * `additional_cost`, qui comptait **54 cartes** sans jamais dire quel travail les rouvrirait.
@@ -50,6 +53,24 @@ namespace App\Plugin\Riftbound\Service\GameSetup;
  *   mais une **répétition** de tout ce que la carte fait (820.1.d.1), avec sa propre salve de choix
  *   (820.2.a). Le nommer par son mot-clef est ce qui garde sa ligne lisible : le travail est la
  *   répétition, jamais le coût, qui n'est qu'un montant de plus.
+ *
+ * <a id="repeat-se-lit"></a>
+ * ## `[Repeat]` SE LIT depuis la task-82, et `nameOf()` rend donc `null`
+ *
+ * La stance de {@see FlowShape} `#pourquoi-une-classe` : un namer rend `null` quand la forme est
+ * **lisible**, et le motif quand elle ne l'est pas. Ce qui a changé n'est pas la répétition — le
+ * compilateur la déroule par concaténation, `RiftboundEffectCompiler` `#repeat-paye` — mais le
+ * **montant**, qui traverse désormais `AdditionalCost::appliedTo()` en argument.
+ *
+ * **Deux formes restent refusées, chacune par son nom et chacune mesurée** :
+ *
+ * | Forme | Corpus | Le nom rendu | Ce qu'il faudrait |
+ * |---|---|---|---|
+ * | plusieurs instances (820.3) | 1 (`Curtain Call`, unl-182-219) | `:repeat:instances` | une offre en **combinaisons** et non en formes (`RiftboundPlayableCard` `#au-plus-un`) |
+ * | un coût NON standard (357.2) | 1 (`Square Up`, unl-017-219 — `discard`) | `:repeat:{coût}` | une **question** posée à l'étape 2, ce qu'aucun coût additionnel ne sait faire |
+ *
+ * Les **18 autres** demandent une ressource que la 163 compte, donc un `CardCost` — le seul
+ * vocabulaire de coût que `Game/` sache additionner.
  */
 final class AdditionalCostShape
 {
@@ -57,11 +78,12 @@ final class AdditionalCostShape
     private const PREFIX = 'additional_cost';
 
     /**
-     * **Le motif de refus de CE nœud**, dans le vocabulaire d'`EffectCompilationRefusal`.
+     * **Le motif de refus de CE nœud**, dans le vocabulaire d'`EffectCompilationRefusal`, ou `null`
+     * quand la forme est **lisible** (`#repeat-se-lit`).
      *
      * @param array<string, mixed> $node le nœud `additional_cost` de l'artefact
      */
-    public static function nameOf(array $node): string
+    public static function nameOf(array $node): ?string
     {
         // 356.2.a.1 / 356.4.a — « *on the card being played **or another card*** ». Un coût que
         // cette carte impose aux AUTRES n'est pas son coût : c'est une passive (363), et la 356.2
@@ -70,13 +92,20 @@ final class AdditionalCostShape
             return self::PREFIX.':applies_to_other';
         }
 
-        if (($node['keywordId'] ?? null) === 'repeat') {
+        if (($node['keywordId'] ?? null) === AdditionalCost::Repeat->value) {
             // 820.1.c.2 / 820.3 — « *each Cost may be paid or not paid individually* ». Trois
             // instances font huit combinaisons, ce que `RiftboundPlayableCard` `#au-plus-un` nomme
             // déjà comme le jour où l'offre cessera d'être une liste de formes.
-            return count(self::choicesOf($node)) > 1
-                ? self::PREFIX.':repeat:instances'
-                : self::PREFIX.':repeat';
+            if (count(self::choicesOf($node)) > 1) {
+                return self::PREFIX.':repeat:instances';
+            }
+
+            // 356.7 — une seule instance, et il reste à savoir si son coût est une RESSOURCE. Le
+            // verdict est celui de `repeatCostOf()` et jamais une seconde lecture du nœud : le
+            // refus et le montant doivent nommer la même forme (`#jamais-deux-listes`).
+            return self::repeatCostOf($node) === null
+                ? self::PREFIX.':repeat:'.self::costOf($node)
+                : null;
         }
 
         $obligation = ($node['optional'] ?? true) === false ? 'mandatory' : 'optional';
@@ -84,6 +113,70 @@ final class AdditionalCostShape
 
         return self::PREFIX.':'.$obligation.':'.self::costOf($node)
             .($consequence === null ? '' : ':'.$consequence);
+    }
+
+    /**
+     * <a id="le-montant-repeat"></a>
+     * **820.1.c — le montant qu'un `[Repeat]` écrit sur SA carte**, ou `null` quand ce moteur ne
+     * sait pas le chiffrer.
+     *
+     * ```
+     * 820.1.c.   Repeat has a Cost.
+     * 820.1.c.3. Each Repeat Cost can be paid only a single time.
+     * 356.7.     Costs may be Energy costs, Power costs, or non-standard costs.
+     * ```
+     *
+     * **Le seul vocabulaire rendu est un `CardCost`**, c'est-à-dire les deux ressources que la 163
+     * compte : un coût non standard (357.2) rend `null`, et `nameOf()` en fait un refus nommé. Le
+     * domaine voyage avec le Power — un `[Repeat] [Chaos]` sur une carte d'un AUTRE domaine rendra
+     * un total à deux domaines, que `CardCost::isRepresentable()` refuse déjà
+     * ({@see AdditionalCost} `#deux-domaines-ne-sont-pas-payables`).
+     *
+     * **Une instance et une seule** : la 820.3 laisse une carte en porter plusieurs, et l'offre ne
+     * sait pas encore énumérer des combinaisons — `nameOf()` la refuse avant d'arriver ici.
+     *
+     * @param array<string, mixed> $node le nœud `additional_cost` de l'artefact
+     */
+    public static function repeatCostOf(array $node): ?CardCost
+    {
+        if (($node['keywordId'] ?? null) !== AdditionalCost::Repeat->value || count(self::choicesOf($node)) !== 1) {
+            return null;
+        }
+
+        $energy = 0;
+        $power = 0;
+        $domains = [];
+
+        foreach (self::partsOf($node) as $part) {
+            $amount = is_int($part['amount'] ?? null) ? $part['amount'] : null;
+            $domain = is_string($part['domain'] ?? null) ? $part['domain'] : null;
+
+            if (($part['kind'] ?? null) !== 'resource' || $amount === null || $amount < 0) {
+                return null;
+            }
+
+            // 163.1 — l'Energy est générique et ne porte aucun domaine ; un artefact qui lui en
+            // donnerait un dirait une ressource que `CardCost` ne sait pas représenter.
+            if (($part['resource'] ?? null) === 'energy' && $domain === null) {
+                $energy += $amount;
+
+                continue;
+            }
+
+            // 163.2 — un Power SANS domaine est un `[A]` (135.2.e.5), que `PaymentSolver` n'a aucun
+            // producteur pour payer : refusé par son nom plutôt qu'offert impayable.
+            if (($part['resource'] ?? null) !== 'power' || $domain === null) {
+                return null;
+            }
+
+            $power += $amount;
+
+            if (!in_array($domain, $domains, true)) {
+                $domains[] = $domain;
+            }
+        }
+
+        return new CardCost($energy, $power, $domains);
     }
 
     /**

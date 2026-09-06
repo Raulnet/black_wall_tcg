@@ -624,15 +624,15 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         'sfd-100-221', 'sfd-102-221', 'sfd-108-221', 'sfd-113-221', 'sfd-113a-221', 'sfd-115-221', 'sfd-118-221',
         'sfd-124-221', 'sfd-127-221', 'sfd-130-221', 'sfd-133-221', 'sfd-134-221', 'sfd-152-221', 'sfd-153-221',
         'sfd-155-221', 'sfd-156-221', 'sfd-161-221', 'sfd-229-221', 'unl-002-219', 'unl-003-219', 'unl-006-219',
-        'unl-011-219', 'unl-019-219', 'unl-036-219', 'unl-039-219', 'unl-062-219', 'unl-065-219', 'unl-067-219',
-        'unl-068-219', 'unl-075-219', 'unl-084-219', 'unl-085-219', 'unl-091-219', 'unl-092-219', 'unl-093-219',
-        'unl-094-219', 'unl-096-219', 'unl-098-219', 'unl-099-219', 'unl-100-219', 'unl-102-219', 'unl-109-219',
-        'unl-123-219', 'unl-126-219', 'unl-127-219', 'unl-129-219', 'unl-153-219', 'unl-158-219', 'unl-161-219',
-        'unl-162-219', 'unl-220-219', 'unl-222-219', 'unl-223-219', 'unl-224-219', 'unl-225-219', 'ven-011-166',
-        'ven-014-166', 'ven-026-166', 'ven-027-166', 'ven-028-166', 'ven-043-166', 'ven-047-166', 'ven-048-166',
-        'ven-049-166', 'ven-056-166', 'ven-057-166', 'ven-064-166', 'ven-071-166', 'ven-073-166', 'ven-084-166',
-        'ven-084a-166', 'ven-093-166', 'ven-094-166', 'ven-118-166', 'ven-122-166', 'ven-123-166', 'ven-128-166',
-        'ven-176-166', 'ven-sp1-006',
+        'unl-011-219', 'unl-019-219', 'unl-036-219', 'unl-039-219', 'unl-061-219', 'unl-062-219', 'unl-065-219',
+        'unl-067-219', 'unl-068-219', 'unl-075-219', 'unl-084-219', 'unl-085-219', 'unl-091-219', 'unl-092-219',
+        'unl-093-219', 'unl-094-219', 'unl-096-219', 'unl-098-219', 'unl-099-219', 'unl-100-219', 'unl-102-219',
+        'unl-109-219', 'unl-123-219', 'unl-126-219', 'unl-127-219', 'unl-129-219', 'unl-153-219', 'unl-158-219',
+        'unl-161-219', 'unl-162-219', 'unl-220-219', 'unl-222-219', 'unl-223-219', 'unl-224-219', 'unl-225-219',
+        'ven-011-166', 'ven-014-166', 'ven-026-166', 'ven-027-166', 'ven-028-166', 'ven-043-166', 'ven-047-166',
+        'ven-048-166', 'ven-049-166', 'ven-056-166', 'ven-057-166', 'ven-064-166', 'ven-071-166', 'ven-073-166',
+        'ven-084-166', 'ven-084a-166', 'ven-093-166', 'ven-094-166', 'ven-118-166', 'ven-122-166', 'ven-123-166',
+        'ven-128-166', 'ven-176-166', 'ven-sp1-006',
     ];
 
     /**
@@ -726,22 +726,22 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         'ogn-117a-298', 'ogn-120-298', 'ogn-124-298', 'ogn-130-298', 'ogn-135-298', 'ogn-139-298', 'ogn-142-298',
         'ogn-168-298', 'ogn-171-298', 'ogn-175-298', 'ogn-182-298', 'ogn-185-298', 'ogn-191-298', 'ogn-197-298',
         'ogn-197a-298', 'ogn-210-298', 'ogn-215-298', 'ogn-219-298', 'ogs-003-024', 'ogs-006-024', 'ogs-022-024',
-        'sfd-007-221', 'sfd-008-221', 'sfd-009-221', 'sfd-016-221', 'sfd-020-221', 'sfd-020a-221', 'sfd-030-221',
-        'sfd-033-221', 'sfd-037-221', 'sfd-042-221', 'sfd-048-221', 'sfd-051-221', 'sfd-063-221', 'sfd-064-221',
-        'sfd-069-221', 'sfd-070-221', 'sfd-073-221', 'sfd-086-221', 'sfd-087-221', 'sfd-092-221', 'sfd-095-221',
-        'sfd-096-221', 'sfd-099-221', 'sfd-100-221', 'sfd-102-221', 'sfd-108-221', 'sfd-113-221', 'sfd-113a-221',
-        'sfd-115-221', 'sfd-118-221', 'sfd-124-221', 'sfd-127-221', 'sfd-130-221', 'sfd-133-221', 'sfd-134-221',
-        'sfd-152-221', 'sfd-153-221', 'sfd-155-221', 'sfd-156-221', 'sfd-161-221', 'sfd-229-221', 'unl-002-219',
-        'unl-003-219', 'unl-006-219', 'unl-011-219', 'unl-019-219', 'unl-036-219', 'unl-039-219', 'unl-062-219',
-        'unl-063-219', 'unl-065-219', 'unl-066-219', 'unl-067-219', 'unl-068-219', 'unl-075-219', 'unl-084-219',
-        'unl-085-219', 'unl-091-219', 'unl-092-219', 'unl-093-219', 'unl-094-219', 'unl-096-219', 'unl-098-219',
-        'unl-099-219', 'unl-100-219', 'unl-102-219', 'unl-109-219', 'unl-123-219', 'unl-126-219', 'unl-127-219',
-        'unl-129-219', 'unl-153-219', 'unl-158-219', 'unl-161-219', 'unl-162-219', 'unl-220-219', 'unl-222-219',
-        'unl-223-219', 'unl-224-219', 'unl-225-219', 'ven-011-166', 'ven-014-166', 'ven-026-166', 'ven-027-166',
-        'ven-028-166', 'ven-043-166', 'ven-047-166', 'ven-048-166', 'ven-049-166', 'ven-052-166', 'ven-056-166',
-        'ven-057-166', 'ven-064-166', 'ven-071-166', 'ven-073-166', 'ven-081-166', 'ven-084-166', 'ven-084a-166',
-        'ven-093-166', 'ven-094-166', 'ven-118-166', 'ven-122-166', 'ven-123-166', 'ven-128-166', 'ven-176-166',
-        'ven-sp1-006',
+        'sfd-003-221', 'sfd-007-221', 'sfd-008-221', 'sfd-009-221', 'sfd-016-221', 'sfd-020-221', 'sfd-020a-221',
+        'sfd-030-221', 'sfd-033-221', 'sfd-034-221', 'sfd-037-221', 'sfd-042-221', 'sfd-048-221', 'sfd-051-221',
+        'sfd-063-221', 'sfd-064-221', 'sfd-066-221', 'sfd-069-221', 'sfd-070-221', 'sfd-073-221', 'sfd-086-221',
+        'sfd-087-221', 'sfd-092-221', 'sfd-095-221', 'sfd-096-221', 'sfd-099-221', 'sfd-100-221', 'sfd-102-221',
+        'sfd-108-221', 'sfd-113-221', 'sfd-113a-221', 'sfd-115-221', 'sfd-118-221', 'sfd-124-221', 'sfd-127-221',
+        'sfd-130-221', 'sfd-133-221', 'sfd-134-221', 'sfd-152-221', 'sfd-153-221', 'sfd-155-221', 'sfd-156-221',
+        'sfd-161-221', 'sfd-229-221', 'unl-002-219', 'unl-003-219', 'unl-006-219', 'unl-009-219', 'unl-011-219',
+        'unl-019-219', 'unl-036-219', 'unl-039-219', 'unl-061-219', 'unl-062-219', 'unl-063-219', 'unl-065-219',
+        'unl-066-219', 'unl-067-219', 'unl-068-219', 'unl-075-219', 'unl-084-219', 'unl-085-219', 'unl-091-219',
+        'unl-092-219', 'unl-093-219', 'unl-094-219', 'unl-096-219', 'unl-098-219', 'unl-099-219', 'unl-100-219',
+        'unl-102-219', 'unl-109-219', 'unl-123-219', 'unl-126-219', 'unl-127-219', 'unl-129-219', 'unl-153-219',
+        'unl-158-219', 'unl-161-219', 'unl-162-219', 'unl-220-219', 'unl-222-219', 'unl-223-219', 'unl-224-219',
+        'unl-225-219', 'ven-011-166', 'ven-014-166', 'ven-026-166', 'ven-027-166', 'ven-028-166', 'ven-043-166',
+        'ven-047-166', 'ven-048-166', 'ven-049-166', 'ven-052-166', 'ven-056-166', 'ven-057-166', 'ven-064-166',
+        'ven-071-166', 'ven-073-166', 'ven-081-166', 'ven-084-166', 'ven-084a-166', 'ven-093-166', 'ven-094-166',
+        'ven-118-166', 'ven-122-166', 'ven-123-166', 'ven-128-166', 'ven-176-166', 'ven-sp1-006',
     ];
 
     /**
@@ -794,11 +794,20 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         'ogn-168-298',
         'ogs-003-024',   // Incinerate — `deal_damage`
         'ogs-022-024',   // Final Spark — `deal_damage`
+        'sfd-003-221',   // Blood Rush — `grant_keyword` [Assault]
+        'sfd-034-221',   // Feral Strength — `modifier` +2
+        'sfd-066-221',   // Frigid Touch — `modifier` -1
         'sfd-070-221',   // Wages of Pain — `create_token` puis `deal_damage`, task-55
+        'unl-009-219',   // Upstage Comedy — `ready`, task-82 T2
         'unl-063-219',   // task-61 T3 — `predict` compile (436.1 / 817)
         'unl-066-219',   // Moonlight Affliction — `modifier` -1
         'ven-052-166',   // Mesmerize — `choice` : `return` OU `modifier` -2, task-58
         'ven-081-166',
+        // 820 (task-82 T2) — les QUATRE sorts à `[Repeat]` qui ciblent (`sfd-003-221`,
+        // `sfd-034-221`, `sfd-066-221`, `unl-009-219`). Leur mot-clef ne les faisait pas refuser
+        // pour ce qu'elles EXÉCUTENT mais pour ce qu'elles COÛTENT, donc elles entrent avec leur
+        // forme NUE ; ce que le coût déclaré ajoute est une seconde cible au rang dédoublé
+        // (820.2.a), qui ne change pas cette liste-ci.
         // (355.3) ciblent, donc `satisfiable()` `#par-mode` l'admet dès qu'un des deux a une
         // `GrantableKeyword` à part (815, l'assignation des dégâts) et cesse de refuser la carte.
         // `ogn-046-298` En Garde REVIENT avec la task-35 : le `conditional` que la task-27 avait
@@ -1701,7 +1710,11 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
             // le corpus n'écrit plus, et la carte ENTRE (`effectFree`, 227 → 228).
             'optional:return' => 5,
             // **+2 le 2026-09-05 (task-71 T3)**, même mouvement lu sur le sujet.
-            'optional:reveal' => 5,
+            // **+1 le 2026-09-06 (task-82 T2)** : `Explosive Entrance` (unl-032-219) passait son
+            // `[Repeat]` à `additional_cost:repeat`, un obstacle plus haut ; le mot-clef se lit
+            // désormais (820), donc la carte retombe sur son « *you may reveal* », le premier
+            // obstacle suivant. Le même mouvement une treizième fois.
+            'optional:reveal' => 6,
             // **+1 le 2026-09-05 (task-70)** : `Zenith Blade` (ogn-262-298) n'est plus refusée sur
             // `unsupported_effect: stun`, donc elle retombe sur son « *you may move a friendly
             // unit* », le premier obstacle suivant. Le même mouvement une huitième fois, et c'est
@@ -1743,7 +1756,10 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         // 49 → 50 avec la task-81 T2, la quinzième montée et la TROISIÈME due à un COÛT plutôt
         // qu'à un effet ou à un sujet : la porte de coût de la 383.3.a.3 compile, donc
         // `Void Burrower` retombe sur son `optional:play`.
-        self::assertSame(50, $counted, 'la somme est CLOSE : 45 cartes avant task-75, 50 après la 81');
+        // 50 → 51 avec la task-82 T2, la seizième montée et la QUATRIÈME due à un coût : le
+        // `[Repeat]` (820) d'`Explosive Entrance` se lit, donc elle retombe sur son
+        // `optional:reveal`.
+        self::assertSame(51, $counted, 'la somme est CLOSE : 45 cartes avant task-75, 51 après la 82');
     }
 
     /**

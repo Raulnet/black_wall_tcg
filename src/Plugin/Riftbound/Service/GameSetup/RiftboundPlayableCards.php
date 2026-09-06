@@ -424,8 +424,12 @@ final readonly class RiftboundPlayableCards
                 isNonUnitGear: $this->isNonUnitGear($card),
                 // 356.2.b / 805.2 — les coûts additionnels OPTIONNELS déclarables ici et maintenant
                 // (`#accelerate`), et les façons de payer chaque total.
-                additionalCosts: array_map(AdditionalCost::from(...), array_keys($additional)),
-                additionalOptions: $additional,
+                additionalCosts: array_map(AdditionalCost::from(...), array_keys($additional['options'])),
+                additionalOptions: $additional['options'],
+                // 820.1.c — le montant que la CARTE écrit, porté ici comme `cost` et `isReaction`
+                // le sont : `PlayCard` est une fonction pure d'un plateau et ne lit aucun corpus,
+                // donc ce que la carte dit lui arrive en argument.
+                additionalWritten: $additional['written'],
                 // 829.1.c.1 — POUR QUOI cette carte est offerte. `null` partout ailleurs, et c'est
                 // ce champ que `PlayCard::begin()` inscrira sur l'item pour décider de sa sortie de
                 // Chain (829.1.b.1) — jamais l'origine, que trois familles partagent.
@@ -614,7 +618,10 @@ final readonly class RiftboundPlayableCards
      * @param list<PaymentSource>   $sources
      * @param array<string, int>    $poolPower
      *
-     * @return array<string, non-empty-list<PaymentOption>> clefé par l'identifiant du coût
+     * @return array{options: array<string, non-empty-list<PaymentOption>>, written: array<string, CardCost>}
+     *         les façons de payer chaque total, et le montant que la CARTE écrit pour ceux qui en
+     *         écrivent un (`AdditionalCost` `#qui-ecrit-le-montant`) — les deux clefés par
+     *         l'identifiant du coût
      */
     private function declarableAdditionalCosts(
         array $card,
@@ -623,38 +630,51 @@ final readonly class RiftboundPlayableCards
         int $poolEnergy,
         array $poolPower,
     ): array {
-        // 805.1 — « *Accelerate is a Unit ability* ». Le contrôle vaut pour la famille entière : un
-        // coût additionnel qui ne s'applique qu'à une sorte de carte le dira dans sa propre règle,
-        // et c'est ce que la tranche 3 aura à distinguer.
-        if (!in_array(self::UNIT_TYPE, $card['types'] ?? [], true)) {
-            return [];
-        }
-
+        $isUnit = in_array(self::UNIT_TYPE, $card['types'] ?? [], true);
+        $cardId = (string) $card['cardId'];
         $declarable = [];
+        $written = [];
 
         foreach (AdditionalCost::cases() as $cost) {
-            // Un `match` SANS `default`, la stance d'`ActivationRestriction` `#le-code-est-au-site` :
-            // un second coût additionnel devra dire ici comment une carte le porte, plutôt que de
-            // n'être offert nulle part en silence.
-            $carried = match ($cost) {
-                // 805.5 — « *whether or not a unit has Accelerate is a characteristic of the Unit* ».
-                AdditionalCost::Accelerate => $this->effects->carriesAccelerate((string) $card['cardId']),
-            };
-
-            // 356.2.a.1 — un coût additionnel OBLIGATOIRE ne se déclare pas, il s'applique : il n'a
-            // rien à faire dans une liste de formes offertes (tranche 3).
-            if (!$carried || !$cost->isOptional()) {
+            // 805.1 — « *Accelerate is a Unit ability* », et la 820 ne dit rien de tel : la borne
+            // est portée par le COÛT (`AdditionalCost::unitsOnly()`) et non par une garde en tête
+            // de méthode, qui aurait fait d'une règle d'`[Accelerate]` la règle de la famille.
+            if ($cost->unitsOnly() && !$isUnit) {
                 continue;
             }
 
-            $options = $this->solver->options($cost->appliedTo($printed), $sources, $poolEnergy, $poolPower);
+            // Un `match` SANS `default`, la stance d'`ActivationRestriction` `#le-code-est-au-site` :
+            // un troisième coût additionnel devra dire ici comment une carte le porte, plutôt que
+            // de n'être offert nulle part en silence.
+            $amount = match ($cost) {
+                // 805.5 — « *whether or not a unit has Accelerate is a characteristic of the Unit* ».
+                // Le montant vient de la RÈGLE, donc rien à lire : `null` dit « pas de montant écrit ».
+                AdditionalCost::Accelerate => $this->effects->carriesAccelerate($cardId) ? false : null,
+                // 820.1.c — le montant vient de la CARTE, et `null` dit ici les DEUX absences que
+                // l'offre traite pareil : la carte n'a pas de `[Repeat]`, ou son nœud n'est pas
+                // chiffrable (`RiftboundEffectCompiler` `#repeat-cost`).
+                AdditionalCost::Repeat => $this->effects->repeatCostOf($cardId),
+            };
+
+            // 356.2.a.1 — un coût additionnel OBLIGATOIRE ne se déclare pas, il s'applique : il n'a
+            // rien à faire dans une liste de formes offertes.
+            if ($amount === null || !$cost->isOptional()) {
+                continue;
+            }
+
+            $total = $cost->appliedTo($printed, $amount instanceof CardCost ? $amount : null);
+            $options = $this->solver->options($total, $sources, $poolEnergy, $poolPower);
 
             if ($options !== []) {
                 $declarable[$cost->value] = $options;
+
+                if ($amount instanceof CardCost) {
+                    $written[$cost->value] = $amount;
+                }
             }
         }
 
-        return $declarable;
+        return ['options' => $declarable, 'written' => $written];
     }
 
     /**
@@ -991,6 +1011,10 @@ final readonly class RiftboundPlayableCards
             $printed,
             is_string($instanceId) ? $board->findCard($instanceId) : null,
             $item,
+            // 820.1.c — le montant écrit sur la carte, lu ici parce que ce site EST le seul qui
+            // tienne à la fois le corpus et le plateau. `null` quand la carte n'a pas de `[Repeat]`
+            // chiffrable, et `totalOn()` ne le lit que si l'item en a déclaré un.
+            writtenAdditional: $this->effects->repeatCostOf((string) $card['cardId']),
         );
     }
 

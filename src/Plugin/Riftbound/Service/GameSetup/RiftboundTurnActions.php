@@ -853,10 +853,16 @@ final readonly class RiftboundTurnActions
      * Base » sont deux choses différentes, et un sort dont l'action dirait `:base` porterait une
      * destination où il n'ira jamais.
      *
-     * **Un coût sans Location est refusé, et c'est une règle** : la 805.1 fait d'Accelerate une
-     * capacité d'**unité**, et la 355.2 donne une Location à toute unité — donc `play:{id}:accelerate`
-     * décrirait une carte qui déclare un surcoût sans entrer nulle part. Le refus est bruyant
-     * plutôt qu'un identifiant que `parsePlay()` relirait de travers.
+     * **Un coût d'UNITÉ sans Location est refusé, et c'est une règle** : la 805.1 fait
+     * d'`[Accelerate]` une capacité d'**unité**, et la 355.2 donne une Location à toute unité —
+     * donc `play:{id}:accelerate` décrirait une carte qui déclare un surcoût sans entrer nulle
+     * part. Le refus est bruyant plutôt qu'un identifiant que `parsePlay()` relirait de travers.
+     *
+     * **`[Repeat]` (820) n'y tombe pas**, et la borne est celle du COÛT (`AdditionalCost::
+     * unitsOnly()`) plutôt qu'une règle de la famille : la 820 ne réserve rien aux unités, et la
+     * majorité des 20 nœuds du corpus sont des **sorts**, qui n'entrent nulle part (359.3.d). La
+     * forme `play:{id}:repeat` à deux segments est donc légitime, et `parsePlay()` la relit par la
+     * même queue reconnue.
      */
     public static function playActionId(
         string $instanceId,
@@ -864,7 +870,7 @@ final readonly class RiftboundTurnActions
         ?string $additionalCost = null,
     ): string {
         if ($destination === null) {
-            if ($additionalCost !== null) {
+            if ($additionalCost !== null && AdditionalCost::from($additionalCost)->unitsOnly()) {
                 throw new \LogicException(sprintf(
                     'Rule 805.1: "%s" declares the "%s" additional cost without a Location, which only a Unit can have.',
                     $instanceId,
@@ -872,7 +878,9 @@ final readonly class RiftboundTurnActions
                 ));
             }
 
-            return sprintf('%s:%s', self::PLAY, $instanceId);
+            return $additionalCost === null
+                ? sprintf('%s:%s', self::PLAY, $instanceId)
+                : sprintf('%s:%s:%s', self::PLAY, $instanceId, $additionalCost);
         }
 
         return $additionalCost === null
@@ -1063,11 +1071,18 @@ final readonly class RiftboundTurnActions
             ];
         }
 
-        // 805.1 — un coût déclaré sans Location ne désigne rien : `playActionId()` refuse de
-        // l'écrire, donc le relire serait relire un identifiant que ce moteur n'émet pas.
-        return $additionalCost !== null
-            ? null
-            : ['instanceId' => $rest, 'destination' => null, 'additionalCost' => null];
+        // 805.1 — un coût d'UNITÉ déclaré sans Location ne désigne rien : `playActionId()` refuse
+        // de l'écrire, donc le relire serait relire un identifiant que ce moteur n'émet pas. La
+        // 820, elle, n'exige aucune Location, et `play:{id}:repeat` se relit sans destination.
+        if ($additionalCost !== null && AdditionalCost::from($additionalCost)->unitsOnly()) {
+            return null;
+        }
+
+        return [
+            'instanceId' => implode(':', $segments),
+            'destination' => null,
+            'additionalCost' => $additionalCost,
+        ];
     }
 
     /**

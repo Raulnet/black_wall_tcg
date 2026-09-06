@@ -1301,11 +1301,64 @@ final readonly class RiftboundEffectCompiler
             $steps = [...$steps, ...$this->assertOneAbility($ability, (int) $index, $choices, $mode, $inert)];
         }
 
+        // 820.1.d — un `[Repeat]` PAYÉ à l'étape 2 fait exécuter les instructions une fois de
+        // plus, et le compilateur l'écrit (`#repeat-paye`).
+        $steps = $this->repeated($steps, $choices);
+
         // Aucune instruction : la carte est exécutable et n'a rien à exécuter (`EffectCompilation`).
         return [
             'effect' => $steps === [] ? null : new CompiledEffect($steps),
             'inert' => $inert,
         ];
+    }
+
+    /**
+     * <a id="repeat-paye"></a>
+     * **820.1.d — ce qu'un `[Repeat]` PAYÉ change : les instructions, une seconde fois.**
+     *
+     * ```
+     * 820.1.b.   … a player may pay to execute the effect of their spells and abilities a second
+     *            time.
+     * 820.1.d.   … "If you do, execute the instructions of this chain item one additional time
+     *            during resolution."
+     * 820.2.     … choices must be made at the usual time during the Make Relevant Choices step.
+     * 820.2.a.   Choices made for the additional execution do not have to be the same as the
+     *            choices made for the initial execution.
+     * ```
+     *
+     * **Une CONCATÉNATION et jamais une boucle dans l'exécuteur** (⚖️ n°2 de la task-82,
+     * option A), et c'est la 820.2.a qui décide : les choix de la seconde exécution sont des choix
+     * **de plus**, pas les mêmes rejoués. Or tout ce qui pose une question dans ce moteur est clefé
+     * par le RANG du pas — la table des cibles ({@see CompiledEffect} `#par-rang`), les modes, les
+     * arrêts de résolution. Dédoubler les **rangs** rend donc la salve de la 820.2.a **gratuite** :
+     * `target:{rang}` demande naturellement une seconde cible pour la seconde moitié, `mode:{rang}`
+     * un second mode, et `RiftboundTargetChoice` ne gagne pas une ligne.
+     *
+     * L'autre forme — une boucle qui relirait les mêmes choix — aurait demandé de ranger **deux**
+     * jeux de choix sous une seule clef de rang, c'est-à-dire de casser la clef qui fait tenir les
+     * trois mécanismes ci-dessus.
+     *
+     * **C'est le même geste que le déroulé d'un `repeat` de grammaire** (`#repeat-se-deroule`) à
+     * une différence près, et elle vaut d'être lue : là-bas N est écrit sur la carte et vaut pour
+     * **une** instruction, ici N vaut 2 et porte sur l'item **entier** (820.1.d, « *the
+     * instructions of this chain item* »).
+     *
+     * **La compilation reste une fonction pure de (`cardId`, choix)**, donc rien du dédoublement
+     * n'est stocké : un snapshot qui porte `choices['repeat'] = true` se relit en recompilant, et
+     * c'est ce qui laisse le schéma à sa place.
+     *
+     * @param list<EffectStep>     $steps
+     * @param array<string, mixed> $choices 355.15 — les choix déjà figés de l'item
+     *
+     * @return list<EffectStep>
+     */
+    private function repeated(array $steps, array $choices): array
+    {
+        // 356.2.b.1 — l'absence de déclaration est le cas par défaut ; seul un `true` inscrit à
+        // l'étape 2 répète (`AdditionalCost` `#declare-vaut-paye`).
+        return ($choices[AdditionalCost::Repeat->value] ?? null) === true
+            ? [...$steps, ...$steps]
+            : $steps;
     }
 
     /**
@@ -1440,13 +1493,18 @@ final readonly class RiftboundEffectCompiler
         }
 
         if ($kind === 'additional_cost') {
-            // 356.2 — une capacité qui ne dit pas ce que la carte FAIT mais ce qu'elle COÛTE.
-            // Elle reste refusée, et son motif nomme désormais sa forme
-            // ({@see AdditionalCostShape} `#ce-quon-nomme`).
-            throw new EffectNotCompilable(
-                EffectCompilationRefusal::UnsupportedAbility,
-                AdditionalCostShape::nameOf($ability),
-            );
+            // 356.2 — une capacité qui ne dit pas ce que la carte FAIT mais ce qu'elle COÛTE. Elle
+            // est ignorée ici quand ce moteur sait la chiffrer — un `[Repeat]` lisible (820), qui
+            // ne change RIEN à ce que la carte exécute et tout à ce que sa résolution répète
+            // (`#repeat-paye`) —, et refusée par son nom sinon ({@see AdditionalCostShape}
+            // `#ce-quon-nomme`). La stance d'`alternate_play_cost` juste au-dessus.
+            $name = AdditionalCostShape::nameOf($ability);
+
+            if ($name !== null) {
+                throw new EffectNotCompilable(EffectCompilationRefusal::UnsupportedAbility, $name);
+            }
+
+            return [];
         }
 
         if ($kind !== 'spell_effect') {
@@ -3525,6 +3583,50 @@ final readonly class RiftboundEffectCompiler
     }
 
     /**
+     * <a id="repeat-cost"></a>
+     * **820.1.c — le coût que le `[Repeat]` de cette carte demande**, ou `null` quand elle n'en
+     * porte pas — ou quand ce moteur ne sait pas le chiffrer.
+     *
+     * Le jumeau exact de `flowCostOf()` : le montant est écrit sur la CARTE, donc `Game/` ne peut
+     * pas aller le chercher (§7.3) et c'est ce service qui le lit pour lui
+     * ({@see \App\Plugin\Riftbound\Game\Play\AdditionalCost} `#qui-ecrit-le-montant`). Le
+     * **même** namer que `fromAbilities()` décide : une forme que le compilateur refuse n'est
+     * chiffrée nulle part, sans quoi l'offre porterait une forme que la carte ne compile pas.
+     *
+     * **Les deux emplacements sont balayés**, comme partout dans ce dossier : 19 des 20 nœuds
+     * `[Repeat]` du corpus sont une capacité de sorte `additional_cost`, et le champ
+     * `additionalCost` d'un `spell_effect` en porte l'autre forme (`AdditionalCostShape`
+     * `#pourquoi-une-classe`).
+     */
+    public function repeatCostOf(string $cardId): ?CardCost
+    {
+        $artifact = $this->ast->read($cardId);
+        $abilities = is_array($artifact['abilities'] ?? null) ? $artifact['abilities'] : [];
+
+        foreach ($abilities as $ability) {
+            if (!is_array($ability)) {
+                continue;
+            }
+
+            $node = ($ability['kind'] ?? null) === 'additional_cost'
+                ? $ability
+                : ($ability['additionalCost'] ?? null);
+
+            if (!is_array($node) || AdditionalCostShape::nameOf($node) !== null) {
+                continue;
+            }
+
+            $cost = AdditionalCostShape::repeatCostOf($node);
+
+            if ($cost !== null) {
+                return $cost;
+            }
+        }
+
+        return null;
+    }
+
+    /**
      * **403.1.a** — le coût écrit avant le « : », ou le refus qui nomme ce qui n'est pas standard.
      *
      * @param array<string, mixed> $ability
@@ -3685,10 +3787,11 @@ final readonly class RiftboundEffectCompiler
         $additional = $ability['additionalCost'] ?? null;
 
         if (is_array($additional)) {
-            throw new EffectNotCompilable(
-                EffectCompilationRefusal::UnsupportedAbility,
-                AdditionalCostShape::nameOf($additional),
-            );
+            $name = AdditionalCostShape::nameOf($additional);
+
+            if ($name !== null) {
+                throw new EffectNotCompilable(EffectCompilationRefusal::UnsupportedAbility, $name);
+            }
         }
 
         // Le champ s'appelle « permissive » mais porte aussi `legion` (812.1), qui est Dependent.

@@ -452,6 +452,7 @@ final readonly class PlayCard
         bool $isNonUnitGear = false,
         int $deflectSurcharge = 0,
         ?CompiledEffect $immediateAbilityEffect = null,
+        ?CardCost $writtenAdditional = null,
     ): ?CardInstance {
         $item = $game->chain()->oldestPending()
             ?? throw new \LogicException('Rule 337.1: there is no Pending Chain Item to finish playing.');
@@ -476,6 +477,10 @@ final readonly class PlayCard
             $game->chain()->zone->find($item->instanceId),
             $item,
             $deflectSurcharge,
+            // 820.1.c — le montant qu'un `[Repeat]` déclaré écrit sur sa carte. Il arrive comme la
+            // Deflect Value juste au-dessus et pour la même raison : c'est du corpus, que ce moteur
+            // ne lit pas ({@see AdditionalCost} `#qui-ecrit-le-montant`).
+            $writtenAdditional,
         );
 
         // 358.2 avant 357 — voir `#avant` : ce moteur ne sait pas défaire un paiement à moitié fait.
