@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Plugin\Riftbound\Service\GameSetup;
 
 use App\Plugin\Riftbound\Ast\Grammar\TriggerSubject;
+use App\Plugin\Riftbound\Game\Play\TargetController;
 use App\Plugin\Riftbound\Game\Trigger\GameEvent;
 
 /**
@@ -58,6 +59,7 @@ final readonly class TriggerListener
      * @param string|null $turnOwner `self`/`opponent` — la 304 lue relativement au contrôleur, ou `null` quand la clause n'en dit rien (`#circonstances`)
      * @param string|null $window `showdown` (308.1) / `combat` (464), ou `null`
      * @param int|null $ordinal 383.1 — « *the [Nth] time … each turn* », le rang que le registre du tour départage (`#ordinal`), ou `null` quand la capacité part à chaque fois
+     * @param TargetController|null $controller 740.1.a — le contrôleur que l'OBJET du fait doit avoir, lu relativement à la source (`#le-controleur-de-lobjet`), ou `null` quand le sujet n'en dit rien
      */
     public function __construct(
         public int $abilityIndex,
@@ -71,7 +73,60 @@ final readonly class TriggerListener
         public ?string $turnOwner = null,
         public ?string $window = null,
         public ?int $ordinal = null,
+        public ?TargetController $controller = null,
     ) {
+    }
+
+    /**
+     * <a id="le-controleur-de-lobjet"></a>
+     * **740.1.a — « friendly » et « enemy » se lisent sur l'OBJET, relativement à la source.**
+     *
+     * ```
+     * 740.1.a. "Friendly" and "enemy" are relative to the controller of the source …
+     * 189.     Control [le contrôleur d'un permanent]
+     * ```
+     *
+     * Le prédicat est celui d'une cible ({@see TargetController::admits()}) et non une seconde
+     * comparaison écrite ici : « *an enemy unit* » désigne la même population qu'un sort ciblant
+     * une unité ennemie, et deux façons de répondre finiraient par diverger sur le siège d'un
+     * attaché (718.5.e) ou d'un objet dont le contrôle a changé.
+     *
+     * **Ce n'est PAS le siège de l'événement**, qui est celui dont l'action a produit le fait
+     * (`EmittedEvent` `#a-quoi`) : une unité amie peut mourir de l'action d'un adversaire.
+     */
+    public function admitsController(int $sourceControllerIndex, int $objectControllerIndex): bool
+    {
+        return $this->controller?->admits($sourceControllerIndex, $objectControllerIndex) !== false;
+    }
+
+    /**
+     * <a id="quel-siege"></a>
+     * **383 — le fait doit-il être arrivé à un siège précis, et lequel ?**
+     *
+     * Quatre rôles, quatre réponses, et un `match` qui **lève** sur tout autre : un rôle que le
+     * compilateur n'a pas retenu ne doit jamais arriver ici (`RiftboundEffectCompiler`
+     * `#pourquoi-typé`), et le laisser passer par un `default` ferait entendre un déclenchement
+     * sous une comparaison que personne n'a écrite.
+     *
+     * | Rôle | Ce qu'il compare | Règle |
+     * |---|---|---|
+     * | `controller` | le fait est arrivé à MON siège | 383 |
+     * | `self` | idem, et l'objet doit être moi (`#source`) | 808.1.c |
+     * | `opponent` | le fait est arrivé à un AUTRE siège | 740.1.a (`#role-opponent`) |
+     * | `none` | **aucune comparaison** : l'acteur est l'objet, et c'est le sujet qui le décrit | 383.4.a (`#role-none`) |
+     */
+    public function seatMatches(int $sourceControllerIndex, int $eventSeatIndex): bool
+    {
+        return match ($this->role) {
+            RiftboundEffectCompiler::CONTROLLER_ROLE,
+            RiftboundEffectCompiler::SELF_ROLE => $sourceControllerIndex === $eventSeatIndex,
+            RiftboundEffectCompiler::OPPONENT_ROLE => $sourceControllerIndex !== $eventSeatIndex,
+            RiftboundEffectCompiler::NONE_ROLE => true,
+            default => throw new \LogicException(sprintf(
+                'Rule 383: trigger role "%s" reached the detector without a comparison.',
+                $this->role,
+            )),
+        };
     }
 
     /**
@@ -139,6 +194,7 @@ final readonly class TriggerListener
             turnOwner: $this->turnOwner,
             window: $this->window,
             ordinal: $this->ordinal,
+            controller: $this->controller,
         );
     }
 

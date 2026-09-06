@@ -249,17 +249,19 @@ final readonly class RiftboundTriggerDetector
 
             foreach ($listeners as $listener) {
                 foreach ($events as $event) {
-                    if (!$this->matches($board, $source, $listener, $event)) {
-                        continue;
+                    // 383.1 — **une fois par OBJET qui satisfait le sujet** (⚖️ n°1 de la task-80,
+                    // option A) : « *when X happens* » compte des faits, et trois unités qui
+                    // meurent d'un même Combat sont trois morts. `matches()` rend donc un COMPTE
+                    // et non un booléen (`#un-par-objet`).
+                    for ($firing = $this->matches($board, $source, $listener, $event); $firing > 0; --$firing) {
+                        $triggered[] = new PendingTrigger(
+                            instanceId: $source['instanceId'],
+                            seatIndex: $source['controllerIndex'],
+                            abilityIndex: $listener->abilityIndex,
+                            section: $section,
+                            event: $event->event->value,
+                        );
                     }
-
-                    $triggered[] = new PendingTrigger(
-                        instanceId: $source['instanceId'],
-                        seatIndex: $source['controllerIndex'],
-                        abilityIndex: $listener->abilityIndex,
-                        section: $section,
-                        event: $event->event->value,
-                    );
                 }
             }
         }
@@ -679,6 +681,21 @@ final readonly class RiftboundTriggerDetector
     /**
      * **La condition est-elle remplie** (383.2) — l'événement, le siège, puis le sujet.
      *
+     * <a id="un-par-objet"></a>
+     * ## Un COMPTE et non un booléen (383.1, ⚖️ n°1 de la task-80)
+     *
+     * Elle rend **combien de fois** la capacité part pour cet événement-ci : `0` si la condition
+     * n'est pas remplie, `1` pour tout sujet qui ne filtre pas d'objet, et **un par objet du fait
+     * qui satisfait le filtre** sinon. « *When a buffed friendly unit dies, buff another* » sur un
+     * Combat qui tue deux unités amies buffées est **deux** déclenchements — répondre `true` une
+     * fois en perdrait un, sans erreur et sans trace.
+     *
+     * **Zéro occupant au corpus aujourd'hui, et c'est mesuré** : les seuls événements à plusieurs
+     * participants sont le Conquer, le Hold, le Combat, le Reveal et le Burn, et aucun sujet
+     * `filtered` du corpus n'en écoute un. Un `permanent_killed` est crié **par unité** (`Kill::
+     * announce()`), donc deux morts simultanées sont déjà deux événements. La branche est écrite
+     * parce que c'est la règle, pas parce qu'une carte l'exige.
+     *
      * @param array{instanceId: string, cardId: string, controllerIndex: int, selfInstanceId: string, section: AbilitySection} $source
      */
     private function matches(
@@ -686,9 +703,9 @@ final readonly class RiftboundTriggerDetector
         array $source,
         TriggerListener $listener,
         EmittedEvent $event,
-    ): bool {
+    ): int {
         if (!$listener->listensTo($event->event)) {
-            return false;
+            return 0;
         }
 
         // <a id="loreille-dune-dependante"></a>
@@ -706,17 +723,15 @@ final readonly class RiftboundTriggerDetector
         // écrite parce que c'est la règle, et non parce qu'un cas l'exige.
         if ($listener->requiresEmpowered
             && $board->findCard($source['selfInstanceId'])?->isEmpowered() !== true) {
-            return false;
+            return 0;
         }
 
-        // 383 — le fait doit être arrivé **au contrôleur** de cette capacité. Deux rôles passent le
-        // compilateur (`RiftboundEffectCompiler` `#role-self`) et se comparent ici de la MÊME façon,
-        // ce qui est la condition à laquelle le second est accepté : `role: self` n'est admis
-        // qu'accolé à `object: self`, où « c'est arrivé à moi » implique « c'est arrivé à mon
-        // contrôleur », et c'est `requiresTheSource()` ci-dessous qui porte la moitié « à moi ».
+        // 383 — le fait doit être arrivé au siège que le RÔLE nomme, et `none` n'en nomme aucun
+        // (`TriggerListener` `#quel-siege`). La comparaison vit sur le listener depuis la task-80 :
+        // quatre rôles y répondent différemment, et un `!==` écrit ici aurait dû grandir avec eux.
         if (!in_array($listener->role, RiftboundEffectCompiler::MATCHABLE_ROLES, true)
-            || $source['controllerIndex'] !== $event->seatIndex) {
-            return false;
+            || !$listener->seatMatches($source['controllerIndex'], $event->seatIndex)) {
+            return 0;
         }
 
         // 383.4.a / 359.3.f.1 — « me » et « here » se comparent tous deux à l'objet auquel le fait
@@ -731,22 +746,24 @@ final readonly class RiftboundTriggerDetector
         // qui laisse « *When I conquer* » et « *When you conquer here* » entendre le MÊME
         // événement, chacun par son bout.
         if ($listener->requiresTheSource() && !$event->concerns($source['selfInstanceId'])) {
-            return false;
+            return 0;
         }
 
         if ($listener->requiresABattlefield() && !$this->atABattlefield($board, $source, $listener, $event)) {
-            return false;
+            return 0;
         }
 
         if (!$this->underTheRightCircumstances($board, $source, $listener)) {
-            return false;
+            return 0;
         }
 
         if (!$this->atTheRightOccurrence($board, $source, $listener, $event)) {
-            return false;
+            return 0;
         }
 
-        return !$listener->filtersTheObject() || $this->passesFilter($board, $listener, $event);
+        return $listener->filtersTheObject()
+            ? $this->matchingObjects($board, $source, $listener, $event)
+            : 1;
     }
 
     /**
@@ -876,22 +893,74 @@ final readonly class RiftboundTriggerDetector
     }
 
     /**
-     * Le sujet filtré, évalué sur **ce à quoi** l'événement est arrivé.
+     * Le sujet filtré, évalué sur **chacun** des objets auxquels l'événement est arrivé — et le
+     * COMPTE de ceux qui le satisfont (`#un-par-objet`).
      *
      * <a id="introuvable"></a>
      * **Un objet qu'on ne sait pas décrire ne déclenche pas**, et c'est la 359.3.e.6 sous une autre
      * forme : une instruction qu'on ne peut pas suivre est ignorée. Deux cas y mènent — un
-     * événement sans objet, et une carte que le corpus ne connaît pas (les artefacts sont
-     * gitignorés). Faire partir la capacité « dans le doute » serait affirmer que le filtre est
-     * satisfait, ce que rien ne dit.
+     * événement sans objet (la liste est alors vide, donc le compte est zéro), et une carte que le
+     * corpus ne connaît pas (les artefacts sont gitignorés). Faire partir la capacité « dans le
+     * doute » serait affirmer que le filtre est satisfait, ce que rien ne dit.
+     *
+     * @param array{selfInstanceId: string, controllerIndex: int, ...} $source
      */
-    private function passesFilter(Boardgame $board, TriggerListener $listener, EmittedEvent $event): bool
-    {
-        if ($event->sourceInstanceId === null) {
-            return false;
+    private function matchingObjects(
+        Boardgame $board,
+        array $source,
+        TriggerListener $listener,
+        EmittedEvent $event,
+    ): int {
+        $matching = 0;
+
+        foreach ($this->objectsOf($event) as $instanceId) {
+            if ($this->passesFilter($board, $source, $listener, $instanceId)) {
+                ++$matching;
+            }
         }
 
-        $instance = $board->findCard($event->sourceInstanceId);
+        return $matching;
+    }
+
+    /**
+     * <a id="les-objets-du-fait"></a>
+     * **Les objets auxquels ce fait est arrivé** — la source **et** les participants (383.4.a,
+     * 466.3.c), dans cet ordre.
+     *
+     * C'est la population qu'`EmittedEvent::concerns()` interroge déjà pour « *me* » et « *here* »
+     * (`#participants` : les deux sont disjointes par construction, la source étant la localité et
+     * les participants ce qu'elle contient). Un sujet FILTRÉ pose la même question sans nommer
+     * d'identifiant, donc il lit la même liste — deux populations différentes pour une même règle
+     * feraient répondre `self` et `filtered` sur deux plateaux.
+     *
+     * @return list<string>
+     */
+    private function objectsOf(EmittedEvent $event): array
+    {
+        $objects = $event->sourceInstanceId === null ? [] : [$event->sourceInstanceId];
+
+        foreach ($event->participantInstanceIds as $participant) {
+            if (!in_array($participant, $objects, true)) {
+                $objects[] = $participant;
+            }
+        }
+
+        return $objects;
+    }
+
+    /**
+     * Un objet du fait satisfait-il le sujet ? — la classification, le coût imprimé, le
+     * **contrôleur** (740.1.a) et l'exclusion de la source.
+     *
+     * @param array{selfInstanceId: string, controllerIndex: int, ...} $source
+     */
+    private function passesFilter(
+        Boardgame $board,
+        array $source,
+        TriggerListener $listener,
+        string $instanceId,
+    ): bool {
+        $instance = $board->findCard($instanceId);
         if ($instance === null) {
             return false;
         }
@@ -914,7 +983,11 @@ final readonly class RiftboundTriggerDetector
             }
         }
 
-        return true;
+        // 740.1.a — « friendly »/« enemy » se lisent sur l'objet, **relativement à la source** et
+        // jamais au siège de l'événement (`TriggerListener` `#le-controleur-de-lobjet`). Le
+        // contrôleur survit au changement de zone, donc le *look-back* de la 808.1.d.3 le lit
+        // encore sur une unité déjà au Trash — ce qui n'est vrai d'aucun état binaire (124.1).
+        return $listener->admitsController($source['controllerIndex'], $instance->controllerIndex());
     }
 
     /**

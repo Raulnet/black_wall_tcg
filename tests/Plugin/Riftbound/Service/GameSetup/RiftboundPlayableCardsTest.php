@@ -680,6 +680,7 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         'unl-067-219',
         'unl-075-219',
         'unl-084-219',
+        'unl-085-219',
         'unl-091-219',
         'unl-092-219',
         'unl-093-219',
@@ -908,6 +909,7 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         'unl-067-219',
         'unl-075-219',
         'unl-084-219',
+        'unl-085-219',
         'unl-091-219',
         'unl-092-219',
         'unl-093-219',
@@ -1495,19 +1497,20 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
      *
      * La task-25 prévoyait `unsupported_node: cost_gated` — un paiement optionnel en résolution
      * pour `Fiora, Worthy` (« *you may pay :rb_rune_order: to ready it* »), un `exhaust:self` pour
-     * `Grand Duelist`. C'est vrai de leur **effet**, et ce n'est pas ce que le compilateur rapporte :
-     * il refuse **plus tôt**, sur le `reference.role` du déclenchement, qui est absent de l'artefact
-     * (`unsupported_trigger: role:none`). Le compte le confirme des deux côtés — `role:none` passe
-     * de 20 à 24 capacités, `cost_gated` ne bouge pas (×22).
+     * `Grand Duelist`. Ce n'était pas ce que le compilateur rapportait : il refusait **plus tôt**,
+     * sur le `reference.role` du déclenchement, absent de l'artefact (`unsupported_trigger:
+     * role:none`).
      *
-     * Ce n'est pas une nuance de rangement : un refus sur le **rôle** dit qu'on ne sait pas à quoi
-     * « *it* » renvoie une fois le déclenchement parti (383, `RiftboundEffectCompiler` `#role-self`),
-     * donc ces cartes se rouvriront d'abord par la grammaire du sujet et **ensuite** seulement par
-     * un handler de `cost_gated`. Le cadrage nommait la seconde marche en croyant nommer la
-     * première.
+     * **⚠️ ET LA TASK-80 A DONNÉ RAISON AU CADRAGE DE LA 25**, ce que rien n'avait prévu : `none`
+     * a cessé d'être un refus (l'acteur est l'objet, 383.4.a), donc la marche du rôle est tombée
+     * et les quatre cartes butent désormais exactement où la task-25 disait qu'elles buteraient —
+     * les deux `Grand Duelist` sur `cost_gated:optional:exhaust`, les deux `Fiora, Worthy` sur le
+     * ciblage de leur `ready`. La leçon reste la même dans l'autre sens : **un refus nomme la
+     * marche du dessus, jamais la seule qui reste**, et il faut la mesurer plutôt que la prédire.
      *
-     * **`RiftboundEffectCompiler` n'a pas bougé d'une ligne pour ça** — c'est la table
-     * `GameEvent`/`UnemittedEvent` qui se recalcule, exactement ce que la task-25 exigeait.
+     * **`RiftboundEffectCompiler` n'avait pas bougé d'une ligne pour la 25** — c'était la table
+     * `GameEvent`/`UnemittedEvent` qui se recalculait. Il a bougé pour la 80, et ce test dit
+     * jusqu'où.
      */
     public function test_the_four_became_mighty_listeners_are_refused_again(): void
     {
@@ -1516,12 +1519,20 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         $compiler = static::getContainer()->get(RiftboundEffectCompiler::class);
         \assert($compiler instanceof RiftboundEffectCompiler);
 
+        $expected = [
+            'sfd-180-221' => [EffectCompilationRefusal::TargetingEffect, 'ready:determiner:self'],
+            'sfd-180a-221' => [EffectCompilationRefusal::TargetingEffect, 'ready:determiner:self'],
+            'sfd-205-221' => [EffectCompilationRefusal::UnsupportedNode, 'cost_gated:optional:exhaust'],
+            'sfd-251-221' => [EffectCompilationRefusal::UnsupportedNode, 'cost_gated:optional:exhaust'],
+        ];
+
         foreach (self::BECAME_MIGHTY_LISTENERS as $cardId) {
             $compilation = $compiler->compile($cardId);
+            [$refusal, $detail] = $expected[$cardId];
 
             self::assertFalse($compilation->isExecutable, $cardId);
-            self::assertSame(EffectCompilationRefusal::UnsupportedTrigger, $compilation->refusal, $cardId);
-            self::assertSame('role:none', $compilation->detail, $cardId);
+            self::assertSame($refusal, $compilation->refusal, $cardId);
+            self::assertSame($detail, $compilation->detail, $cardId);
             self::assertSame([], $compilation->inertTriggers, sprintf(
                 '%s : un déclencheur de la 709 ne peut plus être inerte, il a son émetteur',
                 $cardId,
@@ -1863,7 +1874,7 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
             // compile désormais (schéma 2.155 lu par `#au-battlefield`) retombent sur leur
             // « *you may move* », le premier obstacle suivant. Le même mouvement une neuvième
             // fois, et c'est ce que le caractère DATÉ de ce test existe pour rendre visible.
-            'optional:move' => 9,
+            'optional:move' => 11,
             // **+1 le 2026-09-05 (task-72 T2)** : `reveal` (424) compile, donc une carte que
             // `unsupported_effect: reveal` retenait plus tôt retombe sur son « *you may play* »,
             // le premier obstacle suivant. Le même mouvement une dixième fois.
@@ -1921,7 +1932,10 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         // habituelle : « *the first time I move each turn* » (383.1) compile son déclenchement
         // depuis que le registre du tour porte le compte, donc les deux artefacts de
         // `Miss Fortune, Captain` retombent sur leur `optional:ready`.
-        self::assertSame(47, $counted, 'la somme est CLOSE : 45 cartes avant task-75, 47 après');
+        // 47 → 49 avec la task-80 T1, la quatorzième montée et la SECONDE due au sujet plutôt qu'à
+        // l'effet : `role:none` cesse d'être un refus (383.4.a, l'acteur est l'objet), donc deux
+        // écoutantes de plus retombent sur leur `optional:move`.
+        self::assertSame(49, $counted, 'la somme est CLOSE : 45 cartes avant task-75, 49 après la 80');
     }
 
     /**

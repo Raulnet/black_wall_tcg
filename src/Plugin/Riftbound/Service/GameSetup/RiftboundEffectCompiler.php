@@ -208,10 +208,61 @@ final readonly class RiftboundEffectCompiler
     public const SELF_ROLE = 'self';
 
     /**
+     * 740.1.a — « l'événement est-il arrivé à l'**adversaire** ? », le miroir de `controller`.
+     *
+     * <a id="role-opponent"></a>
+     * Il entre avec la task-80 parce qu'il coûte exactement ce que `controller` coûte : une
+     * comparaison de sièges, inversée ({@see TriggerListener::seatMatches()}). En Duel il n'y a
+     * qu'un adversaire, donc « *quand un adversaire joue une carte* » est « le siège du fait n'est
+     * pas le mien » — la même phrase que la 740.1.a fait lire relativement à la source. Un Mode à
+     * équipes le rendrait faux, et c'est la raison pour laquelle `self_or_teammate`, `any_player`
+     * et `each_player` restent refusés par leur nom : eux demandent de savoir QUI est allié.
+     *
+     * Mesuré : **6 nœuds sur 4 cartes** le portent.
+     */
+    public const OPPONENT_ROLE = 'opponent';
+
+    /**
+     * 383.4.a — **aucun rôle du tout : l'acteur EST l'objet dont parle le sujet.**
+     *
+     * <a id="role-none"></a>
+     * ## Pourquoi l'absence est une réponse et non un trou
+     *
+     * « *When a friendly unit dies* » ne nomme aucun joueur : ce qui déclenche est un **objet**, et
+     * « friendly » se lit sur lui relativement à la source (740.1.a), pas sur le siège dont
+     * l'action a produit le fait. La grammaire l'écrit en posant dans `reference` une
+     * `TargetPhrase` qui **redit le sujet** (`bindingId: trigger_subject`, le même
+     * `SelectorFilterNode`) au lieu d'un `role`, et le compilateur refusait l'ensemble sous
+     * `role:none`.
+     *
+     * **La redondance est CONTRÔLÉE et jamais supposée** ({@see subject()} `#reference-redit-le-sujet`) :
+     * 25 des 26 nœuds du corpus portent une référence dont le filtre est celui du sujet au
+     * caractère près ; le 26e (`unl-214-219`) diffère et reste refusé plus profond, sur son sujet
+     * `unrecorded`. Aplatir sans vérifier jetterait une restriction en silence — le défaut exact
+     * que `#role-niche` décrit pour l'autre forme.
+     *
+     * **Ce que `none` change au détecteur** : il ne compare AUCUN siège
+     * ({@see TriggerListener::seatMatches()}). « *When a unit moves from here* » part pour une
+     * unité adverse comme pour la sienne — la question « qui » n'a pas de réponse en siège, elle en
+     * a une en objet, et c'est le filtre du sujet qui la porte.
+     */
+    public const NONE_ROLE = 'none';
+
+    /**
      * Les rôles que le détecteur sait comparer — la liste que `RiftboundTriggerDetector::matches()`
      * consulte, plutôt qu'une valeur en dur qui divergerait de celle-ci.
+     *
+     * **`none` y est nommément et jamais par un `default`** : un rôle inconnu doit continuer de
+     * faire refuser la carte par son nom (`self_or_teammate`, `any_player`, `each_player`,
+     * `target_binding`), et un `default` qui l'attraperait ferait entrer en silence tout ce que la
+     * grammaire inventerait demain.
      */
-    public const MATCHABLE_ROLES = [self::CONTROLLER_ROLE, self::SELF_ROLE];
+    public const MATCHABLE_ROLES = [
+        self::CONTROLLER_ROLE,
+        self::SELF_ROLE,
+        self::OPPONENT_ROLE,
+        self::NONE_ROLE,
+    ];
 
     /**
      * Les LIEUX que le détecteur sait confronter — `TriggerSubject::LOCATION_*`, schéma 2.155.
@@ -368,7 +419,7 @@ final readonly class RiftboundEffectCompiler
      * Les champs d'un `SelectorFilterNode` que le sujet d'un déclenchement peut porter et que ce
      * moteur **évalue** (`#filtre`). Tout autre champ non vide fait refuser la carte.
      */
-    private const EVALUATED_FILTER_FIELDS = ['cardTypeIds', 'statComparisons'];
+    private const EVALUATED_FILTER_FIELDS = ['cardTypeIds', 'statComparisons', 'controller'];
 
     /**
      * 477.3.a — le seul attribut que ce résolveur sache modifier. Les deux autres que la règle
@@ -1588,6 +1639,7 @@ final readonly class RiftboundEffectCompiler
             $listened,
             (string) $role,
             $filterOrdinal,
+            $trigger['reference'] ?? null,
         );
     }
 
@@ -2033,7 +2085,9 @@ final readonly class RiftboundEffectCompiler
      * filtre non vide ou une zone diraient quelque chose que le rôle seul ne dit pas, et les lire
      * comme un rôle nu jetterait une restriction en silence — le défaut exact que
      * `TriggerNode.subject` a coûté à la task-04 (`#sujet`). La forme entière est donc exigée, et
-     * une forme nichée qui porterait autre chose retombe sur `role:none`, son refus d'aujourd'hui.
+     * une forme nichée qui porterait autre chose retombe sur `none`, dont la task-80 fait un rôle
+     * à part entière (`#role-none`) et non plus un refus : la vérification qu'elle exige est
+     * l'égalité au sujet, faite là où le sujet est sous la main.
      *
      * **Elle est restée invisible jusqu'ici parce que rien n'allait la lire** : `move_completed`
      * était inerte, donc le compilateur s'arrêtait avant. La task-37 l'a chiffrée avec une sonde
@@ -2044,7 +2098,10 @@ final readonly class RiftboundEffectCompiler
     private function triggerRole(mixed $reference): mixed
     {
         if (!is_array($reference)) {
-            return null;
+            // Aucune référence du tout : rien ne nomme de joueur, donc l'acteur est l'objet
+            // (`#role-none`). Zéro occupant au corpus — les 26 formes sans rôle portent toutes une
+            // `TargetPhrase` —, écrit parce que c'est la même réponse et non par prudence.
+            return self::NONE_ROLE;
         }
 
         if (isset($reference['role'])) {
@@ -2053,7 +2110,9 @@ final readonly class RiftboundEffectCompiler
 
         $inner = $reference['reference'] ?? null;
         if (!is_array($inner)) {
-            return null;
+            // La phrase ne niche aucun rôle : elle DÉCRIT l'objet, ce que `subject()` vérifie en
+            // la confrontant au filtre du sujet (`#reference-redit-le-sujet`).
+            return self::NONE_ROLE;
         }
 
         // La forme nichée n'est aplatie que si l'enveloppe ne restreint RIEN — voir `#role-niche`.
@@ -2062,7 +2121,10 @@ final readonly class RiftboundEffectCompiler
             && ($reference['zone'] ?? null) === null
             && ($reference['quantity'] ?? null) === null;
 
-        return $describesNothingElse ? ($inner['role'] ?? null) : null;
+        // `nested` et pas `none` : la phrase niche BIEN un rôle, mais son enveloppe restreint autre
+        // chose, donc l'aplatir jetterait une restriction. Le refus porte un nom à lui depuis la
+        // task-80, `none` ayant cessé d'être un refus.
+        return $describesNothingElse ? ($inner['role'] ?? null) : 'nested';
     }
 
     /**
@@ -2159,6 +2221,20 @@ final readonly class RiftboundEffectCompiler
      * une absence de restriction s'écrivaient pareil, et les croire faisait piocher `Cloud Drake` à
      * chaque carte jouée.
      *
+     * <a id="reference-redit-le-sujet"></a>
+     * ## Quand aucun rôle n'est nommé, la RÉFÉRENCE doit redire le sujet (task-80)
+     *
+     * `role: none` (`#role-none`) veut dire « l'acteur est l'objet », et la grammaire l'écrit en
+     * posant dans `reference` une `TargetPhrase` qui décrit ce même objet. La lecture n'est sûre
+     * que si cette phrase ne dit **rien de plus** que le sujet : son `SelectorFilterNode` doit être
+     * celui du sujet, sa `zone` et sa `quantity` nulles. Sinon la référence porte une restriction
+     * que le sujet n'a pas, et l'ignorer serait le `#role-niche` à l'envers.
+     *
+     * Le contrôle est posé **ici** et pas dans `triggerRole()` pour deux raisons : le sujet y est
+     * sous la main, et surtout un refus doit continuer de nommer l'obstacle le plus profond — le
+     * seul nœud du corpus dont la référence diffère (`unl-214-219`) a un sujet `unrecorded`, donc
+     * il reste compté sous `trigger_subject_unknown` et non sous une nouveauté de cette task.
+     *
      * @param list<GameEvent> $events
      *
      * @throws EffectNotCompilable
@@ -2169,6 +2245,7 @@ final readonly class RiftboundEffectCompiler
         array $events,
         string $role,
         ?int $filterOrdinal = null,
+        mixed $reference = null,
     ): TriggerListener {
         if (!is_array($subject)) {
             // Un artefact d'avant le schéma 2.150. `null` et « aucune restriction » s'y écrivaient
@@ -2190,6 +2267,10 @@ final readonly class RiftboundEffectCompiler
 
         if (!in_array($location, self::MATCHABLE_LOCATIONS, true)) {
             throw new EffectNotCompilable(EffectCompilationRefusal::UnsupportedTrigger, 'location:' . $location);
+        }
+
+        if ($role === self::NONE_ROLE) {
+            $this->assertReferenceRestatesTheSubject($reference, $subject['filter'] ?? null);
         }
 
         // <a id="direction-from"></a>
@@ -2230,7 +2311,7 @@ final readonly class RiftboundEffectCompiler
             throw new EffectNotCompilable(EffectCompilationRefusal::UnsupportedTrigger, 'object:' . $object);
         }
 
-        [$cardTypeIds, $statFloors] = $this->filter($subject['filter'] ?? null);
+        [$cardTypeIds, $statFloors, $controller] = $this->filter($subject['filter'] ?? null);
 
         // <a id="ordinal-et-filtre"></a>
         // 383.1 — **un rang ne se compte pas sur un sujet FILTRÉ**, et c'est un refus et non un
@@ -2263,6 +2344,7 @@ final readonly class RiftboundEffectCompiler
             $statFloors,
             turnOwner: $turnOwner,
             window: $window,
+            controller: $controller,
         );
     }
 
@@ -2407,6 +2489,39 @@ final readonly class RiftboundEffectCompiler
     }
 
     /**
+     * **La référence sans rôle ne dit-elle rien de plus que le sujet ?** — voir
+     * `#reference-redit-le-sujet`.
+     *
+     * Une phrase qui redit le sujet est une redondance de grammaire ; une phrase qui ajoute une
+     * zone, une quantité ou un autre filtre est une **restriction**, et la lire comme « aucun
+     * rôle » la jetterait en silence. Le refus porte son nom (`role:none:reference_differs`) plutôt
+     * que de retomber sur l'ancien `role:none`, qui ne dirait plus ce qui ne va pas.
+     *
+     * @throws EffectNotCompilable
+     */
+    private function assertReferenceRestatesTheSubject(mixed $reference, mixed $subjectFilter): void
+    {
+        if (!is_array($reference)) {
+            return;
+        }
+
+        $inner = is_array($subjectFilter) ? ($subjectFilter['filter'] ?? null) : null;
+        $restatesTheSubject = ($reference['zone'] ?? null) === null
+            && ($reference['quantity'] ?? null) === null
+            // `==` et non `===` : deux `SelectorFilterNode` identiques sont deux tableaux de mêmes
+            // clefs et mêmes valeurs, dont l'ORDRE des clefs n'est pas une information. Un `===`
+            // ferait dépendre une lecture de règle de l'ordre de sérialisation du générateur.
+            && ($reference['filter'] ?? null) == $inner;
+
+        if (!$restatesTheSubject) {
+            throw new EffectNotCompilable(
+                EffectCompilationRefusal::UnsupportedTrigger,
+                'role:none:reference_differs',
+            );
+        }
+    }
+
+    /**
      * Le filtre d'un `object: filtered`, **ou un refus nommé pour chaque champ non honoré**.
      *
      * <a id="filtre"></a>
@@ -2424,13 +2539,22 @@ final readonly class RiftboundEffectCompiler
      * |---|---|---|
      * | `cardTypeIds` | évalué | la classification du corpus, que le plateau porte déjà |
      * | `statComparisons` | évalué pour `energy_cost`/`power_cost` en `>=` | un coût **imprimé**, donc une lecture du corpus et non du plateau |
+     * | `controller` | **évalué depuis la task-80** | `friendly`/`enemy` lus relativement à la SOURCE (740.1.a) par le prédicat d'une cible ({@see TargetController::admits()}) — 42 nœuds du corpus, 24 `friendly` et 18 `enemy` |
      * | `namedConditions` | refusé | `is_mighty` est un fait de plateau (142) que rien ne suit ici |
      * | `excludes` | refusé | « une unité **autre que moi** » : lisible, et aucune des deux cartes concernées n'a d'effet exécutable de toute façon |
+     *
+     * <a id="controller-relatif"></a>
+     * **`controller` ne se compare PAS au siège de l'événement**, et c'est toute la question que la
+     * task-80 a ouverte : « *when an **enemy** unit dies* » parle du contrôleur de l'UNITÉ (189),
+     * pas du siège dont l'action a produit la mort. Le détecteur comparait le second
+     * (`RiftboundTriggerDetector::matches()`), ce qui rendait la phrase inexprimable ; le filtre la
+     * porte maintenant, et `TargetController::admits()` la lit — le **même** prédicat qu'une cible,
+     * `#jamais-deux-listes` posé sur le contrôleur.
      *
      * `determiner` est contrôlé plutôt que supposé : les dix cas du corpus disent tous `a`, et un
      * `each`/`the` dirait autre chose de la quantité.
      *
-     * @return array{list<string>, array<string, int>}
+     * @return array{list<string>, array<string, int>, TargetController|null}
      *
      * @throws EffectNotCompilable
      */
@@ -2472,7 +2596,37 @@ final readonly class RiftboundEffectCompiler
         $types = is_array($inner['cardTypeIds'] ?? null) ? $inner['cardTypeIds'] : [];
         $comparisons = is_array($inner['statComparisons'] ?? null) ? $inner['statComparisons'] : [];
 
-        return [array_values(array_map(strval(...), $types)), $this->statFloors($comparisons)];
+        return [
+            array_values(array_map(strval(...), $types)),
+            $this->statFloors($comparisons),
+            $this->subjectController($inner['controller'] ?? null),
+        ];
+    }
+
+    /**
+     * `filter.controller` → le prédicat d'une cible, ou un refus nommé — voir `#controller-relatif`.
+     *
+     * La valeur est **contrôlée et jamais castée** : une troisième valeur qu'inventerait la
+     * grammaire doit faire refuser la carte par son nom, jamais devenir `friendly` par défaut.
+     *
+     * @throws EffectNotCompilable
+     */
+    private function subjectController(mixed $controller): ?TargetController
+    {
+        if ($controller === null) {
+            return null;
+        }
+
+        $resolved = is_string($controller) ? TargetController::tryFrom($controller) : null;
+
+        if ($resolved === null) {
+            throw new EffectNotCompilable(
+                EffectCompilationRefusal::UnsupportedTrigger,
+                'filter.controller:' . (is_string($controller) ? $controller : 'malformed'),
+            );
+        }
+
+        return $resolved;
     }
 
     /**

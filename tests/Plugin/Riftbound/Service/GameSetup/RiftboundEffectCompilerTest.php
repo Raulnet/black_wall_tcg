@@ -1149,15 +1149,149 @@ final class RiftboundEffectCompilerTest extends TestCase
         $this->assertRefused('cond2', EffectCompilationRefusal::UnsupportedTrigger, 'condition');
     }
 
-    /** 383 — un `reference.role` que ce moteur ne sait pas comparer n'est pas deviné. */
+    /**
+     * 383 — un `reference.role` que ce moteur ne sait pas comparer n'est pas deviné.
+     *
+     * **`opponent` n'en fait plus partie depuis la task-80** (`RiftboundEffectCompiler`
+     * `#role-opponent`) : en Duel il n'y a qu'un adversaire, donc c'est la comparaison de
+     * `controller` inversée, une ligne. Les trois qui restent dehors demandent tous de savoir QUI
+     * est allié, ce qu'aucun Mode implémenté ne pose.
+     */
     public function test_a_trigger_referencing_something_other_than_the_controller_is_refused(): void
     {
-        $ability = $this->triggered('card_played', $this->action('draw', 1));
+        foreach (['self_or_teammate', 'any_player', 'each_player'] as $role) {
+            $ability = $this->triggered('card_played', $this->action('draw', 1));
+            $ability['trigger']['reference'] = ['role' => $role];
+
+            $this->artifact('role-' . $role, [$ability]);
+
+            $this->assertRefused('role-' . $role, EffectCompilationRefusal::UnsupportedTrigger, 'role:' . $role);
+        }
+    }
+
+    /**
+     * **740.1.a — `opponent` COMPILE depuis la task-80, et il compare le siège à l'envers.**
+     *
+     * La moitié détecteur vit dans {@see TriggerListener::seatMatches()} ; ce test tient la moitié
+     * compilation — la capacité n'est plus refusée, et le rôle voyage tel quel jusqu'au listener.
+     */
+    public function test_an_opponent_role_compiles_and_travels_to_the_listener(): void
+    {
+        $ability = $this->triggeredOn('card_played', TriggerSubject::any(), $this->action('draw', 1));
         $ability['trigger']['reference'] = ['role' => 'opponent'];
 
         $this->artifact('opp', [$ability]);
 
-        $this->assertRefused('opp', EffectCompilationRefusal::UnsupportedTrigger, 'role:opponent');
+        $listeners = $this->compiler()->listeners('opp');
+
+        self::assertCount(1, $listeners);
+        self::assertSame('opponent', $listeners[0]->role);
+        // Le fait est arrivé au siège 1, la source appartient au siège 0 : c'est bien l'adversaire.
+        self::assertTrue($listeners[0]->seatMatches(0, 1));
+        self::assertFalse($listeners[0]->seatMatches(0, 0));
+    }
+
+    /**
+     * **383.4.a — AUCUN rôle : l'acteur est l'objet, et le sujet le décrit** (task-80,
+     * `RiftboundEffectCompiler` `#role-none`).
+     *
+     * « *When a friendly unit dies* » ne nomme aucun joueur. La grammaire pose dans `reference` une
+     * `TargetPhrase` qui **redit le sujet**, et le compilateur la lisait comme `role:none`, un
+     * refus. Ce test tient les deux moitiés : la capacité compile, et son listener ne compare
+     * **aucun** siège — le fait vaut qu'il vienne du siège 0 ou du siège 1.
+     */
+    public function test_a_trigger_without_a_role_reads_the_subject_as_its_actor(): void
+    {
+        $subject = $this->filteredSubject(['unit'], []);
+        $ability = $this->triggeredOn('permanent_killed', $subject, $this->action('draw', 1));
+        $ability['trigger']['reference'] = [
+            'bindingId' => 'trigger_subject',
+            'determiner' => 'a',
+            'quantity' => null,
+            'zone' => null,
+            'reference' => null,
+            'filter' => $subject['filter']['filter'],
+        ];
+
+        $this->artifact('sans-role', [$ability]);
+
+        $listeners = $this->compiler()->listeners('sans-role');
+
+        self::assertCount(1, $listeners);
+        self::assertSame('none', $listeners[0]->role);
+        self::assertTrue($listeners[0]->seatMatches(0, 0));
+        self::assertTrue($listeners[0]->seatMatches(0, 1));
+    }
+
+    /**
+     * **La référence sans rôle doit RE-DIRE le sujet, jamais dire plus** — voir
+     * `#reference-redit-le-sujet`. Une enveloppe qui porte une zone, une quantité ou un autre
+     * filtre est une restriction, et l'aplatir la jetterait en silence.
+     */
+    public function test_a_reference_that_says_more_than_the_subject_is_refused(): void
+    {
+        $subject = $this->filteredSubject(['unit'], []);
+        $ability = $this->triggeredOn('permanent_killed', $subject, $this->action('draw', 1));
+        $ability['trigger']['reference'] = [
+            'bindingId' => 'trigger_subject',
+            'determiner' => 'a',
+            'quantity' => null,
+            // Une zone que le sujet ne porte pas : la référence dit quelque chose de plus.
+            'zone' => 'trash',
+            'reference' => null,
+            'filter' => $subject['filter']['filter'],
+        ];
+
+        $this->artifact('ref-differe', [$ability]);
+
+        $this->assertRefused(
+            'ref-differe',
+            EffectCompilationRefusal::UnsupportedTrigger,
+            'role:none:reference_differs',
+        );
+    }
+
+    /**
+     * **740.1.a — `filter.controller` voyage jusqu'au listener sous la forme d'un prédicat de
+     * cible** ({@see TargetController}), et non d'une seconde comparaison écrite au détecteur.
+     *
+     * C'est le champ que la 189 fait lire sur l'OBJET du fait : une unité amie peut mourir de
+     * l'action d'un adversaire, donc le siège de l'événement n'y répond pas.
+     */
+    public function test_a_subject_filter_carries_its_controller(): void
+    {
+        $subject = $this->filteredSubject(['unit'], []);
+        $subject['filter']['filter']['controller'] = 'enemy';
+
+        $ability = $this->triggeredOn('permanent_killed', $subject, $this->action('draw', 1));
+        $ability['trigger']['reference'] = ['role' => 'controller'];
+
+        $this->artifact('ctrl', [$ability]);
+
+        $listeners = $this->compiler()->listeners('ctrl');
+
+        self::assertCount(1, $listeners);
+        self::assertSame(TargetController::Enemy, $listeners[0]->controller);
+        // La source est au siège 0 : une unité du siège 1 est « enemy », la sienne ne l'est pas.
+        self::assertTrue($listeners[0]->admitsController(0, 1));
+        self::assertFalse($listeners[0]->admitsController(0, 0));
+    }
+
+    /** Une troisième valeur de `controller` fait refuser la carte par son nom, jamais par défaut. */
+    public function test_an_unknown_subject_controller_is_refused_by_name(): void
+    {
+        $subject = $this->filteredSubject(['unit'], []);
+        $subject['filter']['filter']['controller'] = 'teammate';
+
+        $ability = $this->triggeredOn('permanent_killed', $subject, $this->action('draw', 1));
+
+        $this->artifact('ctrl-inconnu', [$ability]);
+
+        $this->assertRefused(
+            'ctrl-inconnu',
+            EffectCompilationRefusal::UnsupportedTrigger,
+            'filter.controller:teammate',
+        );
     }
 
     /**
@@ -3142,9 +3276,11 @@ final class RiftboundEffectCompilerTest extends TestCase
      * **L'enveloppe nichée doit ne RIEN restreindre**, sinon l'aplatir jetterait une restriction en
      * silence — le défaut exact que `TriggerNode.subject` a coûté à la task-04.
      *
-     * DATÉ : les 179 formes nichées du corpus portent toutes `determiner: self`, un filtre vide et
+     * DATÉ : les 167 formes nichées du corpus portent toutes `determiner: self`, un filtre vide et
      * `zone: null`. Le jour où l'une porterait autre chose, ce test dit ce qui se passe — elle
-     * retombe sur `role:none`, son refus d'avant la task-39, plutôt que d'être lue de travers.
+     * retombe sur `role:nested`, un refus à elle depuis la task-80, plutôt que d'être lue de
+     * travers. Elle ne peut plus retomber sur `role:none` : `none` y est un rôle à part entière
+     * (« l'acteur est l'objet »), et confondre les deux ferait ENTRER une enveloppe qui restreint.
      */
     public function test_a_nested_role_that_restricts_is_not_flattened(): void
     {
@@ -3161,7 +3297,7 @@ final class RiftboundEffectCompilerTest extends TestCase
 
         $this->artifact('niche-restreint', [$ability]);
 
-        $this->assertRefused('niche-restreint', EffectCompilationRefusal::UnsupportedTrigger, 'role:none');
+        $this->assertRefused('niche-restreint', EffectCompilationRefusal::UnsupportedTrigger, 'role:nested');
     }
 
     /**

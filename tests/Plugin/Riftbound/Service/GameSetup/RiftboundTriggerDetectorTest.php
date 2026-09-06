@@ -1075,6 +1075,105 @@ final class RiftboundTriggerDetectorTest extends TestCase
         self::assertCount(1, $this->detector()->detect($board), 'un tour de plus, une première fois de plus');
     }
 
+    /**
+     * **383.4.a — un sujet sans rôle écoute les DEUX sièges** (task-80,
+     * `RiftboundEffectCompiler` `#role-none`).
+     *
+     * « *When a unit dies* » ne nomme aucun joueur, donc le fait compte qu'il vienne de la source
+     * ou d'en face. C'est exactement ce que l'ancien refus `role:none` empêchait de dire : le
+     * détecteur comparait un siège qu'aucune phrase n'avait nommé.
+     */
+    public function test_a_trigger_without_a_role_listens_to_both_seats(): void
+    {
+        $this->artifact('sans-role', $this->trigger('permanent_killed', $this->byController(['unit'], null), null, null));
+
+        foreach ([0, 1] as $seat) {
+            $board = $this->board();
+            $board->player(0)->base->add($this->instance('p0:ecoute', 'sans-role'));
+            $board->player($seat)->trash->add(new CardInstance('mort', 'unite', $seat, $seat, ZoneId::Trash));
+            $board->emit(new EmittedEvent(GameEvent::PermanentKilled, $seat, 'mort'));
+
+            self::assertCount(1, $this->detector(['unite' => ['unit', 1]])->detect($board), 'siège ' . $seat);
+        }
+    }
+
+    /**
+     * **740.1.a — « enemy » se lit sur le CONTRÔLEUR DE L'OBJET, relativement à la source.**
+     *
+     * Les deux unités meurent du même geste, donc du même siège d'événement ; seul leur contrôleur
+     * les distingue. Le détecteur comparait le siège de l'événement, ce qui rendait la phrase
+     * inexprimable — et la lecture tient **au look-back** (808.1.d.3), le contrôleur d'une carte
+     * survivant à son passage au Trash là où aucun état binaire ne le fait (124.1).
+     */
+    public function test_an_enemy_filter_reads_the_controller_of_the_dead_unit(): void
+    {
+        $this->artifact('vengeur', $this->trigger('permanent_killed', $this->byController(['unit'], 'enemy'), null, null));
+
+        foreach ([[0, false], [1, true]] as [$owner, $expected]) {
+            $board = $this->board();
+            $board->player(0)->base->add($this->instance('p0:vengeur', 'vengeur'));
+            // 808.1.d.3 — la carte est DÉJÀ au Trash quand le détecteur regarde.
+            $board->player($owner)->trash->add(new CardInstance('mort', 'unite', $owner, $owner, ZoneId::Trash));
+            // Le siège de l'événement est le MÊME dans les deux cas : seul le contrôleur change.
+            $board->emit(new EmittedEvent(GameEvent::PermanentKilled, 0, 'mort'));
+
+            self::assertSame(
+                $expected,
+                $this->detector(['unite' => ['unit', 1]])->detect($board) !== [],
+                'contrôleur ' . $owner,
+            );
+        }
+    }
+
+    /**
+     * <a id="un-par-participant"></a>
+     * **383.1 — un événement à PLUSIEURS objets fait partir la capacité une fois par objet qui
+     * satisfait le filtre** (⚖️ n°1 de la task-80, option A).
+     *
+     * Un Conquer porte sa localité en source et les unités qui en héritent en participants
+     * (466.3.c) : une capacité qui filtre sur `unit` doit partir **deux** fois quand deux unités
+     * ont conquis, et une seule quand une seule satisfait le filtre. Répondre par un booléen en
+     * perdrait une, sans erreur et sans trace.
+     *
+     * **Aucune carte du corpus n'y mène aujourd'hui** — aucun sujet filtré n'écoute un événement à
+     * participants —, donc ce plateau est monté à la main : la branche est écrite pour la règle.
+     */
+    public function test_one_event_with_two_matching_participants_fires_twice(): void
+    {
+        $this->artifact('compteur', $this->trigger('conquered', $this->byController(['unit'], null), null, null));
+
+        $board = $this->board();
+        $board->player(0)->base->add($this->instance('p0:compteur', 'compteur'));
+        $board->player(0)->base->add($this->instance('p0:a', 'unite'));
+        $board->player(0)->base->add($this->instance('p0:b', 'unite'));
+        $board->player(0)->base->add($this->instance('p0:c', 'gear'));
+        $board->emit(new EmittedEvent(GameEvent::Conquered, 0, 'bf-0', ['p0:a', 'p0:b', 'p0:c']));
+
+        $corpus = ['unite' => ['unit', 1], 'gear' => ['gear', 1], 'lieu' => ['battlefield', 0]];
+
+        // 383.3.d — DEUX capacités du même siège : rien n'est placé, le lot attend son ordre. Ce
+        // que ce test mesure est donc la taille du LOT, seul endroit où le compte de la ⚖️ n°1 se
+        // lise avant que le contrôleur ait répondu.
+        self::assertSame([], $this->detector($corpus)->detect($board));
+        self::assertCount(2, $board->pendingTriggers()->leadingBatch(), 'deux unités, deux départs');
+    }
+
+    /** Le miroir : un seul participant satisfait le filtre, donc un seul départ. */
+    public function test_one_event_with_one_matching_participant_fires_once(): void
+    {
+        $this->artifact('compteur', $this->trigger('conquered', $this->byController(['unit'], null), null, null));
+
+        $board = $this->board();
+        $board->player(0)->base->add($this->instance('p0:compteur', 'compteur'));
+        $board->player(0)->base->add($this->instance('p0:a', 'unite'));
+        $board->player(0)->base->add($this->instance('p0:c', 'gear'));
+        $board->emit(new EmittedEvent(GameEvent::Conquered, 0, 'bf-0', ['p0:a', 'p0:c']));
+
+        $corpus = ['unite' => ['unit', 1], 'gear' => ['gear', 1], 'lieu' => ['battlefield', 0]];
+
+        self::assertCount(1, $this->detector($corpus)->detect($board));
+    }
+
     private function board(): Boardgame
     {
         $board = Boardgame::newDuel('m-trigger', 'Alice', 'Bo', rngSeed: 7);
@@ -1219,15 +1318,29 @@ final class RiftboundTriggerDetectorTest extends TestCase
      *
      * @return array<string, mixed>
      */
-    private function trigger(string $event, array $subject, ?int $ordinal = null): array
-    {
+    private function trigger(
+        string $event,
+        array $subject,
+        ?int $ordinal = null,
+        ?string $role = 'controller',
+    ): array {
         return [
             'kind' => 'triggered',
             'permissiveKeywordIds' => [],
             'trigger' => [
                 'events' => [$event],
                 'logic' => null,
-                'reference' => ['role' => 'controller'],
+                // `null` demande la forme SANS rôle de la task-80 : une `TargetPhrase` qui redit le
+                // sujet (`RiftboundEffectCompiler` `#reference-redit-le-sujet`), l'acteur étant
+                // l'objet lui-même (383.4.a).
+                'reference' => $role !== null ? ['role' => $role] : [
+                    'bindingId' => 'trigger_subject',
+                    'determiner' => 'a',
+                    'quantity' => null,
+                    'zone' => null,
+                    'reference' => null,
+                    'filter' => $subject['filter']['filter'] ?? null,
+                ],
                 'subject' => $subject,
                 // 383.1 — « *the [Nth] time … each turn* », vide partout sauf pour les cas de
                 // `#la-nieme-fois`. `null` y dit « la capacité part à chaque fois ».
@@ -1257,6 +1370,39 @@ final class RiftboundTriggerDetectorTest extends TestCase
                 'costReduction' => null,
                 '_unparsedContext' => [],
             ],
+        ];
+    }
+
+    /**
+     * @param list<string> $cardTypeIds
+     *
+     * @return array<string, mixed>
+     */
+    /**
+     * Un sujet filtré par **classification et contrôleur** (740.1.a) — la forme de la task-80, sans
+     * comparaison de coût.
+     *
+     * @param list<string> $cardTypeIds
+     *
+     * @return array<string, mixed>
+     */
+    private function byController(array $cardTypeIds, ?string $controller): array
+    {
+        return [
+            'object' => 'filtered',
+            'filter' => [
+                'bindingId' => null,
+                'determiner' => 'a',
+                'quantity' => null,
+                'zone' => null,
+                'reference' => null,
+                'filter' => [
+                    'cardTypeIds' => $cardTypeIds,
+                    'controller' => $controller,
+                    'statComparisons' => [],
+                ],
+            ],
+            'location' => 'any',
         ];
     }
 
