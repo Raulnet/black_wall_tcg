@@ -1,7 +1,7 @@
 # Task 92 — « *-X [M] this turn, to a minimum of 1* » : le SNAPSHOTTING de la 477.3.b
 
 **Cadrée le 2026-09-07, plan 12 — affectée à OPUS** (`opus-moteur`, effort medium, en worktree, un
-seul agent, une commande à la fois). **Trois ⚖️ avec recommandation.** Zéro JS/CSS, **aucun schéma**
+seul agent, une commande à la fois). **Trois ⚖️ CONFIRMÉS par Raulnet le 2026-09-07 (options A).** Zéro JS/CSS, **aucun schéma**
 (⚖️ n°1) : ce que la règle demande de « se souvenir » est un MONTANT, et `ActiveEffect::$amount`
 le porte déjà.
 

@@ -1,7 +1,7 @@
 # Task 93 — les passives qui ACCORDENT un droit (355.2.b, 144.4) : le miroir de la 89
 
 **Cadrée le 2026-09-07, plan 12 — affectée à OPUS** (`opus-moteur`, effort medium, en worktree, un
-seul agent, une commande à la fois). **Trois ⚖️ avec recommandation.** Zéro JS/CSS, **aucun schéma** :
+seul agent, une commande à la fois). **Trois ⚖️ CONFIRMÉS par Raulnet le 2026-09-07 (options A).** Zéro JS/CSS, **aucun schéma** :
 un droit accordé par une passive se RELIT (363, la stance de `FriendlyGrant` et de `CostModifier`
 `#derive-jamais-stocke`), il ne se stocke pas.
 
