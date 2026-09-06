@@ -1,7 +1,7 @@
 # Task 86 — les CAPACITÉS RETARDÉES (390) : « *this turn* », « *the next time* », « *at the end of this turn* »
 
 **Cadrée le 2026-09-06, plan 10 (après la 85) — affectée à OPUS** (`opus-moteur`, effort medium,
-en worktree, un seul agent, une commande à la fois). **Deux ⚖️ avec recommandation, un tranché par
+en worktree, un seul agent, une commande à la fois). **Deux ⚖️ avec recommandation — CONFIRMÉS par Raulnet le 2026-09-06 (options A) —, un tranché par
 la règle.** Zéro JS/CSS ; **le schéma Boardgame monte** (une capacité retardée n'a pas de source sur
 le Board, donc rien ne la redérive).
 
@@ -65,7 +65,7 @@ portant `Confront`, `Rally the Troops` ou `Deadly Flourish`**.
 
 ### T1 — le porteur : `Boardgame::$delayedAbilities` (schéma +1, ADR)
 
-1. **⚖️ n°1 — la FORME** : **option A (recommandée)** — une liste `delayedAbilities[]` sur
+1. **⚖️ n°1 — la FORME** : **option A (recommandée, CONFIRMÉE par Raulnet le 2026-09-06)** — une liste `delayedAbilities[]` sur
    `Boardgame`, chaque entrée `{id, controllerIndex, sourceCardId, window: this_turn|until_next_
    main_phase|…, quantifier: each|first, listener: <la forme compilée du déclencheur>,
    appliedEffect: <CompiledEffect ou sa recette>}`, **vidée à la 317.2.c** pour `this_turn` (le
@@ -93,7 +93,7 @@ portant `Confront`, `Rally the Troops` ou `Deadly Flourish`**.
    deuxième valeur de `window`, si elle coûte une ligne).
 4. **État d'entrée retardé** : « *units you play this turn enter ready* » (Confront, Bushwhack, Sun
    Disc « *the next unit* » = `first`) — le site de la 85 lit aussi `delayedAbilities` dont
-   `appliedEffect` est `ready self` et dont le filtre admet la carte jouée. **⚖️ n°2** : **option A
+   `appliedEffect` est `ready self` et dont le filtre admet la carte jouée. **⚖️ n°2** (CONFIRMÉ par Raulnet le 2026-09-06) : **option A
    (recommandée)** — la même liste, un lecteur de plus (deux lecteurs, un porteur) ; **option B** —
    un `ActiveEffect` de sorte `entry_state` : refusée, même motif que le ⚖️ n°1 de la 85.
 5. **Coût retardé** (« *the next spell you play this turn costs 5 less* », Raging Firebrand ; The
