@@ -47,7 +47,7 @@ ce tableau dit qui produit, qui répond et sous quelle règle.
 | `reaction` | 309.1.a | un **sort** finalisé qui *lingers* (359.3.c) | `pass_always` (le défaut) — deux voisins nommés, `first_reaction` et `best_score:{profil}` |
 | `showdown` | 308.1.a | un Showdown ouvert, au détenteur du Focus | `pass_focus_always` |
 | `target` | 355.8 | un sort qui cible (355.5) ; une capacité **déclenchée** qui cible (355.5.b) ; un **sort sur la Chain** qu'un contre vise (355.9.a.2, 425) | `first_legal_target` |
-| `choice` | 422.1.a / 383.3.b / 355.3 / 436.1 / 449.1 | une carte de la main à désigner ; un coût de base ; un **mode** à puces ; le dessus du Main Deck à **prédire** ; une **case** du Board où envoyer une unité | `first_card_in_hand` ; `first_mode` ; `keeps_top_card` ; `first_location` |
+| `choice` | 422.1.a / 383.3.b / 355.3 / 436.1 / 449.1 / **383.3.a.3** | une carte de la main à désigner ; un coût de base ; un **mode** à puces ; le dessus du Main Deck à **prédire** ; une **case** du Board où envoyer une unité ; un **coût qu'un « you may » demande en RÉSOLUTION** | `first_card_in_hand` ; `first_mode` ; `keeps_top_card` ; `first_location` ; `declines_optional_costs` |
 | `order_triggers` | 382 (383.3.d) | un lot de **plusieurs** déclenchements d'un même siège | `offer_order` |
 | `none` | — | le moteur n'attend personne | — |
 
@@ -214,11 +214,45 @@ gagne le mot-clef) s'y ajoutera de la même façon le jour où la `FacedownZone`
 
 **Une résolution SAIT S'ARRÊTER pour demander** (419.3) : `EffectExecutor` rend le rang de
 l'instruction au lieu de l'exécuter, le plateau porte l'arrêt (`SuspendedResolution`, schéma 1.15) et
-`resumeResolution()` reprend au rang **suivant**. Le plateau porte aussi **lequel des sept arrêts**
-est ouvert (`SuspensionStage`, schéma 1.34) — sept moments écrivent le même objet, donc rien d'autre
+`resumeResolution()` reprend au rang **suivant**. Le plateau porte aussi **lequel des huit arrêts**
+est ouvert (`SuspensionStage`, schéma 1.37) — huit moments écrivent le même objet, donc rien d'autre
 ne le dirait, et c'est lui qui décide **quel énumérateur** répond quand plusieurs questions se
-posent sous le même genre. Ce qui reste NON payé de la 419.3 est le **paiement** en cours de
-résolution et le **rejeu depuis une zone**, tous deux sans occupant exécutable.
+posent sous le même genre. Ce qui reste NON payé de la 419.3 est le **rejeu depuis une zone**, sans
+occupant exécutable.
+
+<a id="le-cout-en-resolution"></a>
+**Ce que la 383.3.a.3 ajoute au genre `choice`** : un « *you may pay X. If you do, Y* » écrit plus
+loin dans un effet se décide **en résolution** et non à la finalisation —
+`SuspensionStage::ResolutionCost` (schéma 1.37,
+[ADR 0050](../docs/adr/0050-schema-1-37-le-cout-en-resolution.md)), deux réponses composées
+(`rescost:pay:{instance}`, `rescost:decline:{instance}`) et **aucun énumérateur** : la réponse ne
+désigne rien.
+
+**Il partage sa QUESTION avec le coût optionnel de la 383.3.a et pas sa façon de se refermer**, et
+c'est ce qui interdit de réemployer l'arrêt : décliner un coût de **base** retire la capacité de la
+Chain (383.3.a.2), décliner celui-ci fait **ignorer l'instruction** (359.3.e.6) et la carte finit de
+résoudre. Le `then` vit donc DANS le pas (`CostGatedInstruction`), sans quoi décliner reprendrait
+sur ce qu'on vient de refuser de payer.
+
+**Le paiement se fait depuis les SOURCES, par la 444.2.c** : le pool est vide en résolution (la 444
+paie à la finalisation), donc `rescost:pay:` n'est offert que si les trois colonnes de la 356.7 sont
+payables **maintenant**, et les `add:*` restent dans la même offre. La politique CPU est
+`declines_optional_costs`, la **même** qu'à la 383.3.a — même aveu, même question, même nom.
+
+**⚠️ AUCUNE CARTE DU CORPUS N'ATTEINT CET ARRÊT, et c'est mesuré** : zéro artefact sur 1 180 compile
+une porte de coût. Les quatre `cost_gated` optionnels nichés au premier obstacle la passent et
+retombent tous sur un **`play` en résolution** (419.3), le chantier voisin. Le régime de la tranche 2
+de la task-65 : l'arrêt est écrit, éprouvé en unitaire, et ce qui l'ouvrira est nommé
+([task-81](../docs/tasks/task-81-les-couts-en-resolution.md#mesures)).
+
+<a id="un-cout-obligatoire-est-une-sequence"></a>
+**UN COÛT NICHÉ OBLIGATOIRE N'EN EST PAS UN** (135.2.b) : « *Discard 1, then draw 2* », « *Kill a
+friendly unit to give +[M]* » ont la FORME d'un coût et sont une **suite d'instructions**, exécutées
+dans l'ordre du texte (359.3.d). Le compilateur les lit en deux rangs plats, et le lien entre les
+deux moitiés est l'**ORDRE** plutôt qu'une garde — la 359.3.e.6 fait ignorer une instruction qui
+échoue et laisse la suivante courir, ce qui est aussi pourquoi « *If you do* » n'apparaît dans aucun
+de ces textes. **Les déclenchées gardent leur 383.3.b par construction** : le coût de TÊTE est lu
+avant tout aplatissement, donc rien de ce qui arrive ici n'est un coût de base.
 
 **Ce que la 436.1 ajoute au genre `choice`** : `[Vision]` (817) et les 26 nœuds `predict` du corpus
 font regarder le dessus du **Main Deck** (108.2.a) et choisir ce qu'on y recycle (416) —

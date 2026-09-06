@@ -3780,20 +3780,56 @@ final class RiftboundEffectCompilerTest extends TestCase
     }
 
     /**
-     * **135.2.b — un `cost_gated` niché OBLIGATOIRE n'est pas un coût du tout**, et il est refusé
-     * par un nom qui dit lequel des deux chantiers il ouvre.
+     * **135.2.b — un `cost_gated` niché OBLIGATOIRE est lu comme une SÉQUENCE** (task-81, T3).
      *
-     * Dans un sort, la 135.2.b en fait une suite d'instructions ; le distinguer ici est ce qui
-     * empêche de demander « payes-tu ? » pour une chose que la carte n'offre pas de refuser.
+     * ```
+     * 135.2.b. Instructions are a type of text that appears on spells and within abilities.
+     * ```
+     *
+     * « *Kill a friendly unit, then draw 2* » a la FORME d'un coût et n'en est pas un : ce sont deux
+     * instructions, exécutées dans l'ordre du texte (359.3.d). Le `kind` du coût **est**
+     * l'`effectId` de l'action qu'il décrit, donc la relecture renomme et ne devine rien
+     * ({@see RiftboundEffectCompiler} `#un-cout-nest-pas-un-effectid`).
+     *
+     * **Deux rangs PLATS et aucun `conditional`** : la 359.3.e.6 fait ignorer une instruction qui
+     * échoue et laisse la suivante courir, donc le lien entre les deux moitiés est l'ORDRE et
+     * jamais une garde — ce qui est aussi pourquoi « *If you do* » n'apparaît dans aucun de ces
+     * textes (`#pourquoi-pas-un-if-you-do`).
      */
-    public function test_a_nested_mandatory_cost_gate_is_refused_as_a_sequence_to_be(): void
+    public function test_a_nested_mandatory_cost_gate_is_read_as_two_plain_instructions(): void
     {
-        $this->artifact('lunar-boon', [$this->spellEffect($this->steps([
-            $this->action('draw', 1),
-            $this->costGated($this->discardCost(1), $this->action('draw', 2), optional: false),
+        $this->artifact('deathgrip', [$this->spellEffect($this->steps([
+            $this->costGated(
+                ['kind' => 'kill', 'target' => $this->targetNode()],
+                $this->action('draw', 2),
+                optional: false,
+            ),
         ]))]);
 
-        $this->assertRefused('lunar-boon', EffectCompilationRefusal::UnsupportedNode, 'cost_gated:nested:mandatory');
+        $compilation = $this->compiler()->compile('deathgrip');
+
+        self::assertTrue($compilation->isExecutable, (string) $compilation->detail);
+        self::assertNotNull($compilation->effect);
+        self::assertCount(2, $compilation->effect->steps, 'le coût est un rang, ce qu\'il paie en est un autre');
+        self::assertSame(ExecutableEffect::Kill, $compilation->effect->steps[0]->effect);
+        self::assertSame(ExecutableEffect::Draw, $compilation->effect->steps[1]->effect);
+        self::assertSame(2, $compilation->effect->steps[1]->amount);
+    }
+
+    /**
+     * **Une RESSOURCE ne devient PAS une instruction**, et c'est le seul refus de cette relecture.
+     *
+     * Payer de l'Energy n'est pas une Game Action (408-444), aucun `effectId` ne la nomme, et une
+     * instruction « dépense 1 » n'existe pas. Les trois cartes du corpus dans ce cas écrivent
+     * « *Pay ANY amount* » (`chosen_amount`), que la task-81 nomme hors périmètre.
+     */
+    public function test_a_nested_mandatory_resource_cost_is_refused_by_its_own_name(): void
+    {
+        $this->artifact('henge', [$this->spellEffect($this->steps([
+            $this->costGated($this->resourceCost('energy', 1), $this->action('draw', 1), optional: false),
+        ]))]);
+
+        $this->assertRefused('henge', EffectCompilationRefusal::UnsupportedNode, 'cost_gated:sequence:resource');
     }
 
     /**

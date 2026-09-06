@@ -415,6 +415,12 @@ final readonly class RiftboundSeatPolicyResolver
             // désigne rien — c'est un OUI ou un NON sur un coût. Un `BestScoreOptionalCostPolicy`
             // devrait donc comparer une ressource à un effet, c'est-à-dire porter l'opinion que le
             // ⚖️ n°3 de la task-31 lui interdit d'inventer.
+            //
+            // **Cette ligne couvre DEUX moments depuis la task-81** : le coût de base d'une
+            // déclenchée (383.3.a) et celui qu'un « you may » demande en résolution (383.3.a.3).
+            // La même politique répond aux deux parce que c'est la même question sous le même
+            // nom — deux noms dans `decided_by` pour un seul comportement auraient fait croire à
+            // une mesure qu'il y avait deux stratégies.
             optionalCost: $base->optionalCost,
             // 355.3 — **l'aveu est gardé sous un profil qui note, pour la troisième fois**, et le
             // motif est celui des deux lignes au-dessus : un mode n'est pas une action qui désigne

@@ -3917,7 +3917,7 @@ final readonly class RiftboundEffectCompiler
         // celui de la TÊTE avant tout aplatissement (`#cout-de-base`), donc celui-ci est un « you
         // may pay X » que la carte pose plus loin, décidé **en résolution**.
         if ($kind === 'cost_gated') {
-            $steps[] = $this->costGatedStep($node, $bindings, $looksBack);
+            $this->costGatedInto($node, $steps, $bindings, $looksBack);
 
             return;
         }
@@ -4361,10 +4361,149 @@ final readonly class RiftboundEffectCompiler
      * | en TÊTE d'une déclenchée, `optional: false` | `triggeredBaseCost()` | le coût de base (383.3.b.1) |
      * | **niché**, `optional: true` | **ici** | **en résolution** (383.3.a.3) |
      *
-     * **Un `cost_gated` niché OBLIGATOIRE n'est pas un coût du tout** et reste refusé par son nom :
-     * la 135.2.b en fait une suite d'instructions dans un sort, ce que la tranche 3 de la task-81
-     * lit comme une `sequence`. Le distinguer ici est ce qui empêche de demander « payes-tu ? »
-     * pour une chose que la carte n'offre pas de refuser.
+     * **Un `cost_gated` niché OBLIGATOIRE n'est PAS un coût du tout**, et c'est la 135.2.b qui le
+     * dit : ce sont deux instructions, exécutées dans l'ordre du texte
+     * (`#une-sequence-et-pas-un-cout`). L'aiguillage est donc ici, et il est la seule chose que
+     * cette méthode fasse — demander « payes-tu ? » pour une chose que la carte n'offre pas de
+     * refuser serait une question dont une seule réponse existe.
+     *
+     * @param array<string, mixed> $node
+     * @param list<EffectStep>     $steps
+     * @param array<string, int>   $bindings
+     *
+     * @throws EffectNotCompilable
+     */
+    private function costGatedInto(array $node, array &$steps, array &$bindings, bool $looksBack = false): void
+    {
+        // Même stance qu'en tête (`#cout-de-base-optional`) : « absent » n'est PAS « obligatoire ».
+        $optional = $node['optional'] ?? null;
+        if (!is_bool($optional)) {
+            throw new EffectNotCompilable(EffectCompilationRefusal::UnsupportedNode, 'cost_gated:nested:unrecorded');
+        }
+
+        // « *<cost>. If you do, <effect>. **Otherwise**, <effect>* » — la seconde branche qu'aucune
+        // règle ne décrit et qu'aucun nœud du corpus ne porte, refusée ici comme en tête, et pour
+        // les DEUX issues : elle ferait exécuter quelque chose quand on ne paie pas, ce qui n'a de
+        // sens ni pour une porte ni pour une séquence.
+        if (($node['else'] ?? null) !== null) {
+            throw new EffectNotCompilable(
+                EffectCompilationRefusal::UnsupportedNode,
+                $optional ? 'cost_gated:resolution:else' : 'cost_gated:sequence:else',
+            );
+        }
+
+        if (!$optional) {
+            $this->costGatedSequenceInto($node, $steps, $bindings, $looksBack);
+
+            return;
+        }
+
+        $steps[] = $this->costGatedStep($node, $bindings, $looksBack);
+    }
+
+    /**
+     * <a id="une-sequence-et-pas-un-cout"></a>
+     * **135.2.b — un `cost_gated` niché OBLIGATOIRE est une SUITE D'INSTRUCTIONS** (task-81, T3).
+     *
+     * ```
+     * 135.2.b.   Instructions are a type of text that appears on spells and within abilities.
+     * 359.3.d.   [les instructions s'exécutent dans l'ordre du texte]
+     * 359.3.e.6. Instructions that can't be followed … are ignored.
+     * ```
+     *
+     * ## Ce que la grammaire écrit, et ce que la règle en fait
+     *
+     * « *Discard 1, then draw 2* » (`Lunar Boon`), « *Exhaust all friendly units, then deal 12* »
+     * (`Unchecked Power`), « *Kill a friendly unit to give +[M]* » (`Deathgrip`) : la grammaire y
+     * voit un `cost_gated` parce que la phrase a la FORME d'un coût, et la 135.2.b dit qu'elle n'en
+     * est pas un — ce sont deux instructions, exécutées dans l'ordre du texte.
+     *
+     * **Rien à demander, donc aucun arrêt** : la carte n'offre pas de refuser, il n'y a pas de
+     * « payes-tu ? » à poser, et le contrôleur n'a aucune décision à prendre. C'est exactement ce
+     * que le refus `cost_gated:nested:mandatory` de la tranche 2 nommait, et cette méthode est ce
+     * qui le lève.
+     *
+     * <a id="pourquoi-pas-un-if-you-do"></a>
+     * ## « *If you do* » n'apparaît PAS dans ces textes, et c'est la règle qui l'explique
+     *
+     * Une instruction qui échoue — rien à défausser, aucune unité amie — ne fait pas tomber la
+     * suivante : la 359.3.e.6 fait ignorer **celle-là** et la résolution continue. Une carte n'a
+     * donc pas besoin d'écrire une condition pour dire ce qui se passe alors, et aucune de celles
+     * du corpus ne l'écrit. **Le lien entre les deux moitiés est l'ORDRE, jamais une garde**, et
+     * c'est pourquoi cette lecture n'a besoin d'aucun `conditional` : deux rangs plats suffisent.
+     *
+     * <a id="la-tete-est-lue-avant"></a>
+     * ## Les déclenchées gardent leur 383.3.b, et c'est vrai par CONSTRUCTION
+     *
+     * `triggeredBaseCost()` lit le `cost_gated` de **tête** d'une capacité déclenchée avant tout
+     * aplatissement (`#cout-de-base`), donc tout ce qui arrive ici est **niché** — un texte plus
+     * loin dans l'effet, qu'aucune règle ne fait payer à la finalisation. Il n'y a donc aucun
+     * drapeau « l'hôte est-il un sort ? » à porter : le seul cas que la 383.3.b vise ne passe
+     * jamais par ce chemin.
+     *
+     * @param array<string, mixed> $node
+     * @param list<EffectStep>     $steps
+     * @param array<string, int>   $bindings
+     *
+     * @throws EffectNotCompilable
+     */
+    private function costGatedSequenceInto(
+        array $node,
+        array &$steps,
+        array &$bindings,
+        bool $looksBack = false,
+    ): void {
+        $this->flattenInto($this->costAsInstruction($node['cost'] ?? null), $steps, $bindings, $looksBack);
+        $this->flattenInto($node['then'] ?? null, $steps, $bindings, $looksBack);
+    }
+
+    /**
+     * **135.2.b — le nœud de COÛT relu comme un nœud d'INSTRUCTION.**
+     *
+     * <a id="un-cout-nest-pas-un-effectid"></a>
+     * La grammaire écrit un coût `{kind: kill, target: …}` là où une instruction s'écrit
+     * `{kind: action, effectId: kill, target: …}` : le `kind` d'un coût **est** l'`effectId` de
+     * l'action qu'il décrit, et les deux autres champs sont les mêmes. La conversion ne devine donc
+     * rien — elle renomme, et tout ce que le nœud portait d'autre reste `null`, ce que le contrôle
+     * de représentabilité de `step()` vérifie derrière.
+     *
+     * **Une RESSOURCE est refusée par son nom**, et c'est la seule forme que cette relecture écarte :
+     * payer de l'Energy n'est pas une Game Action (408-444), aucun `effectId` ne la nomme, et une
+     * instruction « dépense 1 » n'existe pas. Les trois cartes du corpus dans ce cas écrivent
+     * d'ailleurs « *Pay ANY amount* » (`chosen_amount`), un montant que le joueur choisit et
+     * qu'aucun genre d'attente ne porte — hors périmètre de la task-81, nommé par ce refus.
+     *
+     * **Un coût COMPOSITE l'est aussi** : la 356.7 laisse leur ordre libre (357.2), donc en faire
+     * une suite d'instructions imposerait un ordre que la carte n'écrit pas. Aucun nœud du corpus
+     * n'est dans ce cas.
+     *
+     * @return array<string, mixed>
+     *
+     * @throws EffectNotCompilable
+     */
+    private function costAsInstruction(mixed $cost): array
+    {
+        if (!is_array($cost) || !is_string($cost['kind'] ?? null)) {
+            throw new EffectNotCompilable(EffectCompilationRefusal::UnsupportedNode, 'cost_gated:sequence:composite');
+        }
+
+        if ($cost['kind'] === 'resource') {
+            throw new EffectNotCompilable(EffectCompilationRefusal::UnsupportedNode, 'cost_gated:sequence:resource');
+        }
+
+        return [
+            'kind' => 'action',
+            'effectId' => $cost['kind'],
+            'amount' => $cost['amount'] ?? null,
+            'target' => $cost['target'] ?? null,
+        ];
+    }
+
+    /**
+     * **383.3.a.3 — la PORTE elle-même**, quand le « you may » laisse le contrôleur refuser.
+     *
+     * Le `then` vit DANS le pas et non aux rangs d'après, sans quoi décliner reprendrait sur ce
+     * qu'on vient de refuser de payer ({@see CostGatedInstruction} `#pourquoi-un-pas`).
      *
      * @param array<string, mixed> $node
      * @param array<string, int>   $bindings
@@ -4373,23 +4512,6 @@ final readonly class RiftboundEffectCompiler
      */
     private function costGatedStep(array $node, array $bindings, bool $looksBack = false): EffectStep
     {
-        // Même stance qu'en tête (`#cout-de-base-optional`) : « absent » n'est PAS « obligatoire ».
-        $optional = $node['optional'] ?? null;
-        if (!is_bool($optional)) {
-            throw new EffectNotCompilable(EffectCompilationRefusal::UnsupportedNode, 'cost_gated:nested:unrecorded');
-        }
-
-        if (!$optional) {
-            // 135.2.b — une SÉQUENCE lue comme un coût, et non un coût : tranche 3.
-            throw new EffectNotCompilable(EffectCompilationRefusal::UnsupportedNode, 'cost_gated:nested:mandatory');
-        }
-
-        // « *<cost>. If you do, <effect>. **Otherwise**, <effect>* » — la seconde branche qu'aucune
-        // règle ne décrit et qu'aucun nœud du corpus ne porte, refusée ici comme en tête.
-        if (($node['else'] ?? null) !== null) {
-            throw new EffectNotCompilable(EffectCompilationRefusal::UnsupportedNode, 'cost_gated:resolution:else');
-        }
-
         $then = $this->branchSteps($node['then'] ?? null, $bindings, 'then', $looksBack, 'cost_gated:resolution');
 
         if ($then === []) {

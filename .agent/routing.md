@@ -205,6 +205,7 @@ repli sur « lecture seule ».
 | `choice` (436.1, la prédiction) | `{stepIndex, remaining, source, candidates[]}` | **OUI** — la clef est ABSENTE pour l'autre siège | la **troisième** source du genre, et la forme servie est celle de la 422.1.a **au caractère près** : les candidates sont les `remaining` cartes du dessus du Main Deck (108.2.a, une zone privée), servies en ordre de **REGARD** — la carte du dessus d'abord, jamais l'ordre de stockage de la zone. Ce qui la distingue est **une réponse de plus dans la même offre**, `predict:{stepIndex}:keep` (436.1.a, « *any number of them* ») : elle ne porte aucune instance, elle n'est **pas** une candidate, et elle referme la question à zéro recyclée. Les cartes gardées **restent dans leur ordre** — la remise en ordre de la 436.1.a est une question sans occupant (X vaut 1 ou 2 partout au corpus), nommée hors périmètre |
 | `choice` (355.3, les modes) | `{stepIndex, source, modes[{rank, steps[]}]}` | non (328) | la seule dont le `detail` change de **forme** sous un même `kind` : `remaining` et `candidates` sont **absentes** — on ne désigne pas un objet, on tranche une branche. L'identifiant est `mode:{stepIndex}:{rank}` et pas `choice:`, qui porte déjà une **instance** ; `steps` porte des identifiants d'instruction, jamais une phrase |
 | `choice` (449.1, la destination) | `{stepIndex, source, locations[{id, index, name}]}` | non (107.1.d) | la **cinquième** source du genre, et la seule dont la réponse ne désigne **aucun objet** : on nomme une **case** du Board (446.1). La forme suit celle des `modes` — `remaining` et `candidates` **absentes**, parce qu'une instruction déplace un objet une fois et que la 449 n'écrit aucun « *Discard X* » (422.5). L'identifiant est `location:{stepIndex}:{id}` avec le vocabulaire fermé de `PlayLocation` (`base`, `battlefield:N`), le **même** que `play:` (355.2.a) et `move:` (144.4) emploient déjà : en inventer un second ferait deux grammaires pour la même chose. **`index` et `name` valent `null` ENSEMBLE sur la Base** — aucune carte ne la nomme (141.1), et y recopier « Base » fabriquerait une étiquette que le moteur invente |
+| `choice` (383.3.a.3, le coût en résolution) | `{stepIndex, sourceInstanceId, cost{energy, power, paidWith?}}` | non (166.3) | la **sixième** source du genre, et la seule dont la réponse ne désigne **rien** : on paie, ou on renonce. `cost` est le reste-à-payer de la 444 **au caractère près**, produit par le même code — un client qui sait afficher un coût optionnel de la 383.3.a sait afficher celui-ci sans une ligne. Les deux identifiants sont `rescost:pay:{instance}` et `rescost:decline:{instance}`, la forme de `basecost:` à un autre moment : `pay` n'est offert que si les **trois** colonnes de la 356.7 sont payables, `decline` **toujours**. Rien n'est masqué — l'Energy et le Power sont de l'Information Publique |
 | `order_triggers` | `{triggers[{rank, event, abilityIndex, section, source}]}` | non (328) | l'identifiant est `order:{rangs}` — une **permutation**, pas une désignation. Des **RANGS** et non des `instanceId` : la 808.2.a décrit deux Deathknell d'un **même** permanent. `rank` est servi explicitement plutôt que déduit de la position, et `abilityIndex` voyage avec `section`, jamais seul |
 | les quatre autres | pas de `detail` | — | une attente qui n'a rien à dire n'invente pas un champ |
 
@@ -217,8 +218,8 @@ Décliner n'est **pas** un `unplay:` : la 444.2.a défait un acte de jeu (358.5)
 cette capacité — la 383.3.a.2 la déclare « *to have not triggered* », et le client **imprime** le
 verbe qu'on lui sert.
 
-**UNE SOURCE DE PLUS N'EST PAS UN GENRE DE PLUS.** `pay` a trois sources, `choice` en a **cinq**
-(422.1.a, 383.3.b, 355.3, 436.1, 449.1), `target` en a deux — et chaque fois la forme servie, l'identifiant
+**UNE SOURCE DE PLUS N'EST PAS UN GENRE DE PLUS.** `pay` a trois sources, `choice` en a **six**
+(422.1.a, 383.3.b, 355.3, 436.1, 449.1, 383.3.a.3), `target` en a deux — et chaque fois la forme servie, l'identifiant
 composé et la politique CPU sont les **mêmes**, donc le navigateur n'a **rien à distinguer**. C'est ce qui a permis à trois tranches
 de moteur de ne pas écrire une ligne de JS. Le vocabulaire d'`unplayable` ne gagne un motif que
 lorsqu'une carte de main est réellement offerte pendant l'attente — `awaiting_choice` en est le seul
@@ -231,18 +232,21 @@ canonique du geste qu'il envoie — `declared:0,2` (117.1), `pass` (305), `add:e
 355.2.a, 805), `unplay:{instance}` (444.2.a), `chain:pass_priority` (338.1.b),
 `showdown:pass_focus` (347.2), `move:{instance}:{location}` (144.4),
 `activate:{instance}:{index}` (377), puis `target:`, `choice:`, `mode:`, `order:`, `basecost:`,
-`predict:{stepIndex}:keep` (436.1.a) et `location:{stepIndex}:{id}` (449.1) —
+`predict:{stepIndex}:keep` (436.1.a), `location:{stepIndex}:{id}` (449.1) et
+`rescost:pay:{instance}` / `rescost:decline:{instance}` (383.3.a.3) —
 à partir de ce qu'il dessine déjà. **`POST /action` vérifie l'appartenance à l'offre**, donc rien ne
 devient « accepté parce que bien formé », et le refus reste un `422` au code fermé
 (`action_not_offered`). L'offre a trois lecteurs : `unplayable`, cette validation, et les
 `alternatives` du journal.
 
-**Deux entrées d'offre ne portent PAS d'`instanceId`** alors que leur identifiant en contient un —
-`basecost:pay:` et `basecost:decline:`. La clef `instanceId` dit « *ce geste se fait SUR cette
+**QUATRE entrées d'offre ne portent PAS d'`instanceId`** alors que leur identifiant en contient un —
+`basecost:pay:`, `basecost:decline:` et, depuis la task-81, `rescost:pay:` et `rescost:decline:`. La clef `instanceId` dit « *ce geste se fait SUR cette
 carte* », ce dont `gestures` tire le menu contextuel ; ici la carte est la **source** d'une capacité
 (400) et ce qu'on décide porte sur la **capacité**, qui quitte la Chain sans que la carte bouge
-(377.3.a.1). Le navigateur les compose depuis `chain.items[]` — **cette ligne de front n'est pas
-écrite**, et l'écart est daté ici plutôt que promis ; il ne concerne aucun siège CPU.
+(377.3.a.1). Les deux dernières sont **la même chose à un autre moment** : ce qu'on décide porte
+sur l'item qui RÉSOUT, jamais sur une carte. Le navigateur les compose toutes les quatre depuis
+`chain.items[]` — **cette ligne de front n'est pas écrite**, et l'écart est daté ici plutôt que
+promis ; il ne concerne aucun siège CPU.
 
 #### Ce que `projection` porte, et pourquoi chaque champ est là
 

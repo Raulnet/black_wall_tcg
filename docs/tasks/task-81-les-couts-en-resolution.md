@@ -161,3 +161,128 @@ db-e2e`, backlog.
   la 19) ;
 - `[Repeat]` (820) — task-82 ;
 - tout JS/CSS.
+
+---
+
+## Livrée — 2026-09-06
+
+Trois tranches, trois commits, dans l'ordre du dossier. **Aucun ⚖️ rouvert** : n°1 option A
+(`kill:self` seul), n°2 option A (un huitième arrêt), n°3 option A (le paiement depuis les sources),
+le « séquence et non coût » des `:mand` tranché par la 135.2.b.
+
+<a id="mesures"></a>
+## Mesures
+
+### ⚠️ Le tableau du cadrage était DÉDUIT — l'écart, relevé avant d'écrire une ligne
+
+`make mechanics-backlog GAME=riftbound` d'entrée rend **onze** lignes `cost_gated` et non les
+quatre du dossier. Les cartes citées ne sont pas toutes celles qui portent le motif :
+
+| ligne du cadrage | relevé réel | écart |
+|---|---|---|
+| `cost_gated:optional:kill` 7 | **7** | — |
+| `cost_gated:optional:exhaust` **5** | **8** | +3, et le cadrage nommait `Piltover Enforcer` / `Void Burrower`, qui sont des `cost_gated` **nichés** et non des coûts de tête |
+| `cost_gated:optional:resource:xp` 3 | **3** | — |
+| `cost_gated` (niché) 15 | **15** | — |
+| *(non listées)* | `:composite` 3, `:spend_buff` 1, `:disempower` 1, `:banish` 1, `:burn` 1, `:discard` 1, `cost_gated:recycle` 1 | **+9 lignes** |
+
+Couverture d'entrée : **46 jouables / 260 exécutables sans effet / 874 refusées** — conforme.
+
+### T1 — le coût de base optionnel non standard (383.3.a × 357.2)
+
+**12 cartes franchissent l'obstacle**, somme close :
+
+| après T1 | cartes |
+|---|---|
+| deviennent **exécutables** | 2 — `Chemtech Cask` (sfd-063-221), `Fresh Beans` (unl-011-219) |
+| `unsupported_field: channel.target` | 2 — les deux `Grand Duelist` |
+| `effect:replace` | 3 — les trois `Green Father` |
+| `effect:place_in_zone` | 1 — `Altar of Memories` |
+| `targeting_effect: move:filter:namedConditions:is_attacker` | 1 — `Overzealous Fan` |
+| `unsupported_node: stat_ref` | 3 — les trois `Kha'Zix, Evolving Hunter` |
+
+Les lignes du backlog : `:exhaust` **8 → 0**, `:kill` **7 → `:kill:other` 6** (⚖️ n°1 — une seule
+des sept vise la source), `:resource:xp` **3 → 0**, `:spend_buff` **1 → `:spend_buff:other` 1**
+(renommée, même compte). Couverture **46 / 260 / 874 → 46 / 262 / 872**.
+
+Les deux listes jouables gagnent les deux mêmes cartes. `Overzealous Fan` change de motif pour la
+**troisième** fois, toujours plus profond, et les deux tests qui verrouillent l'identifiant servi
+l'ont vu.
+
+### T2 — le coût EN RÉSOLUTION (383.3.a.3, schéma 1.37, ADR 0050)
+
+Les **15** cartes de `unsupported_node: cost_gated`, somme close :
+
+| après T2 | cartes |
+|---|---|
+| `cost_gated:nested:mandatory` | **10** — la tranche 3 |
+| `cost_gated:resolution:spend_buff:other` | 1 — `Wildclaw Shaman`, dont le coût désigne |
+| `effect:play` | 3 — `Dancing Grenade`, `Reinforce`, `Void Burrower` (sfd-243-221) |
+| `unsupported_node: optional:play` | 1 — `Void Burrower` (sfd-187-221) |
+
+**Couverture INCHANGÉE : 46 / 262 / 872.**
+
+<a id="zero-occupant"></a>
+#### ⚠️ ZÉRO carte du corpus n'atteint l'arrêt, et le cadrage disait le contraire
+
+Une sonde jetable sur les **1 180** artefacts (compilation complète, recherche d'un
+`CostGatedInstruction` dans les pas rendus) répond **0**. Le cadrage annonçait six familles
+d'occupants (`exhaust:opt` 5, `power:1:opt`, `energy:1:opt`, `xp:2:opt`, `spend_buff:opt`,
+`burn:opt`) ; le relevé dit que **quatre** `cost_gated` optionnels seulement sont au premier
+obstacle, et que les quatre passent la porte pour retomber sur un **`play` en résolution** (419.3) —
+que le cadrage nomme lui-même hors périmètre.
+
+C'est le régime de la tranche 2 de la task-65 (« *3 nœuds et 0 occupant exécutable* ») : l'arrêt est
+écrit, éprouvé en unitaire (l'exécuteur, le compilateur, les bornes du `then`), et **ce qui
+l'ouvrira est nommé** — un handler de `play` en résolution, pas une ligne de plus ici.
+
+### T3 — les « coûts » qui sont des SÉQUENCES (135.2.b)
+
+Les **10** cartes de `cost_gated:nested:mandatory`, somme close :
+
+| après T3 | cartes |
+|---|---|
+| `cost_gated:sequence:resource` | **3** — `Ancient Henge`, `Bullet Time`, `Hextech Anomaly` (« *Pay ANY amount* », hors périmètre) |
+| `effect:banish` | **4** — `Arcane Shift`, `Portal Rescue`, `Temporal Breach`, `Thrill of the Hunt` |
+| `unsupported_node: modifier:amount:stat_ref` | 1 — **`Deathgrip`**, la liaison de Might que le cadrage annonçait |
+| `unsupported_field: discard.target:none` | 1 — `Lunar Boon` |
+| `targeting_effect: deal_damage:each:zone:battlefield` | 1 — `Unchecked Power` |
+
+**Couverture INCHANGÉE : 46 / 262 / 872.** `Deathgrip` bute exactement où le cadrage disait qu'elle
+buterait — « *equal to its Might* » demande une liaison de Might au look-back : dit, pas forcé.
+
+### Remesures CPU contre CPU — identiques graine par graine
+
+Les deux paires ont été jouées **avant** (`37a0cfa2`, l'arbre remis à l'entrée) et **après**, dans le
+même conteneur :
+
+| Paire | Victoires | Pas | Résolutions | Écart |
+|---|---|---|---|---|
+| `Lux Proving Grounds` / `Garen Proving Grounds` | 24-6 | 13 230 | 390 | **aucun**, graine par graine |
+| `Vi Champion Deck` / `Leblanc Tempo Primer` | 8-22 | 9 284 | 164 | **aucun**, graine par graine |
+
+La seconde paire porte `Vi, Piltover Enforcer` et `Deathgrip`, les deux cartes que le cadrage
+demandait de couvrir. **Aucune des 25 cartes que cette task déplace n'est dans la paire de
+référence**, ce qui explique le premier zéro ; le second se lit autrement — les cartes concernées
+sont bien dans les listes, et ce qui a changé est le **motif de leur refus**, jamais leur jouabilité.
+
+### `best_score:uniform` ne paie pas, et c'est écrit dans le code
+
+Le cadrage demandait la même paire sous `best_score:uniform` « *si la 74 a donné un répondeur qui
+paie — sinon le dire* ». **Elle ne l'a pas** : `DeclinesOptionalCostsPolicy` est la **seule**
+implémentation d'`OptionalCostPolicy`, et `RiftboundSeatPolicyResolver` garde l'aveu **nommément**
+sous un profil qui note — les neuf lectures d'`ActionFeature` notent une action qui désigne un objet,
+et « payer ou renoncer » n'en désigne aucun. Un `BestScoreOptionalCostPolicy` devrait comparer une
+ressource à un effet, l'opinion que le ⚖️ n°3 de la task-31 lui interdit d'inventer.
+
+### Hors périmètre — nommé, et confirmé par le relevé
+
+- **« *Pay any amount of X* »** — 3 cartes, `cost_gated:sequence:resource` ;
+- **un coût optionnel qui DÉSIGNE** — 6 `kill:other` + 1 `spend_buff:other` (tête) + 1
+  `spend_buff:other` (résolution) ;
+- **`play` en résolution** (419.3) — le `then` des quatre occupants de T2 ;
+- les familles sans moyen de paiement — `banish`, `disempower`, `burn`, `discard`, `recycle`,
+  chacune sur sa ligne ;
+- tout JS/CSS : **zéro ligne**. Le navigateur composera `rescost:pay:` / `rescost:decline:` depuis
+  `chain.items[]` comme il compose déjà `basecost:`, et cette ligne de front n'est pas écrite —
+  l'écart est daté dans `.agent/routing.md` avec son jumeau.
