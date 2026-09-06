@@ -6,6 +6,8 @@ namespace App\Plugin\Riftbound\Service\GameSetup;
 
 use App\Plugin\Riftbound\Game\Boardgame;
 use App\Plugin\Riftbound\Game\Chain\ChainItem;
+use App\Plugin\Riftbound\Game\Play\ActivationCost;
+use App\Plugin\Riftbound\Game\Play\ActivationCosts;
 use App\Plugin\Riftbound\Game\Play\CardCost;
 use App\Plugin\Riftbound\Game\Play\SuspensionStage;
 
@@ -93,7 +95,7 @@ final readonly class RiftboundOptionalBaseCost
                 $item->instanceId,
             ));
 
-        return new PendingOptionalCost($item, $cost, $this->poolCovers($board, $seatIndex, $cost));
+        return new PendingOptionalCost($item, $cost, $this->payable($board, $seatIndex, $item, $cost));
     }
 
     /**
@@ -103,15 +105,19 @@ final readonly class RiftboundOptionalBaseCost
      * introuvable — trois absences que rien ne distingue ici, parce que l'appelant en tire la même
      * conséquence : il n'y a pas de question à poser.
      */
-    public function costOf(Boardgame $board, ChainItem $item): ?CardCost
+    public function costOf(Boardgame $board, ChainItem $item): ?ActivationCosts
     {
         // 821.1.c — une capacité SYNTHÉTISÉE n'a aucun rang à compiler, et son coût ne se lit pas
         // sur sa source mais sur l'Equipment désigné. La branche est en tête parce que les deux
         // conditions s'excluent : un `sourceKeyword` exclut un `sourceAbilityIndex`.
+        //
+        // 821.1.c.4 / 357.2 — `WeaponmasterEquip` rend un `CardCost` et **jamais** un coût non
+        // standard : il refuse déjà un `[Equip]` qui en porte un, et la 821.1.c.6 fait payer le
+        // coût sans activer la capacité. L'envelopper ici est donc exact, pas un élargissement.
         $weaponmastered = $this->weaponmaster->costOf($board, $item);
 
         if ($weaponmastered !== null) {
-            return $weaponmastered;
+            return new ActivationCosts($weaponmastered);
         }
 
         if ($item->sourceAbilityIndex === null) {
@@ -132,10 +138,28 @@ final readonly class RiftboundOptionalBaseCost
     }
 
     /**
-     * **444.1** — le Rune Pool porte-t-il déjà ce que ce coût demande ?
+     * **358.2 — ce coût est-il payable MAINTENANT, dans ses trois colonnes ?**
      *
-     * Voir {@see PendingOptionalCost} `#couvert-nest-pas-paye` : ce prédicat décide de ce qui est
-     * **offert**, jamais de ce qui se produit.
+     * ```
+     * 358.2. … a player cannot pay a cost they cannot afford.
+     * ```
+     *
+     * Voir {@see PendingOptionalCost} `#trois-colonnes-un-booleen` : ce prédicat décide de ce qui
+     * est **offert**, jamais de ce qui se produit, et les trois colonnes de la 356.7 y répondent
+     * ensemble — la 358.2 les demande toutes, et ce moteur ne sait pas défaire un paiement à
+     * moitié fait ({@see \App\Plugin\Riftbound\Game\Play\PlayCard} `#deux-familles`).
+     */
+    public function payable(Boardgame $board, int $seatIndex, ChainItem $item, ActivationCosts $cost): bool
+    {
+        return $this->poolCovers($board, $seatIndex, $cost->resources)
+            && $this->sourceCanPay($board, $item, $cost->nonStandard)
+            // 730.2 — l'XP est marqué sur le JOUEUR (729.1), donc c'est lui qu'on interroge et
+            // jamais la source. `0` ne demande rien et passe.
+            && $board->player($seatIndex)->xp() >= $cost->xp;
+    }
+
+    /**
+     * **444.1** — le Rune Pool porte-t-il déjà ce que ce coût demande ?
      */
     public function poolCovers(Boardgame $board, int $seatIndex, CardCost $cost): bool
     {
@@ -148,5 +172,50 @@ final readonly class RiftboundOptionalBaseCost
         $domain = $cost->powerDomain();
 
         return $domain === null || ($player->powerPool()[$domain] ?? 0) >= $cost->power;
+    }
+
+    /**
+     * **357.2 — la SOURCE peut-elle payer avec elle-même ?**
+     *
+     * Les mêmes trois questions que `RiftboundActivations` `#completable` pose avant d'offrir une
+     * capacité activée, et que `PlayCard::assertNonStandardCostsPayable()` double à l'exécution :
+     * la 414.4 pour un épuisement, la 702.2.b.1 pour un compteur absent, et rien pour un `kill`
+     * qu'un objet du Board peut toujours subir (428.1.a.1).
+     *
+     * **Une source introuvable ne peut rien payer**, et c'est le seul cas que les deux autres
+     * lecteurs n'ont pas : la 383.3 pose l'item toute seule, donc une source morte entre le
+     * déclenchement et la question laisse un coût que personne ne portera — le contrôleur décline,
+     * ce qui est la seule sortie que la 383.3.a lui laisse de toute façon.
+     *
+     * @param list<ActivationCost> $costs
+     */
+    private function sourceCanPay(Boardgame $board, ChainItem $item, array $costs): bool
+    {
+        if ($costs === []) {
+            return true;
+        }
+
+        $source = $board->findCard($item->instanceId);
+
+        if ($source === null) {
+            return false;
+        }
+
+        foreach ($costs as $cost) {
+            $payable = match ($cost) {
+                // 414.4 / 414.1.b — un objet déjà épuisé ne peut pas l'être une seconde fois.
+                ActivationCost::Exhaust => !$source->isExhausted(),
+                // 702.2.b.1 — « *A buff cannot be spent from a Unit that does not have a buff.* »
+                ActivationCost::SpendBuff => $source->isBuffed(),
+                // 428.1.a.1 — rien n'empêche un objet du Board de mourir.
+                ActivationCost::Kill => true,
+            };
+
+            if (!$payable) {
+                return false;
+            }
+        }
+
+        return true;
     }
 }

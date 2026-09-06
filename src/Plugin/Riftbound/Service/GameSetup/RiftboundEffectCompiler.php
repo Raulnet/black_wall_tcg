@@ -1967,22 +1967,27 @@ final readonly class RiftboundEffectCompiler
      * optionnels et **9** obligatoires — 8 `discard` et le `recycle` d'`Ekko, Recurrent`.
      *
      * <a id="cout-de-base-discard"></a>
-     * ## Un seul genre de coût passe, et c'est MESURÉ et non choisi
+     * ## Un seul genre de coût OBLIGATOIRE passe, et c'est MESURÉ et non choisi
      *
      * Des 9 obligatoires, **8 sont un `discard`** — la question de la 422.1.a, que ce moteur sait
      * poser depuis la tranche 7b de la task-19. Le neuvième est un `recycle`, qu'aucune action
-     * n'écrit. Les coûts que {@see ActivationCost} sait payer (`exhaust`, `kill`, `spend_buff`)
-     * n'apparaissent ici **que** sur des capacités optionnelles, donc les câbler serait du code sans
-     * entrée — ce que la task-04 a déjà payé une fois en écrivant puis retirant une machinerie que
-     * rien n'atteignait. Ils sont refusés par leur nom et comptés, et gagneront leur branche le jour
-     * où le ⚖️ n°1 s'ouvrira.
+     * n'écrit.
+     *
+     * Les coûts que {@see ActivationCost} sait payer (`exhaust`, `kill`, `spend_buff`)
+     * n'apparaissent ici **que** sur des capacités optionnelles, donc les câbler de CE côté-ci
+     * serait du code sans entrée — ce que la task-04 a déjà payé une fois en écrivant puis retirant
+     * une machinerie que rien n'atteignait. **Du côté optionnel, ils sont branchés depuis la
+     * task-81** ({@see self::optionalBaseCost()} `#you-may`) : c'est la même mesure lue dans
+     * l'autre sens.
      *
      * @param mixed $node l'effet de la capacité déclenchée, tel que l'artefact l'écrit
      *
-     * @return array{0: CompiledEffect|null, 1: CardCost|null, 2: mixed} le coût de base OBLIGATOIRE
-     *                                                                  (383.3.b.1), le coût de base
-     *                                                                  OPTIONNEL (383.3.a), et ce
-     *                                                                  qu'il reste à exécuter
+     * @return array{0: CompiledEffect|null, 1: ActivationCosts|null, 2: mixed} le coût de base
+     *                                                                          OBLIGATOIRE (383.3.b.1),
+     *                                                                          le coût de base
+     *                                                                          OPTIONNEL (383.3.a),
+     *                                                                          et ce qu'il reste à
+     *                                                                          exécuter
      *
      * @throws EffectNotCompilable
      */
@@ -2044,24 +2049,42 @@ final readonly class RiftboundEffectCompiler
      *          Triggered Ability during finalization.
      * ```
      *
-     * ## Un seul genre de coût passe, et c'est MESURÉ plutôt que choisi
+     * ## Les TROIS colonnes de la 356.7 passent, et la quatrième est refusée par son nom
      *
-     * Le périmètre est le coût en **ressources** — l'Energy et le Power d'un domaine nommé, les
-     * deux formes que {@see CardCost} sait dire et que le Rune Pool sait rendre. C'est le seul
-     * genre dont la question « veux-tu payer ? » se serve par l'attente **existante** de la 444,
-     * qui sert déjà un reste-à-payer et offre déjà les `add:` de la 444.2.c
-     * ({@see \App\Plugin\Riftbound\Game\AwaitingKind::Pay}).
+     * ```
+     * 356.7. Costs may be Energy costs, Power costs, or non-standard costs.
+     * ```
      *
-     * **Tout le reste est refusé PAR SON NOM**, et le motif est le ⚖️ n°1 de la task-52 : un
-     * `exhaust`, un `kill`, un `spend_buff` posent un oui/non **nu**, qu'aucune des neuf attentes ne
-     * porte — et le vocabulaire de `AwaitingKind` est fermé côté design (§12.12 : « *les énumérer
-     * toutes est ce qui empêche d'en inventer une dixième en passant* »). Les servir demanderait
-     * cette dixième attente, qui est une **remontée au design** et non une ligne de code.
+     * Ce qui entre est ce que le moteur sait **payer**, et c'est mesuré plutôt que choisi :
      *
-     * Mesuré au corpus le 2026-08-31, sur les **22** cartes dont c'était le premier obstacle :
-     * `kill` 5, `exhaust` 3, un composite de resources et un `recall`+`resource` (2), `discard`,
-     * `spend_buff`, `disempower`, `burn` (1 chacun) — et **9** en ressources pures, dont **2**
-     * entrent réellement, les 7 autres tombant sur un refus plus profond.
+     * | Colonne | Ce qui entre | Qui paie |
+     * |---|---|---|
+     * | 357.1 | l'Energy, le Power d'un domaine nommé | le Rune Pool (444.1) |
+     * | 357.2 | `exhaust`, `kill`, `spend_buff` **sur la source** | l'objet, avec lui-même ({@see ActivationCost} `#self`) |
+     * | 357.2 / 730.2 | l'XP, avec son **montant** | le contrôleur (729.1) |
+     *
+     * **La task-52 n'acceptait que la première**, et son motif était que les deux autres posent un
+     * oui/non **nu** qu'aucune attente ne portait. Il est tombé de lui-même : l'arrêt
+     * {@see \App\Plugin\Riftbound\Game\Play\SuspensionStage::OptionalCost} porte la question
+     * depuis cette même task, ses deux gestes ne nomment aucune rune, et `paidWith` sert déjà les
+     * quatre identifiants au navigateur (`.agent/routing.md`). Ce qui restait à faire n'était donc
+     * pas une dixième attente mais **brancher des moyens de paiement qui existaient tous**.
+     *
+     * <a id="le-cout-qui-designe"></a>
+     * ## Un coût qui DÉSIGNE reste refusé, et c'est le ⚖️ n°1 de la task-81 (option A)
+     *
+     * « *you may **kill a gear*** » (`Adaptatron`, 6 cartes sur 7) demande un objet du Board
+     * (355.8) **avant** que la question « payes-tu ? » ait un sens : ce sont deux arrêts imbriqués,
+     * et `SuspensionStage` `#jamais-les-deux` en interdit deux à la fois. Le refus porte son nom —
+     * `cost_gated:optional:{genre}:other` — et le distingue de la famille sans moyen de paiement,
+     * exactement comme `activated_cost:{genre}:not_self` le fait un cran plus bas
+     * (`#cout-non-standard`). **Le prédicat est le MÊME** ({@see self::paysWithItself()}) : deux
+     * lectures de « la source paie avec elle-même » divergeraient sur la carte qui les départage.
+     *
+     * **Mesuré au corpus le 2026-09-06**, sur les cartes dont c'était le premier obstacle :
+     * `exhaust` 8 (les 8 sur la source), `kill` 7 (**1** sur la source — `Overzealous Fan`, 6 qui
+     * désignent), `resource:xp` 3, `spend_buff` 1 (qui désigne), plus un composite (3), un
+     * `banish`, un `disempower`, un `burn` et un `discard`.
      *
      * <a id="composite-optionnel"></a>
      * **Un coût composite est refusé même quand ses parts sont TOUTES des ressources.** `Power
@@ -2071,7 +2094,7 @@ final readonly class RiftboundEffectCompiler
      *
      * @throws EffectNotCompilable
      */
-    private function optionalBaseCost(mixed $cost): CardCost
+    private function optionalBaseCost(mixed $cost): ActivationCosts
     {
         if (!is_array($cost) || !is_string($cost['kind'] ?? null)) {
             throw new EffectNotCompilable(
@@ -2081,10 +2104,7 @@ final readonly class RiftboundEffectCompiler
         }
 
         if ($cost['kind'] !== 'resource') {
-            throw new EffectNotCompilable(
-                EffectCompilationRefusal::UnsupportedNode,
-                'cost_gated:optional:' . $cost['kind'],
-            );
+            return new ActivationCosts(new CardCost(0, 0), [$this->optionalNonStandardCost($cost)]);
         }
 
         $amount = $cost['amount'] ?? null;
@@ -2098,6 +2118,21 @@ final readonly class RiftboundEffectCompiler
         $resource = $cost['resource'] ?? null;
         $domain = $cost['domain'] ?? null;
 
+        // 730.2 — l'XP est marqué sur le JOUEUR (729.1) et n'est pas un Game Object (731), donc il
+        // ne descend pas dans `ActivationCost` et voyage dans son champ, avec son montant
+        // ({@see ActivationCosts} `#lxp-nest-pas-un-cout-de-soi`). Un `domain` posé à côté d'elle
+        // décrirait un Power, et le refus est écrit quand même — la stance des `match` qui lèvent.
+        if ($resource === 'xp') {
+            if ($domain !== null) {
+                throw new EffectNotCompilable(
+                    EffectCompilationRefusal::UnsupportedNode,
+                    'cost_gated:optional:resource:xp_with_domain',
+                );
+            }
+
+            return new ActivationCosts(new CardCost(0, 0), [], $amount);
+        }
+
         if ($resource === 'energy') {
             // 163.1 — l'Energy n'a pas de couleur, donc un `domain` posé à côté d'elle décrirait
             // autre chose que ce que le pool retirera. Aucun nœud du corpus n'en porte, et le refus
@@ -2109,7 +2144,7 @@ final readonly class RiftboundEffectCompiler
                 );
             }
 
-            return new CardCost($amount, 0);
+            return new ActivationCosts(new CardCost($amount, 0));
         }
 
         if ($resource !== 'power') {
@@ -2129,7 +2164,73 @@ final readonly class RiftboundEffectCompiler
             );
         }
 
-        return new CardCost(0, $amount, [$domain]);
+        return new ActivationCosts(new CardCost(0, $amount, [$domain]));
+    }
+
+    /**
+     * **357.2 — le coût non standard d'un « *you may* » de tête**, ou le refus qui le nomme.
+     *
+     * Le jumeau de {@see self::nonStandardCost()} pour la 383.3.a, et il ne diffère que par le
+     * **préfixe** du motif : le vocabulaire payable est le même (`ActivationCost`), le prédicat
+     * de la 357.2 est le même ({@see self::paysWithItself()}), et seul l'endroit d'où la question
+     * part change. Les deux motifs restent distincts parce qu'ils n'ouvrent pas le même chantier —
+     * `activated_cost:` se paie à l'étape 4 d'une activation, `cost_gated:optional:` à la
+     * finalisation d'une déclenchée (383.3.b.1).
+     *
+     * @param array<string, mixed> $cost
+     *
+     * @throws EffectNotCompilable
+     */
+    private function optionalNonStandardCost(array $cost): ActivationCost
+    {
+        $kind = is_string($cost['kind'] ?? null) ? $cost['kind'] : 'malformed';
+        $paid = ActivationCost::tryFrom($kind);
+
+        // `banish`, `disempower`, `discard`, `burn`, `recycle` — des familles dont AUCUNE action
+        // ne paie un coût aujourd'hui (`ActivationCost` `#trois-et-pas-cinq`). Refusées par
+        // vacuité de geste, et non par une décision de périmètre.
+        if ($paid === null) {
+            throw new EffectNotCompilable(
+                EffectCompilationRefusal::UnsupportedNode,
+                'cost_gated:optional:' . $kind,
+            );
+        }
+
+        // ⚖️ n°1 de la task-81 — voir `#le-cout-qui-designe` : « *kill a gear* » demande un arrêt
+        // de ciblage AVANT celui du « you may », et rien ne pose deux arrêts à la fois.
+        if (!$this->paysWithItself($cost)) {
+            throw new EffectNotCompilable(
+                EffectCompilationRefusal::UnsupportedNode,
+                'cost_gated:optional:' . $kind . ':other',
+            );
+        }
+
+        return $paid;
+    }
+
+    /**
+     * **357.2 / `ActivationCost` `#self`** — ce coût désigne-t-il la SOURCE elle-même ?
+     *
+     * <a id="un-seul-predicat"></a>
+     * Le seul lecteur de cette forme, et il a **deux** appelants qui n'en tirent pas le même motif
+     * de refus — l'un pour une capacité activée (`activated_cost:{genre}:not_self`), l'autre pour
+     * le coût optionnel d'une déclenchée (`cost_gated:optional:{genre}:other`). Deux lectures
+     * divergeraient sur la carte qui les départage, et c'est `#jamais-deux-listes` posé sur un
+     * prédicat plutôt que sur une liste.
+     *
+     * Un coût qui vise **ailleurs** — « *discard a gear* », « *kill a friendly unit* » — pose une
+     * question au milieu du paiement, ce qu'aucun arrêt de ce moteur ne sait poser.
+     *
+     * @param array<string, mixed> $cost
+     */
+    private function paysWithItself(array $cost): bool
+    {
+        $target = is_array($cost['target'] ?? null) ? $cost['target'] : null;
+
+        return $target !== null
+            && ($target['determiner'] ?? null) === self::SELF_DETERMINER
+            && ($target['filter'] ?? []) === []
+            && ($target['zone'] ?? null) === null;
     }
 
     /**
@@ -3531,17 +3632,11 @@ final readonly class RiftboundEffectCompiler
             );
         }
 
-        $target = is_array($cost['target'] ?? null) ? $cost['target'] : null;
-
         // `ActivationCost` `#self` — la source paie avec elle-même, donc il n'y a rien à demander.
         // Tout le reste (« *discard a gear* », « *kill a friendly unit* ») pose une question que
-        // l'étape 4 ne sait pas poser.
-        if (
-            $target === null
-            || ($target['determiner'] ?? null) !== self::SELF_DETERMINER
-            || ($target['filter'] ?? []) !== []
-            || ($target['zone'] ?? null) !== null
-        ) {
+        // l'étape 4 ne sait pas poser. Le prédicat est partagé avec la 383.3.a
+        // ({@see self::paysWithItself()} `#un-seul-predicat`).
+        if (!$this->paysWithItself($cost)) {
             throw new EffectNotCompilable(
                 EffectCompilationRefusal::UnsupportedAbility,
                 'activated_cost:' . $kind . ':not_self',

@@ -3552,10 +3552,89 @@ final class RiftboundEffectCompilerTest extends TestCase
         $ability = $this->compiler()->compileAbility('clockwork', 0);
 
         self::assertNotNull($ability->optionalBaseCost, 'la 383.3.a porte un coût à décider');
-        self::assertSame(1, $ability->optionalBaseCost->energy);
-        self::assertSame(0, $ability->optionalBaseCost->power);
+        self::assertSame(1, $ability->optionalBaseCost->resources->energy);
+        self::assertSame(0, $ability->optionalBaseCost->resources->power);
         self::assertNull($ability->baseCost, "la 383.3.b n'est PAS le même coût : celui-ci se décline");
         self::assertNotNull($ability->effect, "et l'effet reste ce que la résolution exécutera");
+    }
+
+    /**
+     * **357.2 — un coût de base optionnel NON STANDARD entre, quand la source le paie elle-même**
+     * (task-81, T1).
+     *
+     * ```
+     * 356.7. Costs may be Energy costs, Power costs, or non-standard costs.
+     * 357.2. In addition, pay any non-standard Cost summed in step 3 in any order.
+     * ```
+     *
+     * La task-52 les refusait tous par leur nom, faute d'attente qui portât un oui/non nu ; l'arrêt
+     * de la 383.3.a la porte, et ce qui manquait était de brancher des moyens de paiement qui
+     * existaient depuis la task-29. **Les trois `case` d'`ActivationCost` entrent, et eux seuls.**
+     *
+     * @param 'exhaust'|'kill'|'spend_buff' $kind
+     */
+    #[DataProvider('provideSelfPaidOptionalCosts')]
+    public function test_a_non_standard_optional_base_cost_paid_by_the_source_compiles(
+        string $cardId,
+        string $kind,
+        ActivationCost $expected,
+    ): void {
+        $this->artifact($cardId, [$this->triggeredOn(
+            'card_played',
+            TriggerSubject::self(),
+            $this->costGated(
+                ['kind' => $kind, 'target' => $this->selfTargetNode()],
+                $this->action('draw', 1),
+                optional: true,
+            ),
+        )]);
+
+        $ability = $this->compiler()->compileAbility($cardId, 0);
+
+        self::assertNotNull($ability->optionalBaseCost, 'la 383.3.a porte un coût à décider');
+        self::assertSame([$expected], $ability->optionalBaseCost->nonStandard);
+        // 357.1 — la colonne des ressources reste VIDE : un coût non standard ne se paie pas au
+        // Rune Pool, et y écrire un zéro ferait croire à un reste-à-payer.
+        self::assertSame(0, $ability->optionalBaseCost->resources->energy);
+        self::assertSame(0, $ability->optionalBaseCost->resources->power);
+        self::assertSame(0, $ability->optionalBaseCost->xp);
+    }
+
+    /**
+     * @return iterable<string, array{string, string, ActivationCost}>
+     */
+    public static function provideSelfPaidOptionalCosts(): iterable
+    {
+        // 414.4 / 414.5 — « *you may exhaust me to …* », les 8 cartes de cette famille au corpus.
+        yield 'un exhaust sur la source' => ['duelliste', 'exhaust', ActivationCost::Exhaust];
+        // 428.1.a.1 — `Overzealous Fan` (sfd-128-221), la SEULE des 7 `kill` qui vise la source.
+        yield 'un kill sur la source' => ['fan', 'kill', ActivationCost::Kill];
+        // 702.2.b — aucune carte du corpus ne l'écrit sur la source, et le `case` existe : c'est
+        // la stance des `match` qui lèvent, écrite du côté qui accepte.
+        yield 'un compteur de Buff dépensé' => ['buffe', 'spend_buff', ActivationCost::SpendBuff];
+    }
+
+    /**
+     * **730.2 — l'XP se dépense, et c'est la QUATRIÈME forme de la 357.2** (task-81, T1).
+     *
+     * Elle ne descend pas dans `ActivationCost` — l'XP est marqué sur le JOUEUR (729.1) et n'est pas
+     * un Game Object (731) — et porte un **montant**, que les trois autres n'ont pas. Les 3 cartes
+     * du corpus sont les trois `Kha'Zix, Evolving Hunter`, à `Spend 3 XP`.
+     */
+    public function test_an_optional_base_cost_in_xp_compiles_with_its_amount(): void
+    {
+        $this->artifact('khazix', [$this->triggeredOn(
+            'card_played',
+            TriggerSubject::self(),
+            $this->costGated($this->resourceCost('xp', 3), $this->action('draw', 1), optional: true),
+        )]);
+
+        $ability = $this->compiler()->compileAbility('khazix', 0);
+
+        self::assertNotNull($ability->optionalBaseCost);
+        self::assertSame(3, $ability->optionalBaseCost->xp);
+        self::assertSame([], $ability->optionalBaseCost->nonStandard);
+        self::assertSame(0, $ability->optionalBaseCost->resources->energy);
     }
 
     /**
@@ -3597,10 +3676,42 @@ final class RiftboundEffectCompilerTest extends TestCase
             'cost_gated:optional:discard',
         ];
 
-        yield 'un exhaust' => [
+        yield "un exhaust NU, qui ne dit pas SUR QUOI il porte" => [
             'exhausteur',
             ['kind' => 'exhaust'],
-            'cost_gated:optional:exhaust',
+            'cost_gated:optional:exhaust:other',
+        ];
+
+        yield 'un kill qui DÉSIGNE, la forme des 6 Adaptatron (⚖️ n°1 de la task-81)' => [
+            'adaptatron',
+            ['kind' => 'kill', 'target' => [
+                'bindingId' => null,
+                'determiner' => 'a',
+                'quantity' => null,
+                'filter' => ['cardTypeIds' => ['gear']],
+                'zone' => null,
+                'reference' => null,
+            ]],
+            'cost_gated:optional:kill:other',
+        ];
+
+        yield "un banish, une famille qu'aucune action ne paie" => [
+            'banisseur',
+            ['kind' => 'banish', 'target' => [
+                'bindingId' => null,
+                'determiner' => 'self',
+                'quantity' => null,
+                'filter' => [],
+                'zone' => null,
+                'reference' => ['role' => 'self'],
+            ]],
+            'cost_gated:optional:banish',
+        ];
+
+        yield "de l'XP à laquelle un domaine est accolé (729.1)" => [
+            'xp-colore',
+            ['kind' => 'resource', 'resource' => 'xp', 'amount' => 2, 'domain' => 'fury'],
+            'cost_gated:optional:resource:xp_with_domain',
         ];
 
         yield 'un cout composite' => [

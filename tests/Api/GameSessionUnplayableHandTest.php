@@ -48,16 +48,19 @@ use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
  * <a id="vocabulaire"></a>
  * ## Le motif est un identifiant du moteur, jamais une phrase
  *
- * `unsupported_node (cost_gated:optional)` est **le mot exact** de
+ * `targeting_effect (move:filter:namedConditions:is_attacker)` est **le mot exact** de
  * `riftbound:effects:coverage` et de `.agent/moteur.md`. Composer une phrase côté client
  * demanderait d'y relire le coût, l'artefact et la phase, c'est-à-dire la seconde implémentation
  * des règles que `docs/getdesign.md` §12.12 interdit.
  *
- * **⚠️ Ce motif a CHANGÉ le 2026-08-26, et c'est le fichier qui l'a vu** : il disait
+ * **⚠️ Ce motif a CHANGÉ DEUX FOIS, et c'est le fichier qui l'a vu les deux fois** : il disait
  * `unemitted_event (gains_defender_designation)` jusqu'à ce que la task-40 (tranche 1) donne son
- * émetteur à cet événement (464.2.c.3). Un test qui verrouille un identifiant **servi au
- * navigateur** doit rougir quand il bouge — sinon l'écran imprimerait un mot que le moteur ne rend
- * plus, et le joueur chercherait un motif introuvable.
+ * émetteur à cet événement (464.2.c.3), puis `unsupported_node (cost_gated:optional:kill)` jusqu'à
+ * ce que la task-81 fasse entrer un coût de base optionnel payé par la source (357.2, 428.1.a.1).
+ * Un test qui verrouille un identifiant **servi au navigateur** doit rougir quand il bouge — sinon
+ * l'écran imprimerait un mot que le moteur ne rend plus, et le joueur chercherait un motif
+ * introuvable. **Trois motifs, tous plus profonds que le précédent**, ce qui est la seule direction
+ * qu'une mécanique de plus puisse donner (`.agent/moteur.md#grain-action`).
  */
 final class GameSessionUnplayableHandTest extends WebTestCase
 {
@@ -65,10 +68,11 @@ final class GameSessionUnplayableHandTest extends WebTestCase
      * `Overzealous Fan` — LA carte de la demande.
      *
      * « *When I defend, you may kill me to move an attacking unit to its base.* » Elle écoute
-     * `gains_defender_designation`, qui a son émetteur depuis la task-40 (464.2.c.3) — donc ce
-     * n'est plus l'événement qui la retient mais son « *you may* » (383.3.a), que le ⚖️ n°1 de la
-     * task-39 laisse hors périmètre : le compilateur la refuse sous
-     * `unsupported_node: cost_gated:optional`.
+     * `gains_defender_designation`, qui a son émetteur depuis la task-40 (464.2.c.3), et son
+     * « *kill me* » vise la SOURCE (357.2), donc le coût de base optionnel entre depuis la task-81.
+     * Ce qui la retient est ce qu'elle FAIT du paiement — « *move an **attacking** unit* », un
+     * filtre de désignation que le ciblage ne lit pas :
+     * `targeting_effect: move:filter:namedConditions:is_attacker`.
      */
     private const OVERZEALOUS_FAN = 'sfd-128-221';
 
@@ -106,9 +110,9 @@ final class GameSessionUnplayableHandTest extends WebTestCase
 
         self::assertSame([
             'layer' => 'not_executable',
-            'reason' => 'unsupported_node',
+            'reason' => 'targeting_effect',
             'rule' => '340.1',
-            'detail' => 'cost_gated:optional:kill',
+            'detail' => 'move:filter:namedConditions:is_attacker',
         ], $card['unplayable']);
     }
 

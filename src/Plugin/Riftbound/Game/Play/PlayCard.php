@@ -954,21 +954,40 @@ final readonly class PlayCard
      * (`#une-carte-a-la-fois`) : répondre est un pas du joueur, finaliser est un pas du moteur.
      * Les enchaîner ferait qu'un seul `POST /action` traverse la fenêtre de la 359.3.c.
      *
-     * @throws TurnRuleViolationException 383.3.a / 337.1 — rien n'attend, pas ce siège, ou le pool
-     *                                    ne porte pas ce qui a été promis
+     * <a id="les-trois-colonnes"></a>
+     * ## Les TROIS colonnes de la 356.7 se paient ici, dans l'ordre du règlement (task-81)
+     *
+     * ```
+     * 356.7. Costs may be Energy costs, Power costs, or non-standard costs.
+     * 357.1. In total, pay the combined Energy cost (if any) and Power cost (if any).
+     * 357.2. In addition, pay any non-standard Cost summed in step 3 in any order.
+     * ```
+     *
+     * **Tout est VÉRIFIÉ avant qu'une seule colonne soit payée**, et c'est `#deux-familles` mot
+     * pour mot : la 358.2 demande que *tous* les coûts aient été payés, et ce moteur ne sait pas
+     * défaire un paiement à moitié fait. Vider le pool puis découvrir que la source est déjà
+     * épuisée coûterait des runes pour une capacité qui ne se finaliserait pas.
+     *
+     * **Les deux gardes non standard sont RÉUTILISÉES telles quelles** — `assertNonStandardCosts
+     * Payable()` et `assertXpPayable()`, les mêmes que le Process of Play d'une carte et d'une
+     * activation. Une seconde arithmétique pour ce moment-là serait deux façons de refuser un
+     * `exhaust`, à tenir d'accord pour rien.
+     *
+     * @throws TurnRuleViolationException 383.3.a / 337.1 — rien n'attend, pas ce siège, ou le coût
+     *                                    n'est pas payable dans l'une de ses trois colonnes
      */
-    public function payOptionalBaseCost(Boardgame $game, int $seatIndex, CardCost $cost): void
+    public function payOptionalBaseCost(Boardgame $game, int $seatIndex, ActivationCosts $cost): void
     {
-        $this->assertOptionalCostIsOpen($game, $seatIndex);
+        $item = $this->assertOptionalCostIsOpen($game, $seatIndex);
 
         $player = $game->player($seatIndex);
-        $domain = $cost->powerDomain();
+        $domain = $cost->resources->powerDomain();
 
-        if ($player->energy() < $cost->energy
-            || ($domain !== null && ($player->powerPool()[$domain] ?? 0) < $cost->power)
+        if ($player->energy() < $cost->resources->energy
+            || ($domain !== null && ($player->powerPool()[$domain] ?? 0) < $cost->resources->power)
         ) {
-            // L'offre ne propose « payer » que si le pool couvre ({@see PendingOptionalCost}
-            // `#couvert-nest-pas-paye`), donc y arriver quand même est un contournement de la
+            // L'offre ne propose « payer » que si le coût est payable ({@see PendingOptionalCost}
+            // `#trois-colonnes-un-booleen`), donc y arriver quand même est un contournement de la
             // liste — le refus est posé par la RÈGLE, comme partout où une liste peut être évitée.
             throw new TurnRuleViolationException(
                 'Rule 444.1: the Rune Pool does not hold this optional cost.',
@@ -977,7 +996,17 @@ final readonly class PlayCard
             );
         }
 
-        $this->pay($game, $seatIndex, $cost);
+        $this->assertNonStandardCostsPayable($game, $seatIndex, $item, $cost->nonStandard);
+        $this->assertXpPayable($game, $seatIndex, $cost->xp);
+
+        $this->pay($game, $seatIndex, $cost->resources);
+        $this->payNonStandard($game, $seatIndex, $item, $cost->nonStandard);
+        // 730.2 — la dépense elle-même, comme dans `complete()` : elle ne rend aucune Task
+        // Outstanding, l'XP n'étant pas un Game Object (731).
+        if ($cost->xp > 0) {
+            $game->player($seatIndex)->spendXp($cost->xp);
+        }
+
         $game->answerSuspendedResolution();
     }
 

@@ -665,6 +665,7 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         'sfd-042-221',
         'sfd-048-221',
         'sfd-051-221',
+        'sfd-063-221',
         'sfd-064-221',
         'sfd-069-221',
         'sfd-073-221',
@@ -694,6 +695,7 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         'unl-002-219',
         'unl-003-219',
         'unl-006-219',
+        'unl-011-219',
         'unl-019-219',
         'unl-036-219',
         'unl-039-219',
@@ -897,6 +899,7 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         'sfd-042-221',
         'sfd-048-221',
         'sfd-051-221',
+        'sfd-063-221',
         'sfd-064-221',
         'sfd-069-221',
         'sfd-070-221',
@@ -927,6 +930,7 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         'unl-002-219',
         'unl-003-219',
         'unl-006-219',
+        'unl-011-219',
         'unl-019-219',
         'unl-036-219',
         'unl-039-219',
@@ -1123,6 +1127,15 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
      * `Cleanup::assignCombatDesignations()` `#elle-crie-la-transition`), donc l'événement n'est plus
      * ce qui la retient : elle est refusée sous `unsupported_node: cost_gated:optional`, c'est-à-dire
      * sur le « *you may* » de la 383.3.a que le ⚖️ n°1 de la task-39 laisse **hors périmètre**.
+     *
+     * <a id="et-la-81-la-fait-descendre-encore"></a>
+     * **⚠️ ET IL A CHANGÉ UNE TROISIÈME FOIS LE 2026-09-06 (task-81, T1).** Son `kill` vise la
+     * SOURCE — elle est la seule des 7 `cost_gated:optional:kill` du corpus dans ce cas —, donc le
+     * coût entre (357.2, 428.1.a.1) et le refus descend d'un cran encore :
+     * `targeting_effect: move:filter:namedConditions:is_attacker`, le « *move an **attacking**
+     * unit* » de son effet. **Trois motifs successifs, tous plus profonds que le précédent**, ce qui
+     * est la seule direction qu'une mécanique de plus puisse donner (`.agent/moteur.md#grain-action`)
+     * — et ce test est ce qui l'a vu à chaque fois.
      *
      * **Elle reste donc la bonne carte pour cette demande**, et pour une meilleure raison qu'avant :
      * la question de Raulnet était « *rien ne me dit pourquoi* », et ce que l'écran affiche
@@ -1539,6 +1552,11 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
      * ciblage de leur `ready`. La leçon reste la même dans l'autre sens : **un refus nomme la
      * marche du dessus, jamais la seule qui reste**, et il faut la mesurer plutôt que la prédire.
      *
+     * **⚠️ ET LA TASK-81 A FAIT DESCENDRE LES DEUX `Grand Duelist` D'UNE MARCHE DE PLUS** : leur
+     * « *you may exhaust me* » vise la SOURCE, donc le coût entre (357.2) et ce qui reste est le
+     * `channel` de leur effet, dont la cible n'est pas lue (`unsupported_field: channel.target`).
+     * Troisième démonstration de la même leçon en trois tasks.
+     *
      * **`RiftboundEffectCompiler` n'avait pas bougé d'une ligne pour la 25** — c'était la table
      * `GameEvent`/`UnemittedEvent` qui se recalculait. Il a bougé pour la 80, et ce test dit
      * jusqu'où.
@@ -1553,8 +1571,8 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         $expected = [
             'sfd-180-221' => [EffectCompilationRefusal::TargetingEffect, 'ready:determiner:self'],
             'sfd-180a-221' => [EffectCompilationRefusal::TargetingEffect, 'ready:determiner:self'],
-            'sfd-205-221' => [EffectCompilationRefusal::UnsupportedNode, 'cost_gated:optional:exhaust'],
-            'sfd-251-221' => [EffectCompilationRefusal::UnsupportedNode, 'cost_gated:optional:exhaust'],
+            'sfd-205-221' => [EffectCompilationRefusal::UnsupportedField, 'channel.target'],
+            'sfd-251-221' => [EffectCompilationRefusal::UnsupportedField, 'channel.target'],
         ];
 
         foreach (self::BECAME_MIGHTY_LISTENERS as $cardId) {
@@ -2259,14 +2277,15 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
      * la mauvaise couche enverrait le joueur attendre un tour qui ne changera rien.
      *
      * `Overzealous Fan` est la carte de la demande, et son motif est le mot exact que
-     * `riftbound:effects:coverage` compte : `unsupported_node (cost_gated:optional)` depuis le
-     * 2026-08-26. Le traduire ici en produirait un second, qui divergerait.
+     * `riftbound:effects:coverage` compte : `targeting_effect (move:filter:namedConditions:
+     * is_attacker)` depuis le 2026-09-06. Le traduire ici en produirait un second, qui divergerait.
      *
-     * **Son motif a CHANGÉ le 2026-08-26 et ce test l'a vu** (`#elle-a-change-de-motif`) : il disait
-     * `unemitted_event (gains_defender_designation)` jusqu'à ce que la task-40 donne son émetteur à
-     * cet événement. C'est exactement ce qu'on attend d'un test qui verrouille un identifiant servi
-     * — un refus qui devient plus profond doit faire rougir quelque chose, sans quoi l'écran
-     * publierait un motif que le moteur ne rend plus.
+     * **Son motif a CHANGÉ DEUX FOIS et ce test l'a vu les deux fois** (`#elle-a-change-de-motif`,
+     * `#et-la-81-la-fait-descendre-encore`) : `unemitted_event (gains_defender_designation)` jusqu'à
+     * la task-40, `unsupported_node (cost_gated:optional:kill)` jusqu'à la task-81. C'est exactement
+     * ce qu'on attend d'un test qui verrouille un identifiant servi — un refus qui devient plus
+     * profond doit faire rougir quelque chose, sans quoi l'écran publierait un motif que le moteur
+     * ne rend plus.
      */
     public function test_every_card_the_cascade_drops_says_which_layer_dropped_it(): void
     {
@@ -2287,7 +2306,13 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         }
 
         self::assertSame([
-            'p0:'.self::OVERZEALOUS_FAN.':1' => ['not_executable', 'unsupported_node', 'cost_gated:optional:kill'],
+            // task-81 T1 — son `kill` vise la source, donc le coût entre et le refus descend
+            // sur l'effet (`#et-la-81-la-fait-descendre-encore`).
+            'p0:'.self::OVERZEALOUS_FAN.':1' => [
+                'not_executable',
+                'targeting_effect',
+                'move:filter:namedConditions:is_attacker',
+            ],
             'p0:ogn-142-298:2' => ['not_payable', 'cost_not_payable', null],
             // 148.2 — le `detail` porte TOUTES les classifications, `RiftboundHandView::typeIds()`
             // rendant les cardTypes ET les superTypes. `basic` est celui d'une rune de base (164),

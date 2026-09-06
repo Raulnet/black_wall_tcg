@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Plugin\Riftbound\Game\Decision\OptionalCost;
 
 use App\Plugin\Riftbound\Game\Decision\NamedPolicy;
-use App\Plugin\Riftbound\Game\Play\CardCost;
+use App\Plugin\Riftbound\Game\Play\ActivationCosts;
 
 /**
  * **383.3.a — comment un siège CPU répond au « *you may* » d'une capacité déclenchée** : la moitié
@@ -49,10 +49,14 @@ interface OptionalCostPolicy extends NamedPolicy
      * seuil : un « payer si ça coûte moins de deux » serait exactement le seuil choisi que
      * `docs/PROJECT_GUIDELINES.md` interdit.
      *
-     * **Il n'est appelé que si le pool COUVRE** ({@see
-     * \App\Plugin\Riftbound\Service\GameSetup\PendingOptionalCost} `#couvert-nest-pas-paye`) :
-     * quand rien ne couvre, décliner est la seule sortie offerte et il n'y a pas de décision à
+     * **Il n'est appelé que si le coût est PAYABLE** ({@see
+     * \App\Plugin\Riftbound\Service\GameSetup\PendingOptionalCost} `#trois-colonnes-un-booleen`) :
+     * quand rien ne peut payer, décliner est la seule sortie offerte et il n'y a pas de décision à
      * prendre — le régime de `only_legal_action`.
+     *
+     * **Il porte les TROIS colonnes de la 356.7 depuis la task-81** — les ressources, ce que la
+     * source paie avec elle-même (357.2) et l'XP du contrôleur (730.2). Un `CardCost` seul aurait
+     * caché à une future politique de score la moitié de ce qu'un « you may » demande.
      */
-    public function pays(CardCost $cost): bool;
+    public function pays(ActivationCosts $cost): bool;
 }

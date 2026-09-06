@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Plugin\Riftbound\Game\Decision\OptionalCost;
 
-use App\Plugin\Riftbound\Game\Play\CardCost;
+use App\Plugin\Riftbound\Game\Play\ActivationCosts;
 
 /**
  * **L'AVEU de la 383.3.a : ce siège ne paie jamais un « *you may* ».**
@@ -52,7 +52,7 @@ final readonly class DeclinesOptionalCostsPolicy implements OptionalCostPolicy
      * l'aveu : une politique qui inspecterait le montant sans s'en servir laisserait croire à une
      * décision.
      */
-    public function pays(CardCost $cost): bool
+    public function pays(ActivationCosts $cost): bool
     {
         return false;
     }

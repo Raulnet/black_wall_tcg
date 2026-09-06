@@ -6,7 +6,7 @@ namespace App\Plugin\Riftbound\Service\GameSetup;
 
 use App\Plugin\Riftbound\Game\Effect\CompiledEffect;
 use App\Plugin\Riftbound\Game\Effect\ModeQuestion;
-use App\Plugin\Riftbound\Game\Play\CardCost;
+use App\Plugin\Riftbound\Game\Play\ActivationCosts;
 
 /**
  * Ce que `RiftboundEffectCompiler` répond d'une carte — **trois issues, pas deux**.
@@ -84,10 +84,26 @@ use App\Plugin\Riftbound\Game\Play\CardCost;
  * ce que la carte laisse refuser — et un booléen posé à côté aurait donné deux vérités à tenir
  * d'accord là où le `null` de l'autre champ suffit.
  *
- * **C'est un `CardCost` et pas une liste de pas**, à la différence du coût obligatoire : ce qu'il
- * faut payer est de l'Energy et du Power (163), c'est-à-dire ce que le Rune Pool retire — pas une
- * `ExecutableEffect`. Le porter en pas aurait demandé un `effectId` qu'aucun dictionnaire ne
- * déclare pour « dépenser des ressources ».
+ * **C'est un `ActivationCosts` et pas une liste de pas**, à la différence du coût obligatoire : ce
+ * qu'il faut payer est ce que la 356.7 énumère — l'Energy et le Power que le Rune Pool retire
+ * (357.1), plus les coûts NON STANDARD que la source paie avec elle-même et l'XP du contrôleur
+ * (357.2). Le porter en pas aurait demandé un `effectId` qu'aucun dictionnaire ne déclare pour
+ * « dépenser des ressources ».
+ *
+ * <a id="pourquoi-activationcosts"></a>
+ * ## Pourquoi le TYPE d'une capacité activée, sur une capacité DÉCLENCHÉE (task-81, T1)
+ *
+ * Le champ portait un `CardCost` jusqu'à la task-81 : la 383.3.a n'acceptait qu'un coût en
+ * ressources, tout le reste étant refusé par son nom ({@see RiftboundEffectCompiler} `#you-may`).
+ * Ce qui a changé n'est pas la règle mais ce que le moteur sait **payer** — la task-29 a écrit
+ * `exhaust`, `kill` et `spend_buff` (357.2), la task-64 l'XP (730.2) —, et la 356.7 ne connaît
+ * qu'une addition à trois colonnes, la même pour une carte, une activée et une déclenchée.
+ *
+ * En écrire une seconde pour ce moment-là aurait donné deux façons de dire « ce que ça coûte »,
+ * là où `paidWith` (`.agent/routing.md`) sert **déjà** ces quatre identifiants au navigateur. Le
+ * nom de la classe parle d'activation parce que c'est là qu'elle est née, pas parce que la
+ * 383.3.a serait une activation : {@see ActivationCosts} `#in-any-order` ne cite que la 356.7 et
+ * la 357.2, qui ne nomment ni l'une ni l'autre.
  */
 final readonly class EffectCompilation
 {
@@ -102,7 +118,7 @@ final readonly class EffectCompilation
         public ?string $detail,
         public array $inertTriggers = [],
         public ?CompiledEffect $baseCost = null,
-        public ?CardCost $optionalBaseCost = null,
+        public ?ActivationCosts $optionalBaseCost = null,
         /**
          * 355.3 — les modes que le contrôleur doit trancher à l'étape 2, `null` partout ailleurs.
          *
@@ -122,16 +138,16 @@ final readonly class EffectCompilation
      * @param list<InertTrigger>  $inertTriggers voir `#inerte`
      * @param CompiledEffect|null $baseCost      383.3.b — le **coût de base** d'une capacité
      *                                           déclenchée, `null` partout ailleurs (`#cout-de-base`)
-     * @param CardCost|null $optionalBaseCost     383.3.a — le coût qu'un « *you may* » de tête
-     *                                            laisse DÉCLINER, `null` partout ailleurs
-     *                                            (`#cout-optionnel`)
+     * @param ActivationCosts|null $optionalBaseCost 383.3.a — le coût qu'un « *you may* » de tête
+     *                                               laisse DÉCLINER, `null` partout ailleurs
+     *                                               (`#cout-optionnel`)
      * @param ModeQuestion|null $mode 355.3 — les modes à trancher à l'étape 2, `null` partout ailleurs
      */
     public static function executable(
         ?CompiledEffect $effect,
         array $inertTriggers = [],
         ?CompiledEffect $baseCost = null,
-        ?CardCost $optionalBaseCost = null,
+        ?ActivationCosts $optionalBaseCost = null,
         ?ModeQuestion $mode = null,
     ): self {
         return new self(true, $effect, null, null, $inertTriggers, $baseCost, $optionalBaseCost, $mode);

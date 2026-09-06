@@ -15,6 +15,8 @@ use App\Plugin\Riftbound\Game\Chain\ChainProcess;
 use App\Plugin\Riftbound\Game\Decision\Choice\ChoiceView;
 use App\Plugin\Riftbound\Game\Decision\Location\LocationView;
 use App\Plugin\Riftbound\Game\Decision\Target\TargetView;
+use App\Plugin\Riftbound\Game\Play\ActivationCost;
+use App\Plugin\Riftbound\Game\Play\ActivationCosts;
 use App\Plugin\Riftbound\Game\Play\AdditionalCost;
 use App\Plugin\Riftbound\Game\Play\CardCost;
 use App\Plugin\Riftbound\Game\Play\PaymentOption;
@@ -824,7 +826,7 @@ final readonly class RiftboundPlayCardAction
      *
      * @throws TurnRuleViolationException
      */
-    public function payOptionalBaseCost(Boardgame $board, int $seatIndex, CardCost $cost): void
+    public function payOptionalBaseCost(Boardgame $board, int $seatIndex, ActivationCosts $cost): void
     {
         $this->playCard->payOptionalBaseCost($board, $seatIndex, $cost);
     }
@@ -1767,28 +1769,74 @@ final readonly class RiftboundPlayCardAction
     /**
      * **383.3.a — ce qu'il reste à payer d'un coût OPTIONNEL**, dans la forme exacte de la 444.
      *
-     * Les deux clefs sont les mêmes et portent la même chose : ce que le pool ne couvre pas encore.
-     * `anyPower` et `paidWith` sont **absentes** — un coût optionnel du corpus n'a ni surcoût de
-     * `[Deflect]` (356.2.a.2 taxe qui CIBLE, pas qui paie un « you may ») ni coût non standard
-     * (`RiftboundEffectCompiler` `#you-may` les refuse tous par leur nom).
+     * Les deux premières clefs sont les mêmes et portent la même chose : ce que le pool ne couvre
+     * pas encore. `anyPower` reste **absente** — un coût optionnel du corpus n'a aucun surcoût de
+     * `[Deflect]`, la 356.2.a.2 taxant qui CIBLE et non qui paie un « you may ».
+     *
+     * <a id="paidwith-optionnel"></a>
+     * **`paidWith` ENTRE ICI DEPUIS LA TASK-81**, et c'est la même clef que la 444 sert déjà : la
+     * 383.3.a accepte les trois colonnes de la 356.7 (`RiftboundEffectCompiler` `#you-may`), donc
+     * un « *you may exhaust me to …* » a bien quelque chose à publier là. Elle porte des
+     * **identifiants** et jamais des phrases — `exhaust`, `kill`, `spend_buff`, `xp:{n}` — et reste
+     * **ABSENTE** quand rien ne s'applique, jamais `[]` : c'est la stance de tout ce payload
+     * (`.agent/routing.md`, « une absence et un vide ne disent pas la même chose »).
+     *
+     * **Le nombre servi n'y est PAS un reste-à-payer**, à la différence des deux clefs de
+     * ressources, et c'est ce qui interdit de les lire pareil : on n'épuise pas une source « à
+     * moitié ». Ce que `paidWith` dit est *ce qu'il faudra faire*, pas *ce qui manque encore* —
+     * exactement ce que la 444 y met déjà pour une capacité activée.
      *
      * **Aucune clef ne dit que c'est optionnel**, et c'est délibéré : ce que l'attente doit dire
      * est ce qui reste dû, jamais une façon d'y répondre (`#reste-a-payer`). Le choix se lit dans
      * l'**offre**, où `basecost:decline:` figure à côté des `add:` — c'est là qu'un client va
      * chercher ce qu'il peut faire, et y répondre deux fois serait deux vérités à tenir d'accord.
      *
-     * @return array{energy: int, power: array<string, int>}
+     * @return array{energy: int, power: array<string, int>, paidWith?: list<string>}
      */
-    private function remainingOptionalCost(Boardgame $board, int $seatIndex, CardCost $cost): array
+    private function remainingOptionalCost(Boardgame $board, int $seatIndex, ActivationCosts $cost): array
     {
         $player = $board->player($seatIndex);
-        $domain = $cost->powerDomain();
-        $duePower = $domain === null ? 0 : $cost->power - (int) ($player->powerPool()[$domain] ?? 0);
+        $resources = $cost->resources;
+        $domain = $resources->powerDomain();
+        $duePower = $domain === null ? 0 : $resources->power - (int) ($player->powerPool()[$domain] ?? 0);
 
-        return [
-            'energy' => (int) max(0, $cost->energy - $player->energy()),
+        $paidWith = self::nonStandardIdentifiers($cost);
+
+        $remaining = [
+            'energy' => (int) max(0, $resources->energy - $player->energy()),
             'power' => $domain !== null && $duePower > 0 ? [$domain => $duePower] : [],
         ];
+
+        if ($paidWith !== []) {
+            $remaining['paidWith'] = $paidWith;
+        }
+
+        return $remaining;
+    }
+
+    /**
+     * **357.2 / 730.2 — les deux colonnes NON standard d'un coût, en identifiants.**
+     *
+     * Un seul namer, pour la raison qui gouverne tout ce payload : le `detail` du pas qui **ouvre**
+     * la question et celui de l'attente qui la **publie** doivent nommer la même chose, et deux
+     * constructions divergeraient sur le jour où une famille de plus entrera.
+     *
+     * `[]` est rendu ici et **converti en clef absente** par les deux appelants : c'est à eux de
+     * décider ce qu'une absence dit, pas à ce namer.
+     *
+     * @return list<string>
+     */
+    private static function nonStandardIdentifiers(ActivationCosts $cost): array
+    {
+        $paidWith = array_map(static fn (ActivationCost $c): string => $c->value, $cost->nonStandard);
+
+        // 730.2 — le SEUL de la liste qui porte un montant, parce qu'on n'épuise pas une source
+        // « deux fois » (`ActivationCosts` `#lxp-nest-pas-un-cout-de-soi`).
+        if ($cost->xp > 0) {
+            $paidWith[] = 'xp:' . $cost->xp;
+        }
+
+        return $paidWith;
     }
 
     /**
@@ -1828,6 +1876,8 @@ final readonly class RiftboundPlayCardAction
 
         $this->playCard->openOptionalBaseCost($board, $item);
 
+        $paidWith = self::nonStandardIdentifiers($cost);
+
         return new TurnTaskOutcome(
             actionId: 'chain:await_optional_cost',
             rule: '383.3.a',
@@ -1839,9 +1889,13 @@ final readonly class RiftboundPlayCardAction
                 'abilityIndex' => $item->sourceAbilityIndex,
                 // Ce que la capacité DEMANDE, et non ce que le pool peut donner : le second décide
                 // de ce qui est offert, le premier explique pourquoi on demande (383.3.a).
-                'energy' => $cost->energy,
-                'power' => $cost->power,
-                'domain' => $cost->powerDomain(),
+                'energy' => $cost->resources->energy,
+                'power' => $cost->resources->power,
+                'domain' => $cost->resources->powerDomain(),
+                // 357.2 / 730.2 — les deux autres colonnes de la 356.7, en identifiants et jamais
+                // en phrases, ABSENTES quand la capacité n'en demande aucune : sans elles, le
+                // journal d'un « *you may exhaust me* » aurait lu « coût zéro ».
+                ...($paidWith === [] ? [] : ['paidWith' => $paidWith]),
             ],
         );
     }
