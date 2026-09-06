@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Plugin\Riftbound\Game\Layers;
 
+use App\Plugin\Riftbound\Game\Effect\Condition\BoardPredicate;
+
 /**
  * **Ce qu'une capacité continue accorde aux AUTRES objets amis** (363, 477.3, 740.1.a) — la
  * sixième entrée du `LayersResolver`, et la seconde source de tout ce moteur qui ait besoin du
@@ -49,6 +51,13 @@ namespace App\Plugin\Riftbound\Game\Layers;
  * | `excludesSource` | « *Other* » | `filter.excludes.role: "self"` |
  * | `atSourceLocation` | 359.3.f.1 / 141.1.a.1 — « *here* » | `filter.namedConditions: ["is_at_my_battlefield"]` |
  *
+ * <a id="et-deux-champs-de-plus"></a>
+ * **DEUX champs de plus depuis la task-84, et ce ne sont pas des filtres** : `condition`
+ * (`#la-condition`) porte le « *While …* » de la capacité — elle ne dit pas *qui* est visé mais
+ * *quand* l'accord existe —, et `sourceOnly` (`#la-portee-self`) retourne `excludesSource` pour la
+ * portée que le corpus écrit « *I have +1 [M]* ». Les trois booléens ci-dessus restent la
+ * description de la POPULATION ; ces deux-là encadrent l'accord lui-même.
+ *
  * **« *friendly* » n'a pas de booléen**, et c'est délibéré : le résolveur ne balaie que les objets
  * du **contrôleur** de la carte dont il calcule la Might (`LayersResolver` `#chaque-ami`), donc la
  * 740.1.a est tenue par la **collecte** et non par un prédicat qu'un appelant pourrait oublier
@@ -68,6 +77,34 @@ final readonly class FriendlyGrant
         public bool $excludesSource,
         /** 359.3.f.1 / 141.1.a.1 — « *here* » : la MÊME Location que la source. */
         public bool $atSourceLocation,
+        /**
+         * <a id="la-condition"></a>
+         * **363 — « *While …* » : la passive ne s'applique QUE tant que ceci est vrai.**
+         *
+         * `null` veut dire « la carte ne conditionne rien », jamais « la condition est vraie » —
+         * la stance de tous les champs optionnels de ce dossier. Elle est **relue à chaque
+         * calcul** par le résolveur et n'est jamais posée en `ActiveEffect` : c'est le régime de
+         * `[Level N]` (824.1.c, `LayersResolver` `#sept-sources`), et il tombe juste pour la même
+         * raison — une condition de plateau peut cesser d'être vraie sans qu'aucun chemin ait à
+         * retirer quoi que ce soit.
+         */
+        public ?BoardPredicate $condition = null,
+        /**
+         * <a id="la-portee-self"></a>
+         * **La passive vise sa PROPRE source, et rien d'autre** — « *While you have another unit
+         * here, I have +1 [M]* » (`Trusty Ramhound`).
+         *
+         * C'est l'exact inverse d'`$excludesSource`, et c'est pour ça que la portée `self` entre
+         * sans un second chemin de collecte : le balayage du résolveur voit déjà la source (elle
+         * est un objet ami du même siège), il suffit de lui demander de ne garder qu'elle.
+         *
+         * ⚠️ **Elle n'est ouverte QU'AVEC une condition** (⚖️ n°1 de la task-84), et le motif est
+         * celui que `PassiveAbility` `#pas-la-portee-self` a mesuré : une passive `self` **sans**
+         * condition est soit un montant dérivé que la 478-479 refuserait de toute façon, soit un
+         * « *while* » que la grammaire a perdu — et l'appliquer en permanence donnerait PLUS que
+         * la carte.
+         */
+        public bool $sourceOnly = false,
     ) {
     }
 }

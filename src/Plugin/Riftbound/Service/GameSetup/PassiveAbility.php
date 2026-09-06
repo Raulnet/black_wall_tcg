@@ -4,8 +4,10 @@ declare(strict_types=1);
 
 namespace App\Plugin\Riftbound\Service\GameSetup;
 
+use App\Plugin\Riftbound\Game\Effect\Condition\BoardPredicate;
 use App\Plugin\Riftbound\Game\Layers\ContinuousGrant;
 use App\Plugin\Riftbound\Game\Layers\FriendlyGrant;
+use App\Plugin\Riftbound\Game\Layers\PrintedCharacteristics;
 
 /**
  * **363 — une capacité PASSIVE, lue une seule fois pour tous ceux qui la consultent.**
@@ -235,6 +237,9 @@ final class PassiveAbility
     /** « *Other friendly units…* » — la portée que cette tranche sert, et la seule. */
     private const EACH = 'each';
 
+    /** « *I have +1 [M]* » — la portée que le ⚖️ n°1 de la task-84 ouvre SOUS CONDITION. */
+    private const SELF = 'self';
+
     /** 141.1 — « *units* », le seul type que le corpus écrive sur cette famille. */
     private const UNIT = 'unit';
 
@@ -257,7 +262,7 @@ final class PassiveAbility
      *
      * @throws EffectNotCompilable
      */
-    public static function friendlyGrantsIn(array $ability): array
+    public static function friendlyGrantsIn(array $ability, PrintedCharacteristics $printed): array
     {
         $steps = ContinuousGrantShape::stepsOf($ability['modifier'] ?? null, self::PREFIX);
 
@@ -281,11 +286,7 @@ final class PassiveAbility
         // qui n'a aucun handler : écrire le prédicat rendrait la carte lisible sans la rendre
         // jouable, et laisserait un lecteur qu'aucune carte n'exerce. Ce qui la débloquerait est le
         // handler, pas le compteur.
-        $condition = $ability['condition'] ?? null;
-
-        if ($condition !== null) {
-            throw self::refuse('condition:'.self::conditionName($condition));
-        }
+        $condition = self::conditionOf($ability['condition'] ?? null, $printed);
 
         $grants = [];
 
@@ -296,10 +297,61 @@ final class PassiveAbility
             // 477.3) depuis la task-41, donc ce garde ne protégeait plus rien qu'un refus de forme
             // — la cible (`targetOf()`) et le mot-clef (`GrantableKeywords::tryFrom()`) referment
             // le même travail, chacun sous son propre nom.
-            $grants[] = self::targetOf($step, ContinuousGrantShape::grantOf($step, self::PREFIX));
+            $grants[] = self::targetOf($step, ContinuousGrantShape::grantOf($step, self::PREFIX), $condition);
         }
 
         return $grants;
+    }
+
+    /**
+     * <a id="la-condition-est-lue"></a>
+     * **363 — le « *While …* » de la capacité**, ou un refus qui nomme ce qu'il demanderait.
+     *
+     * ⚖️ **n°1 de la task-84 (option A), et il RENVERSE le ⚖️ n°1 de la task-43** : la condition
+     * était refusée en bloc parce qu'aucune ne compilait, ce qui était vrai le jour où elle a été
+     * écrite. Deux lecteurs partagés répondent maintenant — {@see ExistenceConditionShape} pour
+     * « que contient le Board » et {@see SourceConditionShape} pour « où suis-je » —, et une
+     * passive conditionnelle est **exactement** le régime de `[Level N]` : la condition est relue
+     * à chaque calcul de Might, jamais posée en `ActiveEffect` (824.1.c,
+     * `LayersResolver` `#sept-sources`).
+     *
+     * **Ce qui reste refusé garde son nom**, et deux familles méritent d'être dites :
+     *
+     * - `condition:comparison:*` — une comparaison qui lit une **Might** (« *if your other units
+     *   have total Might 5 or more* ») ne peut PAS être évaluée ici. `friendlyGrants()` est appelée
+     *   *pendant* le calcul d'une Might, et demander une Might résolue à ce moment relancerait le
+     *   point fixe de la 476 sur lui-même (`LayersResolver` `#chaque-ami` : « *elle ne demande
+     *   AUCUNE Might résolue* »). C'est une borne de **règle**, pas un manque de lecteur ;
+     * - `condition:named:*` hors des trois noms de source — `is_buffed` (704), `is_mighty` (708),
+     *   `is_attached` (718) sont des états d'objet qu'aucun de ces deux lecteurs ne porte.
+     *
+     * @param mixed $condition le nœud brut de l'artefact — `null`, un tableau, ou une forme que
+     *                         `conditionName()` nommera pour le refus
+     *
+     * @throws EffectNotCompilable
+     */
+    private static function conditionOf(mixed $condition, PrintedCharacteristics $printed): ?BoardPredicate
+    {
+        if ($condition === null) {
+            return null;
+        }
+
+        /** @var array<string, mixed>|null $node */
+        $node = is_array($condition) ? $condition : null;
+
+        try {
+            if (ExistenceConditionShape::reads($node)) {
+                return ExistenceConditionShape::read($node ?? [], $printed);
+            }
+
+            if (SourceConditionShape::reads($node)) {
+                return SourceConditionShape::read($node ?? []);
+            }
+        } catch (UnreadableExistence $refusal) {
+            throw self::refuse('condition:'.$refusal->detail);
+        }
+
+        throw self::refuse('condition:'.self::conditionName($condition));
     }
 
     /**
@@ -317,14 +369,27 @@ final class PassiveAbility
      *
      * @throws EffectNotCompilable
      */
-    private static function targetOf(array $step, ContinuousGrant $grant): FriendlyGrant
-    {
+    private static function targetOf(
+        array $step,
+        ContinuousGrant $grant,
+        ?BoardPredicate $condition,
+    ): FriendlyGrant {
         $target = is_array($step['target'] ?? null) ? $step['target'] : [];
         $determiner = $target['determiner'] ?? null;
 
-        // « *Other friendly units* » — la portée de cette tranche. `self` est refusé pour un motif
-        // qui n'est pas une limite de moteur (`#pas-la-portee-self`), et tout autre déterminant
-        // (`a`, `up_to`…) demanderait un choix, ce qu'une passive ne fait pas (363).
+        // <a id="self-sous-condition"></a>
+        // « *While you have another unit here, I have +1 [M]* » — la portée `self` n'entre QUE
+        // sous une condition lue (⚖️ n°1 de la task-84, `#pas-la-portee-self` pour le motif). Sans
+        // elle, les trois mesures de la task-43 tiennent toujours : un montant dérivé que la
+        // 478-479 refuserait, ou un « *while* » perdu par la grammaire qu'on appliquerait en
+        // permanence — c'est-à-dire PLUS que la carte.
+        if ($determiner === self::SELF && $condition !== null) {
+            return self::sourceOnlyGrant($target, $grant, $condition);
+        }
+
+        // « *Other friendly units* » — la portée de cette tranche. `self` sans condition est refusé
+        // pour un motif qui n'est pas une limite de moteur (`#pas-la-portee-self`), et tout autre
+        // déterminant (`a`, `up_to`…) demanderait un choix, ce qu'une passive ne fait pas (363).
         if ($determiner !== self::EACH) {
             throw self::refuse('target:'.(is_string($determiner) ? $determiner : 'none'));
         }
@@ -355,6 +420,49 @@ final class PassiveAbility
             self::unitsOnly($filter),
             self::excludesSource($filter),
             self::atSourceLocation($filter),
+            $condition,
+        );
+    }
+
+    /**
+     * **« *I have +N [M]* » sous condition** — l'accord ne vise que sa propre source
+     * ({@see FriendlyGrant} `#la-portee-self`).
+     *
+     * Le `filter` d'un `determiner: self` est **vide** dans tout le corpus, et c'est cohérent : on
+     * ne filtre pas une population dont on est le seul membre. Un filtre non vide décrirait donc
+     * autre chose que « moi » et refuse par son nom, plutôt que d'être ignoré — la discipline
+     * d'`#en-garde-incomplet` (un champ qu'on n'a pas lu est un bonus appliqué à tort).
+     *
+     * @param array<string, mixed> $target
+     *
+     * @throws EffectNotCompilable
+     */
+    private static function sourceOnlyGrant(
+        array $target,
+        ContinuousGrant $grant,
+        BoardPredicate $condition,
+    ): FriendlyGrant {
+        $filter = is_array($target['filter'] ?? null) ? $target['filter'] : [];
+
+        foreach ($filter as $field => $value) {
+            if ($value !== null && $value !== []) {
+                throw self::refuse('target:self:filter:'.(is_string($field) ? $field : 'shape'));
+            }
+        }
+
+        foreach (['zone', 'quantity', 'bindingId'] as $field) {
+            if (($target[$field] ?? null) !== null) {
+                throw self::refuse('target:self:'.$field);
+            }
+        }
+
+        return new FriendlyGrant(
+            $grant,
+            unitsOnly: false,
+            excludesSource: false,
+            atSourceLocation: false,
+            condition: $condition,
+            sourceOnly: true,
         );
     }
 

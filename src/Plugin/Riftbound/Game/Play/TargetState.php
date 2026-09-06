@@ -45,12 +45,30 @@ enum TargetState: string
     /** 414.1 — l'objet est Exhausted (couché), l'autre binaire que le plateau stocke. */
     case Exhausted = 'is_exhausted';
 
+    /**
+     * <a id="ready-est-lexhausted-lu-a-lenvers"></a>
+     * **415.2** — « *"Ready" is a state for Game Objects on the board that other game effects and
+     * rules can reference.* »
+     *
+     * C'est le MÊME champ que {@see self::Exhausted}, lu à l'envers, et c'est pour ça qu'il entre
+     * sans qu'aucun état soit stocké de plus : la 414.1 et la 415.1 décrivent les deux orientations
+     * d'une seule carte, donc « ready » est exactement « pas exhausted » et jamais un troisième
+     * état. Écrire un booléen `isReady()` sur `CardInstance` aurait fait deux écritures à tenir
+     * d'accord pour une seule vérité.
+     *
+     * Elle entre parce qu'une carte la DEMANDE : `Dune Drake` (ogn-131-298) lit « *if there is a
+     * **ready** enemy unit here* », le premier occupant du filtre d'existence qu'aucun des deux
+     * autres états n'avait (`ExistenceConditionShape` `#zero-occupant` disait exactement ça).
+     */
+    case Ready = 'is_ready';
+
     /** La règle qui fonde cet état comme critère de désignation. */
     public function rule(): string
     {
         return match ($this) {
             self::Stunned => '423.1.a',
             self::Exhausted => '414.1',
+            self::Ready => '415.2',
         };
     }
 
@@ -66,6 +84,9 @@ enum TargetState: string
         return match ($this) {
             self::Stunned => $instance->isStunned(),
             self::Exhausted => $instance->isExhausted(),
+            // 415.1.a — « *rotate the card 90 degrees OPPOSITE of Exhausting* » : les deux états
+            // sont les deux orientations d'une même carte (`#ready-est-lexhausted-lu-a-lenvers`).
+            self::Ready => !$instance->isExhausted(),
         };
     }
 }

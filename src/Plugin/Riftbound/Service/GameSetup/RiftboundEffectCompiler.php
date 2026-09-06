@@ -1608,7 +1608,7 @@ final readonly class RiftboundEffectCompiler
             // pour la Dependent Ability : le résolveur relit l'artefact à chaque lecture de Might
             // (`ContinuousGrant` `#derive-jamais-stocke`), et garder le résultat en ferait une
             // seconde source à tenir d'accord.
-            PassiveAbility::friendlyGrantsIn($ability);
+            PassiveAbility::friendlyGrantsIn($ability, $this->printed);
 
             return null;
         }
@@ -4856,6 +4856,21 @@ final readonly class RiftboundEffectCompiler
             return $this->existencePredicate($condition, $bindings);
         }
 
+        // 131.4 / 359.3.f.1 — « *if I'm at a battlefield* » interroge la SOURCE et non le Board, et
+        // les trois noms que ce lecteur connaît étaient déjà écrits pour un modificateur de coût
+        // ({@see SourceConditionShape} `#deux-sujets`). Le prédicat ne dépend d'aucune liaison : son
+        // sujet est celui de la capacité, que `EffectExecutor` passe déjà.
+        if (SourceConditionShape::reads($condition)) {
+            try {
+                return [SourceConditionShape::read($condition), null];
+            } catch (UnreadableExistence $refusal) {
+                throw new EffectNotCompilable(
+                    EffectCompilationRefusal::UnsupportedNode,
+                    'conditional:' . $refusal->detail,
+                );
+            }
+        }
+
         // Le `named` porte son identifiant, parce que c'est LUI qui dit le travail : `is_mighty`
         // demande le résolveur (708), `is_empowered` un compteur que rien ne pose (830).
         $detail = $kind === 'named' && is_string($condition['conditionId'] ?? null)
@@ -4922,10 +4937,12 @@ final readonly class RiftboundEffectCompiler
             throw $this->existenceRefusal('reference');
         }
 
-        // 423.1.a / 414.1 — un ETAT binaire se lit desormais, et il se lit AVANT le refus groupe :
-        // c'est le seul `namedConditions` qu'un plateau sache trancher sans corpus ni compteur
-        // ({@see UnitExists} `#le-meme-requirement`). Tout autre predicat garde son refus par son nom.
-        if (ExistenceConditionShape::carriesAState($condition)) {
+        // 423.1.a / 414.1 / 415.2 — un ÉTAT binaire, et depuis la task-84 un COMPTE (`at_least`,
+        // `exactly`, `at_most`) : les deux se lisent AVANT le refus groupé, parce que ce sont les
+        // seules formes qu'un plateau sache trancher sans corpus ni compteur
+        // ({@see ExistenceConditionShape} `#deux-questions-un-lecteur`). Tout autre prédicat garde
+        // son refus par son nom.
+        if (ExistenceConditionShape::reads($condition)) {
             return $this->existenceStatePredicate($condition);
         }
 

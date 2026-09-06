@@ -603,6 +603,30 @@ final readonly class LayersResolver implements UnitMight
             return false;
         }
 
+        // <a id="la-portee-self"></a>
+        // « *I have +1 [M]* » — l'exact inverse du test ci-dessus, et c'est pour ça que la portée
+        // `self` entre sans un second chemin de collecte (`FriendlyGrant` `#la-portee-self`) : le
+        // balayage voit déjà la source, puisqu'elle est un objet ami du même siège.
+        if ($friendly->sourceOnly && $source->instanceId !== $card->instanceId) {
+            return false;
+        }
+
+        // 363 — « *While …* » : la condition est relue À CHAQUE calcul, jamais posée en
+        // `ActiveEffect`, et elle s'évalue relativement à la SOURCE — son contrôleur pour la
+        // 740.1.a, son instance pour le « *here* » de la 359.3.f.1. C'est le régime de `[Level N]`
+        // (`#sept-sources`), et il tombe juste pour la même raison : une condition de plateau peut
+        // cesser d'être vraie sans qu'aucun chemin ait à retirer quoi que ce soit.
+        //
+        // **Aucune condition lisible ne demande une Might RÉSOLUE**, et c'est ce qui empêche cette
+        // ligne de relancer le point fixe de la 476 : `PassiveAbility` `#la-condition-est-lue`
+        // refuse `condition:comparison:*` par son nom, précisément parce qu'on est ICI en train de
+        // calculer une Might.
+        if ($friendly->condition !== null
+            && !$friendly->condition->isSatisfiedBy($game, $source->controllerIndex(), $source->instanceId)
+        ) {
+            return false;
+        }
+
         // 141.1 — « *units* », lu à la couche 0 : `null` veut dire « ce n'est pas une Unit »
         // (`PrintedCharacteristics`), et un Gear attaché tombe ici sans qu'une garde d'attache soit
         // écrite.

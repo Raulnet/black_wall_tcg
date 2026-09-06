@@ -131,3 +131,67 @@ listes de corpus, `BoardPredicate` +N, `make test` / `test-suites-check` / `stan
   **`matches_filter`** (3) ;
 - `[Hidden]` (Mushroom Pouch) ; « *you win the game* » (The Grand Plaza, `win_game` sans handler) ;
 - tout JS/CSS.
+
+---
+
+## Mesures
+
+### Coverage — corpus entier (`make effects-coverage`)
+
+| Moment | jouables avec effet | exécutables sans effet | refusées |
+|---|---|---|---|
+| **Entrée** (main `5969ed47`, la 83 non mergée) | 51 | 266 | 863 |
+| **Après T1** (compter) | 51 | **282** | **847** |
+
+**+16 cartes exécutables**, aucune ne sort. La colonne `playable` ne bouge pas d'un cran, et c'est
+attendu : une condition ne rend pas une carte *jouable avec effet*, elle lève le refus qui pesait
+sur son texte.
+
+### T1 — la somme close, ligne par ligne
+
+Les lignes `conditional*` / `static:condition*` du backlog, avant et après. **Une ligne qui tombe à
+zéro ne « disparaît » pas** : ses cartes vont soit dans la colonne exécutable, soit sur leur
+**second** obstacle, et la colonne de droite dit lequel.
+
+| Ligne du backlog | avant | après | Où sont parties les cartes |
+|---|---|---|---|
+| `conditional:existence:count` | 10 | **0** | 7 entrent (Dropboarder, Eclipse Dragon, Kha'Zix ×2, Renekton ×2, Patched Porobot) ; `Might of Demacia` tombe sur `existence:zone:role:event_param`, `Tomb-Raider Barbara` et `Protective Sands` sur leur effet |
+| `conditional:existence:named_conditions` | 9 | **2** | `Dune Drake` entre par `is_ready` (415.2) ; les 2 restantes sont `is_hidden_facedown` (Mushroom Pouch, 811) et `is_banished_with_me` |
+| `conditional:named:is_at_battlefield` | 2 | **0** | les 2 cartes passent leur condition (`SourceIsAtABattlefield`) et butent plus haut |
+| `static:condition:named:is_at_battlefield` | 3 | **0** | idem, côté passive |
+| `static:condition:existence` | 3 | **1** | 2 entrent (Trusty Ramhound, Yi Meditative) ; la 3ᵉ est un `determiner: self` |
+| `static:cost_modifier:condition:existence` | 3 | **3** | **inchangée, et c'est mesuré** : `Keeper of Law` a perdu son compte à la GRAMMAIRE (son artefact ne dit que « *a friendly battlefield* »), `Ornn's Forge` et `Piltovan Forge` portent un `determiner: self` |
+| `conditional:existence:zone:role:event_param` | 0 | **1** | ligne **NOUVELLE** — `Might of Demacia`, « *at THAT battlefield* » (famille F de la 71) |
+| les 18 autres lignes `conditional*` / `static:condition*` | — | inchangées | `comparison` (15), `replaces_previous` (7), `static:conditional` (6), `logical` (5+3), `look_back` (4), `matches_filter` (3), `within_range` (3), et les 11 lignes à 1 ou 2 cartes |
+
+### Les listes de corpus qui bougent (`RiftboundPlayableCardsTest`)
+
+| Liste | avant | après | Entrantes |
+|---|---|---|---|
+| `PLAYABLE` (plateau vide) | 143 | **150** | `ogn-131-298`, `sfd-072-221`, `sfd-159-221`, `ven-016-166`, `ven-019-166`, `ven-019a-166`, `ven-058-166` |
+| `PLAYABLE_WITH_A_UNIT_ON_THE_BOARD` | 160 | **167** | les mêmes 7 |
+| `DESIGNATION_LISTENERS_THAT_COMPILE` | 13 | **18** | `ogn-131-298`, `unl-143-219`, `unl-143a-219`, `ven-019-166`, `ven-019a-166` |
+
+**L'écart entre les deux premières reste 13**, ce qui est le contrôle : une condition ne cible rien,
+donc ses entrantes entrent des deux côtés.
+
+<a id="la-portee-self-vaut-deux-et-non-cinq"></a>
+### ⚠️ ÉCART AU CADRAGE — le ⚖️ n°1 ouvre DEUX cartes, pas cinq
+
+Le cadrage retenait l'option A « *si le compte est ≥ 5 et que la portée coûte une ligne* », en
+citant Trusty Ramhound, Yi Meditative, Kennen et Prepared Neophyte. **La portée coûte bien une
+ligne** (`FriendlyGrant::$sourceOnly` et un `if` dans `LayersResolver::reaches()`), mais le compte
+mesuré est **2** :
+
+| Carte | Entre ? | Pourquoi |
+|---|---|---|
+| `Trusty Ramhound` (sfd-159-221) | **oui** | « *While you have another unit here, I have +1 [M]* » |
+| `Yi, Meditative` (ogs-004-024) | **oui** | « *While you have 8+ runes, I have +4 [M]* » |
+| `Kennen, Keeper of Balance` (ven-135-166, ven-135a-166) | non | sa SECONDE capacité est refusée sous `trigger_subject_unknown` — la portée `self` n'a jamais été son seul obstacle, et la task-76 l'avait déjà mesuré |
+| `Prepared Neophyte` (unl-004-219) | non | sa condition est un `comparison: resource_spent`, que le **⚖️ n°2 met hors périmètre** |
+
+**La portée est ouverte quand même**, et le rapport le dit plutôt que de le taire : le ⚖️ était
+tranché d'avance, le geste tient en deux champs, et la frontière qu'il pose est celle que le refus
+de `Crimson Pigeons` défendait — une passive `self` **sans** condition reste refusée
+(`static:target:self`, **4** cartes), parce qu'un `while` perdu par la grammaire s'appliquerait en
+permanence. C'est Fable qui arbitre s'il faut la refermer.

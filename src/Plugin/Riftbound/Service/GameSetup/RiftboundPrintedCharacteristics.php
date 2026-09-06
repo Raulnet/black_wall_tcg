@@ -465,7 +465,7 @@ final class RiftboundPrintedCharacteristics implements PrintedCharacteristics
             }
 
             try {
-                $grants = [...$grants, ...PassiveAbility::friendlyGrantsIn($ability)];
+                $grants = [...$grants, ...PassiveAbility::friendlyGrantsIn($ability, $this)];
             } catch (EffectNotCompilable) {
                 return [];
             }

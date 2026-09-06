@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace App\Plugin\Riftbound\Game\Effect\Condition;
 
 use App\Plugin\Riftbound\Game\Boardgame;
-use App\Plugin\Riftbound\Game\CardInstance;
 use App\Plugin\Riftbound\Game\Layers\PrintedCharacteristics;
 use App\Plugin\Riftbound\Game\Play\TargetRequirement;
 
@@ -25,6 +24,16 @@ use App\Plugin\Riftbound\Game\Play\TargetRequirement;
  * Écrire une seconde description de « ce qu'un objet doit être » aurait fait **deux** grammaires à
  * tenir d'accord, dont l'une deviendrait fausse à la première évolution de l'autre — c'est
  * `#jamais-deux-listes` appliqué à une contrainte plutôt qu'à une liste.
+ *
+ * <a id="le-meme-balayage"></a>
+ * ## Il ne balaie PLUS le Board lui-même — {@see BoardPopulation} le fait pour deux
+ *
+ * Depuis la task-84, « existe-t-il ? » et « combien y en a-t-il ? » ({@see CountMatches}) sont la
+ * même question posée au même lecteur, avec deux réponses différentes à la fin. Le balayage et les
+ * trois critères vivent donc dans `BoardPopulation` : les recopier ici aurait fait deux définitions
+ * de la population qu'une contrainte atteint, dont l'une deviendrait fausse au premier champ ajouté
+ * à {@see TargetRequirement}. Ce paragraphe remplace un balayage privé ; ce que le prédicat REFUSE
+ * de lire, lui, n'a pas bougé d'un champ (`#ce-quil-ne-lit-pas`).
  *
  * <a id="pourquoi-pas-la-vue"></a>
  * ## Il balaie le Board LUI-MÊME, et ne passe pas par `RiftboundTargetView`
@@ -61,6 +70,12 @@ final readonly class UnitExists implements BoardPredicate
         private TargetRequirement $requirement,
         /** La classification du corpus, la SEULE lecture hors-plateau que ce prédicat fasse. */
         private PrintedCharacteristics $printed,
+        /**
+         * « *another unit here* » — la source de la capacité sort de la population
+         * ({@see CountMatches} `#other`). `Trusty Ramhound` (sfd-159-221) est sa seule porteuse
+         * du corpus sous une présence : partout ailleurs, « *other* » accompagne un compte.
+         */
+        private bool $excludesSubject = false,
     ) {
     }
 
@@ -96,76 +111,17 @@ final readonly class UnitExists implements BoardPredicate
      */
     public function isSatisfiedBy(Boardgame $game, int $seatIndex, ?string $subject): bool
     {
-        $here = null;
+        // `#le-meme-balayage` — une existence EST un compte `≥ 1`, donc elle ne balaie pas le Board
+        // à sa façon : elle pose la même question au même lecteur et s'arrête au premier trouvé.
+        $found = (new BoardPopulation($this->printed))->matching(
+            $game,
+            $seatIndex,
+            $subject,
+            $this->requirement,
+            $this->excludesSubject,
+        );
 
-        if ($this->requirement->atSourceLocation) {
-            $here = $subject === null ? null : $game->locationOf($subject);
-
-            if ($here === null) {
-                // 141.1.a.1 — un objet hors du Board n'a aucune Location, donc « au même endroit
-                // que lui » n'a pas de réponse vraie (`#ici`).
-                return false;
-            }
-        }
-
-        foreach ($this->candidates($game) as $candidate) {
-            if ($here !== null && $game->locationOf($candidate->instanceId) !== $here) {
-                continue;
-            }
-
-            if ($this->admits($candidate, $seatIndex)) {
-                return true;
-            }
-        }
-
-        return false;
-    }
-
-    /**
-     * Les objets du Board que la contrainte peut atteindre — les deux Bases et tous les
-     * Battlefields, ou les seuls Battlefields quand la clause dit « *at a battlefield* » (355.10.b).
-     *
-     * @return list<CardInstance>
-     */
-    private function candidates(Boardgame $game): array
-    {
-        $candidates = [];
-
-        if (!$this->requirement->atBattlefield) {
-            foreach ($game->players() as $player) {
-                foreach ($player->base->cards() as $card) {
-                    $candidates[] = $card;
-                }
-            }
-        }
-
-        foreach ($game->battlefields() as $battlefield) {
-            foreach ($battlefield->units->cards() as $card) {
-                $candidates[] = $card;
-            }
-        }
-
-        return $candidates;
-    }
-
-    /** Les trois critères que le Board seul sait vérifier (`#ce-quil-ne-lit-pas`). */
-    private function admits(CardInstance $candidate, int $seatIndex): bool
-    {
-        $types = $this->printed->cardTypesOf($candidate);
-        $matches = false;
-        foreach ($types as $type) {
-            $matches = $matches || $this->requirement->admitsType($type);
-        }
-
-        if (!$matches) {
-            return false;
-        }
-
-        // 355.9.b — relative au contrôleur de l'item, jamais au joueur du tour.
-        if ($this->requirement->controller?->admits($seatIndex, $candidate->controllerIndex()) === false) {
-            return false;
-        }
-
-        return $this->requirement->admitsState($candidate);
+        // 141.1.a.1 / 359.3.e.14.a — « *here* » sans référent n'a aucune réponse vraie (`#ici`).
+        return $found !== null && $found !== [];
     }
 }

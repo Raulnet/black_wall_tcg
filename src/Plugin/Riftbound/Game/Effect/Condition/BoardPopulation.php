@@ -1,0 +1,162 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Plugin\Riftbound\Game\Effect\Condition;
+
+use App\Plugin\Riftbound\Game\Boardgame;
+use App\Plugin\Riftbound\Game\CardInstance;
+use App\Plugin\Riftbound\Game\Layers\PrintedCharacteristics;
+use App\Plugin\Riftbound\Game\Play\TargetRequirement;
+
+/**
+ * **Les objets du Board qu'une contrainte atteint** (355.9, 107.1) — le balayage, une seule fois.
+ *
+ * <a id="jamais-deux-balayages"></a>
+ * ## Pourquoi il est extrait plutôt que recopié
+ *
+ * {@see UnitExists} demande « *y en a-t-il un ?* » et {@see CountMatches} « *combien ?* » : les deux
+ * questions portent sur **la même population**, décrite par le **même** {@see TargetRequirement}.
+ * Les laisser balayer chacun de leur côté aurait fait deux définitions de « ce que la contrainte
+ * atteint », dont l'une deviendrait fausse à la première évolution de l'autre — `#jamais-deux-listes`
+ * posé sur un balayage plutôt que sur une liste. Une existence **EST** un compte `≥ 1`, et c'est ce
+ * que le partage rend vrai par construction plutôt que par une promesse.
+ *
+ * <a id="ou-il-cherche"></a>
+ * ## Où il cherche, et pourquoi les RUNES y sont
+ *
+ * ```
+ * 107.1.c.  [la Base fait partie du Board]
+ * 141.1.a.1. Units are at one of several Locations while on the Board: a Battlefield or their Base.
+ * 430.1.    Channeling is the action of taking one or more Runes from the top of a player's Rune
+ *           Deck and putting them ON THE BOARD.
+ * ```
+ *
+ * Les deux Bases et les garnisons de tous les Battlefields — et **une rune channelée vit à la
+ * Base** (430.1, `Channel::fromRuneDeck()`), donc « *if you control 7 or more runes* »
+ * (`Tomb-Raider Barbara`) se compte par ce balayage-ci et **non** par un prédicat de zone à part.
+ * C'est mesuré et non supposé : `rune` est une classification du corpus comme `unit` ou `gear`
+ * (18 cartes), donc `cardTypeIds: ['rune']` filtre les runes du Board sans une ligne de plus.
+ *
+ * **Ce qu'il ne balaie PAS** : la Legend Zone, la Champion Zone, le Trash, la main. Aucune n'est
+ * une Location de la 141.1.a.1, et une condition qui les viserait est refusée par sa **zone**
+ * ({@see \App\Plugin\Riftbound\Service\GameSetup\ExistenceConditionShape}) plutôt que comptée à
+ * moitié ici.
+ *
+ * <a id="deux-relations"></a>
+ * ## Deux critères ne se lisent PAS sur la candidate, et c'est pour ça qu'ils sont ici
+ *
+ * `atSourceLocation` (359.3.f.1, « *here* ») et l'exclusion du sujet (« *other* ») comparent la
+ * candidate à un **second objet** — la source de la capacité. Ils ne peuvent donc pas vivre dans
+ * `TargetRequirement::admits*()`, qui ne voit qu'une carte à la fois, et c'est le même partage que
+ * `RiftboundTargetView` fait déjà pour la 355.9.
+ */
+final readonly class BoardPopulation
+{
+    public function __construct(
+        /** La classification du corpus, la SEULE lecture hors-plateau que ce balayage fasse. */
+        private PrintedCharacteristics $printed,
+    ) {
+    }
+
+    /**
+     * Les objets du Board que la contrainte atteint, ou `null` quand la question n'a **aucune
+     * réponse vraie**.
+     *
+     * `null` et `[]` ne disent pas la même chose, et c'est la distinction que les deux appelants
+     * lisent différemment : `[]` veut dire « on a compté, il n'y en a aucun » — dont `at_most 4`
+     * tire un **vrai** —, quand `null` veut dire « *here* » sans référent, c'est-à-dire une question
+     * dont la 359.3.e.14.a fait tomber toute la suite. Les confondre rendrait `at_most` vrai sur un
+     * sujet disparu.
+     *
+     * @param int         $seatIndex le contrôleur de l'item (740.1.a)
+     * @param string|null $subject   la source de la capacité, quand la clause en parle (`#deux-relations`)
+     *
+     * @return list<CardInstance>|null
+     */
+    public function matching(
+        Boardgame $game,
+        int $seatIndex,
+        ?string $subject,
+        TargetRequirement $requirement,
+        bool $excludesSubject = false,
+    ): ?array {
+        $here = null;
+
+        if ($requirement->atSourceLocation) {
+            $here = $subject === null ? null : $game->locationOf($subject);
+
+            if ($here === null) {
+                // 141.1.a.1 — un objet hors du Board n'a aucune Location, donc « au même endroit
+                // que lui » n'a pas de réponse vraie.
+                return null;
+            }
+        }
+
+        $found = [];
+
+        foreach ($this->candidates($game, $requirement) as $candidate) {
+            if ($excludesSubject && $candidate->instanceId === $subject) {
+                continue;
+            }
+
+            if ($here !== null && $game->locationOf($candidate->instanceId) !== $here) {
+                continue;
+            }
+
+            if ($this->admits($candidate, $requirement, $seatIndex)) {
+                $found[] = $candidate;
+            }
+        }
+
+        return $found;
+    }
+
+    /**
+     * Les objets que le balayage regarde — les deux Bases et tous les Battlefields, ou les seuls
+     * Battlefields quand la clause dit « *at a battlefield* » (355.10.b).
+     *
+     * @return list<CardInstance>
+     */
+    private function candidates(Boardgame $game, TargetRequirement $requirement): array
+    {
+        $candidates = [];
+
+        if (!$requirement->atBattlefield) {
+            foreach ($game->players() as $player) {
+                foreach ($player->base->cards() as $card) {
+                    $candidates[] = $card;
+                }
+            }
+        }
+
+        foreach ($game->battlefields() as $battlefield) {
+            foreach ($battlefield->units->cards() as $card) {
+                $candidates[] = $card;
+            }
+        }
+
+        return $candidates;
+    }
+
+    /** Les trois critères que le Board seul sait vérifier ({@see UnitExists} `#ce-quil-ne-lit-pas`). */
+    private function admits(CardInstance $candidate, TargetRequirement $requirement, int $seatIndex): bool
+    {
+        $matches = false;
+
+        foreach ($this->printed->cardTypesOf($candidate) as $type) {
+            $matches = $matches || $requirement->admitsType($type);
+        }
+
+        if (!$matches) {
+            return false;
+        }
+
+        // 355.9.b / 740.1.a — relative au contrôleur de l'item, jamais au joueur du tour.
+        if ($requirement->controller?->admits($seatIndex, $candidate->controllerIndex()) === false) {
+            return false;
+        }
+
+        return $requirement->admitsState($candidate);
+    }
+}

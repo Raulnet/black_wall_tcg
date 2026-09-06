@@ -178,6 +178,11 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
      */
     private const DESIGNATION_LISTENERS_THAT_COMPILE = [
         'ogn-130-298',
+        // 415.2 (task-84) — `Dune Drake` : « *When I attack, give me +2 [M] this turn **if there is
+        // a ready enemy unit here*** ». La première écoutante d'une désignation à entrer par sa
+        // CONDITION : son sujet et son effet passaient déjà, et ce qui la retenait était un
+        // `namedConditions: is_ready` que le filtre d'existence ne savait pas lire.
+        'ogn-131-298',
         // 355.10.d (task-56) — `Anivia, Primal` : « *when I attack, deal 3 to all enemy units
         // here* ». La seule des quatre entrantes qui décrive un ENSEMBLE plutôt que sa source, et
         // la preuve que le « here » de la 359.3.f.1 vaut pour un `each` comme pour une cible.
@@ -205,6 +210,11 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         // c'est le Move d'EFFET qui la retenait derrière. Deuxième auditeur d'une désignation à
         // entrer par autre chose que sa cible, et le premier par une Game Action de déplacement.
         'unl-137-219',
+        // 355.9 (task-84) — `Kha'Zix, Mutating Horror` ×2 : un COMPTE (`at_least`) dans la
+        // condition d'un Attack Trigger. Même mouvement que `Dune Drake` ci-dessus sous une autre
+        // forme de la même grammaire — c'est le lecteur partagé qui les fait entrer ensemble.
+        'unl-143-219',
+        'unl-143a-219',
         // 355.10.d (task-56) — `Baccai Reaper` : « *when I attack, you may pay [Fury] to give
         // **me** [Assault 2] this turn* ». La forme de `Draven` sur la couche Ability (477.2)
         // plutôt qu'arithmétique — les deux passent par le même lecteur de cible, ce qui est ce qui
@@ -214,6 +224,10 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         'unl-176-219',
         'unl-176a-219',
         'ven-009-166',
+        // 355.9 (task-84) — `Renekton, Rage Fueled` ×2 : voir la note de `Kha'Zix` ci-dessus, même
+        // compte et même lecteur.
+        'ven-019-166',
+        'ven-019a-166',
         'ven-184-166',
     ];
 
@@ -615,22 +629,23 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         'ogn-001-298', 'ogn-003-298', 'ogn-010-298', 'ogn-013-298', 'ogn-039-298', 'ogn-039a-298', 'ogn-049-298',
         'ogn-051-298', 'ogn-052-298', 'ogn-054-298', 'ogn-083-298', 'ogn-084-298', 'ogn-086-298', 'ogn-087-298',
         'ogn-088-298', 'ogn-091-298', 'ogn-092-298', 'ogn-096-298', 'ogn-098-298', 'ogn-100-298', 'ogn-103-298',
-        'ogn-114-298', 'ogn-117-298', 'ogn-117a-298', 'ogn-120-298', 'ogn-124-298', 'ogn-130-298', 'ogn-135-298',
-        'ogn-139-298', 'ogn-142-298', 'ogn-171-298', 'ogn-175-298', 'ogn-182-298', 'ogn-185-298', 'ogn-191-298',
-        'ogn-197-298', 'ogn-197a-298', 'ogn-210-298', 'ogn-215-298', 'ogn-219-298', 'ogs-006-024', 'sfd-007-221',
-        'sfd-008-221', 'sfd-009-221', 'sfd-016-221', 'sfd-020-221', 'sfd-020a-221', 'sfd-030-221', 'sfd-033-221',
-        'sfd-037-221', 'sfd-042-221', 'sfd-048-221', 'sfd-051-221', 'sfd-063-221', 'sfd-064-221', 'sfd-069-221',
-        'sfd-073-221', 'sfd-086-221', 'sfd-087-221', 'sfd-092-221', 'sfd-095-221', 'sfd-096-221', 'sfd-099-221',
-        'sfd-100-221', 'sfd-102-221', 'sfd-108-221', 'sfd-113-221', 'sfd-113a-221', 'sfd-115-221', 'sfd-118-221',
-        'sfd-124-221', 'sfd-127-221', 'sfd-130-221', 'sfd-133-221', 'sfd-134-221', 'sfd-152-221', 'sfd-153-221',
-        'sfd-155-221', 'sfd-156-221', 'sfd-161-221', 'sfd-229-221', 'unl-002-219', 'unl-003-219', 'unl-006-219',
-        'unl-011-219', 'unl-019-219', 'unl-036-219', 'unl-039-219', 'unl-061-219', 'unl-062-219', 'unl-065-219',
-        'unl-067-219', 'unl-068-219', 'unl-075-219', 'unl-084-219', 'unl-085-219', 'unl-091-219', 'unl-092-219',
-        'unl-093-219', 'unl-094-219', 'unl-096-219', 'unl-098-219', 'unl-099-219', 'unl-100-219', 'unl-102-219',
-        'unl-109-219', 'unl-123-219', 'unl-126-219', 'unl-127-219', 'unl-129-219', 'unl-153-219', 'unl-158-219',
-        'unl-161-219', 'unl-162-219', 'unl-220-219', 'unl-222-219', 'unl-223-219', 'unl-224-219', 'unl-225-219',
-        'ven-011-166', 'ven-014-166', 'ven-026-166', 'ven-027-166', 'ven-028-166', 'ven-043-166', 'ven-047-166',
-        'ven-048-166', 'ven-049-166', 'ven-056-166', 'ven-057-166', 'ven-064-166', 'ven-071-166', 'ven-073-166',
+        'ogn-114-298', 'ogn-117-298', 'ogn-117a-298', 'ogn-120-298', 'ogn-124-298', 'ogn-130-298', 'ogn-131-298',
+        'ogn-135-298', 'ogn-139-298', 'ogn-142-298', 'ogn-171-298', 'ogn-175-298', 'ogn-182-298', 'ogn-185-298',
+        'ogn-191-298', 'ogn-197-298', 'ogn-197a-298', 'ogn-210-298', 'ogn-215-298', 'ogn-219-298', 'ogs-006-024',
+        'sfd-007-221', 'sfd-008-221', 'sfd-009-221', 'sfd-016-221', 'sfd-020-221', 'sfd-020a-221', 'sfd-030-221',
+        'sfd-033-221', 'sfd-037-221', 'sfd-042-221', 'sfd-048-221', 'sfd-051-221', 'sfd-063-221', 'sfd-064-221',
+        'sfd-069-221', 'sfd-072-221', 'sfd-073-221', 'sfd-086-221', 'sfd-087-221', 'sfd-092-221', 'sfd-095-221',
+        'sfd-096-221', 'sfd-099-221', 'sfd-100-221', 'sfd-102-221', 'sfd-108-221', 'sfd-113-221', 'sfd-113a-221',
+        'sfd-115-221', 'sfd-118-221', 'sfd-124-221', 'sfd-127-221', 'sfd-130-221', 'sfd-133-221', 'sfd-134-221',
+        'sfd-152-221', 'sfd-153-221', 'sfd-155-221', 'sfd-156-221', 'sfd-159-221', 'sfd-161-221', 'sfd-229-221',
+        'unl-002-219', 'unl-003-219', 'unl-006-219', 'unl-011-219', 'unl-019-219', 'unl-036-219', 'unl-039-219',
+        'unl-061-219', 'unl-062-219', 'unl-065-219', 'unl-067-219', 'unl-068-219', 'unl-075-219', 'unl-084-219',
+        'unl-085-219', 'unl-091-219', 'unl-092-219', 'unl-093-219', 'unl-094-219', 'unl-096-219', 'unl-098-219',
+        'unl-099-219', 'unl-100-219', 'unl-102-219', 'unl-109-219', 'unl-123-219', 'unl-126-219', 'unl-127-219',
+        'unl-129-219', 'unl-153-219', 'unl-158-219', 'unl-161-219', 'unl-162-219', 'unl-220-219', 'unl-222-219',
+        'unl-223-219', 'unl-224-219', 'unl-225-219', 'ven-011-166', 'ven-014-166', 'ven-016-166', 'ven-019-166',
+        'ven-019a-166', 'ven-026-166', 'ven-027-166', 'ven-028-166', 'ven-043-166', 'ven-047-166', 'ven-048-166',
+        'ven-049-166', 'ven-056-166', 'ven-057-166', 'ven-058-166', 'ven-064-166', 'ven-071-166', 'ven-073-166',
         'ven-084-166', 'ven-084a-166', 'ven-093-166', 'ven-094-166', 'ven-118-166', 'ven-122-166', 'ven-123-166',
         'ven-128-166', 'ven-176-166', 'ven-sp1-006',
     ];
@@ -723,23 +738,24 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         'ogn-046-298', 'ogn-049-298', 'ogn-051-298', 'ogn-052-298', 'ogn-054-298', 'ogn-057-298', 'ogn-058-298',
         'ogn-083-298', 'ogn-084-298', 'ogn-085-298', 'ogn-086-298', 'ogn-087-298', 'ogn-088-298', 'ogn-091-298',
         'ogn-092-298', 'ogn-096-298', 'ogn-098-298', 'ogn-100-298', 'ogn-103-298', 'ogn-114-298', 'ogn-117-298',
-        'ogn-117a-298', 'ogn-120-298', 'ogn-124-298', 'ogn-130-298', 'ogn-135-298', 'ogn-139-298', 'ogn-142-298',
-        'ogn-168-298', 'ogn-171-298', 'ogn-175-298', 'ogn-182-298', 'ogn-185-298', 'ogn-191-298', 'ogn-197-298',
-        'ogn-197a-298', 'ogn-210-298', 'ogn-215-298', 'ogn-219-298', 'ogs-003-024', 'ogs-006-024', 'ogs-022-024',
-        'sfd-003-221', 'sfd-007-221', 'sfd-008-221', 'sfd-009-221', 'sfd-016-221', 'sfd-020-221', 'sfd-020a-221',
-        'sfd-030-221', 'sfd-033-221', 'sfd-034-221', 'sfd-037-221', 'sfd-042-221', 'sfd-048-221', 'sfd-051-221',
-        'sfd-063-221', 'sfd-064-221', 'sfd-066-221', 'sfd-069-221', 'sfd-070-221', 'sfd-073-221', 'sfd-086-221',
-        'sfd-087-221', 'sfd-092-221', 'sfd-095-221', 'sfd-096-221', 'sfd-099-221', 'sfd-100-221', 'sfd-102-221',
-        'sfd-108-221', 'sfd-113-221', 'sfd-113a-221', 'sfd-115-221', 'sfd-118-221', 'sfd-124-221', 'sfd-127-221',
-        'sfd-130-221', 'sfd-133-221', 'sfd-134-221', 'sfd-152-221', 'sfd-153-221', 'sfd-155-221', 'sfd-156-221',
-        'sfd-161-221', 'sfd-229-221', 'unl-002-219', 'unl-003-219', 'unl-006-219', 'unl-009-219', 'unl-011-219',
-        'unl-019-219', 'unl-036-219', 'unl-039-219', 'unl-061-219', 'unl-062-219', 'unl-063-219', 'unl-065-219',
-        'unl-066-219', 'unl-067-219', 'unl-068-219', 'unl-075-219', 'unl-084-219', 'unl-085-219', 'unl-091-219',
-        'unl-092-219', 'unl-093-219', 'unl-094-219', 'unl-096-219', 'unl-098-219', 'unl-099-219', 'unl-100-219',
-        'unl-102-219', 'unl-109-219', 'unl-123-219', 'unl-126-219', 'unl-127-219', 'unl-129-219', 'unl-153-219',
-        'unl-158-219', 'unl-161-219', 'unl-162-219', 'unl-220-219', 'unl-222-219', 'unl-223-219', 'unl-224-219',
-        'unl-225-219', 'ven-011-166', 'ven-014-166', 'ven-026-166', 'ven-027-166', 'ven-028-166', 'ven-043-166',
-        'ven-047-166', 'ven-048-166', 'ven-049-166', 'ven-052-166', 'ven-056-166', 'ven-057-166', 'ven-064-166',
+        'ogn-117a-298', 'ogn-120-298', 'ogn-124-298', 'ogn-130-298', 'ogn-131-298', 'ogn-135-298', 'ogn-139-298',
+        'ogn-142-298', 'ogn-168-298', 'ogn-171-298', 'ogn-175-298', 'ogn-182-298', 'ogn-185-298', 'ogn-191-298',
+        'ogn-197-298', 'ogn-197a-298', 'ogn-210-298', 'ogn-215-298', 'ogn-219-298', 'ogs-003-024', 'ogs-006-024',
+        'ogs-022-024', 'sfd-003-221', 'sfd-007-221', 'sfd-008-221', 'sfd-009-221', 'sfd-016-221', 'sfd-020-221',
+        'sfd-020a-221', 'sfd-030-221', 'sfd-033-221', 'sfd-034-221', 'sfd-037-221', 'sfd-042-221', 'sfd-048-221',
+        'sfd-051-221', 'sfd-063-221', 'sfd-064-221', 'sfd-066-221', 'sfd-069-221', 'sfd-070-221', 'sfd-072-221',
+        'sfd-073-221', 'sfd-086-221', 'sfd-087-221', 'sfd-092-221', 'sfd-095-221', 'sfd-096-221', 'sfd-099-221',
+        'sfd-100-221', 'sfd-102-221', 'sfd-108-221', 'sfd-113-221', 'sfd-113a-221', 'sfd-115-221', 'sfd-118-221',
+        'sfd-124-221', 'sfd-127-221', 'sfd-130-221', 'sfd-133-221', 'sfd-134-221', 'sfd-152-221', 'sfd-153-221',
+        'sfd-155-221', 'sfd-156-221', 'sfd-159-221', 'sfd-161-221', 'sfd-229-221', 'unl-002-219', 'unl-003-219',
+        'unl-006-219', 'unl-009-219', 'unl-011-219', 'unl-019-219', 'unl-036-219', 'unl-039-219', 'unl-061-219',
+        'unl-062-219', 'unl-063-219', 'unl-065-219', 'unl-066-219', 'unl-067-219', 'unl-068-219', 'unl-075-219',
+        'unl-084-219', 'unl-085-219', 'unl-091-219', 'unl-092-219', 'unl-093-219', 'unl-094-219', 'unl-096-219',
+        'unl-098-219', 'unl-099-219', 'unl-100-219', 'unl-102-219', 'unl-109-219', 'unl-123-219', 'unl-126-219',
+        'unl-127-219', 'unl-129-219', 'unl-153-219', 'unl-158-219', 'unl-161-219', 'unl-162-219', 'unl-220-219',
+        'unl-222-219', 'unl-223-219', 'unl-224-219', 'unl-225-219', 'ven-011-166', 'ven-014-166', 'ven-016-166',
+        'ven-019-166', 'ven-019a-166', 'ven-026-166', 'ven-027-166', 'ven-028-166', 'ven-043-166', 'ven-047-166',
+        'ven-048-166', 'ven-049-166', 'ven-052-166', 'ven-056-166', 'ven-057-166', 'ven-058-166', 'ven-064-166',
         'ven-071-166', 'ven-073-166', 'ven-081-166', 'ven-084-166', 'ven-084a-166', 'ven-093-166', 'ven-094-166',
         'ven-118-166', 'ven-122-166', 'ven-123-166', 'ven-128-166', 'ven-176-166', 'ven-sp1-006',
     ];
@@ -1840,25 +1856,45 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
      * demandent donc `unit` **d'abord** ; les écrire dans l'autre sens ferait entrer cette carte
      * prête et sans choix de Location, deux fautes pour un `in_array` inversé.
      *
-     * **Elle est refusée aujourd'hui** (`unsupported_node`, son « *if you control 3 or more other
-     * gear* »), donc ce test lit le **verdict** plutôt que l'offre : ce qui compte est qu'elle soit
-     * tombée à la couche du TEXTE et non à celle de la sorte de Chain Item — c'est-à-dire qu'elle
-     * ait bien traversé `kindOf()` par la branche `unit`. Le jour où son texte compilera, elle
-     * choisira sa Location comme n'importe quelle unité.
+     * <a id="son-texte-compile-depuis-la-84"></a>
+     * **⚠️ CE TEST A CHANGÉ DE FORME LE 2026-09-06, ET C'EST SA PROPRE PRÉDICTION QUI S'EST
+     * RÉALISÉE.** Il lisait le **verdict** — « elle est refusée par son TEXTE et non par sa sorte de
+     * Chain Item » — et il annonçait : « *le jour où son texte compilera, elle choisira sa Location
+     * comme n'importe quelle unité* ». La task-84 a écrit le compte d'une condition d'existence
+     * (355.9), donc son « *if you control 3 or more other gear* » **compile**, et la carte est
+     * offerte.
+     *
+     * Ce qui est affirmé ici est donc la version **forte** de la même chose : elle n'est plus
+     * refusée du tout, et les Locations qu'elle propose sont celles d'une **UNITÉ** (355.2.a, la
+     * Base et les Battlefields) et non celle d'un Gear (149.2, la Base seule). Un `in_array`
+     * inversé la ferait entrer prête et sans choix, et ce test le verrait toujours — il le voit
+     * mieux, parce qu'il compare une liste au lieu d'une couche de refus.
      */
     public function test_the_only_unit_gear_of_the_corpus_goes_through_the_unit_branch(): void
     {
         $this->skipWithoutArtifacts();
 
         $board = $this->boardHolding([self::THE_UNIT_GEAR], runes: 12, runeCardId: self::MIND_RUNE);
-        $verdicts = $this->playables()->verdicts($board, 0, $this->base($board));
+        $board->setBattlefields([new Battlefield(
+            new CardInstance('bf:0', 'a-battlefield', 0, 0, ZoneId::Battlefield),
+        )]);
+        // 355.2.a — un Battlefield n'est une Location d'entrée que si ce siège le CONTRÔLE (190.2),
+        // et le contrôle vient d'une garnison : le montage est celui de
+        // `test_a_gear_is_offered_at_the_base_and_nowhere_else()`, à la carte près.
+        $board->battlefieldAt(0)->setController(0);
+        $board->battlefieldAt(0)->units->add(
+            new CardInstance('p0:garrison:0', 'ogn-175-298', 0, 0, ZoneId::Battlefield),
+        );
 
-        self::assertCount(1, $verdicts['unplayable']);
+        $playable = $this->playables()->of($board, 0, $this->base($board));
+
+        self::assertCount(1, $playable, 'son texte compile depuis la task-84 (`#son-texte-compile-depuis-la-84`)');
+        self::assertSame(self::THE_UNIT_GEAR, $playable[0]->cardId);
         self::assertSame(
-            'not_executable',
-            $verdicts['unplayable'][0]->layer->value,
-            '359.2.c passe avant la 359.2.d : elle est lue comme une UNITÉ, donc refusée par son texte '
-            .'et jamais par sa sorte de Chain Item',
+            ['base', 'battlefield:0'],
+            array_map(static fn (PlayLocation $where): string => $where->id(), $playable[0]->locations()),
+            '359.2.c passe avant la 359.2.d : elle est lue comme une UNITÉ (355.2.a) et jamais comme '
+            .'un Gear, qui n’entrerait qu’à la Base (149.2)',
         );
     }
 

@@ -6,7 +6,6 @@ namespace App\Plugin\Riftbound\Service\GameSetup;
 
 use App\Plugin\Riftbound\Game\Effect\Condition\BoardPredicate;
 use App\Plugin\Riftbound\Game\Effect\Condition\SourceIsAtABattlefield;
-use App\Plugin\Riftbound\Game\Effect\Condition\SourceIsInShowdown;
 use App\Plugin\Riftbound\Game\Layers\PrintedCharacteristics;
 use App\Plugin\Riftbound\Game\Play\CostDirection;
 use App\Plugin\Riftbound\Game\Play\CostModifier;
@@ -399,7 +398,12 @@ final class CostModifierShape
         // played* » comme l'une des sources de remise, et `CostModifier` `#derive-jamais-stocke`
         // fait relire toute remise **au moment du coût** — donc une condition qui regarde le
         // plateau y est évaluée quand la question se pose, jamais figée à la compilation.
-        if (ExistenceConditionShape::carriesAState(is_array($condition) ? $condition : null)) {
+        // **Et depuis la task-84 elle porte aussi un COMPTE** — `Keeper of Law` (ven-119-166) lit
+        // « *I cost 2 less if you control a battlefield with exactly two units there* ». C'est la
+        // propriété du site unique qui joue : le lecteur a appris à compter pour le `conditional`,
+        // et ce modificateur de coût en hérite sans une ligne (`ExistenceConditionShape`
+        // `#deux-questions-un-lecteur`).
+        if (ExistenceConditionShape::reads(is_array($condition) ? $condition : null)) {
             try {
                 return ExistenceConditionShape::read(is_array($condition) ? $condition : [], $printed);
             } catch (UnreadableExistence $refusal) {
@@ -413,27 +417,14 @@ final class CostModifierShape
             throw self::refuse('condition:'.(is_string($kind) ? $kind : 'shape'));
         }
 
-        $named = $condition['conditionId'] ?? null;
-
-        // Le NOM d'abord, la portée ensuite : une condition que ce dictionnaire ne connaît pas doit
-        // se compter sous son nom — c'est lui qui dit ce qu'il faudrait écrire — et pas sous le
-        // sujet qu'elle décrit par ailleurs. `has_played_card_this_turn` est les deux à la fois
-        // (un compteur de tour ET une portée « contrôleur »), et c'est son nom qui est la ligne
-        // utile.
-        $predicate = match ($named) {
-            'is_at_battlefield' => new SourceIsAtABattlefield(),
-            'is_in_showdown' => new SourceIsInShowdown(),
-            'is_in_combat' => new SourceIsInShowdown(combatOnly: true),
-            default => throw self::refuse('condition:named:'.(is_string($named) ? $named : 'none')),
-        };
-
-        // Les trois prédicats ci-dessus interrogent la SOURCE (131.4) ; une portée qui désigne
-        // autre chose poserait la question sur un objet que ce lecteur ne sait pas nommer.
-        if (($condition['of']['reference']['role'] ?? null) !== 'self') {
-            throw self::refuse('condition:subject');
+        // 131.4 / 359.3.f.1 — le dictionnaire des conditions qui interrogent la SOURCE vivait ici ;
+        // la task-84 l'a extrait, parce qu'un `conditional` d'effet et une passive posent la même
+        // question ({@see SourceConditionShape} `#trois-appelants`).
+        try {
+            return SourceConditionShape::read($condition);
+        } catch (UnreadableExistence $refusal) {
+            throw self::refuse('condition:'.$refusal->detail);
         }
-
-        return $predicate;
     }
 
     private static function refuse(string $detail): EffectNotCompilable

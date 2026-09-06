@@ -65,6 +65,9 @@ final class RiftboundPassiveAbilityTest extends TestCase
     /** `Crimson Pigeons` — « *I have +2 [M] while I'm attacking with another unit* » (`#crimson-pigeons`). */
     private const SELF_SCOPE = 'unl-154-219';
 
+    /** `Trusty Ramhound` — « *While you have another unit here, I have +1 [M]* » (`#self-sous-condition`). */
+    private const CONDITIONAL_SELF = 'sfd-159-221';
+
     /** `Captain Farron` — « *Other friendly units have [Assault] here* », la couche Ability (tranche 3). */
     private const GRANT_KEYWORD = 'ogn-015-298';
 
@@ -191,7 +194,7 @@ final class RiftboundPassiveAbilityTest extends TestCase
     {
         $this->skipWithoutCorpus();
 
-        $grants = PassiveAbility::friendlyGrantsIn($this->staticAbilityAt(self::GLOBAL, 1));
+        $grants = PassiveAbility::friendlyGrantsIn($this->staticAbilityAt(self::GLOBAL, 1), new DeclaredCharacteristics());
 
         self::assertCount(1, $grants);
         self::assertSame(2, $grants[0]->grant->amount);
@@ -223,7 +226,37 @@ final class RiftboundPassiveAbilityTest extends TestCase
         $this->expectException(EffectNotCompilable::class);
         $this->expectExceptionMessage('static:target:self');
 
-        PassiveAbility::friendlyGrantsIn($ability);
+        PassiveAbility::friendlyGrantsIn($ability, new DeclaredCharacteristics());
+    }
+
+    /**
+     * <a id="self-sous-condition"></a>
+     * **⚖️ n°1 de la task-84 — LA PORTÉE `self` S'OUVRE, MAIS SEULEMENT SOUS UNE CONDITION LUE.**
+     *
+     * `Trusty Ramhound` (sfd-159-221) imprime « *While you have another unit here, I have +1 [M]* » :
+     * l'accord ne vise que sa propre source, et il n'existe que tant que la condition est vraie.
+     * C'est le régime de `[Level N]` (824.1.c) — le prédicat est **relu à chaque calcul** par
+     * `LayersResolver` et n'est jamais posé en `ActiveEffect`.
+     *
+     * **Ce que ce test tient AVEC le précédent est la frontière** : `Crimson Pigeons` reste refusée
+     * (`#crimson-pigeons`) parce que son artefact n'a **pas** de condition, et c'est exactement ce
+     * qui distingue « la carte le dit » de « on l'applique en permanence ».
+     */
+    public function test_a_conditional_self_scope_yields_a_grant_aimed_at_its_own_source(): void
+    {
+        $this->skipWithoutCorpus();
+
+        $ability = $this->staticAbilityAt(self::CONDITIONAL_SELF, 0);
+
+        self::assertNotNull($ability['condition'], 'sa condition EST dans l’artefact');
+
+        $grants = PassiveAbility::friendlyGrantsIn($ability, new DeclaredCharacteristics());
+
+        self::assertCount(1, $grants);
+        self::assertTrue($grants[0]->sourceOnly, '« *I have* » — l’accord ne vise que sa source');
+        self::assertFalse($grants[0]->excludesSource, 'l’inverse exact d’« *other* »');
+        self::assertNotNull($grants[0]->condition, '363 — le « *While …* » est porté par l’accord');
+        self::assertSame(1, $grants[0]->grant->amount);
     }
 
     /**
@@ -287,7 +320,7 @@ final class RiftboundPassiveAbilityTest extends TestCase
         $this->expectException(EffectNotCompilable::class);
         $this->expectExceptionMessage('grant_keyword:deflect');
 
-        PassiveAbility::friendlyGrantsIn($this->staticAbilityAt(self::SPIRITS_REFUGE, 0));
+        PassiveAbility::friendlyGrantsIn($this->staticAbilityAt(self::SPIRITS_REFUGE, 0), new DeclaredCharacteristics());
     }
 
     /**
@@ -304,7 +337,7 @@ final class RiftboundPassiveAbilityTest extends TestCase
         $this->expectException(EffectNotCompilable::class);
         $this->expectExceptionMessage('static:target:self');
 
-        PassiveAbility::friendlyGrantsIn($this->staticAbilityAt(self::ANCIENT_WARMONGER, 0));
+        PassiveAbility::friendlyGrantsIn($this->staticAbilityAt(self::ANCIENT_WARMONGER, 0), new DeclaredCharacteristics());
     }
 
     /**
@@ -320,7 +353,7 @@ final class RiftboundPassiveAbilityTest extends TestCase
         $this->expectException(EffectNotCompilable::class);
         $this->expectExceptionMessage('static:target:filter:tags');
 
-        PassiveAbility::friendlyGrantsIn($this->staticAbilityAt(self::RUMBLE_HOTHEADED, 0));
+        PassiveAbility::friendlyGrantsIn($this->staticAbilityAt(self::RUMBLE_HOTHEADED, 0), new DeclaredCharacteristics());
     }
 
     /**
@@ -408,7 +441,7 @@ final class RiftboundPassiveAbilityTest extends TestCase
         $this->expectException(EffectNotCompilable::class);
         $this->expectExceptionMessage('static:target:filter:tags');
 
-        PassiveAbility::friendlyGrantsIn($this->staticAbilityAt(self::TAGGED, 0));
+        PassiveAbility::friendlyGrantsIn($this->staticAbilityAt(self::TAGGED, 0), new DeclaredCharacteristics());
     }
 
     /**
@@ -423,7 +456,7 @@ final class RiftboundPassiveAbilityTest extends TestCase
         $this->expectException(EffectNotCompilable::class);
         $this->expectExceptionMessage($detail);
 
-        PassiveAbility::friendlyGrantsIn($ability);
+        PassiveAbility::friendlyGrantsIn($ability, new DeclaredCharacteristics());
     }
 
     /**
