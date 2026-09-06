@@ -43,6 +43,7 @@ use App\Plugin\Riftbound\Game\Layers\MightKeyword;
 use App\Plugin\Riftbound\Game\Layers\ModifierOperation;
 use App\Plugin\Riftbound\Game\Play\ActivationCosts;
 use App\Plugin\Riftbound\Game\Play\CardCost;
+use App\Plugin\Riftbound\Game\Play\EntryStateResolver;
 use App\Plugin\Riftbound\Game\Play\TargetRequirement;
 use App\Plugin\Riftbound\Game\Trigger\GameEvent;
 use App\Plugin\Riftbound\Game\ZoneId;
@@ -1029,7 +1030,7 @@ final class EffectExecutorTest extends TestCase
             ),
             // 439 (task-55) — le geste qui PRODUIT un Game Object, seul de
             // ce constructeur à ne déplacer aucune carte.
-            new CreateToken(),
+            new CreateToken(new EntryStateResolver(new DeclaredCharacteristics())),
             // 355.10.d (task-56) — sans corpus ici, donc DÉCLARÉ
             // (`DeclaredAffectedObjects` `#le-meme-aveu`).
             $affected ?? new DeclaredAffectedObjects(),

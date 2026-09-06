@@ -20,7 +20,6 @@ use App\Plugin\Riftbound\Game\Cleanup\CleanupTrigger;
 use App\Plugin\Riftbound\Game\Effect\CompiledEffect;
 use App\Plugin\Riftbound\Game\Effect\CostGatedInstruction;
 use App\Plugin\Riftbound\Game\Effect\EffectExecutor;
-use App\Plugin\Riftbound\Game\Layers\PrintedCharacteristics;
 use App\Plugin\Riftbound\Game\Player;
 use App\Plugin\Riftbound\Game\RefusalCode;
 use App\Plugin\Riftbound\Game\Trigger\EmittedEvent;
@@ -180,11 +179,11 @@ final readonly class PlayCard
         // divergerait sur l'ordre aléatoire de la 416.5. En QUEUE parce que c'est l'ordre
         // d'arrivée, et que rien ici ne se lit par position.
         private Recycle $recycleAction,
-        // 359.2.c/d — la couche 0, pour la SEULE question que l'entrée lui pose : « cette carte
-        // écrit-elle son propre état d'entrée ? » (`#etat-dentree`). Injectée plutôt que lue par
-        // `CostResolver`, qui la porte déjà : ce serait la même source servie par un chemin qui
-        // parle de coûts, donc un lecteur de moins à trouver le jour où l'un des deux bouge.
-        private PrintedCharacteristics $printed,
+        // 359.2.c/d — ce que le JEU écrit de l'état d'entrée, le texte de la carte et les passives
+        // amies ({@see EntryStateResolver} `#deux-sites-un-service`). Injecté plutôt qu'appelé
+        // depuis la couche 0 parce que `CreateToken` pose la MÊME question sur un autre chemin, et
+        // que deux balayages divergeraient sur ce que « *friendly* » atteint.
+        private EntryStateResolver $entryStates,
     ) {
     }
 
@@ -1899,7 +1898,7 @@ final readonly class PlayCard
             ? $item->choice('location')
             : PlayLocation::BASE);
 
-        $card->setExhausted(!$this->entersReady($card, $item, $isNonUnitGear));
+        $card->setExhausted(!$this->entersReady($game, $seatIndex, $card, $item, $isNonUnitGear));
 
         if ($location->battlefieldIndex === null) {
             $card->moveTo(ZoneId::Base);
@@ -1942,13 +1941,14 @@ final readonly class PlayCard
      * ```
      *
      * <a id="trois-lectures"></a>
-     * ## TROIS lectures, et un SEUL `setExhausted()`
+     * ## QUATRE lectures, et un SEUL `setExhausted()`
      *
      * | Ce qui décide | Règle | Depuis |
      * |---|---|---|
      * | la **sorte** de la carte — Unit épuisée, Gear non-Unit prêt | 359.2.c/d | l'origine |
      * | un **coût déclaré** à l'étape 2 — `[Accelerate]` | 805 | task-42 |
-     * | le **texte de la carte** — « *I enter ready* », « *This enters exhausted* » | 359.2.c/d remplacée | task-85 |
+     * | le **texte de la carte** — « *I enter ready* », « *This enters exhausted* » | 359.2.c/d remplacée | task-85 T1 |
+     * | une **passive amie** — « *Other friendly units enter ready* » | 363 / 740.1.a | task-85 T2 |
      *
      * Elles sont résumées ici plutôt qu'appliquées l'une après l'autre, et la 805.6 dit pourquoi en
      * toutes lettres : « *does not enter exhausted **and then** become ready* ». Deux appels
@@ -1966,8 +1966,13 @@ final readonly class PlayCard
      *
      * @param bool $isNonUnitGear 359.2.d — la seule sorte que la règle fasse entrer prête
      */
-    private function entersReady(CardInstance $card, ChainItem $item, bool $isNonUnitGear): bool
-    {
+    private function entersReady(
+        Boardgame $game,
+        int $seatIndex,
+        CardInstance $card,
+        ChainItem $item,
+        bool $isNonUnitGear,
+    ): bool {
         // 805 — le remplacement que la déclaration de l'étape 2 a armé (`#entre-pret`). Un COÛT et
         // non un état écrit : c'est le joueur qui l'a décidé en payant.
         $declaredReady = false;
@@ -1976,9 +1981,10 @@ final readonly class PlayCard
             $declaredReady = $declaredReady || $declared->entersReady();
         }
 
-        // 359.2.c/d remplacée par le TEXTE de la carte, lue à la couche 0 comme une caractéristique
-        // imprimée ({@see \App\Plugin\Riftbound\Game\Layers\EntryState} `#trois-sources`).
-        $written = $this->printed->entryStateOf($card);
+        // 359.2.c/d remplacée par ce que le JEU écrit — le texte de la carte (sa condition relue
+        // ICI, à l'instant de l'entrée) et les passives amies, lus par le seul service que
+        // `CreateToken` partage ({@see EntryStateResolver} `#deux-sites-un-service`).
+        $written = $this->entryStates->writtenFor($game, $seatIndex, $card, isToken: false);
 
         if ($written === null) {
             // 359.2.c / 359.2.d — le défaut de la règle, lu sur la sorte de Chain Item.
@@ -1988,7 +1994,7 @@ final readonly class PlayCard
         // 370.2 / 476 — le texte REMPLACE le défaut de sorte, donc les deux ne se contredisent
         // jamais : c'est exactement ce qu'un remplacement fait. Seul un coût PAYÉ peut dire
         // l'inverse de ce que la carte écrit, et ce cas n'a aucun occupant (`#un-seul-etat`).
-        if ($declaredReady && !$written->entersReady) {
+        if ($declaredReady && !$written) {
             throw new \LogicException(sprintf(
                 'Rule 370.2: card "%s" was played for a declared cost that makes it enter ready '
                 .'while its own text makes it enter exhausted; the 476 order has no producer.',
@@ -1996,7 +2002,7 @@ final readonly class PlayCard
             ));
         }
 
-        return $written->entersReady;
+        return $written;
     }
 
     /**

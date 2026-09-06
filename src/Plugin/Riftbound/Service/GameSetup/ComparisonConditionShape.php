@@ -104,7 +104,7 @@ final class ComparisonConditionShape
     public static function read(
         array $condition,
         PrintedCharacteristics $printed,
-        UnitMight $might,
+        ?UnitMight $might,
     ): BoardPredicate {
         $comparison = self::operatorIn($condition);
         $left = is_array($condition['left'] ?? null) ? $condition['left'] : [];
@@ -157,8 +157,19 @@ final class ComparisonConditionShape
         StatComparison $comparison,
         int $quantity,
         PrintedCharacteristics $printed,
-        UnitMight $might,
+        ?UnitMight $might,
     ): TotalMightIs {
+        // <a id="sans-resolveur"></a>
+        // **Un appelant qui n'a PAS de résolveur de Might refuse ici, par son nom.** Ce n'est pas
+        // un manque de lecteur mais une borne de structure : la couche 0 ne peut pas dépendre du
+        // `LayersResolver` sans refermer un cycle sur le conteneur ({@see EntryStateShape}
+        // `#la-condition`), donc elle ne peut pas répondre à « combien de Might ». Zéro occupant
+        // aujourd'hui — les six nœuds de cette forme sont tous dans un `conditional` d'effet, que
+        // le compilateur lit avec son résolveur.
+        if ($might === null) {
+            throw new UnreadableExistence('stat:might:no_resolver');
+        }
+
         $of = is_array($left['of'] ?? null) ? $left['of'] : [];
 
         if (($left['aggregation'] ?? null) !== 'sum') {

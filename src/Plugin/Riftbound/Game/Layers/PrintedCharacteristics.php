@@ -315,4 +315,21 @@ interface PrintedCharacteristics
      * become ready* », donc la question ne se pose qu'à l'entrée.
      */
     public function entryStateOf(CardInstance $card): ?EntryState;
+
+    /**
+     * <a id="les-accords-dentree"></a>
+     * **363 / 740.1.a — ce que la passive de cette carte dit de l'état d'entrée des AUTRES**,
+     * ou `[]`.
+     *
+     * Elle est à `entryStateOf()` ce que `friendlyGrants()` est à `empoweredGrants()` : la
+     * première dit ce qu'une carte écrit sur **elle-même**, celle-ci ce qu'elle écrit sur la
+     * population qu'elle vise — et le site d'entrée balaie le Board du contrôleur pour les
+     * collecter ({@see FriendlyEntryState} `#option-a`).
+     *
+     * `[]` pour une carte inconnue ou dont la forme n'est pas lisible : la stance de
+     * `friendlyGrants()` — ne pas savoir décrire n'autorise pas à accorder.
+     *
+     * @return list<FriendlyEntryState>
+     */
+    public function entryStateGrants(CardInstance $card): array;
 }

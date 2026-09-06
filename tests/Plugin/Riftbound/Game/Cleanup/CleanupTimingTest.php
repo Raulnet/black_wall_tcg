@@ -42,6 +42,7 @@ use App\Plugin\Riftbound\Game\Phase;
 use App\Plugin\Riftbound\Game\Play\AmbushPermission;
 use App\Plugin\Riftbound\Game\Play\CardCost;
 use App\Plugin\Riftbound\Game\Play\CostResolver;
+use App\Plugin\Riftbound\Game\Play\EntryStateResolver;
 use App\Plugin\Riftbound\Game\Play\PlayCard;
 use App\Plugin\Riftbound\Game\Play\PlayLocation;
 use App\Plugin\Riftbound\Game\Turn\RiftboundTurnEngine;
@@ -602,7 +603,7 @@ final class CleanupTimingTest extends TestCase
                 new StandardMove($cleanup, new KeywordsResolver(new DeclaredCharacteristics())),
                 // 439 (task-55) — le geste qui PRODUIT un Game Object, seul de
                 // ce constructeur à ne déplacer aucune carte.
-                new CreateToken(),
+                new CreateToken(new EntryStateResolver(new DeclaredCharacteristics())),
                 // 355.10.d (task-56) — aucun `each` ici : l'ensemble est DÉCLARÉ vide
                 // (`DeclaredAffectedObjects` `#vide-par-defaut`).
                 new DeclaredAffectedObjects(),
@@ -622,9 +623,9 @@ final class CleanupTimingTest extends TestCase
             // 416 / 436.1 (task-61) — le geste d'une prédiction, jamais atteint ici : aucun
             // scénario ne suspend sur un `predict`.
             new Recycle(new ZoneTransfer()),
-            // 359.2.c/d (task-85) — l'état d'entrée écrit par la carte. Rien n'est déclaré ici,
-            // donc chaque carte entre sous le défaut de la règle.
-            new DeclaredCharacteristics(),
+            // 359.2.c/d (task-85) — ce que le JEU écrit de l'état d'entrée. Rien n'est déclaré
+            // ici, donc chaque carte entre sous le défaut de la règle.
+            new EntryStateResolver(new DeclaredCharacteristics()),
         );
     }
 

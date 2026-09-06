@@ -9,6 +9,7 @@ use App\Plugin\Riftbound\Game\CardInstance;
 use App\Plugin\Riftbound\Game\Layers\AssignmentKeyword;
 use App\Plugin\Riftbound\Game\Layers\ContinuousGrant;
 use App\Plugin\Riftbound\Game\Layers\EntryState;
+use App\Plugin\Riftbound\Game\Layers\FriendlyEntryState;
 use App\Plugin\Riftbound\Game\Layers\FriendlyGrant;
 use App\Plugin\Riftbound\Game\Layers\GrantableKeywords;
 use App\Plugin\Riftbound\Game\Layers\LevelGrant;
@@ -120,6 +121,9 @@ final class RiftboundPrintedCharacteristics implements PrintedCharacteristics
 
     /** @var array<string, EntryState|null> 359.2.c / 359.2.d — l'état d'entrée que la carte écrit */
     private array $entryStateCache = [];
+
+    /** @var array<string, list<FriendlyEntryState>> 363 — ce que sa passive dit de l'entrée des autres */
+    private array $entryGrantCache = [];
 
     public function __construct(
         private readonly EntityManagerInterface $entityManager,
@@ -432,6 +436,47 @@ final class RiftboundPrintedCharacteristics implements PrintedCharacteristics
     }
 
     /**
+     * **363 / 740.1.a — ce que la passive de cette carte dit de l'état d'entrée des AUTRES**, lue
+     * dans l'artefact (`PrintedCharacteristics` `#les-accords-dentree`).
+     *
+     * Même mémoire, même lecteur partagé et même stance sur un refus que `entryStateOf()` juste
+     * au-dessus. La liste est **cumulative** là où l'état de soi est le premier trouvé : deux
+     * passives d'une même carte visent deux populations, elles ne se contredisent pas.
+     *
+     * @return list<FriendlyEntryState>
+     */
+    public function entryStateGrants(CardInstance $card): array
+    {
+        return $this->entryGrantCache[$card->cardId] ??= $this->readEntryStateGrants($card->cardId);
+    }
+
+    /**
+     * 363 — les accords d'entrée de cette carte, ou `[]` (`#un-refus-nacorde-rien`).
+     *
+     * @return list<FriendlyEntryState>
+     */
+    private function readEntryStateGrants(string $cardId): array
+    {
+        $artifact = $this->cardAst->read($cardId);
+        $abilities = is_array($artifact['abilities'] ?? null) ? $artifact['abilities'] : [];
+
+        $grants = [];
+        foreach ($abilities as $ability) {
+            if (!is_array($ability) || !EntryStateShape::reads($ability) || !EntryStateShape::targetsOthers($ability)) {
+                continue;
+            }
+
+            try {
+                $grants[] = EntryStateShape::readFriendly($ability);
+            } catch (EffectNotCompilable) {
+                return [];
+            }
+        }
+
+        return $grants;
+    }
+
+    /**
      * 359.2.c / 359.2.d — l'état d'entrée écrit par la carte, ou `null` (`#un-refus-nacorde-rien`).
      */
     private function readEntryState(string $cardId): ?EntryState
@@ -440,12 +485,12 @@ final class RiftboundPrintedCharacteristics implements PrintedCharacteristics
         $abilities = is_array($artifact['abilities'] ?? null) ? $artifact['abilities'] : [];
 
         foreach ($abilities as $ability) {
-            if (!is_array($ability) || !EntryStateShape::reads($ability)) {
+            if (!is_array($ability) || !EntryStateShape::reads($ability) || EntryStateShape::targetsOthers($ability)) {
                 continue;
             }
 
             try {
-                return EntryStateShape::read($ability);
+                return EntryStateShape::read($ability, $this);
             } catch (EffectNotCompilable) {
                 return null;
             }

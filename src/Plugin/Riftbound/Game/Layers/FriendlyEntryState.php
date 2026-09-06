@@ -1,0 +1,72 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Plugin\Riftbound\Game\Layers;
+
+/**
+ * **Ce qu'une passive AMIE dit de l'état d'entrée des AUTRES** (363, 740.1.a) — « *Other friendly
+ * units enter ready* » (`Magma Wurm`), « *Your tokens enter ready* » (`Renata Glasc`).
+ *
+ * ```
+ * 363.     Passive Abilities are Abilities that apply as long as their source is on the board.
+ * 740.1.a. A "friendly" object is an object controlled by the same player.
+ * 359.2.c. If it is a Unit, it enters the Board exhausted at the Location that was chosen.
+ * ```
+ *
+ * <a id="option-a"></a>
+ * ## Une passive RELUE à l'entrée, jamais un `ActiveEffect` posé
+ *
+ * ⚖️ **n°1 de la task-85, option A.** Une passive ne se stocke pas (363, `CostModifier`
+ * `#derive-jamais-stocke`) : le site qui décide de l'état d'entrée balaie le Board du contrôleur au
+ * moment où la carte entre, exactement comme `LayersResolver::friendlyGrants()` `#chaque-ami` le
+ * fait pour une Might. L'option B — poser un `ActiveEffect` quand la source arrive — aurait
+ * demandé de le **retirer** quand elle meurt, c'est-à-dire un second chemin qu'aucune règle
+ * n'écrit.
+ *
+ * Ce que le balayage garantit sans un prédicat : « *friendly* » est tenu par la **collecte** (on ne
+ * balaie que le contrôleur de la carte qui entre), donc il n'y a pas de booléen qu'un appelant
+ * pourrait oublier d'interroger — le motif de `FriendlyGrant` mot pour mot.
+ *
+ * <a id="deux-sites"></a>
+ * ## DEUX lecteurs, un seul producteur
+ *
+ * `Magma Wurm` parle d'unités **jouées** et `Renata Glasc` de **tokens**, qui n'entrent pas par le
+ * même chemin : le premier passe par `PlayCard::enterTheBoard()` (359.2.c), le second par
+ * `CreateToken::forSeat()` (184.1). Les deux consultent la même liste, produite une fois par
+ * {@see \App\Plugin\Riftbound\Service\GameSetup\EntryStateShape} — un second lecteur aurait été un
+ * second endroit où « *your tokens* » peut cesser de vouloir dire la même chose.
+ *
+ * <a id="trois-predicats"></a>
+ * ## Trois booléens, et chacun est une clause du corpus
+ *
+ * | Champ | La clause | Ce que le corpus écrit |
+ * |---|---|---|
+ * | `unitsOnly` | 141.1 — « *units* » | `filter.cardTypeIds: ["unit"]` |
+ * | `tokensOnly` | 179 — « *your **tokens*** » | `filter.namedConditions: ["is_token"]` |
+ * | `excludesSource` | « *Other* » | `filter.excludes.role: "self"` |
+ *
+ * Tout autre champ du filtre **refuse** la capacité par son nom : un champ ignoré ferait entrer
+ * prête une carte que la passive ne vise pas, le sens NON SÛR que ce dossier refuse partout.
+ *
+ * @see EntryState ce que la carte dit d'ELLE-MÊME
+ */
+final readonly class FriendlyEntryState
+{
+    public function __construct(
+        /**
+         * 359.2.c/d remplacée pour la population visée — `true` pour « *enter ready* ».
+         *
+         * Le corpus n'écrit que `true` aujourd'hui ; le champ porte les deux parce que la 359.2.d
+         * a un défaut opposé et qu'une passive qui le remplacerait dirait `false`.
+         */
+        public bool $entersReady,
+        /** 141.1 — « *units* » : la carte qui entre doit être une Unit, ce que la couche 0 dit. */
+        public bool $unitsOnly,
+        /** 179 — « *your tokens* » : seul un objet créé par un effet est visé. */
+        public bool $tokensOnly,
+        /** « *Other* » — la source de la passive est hors de sa propre passive. */
+        public bool $excludesSource,
+    ) {
+    }
+}

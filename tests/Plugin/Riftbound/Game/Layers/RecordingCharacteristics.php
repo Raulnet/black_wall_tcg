@@ -145,4 +145,14 @@ final class RecordingCharacteristics implements PrintedCharacteristics
     {
         return $this->inner->entryStateOf($card);
     }
+
+    /**
+     * Elle délègue et ne compte PAS, pour la raison d'`entryStateOf()`.
+     *
+     * @return list<\App\Plugin\Riftbound\Game\Layers\FriendlyEntryState>
+     */
+    public function entryStateGrants(CardInstance $card): array
+    {
+        return $this->inner->entryStateGrants($card);
+    }
 }

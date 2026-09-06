@@ -4,7 +4,10 @@ declare(strict_types=1);
 
 namespace App\Plugin\Riftbound\Service\GameSetup;
 
+use App\Plugin\Riftbound\Game\Effect\Condition\BoardPredicate;
 use App\Plugin\Riftbound\Game\Layers\EntryState;
+use App\Plugin\Riftbound\Game\Layers\FriendlyEntryState;
+use App\Plugin\Riftbound\Game\Layers\PrintedCharacteristics;
 
 /**
  * **La forme d'un ÉTAT D'ENTRÉE dans l'artefact** (359.2.c/d), lue une seule fois pour les deux
@@ -73,6 +76,15 @@ final class EntryStateShape
     /** « *This enters exhausted* » — la 359.2.d remplacée (un Gear). */
     private const EXHAUST = 'exhaust';
 
+    /** 740.1.a — « *a "friendly" object is an object controlled by the same player* ». */
+    private const FRIENDLY = 'friendly';
+
+    /** 141.1 — « *units* », le seul type que le corpus écrive sur cette famille. */
+    private const UNIT = 'unit';
+
+    /** 179 — « *your tokens* », le seul `namedCondition` de cette famille. */
+    private const IS_TOKEN = 'is_token';
+
     /**
      * Les champs de l'`action` de remplacement qui doivent être **vides** : un état d'entrée ne
      * porte ni montant, ni zone, ni ressource. Un champ non vide décrirait un autre effet, et
@@ -103,17 +115,33 @@ final class EntryStateShape
     }
 
     /**
+     * **Cette capacité parle-t-elle des AUTRES ?** — le seul aiguillage entre les deux lecteurs
+     * (`#deux-lecteurs`).
+     *
+     * Il se lit sur le SUJET de l'événement regardé et non sur le filtre : « *I enter ready* »
+     * regarde l'entrée de sa propre source (`object: self`, 383.4.a), « *Other friendly units
+     * enter ready* » regarde l'entrée de n'importe quel objet et le filtre ensuite.
+     *
+     * @param array<string, mixed> $ability
+     */
+    public static function targetsOthers(array $ability): bool
+    {
+        $watched = is_array($ability['watchedEvent'] ?? null) ? $ability['watchedEvent'] : [];
+        $subject = is_array($watched['subject'] ?? null) ? $watched['subject'] : [];
+
+        return ($subject['object'] ?? null) !== 'self';
+    }
+
+    /**
      * **L'état d'entrée que cette carte écrit sur ELLE-MÊME**, ou un refus qui nomme ce que la
      * forme demanderait de plus.
      *
      * Trois lectures, chacune imposée par la règle et non par la forme de l'artefact :
      *
      * - **le sujet est `self`** — « *I enter ready* » parle de la carte qui entre. Un sujet `any`
-     *   est une passive qui vise les AUTRES (« *Other friendly units enter ready* », Magma Wurm) :
-     *   elle a son propre lecteur, sa propre collecte et sa propre condition, donc elle refuse ici
-     *   sous `subject:any` plutôt que d'être appliquée à la source ;
-     * - **aucun `filters`** — un `filters` non vide est le « *if …* » de la carte (Direwing,
-     *   Dunebreaker, Vayne), qui demande un prédicat relu **à l'entrée** ;
+     *   est une passive qui vise les AUTRES, et c'est `readFriendly()` qui la lit ;
+     * - **`filters` est le « *if …* »** de la carte (Monch, Dunebreaker), lu par les trois lecteurs
+     *   de condition de la task-84 et **relu à l'entrée** (`EntryState` `#la-condition`) ;
      * - **l'effet est `ready` ou `exhaust`, sur soi et sans rien d'autre**. Tout autre `effectId`
      *   sous `entered_board` remplacerait l'entrée par un effet, ce qui n'est plus un état.
      *
@@ -121,32 +149,20 @@ final class EntryStateShape
      *
      * @throws EffectNotCompilable
      */
-    public static function read(array $ability): EntryState
+    public static function read(array $ability, PrintedCharacteristics $printed): EntryState
     {
         $watched = is_array($ability['watchedEvent'] ?? null) ? $ability['watchedEvent'] : [];
         $subject = is_array($watched['subject'] ?? null) ? $watched['subject'] : [];
 
         // 359.2.c — « *I* » : la carte qui entre est la source de sa propre capacité. Un `object`
-        // autre décrit une population et non la source (`#le-nom`).
+        // autre décrit une population et non la source (`#deux-lecteurs`).
         if (($subject['object'] ?? null) !== 'self') {
             throw self::refuse('subject:'.(is_string($subject['object'] ?? null) ? $subject['object'] : 'none'));
         }
 
         // Le sujet est `self`, donc rien d'autre du `subject` n'a de sens à porter : un lieu, un
         // sens ou une restriction diraient « quand j'entre ICI », que la 359.2.c ne qualifie pas.
-        if (($subject['filter'] ?? null) !== null || ($subject['direction'] ?? null) !== null) {
-            throw self::refuse('subject:qualified');
-        }
-
-        if (($subject['location'] ?? null) !== 'any' || ($subject['restrictions'] ?? null) !== []) {
-            throw self::refuse('subject:restricted');
-        }
-
-        // Le « *if …* » de la carte — refusé par SON nom, parce que ce qu'il demande n'est pas une
-        // lecture de plus mais un prédicat relu à l'entrée.
-        if (($watched['filters'] ?? null) !== []) {
-            throw self::refuse('condition');
-        }
+        self::assertSubjectIsBare($subject);
 
         // `useRestriction` (378) borne QUAND une capacité peut être employée ; une entrée n'a pas
         // de fenêtre à borner, donc une restriction ici décrirait autre chose.
@@ -154,7 +170,233 @@ final class EntryStateShape
             throw self::refuse('use_restriction');
         }
 
-        return new EntryState(self::entersReadyIn($ability['replacement'] ?? null));
+        return new EntryState(
+            self::entersReadyIn($ability['replacement'] ?? null, 'self'),
+            self::conditionIn($watched, $printed),
+        );
+    }
+
+    /**
+     * <a id="deux-lecteurs"></a>
+     * **363 — ce que cette passive dit de l'état d'entrée des AUTRES**, ou un refus nommé.
+     *
+     * « *Other friendly units enter ready* » et « *Your tokens enter ready* » regardent l'entrée
+     * de **n'importe quel** objet (`subject.object: any`) et la filtrent par un `matches_filter`
+     * sur l'objet de l'événement — la forme que la grammaire écrit pour « qui est concerné ».
+     *
+     * Trois clauses entrent ({@see FriendlyEntryState} `#trois-predicats`) et tout le reste refuse
+     * par son nom, y compris une CONDITION : une passive d'entrée conditionnelle n'a aucun occupant
+     * au corpus, et la lire demanderait de dire relativement à QUI la condition s'évalue — la
+     * source ou l'entrant —, ce qu'aucune carte ne tranche.
+     *
+     * @param array<string, mixed> $ability
+     *
+     * @throws EffectNotCompilable
+     */
+    public static function readFriendly(array $ability): FriendlyEntryState
+    {
+        $watched = is_array($ability['watchedEvent'] ?? null) ? $ability['watchedEvent'] : [];
+        $subject = is_array($watched['subject'] ?? null) ? $watched['subject'] : [];
+
+        if (($subject['object'] ?? null) !== 'any') {
+            throw self::refuse('subject:'.(is_string($subject['object'] ?? null) ? $subject['object'] : 'none'));
+        }
+
+        self::assertSubjectIsBare($subject);
+
+        if (($ability['useRestriction'] ?? null) !== null) {
+            throw self::refuse('use_restriction');
+        }
+
+        $entersReady = self::entersReadyIn($ability['replacement'] ?? null, 'event_param');
+        $filters = is_array($watched['filters'] ?? null) ? $watched['filters'] : [];
+
+        if (count($filters) !== 1) {
+            // 740.1.a — sans filtre, la passive viserait les deux sièges ; avec deux, il faudrait
+            // dire comment ils se composent. Ni l'un ni l'autre n'a d'occupant.
+            throw self::refuse('filters:'.count($filters));
+        }
+
+        return self::grantIn(is_array($filters[0]) ? $filters[0] : [], $entersReady);
+    }
+
+    /**
+     * 740.1.a / 141.1 / 179 — les trois clauses lisibles d'un `matches_filter` sur l'objet entrant.
+     *
+     * @param array<string, mixed> $node
+     *
+     * @throws EffectNotCompilable
+     */
+    private static function grantIn(array $node, bool $entersReady): FriendlyEntryState
+    {
+        if (($node['kind'] ?? null) !== 'matches_filter') {
+            throw self::refuse('filter:'.(is_string($node['kind'] ?? null) ? $node['kind'] : 'none'));
+        }
+
+        // 383.4.a — le filtre doit porter sur l'objet de l'ÉVÉNEMENT, c'est-à-dire sur la carte qui
+        // entre. Un autre rôle décrirait une population que ce site ne connaît pas.
+        $of = is_array($node['of'] ?? null) ? $node['of'] : [];
+
+        if (($of['role'] ?? null) !== 'event_param') {
+            throw self::refuse('filter:of:'.(is_string($of['role'] ?? null) ? $of['role'] : 'none'));
+        }
+
+        $filter = is_array($node['filter'] ?? null) ? $node['filter'] : [];
+
+        // 740.1.a — « *friendly* » est la seule portée que le balayage sache tenir : il ne visite
+        // que le Board du contrôleur de la carte qui entre ({@see FriendlyEntryState} `#option-a`).
+        if (($filter['controller'] ?? null) !== self::FRIENDLY) {
+            throw self::refuse('filter:controller:'
+                .(is_string($filter['controller'] ?? null) ? $filter['controller'] : 'any'));
+        }
+
+        return new FriendlyEntryState(
+            $entersReady,
+            self::unitsOnlyIn($filter),
+            self::tokensOnlyIn($filter),
+            self::excludesSourceIn($filter),
+        );
+    }
+
+    /**
+     * 141.1 — « *units* », ou rien : un type de plus vise autre chose que ce que la couche 0 sait
+     * reconnaître.
+     *
+     * @param array<string, mixed> $filter
+     *
+     * @throws EffectNotCompilable
+     */
+    private static function unitsOnlyIn(array $filter): bool
+    {
+        $types = is_array($filter['cardTypeIds'] ?? null) ? $filter['cardTypeIds'] : [];
+
+        if ($types === []) {
+            return false;
+        }
+
+        if ($types === [self::UNIT]) {
+            return true;
+        }
+
+        throw self::refuse('filter:cardTypeIds:'.implode('+', array_map(strval(...), $types)));
+    }
+
+    /**
+     * 179 — « *your tokens* », le seul `namedCondition` que cette famille porte.
+     *
+     * @param array<string, mixed> $filter
+     *
+     * @throws EffectNotCompilable
+     */
+    private static function tokensOnlyIn(array $filter): bool
+    {
+        $named = is_array($filter['namedConditions'] ?? null) ? $filter['namedConditions'] : [];
+
+        if ($named === []) {
+            return false;
+        }
+
+        if ($named === [self::IS_TOKEN]) {
+            return true;
+        }
+
+        throw self::refuse('filter:namedConditions:'.implode('+', array_map(strval(...), $named)));
+    }
+
+    /**
+     * « *Other* » — la 355.9 l'écrit `excludes.role: self`.
+     *
+     * @param array<string, mixed> $filter
+     *
+     * @throws EffectNotCompilable
+     */
+    private static function excludesSourceIn(array $filter): bool
+    {
+        $excludes = $filter['excludes'] ?? null;
+
+        if ($excludes === null) {
+            return false;
+        }
+
+        $role = is_array($excludes) ? ($excludes['role'] ?? null) : null;
+
+        if ($role !== 'self') {
+            throw self::refuse('filter:excludes:'.(is_string($role) ? $role : 'shape'));
+        }
+
+        return true;
+    }
+
+    /**
+     * Le sujet ne porte que sa sorte : un lieu, un sens ou une restriction diraient « quand j'entre
+     * ICI » ou « sous telle circonstance », que la 359.2.c ne qualifie pas.
+     *
+     * @param array<string, mixed> $subject
+     *
+     * @throws EffectNotCompilable
+     */
+    private static function assertSubjectIsBare(array $subject): void
+    {
+        if (($subject['filter'] ?? null) !== null || ($subject['direction'] ?? null) !== null) {
+            throw self::refuse('subject:qualified');
+        }
+
+        if (($subject['location'] ?? null) !== 'any' || ($subject['restrictions'] ?? null) !== []) {
+            throw self::refuse('subject:restricted');
+        }
+    }
+
+    /**
+     * **Le « *if …* » de la carte**, lu par les TROIS lecteurs de condition de la task-84 — les
+     * mêmes qu'une passive et qu'un modificateur de coût interrogent
+     * ({@see ExistenceConditionShape} `#trois-appelants`), donc « ce que le Board sait trancher »
+     * n'a pas deux définitions.
+     *
+     * **Aucun résolveur de Might n'est passé**, et c'est une borne de structure plutôt qu'un
+     * manque : ce lecteur est appelé depuis la couche 0
+     * ({@see RiftboundPrintedCharacteristics} `#un-refus-nacorde-rien`), qui ne peut pas dépendre
+     * du `LayersResolver` sans refermer un cycle sur le conteneur. Une comparaison de Might refuse
+     * donc par son nom — **zéro occupant** : les quinze conditions d'entrée du corpus lisent une
+     * existence, un compte, une taille de main, un XP ou un fait de tour.
+     *
+     * @param array<string, mixed> $watched
+     *
+     * @throws EffectNotCompilable
+     */
+    private static function conditionIn(array $watched, PrintedCharacteristics $printed): ?BoardPredicate
+    {
+        $filters = is_array($watched['filters'] ?? null) ? $watched['filters'] : [];
+
+        if ($filters === []) {
+            return null;
+        }
+
+        if (count($filters) !== 1) {
+            // Deux conditions demanderaient de dire comment elles se composent (ET, OU), ce
+            // qu'aucune carte du corpus n'écrit sur une entrée.
+            throw self::refuse('condition:filters:'.count($filters));
+        }
+
+        /** @var array<string, mixed>|null $node */
+        $node = is_array($filters[0]) ? $filters[0] : null;
+
+        try {
+            if (ExistenceConditionShape::reads($node)) {
+                return ExistenceConditionShape::read($node ?? [], $printed);
+            }
+
+            if (ComparisonConditionShape::reads($node)) {
+                return ComparisonConditionShape::read($node ?? [], $printed, null);
+            }
+
+            if (SourceConditionShape::reads($node)) {
+                return SourceConditionShape::read($node ?? []);
+            }
+        } catch (UnreadableExistence $refusal) {
+            throw self::refuse('condition:'.$refusal->detail);
+        }
+
+        throw self::refuse('condition:'.(is_string($node['kind'] ?? null) ? $node['kind'] : 'shape'));
     }
 
     /**
@@ -179,11 +421,15 @@ final class EntryStateShape
     /**
      * 359.2.c / 359.2.d — l'état que la carte écrit, `ready` ou `exhaust`, et rien d'autre.
      *
-     * @param mixed $replacement
+     * @param mixed  $replacement
+     * @param string $role        le référent que la cible doit porter — `self` quand la carte parle
+     *                            d'elle-même, `event_param` quand une passive parle de l'objet qui
+     *                            entre (383.4.a). Le lire plutôt que l'ignorer est ce qui empêche
+     *                            une passive d'être appliquée à sa propre source
      *
      * @throws EffectNotCompilable
      */
-    private static function entersReadyIn(mixed $replacement): bool
+    private static function entersReadyIn(mixed $replacement, string $role): bool
     {
         $node = is_array($replacement) ? $replacement : [];
 
@@ -197,7 +443,7 @@ final class EntryStateShape
             throw self::refuse('effect:'.(is_string($effectId) ? $effectId : 'none'));
         }
 
-        self::assertTargetsItself(is_array($node['target'] ?? null) ? $node['target'] : []);
+        self::assertTargetsItself(is_array($node['target'] ?? null) ? $node['target'] : [], $role);
 
         foreach (self::EMPTY_ACTION_FIELDS as $field) {
             if (($node[$field] ?? null) !== null) {
@@ -212,14 +458,25 @@ final class EntryStateShape
      * « *I* » — l'état porte sur la carte qui entre, jamais sur un objet désigné (355.9 : un
      * `determiner` autre demanderait un choix, et une entrée n'en offre aucun).
      *
+     * Le **référent** distingue les deux lecteurs : `self` pour la carte qui écrit son propre état,
+     * `event_param` pour la passive qui parle de l'objet entrant (383.4.a). Une passive dont la
+     * cible dirait `self` s'appliquerait à sa propre source, ce que « *Other* » exclut.
+     *
      * @param array<string, mixed> $target
      *
      * @throws EffectNotCompilable
      */
-    private static function assertTargetsItself(array $target): void
+    private static function assertTargetsItself(array $target, string $role): void
     {
         if (($target['determiner'] ?? null) !== 'self') {
             throw self::refuse('target:'.(is_string($target['determiner'] ?? null) ? $target['determiner'] : 'none'));
+        }
+
+        $reference = is_array($target['reference'] ?? null) ? $target['reference'] : [];
+
+        if (($reference['role'] ?? null) !== $role) {
+            throw self::refuse('target:role:'
+                .(is_string($reference['role'] ?? null) ? $reference['role'] : 'none'));
         }
 
         foreach (['zone', 'quantity', 'bindingId'] as $field) {

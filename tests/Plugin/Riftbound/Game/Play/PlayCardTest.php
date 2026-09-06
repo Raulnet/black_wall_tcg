@@ -40,6 +40,7 @@ use App\Plugin\Riftbound\Game\Effect\EffectStep;
 use App\Plugin\Riftbound\Game\Effect\ExecutableEffect;
 use App\Plugin\Riftbound\Game\Layers\DeclaredCharacteristics;
 use App\Plugin\Riftbound\Game\Layers\EntryState;
+use App\Plugin\Riftbound\Game\Layers\FriendlyEntryState;
 use App\Plugin\Riftbound\Game\Layers\KeywordsResolver;
 use App\Plugin\Riftbound\Game\Layers\LayersResolver;
 use App\Plugin\Riftbound\Game\Phase;
@@ -51,6 +52,7 @@ use App\Plugin\Riftbound\Game\Play\AlternatePlayCost;
 use App\Plugin\Riftbound\Game\Play\AmbushPermission;
 use App\Plugin\Riftbound\Game\Play\CardCost;
 use App\Plugin\Riftbound\Game\Play\CostResolver;
+use App\Plugin\Riftbound\Game\Play\EntryStateResolver;
 use App\Plugin\Riftbound\Game\Play\PlayCard;
 use App\Plugin\Riftbound\Game\Play\PlayLocation;
 use App\Plugin\Riftbound\Game\Play\SuspensionStage;
@@ -950,12 +952,23 @@ final class PlayCardTest extends TestCase
      * `playCard()` : la garde de la 322.1 vit sur l'objet (`Cleanup::$running`), donc deux instances
      * feraient tourner deux boucles imbriquées.
      */
-    private function fillPool(Boardgame $game, int $count): void
+    private function fillPool(Boardgame $game, int $count, int $seatIndex = 0): void
     {
         $adds = new AddAbilities($this->cleanup());
 
-        foreach (array_slice($game->player(0)->base->cards(), 0, $count) as $rune) {
-            $adds->exhaust($game, 0, $rune->instanceId, AddAbility::ruleGrantedRuneEnergy());
+        foreach ($game->player($seatIndex)->base->cards() as $card) {
+            if ($count === 0) {
+                break;
+            }
+
+            // 164.2.a — seules les runes se tapent ; une unité posée à la Base n'en est pas une, et
+            // le test qui pose une source de passive à la Base la trouverait sinon en premier.
+            if (!str_contains($card->instanceId, ':rune:')) {
+                continue;
+            }
+
+            $adds->exhaust($game, $seatIndex, $card->instanceId, AddAbility::ruleGrantedRuneEnergy());
+            --$count;
         }
     }
 
@@ -998,7 +1011,7 @@ final class PlayCardTest extends TestCase
                 new StandardMove($this->cleanup(), new KeywordsResolver(new DeclaredCharacteristics())),
                 // 439 (task-55) — le geste qui PRODUIT un Game Object, seul de
                 // ce constructeur à ne déplacer aucune carte.
-                new CreateToken(),
+                new CreateToken(new EntryStateResolver(new DeclaredCharacteristics())),
                 // 355.10.d (task-56) — aucun `each` ici : l'ensemble est DÉCLARÉ vide
                 // (`DeclaredAffectedObjects` `#vide-par-defaut`).
                 new DeclaredAffectedObjects(),
@@ -1018,15 +1031,28 @@ final class PlayCardTest extends TestCase
             // 416 / 436.1 (task-61) — le geste d'une prédiction, jamais atteint ici : aucun
             // scénario ne suspend sur un `predict`.
             new Recycle(new ZoneTransfer()),
-            // 359.2.c/d (task-85) — l'état d'entrée écrit par la CARTE. Deux définitions le
-            // déclarent, `a-unit` et `a-gear` n'en portent aucun : le défaut de la règle et son
-            // remplacement se lisent donc sur le même plateau, par le même appel.
-            new DeclaredCharacteristics(entryStatesByCardId: [
-                // « *I enter ready* » — Eager Drakehound (sfd-006-221) au corpus.
-                'eager-unit' => new EntryState(entersReady: true),
-                // « *This enters exhausted* » — Iron Ballista (ogn-017-298) au corpus.
-                'stubborn-gear' => new EntryState(entersReady: false),
-            ]),
+            // 359.2.c/d (task-85) — ce que le JEU écrit de l'état d'entrée. Trois définitions le
+            // déclarent, `a-unit` et `a-gear` n'en portent aucune : le défaut de la règle, son
+            // remplacement par la carte et son remplacement par une passive amie se lisent donc
+            // sur le même plateau, par le même appel.
+            new EntryStateResolver(new DeclaredCharacteristics(
+                mightByCardId: ['a-unit' => 3, 'eager-unit' => 2],
+                entryStatesByCardId: [
+                    // « *I enter ready* » — Eager Drakehound (sfd-006-221) au corpus.
+                    'eager-unit' => new EntryState(entersReady: true),
+                    // « *This enters exhausted* » — Iron Ballista (ogn-017-298) au corpus.
+                    'stubborn-gear' => new EntryState(entersReady: false),
+                ],
+                entryStateGrantsByCardId: [
+                    // « *Other friendly units enter ready* » — Magma Wurm (ogn-011-298) au corpus.
+                    'wurm' => [new FriendlyEntryState(
+                        entersReady: true,
+                        unitsOnly: true,
+                        tokensOnly: false,
+                        excludesSource: true,
+                    )],
+                ],
+            )),
         );
     }
 
@@ -2028,6 +2054,70 @@ final class PlayCardTest extends TestCase
      * Le plateau est donc monté à la main, et c'est justement ce que le test vaut : le jour où une
      * carte l'écrira, l'ordre du contrôleur (476) devra être écrit au lieu d'être supposé.
      */
+    /**
+     * **363 / 740.1.a — « *Other friendly units enter ready* »** (`Magma Wurm`, task-85 T2) : une
+     * passive AMIE décide de l'entrée d'une AUTRE carte, relue au moment où celle-ci arrive.
+     *
+     * ```
+     * 363.     Passive Abilities apply as long as their source is on the board.
+     * 740.1.a. A "friendly" object is an object controlled by the same player.
+     * ```
+     *
+     * **Le témoin est le MÊME plateau AVANT la source**, ce qui est la seule façon de prouver que
+     * c'est bien la passive qui décide : la première unité entre épuisée (359.2.c), on pose le Wurm,
+     * et la seconde entre prête sans qu'une ligne de la carte n'ait changé.
+     */
+    public function test_a_friendly_passive_makes_a_later_unit_enter_ready(): void
+    {
+        $game = $this->board(runes: 9, hand: 2);
+        $game->player(0)->hand->add(new CardInstance('p0:wurm:0', 'wurm', 0, 0, ZoneId::Hand));
+        $this->fillPool($game, 9);
+
+        $play = $this->playCard();
+
+        $play->begin($game, 0, 'p0:unit:0', ChainItemKind::Permanent, PlayLocation::base());
+        $before = $play->complete($game, 0, new CardCost(3, 0));
+
+        self::assertNotNull($before);
+        self::assertTrue($before->isExhausted(), 'rule 359.2.c : sans la passive, elle entre épuisée');
+
+        $play->begin($game, 0, 'p0:wurm:0', ChainItemKind::Permanent, PlayLocation::base());
+        $wurm = $play->complete($game, 0, new CardCost(3, 0));
+
+        self::assertNotNull($wurm);
+        self::assertTrue($wurm->isExhausted(), '« *Other* » : la source est hors de sa propre passive');
+
+        $play->begin($game, 0, 'p0:unit:1', ChainItemKind::Permanent, PlayLocation::base());
+        $after = $play->complete($game, 0, new CardCost(3, 0));
+
+        self::assertNotNull($after);
+        self::assertFalse($after->isExhausted(), 'rule 363 : la passive amie la fait entrer PRÊTE');
+    }
+
+    /**
+     * **740.1.a — une passive amie ne traverse pas la table**, et le balayage seul le garantit :
+     * il ne visite que les objets du contrôleur de la carte qui entre.
+     */
+    public function test_a_friendly_passive_does_not_reach_the_other_seat(): void
+    {
+        $game = $this->board(runes: 6);
+        $game->player(0)->base->add(new CardInstance('p0:wurm:0', 'wurm', 0, 0, ZoneId::Base));
+        $game->player(1)->hand->add(new CardInstance('p1:unit:0', 'a-unit', 1, 1, ZoneId::Hand));
+
+        for ($i = 0; $i < 6; ++$i) {
+            $game->player(1)->base->add(new CardInstance(sprintf('p1:rune:%d', $i), 'fury-rune', 1, 1, ZoneId::Base));
+        }
+
+        $this->fillPool($game, 6, seatIndex: 1);
+
+        $play = $this->playCard();
+        $play->begin($game, 1, 'p1:unit:0', ChainItemKind::Permanent, PlayLocation::base());
+        $enemy = $play->complete($game, 1, new CardCost(3, 0));
+
+        self::assertNotNull($enemy);
+        self::assertTrue($enemy->isExhausted(), 'rule 740.1.a : la passive du siège 0 ne la vise pas');
+    }
+
     public function test_a_declared_cost_that_contradicts_the_printed_entry_state_is_refused(): void
     {
         // Le montage du témoin de `[Accelerate]` mot pour mot : 3 Energy au pool et une rune Fury

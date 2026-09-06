@@ -1,0 +1,203 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Plugin\Riftbound\Game\Play;
+
+use App\Plugin\Riftbound\Game\Boardgame;
+use App\Plugin\Riftbound\Game\CardInstance;
+use App\Plugin\Riftbound\Game\Layers\FriendlyEntryState;
+use App\Plugin\Riftbound\Game\Layers\PrintedCharacteristics;
+
+/**
+ * **Ce que le JEU écrit de l'état d'entrée d'un objet** (359.2.c/d remplacées) — le texte de la
+ * carte qui entre, et les passives amies qui parlent d'elle.
+ *
+ * ```
+ * 359.2.c. If it is a Unit, it enters the Board exhausted at the Location that was chosen.
+ * 359.2.d. If it is a Non-Unit Gear, it enters the Board Ready at the player's Base.
+ * 363.     Passive Abilities apply as long as their source is on the board.
+ * 740.1.a. A "friendly" object is an object controlled by the same player.
+ * 370.2.   [un remplacement par événement]
+ * ```
+ *
+ * <a id="deux-sites-un-service"></a>
+ * ## DEUX appelants, et c'est la raison même de la classe
+ *
+ * Un objet entre sur le Board par deux chemins, et ils ne partagent aucune ligne :
+ * `PlayCard::enterTheBoard()` pour une carte **jouée** (359.2), `CreateToken::forSeat()` pour un
+ * token **créé** (184.1). Or « *Your tokens enter ready* » (`Renata Glasc`) vise le second et
+ * « *Other friendly units enter ready* » (`Magma Wurm`) le premier : écrire le balayage deux fois
+ * aurait fait deux endroits où « *friendly* » peut cesser de vouloir dire la même chose, ce que
+ * `#jamais-deux-listes` refuse ailleurs pour une liste et ici pour un prédicat.
+ *
+ * <a id="rien-nest-stocke"></a>
+ * ## Il est SANS ÉTAT, et c'est le régime d'une passive
+ *
+ * Rien n'est posé sur le plateau : la question se rejoue à chaque entrée, donc une source qui meurt
+ * entre deux poses cesse d'accorder sans qu'aucun chemin n'ait à retirer quoi que ce soit. C'est le
+ * régime de `[Level N]` (824.1.c) et de `CostModifier` `#derive-jamais-stocke` — l'option B du
+ * ⚖️ n°1 (poser un `ActiveEffect`) aurait demandé ce chemin de retrait, qu'aucune règle n'écrit.
+ *
+ * **Aucun schéma ne monte** : ce qui est stocké est ce qui l'était déjà, `CardInstance::$exhausted`.
+ */
+final readonly class EntryStateResolver
+{
+    public function __construct(private PrintedCharacteristics $printed)
+    {
+    }
+
+    /**
+     * **L'état que le jeu ÉCRIT pour cet objet**, ou `null` quand rien ne l'écrit — et alors c'est
+     * le défaut de la 359.2.c/d qui s'applique, que l'appelant connaît seul.
+     *
+     * Deux sources, dans cet ordre : le texte de la carte qui entre (avec sa condition, **relue
+     * ici** et jamais stockée), puis les passives amies. Elles ne peuvent pas se contredire au
+     * corpus — mesuré à la task-85, zéro occupant — et un désaccord **LÈVE** plutôt que de
+     * trancher : ce serait la 370.2 et l'ordre de la 476, où le contrôleur choisit.
+     *
+     * @param int  $seatIndex le CONTRÔLEUR de l'objet qui entre — c'est lui que « *friendly* »
+     *                        désigne (740.1.a), et c'est lui que la condition interroge
+     * @param bool $isToken   179 — « *your tokens* » : seul `CreateToken` en pose un
+     */
+    public function writtenFor(Boardgame $game, int $seatIndex, CardInstance $card, bool $isToken): ?bool
+    {
+        $written = $this->ownEntryState($game, $seatIndex, $card);
+        $granted = $this->grantedEntryState($game, $seatIndex, $card, $isToken);
+
+        if ($written !== null && $granted !== null && $written !== $granted) {
+            throw new \LogicException(sprintf(
+                'Rule 370.2: card "%s" writes its own entry state while a friendly passive writes '
+                .'the opposite; the 476 order has no producer.',
+                $card->cardId,
+            ));
+        }
+
+        return $written ?? $granted;
+    }
+
+    /**
+     * **359.2.c/d remplacée par le TEXTE de la carte**, sa condition relue à l'instant de l'entrée
+     * ({@see \App\Plugin\Riftbound\Game\Layers\EntryState} `#la-condition`).
+     *
+     * Une condition FAUSSE rend `null` et jamais l'inverse de ce que la carte écrivait : « *I enter
+     * ready if …* » ne dit rien de l'entrée quand le « *if* » ne tient pas, donc c'est le défaut de
+     * la règle qui reprend la main.
+     */
+    private function ownEntryState(Boardgame $game, int $seatIndex, CardInstance $card): ?bool
+    {
+        $written = $this->printed->entryStateOf($card);
+
+        if ($written === null) {
+            return null;
+        }
+
+        if ($written->condition !== null
+            && !$written->condition->isSatisfiedBy($game, $seatIndex, $card->instanceId)
+        ) {
+            return null;
+        }
+
+        return $written->entersReady;
+    }
+
+    /**
+     * <a id="la-passive-amie"></a>
+     * **363 / 740.1.a — ce qu'une passive AMIE dit de l'entrée de CET objet**, ou `null`.
+     *
+     * **Le balayage EST la 740.1.a**, et c'est ce qui évite un prédicat « ami » qu'un appelant
+     * pourrait oublier d'interroger : on ne visite que les objets du contrôleur de l'objet qui
+     * entre, donc une passive d'en face ne peut pas atteindre cette boucle. C'est
+     * `LayersResolver::friendlyGrants()` `#chaque-ami` posé sur une entrée plutôt que sur une Might.
+     *
+     * L'objet qui entre n'est **pas encore** dans les zones balayées — ni `enterTheBoard()` ni
+     * `forSeat()` ne l'ont posé quand la question est posée —, donc « *Other* » est vrai par
+     * construction ; le prédicat le double plutôt que d'en dépendre.
+     */
+    private function grantedEntryState(Boardgame $game, int $seatIndex, CardInstance $card, bool $isToken): ?bool
+    {
+        $granted = null;
+
+        foreach ($this->friendlyObjects($game, $seatIndex) as $source) {
+            foreach ($this->printed->entryStateGrants($source) as $grant) {
+                if (!$this->reaches($grant, $source, $card, $isToken)) {
+                    continue;
+                }
+
+                if ($granted !== null && $granted !== $grant->entersReady) {
+                    // 370.2 / 476 — deux passives amies qui se contredisent. Zéro occupant au
+                    // corpus, et le contrôleur choisirait : le nommer vaut mieux que le deviner.
+                    throw new \LogicException(sprintf(
+                        'Rule 370.2: two friendly passives disagree on how "%s" enters the Board.',
+                        $card->cardId,
+                    ));
+                }
+
+                $granted = $grant->entersReady;
+            }
+        }
+
+        return $granted;
+    }
+
+    /**
+     * Les trois clauses de {@see FriendlyEntryState} `#trois-predicats`, évaluées sur cet objet-ci.
+     *
+     * « *units* » se lit à la **couche 0** — `mightOf()` rend `null` pour ce qui n'est pas une
+     * Unit —, donc un Gear tombe ici sans qu'une garde de sorte soit écrite : la lecture exacte de
+     * `LayersResolver::reaches()`.
+     */
+    private function reaches(
+        FriendlyEntryState $grant,
+        CardInstance $source,
+        CardInstance $card,
+        bool $isToken,
+    ): bool {
+        if ($grant->excludesSource && $source->instanceId === $card->instanceId) {
+            return false;
+        }
+
+        if ($grant->tokensOnly && !$isToken) {
+            return false;
+        }
+
+        return !$grant->unitsOnly || $this->printed->mightOf($card) !== null;
+    }
+
+    /**
+     * **Les objets du Board de ce siège** (107.1.c, 141.1.a.1, 107.4) — la Base, les garnisons et
+     * la Legend Zone, les trois zones où une passive est active (363).
+     *
+     * La Champion Zone est dehors, la 108.3 en faisant une zone **hors** du Board : la même liste
+     * que `LayersResolver::boardObjectsOf()`, dans le même ordre, pour la même raison.
+     *
+     * **718.5.e — le contrôleur est relu sur l'OBJET et jamais déduit de la zone**, donc les deux
+     * Bases et les deux Legend Zones sont visitées : une carte peut vivre dans la zone d'un siège
+     * et être contrôlée par l'autre, et ne chercher que dans la sienne manquerait une passive qui
+     * lui appartient.
+     *
+     * @return list<CardInstance>
+     */
+    private function friendlyObjects(Boardgame $game, int $seatIndex): array
+    {
+        $objects = [];
+
+        foreach ($game->players() as $player) {
+            foreach ([...$player->base->cards(), ...$player->legendZone->cards()] as $object) {
+                if ($object->controllerIndex() === $seatIndex) {
+                    $objects[] = $object;
+                }
+            }
+        }
+
+        foreach ($game->battlefields() as $battlefield) {
+            foreach ($battlefield->units->cards() as $unit) {
+                if ($unit->controllerIndex() === $seatIndex) {
+                    $objects[] = $unit;
+                }
+            }
+        }
+
+        return $objects;
+    }
+}

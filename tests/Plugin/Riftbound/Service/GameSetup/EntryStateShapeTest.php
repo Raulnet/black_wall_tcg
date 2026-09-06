@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Tests\Plugin\Riftbound\Service\GameSetup;
 
+use App\Plugin\Riftbound\Game\Layers\PrintedCharacteristics;
 use App\Plugin\Riftbound\Service\DeckAnalyse\RiftboundCardAstReader;
 use App\Plugin\Riftbound\Service\GameSetup\EffectNotCompilable;
 use App\Plugin\Riftbound\Service\GameSetup\EntryStateShape;
@@ -42,7 +43,7 @@ final class EntryStateShapeTest extends KernelTestCase
         $ability = self::entryAbility($cardId);
 
         self::assertNotNull($ability, 'la carte porte bien une capacité qui regarde son entrée');
-        self::assertSame($entersReady, EntryStateShape::read($ability)->entersReady);
+        self::assertSame($entersReady, EntryStateShape::read($ability, self::printed())->entersReady);
     }
 
     /**
@@ -79,51 +80,137 @@ final class EntryStateShapeTest extends KernelTestCase
     }
 
     /**
-     * **Le « *if …* » de la carte refuse par SON nom** — il ne demande pas une lecture de plus mais
-     * un prédicat relu à l'entrée.
+     * **Le « *if …* » de la carte est LU par les trois lecteurs de la task-84** — les mêmes qu'une
+     * passive et qu'un modificateur de coût interrogent, donc « ce que le Board sait trancher » n'a
+     * pas deux définitions.
      *
-     * `Eager Drakehound` et `Direwing` produisent le MÊME nœud à un `filters` près, ce qui est
-     * exactement ce que ce test montre : la frontière de la tranche 1 est là et nulle part ailleurs.
+     * @return iterable<string, array{string}>
      */
-    public function test_a_conditional_entry_state_is_refused_under_its_own_name(): void
+    public static function readableConditions(): iterable
     {
-        $ability = self::entryAbility('sfd-094-221');
+        // « *if an opponent controls a stunned unit* » — une existence à état (423.1.a).
+        yield 'Monch' => ['unl-035-219'];
+        // « *if you have two or fewer cards in hand* » — une comparaison de main (108.7).
+        yield 'Dunebreaker' => ['sfd-027-221'];
+    }
+
+    #[DataProvider('readableConditions')]
+    public function test_a_conditional_entry_state_carries_its_predicate(string $cardId): void
+    {
+        $ability = self::entryAbility($cardId);
 
         self::assertNotNull($ability);
 
-        try {
-            EntryStateShape::read($ability);
-        } catch (EffectNotCompilable $refusal) {
-            self::assertSame('replacement:entered_board:condition', $refusal->detail);
+        $state = EntryStateShape::read($ability, self::printed());
 
-            return;
-        }
-
-        self::fail('Direwing porte un « *if you control another Dragon* » et doit être refusée');
+        self::assertTrue($state->entersReady);
+        self::assertNotNull($state->condition, '363 : la condition voyage AVEC l\'état, relue à l\'entrée');
     }
 
     /**
-     * **Une passive qui vise les AUTRES est refusée sur son sujet** — « *Other friendly units enter
-     * ready* » (Magma Wurm) parle d'une population, pas de la carte qui entre.
+     * **Une condition que la task-84 ne lit pas refuse par SON nom**, jamais sous `replacement` —
+     * et chacune dit le travail qui l'ouvrirait.
      *
-     * L'appliquer à la source ferait entrer le Magma Wurm lui-même prêt, ce que son texte exclut
-     * en écrivant « *Other* ».
+     * @return iterable<string, array{string, string}>
      */
-    public function test_a_friendly_entry_passive_is_refused_on_its_subject(): void
+    public static function refusedConditions(): iterable
     {
-        $ability = self::entryAbility('ogn-011-298');
+        // « *if you control another Dragon* » — une présence NUE, que la 84 refuse déjà pour une
+        // passive (`ExistenceConditionShape` `#borne`) : rien du Board ne la tranche.
+        yield 'Direwing' => ['sfd-094-221', 'condition:existence'];
+        // « *if you have two or more other units in your base* » — la ZONE nommée, que le balayage
+        // du Board ne borne pas.
+        yield 'Xin Zhao, Vigilant' => ['sfd-176-221', 'condition:zone:base'];
+        // « *if a friendly unit died during your Beginning Phase this turn* » — un fait de tour,
+        // que le registre de la task-75 porte SANS la phase ni les caractéristiques de l'objet mort.
+        yield 'Shadow Watcher' => ['unl-037-219', 'condition:event_occurred'];
+        // « *if a unit died this turn* » — le même registre, et le même manque : `EmittedEvent` ne
+        // porte que des identifiants, donc « c'était une unité » n'est plus lisible après coup.
+        yield 'Towering Pairofant' => ['unl-008-219', 'condition:event_occurred'];
+        // `[Level 3]` écrit en comparaison d'XP : c'est `LevelAbility` qui lit cette forme, et lui
+        // reprendre ferait deux grammaires (`ComparisonConditionShape::reads()`).
+        yield 'Scorchclaw' => ['unl-016-219', 'condition:comparison'];
+    }
+
+    #[DataProvider('refusedConditions')]
+    public function test_a_condition_this_reader_cannot_read_is_named(string $cardId, string $detail): void
+    {
+        $ability = self::entryAbility($cardId);
 
         self::assertNotNull($ability);
 
         try {
-            EntryStateShape::read($ability);
+            EntryStateShape::read($ability, self::printed());
         } catch (EffectNotCompilable $refusal) {
-            self::assertSame('replacement:entered_board:subject:any', $refusal->detail);
+            self::assertSame('replacement:entered_board:' . $detail, $refusal->detail);
 
             return;
         }
 
-        self::fail('Magma Wurm vise les autres unités amies et doit être refusée ici');
+        self::fail(sprintf('« %s » porte une condition que ce lecteur ne sait pas lire', $cardId));
+    }
+
+    /**
+     * **Une passive qui vise les AUTRES a son propre lecteur** — « *Other friendly units enter
+     * ready* » (Magma Wurm) parle d'une population, pas de la carte qui entre, et l'appliquer à la
+     * source ferait entrer le Wurm lui-même prêt, ce que « *Other* » exclut.
+     *
+     * @return iterable<string, array{string, bool, bool, bool}>
+     */
+    public static function friendlyPassives(): iterable
+    {
+        // « *Other friendly units enter ready* » — 141.1 et « *Other* ».
+        yield 'Magma Wurm' => ['ogn-011-298', true, false, true];
+        // « *Your tokens enter ready* » — 179, et aucun « *Other* » : un token n'est jamais sa
+        // propre source.
+        yield 'Renata Glasc, Industrialist' => ['sfd-171-221', false, true, false];
+    }
+
+    #[DataProvider('friendlyPassives')]
+    public function test_a_friendly_entry_passive_is_read_by_its_own_reader(
+        string $cardId,
+        bool $unitsOnly,
+        bool $tokensOnly,
+        bool $excludesSource,
+    ): void {
+        $ability = self::entryAbility($cardId);
+
+        self::assertNotNull($ability);
+        self::assertTrue(EntryStateShape::targetsOthers($ability), '383.4.a : le sujet n\'est pas `self`');
+
+        $grant = EntryStateShape::readFriendly($ability);
+
+        self::assertTrue($grant->entersReady);
+        self::assertSame($unitsOnly, $grant->unitsOnly);
+        self::assertSame($tokensOnly, $grant->tokensOnly);
+        self::assertSame($excludesSource, $grant->excludesSource);
+    }
+
+    /**
+     * **Le lecteur de SOI refuse une passive sur son sujet, et réciproquement** — les deux formes
+     * ne se lisent pas l'une pour l'autre, et l'aiguillage est `targetsOthers()`.
+     */
+    public function test_the_two_readers_refuse_each_other_s_form(): void
+    {
+        $wurm = self::entryAbility('ogn-011-298');
+        $drakehound = self::entryAbility('sfd-006-221');
+
+        self::assertNotNull($wurm);
+        self::assertNotNull($drakehound);
+
+        try {
+            EntryStateShape::read($wurm, self::printed());
+            self::fail('Magma Wurm ne parle pas de lui-même');
+        } catch (EffectNotCompilable $refusal) {
+            self::assertSame('replacement:entered_board:subject:any', $refusal->detail);
+        }
+
+        try {
+            EntryStateShape::readFriendly($drakehound);
+            self::fail('Eager Drakehound ne parle que de lui-même');
+        } catch (EffectNotCompilable $refusal) {
+            self::assertSame('replacement:entered_board:subject:self', $refusal->detail);
+        }
     }
 
     /**
@@ -140,6 +227,20 @@ final class EntryStateShapeTest extends KernelTestCase
         }
 
         return null;
+    }
+
+    /**
+     * La couche 0 réelle — le lecteur de condition en a besoin pour décrire une population
+     * (`ExistenceConditionShape`), et la prendre au conteneur évite d'en déclarer une seconde.
+     */
+    private static function printed(): PrintedCharacteristics
+    {
+        self::bootKernel();
+
+        $printed = self::getContainer()->get(PrintedCharacteristics::class);
+        self::assertInstanceOf(PrintedCharacteristics::class, $printed);
+
+        return $printed;
     }
 
     /**

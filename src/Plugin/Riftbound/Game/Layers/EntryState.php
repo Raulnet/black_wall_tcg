@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Plugin\Riftbound\Game\Layers;
 
+use App\Plugin\Riftbound\Game\Effect\Condition\BoardPredicate;
+
 /**
  * **L'ÉTAT D'ENTRÉE qu'une carte écrit sur elle-même** (359.2.c / 359.2.d remplacées par son
  * texte) — « *I enter ready* », « *This enters exhausted* ».
@@ -55,6 +57,24 @@ final readonly class EntryState
          * absent quand la carte n'écrit rien (`#pourquoi-une-classe`).
          */
         public bool $entersReady,
+        /**
+         * <a id="la-condition"></a>
+         * **« *I enter ready IF …* »** — la condition que la carte pose sur son propre état
+         * d'entrée, ou `null` quand elle n'en pose aucune.
+         *
+         * `null` veut dire « la carte ne conditionne rien », jamais « la condition est vraie » —
+         * la stance de tous les champs optionnels de ce dossier.
+         *
+         * **Elle est RELUE à l'entrée et jamais stockée**, ce qui est plus simple ici que partout
+         * ailleurs : la question ne se pose qu'une fois (`PlayCard` `#etat-dentree`), donc il n'y a
+         * même pas de « à chaque calcul » à tenir. Ce que ça garantit est qu'un plateau qui bouge
+         * entre l'annonce (355) et l'entrée (359.2) décide sur l'état d'après.
+         *
+         * Les trois lecteurs de condition de la task-84 la produisent
+         * ({@see \App\Plugin\Riftbound\Service\GameSetup\ExistenceConditionShape} et ses voisins),
+         * donc « ce que le Board sait trancher » est la MÊME liste ici et pour une passive.
+         */
+        public ?BoardPredicate $condition = null,
     ) {
     }
 }

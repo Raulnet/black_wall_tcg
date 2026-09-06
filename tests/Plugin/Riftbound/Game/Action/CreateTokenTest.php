@@ -10,6 +10,9 @@ use App\Plugin\Riftbound\Game\Action\ZoneTransfer;
 use App\Plugin\Riftbound\Game\Boardgame;
 use App\Plugin\Riftbound\Game\CardInstance;
 use App\Plugin\Riftbound\Game\Effect\CreatedToken;
+use App\Plugin\Riftbound\Game\Layers\DeclaredCharacteristics;
+use App\Plugin\Riftbound\Game\Layers\FriendlyEntryState;
+use App\Plugin\Riftbound\Game\Play\EntryStateResolver;
 use App\Plugin\Riftbound\Game\ZoneId;
 use PHPUnit\Framework\TestCase;
 
@@ -46,7 +49,7 @@ final class CreateTokenTest extends TestCase
     {
         $game = $this->board();
 
-        $token = (new CreateToken())->forSeat($game, 1, new CreatedToken(self::GOLD, entersReady: false));
+        $token = (new CreateToken(new EntryStateResolver(new DeclaredCharacteristics())))->forSeat($game, 1, new CreatedToken(self::GOLD, entersReady: false));
 
         self::assertSame(1, $game->player(1)->base->count(), 'rule 359.2.d : il entre à la Base');
         self::assertSame(0, $game->player(0)->base->count(), 'l’autre siège ne reçoit rien');
@@ -66,7 +69,7 @@ final class CreateTokenTest extends TestCase
     {
         $game = $this->board();
 
-        $token = (new CreateToken())->forSeat($game, 1, new CreatedToken(self::BIRD, entersReady: false));
+        $token = (new CreateToken(new EntryStateResolver(new DeclaredCharacteristics())))->forSeat($game, 1, new CreatedToken(self::BIRD, entersReady: false));
 
         self::assertSame(1, $token->ownerIndex(), 'rule 183');
         self::assertSame(1, $token->controllerIndex(), 'rule 182');
@@ -84,7 +87,7 @@ final class CreateTokenTest extends TestCase
     public function test_the_entry_state_is_the_one_the_effect_wrote(): void
     {
         $game = $this->board();
-        $creator = new CreateToken();
+        $creator = new CreateToken(new EntryStateResolver(new DeclaredCharacteristics()));
 
         $exhausted = $creator->forSeat($game, 0, new CreatedToken(self::GOLD, entersReady: false));
         $ready = $creator->forSeat($game, 0, new CreatedToken(self::GOLD, entersReady: true));
@@ -103,7 +106,7 @@ final class CreateTokenTest extends TestCase
     public function test_two_tokens_of_the_same_card_are_two_objects(): void
     {
         $game = $this->board();
-        $creator = new CreateToken();
+        $creator = new CreateToken(new EntryStateResolver(new DeclaredCharacteristics()));
 
         $first = $creator->forSeat($game, 0, new CreatedToken(self::GOLD, entersReady: false));
         $second = $creator->forSeat($game, 0, new CreatedToken(self::GOLD, entersReady: false));
@@ -127,7 +130,7 @@ final class CreateTokenTest extends TestCase
     public function test_a_killed_token_leaves_nothing_behind(): void
     {
         $game = $this->board();
-        $token = (new CreateToken())->forSeat($game, 0, new CreatedToken(self::BIRD, entersReady: false));
+        $token = (new CreateToken(new EntryStateResolver(new DeclaredCharacteristics())))->forSeat($game, 0, new CreatedToken(self::BIRD, entersReady: false));
 
         (new Kill(new ZoneTransfer()))->toTrash($game, $token);
 
@@ -151,6 +154,46 @@ final class CreateTokenTest extends TestCase
         (new Kill(new ZoneTransfer()))->toTrash($game, $card);
 
         self::assertSame(1, $game->player(0)->trash->count(), 'rule 127.1 : une carte, elle, se range');
+    }
+
+    /**
+     * **363 / 740.1.a — « *Your tokens enter ready* »** (`Renata Glasc`, task-85 T2), et c'est le
+     * SECOND appelant d'`EntryStateResolver`.
+     *
+     * ```
+     * 184.1.   The effect may state that the token enters ready or exhausted.
+     * 363.     Passive Abilities apply as long as their source is on the board.
+     * ```
+     *
+     * **La passive l'emporte sur le défaut de l'EFFET**, et le témoin le prouve sur le même
+     * plateau : sans la source, le Gold entre épuisé comme les trente nœuds du corpus l'écrivent ;
+     * avec elle, il entre prêt sans qu'une ligne du descripteur n'ait changé.
+     */
+    public function test_a_friendly_passive_makes_a_token_enter_ready(): void
+    {
+        $game = $this->board();
+        $renata = new CardInstance('p0:renata:0', 'renata', 0, 0, ZoneId::Base);
+        $creator = new CreateToken(new EntryStateResolver(new DeclaredCharacteristics(
+            entryStateGrantsByCardId: [
+                'renata' => [new FriendlyEntryState(
+                    entersReady: true,
+                    unitsOnly: false,
+                    tokensOnly: true,
+                    excludesSource: false,
+                )],
+            ],
+        )));
+
+        $before = $creator->forSeat($game, 0, new CreatedToken(self::GOLD, entersReady: false));
+        self::assertTrue($before->isExhausted(), 'rule 184.1 : sans la passive, l’effet décide');
+
+        $game->player(0)->base->add($renata);
+
+        $after = $creator->forSeat($game, 0, new CreatedToken(self::GOLD, entersReady: false));
+        self::assertFalse($after->isExhausted(), 'rule 363 : « *Your tokens enter ready* »');
+
+        $other = $creator->forSeat($game, 1, new CreatedToken(self::GOLD, entersReady: false));
+        self::assertTrue($other->isExhausted(), 'rule 740.1.a : elle ne traverse pas la table');
     }
 
     private function board(): Boardgame

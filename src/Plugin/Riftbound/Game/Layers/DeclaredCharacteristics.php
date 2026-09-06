@@ -140,6 +140,13 @@ final readonly class DeclaredCharacteristics implements PrintedCharacteristics
      *                                                                 que le scénario n'y nomme
      *                                                                 pas entre sous le défaut de
      *                                                                 la 359.2.c/d
+     * @param array<string, list<FriendlyEntryState>> $entryStateGrantsByCardId 363 / 740.1.a — ce
+     *                                                                 que la passive de cette carte
+     *                                                                 dit de l'état d'entrée des
+     *                                                                 AUTRES. Une DIXIÈME map, et
+     *                                                                 elle est à la neuvième ce que
+     *                                                                 `friendlyGrants` est à
+     *                                                                 `empoweredGrants`
      */
     public function __construct(
         private array $mightByCardId = [],
@@ -152,6 +159,7 @@ final readonly class DeclaredCharacteristics implements PrintedCharacteristics
         private array $typesByCardId = [],
         private array $tagsByCardId = [],
         private array $entryStatesByCardId = [],
+        private array $entryStateGrantsByCardId = [],
     ) {
     }
 
@@ -282,5 +290,16 @@ final readonly class DeclaredCharacteristics implements PrintedCharacteristics
     public function entryStateOf(CardInstance $card): ?EntryState
     {
         return $this->entryStatesByCardId[$card->cardId] ?? null;
+    }
+
+    /**
+     * 363 / 740.1.a — les accords d'entrée déclarés, `[]` pour une carte que le scénario n'a pas
+     * nommée (`PrintedCharacteristics` `#les-accords-dentree`).
+     *
+     * @return list<FriendlyEntryState>
+     */
+    public function entryStateGrants(CardInstance $card): array
+    {
+        return $this->entryStateGrantsByCardId[$card->cardId] ?? [];
     }
 }

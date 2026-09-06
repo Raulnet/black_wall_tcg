@@ -1497,7 +1497,17 @@ final readonly class RiftboundEffectCompiler
                 );
             }
 
-            EntryStateShape::read($ability);
+            // 363 / 740.1.a — « *Other friendly units enter ready* » ne parle pas de la carte qui
+            // la porte : c'est une passive amie, relue au moment où une AUTRE carte entre
+            // ({@see \App\Plugin\Riftbound\Game\Layers\FriendlyEntryState} `#option-a`). Les deux
+            // formes se distinguent par le SUJET de l'événement regardé, jamais par leur filtre.
+            if (EntryStateShape::targetsOthers($ability)) {
+                EntryStateShape::readFriendly($ability);
+
+                return [];
+            }
+
+            EntryStateShape::read($ability, $this->printed);
 
             return [];
         }

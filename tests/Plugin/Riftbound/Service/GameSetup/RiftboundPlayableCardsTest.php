@@ -640,6 +640,16 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
      * **L'ÉCART reste 13** : un état d'entrée ne cible rien, donc les trois entrent des deux
      * côtés — le mouvement d'une caractéristique imprimée, et la première fois que ce compteur
      * bouge pour ce qu'une carte **EST** plutôt que pour ce qu'elle fait ou ce qu'elle coûte.
+     *
+     * <a id="letat-dentree-conditionnel"></a>
+     * **ET ELLE GAGNE UNE LIGNE À LA TRANCHE 2 — 141 → 142**, l'état d'entrée CONDITIONNEL.
+     * `Monch` (unl-035-219) écrit « *If an opponent controls a stunned unit, I cost 2 less and
+     * enter ready* », et sa condition est lue par les mêmes trois lecteurs que la task-84 a écrits
+     * pour une passive.
+     *
+     * **CINQ cartes quittent la colonne des refusées** (835 → **830**) et **une seule** entre ici :
+     * `Dunebreaker` (sfd-027-221) demande un Power d'un autre domaine, et les trois passives amies
+     * — `Magma Wurm` (ogn-011-298), `Renata Glasc` ×2 — aussi. **L'ÉCART reste 13.**
      */
     private const PLAYABLE = [
         'ogn-001-298', 'ogn-003-298', 'ogn-010-298', 'ogn-013-298', 'ogn-017-298', 'ogn-039-298', 'ogn-039a-298',
@@ -655,7 +665,8 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         'sfd-096-221', 'sfd-099-221', 'sfd-100-221', 'sfd-102-221', 'sfd-108-221', 'sfd-113-221', 'sfd-113a-221',
         'sfd-115-221', 'sfd-118-221', 'sfd-124-221', 'sfd-127-221', 'sfd-130-221', 'sfd-133-221', 'sfd-134-221',
         'sfd-152-221', 'sfd-153-221', 'sfd-155-221', 'sfd-156-221', 'sfd-159-221', 'sfd-161-221', 'sfd-229-221',
-        'unl-001-219', 'unl-002-219', 'unl-003-219', 'unl-006-219', 'unl-011-219', 'unl-019-219', 'unl-036-219',
+        'unl-001-219', 'unl-002-219', 'unl-003-219', 'unl-006-219', 'unl-011-219', 'unl-019-219', 'unl-035-219',
+        'unl-036-219',
         'unl-039-219',
         'unl-061-219', 'unl-062-219', 'unl-065-219', 'unl-067-219', 'unl-068-219', 'unl-075-219', 'unl-084-219',
         'unl-085-219', 'unl-091-219', 'unl-092-219', 'unl-093-219', 'unl-094-219', 'unl-096-219', 'unl-097-219',
@@ -769,7 +780,8 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         'sfd-124-221', 'sfd-127-221', 'sfd-130-221', 'sfd-133-221', 'sfd-134-221', 'sfd-152-221', 'sfd-153-221',
         'sfd-155-221', 'sfd-156-221', 'sfd-159-221', 'sfd-161-221', 'sfd-229-221',
         'unl-001-219', 'unl-002-219', 'unl-003-219',
-        'unl-006-219', 'unl-009-219', 'unl-011-219', 'unl-019-219', 'unl-036-219', 'unl-039-219', 'unl-061-219',
+        'unl-006-219', 'unl-009-219', 'unl-011-219', 'unl-019-219', 'unl-035-219', 'unl-036-219', 'unl-039-219',
+        'unl-061-219',
         'unl-062-219', 'unl-063-219', 'unl-065-219', 'unl-066-219', 'unl-067-219', 'unl-068-219', 'unl-075-219',
         'unl-084-219', 'unl-085-219', 'unl-091-219', 'unl-092-219', 'unl-093-219', 'unl-094-219', 'unl-096-219',
         'unl-097-219', 'unl-098-219', 'unl-099-219', 'unl-100-219', 'unl-102-219', 'unl-109-219', 'unl-116-219',

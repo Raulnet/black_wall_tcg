@@ -55,6 +55,7 @@ use App\Plugin\Riftbound\Game\Play\ActivationCost;
 use App\Plugin\Riftbound\Game\Play\AmbushPermission;
 use App\Plugin\Riftbound\Game\Play\CardCost;
 use App\Plugin\Riftbound\Game\Play\CostResolver;
+use App\Plugin\Riftbound\Game\Play\EntryStateResolver;
 use App\Plugin\Riftbound\Game\Play\PlayCard;
 use App\Plugin\Riftbound\Game\Play\PlayLocation;
 use App\Plugin\Riftbound\Game\Play\TargetController;
@@ -869,7 +870,7 @@ final class GameScenarioRunner
                 new StandardMove($this->cleanup(), $this->keywords),
                 // 439 (task-55) — le geste qui PRODUIT un Game Object, seul de
                 // ce constructeur à ne déplacer aucune carte.
-                new CreateToken(),
+                new CreateToken(new EntryStateResolver(new DeclaredCharacteristics())),
                 // 355.10.d (task-56) — un `each` affecte ce qu'un scénario DÉCLARE, et aucun n'en
                 // déclare : ce chemin ne lit pas le corpus (`#cout-declare`), donc il ne peut pas
                 // dire qu'une carte est une « unité ». L'ensemble vide fait ce que le texte dit —
@@ -891,10 +892,10 @@ final class GameScenarioRunner
             // 416 / 436.1 (task-61) — le geste d'une prédiction, jamais atteint ici : aucun
             // scénario ne suspend sur un `predict`.
             new Recycle(new ZoneTransfer()),
-            // 359.2.c/d (task-85) — l'état d'entrée écrit par la carte. Aucun scénario n'en
+            // 359.2.c/d (task-85) — ce que le JEU écrit de l'état d'entrée. Aucun scénario n'en
             // déclare, donc chaque carte entre sous le défaut de la règle
             // (`DeclaredCharacteristics::entryStateOf()`).
-            new DeclaredCharacteristics(),
+            new EntryStateResolver(new DeclaredCharacteristics()),
         );
     }
 

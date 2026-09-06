@@ -11,6 +11,7 @@ use App\Plugin\Riftbound\Game\Layers\ActiveEffect;
 use App\Plugin\Riftbound\Game\Layers\EffectDuration;
 use App\Plugin\Riftbound\Game\Layers\EffectLayer;
 use App\Plugin\Riftbound\Game\Layers\ModifierOperation;
+use App\Plugin\Riftbound\Game\Play\EntryStateResolver;
 use App\Plugin\Riftbound\Game\ZoneId;
 
 /**
@@ -62,6 +63,22 @@ use App\Plugin\Riftbound\Game\ZoneId;
 final readonly class CreateToken
 {
     /**
+     * <a id="la-passive-amie"></a>
+     * **363 / 740.1.a — « *Your tokens enter ready* »** (`Renata Glasc`, task-85 T2).
+     *
+     * Le SECOND appelant d'{@see EntryStateResolver}, et c'est la raison même de ce service : un
+     * token n'entre pas par `PlayCard` (185.2.a distingue « *played* » de « *created* »), donc
+     * une passive qui parle de lui doit être lue **ici** — et par le même balayage, sans quoi
+     * « *friendly* » aurait deux définitions.
+     *
+     * Injecté plutôt qu'optionnel : un `null` ferait entrer un token sous le défaut de la 184.1 en
+     * taisant une passive que le plateau porte, c'est-à-dire silencieusement faux.
+     */
+    public function __construct(private EntryStateResolver $entryStates)
+    {
+    }
+
+    /**
      * **Crée le token et le pose à la Base de son contrôleur**, puis rend l'objet créé.
      *
      * @param int $seatIndex 182/183 — le contrôleur de l'effet, donc le contrôleur ET le
@@ -81,6 +98,15 @@ final readonly class CreateToken
             exhausted: !$token->entersReady,
             isToken: true,
         );
+
+        // 363 / 740.1.a — la passive amie l'emporte sur le défaut de l'EFFET (184.1) quand elle
+        // vise ce token, et la question se pose AVANT la pose : le token n'est pas encore à la
+        // Base, donc il ne peut pas être sa propre source (`#la-passive-amie`).
+        $written = $this->entryStates->writtenFor($game, $seatIndex, $card, isToken: true);
+
+        if ($written !== null) {
+            $card->setExhausted(!$written);
+        }
 
         $game->player($seatIndex)->base->add($card);
 
