@@ -334,6 +334,54 @@ cartes qu'aucune main ne tient : un Battlefield, une Legend (107.4.d), un **toke
 jamais passer par une main — le montage les a posés —, donc le garde n'est pas
 `RiftboundPlayableCards` mais `RiftboundEffectCompiler::listeners()`.
 
+<a id="letat-dun-objet"></a>
+**UN ÉTAT BINAIRE DU PLATEAU EST UN CRITÈRE, sur une cible comme sur une existence** (task-76).
+`TargetRequirement` porte `state: ?TargetState` — un vocabulaire fermé à **deux** valeurs,
+`is_stunned` (423.1.a) et `is_exhausted` (414.1), les seuls prédicats nommés que le plateau
+**stocke** et qu'aucune couche de la 477 ne recalcule. Il est lu par **deux** sites : la candidate
+d'un ciblage (`RiftboundTargetView::admits()`, en dernier — c'est son seul critère qui interroge ce
+que la PARTIE a écrit) et une condition d'**existence** (`UnitExists`, qui balaie le Board avec le
+même `TargetRequirement`).
+
+**Une existence ne passe PAS par la vue de ciblage**, et c'est ce qui la garde juste : la vue
+vérifie le surcoût d'un `[Deflect]` (809.1.c), or une existence n'achète rien et ne désigne personne
+— en dépendre ferait répondre « *non* » à « *un adversaire contrôle-t-il une unité stunned ?* »
+faute de runes pour la cibler.
+
+**La grammaire est lue UNE fois pour trois familles de refus** (`ExistenceConditionShape`
+`#trois-appelants`) : un `conditional` d'effet, une passive et un modificateur de coût posent la
+même question et la nomment différemment, donc le lecteur rend le détail nu et chaque appelant le
+préfixe. Les trois voisins du vocabulaire — `is_buffed` (704), `is_empowered` (441), `is_token`
+(179) — ont d'autres lecteurs déjà écrits, n'occupent aucun filtre de cible, et restent refusés
+**par leur nom**.
+
+**Le SUJET d'un déclenchement ne le lit pas**, et le motif n'est pas un manque de code : la 124.1
+fait tomber `stunned` au changement de zone, donc une unité tuée arrive au Trash **sans** son
+statut et le *look-back* de la 808.1.d.3 n'a rien à lire. Son unique occupant (`Solari Shrine`)
+bute de toute façon plus haut, sur `unsupported_trigger:filter.controller`.
+
+<a id="la-permission-retiree"></a>
+**UN EFFET PEUT RETIRER UN DROIT, et c'est la TROISIÈME sorte d'`ActiveEffect`** (schéma 1.36,
+[ADR 0049](../docs/adr/0049-schema-1-36-la-permission-retiree.md)) : « *They can't move it this
+turn* » pose `permission: move`, à côté de l'arithmétique (477.3) et du mot-clef accordé (477.2).
+
+**Elle n'interdit que le Standard Move**, et la règle le dit depuis l'autre bout — la 810.1.c.1
+précise qu'un `[Ganking]` « *does not restrict or remove options from the Unit's Standard Move* » :
+les deux parlent de la liste de la **144**, donc les deux se lisent au même endroit
+(`StandardMove::destinations()`). Un Move par **effet** (449) reste possible, la carte disant
+« *THEY can't move it* » — le joueur (420.2.a) —, donc `destinationsByInstruction()` ne la lit pas.
+
+**Elle expire à la 317.2.c et jamais au 3d de la 423.1.a.2** : la même carte pose aussi un Stun, les
+deux durent le tour, et ce sont deux règles. **Elle n'entre dans aucune somme** — son `amount` vaut
+`0` et toute autre valeur lève, la stance d'un mot-clef redondant (810.2) — et les deux boucles de
+mot-clef du résolveur l'ignorent **par construction**, comparant un `keyword` non nul.
+
+**Une seule permission est lisible**, mesurée : 7 nœuds `restrict_permission` d'effet au corpus,
+`move` est le seul de son espèce. Les six autres (`play_cards`, `play_spells`, `be_countered`,
+`activate_this_ability` ×2, `chosen_by_enemy_spells`) gardent leur refus **par leur nom**
+(`modifier:permission:{id}`), et les **20 passives** de la 756 (« *can't be chosen* ») restent hors
+périmètre — autre règle, autre durée, autre lecteur.
+
 <a id="la-seule-unite-gear"></a>
 **UNE carte du corpus est `unit` ET `gear`** — `Patched Porobot` (ven-058-166), mesurée avant
 d'écrire une ligne : 1 sur 1 180. Les deux règles qui la concernent disent « *Non-Unit Gear* »

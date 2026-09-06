@@ -39,11 +39,20 @@ use App\Plugin\Riftbound\Game\Play\TargetRequirement;
  * <a id="ce-quil-ne-lit-pas"></a>
  * ## Trois champs de la contrainte sont IGNORÉS ICI, et le compilateur les refuse en amont
  *
- * `tag` (150.2) demande le corpus, `onChain` (355.9.a.2) balaierait la Chain et non le Board, et
- * `atSourceLocation` (359.3.f.1) a besoin d'un sujet que ce prédicat ne reçoit pas toujours. Aucun
- * n'est lu ici — et aucun n'arrive : `RiftboundEffectCompiler::existenceStatePredicate()` refuse par
- * son nom toute forme qui en porterait un. Les ignorer **et** les laisser passer aurait été le
- * « silencieusement faux » que ce moteur refuse partout.
+ * `tag` (150.2) demande le corpus et `onChain` (355.9.a.2) balaierait la Chain et non le Board.
+ * Aucun des deux n'est lu ici — et aucun n'arrive : {@see
+ * \App\Plugin\Riftbound\Service\GameSetup\ExistenceConditionShape} refuse par son nom toute
+ * forme qui en porterait un. Les ignorer **et** les laisser passer aurait été le « silencieusement
+ * faux » que ce moteur refuse partout.
+ *
+ * <a id="ici"></a>
+ * ## Le TROISIÈME, lui, est lu — et il a besoin d'un sujet
+ *
+ * `atSourceLocation` (359.3.f.1) borne la population à la Location de la **source** — le « *here* »
+ * de `Kennen, Keeper of Balance` (« *While there's a stunned enemy unit **here**…* »). C'est le seul
+ * champ de la contrainte dont la réponse dépende du `$subject`, et c'est ce qui fait qu'un `null`
+ * n'y est pas neutre : sans référent, « au même endroit que quoi ? » n'a pas de réponse vraie, donc
+ * le prédicat rend `false` — la stance d'{@see UnitIsAlone} `#sans-sujet`.
  */
 final readonly class UnitExists implements BoardPredicate
 {
@@ -80,15 +89,30 @@ final readonly class UnitExists implements BoardPredicate
      * « *friendly* » se lisent relativement à lui sans qu'aucune signature change — la lecture que
      * `PlayerXpAtLeast` a déjà posée pour la 824.1.b.
      *
-     * **Le sujet n'est PAS lu du tout**, et c'est ce qui distingue ce prédicat d'{@see UnitIsAlone} :
-     * une existence porte sur une **population** et non sur un objet lié, donc un `null` n'y est pas
-     * l'aveu de la 359.3.e.14.a — il n'y a aucune instruction antérieure dont la cible aurait pu
-     * disparaître. Le paramètre reste à la signature parce que {@see BoardPredicate} le pose pour
-     * toutes les implémentations, et l'ignorer ici est la réponse plutôt qu'un oubli.
+     * **Le sujet n'est lu QUE sous « *here* »** (`#ici`), et c'est ce qui distingue ce prédicat
+     * d'{@see UnitIsAlone} : une existence porte sur une **population** et non sur un objet lié,
+     * donc un `null` n'y est pas l'aveu de la 359.3.e.14.a — il n'y a aucune instruction antérieure
+     * dont la cible aurait pu disparaître. Sans restriction de Location, il ne sert donc à rien.
      */
     public function isSatisfiedBy(Boardgame $game, int $seatIndex, ?string $subject): bool
     {
+        $here = null;
+
+        if ($this->requirement->atSourceLocation) {
+            $here = $subject === null ? null : $game->locationOf($subject);
+
+            if ($here === null) {
+                // 141.1.a.1 — un objet hors du Board n'a aucune Location, donc « au même endroit
+                // que lui » n'a pas de réponse vraie (`#ici`).
+                return false;
+            }
+        }
+
         foreach ($this->candidates($game) as $candidate) {
+            if ($here !== null && $game->locationOf($candidate->instanceId) !== $here) {
+                continue;
+            }
+
             if ($this->admits($candidate, $seatIndex)) {
                 return true;
             }

@@ -7,6 +7,7 @@ namespace App\Plugin\Riftbound\Service\GameSetup;
 use App\Plugin\Riftbound\Game\Effect\Condition\BoardPredicate;
 use App\Plugin\Riftbound\Game\Effect\Condition\SourceIsAtABattlefield;
 use App\Plugin\Riftbound\Game\Effect\Condition\SourceIsInShowdown;
+use App\Plugin\Riftbound\Game\Layers\PrintedCharacteristics;
 use App\Plugin\Riftbound\Game\Play\CostDirection;
 use App\Plugin\Riftbound\Game\Play\CostModifier;
 use App\Plugin\Riftbound\Game\Play\TargetController;
@@ -79,9 +80,9 @@ final class CostModifierShape
      *
      * @throws EffectNotCompilable
      */
-    public static function modifiersIn(array $ability): array
+    public static function modifiersIn(array $ability, PrintedCharacteristics $printed): array
     {
-        $condition = self::predicateFor($ability['condition'] ?? null);
+        $condition = self::predicateFor($ability['condition'] ?? null, $printed);
         $modifiers = [];
 
         foreach (self::stepsOf($ability) as $step) {
@@ -373,7 +374,7 @@ final class CostModifierShape
      *
      * @throws EffectNotCompilable
      */
-    private static function predicateFor(mixed $condition): ?BoardPredicate
+    private static function predicateFor(mixed $condition, PrintedCharacteristics $printed): ?BoardPredicate
     {
         if ($condition === null) {
             return null;
@@ -385,6 +386,25 @@ final class CostModifierShape
         // même, d'où le `return` avant le contrôle de `of.reference.role`.
         if (XpConditionShape::isXpCondition($condition)) {
             return XpConditionShape::predicateFor($condition, self::PREFIX.':condition:xp:');
+        }
+
+        // <a id="lexistence-est-lue-avant-le-nom"></a>
+        // 423.1.a / 414.1 — « *If an opponent controls a stunned unit, I cost 2 less* » (`Monch`,
+        // unl-035-219). Comme l'XP juste au-dessus, elle passe AVANT le contrôle de `of.reference`
+        // et pour la même raison : les trois conditions nommées plus bas (`SourceIsAtABattlefield`
+        // et ses deux voisines) interrogent la **SOURCE**, celle-ci interroge le **Board** — deux
+        // sujets, et non deux écritures du même.
+        //
+        // **C'est licite pour un COÛT**, ce qui mérite un mot : la 356.4.a nomme « *the card being
+        // played* » comme l'une des sources de remise, et `CostModifier` `#derive-jamais-stocke`
+        // fait relire toute remise **au moment du coût** — donc une condition qui regarde le
+        // plateau y est évaluée quand la question se pose, jamais figée à la compilation.
+        if (ExistenceConditionShape::carriesAState(is_array($condition) ? $condition : null)) {
+            try {
+                return ExistenceConditionShape::read(is_array($condition) ? $condition : [], $printed);
+            } catch (UnreadableExistence $refusal) {
+                throw self::refuse('condition:existence:'.$refusal->detail);
+            }
         }
 
         if (!is_array($condition) || ($condition['kind'] ?? null) !== 'named') {

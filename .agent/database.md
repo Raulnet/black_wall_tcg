@@ -487,10 +487,11 @@ se justifie à chaque fois dans le docblock de la constante, pas ici. Trois règ
 - **on ne stocke que ce que rien ne redérive.** Une caractéristique se dérive, un état se stocke,
   et « être Top-Most » ou l'état Open/Closed d'un tour ne sont écrits nulle part ;
 - **la relecture LÈVE sur une valeur inconnue** (`SuspensionStage::from()`, `AbilitySection::from()`,
-  `GrantableKeywords::from()`, `TriggeredKeyword::from()`, `AlternatePlayCost::from()`) : un snapshot
-  écrit par un moteur plus récent n'est jamais lu à moitié.
+  `GrantableKeywords::from()`, `TriggeredKeyword::from()`, `AlternatePlayCost::from()`,
+  `RestrictedPermission::from()`) : un snapshot écrit par un moteur plus récent n'est jamais lu à
+  moitié.
 
-**La dernière est la 1.35.** Chaque ligne dit ce qu'un payload de la version PRÉCÉDENTE signifie —
+**La dernière est la 1.36.** Chaque ligne dit ce qu'un payload de la version PRÉCÉDENTE signifie —
 jamais ce qui lui manque —, et son ADR porte le raisonnement mot pour mot.
 
 | Version | Date | Task | Ce qu'un payload de la version précédente signifie | ADR |
@@ -520,3 +521,4 @@ jamais ce qui lui manque —, et son ADR porte le raisonnement mot pour mot.
 | **1.33** | 2026-09-05 | task-70 | aucune unité n'est **Stunned** — `CardInstance` gagne `stunned` (423.1.a, un « *binary state* » que rien ne redérive). Ce n'est PAS une couche de la 477 : la 423.1.c garde la Might « *full* » pour mourir, donc le statut retire une contribution à la **somme** de la 465.2.a/b et jamais la valeur | [0045](../docs/adr/0045-schema-1-33-stunned.md) |
 | **1.34** | 2026-09-05 | task-73 | tout arrêt est une résolution, un coût de base, une cible, un coût optionnel, un mode ou une prédiction — `suspended.stage` gagne `"location"` (449.1), le SEPTIÈME arrêt et le troisième qui suspend une résolution. C'est lui qui décide **quel énumérateur** répond ; rien de la destination n'est stocké, les cases légales se relisant du Board (446.1) à chaque question | [0046](../docs/adr/0046-schema-1-34-location-en-resolution.md) |
 | **1.35** | 2026-09-06 | task-75 | **aucun événement ne s'est produit ce tour** — `Boardgame` gagne `turnLedger`, la liste ordonnée des faits du tour courant (383.1.b, « *the [Nth] time … each turn* »), appendue au seul site d'émission et vidée là où `scoredThisTurn` l'est. Il se **stocke** parce que rien ne le redérive, et ce n'est **pas** l'`events[]` que §12.12 interdit : il ne porte qu'un tour, il n'est servi à aucun navigateur, et c'est un compteur de règle. Un compte y est une **question** et jamais un champ, donc un lecteur de plus ne fait pas monter la version | [0048](../docs/adr/0048-schema-1-35-le-registre-du-tour.md) |
+| **1.36** | 2026-09-06 | task-76 | **aucune unité n'est interdite de Move** — `activeEffects[]` gagne `permission`, le droit qu'un effet RETIRE (144). C'est une **troisième sorte** d'effet actif à côté de l'arithmétique (477.3) et du mot-clef accordé (477.2), et la seule qui n'entre dans aucune somme : son unique lecteur est la liste du Standard Move. Elle expire à la **317.2.c** et jamais au 3d de la 423.1.a.2, alors que la même carte pose aussi un Stun — deux durées qui coïncident, deux règles distinctes | [0049](../docs/adr/0049-schema-1-36-la-permission-retiree.md) |

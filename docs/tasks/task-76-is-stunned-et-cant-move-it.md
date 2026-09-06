@@ -175,3 +175,126 @@ Coverage avant/après, somme close par carte (6 `is_stunned` + 4 `is_exhausted` 
 - `is_buffed` / `is_empowered` sur un filtre de cible — zéro occupant ;
 - une condition de passive autre qu'`existence` (`comparison`, `logical`) ;
 - le rendu (`.agent/plateau.md`), tout JS/CSS.
+
+---
+
+## Livrée — 2026-09-06, trois tranches
+
+| Tranche | Ce qui est écrit |
+|---|---|
+| **T1** | `TargetState` (`is_stunned` 423.1.a, `is_exhausted` 414.1) sur `TargetRequirement` ; lu par la **cible d'un effet** (`RiftboundTargetView::admits()`) et par une **existence** (`UnitExists`, un `BoardPredicate` qui balaie le Board avec le même `TargetRequirement`) |
+| **T2** | `RestrictedPermission::Move` (144) ; `ActiveEffect` gagne une **troisième sorte** (`permission`), schéma **1.36**, [ADR 0049](../adr/0049-schema-1-36-la-permission-retiree.md) ; lue par `StandardMove::destinations()` **seul** |
+| **T3** | `ExistenceConditionShape`, la grammaire lue **une fois pour trois familles de refus** ; câblée au `conditional` d'effet et au `cost_modifier` d'une passive (`Monch`) |
+
+## Mesures
+
+Toutes rejouées dans le conteneur de l'agent (`COMPOSE_PROJECT_NAME=t76agent`), corpus et artefacts
+régénérés avant la première.
+
+### Couverture — `make effects-coverage`
+
+| | jouables avec effet | exécutables sans effet | refusées |
+|---|---|---|---|
+| **entrée** | 46 | 234 | 900 |
+| **après T1** | 46 | **238** | **896** |
+| **après T2** | 46 | 238 | 896 |
+| **après T3** | 46 | 238 | 896 |
+
+**Les quatre cartes sont exactement les porteuses d'`is_exhausted` sur un filtre de cible** —
+`Voidreaver` ×3 (unl-201-219, unl-236-219, unl-236-star-219) sur un `move`, `Arena Bar`
+(ogn-124-298) sur un `buff`. `targeting_effect` passe de **83 à 79** cartes.
+
+**T2 et T3 ne déplacent aucune carte, et c'est le résultat mesuré** — voir « Trois écarts » plus bas.
+
+### Sommes closes par carte
+
+| Famille | Entrée | Sortie |
+|---|---|---|
+| `targeting_effect:move:filter:namedConditions:is_exhausted` | 3 (sole) | **0** |
+| `targeting_effect:buff:filter:namedConditions:is_exhausted` | 1 (sole) | **0** |
+| `unsupported_node:modifier:operation:restrict_permission` | 6 (sole), **opaque** | **0** — éclaté en six refus nommés |
+| `unsupported_ability:static:cost_modifier:condition:existence` | 4 first / 3 sole / **1 shared** | 3 first / 3 sole / **0 shared** |
+| `unsupported_ability:static:condition:existence` | 3 sole / 2 shared | inchangé |
+
+Les six refus nés de l'éclatement : `modifier:permission:activate_this_ability` (×2 — `Hungry Wolf`,
+`Xerath, Freed`), `:play_cards` (`Brynhir Thundersong`), `:play_spells` (`Lilting Lullaby`),
+`:be_countered` (`Decree of Rage`), `:chosen_by_enemy_spells` (`Twilight Shroud`).
+
+### Les six cartes du cadrage, motif RELEVÉ
+
+Le tableau du cadrage était **déduit des lecteurs** ; le relevé le corrige sur trois lignes.
+
+| Carte | Motif annoncé | Motif MESURÉ | Entre-t-elle ? |
+|---|---|---|---|
+| `Kennen, Keeper of Balance` (ven-135-166) | `static:condition:existence` | **`trigger_subject_unknown`** (ab. 1, `unrecorded/any`) — et sa passive est en portée `self`, exclue par `PassiveAbility` `#pas-la-portee-self` | non, **deux** obstacles |
+| `Leona, Zealot` (ogn-079-298) | `static:target:filter:namedConditions` | **`unsupported_ability:replacement`** (ab. 0) — et son `−8 [M]` porte un `amount: range` (le plancher) | non, hors périmètre ×2 |
+| `Monch` (unl-035-219) | `static:cost_modifier:condition:existence` | exact, mais **partagé** avec une `replacement` (« *enter ready* », ab. 1) | non — sa condition compile désormais, sa seconde capacité non |
+| `Solari Shrine` (ogn-072-298) | `unsupported_trigger: filter.namedConditions` | **`unsupported_trigger:filter.controller`** | non — **task-80** |
+| `Vex, Apathetic` (unl-150-219) | `modifier:restrict_permission` | **`unsupported_trigger:condition`** (`named:is_at_battlefield` sur une déclenchée) | non — au-dessus du modifier |
+| `Solari Chief` (ogn-225-298) | — | `unsupported_node:conditional:named:is_stunned` (une condition **nommée**, pas une existence) | non |
+
+<a id="cpu-76"></a>
+### La remesure CPU contre CPU
+
+`riftbound:game:measure --runs=30`, graines 1..30, `deck_plan` des deux côtés.
+
+| Paire | Avant (main, `01193f3e`) | Après | Écart |
+|---|---|---|---|
+| `Lux Proving Grounds` / `Garen Proving Grounds` | 24-6, 12 645 pas | **24-6, 12 645 pas** | **aucun**, graine par graine |
+| `Vex Champion Deck` / `Zed Champion Deck` | 15-15, 9 386 pas, 244 cartes jouées, 310 résolutions | **identique aux quatre chiffres** | **aucun** |
+
+**La seconde a été mesurée sur les DEUX arbres plutôt que déduite**, parce que la task-70 publiait
+`18-12` pour cette paire et que quatre tranches (71 → 75) se sont intercalées : la remesure de main
+donne `15-15`, donc **le déplacement n'appartient pas à cette task**.
+
+**Les trois chiffres que le cadrage demandait valent ZÉRO, avec leur cause** : aucun `unit_stunned`
+émis, `Vex, Apathetic` **jamais jouée** (refusée sur son déclenchement), et **zéro `move:` en moins**
+dans les `alternatives` adverses. La table « effet résolu » de la paire Vex ne porte ni `stun` ni
+`restrict_permission` : **aucun chemin écrit par cette task n'est exercé** par une partie du corpus.
+
+**Le plan de `Vex Champion Deck` reste donc non confronté sur son propre événement**, comme après la
+task-70 — et pour la même raison, une carte en amont.
+
+## Trois écarts au cadrage, nommés
+
+1. **Le lecteur (b) de T1 — le SUJET d'un déclenchement — n'est pas écrit.** Son unique occupant
+   (`Solari Shrine`) bute sur `filter.controller`, explicitement rendu à la task-80. Et le
+   *look-back* n'aurait rien pu lire : la **124.1** fait tomber `stunned` au changement de zone, donc
+   une unité tuée arrive au Trash sans son statut — lire l'état *avant* demanderait une charge utile
+   d'`EmittedEvent` que rien ne porte (la famille F de la task-71).
+2. **`PassiveAbility` n'accepte pas `condition: {kind: existence}`**, contrairement à la lettre du
+   ⚖️ n°3. Mesuré : la passive de `Kennen` est en portée **`self`** (« *I have +2 [M]* »), que
+   `targetOf()` refuse sous `target:self` pour un motif déjà écrit et mesuré sur 14 nœuds
+   (`#pas-la-portee-self`). Écrire la condition l'aurait placée derrière un mur antérieur ; ouvrir
+   la portée `self` est le chantier de la task-43, pas de celle-ci. La grammaire, elle, **est**
+   écrite et partagée (`ExistenceConditionShape`) : y brancher `PassiveAbility` sera une ligne le
+   jour où la portée s'ouvrira.
+3. **Aucune des six cartes dont une condition d'existence est le SEUL obstacle ne porte d'état** —
+   quatre sont un `determiner: self`, une un `is_at_my_battlefield` seul, une un `at_least` sur des
+   runes. Le lecteur d'existence est donc écrit **sans occupant** aujourd'hui, ce que son docblock
+   dit (`ExistenceConditionShape` `#zero-occupant`) plutôt que de le laisser deviner.
+
+## Hors périmètre — tenu
+
+Les 20 passives `static:operation:restrict_permission` (756), le plancher de `Leona` (une `amount:
+range` sur une carte par ailleurs refusée sur sa `replacement`), `is_buffed` / `is_empowered` /
+`is_token` sur un filtre de cible (zéro occupant, refusés par leur nom), une condition de passive
+autre qu'`existence`, et **tout le rendu** — zéro ligne de JS, zéro ligne de CSS.
+
+## Journal des .agent
+
+- `.agent/database.md` — schéma **1.36** dans la table des versions, `RestrictedPermission::from()`
+  dans la liste des relectures qui LÈVENT ;
+- `.agent/moteur.md` — deux entrées sous « Ce que l'OFFRE porte » : `#letat-dun-objet` (le prédicat
+  d'état et ses deux lecteurs, plus le motif du troisième) et `#la-permission-retiree` ;
+- `.agent/plateau.md#unite-blessee` — une **septième** ligne, la seule dont la donnée elle-même ne
+  voyage pas : ce que l'écran voit est l'absence du geste ;
+- `docs/adr/0049-schema-1-36-la-permission-retiree.md`, index régénéré (`make adr-index`, 50 ADR).
+
+## Tests
+
+`make test` : **2 597 → 2 640** (52 152 → 52 299 assertions). Trois fichiers neufs (`UnitExistsTest`,
+`ExistenceConditionShapeTest`, plus les tranches ajoutées à `StandardMoveTest` et
+`RiftboundEffectCompilerTest`), et **deux gardes « refusés » devenus des gardes « appliqués »**
+plutôt que supprimés — la ligne `Arena Bar` de `#buff-sans-carte` et le témoin d'`#ici-nomme`, qui
+change de prédicat (`is_buffed`) au lieu de disparaître.

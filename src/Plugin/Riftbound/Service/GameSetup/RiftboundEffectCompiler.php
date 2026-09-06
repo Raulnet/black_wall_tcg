@@ -1457,7 +1457,7 @@ final readonly class RiftboundEffectCompiler
                 // passives : `CostResolver` relit l'artefact à chaque calcul de coût (131.4,
                 // {@see CostModifier} `#derive-jamais-stocke`), et garder le résultat en ferait
                 // une seconde source à tenir d'accord.
-                CostModifierShape::modifiersIn($ability);
+                CostModifierShape::modifiersIn($ability, $this->printed);
 
                 return null;
             }
@@ -3974,8 +3974,8 @@ final readonly class RiftboundEffectCompiler
         // 423.1.a / 414.1 — un ETAT binaire se lit desormais, et il se lit AVANT le refus groupe :
         // c'est le seul `namedConditions` qu'un plateau sache trancher sans corpus ni compteur
         // ({@see UnitExists} `#le-meme-requirement`). Tout autre predicat garde son refus par son nom.
-        if ($this->namedState($filter) !== null) {
-            return $this->existenceStatePredicate($condition, $target, $filter);
+        if (ExistenceConditionShape::carriesAState($condition)) {
+            return $this->existenceStatePredicate($condition);
         }
 
         foreach (['tags', 'lacksTags', 'namedConditions', 'lacksNamedConditions', 'hasKeywordIds', 'statComparisons'] as $field) {
@@ -4070,157 +4070,24 @@ final readonly class RiftboundEffectCompiler
     }
 
     /**
-     * L'unique {@see TargetState} d'un filtre, ou `null` si aucun `namedConditions` n'en nomme un.
-     *
-     * Elle ne LEVE pas : un filtre qui porte `is_buffed` doit continuer vers le refus groupe, qui le
-     * nomme deja. Ce qui decide ici est « ce predicat a-t-il un lecteur », pas « est-il valide ».
-     *
-     * @param array<string, mixed> $filter
-     */
-    private function namedState(array $filter): ?TargetState
-    {
-        $conditions = is_array($filter['namedConditions'] ?? null) ? $filter['namedConditions'] : [];
-
-        foreach ($conditions as $condition) {
-            if (is_string($condition) && TargetState::tryFrom($condition) !== null) {
-                return TargetState::from($condition);
-            }
-        }
-
-        return null;
-    }
-
-    /**
      * <a id="existence-detat"></a>
-     * **423.1.a / 414.1** — « *if an opponent controls a stunned unit* » : une population decrite
-     * par un {@see TargetRequirement}, evaluee par {@see UnitExists}.
-     *
-     * **La forme est BORNEE a ce que le predicat sait reellement lire**, et chaque borne ecartee est
-     * refusee par son nom plutot qu'ignoree :
-     *
-     * | Refus | Ce qu'il constate |
-     * |---|---|
-     * | `existence:state:negated` | « *no stunned unit* » — une **absence**, que la 740.2.a compte et qu'aucune carte n'ecrit sous cette forme |
-     * | `existence:state:count` | un `each`, donc un NOMBRE et non une presence (355.13) |
-     * | `existence:state:zone:{id}` | une zone nommee : {@see UnitExists} balaie le **Board** et rien d'autre |
-     * | `existence:state:{predicat}` | un second `namedConditions` — `is_at_my_battlefield` (359.3.f.1) demande la Location de la SOURCE, que ce predicat ne recoit pas |
-     * | `existence:state:filter:{champ}` | un `tag`, un `excludes`, une comparaison de statistique — tous refuses ailleurs pour les memes raisons |
+     * **423.1.a / 414.1** — « *if an opponent controls a stunned unit* » : la forme est lue par
+     * {@see ExistenceConditionShape}, partagée avec les deux autres appelants de la même grammaire
+     * (`#trois-appelants`), et ce qu'elle refuse est **renommé** sous la famille de ce compilateur.
      *
      * @param array<string, mixed> $condition
-     * @param array<string, mixed> $target
-     * @param array<string, mixed> $filter
      *
      * @return array{BoardPredicate, int|null}
      *
      * @throws EffectNotCompilable
      */
-    private function existenceStatePredicate(array $condition, array $target, array $filter): array
+    private function existenceStatePredicate(array $condition): array
     {
-        if (($condition['negated'] ?? null) === true) {
-            throw $this->existenceRefusal('state:negated');
+        try {
+            return [ExistenceConditionShape::read($condition, $this->printed), null];
+        } catch (UnreadableExistence $refusal) {
+            throw $this->existenceRefusal($refusal->detail);
         }
-
-        if (($target['determiner'] ?? null) !== 'a') {
-            throw $this->existenceRefusal('state:count');
-        }
-
-        if (($target['zone'] ?? null) !== null) {
-            $zone = is_array($target['zone']) ? ($target['zone']['zoneId'] ?? null) : null;
-
-            throw $this->existenceRefusal('state:zone:' . (is_string($zone) ? $zone : 'malformed'));
-        }
-
-        $this->assertExistenceFilterIsBare($filter);
-
-        return [
-            new UnitExists(
-                new TargetRequirement(
-                    $this->existenceTypes($filter),
-                    $this->existenceController($filter),
-                    state: $this->namedState($filter),
-                ),
-                $this->printed,
-            ),
-            null,
-        ];
-    }
-
-    /**
-     * Les champs qu'une population d'existence n'a pas le droit de porter (`#existence-detat`).
-     *
-     * @param array<string, mixed> $filter
-     *
-     * @throws EffectNotCompilable
-     */
-    private function assertExistenceFilterIsBare(array $filter): void
-    {
-        foreach (['tags', 'lacksTags', 'lacksNamedConditions', 'hasKeywordIds', 'statComparisons', 'excludes'] as $field) {
-            $value = $filter[$field] ?? null;
-
-            if ($value !== null && $value !== []) {
-                throw $this->existenceRefusal('state:filter:' . $field);
-            }
-        }
-
-        // Un seul etat par population, la stance de `targetState()` : deux predicats demanderaient
-        // de dire si le « et » conjoint ou alterne, ce que le corpus n'ecrit nulle part.
-        $state = $this->namedState($filter);
-        $conditions = is_array($filter['namedConditions'] ?? null) ? $filter['namedConditions'] : [];
-
-        foreach ($conditions as $named) {
-            if ($named !== $state?->value) {
-                throw $this->existenceRefusal('state:' . (is_string($named) ? $named : 'malformed'));
-            }
-        }
-    }
-
-    /**
-     * Les classifications d'une population d'existence — la 355.9.a lue hors ciblage.
-     *
-     * @param array<string, mixed> $filter
-     *
-     * @return non-empty-list<string>
-     *
-     * @throws EffectNotCompilable
-     */
-    private function existenceTypes(array $filter): array
-    {
-        $types = array_values(array_map(
-            strval(...),
-            is_array($filter['cardTypeIds'] ?? null) ? $filter['cardTypeIds'] : [],
-        ));
-
-        if ($types === []) {
-            // Sans type, « *un objet stunned* » ne dit pas QUOI chercher — et seule une Unit peut
-            // porter l'un des deux etats (423.1.a, 414.1), donc le supposer serait l'ecrire.
-            throw $this->existenceRefusal('state:filter:no_type');
-        }
-
-        return $types;
-    }
-
-    /**
-     * `enemy` / `friendly` relatifs au controleur de l'item (740.1.a), ou aucun.
-     *
-     * @param array<string, mixed> $filter
-     *
-     * @throws EffectNotCompilable
-     */
-    private function existenceController(array $filter): ?TargetController
-    {
-        $raw = $filter['controller'] ?? null;
-
-        if ($raw === null) {
-            return null;
-        }
-
-        $controller = is_string($raw) ? TargetController::tryFrom($raw) : null;
-
-        if ($controller === null) {
-            throw $this->existenceRefusal('state:controller:' . (is_string($raw) ? $raw : 'malformed'));
-        }
-
-        return $controller;
     }
 
     /** Un refus d'`existence` qui NOMME la forme (`#existence-par-forme`). */

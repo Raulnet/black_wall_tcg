@@ -426,7 +426,7 @@ final class RiftboundPrintedCharacteristics implements PrintedCharacteristics
             }
 
             try {
-                $modifiers = [...$modifiers, ...CostModifierShape::modifiersIn($ability)];
+                $modifiers = [...$modifiers, ...CostModifierShape::modifiersIn($ability, $this)];
             } catch (EffectNotCompilable) {
                 return [];
             }
