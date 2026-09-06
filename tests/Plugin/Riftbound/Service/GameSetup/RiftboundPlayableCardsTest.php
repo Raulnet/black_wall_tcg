@@ -670,11 +670,17 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         'ogn-185-298',
         'ogn-191-298', 'ogn-197-298', 'ogn-197a-298', 'ogn-210-298', 'ogn-215-298', 'ogn-219-298', 'ogs-006-024',
         'sfd-007-221', 'sfd-008-221', 'sfd-009-221', 'sfd-016-221', 'sfd-020-221', 'sfd-020a-221', 'sfd-030-221',
-        'sfd-033-221', 'sfd-037-221', 'sfd-042-221', 'sfd-048-221', 'sfd-051-221', 'sfd-063-221', 'sfd-064-221',
+        'sfd-033-221', 'sfd-037-221', 'sfd-042-221', 'sfd-048-221', 'sfd-051-221',
+        // **355.8 (task-87)** — les cinq `Irelia, Fervent` : « *When you choose or ready me, give me
+        // +1 [M] this turn* ». `unit_readied` avait son émetteur (415) et `logic: or` son lecteur
+        // (383.2.a) ; il ne manquait que le cri de la 355.8, posé à la finalisation.
+        'sfd-057-221', 'sfd-057a-221',
+        'sfd-063-221', 'sfd-064-221',
         'sfd-069-221', 'sfd-072-221', 'sfd-073-221', 'sfd-086-221', 'sfd-087-221', 'sfd-092-221', 'sfd-095-221',
         'sfd-096-221', 'sfd-099-221', 'sfd-100-221', 'sfd-102-221', 'sfd-108-221', 'sfd-113-221', 'sfd-113a-221',
         'sfd-115-221', 'sfd-118-221', 'sfd-124-221', 'sfd-127-221', 'sfd-130-221', 'sfd-133-221', 'sfd-134-221',
-        'sfd-152-221', 'sfd-153-221', 'sfd-155-221', 'sfd-156-221', 'sfd-159-221', 'sfd-161-221', 'sfd-229-221',
+        'sfd-152-221', 'sfd-153-221', 'sfd-155-221', 'sfd-156-221', 'sfd-159-221', 'sfd-161-221',
+        'sfd-225-221', 'sfd-225-star-221', 'sfd-229-221',
         'unl-001-219', 'unl-002-219', 'unl-003-219', 'unl-006-219', 'unl-011-219', 'unl-019-219',
         // 383.3.a.3 (task-83) — Hallowed Tomb : « *you may return a friendly unit from a battlefield
         // to your base* ». Le « you may » NU compile en pas MARQUÉ, donc sa cible est choisie à la
@@ -692,7 +698,8 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         'ven-014-166', 'ven-016-166', 'ven-019-166', 'ven-019a-166', 'ven-026-166', 'ven-027-166', 'ven-028-166',
         'ven-043-166', 'ven-047-166', 'ven-048-166', 'ven-049-166', 'ven-056-166', 'ven-057-166', 'ven-058-166',
         'ven-064-166', 'ven-071-166', 'ven-073-166', 'ven-084-166', 'ven-084a-166', 'ven-093-166', 'ven-094-166',
-        'ven-118-166', 'ven-122-166', 'ven-123-166', 'ven-128-166', 'ven-176-166', 'ven-sp1-006',
+        'ven-118-166', 'ven-122-166', 'ven-123-166', 'ven-128-166', 'ven-174-166', 'ven-176-166',
+        'ven-sp1-006',
     ];
 
     /**
@@ -790,11 +797,17 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         'ogn-197-298', 'ogn-197a-298', 'ogn-210-298', 'ogn-215-298', 'ogn-219-298', 'ogs-003-024', 'ogs-006-024',
         'ogs-022-024', 'sfd-003-221', 'sfd-007-221', 'sfd-008-221', 'sfd-009-221', 'sfd-016-221', 'sfd-020-221',
         'sfd-020a-221', 'sfd-030-221', 'sfd-033-221', 'sfd-034-221', 'sfd-037-221', 'sfd-042-221', 'sfd-048-221',
-        'sfd-051-221', 'sfd-063-221', 'sfd-064-221', 'sfd-066-221', 'sfd-069-221', 'sfd-070-221', 'sfd-072-221',
+        'sfd-051-221',
+        // **355.8 (task-87)** — les cinq `Irelia, Fervent` : « *When you choose or ready me, give me
+        // +1 [M] this turn* ». `unit_readied` avait son émetteur (415) et `logic: or` son lecteur
+        // (383.2.a) ; il ne manquait que le cri de la 355.8, posé à la finalisation.
+        'sfd-057-221', 'sfd-057a-221',
+        'sfd-063-221', 'sfd-064-221', 'sfd-066-221', 'sfd-069-221', 'sfd-070-221', 'sfd-072-221',
         'sfd-073-221', 'sfd-086-221', 'sfd-087-221', 'sfd-092-221', 'sfd-095-221', 'sfd-096-221', 'sfd-099-221',
         'sfd-100-221', 'sfd-102-221', 'sfd-108-221', 'sfd-113-221', 'sfd-113a-221', 'sfd-115-221', 'sfd-118-221',
         'sfd-124-221', 'sfd-127-221', 'sfd-130-221', 'sfd-133-221', 'sfd-134-221', 'sfd-152-221', 'sfd-153-221',
-        'sfd-155-221', 'sfd-156-221', 'sfd-159-221', 'sfd-161-221', 'sfd-229-221',
+        'sfd-155-221', 'sfd-156-221', 'sfd-159-221', 'sfd-161-221',
+        'sfd-225-221', 'sfd-225-star-221', 'sfd-229-221',
         'unl-001-219', 'unl-002-219', 'unl-003-219',
         'unl-006-219', 'unl-009-219', 'unl-011-219', 'unl-019-219',
         // 383.3.a.3 (task-83) — Hallowed Tomb, comme dans la liste d'au-dessus : un « you may » NU
@@ -811,7 +824,7 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         'ven-028-166', 'ven-043-166', 'ven-047-166', 'ven-048-166', 'ven-049-166', 'ven-052-166', 'ven-056-166',
         'ven-057-166', 'ven-058-166', 'ven-064-166', 'ven-071-166', 'ven-073-166', 'ven-081-166', 'ven-084-166',
         'ven-084a-166', 'ven-093-166', 'ven-094-166', 'ven-118-166', 'ven-122-166', 'ven-123-166', 'ven-128-166',
-        'ven-176-166', 'ven-sp1-006',
+        'ven-174-166', 'ven-176-166', 'ven-sp1-006',
     ];
 
     /**
@@ -1734,6 +1747,9 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
             // lignes qui refusent l'enveloppe elle-même (`:suspends`).
             'targeting_effect:optional:choose' => 2,
             'targeting_effect:optional:deal_damage' => 2,
+            // **355.8 (task-87)** — les deux `Blade Dancer` : le cri de la 355.8 les fait
+            // tomber une couche plus bas, sur le « *you may exhaust me* » qu'elles enveloppent.
+            'targeting_effect:optional:exhaust' => 2,
             'targeting_effect:optional:kill' => 1,
             'targeting_effect:optional:move' => 3,
             'targeting_effect:optional:ready' => 2,
@@ -1765,7 +1781,7 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         // le premier (task-78) faisait disparaître un nœud, celui-ci fait entrer des CARTES : le
         // « you may » NU compile, donc les cinq cartes dont il était le seul obstacle sortent du
         // compte. `unl-021-219` entre en jouable ; les quatre autres en exécutables.
-        self::assertSame(44, $counted, 'la somme est CLOSE : 51 cartes avant la task-83, 44 après ses deux tranches');
+        self::assertSame(46, $counted, 'la somme est CLOSE : 44 après la task-83, 46 depuis que le cri de la 355.8 fait descendre les deux Blade Dancer (task-87)');
     }
 
     /**

@@ -1461,6 +1461,58 @@ final class RiftboundTriggerDetectorTest extends TestCase
     }
 
     /**
+     * <a id="blade-dancer"></a>
+     * **355.8 — « *When you choose a friendly unit, …* » part sur le cri de la finalisation**
+     * (task-87, `Blade Dancer` sfd-246-221 / sfd-195-221).
+     *
+     * L'objet CHOISI est la source du fait (`GameEvent::Chosen` `#un-cri-par-cible`), donc un sujet
+     * `filtered` le lit comme il lit une mort — le filtre `controller: friendly` étant résolu
+     * relativement à la source (740.1.a). Le miroir vaut autant : une unité **ennemie** choisie ne
+     * la fait pas partir, sans quoi la carte promettrait plus que son texte.
+     */
+    public function test_choosing_a_friendly_unit_fires_and_an_enemy_one_does_not(): void
+    {
+        $this->artifact('danseuse', $this->trigger('chosen', $this->byController(['unit'], 'friendly'), null, null));
+
+        foreach ([[0, true], [1, false]] as [$owner, $expected]) {
+            $board = $this->board();
+            $board->player(0)->base->add($this->instance('p0:danseuse', 'danseuse'));
+            $board->player($owner)->base->add(new CardInstance('cible', 'unite', $owner, $owner, ZoneId::Base));
+            // Le siège est celui qui CHOISIT — le contrôleur de l'item —, l'objet est la cible.
+            $board->emit(new EmittedEvent(GameEvent::Chosen, 0, 'cible'));
+
+            self::assertSame(
+                $expected,
+                $this->detector(['unite' => ['unit', 1]])->detect($board) !== [],
+                'contrôleur ' . $owner,
+            );
+        }
+    }
+
+    /**
+     * **« *When you choose … me* » (383.4.a) lit le MÊME cri par son autre bout** — `Irelia,
+     * Fervent` (sfd-057-221 et ses quatre jumelles), les cinq cartes que la task-87 a fait entrer.
+     *
+     * Elles écrivent `chosen | unit_readied` en `logic: or` : les deux moitiés ont désormais un
+     * émetteur, donc rien ne les refuse plus. Ce test tient la moitié neuve — un `chosen` qui vise
+     * une AUTRE unité ne la fait pas partir, ce que `subject.object: self` exige.
+     */
+    public function test_being_chosen_fires_a_self_subject_and_another_object_does_not(): void
+    {
+        $this->artifact('irelia', $this->trigger('chosen', $this->subject('self', 'any')));
+
+        $board = $this->board();
+        $board->player(0)->base->add($this->instance('p0:irelia', 'irelia'));
+
+        $board->emit(new EmittedEvent(GameEvent::Chosen, 0, 'p0:autre'));
+        self::assertSame([], $this->detector()->detect($board), 'rule 383.4.a');
+
+        $board->emit(new EmittedEvent(GameEvent::Chosen, 0, 'p0:irelia'));
+
+        self::assertCount(1, $this->detector()->detect($board), 'rule 355.8');
+    }
+
+    /**
      * @param list<string> $cardTypeIds
      *
      * @return array<string, mixed>

@@ -112,6 +112,32 @@ namespace App\Plugin\Riftbound\Game\Trigger;
  * (`.agent/moteur.md`, « Les zones qui écoutent »). Le compte des déclencheurs neutralisés ne bouge
  * donc pas d'un cran, et c'est un fait mesuré et non une prévision.
  *
+ * <a id="chosen-est-parti"></a>
+ * **⚠️ Et `chosen` est parti le 2026-09-06 (task-87, tranche 1)** — le **premier départ d'un
+ * `EngineFact`** de ce fichier, et il ne ressemble à aucun des précédents. Les onze autres
+ * attendaient un **geste** (un handler, une Game Action) ; celui-ci l'avait depuis la task-16 — la
+ * 355.8 fait choisir des cibles à chaque sort ciblé —, et ce qui manquait était le **cri**. C'est
+ * exactement ce que le verdict `EngineFact` disait : « *le fait se produit, rien ne peut
+ * l'empêcher, la carte reste refusée* ».
+ *
+ * **Il n'a donc REFERMÉ aucune carte** — il n'y avait rien à refermer, un `EngineFact` ne rendant
+ * jamais une capacité inerte (`EventProducer` `#grain`, cas 3) : les dix écoutantes étaient
+ * refusées avant, **cinq sont entrées** (les cinq Irelia, Fervent — `sfd-225-221`,
+ * `sfd-225-star-221`, `sfd-057-221`, `sfd-057a-221`, `ven-174-166`) et **cinq restent refusées sous
+ * le nom de leur obstacle suivant** (`targeting_effect` ×2, `unsupported_node` ×1,
+ * `unsupported_trigger_restriction: event_qualifier` ×1, `unsupported_trigger: role:any_player`
+ * ×1). Le compte des déclencheurs neutralisés ne bouge pas d'un cran, et tout cela est **mesuré** :
+ * 818 → 813 refusées, `docs/tasks/task-87-les-emetteurs-chosen-recycle-draw.md#mesures`.
+ *
+ * **Les cinq entrantes sont celles qui écoutent `chosen | unit_readied` en `logic: or`**, ce que la
+ * tranche a mesuré avant d'écrire une ligne plutôt que de le supposer : `or` a un lecteur
+ * (`RiftboundEffectCompiler` `#or-nest-pas-une-logique`, 383.2.a) et `unit_readied` un émetteur
+ * (`GameEvent::UnitReadied`, 415), donc il ne manquait que ce cri-ci.
+ *
+ * Ce que `GameEvent::Chosen` a dû trancher et que ce fichier ne portait pas est le **moment** :
+ * aucune règle ne date « chosen », donc c'est le moteur qui le date (`GameEvent::Chosen`
+ * `#a-la-finalisation`).
+ *
  * <a id="date"></a>
  * ## Chaque verdict est daté du moteur qui le porte
  *
@@ -182,14 +208,6 @@ enum UnemittedEvent: string
      * regarde le dessus d'un deck.
      */
     case CardSeenWhileLooking = 'card_seen_while_looking';
-
-    /**
-     * 355.7-355.10 — un Game Object est choisi comme cible.
-     *
-     * **Produit depuis la task-16** : le producteur de la 355.8 existe, sept sorts du corpus visent,
-     * et `RiftboundTargetChoice` fait le choix. Le fait se produit à chaque sort ciblé.
-     */
-    case Chosen = 'chosen';
 
     /** 413 — un joueur pioche. 413.2.a en fait une pioche par tour, sans que personne la demande. */
     case Draw = 'draw';
@@ -265,7 +283,6 @@ enum UnemittedEvent: string
             self::MightChanged => EventProducer::NoProducer,
 
             self::AbilityActivated,
-            self::Chosen,
             self::Draw,
             self::LeftBoard,
             self::Recycle => EventProducer::EngineFact,
@@ -280,7 +297,6 @@ enum UnemittedEvent: string
             self::Banish => '427',
             self::CardHidden => '421',
             self::CardSeenWhileLooking => '—',
-            self::Chosen => '355.8',
             self::Draw => '413',
             self::LeftBoard => '351.1',
             self::MightChanged => '710',

@@ -977,6 +977,49 @@ enum GameEvent: string
     case UnitReadied = 'unit_readied';
 
     /**
+     * 355.8 — un Game Object est **choisi** comme cible d'un sort ou d'une capacité.
+     *
+     * ```
+     * 355.8.   In order to put a spell or ability on the chain, valid choices must be made for all
+     *          targets.
+     * 809.1.c. … "cost an amount of Power equal to [Deflect Value] more to play as an additional
+     *          cost for each time they choose [me/this]."
+     * ```
+     *
+     * <a id="a-la-finalisation"></a>
+     * ## Il est crié à la FINALISATION, et pas au moment où le joueur désigne (⚖️ n°1, task-87)
+     *
+     * **Aucune règle ne DATE ce fait** — « chosen » est le participe de la 355.7-355.10, pas une
+     * Game Action numérotée comme le Conquer (469.1) ou le Reveal (424) —, donc c'est le moteur qui
+     * le date, et la 809.1.c est ce qui tranche : « *each time they choose* » y est un **coût
+     * additionnel**, payé à l'étape 3 (356.2). Un choix est donc un fait au moment où l'item est
+     * finalisé, c'est-à-dire là où la 358.1 vérifie que « *all chosen targets are legal* ».
+     *
+     * L'autre site possible était `RiftboundTargetChoice::record()`, où le choix se **pose**. Il est
+     * refusé pour une raison qui n'a rien d'esthétique : un item Pending peut être **repris**
+     * (444.2.a → 358.5, « *the actions taken in this process are undone* »), et le cri serait alors
+     * parti pour un choix défait — or rien dans ce moteur ne sait décrier un événement. Poser tard
+     * est ce qui rend l'annulation gratuite.
+     *
+     * <a id="un-cri-par-cible"></a>
+     * **UN cri par CIBLE RETENUE**, `sourceInstanceId` = l'objet choisi, `participants` = `[]`. La
+     * 809.1.c compte « *each time* », donc un sort qui désigne deux unités les choisit deux fois ;
+     * et l'objet est la **source** parce que c'est à lui que le fait arrive (383.4.a) — ce qui laisse
+     * « *when you choose a friendly unit* » (`subject.object: filtered`) et « *when I am chosen* »
+     * (`self`) entendre le même cri, chacun par son bout, comme `unit_readied` `#un-seul-point-de-passage`.
+     *
+     * **Le SIÈGE est le contrôleur de l'item** et jamais celui de l'objet : c'est *lui* qui choisit,
+     * et les quatre écoutantes du corpus disent « *when **you** choose* » (`reference.role:
+     * controller`). Une cible ennemie choisie par moi est donc bien mon fait.
+     *
+     * **Le point de passage est `ChainProcess::finalize()`**, qui sert les trois familles d'item —
+     * une carte (`PlayCard::complete()`), une capacité activée par le même chemin, et une
+     * **déclenchée** (`RiftboundPlayCardAction`, 383.3.b). Crier dans `complete()` aurait tu les
+     * cibles des déclenchées, qui ciblent depuis la task-40 (355.5.b).
+     */
+    case Chosen = 'chosen';
+
+    /**
      * 344 — un **Showdown** commence à un Battlefield contesté.
      *
      * ```
@@ -1069,6 +1112,7 @@ enum GameEvent: string
             self::EndingStepStarted => '317.1',
             self::MainPhaseStarted => '316.4',
             self::UnitReadied => '415',
+            self::Chosen => '355.8',
             self::ShowdownStarted => '344',
             self::CombatOpened => '464.1',
             self::CombatEnded => '466.7',

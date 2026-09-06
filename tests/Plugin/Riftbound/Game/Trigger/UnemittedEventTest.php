@@ -137,6 +137,24 @@ final class UnemittedEventTest extends TestCase
     }
 
     /**
+     * **`chosen` a CHANGÉ DE CÔTÉ le 2026-09-06 (task-87)** — et c'est le **premier départ d'un
+     * `EngineFact`** de cette table, ce qui en fait un voyage d'une autre nature que les deux
+     * ci-dessus.
+     *
+     * `move_completed` et `became_empowered` attendaient un **geste** ; celui-ci l'avait depuis la
+     * task-16 — la 355.8 fait choisir des cibles à chaque sort ciblé —, et ce qui manquait était le
+     * **cri**. Le sens du voyage est donc le seul fait qu'un test puisse tenir : les deux tests de
+     * partition ci-dessus restent verts par construction quand un identifiant migre, donc ils ne
+     * diraient rien d'un retour en arrière — qui refermerait les cinq Irelia, Fervent.
+     */
+    public function test_the_choice_is_emitted_and_no_longer_awaits_a_producer(): void
+    {
+        self::assertSame(GameEvent::Chosen, GameEvent::emitted('chosen'));
+        self::assertNull(UnemittedEvent::of('chosen'));
+        self::assertSame('355.8', GameEvent::Chosen->rule());
+    }
+
+    /**
      * **828.1.d — DIX cartes du corpus écoutent ce cri, et c'est ce qui distingue cet émetteur des
      * quatre précédents livrés sans auditeur.**
      *

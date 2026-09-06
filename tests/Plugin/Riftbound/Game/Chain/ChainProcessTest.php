@@ -11,6 +11,8 @@ use App\Plugin\Riftbound\Game\Chain\ChainItemKind;
 use App\Plugin\Riftbound\Game\Chain\ChainProcess;
 use App\Plugin\Riftbound\Game\Phase;
 use App\Plugin\Riftbound\Game\RefusalCode;
+use App\Plugin\Riftbound\Game\Trigger\EmittedEvent;
+use App\Plugin\Riftbound\Game\Trigger\GameEvent;
 use App\Plugin\Riftbound\Game\TurnState;
 use PHPUnit\Framework\TestCase;
 
@@ -144,6 +146,64 @@ final class ChainProcessTest extends TestCase
         $this->expectException(\LogicException::class);
 
         (new ChainProcess())->passPriority($game, $game->turnPlayerIndex());
+    }
+
+    /**
+     * **355.8 — finaliser fait de chaque cible retenue un FAIT** (task-87, `ChainProcess`
+     * `#le-choix-est-un-fait`).
+     *
+     * Trois choses à la fois, parce que ce sont les trois moitiés du ⚖️ n°1 :
+     *
+     * - **un cri par cible retenue** et pas un par item — la 809.1.c compte « *each time they
+     *   choose* », donc un sort qui désigne deux unités les choisit deux fois ;
+     * - **l'objet choisi en SOURCE** (383.4.a), ce qui laisse « *when I am chosen* » et « *when you
+     *   choose a friendly unit* » entendre le même cri chacun par son bout ;
+     * - **le contrôleur de l'item en siège** : c'est *lui* qui choisit, même quand la cible est
+     *   ennemie.
+     *
+     * Un choix qui n'est pas une cible (un mode, une case) ne crie pas : la clef seule le dit,
+     * et c'est pourquoi `chosenTargets()` filtre sur le préfixe plutôt que de rendre `choices`.
+     */
+    public function test_finalizing_shouts_one_choice_per_chosen_target(): void
+    {
+        $game = $this->gameWithAPendingSpellFrom(1);
+        $item = $game->chain()->items()[0];
+        $item->choose(ChainItem::TARGET_CHOICE_PREFIX . ':1', 'p0:enemy-unit');
+        $item->choose(ChainItem::TARGET_CHOICE_PREFIX . ':0', 'p1:friendly-unit');
+        $item->choose('mode:0', 2);
+
+        (new ChainProcess())->finalize($game);
+
+        $shouted = array_values(array_filter(
+            $game->turnLedger()->entries(),
+            static fn (EmittedEvent $fact): bool => $fact->event === GameEvent::Chosen,
+        ));
+
+        self::assertCount(2, $shouted, 'rule 809.1.c — « each time they choose »');
+        // L'ordre est celui des RANGS d'instruction et non celui où les clefs ont été posées.
+        self::assertSame('p1:friendly-unit', $shouted[0]->sourceInstanceId);
+        self::assertSame('p0:enemy-unit', $shouted[1]->sourceInstanceId);
+        self::assertSame([1, 1], array_map(
+            static fn (EmittedEvent $fact): int => $fact->seatIndex,
+            $shouted,
+        ), 'le siège est le contrôleur de l’item, jamais celui de l’objet');
+    }
+
+    /**
+     * **Un item sans cible ne crie rien**, et c'est le pendant du test ci-dessus : la 355.8 ne
+     * s'applique qu'« *for all targets* », donc un sort qui n'en a aucune finalise en silence.
+     * Un cri à vide ferait partir « *when you choose …* » sur chaque carte jouée.
+     */
+    public function test_finalizing_an_item_without_a_target_shouts_nothing(): void
+    {
+        $game = $this->gameWithAPendingSpellFrom(0);
+
+        (new ChainProcess())->finalize($game);
+
+        self::assertSame([], array_filter(
+            $game->turnLedger()->entries(),
+            static fn (EmittedEvent $fact): bool => $fact->event === GameEvent::Chosen,
+        ));
     }
 
     /** Un plateau en Main Phase avec un sort Pending du siège demandé, prêt pour l'étape 1. */

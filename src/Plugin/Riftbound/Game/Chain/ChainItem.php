@@ -92,6 +92,15 @@ use App\Plugin\Riftbound\Game\ZoneId;
 final class ChainItem implements \JsonSerializable
 {
     /**
+     * **355 — le préfixe des clefs de choix qui désignent une CIBLE** (`#cibles-choisies`).
+     *
+     * Il vivait sur `RiftboundTargetChoice`, qui reste son seul écrivain ; il est descendu ici à la
+     * task-87 parce qu'un second lecteur est apparu dans `Game/` — la 355.8 se crie à la
+     * finalisation, et `ChainProcess` ne connaît aucun service.
+     */
+    public const TARGET_CHOICE_PREFIX = 'target';
+
+    /**
      * @param string $instanceId la carte jouée, ou la **source** de la capacité activée — voir le docblock `#zone`
      * @param int $controllerIndex 337.1 : c'est lui qui doit finir de jouer l'item, et 337.4/340.4 lui rendent Priority
      * @param array<string, mixed> $choices 355 — les choix faits à l'étape 2, immuables ensuite (355.15)
@@ -186,6 +195,44 @@ final class ChainItem implements \JsonSerializable
     public function choice(string $key): mixed
     {
         return $this->choices[$key] ?? null;
+    }
+
+    /**
+     * <a id="cibles-choisies"></a>
+     * **355.5 / 355.8 — les OBJETS que cet item a désignés**, dans l'ordre des rangs d'instruction.
+     *
+     * Le vocabulaire des clefs de choix vit ici depuis la task-87 ({@see self::TARGET_CHOICE_PREFIX})
+     * et non plus dans `RiftboundTargetChoice`, qui le lisait seul : `ChainProcess::finalize()` doit
+     * crier un `chosen` (355.8) par cible retenue et vit dans `Game/`, que le corpus ne traverse
+     * jamais (§7.3). Une seconde définition du préfixe aurait été deux façons de lire un même
+     * `choices` — {@see \App\Plugin\Riftbound\Service\GameSetup\RiftboundTargetChoice::chosenOn()}
+     * rend la même liste **clefée par rang**, parce que l'exécuteur a besoin du rang et que
+     * l'émission n'en a pas.
+     *
+     * **Un rang sans cible n'a pas de clef**, donc la liste ne porte que ce qui a été désigné : un
+     * `null` y affirmerait un choix vide, et la 355.15 ne connaît pas d'entrée sans valeur.
+     *
+     * @return list<string>
+     */
+    public function chosenTargets(): array
+    {
+        $prefix = self::TARGET_CHOICE_PREFIX . ':';
+        $ranks = [];
+
+        foreach ($this->choices as $key => $value) {
+            // Le cast plutôt qu'un test : PHP recoerce une clef numérique en entier au décodage
+            // d'un snapshot, et `str_starts_with()` refuserait un `int` (`RiftboundTargetChoice`
+            // `#chosenOn` porte le même raisonnement, et c'est la même donnée).
+            $key = (string) $key;
+
+            if (str_starts_with($key, $prefix) && is_string($value)) {
+                $ranks[(int) substr($key, strlen($prefix))] = $value;
+            }
+        }
+
+        ksort($ranks);
+
+        return array_values($ranks);
     }
 
     /**

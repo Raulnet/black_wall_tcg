@@ -7,6 +7,8 @@ namespace App\Plugin\Riftbound\Game\Chain;
 use App\Plugin\Riftbound\Exception\TurnRuleViolationException;
 use App\Plugin\Riftbound\Game\Boardgame;
 use App\Plugin\Riftbound\Game\RefusalCode;
+use App\Plugin\Riftbound\Game\Trigger\EmittedEvent;
+use App\Plugin\Riftbound\Game\Trigger\GameEvent;
 
 /**
  * **FEPR** — Finalize, Execute, Pass, Resolve (règles 337-340), comme **fonction pure d'un
@@ -105,6 +107,21 @@ final readonly class ChainProcess
 
         // 329.3 — l'item n'est plus Pending.
         $item->finalize();
+
+        // <a id="le-choix-est-un-fait"></a>
+        // 355.8 — les cibles sont CHOISIES, et c'est ici que le choix devient un fait (task-87,
+        // ⚖️ n°1). La 358.1 vérifie à ce moment que « *all chosen targets are legal* » et la
+        // 809.1.c fait payer « *each time they choose* » à l'étape 3, qui vient de se terminer :
+        // un choix posé plus tôt (`RiftboundTargetChoice::record()`) peut encore être défait par
+        // une reprise (444.2.a → 358.5), et rien ici ne sait décrier un événement.
+        //
+        // **Un cri par cible retenue**, l'objet choisi en SOURCE et le contrôleur de l'item en
+        // siège — le raisonnement complet est sur {@see GameEvent::Chosen} `#un-cri-par-cible`.
+        // Ce site sert les trois familles d'item : une carte, une capacité activée et une
+        // déclenchée (355.5.b), qui finalisent toutes par ici.
+        foreach ($item->chosenTargets() as $chosen) {
+            $game->emit(new EmittedEvent(GameEvent::Chosen, $item->controllerIndex, $chosen));
+        }
 
         // 337.2 — voir `#immediat` et `#ability-resolvesimmediately` : on saute à l'étape 4, donc
         // pas de Priority à accorder.

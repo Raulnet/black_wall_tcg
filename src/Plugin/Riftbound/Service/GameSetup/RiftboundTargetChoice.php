@@ -75,8 +75,15 @@ use App\Plugin\Riftbound\Game\RefusalCode;
  */
 final readonly class RiftboundTargetChoice
 {
-    /** 355 — le préfixe des clefs de choix d'un item (`#marque`). */
-    public const CHOICE_PREFIX = 'target';
+    /**
+     * 355 — le préfixe des clefs de choix d'un item (`#marque`).
+     *
+     * **Il est DÉFINI sur `ChainItem` depuis la task-87** ({@see ChainItem::TARGET_CHOICE_PREFIX}) :
+     * `ChainProcess::finalize()` crie un `chosen` (355.8) par cible retenue et vit dans `Game/`,
+     * qui ne connaît aucun service. Deux littéraux auraient été deux façons de lire un même
+     * `choices`, et l'un des deux aurait fini par bouger seul.
+     */
+    public const CHOICE_PREFIX = ChainItem::TARGET_CHOICE_PREFIX;
 
     public function __construct(
         private RiftboundEffectCompiler $effects,
