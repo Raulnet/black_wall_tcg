@@ -395,6 +395,11 @@ final readonly class RiftboundSessionProjection implements GameSessionPlayInterf
             // résolution suspendue, et les deux arrêts s'excluent par construction
             // (`SuspensionStage` `#jamais-les-deux`), donc l'ordre ne décide de rien.
             $this->playCard->pendingLocations($board) !== [] => AwaitingKind::Choice,
+            // 383.3.a.3 — la MÊME profondeur encore, et la CINQUIÈME source de ce genre : une
+            // résolution arrêtée sur un coût. Les huit arrêts s'excluent par construction
+            // (`SuspensionStage` `#jamais-les-deux`), donc l'ordre entre ces trois lignes ne décide
+            // de rien — elles sont écrites ensemble pour que la profondeur se lise.
+            $this->playCard->pendingResolutionCosts($board) !== [] => AwaitingKind::Choice,
             // 383.3.d — plusieurs capacités d'un même siège sont parties et attendent leur ORDRE.
             // Lu APRÈS la suspension (321 interdit un Cleanup pendant une résolution, donc les deux
             // ne peuvent pas être ouverts ensemble) et AVANT la Chain, parce que ces capacités n'y
@@ -462,9 +467,19 @@ final readonly class RiftboundSessionProjection implements GameSessionPlayInterf
             ...($kind === AwaitingKind::Choice && $this->playCard->pendingLocations($board) !== []
                 ? ['detail' => $this->locationDetail($board)]
                 : []),
+            // **383.3.a.3 — la CINQUIÈME source de ce genre, et la TROISIÈME servie aux deux
+            // sièges** (task-81). Elle change de FORME comme celles du mode et de la destination —
+            // `cost` au lieu de `candidates`, aucune `remaining` — et ce qu'elle porte est le
+            // reste-à-payer de la 444 au caractère près, parce que c'est le même reste. Elle n'est
+            // pas masquée pour la raison qui décide des deux autres : l'Energy et le Power d'un
+            // joueur sont de l'Information Publique (166.3), là où une main ne l'est pas (108.7).
+            ...($kind === AwaitingKind::Choice && $this->playCard->pendingResolutionCosts($board) !== []
+                ? ['detail' => $this->resolutionCostDetail($board)]
+                : []),
             ...($kind === AwaitingKind::Choice
                 && $this->playCard->pendingModes($board) === []
                 && $this->playCard->pendingLocations($board) === []
+                && $this->playCard->pendingResolutionCosts($board) === []
                 && $awaited === $forSeat
                 ? ['detail' => $this->choiceDetail($board)]
                 : []),
@@ -616,6 +631,25 @@ final readonly class RiftboundSessionProjection implements GameSessionPlayInterf
             'source' => $this->describeResolvingItem($board, $detail['sourceInstanceId']),
             'locations' => $detail['locations'],
         ];
+    }
+
+    /**
+     * **383.3.a.3 — le `detail` d'un coût demandé EN RÉSOLUTION** : le rang, la source, et ce qui
+     * reste à payer.
+     *
+     * **La même forme de coût que la 444 et la 383.3.a**, produite par le même code
+     * (`RiftboundPlayCardAction::remainingOptionalCost()`) : `{energy, power}`, plus `paidWith`
+     * quand la 357.2 ou la 730.2 s'appliquent, absente sinon. Une sixième forme aurait été une
+     * sixième chose à tenir d'accord pour aucune question de plus.
+     *
+     * @return array{stepIndex: int, sourceInstanceId: string, cost: array<string, mixed>}
+     */
+    private function resolutionCostDetail(Boardgame $board): array
+    {
+        return $this->playCard->pendingResolutionCostDetail($board)
+            // Inatteignable : `awaiting()` n'a nommé ce genre qu'en constatant
+            // `pendingResolutionCosts()`, qui descend du même appel (`#jamais-deux-listes`).
+            ?? throw new \LogicException('Rule 383.3.a.3: no cost is awaited, so none can be described.');
     }
 
     /**

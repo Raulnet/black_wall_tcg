@@ -1,0 +1,134 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Plugin\Riftbound\Game\Effect;
+
+use App\Plugin\Riftbound\Game\Play\ActivationCosts;
+
+/**
+ * **Le « *you may pay X. If you do, Y* » d'une carte, devenu un PAS** (383.3.a.3) — la quatrième
+ * nature d'instruction de ce moteur, après la Game Action (408-444), l'effet de couche (473-480)
+ * et la condition (359.3.d).
+ *
+ * ```
+ * 383.3.a.3. If "you may" or "they may" appears in any later part of the Effect of a triggered
+ *            ability, it is decided on resolution.
+ * 356.7.     Costs may be Energy costs, Power costs, or non-standard costs.
+ * 359.3.e.6. Instructions that can't be followed … are ignored.
+ * ```
+ *
+ * <a id="pourquoi-un-pas"></a>
+ * ## Un pas et non deux, et c'est ce qui rend « décliner » réalisable
+ *
+ * La forme évidente aurait été deux rangs — le coût, puis ce qu'il paie — et elle rend le
+ * renoncement infaisable : décliner doit **sauter ce que le coût paie**, or `resumeResolution()`
+ * repart au rang **suivant** (schéma 1.15, une suspension porte UN rang et jamais un chemin).
+ * Avec deux rangs, décliner au rang N reprendrait au rang N+1, c'est-à-dire exactement
+ * l'instruction qu'on vient de refuser de payer.
+ *
+ * Le `then` vit donc **dans** le pas, comme les branches d'un {@see ConditionalInstruction}, et les
+ * deux réponses tombent d'elles-mêmes : payer exécute le `then` au même rang puis continue,
+ * décliner ne fait rien et continue. C'est `ConditionalInstruction` `#un-pas-et-pas-une-structure`
+ * appliqué à une question dont la réponse vient d'un joueur au lieu du plateau.
+ *
+ * <a id="ce-que-le-then-ne-peut-pas"></a>
+ * ## Ce que le `then` ne peut pas faire, et c'est la borne d'un pas NICHÉ
+ *
+ * Les mêmes deux que pour une branche de condition (`ConditionalInstruction` `#pas-de-cible-a-elle`),
+ * pour les mêmes raisons de structure et non de règle :
+ *
+ * - **une cible NEUVE** (355.8) — la table des cibles est clefée par le rang du pas, et un pas
+ *   niché n'en a pas ;
+ * - **un choix dans une zone privée, une prédiction ou une destination** — une suspension porte UN
+ *   rang, donc un arrêt niché dans un arrêt n'a pas où s'écrire.
+ *
+ * `choosesFromHand()`, `looksAtTheTopOfTheDeck()` et `needsTarget()` répondent donc `false` **de
+ * bonne foi**, et ce sont ces refus de compilation qui les rendent vraies.
+ *
+ * <a id="pas-un-cout-de-carte"></a>
+ * ## Ce n'est NI la 356 NI la 383.3.b, et les trois se ressemblent assez pour être confondues
+ *
+ * | Ce que c'est | Quand ça se paie | Ce qu'un refus de payer produit |
+ * |---|---|---|
+ * | le Total Cost d'une carte (356) | à l'étape 4 du Process of Play | la reprise (444.2.a → 358.5) |
+ * | le coût de base d'une déclenchée (383.3.b) | à la **finalisation** (337.1) | la capacité est retirée (383.3.a.2) |
+ * | **celui-ci** (383.3.a.3) | **pendant** la résolution (340.1) | **une instruction sautée** (359.3.e.6) |
+ *
+ * La troisième colonne est ce qui interdit de réemployer l'un des deux autres, et
+ * {@see \App\Plugin\Riftbound\Game\Play\SuspensionStage} `#pourquoi-pas-optionalcost` le dit du
+ * côté de l'arrêt.
+ *
+ * @see ActivationCosts  les trois colonnes de la 356.7, le même type que la 383.3.a
+ * @see EffectExecutor   `#suspendre`, qui s'arrête dessus et exécute son `then` quand on a payé
+ */
+final readonly class CostGatedInstruction implements CompiledInstruction
+{
+    /**
+     * @param ActivationCosts  $cost ce que le contrôleur doit payer pour que le `then` s'exécute
+     * @param list<EffectStep> $then ce que le paiement débloque — jamais vide, un coût qui ne
+     *                               paierait rien étant refusé à la compilation
+     */
+    public function __construct(
+        public ActivationCosts $cost,
+        public array $then,
+    ) {
+    }
+
+    public function rule(): string
+    {
+        return '383.3.a.3';
+    }
+
+    /**
+     * Le nom que le journal, la couverture et un refus lisent — **le mot du texte**, jamais ce que
+     * le `then` fait : ce qui s'arrête ici est un coût, et deux cartes qui paient la même chose
+     * pour deux effets différents ouvrent le même chantier.
+     */
+    public function label(): string
+    {
+        return 'cost_gated';
+    }
+
+    /**
+     * `false` — un `cost_gated` n'est pas une instruction de la 355.8, il **entoure** des
+     * instructions. Voir `#ce-que-le-then-ne-peut-pas` pour ce qui rend cette réponse vraie.
+     */
+    public function needsTarget(): bool
+    {
+        return false;
+    }
+
+    /** `false` — voir `#ce-que-le-then-ne-peut-pas` : aucun pas niché ne suspend. */
+    public function choosesFromHand(): bool
+    {
+        return false;
+    }
+
+    /** `false` — même raison. */
+    public function looksAtTheTopOfTheDeck(): bool
+    {
+        return false;
+    }
+
+    /**
+     * `false` — la SOURCE d'une résolution paie bien un `exhaust` ou un `kill` de la 357.2, et ce
+     * prédicat ne parle pas de ça : il dit qu'un nœud a le droit d'écrire `determiner: self` pour
+     * désigner **ce sur quoi il agit** (827.1.b.1). Un `cost_gated` n'agit sur rien.
+     */
+    public function mayNameItsSource(): bool
+    {
+        return false;
+    }
+
+    /** `false` — le nombre qu'un `cost_gated` porte est un MONTANT DE COÛT, pas celui d'un effet. */
+    public function takesAmount(): bool
+    {
+        return false;
+    }
+
+    public function needsAmount(): bool
+    {
+        return false;
+    }
+}

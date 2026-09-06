@@ -15,7 +15,6 @@ use App\Plugin\Riftbound\Game\Chain\ChainProcess;
 use App\Plugin\Riftbound\Game\Decision\Choice\ChoiceView;
 use App\Plugin\Riftbound\Game\Decision\Location\LocationView;
 use App\Plugin\Riftbound\Game\Decision\Target\TargetView;
-use App\Plugin\Riftbound\Game\Play\ActivationCost;
 use App\Plugin\Riftbound\Game\Play\ActivationCosts;
 use App\Plugin\Riftbound\Game\Play\AdditionalCost;
 use App\Plugin\Riftbound\Game\Play\CardCost;
@@ -123,7 +122,172 @@ final readonly class RiftboundPlayCardAction
         // Elle ne lit pas le Board elle-même — `EffectExecutor::destinationsForStep()` est le
         // lecteur unique ({@see RiftboundLocationChoice} `#un-seul-lecteur`).
         private RiftboundLocationChoice $locations,
+        // 383.3.a.3 — le HUITIÈME arrêt, et le seul dont la question n'énumère RIEN : payer ou
+        // renoncer, deux gestes composés ({@see RiftboundResolutionCost}).
+        private RiftboundResolutionCost $resolutionCosts,
     ) {
+    }
+
+    /**
+     * <a id="offre-de-cout-en-resolution"></a>
+     * **383.3.a.3 — les deux gestes offerts par une résolution arrêtée sur un coût**, dans la forme
+     * que l'offre du moteur et `session_decisions.alternatives` portent toutes les deux.
+     *
+     * Rend `[]` quand aucun coût n'est attendu, ce qui est la réponse et non un manque.
+     *
+     * @return list<array{id: string, type: string, rule: string, stepIndex: int}>
+     */
+    public function pendingResolutionCosts(Boardgame $board): array
+    {
+        return $this->resolutionCostChoice($board)['actions'] ?? [];
+    }
+
+    /**
+     * **383.3.a.3 — la QUESTION posée**, dans la forme que `awaiting.detail` sert :
+     * `{stepIndex, sourceInstanceId, cost}`.
+     *
+     * **`cost` est le reste-à-payer de la 444 au caractère près** — `{energy, power}`, plus
+     * `paidWith` quand il s'applique — parce que c'est le même reste, lu par le même code : un
+     * client qui sait afficher un coût optionnel de la 383.3.a sait afficher celui-ci sans une
+     * ligne. Une sixième forme aurait été une sixième chose à tenir d'accord.
+     *
+     * **Rien n'est masqué** (166.3) : l'Energy et le Power sont de l'Information Publique, donc ce
+     * `detail` est servi aux deux sièges comme celui de la 449.1 et à l'inverse de la 422.1.a.
+     *
+     * @return array{stepIndex: int, sourceInstanceId: string, cost: array{energy: int, power: array<string, int>, paidWith?: list<string>}}|null
+     */
+    public function pendingResolutionCostDetail(Boardgame $board): ?array
+    {
+        $outstanding = $this->resolutionCostChoice($board);
+
+        if ($outstanding === null) {
+            return null;
+        }
+
+        $suspended = $outstanding['suspended'];
+
+        return [
+            'stepIndex' => $suspended->stepIndex,
+            'sourceInstanceId' => $suspended->instanceId,
+            'cost' => $this->remainingOptionalCost($board, $suspended->seatIndex, $outstanding['cost']),
+        ];
+    }
+
+    /**
+     * **383.3.a.3** — le siège paie ou renonce, et la question se referme.
+     *
+     * Un pas et une décision consignée : la réponse **ne reprend pas** la résolution, c'est
+     * `resumeResolution()` qui le fera au pas suivant — répondre est un geste de joueur, reprendre
+     * est un pas du moteur. Payer exécute en revanche ce que le coût débloque, au rang du
+     * `cost_gated` lui-même ({@see \App\Plugin\Riftbound\Game\Effect\EffectExecutor}
+     * `#le-then-dun-cout`).
+     *
+     * @throws TurnRuleViolationException|SessionActionRefusedException
+     */
+    public function decideResolutionCost(Boardgame $board, int $seatIndex, string $actionId): TurnTaskOutcome
+    {
+        $outstanding = $this->resolutionCostChoice($board)
+            ?? throw new TurnRuleViolationException(
+                'Rule 383.3.a.3: no resolution is waiting for a cost to be decided.',
+                '383.3.a.3',
+                RefusalCode::NobodyIsAwaited,
+            );
+
+        $suspended = $outstanding['suspended'];
+        $verb = $this->resolutionCosts->verbFor($actionId, $outstanding['actions'])
+            ?? throw new SessionActionRefusedException(
+                sprintf('"%s" is not a legal answer to this cost right now.', $actionId),
+                '383.3.a.3',
+                RefusalCode::ActionNotOffered->value,
+            );
+
+        if ($verb === 'decline') {
+            $this->playCard->declineResolutionCost($board, $seatIndex);
+
+            return new TurnTaskOutcome(
+                actionId: $actionId,
+                // La règle du GESTE : la 359.3.e.6 dit ce que devient l'instruction déclinée.
+                rule: '359.3.e.6',
+                seatIndex: $seatIndex,
+                phase: $board->currentPhase(),
+                step: $board->currentStep(),
+                detail: [
+                    'instanceId' => $suspended->instanceId,
+                    'stepIndex' => $suspended->stepIndex,
+                    // 359.3.e.6 — le pas dit que l'instruction a été IGNORÉE, ce qu'aucune lecture
+                    // d'après ne retrouverait : la carte a résolu, et rien ne dit qu'un morceau de
+                    // son texte n'a pas été exécuté.
+                    'skipped' => true,
+                ],
+            );
+        }
+
+        [$item, , $compilation] = $this->resolving($board);
+
+        $this->playCard->payResolutionCost(
+            $board,
+            $seatIndex,
+            $compilation->effect ?? throw new \LogicException(
+                'Rule 383.3.a.3: a suspended resolution has no compiled effect to resume.',
+            ),
+            $this->targets->chosenOn($item),
+            $outstanding['cost'],
+        );
+
+        $player = $board->player($seatIndex);
+
+        return new TurnTaskOutcome(
+            actionId: $actionId,
+            rule: '383.3.a.3',
+            seatIndex: $seatIndex,
+            phase: $board->currentPhase(),
+            step: $board->currentStep(),
+            detail: [
+                'instanceId' => $suspended->instanceId,
+                'stepIndex' => $suspended->stepIndex,
+                // 166.3 — Energy et Power n'ont aucun marqueur physique : les écrire est la seule
+                // façon de relire une partie et de savoir ce que ce paiement a coûté.
+                'energy' => $player->energy(),
+                'power' => $player->powerPool(),
+            ],
+        );
+    }
+
+    /**
+     * **383.3.a.3 — le coût lui-même**, dans la forme qu'une politique CPU consulte.
+     *
+     * `null` quand aucun coût n'attend, plutôt qu'un `ActivationCosts` vide qui se lirait « ce coût
+     * ne demande rien » — l'absence est la réponse, comme partout dans ce dossier.
+     */
+    public function resolutionCostOf(Boardgame $board): ?ActivationCosts
+    {
+        return $this->resolutionCostChoice($board)['cost'] ?? null;
+    }
+
+    /**
+     * **La question de coût en résolution ouverte**, ou `null` — le point de lecture UNIQUE des
+     * trois méthodes ci-dessus, la stance de `locationChoice()` `#une-seule-lecture-des-cases`.
+     *
+     * @return array{suspended: SuspendedResolution, cost: ActivationCosts, actions: list<array{id: string, type: string, rule: string, stepIndex: int}>}|null
+     */
+    private function resolutionCostChoice(Boardgame $board): ?array
+    {
+        $suspended = $board->suspendedResolution();
+
+        // Lu AVANT `resolving()`, qui lève quand la Chain est vide : la très grande majorité des
+        // pas n'a aucune résolution suspendue, et recompiler une source pour l'apprendre ferait
+        // payer une requête de corpus à chaque appel de la projection.
+        if ($suspended === null || $suspended->isAnswered() || !$suspended->stage->asksForACost()) {
+            return null;
+        }
+
+        [, , $compilation] = $this->resolving($board);
+
+        if ($compilation->effect === null) {
+            return null;
+        }
+
+        return $this->resolutionCosts->outstanding($board, $compilation->effect);
     }
 
     /**
@@ -1800,7 +1964,7 @@ final readonly class RiftboundPlayCardAction
         $domain = $resources->powerDomain();
         $duePower = $domain === null ? 0 : $resources->power - (int) ($player->powerPool()[$domain] ?? 0);
 
-        $paidWith = self::nonStandardIdentifiers($cost);
+        $paidWith = $cost->paidWith();
 
         $remaining = [
             'energy' => (int) max(0, $resources->energy - $player->energy()),
@@ -1812,31 +1976,6 @@ final readonly class RiftboundPlayCardAction
         }
 
         return $remaining;
-    }
-
-    /**
-     * **357.2 / 730.2 — les deux colonnes NON standard d'un coût, en identifiants.**
-     *
-     * Un seul namer, pour la raison qui gouverne tout ce payload : le `detail` du pas qui **ouvre**
-     * la question et celui de l'attente qui la **publie** doivent nommer la même chose, et deux
-     * constructions divergeraient sur le jour où une famille de plus entrera.
-     *
-     * `[]` est rendu ici et **converti en clef absente** par les deux appelants : c'est à eux de
-     * décider ce qu'une absence dit, pas à ce namer.
-     *
-     * @return list<string>
-     */
-    private static function nonStandardIdentifiers(ActivationCosts $cost): array
-    {
-        $paidWith = array_map(static fn (ActivationCost $c): string => $c->value, $cost->nonStandard);
-
-        // 730.2 — le SEUL de la liste qui porte un montant, parce qu'on n'épuise pas une source
-        // « deux fois » (`ActivationCosts` `#lxp-nest-pas-un-cout-de-soi`).
-        if ($cost->xp > 0) {
-            $paidWith[] = 'xp:' . $cost->xp;
-        }
-
-        return $paidWith;
     }
 
     /**
@@ -1876,7 +2015,7 @@ final readonly class RiftboundPlayCardAction
 
         $this->playCard->openOptionalBaseCost($board, $item);
 
-        $paidWith = self::nonStandardIdentifiers($cost);
+        $paidWith = $cost->paidWith();
 
         return new TurnTaskOutcome(
             actionId: 'chain:await_optional_cost',

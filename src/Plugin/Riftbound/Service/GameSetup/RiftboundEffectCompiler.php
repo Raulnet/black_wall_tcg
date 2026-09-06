@@ -15,6 +15,7 @@ use App\Plugin\Riftbound\Game\Effect\Condition\ChampionZoneIsEmpty;
 use App\Plugin\Riftbound\Game\Effect\Condition\UnitExists;
 use App\Plugin\Riftbound\Game\Effect\Condition\UnitIsAlone;
 use App\Plugin\Riftbound\Game\Effect\ConditionalInstruction;
+use App\Plugin\Riftbound\Game\Effect\CostGatedInstruction;
 use App\Plugin\Riftbound\Game\Effect\CreatedToken;
 use App\Plugin\Riftbound\Game\Effect\DesignationInstruction;
 use App\Plugin\Riftbound\Game\Effect\EffectStep;
@@ -2096,22 +2097,43 @@ final readonly class RiftboundEffectCompiler
      */
     private function optionalBaseCost(mixed $cost): ActivationCosts
     {
+        return $this->optionalCostOf($cost, 'cost_gated:optional');
+    }
+
+    /**
+     * **356.7 — les trois colonnes d'un coût OPTIONNEL, lues une seule fois** pour les deux moments
+     * où ce moteur en pose la question (task-81).
+     *
+     * <a id="un-lecteur-deux-prefixes"></a>
+     * `$prefix` est le **seul** écart entre les deux appelants — `cost_gated:optional` pour la
+     * 383.3.a (à la finalisation) et `cost_gated:resolution` pour la 383.3.a.3 (en résolution) — et
+     * il ne sert qu'au **nom du refus** : les deux n'ouvrent pas le même chantier, donc les compter
+     * ensemble ferait croire qu'une tranche les débloquerait tous. Ce qui est LU, lui, est
+     * identique à l'octet près : deux lecteurs divergeraient sur la carte qui les départage.
+     *
+     * @throws EffectNotCompilable
+     */
+    private function optionalCostOf(mixed $cost, string $prefix): ActivationCosts
+    {
         if (!is_array($cost) || !is_string($cost['kind'] ?? null)) {
             throw new EffectNotCompilable(
                 EffectCompilationRefusal::UnsupportedNode,
-                'cost_gated:optional:composite',
+                $prefix . ':composite',
             );
         }
 
         if ($cost['kind'] !== 'resource') {
-            return new ActivationCosts(new CardCost(0, 0), [$this->optionalNonStandardCost($cost)]);
+            return new ActivationCosts(new CardCost(0, 0), [$this->optionalNonStandardCost($cost, $prefix)]);
         }
 
         $amount = $cost['amount'] ?? null;
         if (!is_int($amount) || $amount < 1) {
             throw new EffectNotCompilable(
                 EffectCompilationRefusal::UnsupportedNode,
-                'cost_gated:optional:resource:amount',
+                // « *Pay ANY amount of Energy* » (3 cartes) écrit un `chosen_amount` : un montant
+                // que le JOUEUR choisit, c'est-à-dire une question de nombre qu'aucun genre
+                // d'attente ne porte. Hors périmètre de la task-81, nommé par ce refus.
+                $prefix . ':resource:amount',
             );
         }
 
@@ -2126,7 +2148,7 @@ final readonly class RiftboundEffectCompiler
             if ($domain !== null) {
                 throw new EffectNotCompilable(
                     EffectCompilationRefusal::UnsupportedNode,
-                    'cost_gated:optional:resource:xp_with_domain',
+                    $prefix . ':resource:xp_with_domain',
                 );
             }
 
@@ -2140,7 +2162,7 @@ final readonly class RiftboundEffectCompiler
             if ($domain !== null) {
                 throw new EffectNotCompilable(
                     EffectCompilationRefusal::UnsupportedNode,
-                    'cost_gated:optional:resource:energy_with_domain',
+                    $prefix . ':resource:energy_with_domain',
                 );
             }
 
@@ -2150,7 +2172,7 @@ final readonly class RiftboundEffectCompiler
         if ($resource !== 'power') {
             throw new EffectNotCompilable(
                 EffectCompilationRefusal::UnsupportedNode,
-                'cost_gated:optional:resource:' . (is_string($resource) ? $resource : 'malformed'),
+                $prefix . ':resource:' . (is_string($resource) ? $resource : 'malformed'),
             );
         }
 
@@ -2160,7 +2182,7 @@ final readonly class RiftboundEffectCompiler
         if (!is_string($domain) || $domain === '') {
             throw new EffectNotCompilable(
                 EffectCompilationRefusal::UnsupportedNode,
-                'cost_gated:optional:power_without_domain',
+                $prefix . ':power_without_domain',
             );
         }
 
@@ -2181,7 +2203,7 @@ final readonly class RiftboundEffectCompiler
      *
      * @throws EffectNotCompilable
      */
-    private function optionalNonStandardCost(array $cost): ActivationCost
+    private function optionalNonStandardCost(array $cost, string $prefix): ActivationCost
     {
         $kind = is_string($cost['kind'] ?? null) ? $cost['kind'] : 'malformed';
         $paid = ActivationCost::tryFrom($kind);
@@ -2192,7 +2214,7 @@ final readonly class RiftboundEffectCompiler
         if ($paid === null) {
             throw new EffectNotCompilable(
                 EffectCompilationRefusal::UnsupportedNode,
-                'cost_gated:optional:' . $kind,
+                $prefix . ':' . $kind,
             );
         }
 
@@ -2201,7 +2223,7 @@ final readonly class RiftboundEffectCompiler
         if (!$this->paysWithItself($cost)) {
             throw new EffectNotCompilable(
                 EffectCompilationRefusal::UnsupportedNode,
-                'cost_gated:optional:' . $kind . ':other',
+                $prefix . ':' . $kind . ':other',
             );
         }
 
@@ -3891,6 +3913,15 @@ final readonly class RiftboundEffectCompiler
             );
         }
 
+        // 383.3.a.3 — un `cost_gated` atteint ICI est forcément NICHÉ : `triggeredBaseCost()` lit
+        // celui de la TÊTE avant tout aplatissement (`#cout-de-base`), donc celui-ci est un « you
+        // may pay X » que la carte pose plus loin, décidé **en résolution**.
+        if ($kind === 'cost_gated') {
+            $steps[] = $this->costGatedStep($node, $bindings, $looksBack);
+
+            return;
+        }
+
         // 355.3 — un `choice` atteint ICI est forcément NICHÉ : `flatten()` lit celui de la racine
         // avant tout aplatissement (`#modes`). Il porte donc son propre nom plutôt que le mot nu.
         if ($kind === 'choice') {
@@ -4314,6 +4345,66 @@ final readonly class RiftboundEffectCompiler
     }
 
     /**
+     * **383.3.a.3 — « *you may pay X. If you do, Y* » au milieu d'une résolution** (task-81, T2).
+     *
+     * ```
+     * 383.3.a.3. If "you may" … appears in any later part of the Effect of a triggered ability,
+     *            it is decided on resolution.
+     * ```
+     *
+     * <a id="cout-en-resolution"></a>
+     * ## Trois formes de `cost_gated`, et celle-ci est la seule qui ARRÊTE une résolution
+     *
+     * | Où le nœud est écrit | Lu par | Quand la question se pose |
+     * |---|---|---|
+     * | en TÊTE d'une déclenchée, `optional: true` | `triggeredBaseCost()` | à la finalisation (383.3.a) |
+     * | en TÊTE d'une déclenchée, `optional: false` | `triggeredBaseCost()` | le coût de base (383.3.b.1) |
+     * | **niché**, `optional: true` | **ici** | **en résolution** (383.3.a.3) |
+     *
+     * **Un `cost_gated` niché OBLIGATOIRE n'est pas un coût du tout** et reste refusé par son nom :
+     * la 135.2.b en fait une suite d'instructions dans un sort, ce que la tranche 3 de la task-81
+     * lit comme une `sequence`. Le distinguer ici est ce qui empêche de demander « payes-tu ? »
+     * pour une chose que la carte n'offre pas de refuser.
+     *
+     * @param array<string, mixed> $node
+     * @param array<string, int>   $bindings
+     *
+     * @throws EffectNotCompilable
+     */
+    private function costGatedStep(array $node, array $bindings, bool $looksBack = false): EffectStep
+    {
+        // Même stance qu'en tête (`#cout-de-base-optional`) : « absent » n'est PAS « obligatoire ».
+        $optional = $node['optional'] ?? null;
+        if (!is_bool($optional)) {
+            throw new EffectNotCompilable(EffectCompilationRefusal::UnsupportedNode, 'cost_gated:nested:unrecorded');
+        }
+
+        if (!$optional) {
+            // 135.2.b — une SÉQUENCE lue comme un coût, et non un coût : tranche 3.
+            throw new EffectNotCompilable(EffectCompilationRefusal::UnsupportedNode, 'cost_gated:nested:mandatory');
+        }
+
+        // « *<cost>. If you do, <effect>. **Otherwise**, <effect>* » — la seconde branche qu'aucune
+        // règle ne décrit et qu'aucun nœud du corpus ne porte, refusée ici comme en tête.
+        if (($node['else'] ?? null) !== null) {
+            throw new EffectNotCompilable(EffectCompilationRefusal::UnsupportedNode, 'cost_gated:resolution:else');
+        }
+
+        $then = $this->branchSteps($node['then'] ?? null, $bindings, 'then', $looksBack, 'cost_gated:resolution');
+
+        if ($then === []) {
+            // Un coût qui ne paie rien : personne n'accepterait de le payer, et l'offrir poserait
+            // une question dont les deux réponses sont la même. Aucun nœud du corpus n'est ainsi.
+            throw new EffectNotCompilable(EffectCompilationRefusal::UnsupportedNode, 'cost_gated:resolution:empty');
+        }
+
+        return new EffectStep(new CostGatedInstruction(
+            $this->optionalCostOf($node['cost'] ?? null, 'cost_gated:resolution'),
+            $then,
+        ));
+    }
+
+    /**
      * Les pas d'une branche — aplatis avec la **même** table de liaisons, et bornés à ce qu'un pas
      * niché peut faire (`ConditionalInstruction` `#pas-de-cible-a-elle`).
      *
@@ -4333,8 +4424,13 @@ final readonly class RiftboundEffectCompiler
      *
      * @throws EffectNotCompilable
      */
-    private function branchSteps(mixed $node, array $bindings, string $side, bool $looksBack = false): array
-    {
+    private function branchSteps(
+        mixed $node,
+        array $bindings,
+        string $side,
+        bool $looksBack = false,
+        string $prefix = 'conditional',
+    ): array {
         $steps = [];
         // Les liaisons sont lues et jamais nourries : un pas de branche ne se voit pas attribuer de
         // rang, donc un `bindingId` qu'il poserait ne désignerait rien.
@@ -4345,14 +4441,14 @@ final readonly class RiftboundEffectCompiler
             if ($step->requirement !== null) {
                 throw new EffectNotCompilable(
                     EffectCompilationRefusal::TargetingEffect,
-                    'conditional:' . $side . ':' . $step->effect->label(),
+                    $prefix . ':' . $side . ':' . $step->effect->label(),
                 );
             }
 
             if ($step->effect->choosesFromHand() || $step->effect->looksAtTheTopOfTheDeck()) {
                 throw new EffectNotCompilable(
                     EffectCompilationRefusal::UnsupportedNode,
-                    'conditional:' . $side . ':' . $step->effect->label(),
+                    $prefix . ':' . $side . ':' . $step->effect->label(),
                 );
             }
         }

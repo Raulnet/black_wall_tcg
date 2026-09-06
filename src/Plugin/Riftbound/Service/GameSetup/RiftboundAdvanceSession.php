@@ -203,6 +203,10 @@ final readonly class RiftboundAdvanceSession
             // (`SuspensionStage` `#jamais-les-deux`).
             $this->playCard->pendingLocations($board) !== []
                 => $this->chooseLocation($session, $board, $awaited, $profile),
+            // 383.3.a.3 — la MÊME profondeur encore : une résolution arrêtée sur un coût, et le
+            // même ordre que la projection et que le routeur d'actions.
+            $this->playCard->pendingResolutionCosts($board) !== []
+                => $this->decideResolutionCost($session, $board, $awaited, $profile),
             // 383.3.d — après la suspension et AVANT la Chain, parce que ces capacités n'y sont pas
             // encore (`RiftboundTurnEngine` `#ordre-des-declenchements`). L'ordre de lecture est le
             // même que celui de la projection et que celui d'`awaitedSeat()`, sans quoi l'écran et
@@ -1000,6 +1004,81 @@ final readonly class RiftboundAdvanceSession
         //
         // **Ce n'est PAS l'écart de la défausse** (`chooseDiscard()` `#jeter-la-mauvaise`) : la
         // 422.1.b crie sans rien rendre Outstanding, donc rien n'y est posé sur la Chain.
+        $snapshot = $this->writer->write($session, $board);
+
+        $this->decisions->record($session, $snapshot, new RecordedDecision(
+            seatIndex: $seat,
+            controller: SeatController::Cpu,
+            kind: AwaitingKind::Choice->value,
+            rule: $outcome->rule,
+            actionId: $outcome->actionId,
+            decidedBy: $policy->name(),
+            alternatives: $alternatives,
+            detail: $outcome->detail,
+        ));
+        $this->writer->commit($session, $board);
+
+        return new AdvancedStep(
+            snapshot: $snapshot,
+            actionId: $outcome->actionId,
+            kind: AwaitingKind::Choice->value,
+            rule: $outcome->rule,
+            seatIndex: $seat,
+            decidedBy: $policy->name(),
+            detail: $outcome->detail,
+        );
+    }
+
+    /**
+     * **383.3.a.3 — un siège CPU décide s'il paie un coût demandé EN RÉSOLUTION.**
+     *
+     * <a id="le-meme-aveu-a-un-autre-moment"></a>
+     * ## `declines_optional_costs` répond ici AUSSI, et c'est le même aveu sous le même nom
+     *
+     * La question est la même — « veux-tu payer celui-ci ? » (383.3.a) — à un autre moment
+     * (383.3.a.3), donc lui donner une seconde politique aurait produit deux noms dans
+     * `session_decisions.decided_by` pour un seul comportement, et une mesure qui les compterait
+     * séparément aurait cru voir deux stratégies. Ce qui change entre les deux moments est ce que
+     * décliner PRODUIT, et c'est le moteur qui le porte, pas la politique
+     * ({@see \App\Plugin\Riftbound\Game\Play\SuspensionStage} `#pourquoi-pas-optionalcost`).
+     *
+     * **`covered` est lu avant d'appeler la politique**, comme pour la 383.3.a : quand rien ne peut
+     * payer, décliner est la seule sortie offerte et il n'y a **pas de décision à prendre** — ce que
+     * `alternatives` dit après coup, l'offre ne portant alors qu'une entrée.
+     *
+     * **Ce que ça coûte reste MESURABLE** : l'offre porte les deux réponses quand le coût est
+     * payable, donc le journal distingue « il n'avait pas de quoi payer » de « il a choisi de ne
+     * pas payer » — la stance de `DeclinesOptionalCostsPolicy` `#ce-quil-coute`.
+     */
+    private function decideResolutionCost(
+        GameSession $session,
+        Boardgame $board,
+        int $seat,
+        ResolvedSeatProfile $profile,
+    ): AdvancedStep {
+        $policy = $profile->optionalCost;
+        $alternatives = $this->playCard->pendingResolutionCosts($board);
+        $detail = $this->playCard->pendingResolutionCostDetail($board)
+            ?? throw new \LogicException('Rule 383.3.a.3: a cost step was entered with nothing to decide.');
+
+        $instanceId = $detail['sourceInstanceId'];
+        $payable = false;
+        foreach ($alternatives as $alternative) {
+            $payable = $payable || $alternative['id'] === RiftboundResolutionCost::payActionId($instanceId);
+        }
+
+        $cost = $this->playCard->resolutionCostOf($board)
+            ?? throw new \LogicException('Rule 383.3.a.3: a cost step was entered with no cost to weigh.');
+
+        $actionId = $payable && $policy->pays($cost)
+            ? RiftboundResolutionCost::payActionId($instanceId)
+            : RiftboundResolutionCost::declineActionId($instanceId);
+
+        $outcome = $this->playCard->decideResolutionCost($board, $seat, $actionId);
+
+        // 321 — AUCUN drain ici, la stance de `chooseLocation()` `#ne-pas-drainer-ici` : la
+        // résolution n'est pas finie, l'item est encore sur la Chain, et poser des déclenchements
+        // au-dessus ferait résoudre le mauvais item à la reprise.
         $snapshot = $this->writer->write($session, $board);
 
         $this->decisions->record($session, $snapshot, new RecordedDecision(

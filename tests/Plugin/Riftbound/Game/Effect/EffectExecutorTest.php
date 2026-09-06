@@ -29,6 +29,7 @@ use App\Plugin\Riftbound\Game\Cleanup\Cleanup;
 use App\Plugin\Riftbound\Game\Effect\AffectedObjects;
 use App\Plugin\Riftbound\Game\Effect\CompiledEffect;
 use App\Plugin\Riftbound\Game\Effect\ConditionalInstruction;
+use App\Plugin\Riftbound\Game\Effect\CostGatedInstruction;
 use App\Plugin\Riftbound\Game\Effect\EffectExecutor;
 use App\Plugin\Riftbound\Game\Effect\EffectStep;
 use App\Plugin\Riftbound\Game\Effect\ExecutableEffect;
@@ -40,6 +41,8 @@ use App\Plugin\Riftbound\Game\Layers\KeywordsResolver;
 use App\Plugin\Riftbound\Game\Layers\LayersResolver;
 use App\Plugin\Riftbound\Game\Layers\MightKeyword;
 use App\Plugin\Riftbound\Game\Layers\ModifierOperation;
+use App\Plugin\Riftbound\Game\Play\ActivationCosts;
+use App\Plugin\Riftbound\Game\Play\CardCost;
 use App\Plugin\Riftbound\Game\Play\TargetRequirement;
 use App\Plugin\Riftbound\Game\Trigger\GameEvent;
 use App\Plugin\Riftbound\Game\ZoneId;
@@ -929,6 +932,73 @@ final class EffectExecutorTest extends TestCase
         $this->expectException(\LogicException::class);
 
         new CompiledEffect([]);
+    }
+
+    /**
+     * **383.3.a.3 — la boucle S'ARRÊTE sur une porte de coût, et n'exécute rien de son `then`.**
+     *
+     * Le quatrième arrêt, et le seul dont la question n'énumère rien : ce que le pas demande est un
+     * oui/non, donc la boucle rend son rang comme elle le fait pour une défausse, une prédiction et
+     * une destination ({@see EffectExecutor} `#le-cout-sarrete-comme-les-autres`).
+     */
+    public function test_a_cost_gate_suspends_the_loop_and_runs_none_of_what_it_pays_for(): void
+    {
+        $game = $this->board();
+        $this->stock($game, 0, ZoneId::MainDeck, 2);
+
+        $suspendedAt = $this->executor()->execute($game, 0, new CompiledEffect([
+            new EffectStep(ExecutableEffect::Draw, 1),
+            new EffectStep(new CostGatedInstruction(
+                new ActivationCosts(new CardCost(1, 0)),
+                [new EffectStep(ExecutableEffect::Draw, 1)],
+            )),
+        ]));
+
+        self::assertSame(1, $suspendedAt, 'le rang de la porte, pas celui de ce qu\'elle paie');
+        self::assertSame(1, $game->player(0)->hand->count(), "seule la pioche d'AVANT la porte a couru");
+    }
+
+    /**
+     * **383.3.a.3 — payer exécute le `then` AU RANG de la porte**, et rien d'autre.
+     *
+     * C'est le pendant de `moveToChosenLocation()` pour ce quatrième arrêt : la réponse fait son
+     * geste, et `resumeResolution()` repartira au rang **suivant** — donc ce que cette méthode
+     * exécute est exactement ce que le coût débloque, jamais la suite du texte.
+     */
+    public function test_paying_a_cost_gate_runs_exactly_what_it_pays_for(): void
+    {
+        $game = $this->board();
+        $this->stock($game, 0, ZoneId::MainDeck, 4);
+
+        $effect = new CompiledEffect([
+            new EffectStep(new CostGatedInstruction(
+                new ActivationCosts(new CardCost(1, 0)),
+                [new EffectStep(ExecutableEffect::Draw, 2)],
+            )),
+            new EffectStep(ExecutableEffect::Draw, 1),
+        ]);
+
+        $this->executor()->payCostGate($game, 0, $effect, 0, [], null);
+
+        self::assertSame(2, $game->player(0)->hand->count(), 'le `then` de la porte, et lui seul');
+    }
+
+    /**
+     * **Un rang qui n'est PAS une porte de coût est du code moteur qui a perdu le fil.**
+     *
+     * Bruyant plutôt que poli, la stance des `match` qui lèvent : la réponse ne s'ouvre que sur un
+     * arrêt posé par la boucle ci-dessus, donc y arriver autrement veut dire que deux lectures du
+     * plateau ont divergé.
+     */
+    public function test_paying_a_step_that_is_not_a_cost_gate_is_a_programming_error(): void
+    {
+        $game = $this->board();
+
+        $this->expectException(\LogicException::class);
+
+        $this->executor()->payCostGate($game, 0, new CompiledEffect([
+            new EffectStep(ExecutableEffect::Draw, 1),
+        ]), 0, [], null);
     }
 
     private function executor(?AffectedObjects $affected = null): EffectExecutor

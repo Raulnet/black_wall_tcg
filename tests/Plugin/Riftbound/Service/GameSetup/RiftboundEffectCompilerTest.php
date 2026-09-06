@@ -10,6 +10,7 @@ use App\Plugin\Riftbound\Game\Boardgame;
 use App\Plugin\Riftbound\Game\CardInstance;
 use App\Plugin\Riftbound\Game\Effect\CompiledInstruction;
 use App\Plugin\Riftbound\Game\Effect\ConditionalInstruction;
+use App\Plugin\Riftbound\Game\Effect\CostGatedInstruction;
 use App\Plugin\Riftbound\Game\Effect\ExecutableEffect;
 use App\Plugin\Riftbound\Game\Effect\ModifierInstruction;
 use App\Plugin\Riftbound\Game\Layers\AssignmentKeyword;
@@ -3731,6 +3732,125 @@ final class RiftboundEffectCompilerTest extends TestCase
             ['kind' => 'resource', 'resource' => 'energy', 'amount' => 1, 'domain' => 'fury'],
             'cost_gated:optional:resource:energy_with_domain',
         ];
+    }
+
+    /**
+     * 359.3.d — les instructions d'un sort, dans l'ordre du texte.
+     *
+     * @param list<array<string, mixed>> $steps
+     *
+     * @return array<string, mixed>
+     */
+    private function steps(array $steps): array
+    {
+        return ['kind' => 'sequence', 'steps' => $steps];
+    }
+
+    /**
+     * **383.3.a.3 — un `cost_gated` NICHÉ dans un sort compile une PORTE DE COÛT** (task-81, T2).
+     *
+     * ```
+     * 383.3.a.3. If "you may" … appears in any later part of the Effect of a triggered ability,
+     *            it is decided on resolution.
+     * ```
+     *
+     * Le `then` vit **dans** le pas et non aux rangs d'après, sans quoi décliner reprendrait sur ce
+     * qu'on vient de refuser de payer ({@see CostGatedInstruction} `#pourquoi-un-pas`).
+     */
+    public function test_a_nested_optional_cost_gate_compiles_a_gate_with_what_it_pays_for(): void
+    {
+        $this->artifact('grenade', [$this->spellEffect($this->steps([
+            $this->action('draw', 1),
+            $this->costGated($this->resourceCost('power', 1, 'chaos'), $this->action('draw', 2), optional: true),
+        ]))]);
+
+        $compilation = $this->compiler()->compile('grenade');
+
+        self::assertTrue($compilation->isExecutable, 'grenade');
+        self::assertNotNull($compilation->effect);
+        self::assertCount(2, $compilation->effect->steps, 'la porte est UN rang, `then` compris');
+
+        $gate = $compilation->effect->steps[1]->effect;
+        self::assertInstanceOf(CostGatedInstruction::class, $gate);
+        self::assertSame(1, $gate->cost->resources->power);
+        self::assertCount(1, $gate->then);
+        // 383.3.a.3 — la règle du pas est celle de sa règle, pas celle de ce qu'il paie.
+        self::assertSame('383.3.a.3', $gate->rule());
+        self::assertSame('cost_gated', $gate->label());
+    }
+
+    /**
+     * **135.2.b — un `cost_gated` niché OBLIGATOIRE n'est pas un coût du tout**, et il est refusé
+     * par un nom qui dit lequel des deux chantiers il ouvre.
+     *
+     * Dans un sort, la 135.2.b en fait une suite d'instructions ; le distinguer ici est ce qui
+     * empêche de demander « payes-tu ? » pour une chose que la carte n'offre pas de refuser.
+     */
+    public function test_a_nested_mandatory_cost_gate_is_refused_as_a_sequence_to_be(): void
+    {
+        $this->artifact('lunar-boon', [$this->spellEffect($this->steps([
+            $this->action('draw', 1),
+            $this->costGated($this->discardCost(1), $this->action('draw', 2), optional: false),
+        ]))]);
+
+        $this->assertRefused('lunar-boon', EffectCompilationRefusal::UnsupportedNode, 'cost_gated:nested:mandatory');
+    }
+
+    /**
+     * **Le `then` d'une porte est BORNÉ comme une branche de condition**, et pour la même raison de
+     * structure : la table des cibles est clefée par le **rang** du pas, et un pas niché n'en a pas
+     * ({@see CostGatedInstruction} `#ce-que-le-then-ne-peut-pas`).
+     *
+     * Le refus nomme la porte, la branche et l'instruction — trois niveaux, pour qu'un compte dise
+     * où il faudrait aller.
+     */
+    public function test_a_cost_gate_whose_then_needs_a_fresh_target_is_refused_by_its_own_name(): void
+    {
+        $then = $this->modifier(1);
+        $then['target'] = $this->targetNode();
+
+        $this->artifact('impossible', [$this->spellEffect($this->steps([
+            $this->action('draw', 1),
+            $this->costGated($this->resourceCost('energy', 1), $then, optional: true),
+        ]))]);
+
+        $this->assertRefused(
+            'impossible',
+            EffectCompilationRefusal::TargetingEffect,
+            'cost_gated:resolution:then:modifier:might:increase:this_turn',
+        );
+    }
+
+    /**
+     * **Le MÊME lecteur de coût qu'en tête, et un préfixe qui dit lequel des deux moments**
+     * ({@see RiftboundEffectCompiler} `#un-lecteur-deux-prefixes`).
+     *
+     * Les deux n'ouvrent pas le même chantier — l'un se paie à la finalisation, l'autre en
+     * résolution —, donc les compter ensemble ferait croire qu'une tranche les débloquerait tous.
+     */
+    public function test_a_nested_cost_that_designates_is_refused_with_the_resolution_prefix(): void
+    {
+        $this->artifact('wildclaw', [$this->spellEffect($this->steps([
+            $this->action('draw', 1),
+            $this->costGated(
+                ['kind' => 'spend_buff', 'target' => [
+                    'bindingId' => null,
+                    'determiner' => 'a',
+                    'quantity' => null,
+                    'filter' => [],
+                    'zone' => null,
+                    'reference' => null,
+                ]],
+                $this->action('draw', 1),
+                optional: true,
+            ),
+        ]))]);
+
+        $this->assertRefused(
+            'wildclaw',
+            EffectCompilationRefusal::UnsupportedNode,
+            'cost_gated:resolution:spend_buff:other',
+        );
     }
 
     /**

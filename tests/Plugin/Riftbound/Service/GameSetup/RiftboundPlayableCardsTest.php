@@ -1927,7 +1927,12 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
             // **+1 le 2026-09-05 (task-72 T2)** : `reveal` (424) compile, donc une carte que
             // `unsupported_effect: reveal` retenait plus tôt retombe sur son « *you may play* »,
             // le premier obstacle suivant. Le même mouvement une dixième fois.
-            'optional:play' => 9,
+            // **+1 le 2026-09-06 (task-81 T2)** : `Void Burrower` (sfd-187-221) passait son
+            // « *you may exhaust me* » à `cost_gated`, un obstacle plus haut ; la porte de coût de
+            // la 383.3.a.3 compile désormais, donc la carte retombe sur le `play` de son `then` —
+            // un `play` en résolution (419.3), que la task-81 nomme hors périmètre. C'est le
+            // mouvement que ce test existe pour montrer, pour la huitième fois.
+            'optional:play' => 10,
             // **+2 le 2026-09-06 (task-75 T2)** : « *the first time I move each turn* »
             // (`Miss Fortune, Captain`, ogn-162-298 et sa variante) compile désormais son
             // déclenchement — le registre du tour porte le compte de la 383.1 —, donc les deux
@@ -1984,7 +1989,10 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         // 47 → 49 avec la task-80 T1, la quatorzième montée et la SECONDE due au sujet plutôt qu'à
         // l'effet : `role:none` cesse d'être un refus (383.4.a, l'acteur est l'objet), donc deux
         // écoutantes de plus retombent sur leur `optional:move`.
-        self::assertSame(49, $counted, 'la somme est CLOSE : 45 cartes avant task-75, 49 après la 80');
+        // 49 → 50 avec la task-81 T2, la quinzième montée et la TROISIÈME due à un COÛT plutôt
+        // qu'à un effet ou à un sujet : la porte de coût de la 383.3.a.3 compile, donc
+        // `Void Burrower` retombe sur son `optional:play`.
+        self::assertSame(50, $counted, 'la somme est CLOSE : 45 cartes avant task-75, 50 après la 81');
     }
 
     /**

@@ -84,6 +84,14 @@ final class RefusalCodeTest extends TestCase
             // optionnel se pose avant qu'aucune résolution ait commencé.
             'NobodyIsAwaited',
             'NotYourSeat',
+            // 383.3.a.3 (task-81 T2) — LES MÊMES TROIS, pour la même question à un autre moment :
+            // le coût qu'un « you may » demande EN RÉSOLUTION. Le pool ne porte pas ce que l'offre
+            // avait promis (444.1), rien n'attend, ou ce n'est pas ce siège-là. Ce qui les
+            // distingue des trois d'au-dessus est la RÈGLE citée, jamais le code — le `rule` dit
+            // qui refuse, le code dit ce qui n'allait pas (`RefusalCode` `#codes`).
+            'CostNotPayable',
+            'NobodyIsAwaited',
+            'NotYourSeat',
             // 422.1.a — la réponse à une résolution suspendue (tranche 7b) : rien n'attend, ou ce
             // n'est pas ce siège-là qu'on attend.
             'NobodyIsAwaited',
@@ -253,6 +261,16 @@ final class RefusalCodeTest extends TestCase
             'ActionNotOffered',       // 383.3.d
         ],
         'src/Plugin/Riftbound/Service/GameSetup/RiftboundPlayCardAction.php' => [
+            // 383.3.a.3 (task-81 T2) — plus aucun coût à décider, alors qu'on répond à une attente
+            // `choice`. Un client en retard d'un pas, pas une règle en tort — le jumeau exact des
+            // trois `NobodyIsAwaited` qui suivent, sous une quatrième règle.
+            'NobodyIsAwaited',
+            // 383.3.a.3 — le verbe envoyé n'est PAS dans l'offre. Le même code que les
+            // `ActionNotOffered` des énumérateurs, et pour la même raison : la liste a été
+            // construite une fois ({@see
+            // \App\Plugin\Riftbound\Service\GameSetup\RiftboundResolutionCost}), et ce refus
+            // n'est atteignable qu'en la contournant.
+            'ActionNotOffered',
             // 449.1 (task-73 T1) — plus aucune destination à nommer, alors qu'on répond à une
             // attente `choice`. Un client en retard d'un pas, pas une règle en tort — le jumeau
             // exact des deux `NobodyIsAwaited` qui suivent, sous une troisième règle.

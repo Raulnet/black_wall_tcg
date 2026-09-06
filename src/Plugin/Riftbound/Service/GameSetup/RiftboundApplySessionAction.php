@@ -313,10 +313,15 @@ final readonly class RiftboundApplySessionAction
                 // toujours celle-ci : le genre suit la QUESTION (« le contrôleur désigne »), le
                 // préfixe suit ce qu'on désigne — un rang de branche (`mode:`), une case du Board
                 // (`location:`), une carte (`choice:` et `predict:`).
+                // 383.3.a.3 — QUATRE préfixes sous un même genre depuis la task-81, et la règle
+                // ne bouge pas : le genre suit la QUESTION, le préfixe suit ce qu'on désigne — et
+                // ici on ne désigne **rien**, on répond oui ou non à un coût (`rescost:`).
                 AwaitingKind::Choice => match (true) {
                     str_starts_with($actionId, 'mode:') => $this->modeChoice($board, $bySeat, $actionId, $offer),
                     str_starts_with($actionId, RiftboundLocationChoice::LOCATION . ':')
                         => $this->locationChoice($board, $bySeat, $actionId, $offer),
+                    str_starts_with($actionId, RiftboundResolutionCost::RESOLUTION_COST . ':')
+                        => $this->playCard->decideResolutionCost($board, $bySeat, $actionId),
                     default => $this->playCard->chooseDiscard($board, $bySeat, $actionId),
                 },
                 // 383.3.d — le siège dit dans quel ORDRE ses capacités gagnent la Chain, et le
@@ -402,6 +407,10 @@ final readonly class RiftboundApplySessionAction
             // s'excluent par construction (`SuspensionStage` `#jamais-les-deux`), donc l'ordre
             // entre ces deux lignes ne décide de rien.
             $this->playCard->pendingLocations($board) !== [] => AwaitingKind::Choice,
+            // 383.3.a.3 — la MÊME profondeur encore : une résolution arrêtée sur un coût. La
+            // lecture est celle de la projection, sans quoi l'écran et le routeur ne diraient pas
+            // la même chose du même plateau.
+            $this->playCard->pendingResolutionCosts($board) !== [] => AwaitingKind::Choice,
             // 383.3.d — après la suspension et AVANT la Chain : ces capacités n'y sont pas encore
             // (`RiftboundTurnEngine` `#ordre-des-declenchements`).
             $board->pendingTriggers()->awaitedSeat() !== null => AwaitingKind::OrderTriggers,
@@ -506,9 +515,14 @@ final readonly class RiftboundApplySessionAction
             // 449.1 — et les cases qu'il n'a PAS prises, troisième lecture du même genre. Elle
             // suit celle de la projection, sans quoi le journal consignerait comme « déclinée »
             // une case que personne n'a offerte.
+            // 383.3.a.3 — et le geste qu'il n'a PAS pris, quatrième lecture du même genre : « il
+            // pouvait payer et a renoncé » se distingue de « rien ne pouvait payer », parce que
+            // l'offre ne porte `rescost:pay:` que si les trois colonnes sont payables.
             AwaitingKind::Choice => match (true) {
                 $this->playCard->pendingModes($board) !== [] => $this->playCard->pendingModes($board),
                 $this->playCard->pendingLocations($board) !== [] => $this->playCard->pendingLocations($board),
+                $this->playCard->pendingResolutionCosts($board) !== []
+                    => $this->playCard->pendingResolutionCosts($board),
                 default => $this->playCard->pendingChoices($board),
             },
             // 383.3.d — les ordres qu'il n'a PAS pris, ce qui est ce qui rend l'aveu mesurable :

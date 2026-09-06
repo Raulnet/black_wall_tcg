@@ -217,6 +217,16 @@ final readonly class EffectExecutor
                 continue;
             }
 
+            // <a id="le-cout-sarrete-comme-les-autres"></a>
+            // **383.3.a.3 — le QUATRIÈME arrêt, et il s'écrit comme les trois autres.** Ce que le
+            // pas demande n'est ni une carte ni une case mais un oui/non sur un coût, et le geste
+            // de la réponse est un PAIEMENT : `payCostGate()` l'exécute, exactement comme
+            // `moveToChosenLocation()` exécute celui de la 449.1. Cette boucle ne fait que
+            // s'arrêter.
+            if ($step->effect instanceof CostGatedInstruction) {
+                return $index;
+            }
+
             // 422.1.a — l'instruction fait choisir dans une main, donc elle ne s'exécute pas ici :
             // elle s'ARRÊTE (`#suspendre`). Le geste lui-même (`Discard::fromHand()`) est fait par
             // la réponse, une carte à la fois, et non par cette boucle.
@@ -1040,6 +1050,50 @@ final readonly class EffectExecutor
 
         if ($card !== null) {
             $this->standardMove->byInstruction($game, $card, $destination);
+        }
+    }
+
+    /**
+     * **383.3.a.3 — ce que le paiement DÉBLOQUE**, exécuté au rang du `cost_gated` lui-même.
+     *
+     * <a id="le-then-dun-cout"></a>
+     * Le pendant exact de {@see self::moveToChosenLocation()} pour le quatrième arrêt : la réponse
+     * fait son geste, et c'est `resumeResolution()` qui repart au rang **suivant**. Le `then` vit
+     * dans l'instruction plutôt qu'aux rangs d'après, sans quoi décliner reprendrait sur ce qu'on
+     * vient de refuser de payer ({@see CostGatedInstruction} `#pourquoi-un-pas`).
+     *
+     * **Les pas nichés lisent la table de cibles au rang du `cost_gated`**, comme les branches d'un
+     * `conditional` : ils ne peuvent porter qu'une **liaison** (359.3.e.14), une cible neuve étant
+     * refusée à la compilation. Le rang passé est donc celui de la porte, et il ne sert qu'à ceux
+     * qui ont une liaison — c'est-à-dire à eux tous.
+     *
+     * **Décliner n'a AUCUNE méthode ici**, et l'absence est le contrat : la 359.3.e.6 dit que
+     * l'instruction est ignorée, donc il n'y a rien à faire — la réponse referme la question et le
+     * moteur reprend au rang suivant.
+     *
+     * @param array<int, string> $targets 355.15 — les cibles figées, telles que la boucle les lit
+     */
+    public function payCostGate(
+        Boardgame $game,
+        int $seatIndex,
+        CompiledEffect $effect,
+        int $stepIndex,
+        array $targets,
+        ?string $sourceInstanceId,
+    ): void {
+        $step = $effect->steps[$stepIndex] ?? null;
+
+        if ($step === null || !$step->effect instanceof CostGatedInstruction) {
+            // Inatteignable depuis la réponse, qui ne s'ouvre que sur un arrêt posé par cette
+            // boucle : y arriver serait du code moteur qui a perdu le fil. Bruyant plutôt que poli.
+            throw new \LogicException(sprintf(
+                'Rule 383.3.a.3: step %d is not a cost gate, so nothing was paid for.',
+                $stepIndex,
+            ));
+        }
+
+        foreach ($step->effect->then as $paid) {
+            $this->perform($game, $seatIndex, $paid, $stepIndex, $targets, $sourceInstanceId);
         }
     }
 

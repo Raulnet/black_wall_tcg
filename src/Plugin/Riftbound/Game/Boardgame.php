@@ -627,8 +627,30 @@ final class Boardgame implements \JsonSerializable
      * **La relecture LÈVE sur une valeur inconnue** (`RestrictedPermission::from()`), la stance des
      * 1.30, 1.31 et 1.34 : un droit qu'un moteur plus récent sait retirer ne doit pas se relire
      * comme aucun droit retiré.
+     *
+     * La **1.37** (task-81 T2, 2026-09-06) ajoute une **valeur** à `suspended.stage` —
+     * `"resolution_cost"` (383.3.a.3), le HUITIÈME arrêt et le quatrième qui suspend une
+     * résolution. Un payload 1.36 se lit donc « *tout arrêt est une résolution, un coût de base,
+     * une cible, un coût optionnel, un mode, une prédiction ou une destination* », ce qui est la
+     * lecture **EXACTE** et non un défaut : le compilateur refusait par son nom tout `cost_gated`
+     * niché dans une résolution (`cost_gated`, 15 cartes au premier obstacle), donc aucun plateau
+     * antérieur ne pouvait porter cet arrêt.
+     *
+     * **Une valeur de plus dans un champ existant monte la version comme une clef de plus** (ADR
+     * 0023, 0027, 0029, 0033), et c'est la sixième fois que ce champ-là le fait.
+     *
+     * **Rien du coût n'est stocké**, la stance des 1.31 et 1.34 : il se **recompile** du `cardId` et
+     * du rang de l'instruction, une compilation étant une fonction pure des choix figés (355.15).
+     * Ce que le plateau porte est le seul morceau qu'aucun calcul ne retrouve — **que le moteur
+     * doit s'arrêter**, et **lequel** des huit arrêts est ouvert.
+     *
+     * **La relecture LÈVE sur une valeur inconnue** (`SuspensionStage::from()`), comme aux 1.30,
+     * 1.31 et 1.34 : un huitième arrêt ne doit pas se relire comme un septième — et celui-ci
+     * partage sa question avec `OptionalCost` sans partager sa façon de se refermer
+     * ({@see \App\Plugin\Riftbound\Game\Play\SuspensionStage} `#pourquoi-pas-optionalcost`),
+     * donc le confondre retirerait une capacité au lieu de sauter un pas.
      */
-    public const SCHEMA_VERSION = '1.36';
+    public const SCHEMA_VERSION = '1.37';
 
     /** @var list<Player> exactly 2 for the MVP (self::MIN_PLAYERS/MAX_PLAYERS) - kept as a list, not two named properties, so this class does not need a shape change when a later Mode of Play allows more (rule 483.1: modes range 2-4 players per GameStructure.json). */
     private array $players;

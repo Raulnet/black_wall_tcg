@@ -85,4 +85,34 @@ final readonly class ActivationCosts
     {
         return in_array($cost, $this->nonStandard, true);
     }
+
+    /**
+     * <a id="paidwith"></a>
+     * **357.2 / 730.2 — les deux colonnes NON standard, en identifiants**, dans la forme exacte que
+     * `paidWith` sert au navigateur (`.agent/routing.md`).
+     *
+     * **Un seul namer, et sa place est ici** : trois moments servent cette clef — le coût d'une
+     * capacité activée (403), le coût de base optionnel d'une déclenchée (383.3.a) et le coût qu'un
+     * « you may » demande en résolution (383.3.a.3) —, et trois constructions divergeraient le jour
+     * où une famille de plus entrerait. Le type qui porte les colonnes est le seul endroit d'où
+     * elles ne peuvent pas diverger.
+     *
+     * **Des identifiants et jamais des phrases**, et `xp` est le SEUL qui porte un montant : on
+     * n'épuise pas une source « deux fois » (`#lxp-nest-pas-un-cout-de-soi`).
+     *
+     * **`[]` est rendu et jamais converti** : c'est à l'appelant de décider si une absence se sert
+     * en clef absente — ce que les trois font, mais pour leur propre contrat de payload.
+     *
+     * @return list<string>
+     */
+    public function paidWith(): array
+    {
+        $identifiers = array_map(static fn (ActivationCost $cost): string => $cost->value, $this->nonStandard);
+
+        if ($this->xp > 0) {
+            $identifiers[] = 'xp:' . $this->xp;
+        }
+
+        return $identifiers;
+    }
 }

@@ -31,10 +31,10 @@ namespace App\Plugin\Riftbound\Game\Play;
  * pendant une résolution — « *A cleanup cannot occur during a Resolution* » — donc aucun
  * déclenchement n'est posé pendant qu'une résolution attend, et rien ne résout pendant qu'une
  * finalisation attend (337.1 fait finir le plus ancien Pending d'abord). Le champ n'a donc jamais à
- * arbitrer entre deux arrêts simultanés : il dit lequel des sept est ouvert.
+ * arbitrer entre deux arrêts simultanés : il dit lequel des huit est ouvert.
  *
  * <a id="deux-axes"></a>
- * ## Sept arrêts, TROIS questions à leur poser — et elles sont orthogonales
+ * ## Huit arrêts, TROIS questions à leur poser — et elles sont orthogonales
  *
  * Les prédicats de cette énumération ne se déduisent pas les uns des autres, et c'est ce qui
  * empêche un appelant de lire l'un pour répondre à l'autre :
@@ -48,6 +48,7 @@ namespace App\Plugin\Riftbound\Game\Play;
  * | `Mode` (355.3) | oui | **non** — un rang dans une liste à puces |
  * | `Predict` (436.1) | non — il résout | oui — le dessus du Main Deck (108.2.a) |
  * | `Location` (449.1) | non — il résout | **non** — une CASE du Board, pas un objet |
+ * | `ResolutionCost` (383.3.a.3) | non — il résout | **non** — un oui/non sur un COÛT |
  *
  * La première décide **qui referme** l'arrêt : `RiftboundPlayCardAction::pendingAbility()` pour un
  * item Pending, `resumeResolution()` pour une résolution. Les deux autres décident **quelle
@@ -230,6 +231,50 @@ enum SuspensionStage: string
      */
     case Location = 'location';
 
+    /**
+     * <a id="resolution-cost"></a>
+     * **383.3.a.3 — le contrôleur décide EN RÉSOLUTION s'il paie un coût que la carte lui laisse**
+     * (task-81 T2), le HUITIÈME arrêt et le quatrième qui suspend une **résolution** après la
+     * 422.1.a, la 436.1 et la 449.1.
+     *
+     * ```
+     * 383.3.a.3. If "you may" or "they may" appears in any later part of the Effect of a triggered
+     *            ability, it is decided on resolution.
+     * 359.3.e.6. Instructions that can't be followed … are ignored.
+     * 419.3.     Game effects may result in cards being played as part of their resolution.
+     * ```
+     *
+     * <a id="pourquoi-pas-optionalcost"></a>
+     * ## Pourquoi ce n'est PAS `OptionalCost` avec un `stepIndex` (⚖️ n°2 de la task-81, option A)
+     *
+     * Les deux posent bien la même question — « payes-tu ? » — et **ne se referment pas pareil**,
+     * ce qui est exactement ce que ce champ existe pour dire :
+     *
+     * | | `OptionalCost` (383.3.a) | **`ResolutionCost`** (383.3.a.3) |
+     * |---|---|---|
+     * | l'item est | **Pending** (329) | Finalized, en train de résoudre (340.1) |
+     * | décliner | **RETIRE** la capacité (383.3.a.2) | **SAUTE un pas** et la résolution continue |
+     * | qui referme | `pendingAbility()` | `resumeResolution()`, au rang suivant |
+     * | l'identifiant | `basecost:pay:` / `basecost:decline:` | `rescost:pay:` / `rescost:decline:` |
+     *
+     * La deuxième ligne est celle qui décide : la 383.3.a.2 déclare la capacité « *to have not
+     * triggered* », alors qu'ici la 359.3.e.6 ne fait ignorer **que l'instruction** — le reste du
+     * texte s'exécute. Réemployer un arrêt aurait fait retirer une capacité pour un « you may »
+     * décliné au milieu de son effet, c'est-à-dire perdre tout ce qui suivait.
+     *
+     * **La règle citée nomme une capacité DÉCLENCHÉE, et l'arrêt sert aussi les sorts** : la
+     * 383.3.a.3 est la seule qui écrive « *decided on resolution* » en toutes lettres, et un « you
+     * may » plus loin dans un `spell_effect` est le même moment sous la 359.3.d (les instructions
+     * dans l'ordre du texte). Citer la règle qui le dit vaut mieux que n'en citer aucune.
+     *
+     * <a id="deux-reponses-et-pas-de-candidates"></a>
+     * **Il n'énumère RIEN**, à la différence des trois autres arrêts de résolution : la réponse est
+     * un oui ou un non, donc il n'a **aucun énumérateur** — ce que l'attente sert est le coût
+     * lui-même, la forme du reste-à-payer de la 444. `remaining` y vaut **1** : une décision, prise
+     * une fois.
+     */
+    case ResolutionCost = 'resolution_cost';
+
     /** La règle qui fonde cet arrêt, pour le pas et le refus qui la citent. */
     public function rule(): string
     {
@@ -241,6 +286,7 @@ enum SuspensionStage: string
             self::Mode => '355.3',
             self::Predict => '436.1',
             self::Location => '449.1',
+            self::ResolutionCost => '383.3.a.3',
         };
     }
 
@@ -260,7 +306,10 @@ enum SuspensionStage: string
             // `resumeResolution()` qui repart au rang suivant, jamais `pendingAbility()`.
             // 449.1 — comme la 422.1.a et la 436.1 : c'est une RÉSOLUTION arrêtée, donc c'est
             // `resumeResolution()` qui repart au rang suivant, jamais `pendingAbility()`.
-            self::Resolution, self::Predict, self::Location => false,
+            // 383.3.a.3 — comme les trois autres : c'est une RÉSOLUTION arrêtée, donc c'est
+            // `resumeResolution()` qui repart au rang suivant. C'est la ligne qui la distingue
+            // d'`OptionalCost`, avec laquelle elle partage la question (`#pourquoi-pas-optionalcost`).
+            self::Resolution, self::Predict, self::Location, self::ResolutionCost => false,
             self::BaseCost, self::Target, self::OptionalCost, self::Mode => true,
         };
     }
@@ -284,7 +333,10 @@ enum SuspensionStage: string
             // propre énumérateur, `RiftboundPredictChoice` (`#predict`).
             // 449.1 — et la destination d'un Move est une CASE du Board (446.1), donc ni une main
             // ni un deck : `RiftboundLocationChoice` la sert, et rien de cette classe ne la décrit.
-            self::Target, self::OptionalCost, self::Mode, self::Predict, self::Location => false,
+            // 383.3.a.3 — la réponse est un oui/non sur un COÛT, donc aucune zone n'est décrite :
+            // ce que l'attente sert est le coût lui-même (`#deux-reponses-et-pas-de-candidates`).
+            self::Target, self::OptionalCost, self::Mode, self::Predict, self::Location,
+            self::ResolutionCost => false,
         };
     }
 
@@ -314,5 +366,19 @@ enum SuspensionStage: string
     public function asksForALocation(): bool
     {
         return $this === self::Location;
+    }
+
+    /**
+     * **383.3.a.3 — la réponse attendue est-elle un OUI/NON sur un coût ?**
+     *
+     * Le quatrième prédicat de ce genre, et le seul dont la réponse ne désigne **rien du tout** :
+     * les trois autres nomment une zone (privée ou publique) dont on tire une candidate, celui-ci
+     * ne fait tirer personne — payer ou renoncer, deux gestes composés (`#deux-reponses-et-pas-de-
+     * candidates`). C'est ce qui fait taire les trois énumérateurs et ce qui décide que
+     * {@see \App\Plugin\Riftbound\Service\GameSetup\RiftboundResolutionCost} réponde.
+     */
+    public function asksForACost(): bool
+    {
+        return $this === self::ResolutionCost;
     }
 }

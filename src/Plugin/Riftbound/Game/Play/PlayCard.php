@@ -18,6 +18,7 @@ use App\Plugin\Riftbound\Game\Chain\ChainProcess;
 use App\Plugin\Riftbound\Game\Cleanup\Cleanup;
 use App\Plugin\Riftbound\Game\Cleanup\CleanupTrigger;
 use App\Plugin\Riftbound\Game\Effect\CompiledEffect;
+use App\Plugin\Riftbound\Game\Effect\CostGatedInstruction;
 use App\Plugin\Riftbound\Game\Effect\EffectExecutor;
 use App\Plugin\Riftbound\Game\Player;
 use App\Plugin\Riftbound\Game\RefusalCode;
@@ -777,6 +778,29 @@ final readonly class PlayCard
                 return false;
             }
 
+            // <a id="le-cout-en-resolution"></a>
+            // **383.3.a.3 — le QUATRIÈME arrêt, lu en premier parce qu'il ne compte AUCUNE carte.**
+            // Ce qu'on demande est un oui/non sur un coût (`SuspensionStage` `#resolution-cost`),
+            // donc `remaining` y vaut 1 — une décision, prise une fois — et la borne `min(amount,
+            // zone)` des deux arrêts de zone privée n'aurait rien à lire.
+            //
+            // **Il s'ouvre TOUJOURS, même quand le coût est payable**, exactement comme celui de la
+            // 383.3.a (`#toujours-ouvert`) : la décision EST la question, et payer d'office
+            // déciderait *oui* à la place du contrôleur. Il s'ouvre même quand le coût n'est PAS
+            // payable — décliner reste une réponse, et le contrôleur n'a rien d'autre à faire d'un
+            // pool vide en pleine résolution (⚖️ n°3 : il tape par la 444.2.c).
+            if ($effect->steps[$suspendedAt]->effect instanceof CostGatedInstruction) {
+                $game->suspendResolution(new SuspendedResolution(
+                    $item->instanceId,
+                    $item->controllerIndex,
+                    $suspendedAt,
+                    1,
+                    SuspensionStage::ResolutionCost,
+                ));
+
+                return true;
+            }
+
             // 449.1 — le TROISIÈME arrêt, et le seul qui ne compte AUCUNE carte : ce qu'on
             // demande est une **case** du Board (446.1), donc `remaining` y vaut 1 — une
             // destination, une fois. Il est lu en premier parce que sa borne n'est pas celle des
@@ -822,6 +846,143 @@ final readonly class PlayCard
 
             return true;
         }
+    }
+
+    /**
+     * <a id="rescost-oui"></a>
+     * **383.3.a.3 — le contrôleur PAIE, donc ce que le coût débloque s'exécute** (task-81, T2).
+     *
+     * Le paiement est celui de la 383.3.a **mot pour mot** — les trois colonnes de la 356.7,
+     * vérifiées toutes avant qu'une seule soit payée (`#les-trois-colonnes`) — et ce qui change est
+     * ce qui suit : la résolution **reprend à SON PROPRE rang** avec le rang payé, pour que le
+     * `then` du pas s'exécute (`EffectExecutor` `#un-cout-paye-nest-pas-un-rang-de-plus`).
+     *
+     * **La question est marquée RÉPONDUE et la reprise se fait ailleurs**, exactement comme pour la
+     * 449.1 : répondre est un geste de joueur, reprendre est un pas du moteur. Les enchaîner ferait
+     * qu'un seul `POST /action` traverse ce que la 340.1 découpe.
+     *
+     * @param array<int, string> $targets 355.15 — les cibles figées, telles que la boucle les lit
+     *
+     * @throws TurnRuleViolationException 383.3.a.3 — rien n'attend, pas ce siège, ou le coût n'est
+     *                                    pas payable dans l'une de ses trois colonnes
+     */
+    public function payResolutionCost(
+        Boardgame $game,
+        int $seatIndex,
+        CompiledEffect $effect,
+        array $targets,
+        ActivationCosts $cost,
+    ): void {
+        [$item, $suspended] = $this->assertResolutionCostIsOpen($game, $seatIndex);
+
+        $player = $game->player($seatIndex);
+        $domain = $cost->resources->powerDomain();
+
+        if ($player->energy() < $cost->resources->energy
+            || ($domain !== null && ($player->powerPool()[$domain] ?? 0) < $cost->resources->power)
+        ) {
+            // L'offre ne porte `rescost:pay:` que si le coût est payable, donc y arriver quand même
+            // est un contournement de la liste — le refus est posé par la RÈGLE, comme partout.
+            throw new TurnRuleViolationException(
+                'Rule 444.1: the Rune Pool does not hold this cost.',
+                '444.1',
+                RefusalCode::CostNotPayable,
+            );
+        }
+
+        $this->assertNonStandardCostsPayable($game, $seatIndex, $item, $cost->nonStandard);
+        $this->assertXpPayable($game, $seatIndex, $cost->xp);
+
+        $this->pay($game, $seatIndex, $cost->resources);
+        $this->payNonStandard($game, $seatIndex, $item, $cost->nonStandard);
+
+        // 730.2 — la dépense, comme dans `complete()` : aucune Task Outstanding, l'XP n'étant pas
+        // un Game Object (731).
+        if ($cost->xp > 0) {
+            $player->spendXp($cost->xp);
+        }
+
+        $this->effects->payCostGate(
+            $game,
+            $seatIndex,
+            $effect,
+            $suspended->stepIndex,
+            $targets,
+            $item->instanceId,
+        );
+        $game->answerSuspendedResolution();
+    }
+
+    /**
+     * <a id="rescost-non"></a>
+     * **383.3.a.3 / 359.3.e.6 — le contrôleur DÉCLINE, donc l'instruction est ignorée.**
+     *
+     * ```
+     * 359.3.e.6. Instructions that can't be followed, either because of illegal targets or other
+     *            circumstances, are ignored.
+     * ```
+     *
+     * <a id="pas-un-retrait"></a>
+     * ## Ce n'est PAS la 383.3.a.2, et la nuance est toute la différence entre les deux arrêts
+     *
+     * Décliner un coût de **base** retire la capacité de la Chain et la déclare « *to have not
+     * triggered* » ; décliner ici ne retire **rien** — la carte résout, et ce qui suit le `then`
+     * s'exécute. Confondre les deux ferait perdre tout le texte qui vient après un « you may » que
+     * le contrôleur refuse, ce qui est exactement ce que la 359.3.e.6 interdit
+     * ({@see SuspensionStage} `#pourquoi-pas-optionalcost`).
+     *
+     * **Rien n'est rendu au joueur** : les runes qu'il aurait tapées pendant l'attente restent
+     * tapées, leur produit reste au pool jusqu'à la 316.3. Les rendre serait la reprise de la
+     * 444.2.a, qui ne concerne pas ce geste.
+     *
+     * @throws TurnRuleViolationException
+     */
+    public function declineResolutionCost(Boardgame $game, int $seatIndex): void
+    {
+        $this->assertResolutionCostIsOpen($game, $seatIndex);
+
+        // **Rien d'autre**, et c'est le contrat : la 359.3.e.6 fait ignorer l'instruction, donc le
+        // `then` ne s'exécute pas et `resumeResolution()` repart au rang SUIVANT — le même chemin
+        // que toute autre réponse de résolution.
+        $game->answerSuspendedResolution();
+    }
+
+    /**
+     * Le contrôle de siège des deux réponses ci-dessus, écrit une fois.
+     *
+     * **Doublon volontaire du contrôle de la couche session**, la stance
+     * d'`assertOptionalCostIsOpen()` : une liste peut être contournée, une règle non.
+     *
+     * @return array{0: ChainItem, 1: SuspendedResolution}
+     *
+     * @throws TurnRuleViolationException
+     */
+    private function assertResolutionCostIsOpen(Boardgame $game, int $seatIndex): array
+    {
+        $suspended = $game->suspendedResolution();
+
+        if ($suspended === null || !$suspended->stage->asksForACost() || $suspended->isAnswered()) {
+            throw new TurnRuleViolationException(
+                'Rule 383.3.a.3: no resolution is waiting for a cost to be decided.',
+                '383.3.a.3',
+                RefusalCode::NobodyIsAwaited,
+            );
+        }
+
+        if ($suspended->seatIndex !== $seatIndex) {
+            throw new TurnRuleViolationException(sprintf(
+                'Rule 383.3.a.3: seat %d controls this resolution, not seat %d.',
+                $suspended->seatIndex,
+                $seatIndex,
+            ), '383.3.a.3', RefusalCode::NotYourSeat);
+        }
+
+        $item = $game->topChainItem()
+            ?? throw new \LogicException(
+                'Rule 383.3.a.3: a resolution is suspended on a cost with no Chain Item to resolve.',
+            );
+
+        return [$item, $suspended];
     }
 
     /**
