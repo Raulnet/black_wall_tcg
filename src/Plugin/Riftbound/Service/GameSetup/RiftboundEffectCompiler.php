@@ -4859,7 +4859,7 @@ final readonly class RiftboundEffectCompiler
             return $this->existencePredicate($condition, $bindings);
         }
 
-        // 131.4 / 359.3.f.1 — « *if I'm at a battlefield* » interroge la SOURCE et non le Board, et
+        // 359.3.f.1 — « *if I'm at a battlefield* » interroge la SOURCE et non le Board, et
         // les trois noms que ce lecteur connaît étaient déjà écrits pour un modificateur de coût
         // ({@see SourceConditionShape} `#deux-sujets`). Le prédicat ne dépend d'aucune liaison : son
         // sujet est celui de la capacité, que `EffectExecutor` passe déjà.

@@ -84,7 +84,7 @@ final class SourceConditionShape
             default => throw new UnreadableExistence('named:' . (is_string($named) ? $named : 'none')),
         };
 
-        // 131.4 / 359.3.f.1 — les trois prédicats interrogent la SOURCE ; une portée qui désigne
+        // 359.3.f.1 — les trois prédicats interrogent la SOURCE ; une portée qui désigne
         // autre chose poserait la question sur un objet que ce lecteur ne sait pas nommer.
         if (($condition['of']['reference']['role'] ?? null) !== 'self') {
             throw new UnreadableExistence('subject');
