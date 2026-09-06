@@ -1,0 +1,60 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Plugin\Riftbound\Game\Layers;
+
+/**
+ * **L'ÉTAT D'ENTRÉE qu'une carte écrit sur elle-même** (359.2.c / 359.2.d remplacées par son
+ * texte) — « *I enter ready* », « *This enters exhausted* ».
+ *
+ * ```
+ * 359.2.c. If it is a Unit, it enters the Board exhausted at the Location that was chosen.
+ * 359.2.d. If it is a Non-Unit Gear, it enters the Board Ready at the player's Base.
+ * 805.6.   [Accelerate] … does not enter exhausted and then become ready.
+ * ```
+ *
+ * <a id="trois-sources"></a>
+ * ## L'état d'entrée a TROIS sources, et celle-ci est la troisième
+ *
+ * | Source | Ce qui décide | Où c'est écrit |
+ * |---|---|---|
+ * | un **coût payé** à l'annonce | le joueur, en payant (805) | `AdditionalCost::entersReady()` (task-42) |
+ * | l'**instruction qui joue l'objet** | l'effet, sur son descripteur (184.1) | `CreatedToken::$entersReady` (task-55) |
+ * | le **texte de la carte qui entre** | la carte elle-même | **cette classe** |
+ *
+ * Les trois disent la même chose à la même seconde et se lisent au **même site**
+ * (`PlayCard` `#etat-dentree`), où un SEUL `setExhausted()` les résume — la 805.6 écrit en toutes
+ * lettres « *does not enter exhausted **and then** become ready* », donc entrer puis se redresser
+ * n'est pas la même chose qu'entrer prêt, et deux appels successifs feraient partir un
+ * déclenchement de redressement que personne n'a écrit.
+ *
+ * <a id="pourquoi-une-classe"></a>
+ * ## Pourquoi un objet, et pas un `?bool` sur la couche 0
+ *
+ * Parce que la question a deux moitiés et que le booléen n'en porte qu'une : « *quel état* » et
+ * « *sous quelle condition* » (« *I enter ready **if you control another Dragon*** »). Un `?bool`
+ * aurait obligé la seconde à voyager à côté, dans une seconde lecture que rien n'obligerait à
+ * rester d'accord avec la première.
+ *
+ * **L'ABSENCE reste le `null` de la couche 0** : une carte qui n'écrit rien n'a pas d'`EntryState`,
+ * et c'est le défaut de la 359.2.c/d qui s'applique — jamais un `EntryState` « neutre », qui
+ * affirmerait un état que la carte n'écrit pas.
+ *
+ * @see \App\Plugin\Riftbound\Service\GameSetup\EntryStateShape ce qui le lit dans l'artefact
+ * @see PrintedCharacteristics                                 la couche 0 qui le sert
+ */
+final readonly class EntryState
+{
+    public function __construct(
+        /**
+         * `true` — « *I enter ready* » (la 359.2.c remplacée) ; `false` — « *This enters
+         * exhausted* » (la 359.2.d remplacée, un Gear).
+         *
+         * Les deux sont des **faits** de la carte et non un défaut : c'est l'objet lui-même qui est
+         * absent quand la carte n'écrit rien (`#pourquoi-une-classe`).
+         */
+        public bool $entersReady,
+    ) {
+    }
+}

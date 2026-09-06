@@ -132,6 +132,14 @@ final readonly class DeclaredCharacteristics implements PrintedCharacteristics
      *                                                                 des types pour la raison que
      *                                                                 `PrintedCharacteristics`
      *                                                                 `#les-tags` donne
+     * @param array<string, EntryState>         $entryStatesByCardId   359.2.c / 359.2.d — l'état
+     *                                                                 d'entrée qu'une carte écrit
+     *                                                                 sur elle-même. Une NEUVIÈME
+     *                                                                 map, et l'absence y garde le
+     *                                                                 sens de la règle : une carte
+     *                                                                 que le scénario n'y nomme
+     *                                                                 pas entre sous le défaut de
+     *                                                                 la 359.2.c/d
      */
     public function __construct(
         private array $mightByCardId = [],
@@ -143,6 +151,7 @@ final readonly class DeclaredCharacteristics implements PrintedCharacteristics
         private array $costModifiersByCardId = [],
         private array $typesByCardId = [],
         private array $tagsByCardId = [],
+        private array $entryStatesByCardId = [],
     ) {
     }
 
@@ -259,5 +268,19 @@ final readonly class DeclaredCharacteristics implements PrintedCharacteristics
     public function tagsOf(CardInstance $card): array
     {
         return $this->tagsByCardId[$card->cardId] ?? [];
+    }
+
+    /**
+     * 359.2.c / 359.2.d — l'état d'entrée déclaré, `null` pour une carte que le scénario n'a pas
+     * nommée.
+     *
+     * Le vide y dit **le défaut de la règle** et non « je ne sais pas », à la différence des deux
+     * lectures ci-dessus : un scénario qui ne déclare rien décrit un plateau dont les unités
+     * entrent épuisées, ce qui est exactement ce que la 359.2.c écrit
+     * (`PrintedCharacteristics` `#letat-dentree`).
+     */
+    public function entryStateOf(CardInstance $card): ?EntryState
+    {
+        return $this->entryStatesByCardId[$card->cardId] ?? null;
     }
 }

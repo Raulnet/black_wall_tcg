@@ -39,6 +39,7 @@ use App\Plugin\Riftbound\Game\Effect\EffectExecutor;
 use App\Plugin\Riftbound\Game\Effect\EffectStep;
 use App\Plugin\Riftbound\Game\Effect\ExecutableEffect;
 use App\Plugin\Riftbound\Game\Layers\DeclaredCharacteristics;
+use App\Plugin\Riftbound\Game\Layers\EntryState;
 use App\Plugin\Riftbound\Game\Layers\KeywordsResolver;
 use App\Plugin\Riftbound\Game\Layers\LayersResolver;
 use App\Plugin\Riftbound\Game\Phase;
@@ -1017,6 +1018,15 @@ final class PlayCardTest extends TestCase
             // 416 / 436.1 (task-61) — le geste d'une prédiction, jamais atteint ici : aucun
             // scénario ne suspend sur un `predict`.
             new Recycle(new ZoneTransfer()),
+            // 359.2.c/d (task-85) — l'état d'entrée écrit par la CARTE. Deux définitions le
+            // déclarent, `a-unit` et `a-gear` n'en portent aucun : le défaut de la règle et son
+            // remplacement se lisent donc sur le même plateau, par le même appel.
+            new DeclaredCharacteristics(entryStatesByCardId: [
+                // « *I enter ready* » — Eager Drakehound (sfd-006-221) au corpus.
+                'eager-unit' => new EntryState(entersReady: true),
+                // « *This enters exhausted* » — Iron Ballista (ogn-017-298) au corpus.
+                'stubborn-gear' => new EntryState(entersReady: false),
+            ]),
         );
     }
 
@@ -1934,6 +1944,117 @@ final class PlayCardTest extends TestCase
         );
 
         return $game;
+    }
+
+    /**
+     * **359.2.c remplacée par le TEXTE de la carte** — « *I enter ready* », la troisième source de
+     * l'état d'entrée (task-85, {@see EntryState} `#trois-sources`).
+     *
+     * ```
+     * 359.2.c. If it is a Unit, it enters the Board exhausted at the Location that was chosen.
+     * ```
+     *
+     * **Le témoin est sur le MÊME plateau et passe par le même appel**, comme pour le Gear (149.1)
+     * et pour `[Accelerate]` (805.6) : sans lui, « elle entre prête » se lirait aussi bien « ce
+     * moteur n'épuise plus rien ». Ce que ce test-ci ajoute aux deux autres est que **personne n'a
+     * rien payé et que la carte n'est pas un Gear** — l'état vient de son seul texte.
+     */
+    public function test_a_unit_whose_text_says_so_enters_ready_where_the_default_enters_exhausted(): void
+    {
+        $game = $this->board(runes: 6);
+        $game->player(0)->hand->add(new CardInstance('p0:eager:0', 'eager-unit', 0, 0, ZoneId::Hand));
+        $this->fillPool($game, 6);
+
+        $play = $this->playCard();
+        $play->begin($game, 0, 'p0:eager:0', ChainItemKind::Permanent, PlayLocation::base());
+        $eager = $play->complete($game, 0, new CardCost(3, 0));
+
+        self::assertNotNull($eager);
+        self::assertFalse($eager->isExhausted(), 'rule 359.2.c remplacée : son texte la fait entrer PRÊTE');
+
+        $play->begin($game, 0, 'p0:unit:0', ChainItemKind::Permanent, PlayLocation::base());
+        $bare = $play->complete($game, 0, new CardCost(3, 0));
+
+        self::assertNotNull($bare);
+        self::assertTrue($bare->isExhausted(), 'rule 359.2.c : une unité sans ce texte entre épuisée');
+        self::assertFalse($eager->isExhausted(), 'et la première est toujours prête');
+    }
+
+    /**
+     * **359.2.d remplacée dans l'AUTRE SENS** — « *This enters exhausted* », un Gear.
+     *
+     * ```
+     * 359.2.d. If it is a Non-Unit Gear, it enters the Board Ready at the player's Base.
+     * ```
+     *
+     * C'est la moitié que le champ `entersReady` existe pour porter : un booléen à une seule
+     * valeur utile aurait été une présence, et la 359.2.d serait restée le seul défaut qu'une carte
+     * ne peut pas contredire. `Iron Ballista` et `Scryer's Bloom` le contredisent au corpus.
+     */
+    public function test_a_gear_whose_text_says_so_enters_exhausted_where_the_default_enters_ready(): void
+    {
+        $game = $this->board(runes: 6);
+        $game->player(0)->hand->add(new CardInstance('p0:ballista:0', 'stubborn-gear', 0, 0, ZoneId::Hand));
+        $game->player(0)->hand->add(new CardInstance('p0:gear:0', 'a-gear', 0, 0, ZoneId::Hand));
+        $this->fillPool($game, 6);
+
+        $play = $this->playCard();
+        $play->begin(
+            $game,
+            0,
+            'p0:ballista:0',
+            ChainItemKind::Permanent,
+            PlayLocation::base(),
+            isNonUnitGear: true,
+        );
+        $ballista = $play->complete($game, 0, new CardCost(3, 0), isNonUnitGear: true);
+
+        self::assertNotNull($ballista);
+        self::assertTrue($ballista->isExhausted(), 'rule 359.2.d remplacée : son texte le fait entrer ÉPUISÉ');
+
+        $play->begin($game, 0, 'p0:gear:0', ChainItemKind::Permanent, PlayLocation::base(), isNonUnitGear: true);
+        $bare = $play->complete($game, 0, new CardCost(3, 0), isNonUnitGear: true);
+
+        self::assertNotNull($bare);
+        self::assertFalse($bare->isExhausted(), 'rule 359.2.d : un gear sans ce texte entre prêt');
+    }
+
+    /**
+     * **370.2 / 476 — deux sources qui se contredisent sur une même entrée sont NOMMÉES, jamais
+     * tranchées** ({@see \App\Plugin\Riftbound\Game\Play\PlayCard} `#un-seul-etat`).
+     *
+     * Aucune carte du corpus ne produit ce cas — mesuré à la task-85 : les trois Gear qui écrivent
+     * « *enters exhausted* » ne portent pas `[Accelerate]`, qui ne s'imprime que sur des unités.
+     * Le plateau est donc monté à la main, et c'est justement ce que le test vaut : le jour où une
+     * carte l'écrira, l'ordre du contrôleur (476) devra être écrit au lieu d'être supposé.
+     */
+    public function test_a_declared_cost_that_contradicts_the_printed_entry_state_is_refused(): void
+    {
+        // Le montage du témoin de `[Accelerate]` mot pour mot : 3 Energy au pool et une rune Fury
+        // recyclée, de quoi payer le surcoût de la 805.1.a.
+        $game = $this->board(runes: 6);
+        $game->player(0)->hand->add(new CardInstance('p0:ballista:0', 'stubborn-gear', 0, 0, ZoneId::Hand));
+        $this->fillPool($game, 3);
+
+        $adds = new AddAbilities($this->cleanup());
+        $adds->recycle($game, 0, 'p0:rune:3', 'fury');
+        $adds->recycle($game, 0, 'p0:rune:4', 'fury');
+
+        $play = $this->playCard();
+        $play->begin(
+            $game,
+            0,
+            'p0:ballista:0',
+            ChainItemKind::Permanent,
+            PlayLocation::base(),
+            declaredCosts: [AdditionalCost::Accelerate],
+            offeredCosts: [AdditionalCost::Accelerate],
+        );
+
+        $this->expectException(\LogicException::class);
+        $this->expectExceptionMessageMatches('/370\.2/');
+
+        $play->complete($game, 0, new CardCost(1, 0, ['fury']));
     }
 
     private function board(int $runes, int $hand = 1): Boardgame

@@ -891,6 +891,10 @@ final class GameScenarioRunner
             // 416 / 436.1 (task-61) — le geste d'une prédiction, jamais atteint ici : aucun
             // scénario ne suspend sur un `predict`.
             new Recycle(new ZoneTransfer()),
+            // 359.2.c/d (task-85) — l'état d'entrée écrit par la carte. Aucun scénario n'en
+            // déclare, donc chaque carte entre sous le défaut de la règle
+            // (`DeclaredCharacteristics::entryStateOf()`).
+            new DeclaredCharacteristics(),
         );
     }
 

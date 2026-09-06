@@ -8,6 +8,7 @@ use App\Plugin\Riftbound\Entity\CardRiftbound;
 use App\Plugin\Riftbound\Game\CardInstance;
 use App\Plugin\Riftbound\Game\Layers\AssignmentKeyword;
 use App\Plugin\Riftbound\Game\Layers\ContinuousGrant;
+use App\Plugin\Riftbound\Game\Layers\EntryState;
 use App\Plugin\Riftbound\Game\Layers\FriendlyGrant;
 use App\Plugin\Riftbound\Game\Layers\GrantableKeywords;
 use App\Plugin\Riftbound\Game\Layers\LevelGrant;
@@ -116,6 +117,9 @@ final class RiftboundPrintedCharacteristics implements PrintedCharacteristics
 
     /** @var array<string, list<string>> 150.2 — les tags imprimés, catégorie `tag` de la même table */
     private array $tagCache = [];
+
+    /** @var array<string, EntryState|null> 359.2.c / 359.2.d — l'état d'entrée que la carte écrit */
+    private array $entryStateCache = [];
 
     public function __construct(
         private readonly EntityManagerInterface $entityManager,
@@ -397,6 +401,57 @@ final class RiftboundPrintedCharacteristics implements PrintedCharacteristics
         }
 
         return $this->tagCache[$card->cardId];
+    }
+
+    /**
+     * **359.2.c / 359.2.d — l'état d'entrée que cette carte écrit sur elle-même**, lu dans
+     * l'artefact.
+     *
+     * Elle suit `friendlyGrants()` mot pour mot — même lecteur partagé avec le compilateur
+     * ({@see EntryStateShape} `#un-seul-lecteur`), même mémoire par `cardId` (`#cache`), même
+     * stance sur un refus (`#un-refus-nacorde-rien`) : une carte dont la forme n'est pas lisible
+     * n'a **aucun** état d'entrée et entre donc sous le défaut de la règle — et le compilateur l'a
+     * déjà refusée sur la même forme, donc rien ne l'offre.
+     *
+     * `abilities` seul, et c'est la 136.2.b comme partout ici : une capacité de la section 136
+     * appartient à la carte **attachée**, donc son « *I enter ready* » parlerait du porteur (718.3).
+     * **Mesuré** : le corpus ne porte aucun `replacement` dans `effectTextAbilities`.
+     *
+     * **La PREMIÈRE trouvée, et jamais une somme** : deux états d'entrée sur une même carte se
+     * contrediraient ou se répéteraient, et aucune carte du corpus n'en porte deux — la 370.2
+     * (un remplacement par événement) demanderait alors un choix du contrôleur, ce que
+     * `PlayCard` `#un-seul-etat` nomme plutôt que de trancher sans occupant.
+     */
+    public function entryStateOf(CardInstance $card): ?EntryState
+    {
+        if (!array_key_exists($card->cardId, $this->entryStateCache)) {
+            $this->entryStateCache[$card->cardId] = $this->readEntryState($card->cardId);
+        }
+
+        return $this->entryStateCache[$card->cardId];
+    }
+
+    /**
+     * 359.2.c / 359.2.d — l'état d'entrée écrit par la carte, ou `null` (`#un-refus-nacorde-rien`).
+     */
+    private function readEntryState(string $cardId): ?EntryState
+    {
+        $artifact = $this->cardAst->read($cardId);
+        $abilities = is_array($artifact['abilities'] ?? null) ? $artifact['abilities'] : [];
+
+        foreach ($abilities as $ability) {
+            if (!is_array($ability) || !EntryStateShape::reads($ability)) {
+                continue;
+            }
+
+            try {
+                return EntryStateShape::read($ability);
+            } catch (EffectNotCompilable) {
+                return null;
+            }
+        }
+
+        return null;
     }
 
     /**

@@ -1476,6 +1476,32 @@ final readonly class RiftboundEffectCompiler
             return [];
         }
 
+        if ($kind === 'replacement') {
+            // 359.2.c / 359.2.d — l'ÉTAT D'ENTRÉE que la carte écrit sur elle-même : « *I enter
+            // ready* », « *This enters exhausted* ». La grammaire le range sous `replacement`
+            // parce qu'il remplace bien un défaut, mais ce n'en est pas un au sens de la 370 —
+            // {@see EntryStateShape} `#pas-un-replacement` dit pourquoi la distinction décide de
+            // l'endroit où le code vit.
+            //
+            // Elle est ignorée ici comme un mot-clef l'est : ce qui s'exécute quand la carte
+            // résout ne change pas d'un iota selon l'état dans lequel elle entre. Ce que `PlayCard`
+            // en tire est lu par le MÊME lecteur ({@see EntryStateShape} `#un-seul-lecteur`), donc
+            // une forme qui passe ici est exactement une forme que le site d'entrée sait appliquer.
+            //
+            // Tout autre `watchedEvent` est un vrai Replacement (370.1.c) et garde son refus, SOUS
+            // LE NOM DE L'ÉVÉNEMENT qu'il regarde (`#le-nom`).
+            if (!EntryStateShape::reads($ability)) {
+                throw new EffectNotCompilable(
+                    EffectCompilationRefusal::UnsupportedAbility,
+                    'replacement:'.EntryStateShape::nameOf($ability),
+                );
+            }
+
+            EntryStateShape::read($ability);
+
+            return [];
+        }
+
         if ($kind === 'alternate_play_cost') {
             // 829.1.c.1 — une capacité qui ne dit ni ce que la carte FAIT ni ce qu'elle coûte
             // en plus, mais ce qu'elle coûte **à la place**, depuis une autre zone. Elle est

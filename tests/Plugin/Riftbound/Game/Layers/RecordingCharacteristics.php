@@ -136,4 +136,13 @@ final class RecordingCharacteristics implements PrintedCharacteristics
     {
         return $this->inner->tagsOf($card);
     }
+
+    /**
+     * Elle délègue et ne compte PAS : un état d'entrée (359.2.c/d) est lu une fois, à l'entrée, et
+     * ne participe à aucun tour du point fixe de la 476.
+     */
+    public function entryStateOf(CardInstance $card): ?\App\Plugin\Riftbound\Game\Layers\EntryState
+    {
+        return $this->inner->entryStateOf($card);
+    }
 }

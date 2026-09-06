@@ -297,4 +297,22 @@ interface PrintedCharacteristics
      * @return list<string>
      */
     public function tagsOf(CardInstance $card): array;
+
+    /**
+     * <a id="letat-dentree"></a>
+     * **359.2.c / 359.2.d — l'ÉTAT D'ENTRÉE que cette carte écrit sur elle-même**, ou `null`
+     * quand elle n'en écrit aucun.
+     *
+     * `null` est le **défaut de la règle** et jamais un aveu : une unité entre épuisée (359.2.c),
+     * un Gear non-Unit entre prêt (359.2.d), et une carte que la source ne connaît pas rend `null`
+     * elle aussi — ce qui la laisse exactement sous ce défaut. C'est la stance du `null` de
+     * `mightOf()` `#null` : ne pas savoir décrire un objet n'autorise pas à changer son état.
+     *
+     * **Une caractéristique imprimée et pas une couche**, ce qui la distingue des quatre lectures
+     * qui précèdent : elle n'entre dans aucun calcul de la 477 et n'est lue qu'**une fois**, au
+     * seul instant où une carte entre sur le Board (`PlayCard` `#etat-dentree`). Un état d'entrée
+     * relu plus tard ne voudrait rien dire — la 805.6 dit « *does not enter exhausted **and then**
+     * become ready* », donc la question ne se pose qu'à l'entrée.
+     */
+    public function entryStateOf(CardInstance $card): ?EntryState;
 }

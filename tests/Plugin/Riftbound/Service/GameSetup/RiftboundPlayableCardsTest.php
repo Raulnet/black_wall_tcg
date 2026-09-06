@@ -624,9 +624,26 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
      * **L'ÉCART reste 13** : un sujet de déclenchement ne cible rien, donc les sept entrent des
      * deux côtés — le mouvement d'une passive, pour la septième fois. C'est la SECONDE fois que ce
      * compteur bouge à cause du sujet et non de l'effet, après la task-71.
+     *
+     * <a id="letat-dentree"></a>
+     * **ET ELLE GAGNE TROIS LIGNES LE 2026-09-06 — 138 → 141 (task-85, tranche 1)**, l'ÉTAT
+     * D'ENTRÉE qu'une carte écrit sur elle-même (359.2.c/d). `Arena Kingpin` (unl-001-219),
+     * `Iron Ballista` (ogn-017-298) et `Scryer's Bloom` (unl-136-219) portaient un
+     * `unsupported_ability: replacement` qui n'était pas un Replacement de la 370.
+     *
+     * **SIX cartes du corpus quittent la colonne des refusées** (`riftbound:effects:coverage` :
+     * 841 → 835) et **trois seulement entrent ICI** : `Eager Drakehound` (sfd-006-221),
+     * `Vanguard Attendant` (ogs-016-024) et `Yi, Honed` (ogs-009-024) demandent un Power d'un
+     * domaine que ce balayage n'a pas — le motif d'absence le plus fréquent de cette liste
+     * (`.agent/moteur.md#liste-jouable-plateau`).
+     *
+     * **L'ÉCART reste 13** : un état d'entrée ne cible rien, donc les trois entrent des deux
+     * côtés — le mouvement d'une caractéristique imprimée, et la première fois que ce compteur
+     * bouge pour ce qu'une carte **EST** plutôt que pour ce qu'elle fait ou ce qu'elle coûte.
      */
     private const PLAYABLE = [
-        'ogn-001-298', 'ogn-003-298', 'ogn-010-298', 'ogn-013-298', 'ogn-039-298', 'ogn-039a-298', 'ogn-049-298',
+        'ogn-001-298', 'ogn-003-298', 'ogn-010-298', 'ogn-013-298', 'ogn-017-298', 'ogn-039-298', 'ogn-039a-298',
+        'ogn-049-298',
         'ogn-051-298', 'ogn-052-298', 'ogn-054-298', 'ogn-083-298', 'ogn-084-298', 'ogn-086-298', 'ogn-087-298',
         'ogn-088-298', 'ogn-091-298', 'ogn-092-298', 'ogn-096-298', 'ogn-098-298', 'ogn-100-298', 'ogn-103-298',
         'ogn-114-298', 'ogn-117-298', 'ogn-117a-298', 'ogn-120-298', 'ogn-124-298', 'ogn-130-298', 'ogn-131-298',
@@ -638,11 +655,13 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         'sfd-096-221', 'sfd-099-221', 'sfd-100-221', 'sfd-102-221', 'sfd-108-221', 'sfd-113-221', 'sfd-113a-221',
         'sfd-115-221', 'sfd-118-221', 'sfd-124-221', 'sfd-127-221', 'sfd-130-221', 'sfd-133-221', 'sfd-134-221',
         'sfd-152-221', 'sfd-153-221', 'sfd-155-221', 'sfd-156-221', 'sfd-159-221', 'sfd-161-221', 'sfd-229-221',
-        'unl-002-219', 'unl-003-219', 'unl-006-219', 'unl-011-219', 'unl-019-219', 'unl-036-219', 'unl-039-219',
+        'unl-001-219', 'unl-002-219', 'unl-003-219', 'unl-006-219', 'unl-011-219', 'unl-019-219', 'unl-036-219',
+        'unl-039-219',
         'unl-061-219', 'unl-062-219', 'unl-065-219', 'unl-067-219', 'unl-068-219', 'unl-075-219', 'unl-084-219',
         'unl-085-219', 'unl-091-219', 'unl-092-219', 'unl-093-219', 'unl-094-219', 'unl-096-219', 'unl-097-219',
         'unl-098-219', 'unl-099-219', 'unl-100-219', 'unl-102-219', 'unl-109-219', 'unl-116-219', 'unl-116a-219',
-        'unl-123-219', 'unl-126-219', 'unl-127-219', 'unl-129-219', 'unl-153-219', 'unl-158-219', 'unl-161-219',
+        'unl-123-219', 'unl-126-219', 'unl-127-219', 'unl-129-219', 'unl-136-219', 'unl-153-219', 'unl-158-219',
+        'unl-161-219',
         'unl-162-219', 'unl-220-219', 'unl-222-219', 'unl-223-219', 'unl-224-219', 'unl-225-219', 'ven-011-166',
         'ven-014-166', 'ven-016-166', 'ven-019-166', 'ven-019a-166', 'ven-026-166', 'ven-027-166', 'ven-028-166',
         'ven-043-166', 'ven-047-166', 'ven-048-166', 'ven-049-166', 'ven-056-166', 'ven-057-166', 'ven-058-166',
@@ -734,7 +753,8 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
      * donc elle ne peut pas voir le retrait — et c'est `RiftboundTargetViewTest` qui le mesure.
      */
     private const PLAYABLE_WITH_A_UNIT_ON_THE_BOARD = [
-        'ogn-001-298', 'ogn-003-298', 'ogn-004-298', 'ogn-010-298', 'ogn-013-298', 'ogn-039-298', 'ogn-039a-298',
+        'ogn-001-298', 'ogn-003-298', 'ogn-004-298', 'ogn-010-298', 'ogn-013-298', 'ogn-017-298', 'ogn-039-298',
+        'ogn-039a-298',
         'ogn-046-298', 'ogn-049-298', 'ogn-051-298', 'ogn-052-298', 'ogn-054-298', 'ogn-057-298', 'ogn-058-298',
         'ogn-083-298', 'ogn-084-298', 'ogn-085-298', 'ogn-086-298', 'ogn-087-298', 'ogn-088-298', 'ogn-091-298',
         'ogn-092-298', 'ogn-096-298', 'ogn-098-298', 'ogn-100-298', 'ogn-103-298', 'ogn-114-298', 'ogn-117-298',
@@ -747,12 +767,14 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         'sfd-073-221', 'sfd-086-221', 'sfd-087-221', 'sfd-092-221', 'sfd-095-221', 'sfd-096-221', 'sfd-099-221',
         'sfd-100-221', 'sfd-102-221', 'sfd-108-221', 'sfd-113-221', 'sfd-113a-221', 'sfd-115-221', 'sfd-118-221',
         'sfd-124-221', 'sfd-127-221', 'sfd-130-221', 'sfd-133-221', 'sfd-134-221', 'sfd-152-221', 'sfd-153-221',
-        'sfd-155-221', 'sfd-156-221', 'sfd-159-221', 'sfd-161-221', 'sfd-229-221', 'unl-002-219', 'unl-003-219',
+        'sfd-155-221', 'sfd-156-221', 'sfd-159-221', 'sfd-161-221', 'sfd-229-221',
+        'unl-001-219', 'unl-002-219', 'unl-003-219',
         'unl-006-219', 'unl-009-219', 'unl-011-219', 'unl-019-219', 'unl-036-219', 'unl-039-219', 'unl-061-219',
         'unl-062-219', 'unl-063-219', 'unl-065-219', 'unl-066-219', 'unl-067-219', 'unl-068-219', 'unl-075-219',
         'unl-084-219', 'unl-085-219', 'unl-091-219', 'unl-092-219', 'unl-093-219', 'unl-094-219', 'unl-096-219',
         'unl-097-219', 'unl-098-219', 'unl-099-219', 'unl-100-219', 'unl-102-219', 'unl-109-219', 'unl-116-219',
-        'unl-116a-219', 'unl-123-219', 'unl-126-219', 'unl-127-219', 'unl-129-219', 'unl-153-219', 'unl-158-219',
+        'unl-116a-219', 'unl-123-219', 'unl-126-219', 'unl-127-219', 'unl-129-219', 'unl-136-219', 'unl-153-219',
+        'unl-158-219',
         'unl-161-219', 'unl-162-219', 'unl-220-219', 'unl-222-219', 'unl-223-219', 'unl-224-219', 'unl-225-219',
         'ven-011-166', 'ven-014-166', 'ven-016-166', 'ven-019-166', 'ven-019a-166', 'ven-026-166', 'ven-027-166',
         'ven-028-166', 'ven-043-166', 'ven-047-166', 'ven-048-166', 'ven-049-166', 'ven-052-166', 'ven-056-166',
