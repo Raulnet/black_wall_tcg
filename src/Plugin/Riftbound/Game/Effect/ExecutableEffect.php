@@ -45,6 +45,32 @@ enum ExecutableEffect: string implements CompiledInstruction
     /** 430 — « *taking one or more Runes from the top of a player's Rune Deck and putting them on the board* ». */
     case Channel = 'channel';
 
+    /**
+     * <a id="burn"></a>
+     * **440 — Burn** : les N cartes du **dessus du Main Deck** partent au Trash (task-79).
+     *
+     * ```
+     * 440.1. Burning is the act of moving cards from the top of a player's Main Deck to their trash.
+     * 440.2. This action is formatted as "Burn X."   440.2.a. X is the number of cards to be Burned.
+     * 440.4. … If instructed to burn more cards than they have in their main deck, they burn that
+     *        many cards, burn out and then burn the rest. See rule 431. Burn Out.
+     * ```
+     *
+     * **Le CINQUIÈME effet de ce vocabulaire à ne nommer aucun objet** après `draw` (413),
+     * `channel` (430), `gain_xp` (730.1) et `gain_point` (194.1.c) : ce qui brûle est un **joueur**,
+     * donc rien à désigner (355.8) et rien à ignorer si le plateau a bougé. Le nombre EST le
+     * paramètre (440.2.a), et il est **obligatoire** — « *Burn* » nu n'existe pas au règlement, à la
+     * différence du « *Predict* » de la 436.3.a.
+     *
+     * <a id="pas-le-burn-out"></a>
+     * **À ne pas confondre avec le Burn Out** (431), et le dictionnaire d'effets les sépare depuis
+     * le premier jour : celui-ci prend N cartes du dessus, celui-là répare un deck vide. Le second
+     * n'est l'effet d'aucune carte — `effect:burn_out` compte **zéro** nœud au corpus — et il n'a
+     * donc pas de `case` ici ; il arrive **dans** celui-ci quand la 440.4 le demande
+     * ({@see \App\Plugin\Riftbound\Game\Action\Burn} `#la-forme-de-la-pioche`).
+     */
+    case Burn = 'burn';
+
     /** 414 — marquer un Game Object du plateau comme « dépensé ». */
     case Exhaust = 'exhaust';
 
@@ -567,6 +593,7 @@ enum ExecutableEffect: string implements CompiledInstruction
         return match ($this) {
             self::Draw => '413',
             self::Channel => '430',
+            self::Burn => '440',
             self::Exhaust => '414',
             self::Ready => '415',
             self::DealDamage => '417',
@@ -612,7 +639,8 @@ enum ExecutableEffect: string implements CompiledInstruction
             // (`#ce-quil-ne-cree-pas`).
             // 730.1 — un joueur, pas un objet : rien à désigner (`#gain-xp`).
             // 436.1 — on regarde le dessus de SON deck : rien à désigner sur le Board (`#predict`).
-            self::Draw, self::Channel, self::Discard, self::AddResource, self::CreateObject,
+            // 440.1 — le dessus de SON deck aussi : un joueur brûle, pas un objet (`#burn`).
+            self::Draw, self::Channel, self::Discard, self::AddResource, self::CreateObject, self::Burn,
             // 194.1.c — un joueur, pas un objet : rien à désigner (`#gain-point`).
             // 424.3 — « *the top N cards of your Main Deck* » : rien à désigner (`#reveal`).
             self::GainXp, self::Predict, self::GainPoint, self::Reveal => false,
@@ -654,7 +682,8 @@ enum ExecutableEffect: string implements CompiledInstruction
             self::Draw, self::Channel, self::Discard, self::Exhaust, self::Ready,
             self::DealDamage, self::Heal, self::Kill, self::Buff, self::Empower,
             self::AddResource, self::Return, self::Move, self::CreateObject, self::GainXp,
-            self::Predict, self::GainPoint, self::Reveal, self::Counter, self::Stun => 'target',
+            self::Predict, self::GainPoint, self::Reveal, self::Counter, self::Stun,
+            self::Burn => 'target',
         };
     }
 
@@ -815,7 +844,9 @@ enum ExecutableEffect: string implements CompiledInstruction
             // 436.3.a — « *Predict X* » : le nombre EST le paramètre, et 1 quand il est omis.
             self::Draw, self::Channel, self::DealDamage, self::Heal, self::Discard,
             // 194.1.c — « *gain one or more points* » : le nombre EST le paramètre.
-            self::AddResource, self::GainXp, self::Predict, self::GainPoint, self::Reveal => true,
+            // 440.2.a — « *X is the number of cards to be Burned* » : le nombre EST le paramètre.
+            self::AddResource, self::GainXp, self::Predict, self::GainPoint, self::Reveal,
+            self::Burn => true,
         };
     }
 
@@ -832,7 +863,9 @@ enum ExecutableEffect: string implements CompiledInstruction
             self::Draw, self::Channel, self::DealDamage, self::Discard, self::AddResource,
             // 424.3 — le dictionnaire l'exige, et le corpus l'écrit dans la CIBLE
             // (`#le-nombre-est-dans-la-cible`).
-            self::GainXp, self::GainPoint, self::Reveal => true,
+            // 440.2 — « *Burn X* » : le règlement n'écrit aucun défaut, donc un `burn` sans
+            // montant est un artefact incomplet et non une instruction (`#burn`).
+            self::GainXp, self::GainPoint, self::Reveal, self::Burn => true,
             // 436.3.a — « *If omitted, X is presumed to be 1* » : le nombre est FACULTATIF, et
             // c'est le seul effet du vocabulaire dont la règle écrive le défaut. Le lire par
             // `amount()` seul refuserait les vingt-deux nœuds du corpus qui l'omettent

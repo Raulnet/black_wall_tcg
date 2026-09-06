@@ -8,6 +8,7 @@ use App\Plugin\Riftbound\Game\Action\AddAbilities;
 use App\Plugin\Riftbound\Game\Action\AddAbility;
 use App\Plugin\Riftbound\Game\Action\Attach;
 use App\Plugin\Riftbound\Game\Action\Buff;
+use App\Plugin\Riftbound\Game\Action\Burn;
 use App\Plugin\Riftbound\Game\Action\Channel;
 use App\Plugin\Riftbound\Game\Action\Counter;
 use App\Plugin\Riftbound\Game\Action\CreateToken;
@@ -143,6 +144,9 @@ final readonly class EffectExecutor
     public function __construct(
         private TurnDraw $draw,
         private Channel $channel,
+        // 440 — le geste de la task-79. Il porte lui-même son Burn Out (440.4), donc l'exécuteur
+        // n'a pas à connaître la 431 : c'est `Burn` qui séquence, comme `TurnDraw` pour la pioche.
+        private Burn $burn,
         private Kill $kill,
         private Buff $buff,
         private Attach $attach,
@@ -420,6 +424,13 @@ final readonly class EffectExecutor
             // stipulation de carte que `EffectStep` ne porte pas, donc que le compilateur refuse.
             ExecutableEffect::Channel => $this->channel->fromRuneDeck($game->player($seatIndex), (int) $step->amount),
 
+            // 440 — les N cartes du dessus du Main Deck partent au Trash, Burn Out compris
+            // (440.4). Le siège est celui du CONTRÔLEUR de l'item qui résout (411), la stance de
+            // `draw` et de `gain_point` : « *When **you** play me, [Burn 2]* » ne nomme personne
+            // d'autre. Un joueur DÉSIGNÉ (« *They [Burn 1]* », `Blade Twirler`) n'a aucun
+            // énumérateur et la carte est refusée au-dessus (`Burn` `#qui-brule`).
+            ExecutableEffect::Burn => $this->burn($game, $seatIndex, $step),
+
             // 730.1 — « *increase the value of XP marked on the Player* ». Le siège est celui du
             // CONTRÔLEUR de l'item qui résout, jamais le joueur du tour : c'est lui que la 823.1.c.1
             // nomme (« *my controller* »), et c'est déjà l'argument que reçoit cette méthode.
@@ -501,6 +512,45 @@ final readonly class EffectExecutor
                 'Rule 422.1.a: a Discard instruction is answered by its controller, never executed here.',
             ),
         };
+    }
+
+    /**
+     * <a id="un-cri-par-acte"></a>
+     * **440.1 — les N cartes du dessus du Main Deck partent au Trash, puis le fait est crié UNE
+     * fois.**
+     *
+     * ```
+     * 440.1.a. "When you burn" abilities or other Triggered Abilities that trigger on burning are
+     *          executed after burning has occurred.
+     * ```
+     *
+     * **Un cri par ACTE et non par carte** — la forme du Reveal (`GameEvent::Reveal`
+     * `#une-fois-pour-n-cartes`) et pour la même raison : la 440.2 décrit **une** action qui
+     * déplace X cartes, donc X événements feraient partir X fois une écoutante qui ne compare aucun
+     * identifiant. `Forgotten Relic` écrit « *when you burn a unit **this way*** », c'est-à-dire
+     * une lecture des cartes **de cet acte** : elles voyagent en participants.
+     *
+     * **Un Burn Out au milieu ne coupe pas l'acte en deux** (440.4) : le règlement décrit un Burn
+     * interrompu par un Burn Out, pas deux Burns, donc l'événement unique porte les cartes des deux
+     * segments (`Burn` `#la-forme-de-la-pioche`).
+     *
+     * **Un deck ET un trash vides ne crient rien** : sans carte déplacée, un événement dirait
+     * qu'un Burn a eu lieu là où rien n'a bougé — l'aveu que `EmittedEvent` `#a-quoi` refuse
+     * partout ailleurs, et la stance du Reveal sur un deck vide.
+     *
+     * **Le Burn Out qu'il a pu provoquer n'est PAS un événement de plus** : `burn_out` n'est écouté
+     * par aucune carte du corpus, et en inventer un serait la machinerie sans entrée que ce dossier
+     * refuse. La partie peut en revanche être **finie** à la sortie (431.3.c.1), ce dont `Burn`
+     * s'est déjà chargé.
+     *
+     * ⚠️ **Le cri n'est PAS encore écrit** — `burn` est un `UnemittedEvent` tant que la tranche 2
+     * ne l'a pas fait passer dans `GameEvent`. Ce que cette tranche livre est le geste ; ce que la
+     * suivante livre est le fait, et les deux sont séparés pour que le compte des déclencheurs
+     * neutralisés bouge dans son propre commit.
+     */
+    private function burn(Boardgame $game, int $seatIndex, EffectStep $step): void
+    {
+        $this->burn->perform($game, $seatIndex, (int) $step->amount);
     }
 
     /**

@@ -9,6 +9,7 @@ use App\Plugin\Riftbound\Game\Action\AddAbilities;
 use App\Plugin\Riftbound\Game\Action\AddAbility;
 use App\Plugin\Riftbound\Game\Action\Attach;
 use App\Plugin\Riftbound\Game\Action\Buff;
+use App\Plugin\Riftbound\Game\Action\Burn;
 use App\Plugin\Riftbound\Game\Action\BurnOut;
 use App\Plugin\Riftbound\Game\Action\Channel;
 use App\Plugin\Riftbound\Game\Action\Counter;
@@ -976,6 +977,8 @@ final class PlayCardTest extends TestCase
             new EffectExecutor(
                 new TurnDraw(new Draw(), new BurnOut(new Recycle(new ZoneTransfer()))),
                 new Channel(),
+                // 440 (task-79) — le Burn, qui porte lui-même son Burn Out (440.4).
+                new Burn(new ZoneTransfer(), new BurnOut(new Recycle(new ZoneTransfer()))),
                 new Kill(new ZoneTransfer()),
                 new Buff(),
                 new Attach(),
