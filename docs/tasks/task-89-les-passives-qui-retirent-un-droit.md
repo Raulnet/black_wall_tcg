@@ -202,3 +202,114 @@ carte du relevé ? à vérifier), backlog.
 - **Tianna** si `is_at_battlefield` sur `self` n'a pas de lecteur — nommé, pas contourné ;
 - tout JS/CSS (une candidate qui sort de l'offre n'est pas dessinée « intouchable » — remontée
   `.agent/plateau.md#pourquoi-pas-jouable`).
+
+---
+
+<a id="mesures"></a>
+## Mesures — livrée le 2026-09-07 (base `fa06ac2c`)
+
+### T1 — la grammaire : « *unless* » est une condition NIÉE
+
+**Combien de cartes impriment « *unless* » : SEPT**, et deux seulement sont des passives de
+restriction — Akali, Silent (`ven-038-166`, `ven-038a-166`) et Sacred Protector (`ven-129-166`),
+les deux que le cadrage nommait. Les cinq autres portent le mot ailleurs : `Hard Bargain`
+(sfd-136-221) et `Shakedown` (ogn-033-298) l'écrivent dans un EFFET, où la grammaire le lit
+déjà en nœud `unless` depuis longtemps ; `Ambessa, The Wolf` (ven-084-166, ven-084a-166)
+l'écrit derrière un grant coordonné (« *I have +3 [M] and can't be dealt damage unless I'm in
+combat* »), dont la seconde moitié est déjà tarifée par `ModifierGrantParser::trailingClause`.
+
+| | avant | après |
+|---|---|---|
+| artefacts qui diffèrent | — | **3 / 1 180** (Akali ×2, Sacred Protector) |
+| `report-unresolved`, `section: rules_text` | 0 | **1** (Sacred Protector) |
+| `report-unresolved`, `section: effect_text` | 6 | 6 |
+| `report-unparsed` | 0 nœud | 0 nœud |
+| `report-gaps` — sites de rejet volontaire | 6 | 6 |
+| `effects:coverage` | 56 / 322 / 802 | **56 / 322 / 802** |
+| `deck-remeasure` | — | **429 / 429 conformes, 0 écart** |
+| `resources/deck-baseline/riftbound.json` | — | **aucune distribution ne bouge** (seul `generatedAt` diffère, non commité) |
+
+**LA LIGNE `rules_text` EST LE RÉSULTAT ET PAS UN DÉFAUT**, et c'est l'écart le plus visible de
+cette task : `report-unresolved` était à zéro sur le Rules Text, et il ne l'est plus. Ce qui a
+changé n'est pas la grammaire qui casse mais une perte qui devient **visible** — Sacred Protector
+portait `condition: null`, c'est-à-dire le nœud de Ruin Runner au byte près, et porte désormais
+un `not(unresolved)` qu'un lecteur refuse par son nom. Le compteur monte parce qu'un silence a
+été remplacé par un aveu, ce que le ⚖️ n°1 (option A) demandait en toutes lettres.
+
+**Le schéma CardAst NE MONTE PAS** — écart au cadrage, tranché par la règle et documenté en
+[ADR 0052](../adr/0052-unless-est-une-condition-niee.md) : l'option A prévoyait « *ou la forme
+`logical: not` si elle existe* », et elle existe. Aucun champ, aucune valeur, aucune sorte de
+nœud n'est ajoutée.
+
+### T2 — les lecteurs, et la somme close des 24
+
+**Couverture : 56 / 322 / 802 → 56 / 328 / 796.** Six entrantes, toutes nommées :
+
+| Carte | Droit | Ce que le moteur en fait |
+|---|---|---|
+| `Ruin Runner` sfd-105-221 | `chosen_by_enemy_spells` | intouchable par un sort adverse (757.1) |
+| `Akali, Silent` ven-038-166 / ven-038a-166 | idem, **sous condition** | intouchable **sauf en combat** — la clause que T1 lui a rendue |
+| `Determined Sentry` unl-111-219 | `move_to_base` | ne rentre pas, portée `self` |
+| `Minotaur Reckoner` sfd-014-221 | `move_to_base` | les DEUX camps, `friendlyOnly: null` |
+| `Vilemaw's Lair` ogn-295-298 | `move_from_here_to_base` | les unités **ici**, l'exemple de la 359.3.e.6 |
+
+**Les 18 autres lignes du relevé restent refusées, chacune sous SON nom** — c'est le mot
+`static:operation:restrict_permission` (17 cartes) qui disparaît, remplacé par :
+
+| refus | cartes | ce qu'il attend |
+|---|---|---|
+| `static:permission:deal_combat_damage` | 3 | la somme de la 465.2.a/b, le site que `stunned` lit déjà |
+| `static:permission:duration:until_turn` | 2 | une passive n'a pas de durée (363) — ces nœuds en portent une |
+| `static:permission:duration:while_condition` | 2 | idem |
+| `static:level:operation:restrict_permission` | 2 | Master Yi — un `[Level N]`, autre lecteur (824) |
+| `static:permission:played_here` | 1 | `locationsFor()` (355.2.a) |
+| `static:permission:play_to_battlefield_not_conquered_this_turn` | 1 | idem, plus le registre du tour (054.2) |
+| `static:permission:score_points` | 1 | les sites de la 469 — **et un droit retiré à un JOUEUR** |
+| `static:permission:multiple_buffs` | 1 | la 704 |
+| `static:permission:revealed_here` | 1 | le Hide (811), sans producteur |
+| `static:permission:target:filter:statComparisons` | 1 | `Alpha Wildclaw` — une population qui compare deux Might |
+| `static:permission:be_readied` | 1 | 415 — un droit que le relevé du cadrage ne portait pas, trouvé par la mesure ; sa carte bute ailleurs (0 « seul obstacle ») |
+| `unsupported_node:modifier:permission:{id}` | 6 | les six d'EFFET que la task-76 a éclatés, intacts |
+
+**`Vilemaw` (unl-060-219) refuse sur son DROIT et non sur sa population** — `deal_combat_damage`
+parle avant `statComparisons`, parce que l'ordre des contrôles décide de ce qu'un rapport donne
+à lire : le droit nomme le **chantier**, la population ne nommerait que la forme du nœud.
+
+**Liste jouable** : `PLAYABLE` 167 → **170** et `PLAYABLE_WITH_A_UNIT_ON_THE_BOARD` 184 → **187**
+— les trois mêmes cartes (`sfd-014-221`, `sfd-105-221`, `unl-111-219`), donc **l'écart entre les
+deux listes ne bouge pas**. `Vilemaw's Lair` est un Battlefield qu'aucune main ne tient et Akali
+n'est pas payable sur un balayage à runes Mind.
+
+**Aucun schéma ne monte** (tranché par la règle) : une passive se relit, elle ne se stocke pas.
+
+### T3 — les remesures CPU contre CPU (30 parties, graines 1..30)
+
+| Paire | avant | après | ce qui bouge |
+|---|---|---|---|
+| `Lux Proving Grounds` / `Garen Proving Grounds` | 21-9, **14 919** pas | 21-9, **14 919** pas | **rien**, graine par graine — aucune des 24 dans ces listes |
+| `Best Of Ivern Rqutrecht` / `Vex Champion Deck` | 15-15, **8 758** pas, 317 cartes, 43 demi-tours max, σ 4,9 | 15-15, **8 089** pas, 307 cartes, **27** demi-tours max, σ **2,5** | −669 pas et une queue de distribution qui disparaît : `Vilemaw's Lair` retire la Base de la liste, donc une unité ne fait plus l'aller-retour qui allongeait les parties |
+| `Ambessa Fox And Wolf` / `Garen Proving Grounds` | **6-24**, 10 431 pas, 68 choix de cible | **5-25**, 10 609 pas, **67** choix de cible | `Ruin Runner` sort de l'offre d'en face **une fois**, et une partie sur trente change d'issue |
+
+**L'issue ne bouge sur aucune des deux premières paires**, et le seul mouvement d'issue est
+d'**une partie sur trente** — dans le bruit, publié tel quel. Ce que ces mesures montrent vraiment
+est ailleurs : la **longueur** d'une partie tombe quand une unité ne peut plus rentrer à sa Base,
+et une cible **disparaît de l'offre** sans qu'aucun refus soit servi (« un geste sans verdict est
+absent »).
+
+## Écarts au cadrage — nommés
+
+- **le schéma CardAst ne monte pas** (T1) : `logical: not` existait, l'option A le prévoyait ;
+- **`report-unresolved` gagne une ligne `rules_text`**, ce que la doctrine du dépôt appelle
+  d'habitude une régression. Elle n'en est pas une : c'est un aveu qui remplace un silence, et
+  ⚖️ n°1 option A l'écrit (« *jamais `null`* »). Le compte est publié plutôt que caché ;
+- **T2 n'écrit que TROIS des treize droits.** Les sept sans lecteur et les deux d'`ActiveEffect`
+  restent refusés **par leur nom** — la ligne de backlog qui dit quel site du moteur il faudrait
+  écrire —, et le ⚖️ n°3 (option A) est appliqué tel quel pour `play_cards`/`play_spells`. Ce
+  qu'il faut lire est que `static:operation:restrict_permission`, un mot qui recouvrait 17 cartes
+  et treize droits, n'existe plus ;
+- **`activate_this_ability` n'a PAS été re-rangé par la grammaire** (T2, point 4) : c'est une use
+  restriction (377.2.b) que la grammaire range sous `restrict_permission`, et le re-ranger coûte
+  plus qu'une ligne — les deux cartes (`Hungry Wolf`, `Xerath, Freed`) sont refusées **ailleurs**,
+  sur leur `use_restriction`, donc le déplacer n'ouvrirait personne. Mesuré, pas supposé ;
+- **`DeclaredCharacteristics` gagne une TREIZIÈME map** que le format de scénario JSON ne remplit
+  pas : un plateau pré-monté par `app:e2e:stage` n'interdit donc rien, et le côté sûr est celui-là.

@@ -570,11 +570,42 @@ deux durent le tour, et ce sont deux règles. **Elle n'entre dans aucune somme**
 `0` et toute autre valeur lève, la stance d'un mot-clef redondant (810.2) — et les deux boucles de
 mot-clef du résolveur l'ignorent **par construction**, comparant un `keyword` non nul.
 
-**Une seule permission est lisible**, mesurée : 7 nœuds `restrict_permission` d'effet au corpus,
-`move` est le seul de son espèce. Les six autres (`play_cards`, `play_spells`, `be_countered`,
-`activate_this_ability` ×2, `chosen_by_enemy_spells`) gardent leur refus **par leur nom**
-(`modifier:permission:{id}`), et les **20 passives** de la 756 (« *can't be chosen* ») restent hors
-périmètre — autre règle, autre durée, autre lecteur.
+**Une seule permission d'EFFET est lisible**, mesurée : 7 nœuds `restrict_permission` d'effet au
+corpus, `move` est le seul de son espèce. Les six autres (`play_cards`, `play_spells`,
+`be_countered`, `activate_this_ability` ×2, `chosen_by_enemy_spells`) gardent leur refus **par leur
+nom** (`modifier:permission:{id}`).
+
+<a id="une-passive-qui-interdit"></a>
+**ET UNE PASSIVE AUSSI, sans rien stocker** (363, 054.1, task-89) : « *I can't be chosen by enemy
+spells and abilities* » (757-758), « *Units can't move to base* » (144.4) et « *Units can't move
+from here to base* » (359.3.e.6) sont lues par {@see PassiveAbility::restrictionsIn()} et posées
+sur le plateau par `PermissionRestrictions`.
+
+**Ce n'est PAS la même famille que celle du dessus, et trois choses les séparent** :
+
+| | l'EFFET (task-76) | la PASSIVE (task-89) |
+|---|---|---|
+| ce qui la porte | un `ActiveEffect` **stocké** (schéma 1.36) | rien — l'artefact se **relit** à chaque question (363) |
+| ce qui la finit | la 317.2.c | la source qui quitte le Board |
+| le vocabulaire | `RestrictedPermission`, dont la relecture **lève** | `PassivePermission`, qu'aucun snapshot ne porte |
+
+**Le balayage porte sur les DEUX Boards** — une interdiction est écrite par l'adversaire aussi
+souvent que par soi (la stance de `#le-total-cost` et non celle de `LayersResolver` `#chaque-ami`)
+— et **la carte d'un LIEU en est une source** : `Vilemaw's Lair`, que la 359.3.e.6 cite mot pour
+mot, n'est ni à une Base ni dans une garnison, elle EST le lieu, donc son « *here* » se résout à
+son propre index là où `Boardgame::locationOf()` ne rendrait rien.
+
+**Un Move par EFFET la lit, à la différence de la permission ci-dessus**, et c'est le règlement qui
+le veut : la 76 borne le JOUEUR (« *THEY can't move it* », 420.2.a), celle-ci borne l'objet **et sa
+destination**, donc la 359.3.e.6 fait ignorer l'instruction — l'exemple que le règlement donne.
+
+**Les SEPT autres droits gardent leur refus par leur nom** (`static:permission:{id}`), chacun
+nommant le site qu'il faudrait écrire : `deal_combat_damage` (la somme de la 465.2.a/b),
+`played_here` et `play_to_battlefield_not_conquered_this_turn` (les destinations de la 355.2.a, la
+seconde lisant le registre du tour), `score_points` (les sites de la 469, et un droit retiré à un
+JOUEUR que rien ne porte), `multiple_buffs` (704), `be_countered` (425) et `revealed_here` (le Hide,
+811, sans producteur). Somme close des 24, entrantes nommées et remesures CPU :
+[task-89](../docs/tasks/task-89-les-passives-qui-retirent-un-droit.md#mesures).
 
 <a id="la-seule-unite-gear"></a>
 **UNE carte du corpus est `unit` ET `gear`** — `Patched Porobot` (ven-058-166), mesurée avant

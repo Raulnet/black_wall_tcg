@@ -93,20 +93,28 @@ use App\Plugin\Riftbound\Game\ZoneId;
  * justifierait de l'écarter — ni de la taxer.
  *
  * <a id="untargetable"></a>
- * ## L'Untargetability (757-758) n'a aucun producteur, et ce n'est pas un oubli
+ * ## L'Untargetability (757-758) A un producteur depuis la task-89
  *
  * ```
- * 757. Some Game Effects declare that a Game Object can't be chosen by a certain set of spells and
- *      abilities. Those effects designate the Game Object as Untargetable.
+ * 757.   Some Game Effects declare that a Game Object can't be chosen by a certain set of spells
+ *        and abilities. Those effects designate the Game Object as Untargetable.
+ * 758.   Untargetable Game Objects are not legal targets for the indicated spells and abilities.
+ * 758.1. If a Game Object becomes untargetable for a spell or ability after becoming its target
+ *        and before it resolves, the spell or ability will mistarget on resolution.
  * ```
  *
  * « *Game Effects* » : dans ce corpus, ce sont des capacités **statiques** (« *I can't be chosen by
- * enemy spells or abilities* »), et `unsupported_ability: static` en refuse 131 — aucune carte
- * portant une telle passive n'est jouable, et aucune n'arrive sur le plateau autrement. Aucun objet
- * de ce moteur ne peut donc être Untargetable, et un filtre écrit ici serait une branche que rien
- * n'atteindrait — ce que la task-04 a déjà payé une fois en écrivant puis retirant une machinerie
- * sans entrée. Il s'écrira avec le `LayersResolver` (473-480), qui est ce qui rendra la 758.1
- * (mistarget à la résolution) observable en même temps.
+ * enemy spells or abilities* »), et elles arrivent sur le plateau depuis que la 363 sait lire une
+ * passive qui INTERDIT ({@see PassivePermission}). Le filtre vit dans `admits()`, en dernier
+ * critère (`#untargetable-se-lit-en-dernier`), et il interroge le plateau par
+ * {@see PermissionRestrictions} — une passive n'est stockée nulle part, donc « ce Ruin Runner
+ * est-il intouchable ? » est une question et jamais un champ.
+ *
+ * **La 758.1 n'a AUCUN occupant, et ce n'est pas un oubli** : elle décrit un objet qui DEVIENT
+ * intouchable entre le choix (355.15) et la résolution, or les deux seules sources de ce corpus
+ * sont des passives permanentes dont la condition ne bouge qu'avec un Combat. Ce qui la rendrait
+ * observable est une relecture de la légalité **à la résolution**, que la 359.3.e.2 décrit déjà
+ * pour une cible disparue et qu'aucun pas ne fait aujourd'hui pour une cible devenue illégale.
  */
 final readonly class RiftboundTargetView implements AffectedObjects
 {
