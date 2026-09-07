@@ -415,12 +415,34 @@ ce qui rend **46 rejets distincts** — la mesure qui manquait, et le seul moyen
 `location` gagne un vocabulaire fermé et un `direction` (schéma 2.155, 94 → 70), puis
 `restrictions[]` range six familles de circonstances (2.156, 70 → 38).
 
-**Ce qui reste est décomposé et non résiduel** : 20 cartes portent un sujet **composé** (« *When you
-play me OR WHEN I hold* » — deux déclenchements dans une phrase, donc une SCISSION et pas un sujet),
-7 un lieu hors vocabulaire, 5 une condition sur la SOURCE et non sur l'événement, 5 un participant
-de l'événement, 1 un objet qu'aucun `TargetNode` ne sait dire. **Un site descend parce qu'une perte
-est réparée**, et ce qu'il compte encore est nommé carte par carte dans
-`TriggerSubjectClassifier::RESTRICTION_PHRASES`.
+**ET IL EST DESCENDU DE 38 À 13 LE 2026-09-07 (task-95), en réparant les DEUX familles que la 71
+avait nommées comme hors de sa portée** — schéma **2.159**,
+[ADR 0057](adr/0057-schema-cardast-2-159-les-conditions-composees.md) :
+
+- **le sujet COMPOSÉ (20 cartes, 8 phrasings)** — « *When you play me OR WHEN I hold* ». La 71
+  disait « une SCISSION et pas un sujet » et avait raison sur le geste, faux sur la
+  **destination** : la 383.3.a.3 cite Ornn mot pour mot comme **UNE** capacité dont la Condition
+  tient deux clauses, donc la réponse est `TriggerNode.alternatives[]` et non deux `TriggerNode` —
+  qui auraient déplacé le RANG de toute capacité suivante de la carte, adresse que les snapshots
+  portent. Le split vit dans `TriggerClauseParser::splitAlternatives()`, jamais dans le
+  classificateur : une phrase se coupe dans un parseur de phrase ;
+- **le PARTICIPANT (5 cartes)** — « *When you attach an Equipment TO ME* » (434.1.a.1) : le sujet
+  est `self`, l'Equipment est la septième sorte de `restrictions[]`, `participant`.
+
+**Ce qui reste est décomposé et non résiduel** : 7 cartes portent un lieu hors vocabulaire, 5 une
+condition sur la SOURCE et non sur l'événement, 1 un objet qu'aucun `TargetNode` ne sait dire. **Un
+site descend parce qu'une perte est réparée**, et ce qu'il compte encore est nommé carte par carte
+dans `TriggerSubjectClassifier::RESTRICTION_PHRASES`.
+
+**LA GARDE QUI BORNE UN SPLIT EST LA MÊME LEÇON QUE LE § 2, PRISE PAR L'AUTRE BOUT** : « *a unit or
+gear* » est UN objet dont le milieu est un « or », donc couper à tout « or » aurait réécrit des
+artefacts que rien ne demandait de toucher — le « gros diff pour zéro gain ». Le span entier est
+d'abord soumis à `TriggerSubjectClassifier::classifyStrict()`, et le split ne s'essaie **que sur ce
+que le journal comptait déjà**. Mesuré : **25 artefacts sur 1 180**, exactement les deux familles.
+
+**ET UN APPEL SPÉCULATIF NE JOURNALISE JAMAIS** — c'est la raison d'être de `classifyStrict()`, et
+c'est le § 3 relu à l'envers : tarifer une perte qui n'a pas eu lieu est un tarif **faux**, et un
+tarif faux est précisément ce que ce journal existe pour ne pas produire.
 
 **Deux leçons du § 2 payées une fois de plus, et elles valent plus que le chiffre** :
 

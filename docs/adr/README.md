@@ -2,7 +2,7 @@
 
 Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make adr-index`). Un ADR par décision, numéroté chronologiquement par date de décision, corps mot pour mot — la forme est décrite dans [0000](0000-format-des-adr.md).
 
-**57 ADR.**
+**58 ADR.**
 
 | N° | Date | Statut | Titre |
 |---|---|---|---|
@@ -63,3 +63,4 @@ Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make ad
 | [0054](0054-schema-1-39-un-chain-item-sans-source.md) | 2026-09-07 | acceptée | Schéma Boardgame 1.39 — un Chain Item SANS source, la capacité retardée qui part (390.2, 392) |
 | [0055](0055-schema-1-40-le-deflect-accorde.md) | 2026-09-07 | acceptée | Schéma Boardgame 1.40 — `deflect` est une valeur de `activeEffects[].keyword` (809.2, 809.3) |
 | [0056](0056-schema-1-41-le-bannissement-comme-origine.md) | 2026-09-07 | acceptée | Schéma Boardgame 1.41 — `banishment` est une valeur de `chain.items[].origin` (427, 419.1.a) |
+| [0057](0057-schema-cardast-2-159-les-conditions-composees.md) | 2026-09-07 | acceptée | Schéma CardAst 2.159 — `TriggerNode.alternatives`, UNE capacité et N conditions (383.2.a) |

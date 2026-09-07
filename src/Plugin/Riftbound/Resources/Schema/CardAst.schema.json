@@ -16,7 +16,7 @@
         "schemaVersion": {
             "type": "string",
             "enum": [
-                "2.158"
+                "2.159"
             ]
         },
         "cardId": {
@@ -3794,6 +3794,62 @@
                         "$ref": "#/$defs/ConditionNode"
                     },
                     "$comment": "Additional constraints narrowing which occurrences of the event matter, e.g. 'when you kill a unit WITH A SPELL' constrains permanent_killed's attribution."
+                },
+                "alternatives": {
+                    "type": "array",
+                    "minItems": 1,
+                    "items": {
+                        "$ref": "#/$defs/TriggerAlternativeNode"
+                    },
+                    "$comment": "The OTHER clauses of the same Condition - schema 2.159. Rule 383.2.a says 'The Condition is the clause with When, At, or the Nth Time', and 383.3.a.3 quotes Ornn, Blacksmith word for word - 'When you play me or when I hold, look at the top 4 cards of your Main Deck' - as ONE ability whose Condition holds two clauses. The rulebook does not say how to separate them, and that is the gap this field fills: before it, the second clause fell into the leftover and vanished SILENTLY on 20 cards over 8 phrasings, with Teemo, Strategist (ogn-121-298) the aggravated shape - the 'from [Hidden]' of the LOST clause was re-glued onto the FIRST as a restriction, so a card printing 'or' asserted 'and'. A LIST beside the head fields rather than two `triggered` abilities of the same effect (the alternative that was weighed): an ability's RANK is an address that snapshots carry (Boardgame 1.22's sourceAbilityIndex, 1.39's delayedAbilityIndex), so splitting would have moved every later ability of the card. ABSENT - never [] - when the clause states one condition, on the model of useRestriction and replacesPrevious, so the ~400 single-condition triggers of the corpus stay byte-for-byte unchanged. The printed connective is NOT stored: Sett, Brawler (ogn-164-298) writes 'and when I conquer' and Ornn writes 'or', while 383.1 fires the ability 'once for each time its condition is met' - two conditions either of which suffices, so recording the word would assert a conjunction no rule asks for."
+                }
+            }
+        },
+        "TriggerAlternativeNode": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+                "events",
+                "logic",
+                "reference",
+                "subject"
+            ],
+            "$comment": "ONE further clause of a Condition - schema 2.159, TriggerNode.alternatives. It carries the same four keys as the head clause and for the same reason each of them exists: its OWN events ('or when I HOLD' is not the head's card_played), its own grammatical subject in `reference`, and its own TriggerSubjectNode - which is where the restrictions live, and the whole point of the field. It has NO `filters` and no `alternatives` of its own: `filters` is filled by the assembler from the event's parameters and from the head clause alone, and no corpus card writes three clauses (measured), so a nesting nobody occupies would be a shape nothing could ever verify.",
+            "properties": {
+                "events": {
+                    "type": "array",
+                    "minItems": 1,
+                    "items": {
+                        "$ref": "#/$defs/EventId"
+                    },
+                    "$comment": "Equal to the head clause's events in exactly one shape, and it is a reading rather than a shortcut: 'When you play ME OR ANOTHER DRAGON' (Gentle Gemdragon unl-104-219) is one verb and two objects, so the second condition watches the same event and differs only by its subject."
+                },
+                "logic": {
+                    "type": [
+                        "string",
+                        "null"
+                    ],
+                    "enum": [
+                        "and",
+                        "or",
+                        null
+                    ]
+                },
+                "reference": {
+                    "anyOf": [
+                        {
+                            "$ref": "#/$defs/ReferenceNode"
+                        },
+                        {
+                            "$ref": "#/$defs/TargetNode"
+                        },
+                        {
+                            "type": "null"
+                        }
+                    ]
+                },
+                "subject": {
+                    "$ref": "#/$defs/TriggerSubjectNode"
                 }
             }
         },
@@ -3858,7 +3914,7 @@
                     "items": {
                         "$ref": "#/$defs/TriggerRestrictionNode"
                     },
-                    "$comment": "The CIRCUMSTANCES a trigger clause restricts, schema 2.156 - which occurrence of the event counts, beyond WHAT it happened to (`object`) and WHERE (`location`). Drawn from the same corpus census as those two: the discard site TriggerClauseParser::subjectRestriction was rejoued with its site key replaced by the phrase itself, giving 46 distinct leftovers over 94 cards, and these six kinds are the families in it that a closed shape can say. They are a LIST beside `object` and not values of it, because a circumstance is not an object - 'in combat' (Draven, Audacious sfd-148-221) says nothing about the dying unit - and a list because one clause carries several ('When you play me FROM FACE DOWN ON YOUR TURN', Rebel Rouser unl-141-219). An empty array is the common and honest answer: the clause states no circumstance. THIS FIELD DOES NOT RETIRE `object: unrecorded`: a circumstance read does not make the object read, and 'an activated ability of a gear' (Prize of Progress sfd-075-221) carries its qualifier while still saying `unrecorded` for the ability, journaled at the same site. What no kind claims stays entirely unrecorded and stays priced - the compound clauses above all ('When you play me OR WHEN I HOLD', 17 cards over 7 phrasings), which are two triggers in one sentence and not a restriction at all."
+                    "$comment": "The CIRCUMSTANCES a trigger clause restricts, schema 2.156 - which occurrence of the event counts, beyond WHAT it happened to (`object`) and WHERE (`location`). Drawn from the same corpus census as those two: the discard site TriggerClauseParser::subjectRestriction was rejoued with its site key replaced by the phrase itself, giving 46 distinct leftovers over 94 cards, and these six kinds are the families in it that a closed shape can say. They are a LIST beside `object` and not values of it, because a circumstance is not an object - 'in combat' (Draven, Audacious sfd-148-221) says nothing about the dying unit - and a list because one clause carries several ('When you play me FROM FACE DOWN ON YOUR TURN', Rebel Rouser unl-141-219). An empty array is the common and honest answer: the clause states no circumstance. THIS FIELD DOES NOT RETIRE `object: unrecorded`: a circumstance read does not make the object read, and 'an activated ability of a gear' (Prize of Progress sfd-075-221) carries its qualifier while still saying `unrecorded` for the ability, journaled at the same site. What no kind claims stays entirely unrecorded and stays priced. THE COMPOUND CLAUSES LEFT THIS LIST IN SCHEMA 2.159 and were never a restriction: 'When you play me OR WHEN I HOLD' states a second Condition (383.2.a) and now lives in TriggerNode.alternatives, each half carrying its own restrictions - which is what stopped Teemo, Strategist (ogn-121-298) from reading its lost clause's 'from [Hidden]' as a circumstance of the clause it kept."
                 }
             }
         },
@@ -4576,9 +4632,26 @@
                         }
                     },
                     "$comment": "A parameter of the EVENT itself, which is what distinguishes this kind from the four above: each entry names something the emitted event would have to carry. 'When I conquer AFTER AN ATTACK' (Tryndamere ogn-034-298) asks how the conquer came about; 'When you kill a unit WITH A SPELL' (Immortal Phoenix ogn-037-298) and 'When you choose me WITH A SPELL' (sfd-142-221) ask what caused it; 'an activated ability OF A GEAR' (sfd-075-221) asks what the ability belonged to; 'When you conquer here WITH ONE OR MORE [Mighty] UNITS' (sfd-218-221) and 'When I conquer AN OPEN BATTLEFIELD' (Yone sfd-116-221) ask about the state of the place and the units at it. They are one kind because they close by one piece of work - an event payload richer than `EmittedEvent`'s seat, object and participants - and not by five."
+                },
+                {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": [
+                        "kind",
+                        "filter"
+                    ],
+                    "properties": {
+                        "kind": {
+                            "const": "participant"
+                        },
+                        "filter": {
+                            "$ref": "#/$defs/TargetNode"
+                        }
+                    },
+                    "$comment": "The OTHER card the event touched - schema 2.159. 'When you attach an Equipment TO ME' (Aphelios, Exalted sfd-049-221, Jax, Unrelenting sfd-119-221 and their reprints, the only listeners of `attach` in the corpus) names two cards, and rule 434.1.a.1 says why: 'One card will be designated as the one being Attached ... The other will become the Top-Most Card.' 'Me' is the Top-Most, so the SUBJECT is `self`; the Equipment is not what the event happened TO, it is what it happened WITH, which is exactly a circumstance. Making the Equipment the subject instead was weighed and refused: 'to me' would then be lost entirely and the card would fire on any Equipment attached anywhere. It is the seventh kind and the only one carrying a TargetNode, because a participant is an OBJECT and the other six are words."
                 }
             ],
-            "$comment": "One CIRCUMSTANCE restricting which occurrence of an event counts - `TriggerSubjectNode.restrictions`, schema 2.156. A closed `oneOf` on `kind` rather than a free `{kind, value}` pair, for the reason every other vocabulary of this schema is closed: a shape that accepts any key accepts a typo, and NoopJsonSchemaValidator means nothing would say so. Six kinds, each one a family of the corpus census, each carrying only what its family needs."
+            "$comment": "One CIRCUMSTANCE restricting which occurrence of an event counts - `TriggerSubjectNode.restrictions`, schema 2.156. A closed `oneOf` on `kind` rather than a free `{kind, value}` pair, for the reason every other vocabulary of this schema is closed: a shape that accepts any key accepts a typo, and NoopJsonSchemaValidator means nothing would say so. SEVEN kinds since schema 2.159, each one a family of the corpus census, each carrying only what its family needs."
         }
     }
 }

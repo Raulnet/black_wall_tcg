@@ -218,6 +218,14 @@ final class TriggerClauseParser
             ]
             : array_slice($canonicalWords, $unparsedFrom);
 
+        // 383.2.a / 383.3.a.3 - ONE Condition, several clauses. See `splitAlternatives()`.
+        [$unparsedCanonical, $unparsedWords, $alternatives] = $this->splitAlternatives(
+            $unparsedCanonical,
+            $unparsedWords,
+            $eventIds,
+            $subject,
+        );
+
         $triggerNode = [
             'events' => $eventIds,
             'logic' => count($eventIds) > 1 ? 'or' : null,
@@ -233,6 +241,13 @@ final class TriggerClauseParser
             // (ConditionNode-building) to turn into TriggerNode.filters.
             '_unparsedContext' => $unparsedWords,
         ];
+
+        // Emitted ONLY when the clause carries a second condition, on the model of
+        // `useRestriction`/`replacesPrevious`: the key is ABSENT on every other trigger node, so
+        // the ~400 triggers of the corpus that state one condition stay byte-for-byte unchanged.
+        if ($alternatives !== []) {
+            $triggerNode['alternatives'] = $alternatives;
+        }
 
         return [
             'triggerNode' => $triggerNode,
@@ -987,5 +1002,234 @@ final class TriggerClauseParser
             ],
             'remainderTokens' => array_slice($rest, $commaTokenIndexAfterWord[$pos - 1] + 1),
         ];
+    }
+
+    /**
+     * <a id="une-condition-plusieurs-clauses"></a>
+     * **383.2.a / 383.3.a.3 - une Condition, PLUSIEURS clauses.**
+     *
+     * ```
+     * 383.2.    Triggered Abilities have a Condition and an Effect.
+     * 383.2.a.  The Condition is the clause with When, At, or the Nth Time.
+     * 383.3.a.3 ... Ornn, Blacksmith reads "When you play me or when I hold, look at the top 4
+     *           cards of your Main Deck..." ...
+     * ```
+     *
+     * La 383.3.a.3 cite Ornn mot pour mot comme **UNE** capacite dont la Condition tient deux
+     * clauses. Elle ne dit pas comment les separer, et c'est le vide de regle que cette grammaire
+     * heritait : la boucle « *or VERBE* » ci-dessus ne compose que des EVENEMENTS sous un seul
+     * sujet, donc « *or when **I** hold* » - un second sujet - tombait dans le leftover et
+     * disparaissait **en silence**, sur 20 cartes et 8 phrasings.
+     *
+     * ## Une liste d'alternatives, et non deux capacites (schema 2.159, ⚖️ n°1)
+     *
+     * Scinder en deux `triggered` de meme effet aurait deplace le RANG de toutes les capacites
+     * suivantes de la carte, et un rang de capacite est une **adresse** que les snapshots portent
+     * (`sourceAbilityIndex` 1.22, `delayedAbilityIndex` 1.39). La 383.3.a.3 lit d'ailleurs Ornn
+     * comme une capacite ; le schema doit pouvoir dire « une capacite, N conditions ».
+     *
+     * ## LE SPLIT NE S'ESSAIE QUE SI LE SPAN ENTIER NE SE LIT PAS
+     *
+     * C'est la garde qui borne ce changement, et elle n'est pas une precaution : « *a unit or
+     * gear* » est UN objet dont le milieu est un « or », et le couper en deux alternatives
+     * reecrirait des artefacts que rien ne demandait de toucher - le « gros diff pour zero gain »
+     * du § 2 de docs/CARDAST.md. Le span est donc d'abord soumis a
+     * `TriggerSubjectClassifier::classifyStrict()` (`#strict`), et le split ne s'essaie que sur ce
+     * que la grammaire journalisait deja.
+     *
+     * ## QUATRE FORMES, ET UN ORDRE
+     *
+     * | Ce que l'alternative ecrit | Carte |
+     * |---|---|
+     * | « *or **when** I hold* » | Ivern unl-051-219, Ornn sfd-058-221, Illaoi ven-109-166 |
+     * | « ***and** when I conquer* » | Sett ogn-164-298 |
+     * | « *or **I** attack* », « *or I'm played from [Hidden]* » | Kennen ven-135-166, Teemo ogn-121-298 |
+     * | « *or **the first time** you play a non-token gear each turn* » | Jayce ven-068-166 |
+     * | « *or another Dragon* » - un OBJET, sur l'evenement de tete (⚖️ n°2) | Gentle Gemdragon unl-104-219 |
+     *
+     * **Le connecteur imprime ne decide de rien.** Sett ecrit « and », Ornn « or », et la 383.1
+     * fait partir la capacite « *once for each time its condition is met* » : ce sont deux
+     * conditions dont chacune suffit, donc le mot n'est pas stocke. L'enregistrer ferait croire a
+     * une conjonction que la regle ne demande nulle part.
+     *
+     * **Un seul niveau, et c'est mesure** : aucune carte du corpus n'ecrit trois clauses, donc le
+     * balayage s'arrete au premier split. Le champ est une LISTE parce que la regle n'en borne pas
+     * le nombre, pas parce qu'une carte en demande deux.
+     *
+     * @param list<string> $canon la queue de clause, canonique
+     * @param list<string> $raw   la meme, en surface
+     * @param list<string> $headEvents les evenements de la clause de tete - ce qu'une alternative
+     *        qui n'ecrit qu'un OBJET reprend (⚖️ n°2)
+     * @param array{kind: string, value: array<string, mixed>, consumed: int} $headSubject
+     * @return array{0: list<string>, 1: list<string>, 2: list<array<string, mixed>>}
+     */
+    private function splitAlternatives(array $canon, array $raw, array $headEvents, array $headSubject): array
+    {
+        if ($this->subjectClassifier->classifyStrict($headSubject, $canon, $raw) !== null) {
+            return [$canon, $raw, []];
+        }
+
+        foreach ($canon as $i => $word) {
+            if ($word !== 'or' && $word !== 'and') {
+                continue;
+            }
+
+            $alternative = $this->parseAlternative(
+                array_slice($canon, $i + 1),
+                array_slice($raw, $i + 1),
+                $headEvents,
+                $headSubject,
+            );
+
+            if ($alternative !== null) {
+                return [array_slice($canon, 0, $i), array_slice($raw, 0, $i), [$alternative]];
+            }
+        }
+
+        return [$canon, $raw, []];
+    }
+
+    /**
+     * Une alternative, ou `null` quand ces mots n'en forment pas une que cette grammaire lise.
+     *
+     * **Elle porte SON sujet, SA reference et SES restrictions**, ce qui est toute la raison du
+     * champ : le « *from [Hidden]* » de Teemo (ogn-121-298) etait recolle en `restrictions[]` sur
+     * la PREMIERE condition, ce qui disait « je defends **et** je viens de [Hidden] » la ou la
+     * carte dit « ou ». Une condition perdue et une condition durcie sont le meme defaut lu par
+     * ses deux bouts.
+     *
+     * @param list<string> $canon
+     * @param list<string> $raw
+     * @param list<string> $headEvents
+     * @param array{kind: string, value: array<string, mixed>, consumed: int} $headSubject
+     * @return array<string, mixed>|null
+     */
+    private function parseAlternative(array $canon, array $raw, array $headEvents, array $headSubject): ?array
+    {
+        if ($canon === []) {
+            return null;
+        }
+
+        if ($canon[0] === 'when') {
+            $canon = array_slice($canon, 1);
+            $raw = array_slice($raw, 1);
+        }
+
+        // 383.1 - « *THE FIRST TIME you play a non-token gear each turn* » (Jayce ven-068-166).
+        // Le nombre PRECEDE le sujet ici, la ou `TriggerSubjectClassifier::stripRestrictions()` ne
+        // le lit qu'a l'interieur du groupe nominal : il est donc lu ici et passe en restriction
+        // deja formee, avec la meme table d'ordinaux que la ou l'autre forme se lit.
+        $ordinal = null;
+        if (count($canon) >= 3 && $canon[0] === 'the' && $canon[2] === 'time'
+            && isset(TriggerSubjectClassifier::ORDINAL_WORDS[$canon[1]])
+        ) {
+            $ordinal = TriggerSubjectClassifier::ORDINAL_WORDS[$canon[1]];
+            $canon = array_slice($canon, 3);
+            $raw = array_slice($raw, 3);
+        }
+
+        $alternative = $this->alternativeWithItsOwnVerb($canon, $raw, $ordinal);
+        if ($alternative !== null) {
+            return $alternative;
+        }
+
+        // ⚖️ n°2 - « *When you play **me or another Dragon*** » (unl-104-219) : un VERBE, deux
+        // objets. Deux alternatives sur le MEME evenement, la 383.1 faisant partir la capacite une
+        // fois par condition remplie - jouer Gemdragon ne remplit que la premiere. Une cinquieme
+        // valeur d'`object` (`self_or_filtered`) aurait fait comparer deux choses sous un mot, et
+        // ce schema en a deja ecrit puis retire une (`TriggerSubjectNode.object`).
+        if ($ordinal !== null) {
+            return null;
+        }
+
+        $subject = $this->subjectClassifier->classifyStrict($headSubject, $canon, $raw);
+
+        return $subject === null ? null : [
+            'events' => $headEvents,
+            'logic' => count($headEvents) > 1 ? 'or' : null,
+            'reference' => $headSubject['value'],
+            'subject' => $subject,
+        ];
+    }
+
+    /**
+     * L'alternative qui ecrit son propre SUJET et son propre VERBE - les quatre premieres formes
+     * du tableau de `splitAlternatives()`.
+     *
+     * @param list<string> $canon
+     * @param list<string> $raw
+     * @return array<string, mixed>|null
+     */
+    private function alternativeWithItsOwnVerb(array $canon, array $raw, ?int $ordinal): ?array
+    {
+        $subject = $this->subjectParser->parse($canon, $raw);
+        if ($subject === null) {
+            return null;
+        }
+
+        $verbMatch = $this->verbMap->match($canon, $subject['consumed']);
+        if ($verbMatch === null) {
+            return null;
+        }
+
+        [$eventIds, $verbConsumed] = $verbMatch;
+        $pos = $subject['consumed'] + $verbConsumed;
+
+        // La meme composition « *or VERBE* » que la clause de tete, pour la meme raison : deux
+        // evenements sous un seul sujet ne sont pas deux conditions.
+        while ($pos < count($canon) && $canon[$pos] === 'or') {
+            $next = $this->verbMap->match($canon, $pos + 1);
+            if ($next === null) {
+                break;
+            }
+            [$moreEventIds, $moreConsumed] = $next;
+            $eventIds = [...$eventIds, ...$moreEventIds];
+            $pos += 1 + $moreConsumed;
+        }
+
+        $tailCanon = array_slice($canon, $pos);
+        $tailRaw = array_slice($raw, $pos);
+        $restrictions = [];
+
+        if ($ordinal !== null) {
+            $stripped = $this->stripOrdinalScope($tailCanon, $tailRaw);
+            if ($stripped === null) {
+                return null;
+            }
+            [$tailCanon, $tailRaw] = $stripped;
+            $restrictions[] = ['kind' => 'ordinal', 'n' => $ordinal, 'scope' => 'turn'];
+        }
+
+        $subjectNode = $this->subjectClassifier->classifyStrict($subject, $tailCanon, $tailRaw, $restrictions);
+
+        return $subjectNode === null ? null : [
+            'events' => $eventIds,
+            'logic' => count($eventIds) > 1 ? 'or' : null,
+            'reference' => $subject['value'],
+            'subject' => $subjectNode,
+        ];
+    }
+
+    /**
+     * La portee « *each turn* » qui suit une alternative dont l'ordinal PRECEDE le sujet.
+     *
+     * Elle est obligatoire : un rang sans periode ne dit rien (« la premiere fois » de quoi ?),
+     * et c'est la raison pour laquelle un echec ici annule l'alternative entiere plutot que de
+     * livrer la moitie lisible - le « consommer sans representer » du § 2.
+     *
+     * @param list<string> $canon
+     * @param list<string> $raw
+     * @return array{0: list<string>, 1: list<string>}|null
+     */
+    private function stripOrdinalScope(array $canon, array $raw): ?array
+    {
+        foreach (TriggerSubjectClassifier::ORDINAL_SCOPES as $scope) {
+            $at = count($canon) - count($scope);
+            if ($at >= 0 && array_slice($canon, $at) === $scope) {
+                return [array_slice($canon, 0, $at), array_slice($raw, 0, $at)];
+            }
+        }
+
+        return null;
     }
 }

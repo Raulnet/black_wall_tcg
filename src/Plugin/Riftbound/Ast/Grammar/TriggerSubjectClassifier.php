@@ -118,25 +118,26 @@ final class TriggerSubjectClassifier
      * dying unit and names no place. Widening `object` to hold them would make two questions one
      * field - and adding an `unrecorded` per family would be the thing this change replaces.
      *
-     * WHAT REMAINS JOURNALED AFTER THIS TABLE IS 38 CARDS OVER 17 PHRASINGS, MEASURED, and it
-     * decomposes into four things this grammar deliberately does not do:
+     * WHAT REMAINS JOURNALED AFTER THIS TABLE IS 13 CARDS, MEASURED, and it decomposes into three
+     * things this grammar deliberately does not do:
      *
-     *     20  a COMPOUND clause, 8 phrasings   "When you play me OR WHEN I HOLD",
-     *                                          "When I'm played AND WHEN I conquer"
      *      7  a place outside the vocabulary   "a battlefield you control" (3), "from a
      *                                          location" (2), "the board", "to a player's"
      *      5  a condition on the SOURCE        "while I'm at a battlefield" (4),
      *                                          "while your units have all 4 tags"
-     *      5  an event PARTICIPANT, not a place "an Equipment to me"
      *      1  an object this grammar cannot say "an activated ability of a gear" - its
      *                                          qualifier IS recorded, the ability is not
      *
-     * THE COMPOUND FAMILY IS A SPLIT AND NOT A SUBJECT, and it is named here rather than forced:
-     * "When you play me or when I hold" is TWO triggered abilities in one printed sentence, so
-     * the answer is two `TriggerNode`s and not one node with a cleverer subject. The clause
-     * parser already splits on "or <verb>" and cannot on "or when <subject> <verb>"; making the
-     * classifier fake it would put a sentence splitter inside a field classifier, and the second
-     * event would still have nowhere to go.
+     * IT WAS 38 UNTIL SCHEMA 2.159, and the two families that left are the two this class named
+     * as out of its reach:
+     *
+     *   - the COMPOUND clause (20 cards, 8 phrasings) - "a split and not a subject", and the
+     *     split is where it belongs, in `TriggerClauseParser::splitAlternatives()`. What that
+     *     paragraph got wrong was the DESTINATION: 383.3.a.3 quotes Ornn as ONE ability whose
+     *     Condition holds two clauses, so the answer is `TriggerNode.alternatives` and not two
+     *     `TriggerNode`s - which would have moved the RANK of every later ability of the card;
+     *   - the event PARTICIPANT (5 cards) - "an Equipment TO ME", now the seventh kind of this
+     *     very table, `participant`. See `participantRestriction()` and rule 434.1.a.1.
      *
      * @var list<array{0: list<string>, 1: array<string, mixed>}> phrase, restriction node
      */
@@ -172,12 +173,25 @@ final class TriggerSubjectClassifier
      * EACH TURN" (Astral Heron ven-044-166). The scope trails, the number does not, so the two
      * halves are read separately and only together do they make an `ordinal`.
      *
+     * PUBLIC for the reason `ORDINAL_WORDS` is: an alternative that PREFIXES its ordinal
+     * ("the first time you play a non-token gear EACH TURN") still trails its scope, and the
+     * clause parser strips it with this same table rather than a second one.
+     *
      * @var list<list<string>>
      */
-    private const ORDINAL_SCOPES = [['each', 'turn'], ['in', 'a', 'turn']];
+    public const ORDINAL_SCOPES = [['each', 'turn'], ['in', 'a', 'turn']];
 
-    /** @var array<string, int> the ordinals the corpus prints, canonical */
-    private const ORDINAL_WORDS = ['first' => 1, 'second' => 2, 'third' => 3];
+    /**
+     * The ordinals the corpus prints, canonical.
+     *
+     * PUBLIC because `TriggerClauseParser` reads the SAME three words at the head of an
+     * alternative ("me or THE FIRST TIME you play a non-token gear each turn", Jayce
+     * ven-068-166): a second copy is the mistake `TriggerSubjectParser` already made against
+     * `TargetPhraseParser` once, and it fell behind.
+     *
+     * @var array<string, int>
+     */
+    public const ORDINAL_WORDS = ['first' => 1, 'second' => 2, 'third' => 3];
 
     public function __construct(
         private readonly TargetPhraseParser $targetParser,
@@ -186,20 +200,93 @@ final class TriggerSubjectClassifier
     }
 
     /**
+     * The subject this span states, journaling whatever it could not read.
+     *
      * @param array{kind: string, value: array<string, mixed>, consumed: int} $subject as
      *        `TriggerSubjectParser` returns it - the clause's grammatical subject
      * @param list<string> $leftoverCanonical the clause's words after subject+verb, canonical
      * @param list<string> $leftoverRaw       the same span's surface words, for the journal sample
+     * @param list<array<string, mixed>> $extraRestrictions circumstances the CALLER read - today
+     *        the ordinal an alternative prefixes ("THE FIRST TIME you play a non-token gear each
+     *        turn"), whose number sits before the subject and which this class therefore cannot
+     *        see (schema 2.159)
      * @return array{object: string, filter: array<string, mixed>|null, location: string, direction: string|null}
      */
-    public function classify(array $subject, array $leftoverCanonical, array $leftoverRaw): array
-    {
+    public function classify(
+        array $subject,
+        array $leftoverCanonical,
+        array $leftoverRaw,
+        array $extraRestrictions = [],
+    ): array {
+        [$node, $lost] = $this->read($subject, $leftoverCanonical, $leftoverRaw, $extraRestrictions);
+
+        if ($lost) {
+            $this->journalDiscard($leftoverRaw);
+        }
+
+        return $node;
+    }
+
+    /**
+     * <a id="strict"></a>
+     * **The same reading, and `null` rather than an avowal** - schema 2.159.
+     *
+     * `TriggerClauseParser` asks this question SPECULATIVELY, twice per compound clause: once of
+     * the whole leftover ("does this span already read as one subject?" - if it does, nothing is
+     * split, which is what bounds this change to the cards that were already journaled), and once
+     * of each candidate alternative ("does this half read on its own?"). A speculative call must
+     * not journal: pricing a loss that never happened is exactly the false tariff
+     * `AstDiscardJournal` exists not to produce (docs/CARDAST.md §3).
+     *
+     * It is the same `read()` and not a second reader, for the reason `readObject()` is shared
+     * between the two locality paths: two answers to "does this phrase name a subject" would be
+     * two things to hold in agreement.
+     *
+     * @param array{kind: string, value: array<string, mixed>, consumed: int} $subject
+     * @param list<string> $leftoverCanonical
+     * @param list<string> $leftoverRaw
+     * @param list<array<string, mixed>> $extraRestrictions
+     * @return array{object: string, filter: array<string, mixed>|null, location: string, direction: string|null}|null
+     */
+    public function classifyStrict(
+        array $subject,
+        array $leftoverCanonical,
+        array $leftoverRaw,
+        array $extraRestrictions = [],
+    ): ?array {
+        [$node, $lost] = $this->read($subject, $leftoverCanonical, $leftoverRaw, $extraRestrictions);
+
+        return $lost ? null : $node;
+    }
+
+    /**
+     * @param array{kind: string, value: array<string, mixed>, consumed: int} $subject
+     * @param list<string> $leftoverCanonical
+     * @param list<string> $leftoverRaw
+     * @param list<array<string, mixed>> $extraRestrictions
+     * @return array{0: array{object: string, filter: array<string, mixed>|null, location: string, direction: string|null}, 1: bool}
+     *         the subject, and whether anything of the span was consumed without being represented
+     */
+    private function read(
+        array $subject,
+        array $leftoverCanonical,
+        array $leftoverRaw,
+        array $extraRestrictions,
+    ): array {
         // THE CIRCUMSTANCES COME OFF FIRST, and the order is not free: "a friendly unit here with
         // a spell FOR THE FIRST TIME EACH TURN" (The Dreaming Tree ogn-292-298) is an ordinal, a
         // qualifier, a place and an object stacked in that order, and reading the place before the
         // circumstances would leave "with a spell for the first time each turn" in front of it.
         // Peeling from the OUTSIDE IN is what lets one clause carry four answers.
         [$leftoverCanonical, $restrictions] = $this->stripRestrictions($leftoverCanonical);
+        $restrictions = [...$extraRestrictions, ...$restrictions];
+
+        // 434.1.a.1 - "<OBJECT> TO ME": the event reached ME, and what it reached me WITH is a
+        // participant of it, not the thing it happened to. See `participantRestriction()`.
+        $participant = $this->participantRestriction($leftoverCanonical);
+        if ($participant !== null) {
+            return [TriggerSubject::self(TriggerSubject::LOCATION_ANY, null, [...$restrictions, $participant]), false];
+        }
 
         // A NAMED PLACE IS ONLY PEELED OFF IF WHAT REMAINS STILL READS AS AN OBJECT, and the
         // corpus taught this the expensive way: `Pyke, Returned` (unl-145-219) says "When an
@@ -213,16 +300,17 @@ final class TriggerSubjectClassifier
         if ($named !== null) {
             $read = $this->readObject($named[0], $named[1], $named[2], $subject, $leftoverRaw, $restrictions);
             if ($read !== null) {
-                return $read;
+                return [$read, false];
             }
         }
 
         [$words, $location, $direction] = $this->stripLocality($leftoverCanonical);
 
+        $lost = false;
         if ($this->namesAPlace($words)) {
             // A place this pass cannot read survives inside the span. Say so, and fall back
             // to the subject for the OBJECT rather than lose both halves at once.
-            $this->journalDiscard($leftoverRaw);
+            $lost = true;
             $location = TriggerSubject::LOCATION_UNRECORDED;
             $direction = null;
             $words = [];
@@ -230,7 +318,7 @@ final class TriggerSubjectClassifier
 
         $read = $this->readObject($words, $location, $direction, $subject, $leftoverRaw, $restrictions);
         if ($read !== null) {
-            return $read;
+            return [$read, $lost];
         }
 
         // STILL PRICED, and this is the half of the change that must not be lost: a circumstance
@@ -238,9 +326,48 @@ final class TriggerSubjectClassifier
         // sfd-075-221) now carries its qualifier and still cannot say what the ability was, so it
         // is `unrecorded` and it stays in the journal - docs/CARDAST.md §2's "consuming without
         // representing is worse than leaving it visible", applied to half a clause.
-        $this->journalDiscard($leftoverRaw);
+        return [TriggerSubject::unrecorded($location, $direction, $restrictions), true];
+    }
 
-        return TriggerSubject::unrecorded($location, $direction, $restrictions);
+    /**
+     * <a id="participant"></a>
+     * **434.1.a.1 - "When you attach an Equipment TO ME"**: the trailing "to me" is not a place
+     * and not the object, it names the source as the card the event REACHED.
+     *
+     * ```
+     * 434.1.a.1. One card will be designated as the one being Attached ... The other will become
+     *            the Top-Most Card.
+     * ```
+     *
+     * An Attach touches TWO cards, and the printed clause names them both: the Equipment is what
+     * moved, "me" is what it was attached to. `object: filtered` on the Equipment would lose the
+     * "to me" entirely - the card would fire on any Equipment attached anywhere - so the object is
+     * the source (`self`) and the Equipment becomes a CIRCUMSTANCE, the seventh kind of
+     * `TriggerSubjectNode.restrictions` (schema 2.159).
+     *
+     * Two cards, measured: `Aphelios, Exalted` (sfd-049-221) and `Jax, Unrelenting` (sfd-119-221)
+     * with their reprints, the only listeners of `attach` in the corpus.
+     *
+     * The head goes through `TargetPhraseParser` and must be consumed ENTIRELY, the rule
+     * `readObject()` states: a partial match would assert a narrower participant than the card's.
+     *
+     * @param list<string> $words
+     * @return array<string, mixed>|null a TriggerRestrictionNode of kind `participant`
+     */
+    private function participantRestriction(array $words): ?array
+    {
+        $at = count($words) - 2;
+        if ($at < 1 || !in_array(array_slice($words, $at), [['to', 'me'], ['to', 'this']], true)) {
+            return null;
+        }
+
+        $head = array_slice($words, 0, $at);
+        $match = $this->targetParser->parse($head);
+        if ($match === null || $match['consumed'] !== count($head)) {
+            return null;
+        }
+
+        return ['kind' => 'participant', 'filter' => $match['target']];
     }
 
     /**

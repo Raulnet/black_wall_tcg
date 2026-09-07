@@ -1840,6 +1840,13 @@ final readonly class RiftboundEffectCompiler
             throw new EffectNotCompilable(EffectCompilationRefusal::UnsupportedTrigger, 'condition');
         }
 
+        // 383.2.a — la seconde clause d'une même Condition (schéma CardAst 2.159). La lire est la
+        // tranche suivante ; l'IGNORER ferait partir la capacité sur la seule première, c'est-à-dire
+        // moins que la carte et sans une erreur — ce que `#grain` interdit.
+        if (($trigger['alternatives'] ?? []) !== []) {
+            throw new EffectNotCompilable(EffectCompilationRefusal::UnsupportedTrigger, 'alternatives');
+        }
+
         if (($ability['permissiveKeywordIds'] ?? []) !== []) {
             throw new EffectNotCompilable(EffectCompilationRefusal::UnsupportedTrigger, 'permissive');
         }

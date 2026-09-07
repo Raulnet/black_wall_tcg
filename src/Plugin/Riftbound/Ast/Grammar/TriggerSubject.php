@@ -252,8 +252,14 @@ final class TriggerSubject
         }
 
         if (!array_key_exists('filter', $reference)) {
+            // <a id="les-restrictions-suivent"></a>
+            // Les restrictions passent des DEUX cotes, et le `self` les perdait (schema 2.159) :
+            // « *When I'm played FROM [Hidden]* » (Teemo ogn-121-298) rend un sujet `self` dont la
+            // circonstance disparaissait, c'est-a-dire une capacite qui part sur toute pose au
+            // lieu d'une seule - un `restrictions[]` lu puis jete est pire qu'un `unrecorded`,
+            // qui au moins se compte.
             return ($reference['role'] ?? null) === 'self'
-                ? self::self($location, $direction)
+                ? self::self($location, $direction, $restrictions)
                 : self::any($location, $direction, $restrictions);
         }
 

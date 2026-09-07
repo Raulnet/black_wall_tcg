@@ -71,7 +71,7 @@ final class AstAssembler
     // et `Kennen, Storm of Shuriken` seraient indistinguables, et un chantier ne se suivrait pas
     // au grep. **Le texte n'a pas changé**, donc `computedFromRulesTextHash` ne bouge pas : c'est
     // la version du schéma qui dit que l'artefact a changé.
-    private const SCHEMA_VERSION = '2.158';
+    private const SCHEMA_VERSION = '2.159';
 
     /**
      * The two lists an artifact carries, and the value `DiagnosticNode.section` takes for each.
@@ -992,13 +992,13 @@ final class AstAssembler
                 return [
                     'kind' => 'triggered',
                     'permissiveKeywordIds' => [],
-                    'trigger' => [
+                    'trigger' => $this->withAlternatives([
                         'events' => $result['triggerNode']['events'],
                         'logic' => $result['triggerNode']['logic'],
                         'reference' => $triggerReference,
                         'subject' => $result['triggerNode']['subject'],
                         'filters' => [],
-                    ],
+                    ], $result),
                     'condition' => null,
                     // Wrapped, not inlined: TriggeredAbilityNode is not a
                     // member of the EffectNode union, and deliberately stays
@@ -1040,13 +1040,13 @@ final class AstAssembler
                 return [
                     'kind' => 'triggered',
                     'permissiveKeywordIds' => [],
-                    'trigger' => [
+                    'trigger' => $this->withAlternatives([
                         'events' => $result['triggerNode']['events'],
                         'logic' => $result['triggerNode']['logic'],
                         'reference' => $triggerReference,
                         'subject' => $result['triggerNode']['subject'],
                         'filters' => [],
-                    ],
+                    ], $result),
                     'condition' => null,
                     // Wrapped, not inlined: TriggeredAbilityNode is not a
                     // member of the EffectNode union, and deliberately stays
@@ -1249,13 +1249,13 @@ final class AstAssembler
         $node = [
             'kind' => 'triggered',
             'permissiveKeywordIds' => [],
-            'trigger' => [
+            'trigger' => $this->withAlternatives([
                 'events' => $result['triggerNode']['events'],
                 'logic' => $result['triggerNode']['logic'],
                 'reference' => $triggerReference,
                 'subject' => $result['triggerNode']['subject'],
                 'filters' => array_values(array_filter([$eventParamFilter, $ordinalFilter])),
-            ],
+            ], $result),
             'condition' => $condition,
             'effect' => $effect,
         ];
@@ -2184,5 +2184,28 @@ final class AstAssembler
                 $this->walkForUnresolved($value, $section, $abilityIndex, $path . '/' . $key, $diagnostics);
             }
         }
+    }
+
+    /**
+     * **383.2.a - la seconde condition d'une meme Condition**, recopiee du resultat du parseur de
+     * clause sur le noeud emis (schema 2.159, {@see TriggerClauseParser::splitAlternatives()}).
+     *
+     * Elle passe par ici et non par le parseur lui-meme pour la raison qui fait deja reconstruire
+     * les quatre autres clefs a trois endroits : c'est cet assembleur qui decide de la REFERENCE
+     * finale du noeud (`$triggerReference`), donc lui seul peut composer le noeud complet. La clef
+     * reste ABSENTE quand la clause n'ecrit qu'une condition.
+     *
+     * @param array<string, mixed> $trigger
+     * @param array{triggerNode: array<string, mixed>, ...} $result
+     * @return array<string, mixed>
+     */
+    private function withAlternatives(array $trigger, array $result): array
+    {
+        $alternatives = $result['triggerNode']['alternatives'] ?? [];
+        if (is_array($alternatives) && $alternatives !== []) {
+            $trigger['alternatives'] = $alternatives;
+        }
+
+        return $trigger;
     }
 }

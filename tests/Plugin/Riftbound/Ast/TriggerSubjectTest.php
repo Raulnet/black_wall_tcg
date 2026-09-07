@@ -201,31 +201,37 @@ final class TriggerSubjectTest extends TestCase
     }
 
     /**
-     * The value that keeps the field honest. `Aphelios, Exalted` (sfd-049-221) reads "When you
-     * attach an EQUIPMENT TO ME, choose one..." - the event's object is the Equipment and "to me"
-     * is what it was attached to (718), a participant of the event that is neither a place nor a
-     * circumstance. Reporting `any` there would claim the trigger fires on every attach, which is
-     * the class of wrong answer the whole change exists to stop; `unrecorded` says so instead, and
-     * the loss stays priced in `AstDiscardJournal`.
+     * The value that keeps the field honest. `Treasure Trove` (ogn-186-298) reads "When this
+     * leaves THE BOARD" - a place this vocabulary cannot say (the tokenizer's `the play area`),
+     * which is neither an object nor one of the seven circumstances. Reporting `any` there would claim
+     * the trigger fires on every play, which is the class of wrong answer the whole change exists
+     * to stop; `unrecorded` says so instead, and the loss stays priced in `AstDiscardJournal`.
      *
-     * THIS TEST NAMED `Heart of the Tempest` (ven-155-166) UNTIL SCHEMA 2.156, and it moved
-     * because that card is now READ - "from anywhere other than your hand" is an `origin`
-     * restriction. The docblock of this class promised exactly that: "a change that starts
-     * representing one of those clauses should flip the value and break the corresponding
-     * assertion, which is a review prompt, not a nuisance". It broke, and this is the review.
+     * THIS TEST HAS NAMED THREE CARDS AND THE MOVES ARE THE POINT. `Heart of the Tempest`
+     * (ven-155-166) left at schema 2.156 - "from anywhere other than your hand" became an `origin`
+     * restriction - and `Aphelios, Exalted` (sfd-049-221) left at 2.159: "attach an Equipment TO
+     * ME" is now a `participant` circumstance on a `self` subject (434.1.a.1). The docblock of
+     * this class promised exactly that: "a change that starts representing one of those clauses
+     * should flip the value and break the corresponding assertion, which is a review prompt, not a
+     * nuisance". It broke twice, and this is the second review.
      */
     public function test_a_restriction_this_grammar_cannot_read_says_so(): void
     {
-        self::assertSame('unrecorded', $this->subjectOf('sfd-049-221')['object']);
+        self::assertSame('unrecorded', $this->subjectOf('ogn-186-298')['object']);
 
-        // And the card that used to stand here, asserted from the other side: it is read now,
-        // so the pair states both halves of the move rather than only the new one.
+        // And the two cards that used to stand here, asserted from the other side: both are read
+        // now, so the trio states every half of the moves rather than only the newest.
         $wasUnrecorded = $this->subjectOf('ven-155-166');
         self::assertSame('filtered', $wasUnrecorded['object']);
         self::assertSame(
             [['kind' => 'origin', 'origin' => 'not_hand']],
             $wasUnrecorded['restrictions'],
         );
+
+        $aphelios = $this->subjectOf('sfd-049-221');
+        self::assertSame('self', $aphelios['object']);
+        self::assertSame('participant', $aphelios['restrictions'][0]['kind']);
+        self::assertSame(['Equipment'], $aphelios['restrictions'][0]['filter']['filter']['tags']);
     }
 
     /**
@@ -436,20 +442,93 @@ final class TriggerSubjectTest extends TestCase
     }
 
     /**
-     * FAMILY G - a COMPOUND clause, measured and NOT split. `Bilgewater Kraken` (ven-182-166) -
-     * "When you play me OR WHEN I SCORE". Two triggered abilities in one printed sentence, so the
-     * answer is two `TriggerNode`s and not one node with a cleverer subject - and this grammar
-     * produces one, so it says `unrecorded` and stays journaled. 20 cards over 8 phrasings.
+     * FAMILY G - a COMPOUND clause, and the negative that became a positive at schema 2.159.
+     * `Illaoi, Prophet of the Great Kraken` (ven-182-166) - "When you play me OR WHEN I SCORE" -
+     * is ONE ability whose Condition holds two clauses (383.2.a, and 383.3.a.3 quotes the same
+     * shape word for word). The second clause used to fall into the leftover and vanish; it is now
+     * `TriggerNode.alternatives[0]`, with its OWN events and its own subject.
      *
-     * Asserted as a NEGATIVE on purpose: the day a sentence splitter reaches this shape, this test
-     * fails and the review that follows is the point.
+     * "The day a sentence splitter reaches this shape, this test fails and the review that follows
+     * is the point" - it did, and this is that review, kept in place rather than deleted so the
+     * two states are readable side by side.
      */
-    public function test_a_compound_clause_is_not_forced_into_a_restriction(): void
+    public function test_a_compound_clause_states_its_second_condition(): void
     {
-        $subject = $this->subjectOf('ven-182-166');
+        $trigger = $this->triggerNodesOf('ven-182-166')[0];
 
-        self::assertSame('unrecorded', $subject['object']);
-        self::assertSame([], $subject['restrictions']);
+        self::assertSame(['card_played'], $trigger['events']);
+        self::assertSame('self', $trigger['subject']['object']);
+        self::assertSame([], $trigger['subject']['restrictions']);
+
+        self::assertCount(1, $trigger['alternatives']);
+        // "I score" is a Conquer or a Hold (469.1/469.2), which is why the alternative carries
+        // TWO events under its own `or` - the head clause carries one.
+        self::assertSame(['conquered', 'held'], $trigger['alternatives'][0]['events']);
+        self::assertSame('or', $trigger['alternatives'][0]['logic']);
+        self::assertSame('self', $trigger['alternatives'][0]['subject']['object']);
+    }
+
+    /**
+     * The AGGRAVATED shape of the same family, and the one that says why the alternative had to
+     * carry its own restrictions. `Teemo, Strategist` (ogn-121-298) reads "When I defend OR I'M
+     * PLAYED FROM [Hidden]": before schema 2.159 the second clause was lost AND its "from
+     * [Hidden]" was re-glued onto the first as an `origin` circumstance, so a card printing "or"
+     * asserted "and" - it would not have fired on a plain defence.
+     */
+    public function test_the_restriction_of_a_lost_clause_no_longer_hardens_the_kept_one(): void
+    {
+        $trigger = $this->triggerNodesOf('ogn-121-298')[0];
+
+        self::assertSame(['gains_defender_designation'], $trigger['events']);
+        self::assertSame([], $trigger['subject']['restrictions']);
+
+        self::assertSame(['card_played'], $trigger['alternatives'][0]['events']);
+        self::assertSame(
+            [['kind' => 'origin', 'origin' => 'hidden']],
+            $trigger['alternatives'][0]['subject']['restrictions'],
+        );
+    }
+
+    /**
+     * ⚖️ n°2 of the change - "When you play ME OR ANOTHER DRAGON" (`Gentle Gemdragon`
+     * unl-104-219): one verb, two objects. Two alternatives on the SAME event, 383.1 firing the
+     * ability "once for each time its condition is met", rather than a fifth `object` value that
+     * would have made the engine compare two things under one word.
+     */
+    public function test_one_verb_with_two_objects_states_the_second_as_an_alternative(): void
+    {
+        $trigger = $this->triggerNodesOf('unl-104-219')[0];
+
+        self::assertSame('self', $trigger['subject']['object']);
+        self::assertSame($trigger['events'], $trigger['alternatives'][0]['events']);
+        self::assertSame('filtered', $trigger['alternatives'][0]['subject']['object']);
+        self::assertSame(
+            ['Dragon'],
+            $trigger['alternatives'][0]['subject']['filter']['filter']['tags'],
+        );
+    }
+
+    /**
+     * The guard that bounds the split, and it is the reason the change rewrote 25 artifacts and
+     * not hundreds: a span that ALREADY reads as one subject is never cut. "a unit or gear" is one
+     * object whose middle is an "or", and splitting it would have rewritten artifacts nothing
+     * asked to touch. `TriggerClauseParser::splitAlternatives()` therefore asks
+     * `classifyStrict()` first, so only what the grammar was already journaling can be split.
+     */
+    public function test_a_span_that_already_reads_as_one_subject_is_not_split(): void
+    {
+        foreach (array_keys(self::$cards) as $cardId) {
+            foreach ($this->triggerNodesOf($cardId) as $trigger) {
+                if (!isset($trigger['alternatives'])) {
+                    continue;
+                }
+                self::assertNotSame(
+                    'unrecorded',
+                    $trigger['subject']['object'],
+                    "{$cardId} was split and its head clause still says nothing.",
+                );
+            }
+        }
     }
 
     /**
@@ -524,6 +603,7 @@ final class TriggerSubjectTest extends TestCase
             'origin' => ['kind', 'origin'],
             'designation' => ['kind', 'designation'],
             'event_qualifier' => ['kind', 'qualifier'],
+            'participant' => ['kind', 'filter'],
         ];
 
         $seen = [];
@@ -604,6 +684,14 @@ final class TriggerSubjectTest extends TestCase
             }
             if (($node['kind'] ?? null) === 'replacement' && \is_array($node['watchedEvent'] ?? null)) {
                 $found[] = $node['watchedEvent'];
+            }
+            // Schema 2.159 - an alternative carries a `TriggerSubjectNode` of its own, so every
+            // corpus-wide guard of this class must see it. It is collected explicitly because an
+            // alternative has no `kind`: the two tests above would otherwise check half a clause.
+            foreach ($node['alternatives'] ?? [] as $alternative) {
+                if (\is_array($alternative) && \is_array($alternative['subject'] ?? null)) {
+                    $found[] = $alternative;
+                }
             }
             foreach ($node as $child) {
                 self::collectTriggers($child, $found);
