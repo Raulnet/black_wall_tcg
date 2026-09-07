@@ -187,6 +187,9 @@ final readonly class RiftboundTriggerDetector
                 sourceKeyword: $trigger->keyword,
                 delayedAddress: $trigger->delayedAddress,
                 delayedStepIndex: $trigger->delayedStepIndex,
+                // task-98 — la charge utile du fait suit la capacité jusqu'à sa RÉSOLUTION
+                // ({@see \App\Plugin\Riftbound\Game\Trigger\EventFacts} `#voyage`).
+                facts: $trigger->facts,
             ));
 
             $placed[] = [
@@ -274,6 +277,11 @@ final readonly class RiftboundTriggerDetector
                             abilityIndex: $listener->abilityIndex,
                             section: $section,
                             event: $event->event->value,
+                            // task-98 — la CHARGE UTILE du fait voyage avec la capacité : une
+                            // condition d'effet (« *if you assigned 3 or more* ») se lit à la
+                            // RÉSOLUTION (359.3.e) et le fait, lui, ne se relit plus
+                            // ({@see EventFacts} `#voyage`).
+                            facts: $event->facts,
                         );
                     }
                 }
@@ -355,6 +363,7 @@ final readonly class RiftboundTriggerDetector
                         abilityIndex: null,
                         section: $entry->address->section,
                         event: $event->event->value,
+                        facts: $event->facts,
                         delayedAddress: $entry->address,
                         delayedStepIndex: $entry->stepIndex,
                     );

@@ -77,7 +77,39 @@ final class Showdown implements \JsonSerializable
         private ?int $attackerIndex = null,
         private ?int $defenderIndex = null,
         private int $consecutivePasses = 0,
+        /**
+         * <a id="lexcedent"></a>
+         * **465.2.c.4 — ce que chaque siège a assigné AU-DELÀ du létal**, clefé par siège
+         * (task-98, schéma 1.42).
+         *
+         * Il est stocké parce que **deux pas de moteur le séparent de son lecteur** : le Damage
+         * Step (465) assigne, le Resolution Step (466) crie le `combat_won` et le `conquered` que
+         * « *if you assigned 3 or more excess damage* » interroge — deux tâches distinctes, donc
+         * deux snapshots. Le recalculer au second serait faux : le Combat Cleanup (466.1) a retiré
+         * les dégâts des unités mortes (323.5), et le nombre serait celui d'un plateau qui n'existe
+         * plus (⚖️ n°3 de la task-98, option B écartée).
+         *
+         * **Une clef ABSENTE dit « aucune assignation n'a eu lieu »** — la 465.1 saute le Damage
+         * Step quand un seul camp reste — et `0` dit « on a assigné, sans excédent ». Les deux ne
+         * disent pas la même chose, et c'est le contrat entier de la charge utile
+         * ({@see \App\Plugin\Riftbound\Game\Trigger\EventFacts} `#absente`).
+         *
+         * @var array<int, int>
+         */
+        private array $excessAssigned = [],
     ) {
+    }
+
+    /** 465.2.c.4 — voir `#lexcedent`. Écrit une fois par siège, au Damage Step. */
+    public function recordExcessAssigned(int $seatIndex, int $excess): void
+    {
+        $this->excessAssigned[$seatIndex] = $excess;
+    }
+
+    /** 465.2.c.4 — voir `#lexcedent`. `null` dit « ce siège n'a rien assigné du tout ». */
+    public function excessAssignedBy(int $seatIndex): ?int
+    {
+        return $this->excessAssigned[$seatIndex] ?? null;
     }
 
     /** 463 — le Step courant, `null` pour un Non-Combat Showdown. */
@@ -193,6 +225,9 @@ final class Showdown implements \JsonSerializable
             'attacker' => $this->attackerIndex,
             'defender' => $this->defenderIndex,
             'passes' => $this->consecutivePasses,
+            // 465.2.c.4 — voir `#lexcedent`. Un objet clefé par siège, vide tant qu'aucun Damage
+            // Step n'a eu lieu : « personne n'a assigné » n'est pas « personne n'a excédé ».
+            'excessAssigned' => $this->excessAssigned,
         ];
     }
 
@@ -207,6 +242,29 @@ final class Showdown implements \JsonSerializable
             attackerIndex: isset($data['attacker']) ? (int) $data['attacker'] : null,
             defenderIndex: isset($data['defender']) ? (int) $data['defender'] : null,
             consecutivePasses: (int) ($data['passes'] ?? 0),
+            // Absent d'un état 1.41, et une table vide en est la lecture EXACTE : rien ne notait
+            // l'excédent, donc aucune condition ne pouvait l'interroger.
+            excessAssigned: self::excessIn($data['excessAssigned'] ?? null),
         );
+    }
+
+    /**
+     * 465.2.c.4 — la table d'excédents telle qu'un payload la porte, clefs et valeurs réduites à
+     * des entiers (`#lexcedent`).
+     *
+     * @return array<int, int>
+     */
+    private static function excessIn(mixed $data): array
+    {
+        if (!is_array($data)) {
+            return [];
+        }
+
+        $excess = [];
+        foreach ($data as $seat => $amount) {
+            $excess[(int) $seat] = (int) $amount;
+        }
+
+        return $excess;
     }
 }

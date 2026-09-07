@@ -62,6 +62,12 @@ final readonly class PendingTrigger implements \JsonSerializable
      * @param string         $event      l'identifiant du fait qui l'a fait partir, gardé pour la
      *                                   **narration** du pas et pour ce que la projection affiche.
      *                                   Aucune règle ne le relit : la capacité est déjà partie
+     * @param EventFacts     $facts      la CHARGE UTILE du fait qui l'a fait partir (task-98) —
+     *                                   l'Energy payée, l'excédent assigné, la sorte de la cause.
+     *                                   Elle voyage ici parce qu'une condition d'EFFET se lit à la
+     *                                   RÉSOLUTION (359.3.e) et que le fait, lui, ne se relit plus :
+     *                                   le registre du tour se vide (1.35) et le plateau ne garde
+     *                                   rien d'un excédent ({@see EventFacts} `#voyage`)
      */
     public function __construct(
         public ?string $instanceId,
@@ -69,6 +75,7 @@ final readonly class PendingTrigger implements \JsonSerializable
         public ?int $abilityIndex,
         public AbilitySection $section,
         public string $event,
+        public EventFacts $facts = new EventFacts(),
         public ?TriggeredKeyword $keyword = null,
         public ?EffectAddress $delayedAddress = null,
         public ?int $delayedStepIndex = null,
@@ -81,7 +88,7 @@ final readonly class PendingTrigger implements \JsonSerializable
     }
 
     /**
-     * @return array{instanceId: string|null, seatIndex: int, abilityIndex: int|null, section: string, event: string, keyword: string|null, delayedCardId: string|null, delayedSection: string|null, delayedAbilityIndex: int|null, delayedChoices: array<string, mixed>|null, delayedStepIndex: int|null}
+     * @return array{instanceId: string|null, seatIndex: int, abilityIndex: int|null, section: string, event: string, facts: array<string, int|bool|string>, keyword: string|null, delayedCardId: string|null, delayedSection: string|null, delayedAbilityIndex: int|null, delayedChoices: array<string, mixed>|null, delayedStepIndex: int|null}
      */
     public function jsonSerialize(): array
     {
@@ -91,6 +98,11 @@ final readonly class PendingTrigger implements \JsonSerializable
             'abilityIndex' => $this->abilityIndex,
             'section' => $this->section->value,
             'event' => $this->event,
+            // task-98 — la charge utile du fait, recopiée telle quelle jusqu'à la pose (schéma
+            // 1.42). Écrite même vide ici, à la différence d'{@see EmittedEvent} : une file de
+            // déclenchements ne compte jamais plus de quelques entrées, et la clef constante rend
+            // la relecture indiscernable d'un état 1.41.
+            'facts' => $this->facts->jsonSerialize(),
             // 816.1.b — voir `ChainItem` `#capacite-synthetisee`. `null` dit « cette capacité se
             // lit dans un artefact », ce qui est le cas de toutes sauf celles qu'un mot-clef ÉCRIT.
             'keyword' => $this->keyword?->value,
@@ -128,6 +140,9 @@ final readonly class PendingTrigger implements \JsonSerializable
             // mauvaise liste attacherait un gear là où il faut piocher, sans erreur et sans trace.
             section: AbilitySection::from((string) $data['section']),
             event: (string) $data['event'],
+            // Absente d'un état 1.41, et une table vide en est la lecture EXACTE : aucun cri ne
+            // portait de charge utile.
+            facts: EventFacts::fromArray($data['facts'] ?? null),
             // Absent d'un état 1.28, et `null` en est la lecture EXACTE : aucune capacité
             // synthétisée n'avait de producteur. La relecture LÈVE sur une valeur inconnue, la
             // stance d'`AbilitySection::from()` juste au-dessus.

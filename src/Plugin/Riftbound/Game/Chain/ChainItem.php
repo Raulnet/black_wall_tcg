@@ -8,6 +8,7 @@ use App\Plugin\Riftbound\Game\Boardgame;
 use App\Plugin\Riftbound\Game\Effect\EffectAddress;
 use App\Plugin\Riftbound\Game\Layers\TriggeredKeyword;
 use App\Plugin\Riftbound\Game\Play\AlternatePlayCost;
+use App\Plugin\Riftbound\Game\Trigger\EventFacts;
 use App\Plugin\Riftbound\Game\ZoneId;
 
 /**
@@ -135,6 +136,12 @@ final class ChainItem implements \JsonSerializable
     public const TARGET_CHOICE_PREFIX = 'target';
 
     /**
+     * 444.1 — voir `#lenergie-payee`. Hors du constructeur parce que ce n'est pas un fait de
+     * l'étape 2 : l'item existe **avant** que quoi que ce soit soit payé (337.1).
+     */
+    private ?int $energyPaid = null;
+
+    /**
      * @param string|null $instanceId la carte jouée, ou la **source** de la capacité activée — voir le docblock `#zone` ; **`null` pour une capacité RETARDÉE**, qui n'en a aucune (392, `#sans-source`)
      * @param int $controllerIndex 337.1 : c'est lui qui doit finir de jouer l'item, et 337.4/340.4 lui rendent Priority
      * @param array<string, mixed> $choices 355 — les choix faits à l'étape 2, immuables ensuite (355.15)
@@ -146,6 +153,7 @@ final class ChainItem implements \JsonSerializable
      * @param AlternatePlayCost|null $alternateCost 829.1.c.1 — le coût ALTERNATIF pour lequel la carte a été jouée, `null` quand c'est le sien — voir `#alternate-cost`
      * @param EffectAddress|null $delayedAddress 390.2/392 — la RECETTE de la capacité retardée que cet item porte, `null` pour tout item qui a une source — voir `#sans-source`
      * @param int|null $delayedStepIndex le rang du pas `delayed` dans l'effet que `$delayedAddress` désigne, `null` avec elle
+     * @param EventFacts $facts **la CHARGE UTILE du fait qui a fait partir cette capacité** (task-98, schéma 1.42) — voir `#les-faits`
      */
     public function __construct(
         public readonly ?string $instanceId,
@@ -161,6 +169,7 @@ final class ChainItem implements \JsonSerializable
         public readonly ?AlternatePlayCost $alternateCost = null,
         public readonly ?EffectAddress $delayedAddress = null,
         public readonly ?int $delayedStepIndex = null,
+        public readonly EventFacts $facts = new EventFacts(),
     ) {
         if (($this->delayedAddress === null) !== ($this->delayedStepIndex === null)) {
             // Une recette à moitié écrite ne se relit pas : les deux moitiés arrivent ensemble ou
@@ -353,6 +362,40 @@ final class ChainItem implements \JsonSerializable
      * du Process of Play, une fois par item et par clef, et un second passage est du code moteur qui
      * a perdu le fil — pas une action de joueur, d'où la `LogicException`.
      */
+    /**
+     * <a id="les-faits"></a>
+     * **La CHARGE UTILE du fait qui a fait partir une capacité** (task-98, schéma 1.42).
+     *
+     * Elle est portée par l'item parce qu'une condition d'EFFET se lit à la **RÉSOLUTION**
+     * (359.3.e) et que le fait, lui, ne se relit plus : le registre du tour se vide au changement
+     * de tour (1.35), et rien sur le plateau ne garde un excédent de dégâts ni l'Energy d'un play.
+     * Vide sur tout item qu'un joueur a joué lui-même — un sort n'a été « fait partir » par rien
+     * ({@see \App\Plugin\Riftbound\Game\Trigger\EventFacts} `#voyage`).
+     *
+     * <a id="lenergie-payee"></a>
+     * **356.7 / 444.1 — l'Energy que ce play a réellement RETIRÉE du Rune Pool**, `null` tant que
+     * l'étape 4 n'a pas eu lieu.
+     *
+     * **Elle est notée et jamais recalculée**, et la 358.2 dit pourquoi : le Total Cost se
+     * détermine à l'étape 3 avec le plateau de ce moment-là, donc une remise dont la source meurt
+     * entre le paiement et la résolution ferait répondre un autre nombre. C'est ce que
+     * « *if you spent [4] or more* » interroge, et c'est le seul endroit qui le sache.
+     *
+     * **Ce n'est PAS un `choice` de la 355.15** : un choix est une décision de l'étape 2 que la
+     * relecture fige, un paiement est un fait de l'étape 4. Les ranger ensemble aurait fait d'un
+     * montant une décision.
+     */
+    public function recordEnergyPaid(int $energy): void
+    {
+        $this->energyPaid = $energy;
+    }
+
+    /** 444.1 — voir `#lenergie-payee`. `null` dit « rien n'a encore été payé pour cet item ». */
+    public function energyPaid(): ?int
+    {
+        return $this->energyPaid;
+    }
+
     public function choose(string $key, mixed $value): void
     {
         if (array_key_exists($key, $this->choices)) {
@@ -397,11 +440,11 @@ final class ChainItem implements \JsonSerializable
     }
 
     /**
-     * @return array{instanceId: string|null, controllerIndex: int, kind: string, status: string, choices: array<string, mixed>, sourceAbilityIndex: int|null, origin: string|null, awaitsController: bool, sourceAbilitySection: string, sourceKeyword: string|null, alternateCost: string|null, delayedCardId: string|null, delayedSection: string|null, delayedAbilityIndex: int|null, delayedChoices: array<string, mixed>|null, delayedStepIndex: int|null}
+     * @return array{instanceId: string|null, controllerIndex: int, kind: string, status: string, choices: array<string, mixed>, sourceAbilityIndex: int|null, origin: string|null, awaitsController: bool, sourceAbilitySection: string, sourceKeyword: string|null, alternateCost: string|null, delayedCardId: string|null, delayedSection: string|null, delayedAbilityIndex: int|null, delayedChoices: array<string, mixed>|null, delayedStepIndex: int|null, energyPaid: int|null, facts?: array<string, int|bool|string>}
      */
     public function jsonSerialize(): array
     {
-        return [
+        $payload = [
             // 392 — `null` dit « cette capacité n'a AUCUNE source », ce qui est une information et
             // non une absence : le sort qui l'a créée a fini de résoudre (`#sans-source`).
             'instanceId' => $this->instanceId,
@@ -440,7 +483,18 @@ final class ChainItem implements \JsonSerializable
             'delayedAbilityIndex' => $this->delayedAddress?->abilityIndex,
             'delayedChoices' => $this->delayedAddress?->choices,
             'delayedStepIndex' => $this->delayedStepIndex,
+            // 444.1 — voir `#lenergie-payee`. `null` dit « rien n'a encore été payé », ce qui est
+            // le cas de tout item Pending.
+            'energyPaid' => $this->energyPaid,
         ];
+
+        // task-98 — voir `#les-faits`. Écrite seulement NON VIDE, la stance d'`EmittedEvent` : la
+        // très grande majorité des items n'a été faite partir par rien.
+        if (!$this->facts->isEmpty()) {
+            $payload['facts'] = $this->facts->jsonSerialize();
+        }
+
+        return $payload;
     }
 
     /**
@@ -462,7 +516,7 @@ final class ChainItem implements \JsonSerializable
             )
             : null;
 
-        return new self(
+        $item = new self(
             instanceId: isset($data['instanceId']) && is_string($data['instanceId']) ? $data['instanceId'] : null,
             controllerIndex: (int) $data['controllerIndex'],
             kind: $kind,
@@ -537,6 +591,18 @@ final class ChainItem implements \JsonSerializable
             alternateCost: isset($data['alternateCost'])
                 ? AlternatePlayCost::from((string) $data['alternateCost'])
                 : null,
+            // Absente d'un état 1.41, et une table vide en est la lecture EXACTE : aucun fait ne
+            // portait de charge utile, donc aucune capacité n'en héritait. La relecture LÈVE sur
+            // une clef inconnue ({@see \App\Plugin\Riftbound\Game\Trigger\EventFacts}).
+            facts: EventFacts::fromArray($data['facts'] ?? null),
         );
+
+        // 444.1 — absent d'un état 1.41, et `null` en est la lecture EXACTE : rien ne notait ce
+        // qu'un play avait payé, donc aucune condition ne pouvait l'interroger.
+        if (isset($data['energyPaid'])) {
+            $item->recordEnergyPaid((int) $data['energyPaid']);
+        }
+
+        return $item;
     }
 }

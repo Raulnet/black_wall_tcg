@@ -739,8 +739,29 @@ final class Boardgame implements \JsonSerializable
      * donc l'item naît et meurt dans le même pas de résolution. La version monte quand même — « *une
      * version dit ce qu'un payload peut PORTER* » —, et ce qui la rendra visible est le sort joué en
      * résolution que le ⚖️ n°1 de la task-88 laisse dehors.
+     *
+     * La **1.42** (task-98 T1, 2026-09-07) donne une **CHARGE UTILE** à un fait : `EmittedEvent`
+     * gagne `facts`, une table clefée par le vocabulaire fermé d'{@see
+     * \App\Plugin\Riftbound\Game\Trigger\EventFact} (six clefs, chacune citant sa règle et son
+     * type). Un payload 1.41 se lit donc « ***aucun fait ne porte de charge utile*** », ce qui est
+     * la lecture **EXACTE** : le compilateur refusait `event_qualifier` et les deux comparaisons
+     * d'événement (`resource_spent`, `excess_damage_assigned`) par leur nom, donc rien n'en lisait
+     * une et rien n'en posait une.
+     *
+     * **Trois champs de plus la portent, et c'est le fait qu'ils ne sont PAS redérivables qui les
+     * met là** : `PendingTrigger::$facts` et `ChainItem::$facts` (une condition d'effet se lit à la
+     * RÉSOLUTION, 359.3.e, quand le fait ne se relit plus), `ChainItem::$energyPaid` (356.7/444.1 —
+     * la 358.2 fait bouger le prix, donc le recalculer répondrait autre chose) et
+     * `Showdown::$excessAssigned` (465.2.c.4 — deux pas de moteur séparent l'assignation du cri, et
+     * le Combat Cleanup a retiré les dégâts entre les deux). Un seul saut de version pour les
+     * quatre : c'est **une** capacité de payload, écrite d'un bout à l'autre du chemin.
+     *
+     * **La relecture LÈVE sur une clef inconnue** ({@see
+     * \App\Plugin\Riftbound\Game\Trigger\EventFacts}), la stance de `SuspensionStage::from()` :
+     * une septième clef écrite par un moteur plus récent ferait répondre `false` à une condition
+     * que la carte remplit, sans erreur et sans trace.
      */
-    public const SCHEMA_VERSION = '1.41';
+    public const SCHEMA_VERSION = '1.42';
 
     /** @var list<Player> exactly 2 for the MVP (self::MIN_PLAYERS/MAX_PLAYERS) - kept as a list, not two named properties, so this class does not need a shape change when a later Mode of Play allows more (rule 483.1: modes range 2-4 players per GameStructure.json). */
     private array $players;

@@ -1,0 +1,92 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Plugin\Riftbound\Game\Trigger;
+
+use App\Plugin\Riftbound\Game\Chain\ChainItemKind;
+
+/**
+ * **La CHARGE UTILE d'un fait** — ce qu'un événement porte en plus de « quoi, à qui, à quoi »
+ * ({@see EmittedEvent}), et le vocabulaire FERMÉ de ce qu'il a le droit de porter (task-98).
+ *
+ * <a id="pourquoi-un-vocabulaire"></a>
+ * ## Pourquoi une table clefée et non six champs (⚖️ n°1 de la task-98, option A)
+ *
+ * Six champs nullables sur `EmittedEvent` auraient posé **cinq `null`** sur chaque fait du registre
+ * du tour (schéma 1.35) et rouvert le constructeur au septième. Une table clefée par cet enum dit la
+ * même chose sans écrire ce que personne n'a mesuré : **une clef ABSENTE dit « non mesuré »**, jamais
+ * `0` ni `false` — la stance du `paidWith` de la 357.2 et du `detail` de la 422.1.a
+ * (`.agent/routing.md`, « une ABSENCE et un VIDE ne disent pas la même chose »).
+ *
+ * La différence est observable sur `excess_damage` : un Conquer **sans Combat** (469.1, une unité
+ * qui entre sur un lieu vide) n'assigne aucun dégât, donc la clef est absente — et « *if you
+ * assigned 3 or more excess damage* » ne part pas. Un Combat où l'assignation a été exacte porte
+ * la clef à **`0`**, qui est un fait : on a mesuré, et il n'y avait pas d'excédent.
+ *
+ * <a id="six-clefs"></a>
+ * ## Les six clefs, leur règle et leur type
+ *
+ * | Clef | Type | Règle | Ce qu'elle dit |
+ * |---|---|---|---|
+ * | `cause_kind` | `ChainItemKind` | 355.9.a.2 | l'item de la Chain qui a produit le fait était un **sort** ou une **capacité** |
+ * | `energy_spent` | `int` | 356.7 / 444.1 | l'Energy réellement retirée du Rune Pool pour cet item |
+ * | `excess_damage` | `int` | 465.2.c.4 | ce que l'assignation a mis **au-delà** du létal |
+ * | `after_attack` | `bool` | 464.2.c | le siège du fait portait la désignation **Attaquant** |
+ * | `open_battlefield` | `bool` | 170.11.c | le Battlefield était **inoccupé et non contrôlé** |
+ * | `mighty_participants` | `int` | 708 | combien de participants sont **Mighty** (Might ≥ 5) |
+ *
+ * **Aucune n'est un cumul sur le tour.** `energy_spent` est celui de CE play (« *if you spent 4 or
+ * more* » parle du sort qui vient d'être joué), l'excédent est celui du Conquer qui déclenche. Un
+ * cumul demanderait le registre du tour (1.35) et n'a **aucun occupant** au corpus — nommé, pas
+ * écrit ({@see \App\Plugin\Riftbound\Service\GameSetup\ComparisonConditionShape} `#la-portee`).
+ */
+enum EventFact: string
+{
+    /** 355.9.a.2 — « *"Spell" and "ability" refer to objects on the Chain* ». */
+    case CauseKind = 'cause_kind';
+
+    /** 356.7 / 444.1 — l'Energy du Total Cost effectivement retirée du pool. */
+    case EnergySpent = 'energy_spent';
+
+    /** 465.2.c.4 — le reliquat au-delà du minimum létal. */
+    case ExcessDamage = 'excess_damage';
+
+    /** 464.2.c — la désignation Attaquant, lue au moment du fait. */
+    case AfterAttack = 'after_attack';
+
+    /** 170.11.c — « *unoccupied and uncontrolled* ». */
+    case OpenBattlefield = 'open_battlefield';
+
+    /** 708 — « *A Unit "is Mighty" as long as its Might is 5 or greater* ». */
+    case MightyParticipants = 'mighty_participants';
+
+    /** Le numéro de règle qui fonde cette clef — cité par le journal et par un refus. */
+    public function rule(): string
+    {
+        return match ($this) {
+            self::CauseKind => '355.9.a.2',
+            self::EnergySpent => '444.1',
+            self::ExcessDamage => '465.2.c.4',
+            self::AfterAttack => '464.2.c',
+            self::OpenBattlefield => '170.11.c',
+            self::MightyParticipants => '708',
+        };
+    }
+
+    /**
+     * **Cette valeur est-elle du type que la clef déclare ?** — le garde du vocabulaire fermé,
+     * posé à l'écriture comme à la relecture ({@see EventFacts}).
+     *
+     * Un `bool` n'est PAS accepté là où un entier est attendu et réciproquement : PHP les convertit
+     * en silence, et un `excess_damage: true` se relirait `1` sans que rien ne le dise.
+     */
+    public function accepts(mixed $value): bool
+    {
+        return match ($this) {
+            self::CauseKind => is_string($value) && ChainItemKind::tryFrom($value) !== null,
+            self::EnergySpent, self::ExcessDamage, self::MightyParticipants => is_int($value) && $value >= 0,
+            self::AfterAttack, self::OpenBattlefield => is_bool($value),
+        };
+    }
+}

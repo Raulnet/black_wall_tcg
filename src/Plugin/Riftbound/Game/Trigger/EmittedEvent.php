@@ -7,7 +7,7 @@ namespace App\Plugin\Riftbound\Game\Trigger;
 /**
  * **Un fait qui vient d'avoir lieu**, tel que le détecteur de déclenchements le lira (§50, 383.2.c).
  *
- * Quatre champs, et le troisième est celui sans lequel la tranche 2 de la task-04 avait échoué une
+ * Cinq champs, et le troisième est celui sans lequel la tranche 2 de la task-04 avait échoué une
  * première fois :
  *
  * | Champ | La question | Règle |
@@ -16,6 +16,7 @@ namespace App\Plugin\Riftbound\Game\Trigger;
  * | `seatIndex` | **à qui** — le siège dont l'action a produit le fait | 383, `reference.role` |
  * | `sourceInstanceId` | **où / à quoi** — l'objet auquel c'est arrivé, ou la **localité** | 383.4.a, 359.3.f.1 |
  * | `participantInstanceIds` | **qui d'autre en hérite** | 466.3.c |
+ * | `facts` | **ce que le fait porte en plus** — la charge utile (task-98) | {@see EventFact} |
  *
  * <a id="participants"></a>
  * ## Pourquoi un quatrième champ (⚖️ n°1 de la task-40, option A)
@@ -87,12 +88,19 @@ final readonly class EmittedEvent
      *                                            (469.1). Voir `#a-quoi`
      * @param list<string> $participantInstanceIds les objets qui **héritent** du fait sans en être
      *                                            la localité (466.3.c). Voir `#participants`
+     * @param EventFacts   $facts                 la CHARGE UTILE du fait — l'Energy payée (444.1),
+     *                                            l'excédent assigné (465.2.c.4), la sorte de la
+     *                                            cause (355.9.a.2), les circonstances d'un Combat.
+     *                                            Vide partout où rien n'est mesuré, ce qui est le
+     *                                            cas de la plupart des cris ({@see EventFacts}
+     *                                            `#absente`)
      */
     public function __construct(
         public GameEvent $event,
         public int $seatIndex,
         public ?string $sourceInstanceId = null,
         public array $participantInstanceIds = [],
+        public EventFacts $facts = new EventFacts(),
     ) {
     }
 
@@ -120,11 +128,15 @@ final readonly class EmittedEvent
     /**
      * Les quatre champs tels quels — voir `#registre` pour le seul écrivain de cette forme.
      *
-     * @return array{event: string, seatIndex: int, sourceInstanceId: string|null, participantInstanceIds: list<string>}
+     * **`facts` n'est écrite que NON VIDE** (schéma 1.42) : une table vide et une clef absente
+     * disent la même chose ici — « aucune charge utile mesurée » —, et l'écrire partout gonflerait
+     * chaque entrée du registre d'un `{}` que personne ne lit.
+     *
+     * @return array{event: string, seatIndex: int, sourceInstanceId: string|null, participantInstanceIds: list<string>, facts?: array<string, int|bool|string>}
      */
     public function jsonSerialize(): array
     {
-        return [
+        $payload = [
             'event' => $this->event->value,
             'seatIndex' => $this->seatIndex,
             // `null` est une réponse et non un défaut : certains faits n'ont aucun objet
@@ -132,6 +144,12 @@ final readonly class EmittedEvent
             'sourceInstanceId' => $this->sourceInstanceId,
             'participantInstanceIds' => $this->participantInstanceIds,
         ];
+
+        if (!$this->facts->isEmpty()) {
+            $payload['facts'] = $this->facts->jsonSerialize();
+        }
+
+        return $payload;
     }
 
     /**
@@ -152,6 +170,10 @@ final readonly class EmittedEvent
             seatIndex: (int) $data['seatIndex'],
             sourceInstanceId: isset($data['sourceInstanceId']) ? (string) $data['sourceInstanceId'] : null,
             participantInstanceIds: $participants,
+            // Absente d'un état 1.41, et `EventFacts::none()` en est la lecture EXACTE : aucun cri
+            // ne portait de charge utile, donc aucune condition ne pouvait en lire une. La
+            // relecture LÈVE sur une clef inconnue, la stance de `GameEvent::from()` au-dessus.
+            facts: EventFacts::fromArray($data['facts'] ?? null),
         );
     }
 }
