@@ -138,3 +138,115 @@ Coverage avant/après, somme close 19, schéma 1.43 avec son ADR, deux paires CP
 - **le compteur de buffs** (Buff token, Lee Sin), **le Hide** (Noxus Saboteur), **Sacred Protector**
   (`condition:unresolved`, grammaire), **Alpha Wildclaw et Vilemaw** (`statComparisons`, la 101) ;
 - tout JS/CSS.
+
+
+<a id="mesures"></a>
+## Mesures — livrée le 2026-09-07
+
+### La couverture
+
+```
+riftbound:effects:coverage
+```
+
+| | avant | T1 | après |
+|---|---|---|---|
+| jouables avec effet | 69 | 69 | **70** |
+| exécutables sans effet | 385 | 390 | **390** |
+| refusées | 726 | 721 | **720** |
+| déclencheurs neutralisés | 4 | 4 | **4** |
+
+| refus | avant | après |
+|---|---|---|
+| `unsupported_ability: static:permission:deal_combat_damage` | 3 | **0** |
+| `unsupported_ability: static:permission:played_here` | 1 | **0** |
+| `unsupported_ability: static:permission:play_to_battlefield_not_conquered_this_turn` | 1 | **0** |
+| `unsupported_ability: static:permission:be_readied` | 1 | **0** |
+| `unsupported_ability: static:level:operation:restrict_permission` | 2 | **0** |
+| `unsupported_node: modifier:permission:be_countered` | 1 | **0** |
+| `unsupported_node: modifier:permission:chosen_by_enemy_spells` | 1 | **0** |
+| `unsupported_ability: static:permission:target:filter:statComparisons` | 1 | **3** |
+
+<a id="somme-close-100"></a>
+### La somme close des ONZE cartes relevées
+
+Le cadrage comptait **19 nœuds** ; ce qu'ils portent est **onze** cartes, et chacune a une issue.
+
+| carte | issue |
+|---|---|
+| `Galio, Indefatigable` unl-171-219 | **entrée** — « *I don't deal combat damage* » (465.2.a) |
+| `Rockfall Path` sfd-216-221 | **entrée** — « *Units can't be played here* » (355.2.a) |
+| `Perched Grimwyrm` sfd-015-221 | **entrée** — « *Play me only to a battlefield you conquered this turn* » (054.2). ⚠️ Elle **n'entre dans aucune des deux listes jouables** : sur un plateau où rien n'a été conquis, elle porte `no_legal_location` — la mesure de sa propre règle |
+| `Master Yi, Unstoppable` unl-059-219 / `059a` | **entrées** — « *[Level 16] I can't be chosen…* » (757 + 824) |
+| `Twilight Shroud` ven-031-166 | **entrée** — le droit retiré par un EFFET (757, schéma 1.43). Elle entre dans la **seconde** liste seule : elle cible une unité amie |
+| `Decree of Rage` ven-015-166 | refusée, motif **DÉPLACÉ** → `targeting_effect: deal_damage:filter:domainIds` (« *Deal 4 to an enemy Calm unit* » — un filtre de domaine, qu'aucune cible ne lit). Son `be_countered` compile |
+| `Maduli the Gatekeeper` unl-144-219 | refusée, motif **DÉPLACÉ** → `unsupported_node: conditional:comparison:right:stat_ref` — sa capacité ACTIVÉE compare une Might sommée. Son « *I can't be readied* » est lu, et un test le prouve sur plateau monté |
+| `Vilemaw` unl-060-219 / `060a` | refusées, **DESCENDUES** → `static:permission:target:filter:statComparisons` (« *Enemy units here with less Might than me* », la 101) |
+| `Mageseeker Warden` ogn-070-298 | refusée, **INCHANGÉE** → sa passive d'accord `play_units_to_base` (la 93). Son `be_readied` sur une POPULATION est refusé par son nom (`be_readied:target:each`, un test le tient) |
+
+**11 = 6 entrées + 2 déplacées + 2 descendues + 1 inchangée.**
+
+<a id="cpu-100"></a>
+### Les remesures CPU contre CPU (30 parties, graines 1..30)
+
+| paire | avant | après |
+|---|---|---|
+| `Lux Proving Grounds` / `Garen Proving Grounds` | 12-18, 17 121 pas | **12-18, 17 121 pas** — identique |
+| `Best Of Ivern Rqutrecht` / `Shen Champion Deck` | 4-26, 12 446 pas | **4-26, 12 456 pas** |
+| `Ambessa Fox And Wolf` / `Kai Sa Daughter Of The Void By Prohell` | 6-24, 12 953 pas | **6-24, 12 953 pas** — identique |
+
+**Aucune paire ne GÈLE** : les trois concluent leurs 30 parties (« sans gagnant : 0 »).
+
+**La première ne porte aucune carte entrante**, et l'égalité **au pas près** est ce qui le vérifie.
+
+**La deuxième joue une entrante, et le tableau des effets le dit** :
+`modifier:might:restrict_permission:this_turn` passe de **0 à 26** — `Twilight Shroud`, jouée 26
+fois par `Shen Champion Deck`, avec ses 27 hausses de Might qui l'accompagnent
+(`modifier:might:increase:this_turn` 70 → 97). Vingt-six unités deviennent Untargetable pour un
+tour, et **l'issue ne bouge pas** (4-26) : aucune des 26 protections n'a changé une partie, ce qui
+est le résultat et non un défaut — la politique adverse ne cible presque jamais ces unités-là. Les
+cartes jouées montent de 504 à 524, les pas de 12 446 à 12 456.
+
+**La troisième est identique au pas près**, alors que `Kai'Sa` porte `Rockfall Path` : le lieu n'est
+jamais celui qu'une unité vise dans ces trente parties, donc le filtre de la 355.2.a n'a rien à
+retirer. C'est une mesure de ce que le corpus laisse jouer, pas une absence de lecteur.
+
+<a id="ecarts-100"></a>
+## Écarts au cadrage — nommés
+
+1. **⚖️ n°3 (`be_readied` et la SOURCE du ready) n'est pas exprimable, et la portée le remplace.**
+   Le cadrage voulait que le lecteur reçoive la source du geste pour que `Maduli` refuse tout et que
+   `Mageseeker Warden` ne refuse que « *spells and abilities* ». **La grammaire n'écrit pas cette
+   distinction** : les deux cartes produisent le même `permissionId: be_readied`, et rien dans
+   l'artefact ne dit « *spells and abilities* » — un paramètre de source aurait été un champ
+   qu'aucune donnée ne remplit. Ce qui porte la décision à sa place est la **portée** : le droit est
+   honoré sur sa propre source (`Maduli`, exact) et refusé par son nom sur une population
+   (`static:permission:be_readied:target:each`). Le moteur applique donc **moins** que la carte et
+   jamais plus — l'inverse aurait figé les unités ennemies pour toute la partie, le dommage même
+   pour lequel l'option B avait été écartée. Zéro occupant de plus : `Mageseeker` est déjà refusée
+   par son autre passive.
+2. **`Decree of Rage` n'entre pas, et sa protection n'est OBSERVABLE dans aucune partie.** Le
+   cadrage l'annonçait entrante ; son `be_countered` compile bel et bien, et c'est un **autre** nœud
+   qui la refuse (un filtre de domaine sur sa cible). Et même compilée, la protection ne servirait
+   pas : la grammaire écrit son « *can't be countered* » comme un pas de sa **RÉSOLUTION**, donc
+   l'effet se pose une fois le sort résolu — l'item a alors quitté la Chain (359.3.d). Le lecteur
+   est écrit, éprouvé sur un plateau monté à la main, et le producteur qui le rendrait réel (une
+   lecture **statique** du texte à la finalisation) est nommé plutôt que promis.
+3. **`UnplayableReason` gagne une valeur que le cadrage ne prévoyait pas — `no_legal_location`
+   (355.2).** Le filtre du ⚖️ n°4 peut retirer **toutes** les cases d'une carte qui entre sur le
+   Board (c'est le cas de `Perched Grimwyrm` avant le premier Conquer du tour), et l'offrir sans
+   destination aurait produit la « carte cliquable et refusée » que `RiftboundSeatOffer` `#filtre`
+   existe pour empêcher. Le vocabulaire est fermé et le front **imprime** l'identifiant.
+4. **Un droit lu depuis la MAIN ne peut porter aucune condition**, et le refus est écrit avec le
+   droit : un `BoardPredicate` s'évalue sur une source du Board, et une carte en main n'en est pas
+   une. Zéro occupant au corpus.
+5. **`Maduli the Gatekeeper` reste refusée** là où le cadrage l'annonçait entrante : son « *I can't
+   be readied* » est lu, mais sa capacité **activée** compare une Might sommée
+   (`conditional:comparison:right:stat_ref`), ce qui est un autre chantier.
+
+## Ce qui reste hors périmètre — inchangé
+
+Les six formes que le cadrage nomme (droits de joueur, durées « *until your third turn* »,
+« *Use only while…* », le compteur de buffs, le Hide, `statComparisons`), plus les quatre
+`permissionId` d'effet sans lecteur (`play_cards`, `play_spells`, `activate_this_ability` ×2). Zéro
+JS/CSS.

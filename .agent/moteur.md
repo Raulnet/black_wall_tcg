@@ -770,10 +770,29 @@ deux durent le tour, et ce sont deux règles. **Elle n'entre dans aucune somme**
 `0` et toute autre valeur lève, la stance d'un mot-clef redondant (810.2) — et les deux boucles de
 mot-clef du résolveur l'ignorent **par construction**, comparant un `keyword` non nul.
 
-**Une seule permission d'EFFET est lisible**, mesurée : 7 nœuds `restrict_permission` d'effet au
-corpus, `move` est le seul de son espèce. Les six autres (`play_cards`, `play_spells`,
-`be_countered`, `activate_this_ability` ×2, `chosen_by_enemy_spells`) gardent leur refus **par leur
-nom** (`modifier:permission:{id}`).
+**TROIS permissions d'EFFET sont lisibles** (schéma **1.43**,
+[ADR 0060](../docs/adr/0060-schema-1-43-deux-droits-retires-par-un-effet.md)) : `move` (144),
+`chosen_by_enemy_spells` (757, « *this turn* ») et `be_countered` (425.1). Les deux dernières
+n'ont demandé **aucune machinerie** — leur lecteur existait pour la passive qui dit la même chose,
+et il ne manquait que la valeur. Les quatre autres des 7 nœuds du corpus (`play_cards`,
+`play_spells`, `activate_this_ability` ×2) gardent leur refus **par leur nom**
+(`modifier:permission:{id}`) : les deux premières retirent un droit à un **JOUEUR**, or un
+`ActiveEffect` vit sur un objet.
+
+**UNE QUESTION, DEUX SOURCES** : `chosen_by_enemy_spells` est le premier droit que le corpus écrit
+en passive **et** en effet, et `PermissionRestrictions::forbid()` consulte les deux — donc le site
+qui refuse une cible n'a pas une ligne de plus, et un défaut de lecture ne peut pas naître d'un côté
+seulement. Les deux **vocabulaires** restent séparés : l'un est stocké et relu par un `from()` qui
+lève, l'autre se relit de l'artefact.
+
+**⚠️ La protection de `Decree of Rage` n'est OBSERVABLE dans aucune partie**, et c'est nommé plutôt
+que promis : la grammaire écrit son « *can't be countered* » comme un pas de sa **résolution**, donc
+l'effet se pose une fois le sort résolu — l'item a alors quitté la Chain (359.3.d). Ce qui le
+rendrait réel est une lecture **statique** du texte à la finalisation, qu'aucun site n'a.
+
+**`ActiveEffect::$permission` a un lecteur UNIQUE** depuis la task-100 —
+`PermissionRestrictions::forbiddenByEffect()` —, interrogé par le Move (144), le ciblage (757) et le
+contre (425). Trois `foreach` identiques auraient divergé au premier champ ajouté à `ActiveEffect`.
 
 <a id="une-passive-qui-interdit"></a>
 **ET UNE PASSIVE AUSSI, sans rien stocker** (363, 054.1, task-89) : « *I can't be chosen by enemy
@@ -799,13 +818,34 @@ son propre index là où `Boardgame::locationOf()` ne rendrait rien.
 le veut : la 76 borne le JOUEUR (« *THEY can't move it* », 420.2.a), celle-ci borne l'objet **et sa
 destination**, donc la 359.3.e.6 fait ignorer l'instruction — l'exemple que le règlement donne.
 
-**Les SEPT autres droits gardent leur refus par leur nom** (`static:permission:{id}`), chacun
-nommant le site qu'il faudrait écrire : `deal_combat_damage` (la somme de la 465.2.a/b),
-`played_here` et `play_to_battlefield_not_conquered_this_turn` (les destinations de la 355.2.a, la
-seconde lisant le registre du tour), `score_points` (les sites de la 469, et un droit retiré à un
-JOUEUR que rien ne porte), `multiple_buffs` (704), `be_countered` (425) et `revealed_here` (le Hide,
-811, sans producteur). Somme close des 24, entrantes nommées et remesures CPU :
-[task-89](../docs/tasks/task-89-les-passives-qui-retirent-un-droit.md#mesures).
+**QUATRE droits de plus sont lus depuis la task-100**, chacun sur un site déjà écrit ou un site
+unique : `deal_combat_damage` (465.2.a/b — un `continue` jumeau de celui du Stun dans
+`CombatProcess::totalMight()`), `played_here` et `play_to_battlefield_not_conquered_this_turn`
+(355.2.a et 054.2 — un **FILTRE** sur l'offre de Locations, `PlayPermissions::forbids()`), et
+`be_readied` (415 — le point de passage unique du Readying).
+
+**Un `[Level N]` peut INTERDIRE**, et c'est le miroir de `grantsIn()` : `LevelAbility::
+restrictionsIn()` rend un `PassiveRestriction` **conditionné** par le seuil d'XP, relu à chaque
+question comme un accord de niveau (824.1.c) et jamais stocké. La forme est lue par le lecteur de la
+passive, seul le nom du refus étant re-préfixé `static:level:`.
+
+**La 054.2 est une restriction écrite à l'ENVERS** — elle ne nomme pas ce qu'elle interdit mais la
+seule circonstance qu'elle permet —, et « *conquered this turn* » se lit au **registre du tour**
+(1.35) et nulle part ailleurs : le Board dit qui contrôle un lieu *maintenant*, jamais qu'on l'a
+conquis pendant CE tour. Une carte qui entre sur le Board et dont toutes les cases sont retirées
+n'est **pas offerte** : `UnplayableReason` gagne `no_legal_location` (355.2), le jumeau de
+`no_legal_target` sur l'autre choix de l'étape 2.
+
+**Les TROIS autres droits gardent leur refus par leur nom** (`static:permission:{id}`), chacun
+nommant le site qu'il faudrait écrire : `score_points` (les sites de la 469, et un droit retiré à un
+JOUEUR que rien ne porte), `multiple_buffs` (704) et `revealed_here` (le Hide, 811, sans
+producteur). **Un quatrième refus n'est pas un droit mais une PORTÉE** :
+`be_readied:target:each` — la grammaire écrit le même `permissionId` pour « *je ne peux pas être
+redressé* » (`Maduli`) et « *les sorts et capacités ne peuvent pas redresser les unités ennemies* »
+(`Mageseeker Warden`), donc le moteur n'honore que la portée `self` et applique **moins** que la
+carte plutôt que de figer un camp entier. Sommes closes, entrantes nommées et remesures CPU :
+[task-89](../docs/tasks/task-89-les-passives-qui-retirent-un-droit.md#mesures) et
+[task-100](../docs/tasks/task-100-les-droits-retires-seconde-moitie.md#mesures).
 
 <a id="la-permission-accordee"></a>
 **ET UNE PASSIVE PEUT EN ACCORDER UN, ce qui est le MIROIR de la 89 et non sa symétrie** (task-93,
@@ -822,10 +862,11 @@ les deux Boards parce que le camp est une **donnée** de l'accord (740.1.a). Un 
 chacun citant sa règle : « occupé, un ennemi seul » (170.11.a, 740.2.a), « que tu attaques »
 (464.2.c.1) et « où il y a des unités ennemies » (822.1.d, que le règlement cite mot pour mot).
 
-**La 054.1 (« *Can't beats Can* ») est LUE, et son occupant est du côté du MOVE** : une unité qu'un
-effet interdit de bouger (144) n'obtient rien de ce qu'une Location ouvre. Sur les Locations de
-**jeu** elle n'a aucun occupant — aucune valeur de `PassivePermission` ne parle d'un droit de jeu —
-et l'ordre de lecture est écrit des deux côtés : accord PUIS restriction.
+**La 054.1 (« *Can't beats Can* ») est LUE, et elle a TROIS occupants depuis la task-100** : une
+unité qu'un effet interdit de bouger (144) n'obtient rien de ce qu'une Location ouvre, et sur les
+Locations de **jeu** `played_here` retire un Battlefield quand le « *only* » de la 054.2 retire tout
+le reste — **la Base comprise**. L'ordre de lecture est écrit des deux côtés : accord PUIS
+restriction, un accord n'ajoutant qu'à une liste que la restriction filtre en sortie.
 
 **Ce qui reste refusé porte son nom, et sous un nom DISTINCT de celui d'une restriction** :
 `static:granted_permission:{id}` — `multiple_buffs` (426.1.b.2) et `be_empowered_again`

@@ -290,6 +290,13 @@ moitié de la réponse : `not_executable` ne s'ouvrira pas pendant la partie, `n
 préparant une rune, `no_legal_choice` dès qu'une unité arrive, `not_now` au pas suivant, et
 `restricted` quand l'**état de la source** change — jamais de lui-même.
 
+**UNE CASE RETIRÉE PAR UNE PASSIVE EST ABSENTE, jamais grisée** (054.1, 054.2, task-100) : « *Units
+can't be played here* » retire un Battlefield de `gestures` et le « *only* » de la 054.2 retire tout
+le reste, la Base comprise — ce n'est pas un verdict d'`unplayable` mais un coup qui n'existe pas,
+la stance d'une seconde forme de coût additionnel impayable. Une carte qui ENTRE sur le Board et
+dont il ne reste aucune case porte en revanche un verdict, `no_legal_location` (355.2) sous la
+couche `no_legal_choice` : elle s'ouvrira quand le plateau changera.
+
 **UNE CARTE PEUT DONNER DEUX ENTRÉES POUR LE MÊME `kind` ET LA MÊME `destination`** — la forme nue
 et la forme **déclarée** d'un coût additionnel optionnel (805, **820**). La clef qui les sépare est
 celle du **COÛT** (`AdditionalCost`, `accelerate` ou `repeat`) et non un littéral, elle est servie
