@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Plugin\Riftbound\Game\Layers;
 
+use App\Plugin\Riftbound\Game\Play\TargetRequirement;
+
 /**
  * **Ce qu'une capacité CONTINUE accorde à sa propre source** (363, 477) — la cinquième entrée du
  * `LayersResolver`, et la première qui ne se lise ni sur l'objet ni sur le plateau mais sur le
@@ -79,6 +81,21 @@ final readonly class ContinuousGrant
         public ModifierOperation $operation,
         public ?GrantableKeyword $keyword,
         public int $amount,
+        /**
+         * <a id="le-montant-compte"></a>
+         * **477.3 / 476 — « *I have +1 [M] for each friendly gear* »** : la population dont le
+         * COMPTE multiplie `$amount`, ou `null` quand la carte imprime son nombre.
+         *
+         * Posée, `$amount` cesse d'être le montant et devient le **facteur** : le résolveur rend un
+         * accord ORDINAIRE dont le montant est le produit ({@see LayersResolver} `#le-compte-dune-passive`),
+         * donc aucun des trois lecteurs de `$amount` n'a une ligne de plus.
+         *
+         * **Elle ne lit JAMAIS une Might** — le compilateur le refuse par son nom
+         * (`static:amount:count:filter:might`) —, et c'est la borne de la 476 : ce compte est relu
+         * à chaque passe du point fixe, donc une Might y relancerait le point fixe sur lui-même.
+         * C'est la borne de `PassiveAbility` `#la-condition-est-lue`, posée sur un montant.
+         */
+        public ?TargetRequirement $population = null,
     ) {
         $this->assertIsCoherent();
     }
@@ -88,6 +105,14 @@ final readonly class ContinuousGrant
      */
     private function assertIsCoherent(): void
     {
+        if ($this->population !== null && $this->layer !== EffectLayer::Arithmetic) {
+            // 477.2 — un mot-clef accordé porte un X que la 807.1 écrit sur la carte : aucune
+            // famille n'en dérive un du plateau, et un compte y serait un nombre que rien ne lit.
+            throw new \LogicException(
+                'Rule 477.3: only an arithmetic grant derives its amount from a counted population.',
+            );
+        }
+
         $grantsKeyword = $this->operation === ModifierOperation::GrantKeyword;
 
         if ($grantsKeyword !== ($this->layer === EffectLayer::Ability)) {

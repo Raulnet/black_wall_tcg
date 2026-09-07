@@ -22,6 +22,8 @@ use App\Plugin\Riftbound\Game\Layers\LevelGrant;
 use App\Plugin\Riftbound\Game\Layers\MightKeyword;
 use App\Plugin\Riftbound\Game\Layers\ModifierOperation;
 use App\Plugin\Riftbound\Game\Layers\MoveKeyword;
+use App\Plugin\Riftbound\Game\Play\TargetController;
+use App\Plugin\Riftbound\Game\Play\TargetRequirement;
 use App\Plugin\Riftbound\Game\ZoneId;
 use PHPUnit\Framework\TestCase;
 
@@ -79,6 +81,15 @@ final class LayersResolverTest extends TestCase
     private const LEVEL_BANDS = 'level-bands';
 
     /** 363 / 740.1.a — « *Other friendly units have +1 [M] **here*** » (`Garen, Commander`). */
+    /**
+     * **477.3 (task-101)** — « *I have +1 [M] for each friendly gear* » (`Ornn, Forge God`) : une
+     * passive dont le montant est un COMPTE, visant sa PROPRE source.
+     */
+    private const SMITH_PER_GEAR = 'smith-per-gear';
+
+    /** Un Gear ami, la population que la passive ci-dessus compte. */
+    private const A_GEAR = 'a-gear';
+
     private const COMMANDER_HERE = 'commander-here';
 
     /** 363 — « *Other friendly units have +2 [M]* », sans Location (`Baron Nashor`). */
@@ -1301,6 +1312,7 @@ final class LayersResolverTest extends TestCase
                 // leur propre Might reste la leur (`FriendlyGrant`, « *Other* »).
                 self::COMMANDER_HERE => 5, self::COMMANDER_GLOBAL => 5,
                 self::COMMANDER_ANY_CARD => 5,
+                self::SMITH_PER_GEAR => 2,
             ],
             [
                 self::ASSAULT_2 => [MightKeyword::Assault->value => 2],
@@ -1367,6 +1379,23 @@ final class LayersResolverTest extends TestCase
                         atSourceLocation: false,
                     ),
                 ],
+                // 477.3 (task-101) — le montant est un COMPTE : le facteur reste sur l'accord et la
+                // population part avec lui, le résolveur faisant le produit à chaque passe.
+                self::SMITH_PER_GEAR => [
+                    new FriendlyGrant(
+                        new ContinuousGrant(
+                            EffectLayer::Arithmetic,
+                            ModifierOperation::Increase,
+                            null,
+                            1,
+                            new TargetRequirement(['gear'], TargetController::Friendly),
+                        ),
+                        unitsOnly: false,
+                        excludesSource: false,
+                        atSourceLocation: false,
+                        sourceOnly: true,
+                    ),
+                ],
             ],
             // 824.1.b.1 — ce que le `[Level N]` accorde, et SON seuil. L'XP n'est PAS déclaré ici :
             // il vit sur le joueur (729.1), et c'est le résolveur qui le lit sur le contrôleur
@@ -1391,7 +1420,57 @@ final class LayersResolverTest extends TestCase
                     ),
                 ],
             ],
+            // 477.3 (task-101) — la couche 0 que le balayage d'un montant COMPTÉ interroge : seule
+            // la population d'`Ornn` en a besoin, donc seules ses deux cartes sont déclarées.
+            typesByCardId: [
+                self::SMITH_PER_GEAR => ['unit'],
+                self::A_GEAR => ['gear'],
+            ],
         );
+    }
+
+    /**
+     * <a id="le-compte-monte-et-redescend"></a>
+     * **477.3 / 476 — « *I have +1 [M] for each friendly gear* » se RELIT à chaque lecture**, donc
+     * il monte quand un gear arrive et redescend quand il meurt.
+     *
+     * C'est la propriété que le montant compté partage avec la condition d'une passive (363) et
+     * avec un accord de niveau (824.1.c) : rien n'est posé en `ActiveEffect`, donc aucun chemin
+     * n'a à retirer quoi que ce soit quand la population change. Le test le tient dans les DEUX
+     * sens — un test qui ne verrait que la montée resterait vert sur un montant figé au premier
+     * calcul.
+     */
+    public function test_a_counted_passive_amount_follows_the_population_up_and_down(): void
+    {
+        $game = $this->board();
+        $smith = $this->unit(self::SMITH_PER_GEAR, ZoneId::Base);
+        $game->player(0)->base->add($smith);
+
+        self::assertSame(2, $this->resolver()->of($game, $smith), '477.3 — aucun gear, aucun bonus');
+
+        $gear = new CardInstance('i-gear-0', self::A_GEAR, 0, 0, ZoneId::Base);
+        $game->player(0)->base->add($gear);
+        $game->player(0)->base->add(new CardInstance('i-gear-1', self::A_GEAR, 0, 0, ZoneId::Base));
+
+        self::assertSame(4, $this->resolver()->of($game, $smith), '2 imprimés plus 1 par gear');
+
+        $game->player(0)->base->remove($gear->instanceId);
+
+        self::assertSame(3, $this->resolver()->of($game, $smith), '363 — le compte se RELIT');
+    }
+
+    /**
+     * **740.1.a — le compte est celui du contrôleur de la SOURCE**, jamais des deux Boards : un
+     * gear d'en face ne renforce personne ici.
+     */
+    public function test_a_counted_passive_amount_ignores_the_enemy_board(): void
+    {
+        $game = $this->board();
+        $smith = $this->unit(self::SMITH_PER_GEAR, ZoneId::Base);
+        $game->player(0)->base->add($smith);
+        $game->player(1)->base->add(new CardInstance('i-gear-enemy', self::A_GEAR, 1, 1, ZoneId::Base));
+
+        self::assertSame(2, $this->resolver()->of($game, $smith), '740.1.a — « *friendly* »');
     }
 
     private function unit(string $cardId, ZoneId $zone): CardInstance

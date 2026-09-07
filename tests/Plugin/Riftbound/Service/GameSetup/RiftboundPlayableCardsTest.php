@@ -726,6 +726,11 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         // règle. Le montant se LIT à l'exécution ; leur sujet, leur cible et leur `move` à
         // `[Action]` passaient déjà.
         'sfd-082-221', 'sfd-082a-221',
+        // **477.3 (task-101)** — `Ornn, Forge God` ×2 (« *I have +1 [M] for each friendly gear* »)
+        // et `Petal Pixie` (« *… for each other friendly unit with [Temporary]* »). Le montant
+        // d'une PASSIVE est un compte, relu à chaque passe du point fixe de la 476 — et il n'y
+        // entre pas, la population ne lisant aucune Might.
+        'sfd-085-221', 'sfd-085a-221',
         'sfd-086-221', 'sfd-087-221', 'sfd-092-221', 'sfd-095-221', 'sfd-096-221', 'sfd-099-221', 'sfd-100-221',
         'sfd-102-221', 'sfd-104-221', 'sfd-105-221', 'sfd-108-221', 'sfd-113-221', 'sfd-113a-221', 'sfd-115-221',
         'sfd-118-221', 'sfd-124-221', 'sfd-127-221', 'sfd-130-221', 'sfd-133-221', 'sfd-134-221', 'sfd-152-221',
@@ -744,6 +749,8 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         // finalisation (355.12) et le oui/non se pose à la résolution.
         'unl-021-219', 'unl-032-219', 'unl-033-219', 'unl-035-219', 'unl-036-219', 'unl-039-219', 'unl-041-219', 'unl-048-219',
         'unl-061-219', 'unl-062-219', 'unl-065-219', 'unl-067-219', 'unl-068-219', 'unl-069-219', 'unl-075-219',
+        // **477.3 (task-101)** — `Petal Pixie`, voir la note d'`Ornn, Forge God` ci-dessus.
+        'unl-076-219',
         'unl-084-219', 'unl-085-219', 'unl-091-219', 'unl-092-219', 'unl-093-219', 'unl-094-219', 'unl-096-219',
         'unl-097-219', 'unl-098-219', 'unl-099-219', 'unl-100-219', 'unl-102-219', 'unl-109-219', 'unl-111-219',
         'unl-113-219', 'unl-113a-219', 'unl-116-219', 'unl-116a-219',
@@ -914,6 +921,11 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         // **359.3.f.4 (task-101)** — les deux `Ezreal, Dashing`, comme dans la liste d'au-dessus :
         // elles ne CIBLENT pas depuis la main, donc elles entrent des deux côtés.
         'sfd-082-221', 'sfd-082a-221',
+        // **477.3 (task-101)** — `Ornn, Forge God` ×2 (« *I have +1 [M] for each friendly gear* »)
+        // et `Petal Pixie` (« *… for each other friendly unit with [Temporary]* »). Le montant
+        // d'une PASSIVE est un compte, relu à chaque passe du point fixe de la 476 — et il n'y
+        // entre pas, la population ne lisant aucune Might.
+        'sfd-085-221', 'sfd-085a-221',
         'sfd-086-221', 'sfd-087-221', 'sfd-092-221', 'sfd-095-221', 'sfd-096-221',
         'sfd-099-221', 'sfd-100-221', 'sfd-102-221', 'sfd-104-221', 'sfd-105-221', 'sfd-108-221', 'sfd-113-221',
         'sfd-113a-221', 'sfd-115-221', 'sfd-118-221', 'sfd-124-221', 'sfd-127-221', 'sfd-130-221', 'sfd-133-221',
@@ -931,7 +943,10 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         // n'a besoin d'aucune unité adverse pour entrer.
         'unl-021-219', 'unl-032-219', 'unl-033-219', 'unl-035-219', 'unl-036-219', 'unl-039-219', 'unl-041-219', 'unl-048-219',
         'unl-061-219', 'unl-062-219', 'unl-063-219', 'unl-065-219', 'unl-066-219', 'unl-067-219', 'unl-068-219',
-        'unl-069-219', 'unl-075-219', 'unl-084-219', 'unl-085-219', 'unl-091-219', 'unl-092-219', 'unl-093-219',
+        'unl-069-219', 'unl-075-219',
+        // **477.3 (task-101)** — `Petal Pixie`, voir la note d'`Ornn, Forge God` ci-dessus.
+        'unl-076-219',
+        'unl-084-219', 'unl-085-219', 'unl-091-219', 'unl-092-219', 'unl-093-219',
         'unl-094-219', 'unl-095-219', 'unl-096-219', 'unl-097-219', 'unl-098-219', 'unl-099-219', 'unl-100-219',
         'unl-102-219', 'unl-109-219', 'unl-111-219', 'unl-113-219', 'unl-113a-219', 'unl-116-219', 'unl-116a-219',
         // 355.9.a (task-97) — voir la liste d'au-dessus : une cible de JOUEUR n'a pas d'occupant

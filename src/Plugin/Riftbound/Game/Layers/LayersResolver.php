@@ -7,6 +7,7 @@ namespace App\Plugin\Riftbound\Game\Layers;
 use App\Plugin\Riftbound\Game\Boardgame;
 use App\Plugin\Riftbound\Game\CardInstance;
 use App\Plugin\Riftbound\Game\Cleanup\UnitMight;
+use App\Plugin\Riftbound\Game\Effect\Condition\BoardPopulation;
 use App\Plugin\Riftbound\Game\Trigger\EventFacts;
 
 /**
@@ -280,9 +281,16 @@ final readonly class LayersResolver implements UnitMight
      */
     public const MAX_PASSES = 32;
 
+    /** 477.3 — le balayage d'un montant COMPTÉ (`#le-compte-dune-passive`), sans Might. */
+    private BoardPopulation $population;
+
     public function __construct(
         private PrintedCharacteristics $printed,
     ) {
+        // 477.3 — le balayage qu'un montant COMPTÉ demande (`#le-compte-dune-passive`). Construit
+        // ici plutôt qu'injecté : il ne lit que la couche 0, et lui donner un `UnitMight` ferait
+        // rentrer ce résolveur dans sa propre boucle.
+        $this->population = new BoardPopulation($printed);
     }
 
     /**
@@ -564,11 +572,66 @@ final readonly class LayersResolver implements UnitMight
 
         // 441.1.a — un état binaire, lu sur l'objet. Sans lui, l'Empowered Ability serait la seule
         // capacité de ce moteur qui s'applique sans condition (828.1.c).
-        if (!$card->isEmpowered()) {
-            return $grants;
+        if ($card->isEmpowered()) {
+            // 828.1.b.1 — « *this card gains* » : la source d'un accord Empowered est la carte
+            // elle-même, donc un compte s'y lit relativement à elle.
+            foreach ($this->printed->empoweredGrants($card) as $grant) {
+                $grants[] = $this->counted($game, $grant, $card);
+            }
         }
 
-        return [...$grants, ...$this->printed->empoweredGrants($card)];
+        return $grants;
+    }
+
+    /**
+     * <a id="le-compte-dune-passive"></a>
+     * **477.3 / 476 — « *I have +1 [M] for each friendly gear* »**, résolu ICI et nulle part ailleurs.
+     *
+     * ```
+     * 476.    The layers are applied repeatedly until all effects operating on objects have been
+     *         applied once and no changes have been processed.
+     * 477.3.  Arithmetic … the mathematics of increasing and decreasing the numeric values.
+     * ```
+     *
+     * **Un accord COMPTÉ redevient un accord ORDINAIRE** : le produit est calculé et l'objet rendu
+     * ne porte plus de population, donc les trois lecteurs de `ContinuousGrant::$amount` — la somme
+     * de la 477.3, la Deflect Value (809.2) et la couche Ability — n'ont pas une ligne de plus.
+     * C'est ce qui a permis de ne rien changer à `continuous()`, `deflectValueOf()` ni
+     * `abilityLayer()`.
+     *
+     * **Le compte est relu à CHAQUE passe du point fixe**, comme la condition d'une passive (363) et
+     * comme un accord de niveau (824.1.c) — et il ne le relance pas, parce que ce qu'il lit n'est
+     * jamais une Might : `DerivedAmountShape` `#la-borne-de-la-476` le refuse par son nom à la
+     * compilation, et {@see BoardPopulation} `#la-might-est-optionnelle-et-son-absence-leve` LÈVE
+     * si une contrainte en portait une malgré tout.
+     *
+     * **Le balayage n'est PAS celui des cibles** ({@see \App\Plugin\Riftbound\Game\Effect\AffectedObjects}),
+     * et c'est une nécessité et non un choix : cet énumérateur-là lit une Might courante pour le
+     * surcoût d'un `[Deflect]`, donc l'appeler d'ici ferait rentrer le résolveur dans sa propre
+     * boucle. {@see BoardPopulation} est celui qui répond sans Might, et c'est exactement pourquoi
+     * son résolveur est optionnel.
+     */
+    private function counted(Boardgame $game, ContinuousGrant $grant, CardInstance $source): ContinuousGrant
+    {
+        if ($grant->population === null) {
+            return $grant;
+        }
+
+        $found = $this->population->matching(
+            $game,
+            $source->controllerIndex(),
+            $source->instanceId,
+            $grant->population,
+        );
+
+        return new ContinuousGrant(
+            $grant->layer,
+            $grant->operation,
+            $grant->keyword,
+            // 359.3.f.2.a — « *here* » sans référent rend `null` : le compte vaut alors zéro,
+            // c'est-à-dire un accord qui n'ajoute rien plutôt qu'un nombre inventé.
+            $grant->amount * count($found ?? []),
+        );
     }
 
     /**
@@ -610,7 +673,8 @@ final readonly class LayersResolver implements UnitMight
             // du tour (740.1.a). C'est la même lecture que `friendlyGrants()` `#chaque-ami` fait
             // pour collecter ses sources, posée ici sur un joueur plutôt que sur un Board.
             if ($level->condition->isSatisfiedBy($game, $card->controllerIndex(), $card->instanceId, EventFacts::none())) {
-                $grants[] = $level->grant;
+                // 824.1.b.1 — « *this card gains* » : la source d'un accord de niveau est la carte.
+                $grants[] = $this->counted($game, $level->grant, $card);
             }
         }
 
@@ -670,7 +734,9 @@ final readonly class LayersResolver implements UnitMight
         foreach ($this->boardObjectsOf($game, $seatIndex) as $source) {
             foreach ($this->printed->friendlyGrants($source) as $friendly) {
                 if ($this->reaches($game, $friendly, $source, $card)) {
-                    $grants[] = $friendly->grant;
+                    // 477.3 — un montant COMPTÉ se lit relativement à la SOURCE de la passive, et
+                    // jamais à l'objet visé (`#le-compte-dune-passive`).
+                    $grants[] = $this->counted($game, $friendly->grant, $source);
                 }
             }
         }

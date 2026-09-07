@@ -218,10 +218,33 @@ final class ContinuousGrantShape
 
         $amount = $step['amount'] ?? null;
 
-        // 478-479 — un montant DÉRIVÉ (« *+1 for each…* », un `stat_ref`) dépend de ce que d'autres
-        // effets changent, donc de la dépendance que `LayersResolver` `#snapshotting` nomme comme
-        // sans producteur. Il est refusé par la SORTE de son amount, ce qui dit le travail.
-        if (!is_array($amount) || ($amount['kind'] ?? null) !== 'constant' || !is_int($amount['amount'] ?? null)) {
+        // <a id="le-montant-compte"></a>
+        // **477.3 / 476 — « *I have +1 [M] for each friendly gear* » est LU depuis la task-101**, et
+        // seulement sous la forme d'un COMPTE : le facteur reste le montant, la population part sur
+        // l'accord, et le résolveur fait le produit à chaque passe du point fixe
+        // ({@see \App\Plugin\Riftbound\Game\Layers\LayersResolver} `#le-compte-dune-passive`).
+        //
+        // **Ce qui reste refusé l'est par la 476 et non par un lecteur manquant** : une population
+        // qui lirait une Might relancerait le point fixe sur lui-même
+        // ({@see DerivedAmountShape} `#la-borne-de-la-476`), et un `stat_ref` serait la dépendance
+        // de la 478-479 que `LayersResolver` `#snapshotting` déclare sans producteur.
+        if (is_array($amount) && ($amount['kind'] ?? null) !== 'constant') {
+            try {
+                $derived = DerivedAmountShape::read($amount, allowsMight: false, allowsStat: false);
+            } catch (UnreadableDerivedAmount $refusal) {
+                throw self::refuse($prefix, 'amount:'.$refusal->detail);
+            }
+
+            return new ContinuousGrant(
+                EffectLayer::Arithmetic,
+                $operation,
+                null,
+                (int) $derived->factor,
+                $derived->population,
+            );
+        }
+
+        if (!is_array($amount) || !is_int($amount['amount'] ?? null)) {
             $kind = is_array($amount) ? ($amount['kind'] ?? null) : null;
 
             throw self::refuse($prefix, 'amount:'.(is_string($kind) ? $kind : 'none'));

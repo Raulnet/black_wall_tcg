@@ -896,7 +896,15 @@ final class PassiveAbility
         // elle, les trois mesures de la task-43 tiennent toujours : un montant dérivé que la
         // 478-479 refuserait, ou un « *while* » perdu par la grammaire qu'on appliquerait en
         // permanence — c'est-à-dire PLUS que la carte.
-        if ($determiner === self::SELF && $condition !== null) {
+        // <a id="self-avec-un-montant-compte"></a>
+        // **477.3 (task-101)** — la portée `self` s'ouvre AUSSI quand le montant est un COMPTE
+        // (« *I have +1 [M] for each friendly gear* »), et c'est le motif de `#pas-la-portee-self`
+        // lu à l'endroit : ce paragraphe refusait treize nœuds sur quatorze **parce que leur
+        // montant était dérivé**, pas parce que la portée posait un problème. Le montant étant
+        // désormais lu, le refus n'a plus d'objet pour eux — et il reste entier pour le
+        // quatorzième, `Crimson Pigeons`, dont le montant est une CONSTANTE et dont le « *while* »
+        // a été perdu par la grammaire.
+        if ($determiner === self::SELF && ($condition !== null || $grant->population !== null)) {
             return self::sourceOnlyGrant($target, $grant, $condition);
         }
 
@@ -953,7 +961,7 @@ final class PassiveAbility
     private static function sourceOnlyGrant(
         array $target,
         ContinuousGrant $grant,
-        BoardPredicate $condition,
+        ?BoardPredicate $condition,
     ): FriendlyGrant {
         $filter = is_array($target['filter'] ?? null) ? $target['filter'] : [];
 
