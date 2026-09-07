@@ -153,3 +153,109 @@ dû ajouter un `prefix` à `phpunit.dist.xml`), rendu contrôlé à l'écran sur
   (`RiftboundCatalogFilter`) et la question « les cartes de ce deck » y est la liste elle-même ;
 - **le filtre `?deck=` sur `/api/cards`** : la route n'existe pas (roadmap 1.5) ;
 - tout JS, tout CSS.
+
+---
+
+## Livrée — 2026-09-07
+
+Trois commits, deux tranches et la documentation. **Zéro JS, zéro CSS, zéro
+`src/Plugin/Riftbound/Game/`, aucun schéma, aucune migration** — le périmètre est tenu au
+caractère près.
+
+### T1 — le critère (`93b4e823`)
+
+- `CardListFilter` porte un **dixième** critère, `deckId`, clef `deck`, lu par le même
+  `identifier()` que `set`, sérialisé par `toQuery()`, compté par `isActive()` ;
+- **⚖️ n°1, option A** : toutes les sections. Le docblock du paramètre porte le motif —
+  la population qui écarte legend, champion et battlefields est celle d'une **pioche** ;
+- `CardRepository::applyFilters()` joint `DeckCard` **par l'entité** et non par une
+  association : `Card` ne porte pas l'inverse de `DeckCard::$card`, le Core pointant vers la
+  racine CTI sans se faire pointer en retour. C'est l'« équivalent » que le point 3 du
+  cadrage prévoyait ;
+- `CardFilterChip` gagne le triplet `['deck', 'Deck', …]` entre `set` et `q` ;
+- `CardListFilterTest` (+1 test, `deck=12` / `0` / `abc`, aller-retour) et un jumeau
+  `CardListDeckTest` (4 tests) sur le corpus.
+
+### T2 — le contrôle, le jeu impliqué, le lien entrant (`0173f1aa`)
+
+- `DeckRepository::findAllGroupedByGame()`, miroir de celui de `CardSetRepository` ;
+- **⚖️ n°2, option A** : tous les decks, importés et construits ;
+- le `<select>` groupé par jeu, entre le set et le jeu, `<option value="">All decks</option>` ;
+- `resolveGame()` rend `$fromCardSet ?? $fromDeck` — un deck bascule le contexte comme un set ;
+- le bouton de la fiche de deck porte `deck=` et s'appelle « Browse this deck's cards » ;
+- `CardListPageTest` (+4 tests) et `DeckShowPageTest` (nouveau fichier, 1 test).
+
+## Mesures
+
+### Les comptes
+
+| Mesure | Avant | Après | Écart |
+|---|---|---|---|
+| `make test` | 2 986 tests, 55 242 assertions | **2 996**, 55 302 | +10 tests, +60 assertions |
+| `make test SUITE=core` | 122 tests, 15 236 assertions | **131**, 15 287 | +9 tests |
+| `make test-suites-check` | 2 991 = 2102+263+499+127 | **2 996 = 2102+263+500+131** | +1 `deck`, +4 `core` |
+| `make stan` | `No errors` | `No errors` | aucun |
+| `make cs` | `Fixed 0 of 959` | `Fixed 0 of 960` | le fichier de test neuf |
+| `make rules-check` | OK | OK | aucun |
+
+**`CardListPageTest` a bien TOURNÉ et non sauté** : 11 tests, 52 assertions, sur une base
+reconstruite par `make db-test`. Un vert sans base ne prouverait rien — c'est le garde que le
+cadrage demandait de vérifier.
+
+### Le rendu contrôlé — `/cards?deck=21`, le 37e deck
+
+`Ornn Fire Below The Mountain` (id 21), **30 lignes de `deck_card` pour 29 cartes
+distinctes** : `Guardian Angel` y est en `main` ET en `sideboard`, le cas que la contrainte
+unique `(deck, card, section)` rend possible.
+
+| Ce qui est vérifié | Rendu |
+|---|---|
+| le compteur d'en-tête | `29 of 1181` — des **cartes** distinctes, jamais des exemplaires |
+| la grille | **29** vignettes (`href="/cards/…"`), `1–29 of 29 · page 1 of 1` |
+| la puce | `Deck` / `Ornn Fire Below The Mountain`, croix vers `/cards` |
+| l'en-tête au jeu | `<span class="rb-label">Riftbound</span>` — le contexte a basculé |
+| le `<select>` | un `<optgroup label="Riftbound">`, 38 `<option>` (37 decks + « All decks »), `value="21" selected` |
+| l'intersection | `deck=21&q=Ornn` → **2** ; `deck=999` → **0** avec sa puce `#999` |
+| la fiche de deck | `href="/cards?game=1&deck=21"`, libellé « Browse this deck's cards » |
+
+## Écarts au cadrage — nommés
+
+1. **Le corpus de test ne porte AUCUNE liste importée**, contrairement à ce que le lancement
+   annonçait : `make db-test` charge les fixtures, le corpus de cartes, le règlement et les
+   profils d'IA, et son commentaire dit en toutes lettres que « *les listes de decks ne sont
+   pas importées — les tests créent les leurs* ». La requête que le point 5 recommandait
+   (`GROUP BY 1, 2 HAVING COUNT(*) > 1`) rend donc un ensemble **vide** sur `app_test`.
+   `CardListDeckTest` et les tests de page **construisent** leurs listes et les retirent en
+   `tearDown()` — c'est ce que le cadrage demandait de faire plutôt que de supposer, appliqué
+   une couche plus loin. La carte à deux sections est en revanche bien mesurée sur la base de
+   **développement**, et c'est elle que le rendu contrôlé ci-dessus rapporte.
+2. **La contradiction `game` × `deck` n'est PAS observable aujourd'hui**, et ce n'est pas le
+   code qui l'empêche : la base ne porte qu'**un** jeu, et `CurrentGame::applyToQuery()`
+   **écarte** un identifiant de jeu inconnu — `?game=2` rend donc 1 181 cartes, avant même que
+   ce filtre existe. La clause est bien un `AND` comme celle d'un set ; ce qui manque pour la
+   voir est un second jeu à corpus, pas une ligne. Aucun test ne l'affirme, plutôt qu'un test
+   qui passerait pour une raison qui n'est pas la sienne.
+3. **`phpunit.dist.xml` a bougé**, comme la 66 l'avait dû : le préfixe `DeckAnalyse` de la
+   suite `deck` devient `Deck`, sans quoi `DeckShowPageTest` tomberait dans zéro suite.
+   `CardListDeckTest` et les quatre tests de `CardListPageTest`, eux, n'ont rien demandé —
+   `tests/Core/Card` et le préfixe `CardList` étaient déjà là.
+4. **Trois artefacts manquaient au worktree** et faisaient rougir 243 tests avant toute
+   ligne écrite : `InteractionIndex.json` (`ast:generate` puis `index:build`) et
+   `var/effects-coverage-run.json` (`make effects-coverage`, que `HomeConsoleTest` lit).
+   Ce sont des mesures régénérées, jamais suivies ; aucun code n'était en cause.
+5. **La croix de la puce `Deck` laisse la puce `Game`**, et c'est le comportement juste : la
+   première requête a fait basculer le contexte sur le jeu du deck (§8.2), donc la liste
+   suivante l'applique et le **dit**. Le test le nomme au lieu de le contourner.
+
+## Hors périmètre — inchangé
+
+La quantité, le filtre par section, l'identité de deck, le deckbuilder, `?deck=` sur
+`/api/cards`, tout JS et tout CSS : rien de tout cela n'a été touché.
+
+## Journal des .agent
+
+`.agent/routing.md` § « Les vues collection filtrent par la query string » — une phrase au
+présent après le paragraphe de `domain` : `deck` est un critère d'identifiant qui implique son
+jeu comme `set`, toutes sections comprises, une carte de deux sections sortant une fois, et la
+fiche d'un deck y envoie. **Rien d'autre dans `.agent/`, et aucune ligne dans
+`getdesign.md`** — livrable resynchronisé hors dépôt.

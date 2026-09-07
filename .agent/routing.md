@@ -45,6 +45,13 @@ l'importeur du plugin écrit et sur lequel `DomainRepository::findAllOrdered()` 
 « toutes les cartes d'une paire »), est un critère dérivé d'une Legend et vit ailleurs
 (`RiftboundCatalogFilter::$identityDomainIds`).
 
+**`deck` sur `/cards` est un critère d'identifiant qui IMPLIQUE SON JEU**, comme `set` : il rend
+les cartes d'une liste, **toutes sections comprises** — Legend, Champion, main deck,
+Battlefields, runes et sideboard (la population qui les écarte est celle d'une *pioche*, une
+question de KPI), une carte présente dans deux sections sortant **une** fois. Le contrôle est un
+`<select>` à un `<optgroup>` par jeu, et la fiche d'un deck y envoie
+(`path('app_card_index', { game: …, deck: … })`).
+
 ### Le jeu courant est en session, tout le reste est dans l'URL
 
 `App\Core\Game\Context\CurrentGame` porte le jeu sélectionné dans la navbar
