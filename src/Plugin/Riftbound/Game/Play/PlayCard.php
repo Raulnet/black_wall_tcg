@@ -491,7 +491,7 @@ final readonly class PlayCard
             $game,
             $seatIndex,
             $cost,
-            $game->chain()->zone->find($item->instanceId),
+            $game->chain()->zone->find($item->sourceInstanceId()),
             $item,
             $deflectSurcharge,
             // 820.1.c — le montant qu'un `[Repeat]` déclaré écrit sur sa carte. Il arrive comme la
@@ -517,7 +517,7 @@ final readonly class PlayCard
         $this->costs->consumeDelayedDiscounts(
             $game,
             $seatIndex,
-            $game->chain()->zone->find($item->instanceId),
+            $game->chain()->zone->find($item->sourceInstanceId()),
         );
         $this->payNonStandard($game, $seatIndex, $item, $nonStandardCosts);
 
@@ -829,7 +829,7 @@ final readonly class PlayCard
                 || $effect->steps[$suspendedAt]->isOptional()
             ) {
                 $game->suspendResolution(new SuspendedResolution(
-                    $item->instanceId,
+                    $item->sourceInstanceId(),
                     $item->controllerIndex,
                     $suspendedAt,
                     1,
@@ -894,7 +894,7 @@ final readonly class PlayCard
             }
 
             $game->suspendResolution(new SuspendedResolution(
-                $item->instanceId,
+                $item->sourceInstanceId(),
                 $item->controllerIndex,
                 $suspendedAt,
                 $due,
@@ -1145,7 +1145,7 @@ final readonly class PlayCard
         }
 
         $game->suspendResolution(new SuspendedResolution(
-            $item->instanceId,
+            $item->sourceInstanceId(),
             $item->controllerIndex,
             // Le rang du nœud de COÛT, c'est-à-dire 0 : la 383.3.b n'en décrit qu'un
             // ({@see SuspensionStage::BaseCost}).
@@ -1199,7 +1199,7 @@ final readonly class PlayCard
         }
 
         $game->suspendResolution(new SuspendedResolution(
-            $item->instanceId,
+            $item->sourceInstanceId(),
             $item->controllerIndex,
             0,
             1,
@@ -1398,7 +1398,7 @@ final readonly class PlayCard
         }
 
         $game->suspendResolution(new SuspendedResolution(
-            $item->instanceId,
+            $item->sourceInstanceId(),
             $item->controllerIndex,
             $stepIndex,
             1,
@@ -1430,7 +1430,7 @@ final readonly class PlayCard
         }
 
         $game->suspendResolution(new SuspendedResolution(
-            $item->instanceId,
+            $item->sourceInstanceId(),
             $item->controllerIndex,
             $stepIndex,
             1,
@@ -1655,7 +1655,7 @@ final readonly class PlayCard
         }
 
         $game->suspendResolution(new SuspendedResolution(
-            $item->instanceId,
+            $item->sourceInstanceId(),
             $item->controllerIndex,
             $stepIndex,
             // 446.1 — une destination, une fois. Ce n'est pas un compte de cartes : le `remaining`
@@ -1842,7 +1842,7 @@ final readonly class PlayCard
         // ouverte à la fois.
         $game->clearSuspendedResolution();
         $game->suspendResolution(new SuspendedResolution(
-            $item->instanceId,
+            $item->sourceInstanceId(),
             $item->controllerIndex,
             $stepIndex,
             // 446.1 / 355.2.a — une case, une fois. Ce n'est pas un compte de cartes.
@@ -2195,7 +2195,7 @@ final readonly class PlayCard
         ChainItem $item,
         bool $isNonUnitGear = false,
     ): CardInstance {
-        $card = $game->chain()->zone->remove($item->instanceId)
+        $card = $game->chain()->zone->remove($item->sourceInstanceId())
             ?? throw new \LogicException(sprintf(
                 'Rule 328: card "%s" is not on the Chain it was played to.',
                 $item->instanceId,
@@ -2532,7 +2532,7 @@ final readonly class PlayCard
             return;
         }
 
-        $source = $this->sourceOnBoard($game, $seatIndex, $item->instanceId);
+        $source = $this->sourceOnBoard($game, $seatIndex, $item->sourceInstanceId());
 
         foreach ($costs as $cost) {
             $payable = match ($cost) {
@@ -2614,7 +2614,7 @@ final readonly class PlayCard
             return;
         }
 
-        $source = $this->sourceOnBoard($game, $seatIndex, $item->instanceId);
+        $source = $this->sourceOnBoard($game, $seatIndex, $item->sourceInstanceId());
 
         foreach ($costs as $cost) {
             match ($cost) {

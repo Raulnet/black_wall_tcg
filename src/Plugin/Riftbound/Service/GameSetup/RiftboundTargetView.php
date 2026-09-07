@@ -408,7 +408,7 @@ final readonly class RiftboundTargetView implements AffectedObjects
                 continue;
             }
 
-            $card = $board->chain()->zone->find($item->instanceId);
+            $card = $board->chain()->zone->find($item->sourceInstanceId());
 
             if ($card !== null) {
                 $candidates[] = [$card, RiftboundCardLocator::at(ZoneId::Chain)];

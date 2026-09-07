@@ -881,6 +881,44 @@ final readonly class RiftboundEffectCompiler
     }
 
     /**
+     * <a id="compiler-a-une-adresse"></a>
+     * **Ce qu'un item de la Chain exécute, compilé depuis SON adresse** — l'autre moitié de
+     * l'aiguillage de {@see \App\Plugin\Riftbound\Game\Chain\ChainItem::effectAddress()}.
+     *
+     * Trois formes d'item passent ici et une seule ligne les sépare : un item-carte (aucun rang de
+     * capacité), une capacité d'une source vivante (un rang), et une capacité **RETARDÉE** (392),
+     * dont l'effet vit sous un pas `delayed` de l'effet que l'adresse désigne — d'où le rang de pas.
+     *
+     * **Une capacité retardée n'a ni mode ni coût de base**, et c'est la règle qui le dit : la 390
+     * la fait créer par une résolution, donc ses choix (355.3) et son coût (383.3.b) auraient été
+     * tranchés là. Ce qui reste est l'effet, et les cibles (355.5.b) qu'il demande à la
+     * finalisation.
+     *
+     * **Un refus est un AVEU** : la recette ne compile plus, ou le rang ne porte pas
+     * d'inscription — la stance de {@see self::delayedAt()}.
+     */
+    public function compileAt(EffectAddress $address, ?int $delayedStepIndex = null): EffectCompilation
+    {
+        if ($delayedStepIndex !== null) {
+            $delayed = $this->delayedAt($address, $delayedStepIndex);
+            $triggered = $delayed?->triggered;
+
+            return $triggered === null
+                ? EffectCompilation::refused(EffectCompilationRefusal::NoArtifact, 'delayed:' . $address->cardId)
+                : EffectCompilation::executable($triggered);
+        }
+
+        return $address->abilityIndex === null
+            ? $this->compile($address->cardId, $address->choices)
+            : $this->compileAbility(
+                $address->cardId,
+                $address->abilityIndex,
+                $address->section,
+                $address->choices,
+            );
+    }
+
+    /**
      * <a id="rejouer-une-retardee"></a>
      * **390 — l'effet d'une capacité RETARDÉE, REJOUÉ depuis sa recette** (⚖️ n°1 de la task-86).
      *
@@ -895,6 +933,109 @@ final readonly class RiftboundEffectCompiler
      * `null` comme « cette entrée ne dit rien de cet objet », ce qui offre **moins** que la carte et
      * jamais plus — le côté sûr, celui de `PrintedCharacteristics` `#null`.
      */
+    /**
+     * <a id="inscrire-une-retardee"></a>
+     * **390 — le pas qui INSCRIT une capacité retardée**, sous ses deux écritures.
+     *
+     * `delayed` et `delayed_ability` sont la MÊME chose pour la 390.2 ({@see DelayedAbilityShape}
+     * `#une-forme`), donc une seule porte. Ce que cette méthode ajoute au lecteur est ce que lui
+     * seul ne peut pas savoir : la table des **liaisons** — « *when **it** dies* » (359.3.e.14)
+     * désigne l'objet qu'un pas ANTÉRIEUR a choisi, et son rang n'est connu qu'ici.
+     *
+     * **Une liaison morte est REFUSÉE et jamais inscrite** : une entrée qui surveillerait un objet
+     * que rien ne nomme n'aurait aucune chance de partir, c'est-à-dire une capacité muette — ce que
+     * `.agent/moteur.md#grain-action` interdit exactement au même titre qu'un texte faux.
+     *
+     * @param array<string, mixed> $node
+     * @param list<EffectStep>     $steps
+     * @param array<string, int>   $bindings
+     *
+     * @throws EffectNotCompilable
+     */
+    private function delayedInto(array $node, string $kind, array &$steps, array &$bindings): void
+    {
+        $instruction = DelayedAbilityShape::read($node, $this->delayedPayload(...));
+
+        if ($instruction->bound) {
+            $bindingId = $this->referencedBinding($node['boundTo'] ?? null, 'target_binding');
+            $watched = $bindingId === null ? null : ($bindings[$bindingId] ?? null);
+
+            if ($watched === null) {
+                throw new EffectNotCompilable(
+                    EffectCompilationRefusal::UnsupportedNode,
+                    'delayed:trigger:' . ($instruction->event === null ? 'none' : $instruction->event->value) . ':unbound',
+                );
+            }
+
+            $instruction = $instruction->watching($watched);
+        }
+
+        $this->push($steps, $bindings, new EffectStep($instruction), $node);
+    }
+
+    /**
+     * <a id="leffet-dun-declencheur-retarde"></a>
+     * **390.2 — l'effet que le Chain Item d'une capacité retardée résoudra**, compilé ICI.
+     *
+     * Il est aplati avec une table de liaisons **VIDE**, et c'est ce qui le rend sûr : une
+     * `reference` vers un `bindingId` de l'effet englobant ne désigne rien à ce moment-là — le sort
+     * a fini de résoudre —, donc `boundToStep()` rend `null`, l'appelant retombe sur
+     * `requirement()` et la carte est refusée par son nom. Faire voyager la table aurait donné un
+     * rang que la recompilation ne saurait pas relire.
+     *
+     * **Une inscription NICHÉE est refusée** pour la raison de `branchSteps()` : la recette d'une
+     * capacité retardée clefe le pas par son rang dans l'effet de la CARTE (`DelayedAbility`
+     * `#la-recette`), et un pas d'effet retardé n'en a pas.
+     *
+     * @throws EffectNotCompilable
+     */
+    private function delayedPayload(mixed $node): CompiledEffect
+    {
+        $steps = [];
+        $bindings = [];
+
+        try {
+            $this->flattenInto($node, $steps, $bindings);
+        } catch (EffectNotCompilable $refusal) {
+            // Le refus garde sa FAMILLE et gagne le préfixe du chantier : `riftbound:effects:
+            // coverage` groupe la 390 sous un mot et distingue par le détail, la stance de
+            // {@see DelayedAbilityShape} `#un-seul-namer`. Sans le préfixe, « ce moteur ne sait pas
+            // exécuter *buff it* » se rangerait avec les cartes qui le font MAINTENANT.
+            throw new EffectNotCompilable($refusal->refusal, 'delayed:applied:' . $refusal->detail);
+        }
+
+        if ($steps === []) {
+            throw new EffectNotCompilable(EffectCompilationRefusal::UnsupportedNode, 'delayed:applied:empty');
+        }
+
+        foreach ($steps as $step) {
+            if ($step->effect instanceof DelayedInstruction) {
+                throw new EffectNotCompilable(EffectCompilationRefusal::UnsupportedNode, 'delayed:applied:delayed');
+            }
+
+            // <a id="une-retardee-ne-suspend-pas"></a>
+            // 419.3 — un arrêt de résolution est clefé par l'INSTANCE de l'item suspendu
+            // ({@see \App\Plugin\Riftbound\Game\Play\SuspendedResolution}), et une capacité
+            // retardée n'en a aucune (392). Refusé par son nom plutôt que suspendu sur une clef
+            // vide : ce qu'il faudrait est une identité d'item que ce moteur n'a pas, et aucune
+            // carte du corpus ne l'exerce (mesuré).
+            if ($step->effect->choosesFromHand()
+                || $step->effect->looksAtTheTopOfTheDeck()
+                || $step->choosesLocation
+                || $step->isOptional()
+                || $step->isLimitedPlay()
+                || $step->effect instanceof CostGatedInstruction
+            ) {
+                throw new EffectNotCompilable(
+                    EffectCompilationRefusal::UnsupportedNode,
+                    'delayed:applied:suspends:' . $step->effect->label(),
+                );
+            }
+        }
+
+        return new CompiledEffect($steps);
+    }
+
     public function delayedAt(EffectAddress $address, int $stepIndex): ?DelayedInstruction
     {
         $compilation = $address->abilityIndex === null
@@ -4134,8 +4275,8 @@ final readonly class RiftboundEffectCompiler
         // pour la raison du `modifier` et du `create_token` : ce n'est pas une Game Action, il n'a
         // pas d'`effectId`, et il ne fait rien au plateau — il pose une attente que deux autres
         // moments liront ({@see DelayedInstruction} `#pas-un-effet`).
-        if ($kind === 'delayed') {
-            $this->push($steps, $bindings, new EffectStep(DelayedAbilityShape::read($node)), $node);
+        if ($kind === 'delayed' || $kind === 'delayed_ability') {
+            $this->delayedInto($node, $kind, $steps, $bindings);
 
             return;
         }

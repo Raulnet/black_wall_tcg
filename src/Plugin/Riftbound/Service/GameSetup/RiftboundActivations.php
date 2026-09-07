@@ -255,7 +255,7 @@ final readonly class RiftboundActivations
 
         // 377.3.a.1 — la source n'a bougé de nulle part, donc elle est sur le Board et jamais dans
         // la Zone de la Chain.
-        $source = $board->findCard($item->instanceId);
+        $source = $board->findCard($item->sourceInstanceId());
 
         if ($source === null) {
             return null;
@@ -264,7 +264,7 @@ final readonly class RiftboundActivations
         $player = $board->player($seatIndex);
         $sources = $this->paymentSources->on($base);
 
-        foreach ($this->effects->activations($source->cardId, $item->instanceId) as $activation) {
+        foreach ($this->effects->activations($source->cardId, $item->sourceInstanceId()) as $activation) {
             if ($activation->abilityIndex !== $item->sourceAbilityIndex) {
                 continue;
             }

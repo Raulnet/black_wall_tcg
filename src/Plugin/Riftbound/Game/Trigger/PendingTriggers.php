@@ -135,7 +135,7 @@ final readonly class PendingTriggers implements \JsonSerializable
     }
 
     /**
-     * @return list<array{instanceId: string, seatIndex: int, abilityIndex: int|null, section: string, event: string, keyword: string|null}>
+     * @return list<array{instanceId: string|null, seatIndex: int, abilityIndex: int|null, section: string, event: string, keyword: string|null, delayedCardId: string|null, delayedSection: string|null, delayedAbilityIndex: int|null, delayedChoices: array<string, mixed>|null, delayedStepIndex: int|null}>
      */
     public function jsonSerialize(): array
     {

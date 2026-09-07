@@ -419,7 +419,7 @@ final class GameSessionChoiceTest extends WebTestCase
         $board->pushChainItem($item);
 
         // 419.3 / 422.1.a — la résolution s'est arrêtée au rang 0, et il reste une carte à désigner.
-        $board->suspendResolution(new SuspendedResolution($item->instanceId, 0, 0, 1));
+        $board->suspendResolution(new SuspendedResolution($item->sourceInstanceId(), 0, 0, 1));
 
         return $board;
     }

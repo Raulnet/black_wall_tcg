@@ -6,6 +6,7 @@ namespace App\Plugin\Riftbound\Service\GameSetup;
 
 use App\Plugin\Riftbound\Game\Boardgame;
 use App\Plugin\Riftbound\Game\CardInstance;
+use App\Plugin\Riftbound\Game\Effect\EffectAddress;
 use App\Plugin\Riftbound\Game\ZoneId;
 
 /**
@@ -102,7 +103,7 @@ final readonly class RiftboundCardLocator
      *
      * @param list<string> $instanceIds
      *
-     * @return array<string, array{instanceId: string, cardId: string|null, name: string|null, location: string|null}>
+     * @return array<string, array{instanceId: string|null, cardId: string|null, name: string|null, location: string|null}>
      */
     public function describeAll(Boardgame $board, array $instanceIds): array
     {
@@ -139,6 +140,29 @@ final readonly class RiftboundCardLocator
         }
 
         return $out;
+    }
+
+    /**
+     * <a id="la-source-dune-retardee"></a>
+     * **392 — la source d'une capacité RETARDÉE**, la seule qui n'ait aucune instance à situer.
+     *
+     * ```
+     * 392. Delayed Abilities are not associated with Units or Gear; they are created by other
+     *      Abilities or Spells.
+     * ```
+     *
+     * **Trois `null` et un `cardId`**, et chacun dit quelque chose de différent : pas d'instance
+     * (la règle l'écrit), pas de lieu (rien à situer), et **pas de nom** — le décrivain de ce
+     * service part d'une {@see CardInstance}, or il n'y en a aucune ; retrouver un nom depuis un
+     * seul `cardId` demanderait une requête que rien d'autre de cette couche ne fait. L'écart au
+     * cadrage de la task-90 (« un aveu à DEUX `null` ») est nommé ici plutôt que comblé par un
+     * identifiant recopié en guise de nom.
+     *
+     * @return array{instanceId: null, cardId: string, name: null, location: null}
+     */
+    public static function delayedSource(EffectAddress $address): array
+    {
+        return ['instanceId' => null, 'cardId' => $address->cardId, 'name' => null, 'location' => null];
     }
 
     /**

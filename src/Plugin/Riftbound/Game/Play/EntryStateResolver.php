@@ -188,7 +188,11 @@ final readonly class EntryStateResolver
 
             $instruction = $this->delayed->read($entry);
 
-            if ($instruction?->entersReady === null || !$this->admits($instruction->applies, $card)) {
+            // `applies` est `null` sur un déclencheur retardé (390.2), qui n'écrit aucun état
+            // d'entrée : `entersReady === null` l'exclut déjà, et le relire ici le DIT.
+            if ($instruction?->entersReady === null || $instruction->applies === null
+                || !$this->admits($instruction->applies, $card)
+            ) {
                 continue;
             }
 

@@ -446,7 +446,7 @@ final readonly class RiftboundPlayCardAction
         return $this->locations->outstanding(
             $board,
             $compilation->effect,
-            $item->instanceId,
+            $item->sourceInstanceId(),
             $this->targets->chosenOn($item),
         );
     }
@@ -493,7 +493,7 @@ final readonly class RiftboundPlayCardAction
 
         return [
             'stepIndex' => $outstanding['stepIndex'],
-            'sourceInstanceId' => $outstanding['item']->instanceId,
+            'sourceInstanceId' => $outstanding['item']->sourceInstanceId(),
             'modes' => $this->modeActions->offeredModes($outstanding['actions']),
         ];
     }
@@ -908,7 +908,7 @@ final readonly class RiftboundPlayCardAction
      * dont le `detail` se taise devant un siège, et c'est la projection qui le décide
      * ({@see RiftboundTargetChoice} `#privee`).
      *
-     * @return array{stepIndex: int, sourceInstanceId: string, private: bool, candidates: list<array{instanceId: string, cardId: string, name: string, location: string}>}|null
+     * @return array{stepIndex: int, sourceInstanceId: string|null, sourceCardId: string|null, private: bool, candidates: list<array{instanceId: string, cardId: string, name: string, location: string}>}|null
      */
     public function pendingTargetDetail(Boardgame $board): ?array
     {
@@ -921,6 +921,9 @@ final readonly class RiftboundPlayCardAction
         return [
             'stepIndex' => $outstanding['stepIndex'],
             'sourceInstanceId' => $outstanding['item']->instanceId,
+            // 392 — une capacité RETARDÉE n'a aucune instance à décrire, et sa recette porte le
+            // `cardId` de la carte qui l'a créée : c'est tout ce que la projection peut en dire.
+            'sourceCardId' => $outstanding['item']->delayedAddress?->cardId,
             'private' => $outstanding['private'],
             'candidates' => $this->targetActions->candidatesOf($outstanding['actions']),
         ];
@@ -1499,7 +1502,8 @@ final readonly class RiftboundPlayCardAction
             phase: $board->currentPhase(),
             step: $board->currentStep(),
             detail: [
-                'cardId' => $card->cardId,
+                // 392 — la CARTE qui a créé l'attente quand l'item n'a aucune source.
+                'cardId' => $card === null ? (string) $item->delayedAddress?->cardId : $card->cardId,
                 'instanceId' => $item->instanceId,
                 'abilityIndex' => $item->sourceAbilityIndex,
                 // Le rang d'où l'on repart, qui est ce qui distingue une reprise d'une résolution :
@@ -1686,7 +1690,8 @@ final readonly class RiftboundPlayCardAction
             phase: $board->currentPhase(),
             step: $board->currentStep(),
             detail: [
-                'cardId' => $card->cardId,
+                // 392 — la CARTE qui a créé l'attente quand l'item n'a aucune source.
+                'cardId' => $card === null ? (string) $item->delayedAddress?->cardId : $card->cardId,
                 'instanceId' => $item->instanceId,
                 'abilityIndex' => $item->sourceAbilityIndex,
                 'steps' => $compilation->effect === null
@@ -1718,7 +1723,9 @@ final readonly class RiftboundPlayCardAction
      * compilation a autorisé à la jouer quelques pas plus tôt (`RiftboundPlayableCards` `#jouable`),
      * donc c'est le corpus qui a bougé sous la partie — bruyant plutôt que poli.
      *
-     * @return array{0: ChainItem, 1: CardInstance, 2: EffectCompilation}
+     * @return array{0: ChainItem, 1: CardInstance|null, 2: EffectCompilation} le deuxième vaut
+     *         `null` pour une capacité RETARDÉE, qui n'a aucune source (392, {@see ChainItem}
+     *         `#sans-source`)
      */
     private function resolving(Boardgame $board): array
     {
@@ -1737,36 +1744,41 @@ final readonly class RiftboundPlayCardAction
         // 383.3 / `ChainItem` `#zone` — la **source** d'une capacité ne quitte pas sa zone : elle
         // est sur le plateau, pas dans la zone de la Chain. La chercher là où un sort attend
         // rendrait `null` sur toute capacité qui résout.
-        $card = ($isAbility ? $board->findCard($item->instanceId) : $board->chain()->zone->find($item->instanceId))
-            ?? throw new \LogicException(sprintf(
-                'Rule %s: the source of chain item "%s" is nowhere to be found.',
-                $isAbility ? '383.3' : '328',
-                $item->instanceId,
-            ));
+        //
+        // 392 — une capacité RETARDÉE n'a AUCUNE source, et c'est la règle qui l'écrit : le sort
+        // qui l'a créée a fini de résoudre. `null` y est donc la réponse, jamais un défaut
+        // ({@see ChainItem} `#sans-source`).
+        $card = $item->delayedAddress !== null
+            ? null
+            : (($isAbility
+                ? $board->findCard($item->sourceInstanceId())
+                : $board->chain()->zone->find($item->sourceInstanceId()))
+                ?? throw new \LogicException(sprintf(
+                    'Rule %s: the source of chain item "%s" is nowhere to be found.',
+                    $isAbility ? '383.3' : '328',
+                    (string) $item->instanceId,
+                )));
 
-        $compilation = match (true) {
-            // 816.1.b — la capacité que le mot-clef ÉCRIT : aucun artefact à ouvrir, aucun rang à
-            // lire (`RiftboundEffectCompiler` `#capacite-de-mot-clef`).
-            $item->sourceKeyword !== null => $this->effects->compileKeywordAbility(
-                $item->sourceKeyword,
-                $card->cardId,
-            ),
-            // 355.15 — les choix figés de l'étape 2 voyagent avec l'item, donc une carte MODALE
-            // recompile la BRANCHE retenue (`ModeQuestion` `#pourquoi-pas-un-pas`). Sans eux, la
-            // résolution exécuterait le premier mode quel que soit celui qu'on a pris.
-            $isAbility => $this->effects->compileAbility(
-                $card->cardId,
-                (int) $item->sourceAbilityIndex,
-                $item->sourceAbilitySection,
-                $item->choices(),
-            ),
-            default => $this->effects->compile($card->cardId, $item->choices()),
-        };
+        // 816.1.b — la capacité que le mot-clef ÉCRIT : aucun artefact à ouvrir, aucun rang à
+        // lire (`RiftboundEffectCompiler` `#capacite-de-mot-clef`), donc elle n'a pas d'adresse et
+        // sa branche passe AVANT l'aiguillage ({@see ChainItem} `#ladresse`).
+        //
+        // 355.15 — pour toutes les autres, les choix figés de l'étape 2 voyagent avec l'item, donc
+        // une carte MODALE recompile la BRANCHE retenue : l'adresse les porte.
+        $compilation = $item->sourceKeyword !== null && $card !== null
+            ? $this->effects->compileKeywordAbility($item->sourceKeyword, $card->cardId)
+            : $this->effects->compileAt(
+                $item->effectAddress($board) ?? throw new \LogicException(sprintf(
+                    'Rule 340.1: chain item "%s" has no effect to resolve.',
+                    (string) $item->instanceId,
+                )),
+                $item->delayedStepIndex,
+            );
 
         if (!$compilation->isExecutable) {
             throw new \LogicException(sprintf(
                 'Rule 340.1: "%s" was played but its effects are not executable (%s: %s).',
-                $card->cardId,
+                $card === null ? $item->delayedAddress->cardId : $card->cardId,
                 (string) $compilation->refusal?->value,
                 (string) $compilation->detail,
             ));
@@ -1928,7 +1940,7 @@ final readonly class RiftboundPlayCardAction
             return null;
         }
 
-        $card = $board->findCard($item->instanceId);
+        $card = $board->findCard($item->sourceInstanceId());
         if ($card === null) {
             return null;
         }
@@ -2161,7 +2173,7 @@ final readonly class RiftboundPlayCardAction
     private function targetOutcome(
         Boardgame $board,
         int $seatIndex,
-        string $itemInstanceId,
+        ?string $itemInstanceId,
         int $stepIndex,
         string $targetInstanceId,
     ): TurnTaskOutcome {

@@ -409,12 +409,12 @@ final readonly class RiftboundTurnActions
 
         if ($pending !== null) {
             $actions[] = [
-                'id' => self::unplayActionId($pending->instanceId),
+                'id' => self::unplayActionId($pending->sourceInstanceId()),
                 'type' => AwaitingKind::Pay->value,
                 // La règle du GESTE et non celle de l'attente : c'est la 444.2.a qui autorise à
                 // renoncer, quand la 444.2.c autorise à taper. L'écran affiche la puce.
                 'rule' => '444.2.a',
-                'instanceId' => $pending->instanceId,
+                'instanceId' => $pending->sourceInstanceId(),
             ];
         }
 
@@ -448,7 +448,7 @@ final readonly class RiftboundTurnActions
         // `RiftboundSeatGestures` `#deux-questions-hors-offre` la range hors du menu parce que ses
         // candidates sont une main ; celle-ci en sort parce que sa cible n'est pas une carte.
         if ($optionalCost !== null) {
-            $instanceId = $optionalCost->item->instanceId;
+            $instanceId = $optionalCost->item->sourceInstanceId();
 
             if ($optionalCost->covered) {
                 $actions[] = [

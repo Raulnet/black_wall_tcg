@@ -6,9 +6,11 @@ namespace App\Plugin\Riftbound\Service\GameSetup;
 
 use App\Plugin\Riftbound\Game\Delayed\DelayedQuantifier;
 use App\Plugin\Riftbound\Game\Delayed\DelayedWindow;
+use App\Plugin\Riftbound\Game\Effect\CompiledEffect;
 use App\Plugin\Riftbound\Game\Effect\DelayedInstruction;
 use App\Plugin\Riftbound\Game\Play\TargetController;
 use App\Plugin\Riftbound\Game\Play\TargetRequirement;
+use App\Plugin\Riftbound\Game\Trigger\GameEvent;
 
 /**
  * **Ce qu'un nœud `delayed` du CardAst dit, et ce qu'il ne dit pas** (390) — le lecteur unique, et
@@ -25,7 +27,7 @@ use App\Plugin\Riftbound\Game\Play\TargetRequirement;
  * | Sorte | Règle | État |
  * |---|---|---|
  * | passive retardée | 390.4 | **écrite** — l'état d'entrée (359.2.c/d remplacée) et la remise (356.4) |
- * | déclencheur retardé | 390.2 | refusé `delayed:trigger:{event}` |
+ * | déclencheur retardé | 390.2 | **écrit** (task-90) — un Chain Item dont la source a quitté le plateau (392) |
  * | Replacement retardé | 390.3 | refusé **par son nom**, `delayed:replacement`, voir `#le-instead` |
  *
  * <a id="le-instead"></a>
@@ -44,34 +46,74 @@ use App\Plugin\Riftbound\Game\Play\TargetRequirement;
  * `Tactical Retreat` (unl-175-219) et `Unlicensed Armory` (ogn-023-298), le troisième trouvé par la
  * mesure et non par la lecture.
  *
- * <a id="pourquoi-card-played"></a>
- * ## Pourquoi seul `card_played` entre
+ * <a id="passive-ou-declencheur"></a>
+ * ## Ce qui sépare une PASSIVE d'un DÉCLENCHEUR — la charge utile, et jamais l'événement
  *
- * Parce qu'une passive retardée s'applique à ce qu'on **joue** — la 390.4 la fait « *recognized in
- * the effect that initiates it* », et ses deux lecteurs (l'entrée d'un objet, le prix d'une carte)
- * se posent tous deux au moment où une carte est jouée. Un autre événement décrit un fait qui
- * **arrive**, donc une capacité qui **part** : c'est la 390.2, et elle demande un Chain Item dont la
- * source n'est nulle part.
+ * La 390.4 fait d'une passive retardée quelque chose qui **s'applique** pendant une fenêtre, et ses
+ * deux lecteurs ne l'exécutent pas : l'un répond à « comment cet objet entre-t-il ? » (359.2.c/d
+ * remplacée), l'autre à « combien coûte cette carte ? » (356.4). La 390.2 décrit au contraire
+ * quelque chose qui **se produit**, donc une capacité qui PART et un Chain Item qui résout.
+ *
+ * Le discriminant est donc « *cette charge utile se LIT-elle, ou doit-elle s'EXÉCUTER ?* » — un
+ * « *enters ready* » visant l'objet de l'événement et un modificateur de coût se lisent ; tout le
+ * reste s'exécute. Il n'est **pas** l'événement : `Sun Disc` (« *The next unit you play this turn
+ * enters ready* ») et `Rally the Troops` (« *When a friendly unit is played this turn, buff it* »)
+ * écoutent le **même** `card_played` et ne sont pas de la même sorte.
+ *
+ * <a id="une-forme"></a>
+ * ## `delayed` et `delayed_ability` sont UNE forme — tranché par la règle
+ *
+ * La 390.2 nomme deux **écritures** de la même chose : « *describing a specific time of the turn* »
+ * (`Targon's Peak`, « *ready 2 runes at the end of this turn* » — la grammaire niche une capacité
+ * `triggered` entière et rend un nœud `delayed_ability`) et « *structuring a Triggered Ability with
+ * a specific frame of time as a restriction* » (`Deadly Flourish`, « *When it dies this turn, …* » —
+ * un nœud `delayed`). La règle ne les distingue pas, donc ce lecteur non plus : les deux entrent par
+ * {@see self::read()} et rendent le même {@see DelayedInstruction}.
+ *
+ * **Ce qu'une écriture nichée n'a pas**, et qui se DÉRIVE plutôt que de s'inventer : ni `scope`, ni
+ * `quantifier`, ni `boundTo`. La fenêtre vient de l'événement surveillé — une capacité qui attend
+ * l'Ending Step de ce tour meurt avec lui (317.2.c) —, le quantificateur est `first` parce qu'un
+ * moment nommé n'arrive qu'une fois dans sa fenêtre, et rien n'est lié : ces capacités surveillent
+ * une **phase**, qui ne nomme aucun objet.
  */
 final class DelayedAbilityShape
 {
     private const PREFIX = 'delayed';
 
-    /** L'événement d'une passive retardée — voir `#pourquoi-card-played`. */
+    /** L'événement d'une passive retardée — voir `#passive-ou-declencheur`. */
     private const PASSIVE_EVENT = 'card_played';
+
+    /**
+     * 390.2 / 317.2.c — la fenêtre qu'une écriture NICHÉE dérive de l'événement qu'elle surveille
+     * (`#une-forme`). Un événement absent de cette table est refusé par son nom : inventer une
+     * fenêtre ferait durer une capacité aussi longtemps que la partie.
+     */
+    private const NESTED_WINDOWS = [
+        'ending_step_started' => DelayedWindow::ThisTurn,
+        // 390.2 — « *at the start of your **next** Main Phase* » (`Iascylla`) : la seule fenêtre du
+        // corpus qui traverse un tour, donc la seule que la 317.2.c ne referme pas.
+        'main_phase_started' => DelayedWindow::UntilNextMainPhase,
+    ];
 
     /** Les champs d'un filtre que ce lecteur sait honorer ; tout autre non vide refuse par son nom. */
     private const READ_FILTERS = ['cardTypeIds', 'controller'];
 
     /**
-     * **Le nœud `delayed`, lu ou refusé par son nom.**
+     * **Le nœud `delayed` ou `delayed_ability`, lu ou refusé par son nom** (`#une-forme`).
      *
-     * @param array<string, mixed> $node
+     * @param array<string, mixed>                        $node
+     * @param (\Closure(mixed): CompiledEffect)|null       $compileApplied 390.2 — de quoi compiler
+     *        l'effet que le Chain Item résoudra. Absent, un déclencheur retardé est refusé par son
+     *        nom : cette classe ne compile rien elle-même, elle NOMME
      *
      * @throws EffectNotCompilable
      */
-    public static function read(array $node): DelayedInstruction
+    public static function read(array $node, ?\Closure $compileApplied = null): DelayedInstruction
     {
+        if (($node['kind'] ?? null) === 'delayed_ability') {
+            return self::nested($node, $compileApplied);
+        }
+
         // 390.3 / 370 — un Replacement retardé arrive À LA PLACE de l'événement, donc il demande un
         // point d'interception avant lui (370.1.c). Refusé AVANT la fenêtre et le quantificateur :
         // ce n'est pas une charge utile qu'on ne sait pas lire, c'est une autre règle
@@ -83,43 +125,173 @@ final class DelayedAbilityShape
         $window = self::window($node['scope'] ?? null);
         $quantifier = self::quantifier($node['quantifier'] ?? null);
         $event = $node['eventId'] ?? null;
-
-        // 390.2 — ce qui n'est pas « *quand je joue une carte* » décrit un fait qui ARRIVE, donc une
-        // capacité qui part et un Chain Item dont la source a quitté le plateau (`#trois-sortes`).
-        if ($event !== self::PASSIVE_EVENT) {
-            throw self::refuse('trigger:'.(is_string($event) ? $event : 'none'));
-        }
-
-        // 359.3.e.14 — « *when **it** dies* » lie l'entrée à un objet désigné. Une passive retardée
-        // décrit une population (355.9.b) et n'en lie aucun ; le lire ici ferait porter la remise ou
-        // l'état d'entrée sur une carte qui n'est pas celle qu'on joue.
-        if (($node['boundTo'] ?? null) !== null) {
-            throw self::refuse('bound');
-        }
-
-        $applies = self::applies($node['filter'] ?? null);
         $applied = $node['appliedEffect'] ?? null;
         $kind = is_array($applied) ? ($applied['kind'] ?? null) : null;
 
-        if ($kind === 'action') {
-            return new DelayedInstruction(
-                $window,
-                $quantifier,
-                $applies,
-                entersReady: self::entersReady($applied),
-            );
+        // <a id="laiguillage"></a>
+        // 390.4 contre 390.2 — la charge utile décide, jamais l'événement (`#passive-ou-declencheur`).
+        // Ce qui se LIT est une passive ; tout ce qui doit s'EXÉCUTER part sur la Chain.
+        if ($event === self::PASSIVE_EVENT && self::isPassivePayload($applied, $kind)) {
+            // 359.3.e.14 — « *when **it** dies* » lie l'entrée à un objet désigné. Une passive
+            // retardée décrit une population (355.9.b) et n'en lie aucun ; le lire ici ferait porter
+            // la remise ou l'état d'entrée sur une carte qui n'est pas celle qu'on joue.
+            if (($node['boundTo'] ?? null) !== null) {
+                throw self::refuse('bound');
+            }
+
+            $applies = self::applies($node['filter'] ?? null);
+
+            return $kind === 'action'
+                ? new DelayedInstruction($window, $quantifier, $applies, entersReady: self::entersReady($applied))
+                : new DelayedInstruction(
+                    $window,
+                    $quantifier,
+                    $applies,
+                    costModifier: CostModifierShape::delayedModifierOf($applied),
+                );
         }
 
+        return self::trigger($node, $window, $quantifier, $event, $applied, $compileApplied);
+    }
+
+    /**
+     * **390.4 — cette charge utile se LIT-elle sans rien exécuter ?** (`#passive-ou-declencheur`)
+     *
+     * Les deux seules formes qu'un lecteur de passive sache traduire : l'état d'entrée que la
+     * 359.2.c/d remplacée écrit, et la remise de la 356.4. Le premier est reconnu sur son
+     * `effectId` **et** sur la cible qu'il vise — un « *buff it* » est aussi une `action`, et le
+     * ranger ici en ferait une passive qui n'applique rien.
+     */
+    private static function isPassivePayload(mixed $applied, mixed $kind): bool
+    {
         if ($kind === 'cost_modifier') {
-            return new DelayedInstruction(
-                $window,
-                $quantifier,
-                $applies,
-                costModifier: CostModifierShape::delayedModifierOf($applied),
-            );
+            return true;
         }
 
-        throw self::refuse('applied:'.(is_string($kind) ? $kind : 'shape'));
+        if ($kind !== 'action' || !is_array($applied)) {
+            return false;
+        }
+
+        return ($applied['effectId'] ?? null) === 'ready';
+    }
+
+    /**
+     * <a id="le-declencheur"></a>
+     * **390.2 / 392 — le déclencheur retardé**, dont la source n'est nulle part.
+     *
+     * ```
+     * 392. Delayed Abilities are not associated with Units or Gear; they are created by other
+     *      Abilities or Spells. As such they are executed when their condition and/or specified
+     *      time occurs regardless of whether the source of the Delayed Ability is still on the
+     *      board or not.
+     * ```
+     *
+     * **Le sujet a TROIS réponses et non deux** : un objet NOMMÉ (`boundTo`, 359.3.e.14), une
+     * population DÉCRITE (`filter`, 355.9.b), ou **aucun objet du tout** — l'événement est une
+     * phase, et `Targon's Peak` en est le cas. Une quatrième — les deux à la fois — serait une
+     * contradiction de la carte, et {@see DelayedInstruction} lève dessus.
+     *
+     * @param array<string, mixed>                  $node
+     * @param (\Closure(mixed): CompiledEffect)|null $compileApplied
+     *
+     * @throws EffectNotCompilable
+     */
+    private static function trigger(
+        array $node,
+        DelayedWindow $window,
+        DelayedQuantifier $quantifier,
+        mixed $event,
+        mixed $applied,
+        ?\Closure $compileApplied,
+    ): DelayedInstruction {
+        // 383 — un fait qu'aucun émetteur ne crie laisse la carte refusée SOUS SON NOM, la stance de
+        // `UnemittedEvent` : la capacité ne partirait jamais, et l'inscrire serait une attente muette.
+        $emitted = is_string($event) ? GameEvent::tryFrom($event) : null;
+
+        if ($emitted === null) {
+            throw self::refuse('trigger:'.(is_string($event) ? $event : 'none'));
+        }
+
+        $bound = ($node['boundTo'] ?? null) !== null;
+        $filter = $node['filter'] ?? null;
+        $applies = $bound || ($filter ?? []) === [] || $filter === null ? null : self::applies($filter);
+
+        if ($compileApplied === null) {
+            throw self::refuse('trigger:'.$emitted->value.':uncompiled');
+        }
+
+        return new DelayedInstruction(
+            $window,
+            $quantifier,
+            $applies,
+            event: $emitted,
+            triggered: $compileApplied($applied),
+            bound: $bound,
+        );
+    }
+
+    /**
+     * **390.2 — l'écriture NICHÉE**, une capacité `triggered` entière dans l'effet (`#une-forme`).
+     *
+     * @param array<string, mixed>                  $node
+     * @param (\Closure(mixed): CompiledEffect)|null $compileApplied
+     *
+     * @throws EffectNotCompilable
+     */
+    private static function nested(array $node, ?\Closure $compileApplied): DelayedInstruction
+    {
+        $ability = $node['ability'] ?? null;
+
+        if (!is_array($ability) || ($ability['kind'] ?? null) !== 'triggered') {
+            throw self::refuse('nested:shape');
+        }
+
+        // 383.3 — une condition de tête se relit sur un plateau où la source n'est plus (392) :
+        // rien ici ne sait de quoi elle parlerait. Refusée par son nom plutôt que ignorée.
+        if (($ability['condition'] ?? null) !== null) {
+            throw self::refuse('nested:condition');
+        }
+
+        $trigger = is_array($ability['trigger'] ?? null) ? $ability['trigger'] : [];
+        $events = is_array($trigger['events'] ?? null) ? $trigger['events'] : [];
+
+        if (count($events) !== 1 || !is_string($events[0])) {
+            throw self::refuse('nested:events:'.count($events));
+        }
+
+        // 383.4.a — le sujet d'une capacité retardée ne peut nommer aucun objet du plateau : sa
+        // source n'y est plus (392). Toute restriction, tout filtre et tout lieu sont donc refusés
+        // par leur nom plutôt que lus contre une source absente.
+        $subject = is_array($trigger['subject'] ?? null) ? $trigger['subject'] : [];
+
+        if (($subject['object'] ?? null) !== 'any'
+            || ($subject['filter'] ?? null) !== null
+            || ($subject['location'] ?? null) !== 'any'
+            || ($subject['restrictions'] ?? []) !== []
+            || ($trigger['filters'] ?? []) !== []
+            || ($trigger['logic'] ?? null) !== null
+        ) {
+            throw self::refuse('nested:subject');
+        }
+
+        $window = self::NESTED_WINDOWS[$events[0]] ?? throw self::refuse('nested:window:'.$events[0]);
+        // La table des fenêtres ne contient que des événements que `GameEvent` porte, et un test
+        // le tient : la lecture ne peut donc pas échouer ici.
+        $emitted = GameEvent::from($events[0]);
+
+        if ($compileApplied === null) {
+            throw self::refuse('nested:trigger:'.$emitted->value.':uncompiled');
+        }
+
+        return new DelayedInstruction(
+            $window,
+            // 390.2 — un moment NOMMÉ n'arrive qu'une fois dans sa fenêtre, donc l'entrée sert une
+            // fois. `each` demanderait une fenêtre qui contienne plusieurs fois le même moment.
+            DelayedQuantifier::First,
+            null,
+            event: $emitted,
+            triggered: $compileApplied($ability['effect'] ?? null),
+        );
     }
 
     /**

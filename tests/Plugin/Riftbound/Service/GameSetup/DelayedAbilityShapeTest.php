@@ -29,9 +29,10 @@ final class DelayedAbilityShapeTest extends TestCase
         self::assertSame(DelayedQuantifier::Each, $read->quantifier);
         self::assertTrue($read->entersReady);
         self::assertNull($read->costModifier, '390 — une charge utile, jamais deux');
-        self::assertTrue($read->applies->admitsType('unit'));
-        self::assertFalse($read->applies->admitsType('spell'));
-        self::assertSame(TargetController::Friendly, $read->applies->controller);
+        $applies = $read->applies ?? self::fail('390.4 — une passive retardée décrit ce qu\'elle atteint');
+        self::assertTrue($applies->admitsType('unit'));
+        self::assertFalse($applies->admitsType('spell'));
+        self::assertSame(TargetController::Friendly, $applies->controller);
     }
 
     /** **`Sun Disc` (ogn-021-298) : « *The **next** unit you play this turn* » — un `first`.** */
@@ -52,7 +53,7 @@ final class DelayedAbilityShapeTest extends TestCase
         self::assertNotNull($read->costModifier);
         self::assertSame(CostDirection::Decrease, $read->costModifier->direction);
         self::assertSame(5, $read->costModifier->energy);
-        self::assertTrue($read->applies->admitsType('spell'));
+        self::assertTrue($read->applies?->admitsType('spell') ?? false);
     }
 
     /**
@@ -74,12 +75,27 @@ final class DelayedAbilityShapeTest extends TestCase
     /** @return iterable<string, array{0: array<string, mixed>, 1: string}> */
     public static function refusals(): iterable
     {
-        // 390.2 — `Deadly Flourish` (unl-073-219) et, indistinguable dans l'artefact, le
-        // Replacement retardé de `Highlander` (ogs-020-024) : la grammaire n'enregistre pas le
-        // « *instead* » (`DelayedAbilityShape` `#pas-de-instead`).
-        yield 'un déclencheur retardé' => [
+        // 390.3 / 370 — `Highlander` (ogs-020-024) : « *… recall it exhausted **instead*** ». Le
+        // « instead » est enregistré depuis le schéma 2.158 (`DelayedAbilityShape` `#le-instead`),
+        // et ce refus arrive AVANT la fenêtre et le quantificateur.
+        yield 'un Replacement retardé' => [
+            self::node(['replacesEvent' => true, 'eventId' => 'permanent_killed']),
+            'delayed:replacement',
+        ];
+
+        // 390.2 — cette classe NOMME, elle ne compile pas : sans de quoi compiler l'effet que le
+        // Chain Item résoudra, un déclencheur retardé est refusé par son nom. Le compilateur, lui,
+        // passe toujours la fermeture (`RiftboundEffectCompiler` `#inscrire-une-retardee`).
+        yield 'un déclencheur retardé sans de quoi compiler' => [
             self::node(['eventId' => 'permanent_killed', 'boundTo' => ['role' => 'target_binding']]),
-            'delayed:trigger:permanent_killed',
+            'delayed:trigger:permanent_killed:uncompiled',
+        ];
+
+        // 383 — un fait qu'aucun émetteur ne crie : `Imperial Decree` (ogn-221-298) écoute
+        // « *takes damage* », que `GameEvent` ne porte pas.
+        yield 'un fait sans émetteur' => [
+            self::node(['eventId' => 'deal_damage', 'boundTo' => ['role' => 'target_binding']]),
+            'delayed:trigger:deal_damage',
         ];
 
         // `Fizz, Trickster` (sfd-140-221) — une fenêtre que la carte ne borne nulle part.
@@ -88,16 +104,35 @@ final class DelayedAbilityShapeTest extends TestCase
         yield 'une fenêtre inconnue' => [self::node(['scope' => 'this_game']), 'delayed:scope:this_game'];
 
         // `The Academy` (unl-216-219), `Ravenborn Tome` (ogn-032-298) — un mot-clef accordé, un
-        // Bonus Damage : deux couches que ce lecteur ne porte pas.
+        // Bonus Damage : deux couches qu'aucun lecteur de passive ne porte, donc la charge se lit
+        // en 390.2 et c'est l'effet à exécuter qui refuse (`#passive-ou-declencheur`).
         yield 'un modificateur appliqué' => [
             self::node(['appliedEffect' => ['kind' => 'modifier']]),
-            'delayed:applied:modifier',
+            'delayed:trigger:card_played:uncompiled',
         ];
 
-        // `Rally the Troops` (sfd-166-221) — « *buff it* » : une Game Action et non un état d'entrée.
+        // `Rally the Troops` (sfd-166-221) — « *buff it* » : une Game Action, donc un DÉCLENCHEUR
+        // retardé (390.2) et non un état d'entrée. Le même événement que `Sun Disc`, l'autre sorte.
         yield 'une action qui n’est pas un état d’entrée' => [
             self::node(['appliedEffect' => ['kind' => 'action', 'effectId' => 'buff']]),
-            'delayed:applied:action:buff',
+            'delayed:trigger:card_played:uncompiled',
+        ];
+
+        // 390.2 — l'écriture NICHÉE, et ce qu'elle refuse : une fenêtre que l'événement surveillé
+        // ne nomme pas (`#une-forme`).
+        yield 'une écriture nichée sans fenêtre connue' => [
+            ['kind' => 'delayed_ability', 'ability' => [
+                'kind' => 'triggered',
+                'condition' => null,
+                'trigger' => [
+                    'events' => ['card_played'],
+                    'logic' => null,
+                    'filters' => [],
+                    'subject' => ['object' => 'any', 'filter' => null, 'location' => 'any', 'restrictions' => []],
+                ],
+                'effect' => ['kind' => 'action', 'effectId' => 'draw'],
+            ]],
+            'delayed:nested:window:card_played',
         ];
 
         yield 'un `ready` qui ne vise pas l’objet de l’événement' => [

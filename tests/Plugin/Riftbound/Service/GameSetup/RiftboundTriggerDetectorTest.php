@@ -233,7 +233,7 @@ final class RiftboundTriggerDetectorTest extends TestCase
         self::assertSame(0, $pending->awaitedSeat(), 'le siège qui contrôle les deux capacités');
         self::assertSame(
             ['bf:grove', 'bf:autre'],
-            array_map(static fn ($t): string => $t->instanceId, $pending->leadingBatch()),
+            array_map(static fn ($t): ?string => $t->instanceId, $pending->leadingBatch()),
             '359.3.f.1 — chacune sur SA localité, et les deux dans la file',
         );
 
@@ -305,7 +305,7 @@ final class RiftboundTriggerDetectorTest extends TestCase
         self::assertSame(
             ['p0:siege', 'bf:lieu', 'p0:unite'],
             array_map(
-                static fn ($trigger): string => $trigger->instanceId,
+                static fn ($trigger): ?string => $trigger->instanceId,
                 $board->pendingTriggers()->leadingBatch(),
             ),
             'les trois formes partent, chacune UNE fois (`#jamais-deux-cris`)',
@@ -375,7 +375,7 @@ final class RiftboundTriggerDetectorTest extends TestCase
         self::assertSame(['p1:any', 'p0:any'], array_column($triggered, 'instanceId'), 'rule 383.3.d.1');
         self::assertSame(
             ['p1:any', 'p0:any'],
-            array_map(static fn (object $i): string => $i->instanceId, $board->chain()->items()),
+            array_map(static fn (object $i): ?string => $i->instanceId, $board->chain()->items()),
         );
     }
 
@@ -1255,6 +1255,9 @@ final class RiftboundTriggerDetectorTest extends TestCase
             // `DeclaredCharacteristics` sans entrée n'imprime aucun mot-clef, donc aucun
             // `[Temporary]` n'est synthétisé et ces cas mesurent ce qu'ils mesuraient.
             new KeywordsResolver(new DeclaredCharacteristics(keywordsByCardId: $printed)),
+            // 390.2 — ce que le détecteur lit d'une capacité RETARDÉE dont le sujet est une
+            // population (355.9.b). Aucun cas de ce fichier n'en pose, donc il n'a rien à imprimer.
+            new DeclaredCharacteristics(),
         );
     }
 

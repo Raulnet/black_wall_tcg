@@ -1416,8 +1416,8 @@ final readonly class RiftboundAdvanceSession
         $pays = $optionalCost->covered && $profile->optionalCost->pays($optionalCost->cost);
 
         $actionId = $pays
-            ? RiftboundTurnActions::payBaseCostActionId($optionalCost->item->instanceId)
-            : RiftboundTurnActions::declineBaseCostActionId($optionalCost->item->instanceId);
+            ? RiftboundTurnActions::payBaseCostActionId($optionalCost->item->sourceInstanceId())
+            : RiftboundTurnActions::declineBaseCostActionId($optionalCost->item->sourceInstanceId());
 
         $this->seatOffer->assertLegalPayment($actionId, $offer);
 

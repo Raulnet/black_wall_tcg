@@ -282,7 +282,9 @@ final readonly class RiftboundPlayableCards
             return null;
         }
 
-        $card = $board->chain()->zone->find($item->instanceId);
+        // 392 — un item RETARDÉ est Pending comme un autre et n'a AUCUNE carte sur la Chain :
+        // `null` y est la réponse que la suite traite déjà ({@see ChainItem} `#sans-source`).
+        $card = $item->instanceId === null ? null : $board->chain()->zone->find($item->instanceId);
 
         if ($card === null) {
             return null;
@@ -748,13 +750,13 @@ final readonly class RiftboundPlayableCards
         // La source est cherchée **sur le plateau** et non dans la zone de la Chain : elle n'y est
         // pas, puisque la 377.3.a.1 ne l'a fait bouger de nulle part.
         if ($item->sourceAbilityIndex !== null) {
-            $source = $board->findCard($item->instanceId);
+            $source = $board->findCard($item->sourceInstanceId());
 
             if ($source === null) {
                 return null;
             }
 
-            foreach ($this->effects->activations($source->cardId, $item->instanceId) as $activation) {
+            foreach ($this->effects->activations($source->cardId, $item->sourceInstanceId()) as $activation) {
                 if ($activation->abilityIndex === $item->sourceAbilityIndex) {
                     return $activation->cost();
                 }
@@ -763,7 +765,9 @@ final readonly class RiftboundPlayableCards
             return null;
         }
 
-        $card = $board->chain()->zone->find($item->instanceId);
+        // 392 — un item RETARDÉ est Pending comme un autre et n'a AUCUNE carte sur la Chain :
+        // `null` y est la réponse que la suite traite déjà ({@see ChainItem} `#sans-source`).
+        $card = $item->instanceId === null ? null : $board->chain()->zone->find($item->instanceId);
 
         if ($card === null) {
             return null;
@@ -953,13 +957,13 @@ final readonly class RiftboundPlayableCards
             return [];
         }
 
-        $source = $board->findCard($item->instanceId);
+        $source = $board->findCard($item->sourceInstanceId());
 
         if ($source === null) {
             return [];
         }
 
-        foreach ($this->effects->activations($source->cardId, $item->instanceId) as $activation) {
+        foreach ($this->effects->activations($source->cardId, $item->sourceInstanceId()) as $activation) {
             if ($activation->abilityIndex === $item->sourceAbilityIndex) {
                 $paid = array_map(
                     static fn (ActivationCost $cost): string => $cost->value,

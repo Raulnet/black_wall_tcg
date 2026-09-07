@@ -6,7 +6,6 @@ namespace App\Plugin\Riftbound\Service\GameSetup;
 
 use App\Plugin\Riftbound\Game\Boardgame;
 use App\Plugin\Riftbound\Game\Chain\ChainItem;
-use App\Plugin\Riftbound\Game\Chain\ChainItemKind;
 use App\Plugin\Riftbound\Game\Effect\ModeQuestion;
 
 /**
@@ -105,25 +104,15 @@ final readonly class RiftboundModeChoice
             return null;
         }
 
-        $isAbility = $item->kind === ChainItemKind::Ability;
+        // 355.15 / 392 — l'aiguillage vit sur l'item ({@see ChainItem} `#ladresse`) : une carte,
+        // une capacité d'une source vivante, ou une capacité RETARDÉE dont la source n'est nulle
+        // part. `null` dit « la source a disparu du plateau », ce que la suite traitait déjà.
+        $address = $item->effectAddress($board);
 
-        $card = $isAbility
-            ? $board->findCard($item->instanceId)
-            : $board->chain()->zone->find($item->instanceId);
-
-        if ($card === null) {
+        if ($address === null) {
             return null;
         }
 
-        $compilation = $isAbility
-            ? $this->effects->compileAbility(
-                $card->cardId,
-                (int) $item->sourceAbilityIndex,
-                $item->sourceAbilitySection,
-                $item->choices(),
-            )
-            : $this->effects->compile($card->cardId, $item->choices());
-
-        return $compilation->mode;
+        return $this->effects->compileAt($address, $item->delayedStepIndex)->mode;
     }
 }

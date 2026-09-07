@@ -544,7 +544,10 @@ final readonly class RiftboundSessionProjection implements GameSessionPlayInterf
         // la boucle qui décide du nombre de requêtes, et un lot de deux est le cas courant.
         $described = $this->locator->describeAll(
             $board,
-            array_map(static fn ($trigger): string => $trigger->instanceId, $batch),
+            array_values(array_filter(array_map(
+                static fn ($trigger): ?string => $trigger->instanceId,
+                $batch,
+            ))),
         );
 
         $triggers = [];
@@ -554,7 +557,12 @@ final readonly class RiftboundSessionProjection implements GameSessionPlayInterf
                 'event' => $trigger->event,
                 'abilityIndex' => $trigger->abilityIndex,
                 'section' => $trigger->section->value,
-                'source' => $described[$trigger->instanceId],
+                // 392 — une capacité RETARDÉE n'a aucune source à situer (`RiftboundCardLocator`
+                // `#la-source-dune-retardee`), et elle peut se retrouver dans le même lot qu'une
+                // capacité d'un permanent : la 383.3.d ne les distingue pas.
+                'source' => $trigger->delayedAddress !== null
+                    ? RiftboundCardLocator::delayedSource($trigger->delayedAddress)
+                    : $described[(string) $trigger->instanceId],
             ];
         }
 
@@ -579,6 +587,7 @@ final readonly class RiftboundSessionProjection implements GameSessionPlayInterf
             ?? throw new \LogicException('Rule 355.3: the mode decision vanished between two reads of the same board.');
 
         $instanceId = $detail['sourceInstanceId'];
+
         // Les deux zones, comme pour une défausse : un sort attend dans la zone de la Chain (328),
         // la source d'une capacité n'a pas bougé (377.3.a.1).
         $card = $board->chain()->zone->find($instanceId)
@@ -777,7 +786,7 @@ final readonly class RiftboundSessionProjection implements GameSessionPlayInterf
      * rend la carte injouable quand il n'y en a aucune (`RiftboundTargetChoice` `#une-reponse`,
      * `#aucune`). Une question à réponse unique n'atteint jamais l'écran.
      *
-     * @return array{stepIndex: int, source: array{instanceId: string, cardId: string, name: string}, candidates: list<array{instanceId: string, cardId: string, name: string, location: string}>}
+     * @return array{stepIndex: int, source: array{instanceId: string|null, cardId: string, name: string|null}, candidates: list<array{instanceId: string, cardId: string, name: string, location: string}>}
      */
     private function targetDetail(Boardgame $board): array
     {
@@ -788,6 +797,21 @@ final readonly class RiftboundSessionProjection implements GameSessionPlayInterf
             ?? throw new \LogicException('Rule 355.8: the target decision vanished between two reads of the same board.');
 
         $instanceId = $detail['sourceInstanceId'];
+
+        // 392 — une capacité RETARDÉE n'a aucune instance à situer, donc rien à décrire : la
+        // recette porte le `cardId` et c'est tout ce qui est vrai (`RiftboundCardLocator`
+        // `#la-source-dune-retardee`, où le même aveu est écrit pour `chain.items[].source`).
+        if ($instanceId === null) {
+            return [
+                'stepIndex' => $detail['stepIndex'],
+                'source' => [
+                    'instanceId' => null,
+                    'cardId' => (string) $detail['sourceCardId'],
+                    'name' => null,
+                ],
+                'candidates' => $detail['candidates'],
+            ];
+        }
         // 328 — le carton d'une carte jouée attend dans la zone de la Chain.
         //
         // <a id="deux-endroits-ou-chercher"></a>

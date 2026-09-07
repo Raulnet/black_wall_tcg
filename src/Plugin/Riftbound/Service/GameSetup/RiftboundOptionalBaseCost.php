@@ -124,7 +124,7 @@ final readonly class RiftboundOptionalBaseCost
             return null;
         }
 
-        $card = $board->findCard($item->instanceId);
+        $card = $board->findCard($item->sourceInstanceId());
 
         if ($card === null) {
             return null;
@@ -195,7 +195,7 @@ final readonly class RiftboundOptionalBaseCost
             return true;
         }
 
-        $source = $board->findCard($item->instanceId);
+        $source = $board->findCard($item->sourceInstanceId());
 
         if ($source === null) {
             return false;

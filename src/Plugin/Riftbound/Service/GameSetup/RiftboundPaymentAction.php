@@ -157,7 +157,7 @@ final readonly class RiftboundPaymentAction
             $this->playCard->declineOptionalBaseCost($board, $seat);
 
             return new TurnTaskOutcome(
-                actionId: RiftboundTurnActions::declineBaseCostActionId($item->instanceId),
+                actionId: RiftboundTurnActions::declineBaseCostActionId($item->sourceInstanceId()),
                 // La règle du GESTE : la 383.3.a.2 dit ce que devient la capacité déclinée.
                 rule: '383.3.a.2',
                 seatIndex: $seat,
@@ -177,7 +177,7 @@ final readonly class RiftboundPaymentAction
         $player = $board->player($seat);
 
         return new TurnTaskOutcome(
-            actionId: RiftboundTurnActions::payBaseCostActionId($item->instanceId),
+            actionId: RiftboundTurnActions::payBaseCostActionId($item->sourceInstanceId()),
             rule: '383.3.a',
             seatIndex: $seat,
             phase: $board->currentPhase(),

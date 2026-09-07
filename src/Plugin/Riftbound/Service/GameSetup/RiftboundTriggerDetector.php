@@ -9,8 +9,13 @@ use App\Plugin\Riftbound\Game\CardInstance;
 use App\Plugin\Riftbound\Game\Chain\AbilitySection;
 use App\Plugin\Riftbound\Game\Chain\ChainItem;
 use App\Plugin\Riftbound\Game\Chain\ChainItemKind;
+use App\Plugin\Riftbound\Game\Delayed\DelayedAbility;
+use App\Plugin\Riftbound\Game\Delayed\DelayedQuantifier;
+use App\Plugin\Riftbound\Game\Effect\DelayedInstruction;
 use App\Plugin\Riftbound\Game\Layers\KeywordsResolver;
+use App\Plugin\Riftbound\Game\Layers\PrintedCharacteristics;
 use App\Plugin\Riftbound\Game\Layers\TriggeredKeyword;
+use App\Plugin\Riftbound\Game\Play\TargetRequirement;
 use App\Plugin\Riftbound\Game\Trigger\EmittedEvent;
 use App\Plugin\Riftbound\Game\Trigger\GameEvent;
 use App\Plugin\Riftbound\Game\Trigger\PendingTrigger;
@@ -105,6 +110,7 @@ final readonly class RiftboundTriggerDetector
         private RiftboundEffectCompiler $effects,
         private RiftboundHandView $cards,
         private KeywordsResolver $keywords,
+        private PrintedCharacteristics $printed,
     ) {
     }
 
@@ -170,6 +176,8 @@ final readonly class RiftboundTriggerDetector
 
             $trigger = $pending->triggers[0];
             $board->pushChainItem(new ChainItem(
+                // 392 — `null` sur une capacité RETARDÉE, dont la source a quitté le plateau
+                // ({@see ChainItem} `#sans-source`). Le contrôleur, lui, est celui de l'ENTRÉE.
                 instanceId: $trigger->instanceId,
                 controllerIndex: $trigger->seatIndex,
                 kind: ChainItemKind::Ability,
@@ -177,11 +185,17 @@ final readonly class RiftboundTriggerDetector
                 sourceAbilitySection: $trigger->section,
                 // 816.1.b — `null` pour tout ce qui se lit dans un artefact (`#temporary-synthetise`).
                 sourceKeyword: $trigger->keyword,
+                delayedAddress: $trigger->delayedAddress,
+                delayedStepIndex: $trigger->delayedStepIndex,
             ));
 
             $placed[] = [
-                'cardId' => $this->cardIdOf($board, $trigger->instanceId),
-                'instanceId' => $trigger->instanceId,
+                // 392 — la narration nomme la CARTE qui a créé l'attente, que la recette porte :
+                // un item retardé n'a pas d'instance, mais son `cardId` est connu.
+                'cardId' => $trigger->instanceId === null
+                    ? (string) $trigger->delayedAddress?->cardId
+                    : $this->cardIdOf($board, $trigger->instanceId),
+                'instanceId' => $trigger->instanceId ?? '',
                 'seatIndex' => $trigger->seatIndex,
                 'abilityIndex' => $trigger->abilityIndex,
                 'event' => $trigger->event,
@@ -270,7 +284,146 @@ final readonly class RiftboundTriggerDetector
             $triggered[] = $trigger;
         }
 
+        // 383.3.d.1 — **après** les sources du Board, parce que l'ordre de cette file EST l'ordre de
+        // pose et qu'une capacité retardée n'a pas de place antérieure à revendiquer.
+        foreach ($this->delayed($board, $events) as $trigger) {
+            $triggered[] = $trigger;
+        }
+
         return $triggered;
+    }
+
+    /**
+     * <a id="les-retardees"></a>
+     * **390.2 / 392 — les capacités RETARDÉES que le plateau porte, et qui partent.**
+     *
+     * ```
+     * 392. Delayed Abilities are not associated with Units or Gear; they are created by other
+     *      Abilities or Spells. As such they are executed when their condition and/or specified
+     *      time occurs regardless of whether the source of the Delayed Ability is still on the
+     *      board or not.
+     * ```
+     *
+     * Elles ne passent par {@see self::sources()} ni par {@see self::synthesized()}, et ne
+     * pouvaient pas : le premier balaie le **Board**, le second les objets qu'un mot-clef décore.
+     * Une capacité retardée n'a de porteur nulle part — c'est la phrase même de la 392 —, donc son
+     * énumération part de la liste que `Boardgame` porte pour cette raison exacte.
+     *
+     * <a id="rien-nest-stocke"></a>
+     * **Aucun `listener` n'est stocké** : ce que chaque entrée écoute se **recompile** depuis sa
+     * recette (`DelayedAbility` `#la-recette`), à chaque drain. « *On ne stocke que ce que rien ne
+     * redérive* », et le coût est N entrées × M événements — N valant 0, 1 ou 2 au corpus, mesuré
+     * plutôt que pré-optimisé.
+     *
+     * <a id="lentree-a-servi"></a>
+     * **Une entrée `first` est consommée ICI et non à la pose**, et l'écart au cadrage est
+     * délibéré : elle a servi au moment où elle produit une capacité partie, et la faire vivre
+     * jusqu'à la pose obligerait le `PendingTrigger` à porter l'identifiant d'une entrée que la
+     * réponse d'ordre (383.3.d) pourrait trouver disparue — les deux vérités que le ⚖️ n°2 refuse
+     * pour le Chain Item. La 383.3.a.2 (« *considered to have not triggered* ») ne s'y applique
+     * pas : cette capacité a bel et bien été déclenchée.
+     *
+     * @param list<EmittedEvent> $events
+     *
+     * @return list<PendingTrigger>
+     */
+    private function delayed(Boardgame $board, array $events): array
+    {
+        $triggered = [];
+
+        foreach ($board->delayedAbilities() as $entry) {
+            $instruction = $this->effects->delayedAt($entry->address, $entry->stepIndex);
+
+            if ($instruction === null || !$instruction->isTrigger()) {
+                continue;
+            }
+
+            $fired = 0;
+
+            foreach ($events as $event) {
+                if ($event->event !== $instruction->event) {
+                    continue;
+                }
+
+                // 383.1 — **une fois par OBJET qui satisfait le sujet** (⚖️ n°1 de la task-80) :
+                // trois morts sont trois faits. Un événement qui ne nomme aucun objet — une phase —
+                // est un fait unique, ce que rend le `1` de la troisième branche.
+                for ($firing = $this->delayedFirings($board, $entry, $instruction, $event); $firing > 0; --$firing) {
+                    $triggered[] = new PendingTrigger(
+                        instanceId: null,
+                        seatIndex: $entry->controllerIndex,
+                        abilityIndex: null,
+                        section: $entry->address->section,
+                        event: $event->event->value,
+                        delayedAddress: $entry->address,
+                        delayedStepIndex: $entry->stepIndex,
+                    );
+                    ++$fired;
+                }
+            }
+
+            if ($fired > 0 && $instruction->quantifier === DelayedQuantifier::First) {
+                $board->removeDelayedAbility($entry->id);
+            }
+        }
+
+        return $triggered;
+    }
+
+    /**
+     * **Combien de fois cette entrée part sur ce fait** (383.1, 383.4.a).
+     *
+     * Trois sujets et trois lectures, celles que {@see DelayedInstruction} tient : un objet NOMMÉ
+     * (359.3.e.14, « *when **it** dies* ») — le fait le concerne ou non ; une population DÉCRITE
+     * (355.9.b) — une fois par objet qu'elle admet ; **aucun objet** — le fait est une phase, et
+     * c'est un fait unique.
+     */
+    private function delayedFirings(
+        Boardgame $board,
+        DelayedAbility $entry,
+        DelayedInstruction $instruction,
+        EmittedEvent $event,
+    ): int {
+        if ($instruction->bound) {
+            return $event->concerns($entry->boundToInstanceId) ? 1 : 0;
+        }
+
+        if ($instruction->applies === null) {
+            return 1;
+        }
+
+        $firings = 0;
+
+        foreach ([$event->sourceInstanceId, ...$event->participantInstanceIds] as $instanceId) {
+            $card = $instanceId === null ? null : $board->findCard($instanceId);
+
+            if ($card !== null && $this->admitsDelayed($entry, $instruction->applies, $card)) {
+                ++$firings;
+            }
+        }
+
+        return $firings;
+    }
+
+    /**
+     * **355.9.b / 740.1.a — cet objet est-il celui que l'entrée décrit ?**
+     *
+     * Le contrôleur est lu **relativement au contrôleur de l'entrée** (740.1.a), et jamais au siège
+     * dont l'action a produit le fait : une unité amie peut être jouée pendant que l'adversaire agit.
+     */
+    private function admitsDelayed(
+        DelayedAbility $entry,
+        TargetRequirement $requirement,
+        CardInstance $card,
+    ): bool {
+        foreach ($this->printed->cardTypesOf($card) as $type) {
+            if ($requirement->admitsType($type)) {
+                return $requirement->controller === null
+                    || $requirement->controller->admits($entry->controllerIndex, $card->controllerIndex());
+            }
+        }
+
+        return false;
     }
 
     /**

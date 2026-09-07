@@ -13,17 +13,24 @@ namespace App\Plugin\Riftbound\Game\Delayed;
  * 317.2.c. Insert "3d. All "this turn" effects expire simultaneously."
  * ```
  *
- * <a id="une-seule-valeur"></a>
- * ## Une seule valeur, et l'énumération existe quand même
+ <a id="deux-valeurs"></a>
+ * ## DEUX valeurs depuis la task-90, et le filtre cesse d'être une tautologie
  *
  * 17 des 19 nœuds `delayed` du corpus écrivent `scope: this_turn` ; les deux autres n'écrivent
  * **rien** (`Fizz, Trickster`, `Astral Heron`), ce qui est une fenêtre non dite et non une fenêtre
  * de plus — elle est refusée par son nom (`delayed:scope:none`) plutôt que rangée ici.
  *
- * L'énumération existe parce que la fenêtre décide **où l'entrée tombe**, et que la 390 en annonce
- * d'autres : « *at the start of your next Main Phase* » (`Iascylla`) en est une, hors périmètre
- * aujourd'hui. Un booléen `expiresThisTurn` aurait dit la même chose et n'aurait pas su en porter
- * une seconde.
+ * La seconde vient d'une écriture NICHÉE (390.2) : « *at the start of your **next** Main Phase* »
+ * (`Iascylla`, unl-050-219) est la seule fenêtre du corpus qui **traverse un tour**, donc la seule
+ * que la 317.2.c ne doit PAS refermer. `Boardgame::expireDelayedAbilities()` gagne son filtre au
+ * même commit — « une comparaison à une énumération d'une seule valeur serait une tautologie »
+ * cesse d'être vrai à la seconde valeur, ce que le ⚖️ n°1 de la task-86 annonçait.
+ *
+ * **⚠️ AUCUNE CARTE NE L'INSCRIT AUJOURD'HUI, et c'est mesuré** : `Iascylla` est refusée un cran
+ * plus loin (`delayed:applied:suspends:optional` — son effet est un « *you may* », et un arrêt de
+ * résolution est clefé par l'instance de l'item suspendu, qu'une capacité retardée n'a pas). La
+ * valeur est écrite ici plutôt qu'attendue parce que la version du schéma monte de toute façon à
+ * la 1.39 : la porter séparément aurait coûté une 1.40 pour une carte.
  *
  * **`from()` LÈVE sur une valeur inconnue**, la stance de `SuspensionStage::from()` : une fenêtre
  * qu'un moteur plus récent sait tenir ne doit pas se relire comme celle du tour.
@@ -32,4 +39,11 @@ enum DelayedWindow: string
 {
     /** 317.2.c — elle tombe au 3d du ménage de fin de tour, avec les effets « *this turn* ». */
     case ThisTurn = 'this_turn';
+
+    /**
+     * 390.2 — elle dure jusqu'au `main_phase_started` du contrôleur qui SUIT sa pose, donc elle
+     * **traverse** la 317.2.c. Rien ne l'expire à part son propre départ : le quantificateur est
+     * `first`, donc l'entrée quitte le plateau en partant.
+     */
+    case UntilNextMainPhase = 'until_next_main_phase';
 }

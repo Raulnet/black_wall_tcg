@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Plugin\Riftbound\Game\Chain;
 
+use App\Plugin\Riftbound\Game\Boardgame;
+use App\Plugin\Riftbound\Game\Effect\EffectAddress;
 use App\Plugin\Riftbound\Game\Layers\TriggeredKeyword;
 use App\Plugin\Riftbound\Game\Play\AlternatePlayCost;
 use App\Plugin\Riftbound\Game\ZoneId;
@@ -88,6 +90,31 @@ use App\Plugin\Riftbound\Game\ZoneId;
  * process are undone* ») : rendre la carte à la main quand elle venait de la Champion Zone serait
  * un retour au mauvais endroit, et l'écrire ici d'abord fait de cette reprise une lecture plutôt
  * qu'un choix.
+ *
+ * <a id="sans-source"></a>
+ * ## Un item SANS source — la capacité RETARDÉE (392, schéma 1.39)
+ *
+ * ```
+ * 392. Delayed Abilities are not associated with Units or Gear; they are created by other
+ *      Abilities or Spells. As such they are executed when their condition and/or specified time
+ *      occurs regardless of whether the source of the Delayed Ability is still on the board or
+ *      not.
+ * ```
+ *
+ * C'est le seul item de la Chain dont `instanceId` vaille `null`, et la règle l'écrit en toutes
+ * lettres : le sort qui l'a créée a fini de résoudre et sa carte est au Trash. Ce qu'il porte à la
+ * place est la **recette** que le plateau porte déjà pour l'entrée en attente — l'adresse du nœud
+ * plus le rang du pas ({@see \App\Plugin\Riftbound\Game\Delayed\DelayedAbility} `#la-recette`) —,
+ * **recopiée champ par champ** et jamais un renvoi vers l'entrée : une entrée `first` quitte le
+ * plateau dès qu'elle a servi, donc un item qui la citerait citerait un disparu.
+ *
+ * **Le contrôleur est RECOPIÉ de l'entrée** (392, 740.1.a) : c'est celui de la capacité qui a créé
+ * l'attente, et jamais le siège dont l'action a produit le fait — une unité amie peut mourir de
+ * l'action d'un adversaire.
+ *
+ * **Les deux moitiés de la recette arrivent ensemble, et l'absence de source EST la marque** : le
+ * constructeur lève sur un item sans `instanceId` qui n'aurait pas d'adresse, et sur une adresse
+ * sans rang. Un item muet sur la Chain gèlerait la partie à la première résolution.
  */
 final class ChainItem implements \JsonSerializable
 {
@@ -101,7 +128,7 @@ final class ChainItem implements \JsonSerializable
     public const TARGET_CHOICE_PREFIX = 'target';
 
     /**
-     * @param string $instanceId la carte jouée, ou la **source** de la capacité activée — voir le docblock `#zone`
+     * @param string|null $instanceId la carte jouée, ou la **source** de la capacité activée — voir le docblock `#zone` ; **`null` pour une capacité RETARDÉE**, qui n'en a aucune (392, `#sans-source`)
      * @param int $controllerIndex 337.1 : c'est lui qui doit finir de jouer l'item, et 337.4/340.4 lui rendent Priority
      * @param array<string, mixed> $choices 355 — les choix faits à l'étape 2, immuables ensuite (355.15)
      * @param int|null $sourceAbilityIndex **laquelle** des capacités de la source, ou `null` si l'item EST une carte — voir `#quelle-capacite`
@@ -110,9 +137,11 @@ final class ChainItem implements \JsonSerializable
      * @param bool $awaitsController 401.1 — cette capacité a-t-elle encore des étapes de jeu pour son contrôleur ? Voir `#devoir`
      * @param TriggeredKeyword|null $sourceKeyword 816.1.b — le mot-clef qui ÉCRIT cette capacité, quand aucun artefact ne la porte — voir `#capacite-synthetisee`
      * @param AlternatePlayCost|null $alternateCost 829.1.c.1 — le coût ALTERNATIF pour lequel la carte a été jouée, `null` quand c'est le sien — voir `#alternate-cost`
+     * @param EffectAddress|null $delayedAddress 390.2/392 — la RECETTE de la capacité retardée que cet item porte, `null` pour tout item qui a une source — voir `#sans-source`
+     * @param int|null $delayedStepIndex le rang du pas `delayed` dans l'effet que `$delayedAddress` désigne, `null` avec elle
      */
     public function __construct(
-        public readonly string $instanceId,
+        public readonly ?string $instanceId,
         public readonly int $controllerIndex,
         public readonly ChainItemKind $kind,
         private ChainItemStatus $status = ChainItemStatus::Pending,
@@ -123,7 +152,82 @@ final class ChainItem implements \JsonSerializable
         public readonly AbilitySection $sourceAbilitySection = AbilitySection::RulesText,
         public readonly ?TriggeredKeyword $sourceKeyword = null,
         public readonly ?AlternatePlayCost $alternateCost = null,
+        public readonly ?EffectAddress $delayedAddress = null,
+        public readonly ?int $delayedStepIndex = null,
     ) {
+        if (($this->delayedAddress === null) !== ($this->delayedStepIndex === null)) {
+            // Une recette à moitié écrite ne se relit pas : les deux moitiés arrivent ensemble ou
+            // l'item n'a pas d'effet du tout (`DelayedAbility` `#la-recette`).
+            throw new \LogicException('Rule 390.2: a delayed chain item carries both halves of its recipe.');
+        }
+
+        if (($this->instanceId === null) !== ($this->delayedAddress !== null)) {
+            // 392 — un item SANS source est une capacité retardée, et rien d'autre. La relecture
+            // LÈVE ici plutôt que de laisser un item muet sur la Chain (`#sans-source`).
+            throw new \LogicException('Rule 392: only a delayed ability has a chain item with no source.');
+        }
+    }
+
+    /**
+     * <a id="la-source-garantie"></a>
+     * **L'instance SOURCE de cet item, là où la règle en garantit une** — et un plantage sinon.
+     *
+     * Une capacité retardée n'a aucune source (392, `#sans-source`), donc `$instanceId` est
+     * `null` pour elle et pour elle seule. Aux endroits où elle **ne peut pas arriver**, ce
+     * `null` serait du code moteur qui s'est trompé et non un fait de partie : cet accesseur le
+     * dit, plutôt qu'un `(string)` qui écrirait la chaîne vide dans une clef.
+     *
+     * **Ce qui la tient hors de ces chemins est une REFUSE de compilation** : l'effet d'une
+     * capacité retardée ne peut ni choisir dans une main, ni regarder un deck, ni nommer une case,
+     * ni porter un coût — un arrêt de résolution est clefé par l'instance de l'item suspendu
+     * ({@see \App\Plugin\Riftbound\Service\GameSetup\RiftboundEffectCompiler}
+     * `#une-retardee-ne-suspend-pas`).
+     */
+    public function sourceInstanceId(): string
+    {
+        return $this->instanceId ?? throw new \LogicException(
+            'Rule 392: a delayed ability has no source instance on the board.',
+        );
+    }
+
+    /**
+     * <a id="ladresse"></a>
+     * **L'ADRESSE de ce que cet item exécute — l'aiguillage, écrit UNE fois.**
+     *
+     * Six appelants recompilent l'effet d'un item de la Chain (le mode, le coût de base, la cible,
+     * l'exécution) et faisaient tous le même geste : `findCard($item->instanceId)->cardId`, puis
+     * `compileAbility()`. Un item **retardé** n'a pas de carte à trouver (392), donc chacun aurait
+     * eu à recopier l'alternative — `#jamais-deux-listes` posé sur une adresse.
+     *
+     * Trois réponses, et la troisième est un aveu : la recette d'une capacité retardée, l'adresse
+     * de la capacité d'une source vivante, ou `null` quand la source a disparu du plateau — auquel
+     * cas l'appelant rend ce qu'il rendait déjà pour une carte introuvable.
+     *
+     * **Une capacité SYNTHÉTISÉE (816.1.b) n'a pas d'adresse** et n'en aura pas : elle ne se lit
+     * dans aucun artefact, donc son appelant garde sa branche `sourceKeyword` **avant** celle-ci.
+     */
+    public function effectAddress(Boardgame $board): ?EffectAddress
+    {
+        if ($this->delayedAddress !== null) {
+            return $this->delayedAddress;
+        }
+
+        $card = $this->kind === ChainItemKind::Ability
+            ? $board->findCard((string) $this->instanceId)
+            : $board->chain()->zone->find((string) $this->instanceId);
+
+        if ($card === null) {
+            return null;
+        }
+
+        return new EffectAddress(
+            $card->cardId,
+            $this->sourceAbilitySection,
+            // 355.15 — les choix DÉJÀ figés voyagent avec l'item : sans eux, une capacité modale
+            // recompilerait sans son mode et n'aurait aucune cible à demander.
+            $this->kind === ChainItemKind::Ability ? $this->sourceAbilityIndex : null,
+            $this->choices,
+        );
     }
 
     /**
@@ -286,11 +390,13 @@ final class ChainItem implements \JsonSerializable
     }
 
     /**
-     * @return array{instanceId: string, controllerIndex: int, kind: string, status: string, choices: array<string, mixed>, sourceAbilityIndex: int|null, origin: string|null, awaitsController: bool, sourceAbilitySection: string, sourceKeyword: string|null, alternateCost: string|null}
+     * @return array{instanceId: string|null, controllerIndex: int, kind: string, status: string, choices: array<string, mixed>, sourceAbilityIndex: int|null, origin: string|null, awaitsController: bool, sourceAbilitySection: string, sourceKeyword: string|null, alternateCost: string|null, delayedCardId: string|null, delayedSection: string|null, delayedAbilityIndex: int|null, delayedChoices: array<string, mixed>|null, delayedStepIndex: int|null}
      */
     public function jsonSerialize(): array
     {
         return [
+            // 392 — `null` dit « cette capacité n'a AUCUNE source », ce qui est une information et
+            // non une absence : le sort qui l'a créée a fini de résoudre (`#sans-source`).
             'instanceId' => $this->instanceId,
             'controllerIndex' => $this->controllerIndex,
             'kind' => $this->kind->value,
@@ -321,6 +427,12 @@ final class ChainItem implements \JsonSerializable
             // le cas de toute carte jouée depuis la main, depuis la Champion Zone, et de celles
             // qu'un EFFET rejoue depuis le Trash sans bannir.
             'alternateCost' => $this->alternateCost?->value,
+            // 390.2 — la RECETTE d'une capacité retardée, `null` sur tout item qui a une source.
+            'delayedCardId' => $this->delayedAddress?->cardId,
+            'delayedSection' => $this->delayedAddress?->section->value,
+            'delayedAbilityIndex' => $this->delayedAddress?->abilityIndex,
+            'delayedChoices' => $this->delayedAddress?->choices,
+            'delayedStepIndex' => $this->delayedStepIndex,
         ];
     }
 
@@ -331,8 +443,20 @@ final class ChainItem implements \JsonSerializable
     {
         $kind = ChainItemKind::from($data['kind']);
 
+        // 390.2 — absente d'un état 1.38, et `null` en est la lecture EXACTE : tout item de la
+        // Chain y avait une source sur le plateau, le compilateur refusant `delayed:trigger:*` par
+        // son nom.
+        $delayedAddress = isset($data['delayedCardId']) && is_string($data['delayedCardId'])
+            ? new EffectAddress(
+                $data['delayedCardId'],
+                AbilitySection::from((string) ($data['delayedSection'] ?? AbilitySection::RulesText->value)),
+                isset($data['delayedAbilityIndex']) ? (int) $data['delayedAbilityIndex'] : null,
+                is_array($data['delayedChoices'] ?? null) ? $data['delayedChoices'] : [],
+            )
+            : null;
+
         return new self(
-            instanceId: (string) $data['instanceId'],
+            instanceId: isset($data['instanceId']) && is_string($data['instanceId']) ? $data['instanceId'] : null,
             controllerIndex: (int) $data['controllerIndex'],
             kind: $kind,
             status: ChainItemStatus::from($data['status']),
@@ -401,6 +525,8 @@ final class ChainItem implements \JsonSerializable
             // stance de `TriggeredKeyword::from()` et d'`AbilitySection::from()` : un second coût
             // alternatif (356.1, 356.5) ne doit pas se relire comme un Flow, sans quoi le moteur
             // bannirait une carte que la règle renvoyait au Trash.
+            delayedAddress: $delayedAddress,
+            delayedStepIndex: isset($data['delayedStepIndex']) ? (int) $data['delayedStepIndex'] : null,
             alternateCost: isset($data['alternateCost'])
                 ? AlternatePlayCost::from((string) $data['alternateCost'])
                 : null,

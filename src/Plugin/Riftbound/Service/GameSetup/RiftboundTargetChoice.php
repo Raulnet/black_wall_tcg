@@ -570,7 +570,7 @@ final readonly class RiftboundTargetChoice
         // pour résoudre, et les deux doivent la faire pareil : sans elle, l'attache de la 819
         // comme celle de la 821 résoudrait en visant `null` (359.3.e.6) avec l'air de fonctionner.
         if ($item->sourceKeyword !== null) {
-            $source = $board->findCard($item->instanceId);
+            $source = $board->findCard($item->sourceInstanceId());
 
             return $source === null
                 ? []
@@ -578,28 +578,18 @@ final readonly class RiftboundTargetChoice
                     ->effect?->targetRequirements() ?? [];
         }
 
-        if ($item->sourceAbilityIndex !== null) {
-            $source = $board->findCard($item->instanceId);
+        // 355.15 / 392 — l'aiguillage vit sur l'item ({@see ChainItem} `#ladresse`), et il porte
+        // les trois formes que ces branches distinguaient à la main : une carte, une capacité d'une
+        // source vivante, et une capacité RETARDÉE — dont la source n'est nulle part, donc dont
+        // aucune des deux lectures de carte n'aurait rendu autre chose que « ne cible rien », en
+        // silence. `null` reste « la source a disparu du plateau », ce que la suite traitait déjà.
+        $address = $item->effectAddress($board);
 
-            return $source === null
-                ? []
-                // 355.15 — les choix DÉJÀ figés voyagent avec l'item : sans eux, une capacité modale
-                // recompilerait sans son mode et n'aurait aucune cible à demander
-                // (`ModeQuestion` `#pourquoi-pas-un-pas`).
-                : $this->effects->compileAbility(
-                    $source->cardId,
-                    $item->sourceAbilityIndex,
-                    $item->sourceAbilitySection,
-                    $item->choices(),
-                )->effect?->targetRequirements() ?? [];
-        }
-
-        $card = $board->chain()->zone->find($item->instanceId);
-
-        if ($card === null) {
+        if ($address === null) {
             return [];
         }
 
-        return $this->effects->compile($card->cardId, $item->choices())->effect?->targetRequirements() ?? [];
+        return $this->effects->compileAt($address, $item->delayedStepIndex)
+            ->effect?->targetRequirements() ?? [];
     }
 }

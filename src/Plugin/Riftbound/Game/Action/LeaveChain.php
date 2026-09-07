@@ -56,10 +56,13 @@ final readonly class LeaveChain
 {
     public function perform(Boardgame $game, ChainItem $item): CardInstance
     {
-        $card = $game->chain()->zone->remove($item->instanceId)
+        // 392 — un item RETARDÉ n'a posé aucune carte sur la Chain, donc il n'en retire aucune :
+        // `sourceInstanceId()` lève plutôt que de chercher la chaîne vide dans la zone
+        // ({@see ChainItem} `#la-source-garantie`).
+        $card = $game->chain()->zone->remove($item->sourceInstanceId())
             ?? throw new \LogicException(sprintf(
                 'Rule 328: card "%s" is not on the Chain it was played to.',
-                $item->instanceId,
+                $item->sourceInstanceId(),
             ));
 
         $owner = $game->player($card->ownerIndex());

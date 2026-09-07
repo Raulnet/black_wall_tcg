@@ -2,7 +2,7 @@
 
 Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make adr-index`). Un ADR par décision, numéroté chronologiquement par date de décision, corps mot pour mot — la forme est décrite dans [0000](0000-format-des-adr.md).
 
-**54 ADR.**
+**55 ADR.**
 
 | N° | Date | Statut | Titre |
 |---|---|---|---|
@@ -60,3 +60,4 @@ Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make ad
 | [0051](0051-schema-1-38-les-capacites-retardees.md) | 2026-09-06 | acceptée | Schéma Boardgame 1.38 — `delayedAbilities`, une capacité SANS SOURCE que le plateau porte (390) |
 | [0052](0052-unless-est-une-condition-niee.md) | 2026-09-07 | acceptée | « *unless* » est une condition NIÉE, et le schéma CardAst ne monte pas |
 | [0053](0053-schema-2-158-le-instead-d-un-retarde.md) | 2026-09-07 | acceptée | Schéma CardAst 2.158 — `replacesEvent`, le « *instead* » qui sépare la 390.2 de la 390.3 |
+| [0054](0054-schema-1-39-un-chain-item-sans-source.md) | 2026-09-07 | acceptée | Schéma Boardgame 1.39 — un Chain Item SANS source, la capacité retardée qui part (390.2, 392) |

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Plugin\Riftbound\Game\Trigger;
 
 use App\Plugin\Riftbound\Game\Chain\AbilitySection;
+use App\Plugin\Riftbound\Game\Effect\EffectAddress;
 use App\Plugin\Riftbound\Game\Layers\TriggeredKeyword;
 
 /**
@@ -63,17 +64,24 @@ final readonly class PendingTrigger implements \JsonSerializable
      *                                   Aucune règle ne le relit : la capacité est déjà partie
      */
     public function __construct(
-        public string $instanceId,
+        public ?string $instanceId,
         public int $seatIndex,
         public ?int $abilityIndex,
         public AbilitySection $section,
         public string $event,
         public ?TriggeredKeyword $keyword = null,
+        public ?EffectAddress $delayedAddress = null,
+        public ?int $delayedStepIndex = null,
     ) {
+        if (($this->instanceId === null) !== ($this->delayedAddress !== null)) {
+            // 392 — une capacité SANS source est une retardée, et rien d'autre
+            // ({@see \App\Plugin\Riftbound\Game\Chain\ChainItem} `#sans-source`).
+            throw new \LogicException('Rule 392: only a delayed ability is pending with no source.');
+        }
     }
 
     /**
-     * @return array{instanceId: string, seatIndex: int, abilityIndex: int|null, section: string, event: string, keyword: string|null}
+     * @return array{instanceId: string|null, seatIndex: int, abilityIndex: int|null, section: string, event: string, keyword: string|null, delayedCardId: string|null, delayedSection: string|null, delayedAbilityIndex: int|null, delayedChoices: array<string, mixed>|null, delayedStepIndex: int|null}
      */
     public function jsonSerialize(): array
     {
@@ -86,6 +94,12 @@ final readonly class PendingTrigger implements \JsonSerializable
             // 816.1.b — voir `ChainItem` `#capacite-synthetisee`. `null` dit « cette capacité se
             // lit dans un artefact », ce qui est le cas de toutes sauf celles qu'un mot-clef ÉCRIT.
             'keyword' => $this->keyword?->value,
+            // 390.2 — la recette d'une capacité retardée, recopiée telle quelle jusqu'à la pose.
+            'delayedCardId' => $this->delayedAddress?->cardId,
+            'delayedSection' => $this->delayedAddress?->section->value,
+            'delayedAbilityIndex' => $this->delayedAddress?->abilityIndex,
+            'delayedChoices' => $this->delayedAddress?->choices,
+            'delayedStepIndex' => $this->delayedStepIndex,
         ];
     }
 
@@ -94,8 +108,19 @@ final readonly class PendingTrigger implements \JsonSerializable
      */
     public static function fromArray(array $data): self
     {
+        // 390.2 — absente d'un état 1.38, `null` en est la lecture EXACTE : aucune capacité
+        // retardée ne pouvait partir, le compilateur les refusant par leur nom.
+        $delayedAddress = isset($data['delayedCardId']) && is_string($data['delayedCardId'])
+            ? new EffectAddress(
+                $data['delayedCardId'],
+                AbilitySection::from((string) ($data['delayedSection'] ?? AbilitySection::RulesText->value)),
+                isset($data['delayedAbilityIndex']) ? (int) $data['delayedAbilityIndex'] : null,
+                is_array($data['delayedChoices'] ?? null) ? $data['delayedChoices'] : [],
+            )
+            : null;
+
         return new self(
-            instanceId: (string) $data['instanceId'],
+            instanceId: isset($data['instanceId']) && is_string($data['instanceId']) ? $data['instanceId'] : null,
             seatIndex: (int) $data['seatIndex'],
             // 816.1.b — `null` sous un `keyword`, faute de liste où compter un rang.
             abilityIndex: isset($data['abilityIndex']) ? (int) $data['abilityIndex'] : null,
@@ -107,6 +132,8 @@ final readonly class PendingTrigger implements \JsonSerializable
             // synthétisée n'avait de producteur. La relecture LÈVE sur une valeur inconnue, la
             // stance d'`AbilitySection::from()` juste au-dessus.
             keyword: isset($data['keyword']) ? TriggeredKeyword::from((string) $data['keyword']) : null,
+            delayedAddress: $delayedAddress,
+            delayedStepIndex: isset($data['delayedStepIndex']) ? (int) $data['delayedStepIndex'] : null,
         );
     }
 }

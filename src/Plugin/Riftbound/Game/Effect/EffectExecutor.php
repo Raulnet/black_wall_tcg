@@ -375,7 +375,10 @@ final readonly class EffectExecutor
         // au-dessus, et jamais par un `effectId` fantôme — une inscription n'est pas une Game Action
         // ({@see DelayedInstruction} `#pas-un-effet`).
         if ($step->effect instanceof DelayedInstruction) {
-            $this->inscribe($game, $seatIndex, $step->effect, $index, $address);
+            // 359.3.e.14 — « *when **it** dies* » : l'objet lié est la cible d'un pas ANTÉRIEUR,
+            // que `chosenFor()` vient de résoudre. Il est passé RÉSOLU en instance plutôt que par
+            // son rang : le pas qui l'a désigné n'existera plus quand l'entrée partira (392).
+            $this->inscribe($game, $seatIndex, $step->effect, $index, $address, $targets);
 
             return;
         }
@@ -407,6 +410,8 @@ final readonly class EffectExecutor
      * **Une adresse absente LÈVE**, la stance du `default` de `performEngineStep()` : un appelant
      * interne qui fabriquerait un pas `delayed` sans dire d'où il vient inscrirait une entrée que
      * personne ne saurait relire — c'est-à-dire une capacité muette, pire qu'un plantage.
+     *
+     * @param array<int, string> $targets 355.15 — les cibles figées, clefées par le rang du pas
      */
     private function inscribe(
         Boardgame $game,
@@ -414,10 +419,24 @@ final readonly class EffectExecutor
         DelayedInstruction $instruction,
         int $index,
         ?EffectAddress $address,
+        array $targets,
     ): void {
+        // 359.3.e.14 — le rang que l'inscription REGARDE, résolu en instance ici : le pas qui l'a
+        // désigné n'existera plus quand l'entrée partira (392, {@see DelayedInstruction}
+        // `#le-rang-surveille`).
+        $boundTo = $instruction->watchesStep === null ? null : ($targets[$instruction->watchesStep] ?? null);
+
         $address ??= throw new \LogicException(
             'Rule 390.4: a delayed ability cannot be inscribed without the address of the effect that initiates it.',
         );
+
+        if ($instruction->bound && $boundTo === null) {
+            // 359.3.e.14.a — la liaison est morte : l'objet désigné a quitté le plateau entre le
+            // pas qui l'a choisi et celui-ci. Inscrire l'entrée quand même la rendrait MUETTE —
+            // elle surveillerait un objet que rien ne nomme —, donc rien n'est inscrit, ce qui est
+            // exactement le résultat de la 359.3.e.6.
+            return;
+        }
 
         $game->addDelayedAbility(
             $seatIndex,
@@ -425,6 +444,7 @@ final readonly class EffectExecutor
             $index,
             $instruction->window,
             $instruction->quantifier,
+            $instruction->bound ? $boundTo : null,
         );
     }
 

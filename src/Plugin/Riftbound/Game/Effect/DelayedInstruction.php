@@ -8,6 +8,7 @@ use App\Plugin\Riftbound\Game\Delayed\DelayedQuantifier;
 use App\Plugin\Riftbound\Game\Delayed\DelayedWindow;
 use App\Plugin\Riftbound\Game\Play\CostModifier;
 use App\Plugin\Riftbound\Game\Play\TargetRequirement;
+use App\Plugin\Riftbound\Game\Trigger\GameEvent;
 
 /**
  * **390 — le pas qui POSE une capacité retardée**, et qui ne fait rien d'autre.
@@ -31,16 +32,28 @@ use App\Plugin\Riftbound\Game\Play\TargetRequirement;
  * poussée d'un cran : celle-ci ne pose même pas d'effet, elle pose une **attente**.
  *
  * <a id="deux-charges"></a>
- * ## Deux charges utiles, exclusives, et le compilateur refuse tout le reste par son NOM
+ * ## TROIS charges utiles, exclusives, et le compilateur refuse tout le reste par son NOM
  *
  * | ce que la carte écrit | ce que ce pas porte | qui le lit |
  * |---|---|---|
  * | « *Units you play this turn enter ready* » | `$entersReady` + `$applies` | {@see \App\Plugin\Riftbound\Game\Play\EntryStateResolver} (359.2.c/d remplacée) |
  * | « *the next spell you play this turn costs 5 less* » | `$costModifier` | {@see \App\Plugin\Riftbound\Game\Play\CostResolver} (356.4) |
+ * | « *When it dies this turn, play a Gold gear token* » | `$event` + `$triggered` | {@see \App\Plugin\Riftbound\Service\GameSetup\RiftboundTriggerDetector} (390.2, 392) |
  *
- * Les deux sont des **passives retardées** (390.4) — la seule des trois sortes de la 390 que cette
- * tranche écrit. Un **déclencheur** retardé (390.2) et un **Replacement** retardé (390.3) sont
- * refusés par leur nom, et le dossier de la task-86 dit ce que chacun coûterait.
+ * Les deux premières sont des **passives retardées** (390.4) ; la troisième est le **déclencheur**
+ * retardé de la 390.2, écrit par la task-90. Un **Replacement** retardé (390.3) reste refusé par
+ * son nom (`delayed:replacement`) : la 370.1.c demande un point d'interception AVANT l'événement.
+ *
+ * <a id="pourquoi-le-declencheur-porte-son-effet"></a>
+ * ## Pourquoi le déclencheur porte un `CompiledEffect` et les deux passives non
+ *
+ * Parce que ce qu'il pose EST un Chain Item, et qu'un Chain Item résout des **pas**. Les deux
+ * passives n'exécutent rien — elles répondent à « comment cet objet entre-t-il ? » et « combien
+ * coûte cette carte ? » —, donc leur charge est traduite dans le vocabulaire de leur lecteur
+ * (`#pourquoi-pas-des-pas`). Ce n'est pas une seconde vérité stockée : cette instruction est
+ * elle-même **recompilée** à chaque lecture depuis l'adresse que le plateau porte
+ * ({@see \App\Plugin\Riftbound\Game\Delayed\DelayedAbility} `#la-recette`), donc rien de
+ * compilé n'atteint jamais un snapshot.
  *
  * <a id="pourquoi-pas-des-pas"></a>
  * ## Pourquoi une charge TYPÉE et pas une `list<EffectStep>`
@@ -58,23 +71,55 @@ use App\Plugin\Riftbound\Game\Play\TargetRequirement;
 final readonly class DelayedInstruction implements CompiledInstruction
 {
     /**
-     * @param TargetRequirement $applies      355.9.b — ce que la carte jouée doit être pour que
-     *                                        l'entrée l'atteigne
-     * @param bool|null         $entersReady  359.2.c/d remplacée — l'état d'entrée que l'entrée
-     *                                        écrit, `null` quand ce n'est pas sa charge utile
-     * @param CostModifier|null $costModifier 356.4 — la remise que l'entrée crée
+     * @param TargetRequirement|null $applies    355.9.b — ce que l'objet de l'événement doit être
+     *                                           pour que l'entrée l'atteigne. **`null` seulement
+     *                                           pour un déclencheur LIÉ** (359.3.e.14, « *when
+     *                                           **it** dies* ») : l'objet est nommé, pas décrit
+     * @param bool|null              $entersReady 359.2.c/d remplacée — l'état d'entrée que l'entrée
+     *                                            écrit, `null` quand ce n'est pas sa charge utile
+     * @param CostModifier|null      $costModifier 356.4 — la remise que l'entrée crée
+     * @param GameEvent|null         $event        390.2 — le fait qui fera partir la capacité
+     * @param CompiledEffect|null    $triggered    390.2 — l'effet que le Chain Item résoudra
+     * @param bool                   $bound        359.3.e.14 — l'entrée surveille l'objet qu'un pas
+     *                                             ANTÉRIEUR a désigné, et non une population
      */
     public function __construct(
         public DelayedWindow $window,
         public DelayedQuantifier $quantifier,
-        public TargetRequirement $applies,
+        public ?TargetRequirement $applies,
         public ?bool $entersReady = null,
         public ?CostModifier $costModifier = null,
+        public ?GameEvent $event = null,
+        public ?CompiledEffect $triggered = null,
+        public bool $bound = false,
+        public ?int $watchesStep = null,
     ) {
-        if (($entersReady === null) === ($costModifier === null)) {
+        $payloads = ($entersReady === null ? 0 : 1) + ($costModifier === null ? 0 : 1) + ($triggered === null ? 0 : 1);
+
+        if ($payloads !== 1) {
             // Du code moteur qui s'est trompé, jamais un joueur : le compilateur ne construit ce
-            // pas qu'après avoir reconnu l'une des deux formes, et refusé toutes les autres.
+            // pas qu'après avoir reconnu l'une des trois formes, et refusé toutes les autres.
             throw new \LogicException('Rule 390: a delayed ability carries exactly one payload.');
+        }
+
+        if (($event === null) !== ($triggered === null)) {
+            // 390.2 — un déclencheur sans son fait, ou un fait sans son effet : les deux moitiés
+            // arrivent ensemble ou la capacité ne partirait jamais / partirait à vide.
+            throw new \LogicException('Rule 390.2: a delayed trigger carries both its event and its effect.');
+        }
+
+        if ($triggered === null && $applies === null) {
+            // 390.4 — une passive retardée DÉCRIT la population qu'elle atteint (355.9.b) ; sans
+            // elle, ses deux lecteurs ne sauraient de quel objet ils parlent.
+            throw new \LogicException('Rule 390.4: a delayed passive ability describes what it applies to.');
+        }
+
+        if ($bound && $applies !== null) {
+            // 383.4.a — un déclencheur surveille soit un objet NOMMÉ (359.3.e.14, « *when **it**
+            // dies* »), soit une population DÉCRITE, jamais les deux. **Les deux à `null` est une
+            // TROISIÈME réponse et non une absence** : l'événement ne nomme aucun objet — une phase
+            // (317.1.a, 315.2.a.1), que `Targon's Peak` surveille.
+            throw new \LogicException('Rule 383.4.a: a delayed trigger watches either a bound object or a described one.');
         }
     }
 
@@ -91,6 +136,43 @@ final readonly class DelayedInstruction implements CompiledInstruction
     public function label(): string
     {
         return 'delayed';
+    }
+
+    /**
+     * <a id="le-rang-surveille"></a>
+     * **359.3.e.14 — le RANG du pas dont l'objet désigné est celui que l'entrée surveillera.**
+     *
+     * Il est posé par le compilateur et non par le lecteur de nœud : la table des liaisons est la
+     * sienne, et le lecteur ne connaît qu'un `bindingId`. Ce n'est **pas** un
+     * {@see EffectStep::$boundToStep} — celui-là dit « ce pas AGIT sur la cible d'un autre », et un
+     * pas `delayed` n'agit sur rien (`needsTarget()` répond `false`, et {@see EffectStep} refuse un
+     * lien sur un effet sans cible). Ici l'objet n'est pas visé, il est **regardé**.
+     */
+    public function watching(int $stepIndex): self
+    {
+        return new self(
+            $this->window,
+            $this->quantifier,
+            $this->applies,
+            $this->entersReady,
+            $this->costModifier,
+            $this->event,
+            $this->triggered,
+            $this->bound,
+            $stepIndex,
+        );
+    }
+
+    /**
+     * **390.2 — cette inscription pose-t-elle une capacité qui PART, plutôt qu'une passive ?**
+     *
+     * Le seul prédicat de cette classe, et il est lu par le détecteur et par personne d'autre :
+     * `EntryStateResolver` et `CostResolver` lisent leur propre charge (`$entersReady`,
+     * `$costModifier`) et n'ont aucune question à poser sur les deux autres.
+     */
+    public function isTrigger(): bool
+    {
+        return $this->triggered !== null;
     }
 
     /** `false` — rien n'est désigné : `$applies` DÉCRIT une population (355.9.b, 355.10.d). */

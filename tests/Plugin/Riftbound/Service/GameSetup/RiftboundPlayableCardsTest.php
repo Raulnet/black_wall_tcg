@@ -817,7 +817,8 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         'unl-021-219', 'unl-035-219', 'unl-036-219', 'unl-039-219',
         'unl-061-219',
         'unl-062-219', 'unl-063-219', 'unl-065-219', 'unl-066-219', 'unl-067-219', 'unl-068-219', 'unl-075-219',
-        'unl-084-219', 'unl-085-219', 'unl-091-219', 'unl-092-219', 'unl-093-219', 'unl-094-219', 'unl-096-219',
+        'unl-084-219', 'unl-085-219', 'unl-091-219', 'unl-092-219', 'unl-093-219', 'unl-094-219',
+        'unl-095-219', 'unl-096-219',
         'unl-097-219', 'unl-098-219', 'unl-099-219', 'unl-100-219', 'unl-102-219', 'unl-109-219', 'unl-111-219', 'unl-116-219',
         'unl-116a-219', 'unl-123-219', 'unl-126-219', 'unl-127-219', 'unl-129-219', 'unl-136-219', 'unl-153-219',
         'unl-158-219',
@@ -886,6 +887,15 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         'unl-009-219',   // Upstage Comedy — `ready`, task-82 T2
         'unl-063-219',   // task-61 T3 — `predict` compile (436.1 / 817)
         'unl-066-219',   // Moonlight Affliction — `modifier` -1
+        // 390.2 (task-90) — le DÉCLENCHEUR retardé que ce balayage rend jouable : « *Give a
+        // friendly unit +3 [M] this turn. When it wins a combat this turn, gain 2 XP* ». Il cible,
+        // donc il n'entre que dans la seconde liste.
+        //
+        // **`Deadly Flourish` (unl-073-219) n'y est PAS, et c'est une mesure** : elle vise une
+        // unité **ennemie** (« *Deal 3 to an enemy unit* ») et ce plateau n'en pose qu'une amie.
+        // `riftbound:effects:coverage` la compte jouable parce qu'il balaie autrement — c'est
+        // exactement l'écart que `#deux-listes` décrit, sur une carte de plus.
+        'unl-095-219',   // Grim Resolve — `combat_won`, lié à la cible (359.3.e.14)
         'ven-052-166',   // Mesmerize — `choice` : `return` OU `modifier` -2, task-58
         'ven-081-166',
         // 820 (task-82 T2) — les QUATRE sorts à `[Repeat]` qui ciblent (`sfd-003-221`,

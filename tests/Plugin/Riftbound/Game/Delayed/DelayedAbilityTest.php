@@ -77,7 +77,9 @@ final class DelayedAbilityTest extends TestCase
             'abilityIndex' => null,
             'choices' => [],
             'stepIndex' => 0,
-            'window' => 'until_next_main_phase',
+            // `until_next_main_phase` est une valeur RÉELLE depuis la task-90 : l'inconnue de ce
+            // test est donc une fenêtre qu'aucun moteur ne porte, et le point reste le même.
+            'window' => 'until_the_end_of_the_game',
             'quantifier' => 'each',
         ]);
     }

@@ -43,7 +43,7 @@ final class RiftboundChainViewSuspendedTest extends KernelTestCase
         $board = Boardgame::newDuel('m-suspended', 'Alice', 'Bo', rngSeed: 7);
         $item = $this->finalized('p0:resolving:0', 0);
         $board->pushChainItem($item);
-        $board->suspendResolution(new SuspendedResolution($item->instanceId, 0, 3, 2));
+        $board->suspendResolution(new SuspendedResolution($item->sourceInstanceId(), 0, 3, 2));
 
         $items = $this->view($board)['items'];
 
@@ -72,7 +72,7 @@ final class RiftboundChainViewSuspendedTest extends KernelTestCase
         $board->pushChainItem($this->finalized('p0:spell:0', 0));
         $resolving = $this->finalized('p1:ability:0', 1);
         $board->pushChainItem($resolving);
-        $board->suspendResolution(new SuspendedResolution($resolving->instanceId, 1, 0, 1));
+        $board->suspendResolution(new SuspendedResolution($resolving->sourceInstanceId(), 1, 0, 1));
 
         $items = $this->view($board)['items'];
 

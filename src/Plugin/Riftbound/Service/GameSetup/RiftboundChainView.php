@@ -106,9 +106,11 @@ final readonly class RiftboundChainView
             'items' => array_map(
                 fn (ChainItem $item): array => $this->item(
                     $item,
-                    $described[$item->instanceId] ?? null,
+                    $item->instanceId === null ? null : ($described[$item->instanceId] ?? null),
                     $suspended,
-                    $sources[$item->instanceId] ?? null,
+                    $item->delayedAddress !== null
+                        ? RiftboundCardLocator::delayedSource($item->delayedAddress)
+                        : ($item->instanceId === null ? null : ($sources[$item->instanceId] ?? null)),
                 ),
                 $chain->items(),
             ),
@@ -130,7 +132,9 @@ final readonly class RiftboundChainView
     {
         $sources = [];
         foreach ($items as $item) {
-            if ($item->kind === ChainItemKind::Ability) {
+            // 392 — une capacité RETARDÉE n'a AUCUNE source à situer, donc rien à demander au
+            // localisateur : {@see RiftboundCardLocator::delayedSource()} décrit la sienne.
+            if ($item->kind === ChainItemKind::Ability && $item->instanceId !== null) {
                 $sources[] = $item->instanceId;
             }
         }
@@ -140,7 +144,7 @@ final readonly class RiftboundChainView
 
     /**
      * @param array<string, mixed>|null $card
-     * @param array{instanceId: string, cardId: string|null, name: string|null, location: string|null}|null $source
+     * @param array{instanceId: string|null, cardId: string|null, name: string|null, location: string|null}|null $source
      *
      * @return array<string, mixed>
      */
@@ -161,7 +165,10 @@ final readonly class RiftboundChainView
             // 355 — ce qui a déjà été choisi, et qui ne changera plus (355.15).
             'choices' => $item->choices(),
             // 419.3 — cet item est-il en train de résoudre ET d'attendre ? Voir `#suspendue`.
-            'suspended' => $suspended?->instanceId === $item->instanceId
+            // 392 — le `!== null` est indispensable depuis qu'un item peut n'avoir aucune source :
+            // `null === null` aurait dit « celui-ci est suspendu » de tout item retardé, sur un
+            // plateau où rien ne l'est.
+            'suspended' => $suspended !== null && $suspended->instanceId === $item->instanceId
                 ? ['remaining' => $suspended->remaining]
                 : null,
             'card' => $card,

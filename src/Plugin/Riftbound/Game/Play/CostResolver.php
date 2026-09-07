@@ -342,7 +342,12 @@ final readonly class CostResolver
             $instruction = $this->delayed->read($entry);
             $modifier = $instruction?->costModifier;
 
-            if ($modifier === null || $modifier->isNeutral() || $entry->controllerIndex !== $seatIndex) {
+            // `applies` est `null` sur un déclencheur retardé (390.2), qui ne remise rien : la
+            // condition sur `costModifier` l'exclut déjà, et la relire ici est ce qui le dit au
+            // lecteur plutôt que de le laisser déduire (`DelayedInstruction` `#deux-charges`).
+            if ($modifier === null || $modifier->isNeutral() || $entry->controllerIndex !== $seatIndex
+                || $instruction->applies === null
+            ) {
                 continue;
             }
 

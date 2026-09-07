@@ -843,10 +843,10 @@ final class GameScenarioRunner
             'Rule 358.5: nothing is Pending, so no play can be undone.',
         );
 
-        $this->playCard()->withdraw($game, $seat, $pending->instanceId);
+        $this->playCard()->withdraw($game, $seat, $pending->sourceInstanceId());
 
         return new TurnTaskOutcome(
-            actionId: RiftboundTurnActions::unplayActionId($pending->instanceId),
+            actionId: RiftboundTurnActions::unplayActionId($pending->sourceInstanceId()),
             rule: '444.2.a',
             seatIndex: $seat,
             phase: $game->currentPhase(),

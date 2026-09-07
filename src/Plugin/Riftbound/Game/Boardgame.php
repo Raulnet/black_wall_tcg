@@ -677,8 +677,35 @@ final class Boardgame implements \JsonSerializable
      * {@see \App\Plugin\Riftbound\Game\Delayed\DelayedQuantifier}`::from()`) : une fenêtre qu'un
      * moteur plus récent sait tenir ne doit pas se relire comme celle du tour, et un « *the second
      * time* » ne doit pas se relire comme un « *the next* ».
+     *
+     * La **1.39** (task-90 T2, 2026-09-07) ajoute la RECETTE d'une capacité retardée à un
+     * `ChainItem` et à un `PendingTrigger` — `delayedCardId`, `delayedSection`,
+     * `delayedAbilityIndex`, `delayedChoices`, `delayedStepIndex` —, et rend leur `instanceId`
+     * **nullable**. Un payload 1.38 se lit donc « *tout item de la Chain a une source sur le
+     * plateau* », ce qui est la lecture **EXACTE** : le compilateur refusait `delayed:trigger:*`
+     * par son nom, donc aucune capacité retardée ne pouvait partir.
+     *
+     * **C'est la 392 qui l'impose, en toutes lettres** — « *Delayed Abilities are not associated
+     * with Units or Gear … regardless of whether the source of the Delayed Ability is still on the
+     * board or not* ». Le sort qui l'a créée a fini de résoudre et sa carte est au Trash : il n'y
+     * a aucune instance à nommer, et un identifiant fabriqué aurait été une carte que rien ne
+     * désigne.
+     *
+     * **La recette est RECOPIÉE et jamais citée** (⚖️ n°2 de la task-90, option A) : un renvoi vers
+     * l'entrée de `delayedAbilities` aurait pointé un disparu, une entrée `first` quittant le
+     * plateau dès qu'elle a servi. Rien de compilé n'est stocké pour autant — l'effet se rejoue
+     * depuis l'adresse, la stance des 1.31, 1.34, 1.37 et 1.38.
+     *
+     * **La relecture LÈVE sur un item incohérent** ({@see \App\Plugin\Riftbound\Game\Chain\ChainItem}
+     * `#sans-source`) : une adresse sans rang, un rang sans adresse, ou une absence de source qui
+     * ne serait pas une capacité retardée. Un item muet sur la Chain gèlerait la partie à la
+     * première résolution, ce qui est pire qu'un plantage.
+     *
+     * **`DelayedWindow` gagne une valeur au même commit** — `until_next_main_phase` (390.2), la
+     * seule fenêtre du corpus qui traverse un tour —, et une valeur de plus dans un champ relu par
+     * `from()` fait monter la version comme une clef de plus (ADR 0023, 0027, 0029, 0033).
      */
-    public const SCHEMA_VERSION = '1.38';
+    public const SCHEMA_VERSION = '1.39';
 
     /** @var list<Player> exactly 2 for the MVP (self::MIN_PLAYERS/MAX_PLAYERS) - kept as a list, not two named properties, so this class does not need a shape change when a later Mode of Play allows more (rule 483.1: modes range 2-4 players per GameStructure.json). */
     private array $players;
@@ -1618,11 +1645,11 @@ final class Boardgame implements \JsonSerializable
     /**
      * **317.2.c — la fenêtre se referme**, au même 3d que les effets « *this turn* ».
      *
-     * **Aucun filtre, et c'est un fait MESURÉ plutôt qu'un raccourci** : {@see DelayedWindow} n'a
-     * qu'une valeur aujourd'hui (`this_turn`, 17 des 19 nœuds `delayed` du corpus, les deux autres
-     * refusés faute de fenêtre dite), et la 317.2.c les fait toutes tomber. Écrire une comparaison
-     * ici serait une tautologie ; le jour où la 390 donnera une seconde fenêtre — « *at the start of
-     * your next Main Phase* » (`Iascylla`) —, ce site gagnera son filtre en même temps que sa valeur.
+     * **Le filtre est arrivé AVEC la seconde valeur** (task-90) : `until_next_main_phase`
+     * ({@see DelayedWindow} `#deux-valeurs`) est la seule fenêtre du corpus qui **traverse** un
+     * tour, donc la seule que ce pas ne doit pas refermer. Tant que l'énumération n'en portait
+     * qu'une, écrire la comparaison aurait été une tautologie — ce que le docblock de la task-86
+     * disait, et ce qui a cessé d'être vrai exactement quand il l'annonçait.
      *
      * « Simultanément » est tenu par la forme, comme pour `expireActiveEffects()` : la liste est
      * remplacée d'un coup, donc aucune entrée ne peut être lue dans un plateau où une autre aurait
@@ -1632,8 +1659,20 @@ final class Boardgame implements \JsonSerializable
      */
     public function expireDelayedAbilities(): array
     {
-        $expired = $this->delayedAbilities;
-        $this->delayedAbilities = [];
+        $expired = [];
+        $kept = [];
+
+        foreach ($this->delayedAbilities as $entry) {
+            if ($entry->window === DelayedWindow::ThisTurn) {
+                $expired[] = $entry;
+
+                continue;
+            }
+
+            $kept[] = $entry;
+        }
+
+        $this->delayedAbilities = $kept;
 
         return $expired;
     }
