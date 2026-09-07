@@ -4279,7 +4279,7 @@ final readonly class RiftboundEffectCompiler
         // les instructions suivantes la lisent par `boundToStep` sans une ligne de plus — c'est ce
         // qui fait de cette tranche un pas de plus et non un mécanisme de plus.
         if ($kind === 'choose') {
-            $this->push($steps, $bindings, $this->designationStep($node), $node);
+            $this->push($steps, $bindings, $this->designationStep($node, $bindings, $steps), $node);
 
             return;
         }
@@ -4933,15 +4933,119 @@ final readonly class RiftboundEffectCompiler
      * qui citerait un pas antérieur ne désignerait rien de neuf).
      *
      * @param array<string, mixed> $node
+     * @param array<string, int>   $bindings
+     * @param list<EffectStep>     $steps
      *
      * @throws EffectNotCompilable
      */
-    private function designationStep(array $node): EffectStep
+    private function designationStep(array $node, array $bindings, array $steps): EffectStep
     {
+        // 424.3.a — la zone hors Board où la désignation cherche, et à qui elle est
+        // (`#la-main-revelee`). `null` partout ailleurs, c'est-à-dire sur le Board (355.9.a.1).
+        [$zone, $zoneOwner] = $this->chooseZone($node, $bindings, $steps);
+
         return new EffectStep(
             effect: new DesignationInstruction(),
-            requirement: $this->requirement($node, 'target', 'choose'),
+            requirement: $this->requirement($node, 'target', 'choose', zone: $zone, zoneOwner: $zoneOwner),
         );
+    }
+
+    /**
+     * <a id="la-main-revelee"></a>
+     * **424.3.a — la MAIN d'un autre siège, ouverte par la révélation qui précède.**
+     *
+     * ```
+     * 424.3.a. … "Choose an opponent and reveal your hand. That player picks a card in your
+     *          hand…" When instructed to reveal their hand, that player reveals the cards
+     *          currently in their hand.
+     * 108.7.   A player's hand is Private Information.
+     * ```
+     *
+     * **Une main d'en face n'est désignable que parce qu'un pas ANTÉRIEUR l'a révélée**, et c'est
+     * la seule chose que ce lecteur vérifie qui ne soit pas une forme : le `targetBindingId` doit
+     * nommer un pas qui a désigné un **joueur** (355.9.a, schéma 2.160). Sans lui, la clause
+     * demanderait de choisir dans une zone que la 108.7 garde fermée.
+     *
+     * <a id="le-role-plutot-que-le-rang"></a>
+     * ## Le rôle voyage, jamais le rang — et l'écart avec `actorStep` est assumé
+     *
+     * {@see EffectStep::$actorStep} porte le RANG du pas qui a désigné le joueur, parce qu'il se lit
+     * à l'**exécution**, où la table de cibles (355.15) est là. Celui-ci se lit à l'**étape 2** du
+     * Process of Play, où `RiftboundTargetView::legalFor()` ne reçoit aucune table — la lui faire
+     * traverser demanderait un paramètre de plus à ses vingt-deux appelants pour une seule carte.
+     *
+     * **Le rôle rend le MÊME siège, et c'est une propriété du Duel** : la désignation liée porte
+     * `playerRole: opponent` (740.2.a), et la 485 n'en met qu'un en face — donc « le joueur
+     * désigné » et « l'adversaire » sont le même nombre, ce qu'un test tient. Un Mode à plus de deux
+     * sièges rendrait les deux lectures distinctes, et c'est ce jour-là qu'il faudra le rang.
+     *
+     * **Tout le reste est refusé PAR SON NOM** : une autre zone (`choose:zone:{id}`), un autre
+     * propriétaire (`choose:zone:owner:{role}` — `chosen_opponent` de `Bone Skewer` y tombe, la
+     * grammaire y écrivant un rôle et non une liaison), une liaison qui ne nomme pas un joueur.
+     *
+     * @param array<string, mixed> $node
+     * @param array<string, int>   $bindings
+     * @param list<EffectStep>     $steps
+     *
+     * @return array{0: TargetZone|null, 1: TargetController|null}
+     *
+     * @throws EffectNotCompilable
+     */
+    private function chooseZone(array $node, array $bindings, array $steps): array
+    {
+        $target = is_array($node['target'] ?? null) ? $node['target'] : [];
+        $zone = $target['zone'] ?? null;
+
+        if (!is_array($zone)) {
+            return [null, null];
+        }
+
+        $zoneId = is_string($zone['zoneId'] ?? null) ? $zone['zoneId'] : 'malformed';
+
+        if ($zoneId !== ZoneId::Hand->value) {
+            // 355.9.a — une zone que ce lecteur ne connaît pas. `targetIsAtABattlefield()` lit la
+            // sienne, donc un `battlefield` continue de passer par là et n'arrive jamais ici.
+            if ($zoneId === self::BATTLEFIELD_ZONE) {
+                return [null, null];
+            }
+
+            throw new EffectNotCompilable(EffectCompilationRefusal::TargetingEffect, 'choose:zone:' . $zoneId);
+        }
+
+        $owner = is_array($zone['owner'] ?? null) ? $zone['owner'] : [];
+        $role = is_string($owner['role'] ?? null) ? $owner['role'] : 'malformed';
+
+        if ($role === self::CONTROLLER_ROLE) {
+            // 419.1.a — sa propre main : la lecture que la 88 avait déjà écrite pour un `play`.
+            return [TargetZone::Hand, null];
+        }
+
+        $binding = $this->referencedBinding($owner, 'target_binding');
+        $rank = $binding === null ? null : ($bindings[$binding] ?? null);
+
+        // Une liaison connue dont le pas est HORS de cette liste : un `then` de porte de coût
+        // (383.3.a) compile ses pas dans une liste à lui, donc le rang n'y désigne rien. Refusé par
+        // son nom, jamais lu en silence.
+        $designation = $rank === null ? null : ($steps[$rank] ?? null);
+
+        if ($designation === null || !($designation->requirement?->isPlayer() ?? false)) {
+            throw new EffectNotCompilable(
+                EffectCompilationRefusal::TargetingEffect,
+                'choose:zone:owner:' . $role,
+            );
+        }
+
+        // 740.2.a — le joueur désigné EST l'adversaire en Duel (`#le-role-plutot-que-le-rang`), et
+        // le compilateur le VÉRIFIE plutôt que de le supposer : une désignation de rôle `any_player`
+        // pourrait rendre le contrôleur lui-même, dont la main n'a pas été révélée.
+        if ($designation->requirement->playerRole !== TargetPlayerRole::Opponent) {
+            throw new EffectNotCompilable(
+                EffectCompilationRefusal::TargetingEffect,
+                'choose:zone:owner:player_role',
+            );
+        }
+
+        return [TargetZone::Hand, TargetController::Enemy];
     }
 
     /**
@@ -5693,6 +5797,18 @@ final readonly class RiftboundEffectCompiler
      * filtre, aucune zone, et une `reference` de rôle `target_binding`. C'est le « *it* » de la
      * règle, et il ne pose aucune question de la 355.8 — la cible est déjà choisie et figée (355.15).
      *
+     * <a id="deux-ecritures"></a>
+     * **La grammaire écrit la même chose de DEUX façons**, et le second lecteur existe pour la
+     * raison qui a donné trois écritures à `predictCount()` (`#combien-de-cartes`) : `determiner: a`
+     * avec un filtre dont **chaque champ est vide**, ce qu'écrit une clause qui redit son antécédent
+     * par un article (« *…and they discard **that card*** », 424.3.a). Un filtre à clefs présentes
+     * et vides ne dit rien de plus qu'un filtre absent — la comparaison est donc faite sur les
+     * VALEURS et non sur la présence des clefs, sans quoi les deux écritures diraient deux choses.
+     *
+     * **Ce qui reste distinct est le `determiner` qui COMPTE** : un `exactly`, un `up_to` ou une
+     * `quantity` posée décrivent une population, pas un antécédent, et retombent sur
+     * `requirement()` comme avant.
+     *
      * Rend `null` dès que la forme diffère, ou que la liaison n'est pas connue : l'appelant retombe
      * alors sur `requirement()`, dont le refus `…:reference` compte déjà ces cas.
      *
@@ -5700,11 +5816,22 @@ final readonly class RiftboundEffectCompiler
      */
     private function boundToStep(mixed $target, array $bindings): ?int
     {
-        if (!is_array($target) || ($target['determiner'] ?? null) !== 'self' || ($target['quantity'] ?? null) !== null) {
+        if (!is_array($target)
+            || !in_array($target['determiner'] ?? null, [self::SELF_DETERMINER, self::SUPPORTED_DETERMINER], true)
+            || ($target['quantity'] ?? null) !== null
+        ) {
             return null;
         }
 
-        if (($target['zone'] ?? null) !== null || (is_array($target['filter'] ?? null) ? $target['filter'] : []) !== []) {
+        $filter = is_array($target['filter'] ?? null) ? $target['filter'] : [];
+
+        foreach ($filter as $value) {
+            if (($value ?? []) !== [] && $value !== null) {
+                return null;
+            }
+        }
+
+        if (($target['zone'] ?? null) !== null) {
             return null;
         }
 
@@ -6329,7 +6456,12 @@ final readonly class RiftboundEffectCompiler
         // comme une forme de ciblage (`#nomme-sa-source`).
         $onSource = $effect->mayNameItsSource() && $this->namesItsSource($node, $effect->targetField());
 
-        $bound = !$onSource && $effect->needsTarget()
+        // 424.3.a — un `discard` ne « cible » pas (`ExecutableEffect` `#pas-une-cible`) et peut
+        // néanmoins nommer un ANTÉCÉDENT : « *Choose a card from it, and they discard that card* ».
+        // C'est la seule forme de ce dossier où une liaison arrive sur un effet qui n'a pas de
+        // cible, et elle est lue ici plutôt qu'ailleurs pour que `assertPlainHandSelection()` ne
+        // réclame pas une clause de sélection à une instruction qui n'en a aucune.
+        $bound = !$onSource && ($effect->needsTarget() || $effect->choosesFromHand())
             ? $this->boundToStep($node[$effect->targetField()] ?? null, $bindings)
             : null;
 
@@ -6365,7 +6497,12 @@ final readonly class RiftboundEffectCompiler
         // d'une défausse décrit les cartes à désigner dans sa propre main, pas une cible de la
         // 355.9 (`ExecutableEffect` `#pas-une-cible`). Elle est vérifiée et jetée — le pas ne porte
         // que le nombre, parce que c'est tout ce que la forme acceptée dit de plus.
-        $handChoice = $effect->choosesFromHand() && $this->assertPlainHandSelection($node, $effectId);
+        // 424.3.a — la SECONDE forme n'a aucune clause à consommer : la carte est déjà désignée
+        // (355.15), donc `assertPlainHandSelection()` n'a rien à lire et le pas n'a pas de nombre
+        // à porter — il en défausse UNE, celle-là ({@see EffectStep} `#designee-ou-choisie`).
+        $boundDiscard = $bound !== null && $effect->choosesFromHand();
+        $handChoice = !$boundDiscard && $effect->choosesFromHand()
+            && $this->assertPlainHandSelection($node, $effectId);
 
         // 436.1 / 436.3.a — combien de cartes on regarde, la même consommation par effet que
         // `attachTo`, `resource` ou `toZone` : le nœud porte la réponse dans DEUX champs selon la
@@ -6375,7 +6512,13 @@ final readonly class RiftboundEffectCompiler
 
         // 424.3 — la meme consommation, pour le seul autre effet dont le NOMBRE vive dans la cible :
         // « *Reveal N cards from the top of your Main Deck* » (`#combien-de-cartes-revelees`).
-        $revealed = $effect === ExecutableEffect::Reveal ? $this->revealCount($node, $effectId) : null;
+        $revealed = $effect === ExecutableEffect::Reveal
+            ? $this->revealCount($node, $effectId, $bindings, $steps)
+            : null;
+
+        // 424.3.a — une main révélée n'a AUCUN nombre (`#une-main-revelee`), donc le pas n'en porte
+        // pas et le `?? $this->amount()` plus bas ne doit pas retomber sur `reveal.amount:null`.
+        $revealsAHand = $effect === ExecutableEffect::Reveal && ($node['fromZone'] ?? null) !== null;
 
         // 429.1 — `resource`/`domain` sont CONSOMMÉS ici pour ce seul effet, la même discipline
         // que `target`/`attachTo` : un nœud qui ne credite rien ne porte ni l'un ni l'autre, et
@@ -6466,6 +6609,12 @@ final readonly class RiftboundEffectCompiler
                 continue;
             }
 
+            // 424.3.a — `revealsAHand()` vient de lire `fromZone` ET `source` pour ce seul effet
+            // (`#une-main-revelee`) : la même discipline que `toZone`/`fromZone` pour un Move.
+            if (($field === 'fromZone' || $field === 'source') && $revealsAHand) {
+                continue;
+            }
+
             // 419.3.b / 356.1.b — les QUATRE champs qu'un `play` porte et que `PlayEffectShape::read()`
             // vient de consommer : d'où la carte part (419.1.a), où elle entre (355.2.a), quel coût
             // de base est ignoré (356.1.b) et quelle remise s'applique (356.4.a). La même discipline
@@ -6489,7 +6638,7 @@ final readonly class RiftboundEffectCompiler
 
         return new EffectStep(
             $effect,
-            $revealed ?? $predicted ?? $this->amount($node, $effect),
+            $revealsAHand || $boundDiscard ? null : ($revealed ?? $predicted ?? $this->amount($node, $effect)),
             requirement: $requirement,
             boundToStep: $bound,
             onSource: $onSource,
@@ -6633,18 +6782,17 @@ final readonly class RiftboundEffectCompiler
      * reste le dessus du deck et se relit.
      *
      * @param array<string, mixed> $node
+     * @param array<string, int>   $bindings
+     * @param list<EffectStep>     $steps
      *
      * @throws EffectNotCompilable
      */
-    private function revealCount(array $node, string $effectId): int
+    private function revealCount(array $node, string $effectId, array $bindings, array $steps): ?int
     {
         $from = $node['fromZone'] ?? null;
 
         if ($from !== null) {
-            // 108.7 — la main d'EN FACE est une zone privée dont ce moteur ne sait rien montrer.
-            $zoneId = is_array($from) && is_string($from['zoneId'] ?? null) ? $from['zoneId'] : 'malformed';
-
-            throw new EffectNotCompilable(EffectCompilationRefusal::UnsupportedField, $effectId . '.from:' . $zoneId);
+            return $this->revealsAHand($node, $from, $effectId, $bindings, $steps);
         }
 
         $target = $node['target'] ?? null;
@@ -6709,6 +6857,84 @@ final readonly class RiftboundEffectCompiler
         }
 
         return $quantity['amount'];
+    }
+
+    /**
+     * <a id="une-main-revelee"></a>
+     * **424.3.a — révéler la MAIN d'un joueur désigné, et non N cartes d'un deck.**
+     *
+     * ```
+     * 424.3.a. … "Choose an opponent and reveal your hand. That player picks a card in your
+     *          hand…" When instructed to reveal their hand, that player reveals the cards
+     *          currently in their hand.
+     * 424.1.a.2. Cards remain in the zone they are being Revealed from.
+     * ```
+     *
+     * **Rend `null`, et `null` n'est pas zéro** : le nombre n'est écrit nulle part parce que la
+     * règle ne le demande pas — on présente la main *courante*, quelle qu'elle soit. C'est le seul
+     * `reveal` du corpus dont la quantité ne soit pas une constante, et le pas la porte donc en
+     * ABSENCE, que {@see \App\Plugin\Riftbound\Game\Effect\EffectExecutor::reveal()} lit
+     * comme « la main » — la stance de `.agent/routing.md`, « *une ABSENCE et un VIDE ne disent pas
+     * la même chose* ».
+     *
+     * **QUI révèle est lu ailleurs** : `source` nomme le joueur désigné, et `actingSeatStep()` en
+     * fait le siège responsable de l'action (411.1). Ce lecteur ne vérifie que la ZONE, et il exige
+     * que son propriétaire soit **le même** que celui du `source` — deux liaisons différentes
+     * feraient révéler la main de l'un au nom de l'autre.
+     *
+     * **Tout le reste garde son refus par son nom** : une autre zone (`reveal.from:{zone}`), un
+     * propriétaire qui n'est pas une liaison vers un joueur (`reveal.from:hand:owner:{role}` —
+     * `chosen_opponent` y tombe), et une cible posée à côté (`reveal.from:hand:target`), qui dirait
+     * le nombre deux fois.
+     *
+     * @param array<string, mixed> $node
+     * @param array<string, int>   $bindings
+     * @param list<EffectStep>     $steps
+     *
+     * @throws EffectNotCompilable
+     */
+    private function revealsAHand(array $node, mixed $from, string $effectId, array $bindings, array $steps): null
+    {
+        $zoneId = is_array($from) && is_string($from['zoneId'] ?? null) ? $from['zoneId'] : 'malformed';
+
+        if ($zoneId !== ZoneId::Hand->value) {
+            throw new EffectNotCompilable(EffectCompilationRefusal::UnsupportedField, $effectId . '.from:' . $zoneId);
+        }
+
+        $owner = is_array($from) && is_array($from['owner'] ?? null) ? $from['owner'] : [];
+        $binding = $this->referencedBinding($owner, 'target_binding');
+        $rank = $binding === null ? null : ($bindings[$binding] ?? null);
+
+        $designation = $rank === null ? null : ($steps[$rank] ?? null);
+
+        if ($designation === null || !($designation->requirement?->isPlayer() ?? false)) {
+            $role = is_string($owner['role'] ?? null) ? $owner['role'] : 'malformed';
+
+            throw new EffectNotCompilable(
+                EffectCompilationRefusal::UnsupportedField,
+                $effectId . '.from:hand:owner:' . $role,
+            );
+        }
+
+        // 411.1 — la main révélée est celle du joueur qui révèle. Les deux champs nomment la même
+        // liaison sur les six nœuds du corpus, et un désaccord serait un artefact dont on ne peut
+        // rien faire plutôt qu'une carte à instruire.
+        if ($this->referencedBinding($node['source'] ?? null, 'target_binding') !== $binding) {
+            throw new EffectNotCompilable(
+                EffectCompilationRefusal::UnsupportedField,
+                $effectId . '.from:hand:source',
+            );
+        }
+
+        if (($node['target'] ?? null) !== null || ($node['amount'] ?? null) !== null) {
+            // 424.3.a ne compte rien : une quantité posée à côté dirait le nombre d'une main.
+            throw new EffectNotCompilable(
+                EffectCompilationRefusal::UnsupportedField,
+                $effectId . '.from:hand:target',
+            );
+        }
+
+        return null;
     }
 
     /**
@@ -7449,6 +7675,7 @@ final readonly class RiftboundEffectCompiler
         bool $each = false,
         bool $onChain = false,
         ?TargetZone $zone = null,
+        ?TargetController $zoneOwner = null,
     ): TargetRequirement {
         // 818.1.b.1 — la cible d'un `attach` se lit dans `attachTo` et non dans `target`
         // (`ExecutableEffect` `#deux-selecteurs`). Le champ est un PARAMÈTRE et non une question
@@ -7497,9 +7724,16 @@ final readonly class RiftboundEffectCompiler
             return new TargetRequirement([], playerRole: $playerRole);
         }
 
-        $types = $this->targetTypes($target, $effectId, $zone !== null);
+        // 424.3.a — dans une main révélée, la ZONE est la population et « *a card* » n'a aucune
+        // classification à nommer ({@see TargetRequirement} `#une-main-est-une-population`). Partout
+        // ailleurs une absence de type reste un trou de grammaire, refusé par son nom.
+        $types = $this->targetTypes($target, $effectId, $zone !== null, $zoneOwner !== null);
         $controller = $this->targetController($target, $effectId);
-        $atBattlefield = $this->targetIsAtABattlefield($target, $effectId);
+        // 355.9.a.1 — « *at a battlefield* » borne une population du **Board**, et une cible en zone
+        // hors Board n'en a aucune : la zone a déjà été lue et CONSOMMÉE par l'appelant
+        // (`#la-main-revelee`), donc la relire ici refuserait sur `:zone:hand` ce qui vient d'être
+        // accepté. Aucun nœud à zone hors Board du corpus n'écrit de battlefield.
+        $atBattlefield = $zone === null && $this->targetIsAtABattlefield($target, $effectId);
 
         // 355.10.b contre 355.10.d — voir `#each-sans-zone`. Lu APRÈS le filtre, pour que la carte
         // dont la description est illisible ET le lieu ambigu soit refusée sur le motif le plus
@@ -7520,6 +7754,8 @@ final readonly class RiftboundEffectCompiler
             state: $this->targetState($target, $effectId),
             zone: $zone,
             costBound: $zone === null ? null : $this->targetCostBound($target, $effectId),
+            // 424.3.a — à QUI est la zone, quand ce n'est pas au choisisseur (`#la-main-revelee`).
+            zoneOwner: $zoneOwner,
         );
     }
 
@@ -7821,12 +8057,17 @@ final readonly class RiftboundEffectCompiler
      *
      * @param array<string, mixed> $target
      *
-     * @return non-empty-list<string>
+     * @return list<string> non vide, SAUF pour la main révélée de la 424.3.a, où la zone est déjà
+     *                       la population ({@see TargetRequirement} `#une-main-est-une-population`)
      *
      * @throws EffectNotCompilable
      */
-    private function targetTypes(array $target, string $effectId, bool $allowCostBound = false): array
-    {
+    private function targetTypes(
+        array $target,
+        string $effectId,
+        bool $allowCostBound = false,
+        bool $allowAnyCard = false,
+    ): array {
         $filter = is_array($target['filter'] ?? null) ? $target['filter'] : [];
 
         foreach ($filter as $field => $value) {
@@ -7855,7 +8096,7 @@ final readonly class RiftboundEffectCompiler
 
         $types = array_values(array_map(strval(...), is_array($filter['cardTypeIds'] ?? null) ? $filter['cardTypeIds'] : []));
 
-        if ($types === []) {
+        if ($types === [] && !$allowAnyCard) {
             // Sans type, la clause ne dit pas *quoi* viser — `Frigid Touch` le dirait par un
             // `reference`, déjà refusé plus haut, donc ce qui reste ici est un trou de grammaire.
             throw new EffectNotCompilable(EffectCompilationRefusal::TargetingEffect, $effectId . ':filter:no_type');

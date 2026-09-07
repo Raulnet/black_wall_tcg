@@ -14,6 +14,7 @@ use App\Plugin\Riftbound\Game\Layers\PermissionRestrictions;
 use App\Plugin\Riftbound\Game\Layers\PrintedCharacteristics;
 use App\Plugin\Riftbound\Game\Play\DeflectBudget;
 use App\Plugin\Riftbound\Game\Play\PlayerTarget;
+use App\Plugin\Riftbound\Game\Play\TargetController;
 use App\Plugin\Riftbound\Game\Play\TargetRequirement;
 use App\Plugin\Riftbound\Game\Play\TargetZone;
 use App\Plugin\Riftbound\Game\ZoneId;
@@ -342,7 +343,7 @@ final readonly class RiftboundTargetView implements AffectedObjects
         // ({@see TargetZone} `#pourquoi-ici`). La zone est celle du CHOISISSEUR (740.1.a), et
         // c'est la seule raison pour laquelle cette méthode reçoit son siège.
         if ($requirement->zone !== null) {
-            return $this->inTheZone($board, $requirement->zone, $chooserIndex);
+            return $this->inTheZone($board, $requirement->zone, $chooserIndex, $requirement->zoneOwner);
         }
 
         if (!$requirement->atBattlefield) {
@@ -397,9 +398,19 @@ final readonly class RiftboundTargetView implements AffectedObjects
      *
      * @return list<array{0: CardInstance, 1: string}>
      */
-    private function inTheZone(Boardgame $board, TargetZone $zone, int $chooserIndex): array
-    {
-        $player = $board->player($chooserIndex);
+    private function inTheZone(
+        Boardgame $board,
+        TargetZone $zone,
+        int $chooserIndex,
+        ?TargetController $owner = null,
+    ): array {
+        // 424.3.a — À QUI est cette zone. Le choisisseur par défaut (740.1.a) ; le siège d'en face
+        // quand une révélation vient de rendre sa main publique pour la durée de la résolution
+        // ({@see TargetZone} `#le-controleur`). La résolution du siège est celle de
+        // `TargetController` lu sur une candidate, à l'envers : ici c'est la ZONE qu'on situe.
+        $ownerIndex = $owner === TargetController::Enemy ? 1 - $chooserIndex : $chooserIndex;
+
+        $player = $board->player($ownerIndex);
 
         $cards = match ($zone) {
             TargetZone::Trash => $player->trash->cards(),
@@ -411,7 +422,7 @@ final readonly class RiftboundTargetView implements AffectedObjects
                 TargetZone::Trash => ZoneId::Trash,
                 TargetZone::Hand => ZoneId::Hand,
             },
-            $chooserIndex,
+            $ownerIndex,
         );
 
         $candidates = [];

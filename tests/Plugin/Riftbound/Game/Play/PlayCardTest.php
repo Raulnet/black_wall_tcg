@@ -1394,6 +1394,9 @@ final class PlayCardTest extends TestCase
                 new LayersResolver($this->playedCards()),
                 // 427 (task-94) — le Bannissement, la seizième Game Action.
                 new Banish(new ZoneTransfer()),
+                // 422.1 (task-99) — la défausse, dix-septième collaborateur : la 424.3.a lui donne une
+                // forme qui ne demande rien, celle d'une carte DÉSIGNÉE dans une main révélée.
+                new Discard(new ZoneTransfer()),
             ),
             // 359.3.d / 425.1.a.1 — le site unique de la sortie de Chain (`LeaveChain`).
             new LeaveChain(),

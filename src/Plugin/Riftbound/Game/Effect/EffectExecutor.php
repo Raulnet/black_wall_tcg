@@ -13,6 +13,7 @@ use App\Plugin\Riftbound\Game\Action\Burn;
 use App\Plugin\Riftbound\Game\Action\Channel;
 use App\Plugin\Riftbound\Game\Action\Counter;
 use App\Plugin\Riftbound\Game\Action\CreateToken;
+use App\Plugin\Riftbound\Game\Action\Discard;
 use App\Plugin\Riftbound\Game\Action\Empower;
 use App\Plugin\Riftbound\Game\Action\Kill;
 use App\Plugin\Riftbound\Game\Action\Ready;
@@ -201,6 +202,11 @@ final readonly class EffectExecutor
         // l'une des deux voisines, donc elle a son point de passage à elle
         // ({@see Banish} `#pas-un-kill`).
         private Banish $banish,
+        // 422.1 — la défausse, et le DIX-SEPTIÈME collaborateur. Elle entre parce que la 424.3.a
+        // lui donne une seconde forme, celle qui ne demande rien : « *Choose a card from it, and
+        // they discard that card* » désigne à l'étape 2 (355.5), donc le geste s'exécute dans cette
+        // boucle comme n'importe quelle autre Game Action ({@see EffectStep} `#designee-ou-choisie`).
+        private Discard $discard,
     ) {
     }
 
@@ -279,7 +285,10 @@ final readonly class EffectExecutor
             // (`RiftboundEffectCompiler` `#la-troisieme-forme`). Un prédicat sur `ExecutableEffect`
             // aurait donc répondu pour les deux, et fait s'arrêter un « *move it to its
             // controller's base* » qui ne demande rien à personne.
-            if ($step->effect->choosesFromHand()
+            // 424.3.a — le prédicat est lu sur le PAS et non sur l'effet : un `discard` LIÉ agit
+            // sur une carte désignée à l'étape 2, donc il n'a rien à demander
+            // ({@see EffectStep} `#designee-ou-choisie`).
+            if ($step->choosesFromHand()
                 || $step->effect->looksAtTheTopOfTheDeck()
                 || $step->choosesLocation
             ) {
@@ -675,9 +684,12 @@ final readonly class EffectExecutor
             // geste est fait par la réponse (`PlayCard::discard()`), une carte à la fois. Un
             // appelant interne qui passerait un pas de défausse ici défausserait une carte que
             // personne n'a désignée — exactement le choix pré-fait que la 422.1.a interdit.
-            ExecutableEffect::Discard => throw new \LogicException(
-                'Rule 422.1.a: a Discard instruction is answered by its controller, never executed here.',
-            ),
+            // 424.3.a — la SECONDE forme, et la seule qui arrive ici : « *Choose a card from it,
+            // and they discard that card* ». La carte a été désignée à l'étape 2 (355.5, 355.12),
+            // donc rien n'est demandé et le geste s'exécute comme n'importe quel autre. Le siège est
+            // celui qui ACCOMPLIT l'action (411.1) — le propriétaire de la main, pas le contrôleur
+            // de la résolution ({@see EffectStep} `#designee-ou-choisie`).
+            ExecutableEffect::Discard => $this->discardChosen($game, $seatIndex, $step, $chosen),
 
             // 419.3 — **inatteignable, et bruyant plutôt que muet**, la stance du `Predict` et du
             // `Discard` ci-dessus : `execute()` s'arrête AVANT ce pas (`#jouer-sarrete-aussi`), et
@@ -757,6 +769,12 @@ final readonly class EffectExecutor
      */
     private function reveal(Boardgame $game, int $seatIndex, EffectStep $step): void
     {
+        if ($step->amount === null) {
+            $this->revealHand($game, $seatIndex);
+
+            return;
+        }
+
         $deck = $game->player($seatIndex)->mainDeck->cards();
         $revealed = array_reverse(array_slice($deck, -max(1, (int) $step->amount)));
 
@@ -772,6 +790,69 @@ final readonly class EffectExecutor
             null,
             array_map(static fn (CardInstance $card): string => $card->instanceId, $revealed),
         ));
+    }
+
+    /**
+     * <a id="une-main-presentee"></a>
+     * **424.3.a — présenter la main COURANTE d'un joueur, et rien d'autre.**
+     *
+     * ```
+     * 424.3.a. … When instructed to reveal their hand, that player reveals the cards currently in
+     *          their hand.
+     * ```
+     *
+     * Le siège reçu est celui qui ACCOMPLIT l'action (411.1) — le joueur désigné, que
+     * `perform()` a résolu depuis `actorStep` —, donc la main lue est bien la sienne et non celle
+     * du contrôleur de la résolution.
+     *
+     * **Une main vide ne crie pas**, la stance du deck vide juste au-dessus : un événement dont les
+     * participants seraient vides dirait qu'une révélation a eu lieu là où rien n'a été présenté.
+     * C'est un cas réel et non théorique — une main peut être vide au tour où le sort résout, et la
+     * carte reste jouable (424.1.b ne demande rien d'autre que de montrer).
+     *
+     * **Rien n'est stocké** (424.1.a.2, 424.1.b) : les cartes restent dans la main, et ce que le
+     * pas suivant désigne se relit de cette même main (`RiftboundTargetView::inTheZone()`).
+     */
+    private function revealHand(Boardgame $game, int $seatIndex): void
+    {
+        $hand = $game->player($seatIndex)->hand->cards();
+
+        if ($hand === []) {
+            return;
+        }
+
+        $game->emit(new EmittedEvent(
+            GameEvent::Reveal,
+            $seatIndex,
+            null,
+            array_map(static fn (CardInstance $card): string => $card->instanceId, $hand),
+        ));
+    }
+
+    /**
+     * <a id="defausser-une-carte-designee"></a>
+     * **422.1 / 424.3.a — défausser la carte qu'un pas ANTÉRIEUR a désignée.**
+     *
+     * La seule forme de `discard` que cette boucle exécute ({@see EffectStep} `#designee-ou-choisie`) :
+     * l'autre s'arrête et se répond une carte à la fois. Le siège est celui qui accomplit l'action
+     * (411.1), c'est-à-dire le propriétaire de la main.
+     *
+     * **Une désignation morte est IGNORÉE** (359.3.e.6, 359.3.e.14.a) et une carte qui a quitté la
+     * main aussi : `Discard::fromHand()` lève sur une carte absente, ce qui serait juste pour un
+     * joueur qui désigne ce qu'il ne tient pas et faux ici — rien ne s'est produit entre la
+     * désignation et ce rang que le contrôleur ait décidé, la 340.1 interdisant qu'autre chose
+     * arrive pendant la résolution. Le contrôle est donc posé avant l'appel, la stance de
+     * `#ignorees`.
+     */
+    private function discardChosen(Boardgame $game, int $seatIndex, EffectStep $step, ?string $chosen): void
+    {
+        $instanceId = $step->targetInstanceId ?? $chosen;
+
+        if ($instanceId === null || $game->player($seatIndex)->hand->find($instanceId) === null) {
+            return;
+        }
+
+        $this->discard->fromHand($game, $seatIndex, $instanceId);
     }
 
     /**

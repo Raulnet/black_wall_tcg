@@ -13,6 +13,7 @@ use App\Plugin\Riftbound\Game\Action\BurnOut;
 use App\Plugin\Riftbound\Game\Action\Channel;
 use App\Plugin\Riftbound\Game\Action\Counter;
 use App\Plugin\Riftbound\Game\Action\CreateToken;
+use App\Plugin\Riftbound\Game\Action\Discard;
 use App\Plugin\Riftbound\Game\Action\Draw;
 use App\Plugin\Riftbound\Game\Action\Empower;
 use App\Plugin\Riftbound\Game\Action\Kill;
@@ -33,6 +34,7 @@ use App\Plugin\Riftbound\Game\Effect\AffectedObjects;
 use App\Plugin\Riftbound\Game\Effect\CompiledEffect;
 use App\Plugin\Riftbound\Game\Effect\ConditionalInstruction;
 use App\Plugin\Riftbound\Game\Effect\CostGatedInstruction;
+use App\Plugin\Riftbound\Game\Effect\DesignationInstruction;
 use App\Plugin\Riftbound\Game\Effect\EffectExecutor;
 use App\Plugin\Riftbound\Game\Effect\EffectStep;
 use App\Plugin\Riftbound\Game\Effect\ExecutableEffect;
@@ -50,7 +52,11 @@ use App\Plugin\Riftbound\Game\Play\ActivationCosts;
 use App\Plugin\Riftbound\Game\Play\CardCost;
 use App\Plugin\Riftbound\Game\Play\EntryStateResolver;
 use App\Plugin\Riftbound\Game\Play\PlayDestinations;
+use App\Plugin\Riftbound\Game\Play\PlayerTarget;
+use App\Plugin\Riftbound\Game\Play\TargetController;
+use App\Plugin\Riftbound\Game\Play\TargetPlayerRole;
 use App\Plugin\Riftbound\Game\Play\TargetRequirement;
+use App\Plugin\Riftbound\Game\Play\TargetZone;
 use App\Plugin\Riftbound\Game\Trigger\GameEvent;
 use App\Plugin\Riftbound\Game\ZoneId;
 use App\Tests\Plugin\Riftbound\Game\Effect\Condition\AlwaysAnswers;
@@ -221,6 +227,106 @@ final class EffectExecutorTest extends TestCase
         ]));
 
         self::assertSame([], $game->drainEvents(), 'rien à présenter, rien à crier');
+    }
+
+    /**
+     * <a id="une-main-revelee"></a>
+     * **424.3.a — la MAIN d'un joueur désigné se présente en entier, et rien n'en bouge** (task-99).
+     *
+     * ```
+     * 424.3.a. … When instructed to reveal their hand, that player reveals the cards currently in
+     *          their hand.
+     * ```
+     *
+     * Deux choses que ce test tient, et qui font toute la différence avec le Reveal voisin :
+     *
+     * - le siège dont la main est présentée est celui qui **accomplit** l'action (411.1), résolu
+     *   depuis `actorStep` — pas le contrôleur de la résolution ;
+     * - le pas ne porte **aucun nombre** : c'est ce qui le distingue de « *Reveal 2 cards from the
+     *   top* » ({@see \App\Plugin\Riftbound\Game\Effect\EffectStep} `#deux-formes-un-nombre`).
+     */
+    public function test_a_designated_seats_whole_hand_is_revealed_and_nothing_moves(): void
+    {
+        $game = $this->board();
+        $this->stock($game, 1, ZoneId::Hand, 3);
+
+        $before = $game->player(1)->hand->cards();
+
+        $this->executor()->execute($game, 0, new CompiledEffect([
+            new EffectStep(new DesignationInstruction(), requirement: new TargetRequirement(
+                [],
+                playerRole: TargetPlayerRole::Opponent,
+            )),
+            new EffectStep(ExecutableEffect::Reveal, actorStep: 0),
+        ]), [0 => PlayerTarget::of(1)]);
+
+        self::assertSame($before, $game->player(1)->hand->cards(), 'rule 424.1.a.2 : rien ne bouge');
+
+        $events = $game->drainEvents();
+        self::assertCount(1, $events, 'rule 424.3 : UNE action, donc UN événement');
+        self::assertSame(GameEvent::Reveal, $events[0]->event);
+        self::assertSame(1, $events[0]->seatIndex, 'rule 411.1 : le joueur DÉSIGNÉ révèle');
+        self::assertSame(
+            array_map(static fn ($card): string => $card->instanceId, $before),
+            $events[0]->participantInstanceIds,
+            'la main entière',
+        );
+    }
+
+    /**
+     * **Une main VIDE ne crie pas**, la stance du deck vide : rien n'a été présenté.
+     */
+    public function test_revealing_an_empty_hand_shouts_nothing(): void
+    {
+        $game = $this->board();
+
+        $this->executor()->execute($game, 0, new CompiledEffect([
+            new EffectStep(new DesignationInstruction(), requirement: new TargetRequirement(
+                [],
+                playerRole: TargetPlayerRole::Opponent,
+            )),
+            new EffectStep(ExecutableEffect::Reveal, actorStep: 0),
+        ]), [0 => PlayerTarget::of(1)]);
+
+        self::assertSame([], $game->drainEvents(), 'rien à présenter, rien à crier');
+    }
+
+    /**
+     * **424.3.a — « *and they discard that card* » : la carte DÉSIGNÉE part, et c'est SON
+     * propriétaire qui la défausse** (411.1).
+     *
+     * La seule forme de `discard` que la boucle exécute : l'autre s'arrête et se répond une carte à
+     * la fois ({@see \App\Plugin\Riftbound\Game\Effect\EffectStep} `#designee-ou-choisie`).
+     * Ce que le test regarde est **quelle** carte part — celle du rang lié, jamais la première de
+     * la main.
+     */
+    public function test_a_card_designated_in_a_revealed_hand_is_discarded_by_its_owner(): void
+    {
+        $game = $this->board();
+        $this->stock($game, 1, ZoneId::Hand, 3);
+
+        $hand = $game->player(1)->hand->cards();
+        $chosen = $hand[1];
+
+        $this->executor()->execute($game, 0, new CompiledEffect([
+            new EffectStep(new DesignationInstruction(), requirement: new TargetRequirement(
+                [],
+                playerRole: TargetPlayerRole::Opponent,
+            )),
+            new EffectStep(new DesignationInstruction(), requirement: new TargetRequirement(
+                [],
+                zone: TargetZone::Hand,
+                zoneOwner: TargetController::Enemy,
+            )),
+            new EffectStep(ExecutableEffect::Discard, boundToStep: 1, actorStep: 0),
+        ]), [0 => PlayerTarget::of(1), 1 => $chosen->instanceId]);
+
+        self::assertCount(2, $game->player(1)->hand->cards(), 'une carte est partie');
+        self::assertNull($game->player(1)->hand->find($chosen->instanceId), 'celle qui a été désignée');
+        self::assertNotNull(
+            $game->player($chosen->ownerIndex())->trash->find($chosen->instanceId),
+            'rule 127.1 : au Trash de son propriétaire',
+        );
     }
 
     /**
@@ -1299,6 +1405,9 @@ final class EffectExecutorTest extends TestCase
             new LayersResolver($might ?? new DeclaredCharacteristics()),
             // 427 (task-94) — le Bannissement, la seizième Game Action.
             new Banish(new ZoneTransfer()),
+            // 422.1 (task-99) — la défausse, dix-septième collaborateur : la 424.3.a lui donne une
+            // forme qui ne demande rien, celle d'une carte DÉSIGNÉE dans une main révélée.
+            new Discard(new ZoneTransfer()),
         );
     }
 
@@ -1552,6 +1661,8 @@ final class EffectExecutorTest extends TestCase
             ZoneId::MainDeck => $game->player($seat)->mainDeck,
             ZoneId::RuneDeck => $game->player($seat)->runeDeck,
             ZoneId::Trash => $game->player($seat)->trash,
+            // 424.3.a (task-99) — la main d'un siège, pour la révélation et la carte qu'on y désigne.
+            ZoneId::Hand => $game->player($seat)->hand,
             default => throw new \LogicException('zone non gérée par ce test'),
         };
 

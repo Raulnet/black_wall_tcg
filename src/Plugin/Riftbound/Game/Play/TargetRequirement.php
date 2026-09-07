@@ -137,6 +137,14 @@ final readonly class TargetRequirement
      *                                          C'est le seul champ EXCLUSIF de cette classe : posé,
      *                                          `cardTypeIds` est vide et tous les autres critères
      *                                          sont nuls, ce que le constructeur vérifie
+     * @param TargetController|null $zoneOwner 424.3.a — À QUI est la zone hors Board que `$zone`
+     *                                         nomme. `null` veut dire « celle du choisisseur »
+     *                                         (740.1.a), ce que {@see TargetZone} `#le-controleur`
+     *                                         décrivait comme la seule lecture possible ; posé, il
+     *                                         nomme le siège d'en face — la main qu'une révélation
+     *                                         vient de rendre publique pour la durée de la
+     *                                         résolution (424.1.a.3). Il n'a de sens qu'AVEC une
+     *                                         zone, ce que le constructeur vérifie
      */
     public function __construct(
         public array $cardTypeIds,
@@ -149,7 +157,15 @@ final readonly class TargetRequirement
         public ?TargetZone $zone = null,
         public ?TargetCostBound $costBound = null,
         public ?TargetPlayerRole $playerRole = null,
+        public ?TargetController $zoneOwner = null,
     ) {
+        if ($zoneOwner !== null && $zone === null) {
+            // 355.9.a — un propriétaire de zone sans zone ne dit rien : la population balayée est
+            // celle du Board, dont le propriétaire est déjà porté par `controller`. Deux champs
+            // qui diraient la même chose au même moment finiraient par se contredire.
+            throw new \LogicException('Rule 355.9.a: a zone owner without a zone names nothing.');
+        }
+
         if ($playerRole !== null) {
             // 355.9.a range les cibles en familles, et « *a player* » n'est pas « *a permanent … on
             // the board* » : un joueur n'a ni classification, ni Location, ni tag, ni état, ni coût
@@ -172,9 +188,16 @@ final readonly class TargetRequirement
             throw new \LogicException('Rule 355.9.a: a target is sought on the Chain or in a zone, never both.');
         }
 
-        if ($cardTypeIds === []) {
+        if ($cardTypeIds === [] && $zoneOwner === null) {
             // Une cible sans type acceptable ne peut jamais être satisfaite, donc la carte ne
             // serait jamais jouable — un refus de compilation est la réponse, pas un objet vide.
+            //
+            // <a id="une-main-est-une-population"></a>
+            // **L'EXCEPTION est la main révélée de la 424.3.a**, et elle est de règle et non de
+            // tolérance : « *Choose a card from it* » ne nomme aucune classification parce que la
+            // ZONE est déjà la population — c'est la famille « *a card in a zone other than the
+            // Board* » de la 355.9.a, où le type borne ce que la zone ne borne pas. Sur le Board
+            // l'absence de type est un trou de grammaire ; ici c'est ce que la carte imprime.
             throw new \LogicException('Rule 355.9.a: a target requirement must name at least one card type.');
         }
     }
@@ -196,6 +219,13 @@ final readonly class TargetRequirement
     /** Cette classification est-elle l'une de celles que la clause accepte ? */
     public function admitsType(string $cardTypeId): bool
     {
+        // 424.3.a — une liste vide n'existe qu'avec un `zoneOwner`, et elle dit « n'importe quelle
+        // carte de cette zone » (`#une-main-est-une-population`). Le constructeur est seul à
+        // garantir que les deux voyagent ensemble, donc ce `true` n'est jamais rendu ailleurs.
+        if ($this->cardTypeIds === []) {
+            return true;
+        }
+
         return in_array($cardTypeId, $this->cardTypeIds, true);
     }
 

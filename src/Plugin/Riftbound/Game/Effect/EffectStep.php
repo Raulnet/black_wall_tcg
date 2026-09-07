@@ -296,6 +296,59 @@ final readonly class EffectStep
     }
 
     /**
+     * <a id="designee-ou-choisie"></a>
+     * **422.1.a — ce pas fait-il CHOISIR une carte dans une main, ou agit-il sur une carte déjà
+     * désignée ?**
+     *
+     * Le discriminant vit sur le PAS et non sur l'effet, exactement comme `$choosesLocation` pour
+     * un Move (`EffectExecutor::execute()` `#suspendre`) et pour la même raison : `discard` a deux
+     * formes, et l'effet répond pour les deux.
+     *
+     * | Forme | Ce que le pas porte | Ce qui se passe |
+     * |---|---|---|
+     * | « *Discard 2* » | un `amount`, aucune liaison | la résolution s'ARRÊTE, le contrôleur désigne |
+     * | « *… and they discard that card* » (424.3.a) | un `boundToStep` | la carte a été **désignée à l'étape 2** (355.5), donc il n'y a rien à demander |
+     *
+     * Lire l'effet seul aurait fait s'arrêter la seconde forme sur une question dont la réponse
+     * était déjà figée — c'est-à-dire redemander au contrôleur ce que la 355.15 a verrouillé.
+     */
+    /**
+     * <a id="deux-formes-un-nombre"></a>
+     * **Ce pas doit-il porter un NOMBRE ?** — la question de {@see ExecutableEffect::needsAmount()},
+     * posée au PAS parce que deux effets ont une seconde forme où la règle n'en écrit aucun.
+     *
+     * | Effet | La forme qui compte | La forme qui ne compte pas |
+     * |---|---|---|
+     * | `reveal` (424) | « *Reveal 2 cards from the top …* » (424.4.a) | « *reveal your hand* » (424.3.a) — on présente ce qu'on a |
+     * | `discard` (422) | « *Discard 2* » (422.5) | « *they discard that card* » (424.3.a) — une carte, désignée |
+     *
+     * Les deux secondes formes viennent de la MÊME règle, et c'est ce qui rend ce prédicat petit :
+     * la 424.3.a décrit une main entière puis une carte, c'est-à-dire les deux endroits d'un même
+     * texte où un nombre serait un fait fabriqué. Le discriminant est ce que le pas porte déjà —
+     * le siège qui accomplit (411.1) pour l'un, la liaison (355.15) pour l'autre —, jamais un champ
+     * de plus.
+     */
+    public function needsAmount(): bool
+    {
+        if (!$this->effect instanceof ExecutableEffect) {
+            return false;
+        }
+
+        return match (true) {
+            $this->effect === ExecutableEffect::Reveal && $this->actorStep !== null => false,
+            $this->effect === ExecutableEffect::Discard && $this->boundToStep !== null => false,
+            default => $this->effect->needsAmount(),
+        };
+    }
+
+    public function choosesFromHand(): bool
+    {
+        return $this->boundToStep === null
+            && $this->effect instanceof ExecutableEffect
+            && $this->effect->choosesFromHand();
+    }
+
+    /**
      * <a id="le-then-dune-porte"></a>
      * **Le pas qui JOUE, qu'il soit celui-ci ou le `then` d'une porte de coût**, ou `null`.
      *
@@ -463,7 +516,16 @@ final readonly class EffectStep
             ));
         }
 
-        if (!$this->effect->needsTarget() && $named !== 0) {
+        // 424.3.a — l'EXCEPTION, et elle est de règle : un `discard` ne cible pas (355.9), et
+        // « *they discard that card* » nomme quand même l'objet — celui qu'un pas antérieur a
+        // désigné (355.15). C'est une LIAISON et jamais une cible, donc elle n'ouvre aucune
+        // question de la 355.8 ({@see EffectStep} `#designee-ou-choisie`).
+        $namesAnAntecedent = $this->effect instanceof ExecutableEffect
+            && $this->effect->choosesFromHand()
+            && $named === 1
+            && $this->boundToStep !== null;
+
+        if (!$this->effect->needsTarget() && $named !== 0 && !$namesAnAntecedent) {
             throw new \LogicException(sprintf(
                 'Rule %s: effect "%s" takes no target, yet one was given.',
                 $this->effect->rule(),
@@ -471,7 +533,7 @@ final readonly class EffectStep
             ));
         }
 
-        if ($this->effect->needsAmount() && $this->amount === null) {
+        if ($this->needsAmount() && $this->amount === null) {
             throw new \LogicException(sprintf(
                 'Rule %s: effect "%s" needs an amount and none was given.',
                 $this->effect->rule(),

@@ -25,12 +25,13 @@ namespace App\Plugin\Riftbound\Game\Play;
  * résolution (355.12).
  *
  * <a id="le-controleur"></a>
- * ## Toujours celle du CHOISISSEUR, jamais une zone nommée d'un autre siège
+ * ## Celle du CHOISISSEUR par défaut, celle d'un autre siège quand une RÉVÉLATION l'a ouverte
  *
  * Les deux valeurs sont lues relativement au contrôleur de l'item (740.1.a), comme
- * {@see TargetController} : le corpus n'écrit que « *from your trash* » et « *from hand* », et un
- * « *from an opponent's hand* » serait une forme que le compilateur refuse par son nom plutôt
- * qu'une valeur de plus posée d'avance.
+ * {@see TargetController} — sauf quand {@see TargetRequirement::$zoneOwner} nomme l'autre siège,
+ * ce que la 424.3.a est seule à autoriser : « *reveal your hand. That player picks a card in your
+ * hand* ». Sans cette révélation, la main d'en face reste de l'Information Privée (108.7) et une
+ * clause qui y désignerait quoi que ce soit demanderait de voir ce qu'on n'a pas le droit de voir.
  *
  * <a id="linformation"></a>
  * ## Les deux zones n'ont PAS le même statut d'information, et ça se voit dans la projection

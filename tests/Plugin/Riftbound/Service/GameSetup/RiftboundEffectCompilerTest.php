@@ -30,6 +30,7 @@ use App\Plugin\Riftbound\Game\Play\PlayLocation;
 use App\Plugin\Riftbound\Game\Play\TargetController;
 use App\Plugin\Riftbound\Game\Play\TargetState;
 use App\Plugin\Riftbound\Game\Play\TargetTag;
+use App\Plugin\Riftbound\Game\Play\TargetZone;
 use App\Plugin\Riftbound\Game\Trigger\EventProducer;
 use App\Plugin\Riftbound\Game\Trigger\GameEvent;
 use App\Plugin\Riftbound\Game\Trigger\SubjectCondition;
@@ -2567,8 +2568,12 @@ final class RiftboundEffectCompilerTest extends TestCase
      * **Les quatre autres formes sont refusées EN LES NOMMANT.**
      *
      * Chacune existe au corpus, et chacune demanderait autre chose que ce que le handler fait :
-     * révéler la main d'en face (une zone privée adverse), choisir parmi ce qu'on vient de révéler
-     * (une question de plus), regarder un autre deck que le sien, ou re-révéler une carte prédite.
+     * révéler la main d'en face **sans qu'un pas l'ait désigné** (`chosen_opponent` est un rôle et
+     * non une liaison, la forme de `Bone Skewer`), choisir parmi ce qu'on vient de révéler (une
+     * question de plus), regarder un autre deck que le sien, ou re-révéler une carte prédite.
+     *
+     * La main d'un joueur DÉSIGNÉ, elle, compile depuis la task-99 (424.3.a) — c'est le test
+     * voisin, et le nom du refus ici dit exactement ce qui manque à celle-ci.
      */
     public function test_reveal_refuses_every_other_shape_by_name(): void
     {
@@ -2589,7 +2594,11 @@ final class RiftboundEffectCompilerTest extends TestCase
         $again['target']['reference'] = ['role' => 'target_binding', 'targetBindingId' => 'predicted_card'];
         $this->artifact('again', [$this->spellEffect($again)]);
 
-        $this->assertRefused('peek', EffectCompilationRefusal::UnsupportedField, 'reveal.from:hand');
+        $this->assertRefused(
+            'peek',
+            EffectCompilationRefusal::UnsupportedField,
+            'reveal.from:hand:owner:chosen_opponent',
+        );
         $this->assertRefused('among', EffectCompilationRefusal::UnsupportedField, 'reveal.target:from_among');
         $this->assertRefused('runes', EffectCompilationRefusal::UnsupportedField, 'reveal.target:zone');
         $this->assertRefused('again', EffectCompilationRefusal::UnsupportedField, 'reveal.target:reference');
@@ -5103,6 +5112,118 @@ final class RiftboundEffectCompilerTest extends TestCase
     /**
      * La forme que les 15 nœuds acceptés du corpus écrivent pour « *reveal the top N cards* ».
      *
+     * @return array<string, mixed>
+     */
+    /**
+     * <a id="la-main-dun-autre"></a>
+     * **424.3.a — la MAIN d'un joueur désigné se révèle, et la carte s'y choisit** (task-99).
+     *
+     * La forme mesurée de `Mindsplitter` (ogn-192-298), quatre pas : désigner un adversaire
+     * (355.9.a), révéler sa main, y choisir une carte, la lui faire défausser (411.1).
+     *
+     * Ce que ce test tient, et qui ne se lit nulle part ailleurs :
+     *
+     * - le pas de révélation ne porte **AUCUN nombre** — une main n'en a pas ({@see
+     *   \App\Plugin\Riftbound\Game\Effect\EffectStep} `#deux-formes-un-nombre`) — et son
+     *   `actorStep` nomme le pas qui a désigné le joueur ;
+     * - la désignation qui suit cherche dans une **zone**, dont le propriétaire est l'ADVERSAIRE ;
+     * - et elle n'exige **aucune classification** : « *Choose a card from it* » n'en nomme pas, et
+     *   c'est la zone qui borne la population ({@see TargetRequirement} `#une-main-est-une-population`).
+     */
+    public function test_a_designated_players_hand_is_revealed_then_chosen_from(): void
+    {
+        $this->artifact('mindsplitter', [$this->spellEffect([
+            'kind' => 'sequence',
+            'steps' => $this->revealedHandSteps('discard'),
+        ])]);
+
+        $compilation = $this->compiler()->compile('mindsplitter');
+
+        self::assertTrue($compilation->isExecutable, 'rule 424.3.a');
+
+        self::assertNotNull($compilation->effect);
+        $steps = $compilation->effect->steps;
+        self::assertCount(4, $steps);
+
+        self::assertTrue($steps[0]->requirement?->isPlayer(), '355.9.a — on désigne un joueur');
+
+        self::assertSame(ExecutableEffect::Reveal, $steps[1]->effect);
+        self::assertNull($steps[1]->amount, '424.3.a — une main n\'a pas de nombre');
+        self::assertSame(0, $steps[1]->actorStep, '411.1 — le joueur désigné révèle');
+
+        self::assertNotNull($steps[2]->requirement);
+        self::assertSame(TargetZone::Hand, $steps[2]->requirement->zone);
+        self::assertSame(TargetController::Enemy, $steps[2]->requirement->zoneOwner);
+        self::assertSame([], $steps[2]->requirement->cardTypeIds, '424.3.a — « a card », sans type');
+
+        self::assertSame(ExecutableEffect::Discard, $steps[3]->effect);
+        self::assertSame(2, $steps[3]->boundToStep, '355.15 — la carte désignée au rang 2');
+        self::assertFalse($steps[3]->choosesFromHand(), 'la carte est désignée, rien n\'est demandé');
+        self::assertSame(0, $steps[3]->actorStep, '411.1 — c\'est LUI qui défausse');
+    }
+
+    /**
+     * **Le même texte avec un `recycle` reste refusé, et il le reste PAR L'EFFET** : la 416 n'a
+     * aucun handler dans le vocabulaire fermé, donc `Decree of Strength` et `Sabotage` ne bougent
+     * pas d'un cran — ce que la task-99 mesure plutôt que de le promettre.
+     */
+    public function test_the_same_shape_with_an_unhandled_action_keeps_its_own_refusal(): void
+    {
+        $this->artifact('decree', [$this->spellEffect([
+            'kind' => 'sequence',
+            'steps' => $this->revealedHandSteps('recycle'),
+        ])]);
+
+        $this->assertRefused('decree', EffectCompilationRefusal::UnsupportedEffect, 'recycle');
+    }
+
+    /**
+     * Les quatre pas de la 424.3.a, avec la Game Action finale en paramètre.
+     *
+     * @return list<array<string, mixed>>
+     */
+    private function revealedHandSteps(string $effectId): array
+    {
+        $binding = ['role' => 'target_binding', 'targetBindingId' => 'player_1'];
+
+        $reveal = $this->action('reveal', null);
+        $reveal['fromZone'] = ['zoneId' => 'hand', 'owner' => $binding];
+        $reveal['source'] = $binding;
+
+        $acts = $this->action($effectId, null);
+        $acts['source'] = $binding;
+        $acts['target'] = [
+            'bindingId' => null,
+            'determiner' => 'a',
+            'quantity' => null,
+            'filter' => ['cardTypeIds' => [], 'tags' => [], 'excludes' => null],
+            'zone' => null,
+            'reference' => ['role' => 'target_binding', 'targetBindingId' => 'card_1'],
+        ];
+
+        return [
+            ['kind' => 'choose', 'target' => [
+                'bindingId' => 'player_1',
+                'determiner' => 'a',
+                'quantity' => null,
+                'filter' => [],
+                'zone' => null,
+                'playerRole' => 'opponent',
+            ]],
+            $reveal,
+            ['kind' => 'choose', 'target' => [
+                'bindingId' => 'card_1',
+                'determiner' => 'a',
+                'quantity' => null,
+                'filter' => ['cardTypeIds' => [], 'tags' => [], 'excludes' => null],
+                'zone' => ['zoneId' => 'hand', 'owner' => $binding],
+                'reference' => null,
+            ]],
+            $acts,
+        ];
+    }
+
+    /**
      * @return array<string, mixed>
      */
     private function revealAction(int $count): array

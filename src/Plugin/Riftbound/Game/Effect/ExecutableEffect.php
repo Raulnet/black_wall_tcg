@@ -745,7 +745,10 @@ enum ExecutableEffect: string implements CompiledInstruction
     public function performedByChosenSeat(): bool
     {
         return match ($this) {
-            self::Discard, self::Burn, self::GainPoint, self::CreateObject => true,
+            // 424.3.a — « *reveal **your** hand* » : c'est le joueur DÉSIGNÉ qui présente sa main,
+            // pas le contrôleur de la résolution. La cinquième, et la seule dont l'action ne
+            // change rien au plateau (424.1.b).
+            self::Discard, self::Burn, self::GainPoint, self::CreateObject, self::Reveal => true,
             default => false,
         };
     }
