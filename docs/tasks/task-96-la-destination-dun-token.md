@@ -1,7 +1,7 @@
 # Task 96 — la DESTINATION d'un token (439.2.b.1) : « *to your base or to battlefields you control* »
 
 **Cadrée le 2026-09-07, plan 13 — affectée à OPUS** (`opus-moteur`, effort medium, en worktree, un
-seul agent, une commande à la fois). **Trois ⚖️ avec recommandation.** Zéro JS/CSS, **aucun
+seul agent, une commande à la fois). **Trois ⚖️ CONFIRMÉS par Raulnet le 2026-09-07 (options A).** Zéro JS/CSS, **aucun
 schéma** : l'arrêt existe (`SuspensionStage::Location`, 1.34), l'énumérateur existe (la 88), et un
 pas qui attend une case est une instruction **recompilée**, pas un état.
 

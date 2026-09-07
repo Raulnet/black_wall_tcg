@@ -1,7 +1,7 @@
 # Task 98 — la CHARGE UTILE d'un fait (la famille F de la 71) : « *with a spell* », « *if you spent 4 or more* », « *if you assigned 3 or more excess damage* »
 
 **Cadrée le 2026-09-07, plan 13 (la dernière) — affectée à OPUS** (`opus-moteur`, effort medium,
-en worktree, un seul agent, une commande à la fois). **Cinq ⚖️ avec recommandation.** Zéro JS/CSS.
+en worktree, un seul agent, une commande à la fois). **Cinq ⚖️ CONFIRMÉS par Raulnet le 2026-09-07 (options A).** Zéro JS/CSS.
 **Le schéma Boardgame monte** (⚖️ n°1) : `EmittedEvent` est stocké dans le registre du tour (1.35),
 donc un champ de plus est un champ de plus dans chaque entrée.
 

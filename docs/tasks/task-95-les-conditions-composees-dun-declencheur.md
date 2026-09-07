@@ -1,7 +1,7 @@
 # Task 95 — les CONDITIONS COMPOSÉES d'un déclencheur (383.2.a, 383.3.a.3) : « *When you play me **or when I hold*** »
 
 **Cadrée le 2026-09-07, plan 13 (la première) — affectée à OPUS** (`opus-moteur`, effort medium, en
-worktree, un seul agent, une commande à la fois). **Trois ⚖️ avec recommandation ; T1 est de la
+worktree, un seul agent, une commande à la fois). **Trois ⚖️ CONFIRMÉS par Raulnet le 2026-09-07 (options A) ; T1 est de la
 GRAMMAIRE et précède tout.** Zéro JS/CSS ; **le schéma CardAst monte** (2.159) ; **le schéma
 Boardgame ne monte pas** — un rang de capacité reste un rang, et c'est la raison du ⚖️ n°1.
 

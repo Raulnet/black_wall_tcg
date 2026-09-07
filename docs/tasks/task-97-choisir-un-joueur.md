@@ -1,7 +1,7 @@
 # Task 97 — CHOISIR UN JOUEUR (355.9.a), puis une carte de sa main RÉVÉLÉE (424.3.a)
 
 **Cadrée le 2026-09-07, plan 13 — affectée à OPUS** (`opus-moteur`, effort medium, en worktree, un
-seul agent, une commande à la fois). **Trois ⚖️ avec recommandation ; T1 est une GRAMMAIRE minimale
+seul agent, une commande à la fois). **Trois ⚖️ CONFIRMÉS par Raulnet le 2026-09-07 (options A) ; T1 est une GRAMMAIRE minimale
 (deux phrasings), schéma CardAst inchangé.** Zéro JS/CSS ; **aucun schéma Boardgame** : un joueur
 choisi est un choix figé de l'item (355.15, `ChainItem::$choices`, opaque), une main révélée n'est
 que de l'information temporairement connue (424.1.b) et ne se stocke pas.
