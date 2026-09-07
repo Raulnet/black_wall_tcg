@@ -2773,7 +2773,7 @@ final class RiftboundEffectCompilerTest extends TestCase
     }
 
     /**
-     * **477.3.b — une LIMITATION lève, et ce test est DATÉ (2026-08-25).**
+     * **477.3.b — une LIMITATION est COMPILÉE depuis la task-92, et elle voyage en deux nombres.**
      *
      * ```
      * 477.3.b. When an arithmetic effect … has a limitation that applies, it is limited at the time
@@ -2783,17 +2783,13 @@ final class RiftboundEffectCompilerTest extends TestCase
      *          generate -1 [M] this turn.
      * ```
      *
-     * Le corpus écrit « *to a min of 1* » comme un `amount` de forme `range`, et **seize** nœuds en
-     * portent. Les accepter en ignorant la borne donnerait un `-4` là où la règle donne `-1` : la
-     * carte tuerait une unité qui devait vivre, sans erreur et sans trace.
-     *
-     * **Le jour où le snapshotting sera écrit, ce test rougira**, et c'est son objet : il verrouille
-     * un refus, pas un comportement. Ce qu'il faudra alors est nommé dans
-     * `RiftboundEffectCompiler::modifierAmount()` `#limitation` — lire la Might au moment
-     * d'appliquer, et retenir la valeur bornée pour la durée de l'effet, donc un champ de plus sur
-     * `ActiveEffect`.
+     * Ce test verrouille exactement ce que la compilation a le droit de faire : porter le X **non
+     * borné** sur le pas et la borne sur l'instruction, sans jamais les combiner. Les combiner ici
+     * figerait un montant pour toutes les cibles d'un `each` (⚖️ n°3), et surtout le calculerait
+     * ailleurs qu'« *at the time of its application* » — c'est-à-dire ailleurs qu'à l'exécution
+     * ({@see \App\Plugin\Riftbound\Game\Effect\EffectExecutor} `#snapshot`).
      */
-    public function test_a_limited_modifier_is_refused_because_nothing_snapshots(): void
+    public function test_a_limited_modifier_carries_its_bound_to_the_executor(): void
     {
         $limited = array_merge($this->modifier(4), [
             'operation' => 'decrease',
@@ -2806,7 +2802,81 @@ final class RiftboundEffectCompilerTest extends TestCase
         ]);
         $this->artifact('mindecrease', [$this->spellEffect($limited)]);
 
-        $this->assertRefused('mindecrease', EffectCompilationRefusal::UnsupportedNode, 'modifier:limited');
+        $compilation = $this->compiler()->compile('mindecrease');
+
+        self::assertTrue($compilation->isExecutable);
+        self::assertNotNull($compilation->effect);
+
+        $step = $compilation->effect->steps[0];
+
+        self::assertInstanceOf(ModifierInstruction::class, $step->effect);
+        self::assertSame(ModifierOperation::Decrease, $step->effect->operation);
+        self::assertSame(4, $step->amount, '477.3.b — le X imprimé, JAMAIS le montant limité');
+        self::assertSame(1, $step->effect->minimum, '477.3.b — la borne voyage sur l’instruction');
+    }
+
+    /**
+     * **Ce que la 477.3.b ne sait toujours PAS lire, refusé par son nom** — et les trois formes ont
+     * **zéro occupant** au corpus, mesuré : les seize nœuds `range` sont tous des baisses à
+     * `minimum: 1` constant et `maximum: null`.
+     *
+     * @param array<string, mixed> $amount
+     */
+    #[DataProvider('unsupportedLimitations')]
+    public function test_an_unsupported_limitation_is_refused_by_its_shape(array $amount, string $detail): void
+    {
+        $limited = array_merge($this->modifier(4), ['operation' => 'decrease', 'amount' => $amount]);
+        $this->artifact('mindecrease', [$this->spellEffect($limited)]);
+
+        $this->assertRefused('mindecrease', EffectCompilationRefusal::UnsupportedNode, $detail);
+    }
+
+    /**
+     * @return iterable<string, array{array<string, mixed>, string}>
+     */
+    public static function unsupportedLimitations(): iterable
+    {
+        // 477.3.e.1.b — une hausse PLAFONNÉE : même mécanisme, autre sous-couche, aucun occupant.
+        yield 'un maximum' => [[
+            'kind' => 'range',
+            'amount' => ['kind' => 'constant', 'amount' => 4],
+            'minimum' => ['kind' => 'constant', 'amount' => 1],
+            'maximum' => ['kind' => 'constant', 'amount' => 6],
+        ], 'modifier:limited:maximum'];
+
+        // Une borne DÉRIVÉE du plateau — la 478-479, refusée comme tout montant dérivé.
+        yield 'une borne comptée' => [[
+            'kind' => 'range',
+            'amount' => ['kind' => 'constant', 'amount' => 4],
+            'minimum' => ['kind' => 'count', 'of' => 'units'],
+            'maximum' => null,
+        ], 'modifier:limited:minimum:count'];
+
+        // Un X dérivé, du même refus et par la même lecture (`limitedBound()`).
+        yield 'un X compté' => [[
+            'kind' => 'range',
+            'amount' => ['kind' => 'stat_ref', 'stat' => 'might'],
+            'minimum' => ['kind' => 'constant', 'amount' => 1],
+            'maximum' => null,
+        ], 'modifier:limited:amount:stat_ref'];
+    }
+
+    /**
+     * **477.3.b — « *from a source that is not a passive ability* », donc une HAUSSE limitée reste
+     * dehors** : `min(X, Might − minimum)` est la formule d'une baisse, et l'appliquer à une hausse
+     * rendrait un nombre que la règle n'écrit nulle part. Aucun occupant au corpus.
+     */
+    public function test_a_limitation_on_an_increase_is_refused(): void
+    {
+        $limited = array_merge($this->modifier(4), ['amount' => [
+            'kind' => 'range',
+            'amount' => ['kind' => 'constant', 'amount' => 4],
+            'minimum' => ['kind' => 'constant', 'amount' => 1],
+            'maximum' => null,
+        ]]);
+        $this->artifact('minincrease', [$this->spellEffect($limited)]);
+
+        $this->assertRefused('minincrease', EffectCompilationRefusal::UnsupportedNode, 'modifier:limited:increase');
     }
 
     /**

@@ -391,6 +391,13 @@ final class CleanupTimingTest extends TestCase
      * d'une résolution n'existe pas encore, donc rien à exercer, mais la **forme** garantit déjà
      * que la 321 tiendra quand il existera. 321.1 rend alors le Cleanup Outstanding après coup, ce
      * que `resolveTopItem()` fait juste au-dessus.
+     *
+     * **UNE seule mention est tolérée depuis la task-92, et elle est nommée** : `UnitMight` vit
+     * dans `Game\Cleanup\` — c'est la question que la 142.4.b pose au ménage, restée dans son
+     * dossier faute d'un lecteur qui la déplace (`UnitMight` `#pourquoi-une-couture`) — et la
+     * 477.3.b la fait LIRE au moment de poser un effet limité. Lire une Might n'est pas faire
+     * courir un ménage, donc le garde compte les mentions au lieu de les interdire : toute
+     * occurrence de `Cleanup` qui ne serait pas cet import ferait rougir ce test comme avant.
      */
     public function test_the_effect_executor_cannot_run_a_cleanup(): void
     {
@@ -399,7 +406,11 @@ final class CleanupTimingTest extends TestCase
         );
 
         self::assertIsString($source);
-        self::assertStringNotContainsString('Cleanup', $source, 'rule 321');
+        self::assertSame(
+            substr_count($source, 'Cleanup\\UnitMight'),
+            substr_count($source, 'Cleanup'),
+            'rule 321',
+        );
     }
 
     /**
@@ -617,6 +628,8 @@ final class CleanupTimingTest extends TestCase
                 new Ready(),
                 // 355.2.a (task-88) — où une carte jouée PAR UN EFFET peut entrer.
                 new PlayDestinations(new DeclaredCharacteristics()),
+                // 477.3.b (task-92) — la Might COURANTE d'une cible, au moment d'appliquer.
+                new LayersResolver(new DeclaredCharacteristics(['doomed' => 1])),
             ),
             // 359.3.d / 425.1.a.1 — le site unique de la sortie de Chain (`LeaveChain`).
             new LeaveChain(),

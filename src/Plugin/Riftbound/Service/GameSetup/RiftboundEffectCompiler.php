@@ -5573,7 +5573,16 @@ final readonly class RiftboundEffectCompiler
             );
         }
 
-        $instruction = new ModifierInstruction(EffectLayer::Arithmetic, $operation, $this->modifierDuration($node));
+        $instruction = new ModifierInstruction(
+            EffectLayer::Arithmetic,
+            $operation,
+            $this->modifierDuration($node),
+            // 477.3.b — la limitation, `null` quand la carte n'en écrit aucune. Elle voyage sur
+            // l'INSTRUCTION et non dans le montant parce que ce qui est compilé est un X non borné
+            // et une borne : ce qui les combine est la Might lue **au moment d'appliquer**, que
+            // seul l'exécuteur a sous la main (`modifierMinimum()` `#limitation`).
+            minimum: $this->modifierMinimum($node, $operation),
+        );
 
         $this->assertModifierIsRepresentable($node, self::ARITHMETIC_UNREPRESENTED_FIELDS);
 
@@ -5888,10 +5897,10 @@ final readonly class RiftboundEffectCompiler
     }
 
     /**
-     * Le montant, **constant et non borné** — et c'est ici que la 477.3.b se refuse.
+     * Le montant — **constant, ou le X d'une limitation de la 477.3.b** (`#limitation`).
      *
      * <a id="limitation"></a>
-     * ## `amount.kind: range` EST la limitation de la 477.3.b, et elle lève
+     * ## `amount.kind: range` EST la limitation de la 477.3.b, et elle est LUE depuis la task-92
      *
      * ```
      * 477.3.b. When an arithmetic effect from a source that is not a passive ability has a
@@ -5901,16 +5910,21 @@ final readonly class RiftboundEffectCompiler
      *          turn" choosing a unit with 2 [M], then the effect will generate -1 [M] this turn.
      * ```
      *
-     * Le corpus écrit « *to a min of 1* » comme un `amount` de forme `range` avec un `minimum`, et
-     * **seize** nœuds en portent — tous des baisses. Les accepter en ignorant la borne donnerait un
-     * -4 là où la règle donne -1 : la carte serait jouable et tuerait une unité qui devait vivre,
-     * ce qui est exactement le mensonge silencieux que `#tout-ou-rien` refuse.
+     * Le corpus écrit « *to a min of 1* » comme un `amount` de forme `range` — **seize** nœuds,
+     * tous des baisses, tous à `minimum: 1` et `maximum: null` (mesuré). Ce qui les refusait était
+     * l'absence de *snapshotting* : les accepter en ignorant la borne aurait donné un -4 là où la
+     * règle donne -1, c'est-à-dire une carte jouable qui tue une unité devant vivre.
      *
-     * Le snapshotting demanderait deux choses qu'aucune autre règle ne demande — lire la Might **au
-     * moment d'appliquer**, et retenir la valeur bornée pour toute la durée de l'effet, donc un
-     * champ de plus sur `ActiveEffect`. Aucune n'est écrite, et le refus est **daté** :
-     * `RiftboundEffectCompilerTest` le verrouille sur une carte réelle plutôt que sur une forme
-     * inventée, pour que le jour où le snapshotting arrive, un test rougisse.
+     * **Ce que la compilation en fait est de PORTER les deux nombres, jamais de les combiner** :
+     * le X reste ici, la borne part sur l'instruction (`modifierMinimum()`), et le seul endroit qui
+     * sache les réunir est celui qui a la Might sous la main **au moment d'appliquer**
+     * (`EffectExecutor` `#snapshot`). Un montant borné dès la compilation serait un montant figé
+     * pour toutes les cibles d'un `each`, ce que le ⚖️ n°3 (option A) refuse.
+     *
+     * **Ce qui reste refusé porte son nom** : un `maximum` (477.3.e.1.b, une hausse plafonnée —
+     * même mécanisme, aucun occupant au corpus), une limitation sur une opération qui n'est pas une
+     * **baisse** (la formule du snapshot est celle d'une baisse ; aucun occupant), et un X ou un
+     * minimum qui ne soient pas des constantes (une dérivation du plateau, refusée comme partout).
      *
      * @param array<string, mixed> $node
      *
@@ -5921,8 +5935,10 @@ final readonly class RiftboundEffectCompiler
         $amount = $node['amount'] ?? null;
         $kind = is_array($amount) && is_string($amount['kind'] ?? null) ? $amount['kind'] : 'malformed';
 
-        if ($kind === self::LIMITED_AMOUNT) {
-            throw new EffectNotCompilable(EffectCompilationRefusal::UnsupportedNode, 'modifier:limited');
+        if ($kind === self::LIMITED_AMOUNT && is_array($amount)) {
+            // 477.3.b — le X **non borné**, tel que la carte l'imprime. Il est niché sous une
+            // seconde enveloppe `constant`, la grammaire décrivant un intervalle par ses bouts.
+            return $this->limitedBound($amount['amount'] ?? null, 'amount');
         }
 
         if ($kind !== 'constant' || !is_array($amount) || !is_int($amount['amount'] ?? null)) {
@@ -5937,6 +5953,81 @@ final readonly class RiftboundEffectCompiler
         }
 
         return $amount['amount'];
+    }
+
+    /**
+     * **477.3.b — la LIMITATION, ou `null` quand la carte n'en écrit aucune** (`#limitation`).
+     *
+     * Elle est lue à part du montant, et pas dans la même méthode, parce que les deux nombres
+     * partent à deux endroits : le X sur `EffectStep::$amount` comme celui d'un `Draw`, la borne
+     * sur `ModifierInstruction` — qui décrit « ce qui ne varie pas d'un pas à l'autre », ce qu'une
+     * borne imprimée est et qu'une Might lue ne sera jamais.
+     *
+     * **Trois refus, chacun nommé pour le travail qu'il désigne** — et les trois ont **zéro
+     * occupant** au corpus, ce qui est mesuré et non supposé :
+     *
+     * | Refus | Ce qu'il faudrait |
+     * |---|---|
+     * | `modifier:limited:maximum` | la 477.3.e.1.b, une **hausse plafonnée** : même mécanisme, autre sous-couche |
+     * | `modifier:limited:{operation}` | une limitation sur autre chose qu'une baisse — `min(X, Might − minimum)` est la formule d'une baisse, et l'appliquer à une hausse rendrait un nombre que la règle n'écrit pas |
+     * | `modifier:limited:minimum:{kind}` | une borne **dérivée** du plateau, refusée comme tout montant dérivé (478-479) |
+     *
+     * @param array<string, mixed> $node
+     *
+     * @throws EffectNotCompilable
+     */
+    private function modifierMinimum(array $node, ModifierOperation $operation): ?int
+    {
+        $amount = $node['amount'] ?? null;
+
+        if (!is_array($amount) || ($amount['kind'] ?? null) !== self::LIMITED_AMOUNT) {
+            return null;
+        }
+
+        if (($amount['maximum'] ?? null) !== null) {
+            throw new EffectNotCompilable(EffectCompilationRefusal::UnsupportedNode, 'modifier:limited:maximum');
+        }
+
+        if ($operation !== ModifierOperation::Decrease) {
+            throw new EffectNotCompilable(
+                EffectCompilationRefusal::UnsupportedNode,
+                'modifier:limited:' . $operation->value,
+            );
+        }
+
+        return $this->limitedBound($amount['minimum'] ?? null, 'minimum');
+    }
+
+    /**
+     * Un bout d'intervalle de la 477.3.b — une **constante positive**, ou un refus qui dit lequel.
+     *
+     * Les deux bouts (`amount`, `minimum`) sont écrits par la grammaire sous la même enveloppe
+     * `{kind: constant, amount: N}`, donc ils se lisent par la même méthode : deux lectures d'une
+     * même forme auraient divergé au premier `count` accepté d'un seul côté.
+     *
+     * @throws EffectNotCompilable
+     */
+    private function limitedBound(mixed $bound, string $field): int
+    {
+        $kind = is_array($bound) && is_string($bound['kind'] ?? null) ? $bound['kind'] : 'malformed';
+
+        if ($kind !== 'constant' || !is_array($bound) || !is_int($bound['amount'] ?? null)) {
+            throw new EffectNotCompilable(
+                EffectCompilationRefusal::UnsupportedNode,
+                'modifier:limited:' . $field . ':' . $kind,
+            );
+        }
+
+        if ($bound['amount'] < 0) {
+            // 477.3.c / 143.2.b — ni un X ni une borne de Might ne sont négatifs : le sens vit dans
+            // `operation` (`ModifierOperation` `#pas-un-signe`) et une Might est bornée à 0.
+            throw new EffectNotCompilable(
+                EffectCompilationRefusal::UnsupportedNode,
+                'modifier:limited:' . $field . ':negative',
+            );
+        }
+
+        return $bound['amount'];
     }
 
     /**

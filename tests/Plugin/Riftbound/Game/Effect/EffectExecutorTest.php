@@ -913,6 +913,119 @@ final class EffectExecutorTest extends TestCase
         self::assertSame(3, $game->activeEffects()[0]->amount, '807.1.a — le X du mot-clef');
     }
 
+    /**
+     * **477.3.b — l'exemple du règlement, mot pour mot, et ce que le snapshot GARANTIT ensuite.**
+     *
+     * ```
+     * 477.3.b. … Example: If an effect gives a unit "-4 [M] to a min of 1 this turn" choosing a unit
+     *          with 2 [M], then the effect will generate -1 [M] this turn.
+     * ```
+     *
+     * La seconde assertion est celle qui distingue un snapshot d'une relecture : l'unité gagne +2
+     * **après coup**, et sa Might monte à 3 — 2 − 1 + 2 — au lieu de retomber à 1. Une limitation
+     * recalculée à chaque lecture aurait fait regrandir la baisse jusqu'à -3 et rendu 1, ce que la
+     * règle interdit en disant « *remembered at that limited level* ».
+     */
+    public function test_a_limited_decrease_is_snapshotted_at_the_time_of_its_application(): void
+    {
+        $printed = new DeclaredCharacteristics(['ogn-175-298' => 2]);
+        $game = $this->board();
+        $unit = $this->onBoard($game, 0);
+
+        $this->executor(might: $printed)->execute(
+            $game,
+            0,
+            new CompiledEffect([new EffectStep($this->limitedDecrease(), 4, $unit->instanceId)]),
+            sourceInstanceId: 'p0:spell:0',
+        );
+
+        self::assertSame(1, $game->activeEffects()[0]->amount, '477.3.b — -4 borné à 1 sur une Might de 2');
+        self::assertSame(1, (new LayersResolver($printed))->of($game, $unit));
+
+        // 477.3.e.1.a — une hausse posée APRÈS ne réveille pas la limitation : le montant est figé.
+        $this->executor(might: $printed)->execute(
+            $game,
+            0,
+            new CompiledEffect([new EffectStep($this->increase(), 2, $unit->instanceId)]),
+            sourceInstanceId: 'p0:spell:1',
+        );
+
+        self::assertSame(3, (new LayersResolver($printed))->of($game, $unit), '2 − 1 + 2, jamais 1');
+    }
+
+    /**
+     * **⚖️ n°2 de la task-92 — une cible DÉJÀ au plancher reçoit un effet à `0`, pas rien.**
+     *
+     * Le fait a eu lieu : la carte a résolu sur cette unité. La 477.3.c écrit « *by 0 instead* »
+     * pour le cas voisin, un effet à zéro n'entre dans aucune somme et expire comme les autres —
+     * là où ne rien poser ferait qu'un « *give -2* » ne laisserait aucune trace.
+     */
+    public function test_a_target_already_at_the_floor_receives_an_effect_of_zero(): void
+    {
+        $printed = new DeclaredCharacteristics(['ogn-175-298' => 1]);
+        $game = $this->board();
+        $unit = $this->onBoard($game, 0);
+
+        $this->executor(might: $printed)->execute(
+            $game,
+            0,
+            new CompiledEffect([new EffectStep($this->limitedDecrease(), 2, $unit->instanceId)]),
+            sourceInstanceId: 'p0:spell:0',
+        );
+
+        self::assertCount(1, $game->activeEffects(), '477.3.b — l’effet est POSÉ');
+        self::assertSame(0, $game->activeEffects()[0]->amount);
+        self::assertSame(1, (new LayersResolver($printed))->of($game, $unit));
+    }
+
+    /**
+     * **⚖️ n°3 de la task-92 — un `each` snapshotte UNE FOIS PAR UNITÉ**, chacune lue à sa propre
+     * Might, sans qu'une ligne ne soit écrite pour lui : `eachOf()` appelle `apply()` par membre.
+     *
+     * « *-3 [M] to a minimum of 1* » sur deux unités à 2 et 5 rend -1 et -3 (`Thousand-Tailed
+     * Watcher`, ogn-116-298, est la carte du corpus). Un snapshot commun n'aurait aucun sens de
+     * règle : la limitation est celle de l'objet auquel l'effet s'applique.
+     */
+    public function test_an_each_snapshots_once_per_unit(): void
+    {
+        $printed = new DeclaredCharacteristics(['small' => 2, 'big' => 5]);
+        $game = $this->board();
+        $small = new CardInstance('p1:unit:0', 'small', 1, 1, ZoneId::Base);
+        $big = new CardInstance('p1:unit:1', 'big', 1, 1, ZoneId::Base);
+        $game->player(1)->base->add($small);
+        $game->player(1)->base->add($big);
+
+        $this->executor(new DeclaredAffectedObjects([$small, $big]), $printed)->execute(
+            $game,
+            0,
+            new CompiledEffect([new EffectStep(
+                $this->limitedDecrease(),
+                3,
+                eachRequirement: new TargetRequirement(['unit']),
+            )]),
+            sourceInstanceId: 'p0:spell:0',
+        );
+
+        self::assertSame(
+            [1, 3],
+            array_map(static fn ($effect): int => $effect->amount, $game->activeEffects()),
+            '477.3.b — une borne par cible, jamais une pour l’ensemble',
+        );
+        self::assertSame(1, (new LayersResolver($printed))->of($game, $small));
+        self::assertSame(2, (new LayersResolver($printed))->of($game, $big));
+    }
+
+    /** 477.3.b — « *-X [M] this turn, to a minimum of 1* », la forme des seize nœuds du corpus. */
+    private function limitedDecrease(): ModifierInstruction
+    {
+        return new ModifierInstruction(
+            EffectLayer::Arithmetic,
+            ModifierOperation::Decrease,
+            EffectDuration::ThisTurn,
+            minimum: 1,
+        );
+    }
+
     private function increase(): ModifierInstruction
     {
         return new ModifierInstruction(
@@ -1064,8 +1177,11 @@ final class EffectExecutorTest extends TestCase
         ]), 0, [], null);
     }
 
-    private function executor(?AffectedObjects $affected = null): EffectExecutor
-    {
+    private function executor(
+        ?AffectedObjects $affected = null,
+        // 477.3.b (task-92) — les Might IMPRIMÉES qu'un test déclare, quand il en pose une limitée.
+        ?DeclaredCharacteristics $might = null,
+    ): EffectExecutor {
         return new EffectExecutor(
             new TurnDraw(new Draw(), new BurnOut(new Recycle(new ZoneTransfer()))),
             new Channel(),
@@ -1100,6 +1216,9 @@ final class EffectExecutorTest extends TestCase
             new Ready(),
             // 355.2.a (task-88) — où une carte jouée PAR UN EFFET peut entrer.
             new PlayDestinations(new DeclaredCharacteristics()),
+            // 477.3.b (task-92) — la Might COURANTE d'une cible, au moment d'appliquer
+            // (`EffectExecutor` `#snapshot`). Sans corpus ici, donc DÉCLARÉE.
+            new LayersResolver($might ?? new DeclaredCharacteristics()),
         );
     }
 

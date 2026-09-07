@@ -21,6 +21,7 @@ use App\Plugin\Riftbound\Game\Action\Stun;
 use App\Plugin\Riftbound\Game\Action\TurnDraw;
 use App\Plugin\Riftbound\Game\Boardgame;
 use App\Plugin\Riftbound\Game\CardInstance;
+use App\Plugin\Riftbound\Game\Cleanup\UnitMight;
 use App\Plugin\Riftbound\Game\Layers\ActiveEffect;
 use App\Plugin\Riftbound\Game\Play\PlayDestinations;
 use App\Plugin\Riftbound\Game\Play\PlayLocation;
@@ -187,6 +188,12 @@ final readonly class EffectExecutor
         // autres : c'est un lecteur du vocabulaire fermé, pas une responsabilité de plus. Il lit le
         // corpus par `PrintedCharacteristics`, la seule porte que `Game/` ait vers lui (§7.3).
         private PlayDestinations $playDestinations,
+        // 477.3.b — la Might COURANTE d'une cible, au moment d'appliquer (`#snapshot`). Le
+        // QUINZIÈME collaborateur, et le premier qui ne soit ni une Game Action ni un
+        // énumérateur : c'est une **lecture**, et la seule que la 477.3.b demande. Elle traverse
+        // `UnitMight` — donc le `LayersResolver` — plutôt qu'un calcul local, sans quoi deux
+        // définitions de « la Might de cette unité » cohabiteraient dans le même moteur.
+        private UnitMight $might,
     ) {
     }
 
@@ -741,6 +748,42 @@ final readonly class EffectExecutor
      * **Une cible qui a quitté le plateau est ignorée** (`#ignorees`, 359.3.e.2/359.3.e.6) —
      * poser un effet sur une carte qui n'est plus là serait poser un effet que la 124.1 fait
      * tomber au ménage suivant, en le laissant croire appliqué entre-temps.
+     *
+     * <a id="snapshot"></a>
+     * ## 477.3.b — « *to a minimum of 1* » se LIMITE ici, et une fois pour toutes
+     *
+     * ```
+     * 477.3.b. When an arithmetic effect from a source that is not a passive ability has a
+     *          limitation that applies, it is limited at the time of its application, and is
+     *          "remembered" at that limited level for the duration of its effect. This process is
+     *          called "snapshotting." Example: If an effect gives a unit "-4 [M] to a min of 1 this
+     *          turn" choosing a unit with 2 [M], then the effect will generate -1 [M] this turn.
+     * ```
+     *
+     * C'est le SEUL endroit du moteur où un montant se calcule au lieu d'être recopié, et c'est ce
+     * que la règle demande : « *at the time of its application* » désigne exactement cet instant —
+     * l'effet commence à s'appliquer, la 710 dit que la Might y est celle du moment, et la valeur
+     * limitée est ensuite « *remembered* ». Ce qui est stocké est donc un `ActiveEffect`
+     * **ordinaire** dont le montant est déjà borné : aucun champ de plus, aucun schéma qui monte
+     * (⚖️ n°1 de la task-92, option A).
+     *
+     * **Ce que l'alternative aurait coûté** : garder X et la borne sur l'effet et re-limiter à
+     * chaque lecture n'est pas un snapshot mais une **relecture** — une unité renforcée après coup
+     * verrait la baisse regrandir, ce que la 477.3.b interdit mot pour mot.
+     *
+     * **UN SNAPSHOT PAR CIBLE** (⚖️ n°3, option A) : un `each` passe par `apply()` une fois par
+     * membre (`#each`), donc chaque unité est lue à **sa** Might sans qu'une ligne ne soit écrite
+     * pour elle — deux unités à 2 et 5 sous « *-3 to a minimum of 1* » reçoivent -1 et -3.
+     *
+     * **Une cible DÉJÀ au plancher reçoit un effet à `0`** (⚖️ n°2, option A) et non pas rien : le
+     * fait a eu lieu — la carte a résolu sur elle —, la 477.3.c écrit « *by 0 instead* » pour le cas
+     * voisin, un effet à zéro n'entre dans aucune somme et expire comme les autres. Ne rien poser
+     * ferait qu'un « *give -2* » ne laisserait aucune trace.
+     *
+     * **Une cible qui n'est pas une Unit compte pour une Might de 0** (`UnitMight` `#null`) : la
+     * borne la ramène à un effet à `0`, c'est-à-dire à la même réponse que le plancher. Aucun nœud
+     * du corpus ne vise autre chose qu'une unité, et lire `null` comme « je ne sais pas » aurait
+     * demandé un refus que la compilation a déjà passé.
      */
     private function modify(
         Boardgame $game,
@@ -760,7 +803,11 @@ final readonly class EffectExecutor
             $target->instanceId,
             $instruction->layer,
             $instruction->operation,
-            (int) $step->amount,
+            // 477.3.b — le montant SNAPSHOTTÉ quand la carte écrit une limitation (`#snapshot`),
+            // le X imprimé sinon. Rien d'autre n'est calculé ici, et c'est le point de `#modifier`.
+            $instruction->minimum === null
+                ? (int) $step->amount
+                : $this->snapshotted($game, $target, (int) $step->amount, $instruction->minimum),
             $instruction->duration,
             // 477.2 — le mot-clef accordé, `null` sur la couche Arithmetic. Rien n'est décidé ici :
             // l'effet est recopié tel que le compilateur l'a lu, et `ActiveEffect` `#coherence`
@@ -770,6 +817,22 @@ final readonly class EffectExecutor
             // rien, et `ActiveEffect` `#coherence` refuse une combinaison illisible.
             $instruction->permission,
         ));
+    }
+
+    /**
+     * **477.3.b — de combien cette baisse descend RÉELLEMENT cette cible-ci** (`#snapshot`).
+     *
+     * L'exemple de la règle est la formule : « *-4 [M] to a min of 1* » sur une unité à 2 rend -1,
+     * c'est-à-dire `min(X, Might − minimum)`, ramené à `0` quand la cible est déjà au plancher ou
+     * dessous (⚖️ n°2). Le `max(0, …)` n'est pas une prudence : la 477.3.c refuse un montant négatif
+     * et `ActiveEffect` **lève** dessus, donc l'écrire ici est la borne que la règle pose.
+     *
+     * La Might lue est la **courante**, toutes couches comprises (476) — c'est ce que « *at the time
+     * of its application* » désigne, et la 710 dit qu'il n'y en a pas d'autre à lire.
+     */
+    private function snapshotted(Boardgame $game, CardInstance $target, int $amount, int $minimum): int
+    {
+        return max(0, min($amount, ($this->might->of($game, $target) ?? 0) - $minimum));
     }
 
     /**

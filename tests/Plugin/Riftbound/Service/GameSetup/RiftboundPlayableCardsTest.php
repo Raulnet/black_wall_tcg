@@ -177,6 +177,11 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
      * besoin d'une cible pour entrer — il lui suffisait de ne plus en demander une qui n'existe pas.
      */
     private const DESIGNATION_LISTENERS_THAT_COMPILE = [
+        // **477.3.b (task-92)** — les cinq `Ahri, Inquisitive` : « *When I attack or defend* »
+        // écoutent les DEUX désignations, et ce qui les retenait était le montant limité de leur
+        // effet. Elles entrent donc ici pour la même raison qu'elles entrent dans `PLAYABLE`.
+        'ogn-119-298',
+        'ogn-119a-298',
         'ogn-130-298',
         // 415.2 (task-84) — `Dune Drake` : « *When I attack, give me +2 [M] this turn **if there is
         // a ready enemy unit here*** ». La première écoutante d'une désignation à entrer par sa
@@ -208,6 +213,8 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         // here* ». Elle entre parce que son « you may » est un coût en RESSOURCES, la seule forme
         // que cette tranche ouvre — et c'est le premier auditeur d'une désignation à entrer par
         // autre chose que sa cible.
+        'sfd-227-221',
+        'sfd-227-star-221',
         'unl-065-219',
         // 420 (task-53) — `Sinister Poro` : « *When I attack, you may pay [1] to move an enemy
         // unit here to its base* ». Elle entre par le handler `move`, donc par son EFFET et non
@@ -234,6 +241,7 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         'ven-019-166',
         'ven-019a-166',
         'ven-184-166',
+        'ven-sp3-006',
     ];
 
     private const DESIGNATION_HERE_LISTENERS = [
@@ -668,8 +676,23 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         'ogn-001-298', 'ogn-003-298', 'ogn-006-298', 'ogn-010-298', 'ogn-013-298', 'ogn-017-298', 'ogn-039-298', 'ogn-039a-298',
         'ogn-049-298',
         'ogn-051-298', 'ogn-052-298', 'ogn-054-298', 'ogn-083-298', 'ogn-084-298', 'ogn-086-298', 'ogn-087-298',
-        'ogn-088-298', 'ogn-091-298', 'ogn-092-298', 'ogn-096-298', 'ogn-098-298', 'ogn-100-298', 'ogn-103-298',
-        'ogn-114-298', 'ogn-117-298', 'ogn-117a-298', 'ogn-120-298', 'ogn-124-298', 'ogn-129-298', 'ogn-130-298',
+        'ogn-088-298',
+        // **477.3.b (task-92)** — le SNAPSHOTTING d'une limitation (« *-X [M] this turn, to a
+        // minimum of 1 [M]* ») : le montant est borné au moment de l'appliquer et « *remembered* »
+        // à ce niveau, donc le nœud `amount.kind: range` cesse d'être refusé.
+        'ogn-090-298',
+        'ogn-091-298', 'ogn-092-298', 'ogn-096-298',
+        'ogn-097-298',
+        'ogn-098-298', 'ogn-100-298', 'ogn-103-298',
+        'ogn-114-298',
+        'ogn-116-298',
+        'ogn-117-298', 'ogn-117a-298',
+        // **477.3.b (task-92)** — les cinq `Ahri, Inquisitive` : « *When I attack or defend, give
+        // an enemy unit here -2 [M] this turn, to a minimum of 1 [M]* ». Elles entrent par leur
+        // MONTANT, leur sujet et leur cible passant déjà.
+        'ogn-119-298',
+        'ogn-119a-298',
+        'ogn-120-298', 'ogn-124-298', 'ogn-129-298', 'ogn-130-298',
         'ogn-131-298',
         'ogn-135-298', 'ogn-139-298', 'ogn-142-298', 'ogn-171-298', 'ogn-175-298', 'ogn-182-298',
         // 359.3.f.1 / 740.1.a (task-83 T2) — The Syren : « *Move a friendly unit at a battlefield to
@@ -689,7 +712,10 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         'sfd-096-221', 'sfd-099-221', 'sfd-100-221', 'sfd-102-221', 'sfd-104-221', 'sfd-105-221', 'sfd-108-221', 'sfd-113-221', 'sfd-113a-221',
         'sfd-115-221', 'sfd-118-221', 'sfd-124-221', 'sfd-127-221', 'sfd-130-221', 'sfd-133-221', 'sfd-134-221',
         'sfd-152-221', 'sfd-153-221', 'sfd-155-221', 'sfd-156-221', 'sfd-159-221', 'sfd-161-221',
-        'sfd-225-221', 'sfd-225-star-221', 'sfd-229-221',
+        'sfd-225-221', 'sfd-225-star-221',
+        'sfd-227-221',
+        'sfd-227-star-221',
+        'sfd-229-221',
         'unl-001-219', 'unl-002-219', 'unl-003-219', 'unl-006-219', 'unl-011-219', 'unl-019-219',
         // 383.3.a.3 (task-83) — Hallowed Tomb : « *you may return a friendly unit from a battlefield
         // to your base* ». Le « you may » NU compile en pas MARQUÉ, donc sa cible est choisie à la
@@ -709,6 +735,7 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         'ven-064-166', 'ven-071-166', 'ven-073-166', 'ven-084-166', 'ven-084a-166', 'ven-092-166', 'ven-092a-166', 'ven-093-166', 'ven-094-166',
         'ven-118-166', 'ven-122-166', 'ven-123-166', 'ven-128-166', 'ven-174-166', 'ven-176-166',
         'ven-177-166', 'ven-sp1-006',
+        'ven-sp3-006',
     ];
 
     /**
@@ -805,9 +832,30 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         'ogn-001-298', 'ogn-003-298', 'ogn-004-298', 'ogn-006-298', 'ogn-010-298', 'ogn-013-298', 'ogn-017-298', 'ogn-039-298',
         'ogn-039a-298',
         'ogn-046-298', 'ogn-049-298', 'ogn-051-298', 'ogn-052-298', 'ogn-054-298', 'ogn-057-298', 'ogn-058-298',
-        'ogn-083-298', 'ogn-084-298', 'ogn-085-298', 'ogn-086-298', 'ogn-087-298', 'ogn-088-298', 'ogn-091-298',
-        'ogn-092-298', 'ogn-096-298', 'ogn-098-298', 'ogn-100-298', 'ogn-103-298', 'ogn-114-298', 'ogn-117-298',
-        'ogn-117a-298', 'ogn-120-298', 'ogn-124-298', 'ogn-129-298', 'ogn-130-298', 'ogn-131-298', 'ogn-135-298',
+        'ogn-083-298', 'ogn-084-298', 'ogn-085-298', 'ogn-086-298', 'ogn-087-298', 'ogn-088-298',
+        // **477.3.b (task-92)** — le SNAPSHOTTING d'une limitation (« *-X [M] this turn, to a
+        // minimum of 1 [M]* ») : le montant est borné au moment de l'appliquer et « *remembered* »
+        // à ce niveau, donc le nœud `amount.kind: range` cesse d'être refusé.
+        'ogn-090-298',
+        'ogn-091-298',
+        'ogn-092-298',
+        // **477.3.b (task-92)** — `Smoke Screen` et `Stupefy`, les DEUX SEULES des dix que le
+        // snapshotting fasse entrer ici sans entrer dans la liste d'au-dessus : ce sont des sorts
+        // qui CIBLENT (355.8), donc ils demandent une unité sur le plateau.
+        'ogn-093-298',
+        'ogn-095-298',
+        'ogn-096-298',
+        'ogn-097-298',
+        'ogn-098-298', 'ogn-100-298', 'ogn-103-298', 'ogn-114-298',
+        'ogn-116-298',
+        'ogn-117-298',
+        'ogn-117a-298',
+        // **477.3.b (task-92)** — les cinq `Ahri, Inquisitive` : « *When I attack or defend, give
+        // an enemy unit here -2 [M] this turn, to a minimum of 1 [M]* ». Elles entrent par leur
+        // MONTANT, leur sujet et leur cible passant déjà.
+        'ogn-119-298',
+        'ogn-119a-298',
+        'ogn-120-298', 'ogn-124-298', 'ogn-129-298', 'ogn-130-298', 'ogn-131-298', 'ogn-135-298',
         'ogn-139-298',
         'ogn-142-298', 'ogn-168-298', 'ogn-171-298', 'ogn-175-298', 'ogn-182-298', 'ogn-184-298', 'ogn-185-298', 'ogn-191-298',
         'ogn-197-298', 'ogn-197a-298', 'ogn-210-298', 'ogn-215-298', 'ogn-219-298', 'ogs-003-024', 'ogs-006-024',
@@ -823,7 +871,10 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         'sfd-100-221', 'sfd-102-221', 'sfd-104-221', 'sfd-105-221', 'sfd-108-221', 'sfd-113-221', 'sfd-113a-221', 'sfd-115-221', 'sfd-118-221',
         'sfd-124-221', 'sfd-127-221', 'sfd-130-221', 'sfd-133-221', 'sfd-134-221', 'sfd-152-221', 'sfd-153-221',
         'sfd-155-221', 'sfd-156-221', 'sfd-159-221', 'sfd-161-221',
-        'sfd-225-221', 'sfd-225-star-221', 'sfd-229-221',
+        'sfd-225-221', 'sfd-225-star-221',
+        'sfd-227-221',
+        'sfd-227-star-221',
+        'sfd-229-221',
         'unl-001-219', 'unl-002-219', 'unl-003-219',
         'unl-006-219', 'unl-009-219', 'unl-011-219', 'unl-019-219',
         // 383.3.a.3 (task-83) — Hallowed Tomb, comme dans la liste d'au-dessus : un « you may » NU
@@ -842,6 +893,7 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         'ven-057-166', 'ven-058-166', 'ven-064-166', 'ven-071-166', 'ven-073-166', 'ven-081-166', 'ven-084-166',
         'ven-084a-166', 'ven-092-166', 'ven-092a-166', 'ven-093-166', 'ven-094-166', 'ven-118-166', 'ven-122-166', 'ven-123-166', 'ven-128-166',
         'ven-174-166', 'ven-176-166', 'ven-177-166', 'ven-sp1-006',
+        'ven-sp3-006',
     ];
 
     /**
@@ -891,6 +943,11 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         // 355.10.b (task-73 T2) — Fight or Flight : « *Move a unit from a battlefield to its
         // controller's base* ». Elle CIBLE, donc elle n'entre que dans la seconde liste, et
         // elle entre parce que son `fromZone` se lit désormais en restriction de cible.
+        // **477.3.b (task-92)** — `Smoke Screen` et `Stupefy`, les DEUX SEULES des dix que le
+        // snapshotting fasse entrer ici sans entrer dans la liste d'au-dessus : ce sont des sorts
+        // qui CIBLENT (355.8), donc ils demandent une unité sur le plateau.
+        'ogn-093-298',
+        'ogn-095-298',
         'ogn-168-298',
         'ogs-003-024',   // Incinerate — `deal_damage`
         'ogs-022-024',   // Final Spark — `deal_damage`

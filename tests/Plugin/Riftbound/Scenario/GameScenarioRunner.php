@@ -891,6 +891,9 @@ final class GameScenarioRunner
                 new Ready(),
                 // 355.2.a (task-88) — où une carte jouée PAR UN EFFET peut entrer.
                 new PlayDestinations(new DeclaredCharacteristics()),
+                // 477.3.b (task-92) — la MÊME instance de résolveur que le reste du scénario : une
+                // seconde lecture de « la Might de cette unité » aurait pu diverger de la première.
+                $this->might,
             ),
             // 359.3.d / 425.1.a.1 — le site unique de la sortie de Chain (`LeaveChain`).
             new LeaveChain(),

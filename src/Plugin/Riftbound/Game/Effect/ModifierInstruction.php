@@ -70,6 +70,30 @@ final readonly class ModifierInstruction implements CompiledInstruction
         public ?GrantableKeyword $keyword = null,
         /** 144 — le droit RETIRÉ, `null` partout ailleurs ({@see RestrictedPermission}). */
         public ?RestrictedPermission $permission = null,
+        /**
+         * <a id="la-limitation"></a>
+         * **477.3.b — la LIMITATION (« *to a minimum of 1* »), `null` quand la carte n'en écrit
+         * aucune.**
+         *
+         * ```
+         * 477.3.b. When an arithmetic effect from a source that is not a passive ability has a
+         *          limitation that applies, it is limited at the time of its application, and is
+         *          "remembered" at that limited level for the duration of its effect.
+         * ```
+         *
+         * Elle est **ici** et pas dans le montant, parce que ce sont deux nombres de natures
+         * différentes : `EffectStep::$amount` porte le X que la carte imprime, ce champ porte la
+         * borne sous laquelle la Might ne doit pas descendre, et **ce que l'effet posera est ni
+         * l'un ni l'autre** — c'est `min(X, Might − minimum)`, lu au moment d'appliquer
+         * (`EffectExecutor` `#snapshot`).
+         *
+         * Elle n'est **pas** sur {@see \App\Plugin\Riftbound\Game\Layers\ActiveEffect} : ce qui est
+         * « *remembered* » est le montant **déjà limité**, donc l'effet posé est un effet ordinaire
+         * et aucun schéma ne monte (⚖️ n°1 de la task-92, option A). Le porter jusque-là aurait
+         * demandé de re-limiter à chaque lecture, ce qui est l'inverse d'un snapshot : une unité
+         * renforcée après coup verrait la baisse regrandir.
+         */
+        public ?int $minimum = null,
     ) {
     }
 

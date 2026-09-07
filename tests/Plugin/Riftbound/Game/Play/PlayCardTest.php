@@ -1171,6 +1171,8 @@ final class PlayCardTest extends TestCase
                 new Ready(),
                 // 355.2.a (task-88) — où une carte jouée PAR UN EFFET peut entrer.
                 new PlayDestinations($this->playedCards()),
+                // 477.3.b (task-92) — la Might COURANTE d'une cible, lue sur les imprimés DÉCLARÉS.
+                new LayersResolver($this->playedCards()),
             ),
             // 359.3.d / 425.1.a.1 — le site unique de la sortie de Chain (`LeaveChain`).
             new LeaveChain(),
