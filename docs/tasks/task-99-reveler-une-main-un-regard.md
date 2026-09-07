@@ -1,7 +1,7 @@
 # Task 99 — RÉVÉLER (424) : la main d'un autre puis une carte, et « *look at the top N, you may reveal one and draw it* »
 
 **Cadrée le 2026-09-07, plan 14 (la première) — affectée à OPUS** (`opus-moteur`, effort medium, en
-worktree, un seul agent, une commande à la fois). **Trois ⚖️ avec recommandation.** Zéro JS/CSS,
+worktree, un seul agent, une commande à la fois). **Trois ⚖️ CONFIRMÉS par Raulnet le 2026-09-07 (options A).** Zéro JS/CSS,
 **aucun schéma** : une révélation n'est que de l'information temporairement connue (424.1.b), un
 regard sur le dessus du deck se relit (436, la stance de `RiftboundPredictChoice`).
 

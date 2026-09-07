@@ -1,7 +1,7 @@
 # Task 101 — les NOMBRES DÉRIVÉS (355.9.b, 359.3.f.4, 476) : un filtre sur une stat, un montant égal à une stat, un montant calculé
 
 **Cadrée le 2026-09-07, plan 14 — affectée à OPUS** (`opus-moteur`, effort medium, en worktree, un
-seul agent, une commande à la fois). **Trois ⚖️ avec recommandation.** Zéro JS/CSS, **aucun schéma** :
+seul agent, une commande à la fois). **Trois ⚖️ CONFIRMÉS par Raulnet le 2026-09-07 (options A).** Zéro JS/CSS, **aucun schéma** :
 un montant dérivé est une RECETTE recompilée (l'instruction) et une lecture à l'exécution
 (359.3.f.4), jamais un état ; `EffectStep::$amount` reste un entier ou `null`.
 

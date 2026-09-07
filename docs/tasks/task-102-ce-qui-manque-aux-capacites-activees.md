@@ -1,7 +1,7 @@
 # Task 102 — ce qui manque aux CAPACITÉS ACTIVÉES (357.2, 442, 416.3, 135.2.e.5, 377.2.b) : deux coûts, un Power sans domaine, un usage fléché
 
 **Cadrée le 2026-09-07, plan 14 (la dernière) — affectée à OPUS** (`opus-moteur`, effort medium, en
-worktree, un seul agent, une commande à la fois). **Quatre ⚖️ avec recommandation.** Zéro JS/CSS ;
+worktree, un seul agent, une commande à la fois). **Quatre ⚖️ CONFIRMÉS par Raulnet le 2026-09-07 (options A).** Zéro JS/CSS ;
 **le schéma Boardgame monte** (⚖️ n°4) : le Rune Pool gagne une poche FLÉCHÉE, qui se stocke parce
 que rien ne la redérive.
 

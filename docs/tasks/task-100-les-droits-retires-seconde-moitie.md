@@ -1,7 +1,7 @@
 # Task 100 — les DROITS RETIRÉS, seconde moitié (757-758, 415, 425, 054.2) : ce que la 89 n'a pas lu
 
 **Cadrée le 2026-09-07, plan 14 — affectée à OPUS** (`opus-moteur`, effort medium, en worktree, un
-seul agent, une commande à la fois). **Quatre ⚖️ avec recommandation.** Zéro JS/CSS ; **le schéma
+seul agent, une commande à la fois). **Quatre ⚖️ CONFIRMÉS par Raulnet le 2026-09-07 (options A).** Zéro JS/CSS ; **le schéma
 Boardgame monte** (⚖️ n°2) : `RestrictedPermission` — la valeur d'`activeEffects[].permission` —
 gagne deux valeurs (ADR 0033 : une valeur de plus fait monter la version).
 
