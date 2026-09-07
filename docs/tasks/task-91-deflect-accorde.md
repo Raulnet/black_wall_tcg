@@ -149,3 +149,154 @@ Vex/Shen et Lux/Garen publiés tels quels.
 - **la 809.1.c.1** (« *any Domain* ») est déjà écrite (`anyPower`, `.agent/routing.md`) ;
 - **Master Yi, Tempered** si `[Hunt 2]` ou un second pas bute — nommé, pas contourné ;
 - tout JS/CSS.
+
+---
+
+## Mesures
+
+**Base** : `main` `5a8107ec` (plan 11 clos, schéma Boardgame 1.39, CardAst 2.158). Mesure d'entrée
+rejouée telle quelle — `riftbound:effects:coverage` **58 / 328 / 794**, `game:measure` Lux/Garen
+**21-9, 14 919 pas** (graines 1..30).
+
+### La couverture
+
+| | avant | après |
+|---|---|---|
+| `riftbound:effects:coverage` | 58 / 328 / 794 | **58 / 339 / 783** |
+| dont exécutables par un déclencheur INERTE | 1 | **4** |
+| `grant_keyword:deflect` au backlog | 11 cartes (10 au plafond) | **la ligne a disparu** |
+| `choice:mode:1:…:grant_keyword:deflect` | 2 cartes | **la ligne a disparu** |
+| `PLAYABLE` (plateau vide) | 169 | **177** |
+| `PLAYABLE_WITH_A_UNIT_ON_THE_BOARD` | 187 | **195** |
+| l'ÉCART entre les deux (355.8) | 18 | **18** |
+
+**+11 cartes exécutables et −11 refusées, et c'est la somme close** : 9 des 10 au plafond de la
+ligne, plus les 2 `Jayce, Hammer in Hand` de la ligne `choice:mode:1`. Les 8 qui entrent aussi dans
+la liste **jouable depuis la main** sont `Allay`, `Petricite Monument`, `Master Yi` ×2,
+`Renekton, Brute` ×3 et `Serene Ascetic` ; `Mosstomper` et les deux Jayce entrent dans la colonne
+« exécutable » sans être offertes (leur coût demande un Power d'un autre domaine que le balayage).
+
+**La MONTÉE de 1 à 4 déclencheurs inertes est une conséquence à lire, pas un progrès** : les trois
+tirages de `Renekton, Brute` écoutent `might_changed`, un événement sans émetteur, et leur carte
+était refusée **au-dessus** jusqu'ici. Elles atteignent désormais leur déclenchement et tombent sur
+le cas 1 de `.agent/moteur.md#grain-action` (vacuité). Le compteur remontera à 1 le jour où
+`might_changed` sera crié — et les trois redeviendront refusées.
+
+### La somme close des 20 nœuds `grant_keyword: deflect` du corpus
+
+Le relevé du cadrage comptait **11** cartes sur la ligne du backlog ; les artefacts en portent
+**20**, les neuf autres étant refusées **au-dessus** avant comme après. Chacune a été mesurée :
+
+| Carte | Après |
+|---|---|
+| `unl-041-219` Allay, Eager Admirer | **entrée** |
+| `sfd-104-221` Petricite Monument | **entrée** |
+| `unl-047-219` Mosstomper | **entrée** |
+| `unl-113-219` / `unl-113a-219` Master Yi, Tempered | **entrées** |
+| `ven-092-166` / `ven-092a-166` / `ven-177-166` Renekton, Brute | **entrées** |
+| `ven-030-166` Serene Ascetic | **entrée** |
+| `ven-088-166` / `ven-088a-166` Jayce, Hammer in Hand | **entrées** (ligne `choice:mode:1`) |
+| `sfd-071-221`, `ven-134-166`, `ven-185-166` | **entrées** — elles n'étaient pas au plafond de la ligne |
+| `ogn-063-298` Spirit's Refuge | refusée `static:target:filter:namedConditions:is_buffed` |
+| `ogn-232-298` | refusée `static:condition:named:is_mighty` |
+| `ven-001-166`, `ven-050-166` | refusées `activated:cost_modifier` |
+| `ven-061-166` | refusée `modifier:operation:ignore_keyword` |
+| `ven-158-166` | refusée `static:operation:ignore_keyword` |
+
+### Les DEUX affirmations du relevé, mesurées et FAUSSES toutes les deux
+
+Le cadrage nommait deux « seconds obstacles » **à vérifier plutôt qu'à croire**, et aucun des deux
+n'existe :
+
+- **« `ganking` en second pas de séquence serait encore refusé »** — faux. `Master Yi, Tempered`
+  écrit « *[Level 6] I have [Deflect] and [Ganking]* » et **entre** : `[Ganking]` est accordable
+  depuis le schéma 1.20 (task-28), donc le second pas compilait déjà et seul le premier bloquait ;
+- **« `[Temporary]` bloquerait `Petricite Monument` »** — faux. Le mot-clef est une famille depuis
+  la task-57 (`TriggeredKeyword`), la carte **entre**, et son gear temporaire accorde bien
+  `[Deflect]` à toutes les unités amies.
+
+### Le ⚖️ n°3, tranché par la MESURE plutôt que par du code
+
+`Spirit's Refuge` écrit « *Friendly buffed units have [Deflect] **if they didn't already*** », et
+l'option A demandait une condition `lacks_keyword: deflect` lue sur la **cible**. **Rien n'a été
+écrit**, et la mesure dit pourquoi — deux fois :
+
+- **la grammaire n'enregistre nulle part la clause** : l'artefact `ogn-063-298` ne porte qu'un
+  `grant_keyword` nu, sans `_unparsedContext` ni condition. Lire « comme écrit » aurait demandé de
+  lire une chose que rien n'écrit ;
+- **la carte est refusée AU-DESSUS**, sur son filtre `is_buffed`, qu'aucune passive de ce moteur ne
+  sait lire (`PassiveAbility::atSourceLocation()` n'admet que le « *here* » de la 359.3.f.1).
+
+L'exception à la 809.2 a donc **zéro occupant lisible**, et un prédicat écrit pour elle aurait été
+un chemin qu'aucune carte n'exerce — ce que ce dépôt refuse partout ailleurs. Un test daté le tient
+dans les deux sens (`RiftboundPassiveAbilityTest::test_spirits_refuge_is_refused_by_its_filter_and_no_longer_by_its_keyword()`).
+
+### Un ÉCART au cadrage, nommé — `deflectValueOf()` vit sur le `LayersResolver`
+
+Le cadrage la posait sur `KeywordsResolver` (« *`KeywordsResolver` gagne
+`deflectValueOf(CardInstance): int`* »). Elle est sur `LayersResolver`, et pour la raison que
+`KeywordsResolver` `#pourquoi-pas-le-layersresolver` écrit lui-même : cette classe-là **constate**
+un booléen (810.2), celle-ci **somme** (807.2) — et la 809.2 est une somme, mot pour mot. Surtout,
+les trois passives du corpus qui accordent `[Deflect]` sont des passives **amies** (363), que
+`KeywordsResolver` ne lit pas et **avoue** ne pas lire (`#pas-la-passive-amie`) : y répondre aurait
+demandé d'y recopier le balayage de `friendlyGrants()`, c'est-à-dire la seconde collecte que
+`#jamais-deux-listes` interdit. `continuousGrants()` est donc réutilisée telle quelle, exactement
+comme `hasTank()` le fait depuis la task-54, et la signature prend le `Boardgame` que le cadrage
+avait omis.
+
+**Conséquence de rédaction, nommée aussi** : le cadrage annonçait « *les sept sources du résolveur
+deviennent huit* ». Elles restent **sept** — aucune source n'a été ajoutée. Ce qui a changé est le
+nombre de **questions** que le résolveur répond avec ces sept sources : trois au lieu de deux
+(`of()`, `hasTank()`, `deflectValueOf()`), et `.agent/moteur.md` le dit sous cette forme.
+
+### La remesure CPU contre CPU
+
+| Paire | avant | après |
+|---|---|---|
+| `Lux Proving Grounds` / `Garen Proving Grounds` | 21-9, 14 919 pas | **21-9, 14 919 pas**, identiques graine par graine |
+| `Vex Champion Deck` / `Shen Champion Deck` | 1-29, 11 118 pas | **1-29, 12 244 pas** |
+
+**La paire de référence ne pouvait pas bouger** — aucune de ses deux listes ne porte une des vingt
+porteuses —, et elle n'a pas bougé : mêmes 30 issues, mêmes 14 919 pas, même suite de demi-tours
+graine par graine.
+
+**LA SECONDE A BOUGÉ, et c'est le résultat de cette task** : `Vex Champion Deck` joue `Allay` ×2 et
+`Mosstomper` ×2, `Shen Champion Deck` joue `Serene Ascetic` ×2 — trois cartes qui n'étaient pas
+jouables avant.
+
+| | avant | après |
+|---|---|---|
+| victoires | 1 / 29 | **1 / 29** |
+| pas au total | 11 118 | **12 244** |
+| demi-tours (min / max / moy / σ) | 17 / 26 / 18.9 / — | **17 / 26 / 20.2 / σ 2.5** |
+| cartes jouées | 348 | **421** |
+| taps (`add:`) | 1 302 | **1 606** |
+| choix de cible | 251 | **259** |
+| résolutions | 574 | **632** |
+| `empower` résolus | 49 | **70** |
+| `gain_xp` résolus | 74 | **81** |
+| `move` résolus | 73 | **84** |
+
+**Neuf graines sur trente rendent une partie plus longue** (4, 6, 7, 8, 20, 22, 23, 25, 26), les
+vingt-et-une autres sont identiques au demi-tour près. **L'ISSUE ne bouge pas** — 1-29 dans les deux
+sens —, ce qui est la lecture honnête : trois unités de plus jouées par tour ne renversent pas un
+appariement que la première mesure donnait déjà à 29-1. Le surcoût de la 809.1.c, lui, est bien
+chiffré sur la valeur résolue : les 8 choix de cible supplémentaires sont ceux qu'un
+`[Deflect]` **accordé** rend payables ou non selon le pool.
+
+**Et l'écart est celui d'un CORPUS, pas d'une règle** : le premier terme de ce tableau est « trois
+cartes de plus entrent dans la liste jouable », exactement ce que `.agent/moteur.md` répète depuis
+la task-07 — « *une mesure CPU vs CPU est d'abord une mesure de ce que le corpus laisse jouer* ».
+
+### Les gardes
+
+`make test` (2 862, OK), `make test-suites-check` (2 862 = 1 983+258+499+122, recompté OK),
+`make stan` (aucune erreur), `make cs` (2 fichiers), `make rules-check` (OK après `make rules-index`
+— **115 numéros inexistants avant comme après**), `make deck-remeasure` (429 valeurs, 0 écart).
+
+### Ce qui reste hors périmètre, inchangé
+
+- un `[Deflect]` posé par un EFFET « *this turn* » — **zéro occupant**, et la famille le rend
+  portable (schéma 1.40) sans qu'aucun handler ne le pose ;
+- `[Deflect X]` avec X > 1 **imprimé sous un compteur d'Empowered** (`Kayle, Justified`) ;
+- les cinq refus au-dessus du mot-clef, listés dans la somme close ci-dessus, chacun sous son nom.

@@ -1025,6 +1025,13 @@ c'est `ending_step_started` qu'elles écoutent.
 branche (`LayersResolver` `#snapshotting`). Ses **sept** sources écrites, et ce que chacune a coûté,
 sont dans les dossiers des tasks 23, 28, 30, 41, 43 et 64.
 
+**Il répond à TROIS questions et non à une**, et la troisième est arrivée par la task-91 : « combien
+de Might » (`of()`, 477.3), « cet objet a-t-il Tank » (`hasTank()`, 815.3) et « quelle est sa Deflect
+Value » (`deflectValueOf()`, 809.2). Les trois lisent la **même** liste — l'imprimé, les effets à
+durée de la couche Ability, et les sept sources continues —, donc une source de plus les sert toutes
+les trois sans qu'aucune boucle soit dupliquée. Aucune des deux dernières ne relance le point fixe de
+la 476 : un mot-clef redondant n'entre dans aucune somme, et Deflect n'entre dans aucune Might.
+
 **La SEPTIÈME est la SECONDE Dependent Ability** — `[Level N]` (824), la Might et le mot-clef qu'un
 seuil d'**XP** rend actifs. Elle suit le régime d'Empowered (828) mot pour mot : **relue** à chaque
 calcul et jamais posée en `ActiveEffect`, donc l'XP peut baisser (730.2) sans qu'aucun chemin n'ait
