@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Plugin\Riftbound\Game\Layers;
 
 use App\Plugin\Riftbound\Game\CardInstance;
+use App\Plugin\Riftbound\Game\Play\CardCost;
 use App\Plugin\Riftbound\Game\Play\CostModifier;
 
 /**
@@ -140,6 +141,8 @@ final readonly class DeclaredCharacteristics implements PrintedCharacteristics
      *                                                                 que le scénario n'y nomme
      *                                                                 pas entre sous le défaut de
      *                                                                 la 359.2.c/d
+     * @param array<string, CardCost>           $printedCostsByCardId  356 — le coût imprimé, par
+     *                                                                 `cardId` ; absent = gratuit
      * @param array<string, list<FriendlyEntryState>> $entryStateGrantsByCardId 363 / 740.1.a — ce
      *                                                                 que la passive de cette carte
      *                                                                 dit de l'état d'entrée des
@@ -160,6 +163,7 @@ final readonly class DeclaredCharacteristics implements PrintedCharacteristics
         private array $tagsByCardId = [],
         private array $entryStatesByCardId = [],
         private array $entryStateGrantsByCardId = [],
+        private array $printedCostsByCardId = [],
     ) {
     }
 
@@ -263,6 +267,17 @@ final readonly class DeclaredCharacteristics implements PrintedCharacteristics
     public function cardTypesOf(CardInstance $card): array
     {
         return $this->typesByCardId[$card->cardId] ?? [];
+    }
+
+    /**
+     * 356 — le coût déclaré, GRATUIT pour une carte que le scénario n'a pas nommée.
+     *
+     * Le vide y dit la même chose que partout dans cette classe — « le scénario ne l'a pas
+     * déclaré » — et il est inoffensif : la 358.2 vérifie de toute façon ce que le pool couvre.
+     */
+    public function printedCostOf(CardInstance $card): CardCost
+    {
+        return $this->printedCostsByCardId[$card->cardId] ?? CardCost::printed(null, null);
     }
 
     /**

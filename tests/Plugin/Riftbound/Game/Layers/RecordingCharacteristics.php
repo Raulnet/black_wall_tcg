@@ -32,6 +32,11 @@ final class RecordingCharacteristics implements PrintedCharacteristics
     {
     }
 
+    public function printedCostOf(CardInstance $card): \App\Plugin\Riftbound\Game\Play\CardCost
+    {
+        return $this->inner->printedCostOf($card);
+    }
+
     public function mightOf(CardInstance $card): ?int
     {
         return $this->inner->mightOf($card);

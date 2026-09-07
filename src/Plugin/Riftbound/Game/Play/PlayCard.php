@@ -184,6 +184,10 @@ final readonly class PlayCard
         // depuis la couche 0 parce que `CreateToken` pose la MÊME question sur un autre chemin, et
         // que deux balayages divergeraient sur ce que « *friendly* » atteint.
         private EntryStateResolver $entryStates,
+        // 355.2.a / 419.3 — où une carte jouée PAR UN EFFET peut entrer, et ce que le corpus dit
+        // de sa sorte (task-88). Injecté pour la raison qui injecte déjà `CostResolver` : il lit
+        // le corpus par `PrintedCharacteristics`, ce que `Game/` ne fait jamais seul (§7.3).
+        private PlayDestinations $playDestinations,
     ) {
     }
 
@@ -227,9 +231,16 @@ final readonly class PlayCard
         array $offeredCosts = [],
         ?AlternatePlayCost $alternateCost = null,
         bool $fromTrash = false,
+        bool $limited = false,
     ): ChainItem {
         [$card, $origin] = $this->fromOrigin($game, $seatIndex, $instanceId, $fromTrash);
-        $this->assertTiming($game, $isReaction);
+        // 419.3.a — « *This treats Play as a **Limited Action*** » : la 338.1.a.2 borne les
+        // Discretionary Actions (353) et non celles-ci. Un effet qui joue une carte le fait
+        // forcément en Closed State — la Chain porte l'item qui résout —, donc lire le timing ici
+        // refuserait toutes les cartes de la 419.3 et aucune autre (`#la-limited-action`).
+        if (!$limited) {
+            $this->assertTiming($game, $isReaction);
+        }
         $this->assertLocation($game, $seatIndex, $location, $ambushes, $isNonUnitGear);
         $this->assertDeclaredCosts($instanceId, $declaredCosts, $offeredCosts);
 
@@ -458,6 +469,7 @@ final readonly class PlayCard
         int $deflectSurcharge = 0,
         ?CompiledEffect $immediateAbilityEffect = null,
         ?CardCost $writtenAdditional = null,
+        ?LimitedPlayCost $limitedCost = null,
     ): ?CardInstance {
         $item = $game->chain()->oldestPending()
             ?? throw new \LogicException('Rule 337.1: there is no Pending Chain Item to finish playing.');
@@ -486,6 +498,9 @@ final readonly class PlayCard
             // Deflect Value juste au-dessus et pour la même raison : c'est du corpus, que ce moteur
             // ne lit pas ({@see AdditionalCost} `#qui-ecrit-le-montant`).
             $writtenAdditional,
+            // 356.1.b / 356.4.a — ce qu'une instruction de la 419.3 change au prix, `null` pour
+            // toute carte jouée par son contrôleur ({@see LimitedPlayCost}).
+            $limitedCost,
         );
 
         // 358.2 avant 357 — voir `#avant` : ce moteur ne sait pas défaire un paiement à moitié fait.
@@ -824,6 +839,25 @@ final readonly class PlayCard
                 return true;
             }
 
+            // <a id="jouer-nest-pas-une-question"></a>
+            // **419.3 — le CINQUIÈME arrêt, et le seul qui ne demande RIEN à personne.** La boucle
+            // s'y arrête parce que le geste est un Process of Play entier (354-359) que
+            // `EffectExecutor` ne peut pas appeler sans faire de deux collaborateurs un cycle
+            // ({@see \App\Plugin\Riftbound\Game\Effect\ExecutableEffect} `#play`), pas parce
+            // qu'une question serait due. `limitedPlay()` joue et rend `false` : la boucle repart
+            // au rang suivant sans qu'aucun `SuspendedResolution` n'ait existé. Il ne rend `true`
+            // que quand la 355.2.a offre PLUSIEURS cases, et c'est alors l'arrêt `Location` de la
+            // 449.1 qui se pose — le même, avec un second énumérateur.
+            if ($effect->steps[$suspendedAt]->isLimitedPlay()) {
+                if ($this->limitedPlay($game, $item, $effect, $suspendedAt, $targets)) {
+                    return true;
+                }
+
+                $step = $suspendedAt + 1;
+
+                continue;
+            }
+
             // 449.1 — le TROISIÈME arrêt, et le seul qui ne compte AUCUNE carte : ce qu'on
             // demande est une **case** du Board (446.1), donc `remaining` y vaut 1 — une
             // destination, une fois. Il est lu en premier parce que sa borne n'est pas celle des
@@ -907,6 +941,19 @@ final readonly class PlayCard
         // ({@see \App\Plugin\Riftbound\Game\Effect\EffectExecutor::performOptionalStep()}). Un coût
         // absent n'est pas un coût nul : il n'y a aucune colonne de la 356.7 à vérifier.
         if ($cost === null) {
+            // 419.3 — un « *you may play …* » accepté n'est pas exécuté par la boucle : le geste
+            // est un Process of Play entier, et il peut poser une SECONDE question au même rang
+            // ({@see LimitedPlay} `#deux-questions-un-rang`). `limitedPlay()` répond `true` quand
+            // c'est le cas, et le plateau porte alors l'arrêt `Location` **à la place** de
+            // celui-ci — donc rien n'est marqué répondu, sans quoi la reprise sauterait la case.
+            if (($effect->steps[$suspended->stepIndex] ?? null)?->isLimitedPlay() === true) {
+                if (!$this->limitedPlay($game, $item, $effect, $suspended->stepIndex, $targets)) {
+                    $game->answerSuspendedResolution();
+                }
+
+                return;
+            }
+
             $this->effects->performOptionalStep(
                 $game,
                 $seatIndex,
@@ -945,6 +992,19 @@ final readonly class PlayCard
         // un Game Object (731).
         if ($cost->xp > 0) {
             $player->spendXp($cost->xp);
+        }
+
+        // 419.3 — la même bifurcation que pour le « you may » nu, un coût plus tôt : le `then`
+        // d'une porte de coût peut être un `play` (`Flame Chompers`, ogn-006-298 — « *you may pay
+        // [Fury] to play me* »), et jouer une carte n'est pas un pas de la boucle. Le coût de la
+        // 383.3.a.3 vient d'être payé du pool ; celui de la carte, s'il en reste un, se paie dans
+        // le Process of Play — deux paiements, deux règles.
+        if (($effect->steps[$suspended->stepIndex] ?? null)?->isLimitedPlay() === true) {
+            if (!$this->limitedPlay($game, $item, $effect, $suspended->stepIndex, $targets)) {
+                $game->answerSuspendedResolution();
+            }
+
+            return;
         }
 
         $this->effects->payCostGate(
@@ -1583,7 +1643,14 @@ final readonly class PlayCard
         int $stepIndex,
         array $targets,
     ): bool {
-        if ($this->effects->destinationsForStep($game, $effect, $stepIndex, $targets, $item->instanceId) === []) {
+        if ($this->effects->destinationsForStep(
+            $game,
+            $effect,
+            $stepIndex,
+            $targets,
+            $item->instanceId,
+            $item->controllerIndex,
+        ) === []) {
             return false;
         }
 
@@ -1630,7 +1697,14 @@ final readonly class PlayCard
 
         $legal = array_map(
             static fn (PlayLocation $location): string => $location->id(),
-            $this->effects->destinationsForStep($game, $effect, $suspended->stepIndex, $targets, $item->instanceId),
+            $this->effects->destinationsForStep(
+                $game,
+                $effect,
+                $suspended->stepIndex,
+                $targets,
+                $item->instanceId,
+                $item->controllerIndex,
+            ),
         );
 
         if (!in_array($destination->id(), $legal, true)) {
@@ -1638,6 +1712,22 @@ final readonly class PlayCard
                 'Rule 446.1: "%s" is not a Location this Move may reach.',
                 $destination->id(),
             ), '446.1', RefusalCode::ActionNotOffered);
+        }
+
+        // <a id="deux-gestes-une-case"></a>
+        // 449.1 contre 355.2.a — le MÊME arrêt sert deux gestes, et c'est le PAS qui dit lequel :
+        // un Move envoie un objet du Board ailleurs, un Play fait ENTRER une carte qui n'y est pas
+        // encore ({@see \App\Plugin\Riftbound\Game\Effect\EffectExecutor}
+        // `#deux-questions-de-destination`). Réemployer l'arrêt plutôt que d'en poser un neuvième
+        // est ce qui donne au navigateur, à la politique CPU et au journal la question de la
+        // task-73 sans une ligne de plus : la réponse est un `location:{rang}:{id}` des deux côtés.
+        $step = $effect->steps[$suspended->stepIndex] ?? null;
+
+        if ($step !== null && $step->isLimitedPlay()) {
+            $this->playByEffect($game, $item, $effect, $suspended->stepIndex, $targets, $destination);
+            $game->answerSuspendedResolution();
+
+            return;
         }
 
         $this->effects->moveToChosenLocation(
@@ -1681,6 +1771,188 @@ final readonly class PlayCard
         }
 
         return $suspended;
+    }
+
+    /**
+     * <a id="la-limited-action"></a>
+     * **419.3 — le pas JOUE une carte : ou bien il le fait, ou bien il demande la case.**
+     *
+     * ```
+     * 419.3.   Game effects may result in cards being played as part of their resolution.
+     * 419.3.a. This treats Play as a Limited Action.
+     * 419.3.c. If there are no eligible cards to Play when instructed to Play in this manner, then
+     *          nothing happens and resolution continues.
+     * 337.2.   If, after finalizing the Chain Item, that item is a Unit, Gear … it resolves
+     *          immediately.
+     * ```
+     *
+     * ## Trois sorties, et la 419.3.c en couvre deux
+     *
+     * | Ce qu'on trouve | Sortie |
+     * |---|---|
+     * | aucune carte, ou une carte que le Board n'accueille pas (un sort, ⚖️ n°1) | `false` — « *nothing happens* » |
+     * | une seule case (359.2.d, un Gear ; une Base sans Battlefield contrôlé) | on joue, `false` |
+     * | plusieurs cases (355.2.a) | on suspend sur `Location`, `true` |
+     *
+     * **Une question à réponse unique ne se pose pas**, la 355.10.d.2 lue pour une Location : c'est
+     * la même borne qu'`openChosenLocation()` écrit sans occupant pour un Move, et elle en a un
+     * ici — un Gear non-Unit n'entre qu'à la Base (359.2.d).
+     *
+     * **La suspension REMPLACE celle du « you may »** quand il y en avait une : les deux questions
+     * vivent au même rang et sont **séquentielles**, jamais ouvertes ensemble
+     * ({@see LimitedPlay} `#deux-questions-un-rang`). C'est ce qui autorise un `optional` autour
+     * d'un `play` là où `optionalInto()` refuse un `optional` autour d'une défausse.
+     *
+     * @param array<int, string> $targets 355.15 — les cibles figées, telles que la boucle les lit
+     *
+     * @return bool `true` quand une case reste à nommer et que le plateau porte l'arrêt
+     */
+    private function limitedPlay(
+        Boardgame $game,
+        ChainItem $item,
+        CompiledEffect $effect,
+        int $stepIndex,
+        array $targets,
+    ): bool {
+        $destinations = $this->effects->destinationsForStep(
+            $game,
+            $effect,
+            $stepIndex,
+            $targets,
+            $item->instanceId,
+            $item->controllerIndex,
+        );
+
+        if ($destinations === []) {
+            // 419.3.c — aucune carte éligible, ou une carte que le Board n'accueille pas : « *nothing
+            // happens and resolution continues* ». C'est le même silence que la 359.3.e.6 réserve à
+            // une cible disparue, et il est exact plutôt que commode.
+            return false;
+        }
+
+        if (count($destinations) === 1) {
+            $this->playByEffect($game, $item, $effect, $stepIndex, $targets, $destinations[0]);
+
+            return false;
+        }
+
+        // 355.2.a — plusieurs cases, donc une question. L'arrêt précédent (le « you may » de la
+        // 383.3.a.3) a été répondu et doit être effacé avant : `Boardgame::suspendResolution()`
+        // refuse d'en empiler deux, et c'est ce refus qui garantit qu'une seule question est
+        // ouverte à la fois.
+        $game->clearSuspendedResolution();
+        $game->suspendResolution(new SuspendedResolution(
+            $item->instanceId,
+            $item->controllerIndex,
+            $stepIndex,
+            // 446.1 / 355.2.a — une case, une fois. Ce n'est pas un compte de cartes.
+            1,
+            SuspensionStage::Location,
+        ));
+
+        return true;
+    }
+
+    /**
+     * <a id="jouer-par-effet"></a>
+     * **419.3.b — le Process of Play en entier, sur la carte que l'étape 2 a désignée.**
+     *
+     * « *Treat all steps of Play as normal, except as noted by the game effect* », donc les mêmes
+     * `begin()` et `complete()` que le chemin du joueur — c'est `#jamais-deux-listes` posé sur un
+     * processus : une seconde façon de jouer une carte divergerait sur `card_played` (419.4.a),
+     * sur l'état d'entrée (359.2.c, task-85) et sur la fenêtre de la 390.4 (task-86), qui sont
+     * tous gratuits ici pour cette raison exacte.
+     *
+     * <a id="ce-qui-change"></a>
+     * ## Ce que « *except as noted* » recouvre, et rien de plus
+     *
+     * - **le TIMING** (419.3.a) : une Limited Action n'est pas bornée par la 338.1.a.2, et la Chain
+     *   n'est jamais vide ici — l'item qui résout y est ;
+     * - **le PRIX** (356.1.b, 356.4.a) : `$play->cost`, appliqué par le site unique du Total Cost ;
+     * - **rien d'autre** : aucun coût additionnel déclaré (356.2.b — personne n'a rien déclaré),
+     *   aucun `[Ambush]` (822.1.b est une permission de Discretionary Action), aucun coût
+     *   alternatif (829.1.c.1 — le Flow est un autre chemin).
+     *
+     * <a id="le-paiement"></a>
+     * ## Le paiement est celui du Rune Pool (444.1), et c'est un ÉCART nommé au ⚖️ n°3
+     *
+     * Ce que le pool ne couvre pas n'est **pas joué** : la 358.2 refuse de payer ce qu'on n'a pas,
+     * et la 419.3.c fait continuer la résolution. Le contrôleur a tapé ses runes avant (444.2.c),
+     * comme pour le coût de la 383.3.a que `acceptResolutionCost()` paie **du pool** lui aussi. Ce
+     * moteur ne tape aucune source à la place d'un joueur, et le faire ici serait la seule fois.
+     *
+     * **Le refus est un silence et jamais une exception** : `complete()` lèverait une
+     * `TurnRuleViolationException` par la 358.2, ce qui ferait échouer le `POST /action` du siège
+     * qui résout un texte qu'il n'a pas écrit. La question est donc posée AVANT toute mutation, ce
+     * qui est `#avant` mot pour mot.
+     *
+     * @param array<int, string> $targets 355.15 — les cibles figées, telles que la boucle les lit
+     */
+    private function playByEffect(
+        Boardgame $game,
+        ChainItem $item,
+        CompiledEffect $effect,
+        int $stepIndex,
+        array $targets,
+        PlayLocation $destination,
+    ): void {
+        $step = ($effect->steps[$stepIndex] ?? null)?->limitedPlayStep() ?? throw new \LogicException(sprintf(
+            'Rule 419.3: chain item "%s" has no step %d that plays a card.',
+            $item->instanceId,
+            $stepIndex,
+        ));
+        $play = $step->play ?? throw new \LogicException(
+            'Rule 419.3: this step does not play a card.',
+        );
+
+        $card = $this->effects->cardToPlay($game, $step, $stepIndex, $targets, $item->instanceId);
+
+        if ($card === null) {
+            // 419.3.c — la carte a quitté sa zone entre la finalisation et ce rang.
+            return;
+        }
+
+        $seatIndex = $item->controllerIndex;
+        $total = $this->costs->totalFor(
+            $game,
+            $seatIndex,
+            $this->playDestinations->printedCostOf($card),
+            $card,
+            limited: $play->cost,
+        );
+
+        $player = $game->player($seatIndex);
+
+        if (!$total->coveredBy($player->energy(), $player->powerPool())) {
+            // 358.2 / 419.3.c — voir `#le-paiement` : rien n'est joué, et rien n'a bougé.
+            return;
+        }
+
+        $this->begin(
+            $game,
+            $seatIndex,
+            $card->instanceId,
+            ChainItemKind::Permanent,
+            $destination,
+            isNonUnitGear: $this->playDestinations->isNonUnitGear($card),
+            // 419.1.a — la troisième origine, ouverte parce que l'instruction l'a NOMMÉE
+            // (`#la-troisieme`). Elle l'est sans condition ici : la zone que la clause désigne a
+            // déjà borné les candidates ({@see TargetZone}), et une carte de la main y passe par
+            // les deux zones par défaut.
+            fromTrash: true,
+            limited: true,
+        );
+
+        // 337.2 — un permanent résout dès sa finalisation, donc ce seul appel pose la carte sur le
+        // Board et referme l'item. La résolution extérieure n'a rien perdu : son propre item est
+        // resté sur la Chain, sous celui-ci (`#au-dessus`).
+        $this->complete(
+            $game,
+            $seatIndex,
+            $this->playDestinations->printedCostOf($card),
+            isNonUnitGear: $this->playDestinations->isNonUnitGear($card),
+            limitedCost: $play->cost,
+        );
     }
 
     /**

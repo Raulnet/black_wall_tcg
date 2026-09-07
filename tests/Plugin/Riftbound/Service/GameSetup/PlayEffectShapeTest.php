@@ -4,39 +4,62 @@ declare(strict_types=1);
 
 namespace App\Tests\Plugin\Riftbound\Service\GameSetup;
 
-use App\Plugin\Riftbound\Service\GameSetup\PlayEffectShape;
 use App\Plugin\Riftbound\Service\GameSetup\RiftboundEffectCompiler;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 
 /**
- * **419.3 — ce qu'un rejeu demande, carte par carte, et pourquoi la forme bornée est VIDE.**
+ * **419.3 — la SOMME CLOSE des dix-huit cartes qui portent un nœud `play`**, entrantes et refusées.
  *
  * Ce fichier est **daté** au sens de `RiftboundPlayableCardsTest` : il publie une mesure du
- * 2026-09-04 et rougira le jour où un Set ou un correctif de grammaire la déplace. C'est son rôle —
- * la conclusion de la tranche 2 de la task-65 repose entièrement dessus.
+ * 2026-09-07 (task-88) et rougira le jour où un Set ou un correctif de grammaire la déplace. C'est
+ * son rôle — la conclusion de la tranche 2 repose entièrement dessus, et le ⚖️ n°1 (les permanents
+ * seuls) se relit dans la colonne des refus.
  */
 final class PlayEffectShapeTest extends KernelTestCase
 {
-    /** Les artefacts sont gitignorés : le test se saute plutôt que d'échouer sans eux. */
-    private const CORPUS = __DIR__.'/../../../../../src/Plugin/Riftbound/Resources/Knowledge/CardAst';
-
     /**
-     * **Les TROIS cartes du corpus que le compilateur refuse sur le nœud `play` lui-même.**
+     * **Les DOUZE cartes que le compilateur refuse sur un nœud `play`, et le chantier de chacune.**
+     *
+     * Le détail est celui que `riftbound:effects:coverage` compte, enveloppe comprise : un « *you
+     * may* » **préfixe** le refus intérieur au lieu de le remplacer
+     * ({@see RiftboundEffectCompiler} `#le-detail-de-linterieur`).
      *
      * @return iterable<string, array{string, string}>
      */
     public static function refusedOnThePlayNode(): iterable
     {
-        // 356.5 — « *ignoring any and all costs* », deux montants différents et le même travail.
-        yield 'ogn-198-298' => ['ogn-198-298', 'play:ignores_cost:energy'];
-        yield 'ogn-107-298' => ['ogn-107-298', 'play:ignores_cost:all'];
-        // La grammaire n'a enregistré aucune zone : `null` est un aveu, pas une absence.
-        yield 'ogn-006-298' => ['ogn-006-298', 'play:from:unrecorded'];
+        // 359.3 — un sort *lingers* et rendrait la parole au milieu d'un pas : le ⚖️ n°1 le laisse
+        // dehors, et ce qui le débloquerait est la pile de continuations de la task-04.
+        yield 'Fizz, Trickster' => ['sfd-140-221', 'optional:play:spell'];
+        yield 'Kai\'Sa, Evolutionary' => ['ogn-112-298', 'optional:play:spell'];
+        yield 'Kai\'Sa, Evolutionary (alt)' => ['ogn-112a-298', 'optional:play:spell'];
+
+        // 424 — la carte se choisit parmi un lot qu'une révélation vient de montrer : aucun
+        // énumérateur, le régime de `#predire-au-navigateur`.
+        yield 'Rek\'Sai, Swarm Queen' => ['sfd-170-221', 'optional:play:pool_selection'];
+        yield 'Rek\'Sai, Swarm Queen (alt)' => ['sfd-170a-221', 'optional:play:pool_selection'];
+        yield 'Void Burrower (sfd-187)' => ['sfd-187-221', 'optional:play:pool_selection'];
+        yield 'Void Rush' => ['sfd-188-221', 'optional:play:pool_selection'];
+        yield 'Reinforce' => ['ogn-062-298', 'play:pool_selection'];
+        yield 'Void Burrower (sfd-243)' => ['sfd-243-221', 'play:pool_selection'];
+
+        // 355.2.a — « *play it HERE* » dérive sa case d'une source, ce que la règle d'entrée ne
+        // décrit pas. Le refus tombe une question AVANT `[Hidden]`, qui n'est plus un motif
+        // d'exclusion depuis l'ADR 0006.
+        yield 'Ava Achiever' => ['ogn-107-298', 'play:to:battlefield:self'];
+
+        // 419.1.a — la grammaire n'a enregistré aucune zone et la clause décrit un FILTRE : rien
+        // ne dit où chercher, donc rien ne peut ouvrir la zone.
+        yield 'Rell, Magnetic' => ['sfd-024-221', 'optional:play:from:unrecorded'];
+
+        // 411 — « *its controller may play this spell again* » : le joueur qui joue n'est pas le
+        // contrôleur de la résolution, et aucun champ du pas ne porte un siège désigné.
+        yield 'Dancing Grenade' => ['unl-020-219', 'play.source'];
     }
 
     #[DataProvider('refusedOnThePlayNode')]
-    public function test_the_three_cards_refused_on_a_play_node_name_what_they_need(
+    public function test_the_twelve_cards_refused_on_a_play_node_name_what_they_need(
         string $cardId,
         string $expected,
     ): void {
@@ -47,47 +70,37 @@ final class PlayEffectShapeTest extends KernelTestCase
     }
 
     /**
-     * <a id="zero-occupant"></a>
-     * **LA MESURE QUI A BORNÉ LA TRANCHE : `play:self_from_trash` a TROIS nœuds et ZÉRO occupant.**
+     * **Les SIX cartes que la task-88 fait entrer**, l'autre moitié de la somme close.
      *
-     * ```
-     * 419.3.  A player may be instructed to play a card during the resolution of an effect.
-     * 829.1.b (« *play me from your trash* » — la forme que le ⚖️ n°2 de la task-65 bornait)
-     * ```
+     * Deux sorts (leur texte EST le `play`) et quatre unités, dont le `play` vit dans une capacité
+     * déclenchée ou une porte de coût. Toutes jouent un **permanent** — c'est le ⚖️ n°1 lu depuis
+     * la colonne qui entre.
      *
-     * Les deux chiffres ne disent pas la même chose, et c'est tout l'objet de ce test : la forme
-     * **existe** au corpus — trois artefacts la portent — et **aucun** compilateur ne l'atteint,
-     * parce que chacune des trois cartes est refusée par un nœud placé plus haut
-     * ({@see self::selfPlaysFromTrash()} les nomme une à une).
-     *
-     * Le ⚖️ n°2 attendait « *la majorité des 16* » exécutable ; la mesure dit **zéro**. Écrire
-     * l'exécuteur aurait donc produit un mécanisme que rien n'atteint : une valeur de suspension,
-     * une réponse de joueur, une politique CPU et une montée de schéma pour zéro carte jouable.
-     * Ce test rougira le jour où l'un des trois obstacles tombera — c'est-à-dire le jour où la
-     * tranche devient écrivable —, ce qui est exactement le signal qu'il doit donner.
+     * @return iterable<string, array{string}>
      */
-    public function test_the_bounded_form_has_three_nodes_and_no_reachable_card(): void
+    public static function playsAPermanent(): iterable
     {
-        $carriers = [];
+        // 356.1.b.2 — « *ignoring its Energy cost. (You must still pay its Power cost.)* »
+        yield 'The Harrowing' => ['ogn-198-298'];
+        yield 'Soulgorger' => ['ogn-196-298'];
+        // 355.9 — un plafond de coût IMPRIMÉ sur la carte désignée (`TargetCostBound`).
+        yield 'Spectral Matron' => ['ogn-226-298'];
+        yield 'Glasc Mixologist' => ['sfd-165-221'];
+        // 419.1.a — « *play me* » : la zone se lit sur l'instance, pas dans l'artefact.
+        yield 'Flame Chompers' => ['ogn-006-298'];
+        // 356.4.a — « *reducing its cost by [3]* », et une destination bornée (355.2.a).
+        yield 'Here to Help' => ['sfd-111-221'];
+    }
 
-        foreach ($this->playNodes() as [$cardId, $node]) {
-            if (PlayEffectShape::nameOf($node) === 'play:self_from_trash') {
-                $carriers[$cardId] = true;
-            }
-        }
+    #[DataProvider('playsAPermanent')]
+    public function test_the_six_cards_that_play_a_permanent_compile(string $cardId): void
+    {
+        $compilation = $this->compiler()->compile($cardId);
 
-        self::assertSame(
-            ['ogn-037-298', 'unl-025-219', 'unl-186-219'],
-            array_keys($carriers),
-            '419.3 — les porteuses de la forme bornée ont bougé : remesurez',
+        self::assertTrue(
+            $compilation->isExecutable,
+            sprintf('%s : %s', $cardId, (string) $compilation->detail),
         );
-
-        foreach (array_keys($carriers) as $cardId) {
-            self::assertFalse(
-                $this->compiler()->compile($cardId)->isExecutable,
-                sprintf('%s est devenue exécutable : la tranche 2 de la task-65 est écrivable', $cardId),
-            );
-        }
     }
 
     /**
@@ -133,61 +146,6 @@ final class PlayEffectShapeTest extends KernelTestCase
         self::assertFalse($compilation->isExecutable, $cardId);
         self::assertSame($expected, $compilation->detail, $cardId);
         self::assertStringStartsNotWith('play', (string) $compilation->detail, 'le nœud `play` n’est pas atteint');
-    }
-
-    /**
-     * Tous les nœuds `play` du corpus, avec la carte qui les porte.
-     *
-     * @return list<array{string, array<string, mixed>}>
-     */
-    private function playNodes(): array
-    {
-        $nodes = [];
-
-        foreach (glob(self::CORPUS.'/*.json') ?: [] as $file) {
-            $artifact = json_decode((string) file_get_contents($file), true);
-
-            if (!is_array($artifact)) {
-                continue;
-            }
-
-            $cardId = is_string($artifact['cardId'] ?? null) ? $artifact['cardId'] : basename($file, '.json');
-
-            foreach (self::walk($artifact) as $node) {
-                if (($node['effectId'] ?? null) === 'play') {
-                    $nodes[] = [$cardId, $node];
-                }
-            }
-        }
-
-        if ($nodes === []) {
-            self::markTestSkipped('Les artefacts CardAst sont gitignorés : `make ast-generate` d’abord.');
-        }
-
-        return $nodes;
-    }
-
-    /**
-     * @param array<string, mixed>|list<mixed> $tree
-     *
-     * @return iterable<array<string, mixed>>
-     */
-    private static function walk(array $tree): iterable
-    {
-        foreach ($tree as $value) {
-            if (!is_array($value)) {
-                continue;
-            }
-
-            yield from self::walk($value);
-        }
-
-        if (array_is_list($tree)) {
-            return;
-        }
-
-        /** @var array<string, mixed> $tree */
-        yield $tree;
     }
 
     private function compiler(): RiftboundEffectCompiler

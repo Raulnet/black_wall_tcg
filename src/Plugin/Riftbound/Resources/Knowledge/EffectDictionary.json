@@ -708,12 +708,12 @@
                 }
             ],
             "targeting": {
-                "required": false,
-                "targetTypes": []
+                "required": true,
+                "targetTypes": ["card"]
             },
             "duration": null,
             "stackable": false,
-            "description": "Treat the named card as being played (put on the chain and resolve) when an effect instructs you to play it. See 419. Play."
+            "description": "Treat the named card as being played (put on the chain and resolve) when an effect instructs you to play it. See 419. Play. Rule 355.9.a makes the card a TARGET: \"Recycle a unit from your trash\" targets a unit card in your trash, so a play from a named zone chooses its card at step 2 (355.12)."
         },
         {
             "id": "place_in_zone",

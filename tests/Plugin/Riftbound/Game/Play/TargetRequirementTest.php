@@ -5,8 +5,10 @@ declare(strict_types=1);
 namespace App\Tests\Plugin\Riftbound\Game\Play;
 
 use App\Plugin\Riftbound\Game\Play\TargetController;
+use App\Plugin\Riftbound\Game\Play\TargetCostBound;
 use App\Plugin\Riftbound\Game\Play\TargetRequirement;
 use App\Plugin\Riftbound\Game\Play\TargetTag;
+use App\Plugin\Riftbound\Game\Play\TargetZone;
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -70,5 +72,56 @@ final class TargetRequirementTest extends TestCase
     public function test_the_only_tag_of_the_vocabulary_cites_its_rule(): void
     {
         self::assertSame('821.1.c', TargetTag::Equipment->rule());
+    }
+
+    /**
+     * **355.9.a — la ZONE et la CHAIN sont deux familles, jamais toutes les deux.**
+     *
+     * `onChain` remplace le balayage par les Chain Items, `zone` par une zone hors Board : les
+     * demander ensemble ne décrirait aucune population ({@see TargetZone} `#pourquoi-ici`).
+     */
+    public function test_a_zone_and_the_chain_cannot_be_asked_together(): void
+    {
+        $this->expectException(\LogicException::class);
+
+        new TargetRequirement(['unit'], onChain: true, zone: TargetZone::Trash);
+    }
+
+    /** 108.2.d contre 108.7 — c'est la zone qui décide si le `detail` voyage masqué. */
+    public function test_only_the_hand_is_private(): void
+    {
+        self::assertTrue(TargetZone::Hand->isPrivate());
+        self::assertFalse(TargetZone::Trash->isPrivate());
+    }
+
+    /**
+     * **355.9 — un plafond de coût borne CHAQUE composante séparément**, et pas le coût converti.
+     *
+     * `Spectral Matron` écrit « *no more than [3] and no more than [1 Power]* » : une unité à
+     * 0 Energy et 3 Power n'y répond pas, alors qu'un plafond unique sur la somme l'accepterait.
+     */
+    public function test_a_cost_bound_caps_each_component_on_its_own(): void
+    {
+        $requirement = new TargetRequirement(['unit'], costBound: new TargetCostBound(3, 1));
+
+        self::assertTrue($requirement->admitsPrintedCost(3, 1));
+        self::assertTrue($requirement->admitsPrintedCost(null, null), 'null vaut zéro, comme la 356');
+        self::assertFalse($requirement->admitsPrintedCost(4, 0), 'l’Energy dépasse');
+        self::assertFalse($requirement->admitsPrintedCost(0, 3), 'le Power dépasse');
+    }
+
+    /** Une clause qui ne plafonne rien n'écarte personne — la stance de `tag` et de `state`. */
+    public function test_no_cost_bound_admits_every_price(): void
+    {
+        self::assertTrue((new TargetRequirement(['unit']))->admitsPrintedCost(99, 99));
+        self::assertNull((new TargetRequirement(['unit']))->describe()['costBound']);
+    }
+
+    /** Une borne qui ne borne rien serait un champ posé pour rien. */
+    public function test_an_empty_cost_bound_is_refused(): void
+    {
+        $this->expectException(\LogicException::class);
+
+        new TargetCostBound();
     }
 }

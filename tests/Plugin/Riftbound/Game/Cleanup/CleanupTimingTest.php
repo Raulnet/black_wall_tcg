@@ -45,6 +45,7 @@ use App\Plugin\Riftbound\Game\Play\CardCost;
 use App\Plugin\Riftbound\Game\Play\CostResolver;
 use App\Plugin\Riftbound\Game\Play\EntryStateResolver;
 use App\Plugin\Riftbound\Game\Play\PlayCard;
+use App\Plugin\Riftbound\Game\Play\PlayDestinations;
 use App\Plugin\Riftbound\Game\Play\PlayLocation;
 use App\Plugin\Riftbound\Game\Turn\RiftboundTurnEngine;
 use App\Plugin\Riftbound\Game\Turn\TurnTaskId;
@@ -609,6 +610,8 @@ final class CleanupTimingTest extends TestCase
                 // (`DeclaredAffectedObjects` `#vide-par-defaut`).
                 new DeclaredAffectedObjects(),
                 new Ready(),
+                // 355.2.a (task-88) — où une carte jouée PAR UN EFFET peut entrer.
+                new PlayDestinations(new DeclaredCharacteristics()),
             ),
             // 359.3.d / 425.1.a.1 — le site unique de la sortie de Chain (`LeaveChain`).
             new LeaveChain(),
@@ -627,6 +630,8 @@ final class CleanupTimingTest extends TestCase
             // 359.2.c/d (task-85) — ce que le JEU écrit de l'état d'entrée. Rien n'est déclaré
             // ici, donc chaque carte entre sous le défaut de la règle.
             new EntryStateResolver(new DeclaredCharacteristics(), new NoDelayedAbilities()),
+            // 355.2.a (task-88) — où une carte jouée PAR UN EFFET peut entrer.
+            new PlayDestinations(new DeclaredCharacteristics()),
         );
     }
 

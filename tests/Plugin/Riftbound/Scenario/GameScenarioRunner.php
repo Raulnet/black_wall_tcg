@@ -58,6 +58,7 @@ use App\Plugin\Riftbound\Game\Play\CardCost;
 use App\Plugin\Riftbound\Game\Play\CostResolver;
 use App\Plugin\Riftbound\Game\Play\EntryStateResolver;
 use App\Plugin\Riftbound\Game\Play\PlayCard;
+use App\Plugin\Riftbound\Game\Play\PlayDestinations;
 use App\Plugin\Riftbound\Game\Play\PlayLocation;
 use App\Plugin\Riftbound\Game\Play\TargetController;
 use App\Plugin\Riftbound\Game\Play\TargetRequirement;
@@ -878,6 +879,8 @@ final class GameScenarioRunner
                 // rien, sans erreur (`DeclaredAffectedObjects` `#vide-par-defaut`).
                 new DeclaredAffectedObjects(),
                 new Ready(),
+                // 355.2.a (task-88) — où une carte jouée PAR UN EFFET peut entrer.
+                new PlayDestinations(new DeclaredCharacteristics()),
             ),
             // 359.3.d / 425.1.a.1 — le site unique de la sortie de Chain (`LeaveChain`).
             new LeaveChain(),
@@ -897,6 +900,8 @@ final class GameScenarioRunner
             // déclare, donc chaque carte entre sous le défaut de la règle
             // (`DeclaredCharacteristics::entryStateOf()`).
             new EntryStateResolver(new DeclaredCharacteristics(), new NoDelayedAbilities()),
+            // 355.2.a (task-88) — où une carte jouée PAR UN EFFET peut entrer.
+            new PlayDestinations(new DeclaredCharacteristics()),
         );
     }
 

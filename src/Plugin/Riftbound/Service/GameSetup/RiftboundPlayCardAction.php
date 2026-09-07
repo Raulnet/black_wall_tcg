@@ -902,7 +902,13 @@ final readonly class RiftboundPlayCardAction
      * Rend `null` quand aucune cible n'est attendue — la même réponse que `pendingTargets()` rend
      * par `[]`, et pour le même lecteur : la projection.
      *
-     * @return array{stepIndex: int, sourceInstanceId: string, candidates: list<array{instanceId: string, cardId: string, name: string, location: string}>}|null
+     * <a id="cible-privee"></a>
+     * **`private` voyage avec le reste depuis la task-88** : la 419.3 fait désigner une carte dans
+     * une ZONE (355.9.a), et l'une des deux est une main (108.7). C'est la seule attente `target`
+     * dont le `detail` se taise devant un siège, et c'est la projection qui le décide
+     * ({@see RiftboundTargetChoice} `#privee`).
+     *
+     * @return array{stepIndex: int, sourceInstanceId: string, private: bool, candidates: list<array{instanceId: string, cardId: string, name: string, location: string}>}|null
      */
     public function pendingTargetDetail(Boardgame $board): ?array
     {
@@ -915,8 +921,20 @@ final readonly class RiftboundPlayCardAction
         return [
             'stepIndex' => $outstanding['stepIndex'],
             'sourceInstanceId' => $outstanding['item']->instanceId,
+            'private' => $outstanding['private'],
             'candidates' => $this->targetActions->candidatesOf($outstanding['actions']),
         ];
+    }
+
+    /**
+     * **108.7 — les candidates de la cible en attente sont-elles une MAIN ?**
+     *
+     * Le seul lecteur est la projection, qui masque le `detail` pour l'autre siège
+     * (`#cible-privee`). `false` quand rien n'attend : il n'y a rien à cacher.
+     */
+    public function pendingTargetIsPrivate(Boardgame $board): bool
+    {
+        return $this->pendingTargetDetail($board)['private'] ?? false;
     }
 
     /**

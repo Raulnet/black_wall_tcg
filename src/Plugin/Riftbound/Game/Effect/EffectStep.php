@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Plugin\Riftbound\Game\Effect;
 
+use App\Plugin\Riftbound\Game\Play\LimitedPlay;
 use App\Plugin\Riftbound\Game\Play\TargetRequirement;
 
 /**
@@ -203,6 +204,7 @@ final readonly class EffectStep
         public bool $choosesLocation = false,
         public bool $optional = false,
         public bool $movesToSourceLocation = false,
+        public ?LimitedPlay $play = null,
     ) {
         $this->assertCoherent();
     }
@@ -223,6 +225,50 @@ final readonly class EffectStep
      *
      * **Ce n'est PAS `$choosesLocation`** : personne ne demande rien, la carte a écrit où.
      */
+    /**
+     * <a id="le-play-est-un-pas-a-part"></a>
+     * **419.3 — ce pas JOUE une carte, donc la boucle de résolution s'y arrête.**
+     *
+     * Le CINQUIÈME arrêt d'`EffectExecutor::execute()`, et le premier dont la raison ne soit pas
+     * une question posée à un joueur : le geste est un Process of Play entier (354-359), que seul
+     * `PlayCard` sait dérouler ({@see ExecutableEffect} `#play`). Le drapeau vit sur le PAS et non
+     * sur l'effet parce que ce qu'il porte — le prix ignoré, la remise, la destination bornée —
+     * est écrit par la carte-hôte et change d'un nœud à l'autre.
+     */
+    public function isLimitedPlay(): bool
+    {
+        return $this->limitedPlayStep() !== null;
+    }
+
+    /**
+     * <a id="le-then-dune-porte"></a>
+     * **Le pas qui JOUE, qu'il soit celui-ci ou le `then` d'une porte de coût**, ou `null`.
+     *
+     * `Flame Chompers` (ogn-006-298) écrit « *you may pay [Fury] to play me* » : la grammaire en
+     * fait un `cost_gated`, donc le `play` vit dans son `then` (383.3.a.3) et non sur ce pas. Les
+     * trois lecteurs — l'arrêt, l'énumérateur de cases et le geste — doivent trouver le **même**
+     * pas dans les deux formes, sans quoi une carte serait offerte par l'un et introuvable par
+     * l'autre (`#jamais-deux-listes`).
+     *
+     * **Un `then` à plusieurs pas ne compte pas** : la suspension porte UN rang, donc un `play`
+     * accompagné d'autre chose n'aurait nulle part où poser sa question de Location. Le
+     * compilateur le refuse par son nom plutôt que de le laisser arriver ici.
+     */
+    public function limitedPlayStep(): ?self
+    {
+        if ($this->play !== null) {
+            return $this;
+        }
+
+        if (!$this->effect instanceof CostGatedInstruction || count($this->effect->then) !== 1) {
+            return null;
+        }
+
+        $inner = $this->effect->then[0];
+
+        return $inner->play === null ? null : $inner;
+    }
+
     public function derivesDestinationFromSource(): bool
     {
         return $this->movesToSourceLocation;

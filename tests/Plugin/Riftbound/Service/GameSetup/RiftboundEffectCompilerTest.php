@@ -4296,8 +4296,12 @@ final class RiftboundEffectCompilerTest extends TestCase
 
     /**
      * **Ce qui ne compile PAS garde le nom de l'effet interne**, et depuis la task-83 la FAMILLE
-     * de ce refus est celle de l'interne : un `play` sans handler est un `unsupported_effect`, et
-     * non un `unsupported_node` qui aurait nommé l'enveloppe.
+     * de ce refus est celle de l'interne : un `play` refusé est un `unsupported_effect`, et non un
+     * `unsupported_node` qui aurait nommé l'enveloppe.
+     *
+     * **Depuis la task-88 l'enveloppe PRÉFIXE le détail au lieu de le remplacer**
+     * ({@see RiftboundEffectCompiler} `#le-detail-de-linterieur`) : un `play` dit désormais QUELLE
+     * forme a bloqué, et un `optional:play` nu mélangeait douze cartes sous un mot.
      */
     public function test_a_you_may_over_an_uncompilable_effect_keeps_the_inner_name(): void
     {
@@ -4306,7 +4310,11 @@ final class RiftboundEffectCompilerTest extends TestCase
             'effect' => $this->action('play', null),
         ])]);
 
-        $this->assertRefused('youmayplay', EffectCompilationRefusal::UnsupportedEffect, 'optional:play');
+        $this->assertRefused(
+            'youmayplay',
+            EffectCompilationRefusal::UnsupportedEffect,
+            'optional:play:from:unrecorded',
+        );
     }
 
     private function assertRefused(string $cardId, EffectCompilationRefusal $refusal, string $detail): void

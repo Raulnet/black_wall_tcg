@@ -18,6 +18,7 @@ use App\Plugin\Riftbound\Game\Layers\MoveKeyword;
 use App\Plugin\Riftbound\Game\Layers\PlayKeyword;
 use App\Plugin\Riftbound\Game\Layers\PrintedCharacteristics;
 use App\Plugin\Riftbound\Game\Layers\TriggeredKeyword;
+use App\Plugin\Riftbound\Game\Play\CardCost;
 use App\Plugin\Riftbound\Game\Play\CostModifier;
 use App\Plugin\Riftbound\Service\DeckAnalyse\RiftboundCardAstReader;
 use Doctrine\ORM\EntityManagerInterface;
@@ -115,6 +116,9 @@ final class RiftboundPrintedCharacteristics implements PrintedCharacteristics
 
     /** @var array<string, list<string>> 150 — les classifications imprimées */
     private array $typeCache = [];
+
+    /** @var array<string, CardCost> 356 — le coût imprimé, un accès par `cardId` et pas par instance. */
+    private array $printedCostCache = [];
 
     /** @var array<string, list<string>> 150.2 — les tags imprimés, catégorie `tag` de la même table */
     private array $tagCache = [];
@@ -375,6 +379,35 @@ final class RiftboundPrintedCharacteristics implements PrintedCharacteristics
         }
 
         return $this->typeCache[$card->cardId];
+    }
+
+    public function printedCostOf(CardInstance $card): CardCost
+    {
+        if (!array_key_exists($card->cardId, $this->printedCostCache)) {
+            $found = $this->entityManager->getRepository(CardRiftbound::class)
+                ->findOneBy(['originId' => $card->cardId]);
+
+            $domains = [];
+            foreach ($found?->getDomains() ?? [] as $domain) {
+                $originId = $domain->getOriginId();
+
+                if ($originId !== null) {
+                    $domains[] = $originId;
+                }
+            }
+
+            // 356 — la MÊME lecture que `RiftboundPlayableCards::costOf()` fait sur une ligne
+            // décrite, sur l'entité cette fois : les deux composent un `CardCost::printed()` des
+            // deux mêmes colonnes et des mêmes domaines, donc elles ne peuvent pas diverger sur le
+            // prix d'une carte.
+            $this->printedCostCache[$card->cardId] = CardCost::printed(
+                $found?->getEnergy(),
+                $found?->getPower(),
+                $domains,
+            );
+        }
+
+        return $this->printedCostCache[$card->cardId];
     }
 
     /**

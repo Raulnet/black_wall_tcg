@@ -45,9 +45,11 @@ use App\Plugin\Riftbound\Game\Play\AmbushPermission;
 use App\Plugin\Riftbound\Game\Play\CardCost;
 use App\Plugin\Riftbound\Game\Play\PlayLocation;
 use App\Plugin\Riftbound\Game\Play\TargetController;
+use App\Plugin\Riftbound\Game\Play\TargetCostBound;
 use App\Plugin\Riftbound\Game\Play\TargetRequirement;
 use App\Plugin\Riftbound\Game\Play\TargetState;
 use App\Plugin\Riftbound\Game\Play\TargetTag;
+use App\Plugin\Riftbound\Game\Play\TargetZone;
 use App\Plugin\Riftbound\Game\Trigger\EventProducer;
 use App\Plugin\Riftbound\Game\Trigger\GameEvent;
 use App\Plugin\Riftbound\Game\Trigger\SubjectCondition;
@@ -434,6 +436,9 @@ final readonly class RiftboundEffectCompiler
 
     /** Les statistiques comparables : deux coûts **imprimés**, donc lisibles dans le corpus seul. */
     private const COMPARABLE_STATS = ['energy_cost', 'power_cost'];
+
+    /** 419.3 — l'`effectId` du seul effet dont le refus porte déjà sa forme (`#le-detail-de-linterieur`). */
+    private const PLAY_EFFECT = 'play';
 
     /**
      * Les champs d'un `SelectorFilterNode` que le sujet d'un déclenchement peut porter et que ce
@@ -4296,7 +4301,15 @@ final readonly class RiftboundEffectCompiler
         try {
             $this->flattenInto($inner, $steps, $bindings, $looksBack);
         } catch (EffectNotCompilable $refusal) {
-            throw new EffectNotCompilable($refusal->refusal, $name);
+            // <a id="le-detail-de-linterieur"></a>
+            // 419.3 — le refus d'un `play` porte DÉJÀ la forme qui a bloqué
+            // ({@see PlayEffectShape} `#le-perimetre`), donc l'enveloppe le **préfixe** au lieu de
+            // le remplacer par un `effectId` nu : `optional:play:spell` dit quel chantier
+            // rouvrirait la carte, `optional:play` n'en disait aucun.
+            throw new EffectNotCompilable(
+                $refusal->refusal,
+                str_starts_with($refusal->detail, self::PLAY_EFFECT . ':') ? 'optional:' . $refusal->detail : $name,
+            );
         }
 
         if (count($steps) !== $before + 1) {
@@ -4343,12 +4356,11 @@ final readonly class RiftboundEffectCompiler
      * (`#optional-se-scinde`).
      *
      * <a id="optional-play-se-scinde"></a>
-     * **Un `play` y est nommé par sa FORME et non par son `effectId`** (task-88, T1). Douze cartes
-     * se lisaient sous un seul `optional:play`, quand les six formes nues d'à côté portaient déjà
-     * `play:{prix}:{zone}:{quelle carte}` ({@see PlayEffectShape} `#pourquoi-une-classe`) : la même
-     * question posée sous une enveloppe est le même travail, et un nom qui les mélange rend la
-     * somme d'une tranche illisible. Ce n'est pas une lecture de plus — c'est le **même** namer,
-     * appelé d'un second site.
+     * **Il ne sert plus qu'aux deux refus de FORME de l'enveloppe** (`:sequence`, `:suspends`) : ce
+     * que l'effet intérieur refuse porte désormais **son propre détail**, préfixé et non remplacé
+     * (`#le-detail-de-linterieur`). Douze cartes se lisaient sous un seul `optional:play` quand les
+     * formes nues d'à côté portaient déjà `play:{zone}:{quelle carte}`, et une somme de tranche
+     * n'était pas lisible.
      */
     private function optionalInnerName(mixed $inner): string
     {
@@ -4362,9 +4374,7 @@ final readonly class RiftboundEffectCompiler
             return $kind;
         }
 
-        $effectId = is_string($inner['effectId'] ?? null) ? $inner['effectId'] : 'malformed';
-
-        return $effectId === 'play' ? PlayEffectShape::nameOf($inner) : $effectId;
+        return is_string($inner['effectId'] ?? null) ? $inner['effectId'] : 'malformed';
     }
 
     /**
@@ -5887,14 +5897,16 @@ final readonly class RiftboundEffectCompiler
         $effect = ExecutableEffect::handlerFor($effectId);
 
         if ($effect === null) {
-            // 419.3 — `play` est le seul effet sans handler dont le refus dise QUEL travail il
-            // demande : la carte, la zone, le prix et le rang sont quatre questions distinctes, et
-            // le mot seul les mélangeait ({@see PlayEffectShape} `#pourquoi-une-classe`).
-            throw new EffectNotCompilable(
-                EffectCompilationRefusal::UnsupportedEffect,
-                $effectId === 'play' ? PlayEffectShape::nameOf($node) : $effectId,
-            );
+            throw new EffectNotCompilable(EffectCompilationRefusal::UnsupportedEffect, $effectId);
         }
+
+        // <a id="jouer-par-effet"></a>
+        // 419.3 — la forme d'un `play` est lue AVANT tout le reste, et ce qu'elle refuse porte le
+        // nom du chantier qui rouvrirait la carte ({@see PlayEffectShape} `#le-perimetre`). Avant
+        // le ciblage, parce qu'un SORT reste dehors quelle que soit la forme de son filtre : nommer
+        // `play:filter:statComparisons` sur `Fizz` ferait porter à cette carte le travail d'une
+        // autre (`PlayEffectShape` `#ordre`).
+        $limitedPlay = $effect === ExecutableEffect::Play ? PlayEffectShape::read($node) : null;
 
         // 355.5 / 355.9 — un effet qui cible porte désormais sa contrainte, ou fait refuser la
         // carte en nommant la forme qui a bloqué. Le champ `target` est CONSOMMÉ ici, donc il sort
@@ -5915,7 +5927,17 @@ final readonly class RiftboundEffectCompiler
             && $this->namesEachObject($node, $effect->targetField());
 
         $described = !$onSource && $effect->needsTarget() && $bound === null
-            ? $this->requirement($node, $effect->targetField(), $effectId, $onEach, $effect->targetsTheChain())
+            ? $this->requirement(
+                $node,
+                $effect->targetField(),
+                $effectId,
+                $onEach,
+                $effect->targetsTheChain(),
+                // 355.9.a — la zone hors Board où chercher la carte que la 419.3 fait jouer, et le
+                // seul cas où un PLAFOND DE COÛT se lise sur une cible ({@see TargetCostBound}
+                // `#imprime`). Les deux voyagent ensemble parce qu'ils naissent du même besoin.
+                $limitedPlay === null ? null : PlayEffectShape::zoneOf($node),
+            )
             : null;
 
         $requirement = $onEach ? null : $described;
@@ -6023,6 +6045,16 @@ final readonly class RiftboundEffectCompiler
                 continue;
             }
 
+            // 419.3.b / 356.1.b — les QUATRE champs qu'un `play` porte et que `PlayEffectShape::read()`
+            // vient de consommer : d'où la carte part (419.1.a), où elle entre (355.2.a), quel coût
+            // de base est ignoré (356.1.b) et quelle remise s'applique (356.4.a). La même discipline
+            // que `toZone`/`fromZone` pour un Move : tout autre effet continue de les refuser.
+            if ($limitedPlay !== null
+                && in_array($field, ['fromZone', 'toZone', 'ignoresCost', 'costReduction'], true)
+            ) {
+                continue;
+            }
+
             if (($node[$field] ?? null) !== null) {
                 throw new EffectNotCompilable(EffectCompilationRefusal::UnsupportedField, $effectId . '.' . $field);
             }
@@ -6045,6 +6077,9 @@ final readonly class RiftboundEffectCompiler
             // 359.3.f.1 — « *to here* » : le pas dit qu'il faudra RELIRE la Location de la source,
             // jamais laquelle ({@see EffectStep} `#la-destination-se-derive`).
             movesToSourceLocation: $zones->toSourceLocation,
+            // 419.3.b — ce que l'instruction change au Process of Play, `null` partout ailleurs
+            // ({@see EffectStep} `#le-play-est-un-pas-a-part`).
+            play: $limitedPlay,
         );
     }
 
@@ -6987,6 +7022,7 @@ final readonly class RiftboundEffectCompiler
         string $effectId,
         bool $each = false,
         bool $onChain = false,
+        ?TargetZone $zone = null,
     ): TargetRequirement {
         // 818.1.b.1 — la cible d'un `attach` se lit dans `attachTo` et non dans `target`
         // (`ExecutableEffect` `#deux-selecteurs`). Le champ est un PARAMÈTRE et non une question
@@ -7027,7 +7063,7 @@ final readonly class RiftboundEffectCompiler
             );
         }
 
-        $types = $this->targetTypes($target, $effectId);
+        $types = $this->targetTypes($target, $effectId, $zone !== null);
         $controller = $this->targetController($target, $effectId);
         $atBattlefield = $this->targetIsAtABattlefield($target, $effectId);
 
@@ -7048,7 +7084,77 @@ final readonly class RiftboundEffectCompiler
             $this->targetIsHere($target),
             onChain: $onChain,
             state: $this->targetState($target, $effectId),
+            zone: $zone,
+            costBound: $zone === null ? null : $this->targetCostBound($target, $effectId),
         );
+    }
+
+    /**
+     * <a id="le-plafond-de-cout"></a>
+     * **355.9 — le plafond de coût IMPRIMÉ qu'une clause pose sur la carte qu'elle fait jouer.**
+     *
+     * ```
+     * 355.9.  A valid choice for a target is any Game Object or player that fulfills all
+     *         restrictions on the target.
+     * ```
+     *
+     * **Il n'est lu QUE pour une cible en zone hors Board**, c'est-à-dire pour un `play` de la
+     * 419.3, et c'est une borne mesurée plutôt qu'une timidité : les six autres critères d'une
+     * cible interrogent un objet du **Board**, dont le « coût » n'est plus une question — il a été
+     * payé. Les seules clauses du corpus qui plafonnent un coût sont celles qui choisissent une
+     * carte à jouer (`Spectral Matron`, `Glasc Mixologist`, et les deux sorts que le ⚖️ n°1 laisse
+     * dehors), donc l'ouvrir à tous les effets ferait entrer des cartes qu'aucune règle de cette
+     * tranche n'a instruites.
+     *
+     * **Une seule forme est lue** : `stat ≤ constante`, sur l'un des deux coûts imprimés
+     * (`#comparable-stats`), à propos de l'objet filtré lui-même. Tout le reste est refusé **par son
+     * nom** — un `less_than` contre le score du contrôleur (`Kai'Sa`) demande une lecture du
+     * plateau, pas du corpus.
+     *
+     * @param array<string, mixed> $target
+     *
+     * @throws EffectNotCompilable
+     */
+    private function targetCostBound(array $target, string $effectId): ?TargetCostBound
+    {
+        $comparisons = is_array($target['filter']['statComparisons'] ?? null)
+            ? $target['filter']['statComparisons']
+            : [];
+
+        $bounds = [];
+
+        foreach ($comparisons as $comparison) {
+            if (!is_array($comparison)) {
+                throw new EffectNotCompilable(
+                    EffectCompilationRefusal::TargetingEffect,
+                    $effectId . ':filter:statComparisons:malformed',
+                );
+            }
+
+            $left = is_array($comparison['left'] ?? null) ? $comparison['left'] : [];
+            $right = is_array($comparison['right'] ?? null) ? $comparison['right'] : [];
+            $stat = is_string($left['stat'] ?? null) ? $left['stat'] : 'malformed';
+
+            if (($comparison['operator'] ?? null) !== 'less_than_or_equal'
+                || ($left['kind'] ?? null) !== 'stat_ref'
+                || ($left['aggregation'] ?? null) !== null
+                || ($left['of']['reference']['role'] ?? null) !== 'filtered_object'
+                || !in_array($stat, self::COMPARABLE_STATS, true)
+                || ($right['kind'] ?? null) !== 'constant'
+                || !is_int($right['amount'] ?? null)
+            ) {
+                throw new EffectNotCompilable(
+                    EffectCompilationRefusal::TargetingEffect,
+                    $effectId . ':filter:statComparisons:' . $stat,
+                );
+            }
+
+            $bounds[$stat] = $right['amount'];
+        }
+
+        return $bounds === []
+            ? null
+            : new TargetCostBound($bounds['energy_cost'] ?? null, $bounds['power_cost'] ?? null);
     }
 
     /**
@@ -7162,11 +7268,18 @@ final readonly class RiftboundEffectCompiler
      *
      * @throws EffectNotCompilable
      */
-    private function targetTypes(array $target, string $effectId): array
+    private function targetTypes(array $target, string $effectId, bool $allowCostBound = false): array
     {
         $filter = is_array($target['filter'] ?? null) ? $target['filter'] : [];
 
         foreach ($filter as $field => $value) {
+            // 355.9 — `targetCostBound()` lit ce champ pour une cible en zone hors Board, et lui
+            // seul (`#le-plafond-de-cout`). La même discipline que `namedConditions` juste en
+            // dessous : ce qui est CONSOMMÉ ailleurs n'est pas refusé ici.
+            if ($field === 'statComparisons' && $allowCostBound) {
+                continue;
+            }
+
             if ($field === 'namedConditions') {
                 // 359.3.f.1 — un seul prédicat est lisible sans corpus ni compteur, et le refus des
                 // autres **les nomme** au lieu de dire « namedConditions » (`#ici-nomme`).

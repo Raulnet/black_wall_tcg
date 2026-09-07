@@ -99,6 +99,10 @@ final readonly class RiftboundLocationChoice
             $suspended->stepIndex,
             $targets,
             $sourceInstanceId,
+            // 355.2.a — le siège qui répond EST le contrôleur de l'item qui résout, et c'est le
+            // seul dont une carte jouée par effet puisse occuper la Base ou un Battlefield. Le
+            // Move de la 446.1 ne le lit pas ; le Play, si.
+            $suspended->seatIndex,
         );
 
         if ($destinations === []) {

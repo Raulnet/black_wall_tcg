@@ -124,6 +124,14 @@ final readonly class TargetRequirement
      *                                (`#le-sixieme`). `null` veut dire « la clause ne dit rien de
      *                                l'état », jamais « aucun état » — un `is_stunned` demandé
      *                                écarte une unité saine, il n'écarte pas une unité épuisée
+     * @param TargetZone|null $zone 355.9.a / 419.3 — la **zone hors Board** où chercher la carte
+     *                              ({@see TargetZone} `#pourquoi-ici`). C'est le SEPTIÈME champ et
+     *                              le SECOND qui change la zone balayée plutôt que de filtrer une
+     *                              candidate ; `null` veut dire « sur le Board » (355.9.a.1), et
+     *                              jamais « n'importe où »
+     * @param TargetCostBound|null $costBound 355.9 — le coût IMPRIMÉ que la clause plafonne
+     *                                        ({@see TargetCostBound}). `null` veut dire « la clause
+     *                                        ne plafonne rien », la stance de `tag` et de `state`
      */
     public function __construct(
         public array $cardTypeIds,
@@ -133,7 +141,16 @@ final readonly class TargetRequirement
         public ?TargetTag $tag = null,
         public bool $onChain = false,
         public ?TargetState $state = null,
+        public ?TargetZone $zone = null,
+        public ?TargetCostBound $costBound = null,
     ) {
+        if ($onChain && $zone !== null) {
+            // 355.9.a range les cibles en familles et une candidate n'appartient qu'à une :
+            // « *a spell or ability on the Chain* » et « *a card in a zone other than the Board* »
+            // sont deux balayages, et les demander ensemble ne décrirait aucune population.
+            throw new \LogicException('Rule 355.9.a: a target is sought on the Chain or in a zone, never both.');
+        }
+
         if ($cardTypeIds === []) {
             // Une cible sans type acceptable ne peut jamais être satisfaite, donc la carte ne
             // serait jamais jouable — un refus de compilation est la réponse, pas un objet vide.
@@ -185,9 +202,22 @@ final readonly class TargetRequirement
     }
 
     /**
+     * <a id="le-septieme"></a>
+     * **355.9** — ce coût imprimé tient-il sous ce que la clause plafonne ?
+     *
+     * `true` quand elle ne plafonne rien, la stance exacte d'{@see admitsTags()}. Les deux nombres
+     * viennent du CORPUS et non du plateau ({@see TargetCostBound} `#imprime`), ce qui est ce qui
+     * les rend lisibles sur une carte au Trash ou en main.
+     */
+    public function admitsPrintedCost(?int $energy, ?int $power): bool
+    {
+        return $this->costBound === null || $this->costBound->admits($energy, $power);
+    }
+
+    /**
      * Ce que la contrainte demande, dans une forme qu'un journal et un écran peuvent lire.
      *
-     * @return array{cardTypeIds: list<string>, controller: string|null, atBattlefield: bool, atSourceLocation: bool, tag: string|null, onChain: bool, state: string|null}
+     * @return array{cardTypeIds: list<string>, controller: string|null, atBattlefield: bool, atSourceLocation: bool, tag: string|null, onChain: bool, state: string|null, zone: string|null, costBound: array{maxEnergy: int|null, maxPower: int|null}|null}
      */
     public function describe(): array
     {
@@ -199,6 +229,8 @@ final readonly class TargetRequirement
             'tag' => $this->tag?->value,
             'onChain' => $this->onChain,
             'state' => $this->state?->value,
+            'zone' => $this->zone?->value,
+            'costBound' => $this->costBound?->describe(),
         ];
     }
 }

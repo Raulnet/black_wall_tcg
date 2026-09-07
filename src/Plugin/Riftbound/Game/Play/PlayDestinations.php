@@ -1,0 +1,131 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Plugin\Riftbound\Game\Play;
+
+use App\Plugin\Riftbound\Game\Boardgame;
+use App\Plugin\Riftbound\Game\CardInstance;
+use App\Plugin\Riftbound\Game\Layers\PrintedCharacteristics;
+
+/**
+ * **355.2.a — où une carte jouée PAR UN EFFET peut entrer**, et de quelle sorte de Chain Item il
+ * s'agit.
+ *
+ * ```
+ * 355.2.    If the card being played is a Unit, choose a Location for it.
+ * 355.2.a.  Valid locations are the controller's base or a Battlefield the controller controls.
+ * 359.2.c.  A Unit enters the board exhausted.
+ * 359.2.d.  A Non-Unit Gear enters the board ready, at its controller's base.
+ * ```
+ *
+ * <a id="pourquoi-une-classe"></a>
+ * ## Le SECOND énumérateur de destinations, et il ne pouvait pas être le premier
+ *
+ * `EffectExecutor::destinationsForStep()` dérive ses cases d'un objet **du Board** (446.1, un Move)
+ * — or une carte qu'on va jouer est au Trash ou en main, donc elle n'a aucune origine à quitter.
+ * Ce sont deux questions et non une : la 446.1 demande « *d'où peut-elle aller où* », la 355.2.a
+ * « *où peut-elle entrer* ». Elles ne rendent d'ailleurs pas la même liste — un Move peut viser un
+ * Battlefield que l'on ne contrôle pas, un Play non.
+ *
+ * <a id="rien-nest-stocke"></a>
+ * **La liste se relit à chaque question**, la stance de {@see \App\Plugin\Riftbound\Service\GameSetup\RiftboundLocationChoice}
+ * `#rien-nest-stocke` : trois couches la posent — l'arrêt qui décide s'il y a lieu de demander,
+ * l'énumérateur qui offre les cases, la garde qui refuse une case hors liste — et elles passent
+ * toutes par ici, donc `#jamais-deux-listes` est vrai par construction.
+ *
+ * <a id="le-corpus"></a>
+ * **Il lit le corpus par {@see PrintedCharacteristics}**, la seule porte que `Game/` ait vers lui
+ * (§7.3) : décider qu'une carte est une unité ou un Gear demande sa classification, et
+ * `RiftboundPlayableCards::locationsFor()` pose exactement la même question de l'autre côté — pour
+ * une carte de la MAIN, avec l'offre et ses `[Ambush]` en plus (822.1.b). Les deux ne fusionnent
+ * pas : celle-là construit une offre de Discretionary Action (353), celle-ci répond en pleine
+ * résolution à une Limited Action (419.3.a), où aucun mot-clef permissif n'a de sens.
+ */
+final readonly class PlayDestinations
+{
+    /** Les deux classifications que la 355.2 et la 359.2.d distinguent. */
+    private const UNIT = 'unit';
+    private const GEAR = 'gear';
+
+    public function __construct(private PrintedCharacteristics $printed)
+    {
+    }
+
+    /**
+     * **355.2.a** — les Locations où cette carte peut entrer, dans l'ordre stable de l'offre.
+     *
+     * `[]` veut dire « cette carte n'entre nulle part » : un **sort** (359.3.d, il ne se pose pas
+     * sur le Board) ou une carte que le corpus ne décrit pas. L'appelant en tire une inaction —
+     * la 419.3.c, « *nothing happens and resolution continues* ».
+     *
+     * **L'ordre des deux tests est celui du règlement** : `Patched Porobot` (ven-058-166) est
+     * `unit` **et** `gear`, et la 359.2.c passe avant la 359.2.d ({@see \App\Plugin\Riftbound\Service\GameSetup\RiftboundPlayableCards}
+     * `#gear-type`). Les écrire dans l'autre sens le ferait entrer à la Base sans question.
+     *
+     * @return list<PlayLocation>
+     */
+    public function forCard(Boardgame $game, int $seatIndex, CardInstance $card, LimitedPlay $play): array
+    {
+        $types = $this->printed->cardTypesOf($card);
+
+        if (!in_array(self::UNIT, $types, true)) {
+            // 359.2.d — un Gear non-Unit entre à la Base et nulle part ailleurs, donc il n'y a
+            // aucune question à poser. Un « *to a battlefield you control* » posé sur un Gear
+            // n'aurait aucune case : la carte ne dit rien de tel au corpus, et l'écrire ainsi rend
+            // le cas mesurable plutôt que silencieux.
+            if (!in_array(self::GEAR, $types, true)) {
+                return [];
+            }
+
+            return $play->friendlyBattlefieldOnly ? [] : [PlayLocation::base()];
+        }
+
+        // 355.2.a — la Base du contrôleur, sauf quand l'instruction la retire (« *to a battlefield
+        // you control* »).
+        $locations = $play->friendlyBattlefieldOnly ? [] : [PlayLocation::base()];
+
+        foreach ($game->battlefields() as $index => $battlefield) {
+            // 355.2.a — « *a Battlefield the controller CONTROLS* ». Le contrôle et rien d'autre :
+            // un Battlefield occupé, ou Contested, n'en est pas un (190.4).
+            if ($battlefield->controllerIndex() === $seatIndex) {
+                $locations[] = PlayLocation::battlefield($index);
+            }
+        }
+
+        return $locations;
+    }
+
+    /**
+     * **351 / 337.2** — cette carte peut-elle entrer sur le Board comme un permanent ?
+     *
+     * `false` pour un sort, qui « *lingers on the Chain* » (359.3) et demande la pile de
+     * continuations que le ⚖️ n°1 de la task-88 a laissée dehors ({@see LimitedPlay} `#le-perimetre`),
+     * et pour une carte que le corpus ne décrit pas.
+     *
+     * **Le compilateur refuse déjà `play:spell` sur le TYPE écrit dans la clause**, et ce prédicat
+     * est le doublon d'exécution de ce refus — la stance d'`assertSatisfiable()` : une liste peut
+     * être contournée, une règle non. Il n'a qu'un occupant possible, la forme `self` d'un
+     * « *play me* » dont le compilateur ne connaît pas la classification (`#le-corpus`).
+     */
+    public function isPermanent(Boardgame $game, CardInstance $card): bool
+    {
+        $types = $this->printed->cardTypesOf($card);
+
+        return in_array(self::UNIT, $types, true) || in_array(self::GEAR, $types, true);
+    }
+
+    /** 359.2.d — cette carte est-elle un Gear qui n'est PAS une unité ? (l'ordre de `forCard()`) */
+    public function isNonUnitGear(CardInstance $card): bool
+    {
+        $types = $this->printed->cardTypesOf($card);
+
+        return !in_array(self::UNIT, $types, true) && in_array(self::GEAR, $types, true);
+    }
+
+    /** Le coût IMPRIMÉ de cette carte, tel que la 356.1 le recevra. */
+    public function printedCostOf(CardInstance $card): CardCost
+    {
+        return $this->printed->printedCostOf($card);
+    }
+}

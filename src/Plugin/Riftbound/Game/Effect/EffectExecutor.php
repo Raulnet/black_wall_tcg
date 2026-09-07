@@ -22,6 +22,7 @@ use App\Plugin\Riftbound\Game\Action\TurnDraw;
 use App\Plugin\Riftbound\Game\Boardgame;
 use App\Plugin\Riftbound\Game\CardInstance;
 use App\Plugin\Riftbound\Game\Layers\ActiveEffect;
+use App\Plugin\Riftbound\Game\Play\PlayDestinations;
 use App\Plugin\Riftbound\Game\Play\PlayLocation;
 use App\Plugin\Riftbound\Game\Play\TargetRequirement;
 use App\Plugin\Riftbound\Game\Trigger\EmittedEvent;
@@ -181,6 +182,11 @@ final readonly class EffectExecutor
         // un cri posé dans un seul des deux producteurs se tairait pour l'autre
         // (`Ready` `#un-seul-point-de-passage`, la leçon de `became_mighty`).
         private Ready $ready,
+        // 355.2.a — où une carte jouée PAR UN EFFET peut entrer (task-88). Le QUATORZIÈME
+        // collaborateur, et il entre pour la raison que le paragraphe ci-dessus donne des treize
+        // autres : c'est un lecteur du vocabulaire fermé, pas une responsabilité de plus. Il lit le
+        // corpus par `PrintedCharacteristics`, la seule porte que `Game/` ait vers lui (§7.3).
+        private PlayDestinations $playDestinations,
     ) {
     }
 
@@ -233,6 +239,16 @@ final readonly class EffectExecutor
             // ({@see EffectStep} `#le-you-may-est-un-drapeau`). `performOptionalStep()` l'exécute
             // quand le contrôleur accepte, exactement comme `payCostGate()` exécute un `then`.
             if ($step->isOptional()) {
+                return $index;
+            }
+
+            // <a id="jouer-sarrete-aussi"></a>
+            // 419.3 — le CINQUIÈME arrêt, et le premier dont la raison ne soit PAS une question :
+            // le geste est un Process of Play entier (354-359), que seul `PlayCard` sait dérouler
+            // ({@see \App\Plugin\Riftbound\Game\Play\LimitedPlay}). L'appeler d'ici ferait de
+            // deux collaborateurs un cycle, donc la boucle rend le rang et `executeFrom()` joue —
+            // exactement comme elle rend le rang d'une défausse pour que la réponse la fasse.
+            if ($step->isLimitedPlay()) {
                 return $index;
             }
 
@@ -591,6 +607,14 @@ final readonly class EffectExecutor
             // personne n'a désignée — exactement le choix pré-fait que la 422.1.a interdit.
             ExecutableEffect::Discard => throw new \LogicException(
                 'Rule 422.1.a: a Discard instruction is answered by its controller, never executed here.',
+            ),
+
+            // 419.3 — **inatteignable, et bruyant plutôt que muet**, la stance du `Predict` et du
+            // `Discard` ci-dessus : `execute()` s'arrête AVANT ce pas (`#jouer-sarrete-aussi`), et
+            // le geste est fait par `PlayCard`. Le `case` existe pour que le `match` reste
+            // exhaustif.
+            ExecutableEffect::Play => throw new \LogicException(
+                'Rule 419.3: playing a card is a Process of Play, it is never performed by the loop.',
             ),
         };
     }
@@ -1129,10 +1153,60 @@ final readonly class EffectExecutor
         int $stepIndex,
         array $targets,
         ?string $sourceInstanceId,
+        int $seatIndex = 0,
     ): array {
-        $unit = $this->objectOfStep($game, $effect, $stepIndex, $targets, $sourceInstanceId);
+        $step = $effect->steps[$stepIndex] ?? null;
 
-        return $unit === null ? [] : $this->standardMove->destinationsByInstruction($game, $unit);
+        // <a id="deux-questions-de-destination"></a>
+        // 355.2.a contre 446.1 — deux questions et deux listes, et c'est le PAS qui dit laquelle.
+        // Un Move part d'une Location du Board et peut viser un Battlefield qu'on ne contrôle pas ;
+        // un Play n'a AUCUNE origine sur le Board — sa carte est au Trash ou en main — et ne vise
+        // que ce que la 355.2.a autorise ({@see \App\Plugin\Riftbound\Game\Play\PlayDestinations}
+        // `#pourquoi-une-classe`). C'est aussi pourquoi la carte n'est pas cherchée par
+        // `objectOfStep()`, dont le filtre « sur le Board » (359.3.e.5) répondrait `null`.
+        $playStep = $step?->limitedPlayStep();
+
+        if ($playStep !== null) {
+            $card = $this->cardToPlay($game, $playStep, $stepIndex, $targets, $sourceInstanceId);
+            $play = $playStep->play ?? throw new \LogicException('Rule 419.3: a play step carries its terms.');
+
+            return $card === null ? [] : $this->playDestinations->forCard($game, $seatIndex, $card, $play);
+        }
+
+        $object = $this->objectOfStep($game, $effect, $stepIndex, $targets, $sourceInstanceId);
+
+        return $object === null ? [] : $this->standardMove->destinationsByInstruction($game, $object);
+    }
+
+    /**
+     * <a id="la-carte-a-jouer"></a>
+     * **419.3 — la carte que ce pas fait jouer**, ou `null` quand il n'y en a plus.
+     *
+     * Le pendant d'`actedUpon()` pour un pas qui joue, et l'unique différence est le filtre : une
+     * carte à jouer est **hors** du Board par construction (419.1.a, 419.3), donc y exiger
+     * `zone()->isOnBoard()` rendrait `null` à tous les coups.
+     *
+     * **Le `null` est un aveu et jamais une erreur** : la carte désignée à l'étape 2 a pu quitter
+     * sa zone entre la finalisation et ce rang, et la 419.3.c dit alors « *nothing happens and
+     * resolution continues* » — le même traitement que la 359.3.e.6 réserve à une cible disparue.
+     *
+     * **Ce site est le SEUL lecteur**, comme `destinationsForStep()` l'est pour les cases : la
+     * garde d'exécution et l'énumérateur passent tous deux par lui.
+     *
+     * @param array<int, string> $targets 355.15 — les cibles figées, clefées par le rang du pas
+     */
+    public function cardToPlay(
+        Boardgame $game,
+        EffectStep $step,
+        int $stepIndex,
+        array $targets,
+        ?string $sourceInstanceId,
+    ): ?CardInstance {
+        $instanceId = $step->onSource
+            ? $sourceInstanceId
+            : ($step->targetInstanceId ?? $this->chosenFor($step, $stepIndex, $targets));
+
+        return $instanceId === null ? null : $game->findCard($instanceId);
     }
 
     /**

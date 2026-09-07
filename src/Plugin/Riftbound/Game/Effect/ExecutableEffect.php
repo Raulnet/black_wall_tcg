@@ -575,6 +575,34 @@ enum ExecutableEffect: string implements CompiledInstruction
     case Counter = 'counter';
 
     /**
+     * <a id="play"></a>
+     * **419.3 — jouer une carte PENDANT la résolution d'un effet**, ce que la règle appelle une
+     * Limited Action.
+     *
+     * ```
+     * 419.3.   Game effects may result in cards being played as part of their resolution.
+     * 419.3.a. This treats Play as a Limited Action.
+     * 419.3.b. Treat all steps of Play as normal, except as noted by the game effect creating this
+     *          Limited Play Effect.
+     * ```
+     *
+     * **Le seul handler de ce vocabulaire qui ne soit pas une Game Action du bloc 4xx** : jouer une
+     * carte est une Discretionary Action (353) que la 419.3 emprunte, donc la règle citée est la
+     * 419.3 et non un numéro de la famille 408-444.
+     *
+     * **Il ne s'exécute JAMAIS dans la boucle** ({@see EffectExecutor} `#suspendre`) : le geste est
+     * un Process of Play entier, que seul {@see \App\Plugin\Riftbound\Game\Play\PlayCard} sait
+     * dérouler — et l'y appeler depuis l'exécuteur ferait de deux services collaborateurs un
+     * cycle. La boucle s'arrête à ce rang, `PlayCard::executeFrom()` joue, et la résolution reprend
+     * au rang suivant. C'est le CINQUIÈME arrêt, et le premier dont la raison ne soit pas une
+     * question posée à un joueur.
+     *
+     * **Borné aux PERMANENTS** (⚖️ n°1 de la task-88) : voir
+     * {@see \App\Plugin\Riftbound\Game\Play\LimitedPlay} `#le-perimetre`.
+     */
+    case Play = 'play';
+
+    /**
      * **`CompiledInstruction::label()`** — et c'est l'`effectId` lui-même, jamais autre chose.
      *
      * Le nom d'une Game Action est le mot du vocabulaire fermé qui la désigne ; le journal, la
@@ -618,6 +646,8 @@ enum ExecutableEffect: string implements CompiledInstruction
             // 424 — la Game Action que ce handler effectue, et son seul geste est un cri.
             self::Reveal => '424',
             self::Counter => '425',
+            // 419.3 — une Discretionary Action empruntée par une résolution (`#play`).
+            self::Play => '419.3',
         };
     }
 
@@ -659,7 +689,11 @@ enum ExecutableEffect: string implements CompiledInstruction
             // lui-même (`#stun-est-un-choix`).
             // 355.9.a.2 — la cible d'un `counter` est sur la CHAIN (`#counter`), et c'est bien
             // une cible de la 355.8 : le dictionnaire dit `targeting.required: true`.
-            self::Attach, self::Empower, self::Return, self::Move, self::Stun, self::Counter => true,
+            // 355.9.a / 419.3 — « *Play a unit from your trash* » désigne une CARTE dans une zone
+            // nommée, et la 355.9.a en donne l'exemple mot pour mot (`TargetZone` `#pourquoi-ici`).
+            // La 355.12 la fait choisir à l'étape 2, avec les autres cibles.
+            self::Attach, self::Empower, self::Return, self::Move, self::Stun, self::Counter,
+            self::Play => true,
         };
     }
 
@@ -683,7 +717,7 @@ enum ExecutableEffect: string implements CompiledInstruction
             self::DealDamage, self::Heal, self::Kill, self::Buff, self::Empower,
             self::AddResource, self::Return, self::Move, self::CreateObject, self::GainXp,
             self::Predict, self::GainPoint, self::Reveal, self::Counter, self::Stun,
-            self::Burn => 'target',
+            self::Burn, self::Play => 'target',
         };
     }
 
@@ -789,7 +823,12 @@ enum ExecutableEffect: string implements CompiledInstruction
             //
             // Les dix nœuds `kill:determiner:self` du corpus en profitent-ils ? **Non**, et c'est
             // mesuré : ils butent tous plus tôt, exactement comme avant (`#mesure-de-la-task-56`).
-            || $this === self::Kill;
+            || $this === self::Kill
+            // 355.10.d — « *you may pay [Fury] to play me* » (`Flame Chompers`, ogn-006-298) ne
+            // laisse aucun choix de carte : la seule qu'on puisse jouer est celle qui parle. Sa
+            // ZONE se lit sur l'instance au moment de l'exécution, ce qui est ce que la 354 écrit
+            // (« *from its current zone* ») et pourquoi l'artefact n'en nomme aucune.
+            || $this === self::Play;
     }
 
     /**
@@ -837,7 +876,10 @@ enum ExecutableEffect: string implements CompiledInstruction
             self::Exhaust, self::Ready, self::Kill, self::Buff, self::Attach, self::Empower,
             // 425.3 — « *Counter [a card or ability on the chain]* » : aucun paramètre au
             // dictionnaire, et deux sorts contrés seraient deux CIBLES.
-            self::Return, self::Move, self::CreateObject, self::Stun, self::Counter => false,
+            // 419.3 — « *Play 2 units* » n'existe pas : deux cartes jouées seraient deux CIBLES,
+            // et le corpus n'en écrit aucune.
+            self::Return, self::Move, self::CreateObject, self::Stun, self::Counter,
+            self::Play => false,
             // 422.5 — « *This action is formatted as "Discard X."* » : le nombre EST le paramètre.
             // 429.5 — « *Add [2]* » veut dire 2 Energy : le nombre est le montant crédité.
             // 823.1.c.1 / 730.1 — « *gains X XP* » : le nombre EST le paramètre.
@@ -873,7 +915,7 @@ enum ExecutableEffect: string implements CompiledInstruction
             self::Predict => false,
             self::Exhaust, self::Ready, self::Heal, self::Kill, self::Buff, self::Attach,
             self::Empower, self::Return, self::Move, self::CreateObject, self::Stun,
-            self::Counter => false,
+            self::Counter, self::Play => false,
         };
     }
 

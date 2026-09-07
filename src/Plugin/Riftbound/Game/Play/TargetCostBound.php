@@ -1,0 +1,66 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Plugin\Riftbound\Game\Play;
+
+/**
+ * **355.9 — le COÛT IMPRIMÉ que la clause plafonne** (« *a unit costing no more than [3] and no
+ * more than [1 Power]* »).
+ *
+ * <a id="imprime"></a>
+ * ## Ce qu'il lit est du CORPUS et jamais du plateau, ce qui le rend sûr en zone privée
+ *
+ * Les six autres critères de {@see TargetRequirement} interrogent soit la carte (son type, ses
+ * tags) soit ce que la partie a écrit (son contrôleur, son état). Celui-ci lit deux **coûts
+ * imprimés** — les mêmes que `CardCost::printed()` — donc il répond pour une carte au Trash ou en
+ * main aussi bien que pour une unité du Board, là où `atBattlefield` ou `state` n'auraient aucun
+ * référent. C'est pour ça qu'il naît avec {@see TargetZone} et pas avant : sans zone hors Board,
+ * aucune carte du corpus ne le demandait à une cible.
+ *
+ * <a id="deux-composantes"></a>
+ * ## Deux plafonds et pas un, parce que le corpus en écrit deux
+ *
+ * `Spectral Matron` (ogn-226-298) et `Glasc Mixologist` (sfd-165-221) écrivent « *no more than
+ * [3] and no more than [1 Power]* » : deux comparaisons distinctes sur la même clause, l'une sur
+ * l'Energy et l'autre sur le Power. Un plafond unique sur le coût converti les confondrait et
+ * offrirait une unité à 0 Energy / 3 Power que la carte n'autorise pas.
+ *
+ * **`null` veut dire « la clause ne plafonne pas cette composante »**, jamais « zéro » : la stance
+ * de `tag` et de `state` ({@see TargetRequirement} `#le-cinquieme`, `#le-sixieme`).
+ */
+final readonly class TargetCostBound
+{
+    public function __construct(
+        public ?int $maxEnergy = null,
+        public ?int $maxPower = null,
+    ) {
+        if ($maxEnergy === null && $maxPower === null) {
+            // Une borne qui ne borne rien serait un champ posé pour rien, et `admits()` rendrait
+            // `true` sans jamais lire personne — le compilateur ne construit pas cet objet dans ce
+            // cas, et cette garde est ce qui le tient.
+            throw new \LogicException('Rule 355.9: a cost bound must cap at least one component.');
+        }
+    }
+
+    /**
+     * Ce coût imprimé tient-il sous les plafonds ?
+     *
+     * `null` du côté de la CARTE vaut zéro — l'import écrit `null` quand rien n'est imprimé, et la
+     * 356 ne distingue pas les deux ({@see CardCost::printed()}).
+     */
+    public function admits(?int $energy, ?int $power): bool
+    {
+        if ($this->maxEnergy !== null && ($energy ?? 0) > $this->maxEnergy) {
+            return false;
+        }
+
+        return $this->maxPower === null || ($power ?? 0) <= $this->maxPower;
+    }
+
+    /** @return array{maxEnergy: int|null, maxPower: int|null} */
+    public function describe(): array
+    {
+        return ['maxEnergy' => $this->maxEnergy, 'maxPower' => $this->maxPower];
+    }
+}

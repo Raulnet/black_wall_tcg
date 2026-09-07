@@ -12,6 +12,7 @@ use App\Plugin\Riftbound\Game\Effect\AffectedObjects;
 use App\Plugin\Riftbound\Game\Layers\PrintedCharacteristics;
 use App\Plugin\Riftbound\Game\Play\DeflectBudget;
 use App\Plugin\Riftbound\Game\Play\TargetRequirement;
+use App\Plugin\Riftbound\Game\Play\TargetZone;
 use App\Plugin\Riftbound\Game\ZoneId;
 
 /**
@@ -181,7 +182,7 @@ final readonly class RiftboundTargetView implements AffectedObjects
         int $committed = 0,
     ): array {
         return $this->admitted(
-            $this->collect($board, $requirement, $sourceInstanceId),
+            $this->collect($board, $requirement, $sourceInstanceId, $chooserIndex),
             $chooserIndex,
             $requirement,
             $board,
@@ -224,7 +225,7 @@ final readonly class RiftboundTargetView implements AffectedObjects
         TargetRequirement $requirement,
         ?string $sourceInstanceId = null,
     ): array {
-        $candidates = $this->collect($board, $requirement, $sourceInstanceId);
+        $candidates = $this->collect($board, $requirement, $sourceInstanceId, $seatIndex);
         $positions = $this->admittedPositions($candidates, $this->describe($candidates), $seatIndex, $requirement);
 
         return array_map(
@@ -245,6 +246,7 @@ final readonly class RiftboundTargetView implements AffectedObjects
         Boardgame $board,
         TargetRequirement $requirement,
         ?string $sourceInstanceId,
+        int $chooserIndex = 0,
     ): array {
         $candidates = [];
 
@@ -253,6 +255,15 @@ final readonly class RiftboundTargetView implements AffectedObjects
         // (`TargetRequirement` `#sur-la-chain`).
         if ($requirement->onChain) {
             return $this->onTheChain($board, $sourceInstanceId);
+        }
+
+        // <a id="dans-une-zone"></a>
+        // 355.9.a — « *a card in a zone other than the Board* », la TROISIÈME famille de cette
+        // règle et le second champ qui remplace le balayage au lieu de le restreindre
+        // ({@see TargetZone} `#pourquoi-ici`). La zone est celle du CHOISISSEUR (740.1.a), et
+        // c'est la seule raison pour laquelle cette méthode reçoit son siège.
+        if ($requirement->zone !== null) {
+            return $this->inTheZone($board, $requirement->zone, $chooserIndex);
         }
 
         if (!$requirement->atBattlefield) {
@@ -280,6 +291,53 @@ final readonly class RiftboundTargetView implements AffectedObjects
                     $candidates,
                     static fn (array $candidate): bool => $candidate[1] === $here,
                 ));
+        }
+
+        return $candidates;
+    }
+
+    /**
+     * <a id="dans-une-zone-du-controleur"></a>
+     * **355.9.a / 419.3 — les cartes d'une zone HORS Board que la clause peut viser.**
+     *
+     * ```
+     * 355.9.a.  … or a card in a zone other than the Board.
+     * 108.2.d.  The Trash is a public zone.
+     * 108.7.    A player's hand is private information.
+     * ```
+     *
+     * Le pendant de `#sur-la-chain` pour la troisième famille de la 355.9.a, et il en partage la
+     * forme : une liste `{instance, location}` que le filtre ordinaire traverse ensuite. Ce qui
+     * change est **seulement** où l'on regarde — la 419.1.a nomme les deux zones d'où une carte
+     * peut partir, et la 419.3.b ne change rien à ce que la 355.9 admet une fois la zone ouverte.
+     *
+     * **La `location` est composée par le MÊME {@see RiftboundCardLocator} que partout ailleurs** :
+     * `trash:{siège}` et `hand:{siège}`, deux valeurs du vocabulaire fermé de `ZoneId` que la
+     * projection sait déjà imprimer. En inventer une seconde forme ferait deux façons de nommer un
+     * endroit, ce que `#jamais-deux-listes` refuse d'une liste comme d'un nom.
+     *
+     * @return list<array{0: CardInstance, 1: string}>
+     */
+    private function inTheZone(Boardgame $board, TargetZone $zone, int $chooserIndex): array
+    {
+        $player = $board->player($chooserIndex);
+
+        $cards = match ($zone) {
+            TargetZone::Trash => $player->trash->cards(),
+            TargetZone::Hand => $player->hand->cards(),
+        };
+
+        $location = RiftboundCardLocator::at(
+            match ($zone) {
+                TargetZone::Trash => ZoneId::Trash,
+                TargetZone::Hand => ZoneId::Hand,
+            },
+            $chooserIndex,
+        );
+
+        $candidates = [];
+        foreach ($cards as $card) {
+            $candidates[] = [$card, $location];
         }
 
         return $candidates;
@@ -510,6 +568,17 @@ final readonly class RiftboundTargetView implements AffectedObjects
         // que la PARTIE a écrit. Il vient en dernier pour la raison qui met le tag derrière son
         // test : les trois au-dessus écartent plus large et coûtent moins.
         if (!$requirement->admitsState($instance)) {
+            return false;
+        }
+
+        // <a id="le-cout-imprime"></a>
+        // 355.9 — le coût IMPRIMÉ que la clause plafonne ({@see TargetCostBound} `#imprime`). Il
+        // se lit sur la carte DÉCRITE, comme le type et à la différence de l'état : c'est du
+        // corpus, donc il répond pour une carte au Trash aussi bien que pour une unité du Board.
+        if (!$requirement->admitsPrintedCost(
+            isset($card['energy']) ? (int) $card['energy'] : null,
+            isset($card['power']) ? (int) $card['power'] : null,
+        )) {
             return false;
         }
 

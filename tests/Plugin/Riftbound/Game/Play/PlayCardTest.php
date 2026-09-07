@@ -51,12 +51,18 @@ use App\Plugin\Riftbound\Game\Play\ActivationRestriction;
 use App\Plugin\Riftbound\Game\Play\AdditionalCost;
 use App\Plugin\Riftbound\Game\Play\AlternatePlayCost;
 use App\Plugin\Riftbound\Game\Play\AmbushPermission;
+use App\Plugin\Riftbound\Game\Play\BaseCostWaiver;
 use App\Plugin\Riftbound\Game\Play\CardCost;
 use App\Plugin\Riftbound\Game\Play\CostResolver;
 use App\Plugin\Riftbound\Game\Play\EntryStateResolver;
+use App\Plugin\Riftbound\Game\Play\LimitedPlay;
+use App\Plugin\Riftbound\Game\Play\LimitedPlayCost;
 use App\Plugin\Riftbound\Game\Play\PlayCard;
+use App\Plugin\Riftbound\Game\Play\PlayDestinations;
 use App\Plugin\Riftbound\Game\Play\PlayLocation;
 use App\Plugin\Riftbound\Game\Play\SuspensionStage;
+use App\Plugin\Riftbound\Game\Play\TargetRequirement;
+use App\Plugin\Riftbound\Game\Play\TargetZone;
 use App\Plugin\Riftbound\Game\RefusalCode;
 use App\Plugin\Riftbound\Game\Trigger\GameEvent;
 use App\Plugin\Riftbound\Game\TurnState;
@@ -984,6 +990,147 @@ final class PlayCardTest extends TestCase
         self::fail('This was expected to be refused by a rule.');
     }
 
+    /**
+     * <a id="jouer-par-effet"></a>
+     * **419.3 + 356.1.b.2 — « *Play a unit from your trash, ignoring its Energy cost* ».**
+     *
+     * `The Harrowing` (ogn-198-298) au corpus, et son rappel dit le reste : « *(You must still pay
+     * its Power cost.)* ». Trois faits en un pas, et chacun est une règle distincte — la carte
+     * quitte le Trash (419.1.a, la troisième origine), le prix est celui de la 356.1 et pas de
+     * l'imprimé, et l'unité entre **épuisée** à la Base (359.2.c) parce que la 337.2 la fait
+     * résoudre dès sa finalisation.
+     */
+    public function test_an_effect_plays_a_unit_from_the_trash_ignoring_its_energy_cost(): void
+    {
+        $game = $this->board(runes: 1, hand: 0);
+        $game->player(0)->trash->add(new CardInstance('p0:dead:0', 'a-unit', 0, 0, ZoneId::Trash));
+        $game->player(0)->addPower('fury');
+        $this->pushResolvingAbility($game);
+
+        $effect = new CompiledEffect([$this->playStep(BaseCostWaiver::Energy)]);
+
+        $this->playCard()->resolveTopItem($game, $effect, [0 => 'p0:dead:0']);
+
+        self::assertSame(0, $game->player(0)->trash->count(), '419.1.a — elle a quitté le Trash');
+        self::assertNull($game->suspendedResolution(), 'une seule case : rien à demander');
+
+        $entered = $game->player(0)->base->find('p0:dead:0');
+        self::assertNotNull($entered, '355.2.a — elle entre à la Base');
+        self::assertTrue($entered->isExhausted(), '359.2.c — une unité entre épuisée');
+        self::assertSame(0, $game->player(0)->energy(), '356.1.b.2 — aucune Energy n’était due');
+        self::assertSame([], array_filter($game->player(0)->powerPool()), '357.1 — le Power, lui, est payé');
+    }
+
+    /**
+     * **358.2 / 419.3.c — un pool qui ne couvre pas ne joue RIEN, et la résolution continue.**
+     *
+     * Le refus est un **silence** et jamais une exception : lever ici ferait échouer le geste du
+     * siège qui résout un texte qu'il n'a pas écrit ({@see PlayCard} `#le-paiement`). Le témoin est
+     * l'instruction suivante, qui doit s'exécuter quand même.
+     */
+    public function test_a_play_the_pool_cannot_pay_leaves_the_card_in_the_trash(): void
+    {
+        $game = $this->board(runes: 0, hand: 0);
+        $this->stockDeck($game, 2);
+        $game->player(0)->trash->add(new CardInstance('p0:dead:0', 'a-unit', 0, 0, ZoneId::Trash));
+        $game->pushChainItem(new ChainItem('p0:spell:0', 0, ChainItemKind::Ability, sourceAbilityIndex: 0));
+
+        $effect = new CompiledEffect([
+            $this->playStep(BaseCostWaiver::Energy),
+            new EffectStep(ExecutableEffect::Draw, 1),
+        ]);
+
+        $this->playCard()->resolveTopItem($game, $effect, [0 => 'p0:dead:0']);
+
+        self::assertSame(1, $game->player(0)->trash->count(), '358.2 — rien n’a bougé');
+        self::assertSame(1, $game->player(0)->hand->count(), '419.3.c — « *resolution continues* »');
+    }
+
+    /**
+     * **355.2.a — deux cases, donc une QUESTION** : l'arrêt de la 449.1 avec un second énumérateur.
+     *
+     * C'est le ⚖️ n°2 (option A) : le contrôleur nomme la Location, la réponse fait le geste, et
+     * `resumeResolution()` repart au rang suivant. Le même `SuspensionStage::Location` que la
+     * task-73 a écrit, donc le navigateur, la politique CPU et le journal n'ont rien appris de neuf.
+     */
+    public function test_two_locations_ask_the_controller_before_the_card_enters(): void
+    {
+        $game = $this->boardWithAGarrison();
+        // 190.4 — le contrôle est un état que le Cleanup pose ; le scénario le déclare, comme les
+        // tests d'Ambush juste au-dessus.
+        $game->battlefieldAt(0)->setController(0);
+        $game->player(0)->trash->add(new CardInstance('p0:dead:0', 'a-unit', 0, 0, ZoneId::Trash));
+        $game->player(0)->addPower('fury');
+        $this->pushResolvingAbility($game);
+
+        $effect = new CompiledEffect([$this->playStep(BaseCostWaiver::Energy)]);
+        $play = $this->playCard();
+
+        $play->resolveTopItem($game, $effect, [0 => 'p0:dead:0']);
+
+        $suspended = $game->suspendedResolution();
+        self::assertNotNull($suspended, '449.1 — le plateau porte la question');
+        self::assertTrue($suspended->stage->asksForALocation());
+        self::assertSame(1, $game->player(0)->trash->count(), 'rien n’est joué tant qu’on demande');
+
+        $play->moveToLocation($game, 0, $effect, [0 => 'p0:dead:0'], PlayLocation::battlefield(0));
+
+        self::assertNotNull(
+            $game->battlefieldAt(0)->units->find('p0:dead:0'),
+            '355.2.a — elle entre à la case nommée',
+        );
+        self::assertSame(0, $game->player(0)->trash->count());
+    }
+
+    /**
+     * **419.3.c — « *If there are no eligible cards to Play … nothing happens* ».**
+     *
+     * Ici la carte désignée a quitté sa zone entre la finalisation et ce rang, ce que la 340.1 rend
+     * possible en théorie et qu'un scénario monte à la main : le silence est la réponse, jamais une
+     * exception.
+     */
+    public function test_a_play_with_no_card_left_does_nothing_and_the_resolution_continues(): void
+    {
+        $game = $this->board(runes: 0, hand: 0);
+        $this->stockDeck($game, 2);
+        $game->pushChainItem(new ChainItem('p0:spell:0', 0, ChainItemKind::Ability, sourceAbilityIndex: 0));
+
+        $effect = new CompiledEffect([
+            $this->playStep(BaseCostWaiver::All),
+            new EffectStep(ExecutableEffect::Draw, 1),
+        ]);
+
+        $this->playCard()->resolveTopItem($game, $effect, []);
+
+        self::assertSame(1, $game->player(0)->hand->count(), '419.3.c — la résolution continue');
+        self::assertTrue($game->chainIsEmpty(), '340.1 — et elle va jusqu’au bout');
+    }
+
+    /**
+     * 329.3 / 340.1 — l'item qui RÉSOUT, c'est-à-dire un item **finalisé**.
+     *
+     * Le détail compte pour un `play` niché et pour lui seul : `PlayCard::complete()` finit de
+     * jouer `oldestPending()` (337.1), donc un item extérieur laissé Pending par un scénario
+     * capterait le paiement de la carte nichée. Aucune partie réelle ne peut être dans cet état —
+     * la 340.1 ne résout qu'un item finalisé.
+     */
+    private function pushResolvingAbility(Boardgame $game): void
+    {
+        $item = new ChainItem('p0:spell:0', 0, ChainItemKind::Ability, sourceAbilityIndex: 0);
+        $item->finalize();
+        $game->pushChainItem($item);
+    }
+
+    /** 419.3 — un pas qui joue une carte du Trash désignée par la 355.9.a. */
+    private function playStep(BaseCostWaiver $waiver): EffectStep
+    {
+        return new EffectStep(
+            ExecutableEffect::Play,
+            requirement: new TargetRequirement(['unit'], zone: TargetZone::Trash),
+            play: new LimitedPlay(new LimitedPlayCost($waiver)),
+        );
+    }
+
     private function playCard(): PlayCard
     {
         return new PlayCard(
@@ -1017,6 +1164,8 @@ final class PlayCardTest extends TestCase
                 // (`DeclaredAffectedObjects` `#vide-par-defaut`).
                 new DeclaredAffectedObjects(),
                 new Ready(),
+                // 355.2.a (task-88) — où une carte jouée PAR UN EFFET peut entrer.
+                new PlayDestinations($this->playedCards()),
             ),
             // 359.3.d / 425.1.a.1 — le site unique de la sortie de Chain (`LeaveChain`).
             new LeaveChain(),
@@ -1054,6 +1203,33 @@ final class PlayCardTest extends TestCase
                     )],
                 ],
             ), new NoDelayedAbilities()),
+            // 355.2.a / 356 (task-88) — où une carte jouée PAR UN EFFET peut entrer, et ce
+            // qu'elle coûte imprimé. Les deux lectures viennent du corpus, donc le scénario les
+            // DÉCLARE : sans classification, `isPermanent()` répondrait `false` partout et la
+            // 419.3.c ferait « nothing happens » sur tous les tests.
+            new PlayDestinations($this->playedCards()),
+        );
+    }
+
+    /**
+     * 150 / 356 — ce que le corpus dirait des cartes que ces scénarios jouent par effet.
+     */
+    private function playedCards(): DeclaredCharacteristics
+    {
+        return new DeclaredCharacteristics(
+            typesByCardId: [
+                'a-unit' => ['unit'],
+                'eager-unit' => ['unit'],
+                'a-gear' => ['gear'],
+                'stubborn-gear' => ['gear'],
+                'a-spell' => ['spell'],
+            ],
+            printedCostsByCardId: [
+                // 356.1.b.2 — « *ignoring its Energy cost. (You must still pay its Power cost.)* »
+                // se lit sur une carte qui demande les DEUX.
+                'a-unit' => new CardCost(5, 1, ['fury']),
+                'a-gear' => new CardCost(2, 0),
+            ],
         );
     }
 

@@ -156,6 +156,16 @@ final class ExecutableEffectTest extends TestCase
                 continue;
             }
 
+            // 419.3 — CINQUIÈME exception nommée (task-88) : jouer une carte est une
+            // **Discretionary Action** (353) que la 419.3 emprunte pendant une résolution, en
+            // Limited Action (419.3.a). Le règlement ne lui donne aucune section du bloc 4xx des
+            // Game Actions — la stance de `predict` juste au-dessus.
+            if ($case === ExecutableEffect::Play) {
+                self::assertSame('419.3', $case->rule(), 'play cite la règle de la Limited Action');
+
+                continue;
+            }
+
             self::assertMatchesRegularExpression('/^4\d\d$/', $case->rule(), $case->value);
         }
     }

@@ -656,7 +656,9 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
      * — `Magma Wurm` (ogn-011-298), `Renata Glasc` ×2 — aussi. **L'ÉCART reste 13.**
      */
     private const PLAYABLE = [
-        'ogn-001-298', 'ogn-003-298', 'ogn-010-298', 'ogn-013-298', 'ogn-017-298', 'ogn-039-298', 'ogn-039a-298',
+        // 419.3 (task-88) — `Flame Chompers` : « *you may pay [Fury] to play me* » compile
+        // désormais, donc la carte est jouable depuis la main comme n'importe quelle unité à 3.
+        'ogn-001-298', 'ogn-003-298', 'ogn-006-298', 'ogn-010-298', 'ogn-013-298', 'ogn-017-298', 'ogn-039-298', 'ogn-039a-298',
         'ogn-049-298',
         'ogn-051-298', 'ogn-052-298', 'ogn-054-298', 'ogn-083-298', 'ogn-084-298', 'ogn-086-298', 'ogn-087-298',
         'ogn-088-298', 'ogn-091-298', 'ogn-092-298', 'ogn-096-298', 'ogn-098-298', 'ogn-100-298', 'ogn-103-298',
@@ -786,7 +788,7 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
      * donc elle ne peut pas voir le retrait — et c'est `RiftboundTargetViewTest` qui le mesure.
      */
     private const PLAYABLE_WITH_A_UNIT_ON_THE_BOARD = [
-        'ogn-001-298', 'ogn-003-298', 'ogn-004-298', 'ogn-010-298', 'ogn-013-298', 'ogn-017-298', 'ogn-039-298',
+        'ogn-001-298', 'ogn-003-298', 'ogn-004-298', 'ogn-006-298', 'ogn-010-298', 'ogn-013-298', 'ogn-017-298', 'ogn-039-298',
         'ogn-039a-298',
         'ogn-046-298', 'ogn-049-298', 'ogn-051-298', 'ogn-052-298', 'ogn-054-298', 'ogn-057-298', 'ogn-058-298',
         'ogn-083-298', 'ogn-084-298', 'ogn-085-298', 'ogn-086-298', 'ogn-087-298', 'ogn-088-298', 'ogn-091-298',
@@ -1729,7 +1731,7 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
 
             // **La FAMILLE est dans la clef depuis la task-83**, et il le fallait : un « you may »
             // qui n'entre pas porte désormais le refus de ce qu'il enveloppe (383.3.a.3), donc
-            // `optional:play` est un `unsupported_effect` — le `play` n'a aucun handler — et
+            // `optional:play:spell` est un `unsupported_effect` — c'est la FORME qui bloque — et
             // `optional:discard:suspends` un `unsupported_node` — c'est l'ENVELOPPE qui bloque.
             // Ne compter qu'une famille en aurait caché quatorze.
             $line = $compilation->refusal?->value . ':' . $detail;
@@ -1761,8 +1763,13 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
             // source) et « *to base* » sur une cible AMIE (740.1.a) —, donc `Blitzcrank` et
             // `Reaver's Row` cessent de buter là.
             'unsupported_effect:optional:move' => 4,
-            // `play` en résolution (419.3) — le chantier voisin, nommé hors périmètre par la 83.
-            'unsupported_effect:optional:play' => 12,
+            // 419.3 (task-88) — les DOUZE cartes qui restaient sous un `optional:play` nu se
+            // lisent en trois lignes nommées, et cinq de plus sont entrées : ce qui reste dehors
+            // est un SORT (⚖️ n°1, la pile de continuations), un lot RÉVÉLÉ (424) et une zone que
+            // la grammaire n'a pas enregistrée.
+            'unsupported_effect:optional:play:from:unrecorded' => 1,
+            'unsupported_effect:optional:play:pool_selection' => 4,
+            'unsupported_effect:optional:play:spell' => 3,
             'unsupported_effect:optional:return' => 1,
             'unsupported_effect:optional:sequence' => 1,
             'unsupported_field:optional:attach' => 1,
@@ -1781,7 +1788,7 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         // le premier (task-78) faisait disparaître un nœud, celui-ci fait entrer des CARTES : le
         // « you may » NU compile, donc les cinq cartes dont il était le seul obstacle sortent du
         // compte. `unl-021-219` entre en jouable ; les quatre autres en exécutables.
-        self::assertSame(46, $counted, 'la somme est CLOSE : 44 après la task-83, 46 depuis que le cri de la 355.8 fait descendre les deux Blade Dancer (task-87)');
+        self::assertSame(42, $counted, 'la somme est CLOSE : 46 après la task-87, 42 depuis que quatre « you may play » d\'un PERMANENT entrent (task-88)');
     }
 
     /**

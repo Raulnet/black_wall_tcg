@@ -440,7 +440,13 @@ final readonly class RiftboundSessionProjection implements GameSessionPlayInterf
             // (tranche 7a de la task-19, ⚖️ n°1 tranché par Raulnet le 2026-08-21). Trois clefs,
             // toujours les trois : `stepIndex` (à quelle instruction on répond), `source` (quelle
             // carte demande) et `candidates` (parmi quels objets on choisit). Voir `targetDetail()`.
+            // **108.7 (task-88) — et la SECONDE attente à se taire devant un siège.** La 419.3
+            // fait désigner une carte dans une ZONE (355.9.a), et l'une des deux est une main : les
+            // candidates y sont de l'Information Privée, donc la clef est **absente** pour l'autre
+            // siège, la forme de la 422.1.a mot pour mot. Les cibles du Board (107.1.d), du Trash
+            // (108.2.d) et de la Chain (328) restent servies aux deux.
             ...($kind === AwaitingKind::Target
+                && ($awaited === $forSeat || !$this->playCard->pendingTargetIsPrivate($board))
                 ? ['detail' => $this->targetDetail($board)]
                 : []),
             // **422.1.a — la QUESTION posée, et la PREMIÈRE qui se taise devant un siège**
@@ -755,12 +761,15 @@ final readonly class RiftboundSessionProjection implements GameSessionPlayInterf
      * `target:{stepIndex}:{instanceId}` comme il compose `play:` et `move:`, et `POST /action`
      * vérifie l'appartenance à l'offre — rien ne devient « accepté parce que bien formé ».
      *
-     * ## Rien ne fuit, et ce n'est pas une garde mais la règle
+     * ## Ce qui fuirait, et la SEULE zone qui le ferait
      *
      * Les cibles de la 355.9 sont des objets du **Board**, zone publique (107.1.d), et l'item qui
      * les demande attend sur la Chain, publique elle aussi (328) — le carton y est posé face
-     * visible précisément pour qu'on puisse y répondre. Le `detail` se sert donc avec l'attente,
-     * comme celui de la 444, sans masquage par spectateur à inventer.
+     * visible précisément pour qu'on puisse y répondre. Depuis la task-88 la 355.9.a en ouvre une
+     * troisième famille, « *a card in a zone other than the Board* » : le Trash est public
+     * (108.2.d) et se sert comme le reste, une **main** ne l'est pas (108.7) et la clef est alors
+     * absente pour l'autre siège. Le masquage est décidé par l'appelant, sur `private`, et jamais
+     * par cette méthode — qui sert ce qu'on lui demande de servir.
      *
      * <a id="deux-candidates"></a>
      * **Une attente `target` en porte TOUJOURS au moins deux**, et un écran peut compter dessus :

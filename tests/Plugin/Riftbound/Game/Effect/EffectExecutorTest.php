@@ -46,6 +46,7 @@ use App\Plugin\Riftbound\Game\Layers\ModifierOperation;
 use App\Plugin\Riftbound\Game\Play\ActivationCosts;
 use App\Plugin\Riftbound\Game\Play\CardCost;
 use App\Plugin\Riftbound\Game\Play\EntryStateResolver;
+use App\Plugin\Riftbound\Game\Play\PlayDestinations;
 use App\Plugin\Riftbound\Game\Play\TargetRequirement;
 use App\Plugin\Riftbound\Game\Trigger\GameEvent;
 use App\Plugin\Riftbound\Game\ZoneId;
@@ -1095,6 +1096,8 @@ final class EffectExecutorTest extends TestCase
             // (`DeclaredAffectedObjects` `#le-meme-aveu`).
             $affected ?? new DeclaredAffectedObjects(),
             new Ready(),
+            // 355.2.a (task-88) — où une carte jouée PAR UN EFFET peut entrer.
+            new PlayDestinations(new DeclaredCharacteristics()),
         );
     }
 

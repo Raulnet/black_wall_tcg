@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Plugin\Riftbound\Game\Layers;
 
 use App\Plugin\Riftbound\Game\CardInstance;
+use App\Plugin\Riftbound\Game\Play\CardCost;
 use App\Plugin\Riftbound\Game\Play\CostModifier;
 
 /**
@@ -279,6 +280,22 @@ interface PrintedCharacteristics
      * @return list<string>
      */
     public function cardTypesOf(CardInstance $card): array;
+
+    /**
+     * <a id="le-cout-imprime"></a>
+     * **356 / 163 — le coût IMPRIMÉ de cette carte**, tel que `CardCost::printed()` l'écrit.
+     *
+     * La lecture existait déjà, à l'autre bout : `RiftboundPlayableCards::costOf()` la fait pour
+     * une carte de la MAIN, depuis la ligne que le corpus décrit. Elle entre ici parce qu'une
+     * carte jouée **par un effet** (419.3) n'est pas dans une main décrite — elle est au Trash, et
+     * seul ce contrat sait interroger le corpus depuis `Game/` (§7.3).
+     *
+     * **Un coût nul est un fait et jamais un aveu** : une carte que le corpus ne décrit pas rend
+     * `CardCost::printed(null, null)`, c'est-à-dire gratuit, ce qui est la stance de `mightOf()`
+     * `#null` inversée — et c'est sans conséquence, la 358.2 vérifiant de toute façon ce que le
+     * pool couvre.
+     */
+    public function printedCostOf(CardInstance $card): CardCost;
 
     /**
      * <a id="les-tags"></a>

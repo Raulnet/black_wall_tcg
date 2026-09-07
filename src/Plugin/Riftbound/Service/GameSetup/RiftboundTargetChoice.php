@@ -122,7 +122,14 @@ final readonly class RiftboundTargetChoice
      * Rend le **premier** rang non résolu, dans l'ordre du texte (359.3.d), ce qui fait de chaque
      * cible un pas et une ligne de journal — voir `TargetView` `#un-pas`.
      *
-     * @return array{item: ChainItem, stepIndex: int, actions: list<array{id: string, type: string, rule: string, stepIndex: int, instanceId: string, cardId: string, name: string, location: string}>}|null
+     * <a id="privee"></a>
+     * **`private` dit si les candidates sont de l'Information Privée** (108.7) — vrai pour la
+     * seule zone que la 419.3 ouvre sur une main (task-88), faux pour tout objet du Board (107.1.d),
+     * pour le Trash (108.2.d) et pour un Chain Item (328). C'est la projection qui en tire le
+     * masquage, jamais cette classe : la liste servie au siège attendu est la même dans les deux
+     * cas, et l'offre que `POST /action` vérifie aussi.
+     *
+     * @return array{item: ChainItem, stepIndex: int, private: bool, actions: list<array{id: string, type: string, rule: string, stepIndex: int, instanceId: string, cardId: string, name: string, location: string}>}|null
      */
     public function outstanding(Boardgame $board, ?DeflectBudget $budget = null): ?array
     {
@@ -143,6 +150,8 @@ final readonly class RiftboundTargetChoice
             return [
                 'item' => $item,
                 'stepIndex' => $stepIndex,
+                // 108.7 — voir `#privee`.
+                'private' => $requirement->zone?->isPrivate() ?? false,
                 'actions' => $this->actions->forCandidates(
                     $stepIndex,
                     $this->targets->legalFor(
