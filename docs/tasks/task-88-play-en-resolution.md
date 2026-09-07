@@ -205,3 +205,103 @@ formes nommées), `AwaitingKindProducerTest` et `SeatDecisionContractTest` (aucu
 - **la 356.5** (« *ignoring any and all costs* », les coûts non standard) — aucune des 18 ne
   l'écrit ;
 - une politique CPU qui ACCEPTE un « you may » ; tout JS/CSS.
+
+---
+
+<a id="mesures"></a>
+## Mesures — livrée le 2026-09-07
+
+### Couverture des effets (`make effects-coverage`, corpus 1 180)
+
+| | jouables avec effet | exécutables sans effet | refusées |
+|---|---|---|---|
+| avant (`e8f23546`) | 54 | 318 | 808 |
+| après T1 | 54 | 318 | 808 |
+| après T2 | **56** | **322** | **802** |
+
+T1 ne fait entrer personne, et c'est son contrat : il écrit la 356.1 au site unique du Total Cost et
+**éclate** `optional:play` (12 cartes sous un mot) en cinq lignes nommées. Les six cartes entrent en
+T2 — deux **sorts** dont le texte EST le `play` (jouables avec effet) et quatre **unités** dont le
+`play` vit dans une déclenchée ou une porte de coût (exécutables sans effet).
+
+### La somme close des DIX-HUIT cartes qui portent un nœud `play`
+
+`PlayEffectShapeTest` la tient carte par carte, et rougira le jour où un Set la déplace.
+
+**Six entrent :**
+
+| Carte | Forme |
+|---|---|
+| `ogn-198-298` The Harrowing | un permanent du Trash, `ignoresCost: energy`, **obligatoire** |
+| `ogn-196-298` Soulgorger | le même, sous un « you may » |
+| `ogn-226-298` Spectral Matron | plus un plafond de coût imprimé (`≤ [3]` et `≤ [1 Power]`) |
+| `sfd-165-221` Glasc Mixologist | le même, en Deathknell |
+| `ogn-006-298` Flame Chompers | « *play me* » — la zone se lit sur l'instance, derrière une porte de coût `[Fury]` |
+| `sfd-111-221` Here to Help | depuis la **MAIN**, vers un Battlefield ami, `costReduction: 3` |
+
+**Douze restent refusées, et chacune nomme son chantier :**
+
+| Refus | Cartes | Ce qu'il attend |
+|---|---|---|
+| `optional:play:spell` | Fizz, Kai'Sa ×2 | la **pile de continuations** (⚖️ n°1) : un sort *lingers* (359.3) |
+| `optional:play:pool_selection` | Rek'Sai ×2, Void Burrower (sfd-187), Void Rush | une carte choisie parmi un lot que `reveal` vient de montrer (424) |
+| `play:pool_selection` | Reinforce, Void Burrower (sfd-243) | le même, plus `banish` sans handler |
+| `play:to:battlefield:self` | Ava Achiever | « *play it here* » — une destination DÉRIVÉE, que la 355.2.a ne décrit pas. **Le refus tombe une question avant `[Hidden]`**, et c'est un écart au cadrage : `[Hidden]` n'est plus un motif d'exclusion (ADR 0006) |
+| `optional:play:from:unrecorded` | Rell, Magnetic | la grammaire n'enregistre aucune zone pour un filtre |
+| `play.source` | Dancing Grenade | « *its controller may play this spell again* » (411) — un joueur DÉSIGNÉ que rien ne résout |
+
+### Le backlog (`make mechanics-backlog GAME=riftbound`)
+
+`effect:play` passe de **6 cartes au plafond** à zéro sous ce nom ; `unsupported_effect:optional:play`
+(12) disparaît au profit des lignes nommées ci-dessus. Aucune ligne n'a été supprimée : elles se sont
+**renommées** ou **vidées**.
+
+<a id="cpu-88"></a>
+### Remesure CPU contre CPU (30 graines, 1..30)
+
+**`Lux Proving Grounds` / `Garen Proving Grounds` — INCHANGÉE, graine par graine.**
+
+| | avant | après |
+|---|---|---|
+| victoires | 21 / 9 | **21 / 9** |
+| pas au total | 14 919 | **14 919** |
+| demi-tours (min/max/moy) | — | 17 / 29 / 23,0 |
+
+Aucune des dix-huit n'est dans ces deux listes ; l'écart attendu était nul et il l'est, **y compris
+sur la suite des trente graines**, qui est ce qui dit que ce sont les mêmes parties.
+
+**`Leblanc Tempo Primer` / `Garen Proving Grounds` — 3 × Glasc Mixologist.**
+
+| | avant (`e8f23546`) | après |
+|---|---|---|
+| victoires | 7 / 23 | **7 / 23** |
+| pas au total | 9 301 | **10 184** |
+| cartes jouées | 368 | **409** |
+| résolutions | 122 | **148** |
+| `play` dans une résolution | 0 | **19** |
+| **cartes jouées PAR EFFET** | 0 | **0** |
+
+**L'issue ne bouge pas et le nombre de coups, si** — et les deux faits ont la même cause. Glasc
+Mixologist est une unité dont la capacité **ne compilait pas** : la carte n'était donc pas offerte du
+tout, et elle l'est maintenant (41 cartes jouées de plus). Sa capacité, elle, ne joue rien : le
+Deathknell est un « *you may* », `declines_optional_costs` répond NON, et le journal le dit —
+**19 lignes `rescost:decline:` et zéro `rescost:accept:`**, zéro `location:`. Le résultat attendu par
+le cadrage est donc publié tel quel : **aucune carte jouée par effet en partie CPU**, et ce qui le
+débloquerait est une politique qui accepte un « you may » — la réserve du plan 9.
+
+### Écarts au cadrage, nommés
+
+- **`Ava Achiever` est refusée sur `play:to:battlefield:self` et non sur `[Hidden]`** : son nœud
+  écrit « *play it here* », et la destination est une question **avant** le mot-clef. La forme
+  `[Hidden]` reste hors périmètre, elle n'est simplement plus le premier obstacle de cette carte.
+- **Le paiement est celui du Rune Pool** (444.1) et non un tapotage des sources par le moteur : c'est
+  « *la forme que `rescost:accept:` applique depuis la 81* » du ⚖️ n°3 lue à la lettre, et ce moteur
+  ne tape aucune rune à la place d'un joueur.
+- **Aucun test HTTP de bout en bout n'a été ajouté** : le geste servi est le `location:{rang}:{id}`
+  de la task-73, au caractère près et par le même arrêt, donc le chemin `POST /action` est déjà
+  couvert. Ce que cette tranche ajoute est éprouvé en unitaire sur un plateau monté à la main
+  (`PlayCardTest`, quatre scénarios) et sur le corpus entier (`PlayEffectShapeTest`).
+- **`EffectDictionary.json` a bougé d'une ligne** : `play.targeting.required` passe à `true`, fondé
+  sur la 355.9.a (« *"Recycle a unit from your trash" targets a unit card in your trash* »). C'est un
+  changement de vocabulaire fermé **ancré dans une règle**, pas une commodité de test — et la
+  grammaire ne lit pas ce champ, donc aucun artefact ne bouge.

@@ -46,7 +46,7 @@ ce tableau dit qui produit, qui répond et sous quelle règle.
 | `pay` | 444 | un item Pending que le pool ne couvre pas ; le coût de base d'une déclenchée (383.3.b) ; son coût **optionnel** (383.3.a) | `most_runes_ready` ; `declines_optional_costs` |
 | `reaction` | 309.1.a | un **sort** finalisé qui *lingers* (359.3.c) | `pass_always` (le défaut) — deux voisins nommés, `first_reaction` et `best_score:{profil}` |
 | `showdown` | 308.1.a | un Showdown ouvert, au détenteur du Focus | `pass_focus_always` |
-| `target` | 355.8 | un sort qui cible (355.5) ; une capacité **déclenchée** qui cible (355.5.b) ; un **sort sur la Chain** qu'un contre vise (355.9.a.2, 425) | `first_legal_target` |
+| `target` | 355.8 | un sort qui cible (355.5) ; une capacité **déclenchée** qui cible (355.5.b) ; un **sort sur la Chain** qu'un contre vise (355.9.a.2, 425) ; une **carte dans une zone hors Board** qu'un effet fait jouer (355.9.a, 419.3 — `#le-play-en-resolution`) | `first_legal_target` |
 | `choice` | 422.1.a / 383.3.b / 355.3 / 436.1 / 449.1 / **383.3.a.3** | une carte de la main à désigner ; un coût de base ; un **mode** à puces ; le dessus du Main Deck à **prédire** ; une **case** du Board où envoyer une unité ; un **coût qu'un « you may » demande en RÉSOLUTION** | `first_card_in_hand` ; `first_mode` ; `keeps_top_card` ; `first_location` ; `declines_optional_costs` |
 | `order_triggers` | 382 (383.3.d) | un lot de **plusieurs** déclenchements d'un même siège | `offer_order` |
 | `none` | — | le moteur n'attend personne | — |
@@ -85,6 +85,12 @@ n'entre dans `PlayCard::fromOrigin()` que si l'appelant l'ouvre, et l'appelant n
 une carte que **l'offre y a nommée** — un sort à `[Flow]` (829.1.b). Une carte au Trash n'est jamais
 jouable parce qu'elle y est : c'est le « *By default* » de la règle lu à la lettre, et le refus a son
 propre code (`not_playable_from_trash`).
+
+**ET ELLE A UN SECOND APPELANT DEPUIS LA TASK-88** : une **Limited Action** de la 419.3.a. Ce qui
+l'ouvre n'est plus seulement l'offre mais une INSTRUCTION — « *Play a unit from your trash* » —, et
+la carte y est désignée à l'étape 2 comme n'importe quelle cible (355.9.a, 355.12). Le régime ne
+change pas d'un mot : la zone reste conditionnelle, et c'est la clause qui la nomme
+(`#le-play-en-resolution`).
 
 **Le coût du Flow REMPLACE l'imprimé** (829.1.c.1) et entre dans `CostResolver::totalFor()` par la
 même porte : la 356.3, la 356.4 et le plancher de la 356.6 s'appliquent dessus. Un `power` sans
@@ -996,6 +1002,73 @@ pas faire. Il cite la **402.3** et rend le code fermé `no_legal_target`.
 retomberait sur le refus doublé plutôt que sur un gel — mais aucun pas ne s'insère entre les deux
 aujourd'hui, donc ce cas n'a aucun occupant et aucune ligne n'est écrite pour lui.
 
+<a id="le-play-en-resolution"></a>
+### JOUER une carte pendant une résolution (419.3) — les permanents, et eux seuls
+
+```
+419.3.   Game effects may result in cards being played as part of their resolution.
+419.3.a. This treats Play as a Limited Action.
+419.3.b. Treat all steps of Play as normal, except as noted by the game effect creating this
+         Limited Play Effect.
+419.3.c. If there are no eligible cards to Play when instructed to Play in this manner, then
+         nothing happens and resolution continues.
+```
+
+**Un PERMANENT résout dès sa finalisation (337.2), donc le `play` niché est UN pas synchrone** :
+`begin()` pose l'item au-dessus de celui qui résout (`#au-dessus`), `complete()` paie et finalise,
+`enterTheBoard()` pose la carte, et la résolution extérieure repart au rang suivant. Un **SORT**
+reste refusé sous `play:spell` (⚖️ n°1 de la task-88) : il « *lingers* » (359.3) et rendrait la
+parole à l'autre siège **au milieu d'un pas**, ce qu'un `SuspendedResolution` — un enregistrement
+plat, un seul rang — ne porte pas. Ce qui le débloquerait est la **pile de continuations** que ce
+fichier nomme depuis la task-04, et c'est une task à part avec son schéma.
+
+**QUELLE carte est une CIBLE, choisie à la POSE** (355.9.a — « *"Recycle a unit from your trash"
+targets a unit card in your trash* » —, 355.12). `TargetRequirement` gagne deux champs et le premier
+est structurel : `zone` est le **second** qui change la zone balayée après `onChain`, `costBound` le
+plafond de coût **imprimé** qu'une clause pose (« *no more than [3] and no more than [1 Power]* »),
+lu pour cette seule famille — un objet du Board n'a plus de coût à plafonner, il est payé.
+
+**Les deux zones n'ont pas le même statut d'information, et la projection le suit** : le Trash est
+public (108.2.d) et ses candidates voyagent comme celles du Board ; une main ne l'est pas (108.7),
+donc c'est la **première attente `target` dont le `detail` se taise devant un siège** — la forme de
+la 422.1.a mot pour mot (`.agent/routing.md`).
+
+**La LOCATION est l'arrêt de la 449.1 avec un SECOND énumérateur** (⚖️ n°2, option A) :
+`SuspensionStage::Location` était déjà écrit (schéma 1.34), donc **aucun schéma ne monte** et le
+navigateur, la politique CPU (`first_location`) et le journal reçoivent la question sans une ligne
+de plus. Ce que le second énumérateur lit n'est pas la 446.1 mais la **355.2.a** — un Move part
+d'une Location et peut viser un Battlefield qu'on ne contrôle pas, un Play n'a aucune origine sur le
+Board et ne vise que la Base plus les Battlefields contrôlés. **Une seule case ne pose aucune
+question**, et la 355.10.d.2 a ici son premier occupant : un Gear non-Unit entre à la Base (359.2.d).
+
+**UN PAS PEUT POSER DEUX QUESTIONS, l'une après l'autre et jamais ensemble** : un « *you may play
+…* » demande d'abord un oui/non (383.3.a.3), puis la case. Les deux vivent au même rang et sont
+**séquentielles** — le plateau ne porte qu'une suspension à la fois, la seconde remplaçant la
+première une fois celle-ci répondue —, ce qui est exactement ce que le refus `optional:…:suspends`
+empêche pour une défausse : là, les deux seraient ouvertes en même temps.
+
+**Le PRIX passe par le site unique du Total Cost, et la 356.1 y entre** : `ignoresCost` met la
+composante de base à **zéro** (356.1.b) en TÊTE de la chaîne, `costReduction` est une remise de la
+356.4.a bornée par la 356.6. Zéro n'est pas « moins beaucoup » — un coût ignoré puis taxé (356.3)
+laisse le surcoût dû, là où une remise de la valeur imprimée rendrait zéro.
+
+**Le reste dû se paie du Rune Pool** (444.1, ⚖️ n°3 option A), la forme de `rescost:accept:` mot pour
+mot : le contrôleur a tapé ses runes avant (444.2.c), et ce moteur n'en tape aucune à sa place. **Un
+pool qui ne couvre pas ne joue RIEN et la résolution continue** (358.2 + 419.3.c) — un silence et
+jamais une exception, sans quoi le `POST /action` d'un siège échouerait sur un texte qu'il n'a pas
+écrit.
+
+**Ce que ça rend vrai sans une ligne** : `card_played` crié à la pose du permanent (419.4.a), les
+déclenchements « *when you play* » qui partent, l'état d'entrée de la 85 et la fenêtre de la 86, le
+Cleanup qui attend la fin de la résolution extérieure (321).
+
+**Ce qui reste refusé porte le nom de son chantier** : `play:spell` (3 cartes),
+`play:pool_selection` (6 — une carte choisie parmi un lot que `reveal` vient de montrer, le régime
+de `#predire-au-navigateur`), `play:to:battlefield:self` (« *play it here* », 1),
+`play:from:unrecorded` (1) et `play.source` (1 — « *its controller may play this spell again* », un
+joueur désigné que rien ne résout). Somme close des 18, refus carte par carte et remesures CPU :
+[task-88](../docs/tasks/task-88-play-en-resolution.md#mesures).
+
 ### Ce que la Chain attend encore de ses producteurs
 
 La Chain est une liste ordonnée de `ChainItem` (statut Pending/Finalized, 329) sur `Boardgame`,
@@ -1038,17 +1111,10 @@ refuse la flèche seule, qui se lit aussi bien « A puis B » que « B nourrit A
       exactement une **activée** (que son contrôleur a décidé de jouer) d'une **déclenchée**. La
       seconde moitié de la 346.1 est **VIDE et le restera** : un `[Add]` n'atteint jamais la Chain.
       `ChainProcess::returnToAnOpenState()` `#346`.
-- [ ] **419.3 — la résolution suspendable**, dont `Death from Below` (unl-186-219) est le cas
-      canonique : « *Kill a unit at a battlefield. Then, if it had 3 [M] or less, you may play this
-      from your trash for [rainbow].* » — un choix optionnel **et** un paiement au milieu d'une
-      résolution. **Les trois dépendances sont tombées** (le handler `kill`, le ciblage, et depuis la
-      task-65 la zone d'origine Trash — `#la-troisieme-origine`), et le
-      `{power: 1, domain: null}` du :rb_rune_rainbow: se lit désormais `[A]` (135.2.e.5, ⚖️ n°3 de la
-      task-65). Ce qui reste est **au-dessus du `play`** : la carte est refusée sur son
-      `conditional:comparison`, donc le « it **had** » et son *look-back* (359.3.e.13) ne sont même
-      pas atteints. **La forme « jouer `self` depuis le Trash » a 3 nœuds et 0 occupant exécutable au
-      corpus**, ce qui a borné la tranche 2 de la task-65 à une mesure plutôt qu'à un exécuteur
-      ([task-65](../docs/tasks/task-65-flow-et-le-trash-comme-origine.md) `#zero-occupant`).
+- [x] **419.3 — la résolution suspendable**, écrite pour les **PERMANENTS** (task-88) : voir
+      `#le-play-en-resolution`. `Death from Below` (unl-186-219) reste dehors, et **au-dessus du
+      `play`** — la carte est refusée sur son `conditional:comparison`, donc le « it **had** » et son
+      *look-back* (359.3.e.13) ne sont même pas atteints (task-84 `#le-look-back-de-might`).
 - [x] **318-324, le Cleanup** — les **quatorze** sous-étapes de la 323 dans l'ordre du règlement
       (dont les vides, nommées), le point fixe de la 322 avec un plafond qui **lève**, les Special
       Cleanups de la 324, et les deux exclusions mutuelles encodées dans la **structure** : la 320
