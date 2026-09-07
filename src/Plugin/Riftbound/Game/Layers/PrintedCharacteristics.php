@@ -251,6 +251,30 @@ interface PrintedCharacteristics
     public function permissionRestrictions(CardInstance $card): array;
 
     /**
+     * <a id="ce-quelle-accorde"></a>
+     * **363 / 355.2.b / 144.4 — ce que la passive de cette carte ACCORDE, et à qui.**
+     *
+     * ```
+     * 355.2.b. Some Game Effects may grant players permission to play Units to locations that are
+     *          not normally Valid.
+     * 144.4.   The Destinations where Units can Move to with their Standard Move are restricted…
+     * ```
+     *
+     * Le miroir de `permissionRestrictions()`, à **une** différence près qui décide de sa
+     * signature : elle est clefée sur le `cardId` et non sur un `CardInstance`. Une carte qu'on
+     * s'apprête à jouer n'est pas un Game Object (400, 108.7) — elle est en main, aucune instance
+     * du Board ne la représente — et c'est pourtant elle qui porte « *I can be played to…* »
+     * ({@see PassiveGrant} `#lobjet-peut-etre-en-MAIN`). Une méthode par instance aurait obligé
+     * l'offre à en fabriquer une.
+     *
+     * **`[]` pour une carte inconnue ou dont une passive ne se lit pas** — ne rien accorder est le
+     * côté sûr : le moteur offre alors *moins* que la carte, jamais plus.
+     *
+     * @return list<PassiveGrant>
+     */
+    public function permissionGrants(string $cardId): array;
+
+    /**
      * <a id="la-huitieme"></a>
      * **824.1.b.1 — ce que le `[Level N]` de cette carte lui accorde, et sous quel SEUIL d'XP.**
      *

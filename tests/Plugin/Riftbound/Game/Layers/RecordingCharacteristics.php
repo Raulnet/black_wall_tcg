@@ -114,6 +114,12 @@ final class RecordingCharacteristics implements PrintedCharacteristics
         return $this->inner->permissionRestrictions($card);
     }
 
+    /** 363 / 355.2.b — les accords de permission, DÉLÉGUÉS et non comptés, pour la même raison. */
+    public function permissionGrants(string $cardId): array
+    {
+        return $this->inner->permissionGrants($cardId);
+    }
+
     /**
      * 824.1.b.1 — les accords de niveau, DÉLÉGUÉS et non comptés, pour la raison qui vaut pour les
      * deux autres familles d'accords continus : ce que cet espion mesure est le nombre de passages

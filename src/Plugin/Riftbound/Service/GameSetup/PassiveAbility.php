@@ -8,6 +8,8 @@ use App\Plugin\Riftbound\Game\Effect\Condition\BoardPredicate;
 use App\Plugin\Riftbound\Game\Effect\Condition\Not;
 use App\Plugin\Riftbound\Game\Layers\ContinuousGrant;
 use App\Plugin\Riftbound\Game\Layers\FriendlyGrant;
+use App\Plugin\Riftbound\Game\Layers\GrantedPermission;
+use App\Plugin\Riftbound\Game\Layers\PassiveGrant;
 use App\Plugin\Riftbound\Game\Layers\PassivePermission;
 use App\Plugin\Riftbound\Game\Layers\PassiveRestriction;
 use App\Plugin\Riftbound\Game\Layers\PrintedCharacteristics;
@@ -249,6 +251,9 @@ final class PassiveAbility
     /** 054.1 / 363 — l'opération d'une passive qui INTERDIT (`#une-passive-qui-interdit`). */
     private const RESTRICT = 'restrict_permission';
 
+    /** 355.2.b / 144.4 — l'opération d'une passive qui ACCORDE (`#une-passive-qui-accorde`). */
+    private const GRANT = 'grant_permission';
+
     /** 359.3.f.1 / 141.1.a.1 — « *here* » : la MÊME Location que la source de la capacité. */
     private const HERE = 'is_at_my_battlefield';
 
@@ -307,6 +312,211 @@ final class PassiveAbility
         }
 
         return $grants;
+    }
+
+    /**
+     * <a id="une-passive-qui-accorde"></a>
+     * **355.2.b / 144.4 — cette passive ACCORDE-t-elle un droit ?** — l'aiguillage, le miroir
+     * exact d'`isRestriction()`.
+     *
+     * Un accord de permission ne s'applique à aucune couche de la 477 — il n'entre dans aucune
+     * somme et n'a qu'un seul genre de lecteur, une **liste** (celle des Locations de la 355.2.a,
+     * celle des destinations de la 144.4). Il a donc son lecteur, ses refus nommés et son propre
+     * résolveur, et l'appelant l'aiguille **avant** de demander des accords amis — sans quoi
+     * `ContinuousGrantShape::grantOf()` le refuserait sous `static:operation:grant_permission`, un
+     * mot qui recouvre 12 cartes et huit droits distincts.
+     *
+     * La question est posée sur le PREMIER pas, comme pour une restriction : aucune `sequence` du
+     * corpus ne mêle un accord de permission à autre chose, et le second pas refuserait alors par
+     * son nom — ce qui est le comportement voulu.
+     *
+     * @param array<string, mixed> $ability
+     */
+    public static function isPermissionGrant(array $ability): bool
+    {
+        $modifier = $ability['modifier'] ?? null;
+
+        if (!is_array($modifier)) {
+            return false;
+        }
+
+        $first = ($modifier['kind'] ?? null) === 'sequence'
+            ? (is_array($modifier['steps'] ?? null) ? ($modifier['steps'][0] ?? null) : null)
+            : $modifier;
+
+        return is_array($first) && ($first['operation'] ?? null) === self::GRANT;
+    }
+
+    /**
+     * **355.2.b / 144.4 — ce que cette passive ACCORDE, et à qui**, ou un refus qui nomme le droit
+     * ou la population qu'elle demanderait d'autre.
+     *
+     * Les deux mêmes consommateurs que `restrictionsIn()` : le compilateur, qui accepte ou refuse
+     * la carte, et `RiftboundPrintedCharacteristics`, qui rend les accords à
+     * {@see \App\Plugin\Riftbound\Game\Layers\PermissionGrants} à chaque question. Rien n'est
+     * stocké (`PassiveGrant` `#rien-nest-stocke`).
+     *
+     * @param array<string, mixed> $ability
+     *
+     * @return list<PassiveGrant>
+     *
+     * @throws EffectNotCompilable
+     */
+    public static function permissionGrantsIn(array $ability, PrintedCharacteristics $printed): array
+    {
+        $steps = ContinuousGrantShape::stepsOf($ability['modifier'] ?? null, self::PREFIX);
+
+        foreach ($steps as $step) {
+            ContinuousGrantShape::assertIsModifier($step, self::PREFIX);
+        }
+
+        $condition = self::conditionOf($ability['condition'] ?? null, $printed);
+
+        $grants = [];
+        foreach ($steps as $step) {
+            $grants[] = self::grantedPermissionOf($step, $condition);
+        }
+
+        return $grants;
+    }
+
+    /**
+     * **Un pas d'accord** — sa DURÉE, son droit, puis sa population : l'ordre de `restrictionOf()`,
+     * pour la même raison (`#lordre-des-refus`).
+     *
+     * @param array<string, mixed> $step
+     *
+     * @throws EffectNotCompilable
+     */
+    private static function grantedPermissionOf(array $step, ?BoardPredicate $condition): PassiveGrant
+    {
+        // 363 — une passive n'a pas de durée, elle a une condition.
+        $duration = $step['duration'] ?? null;
+        $durationKind = is_array($duration) ? ($duration['kind'] ?? null) : null;
+
+        if ($durationKind !== 'permanent' || ($duration['condition'] ?? null) !== null) {
+            throw self::refuse('granted_permission:duration:'.(is_string($durationKind) ? $durationKind : 'none'));
+        }
+
+        $id = $step['permissionId'] ?? null;
+        $permission = is_string($id) ? GrantedPermission::tryFrom($id) : null;
+
+        // <a id="un-nom-a-part"></a>
+        // Les quatre droits que le corpus ACCORDE sans lecteur gardent leur refus sous leur nom
+        // ({@see GrantedPermission} `#ce-quun-lecteur-promet`), et sous un nom **distinct** de
+        // celui d'une restriction : `multiple_buffs` est écrit des DEUX côtés au corpus, donc un
+        // `static:permission:multiple_buffs` commun aurait compté deux chantiers sur une ligne.
+        if ($permission === null) {
+            throw self::refuse('granted_permission:'.(is_string($id) ? $id : 'none'));
+        }
+
+        return self::grantedPopulation($step, $permission, $condition);
+    }
+
+    /**
+     * **740.1.a — QUI l'accord vise**, dans les deux camps.
+     *
+     * Le corps de `restrictedPopulation()` mot pour mot, jusqu'aux noms de refus : les deux
+     * familles lisent le même `target` d'artefact, et ce qui doit différer est le **nom** du refus,
+     * pas la lecture (`#un-nom-a-part`).
+     *
+     * @param array<string, mixed> $step
+     *
+     * @throws EffectNotCompilable
+     */
+    private static function grantedPopulation(
+        array $step,
+        GrantedPermission $permission,
+        ?BoardPredicate $condition,
+    ): PassiveGrant {
+        $target = is_array($step['target'] ?? null) ? $step['target'] : [];
+        $determiner = $target['determiner'] ?? null;
+        $filter = is_array($target['filter'] ?? null) ? $target['filter'] : [];
+
+        foreach (['zone', 'quantity', 'bindingId'] as $field) {
+            if (($target[$field] ?? null) !== null) {
+                throw self::refuse('granted_permission:target:'.$field);
+            }
+        }
+
+        if ($determiner === self::SELF) {
+            // « *I can be played…* » — la source elle-même, y compris quand elle est encore en
+            // MAIN (`PassiveGrant` `#lobjet-peut-etre-en-MAIN`). Une référence qui n'est pas la
+            // source désigne quelqu'un d'autre — `all_opponents` sur `Mageseeker Warden`, un
+            // JOUEUR que rien ne porte.
+            $role = $target['reference']['role'] ?? null;
+            if ($role !== self::SELF) {
+                throw self::refuse(
+                    'granted_permission:target:self:'.(is_string($role) ? $role : 'none'),
+                );
+            }
+
+            foreach ($filter as $field => $value) {
+                if ($value !== null && $value !== []) {
+                    throw self::refuse(
+                        'granted_permission:target:self:filter:'.(is_string($field) ? $field : 'shape'),
+                    );
+                }
+            }
+
+            return new PassiveGrant(
+                $permission,
+                unitsOnly: false,
+                friendlyOnly: null,
+                atSourceLocation: false,
+                excludesSource: false,
+                sourceOnly: true,
+                condition: $condition,
+            );
+        }
+
+        if ($determiner !== self::EACH) {
+            throw self::refuse('granted_permission:target:'.(is_string($determiner) ? $determiner : 'none'));
+        }
+
+        // Les quatre lecteurs de filtre sont ceux d'un accord ami et d'une restriction, partagés
+        // plutôt que recopiés (`#jamais-deux-listes`) ; seul le NOM du refus est re-préfixé.
+        try {
+            self::assertNothingElseIsFiltered($filter);
+
+            return new PassiveGrant(
+                $permission,
+                unitsOnly: self::unitsOnly($filter),
+                friendlyOnly: self::grantedCamp($filter),
+                atSourceLocation: self::atSourceLocation($filter),
+                excludesSource: self::excludesSource($filter),
+                sourceOnly: false,
+                condition: $condition,
+            );
+        } catch (EffectNotCompilable $refusal) {
+            throw self::refuse('granted_permission:'.substr($refusal->detail, \strlen(self::PREFIX)));
+        }
+    }
+
+    /**
+     * **740.1.a — le camp visé par un accord**, `null` quand la carte n'en nomme aucun.
+     *
+     * Les trois réponses sont servies : `Baron Pit` (« *Units can move here from anywhere* »)
+     * ouvre sa case aux DEUX camps, et c'est le balayage des deux Boards qui le rend exprimable.
+     *
+     * Il est écrit à côté de `restrictedCamp()` et non partagé avec lui pour une raison de **nom
+     * de refus** : celui-là préfixe déjà `permission:` dans son propre message, et le réemployer
+     * ici aurait produit un détail à deux préfixes que la couverture n'aurait pas su lire.
+     *
+     * @param array<string, mixed> $filter
+     *
+     * @throws EffectNotCompilable
+     */
+    private static function grantedCamp(array $filter): ?bool
+    {
+        return match ($filter['controller'] ?? null) {
+            null => null,
+            self::FRIENDLY => true,
+            'enemy' => false,
+            default => throw self::refuse(
+                'target:each:'.(is_string($filter['controller']) ? $filter['controller'] : 'shape'),
+            ),
+        };
     }
 
     /**

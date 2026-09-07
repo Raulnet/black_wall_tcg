@@ -174,6 +174,16 @@ final readonly class DeclaredCharacteristics implements PrintedCharacteristics
          * @var array<string, list<PassiveRestriction>>
          */
         private array $restrictionsByCardId = [],
+        /**
+         * 363 / 355.2.b — ce que la passive de cette carte ACCORDE, par `cardId`. La
+         * **QUATORZIÈME** map, et la seconde qu'aucun scénario JSON ne remplisse : un plateau
+         * pré-monté n'accorde donc aucune permission et le résolveur offre *moins* que la carte —
+         * le côté sûr. Elle existe pour qu'un TEST puisse monter un accord sans passer par le
+         * corpus.
+         *
+         * @var array<string, list<PassiveGrant>>
+         */
+        private array $grantsByCardId = [],
     ) {
     }
 
@@ -255,6 +265,15 @@ final readonly class DeclaredCharacteristics implements PrintedCharacteristics
     public function permissionRestrictions(CardInstance $card): array
     {
         return $this->restrictionsByCardId[$card->cardId] ?? [];
+    }
+
+    /**
+     * 363 / 355.2.b — les accords déclarés, `[]` pour une carte que le scénario n'a pas nommée
+     * (`PrintedCharacteristics` `#ce-quelle-accorde`).
+     */
+    public function permissionGrants(string $cardId): array
+    {
+        return $this->grantsByCardId[$cardId] ?? [];
     }
 
     /**

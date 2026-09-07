@@ -16,6 +16,7 @@ use App\Plugin\Riftbound\Game\Layers\GrantableKeywords;
 use App\Plugin\Riftbound\Game\Layers\LevelGrant;
 use App\Plugin\Riftbound\Game\Layers\MightKeyword;
 use App\Plugin\Riftbound\Game\Layers\MoveKeyword;
+use App\Plugin\Riftbound\Game\Layers\PassiveGrant;
 use App\Plugin\Riftbound\Game\Layers\PassiveRestriction;
 use App\Plugin\Riftbound\Game\Layers\PlayKeyword;
 use App\Plugin\Riftbound\Game\Layers\PrintedCharacteristics;
@@ -118,6 +119,9 @@ final class RiftboundPrintedCharacteristics implements PrintedCharacteristics
 
     /** @var array<string, list<PassiveRestriction>> les restrictions d'une passive, par `cardId`. */
     private array $restrictionCache = [];
+
+    /** @var array<string, list<PassiveGrant>> 355.2.b / 144.4 — les accords d'une passive, par `cardId`. */
+    private array $grantedPermissionCache = [];
 
     /** @var array<string, list<string>> 150 — les classifications imprimées */
     private array $typeCache = [];
@@ -320,6 +324,52 @@ final class RiftboundPrintedCharacteristics implements PrintedCharacteristics
     public function permissionRestrictions(CardInstance $card): array
     {
         return $this->restrictionCache[$card->cardId] ??= $this->readRestrictions($card->cardId);
+    }
+
+    /**
+     * **363 / 355.2.b / 144.4 — ce que la passive de cette carte ACCORDE**, lu dans l'artefact.
+     *
+     * Elle suit `permissionRestrictions()` mot pour mot — même lecteur partagé avec le compilateur
+     * ({@see PassiveAbility::permissionGrantsIn()}), même mémoire par `cardId`, et même stance sur
+     * un refus : une carte dont **une** passive n'est pas lisible n'accorde **rien**. C'est le côté
+     * sûr ici aussi, et il l'est doublement — une carte que le compilateur refuse n'atteint jamais
+     * le Board ni une main jouable.
+     *
+     * @return list<PassiveGrant>
+     */
+    public function permissionGrants(string $cardId): array
+    {
+        return $this->grantedPermissionCache[$cardId] ??= $this->readGrantedPermissions($cardId);
+    }
+
+    /**
+     * @return list<PassiveGrant>
+     */
+    private function readGrantedPermissions(string $cardId): array
+    {
+        $artifact = $this->cardAst->read($cardId);
+        $abilities = is_array($artifact['abilities'] ?? null) ? $artifact['abilities'] : [];
+
+        $grants = [];
+        foreach ($abilities as $ability) {
+            if (!is_array($ability) || ($ability['kind'] ?? null) !== 'static') {
+                continue;
+            }
+
+            // 828 — une Dependent Ability a son propre lecteur : la lire ici appliquerait sans
+            // condition ce que le `[Empowered] >` conditionne.
+            if (EmpoweredAbility::isDependentAbility($ability) || !PassiveAbility::isPermissionGrant($ability)) {
+                continue;
+            }
+
+            try {
+                $grants = [...$grants, ...PassiveAbility::permissionGrantsIn($ability, $this)];
+            } catch (EffectNotCompilable) {
+                return [];
+            }
+        }
+
+        return $grants;
     }
 
     /**
@@ -648,7 +698,10 @@ final class RiftboundPrintedCharacteristics implements PrintedCharacteristics
             // (`permissionRestrictions()`), et la faire passer ici ferait refuser toute la carte
             // sous `static:operation:restrict_permission`, donc perdre les accords qu'une autre
             // de ses capacités porte peut-être.
-            if (EmpoweredAbility::isDependentAbility($ability) || PassiveAbility::isRestriction($ability)) {
+            if (EmpoweredAbility::isDependentAbility($ability)
+                || PassiveAbility::isRestriction($ability)
+                || PassiveAbility::isPermissionGrant($ability)
+            ) {
                 continue;
             }
 
