@@ -5,15 +5,19 @@ declare(strict_types=1);
 namespace App\Tests\Plugin\Riftbound\Game\Chain;
 
 use App\Plugin\Riftbound\Exception\TurnRuleViolationException;
+use App\Plugin\Riftbound\Game\Battlefield;
 use App\Plugin\Riftbound\Game\Boardgame;
+use App\Plugin\Riftbound\Game\CardInstance;
 use App\Plugin\Riftbound\Game\Chain\ChainItem;
 use App\Plugin\Riftbound\Game\Chain\ChainItemKind;
 use App\Plugin\Riftbound\Game\Chain\ChainProcess;
+use App\Plugin\Riftbound\Game\Combat\Showdown;
 use App\Plugin\Riftbound\Game\Phase;
 use App\Plugin\Riftbound\Game\RefusalCode;
 use App\Plugin\Riftbound\Game\Trigger\EmittedEvent;
 use App\Plugin\Riftbound\Game\Trigger\GameEvent;
 use App\Plugin\Riftbound\Game\TurnState;
+use App\Plugin\Riftbound\Game\ZoneId;
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -204,6 +208,39 @@ final class ChainProcessTest extends TestCase
             $game->turnLedger()->entries(),
             static fn (EmittedEvent $fact): bool => $fact->event === GameEvent::Chosen,
         ));
+    }
+
+    /**
+     * <a id="le-troisieme-gel"></a>
+     * **383.3.a.2 / 346.1 — une capacité déclenchée RETIRÉE pendant un Showdown rend la parole.**
+     *
+     * Le troisième gel de ce dossier, et le même que les deux premiers : `removeChainItem()` retire
+     * Priority à tout le monde dès que la Chain se vide (340.2), et cette sortie-là ne repassait pas
+     * par le retour en Open State — donc le détenteur du Focus restait sans Priority, et
+     * `RiftboundTurnEngine::awaitedSeat()` rendait `null` sur un plateau que personne ne pouvait
+     * plus faire avancer. Mesuré : **20 parties sur 30** sur `Kennen Draft` / `Shen Champion Deck`,
+     * sans qu'une ligne ne plante.
+     *
+     * **Le Focus ne passe PAS** (346.1) : la 383.3.a.2 déclare la capacité « *to have not
+     * triggered* », donc la Chain est réputée ne s'être jamais ouverte.
+     */
+    public function test_a_withdrawn_trigger_gives_focus_and_priority_back_during_a_showdown(): void
+    {
+        $game = Boardgame::newDuel('m-withdraw', 'Alice', 'Bo', rngSeed: 383, firstPlayerIndex: 0);
+        $game->setPhase(Phase::Main);
+        $game->setBattlefields([new Battlefield(new CardInstance('bf:0', 'lieu', 0, 0, ZoneId::Battlefield))]);
+        $game->beginShowdown(new Showdown(0));
+        $game->grantFocus(0);
+
+        $item = new ChainItem('i-trigger', 0, ChainItemKind::Ability, awaitsController: false);
+        $game->pushChainItem($item);
+        $game->grantPriorityTo(null);
+
+        (new ChainProcess())->withdraw($game, $item);
+
+        self::assertTrue($game->chainIsEmpty(), 'règle 383.3.a.2');
+        self::assertSame(0, $game->focusIndex(), 'règle 346.1 — le Focus ne passe pas');
+        self::assertSame(0, $game->priorityIndex(), 'règle 346 — et Priority revient avec lui');
     }
 
     /** Un plateau en Main Phase avec un sort Pending du siège demandé, prêt pour l'étape 1. */

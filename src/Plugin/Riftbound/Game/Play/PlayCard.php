@@ -1472,7 +1472,10 @@ final readonly class PlayCard
      */
     public function withdrawPendingAbility(Boardgame $game, ChainItem $item): void
     {
-        $game->removeChainItem($item);
+        // 340.2 / 346.1 — le retrait passe par `ChainProcess` et non par `removeChainItem()` nu :
+        // vider la Chain retire Priority à tout le monde, donc quelqu'un doit la reprendre quand un
+        // Showdown reste ouvert ({@see ChainProcess::withdraw()} `#le-troisieme-gel`).
+        $this->chain->withdraw($game, $item);
         $this->cleanup->becomesOutstanding($game, CleanupTrigger::ItemRemoved);
         $this->cleanup->becomesOutstanding($game, CleanupTrigger::StateChanged);
     }

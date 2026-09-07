@@ -323,6 +323,16 @@ lecteur **unique** — l'arrêt, l'énumérateur et la garde d'exécution le con
 L'exécution passe par le **même** `byInstruction()` que la Base, donc Contested (450), le Showdown
 (451), le Combat (452) et le cri de la 453 sont gratuits.
 
+<a id="le-retrait-rend-la-parole"></a>
+**UNE CAPACITÉ DÉCLENCHÉE RETIRÉE REND LA PAROLE** (383.3.a.2 + 340.2 + 346.1). Vider la Chain
+retire Priority à tout le monde ; les deux sorties par RÉSOLUTION repassent par
+`ChainProcess::returnToAnOpenState()`, le **retrait** ne le faisait pas — donc une déclenchée sans
+cible légale, retirée pendant un **Showdown**, laissait le détenteur du Focus sans Priority et
+personne ne pouvait plus faire avancer le plateau. Le Focus **ne passe pas** : la 383.3.a.2 déclare
+la capacité « *to have not triggered* ». Mesuré, et le défaut est ANTÉRIEUR à la task qui l'a
+atteint : **20 parties sur 30** gelaient sur `Kennen Draft` / `Shen Champion Deck`
+([task-95](../docs/tasks/task-95-les-conditions-composees-dun-declencheur.md#le-gel)).
+
 <a id="pas-de-drain-sous-une-resolution-ouverte"></a>
 **UNE RÉPONSE QUI LAISSE LA RÉSOLUTION OUVERTE NE DRAINE AUCUN DÉCLENCHEMENT** (321, « *A cleanup
 cannot occur during a Resolution* »). `detect()` pose les capacités déclenchées **sur la Chain**,
@@ -907,7 +917,31 @@ rapports. Le récit et sa mesure : [task-04](../docs/tasks/task-04-effets-et-tri
 | `object` | `self` / `filtered` / `any` / `unrecorded` | à QUOI le fait est arrivé (383.4.a) |
 | `location` | `any` / `here` / `battlefield` / `other_battlefield` / `unrecorded` | OÙ (359.3.f.1, 141.1.a.1, 740.1.a) |
 | `direction` | `to` / `from` / `null` | le SENS du lieu, que seul `move_completed` (453) ait |
-| `restrictions[]` | six genres `{kind, …}` | sous quelles CIRCONSTANCES |
+| `restrictions[]` | **sept** genres `{kind, …}` | sous quelles CIRCONSTANCES |
+
+<a id="une-condition-n-clauses"></a>
+**ET UNE CAPACITÉ A N CONDITIONS, PAS UNE** (383.2.a, schéma CardAst 2.159,
+[ADR 0057](../docs/adr/0057-schema-cardast-2-159-les-conditions-composees.md)). La 383.3.a.3 cite
+`Ornn, Blacksmith` mot pour mot — « *When you play me **or when I hold**, …* » — comme **UNE**
+capacité dont la Condition tient deux clauses. `TriggerNode.alternatives[]` les porte, chacune avec
+SES événements, SA référence et SON sujet ; les champs de tête restent la première clause, et la
+clef est **absente** quand il n'y en a qu'une.
+
+**Le RANG d'une capacité ne bouge pas**, et c'est la raison de la forme : `sourceAbilityIndex`
+(1.22) et `delayedAbilityIndex` (1.39) sont des adresses que les snapshots portent, donc scinder en
+deux `triggered` de même effet aurait déplacé toute capacité suivante de la carte.
+
+**Une clause est un ÉCOUTEUR COMPLET** (`TriggerListener` `#alternatives`) : le détecteur lui pose
+exactement les mêmes questions qu'à la tête, et **s'arrête à la première qui répond** — la 383.1 dit
+« *once for each time its condition is met* », donc un fait fait partir la capacité une fois. Un
+refus porte le **rang** de la clause qui bute (`alt:{n}:` devant le détail), sans quoi deux
+chantiers distincts se compteraient sous un mot.
+
+**La septième circonstance est `participant`** (434.1.a.1) — « *When you attach an Equipment **to
+me*** » : le sujet est `self`, l'Equipment est ce **avec quoi** le fait arrive. Elle est **refusée
+par son nom**, et la mesure dit pourquoi : `Attach::perform()` crie l'objet ATTACHÉ en source et
+aucun participant, donc « *to me* » n'a rien à lire
+([task-95](../docs/tasks/task-95-les-conditions-composees-dun-declencheur.md#mesures)).
 
 **`unrecorded` reste l'aveu et il ne se dilue pas** : ce que la grammaire ne range dans aucun de ces
 quatre champs y reste, et reste tarifé dans `report-gaps`

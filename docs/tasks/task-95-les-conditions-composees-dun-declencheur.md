@@ -139,3 +139,131 @@ ADR, les artefacts qui bougent comptés, deux paires CPU publiées telles quelle
 - **ce qui bute AU-DESSUS du sujet** une fois lu (Aphelios « *hasn't been chosen this turn* »,
   Teemo « *for each card with [Hidden]* ») — nommé par son refus, jamais forcé ;
 - tout JS/CSS.
+
+---
+
+## Livrée — 2026-09-07
+
+Trois tranches, trois commits. Schéma CardAst **2.159**,
+[ADR 0057](../adr/0057-schema-cardast-2-159-les-conditions-composees.md). Le schéma **Boardgame ne
+monte pas** : un rang de capacité reste un rang, ce qui est la raison même du ⚖️ n°1.
+
+- **T1 (grammaire)** — `TriggerNode.alternatives[]`, `TriggerAlternativeNode`, la septième sorte de
+  `TriggerRestrictionNode` (`participant`), `TriggerSubjectClassifier::classifyStrict()`, et le
+  split dans `TriggerClauseParser::splitAlternatives()`. Le compilateur refuse `alternatives` par
+  son nom pendant cette tranche : les ignorer aurait fait partir la capacité sur la seule première
+  clause, en silence.
+- **T2 (moteur)** — `TriggerListener::$alternatives`, `RiftboundEffectCompiler::alternativeListeners()`
+  (la MÊME fonction `subject()`, une boucle, un refus préfixé du rang), et
+  `RiftboundTriggerDetector::matches()` qui répond dès qu'UNE clause est remplie et s'arrête là
+  (383.1, « *once for each time its condition is met* »).
+- **T3 (mesure)** — ce dossier, `.agent/moteur.md`, `docs/CARDAST.md`, et **un gel corrigé**.
+
+<a id="mesures"></a>
+## Mesures
+
+### La grammaire
+
+| | avant | après |
+|---|---|---|
+| `silentDiscards` — `TriggerClauseParser::subjectRestriction` | **38 cartes** | **13** |
+| sites de rejet volontaire | 6 | **6** (aucun retiré) |
+| `report-unresolved` | 7 diagnostics, 1 `rules_text` | **identique** |
+| `report-gaps` | 6 sites | **identique** |
+| artefacts qui bougent | — | **25 / 1 180** (`schemaVersion` et `binding_N` canonisés) |
+
+Les 13 qui restent sont nommées : 7 un lieu hors vocabulaire, 5 une condition sur la SOURCE
+(383.2.a.1), 1 un objet qu'aucun `TargetNode` ne sait dire. **Aucun site n'a été retiré pour rendre
+le rapport vert.**
+
+### La couverture
+
+| | avant | T1 | T2 |
+|---|---|---|---|
+| jouables avec effet | 64 | 64 | **64** |
+| exécutables sans effet | 353 | 353 | **360** |
+| refusées | 763 | 763 | **756** |
+| `trigger_subject_unknown` | 31 cartes | 6 | **6** |
+
+**T1 ne bouge d'aucune carte, et c'est la mesure qui compte** : une grammaire qui dit PLUS ne fait
+pas jouer le moteur davantage. Les 31 passent à 6 en **changeant de camp**, pas en s'ouvrant.
+
+### La somme close des 24 cartes au plafond
+
+Tenue par `RiftboundPlayableCardsTest::test_the_compound_condition_family_sums_to_exactly_these_lines()`.
+
+| Cartes | Où elles vont |
+|---|---|
+| `Sett, Brawler` ×5, `Kennen, Keeper of Balance` ×2 | **ENTRENT** — exécutables sans effet |
+| `Ivern, Nurturer` ×2, `Ornn, Blacksmith` ×2 | `unsupported_field:optional:reveal` — une couche plus bas |
+| `Teemo, Strategist` ×4 | `unsupported_trigger_restriction:alt:0:origin` (419.1.a) |
+| `Aphelios, Exalted` ×3, `Jax, Unrelenting` ×2 | `unsupported_trigger_restriction:participant` (⚖️ n°3, voir l'écart) |
+| `Gentle Gemdragon` ×1 | `unsupported_trigger:alt:0:filter.tags` |
+| `Jayce, Brilliant Inventor` ×2 | `unsupported_trigger:alt:0:filter.lacksNamedConditions` |
+| `Ripper's Bay` ×1 | inchangée — **hors périmètre nommé** |
+
+**Deux cartes de plus sortent du journal sans être dans les 26** : `Illaoi, Prophet of the Great
+Kraken` (ven-109-166, ven-182-166), « *When you play me or when I score* », dont le premier obstacle
+était ailleurs.
+
+### Les remesures CPU contre CPU
+
+30 parties chacune, graines 1..30, `deck_plan` des deux côtés.
+
+| Paire | avant | après |
+|---|---|---|
+| `Lux Proving Grounds` / `Garen Proving Grounds` | 16-14, 15 239 pas | **16-14, 15 239 pas — identique** |
+| `Teemo Turbo Tempo` / `Kai Sa …` | 1-29, 11 975 pas | **identique** |
+| `Ornn Poro Attack Force` / `Voilbear Dragon Storm` | 25-5, 14 476 pas | **identique** |
+| `Kennen Draft` / `Shen Champion Deck` | 2-28, 11 094 pas, 30/30 finies | **2-28, 12 429 pas, 30/30 finies** |
+
+**Trois paires sur quatre ne bougent pas d'un pas**, et c'est cohérent : aucune ne joue une des sept
+entrantes. La quatrième a été ajoutée pour cette raison même — `Kennen` est la seule entrante qu'un
+deck du corpus joue (`Kennen Draft`, `Shen Champion Deck` ; `Sett` n'est dans aucun) — et elle joue
+**63 cartes de plus** et **49 résolutions de plus** parce que sa seconde clause existe enfin.
+
+<a id="le-gel"></a>
+## Le gel que la quatrième paire a trouvé — et il est ANTÉRIEUR
+
+La première remesure de `Kennen Draft` / `Shen Champion Deck` a rendu **10 parties terminées sur
+30**, `awaiting: none`, `advance: false`, `status: in_progress` — le gel muet que
+`.agent/moteur.md#long-etait-vert-sur-un-gel` interdit de laisser passer pour une fin de partie.
+
+**La cause n'est pas cette task** : `PlayCard::withdrawPendingAbility()` (383.3.a.2) appelait
+`Boardgame::removeChainItem()` **nu**, qui retire Priority à tout le monde dès que la Chain se vide
+(340.2) — là où les deux sorties par RÉSOLUTION repassent par `returnToAnOpenState()` depuis la
+task-40. Une capacité déclenchée retirée **pendant un Showdown** laissait donc le détenteur du Focus
+sans Priority, et plus personne ne pouvait faire avancer le plateau.
+
+**Ce qu'il fallait pour l'atteindre** : une capacité déclenchée qui CIBLE, ouvre la Chain pendant un
+Showdown, et n'y trouve aucune cible légale (355.8). `Kennen` écrit exactement ça — « *When you play
+me **ou quand j'attaque**, you may pay [E]2 to [Stun] a unit* » — et sa seconde clause n'a commencé
+d'exister qu'avec cette task.
+
+`ChainProcess::withdraw()` porte le correctif, le Focus **ne passe pas** (346.1, la 383.3.a.2
+déclarant la capacité « *to have not triggered* »), et un test l'affirme dans les trois valeurs.
+
+## Écarts au cadrage — nommés
+
+1. **⚖️ n°3, la moitié « lisible » n'est PAS livrée, et la mesure que le cadrage demandait dit
+   pourquoi.** `Attach::perform()` (`Attach.php:112`) crie `GameEvent::Attached` avec **l'objet
+   ATTACHÉ** en `sourceInstanceId` et **aucun participant** : ni le sujet `self` (« me », le
+   Top-Most) ni la restriction `participant` n'ont quoi que ce soit à lire. La grammaire écrit donc
+   la forme que le ⚖️ a tranchée (option A, 434.1.a.1) et le moteur la **refuse par son nom**,
+   `unsupported_trigger_restriction: participant`, au lieu d'en faire une septième circonstance
+   lisible comme l'annonçait le point 8. Ce qui la débloquerait est le Top-Most dans
+   `participantInstanceIds` **plus** un moyen pour `EmittedEvent::concerns()` de distinguer les deux
+   rôles : « quand je suis attaché » et « quand on m'attache quelque chose » sont deux lectures
+   opposées du même fait, et l'union actuelle les confondrait.
+2. **Une carte de plus est réparée au passage** : `TriggerSubject::fromReference()` **jetait** les
+   `restrictions` sur une référence de rôle `self`. C'était déjà faux avant cette task pour toute
+   clause de cette forme, et c'est ce qui faisait disparaître le « *from [Hidden]* » de
+   l'alternative de Teemo.
+3. **Une quatrième paire CPU** a été mesurée en plus des trois du cadrage, parce qu'aucune des trois
+   ne joue une entrante — sans elle, la task se serait publiée « aucun changement » sur des parties
+   qui ne pouvaient pas en avoir, et le gel ci-dessus serait passé.
+
+## Hors périmètre — inchangé
+
+`Ripper's Bay` (voix passive, un lieu `hand`, « *that player* ») ; `event_qualifier`, `origin`,
+`designation` ; ce qui bute AU-DESSUS du sujet une fois lu ; tout JS/CSS.

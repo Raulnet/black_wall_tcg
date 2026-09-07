@@ -273,6 +273,42 @@ final readonly class ChainProcess
     }
 
     /**
+     * <a id="retrait"></a>
+     * **383.3.a.2 — une capacité déclenchée QUITTE la Chain sans résoudre**, et il faut rendre la
+     * parole comme après une résolution.
+     *
+     * ```
+     * 383.3.a.2. … it is removed from the chain and considered to have not triggered.
+     * 340.2.     If the Chain is empty, play proceeds in an Open State.
+     * 346.1.     Focus will not pass … if the chain opened as a result of a triggered ability …
+     * ```
+     *
+     * <a id="le-troisieme-gel"></a>
+     * ## Le TROISIÈME gel de ce dossier, et le même que les deux premiers
+     *
+     * `removeChainItem()` retire Priority à tout le monde dès que la Chain se vide (340.2), comme
+     * `popChainItem()`. Les deux sorties par RÉSOLUTION appelaient déjà `returnToAnOpenState()` ;
+     * celle-ci ne le faisait pas, donc une capacité déclenchée retirée pendant un **Showdown**
+     * laissait le détenteur du Focus sans Priority — et `RiftboundTurnEngine::awaitedSeat()` rend
+     * `null` sur un plateau que personne ne peut plus faire avancer.
+     *
+     * **Le défaut est ANTÉRIEUR à la task-95 et la task-95 n'a fait que L'ATTEINDRE** : il fallait
+     * une capacité déclenchée qui CIBLE, ouvre la Chain PENDANT un Showdown, et n'y trouve aucune
+     * cible légale (355.8). `Kennen, Keeper of Balance` (ven-135-166) écrit exactement ça — « *When
+     * you play me **or I attack**, you may pay [E]2 to [Stun] a unit* » — et sa seconde clause n'a
+     * commencé d'exister qu'avec `TriggerNode.alternatives` (383.2.a). Mesuré : **20 parties sur
+     * 30** gelaient sur `Kennen Draft` / `Shen Champion Deck`, sans qu'une ligne ne plante.
+     *
+     * **Le Focus ne passe PAS** : une déclenchée est exemptée par la 346.1, et `awaitsItsController()`
+     * répond `false` pour elle — ce qui est le comportement qu'on veut deux fois plutôt qu'une,
+     * puisque la 383.3.a.2 la déclare « *to have not triggered* ».
+     */
+    public function withdraw(Boardgame $game, ChainItem $item): void
+    {
+        $this->returnToAnOpenState($game, $game->removeChainItem($item));
+    }
+
+    /**
      * <a id="346"></a>
      * **346 — la Chain se vide PENDANT un Showdown : quelqu'un doit reprendre la parole.**
      *
