@@ -70,6 +70,16 @@ final readonly class PermissionRestrictions
      */
     public function forbid(Boardgame $game, CardInstance $object, PassivePermission $permission): bool
     {
+        // 054.1 — la SECONDE source du même droit : un effet à durée (schéma 1.36 puis 1.43,
+        // `RestrictedPermission` `#une-question-deux-sources`). Elle est lue en premier parce
+        // qu'elle ne balaie rien — un filtre sur les effets de cet objet — là où la passive
+        // traverse les deux Boards.
+        $asEffect = $permission->asEffect();
+
+        if ($asEffect !== null && $this->forbiddenByEffect($game, $object->instanceId, $asEffect)) {
+            return true;
+        }
+
         foreach ($this->sources($game) as [$source, $sourceLocation]) {
             foreach ($this->printed->permissionRestrictions($source->cardId) as $restriction) {
                 if ($restriction->permission !== $permission) {
@@ -79,6 +89,32 @@ final readonly class PermissionRestrictions
                 if ($this->reaches($game, $restriction, $source, $sourceLocation, $object)) {
                     return true;
                 }
+            }
+        }
+
+        return false;
+    }
+
+    /**
+     * <a id="le-lecteur-unique-des-effets"></a>
+     * **L'unique lecteur d'`ActiveEffect::$permission`** (schéma 1.36) — « *They can't move it this
+     * turn* », « *It can't be chosen by enemy spells and abilities this turn* », « *This can't be
+     * countered* ».
+     *
+     * Il vit ici plutôt qu'à chacun des trois sites pour la raison qui met déjà la passive ici :
+     * `#jamais-deux-listes` posé sur un **prédicat**. Trois `foreach` identiques auraient divergé
+     * au premier champ ajouté à `ActiveEffect`, et le site du Move (144) était le premier écrit —
+     * il délègue désormais ici comme les deux autres.
+     *
+     * **Aucune durée n'est lue** : un effet expiré n'est plus dans la liste (317.2.c,
+     * `Boardgame::expireActiveEffects()`), donc le demander serait une seconde façon de lire une
+     * règle déjà tenue par la structure.
+     */
+    public function forbiddenByEffect(Boardgame $game, string $instanceId, RestrictedPermission $permission): bool
+    {
+        foreach ($game->activeEffectsOn($instanceId) as $effect) {
+            if ($effect->permission === $permission) {
+                return true;
             }
         }
 

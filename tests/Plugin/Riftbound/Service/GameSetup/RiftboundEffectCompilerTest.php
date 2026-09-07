@@ -3434,7 +3434,7 @@ final class RiftboundEffectCompilerTest extends TestCase
     }
 
     /**
-     * **Les SIX autres `permissionId` du corpus restent refusées PAR LEUR NOM**, mesurées sur les
+     * **Les QUATRE autres `permissionId` du corpus restent refusées PAR LEUR NOM**, mesurées sur les
      * artefacts — c'est le mouvement que la task-40 a fait pour `filter:namedConditions` et la
      * task-29 pour `unsupported_ability: activated`, appliqué à `restrict_permission`.
      *
@@ -3456,7 +3456,10 @@ final class RiftboundEffectCompilerTest extends TestCase
     }
 
     /**
-     * Les six autres, relevées une par une sur les 1 180 artefacts.
+     * Les quatre autres, relevées une par une sur les 1 180 artefacts. Elles étaient six avant la
+     * task-100, qui a écrit `be_countered` (425.1) et `chosen_by_enemy_spells` (757) — les deux
+     * dont le lecteur existait déjà pour la passive qui dit la même chose. Ce qui reste retire un
+     * droit à un **JOUEUR** (`play_cards`, `play_spells`) ou demande un lecteur d'activation.
      *
      * @return iterable<string, array{string}>
      */
@@ -3464,10 +3467,44 @@ final class RiftboundEffectCompilerTest extends TestCase
     {
         yield 'play cards' => ['play_cards'];          // `Brynhir Thundersong` (ogn-026-298)
         yield 'play spells' => ['play_spells'];        // `Lilting Lullaby` (unl-190-219)
-        yield 'be countered' => ['be_countered'];      // `Decree of Rage` (ven-015-166)
         yield 'activate' => ['activate_this_ability']; // `Hungry Wolf`, `Xerath, Freed`
-        yield 'be chosen' => ['chosen_by_enemy_spells']; // `Twilight Shroud` (ven-031-166)
         yield 'unknown' => ['none'];                   // un identifiant qu'aucune carte n’écrit
+    }
+
+    /**
+     * **Les deux droits que la task-100 fait entrer COMPILENT**, et par le même chemin que `move` :
+     * ce qui manquait était la valeur, pas la machinerie (schéma 1.43).
+     *
+     * @param non-empty-string $permissionId
+     */
+    #[DataProvider('readablePermissions')]
+    public function test_the_two_rights_of_the_second_half_compile(
+        string $permissionId,
+        RestrictedPermission $permission,
+    ): void {
+        $this->artifact('restrict-2', [$this->spellEffect($this->restrictPermission($permissionId))]);
+
+        $compilation = $this->compiler()->compile('restrict-2');
+
+        self::assertTrue($compilation->isExecutable);
+        self::assertNotNull($compilation->effect);
+
+        $step = $compilation->effect->steps[0];
+
+        self::assertInstanceOf(ModifierInstruction::class, $step->effect);
+        self::assertSame($permission, $step->effect->permission);
+        self::assertSame(0, $step->amount, 'une permission n’a pas de grandeur');
+    }
+
+    /**
+     * @return iterable<string, array{string, RestrictedPermission}>
+     */
+    public static function readablePermissions(): iterable
+    {
+        // `Decree of Rage` (ven-015-166) — 425.1, lu par `Counter::perform()`.
+        yield 'be countered' => ['be_countered', RestrictedPermission::BeCountered];
+        // `Twilight Shroud` (ven-031-166) — 757, lu par le MÊME `forbid()` que la passive.
+        yield 'be chosen' => ['chosen_by_enemy_spells', RestrictedPermission::ChosenByEnemySpells];
     }
 
     /**

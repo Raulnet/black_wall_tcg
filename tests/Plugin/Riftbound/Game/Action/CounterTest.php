@@ -10,6 +10,13 @@ use App\Plugin\Riftbound\Game\Boardgame;
 use App\Plugin\Riftbound\Game\CardInstance;
 use App\Plugin\Riftbound\Game\Chain\ChainItem;
 use App\Plugin\Riftbound\Game\Chain\ChainItemKind;
+use App\Plugin\Riftbound\Game\Layers\ActiveEffect;
+use App\Plugin\Riftbound\Game\Layers\DeclaredCharacteristics;
+use App\Plugin\Riftbound\Game\Layers\EffectDuration;
+use App\Plugin\Riftbound\Game\Layers\EffectLayer;
+use App\Plugin\Riftbound\Game\Layers\ModifierOperation;
+use App\Plugin\Riftbound\Game\Layers\PermissionRestrictions;
+use App\Plugin\Riftbound\Game\Layers\RestrictedPermission;
 use App\Plugin\Riftbound\Game\Play\AlternatePlayCost;
 use App\Plugin\Riftbound\Game\ZoneId;
 use PHPUnit\Framework\TestCase;
@@ -81,6 +88,36 @@ final class CounterTest extends TestCase
         self::assertCount(1, $game->chain()->items());
     }
 
+    /**
+     * **054.1 / 425.1 — « *This can't be countered* » : l'item RESTE et le contre ne fait rien**
+     * (`Decree of Rage`, ven-015-166, schéma 1.43).
+     *
+     * Le refus sort par le **même** `false` qu'une cible disparue, et c'est exact des deux côtés :
+     * le geste n'a pas eu lieu, la résolution continue (359.3.e.6). Deux règles, une réponse.
+     *
+     * L'effet est posé à la main : aucune carte du corpus ne le pose à un instant où il serve
+     * ({@see Counter} `#un-droit-retire`), et c'est ce plateau-ci qui prouve le lecteur.
+     */
+    public function test_a_spell_that_cannot_be_countered_stays_on_the_chain(): void
+    {
+        $game = $this->board();
+        $this->put($game, 'p1:spell:0', 1);
+
+        $game->addActiveEffect(new ActiveEffect(
+            'p1:spell:0',
+            'p1:spell:0',
+            EffectLayer::Ability,
+            ModifierOperation::RestrictPermission,
+            0,
+            EffectDuration::Permanent,
+            permission: RestrictedPermission::BeCountered,
+        ));
+
+        self::assertFalse($this->counter()->perform($game, 'p1:spell:0'), 'rule 425.1');
+        self::assertCount(1, $game->chain()->items(), 'l’item reste finalisé sur la Chain');
+        self::assertNull($game->player(1)->trash->find('p1:spell:0'), 'rule 425.1.a.1 n’a pas eu lieu');
+    }
+
     /** **359.3.e.6** — une cible qui n'est plus là est ignorée, jamais une erreur. */
     public function test_a_target_that_is_gone_is_ignored(): void
     {
@@ -91,7 +128,7 @@ final class CounterTest extends TestCase
 
     private function counter(): Counter
     {
-        return new Counter(new LeaveChain());
+        return new Counter(new LeaveChain(), new PermissionRestrictions(new DeclaredCharacteristics()));
     }
 
     private function put(

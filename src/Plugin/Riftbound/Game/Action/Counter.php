@@ -7,6 +7,8 @@ namespace App\Plugin\Riftbound\Game\Action;
 use App\Plugin\Riftbound\Game\Boardgame;
 use App\Plugin\Riftbound\Game\Chain\ChainItemKind;
 use App\Plugin\Riftbound\Game\Chain\ChainItemStatus;
+use App\Plugin\Riftbound\Game\Layers\PermissionRestrictions;
+use App\Plugin\Riftbound\Game\Layers\RestrictedPermission;
 
 /**
  * **425 — Counter** : nier l'exécution d'un sort posé sur la Chain (task-72).
@@ -41,11 +43,32 @@ use App\Plugin\Riftbound\Game\Chain\ChainItemStatus;
  * **Une cible disparue est IGNORÉE et jamais une erreur** (359.3.e.6) : entre l'étape 2 qui l'a
  * figée (355.15) et la résolution, l'item visé peut avoir résolu. Le geste rend `false` et
  * l'exécution continue, la stance de toutes les cibles de ce moteur depuis la task-16.
+ *
+ * <a id="un-droit-retire"></a>
+ * ## 054.1 — « *This can't be countered* », et le refus sort par le MÊME `false`
+ *
+ * `Decree of Rage` (ven-015-166) retire à son propre item le droit de la 425.1, sous la forme d'un
+ * `ActiveEffect` ({@see \App\Plugin\Riftbound\Game\Layers\RestrictedPermission} `#une-seule-valeur`,
+ * schéma 1.43). L'item **reste** sur la Chain et le contre « *does nothing* » (359.3.e.6) : c'est
+ * exactement la sortie d'une cible disparue, et elle est écrite au même endroit parce que c'est le
+ * même contrat — un geste qui n'a pas eu lieu.
+ *
+ * ⚠️ **AUCUNE CARTE DU CORPUS NE POSE CET EFFET À UN INSTANT OÙ IL SERVE**, et c'est nommé plutôt
+ * que promis : la grammaire écrit le « *can't be countered* » de `Decree of Rage` comme un **pas de
+ * sa résolution**, donc l'effet ne se pose qu'une fois le sort résolu — à ce moment l'item a quitté
+ * la Chain (359.3.d) et plus personne ne peut le contrer. Ce qui rendrait la protection réelle est
+ * une lecture **statique** du texte à la finalisation, qu'aucun site n'a. Le lecteur est écrit ici
+ * parce que le droit existe et qu'un plateau peut le porter ; le producteur qui le rendrait
+ * observable en partie ne l'est pas.
  */
 final readonly class Counter
 {
-    public function __construct(private LeaveChain $leaveChain)
-    {
+    public function __construct(
+        private LeaveChain $leaveChain,
+        // 054.1 — l'unique lecteur d'`ActiveEffect::$permission` (`PermissionRestrictions`
+        // `#le-lecteur-unique-des-effets`), partagé avec le Move et le ciblage.
+        private PermissionRestrictions $restrictions,
+    ) {
     }
 
     /** Rend `false` quand plus rien de contrable ne porte cet identifiant (359.3.e.6). */
@@ -57,6 +80,11 @@ final readonly class Counter
                 || $item->kind === ChainItemKind::Ability
             ) {
                 continue;
+            }
+
+            // 054.1 / 425.1 — voir `#un-droit-retire` : l'item reste, et le contre ne fait rien.
+            if ($this->restrictions->forbiddenByEffect($game, $instanceId, RestrictedPermission::BeCountered)) {
+                return false;
             }
 
             // 425.1.a — « *cleared from the chain* », puis la 425.1.a.1 dit où va la carte : le

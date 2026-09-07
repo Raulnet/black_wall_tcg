@@ -553,11 +553,17 @@ final class StandardMove
      * <a id="interdite-de-move"></a>
      * **144** — un effet retire-t-il à cette unité le droit de faire un Standard Move ?
      *
-     * Le lecteur UNIQUE de {@see RestrictedPermission}, et il est ici pour la raison que la
+     * Le premier lecteur de {@see RestrictedPermission}, et il est ici pour la raison que la
      * 810.1.c.1 donne en toutes lettres — « *It does not restrict or remove options from the Unit's
      * Standard Move* » : une permission et une restriction parlent de la **même** liste, donc elles
      * se lisent au même endroit. Les poser à deux endroits aurait fait deux réponses à tenir
      * d'accord, dont l'une deviendrait fausse en silence.
+     *
+     * ⚠️ **La LECTURE de l'effet a déménagé à la task-100** : trois sites lisent désormais
+     * `ActiveEffect::$permission` (le Move, le ciblage, le contre), donc le `foreach` vit dans
+     * {@see PermissionRestrictions} `#le-lecteur-unique-des-effets` et celui-ci le demande. Ce qui
+     * ne bouge pas est la règle : c'est toujours ici, et nulle part ailleurs, que la liste de la
+     * 144 se construit.
      *
      * **Un `ActiveEffect` et non un champ de `CardInstance`**, et ce n'est pas un rangement : ce que
      * la carte pose a une **durée** (« *this turn* »), donc il expire à la 317.2.c avec les autres
@@ -586,13 +592,7 @@ final class StandardMove
 
     private function isForbiddenToMove(Boardgame $game, CardInstance $unit): bool
     {
-        foreach ($game->activeEffectsOn($unit->instanceId) as $effect) {
-            if ($effect->permission === RestrictedPermission::Move) {
-                return true;
-            }
-        }
-
-        return false;
+        return $this->restrictions->forbiddenByEffect($game, $unit->instanceId, RestrictedPermission::Move);
     }
 
     /**

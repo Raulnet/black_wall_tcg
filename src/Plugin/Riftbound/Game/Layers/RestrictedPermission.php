@@ -30,28 +30,59 @@ namespace App\Plugin\Riftbound\Game\Layers;
  * qu'aucune carte le demande.
  *
  * <a id="une-seule-valeur"></a>
- * ## UNE valeur, et les six autres `permissionId` du corpus restent refusées par leur nom
+ * ## TROIS valeurs, et les quatre autres `permissionId` du corpus restent refusées par leur nom
  *
  * Mesuré sur les 1 180 artefacts : **7 nœuds** `modifier: {operation: restrict_permission}` dans un
- * effet, et `move` n'en est **qu'un** — `play_cards`, `play_spells`, `be_countered`,
- * `activate_this_ability` (×2) et `chosen_by_enemy_spells` sont les six autres. Chacun demande un
- * lecteur différent, qu'aucune de ces énumérations ne remplacerait, donc ils gardent leur refus
- * nommé (`modifier:permission:{id}`) plutôt que d'entrer dans un enum qui promettrait de les lire.
+ * effet. La task-76 en lisait **un** (`move`), la task-100 en ajoute **deux** — et ce qui les fait
+ * entrer ensemble est qu'aucune des deux ne demande de machinerie : leur lecteur est déjà écrit
+ * pour la passive qui dit la même chose (757 pour `chosen_by_enemy_spells`, 425 pour
+ * `be_countered`), et ce qui manquait était la valeur.
  *
- * Les **20 passives** `static: {operation: restrict_permission}` (« *can't be chosen by enemy
- * spells* », 756) sont hors périmètre pour une raison plus forte : ce n'est pas la même règle, ni
- * la même durée, ni le même lecteur.
+ * `play_cards`, `play_spells` et `activate_this_ability` (×2) gardent leur refus nommé
+ * (`modifier:permission:{id}`) : les deux premiers retirent un droit à un **JOUEUR**, or un
+ * `ActiveEffect` vit sur un objet — ce qui les débloquerait est un état par siège, à cadrer avec
+ * `Tianna Crownguard` (`.agent/moteur.md#la-permission-retiree`).
+ *
+ * <a id="une-question-deux-sources"></a>
+ * ## Une question, deux sources — et un seul `forbid()`
+ *
+ * `chosen_by_enemy_spells` est écrit **des deux côtés** : par une passive (`Ruin Runner`, 757) et
+ * par un effet à durée (`Twilight Shroud`, ven-031-166, « *this turn* »). Les deux énumérations
+ * restent séparées pour la raison que {@see PassivePermission} `#pas-restrictedpermission` donne —
+ * l'une est stockée et relue par un `from()` qui lève, l'autre se relit de l'artefact —, mais
+ * **la QUESTION est unique** : {@see PermissionRestrictions::forbid()} consulte les deux, donc
+ * `RiftboundTargetView::admits()` n'a pas une ligne de plus à écrire, et un défaut de lecture ne
+ * peut pas naître d'un côté seulement.
  */
 enum RestrictedPermission: string
 {
     /** 144 — le Standard Move, et lui seul (`#pas-le-move-par-effet`). */
     case Move = 'move';
 
+    /**
+     * 757-758 — l'Untargetability posée par un EFFET : « *It can't be chosen by enemy spells and
+     * abilities this turn* » (`Twilight Shroud`, ven-031-166). Le jumeau d'une passive, à une
+     * **durée** près — 317.2.c la retire, là où une passive cesse en perdant sa source (363).
+     */
+    case ChosenByEnemySpells = 'chosen_by_enemy_spells';
+
+    /**
+     * 425.1 — « *This can't be countered* » (`Decree of Rage`, ven-015-166), lu au site unique du
+     * contre ({@see \App\Plugin\Riftbound\Game\Action\Counter} `#un-droit-retire`).
+     *
+     * Sa `duration` est `permanent` et cela ne dit rien de plus qu'un « *this turn* » : l'effet
+     * porte sur un item de la **Chain**, qui la quitte en résolvant (359.3.d) — et son
+     * `targetInstanceId` avec lui.
+     */
+    case BeCountered = 'be_countered';
+
     /** La règle dont le droit est retiré. */
     public function rule(): string
     {
         return match ($this) {
             self::Move => '144',
+            self::ChosenByEnemySpells => '758',
+            self::BeCountered => '425.1',
         };
     }
 }

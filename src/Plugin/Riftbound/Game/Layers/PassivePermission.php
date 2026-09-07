@@ -102,6 +102,28 @@ enum PassivePermission: string
     }
 
     /**
+     * <a id="le-meme-droit-par-un-effet"></a>
+     * **Le droit d'{@see RestrictedPermission} qui dit la MÊME chose**, ou `null` quand aucun effet
+     * du corpus ne le retire.
+     *
+     * C'est ce qui permet à {@see PermissionRestrictions::forbid()} de poser **une** question pour
+     * deux sources (`RestrictedPermission` `#une-question-deux-sources`) : `Ruin Runner` l'écrit en
+     * passive (757) et `Twilight Shroud` en effet à durée (317.2.c), et le site qui refuse une
+     * cible n'a pas à savoir laquelle des deux a parlé.
+     *
+     * Les deux énumérations restent séparées (`#pas-restrictedpermission`) : l'une est **stockée**
+     * dans le snapshot et relue par un `from()` qui lève, l'autre se relit de l'artefact. Ce que
+     * cette table dit est qu'elles se **recouvrent** sur un droit, pas qu'elles se confondent.
+     */
+    public function asEffect(): ?RestrictedPermission
+    {
+        return match ($this) {
+            self::ChosenByEnemySpells => RestrictedPermission::ChosenByEnemySpells,
+            default => null,
+        };
+    }
+
+    /**
      * <a id="seulement-sur-soi"></a>
      * **Ce droit ne se lit-il que sur sa PROPRE source ?** — vrai pour `be_readied` seul, et c'est
      * un écart NOMMÉ au ⚖️ n°3 de la task-100 plutôt qu'un rangement.

@@ -760,8 +760,29 @@ final class Boardgame implements \JsonSerializable
      * \App\Plugin\Riftbound\Game\Trigger\EventFacts}), la stance de `SuspensionStage::from()` :
      * une septième clef écrite par un moteur plus récent ferait répondre `false` à une condition
      * que la carte remplit, sans erreur et sans trace.
+     *
+     * La **1.43** (task-100 T2, 2026-09-07) ajoute **deux valeurs** à `activeEffects[].permission` :
+     * `chosen_by_enemy_spells` (757, `Twilight Shroud`) et `be_countered` (425.1, `Decree of
+     * Rage`). Un payload 1.42 se lit donc « ***tout droit retiré par un effet est un Move*** », ce
+     * qui est la lecture **EXACTE** et non un défaut : le compilateur refusait les six autres
+     * `permissionId` par leur nom (`modifier:permission:{id}`), donc aucun plateau antérieur ne
+     * pouvait en porter un autre.
+     *
+     * **Une valeur de plus dans un champ existant monte la version comme une clef de plus** (ADR
+     * 0023, 0027, 0029, 0033), et c'est la première fois que ce champ-là le fait — il n'avait
+     * qu'une valeur depuis la 1.36.
+     *
+     * **Ce qui les fait entrer ENSEMBLE est qu'aucune ne demande de machinerie** : leur lecteur
+     * existe pour la passive qui dit la même chose ({@see
+     * \App\Plugin\Riftbound\Game\Layers\RestrictedPermission} `#une-question-deux-sources`), et
+     * `PermissionRestrictions::forbid()` pose **une** question pour les deux sources — le site qui
+     * refuse une cible n'a pas à savoir laquelle a parlé.
+     *
+     * **La relecture LÈVE toujours sur une valeur inconnue** (`RestrictedPermission::from()`), la
+     * stance de la 1.36 : un droit qu'un moteur plus récent sait retirer ne doit pas se relire
+     * comme aucun droit retiré.
      */
-    public const SCHEMA_VERSION = '1.42';
+    public const SCHEMA_VERSION = '1.43';
 
     /** @var list<Player> exactly 2 for the MVP (self::MIN_PLAYERS/MAX_PLAYERS) - kept as a list, not two named properties, so this class does not need a shape change when a later Mode of Play allows more (rule 483.1: modes range 2-4 players per GameStructure.json). */
     private array $players;

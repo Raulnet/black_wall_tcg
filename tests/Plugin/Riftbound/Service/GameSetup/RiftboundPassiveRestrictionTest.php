@@ -16,13 +16,18 @@ use App\Plugin\Riftbound\Game\Cleanup\Cleanup;
 use App\Plugin\Riftbound\Game\Effect\Condition\BoardPredicate;
 use App\Plugin\Riftbound\Game\Effect\Condition\Not;
 use App\Plugin\Riftbound\Game\Effect\Condition\SourceIsAtABattlefield;
+use App\Plugin\Riftbound\Game\Layers\ActiveEffect;
 use App\Plugin\Riftbound\Game\Layers\DeclaredCharacteristics;
+use App\Plugin\Riftbound\Game\Layers\EffectDuration;
+use App\Plugin\Riftbound\Game\Layers\EffectLayer;
 use App\Plugin\Riftbound\Game\Layers\KeywordsResolver;
 use App\Plugin\Riftbound\Game\Layers\LayersResolver;
+use App\Plugin\Riftbound\Game\Layers\ModifierOperation;
 use App\Plugin\Riftbound\Game\Layers\PassivePermission;
 use App\Plugin\Riftbound\Game\Layers\PassiveRestriction;
 use App\Plugin\Riftbound\Game\Layers\PermissionGrants;
 use App\Plugin\Riftbound\Game\Layers\PermissionRestrictions;
+use App\Plugin\Riftbound\Game\Layers\RestrictedPermission;
 use App\Plugin\Riftbound\Game\Phase;
 use App\Plugin\Riftbound\Game\Play\PlayLocation;
 use App\Plugin\Riftbound\Game\Play\PlayPermissions;
@@ -470,6 +475,49 @@ final class RiftboundPassiveRestrictionTest extends TestCase
         self::assertTrue(
             $play->forbids($game, 1, 'grimwyrm', true, PlayLocation::battlefield(0)),
             '469.1 — et c’est le SIÈGE qui a conquis, pas le lieu',
+        );
+    }
+
+    /**
+     * **757 — le MÊME droit retiré par un EFFET, et la même question** (schéma 1.43, task-100).
+     *
+     * `Twilight Shroud` (ven-031-166) écrit en `this_turn` ce que `Ruin Runner` écrit en passive,
+     * et `PermissionRestrictions::forbid()` répond pour les deux : le site qui refuse une cible
+     * (`RiftboundTargetView::admits()`) n'a pas une ligne de plus
+     * ({@see \App\Plugin\Riftbound\Game\Layers\RestrictedPermission}
+     * `#une-question-deux-sources`).
+     *
+     * **Rien n'est déclaré côté passive** : c'est bien l'effet, et lui seul, qui interdit ici.
+     */
+    public function test_an_effect_removes_the_same_right_as_a_passive(): void
+    {
+        $game = $this->board();
+        $protected = $this->unitAt($game, 0, 'plain');
+        $neighbour = $this->unitAt($game, 0, 'plain', copy: 1);
+
+        $game->addActiveEffect(new ActiveEffect(
+            'p0:shroud:0',
+            $protected->instanceId,
+            EffectLayer::Ability,
+            ModifierOperation::RestrictPermission,
+            0,
+            EffectDuration::ThisTurn,
+            permission: RestrictedPermission::ChosenByEnemySpells,
+        ));
+
+        $restrictions = $this->restrictions([]);
+
+        self::assertTrue(
+            $restrictions->forbid($game, $protected, PassivePermission::ChosenByEnemySpells),
+            '757 — l’effet désigne l’unité comme Untargetable',
+        );
+        self::assertFalse(
+            $restrictions->forbid($game, $neighbour, PassivePermission::ChosenByEnemySpells),
+            'l’effet ne vise que son objet (355.8)',
+        );
+        self::assertFalse(
+            $restrictions->forbid($game, $protected, PassivePermission::MoveToBase),
+            '054.1 — un droit retiré n’en retire aucun autre',
         );
     }
 

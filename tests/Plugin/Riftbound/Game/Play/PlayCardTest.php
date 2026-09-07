@@ -1470,7 +1470,7 @@ final class PlayCardTest extends TestCase
                 new Stun(),
                 // 425 (task-72) — le contre, huitième collaborateur : il retire un Chain Item et
                 // en fait sortir la carte par le site unique de la 359.3.d.
-                new Counter(new LeaveChain()),
+                new Counter(new LeaveChain(), new PermissionRestrictions(new DeclaredCharacteristics())),
                 // 429.1 (task-51) — la même instance de `Cleanup` que `playCard()` et `fillPool()`,
                 // la stance de `AddAbilities` `#menage`.
                 new AddAbilities($this->cleanup()),

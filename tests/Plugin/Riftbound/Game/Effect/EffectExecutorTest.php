@@ -1445,7 +1445,7 @@ final class EffectExecutorTest extends TestCase
             new Stun(),
             // 425 (task-72) — le contre, huitième collaborateur : il retire un Chain Item et
             // en fait sortir la carte par le site unique de la 359.3.d.
-            new Counter(new LeaveChain()),
+            new Counter(new LeaveChain(), new PermissionRestrictions(new DeclaredCharacteristics())),
             // 429.1 (task-51) — le seul écrivain du Rune Pool, sans plateau partagé requis ici :
             // rien dans ce fichier n'exerce `ExecutableEffect::AddResource` en dehors du
             // compilateur, donc un `Cleanup` jetable suffit.

@@ -897,7 +897,10 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         'unl-161-219', 'unl-162-219', 'unl-220-219', 'unl-222-219', 'unl-223-219', 'unl-224-219', 'unl-225-219',
         'ven-002-166',
         'ven-011-166', 'ven-014-166', 'ven-016-166', 'ven-019-166', 'ven-019a-166', 'ven-026-166', 'ven-027-166',
-        'ven-028-166', 'ven-030-166', 'ven-043-166', 'ven-047-166', 'ven-048-166', 'ven-049-166', 'ven-052-166',
+        // 757 (task-100) — `Twilight Shroud` protège une unité AMIE : elle n'a pas de cible légale
+        // sur un plateau vide, et l'écart de cette liste est exactement là pour ça.
+        'ven-028-166', 'ven-030-166', 'ven-031-166', 'ven-043-166', 'ven-047-166', 'ven-048-166', 'ven-049-166',
+        'ven-052-166',
         'ven-056-166', 'ven-057-166', 'ven-058-166', 'ven-064-166', 'ven-066-166', 'ven-071-166', 'ven-073-166',
         'ven-081-166', 'ven-084-166', 'ven-084a-166', 'ven-092-166', 'ven-092a-166', 'ven-093-166', 'ven-094-166',
         'ven-118-166', 'ven-122-166', 'ven-123-166', 'ven-128-166', 'ven-135-166', 'ven-135a-166', 'ven-174-166',
@@ -979,6 +982,10 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         // `riftbound:effects:coverage` la compte jouable parce qu'il balaie autrement — c'est
         // exactement l'écart que `#deux-listes` décrit, sur une carte de plus.
         'unl-095-219',   // Grim Resolve — `combat_won`, lié à la cible (359.3.e.14)
+        // 757 (task-100) — `Twilight Shroud` : « *Give a friendly unit +1 [M]. It can't be chosen
+        // by enemy spells and abilities this turn.* » Le droit retiré par un EFFET (schéma 1.43),
+        // et la carte cible une unité AMIE — donc la seconde liste seule.
+        'ven-031-166',
         'ven-052-166',   // Mesmerize — `choice` : `return` OU `modifier` -2, task-58
         // **427 + 419.3 (task-94)** — `Temporal Breach` : « *Banish a unit, then its owner plays it
         // to the same location, ignoring its cost* ». La seule des quatre dont le siège qui JOUE
