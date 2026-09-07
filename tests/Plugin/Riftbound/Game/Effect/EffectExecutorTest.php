@@ -34,6 +34,8 @@ use App\Plugin\Riftbound\Game\Effect\AffectedObjects;
 use App\Plugin\Riftbound\Game\Effect\CompiledEffect;
 use App\Plugin\Riftbound\Game\Effect\ConditionalInstruction;
 use App\Plugin\Riftbound\Game\Effect\CostGatedInstruction;
+use App\Plugin\Riftbound\Game\Effect\DerivedAmount;
+use App\Plugin\Riftbound\Game\Effect\DerivedStat;
 use App\Plugin\Riftbound\Game\Effect\DesignationInstruction;
 use App\Plugin\Riftbound\Game\Effect\EffectExecutor;
 use App\Plugin\Riftbound\Game\Effect\EffectStep;
@@ -1792,6 +1794,120 @@ final class EffectExecutorTest extends TestCase
 
         self::assertTrue($game->player(1)->trash->contains($present->instanceId));
         self::assertFalse($game->player(1)->trash->contains($gone->instanceId), '359.3.e.2 — ignoré');
+    }
+
+    /**
+     * <a id="la-might-est-courante"></a>
+     * **359.3.f.4 / 710 — « *deal damage equal to my Might* » lit la Might COURANTE de la source**,
+     * pas l'imprimée.
+     *
+     * L'exemple que la règle donne elle-même (`Yasuo, Remorseful`, `Ezreal, Dashing`), et le test
+     * pose exactement l'écart qui compte : la source imprime 3, un `+2 [M] this turn` (477.3) est
+     * actif, et l'effet doit infliger **5**. Un montant chiffré à la compilation en aurait infligé
+     * 3 sans qu'aucune ligne ne plante — la faute silencieuse que la 359.3.f.4 existe pour
+     * empêcher.
+     */
+    public function test_a_derived_stat_reads_the_current_might_of_the_source(): void
+    {
+        $game = $this->board();
+        $source = $this->onBoard($game, 0);
+        $victim = $this->onBoard($game, 1);
+
+        $might = new DeclaredCharacteristics([$source->cardId => 3]);
+        $game->addActiveEffect(new ActiveEffect(
+            $source->instanceId,
+            $source->instanceId,
+            EffectLayer::Arithmetic,
+            ModifierOperation::Increase,
+            2,
+            EffectDuration::ThisTurn,
+        ));
+
+        $this->executor(might: $might)->execute(
+            $game,
+            0,
+            new CompiledEffect([new EffectStep(
+                ExecutableEffect::DealDamage,
+                targetInstanceId: $victim->instanceId,
+                derivedAmount: DerivedAmount::ofSourceStat(DerivedStat::Might),
+            )]),
+            [],
+            0,
+            $source->instanceId,
+        );
+
+        self::assertSame(5, $victim->damage(), '710 — 3 imprimés plus 2 de la couche Arithmetic');
+    }
+
+    /**
+     * **359.3.f.2.a — une source introuvable fait IGNORER l'instruction**, jamais lever.
+     *
+     * « *will return "null" and all instructions related to it will be ignored* » : le pas suivant
+     * s'exécute, ce qui est la seule façon d'observer la différence entre « ignoré » et « la
+     * résolution s'est arrêtée ».
+     */
+    public function test_a_derived_stat_without_a_source_ignores_the_step(): void
+    {
+        $game = $this->board();
+        $victim = $this->onBoard($game, 1);
+        $this->stock($game, 0, ZoneId::MainDeck, 5);
+
+        $this->executor()->execute($game, 0, new CompiledEffect([
+            new EffectStep(
+                ExecutableEffect::DealDamage,
+                targetInstanceId: $victim->instanceId,
+                derivedAmount: DerivedAmount::ofSourceStat(DerivedStat::Might),
+            ),
+            new EffectStep(ExecutableEffect::Draw, 1),
+        ]));
+
+        self::assertSame(0, $victim->damage(), '359.3.f.2.a — aucun dégât');
+        self::assertSame(1, $game->player(0)->hand->count(), 'le pas suivant s’exécute');
+    }
+
+    /**
+     * **359.3.f.4 — « *draw 1 for each of your Mighty units* » compte la population**, par le MÊME
+     * énumérateur que les objets d'un `each` ({@see AffectedObjects} `#le-meme-evaluateur`).
+     *
+     * Le facteur est celui que la carte imprime — `Riven, Shattered` écrit 2, `Kadregrin` 1 —, donc
+     * ce test le pose à 2 pour que le produit soit observable plutôt que confondu avec le compte.
+     */
+    public function test_a_counted_amount_multiplies_the_printed_factor_by_the_population(): void
+    {
+        $game = $this->board();
+        $this->stock($game, 0, ZoneId::MainDeck, 9);
+        $first = $this->onBoard($game, 0);
+        $second = new CardInstance('p0:unit:1', 'ogn-175-298', 0, 0, ZoneId::Base);
+        $game->player(0)->base->add($second);
+
+        $this->executor(new DeclaredAffectedObjects([$first, $second]))->execute($game, 0, new CompiledEffect([
+            new EffectStep(
+                ExecutableEffect::Draw,
+                derivedAmount: DerivedAmount::ofCount(2, new TargetRequirement(['unit'])),
+            ),
+        ]));
+
+        self::assertSame(4, $game->player(0)->hand->count(), '2 × 2 unités');
+    }
+
+    /**
+     * **Une population VIDE rend zéro, et le pas s'exécute quand même** — la stance d'un `each`
+     * sans membre ({@see AffectedObjects} `#vide`) : « *draw 1 for each of your Mighty units* »
+     * sans unité Mighty pioche zéro carte, ce que le texte dit.
+     */
+    public function test_a_counted_amount_on_an_empty_population_is_zero(): void
+    {
+        $game = $this->board();
+        $this->stock($game, 0, ZoneId::MainDeck, 5);
+
+        $this->executor()->execute($game, 0, new CompiledEffect([
+            new EffectStep(
+                ExecutableEffect::Draw,
+                derivedAmount: DerivedAmount::ofCount(1, new TargetRequirement(['unit'])),
+            ),
+        ]));
+
+        self::assertSame(0, $game->player(0)->hand->count(), 'zéro, sans erreur');
     }
 
     /** Une unité sur la Base d'un siège, la seule chose que ce moteur sache cibler. */

@@ -177,6 +177,11 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
      * besoin d'une cible pour entrer — il lui suffisait de ne plus en demander une qui n'existe pas.
      */
     private const DESIGNATION_LISTENERS_THAT_COMPILE = [
+        // **359.3.f.4 (task-101)** — `Yasuo, Remorseful` ×2 : « *When I attack, deal damage equal
+        // to my Might to an enemy unit here* ». C'est le texte que la règle donne elle-même en
+        // exemple, et le montant est LU à l'exécution du pas plutôt que chiffré à la compilation.
+        'ogn-076-298',
+        'ogn-076a-298',
         // **477.3.b (task-92)** — les cinq `Ahri, Inquisitive` : « *When I attack or defend* »
         // écoutent les DEUX désignations, et ce qui les retenait était le montant limité de leur
         // effet. Elles entrent donc ici pour la même raison qu'elles entrent dans `PLAYABLE`.
@@ -209,6 +214,11 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         // task-52 ; ce qui la retenait derrière était le `determiner: self` de son `modifier`.
         'sfd-020-221',
         'sfd-020a-221',
+        // **359.3.f.4 (task-101)** — `Ezreal, Dashing` ×2 : « *When I attack or defend, deal damage
+        // equal to my Might to an enemy unit here* ». L'exemple LITTÉRAL de la règle, et le premier
+        // auditeur d'une désignation à entrer par son MONTANT.
+        'sfd-082-221',
+        'sfd-082a-221',
         // 383.3.a (task-52) — `Icevale Archer` : « *When I attack, you may pay [1] to stun a unit
         // here* ». Elle entre parce que son « you may » est un coût en RESSOURCES, la seule forme
         // que cette tranche ouvre — et c'est le premier auditeur d'une désignation à entrer par
@@ -216,6 +226,11 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         'sfd-227-221',
         'sfd-227-star-221',
         'unl-065-219',
+        // **359.3.f.4 (task-101)** — `Kha'Zix, Evolving Hunter` ×2 : « *When I attack, you may pay
+        // 3 XP. If you do, deal damage equal to my Might to an enemy unit here* ». Le montant lu
+        // sous le coût en XP que la task-64 avait ouvert.
+        'unl-119-219',
+        'unl-119a-219',
         // 420 (task-53) — `Sinister Poro` : « *When I attack, you may pay [1] to move an enemy
         // unit here to its base* ». Elle entre par le handler `move`, donc par son EFFET et non
         // par son sujet : son « you may » est le coût en ressources que la task-52 a ouvert, et
@@ -246,6 +261,8 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         // sa borne, donc les trois Ambessa entendent enfin leur propre désignation.
         'ven-136-166',
         'ven-136a-166',
+        // **359.3.f.4 (task-101)** — la troisième face de `Kha'Zix, Evolving Hunter`.
+        'ven-180-166',
         'ven-184-166',
         'ven-187-166',
         'ven-sp3-006',
@@ -704,6 +721,11 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         // +1 [M] this turn* ». `unit_readied` avait son émetteur (415) et `logic: or` son lecteur
         // (383.2.a) ; il ne manquait que le cri de la 355.8, posé à la finalisation.
         'sfd-057-221', 'sfd-057a-221', 'sfd-063-221', 'sfd-064-221', 'sfd-069-221', 'sfd-072-221', 'sfd-073-221',
+        // **359.3.f.4 (task-101)** — les deux faces d'`Ezreal, Dashing` : « *When I attack or
+        // defend, deal damage equal to my Might to an enemy unit here* », l'exemple LITTÉRAL de la
+        // règle. Le montant se LIT à l'exécution ; leur sujet, leur cible et leur `move` à
+        // `[Action]` passaient déjà.
+        'sfd-082-221', 'sfd-082a-221',
         'sfd-086-221', 'sfd-087-221', 'sfd-092-221', 'sfd-095-221', 'sfd-096-221', 'sfd-099-221', 'sfd-100-221',
         'sfd-102-221', 'sfd-104-221', 'sfd-105-221', 'sfd-108-221', 'sfd-113-221', 'sfd-113a-221', 'sfd-115-221',
         'sfd-118-221', 'sfd-124-221', 'sfd-127-221', 'sfd-130-221', 'sfd-133-221', 'sfd-134-221', 'sfd-152-221',
@@ -732,7 +754,12 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         // n'a besoin d'y être pour qu'un choix légal existe.
         'unl-121-219',
         'unl-123-219', 'unl-126-219', 'unl-127-219', 'unl-129-219', 'unl-130-219',
-        'unl-136-219', 'unl-153-219', 'unl-158-219', 'unl-161-219', 'unl-162-219', 'unl-220-219',
+        'unl-136-219', 'unl-153-219',
+        // **359.3.f.4 (task-101)** — `Scrutinizing Sergeant` : « *When I'm played, draw 1 for each
+        // friendly unit* ». Un montant COMPTÉ, résolu par le MÊME énumérateur que les objets d'un
+        // `each` ; elle ne cible rien, donc elle entre des deux côtés.
+        'unl-157-219',
+        'unl-158-219', 'unl-161-219', 'unl-162-219', 'unl-220-219',
         'unl-222-219', 'unl-223-219', 'unl-224-219', 'unl-225-219',
         'ven-002-166',
         'ven-011-166', 'ven-014-166', 'ven-016-166',
@@ -838,7 +865,13 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
      */
     private const PLAYABLE_WITH_A_UNIT_ON_THE_BOARD = [
         'ogn-001-298', 'ogn-003-298', 'ogn-004-298', 'ogn-006-298', 'ogn-010-298', 'ogn-013-298', 'ogn-017-298',
-        'ogn-039-298', 'ogn-039a-298', 'ogn-046-298', 'ogn-049-298', 'ogn-051-298', 'ogn-052-298', 'ogn-054-298',
+        'ogn-039-298', 'ogn-039a-298', 'ogn-046-298', 'ogn-049-298', 'ogn-051-298', 'ogn-052-298',
+        // **704 (task-101)** — `Stand United` : « *Buff a friendly unit. Buffs give an additional
+        // +1 [M] to friendly units this turn.* » Son second pas est un `each` sur les unités
+        // **buffées**, que `TargetState::Buffed` rend lisible ; son premier CIBLE, donc elle
+        // n'entre que dans cette liste-ci.
+        'ogn-053-298',
+        'ogn-054-298',
         'ogn-057-298', 'ogn-058-298', 'ogn-083-298', 'ogn-084-298', 'ogn-085-298', 'ogn-086-298', 'ogn-087-298',
         'ogn-088-298',
         // **477.3.b (task-92)** — le SNAPSHOTTING d'une limitation (« *-X [M] this turn, to a
@@ -877,7 +910,11 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         // +1 [M] this turn* ». `unit_readied` avait son émetteur (415) et `logic: or` son lecteur
         // (383.2.a) ; il ne manquait que le cri de la 355.8, posé à la finalisation.
         'sfd-057-221', 'sfd-057a-221', 'sfd-063-221', 'sfd-064-221', 'sfd-066-221', 'sfd-069-221', 'sfd-070-221',
-        'sfd-072-221', 'sfd-073-221', 'sfd-086-221', 'sfd-087-221', 'sfd-092-221', 'sfd-095-221', 'sfd-096-221',
+        'sfd-072-221', 'sfd-073-221',
+        // **359.3.f.4 (task-101)** — les deux `Ezreal, Dashing`, comme dans la liste d'au-dessus :
+        // elles ne CIBLENT pas depuis la main, donc elles entrent des deux côtés.
+        'sfd-082-221', 'sfd-082a-221',
+        'sfd-086-221', 'sfd-087-221', 'sfd-092-221', 'sfd-095-221', 'sfd-096-221',
         'sfd-099-221', 'sfd-100-221', 'sfd-102-221', 'sfd-104-221', 'sfd-105-221', 'sfd-108-221', 'sfd-113-221',
         'sfd-113a-221', 'sfd-115-221', 'sfd-118-221', 'sfd-124-221', 'sfd-127-221', 'sfd-130-221', 'sfd-133-221',
         'sfd-134-221', 'sfd-152-221', 'sfd-153-221', 'sfd-155-221', 'sfd-156-221', 'sfd-159-221', 'sfd-161-221',
@@ -901,7 +938,10 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         // sur le Board, donc ces trois-là entrent des deux côtés et l'écart ne bouge pas.
         'unl-121-219',
         'unl-123-219', 'unl-126-219', 'unl-127-219', 'unl-129-219', 'unl-130-219',
-        'unl-136-219', 'unl-153-219', 'unl-158-219',
+        'unl-136-219', 'unl-153-219',
+        // **359.3.f.4 (task-101)** — `Scrutinizing Sergeant`, des deux côtés (`#deux-listes`).
+        'unl-157-219',
+        'unl-158-219',
         'unl-161-219', 'unl-162-219', 'unl-220-219', 'unl-222-219', 'unl-223-219', 'unl-224-219', 'unl-225-219',
         'ven-002-166',
         'ven-011-166', 'ven-014-166', 'ven-016-166', 'ven-019-166', 'ven-019a-166', 'ven-026-166', 'ven-027-166',
@@ -957,6 +997,9 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
     private const TARGETED_SPELLS = [
         'ogn-004-298',   // Cleave — `grant_keyword` [Assault 3], task-23 tranche 4
         'ogn-046-298',   // En Garde — `modifier` +1, puis +1 de plus si elle est seule (740.2.a)
+        // **704 (task-101)** — `Stand United` : son `each` sur les unités **buffées** compile, et
+        // son premier pas cible une unité amie. Elle est la VINGT-QUATRIÈME de cet écart.
+        'ogn-053-298',
         'ogn-057-298',   // Block — `grant_keyword` [Shield 3] et [Tank], task-54
         'ogn-058-298',   // Discipline — `modifier` +2, puis Draw 1
         'ogn-085-298',   // Falling Comet — `deal_damage`

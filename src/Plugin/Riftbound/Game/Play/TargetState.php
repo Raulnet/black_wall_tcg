@@ -62,6 +62,24 @@ enum TargetState: string
      */
     case Ready = 'is_ready';
 
+    /**
+     * <a id="buffed-est-un-objet-pose"></a>
+     * **704** — « *A Buff counter is an object placed on a Game Object.* »
+     *
+     * Le QUATRIÈME état, et il tient le critère du `#binaire-des-deux-cotes` mot pour mot : un
+     * compteur est **posé** sur la carte (426.1), le plateau l'écrit (`CardInstance::$buffed`,
+     * schéma 1.17), la 705 l'emporte au changement de zone, et aucune couche de la 477 ne le
+     * recalcule. Le lire ne peut donc pas relancer le point fixe de la 476, ce qui est exactement
+     * ce que la population d'un montant de PASSIVE exige ({@see
+     * \App\Plugin\Riftbound\Service\GameSetup\DerivedAmountShape} `#la-borne-de-la-476`).
+     *
+     * Il entre parce qu'une carte le DEMANDE : `Sett, Kingpin` (ogn-240-298) lit « *I have +1 [M]
+     * for each other friendly **buffed** unit here* », le premier occupant de ce filtre — la place
+     * exacte que `.agent/moteur.md#letat-dun-objet` lui réservait en le déclarant « refusé par son
+     * nom, faute de lecteur ».
+     */
+    case Buffed = 'is_buffed';
+
     /** La règle qui fonde cet état comme critère de désignation. */
     public function rule(): string
     {
@@ -69,6 +87,7 @@ enum TargetState: string
             self::Stunned => '423.1.a',
             self::Exhausted => '414.1',
             self::Ready => '415.2',
+            self::Buffed => '704',
         };
     }
 
@@ -87,6 +106,9 @@ enum TargetState: string
             // 415.1.a — « *rotate the card 90 degrees OPPOSITE of Exhausting* » : les deux états
             // sont les deux orientations d'une même carte (`#ready-est-lexhausted-lu-a-lenvers`).
             self::Ready => !$instance->isExhausted(),
+            // 704 / 426.1 — le compteur est POSÉ sur l'objet, donc la question est « en porte-t-il
+            // un ? » et jamais « combien » : la 426.1.b.2 borne le nombre à un.
+            self::Buffed => $instance->isBuffed(),
         };
     }
 }

@@ -431,6 +431,23 @@ final readonly class EffectExecutor
             return;
         }
 
+        // <a id="le-montant-derive"></a>
+        // 359.3.f.4 — le montant que la carte fait LIRE, résolu ICI et une seule fois : la règle
+        // écrit « *checked on execution of the referencing instruction* », donc ni à la pose ni à
+        // chaque membre d'un `each` (`#lu-une-fois`).
+        if ($step->derivedAmount !== null) {
+            $read = $this->derived($game, $seatIndex, $step->derivedAmount, $sourceInstanceId);
+
+            if ($read === null) {
+                // 359.3.f.2.a — le référent n'a rien rendu (« *will return "null" and all
+                // instructions related to it will be ignored* »), donc le pas est ignoré au lieu
+                // d'être exécuté sur un nombre inventé. C'est la 359.3.e.6 lue depuis l'autre bout.
+                return;
+            }
+
+            $step = $step->withResolvedAmount($read);
+        }
+
         // 355.10.d — l'instruction décrit un ENSEMBLE, donc elle s'applique à chacun de ses membres
         // (`#chacun`). Le reste du chemin est celui d'un pas ordinaire, une fois par objet.
         if ($step->eachRequirement !== null) {
@@ -1012,6 +1029,51 @@ final readonly class EffectExecutor
      * La Might lue est la **courante**, toutes couches comprises (476) — c'est ce que « *at the time
      * of its application* » désigne, et la 710 dit qu'il n'y en a pas d'autre à lire.
      */
+    /**
+     * <a id="lu-une-fois"></a>
+     * **359.3.f.4 — le nombre qu'un montant DÉRIVÉ vaut sur CE plateau**, ou `null` quand son
+     * référent n'a rien rendu (359.3.f.2.a).
+     *
+     * ```
+     * 359.3.f.4. Some references are to information that is dependent on the game state at the time
+     *            the instruction is being executed… This information is checked on execution of the
+     *            referencing instruction.
+     * ```
+     *
+     * **Le SECOND endroit du moteur où un montant se calcule**, à côté du snapshot de la 477.3.b
+     * (`#snapshot`), et les deux le font au même instant pour la même raison : la 710 décrit une
+     * Might qui change, donc l'écrire plus tôt serait figer ce que la règle décrit comme variable.
+     *
+     * **Il est lu UNE fois par pas, jamais par membre d'un `each`** — à l'inverse exact du snapshot,
+     * qui est par CIBLE (⚖️ n°3 de la task-92). L'écart n'est pas un choix : la 477.3.b limite un
+     * effet *à sa cible*, la 359.3.f.4 lit une information *de l'instruction*. « *Deal damage equal
+     * to my Might to each enemy unit* » inflige le même nombre à tout le monde.
+     *
+     * **Les deux formes lisent deux choses distinctes** ({@see DerivedAmount} `#deux-formes`) : la
+     * Might COURANTE de la source, par le résolveur de couches — donc la même valeur que le reste
+     * du moteur —, ou un COMPTE, par le **même** énumérateur que les objets d'un `each`
+     * (`AffectedObjects` `#le-meme-evaluateur`). Une seconde façon de dire « quelles unités amies
+     * sont Mighty » aurait fini par ne plus coïncider avec la première.
+     */
+    private function derived(
+        Boardgame $game,
+        int $seatIndex,
+        DerivedAmount $derived,
+        ?string $sourceInstanceId,
+    ): ?int {
+        if ($derived->population !== null) {
+            return (int) $derived->factor * count(
+                $this->affected->matching($game, $seatIndex, $derived->population, $sourceInstanceId),
+            );
+        }
+
+        // 359.3.f.1 — « *my* » : la source de la capacité. Un objet qui a quitté le Board n'a plus
+        // de Might à rendre, et la 359.3.f.2.a fait alors ignorer l'instruction.
+        $source = $sourceInstanceId === null ? null : $game->findCard($sourceInstanceId);
+
+        return $source === null ? null : $this->might->of($game, $source);
+    }
+
     private function snapshotted(Boardgame $game, CardInstance $target, int $amount, int $minimum): int
     {
         return max(0, min($amount, ($this->might->of($game, $target) ?? 0) - $minimum));

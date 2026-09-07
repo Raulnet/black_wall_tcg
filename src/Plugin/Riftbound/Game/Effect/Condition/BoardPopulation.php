@@ -182,6 +182,15 @@ final readonly class BoardPopulation
             return false;
         }
 
+        // Le mot-clef IMPRIMÉ, lu sur la couche 0 ({@see TargetRequirement} `#le-dixieme`) : c'est
+        // la seule lecture de ce balayage qui vienne du CORPUS, et elle n'entre dans aucune couche
+        // de la 476.
+        if ($requirement->keyword !== null
+            && !$requirement->admitsKeyword($this->printed->hasKeyword($candidate, $requirement->keyword))
+        ) {
+            return false;
+        }
+
         // 708 / 710 — « *Mighty* », ou toute autre borne de Might. Lue en DERNIER, la stance
         // d'`admits()` chez `RiftboundTargetView` : c'est le seul critère de ce balayage qui
         // traverse les couches de la 476.

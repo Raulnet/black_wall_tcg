@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Plugin\Riftbound\Game\Play;
 
 use App\Plugin\Riftbound\Game\CardInstance;
+use App\Plugin\Riftbound\Game\Layers\TriggeredKeyword;
 
 /**
  * **Ce qu'une cible doit être** (355.9) — la contrainte, jamais la cible elle-même.
@@ -165,6 +166,20 @@ final readonly class TargetRequirement
         public ?TargetPlayerRole $playerRole = null,
         public ?TargetController $zoneOwner = null,
         public ?MightBound $mightBound = null,
+        /**
+         * <a id="le-dixieme"></a>
+         * **Le mot-clef IMPRIMÉ qu'une population exige** — le DIXIÈME champ, et le seul qui se lise
+         * dans le corpus plutôt que sur le plateau ou dans la partie.
+         *
+         * `[Temporary]` (`Petal Pixie`, « *I have +1 [M] for each other friendly unit with
+         * [Temporary]* ») en est le seul occupant, et c'est ce qui borne le champ : un mot-clef
+         * ACCORDÉ (477.2) demanderait le résolveur de couches, donc relancerait le point fixe de la
+         * 476 sur un montant de passive — la borne que
+         * {@see \App\Plugin\Riftbound\Service\GameSetup\DerivedAmountShape} `#la-borne-de-la-476`
+         * pose pour la Might vaut ici pour la même raison. Ce qui est lu est la couche 0
+         * ({@see \App\Plugin\Riftbound\Game\Layers\PrintedCharacteristics} `hasKeyword()`).
+         */
+        public ?TriggeredKeyword $keyword = null,
     ) {
         if ($zoneOwner !== null && $zone === null) {
             // 355.9.a — un propriétaire de zone sans zone ne dit rien : la population balayée est
@@ -181,7 +196,7 @@ final readonly class TargetRequirement
             // c'est un invariant de l'objet, pas une politique du compilateur.
             if ($cardTypeIds !== [] || $controller !== null || $atBattlefield || $atSourceLocation
                 || $tag !== null || $onChain || $state !== null || $zone !== null || $costBound !== null
-                || $mightBound !== null
+                || $mightBound !== null || $keyword !== null
             ) {
                 throw new \LogicException('Rule 355.9.a: a player target carries no object criterion.');
             }
@@ -327,9 +342,22 @@ final readonly class TargetRequirement
     }
 
     /**
+     * <a id="le-dixieme-predicat"></a>
+     * **Ce mot-clef imprimé satisfait-il la clause ?**
+     *
+     * `true` quand elle n'en demande aucun, la stance exacte d'{@see admitsTags()}. Comme le
+     * plafond de coût, la lecture vient du CORPUS et non du plateau (`#le-dixieme`) : c'est
+     * l'appelant qui va la chercher, parce que `Game/` ne lit jamais le corpus (§7.3).
+     */
+    public function admitsKeyword(bool $carriesIt): bool
+    {
+        return $this->keyword === null || $carriesIt;
+    }
+
+    /**
      * Ce que la contrainte demande, dans une forme qu'un journal et un écran peuvent lire.
      *
-     * @return array{cardTypeIds: list<string>, controller: string|null, atBattlefield: bool, atSourceLocation: bool, tag: string|null, onChain: bool, state: string|null, zone: string|null, costBound: array{maxEnergy: int|null, maxPower: int|null}|null, playerRole: string|null, mightBound: string|null}
+     * @return array{cardTypeIds: list<string>, controller: string|null, atBattlefield: bool, atSourceLocation: bool, tag: string|null, onChain: bool, state: string|null, zone: string|null, costBound: array{maxEnergy: int|null, maxPower: int|null}|null, playerRole: string|null, mightBound: string|null, keyword: string|null}
      */
     public function describe(): array
     {
@@ -345,6 +373,7 @@ final readonly class TargetRequirement
             'costBound' => $this->costBound?->describe(),
             'playerRole' => $this->playerRole?->value,
             'mightBound' => $this->mightBound?->describe(),
+            'keyword' => $this->keyword?->value,
         ];
     }
 }

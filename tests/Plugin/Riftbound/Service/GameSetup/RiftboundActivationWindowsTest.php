@@ -307,8 +307,13 @@ final class RiftboundActivationWindowsTest extends TestCase
         // dont l'effet est un `predict` (436.1), qui compile désormais. Le compte est daté, et il
         // monte pour la raison qu'il existe — un effet de plus exécutable est une capacité de plus
         // qui atteint réellement une fenêtre.
+        //
+        // **QUATRIÈME et CINQUIÈME depuis la task-101** : les deux faces d'`Ezreal, Dashing`
+        // (sfd-082) compilent une fois leur « *deal damage equal to my Might* » lu (359.3.f.4),
+        // et leur `move` à `[Action]` (806) atteint alors les deux fenêtres. C'est le même
+        // mouvement que la troisième — la carte entière entre, pas seulement le pas qui a débloqué.
         self::assertSame(
-            ['unl-161-219', 'ven-147-166', 'ven-193-166'],
+            ['sfd-082-221', 'sfd-082a-221', 'unl-161-219', 'ven-147-166', 'ven-193-166'],
             array_keys($reachTheWindows),
             'rules 338.1.a / 347.1 : les capacités à permission dont l’effet n’est PAS un Add',
         );

@@ -6851,9 +6851,16 @@ final readonly class RiftboundEffectCompiler
             throw new EffectNotCompilable(EffectCompilationRefusal::UnparsedContext, $effectId);
         }
 
+        // 359.3.f.4 — le nombre IMPRIMÉ, ou la RECETTE de celui qu'il faudra lire à l'exécution
+        // ({@see EffectStep} `#le-montant-derive`). Les deux sont exclusifs, et `amountOf()` est
+        // seul à décider lequel : l'écrire en ligne aurait redemandé la sorte du nœud deux fois.
+        [$printed, $derived] = $revealsAHand || $boundDiscard || $revealed !== null || $predicted !== null
+            ? [$revealsAHand || $boundDiscard ? null : ($revealed ?? $predicted), null]
+            : $this->amountOf($node, $effect);
+
         return new EffectStep(
             $effect,
-            $revealsAHand || $boundDiscard ? null : ($revealed ?? $predicted ?? $this->amount($node, $effect)),
+            $printed,
             requirement: $requirement,
             boundToStep: $bound,
             onSource: $onSource,
@@ -6870,6 +6877,8 @@ final readonly class RiftboundEffectCompiler
             // 419.3.b — ce que l'instruction change au Process of Play, `null` partout ailleurs
             // ({@see EffectStep} `#le-play-est-un-pas-a-part`).
             play: $limitedPlay,
+            // 359.3.f.4 — la RECETTE du montant, `null` quand la carte l'imprime.
+            derivedAmount: $derived,
         );
     }
 
@@ -8419,11 +8428,50 @@ final readonly class RiftboundEffectCompiler
     }
 
     /**
-     * Le nombre, qui doit être une **constante**.
+     * <a id="le-montant-lu-ou-imprime"></a>
+     * **Le nombre de ce pas — imprimé, ou la RECETTE de celui qu'il faudra lire** (359.3.f.4).
      *
-     * Tout le reste — `binary`, `count`, `stat_ref`, `chosen_amount` — est une dérivation du
-     * plateau ou du texte, donc un `UnsupportedNode` : `Right of Conquest` (« draw 1 for each
-     * battlefield you or allies control ») est refusée ici et pas ailleurs.
+     * Les deux réponses sont exclusives et c'est le `kind` du nœud qui tranche : `constant` rend un
+     * entier, `binary` et `stat_ref` une recette, tout le reste un refus qui nomme la forme. Ce qui
+     * a changé avec la task-101 n'est pas ce que le compilateur ACCEPTE mais l'endroit où le nombre
+     * se calcule — la règle dit « *checked on execution* », donc rien n'est chiffré ici.
+     *
+     * @param array<string, mixed> $node
+     *
+     * @return array{0: int|null, 1: \App\Plugin\Riftbound\Game\Effect\DerivedAmount|null}
+     *
+     * @throws EffectNotCompilable
+     */
+    private function amountOf(array $node, ExecutableEffect $effect): array
+    {
+        $raw = $node['amount'] ?? null;
+        $kind = is_array($raw) && is_string($raw['kind'] ?? null) ? $raw['kind'] : null;
+
+        if ($kind === null || $kind === 'constant') {
+            return [$this->amount($node, $effect), null];
+        }
+
+        if (!$effect->takesAmount()) {
+            // Lu AVANT la forme : un effet qui ne prend aucun nombre n'a pas de montant à dériver,
+            // et nommer la forme ici enverrait chercher le mauvais travail.
+            throw new EffectNotCompilable(EffectCompilationRefusal::UnsupportedField, $effect->value . '.amount');
+        }
+
+        try {
+            // 708 — une population de RÉSOLUTION peut lire une Might courante : elle se lit une
+            // fois, hors de toute couche ({@see DerivedAmountShape} `#la-borne-de-la-476`).
+            return [null, DerivedAmountShape::read($raw, allowsMight: true)];
+        } catch (UnreadableDerivedAmount $refusal) {
+            throw new EffectNotCompilable(EffectCompilationRefusal::UnsupportedNode, $refusal->detail);
+        }
+    }
+
+    /**
+     * Le nombre IMPRIMÉ, qui doit être une **constante**.
+     *
+     * Tout le reste est une dérivation, que {@see amountOf()} lit ou refuse par son nom — ce
+     * lecteur-ci reste celui de la constante, et le `predict` de la 436.3.a l'appelle directement
+     * parce que son X ne se dérive jamais.
      *
      * @param array<string, mixed> $node
      *

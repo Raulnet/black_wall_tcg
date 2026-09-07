@@ -211,6 +211,20 @@ final readonly class EffectStep
         public ?LimitedPlay $play = null,
         public ?int $actorStep = null,
         public ?TargetRequirement $amongRequirement = null,
+        /**
+         * <a id="le-montant-derive"></a>
+         * **359.3.f.4 — le montant que la carte fait LIRE au plateau**, quand elle ne le chiffre pas.
+         *
+         * `null` est le cas de tout ce que ce moteur exécutait avant la task-101 : la carte imprime
+         * un nombre, il vit dans `$amount`, et rien n'est lu. Quand elle écrit « *equal to my
+         * Might* » ou « *for each of your Mighty units* », `$amount` reste **`null`** et cette
+         * recette porte de quoi le résoudre — jamais le nombre lui-même, que la 359.3.f.4 fait
+         * vérifier « *on execution of the referencing instruction* » et non à la compilation.
+         *
+         * Les deux champs sont donc **exclusifs**, ce que le constructeur vérifie : un montant
+         * imprimé et un montant lu décriraient deux nombres pour un même pas.
+         */
+        public ?DerivedAmount $derivedAmount = null,
     ) {
         $this->assertCoherent();
     }
@@ -240,6 +254,44 @@ final readonly class EffectStep
      * que l'autre défausse, donc l'attente s'ouvre sur le siège désigné et non sur lui. C'est la
      * première question de ce moteur posée à l'autre siège en pleine résolution.
      */
+    /**
+     * <a id="le-pas-resolu"></a>
+     * **359.3.f.4 — le MÊME pas, son montant lu** : la recette a été résolue, le nombre la remplace.
+     *
+     * Une copie plutôt qu'un champ mutable, parce qu'un `EffectStep` est un objet de COMPILATION —
+     * partagé par toutes les parties qui jouent cette carte ({@see TargetRequirement}
+     * `#pourquoi-pas-l-instance`). Écrire le nombre dessus ferait d'un cache de corpus un état de
+     * partie, et deux plateaux liraient la Might du premier.
+     *
+     * Elle est **exhaustive par construction** : tout champ ajouté au constructeur et oublié ici
+     * disparaîtrait du pas résolu, donc la liste est recopiée en entier et nommée argument par
+     * argument plutôt que par position.
+     */
+    public function withResolvedAmount(int $amount): self
+    {
+        return new self(
+            $this->effect,
+            $amount,
+            $this->targetInstanceId,
+            $this->requirement,
+            $this->boundToStep,
+            $this->onSource,
+            $this->resource,
+            $this->domain,
+            $this->token,
+            $this->eachRequirement,
+            $this->attachesChosen,
+            $this->choosesLocation,
+            $this->optional,
+            $this->derivesLocationFromSource,
+            $this->play,
+            $this->actorStep,
+            $this->amongRequirement,
+            // 359.3.f.4 — la recette a servi : le pas résolu porte un nombre et plus une lecture.
+            derivedAmount: null,
+        );
+    }
+
     public function performedByAnotherSeat(): bool
     {
         return $this->actorStep !== null;
@@ -443,6 +495,14 @@ final readonly class EffectStep
      */
     private function assertCoherent(): void
     {
+        if ($this->derivedAmount !== null && $this->amount !== null) {
+            // 359.3.f.4 — un montant imprimé et un montant lu décriraient deux nombres pour un
+            // même pas, et rien ne dirait lequel gagne (`#le-montant-derive`).
+            throw new \LogicException(
+                'Rule 359.3.f.4: a step carries either a printed amount or a derived one, never both.',
+            );
+        }
+
         $named = ($this->targetInstanceId !== null ? 1 : 0)
             + ($this->requirement !== null ? 1 : 0)
             + ($this->boundToStep !== null ? 1 : 0)
@@ -557,7 +617,9 @@ final readonly class EffectStep
             ));
         }
 
-        if ($this->needsAmount() && $this->amount === null) {
+        // 359.3.f.4 — un montant DÉRIVÉ satisfait l'exigence : le nombre existe, il se lit à
+        // l'exécution au lieu d'être imprimé (`#le-montant-derive`).
+        if ($this->needsAmount() && $this->amount === null && $this->derivedAmount === null) {
             throw new \LogicException(sprintf(
                 'Rule %s: effect "%s" needs an amount and none was given.',
                 $this->effect->rule(),

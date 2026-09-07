@@ -730,6 +730,15 @@ final readonly class RiftboundTargetView implements AffectedObjects
             return false;
         }
 
+        // Le mot-clef IMPRIMÉ ({@see TargetRequirement} `#le-dixieme`), derrière son test pour la
+        // raison qui met déjà le tag derrière le sien : la lecture coûte, et aucune contrainte de
+        // cible du corpus n'en demande — la seule population qui le fasse est un COMPTE.
+        if ($requirement->keyword !== null
+            && !$requirement->admitsKeyword($this->printed->hasKeyword($instance, $requirement->keyword))
+        ) {
+            return false;
+        }
+
         // <a id="le-cout-imprime"></a>
         // 355.9 — le coût IMPRIMÉ que la clause plafonne ({@see TargetCostBound} `#imprime`). Il
         // se lit sur la carte DÉCRITE, comme le type et à la différence de l'état : c'est du

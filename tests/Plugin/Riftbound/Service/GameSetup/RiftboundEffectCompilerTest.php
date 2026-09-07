@@ -2281,23 +2281,28 @@ final class RiftboundEffectCompilerTest extends TestCase
      *
      * **⚠️ DEUX ONT CESSÉ D'ÊTRE REFUSÉS LE 2026-09-06 (task-76)** — `is_exhausted` (414.1) et
      * `is_stunned` (423.1.a), les deux ÉTATS binaires que le plateau **stocke**. La liste refusée
-     * n'a donc plus rien d'un fourre-tout : ce qui y reste demande le corpus (`is_token`), un objet
-     * posé sur la carte (`is_buffed`, 704) ou une désignation de Combat (`is_attacker`, 464.2.c) —
-     * trois lectures que ce prédicat ne sait pas faire. Le témoin de ce test change donc de
-     * prédicat, il ne disparaît pas.
+     * n'a donc plus rien d'un fourre-tout : ce qui y reste demande le corpus (`is_token`) ou une
+     * désignation de Combat (`is_attacker`, 464.2.c) — deux lectures que ce prédicat ne sait pas
+     * faire. Le témoin de ce test change donc de prédicat, il ne disparaît pas.
+     *
+     * **⚠️ ET UN TROISIÈME A CESSÉ DE L'ÊTRE LE 2026-09-07 (task-101)** — `is_buffed` (704), pour
+     * la raison exacte des deux premiers : un compteur de Buff est **posé** sur la carte (426.1) et
+     * le plateau l'écrit (schéma 1.17), donc aucune couche de la 477 ne le recalcule. Il entre parce
+     * qu'une population le DEMANDE (`Sett, Kingpin`), et le témoin passe à `is_token`, qui demande
+     * le corpus.
      */
     public function test_the_other_named_conditions_are_refused_by_their_own_name(): void
     {
-        $this->artifact('buffed', [$this->spellEffect(array_merge($this->action('deal_damage', 1), [
+        $this->artifact('token', [$this->spellEffect(array_merge($this->action('deal_damage', 1), [
             'target' => array_merge($this->targetNode(), [
-                'filter' => [...self::plainFilter(), 'namedConditions' => ['is_buffed']],
+                'filter' => [...self::plainFilter(), 'namedConditions' => ['is_token']],
             ]),
         ]))]);
 
         $this->assertRefused(
-            'buffed',
+            'token',
             EffectCompilationRefusal::TargetingEffect,
-            'deal_damage:filter:namedConditions:is_buffed',
+            'deal_damage:filter:namedConditions:is_token',
         );
     }
 
@@ -2651,8 +2656,10 @@ final class RiftboundEffectCompilerTest extends TestCase
     }
 
     /**
-     * `Right of Conquest` — « draw 1 for each battlefield you control » : un nombre dérivé du
-     * plateau, que le pas ne porte pas.
+     * **359.3.f.4 — un montant DÉRIVÉ est LU depuis la task-101**, donc ce qui est refusé ici n'est
+     * plus la forme mais ce qu'elle porte : un `binary` dont le facteur gauche n'est pas une
+     * constante ne dit aucun nombre, et le refus le NOMME
+     * ({@see \App\Plugin\Riftbound\Service\GameSetup\DerivedAmountShape} `#deux-appelants`).
      */
     public function test_an_amount_that_is_not_a_constant_refuses_the_card(): void
     {
@@ -2662,7 +2669,7 @@ final class RiftboundEffectCompilerTest extends TestCase
             'amount' => ['kind' => 'binary', 'op' => 'multiply'],
         ])]);
 
-        $this->assertRefused('derived', EffectCompilationRefusal::UnsupportedNode, 'binary');
+        $this->assertRefused('derived', EffectCompilationRefusal::UnsupportedNode, 'binary:left:malformed');
     }
 
     /**
