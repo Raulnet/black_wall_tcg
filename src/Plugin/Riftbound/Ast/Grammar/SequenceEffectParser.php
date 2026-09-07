@@ -3787,6 +3787,9 @@ final class SequenceEffectParser
                     'scope' => null,
                     'quantifier' => 'first',
                     'eventId' => 'card_played',
+                    // 390.2 — « *Recycle that spell after you play it* » n'écrit ni « instead » ni
+                    // « would » : le recyclage s'ajoute au fait, il ne le remplace pas.
+                    'replacesEvent' => false,
                     'appliedEffect' => $applied,
                 ];
             }
@@ -6563,12 +6566,18 @@ final class SequenceEffectParser
             $effectTokens = array_slice($sentence, $commaIndex + 1);
         }
 
-        // "…recall it exhausted INSTEAD." - the word marks the replacement, which the delayed
-        // node about to be built is itself the statement of. Dropped here, once, rather than
-        // in each branch that might parse the effect - the same reasoning that strips it from
-        // a conditional's `then` once `replacesPrevious` has recorded it.
+        // "…recall it exhausted INSTEAD." - the word is one of the two markers rule 390.3 names
+        // for a Delayed REPLACEMENT, and it is RECORDED (schema 2.158, `replacesEvent`) before
+        // being dropped from the effect tokens. It used to be dropped and nothing else: the
+        // comment here claimed "the delayed node about to be built is itself the statement of"
+        // the replacement, which is false - Deadly Flourish ("When it dies this turn, play a Gold
+        // gear token") and Highlander ("The next time it dies this turn, recall it exhausted
+        // instead") produced the SAME node byte for byte, one a 390.2 trigger and the other a
+        // 390.3 replacement.
+        $replacesEvent = false;
         $lastEffectToken = $effectTokens === [] ? null : $effectTokens[array_key_last($effectTokens)];
         if ($lastEffectToken !== null && mb_strtolower($lastEffectToken->canonical ?? $lastEffectToken->raw) === 'instead') {
+            $replacesEvent = true;
             array_pop($effectTokens);
         }
 
@@ -6576,11 +6585,15 @@ final class SequenceEffectParser
         // "takes" plus the Action 'damage' - two shapes, verified at the tokenizer, because
         // only one of the two verbs has a Lexicon entry.
         // "the next time it WOULD DIE this turn" (Tactical Retreat unl-175-219) alongside "the
-        // next time it DIES this turn" (Highlander) - rule 367's replacement-effect phrasing
-        // and the plain event phrasing, watching the same event. The modal is skipped rather
-        // than modelled: the node already says the effect replaces the event, by being what
-        // happens instead of it.
+        // next time it DIES this turn" (Highlander) - rule 390.3's replacement phrasing and the
+        // plain event phrasing, watching the same event. The modal is the SECOND marker of 390.3
+        // ("specifying the effect they are replacing at a specific time"), so it is RECORDED
+        // alongside the trailing "instead" rather than skipped: the claim that "the node already
+        // says the effect replaces the event" was the very thing the node could not say.
         $verbAt = ($canon[4] ?? null) === 'would' ? 5 : 4;
+        if ($verbAt === 5) {
+            $replacesEvent = true;
+        }
         $eventId = match (true) {
             ($canon[$verbAt] ?? null) === 'die' => 'permanent_killed',
             ($canon[$verbAt] ?? null) === 'takes' && ($canon[$verbAt + 1] ?? null) === 'damage' => 'deal_damage',
@@ -6597,6 +6610,7 @@ final class SequenceEffectParser
             'scope' => 'this_turn',
             'quantifier' => 'first',
             'eventId' => $eventId,
+            'replacesEvent' => $replacesEvent,
             'appliedEffect' => null,
         ]];
     }

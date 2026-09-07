@@ -26,17 +26,23 @@ use App\Plugin\Riftbound\Game\Play\TargetRequirement;
  * |---|---|---|
  * | passive retardée | 390.4 | **écrite** — l'état d'entrée (359.2.c/d remplacée) et la remise (356.4) |
  * | déclencheur retardé | 390.2 | refusé `delayed:trigger:{event}` |
- * | Replacement retardé | 390.3 | refusé **dans le même compte**, voir `#pas-de-instead` |
+ * | Replacement retardé | 390.3 | refusé **par son nom**, `delayed:replacement`, voir `#le-instead` |
  *
- * <a id="pas-de-instead"></a>
- * ## Un Replacement retardé ne se DISTINGUE pas d'un déclencheur dans l'artefact
+ * <a id="le-instead"></a>
+ * ## Un Replacement retardé se DISTINGUE depuis le schéma 2.158
  *
  * `Highlander` écrit « *The next time it dies this turn, recall it exhausted **instead*** » et
- * `Deadly Flourish` « *When it dies this turn, play a Gold gear token* » : la grammaire produit le
- * **même** nœud `delayed` — `quantifier`, `eventId: permanent_killed`, `boundTo` — et n'enregistre
- * nulle part le « *instead* » qui fait de l'un un Replacement (370). Les deux sont donc refusés sous
- * `delayed:trigger:permanent_killed`, et le nom dit le chantier le plus proche plutôt qu'un verdict
- * sur la règle. Ce qui séparerait les deux est un **champ de grammaire**, pas une ligne ici.
+ * `Deadly Flourish` « *When it dies this turn, play a Gold gear token* » : la grammaire produisait
+ * le **même** nœud `delayed` au byte près — `quantifier`, `eventId: permanent_killed`, `boundTo` —
+ * et n'enregistrait nulle part le « *instead* » qui fait de l'un un Replacement (370, 390.3). Un
+ * lecteur qui aurait fait partir Highlander **après** la mort aurait rappelé une unité déjà au
+ * Trash : un texte faux exécuté sans erreur.
+ *
+ * `DelayedEffectNode.replacesEvent` (schéma 2.158, task-90) le dit, et ce lecteur le refuse **avant
+ * tout le reste** : la 390.3 demande un point d'interception AVANT l'événement (370.1.c), que rien
+ * ici ne fournit. **Trois nœuds sur 19** sont dans ce cas, mesurés — `Highlander` (ogs-020-024),
+ * `Tactical Retreat` (unl-175-219) et `Unlicensed Armory` (ogn-023-298), le troisième trouvé par la
+ * mesure et non par la lecture.
  *
  * <a id="pourquoi-card-played"></a>
  * ## Pourquoi seul `card_played` entre
@@ -66,6 +72,14 @@ final class DelayedAbilityShape
      */
     public static function read(array $node): DelayedInstruction
     {
+        // 390.3 / 370 — un Replacement retardé arrive À LA PLACE de l'événement, donc il demande un
+        // point d'interception avant lui (370.1.c). Refusé AVANT la fenêtre et le quantificateur :
+        // ce n'est pas une charge utile qu'on ne sait pas lire, c'est une autre règle
+        // (`#le-instead`).
+        if (($node['replacesEvent'] ?? null) === true) {
+            throw self::refuse('replacement');
+        }
+
         $window = self::window($node['scope'] ?? null);
         $quantifier = self::quantifier($node['quantifier'] ?? null);
         $event = $node['eventId'] ?? null;

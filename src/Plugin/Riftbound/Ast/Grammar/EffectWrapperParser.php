@@ -1098,6 +1098,7 @@ final class EffectWrapperParser
             'scope' => null,
             'quantifier' => 'first',
             'eventId' => 'card_played',
+            'replacesEvent' => false,
             'appliedEffect' => [
                 'kind' => 'cost_modifier',
                 'appliesTo' => 'own_play_cost',
@@ -1929,7 +1930,7 @@ final class EffectWrapperParser
                 'attribute' => null, 'attributeB' => null, 'enterExhausted' => null, 'ignoresCost' => null, 'costReduction' => null,
             ];
 
-            return ['kind' => 'delayed', 'filter' => $filter, 'boundTo' => null, 'scope' => 'this_turn', 'quantifier' => 'each', 'eventId' => 'card_played', 'appliedEffect' => $appliedEffect];
+            return ['kind' => 'delayed', 'filter' => $filter, 'boundTo' => null, 'scope' => 'this_turn', 'quantifier' => 'each', 'eventId' => 'card_played', 'replacesEvent' => false, 'appliedEffect' => $appliedEffect];
         }
 
         if (($canon[0] ?? null) === 'the' && ($canon[1] ?? null) === 'next' && ($canon[2] ?? null) === 'time'
@@ -2076,7 +2077,7 @@ final class EffectWrapperParser
             return null;
         }
 
-        return ['kind' => 'delayed', 'filter' => $filter, 'boundTo' => null, 'scope' => 'this_turn', 'quantifier' => $quantifier, 'eventId' => 'card_played', 'appliedEffect' => $appliedEffect];
+        return ['kind' => 'delayed', 'filter' => $filter, 'boundTo' => null, 'scope' => 'this_turn', 'quantifier' => $quantifier, 'eventId' => 'card_played', 'replacesEvent' => false, 'appliedEffect' => $appliedEffect];
     }
 
     /**
@@ -2157,6 +2158,7 @@ final class EffectWrapperParser
             'kind' => 'delayed', 'filter' => null,
             'boundTo' => ['role' => 'target_binding', 'targetBindingId' => null],
             'scope' => 'this_turn', 'quantifier' => 'first', 'eventId' => 'permanent_killed',
+            'replacesEvent' => false,
             'appliedEffect' => $appliedEffect,
         ];
     }
@@ -2223,6 +2225,7 @@ final class EffectWrapperParser
             'kind' => 'delayed', 'filter' => null,
             'boundTo' => ['role' => 'target_binding', 'targetBindingId' => null],
             'scope' => 'this_turn', 'quantifier' => 'first', 'eventId' => 'combat_won',
+            'replacesEvent' => false,
             'appliedEffect' => $appliedEffect,
         ];
     }
@@ -2301,7 +2304,7 @@ final class EffectWrapperParser
             $appliedEffect['target']['reference'] = ['role' => 'event_param'];
         }
 
-        return ['kind' => 'delayed', 'filter' => $filter, 'boundTo' => null, 'scope' => 'this_turn', 'quantifier' => 'each', 'eventId' => 'deal_damage', 'appliedEffect' => $appliedEffect];
+        return ['kind' => 'delayed', 'filter' => $filter, 'boundTo' => null, 'scope' => 'this_turn', 'quantifier' => 'each', 'eventId' => 'deal_damage', 'replacesEvent' => false, 'appliedEffect' => $appliedEffect];
     }
 
     /**
@@ -2390,7 +2393,7 @@ final class EffectWrapperParser
             $appliedEffect['target']['reference'] = ['role' => 'event_param'];
         }
 
-        return ['kind' => 'delayed', 'filter' => $filter, 'boundTo' => null, 'scope' => 'this_turn', 'quantifier' => 'each', 'eventId' => 'card_played', 'appliedEffect' => $appliedEffect];
+        return ['kind' => 'delayed', 'filter' => $filter, 'boundTo' => null, 'scope' => 'this_turn', 'quantifier' => 'each', 'eventId' => 'card_played', 'replacesEvent' => false, 'appliedEffect' => $appliedEffect];
     }
 
     private function parseStatRefValue(array $words): ?array

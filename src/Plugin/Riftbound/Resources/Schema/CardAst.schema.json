@@ -16,7 +16,7 @@
         "schemaVersion": {
             "type": "string",
             "enum": [
-                "2.157"
+                "2.158"
             ]
         },
         "cardId": {
@@ -2945,6 +2945,7 @@
                 "scope",
                 "quantifier",
                 "eventId",
+                "replacesEvent",
                 "appliedEffect"
             ],
             "properties": {
@@ -2991,6 +2992,10 @@
                         "each"
                     ],
                     "$comment": "'first' (the ORIGINAL 4-card meaning: Ravenborn Tome, Raging Firebrand, Sun Disc, Temporal Portal - all phrased 'The next <filter> you play this turn...') fires once, on the FIRST future object matching 'filter' within 'scope'. 'each' (Confront: 'Units you play this turn enter ready.' - a bare plural subject, no 'the next') instead applies appliedEffect to EVERY future matching object within 'scope', not just the first - a continuous filtered-future effect rather than a one-shot delayed one. Distinguishing wording: 'the next X' -> first; a bare plural type word with no article at all -> each (mirrors the SAME bare-plural-implies-'every' reading TargetPhraseParser already uses for Static subjects like 'Units can't move to base')."
+                },
+                "replacesEvent": {
+                    "type": "boolean",
+                    "$comment": "Rule 390.2 vs 390.3 - the SORT of delayed ability this node is, and the one thing the artifact could not say before schema 2.158 (task-90). A Delayed Trigger (390.2) fires AFTER the watched event ('When it dies this turn, play a Gold gear token' - Deadly Flourish unl-073-219); a Delayed Replacement (390.3) happens INSTEAD of it ('The next time it dies this turn, recall it exhausted instead' - Highlander ogs-020-024). The two produced the SAME node byte for byte, so a reader that fired Highlander as a trigger would recall a unit already in the trash - a false text executed without an error, the trap docs/CARDAST.md 2 describes. Set true on the two printed markers rule 390.3 names, and only there: a trailing 'instead' on the delayed clause, or the modal 'would' before the watched verb ('The next time it WOULD die this turn ... INSTEAD' - Tactical Retreat unl-175-219). REQUIRED rather than emitted-when-true: nine sites build this node and a tenth must be made to decide rather than inherit a default. Measured: 3 nodes of 24 are true (Highlander, Tactical Retreat, Unlicensed Armory ogn-023-298 - the third found by the measurement, not by reading). Not to be confused with WouldInsteadEffectNode, which carries the SAME rule for a subject described by a filter of PRESENT objects; this field marks the same distinction inside the delayed family, whose watched object is a binding an earlier step chose."
                 },
                 "eventId": {
                     "$ref": "#/$defs/EventId",
