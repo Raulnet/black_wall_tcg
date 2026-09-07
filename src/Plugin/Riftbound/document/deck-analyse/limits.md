@@ -1808,3 +1808,297 @@ erreur d'addition.
 434.1.d module le Top-Most Card, donc un bonus se porte et ne se pose pas. Ce deck reste à
 `printedMight` **5** pour `unitCopies` **1** — la lecture qui a ouvert cette confrontation est
 toujours exacte, elle a simplement cessé d'être la seule.
+
+
+<a id="derivation-contre-guide-ornn"></a>
+## La dérivation confrontée au guide d'un deck, troisième fois — `ornn_fire_below_the_mountain` (2026-09-07)
+
+C'est le même contrat que [la première confrontation](#derivation-contre-guide) et
+[la seconde](#derivation-contre-guide-azir) — « *si la dérivation ne retrouve pas le plan que le
+guide décrit, c'est un écart à instruire, pas à écraser* » — exercé sur le 37e deck du corpus, et
+**l'issue est une troisième**, distincte des deux précédentes :
+
+| | l'issue | ce que la confrontation a trouvé |
+|---|---|---|
+| `kennen_miracle_yt` (35e) | un **accord** | la chaîne dérivée est celle du guide, trois pertes sur les bords |
+| `azir_emperor_of_the_sands_germany_rocklho` (36e) | un **refus** | aucune candidate `trigger_enabling`, quatre causes tarifées |
+| `ornn_fire_below_the_mountain` (37e) | **un plan, et il est FAUX** | une candidate unique est retenue, et la moitié de son lien `practical` repose sur une lecture erronée que les artefacts suffisent à réfuter |
+
+C'est le cas que les deux premières confrontations n'avaient pas produit et que le contrat existe
+tout autant pour attraper : **la dérivation ne se tait pas, elle répond — et sa réponse ne tient
+pas.** Un refus s'instruit ; un plan faux se lit comme un plan.
+
+La liste est celle de **The Manland**, vainqueur du tournoi majeur de Barcelone — un aggro
+équipement dont le guide (Léo et Bryan, 820 lignes de transcription) dit lui-même qu'il est
+« *straight forward* » : « *tu poses des unités, tu équipes des gears, tu cascades tes gears* ».
+La transcription vit hors dépôt (`.local/DeckGuide/`, non suivi) ; ce qui engage est recopié ici.
+
+<a id="derivation-contre-guide-ornn-plan"></a>
+### Le plan que le guide décrit — un moteur, deux robinets, une cascade
+
+Le guide est explicite sur chacun, et il faut les lire avant les chiffres parce que **la dérivation
+n'en retrouve aucun** :
+
+| Pièce | Ce que le guide dit | La carte | La règle |
+|---|---|---|---|
+| **Pit Crew** — le moteur | « *trois Pit Crew qui se préparent quand vous jouez un gear. Ça vous permet de conquérir avec le Pit Crew et de le remettre en base pour le protéger, ou même d'aller conquérir deux champs de bataille avec le même Pit Crew en un tour* » | `Pit Crew` (ogn-091-298) : `triggered` sur `card_played`, sujet `filtered` `cardTypeIds: [gear]`, effet `ready self` | 415 (Ready), 383.4.a |
+| **La Legend** — le robinet de runes | « *en réaction, vous pouvez rajouter un [recyclage] uniquement pour jouer des gears ou pour utiliser des capacités de gear* » — « *le Sprite Fountain coûte de et un recyclage, mais ce recyclage peut être payé par votre légende* » | `Fire Below the Mountain` (sfd-189-221) : `activated`, `[Reaction]`, coût `exhaust`, effet `add_resource power 1`, `useRestriction.purposes: [{play, gear}, {activate_ability, gear}]` | 813 (Reaction), 429.2 (Add), 377 |
+| **Ornn's Forge** — la remise | « *tant que vous contrôlez ce champ de bataille, le premier gear non-token chaque tour que vous allez jouer coûte un de moins. Le Poro Snax serait gratuit avec la légende* » | `Ornn's Forge` (sfd-213-221) : `static` / `cost_modifier`, filtre `gear` `friendly` `lacksNamedConditions: [is_token]`, `appliesToOrdinal: {ordinal: 1, scope: this_turn, eventId: card_played}` | 356.4 (les remises), 383.1 (le rang) |
+| **Veiled Temple** — le second Ready | « *quand vous avez conquis ici, vous pouvez préparer un gear, et si vous ciblez un équipement vous pouvez le détacher. En sachant que le Patched Porobot est aussi considéré comme un gear, vous pouvez donc le préparer* » | `Veiled Temple` (sfd-221-221) : `triggered` sur `conquered`, `location: here`, `ready` un gear ami puis `detach` conditionnel | 415, 719 (l'attaché) |
+| **Seat of Power** — le robinet de cartes | « *vous piochez une carte pour chaque autre champ de bataille où vous avez d'autres unités* » | `Seat of Power` (sfd-217-221) : `triggered` sur `conquered` | 413 |
+| **Ornn, Blacksmith** — le chercheur de gear | « *quand vous le jouez ou quand il conquiert un champ de bataille, vous regardez les quatre cartes du dessus, vous pouvez y révéler un gear, le piocher, et vous recyclez le reste. Dans un deck qui a 19 gears, il y a de fortes chances que vous en touchiez un* » | `Ornn, Blacksmith` (sfd-058-221) | 424.4.a — le « *look at the top N* » que la [task-99](../../../../../docs/tasks/task-99-reveler-une-main-un-regard.md) a écrit |
+| **La cascade** — le vrai plan de victoire | « *envoyer une unité suréquipée sur le champ de bataille, la faire mourir pour au passage faire mourir une unité adverse ; on récupère ses équipements, on rééquipe à une autre unité qui va faire la même, ainsi de suite* » | `Brutalizer` (sfd-042-221, Effect Text « *+2 si équipé ce tour* »), `Sterak's Gage`, `Cloth Armor`, `Guardian Angel`, plus `Aspiring Engineer` (sfd-061-221) qui rend un gear du Trash à la main | 149.3 (le gear orphelin), 434 (Attach), 108.2.d |
+
+**Et le mulligan n'est PAS décrit**, à la différence des deux guides précédents : la seule phrase
+qui s'en approche est « *ça keepe instantanément ça, la main elle est trop bien* ». C'est un fait de
+plus et non un manque — voir [la moitié mesurable](#derivation-contre-guide-ornn-mesure), où le
+critère générique explique pourquoi il n'y avait rien à dire.
+
+<a id="derivation-contre-guide-ornn-derivation"></a>
+### Ce que la dérivation retient — une chaîne, et ce n'est aucune de celles-là
+
+`riftbound:playbook:derive --deck="Ornn Fire Below The Mountain" --candidates` :
+
+| Chaîne | Nature | Assemblage T0 | Copies P/C | Goulot | Plafond |
+|---|---|---|---|---|---|
+| **`event:permanent_killed`** | **`trigger_enabling`** | **0,1195** | **3/6** | **3** | **≤3** |
+| `resource:power` | `cost_enabling` | 0,8708 * | 3/15 | 3 | — |
+| `zone:either:hand` | `cost_enabling` | 0,0447 | 2/3 | 2 | — |
+| `zone:self:main_deck` | `cost_enabling` | 0,8182 * | 0/13 | 0 | — |
+
+Une seule candidate de nature `trigger_enabling`, donc retenue sans départage, et le **27e
+playbook du corpus** est écrit : `chain_distance:event:permanent_killed:d0`, lien `practical`
+(4 couples pratiques / 0 indéterminé / 2 nominaux). Les trois autres clefs sont des appariements de
+**coût**, écartées par le ⚖️ n°1 de la task-14.
+
+**Ce que la chaîne retenue apparie**, en toutes lettres :
+
+| Rôle | Cartes | Ce qu'elles font | Exemplaires au main deck |
+|---|---|---|---|
+| fournisseurs | `Poro Snax` (sfd-046-221) | coût d'activation `kill` dont la cible est `{determiner: self, reference: {role: self}}` — « *sacrifiez-le pour repiocher une carte* » | **3** |
+| | `Disarming Rake` (sfd-032-221), `Pickpocket` (sfd-074-221) | `kill` d'`a gear` | **0** — les deux sont au **sideboard** |
+| écouteurs | `Scuttle Crab` (unl-053-219) | `triggered` sur `permanent_killed`, `subject.object: self`, `reference.role: self` — un Deathknell qui révèle la main adverse | 3 |
+| | `Sprite Fountain` (unl-078-219) | idem, `subject.object: self` — son Deathknell rejoue son propre `card_played` | 3 |
+
+<a id="derivation-contre-guide-ornn-faux"></a>
+### Pourquoi ce plan est FAUX — un `kill` dont la cible est `self` n'atteint personne d'autre
+
+**Les deux écouteurs écoutent leur PROPRE mort** (`subject.object: self`, 383.4.a : « quand *je* … »
+exige que l'événement survienne sur l'écouteur lui-même). Le seul fournisseur qui ait des
+exemplaires au main deck, `Poro Snax`, **se tue lui-même** : son coût `kill` porte
+`determiner: "self"` et `reference: {"role": "self"}`, ce qui est écrit dans l'artefact et n'a rien
+d'ambigu. Un `Poro Snax` sacrifié ne fera donc **jamais** partir le Deathknell d'un `Scuttle Crab`
+ni d'un `Sprite Fountain`.
+
+**Ce qui laisse passer ce couple est nommé et localisé**, sans qu'une ligne de `src/` soit touchée
+ici : `ChainLink::confront()` aiguille un sujet `self` vers `onItself()`, qui ne sait démontrer
+l'impossibilité que par **deux** lectures du nœud producteur — le **type** de sa cible
+(`target.filter.cardTypeIds`) et son **côté** (`target.filter.controller`). Le `kill` de
+`Poro Snax` porte un filtre **vide** sur les deux, donc rien n'est réfutable et la réponse est
+`practical`. La troisième lecture — le **déterminant** de la cible — est dans l'artefact et n'est
+pas consultée : un nœud qui ne tue que lui-même ne peut faire survenir l'événement sur aucune autre
+carte, et c'est une démonstration du même ordre que les deux autres.
+
+**Ce que ça coûte est exactement le playbook.** Les deux couples réellement `practical` de cette
+chaîne sont `Disarming Rake → Sprite Fountain` et `Pickpocket → Sprite Fountain` (un gear tué, et
+`Sprite Fountain` est un gear) ; les deux `nominal` sont les mêmes fournisseurs vers
+`Scuttle Crab`, qui est une **unité**. Or les deux fournisseurs légitimes sont au **sideboard**,
+donc à **0 exemplaire tirable**. Lu correctement, ce deck rejoindrait les « sans chaîne » — comme
+`azir` — au titre d'`out_of_hand`, et non par `practically_inert` : la chaîne existe, aucune main ne
+peut l'assembler.
+
+**Le `bottleneckCopies: 3` et le plafond `≤3` du playbook sont donc les 3 `Poro Snax`**, c'est-à-dire
+le compte de la carte qui ne déclenche rien. Le nombre est juste comme compte ; il ne répond pas à
+la question du plan.
+
+> **Ce n'est pas corrigé ici, et c'est le contrat.** Le geste est une lecture de plus dans
+> `ChainLink::onItself()` (`src/Plugin/Riftbound/Ast/Index/ChainLink.php`), donc du code de
+> grammaire/index : il se cadre, il se mesure sur les 37 decks, et il déplacera des playbooks
+> suivis. L'écrire dans le même geste que l'intégration du 37e deck rendrait le diff de la ligne de
+> base illisible — la raison même pour laquelle la task-20 avait laissé ses points 2 et 4 ouverts.
+
+<a id="derivation-contre-guide-ornn-causes"></a>
+### Ce que le guide nomme et que l'inventaire ne voit pas — quatre causes, dont une déjà tarifée
+
+<a id="derivation-contre-guide-ornn-card-played"></a>
+#### 1. `event:card_played` n'a AUCUN fournisseur dans ce deck — 8 écouteurs sur 22 cartes
+
+C'est le **point 2 de la confrontation Azir** ([`#derivation-contre-guide-azir-condition`](#derivation-contre-guide-azir))
+retrouvé sur un tout autre mécanisme, et cette liste-ci le rend beaucoup plus visible :
+`event:card_played` a **57 fournisseurs au corpus** — les cartes qui *font* jouer une carte — et
+**aucun n'est dans ce deck**, alors que **huit** de ses cartes l'écoutent :
+
+| Carte | Ce qu'elle écoute | Sujet |
+|---|---|---|
+| **`Pit Crew`** | qu'un **gear** soit joué | `filtered`, `cardTypeIds: [gear]` — le moteur du guide |
+| `Ornn, Blacksmith`, `Aspiring Engineer`, `Lecturing Yordle`, `Poro Snax`, `Scuttle Crab`, `Sprite Fountain` | qu'elles-mêmes soient jouées | `self` |
+| `Patched Porobot` | qu'elle-même soit jouée, **si ≥ 3 autres gears amis** | `self` + une condition d'existence |
+
+Les sept `self` sont des auto-appariements, que la dérivation écarte à juste titre (motif
+`degenerate`). **`Pit Crew` est le seul vrai écouteur, et il n'a rien en face** : son fournisseur
+serait « *n'importe lequel des 19 gears de la liste, en étant joué* », et l'index n'a aucune façon
+de dire qu'une carte, **par le seul fait d'être jouable**, fournit `card_played` (419.4.a). Le
+moteur central du deck vainqueur de Barcelone est donc structurellement invisible à l'inventaire.
+
+**Et `Patched Porobot` est l'occupant qui rend la seconde moitié mesurable** : sa condition
+« *≥ 3 autres gears amis* » est exactement la condition d'existence qui n'entre jamais en
+`requires`, et elle porte sur les 19 gears de la même liste. C'est la seule carte du corpus qui soit
+`unit` **et** `gear` ([`.agent/moteur.md#la-seule-unite-gear`](../../../../../.agent/moteur.md)), ce
+que son propre `excludes: {role: self}` prend soin de retirer du compte.
+
+<a id="derivation-contre-guide-ornn-conquered"></a>
+#### 2. `event:conquered` a ZÉRO fournisseur au corpus entier — deux battlefields en cul-de-sac
+
+`Seat of Power` et `Veiled Temple` écoutent tous deux `conquered`, et la clef `event:conquered`
+figure dans `requires` **sans figurer dans `provides`** : 0 fournisseur sur les 1 180 cartes. Les
+deux robinets que le guide nomme (« *piocher une carte pour chaque autre champ de bataille* », « *préparer
+un gear* ») sont donc des extrémités seules.
+
+**Ce n'est pas un défaut de lecture mais une frontière de l'index**, et elle est de la même famille
+que la précédente : conquérir est un fait de **partie** (469.1) que produisent des unités et un tour,
+jamais une carte nommée. Une clef que rien ne peut fournir mériterait d'être **comptée comme telle**
+plutôt que de rester une ligne muette de `requires` — c'est le pendant, côté index, de ce que
+`UnemittedEvent` fait côté moteur : « personne ne peut produire ce fait » et « personne ne l'écoute »
+sont deux réponses opposées.
+
+<a id="derivation-contre-guide-ornn-cost-modifier"></a>
+#### 3. Un `cost_modifier` n'a aucun rôle dans l'index — `Ornn's Forge` ne fournit RIEN
+
+`Ornn's Forge` a un artefact **exact** — c'est même le premier occupant réel de
+`cost_modifier.appliesToOrdinal` que
+[`.agent/moteur.md#la-nieme-fois`](../../../../../.agent/moteur.md) annonçait « nommé et non écrit,
+faute d'occupant ». Et l'index en tire : `provides` **rien**, `requires` `resource:energy`. La
+remise que le guide appelle « *extrêmement fort dans le deck* » — le premier gear non-token de
+chaque tour à −1 (356.4, 383.1) — n'a pas de rôle dans les cinq colonnes de §5.2.
+
+**C'est une décision de forme et non un correctif**, et c'est ce qui la range ici plutôt que dans un
+chantier : une remise n'*apparie* pas deux cartes, elle **rend une population moins chère**. La
+ranger en `cost_enabling` sous une clef `resource:energy` la confondrait avec une source de runes ;
+lui donner une clef à elle (`discount:gear`, par exemple) demanderait de décider ce qu'un
+*consommateur* de remise est, alors qu'aucune carte n'écoute une remise. Publier la question vaut
+mieux que trancher en passant.
+
+<a id="derivation-contre-guide-ornn-userestriction"></a>
+#### 4. Une `useRestriction` ne type pas la clef de ressource — la Legend paie une unité qu'elle ne peut pas payer
+
+La Legend fournit `resource:power`, **nu** : ni domaine, ni objet. Or son artefact porte
+`useRestriction.purposes: [{action: play, cardTypeIds: [gear]}, {action: activate_ability,
+cardTypeIds: [gear]}]` — « *uniquement pour jouer des gears ou utiliser des capacités de gear* »,
+mot pour mot ce que dit le guide. La clef ne la porte pas, donc l'appariement `resource:power` de ce
+deck met la Legend en face de **sept** consommateurs, dont `Clockwork Keeper` (ogn-044-298) — une
+**unité**, dont le Power est un coût additionnel optionnel (805) payé en **la jouant**. La Legend ne
+peut pas le payer, et les deux artefacts suffisent à le démontrer.
+
+**Le couple est faux, et il ne se voit pas** : `resource:` n'est pas une clef d'événement, donc
+`linkFor()` rend `null` et aucune colonne ne qualifie ce lien. C'est la contrepartie exacte de ce que
+l'[étape 14.1](roadmap.md#etape-14-1) a apporté aux clefs `event:` — la qualification s'arrête aux
+déclenchements, et un appariement de coût reste un plafond non confronté.
+
+<a id="derivation-contre-guide-ornn-task20"></a>
+### Ce que la task-20 a changé, et qui se voit ici : l'Effect Text est LU
+
+**La première cause de la confrontation Azir est FERMÉE, et ce deck le vérifie** : les 19 gears de
+la liste sont des Equipment (150.2), et leur Effect Text (136) est dans les artefacts —
+`Brutalizer` porte bien son `effectTextAbilities: [{static, condition: is_equipped, +2 might}]`,
+`Cloth Armor` son `[Shield 2]`. La cascade que le guide décrit est donc **lisible** là où elle était
+perdue il y a trois semaines.
+
+**Et elle ne produit aucun appariement pour autant**, ce qui est le résultat : ces Effect Texts sont
+des modificateurs **statiques** sans événement, donc ils n'ont rien à fournir ni à écouter. Réparer
+la lecture d'une donnée ne crée pas une chaîne — ça permet seulement de constater qu'il n'y en avait
+pas. Une exception à noter, parce qu'elle est visible au rapport : l'Effect Text de
+`Guardian Angel` (sfd-051-221) reste **`unresolved`** (« *would … instead* », un Replacement de la
+370 que la grammaire n'écrit pas), et c'est une des lignes `section: effect_text` du backlog nommé
+de `report-unresolved`.
+
+<a id="derivation-contre-guide-ornn-mesure"></a>
+### La moitié mesurable — le critère générique SATURE, et la chaîne se mesure enfin
+
+**C'est la première des trois confrontations où il existe une clef à passer à `--chain1`** — la
+confrontation Azir s'en plaignait nommément — donc la première où le plan dérivé puisse être chiffré
+à côté du critère générique. `riftbound:mulligan:measure --deck1="Ornn Fire Below The Mountain"
+--deck2="Zed Champion Deck" --runs=4000`, siège 0 :
+
+| Critère | Politique | Sur le play (2 runes) | Sur le draw (3 runes) |
+|---|---|---|---|
+| `at_least_one_playable_card` — forme close, sans mulligan | — | **0,9885** | **0,9996** |
+| `at_least_one_playable_card` | `unplayable_first_turn` | 0,9975 (m moyen **0,956**) | 0,9995 (m moyen **0,096**) |
+| `chain_distance:event:permanent_killed:d0` | `keep` | **0,1277** | — |
+| `chain_distance:event:permanent_killed:d0` | `unplayable_first_turn` | **0,1843** | — |
+
+Trois lectures, et la troisième est la plus utile :
+
+- **le critère générique est saturé**, plus encore que sur `azir` (0,9885 contre 0,9923) : avec 22
+  cartes à coût 1 sur 39, une main d'ouverture qui ne peut rien jouer au tour 1 est presque
+  introuvable. `riftbound:mulligan:oracle --runs=600 --turns=1,2,3` le confirme par l'autre bout —
+  `keep` est **optimal sur 99,66 % des mains** au tour 1 sur le play et sur **100 %** sur le draw,
+  pour un coût de ne pas savoir de **+0,0034**. Le guide qui « *keepe instantanément* » a donc
+  raison, et c'est mesuré ;
+- **la chaîne mesurée retrouve sa forme close** : 0,1277 simulé contre 0,1195 au KPI 6, deux
+  questions voisines sur la même population (la main d'ouverture à 4 cartes). Rien n'y déraille ;
+- **et `--mulligan1` ne sait pas CHASSER le critère qu'on lui donne à noter.** Les trois quantiles de
+  m sont identiques au caractère près entre la ligne 2 et la ligne 4 (30,25 % / 43,87 % / 25,89 %,
+  m moyen 0,956) : `unplayable_first_turn` décide sur **sa** définition de jouabilité, et `--chain1`
+  ne change que ce qui est **noté**. Les 0,1843 sont donc un **effet de bord** du mulligan
+  générique, jamais le plafond d'un mulligan qui chercherait la chaîne.
+
+**C'est exactement le `--criterion` que [`.agent/plan-de-deck.md`](../../../../../.agent/plan-de-deck.md)
+nomme comme la moitié manquante du temps 2**, et cette confrontation est la première à pouvoir le
+dire par une mesure plutôt que par une absence : la clef existe, le critère existe, la politique qui
+le poursuivrait n'existe pas. Ce qui le débloquerait est un `--criterion` sur l'oracle **et** une
+politique de mulligan résolue depuis le playbook dans `mulligan:measure` — deux gestes, pas un.
+
+<a id="derivation-contre-guide-ornn-cpu"></a>
+### Et le moteur, lui, JOUE la boucle du guide — 30 parties CPU contre CPU
+
+C'est la lecture qui referme la confrontation, et elle sépare deux choses qu'on pourrait
+confondre : **ce que l'inventaire ne voit pas, le moteur de partie le fait**.
+`riftbound:game:measure --deck1="Ornn Fire Below The Mountain" --deck2="Zed Champion Deck"
+--runs=30` (graines 1..30, base jetable, `APP_DEBUG=0`) rend **22-8**, **30/30 terminées**,
+**0 sans gagnant** — aucun gel — pour 15 116 pas et 591 cartes jouées. Les effets résolus disent
+lesquelles des pièces du guide tournent réellement :
+
+| Effet résolu | Fois | Ce que c'est, chez ce deck |
+|---|---|---|
+| `attach` | **352** | la cascade d'équipements du guide, 434 — l'effet le plus résolu des deux sièges |
+| `ready` | **128** | `Pit Crew` (415) et le Ready de `Veiled Temple` |
+| `draw` | 137 | les « petites unités qui piochent » |
+| `reveal` / `recycle` / `choose` | 71 / 71 / 109 | le « *look at the top 4, reveal a gear, draw it, recycle the rest* » d'`Ornn, Blacksmith` (424.4.a), écrit par la task-99 |
+| `conditional:count:at_least:3` | **39** | la condition « *≥ 3 autres gears amis* » de `Patched Porobot`, la seule carte `unit` **et** `gear` du corpus |
+
+**Le moteur exécute donc la moitié du plan que l'index ne voit pas** — 352 attaches et 128 readies
+là où l'inventaire d'appariements ne compte qu'une chaîne, fausse. Les deux couches ne mesurent pas
+la même chose, et l'écart entre elles est le résultat.
+
+**Ce que la couverture refuse dans cette liste** reste nommé carte par carte, et rien n'y a bougé
+(`riftbound:effects:coverage` : corpus 1 180, jouables 76, sans effet 412, refusées 692, inertes 4 —
+identique avant et après, aucun `src/` n'ayant été touché) :
+
+| Carte | Motif |
+|---|---|
+| `Ornn's Forge`, la Legend, `Clockwork Keeper`, `Helm of Suppression` | `unsupported_ability` |
+| `Seat of Power`, `Veiled Temple`, `Scuttle Crab`, `Sprite Fountain` | `unsupported_node` |
+| `Aspiring Engineer` | `unsupported_effect` |
+| `Mask of Foresight` | `unsupported_trigger_restriction` |
+| `Defy` | `targeting_effect` |
+| `Charm` | — jouable |
+
+`Ornn's Forge` est le cas à retenir : c'est le **premier occupant réel** de
+`cost_modifier.appliesToOrdinal`, et il est refusé en `unsupported_ability` — la remise que le guide
+appelle « extrêmement forte » n'est ni dans l'index ni dans le moteur.
+
+<a id="derivation-contre-guide-ornn-ne-dit-pas"></a>
+### Ce que cette confrontation ne dit pas
+
+- **elle ne dit pas que le deck est mauvais.** Il a gagné Barcelone. Elle dit que l'inventaire
+  d'appariements ne voit pas ce qui le fait gagner, ce qui est une propriété de l'inventaire ;
+- **elle ne dit pas que la chaîne `event:permanent_killed` n'existe pas.** Elle existe : deux couples
+  y sont réellement `practical`. Elle dit que ses fournisseurs sont au **sideboard**, et qu'aucune
+  main d'ouverture ne peut donc l'assembler — le motif `out_of_hand` appliqué à l'autre extrémité que
+  celle pour laquelle il a été écrit ;
+- **elle ne dit pas que la lecture manquante de `onItself()` est la seule.** Elle dit que c'est celle
+  dont on peut **mesurer** le prix aujourd'hui : un playbook suivi, sur 27 ;
+- **et aucun écart n'a été écrasé.** `riftbound:deck-analyse:remeasure --fail-on-drift` rend 429
+  valeurs et 0 écart, aucun dictionnaire n'a été complété, aucun playbook n'a été écrit à la main,
+  `ChainLink` n'a pas bougé d'une ligne. Quatre causes plus une lecture manquante sont nommées et
+  tarifées ; c'est ce qui les rend reprenables.

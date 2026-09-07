@@ -3362,3 +3362,39 @@ gear ; la seconde est que la chaîne a **0 exemplaire fournisseur au main deck**
 pour mot le cas à bout garanti que
 [l'instruction du matin](limits.md#derivation-contre-guide-azir-garanti) annonçait comme la chose à
 ne pas reperdre le jour où cette chaîne existerait.
+
+<a id="etape-14-confrontation-guide-3"></a>
+### La confrontation « dérivation contre guide », troisième fois — un PLAN, et il est faux (2026-09-07)
+
+Le même contrat, exercé sur le 37e deck (`ornn_fire_below_the_mountain`, la liste de The Manland
+vainqueur du tournoi majeur de Barcelone, déposée **avec** la transcription de la vidéo qui la
+commente), et l'issue est une **troisième** : ni l'accord de `kennen_miracle_yt`, ni le refus
+d'`azir` — la dérivation **répond**, elle écrit le **27e playbook**, et ce playbook ne tient pas.
+
+La candidate unique est `event:permanent_killed` (plafond ≤3, lien `practical` 4/0/2, assemblage T0
+0,1195), et **la moitié `practical` de son lien est une lecture erronée que les artefacts suffisent
+à réfuter** : ses deux écouteurs (`Scuttle Crab`, `Sprite Fountain`) écoutent leur **propre** mort
+(383.4.a), et son seul fournisseur ayant des exemplaires au main deck, `Poro Snax`, porte un `kill`
+dont la cible est `{determiner: self, reference: {role: self}}` — il ne tue que lui-même.
+`ChainLink::onItself()` ne démontre l'impossibilité que par le **type** et le **côté** de la cible
+du nœud producteur, tous deux vides ici ; le **déterminant** est dans l'artefact et n'est pas lu.
+Lu correctement, ce deck rejoindrait les « sans chaîne » en `out_of_hand`, ses deux fournisseurs
+légitimes (`Disarming Rake`, `Pickpocket`) étant au **sideboard**.
+
+**Aucun des moteurs du guide n'est vu par l'inventaire**, et les quatre causes sont distinctes :
+`event:card_played` n'a **aucun fournisseur dans ce deck** pour huit écouteurs — dont `Pit Crew`,
+le moteur central (le point 2 d'`azir` retrouvé sur un autre mécanisme) ; `event:conquered` a **zéro
+fournisseur au corpus entier**, ce qui met `Seat of Power` et `Veiled Temple` en cul-de-sac ; un
+`cost_modifier` n'a **aucun rôle** dans les cinq colonnes de [§5.2](#etape-12), donc `Ornn's Forge`
+ne fournit rien ; et une `useRestriction` ne **type pas** la clef de ressource, donc la Legend est
+appariée à `Clockwork Keeper`, une unité qu'elle ne peut pas payer.
+
+**Et pour la première fois la moitié mesurable porte sur le PLAN** : il existe enfin une clef à
+passer à `--chain1`, ce dont la confrontation `azir` se plaignait nommément. Le critère générique
+sature (`keep` optimal sur 99,66 % des mains au tour 1 sur le play, coût de ne pas savoir +0,0034),
+la chaîne mesurée retrouve sa forme close (0,1277 simulé contre 0,1195 au KPI 6), et
+`--mulligan1` **ne sait pas chasser** le critère qu'on lui donne à noter — les quantiles de m sont
+identiques au caractère près avec et sans `--chain1`. C'est le `--criterion` manquant du temps 2,
+dit par une mesure et non par une absence. Le détail, les artefacts cités et les 30 parties CPU
+contre CPU (22-8, 0 sans gagnant, 352 `attach` et 128 `ready` résolus — le moteur JOUE la boucle que
+l'index ne voit pas) : [`limits.md#derivation-contre-guide-ornn`](limits.md#derivation-contre-guide-ornn).
