@@ -179,6 +179,47 @@ class DeckRepository extends ServiceEntityRepository
         return $decks;
     }
 
+    /**
+     * Toutes les listes de tous les jeux, clefées par nom de jeu : le filtre `deck` de
+     * `/cards` rend un `<optgroup>` par jeu, la forme exacte du `<select>` des sets
+     * (`CardSetRepository::findAllGroupedByGame()`), pour la même raison — un deck reste
+     * identifiable une fois plusieurs jeux chargés, et deux d'entre eux peuvent nommer une
+     * liste pareil.
+     *
+     * Groupé ici plutôt que dans le gabarit parce que Twig n'a pas de `group_by`, et
+     * qu'émettre des frontières d'`<optgroup>` depuis une liste plate demande de suivre la
+     * ligne précédente.
+     *
+     * **Non filtrée par jeu, et légale au même titre que `countGroupedByGame()`** : elle
+     * groupe PAR jeu et ne mélange rien.
+     *
+     * **Tous les decks, importés et construits** (task-103, ⚖️ n°2) : un deck du builder est
+     * un deck, et `/decks` a déjà posé que le propriétaire est un critère et jamais une
+     * garde. Filtrer sur `imported` serait une garde silencieuse — une liste construite dans
+     * le builder manquerait ici sans que rien ne dise pourquoi.
+     *
+     * @return array<string, list<Deck>> nom du jeu => decks, ordonnés par nom
+     */
+    public function findAllGroupedByGame(): array
+    {
+        /** @var list<Deck> $decks */
+        $decks = $this->createQueryBuilder('d')
+            ->addSelect('g')
+            ->innerJoin('d.game', 'g')
+            ->orderBy('g.name', 'ASC')
+            ->addOrderBy('d.name', 'ASC')
+            ->getQuery()
+            ->getResult()
+        ;
+
+        $grouped = [];
+        foreach ($decks as $deck) {
+            $grouped[(string) $deck->getGame()?->getName()][] = $deck;
+        }
+
+        return $grouped;
+    }
+
     public function countByGame(Game $game): int
     {
         return (int) $this->createQueryBuilder('d')

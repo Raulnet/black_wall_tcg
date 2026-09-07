@@ -71,8 +71,15 @@
                 <a class="btn btn-secondary" href="{{ path('app_deck_analyse', { id: deck.id }) }}">
                     Analyse complète
                 </a>
-                <a class="btn btn-secondary" href="{{ path('app_card_index', { game: game.id }) }}">
-                    Browse cards
+                {#
+                    Il porte `deck` depuis la task-103, et son libellé a suivi : un bouton qui
+                    filtre ne doit pas s'appeler comme celui qui ne filtrait pas. La forme est
+                    celle du lien d'un set sur la fiche d'un jeu — un critère pré-sélectionné
+                    dans une URL, sans une ligne de JS.
+                #}
+                <a class="btn btn-secondary"
+                   href="{{ path('app_card_index', { game: game.id, deck: deck.id }) }}">
+                    Browse this deck's cards
                 </a>
             </div>
         </header>

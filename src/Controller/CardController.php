@@ -12,6 +12,7 @@ use App\Core\Game\Entity\Game;
 use App\Repository\CardRepository;
 use App\Repository\CardSetRepository;
 use App\Repository\ClassificationRepository;
+use App\Repository\DeckRepository;
 use App\Repository\DomainRepository;
 use App\Repository\GameRepository;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
@@ -36,6 +37,7 @@ final class CardController extends AbstractController
         GameRepository $gameRepository,
         DomainRepository $domainRepository,
         ClassificationRepository $classificationRepository,
+        DeckRepository $deckRepository,
         CurrentGame $currentGame,
     ): Response {
         // The game comes from the url when it names one, from the session otherwise (§8.2).
@@ -44,9 +46,11 @@ final class CardController extends AbstractController
         // one the reader picked here — an implicit filter has to look like a filter.
         $filter = CardListFilter::fromQuery($currentGame->applyToQuery($request));
         $cardSet = $filter->cardSetId !== null ? $cardSetRepository->find($filter->cardSetId) : null;
+        $deck = $filter->deckId !== null ? $deckRepository->find($filter->deckId) : null;
 
         $games = $gameRepository->findAllOrderedByName();
         $cardSetGroups = $cardSetRepository->findAllGroupedByGame();
+        $deckGroups = $deckRepository->findAllGroupedByGame();
         $domains = $domainRepository->findAllOrdered();
         $classificationGroups = $classificationRepository->findAllGroupedByCategory();
 
@@ -61,16 +65,20 @@ final class CardController extends AbstractController
             'chips' => CardFilterChip::fromFilter($filter, [
                 'game' => $this->labels($games),
                 'set' => $this->labels(array_merge(...array_values($cardSetGroups) ?: [[]])),
+                'deck' => $this->labels(array_merge(...array_values($deckGroups) ?: [[]])),
                 'domain' => $this->labels($domains),
                 'type' => $this->labels(array_merge(...array_values($classificationGroups) ?: [[]])),
             ]),
-            // A set names its game, so arriving by a set link switches the context to it.
+            // A set names its game, and so does a deck: arriving by either link switches
+            // the context to it.
             'game' => $currentGame->remember(
-                $this->resolveGame($filter, $gameRepository, $cardSet?->getGame()),
+                $this->resolveGame($filter, $gameRepository, $cardSet?->getGame(), $deck?->getGame()),
             ),
             'cardSet' => $cardSet,
+            'deck' => $deck,
             'games' => $games,
             'cardSetGroups' => $cardSetGroups,
+            'deckGroups' => $deckGroups,
             'domains' => $domains,
             'classificationGroups' => $classificationGroups,
         ]);
@@ -159,15 +167,22 @@ final class CardController extends AbstractController
      * and a cross-game list has none to name.
      *
      * A set implies its game, so arriving from a set link is enough even when the `game`
-     * parameter was left out of the url.
+     * parameter was left out of the url — **and a deck implies its own** (task-103), which is
+     * how the deck sheet's "Browse this deck's cards" button lands on a list that names the
+     * right game in its heading.
+     *
+     * A `game` that CONTRADICTS the deck is not arbitrated: both clauses apply in `AND`, the
+     * list comes back empty, and the two chips say why. That is the §10.2 contract — never an
+     * empty list without a reason — and the same treatment a set of another game already got.
      */
     private function resolveGame(
         CardListFilter $filter,
         GameRepository $gameRepository,
         ?Game $fromCardSet,
+        ?Game $fromDeck,
     ): ?Game {
         if ($filter->gameId === null) {
-            return $fromCardSet;
+            return $fromCardSet ?? $fromDeck;
         }
 
         return $gameRepository->find($filter->gameId);

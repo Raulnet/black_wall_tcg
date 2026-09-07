@@ -87,7 +87,12 @@
             <directory>tests/Core/Deck</directory>
             <directory>tests/Core/Math</directory>
             <directory prefix="Deck">tests/Api</directory>
-            <directory prefix="DeckAnalyse">tests/Controller</directory>
+            <!--
+                `Deck` et non `DeckAnalyse` depuis la task-103 : la fiche d'un deck a gagné son
+                test de gabarit (`DeckShowPageTest`), et un fichier rangé dans zéro suite ne
+                rougit plus qu'au passage complet — ce que `test-suites-check` refuse.
+            -->
+            <directory prefix="Deck">tests/Controller</directory>
             <!--
                 Quatre fichiers vivent à la RACINE de `tests/Plugin/Riftbound/Service/`, qu'aucun
                 sous-répertoire ne ramasse : la légalité d'une liste (103.2) et la couverture KPI

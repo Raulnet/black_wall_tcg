@@ -4,7 +4,13 @@ declare(strict_types=1);
 
 namespace App\Tests\Controller;
 
+use App\Core\Deck\Entity\Deck;
+use App\Core\Deck\Entity\DeckCard;
+use App\Repository\CardRepository;
+use App\Repository\DeckRepository;
 use App\Repository\DomainRepository;
+use App\Repository\GameRepository;
+use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 
@@ -26,6 +32,30 @@ use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
  */
 final class CardListPageTest extends WebTestCase
 {
+    /** @var list<int> */
+    private array $deckIds = [];
+
+    protected function tearDown(): void
+    {
+        if (self::$booted && $this->deckIds !== []) {
+            $entityManager = static::getContainer()->get(EntityManagerInterface::class);
+            \assert($entityManager instanceof EntityManagerInterface);
+
+            foreach ($this->deckIds as $deckId) {
+                $deck = $this->decks()->find($deckId);
+                if ($deck !== null) {
+                    $entityManager->remove($deck);
+                }
+            }
+
+            $entityManager->flush();
+        }
+
+        $this->deckIds = [];
+
+        parent::tearDown();
+    }
+
     /**
      * Une case par domaine, dans l'ordre que le règlement énumère (164.1) — c'est ce que la
      * colonne `domain.position` écrite en T1 sert à rendre vrai sur un écran, et le seul endroit
@@ -190,6 +220,152 @@ final class CardListPageTest extends WebTestCase
         $crawler = $client->request('GET', '/cards');
 
         self::assertCount(0, $crawler->filter('script[src="/js/card-filters.js"]'));
+    }
+
+    /**
+     * Le `<select>` du deck a la forme de celui des sets, `<optgroup>` par jeu compris
+     * (task-103) — c'est ce que `DeckRepository::findAllGroupedByGame()` sert à rendre vrai
+     * sur un écran, et le seul endroit où on le constate sur une page rendue.
+     */
+    public function test_the_deck_select_groups_its_options_by_game(): void
+    {
+        $client = $this->clientWithCorpus();
+        $deckId = $this->deckOfOneCard();
+
+        $crawler = $client->request('GET', '/cards');
+        self::assertResponseIsSuccessful();
+
+        $select = $crawler->filter('select#filter-deck[name="deck"]');
+        self::assertCount(1, $select);
+        self::assertGreaterThanOrEqual(1, $select->filter('optgroup')->count());
+        self::assertCount(1, $select->filter(sprintf('option[value="%d"]', $deckId)));
+        self::assertCount(0, $select->filter('option[selected]'));
+
+        $selected = $client->request('GET', sprintf('/cards?deck=%d', $deckId))
+            ->filter('select#filter-deck option[selected]');
+        self::assertCount(1, $selected);
+        self::assertSame((string) $deckId, (string) $selected->attr('value'));
+    }
+
+    /**
+     * Trois choses en une requête, et les trois sont ce qu'une liste filtrée doit dire :
+     * la **puce** qui explique la grille courte, le **compteur** « N of TOTAL », et
+     * l'**en-tête au nom du jeu** — un deck nomme son jeu comme un set (§8.2), donc arriver
+     * par `/cards?deck=N` bascule le contexte.
+     */
+    public function test_a_deck_names_itself_in_a_chip_and_switches_the_context_to_its_game(): void
+    {
+        $client = $this->clientWithCorpus();
+        $deckId = $this->deckOfOneCard();
+
+        $crawler = $client->request('GET', sprintf('/cards?deck=%d', $deckId));
+        self::assertResponseIsSuccessful();
+
+        $chips = $crawler->filter('.rb-filter-chip');
+        self::assertCount(1, $chips);
+        self::assertSame('Deck', trim($chips->filter('.rb-filter-chip__key')->text()));
+        self::assertStringContainsString('Task 103 page deck', $chips->text());
+
+        self::assertStringContainsString('of ', trim($crawler->filter('.rb-pagehead__count')->text()));
+        self::assertStringContainsString(
+            'Riftbound',
+            $crawler->filter('.rb-pagehead__meta')->text(),
+            'Un deck nomme son jeu, comme un set.',
+        );
+    }
+
+    /**
+     * La croix retire `deck` et rien d'autre — un geste, un critère.
+     *
+     * Le **jeu reste**, et ce n'est pas une fuite : la première requête a fait basculer le
+     * contexte sur le jeu du deck (§8.2), donc la liste suivante l'applique et le dit par sa
+     * propre puce. Retirer le deck n'est pas retirer le jeu ; c'est `game=0` qui le fait.
+     */
+    public function test_the_deck_chip_removes_only_the_deck(): void
+    {
+        $client = $this->clientWithCorpus();
+        $deckId = $this->deckOfOneCard();
+        $fury = $this->domainId('fury');
+
+        $crawler = $client->request('GET', sprintf('/cards?deck=%d&domain[]=%d', $deckId, $fury));
+        $chips = $crawler->filter('.rb-filter-chip');
+        self::assertCount(2, $chips);
+
+        $link = (string) $chips->eq(0)->filter('.rb-filter-chip__x')->attr('href');
+        self::assertStringNotContainsString('deck=', $link);
+
+        $remaining = $client->request('GET', $link);
+        self::assertResponseIsSuccessful();
+        self::assertCount(0, $remaining->filter('select#filter-deck option[selected]'));
+
+        $keys = $remaining->filter('.rb-filter-chip__key')->each(
+            static fn ($node): string => trim($node->text()),
+        );
+        self::assertNotContains('Deck', $keys, 'La croix a retiré le deck.');
+        self::assertContains('Domain', $keys, 'Et elle n\'a retiré que lui.');
+    }
+
+    /**
+     * Une liste inexistante garde sa puce sous forme d'`#id` : une grille vide sans
+     * explication est exactement ce que ce composant existe pour empêcher (§10.2).
+     */
+    public function test_an_unknown_deck_still_explains_the_empty_grid(): void
+    {
+        $client = $this->clientWithCorpus();
+
+        $crawler = $client->request('GET', '/cards?deck=99999999');
+        self::assertResponseIsSuccessful();
+
+        $chips = $crawler->filter('.rb-filter-chip');
+        self::assertCount(1, $chips);
+        self::assertStringContainsString('#99999999', $chips->text());
+        self::assertSame('0', trim($crawler->filter('.rb-pagehead__count')->text())[0]);
+    }
+
+    /**
+     * Une liste construite ici plutôt que cherchée : `make db-test` n'importe aucun deck,
+     * donc supposer une liste du corpus ferait sauter ces tests là où ils doivent garder.
+     */
+    private function deckOfOneCard(): int
+    {
+        $entityManager = static::getContainer()->get(EntityManagerInterface::class);
+        \assert($entityManager instanceof EntityManagerInterface);
+
+        $cards = static::getContainer()->get(CardRepository::class);
+        \assert($cards instanceof CardRepository);
+        $card = $cards->findOneBy([]);
+
+        $games = static::getContainer()->get(GameRepository::class);
+        \assert($games instanceof GameRepository);
+        $game = $games->findOneBy(['slug' => 'riftbound']);
+
+        if ($card === null || $game === null) {
+            self::markTestSkipped('Corpus absent — lancer `make db-test`.');
+        }
+
+        $deck = (new Deck())
+            ->setName('Task 103 page deck ' . uniqid())
+            ->setGame($game)
+            ->setImported(true);
+
+        $line = (new DeckCard())->setCard($card)->setSection('main')->setQuantity(1);
+        $deck->addDeckCard($line);
+        $entityManager->persist($line);
+        $entityManager->persist($deck);
+        $entityManager->flush();
+
+        $deckId = (int) $deck->getId();
+        $this->deckIds[] = $deckId;
+
+        return $deckId;
+    }
+
+    private function decks(): DeckRepository
+    {
+        $decks = static::getContainer()->get(DeckRepository::class);
+        \assert($decks instanceof DeckRepository);
+
+        return $decks;
     }
 
     private function clientWithCorpus(): KernelBrowser
