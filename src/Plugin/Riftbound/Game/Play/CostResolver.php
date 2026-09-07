@@ -19,6 +19,8 @@ use App\Plugin\Riftbound\Game\Layers\PrintedCharacteristics;
  * ```
  * 356.   3. Determine Total Cost.
  * 356.1. Apply base cost modifications in any order.
+ * 356.1.b. If an ability or instruction allows you to "ignore" one or more of a card's costs, set
+ *          the appropriate Base Cost(s) of the card to zero.
  * 356.2. Apply additional costs in any order.
  * 356.3. Apply cost increases.
  * 356.4. Apply discounts.
@@ -83,6 +85,11 @@ final readonly class CostResolver
      * alors le coût inchangé plutôt que d'appliquer des remises à un objet qu'il ne sait pas
      * décrire — le côté sûr, celui de `PrintedCharacteristics` `#null`.
      *
+     * `$limited` porte ce qu'une instruction de la 419.3 change au prix de la carte qu'elle fait jouer
+     * — le coût de base ignoré (356.1.b) et la remise écrite (356.4.a) —, `null` partout ailleurs.
+     * Il arrive par la même porte que la Deflect Value : `Game/` ne lit aucun corpus (§7.3), et rien
+     * n'en est stocké ({@see LimitedPlayCost} `#jamais-stocke`).
+     *
      * `$writtenAdditional` est le montant qu'un coût additionnel écrit sur SA CARTE (820.1.c,
      * `AdditionalCost` `#qui-ecrit-le-montant`), `null` quand aucun de ceux que l'item a déclarés
      * n'en écrit — c'est le cas d'`[Accelerate]`, dont la 805.1.a donne le montant. Il arrive par
@@ -96,20 +103,35 @@ final readonly class CostResolver
         ?ChainItem $item = null,
         int $anyPower = 0,
         ?CardCost $writtenAdditional = null,
+        ?LimitedPlayCost $limited = null,
     ): CardCost {
+        // <a id="la-356-1"></a>
+        // 356.1.b — **la première étape de la chaîne**, et la seule qui ÉCRASE une composante au
+        // lieu de l'additionner : « *set the appropriate Base Cost(s) of the card to zero* ». Elle
+        // précède les coûts additionnels parce que le règlement la numérote ainsi, et l'ordre se
+        // voit — un « *ignoring its Energy cost* » suivi d'un surcoût de la 356.3 laisse le surcoût
+        // dû ({@see BaseCostWaiver} `#pas-une-remise`).
+        $base = $limited?->baseOf($printedCost) ?? $printedCost;
+
         // 356.2 — l'existant, inchangé : les coûts additionnels déclarés puis le surcoût de la
         // cible. Les deux commutent (`CardCost::withAnyPower()` `#any-power`), et ils précèdent la
         // 356.3 parce que le règlement les numérote ainsi.
         $total = $item === null
-            ? $printedCost
-            : AdditionalCost::totalOn($printedCost, $item, $writtenAdditional);
+            ? $base
+            : AdditionalCost::totalOn($base, $item, $writtenAdditional);
         $total = $total->withAnyPower($anyPower);
 
-        if ($played === null) {
-            return $total;
-        }
+        // 356.4.a — la remise que l'instruction qui JOUE écrit (« *reducing its cost by [3]* »).
+        // Elle rejoint les autres modificateurs plutôt que d'être retranchée ici, pour que l'ordre
+        // de `#lordre-est-celui-de-la-356` la place après les surcoûts et que la 356.6 la borne
+        // comme les autres.
+        $discount = $limited?->discount();
 
-        $modifiers = $this->modifiersReaching($game, $seatIndex, $played);
+        $modifiers = $played === null ? [] : $this->modifiersReaching($game, $seatIndex, $played);
+
+        if ($discount !== null) {
+            $modifiers[] = [$discount, 1];
+        }
 
         if ($modifiers === []) {
             return $total;

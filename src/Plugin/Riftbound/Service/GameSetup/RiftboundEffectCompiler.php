@@ -4341,6 +4341,14 @@ final readonly class RiftboundEffectCompiler
     /**
      * Le nom que porte un « *you may* » qui n'entre pas — celui de l'effet qu'il enveloppe
      * (`#optional-se-scinde`).
+     *
+     * <a id="optional-play-se-scinde"></a>
+     * **Un `play` y est nommé par sa FORME et non par son `effectId`** (task-88, T1). Douze cartes
+     * se lisaient sous un seul `optional:play`, quand les six formes nues d'à côté portaient déjà
+     * `play:{prix}:{zone}:{quelle carte}` ({@see PlayEffectShape} `#pourquoi-une-classe`) : la même
+     * question posée sous une enveloppe est le même travail, et un nom qui les mélange rend la
+     * somme d'une tranche illisible. Ce n'est pas une lecture de plus — c'est le **même** namer,
+     * appelé d'un second site.
      */
     private function optionalInnerName(mixed $inner): string
     {
@@ -4354,7 +4362,9 @@ final readonly class RiftboundEffectCompiler
             return $kind;
         }
 
-        return is_string($inner['effectId'] ?? null) ? $inner['effectId'] : 'malformed';
+        $effectId = is_string($inner['effectId'] ?? null) ? $inner['effectId'] : 'malformed';
+
+        return $effectId === 'play' ? PlayEffectShape::nameOf($inner) : $effectId;
     }
 
     /**

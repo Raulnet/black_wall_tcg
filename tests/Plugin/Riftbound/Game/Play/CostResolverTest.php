@@ -10,10 +10,12 @@ use App\Plugin\Riftbound\Game\CardInstance;
 use App\Plugin\Riftbound\Game\Delayed\NoDelayedAbilities;
 use App\Plugin\Riftbound\Game\Effect\Condition\SourceIsAtABattlefield;
 use App\Plugin\Riftbound\Game\Layers\DeclaredCharacteristics;
+use App\Plugin\Riftbound\Game\Play\BaseCostWaiver;
 use App\Plugin\Riftbound\Game\Play\CardCost;
 use App\Plugin\Riftbound\Game\Play\CostDirection;
 use App\Plugin\Riftbound\Game\Play\CostModifier;
 use App\Plugin\Riftbound\Game\Play\CostResolver;
+use App\Plugin\Riftbound\Game\Play\LimitedPlayCost;
 use App\Plugin\Riftbound\Game\Play\TargetController;
 use App\Plugin\Riftbound\Game\Play\TargetRequirement;
 use App\Plugin\Riftbound\Game\ZoneId;
@@ -336,6 +338,128 @@ final class CostResolverTest extends TestCase
 
         self::assertSame(4, $total->energy);
         self::assertSame(1, $total->power);
+    }
+
+    /**
+     * **356.1.b.2 — « *ignoring its Energy cost* » met l'Energy à zéro et laisse le Power dû.**
+     *
+     * `The Harrowing` (ogn-198-298) l'écrit et son texte de rappel le redit : « *(You must still
+     * pay its Power cost.)* ».
+     */
+    public function test_ignoring_the_energy_cost_leaves_the_power_due(): void
+    {
+        $game = $this->board();
+        $played = $this->place($game, self::SPELL, 0);
+
+        $total = $this->resolver([])->totalFor(
+            $game,
+            0,
+            new CardCost(5, 2, ['fury']),
+            $played,
+            limited: new LimitedPlayCost(BaseCostWaiver::Energy),
+        );
+
+        self::assertSame(0, $total->energy, '356.1.b.2 — l\'Energy tombe à zéro');
+        self::assertSame(2, $total->power, '356.1.b.2 — « *the remaining cost still applies* »');
+    }
+
+    /** 356.1.b.1 — « *ignoring its cost* » : les deux composantes de base tombent. */
+    public function test_ignoring_the_whole_cost_leaves_nothing_due(): void
+    {
+        $game = $this->board();
+        $played = $this->place($game, self::SPELL, 0);
+
+        $total = $this->resolver([])->totalFor(
+            $game,
+            0,
+            new CardCost(5, 2, ['fury']),
+            $played,
+            limited: new LimitedPlayCost(BaseCostWaiver::All),
+        );
+
+        self::assertTrue($total->isFree());
+        self::assertSame(['fury'], $total->domains, 'le domaine survit — c\'est le nombre qui tombe');
+    }
+
+    /**
+     * **356.1 EN TÊTE, et l'ordre se voit** : un coût ignoré puis taxé (356.3) laisse le surcoût dû.
+     *
+     * C'est ce qui distingue la 356.1 d'une remise de la valeur imprimée — celle-ci, bornée par la
+     * 356.6, rendrait zéro.
+     */
+    public function test_a_surcharge_survives_an_ignored_base_cost(): void
+    {
+        $game = $this->board();
+        $played = $this->place($game, self::SPELL, 0);
+        $this->place($game, self::TAXER, 1);
+
+        $total = $this->resolver([
+            self::TAXER => [$this->matching(CostDirection::Increase, 2, TargetController::Enemy)],
+        ])->totalFor(
+            $game,
+            0,
+            new CardCost(4, 0),
+            $played,
+            limited: new LimitedPlayCost(BaseCostWaiver::All),
+        );
+
+        self::assertSame(2, $total->energy, '356.3 s\'applique sur un coût de base mis à zéro');
+    }
+
+    /**
+     * **356.4.a — « *reducing its cost by [3]* » est une remise, donc bornée par la 356.6.**
+     *
+     * `Here to Help` (sfd-111-221) sur une unité à 2 Energy : le total est zéro et non moins un.
+     */
+    public function test_a_written_reduction_is_a_discount_bounded_at_zero(): void
+    {
+        $game = $this->board();
+        $played = $this->place($game, self::SPELL, 0);
+
+        $total = $this->resolver([])->totalFor(
+            $game,
+            0,
+            new CardCost(2, 1, ['calm']),
+            $played,
+            limited: new LimitedPlayCost(reduction: 3),
+        );
+
+        self::assertSame(0, $total->energy);
+        self::assertSame(1, $total->power, '356.4.c — une remise porte sur la composante qu\'elle nomme');
+    }
+
+    /** 356.4 — la remise s'applique APRÈS le surcoût, comme n'importe quelle autre. */
+    public function test_a_written_reduction_applies_after_a_surcharge(): void
+    {
+        $game = $this->board();
+        $played = $this->place($game, self::SPELL, 0);
+        $this->place($game, self::TAXER, 1);
+
+        $total = $this->resolver([
+            self::TAXER => [$this->matching(CostDirection::Increase, 2, TargetController::Enemy)],
+        ])->totalFor($game, 0, new CardCost(2, 0), $played, limited: new LimitedPlayCost(reduction: 3));
+
+        self::assertSame(1, $total->energy, '2 + 2 - 3');
+    }
+
+    /** Aucun terme : le prix ne bouge pas d'une unité. */
+    public function test_a_neutral_limited_cost_changes_nothing(): void
+    {
+        $game = $this->board();
+        $played = $this->place($game, self::SPELL, 0);
+
+        $total = $this->resolver([])->totalFor($game, 0, new CardCost(3, 1, ['calm']), $played, limited: new LimitedPlayCost());
+
+        self::assertSame(3, $total->energy);
+        self::assertSame(1, $total->power);
+    }
+
+    /** 356.4 — une remise porte un montant et jamais un signe. */
+    public function test_a_negative_reduction_is_refused(): void
+    {
+        $this->expectException(\InvalidArgumentException::class);
+
+        new LimitedPlayCost(reduction: -1);
     }
 
     /** 356.4.e — un plancher sur une SURTAXE n'a pas de sens, et la construction le refuse. */
