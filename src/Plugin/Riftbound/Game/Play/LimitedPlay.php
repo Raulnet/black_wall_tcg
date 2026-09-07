@@ -39,6 +39,41 @@ namespace App\Plugin\Riftbound\Game\Play;
  * ouverte **en même temps** que celle de l'enveloppe.
  *
  * <a id="rien-nest-stocke"></a>
+ * <a id="la-quatrieme-origine"></a>
+ * ## La QUATRIÈME origine (task-94), et elle est plus conditionnelle que le Trash
+ *
+ * ```
+ * 427.4.a. Players may only Banish cards or permanents when Game Effects direct them to do so.
+ * ```
+ *
+ * « *Banish a friendly unit, then play it, ignoring its cost* » (`Portal Rescue`, `Temporal Breach`,
+ * `Thrill of the Hunt`, `Arcane Shift`) joue une carte depuis le **Bannissement** — une zone que la
+ * 419.1.a n'ouvre à personne. Elle n'est donc pas une origine « ouverte par l'instruction » comme le
+ * Trash d'un `[Flow]` (829.1.b) : elle est ouverte par le pas **précédent**, le `banish` auquel ce
+ * `play` est LIÉ (359.3.e.14). Aucune offre ne la porte, et aucun joueur ne peut y aller de
+ * lui-même.
+ *
+ * **Le lien est vérifié à la COMPILATION** ({@see \App\Plugin\Riftbound\Service\GameSetup\PlayEffectShape}
+ * `#quelle-carte`) : un `target_binding` dont le pas lié n'est pas un `banish` est refusé par son
+ * nom, sans quoi une carte liée à un `kill` se rejouerait depuis le Trash sans que rien ne l'ait dit.
+ *
+ * <a id="qui-joue"></a>
+ * ## QUI joue — le contrôleur de la résolution, sauf quand la carte nomme le PROPRIÉTAIRE
+ *
+ * ```
+ * 411.1. Game Actions may be the responsibility of up to one player. The player that performs the
+ *        Game Action is responsible for it.
+ * ```
+ *
+ * « *then **its owner** plays it* » (`Temporal Breach`, `Thrill of the Hunt`, `Arcane Shift`) fait
+ * du **propriétaire** le responsable de l'acte, donc l'unité entre sous SON contrôle (359.2) et
+ * épuisée chez lui (359.2.c) — et sur `Temporal Breach`, qui bannit « *a unit* » sans filtre de
+ * camp, ce propriétaire peut être l'**adversaire** du contrôleur de la résolution.
+ *
+ * **Aucune question ne se pose pour autant à ce siège-là**, et c'est ce qui garde la tranche sans
+ * genre d'attente de plus : la case est dérivée (446.1, `#la-quatrieme-origine`) et le coût est
+ * nul (356.1.b.1), donc il n'y a rien à lui demander.
+ *
  * **Rien n'est stocké et aucun schéma ne monte** : la carte choisie est un choix de la 355.15 que
  * le `ChainItem` porte déjà, la case se relit du Board à chaque question ({@see PlayDestinations}),
  * et le prix se recalcule ({@see LimitedPlayCost} `#jamais-stocke`).
@@ -46,15 +81,23 @@ namespace App\Plugin\Riftbound\Game\Play;
 final readonly class LimitedPlay
 {
     /**
-     * @param LimitedPlayCost $cost              419.3.b — ce que l'instruction change au prix
-     * @param bool            $friendlyBattlefieldOnly 355.2.a — « *to a battlefield you control* » :
-     *                                          la Base est retirée de l'offre. `false` veut dire
-     *                                          « la carte ne dit pas où », donc toutes les Locations
-     *                                          valides, jamais « à la Base »
+     * @param LimitedPlayCost          $cost        419.3.b — ce que l'instruction change au prix
+     * @param LimitedPlayDestination   $destination 355.2 — ce que l'instruction dit de la case, et
+     *                                             `Anywhere` quand elle n'en dit rien : « toutes les
+     *                                             Locations valides », jamais « à la Base »
+     * @param bool                     $fromBanishment 427.2 / 419.1.a — la carte vient du
+     *                                             Bannissement, parce qu'un `banish` du même texte
+     *                                             vient de l'y mettre (`#la-quatrieme-origine`)
+     * @param bool                     $byOwner     411.1 — « *its OWNER plays it* » : le siège
+     *                                             responsable de l'acte est le propriétaire de la
+     *                                             carte, et non le contrôleur de la résolution
+     *                                             (`#qui-joue`)
      */
     public function __construct(
         public LimitedPlayCost $cost,
-        public bool $friendlyBattlefieldOnly = false,
+        public LimitedPlayDestination $destination = LimitedPlayDestination::Anywhere,
+        public bool $fromBanishment = false,
+        public bool $byOwner = false,
     ) {
     }
 }

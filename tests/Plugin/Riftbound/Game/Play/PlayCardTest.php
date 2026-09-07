@@ -60,6 +60,7 @@ use App\Plugin\Riftbound\Game\Play\CostResolver;
 use App\Plugin\Riftbound\Game\Play\EntryStateResolver;
 use App\Plugin\Riftbound\Game\Play\LimitedPlay;
 use App\Plugin\Riftbound\Game\Play\LimitedPlayCost;
+use App\Plugin\Riftbound\Game\Play\LimitedPlayDestination;
 use App\Plugin\Riftbound\Game\Play\PlayCard;
 use App\Plugin\Riftbound\Game\Play\PlayDestinations;
 use App\Plugin\Riftbound\Game\Play\PlayLocation;
@@ -1108,6 +1109,90 @@ final class PlayCardTest extends TestCase
 
         self::assertSame(1, $game->player(0)->hand->count(), '419.3.c — la résolution continue');
         self::assertTrue($game->chainIsEmpty(), '340.1 — et elle va jusqu’au bout');
+    }
+
+    /**
+     * <a id="bannir-puis-rejouer"></a>
+     * **427 + 419.3 + 411.1 — « *Banish a unit, then ITS OWNER plays it to the same location* ».**
+     *
+     * `Temporal Breach` (ven-066-166), et c'est le scénario le plus dense de ce fichier parce que
+     * les trois faits qu'il vérifie viennent de trois règles qui ne se recouvrent pas :
+     *
+     * - la carte passe par le **Bannissement** (427.2) et non par le Trash (427.2.a/b), donc la
+     *   QUATRIÈME origine de `PlayCard::fromOrigin()` est ouverte par le pas lié ;
+     * - le siège qui joue est le **PROPRIÉTAIRE** (411.1), ici l'adversaire du contrôleur de la
+     *   résolution — l'unité rentre donc sous SON contrôle (359.2) ;
+     * - la case est celle d'**avant** le Banish (446.1), lue sur l'instance parce que la 124 a fait
+     *   de la carte un nouvel objet.
+     */
+    public function test_a_banished_unit_is_replayed_by_its_owner_to_the_same_location(): void
+    {
+        $game = $this->boardWithAGarrison();
+        $game->battlefieldAt(0)->setController(1);
+        $victim = new CardInstance('p1:unit:0', 'a-unit', 1, 1, ZoneId::Battlefield);
+        $game->battlefieldAt(0)->units->add($victim);
+        $this->pushResolvingAbility($game);
+
+        $effect = new CompiledEffect([
+            new EffectStep(ExecutableEffect::Banish, targetInstanceId: 'p1:unit:0'),
+            $this->replayStep(),
+        ]);
+
+        $this->playCard()->resolveTopItem($game, $effect, [0 => 'p1:unit:0']);
+
+        self::assertSame(0, $game->player(1)->banishment->count(), '419.1.a — elle a quitté le Bannissement');
+        self::assertSame(0, $game->player(1)->trash->count(), '427.2.a — un Banish n’est pas un Kill');
+        self::assertNull($game->suspendedResolution(), '446.1 — une seule case, donc aucune question');
+
+        $entered = $game->battlefieldAt(0)->units->find('p1:unit:0');
+        self::assertNotNull($entered, '446.1 — « *to the same location* »');
+        self::assertSame(1, $entered->controllerIndex(), '411.1 / 359.2 — son PROPRIÉTAIRE l’a jouée');
+        self::assertTrue($entered->isExhausted(), '359.2.c');
+        self::assertSame(0, $game->player(0)->energy(), '356.1.b.1 — « *ignoring its cost* »');
+    }
+
+    /**
+     * **427.1 — « *Banish this* » atteint une carte qui est sur la CHAIN, et la 359.3.d n’a plus
+     * rien à trasher** (⚖️ n°2 de la task-94, option A).
+     *
+     * `Arcane Shift` (sfd-200-221) finit par bannir son propre carton. Le sort a bien RÉSOLU — ce
+     * qui change est la zone où il finit : `LeaveChain::perform()` rend `null` au lieu de lever, et
+     * ce `null` est un fait (`LeaveChain` `#deja-partie`).
+     */
+    public function test_a_spell_that_banishes_itself_leaves_no_card_for_the_chain_exit(): void
+    {
+        $game = $this->board(runes: 0, hand: 0);
+        $card = new CardInstance('p0:spell:0', 'a-spell', 0, 0, ZoneId::Chain);
+        $game->chain()->zone->add($card);
+        $item = new ChainItem('p0:spell:0', 0, ChainItemKind::Spell);
+        $item->finalize();
+        $game->pushChainItem($item);
+
+        $effect = new CompiledEffect([
+            new EffectStep(ExecutableEffect::Banish, onSource: true),
+        ]);
+
+        $left = $this->playCard()->resolveTopItem($game, $effect, []);
+
+        self::assertNull($left, '427.2 — la carte était déjà partie quand la 359.3.d est arrivée');
+        self::assertTrue($game->chainIsEmpty(), '340.1 — la résolution est allée jusqu’au bout');
+        self::assertSame(1, $game->player(0)->banishment->count(), '427.1 — depuis la Chain');
+        self::assertSame(0, $game->player(0)->trash->count(), '427.2.b — et jamais au Trash');
+    }
+
+    /** 427 + 419.3 — le pas qui rejoue la carte que le rang 0 vient de bannir (411.1, 446.1). */
+    private function replayStep(): EffectStep
+    {
+        return new EffectStep(
+            ExecutableEffect::Play,
+            boundToStep: 0,
+            play: new LimitedPlay(
+                new LimitedPlayCost(BaseCostWaiver::All),
+                LimitedPlayDestination::BoundOrigin,
+                fromBanishment: true,
+                byOwner: true,
+            ),
+        );
     }
 
     /**

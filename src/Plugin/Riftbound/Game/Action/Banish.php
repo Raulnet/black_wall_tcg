@@ -99,8 +99,15 @@ final readonly class Banish
             return false;
         }
 
+        // 446.1 — la case d'avant, notée AVANT le déplacement : la 124 fait de la carte un nouvel
+        // objet, et `Boardgame::locationOf()` ne saurait plus répondre une ligne plus bas. Son
+        // unique lecteur est « *then its owner plays it to the same location* » (`Temporal Breach`),
+        // au rang SUIVANT de la même résolution ({@see CardInstance} `#la-case-davant`).
+        $location = $game->locationOf($card->instanceId);
+
         $zone->remove($card->instanceId);
         $this->zones->into($card, ZoneId::Banishment, $game->player($card->ownerIndex())->banishment);
+        $card->rememberBoardLocation($location);
 
         return true;
     }

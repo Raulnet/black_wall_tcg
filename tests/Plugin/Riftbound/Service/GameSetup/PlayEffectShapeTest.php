@@ -9,12 +9,19 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 
 /**
- * **419.3 — la SOMME CLOSE des dix-huit cartes qui portent un nœud `play`**, entrantes et refusées.
+ * **419.3 — la SOMME CLOSE des vingt-deux cartes qui portent un nœud `play`**, entrantes et
+ * refusées.
  *
  * Ce fichier est **daté** au sens de `RiftboundPlayableCardsTest` : il publie une mesure du
- * 2026-09-07 (task-88) et rougira le jour où un Set ou un correctif de grammaire la déplace. C'est
- * son rôle — la conclusion de la tranche 2 repose entièrement dessus, et le ⚖️ n°1 (les permanents
- * seuls) se relit dans la colonne des refus.
+ * 2026-09-07 (task-88, complétée par la task-94) et rougira le jour où un Set ou un correctif de
+ * grammaire la déplace. C'est son rôle — la conclusion de la tranche repose entièrement dessus, et
+ * le ⚖️ n°1 de la 88 (les permanents seuls) se relit dans la colonne des refus.
+ *
+ * **La task-94 y ajoute QUATRE entrantes et déplace TROIS refus** : « *Banish X, then play it* »
+ * (427 + 419.3) donne au `play` une quatrième origine, et deux refus changent de NOM sans changer
+ * de chantier — `play:pool_selection` devient `play:binding:unrecorded` (la liaison n'est pas
+ * connue sous un `optional`, donc le pas lié n'est pas lisible) et `play.source` devient
+ * `play:source:controller_of_binding` (le champ est désormais LU, et c'est le rôle qui refuse).
  */
 final class PlayEffectShapeTest extends KernelTestCase
 {
@@ -41,8 +48,11 @@ final class PlayEffectShapeTest extends KernelTestCase
         yield 'Rek\'Sai, Swarm Queen (alt)' => ['sfd-170a-221', 'optional:play:pool_selection'];
         yield 'Void Burrower (sfd-187)' => ['sfd-187-221', 'optional:play:pool_selection'];
         yield 'Void Rush' => ['sfd-188-221', 'optional:play:pool_selection'];
-        yield 'Reinforce' => ['ogn-062-298', 'play:pool_selection'];
-        yield 'Void Burrower (sfd-243)' => ['sfd-243-221', 'play:pool_selection'];
+        // 427.4.a (task-94) — leur `banish` est lui-même un `pool_selection`, et il est niché sous
+        // un `optional` : la table des liaisons n'y porte aucun rang, donc le pas lié n'est pas
+        // lisible et le refus le DIT au lieu de supposer une zone d'origine.
+        yield 'Reinforce' => ['ogn-062-298', 'play:binding:unrecorded'];
+        yield 'Void Burrower (sfd-243)' => ['sfd-243-221', 'play:binding:unrecorded'];
 
         // 355.2.a — « *play it HERE* » dérive sa case d'une source, ce que la règle d'entrée ne
         // décrit pas. Le refus tombe une question AVANT `[Hidden]`, qui n'est plus un motif
@@ -53,9 +63,10 @@ final class PlayEffectShapeTest extends KernelTestCase
         // ne dit où chercher, donc rien ne peut ouvrir la zone.
         yield 'Rell, Magnetic' => ['sfd-024-221', 'optional:play:from:unrecorded'];
 
-        // 411 — « *its controller may play this spell again* » : le joueur qui joue n'est pas le
-        // contrôleur de la résolution, et aucun champ du pas ne porte un siège désigné.
-        yield 'Dancing Grenade' => ['unl-020-219', 'play.source'];
+        // 411.1 — « *its controller may play this spell again* » : le champ `source` est LU depuis
+        // la task-94, et c'est le RÔLE qui refuse — `controller_of_binding` désigne un siège que ce
+        // moteur ne résout pas, là où `owner_of_binding` est celui de la carte jouée.
+        yield 'Dancing Grenade' => ['unl-020-219', 'play:source:controller_of_binding'];
     }
 
     #[DataProvider('refusedOnThePlayNode')]
@@ -70,7 +81,7 @@ final class PlayEffectShapeTest extends KernelTestCase
     }
 
     /**
-     * **Les SIX cartes que la task-88 fait entrer**, l'autre moitié de la somme close.
+     * **Les DIX cartes qui entrent** — six par la task-88, quatre par la task-94.
      *
      * Deux sorts (leur texte EST le `play`) et quatre unités, dont le `play` vit dans une capacité
      * déclenchée ou une porte de coût. Toutes jouent un **permanent** — c'est le ⚖️ n°1 lu depuis
@@ -90,10 +101,18 @@ final class PlayEffectShapeTest extends KernelTestCase
         yield 'Flame Chompers' => ['ogn-006-298'];
         // 356.4.a — « *reducing its cost by [3]* », et une destination bornée (355.2.a).
         yield 'Here to Help' => ['sfd-111-221'];
+
+        // 427 + 419.3 (task-94) — « *Banish X, then play it, ignoring its cost* » : la QUATRIÈME
+        // origine, ouverte par le pas lié. Les quatre destinations que le corpus écrit y sont, une
+        // par carte, et c'est ce qui rend `LimitedPlayDestination` mesuré plutôt que prévu.
+        yield 'Portal Rescue' => ['ogn-102-298'];       // `toZone: base` — dérivée
+        yield 'Temporal Breach' => ['ven-066-166'];     // `location_of_binding` — dérivée
+        yield 'Thrill of the Hunt' => ['unl-184-219'];  // « *any battlefield* » — une question
+        yield 'Arcane Shift' => ['sfd-200-221'];        // `toZone: null` — la 355.2 entière
     }
 
     #[DataProvider('playsAPermanent')]
-    public function test_the_six_cards_that_play_a_permanent_compile(string $cardId): void
+    public function test_the_ten_cards_that_play_a_permanent_compile(string $cardId): void
     {
         $compilation = $this->compiler()->compile($cardId);
 

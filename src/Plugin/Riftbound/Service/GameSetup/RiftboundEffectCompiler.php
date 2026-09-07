@@ -4202,7 +4202,7 @@ final readonly class RiftboundEffectCompiler
             throw new EffectNotCompilable(EffectCompilationRefusal::UnsupportedNode, $kind);
         }
 
-        $this->push($steps, $bindings, $this->step($node, $bindings), $node);
+        $this->push($steps, $bindings, $this->step($node, $bindings, $steps), $node);
     }
 
     /**
@@ -5490,6 +5490,31 @@ final readonly class RiftboundEffectCompiler
     }
 
     /**
+     * <a id="quelle-action-a-produit-la-liaison"></a>
+     * **La Game Action du pas LIÉ**, ou `null` quand il n'y a aucune liaison.
+     *
+     * Son unique lecteur est la 419.3 : « *Banish a friendly unit, THEN play it* » ne se compile
+     * que si le pas lié est bien un `banish` (427.4.a), sans quoi la zone d'origine serait
+     * SUPPOSÉE — une carte liée à un `kill` se rejouerait depuis le Trash sans que rien ne l'ait
+     * dit ({@see PlayEffectShape} `#la-carte-quun-banish-vient-de-poser`).
+     *
+     * Un pas dont l'instruction n'est pas une Game Action — un `conditional`, un `modifier`, une
+     * désignation — rend `null` comme s'il n'y avait aucune liaison : la question ne se pose que
+     * pour un handler du vocabulaire fermé.
+     *
+     * @param array<string, int> $bindings
+     * @param list<EffectStep>   $steps
+     */
+    private function boundEffect(mixed $target, array $bindings, array $steps): ?ExecutableEffect
+    {
+        $rank = $this->boundToStep($target, $bindings);
+        $bound = $rank === null ? null : ($steps[$rank] ?? null);
+        $effect = $bound?->effect;
+
+        return $effect instanceof ExecutableEffect ? $effect : null;
+    }
+
+    /**
      * **Un nœud `modifier` → un `EffectStep` de couche**, ou un refus qui NOMME ce qui a bloqué.
      *
      * <a id="modifier"></a>
@@ -6046,10 +6071,14 @@ final readonly class RiftboundEffectCompiler
      *
      * @param array<string, mixed> $node
      * @param array<string, int>   $bindings les liaisons connues (`#liaisons`)
+     * @param list<EffectStep>     $steps    les pas DÉJÀ compilés, pour la seule question qu'une
+     *                                       liaison pose sur le pas lié : quelle Game Action l'a
+     *                                       produite (427.4.a — `PlayEffectShape`
+     *                                       `#la-carte-quun-banish-vient-de-poser`)
      *
      * @throws EffectNotCompilable
      */
-    private function step(array $node, array $bindings = []): EffectStep
+    private function step(array $node, array $bindings = [], array $steps = []): EffectStep
     {
         $effectId = is_string($node['effectId'] ?? null) ? $node['effectId'] : 'malformed';
         $effect = ExecutableEffect::handlerFor($effectId);
@@ -6064,7 +6093,9 @@ final readonly class RiftboundEffectCompiler
         // le ciblage, parce qu'un SORT reste dehors quelle que soit la forme de son filtre : nommer
         // `play:filter:statComparisons` sur `Fizz` ferait porter à cette carte le travail d'une
         // autre (`PlayEffectShape` `#ordre`).
-        $limitedPlay = $effect === ExecutableEffect::Play ? PlayEffectShape::read($node) : null;
+        $limitedPlay = $effect === ExecutableEffect::Play
+            ? PlayEffectShape::read($node, $this->boundEffect($node['target'] ?? null, $bindings, $steps))
+            : null;
 
         // 355.5 / 355.9 — un effet qui cible porte désormais sa contrainte, ou fait refuser la
         // carte en nommant la forme qui a bloqué. Le champ `target` est CONSOMMÉ ici, donc il sort
@@ -6207,8 +6238,10 @@ final readonly class RiftboundEffectCompiler
             // vient de consommer : d'où la carte part (419.1.a), où elle entre (355.2.a), quel coût
             // de base est ignoré (356.1.b) et quelle remise s'applique (356.4.a). La même discipline
             // que `toZone`/`fromZone` pour un Move : tout autre effet continue de les refuser.
+            // 411.1 — `source` s'y ajoute pour un `play` : « *its owner plays it* » nomme le siège
+            // RESPONSABLE de l'acte, ce que `PlayEffectShape::byOwner()` vient de lire.
             if ($limitedPlay !== null
-                && in_array($field, ['fromZone', 'toZone', 'ignoresCost', 'costReduction'], true)
+                && in_array($field, ['fromZone', 'toZone', 'ignoresCost', 'costReduction', 'source'], true)
             ) {
                 continue;
             }

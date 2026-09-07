@@ -4,9 +4,11 @@ declare(strict_types=1);
 
 namespace App\Plugin\Riftbound\Service\GameSetup;
 
+use App\Plugin\Riftbound\Game\Effect\ExecutableEffect;
 use App\Plugin\Riftbound\Game\Play\BaseCostWaiver;
 use App\Plugin\Riftbound\Game\Play\LimitedPlay;
 use App\Plugin\Riftbound\Game\Play\LimitedPlayCost;
+use App\Plugin\Riftbound\Game\Play\LimitedPlayDestination;
 use App\Plugin\Riftbound\Game\Play\TargetZone;
 use App\Plugin\Riftbound\Game\ZoneId;
 
@@ -72,14 +74,16 @@ final class PlayEffectShape
      *
      * @throws EffectNotCompilable
      */
-    public static function read(array $node): LimitedPlay
+    public static function read(array $node, ?ExecutableEffect $boundEffect = null): LimitedPlay
     {
-        self::assertPlayableCard($node);
-        self::assertOrigin($node);
+        $fromBanishment = self::assertPlayableCard($node, $boundEffect);
+        self::assertOrigin($node, $fromBanishment);
 
         return new LimitedPlay(
             new LimitedPlayCost(self::waiverOf($node), self::reductionOf($node)),
-            self::friendlyBattlefieldOnly($node),
+            self::destinationOf($node),
+            $fromBanishment,
+            self::byOwner($node),
         );
     }
 
@@ -115,19 +119,36 @@ final class PlayEffectShape
      *
      * @throws EffectNotCompilable
      */
-    private static function assertPlayableCard(array $node): void
+    private static function assertPlayableCard(array $node, ?ExecutableEffect $boundEffect): bool
     {
         $target = is_array($node['target'] ?? null) ? $node['target'] : [];
         $reference = is_array($target['reference'] ?? null) ? $target['reference'] : [];
 
-        if (($target['fromAmong'] ?? null) !== null || ($reference['role'] ?? null) === 'target_binding') {
+        if (($target['fromAmong'] ?? null) !== null) {
             // 424 — la carte se choisit EN RÉSOLUTION, parmi ce qu'une révélation vient de montrer.
             // C'est le régime de `#predire-au-navigateur`, et il n'a aucun énumérateur.
             throw new EffectNotCompilable(EffectCompilationRefusal::UnsupportedEffect, self::PREFIX . ':pool_selection');
         }
 
+        if (($reference['role'] ?? null) === 'target_binding') {
+            // <a id="la-carte-quun-banish-vient-de-poser"></a>
+            // 427.4.a / 419.1.a — « *Banish a friendly unit, THEN play it* » : la carte est celle
+            // que le pas LIÉ vient d'envoyer au Bannissement, une zone que la 419.1.a n'ouvre à
+            // personne. Le lien est donc vérifié ICI plutôt que supposé — une carte liée à un
+            // `kill` se rejouerait sinon depuis le Trash sans que rien ne l'ait dit
+            // ({@see LimitedPlay} `#la-quatrieme-origine`).
+            if ($boundEffect !== ExecutableEffect::Banish) {
+                throw new EffectNotCompilable(
+                    EffectCompilationRefusal::UnsupportedEffect,
+                    self::PREFIX . ':binding:' . ($boundEffect === null ? 'unrecorded' : $boundEffect->value),
+                );
+            }
+
+            return true;
+        }
+
         if (($reference['role'] ?? null) === 'self') {
-            return;
+            return false;
         }
 
         $types = is_array($target['filter']['cardTypeIds'] ?? null) ? $target['filter']['cardTypeIds'] : [];
@@ -144,6 +165,8 @@ final class PlayEffectShape
                 );
             }
         }
+
+        return false;
     }
 
     /**
@@ -153,8 +176,15 @@ final class PlayEffectShape
      *
      * @throws EffectNotCompilable
      */
-    private static function assertOrigin(array $node): void
+    private static function assertOrigin(array $node, bool $fromBanishment): void
     {
+        if ($fromBanishment) {
+            // 427.2 — la carte est au Bannissement, où le `banish` du pas lié vient de la mettre :
+            // l'artefact n'a aucune zone à nommer, et l'y exiger refuserait les quatre cartes de la
+            // 94 sur un champ que leur texte n'écrit pas (`#la-carte-quun-banish-vient-de-poser`).
+            return;
+        }
+
         $reference = is_array($node['target']['reference'] ?? null) ? $node['target']['reference'] : [];
         $fromZone = $node['fromZone'] ?? null;
 
@@ -198,26 +228,60 @@ final class PlayEffectShape
     }
 
     /**
-     * **355.2.a — « *to a battlefield you control* »**, ou rien du tout.
+     * **355.2 — ce que la clause dit de la CASE**, ou `Anywhere` quand elle n'en dit rien
+     * ({@see LimitedPlayDestination}).
      *
      * @param array<string, mixed> $node
      *
      * @throws EffectNotCompilable
      */
-    private static function friendlyBattlefieldOnly(array $node): bool
+    private static function destinationOf(array $node): LimitedPlayDestination
     {
         $toZone = $node['toZone'] ?? null;
 
         if ($toZone === null) {
-            return false;
+            // 355.2 — la carte ne dit rien : toutes les Locations valides, et une question dès
+            // qu'il y en a plusieurs (`Arcane Shift`, sfd-200-221).
+            return LimitedPlayDestination::Anywhere;
         }
 
         $zoneId = is_array($toZone) && is_string($toZone['zoneId'] ?? null) ? $toZone['zoneId'] : 'malformed';
         $location = is_array($toZone['location'] ?? null) ? $toZone['location'] : [];
         $filter = is_array($location['filter'] ?? null) ? $location['filter'] : [];
+        $owner = is_array($toZone['owner'] ?? null) ? $toZone['owner'] : [];
+
+        if ($zoneId === ZoneId::Base->value) {
+            // 141.1 — « *play it to base* » (`Portal Rescue`, ogn-102-298). La Base du CONTRÔLEUR
+            // et d'aucun autre : le corpus n'écrit que `{role: controller}`, et lire une autre
+            // forme comme « la mienne » poserait la carte chez quelqu'un que rien n'a nommé.
+            if (($owner['role'] ?? null) !== 'controller') {
+                throw new EffectNotCompilable(
+                    EffectCompilationRefusal::UnsupportedEffect,
+                    self::PREFIX . ':to:base:' . (is_string($owner['role'] ?? null) ? $owner['role'] : 'unrecorded'),
+                );
+            }
+
+            return LimitedPlayDestination::ControllerBase;
+        }
 
         if ($zoneId !== ZoneId::Battlefield->value) {
             throw new EffectNotCompilable(EffectCompilationRefusal::UnsupportedEffect, self::PREFIX . ':to:' . $zoneId);
+        }
+
+        if ($location === []) {
+            // 355.2.b — « *to any battlefield* » (`Thrill of the Hunt`, unl-184-219) : aucune
+            // Location nommée sous un `battlefield`, donc la Base sort de l'offre et les cases
+            // restent celles de la 355.2.a ({@see LimitedPlayDestination} `#lecart-de-any-battlefield`).
+            return LimitedPlayDestination::FriendlyBattlefield;
+        }
+
+        $role = is_string($location['reference']['role'] ?? null) ? $location['reference']['role'] : null;
+
+        if ($role === 'location_of_binding') {
+            // 446.1 — « *to the SAME location* » (`Temporal Breach`, ven-066-166) : la case que le
+            // pas lié vient de faire quitter, lue sur l'instance ({@see \App\Plugin\Riftbound\Game\CardInstance}
+            // `#la-case-davant`).
+            return LimitedPlayDestination::BoundOrigin;
         }
 
         if (($location['determiner'] ?? null) !== 'a' || ($filter['controller'] ?? null) !== 'friendly') {
@@ -225,9 +289,42 @@ final class PlayEffectShape
             // 355.2.a ne décrit pas : la case d'entrée d'une carte n'est pas un Move.
             throw new EffectNotCompilable(
                 EffectCompilationRefusal::UnsupportedEffect,
-                self::PREFIX . ':to:battlefield:' . (is_string($location['reference']['role'] ?? null)
-                    ? $location['reference']['role']
-                    : 'unrecorded'),
+                self::PREFIX . ':to:battlefield:' . ($role ?? 'unrecorded'),
+            );
+        }
+
+        return LimitedPlayDestination::FriendlyBattlefield;
+    }
+
+    /**
+     * **411.1 — QUI accomplit l'acte de jeu** : le propriétaire de la carte, ou le contrôleur de la
+     * résolution ({@see LimitedPlay} `#qui-joue`).
+     *
+     * `null` est le cas courant — la 411 fait du contrôleur de la résolution le responsable. La
+     * seule autre forme du corpus est `owner_of_binding`, et elle est vérifiée contre la liaison de
+     * la CIBLE : « *its owner* » désigne le propriétaire de la carte qu'on joue, donc un renvoi
+     * vers une autre liaison nommerait un joueur que ce moteur ne saurait pas résoudre.
+     *
+     * @param array<string, mixed> $node
+     *
+     * @throws EffectNotCompilable
+     */
+    private static function byOwner(array $node): bool
+    {
+        $source = $node['source'] ?? null;
+
+        if ($source === null) {
+            return false;
+        }
+
+        $role = is_array($source) && is_string($source['role'] ?? null) ? $source['role'] : 'malformed';
+        $binding = is_array($source) ? ($source['targetBindingId'] ?? null) : null;
+        $targetBinding = $node['target']['reference']['targetBindingId'] ?? null;
+
+        if ($role !== 'owner_of_binding' || $binding === null || $binding !== $targetBinding) {
+            throw new EffectNotCompilable(
+                EffectCompilationRefusal::UnsupportedEffect,
+                self::PREFIX . ':source:' . ($role === 'owner_of_binding' ? 'other_binding' : $role),
             );
         }
 

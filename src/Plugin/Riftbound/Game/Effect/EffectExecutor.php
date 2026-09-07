@@ -1287,7 +1287,19 @@ final readonly class EffectExecutor
             $card = $this->cardToPlay($game, $playStep, $stepIndex, $targets, $sourceInstanceId);
             $play = $playStep->play ?? throw new \LogicException('Rule 419.3: a play step carries its terms.');
 
-            return $card === null ? [] : $this->playDestinations->forCard($game, $seatIndex, $card, $play);
+            // 411.1 — les cases se lisent pour le siège qui JOUE, et « *its owner plays it* » en
+            // fait le propriétaire de la carte : la 355.2.a nomme « *the CONTROLLER's base or a
+            // Battlefield the controller controls* », donc les lire pour le contrôleur de la
+            // résolution offrirait la Base d'en face ({@see \App\Plugin\Riftbound\Game\Play\LimitedPlay}
+            // `#qui-joue`).
+            return $card === null
+                ? []
+                : $this->playDestinations->forCard(
+                    $game,
+                    $play->byOwner ? $card->ownerIndex() : $seatIndex,
+                    $card,
+                    $play,
+                );
         }
 
         $object = $this->objectOfStep($game, $effect, $stepIndex, $targets, $sourceInstanceId);

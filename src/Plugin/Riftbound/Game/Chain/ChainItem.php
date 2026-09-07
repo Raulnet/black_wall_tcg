@@ -78,6 +78,13 @@ use App\Plugin\Riftbound\Game\ZoneId;
  * l'étape 2, et personne ne choisit d'où sa carte vient — `PlayCard::begin()` le **constate** en
  * la cherchant. D'où un champ nommé, à côté de `sourceAbilityIndex`, qui est un fait du même genre.
  *
+ * **QUATRE valeurs aujourd'hui** — la main et la Champion Zone par défaut (419.1.a), le **Trash**
+ * qu'un `[Flow]` ou une instruction ouvre (829.1.b, 419.3, schéma 1.32), et le **Bannissement**
+ * depuis le schéma 1.41 (427). La dernière est la plus étroite des quatre : la 419.1.a ne l'ouvre à
+ * personne et la 427.4.a réserve le Banish aux Game Effects, donc seul le pas LIÉ d'un `banish` de
+ * la même résolution y mène ({@see \App\Plugin\Riftbound\Game\Play\LimitedPlay}
+ * `#la-quatrieme-origine`).
+ *
  * <a id="alternate-cost"></a>
  * ## `alternateCost` — POUR QUOI la carte a été jouée, à côté de D'OÙ
  *

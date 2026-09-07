@@ -722,8 +722,25 @@ final class Boardgame implements \JsonSerializable
      * `#derive-jamais-stocke`). La version monte quand même — « *une version dit ce qu'un payload
      * peut PORTER*, pas ce que le moteur en fait » —, et c'est l'inverse exact de l'ADR 0024 : ici
      * la relecture change de sens, là-bas un champ était posé sans écrivain.
+     *
+     * La **1.41** (task-94 T2, 2026-09-07) ajoute **une valeur** à `chain.items[].origin` :
+     * `banishment` (427). Un payload 1.40 se lit donc « *aucune carte n'a été jouée depuis le
+     * Bannissement* », ce qui est la lecture **EXACTE** — le compilateur refusait tout `play` lié à
+     * un `banish`, donc aucun item ne pouvait porter cette origine.
+     *
+     * C'est la stance de la 1.32 mot pour mot, quand `origin` avait gagné `trash` (829.1.b) : une
+     * valeur de plus dans un champ relu par `ZoneId::from()`, qui **lève** sur un identifiant
+     * inconnu. Ce qui change du Trash est **qui l'ouvre** — la 419.1.a n'ouvre le Bannissement à
+     * personne (427.4.a), donc l'origine n'est atteignable que par le pas LIÉ d'un `banish` de la
+     * même résolution ({@see \App\Plugin\Riftbound\Game\Play\LimitedPlay} `#la-quatrieme-origine`).
+     *
+     * ⚠️ **AUCUN SNAPSHOT NE PEUT LA PORTER À UN INSTANT OBSERVABLE**, et c'est nommé plutôt que
+     * caché : les quatre cartes jouent un **PERMANENT**, qui résout dès sa finalisation (337.2),
+     * donc l'item naît et meurt dans le même pas de résolution. La version monte quand même — « *une
+     * version dit ce qu'un payload peut PORTER* » —, et ce qui la rendra visible est le sort joué en
+     * résolution que le ⚖️ n°1 de la task-88 laisse dehors.
      */
-    public const SCHEMA_VERSION = '1.40';
+    public const SCHEMA_VERSION = '1.41';
 
     /** @var list<Player> exactly 2 for the MVP (self::MIN_PLAYERS/MAX_PLAYERS) - kept as a list, not two named properties, so this class does not need a shape change when a later Mode of Play allows more (rule 483.1: modes range 2-4 players per GameStructure.json). */
     private array $players;

@@ -236,8 +236,9 @@ final readonly class PlayCard
         ?AlternatePlayCost $alternateCost = null,
         bool $fromTrash = false,
         bool $limited = false,
+        bool $fromBanishment = false,
     ): ChainItem {
-        [$card, $origin] = $this->fromOrigin($game, $seatIndex, $instanceId, $fromTrash);
+        [$card, $origin] = $this->fromOrigin($game, $seatIndex, $instanceId, $fromTrash, $fromBanishment);
         // 419.3.a — « *This treats Play as a **Limited Action*** » : la 338.1.a.2 borne les
         // Discretionary Actions (353) et non celles-ci. Un effet qui joue une carte le fait
         // forcément en Closed State — la Chain porte l'item qui résout —, donc lire le timing ici
@@ -1916,7 +1917,9 @@ final readonly class PlayCard
             return;
         }
 
-        $seatIndex = $item->controllerIndex;
+        // 411.1 — « *its OWNER plays it* » : le siège responsable de l'acte, qui peut être
+        // l'adversaire du contrôleur de la résolution ({@see LimitedPlay} `#qui-joue`).
+        $seatIndex = $play->byOwner ? $card->ownerIndex() : $item->controllerIndex;
         $total = $this->costs->totalFor(
             $game,
             $seatIndex,
@@ -1945,6 +1948,9 @@ final readonly class PlayCard
             // les deux zones par défaut.
             fromTrash: true,
             limited: true,
+            // 427 / 419.1.a — la QUATRIÈME, ouverte par le `banish` du pas lié et par lui seul
+            // (`#la-quatrieme`, {@see LimitedPlay} `#la-quatrieme-origine`).
+            fromBanishment: $play->fromBanishment,
         );
 
         // 337.2 — un permanent résout dès sa finalisation, donc ce seul appel pose la carte sur le
@@ -2098,6 +2104,12 @@ final readonly class PlayCard
             // un acte de jeu (358.5), donc la carte revient d'où elle venait, et jamais au
             // Bannissement.
             ZoneId::Trash => $player->trash,
+            // 427 / 358.5 — la quatrième origine (`#la-quatrieme`). Elle n'a **aucun occupant** :
+            // seul un permanent est joué depuis le Bannissement (⚖️ n°1 de la task-88), et un
+            // permanent résout dès sa finalisation (337.2), donc son item n'est jamais Pending et
+            // aucune reprise ne le défait. Elle est écrite parce que le `match` LÈVE : l'omettre
+            // ferait planter le jour où un sort y passera, ce que la pile de continuations ouvrira.
+            ZoneId::Banishment => $player->banishment,
             // La stance du `default` de `performEngineStep()`. Elle était **binaire** jusqu'à la
             // task-65 — tout ce qui n'était pas la Champion Zone revenait en MAIN —, donc une
             // troisième origine y aurait rendu une carte à une zone d'où elle n'était pas partie :
@@ -2455,8 +2467,13 @@ final readonly class PlayCard
      *
      * @throws TurnRuleViolationException
      */
-    private function fromOrigin(Boardgame $game, int $seatIndex, string $instanceId, bool $fromTrash = false): array
-    {
+    private function fromOrigin(
+        Boardgame $game,
+        int $seatIndex,
+        string $instanceId,
+        bool $fromTrash = false,
+        bool $fromBanishment = false,
+    ): array {
         $player = $game->player($seatIndex);
 
         $zones = [$player->hand, $player->championZone];
@@ -2464,6 +2481,15 @@ final readonly class PlayCard
         if ($fromTrash) {
             // 829.1.b / 419.1.a — voir `#la-troisieme`.
             $zones[] = $player->trash;
+        }
+
+        if ($fromBanishment) {
+            // <a id="la-quatrieme"></a>
+            // 427 / 419.1.a — la QUATRIÈME origine, et la plus conditionnelle des deux qui le
+            // soient : le Bannissement n'est une origine pour PERSONNE (427.4.a), et ce qui
+            // l'ouvre est le `banish` que le pas précédent vient d'exécuter sur cette carte
+            // ({@see LimitedPlay} `#la-quatrieme-origine`). Aucune offre ne la porte.
+            $zones[] = $player->banishment;
         }
 
         foreach ($zones as $zone) {

@@ -227,6 +227,32 @@ final class CardInstance implements \JsonSerializable
      */
     private ?int $lastObservedMight = null;
 
+    /**
+     * <a id="la-case-davant"></a>
+     * **446.1 — la Location que cet objet occupait juste avant de quitter le Board**, ou `null`.
+     *
+     * ```
+     * 124.   A Game Object that changes zones to or from a Non-Board Zone becomes a new object.
+     * 427.2. When a card is Banished it is placed directly into the Banishment zone from its origin.
+     * ```
+     *
+     * <a id="pourquoi-transitoire"></a>
+     * ## TRANSITOIRE, et donc AUCUN schéma ne monte pour elle
+     *
+     * Elle n'est ni sérialisée ni relue : c'est la stance de la file d'événements
+     * ({@see \App\Plugin\Riftbound\Game\Boardgame} `#transitoire`), et elle tient parce que son
+     * unique lecteur vit **dans la même résolution** que son unique écrivain. « *Banish a unit, then
+     * its owner plays it to the same location* » (`Temporal Breach`, ven-066-166) écrit deux rangs
+     * consécutifs qu'aucune question ne sépare — la 340.1 exécute une résolution « *in their
+     * entirety* », et la case étant DÉRIVÉE, aucun arrêt ne s'ouvre entre les deux. Un snapshot ne
+     * peut donc jamais être écrit alors que quelqu'un l'attend.
+     *
+     * **Elle n'est PAS une couche de la 477 et n'entre dans aucune somme** : c'est un souvenir de
+     * position, pas une caractéristique — et elle ne survit pas à une seconde sortie de Board, le
+     * seul écrivain la reposant à chaque fois.
+     */
+    private ?string $boardLocationBeforeLeaving = null;
+
     public function __construct(
         public readonly string $instanceId,
         public readonly string $cardId,
@@ -389,6 +415,24 @@ final class CardInstance implements \JsonSerializable
         }
 
         $this->zone = $zone;
+    }
+
+    /**
+     * **446.1 — noter la case avant de quitter le Board** (`#la-case-davant`).
+     *
+     * Appelée par la seule Game Action dont un pas ULTÉRIEUR relise la position
+     * ({@see \App\Plugin\Riftbound\Game\Action\Banish::toBanishment()}) ; un `null` efface le
+     * souvenir plutôt que de le laisser mentir.
+     */
+    public function rememberBoardLocation(?string $location): void
+    {
+        $this->boardLocationBeforeLeaving = $location;
+    }
+
+    /** 446.1 — la case d'avant, ou `null` quand rien ne l'a notée (`#la-case-davant`). */
+    public function boardLocationBeforeLeaving(): ?string
+    {
+        return $this->boardLocationBeforeLeaving;
     }
 
     public function isExhausted(): bool

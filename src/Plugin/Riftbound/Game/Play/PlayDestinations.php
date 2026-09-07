@@ -7,6 +7,7 @@ namespace App\Plugin\Riftbound\Game\Play;
 use App\Plugin\Riftbound\Game\Boardgame;
 use App\Plugin\Riftbound\Game\CardInstance;
 use App\Plugin\Riftbound\Game\Layers\PrintedCharacteristics;
+use App\Plugin\Riftbound\Game\ZoneId;
 
 /**
  * **355.2.a — où une carte jouée PAR UN EFFET peut entrer**, et de quelle sorte de Chain Item il
@@ -68,6 +69,8 @@ final readonly class PlayDestinations
     public function forCard(Boardgame $game, int $seatIndex, CardInstance $card, LimitedPlay $play): array
     {
         $types = $this->printed->cardTypesOf($card);
+        $wantsBase = $play->destination === LimitedPlayDestination::Anywhere
+            || $play->destination === LimitedPlayDestination::ControllerBase;
 
         if (!in_array(self::UNIT, $types, true)) {
             // 359.2.d — un Gear non-Unit entre à la Base et nulle part ailleurs, donc il n'y a
@@ -78,12 +81,24 @@ final readonly class PlayDestinations
                 return [];
             }
 
-            return $play->friendlyBattlefieldOnly ? [] : [PlayLocation::base()];
+            return $wantsBase ? [PlayLocation::base()] : [];
+        }
+
+        // 446.1 — « *to the same location* » : une seule case, celle d'avant le Banish, et rien à
+        // demander (`#la-case-davant`). Elle est vérifiée contre la 355.2.a plutôt que servie
+        // telle quelle — le moteur offre MOINS que la carte, jamais plus (`#loffre-est-bornee`).
+        if ($play->destination === LimitedPlayDestination::BoundOrigin) {
+            return $this->sameLocationAsBefore($game, $seatIndex, $card);
+        }
+
+        // 141.1 — « *play it to base* » : la Base du contrôleur, une case et aucune question.
+        if ($play->destination === LimitedPlayDestination::ControllerBase) {
+            return [PlayLocation::base()];
         }
 
         // 355.2.a — la Base du contrôleur, sauf quand l'instruction la retire (« *to a battlefield
-        // you control* »).
-        $locations = $play->friendlyBattlefieldOnly ? [] : [PlayLocation::base()];
+        // you control* », « *to any battlefield* » — `LimitedPlayDestination` `#lecart-de-any-battlefield`).
+        $locations = $wantsBase ? [PlayLocation::base()] : [];
 
         foreach ($game->battlefields() as $index => $battlefield) {
             // 355.2.a — « *a Battlefield the controller CONTROLS* ». Le contrôle et rien d'autre :
@@ -94,6 +109,50 @@ final readonly class PlayDestinations
         }
 
         return $locations;
+    }
+
+    /**
+     * <a id="loffre-est-bornee"></a>
+     * **446.1 / 355.2.a — la case d'avant, SI la 355.2.a la laisse entrer.**
+     *
+     * Le souvenir vient de {@see \App\Plugin\Riftbound\Game\Action\Banish} et dit où l'unité
+     * était ; ce que la 355.2.a autorise dit où elle peut ENTRER, et les deux peuvent différer —
+     * une unité bannie d'un Battlefield que son propriétaire ne contrôle pas n'y rentrerait pas.
+     * `[]` fait alors ce que la 419.3.c écrit, « *nothing happens and resolution continues* » : le
+     * moteur offre moins que la carte plutôt qu'une case que la règle refuse.
+     *
+     * **`null` est un aveu et non une Base par défaut** : la carte n'était sur aucune Location du
+     * Board quand elle est partie, donc « la même » ne désigne rien.
+     *
+     * @return list<PlayLocation>
+     */
+    private function sameLocationAsBefore(Boardgame $game, int $seatIndex, CardInstance $card): array
+    {
+        $before = $card->boardLocationBeforeLeaving();
+
+        if ($before === null) {
+            return [];
+        }
+
+        // `Boardgame::locationOf()` écrit `base:{siège}` ou `battlefield:{index}` — le premier
+        // porte un SIÈGE là où `PlayLocation` n'en porte aucun (141.1, chaque joueur a sa Base),
+        // donc les deux vocabulaires ne se confondent pas et la conversion est explicite.
+        [$kind, $suffix] = array_pad(explode(':', $before, 2), 2, null);
+
+        if ($kind === ZoneId::Base->value) {
+            // 141.1 — le propriétaire rejoue à la SIENNE : « la même Location » ne peut pas
+            // vouloir dire la Base d'en face, où la 355.2.a n'autorise rien.
+            return [PlayLocation::base()];
+        }
+
+        $index = $kind === ZoneId::Battlefield->value && $suffix !== null && ctype_digit($suffix)
+            ? (int) $suffix
+            : null;
+        $battlefield = $index === null ? null : ($game->battlefields()[$index] ?? null);
+
+        return $battlefield !== null && $battlefield->controllerIndex() === $seatIndex
+            ? [PlayLocation::battlefield($index)]
+            : [];
     }
 
     /**

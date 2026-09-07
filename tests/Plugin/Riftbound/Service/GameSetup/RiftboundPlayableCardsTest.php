@@ -846,7 +846,19 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         'ogn-095-298',
         'ogn-096-298',
         'ogn-097-298',
-        'ogn-098-298', 'ogn-100-298', 'ogn-103-298', 'ogn-114-298',
+        // **427 + 419.3 (task-94)** — DEUX des quatre « *Banish X, then play it, ignoring its
+        // cost* » : elles CIBLENT l'unité qu'elles bannissent (355.8), donc elles n'entrent que
+        // dans cette liste-ci. La quatrième origine (le Bannissement) n'y est pour rien — c'est le
+        // pas LIÉ qui l'ouvre, jamais l'offre (`LimitedPlay` `#la-quatrieme-origine`).
+        //
+        // **Les DEUX autres compilent et n'entrent nulle part ici, chacune pour un motif de
+        // BALAYAGE** — `#faux-balayage` en donne les deux formes : `Thrill of the Hunt`
+        // (unl-184-219) demande un Power Fury/Body quand ce balayage n'a que des runes Mind
+        // (164.2.b), et `Arcane Shift` (sfd-200-221) un Power Mind/Chaos **plus** une unité
+        // ENNEMIE à un Battlefield pour ses 3 dégâts (355.9.b), là où le plateau n'en pose qu'une
+        // amie. Une carte qui entre dans la couverture sans entrer ici est exactement ce que
+        // `#deux-listes` mesure.
+        'ogn-098-298', 'ogn-100-298', 'ogn-102-298', 'ogn-103-298', 'ogn-114-298',
         'ogn-116-298',
         'ogn-117-298',
         'ogn-117a-298',
@@ -890,7 +902,7 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         'unl-161-219', 'unl-162-219', 'unl-220-219', 'unl-222-219', 'unl-223-219', 'unl-224-219', 'unl-225-219',
         'ven-011-166', 'ven-014-166', 'ven-016-166', 'ven-019-166', 'ven-019a-166', 'ven-026-166', 'ven-027-166',
         'ven-028-166', 'ven-030-166', 'ven-043-166', 'ven-047-166', 'ven-048-166', 'ven-049-166', 'ven-052-166', 'ven-056-166',
-        'ven-057-166', 'ven-058-166', 'ven-064-166', 'ven-071-166', 'ven-073-166', 'ven-081-166', 'ven-084-166',
+        'ven-057-166', 'ven-058-166', 'ven-064-166', 'ven-066-166', 'ven-071-166', 'ven-073-166', 'ven-081-166', 'ven-084-166',
         'ven-084a-166', 'ven-092-166', 'ven-092a-166', 'ven-093-166', 'ven-094-166', 'ven-118-166', 'ven-122-166', 'ven-123-166', 'ven-128-166',
         'ven-174-166', 'ven-176-166', 'ven-177-166', 'ven-sp1-006',
         'ven-sp3-006',
@@ -948,6 +960,10 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         // qui CIBLENT (355.8), donc ils demandent une unité sur le plateau.
         'ogn-093-298',
         'ogn-095-298',
+        // **427 + 419.3 (task-94)** — `Portal Rescue` : « *Banish a friendly unit, then play it to
+        // base, ignoring its cost* ». Elle CIBLE l'unité qu'elle bannit, donc elle n'entre que
+        // dans la seconde liste.
+        'ogn-102-298',
         'ogn-168-298',
         'ogs-003-024',   // Incinerate — `deal_damage`
         'ogs-022-024',   // Final Spark — `deal_damage`
@@ -968,6 +984,11 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         // exactement l'écart que `#deux-listes` décrit, sur une carte de plus.
         'unl-095-219',   // Grim Resolve — `combat_won`, lié à la cible (359.3.e.14)
         'ven-052-166',   // Mesmerize — `choice` : `return` OU `modifier` -2, task-58
+        // **427 + 419.3 (task-94)** — `Temporal Breach` : « *Banish a unit, then its owner plays it
+        // to the same location, ignoring its cost* ». La seule des quatre dont le siège qui JOUE
+        // puisse être l'adversaire (411.1), et la seule des deux entrantes qui soit dans une liste
+        // du corpus (`Teemo Turbo Tempo`, `Kai'Sa`).
+        'ven-066-166',
         'ven-081-166',
         // 820 (task-82 T2) — les QUATRE sorts à `[Repeat]` qui ciblent (`sfd-003-221`,
         // `sfd-034-221`, `sfd-066-221`, `unl-009-219`). Leur mot-clef ne les faisait pas refuser
