@@ -129,7 +129,7 @@ final readonly class RiftboundTargetChoice
      * masquage, jamais cette classe : la liste servie au siège attendu est la même dans les deux
      * cas, et l'offre que `POST /action` vérifie aussi.
      *
-     * @return array{item: ChainItem, stepIndex: int, private: bool, actions: list<array{id: string, type: string, rule: string, stepIndex: int, instanceId: string, cardId: string, name: string, location: string}>}|null
+     * @return array{item: ChainItem, stepIndex: int, private: bool, actions: list<array{id: string, type: string, rule: string, stepIndex: int, instanceId: string, cardId: string|null, name: string|null, location: string|null, seatIndex: int|null}>}|null
      */
     public function outstanding(Boardgame $board, ?DeflectBudget $budget = null): ?array
     {

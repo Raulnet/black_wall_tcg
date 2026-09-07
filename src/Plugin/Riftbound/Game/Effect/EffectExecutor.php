@@ -404,7 +404,11 @@ final readonly class EffectExecutor
             return;
         }
 
-        $this->apply($game, $seatIndex, $step, $chosen, $sourceInstanceId);
+        // 411.1 — le siège RESPONSABLE de la Game Action, qui n'est pas toujours le contrôleur de
+        // la résolution ({@see EffectStep} `#qui-accomplit`). Résolu ici, une fois, et passé à la
+        // place du contrôleur aux quatre effets que la 411.1 laisse accomplir par un autre —
+        // partout ailleurs les deux sont le même nombre.
+        $this->apply($game, $step->actingSeat($seatIndex, $targets), $step, $chosen, $sourceInstanceId);
     }
 
     /**
@@ -546,10 +550,9 @@ final readonly class EffectExecutor
             ExecutableEffect::Channel => $this->channel->fromRuneDeck($game->player($seatIndex), (int) $step->amount),
 
             // 440 — les N cartes du dessus du Main Deck partent au Trash, Burn Out compris
-            // (440.4). Le siège est celui du CONTRÔLEUR de l'item qui résout (411), la stance de
-            // `draw` et de `gain_point` : « *When **you** play me, [Burn 2]* » ne nomme personne
-            // d'autre. Un joueur DÉSIGNÉ (« *They [Burn 1]* », `Blade Twirler`) n'a aucun
-            // énumérateur et la carte est refusée au-dessus (`Burn` `#qui-brule`).
+            // (440.4). Le siège est celui qui ACCOMPLIT l'action (411.1) : le contrôleur pour
+            // « *When **you** play me, [Burn 2]* », le joueur DÉSIGNÉ pour « *They [Burn 1]* »
+            // (`Blade Twirler`) — `perform()` a résolu lequel ({@see EffectStep} `#qui-accomplit`).
             ExecutableEffect::Burn => $this->burn($game, $seatIndex, $step),
 
             // 730.1 — « *increase the value of XP marked on the Player* ». Le siège est celui du
@@ -560,7 +563,8 @@ final readonly class EffectExecutor
             // 194.1.c — « *Spells, Triggered Abilities and Activated Abilities that instruct them
             // to gain one or more points* ». Le siège est celui du CONTRÔLEUR de l'item qui résout,
             // ce que le compilateur a vérifié sur le champ `source` du nœud
-            // (`RiftboundEffectCompiler` `#qui-gagne-le-point`). La victoire, elle, reste constatée
+            // (`RiftboundEffectCompiler` `#qui-gagne-le-point`) — ou le joueur DÉSIGNÉ quand la
+            // carte en nomme un (411.1, « *choose an opponent. **They** score 1 point* »). La victoire, elle, reste constatée
             // par la 194.2 (« *in a cleanup* ») et par elle seule : ce pas ne finit aucune partie,
             // et il n'appelle rien de la 318 — la même frontière que la 321, qu'un test tient sur
             // le fichier lui-même.

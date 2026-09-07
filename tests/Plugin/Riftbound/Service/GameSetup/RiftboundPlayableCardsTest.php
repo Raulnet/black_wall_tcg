@@ -712,9 +712,18 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         'unl-061-219', 'unl-062-219', 'unl-065-219', 'unl-067-219', 'unl-068-219', 'unl-069-219', 'unl-075-219',
         'unl-084-219', 'unl-085-219', 'unl-091-219', 'unl-092-219', 'unl-093-219', 'unl-094-219', 'unl-096-219',
         'unl-097-219', 'unl-098-219', 'unl-099-219', 'unl-100-219', 'unl-102-219', 'unl-109-219', 'unl-111-219',
-        'unl-113-219', 'unl-113a-219', 'unl-116-219', 'unl-116a-219', 'unl-123-219', 'unl-126-219', 'unl-127-219',
-        'unl-129-219', 'unl-136-219', 'unl-153-219', 'unl-158-219', 'unl-161-219', 'unl-162-219', 'unl-220-219',
-        'unl-222-219', 'unl-223-219', 'unl-224-219', 'unl-225-219', 'ven-011-166', 'ven-014-166', 'ven-016-166',
+        'unl-113-219', 'unl-113a-219', 'unl-116-219', 'unl-116a-219',
+        // 355.9.a (task-97) — trois cartes qui DÉSIGNENT UN JOUEUR : « *choose a player. They
+        // discard 1* » (`Bewitching Spirit`), « *choose a player. They [Burn 1]* » (`Blade
+        // Twirler`) et « *choose an opponent. They play a … token* » (`Walking Roost`). Elles
+        // entrent dans les DEUX listes : un joueur n'est pas un objet du Board, donc aucune unité
+        // n'a besoin d'y être pour qu'un choix légal existe.
+        'unl-121-219',
+        'unl-123-219', 'unl-126-219', 'unl-127-219', 'unl-129-219', 'unl-130-219',
+        'unl-136-219', 'unl-153-219', 'unl-158-219', 'unl-161-219', 'unl-162-219', 'unl-220-219',
+        'unl-222-219', 'unl-223-219', 'unl-224-219', 'unl-225-219',
+        'ven-002-166',
+        'ven-011-166', 'ven-014-166', 'ven-016-166',
         'ven-019-166', 'ven-019a-166', 'ven-026-166', 'ven-027-166', 'ven-028-166', 'ven-030-166', 'ven-043-166',
         'ven-047-166', 'ven-048-166', 'ven-049-166', 'ven-056-166', 'ven-057-166', 'ven-058-166', 'ven-064-166',
         'ven-071-166', 'ven-073-166', 'ven-084-166', 'ven-084a-166', 'ven-092-166', 'ven-092a-166', 'ven-093-166',
@@ -866,8 +875,13 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         'unl-069-219', 'unl-075-219', 'unl-084-219', 'unl-085-219', 'unl-091-219', 'unl-092-219', 'unl-093-219',
         'unl-094-219', 'unl-095-219', 'unl-096-219', 'unl-097-219', 'unl-098-219', 'unl-099-219', 'unl-100-219',
         'unl-102-219', 'unl-109-219', 'unl-111-219', 'unl-113-219', 'unl-113a-219', 'unl-116-219', 'unl-116a-219',
-        'unl-123-219', 'unl-126-219', 'unl-127-219', 'unl-129-219', 'unl-136-219', 'unl-153-219', 'unl-158-219',
+        // 355.9.a (task-97) — voir la liste d'au-dessus : une cible de JOUEUR n'a pas d'occupant
+        // sur le Board, donc ces trois-là entrent des deux côtés et l'écart ne bouge pas.
+        'unl-121-219',
+        'unl-123-219', 'unl-126-219', 'unl-127-219', 'unl-129-219', 'unl-130-219',
+        'unl-136-219', 'unl-153-219', 'unl-158-219',
         'unl-161-219', 'unl-162-219', 'unl-220-219', 'unl-222-219', 'unl-223-219', 'unl-224-219', 'unl-225-219',
+        'ven-002-166',
         'ven-011-166', 'ven-014-166', 'ven-016-166', 'ven-019-166', 'ven-019a-166', 'ven-026-166', 'ven-027-166',
         'ven-028-166', 'ven-030-166', 'ven-043-166', 'ven-047-166', 'ven-048-166', 'ven-049-166', 'ven-052-166',
         'ven-056-166', 'ven-057-166', 'ven-058-166', 'ven-064-166', 'ven-066-166', 'ven-071-166', 'ven-073-166',
@@ -1831,7 +1845,7 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
             'targeting_effect:optional:move' => 3,
             'targeting_effect:optional:ready' => 2,
             'targeting_effect:optional:return' => 2,
-            'targeting_effect:optional:sequence' => 1,
+            'targeting_effect:optional:sequence' => 2,
             // **−2 le 2026-09-06 (task-83 T2)** : les deux destinations DÉRIVÉES que la task-73
             // avait nommées non écrites compilent — « *to here* » (359.3.f.1, la Location de la
             // source) et « *to base* » sur une cible AMIE (740.1.a) —, donc `Blitzcrank` et
@@ -1871,7 +1885,7 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         // couche entre dans ce compte au lieu d'en sortir, et c'est exactement ce que le docblock
         // annonçait : « un handler qui fait tomber une carte plus profond » demande de RELIRE ce
         // tableau, pas de le corriger.
-        self::assertSame(45, $counted, 'la somme est CLOSE : 41 après la task-94, 45 depuis que la Condition composée (383.2.a) fait descendre Ivern et Ornn d\'une couche (task-95)');
+        self::assertSame(46, $counted, 'la somme est CLOSE : 41 après la task-94, 45 depuis que la Condition composée (383.2.a) fait descendre Ivern et Ornn d\'une couche (task-95), 46 depuis que le `choose` d\'un JOUEUR compile et fait descendre Kharox d\'une couche (task-97)');
     }
 
     /**

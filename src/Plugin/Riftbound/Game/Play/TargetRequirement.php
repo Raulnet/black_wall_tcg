@@ -132,6 +132,11 @@ final readonly class TargetRequirement
      * @param TargetCostBound|null $costBound 355.9 — le coût IMPRIMÉ que la clause plafonne
      *                                        ({@see TargetCostBound}). `null` veut dire « la clause
      *                                        ne plafonne rien », la stance de `tag` et de `state`
+     * @param TargetPlayerRole|null $playerRole 355.9.a — la contrainte ne décrit pas un objet mais
+     *                                          un JOUEUR ({@see TargetPlayerRole}, `#le-huitieme`).
+     *                                          C'est le seul champ EXCLUSIF de cette classe : posé,
+     *                                          `cardTypeIds` est vide et tous les autres critères
+     *                                          sont nuls, ce que le constructeur vérifie
      */
     public function __construct(
         public array $cardTypeIds,
@@ -143,7 +148,23 @@ final readonly class TargetRequirement
         public ?TargetState $state = null,
         public ?TargetZone $zone = null,
         public ?TargetCostBound $costBound = null,
+        public ?TargetPlayerRole $playerRole = null,
     ) {
+        if ($playerRole !== null) {
+            // 355.9.a range les cibles en familles, et « *a player* » n'est pas « *a permanent … on
+            // the board* » : un joueur n'a ni classification, ni Location, ni tag, ni état, ni coût
+            // imprimé, donc un critère d'objet posé à côté ne décrirait aucune population. La garde
+            // est ici plutôt que dans l'appelant pour la raison qui met déjà celle d'`onChain` ici :
+            // c'est un invariant de l'objet, pas une politique du compilateur.
+            if ($cardTypeIds !== [] || $controller !== null || $atBattlefield || $atSourceLocation
+                || $tag !== null || $onChain || $state !== null || $zone !== null || $costBound !== null
+            ) {
+                throw new \LogicException('Rule 355.9.a: a player target carries no object criterion.');
+            }
+
+            return;
+        }
+
         if ($onChain && $zone !== null) {
             // 355.9.a range les cibles en familles et une candidate n'appartient qu'à une :
             // « *a spell or ability on the Chain* » et « *a card in a zone other than the Board* »
@@ -156,6 +177,20 @@ final readonly class TargetRequirement
             // serait jamais jouable — un refus de compilation est la réponse, pas un objet vide.
             throw new \LogicException('Rule 355.9.a: a target requirement must name at least one card type.');
         }
+    }
+
+    /**
+     * <a id="le-huitieme"></a>
+     * **355.9.a** — cette contrainte décrit-elle un JOUEUR plutôt qu'un objet ?
+     *
+     * Le HUITIÈME champ, et le seul qui ne filtre ni ne déplace un balayage : il en **remplace** la
+     * population entière. `onChain` et `zone` disent où chercher une carte ; celui-ci dit qu'on ne
+     * cherche aucune carte — les candidates sont les SIÈGES de la partie, que rien du Board ne
+     * décrit. C'est aussi pourquoi il est exclusif : voir le constructeur.
+     */
+    public function isPlayer(): bool
+    {
+        return $this->playerRole !== null;
     }
 
     /** Cette classification est-elle l'une de celles que la clause accepte ? */
@@ -217,7 +252,7 @@ final readonly class TargetRequirement
     /**
      * Ce que la contrainte demande, dans une forme qu'un journal et un écran peuvent lire.
      *
-     * @return array{cardTypeIds: list<string>, controller: string|null, atBattlefield: bool, atSourceLocation: bool, tag: string|null, onChain: bool, state: string|null, zone: string|null, costBound: array{maxEnergy: int|null, maxPower: int|null}|null}
+     * @return array{cardTypeIds: list<string>, controller: string|null, atBattlefield: bool, atSourceLocation: bool, tag: string|null, onChain: bool, state: string|null, zone: string|null, costBound: array{maxEnergy: int|null, maxPower: int|null}|null, playerRole: string|null}
      */
     public function describe(): array
     {
@@ -231,6 +266,7 @@ final readonly class TargetRequirement
             'state' => $this->state?->value,
             'zone' => $this->zone?->value,
             'costBound' => $this->costBound?->describe(),
+            'playerRole' => $this->playerRole?->value,
         ];
     }
 }

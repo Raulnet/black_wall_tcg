@@ -786,7 +786,15 @@ final readonly class RiftboundSessionProjection implements GameSessionPlayInterf
      * rend la carte injouable quand il n'y en a aucune (`RiftboundTargetChoice` `#une-reponse`,
      * `#aucune`). Une question à réponse unique n'atteint jamais l'écran.
      *
-     * @return array{stepIndex: int, source: array{instanceId: string|null, cardId: string, name: string|null}, candidates: list<array{instanceId: string, cardId: string, name: string, location: string}>}
+     * <a id="troisieme-forme"></a>
+     * **Une TROISIÈME forme depuis la task-97, et elle ne désigne aucune carte** : la 355.9.a fait
+     * d'un JOUEUR une cible légale, donc `candidates` cède la place à `players[{index}]` — un rang
+     * de siège et rien d'autre, aucun nom fabriqué. Les deux clefs sont **exclusives** : une
+     * contrainte décrit un objet ou un joueur ({@see \App\Plugin\Riftbound\Game\Play\TargetRequirement}
+     * `#le-huitieme`), donc l'écran lit celle qui est là. Rien n'y est masqué — la 328 fait des
+     * choix de la Chain de l'Information Publique.
+     *
+     * @return array{stepIndex: int, source: array{instanceId: string|null, cardId: string, name: string|null}, candidates?: list<array{instanceId: string, cardId: string, name: string, location: string}>, players?: list<array{index: int}>}
      */
     private function targetDetail(Boardgame $board): array
     {
@@ -802,15 +810,11 @@ final readonly class RiftboundSessionProjection implements GameSessionPlayInterf
         // recette porte le `cardId` et c'est tout ce qui est vrai (`RiftboundCardLocator`
         // `#la-source-dune-retardee`, où le même aveu est écrit pour `chain.items[].source`).
         if ($instanceId === null) {
-            return [
-                'stepIndex' => $detail['stepIndex'],
-                'source' => [
-                    'instanceId' => null,
-                    'cardId' => (string) $detail['sourceCardId'],
-                    'name' => null,
-                ],
-                'candidates' => $detail['candidates'],
-            ];
+            return $this->targetDetailOf($detail, [
+                'instanceId' => null,
+                'cardId' => (string) $detail['sourceCardId'],
+                'name' => null,
+            ]);
         }
         // 328 — le carton d'une carte jouée attend dans la zone de la Chain.
         //
@@ -834,18 +838,35 @@ final readonly class RiftboundSessionProjection implements GameSessionPlayInterf
 
         $described = $this->hands->describe([$card])[0];
 
-        return [
-            'stepIndex' => $detail['stepIndex'],
-            // Trois clefs et pas la carte entière : l'écran DIT qui demande (« *Final Spark* vise »),
-            // il ne la redessine pas — `projection.chain` la sert déjà décrite, avec son coût et
-            // son illustration, et deux descriptions du même carton seraient deux vérités.
-            'source' => [
-                'instanceId' => (string) $described['instanceId'],
-                'cardId' => (string) $described['cardId'],
-                'name' => (string) $described['name'],
-            ],
-            'candidates' => $detail['candidates'],
-        ];
+        // Trois clefs et pas la carte entière : l'écran DIT qui demande (« *Final Spark* vise »),
+        // il ne la redessine pas — `projection.chain` la sert déjà décrite, avec son coût et
+        // son illustration, et deux descriptions du même carton seraient deux vérités.
+        return $this->targetDetailOf($detail, [
+            'instanceId' => (string) $described['instanceId'],
+            'cardId' => (string) $described['cardId'],
+            'name' => (string) $described['name'],
+        ]);
+    }
+
+    /**
+     * **355.9.a — `candidates` ou `players`, jamais les deux** (`#troisieme-forme`).
+     *
+     * L'absence est la réponse : une clef vide se lirait « on a regardé et il n'y a personne », qui
+     * est le contraire de « la question ne porte pas là-dessus ».
+     *
+     * @param array{stepIndex: int, sourceInstanceId: string|null, sourceCardId: string|null, private: bool, candidates: list<array{instanceId: string, cardId: string, name: string, location: string}>, players: list<array{index: int}>} $detail
+     *
+     * @param array{instanceId: string|null, cardId: string, name: string|null} $source
+     *
+     * @return array{stepIndex: int, source: array{instanceId: string|null, cardId: string, name: string|null}, candidates?: list<array{instanceId: string, cardId: string, name: string, location: string}>, players?: list<array{index: int}>}
+     */
+    private function targetDetailOf(array $detail, array $source): array
+    {
+        if ($detail['players'] !== []) {
+            return ['stepIndex' => $detail['stepIndex'], 'source' => $source, 'players' => $detail['players']];
+        }
+
+        return ['stepIndex' => $detail['stepIndex'], 'source' => $source, 'candidates' => $detail['candidates']];
     }
 
     /**

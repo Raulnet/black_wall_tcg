@@ -13,6 +13,7 @@ use App\Plugin\Riftbound\Game\Layers\PassivePermission;
 use App\Plugin\Riftbound\Game\Layers\PermissionRestrictions;
 use App\Plugin\Riftbound\Game\Layers\PrintedCharacteristics;
 use App\Plugin\Riftbound\Game\Play\DeflectBudget;
+use App\Plugin\Riftbound\Game\Play\PlayerTarget;
 use App\Plugin\Riftbound\Game\Play\TargetRequirement;
 use App\Plugin\Riftbound\Game\Play\TargetZone;
 use App\Plugin\Riftbound\Game\ZoneId;
@@ -196,6 +197,12 @@ final readonly class RiftboundTargetView implements AffectedObjects
         ?DeflectBudget $budget = null,
         int $committed = 0,
     ): array {
+        // 355.9.a — une cible de JOUEUR n'a aucune candidate du Board : ce que la contrainte
+        // remplace n'est pas un filtre mais la population entière (`#les-sieges`).
+        if ($requirement->isPlayer()) {
+            return $this->seats($board, $chooserIndex, $requirement);
+        }
+
         return $this->admitted(
             $this->collect($board, $requirement, $sourceInstanceId, $chooserIndex),
             $chooserIndex,
@@ -204,6 +211,57 @@ final readonly class RiftboundTargetView implements AffectedObjects
             $budget,
             $committed,
         );
+    }
+
+    /**
+     * <a id="les-sieges"></a>
+     * **355.9.a — les JOUEURS qu'une cible de joueur admet**, dans la forme d'une candidate.
+     *
+     * ```
+     * 355.9.a.  … It is a permanent or rune on the board, a spell or ability on the chain, A PLAYER
+     *           or zone…
+     * 740.2.a.  An opponent is any player that is not you or your teammate.
+     * ```
+     *
+     * **Trois `null` ENSEMBLE, et c'est un aveu et non un manque** : un joueur n'a ni carte, ni nom
+     * de corpus, ni Location, donc `cardId`, `name` et `location` valent `null` tous les trois — la
+     * forme exacte que `chain.items[].source` sert déjà pour une capacité retardée (392). Y recopier
+     * « Joueur 2 » fabriquerait une étiquette que le moteur invente, ce que
+     * `.agent/plateau.md` refuse pour la Base d'un `location:`.
+     *
+     * **`instanceId` porte `player:{siège}`**, ce qui est ce que la 355.15 figera dans les `choices`
+     * de l'item : un identifiant d'instance ne peut pas valoir un entier nu (les deux se lisent au
+     * même endroit), et le préfixe est ce qui les sépare sans une seconde clef.
+     *
+     * **L'ordre met l'ADVERSAIRE en tête**, et c'est un aveu assumé : la politique CPU du genre
+     * `target` prend la première offerte (`FirstLegalTargetPolicy`), donc un « *choose a player* »
+     * joué par un siège CPU vise l'autre — ce qu'un joueur ferait, mais que rien n'a mesuré.
+     *
+     * @return list<array<string, mixed>>
+     */
+    private function seats(Boardgame $board, int $chooserIndex, TargetRequirement $requirement): array
+    {
+        $role = $requirement->playerRole;
+        $seats = [];
+
+        foreach ($board->players() as $seatIndex => $player) {
+            if ($role !== null && !$role->admits($seatIndex, $chooserIndex)) {
+                continue;
+            }
+
+            $seats[$seatIndex] = [
+                'instanceId' => PlayerTarget::of($seatIndex),
+                'cardId' => null,
+                'name' => null,
+                'location' => null,
+                'seatIndex' => $seatIndex,
+            ];
+        }
+
+        // 740.2.a — l'adversaire d'abord, voir ci-dessus.
+        uksort($seats, static fn (int $a, int $b): int => ($a === $chooserIndex ? 1 : 0) <=> ($b === $chooserIndex ? 1 : 0));
+
+        return array_values($seats);
     }
 
     /**

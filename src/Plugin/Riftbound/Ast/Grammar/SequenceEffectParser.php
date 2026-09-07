@@ -271,8 +271,14 @@ final class SequenceEffectParser
                 $match = $targetParser->parse($targetWords);
                 $target = $match['target'] ?? ['bindingId' => null, 'determiner' => 'a', 'quantity' => null, 'filter' => (object) [], 'zone' => null];
                 $target['bindingId'] = $bindingId;
-                if ($this->choosesAPlayer($targetWords)) {
+                $playerRole = $this->playerRoleChosen($targetWords);
+                if ($playerRole !== null) {
                     $playerChooseBindingIds[] = $bindingId;
+                    // 355.9.a — schema 2.160. The role is WRITTEN on the node rather than left to
+                    // be guessed from the empty filter: "a player" and "an opponent" produced the
+                    // same TargetNode byte for byte, and reading the first for the second lets the
+                    // controller choose himself.
+                    $target['playerRole'] = $playerRole;
                 }
                 $steps[] = ['kind' => 'choose', 'target' => $target];
 
@@ -2466,32 +2472,37 @@ final class SequenceEffectParser
     }
 
     /**
-     * Words naming a player rather than a game object.
+     * **355.9.a** — WHICH player this Choose sentence picks, in the closed vocabulary of schema
+     * 2.160, or `null` when it picks a Game Object.
      *
-     * "an opponent" and "a player" are the only two forms the corpus uses in a Choose
-     * sentence; "each player"/"all opponents" are fixed roles that never mint a binding.
+     * The two nouns are not synonyms and the difference is a rule: "an opponent" excludes the
+     * controller, "a player" does not (740.2.a). They leave `TargetPhraseParser` with the same
+     * empty filter, so the distinction cannot be recovered downstream — it has to be recorded
+     * here, where the words are still in hand.
      *
-     * @var list<string>
-     */
-    private const PLAYER_NOUNS = ['opponent', 'player'];
-
-    /**
-     * Does this Choose sentence's target phrase pick a PLAYER?
-     *
-     * Deliberately a whole-phrase test, not a substring one: "choose a unit THEY control"
-     * and "choose a card from THEIR hand" both mention a player without choosing one, and
-     * treating them as player choices would hand every later "it" to the wrong antecedent.
+     * Deliberately a WHOLE-PHRASE test and not a substring one: "choose a unit THEY control" and
+     * "choose a card from THEIR hand" both mention a player without choosing one, and reading them
+     * as player choices would hand every later "it" to the wrong antecedent. "each player" /
+     * "all opponents" are fixed roles that never mint a binding and never reach here.
      *
      * @param list<string> $targetWords canonical words after the leading "choose"
      */
-    private function choosesAPlayer(array $targetWords): bool
+    private function playerRoleChosen(array $targetWords): ?string
     {
         $words = array_values(array_filter(
             $targetWords,
             static fn (string $w): bool => !in_array($w, ['a', 'an', 'the'], true),
         ));
 
-        return count($words) === 1 && in_array($words[0], self::PLAYER_NOUNS, true);
+        if (count($words) !== 1) {
+            return null;
+        }
+
+        return match ($words[0]) {
+            'opponent' => 'opponent',
+            'player' => 'any',
+            default => null,
+        };
     }
 
     /**

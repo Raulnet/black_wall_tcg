@@ -875,7 +875,7 @@ final readonly class RiftboundPlayCardAction
      * Rend `[]` quand aucune cible n'est attendue, ce qui est la réponse et non un manque : c'est
      * elle que la projection lit pour savoir si l'attente est `target` ou `pay`.
      *
-     * @return list<array{id: string, type: string, rule: string, stepIndex: int, instanceId: string, cardId: string, name: string, location: string}>
+     * @return list<array{id: string, type: string, rule: string, stepIndex: int, instanceId: string, cardId: string|null, name: string|null, location: string|null, seatIndex: int|null}>
      */
     public function pendingTargets(Boardgame $board): array
     {
@@ -917,7 +917,13 @@ final readonly class RiftboundPlayCardAction
      * dont le `detail` se taise devant un siège, et c'est la projection qui le décide
      * ({@see RiftboundTargetChoice} `#privee`).
      *
-     * @return array{stepIndex: int, sourceInstanceId: string|null, sourceCardId: string|null, private: bool, candidates: list<array{instanceId: string, cardId: string, name: string, location: string}>}|null
+     * <a id="detail-de-joueur"></a>
+     * **`players` est la TROISIÈME forme, et elle est EXCLUSIVE de `candidates`** (355.9.a) : une
+     * contrainte décrit un objet ou un joueur, jamais les deux ({@see TargetRequirement}
+     * `#le-huitieme`), donc l'une des deux listes est toujours vide et la projection sert celle qui
+     * ne l'est pas.
+     *
+     * @return array{stepIndex: int, sourceInstanceId: string|null, sourceCardId: string|null, private: bool, candidates: list<array{instanceId: string, cardId: string, name: string, location: string}>, players: list<array{index: int}>}|null
      */
     public function pendingTargetDetail(Boardgame $board): ?array
     {
@@ -935,6 +941,8 @@ final readonly class RiftboundPlayCardAction
             'sourceCardId' => $outstanding['item']->delayedAddress?->cardId,
             'private' => $outstanding['private'],
             'candidates' => $this->targetActions->candidatesOf($outstanding['actions']),
+            // 355.9.a — voir `#detail-de-joueur`.
+            'players' => $this->targetActions->playersOf($outstanding['actions']),
         ];
     }
 

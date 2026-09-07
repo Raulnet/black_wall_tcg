@@ -47,6 +47,7 @@ use App\Plugin\Riftbound\Game\Play\CardCost;
 use App\Plugin\Riftbound\Game\Play\PlayLocation;
 use App\Plugin\Riftbound\Game\Play\TargetController;
 use App\Plugin\Riftbound\Game\Play\TargetCostBound;
+use App\Plugin\Riftbound\Game\Play\TargetPlayerRole;
 use App\Plugin\Riftbound\Game\Play\TargetRequirement;
 use App\Plugin\Riftbound\Game\Play\TargetState;
 use App\Plugin\Riftbound\Game\Play\TargetTag;
@@ -6331,7 +6332,13 @@ final readonly class RiftboundEffectCompiler
         // `resource` ou `toZone` : un effet qui ne fait gagner aucun point ne le porte pas, et le
         // contrôle de représentabilité continue de le refuser pour tous les autres
         // (`#qui-gagne-le-point`).
+        // 411.1 — « *Choose a player. **They** [Burn 1]* » : le siège responsable de l'action est
+        // celui qu'un pas ANTÉRIEUR a désigné. Lu avant `assertGainedByController()`, qui refuserait
+        // sur `gain_point.source:target_binding` un `source` que celui-ci consomme.
+        $actorStep = $this->actingSeatStep($node, $bindings, $steps, $effectId, $effect);
+
         $scoresController = $effect === ExecutableEffect::GainPoint
+            && $actorStep === null
             && $this->assertGainedByController($node, $effectId);
 
         // 124.1 / 449 — `toZone` et `fromZone` sont CONSOMMÉS pour ces deux seuls effets, la même
@@ -6393,7 +6400,9 @@ final readonly class RiftboundEffectCompiler
 
             // 194.1.c — voir `#qui-gagne-le-point` : `assertGainedByController()` vient de le lire,
             // pour le seul effet dont le bénéficiaire ne soit pas déductible du pas.
-            if ($field === 'source' && $scoresController) {
+            // 411.1 — `actingSeatStep()` vient de lire le même champ quand il nomme un joueur
+            // DÉSIGNÉ ({@see ExecutableEffect} `#par-un-autre-siege`).
+            if ($field === 'source' && ($scoresController || $actorStep !== null)) {
                 continue;
             }
 
@@ -6437,6 +6446,9 @@ final readonly class RiftboundEffectCompiler
             // 359.3.f.1 — « *to here* » : le pas dit qu'il faudra RELIRE la Location de la source,
             // jamais laquelle ({@see EffectStep} `#la-destination-se-derive`).
             derivesLocationFromSource: $zones->toSourceLocation,
+            // 411.1 — le RANG du pas qui a désigné le joueur accomplissant l'action, `null` quand
+            // c'est le contrôleur ({@see EffectStep} `#qui-accomplit`).
+            actorStep: $actorStep,
             // 419.3.b — ce que l'instruction change au Process of Play, `null` partout ailleurs
             // ({@see EffectStep} `#le-play-est-un-pas-a-part`).
             play: $limitedPlay,
@@ -7423,6 +7435,14 @@ final readonly class RiftboundEffectCompiler
             );
         }
 
+        // 355.9.a — schema 2.160 : la contrainte ne décrit pas un objet mais un JOUEUR, donc rien
+        // de ce qui suit ne s'applique. Lu AVANT `targetTypes()`, qui refuserait sur
+        // `choose:filter:no_type` un nœud dont l'absence de type est la RÈGLE et non un trou.
+        $playerRole = $this->targetPlayerRole($target, $effectId, $each, $onChain, $zone);
+        if ($playerRole !== null) {
+            return new TargetRequirement([], playerRole: $playerRole);
+        }
+
         $types = $this->targetTypes($target, $effectId, $zone !== null);
         $controller = $this->targetController($target, $effectId);
         $atBattlefield = $this->targetIsAtABattlefield($target, $effectId);
@@ -7617,6 +7637,129 @@ final readonly class RiftboundEffectCompiler
         $conditions = is_array($filter['namedConditions'] ?? null) ? $filter['namedConditions'] : [];
 
         return in_array(self::TARGET_HERE, $conditions, true);
+    }
+
+    /**
+     * <a id="qui-accomplit-laction"></a>
+     * **411.1** — le rang du pas qui a DÉSIGNÉ le joueur accomplissant cette action, ou `null`.
+     *
+     * ```
+     * 411.1. Some Game Actions are performed by a player … The player that performs the Game Action
+     *        is responsible for it.
+     * ```
+     *
+     * La forme lue est `source: {role: target_binding, targetBindingId: X}` où X est la liaison
+     * d'une **désignation de joueur** (355.9.a). Les deux conditions comptent autant l'une que
+     * l'autre : une liaison qui désigne un OBJET n'est pas un acteur (« *deal damage equal to its
+     * Might* » écrit la même forme), et une liaison morte n'en est pas un non plus.
+     *
+     * **Ce qui voyage est le RANG et jamais le siège** : le joueur est un choix de partie que la
+     * 355.15 fige dans l'item, donc le pas ne peut porter que l'adresse de la question — la stance
+     * exacte de `boundToStep()`.
+     *
+     * **Un effet que ce moteur ne sait pas faire accomplir par un autre est refusé PAR SON NOM**
+     * ({@see ExecutableEffect} `#par-un-autre-siege`) : laisser passer ferait accomplir l'action
+     * par le contrôleur, c'est-à-dire par quelqu'un que la carte ne nomme pas.
+     *
+     * @param array<string, mixed> $node
+     * @param array<string, int>   $bindings
+     * @param list<EffectStep>     $steps
+     *
+     * @throws EffectNotCompilable
+     */
+    private function actingSeatStep(
+        array $node,
+        array $bindings,
+        array $steps,
+        string $effectId,
+        ExecutableEffect $effect,
+    ): ?int {
+        $binding = $this->referencedBinding($node['source'] ?? null, 'target_binding');
+
+        if ($binding === null) {
+            return null;
+        }
+
+        $rank = $bindings[$binding] ?? null;
+
+        if ($rank === null || !($steps[$rank]->requirement?->isPlayer() ?? false)) {
+            return null;
+        }
+
+        if (!$effect->performedByChosenSeat()) {
+            throw new EffectNotCompilable(
+                EffectCompilationRefusal::UnsupportedField,
+                $effectId . '.source:player',
+            );
+        }
+
+        return $rank;
+    }
+
+    /**
+     * <a id="un-joueur-est-une-cible"></a>
+     * **355.9.a** — cette clause désigne-t-elle un JOUEUR, et lequel ?
+     *
+     * ```
+     * 355.9.a. A target is a valid choice if it meets all of the following requirements … It is a
+     *          permanent or rune on the board, a spell or ability on the chain, A PLAYER or zone…
+     * ```
+     *
+     * Le CardAst le dit en propre depuis le schéma 2.160 ({@see TargetPlayerRole} `#deux-valeurs`),
+     * et c'était nécessaire : « *a player* » et « *an opponent* » laissent tous deux un filtre vide,
+     * donc les deviner depuis l'absence de type aurait rendu « n'importe quel joueur » là où dix
+     * impressions sur douze disent « un adversaire » — c'est-à-dire PLUS que la carte.
+     *
+     * **Tout le reste est refusé par son nom** : un joueur n'a ni classification, ni zone, ni
+     * ensemble (355.10.d — « *each player* » est un rôle fixe qui ne désigne personne), donc un
+     * nœud qui en porterait un ne décrirait aucune population. Les refus gardent le préfixe
+     * `player:` pour qu'une ligne de couverture dise laquelle des deux familles a bloqué.
+     *
+     * @param array<string, mixed> $target
+     *
+     * @throws EffectNotCompilable
+     */
+    private function targetPlayerRole(
+        array $target,
+        string $effectId,
+        bool $each,
+        bool $onChain,
+        ?TargetZone $zone,
+    ): ?TargetPlayerRole {
+        $role = $target['playerRole'] ?? null;
+
+        if ($role === null) {
+            return null;
+        }
+
+        $named = TargetPlayerRole::tryFrom(is_string($role) ? $role : 'malformed');
+
+        if ($named === null || $each || $onChain || $zone !== null) {
+            throw new EffectNotCompilable(
+                EffectCompilationRefusal::TargetingEffect,
+                $effectId . ':player:' . (is_string($role) ? $role : 'malformed'),
+            );
+        }
+
+        $filter = is_array($target['filter'] ?? null) ? $target['filter'] : [];
+
+        foreach ($filter as $field => $value) {
+            if (($value ?? []) !== []) {
+                throw new EffectNotCompilable(
+                    EffectCompilationRefusal::TargetingEffect,
+                    $effectId . ':player:filter:' . (is_string($field) ? $field : 'malformed'),
+                );
+            }
+        }
+
+        if (($target['zone'] ?? null) !== null || ($target['fromAmong'] ?? null) !== null) {
+            throw new EffectNotCompilable(
+                EffectCompilationRefusal::TargetingEffect,
+                $effectId . ':player:zone',
+            );
+        }
+
+        return $named;
     }
 
     /**

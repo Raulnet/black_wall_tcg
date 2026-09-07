@@ -902,7 +902,13 @@ final readonly class PlayCard
             // main, et la 436.4.a interdit que regarder provoque un Burn Out. Le `stage` posé est
             // ce qui décidera *quel énumérateur* répond (`SuspensionStage` `#predict`).
             $predicts = $effect->steps[$suspendedAt]->effect->looksAtTheTopOfTheDeck();
-            $player = $game->player($item->controllerIndex);
+            // 411.1 / 422.1.a — « *Choose a player. **They** discard 1* » : la question est posée
+            // au siège DÉSIGNÉ et non au contrôleur, parce que la règle lui donne le choix des
+            // cartes (« *may use Private Information to do so* »). C'est la première question de
+            // ce moteur adressée à l'autre siège en pleine résolution ; tout le reste — le bornage
+            // de la 422.4, l'énumérateur, l'attente — suit ce siège-là sans une ligne de plus.
+            $actingSeat = $effect->steps[$suspendedAt]->actingSeat($item->controllerIndex, $targets);
+            $player = $game->player($actingSeat);
 
             // 422.5 — « *Discard X* » : le nombre vient de l'instruction, jamais de ce moteur.
             // 422.4 — et il est borné par ce que la main peut honorer (`#quatre-vingt-deux-quatre`).
@@ -919,7 +925,7 @@ final readonly class PlayCard
 
             $game->suspendResolution(new SuspendedResolution(
                 $item->sourceInstanceId(),
-                $item->controllerIndex,
+                $actingSeat,
                 $suspendedAt,
                 $due,
                 $predicts ? SuspensionStage::Predict : SuspensionStage::Resolution,

@@ -16,7 +16,7 @@
         "schemaVersion": {
             "type": "string",
             "enum": [
-                "2.159"
+                "2.160"
             ]
         },
         "cardId": {
@@ -732,7 +732,15 @@
                     "const": true,
                     "$comment": "Schema 2.153. An AVEU, and the only field of this node that describes the GRAMMAR rather than the card: the text qualifies which objects may be chosen (rule 355.5) and the qualifier landed in no field, so this selection admits MORE objects than the card does. Nine corpus cards, all of them a Choose whose trailing clause `TargetPhraseParser` could not read - `Decree of Focus` (ven-040-166, 'a friendly unit THAT'S IN COMBAT WITH AN ENEMY FURY UNIT OR THAT'S BEING CHOSEN BY AN ENEMY FURY SPELL') is the widest. The same statement `TriggerNode.subject: unrecorded` makes about a trigger clause, and for the same reason: an artifact that LOST a restriction must not read like an artifact that never had one. Key omitted entirely when nothing was lost, which is every other selector in the corpus; the loss is also priced, card by card, at the `SequenceEffectParser::chooseObjectQualifier` site of the run journal."
                 },
-                "fromAmong": {
+                "playerRole": {
+        "type": "string",
+        "enum": [
+          "any",
+          "opponent"
+        ],
+        "$comment": "Schema 2.160. Rule 355.9.a lists 'a player' among the things a target may BE, and the corpus writes it two ways that no other field can tell apart: 'Choose a PLAYER' (Bewitching Spirit unl-121-219, Blade Twirler ven-002-166) and 'Choose an OPPONENT' (ten more printings). Both leave TargetPhraseParser with an EMPTY filter - a player has neither a classification nor a zone - so before this field the two produced the same TargetNode byte for byte, and an artifact that reads 'any player' where the card says 'an opponent' lets the controller choose HIMSELF: MORE than the card. It is also the marker that says the selection picks a player at all, which `filter` cannot say either: SequenceEffectParser already warns that an empty filter is indistinguishable from one that failed to parse, and guessing from it would be wrong in exactly the population that matters. Key omitted entirely on every selection that picks a Game Object, which is every other target in the corpus."
+      },
+      "fromAmong": {
                     "anyOf": [
                         {
                             "$ref": "#/$defs/ReferenceNode"

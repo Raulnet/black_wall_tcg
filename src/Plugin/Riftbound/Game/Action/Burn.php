@@ -49,10 +49,10 @@ use App\Plugin\Riftbound\Game\ZoneId;
  * ## QUI brûle est un argument, et la règle le tranche
  *
  * « *When **you** play me, [Burn 2]* » brûle le **contrôleur** de la capacité (411, le siège de la
- * résolution), ce que l'exécuteur passe déjà à chaque handler. « *Choose a player. **They** [Burn
- * 1]* » (`Blade Twirler`, ven-002-166) brûle un joueur **désigné**, ce qu'aucun énumérateur de ce
- * moteur ne sait faire : la carte reste refusée au-dessus, et cette classe n'a pas à connaître la
- * différence — elle reçoit un siège.
+ * résolution) ; « *Choose a player. **They** [Burn 1]* » (`Blade Twirler`, ven-002-166) brûle un
+ * joueur **désigné** (355.9.a, task-97). Cette classe n'a pas à connaître la différence — elle
+ * reçoit un siège, et c'est {@see \App\Plugin\Riftbound\Game\Effect\EffectStep} `#qui-accomplit`
+ * qui a résolu lequel.
  *
  * <a id="le-plafond"></a>
  * ## La boucle est bornée par `amount`, et cette borne est NATURELLE

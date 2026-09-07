@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Plugin\Riftbound\Game\Effect;
 
 use App\Plugin\Riftbound\Game\Play\LimitedPlay;
+use App\Plugin\Riftbound\Game\Play\PlayerTarget;
 use App\Plugin\Riftbound\Game\Play\TargetRequirement;
 
 /**
@@ -188,6 +189,9 @@ final readonly class EffectStep
      * @param bool $derivesLocationFromSource 359.3.f.1 — sur un `move` ou un `create_object` : la
      *                                    destination est « *ici* », c'est-à-dire la Location de la
      *                                    SOURCE, relue à l'exécution — voir `#la-destination-se-derive`
+     * @param int|null $actorStep 411.1 — le rang du pas qui a DÉSIGNÉ le joueur accomplissant cette
+     *                            Game Action (« *They [Burn 1]* »), `null` quand c'est le contrôleur
+     *                            de la résolution — voir `#qui-accomplit`
      */
     public function __construct(
         public CompiledInstruction $effect,
@@ -205,8 +209,59 @@ final readonly class EffectStep
         public bool $optional = false,
         public bool $derivesLocationFromSource = false,
         public ?LimitedPlay $play = null,
+        public ?int $actorStep = null,
     ) {
         $this->assertCoherent();
+    }
+
+    /**
+     * <a id="qui-accomplit"></a>
+     * **411.1 — le siège qui ACCOMPLIT l'action n'est pas toujours le contrôleur de la résolution.**
+     *
+     * ```
+     * 411.1.    Some Game Actions are performed by a player … The player that performs the Game
+     *           Action is responsible for it.
+     * 422.1.a.  The player who is performing the action chooses which cards to send to their Trash,
+     *           and may use Private Information to do so.
+     * ```
+     *
+     * « *Choose a player. **They** discard 1* » (`Bewitching Spirit`) désigne un joueur au rang N
+     * puis lui fait faire quelque chose au rang N+1. Ce qui voyage est le **RANG** et jamais le
+     * siège : la désignation est un choix de partie (355.15), figé dans les `choices` de l'item,
+     * donc le pas ne peut porter que l'adresse de la question — la stance exacte de `boundToStep`,
+     * qui porte le rang d'un objet désigné et non l'objet.
+     *
+     * **`null` est le cas normal et veut dire « le contrôleur »**, jamais « personne » : la 411.1
+     * ne laisse aucune Game Action sans responsable. C'est ce qui rend ce champ additif — aucun pas
+     * existant ne change de sens.
+     *
+     * **La 422.1.a est ce qui interdit d'agir À SA PLACE** : le contrôleur ne choisit pas la carte
+     * que l'autre défausse, donc l'attente s'ouvre sur le siège désigné et non sur lui. C'est la
+     * première question de ce moteur posée à l'autre siège en pleine résolution.
+     */
+    public function performedByAnotherSeat(): bool
+    {
+        return $this->actorStep !== null;
+    }
+
+    /**
+     * **411.1** — le siège qui accomplit CE pas, le contrôleur par défaut.
+     *
+     * Deux replis, et les deux rendent le contrôleur : le pas ne désigne personne (le cas de tout
+     * le corpus), ou la désignation a été **ignorée** — une liaison morte (359.3.e.14.a) ou un
+     * identifiant qui ne nomme pas un siège. Le second est le régime de `chosenFor()` mot pour
+     * mot : une cible absente ne fait pas lever, elle laisse l'instruction retomber sur son cas
+     * ordinaire (359.3.e.6).
+     *
+     * @param array<int, string> $targets 355.15 — les cibles figées, clefées par le rang du pas
+     */
+    public function actingSeat(int $controllerIndex, array $targets): int
+    {
+        if ($this->actorStep === null) {
+            return $controllerIndex;
+        }
+
+        return PlayerTarget::seatOf($targets[$this->actorStep] ?? null) ?? $controllerIndex;
     }
 
     /**

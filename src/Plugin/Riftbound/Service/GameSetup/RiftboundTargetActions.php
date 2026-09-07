@@ -66,7 +66,7 @@ final readonly class RiftboundTargetActions
      *
      * @param list<array<string, mixed>> $candidates ce que `RiftboundTargetView::legalFor()` rend
      *
-     * @return list<array{id: string, type: string, rule: string, stepIndex: int, instanceId: string, cardId: string, name: string, location: string}>
+     * @return list<array{id: string, type: string, rule: string, stepIndex: int, instanceId: string, cardId: string|null, name: string|null, location: string|null, seatIndex: int|null}>
      */
     public function forCandidates(int $stepIndex, array $candidates): array
     {
@@ -82,11 +82,16 @@ final readonly class RiftboundTargetActions
                 'rule' => (string) AwaitingKind::Target->rule(),
                 'stepIndex' => $stepIndex,
                 'instanceId' => $instanceId,
-                'cardId' => (string) $candidate['cardId'],
-                'name' => (string) $candidate['name'],
+                // 355.9.a — les TROIS valent `null` ensemble sur un siège, et jamais une étiquette
+                // fabriquée : un joueur n'a ni carte, ni nom de corpus, ni Location
+                // ({@see RiftboundTargetView} `#les-sieges`).
+                'cardId' => self::stringOrNull($candidate['cardId'] ?? null),
+                'name' => self::stringOrNull($candidate['name'] ?? null),
                 // 355.10.b — la Location n'est pas une cible, mais elle est ce qui rend la
                 // restriction lisible : « à un battlefield » se voit sur la carte visée.
-                'location' => (string) $candidate['location'],
+                'location' => self::stringOrNull($candidate['location'] ?? null),
+                // 355.9.a — le siège que cette candidate EST, `null` pour un objet du Board.
+                'seatIndex' => is_int($candidate['seatIndex'] ?? null) ? $candidate['seatIndex'] : null,
             ];
         }
 
@@ -96,7 +101,7 @@ final readonly class RiftboundTargetActions
     /**
      * Les mêmes, dans la forme qu'une politique CPU consulte (`TargetView` `#masquage`).
      *
-     * @param list<array{id: string, type: string, rule: string, stepIndex: int, instanceId: string, cardId: string, name: string, location: string}> $actions
+     * @param list<array{id: string, type: string, rule: string, stepIndex: int, instanceId: string, cardId: string|null, name: string|null, location: string|null, seatIndex: int|null}> $actions
      *
      * @return list<OfferedTarget>
      *
@@ -131,7 +136,7 @@ final readonly class RiftboundTargetActions
      * la légalité a été établie une fois en construisant la liste (355.9), et la recontrôler ici
      * produirait une seconde implémentation du ciblage qui finirait par diverger.
      *
-     * @param list<array{id: string, type: string, rule: string, stepIndex: int, instanceId: string, cardId: string, name: string, location: string}> $actions
+     * @param list<array{id: string, type: string, rule: string, stepIndex: int, instanceId: string, cardId: string|null, name: string|null, location: string|null, seatIndex: int|null}> $actions
      *
      * @throws SessionActionRefusedException
      */
@@ -173,23 +178,62 @@ final readonly class RiftboundTargetActions
      * l'identifiant composé, parce qu'elles descendent de la même liste
      * (`RiftboundTargetChoice::outstanding()`).
      *
-     * @param list<array{id: string, type: string, rule: string, stepIndex: int, instanceId: string, cardId: string, name: string, location: string}> $actions
+     * @param list<array{id: string, type: string, rule: string, stepIndex: int, instanceId: string, cardId: string|null, name: string|null, location: string|null, seatIndex: int|null}> $actions
      *
      * @return list<array{instanceId: string, cardId: string, name: string, location: string}>
      */
     public function candidatesOf(array $actions): array
     {
+        // 355.9.a — un SIÈGE n'a pas de carte à décrire : il voyage par `playersOf()` (`#players`),
+        // et le laisser ici servirait trois `null` à un écran qui attend une vignette.
+        $objects = array_values(array_filter($actions, static fn (array $a): bool => $a['seatIndex'] === null));
+
         return array_map(
             static fn (array $action): array => [
                 'instanceId' => $action['instanceId'],
-                'cardId' => $action['cardId'],
-                'name' => $action['name'],
+                'cardId' => (string) $action['cardId'],
+                'name' => (string) $action['name'],
                 // 355.10.b — voir `forCandidates()` : « à un battlefield » se voit sur la carte
                 // visée, et l'écran n'a pas d'autre moyen de rendre la restriction lisible.
-                'location' => $action['location'],
+                'location' => (string) $action['location'],
             ],
-            $actions,
+            $objects,
         );
+    }
+
+    /**
+     * <a id="players"></a>
+     * **355.9.a — la TROISIÈME forme de `detail` sous `target`** : des SIÈGES et non des cartes.
+     *
+     * `{index}` et rien d'autre — pas de nom, pas d'étiquette : la 355.9.a fait d'un joueur une
+     * cible légale, et un joueur n'a aucune description que le corpus puisse rendre. C'est le même
+     * refus de fabriquer que la Base d'un `location:` (141.1), qui sert `index: null` et
+     * `name: null` ensemble.
+     *
+     * **Rien n'y est masqué** : la 328 fait des choix de la Chain de l'Information Publique, et
+     * « qui l'adversaire peut désigner » n'est pas une main.
+     *
+     * @param list<array{id: string, type: string, rule: string, stepIndex: int, instanceId: string, cardId: string|null, name: string|null, location: string|null, seatIndex: int|null}> $actions
+     *
+     * @return list<array{index: int}>
+     */
+    public function playersOf(array $actions): array
+    {
+        $players = [];
+
+        foreach ($actions as $action) {
+            if ($action['seatIndex'] !== null) {
+                $players[] = ['index' => $action['seatIndex']];
+            }
+        }
+
+        return $players;
+    }
+
+    /** Ce que `describe()` a rendu, ou l'aveu d'un siège (`#players`). */
+    private static function stringOrNull(mixed $value): ?string
+    {
+        return is_scalar($value) ? (string) $value : null;
     }
 
     public static function actionId(int $stepIndex, string $instanceId): string

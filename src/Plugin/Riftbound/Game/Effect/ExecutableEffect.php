@@ -722,6 +722,35 @@ enum ExecutableEffect: string implements CompiledInstruction
     }
 
     /**
+     * <a id="par-un-autre-siege"></a>
+     * **411.1** — cette Game Action peut-elle être accomplie par un joueur DÉSIGNÉ plutôt que par
+     * le contrôleur de la résolution ?
+     *
+     * ```
+     * 411.1. Some Game Actions are performed by a player … The player that performs the Game Action
+     *        is responsible for it.
+     * ```
+     *
+     * **La liste est MESURÉE et non ouverte** : quatre effets, exactement ceux que le corpus écrit
+     * après « *Choose a player. **They** …* » — la défausse (422), le Burn (440), le point (194.1.c,
+     * que la 428.1.a.1.b paraphrase en « *gain* ») et le token (439.4, dont le joueur désigné est
+     * PROPRIÉTAIRE). Un cinquième s'ajoutera avec la carte qui l'écrit, jamais avant : chaque
+     * handler doit avoir été relu pour savoir si son « qui » est bien un paramètre et non le
+     * contrôleur en dur.
+     *
+     * **Ce qu'un `false` produit est un refus NOMMÉ** et jamais un silence : le pas garderait
+     * sinon `source` non lu, donc l'action serait accomplie par le contrôleur — c'est-à-dire par
+     * quelqu'un que la carte ne nomme pas.
+     */
+    public function performedByChosenSeat(): bool
+    {
+        return match ($this) {
+            self::Discard, self::Burn, self::GainPoint, self::CreateObject => true,
+            default => false,
+        };
+    }
+
+    /**
      * **Le champ du nœud `action` où se lit la cible de la 355.8.**
      *
      * `target` pour les six effets qui n'en ont qu'un, `attachTo` pour l'`attach` (`#deux-selecteurs`).
