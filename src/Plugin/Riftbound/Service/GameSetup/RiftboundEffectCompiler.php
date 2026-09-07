@@ -1840,13 +1840,6 @@ final readonly class RiftboundEffectCompiler
             throw new EffectNotCompilable(EffectCompilationRefusal::UnsupportedTrigger, 'condition');
         }
 
-        // 383.2.a — la seconde clause d'une même Condition (schéma CardAst 2.159). La lire est la
-        // tranche suivante ; l'IGNORER ferait partir la capacité sur la seule première, c'est-à-dire
-        // moins que la carte et sans une erreur — ce que `#grain` interdit.
-        if (($trigger['alternatives'] ?? []) !== []) {
-            throw new EffectNotCompilable(EffectCompilationRefusal::UnsupportedTrigger, 'alternatives');
-        }
-
         if (($ability['permissiveKeywordIds'] ?? []) !== []) {
             throw new EffectNotCompilable(EffectCompilationRefusal::UnsupportedTrigger, 'permissive');
         }
@@ -1882,7 +1875,7 @@ final readonly class RiftboundEffectCompiler
             );
         }
 
-        return $this->subject(
+        $listener = $this->subject(
             $trigger['subject'] ?? null,
             $abilityIndex,
             $listened,
@@ -1891,6 +1884,101 @@ final readonly class RiftboundEffectCompiler
             $trigger['reference'] ?? null,
             $matchesFilter,
         );
+
+        $alternatives = is_array($trigger['alternatives'] ?? null) ? array_values($trigger['alternatives']) : [];
+
+        return $alternatives === []
+            ? $listener
+            : $listener->withAlternatives($this->alternativeListeners($alternatives, $abilityIndex));
+    }
+
+    /**
+     * <a id="alternatives"></a>
+     * **383.2.a — les AUTRES clauses de la même Condition** (schéma CardAst 2.159,
+     * [ADR 0057](../../../../docs/adr/0057-schema-cardast-2-159-les-conditions-composees.md)).
+     *
+     * ```
+     * 383.2.    Triggered Abilities have a Condition and an Effect.
+     * 383.2.a.  The Condition is the clause with When, At, or the Nth Time.
+     * 383.3.a.3 … Ornn, Blacksmith reads "When you play me or when I hold, …" …
+     * ```
+     *
+     * **La MÊME fonction, une boucle** : une alternative traverse `subject()` comme la clause de
+     * tête, avec son propre `reference` et ses propres événements. Écrire une seconde lecture
+     * aurait produit deux idées de « ce qu'un sujet lisible est », et c'est exactement ce que
+     * `TriggerListener` `#pourquoi-typé` interdit.
+     *
+     * **CE QUI BUTE PORTE LE RANG DE LA CLAUSE QUI BUTE** — `alt:{n}:` devant le détail, le code de
+     * refus inchangé. Une carte refusée pour sa seconde clause et une carte refusée pour sa
+     * première ne sont pas le même chantier, et un compte qui les confondrait ferait croire qu'une
+     * mécanique en débloque deux fois plus.
+     *
+     * **Une alternative n'a pas de `filters[]`** : la grammaire ne les remplit que sur la clause de
+     * tête (l'assembleur y met un paramètre d'événement et l'ordinal de la 383.1), donc l'ordinal
+     * d'une alternative arrive par ses `restrictions`, où `circumstances()` le lit déjà.
+     *
+     * @param list<mixed> $alternatives
+     *
+     * @return list<TriggerListener>
+     *
+     * @throws EffectNotCompilable
+     */
+    private function alternativeListeners(array $alternatives, int $abilityIndex): array
+    {
+        $listeners = [];
+
+        foreach ($alternatives as $rank => $alternative) {
+            $prefix = 'alt:' . $rank . ':';
+
+            if (!is_array($alternative)) {
+                throw new EffectNotCompilable(EffectCompilationRefusal::UnsupportedTrigger, $prefix . 'malformed');
+            }
+
+            $events = is_array($alternative['events'] ?? null) ? $alternative['events'] : [];
+            $listened = [];
+            foreach ($events as $event) {
+                $emitted = GameEvent::emitted((string) $event);
+                if ($emitted === null) {
+                    // Pas d'`InertTrigger` ici, et c'est la 383.1 : une clause qui ne peut jamais
+                    // être remplie n'empêche pas les AUTRES de l'être, donc la capacité n'est pas
+                    // inerte — elle est incomplète. `#grain` demande alors un refus, jamais une
+                    // capacité qui part sur la moitié de sa Condition.
+                    throw new EffectNotCompilable(
+                        EffectCompilationRefusal::UnemittedEvent,
+                        $prefix . (string) $event,
+                    );
+                }
+                $listened[] = $emitted;
+            }
+
+            if ($listened === []) {
+                throw new EffectNotCompilable(EffectCompilationRefusal::UnsupportedTrigger, $prefix . 'no_event');
+            }
+
+            $role = $this->triggerRole($alternative['reference'] ?? null);
+            if (!in_array($role, self::MATCHABLE_ROLES, true)) {
+                throw new EffectNotCompilable(
+                    EffectCompilationRefusal::UnsupportedTrigger,
+                    $prefix . 'role:' . (is_string($role) ? $role : 'none'),
+                );
+            }
+
+            try {
+                $listeners[] = $this->subject(
+                    $alternative['subject'] ?? null,
+                    $abilityIndex,
+                    $listened,
+                    (string) $role,
+                    null,
+                    $alternative['reference'] ?? null,
+                    null,
+                );
+            } catch (EffectNotCompilable $refusal) {
+                throw new EffectNotCompilable($refusal->refusal, $prefix . $refusal->detail);
+            }
+        }
+
+        return $listeners;
     }
 
     /**
@@ -4709,7 +4797,9 @@ final readonly class RiftboundEffectCompiler
      */
     private function looksBack(TriggerListener $listener): bool
     {
-        foreach ($listener->events as $event) {
+        // Les alternatives comprises (383.2.a) : « *or when a friendly unit dies* » regarde en
+        // arrière meme quand la clause de tete ne le fait pas.
+        foreach ($listener->allEvents() as $event) {
             if ($event->looksBack()) {
                 return true;
             }

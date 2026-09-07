@@ -857,10 +857,6 @@ final readonly class RiftboundTriggerDetector
         TriggerListener $listener,
         EmittedEvent $event,
     ): int {
-        if (!$listener->listensTo($event->event)) {
-            return 0;
-        }
-
         // <a id="loreille-dune-dependante"></a>
         // 828.1.c / 383.2.c.1 — **une Dependent Ability n'est ACTIVE que sous le statut**, donc
         // elle n'a pas d'oreille en dehors. Le contrôle est posé ici et non dans le `trigger`
@@ -876,6 +872,47 @@ final readonly class RiftboundTriggerDetector
         // écrite parce que c'est la règle, et non parce qu'un cas l'exige.
         if ($listener->requiresEmpowered
             && $board->findCard($source['selfInstanceId'])?->isEmpowered() !== true) {
+            return 0;
+        }
+
+        $count = $this->matchesOne($board, $source, $listener, $event);
+        if ($count > 0) {
+            return $count;
+        }
+
+        // <a id="une-clause-suffit"></a>
+        // 383.2.a / 383.3.a.3 — la Condition peut tenir PLUSIEURS clauses (« *When you play me OR
+        // WHEN I hold* »), et il suffit qu'une soit remplie. Chaque alternative est un écouteur
+        // complet, donc on lui pose EXACTEMENT les mêmes questions
+        // (`TriggerListener` `#alternatives`).
+        //
+        // **On s'arrête à la première qui répond**, et c'est la 383.1 : « *once for each time its
+        // condition is met* » — un fait est UNE fois, donc deux clauses remplies par le même
+        // événement font partir la capacité une seule fois. Sommer les comptes ferait partir deux
+        // fois sur « *me or another Dragon* » le jour où une carte serait les deux.
+        foreach ($listener->alternatives as $alternative) {
+            $count = $this->matchesOne($board, $source, $alternative, $event);
+
+            if ($count > 0) {
+                return $count;
+            }
+        }
+
+        return 0;
+    }
+
+    /**
+     * **UNE clause de la Condition** — la question de `matches()`, posée à un seul écouteur.
+     *
+     * @param array{instanceId: string, cardId: string, controllerIndex: int, selfInstanceId: string, section: AbilitySection} $source
+     */
+    private function matchesOne(
+        Boardgame $board,
+        array $source,
+        TriggerListener $listener,
+        EmittedEvent $event,
+    ): int {
+        if (!in_array($event->event, $listener->events, true)) {
             return 0;
         }
 

@@ -1228,6 +1228,159 @@ final class RiftboundTriggerDetectorTest extends TestCase
         }
     }
 
+    /**
+     * <a id="une-condition-deux-clauses"></a>
+     * **383.2.a / 383.3.a.3 — une Condition, DEUX clauses, et il suffit qu'une soit remplie.**
+     *
+     * ```
+     * 383.2.a.  The Condition is the clause with When, At, or the Nth Time.
+     * 383.3.a.3 … Ornn, Blacksmith reads "When you play me or when I hold, …" …
+     * ```
+     *
+     * La forme d'`Ornn, Blacksmith` (sfd-058-221) et d'`Ivern, Nurturer` (unl-051-219), montée ici
+     * à la main parce que les deux cartes butent **plus bas** que leur déclencheur (sur le
+     * « *you may reveal…* » qu'elles enveloppent) : c'est la CONDITION qu'on mesure, pas la carte.
+     * `Sett, Brawler` (ogn-164-298) est la même forme et elle, elle entre.
+     *
+     * Les deux moitiés sont asserties, et c'est le point : avant le schéma CardAst 2.159 la
+     * capacité partait sur la première clause **et sur elle seule**, en silence.
+     */
+    public function test_either_clause_of_one_condition_makes_the_ability_fire(): void
+    {
+        $this->artifact('ornn', $this->withAlternative(
+            $this->trigger('card_played', $this->subject('self', 'any')),
+            'held',
+            $this->subject('self', 'any'),
+        ));
+
+        foreach ([GameEvent::CardPlayed, GameEvent::Held] as $event) {
+            $board = $this->board();
+            $board->player(0)->base->add($this->instance('p0:ornn', 'ornn'));
+            $board->emit(new EmittedEvent($event, 0, 'p0:ornn'));
+
+            self::assertCount(1, $this->detector()->detect($board), $event->value);
+        }
+    }
+
+    /**
+     * **383.1 — « *once for each time its condition is met* » : un fait, UNE fois.**
+     *
+     * Le cas de `Gentle Gemdragon` (unl-104-219) — « *When you play me OR ANOTHER DRAGON* », deux
+     * clauses sur le MÊME événement (⚖️ n°2). Monté ici avec deux clauses que le même fait remplit
+     * toutes les deux, ce qu'aucune carte du corpus n'écrit : sommer les comptes ferait partir la
+     * capacité deux fois, et le détecteur s'arrête donc à la première qui répond
+     * (`RiftboundTriggerDetector` `#une-clause-suffit`).
+     */
+    public function test_two_clauses_met_by_the_same_fact_fire_the_ability_once(): void
+    {
+        $this->artifact('gemdragon', $this->withAlternative(
+            $this->trigger('card_played', $this->subject('self', 'any')),
+            'card_played',
+            $this->subject('any', 'any'),
+        ));
+
+        $board = $this->board();
+        $board->player(0)->base->add($this->instance('p0:gemdragon', 'gemdragon'));
+        $board->emit(new EmittedEvent(GameEvent::CardPlayed, 0, 'p0:gemdragon'));
+
+        self::assertCount(1, $this->detector()->detect($board), 'règle 383.1 — un fait, une fois');
+    }
+
+    /**
+     * **La clause GARDÉE n'hérite pas de la circonstance de l'autre** — la forme aggravée de
+     * `Teemo, Strategist` (ogn-121-298), « *When I defend OR I'm played FROM [Hidden]* ».
+     *
+     * Avant le schéma 2.159 le « *from [Hidden]* » de la clause perdue était recollé sur la clause
+     * gardée, donc la carte n'aurait **jamais** déclenché en défendant. Ici la première clause n'a
+     * aucune circonstance et part sur une simple désignation de défenseur ; ce que la seconde
+     * porte reste à elle.
+     */
+    public function test_a_circumstance_of_one_clause_does_not_harden_the_other(): void
+    {
+        $this->artifact('teemo', $this->withAlternative(
+            $this->trigger('gains_defender_designation', $this->subject('self', 'any')),
+            'card_played',
+            $this->subject('self', 'any', null, [['kind' => 'turn_owner', 'player' => 'opponent']]),
+        ));
+
+        $board = $this->board();
+        $board->player(0)->base->add($this->instance('p0:teemo', 'teemo'));
+        $board->emit(new EmittedEvent(GameEvent::GainsDefenderDesignation, 0, 'p0:teemo'));
+
+        self::assertCount(1, $this->detector()->detect($board));
+    }
+
+    /**
+     * Et la contrepartie, sans laquelle la précédente ne prouverait rien : la circonstance de la
+     * SECONDE clause est bien appliquée à elle. Le tour est celui du siège 0, donc une clause qui
+     * exige le tour de l'adversaire (304) ne part pas — et la première clause n'écoute pas cet
+     * événement-là.
+     */
+    public function test_the_circumstance_of_an_alternative_still_binds_it(): void
+    {
+        $this->artifact('teemo', $this->withAlternative(
+            $this->trigger('gains_defender_designation', $this->subject('self', 'any')),
+            'card_played',
+            $this->subject('self', 'any', null, [['kind' => 'turn_owner', 'player' => 'opponent']]),
+        ));
+
+        $board = $this->board();
+        $board->player(0)->base->add($this->instance('p0:teemo', 'teemo'));
+        $board->emit(new EmittedEvent(GameEvent::CardPlayed, 0, 'p0:teemo'));
+
+        self::assertSame([], $this->detector()->detect($board), 'règle 304 — pas son tour');
+    }
+
+    /**
+     * **Un refus porte le RANG de la clause qui bute** (`RiftboundEffectCompiler` `#alternatives`).
+     *
+     * Une carte refusée pour sa seconde clause et une carte refusée pour sa première ne sont pas le
+     * même chantier ; un compte qui les confondrait ferait croire qu'une mécanique en débloque deux
+     * fois plus. C'est le cas réel de Teemo au corpus : sa seconde clause porte un `origin`
+     * (419.1.a) que ce moteur ne lit pas, et le refus le dit avec son rang.
+     */
+    public function test_a_refusal_names_the_rank_of_the_clause_that_blocks(): void
+    {
+        $this->artifact('teemo', $this->withAlternative(
+            $this->trigger('gains_defender_designation', $this->subject('self', 'any')),
+            'card_played',
+            $this->subject('self', 'any', null, [['kind' => 'origin', 'origin' => 'hidden']]),
+        ));
+
+        $compiler = new RiftboundEffectCompiler(
+            new RiftboundCardAstReader($this->dir),
+            new AmbushPermission(),
+            new LayersResolver(new DeclaredCharacteristics()),
+            new RiftboundTokenIdentity(__DIR__ . '/../../../../../src/Plugin/Riftbound/Resources/Cards/cards.normalized.json'),
+            new DeclaredCharacteristics(),
+        );
+
+        $compilation = $compiler->compile('teemo');
+
+        self::assertFalse($compilation->isExecutable);
+        self::assertSame('alt:0:origin', $compilation->detail);
+    }
+
+    /**
+     * La seconde clause d'une Condition, sur un noeud de test.
+     *
+     * @param array<string, mixed> $ability
+     * @param array<string, mixed> $subject
+     *
+     * @return array<string, mixed>
+     */
+    private function withAlternative(array $ability, string $event, array $subject): array
+    {
+        $ability['trigger']['alternatives'] = [[
+            'events' => [$event],
+            'logic' => null,
+            'reference' => ['role' => 'controller'],
+            'subject' => $subject,
+        ]];
+
+        return $ability;
+    }
+
     private function board(): Boardgame
     {
         $board = Boardgame::newDuel('m-trigger', 'Alice', 'Bo', rngSeed: 7);

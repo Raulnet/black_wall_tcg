@@ -64,6 +64,7 @@ final readonly class TriggerListener
      * @param TargetController|null $controller 740.1.a — le contrôleur que l'OBJET du fait doit avoir, lu relativement à la source (`#le-controleur-de-lobjet`), ou `null` quand le sujet n'en dit rien
      * @param list<SubjectCondition> $conditions les prédicats nommés que l'objet doit satisfaire (`#les-predicats-nommes`), `[]` quand le sujet n'en pose aucun
      * @param bool $excludesSelf 740.1.a — « *another* » : l'objet du fait ne doit pas être la source (`#autre-que-moi`)
+     * @param list<self> $alternatives 383.2.a — les AUTRES clauses de la même Condition (`#alternatives`), `[]` quand la carte n'en écrit qu'une
      */
     public function __construct(
         public int $abilityIndex,
@@ -80,7 +81,69 @@ final readonly class TriggerListener
         public ?TargetController $controller = null,
         public array $conditions = [],
         public bool $excludesSelf = false,
+        public array $alternatives = [],
     ) {
+    }
+
+    /**
+     * <a id="alternatives"></a>
+     * **383.2.a — une Condition, PLUSIEURS clauses**, et un écouteur par clause.
+     *
+     * ```
+     * 383.2.a.  The Condition is the clause with When, At, or the Nth Time.
+     * 383.3.a.3 … Ornn, Blacksmith reads "When you play me or when I hold, …" …
+     * 383.1.    … An ability triggers once for each time its condition is met …
+     * ```
+     *
+     * Une alternative est un `TriggerListener` **complet** et non un champ de plus, pour la raison
+     * qui fait exister cette classe (`#pourquoi-typé`) : elle porte son événement, son rôle, son
+     * sujet, son lieu et ses circonstances, et le détecteur lui pose **exactement** les mêmes
+     * questions qu'à la clause de tête — une seconde façon de comparer serait une seconde chose à
+     * tenir d'accord.
+     *
+     * **Elles ne s'emboîtent pas** : `alternatives` d'une alternative est toujours `[]`, la
+     * grammaire n'écrivant qu'un niveau (aucune carte du corpus n'écrit trois clauses).
+     *
+     * **UNE SEULE CAPACITÉ PART même si deux clauses sont remplies par le même fait** — la 383.1
+     * dit « *once for each time its condition is met* », et un fait est une fois. Le détecteur
+     * s'arrête donc à la première clause qui répond (`RiftboundTriggerDetector` `#une-clause-suffit`).
+     *
+     * @param list<self> $alternatives
+     */
+    public function withAlternatives(array $alternatives): self
+    {
+        return new self(
+            $this->abilityIndex,
+            $this->events,
+            $this->role,
+            $this->object,
+            $this->location,
+            $this->cardTypeIds,
+            $this->statFloors,
+            requiresEmpowered: $this->requiresEmpowered,
+            turnOwner: $this->turnOwner,
+            window: $this->window,
+            ordinal: $this->ordinal,
+            controller: $this->controller,
+            conditions: $this->conditions,
+            excludesSelf: $this->excludesSelf,
+            alternatives: $alternatives,
+        );
+    }
+
+    /**
+     * Tous les événements que cette capacité écoute, clause de tête ET alternatives (383.2.a).
+     *
+     * @return list<GameEvent>
+     */
+    public function allEvents(): array
+    {
+        $events = $this->events;
+        foreach ($this->alternatives as $alternative) {
+            $events = [...$events, ...$alternative->events];
+        }
+
+        return $events;
     }
 
     /**
@@ -236,12 +299,18 @@ final readonly class TriggerListener
             controller: $this->controller,
             conditions: $this->conditions,
             excludesSelf: $this->excludesSelf,
+            alternatives: $this->alternatives,
         );
     }
 
+    /**
+     * **La CAPACITÉ écoute-t-elle ce fait ?** — la question du détecteur, donc les alternatives
+     * comprises : « *or when I hold* » écoute un `held` que la clause de tête ne nomme pas.
+     * `matchesOne()` interroge ensuite chaque clause avec sa propre liste.
+     */
     public function listensTo(GameEvent $event): bool
     {
-        return in_array($event, $this->events, true);
+        return in_array($event, $this->allEvents(), true);
     }
 
     /**

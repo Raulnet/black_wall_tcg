@@ -240,6 +240,8 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         // compte et même lecteur.
         'ven-019-166',
         'ven-019a-166',
+        'ven-135-166',
+        'ven-135a-166',
         'ven-184-166',
         'ven-sp3-006',
     ];
@@ -733,7 +735,7 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         'ven-014-166', 'ven-016-166', 'ven-019-166', 'ven-019a-166', 'ven-026-166', 'ven-027-166', 'ven-028-166',
         'ven-030-166', 'ven-043-166', 'ven-047-166', 'ven-048-166', 'ven-049-166', 'ven-056-166', 'ven-057-166', 'ven-058-166',
         'ven-064-166', 'ven-071-166', 'ven-073-166', 'ven-084-166', 'ven-084a-166', 'ven-092-166', 'ven-092a-166', 'ven-093-166', 'ven-094-166',
-        'ven-118-166', 'ven-122-166', 'ven-123-166', 'ven-128-166', 'ven-174-166', 'ven-176-166',
+        'ven-118-166', 'ven-122-166', 'ven-123-166', 'ven-128-166', 'ven-135-166', 'ven-135a-166', 'ven-174-166', 'ven-176-166',
         'ven-177-166', 'ven-sp1-006',
         'ven-sp3-006',
     ];
@@ -904,7 +906,7 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         'ven-028-166', 'ven-030-166', 'ven-043-166', 'ven-047-166', 'ven-048-166', 'ven-049-166', 'ven-052-166', 'ven-056-166',
         'ven-057-166', 'ven-058-166', 'ven-064-166', 'ven-066-166', 'ven-071-166', 'ven-073-166', 'ven-081-166', 'ven-084-166',
         'ven-084a-166', 'ven-092-166', 'ven-092a-166', 'ven-093-166', 'ven-094-166', 'ven-118-166', 'ven-122-166', 'ven-123-166', 'ven-128-166',
-        'ven-174-166', 'ven-176-166', 'ven-177-166', 'ven-sp1-006',
+        'ven-135-166', 'ven-135a-166', 'ven-174-166', 'ven-176-166', 'ven-177-166', 'ven-sp1-006',
         'ven-sp3-006',
     ];
 
@@ -1881,7 +1883,7 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
             'unsupported_field:optional:attach' => 1,
             'unsupported_field:optional:channel' => 1,
             'unsupported_field:optional:return' => 1,
-            'unsupported_field:optional:reveal' => 4,
+            'unsupported_field:optional:reveal' => 8,
             // **Les DEUX seules lignes qui refusent l'ENVELOPPE**, et toutes deux pour une raison
             // de structure : une suspension porte UN rang (schéma 1.15), donc un « you may »
             // dont le pas s'arrête déjà pour sa propre question (une main, 422.1.a ; une case,
@@ -1894,7 +1896,16 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         // le premier (task-78) faisait disparaître un nœud, celui-ci fait entrer des CARTES : le
         // « you may » NU compile, donc les cinq cartes dont il était le seul obstacle sortent du
         // compte. `unl-021-219` entre en jouable ; les quatre autres en exécutables.
-        self::assertSame(41, $counted, 'la somme est CLOSE : 42 après la task-88, 41 depuis que le handler `banish` (427) fait tomber une des deux porteuses hors d\'un `optional` (task-94)');
+        //
+        // **41 → 45 avec la task-95, et une REMONTÉE de ce compteur est ici une bonne nouvelle** :
+        // les quatre entrantes sont `Ivern, Nurturer` (unl-051-219, unl-051a-219) et
+        // `Ornn, Blacksmith` (sfd-058-221, sfd-058a-221), dont la Condition composée (383.2.a)
+        // était le PREMIER obstacle et qui butent maintenant sur ce que leur « you may » enveloppe
+        // — « *you may reveal a unit from among them and draw it* ». Une carte qui descend d'une
+        // couche entre dans ce compte au lieu d'en sortir, et c'est exactement ce que le docblock
+        // annonçait : « un handler qui fait tomber une carte plus profond » demande de RELIRE ce
+        // tableau, pas de le corriger.
+        self::assertSame(45, $counted, 'la somme est CLOSE : 41 après la task-94, 45 depuis que la Condition composée (383.2.a) fait descendre Ivern et Ornn d\'une couche (task-95)');
     }
 
     /**
@@ -2511,6 +2522,64 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         }
 
         return $board;
+    }
+
+    /**
+     * <a id="somme-close-95"></a>
+     * **383.2.a — la SOMME CLOSE des 24 cartes qui butaient sur un sujet composé** (task-95).
+     *
+     * Elles portaient toutes `trigger_subject_unknown: unrecorded/any` au plafond du backlog, et
+     * chacune a bougé — ou n'a PAS bougé, ce qui est aussi un résultat. Le tableau est daté et il
+     * rougit dès qu'une entre, dès qu'une ligne change de nom, ou dès qu'un handler en fait tomber
+     * une plus profond : les trois sont des mouvements voulus, et chacun demande de RELIRE cette
+     * somme plutôt que de la corriger.
+     *
+     * | Ce qui reste | Pourquoi |
+     * |---|---|
+     * | `participant` (5) | ⚖️ n°3 — la grammaire l'écrit, `GameEvent::Attached` ne le porte pas : `Attach::perform()` crie l'objet ATTACHÉ en source et **aucun participant**, donc « *to me* » n'a rien à lire |
+     * | `alt:0:origin` (4) | 419.1.a — la seconde clause de Teemo vient de `[Hidden]`, que ce moteur ne lit sur aucun événement |
+     * | `optional:reveal` (4) | Ivern et Ornn descendent d'une couche : leur Condition est lue, leur « *you may reveal* » ne l'est pas |
+     * | `alt:0:filter.tags` (1) | `Gentle Gemdragon` — un filtre de tags sur un sujet, que `filter()` ne lit pas |
+     * | `alt:0:filter.lacksNamedConditions` (2) | `Jayce` — « *a non-token gear* », même famille |
+     * | `unrecorded/any` (1) | `Ripper's Bay`, HORS PÉRIMÈTRE nommé : voix passive, un lieu `hand`, et « *that player* » |
+     */
+    public function test_the_compound_condition_family_sums_to_exactly_these_lines(): void
+    {
+        $this->skipWithoutArtifacts();
+
+        $compiler = static::getContainer()->get(RiftboundEffectCompiler::class);
+        \assert($compiler instanceof RiftboundEffectCompiler);
+
+        $family = [
+            'ogn-121-298', 'ogn-121a-298', 'ogn-164-298', 'ogn-164a-298', 'sfd-049-221',
+            'sfd-058-221', 'sfd-058a-221', 'sfd-119-221', 'sfd-119a-221', 'sfd-224-221',
+            'sfd-224-star-221', 'sfd-230-221', 'sfd-230-star-221', 'sfd-232-221',
+            'sfd-232-star-221', 'unl-051-219', 'unl-051a-219', 'unl-104-219', 'unl-214-219',
+            'ven-068-166', 'ven-068a-166', 'ven-135-166', 'ven-135a-166', 'ven-sp4-006',
+        ];
+
+        $tally = [];
+        foreach ($family as $cardId) {
+            $compilation = $compiler->compile($cardId);
+            $line = $compilation->isExecutable
+                ? 'ENTREE'
+                : $compilation->refusal?->value . ':' . (string) $compilation->detail;
+            $tally[$line] = ($tally[$line] ?? 0) + 1;
+        }
+
+        ksort($tally);
+
+        self::assertSame([
+            // `Sett, Brawler` ×5 et `Kennen, Keeper of Balance` ×2 — les seules dont la Condition
+            // composée était le SEUL obstacle.
+            'ENTREE' => 7,
+            'trigger_subject_unknown:unrecorded/any' => 1,
+            'unsupported_field:optional:reveal' => 4,
+            'unsupported_trigger:alt:0:filter.lacksNamedConditions' => 2,
+            'unsupported_trigger:alt:0:filter.tags' => 1,
+            'unsupported_trigger_restriction:alt:0:origin' => 4,
+            'unsupported_trigger_restriction:participant' => 5,
+        ], $tally, '383.2.a — la somme des 24 est close');
     }
 
     /**
