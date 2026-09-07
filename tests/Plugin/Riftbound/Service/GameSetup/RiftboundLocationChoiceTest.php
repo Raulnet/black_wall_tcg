@@ -20,6 +20,7 @@ use App\Plugin\Riftbound\Game\Effect\ExecutableEffect;
 use App\Plugin\Riftbound\Game\Layers\DeclaredCharacteristics;
 use App\Plugin\Riftbound\Game\Layers\KeywordsResolver;
 use App\Plugin\Riftbound\Game\Layers\LayersResolver;
+use App\Plugin\Riftbound\Game\Layers\PermissionRestrictions;
 use App\Plugin\Riftbound\Game\Phase;
 use App\Plugin\Riftbound\Game\Play\SuspendedResolution;
 use App\Plugin\Riftbound\Game\Play\SuspensionStage;
@@ -228,6 +229,7 @@ final class RiftboundLocationChoiceTest extends TestCase
         $move = new StandardMove(
             new Cleanup(new LayersResolver($printed), new Kill(new ZoneTransfer())),
             new KeywordsResolver($printed),
+            new PermissionRestrictions($printed),
         );
 
         return new RiftboundLocationChoice($this->executorWith($move), $this->hands());

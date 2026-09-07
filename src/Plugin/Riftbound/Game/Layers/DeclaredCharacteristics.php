@@ -164,6 +164,16 @@ final readonly class DeclaredCharacteristics implements PrintedCharacteristics
         private array $entryStatesByCardId = [],
         private array $entryStateGrantsByCardId = [],
         private array $printedCostsByCardId = [],
+        /**
+         * 363 / 054.1 — ce que la passive de cette carte INTERDIT, par `cardId`. **Une TREIZIÈME
+         * map**, et la seule qu'aucun scénario JSON ne remplisse : le format de scénario ne la
+         * porte pas, donc un plateau pré-monté n'en déclare aucune et le résolveur répond « rien
+         * n'est interdit » — ce qui est le côté sûr. Elle existe pour qu'un TEST puisse monter une
+         * interdiction sans passer par le corpus, comme les douze autres.
+         *
+         * @var array<string, list<PassiveRestriction>>
+         */
+        private array $restrictionsByCardId = [],
     ) {
     }
 
@@ -227,6 +237,24 @@ final readonly class DeclaredCharacteristics implements PrintedCharacteristics
     public function friendlyGrants(CardInstance $card): array
     {
         return $this->friendlyGrantsByCardId[$card->cardId] ?? [];
+    }
+
+    /**
+     * **363 / 054.1 — les restrictions d'une passive : `[]`, toujours, et c'est un ÉCART NOMMÉ.**
+     *
+     * Ce décrivant sert les plateaux **déclarés**, et la map qui répond ici est la seule des treize
+     * qu'aucun **scénario** ne remplisse : le format JSON ne la porte pas, donc un plateau
+     * pré-monté par `app:e2e:stage` n'interdit rien — le côté sûr, et un écart nommé plutôt que
+     * caché. Un TEST, lui, la remplit comme les douze autres.
+     *
+     * Les parties réelles ne sont PAS concernées : elles lisent
+     * `RiftboundPrintedCharacteristics`, qui répond depuis l'artefact.
+     *
+     * @return list<PassiveRestriction>
+     */
+    public function permissionRestrictions(CardInstance $card): array
+    {
+        return $this->restrictionsByCardId[$card->cardId] ?? [];
     }
 
     /**

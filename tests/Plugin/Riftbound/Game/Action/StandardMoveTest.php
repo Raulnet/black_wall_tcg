@@ -22,6 +22,7 @@ use App\Plugin\Riftbound\Game\Layers\KeywordsResolver;
 use App\Plugin\Riftbound\Game\Layers\LayersResolver;
 use App\Plugin\Riftbound\Game\Layers\ModifierOperation;
 use App\Plugin\Riftbound\Game\Layers\MoveKeyword;
+use App\Plugin\Riftbound\Game\Layers\PermissionRestrictions;
 use App\Plugin\Riftbound\Game\Layers\RestrictedPermission;
 use App\Plugin\Riftbound\Game\Phase;
 use App\Plugin\Riftbound\Game\Play\PlayLocation;
@@ -688,6 +689,7 @@ final class StandardMoveTest extends TestCase
         return new StandardMove(
             new Cleanup(new LayersResolver($printed), new Kill(new ZoneTransfer())),
             new KeywordsResolver($printed),
+            new PermissionRestrictions($printed),
         );
     }
 

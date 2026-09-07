@@ -1689,6 +1689,17 @@ final readonly class RiftboundEffectCompiler
                 return null;
             }
 
+            // 054.1 / 363 — la passive qui INTERDIT, routée avant la passive amie parce qu'elle
+            // n'accorde rien : `ContinuousGrantShape::grantOf()` la refuserait sous
+            // `static:operation:restrict_permission`, un mot qui recouvrait 19 cartes et treize
+            // droits distincts. Ce qui est rendu ici est jeté, comme partout dans cette méthode —
+            // {@see PermissionRestrictions} relit l'artefact à chaque question.
+            if (PassiveAbility::isRestriction($ability)) {
+                PassiveAbility::restrictionsIn($ability, $this->printed);
+
+                return null;
+            }
+
             // 363 — la passive AMIE, et tout ce que ce moteur ne sait pas appliquer refusé par son
             // nom (`#passive-amie`). Ce qui est rendu ici est jeté, pour la raison qui vaut déjà
             // pour la Dependent Ability : le résolveur relit l'artefact à chaque lecture de Might

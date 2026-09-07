@@ -43,6 +43,7 @@ use App\Plugin\Riftbound\Game\Layers\KeywordsResolver;
 use App\Plugin\Riftbound\Game\Layers\LayersResolver;
 use App\Plugin\Riftbound\Game\Layers\MightKeyword;
 use App\Plugin\Riftbound\Game\Layers\ModifierOperation;
+use App\Plugin\Riftbound\Game\Layers\PermissionRestrictions;
 use App\Plugin\Riftbound\Game\Play\ActivationCosts;
 use App\Plugin\Riftbound\Game\Play\CardCost;
 use App\Plugin\Riftbound\Game\Play\EntryStateResolver;
@@ -1088,6 +1089,7 @@ final class EffectExecutorTest extends TestCase
             new StandardMove(
                 new Cleanup(new LayersResolver(new DeclaredCharacteristics()), new Kill(new ZoneTransfer())),
                 new KeywordsResolver(new DeclaredCharacteristics()),
+                new PermissionRestrictions(new DeclaredCharacteristics()),
             ),
             // 439 (task-55) — le geste qui PRODUIT un Game Object, seul de
             // ce constructeur à ne déplacer aucune carte.

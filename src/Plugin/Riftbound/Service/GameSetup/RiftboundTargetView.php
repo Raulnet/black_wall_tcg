@@ -9,6 +9,8 @@ use App\Plugin\Riftbound\Game\CardInstance;
 use App\Plugin\Riftbound\Game\Chain\ChainItemKind;
 use App\Plugin\Riftbound\Game\Chain\ChainItemStatus;
 use App\Plugin\Riftbound\Game\Effect\AffectedObjects;
+use App\Plugin\Riftbound\Game\Layers\PassivePermission;
+use App\Plugin\Riftbound\Game\Layers\PermissionRestrictions;
 use App\Plugin\Riftbound\Game\Layers\PrintedCharacteristics;
 use App\Plugin\Riftbound\Game\Play\DeflectBudget;
 use App\Plugin\Riftbound\Game\Play\TargetRequirement;
@@ -124,6 +126,11 @@ final readonly class RiftboundTargetView implements AffectedObjects
         // tags servirait au navigateur un champ que rien ne lui demande. Cette lecture est faite
         // seulement quand la contrainte en porte un (`#le-tag-ne-se-lit-que-s-il-est-demande`).
         private PrintedCharacteristics $printed,
+        // 757-758 — l'Untargetability, lue au SEUL endroit qui décide d'une cible légale
+        // (`#untargetable`). Elle n'a pas de champ sur la contrainte : ce n'est pas la carte qui
+        // cible qui la porte, c'est la carte VISÉE, donc elle se lit sur le plateau et jamais sur
+        // le `TargetRequirement`.
+        private PermissionRestrictions $restrictions,
     ) {
     }
 
@@ -226,7 +233,13 @@ final readonly class RiftboundTargetView implements AffectedObjects
         ?string $sourceInstanceId = null,
     ): array {
         $candidates = $this->collect($board, $requirement, $sourceInstanceId, $seatIndex);
-        $positions = $this->admittedPositions($candidates, $this->describe($candidates), $seatIndex, $requirement);
+        $positions = $this->admittedPositions(
+            $candidates,
+            $this->describe($candidates),
+            $seatIndex,
+            $requirement,
+            $board,
+        );
 
         return array_map(
             static fn (int $position): CardInstance => $candidates[$position][0],
@@ -444,7 +457,7 @@ final readonly class RiftboundTargetView implements AffectedObjects
         $described = $this->describe($candidates);
 
         $legal = [];
-        foreach ($this->admittedPositions($candidates, $described, $chooserIndex, $requirement) as $position) {
+        foreach ($this->admittedPositions($candidates, $described, $chooserIndex, $requirement, $board) as $position) {
             [$instance, $location] = $candidates[$position];
 
             if (!$this->affordable($board, $chooserIndex, $instance, $budget, $committed)) {
@@ -493,10 +506,11 @@ final readonly class RiftboundTargetView implements AffectedObjects
         array $described,
         int $chooserIndex,
         TargetRequirement $requirement,
+        Boardgame $board,
     ): array {
         $positions = [];
         foreach ($described as $position => $card) {
-            if ($this->admits($requirement, $card, $candidates[$position][0], $chooserIndex)) {
+            if ($this->admits($requirement, $card, $candidates[$position][0], $chooserIndex, $board)) {
                 $positions[] = $position;
             }
         }
@@ -537,6 +551,7 @@ final readonly class RiftboundTargetView implements AffectedObjects
         array $card,
         CardInstance $instance,
         int $chooserIndex,
+        Boardgame $board,
     ): bool {
         $types = array_map(strval(...), $card['types'] ?? []);
         $matches = false;
@@ -579,6 +594,23 @@ final readonly class RiftboundTargetView implements AffectedObjects
             isset($card['energy']) ? (int) $card['energy'] : null,
             isset($card['power']) ? (int) $card['power'] : null,
         )) {
+            return false;
+        }
+
+        // <a id="untargetable-se-lit-en-dernier"></a>
+        // 757-758 — l'Untargetability, en DERNIER et pour la raison qui met l'état binaire avant
+        // elle : c'est le seul critère de cette méthode qui balaie le PLATEAU ENTIER (une passive
+        // peut venir de n'importe quel objet, y compris d'en face), donc il coûte plus que les
+        // cinq au-dessus, qui écartent plus large.
+        //
+        // « *enemy* » se lit relativement à la carte VISÉE et jamais à la source de la passive :
+        // la 355.9.b écrit « *A unit that reads "I can't be chosen by enemy spells or abilities."
+        // is not a valid target for any enemy spell or ability* », et `Alpha Wildclaw` protège des
+        // unités AMIES contre les sorts de l'adversaire — c'est le contrôleur de la protégée qui
+        // décide qui est ennemi.
+        if ($chooserIndex !== $instance->controllerIndex()
+            && $this->restrictions->forbid($board, $instance, PassivePermission::ChosenByEnemySpells)
+        ) {
             return false;
         }
 

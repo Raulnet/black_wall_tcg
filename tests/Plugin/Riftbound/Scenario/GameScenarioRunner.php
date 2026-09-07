@@ -52,6 +52,7 @@ use App\Plugin\Riftbound\Game\Layers\EffectLayer;
 use App\Plugin\Riftbound\Game\Layers\KeywordsResolver;
 use App\Plugin\Riftbound\Game\Layers\LayersResolver;
 use App\Plugin\Riftbound\Game\Layers\ModifierOperation;
+use App\Plugin\Riftbound\Game\Layers\PermissionRestrictions;
 use App\Plugin\Riftbound\Game\Play\ActivationCost;
 use App\Plugin\Riftbound\Game\Play\AmbushPermission;
 use App\Plugin\Riftbound\Game\Play\CardCost;
@@ -222,6 +223,14 @@ final class GameScenarioRunner
      */
     private KeywordsResolver $keywords;
 
+    /**
+     * 054.1 / 363 — les passives qui retirent un droit. Un scénario n'en DÉCLARE aucune
+     * ({@see DeclaredCharacteristics}), donc ce résolveur répond toujours « rien n'est interdit » —
+     * il est monté quand même parce que `StandardMove` ne doit pas avoir deux constructeurs, l'un
+     * pour la partie réelle et l'autre pour un plateau monté à la main.
+     */
+    private PermissionRestrictions $restrictions;
+
     private ?Cleanup $cleanup = null;
 
     /**
@@ -281,6 +290,7 @@ final class GameScenarioRunner
         );
         $this->might = new LayersResolver($printed);
         $this->keywords = new KeywordsResolver($printed);
+        $this->restrictions = new PermissionRestrictions($printed);
         // Le Cleanup lit ce Might : le garder d'un scénario à l'autre le ferait juger sur le
         // plateau précédent.
         $this->cleanup = null;
@@ -435,7 +445,7 @@ final class GameScenarioRunner
         );
         $destination = PlayLocation::fromId($intent['location'] ?? PlayLocation::BASE);
 
-        (new StandardMove($this->cleanup(), $this->keywords))->perform($game, $seat, $instanceId, $destination);
+        (new StandardMove($this->cleanup(), $this->keywords, $this->restrictions))->perform($game, $seat, $instanceId, $destination);
 
         return new TurnTaskOutcome(
             actionId: sprintf('%s:%s:%s', self::MOVE, $instanceId, $destination->id()),
@@ -869,7 +879,7 @@ final class GameScenarioRunner
                 // la MÊME instance que le geste discrétionnaire de la 144, ce que le ⚖️ n°1
                 // impose (`StandardMove` `#la-meme-machinerie`).
                 new ReturnToHand(new ZoneTransfer()),
-                new StandardMove($this->cleanup(), $this->keywords),
+                new StandardMove($this->cleanup(), $this->keywords, $this->restrictions),
                 // 439 (task-55) — le geste qui PRODUIT un Game Object, seul de
                 // ce constructeur à ne déplacer aucune carte.
                 new CreateToken(new EntryStateResolver(new DeclaredCharacteristics(), new NoDelayedAbilities())),

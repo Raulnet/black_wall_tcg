@@ -15,6 +15,7 @@ use App\Plugin\Riftbound\Game\Layers\GrantableKeywords;
 use App\Plugin\Riftbound\Game\Layers\LevelGrant;
 use App\Plugin\Riftbound\Game\Layers\MightKeyword;
 use App\Plugin\Riftbound\Game\Layers\MoveKeyword;
+use App\Plugin\Riftbound\Game\Layers\PassiveRestriction;
 use App\Plugin\Riftbound\Game\Layers\PlayKeyword;
 use App\Plugin\Riftbound\Game\Layers\PrintedCharacteristics;
 use App\Plugin\Riftbound\Game\Layers\TriggeredKeyword;
@@ -113,6 +114,9 @@ final class RiftboundPrintedCharacteristics implements PrintedCharacteristics
 
     /** @var array<string, list<CostModifier>> 356.3 / 356.4 — ce que la passive change au coût */
     private array $costCache = [];
+
+    /** @var array<string, list<PassiveRestriction>> les restrictions d'une passive, par `cardId`. */
+    private array $restrictionCache = [];
 
     /** @var array<string, list<string>> 150 — les classifications imprimées */
     private array $typeCache = [];
@@ -299,6 +303,52 @@ final class RiftboundPrintedCharacteristics implements PrintedCharacteristics
     public function friendlyGrants(CardInstance $card): array
     {
         return $this->friendlyCache[$card->cardId] ??= $this->readFriendlyGrants($card->cardId);
+    }
+
+    /**
+     * **363 / 054.1 — ce que la passive de cette carte INTERDIT**, lu dans l'artefact.
+     *
+     * Elle suit `friendlyGrants()` mot pour mot — même lecteur partagé avec le compilateur
+     * ({@see PassiveAbility::restrictionsIn()}), même mémoire par `cardId`, et même stance sur un
+     * refus : une carte dont **une** passive n'est pas lisible n'interdit **rien**. Ce côté-là est
+     * le sûr ici comme ailleurs, et il l'est doublement — une carte que le compilateur refuse
+     * n'atteint jamais le Board.
+     *
+     * @return list<PassiveRestriction>
+     */
+    public function permissionRestrictions(CardInstance $card): array
+    {
+        return $this->restrictionCache[$card->cardId] ??= $this->readRestrictions($card->cardId);
+    }
+
+    /**
+     * @return list<PassiveRestriction>
+     */
+    private function readRestrictions(string $cardId): array
+    {
+        $artifact = $this->cardAst->read($cardId);
+        $abilities = is_array($artifact['abilities'] ?? null) ? $artifact['abilities'] : [];
+
+        $restrictions = [];
+        foreach ($abilities as $ability) {
+            if (!is_array($ability) || ($ability['kind'] ?? null) !== 'static') {
+                continue;
+            }
+
+            // 828 — une Dependent Ability a son propre lecteur, comme pour les accords : la lire
+            // ici appliquerait sans condition ce que le `[Empowered] >` conditionne.
+            if (EmpoweredAbility::isDependentAbility($ability) || !PassiveAbility::isRestriction($ability)) {
+                continue;
+            }
+
+            try {
+                $restrictions = [...$restrictions, ...PassiveAbility::restrictionsIn($ability, $this)];
+            } catch (EffectNotCompilable) {
+                return [];
+            }
+        }
+
+        return $restrictions;
     }
 
     public function costModifiers(CardInstance $card): array
@@ -593,7 +643,11 @@ final class RiftboundPrintedCharacteristics implements PrintedCharacteristics
             // 828 — la Dependent Ability a son propre lecteur et sa propre condition, et elle
             // s'applique à sa SOURCE : la lire ici accorderait à toute la garnison ce que le
             // `[Empowered] >` ne donne qu'à lui-même.
-            if (EmpoweredAbility::isDependentAbility($ability)) {
+            // 363 / 054.1 — une passive qui INTERDIT n'accorde rien : elle a son lecteur
+            // (`permissionRestrictions()`), et la faire passer ici ferait refuser toute la carte
+            // sous `static:operation:restrict_permission`, donc perdre les accords qu'une autre
+            // de ses capacités porte peut-être.
+            if (EmpoweredAbility::isDependentAbility($ability) || PassiveAbility::isRestriction($ability)) {
                 continue;
             }
 

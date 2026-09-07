@@ -39,6 +39,7 @@ use App\Plugin\Riftbound\Game\Effect\EffectExecutor;
 use App\Plugin\Riftbound\Game\Layers\DeclaredCharacteristics;
 use App\Plugin\Riftbound\Game\Layers\KeywordsResolver;
 use App\Plugin\Riftbound\Game\Layers\LayersResolver;
+use App\Plugin\Riftbound\Game\Layers\PermissionRestrictions;
 use App\Plugin\Riftbound\Game\Phase;
 use App\Plugin\Riftbound\Game\Play\AmbushPermission;
 use App\Plugin\Riftbound\Game\Play\CardCost;
@@ -602,7 +603,11 @@ final class CleanupTimingTest extends TestCase
                 // la MÊME instance que le geste discrétionnaire de la 144, ce que le ⚖️ n°1
                 // impose (`StandardMove` `#la-meme-machinerie`).
                 new ReturnToHand(new ZoneTransfer()),
-                new StandardMove($cleanup, new KeywordsResolver(new DeclaredCharacteristics())),
+                new StandardMove(
+                    $cleanup,
+                    new KeywordsResolver(new DeclaredCharacteristics()),
+                    new PermissionRestrictions(new DeclaredCharacteristics()),
+                ),
                 // 439 (task-55) — le geste qui PRODUIT un Game Object, seul de
                 // ce constructeur à ne déplacer aucune carte.
                 new CreateToken(new EntryStateResolver(new DeclaredCharacteristics(), new NoDelayedAbilities())),

@@ -12,6 +12,8 @@ use App\Plugin\Riftbound\Game\Cleanup\Cleanup;
 use App\Plugin\Riftbound\Game\Cleanup\CleanupTrigger;
 use App\Plugin\Riftbound\Game\Layers\KeywordsResolver;
 use App\Plugin\Riftbound\Game\Layers\MoveKeyword;
+use App\Plugin\Riftbound\Game\Layers\PassivePermission;
+use App\Plugin\Riftbound\Game\Layers\PermissionRestrictions;
 use App\Plugin\Riftbound\Game\Layers\RestrictedPermission;
 use App\Plugin\Riftbound\Game\Phase;
 use App\Plugin\Riftbound\Game\Play\PlayLocation;
@@ -115,6 +117,11 @@ final class StandardMove
     public function __construct(
         private readonly Cleanup $cleanup,
         private readonly KeywordsResolver $keywords,
+        // 054.1 / 363 — les passives qui RETIRENT la Base de la liste de la 144.4. Elles sont lues
+        // ici et pas dans un `ActiveEffect` : une passive se relit du plateau à chaque question
+        // (`PermissionRestrictions` `#rien-nest-stocke`), donc une source qui meurt rend la case
+        // sans qu'aucun chemin ait à retirer quoi que ce soit.
+        private readonly PermissionRestrictions $restrictions,
     ) {
     }
 
@@ -199,7 +206,16 @@ final class StandardMove
         // des destinations, ce que la 810.1.c.1 garantit en toutes lettres — « *It does not restrict
         // or remove options from the Unit's Standard Move.* »
         if (!$origin->isBase()) {
-            return [PlayLocation::base(), ...$this->gankingDestinations($game, $seatIndex, $unit, $origin)];
+            $ganking = $this->gankingDestinations($game, $seatIndex, $unit, $origin);
+
+            // 054.1 — « *Can't beats Can* » : « *Units can't move to base* » (`Minotaur Reckoner`)
+            // et « *Units can't move from here to base* » (`Vilemaw's Lair`, que la 359.3.e.6 cite)
+            // retirent la Base de la liste, et RIEN d'autre — une unité interdite de rentrer garde
+            // ses destinations de Ganking. La liste vide qui en résulte parfois retire le geste de
+            // l'offre, comme pour une unité interdite de Move (`#interdite-de-base`).
+            return $this->forbiddenToBase($game, $unit)
+                ? $ganking
+                : [PlayLocation::base(), ...$ganking];
         }
 
         // 144.4.a — de sa Base vers n'importe quel Battlefield.
@@ -365,7 +381,18 @@ final class StandardMove
         }
 
         $seatIndex = $unit->controllerIndex();
-        $destinations = $origin->isBase() ? [] : [PlayLocation::base()];
+
+        // <a id="la-base-par-effet"></a>
+        // 359.3.e.6 — ET ici AUSSI, à la différence de la `permission: move` de la task-76 : le
+        // règlement donne l'exemple lui-même sur `Vilemaw's Lair` — « *A player plays Ride the Wind
+        // choosing to move their unit at Vilemaw's Lair to base … the move instruction will be
+        // ignored because Vilemaw's restriction makes the instruction impossible* ». Ce que la 76
+        // ne lisait pas ici est une restriction posée sur le JOUEUR (« *THEY can't move it* »,
+        // 420.2.a) ; celle-ci est posée sur l'objet et sur la DESTINATION, donc elle vaut pour tout
+        // Move, discrétionnaire ou par effet.
+        $destinations = $origin->isBase() || $this->forbiddenToBase($game, $unit)
+            ? []
+            : [PlayLocation::base()];
 
         foreach ($game->battlefields() as $index => $battlefield) {
             if ($index === $origin->battlefieldIndex()) {
@@ -449,6 +476,25 @@ final class StandardMove
      * qui coïncident aujourd'hui et que deux règles distinctes gouvernent — les confondre ferait
      * tomber l'une avec l'autre le jour où une carte n'écrirait que l'une des deux.
      */
+    /**
+     * <a id="interdite-de-base"></a>
+     * **054.1 — cette unité a-t-elle le droit de rentrer à sa Base ?**
+     *
+     * Les DEUX permissions du corpus disent la même interdiction à deux portées, et une seule
+     * question suffit à les poser : `move_to_base` vise les unités où qu'elles soient
+     * (`Minotaur Reckoner`, `Determined Sentry`), `move_from_here_to_base` celles qui sont à la
+     * Location de la source (`Vilemaw's Lair`) — un « *here* » que l'identifiant porte et que
+     * {@see PassivePermission::impliesSourceLocation()} traduit en clause de population.
+     *
+     * Elle ne retire que la **Base** : une unité interdite de rentrer peut encore aller ailleurs,
+     * donc la 810.1.c.1 (« *does not restrict or remove options* ») reste vraie du Ganking.
+     */
+    private function forbiddenToBase(Boardgame $game, CardInstance $unit): bool
+    {
+        return $this->restrictions->forbid($game, $unit, PassivePermission::MoveToBase)
+            || $this->restrictions->forbid($game, $unit, PassivePermission::MoveFromHereToBase);
+    }
+
     private function isForbiddenToMove(Boardgame $game, CardInstance $unit): bool
     {
         foreach ($game->activeEffectsOn($unit->instanceId) as $effect) {

@@ -1,0 +1,174 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Plugin\Riftbound\Game\Layers;
+
+use App\Plugin\Riftbound\Game\Boardgame;
+use App\Plugin\Riftbound\Game\CardInstance;
+use App\Plugin\Riftbound\Game\ZoneId;
+
+/**
+ * **« Cet objet-ci est-il interdit de X ? »** (363, 054.1, 757-758) — le lecteur UNIQUE des
+ * passives qui retirent un droit, et le pendant de `LayersResolver::friendlyGrants()` pour une
+ * famille qui ne pèse sur aucune couche.
+ *
+ * ```
+ * 054.1.   Cards that forbid actions or effects, as a broad method of determination, supersede
+ *          cards that allow or permit that same action or effect.
+ * 363.     Passive Abilities are Abilities that apply as long as their source is on the board.
+ * 740.1.a. A "friendly" object is an object controlled by the same player.
+ * 758.     Untargetable Game Objects are not legal targets for the indicated spells and abilities.
+ * ```
+ *
+ * <a id="un-seul-predicat"></a>
+ * ## Un seul prédicat pour tous les droits, et c'est `#jamais-deux-listes`
+ *
+ * Chaque droit a son propre **site de lecture** — la 758 se lit sur une candidate de ciblage, la
+ * 144.4 sur la liste du Standard Move — mais tous posent la **même** question au plateau : « une
+ * passive vivante interdit-elle ceci à cet objet ? ». Une seconde façon de balayer aurait dérivé
+ * au premier champ ajouté à `PassiveRestriction`, exactement comme deux définitions de population
+ * l'auraient fait pour une existence (`#compter-comparer-exister`).
+ *
+ * <a id="les-deux-boards"></a>
+ * ## Le balayage porte sur les DEUX Boards, et une carte de LIEU est une source
+ *
+ * `LayersResolver::boardObjectsOf()` ne visite que les objets d'UN siège, parce qu'un accord de la
+ * 363 ne descend que sur les siens (740.1.a). Une interdiction est écrite par l'adversaire aussi
+ * souvent que par soi — `Vilemaw` vise les unités ENNEMIES —, donc les deux camps sont balayés et
+ * le camp visé est lu sur la restriction.
+ *
+ * **Et la carte d'un Battlefield en est une source**, ce qu'aucun balayage d'accord ne faisait :
+ * `Vilemaw's Lair` (ogn-295-298) porte « *Units can't move from here to base* », le règlement la
+ * cite mot pour mot en 359.3.e.6, et elle n'est ni à une Base ni à une Legend Zone ni dans la
+ * garnison d'un lieu — elle EST le lieu. Son « *here* » se résout donc à son propre index, que
+ * `Boardgame::locationOf()` ne saurait pas rendre (il ne cherche que les occupants).
+ *
+ * <a id="rien-nest-stocke"></a>
+ * ## Rien n'est mémorisé d'un appel à l'autre
+ *
+ * Une passive s'applique « *as long as its source is on the board* » : la question se repose à
+ * chaque fois, et une source qui meurt cesse d'interdire sans qu'aucun chemin n'ait à retirer quoi
+ * que ce soit. C'est le régime de `FriendlyGrant` et de `CostModifier` `#derive-jamais-stocke`, et
+ * c'est ce qui fait qu'**aucun schéma ne monte** pour cette task.
+ *
+ * @see PassiveRestriction ce qu'une passive interdit, et à qui
+ * @see PassivePermission  le vocabulaire fermé des droits qu'un lecteur honore
+ */
+final readonly class PermissionRestrictions
+{
+    public function __construct(private PrintedCharacteristics $printed)
+    {
+    }
+
+    /**
+     * **054.1 — une passive vivante interdit-elle ce droit à cet objet ?**
+     *
+     * `true` dès la PREMIÈRE qui l'interdit : « *Can't beats Can* » ne compte pas les sources, et
+     * une seconde interdiction ne dirait rien de plus.
+     */
+    public function forbid(Boardgame $game, CardInstance $object, PassivePermission $permission): bool
+    {
+        foreach ($this->sources($game) as [$source, $sourceLocation]) {
+            foreach ($this->printed->permissionRestrictions($source) as $restriction) {
+                if ($restriction->permission !== $permission) {
+                    continue;
+                }
+
+                if ($this->reaches($game, $restriction, $source, $sourceLocation, $object)) {
+                    return true;
+                }
+            }
+        }
+
+        return false;
+    }
+
+    /**
+     * **Cette restriction-là atteint-elle cet objet-ci ?** — les clauses de `PassiveRestriction`,
+     * évaluées sur le plateau.
+     *
+     * L'ordre suit celui de `LayersResolver::reaches()` : les deux portées d'abord (elles se
+     * répondent l'une l'autre), la condition ensuite (elle est relue à chaque question), le type
+     * et la Location en dernier, parce qu'ils coûtent une lecture de plus.
+     */
+    private function reaches(
+        Boardgame $game,
+        PassiveRestriction $restriction,
+        CardInstance $source,
+        ?string $sourceLocation,
+        CardInstance $object,
+    ): bool {
+        if ($restriction->sourceOnly && $source->instanceId !== $object->instanceId) {
+            return false;
+        }
+
+        if ($restriction->excludesSource && $source->instanceId === $object->instanceId) {
+            return false;
+        }
+
+        // 363 — le « *While …* », ou le « *unless* » NIÉ (ADR 0052), relu à chaque question et
+        // évalué relativement à la SOURCE : son contrôleur pour la 740.1.a, son instance pour le
+        // « *here* » de la 359.3.f.1.
+        if ($restriction->condition !== null
+            && !$restriction->condition->isSatisfiedBy($game, $source->controllerIndex(), $source->instanceId)
+        ) {
+            return false;
+        }
+
+        // 740.1.a — le camp, lu dans les deux sens. `null` dit « la carte n'en nomme aucun » et
+        // n'écarte donc personne (`Minotaur Reckoner`, qui interdit aux deux).
+        if ($restriction->friendlyOnly !== null
+            && ($source->controllerIndex() === $object->controllerIndex()) !== $restriction->friendlyOnly
+        ) {
+            return false;
+        }
+
+        // 141.1 — « *Units* », lu à la couche 0 : `null` veut dire « ce n'est pas une Unit ».
+        if ($restriction->unitsOnly && $this->printed->mightOf($object) === null) {
+            return false;
+        }
+
+        if (!$restriction->atSourceLocation) {
+            return true;
+        }
+
+        return $sourceLocation !== null && $sourceLocation === $game->locationOf($object->instanceId);
+    }
+
+    /**
+     * **107 — les objets du Board qui peuvent porter une passive**, avec la Location de chacun
+     * (`#les-deux-boards`).
+     *
+     * @return list<array{0: CardInstance, 1: string|null}>
+     */
+    private function sources(Boardgame $game): array
+    {
+        $sources = [];
+
+        foreach ($game->players() as $seatIndex => $player) {
+            foreach ($player->base->cards() as $object) {
+                $sources[] = [$object, ZoneId::Base->value.':'.$seatIndex];
+            }
+
+            // 107.4 — une Legend est sur le Board et n'est à aucune des deux Locations de la
+            // 141.1.a.1, donc son « *here* » ne trouve rien : `null` est un aveu et pas un défaut,
+            // et il applique MOINS que la carte (la stance de `LayersResolver::reaches()`).
+            foreach ($player->legendZone->cards() as $object) {
+                $sources[] = [$object, null];
+            }
+        }
+
+        foreach ($game->battlefields() as $index => $battlefield) {
+            $location = ZoneId::Battlefield->value.':'.$index;
+
+            $sources[] = [$battlefield->card, $location];
+
+            foreach ($battlefield->units->cards() as $unit) {
+                $sources[] = [$unit, $location];
+            }
+        }
+
+        return $sources;
+    }
+}

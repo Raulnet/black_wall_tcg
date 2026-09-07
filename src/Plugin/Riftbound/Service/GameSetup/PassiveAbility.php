@@ -5,8 +5,11 @@ declare(strict_types=1);
 namespace App\Plugin\Riftbound\Service\GameSetup;
 
 use App\Plugin\Riftbound\Game\Effect\Condition\BoardPredicate;
+use App\Plugin\Riftbound\Game\Effect\Condition\Not;
 use App\Plugin\Riftbound\Game\Layers\ContinuousGrant;
 use App\Plugin\Riftbound\Game\Layers\FriendlyGrant;
+use App\Plugin\Riftbound\Game\Layers\PassivePermission;
+use App\Plugin\Riftbound\Game\Layers\PassiveRestriction;
 use App\Plugin\Riftbound\Game\Layers\PrintedCharacteristics;
 
 /**
@@ -243,6 +246,9 @@ final class PassiveAbility
     /** 141.1 — « *units* », le seul type que le corpus écrive sur cette famille. */
     private const UNIT = 'unit';
 
+    /** 054.1 / 363 — l'opération d'une passive qui INTERDIT (`#une-passive-qui-interdit`). */
+    private const RESTRICT = 'restrict_permission';
+
     /** 359.3.f.1 / 141.1.a.1 — « *here* » : la MÊME Location que la source de la capacité. */
     private const HERE = 'is_at_my_battlefield';
 
@@ -304,6 +310,211 @@ final class PassiveAbility
     }
 
     /**
+     * <a id="une-passive-qui-interdit"></a>
+     * **363 / 054.1 — cette passive RETIRE-t-elle un droit ?** — l'aiguillage, sur le modèle
+     * d'`EmpoweredAbility::isDependentAbility()`.
+     *
+     * Une restriction ne s'applique à aucune couche de la 477 : elle ne pèse sur aucune somme et
+     * ne descend pas la même population qu'un accord (`PassiveRestriction`
+     * `#la-population-nest-pas-celle-dun-accord`). Elle a donc son lecteur, ses refus nommés et
+     * son propre résolveur, et l'appelant l'aiguille **avant** de demander des accords — sans
+     * quoi `ContinuousGrantShape::grantOf()` la refuserait sous `static:operation:
+     * restrict_permission`, un mot qui recouvrait 19 cartes et 13 droits distincts.
+     *
+     * La question est posée sur le PREMIER pas : une `sequence` qui mêlerait un accord et une
+     * restriction n'existe pas au corpus, et l'aiguillage la ferait lire par le mauvais lecteur —
+     * le second pas refuse alors par son nom, ce qui est le comportement voulu.
+     *
+     * @param array<string, mixed> $ability
+     */
+    public static function isRestriction(array $ability): bool
+    {
+        $modifier = $ability['modifier'] ?? null;
+
+        if (!is_array($modifier)) {
+            return false;
+        }
+
+        $first = ($modifier['kind'] ?? null) === 'sequence'
+            ? (is_array($modifier['steps'] ?? null) ? ($modifier['steps'][0] ?? null) : null)
+            : $modifier;
+
+        return is_array($first) && ($first['operation'] ?? null) === self::RESTRICT;
+    }
+
+    /**
+     * **363 / 054.1 — ce que cette passive INTERDIT, et à qui**, ou un refus qui nomme le droit
+     * ou la population qu'elle demanderait d'autre.
+     *
+     * Les deux mêmes consommateurs que `friendlyGrantsIn()` (`#un-seul-lecteur`) : le compilateur,
+     * qui accepte ou refuse la carte, et `RiftboundPrintedCharacteristics`, qui rend les
+     * restrictions à {@see PermissionRestrictions} à chaque question. Rien n'est stocké
+     * (`PassiveRestriction` `#rien-nest-stocke`).
+     *
+     * @param array<string, mixed> $ability
+     *
+     * @return list<PassiveRestriction>
+     *
+     * @throws EffectNotCompilable
+     */
+    public static function restrictionsIn(array $ability, PrintedCharacteristics $printed): array
+    {
+        $steps = ContinuousGrantShape::stepsOf($ability['modifier'] ?? null, self::PREFIX);
+
+        foreach ($steps as $step) {
+            ContinuousGrantShape::assertIsModifier($step, self::PREFIX);
+        }
+
+        $condition = self::conditionOf($ability['condition'] ?? null, $printed);
+
+        $restrictions = [];
+        foreach ($steps as $step) {
+            $restrictions[] = self::restrictionOf($step, $condition);
+        }
+
+        return $restrictions;
+    }
+
+    /**
+     * **Un pas de restriction** — sa DURÉE, son droit, puis sa population.
+     *
+     * L'ordre suit `#lordre-des-refus` : une durée qu'une passive ne peut pas porter (363), puis
+     * le **droit** — la ligne qui dit quel chantier ouvrirait la carte, donc celle qui doit parler
+     * avant une population mal formée —, puis qui est visé.
+     *
+     * @param array<string, mixed> $step
+     *
+     * @throws EffectNotCompilable
+     */
+    private static function restrictionOf(array $step, ?BoardPredicate $condition): PassiveRestriction
+    {
+        // 363 — une passive n'a pas de durée, elle a une condition. La même lecture que
+        // `ContinuousGrantShape::grantOf()` fait pour un accord, et pour le même motif : une durée
+        // ignorée ferait expirer à la 317.2.c une interdiction que rien n'a posée.
+        $duration = $step['duration'] ?? null;
+        $durationKind = is_array($duration) ? ($duration['kind'] ?? null) : null;
+
+        if ($durationKind !== 'permanent' || ($duration['condition'] ?? null) !== null) {
+            throw self::refuse('permission:duration:'.(is_string($durationKind) ? $durationKind : 'none'));
+        }
+
+        $id = $step['permissionId'] ?? null;
+        $permission = is_string($id) ? PassivePermission::tryFrom($id) : null;
+
+        // Les sept droits que le corpus écrit sans lecteur gardent leur refus SOUS LEUR NOM
+        // ({@see PassivePermission} `#ce-quun-lecteur-promet`) : c'est la ligne de backlog qui dit
+        // quel site du moteur il faudrait écrire, et jamais un mot qui les recouvre tous.
+        if ($permission === null) {
+            throw self::refuse('permission:'.(is_string($id) ? $id : 'none'));
+        }
+
+        return self::restrictedPopulation($step, $permission, $condition);
+    }
+
+    /**
+     * **740.1.a — QUI la restriction vise**, dans les deux camps.
+     *
+     * Deux portées, et ce sont celles que le corpus écrit : la source elle-même
+     * (« *I can't be chosen…* ») et une population d'objets (« *Units can't move to base* »,
+     * « *Enemy units here…* »). Le camp est une **donnée** ici et non une propriété de la collecte
+     * — c'est toute la différence avec un accord (`PassiveRestriction`
+     * `#la-population-nest-pas-celle-dun-accord`).
+     *
+     * @param array<string, mixed> $step
+     *
+     * @throws EffectNotCompilable
+     */
+    private static function restrictedPopulation(
+        array $step,
+        PassivePermission $permission,
+        ?BoardPredicate $condition,
+    ): PassiveRestriction {
+        $target = is_array($step['target'] ?? null) ? $step['target'] : [];
+        $determiner = $target['determiner'] ?? null;
+        $filter = is_array($target['filter'] ?? null) ? $target['filter'] : [];
+
+        foreach (['zone', 'quantity', 'bindingId'] as $field) {
+            if (($target[$field] ?? null) !== null) {
+                throw self::refuse('permission:target:'.$field);
+            }
+        }
+
+        if ($determiner === self::SELF) {
+            // Un `determiner: self` dont la référence n'est pas la source désigne quelqu'un
+            // d'autre — `all_opponents` sur `Tianna Crownguard`, un JOUEUR que rien ne porte
+            // (aucun objet de ce moteur ne tient un droit retiré à un siège).
+            $role = $target['reference']['role'] ?? null;
+            if ($role !== self::SELF) {
+                throw self::refuse('permission:target:self:'.(is_string($role) ? $role : 'none'));
+            }
+
+            foreach ($filter as $field => $value) {
+                if ($value !== null && $value !== []) {
+                    throw self::refuse('permission:target:self:filter:'.(is_string($field) ? $field : 'shape'));
+                }
+            }
+
+            return new PassiveRestriction(
+                $permission,
+                unitsOnly: false,
+                friendlyOnly: null,
+                atSourceLocation: $permission->impliesSourceLocation(),
+                excludesSource: false,
+                sourceOnly: true,
+                condition: $condition,
+            );
+        }
+
+        if ($determiner !== self::EACH) {
+            throw self::refuse('permission:target:'.(is_string($determiner) ? $determiner : 'none'));
+        }
+
+        // Les quatre lecteurs de filtre sont ceux d'un ACCORD, partagés plutôt que recopiés
+        // (`#jamais-deux-listes`) : « *units* », « *Other* », « *here* » et le refus d'un champ non
+        // lu disent la même chose des deux côtés. Ce qui doit différer est le NOM du refus — la
+        // couverture doit pouvoir compter séparément ce qu'un accord et ce qu'une interdiction
+        // demandent —, donc le détail est **re-préfixé** ici plutôt que dupliqué là-bas.
+        try {
+            self::assertNothingElseIsFiltered($filter);
+
+            return new PassiveRestriction(
+                $permission,
+                unitsOnly: self::unitsOnly($filter),
+                friendlyOnly: self::restrictedCamp($filter),
+                atSourceLocation: self::atSourceLocation($filter) || $permission->impliesSourceLocation(),
+                excludesSource: self::excludesSource($filter),
+                sourceOnly: false,
+                condition: $condition,
+            );
+        } catch (EffectNotCompilable $refusal) {
+            throw self::refuse('permission:'.substr($refusal->detail, \strlen(self::PREFIX)));
+        }
+    }
+
+    /**
+     * **740.1.a — le camp visé**, `null` quand la carte n'en nomme aucun.
+     *
+     * Les trois réponses sont servies, à la différence d'un accord qui n'en sert qu'une : « *Units
+     * can't move to base* » (`Minotaur Reckoner`) interdit aux DEUX camps, et c'est le balayage
+     * des deux Boards qui le rend exprimable.
+     *
+     * @param array<string, mixed> $filter
+     *
+     * @throws EffectNotCompilable
+     */
+    private static function restrictedCamp(array $filter): ?bool
+    {
+        return match ($filter['controller'] ?? null) {
+            null => null,
+            self::FRIENDLY => true,
+            'enemy' => false,
+            default => throw self::refuse(
+                'permission:target:each:'.(is_string($filter['controller']) ? $filter['controller'] : 'shape'),
+            ),
+        };
+    }
+
+    /**
      * <a id="la-condition-est-lue"></a>
      * **363 — le « *While …* » de la capacité**, ou un refus qui nomme ce qu'il demanderait.
      *
@@ -339,6 +550,17 @@ final class PassiveAbility
         /** @var array<string, mixed>|null $node */
         $node = is_array($condition) ? $condition : null;
 
+        // <a id="unless-est-une-negation"></a>
+        // « *unless X* » est « *while NOT X* » (ADR 0052) : la grammaire l'écrit `logical: not`
+        // depuis la tranche 1 de la task-89, et ce qu'il enveloppe est une condition comme une
+        // autre — donc la négation se lit ICI, par récursion, plutôt que dans chacun des lecteurs
+        // partagés. Un `and` ou un `or` de plateau n'a **aucun occupant** sur cette famille et
+        // garde son refus nommé (`condition:logical:and`) : l'écrire serait un chemin qu'aucune
+        // carte n'exerce.
+        if ($node !== null && ($node['kind'] ?? null) === 'logical') {
+            return self::negatedConditionOf($node, $printed);
+        }
+
         try {
             if (ExistenceConditionShape::reads($node)) {
                 return ExistenceConditionShape::read($node ?? [], $printed);
@@ -352,6 +574,37 @@ final class PassiveAbility
         }
 
         throw self::refuse('condition:'.self::conditionName($condition));
+    }
+
+    /**
+     * **La négation d'une condition** — « *unless X* », que la tranche 1 de la task-89 pose en
+     * `logical: {op: not}` (ADR 0052) et qui n'est PAS un chemin de plus : ce qu'elle enveloppe
+     * repasse par `conditionOf()`, donc les deux lecteurs partagés de la task-84 répondent sans
+     * savoir qu'on les nie.
+     *
+     * Un `not` à plusieurs membres, ou un `and`/`or`, refuse **par son nom** : la première forme
+     * n'a pas de sens fixé par une règle (« *ni l'un ni l'autre* » se lirait aussi bien « *pas les
+     * deux* ») et les deux autres n'ont aucun occupant sur cette famille.
+     *
+     * @param array<string, mixed> $node
+     *
+     * @throws EffectNotCompilable
+     */
+    private static function negatedConditionOf(array $node, PrintedCharacteristics $printed): BoardPredicate
+    {
+        $op = $node['op'] ?? null;
+        $members = is_array($node['conditions'] ?? null) ? $node['conditions'] : [];
+
+        if ($op !== 'not' || count($members) !== 1) {
+            throw self::refuse('condition:logical:'.(is_string($op) ? $op : 'shape'));
+        }
+
+        $inner = self::conditionOf($members[array_key_first($members)], $printed);
+
+        // Une négation ne peut pas envelopper « rien » : `conditionOf(null)` rend `null`, et un
+        // `not(null)` serait une restriction qui ne s'applique jamais — l'inverse silencieux de
+        // ce que la carte écrit.
+        return $inner === null ? throw self::refuse('condition:logical:not:empty') : new Not($inner);
     }
 
     /**

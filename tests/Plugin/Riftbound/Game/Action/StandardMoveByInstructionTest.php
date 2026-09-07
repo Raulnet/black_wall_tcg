@@ -14,6 +14,7 @@ use App\Plugin\Riftbound\Game\Cleanup\Cleanup;
 use App\Plugin\Riftbound\Game\Layers\DeclaredCharacteristics;
 use App\Plugin\Riftbound\Game\Layers\KeywordsResolver;
 use App\Plugin\Riftbound\Game\Layers\LayersResolver;
+use App\Plugin\Riftbound\Game\Layers\PermissionRestrictions;
 use App\Plugin\Riftbound\Game\Phase;
 use App\Plugin\Riftbound\Game\Play\PlayLocation;
 use App\Plugin\Riftbound\Game\Trigger\GameEvent;
@@ -163,6 +164,7 @@ final class StandardMoveByInstructionTest extends TestCase
         return new StandardMove(
             new Cleanup(new LayersResolver($printed), new Kill(new ZoneTransfer())),
             new KeywordsResolver($printed),
+            new PermissionRestrictions($printed),
         );
     }
 

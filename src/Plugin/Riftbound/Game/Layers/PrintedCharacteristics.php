@@ -220,6 +220,30 @@ interface PrintedCharacteristics
     public function friendlyGrants(CardInstance $card): array;
 
     /**
+     * <a id="ce-quelle-interdit"></a>
+     * **363 / 054.1 — ce que la passive de cette carte INTERDIT, et à qui.**
+     *
+     * ```
+     * 054.1. Cards that forbid actions or effects … supersede cards that allow or permit that
+     *        same action or effect.
+     * 757.   Some Game Effects declare that a Game Object can't be chosen by a certain set of
+     *        spells and abilities.
+     * ```
+     *
+     * Le pendant exact de `friendlyGrants()` pour une passive qui ne donne rien
+     * ({@see PassiveRestriction}), et la question est posée aux DEUX Boards par
+     * {@see PermissionRestrictions} : une restriction est écrite par l'adversaire aussi souvent
+     * que par soi, là où un accord ne descend que sur les objets de son propre contrôleur.
+     *
+     * **`[]` pour une carte inconnue ou dont une passive ne se lit pas** — ne rien interdire est
+     * le côté sûr, la stance de `#pourquoi-une-liste` : le moteur offre alors *plus* que la carte
+     * ne permet, ce qu'un refus de compilation empêche par ailleurs (la carte n'est pas jouable).
+     *
+     * @return list<PassiveRestriction>
+     */
+    public function permissionRestrictions(CardInstance $card): array;
+
+    /**
      * <a id="la-huitieme"></a>
      * **824.1.b.1 — ce que le `[Level N]` de cette carte lui accorde, et sous quel SEUIL d'XP.**
      *

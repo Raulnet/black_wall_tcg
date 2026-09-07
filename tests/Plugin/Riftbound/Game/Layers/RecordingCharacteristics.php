@@ -107,6 +107,12 @@ final class RecordingCharacteristics implements PrintedCharacteristics
         return $this->inner->friendlyGrants($card);
     }
 
+    /** 363 / 054.1 — les restrictions, DÉLÉGUÉES et non comptées : elles ne relancent aucun point fixe. */
+    public function permissionRestrictions(CardInstance $card): array
+    {
+        return $this->inner->permissionRestrictions($card);
+    }
+
     /**
      * 824.1.b.1 — les accords de niveau, DÉLÉGUÉS et non comptés, pour la raison qui vaut pour les
      * deux autres familles d'accords continus : ce que cet espion mesure est le nombre de passages
