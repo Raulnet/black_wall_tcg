@@ -1,8 +1,8 @@
 # Task 103 — `/cards` : un filtre « Deck », la liste d'une carte comme critère de catalogue (micro-task)
 
 **Cadrée le 2026-09-07 (demande Raulnet, le jour même) — micro-task, affectée à OPUS**
-(`opus-moteur`, effort medium, en worktree, un seul agent, une commande à la fois). **Deux ⚖️,
-recommandations = options A, à CONFIRMER par Raulnet avant le lancement.** Zéro
+(`opus-moteur`, effort medium, en worktree, un seul agent, une commande à la fois). **Les deux ⚖️ sont
+CONFIRMÉS par Raulnet le 2026-09-07 (options A, les recommandations).** Zéro
 `src/Plugin/Riftbound/Game/`, zéro JS, zéro CSS, aucun schéma : c'est un critère de plus sur un objet
 de filtre qui en porte déjà neuf, et il suit **au caractère près** la forme du critère `set` — un
 identifiant d'entité, un `<select>` groupé par jeu, une puce supprimable, et le jeu que l'entité
