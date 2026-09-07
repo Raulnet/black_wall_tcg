@@ -16,6 +16,7 @@ use App\Plugin\Riftbound\Game\Action\Channel;
 use App\Plugin\Riftbound\Game\Action\Counter;
 use App\Plugin\Riftbound\Game\Action\CreateToken;
 use App\Plugin\Riftbound\Game\Action\Discard;
+use App\Plugin\Riftbound\Game\Action\Disempower;
 use App\Plugin\Riftbound\Game\Action\Draw;
 use App\Plugin\Riftbound\Game\Action\Empower;
 use App\Plugin\Riftbound\Game\Action\Kill;
@@ -1555,6 +1556,8 @@ final class PlayCardTest extends TestCase
             // DÉCLARE : sans classification, `isPermanent()` répondrait `false` partout et la
             // 419.3.c ferait « nothing happens » sur tous les tests.
             new PlayDestinations($this->playedCards()),
+            // 442 (task-102) — le statut Empowered qu'un coût non standard retire.
+            new Disempower(),
         );
     }
 

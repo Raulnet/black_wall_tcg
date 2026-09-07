@@ -105,6 +105,9 @@ final readonly class RiftboundPlayCardAction
         // ({@see RiftboundOptionalBaseCost} `#un-seul-lecteur`). Le recalculer ici avec `$effects`
         // ferait exactement la divergence que cette classe-là existe pour empêcher.
         private RiftboundOptionalBaseCost $optionalCosts,
+        // 416.6 — le troisième énumérateur du genre `choice` (task-102), à côté des deux autres et
+        // pour la même raison : `privateZoneChoice()` doit rester le point de lecture unique.
+        private RiftboundTrashChoice $trashChoice,
         // 355.3 (task-58) — la DOUZIÈME, et le raisonnement de `#onze-dependances` vaut mot pour
         // mot : c'est une **nature de plus** qu'un item Pending peut avoir — un sort ou une
         // capacité à puces dont le contrôleur n'a pas encore dit ce qu'elle fait —, et le lecteur
@@ -1277,7 +1280,13 @@ final readonly class RiftboundPlayCardAction
     private function privateZoneChoice(Boardgame $board): ?array
     {
         return $this->discardChoice->outstanding($board)
-            ?? $this->predictChoice->outstanding($board, $this->suspendedEffect($board));
+            ?? $this->predictChoice->outstanding($board, $this->suspendedEffect($board))
+            // 416.6 — le TROISIÈME énumérateur, et le premier dont la zone soit publique (108.2.d).
+            // Il est ici et pas ailleurs pour la raison qui a mis les deux autres ici : les quatre
+            // méthodes qui suivent doivent descendre du même appel (`#jamais-deux-listes`). Le nom
+            // de la méthode ment donc d'un cran depuis la task-102, et le mot juste est « la zone
+            // dont on désigne un occupant » — renommer aurait touché quatre appelants pour un mot.
+            ?? $this->trashChoice->outstanding($board);
     }
 
     /**
@@ -1424,6 +1433,11 @@ final readonly class RiftboundPlayCardAction
                 $instanceId,
             ),
             $suspended->stage->asksForACardOnTopOfTheDeck() => $this->playCard->recyclePredicted($board, $seatIndex, $instanceId),
+            // 416.6 — la QUATRIÈME lecture de la même question : ce qu'on désigne dans le Trash est
+            // recyclé pour PAYER (416.3), donc avant que l'item soit finalisé et non pendant une
+            // résolution. Le geste est celui de la prédiction à la zone près, et c'est l'arrêt qui
+            // le dit ({@see \App\Plugin\Riftbound\Game\Play\SuspensionStage} `#activation-cost`).
+            $suspended->stage->asksForACardInTheTrash() => $this->playCard->recycleForCost($board, $seatIndex, $instanceId),
             default => $this->playCard->discard($board, $seatIndex, $instanceId),
         };
 
@@ -1536,6 +1550,48 @@ final readonly class RiftboundPlayCardAction
      * ouverte. C'est pour cette raison que la condition est relue là-bas plutôt que l'appel lui-même
      * (`ChainItem` `#devoir`).
      */
+    /**
+     * <a id="le-cout-dactivation-est-designe"></a>
+     * **416.3 — un coût de recyclage a-t-il reçu toutes ses désignations ?**
+     *
+     * La sonde du NEUVIÈME arrêt, et la seule des trois de cette classe qui porte sur un item
+     * Pending d'une capacité **activée**. Elle est distincte de `finalizableAbility()` parce que
+     * cet item-là **attend son contrôleur** (`ChainItem::awaitsItsController()` rend `true` pour
+     * une activée), donc le moteur ne doit pas le finaliser : il doit refermer l'arrêt et laisser
+     * le paiement de la 404 reprendre son cours
+     * ({@see RiftboundPaymentAction::completeActivationCost()}).
+     */
+    public function activationCostIsAnswered(Boardgame $board): bool
+    {
+        $suspended = $board->suspendedResolution();
+
+        return $suspended !== null
+            && $suspended->stage->asksForACardInTheTrash()
+            && $suspended->isAnswered();
+    }
+
+    /**
+     * **416.3** — l'arrêt se referme, et le siège qui l'attendait est rendu.
+     *
+     * Refermer AVANT de payer, pour la raison qui fait déjà refermer `pendingAbility()` avant de
+     * finaliser : un paiement qui lèverait laisserait sinon une question ouverte sur un item qui
+     * n'existe plus.
+     *
+     * @throws \LogicException si rien de tel n'attend — la sonde a menti
+     */
+    public function closeActivationCost(Boardgame $board): int
+    {
+        $suspended = $board->suspendedResolution();
+
+        if ($suspended === null || !$suspended->stage->asksForACardInTheTrash() || !$suspended->isAnswered()) {
+            throw new \LogicException('Rule 416.3: no answered recycle cost is waiting to be closed.');
+        }
+
+        $board->clearSuspendedResolution();
+
+        return $suspended->seatIndex;
+    }
+
     public function finalizableAbility(Boardgame $board): bool
     {
         $suspended = $board->suspendedResolution();

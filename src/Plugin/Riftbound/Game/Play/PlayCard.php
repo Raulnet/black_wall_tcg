@@ -7,6 +7,7 @@ namespace App\Plugin\Riftbound\Game\Play;
 use App\Plugin\Riftbound\Exception\TurnRuleViolationException;
 use App\Plugin\Riftbound\Game\Action\Buff;
 use App\Plugin\Riftbound\Game\Action\Discard;
+use App\Plugin\Riftbound\Game\Action\Disempower;
 use App\Plugin\Riftbound\Game\Action\Draw;
 use App\Plugin\Riftbound\Game\Action\Kill;
 use App\Plugin\Riftbound\Game\Action\LeaveChain;
@@ -200,6 +201,12 @@ final readonly class PlayCard
         // de sa sorte (task-88). Injecté pour la raison qui injecte déjà `CostResolver` : il lit
         // le corpus par `PrintedCharacteristics`, ce que `Game/` ne fait jamais seul (§7.3).
         private PlayDestinations $playDestinations,
+        // 442 — le troisième geste de la 357.2 que ce moteur sait faire (task-102). Injecté comme
+        // les deux autres, et pour une raison de moins : il ne crie rien, donc rien ne pourrait
+        // diverger — mais c'est une Game Action, et `Game/Action/` est le seul endroit où une Game
+        // Action s'écrit ({@see \App\Plugin\Riftbound\Game\Action\Disempower}). En QUEUE pour
+        // la raison de `Recycle` : c'est l'ordre d'arrivée, et rien ici ne se lit par position.
+        private Disempower $disempower,
     ) {
     }
 
@@ -1651,6 +1658,148 @@ final readonly class PlayCard
     }
 
     /**
+     * <a id="ouvrir-le-recyclage"></a>
+     * **416.3 / 416.6 — le coût de recyclage d'une capacité ACTIVÉE s'ouvre et demande.**
+     *
+     * ```
+     * 416.3. When Recycling is listed as a Cost, the action must be able to be completed for the
+     *        cost to be paid.
+     * 416.6. "Recycle X from [Zone]." … X cards of the instructed player's choice …
+     * ```
+     *
+     * <a id="pas-de-branche-impayable"></a>
+     * ## Elle n'a AUCUNE branche « impayable », et c'est la 402.3 qui la lui retire
+     *
+     * `openBaseCost()` en a une — une capacité déclenchée dont la main est trop courte est
+     * **retirée** de la Chain (383.3.b.1) — parce que personne ne l'avait offerte : elle est partie
+     * toute seule. Une capacité activée, elle, a été **déclarée** par son contrôleur, et la 402.3
+     * l'a écartée de l'offre bien avant que l'item existe
+     * ({@see \App\Plugin\Riftbound\Service\GameSetup\RiftboundActivations} `#completable`). Ce
+     * qui reste ici est la garde doublée d'{@see self::assertRecyclePayable()}, pour qui
+     * contournerait la liste — la stance des deux gardes d'`assertLocation()`.
+     *
+     * **Le `stepIndex` vaut 0** pour la raison qui le met à 0 chez `openBaseCost()` : le coût n'est
+     * pas une instruction de l'effet, c'est ce qui précède le « : » (403.1.a), et le corpus n'en
+     * écrit qu'un par capacité — un second est refusé par son nom à la compilation.
+     *
+     * @throws \LogicException si une autre question est déjà ouverte (321 / 337.1)
+     */
+    public function openActivationRecycle(Boardgame $game, ChainItem $item, ActivationRecycle $recycle): void
+    {
+        if ($game->suspendedResolution() !== null) {
+            throw new \LogicException(sprintf(
+                'Rule 416.3: chain item "%s" cannot open its recycle cost while another question is open.',
+                $item->instanceId,
+            ));
+        }
+
+        $game->suspendResolution(new SuspendedResolution(
+            $item->sourceInstanceId(),
+            $item->controllerIndex,
+            0,
+            $recycle->amount,
+            SuspensionStage::ActivationCost,
+        ));
+    }
+
+    /**
+     * <a id="recycler-pour-payer"></a>
+     * **416.6 — le contrôleur désigne UNE carte de son Trash, et elle est recyclée pour payer.**
+     *
+     * Le jumeau de {@see self::recyclePredicted()} à deux différences près, et les deux se lisent
+     * dans la règle :
+     *
+     * - **la zone est PUBLIQUE** (108.2.d), donc l'offre qui a conduit ici n'a masqué personne ;
+     * - **ce n'est pas une cible** — la 416.6 écrit « *does not target the recycled cards* » —,
+     *   donc rien n'est figé dans `ChainItem::$choices` (355.15) et aucune restriction de ciblage
+     *   ne s'applique. Ce qui a été réemployé est le **balayage** d'une zone hors Board, jamais la
+     *   table de cibles ({@see ActivationRecycle} `#une-zone-est-une-population`).
+     *
+     * **Une carte à la fois**, comme une défausse (422.5 lue pour la 416.6) : « *Recycle 3* » pose
+     * trois questions successives, et le hasard de la 416.5 ne s'applique donc à aucune — elle ne
+     * parle que de deux cartes ou plus recyclées *simultanément*.
+     *
+     * @throws TurnRuleViolationException 416.3 / 337.1 — rien n'attend, pas ce siège, ou pas cette carte
+     */
+    public function recycleForCost(Boardgame $game, int $seatIndex, string $instanceId): CardInstance
+    {
+        $suspended = $this->assertRecycling($game, $seatIndex);
+        $player = $game->player($suspended->seatIndex);
+
+        $card = $player->trash->remove($instanceId)
+            ?? throw new TurnRuleViolationException(
+                sprintf('Rule 416.6: "%s" is not in this seat\'s trash.', $instanceId),
+                '416.6',
+                RefusalCode::ActionNotOffered,
+            );
+
+        // 416.1.c — « *each player recycles to their own decks* », et le propriétaire est ici le
+        // contrôleur : la compilation refuse toute autre `owner.role`.
+        $this->recycleAction->toMainDeck($game, $player, [$card], 'activation_cost');
+        $game->answerSuspendedResolution();
+
+        return $card;
+    }
+
+    /**
+     * **416.3 / 337.1** — un recyclage de coût attend-il bien ce siège ?
+     *
+     * La copie d'{@see self::assertPredicting()}, avec sa règle. Le refus inter-sièges est doublé
+     * pour la raison de toujours : une liste peut être contournée, une règle non.
+     *
+     * @throws TurnRuleViolationException
+     */
+    private function assertRecycling(Boardgame $game, int $seatIndex): SuspendedResolution
+    {
+        $suspended = $game->suspendedResolution();
+
+        if ($suspended === null
+            || $suspended->isAnswered()
+            || !$suspended->stage->asksForACardInTheTrash()
+        ) {
+            throw new TurnRuleViolationException(
+                'Rule 416.3: no ability is waiting for a card to be recycled.',
+                '416.3',
+                RefusalCode::NobodyIsAwaited,
+            );
+        }
+
+        if ($suspended->seatIndex !== $seatIndex) {
+            throw new TurnRuleViolationException(sprintf(
+                'Rule 416.3: seat %d is activating this ability, not seat %d.',
+                $suspended->seatIndex,
+                $seatIndex,
+            ), '416.3', RefusalCode::NotYourSeat);
+        }
+
+        return $suspended;
+    }
+
+    /**
+     * **416.3 / 402.3 — ce Trash porte-t-il de quoi payer ?**, la garde doublée de l'offre.
+     *
+     * Elle prend les cartes déjà filtrées par la contrainte, pour la raison qui la met chez
+     * {@see ActivationRecycle::payableWith()} : `Game/` ne lit aucun corpus (§7.3), donc le
+     * balayage vit dehors et les deux appelants lui posent la même question sur la même liste.
+     *
+     * @param list<CardInstance> $eligible
+     *
+     * @throws TurnRuleViolationException
+     */
+    public function assertRecyclePayable(?ActivationRecycle $recycle, array $eligible): void
+    {
+        if ($recycle === null || $recycle->payableWith($eligible)) {
+            return;
+        }
+
+        throw new TurnRuleViolationException(sprintf(
+            'Rule 416.3: this trash holds %d of the %d cards this cost recycles.',
+            count($eligible),
+            $recycle->amount,
+        ), '416.3', RefusalCode::CostNotPayable);
+    }
+
+    /**
      * <a id="prendre-ce-quon-revele"></a>
      * **424.1.a.1 / 413.1 — la carte désignée parmi les regardées est PRÉSENTÉE, puis PRISE.**
      *
@@ -2792,6 +2941,9 @@ final readonly class PlayCard
                 ActivationCost::SpendBuff => $source->isBuffed(),
                 // 428.1.a.1 — rien n'empêche un objet du Board de mourir.
                 ActivationCost::Kill => true,
+                // 442.1.a.1 — « *will do nothing* » sur un objet qui n'est pas Empowered, donc le
+                // coût ne serait pas payé (`ActivationCost` `#completable`).
+                ActivationCost::Disempower => $source->isEmpowered(),
             };
 
             if (!$payable) {
@@ -2871,6 +3023,11 @@ final readonly class PlayCard
                 ActivationCost::Exhaust => $source->setExhausted(true),
                 ActivationCost::SpendBuff => $this->buff->spend($game, $seatIndex, $source),
                 ActivationCost::Kill => $this->kill->byInstruction($game, $source),
+                // 442.1 — le statut part, et RIEN n'est crié : la 442 ne nomme aucun événement
+                // ({@see \App\Plugin\Riftbound\Game\Action\Disempower}
+                // `#la-441-a-lenvers-sauf-sur-un-point`). Le booléen rendu est ignoré ici pour la
+                // raison qui l'ignore chez `Buff::spend()` : la garde d'au-dessus a déjà répondu.
+                ActivationCost::Disempower => $this->disempower->perform($source),
             };
         }
 

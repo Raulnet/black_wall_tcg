@@ -100,6 +100,21 @@ final class RefusalCodeTest extends TestCase
             // code que les trois `ActionNotOffered` des énumérateurs, et pour la même raison : la
             // liste a été construite une fois, et ce refus n'est atteignable qu'en la contournant.
             'ActionNotOffered',
+            // 416.6 (task-102) — la carte désignée n'est PAS dans le Trash de ce siège. Le même
+            // code que le `recyclePredicted()` juste au-dessus, et pour la même raison : la liste
+            // a été construite une fois ({@see \App\Plugin\Riftbound\Service\GameSetup\RiftboundTrashChoice}),
+            // et ce refus n'est atteignable qu'en la contournant.
+            'ActionNotOffered',
+            // 416.3 — les deux gardes d'`assertRecycling()`, jumelles de celles de la 422.1.a
+            // ci-dessus et de celles de la 436.1 au-dessus : une liste peut être contournée, une
+            // règle non.
+            'NobodyIsAwaited',
+            'NotYourSeat',
+            // 416.3 — le Trash ne porte pas de quoi payer. Le même code que la 358.2 et la 383.3.a,
+            // et pour la même raison : le `rule` dit QUI refuse, le code dit CE QUI n'allait pas.
+            // Il double la garde de l'offre (`RiftboundActivations` `#completable`), qui a déjà
+            // écarté la capacité — la 402.3 étant lue avant que l'item existe.
+            'CostNotPayable',
             // 424.4.a (task-99) — la carte désignée n'est PAS parmi celles qu'on regarde. Le même
             // code que le `recyclePredicted()` juste au-dessus, et pour la même raison : les deux
             // répondent à la MÊME question (436.1) avec un autre geste, donc le même contournement.

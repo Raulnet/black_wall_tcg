@@ -703,7 +703,7 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         // **477.3.b (task-92)** — le SNAPSHOTTING d'une limitation (« *-X [M] this turn, to a
         // minimum of 1 [M]* ») : le montant est borné au moment de l'appliquer et « *remembered* »
         // à ce niveau, donc le nœud `amount.kind: range` cesse d'être refusé.
-        'ogn-090-298', 'ogn-091-298', 'ogn-092-298', 'ogn-094-298', 'ogn-096-298', 'ogn-097-298', 'ogn-098-298',
+        'ogn-090-298', 'ogn-091-298', 'ogn-092-298', 'ogn-094-298', 'ogn-096-298', 'ogn-097-298', 'ogn-098-298', 'ogn-099-298',
         'ogn-100-298', 'ogn-103-298', 'ogn-106-298', 'ogn-114-298', 'ogn-116-298', 'ogn-117-298', 'ogn-117a-298',
         // **477.3.b (task-92)** — les cinq `Ahri, Inquisitive` : « *When I attack or defend, give
         // an enemy unit here -2 [M] this turn, to a minimum of 1 [M]* ». Elles entrent par leur
@@ -733,7 +733,7 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         'sfd-085-221', 'sfd-085a-221',
         'sfd-086-221', 'sfd-087-221', 'sfd-092-221', 'sfd-095-221', 'sfd-096-221', 'sfd-099-221', 'sfd-100-221',
         'sfd-102-221', 'sfd-104-221', 'sfd-105-221', 'sfd-108-221', 'sfd-113-221', 'sfd-113a-221', 'sfd-115-221',
-        'sfd-118-221', 'sfd-124-221', 'sfd-127-221', 'sfd-130-221', 'sfd-133-221', 'sfd-134-221', 'sfd-152-221',
+        'sfd-118-221', 'sfd-124-221', 'sfd-127-221', 'sfd-130-221', 'sfd-133-221', 'sfd-134-221', 'sfd-150-221', 'sfd-152-221',
         'sfd-153-221', 'sfd-155-221', 'sfd-156-221', 'sfd-159-221', 'sfd-161-221', 'sfd-225-221',
         'sfd-225-star-221', 'sfd-227-221', 'sfd-227-star-221', 'sfd-229-221', 'unl-001-219', 'unl-002-219',
         'unl-003-219', 'unl-006-219', 'unl-011-219',
@@ -771,7 +771,7 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         'ven-002-166',
         'ven-011-166', 'ven-014-166', 'ven-016-166',
         'ven-019-166', 'ven-019a-166', 'ven-026-166', 'ven-027-166', 'ven-028-166', 'ven-030-166', 'ven-043-166',
-        'ven-047-166', 'ven-048-166', 'ven-049-166', 'ven-056-166', 'ven-057-166', 'ven-058-166', 'ven-064-166',
+        'ven-047-166', 'ven-048-166', 'ven-049-166', 'ven-054-166', 'ven-056-166', 'ven-057-166', 'ven-058-166', 'ven-064-166',
         'ven-071-166', 'ven-073-166', 'ven-084-166', 'ven-084a-166', 'ven-092-166', 'ven-092a-166', 'ven-093-166',
         'ven-094-166', 'ven-118-166', 'ven-122-166', 'ven-123-166', 'ven-128-166', 'ven-135-166', 'ven-135a-166',
         // Task-101 — la borne de Might de la 355.9.b : les trois Ambessa entrent des DEUX côtés,
@@ -901,7 +901,7 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         // ENNEMIE à un Battlefield pour ses 3 dégâts (355.9.b), là où le plateau n'en pose qu'une
         // amie. Une carte qui entre dans la couverture sans entrer ici est exactement ce que
         // `#deux-listes` mesure.
-        'ogn-098-298', 'ogn-100-298', 'ogn-102-298', 'ogn-103-298', 'ogn-106-298', 'ogn-114-298', 'ogn-116-298',
+        'ogn-098-298', 'ogn-099-298', 'ogn-100-298', 'ogn-102-298', 'ogn-103-298', 'ogn-106-298', 'ogn-114-298', 'ogn-116-298',
         'ogn-117-298', 'ogn-117a-298',
         // **477.3.b (task-92)** — les cinq `Ahri, Inquisitive` : « *When I attack or defend, give
         // an enemy unit here -2 [M] this turn, to a minimum of 1 [M]* ». Elles entrent par leur
@@ -929,7 +929,7 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         'sfd-086-221', 'sfd-087-221', 'sfd-092-221', 'sfd-095-221', 'sfd-096-221',
         'sfd-099-221', 'sfd-100-221', 'sfd-102-221', 'sfd-104-221', 'sfd-105-221', 'sfd-108-221', 'sfd-113-221',
         'sfd-113a-221', 'sfd-115-221', 'sfd-118-221', 'sfd-124-221', 'sfd-127-221', 'sfd-130-221', 'sfd-133-221',
-        'sfd-134-221', 'sfd-152-221', 'sfd-153-221', 'sfd-155-221', 'sfd-156-221', 'sfd-159-221', 'sfd-161-221',
+        'sfd-134-221', 'sfd-150-221', 'sfd-152-221', 'sfd-153-221', 'sfd-155-221', 'sfd-156-221', 'sfd-159-221', 'sfd-161-221',
         'sfd-225-221', 'sfd-225-star-221', 'sfd-227-221', 'sfd-227-star-221', 'sfd-229-221', 'unl-001-219',
         'unl-002-219', 'unl-003-219', 'unl-006-219', 'unl-009-219', 'unl-011-219',
         // 465.2.c.4 (task-98) — `Yeti Brawler` : « *When I conquer, if you assigned 3 or more excess
@@ -963,7 +963,7 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         // 757 (task-100) — `Twilight Shroud` protège une unité AMIE : elle n'a pas de cible légale
         // sur un plateau vide, et l'écart de cette liste est exactement là pour ça.
         'ven-028-166', 'ven-030-166', 'ven-031-166', 'ven-043-166', 'ven-047-166', 'ven-048-166', 'ven-049-166',
-        'ven-052-166',
+        'ven-052-166', 'ven-054-166',
         'ven-056-166', 'ven-057-166', 'ven-058-166', 'ven-064-166', 'ven-066-166', 'ven-071-166', 'ven-073-166',
         'ven-081-166', 'ven-084-166', 'ven-084a-166', 'ven-092-166', 'ven-092a-166', 'ven-093-166', 'ven-094-166',
         'ven-118-166', 'ven-122-166', 'ven-123-166', 'ven-128-166', 'ven-135-166', 'ven-135a-166',
@@ -1833,8 +1833,18 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
      * avant qu'on lui pose la question. C'est le cas de `Fae Dragon` (`#buff-spent-ne-bouge-rien`)
      * répété dix fois.
      *
-     * Ce test rougira le jour où la tranche 3 ouvrira le `static` de la 828.1.b.1, et c'est son
-     * rôle (`#la-tranche-2-a-deplace-le-motif-sans-ouvrir-la-carte`).
+     * <a id="la-102-la-rendue-atteignable"></a>
+     * **⚠️ ET LA TASK-102 L'A RENDUE ATTEIGNABLE, PAR LE COÛT ET NON PAR L'EFFET.** Ce test a rougi
+     * le 2026-09-08, et le chemin n'est aucun de ceux que ce docblock annonçait : ce n'est pas le
+     * `static` de la 828.1.b.1 qui s'est ouvert, c'est la 442 qui a reçu son geste. Six cartes du
+     * corpus écrivent « *Disempower me, …:* » comme coût d'une SECONDE capacité, donc leur carte
+     * compile désormais — et la première, dont l'`effectId: empower` était refusé avec elle, entre
+     * du même coup. `Soul's Reflection` (ven-151-166) en est l'exemple, et son `empower` est le
+     * PREMIER occupant réel du handler écrit par la task-41.
+     *
+     * Ce qui n'a **pas** bougé est l'autre moitié : `Rhaast, Darkin Scythe` reste refusée sur son
+     * `costModifier` (403.2), et le `static` de la 828.1.b.1 attend toujours son chantier. Ce test
+     * rougira donc à nouveau le jour où celui-là s'ouvrira, et c'est toujours son rôle.
      */
     public function test_the_empower_handler_is_written_and_unreachable_from_the_corpus(): void
     {
@@ -1852,9 +1862,12 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         self::assertSame(EffectCompilationRefusal::UnsupportedAbility, $keyword->refusal);
         self::assertSame('activated:cost_modifier', $keyword->detail, '403.2 — la tranche 2 a levé le refus d’avant');
 
-        // `Soul's Reflection` (ven-151-166) — une des dix écoutantes de `became_empowered`.
+        // `Soul's Reflection` (ven-151-166) — une des dix écoutantes de `became_empowered`, et
+        // depuis la task-102 le PREMIER occupant réel du handler `empower` : son coût
+        // « *Disempower me* » compile (442), donc sa carte compile, donc son `effectId: empower`
+        // est enfin exécuté (`#la-102-la-rendue-atteignable`).
         $listener = $compiler->compile('ven-151-166');
-        self::assertFalse($listener->isExecutable);
+        self::assertTrue($listener->isExecutable, '442 — le coût compile, donc la carte compile');
         self::assertSame([], $listener->inertTriggers, '441.2.a — le cri a son émetteur');
 
         // La moitié qui a réellement changé : le fait est CRIÉ, donc il n'a plus de verdict.

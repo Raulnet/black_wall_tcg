@@ -151,19 +151,25 @@ final class RiftboundUseRestrictionTest extends TestCase
     }
 
     /**
-     * **⚠️ TRENTE-CINQ des CINQUANTE sont OFFRABLES, et SEPT CARTES ENTRENT depuis la tranche 3.**
+     * **⚠️ QUARANTE-ET-UNE des CINQUANTE sont OFFRABLES, et DIX-SEPT CARTES COMPILENT.**
      *
      * Trois chiffres, et il faut les lire ensemble parce qu'aucun ne veut rien dire seul :
      *
      * | Compte | Ce qu'il dit |
      * |---|---|
      * | **50** capacités `[Empower]` au corpus | la restriction que la 827.1.c.1 déplie |
-     * | **35** rendues par `activations()` | les autres sont refusées par leur **COÛT** (827.1.c.2) |
-     * | **13** cartes exécutables | leur Dependent Ability `[Empowered]` compile (828.1.b.1) |
+     * | **41** rendues par `activations()` | les autres sont refusées par leur **COÛT** (827.1.c.2) |
+     * | **17** cartes exécutables | leur Dependent Ability `[Empowered]` compile (828.1.b.1) |
      *
-     * Les **quinze** écartées le sont chacune par son nom — 6 `power_without_domain` (163.2.b),
-     * 4 `discard`, 3 `cost_modifier` (403.2), 1 `kill:not_self` et 1 `cost_choice` — donc la
-     * tranche 2 ne cachait aucun refus derrière la restriction qu'elle venait d'ouvrir.
+     * Les **neuf** écartées le sont chacune par son nom — 4 `discard`, 3 `cost_modifier` (403.2),
+     * 1 `kill:not_self` et 1 `cost_choice` — donc la tranche 2 ne cachait aucun refus derrière la
+     * restriction qu'elle venait d'ouvrir.
+     *
+     * **Elles étaient QUINZE jusqu'à la task-102**, et les six qui sont entrées portaient toutes le
+     * même motif : `activated_cost:power_without_domain`. Le `[A]` de leur coût n'est pas le Power
+     * Universal de la 163.2.b mais le symbole de la 135.2.e.5, que la 135.2.e.5.a fait payer « *by
+     * Power of any Domain* ' — donc rien n'a été ajouté au moteur de paiement, seulement lu
+     * ({@see \App\Plugin\Riftbound\Game\Play\CardCost} `#any-power`).
      *
      * <a id="le-zero-a-rougi"></a>
      * **LE ZÉRO A ROUGI LE 2026-08-27, ET C'ÉTAIT ÉCRIT** : la tranche 2 datait sa troisième ligne
@@ -183,7 +189,7 @@ final class RiftboundUseRestrictionTest extends TestCase
      * C'est la stance de `#tranche-1-sans-carte` et de `#buff-sans-carte` lue jusqu'au bout : un
      * garde daté ne se supprime pas quand la date arrive, il se **remesure**.
      */
-    public function test_thirty_five_of_the_fifty_are_offerable_and_eight_of_their_cards_compile(): void
+    public function test_forty_one_of_the_fifty_are_offerable_and_their_cards_compile(): void
     {
         $this->skipWithoutCorpus();
 
@@ -206,7 +212,7 @@ final class RiftboundUseRestrictionTest extends TestCase
         }
 
         self::assertSame(50, $this->empowerAbilitiesInTheCorpus(), 'rule 827.1.c.1 : ce que la grammaire écrit');
-        self::assertSame(35, $offerable, 'rule 827.1.c.2 : les quinze autres sont refusées par leur coût');
+        self::assertSame(41, $offerable, 'rule 827.1.c.2 : les neuf autres sont refusées par leur coût');
         self::assertSame([
             'ven-014-166',
             // 809.2 / 809.3 (task-91) — `Serene Ascetic` : « *[Empowered] I have [Deflect] and
@@ -228,6 +234,10 @@ final class RiftboundUseRestrictionTest extends TestCase
             'ven-046a-166',
             // 436.1 (task-61 T3) — `predict` compile, donc sa Dependent Ability compile avec lui.
             'ven-047-166',
+            // 442 (task-102) — `Questionable Tome` : son `[Empower]` compilait, et c'est la SECONDE
+            // capacité de la carte qui la retenait, « *Disempower me, [E]1, exhaust: draw 1* ».
+            // Le geste de la 442 la fait entrer, et c'est la seule entrante de cette task ici.
+            'ven-054-166',
             'ven-057-166',
             'ven-070-166',
             'ven-084-166',

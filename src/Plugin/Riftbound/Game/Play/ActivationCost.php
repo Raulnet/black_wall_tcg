@@ -35,11 +35,25 @@ namespace App\Plugin\Riftbound\Game\Play;
  * | `exhaust` ×127 | **oui** | 414 est écrite, et la 414.5 dit que le symbole *est* « *Exhaust me* » |
  * | `kill` ×6 | **oui** | 428.1.a.1 est écrite depuis la task-16 |
  * | `spend_buff` ×6 | **oui** | 702.2.b est écrite depuis la task-26, et c'est son **premier appelant** |
- * | `disempower` ×11 | non | aucune action ne l'écrit — c'est une baisse de Might permanente, sans handler |
- * | `banish` ×1 | non | idem, et la zone Banished n'existe pas |
+ * | `disempower` ×11 | **oui** | 442 est écrite depuis la task-102, et la 442.1.a.1 lui donne sa garde |
+ * | `banish` ×1 | non | la 427 est écrite depuis la task-94, mais elle bannit une **carte** et la 427.1 la fait quitter sa zone : un `banish:self` sur la source d'une capacité activée n'a aucun occupant hors de ce comptage, et son unique porteuse est refusée plus haut |
  *
- * Les deux absentes sont donc refusées par **vacuité d'action** et non par une décision de
- * périmètre : le jour où l'une gagne son geste, elle gagne son `case` ici.
+ * L'absente restante l'est donc par **vacuité d'occupant** et non par une décision de périmètre :
+ * le jour où une carte l'atteindra, elle gagnera son `case` ici.
+ *
+ * <a id="le-recyclage-nest-pas-ici"></a>
+ * ## Et le RECYCLAGE (416.3) n'a pas de `case` ici, pour la raison exacte qui en refuse un à l'XP
+ *
+ * « *Recycle 1 from your trash:* » est bien un coût non standard de la 357.2, et il est écrit
+ * depuis la task-102. Il ne paie **pas** avec la source : il désigne N cartes du **Trash** de son
+ * contrôleur (416.6, « *X cards of the instructed player's choice* »). Lui donner un `case` ici
+ * rendrait fausse la seule phrase qui borne cette énumération — « la source paie avec elle-même »
+ * —, et la question « cet objet peut-il payer ? » n'aurait plus de réponse uniforme.
+ *
+ * Il porte en outre un **MONTANT** et une **POPULATION**, qu'un `case` d'énumération ne transporte
+ * pas. C'est mot pour mot l'argument d'`ActivationCosts` `#lxp-nest-pas-un-cout-de-soi`, appliqué
+ * une seconde fois : il voyage donc dans un champ à lui
+ * ({@see ActivationCosts} `#le-recyclage-non-plus`), et se paie quand même à la 357.2.
  *
  * <a id="completable"></a>
  * ## Chacune peut ÉCHOUER, et la règle le dit pour chacune
@@ -70,6 +84,17 @@ enum ActivationCost: string
     /** 702.2.b — retirer un compteur de Buff de la source (task-26, premier appelant). */
     case SpendBuff = 'spend_buff';
 
+    /**
+     * **442.1** — « *Disempower me* » : la source rend son statut Empowered pour payer sa propre
+     * capacité (task-102, six cartes du corpus).
+     *
+     * Elle est du `#self` au sens strict — la 827.1.b.1 place le statut sur la source de la
+     * capacité, et les six impressions du corpus visent toutes `self` —, et elle peut **échouer**
+     * comme un `exhaust` : la 442.1.a.1 fait « *nothing* » sur un objet qui n'est pas Empowered,
+     * donc un coût qui ne ferait rien n'est pas payé (`#completable`).
+     */
+    case Disempower = 'disempower';
+
     /** La règle qui fonde ce coût, pour le refus qui le cite. */
     public function rule(): string
     {
@@ -77,6 +102,8 @@ enum ActivationCost: string
             self::Exhaust => '414.4',
             self::Kill => '428.1.a.1',
             self::SpendBuff => '702.2.b.1',
+            // 442.1.a.1 — « *will do nothing* », donc le coût ne serait pas payé.
+            self::Disempower => '442.1.a.1',
         };
     }
 }

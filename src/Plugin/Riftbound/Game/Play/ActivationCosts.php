@@ -62,6 +62,28 @@ namespace App\Plugin\Riftbound\Game\Play;
  * l'écrivent dans un `costChoices` (un choix ENTRE des coûts, `Conscription`) ou dans un `cost`
  * d'instruction (un paiement au milieu d'une résolution, 419.3), et restent dehors avec leurs
  * motifs.
+ *
+ * <a id="le-recyclage-non-plus"></a>
+ * ## Et le RECYCLAGE est un TROISIÈME champ, pour les deux mêmes raisons plus une
+ *
+ * ```
+ * 416.3. When Recycling is listed as a Cost, the action must be able to be completed for the cost
+ *        to be paid.
+ * 416.6. "Recycle X from [Zone]." … X cards of the instructed player's choice …
+ * ```
+ *
+ * « *Recycle 1 from your trash:* » (task-102, cinq cartes) rompt la phrase qui borne
+ * `ActivationCost` — il ne paie pas avec la source — **et** porte un montant, exactement comme
+ * l'XP. Il ajoute une troisième raison que l'XP n'avait pas : il porte une **population**
+ * ({@see ActivationRecycle} `#pourquoi-une-classe`), donc même un champ entier n'aurait pas suffi.
+ *
+ * **C'est le seul des trois qui pose une QUESTION** : la 416.6 laisse le choix des cartes au
+ * joueur, donc son paiement s'ARRÊTE et demande ({@see SuspensionStage::ActivationCost}) là où les
+ * quatre autres et l'XP se paient sans rien demander. C'est ce qui fait qu'il n'entre pas non plus
+ * dans `payNonStandard()` : ce site paie *pendant* l'étape 4, celui-ci paie *avant* qu'elle
+ * commence.
+ *
+ * **`null` est la réponse ordinaire**, jamais un aveu — la stance de `$xp` à `0`.
  */
 final readonly class ActivationCosts
 {
@@ -78,6 +100,11 @@ final readonly class ActivationCosts
         public CardCost $resources,
         public array $nonStandard = [],
         public int $xp = 0,
+        /**
+         * 357.2 / 416.3 — le recyclage que le CONTRÔLEUR paie depuis son Trash
+         * (`#le-recyclage-non-plus`). `null` quand la capacité n'en demande pas.
+         */
+        public ?ActivationRecycle $recycle = null,
     ) {
     }
 
@@ -97,8 +124,14 @@ final readonly class ActivationCosts
      * où une famille de plus entrerait. Le type qui porte les colonnes est le seul endroit d'où
      * elles ne peuvent pas diverger.
      *
-     * **Des identifiants et jamais des phrases**, et `xp` est le SEUL qui porte un montant : on
-     * n'épuise pas une source « deux fois » (`#lxp-nest-pas-un-cout-de-soi`).
+     * **Des identifiants et jamais des phrases**, et **deux** portent un montant depuis la
+     * task-102 : `xp:{n}` (730.2) et `recycle:{n}` (416.6). Les quatre autres n'en portent aucun —
+     * on n'épuise pas une source « deux fois » (`#lxp-nest-pas-un-cout-de-soi`).
+     *
+     * **L'ORDRE est celui du règlement lu de haut en bas** : ce que la source paie avec elle-même
+     * (357.2), puis l'XP (730.2), puis le recyclage (416.6). La 357.2 dit « *in any order* », donc
+     * cet ordre-là ne décide de rien — il rend seulement deux journaux de la même capacité
+     * comparables caractère par caractère.
      *
      * **`[]` est rendu et jamais converti** : c'est à l'appelant de décider si une absence se sert
      * en clef absente — ce que les trois font, mais pour leur propre contrat de payload.
@@ -111,6 +144,13 @@ final readonly class ActivationCosts
 
         if ($this->xp > 0) {
             $identifiers[] = 'xp:' . $this->xp;
+        }
+
+        if ($this->recycle !== null) {
+            // 416.6 — le montant est dans l'identifiant parce que « *Recycle 3* » et « *Recycle 1*
+            // » ne coûtent pas la même chose, et qu'un journal doit pouvoir dire laquelle des deux
+            // a été payée. La forme est celle d'`xp:{n}`, à un mot près.
+            $identifiers[] = 'recycle:' . $this->recycle->amount;
         }
 
         return $identifiers;

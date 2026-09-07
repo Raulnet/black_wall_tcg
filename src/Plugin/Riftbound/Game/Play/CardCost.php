@@ -74,7 +74,14 @@ final readonly class CardCost
      * @param int          $energy   356/163.1 — la part générique, sans domaine
      * @param int          $power    356/163.2 — combien de symboles de Power, du domaine de la carte
      * @param list<string> $domains  les domaines de la carte, dont le Power tire sa couleur
-     * @param int          $anyPower 809.1.c.1 — combien de Power **de n'importe quel domaine**
+     * @param int          $anyPower 809.1.c.1 / 135.2.e.5 — combien de Power **de n'importe quel
+     *                               domaine**. Deux écritures y mènent et elles disent la même
+     *                               chose : le SURCOÛT qu'un `[Deflect]` ajoute à une cible
+     *                               (809.1.c.1), et le symbole `[A]` qu'une carte IMPRIME dans son
+     *                               coût d'activation (135.2.e.5.a, « *can be paid by Power of any
+     *                               Domain* », task-102). Un seul champ pour les deux, donc un seul
+     *                               chemin de paiement — deux auraient divergé sur la carte qui
+     *                               porterait les deux
      */
     public function __construct(
         public int $energy,

@@ -275,6 +275,49 @@ enum SuspensionStage: string
      */
     case ResolutionCost = 'resolution_cost';
 
+    /**
+     * <a id="activation-cost"></a>
+     * **416.3 / 416.6 — le contrôleur DÉSIGNE dans son Trash ce qu'il recycle pour payer sa propre
+     * capacité activée** (task-102), le NEUVIÈME arrêt et le second qui attend sur un item
+     * **Pending** sans rien reprendre.
+     *
+     * ```
+     * 416.3. When Recycling is listed as a Cost, the action must be able to be completed for the
+     *        cost to be paid.
+     * 416.6. "Recycle X from [Zone]." … X cards of the instructed player's choice …
+     * 402.3. If legal options are not available for an Activated Ability, it is not legal to
+     *        activate it.
+     * ```
+     *
+     * <a id="pourquoi-pas-basecost"></a>
+     * ## Pourquoi ce n'est PAS `BaseCost`, alors que les deux attendent sur un item Pending
+     *
+     * Ils partagent la FORME — un item Pending, N désignations, puis une finalisation — et rien
+     * d'autre :
+     *
+     * | | `BaseCost` (383.3.b) | **`ActivationCost`** (416.3) |
+     * |---|---|---|
+     * | la capacité est | **déclenchée** (383.3) | **activée** (377), déclarée par son contrôleur |
+     * | la zone désignée | la **MAIN** (108.7), privée | le **TRASH** (108.2.d), public |
+     * | impayable ⇒ | la capacité est **RETIRÉE** (383.3.b.1) | elle n'est **jamais offerte** (402.3) |
+     * | le `stepIndex` | 0, le nœud de coût unique | 0, pour la même raison |
+     *
+     * La deuxième ligne est celle qui décide, et elle décide **par ce fichier** : c'est le `stage`
+     * qui dit quel énumérateur répond, donc réemployer `BaseCost` aurait fait décrire une main
+     * devant une question de Trash — `asksForACardInHand()` cesserait d'être une propriété du
+     * `stage` et deviendrait une question à poser au plateau, ce que ces prédicats existent pour
+     * éviter. La troisième dit pourquoi l'arrêt n'a pas de branche « impayable » : la 402.3 est lue
+     * **avant** que l'item existe ({@see \App\Plugin\Riftbound\Service\GameSetup\RiftboundActivations}
+     * `#completable`), alors que la 383.3.b.1 est lue après.
+     *
+     * <a id="publique-et-pas-privee"></a>
+     * **C'est le premier arrêt à candidates de CARTES qui ne se masque pas.** Les deux autres
+     * nomment une zone privée — une main (108.7), le dessus d'un deck (108.2.a) — et leur `detail`
+     * est absent pour l'autre siège ; le Trash est de l'Information Publique (108.2.d), donc son
+     * `detail` voyage aux deux sièges comme celui d'un mode, d'une case ou d'un coût.
+     */
+    case ActivationCost = 'activation_cost';
+
     /** La règle qui fonde cet arrêt, pour le pas et le refus qui la citent. */
     public function rule(): string
     {
@@ -287,6 +330,7 @@ enum SuspensionStage: string
             self::Predict => '436.1',
             self::Location => '449.1',
             self::ResolutionCost => '383.3.a.3',
+            self::ActivationCost => '416.3',
         };
     }
 
@@ -310,7 +354,10 @@ enum SuspensionStage: string
             // `resumeResolution()` qui repart au rang suivant. C'est la ligne qui la distingue
             // d'`OptionalCost`, avec laquelle elle partage la question (`#pourquoi-pas-optionalcost`).
             self::Resolution, self::Predict, self::Location, self::ResolutionCost => false,
-            self::BaseCost, self::Target, self::OptionalCost, self::Mode => true,
+            // 416.3 — comme le `BaseCost` : l'item est Pending, personne n'a résolu, et la réponse
+            // rend la capacité finalisable plutôt qu'elle ne reprend une exécution
+            // (`#pourquoi-pas-basecost`).
+            self::BaseCost, self::Target, self::OptionalCost, self::Mode, self::ActivationCost => true,
         };
     }
 
@@ -335,9 +382,26 @@ enum SuspensionStage: string
             // ni un deck : `RiftboundLocationChoice` la sert, et rien de cette classe ne la décrit.
             // 383.3.a.3 — la réponse est un oui/non sur un COÛT, donc aucune zone n'est décrite :
             // ce que l'attente sert est le coût lui-même (`#deux-reponses-et-pas-de-candidates`).
+            // 416.3 — et le coût d'une activée désigne dans le TRASH (108.2.d), pas dans la main :
+            // il a son propre énumérateur, `RiftboundTrashChoice` (`#activation-cost`).
             self::Target, self::OptionalCost, self::Mode, self::Predict, self::Location,
-            self::ResolutionCost => false,
+            self::ResolutionCost, self::ActivationCost => false,
         };
+    }
+
+    /**
+     * **416.6 — la réponse attendue est-elle une carte du TRASH du siège attendu ?**
+     *
+     * Le troisième prédicat de zone-à-cartes, et le seul dont la zone soit **publique** (108.2.d) :
+     * les deux autres nomment une main (108.7) ou un dessus de deck (108.2.a), donc leur `detail`
+     * se masque et celui-ci ne se masque pas (`#publique-et-pas-privee`). C'est ce prédicat que
+     * {@see \App\Plugin\Riftbound\Service\GameSetup\RiftboundTrashChoice} consulte avant de
+     * décrire un Trash, et il est **mutuellement exclusif** des deux autres : une question porte
+     * sur une zone et une seule.
+     */
+    public function asksForACardInTheTrash(): bool
+    {
+        return $this === self::ActivationCost;
     }
 
     /**

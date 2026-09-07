@@ -40,6 +40,7 @@ use App\Plugin\Riftbound\Game\Layers\RestrictedPermission;
 use App\Plugin\Riftbound\Game\Layers\TriggeredKeyword;
 use App\Plugin\Riftbound\Game\Play\ActivationCost;
 use App\Plugin\Riftbound\Game\Play\ActivationCosts;
+use App\Plugin\Riftbound\Game\Play\ActivationRecycle;
 use App\Plugin\Riftbound\Game\Play\ActivationRestriction;
 use App\Plugin\Riftbound\Game\Play\AdditionalCost;
 use App\Plugin\Riftbound\Game\Play\AmbushPermission;
@@ -161,6 +162,12 @@ final readonly class RiftboundEffectCompiler
      * Power de la 163 (`ActivationCosts` `#lxp-nest-pas-un-cout-de-soi`).
      */
     private const XP = 'xp';
+
+    /**
+     * 416.3 — le `kind` d'un coût de recyclage dans l'artefact. Nommé plutôt que littéral parce
+     * qu'il est lu à un endroit et écrit à un autre ({@see self::activationRecycleCost()}).
+     */
+    private const RECYCLE_COST = 'recycle';
 
     /**
      * 806 / 308.1.a — le mot-clef qui décide de ce qu'un **Showdown State** autorise (`isAction()`).
@@ -3942,12 +3949,30 @@ final readonly class RiftboundEffectCompiler
 
         $energy = 0;
         $power = 0;
+        $anyPower = 0;
         $xp = 0;
         $domains = [];
         $nonStandard = [];
+        $recycle = null;
 
         foreach (is_array($ability['costs'] ?? null) ? $ability['costs'] : [] as $cost) {
             $kind = is_array($cost) ? ($cost['kind'] ?? 'malformed') : 'malformed';
+
+            if ($kind === self::RECYCLE_COST) {
+                if ($recycle !== null) {
+                    // 416.6 — un second recyclage demanderait DEUX arrêts sur le même item, et un
+                    // plateau n'en porte qu'un (`SuspendedResolution` `#minimal`). Zéro occupant au
+                    // corpus, nommé plutôt que supposé impossible.
+                    throw new EffectNotCompilable(
+                        EffectCompilationRefusal::UnsupportedAbility,
+                        'activated_cost:recycle:twice',
+                    );
+                }
+
+                $recycle = $this->activationRecycleCost(is_array($cost) ? $cost : []);
+
+                continue;
+            }
 
             if ($kind !== 'resource') {
                 // 357.2 — voir `#cout-non-standard`. Le refus nomme la FAMILLE et pas la carte,
@@ -3993,17 +4018,24 @@ final readonly class RiftboundEffectCompiler
                 continue;
             }
 
-            $power += $amount;
             $domain = $cost['domain'] ?? null;
 
             if (!is_string($domain)) {
-                // 163.2 — un Power sans domaine serait un Power Universal (163.2.b), qu'aucune
-                // source de ce moteur ne produit (`PaymentSolver` l'écarte de ses sources).
-                throw new EffectNotCompilable(
-                    EffectCompilationRefusal::UnsupportedAbility,
-                    'activated_cost:power_without_domain',
-                );
+                // 135.2.e.5 — « *Power of any Domain … Its shorthand is [A]* », et la 135.2.e.5.a
+                // ajoute « *When required as a cost, [A] can be paid by Power of any Domain* ».
+                // C'est le MÊME besoin que le surcoût de la 809.1.c.1, donc le même champ et le
+                // même chemin de paiement ({@see CardCost} `#any-power`) — un Power sans domaine
+                // n'est pas un domaine non dit, c'est un domaine que la carte laisse au joueur.
+                //
+                // **Ce n'est PAS le Power Universal de la 163.2.b**, qui est une propriété de la
+                // ressource AJOUTÉE et non du coût : aucune source de ce moteur n'en produit, et
+                // `PaymentSolver` l'écarte toujours de ses sources.
+                $anyPower += $amount;
+
+                continue;
             }
+
+            $power += $amount;
 
             if (!in_array($domain, $domains, true)) {
                 $domains[] = $domain;
@@ -4020,7 +4052,83 @@ final readonly class RiftboundEffectCompiler
             );
         }
 
-        return new ActivationCosts(new CardCost($energy, $power, $domains), $nonStandard, $xp);
+        return new ActivationCosts(
+            new CardCost($energy, $power, $domains, $anyPower),
+            $nonStandard,
+            $xp,
+            $recycle,
+        );
+    }
+
+    /**
+     * **416.3 / 416.6 — « *Recycle N from your trash* » listé comme COÛT**, ou le refus qui nomme
+     * ce que la carte demande de plus.
+     *
+     * <a id="le-recyclage-est-un-cout"></a>
+     * Il ne passe pas par {@see self::nonStandardCost()} et c'est une décision de forme : ce
+     * chemin-là exige que le coût vise la **source** ({@see ActivationCost} `#self`), alors que
+     * celui-ci vise une ZONE. Ce qu'il rend n'est donc pas un `case` mais un objet à deux champs
+     * ({@see ActivationRecycle} `#pourquoi-une-classe`), rangé à côté de l'XP.
+     *
+     * **Le montant doit être une CONSTANTE**, comme partout ailleurs dans ce compilateur : un
+     * montant dérivé du plateau (« *recycle a card for each…* ») ferait varier ce qu'il faut
+     * désigner pendant qu'on désigne, et le corpus n'en écrit aucun.
+     *
+     * @param array<string, mixed> $cost
+     *
+     * @throws EffectNotCompilable
+     */
+    private function activationRecycleCost(array $cost): ActivationRecycle
+    {
+        $amount = $cost['amount'] ?? null;
+
+        if (!is_array($amount) || ($amount['kind'] ?? null) !== 'constant' || !is_int($amount['amount'] ?? null)) {
+            throw new EffectNotCompilable(
+                EffectCompilationRefusal::UnsupportedAbility,
+                'activated_cost:recycle:amount:' . (is_array($amount) && is_string($amount['kind'] ?? null)
+                    ? $amount['kind']
+                    : 'malformed'),
+            );
+        }
+
+        $target = is_array($cost['target'] ?? null) ? $cost['target'] : [];
+        $zone = is_array($target['zone'] ?? null) ? $target['zone'] : [];
+        $owner = is_array($zone['owner'] ?? null) ? $zone['owner'] : [];
+
+        if (($zone['zoneId'] ?? null) !== ZoneId::Trash->value) {
+            // 416.6 — « *from [Zone]* ». Une autre zone n'aurait pas la même garde : le Trash est
+            // public (108.2.d) et ses candidates voyagent sans masquage. Le refus porte la zone
+            // demandée, donc le rapport dit ce qu'il faudrait écrire.
+            throw new EffectNotCompilable(
+                EffectCompilationRefusal::UnsupportedAbility,
+                'activated_cost:recycle:zone:' . (is_string($zone['zoneId'] ?? null) ? $zone['zoneId'] : 'none'),
+            );
+        }
+
+        if (($owner['role'] ?? null) !== self::CONTROLLER_ROLE) {
+            // 416.1.c — « *each player recycles to their own decks* ». Recycler depuis le Trash
+            // d'un autre joueur enverrait des cartes sous SON deck pour payer notre capacité :
+            // c'est un geste distinct, sans occupant au corpus.
+            throw new EffectNotCompilable(
+                EffectCompilationRefusal::UnsupportedAbility,
+                'activated_cost:recycle:owner:' . (is_string($owner['role'] ?? null) ? $owner['role'] : 'none'),
+            );
+        }
+
+        return new ActivationRecycle(
+            $amount['amount'],
+            // 355.9.a — la famille « *a card in a zone other than the Board* », balayée par le
+            // MÊME lecteur que les cibles de cette famille ({@see ActivationRecycle}
+            // `#une-zone-est-une-population`). Le `zoneOwner` est toujours posé : c'est lui qui
+            // rend la contrainte légale quand la carte ne nomme aucun type.
+            $this->requirement(
+                $cost,
+                'target',
+                'activated_cost:recycle',
+                zone: TargetZone::Trash,
+                zoneOwner: TargetController::Friendly,
+            ),
+        );
     }
 
     /**

@@ -103,6 +103,11 @@ final readonly class RiftboundActivations
         // lecture aurait fini par offrir ce que l'autre refuse, et c'est exactement le désaccord
         // que cette tranche a mesuré.
         private RiftboundTargetChoice $targets,
+        // 416.3 / 402.3 — le balayage d'une zone hors Board, pour dire si le Trash porte de quoi
+        // payer un coût de recyclage (task-102). C'est le MÊME lecteur que celui qui énumérera les
+        // candidates une fois l'item posé ({@see RiftboundTrashChoice} `#la-contrainte-se-recompile`)
+        // : une seconde lecture aurait offert ce que l'autre refuse.
+        private RiftboundTargetView $trash,
     ) {
     }
 
@@ -179,7 +184,7 @@ final readonly class RiftboundActivations
                 // 357.2 — voir `#completable`. Un coût non standard se compare à un ÉTAT de la
                 // source, pas à un nombre : une source déjà épuisée ne peut pas payer un `exhaust`
                 // (414.4) et une unité sans compteur ne peut pas payer un `spend_buff` (702.2.b.1).
-                if (!$this->nonStandardCostsPayable($player, $card, $activation)) {
+                if (!$this->nonStandardCostsPayable($board, $player, $card, $activation)) {
                     continue;
                 }
 
@@ -320,6 +325,7 @@ final readonly class RiftboundActivations
      * « *repeatable effects with a cost* », le coût étant ce qui la borne.
      */
     private function nonStandardCostsPayable(
+        Boardgame $board,
         Player $player,
         CardInstance $source,
         RiftboundActivation $activation,
@@ -332,12 +338,27 @@ final readonly class RiftboundActivations
             return false;
         }
 
+        // 416.3 — « *the action must be able to be completed for the cost to be paid* », et
+        // l'exemple de la règle EST une carte du corpus : « *If they have no cards in their trash,
+        // they can't activate the ability, because they can't pay its cost.* » C'est donc la 402.3
+        // qui l'écarte de l'offre, et non un refus au moment de payer.
+        $recycle = $activation->costs->recycle;
+
+        if ($recycle !== null
+            && !$recycle->payableWith($this->trash->legalFor($board, $player->index, $recycle->requirement))
+        ) {
+            return false;
+        }
+
         foreach ($activation->nonStandardCosts() as $cost) {
             $payable = match ($cost) {
                 ActivationCost::Exhaust => !$source->isExhausted(),
                 ActivationCost::SpendBuff => $source->isBuffed(),
                 // 428.1.a.1 — un objet du Board peut toujours mourir.
                 ActivationCost::Kill => true,
+                // 442.1.a.1 — « *will do nothing* » sur un objet qui n'est pas Empowered, donc le
+                // coût ne serait pas payé (`ActivationCost` `#completable`).
+                ActivationCost::Disempower => $source->isEmpowered(),
             };
 
             if (!$payable) {

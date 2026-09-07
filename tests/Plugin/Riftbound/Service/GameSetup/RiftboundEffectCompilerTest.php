@@ -497,10 +497,6 @@ final class RiftboundEffectCompilerTest extends TestCase
             ['kind' => 'discard', 'target' => null],
             'activated_cost:discard',
         ];
-        yield 'disempower, sans handler' => [
-            ['kind' => 'disempower', 'target' => self::selfTarget()],
-            'activated_cost:disempower',
-        ];
         // **Une famille ÉCRITE, mais qui vise ailleurs que la source** — et c'est le refus qu'il
         // ne faut pas confondre avec le précédent (`RiftboundEffectCompiler` `#cout-non-standard`) :
         // le geste existe, ce qui manque est de DEMANDER QUOI.
@@ -520,11 +516,106 @@ final class RiftboundEffectCompilerTest extends TestCase
             ['kind' => 'resource', 'resource' => 'glory', 'amount' => 3, 'domain' => null],
             'activated_cost:glory',
         ];
-        // 163.2.b — le Power Universal, qu'aucune source de ce moteur ne produit.
-        yield 'un Power sans domaine (163.2.b)' => [
-            ['kind' => 'resource', 'resource' => 'power', 'amount' => 1, 'domain' => null],
-            'activated_cost:power_without_domain',
+        // 416.6 — un recyclage depuis une AUTRE zone que le Trash. La zone est nommée dans le
+        // motif, donc le rapport dit ce qu'il faudrait écrire.
+        yield 'un recyclage depuis une zone que la 416.6 ne sait pas payer' => [
+            [
+                'kind' => 'recycle',
+                'amount' => ['kind' => 'constant', 'amount' => 1],
+                'target' => [
+                    'determiner' => 'a',
+                    'quantity' => null,
+                    'filter' => [],
+                    'zone' => ['zoneId' => 'hand', 'owner' => ['role' => 'controller']],
+                ],
+            ],
+            'activated_cost:recycle:zone:hand',
         ];
+        // 416.1.c — « *each player recycles to their own decks* » : recycler depuis le Trash d'un
+        // AUTRE joueur est un geste distinct, sans occupant au corpus.
+        yield 'un recyclage depuis le Trash d’un autre joueur' => [
+            [
+                'kind' => 'recycle',
+                'amount' => ['kind' => 'constant', 'amount' => 1],
+                'target' => [
+                    'determiner' => 'a',
+                    'quantity' => null,
+                    'filter' => [],
+                    'zone' => ['zoneId' => 'trash', 'owner' => ['role' => 'opponent']],
+                ],
+            ],
+            'activated_cost:recycle:owner:opponent',
+        ];
+    }
+
+    /**
+     * **135.2.e.5.a — un Power SANS DOMAINE dans un coût d'activation est le symbole `[A]`**, et il
+     * compile depuis la task-102.
+     *
+     * ```
+     * 135.2.e.5.  Power of any Domain is represented by a swirling rainbow symbol. Its shorthand
+     *             is [A].
+     * 135.2.e.5.a When required as a cost, [A] can be paid by Power of any Domain.
+     * ```
+     *
+     * Il entre dans le champ que le surcoût de la 809.1.c.1 avait ouvert — un seul champ, un seul
+     * chemin de paiement ({@see \App\Plugin\Riftbound\Game\Play\CardCost} `#any-power`) —, et
+     * **il ne nomme aucun domaine** : `powerDomain()` reste `null`, ce qui est ce qui le distingue
+     * d'un Power de couleur.
+     */
+    public function test_a_power_without_a_domain_is_the_any_domain_symbol(): void
+    {
+        $this->artifact('act', [$this->activated(
+            [
+                ['kind' => 'resource', 'resource' => 'power', 'amount' => 1, 'domain' => null],
+                ['kind' => 'resource', 'resource' => 'power', 'amount' => 1, 'domain' => null],
+            ],
+            $this->action('draw', 1),
+        )]);
+
+        $activations = $this->compiler()->activations('act', 'p0:base-1:0');
+
+        self::assertCount(1, $activations);
+        self::assertSame(2, $activations[0]->cost()->anyPower, '135.2.e.5 — deux [A]');
+        self::assertSame(0, $activations[0]->cost()->power, 'aucun Power de couleur');
+        self::assertNull($activations[0]->cost()->powerDomain(), '[A] ne nomme aucun domaine');
+    }
+
+    /**
+     * **416.3 / 416.6 — « *Recycle N from your trash* » est un coût, avec son montant et sa
+     * population** (task-102).
+     *
+     * Il ne voyage pas dans `nonStandardCosts()` — cette liste-là est fermée par « la source paie
+     * avec elle-même » ({@see ActivationCost} `#le-recyclage-nest-pas-ici`) — mais dans un champ à
+     * lui, comme l'XP. Ce que `paidWith()` en dit porte le **montant**, parce que « *Recycle 3* »
+     * et « *Recycle 1* » ne coûtent pas la même chose.
+     */
+    public function test_a_recycle_from_the_trash_is_a_cost_with_its_amount(): void
+    {
+        $this->artifact('act', [$this->activated(
+            [[
+                'kind' => 'recycle',
+                'amount' => ['kind' => 'constant', 'amount' => 3],
+                'target' => [
+                    'determiner' => 'a',
+                    'quantity' => null,
+                    'filter' => [],
+                    'zone' => ['zoneId' => 'trash', 'owner' => ['role' => 'controller']],
+                ],
+            ]],
+            $this->action('draw', 1),
+        )]);
+
+        $activations = $this->compiler()->activations('act', 'p0:base-1:0');
+
+        self::assertCount(1, $activations);
+        self::assertSame([], $activations[0]->nonStandardCosts(), '`nonStandard` reste la liste du `#self`');
+
+        $recycle = $activations[0]->costs->recycle;
+        self::assertNotNull($recycle);
+        self::assertSame(3, $recycle->amount);
+        self::assertSame(TargetZone::Trash, $recycle->requirement->zone);
+        self::assertSame(['recycle:3'], $activations[0]->costs->paidWith(), '357.2 — l’identifiant porte le montant');
     }
 
     /**
@@ -560,19 +651,48 @@ final class RiftboundEffectCompilerTest extends TestCase
     /**
      * **Un coût `self` d'une famille SANS ACTION refuse quand même**, et le détail le dit.
      *
-     * `disempower` (11 occurrences au corpus) vise bien `self`, donc le contrôle de forme le
-     * laisserait passer — c'est l'absence de geste qui le refuse, et le refus le nomme sans
-     * `:not_self`. Les deux moitiés du contrôle sont donc distinctes, et ce test est ce qui les
-     * empêche de se confondre.
+     * Ce test s'éprouvait sur `disempower` jusqu'à la task-102, qui lui a donné son geste (442) :
+     * il s'éprouve désormais sur `banish`, la dernière famille `self` du corpus qu'aucun coût ne
+     * sait payer. Ce qui est vérifié n'a pas bougé d'un mot — un coût qui vise bien `self` passe le
+     * contrôle de FORME et refuse quand même, sans `:not_self` —, et c'est ce qui empêche les deux
+     * moitiés du contrôle de se confondre.
+     *
+     * **`banish` a pourtant sa Game Action depuis la task-94**, et c'est ce qui rend la ligne
+     * intéressante : la 427.1 fait quitter sa zone à la carte bannie, donc « *Banish me* » comme
+     * coût d'une capacité activée n'est pas le geste que la 94 a écrit. Il reste refusé par son
+     * nom, avec un seul occupant au corpus refusé plus haut.
      */
     public function test_a_self_cost_of_a_family_with_no_action_is_still_refused(): void
+    {
+        $this->artifact('act', [$this->activated(
+            [['kind' => 'banish', 'target' => self::selfTarget()]],
+            $this->action('draw', 1),
+        )]);
+
+        $this->assertRefused('act', EffectCompilationRefusal::UnsupportedAbility, 'activated_cost:banish');
+    }
+
+    /**
+     * **442 — « *Disempower me* » est un coût que ce moteur paie depuis la task-102.**
+     *
+     * Le miroir du test ci-dessus, et c'est le couple qui dit ce qui a changé : la famille avait un
+     * `case` refusé « par vacuité d'action », elle a désormais son geste
+     * ({@see \App\Plugin\Riftbound\Game\Action\Disempower}). Elle reste du `#self` au sens
+     * strict, donc elle voyage bien dans `nonStandardCosts()`.
+     */
+    public function test_a_disempower_cost_compiles_and_travels_with_the_self_costs(): void
     {
         $this->artifact('act', [$this->activated(
             [['kind' => 'disempower', 'target' => self::selfTarget()]],
             $this->action('draw', 1),
         )]);
 
-        $this->assertRefused('act', EffectCompilationRefusal::UnsupportedAbility, 'activated_cost:disempower');
+        $activations = $this->compiler()->activations('act', 'p0:base-1:0');
+
+        self::assertCount(1, $activations);
+        self::assertSame([ActivationCost::Disempower], $activations[0]->nonStandardCosts());
+        self::assertSame(['disempower'], $activations[0]->costs->paidWith());
+        self::assertSame('442.1.a.1', ActivationCost::Disempower->rule());
     }
 
     /**
@@ -678,8 +798,9 @@ final class RiftboundEffectCompilerTest extends TestCase
     public function test_an_unactivatable_ability_is_skipped_rather_than_refused(): void
     {
         $this->artifact('mix', [
-            // `disempower` n'a aucune action : la capacité est sautée, pas refusée.
-            $this->activated([['kind' => 'disempower', 'target' => self::selfTarget()]], $this->action('draw', 1)),
+            // `banish` n'a aucun coût qui sache le payer : la capacité est sautée, pas refusée.
+            // (Elle s'éprouvait sur `disempower` avant la task-102, qui lui a donné son geste.)
+            $this->activated([['kind' => 'banish', 'target' => self::selfTarget()]], $this->action('draw', 1)),
             $this->activated([$this->resourceCost('energy', 2)], $this->action('draw', 1)),
         ]);
 

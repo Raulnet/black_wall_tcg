@@ -201,6 +201,17 @@ final readonly class CostResolver
     {
         $energy = $cost->energy;
         $power = $cost->power;
+        // 135.2.e.5 — la composante `[A]` du coût, qu'une remise de Power atteint comme l'autre :
+        // les deux sont du Power (« *Power of any Domain* »), et la 821.1.c dit « *reduced by [A]*
+        // », c'est-à-dire un Power **de n'importe quel domaine** en moins. Elle est retirée APRÈS
+        // la composante de couleur, pour la raison qui fait déjà payer dans cet ordre
+        // ({@see PlayCard} `#apres-le-domaine`) : ce qui nomme un domaine se sert d'abord.
+        //
+        // **Zéro occupant avant la task-102**, qui a fait entrer `[A]` dans un coût d'ACTIVATION
+        // (135.2.e.5.a) : jusque-là ce champ ne portait que le surcoût de la 809.1.c.1, posé APRÈS
+        // cette méthode ({@see self::totalFor()}) et donc jamais visible ici. Aucun nombre déjà
+        // publié ne bouge — c'est ce que la remesure de la task-102 vérifie.
+        $anyPower = $cost->anyPower;
 
         foreach ($this->inRuleOrder($modifiers) as [$modifier, $times]) {
             $energyPart = $modifier->energy * $times;
@@ -213,15 +224,19 @@ final readonly class CostResolver
                 continue;
             }
 
+            // La part de la remise que la composante de couleur n'a pas absorbée retombe sur `[A]`.
+            $onAnyPower = max(0, $powerPart - $power);
+
             // 356.4.e — le plancher ne borne QUE cette remise ; 356.6 — sinon, jamais sous zéro.
             $floor = $modifier->minimumEnergy;
             $energy = $floor === null
                 ? max(0, $energy - $energyPart)
                 : max(min($energy, $floor), $energy - $energyPart);
             $power = max(0, $power - $powerPart);
+            $anyPower = max(0, $anyPower - $onAnyPower);
         }
 
-        return new CardCost($energy, $power, $cost->domains, $cost->anyPower);
+        return new CardCost($energy, $power, $cost->domains, $anyPower);
     }
 
     /**

@@ -61,7 +61,7 @@ final class WeaponmasterEquipTest extends TestCase
     }
 
     /**
-     * **TRENTE-DEUX coûts sur quarante sont lisibles, et les HUIT autres sont NOMMÉS.**
+     * **TRENTE-SEPT coûts sur quarante sont lisibles, et les TROIS autres sont NOMMÉS.**
      *
      * C'est la mesure qui décide de ce que la 821 peut offrir : un coût illisible ne pose aucune
      * question (`WeaponmasterEquip` `#ce-qui-nest-pas-payable`), donc l'Equipment reste où il est
@@ -71,28 +71,38 @@ final class WeaponmasterEquipTest extends TestCase
      *
      * | Refus de `activationCost()` | Compte | Les cartes |
      * |---|---|---|
-     * | `activated_cost:power_without_domain` | 4 | `Forgefire Cape`, `Rabadon's Deathcrown`, `Shurelya's Requiem`, `Spinning Axe` — leur `[Equip]` se paie en `[A]` (135.2.e.5), que la 163.2.b appelle Power Universal et qu'aucune source ne produit |
-     * | coût NON STANDARD (357.2) | 2 | `Last Rites` (recycler 2 depuis le Trash) et `Blade of the Ruined King` (tuer une unité amie) |
+     * | coût NON STANDARD (357.2) | 1 | `Blade of the Ruined King` (tuer une unité amie) |
      * | `activated:cost_modifier` (403.2) | 1 | `Hextech Gauntlets`, dont la remise est un `stat_ref` sur la cible de l'Equip |
      * | un coût en **XP** (730.2) | 1 | `Shepherd's Heirloom` — le coût est LU depuis la task-64, et reste illisible **pour la 821** : un `[Equip]` se paie sans activer la capacité (821.1.c.6), donc ce chemin n'a aucun site où dépenser de l'XP (`RiftboundEffectCompiler` `#le-cout-dun-equip`) |
      *
-     * **Les quatre en `[A]` sont l'ironie de cette tranche et elle est nommée** : ce sont
-     * exactement les Equipment que la remise de la 821 rendrait GRATUITS, et ce sont les seuls dont
-     * le coût soit illisible. Le moteur offre donc moins que la règle sur eux — le côté sûr —, et
-     * ce qui le débloque est une source de Power Universal, pas une ligne de la 821.
+     * <a id="lironie-est-levee"></a>
+     * **L'IRONIE DE LA TASK-63 EST LEVÉE, ET PAS PAR CE QU'ELLE ANNONÇAIT.** Ce docblock disait :
+     * « *les quatre en `[A]` sont exactement les Equipment que la remise de la 821 rendrait
+     * GRATUITS, et ce sont les seuls dont le coût soit illisible ; ce qui le débloque est une
+     * source de Power Universal* ». C'était une lecture fausse d'un cran, et la task-102 l'a
+     * corrigée sans produire aucune source : `[A]` dans un COÛT n'est pas le Power Universal de la
+     * 163.2.b (une propriété de la ressource **ajoutée**) mais le symbole de la 135.2.e.5, que la
+     * 135.2.e.5.a fait payer « *by Power of any Domain* » — c'est-à-dire le champ que le surcoût de
+     * `[Deflect]` avait déjà ouvert. Les quatre entrent donc, et la remise de la 821 les atteint
+     * ({@see \App\Plugin\Riftbound\Game\Play\CostResolver::apply()}).
      *
-     * **`nonStandard` est vide sur les 32 lisibles** : les deux coûts non standard du corpus sont
-     * refusés plus tôt, à la lecture, donc la garde de `WeaponmasterEquip::costOf()` qui les écarte
-     * n'a **aucun occupant** aujourd'hui — elle reste écrite parce que la 357.2 ne dit pas qu'elle
-     * en restera sans.
+     * **`Last Rites` entre à la lecture et ressort au PAIEMENT** : son « *Recycle 2 from your
+     * trash* » est un coût lisible depuis la task-102, mais la 821.1.c.6 ne l'active pas, donc il
+     * n'existe aucun item Pending sur lequel poser la question de la 416.6. C'est le PREMIER
+     * occupant de la garde de `WeaponmasterEquip::costOf()`, qui n'en avait aucun.
+     *
+     * **`nonStandard` reste vide sur les 37 lisibles** : le seul coût non standard du corpus est
+     * refusé plus tôt, à la lecture — un recyclage n'y voyage pas
+     * ({@see \App\Plugin\Riftbound\Game\Play\ActivationCost} `#le-recyclage-nest-pas-ici`).
      */
-    public function test_thirty_two_equip_costs_are_readable_and_the_eight_others_are_named(): void
+    public function test_thirty_seven_equip_costs_are_readable_and_the_three_others_are_named(): void
     {
         $this->skipWithoutCorpus();
 
         $compiler = $this->compiler();
         $readable = 0;
         $nonStandard = 0;
+        $recycling = 0;
 
         foreach ($this->equipmentIds() as $cardId) {
             $costs = $compiler->equipCostOf($cardId);
@@ -106,19 +116,30 @@ final class WeaponmasterEquipTest extends TestCase
             if ($costs->nonStandard !== []) {
                 ++$nonStandard;
             }
+
+            if ($costs->recycle !== null) {
+                ++$recycling;
+            }
         }
 
-        self::assertSame(32, $readable, '821.1.c.2 — les coûts que ce moteur sait lire');
+        self::assertSame(37, $readable, '821.1.c.2 — les coûts que ce moteur sait lire');
         self::assertSame(0, $nonStandard, '357.2 — aucun coût non standard ne survit à la lecture');
+        self::assertSame(1, $recycling, '416.6 — `Last Rites`, lisible mais impayable par la 821');
     }
 
     /**
      * **La remise de [A] retire UN Power, quel que soit son domaine** (⚖️ n°2, lecture B).
      *
-     * Mesuré sur les 32 coûts lisibles : **les 32** portent un Power et en perdent exactement 1.
-     * La 821.1.c.3 (« *can still be paid, but will not be reduced* ») n'a donc **aucun occupant**
-     * au corpus — aucun `[Equip]` lisible ne se paie en Energy seule —, et sa branche est celle
-     * de la 356.6, qui borne à zéro ce qui n'a rien à retirer.
+     * Mesuré sur les 37 coûts lisibles (32 avant la task-102) : **les 37** portent un Power et en
+     * perdent exactement 1. La 821.1.c.3 (« *can still be paid, but will not be reduced* ») n'a
+     * donc toujours **aucun occupant** au corpus — aucun `[Equip]` lisible ne se paie en Energy
+     * seule —, et sa branche est celle de la 356.6, qui borne à zéro ce qui n'a rien à retirer.
+     *
+     * **« Un Power » veut dire un Power de N'IMPORTE QUEL domaine**, et les cinq entrantes de la
+     * task-102 le rendent visible : quatre d'entre elles se paient en `[A]` (135.2.e.5), donc leur
+     * composante vit dans `anyPower` et non dans `power`. La 821.1.c dit « *reduced by [A]* », donc
+     * les deux composantes se lisent ensemble ici — les compter séparément aurait rendu gratuites
+     * les unes et intouchées les autres.
      *
      * Ce test lit l'arithmétique **sans plateau** : il applique la même soustraction que
      * `CostResolver::apply()` sur les coûts du corpus, ce qui répond à « la remise a-t-elle un
@@ -139,7 +160,9 @@ final class WeaponmasterEquipTest extends TestCase
                 continue;
             }
 
-            $power = $costs->resources->power;
+            // 135.2.e.5 — les DEUX composantes de Power, parce que la 821.1.c retire « *un [A]* »
+            // et qu'un `[A]` imprimé est du Power (`#lironie-est-levee`).
+            $power = $costs->resources->power + $costs->resources->anyPower;
 
             if ($power > 0) {
                 ++$reduced;
@@ -151,7 +174,7 @@ final class WeaponmasterEquipTest extends TestCase
             ++$untouched;
         }
 
-        self::assertSame(32, $reduced, '821.1.c — un Power de moins');
+        self::assertSame(37, $reduced, '821.1.c — un Power de moins');
         self::assertSame(0, $untouched, '821.1.c.3 — pas de composante Power, pas de remise');
     }
 

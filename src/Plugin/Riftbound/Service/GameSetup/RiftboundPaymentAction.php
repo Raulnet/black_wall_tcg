@@ -345,6 +345,48 @@ final readonly class RiftboundPaymentAction
     }
 
     /**
+     * <a id="le-cout-designe-est-paye"></a>
+     * **416.3 / 404 — le coût de recyclage a été désigné en entier ; l'activation continue.**
+     *
+     * C'est un **pas du moteur** et jamais une décision (`.agent/moteur.md`, le critère de l'ADR
+     * 0008) : le contrôleur a répondu à toutes les questions que la 416.6 lui posait, donc ce qui
+     * reste — refermer l'arrêt, puis finaliser si le pool couvre — ne demande plus rien à personne.
+     * L'écrire dans le répondeur aurait fait qu'un seul `POST /action` exécute la suite d'un texte
+     * de carte, ce que `RiftboundAdvanceSession` doit rythmer (`PlayCard` `#reprendre`, même
+     * stance).
+     *
+     * **Il est ici et pas dans `RiftboundActivateAction`** parce que c'est le geste de
+     * {@see self::tap()} à la lettre : relire la base, redemander l'activation Pending, et achever
+     * ce que le pool couvre. Deux sites auraient divergé sur exactement cette question.
+     *
+     * **Deux issues, et la seconde n'est pas un échec** : le pool couvre et l'activation
+     * s'achève (406.2), ou il ne couvre pas et l'item reste Pending — le siège reçoit alors
+     * l'attente `pay` (444) et pourra taper ses runes (444.2.c) ou renoncer (444.2.a). Le coût
+     * non standard, lui, est payé dans les deux cas : la 357.2 ne le rend jamais.
+     */
+    public function completeActivationCost(Boardgame $board): TurnTaskOutcome
+    {
+        $seat = $this->playCard->closeActivationCost($board);
+        $fresh = $this->baseView->of($board, $seat);
+        $activation = $this->activations->pendingOn($board, $seat, $fresh);
+
+        if ($activation === null || !$activation->coveredByPool()) {
+            // 444 — le pool ne couvre pas encore. Le pas est quand même un pas : l'arrêt s'est
+            // refermé, donc l'état a changé et le snapshot doit le porter.
+            return new TurnTaskOutcome(
+                actionId: 'chain:activation_cost_paid',
+                rule: '416.3',
+                seatIndex: $seat,
+                phase: $board->currentPhase(),
+                step: $board->currentStep(),
+                detail: ['instanceId' => $board->chain()->oldestPending()?->instanceId],
+            );
+        }
+
+        return $this->activateAction->pay($board, $seat, $activation);
+    }
+
+    /**
      * **444.2.c** — le siège active une capacité `[Add]` pour payer, et la carte finit si le pool
      * couvre désormais son coût (`#achevement`).
      *

@@ -573,11 +573,10 @@ final class CardInstance implements \JsonSerializable
      * doit pas le crier une seconde fois. C'est `Empower::perform()` qui en tire l'annonce ou son
      * absence, comme `Buff::place()`.
      *
-     * **Il n'y a pas de méthode inverse ici**, à la différence de `spendBuff()` : la 442
-     * (Disempower) n'a **aucun** handler ni aucun appelant dans ce moteur, et l'écrire
-     * produirait un geste que rien n'atteint. Le jour où la 442 arrive, elle prendra sa place à
-     * côté de celle-ci — la symétrie de la 702.2 n'existe pas ici, la 441 et la 442 étant deux
-     * Game Actions distinctes et non deux moitiés d'une même règle.
+     * **La méthode inverse est {@see self::disempower()} depuis la task-102**, et elle a pris la
+     * place que ce docblock lui gardait. Ce ne sont toujours pas deux moitiés d'une même règle —
+     * la 441 et la 442 sont deux Game Actions distinctes, et une seule des deux nomme un
+     * événement (`Disempower` `#la-441-a-lenvers-sauf-sur-un-point`).
      */
     public function empower(): bool
     {
@@ -588,6 +587,39 @@ final class CardInstance implements \JsonSerializable
         }
 
         return $this->empowered = true;
+    }
+
+    /**
+     * **442.1** — retirer le statut Empowered de cet objet, et dire s'il y avait quelque chose à
+     * retirer.
+     *
+     * ```
+     * 442.1.a.   Disempowering affects only cards that are currently Empowered.
+     * 442.1.a.1. Game effects that instruct a player to Disempower a card that is not currently
+     *            Empowered will do nothing.
+     * ```
+     *
+     * Le booléen rendu est celui d'`empower()` (`#ce-que-le-retour-dit-ici`) lu à l'envers, et la
+     * règle le fonde de la même façon : « *will do nothing* » distingue **être désigné** de
+     * **cesser d'être Empowered**. Ce que la 442 ne fait PAS, à la différence de la 441.2.a, est
+     * nommer un événement — donc son appelant n'a rien à crier, et c'est la seule asymétrie des
+     * deux gestes ({@see \App\Plugin\Riftbound\Game\Action\Disempower}).
+     *
+     * **Rien ici ne redresse ni ne rétablit quoi que ce soit** : la 442.1 parle d'un statut et
+     * d'un seul, et une Might qu'un `[Empower]` faisait monter (828.1.b.1) se **relit** de
+     * l'artefact à chaque calcul plutôt que d'être stockée — donc elle redescend sans qu'une ligne
+     * l'écrive ({@see \App\Plugin\Riftbound\Game\Layers\LayersResolver}).
+     */
+    public function disempower(): bool
+    {
+        if (!$this->empowered) {
+            // 442.1.a — « *Disempowering affects only cards that are currently Empowered.* »
+            return false;
+        }
+
+        $this->empowered = false;
+
+        return true;
     }
 
     /** 423.1.a — cette unité porte-t-elle le statut Stunned ? (`#binaire-par-la-regle-aussi`) */

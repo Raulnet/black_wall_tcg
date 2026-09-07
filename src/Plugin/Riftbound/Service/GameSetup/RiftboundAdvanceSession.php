@@ -314,6 +314,15 @@ final readonly class RiftboundAdvanceSession
             return false;
         }
 
+        // 416.3 — un coût de recyclage entièrement DÉSIGNÉ se referme et l'activation continue.
+        // Il est lu ici, avant la finalisation d'une déclenchée, parce que c'est l'arrêt le plus
+        // profond des deux : un item Pending dont le coût vient d'être payé a le sol sur un item
+        // Pending qui n'attend personne. Ce n'est PAS une décision — le contrôleur a déjà répondu
+        // ({@see RiftboundPaymentAction::completeActivationCost()} `#le-cout-designe-est-paye`).
+        if ($this->playCard->activationCostIsAnswered($board)) {
+            return true;
+        }
+
         // 337.3 — une capacité déclenchée est Pending et n'attend personne (`#declenchements`),
         // et **son coût de base est payé** (383.3.b.1) : tant qu'il ne l'est pas, c'est le SIÈGE
         // qu'on attend et non le moteur (`RiftboundPlayCardAction` `#cout-de-base`).
@@ -344,6 +353,10 @@ final readonly class RiftboundAdvanceSession
     {
         if ($this->playCard->resumableResolution($board)) {
             return $this->engineStep($session, $board, $this->playCard->resumeResolution($board));
+        }
+
+        if ($this->playCard->activationCostIsAnswered($board)) {
+            return $this->engineStep($session, $board, $this->paymentAction->completeActivationCost($board));
         }
 
         $finalized = $this->playCard->pendingAbility($board);

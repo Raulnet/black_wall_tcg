@@ -15,6 +15,7 @@ use App\Plugin\Riftbound\Game\Action\Channel;
 use App\Plugin\Riftbound\Game\Action\Counter;
 use App\Plugin\Riftbound\Game\Action\CreateToken;
 use App\Plugin\Riftbound\Game\Action\Discard;
+use App\Plugin\Riftbound\Game\Action\Disempower;
 use App\Plugin\Riftbound\Game\Action\Draw;
 use App\Plugin\Riftbound\Game\Action\Empower;
 use App\Plugin\Riftbound\Game\Action\ExpireTurn;
@@ -672,6 +673,8 @@ final class CleanupTimingTest extends TestCase
             new EntryStateResolver(new DeclaredCharacteristics(), new NoDelayedAbilities()),
             // 355.2.a (task-88) — où une carte jouée PAR UN EFFET peut entrer.
             new PlayDestinations(new DeclaredCharacteristics()),
+            // 442 (task-102) — le statut Empowered qu'un coût non standard retire.
+            new Disempower(),
         );
     }
 

@@ -56,12 +56,13 @@ use App\Plugin\Riftbound\Game\Play\CostResolver;
  * réponse est écrite ; la 821.1.c.5 en tire directement l'issue (« *it stays in its current
  * location* ») et l'appelant retire la capacité (383.3.a.2).
  *
- * **HUIT Equipment sur 40 y tombent, et les huit sont refusés à la LECTURE** — le détail par
- * famille est mesuré dans `WeaponmasterEquipTest`. La garde `nonStandard !== []` ci-dessous
- * n'a donc **aucun occupant** aujourd'hui : les deux coûts non standard du corpus (357.2, un
- * recyclage depuis le Trash et une unité amie tuée) sont écartés plus tôt par `equipCostOf()`.
- * Elle reste écrite parce que ce sont deux questions — « sait-on lire ce coût » et « sait-on le
- * payer » — et que la seconde survivra à la première.
+ * **TROIS Equipment sur 40 y tombent à la LECTURE depuis la task-102**, contre huit avant elle —
+ * le détail par famille est mesuré dans `WeaponmasterEquipTest`. La garde `nonStandard !== []`
+ * n'a toujours **aucun occupant** (le seul coût non standard du corpus, une unité amie tuée, est
+ * écarté plus tôt par `equipCostOf()`), mais **`recycle !== null` en a un** : `Last Rites`
+ * (sfd-150-221) se lit maintenant et ne se paie pas ici. C'est exactement la raison pour laquelle
+ * cette garde restait écrite sans occupant — ce sont deux questions, « sait-on lire ce coût » et
+ * « sait-on le payer », et la seconde a survécu à la première.
  *
  * **Un pool qui ne couvre pas n'en fait PAS partie** : le coût est payable, le joueur peut encore
  * taper des runes, donc la question s'ouvre et `basecost:pay:` reste absente tant qu'elle serait
@@ -114,7 +115,12 @@ final readonly class WeaponmasterEquip
 
         $costs = $this->effects->equipCostOf($equipment->cardId);
 
-        if ($costs === null || $costs->nonStandard !== []) {
+        // 821.1.c.6 / 416.6 — un coût de RECYCLAGE est écarté ici comme un coût non standard, et
+        // pour une raison de plus : la 821 paie le coût « *as though that Equip ability was being
+        // activated* » **sans activer la capacité**, donc il n'y a aucun item Pending sur lequel
+        // ouvrir l'arrêt qui poserait la question de la 416.6. `Last Rites` (sfd-150-221) est le
+        // premier occupant de cette garde, qui n'en avait aucun avant la task-102.
+        if ($costs === null || $costs->nonStandard !== [] || $costs->recycle !== null) {
             // 821.1.c.4 et 357.2 — rien à payer, ou un coût que `PaymentSolver` ne sait pas couvrir.
             return null;
         }

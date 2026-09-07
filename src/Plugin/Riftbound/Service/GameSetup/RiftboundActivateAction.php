@@ -144,6 +144,29 @@ final readonly class RiftboundActivateAction
             return $this->outcome($board, $seatIndex, $activation, paid: false, rule: '377');
         }
 
+        // <a id="le-recyclage-sarrete"></a>
+        // **416.3 / 416.6 — un coût de recyclage DEMANDE, et il demande AVANT le pool.**
+        //
+        // L'ordre est celui de la 357.2 lue à l'endroit : le coût non standard est sommé à l'étape
+        // 3 et payé « *in any order* », mais celui-ci pose une **question** — « *X cards of the
+        // instructed player's choice* » —, donc il faut y répondre avant qu'un pas puisse payer
+        // quoi que ce soit. Le pool, lui, ne pose aucune question tant qu'il couvre.
+        //
+        // **Il vient APRÈS le ciblage** et pour la même raison qu'un coût de base vient après :
+        // rien ne pose deux arrêts à la fois ({@see \App\Plugin\Riftbound\Game\Play\SuspendedResolution}
+        // `#minimal`), et la 355.8 se règle à l'étape 2 quand la 357.2 se paie à l'étape 4.
+        //
+        // Ce qui referme la question n'est PAS ce chemin : c'est un pas du moteur
+        // ({@see RiftboundPaymentAction::completeActivationCost()}), parce que payer un coût déjà
+        // désigné n'est plus la décision de personne.
+        $recycle = $activation->costs->recycle;
+
+        if ($recycle !== null) {
+            $this->playCard->openActivationRecycle($board, $item, $recycle);
+
+            return $this->outcome($board, $seatIndex, $activation, paid: false, rule: '416.3');
+        }
+
         if (!$activation->coveredByPool()) {
             return $this->outcome($board, $seatIndex, $activation, paid: false, rule: '377');
         }
