@@ -6,6 +6,7 @@ namespace App\Plugin\Riftbound\Game\Layers;
 
 use App\Plugin\Riftbound\Game\Boardgame;
 use App\Plugin\Riftbound\Game\CardInstance;
+use App\Plugin\Riftbound\Game\Trigger\EventFacts;
 use App\Plugin\Riftbound\Game\ZoneId;
 
 /**
@@ -111,7 +112,7 @@ final readonly class PermissionGrants
                 }
 
                 if ($grant->condition !== null
-                    && !$grant->condition->isSatisfiedBy($game, $source->controllerIndex(), $source->instanceId)
+                    && !$grant->condition->isSatisfiedBy($game, $source->controllerIndex(), $source->instanceId, EventFacts::none())
                 ) {
                     continue;
                 }
@@ -152,7 +153,7 @@ final readonly class PermissionGrants
 
         // 363 — le « *While …* », relu à chaque question et évalué relativement à la SOURCE.
         if ($grant->condition !== null
-            && !$grant->condition->isSatisfiedBy($game, $source->controllerIndex(), $source->instanceId)
+            && !$grant->condition->isSatisfiedBy($game, $source->controllerIndex(), $source->instanceId, EventFacts::none())
         ) {
             return false;
         }

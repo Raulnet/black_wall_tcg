@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Plugin\Riftbound\Game\Effect\Condition;
 
 use App\Plugin\Riftbound\Game\Boardgame;
+use App\Plugin\Riftbound\Game\Trigger\EventFacts;
 
 /**
  * **« *if an opponent is within 3 points of the Victory Score* »** (`Vengeful Spirit`, ogn-047-298)
@@ -56,7 +57,7 @@ final readonly class OpponentIsNearVictory implements BoardPredicate
     }
 
     /** Le sujet n'est jamais lu : des points appartiennent à un JOUEUR et non à un objet. */
-    public function isSatisfiedBy(Boardgame $game, int $seatIndex, ?string $subject): bool
+    public function isSatisfiedBy(Boardgame $game, int $seatIndex, ?string $subject, EventFacts $facts = new EventFacts()): bool
     {
         return $game->opponentOf($seatIndex)->points() >= $game->victoryScore - $this->range;
     }

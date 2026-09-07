@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Plugin\Riftbound\Game\Effect\Condition;
 
 use App\Plugin\Riftbound\Game\Boardgame;
+use App\Plugin\Riftbound\Game\Trigger\EventFacts;
 
 /**
  * **343.1 / 344.1 — « *While I'm in a showdown* », et son resserrement « *in combat* ».**
@@ -44,7 +45,7 @@ final readonly class SourceIsInShowdown implements BoardPredicate
         return $this->combatOnly ? 'is_in_combat' : 'is_in_showdown';
     }
 
-    public function isSatisfiedBy(Boardgame $game, int $seatIndex, ?string $subject): bool
+    public function isSatisfiedBy(Boardgame $game, int $seatIndex, ?string $subject, EventFacts $facts = new EventFacts()): bool
     {
         if ($subject === null) {
             return false;

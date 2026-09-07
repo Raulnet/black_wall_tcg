@@ -7,6 +7,7 @@ namespace App\Plugin\Riftbound\Game\Layers;
 use App\Plugin\Riftbound\Game\Boardgame;
 use App\Plugin\Riftbound\Game\CardInstance;
 use App\Plugin\Riftbound\Game\Cleanup\UnitMight;
+use App\Plugin\Riftbound\Game\Trigger\EventFacts;
 
 /**
  * **Les caractéristiques d'un objet en jeu, recalculées à chaque lecture** — le composant que
@@ -608,7 +609,7 @@ final readonly class LayersResolver implements UnitMight
             // 824.1.c — le « *you* » est le contrôleur COURANT de la carte portante, jamais celui
             // du tour (740.1.a). C'est la même lecture que `friendlyGrants()` `#chaque-ami` fait
             // pour collecter ses sources, posée ici sur un joueur plutôt que sur un Board.
-            if ($level->condition->isSatisfiedBy($game, $card->controllerIndex(), $card->instanceId)) {
+            if ($level->condition->isSatisfiedBy($game, $card->controllerIndex(), $card->instanceId, EventFacts::none())) {
                 $grants[] = $level->grant;
             }
         }
@@ -717,7 +718,7 @@ final readonly class LayersResolver implements UnitMight
         // refuse `condition:comparison:*` par son nom, précisément parce qu'on est ICI en train de
         // calculer une Might.
         if ($friendly->condition !== null
-            && !$friendly->condition->isSatisfiedBy($game, $source->controllerIndex(), $source->instanceId)
+            && !$friendly->condition->isSatisfiedBy($game, $source->controllerIndex(), $source->instanceId, EventFacts::none())
         ) {
             return false;
         }

@@ -6,7 +6,10 @@ namespace App\Plugin\Riftbound\Game\Action;
 
 use App\Plugin\Riftbound\Game\Boardgame;
 use App\Plugin\Riftbound\Game\CardInstance;
+use App\Plugin\Riftbound\Game\Chain\ChainItemKind;
 use App\Plugin\Riftbound\Game\Trigger\EmittedEvent;
+use App\Plugin\Riftbound\Game\Trigger\EventFact;
+use App\Plugin\Riftbound\Game\Trigger\EventFacts;
 use App\Plugin\Riftbound\Game\Trigger\GameEvent;
 use App\Plugin\Riftbound\Game\Zone;
 use App\Plugin\Riftbound\Game\ZoneId;
@@ -76,12 +79,15 @@ final readonly class Kill
      * de sa localisation et de ses attributs : c'est ce que le détecteur relit ensuite par son
      * *look-back*, la carte étant déjà au Trash quand il regarde.
      */
-    public function announce(Boardgame $game, CardInstance $card): void
+    public function announce(Boardgame $game, CardInstance $card, ?ChainItemKind $cause = null): void
     {
         $game->emit(new EmittedEvent(
             GameEvent::PermanentKilled,
             $card->controllerIndex(),
             $card->instanceId,
+            facts: $cause === null
+                ? EventFacts::none()
+                : EventFacts::none()->with(EventFact::CauseKind, $cause->value),
         ));
     }
 
@@ -131,7 +137,26 @@ final readonly class Kill
      */
     public function byInstruction(Boardgame $game, CardInstance $card): bool
     {
-        $this->announce($game, $card);
+        // <a id="avec-un-sort"></a>
+        // **355.9.a.2 — « *When you kill a unit WITH A SPELL* »**, et ce que la charge utile
+        // nomme est la SORTE de l'item qui résout (task-98, ⚖️ n°4).
+        //
+        // ```
+        // 340.1.  Resolve the most recently placed Chain Item.
+        // 355.9.a.2 "Spell" and "ability" refer to objects on the Chain unless specified otherwise.
+        // ```
+        //
+        // **La cause se LIT sur la Chain plutôt que de descendre en argument**, et la 340.1 la
+        // désigne sans ambiguïté : une instruction ne s'exécute que pendant la résolution d'un
+        // item, et cet item est celui du dessus. C'est la stance d'`atABattlefield()` — le lieu
+        // se lit après coup sur le plateau plutôt que dans un champ de plus — et elle évite de
+        // traverser `EffectExecutor::perform()` avec un paramètre dont un seul handler a l'usage.
+        //
+        // **Ce n'est PAS `announce()` qui le fait**, et c'est ce qui rend la lettre vraie : un Kill
+        // par dégâts LÉTAUX (323.5) passe par `announce()` sans item du tout, donc la clef est
+        // ABSENTE et « *with a spell* » ne part pas — le sort a infligé des dégâts, il n'a pas tué
+        // ({@see \App\Plugin\Riftbound\Game\Trigger\EventFacts} `#absente`).
+        $this->announce($game, $card, $game->topChainItem()?->kind);
 
         return $this->toTrash($game, $card);
     }

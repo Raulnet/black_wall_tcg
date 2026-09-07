@@ -8,6 +8,8 @@ use App\Plugin\Riftbound\Exception\TurnRuleViolationException;
 use App\Plugin\Riftbound\Game\Boardgame;
 use App\Plugin\Riftbound\Game\RefusalCode;
 use App\Plugin\Riftbound\Game\Trigger\EmittedEvent;
+use App\Plugin\Riftbound\Game\Trigger\EventFact;
+use App\Plugin\Riftbound\Game\Trigger\EventFacts;
 use App\Plugin\Riftbound\Game\Trigger\GameEvent;
 
 /**
@@ -119,8 +121,18 @@ final readonly class ChainProcess
         // siège — le raisonnement complet est sur {@see GameEvent::Chosen} `#un-cri-par-cible`.
         // Ce site sert les trois familles d'item : une carte, une capacité activée et une
         // déclenchée (355.5.b), qui finalisent toutes par ici.
+        // task-98 — la CHARGE UTILE du choix : de quelle SORTE est l'item qui a choisi
+        // (355.9.a.2, « *When you choose me with a spell* ») et ce qu'il a payé (444.1). Les deux
+        // se lisent sur le même item, donc le second est gratuit — l'étape 4 vient d'avoir lieu
+        // ({@see \App\Plugin\Riftbound\Game\Trigger\EventFacts}).
+        $facts = EventFacts::none()->with(EventFact::CauseKind, $item->kind->value);
+        $energy = $item->energyPaid();
+        if ($energy !== null) {
+            $facts = $facts->with(EventFact::EnergySpent, $energy);
+        }
+
         foreach ($item->chosenTargets() as $chosen) {
-            $game->emit(new EmittedEvent(GameEvent::Chosen, $item->controllerIndex, $chosen));
+            $game->emit(new EmittedEvent(GameEvent::Chosen, $item->controllerIndex, $chosen, facts: $facts));
         }
 
         // 337.2 — voir `#immediat` et `#ability-resolvesimmediately` : on saute à l'étape 4, donc

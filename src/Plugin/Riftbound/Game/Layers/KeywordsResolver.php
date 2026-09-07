@@ -6,6 +6,7 @@ namespace App\Plugin\Riftbound\Game\Layers;
 
 use App\Plugin\Riftbound\Game\Boardgame;
 use App\Plugin\Riftbound\Game\CardInstance;
+use App\Plugin\Riftbound\Game\Trigger\EventFacts;
 
 /**
  * **« Cet objet a-t-il ce mot-clef ? »** — la question de la 810.3 et de la 822.4, posée une fois
@@ -188,7 +189,7 @@ final readonly class KeywordsResolver
                 continue;
             }
 
-            if ($level->condition->isSatisfiedBy($game, $card->controllerIndex(), $card->instanceId)) {
+            if ($level->condition->isSatisfiedBy($game, $card->controllerIndex(), $card->instanceId, EventFacts::none())) {
                 return true;
             }
         }

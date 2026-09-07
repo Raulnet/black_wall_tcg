@@ -956,6 +956,14 @@ final readonly class RiftboundTriggerDetector
             return 0;
         }
 
+        // task-98 — la CIRCONSTANCE DU FAIT, confrontée à la charge utile qu'il porte
+        // (`TriggerListener` `#les-qualifiers`). Elle est posée ici plutôt que dans
+        // `underTheRightCircumstances()` parce qu'elle n'interroge pas le plateau : ce qui répond
+        // est l'événement lui-même, et lui seul sait ce qui l'a causé.
+        if (!$listener->admitsTheFacts($event->facts)) {
+            return 0;
+        }
+
         if (!$this->atTheRightOccurrence($board, $source, $listener, $event)) {
             return 0;
         }

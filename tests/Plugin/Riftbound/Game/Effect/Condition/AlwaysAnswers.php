@@ -6,6 +6,7 @@ namespace App\Tests\Plugin\Riftbound\Game\Effect\Condition;
 
 use App\Plugin\Riftbound\Game\Boardgame;
 use App\Plugin\Riftbound\Game\Effect\Condition\BoardPredicate;
+use App\Plugin\Riftbound\Game\Trigger\EventFacts;
 
 /**
  * Un prédicat dont la réponse est **déclarée**, pour éprouver la STRUCTURE d'un `conditional` sans
@@ -31,7 +32,7 @@ final readonly class AlwaysAnswers implements BoardPredicate
         return $this->answer ? 'always' : 'never';
     }
 
-    public function isSatisfiedBy(Boardgame $game, int $seatIndex, ?string $subject): bool
+    public function isSatisfiedBy(Boardgame $game, int $seatIndex, ?string $subject, EventFacts $facts = new EventFacts()): bool
     {
         return $this->answer;
     }

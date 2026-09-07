@@ -6,6 +6,7 @@ namespace App\Plugin\Riftbound\Game\Layers;
 
 use App\Plugin\Riftbound\Game\Boardgame;
 use App\Plugin\Riftbound\Game\CardInstance;
+use App\Plugin\Riftbound\Game\Trigger\EventFacts;
 use App\Plugin\Riftbound\Game\ZoneId;
 
 /**
@@ -111,7 +112,7 @@ final readonly class PermissionRestrictions
         // évalué relativement à la SOURCE : son contrôleur pour la 740.1.a, son instance pour le
         // « *here* » de la 359.3.f.1.
         if ($restriction->condition !== null
-            && !$restriction->condition->isSatisfiedBy($game, $source->controllerIndex(), $source->instanceId)
+            && !$restriction->condition->isSatisfiedBy($game, $source->controllerIndex(), $source->instanceId, EventFacts::none())
         ) {
             return false;
         }

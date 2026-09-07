@@ -28,6 +28,7 @@ use App\Plugin\Riftbound\Game\Play\PlayDestinations;
 use App\Plugin\Riftbound\Game\Play\PlayLocation;
 use App\Plugin\Riftbound\Game\Play\TargetRequirement;
 use App\Plugin\Riftbound\Game\Trigger\EmittedEvent;
+use App\Plugin\Riftbound\Game\Trigger\EventFacts;
 use App\Plugin\Riftbound\Game\Trigger\GameEvent;
 use App\Plugin\Riftbound\Game\ZoneId;
 
@@ -231,6 +232,7 @@ final readonly class EffectExecutor
         array $targets = [],
         int $fromStep = 0,
         ?string $sourceInstanceId = null,
+        EventFacts $facts = new EventFacts(),
     ): ?int {
         foreach ($effect->steps as $index => $step) {
             if ($index < $fromStep) {
@@ -287,7 +289,7 @@ final readonly class EffectExecutor
             // 390.4 — l'adresse de CET effet accompagne chaque pas, parce qu'un `delayed` en écrit
             // la recette ({@see EffectAddress} `#pourquoi`). Elle est portée par le `CompiledEffect`
             // et non par ce service, qui est `readonly` et réentrant.
-            $this->perform($game, $seatIndex, $step, $index, $targets, $sourceInstanceId, $effect->address);
+            $this->perform($game, $seatIndex, $step, $index, $targets, $sourceInstanceId, $effect->address, $facts);
         }
 
         return null;
@@ -301,6 +303,14 @@ final readonly class EffectExecutor
      * 355.8 ne demande qu'une cible légale à l'étape 2, et l'état du plateau peut avoir changé
      * depuis — une Reaction jouée dans la fenêtre de la 359.3.c déplace une unité, et c'est l'état
      * d'après qui décide (`BoardPredicate` `#quand`).
+     *
+     * <a id="la-charge-utile-descend"></a>
+     * **La CHARGE UTILE du fait descend avec le pas** (task-98), et c'est ce qui rend « *if you
+     * assigned 3 or more excess damage* » lisible : la condition parle du fait qui a fait PARTIR
+     * la capacité (383), que le plateau ne porte plus — elle est donc passée en argument depuis
+     * l'item qui résout, jamais relue quelque part ({@see
+     * \App\Plugin\Riftbound\Game\Trigger\EventFacts} `#voyage`). Elle est **vide** pour tout
+     * effet qu'un joueur a joué lui-même : un sort n'a été fait partir par rien.
      *
      * **Les pas de branche gardent la table de cibles du pas englobant**, et c'est ce qui les rend
      * exécutables sans rang à eux : ils ne peuvent porter qu'une **liaison** (359.3.e.14,
@@ -323,15 +333,16 @@ final readonly class EffectExecutor
         array $targets,
         ?string $sourceInstanceId,
         ?EffectAddress $address = null,
+        EventFacts $facts = new EventFacts(),
     ): void {
         $subject = $conditional->subjectStep === null ? null : ($targets[$conditional->subjectStep] ?? null);
 
-        $taken = $conditional->condition->isSatisfiedBy($game, $seatIndex, $subject)
+        $taken = $conditional->condition->isSatisfiedBy($game, $seatIndex, $subject, $facts)
             ? $conditional->then
             : $conditional->else;
 
         foreach ($taken as $step) {
-            $this->perform($game, $seatIndex, $step, $index, $targets, $sourceInstanceId, $address);
+            $this->perform($game, $seatIndex, $step, $index, $targets, $sourceInstanceId, $address, $facts);
         }
     }
 
@@ -362,13 +373,14 @@ final readonly class EffectExecutor
         array $targets,
         ?string $sourceInstanceId,
         ?EffectAddress $address = null,
+        EventFacts $facts = new EventFacts(),
     ): void {
         $chosen = $this->chosenFor($step, $index, $targets);
 
         // 359.3.d / 740 — un `conditional` est un pas comme un autre, et sa condition se lit ICI,
         // au rang qu'elle occupe (`#conditional`).
         if ($step->effect instanceof ConditionalInstruction) {
-            $this->branch($game, $seatIndex, $step->effect, $index, $targets, $sourceInstanceId, $address);
+            $this->branch($game, $seatIndex, $step->effect, $index, $targets, $sourceInstanceId, $address, $facts);
 
             return;
         }

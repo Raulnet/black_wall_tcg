@@ -12,6 +12,8 @@ use App\Plugin\Riftbound\Game\Cleanup\CleanupTrigger;
 use App\Plugin\Riftbound\Game\Cleanup\SpecialCleanup;
 use App\Plugin\Riftbound\Game\Cleanup\UnitMight;
 use App\Plugin\Riftbound\Game\Trigger\EmittedEvent;
+use App\Plugin\Riftbound\Game\Trigger\EventFact;
+use App\Plugin\Riftbound\Game\Trigger\EventFacts;
 use App\Plugin\Riftbound\Game\Trigger\GameEvent;
 use App\Plugin\Riftbound\Game\TurnState;
 
@@ -71,6 +73,9 @@ use App\Plugin\Riftbound\Game\TurnState;
  */
 final class CombatProcess
 {
+    /** 708 — « *A Unit "is Mighty" as long as its Might is 5 or greater* ». */
+    private const MIGHTY = 5;
+
     public function __construct(
         private readonly Cleanup $cleanup,
         private readonly UnitMight $might,
@@ -420,12 +425,19 @@ final class CombatProcess
 
         // 465.1 — « *If both … remain* ». Sinon aucun dégât, et on passe directement au Step 3.
         if ($attackers !== [] && $defenders !== []) {
-            $assigned = [
-                // 465.2.c — « *Starting with the Attacker* ». L'ordre est sans effet tant que
-                // l'assignation est simultanée, et il est suivi parce que la règle le nomme.
-                ...$this->assign($game, $this->totalMight($game, $attackers), $defenders),
-                ...$this->assign($game, $this->totalMight($game, $defenders), $attackers),
-            ];
+            // 465.2.c — « *Starting with the Attacker* ». L'ordre est sans effet tant que
+            // l'assignation est simultanée, et il est suivi parce que la règle le nomme.
+            $byAttacker = $this->assign($game, $this->totalMight($game, $attackers), $defenders);
+            $byDefender = $this->assign($game, $this->totalMight($game, $defenders), $attackers);
+            $assigned = [...$byAttacker, ...$byDefender];
+
+            // task-98 — 465.2.c.4 : l'excédent est noté sur le Showdown parce que son lecteur est
+            // à DEUX pas de moteur d'ici — le `conquered` et le `combat_won` du Resolution Step
+            // (466) —, et que le Combat Cleanup aura retiré les dégâts des morts entre les deux
+            // ({@see Showdown} `#lexcedent`). Il est noté même à **zéro** : « on a assigné sans
+            // excéder » n'est pas « personne n'a assigné ».
+            $this->recordExcess($showdown, $showdown->attackerIndex(), $byAttacker);
+            $this->recordExcess($showdown, $showdown->defenderIndex(), $byDefender);
 
             // 465.2.d — et seulement maintenant (`#apres`).
             foreach ($assigned as [$unit, $amount]) {
@@ -439,6 +451,28 @@ final class CombatProcess
         $showdown->enterStep(CombatStep::Resolution);
 
         return array_map(static fn (array $pair): string => $pair[0]->instanceId, $assigned ?? []);
+    }
+
+    /**
+     * **465.2.c.4 — la somme des excédents d'un siège**, notée sur le Showdown (`#lexcedent-est-rendu`).
+     *
+     * Un siège que la 464.2.c n'a pas désigné n'a rien assigné : rien n'est noté, et la clef reste
+     * ABSENTE plutôt que posée à zéro.
+     *
+     * @param list<array{0: CardInstance, 1: int, 2: int}> $assigned
+     */
+    private function recordExcess(Showdown $showdown, ?int $seatIndex, array $assigned): void
+    {
+        if ($seatIndex === null) {
+            return;
+        }
+
+        $excess = 0;
+        foreach ($assigned as [, , $over]) {
+            $excess += $over;
+        }
+
+        $showdown->recordExcessAssigned($seatIndex, $excess);
     }
 
     /**
@@ -541,6 +575,9 @@ final class CombatProcess
             $winner,
             $battlefield->card->instanceId,
             $this->instanceIdsOf($battlefield->unitsOf($winner)),
+            // task-98 — « *you assigned* » compare au siège du fait, et c'est lui qui a gagné
+            // (`#lexcedent-est-rendu`).
+            $this->excessFacts($showdown, $winner),
         ));
     }
 
@@ -629,9 +666,14 @@ final class CombatProcess
             return [];
         }
 
+        // 170.11.c — « *unoccupied and uncontrolled* » : le contrôleur d'AVANT est lu ici, une
+        // ligne avant qu'il ne change, parce que c'est le seul instant où il existe encore
+        // (`#un-lieu-ouvert`).
+        $priorController = $battlefield->controllerIndex();
+
         $battlefield->setController($winner);
 
-        return $this->conquer($game, $battlefieldIndex, $winner);
+        return $this->conquer($game, $battlefieldIndex, $winner, $priorController);
     }
 
     /**
@@ -672,8 +714,12 @@ final class CombatProcess
      *
      * @return list<string>
      */
-    private function conquer(Boardgame $game, int $battlefieldIndex, int $seatIndex): array
-    {
+    private function conquer(
+        Boardgame $game,
+        int $battlefieldIndex,
+        int $seatIndex,
+        ?int $priorController,
+    ): array {
         // 470 / 469.1 — « a Battlefield they did not yet Score this turn ». C'est la DÉFINITION du
         // Conquer et non une garde de point : reprendre un Battlefield déjà scoré ce tour n'est pas
         // un Conquer, donc rien n'a lieu et rien n'est crié (`#deux-refus-et-un-seul-fait`).
@@ -702,9 +748,85 @@ final class CombatProcess
             $seatIndex,
             $battlefield->card->instanceId,
             $this->instanceIdsOf($battlefield->unitsOf($seatIndex)),
+            $this->conquerFacts($game, $battlefield, $seatIndex, $priorController),
         ));
 
         return $finalPointRefused ? [] : [$battlefield->card->cardId];
+    }
+
+    /**
+     * <a id="lexcedent-du-siege"></a>
+     * **465.2.c.4 — ce que ce siège a assigné au-delà du létal**, ou une table VIDE quand il n'a
+     * rien assigné du tout (465.1 : le Damage Step est sauté si un seul camp reste).
+     *
+     * « *you assigned* » compare au siège du fait : le vainqueur d'un Combat pour la 466.3, le
+     * conquérant pour la 469.1.
+     */
+    private function excessFacts(?Showdown $showdown, int $seatIndex): EventFacts
+    {
+        $excess = $showdown?->excessAssignedBy($seatIndex);
+
+        return $excess === null
+            ? EventFacts::none()
+            : EventFacts::none()->with(EventFact::ExcessDamage, $excess);
+    }
+
+    /**
+     * <a id="un-lieu-ouvert"></a>
+     * **Les TROIS circonstances d'un Conquer** (task-98, ⚖️ n°5), posées au site du cri parce que
+     * c'est le dernier instant où elles sont toutes vraies — la 466.7.a retire les désignations
+     * juste après, et le Cleanup (323.2, 323.6) efface le reste avant que le détecteur ne regarde.
+     *
+     * | Clef | Règle | Ce qu'elle lit |
+     * |---|---|---|
+     * | `after_attack` | 464.2.c | le siège qui conquiert portait la désignation **Attaquant** |
+     * | `open_battlefield` | 170.11.c | le lieu était **inoccupé et non contrôlé** avant le Move qui l'a pris |
+     * | `mighty_participants` | 708 | combien de ses unités présentes sont **Mighty** (Might ≥ 5) |
+     *
+     * **`after_attack` est ABSENTE hors d'un Combat**, et c'est la lettre : un Conquer sur un lieu
+     * vide (469.1) n'a ni attaquant ni défenseur, donc « après une attaque » n'y a pas de réponse —
+     * `false` en fabriquerait une. Dans un Combat elle est posée dans les deux sens : un défenseur
+     * qui repousse et prend le lieu a **mesuré** `false`.
+     *
+     * **`open_battlefield` se lit sur DEUX faits et non un** : le contrôleur d'avant
+     * (`$priorController`, lu une ligne avant qu'il ne change) et le fait que le Showdown ne soit
+     * **pas** un Combat. Le second porte l'« inoccupé » : la 462 fait d'un Combat une opposition
+     * entre les unités de deux joueurs, donc un Combat prouve que le lieu était occupé. Le lire
+     * après coup sur le plateau aurait été faux dans les deux sens — l'unité qui conquiert y est
+     * déjà, et les unités qu'elle a chassées n'y sont plus.
+     *
+     * **`mighty_participants` est un COMPTE et pas un booléen** : « *with one or more [Mighty]
+     * units* » se lit `>= 1`, et une carte qui dirait « *two or more* » n'aurait rien à ajouter au
+     * vocabulaire. La Might est celle que le résolveur rend **à cet instant** (142.4.b), donc
+     * renforts et compteurs compris.
+     */
+    private function conquerFacts(
+        Boardgame $game,
+        Battlefield $battlefield,
+        int $seatIndex,
+        ?int $priorController,
+    ): EventFacts {
+        $showdown = $game->showdown();
+        $facts = $this->excessFacts($showdown, $seatIndex);
+
+        if ($showdown?->isCombat() === true) {
+            $facts = $facts->with(EventFact::AfterAttack, $showdown->attackerIndex() === $seatIndex);
+        }
+
+        $facts = $facts->with(
+            EventFact::OpenBattlefield,
+            $priorController === null && $showdown?->isCombat() !== true,
+        );
+
+        $mighty = 0;
+        foreach ($battlefield->unitsOf($seatIndex) as $unit) {
+            // 708 — « *as long as its Might is 5 or greater* ».
+            if (($this->might->of($game, $unit) ?? 0) >= self::MIGHTY) {
+                ++$mighty;
+            }
+        }
+
+        return $facts->with(EventFact::MightyParticipants, $mighty);
     }
 
     /**
@@ -842,9 +964,19 @@ final class CombatProcess
      * plus personne. L'**ordre** entre unités qui ne portent aucune contrainte, lui, reste libre ici
      * (`#ecarte`, 465.2.c.2) ; celui que Tank impose est posé par `tankFirst()` avant la boucle.
      *
+     * <a id="lexcedent-est-rendu"></a>
+     * **Le RELIQUAT est rendu au lieu d'être jeté** (task-98, ⚖️ n°3) : `465.2.c.4` borne
+     * l'assignation au minimum létal « *unless no further units remain* », donc tout ce qui passe
+     * au-delà sur la dernière cible **est** l'excédent que « *if you assigned 3 or more excess
+     * damage* » interroge. Il est calculé ici et nulle part ailleurs : le `needed` de chaque cible
+     * est déjà sous la main, et le recalculer plus tard le ferait sur un plateau où le Combat
+     * Cleanup a retiré les dégâts des morts (323.5).
+     *
      * @param list<CardInstance> $targets
      *
-     * @return list<array{0: CardInstance, 1: int}>
+     * @return list<array{0: CardInstance, 1: int, 2: int}> la cible, ce qui lui est assigné, et
+     *                                                      ce que cette assignation met AU-DELÀ
+     *                                                      du létal (465.2.c.4)
      */
     private function assign(Boardgame $game, int $amount, array $targets): array
     {
@@ -864,7 +996,7 @@ final class CombatProcess
             // 465.2.c.4 — pas plus que le minimum létal… « *unless no further units remain* ».
             $give = $last ? $amount : min($amount, $needed);
 
-            $assigned[] = [$target, $give];
+            $assigned[] = [$target, $give, max(0, $give - $needed)];
             $amount -= $give;
         }
 

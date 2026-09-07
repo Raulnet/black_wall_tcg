@@ -7,6 +7,7 @@ namespace App\Plugin\Riftbound\Game\Effect\Condition;
 use App\Plugin\Riftbound\Game\Boardgame;
 use App\Plugin\Riftbound\Game\Cleanup\UnitMight;
 use App\Plugin\Riftbound\Game\Play\TargetRequirement;
+use App\Plugin\Riftbound\Game\Trigger\EventFacts;
 
 /**
  * **« *if your other units have total Might 5 or more* »** (`Kinkou Initiate`, unl-097-219) — la
@@ -73,7 +74,7 @@ final readonly class TotalMightIs implements BoardPredicate
         return 'total_might:' . $this->comparison->value . ':' . $this->quantity;
     }
 
-    public function isSatisfiedBy(Boardgame $game, int $seatIndex, ?string $subject): bool
+    public function isSatisfiedBy(Boardgame $game, int $seatIndex, ?string $subject, EventFacts $facts = new EventFacts()): bool
     {
         $found = $this->population->matching(
             $game,

@@ -7,6 +7,7 @@ namespace App\Plugin\Riftbound\Game\Effect\Condition;
 use App\Plugin\Riftbound\Game\Boardgame;
 use App\Plugin\Riftbound\Game\CardInstance;
 use App\Plugin\Riftbound\Game\Cleanup\UnitMight;
+use App\Plugin\Riftbound\Game\Trigger\EventFacts;
 use App\Plugin\Riftbound\Game\ZoneId;
 
 /**
@@ -75,7 +76,7 @@ final readonly class UnitIsAlone implements BoardPredicate
         return 'alone';
     }
 
-    public function isSatisfiedBy(Boardgame $game, int $seatIndex, ?string $subject): bool
+    public function isSatisfiedBy(Boardgame $game, int $seatIndex, ?string $subject, EventFacts $facts = new EventFacts()): bool
     {
         $card = $subject === null ? null : $game->findCard($subject);
 

@@ -4726,13 +4726,15 @@ final class RiftboundEffectCompilerTest extends TestCase
     }
 
     /**
-     * **⚖️ n°2 de la task-84 — les deux FAITS NUMÉRIQUES d'événement sont refusés PAR LEUR NOM**, et
-     * ce test les tient à ce nom-là plutôt qu'à un `conditional:comparison` muet.
+     * **⚠️ LES DEUX FAITS NUMÉRIQUES SONT LUS DEPUIS LA TASK-98**, et ce qui reste ici est ce que
+     * leur lecteur refuse **par son nom** — ce qui était le rôle de ce test.
      *
-     * `resource_spent` (10 nœuds) veut le coût payé, que `card_played` ne porte pas ;
-     * `excess_damage_assigned` (9) veut ce que la 465.2 a assigné en trop. Les deux demandent une
-     * charge utile numérique dans `EmittedEvent` — la **famille F** de la task-71 —, donc une task à
-     * part avec son propre compte de cartes ({@see ComparisonConditionShape} `#les-deux-faits-devenement`).
+     * Le ⚖️ n°2 de la task-84 les mettait tous deux hors périmètre sous un `conditional:comparison`
+     * muet ; `EmittedEvent` porte maintenant une charge utile (schéma 1.42), donc « *if you spent
+     * [4] or more* » et « *if you assigned 3 or more excess damage* » compilent. Ce que ces lignes
+     * tiennent est la **forme** : une portée que rien ne mesure (`scope: this_turn`, un cumul sans
+     * occupant exécutable) et une population d'assignation que la 465.2.c ne redit pas
+     * ({@see ComparisonConditionShape} `#la-portee`, `#a-des-unites-ennemies`).
      *
      * @param array<string, mixed> $condition
      */
@@ -4754,23 +4756,42 @@ final class RiftboundEffectCompilerTest extends TestCase
      */
     public static function conditionsOutOfScope(): iterable
     {
-        yield 'l’Energy dépensée ce tour' => [
+        // Un CUMUL sur le tour : le registre du tour (1.35) le permettrait, aucune carte
+        // exécutable ne le demande — les trois nœuds du corpus sont des passives.
+        yield 'l’Energy dépensée sur tout le TOUR' => [
             [
                 'kind' => 'comparison',
                 'operator' => 'greater_than_or_equal',
-                'left' => ['kind' => 'resource_spent'],
+                'left' => [
+                    'kind' => 'resource_spent',
+                    'resource' => 'energy',
+                    'domain' => null,
+                    'of' => ['role' => 'controller'],
+                    'scope' => 'this_turn',
+                    'activityCardTypeIds' => null,
+                ],
                 'right' => ['kind' => 'constant', 'amount' => 4],
             ],
-            'conditional:comparison',
+            'conditional:comparison:resource_spent:scope:this_turn',
         ];
-        yield 'les dégâts en excès assignés' => [
+        // 465.2.c fait assigner « *among the OTHER's Units* » : une population qui ne redit PAS
+        // cette phrase demanderait une assignation ventilée par cible, que rien ne porte.
+        yield 'les dégâts en excès assignés à une population que la 465.2.c ne redit pas' => [
             [
                 'kind' => 'comparison',
                 'operator' => 'greater_than_or_equal',
-                'left' => ['kind' => 'excess_damage_assigned'],
+                'left' => [
+                    'kind' => 'excess_damage_assigned',
+                    'by' => ['role' => 'controller'],
+                    'to' => [
+                        'determiner' => 'a',
+                        'filter' => ['cardTypeIds' => ['unit'], 'controller' => 'enemy'],
+                        'zone' => null,
+                    ],
+                ],
                 'right' => ['kind' => 'constant', 'amount' => 3],
             ],
-            'conditional:comparison',
+            'conditional:comparison:excess_damage_assigned:to',
         ];
         // `lastObservedMight` ne peut PAS y répondre : il est remis à `null` au changement de zone
         // (124.1 / 709), c'est-à-dire sur la transition même que ces nœuds lisent

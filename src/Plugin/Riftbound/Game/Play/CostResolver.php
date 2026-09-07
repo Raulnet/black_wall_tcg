@@ -12,6 +12,7 @@ use App\Plugin\Riftbound\Game\Delayed\DelayedAbilityReader;
 use App\Plugin\Riftbound\Game\Delayed\DelayedQuantifier;
 use App\Plugin\Riftbound\Game\Effect\AffectedObjects;
 use App\Plugin\Riftbound\Game\Layers\PrintedCharacteristics;
+use App\Plugin\Riftbound\Game\Trigger\EventFacts;
 
 /**
  * **356 — l'étape 3 du Process of Play, en un seul endroit.**
@@ -403,7 +404,7 @@ final readonly class CostResolver
 
         // 131.4 — la condition de la passive se relit ICI, sur sa source, à chaque calcul.
         if ($modifier->condition !== null
-            && !$modifier->condition->isSatisfiedBy($game, $source->controllerIndex(), $source->instanceId)) {
+            && !$modifier->condition->isSatisfiedBy($game, $source->controllerIndex(), $source->instanceId, EventFacts::none())) {
             return null;
         }
 

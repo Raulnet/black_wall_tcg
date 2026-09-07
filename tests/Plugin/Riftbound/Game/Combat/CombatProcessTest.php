@@ -19,6 +19,7 @@ use App\Plugin\Riftbound\Game\Layers\DeclaredCharacteristics;
 use App\Plugin\Riftbound\Game\Layers\LayersResolver;
 use App\Plugin\Riftbound\Game\Phase;
 use App\Plugin\Riftbound\Game\Trigger\EmittedEvent;
+use App\Plugin\Riftbound\Game\Trigger\EventFact;
 use App\Plugin\Riftbound\Game\Trigger\GameEvent;
 use App\Plugin\Riftbound\Game\TurnState;
 use App\Plugin\Riftbound\Game\ZoneId;
@@ -692,6 +693,95 @@ final class CombatProcessTest extends TestCase
      * Un fait de joueur qui partirait deux fois est exactement ce que le ⚖️ n°1 écarte en option B
      * (`EmittedEvent` `#participants`), donc le compter fait partie de ce que ces tests gardent.
      */
+    /**
+     * **465.2.c.4 / 464.2.c / 170.11.c / 708 — les QUATRE faits qu'un Conquer porte** (task-98).
+     *
+     * Le montage est celui de tous les combats de ce fichier : le siège 1 attaque avec `strong`
+     * (3 Might), le siège 0 défend avec `weak` (1 Might). L'attaquant assigne donc **3** à une
+     * unité dont le létal est **1** — la 465.2.c.4 laisse le reliquat aller sur la dernière cible,
+     * et cet excédent de **2** est exactement ce que « *if you assigned 3 or more excess damage* »
+     * interroge.
+     *
+     * Les trois autres clefs sont lues au même instant, et c'est le dernier où elles sont vraies :
+     * la 466.7.a retire les désignations une ligne plus loin.
+     */
+    public function test_a_conquer_carries_the_excess_and_the_three_circumstances(): void
+    {
+        $game = $this->contestedBoard();
+
+        $this->runCombat($game, $this->combat());
+
+        $facts = $this->onlyEvent($game, GameEvent::Conquered)->facts;
+
+        self::assertSame(2, $facts->count(EventFact::ExcessDamage), '465.2.c.4 : 3 assignés pour 1 létal');
+        self::assertTrue($facts->flag(EventFact::AfterAttack), '464.2.c : c’est l’attaquant qui a pris le lieu');
+        self::assertFalse(
+            $facts->flag(EventFact::OpenBattlefield),
+            '170.11.c : un Combat prouve que le lieu était OCCUPÉ',
+        );
+        self::assertSame(0, $facts->count(EventFact::MightyParticipants), '708 : `strong` vaut 3, pas 5');
+    }
+
+    /**
+     * **170.11.c — « *unoccupied and uncontrolled* »**, et les deux moitiés se lisent séparément.
+     *
+     * `Yone, Blademaster` dit « *When I conquer an open battlefield* » : ce Conquer-ci est celui
+     * d'une unité qui entre sur un lieu que personne n'occupe ni ne contrôle, donc un Showdown
+     * **non-Combat** (462 : un Combat oppose les unités de deux joueurs). C'est cette absence de
+     * Combat qui porte l'« inoccupé », et le contrôleur d'avant qui porte l'« non contrôlé ».
+     *
+     * **`after_attack` est ABSENTE et non `false`** : sans Combat il n'y a ni attaquant ni
+     * défenseur, donc « après une attaque » n'a pas de réponse — en fabriquer une serait le fait
+     * inventé que le ⚖️ n°1 refuse.
+     */
+    public function test_a_conquer_on_an_empty_battlefield_is_open_and_has_no_attack(): void
+    {
+        $game = $this->board();
+        $game->battlefieldAt(0)->units->add($this->unit(1, 'strong', 0));
+        $game->battlefieldAt(0)->applyContested(1);
+
+        $combat = $this->combat();
+        $combat->perform($game, CombatTaskId::Open);
+        $combat->passFocus($game, 1);
+        $combat->passFocus($game, 0);
+        $combat->perform($game, CombatTaskId::Close);
+
+        $facts = $this->onlyEvent($game, GameEvent::Conquered)->facts;
+
+        self::assertTrue($facts->flag(EventFact::OpenBattlefield), '170.11.c');
+        self::assertFalse($facts->has(EventFact::AfterAttack), 'aucune désignation : la question ne se pose pas');
+        self::assertFalse(
+            $facts->has(EventFact::ExcessDamage),
+            '465.1 : aucun Damage Step, donc personne n’a assigné — et « rien assigné » n’est pas « zéro excédent »',
+        );
+    }
+
+    /**
+     * **708 — « *with one or more [Mighty] units* »** (`Sunken Temple`), compté sur la Might que le
+     * résolveur rend à l'instant du fait et non sur la valeur imprimée.
+     */
+    public function test_a_conquer_counts_its_mighty_participants(): void
+    {
+        $game = $this->board();
+        $game->battlefieldAt(0)->units->add($this->unit(1, 'colossal', 0));
+        $game->battlefieldAt(0)->applyContested(1);
+
+        $combat = new CombatProcess(
+            new Cleanup(new LayersResolver(new DeclaredCharacteristics(['colossal' => 5])), new Kill(new ZoneTransfer())),
+            new LayersResolver(new DeclaredCharacteristics(['colossal' => 5])),
+        );
+        $combat->perform($game, CombatTaskId::Open);
+        $combat->passFocus($game, 1);
+        $combat->passFocus($game, 0);
+        $combat->perform($game, CombatTaskId::Close);
+
+        self::assertSame(
+            1,
+            $this->onlyEvent($game, GameEvent::Conquered)->facts->count(EventFact::MightyParticipants),
+            '708 : une unité « is Mighty » à 5 Might ou plus',
+        );
+    }
+
     private function onlyEvent(Boardgame $game, GameEvent $event): EmittedEvent
     {
         $found = $this->eventsOf($game, $event);

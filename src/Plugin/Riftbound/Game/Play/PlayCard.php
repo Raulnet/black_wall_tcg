@@ -24,6 +24,8 @@ use App\Plugin\Riftbound\Game\Effect\ExecutableEffect;
 use App\Plugin\Riftbound\Game\Player;
 use App\Plugin\Riftbound\Game\RefusalCode;
 use App\Plugin\Riftbound\Game\Trigger\EmittedEvent;
+use App\Plugin\Riftbound\Game\Trigger\EventFact;
+use App\Plugin\Riftbound\Game\Trigger\EventFacts;
 use App\Plugin\Riftbound\Game\Trigger\GameEvent;
 use App\Plugin\Riftbound\Game\Zone;
 use App\Plugin\Riftbound\Game\ZoneId;
@@ -286,6 +288,13 @@ final readonly class PlayCard
         // trigger on playing cards will not trigger* ». Un permanent résout dès sa finalisation
         // (337.2), donc le cri part ici pour lui et **rien ne bouge** ; un sort attend
         // `resolveTopItem()` (`#419-4-a`).
+        //
+        // ⚠️ **Ce cri-là ne porte AUCUNE Energy**, et c'est la lettre de la 419.4.a : un permanent
+        // résout à sa **finalisation**, donc le fait est crié ici, à la POSE, avant que l'étape 4
+        // n'ait payé quoi que ce soit. La clef est donc absente plutôt que fausse — « non
+        // mesuré », et non « zéro » ({@see \App\Plugin\Riftbound\Game\Trigger\EventFacts}
+        // `#absente`). Aucune carte du corpus ne la demande : les dix nœuds `resource_spent`
+        // écrivent tous « *when you play a **spell*** ».
         if ($kind->resolvesOnFinalize()) {
             $game->emit(new EmittedEvent(GameEvent::CardPlayed, $seatIndex, $instanceId));
         }
@@ -517,6 +526,11 @@ final readonly class PlayCard
         $this->assertNonStandardCostsPayable($game, $seatIndex, $item, $nonStandardCosts);
         $this->assertXpPayable($game, $seatIndex, $xpCost);
         $this->pay($game, $seatIndex, $total);
+        // 356.7 / 444.1 — ce que ce play a RÉELLEMENT retiré du pool, noté sur l'item parce que la
+        // 358.2 fait bouger le prix : le recalculer à la résolution répondrait autre chose
+        // ({@see ChainItem} `#lenergie-payee`). C'est ce que « *if you spent [4] or more* »
+        // interroge, et le seul endroit qui le sache.
+        $item->recordEnergyPaid($total->energy);
         // 390 — la fenêtre qui a remisé ce coût a servi (`CostResolver` `#consommer-une-fenetre`).
         // Ici et pas dans `totalFor()` : l'offre chiffre sans jouer, et une fenêtre `first` dépensée
         // en affichant un prix disparaîtrait pour une carte que personne n'a posée.
@@ -750,7 +764,18 @@ final readonly class PlayCard
         // Chain, comme il partait avant à la pose : ce qui change est le moment, jamais l'ordre
         // relatif à ce que l'item fait.
         if ($item->kind === ChainItemKind::Spell) {
-            $game->emit(new EmittedEvent(GameEvent::CardPlayed, $item->controllerIndex, $item->instanceId));
+            // task-98 — 356.7 / 444.1 : l'Energy que CE play a retirée du pool, notée à l'étape 4
+            // et relue ici. Un sort résout après avoir été payé, donc la clef est toujours posée —
+            // à la différence du cri d'un permanent, qui part à la pose (`#419-4-a`).
+            $energy = $item->energyPaid();
+            $game->emit(new EmittedEvent(
+                GameEvent::CardPlayed,
+                $item->controllerIndex,
+                $item->instanceId,
+                facts: $energy === null
+                    ? EventFacts::none()
+                    : EventFacts::none()->with(EventFact::EnergySpent, $energy),
+            ));
         }
 
         // 383.3 / 400 — voir `#capacite` : la source ne quitte pas sa zone.
@@ -811,6 +836,9 @@ final readonly class PlayCard
                 $targets,
                 $step,
                 $item->instanceId,
+                // task-98 — la charge utile du fait qui a fait partir cette capacité (383),
+                // vide sur tout item qu'un joueur a joué lui-même ({@see ChainItem} `#les-faits`).
+                $item->facts,
             );
 
             if ($suspendedAt === null) {

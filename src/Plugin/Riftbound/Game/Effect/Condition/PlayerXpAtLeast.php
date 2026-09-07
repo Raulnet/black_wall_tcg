@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Plugin\Riftbound\Game\Effect\Condition;
 
 use App\Plugin\Riftbound\Game\Boardgame;
+use App\Plugin\Riftbound\Game\Trigger\EventFacts;
 
 /**
  * **824.1.c — « *tant que vous avez N XP* »**, le premier prédicat de ce moteur qui lise une
@@ -62,7 +63,7 @@ final readonly class PlayerXpAtLeast implements BoardPredicate
         return 'xp>='.$this->threshold;
     }
 
-    public function isSatisfiedBy(Boardgame $game, int $seatIndex, ?string $subject): bool
+    public function isSatisfiedBy(Boardgame $game, int $seatIndex, ?string $subject, EventFacts $facts = new EventFacts()): bool
     {
         // `#pas-de-sujet` — l'XP est marqué sur le JOUEUR (729.1), jamais sur un objet.
         return $game->player($seatIndex)->xp() >= $this->threshold;

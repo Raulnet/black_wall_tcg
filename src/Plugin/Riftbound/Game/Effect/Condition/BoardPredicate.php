@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Plugin\Riftbound\Game\Effect\Condition;
 
 use App\Plugin\Riftbound\Game\Boardgame;
+use App\Plugin\Riftbound\Game\Trigger\EventFacts;
 
 /**
  * **Le « *if* » d'une carte, lu comme une question posée au PLATEAU** (740, 359.3.d).
@@ -34,6 +35,14 @@ use App\Plugin\Riftbound\Game\Boardgame;
  * implémentation porte une forme de condition que le **corpus** écrit et que le règlement nomme ;
  * `RiftboundEffectCompiler` refuse les autres **par leur nom** (`conditional:{kind}`,
  * `conditional:named:{id}`…), comptées par `riftbound:effects:coverage`.
+ *
+ * <a id="pas-seulement-le-plateau"></a>
+ * ## Depuis la task-98, un prédicat peut aussi interroger le FAIT
+ *
+ * {@see EventFactIs} est le premier à ne poser **aucune** question au plateau : « *if you assigned
+ * 3 or more excess damage* » parle du fait qui a fait partir la capacité (383), que rien ne relit à
+ * la résolution. Le titre de ce docblock reste juste pour les quinze autres, et la quatrième
+ * signature dit l'exception plutôt que de la cacher.
  *
  * <a id="le-sujet"></a>
  * ## Le sujet est une cible DÉJÀ choisie, et il peut manquer
@@ -70,6 +79,13 @@ interface BoardPredicate
      *                               « *friendly* » désigne (740.1.a), pas le joueur du tour
      * @param string|null $subject   l'objet qu'une instruction précédente a visé (`#le-sujet`),
      *                               `null` quand la liaison n'a rien donné
+     * @param EventFacts  $facts     la CHARGE UTILE du fait qui a fait partir la capacité (task-98)
+     *                               — l'Energy payée (444.1), l'excédent assigné (465.2.c.4). Seul
+     *                               {@see EventFactIs} la lit ; **son défaut VIDE est la réponse
+     *                               sûre**, un fait non mesuré ne satisfaisant aucune comparaison
+     *                               ({@see EventFactIs} `#absente-repond-non`). Les appelants hors
+     *                               résolution (les couches, le prix, l'état d'entrée) passent
+     *                               `EventFacts::none()` en toutes lettres plutôt que de l'omettre
      */
-    public function isSatisfiedBy(Boardgame $game, int $seatIndex, ?string $subject): bool;
+    public function isSatisfiedBy(Boardgame $game, int $seatIndex, ?string $subject, EventFacts $facts = new EventFacts()): bool;
 }

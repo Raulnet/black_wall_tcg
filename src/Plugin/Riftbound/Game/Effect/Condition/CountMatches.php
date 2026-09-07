@@ -6,6 +6,7 @@ namespace App\Plugin\Riftbound\Game\Effect\Condition;
 
 use App\Plugin\Riftbound\Game\Boardgame;
 use App\Plugin\Riftbound\Game\Play\TargetRequirement;
+use App\Plugin\Riftbound\Game\Trigger\EventFacts;
 
 /**
  * **« *if you control two or more gear* »** — un COMPTE sur le Board, confronté à un nombre.
@@ -77,7 +78,7 @@ final readonly class CountMatches implements BoardPredicate
      * **Le `seatIndex` reçu EST le contrôleur de l'item** (740.1.a) — « *you control* » se lit
      * relativement à lui, et le balayage n'a aucune signature de plus à recevoir pour ça.
      */
-    public function isSatisfiedBy(Boardgame $game, int $seatIndex, ?string $subject): bool
+    public function isSatisfiedBy(Boardgame $game, int $seatIndex, ?string $subject, EventFacts $facts = new EventFacts()): bool
     {
         $found = $this->population->matching(
             $game,

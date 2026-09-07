@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Plugin\Riftbound\Game\Effect\Condition;
 
 use App\Plugin\Riftbound\Game\Boardgame;
+use App\Plugin\Riftbound\Game\Trigger\EventFacts;
 
 /**
  * **Une CONJONCTION de prédicats, et rien d'autre** — le « *et* » d'une condition `logical`.
@@ -58,10 +59,10 @@ final readonly class AllOf implements BoardPredicate
         return implode('&', array_map(static fn (BoardPredicate $p): string => $p->label(), $this->members));
     }
 
-    public function isSatisfiedBy(Boardgame $game, int $seatIndex, ?string $subject): bool
+    public function isSatisfiedBy(Boardgame $game, int $seatIndex, ?string $subject, EventFacts $facts = new EventFacts()): bool
     {
         foreach ($this->members as $member) {
-            if (!$member->isSatisfiedBy($game, $seatIndex, $subject)) {
+            if (!$member->isSatisfiedBy($game, $seatIndex, $subject, $facts)) {
                 return false;
             }
         }

@@ -53,6 +53,7 @@ use App\Plugin\Riftbound\Game\Play\TargetState;
 use App\Plugin\Riftbound\Game\Play\TargetTag;
 use App\Plugin\Riftbound\Game\Play\TargetZone;
 use App\Plugin\Riftbound\Game\Trigger\EventProducer;
+use App\Plugin\Riftbound\Game\Trigger\EventQualifier;
 use App\Plugin\Riftbound\Game\Trigger\GameEvent;
 use App\Plugin\Riftbound\Game\Trigger\SubjectCondition;
 use App\Plugin\Riftbound\Game\Trigger\UnemittedEvent;
@@ -299,6 +300,9 @@ final readonly class RiftboundEffectCompiler
 
     /** Le seul `of.role` d'un `matches_filter` qui parle de ce qui a DÉCLENCHÉ (`#matches-filter`). */
     private const EVENT_PARAM_ROLE = 'event_param';
+
+    /** task-98 — le genre de restriction qui porte une CIRCONSTANCE DU FAIT (famille F de la 71). */
+    private const EVENT_QUALIFIER_RESTRICTION = 'event_qualifier';
 
     /**
      * Les charges utiles d'événement qu'un `matches_filter` puisse nommer sans qu'`EmittedEvent`
@@ -2831,7 +2835,7 @@ final readonly class RiftboundEffectCompiler
             throw new EffectNotCompilable(EffectCompilationRefusal::UnsupportedTrigger, 'direction:from');
         }
 
-        [$turnOwner, $window, $restrictionOrdinal] = $this->circumstances($subject);
+        [$turnOwner, $window, $restrictionOrdinal, $qualifiers] = $this->circumstances($subject);
         $ordinal = $this->reconcileOrdinals($filterOrdinal, $restrictionOrdinal);
 
         // `role: self` ne se compare qu'accolé à `object: self` — voir `#role-self`. Refusé ici et
@@ -2860,6 +2864,7 @@ final readonly class RiftboundEffectCompiler
                 turnOwner: $turnOwner,
                 window: $window,
                 ordinal: $ordinal,
+                qualifiers: $qualifiers,
             );
         }
 
@@ -2904,6 +2909,7 @@ final readonly class RiftboundEffectCompiler
             controller: $controller,
             conditions: $conditions,
             excludesSelf: $excludesSelf,
+            qualifiers: $qualifiers,
         );
     }
 
@@ -2983,18 +2989,24 @@ final readonly class RiftboundEffectCompiler
      * `Showdown::isCombat()` (308.1, 464) — deux lectures qui existaient avant cette tranche et
      * dont aucune n'a demandé un champ de plus.
      *
-     * Les quatre autres demandent chacune quelque chose que rien ne produit : un **compteur par
-     * tour** pour `ordinal` (donc un état stocké, donc un schéma de snapshot), un `[Hidden]` pour
-     * `origin` (811, sans producteur), le compte des unités d'un camp **à l'instant du fait** pour
-     * `designation` (464.2.c), et une charge utile d'événement plus riche que le siège, l'objet et
-     * les participants d'`EmittedEvent` pour `event_qualifier`.
+     * **`ordinal` est entré à la task-75** (le registre du tour, schéma 1.35) et
+     * **`event_qualifier` à la task-98** (la charge utile d'un fait, schéma 1.42) : les deux ont
+     * demandé exactement ce que ce paragraphe annonçait — un état de plus, parce que rien ne le
+     * redérivait. **Les DEUX derniers demandent encore quelque chose que rien ne produit** : un
+     * `[Hidden]` pour `origin` (811, sans producteur) et le compte des unités d'un camp **à
+     * l'instant du fait** pour `designation` (464.2.c).
+     *
+     * <a id="un-qualifier-sur-quatre-reste-dehors"></a>
+     * **Quatre des cinq `event_qualifier` sont lus, le cinquième est refusé par son nom** :
+     * `of_gear` a **zéro occupant** au corpus, donc l'écrire serait une branche qu'aucun artefact
+     * n'exerce ({@see \App\Plugin\Riftbound\Game\Trigger\EventQualifier}).
      *
      * **La circonstance est lue relativement au CONTRÔLEUR** (740.1.a) et pas à un siège absolu,
      * ce qui est la raison pour laquelle la grammaire écrit `self`/`opponent` : c'est le détecteur
      * qui résout le siège, avec la source sous la main.
      *
      * @param array<string, mixed> $subject
-     * @return array{0: string|null, 1: string|null, 2: int|null}
+     * @return array{0: string|null, 1: string|null, 2: int|null, 3: list<EventQualifier>}
      *
      * @throws EffectNotCompilable
      */
@@ -3003,6 +3015,7 @@ final readonly class RiftboundEffectCompiler
         $turnOwner = null;
         $window = null;
         $ordinal = null;
+        $qualifiers = [];
 
         $restrictions = is_array($subject['restrictions'] ?? null) ? $subject['restrictions'] : [];
         foreach ($restrictions as $restriction) {
@@ -3012,6 +3025,12 @@ final readonly class RiftboundEffectCompiler
 
             if ($restriction['kind'] === self::ORDINAL_RESTRICTION) {
                 $ordinal = $this->restrictionOrdinal($restriction, $ordinal);
+
+                continue;
+            }
+
+            if ($restriction['kind'] === self::EVENT_QUALIFIER_RESTRICTION) {
+                $qualifiers[] = $this->eventQualifier($restriction);
 
                 continue;
             }
@@ -3042,7 +3061,29 @@ final readonly class RiftboundEffectCompiler
             }
         }
 
-        return [$turnOwner, $window, $ordinal];
+        return [$turnOwner, $window, $ordinal, $qualifiers];
+    }
+
+    /**
+     * **La CIRCONSTANCE du fait lui-même** (task-98) — quatre valeurs lues, la cinquième refusée
+     * par son nom (`#un-qualifier-sur-quatre-reste-dehors`).
+     *
+     * Le refus porte le **qualifier** et non le genre : « `event_qualifier` » disait jusqu'ici neuf
+     * cartes sous un mot, et ce que chacune attend n'était pas le même chantier.
+     *
+     * @param array<mixed> $restriction
+     *
+     * @throws EffectNotCompilable
+     */
+    private function eventQualifier(array $restriction): EventQualifier
+    {
+        $qualifier = $restriction['qualifier'] ?? null;
+        $known = is_string($qualifier) ? EventQualifier::tryFrom($qualifier) : null;
+
+        return $known ?? throw new EffectNotCompilable(
+            EffectCompilationRefusal::UnsupportedTriggerRestriction,
+            'event_qualifier:' . (is_string($qualifier) ? $qualifier : 'unnamed'),
+        );
     }
 
     /**

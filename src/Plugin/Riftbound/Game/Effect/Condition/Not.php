@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Plugin\Riftbound\Game\Effect\Condition;
 
 use App\Plugin\Riftbound\Game\Boardgame;
+use App\Plugin\Riftbound\Game\Trigger\EventFacts;
 
 /**
  * **La NÉGATION d'une condition de plateau** — ce qu'une carte écrit « *unless X* » et que la
@@ -49,8 +50,8 @@ final readonly class Not implements BoardPredicate
         return '!'.$this->member->label();
     }
 
-    public function isSatisfiedBy(Boardgame $game, int $seatIndex, ?string $subject): bool
+    public function isSatisfiedBy(Boardgame $game, int $seatIndex, ?string $subject, EventFacts $facts = new EventFacts()): bool
     {
-        return !$this->member->isSatisfiedBy($game, $seatIndex, $subject);
+        return !$this->member->isSatisfiedBy($game, $seatIndex, $subject, $facts);
     }
 }

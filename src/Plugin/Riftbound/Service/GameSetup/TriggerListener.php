@@ -7,6 +7,8 @@ namespace App\Plugin\Riftbound\Service\GameSetup;
 use App\Plugin\Riftbound\Ast\Grammar\TriggerSubject;
 use App\Plugin\Riftbound\Game\CardInstance;
 use App\Plugin\Riftbound\Game\Play\TargetController;
+use App\Plugin\Riftbound\Game\Trigger\EventFacts;
+use App\Plugin\Riftbound\Game\Trigger\EventQualifier;
 use App\Plugin\Riftbound\Game\Trigger\GameEvent;
 use App\Plugin\Riftbound\Game\Trigger\SubjectCondition;
 
@@ -82,7 +84,29 @@ final readonly class TriggerListener
         public array $conditions = [],
         public bool $excludesSelf = false,
         public array $alternatives = [],
+        /** @var list<EventQualifier> task-98 — les CIRCONSTANCES DU FAIT, confrontées à sa charge utile */
+        public array $qualifiers = [],
     ) {
+    }
+
+    /**
+     * <a id="les-qualifiers"></a>
+     * **Ce fait remplit-il TOUTES les circonstances que la carte écrit ?** (task-98)
+     *
+     * Un `and` et pas un `or` : deux qualifiers sur une même clause sont deux exigences de la même
+     * phrase (« *When I conquer after an attack* » plus un autre), et aucune carte du corpus n'en
+     * porte deux — la boucle le tient quand même, parce que la 383.2.a met les **alternatives**
+     * ailleurs (`#alternatives`).
+     */
+    public function admitsTheFacts(EventFacts $facts = new EventFacts()): bool
+    {
+        foreach ($this->qualifiers as $qualifier) {
+            if (!$qualifier->isSatisfiedBy($facts)) {
+                return false;
+            }
+        }
+
+        return true;
     }
 
     /**

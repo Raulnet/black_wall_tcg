@@ -136,15 +136,20 @@ final class PlayEffectShapeTest extends KernelTestCase
      *
      * **Et depuis la task-71 son refus NOMME ce qui manque** : « *When you kill a unit WITH A
      * SPELL* » n'est plus un `trigger_subject_unknown: unrecorded/any` — la grammaire lit son objet
-     * (« *a unit* ») et range « *with a spell* » en `event_qualifier`, donc le motif est
-     * `unsupported_trigger_restriction: event_qualifier` et il dit le travail : une charge utile
-     * d'événement qui porte ce qui a causé le kill. Le camp du refus a changé, la carte non.
+     * (« *a unit* ») et range « *with a spell* » en `event_qualifier`, donc le motif disait le
+     * travail : une charge utile d'événement qui porte ce qui a causé le kill.
+     *
+     * **La task-98 l'a écrite, et le refus a REDESCENDU d'un cran** : `permanent_killed` porte
+     * maintenant `cause_kind` (355.9.a.2), donc son déclenchement compile — ce qui reste est son
+     * EFFET, un « you may » dont le coût est **composite** (`[1][Fury]`, deux composantes que le
+     * ⚖️ n°1 de la task-81 laisse dehors). La carte n'a toujours pas bougé, et c'est la troisième
+     * fois que son motif change de camp sans qu'elle devienne jouable.
      *
      * @return iterable<string, array{string, string}>
      */
     public static function selfPlaysFromTrash(): iterable
     {
-        yield 'Immortal Phoenix' => ['ogn-037-298', 'event_qualifier'];
+        yield 'Immortal Phoenix' => ['ogn-037-298', 'cost_gated:optional:composite'];
         yield 'une passive de rejeu' => ['unl-025-219', 'static:optional'];
         // Task-84 : son refus DIT désormais ce qui manque. « *if it **had** 3 [M] or less* » lit la
         // Might d'un objet **lié** — un *look-back* —, et `lastObservedMight` (schéma 1.19) ne peut

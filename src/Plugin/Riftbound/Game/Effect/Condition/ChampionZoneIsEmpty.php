@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Plugin\Riftbound\Game\Effect\Condition;
 
 use App\Plugin\Riftbound\Game\Boardgame;
+use App\Plugin\Riftbound\Game\Trigger\EventFacts;
 
 /**
  * **108.3 — « *your Champion Zone is empty* »**, la seconde forme d'`existence` que ce plateau
@@ -57,7 +58,7 @@ final readonly class ChampionZoneIsEmpty implements BoardPredicate
         return 'champion_zone_empty';
     }
 
-    public function isSatisfiedBy(Boardgame $game, int $seatIndex, ?string $subject): bool
+    public function isSatisfiedBy(Boardgame $game, int $seatIndex, ?string $subject, EventFacts $facts = new EventFacts()): bool
     {
         // `#pas-de-sujet` — la zone est celle du contrôleur de l'item qui résout, jamais celle d'un
         // objet visé : c'est ce que `owner: {role: controller}` dit dans l'artefact.

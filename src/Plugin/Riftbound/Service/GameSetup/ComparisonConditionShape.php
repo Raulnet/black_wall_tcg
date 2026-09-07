@@ -7,12 +7,14 @@ namespace App\Plugin\Riftbound\Service\GameSetup;
 use App\Plugin\Riftbound\Game\Cleanup\UnitMight;
 use App\Plugin\Riftbound\Game\Effect\Condition\BoardPopulation;
 use App\Plugin\Riftbound\Game\Effect\Condition\BoardPredicate;
+use App\Plugin\Riftbound\Game\Effect\Condition\EventFactIs;
 use App\Plugin\Riftbound\Game\Effect\Condition\HandSizeIs;
 use App\Plugin\Riftbound\Game\Effect\Condition\StatComparison;
 use App\Plugin\Riftbound\Game\Effect\Condition\TotalMightIs;
 use App\Plugin\Riftbound\Game\Layers\PrintedCharacteristics;
 use App\Plugin\Riftbound\Game\Play\TargetController;
 use App\Plugin\Riftbound\Game\Play\TargetRequirement;
+use App\Plugin\Riftbound\Game\Trigger\EventFact;
 
 /**
  * **« *if you have one or fewer cards in your hand* »** — la forme d'une condition de COMPARAISON,
@@ -74,6 +76,18 @@ final class ComparisonConditionShape
     /** Les portées de `hand_size` que le corpus écrit — « *your* hand », et rien d'autre. */
     private const CONTROLLER = 'controller';
 
+    /** task-98 — « *if you spent [4] or more* » (356.7, 444.1). */
+    private const RESOURCE_SPENT = 'resource_spent';
+
+    /** task-98 — « *if you assigned 3 or more excess damage* » (465.2.c.4). */
+    private const EXCESS_DAMAGE = 'excess_damage_assigned';
+
+    /**
+     * <a id="la-portee"></a>
+     * La seule portée lue de `resource_spent` : **ce play-ci**, jamais un cumul sur le tour.
+     */
+    private const TRIGGERING_PLAY = 'triggering_play';
+
     /**
      * Ce lecteur a-t-il quelque chose à dire de cette condition ? — sinon, l'appelant garde son
      * refus habituel (la stance d'{@see ExistenceConditionShape::reads()}).
@@ -90,7 +104,15 @@ final class ComparisonConditionShape
 
         // L'XP a son propre lecteur depuis la task-64, et il sait des choses que celui-ci ignore
         // (les deux bornes d'une bande, `AllOf`). Le lui reprendre ferait deux grammaires.
-        return ($left['kind'] ?? null) === 'stat_ref'
+        $kind = $left['kind'] ?? null;
+
+        // task-98 — les deux faits d'ÉVÉNEMENT, qui ne sont pas des `stat_ref` : ce qu'ils lisent
+        // n'est pas une statistique du plateau mais la charge utile du fait (`#les-deux-faits`).
+        if (in_array($kind, [self::RESOURCE_SPENT, self::EXCESS_DAMAGE], true)) {
+            return true;
+        }
+
+        return $kind === 'stat_ref'
             && in_array($left['stat'] ?? null, ['hand_size', 'might'], true);
     }
 
@@ -109,6 +131,15 @@ final class ComparisonConditionShape
         $comparison = self::operatorIn($condition);
         $left = is_array($condition['left'] ?? null) ? $condition['left'] : [];
         $quantity = self::constantIn($condition['right'] ?? null);
+
+        // task-98 — voir `#les-deux-faits`.
+        if (($left['kind'] ?? null) === self::RESOURCE_SPENT) {
+            return self::energySpent($left, $comparison, $quantity);
+        }
+
+        if (($left['kind'] ?? null) === self::EXCESS_DAMAGE) {
+            return self::excessDamage($left, $comparison, $quantity);
+        }
 
         return match ($left['stat'] ?? null) {
             'hand_size' => self::handSize($left, $comparison, $quantity),
@@ -206,6 +237,104 @@ final class ComparisonConditionShape
             new BoardPopulation($printed),
             $might,
         );
+    }
+
+    /**
+     * **356.7 / 444.1 — « *if you spent [4] or more* »**, l'Energy que CE play a retirée du pool.
+     *
+     * Trois refus, tous par leur nom, et le premier est le seul qui borne une **règle** :
+     *
+     * - **la PORTÉE** (`#la-portee`) — `triggering_play` seul. `this_turn` demanderait un cumul que
+     *   le registre du tour (1.35) permettrait et qu'aucune carte exécutable ne demande : les trois
+     *   nœuds du corpus qui l'écrivent sont des **passives** (`Prepared Neophyte`,
+     *   `Sivir, Mercenary` ×2), refusées un cran plus haut ;
+     * - la **ressource** — l'Energy seule : le Power se paie par domaine (163.1) et « *spent* » n'en
+     *   nommerait aucun ;
+     * - la **portée du joueur** — « *YOU spent* » (740.1.a), jamais un adversaire.
+     *
+     * @param array<string, mixed> $left
+     *
+     * @throws UnreadableExistence
+     */
+    private static function energySpent(array $left, StatComparison $comparison, int $quantity): EventFactIs
+    {
+        $scope = $left['scope'] ?? null;
+        if ($scope !== self::TRIGGERING_PLAY) {
+            throw new UnreadableExistence(self::RESOURCE_SPENT . ':scope:'
+                . (is_string($scope) ? $scope : 'none'));
+        }
+
+        if (($left['resource'] ?? null) !== 'energy' || ($left['domain'] ?? null) !== null) {
+            throw new UnreadableExistence(self::RESOURCE_SPENT . ':resource:'
+                . (is_string($left['resource'] ?? null) ? $left['resource'] : 'none'));
+        }
+
+        $role = is_array($left['of'] ?? null) ? ($left['of']['role'] ?? null) : null;
+        if ($role !== self::CONTROLLER) {
+            throw new UnreadableExistence(self::RESOURCE_SPENT . ':of:' . (is_string($role) ? $role : 'none'));
+        }
+
+        if (($left['activityCardTypeIds'] ?? null) !== null) {
+            // « *spent to play a SPELL* » : le fait dit ce qui a été joué par son sujet, pas la
+            // condition — la redire ici demanderait de confronter deux lectures du même play.
+            throw new UnreadableExistence(self::RESOURCE_SPENT . ':activity');
+        }
+
+        return new EventFactIs(EventFact::EnergySpent, $comparison, $quantity);
+    }
+
+    /**
+     * **465.2.c.4 — « *if you assigned 3 or more excess damage* »**, le reliquat au-delà du létal.
+     *
+     * <a id="a-des-unites-ennemies"></a>
+     * **Le `to` est accepté quand il REDIT la règle, refusé sinon** — la stance du `matches_filter`
+     * de la task-80 (« *contrôle l'égalité plutôt que de la supposer* »). La 465.2.c fait assigner
+     * « *among the OTHER's Units* » : « *excess damage **to enemy units*** » ne restreint donc rien
+     * que l'assignation n'ait déjà fait, et le nombre mesuré est le même. Toute autre population
+     * (une unité nommée, un lieu) est refusée par son nom — elle demanderait une assignation
+     * ventilée par cible, que la charge utile ne porte pas.
+     *
+     * @param array<string, mixed> $left
+     *
+     * @throws UnreadableExistence
+     */
+    private static function excessDamage(array $left, StatComparison $comparison, int $quantity): EventFactIs
+    {
+        $role = is_array($left['by'] ?? null) ? ($left['by']['role'] ?? null) : null;
+        if ($role !== self::CONTROLLER) {
+            throw new UnreadableExistence(self::EXCESS_DAMAGE . ':by:' . (is_string($role) ? $role : 'none'));
+        }
+
+        self::assertRedundantTarget($left['to'] ?? null);
+
+        return new EventFactIs(EventFact::ExcessDamage, $comparison, $quantity);
+    }
+
+    /**
+     * 465.2.c — « *each enemy unit* » ne dit rien de plus que la règle (`#a-des-unites-ennemies`).
+     *
+     * @throws UnreadableExistence
+     */
+    private static function assertRedundantTarget(mixed $to): void
+    {
+        if ($to === null) {
+            return;
+        }
+
+        $filter = is_array($to) && is_array($to['filter'] ?? null) ? $to['filter'] : [];
+        $redundant = is_array($to)
+            && ($to['determiner'] ?? null) === 'each'
+            && ($to['zone'] ?? null) === null
+            && ($filter['cardTypeIds'] ?? null) === ['unit']
+            && ($filter['controller'] ?? null) === 'enemy';
+
+        foreach (['tags', 'lacksTags', 'namedConditions', 'lacksNamedConditions', 'hasKeywordIds', 'statComparisons'] as $f) {
+            $redundant = $redundant && ($filter[$f] ?? []) === [];
+        }
+
+        if (!$redundant) {
+            throw new UnreadableExistence(self::EXCESS_DAMAGE . ':to');
+        }
     }
 
     /**

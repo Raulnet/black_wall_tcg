@@ -7,6 +7,7 @@ namespace App\Plugin\Riftbound\Game\Effect\Condition;
 use App\Plugin\Riftbound\Game\Boardgame;
 use App\Plugin\Riftbound\Game\Layers\PrintedCharacteristics;
 use App\Plugin\Riftbound\Game\Play\TargetRequirement;
+use App\Plugin\Riftbound\Game\Trigger\EventFacts;
 
 /**
  * **« *If an opponent controls a stunned unit…* »** — une EXISTENCE sur le Board, décrite par la
@@ -109,7 +110,7 @@ final readonly class UnitExists implements BoardPredicate
      * donc un `null` n'y est pas l'aveu de la 359.3.e.14.a — il n'y a aucune instruction antérieure
      * dont la cible aurait pu disparaître. Sans restriction de Location, il ne sert donc à rien.
      */
-    public function isSatisfiedBy(Boardgame $game, int $seatIndex, ?string $subject): bool
+    public function isSatisfiedBy(Boardgame $game, int $seatIndex, ?string $subject, EventFacts $facts = new EventFacts()): bool
     {
         // `#le-meme-balayage` — une existence EST un compte `≥ 1`, donc elle ne balaie pas le Board
         // à sa façon : elle pose la même question au même lecteur et s'arrête au premier trouvé.

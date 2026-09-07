@@ -11,6 +11,7 @@ use App\Plugin\Riftbound\Game\Delayed\DelayedAbilityReader;
 use App\Plugin\Riftbound\Game\Delayed\DelayedQuantifier;
 use App\Plugin\Riftbound\Game\Layers\FriendlyEntryState;
 use App\Plugin\Riftbound\Game\Layers\PrintedCharacteristics;
+use App\Plugin\Riftbound\Game\Trigger\EventFacts;
 
 /**
  * **Ce que le JEU écrit de l'état d'entrée d'un objet** (359.2.c/d remplacées) — le texte de la
@@ -103,7 +104,7 @@ final readonly class EntryStateResolver
         }
 
         if ($written->condition !== null
-            && !$written->condition->isSatisfiedBy($game, $seatIndex, $card->instanceId)
+            && !$written->condition->isSatisfiedBy($game, $seatIndex, $card->instanceId, EventFacts::none())
         ) {
             return null;
         }

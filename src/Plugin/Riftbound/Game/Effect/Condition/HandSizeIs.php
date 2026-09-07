@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Plugin\Riftbound\Game\Effect\Condition;
 
 use App\Plugin\Riftbound\Game\Boardgame;
+use App\Plugin\Riftbound\Game\Trigger\EventFacts;
 
 /**
  * **« *if you have one or fewer cards in your hand* »** (`Loose Cannon`, ogn-301-298) — la TAILLE
@@ -54,7 +55,7 @@ final readonly class HandSizeIs implements BoardPredicate
     }
 
     /** Le sujet n'est jamais lu : une main appartient à un JOUEUR et non à un objet. */
-    public function isSatisfiedBy(Boardgame $game, int $seatIndex, ?string $subject): bool
+    public function isSatisfiedBy(Boardgame $game, int $seatIndex, ?string $subject, EventFacts $facts = new EventFacts()): bool
     {
         return $this->comparison->satisfiedBy(
             count($game->player($seatIndex)->hand->cards()),

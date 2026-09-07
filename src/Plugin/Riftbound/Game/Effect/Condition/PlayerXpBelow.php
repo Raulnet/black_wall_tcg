@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Plugin\Riftbound\Game\Effect\Condition;
 
 use App\Plugin\Riftbound\Game\Boardgame;
+use App\Plugin\Riftbound\Game\Trigger\EventFacts;
 
 /**
  * **824.1.d — « *moins de N XP* »**, l'autre bord du même niveau.
@@ -49,7 +50,7 @@ final readonly class PlayerXpBelow implements BoardPredicate
         return 'xp<'.$this->threshold;
     }
 
-    public function isSatisfiedBy(Boardgame $game, int $seatIndex, ?string $subject): bool
+    public function isSatisfiedBy(Boardgame $game, int $seatIndex, ?string $subject, EventFacts $facts = new EventFacts()): bool
     {
         return $game->player($seatIndex)->xp() < $this->threshold;
     }

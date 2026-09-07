@@ -704,7 +704,14 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         'sfd-118-221', 'sfd-124-221', 'sfd-127-221', 'sfd-130-221', 'sfd-133-221', 'sfd-134-221', 'sfd-152-221',
         'sfd-153-221', 'sfd-155-221', 'sfd-156-221', 'sfd-159-221', 'sfd-161-221', 'sfd-225-221',
         'sfd-225-star-221', 'sfd-227-221', 'sfd-227-star-221', 'sfd-229-221', 'unl-001-219', 'unl-002-219',
-        'unl-003-219', 'unl-006-219', 'unl-011-219', 'unl-019-219',
+        'unl-003-219', 'unl-006-219', 'unl-011-219',
+        // 465.2.c.4 (task-98) — `Yeti Brawler` : « *When I conquer, if you assigned 3 or more excess
+        // damage, play two Gold gear tokens exhausted* ». La CHARGE UTILE d'un fait (schéma 1.42)
+        // rend la condition lisible ; c'est la SEULE des six entrantes de la task-98 qui se joue
+        // depuis une main — les deux autres sont des Battlefields, et les trois dernières portent
+        // un Power que ce balayage ne sait pas payer (il n'a que des runes Mind, 164.2.b).
+        'unl-018-219',
+        'unl-019-219',
         // 383.3.a.3 (task-83) — Hallowed Tomb : « *you may return a friendly unit from a battlefield
         // to your base* ». Le « you may » NU compile en pas MARQUÉ, donc sa cible est choisie à la
         // finalisation (355.12) et le oui/non se pose à la résolution.
@@ -867,7 +874,14 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         'sfd-113a-221', 'sfd-115-221', 'sfd-118-221', 'sfd-124-221', 'sfd-127-221', 'sfd-130-221', 'sfd-133-221',
         'sfd-134-221', 'sfd-152-221', 'sfd-153-221', 'sfd-155-221', 'sfd-156-221', 'sfd-159-221', 'sfd-161-221',
         'sfd-225-221', 'sfd-225-star-221', 'sfd-227-221', 'sfd-227-star-221', 'sfd-229-221', 'unl-001-219',
-        'unl-002-219', 'unl-003-219', 'unl-006-219', 'unl-009-219', 'unl-011-219', 'unl-019-219',
+        'unl-002-219', 'unl-003-219', 'unl-006-219', 'unl-009-219', 'unl-011-219',
+        // 465.2.c.4 (task-98) — `Yeti Brawler` : « *When I conquer, if you assigned 3 or more excess
+        // damage, play two Gold gear tokens exhausted* ». La CHARGE UTILE d'un fait (schéma 1.42)
+        // rend la condition lisible ; c'est la SEULE des six entrantes de la task-98 qui se joue
+        // depuis une main — les deux autres sont des Battlefields, et les trois dernières portent
+        // un Power que ce balayage ne sait pas payer (il n'a que des runes Mind, 164.2.b).
+        'unl-018-219',
+        'unl-019-219',
         // 383.3.a.3 (task-83) — Hallowed Tomb, comme dans la liste d'au-dessus : un « you may » NU
         // n'a besoin d'aucune unité adverse pour entrer.
         'unl-021-219', 'unl-033-219', 'unl-035-219', 'unl-036-219', 'unl-039-219', 'unl-041-219', 'unl-048-219',
@@ -1835,7 +1849,11 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
             // sur `unsupported_effect:optional:banish` tombent une couche plus bas : celle-ci sur
             // le cri de la 355.8 (aucune cible légale n'est offerte tant que rien n'est jouable),
             // l'autre sur un refus qui n'est plus dans un `optional`.
-            'targeting_effect:optional:banish' => 1,
+            // **+3 le 2026-09-07 (task-98)** : les trois `Virtuoso` (« *When you play a spell, if
+            // you spent [4] or more, you may banish it* ») butaient sur leur CONDITION
+            // (`conditional:comparison`) ; la charge utile d'un fait (schéma 1.42) la rend lisible,
+            // donc leur refus descend d'un cran, sur la cible de l'`optional` qu'elles enveloppent.
+            'targeting_effect:optional:banish' => 4,
             'targeting_effect:optional:choose' => 2,
             'targeting_effect:optional:deal_damage' => 2,
             // **355.8 (task-87)** — les deux `Blade Dancer` : le cri de la 355.8 les fait
@@ -1868,6 +1886,11 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
             // de structure : une suspension porte UN rang (schéma 1.15), donc un « you may »
             // dont le pas s'arrête déjà pour sa propre question (une main, 422.1.a ; une case,
             // 449.1) n'a nulle part où écrire le second arrêt.
+            // **+2 le 2026-09-07 (task-98)** : les deux `Sivir, Ambitious` (« *if you assigned 5 or
+            // more excess damage, you may deal THAT MUCH* ») passent leur `event_qualifier`
+            // (464.2.c) et leur comparaison (465.2.c.4), et butent sur le montant LIÉ à celle-ci —
+            // un `chosen_amount` que rien ne relie au nombre mesuré, nommé hors périmètre.
+            'unsupported_node:optional:deal_damage' => 2,
             'unsupported_node:optional:discard:suspends' => 3,
             'unsupported_node:optional:move:suspends' => 1,
         ], $tally, '383.3.a.3 — dix-huit lignes nommées, et pas un `optional` nu qui survivrait');
@@ -1885,7 +1908,14 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         // couche entre dans ce compte au lieu d'en sortir, et c'est exactement ce que le docblock
         // annonçait : « un handler qui fait tomber une carte plus profond » demande de RELIRE ce
         // tableau, pas de le corriger.
-        self::assertSame(46, $counted, 'la somme est CLOSE : 41 après la task-94, 45 depuis que la Condition composée (383.2.a) fait descendre Ivern et Ornn d\'une couche (task-95), 46 depuis que le `choose` d\'un JOUEUR compile et fait descendre Kharox d\'une couche (task-97)');
+        //
+        // **46 → 51 avec la task-98, et c'est la MÊME bonne nouvelle une seconde fois** : les cinq
+        // entrantes sont les trois `Virtuoso` et les deux `Sivir, Ambitious`, dont la CONDITION
+        // (« *if you spent [4] or more* », « *if you assigned 5 or more excess damage* ») était le
+        // premier obstacle. La charge utile d'un fait (schéma 1.42) la rend lisible, donc elles
+        // descendent sur ce que leur « you may » enveloppe — une cible pour les trois premières,
+        // un montant LIÉ à la comparaison pour les deux autres.
+        self::assertSame(51, $counted, 'la somme est CLOSE : 41 après la task-94, 45 depuis que la Condition composée (383.2.a) fait descendre Ivern et Ornn d\'une couche (task-95), 46 depuis que le `choose` d\'un JOUEUR compile et fait descendre Kharox d\'une couche (task-97), 51 depuis que la charge utile d\'un fait (task-98) fait descendre les trois Virtuoso et les deux Sivir');
     }
 
     /**
