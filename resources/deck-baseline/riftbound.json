@@ -2,10 +2,10 @@
     "schemaVersion": "1.0",
     "game": "riftbound",
     "algorithmVersion": "3.4",
-    "generatedAt": "2026-09-05T21:25:05+00:00",
+    "generatedAt": "2026-09-07T20:58:04+00:00",
     "corpus": {
-        "deckCount": 36,
-        "provenance": "36 liste(s) mesurée(s) sur 36 en base (36 importée(s), 0 construite(s) dans l’application). Échantillon de construction, pas un échantillon de méta : les quantiles décrivent ces listes-là.",
+        "deckCount": 37,
+        "provenance": "37 liste(s) mesurée(s) sur 37 en base (37 importée(s), 0 construite(s) dans l’application). Échantillon de construction, pas un échantillon de méta : les quantiles décrivent ces listes-là.",
         "decks": [
             "Ambessa Fox And Wolf",
             "Annie Proving Grounds",
@@ -27,6 +27,7 @@
             "Lux Infinite Combo",
             "Lux Proving Grounds",
             "Orn Power Nexus 9 Seals",
+            "Ornn Fire Below The Mountain",
             "Ornn Poro Attack Force",
             "Renekton Draft",
             "Renekton Nexus",
@@ -57,7 +58,7 @@
     },
     "distributions": {
         "battlefieldSelection.astCoverage.cards": {
-            "count": 36,
+            "count": 37,
             "undefined": 0,
             "min": 15,
             "q1": 20,
@@ -80,6 +81,7 @@
                 21,
                 21,
                 21,
+                22,
                 22,
                 22,
                 22,
@@ -104,7 +106,7 @@
             ]
         },
         "battlefieldSelection.astCoverage.withAst": {
-            "count": 36,
+            "count": 37,
             "undefined": 0,
             "min": 15,
             "q1": 20,
@@ -130,6 +132,7 @@
                 22,
                 22,
                 22,
+                22,
                 23,
                 23,
                 23,
@@ -151,7 +154,7 @@
             ]
         },
         "battlefieldSelection.inPlay": {
-            "count": 36,
+            "count": 37,
             "undefined": 0,
             "min": 2,
             "q1": 2,
@@ -194,11 +197,12 @@
                 2,
                 2,
                 2,
+                2,
                 2
             ]
         },
         "battlefieldSelection.maxInPlay": {
-            "count": 36,
+            "count": 37,
             "undefined": 0,
             "min": 2,
             "q1": 2,
@@ -241,11 +245,12 @@
                 2,
                 2,
                 2,
+                2,
                 3
             ]
         },
         "battlefieldSelection.provided": {
-            "count": 36,
+            "count": 37,
             "undefined": 0,
             "min": 3,
             "q1": 3,
@@ -288,11 +293,12 @@
                 3,
                 3,
                 3,
+                3,
                 3
             ]
         },
         "battlefieldSelection.replacementBattlefields": {
-            "count": 36,
+            "count": 37,
             "undefined": 0,
             "min": 0,
             "q1": 0,
@@ -335,11 +341,12 @@
                 0,
                 0,
                 0,
+                0,
                 1
             ]
         },
         "battlefieldSelection.selected": {
-            "count": 36,
+            "count": 37,
             "undefined": 0,
             "min": 1,
             "q1": 1,
@@ -382,11 +389,12 @@
                 1,
                 1,
                 1,
+                1,
                 1
             ]
         },
         "battlefieldSelection.tokenBattlefields": {
-            "count": 36,
+            "count": 37,
             "undefined": 0,
             "min": 0,
             "q1": 0,
@@ -429,7 +437,20 @@
                 0,
                 0,
                 0,
+                0,
                 2
+            ]
+        },
+        "boardPressure.byMight.0": {
+            "count": 1,
+            "undefined": 0,
+            "min": 3,
+            "q1": 3,
+            "median": 3,
+            "q3": 3,
+            "max": 3,
+            "values": [
+                3
             ]
         },
         "boardPressure.byMight.1": {
@@ -489,7 +510,7 @@
             ]
         },
         "boardPressure.byMight.2": {
-            "count": 26,
+            "count": 27,
             "undefined": 0,
             "min": 2,
             "q1": 5,
@@ -509,6 +530,7 @@
                 6,
                 6,
                 7,
+                7,
                 8,
                 8,
                 8,
@@ -526,11 +548,11 @@
             ]
         },
         "boardPressure.byMight.3": {
-            "count": 26,
+            "count": 27,
             "undefined": 0,
             "min": 1,
             "q1": 2,
-            "median": 3,
+            "median": 4,
             "q3": 6,
             "max": 9,
             "values": [
@@ -549,6 +571,7 @@
                 3,
                 4,
                 4,
+                5,
                 5,
                 6,
                 6,
@@ -712,10 +735,10 @@
             ]
         },
         "boardPressure.byTurn.1.bestRatio": {
-            "count": 36,
+            "count": 37,
             "undefined": 0,
             "min": 0,
-            "q1": 0.5,
+            "q1": 1,
             "median": 1,
             "q3": 1,
             "max": 1.5,
@@ -753,13 +776,14 @@
                 1,
                 1,
                 1,
+                1,
                 1.5,
                 1.5,
                 1.5
             ]
         },
         "boardPressure.byTurn.1.expectedMightInHand": {
-            "count": 36,
+            "count": 37,
             "undefined": 0,
             "min": 0.641026,
             "q1": 6.538462,
@@ -769,6 +793,7 @@
             "values": [
                 0.641026,
                 2.948718,
+                3.717949,
                 3.846154,
                 4.871795,
                 5.128205,
@@ -806,10 +831,10 @@
             ]
         },
         "boardPressure.byTurn.1.reachableMight": {
-            "count": 36,
+            "count": 37,
             "undefined": 0,
             "min": 0,
-            "q1": 1,
+            "q1": 2,
             "median": 2,
             "q3": 2,
             "max": 3,
@@ -847,13 +872,14 @@
                 2,
                 2,
                 2,
+                2,
                 3,
                 3,
                 3
             ]
         },
         "boardPressure.byTurn.1.runesInPlay": {
-            "count": 36,
+            "count": 37,
             "undefined": 0,
             "min": 2,
             "q1": 2,
@@ -896,11 +922,12 @@
                 2,
                 2,
                 2,
+                2,
                 2
             ]
         },
         "boardPressure.byTurn.2.bestRatio": {
-            "count": 36,
+            "count": 37,
             "undefined": 0,
             "min": 0,
             "q1": 1,
@@ -937,6 +964,7 @@
                 1,
                 1,
                 1,
+                1,
                 1.25,
                 1.333333,
                 1.5,
@@ -947,7 +975,7 @@
             ]
         },
         "boardPressure.byTurn.2.expectedMightInHand": {
-            "count": 36,
+            "count": 37,
             "undefined": 0,
             "min": 0.769231,
             "q1": 7.846154,
@@ -957,6 +985,7 @@
             "values": [
                 0.769231,
                 3.538462,
+                4.461538,
                 4.615385,
                 5.846154,
                 6.153846,
@@ -994,7 +1023,7 @@
             ]
         },
         "boardPressure.byTurn.2.reachableMight": {
-            "count": 36,
+            "count": 37,
             "undefined": 0,
             "min": 0,
             "q1": 3,
@@ -1007,6 +1036,7 @@
                 0,
                 1,
                 2,
+                3,
                 3,
                 3,
                 3,
@@ -1041,7 +1071,7 @@
             ]
         },
         "boardPressure.byTurn.2.runesInPlay": {
-            "count": 36,
+            "count": 37,
             "undefined": 0,
             "min": 4,
             "q1": 4,
@@ -1084,11 +1114,12 @@
                 4,
                 4,
                 4,
+                4,
                 4
             ]
         },
         "boardPressure.byTurn.3.bestRatio": {
-            "count": 36,
+            "count": 37,
             "undefined": 0,
             "min": 0,
             "q1": 1,
@@ -1099,6 +1130,7 @@
                 0,
                 0,
                 0.333333,
+                1,
                 1,
                 1,
                 1,
@@ -1135,7 +1167,7 @@
             ]
         },
         "boardPressure.byTurn.3.expectedMightInHand": {
-            "count": 36,
+            "count": 37,
             "undefined": 0,
             "min": 0.897436,
             "q1": 9.153846,
@@ -1145,6 +1177,7 @@
             "values": [
                 0.897436,
                 4.128205,
+                5.205128,
                 5.384615,
                 6.820513,
                 7.179487,
@@ -1182,7 +1215,7 @@
             ]
         },
         "boardPressure.byTurn.3.reachableMight": {
-            "count": 36,
+            "count": 37,
             "undefined": 0,
             "min": 0,
             "q1": 5,
@@ -1193,6 +1226,7 @@
                 0,
                 0,
                 1,
+                3,
                 4,
                 4,
                 4,
@@ -1229,7 +1263,7 @@
             ]
         },
         "boardPressure.byTurn.3.runesInPlay": {
-            "count": 36,
+            "count": 37,
             "undefined": 0,
             "min": 6,
             "q1": 6,
@@ -1272,11 +1306,12 @@
                 6,
                 6,
                 6,
+                6,
                 6
             ]
         },
         "boardPressure.byTurn.4.bestRatio": {
-            "count": 36,
+            "count": 37,
             "undefined": 0,
             "min": 0.333333,
             "q1": 1,
@@ -1286,6 +1321,7 @@
             "values": [
                 0.333333,
                 0.857143,
+                1,
                 1,
                 1,
                 1,
@@ -1323,7 +1359,7 @@
             ]
         },
         "boardPressure.byTurn.4.expectedMightInHand": {
-            "count": 36,
+            "count": 37,
             "undefined": 0,
             "min": 1.025641,
             "q1": 10.461538,
@@ -1333,6 +1369,7 @@
             "values": [
                 1.025641,
                 4.717949,
+                5.948718,
                 6.153846,
                 7.794872,
                 8.205128,
@@ -1370,7 +1407,7 @@
             ]
         },
         "boardPressure.byTurn.4.reachableMight": {
-            "count": 36,
+            "count": 37,
             "undefined": 0,
             "min": 1,
             "q1": 5,
@@ -1379,6 +1416,7 @@
             "max": 8,
             "values": [
                 1,
+                3,
                 4,
                 4,
                 4,
@@ -1417,7 +1455,7 @@
             ]
         },
         "boardPressure.byTurn.4.runesInPlay": {
-            "count": 36,
+            "count": 37,
             "undefined": 0,
             "min": 8,
             "q1": 8,
@@ -1460,11 +1498,12 @@
                 8,
                 8,
                 8,
+                8,
                 8
             ]
         },
         "boardPressure.byTurn.5.bestRatio": {
-            "count": 36,
+            "count": 37,
             "undefined": 0,
             "min": 0.333333,
             "q1": 1,
@@ -1474,6 +1513,7 @@
             "values": [
                 0.333333,
                 0.857143,
+                1,
                 1,
                 1,
                 1,
@@ -1511,7 +1551,7 @@
             ]
         },
         "boardPressure.byTurn.5.expectedMightInHand": {
-            "count": 36,
+            "count": 37,
             "undefined": 0,
             "min": 1.153846,
             "q1": 11.769231,
@@ -1521,6 +1561,7 @@
             "values": [
                 1.153846,
                 5.307692,
+                6.692308,
                 6.923077,
                 8.769231,
                 9.230769,
@@ -1558,7 +1599,7 @@
             ]
         },
         "boardPressure.byTurn.5.reachableMight": {
-            "count": 36,
+            "count": 37,
             "undefined": 0,
             "min": 1,
             "q1": 6,
@@ -1567,6 +1608,7 @@
             "max": 12,
             "values": [
                 1,
+                3,
                 4,
                 4,
                 5,
@@ -1605,7 +1647,7 @@
             ]
         },
         "boardPressure.byTurn.5.runesInPlay": {
-            "count": 36,
+            "count": 37,
             "undefined": 0,
             "min": 10,
             "q1": 10,
@@ -1648,11 +1690,12 @@
                 10,
                 10,
                 10,
+                10,
                 10
             ]
         },
         "boardPressure.byTurn.6.bestRatio": {
-            "count": 36,
+            "count": 37,
             "undefined": 0,
             "min": 0.333333,
             "q1": 1,
@@ -1662,6 +1705,7 @@
             "values": [
                 0.333333,
                 0.857143,
+                1,
                 1,
                 1,
                 1,
@@ -1699,7 +1743,7 @@
             ]
         },
         "boardPressure.byTurn.6.expectedMightInHand": {
-            "count": 36,
+            "count": 37,
             "undefined": 0,
             "min": 1.282051,
             "q1": 13.076923,
@@ -1709,6 +1753,7 @@
             "values": [
                 1.282051,
                 5.897436,
+                7.435897,
                 7.692308,
                 9.74359,
                 10.25641,
@@ -1746,7 +1791,7 @@
             ]
         },
         "boardPressure.byTurn.6.reachableMight": {
-            "count": 36,
+            "count": 37,
             "undefined": 0,
             "min": 1,
             "q1": 6,
@@ -1755,6 +1800,7 @@
             "max": 12,
             "values": [
                 1,
+                3,
                 4,
                 4,
                 5,
@@ -1793,7 +1839,7 @@
             ]
         },
         "boardPressure.byTurn.6.runesInPlay": {
-            "count": 36,
+            "count": 37,
             "undefined": 0,
             "min": 12,
             "q1": 12,
@@ -1836,11 +1882,12 @@
                 12,
                 12,
                 12,
+                12,
                 12
             ]
         },
         "boardPressure.guaranteedFromTurn": {
-            "count": 35,
+            "count": 36,
             "undefined": 1,
             "min": 1,
             "q1": 2,
@@ -1882,11 +1929,12 @@
                 3,
                 3,
                 3,
+                3,
                 5
             ]
         },
         "boardPressure.guaranteedMight": {
-            "count": 35,
+            "count": 36,
             "undefined": 1,
             "min": 2,
             "q1": 3,
@@ -1925,6 +1973,7 @@
                 5,
                 5,
                 5,
+                5,
                 6,
                 6,
                 7,
@@ -1932,7 +1981,7 @@
             ]
         },
         "boardPressure.meanMight": {
-            "count": 36,
+            "count": 37,
             "undefined": 0,
             "min": 1,
             "q1": 3.125,
@@ -1941,6 +1990,7 @@
             "max": 9.375,
             "values": [
                 1,
+                1.933333,
                 2.333333,
                 2.5,
                 2.533333,
@@ -1979,7 +2029,7 @@
             ]
         },
         "boardPressure.mightPerRune": {
-            "count": 36,
+            "count": 37,
             "undefined": 0,
             "min": 0.333333,
             "q1": 0.880597,
@@ -1989,6 +2039,7 @@
             "values": [
                 0.333333,
                 0.77551,
+                0.805556,
                 0.808219,
                 0.823529,
                 0.83908,
@@ -2026,7 +2077,7 @@
             ]
         },
         "boardPressure.totalMight": {
-            "count": 36,
+            "count": 37,
             "undefined": 0,
             "min": 5,
             "q1": 51,
@@ -2036,6 +2087,7 @@
             "values": [
                 5,
                 23,
+                29,
                 30,
                 38,
                 40,
@@ -2073,7 +2125,7 @@
             ]
         },
         "boardPressure.unitCopies": {
-            "count": 36,
+            "count": 37,
             "undefined": 0,
             "min": 1,
             "q1": 17,
@@ -2086,6 +2138,7 @@
                 8,
                 8,
                 9,
+                15,
                 15,
                 16,
                 17,
@@ -2120,7 +2173,7 @@
             ]
         },
         "combatModifiers.assaultCopies": {
-            "count": 36,
+            "count": 37,
             "undefined": 0,
             "min": 0,
             "q1": 0,
@@ -2128,6 +2181,7 @@
             "q3": 0,
             "max": 8,
             "values": [
+                0,
                 0,
                 0,
                 0,
@@ -2167,7 +2221,7 @@
             ]
         },
         "combatModifiers.astCoverage.cards": {
-            "count": 36,
+            "count": 37,
             "undefined": 0,
             "min": 1,
             "q1": 6,
@@ -2181,6 +2235,7 @@
                 3,
                 3,
                 3,
+                6,
                 6,
                 6,
                 6,
@@ -2214,7 +2269,7 @@
             ]
         },
         "combatModifiers.astCoverage.withAst": {
-            "count": 36,
+            "count": 37,
             "undefined": 0,
             "min": 1,
             "q1": 6,
@@ -2228,6 +2283,7 @@
                 3,
                 3,
                 3,
+                6,
                 6,
                 6,
                 6,
@@ -2261,7 +2317,7 @@
             ]
         },
         "combatModifiers.attackMight": {
-            "count": 36,
+            "count": 37,
             "undefined": 0,
             "min": 5,
             "q1": 51,
@@ -2271,6 +2327,7 @@
             "values": [
                 5,
                 23,
+                29,
                 30,
                 38,
                 40,
@@ -2308,7 +2365,7 @@
             ]
         },
         "combatModifiers.attackUplift": {
-            "count": 36,
+            "count": 37,
             "undefined": 0,
             "min": 0,
             "q1": 0,
@@ -2316,6 +2373,7 @@
             "q3": 0,
             "max": 0.214286,
             "values": [
+                0,
                 0,
                 0,
                 0,
@@ -2355,7 +2413,7 @@
             ]
         },
         "combatModifiers.becomesMightyAttacking": {
-            "count": 36,
+            "count": 37,
             "undefined": 0,
             "min": 0,
             "q1": 0,
@@ -2363,6 +2421,7 @@
             "q3": 0,
             "max": 3,
             "values": [
+                0,
                 0,
                 0,
                 0,
@@ -2402,7 +2461,7 @@
             ]
         },
         "combatModifiers.becomesMightyDefending": {
-            "count": 36,
+            "count": 37,
             "undefined": 0,
             "min": 0,
             "q1": 0,
@@ -2410,6 +2469,7 @@
             "q3": 0,
             "max": 3,
             "values": [
+                0,
                 0,
                 0,
                 0,
@@ -2659,7 +2719,7 @@
             ]
         },
         "combatModifiers.byKeyword.tank.cards": {
-            "count": 11,
+            "count": 12,
             "undefined": 0,
             "min": 1,
             "q1": 1,
@@ -2676,12 +2736,13 @@
                 1,
                 1,
                 1,
+                1,
                 2,
                 2
             ]
         },
         "combatModifiers.byKeyword.tank.copies": {
-            "count": 11,
+            "count": 12,
             "undefined": 0,
             "min": 1,
             "q1": 2,
@@ -2689,6 +2750,7 @@
             "q3": 3,
             "max": 4,
             "values": [
+                1,
                 1,
                 2,
                 2,
@@ -2703,7 +2765,7 @@
             ]
         },
         "combatModifiers.byKeyword.tank.value": {
-            "count": 11,
+            "count": 12,
             "undefined": 0,
             "min": 1,
             "q1": 2,
@@ -2711,6 +2773,7 @@
             "q3": 3,
             "max": 4,
             "values": [
+                1,
                 1,
                 2,
                 2,
@@ -2725,7 +2788,7 @@
             ]
         },
         "combatModifiers.byTurn.1.reachableAttackMight": {
-            "count": 36,
+            "count": 37,
             "undefined": 0,
             "min": 0,
             "q1": 2,
@@ -2761,6 +2824,7 @@
                 2,
                 2,
                 2,
+                2,
                 3,
                 3,
                 3,
@@ -2772,10 +2836,10 @@
             ]
         },
         "combatModifiers.byTurn.1.reachableMight": {
-            "count": 36,
+            "count": 37,
             "undefined": 0,
             "min": 0,
-            "q1": 1,
+            "q1": 2,
             "median": 2,
             "q3": 2,
             "max": 3,
@@ -2813,13 +2877,14 @@
                 2,
                 2,
                 2,
+                2,
                 3,
                 3,
                 3
             ]
         },
         "combatModifiers.byTurn.1.runesInPlay": {
-            "count": 36,
+            "count": 37,
             "undefined": 0,
             "min": 2,
             "q1": 2,
@@ -2862,11 +2927,12 @@
                 2,
                 2,
                 2,
+                2,
                 2
             ]
         },
         "combatModifiers.byTurn.1.uplift": {
-            "count": 36,
+            "count": 37,
             "undefined": 0,
             "min": 0,
             "q1": 0,
@@ -2874,6 +2940,7 @@
             "q3": 0,
             "max": 2,
             "values": [
+                0,
                 0,
                 0,
                 0,
@@ -2913,7 +2980,7 @@
             ]
         },
         "combatModifiers.byTurn.2.reachableAttackMight": {
-            "count": 36,
+            "count": 37,
             "undefined": 0,
             "min": 0,
             "q1": 3,
@@ -2926,6 +2993,7 @@
                 0,
                 1,
                 2,
+                3,
                 3,
                 3,
                 3,
@@ -2960,7 +3028,7 @@
             ]
         },
         "combatModifiers.byTurn.2.reachableMight": {
-            "count": 36,
+            "count": 37,
             "undefined": 0,
             "min": 0,
             "q1": 3,
@@ -2973,6 +3041,7 @@
                 0,
                 1,
                 2,
+                3,
                 3,
                 3,
                 3,
@@ -3007,7 +3076,7 @@
             ]
         },
         "combatModifiers.byTurn.2.runesInPlay": {
-            "count": 36,
+            "count": 37,
             "undefined": 0,
             "min": 4,
             "q1": 4,
@@ -3050,11 +3119,12 @@
                 4,
                 4,
                 4,
+                4,
                 4
             ]
         },
         "combatModifiers.byTurn.2.uplift": {
-            "count": 36,
+            "count": 37,
             "undefined": 0,
             "min": 0,
             "q1": 0,
@@ -3094,6 +3164,7 @@
                 0,
                 0,
                 0,
+                0,
                 1,
                 1,
                 1,
@@ -3101,7 +3172,7 @@
             ]
         },
         "combatModifiers.byTurn.3.reachableAttackMight": {
-            "count": 36,
+            "count": 37,
             "undefined": 0,
             "min": 0,
             "q1": 5,
@@ -3112,6 +3183,7 @@
                 0,
                 0,
                 1,
+                3,
                 4,
                 4,
                 4,
@@ -3148,7 +3220,7 @@
             ]
         },
         "combatModifiers.byTurn.3.reachableMight": {
-            "count": 36,
+            "count": 37,
             "undefined": 0,
             "min": 0,
             "q1": 5,
@@ -3159,6 +3231,7 @@
                 0,
                 0,
                 1,
+                3,
                 4,
                 4,
                 4,
@@ -3195,7 +3268,7 @@
             ]
         },
         "combatModifiers.byTurn.3.runesInPlay": {
-            "count": 36,
+            "count": 37,
             "undefined": 0,
             "min": 6,
             "q1": 6,
@@ -3238,11 +3311,12 @@
                 6,
                 6,
                 6,
+                6,
                 6
             ]
         },
         "combatModifiers.byTurn.3.uplift": {
-            "count": 36,
+            "count": 37,
             "undefined": 0,
             "min": 0,
             "q1": 0,
@@ -3284,12 +3358,13 @@
                 0,
                 0,
                 0,
+                0,
                 1,
                 2
             ]
         },
         "combatModifiers.byTurn.4.reachableAttackMight": {
-            "count": 36,
+            "count": 37,
             "undefined": 0,
             "min": 1,
             "q1": 5,
@@ -3298,6 +3373,7 @@
             "max": 8,
             "values": [
                 1,
+                3,
                 4,
                 4,
                 4,
@@ -3336,7 +3412,7 @@
             ]
         },
         "combatModifiers.byTurn.4.reachableMight": {
-            "count": 36,
+            "count": 37,
             "undefined": 0,
             "min": 1,
             "q1": 5,
@@ -3345,6 +3421,7 @@
             "max": 8,
             "values": [
                 1,
+                3,
                 4,
                 4,
                 4,
@@ -3383,7 +3460,7 @@
             ]
         },
         "combatModifiers.byTurn.4.runesInPlay": {
-            "count": 36,
+            "count": 37,
             "undefined": 0,
             "min": 8,
             "q1": 8,
@@ -3426,11 +3503,12 @@
                 8,
                 8,
                 8,
+                8,
                 8
             ]
         },
         "combatModifiers.byTurn.4.uplift": {
-            "count": 36,
+            "count": 37,
             "undefined": 0,
             "min": 0,
             "q1": 0,
@@ -3472,12 +3550,13 @@
                 0,
                 0,
                 0,
+                0,
                 1,
                 2
             ]
         },
         "combatModifiers.byTurn.5.reachableAttackMight": {
-            "count": 36,
+            "count": 37,
             "undefined": 0,
             "min": 1,
             "q1": 6,
@@ -3486,6 +3565,7 @@
             "max": 12,
             "values": [
                 1,
+                3,
                 4,
                 4,
                 5,
@@ -3524,7 +3604,7 @@
             ]
         },
         "combatModifiers.byTurn.5.reachableMight": {
-            "count": 36,
+            "count": 37,
             "undefined": 0,
             "min": 1,
             "q1": 6,
@@ -3533,6 +3613,7 @@
             "max": 12,
             "values": [
                 1,
+                3,
                 4,
                 4,
                 5,
@@ -3571,7 +3652,7 @@
             ]
         },
         "combatModifiers.byTurn.5.runesInPlay": {
-            "count": 36,
+            "count": 37,
             "undefined": 0,
             "min": 10,
             "q1": 10,
@@ -3614,11 +3695,12 @@
                 10,
                 10,
                 10,
+                10,
                 10
             ]
         },
         "combatModifiers.byTurn.5.uplift": {
-            "count": 36,
+            "count": 37,
             "undefined": 0,
             "min": 0,
             "q1": 0,
@@ -3660,12 +3742,13 @@
                 0,
                 0,
                 0,
+                0,
                 1,
                 2
             ]
         },
         "combatModifiers.byTurn.6.reachableAttackMight": {
-            "count": 36,
+            "count": 37,
             "undefined": 0,
             "min": 1,
             "q1": 6,
@@ -3674,6 +3757,7 @@
             "max": 12,
             "values": [
                 1,
+                3,
                 4,
                 4,
                 5,
@@ -3712,7 +3796,7 @@
             ]
         },
         "combatModifiers.byTurn.6.reachableMight": {
-            "count": 36,
+            "count": 37,
             "undefined": 0,
             "min": 1,
             "q1": 6,
@@ -3721,6 +3805,7 @@
             "max": 12,
             "values": [
                 1,
+                3,
                 4,
                 4,
                 5,
@@ -3759,7 +3844,7 @@
             ]
         },
         "combatModifiers.byTurn.6.runesInPlay": {
-            "count": 36,
+            "count": 37,
             "undefined": 0,
             "min": 12,
             "q1": 12,
@@ -3802,11 +3887,12 @@
                 12,
                 12,
                 12,
+                12,
                 12
             ]
         },
         "combatModifiers.byTurn.6.uplift": {
-            "count": 36,
+            "count": 37,
             "undefined": 0,
             "min": 0,
             "q1": 0,
@@ -3848,12 +3934,13 @@
                 0,
                 0,
                 0,
+                0,
                 1,
                 2
             ]
         },
         "combatModifiers.defenceMight": {
-            "count": 36,
+            "count": 37,
             "undefined": 0,
             "min": 5,
             "q1": 54,
@@ -3863,6 +3950,7 @@
             "values": [
                 5,
                 23,
+                29,
                 30,
                 38,
                 42,
@@ -3900,7 +3988,7 @@
             ]
         },
         "combatModifiers.defenceUplift": {
-            "count": 36,
+            "count": 37,
             "undefined": 0,
             "min": 0,
             "q1": 0,
@@ -3908,6 +3996,7 @@
             "q3": 0,
             "max": 0.15,
             "values": [
+                0,
                 0,
                 0,
                 0,
@@ -3947,7 +4036,7 @@
             ]
         },
         "combatModifiers.equipment.bonusTotal": {
-            "count": 36,
+            "count": 37,
             "undefined": 0,
             "min": 0,
             "q1": 0,
@@ -3988,27 +4077,29 @@
                 6,
                 10,
                 12,
+                13,
                 19,
                 19,
                 21
             ]
         },
         "combatModifiers.equipment.byBonus.0": {
-            "count": 3,
+            "count": 4,
             "undefined": 0,
-            "min": 2,
-            "q1": 2,
-            "median": 3,
+            "min": 1,
+            "q1": 1,
+            "median": 2,
             "q3": 3,
             "max": 3,
             "values": [
+                1,
                 2,
                 3,
                 3
             ]
         },
         "combatModifiers.equipment.byBonus.1": {
-            "count": 5,
+            "count": 6,
             "undefined": 0,
             "min": 2,
             "q1": 2,
@@ -4019,6 +4110,7 @@
                 2,
                 2,
                 2,
+                4,
                 4,
                 10
             ]
@@ -4045,16 +4137,17 @@
             ]
         },
         "combatModifiers.equipment.byBonus.3": {
-            "count": 4,
+            "count": 5,
             "undefined": 0,
             "min": 1,
-            "q1": 1,
-            "median": 2,
+            "q1": 2,
+            "median": 3,
             "q3": 3,
             "max": 3,
             "values": [
                 1,
                 2,
+                3,
                 3,
                 3
             ]
@@ -4072,7 +4165,7 @@
             ]
         },
         "combatModifiers.equipment.cards": {
-            "count": 36,
+            "count": 37,
             "undefined": 0,
             "min": 0,
             "q1": 0,
@@ -4114,12 +4207,13 @@
                 2,
                 3,
                 4,
+                4,
                 6,
                 8
             ]
         },
         "combatModifiers.equipment.copies": {
-            "count": 36,
+            "count": 37,
             "undefined": 0,
             "min": 0,
             "q1": 0,
@@ -4160,13 +4254,14 @@
                 3,
                 4,
                 7,
+                8,
                 10,
                 12,
                 16
             ]
         },
         "combatModifiers.grantingCopies.astCoverage.cards": {
-            "count": 36,
+            "count": 37,
             "undefined": 0,
             "min": 10,
             "q1": 15,
@@ -4189,6 +4284,7 @@
                 16,
                 16,
                 16,
+                17,
                 17,
                 17,
                 17,
@@ -4213,7 +4309,7 @@
             ]
         },
         "combatModifiers.grantingCopies.astCoverage.withAst": {
-            "count": 36,
+            "count": 37,
             "undefined": 0,
             "min": 10,
             "q1": 15,
@@ -4236,6 +4332,7 @@
                 16,
                 16,
                 16,
+                17,
                 17,
                 17,
                 17,
@@ -4413,7 +4510,7 @@
             ]
         },
         "combatModifiers.grantingCopies.copies": {
-            "count": 36,
+            "count": 37,
             "undefined": 0,
             "min": 0,
             "q1": 0,
@@ -4421,6 +4518,7 @@
             "q3": 3,
             "max": 7,
             "values": [
+                0,
                 0,
                 0,
                 0,
@@ -4460,7 +4558,7 @@
             ]
         },
         "combatModifiers.grantingCopies.toOthers": {
-            "count": 36,
+            "count": 37,
             "undefined": 0,
             "min": 0,
             "q1": 0,
@@ -4468,6 +4566,7 @@
             "q3": 2,
             "max": 7,
             "values": [
+                0,
                 0,
                 0,
                 0,
@@ -4507,7 +4606,7 @@
             ]
         },
         "combatModifiers.mightyCopies": {
-            "count": 36,
+            "count": 37,
             "undefined": 0,
             "min": 0,
             "q1": 3,
@@ -4515,6 +4614,7 @@
             "q3": 7,
             "max": 17,
             "values": [
+                0,
                 0,
                 0,
                 0,
@@ -4554,7 +4654,7 @@
             ]
         },
         "combatModifiers.modifierCopies.astCoverage.cards": {
-            "count": 36,
+            "count": 37,
             "undefined": 0,
             "min": 10,
             "q1": 15,
@@ -4577,6 +4677,7 @@
                 16,
                 16,
                 16,
+                17,
                 17,
                 17,
                 17,
@@ -4601,7 +4702,7 @@
             ]
         },
         "combatModifiers.modifierCopies.astCoverage.withAst": {
-            "count": 36,
+            "count": 37,
             "undefined": 0,
             "min": 10,
             "q1": 15,
@@ -4627,6 +4728,7 @@
                 17,
                 17,
                 17,
+                17,
                 18,
                 18,
                 18,
@@ -4648,7 +4750,7 @@
             ]
         },
         "combatModifiers.modifierCopies.battlefieldCards": {
-            "count": 36,
+            "count": 37,
             "undefined": 0,
             "min": 0,
             "q1": 0,
@@ -4656,6 +4758,7 @@
             "q3": 0,
             "max": 1,
             "values": [
+                0,
                 0,
                 0,
                 0,
@@ -4695,7 +4798,7 @@
             ]
         },
         "combatModifiers.modifierCopies.byScope.board": {
-            "count": 36,
+            "count": 37,
             "undefined": 0,
             "min": 0,
             "q1": 0,
@@ -4703,6 +4806,7 @@
             "q3": 0,
             "max": 5,
             "values": [
+                0,
                 0,
                 0,
                 0,
@@ -4742,7 +4846,7 @@
             ]
         },
         "combatModifiers.modifierCopies.byScope.self": {
-            "count": 36,
+            "count": 37,
             "undefined": 0,
             "min": 0,
             "q1": 0,
@@ -4750,6 +4854,7 @@
             "q3": 5,
             "max": 23,
             "values": [
+                0,
                 0,
                 0,
                 0,
@@ -4789,7 +4894,7 @@
             ]
         },
         "combatModifiers.modifierCopies.byScope.target": {
-            "count": 36,
+            "count": 37,
             "undefined": 0,
             "min": 0,
             "q1": 0,
@@ -4811,6 +4916,7 @@
                 0,
                 0,
                 0,
+                1,
                 1,
                 2,
                 2,
@@ -4836,7 +4942,7 @@
             ]
         },
         "combatModifiers.modifierCopies.championCards": {
-            "count": 36,
+            "count": 37,
             "undefined": 0,
             "min": 0,
             "q1": 0,
@@ -4844,6 +4950,7 @@
             "q3": 0,
             "max": 1,
             "values": [
+                0,
                 0,
                 0,
                 0,
@@ -4883,7 +4990,7 @@
             ]
         },
         "combatModifiers.modifierCopies.copies": {
-            "count": 36,
+            "count": 37,
             "undefined": 0,
             "min": 0,
             "q1": 3,
@@ -4894,6 +5001,7 @@
                 0,
                 0,
                 0,
+                1,
                 1,
                 1,
                 2,
@@ -4930,7 +5038,7 @@
             ]
         },
         "combatModifiers.modifierCopies.decreaseCopies": {
-            "count": 36,
+            "count": 37,
             "undefined": 0,
             "min": 0,
             "q1": 0,
@@ -4938,6 +5046,7 @@
             "q3": 0,
             "max": 7,
             "values": [
+                0,
                 0,
                 0,
                 0,
@@ -4977,7 +5086,7 @@
             ]
         },
         "combatModifiers.modifierCopies.increaseCopies": {
-            "count": 36,
+            "count": 37,
             "undefined": 0,
             "min": 0,
             "q1": 2,
@@ -4991,6 +5100,7 @@
                 0,
                 0,
                 0,
+                1,
                 1,
                 1,
                 2,
@@ -5024,7 +5134,7 @@
             ]
         },
         "combatModifiers.modifierCopies.permanentCopies": {
-            "count": 36,
+            "count": 37,
             "undefined": 0,
             "min": 0,
             "q1": 0,
@@ -5032,6 +5142,7 @@
             "q3": 2,
             "max": 23,
             "values": [
+                0,
                 0,
                 0,
                 0,
@@ -5071,7 +5182,7 @@
             ]
         },
         "combatModifiers.modifierCopies.scaledCards": {
-            "count": 36,
+            "count": 37,
             "undefined": 0,
             "min": 0,
             "q1": 0,
@@ -5079,6 +5190,7 @@
             "q3": 1,
             "max": 3,
             "values": [
+                0,
                 0,
                 0,
                 0,
@@ -5118,7 +5230,7 @@
             ]
         },
         "combatModifiers.printedMight": {
-            "count": 36,
+            "count": 37,
             "undefined": 0,
             "min": 5,
             "q1": 51,
@@ -5128,6 +5240,7 @@
             "values": [
                 5,
                 23,
+                29,
                 30,
                 38,
                 40,
@@ -5165,7 +5278,7 @@
             ]
         },
         "combatModifiers.shieldCopies": {
-            "count": 36,
+            "count": 37,
             "undefined": 0,
             "min": 0,
             "q1": 0,
@@ -5173,6 +5286,7 @@
             "q3": 0,
             "max": 6,
             "values": [
+                0,
                 0,
                 0,
                 0,
@@ -5212,7 +5326,7 @@
             ]
         },
         "combatModifiers.unitCopies": {
-            "count": 36,
+            "count": 37,
             "undefined": 0,
             "min": 1,
             "q1": 17,
@@ -5225,6 +5339,7 @@
                 8,
                 8,
                 9,
+                15,
                 15,
                 16,
                 17,
@@ -5259,12 +5374,12 @@
             ]
         },
         "costCurve.byCost.1": {
-            "count": 32,
+            "count": 33,
             "undefined": 0,
             "min": 2,
             "q1": 3,
-            "median": 5,
-            "q3": 7,
+            "median": 6,
+            "q3": 9,
             "max": 15,
             "values": [
                 2,
@@ -5295,6 +5410,7 @@
                 10,
                 10,
                 11,
+                12,
                 12,
                 12,
                 12,
@@ -5337,12 +5453,12 @@
             ]
         },
         "costCurve.byCost.2": {
-            "count": 36,
+            "count": 37,
             "undefined": 0,
             "min": 6,
-            "q1": 11,
-            "median": 13,
-            "q3": 15,
+            "q1": 12,
+            "median": 14,
+            "q3": 16,
             "max": 19,
             "values": [
                 6,
@@ -5379,17 +5495,18 @@
                 16,
                 16,
                 16,
+                17,
                 18,
                 19
             ]
         },
         "costCurve.byCost.3": {
-            "count": 35,
+            "count": 36,
             "undefined": 0,
             "min": 1,
             "q1": 4,
             "median": 8,
-            "q3": 11,
+            "q3": 10,
             "max": 28,
             "values": [
                 1,
@@ -5416,6 +5533,7 @@
                 9,
                 9,
                 9,
+                9,
                 10,
                 10,
                 11,
@@ -5430,14 +5548,15 @@
             ]
         },
         "costCurve.byCost.4": {
-            "count": 33,
+            "count": 34,
             "undefined": 0,
-            "min": 2,
+            "min": 1,
             "q1": 3,
             "median": 5,
             "q3": 6,
             "max": 11,
             "values": [
+                1,
                 2,
                 2,
                 2,
@@ -5608,12 +5727,12 @@
             ]
         },
         "costCurve.expectedInHandByTurn.1.1": {
-            "count": 32,
+            "count": 33,
             "undefined": 0,
             "min": 0.25641,
-            "q1": 0.384615,
-            "median": 0.641026,
-            "q3": 0.897436,
+            "q1": 0.416667,
+            "median": 0.769231,
+            "q3": 1.153846,
             "max": 1.923077,
             "values": [
                 0.25641,
@@ -5644,6 +5763,7 @@
                 1.282051,
                 1.282051,
                 1.410256,
+                1.538462,
                 1.538462,
                 1.538462,
                 1.538462,
@@ -5686,12 +5806,12 @@
             ]
         },
         "costCurve.expectedInHandByTurn.1.2": {
-            "count": 36,
+            "count": 37,
             "undefined": 0,
             "min": 0.769231,
-            "q1": 1.410256,
-            "median": 1.666667,
-            "q3": 1.944444,
+            "q1": 1.538462,
+            "median": 1.794872,
+            "q3": 2.051282,
             "max": 2.435897,
             "values": [
                 0.769231,
@@ -5728,17 +5848,18 @@
                 2.051282,
                 2.051282,
                 2.051282,
+                2.179487,
                 2.307692,
                 2.435897
             ]
         },
         "costCurve.expectedInHandByTurn.1.3": {
-            "count": 35,
+            "count": 36,
             "undefined": 0,
             "min": 0.128205,
             "q1": 0.512821,
             "median": 1.025641,
-            "q3": 1.410256,
+            "q3": 1.282051,
             "max": 3.589744,
             "values": [
                 0.128205,
@@ -5765,6 +5886,7 @@
                 1.153846,
                 1.153846,
                 1.153846,
+                1.153846,
                 1.282051,
                 1.282051,
                 1.410256,
@@ -5779,14 +5901,15 @@
             ]
         },
         "costCurve.expectedInHandByTurn.1.4": {
-            "count": 33,
+            "count": 34,
             "undefined": 0,
-            "min": 0.25641,
+            "min": 0.128205,
             "q1": 0.384615,
             "median": 0.641026,
             "q3": 0.769231,
             "max": 1.410256,
             "values": [
+                0.128205,
                 0.25641,
                 0.25641,
                 0.25641,
@@ -5957,12 +6080,12 @@
             ]
         },
         "costCurve.expectedInHandByTurn.2.1": {
-            "count": 32,
+            "count": 33,
             "undefined": 0,
             "min": 0.307692,
-            "q1": 0.461538,
-            "median": 0.769231,
-            "q3": 1.076923,
+            "q1": 0.5,
+            "median": 0.923077,
+            "q3": 1.384615,
             "max": 2.307692,
             "values": [
                 0.307692,
@@ -5993,6 +6116,7 @@
                 1.538462,
                 1.538462,
                 1.692308,
+                1.846154,
                 1.846154,
                 1.846154,
                 1.846154,
@@ -6035,12 +6159,12 @@
             ]
         },
         "costCurve.expectedInHandByTurn.2.2": {
-            "count": 36,
+            "count": 37,
             "undefined": 0,
             "min": 0.923077,
-            "q1": 1.692308,
-            "median": 2,
-            "q3": 2.333333,
+            "q1": 1.846154,
+            "median": 2.153846,
+            "q3": 2.461538,
             "max": 2.923077,
             "values": [
                 0.923077,
@@ -6077,17 +6201,18 @@
                 2.461538,
                 2.461538,
                 2.461538,
+                2.615385,
                 2.769231,
                 2.923077
             ]
         },
         "costCurve.expectedInHandByTurn.2.3": {
-            "count": 35,
+            "count": 36,
             "undefined": 0,
             "min": 0.153846,
             "q1": 0.615385,
             "median": 1.230769,
-            "q3": 1.692308,
+            "q3": 1.538462,
             "max": 4.307692,
             "values": [
                 0.153846,
@@ -6114,6 +6239,7 @@
                 1.384615,
                 1.384615,
                 1.384615,
+                1.384615,
                 1.538462,
                 1.538462,
                 1.692308,
@@ -6128,14 +6254,15 @@
             ]
         },
         "costCurve.expectedInHandByTurn.2.4": {
-            "count": 33,
+            "count": 34,
             "undefined": 0,
-            "min": 0.307692,
+            "min": 0.153846,
             "q1": 0.461538,
             "median": 0.769231,
             "q3": 0.923077,
             "max": 1.692308,
             "values": [
+                0.153846,
                 0.307692,
                 0.307692,
                 0.307692,
@@ -6306,12 +6433,12 @@
             ]
         },
         "costCurve.expectedInHandByTurn.3.1": {
-            "count": 32,
+            "count": 33,
             "undefined": 0,
             "min": 0.358974,
-            "q1": 0.538462,
-            "median": 0.897436,
-            "q3": 1.25641,
+            "q1": 0.583333,
+            "median": 1.076923,
+            "q3": 1.615385,
             "max": 2.692308,
             "values": [
                 0.358974,
@@ -6342,6 +6469,7 @@
                 1.794872,
                 1.794872,
                 1.974359,
+                2.153846,
                 2.153846,
                 2.153846,
                 2.153846,
@@ -6384,12 +6512,12 @@
             ]
         },
         "costCurve.expectedInHandByTurn.3.2": {
-            "count": 36,
+            "count": 37,
             "undefined": 0,
             "min": 1.076923,
-            "q1": 1.974359,
-            "median": 2.333333,
-            "q3": 2.722222,
+            "q1": 2.153846,
+            "median": 2.512821,
+            "q3": 2.871795,
             "max": 3.410256,
             "values": [
                 1.076923,
@@ -6426,17 +6554,18 @@
                 2.871795,
                 2.871795,
                 2.871795,
+                3.051282,
                 3.230769,
                 3.410256
             ]
         },
         "costCurve.expectedInHandByTurn.3.3": {
-            "count": 35,
+            "count": 36,
             "undefined": 0,
             "min": 0.179487,
             "q1": 0.717949,
             "median": 1.435897,
-            "q3": 1.974359,
+            "q3": 1.794872,
             "max": 5.025641,
             "values": [
                 0.179487,
@@ -6463,6 +6592,7 @@
                 1.615385,
                 1.615385,
                 1.615385,
+                1.615385,
                 1.794872,
                 1.794872,
                 1.974359,
@@ -6477,14 +6607,15 @@
             ]
         },
         "costCurve.expectedInHandByTurn.3.4": {
-            "count": 33,
+            "count": 34,
             "undefined": 0,
-            "min": 0.358974,
+            "min": 0.179487,
             "q1": 0.538462,
             "median": 0.897436,
             "q3": 1.076923,
             "max": 1.974359,
             "values": [
+                0.179487,
                 0.358974,
                 0.358974,
                 0.358974,
@@ -6655,12 +6786,12 @@
             ]
         },
         "costCurve.expectedInHandByTurn.4.1": {
-            "count": 32,
+            "count": 33,
             "undefined": 0,
             "min": 0.410256,
-            "q1": 0.615385,
-            "median": 1.025641,
-            "q3": 1.435897,
+            "q1": 0.666667,
+            "median": 1.230769,
+            "q3": 1.846154,
             "max": 3.076923,
             "values": [
                 0.410256,
@@ -6691,6 +6822,7 @@
                 2.051282,
                 2.051282,
                 2.25641,
+                2.461538,
                 2.461538,
                 2.461538,
                 2.461538,
@@ -6733,12 +6865,12 @@
             ]
         },
         "costCurve.expectedInHandByTurn.4.2": {
-            "count": 36,
+            "count": 37,
             "undefined": 0,
             "min": 1.230769,
-            "q1": 2.25641,
-            "median": 2.666667,
-            "q3": 3.111111,
+            "q1": 2.461538,
+            "median": 2.871795,
+            "q3": 3.282051,
             "max": 3.897436,
             "values": [
                 1.230769,
@@ -6775,17 +6907,18 @@
                 3.282051,
                 3.282051,
                 3.282051,
+                3.487179,
                 3.692308,
                 3.897436
             ]
         },
         "costCurve.expectedInHandByTurn.4.3": {
-            "count": 35,
+            "count": 36,
             "undefined": 0,
             "min": 0.205128,
             "q1": 0.820513,
             "median": 1.641026,
-            "q3": 2.25641,
+            "q3": 2.051282,
             "max": 5.74359,
             "values": [
                 0.205128,
@@ -6812,6 +6945,7 @@
                 1.846154,
                 1.846154,
                 1.846154,
+                1.846154,
                 2.051282,
                 2.051282,
                 2.25641,
@@ -6826,14 +6960,15 @@
             ]
         },
         "costCurve.expectedInHandByTurn.4.4": {
-            "count": 33,
+            "count": 34,
             "undefined": 0,
-            "min": 0.410256,
+            "min": 0.205128,
             "q1": 0.615385,
             "median": 1.025641,
             "q3": 1.230769,
             "max": 2.25641,
             "values": [
+                0.205128,
                 0.410256,
                 0.410256,
                 0.410256,
@@ -7004,12 +7139,12 @@
             ]
         },
         "costCurve.expectedInHandByTurn.5.1": {
-            "count": 32,
+            "count": 33,
             "undefined": 0,
             "min": 0.461538,
-            "q1": 0.692308,
-            "median": 1.153846,
-            "q3": 1.615385,
+            "q1": 0.75,
+            "median": 1.384615,
+            "q3": 2.076923,
             "max": 3.461538,
             "values": [
                 0.461538,
@@ -7040,6 +7175,7 @@
                 2.307692,
                 2.307692,
                 2.538462,
+                2.769231,
                 2.769231,
                 2.769231,
                 2.769231,
@@ -7082,12 +7218,12 @@
             ]
         },
         "costCurve.expectedInHandByTurn.5.2": {
-            "count": 36,
+            "count": 37,
             "undefined": 0,
             "min": 1.384615,
-            "q1": 2.538462,
-            "median": 3,
-            "q3": 3.5,
+            "q1": 2.769231,
+            "median": 3.230769,
+            "q3": 3.692308,
             "max": 4.384615,
             "values": [
                 1.384615,
@@ -7124,17 +7260,18 @@
                 3.692308,
                 3.692308,
                 3.692308,
+                3.923077,
                 4.153846,
                 4.384615
             ]
         },
         "costCurve.expectedInHandByTurn.5.3": {
-            "count": 35,
+            "count": 36,
             "undefined": 0,
             "min": 0.230769,
             "q1": 0.923077,
             "median": 1.846154,
-            "q3": 2.538462,
+            "q3": 2.307692,
             "max": 6.461538,
             "values": [
                 0.230769,
@@ -7161,6 +7298,7 @@
                 2.076923,
                 2.076923,
                 2.076923,
+                2.076923,
                 2.307692,
                 2.307692,
                 2.538462,
@@ -7175,14 +7313,15 @@
             ]
         },
         "costCurve.expectedInHandByTurn.5.4": {
-            "count": 33,
+            "count": 34,
             "undefined": 0,
-            "min": 0.461538,
+            "min": 0.230769,
             "q1": 0.692308,
             "median": 1.153846,
             "q3": 1.384615,
             "max": 2.538462,
             "values": [
+                0.230769,
                 0.461538,
                 0.461538,
                 0.461538,
@@ -7353,12 +7492,12 @@
             ]
         },
         "costCurve.expectedInHandByTurn.6.1": {
-            "count": 32,
+            "count": 33,
             "undefined": 0,
             "min": 0.512821,
-            "q1": 0.769231,
-            "median": 1.282051,
-            "q3": 1.794872,
+            "q1": 0.833333,
+            "median": 1.538462,
+            "q3": 2.307692,
             "max": 3.846154,
             "values": [
                 0.512821,
@@ -7389,6 +7528,7 @@
                 2.564103,
                 2.564103,
                 2.820513,
+                3.076923,
                 3.076923,
                 3.076923,
                 3.076923,
@@ -7431,12 +7571,12 @@
             ]
         },
         "costCurve.expectedInHandByTurn.6.2": {
-            "count": 36,
+            "count": 37,
             "undefined": 0,
             "min": 1.538462,
-            "q1": 2.820513,
-            "median": 3.333333,
-            "q3": 3.888889,
+            "q1": 3.076923,
+            "median": 3.589744,
+            "q3": 4.102564,
             "max": 4.871795,
             "values": [
                 1.538462,
@@ -7473,17 +7613,18 @@
                 4.102564,
                 4.102564,
                 4.102564,
+                4.358974,
                 4.615385,
                 4.871795
             ]
         },
         "costCurve.expectedInHandByTurn.6.3": {
-            "count": 35,
+            "count": 36,
             "undefined": 0,
             "min": 0.25641,
             "q1": 1.025641,
             "median": 2.051282,
-            "q3": 2.820513,
+            "q3": 2.564103,
             "max": 7.179487,
             "values": [
                 0.25641,
@@ -7510,6 +7651,7 @@
                 2.307692,
                 2.307692,
                 2.307692,
+                2.307692,
                 2.564103,
                 2.564103,
                 2.820513,
@@ -7524,14 +7666,15 @@
             ]
         },
         "costCurve.expectedInHandByTurn.6.4": {
-            "count": 33,
+            "count": 34,
             "undefined": 0,
-            "min": 0.512821,
+            "min": 0.25641,
             "q1": 0.769231,
             "median": 1.282051,
             "q3": 1.538462,
             "max": 2.820513,
             "values": [
+                0.25641,
                 0.512821,
                 0.512821,
                 0.512821,
@@ -7702,14 +7845,15 @@
             ]
         },
         "costCurve.mean": {
-            "count": 36,
+            "count": 37,
             "undefined": 0,
-            "min": 2.25641,
+            "min": 1.974359,
             "q1": 2.794872,
             "median": 3.051282,
             "q3": 3.461538,
             "max": 4.923077,
             "values": [
+                1.974359,
                 2.25641,
                 2.307692,
                 2.461538,
@@ -7749,7 +7893,7 @@
             ]
         },
         "deckExhaustion.byTurn.1.cardsSeen": {
-            "count": 36,
+            "count": 37,
             "undefined": 0,
             "min": 5,
             "q1": 5,
@@ -7792,11 +7936,12 @@
                 5,
                 5,
                 5,
+                5,
                 5
             ]
         },
         "deckExhaustion.byTurn.1.remaining": {
-            "count": 36,
+            "count": 37,
             "undefined": 0,
             "min": 31,
             "q1": 34,
@@ -7839,11 +7984,12 @@
                 34,
                 34,
                 34,
+                34,
                 34
             ]
         },
         "deckExhaustion.byTurn.2.cardsSeen": {
-            "count": 36,
+            "count": 37,
             "undefined": 0,
             "min": 6,
             "q1": 6,
@@ -7886,11 +8032,12 @@
                 6,
                 6,
                 6,
+                6,
                 6
             ]
         },
         "deckExhaustion.byTurn.2.remaining": {
-            "count": 36,
+            "count": 37,
             "undefined": 0,
             "min": 30,
             "q1": 33,
@@ -7933,11 +8080,12 @@
                 33,
                 33,
                 33,
+                33,
                 33
             ]
         },
         "deckExhaustion.byTurn.3.cardsSeen": {
-            "count": 36,
+            "count": 37,
             "undefined": 0,
             "min": 7,
             "q1": 7,
@@ -7980,11 +8128,12 @@
                 7,
                 7,
                 7,
+                7,
                 7
             ]
         },
         "deckExhaustion.byTurn.3.remaining": {
-            "count": 36,
+            "count": 37,
             "undefined": 0,
             "min": 29,
             "q1": 32,
@@ -8027,11 +8176,12 @@
                 32,
                 32,
                 32,
+                32,
                 32
             ]
         },
         "deckExhaustion.byTurn.4.cardsSeen": {
-            "count": 36,
+            "count": 37,
             "undefined": 0,
             "min": 8,
             "q1": 8,
@@ -8074,11 +8224,12 @@
                 8,
                 8,
                 8,
+                8,
                 8
             ]
         },
         "deckExhaustion.byTurn.4.remaining": {
-            "count": 36,
+            "count": 37,
             "undefined": 0,
             "min": 28,
             "q1": 31,
@@ -8121,11 +8272,12 @@
                 31,
                 31,
                 31,
+                31,
                 31
             ]
         },
         "deckExhaustion.byTurn.5.cardsSeen": {
-            "count": 36,
+            "count": 37,
             "undefined": 0,
             "min": 9,
             "q1": 9,
@@ -8168,11 +8320,12 @@
                 9,
                 9,
                 9,
+                9,
                 9
             ]
         },
         "deckExhaustion.byTurn.5.remaining": {
-            "count": 36,
+            "count": 37,
             "undefined": 0,
             "min": 27,
             "q1": 30,
@@ -8215,11 +8368,12 @@
                 30,
                 30,
                 30,
+                30,
                 30
             ]
         },
         "deckExhaustion.byTurn.6.cardsSeen": {
-            "count": 36,
+            "count": 37,
             "undefined": 0,
             "min": 10,
             "q1": 10,
@@ -8262,11 +8416,12 @@
                 10,
                 10,
                 10,
+                10,
                 10
             ]
         },
         "deckExhaustion.byTurn.6.remaining": {
-            "count": 36,
+            "count": 37,
             "undefined": 0,
             "min": 26,
             "q1": 29,
@@ -8309,12 +8464,13 @@
                 29,
                 29,
                 29,
+                29,
                 29
             ]
         },
         "deckExhaustion.exhaustionTurn": {
             "count": 0,
-            "undefined": 36,
+            "undefined": 37,
             "min": null,
             "q1": null,
             "median": null,
@@ -8323,7 +8479,7 @@
             "values": []
         },
         "deckExhaustion.mainDeckSize": {
-            "count": 36,
+            "count": 37,
             "undefined": 0,
             "min": 36,
             "q1": 39,
@@ -8366,11 +8522,12 @@
                 39,
                 39,
                 39,
+                39,
                 39
             ]
         },
         "deckExhaustion.runeHorizonTurn": {
-            "count": 36,
+            "count": 37,
             "undefined": 0,
             "min": 6,
             "q1": 6,
@@ -8378,6 +8535,7 @@
             "q3": 6,
             "max": 6,
             "values": [
+                6,
                 6,
                 6,
                 6,
@@ -8417,7 +8575,7 @@
             ]
         },
         "deckExhaustion.validThroughTurn": {
-            "count": 36,
+            "count": 37,
             "undefined": 0,
             "min": 6,
             "q1": 6,
@@ -8425,6 +8583,7 @@
             "q3": 6,
             "max": 6,
             "values": [
+                6,
                 6,
                 6,
                 6,
@@ -8590,12 +8749,12 @@
             ]
         },
         "domainBalance.byDomain.calm.demandShare": {
-            "count": 9,
+            "count": 10,
             "undefined": 0,
             "min": 0.333333,
             "q1": 0.428571,
             "median": 0.444444,
-            "q3": 0.642857,
+            "q3": 0.666667,
             "max": 0.8125,
             "values": [
                 0.333333,
@@ -8606,20 +8765,22 @@
                 0.461538,
                 0.642857,
                 0.666667,
+                0.782609,
                 0.8125
             ]
         },
         "domainBalance.byDomain.calm.gap": {
-            "count": 9,
+            "count": 10,
             "undefined": 0,
             "min": -0.3125,
-            "q1": -0.083333,
-            "median": 0.055556,
+            "q1": -0.115942,
+            "median": 0.038462,
             "q3": 0.071429,
             "max": 0.166667,
             "values": [
                 -0.3125,
                 -0.142857,
+                -0.115942,
                 -0.083333,
                 0.038462,
                 0.055556,
@@ -8630,12 +8791,12 @@
             ]
         },
         "domainBalance.byDomain.calm.powerDemanded": {
-            "count": 9,
+            "count": 10,
             "undefined": 0,
             "min": 2,
             "q1": 3,
             "median": 6,
-            "q3": 12,
+            "q3": 18,
             "max": 26,
             "values": [
                 2,
@@ -8645,17 +8806,18 @@
                 6,
                 9,
                 12,
+                18,
                 20,
                 26
             ]
         },
         "domainBalance.byDomain.calm.printedCopies": {
-            "count": 9,
+            "count": 10,
             "undefined": 0,
             "min": 11,
             "q1": 19,
             "median": 21,
-            "q3": 25,
+            "q3": 26,
             "max": 30,
             "values": [
                 11,
@@ -8665,18 +8827,19 @@
                 21,
                 24,
                 25,
+                26,
                 29,
                 30
             ]
         },
         "domainBalance.byDomain.calm.runes": {
-            "count": 9,
+            "count": 10,
             "undefined": 0,
             "min": 6,
             "q1": 6,
             "median": 6,
             "q3": 6,
-            "max": 7,
+            "max": 8,
             "values": [
                 6,
                 6,
@@ -8686,17 +8849,18 @@
                 6,
                 6,
                 6,
-                7
+                7,
+                8
             ]
         },
         "domainBalance.byDomain.calm.supplyShare": {
-            "count": 9,
+            "count": 10,
             "undefined": 0,
             "min": 0.5,
             "q1": 0.5,
             "median": 0.5,
             "q3": 0.5,
-            "max": 0.583333,
+            "max": 0.666667,
             "values": [
                 0.5,
                 0.5,
@@ -8706,7 +8870,8 @@
                 0.5,
                 0.5,
                 0.5,
-                0.583333
+                0.583333,
+                0.666667
             ]
         },
         "domainBalance.byDomain.chaos.demandShare": {
@@ -9004,7 +9169,7 @@
             ]
         },
         "domainBalance.byDomain.mind.demandShare": {
-            "count": 12,
+            "count": 13,
             "undefined": 0,
             "min": 0.1875,
             "q1": 0.333333,
@@ -9013,6 +9178,7 @@
             "max": 0.785714,
             "values": [
                 0.1875,
+                0.217391,
                 0.272727,
                 0.333333,
                 0.357143,
@@ -9027,11 +9193,11 @@
             ]
         },
         "domainBalance.byDomain.mind.gap": {
-            "count": 12,
+            "count": 13,
             "undefined": 0,
             "min": -0.25,
-            "q1": -0.20098,
-            "median": -0.071429,
+            "q1": -0.136364,
+            "median": -0.055556,
             "q3": 0.166667,
             "max": 0.3125,
             "values": [
@@ -9043,6 +9209,7 @@
                 -0.071429,
                 -0.055556,
                 0.05303,
+                0.115942,
                 0.166667,
                 0.227273,
                 0.309524,
@@ -9050,7 +9217,7 @@
             ]
         },
         "domainBalance.byDomain.mind.powerDemanded": {
-            "count": 12,
+            "count": 13,
             "undefined": 0,
             "min": 4,
             "q1": 6,
@@ -9059,6 +9226,7 @@
             "max": 25,
             "values": [
                 4,
+                5,
                 5,
                 6,
                 7,
@@ -9073,7 +9241,7 @@
             ]
         },
         "domainBalance.byDomain.mind.printedCopies": {
-            "count": 12,
+            "count": 13,
             "undefined": 0,
             "min": 11,
             "q1": 16,
@@ -9082,6 +9250,7 @@
             "max": 25,
             "values": [
                 11,
+                13,
                 16,
                 16,
                 18,
@@ -9096,14 +9265,15 @@
             ]
         },
         "domainBalance.byDomain.mind.runes": {
-            "count": 12,
+            "count": 13,
             "undefined": 0,
-            "min": 5,
+            "min": 4,
             "q1": 5,
             "median": 6,
             "q3": 6,
             "max": 8,
             "values": [
+                4,
                 5,
                 5,
                 5,
@@ -9119,14 +9289,15 @@
             ]
         },
         "domainBalance.byDomain.mind.supplyShare": {
-            "count": 12,
+            "count": 13,
             "undefined": 0,
-            "min": 0.416667,
+            "min": 0.333333,
             "q1": 0.416667,
             "median": 0.5,
             "q3": 0.5,
             "max": 0.666667,
             "values": [
+                0.333333,
                 0.416667,
                 0.416667,
                 0.416667,
@@ -9292,7 +9463,7 @@
             ]
         },
         "domainBalance.colourlessCopies": {
-            "count": 36,
+            "count": 37,
             "undefined": 0,
             "min": 0,
             "q1": 0,
@@ -9335,11 +9506,12 @@
                 0,
                 0,
                 0,
+                0,
                 0
             ]
         },
         "drawPotential.ceiling": {
-            "count": 36,
+            "count": 37,
             "undefined": 0,
             "min": 0,
             "q1": 2,
@@ -9347,6 +9519,7 @@
             "q3": 10,
             "max": 30,
             "values": [
+                0,
                 0,
                 0,
                 0,
@@ -9386,13 +9559,13 @@
             ]
         },
         "drawPotential.conditionalCards": {
-            "count": 36,
+            "count": 37,
             "undefined": 0,
             "min": 0,
             "q1": 1,
             "median": 1,
             "q3": 2,
-            "max": 5,
+            "max": 6,
             "values": [
                 0,
                 0,
@@ -9429,11 +9602,12 @@
                 3,
                 4,
                 4,
-                5
+                5,
+                6
             ]
         },
         "drawPotential.scaledCards": {
-            "count": 36,
+            "count": 37,
             "undefined": 0,
             "min": 0,
             "q1": 0,
@@ -9473,6 +9647,7 @@
                 0,
                 0,
                 0,
+                0,
                 1,
                 1,
                 1,
@@ -9480,7 +9655,7 @@
             ]
         },
         "interactionSpeed.abilityOpenCopies": {
-            "count": 36,
+            "count": 37,
             "undefined": 0,
             "min": 0,
             "q1": 0,
@@ -9521,13 +9696,14 @@
                 3,
                 3,
                 3,
+                3,
                 6,
                 8,
                 11
             ]
         },
         "interactionSpeed.actionCopies": {
-            "count": 36,
+            "count": 37,
             "undefined": 0,
             "min": 0,
             "q1": 2,
@@ -9535,6 +9711,7 @@
             "q3": 7,
             "max": 10,
             "values": [
+                0,
                 0,
                 0,
                 0,
@@ -9574,7 +9751,7 @@
             ]
         },
         "interactionSpeed.astCoverage.cards": {
-            "count": 36,
+            "count": 37,
             "undefined": 0,
             "min": 10,
             "q1": 15,
@@ -9597,6 +9774,7 @@
                 16,
                 16,
                 16,
+                17,
                 17,
                 17,
                 17,
@@ -9621,7 +9799,7 @@
             ]
         },
         "interactionSpeed.astCoverage.withAst": {
-            "count": 36,
+            "count": 37,
             "undefined": 0,
             "min": 10,
             "q1": 15,
@@ -9647,6 +9825,7 @@
                 17,
                 17,
                 17,
+                17,
                 18,
                 18,
                 18,
@@ -9668,7 +9847,7 @@
             ]
         },
         "interactionSpeed.byTurn.1.affordableCopies": {
-            "count": 36,
+            "count": 37,
             "undefined": 0,
             "min": 0,
             "q1": 5,
@@ -9678,6 +9857,7 @@
             "values": [
                 0,
                 2,
+                3,
                 3,
                 3,
                 3,
@@ -9715,7 +9895,7 @@
             ]
         },
         "interactionSpeed.byTurn.1.inHand": {
-            "count": 36,
+            "count": 37,
             "undefined": 0,
             "min": 0.242915,
             "q1": 0.650241,
@@ -9724,6 +9904,7 @@
             "max": 0.958874,
             "values": [
                 0.242915,
+                0.345224,
                 0.345224,
                 0.436165,
                 0.516713,
@@ -9762,7 +9943,7 @@
             ]
         },
         "interactionSpeed.byTurn.1.payable": {
-            "count": 36,
+            "count": 37,
             "undefined": 0,
             "min": 0,
             "q1": 0.516713,
@@ -9772,6 +9953,7 @@
             "values": [
                 0,
                 0.242915,
+                0.345224,
                 0.345224,
                 0.345224,
                 0.345224,
@@ -9809,7 +9991,7 @@
             ]
         },
         "interactionSpeed.byTurn.1.runesChannelled": {
-            "count": 36,
+            "count": 37,
             "undefined": 0,
             "min": 2,
             "q1": 2,
@@ -9852,11 +10034,12 @@
                 2,
                 2,
                 2,
+                2,
                 2
             ]
         },
         "interactionSpeed.byTurn.2.affordableCopies": {
-            "count": 36,
+            "count": 37,
             "undefined": 0,
             "min": 2,
             "q1": 6,
@@ -9865,6 +10048,7 @@
             "max": 17,
             "values": [
                 2,
+                3,
                 3,
                 4,
                 5,
@@ -9903,7 +10087,7 @@
             ]
         },
         "interactionSpeed.byTurn.2.inHand": {
-            "count": 36,
+            "count": 37,
             "undefined": 0,
             "min": 0.287449,
             "q1": 0.72225,
@@ -9912,6 +10096,7 @@
             "max": 0.980101,
             "values": [
                 0.287449,
+                0.402998,
                 0.402998,
                 0.502498,
                 0.587784,
@@ -9950,7 +10135,7 @@
             ]
         },
         "interactionSpeed.byTurn.2.payable": {
-            "count": 36,
+            "count": 37,
             "undefined": 0,
             "min": 0.287449,
             "q1": 0.660528,
@@ -9959,6 +10144,7 @@
             "max": 0.977131,
             "values": [
                 0.287449,
+                0.402998,
                 0.402998,
                 0.502498,
                 0.587784,
@@ -9997,7 +10183,7 @@
             ]
         },
         "interactionSpeed.byTurn.2.runesChannelled": {
-            "count": 36,
+            "count": 37,
             "undefined": 0,
             "min": 4,
             "q1": 4,
@@ -10040,11 +10226,12 @@
                 4,
                 4,
                 4,
+                4,
                 4
             ]
         },
         "interactionSpeed.byTurn.3.affordableCopies": {
-            "count": 36,
+            "count": 37,
             "undefined": 0,
             "min": 2,
             "q1": 7,
@@ -10053,6 +10240,7 @@
             "max": 17,
             "values": [
                 2,
+                3,
                 3,
                 4,
                 5,
@@ -10091,7 +10279,7 @@
             ]
         },
         "interactionSpeed.byTurn.3.inHand": {
-            "count": 36,
+            "count": 37,
             "undefined": 0,
             "min": 0.330634,
             "q1": 0.781167,
@@ -10100,6 +10288,7 @@
             "max": 0.990714,
             "values": [
                 0.330634,
+                0.457271,
                 0.457271,
                 0.562802,
                 0.650241,
@@ -10138,7 +10327,7 @@
             ]
         },
         "interactionSpeed.byTurn.3.payable": {
-            "count": 36,
+            "count": 37,
             "undefined": 0,
             "min": 0.330634,
             "q1": 0.781167,
@@ -10147,6 +10336,7 @@
             "max": 0.990714,
             "values": [
                 0.330634,
+                0.457271,
                 0.457271,
                 0.562802,
                 0.650241,
@@ -10185,7 +10375,7 @@
             ]
         },
         "interactionSpeed.byTurn.3.runesChannelled": {
-            "count": 36,
+            "count": 37,
             "undefined": 0,
             "min": 6,
             "q1": 6,
@@ -10228,11 +10418,12 @@
                 6,
                 6,
                 6,
+                6,
                 6
             ]
         },
         "interactionSpeed.byTurn.4.affordableCopies": {
-            "count": 36,
+            "count": 37,
             "undefined": 0,
             "min": 2,
             "q1": 7,
@@ -10241,6 +10432,7 @@
             "max": 17,
             "values": [
                 2,
+                3,
                 3,
                 4,
                 5,
@@ -10279,7 +10471,7 @@
             ]
         },
         "interactionSpeed.byTurn.4.inHand": {
-            "count": 36,
+            "count": 37,
             "undefined": 0,
             "min": 0.37247,
             "q1": 0.829037,
@@ -10288,6 +10480,7 @@
             "max": 0.995837,
             "values": [
                 0.37247,
+                0.508152,
                 0.508152,
                 0.617451,
                 0.704891,
@@ -10326,7 +10519,7 @@
             ]
         },
         "interactionSpeed.byTurn.4.payable": {
-            "count": 36,
+            "count": 37,
             "undefined": 0,
             "min": 0.37247,
             "q1": 0.829037,
@@ -10335,6 +10528,7 @@
             "max": 0.995837,
             "values": [
                 0.37247,
+                0.508152,
                 0.508152,
                 0.617451,
                 0.704891,
@@ -10373,7 +10567,7 @@
             ]
         },
         "interactionSpeed.byTurn.4.runesChannelled": {
-            "count": 36,
+            "count": 37,
             "undefined": 0,
             "min": 8,
             "q1": 8,
@@ -10416,11 +10610,12 @@
                 8,
                 8,
                 8,
+                8,
                 8
             ]
         },
         "interactionSpeed.byTurn.5.affordableCopies": {
-            "count": 36,
+            "count": 37,
             "undefined": 0,
             "min": 2,
             "q1": 7,
@@ -10429,6 +10624,7 @@
             "max": 17,
             "values": [
                 2,
+                3,
                 3,
                 4,
                 5,
@@ -10467,7 +10663,7 @@
             ]
         },
         "interactionSpeed.byTurn.5.inHand": {
-            "count": 36,
+            "count": 37,
             "undefined": 0,
             "min": 0.412955,
             "q1": 0.867641,
@@ -10476,6 +10672,7 @@
             "max": 0.998216,
             "values": [
                 0.412955,
+                0.55575,
                 0.55575,
                 0.666813,
                 0.752489,
@@ -10514,7 +10711,7 @@
             ]
         },
         "interactionSpeed.byTurn.5.payable": {
-            "count": 36,
+            "count": 37,
             "undefined": 0,
             "min": 0.412955,
             "q1": 0.867641,
@@ -10523,6 +10720,7 @@
             "max": 0.998216,
             "values": [
                 0.412955,
+                0.55575,
                 0.55575,
                 0.666813,
                 0.752489,
@@ -10561,7 +10759,7 @@
             ]
         },
         "interactionSpeed.byTurn.5.runesChannelled": {
-            "count": 36,
+            "count": 37,
             "undefined": 0,
             "min": 10,
             "q1": 10,
@@ -10604,11 +10802,12 @@
                 10,
                 10,
                 10,
+                10,
                 10
             ]
         },
         "interactionSpeed.byTurn.6.affordableCopies": {
-            "count": 36,
+            "count": 37,
             "undefined": 0,
             "min": 2,
             "q1": 7,
@@ -10617,6 +10816,7 @@
             "max": 17,
             "values": [
                 2,
+                3,
                 3,
                 4,
                 5,
@@ -10655,7 +10855,7 @@
             ]
         },
         "interactionSpeed.byTurn.6.inHand": {
-            "count": 36,
+            "count": 37,
             "undefined": 0,
             "min": 0.452092,
             "q1": 0.898525,
@@ -10664,6 +10864,7 @@
             "max": 0.999273,
             "values": [
                 0.452092,
+                0.600175,
                 0.600175,
                 0.711238,
                 0.793741,
@@ -10702,7 +10903,7 @@
             ]
         },
         "interactionSpeed.byTurn.6.payable": {
-            "count": 36,
+            "count": 37,
             "undefined": 0,
             "min": 0.452092,
             "q1": 0.898525,
@@ -10711,6 +10912,7 @@
             "max": 0.999273,
             "values": [
                 0.452092,
+                0.600175,
                 0.600175,
                 0.711238,
                 0.793741,
@@ -10749,7 +10951,7 @@
             ]
         },
         "interactionSpeed.byTurn.6.runesChannelled": {
-            "count": 36,
+            "count": 37,
             "undefined": 0,
             "min": 12,
             "q1": 12,
@@ -10792,11 +10994,12 @@
                 12,
                 12,
                 12,
+                12,
                 12
             ]
         },
         "interactionSpeed.cheapestCost": {
-            "count": 36,
+            "count": 37,
             "undefined": 0,
             "min": 1,
             "q1": 1,
@@ -10804,6 +11007,7 @@
             "q3": 1,
             "max": 3,
             "values": [
+                1,
                 1,
                 1,
                 1,
@@ -10843,7 +11047,7 @@
             ]
         },
         "interactionSpeed.meanCost": {
-            "count": 36,
+            "count": 37,
             "undefined": 0,
             "min": 1,
             "q1": 1.571429,
@@ -10851,6 +11055,7 @@
             "q3": 2.307692,
             "max": 4.357143,
             "values": [
+                1,
                 1,
                 1,
                 1.214286,
@@ -10890,7 +11095,7 @@
             ]
         },
         "interactionSpeed.openCopies": {
-            "count": 36,
+            "count": 37,
             "undefined": 0,
             "min": 2,
             "q1": 7,
@@ -10899,6 +11104,7 @@
             "max": 17,
             "values": [
                 2,
+                3,
                 3,
                 4,
                 5,
@@ -10937,7 +11143,7 @@
             ]
         },
         "interactionSpeed.openShare": {
-            "count": 36,
+            "count": 37,
             "undefined": 0,
             "min": 0.051282,
             "q1": 0.179487,
@@ -10946,6 +11152,7 @@
             "max": 0.444444,
             "values": [
                 0.051282,
+                0.076923,
                 0.076923,
                 0.102564,
                 0.128205,
@@ -10984,7 +11191,7 @@
             ]
         },
         "interactionSpeed.reactionCopies": {
-            "count": 36,
+            "count": 37,
             "undefined": 0,
             "min": 0,
             "q1": 3,
@@ -11000,6 +11207,7 @@
                 2,
                 2,
                 2,
+                3,
                 3,
                 3,
                 3,
@@ -11031,7 +11239,7 @@
             ]
         },
         "legality.bannedCopies": {
-            "count": 36,
+            "count": 37,
             "undefined": 0,
             "min": 0,
             "q1": 0,
@@ -11039,6 +11247,7 @@
             "q3": 0,
             "max": 0,
             "values": [
+                0,
                 0,
                 0,
                 0,
@@ -11078,7 +11287,7 @@
             ]
         },
         "legality.bySection.battlefield": {
-            "count": 36,
+            "count": 37,
             "undefined": 0,
             "min": 0,
             "q1": 0,
@@ -11086,6 +11295,7 @@
             "q3": 0,
             "max": 0,
             "values": [
+                0,
                 0,
                 0,
                 0,
@@ -11125,7 +11335,7 @@
             ]
         },
         "legality.bySection.champion": {
-            "count": 36,
+            "count": 37,
             "undefined": 0,
             "min": 0,
             "q1": 0,
@@ -11133,6 +11343,7 @@
             "q3": 0,
             "max": 0,
             "values": [
+                0,
                 0,
                 0,
                 0,
@@ -11172,7 +11383,7 @@
             ]
         },
         "legality.bySection.legend": {
-            "count": 36,
+            "count": 37,
             "undefined": 0,
             "min": 0,
             "q1": 0,
@@ -11180,6 +11391,7 @@
             "q3": 0,
             "max": 0,
             "values": [
+                0,
                 0,
                 0,
                 0,
@@ -11219,7 +11431,7 @@
             ]
         },
         "legality.bySection.main": {
-            "count": 36,
+            "count": 37,
             "undefined": 0,
             "min": 0,
             "q1": 0,
@@ -11227,6 +11439,7 @@
             "q3": 0,
             "max": 0,
             "values": [
+                0,
                 0,
                 0,
                 0,
@@ -11266,7 +11479,7 @@
             ]
         },
         "legality.bySection.rune": {
-            "count": 36,
+            "count": 37,
             "undefined": 0,
             "min": 0,
             "q1": 0,
@@ -11274,6 +11487,7 @@
             "q3": 0,
             "max": 0,
             "values": [
+                0,
                 0,
                 0,
                 0,
@@ -11313,7 +11527,7 @@
             ]
         },
         "legality.bySection.sideboard": {
-            "count": 36,
+            "count": 37,
             "undefined": 0,
             "min": 0,
             "q1": 0,
@@ -11321,6 +11535,7 @@
             "q3": 0,
             "max": 0,
             "values": [
+                0,
                 0,
                 0,
                 0,
@@ -11361,7 +11576,7 @@
         },
         "legality.format": {
             "count": 0,
-            "undefined": 36,
+            "undefined": 37,
             "min": null,
             "q1": null,
             "median": null,
@@ -11380,7 +11595,7 @@
             "values": []
         },
         "legendProfile.engineFromTurn": {
-            "count": 18,
+            "count": 19,
             "undefined": 18,
             "min": 1,
             "q1": 1,
@@ -11405,11 +11620,12 @@
                 1,
                 1,
                 1,
+                1,
                 1
             ]
         },
         "legendProfile.identity.mainCopies": {
-            "count": 36,
+            "count": 37,
             "undefined": 0,
             "min": 36,
             "q1": 39,
@@ -11452,11 +11668,12 @@
                 39,
                 39,
                 39,
+                39,
                 39
             ]
         },
         "legendProfile.identity.offIdentityCopies": {
-            "count": 36,
+            "count": 37,
             "undefined": 0,
             "min": 0,
             "q1": 0,
@@ -11499,11 +11716,12 @@
                 0,
                 0,
                 0,
+                0,
                 36
             ]
         },
         "legendProfile.identity.runeDeckSize": {
-            "count": 36,
+            "count": 37,
             "undefined": 0,
             "min": 12,
             "q1": 12,
@@ -11546,11 +11764,12 @@
                 12,
                 12,
                 12,
+                12,
                 12
             ]
         },
         "legendProfile.identity.runesInIdentity": {
-            "count": 36,
+            "count": 37,
             "undefined": 0,
             "min": 0,
             "q1": 12,
@@ -11559,6 +11778,7 @@
             "max": 12,
             "values": [
                 0,
+                12,
                 12,
                 12,
                 12,
@@ -11607,7 +11827,7 @@
             "values": []
         },
         "legendProfile.openAbilities": {
-            "count": 36,
+            "count": 37,
             "undefined": 0,
             "min": 0,
             "q1": 0,
@@ -11650,6 +11870,7 @@
                 1,
                 1,
                 1,
+                1,
                 1
             ]
         },
@@ -11664,7 +11885,7 @@
             "values": []
         },
         "openingHandKeep.championProbability": {
-            "count": 36,
+            "count": 37,
             "undefined": 0,
             "min": 0,
             "q1": 0,
@@ -11707,16 +11928,17 @@
                 0,
                 0,
                 0,
+                0,
                 0.681818
             ]
         },
         "openingHandKeep.keepable": {
-            "count": 36,
+            "count": 37,
             "undefined": 0,
             "min": 0.502498,
-            "q1": 0.858862,
-            "median": 0.911345,
-            "q3": 0.947948,
+            "q1": 0.860132,
+            "median": 0.912703,
+            "q3": 0.951091,
             "max": 0.99228,
             "values": [
                 0.502498,
@@ -11754,16 +11976,17 @@
                 0.981535,
                 0.983404,
                 0.985608,
+                0.988459,
                 0.99228
             ]
         },
         "openingHandKeep.keepableWithChampion": {
-            "count": 36,
+            "count": 37,
             "undefined": 0,
             "min": 0.502498,
-            "q1": 0.858862,
-            "median": 0.911345,
-            "q3": 0.951091,
+            "q1": 0.860132,
+            "median": 0.912703,
+            "q3": 0.953885,
             "max": 0.99228,
             "values": [
                 0.502498,
@@ -11801,11 +12024,12 @@
                 0.981535,
                 0.983404,
                 0.985608,
+                0.988459,
                 0.99228
             ]
         },
         "openingHandKeep.mulliganSize": {
-            "count": 36,
+            "count": 37,
             "undefined": 0,
             "min": 2,
             "q1": 2,
@@ -11848,11 +12072,12 @@
                 2,
                 2,
                 2,
+                2,
                 2
             ]
         },
         "openingHandKeep.openingHandSize": {
-            "count": 36,
+            "count": 37,
             "undefined": 0,
             "min": 4,
             "q1": 4,
@@ -11895,17 +12120,18 @@
                 4,
                 4,
                 4,
+                4,
                 4
             ]
         },
         "openingHandKeep.playableCopies": {
-            "count": 36,
+            "count": 37,
             "undefined": 0,
             "min": 6,
-            "q1": 14.545455,
-            "median": 17.272727,
-            "q3": 19.848485,
-            "max": 26.636364,
+            "q1": 14.772727,
+            "median": 17.318182,
+            "q3": 20.212121,
+            "max": 26.727273,
             "values": [
                 6,
                 9,
@@ -11942,11 +12168,12 @@
                 23.69697,
                 24,
                 24.727273,
-                26.636364
+                26.636364,
+                26.727273
             ]
         },
         "openingHandKeep.resources": {
-            "count": 36,
+            "count": 37,
             "undefined": 0,
             "min": 2,
             "q1": 2,
@@ -11989,11 +12216,12 @@
                 2,
                 2,
                 2,
+                2,
                 2
             ]
         },
         "pointScoring.astCoverage.cards": {
-            "count": 36,
+            "count": 37,
             "undefined": 0,
             "min": 15,
             "q1": 20,
@@ -12016,6 +12244,7 @@
                 21,
                 21,
                 21,
+                22,
                 22,
                 22,
                 22,
@@ -12040,7 +12269,7 @@
             ]
         },
         "pointScoring.astCoverage.withAst": {
-            "count": 36,
+            "count": 37,
             "undefined": 0,
             "min": 15,
             "q1": 20,
@@ -12066,6 +12295,7 @@
                 22,
                 22,
                 22,
+                22,
                 23,
                 23,
                 23,
@@ -12087,7 +12317,7 @@
             ]
         },
         "pointScoring.battlefieldPoints": {
-            "count": 36,
+            "count": 37,
             "undefined": 0,
             "min": 0,
             "q1": 0,
@@ -12095,6 +12325,7 @@
             "q3": 0,
             "max": 0.333333,
             "values": [
+                0,
                 0,
                 0,
                 0,
@@ -12216,7 +12447,7 @@
             ]
         },
         "pointScoring.byTurn.1.affordableCopies": {
-            "count": 36,
+            "count": 37,
             "undefined": 0,
             "min": 0,
             "q1": 0,
@@ -12259,11 +12490,12 @@
                 0,
                 0,
                 0,
+                0,
                 0
             ]
         },
         "pointScoring.byTurn.1.inHand": {
-            "count": 36,
+            "count": 37,
             "undefined": 0,
             "min": 0,
             "q1": 0,
@@ -12305,12 +12537,13 @@
                 0,
                 0,
                 0,
+                0,
                 0.128205,
                 0.345224
             ]
         },
         "pointScoring.byTurn.1.payable": {
-            "count": 36,
+            "count": 37,
             "undefined": 0,
             "min": 0,
             "q1": 0,
@@ -12353,11 +12586,12 @@
                 0,
                 0,
                 0,
+                0,
                 0
             ]
         },
         "pointScoring.byTurn.1.runesInPlay": {
-            "count": 36,
+            "count": 37,
             "undefined": 0,
             "min": 2,
             "q1": 2,
@@ -12400,11 +12634,12 @@
                 2,
                 2,
                 2,
+                2,
                 2
             ]
         },
         "pointScoring.byTurn.2.affordableCopies": {
-            "count": 36,
+            "count": 37,
             "undefined": 0,
             "min": 0,
             "q1": 0,
@@ -12447,11 +12682,12 @@
                 0,
                 0,
                 0,
+                0,
                 0
             ]
         },
         "pointScoring.byTurn.2.inHand": {
-            "count": 36,
+            "count": 37,
             "undefined": 0,
             "min": 0,
             "q1": 0,
@@ -12493,12 +12729,13 @@
                 0,
                 0,
                 0,
+                0,
                 0.153846,
                 0.402998
             ]
         },
         "pointScoring.byTurn.2.payable": {
-            "count": 36,
+            "count": 37,
             "undefined": 0,
             "min": 0,
             "q1": 0,
@@ -12541,11 +12778,12 @@
                 0,
                 0,
                 0,
+                0,
                 0
             ]
         },
         "pointScoring.byTurn.2.runesInPlay": {
-            "count": 36,
+            "count": 37,
             "undefined": 0,
             "min": 4,
             "q1": 4,
@@ -12588,11 +12826,12 @@
                 4,
                 4,
                 4,
+                4,
                 4
             ]
         },
         "pointScoring.byTurn.3.affordableCopies": {
-            "count": 36,
+            "count": 37,
             "undefined": 0,
             "min": 0,
             "q1": 0,
@@ -12634,12 +12873,13 @@
                 0,
                 0,
                 0,
+                0,
                 1,
                 3
             ]
         },
         "pointScoring.byTurn.3.inHand": {
-            "count": 36,
+            "count": 37,
             "undefined": 0,
             "min": 0,
             "q1": 0,
@@ -12647,6 +12887,7 @@
             "q3": 0,
             "max": 0.457271,
             "values": [
+                0,
                 0,
                 0,
                 0,
@@ -12686,7 +12927,7 @@
             ]
         },
         "pointScoring.byTurn.3.payable": {
-            "count": 36,
+            "count": 37,
             "undefined": 0,
             "min": 0,
             "q1": 0,
@@ -12728,12 +12969,13 @@
                 0,
                 0,
                 0,
+                0,
                 0.179487,
                 0.457271
             ]
         },
         "pointScoring.byTurn.3.runesInPlay": {
-            "count": 36,
+            "count": 37,
             "undefined": 0,
             "min": 6,
             "q1": 6,
@@ -12776,11 +13018,12 @@
                 6,
                 6,
                 6,
+                6,
                 6
             ]
         },
         "pointScoring.byTurn.4.affordableCopies": {
-            "count": 36,
+            "count": 37,
             "undefined": 0,
             "min": 0,
             "q1": 0,
@@ -12822,12 +13065,13 @@
                 0,
                 0,
                 0,
+                0,
                 1,
                 3
             ]
         },
         "pointScoring.byTurn.4.inHand": {
-            "count": 36,
+            "count": 37,
             "undefined": 0,
             "min": 0,
             "q1": 0,
@@ -12835,6 +13079,7 @@
             "q3": 0,
             "max": 0.508152,
             "values": [
+                0,
                 0,
                 0,
                 0,
@@ -12874,7 +13119,7 @@
             ]
         },
         "pointScoring.byTurn.4.payable": {
-            "count": 36,
+            "count": 37,
             "undefined": 0,
             "min": 0,
             "q1": 0,
@@ -12916,12 +13161,13 @@
                 0,
                 0,
                 0,
+                0,
                 0.205128,
                 0.508152
             ]
         },
         "pointScoring.byTurn.4.runesInPlay": {
-            "count": 36,
+            "count": 37,
             "undefined": 0,
             "min": 8,
             "q1": 8,
@@ -12964,11 +13210,12 @@
                 8,
                 8,
                 8,
+                8,
                 8
             ]
         },
         "pointScoring.byTurn.5.affordableCopies": {
-            "count": 36,
+            "count": 37,
             "undefined": 0,
             "min": 0,
             "q1": 0,
@@ -13010,12 +13257,13 @@
                 0,
                 0,
                 0,
+                0,
                 1,
                 3
             ]
         },
         "pointScoring.byTurn.5.inHand": {
-            "count": 36,
+            "count": 37,
             "undefined": 0,
             "min": 0,
             "q1": 0,
@@ -13023,6 +13271,7 @@
             "q3": 0,
             "max": 0.55575,
             "values": [
+                0,
                 0,
                 0,
                 0,
@@ -13062,7 +13311,7 @@
             ]
         },
         "pointScoring.byTurn.5.payable": {
-            "count": 36,
+            "count": 37,
             "undefined": 0,
             "min": 0,
             "q1": 0,
@@ -13104,12 +13353,13 @@
                 0,
                 0,
                 0,
+                0,
                 0.230769,
                 0.55575
             ]
         },
         "pointScoring.byTurn.5.runesInPlay": {
-            "count": 36,
+            "count": 37,
             "undefined": 0,
             "min": 10,
             "q1": 10,
@@ -13152,11 +13402,12 @@
                 10,
                 10,
                 10,
+                10,
                 10
             ]
         },
         "pointScoring.byTurn.6.affordableCopies": {
-            "count": 36,
+            "count": 37,
             "undefined": 0,
             "min": 0,
             "q1": 0,
@@ -13198,12 +13449,13 @@
                 0,
                 0,
                 0,
+                0,
                 1,
                 3
             ]
         },
         "pointScoring.byTurn.6.inHand": {
-            "count": 36,
+            "count": 37,
             "undefined": 0,
             "min": 0,
             "q1": 0,
@@ -13211,6 +13463,7 @@
             "q3": 0,
             "max": 0.600175,
             "values": [
+                0,
                 0,
                 0,
                 0,
@@ -13250,7 +13503,7 @@
             ]
         },
         "pointScoring.byTurn.6.payable": {
-            "count": 36,
+            "count": 37,
             "undefined": 0,
             "min": 0,
             "q1": 0,
@@ -13292,12 +13545,13 @@
                 0,
                 0,
                 0,
+                0,
                 0.25641,
                 0.600175
             ]
         },
         "pointScoring.byTurn.6.runesInPlay": {
-            "count": 36,
+            "count": 37,
             "undefined": 0,
             "min": 12,
             "q1": 12,
@@ -13340,11 +13594,12 @@
                 12,
                 12,
                 12,
+                12,
                 12
             ]
         },
         "pointScoring.guaranteedPoints": {
-            "count": 36,
+            "count": 37,
             "undefined": 0,
             "min": 0,
             "q1": 0,
@@ -13352,6 +13607,7 @@
             "q3": 0,
             "max": 1,
             "values": [
+                0,
                 0,
                 0,
                 0,
@@ -13391,7 +13647,7 @@
             ]
         },
         "pointScoring.offBattlefieldCopies": {
-            "count": 36,
+            "count": 37,
             "undefined": 0,
             "min": 0,
             "q1": 0,
@@ -13399,6 +13655,7 @@
             "q3": 0,
             "max": 1,
             "values": [
+                0,
                 0,
                 0,
                 0,
@@ -13438,7 +13695,7 @@
             ]
         },
         "pointScoring.paidCards": {
-            "count": 36,
+            "count": 37,
             "undefined": 0,
             "min": 0,
             "q1": 0,
@@ -13479,13 +13736,14 @@
                 0,
                 0,
                 0,
+                0,
                 1,
                 1,
                 1
             ]
         },
         "pointScoring.scoringCards": {
-            "count": 36,
+            "count": 37,
             "undefined": 0,
             "min": 0,
             "q1": 0,
@@ -13493,6 +13751,7 @@
             "q3": 0,
             "max": 2,
             "values": [
+                0,
                 0,
                 0,
                 0,
@@ -13532,7 +13791,7 @@
             ]
         },
         "pointScoring.scoringCopies": {
-            "count": 36,
+            "count": 37,
             "undefined": 0,
             "min": 0,
             "q1": 0,
@@ -13574,12 +13833,13 @@
                 0,
                 0,
                 0,
+                0,
                 1,
                 3
             ]
         },
         "pointScoring.scoringShare": {
-            "count": 36,
+            "count": 37,
             "undefined": 0,
             "min": 0,
             "q1": 0,
@@ -13621,12 +13881,13 @@
                 0,
                 0,
                 0,
+                0,
                 0.025641,
                 0.076923
             ]
         },
         "pointScoring.symmetricCards": {
-            "count": 36,
+            "count": 37,
             "undefined": 0,
             "min": 0,
             "q1": 0,
@@ -13667,13 +13928,14 @@
                 0,
                 0,
                 0,
+                0,
                 1,
                 1,
                 1
             ]
         },
         "pointScoring.victoryScore": {
-            "count": 36,
+            "count": 37,
             "undefined": 0,
             "min": 8,
             "q1": 8,
@@ -13716,11 +13978,12 @@
                 8,
                 8,
                 8,
+                8,
                 8
             ]
         },
         "pointScoring.winConditionCards": {
-            "count": 36,
+            "count": 37,
             "undefined": 0,
             "min": 0,
             "q1": 0,
@@ -13762,16 +14025,17 @@
                 0,
                 0,
                 0,
+                0,
                 1,
                 1
             ]
         },
         "powerBalance.attritionPressure": {
-            "count": 36,
+            "count": 37,
             "undefined": 0,
             "min": 0.076923,
             "q1": 0.141026,
-            "median": 0.179487,
+            "median": 0.205128,
             "q3": 0.307692,
             "max": 0.576923,
             "values": [
@@ -13798,6 +14062,7 @@
                 0.217949,
                 0.25641,
                 0.25641,
+                0.294872,
                 0.294872,
                 0.294872,
                 0.294872,
@@ -13891,14 +14156,15 @@
             ]
         },
         "powerBalance.energyDemanded": {
-            "count": 36,
+            "count": 37,
             "undefined": 0,
-            "min": 88,
+            "min": 74,
             "q1": 109,
             "median": 119,
             "q3": 135,
             "max": 192,
             "values": [
+                74,
                 88,
                 90,
                 94,
@@ -13938,7 +14204,7 @@
             ]
         },
         "powerBalance.heaviestRecycle": {
-            "count": 36,
+            "count": 37,
             "undefined": 0,
             "min": 1,
             "q1": 1,
@@ -13972,6 +14238,7 @@
                 2,
                 2,
                 2,
+                2,
                 3,
                 3,
                 3,
@@ -13985,11 +14252,11 @@
             ]
         },
         "powerBalance.powerDemanded": {
-            "count": 36,
+            "count": 37,
             "undefined": 0,
             "min": 6,
             "q1": 11,
-            "median": 14,
+            "median": 16,
             "q3": 24,
             "max": 45,
             "values": [
@@ -14019,6 +14286,7 @@
                 23,
                 23,
                 23,
+                23,
                 24,
                 24,
                 26,
@@ -14032,12 +14300,12 @@
             ]
         },
         "powerBalance.powerShare": {
-            "count": 36,
+            "count": 37,
             "undefined": 0,
             "min": 0.042553,
-            "q1": 0.08871,
-            "median": 0.106977,
-            "q3": 0.169118,
+            "q1": 0.090909,
+            "median": 0.110236,
+            "q3": 0.170984,
             "max": 0.266272,
             "values": [
                 0.042553,
@@ -14075,11 +14343,12 @@
                 0.196532,
                 0.208738,
                 0.229508,
+                0.237113,
                 0.266272
             ]
         },
         "powerBalance.recoveryTurns": {
-            "count": 36,
+            "count": 37,
             "undefined": 0,
             "min": 1,
             "q1": 1,
@@ -14087,6 +14356,7 @@
             "q3": 2,
             "max": 2,
             "values": [
+                1,
                 1,
                 1,
                 1,
@@ -14126,11 +14396,11 @@
             ]
         },
         "powerBalance.runeDeckTurnover": {
-            "count": 36,
+            "count": 37,
             "undefined": 0,
             "min": 0.5,
             "q1": 0.916667,
-            "median": 1.166667,
+            "median": 1.333333,
             "q3": 2,
             "max": 3.75,
             "values": [
@@ -14160,6 +14430,7 @@
                 1.916667,
                 1.916667,
                 1.916667,
+                1.916667,
                 2,
                 2,
                 2.166667,
@@ -14173,7 +14444,7 @@
             ]
         },
         "powerBalance.sustainablePerTurn": {
-            "count": 36,
+            "count": 37,
             "undefined": 0,
             "min": 2,
             "q1": 2,
@@ -14216,11 +14487,12 @@
                 2,
                 2,
                 2,
+                2,
                 2
             ]
         },
         "powerBalance.zeroPowerCopies": {
-            "count": 36,
+            "count": 37,
             "undefined": 0,
             "min": 8,
             "q1": 20,
@@ -14235,6 +14507,7 @@
                 17,
                 17,
                 17,
+                19,
                 19,
                 20,
                 20,
@@ -14267,7 +14540,7 @@
             ]
         },
         "redundancyThresholds.byTurn.1.cardsSeen": {
-            "count": 36,
+            "count": 37,
             "undefined": 0,
             "min": 5,
             "q1": 5,
@@ -14310,12 +14583,13 @@
                 5,
                 5,
                 5,
+                5,
                 5
             ]
         },
         "redundancyThresholds.byTurn.1.probability": {
             "count": 0,
-            "undefined": 36,
+            "undefined": 37,
             "min": null,
             "q1": null,
             "median": null,
@@ -14325,7 +14599,7 @@
         },
         "redundancyThresholds.byTurn.1.requiredCopies": {
             "count": 0,
-            "undefined": 36,
+            "undefined": 37,
             "min": null,
             "q1": null,
             "median": null,
@@ -14334,7 +14608,7 @@
             "values": []
         },
         "redundancyThresholds.byTurn.2.cardsSeen": {
-            "count": 36,
+            "count": 37,
             "undefined": 0,
             "min": 6,
             "q1": 6,
@@ -14377,12 +14651,13 @@
                 6,
                 6,
                 6,
+                6,
                 6
             ]
         },
         "redundancyThresholds.byTurn.2.probability": {
             "count": 0,
-            "undefined": 36,
+            "undefined": 37,
             "min": null,
             "q1": null,
             "median": null,
@@ -14392,7 +14667,7 @@
         },
         "redundancyThresholds.byTurn.2.requiredCopies": {
             "count": 0,
-            "undefined": 36,
+            "undefined": 37,
             "min": null,
             "q1": null,
             "median": null,
@@ -14401,7 +14676,7 @@
             "values": []
         },
         "redundancyThresholds.byTurn.3.cardsSeen": {
-            "count": 36,
+            "count": 37,
             "undefined": 0,
             "min": 7,
             "q1": 7,
@@ -14444,12 +14719,13 @@
                 7,
                 7,
                 7,
+                7,
                 7
             ]
         },
         "redundancyThresholds.byTurn.3.probability": {
             "count": 0,
-            "undefined": 36,
+            "undefined": 37,
             "min": null,
             "q1": null,
             "median": null,
@@ -14459,7 +14735,7 @@
         },
         "redundancyThresholds.byTurn.3.requiredCopies": {
             "count": 0,
-            "undefined": 36,
+            "undefined": 37,
             "min": null,
             "q1": null,
             "median": null,
@@ -14468,7 +14744,7 @@
             "values": []
         },
         "redundancyThresholds.byTurn.4.cardsSeen": {
-            "count": 36,
+            "count": 37,
             "undefined": 0,
             "min": 8,
             "q1": 8,
@@ -14511,11 +14787,12 @@
                 8,
                 8,
                 8,
+                8,
                 8
             ]
         },
         "redundancyThresholds.byTurn.4.probability": {
-            "count": 36,
+            "count": 37,
             "undefined": 0,
             "min": 0.508152,
             "q1": 0.508152,
@@ -14558,11 +14835,12 @@
                 0.508152,
                 0.508152,
                 0.508152,
+                0.508152,
                 0.541176
             ]
         },
         "redundancyThresholds.byTurn.4.requiredCopies": {
-            "count": 36,
+            "count": 37,
             "undefined": 0,
             "min": 3,
             "q1": 3,
@@ -14605,11 +14883,12 @@
                 3,
                 3,
                 3,
+                3,
                 3
             ]
         },
         "redundancyThresholds.byTurn.5.cardsSeen": {
-            "count": 36,
+            "count": 37,
             "undefined": 0,
             "min": 9,
             "q1": 9,
@@ -14652,11 +14931,12 @@
                 9,
                 9,
                 9,
+                9,
                 9
             ]
         },
         "redundancyThresholds.byTurn.5.probability": {
-            "count": 36,
+            "count": 37,
             "undefined": 0,
             "min": 0.55575,
             "q1": 0.55575,
@@ -14699,11 +14979,12 @@
                 0.55575,
                 0.55575,
                 0.55575,
+                0.55575,
                 0.590336
             ]
         },
         "redundancyThresholds.byTurn.5.requiredCopies": {
-            "count": 36,
+            "count": 37,
             "undefined": 0,
             "min": 3,
             "q1": 3,
@@ -14746,11 +15027,12 @@
                 3,
                 3,
                 3,
+                3,
                 3
             ]
         },
         "redundancyThresholds.byTurn.6.cardsSeen": {
-            "count": 36,
+            "count": 37,
             "undefined": 0,
             "min": 10,
             "q1": 10,
@@ -14793,11 +15075,12 @@
                 10,
                 10,
                 10,
+                10,
                 10
             ]
         },
         "redundancyThresholds.byTurn.6.probability": {
-            "count": 36,
+            "count": 37,
             "undefined": 0,
             "min": 0.600175,
             "q1": 0.600175,
@@ -14840,11 +15123,12 @@
                 0.600175,
                 0.600175,
                 0.600175,
+                0.600175,
                 0.635854
             ]
         },
         "redundancyThresholds.byTurn.6.requiredCopies": {
-            "count": 36,
+            "count": 37,
             "undefined": 0,
             "min": 3,
             "q1": 3,
@@ -14852,6 +15136,7 @@
             "q3": 3,
             "max": 3,
             "values": [
+                3,
                 3,
                 3,
                 3,
@@ -14891,7 +15176,7 @@
             ]
         },
         "redundancyThresholds.maxCopies": {
-            "count": 36,
+            "count": 37,
             "undefined": 0,
             "min": 3,
             "q1": 3,
@@ -14934,11 +15219,12 @@
                 3,
                 3,
                 3,
+                3,
                 3
             ]
         },
         "redundancyThresholds.threshold": {
-            "count": 36,
+            "count": 37,
             "undefined": 0,
             "min": 0.5,
             "q1": 0.5,
@@ -14981,11 +15267,12 @@
                 0.5,
                 0.5,
                 0.5,
+                0.5,
                 0.5
             ]
         },
         "removalDensity.astCoverage.cards": {
-            "count": 36,
+            "count": 37,
             "undefined": 0,
             "min": 11,
             "q1": 16,
@@ -15008,6 +15295,7 @@
                 17,
                 17,
                 17,
+                18,
                 18,
                 18,
                 18,
@@ -15032,7 +15320,7 @@
             ]
         },
         "removalDensity.astCoverage.withAst": {
-            "count": 36,
+            "count": 37,
             "undefined": 0,
             "min": 11,
             "q1": 16,
@@ -15055,6 +15343,7 @@
                 17,
                 17,
                 17,
+                18,
                 18,
                 18,
                 18,
@@ -15249,7 +15538,7 @@
             ]
         },
         "removalDensity.byTurn.1.affordableCopies": {
-            "count": 36,
+            "count": 37,
             "undefined": 0,
             "min": 0,
             "q1": 0,
@@ -15257,6 +15546,7 @@
             "q3": 3,
             "max": 8,
             "values": [
+                0,
                 0,
                 0,
                 0,
@@ -15296,7 +15586,7 @@
             ]
         },
         "removalDensity.byTurn.1.inHand": {
-            "count": 36,
+            "count": 37,
             "undefined": 0,
             "min": 0,
             "q1": 0.242915,
@@ -15304,6 +15594,7 @@
             "q3": 0.650241,
             "max": 0.859785,
             "values": [
+                0,
                 0,
                 0,
                 0,
@@ -15343,7 +15634,7 @@
             ]
         },
         "removalDensity.byTurn.1.payable": {
-            "count": 36,
+            "count": 37,
             "undefined": 0,
             "min": 0,
             "q1": 0,
@@ -15351,6 +15642,7 @@
             "q3": 0.370448,
             "max": 0.704891,
             "values": [
+                0,
                 0,
                 0,
                 0,
@@ -15390,7 +15682,7 @@
             ]
         },
         "removalDensity.byTurn.1.runesInPlay": {
-            "count": 36,
+            "count": 37,
             "undefined": 0,
             "min": 2,
             "q1": 2,
@@ -15433,11 +15725,12 @@
                 2,
                 2,
                 2,
+                2,
                 2
             ]
         },
         "removalDensity.byTurn.2.affordableCopies": {
-            "count": 36,
+            "count": 37,
             "undefined": 0,
             "min": 0,
             "q1": 1,
@@ -15445,6 +15738,7 @@
             "q3": 5,
             "max": 12,
             "values": [
+                0,
                 0,
                 0,
                 0,
@@ -15484,7 +15778,7 @@
             ]
         },
         "removalDensity.byTurn.2.inHand": {
-            "count": 36,
+            "count": 37,
             "undefined": 0,
             "min": 0,
             "q1": 0.287449,
@@ -15492,6 +15786,7 @@
             "q3": 0.72225,
             "max": 0.909272,
             "values": [
+                0,
                 0,
                 0,
                 0,
@@ -15531,7 +15826,7 @@
             ]
         },
         "removalDensity.byTurn.2.payable": {
-            "count": 36,
+            "count": 37,
             "undefined": 0,
             "min": 0,
             "q1": 0.153846,
@@ -15539,6 +15834,7 @@
             "q3": 0.587784,
             "max": 0.909272,
             "values": [
+                0,
                 0,
                 0,
                 0,
@@ -15578,7 +15874,7 @@
             ]
         },
         "removalDensity.byTurn.2.runesInPlay": {
-            "count": 36,
+            "count": 37,
             "undefined": 0,
             "min": 4,
             "q1": 4,
@@ -15621,11 +15917,12 @@
                 4,
                 4,
                 4,
+                4,
                 4
             ]
         },
         "removalDensity.byTurn.3.affordableCopies": {
-            "count": 36,
+            "count": 37,
             "undefined": 0,
             "min": 0,
             "q1": 2,
@@ -15633,6 +15930,7 @@
             "q3": 6,
             "max": 12,
             "values": [
+                0,
                 0,
                 0,
                 0,
@@ -15672,7 +15970,7 @@
             ]
         },
         "removalDensity.byTurn.3.inHand": {
-            "count": 36,
+            "count": 37,
             "undefined": 0,
             "min": 0,
             "q1": 0.330634,
@@ -15680,6 +15978,7 @@
             "q3": 0.781167,
             "max": 0.942264,
             "values": [
+                0,
                 0,
                 0,
                 0,
@@ -15719,7 +16018,7 @@
             ]
         },
         "removalDensity.byTurn.3.payable": {
-            "count": 36,
+            "count": 37,
             "undefined": 0,
             "min": 0,
             "q1": 0.330634,
@@ -15727,6 +16026,7 @@
             "q3": 0.72225,
             "max": 0.942264,
             "values": [
+                0,
                 0,
                 0,
                 0,
@@ -15766,7 +16066,7 @@
             ]
         },
         "removalDensity.byTurn.3.runesInPlay": {
-            "count": 36,
+            "count": 37,
             "undefined": 0,
             "min": 6,
             "q1": 6,
@@ -15809,11 +16109,12 @@
                 6,
                 6,
                 6,
+                6,
                 6
             ]
         },
         "removalDensity.byTurn.4.affordableCopies": {
-            "count": 36,
+            "count": 37,
             "undefined": 0,
             "min": 0,
             "q1": 2,
@@ -15821,6 +16122,7 @@
             "q3": 6,
             "max": 12,
             "values": [
+                0,
                 0,
                 0,
                 0,
@@ -15860,7 +16162,7 @@
             ]
         },
         "removalDensity.byTurn.4.inHand": {
-            "count": 36,
+            "count": 37,
             "undefined": 0,
             "min": 0,
             "q1": 0.37247,
@@ -15868,6 +16170,7 @@
             "q3": 0.829037,
             "max": 0.963915,
             "values": [
+                0,
                 0,
                 0,
                 0,
@@ -15907,7 +16210,7 @@
             ]
         },
         "removalDensity.byTurn.4.payable": {
-            "count": 36,
+            "count": 37,
             "undefined": 0,
             "min": 0,
             "q1": 0.37247,
@@ -15915,6 +16218,7 @@
             "q3": 0.774329,
             "max": 0.963915,
             "values": [
+                0,
                 0,
                 0,
                 0,
@@ -15954,7 +16258,7 @@
             ]
         },
         "removalDensity.byTurn.4.runesInPlay": {
-            "count": 36,
+            "count": 37,
             "undefined": 0,
             "min": 8,
             "q1": 8,
@@ -15997,11 +16301,12 @@
                 8,
                 8,
                 8,
+                8,
                 8
             ]
         },
         "removalDensity.byTurn.5.affordableCopies": {
-            "count": 36,
+            "count": 37,
             "undefined": 0,
             "min": 0,
             "q1": 2,
@@ -16009,6 +16314,7 @@
             "q3": 6,
             "max": 12,
             "values": [
+                0,
                 0,
                 0,
                 0,
@@ -16048,7 +16354,7 @@
             ]
         },
         "removalDensity.byTurn.5.inHand": {
-            "count": 36,
+            "count": 37,
             "undefined": 0,
             "min": 0,
             "q1": 0.412955,
@@ -16056,6 +16362,7 @@
             "q3": 0.867641,
             "max": 0.977883,
             "values": [
+                0,
                 0,
                 0,
                 0,
@@ -16095,7 +16402,7 @@
             ]
         },
         "removalDensity.byTurn.5.payable": {
-            "count": 36,
+            "count": 37,
             "undefined": 0,
             "min": 0,
             "q1": 0.412955,
@@ -16103,6 +16410,7 @@
             "q3": 0.848028,
             "max": 0.977883,
             "values": [
+                0,
                 0,
                 0,
                 0,
@@ -16142,7 +16450,7 @@
             ]
         },
         "removalDensity.byTurn.5.runesInPlay": {
-            "count": 36,
+            "count": 37,
             "undefined": 0,
             "min": 10,
             "q1": 10,
@@ -16185,11 +16493,12 @@
                 10,
                 10,
                 10,
+                10,
                 10
             ]
         },
         "removalDensity.byTurn.6.affordableCopies": {
-            "count": 36,
+            "count": 37,
             "undefined": 0,
             "min": 0,
             "q1": 2,
@@ -16197,6 +16506,7 @@
             "q3": 7,
             "max": 12,
             "values": [
+                0,
                 0,
                 0,
                 0,
@@ -16236,7 +16546,7 @@
             ]
         },
         "removalDensity.byTurn.6.inHand": {
-            "count": 36,
+            "count": 37,
             "undefined": 0,
             "min": 0,
             "q1": 0.452092,
@@ -16244,6 +16554,7 @@
             "q3": 0.898525,
             "max": 0.98673,
             "values": [
+                0,
                 0,
                 0,
                 0,
@@ -16283,7 +16594,7 @@
             ]
         },
         "removalDensity.byTurn.6.payable": {
-            "count": 36,
+            "count": 37,
             "undefined": 0,
             "min": 0,
             "q1": 0.452092,
@@ -16291,6 +16602,7 @@
             "q3": 0.898525,
             "max": 0.98673,
             "values": [
+                0,
                 0,
                 0,
                 0,
@@ -16330,7 +16642,7 @@
             ]
         },
         "removalDensity.byTurn.6.runesInPlay": {
-            "count": 36,
+            "count": 37,
             "undefined": 0,
             "min": 12,
             "q1": 12,
@@ -16373,11 +16685,12 @@
                 12,
                 12,
                 12,
+                12,
                 12
             ]
         },
         "removalDensity.conditionalCopies": {
-            "count": 36,
+            "count": 37,
             "undefined": 0,
             "min": 0,
             "q1": 0,
@@ -16385,6 +16698,7 @@
             "q3": 3,
             "max": 7,
             "values": [
+                0,
                 0,
                 0,
                 0,
@@ -16424,7 +16738,7 @@
             ]
         },
         "removalDensity.counterCopies": {
-            "count": 36,
+            "count": 37,
             "undefined": 0,
             "min": 0,
             "q1": 0,
@@ -16466,12 +16780,13 @@
                 3,
                 3,
                 3,
+                3,
                 4,
                 4
             ]
         },
         "removalDensity.removalCopies": {
-            "count": 36,
+            "count": 37,
             "undefined": 0,
             "min": 0,
             "q1": 2,
@@ -16479,6 +16794,7 @@
             "q3": 7,
             "max": 12,
             "values": [
+                0,
                 0,
                 0,
                 0,
@@ -16518,7 +16834,7 @@
             ]
         },
         "removalDensity.removalShare": {
-            "count": 36,
+            "count": 37,
             "undefined": 0,
             "min": 0,
             "q1": 0.051282,
@@ -16526,6 +16842,7 @@
             "q3": 0.179487,
             "max": 0.307692,
             "values": [
+                0,
                 0,
                 0,
                 0,
@@ -16565,7 +16882,7 @@
             ]
         },
         "removalDensity.unconditionalCopies": {
-            "count": 36,
+            "count": 37,
             "undefined": 0,
             "min": 0,
             "q1": 1,
@@ -16573,6 +16890,7 @@
             "q3": 5,
             "max": 11,
             "values": [
+                0,
                 0,
                 0,
                 0,
@@ -16906,13 +17224,13 @@
             ]
         },
         "roleDensity.gear.byTurn.1": {
-            "count": 25,
+            "count": 26,
             "undefined": 0,
             "min": 0.242915,
             "q1": 0.345224,
             "median": 0.516713,
-            "q3": 0.650241,
-            "max": 0.985119,
+            "q3": 0.704891,
+            "max": 0.989252,
             "values": [
                 0.242915,
                 0.242915,
@@ -16938,17 +17256,18 @@
                 0.793741,
                 0.941557,
                 0.973072,
-                0.985119
+                0.985119,
+                0.989252
             ]
         },
         "roleDensity.gear.byTurn.2": {
-            "count": 25,
+            "count": 26,
             "undefined": 0,
             "min": 0.287449,
             "q1": 0.402998,
             "median": 0.587784,
-            "q3": 0.72225,
-            "max": 0.99431,
+            "q3": 0.774329,
+            "max": 0.996207,
             "values": [
                 0.287449,
                 0.287449,
@@ -16974,17 +17293,18 @@
                 0.854405,
                 0.96906,
                 0.98812,
-                0.99431
+                0.99431,
+                0.996207
             ]
         },
         "roleDensity.gear.byTurn.3": {
-            "count": 25,
+            "count": 26,
             "undefined": 0,
             "min": 0.330634,
             "q1": 0.457271,
             "median": 0.650241,
-            "q3": 0.781167,
-            "max": 0.997931,
+            "q3": 0.829037,
+            "max": 0.998736,
             "values": [
                 0.330634,
                 0.330634,
@@ -17010,17 +17330,18 @@
                 0.898525,
                 0.984061,
                 0.99496,
-                0.997931
+                0.997931,
+                0.998736
             ]
         },
         "roleDensity.gear.byTurn.4": {
-            "count": 25,
+            "count": 26,
             "undefined": 0,
             "min": 0.37247,
             "q1": 0.508152,
             "median": 0.704891,
-            "q3": 0.829037,
-            "max": 0.999289,
+            "q3": 0.871778,
+            "max": 0.999605,
             "values": [
                 0.37247,
                 0.37247,
@@ -17046,17 +17367,18 @@
                 0.930236,
                 0.99203,
                 0.997952,
-                0.999289
+                0.999289,
+                0.999605
             ]
         },
         "roleDensity.gear.byTurn.5": {
-            "count": 25,
+            "count": 26,
             "undefined": 0,
             "min": 0.412955,
             "q1": 0.55575,
             "median": 0.752489,
-            "q3": 0.867641,
-            "max": 0.999771,
+            "q3": 0.904867,
+            "max": 0.999885,
             "values": [
                 0.412955,
                 0.412955,
@@ -17082,17 +17404,18 @@
                 0.95274,
                 0.996144,
                 0.999207,
-                0.999771
+                0.999771,
+                0.999885
             ]
         },
         "roleDensity.gear.byTurn.6": {
-            "count": 25,
+            "count": 26,
             "undefined": 0,
             "min": 0.452092,
             "q1": 0.600175,
             "median": 0.793741,
-            "q3": 0.898525,
-            "max": 0.999931,
+            "q3": 0.930236,
+            "max": 0.999969,
             "values": [
                 0.452092,
                 0.452092,
@@ -17118,17 +17441,18 @@
                 0.968494,
                 0.9982,
                 0.999709,
-                0.999931
+                0.999931,
+                0.999969
             ]
         },
         "roleDensity.gear.copies": {
-            "count": 25,
+            "count": 26,
             "undefined": 0,
             "min": 2,
             "q1": 3,
             "median": 5,
-            "q3": 7,
-            "max": 21,
+            "q3": 8,
+            "max": 22,
             "values": [
                 2,
                 2,
@@ -17154,7 +17478,8 @@
                 10,
                 16,
                 19,
-                21
+                21,
+                22
             ]
         },
         "roleDensity.signature.byTurn.1": {
@@ -17403,7 +17728,7 @@
             ]
         },
         "roleDensity.spell.byTurn.1": {
-            "count": 36,
+            "count": 37,
             "undefined": 0,
             "min": 0.436165,
             "q1": 0.829303,
@@ -17412,6 +17737,7 @@
             "max": 0.997765,
             "values": [
                 0.436165,
+                0.516713,
                 0.752489,
                 0.752489,
                 0.752489,
@@ -17450,7 +17776,7 @@
             ]
         },
         "roleDensity.spell.byTurn.2": {
-            "count": 36,
+            "count": 37,
             "undefined": 0,
             "min": 0.502498,
             "q1": 0.884528,
@@ -17459,6 +17785,7 @@
             "max": 0.999474,
             "values": [
                 0.502498,
+                0.587784,
                 0.818007,
                 0.818007,
                 0.818007,
@@ -17497,7 +17824,7 @@
             ]
         },
         "roleDensity.spell.byTurn.3": {
-            "count": 36,
+            "count": 37,
             "undefined": 0,
             "min": 0.562802,
             "q1": 0.923019,
@@ -17506,6 +17833,7 @@
             "max": 0.999888,
             "values": [
                 0.562802,
+                0.650241,
                 0.867641,
                 0.867641,
                 0.867641,
@@ -17544,7 +17872,7 @@
             ]
         },
         "roleDensity.spell.byTurn.4": {
-            "count": 36,
+            "count": 37,
             "undefined": 0,
             "min": 0.617451,
             "q1": 0.949481,
@@ -17553,6 +17881,7 @@
             "max": 0.999979,
             "values": [
                 0.617451,
+                0.704891,
                 0.904867,
                 0.904867,
                 0.904867,
@@ -17591,7 +17920,7 @@
             ]
         },
         "roleDensity.spell.byTurn.5": {
-            "count": 36,
+            "count": 37,
             "undefined": 0,
             "min": 0.666813,
             "q1": 0.967407,
@@ -17600,6 +17929,7 @@
             "max": 0.999997,
             "values": [
                 0.666813,
+                0.752489,
                 0.932486,
                 0.932486,
                 0.932486,
@@ -17638,7 +17968,7 @@
             ]
         },
         "roleDensity.spell.byTurn.6": {
-            "count": 36,
+            "count": 37,
             "undefined": 0,
             "min": 0.711238,
             "q1": 0.979358,
@@ -17647,6 +17977,7 @@
             "max": 1,
             "values": [
                 0.711238,
+                0.793741,
                 0.95274,
                 0.95274,
                 0.95274,
@@ -17685,7 +18016,7 @@
             ]
         },
         "roleDensity.spell.copies": {
-            "count": 36,
+            "count": 37,
             "undefined": 0,
             "min": 4,
             "q1": 11,
@@ -17694,6 +18025,7 @@
             "max": 26,
             "values": [
                 4,
+                5,
                 9,
                 9,
                 9,
@@ -17732,7 +18064,7 @@
             ]
         },
         "roleDensity.unit.byTurn.1": {
-            "count": 36,
+            "count": 37,
             "undefined": 0,
             "min": 0.128205,
             "q1": 0.954262,
@@ -17745,6 +18077,7 @@
                 0.704891,
                 0.704891,
                 0.752489,
+                0.926177,
                 0.926177,
                 0.941557,
                 0.954262,
@@ -17779,7 +18112,7 @@
             ]
         },
         "roleDensity.unit.byTurn.2": {
-            "count": 36,
+            "count": 37,
             "undefined": 0,
             "min": 0.153846,
             "q1": 0.977131,
@@ -17792,6 +18125,7 @@
                 0.774329,
                 0.774329,
                 0.818007,
+                0.958746,
                 0.958746,
                 0.96906,
                 0.977131,
@@ -17826,7 +18160,7 @@
             ]
         },
         "roleDensity.unit.byTurn.3": {
-            "count": 36,
+            "count": 37,
             "undefined": 0,
             "min": 0.179487,
             "q1": 0.988912,
@@ -17839,6 +18173,7 @@
                 0.829037,
                 0.829037,
                 0.867641,
+                0.977498,
                 0.977498,
                 0.984061,
                 0.988912,
@@ -17873,7 +18208,7 @@
             ]
         },
         "roleDensity.unit.byTurn.4": {
-            "count": 36,
+            "count": 37,
             "undefined": 0,
             "min": 0.205128,
             "q1": 0.994802,
@@ -17886,6 +18221,7 @@
                 0.871778,
                 0.871778,
                 0.904867,
+                0.988046,
                 0.988046,
                 0.99203,
                 0.994802,
@@ -17920,7 +18256,7 @@
             ]
         },
         "roleDensity.unit.byTurn.5": {
-            "count": 36,
+            "count": 37,
             "undefined": 0,
             "min": 0.230769,
             "q1": 0.997653,
@@ -17933,6 +18269,7 @@
                 0.904867,
                 0.904867,
                 0.932486,
+                0.99383,
                 0.99383,
                 0.996144,
                 0.997653,
@@ -17967,7 +18304,7 @@
             ]
         },
         "roleDensity.unit.byTurn.6": {
-            "count": 36,
+            "count": 37,
             "undefined": 0,
             "min": 0.25641,
             "q1": 0.998983,
@@ -17980,6 +18317,7 @@
                 0.930236,
                 0.930236,
                 0.95274,
+                0.996915,
                 0.996915,
                 0.9982,
                 0.998983,
@@ -18014,7 +18352,7 @@
             ]
         },
         "roleDensity.unit.copies": {
-            "count": 36,
+            "count": 37,
             "undefined": 0,
             "min": 1,
             "q1": 17,
@@ -18027,6 +18365,7 @@
                 8,
                 8,
                 9,
+                15,
                 15,
                 16,
                 17,
@@ -18625,13 +18964,13 @@
             ]
         },
         "runeConsistencyByTurn.calm.byTurn.1.atLeast.1": {
-            "count": 9,
+            "count": 10,
             "undefined": 0,
             "min": 0.772727,
             "q1": 0.772727,
             "median": 0.772727,
             "q3": 0.772727,
-            "max": 0.848485,
+            "max": 0.909091,
             "values": [
                 0.772727,
                 0.772727,
@@ -18641,25 +18980,27 @@
                 0.772727,
                 0.772727,
                 0.772727,
-                0.848485
+                0.848485,
+                0.909091
             ]
         },
         "runeConsistencyByTurn.calm.byTurn.1.atLeast.2": {
-            "count": 3,
+            "count": 4,
             "undefined": 0,
             "min": 0.227273,
             "q1": 0.227273,
             "median": 0.227273,
             "q3": 0.318182,
-            "max": 0.318182,
+            "max": 0.424242,
             "values": [
                 0.227273,
                 0.227273,
-                0.318182
+                0.318182,
+                0.424242
             ]
         },
         "runeConsistencyByTurn.calm.byTurn.1.channelled": {
-            "count": 9,
+            "count": 10,
             "undefined": 0,
             "min": 2,
             "q1": 2,
@@ -18675,17 +19016,18 @@
                 2,
                 2,
                 2,
+                2,
                 2
             ]
         },
         "runeConsistencyByTurn.calm.byTurn.2.atLeast.1": {
-            "count": 9,
+            "count": 10,
             "undefined": 0,
             "min": 0.969697,
             "q1": 0.969697,
             "median": 0.969697,
             "q3": 0.969697,
-            "max": 0.989899,
+            "max": 0.99798,
             "values": [
                 0.969697,
                 0.969697,
@@ -18695,25 +19037,27 @@
                 0.969697,
                 0.969697,
                 0.969697,
-                0.989899
+                0.989899,
+                0.99798
             ]
         },
         "runeConsistencyByTurn.calm.byTurn.2.atLeast.2": {
-            "count": 3,
+            "count": 4,
             "undefined": 0,
             "min": 0.727273,
             "q1": 0.727273,
             "median": 0.727273,
             "q3": 0.848485,
-            "max": 0.848485,
+            "max": 0.933333,
             "values": [
                 0.727273,
                 0.727273,
-                0.848485
+                0.848485,
+                0.933333
             ]
         },
         "runeConsistencyByTurn.calm.byTurn.2.channelled": {
-            "count": 9,
+            "count": 10,
             "undefined": 0,
             "min": 4,
             "q1": 4,
@@ -18729,11 +19073,12 @@
                 4,
                 4,
                 4,
+                4,
                 4
             ]
         },
         "runeConsistencyByTurn.calm.byTurn.3.atLeast.1": {
-            "count": 9,
+            "count": 10,
             "undefined": 0,
             "min": 0.998918,
             "q1": 0.998918,
@@ -18749,25 +19094,27 @@
                 0.998918,
                 0.998918,
                 0.998918,
+                1,
                 1
             ]
         },
         "runeConsistencyByTurn.calm.byTurn.3.atLeast.2": {
-            "count": 3,
+            "count": 4,
             "undefined": 0,
             "min": 0.959957,
             "q1": 0.959957,
             "median": 0.959957,
             "q3": 0.992424,
-            "max": 0.992424,
+            "max": 1,
             "values": [
                 0.959957,
                 0.959957,
-                0.992424
+                0.992424,
+                1
             ]
         },
         "runeConsistencyByTurn.calm.byTurn.3.channelled": {
-            "count": 9,
+            "count": 10,
             "undefined": 0,
             "min": 6,
             "q1": 6,
@@ -18783,11 +19130,12 @@
                 6,
                 6,
                 6,
+                6,
                 6
             ]
         },
         "runeConsistencyByTurn.calm.byTurn.4.atLeast.1": {
-            "count": 9,
+            "count": 10,
             "undefined": 0,
             "min": 1,
             "q1": 1,
@@ -18795,6 +19143,7 @@
             "q3": 1,
             "max": 1,
             "values": [
+                1,
                 1,
                 1,
                 1,
@@ -18807,7 +19156,7 @@
             ]
         },
         "runeConsistencyByTurn.calm.byTurn.4.atLeast.2": {
-            "count": 3,
+            "count": 4,
             "undefined": 0,
             "min": 1,
             "q1": 1,
@@ -18817,11 +19166,12 @@
             "values": [
                 1,
                 1,
+                1,
                 1
             ]
         },
         "runeConsistencyByTurn.calm.byTurn.4.channelled": {
-            "count": 9,
+            "count": 10,
             "undefined": 0,
             "min": 8,
             "q1": 8,
@@ -18837,11 +19187,12 @@
                 8,
                 8,
                 8,
+                8,
                 8
             ]
         },
         "runeConsistencyByTurn.calm.byTurn.5.atLeast.1": {
-            "count": 9,
+            "count": 10,
             "undefined": 0,
             "min": 1,
             "q1": 1,
@@ -18849,6 +19200,7 @@
             "q3": 1,
             "max": 1,
             "values": [
+                1,
                 1,
                 1,
                 1,
@@ -18861,7 +19213,7 @@
             ]
         },
         "runeConsistencyByTurn.calm.byTurn.5.atLeast.2": {
-            "count": 3,
+            "count": 4,
             "undefined": 0,
             "min": 1,
             "q1": 1,
@@ -18871,11 +19223,12 @@
             "values": [
                 1,
                 1,
+                1,
                 1
             ]
         },
         "runeConsistencyByTurn.calm.byTurn.5.channelled": {
-            "count": 9,
+            "count": 10,
             "undefined": 0,
             "min": 10,
             "q1": 10,
@@ -18891,11 +19244,12 @@
                 10,
                 10,
                 10,
+                10,
                 10
             ]
         },
         "runeConsistencyByTurn.calm.byTurn.6.atLeast.1": {
-            "count": 9,
+            "count": 10,
             "undefined": 0,
             "min": 1,
             "q1": 1,
@@ -18903,6 +19257,7 @@
             "q3": 1,
             "max": 1,
             "values": [
+                1,
                 1,
                 1,
                 1,
@@ -18915,7 +19270,7 @@
             ]
         },
         "runeConsistencyByTurn.calm.byTurn.6.atLeast.2": {
-            "count": 3,
+            "count": 4,
             "undefined": 0,
             "min": 1,
             "q1": 1,
@@ -18925,11 +19280,12 @@
             "values": [
                 1,
                 1,
+                1,
                 1
             ]
         },
         "runeConsistencyByTurn.calm.byTurn.6.channelled": {
-            "count": 9,
+            "count": 10,
             "undefined": 0,
             "min": 12,
             "q1": 12,
@@ -18945,11 +19301,12 @@
                 12,
                 12,
                 12,
+                12,
                 12
             ]
         },
         "runeConsistencyByTurn.calm.maxDemand": {
-            "count": 9,
+            "count": 10,
             "undefined": 0,
             "min": 1,
             "q1": 1,
@@ -18965,17 +19322,18 @@
                 1,
                 2,
                 2,
+                2,
                 2
             ]
         },
         "runeConsistencyByTurn.calm.runes": {
-            "count": 9,
+            "count": 10,
             "undefined": 0,
             "min": 6,
             "q1": 6,
             "median": 6,
             "q3": 6,
-            "max": 7,
+            "max": 8,
             "values": [
                 6,
                 6,
@@ -18985,7 +19343,8 @@
                 6,
                 6,
                 6,
-                7
+                7,
+                8
             ]
         },
         "runeConsistencyByTurn.chaos.byTurn.1.atLeast.1": {
@@ -19945,14 +20304,15 @@
             ]
         },
         "runeConsistencyByTurn.mind.byTurn.1.atLeast.1": {
-            "count": 12,
+            "count": 13,
             "undefined": 0,
-            "min": 0.681818,
+            "min": 0.575758,
             "q1": 0.681818,
             "median": 0.772727,
             "q3": 0.772727,
             "max": 0.909091,
             "values": [
+                0.575758,
                 0.681818,
                 0.681818,
                 0.681818,
@@ -20017,7 +20377,7 @@
             ]
         },
         "runeConsistencyByTurn.mind.byTurn.1.channelled": {
-            "count": 12,
+            "count": 13,
             "undefined": 0,
             "min": 2,
             "q1": 2,
@@ -20036,18 +20396,20 @@
                 2,
                 2,
                 2,
+                2,
                 2
             ]
         },
         "runeConsistencyByTurn.mind.byTurn.2.atLeast.1": {
-            "count": 12,
+            "count": 13,
             "undefined": 0,
-            "min": 0.929293,
+            "min": 0.858586,
             "q1": 0.929293,
             "median": 0.969697,
             "q3": 0.969697,
             "max": 0.99798,
             "values": [
+                0.858586,
                 0.929293,
                 0.929293,
                 0.929293,
@@ -20112,7 +20474,7 @@
             ]
         },
         "runeConsistencyByTurn.mind.byTurn.2.channelled": {
-            "count": 12,
+            "count": 13,
             "undefined": 0,
             "min": 4,
             "q1": 4,
@@ -20131,18 +20493,20 @@
                 4,
                 4,
                 4,
+                4,
                 4
             ]
         },
         "runeConsistencyByTurn.mind.byTurn.3.atLeast.1": {
-            "count": 12,
+            "count": 13,
             "undefined": 0,
-            "min": 0.992424,
+            "min": 0.969697,
             "q1": 0.992424,
             "median": 0.998918,
             "q3": 0.998918,
             "max": 1,
             "values": [
+                0.969697,
                 0.992424,
                 0.992424,
                 0.992424,
@@ -20207,7 +20571,7 @@
             ]
         },
         "runeConsistencyByTurn.mind.byTurn.3.channelled": {
-            "count": 12,
+            "count": 13,
             "undefined": 0,
             "min": 6,
             "q1": 6,
@@ -20226,18 +20590,20 @@
                 6,
                 6,
                 6,
+                6,
                 6
             ]
         },
         "runeConsistencyByTurn.mind.byTurn.4.atLeast.1": {
-            "count": 12,
+            "count": 13,
             "undefined": 0,
-            "min": 1,
+            "min": 0.99798,
             "q1": 1,
             "median": 1,
             "q3": 1,
             "max": 1,
             "values": [
+                0.99798,
                 1,
                 1,
                 1,
@@ -20302,7 +20668,7 @@
             ]
         },
         "runeConsistencyByTurn.mind.byTurn.4.channelled": {
-            "count": 12,
+            "count": 13,
             "undefined": 0,
             "min": 8,
             "q1": 8,
@@ -20321,11 +20687,12 @@
                 8,
                 8,
                 8,
+                8,
                 8
             ]
         },
         "runeConsistencyByTurn.mind.byTurn.5.atLeast.1": {
-            "count": 12,
+            "count": 13,
             "undefined": 0,
             "min": 1,
             "q1": 1,
@@ -20333,6 +20700,7 @@
             "q3": 1,
             "max": 1,
             "values": [
+                1,
                 1,
                 1,
                 1,
@@ -20397,7 +20765,7 @@
             ]
         },
         "runeConsistencyByTurn.mind.byTurn.5.channelled": {
-            "count": 12,
+            "count": 13,
             "undefined": 0,
             "min": 10,
             "q1": 10,
@@ -20416,11 +20784,12 @@
                 10,
                 10,
                 10,
+                10,
                 10
             ]
         },
         "runeConsistencyByTurn.mind.byTurn.6.atLeast.1": {
-            "count": 12,
+            "count": 13,
             "undefined": 0,
             "min": 1,
             "q1": 1,
@@ -20428,6 +20797,7 @@
             "q3": 1,
             "max": 1,
             "values": [
+                1,
                 1,
                 1,
                 1,
@@ -20492,7 +20862,7 @@
             ]
         },
         "runeConsistencyByTurn.mind.byTurn.6.channelled": {
-            "count": 12,
+            "count": 13,
             "undefined": 0,
             "min": 12,
             "q1": 12,
@@ -20511,11 +20881,12 @@
                 12,
                 12,
                 12,
+                12,
                 12
             ]
         },
         "runeConsistencyByTurn.mind.maxDemand": {
-            "count": 12,
+            "count": 13,
             "undefined": 0,
             "min": 1,
             "q1": 1,
@@ -20523,6 +20894,7 @@
             "q3": 3,
             "max": 4,
             "values": [
+                1,
                 1,
                 1,
                 1,
@@ -20538,14 +20910,15 @@
             ]
         },
         "runeConsistencyByTurn.mind.runes": {
-            "count": 12,
+            "count": 13,
             "undefined": 0,
-            "min": 5,
+            "min": 4,
             "q1": 5,
             "median": 6,
             "q3": 6,
             "max": 8,
             "values": [
+                4,
                 5,
                 5,
                 5,
@@ -21109,7 +21482,7 @@
             ]
         },
         "runeEconomy.beyondRuneDeck": {
-            "count": 36,
+            "count": 37,
             "undefined": 0,
             "min": 0,
             "q1": 0,
@@ -21152,11 +21525,12 @@
                 0,
                 0,
                 0,
+                0,
                 0
             ]
         },
         "runeEconomy.byTurn.1.reachableCost": {
-            "count": 36,
+            "count": 37,
             "undefined": 0,
             "min": 2,
             "q1": 2,
@@ -21164,6 +21538,7 @@
             "q3": 2,
             "max": 2,
             "values": [
+                2,
                 2,
                 2,
                 2,
@@ -21203,7 +21578,7 @@
             ]
         },
         "runeEconomy.byTurn.1.runesInPlay": {
-            "count": 36,
+            "count": 37,
             "undefined": 0,
             "min": 2,
             "q1": 2,
@@ -21246,18 +21621,20 @@
                 2,
                 2,
                 2,
+                2,
                 2
             ]
         },
         "runeEconomy.byTurn.1.strandedCopies": {
-            "count": 36,
+            "count": 37,
             "undefined": 0,
-            "min": 1.410256,
+            "min": 1.282051,
             "q1": 2.179487,
             "median": 2.564103,
             "q3": 3.076923,
             "max": 4.230769,
             "values": [
+                1.282051,
                 1.410256,
                 1.666667,
                 1.923077,
@@ -21297,14 +21674,15 @@
             ]
         },
         "runeEconomy.byTurn.1.strandedShare": {
-            "count": 36,
+            "count": 37,
             "undefined": 0,
-            "min": 0.282051,
+            "min": 0.25641,
             "q1": 0.435897,
             "median": 0.512821,
             "q3": 0.615385,
             "max": 0.846154,
             "values": [
+                0.25641,
                 0.282051,
                 0.333333,
                 0.384615,
@@ -21344,7 +21722,7 @@
             ]
         },
         "runeEconomy.byTurn.2.reachableCost": {
-            "count": 36,
+            "count": 37,
             "undefined": 0,
             "min": 3,
             "q1": 4,
@@ -21387,11 +21765,12 @@
                 4,
                 4,
                 4,
+                4,
                 4
             ]
         },
         "runeEconomy.byTurn.2.runesInPlay": {
-            "count": 36,
+            "count": 37,
             "undefined": 0,
             "min": 4,
             "q1": 4,
@@ -21434,11 +21813,12 @@
                 4,
                 4,
                 4,
+                4,
                 4
             ]
         },
         "runeEconomy.byTurn.2.strandedCopies": {
-            "count": 36,
+            "count": 37,
             "undefined": 0,
             "min": 0,
             "q1": 0.615385,
@@ -21446,6 +21826,7 @@
             "q3": 1.692308,
             "max": 2.923077,
             "values": [
+                0,
                 0,
                 0.307692,
                 0.307692,
@@ -21485,7 +21866,7 @@
             ]
         },
         "runeEconomy.byTurn.2.strandedShare": {
-            "count": 36,
+            "count": 37,
             "undefined": 0,
             "min": 0,
             "q1": 0.102564,
@@ -21493,6 +21874,7 @@
             "q3": 0.282051,
             "max": 0.487179,
             "values": [
+                0,
                 0,
                 0.051282,
                 0.051282,
@@ -21532,7 +21914,7 @@
             ]
         },
         "runeEconomy.byTurn.3.reachableCost": {
-            "count": 36,
+            "count": 37,
             "undefined": 0,
             "min": 3,
             "q1": 5,
@@ -21541,6 +21923,7 @@
             "max": 6,
             "values": [
                 3,
+                4,
                 4,
                 4,
                 5,
@@ -21579,7 +21962,7 @@
             ]
         },
         "runeEconomy.byTurn.3.runesInPlay": {
-            "count": 36,
+            "count": 37,
             "undefined": 0,
             "min": 6,
             "q1": 6,
@@ -21622,11 +22005,12 @@
                 6,
                 6,
                 6,
+                6,
                 6
             ]
         },
         "runeEconomy.byTurn.3.strandedCopies": {
-            "count": 36,
+            "count": 37,
             "undefined": 0,
             "min": 0,
             "q1": 0,
@@ -21634,6 +22018,7 @@
             "q3": 0.538462,
             "max": 1.974359,
             "values": [
+                0,
                 0,
                 0,
                 0,
@@ -21673,7 +22058,7 @@
             ]
         },
         "runeEconomy.byTurn.3.strandedShare": {
-            "count": 36,
+            "count": 37,
             "undefined": 0,
             "min": 0,
             "q1": 0,
@@ -21681,6 +22066,7 @@
             "q3": 0.076923,
             "max": 0.282051,
             "values": [
+                0,
                 0,
                 0,
                 0,
@@ -21720,7 +22106,7 @@
             ]
         },
         "runeEconomy.byTurn.4.reachableCost": {
-            "count": 36,
+            "count": 37,
             "undefined": 0,
             "min": 3,
             "q1": 6,
@@ -21729,6 +22115,7 @@
             "max": 8,
             "values": [
                 3,
+                4,
                 4,
                 5,
                 5,
@@ -21767,7 +22154,7 @@
             ]
         },
         "runeEconomy.byTurn.4.runesInPlay": {
-            "count": 36,
+            "count": 37,
             "undefined": 0,
             "min": 8,
             "q1": 8,
@@ -21810,11 +22197,12 @@
                 8,
                 8,
                 8,
+                8,
                 8
             ]
         },
         "runeEconomy.byTurn.4.strandedCopies": {
-            "count": 36,
+            "count": 37,
             "undefined": 0,
             "min": 0,
             "q1": 0,
@@ -21822,6 +22210,7 @@
             "q3": 0.410256,
             "max": 1.641026,
             "values": [
+                0,
                 0,
                 0,
                 0,
@@ -21861,7 +22250,7 @@
             ]
         },
         "runeEconomy.byTurn.4.strandedShare": {
-            "count": 36,
+            "count": 37,
             "undefined": 0,
             "min": 0,
             "q1": 0,
@@ -21869,6 +22258,7 @@
             "q3": 0.051282,
             "max": 0.205128,
             "values": [
+                0,
                 0,
                 0,
                 0,
@@ -21908,7 +22298,7 @@
             ]
         },
         "runeEconomy.byTurn.5.reachableCost": {
-            "count": 36,
+            "count": 37,
             "undefined": 0,
             "min": 3,
             "q1": 6,
@@ -21917,6 +22307,7 @@
             "max": 10,
             "values": [
                 3,
+                4,
                 5,
                 5,
                 5,
@@ -21955,7 +22346,7 @@
             ]
         },
         "runeEconomy.byTurn.5.runesInPlay": {
-            "count": 36,
+            "count": 37,
             "undefined": 0,
             "min": 10,
             "q1": 10,
@@ -21998,11 +22389,12 @@
                 10,
                 10,
                 10,
+                10,
                 10
             ]
         },
         "runeEconomy.byTurn.5.strandedCopies": {
-            "count": 36,
+            "count": 37,
             "undefined": 0,
             "min": 0,
             "q1": 0,
@@ -22043,13 +22435,14 @@
                 0,
                 0,
                 0,
+                0,
                 0.461538,
                 0.692308,
                 0.692308
             ]
         },
         "runeEconomy.byTurn.5.strandedShare": {
-            "count": 36,
+            "count": 37,
             "undefined": 0,
             "min": 0,
             "q1": 0,
@@ -22090,13 +22483,14 @@
                 0,
                 0,
                 0,
+                0,
                 0.051282,
                 0.076923,
                 0.076923
             ]
         },
         "runeEconomy.byTurn.6.reachableCost": {
-            "count": 36,
+            "count": 37,
             "undefined": 0,
             "min": 3,
             "q1": 6,
@@ -22105,6 +22499,7 @@
             "max": 12,
             "values": [
                 3,
+                4,
                 5,
                 5,
                 5,
@@ -22143,7 +22538,7 @@
             ]
         },
         "runeEconomy.byTurn.6.runesInPlay": {
-            "count": 36,
+            "count": 37,
             "undefined": 0,
             "min": 12,
             "q1": 12,
@@ -22186,11 +22581,12 @@
                 12,
                 12,
                 12,
+                12,
                 12
             ]
         },
         "runeEconomy.byTurn.6.strandedCopies": {
-            "count": 36,
+            "count": 37,
             "undefined": 0,
             "min": 0,
             "q1": 0,
@@ -22198,6 +22594,7 @@
             "q3": 0,
             "max": 0,
             "values": [
+                0,
                 0,
                 0,
                 0,
@@ -22237,7 +22634,7 @@
             ]
         },
         "runeEconomy.byTurn.6.strandedShare": {
-            "count": 36,
+            "count": 37,
             "undefined": 0,
             "min": 0,
             "q1": 0,
@@ -22280,11 +22677,12 @@
                 0,
                 0,
                 0,
+                0,
                 0
             ]
         },
         "runeEconomy.curveClearedTurn": {
-            "count": 36,
+            "count": 37,
             "undefined": 0,
             "min": 2,
             "q1": 3,
@@ -22292,6 +22690,7 @@
             "q3": 5,
             "max": 6,
             "values": [
+                2,
                 2,
                 3,
                 3,
@@ -22331,7 +22730,7 @@
             ]
         },
         "runeEconomy.maxCost": {
-            "count": 36,
+            "count": 37,
             "undefined": 0,
             "min": 3,
             "q1": 6,
@@ -22340,6 +22739,7 @@
             "max": 12,
             "values": [
                 3,
+                4,
                 5,
                 5,
                 5,
@@ -22378,7 +22778,7 @@
             ]
         },
         "runePotential.astCoverage.cards": {
-            "count": 36,
+            "count": 37,
             "undefined": 0,
             "min": 12,
             "q1": 17,
@@ -22401,6 +22801,7 @@
                 18,
                 18,
                 18,
+                19,
                 19,
                 19,
                 19,
@@ -22425,7 +22826,7 @@
             ]
         },
         "runePotential.astCoverage.withAst": {
-            "count": 36,
+            "count": 37,
             "undefined": 0,
             "min": 12,
             "q1": 17,
@@ -22448,6 +22849,7 @@
                 18,
                 18,
                 18,
+                19,
                 19,
                 19,
                 19,
@@ -22499,15 +22901,16 @@
             ]
         },
         "runePotential.byDomain.calm": {
-            "count": 2,
+            "count": 3,
             "undefined": 0,
             "min": 2,
             "q1": 2,
-            "median": 2,
+            "median": 3,
             "q3": 3,
             "max": 3,
             "values": [
                 2,
+                3,
                 3
             ]
         },
@@ -22552,7 +22955,7 @@
             ]
         },
         "runePotential.conditionalCards": {
-            "count": 36,
+            "count": 37,
             "undefined": 0,
             "min": 0,
             "q1": 0,
@@ -22595,11 +22998,12 @@
                 0,
                 0,
                 0,
+                0,
                 1
             ]
         },
         "runePotential.guaranteedPerTurn": {
-            "count": 36,
+            "count": 37,
             "undefined": 0,
             "min": 0,
             "q1": 0,
@@ -22607,6 +23011,7 @@
             "q3": 0,
             "max": 0,
             "values": [
+                0,
                 0,
                 0,
                 0,
@@ -22646,7 +23051,7 @@
             ]
         },
         "runePotential.oneShotTotal": {
-            "count": 36,
+            "count": 37,
             "undefined": 0,
             "min": 0,
             "q1": 0,
@@ -22689,16 +23094,17 @@
                 0,
                 0,
                 0,
+                0,
                 0
             ]
         },
         "runePotential.perTurnCeiling": {
-            "count": 36,
+            "count": 37,
             "undefined": 0,
             "min": 0,
             "q1": 0,
             "median": 0,
-            "q3": 0,
+            "q3": 2,
             "max": 11,
             "values": [
                 0,
@@ -22734,13 +23140,14 @@
                 3,
                 3,
                 3,
+                3,
                 6,
                 8,
                 11
             ]
         },
         "runePotential.restrictedPerTurn": {
-            "count": 36,
+            "count": 37,
             "undefined": 0,
             "min": 0,
             "q1": 0,
@@ -22779,6 +23186,7 @@
                 1,
                 1,
                 1,
+                1,
                 2,
                 2,
                 2,
@@ -22787,7 +23195,7 @@
             ]
         },
         "screwRisk.1.cardsSeen": {
-            "count": 36,
+            "count": 37,
             "undefined": 0,
             "min": 5,
             "q1": 5,
@@ -22830,11 +23238,12 @@
                 5,
                 5,
                 5,
+                5,
                 5
             ]
         },
         "screwRisk.1.championProbability": {
-            "count": 36,
+            "count": 37,
             "undefined": 0,
             "min": 0,
             "q1": 0,
@@ -22877,17 +23286,18 @@
                 0,
                 0,
                 0,
+                0,
                 0.681818
             ]
         },
         "screwRisk.1.playableCopies": {
-            "count": 36,
+            "count": 37,
             "undefined": 0,
             "min": 6,
-            "q1": 14.545455,
-            "median": 17.272727,
-            "q3": 19.848485,
-            "max": 26.636364,
+            "q1": 14.772727,
+            "median": 17.318182,
+            "q3": 20.212121,
+            "max": 26.727273,
             "values": [
                 6,
                 9,
@@ -22924,11 +23334,12 @@
                 23.69697,
                 24,
                 24.727273,
-                26.636364
+                26.636364,
+                26.727273
             ]
         },
         "screwRisk.1.probability": {
-            "count": 36,
+            "count": 37,
             "undefined": 0,
             "min": 0.002018,
             "q1": 0.021216,
@@ -22937,6 +23348,7 @@
             "max": 0.412216,
             "values": [
                 0.002018,
+                0.004374,
                 0.004506,
                 0.005216,
                 0.006054,
@@ -22975,7 +23387,7 @@
             ]
         },
         "screwRisk.1.probabilityWithChampion": {
-            "count": 36,
+            "count": 37,
             "undefined": 0,
             "min": 0.002018,
             "q1": 0.021216,
@@ -22984,6 +23396,7 @@
             "max": 0.412216,
             "values": [
                 0.002018,
+                0.004374,
                 0.004506,
                 0.005216,
                 0.006054,
@@ -23022,7 +23435,7 @@
             ]
         },
         "screwRisk.1.resources": {
-            "count": 36,
+            "count": 37,
             "undefined": 0,
             "min": 2,
             "q1": 2,
@@ -23065,11 +23478,12 @@
                 2,
                 2,
                 2,
+                2,
                 2
             ]
         },
         "screwRisk.2.cardsSeen": {
-            "count": 36,
+            "count": 37,
             "undefined": 0,
             "min": 6,
             "q1": 6,
@@ -23112,11 +23526,12 @@
                 6,
                 6,
                 6,
+                6,
                 6
             ]
         },
         "screwRisk.2.championProbability": {
-            "count": 36,
+            "count": 37,
             "undefined": 0,
             "min": 0,
             "q1": 0,
@@ -23124,6 +23539,7 @@
             "q3": 1,
             "max": 1,
             "values": [
+                0,
                 0,
                 0,
                 0,
@@ -23163,12 +23579,12 @@
             ]
         },
         "screwRisk.2.playableCopies": {
-            "count": 36,
+            "count": 37,
             "undefined": 0,
             "min": 19.828283,
-            "q1": 27.242424,
-            "median": 31.636364,
-            "q3": 34.30303,
+            "q1": 27.89899,
+            "median": 31.848485,
+            "q3": 34.464646,
             "max": 38.787879,
             "values": [
                 19.828283,
@@ -23206,11 +23622,12 @@
                 35.515152,
                 35.747475,
                 36.414141,
+                38.068687,
                 38.787879
             ]
         },
         "screwRisk.2.probability": {
-            "count": 36,
+            "count": 37,
             "undefined": 0,
             "min": 0,
             "q1": 4.0e-6,
@@ -23224,6 +23641,7 @@
                 0,
                 1.0e-6,
                 1.0e-6,
+                3.0e-6,
                 3.0e-6,
                 3.0e-6,
                 4.0e-6,
@@ -23257,7 +23675,7 @@
             ]
         },
         "screwRisk.2.probabilityWithChampion": {
-            "count": 36,
+            "count": 37,
             "undefined": 0,
             "min": 0,
             "q1": 0,
@@ -23281,6 +23699,7 @@
                 0,
                 0,
                 1.0e-6,
+                3.0e-6,
                 4.0e-6,
                 5.0e-6,
                 5.0e-6,
@@ -23304,7 +23723,7 @@
             ]
         },
         "screwRisk.2.resources": {
-            "count": 36,
+            "count": 37,
             "undefined": 0,
             "min": 4,
             "q1": 4,
@@ -23347,11 +23766,12 @@
                 4,
                 4,
                 4,
+                4,
                 4
             ]
         },
         "screwRisk.3.cardsSeen": {
-            "count": 36,
+            "count": 37,
             "undefined": 0,
             "min": 7,
             "q1": 7,
@@ -23394,11 +23814,12 @@
                 7,
                 7,
                 7,
+                7,
                 7
             ]
         },
         "screwRisk.3.championProbability": {
-            "count": 36,
+            "count": 37,
             "undefined": 0,
             "min": 0,
             "q1": 0.998918,
@@ -23441,16 +23862,17 @@
                 1,
                 1,
                 1,
+                1,
                 1
             ]
         },
         "screwRisk.3.playableCopies": {
-            "count": 36,
+            "count": 37,
             "undefined": 0,
             "min": 27.939394,
-            "q1": 34.993506,
-            "median": 36.949134,
-            "q3": 38.785714,
+            "q1": 35.69697,
+            "median": 36.962121,
+            "q3": 38.848485,
             "max": 38.993506,
             "values": [
                 27.939394,
@@ -23480,6 +23902,7 @@
                 37.991342,
                 38.70671,
                 38.785714,
+                38.848485,
                 38.94697,
                 38.954545,
                 38.977273,
@@ -23492,7 +23915,7 @@
             ]
         },
         "screwRisk.3.probability": {
-            "count": 36,
+            "count": 37,
             "undefined": 0,
             "min": 0,
             "q1": 0,
@@ -23500,6 +23923,7 @@
             "q3": 0,
             "max": 3.2e-5,
             "values": [
+                0,
                 0,
                 0,
                 0,
@@ -23539,7 +23963,7 @@
             ]
         },
         "screwRisk.3.probabilityWithChampion": {
-            "count": 36,
+            "count": 37,
             "undefined": 0,
             "min": 0,
             "q1": 0,
@@ -23581,12 +24005,13 @@
                 0,
                 0,
                 0,
+                0,
                 8.0e-6,
                 2.2e-5
             ]
         },
         "screwRisk.3.resources": {
-            "count": 36,
+            "count": 37,
             "undefined": 0,
             "min": 6,
             "q1": 6,
@@ -23629,11 +24054,12 @@
                 6,
                 6,
                 6,
+                6,
                 6
             ]
         },
         "screwRisk.4.cardsSeen": {
-            "count": 36,
+            "count": 37,
             "undefined": 0,
             "min": 8,
             "q1": 8,
@@ -23676,11 +24102,12 @@
                 8,
                 8,
                 8,
+                8,
                 8
             ]
         },
         "screwRisk.4.championProbability": {
-            "count": 36,
+            "count": 37,
             "undefined": 0,
             "min": 0,
             "q1": 1,
@@ -23723,15 +24150,16 @@
                 1,
                 1,
                 1,
+                1,
                 1
             ]
         },
         "screwRisk.4.playableCopies": {
-            "count": 36,
+            "count": 37,
             "undefined": 0,
             "min": 30.969697,
-            "q1": 36,
-            "median": 38.969697,
+            "q1": 36.939394,
+            "median": 38.987879,
             "q3": 39,
             "max": 39,
             "values": [
@@ -23754,6 +24182,7 @@
                 38.686869,
                 38.969697,
                 38.987879,
+                38.989899,
                 39,
                 39,
                 39,
@@ -23774,7 +24203,7 @@
             ]
         },
         "screwRisk.4.probability": {
-            "count": 36,
+            "count": 37,
             "undefined": 0,
             "min": 0,
             "q1": 0,
@@ -23782,6 +24211,7 @@
             "q3": 0,
             "max": 0,
             "values": [
+                0,
                 0,
                 0,
                 0,
@@ -23821,7 +24251,7 @@
             ]
         },
         "screwRisk.4.probabilityWithChampion": {
-            "count": 36,
+            "count": 37,
             "undefined": 0,
             "min": 0,
             "q1": 0,
@@ -23864,11 +24294,12 @@
                 0,
                 0,
                 0,
+                0,
                 0
             ]
         },
         "screwRisk.4.resources": {
-            "count": 36,
+            "count": 37,
             "undefined": 0,
             "min": 8,
             "q1": 8,
@@ -23911,11 +24342,12 @@
                 8,
                 8,
                 8,
+                8,
                 8
             ]
         },
         "screwRisk.5.cardsSeen": {
-            "count": 36,
+            "count": 37,
             "undefined": 0,
             "min": 9,
             "q1": 9,
@@ -23958,11 +24390,12 @@
                 9,
                 9,
                 9,
+                9,
                 9
             ]
         },
         "screwRisk.5.championProbability": {
-            "count": 36,
+            "count": 37,
             "undefined": 0,
             "min": 0,
             "q1": 1,
@@ -24005,11 +24438,12 @@
                 1,
                 1,
                 1,
+                1,
                 1
             ]
         },
         "screwRisk.5.playableCopies": {
-            "count": 36,
+            "count": 37,
             "undefined": 0,
             "min": 36,
             "q1": 39,
@@ -24052,11 +24486,12 @@
                 39,
                 39,
                 39,
+                39,
                 39
             ]
         },
         "screwRisk.5.probability": {
-            "count": 36,
+            "count": 37,
             "undefined": 0,
             "min": 0,
             "q1": 0,
@@ -24064,6 +24499,7 @@
             "q3": 0,
             "max": 0,
             "values": [
+                0,
                 0,
                 0,
                 0,
@@ -24103,7 +24539,7 @@
             ]
         },
         "screwRisk.5.probabilityWithChampion": {
-            "count": 36,
+            "count": 37,
             "undefined": 0,
             "min": 0,
             "q1": 0,
@@ -24146,11 +24582,12 @@
                 0,
                 0,
                 0,
+                0,
                 0
             ]
         },
         "screwRisk.5.resources": {
-            "count": 36,
+            "count": 37,
             "undefined": 0,
             "min": 10,
             "q1": 10,
@@ -24158,6 +24595,7 @@
             "q3": 10,
             "max": 10,
             "values": [
+                10,
                 10,
                 10,
                 10,
@@ -24197,7 +24635,7 @@
             ]
         },
         "screwRisk.6.cardsSeen": {
-            "count": 36,
+            "count": 37,
             "undefined": 0,
             "min": 10,
             "q1": 10,
@@ -24240,11 +24678,12 @@
                 10,
                 10,
                 10,
+                10,
                 10
             ]
         },
         "screwRisk.6.championProbability": {
-            "count": 36,
+            "count": 37,
             "undefined": 0,
             "min": 0,
             "q1": 1,
@@ -24287,11 +24726,12 @@
                 1,
                 1,
                 1,
+                1,
                 1
             ]
         },
         "screwRisk.6.playableCopies": {
-            "count": 36,
+            "count": 37,
             "undefined": 0,
             "min": 36,
             "q1": 39,
@@ -24334,11 +24774,12 @@
                 39,
                 39,
                 39,
+                39,
                 39
             ]
         },
         "screwRisk.6.probability": {
-            "count": 36,
+            "count": 37,
             "undefined": 0,
             "min": 0,
             "q1": 0,
@@ -24346,6 +24787,7 @@
             "q3": 0,
             "max": 0,
             "values": [
+                0,
                 0,
                 0,
                 0,
@@ -24385,7 +24827,7 @@
             ]
         },
         "screwRisk.6.probabilityWithChampion": {
-            "count": 36,
+            "count": 37,
             "undefined": 0,
             "min": 0,
             "q1": 0,
@@ -24428,11 +24870,12 @@
                 0,
                 0,
                 0,
+                0,
                 0
             ]
         },
         "screwRisk.6.resources": {
-            "count": 36,
+            "count": 37,
             "undefined": 0,
             "min": 12,
             "q1": 12,
@@ -24475,11 +24918,12 @@
                 12,
                 12,
                 12,
+                12,
                 12
             ]
         },
         "tokenPressure.alwaysAvailableTokenCards": {
-            "count": 36,
+            "count": 37,
             "undefined": 0,
             "min": 0,
             "q1": 0,
@@ -24487,6 +24931,7 @@
             "q3": 0,
             "max": 2,
             "values": [
+                0,
                 0,
                 0,
                 0,
@@ -24526,7 +24971,7 @@
             ]
         },
         "tokenPressure.bodiedTokens": {
-            "count": 36,
+            "count": 37,
             "undefined": 0,
             "min": 0,
             "q1": 0,
@@ -24551,6 +24996,7 @@
                 2,
                 2,
                 2,
+                3,
                 3,
                 4,
                 4,
@@ -24607,7 +25053,7 @@
             ]
         },
         "tokenPressure.byMight.3": {
-            "count": 10,
+            "count": 11,
             "undefined": 0,
             "min": 2,
             "q1": 2,
@@ -24619,6 +25065,7 @@
                 2,
                 2,
                 3,
+                3,
                 4,
                 6,
                 6,
@@ -24628,11 +25075,11 @@
             ]
         },
         "tokenPressure.conditionalTokens": {
-            "count": 36,
+            "count": 37,
             "undefined": 0,
             "min": 0,
             "q1": 0,
-            "median": 2,
+            "median": 3,
             "q3": 4,
             "max": 9,
             "values": [
@@ -24661,6 +25108,7 @@
                 3,
                 3,
                 3,
+                3,
                 4,
                 4,
                 5,
@@ -24675,7 +25123,7 @@
             ]
         },
         "tokenPressure.entersReadyTokens": {
-            "count": 36,
+            "count": 37,
             "undefined": 0,
             "min": 0,
             "q1": 0,
@@ -24715,6 +25163,7 @@
                 2,
                 2,
                 3,
+                3,
                 4,
                 4,
                 5,
@@ -24722,7 +25171,7 @@
             ]
         },
         "tokenPressure.guaranteedTokens": {
-            "count": 36,
+            "count": 37,
             "undefined": 0,
             "min": 0,
             "q1": 0,
@@ -24730,6 +25179,7 @@
             "q3": 3,
             "max": 12,
             "values": [
+                0,
                 0,
                 0,
                 0,
@@ -24769,12 +25219,12 @@
             ]
         },
         "tokenPressure.mightUplift": {
-            "count": 36,
+            "count": 37,
             "undefined": 0,
             "min": 0,
             "q1": 0,
-            "median": 0.047619,
-            "q3": 0.1875,
+            "median": 0.063492,
+            "q3": 0.225,
             "max": 2.4,
             "values": [
                 0,
@@ -24808,6 +25258,7 @@
                 0.236842,
                 0.272727,
                 0.28125,
+                0.310345,
                 0.36,
                 0.385714,
                 0.5,
@@ -24816,7 +25267,7 @@
             ]
         },
         "tokenPressure.printedMight": {
-            "count": 36,
+            "count": 37,
             "undefined": 0,
             "min": 5,
             "q1": 51,
@@ -24826,6 +25277,7 @@
             "values": [
                 5,
                 23,
+                29,
                 30,
                 38,
                 40,
@@ -24863,7 +25315,7 @@
             ]
         },
         "tokenPressure.scaledTokens": {
-            "count": 36,
+            "count": 37,
             "undefined": 0,
             "min": 0,
             "q1": 0,
@@ -24871,6 +25323,7 @@
             "q3": 0,
             "max": 3,
             "values": [
+                0,
                 0,
                 0,
                 0,
@@ -24910,7 +25363,7 @@
             ]
         },
         "tokenPressure.tokenCards": {
-            "count": 36,
+            "count": 37,
             "undefined": 0,
             "min": 0,
             "q1": 0,
@@ -24930,6 +25383,7 @@
                 0,
                 0,
                 0,
+                1,
                 1,
                 1,
                 1,
@@ -24957,7 +25411,7 @@
             ]
         },
         "tokenPressure.tokenCopies": {
-            "count": 36,
+            "count": 37,
             "undefined": 0,
             "min": 0,
             "q1": 0,
@@ -24979,6 +25433,7 @@
                 0,
                 2,
                 2,
+                3,
                 3,
                 3,
                 4,
@@ -25004,7 +25459,7 @@
             ]
         },
         "tokenPressure.tokenMight": {
-            "count": 36,
+            "count": 37,
             "undefined": 0,
             "min": 0,
             "q1": 0,
@@ -25035,6 +25490,7 @@
                 4,
                 6,
                 6,
+                9,
                 9,
                 9,
                 9,

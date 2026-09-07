@@ -15,8 +15,8 @@
         }
     ],
     "derivedFrom": {
-        "derivedAt": "2026-08-15",
-        "contentFingerprint": "sha256:1bb08178c708ead9cdcb8b1def123e8c79a750d0fe766c33912dd74e56768291",
+        "derivedAt": "2026-09-07",
+        "contentFingerprint": "sha256:ca87f137e39aed561e46507ee2047756df0b03edba46295a87b98beb61e75965",
         "deriver": "riftbound:playbook:derive",
         "list": {
             "slug": "jayce_aurora_blue_1",
@@ -50,8 +50,8 @@
                     "level": "practical",
                     "pairs": {
                         "nominal": 0,
-                        "indeterminate": 3,
-                        "practical": 6
+                        "indeterminate": 0,
+                        "practical": 9
                     }
                 },
                 "contestedBy": 1,
