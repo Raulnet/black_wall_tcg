@@ -100,6 +100,10 @@ final class RefusalCodeTest extends TestCase
             // code que les trois `ActionNotOffered` des énumérateurs, et pour la même raison : la
             // liste a été construite une fois, et ce refus n'est atteignable qu'en la contournant.
             'ActionNotOffered',
+            // 424.4.a (task-99) — la carte désignée n'est PAS parmi celles qu'on regarde. Le même
+            // code que le `recyclePredicted()` juste au-dessus, et pour la même raison : les deux
+            // répondent à la MÊME question (436.1) avec un autre geste, donc le même contournement.
+            'ActionNotOffered',
             // 436.1 — les deux gardes de `assertPredicting()`, jumelles de celles de la 422.1.a
             // ci-dessus : une liste peut être contournée, une règle non.
             'NobodyIsAwaited',

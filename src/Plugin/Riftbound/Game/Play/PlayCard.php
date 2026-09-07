@@ -7,6 +7,7 @@ namespace App\Plugin\Riftbound\Game\Play;
 use App\Plugin\Riftbound\Exception\TurnRuleViolationException;
 use App\Plugin\Riftbound\Game\Action\Buff;
 use App\Plugin\Riftbound\Game\Action\Discard;
+use App\Plugin\Riftbound\Game\Action\Draw;
 use App\Plugin\Riftbound\Game\Action\Kill;
 use App\Plugin\Riftbound\Game\Action\LeaveChain;
 use App\Plugin\Riftbound\Game\Action\Recycle;
@@ -186,6 +187,10 @@ final readonly class PlayCard
         // divergerait sur l'ordre aléatoire de la 416.5. En QUEUE parce que c'est l'ordre
         // d'arrivée, et que rien ici ne se lit par position.
         private Recycle $recycleAction,
+        // 413.1 — le geste d'une PIOCHE, injecté pour la raison qui injecte déjà `Recycle` : la
+        // 424.4.a fait prendre une carte NOMMÉE parmi celles qu'un regard a ouvertes, et le cri de
+        // la 413.1 a un point de passage unique ({@see Draw} `#une-carte-nommee`).
+        private Draw $drawAction,
         // 359.2.c/d — ce que le JEU écrit de l'état d'entrée, le texte de la carte et les passives
         // amies ({@see EntryStateResolver} `#deux-sites-un-service`). Injecté plutôt qu'appelé
         // depuis la couche 0 parce que `CreateToken` pose la MÊME question sur un autre chemin, et
@@ -1012,6 +1017,30 @@ final readonly class PlayCard
                 return;
             }
 
+            // <a id="accepter-ouvre-la-436"></a>
+            // **424.4.a — accepter un « *you may reveal one from among them* » POSE la question
+            // suivante**, et c'est la seconde fois qu'un rang porte deux arrêts à la suite (la
+            // première est le `play` juste au-dessus, {@see LimitedPlay} `#deux-questions-un-rang`).
+            // Ce qui a été décidé est *oui* ; ce qui reste est **laquelle** (436.1), et l'arrêt qui
+            // la pose est celui de la prédiction — les candidates sont les cartes du dessus du Main
+            // Deck, servies au seul siège attendu (108.2.a).
+            //
+            // **Rien n'est marqué répondu** : l'arrêt `Predict` REMPLACE celui-ci au même rang, et
+            // c'est la réponse à *cette* question-là qui rendra la main à la reprise. Marquer ici
+            // ferait sauter le pas au rang suivant sans qu'aucune carte n'ait été prise.
+            if (($effect->steps[$suspended->stepIndex] ?? null)?->revealsFromAmongTheTop() === true) {
+                $game->clearSuspendedResolution();
+                $game->suspendResolution(new SuspendedResolution(
+                    $item->sourceInstanceId(),
+                    $seatIndex,
+                    $suspended->stepIndex,
+                    1,
+                    SuspensionStage::Predict,
+                ));
+
+                return;
+            }
+
             $this->effects->performOptionalStep(
                 $game,
                 $seatIndex,
@@ -1616,6 +1645,49 @@ final readonly class PlayCard
             );
 
         $this->recycleAction->toMainDeck($game, $player, [$card], 'predict');
+        $game->answerSuspendedResolution();
+
+        return $card;
+    }
+
+    /**
+     * <a id="prendre-ce-quon-revele"></a>
+     * **424.1.a.1 / 413.1 — la carte désignée parmi les regardées est PRÉSENTÉE, puis PRISE.**
+     *
+     * ```
+     * 424.1.    Revealing is the act of presenting a card to all players from a zone that one or
+     *           more players do not have access to the information of.
+     * 424.1.a.2. Cards remain in the zone they are being Revealed from.
+     * 413.1.    Drawing a card takes a single card from a zone and adds it to the player's Hand.
+     * ```
+     *
+     * Le jumeau de `recyclePredicted()` : même garde (la 436.1 nomme le joueur qui exécute, donc le
+     * contrôleur de l'item qui résout), même zone, **autre geste**. Les deux cris partent dans
+     * l'ordre du texte — « *reveal … and draw it* » —, sans quoi une écoutante de « *when you
+     * reveal* » entendrait une carte déjà en main.
+     *
+     * @throws TurnRuleViolationException 436.1 / 337.1 — rien n'attend, pas ce siège, ou cette
+     *                                    carte n'est pas sur le dessus
+     */
+    public function takeRevealed(Boardgame $game, int $seatIndex, string $instanceId): CardInstance
+    {
+        $suspended = $this->assertPredicting($game, $seatIndex);
+        $player = $game->player($suspended->seatIndex);
+
+        if ($player->mainDeck->find($instanceId) === null) {
+            throw new TurnRuleViolationException(
+                sprintf('Rule 424.4.a: "%s" is not among the cards being looked at.', $instanceId),
+                '424.4.a',
+                RefusalCode::ActionNotOffered,
+            );
+        }
+
+        // 424.1.a.2 — présentée AVANT de bouger, et depuis la zone où elle est encore.
+        $game->emit(new EmittedEvent(GameEvent::Reveal, $player->index, null, [$instanceId]));
+
+        $card = $this->drawAction->named($game, $player, $instanceId)
+            ?? throw new \LogicException('Rule 413.1: the card was on top a line ago.');
+
         $game->answerSuspendedResolution();
 
         return $card;

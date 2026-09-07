@@ -715,7 +715,7 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         // 383.3.a.3 (task-83) — Hallowed Tomb : « *you may return a friendly unit from a battlefield
         // to your base* ». Le « you may » NU compile en pas MARQUÉ, donc sa cible est choisie à la
         // finalisation (355.12) et le oui/non se pose à la résolution.
-        'unl-021-219', 'unl-033-219', 'unl-035-219', 'unl-036-219', 'unl-039-219', 'unl-041-219', 'unl-048-219',
+        'unl-021-219', 'unl-032-219', 'unl-033-219', 'unl-035-219', 'unl-036-219', 'unl-039-219', 'unl-041-219', 'unl-048-219',
         'unl-061-219', 'unl-062-219', 'unl-065-219', 'unl-067-219', 'unl-068-219', 'unl-069-219', 'unl-075-219',
         'unl-084-219', 'unl-085-219', 'unl-091-219', 'unl-092-219', 'unl-093-219', 'unl-094-219', 'unl-096-219',
         'unl-097-219', 'unl-098-219', 'unl-099-219', 'unl-100-219', 'unl-102-219', 'unl-109-219', 'unl-111-219',
@@ -884,7 +884,7 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         'unl-019-219',
         // 383.3.a.3 (task-83) — Hallowed Tomb, comme dans la liste d'au-dessus : un « you may » NU
         // n'a besoin d'aucune unité adverse pour entrer.
-        'unl-021-219', 'unl-033-219', 'unl-035-219', 'unl-036-219', 'unl-039-219', 'unl-041-219', 'unl-048-219',
+        'unl-021-219', 'unl-032-219', 'unl-033-219', 'unl-035-219', 'unl-036-219', 'unl-039-219', 'unl-041-219', 'unl-048-219',
         'unl-061-219', 'unl-062-219', 'unl-063-219', 'unl-065-219', 'unl-066-219', 'unl-067-219', 'unl-068-219',
         'unl-069-219', 'unl-075-219', 'unl-084-219', 'unl-085-219', 'unl-091-219', 'unl-092-219', 'unl-093-219',
         'unl-094-219', 'unl-095-219', 'unl-096-219', 'unl-097-219', 'unl-098-219', 'unl-099-219', 'unl-100-219',
@@ -1914,7 +1914,13 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
             'unsupported_field:optional:attach' => 1,
             'unsupported_field:optional:channel' => 1,
             'unsupported_field:optional:return' => 1,
-            'unsupported_field:optional:reveal' => 8,
+            // **−8 le 2026-09-07 (task-99 T2)** : les HUIT cartes de « *look at the top N, you may
+            // reveal one from among them and draw it, then recycle the rest* » compilent en DEUX
+            // pas, par une COMPOSITION des arrêts de la 383.3.a.3 et de la 436.1
+            // ({@see RiftboundEffectCompiler} `#regarder-et-prendre`). Cinq ENTRENT ; les trois
+            // autres butent plus profond, chacune sous son propre nom — deux sur le `conditional`
+            // d'`Ivern` (`event_occurred:reveal`) et une sur le plafond de coût de `Fate Weaver`
+            // (`reveal:filter:statComparisons`).
             // **Les DEUX seules lignes qui refusent l'ENVELOPPE**, et toutes deux pour une raison
             // de structure : une suspension porte UN rang (schéma 1.15), donc un « you may »
             // dont le pas s'arrête déjà pour sa propre question (une main, 422.1.a ; une case,
@@ -1948,7 +1954,11 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         // premier obstacle. La charge utile d'un fait (schéma 1.42) la rend lisible, donc elles
         // descendent sur ce que leur « you may » enveloppe — une cible pour les trois premières,
         // un montant LIÉ à la comparaison pour les deux autres.
-        self::assertSame(51, $counted, 'la somme est CLOSE : 41 après la task-94, 45 depuis que la Condition composée (383.2.a) fait descendre Ivern et Ornn d\'une couche (task-95), 46 depuis que le `choose` d\'un JOUEUR compile et fait descendre Kharox d\'une couche (task-97), 51 depuis que la charge utile d\'un fait (task-98) fait descendre les trois Virtuoso et les deux Sivir');
+        // **−8 le 2026-09-07 (task-99 T2)** : les huit `optional:reveal` quittent cette somme
+        // entièrement. Cinq compilent, et les trois autres butent SOUS l'enveloppe — donc plus
+        // aucune n'est un « you may » refusé. C'est la première fois que ce compteur descend parce
+        // qu'une famille est ÉCRITE plutôt que parce qu'elle a changé de nom.
+        self::assertSame(43, $counted, 'la somme est CLOSE : 41 après la task-94, 45 depuis que la Condition composée (383.2.a) fait descendre Ivern et Ornn d\'une couche (task-95), 46 depuis que le `choose` d\'un JOUEUR compile et fait descendre Kharox d\'une couche (task-97), 51 depuis que la charge utile d\'un fait (task-98) fait descendre les trois Virtuoso et les deux Sivir, 43 depuis que « *look at the top N, you may reveal one and draw it* » compile (task-99)');
     }
 
     /**
@@ -2581,7 +2591,7 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
      * |---|---|
      * | `participant` (5) | ⚖️ n°3 — la grammaire l'écrit, `GameEvent::Attached` ne le porte pas : `Attach::perform()` crie l'objet ATTACHÉ en source et **aucun participant**, donc « *to me* » n'a rien à lire |
      * | `alt:0:origin` (4) | 419.1.a — la seconde clause de Teemo vient de `[Hidden]`, que ce moteur ne lit sur aucun événement |
-     * | `optional:reveal` (4) | Ivern et Ornn descendent d'une couche : leur Condition est lue, leur « *you may reveal* » ne l'est pas |
+     * | `conditional:event_occurred:reveal` (2) | **le 2026-09-07 (task-99 T2)** : les deux `Ornn` ENTRENT, et les deux `Ivern` descendent encore d'une couche — leur « *you may reveal* » est lu, la condition qui suit (« *if you revealed a Bird…* ») ne l'est pas |
      * | `alt:0:filter.tags` (1) | `Gentle Gemdragon` — un filtre de tags sur un sujet, que `filter()` ne lit pas |
      * | `alt:0:filter.lacksNamedConditions` (2) | `Jayce` — « *a non-token gear* », même famille |
      * | `unrecorded/any` (1) | `Ripper's Bay`, HORS PÉRIMÈTRE nommé : voix passive, un lieu `hand`, et « *that player* » |
@@ -2614,10 +2624,10 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
 
         self::assertSame([
             // `Sett, Brawler` ×5 et `Kennen, Keeper of Balance` ×2 — les seules dont la Condition
-            // composée était le SEUL obstacle.
-            'ENTREE' => 7,
+            // composée était le SEUL obstacle —, plus les deux `Ornn` depuis la task-99 T2.
+            'ENTREE' => 9,
             'trigger_subject_unknown:unrecorded/any' => 1,
-            'unsupported_field:optional:reveal' => 4,
+            'unsupported_node:conditional:event_occurred:reveal' => 2,
             'unsupported_trigger:alt:0:filter.lacksNamedConditions' => 2,
             'unsupported_trigger:alt:0:filter.tags' => 1,
             'unsupported_trigger_restriction:alt:0:origin' => 4,

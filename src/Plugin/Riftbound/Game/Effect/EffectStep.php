@@ -210,6 +210,7 @@ final readonly class EffectStep
         public bool $derivesLocationFromSource = false,
         public ?LimitedPlay $play = null,
         public ?int $actorStep = null,
+        public ?TargetRequirement $amongRequirement = null,
     ) {
         $this->assertCoherent();
     }
@@ -339,6 +340,29 @@ final readonly class EffectStep
             $this->effect === ExecutableEffect::Discard && $this->boundToStep !== null => false,
             default => $this->effect->needsAmount(),
         };
+    }
+
+    /**
+     * <a id="parmi-ce-quon-regarde"></a>
+     * **424.4.a / 436.1 — ce pas fait-il DÉSIGNER une des cartes qu'un regard vient d'ouvrir ?**
+     *
+     * Le prédicat de l'idiome « *look at the top N, you may reveal one from among them and draw
+     * it* » ({@see \App\Plugin\Riftbound\Service\GameSetup\RiftboundEffectCompiler}
+     * `#regarder-et-prendre`), et il tient en un `&&` parce que les deux champs qu'il lit ne se
+     * rencontrent nulle part ailleurs : un `Reveal` OPTIONNEL — la 424 n'a rien d'autre à décider —
+     * dont la carte à présenter est bornée par un filtre.
+     *
+     * **`amongRequirement` n'est PAS `requirement`**, et l'écart est de règle : ce dernier fait du
+     * pas une cible de l'étape 2 du Process of Play ({@see CompiledEffect::targetRequirements()}),
+     * or celle-ci se désigne en pleine RÉSOLUTION — la 383.3.a.3 met la décision là, et la 355.12
+     * ne s'applique qu'à ce qu'une Game Action vise. Son unique lecteur est l'énumérateur de la
+     * 436.1.
+     */
+    public function revealsFromAmongTheTop(): bool
+    {
+        return $this->optional
+            && $this->effect === ExecutableEffect::Reveal
+            && $this->amongRequirement !== null;
     }
 
     public function choosesFromHand(): bool

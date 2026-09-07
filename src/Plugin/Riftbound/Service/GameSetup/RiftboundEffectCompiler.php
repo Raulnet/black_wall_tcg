@@ -4232,7 +4232,13 @@ final readonly class RiftboundEffectCompiler
         $kind = is_string($node['kind'] ?? null) ? $node['kind'] : 'malformed';
 
         if ($kind === 'sequence') {
-            foreach (is_array($node['steps'] ?? null) ? $node['steps'] : [] as $step) {
+            $siblings = array_values(is_array($node['steps'] ?? null) ? $node['steps'] : []);
+            // 424.4.a — les QUATRE premiers nœuds peuvent être un seul geste du règlement
+            // (`#regarder-et-prendre`) ; quand c'est le cas ils compilent en DEUX pas et la
+            // boucle reprend après eux. Sinon `$taken` vaut zéro et rien ne change.
+            $taken = $this->lookAndTakeInto($siblings, $steps);
+
+            foreach (array_slice($siblings, $taken) as $step) {
                 $this->flattenInto($step, $steps, $bindings, $looksBack);
             }
 
@@ -4948,6 +4954,196 @@ final readonly class RiftboundEffectCompiler
             effect: new DesignationInstruction(),
             requirement: $this->requirement($node, 'target', 'choose', zone: $zone, zoneOwner: $zoneOwner),
         );
+    }
+
+    /**
+     * <a id="regarder-et-prendre"></a>
+     * **424.4.a / 436.1 / 383.3.a.3 — « *look at the top N, you may reveal one from among them and
+     * draw it, then recycle the rest* », en DEUX pas et sans aucun arrêt de plus.**
+     *
+     * ```
+     * 424.4.a.  … "Reveal 2 cards from the top of your Main Deck. Put one into your hand and
+     *           Recycle the other" …
+     * 436.1.a.  When more than one card is Predicted, the Predicting player looks at that many
+     *           cards and Recycles any number of them before putting the rest back …
+     * 383.3.a.3 … Ornn, Blacksmith reads "… look at the top 4 cards of your Main Deck. You may
+     *           reveal a gear from among them and draw it. Then recycle the rest." This "you may"
+     *           does not appear as the first part of its effect, so the choice is made on
+     *           resolution.
+     * 413.1.    Drawing a card takes a single card from a zone and adds it to the player's Hand.
+     * ```
+     *
+     * <a id="pourquoi-un-idiome"></a>
+     * ## Pourquoi un idiome ENTIER plutôt que quatre nœuds lus un à un
+     *
+     * Le `predict` de tête n'est pas un `[Predict N]` : personne n'y recycle quoi que ce soit —
+     * on **REGARDE** (436.1, « *looks at that many cards* »), et ce qui part au fond est décidé
+     * deux phrases plus loin. Le lire seul l'aurait fait s'arrêter sur la question de la 436.1,
+     * c'est-à-dire poser au contrôleur une question que la carte ne pose pas. Le seul discriminant
+     * est ce que les nœuds SUIVANTS font de sa liaison, donc la reconnaissance porte sur la suite
+     * et jamais sur un nœud.
+     *
+     * **Les huit cartes du corpus sont structurellement identiques**, mesuré : `Ornn` (sfd-058-221,
+     * `058a`), `Ivern` (unl-051-219, `051a`), `Rift Herald` (unl-179-219, `179a`),
+     * `Double Trouble` (unl-032-219) et `Fate Weaver` (unl-064-219). Un cinquième nœud qui suivrait
+     * — le `conditional` d'`Ivern` — reste lu par la boucle ordinaire : ce lecteur consomme un
+     * PRÉFIXE, jamais une séquence entière.
+     *
+     * <a id="deux-pas-et-rien-de-stocke"></a>
+     * ## Deux pas, deux arrêts DÉJÀ ÉCRITS, et rien de stocké
+     *
+     * | Pas | Ce qu'il porte | Ce qui l'arrête |
+     * |---|---|---|
+     * | 0 | `Reveal`, `amount: N`, `optional`, et le FILTRE dans `amongRequirement` | 383.3.a.3 — `rescost:accept:` / `rescost:decline:`, la question du « you may » |
+     * | 1 | `Recycle`, `amount: N` | rien — il achève |
+     *
+     * Accepter rouvre le MÊME rang sous l'arrêt `Predict` de la 436.1 : les candidates sont les N
+     * cartes du dessus **filtrées**, et la réponse révèle (424.1.a.1) puis pioche (413.1). ⚖️ n°2,
+     * option A : une source de plus n'est pas un genre de plus, et les deux moments sont écrits.
+     *
+     * **Rien n'est stocké** (⚖️ n°3, option A) : les N cartes se relisent du dessus du deck à chaque
+     * question ({@see \App\Plugin\Riftbound\Service\GameSetup\RiftboundPredictChoice}
+     * `#rien-nest-stocke`), et ce que le pas 1 a besoin de savoir — **une** carte est-elle partie —
+     * voyage par la table de cibles de la 355.15, que la réponse remplit à son propre rang. Aucun
+     * champ de `Boardgame` ne bouge, donc aucun schéma ne monte.
+     *
+     * **Le FILTRE ne vit PAS dans `requirement`**, et c'est la seule subtilité de forme : ce champ
+     * fait d'un pas une cible de l'ÉTAPE 2 du Process of Play (`CompiledEffect::targetRequirements()`),
+     * or celle-ci se choisit en pleine résolution — la 355.12 ne s'applique pas, la carte ne
+     * « performe une Game Action sur » aucun objet désigné d'avance. D'où `amongRequirement`, lu
+     * par le seul énumérateur de la 436.1.
+     *
+     * **Tout ce qui n'est pas exactement cette forme rend zéro** : la boucle ordinaire reprend, et
+     * chaque nœud garde le refus qu'il avait — `optional:reveal` pour l'enveloppe,
+     * `recycle.target` pour la queue.
+     *
+     * @param list<array<string, mixed>> $siblings
+     * @param list<EffectStep>           $steps
+     *
+     * @return int le nombre de nœuds CONSOMMÉS, `0` quand la forme ne correspond pas
+     *
+     * @throws EffectNotCompilable
+     */
+    private function lookAndTakeInto(array $siblings, array &$steps): int
+    {
+        if (count($siblings) < 4 || $steps !== []) {
+            // Le geste est celui d'un texte ENTIER : la 424.4.a le décrit du regard au recyclage,
+            // donc il ne commence pas au milieu d'une autre séquence.
+            return 0;
+        }
+
+        [$look, $may, $draw, $recycle] = array_slice($siblings, 0, 4);
+
+        $looked = $this->lookedAtBinding($look);
+
+        if ($looked === null
+            || !$this->revealsOneFromAmong($may, $looked)
+            || !$this->drawsTheRevealed($draw, $this->revealBinding($may))
+            || !$this->recyclesTheRest($recycle, $looked)
+        ) {
+            return 0;
+        }
+
+        $count = $this->predictCount($look, ExecutableEffect::Predict->value);
+
+        $steps[] = new EffectStep(
+            ExecutableEffect::Reveal,
+            $count,
+            optional: true,
+            // 355.9 — ce que « *a gear* » ou « *a unit* » admettent parmi les N regardées. Lu par
+            // le MÊME `requirement()` que n'importe quelle cible, donc tout ce qu'un ciblage refuse
+            // est refusé ici sous le même nom — c'est ainsi que `Fate Weaver` (unl-064-219) reste
+            // dehors : elle plafonne un COÛT (`reveal:filter:statComparisons`), et un plafond ne se
+            // lit que sur une cible en zone hors Board ({@see TargetCostBound} `#imprime`).
+            amongRequirement: $this->requirement(
+                is_array($may['effect'] ?? null) ? $may['effect'] : [],
+                'target',
+                'reveal',
+            ),
+        );
+
+        $steps[] = new EffectStep(ExecutableEffect::Recycle, $count);
+
+        return 4;
+    }
+
+    /**
+     * **436.1 — le premier nœud REGARDE, et il rend la liaison qu'il pose**, ou `null`.
+     *
+     * @param array<string, mixed> $node
+     */
+    private function lookedAtBinding(array $node): ?string
+    {
+        if (($node['kind'] ?? null) !== 'action' || ($node['effectId'] ?? null) !== ExecutableEffect::Predict->value) {
+            return null;
+        }
+
+        $binding = is_array($node['target'] ?? null) ? ($node['target']['bindingId'] ?? null) : null;
+
+        return is_string($binding) ? $binding : null;
+    }
+
+    /**
+     * **383.3.a.3 / 424.4.a — le second nœud est un « *you may* » qui RÉVÈLE une des cartes
+     * regardées.**
+     *
+     * @param array<string, mixed> $node
+     */
+    private function revealsOneFromAmong(array $node, string $looked): bool
+    {
+        $inner = is_array($node['effect'] ?? null) ? $node['effect'] : [];
+        $target = is_array($inner['target'] ?? null) ? $inner['target'] : [];
+
+        return ($node['kind'] ?? null) === 'optional'
+            && ($inner['effectId'] ?? null) === ExecutableEffect::Reveal->value
+            && ($target['determiner'] ?? null) === self::SUPPORTED_DETERMINER
+            && $this->referencedBinding($target['fromAmong'] ?? null, 'target_binding') === $looked
+            && is_string($target['bindingId'] ?? null);
+    }
+
+    /**
+     * La liaison que le « *you may reveal* » pose sur la carte révélée.
+     *
+     * @param array<string, mixed> $node
+     */
+    private function revealBinding(array $node): ?string
+    {
+        $binding = is_array($node['effect'] ?? null) ? ($node['effect']['target']['bindingId'] ?? null) : null;
+
+        return is_string($binding) ? $binding : null;
+    }
+
+    /**
+     * **413.1 — le troisième nœud pioche CETTE carte**, celle que le « you may » vient de révéler.
+     *
+     * @param array<string, mixed> $node
+     */
+    private function drawsTheRevealed(array $node, ?string $revealed): bool
+    {
+        if ($revealed === null || ($node['effectId'] ?? null) !== ExecutableEffect::Draw->value) {
+            return false;
+        }
+
+        $target = is_array($node['target'] ?? null) ? $node['target'] : [];
+
+        return $this->referencedBinding($target['reference'] ?? null, 'target_binding') === $revealed;
+    }
+
+    /**
+     * **416 — le quatrième nœud recycle LE RESTE**, c'est-à-dire chacune des cartes regardées.
+     *
+     * @param array<string, mixed> $node
+     */
+    private function recyclesTheRest(array $node, string $looked): bool
+    {
+        if (($node['effectId'] ?? null) !== ExecutableEffect::Recycle->value) {
+            return false;
+        }
+
+        $target = is_array($node['target'] ?? null) ? $node['target'] : [];
+
+        return ($target['determiner'] ?? null) === self::EACH_DETERMINER
+            && $this->referencedBinding($target['fromAmong'] ?? null, 'target_binding') === $looked;
     }
 
     /**

@@ -928,6 +928,109 @@ final class PlayCardTest extends TestCase
     }
 
     /**
+     * <a id="regarder-puis-prendre"></a>
+     * **424.4.a / 383.3.a.3 / 436.1 — « *look at the top N, you may reveal one from among them and
+     * draw it, then recycle the rest* », de bout en bout** (task-99 T2).
+     *
+     * Le chemin ENTIER en deux pas et **deux arrêts déjà écrits**, sans qu'aucun champ de
+     * `Boardgame` ne bouge (⚖️ n°2 et n°3, options A) :
+     *
+     * 1. la résolution s'arrête sur le « you may » (`ResolutionCost`, la 383.3.a.3) ;
+     * 2. **accepter n'exécute rien** : ça REMPLACE l'arrêt par celui de la 436.1, au même rang —
+     *    ce qui a été décidé est *oui*, ce qui reste est *laquelle* ;
+     * 3. désigner révèle (424.1.a.1) puis pioche (413.1) ;
+     * 4. la reprise recycle le RESTE, un de moins parce qu'une carte est partie.
+     */
+    public function test_accepting_a_look_and_take_asks_which_card_then_draws_it(): void
+    {
+        $game = $this->board(runes: 0, hand: 0);
+        $this->stockDeck($game, 5);
+        $game->pushChainItem(new ChainItem('p0:spell:0', 0, ChainItemKind::Ability, sourceAbilityIndex: 0));
+
+        $effect = new CompiledEffect([
+            new EffectStep(
+                ExecutableEffect::Reveal,
+                3,
+                optional: true,
+                amongRequirement: new TargetRequirement(['unit']),
+            ),
+            new EffectStep(ExecutableEffect::Recycle, 3),
+        ]);
+
+        $play = $this->playCard();
+
+        self::assertNull($play->resolveTopItem($game, $effect), 'la résolution ne va pas au bout');
+        self::assertSame(
+            SuspensionStage::ResolutionCost,
+            $game->suspendedResolution()?->stage,
+            'rule 383.3.a.3 : le « you may » se décide EN résolution',
+        );
+
+        // 383.3.a.3 — accepter, sans coût : ce n'est pas un paiement, c'est un *oui*.
+        $play->acceptResolutionCost($game, 0, $effect, [], null);
+
+        $suspended = $game->suspendedResolution();
+        self::assertNotNull($suspended);
+        self::assertSame(SuspensionStage::Predict, $suspended->stage, 'rule 436.1 : LAQUELLE ?');
+        self::assertSame(0, $suspended->stepIndex, 'le MÊME rang : rien n’a été exécuté');
+        self::assertSame(1, $suspended->remaining, 'une carte, une fois');
+
+        // Le dessus est la DERNIÈRE carte de la zone.
+        $taken = $play->takeRevealed($game, 0, 'p0:deck:3');
+
+        self::assertSame('p0:deck:3', $taken->instanceId);
+        self::assertSame(1, $game->player(0)->hand->count(), 'rule 413.1 : elle est en MAIN');
+        self::assertTrue($game->suspendedResolution()?->isAnswered());
+
+        $play->resumeResolution($game, $effect, [1 => $taken->instanceId]);
+
+        self::assertNull($game->suspendedResolution(), 'la résolution est finie');
+        self::assertSame(4, $game->player(0)->mainDeck->count(), 'une carte est partie en main');
+        self::assertSame(
+            ['p0:deck:0', 'p0:deck:1'],
+            [
+                $game->player(0)->mainDeck->cards()[2]->instanceId,
+                $game->player(0)->mainDeck->cards()[3]->instanceId,
+            ],
+            'DEUX cartes recyclées et non trois : « le reste » en compte une de moins',
+        );
+    }
+
+    /**
+     * **Décliner recycle TOUT ce qu'on a regardé** : « *Then recycle the rest* » est une phrase de
+     * plus et non la suite du « you may » — la 359.3.e.6 ne saute que l'instruction déclinée.
+     */
+    public function test_declining_a_look_and_take_recycles_everything_that_was_looked_at(): void
+    {
+        $game = $this->board(runes: 0, hand: 0);
+        $this->stockDeck($game, 5);
+        $game->pushChainItem(new ChainItem('p0:spell:0', 0, ChainItemKind::Ability, sourceAbilityIndex: 0));
+
+        $effect = new CompiledEffect([
+            new EffectStep(
+                ExecutableEffect::Reveal,
+                3,
+                optional: true,
+                amongRequirement: new TargetRequirement(['unit']),
+            ),
+            new EffectStep(ExecutableEffect::Recycle, 3),
+        ]);
+
+        $play = $this->playCard();
+        $play->resolveTopItem($game, $effect);
+        $play->declineResolutionCost($game, 0);
+        $play->resumeResolution($game, $effect);
+
+        self::assertSame(0, $game->player(0)->hand->count(), 'rien n’a été pioché');
+        self::assertSame(5, $game->player(0)->mainDeck->count(), 'rule 416.1 : tout reste au deck');
+        self::assertSame(
+            'p0:deck:0',
+            $game->player(0)->mainDeck->cards()[3]->instanceId,
+            'TROIS cartes sont passées dessous : le fond d’avant est remonté de trois',
+        );
+    }
+
+    /**
      * **436.1 / 337.1 — seul le contrôleur de l'item qui résout prédit**, la garde de `discard()`
      * doublée pour la seconde zone privée : une liste peut être contournée, une règle non.
      */
@@ -1397,6 +1500,9 @@ final class PlayCardTest extends TestCase
                 // 422.1 (task-99) — la défausse, dix-septième collaborateur : la 424.3.a lui donne une
                 // forme qui ne demande rien, celle d'une carte DÉSIGNÉE dans une main révélée.
                 new Discard(new ZoneTransfer()),
+                // 416 (task-99) — le recyclage, dix-huitième collaborateur : la 424.4.a donne à une
+                // CARTE une façon de le demander (« *Then recycle the rest* »).
+                new Recycle(new ZoneTransfer()),
             ),
             // 359.3.d / 425.1.a.1 — le site unique de la sortie de Chain (`LeaveChain`).
             new LeaveChain(),
@@ -1418,6 +1524,9 @@ final class PlayCardTest extends TestCase
             // 416 / 436.1 (task-61) — le geste d'une prédiction, jamais atteint ici : aucun
             // scénario ne suspend sur un `predict`.
             new Recycle(new ZoneTransfer()),
+            // 413.1 (task-99) — la pioche d'une carte NOMMÉE, celle qu'un « *reveal one from among
+            // them and draw it* » vient de désigner (424.4.a).
+            new Draw(),
             // 359.2.c/d (task-85) — ce que le JEU écrit de l'état d'entrée. Trois définitions le
             // déclarent, `a-unit` et `a-gear` n'en portent aucune : le défaut de la règle, son
             // remplacement par la carte et son remplacement par une passive amie se lisent donc

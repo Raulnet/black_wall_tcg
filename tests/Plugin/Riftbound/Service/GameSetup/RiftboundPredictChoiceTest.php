@@ -9,10 +9,14 @@ use App\Plugin\Riftbound\Game\CardInstance;
 use App\Plugin\Riftbound\Game\Decision\Choice\ChoiceView;
 use App\Plugin\Riftbound\Game\Decision\Choice\OfferedDiscard;
 use App\Plugin\Riftbound\Game\Decision\Predict\KeepsTopCardPolicy;
+use App\Plugin\Riftbound\Game\Effect\CompiledEffect;
+use App\Plugin\Riftbound\Game\Effect\EffectStep;
+use App\Plugin\Riftbound\Game\Effect\ExecutableEffect;
 use App\Plugin\Riftbound\Game\Layers\DeclaredCharacteristics;
 use App\Plugin\Riftbound\Game\Layers\LayersResolver;
 use App\Plugin\Riftbound\Game\Play\SuspendedResolution;
 use App\Plugin\Riftbound\Game\Play\SuspensionStage;
+use App\Plugin\Riftbound\Game\Play\TargetRequirement;
 use App\Plugin\Riftbound\Game\ZoneId;
 use App\Plugin\Riftbound\Service\GameSetup\RiftboundActionFeatures;
 use App\Plugin\Riftbound\Service\GameSetup\RiftboundChoiceActions;
@@ -137,6 +141,72 @@ final class RiftboundPredictChoiceTest extends TestCase
         return new SuspendedResolution('p0:source', 0, 3, $remaining, SuspensionStage::Predict);
     }
 
+    /**
+     * <a id="parmi-ce-quon-regarde"></a>
+     * **424.4.a — la SECONDE source de cet arrêt n'offre PAS la même chose** (task-99 T2).
+     *
+     * « *You may reveal a GEAR from among them and draw it* » : les candidates sont les N cartes
+     * regardées **que le filtre admet**, et le renoncement de la 436.1.a n'y a aucun occupant — il
+     * a déjà eu lieu à l'arrêt précédent (`rescost:decline:`, 383.3.a.3). Offrir un second « je
+     * garde tout » ferait deux façons de dire non.
+     */
+    public function test_a_look_and_take_offers_only_the_cards_the_filter_admits(): void
+    {
+        $board = $this->boardWithADeckOf(['fond', 'sort', 'engin']);
+        $board->suspendResolution($this->predicting(1));
+
+        // Le rang est celui que `predicting()` pose (3) : ce qui compte est que le PAS de ce rang
+        // soit celui du « you may reveal », pas sa position.
+        $effect = new CompiledEffect([
+            new EffectStep(ExecutableEffect::Draw, 1),
+            new EffectStep(ExecutableEffect::Draw, 1),
+            new EffectStep(ExecutableEffect::Draw, 1),
+            new EffectStep(
+                ExecutableEffect::Reveal,
+                3,
+                optional: true,
+                amongRequirement: new TargetRequirement(['gear']),
+            ),
+            new EffectStep(ExecutableEffect::Recycle, 3),
+        ]);
+
+        $types = new DeclaredCharacteristics(typesByCardId: ['engin' => ['gear'], 'sort' => ['spell'], 'fond' => ['unit']]);
+        $outstanding = $this->predictChoice($types)->outstanding($board, $effect);
+
+        self::assertNotNull($outstanding);
+        self::assertSame(
+            ['p0:engin'],
+            array_map(
+                static fn (array $action): string => $action['instanceId'],
+                $outstanding['actions'],
+            ),
+            'rule 355.9 : seule la carte que le filtre admet est désignable',
+        );
+    }
+
+    /**
+     * **Aucune candidate n'est une réponse, et elle se lit AVANT l'acceptation** : c'est le second
+     * motif de ne pas offrir `rescost:accept:` ({@see \App\Plugin\Riftbound\Service\GameSetup\RiftboundResolutionCost}
+     * `#une-offre-doit-etre-vraie`), et le LECTEUR est le même que celui des candidates.
+     */
+    public function test_nothing_is_revealable_when_no_looked_card_matches(): void
+    {
+        $board = $this->boardWithADeckOf(['fond', 'sort', 'autre']);
+        $suspended = $this->predicting(1);
+        $board->suspendResolution($suspended);
+
+        $step = new EffectStep(
+            ExecutableEffect::Reveal,
+            3,
+            optional: true,
+            amongRequirement: new TargetRequirement(['gear']),
+        );
+
+        $types = new DeclaredCharacteristics(typesByCardId: ['sort' => ['spell'], 'fond' => ['unit'], 'autre' => ['unit']]);
+
+        self::assertSame([], $this->predictChoice($types)->revealable($board, $suspended, $step));
+    }
+
     /** @param list<string> $cardIds du FOND vers le DESSUS, l'ordre de stockage d'une `Zone` */
     private function boardWithADeckOf(array $cardIds): Boardgame
     {
@@ -159,9 +229,12 @@ final class RiftboundPredictChoiceTest extends TestCase
         return $board;
     }
 
-    private function predictChoice(): RiftboundPredictChoice
+    private function predictChoice(?DeclaredCharacteristics $printed = null): RiftboundPredictChoice
     {
-        return new RiftboundPredictChoice($this->hands(), $this->choiceActions());
+        // 424.4.a (task-99) — la SECONDE source de cet arrêt filtre ce qu'on peut prendre parmi les
+        // cartes regardées ; sans corpus ici, la lecture est DÉCLARÉE et aucun de ces tests ne
+        // l'exerce (ils portent tous sur le `[Predict N]` de la 436.1).
+        return new RiftboundPredictChoice($this->hands(), $this->choiceActions(), $printed ?? new DeclaredCharacteristics());
     }
 
     private function discardChoice(): RiftboundDiscardChoice

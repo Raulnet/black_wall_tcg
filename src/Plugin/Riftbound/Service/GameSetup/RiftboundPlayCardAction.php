@@ -15,6 +15,7 @@ use App\Plugin\Riftbound\Game\Chain\ChainProcess;
 use App\Plugin\Riftbound\Game\Decision\Choice\ChoiceView;
 use App\Plugin\Riftbound\Game\Decision\Location\LocationView;
 use App\Plugin\Riftbound\Game\Decision\Target\TargetView;
+use App\Plugin\Riftbound\Game\Effect\CompiledEffect;
 use App\Plugin\Riftbound\Game\Play\ActivationCosts;
 use App\Plugin\Riftbound\Game\Play\AdditionalCost;
 use App\Plugin\Riftbound\Game\Play\CardCost;
@@ -1275,7 +1276,34 @@ final readonly class RiftboundPlayCardAction
      */
     private function privateZoneChoice(Boardgame $board): ?array
     {
-        return $this->discardChoice->outstanding($board) ?? $this->predictChoice->outstanding($board);
+        return $this->discardChoice->outstanding($board)
+            ?? $this->predictChoice->outstanding($board, $this->suspendedEffect($board));
+    }
+
+    /**
+     * <a id="leffet-qui-attend"></a>
+     * **L'effet dont la résolution est suspendue sur une PRÉDICTION**, ou `null`.
+     *
+     * Il est lu parce que la 436.1 a désormais **deux** sources et que l'arrêt ne les distingue
+     * pas : un `[Predict N]` fait recycler, un « *you may reveal one from among them* » (424.4.a)
+     * fait prendre — et c'est le PAS qui le dit ({@see RiftboundPredictChoice}
+     * `#parmi-ce-quon-regarde`).
+     *
+     * **Lu AVANT `resolving()`**, la garde de `resolutionCostChoice()` mot pour mot : recompiler
+     * une source à chaque appel de la projection ferait payer une requête de corpus pour une
+     * question qui ne se pose presque jamais.
+     */
+    private function suspendedEffect(Boardgame $board): ?CompiledEffect
+    {
+        $suspended = $board->suspendedResolution();
+
+        if ($suspended === null || !$suspended->stage->asksForACardOnTopOfTheDeck()) {
+            return null;
+        }
+
+        [, , $compilation] = $this->resolving($board);
+
+        return $compilation->effect;
     }
 
     /**
@@ -1377,13 +1405,27 @@ final readonly class RiftboundPlayCardAction
 
         $instanceId = $this->choiceActions->instanceFor($actionId, $outstanding['actions']);
 
+        // <a id="la-meme-question-trois-gestes"></a>
+        // 424.4.a — la TROISIÈME lecture de la même question, et le geste change encore : ce qu'on
+        // désigne parmi les cartes REGARDÉES est révélé (424.1.a.1) puis pioché (413.1), là où un
+        // `[Predict N]` recycle. Le discriminant vit sur le PAS et jamais sur l'arrêt, parce que
+        // c'est la carte qui décide ({@see RiftboundPredictChoice} `#parmi-ce-quon-regarde`).
+        $takes = $this->suspendedEffect($board)?->steps[$suspended->stepIndex] ?? null;
+
         // 416 — la MÊME question, un autre geste : ce qu'on désigne au dessus du Main Deck est
         // recyclé (436.1) et non défaussé (422). Les deux gardent leur refus inter-sièges, repris
         // par le geste lui-même : une liste peut être contournée, une règle non
         // (`RiftboundTargetChoice` `#marque`, même stance).
-        $card = $suspended->stage->asksForACardOnTopOfTheDeck()
-            ? $this->playCard->recyclePredicted($board, $seatIndex, $instanceId)
-            : $this->playCard->discard($board, $seatIndex, $instanceId);
+        $card = match (true) {
+            $takes?->revealsFromAmongTheTop() === true => $this->takeRevealed(
+                $board,
+                $seatIndex,
+                $suspended->stepIndex,
+                $instanceId,
+            ),
+            $suspended->stage->asksForACardOnTopOfTheDeck() => $this->playCard->recyclePredicted($board, $seatIndex, $instanceId),
+            default => $this->playCard->discard($board, $seatIndex, $instanceId),
+        };
 
         // 422.5 — ce qu'il reste à désigner APRÈS ce pas. Lu dans une variable plutôt qu'en ligne :
         // répondre **décrémente** la suspension sans l'effacer (c'est la reprise qui l'efface), et
@@ -1411,6 +1453,37 @@ final readonly class RiftboundPlayCardAction
                 'remaining' => $stillDue === null ? 0 : $stillDue->remaining,
             ],
         );
+    }
+
+    /**
+     * <a id="reveler-puis-prendre"></a>
+     * **424.1.a.1 / 413.1 — la carte désignée est PRÉSENTÉE, puis PRISE**, et le rang la retient.
+     *
+     * ```
+     * 424.1.a.2. Cards remain in the zone they are being Revealed from.
+     * 413.1.     Drawing a card takes a single card from a zone and adds it to the player's Hand.
+     * ```
+     *
+     * **Deux gestes et deux cris**, dans l'ordre du texte de la carte : « *reveal … and draw it* ».
+     * Les recopier dans l'autre sens ferait entendre à une écoutante de « *when you reveal* » une
+     * carte déjà en main, c'est-à-dire pas là où la 424.1.a.2 la laisse.
+     *
+     * **Le rang RETIENT la carte prise** (355.15), et c'est ce qui permet au pas suivant de savoir
+     * combien il reste à recycler sans qu'aucun champ de `Boardgame` ne bouge
+     * ({@see \App\Plugin\Riftbound\Game\Effect\EffectExecutor} `#recycler-le-reste`, ⚖️ n°3 de
+     * la task-99). Le rang écrit est celui de la question, jamais un autre : le pas de recyclage
+     * n'a aucune contrainte de cible, donc `targetRequirements()` ne le demandera jamais à l'étape 2
+     * du Process of Play.
+     */
+    private function takeRevealed(Boardgame $board, int $seatIndex, int $stepIndex, string $instanceId): CardInstance
+    {
+        [$item] = $this->resolving($board);
+
+        $card = $this->playCard->takeRevealed($board, $seatIndex, $instanceId);
+
+        $this->targets->record($item, $stepIndex + 1, $card->instanceId);
+
+        return $card;
     }
 
     /**

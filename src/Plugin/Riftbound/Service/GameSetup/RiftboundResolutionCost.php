@@ -81,6 +81,10 @@ final readonly class RiftboundResolutionCost
         // trois colonnes : deux verdicts divergeraient sur la carte qui les départage
         // (`#payable-nest-pas-couvert`).
         private RiftboundOptionalBaseCost $costs,
+        // 424.4.a — de quoi savoir si accepter mènerait à une question SANS RÉPONSE
+        // (`#une-offre-doit-etre-vraie`). C'est le MÊME lecteur que celui des candidates, jamais un
+        // second balayage du dessus du deck.
+        private RiftboundPredictChoice $revealable,
     ) {
     }
 
@@ -139,10 +143,19 @@ final readonly class RiftboundResolutionCost
 
         $actions = [];
 
+        // <a id="une-offre-doit-etre-vraie"></a>
+        // **424.4.a — le SECOND motif de ne pas offrir `accept`, et il ne parle d'aucun coût** :
+        // un « *you may reveal a gear from among them* » dont aucune des N cartes regardées n'est
+        // un gear mènerait à une question sans candidate. La 355.10.d.2 tranche la question à
+        // réponse unique ; celle-ci n'en a aucune, donc elle ne se pose pas — et le contrôleur n'a
+        // rien perdu : décliner est ce qui serait arrivé.
+        $takes = $step->revealsFromAmongTheTop()
+            && $this->revealable->revealable($board, $suspended, $step) === [];
+
         // Une offre doit être vraie : quand un coût est dû, `accept` n'est énuméré que si les trois
         // colonnes sont payables MAINTENANT (`#payable-nest-pas-couvert`). Sans coût, rien ne borne.
-        if ($cost === null
-            || ($item !== null && $this->costs->payable($board, $suspended->seatIndex, $item, $cost))
+        if (!$takes && ($cost === null
+            || ($item !== null && $this->costs->payable($board, $suspended->seatIndex, $item, $cost)))
         ) {
             $actions[] = [
                 'id' => self::acceptActionId($suspended->instanceId),

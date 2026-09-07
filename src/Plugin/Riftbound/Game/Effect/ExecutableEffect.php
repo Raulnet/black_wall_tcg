@@ -622,6 +622,31 @@ enum ExecutableEffect: string implements CompiledInstruction
     case Banish = 'banish';
 
     /**
+     * <a id="recycle"></a>
+     * **416 — placer une carte SOUS son Main Deck**, et le vingt-cinquième mot de ce vocabulaire.
+     *
+     * ```
+     * 416.1. Recycling is the act of placing a card on the bottom of its owner's Main Deck.
+     * 416.5. If 2 or more cards are Recycled to the Main Deck simultaneously, they are placed on
+     *        the bottom of that deck in a random order.
+     * ```
+     *
+     * <a id="recycle-une-seule-forme"></a>
+     * **Il entre pour UNE forme et une seule, et c'est mesuré** : « *Then recycle the rest* »,
+     * c'est-à-dire les cartes qu'un `predict` vient de faire regarder et qu'aucun `draw` n'a
+     * prises (424.4.a). Toute autre forme garde un refus **par son nom**
+     * ({@see \App\Plugin\Riftbound\Service\GameSetup\RiftboundEffectCompiler}
+     * `#regarder-et-prendre`), donc ce `case` n'ouvre la porte à aucune carte hors des huit que la
+     * task-99 instruit — ce que la couverture vérifie plutôt que ce docblock ne le promette.
+     *
+     * **Le geste lui-même existait déjà** ({@see \App\Plugin\Riftbound\Game\Action\Recycle}) :
+     * trois sites l'appellent — la prédiction (436.1), le Mulligan (117.3) et le Burn Out
+     * (431.2.b). Ce qui manquait était un mot du vocabulaire des EFFETS, donc une façon pour une
+     * **carte** de le demander.
+     */
+    case Recycle = 'recycle';
+
+    /**
      * **`CompiledInstruction::label()`** — et c'est l'`effectId` lui-même, jamais autre chose.
      *
      * Le nom d'une Game Action est le mot du vocabulaire fermé qui la désigne ; le journal, la
@@ -669,6 +694,8 @@ enum ExecutableEffect: string implements CompiledInstruction
             self::Play => '419.3',
             // 427.1 — « *placing a card from any other zone into Banishment* ».
             self::Banish => '427',
+            // 416.1 — « *placing a card on the bottom of its owner's Main Deck* ».
+            self::Recycle => '416',
         };
     }
 
@@ -694,7 +721,9 @@ enum ExecutableEffect: string implements CompiledInstruction
             self::Draw, self::Channel, self::Discard, self::AddResource, self::CreateObject, self::Burn,
             // 194.1.c — un joueur, pas un objet : rien à désigner (`#gain-point`).
             // 424.3 — « *the top N cards of your Main Deck* » : rien à désigner (`#reveal`).
-            self::GainXp, self::Predict, self::GainPoint, self::Reveal => false,
+            // 416 — « *recycle the rest* » ne désigne personne : les cartes sont celles qu'un
+            // `predict` a fait regarder, et rien n'est choisi (`#recycle-une-seule-forme`).
+            self::GainXp, self::Predict, self::GainPoint, self::Reveal, self::Recycle => false,
             // 426.3 — « *Buff [one or more units]* » : le dictionnaire dit `targeting.required:
             // true`, et le compilateur n'accepte que la forme à cible unique (355.9).
             // 818.1.b.1 — « *Equip's choice is a Target.* » La cible d'un `attach` est le PORTEUR
@@ -773,7 +802,7 @@ enum ExecutableEffect: string implements CompiledInstruction
             self::DealDamage, self::Heal, self::Kill, self::Buff, self::Empower,
             self::AddResource, self::Return, self::Move, self::CreateObject, self::GainXp,
             self::Predict, self::GainPoint, self::Reveal, self::Counter, self::Stun,
-            self::Burn, self::Play, self::Banish => 'target',
+            self::Burn, self::Play, self::Banish, self::Recycle => 'target',
         };
     }
 
@@ -951,7 +980,9 @@ enum ExecutableEffect: string implements CompiledInstruction
             // 194.1.c — « *gain one or more points* » : le nombre EST le paramètre.
             // 440.2.a — « *X is the number of cards to be Burned* » : le nombre EST le paramètre.
             self::AddResource, self::GainXp, self::Predict, self::GainPoint, self::Reveal,
-            self::Burn => true,
+            // 416 — le nombre est celui que le `predict` a fait regarder, et le pas le porte
+            // (`#recycle-une-seule-forme`).
+            self::Burn, self::Recycle => true,
         };
     }
 
@@ -970,7 +1001,9 @@ enum ExecutableEffect: string implements CompiledInstruction
             // (`#le-nombre-est-dans-la-cible`).
             // 440.2 — « *Burn X* » : le règlement n'écrit aucun défaut, donc un `burn` sans
             // montant est un artefact incomplet et non une instruction (`#burn`).
-            self::GainXp, self::GainPoint, self::Reveal, self::Burn => true,
+            // 416 — « *recycle the rest* » : le nombre est celui que le `predict` a fait regarder,
+            // et le pas le porte (`#recycle-une-seule-forme`).
+            self::GainXp, self::GainPoint, self::Reveal, self::Burn, self::Recycle => true,
             // 436.3.a — « *If omitted, X is presumed to be 1* » : le nombre est FACULTATIF, et
             // c'est le seul effet du vocabulaire dont la règle écrive le défaut. Le lire par
             // `amount()` seul refuserait les vingt-deux nœuds du corpus qui l'omettent

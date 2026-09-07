@@ -6,6 +6,9 @@ namespace App\Plugin\Riftbound\Service\GameSetup;
 
 use App\Plugin\Riftbound\Game\Boardgame;
 use App\Plugin\Riftbound\Game\CardInstance;
+use App\Plugin\Riftbound\Game\Effect\CompiledEffect;
+use App\Plugin\Riftbound\Game\Effect\EffectStep;
+use App\Plugin\Riftbound\Game\Layers\PrintedCharacteristics;
 use App\Plugin\Riftbound\Game\Play\SuspendedResolution;
 
 /**
@@ -51,6 +54,10 @@ final readonly class RiftboundPredictChoice
     public function __construct(
         private RiftboundHandView $cards,
         private RiftboundChoiceActions $actions,
+        // 424.4.a — de quoi dire si une carte regardée satisfait le filtre du « *you may reveal a
+        // GEAR from among them* » (`#parmi-ce-quon-regarde`). C'est le corpus, et la seule porte
+        // que `Game/` ait vers lui (§7.3).
+        private PrintedCharacteristics $printed,
     ) {
     }
 
@@ -65,7 +72,7 @@ final readonly class RiftboundPredictChoice
      *
      * @return array{suspended: SuspendedResolution, actions: list<array{id: string, type: string, rule: string, stepIndex: int, instanceId: string, cardId: string, name: string}>}|null
      */
-    public function outstanding(Boardgame $board): ?array
+    public function outstanding(Boardgame $board, ?CompiledEffect $effect = null): ?array
     {
         $suspended = $board->suspendedResolution();
 
@@ -81,6 +88,26 @@ final readonly class RiftboundPredictChoice
             return null;
         }
 
+        // 424.4.a — la SECONDE source de cet arrêt, et elle n'offre pas la même chose
+        // (`#parmi-ce-quon-regarde`). Le discriminant vit sur le PAS et non sur l'arrêt, parce que
+        // c'est la carte qui décide : un `[Predict N]` fait recycler, un « *you may reveal one from
+        // among them* » fait prendre.
+        $step = $effect?->steps[$suspended->stepIndex] ?? null;
+
+        if ($step?->revealsFromAmongTheTop() === true) {
+            return [
+                'suspended' => $suspended,
+                // 436.1.a n'a AUCUN occupant ici : le renoncement a déjà eu lieu, à l'arrêt
+                // précédent (`rescost:decline:`, 383.3.a.3). Offrir un second « je garde tout »
+                // ferait deux façons de dire non, et la seconde referait un chemin que la 359.3.e.6
+                // a déjà refermé.
+                'actions' => $this->actions->forHand(
+                    $suspended->stepIndex,
+                    $this->cards->describe($this->revealable($board, $suspended, $step)),
+                ),
+            ];
+        }
+
         $described = $this->cards->describe($this->topOf($board, $suspended));
 
         return [
@@ -94,6 +121,54 @@ final readonly class RiftboundPredictChoice
                 $this->actions->keepAction($suspended->stepIndex),
             ],
         ];
+    }
+
+    /**
+     * <a id="parmi-ce-quon-regarde"></a>
+     * **424.4.a — les cartes REGARDÉES que le filtre admet**, dans l'ordre du regard.
+     *
+     * ```
+     * 424.4.a. … "Reveal 2 cards from the top of your Main Deck. Put one into your hand and
+     *          Recycle the other" …
+     * ```
+     *
+     * **Le LECTEUR UNIQUE de cette population**, et c'est ce qui rend l'offre vraie : la même
+     * méthode dit si `rescost:accept:` peut être offert ({@see RiftboundResolutionCost}
+     * `#une-offre-doit-etre-vraie`) et quelles candidates l'attente sert. Deux lectures auraient
+     * pu proposer d'accepter une question sans réponse — `#jamais-deux-listes` posé sur une
+     * population plutôt que sur une liste.
+     *
+     * **Les N cartes se relisent du deck** (`#rien-nest-stocke`) : rien ne bouge entre le regard et
+     * la question, la 340.1 interdisant qu'autre chose se produise pendant une résolution.
+     *
+     * @return list<CardInstance>
+     */
+    public function revealable(Boardgame $board, SuspendedResolution $suspended, EffectStep $step): array
+    {
+        $requirement = $step->amongRequirement;
+
+        if ($requirement === null) {
+            return [];
+        }
+
+        $looked = array_reverse(array_slice(
+            $board->player($suspended->seatIndex)->mainDeck->cards(),
+            -(int) $step->amount,
+        ));
+
+        $admitted = [];
+
+        foreach ($looked as $card) {
+            foreach ($this->printed->cardTypesOf($card) as $typeId) {
+                if ($requirement->admitsType($typeId)) {
+                    $admitted[] = $card;
+
+                    break;
+                }
+            }
+        }
+
+        return $admitted;
     }
 
     /**

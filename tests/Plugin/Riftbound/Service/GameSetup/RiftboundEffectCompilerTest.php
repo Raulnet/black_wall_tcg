@@ -5163,9 +5163,11 @@ final class RiftboundEffectCompilerTest extends TestCase
     }
 
     /**
-     * **Le même texte avec un `recycle` reste refusé, et il le reste PAR L'EFFET** : la 416 n'a
-     * aucun handler dans le vocabulaire fermé, donc `Decree of Strength` et `Sabotage` ne bougent
-     * pas d'un cran — ce que la task-99 mesure plutôt que de le promettre.
+     * **Le même texte avec un `recycle` reste refusé, et il le reste PAR SA FORME** : la 416 a un
+     * mot du vocabulaire depuis la T2, mais il n'entre que pour « *recycle the rest* »
+     * ({@see \App\Plugin\Riftbound\Game\Effect\ExecutableEffect} `#recycle-une-seule-forme`).
+     * `Decree of Strength` et `Sabotage` ne bougent donc pas d'un cran — ce que la task-99 mesure
+     * plutôt que de le promettre.
      */
     public function test_the_same_shape_with_an_unhandled_action_keeps_its_own_refusal(): void
     {
@@ -5174,7 +5176,11 @@ final class RiftboundEffectCompilerTest extends TestCase
             'steps' => $this->revealedHandSteps('recycle'),
         ])]);
 
-        $this->assertRefused('decree', EffectCompilationRefusal::UnsupportedEffect, 'recycle');
+        // 411.1 — le refus porte sur `source` et non sur `target` : le texte fait recycler par le
+        // joueur DÉSIGNÉ, et `performedByChosenSeat()` ne le permet qu'aux quatre actions que la
+        // 411.1 laisse accomplir par un autre siège. C'est un refus plus PROFOND que l'ancien
+        // `unsupported_effect: recycle`, et c'est ce que la mesure publie.
+        $this->assertRefused('decree', EffectCompilationRefusal::UnsupportedField, 'recycle.source:player');
     }
 
     /**

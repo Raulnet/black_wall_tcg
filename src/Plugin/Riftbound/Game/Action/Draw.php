@@ -60,4 +60,38 @@ final class Draw
 
         return $drawn;
     }
+
+    /**
+     * <a id="une-carte-nommee"></a>
+     * **413.1 — piocher UNE carte NOMMÉE**, celle qu'un « *reveal one from among them and draw it* »
+     * vient de désigner (424.4.a).
+     *
+     * ```
+     * 413.1. Drawing a card takes A SINGLE CARD from a zone and adds it to the player's Hand.
+     * ```
+     *
+     * La règle dit « *a single card from a zone* » et jamais « la carte du dessus » : c'est la
+     * méthode voisine qui ajoute cette borne, parce qu'une pioche de tour n'a rien d'autre à
+     * prendre. Celle-ci vit ici et non chez son appelant pour la raison du `#un-cri-par-carte` : le
+     * cri de la 413.1 est posé **une fois**, au seul point de passage de la pioche — un cri écrit
+     * chez l'appelant se tairait pour les trois autres sites.
+     *
+     * Rend `null` quand la carte n'est plus dans le deck, ce que l'appelant traite comme n'importe
+     * quelle désignation morte (359.3.e.6). Aucun Burn Out n'est possible ici : on prend une carte
+     * dont on vient de vérifier qu'elle est là (431.1, « *a card they cannot draw* »).
+     */
+    public function named(Boardgame $game, Player $player, string $instanceId): ?CardInstance
+    {
+        $card = $player->mainDeck->remove($instanceId);
+
+        if ($card === null) {
+            return null;
+        }
+
+        $card->moveTo(ZoneId::Hand);
+        $player->hand->add($card);
+        $game->emit(new EmittedEvent(GameEvent::Draw, $player->index, null, [$card->instanceId]));
+
+        return $card;
+    }
 }

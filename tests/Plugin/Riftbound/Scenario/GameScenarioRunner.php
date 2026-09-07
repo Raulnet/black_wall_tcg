@@ -910,6 +910,9 @@ final class GameScenarioRunner
                 // 422.1 (task-99) — la défausse, dix-septième collaborateur : la 424.3.a lui donne une
                 // forme qui ne demande rien, celle d'une carte DÉSIGNÉE dans une main révélée.
                 new Discard(new ZoneTransfer()),
+                // 416 (task-99) — le recyclage, dix-huitième collaborateur : la 424.4.a donne à une
+                // CARTE une façon de le demander (« *Then recycle the rest* »).
+                new Recycle(new ZoneTransfer()),
             ),
             // 359.3.d / 425.1.a.1 — le site unique de la sortie de Chain (`LeaveChain`).
             new LeaveChain(),
@@ -929,6 +932,9 @@ final class GameScenarioRunner
             // 416 / 436.1 (task-61) — le geste d'une prédiction, jamais atteint ici : aucun
             // scénario ne suspend sur un `predict`.
             new Recycle(new ZoneTransfer()),
+            // 413.1 (task-99) — la pioche d'une carte NOMMÉE, celle qu'un « *reveal one from among
+            // them and draw it* » vient de désigner (424.4.a).
+            new Draw(),
             // 359.2.c/d (task-85) — ce que le JEU écrit de l'état d'entrée. Aucun scénario n'en
             // déclare, donc chaque carte entre sous le défaut de la règle
             // (`DeclaredCharacteristics::entryStateOf()`).

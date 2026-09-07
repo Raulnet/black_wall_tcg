@@ -230,6 +230,74 @@ final class EffectExecutorTest extends TestCase
     }
 
     /**
+     * <a id="recycler-le-reste"></a>
+     * **416 / 424.4.a — « *Then recycle the rest* » : ce qui reste des N regardées part au FOND.**
+     *
+     * Deux branches, et ce qui les sépare est **une carte** : le pas porte N, et la seule chose qui
+     * ait pu bouger entre le regard et ce rang est celle qu'on a prise (⚖️ n°3 de la task-99 — rien
+     * n'est stocké, le compte se déduit).
+     */
+    public function test_recycling_the_rest_sends_every_looked_card_to_the_bottom(): void
+    {
+        $game = $this->board();
+        $this->stock($game, 0, ZoneId::MainDeck, 7);
+
+        $before = $game->player(0)->mainDeck->cards();
+        $looked = array_slice($before, -3);
+        $bottom = $before[0];
+
+        $this->executor()->execute($game, 0, new CompiledEffect([
+            new EffectStep(ExecutableEffect::Recycle, 3),
+        ]));
+
+        $after = $game->player(0)->mainDeck->cards();
+        self::assertCount(7, $after, 'rule 416.1 : rien ne quitte le deck');
+        self::assertSame(
+            $bottom->instanceId,
+            $after[3]->instanceId,
+            'les trois recyclées sont SOUS ce qui était au fond',
+        );
+
+        // 416.5 — « *in a random order* » : ce qui est tenu est l'ENSEMBLE, jamais l'ordre. Un test
+        // qui figerait l'ordre affirmerait le contraire de la règle.
+        $recycled = array_map(static fn ($card): string => $card->instanceId, array_slice($after, 0, 3));
+        sort($recycled);
+        $expected = array_map(static fn ($card): string => $card->instanceId, $looked);
+        sort($expected);
+
+        self::assertSame($expected, $recycled, 'ce sont bien les trois cartes regardées');
+    }
+
+    /**
+     * **La carte PRISE ne se recycle pas**, et c'est le seul endroit où le compte le dit : `$chosen`
+     * est ce que la réponse a posé au rang du recyclage (355.15), donc « le reste » vaut `N - 1`.
+     */
+    public function test_the_card_that_was_taken_is_not_among_the_rest(): void
+    {
+        $game = $this->board();
+        $this->stock($game, 0, ZoneId::MainDeck, 5);
+
+        $deck = $game->player(0)->mainDeck->cards();
+        $taken = $deck[count($deck) - 1];
+        $game->player(0)->mainDeck->remove($taken->instanceId);
+
+        $this->executor()->execute($game, 0, new CompiledEffect([
+            new EffectStep(ExecutableEffect::Recycle, 3),
+        ]), [0 => $taken->instanceId]);
+
+        $after = $game->player(0)->mainDeck->cards();
+        self::assertCount(4, $after);
+
+        // DEUX cartes ont été recyclées, pas trois : la troisième a été prise. Ce qui le dit est
+        // que le fond du deck porte deux cartes et non trois, et que celles d'avant ont remonté.
+        $recycled = array_map(static fn ($card): string => $card->instanceId, array_slice($after, 0, 2));
+        sort($recycled);
+
+        self::assertSame([$deck[2]->instanceId, $deck[3]->instanceId], $recycled);
+        self::assertSame($deck[0]->instanceId, $after[2]->instanceId, 'le fond d’avant a remonté de deux');
+    }
+
+    /**
      * <a id="une-main-revelee"></a>
      * **424.3.a — la MAIN d'un joueur désigné se présente en entier, et rien n'en bouge** (task-99).
      *
@@ -1408,6 +1476,9 @@ final class EffectExecutorTest extends TestCase
             // 422.1 (task-99) — la défausse, dix-septième collaborateur : la 424.3.a lui donne une
             // forme qui ne demande rien, celle d'une carte DÉSIGNÉE dans une main révélée.
             new Discard(new ZoneTransfer()),
+            // 416 (task-99) — le recyclage, dix-huitième collaborateur : la 424.4.a donne à une
+            // CARTE une façon de le demander (« *Then recycle the rest* »).
+            new Recycle(new ZoneTransfer()),
         );
     }
 

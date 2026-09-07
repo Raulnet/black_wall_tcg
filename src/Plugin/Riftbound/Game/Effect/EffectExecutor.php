@@ -17,6 +17,7 @@ use App\Plugin\Riftbound\Game\Action\Discard;
 use App\Plugin\Riftbound\Game\Action\Empower;
 use App\Plugin\Riftbound\Game\Action\Kill;
 use App\Plugin\Riftbound\Game\Action\Ready;
+use App\Plugin\Riftbound\Game\Action\Recycle;
 use App\Plugin\Riftbound\Game\Action\ReturnToHand;
 use App\Plugin\Riftbound\Game\Action\StandardMove;
 use App\Plugin\Riftbound\Game\Action\Stun;
@@ -207,6 +208,10 @@ final readonly class EffectExecutor
         // they discard that card* » désigne à l'étape 2 (355.5), donc le geste s'exécute dans cette
         // boucle comme n'importe quelle autre Game Action ({@see EffectStep} `#designee-ou-choisie`).
         private Discard $discard,
+        // 416 — le recyclage, et le DIX-HUITIÈME collaborateur. Il entre parce que la 424.4.a
+        // donne à une CARTE une façon de le demander (« *Then recycle the rest* ») ; le geste, lui,
+        // servait déjà trois autres sites depuis la task-87 ({@see Recycle} `#un-cri-par-acte`).
+        private Recycle $recycle,
     ) {
     }
 
@@ -698,6 +703,10 @@ final readonly class EffectExecutor
             ExecutableEffect::Play => throw new \LogicException(
                 'Rule 419.3: playing a card is a Process of Play, it is never performed by the loop.',
             ),
+
+            // 416 — « *Then recycle the rest* » : ce qui reste des N cartes regardées
+            // (`#recycler-le-reste`).
+            ExecutableEffect::Recycle => $this->recycleTheRest($game, $seatIndex, $step, $chosen),
         };
     }
 
@@ -790,6 +799,46 @@ final readonly class EffectExecutor
             null,
             array_map(static fn (CardInstance $card): string => $card->instanceId, $revealed),
         ));
+    }
+
+    /**
+     * <a id="recycler-le-reste"></a>
+     * **416 / 424.4.a — recycler ce qui RESTE des N cartes qu'un regard a ouvertes.**
+     *
+     * ```
+     * 416.5. If 2 or more cards are Recycled to the Main Deck simultaneously, they are placed on
+     *        the bottom of that deck in a random order.
+     * ```
+     *
+     * **Le compte se DÉDUIT, il n'est stocké nulle part** (⚖️ n°3 de la task-99) : le pas porte N,
+     * les cartes regardées sont toujours les N premières du dessus, et la seule chose qui ait pu
+     * bouger entre le regard et ce rang est la carte qu'on a **prise** — la 340.1 interdisant
+     * qu'autre chose se produise pendant une résolution. `$chosen` est cette carte quand elle
+     * existe, posée par la réponse à son propre rang (355.15), donc « le reste » vaut `N - 1`
+     * quand on a pioché et `N` quand on a décliné. Un `lookedAt[]` sur le plateau aurait été une
+     * seconde vérité à tenir d'accord avec l'ordre du deck.
+     *
+     * **Le dessus d'abord**, la lecture de `RiftboundPredictChoice::topOf()` : `Recycle::toMainDeck()`
+     * mélange de toute façon dès qu'il y en a deux (416.5), mais l'ordre lu reste celui du regard —
+     * ce que le journal et un test peuvent alors dire sans ambiguïté.
+     */
+    private function recycleTheRest(Boardgame $game, int $seatIndex, EffectStep $step, ?string $chosen): void
+    {
+        $player = $game->player($seatIndex);
+        $due = (int) $step->amount - ($chosen === null ? 0 : 1);
+
+        if ($due <= 0) {
+            return;
+        }
+
+        $deck = $player->mainDeck->cards();
+        $rest = array_reverse(array_slice($deck, -$due));
+
+        foreach ($rest as $card) {
+            $player->mainDeck->remove($card->instanceId);
+        }
+
+        $this->recycle->toMainDeck($game, $player, $rest, 'look_and_take');
     }
 
     /**
