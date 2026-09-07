@@ -295,6 +295,26 @@ silence (`session-read.spec.js` `#la-pile-a-perdu-son-plateau`).
 délibérément un sort Pending et une déclenchée. `app:e2e:stage` ne fabrique aucun état
 (`StagedScenario` `#rien-nest-fabrique`), donc il faut le jouer.
 
+<a id="le-bannissement-na-aucune-case"></a>
+**LE BANNISSEMENT N'A AUCUNE CASE SUR LE PLATEAU** (task-94, **zéro ligne de JS écrite**). La 108.6
+en fait une zone **publique** — au même titre que le Trash (108.2.d), qui a son tiroir depuis la
+tranche 8 — et le moteur y envoie désormais des cartes par deux chemins : la sortie de Chain d'un
+`[Flow]` (829.1.b.1, task-65) et la Game Action Banish (427, task-94). **Rien ne les montre**, et
+`projection` n'en sert aucun champ.
+
+Ce qu'une spécification doit trancher :
+
+- **où la poser.** Ce n'est pas un second Trash : la 108.6 en fait une zone dont rien ne revient,
+  donc l'écran doit dire « ces cartes sont hors de la partie » là où le Trash dit « ces cartes
+  peuvent revenir » (829, 416). Les deux ne peuvent pas partager le même tiroir sans effacer cette
+  différence ;
+- **ce qu'elle montre d'un aller-retour.** Les quatre cartes de la task-94 y déposent une unité et
+  la rejouent **dans le même pas de résolution** : entre deux snapshots, le Bannissement est vide
+  avant et vide après. Un tiroir qui ne montre que l'état ne verrait donc jamais rien — c'est la
+  même question que `#ce-quune-revelation-montre` pose pour une information temporaire ;
+- **combien ça compte.** Sur 30 parties `Teemo Turbo Tempo` / `Kai'Sa`, 66 bannissements suivis de
+  66 rejeux : la zone est traversée, jamais peuplée durablement.
+
 <a id="pourquoi-pas-jouable"></a>
 **POURQUOI UNE CARTE EST GRISE — la donnée est livrée, le rendu est nommé et non rendu.** Chaque
 carte de la main du spectateur porte un `unplayable` (`null` quand le moteur l'offre, sinon

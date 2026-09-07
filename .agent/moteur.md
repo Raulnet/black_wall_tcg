@@ -92,6 +92,19 @@ la carte y est désignée à l'étape 2 comme n'importe quelle cible (355.9.a, 3
 change pas d'un mot : la zone reste conditionnelle, et c'est la clause qui la nomme
 (`#le-play-en-resolution`).
 
+<a id="la-quatrieme-origine"></a>
+**ET IL Y EN A UNE QUATRIÈME DEPUIS LA TASK-94 — le BANNISSEMENT** (427, schéma 1.41,
+[ADR 0056](../docs/adr/0056-schema-1-41-le-bannissement-comme-origine.md)). « *Banish a friendly
+unit, **then** play it, ignoring its cost* » (4 cartes) joue une carte depuis une zone que la
+419.1.a n'ouvre à **personne** et que la 427.4.a réserve aux Game Effects : elle n'est donc ouverte
+ni par l'offre ni par une clause, mais par le **pas LIÉ** — le `banish` que la même résolution vient
+d'exécuter sur cette carte (359.3.e.14).
+
+**Le lien est vérifié à la COMPILATION**, et c'est ce qui empêche la supposition : un
+`target_binding` dont le pas lié n'est pas un `banish` est refusé par son nom
+(`play:binding:{effet}`), sans quoi une carte liée à un `kill` se rejouerait depuis le Trash sans
+que rien ne l'ait dit.
+
 **Le coût du Flow REMPLACE l'imprimé** (829.1.c.1) et entre dans `CostResolver::totalFor()` par la
 même porte : la 356.3, la 356.4 et le plancher de la 356.6 s'appliquent dessus. Un `power` sans
 domaine y est un `[A]` (135.2.e.5) et non un domaine non dit — la lecture que la task-63 avait déjà
@@ -494,6 +507,25 @@ lecteur ne sait exécuter (`delayed:applied:{forme}`, 5 cartes) ; un sujet nich�
 des listes portent restent toutes refusées. Somme close, refus carte par carte et remesures CPU :
 [task-90](../docs/tasks/task-90-le-declencheur-retarde.md#mesures) ; la livraison de la passive :
 [task-86](../docs/tasks/task-86-les-capacites-retardees.md#mesures).
+
+<a id="le-banish"></a>
+**LE BANISH (427) EST ÉCRIT, ET CE N'EST NI UN KILL NI UNE DÉFAUSSE** (task-94) : la 427.2.a et la
+427.2.b écartent les deux routes voisines en toutes lettres, donc `Game/Action/Banish` est une Game
+Action à elle — aucun `permanent_killed` n'est crié, aucun Deathknell (808.1.d) ne part, et la carte
+ne passe **pas** par le Trash (un « *when a card arrives in your trash* » ne voit rien).
+
+**Son unique écart de FORME avec le Kill est la zone d'origine** : la 428.2.a borne le Kill au Board,
+la 427.1 écrit « *from any other zone* » — d'où la **Chain** comme origine d'un « *Banish this* »
+qu'un sort écrit dans son propre texte. La sortie de la 359.3.d trouve alors un item **sans carte**
+à trasher, et ce `null` est un fait plutôt qu'un défaut (⚖️ n°2, option A ; `LeaveChain`
+`#deja-partie`) : c'est la réserve « *not instructed by its own execution* » de la 829.1.b.1 lue à
+l'endroit.
+
+**`GameEvent::Banish` est le vingt-sixième émetteur**, un cri par CARTE (la forme du Kill), et
+`UnemittedEvent::Banish` quitte la table. **Le compteur d'inertie n'a pas bougé pour autant** — il
+vaut 4 avant comme après —, ce qui est la troisième fois qu'un `NoProducer` est levé sans qu'aucun
+chiffre de couverture bouge : les deux écoutantes du corpus butaient ailleurs
+([task-94](../docs/tasks/task-94-banish-puis-rejouer.md#mesures)).
 
 <a id="le-burn"></a>
 **LE BURN (440) EST ÉCRIT, ET IL PORTE SON PROPRE BURN OUT** (task-79) : les N cartes du dessus du
@@ -1182,12 +1214,40 @@ jamais une exception, sans quoi le `POST /action` d'un siège échouerait sur un
 déclenchements « *when you play* » qui partent, l'état d'entrée de la 85 et la fenêtre de la 86, le
 Cleanup qui attend la fin de la résolution extérieure (321).
 
+<a id="bannir-puis-rejouer"></a>
+**LA TASK-94 EN AJOUTE QUATRE CARTES ET TROIS LECTURES**, sans un genre d'attente ni un énumérateur
+de plus : « *Banish X, then play it, ignoring its cost* » (`Portal Rescue`, `Temporal Breach`,
+`Thrill of the Hunt`, `Arcane Shift`).
+
+| Ce qui s'ajoute | Règle | Ce que ça décide |
+|---|---|---|
+| l'**ORIGINE** | 427 / 419.1.a | le Bannissement, ouvert par le pas LIÉ et par lui seul (`#la-quatrieme-origine`) |
+| **QUI** joue | 411.1 | « *its **owner** plays it* » — l'unité entre sous SON contrôle (359.2), et sur `Temporal Breach` ce peut être l'ADVERSAIRE du contrôleur de la résolution |
+| la **DESTINATION** | 355.2 | `LimitedPlayDestination`, un vocabulaire fermé à quatre valeurs — deux dérivées (la Base, la case d'avant le Banish), deux questions |
+
+**Les cases se lisent pour le siège qui JOUE**, et c'est ce que le point 2 rend obligatoire : la
+355.2.a nomme « *the CONTROLLER's base or a Battlefield the controller controls* », donc les lire
+pour le contrôleur de la résolution offrirait la Base d'en face.
+
+**La case d'avant le Banish est un souvenir TRANSITOIRE**, ni sérialisé ni relu
+(`CardInstance` `#la-case-davant`) : son unique lecteur vit dans la même résolution que son unique
+écrivain — la destination est DÉRIVÉE, donc aucun arrêt ne s'ouvre entre les deux rangs et la 340.1
+exécute « *in their entirety* ». Elle est **bornée par la 355.2.a** avant d'être offerte : une unité
+bannie d'un Battlefield que son propriétaire ne contrôle pas ne rentre nulle part, ce que la 419.3.c
+appelle « *nothing happens* ».
+
+**« *any battlefield* » est servi comme « *a battlefield you control* », et c'est un écart NOMMÉ** :
+la 355.2.a borne les Locations d'un Play au Board du contrôleur, donc le moteur offre **moins** que
+la carte plutôt que davantage (la stance de l'ADR 0006).
+
 **Ce qui reste refusé porte le nom de son chantier** : `play:spell` (3 cartes),
-`play:pool_selection` (6 — une carte choisie parmi un lot que `reveal` vient de montrer, le régime
-de `#predire-au-navigateur`), `play:to:battlefield:self` (« *play it here* », 1),
-`play:from:unrecorded` (1) et `play.source` (1 — « *its controller may play this spell again* », un
-joueur désigné que rien ne résout). Somme close des 18, refus carte par carte et remesures CPU :
-[task-88](../docs/tasks/task-88-play-en-resolution.md#mesures).
+`play:pool_selection` (4 — une carte choisie parmi un lot que `reveal` vient de montrer, le régime
+de `#predire-au-navigateur`), `play:binding:unrecorded` (2 — un `banish` niché sous un `optional`,
+dont la liaison n'a aucun rang lisible), `play:to:battlefield:self` (« *play it here* », 1),
+`play:from:unrecorded` (1) et `play:source:controller_of_binding` (1 — « *its controller may play
+this spell again* », un joueur désigné que rien ne résout). Somme close des 22, refus carte par
+carte et remesures CPU : [task-88](../docs/tasks/task-88-play-en-resolution.md#mesures) et
+[task-94](../docs/tasks/task-94-banish-puis-rejouer.md#mesures).
 
 ### Ce que la Chain attend encore de ses producteurs
 
@@ -1209,7 +1269,9 @@ refuse la flèche seule, qui se lit aussi bien « A puis B » que « B nourrit A
       `#chain`).
 - [x] **425 — le CONTRE** : un sort finalisé quitte la Chain et sa carte va au Trash (425.1.a.1),
       ou au **Bannissement** s'il avait été joué pour son `[Flow]` (829.1.b.1 — « *leave the Chain*
-      » sans nommer la cause). Trois clauses sont **gratuites** et c'est ce qui rend la règle
+      » sans nommer la cause). **Un troisième cas existe depuis la task-94 et n'est pas un
+      remplacement** : un sort qui s'est banni LUI-MÊME (427, « *Banish this* ») a déjà quitté la
+      Chain, donc la sortie ne trouve aucune carte et rend `null` (`#le-banish`). Trois clauses sont **gratuites** et c'est ce qui rend la règle
       courte : la 425.1.b (« *not considered to have been played* ») est vraie parce que
       `card_played` ne part plus qu'à la résolution, la 425.1.c parce que rien ne rend jamais un
       coût, et l'oubli des cibles parce qu'elles vivent dans l'item qui part. Un item **Pending**

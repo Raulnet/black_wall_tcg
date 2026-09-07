@@ -171,3 +171,115 @@ publié tel quel.
 - **un SORT rejoué** en résolution : hors périmètre de la 88 aussi (pile de continuations) ;
 - tout JS/CSS (le Bannissement n'a aucune case sur le plateau — remontée `.agent/plateau.md`, à nommer
   dans la task : une zone publique de plus à dessiner).
+
+---
+
+<a id="mesures"></a>
+## Mesures — livrée le 2026-09-07
+
+### Couverture des effets (`make effects-coverage`, corpus 1 180)
+
+| | jouables avec effet | exécutables sans effet | refusées |
+|---|---|---|---|
+| avant (`6a730a4e`) | 60 | 353 | 767 |
+| après T1 (le handler seul) | **60** | **353** | **767** |
+| après T2 (le rejeu) | **64** | **353** | **763** |
+
+**T1 ne fait entrer personne, et ce n'est pas un demi-échec** : le handler `banish` fait exister le
+geste, mais les quatre cartes au plafond butaient sur le `play` qui SUIT — donc rien ne bouge tant
+que la T2 n'est pas écrite. C'est le contrat de T1 mot pour mot.
+
+### La somme close — les 23 cartes qui portent un nœud `banish`
+
+**27 nœuds `banish` au corpus et non 28** — un écart d'un au cadrage, et il vient de la façon de
+compter : ce relevé lit un `banish` en COÛT (`kind: banish` sous un `cost_gated`) et un `banish`
+en ACTION, sans compter deux fois un nœud atteint par deux chemins.
+
+| Forme | Nœuds | Cartes | Verdict |
+|---|---|---|---|
+| `cost:` cible fraîche (« *Banish X, then …* ») | 5 | 5 | les quatre au plafond **entrent** ; la cinquième bute ailleurs |
+| `cost:` `pool_selection` | 2 | 2 | refusées — `play:binding:unrecorded` |
+| `cost:` `self` | 1 | 1 | refusée — `cost_gated:optional:banish` |
+| `action:` cible fraîche (`a` / `all` / `each`) | 6 | 5 | lues ; deux cartes butent ailleurs (`recycle`, `optional:banish`) |
+| `action:` `self` (« *Banish this* ») | 3 | 3 | lues (355.10.d) |
+| `action:` `target_binding` | 3 | 3 | lues (359.3.e.14) |
+| `action:` `event_param` | 5 | 5 | hors périmètre — la famille F de la 71 |
+| `action:` `pool_selection` | 2 | 2 | refusées |
+
+**DIX des 23 porteuses n'ont plus aucun refus au plafond**, et six l'avaient déjà avant : ce que la
+94 fait entrer est **quatre** cartes, exactement le mouvement de la couverture.
+
+| Carte | Ce qu'elle écrit | Destination |
+|---|---|---|
+| `ogn-102-298` Portal Rescue | « *… then play it to base, ignoring its cost* » | `ControllerBase` — dérivée |
+| `ven-066-166` Temporal Breach | « *… then **its owner** plays it to the same location* » | `BoundOrigin` — dérivée |
+| `unl-184-219` Thrill of the Hunt | « *… to any battlefield* » | `FriendlyBattlefield` — une question |
+| `sfd-200-221` Arcane Shift | « *… its owner plays it* », puis `deal_damage`, puis « *Banish this* » | `Anywhere` — une question |
+
+**Trois refus changent de NOM sans changer de chantier**, et c'est nommé plutôt que tu :
+`play:pool_selection` devient **`play:binding:unrecorded`** pour `Reinforce` et `Void Burrower`
+(leur `banish` est niché sous un `optional`, donc la table des liaisons ne porte aucun rang et le
+pas lié n'est pas lisible), et `play.source` devient **`play:source:controller_of_binding`** pour
+`Dancing Grenade` (le champ est désormais LU, et c'est le rôle qui refuse).
+
+### `banish` quitte `UnemittedEvent` sans faire bouger le compteur d'inertie
+
+`no_producer` vaut **4 avant comme après** (`might_changed ×3`, `card_seen_while_looking ×1`), et
+c'est la même leçon que la task-79 avait tirée de `reveal` et de `burn` : les deux écoutantes du
+corpus (`ven-143-166`, `ven-191-166`) n'étaient pas inertes — elles butaient sur
+`activated_cost:disempower`, une ligne du backlog qui passe de **8 à 6** cartes au plafond. **Lever
+un `NoProducer` peut donc ne déplacer aucun chiffre de couverture.**
+
+<a id="cpu-94"></a>
+### Remesure CPU contre CPU (30 graines, 1..30)
+
+**`Lux Proving Grounds` / `Garen Proving Grounds` — INCHANGÉE, graine par graine.**
+
+| | avant | après |
+|---|---|---|
+| victoires | 16 / 14 | **16 / 14** |
+| pas au total | 15 239 | **15 239** |
+| demi-tours (min/max/moy) | 17 / 33 / 22,1 | **17 / 33 / 22,1** |
+
+Aucune des quatre n'est dans ces deux listes ; l'écart attendu était nul et il l'est, **y compris
+sur la suite des trente graines**.
+
+**`Teemo Turbo Tempo` / `Kai Sa Daughter Of The Void By Prohell` — 2 × `Temporal Breach` chacun.**
+
+| | avant (`6a730a4e`) | après |
+|---|---|---|
+| victoires | 1 / 29 | **1 / 29** |
+| pas au total | 11 352 | **11 975** |
+| cartes jouées | 557 | **627** |
+| résolutions | 441 | **543** |
+| choix de cible | 119 | **168** |
+| **`banish` résolus** | 0 | **66** |
+| **`play` résolus** | 0 | **66** |
+| `kill` | 6 | **9** |
+| `create_object` | 12 | **17** |
+
+**L'issue ne bouge pas et le nombre de coups, si**, et les deux faits ont la même cause :
+`Temporal Breach` n'était pas offerte du tout, elle l'est maintenant — 66 bannissements suivis de
+**66** rejeux, un pour un, ce qui est la mesure la plus directe que « *then play it* » s'exécute
+réellement. Les 70 cartes jouées de plus sont ces 66 rejeux plus quatre `Temporal Breach`, et les
+49 choix de cible de plus sont l'unité qu'elle bannit. Rien de tout cela ne déplace le résultat :
+la carte rend l'unité à son propriétaire à la même Location, épuisée — un tempo, pas un avantage.
+
+### Écarts au cadrage, nommés
+
+- **`Arcane Shift` n'entre PAS dans la liste jouable du balayage**, alors qu'elle entre dans la
+  couverture : elle demande un Power Mind/Chaos **et** une unité ENNEMIE à un Battlefield pour ses
+  3 dégâts (355.9.b), là où le balayage ne pose qu'une unité amie et n'a que des runes Mind. Idem
+  `Thrill of the Hunt`, qui demande un Power Fury/Body. C'est exactement l'écart que
+  `.agent/moteur.md#liste-jouable-plateau` décrit, sur deux cartes de plus ;
+- **le corpus porte 27 nœuds `banish` et non 28** — voir la somme close ci-dessus ;
+- **`banish:event_param` n'existe pas comme refus** : les cinq nœuds de cette forme sont sur des
+  cartes qui butent **plus haut** (`conditional:comparison`, `cost_gated:optional:banish`,
+  `recycle`), donc aucune n'atteint le `banish`. Le nommer aurait fabriqué une ligne sans occupant ;
+- **aucun test HTTP de bout en bout n'a été ajouté** : la seule question servie est le
+  `location:{rang}:{id}` de la task-73, au caractère près et par le même arrêt. Ce que cette tranche
+  ajoute est éprouvé en unitaire sur un plateau monté à la main (`PlayCardTest`, deux scénarios :
+  un rejeu sous le contrôle de l'ADVERSAIRE, et un « *Banish this* » depuis la Chain) et sur le
+  corpus entier (`PlayEffectShapeTest`, `EffectExecutorTest`) ;
+- **quatre tests d'exemple changent de sujet**, ce que la doctrine prévoit : `banish` cesse d'être
+  « l'effet sans handler » (→ `gain_control`) et « le fait que rien ne produit » (→ `card_hidden`).
