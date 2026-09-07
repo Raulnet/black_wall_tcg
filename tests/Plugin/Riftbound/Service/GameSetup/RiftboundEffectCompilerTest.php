@@ -13,6 +13,7 @@ use App\Plugin\Riftbound\Game\Effect\ConditionalInstruction;
 use App\Plugin\Riftbound\Game\Effect\CostGatedInstruction;
 use App\Plugin\Riftbound\Game\Effect\ExecutableEffect;
 use App\Plugin\Riftbound\Game\Effect\ModifierInstruction;
+use App\Plugin\Riftbound\Game\Layers\AdditionalCostKeyword;
 use App\Plugin\Riftbound\Game\Layers\AssignmentKeyword;
 use App\Plugin\Riftbound\Game\Layers\DeclaredCharacteristics;
 use App\Plugin\Riftbound\Game\Layers\EffectDuration;
@@ -3033,8 +3034,14 @@ final class RiftboundEffectCompilerTest extends TestCase
      * producteur — la 315.2 est criée (`GameEvent::BeginningPhaseStarted`), le détecteur synthétise
      * la capacité que la 816.1.b écrit, et `KeywordsResolver` lit la caractéristique de la 816.3.
      * Trois des cinq motifs de ce docblock sont donc consommés, chacun par la task qu'il annonçait.
-     * Il en reste **deux** — `deflect` et `repeat` sont des coûts, `flow` une permission de zone —
-     * et chacun reste une autre task.
+     * **⚠️ ET UNE QUATRIÈME FOIS, le 2026-09-07 : `deflect` a quitté cette liste** (task-91). Il y
+     * figurait sous le motif « un surcoût (356.2.a.2) », et ce surcoût a désormais son lecteur —
+     * `AdditionalCostKeyword` est la sixième famille (809.3), `LayersResolver::deflectValueOf()`
+     * somme l'imprimé et les accords (809.2), et `RiftboundDeflectCost` chiffre la 809.1.c sur la
+     * valeur résolue. Quatre des cinq motifs de ce docblock sont donc consommés, chacun par la task
+     * qu'il annonçait. Il en reste **un et demi** — `repeat` est un coût additionnel sans fonction
+     * sur le Board (820, `AdditionalCost` `#pourquoi-pas-grantable`) et `flow` une permission de
+     * zone (829).
      */
     #[DataProvider('grantableKeywordsWithoutAReader')]
     public function test_a_granted_keyword_nothing_applies_is_refused_by_its_name(string $keywordId): void
@@ -3049,7 +3056,7 @@ final class RiftboundEffectCompilerTest extends TestCase
      */
     public static function grantableKeywordsWithoutAReader(): iterable
     {
-        foreach (['deflect', 'repeat', 'flow'] as $keywordId) {
+        foreach (['repeat', 'flow'] as $keywordId) {
             yield $keywordId => [$keywordId];
         }
     }
@@ -3261,15 +3268,41 @@ final class RiftboundEffectCompilerTest extends TestCase
      */
     public function test_a_granted_keyword_on_a_set_still_checks_the_keyword(): void
     {
-        $node = $this->grantKeyword('deflect', 2);
+        // `deflect` tenait ce rôle jusqu'à la task-91, qui lui a donné sa famille (809.3) ;
+        // `repeat` le tient depuis, pour le motif d'`AdditionalCost` `#pourquoi-pas-grantable`.
+        $node = $this->grantKeyword('repeat', 2);
         $node['target']['determiner'] = 'each';
         $this->artifact('grant-sweep-unknown', [$this->spellEffect($node)]);
 
         $this->assertRefused(
             'grant-sweep-unknown',
             EffectCompilationRefusal::UnsupportedKeyword,
-            'grant_keyword:deflect',
+            'grant_keyword:repeat',
         );
+    }
+
+    /**
+     * **809.1.b.3 / 809.2 — un `[Deflect]` ACCORDÉ compile, et il porte sa valeur** (task-91).
+     *
+     * La vérification **opposée** de la ligne que `deflect` vient de quitter au provider
+     * ci-dessus, et la seconde famille du dossier à porter un X : la 809.2 somme les Deflect Values
+     * dans les mots mêmes de la 807.2, là où les quatre familles redondantes portent `0`
+     * (`GrantableKeywords` `#un-x-ou-pas`). Un X omis vaut 1.
+     */
+    public function test_a_granted_deflect_compiles_with_its_value(): void
+    {
+        $this->artifact('grant-deflect', [$this->spellEffect($this->grantKeyword('deflect', null))]);
+        $compilation = $this->compiler()->compile('grant-deflect');
+
+        self::assertTrue($compilation->isExecutable);
+        self::assertNotNull($compilation->effect);
+        self::assertSame(1, $compilation->effect->steps[0]->amount, 'rule 809.1.b.3');
+
+        $this->artifact('grant-deflect-2', [$this->spellEffect($this->grantKeyword('deflect', 2))]);
+        $valued = $this->compiler()->compile('grant-deflect-2');
+
+        self::assertNotNull($valued->effect);
+        self::assertSame(2, $valued->effect->steps[0]->amount, 'rule 809.1.b.2');
     }
 
     /**

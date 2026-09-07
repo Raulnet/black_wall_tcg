@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Tests\Plugin\Riftbound\Service\GameSetup;
 
 use App\Plugin\Riftbound\Game\CardInstance;
+use App\Plugin\Riftbound\Game\Layers\AdditionalCostKeyword;
 use App\Plugin\Riftbound\Game\Layers\DeclaredCharacteristics;
 use App\Plugin\Riftbound\Game\Layers\EffectLayer;
 use App\Plugin\Riftbound\Game\Layers\LayersResolver;
@@ -325,19 +326,40 @@ final class RiftboundEmpoweredAbilityTest extends TestCase
      * **Un mot-clef qu'aucune famille n'applique garde SON refus** — `unsupported_keyword` et non
      * `static:empowered:*`.
      *
-     * `[Deflect]` (356.2.a.2) est le cas du corpus : huit nœuds l'accordent sous un chevron, et il
-     * tombera avec le lecteur du surcoût plutôt qu'avec une seconde liste tenue ici
-     * (`EmpoweredAbility` `#les-formes`).
+     * ⚠️ **IL PORTAIT SUR `[Deflect]` JUSQU'AU 2026-09-07** — huit nœuds du corpus l'accordent sous
+     * un chevron —, et il est **tombé avec le lecteur du surcoût**, exactement comme ce docblock
+     * l'annonçait : la task-91 en fait une famille (`AdditionalCostKeyword`, 809.3) que
+     * `LayersResolver::deflectValueOf()` somme (809.2). Le mot-clef qui le remplace est `[Repeat]`
+     * (820), sans fonction sur le Board (`AdditionalCost` `#pourquoi-pas-grantable`).
      */
     public function test_a_keyword_no_family_grants_keeps_its_own_refusal(): void
     {
         $this->expectException(EffectNotCompilable::class);
-        $this->expectExceptionMessage('grant_keyword:deflect');
+        $this->expectExceptionMessage('grant_keyword:repeat');
 
         EmpoweredAbility::grantsIn([
             'kind' => 'static',
-            'modifier' => self::modifier(['grantedKeywordId' => 'deflect', 'attribute' => null]),
+            'modifier' => self::modifier(['grantedKeywordId' => 'repeat', 'attribute' => null]),
         ]);
+    }
+
+    /**
+     * **809.2 — et un `[Empowered] > I have [Deflect]` compile, avec sa VALEUR** (task-91).
+     *
+     * La vérification opposée de la ligne que `deflect` vient de quitter : un X omis vaut 1
+     * (809.1.b.3), et ce 1 est un **montant** là où les quatre familles redondantes portent `0`
+     * (`GrantableKeywords` `#un-x-ou-pas`).
+     */
+    public function test_a_granted_deflect_compiles_with_its_implicit_value(): void
+    {
+        $grants = EmpoweredAbility::grantsIn([
+            'kind' => 'static',
+            'modifier' => self::modifier(['grantedKeywordId' => 'deflect', 'attribute' => null, 'amount' => null]),
+        ]);
+
+        self::assertCount(1, $grants);
+        self::assertSame(AdditionalCostKeyword::Deflect, $grants[0]->keyword);
+        self::assertSame(1, $grants[0]->amount, 'rule 809.1.b.3 : « *If X is omitted, it is presumed to be 1* »');
     }
 
     /**

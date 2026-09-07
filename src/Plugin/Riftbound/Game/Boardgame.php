@@ -704,8 +704,26 @@ final class Boardgame implements \JsonSerializable
      * **`DelayedWindow` gagne une valeur au même commit** — `until_next_main_phase` (390.2), la
      * seule fenêtre du corpus qui traverse un tour —, et une valeur de plus dans un champ relu par
      * `from()` fait monter la version comme une clef de plus (ADR 0023, 0027, 0029, 0033).
+     *
+     * La **1.40** (task-91 T1, 2026-09-07) ajoute **une valeur** à `activeEffects[].keyword` :
+     * `deflect` (809), la sixième famille de `GrantableKeywords`
+     * ({@see \App\Plugin\Riftbound\Game\Layers\AdditionalCostKeyword}). Un payload 1.39 se lit
+     * donc « *aucun effet actif n'accorde `[Deflect]`* », ce qui est la lecture **EXACTE** : le
+     * compilateur refusait `grant_keyword:deflect` par son nom, donc rien ne pouvait en poser un.
+     *
+     * **Une valeur de plus dans un champ existant fait monter la version comme une clef de plus**,
+     * la doctrine de l'ADR 0033 (le `[Ganking]` accordé) mot pour mot : `ActiveEffect::fromArray()`
+     * relit ce champ par `GrantableKeywords::from()`, qui **lève** sur un identifiant qu'aucune
+     * famille ne connaît — un snapshot écrit par un moteur plus récent n'est jamais lu à moitié.
+     *
+     * ⚠️ **AUCUNE CARTE DU CORPUS N'EN POSE AUJOURD'HUI** (task-91, hors périmètre nommé) : les
+     * onze porteuses accordent toutes `[Deflect]` par une passive RELUE (363, 824, 828), qui n'est
+     * jamais stockée ({@see \App\Plugin\Riftbound\Game\Layers\ContinuousGrant}
+     * `#derive-jamais-stocke`). La version monte quand même — « *une version dit ce qu'un payload
+     * peut PORTER*, pas ce que le moteur en fait » —, et c'est l'inverse exact de l'ADR 0024 : ici
+     * la relecture change de sens, là-bas un champ était posé sans écrivain.
      */
-    public const SCHEMA_VERSION = '1.39';
+    public const SCHEMA_VERSION = '1.40';
 
     /** @var list<Player> exactly 2 for the MVP (self::MIN_PLAYERS/MAX_PLAYERS) - kept as a list, not two named properties, so this class does not need a shape change when a later Mode of Play allows more (rule 483.1: modes range 2-4 players per GameStructure.json). */
     private array $players;

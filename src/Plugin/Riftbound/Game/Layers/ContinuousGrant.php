@@ -105,8 +105,10 @@ final readonly class ContinuousGrant
         }
 
         // 810.2 / 822.2 — un mot-clef redondant n'a pas de grandeur : lui en donner une la ferait
-        // entrer dans une somme de Might que la 807.2 réserve aux siens.
-        if ($this->keyword !== null && !$this->keyword instanceof MightKeyword && $this->amount !== 0) {
+        // entrer dans une somme que la 807.2 réserve aux siens. La question est celle du registre
+        // (`GrantableKeywords` `#un-x-ou-pas`), donc la 809.2 y entre sans que ce garde change de
+        // sens : Deflect porte un X, et il n'entre dans aucune Might.
+        if ($this->keyword !== null && !GrantableKeywords::carriesAValue($this->keyword) && $this->amount !== 0) {
             throw new \LogicException(sprintf(
                 'Rule %s: "%s" is redundant, so it carries no value (%d given).',
                 $this->keyword->rule(),

@@ -82,8 +82,15 @@ interface PrintedCharacteristics
      *   et la règle est appliquée quand même : c'est la 807.2 qui décide, pas le corpus du jour ;
      * - **`0` est une réponse légitime** et se distingue de `null` — un `[Assault 0]` imprimé
      *   n'existe pas au corpus, mais il porterait bien le mot-clef.
+     *
+     * <a id="deux-familles-a-x"></a>
+     * **DEUX familles la posent depuis la task-91**, et c'est le règlement qui les rapproche :
+     * la 809.1.b.2 nomme une « *Deflect Value* » et la 809.2 la fait **sommer**, dans les mots
+     * mêmes de la 807.2 — donc `[Deflect 2]` est une caractéristique imprimée à valeur comme
+     * `[Assault 2]`, lue à la même couche 0 et par la même boucle. La signature dit lesquelles :
+     * les quatre familles redondantes (810.2, 815.2, 816.2, 822.2) passent par `hasKeyword()`.
      */
-    public function keywordValue(CardInstance $card, MightKeyword $keyword): ?int;
+    public function keywordValue(CardInstance $card, MightKeyword|AdditionalCostKeyword $keyword): ?int;
 
     /**
      * **Ce mot-clef est-il imprimé sur cette carte ?** — la troisième question, et la première dont

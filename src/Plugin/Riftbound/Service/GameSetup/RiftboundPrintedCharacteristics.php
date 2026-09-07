@@ -6,6 +6,7 @@ namespace App\Plugin\Riftbound\Service\GameSetup;
 
 use App\Plugin\Riftbound\Entity\CardRiftbound;
 use App\Plugin\Riftbound\Game\CardInstance;
+use App\Plugin\Riftbound\Game\Layers\AdditionalCostKeyword;
 use App\Plugin\Riftbound\Game\Layers\AssignmentKeyword;
 use App\Plugin\Riftbound\Game\Layers\ContinuousGrant;
 use App\Plugin\Riftbound\Game\Layers\EntryState;
@@ -176,7 +177,7 @@ final class RiftboundPrintedCharacteristics implements PrintedCharacteristics
         return $this->mightBonusCache[$card->cardId];
     }
 
-    public function keywordValue(CardInstance $card, MightKeyword $keyword): ?int
+    public function keywordValue(CardInstance $card, MightKeyword|AdditionalCostKeyword $keyword): ?int
     {
         return ($this->keywordCache[$card->cardId] ??= $this->readKeywords($card->cardId))[$keyword->value]
             ?? null;
@@ -694,7 +695,8 @@ final class RiftboundPrintedCharacteristics implements PrintedCharacteristics
             // Toutes les familles, et pas la seule de Might : la 810.3 fait de Ganking une
             // **caractéristique** au même titre (`PrintedCharacteristics` `#810-3`), donc il se lit
             // à la même couche 0 et depuis la même boucle. `hasKeyword()` n'en regarde que la
-            // clef ; `keywordValue()` n'est appelée qu'avec un `MightKeyword`, donc la valeur
+            // clef ; `keywordValue()` n'est appelée qu'avec une famille à X — `MightKeyword`
+            // (807.2) ou `AdditionalCostKeyword` (809.2, depuis la task-91) —, donc la valeur
             // rangée pour une famille redondante n'a aucun lecteur.
             $keyword = GrantableKeywords::tryFrom(
                 is_string($ability['keywordId'] ?? null) ? $ability['keywordId'] : '',

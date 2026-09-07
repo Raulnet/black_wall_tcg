@@ -309,16 +309,46 @@ final class RiftboundPassiveAbilityTest extends TestCase
      * **Un mot-clef que `GrantableKeywords` ne connaît pas refuse SOUS SON PROPRE NOM**, pas sous
      * celui de la passive qui l'accorde (`ContinuousGrantShape::abilityGrant()`).
      *
-     * `Spirit's Refuge` accorde `[Deflect]` — hors du vocabulaire fermé des mots-clefs qu'un
-     * résolveur sait appliquer (`GrantableKeyword` `#pas-de-predicat`) — et c'est mesuré comme le
-     * refus RÉEL de sa carte (`#treize-refus-neuf-visibles`, aucun masquage pour celle-ci).
+     * ⚠️ **CE TEST A CHANGÉ DE MOT-CLEF LE 2026-09-07 (task-91)** : il portait sur le `[Deflect]`
+     * de `Spirit's Refuge`, qui est désormais une **famille** (`AdditionalCostKeyword`, 809.3) et
+     * ne refuse donc plus rien. Le mot-clef qui l'a remplacé est `[Repeat]` (820), qui reste hors
+     * du vocabulaire d'un accord pour la raison qu'`AdditionalCost` `#pourquoi-pas-grantable`
+     * donne — il n'a aucune fonction sur le Board.
+     *
+     * La forme est celle de la carte, avec son seul mot-clef réécrit : ce qu'on éprouve ici est le
+     * **chemin du refus** (le mot-clef avant la cible), pas la carte.
      */
     public function test_an_unknown_granted_keyword_refuses_by_its_own_name(): void
     {
         $this->skipWithoutCorpus();
 
+        $ability = $this->staticAbilityAt(self::SPIRITS_REFUGE, 0);
+        $ability['modifier']['grantedKeywordId'] = 'repeat';
+
         $this->expectException(EffectNotCompilable::class);
-        $this->expectExceptionMessage('grant_keyword:deflect');
+        $this->expectExceptionMessage('grant_keyword:repeat');
+
+        PassiveAbility::friendlyGrantsIn($ability, new DeclaredCharacteristics());
+    }
+
+    /**
+     * **809.2 / 809.3 — le `[Deflect]` de `Spirit's Refuge` ne refuse PLUS le mot-clef**, et ce qui
+     * l'arrête est son FILTRE (task-91).
+     *
+     * La carte écrit « *Friendly buffed units have [Deflect] if they didn't already* », et deux
+     * choses la tiennent dehors, mesurées plutôt que supposées : le filtre `is_buffed`, qu'aucune
+     * passive de ce moteur ne lit (`atSourceLocation()` refuse toute `namedCondition` autre que le
+     * « *here* » de la 359.3.f.1), et — au-dessus — la clause « *if they didn't already* » que
+     * **la grammaire n'enregistre nulle part** : l'artefact ne porte qu'un `grant_keyword` nu.
+     * C'est la mesure du ⚖️ n°3 de la task-91 : l'exception à la 809.2 que la carte écrit n'a
+     * aucun occupant lisible, donc rien n'est écrit pour elle.
+     */
+    public function test_spirits_refuge_is_refused_by_its_filter_and_no_longer_by_its_keyword(): void
+    {
+        $this->skipWithoutCorpus();
+
+        $this->expectException(EffectNotCompilable::class);
+        $this->expectExceptionMessage('static:target:filter:namedConditions:is_buffed');
 
         PassiveAbility::friendlyGrantsIn($this->staticAbilityAt(self::SPIRITS_REFUGE, 0), new DeclaredCharacteristics());
     }
@@ -671,6 +701,11 @@ final class RiftboundPassiveAbilityTest extends TestCase
      * ce qui est la forme la plus complète du corpus et la seule qui éprouve les deux résolveurs à
      * la fois.
      *
+     * **SEPT depuis la task-91, quatre auparavant** : `Mosstomper` (unl-047-219) et les deux
+     * tirages de `Master Yi, Tempered` (unl-113) accordent `[Deflect]` à un niveau, et la 809.3 en
+     * fait une caractéristique accordable (`AdditionalCostKeyword`) — leur `[Level N]` se lit donc
+     * en entier, là où le mot-clef inconnu refusait le nœud tout entier.
+     *
      * **QUATRE ici et TROIS dans les listes de corpus, et l'écart est le fait à retenir** :
      * `Scorchclaw` (unl-016-219) accorde bel et bien son `[Level 3]`, et la carte reste **refusée**
      * — elle porte une seconde capacité que ce moteur ne sait pas exécuter. Une source PRÊTE sur une
@@ -691,7 +726,15 @@ final class RiftboundPassiveAbilityTest extends TestCase
             }
         }
 
-        self::assertSame(['unl-016-219', 'unl-075-219', 'unl-094-219', 'unl-098-219'], $granting);
+        self::assertSame([
+            'unl-016-219',
+            'unl-047-219',
+            'unl-075-219',
+            'unl-094-219',
+            'unl-098-219',
+            'unl-113-219',
+            'unl-113a-219',
+        ], $granting);
     }
 
     /**

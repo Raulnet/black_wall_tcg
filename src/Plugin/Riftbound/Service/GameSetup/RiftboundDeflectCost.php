@@ -6,6 +6,7 @@ namespace App\Plugin\Riftbound\Service\GameSetup;
 
 use App\Plugin\Riftbound\Game\Boardgame;
 use App\Plugin\Riftbound\Game\CardInstance;
+use App\Plugin\Riftbound\Game\Layers\LayersResolver;
 
 /**
  * **809 — ce que coûte, en plus, le fait d'avoir CHOISI ces cibles-là.**
@@ -23,10 +24,17 @@ use App\Plugin\Riftbound\Game\CardInstance;
  * <a id="qui"></a>
  * ## Pourquoi une classe de `Service/` et pas une méthode de `Game/`
  *
- * La Deflect Value est **imprimée sur la carte visée**, donc elle vient du corpus — et `Game/` n'en
- * lit aucun (§7.3). C'est la frontière qu'`UnitMight` a posée la première et que
- * `PrintedCharacteristics` a redite : le moteur reçoit le nombre, il ne va pas le chercher. D'où le
- * `int $deflectSurcharge` de `PlayCard::complete()`, à côté d'`$isNonUnitGear` et de `$ambushes`.
+ * La Deflect Value **vient du corpus** — et `Game/` n'en lit aucun (§7.3). C'est la frontière
+ * qu'`UnitMight` a posée la première et que `PrintedCharacteristics` a redite : le moteur reçoit le
+ * nombre, il ne va pas le chercher. D'où le `int $deflectSurcharge` de `PlayCard::complete()`, à
+ * côté d'`$isNonUnitGear` et de `$ambushes`.
+ *
+ * <a id="plus-seulement-imprimee"></a>
+ * **Elle n'est plus seulement IMPRIMÉE depuis la task-91** : la 809.2 somme le mot-clef imprimé et
+ * chaque source qui l'**accorde** (363, 824, 828, ou un effet à durée), donc ce qu'on lit ici est
+ * la valeur *résolue* d'un objet du Board — `LayersResolver::deflectValueOf()`. Cette classe reste
+ * dans `Service/` parce que sa **question** est celle du corpus et que son appelant est un
+ * assembleur de partie ; ce qu'elle a cessé d'être est le lecteur d'un artefact.
  *
  * <a id="pour-chaque-fois"></a>
  * ## « *for each time they choose [me]* » — une SOMME sur les choix, pas sur les unités
@@ -54,7 +62,7 @@ use App\Plugin\Riftbound\Game\CardInstance;
 final readonly class RiftboundDeflectCost
 {
     public function __construct(
-        private RiftboundEffectCompiler $effects,
+        private LayersResolver $layers,
     ) {
     }
 
@@ -91,6 +99,11 @@ final readonly class RiftboundDeflectCost
             return 0;
         }
 
-        return $this->effects->deflectValueOf($card->cardId);
+        // ⚖️ n°2 de la task-91 (option A) — la valeur **RÉSOLUE**, imprimé et accords confondus
+        // (809.2), lue par le seul lecteur qui sache les sommer (`LayersResolver`
+        // `#huit-sources`). Un item de la Chain (355.9.a.2) n'est à aucune Location du Board, donc
+        // ce même appel y rend l'imprimé seul — aucune branche n'est écrite ici pour ça, c'est le
+        // `#hors-board` du résolveur qui répond.
+        return $this->layers->deflectValueOf($board, $card);
     }
 }

@@ -36,6 +36,13 @@ namespace App\Plugin\Riftbound\Game\Layers;
  * d'assignation des dégâts de Combat (465.2.c). Les trois lecteurs ci-dessus la reçoivent de la
  * même façon, sans qu'aucun n'ait eu à changer — c'est ce que le registre existe pour garantir.
  *
+ * **Et une SIXIÈME depuis la task-91 (2026-09-07)** : `AdditionalCostKeyword` (809, Deflect), la
+ * première dont le lecteur ne soit ni une caractéristique ni un geste mais le **Total Cost**
+ * (356.2.a.2) — et la première depuis `MightKeyword` à porter un **X** (809.2 somme là où la 810.2
+ * dit « *redundant* »). Les trois lecteurs du tableau ci-dessus l'ont reçue sans qu'aucun ne bouge
+ * d'une ligne ; ce qui a dû apprendre quelque chose est la question de `#un-x-ou-pas`, qui n'avait
+ * jusque-là qu'une seule réponse possible.
+ *
  * **Et une CINQUIÈME depuis la task-57 (2026-09-03)** : `TriggeredKeyword` (816, Temporary), la
  * première qui ne modifie **rien** — elle fait PARTIR une capacité (383). Les trois lecteurs
  * l'ont reçue sans qu'aucun ne bouge d'une ligne, pour la seconde fois consécutive, et c'est la
@@ -66,6 +73,7 @@ final class GrantableKeywords
         PlayKeyword::class,
         AssignmentKeyword::class,
         TriggeredKeyword::class,
+        AdditionalCostKeyword::class,
     ];
 
     /**
@@ -102,6 +110,34 @@ final class GrantableKeywords
                 '"%s" is not a keyword any family of this engine grants (rule 477.2).',
                 $keywordId,
             ));
+    }
+
+    /**
+     * <a id="un-x-ou-pas"></a>
+     * **Ce mot-clef accordé porte-t-il un X ?** — 807.2 et 809.2 (« *summed* ») contre 810.2, 815.2,
+     * 816.2 et 822.2 (« *redundant* »).
+     *
+     * `GrantableKeyword` `#pas-de-predicat` refuse un prédicat **sur l'interface**, et ce refus
+     * tient : ce n'est pas une question qu'un mot-clef se pose à lui-même, c'est le **type** qu'on
+     * lit — exactement ce que `tryFrom()` fait déjà pour la famille. Elle vit donc ici, au seul
+     * endroit du dépôt qui liste les familles (`#une-seule-liste`), et pas ailleurs :
+     * `ActiveEffect` `#coherence`, `ContinuousGrant` `#coherence`, `ContinuousGrantShape` et
+     * `RiftboundEffectCompiler::grantedKeywordValue()` posaient tous les quatre la même question
+     * sous la forme `!$keyword instanceof MightKeyword`, c'est-à-dire quatre copies d'une réponse
+     * qui n'en avait qu'une jusqu'à la 809.
+     *
+     * ⚠️ **Elle parle de ce qu'un ACCORD porte, jamais de ce qu'une carte IMPRIME.**
+     * `TriggeredKeyword` `#le-x-de-la-famille` répond à l'autre question — `[Hunt 2]` et
+     * `[Vision 2]` impriment bien un X (823.1.c.1, 436.3.a) —, et les deux ne se rejoignent pas :
+     * aucun nœud du corpus n'**accorde** un `[Hunt X]` ni un `[Vision X]`, donc le côté accordé
+     * garde son refus nommé (`grant_keyword:hunt:valued`) plutôt qu'un chemin qu'aucune carte
+     * n'exerce.
+     */
+    public static function carriesAValue(GrantableKeyword $keyword): bool
+    {
+        // 807.2 — « *the values are summed* » ; 809.2 — « *the Deflect Value … is summed* ». Les
+        // quatre autres familles disent « *redundant* », donc leur accord porte un `0`.
+        return $keyword instanceof MightKeyword || $keyword instanceof AdditionalCostKeyword;
     }
 
     /**

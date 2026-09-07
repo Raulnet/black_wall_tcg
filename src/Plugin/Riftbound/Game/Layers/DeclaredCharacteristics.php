@@ -182,7 +182,7 @@ final readonly class DeclaredCharacteristics implements PrintedCharacteristics
         return $this->mightByCardId[$card->cardId] ?? null;
     }
 
-    public function keywordValue(CardInstance $card, MightKeyword $keyword): ?int
+    public function keywordValue(CardInstance $card, MightKeyword|AdditionalCostKeyword $keyword): ?int
     {
         return $this->keywordsByCardId[$card->cardId][$keyword->value] ?? null;
     }

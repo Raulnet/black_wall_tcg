@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Tests\Plugin\Riftbound\Game\Layers;
 
 use App\Plugin\Riftbound\Game\CardInstance;
+use App\Plugin\Riftbound\Game\Layers\AdditionalCostKeyword;
 use App\Plugin\Riftbound\Game\Layers\AssignmentKeyword;
 use App\Plugin\Riftbound\Game\Layers\MightKeyword;
 use App\Plugin\Riftbound\Game\Layers\MoveKeyword;
@@ -42,7 +43,7 @@ final class RecordingCharacteristics implements PrintedCharacteristics
         return $this->inner->mightOf($card);
     }
 
-    public function keywordValue(CardInstance $card, MightKeyword $keyword): ?int
+    public function keywordValue(CardInstance $card, MightKeyword|AdditionalCostKeyword $keyword): ?int
     {
         ++$this->keywordCalls;
 

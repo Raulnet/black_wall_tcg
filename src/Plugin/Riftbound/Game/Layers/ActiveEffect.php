@@ -212,10 +212,12 @@ final readonly class ActiveEffect implements \JsonSerializable
         // 810.2 / 822.2 — un mot-clef d'une famille **redondante** n'a pas de X, donc aucune
         // grandeur à porter. `0` le dit ; n'importe quelle autre valeur serait un X qu'un lecteur
         // pourrait sommer, c'est-à-dire la 807.2 appliquée à une règle qui dit l'inverse. La
-        // famille est le seul critère (`GrantableKeyword` `#pas-de-predicat`) : ce qui n'est pas un
-        // `MightKeyword` est redondant par construction.
+        // famille est le seul critère (`GrantableKeyword` `#pas-de-predicat`), et depuis la
+        // task-91 la question est posée au registre plutôt qu'à un `instanceof MightKeyword` :
+        // la 809.2 somme les Deflect Values comme la 807.2 somme les Assault
+        // (`GrantableKeywords` `#un-x-ou-pas`).
         if ($this->keyword instanceof GrantableKeyword
-            && !$this->keyword instanceof MightKeyword
+            && !GrantableKeywords::carriesAValue($this->keyword)
             && $this->amount !== 0
         ) {
             throw new \LogicException(sprintf(

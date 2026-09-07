@@ -369,6 +369,83 @@ final readonly class LayersResolver implements UnitMight
     }
 
     /**
+     * **809.1.b.2 / 809.2 — la Deflect Value COURANTE de cet objet**, `0` quand rien ne la lui
+     * donne.
+     *
+     * ```
+     * 809.1.b.3. If X is omitted, it is presumed to be 1.
+     * 809.2.     If a Game Object has Deflect, or has been granted Deflect, and is granted Deflect
+     *            by an additional source, the Deflect Value of all granted Deflect keywords is
+     *            summed.
+     * 809.3.     Deflect … is a characteristic of the permanent and may be checked or referenced
+     *            by other Game Effects.
+     * ```
+     *
+     * <a id="huit-sources"></a>
+     * ## Elle est ici et pas dans `KeywordsResolver`, et le motif est `#jamais-deux-listes`
+     *
+     * Le cadrage de la task-91 la posait sur `KeywordsResolver`, et c'était le mauvais côté de la
+     * frontière que `KeywordsResolver` `#pourquoi-pas-le-layersresolver` trace lui-même : cette
+     * classe-là **constate** (810.2, un booléen), celle-ci **somme** (807.2) — et la 809.2 est une
+     * somme, mot pour mot. Surtout, les trois passives du corpus qui accordent `[Deflect]` sont des
+     * passives AMIES (363), que `KeywordsResolver` ne lit pas et avoue ne pas lire
+     * (`#pas-la-passive-amie`) : y répondre aurait demandé d'y recopier le balayage de
+     * `friendlyGrants()`, c'est-à-dire une seconde collecte à tenir d'accord avec celle-ci.
+     *
+     * `continuousGrants()` est donc réutilisée **telle quelle**, exactement comme `hasTank()`
+     * (`#hasTank`) le fait depuis la task-54 : les trois lecteurs continus (363 amis, 824 Level,
+     * 828 Empowered) et les effets à durée de la couche Ability, sans une boucle de plus.
+     *
+     * <a id="pas-une-might"></a>
+     * ## Elle ne relance PAS le point fixe de la 476
+     *
+     * Deflect n'entre dans aucune Might : `abilityLayer()` boucle sur `MightKeyword::cases()` et
+     * compare par `===`, donc un `AdditionalCostKeyword` accordé n'y répond à rien
+     * (`AdditionalCostKeyword` `#pas-lue-par-le-resolveur-de-might`). Cette lecture est un
+     * **constat de caractéristique** (809.3) qui se trouve porter un nombre, pas un calcul de
+     * couche — d'où l'absence de boucle et de plafond.
+     *
+     * <a id="hors-board"></a>
+     * ## Hors du Board, seule la couche 0 répond — et c'est ce que la 355.9.a.2 demandait
+     *
+     * Un objet qui n'est pas sur le Board n'a ni effet actif ni accord continu qui tienne (124.1,
+     * 363, 441.2), donc l'imprimé est la seule source qui reste — la stance de `hasTank()` et de
+     * `of()` `#hors-board`. C'est aussi ce qui rend le ⚖️ n°2 de la task-91 vrai sans une branche
+     * d'appelant : la cible d'un « *Counter a spell* » est un **Chain Item** (355.9.a.2, 425), une
+     * carte à laquelle aucune couche ne s'applique, et elle taxe donc son Deflect imprimé.
+     */
+    public function deflectValueOf(Boardgame $game, CardInstance $card): int
+    {
+        // 809.1.b.3 — l'implicite est résolu à la couche 0, comme celui d'`[Assault]`
+        // (`PrintedCharacteristics` `#mots-clefs`) : `null` veut dire « la carte ne le porte pas »,
+        // et c'est le neutre de la somme de la 809.2.
+        $total = $this->printed->keywordValue($card, AdditionalCostKeyword::Deflect) ?? 0;
+
+        if (!$card->zone()->isOnBoard()) {
+            return $total;
+        }
+
+        // 477.2 — un accord à durée, posé par un effet « this turn ». Aucune carte du corpus n'en
+        // pose aujourd'hui (task-91, hors périmètre nommé) ; la boucle est écrite parce que le
+        // schéma 1.40 rend le payload portable et qu'un lecteur manquant serait le silence que
+        // `#un-seul-lecteur` refuse.
+        foreach ($game->activeEffectsOn($card->instanceId) as $effect) {
+            if ($effect->layer === EffectLayer::Ability && $effect->keyword === AdditionalCostKeyword::Deflect) {
+                $total += $effect->amount;
+            }
+        }
+
+        // 363 / 824 / 828 — les trois lecteurs continus, dans la même liste que la Might et Tank.
+        foreach ($this->continuousGrants($game, $card) as $grant) {
+            if ($grant->layer === EffectLayer::Ability && $grant->keyword === AdditionalCostKeyword::Deflect) {
+                $total += $grant->amount;
+            }
+        }
+
+        return $total;
+    }
+
+    /**
      * **477 — un passage complet, dans l'ordre du règlement** : la couche Ability, puis
      * l'Arithmetic qui lit ce qu'elle a produit.
      *

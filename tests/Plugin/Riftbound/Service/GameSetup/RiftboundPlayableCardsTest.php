@@ -654,6 +654,13 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
      * **CINQ cartes quittent la colonne des refusées** (835 → **830**) et **une seule** entre ici :
      * `Dunebreaker` (sfd-027-221) demande un Power d'un autre domaine, et les trois passives amies
      * — `Magma Wurm` (ogn-011-298), `Renata Glasc` ×2 — aussi. **L'ÉCART reste 13.**
+     *
+     * <a id="huit-deflect-accorde"></a>
+     * **ET ELLE GAGNE HUIT LIGNES À LA TASK-91 — 169 → 177**, le `[Deflect]` ACCORDÉ (809.3) :
+     * `Allay` et `Petricite Monument` par une passive amie (363), `Master Yi, Tempered` ×2 par un
+     * `[Level N]` (824), `Renekton, Brute` ×3 et `Serene Ascetic` par un `[Empowered] >` (828). Les
+     * huit entrent dans **les deux** listes — aucune ne cible —, donc **l'écart reste 18**, ce qui
+     * est la onzième fois que seul le ciblage le déplace.
      */
     private const PLAYABLE = [
         // 419.3 (task-88) — `Flame Chompers` : « *you may pay [Fury] to play me* » compile
@@ -679,7 +686,7 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         'sfd-057-221', 'sfd-057a-221',
         'sfd-063-221', 'sfd-064-221',
         'sfd-069-221', 'sfd-072-221', 'sfd-073-221', 'sfd-086-221', 'sfd-087-221', 'sfd-092-221', 'sfd-095-221',
-        'sfd-096-221', 'sfd-099-221', 'sfd-100-221', 'sfd-102-221', 'sfd-105-221', 'sfd-108-221', 'sfd-113-221', 'sfd-113a-221',
+        'sfd-096-221', 'sfd-099-221', 'sfd-100-221', 'sfd-102-221', 'sfd-104-221', 'sfd-105-221', 'sfd-108-221', 'sfd-113-221', 'sfd-113a-221',
         'sfd-115-221', 'sfd-118-221', 'sfd-124-221', 'sfd-127-221', 'sfd-130-221', 'sfd-133-221', 'sfd-134-221',
         'sfd-152-221', 'sfd-153-221', 'sfd-155-221', 'sfd-156-221', 'sfd-159-221', 'sfd-161-221',
         'sfd-225-221', 'sfd-225-star-221', 'sfd-229-221',
@@ -691,17 +698,17 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         'unl-035-219',
         'unl-036-219',
         'unl-039-219',
-        'unl-061-219', 'unl-062-219', 'unl-065-219', 'unl-067-219', 'unl-068-219', 'unl-075-219', 'unl-084-219',
+        'unl-041-219', 'unl-061-219', 'unl-062-219', 'unl-065-219', 'unl-067-219', 'unl-068-219', 'unl-075-219', 'unl-084-219',
         'unl-085-219', 'unl-091-219', 'unl-092-219', 'unl-093-219', 'unl-094-219', 'unl-096-219', 'unl-097-219',
-        'unl-098-219', 'unl-099-219', 'unl-100-219', 'unl-102-219', 'unl-109-219', 'unl-111-219', 'unl-116-219', 'unl-116a-219',
+        'unl-098-219', 'unl-099-219', 'unl-100-219', 'unl-102-219', 'unl-109-219', 'unl-111-219', 'unl-113-219', 'unl-113a-219', 'unl-116-219', 'unl-116a-219',
         'unl-123-219', 'unl-126-219', 'unl-127-219', 'unl-129-219', 'unl-136-219', 'unl-153-219', 'unl-158-219',
         'unl-161-219',
         'unl-162-219', 'unl-220-219', 'unl-222-219', 'unl-223-219', 'unl-224-219', 'unl-225-219', 'ven-011-166',
         'ven-014-166', 'ven-016-166', 'ven-019-166', 'ven-019a-166', 'ven-026-166', 'ven-027-166', 'ven-028-166',
-        'ven-043-166', 'ven-047-166', 'ven-048-166', 'ven-049-166', 'ven-056-166', 'ven-057-166', 'ven-058-166',
-        'ven-064-166', 'ven-071-166', 'ven-073-166', 'ven-084-166', 'ven-084a-166', 'ven-093-166', 'ven-094-166',
+        'ven-030-166', 'ven-043-166', 'ven-047-166', 'ven-048-166', 'ven-049-166', 'ven-056-166', 'ven-057-166', 'ven-058-166',
+        'ven-064-166', 'ven-071-166', 'ven-073-166', 'ven-084-166', 'ven-084a-166', 'ven-092-166', 'ven-092a-166', 'ven-093-166', 'ven-094-166',
         'ven-118-166', 'ven-122-166', 'ven-123-166', 'ven-128-166', 'ven-174-166', 'ven-176-166',
-        'ven-sp1-006',
+        'ven-177-166', 'ven-sp1-006',
     ];
 
     /**
@@ -786,6 +793,13 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
      * populations **disjointes** : `[Deflect]` entre sur des cartes qui le **portent**, et il
      * retire des cibles à des cartes qui **visent**. La seconde liste ne compte pas les cibles,
      * donc elle ne peut pas voir le retrait — et c'est `RiftboundTargetViewTest` qui le mesure.
+     *
+     * <a id="les-memes-huit"></a>
+     * **ET DE 187 À 195 LE 2026-09-07 (task-91) — exactement les MÊMES huit cartes**
+     * (`PLAYABLE` `#huit-deflect-accorde`), donc l'écart reste à **18**. Le raisonnement de
+     * `#les-memes-quatre` tient au mot près une seconde fois, sur le `[Deflect]` **accordé** cette
+     * fois : ce qu'un mot-clef fait entrer (des cartes qui le portent ou l'accordent) et ce qu'il
+     * retire (des cibles à des cartes qui visent) restent deux populations disjointes.
      */
     private const PLAYABLE_WITH_A_UNIT_ON_THE_BOARD = [
         'ogn-001-298', 'ogn-003-298', 'ogn-004-298', 'ogn-006-298', 'ogn-010-298', 'ogn-013-298', 'ogn-017-298', 'ogn-039-298',
@@ -806,7 +820,7 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         'sfd-057-221', 'sfd-057a-221',
         'sfd-063-221', 'sfd-064-221', 'sfd-066-221', 'sfd-069-221', 'sfd-070-221', 'sfd-072-221',
         'sfd-073-221', 'sfd-086-221', 'sfd-087-221', 'sfd-092-221', 'sfd-095-221', 'sfd-096-221', 'sfd-099-221',
-        'sfd-100-221', 'sfd-102-221', 'sfd-105-221', 'sfd-108-221', 'sfd-113-221', 'sfd-113a-221', 'sfd-115-221', 'sfd-118-221',
+        'sfd-100-221', 'sfd-102-221', 'sfd-104-221', 'sfd-105-221', 'sfd-108-221', 'sfd-113-221', 'sfd-113a-221', 'sfd-115-221', 'sfd-118-221',
         'sfd-124-221', 'sfd-127-221', 'sfd-130-221', 'sfd-133-221', 'sfd-134-221', 'sfd-152-221', 'sfd-153-221',
         'sfd-155-221', 'sfd-156-221', 'sfd-159-221', 'sfd-161-221',
         'sfd-225-221', 'sfd-225-star-221', 'sfd-229-221',
@@ -815,19 +829,19 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         // 383.3.a.3 (task-83) — Hallowed Tomb, comme dans la liste d'au-dessus : un « you may » NU
         // n'a besoin d'aucune unité adverse pour entrer.
         'unl-021-219', 'unl-035-219', 'unl-036-219', 'unl-039-219',
-        'unl-061-219',
+        'unl-041-219', 'unl-061-219',
         'unl-062-219', 'unl-063-219', 'unl-065-219', 'unl-066-219', 'unl-067-219', 'unl-068-219', 'unl-075-219',
         'unl-084-219', 'unl-085-219', 'unl-091-219', 'unl-092-219', 'unl-093-219', 'unl-094-219',
         'unl-095-219', 'unl-096-219',
-        'unl-097-219', 'unl-098-219', 'unl-099-219', 'unl-100-219', 'unl-102-219', 'unl-109-219', 'unl-111-219', 'unl-116-219',
+        'unl-097-219', 'unl-098-219', 'unl-099-219', 'unl-100-219', 'unl-102-219', 'unl-109-219', 'unl-111-219', 'unl-113-219', 'unl-113a-219', 'unl-116-219',
         'unl-116a-219', 'unl-123-219', 'unl-126-219', 'unl-127-219', 'unl-129-219', 'unl-136-219', 'unl-153-219',
         'unl-158-219',
         'unl-161-219', 'unl-162-219', 'unl-220-219', 'unl-222-219', 'unl-223-219', 'unl-224-219', 'unl-225-219',
         'ven-011-166', 'ven-014-166', 'ven-016-166', 'ven-019-166', 'ven-019a-166', 'ven-026-166', 'ven-027-166',
-        'ven-028-166', 'ven-043-166', 'ven-047-166', 'ven-048-166', 'ven-049-166', 'ven-052-166', 'ven-056-166',
+        'ven-028-166', 'ven-030-166', 'ven-043-166', 'ven-047-166', 'ven-048-166', 'ven-049-166', 'ven-052-166', 'ven-056-166',
         'ven-057-166', 'ven-058-166', 'ven-064-166', 'ven-071-166', 'ven-073-166', 'ven-081-166', 'ven-084-166',
-        'ven-084a-166', 'ven-093-166', 'ven-094-166', 'ven-118-166', 'ven-122-166', 'ven-123-166', 'ven-128-166',
-        'ven-174-166', 'ven-176-166', 'ven-sp1-006',
+        'ven-084a-166', 'ven-092-166', 'ven-092a-166', 'ven-093-166', 'ven-094-166', 'ven-118-166', 'ven-122-166', 'ven-123-166', 'ven-128-166',
+        'ven-174-166', 'ven-176-166', 'ven-177-166', 'ven-sp1-006',
     ];
 
     /**

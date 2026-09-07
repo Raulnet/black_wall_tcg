@@ -8,7 +8,6 @@ use App\Plugin\Riftbound\Game\Layers\ContinuousGrant;
 use App\Plugin\Riftbound\Game\Layers\EffectLayer;
 use App\Plugin\Riftbound\Game\Layers\GrantableKeyword;
 use App\Plugin\Riftbound\Game\Layers\GrantableKeywords;
-use App\Plugin\Riftbound\Game\Layers\MightKeyword;
 use App\Plugin\Riftbound\Game\Layers\ModifierOperation;
 
 /**
@@ -256,8 +255,10 @@ final class ContinuousGrantShape
         $amount = $step['amount'] ?? null;
 
         // 810.2 / 822.2 — une famille redondante n'a pas de X, donc un `amount` y est une forme que
-        // rien ne lit. Mesuré : aucun des 15 `grant_keyword` nus du corpus n'en porte.
-        if (!$keyword instanceof MightKeyword) {
+        // rien ne lit. Mesuré : aucun des 15 `grant_keyword` nus du corpus n'en porte. La question
+        // est celle du registre depuis la task-91 (`GrantableKeywords` `#un-x-ou-pas`) : la 809.2
+        // somme les Deflect Values, donc `[Deflect]` accordé passe par la branche des valeurs.
+        if (!GrantableKeywords::carriesAValue($keyword)) {
             if ($amount !== null) {
                 throw self::refuse($prefix, 'grant_keyword:'.$keyword->value.':valued');
             }
@@ -266,7 +267,8 @@ final class ContinuousGrantShape
         }
 
         if ($amount === null) {
-            // 807.1.b.3 — « *If no value is given for X, X is 1.* »
+            // 807.1.b.3 / 809.1.b.3 — « *If no value is given for X, X is 1.* », et les deux
+            // familles à X l'écrivent dans les mêmes mots.
             return 1;
         }
 

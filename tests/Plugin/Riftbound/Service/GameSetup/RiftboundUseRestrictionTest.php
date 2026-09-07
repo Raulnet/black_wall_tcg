@@ -159,7 +159,7 @@ final class RiftboundUseRestrictionTest extends TestCase
      * |---|---|
      * | **50** capacités `[Empower]` au corpus | la restriction que la 827.1.c.1 déplie |
      * | **35** rendues par `activations()` | les autres sont refusées par leur **COÛT** (827.1.c.2) |
-     * | **10** cartes exécutables | leur Dependent Ability `[Empowered]` compile (828.1.b.1) |
+     * | **13** cartes exécutables | leur Dependent Ability `[Empowered]` compile (828.1.b.1) |
      *
      * Les **quinze** écartées le sont chacune par son nom — 6 `power_without_domain` (163.2.b),
      * 4 `discard`, 3 `cost_modifier` (403.2), 1 `kill:not_self` et 1 `cost_choice` — donc la
@@ -209,6 +209,10 @@ final class RiftboundUseRestrictionTest extends TestCase
         self::assertSame(35, $offerable, 'rule 827.1.c.2 : les quinze autres sont refusées par leur coût');
         self::assertSame([
             'ven-014-166',
+            // 809.2 / 809.3 (task-91) — `Serene Ascetic` : « *[Empowered] I have [Deflect] and
+            // [Shield 3]* ». Le second pas compilait déjà (`MightKeyword`) ; le premier attendait
+            // que `[Deflect]` ait une famille, et l'a eue.
+            'ven-030-166',
             // <a id="steel-paws-a-attendu-trois-tranches"></a>
             // **`Steel Paws` (ven-043-166) est entrée le 2026-08-29, et pas par cette task-ci** :
             // son `[Empower]` et son Empowered Ability compilaient depuis les tranches 2 et 3 de la
