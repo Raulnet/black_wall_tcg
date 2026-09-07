@@ -107,8 +107,7 @@ Vex (Trevor ×2), Teemo (Sprite Call ×3), Lux Infinite (Sprite Burst).
    question ; avec un Battlefield contrôlé, quatre questions (⚖️ n°3) et `first_location` répond Base.
 6. Documentation : ce dossier ; `.agent/moteur.md` (l'entrée écartée devient une phrase au présent,
    et `#la-destination-dun-move` gagne le troisième appelant) ; `.agent/routing.md` (la SEPTIÈME
-   source du `choice` 449.1 — une phrase, aucune clef ne change) ; `.agent/plateau.md#nommer-une-case-
-   en-resolution` (une source de plus pour une porte navigateur qui n'existe toujours pas) ;
+   source du `choice` 449.1 — une phrase, aucune clef ne change) ; `.agent/plateau.md#nommer-une-case-en-resolution` (une source de plus pour une porte navigateur qui n'existe toujours pas) ;
    `make rules-index` ; `make measures-index`.
 
 ### Mesures de fin

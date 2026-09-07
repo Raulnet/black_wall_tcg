@@ -151,6 +151,7 @@ Coverage avant/après, somme close 12, aucun schéma, Renekton Draft/Nexus publi
 
 ---
 
+<a id="mesures"></a>
 ## Mesures — LIVRÉE le 2026-09-07 (worktree `agent-task-93`, base `561a9318`)
 
 ### Couverture des effets — six cartes entrantes, somme close des 12
