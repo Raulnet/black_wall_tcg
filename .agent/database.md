@@ -136,7 +136,7 @@ la confrontation valide (`.agent/plan-de-deck.md`, « Le cycle du plan » — gu
 une hypothèse dérivée de l'étude, confrontée à la simulation puis aux parties réelles, et l'écart
 corrige l'étude. Choisir « la meilleure » **sans cette boucle** serait un verdict — c'est la
 confrontation qui rend le choix mesurable, et `ChainCriteriaFactory` garde son contrat : résoudre
-une chaîne nommée, jamais de repli silencieux. Depuis la task-14, **26 decks sur 36 portent un
+une chaîne nommée, jamais de repli silencieux. Depuis la task-14, **27 decks sur 37 portent un
 playbook dérivé** — le critère qui nomme la chaîne est mesuré (plafond de l'étape 12, départagé par
 l'assemblage du KPI 6). Les 10 restants n'ont aucune chaîne, donc `deck_plan` s'y replie encore sur
 une politique nommée — et **plus pour la majorité**.
@@ -317,7 +317,7 @@ Elle répond à une question qu'aucune autre table ne sait poser :
 | `session_decisions.outcome` | si la règle l'a **acceptée** ou refusée |
 
 Le troisième est le seul endroit où le repli de `deck_plan` devient visible après coup. Ce n'est
-plus le chemin de tout le corpus : 26 decks sur 36 portent un playbook dérivé depuis la task-14, et
+plus le chemin de tout le corpus : 27 decks sur 37 portent un playbook dérivé depuis la task-14, et
 `decided_by` distingue donc réellement `keeps_for:{critère}` d'`unplayable_first_turn`.
 
 **Un profil complet nomme cinq choses, et `decided_by` en porte une par décision** : le mulligan

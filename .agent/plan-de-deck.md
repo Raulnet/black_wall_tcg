@@ -10,7 +10,7 @@ Le RÉCIT des dérivations et des confrontations vit dans le dossier de la task 
 
 ### Le plan d'un deck (`deck_plan`, comportement CPU par défaut)
 
-`riftbound:playbook:derive` produit les `.playbook.json`, et **26 decks sur 36** en portent un. Les
+`riftbound:playbook:derive` produit les `.playbook.json`, et **27 decks sur 37** en portent un. Les
 10 restants n'ont aucune chaîne `trigger_enabling` et n'obtiennent donc pas de plan — **un aveu
 nommé, pas un plan par défaut** —, donc `deck_plan` s'y replie sur une politique nommée. Le repli se
 lit dans la **partie** et non dans la colonne : `session_decisions.decided_by` porte
@@ -73,7 +73,13 @@ et le profil ne servirait à rien.
       son plafond porte sur le seul critère « la main a un coup jouable au tour T » — **qui
       sature** sur les decks mesurés. Il ne sait donc pas donner de plafond à un plan de chaîne, et
       ce qui le débloquerait est un `--criterion` sur l'oracle, qui rejouerait les onze branches en
-      notant la distance à la chaîne. Le temps 3 a son lecteur (le tiroir de journal, qui compare
+      notant la distance à la chaîne. **`riftbound:mulligan:measure --chain1` NOTE une chaîne mais
+      ne la CHASSE pas**, et c'est mesuré : les quantiles de m d'`unplayable_first_turn` sont
+      identiques au caractère près avec et sans l'option — la politique décide sur sa propre
+      jouabilité, l'option ne change que ce qui est compté
+      ([`limits.md#derivation-contre-guide-ornn-mesure`](../src/Plugin/Riftbound/document/deck-analyse/limits.md#derivation-contre-guide-ornn-mesure)).
+      Il en faut donc **deux** : le `--criterion` de l'oracle, et une politique de mulligan résolue
+      depuis le playbook. Le temps 3 a son lecteur (le tiroir de journal, qui compare
       deux chaînes servies) mais **pas sa mesure agrégée** : le tiroir montre une partie à la fois,
       ce qu'un outil de mise au point doit faire et pas ce qu'une étude demande.
 - [ ] **Les critères AUTRES que la chaîne** dans `RiftboundSeatPolicyResolver`. Un plan qui nomme un
@@ -87,7 +93,7 @@ et le profil ne servirait à rien.
 - [ ] **`against` — le plan qu'on CROIT affronter.** Il reste `null` : la couche d'inférence en
       partie n'existe pas, et lire le playbook d'en face serait regarder la liste de l'adversaire.
 - [ ] **Un `slug` en colonne sur `Deck`.** Il se redérive du nom aujourd'hui
-      (`RiftboundDeckListParser::deckSlugFromName()`), ce qui est exact sur les 36 listes actuelles
+      (`RiftboundDeckListParser::deckSlugFromName()`), ce qui est exact sur les 37 listes actuelles
       — toutes en `_` — et cesserait de l'être au premier fichier nommé avec un tiret, en rendant
       « pas de playbook » : une réponse plausible et fausse.
 

@@ -592,7 +592,7 @@ lecteur ne sait exécuter (`delayed:applied:{forme}`, 5 cartes) ; un sujet nich�
 (`delayed:nested:subject`, 1) ; une fenêtre **non dite** (`delayed:scope:none`).
 
 **⚠️ AUCUNE PARTIE DU CORPUS N'EN POSE UN**, et c'est mesuré : les deux cartes exécutables
-(`Deadly Flourish`, `Grim Resolve`) ne figurent dans aucune des 36 listes, et les six retardées que
+(`Deadly Flourish`, `Grim Resolve`) ne figurent dans aucune des 37 listes, et les six retardées que
 des listes portent restent toutes refusées. Somme close, refus carte par carte et remesures CPU :
 [task-90](../docs/tasks/task-90-le-declencheur-retarde.md#mesures) ; la livraison de la passive :
 [task-86](../docs/tasks/task-86-les-capacites-retardees.md#mesures).
