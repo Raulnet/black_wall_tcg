@@ -20,6 +20,7 @@ use App\Plugin\Riftbound\Game\CardInstance;
 use App\Plugin\Riftbound\Game\Cleanup\Cleanup;
 use App\Plugin\Riftbound\Game\Layers\DeclaredCharacteristics;
 use App\Plugin\Riftbound\Game\Layers\LayersResolver;
+use App\Plugin\Riftbound\Game\Layers\PermissionRestrictions;
 use App\Plugin\Riftbound\Game\Turn\RiftboundTurnEngine;
 use App\Plugin\Riftbound\Game\ZoneId;
 use PHPUnit\Framework\TestCase;
@@ -178,7 +179,7 @@ final class GameConcludesThroughCleanupTest extends TestCase
         $cleanup = new Cleanup(new LayersResolver(new DeclaredCharacteristics()), new Kill(new ZoneTransfer()));
 
         return new RiftboundTurnEngine(
-            new ReadyAll(new Ready()),
+            new ReadyAll(new Ready(new PermissionRestrictions(new DeclaredCharacteristics()))),
             new ScoreHolds(),
             new Channel(),
             new TurnDraw(new Draw(), new BurnOut(new Recycle(new ZoneTransfer()))),

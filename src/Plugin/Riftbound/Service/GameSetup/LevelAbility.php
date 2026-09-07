@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace App\Plugin\Riftbound\Service\GameSetup;
 
 use App\Plugin\Riftbound\Game\Layers\LevelGrant;
+use App\Plugin\Riftbound\Game\Layers\PassiveRestriction;
+use App\Plugin\Riftbound\Game\Layers\PermissionRestrictions;
 
 /**
  * **824 — la Level Ability, lue une seule fois pour tous ceux qui la consultent.**
@@ -144,5 +146,46 @@ final class LevelAbility
         }
 
         return $grants;
+    }
+
+    /**
+     * <a id="un-niveau-qui-interdit"></a>
+     * **824 + 054.1 — ce que le `[Level N]` de cette carte RETIRE**, et le miroir exact de
+     * `grantsIn()` sur l'autre question.
+     *
+     * `Master Yi, Unstoppable` (unl-059-219, et son alternate `059a`) écrit « *[Level 16] I can't
+     * be chosen by enemy spells and abilities* » : un droit retiré (757) sous un seuil d'XP. Les
+     * deux lectures se croisaient jusqu'ici sans se rencontrer — l'aiguillage du compilateur
+     * demande `LevelAbility::isDependentAbility()` **avant** `PassiveAbility::isRestriction()`, et
+     * cette classe ne connaissait que des accords : la carte se refusait sous
+     * `static:level:operation:restrict_permission`.
+     *
+     * **Rien n'est stocké, comme pour un accord de niveau** (`LevelGrant` `#derive-jamais-stocke`) :
+     * la condition d'XP est relue à chaque question par {@see PermissionRestrictions}, donc l'XP
+     * peut baisser (730.2) ou la carte changer de contrôleur (824.1.c.1) sans qu'aucun chemin
+     * n'ait à retirer quoi que ce soit.
+     *
+     * **La forme est lue par `PassiveAbility` et jamais recopiée** (`#sous-une-condition-donnee`) ;
+     * seul le **nom** du refus est re-préfixé, pour qu'un chantier de niveau se compte sous
+     * `static:level:*` comme les six autres.
+     *
+     * @param array<string, mixed> $ability
+     *
+     * @return list<PassiveRestriction>
+     *
+     * @throws EffectNotCompilable
+     */
+    public static function restrictionsIn(array $ability): array
+    {
+        $condition = XpConditionShape::predicateFor($ability['condition'] ?? null, self::PREFIX.'condition:');
+
+        try {
+            return PassiveAbility::restrictionsUnder($ability, $condition);
+        } catch (EffectNotCompilable $refusal) {
+            throw new EffectNotCompilable(
+                EffectCompilationRefusal::UnsupportedAbility,
+                self::PREFIX.substr($refusal->detail, \strlen(PassiveAbility::PREFIX)),
+            );
+        }
     }
 }

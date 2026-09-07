@@ -174,6 +174,11 @@ final class RefusalCodeTest extends TestCase
             // site pour ce code**, et il est posé AVANT celui de la 355.2.a parce qu'ils ne
             // refusent pas la même chose : la 355.2.a laisserait entrer un Gear à un Battlefield
             // que ce siège contrôle, ce que la 149.2 interdit quel qu'en soit le contrôleur.
+            // 054.1 / 054.2 (task-100) — « *Can't beats Can* », et le SEUL refus de Location qui
+            // se pose avant la Base : « *Play me only to a battlefield you conquered this turn* »
+            // retire ce que la 355.2.a donnait sans condition. Même code que les trois voisins,
+            // pour la raison qui les réunit déjà — « cette Location n'est pas offerte ».
+            'IllegalLocation',        // 054.1
             'IllegalLocation',        // 149.2
             'IllegalLocation',        // 355.2.a
             // 822.3 — la Location d'Ambush relue à la finalisation. **Le même code que la 355.2.a

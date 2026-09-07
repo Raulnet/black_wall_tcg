@@ -7,8 +7,11 @@ namespace App\Plugin\Riftbound\Game\Play;
 use App\Plugin\Riftbound\Game\Battlefield;
 use App\Plugin\Riftbound\Game\Boardgame;
 use App\Plugin\Riftbound\Game\Layers\GrantedPermission;
+use App\Plugin\Riftbound\Game\Layers\PassivePermission;
 use App\Plugin\Riftbound\Game\Layers\PermissionGrants;
+use App\Plugin\Riftbound\Game\Layers\PermissionRestrictions;
 use App\Plugin\Riftbound\Game\Layers\PrintedCharacteristics;
+use App\Plugin\Riftbound\Game\Trigger\GameEvent;
 
 /**
  * **355.2.b — les Locations qu'une PASSIVE rend valides**, et la TROISIÈME source de la liste de
@@ -66,22 +69,46 @@ use App\Plugin\Riftbound\Game\Layers\PrintedCharacteristics;
  * trois sont donc des méthodes privées de cette classe, ce qui les garde à un seul lecteur.
  *
  * <a id="la-054"></a>
- * ## 054.1 — « *Can't beats Can* », et son occupant est ailleurs
+ * ## 054.1 — « *Can't beats Can* », et elle a DEUX occupants ici depuis la task-100
  *
  * L'ordre de lecture est **accord PUIS restriction** : un accord ne fait qu'ajouter à une liste,
- * donc une interdiction lue après retire ce qu'il vient d'ouvrir. Sur les Locations de jeu la
- * règle n'a **aucun occupant** — {@see \App\Plugin\Riftbound\Game\Layers\PassivePermission} ne
- * porte aucun droit de *jeu*, ses trois valeurs parlant de ciblage et de Move —, et fabriquer un
- * lecteur pour une restriction qu'aucune carte n'écrit serait un chemin que rien n'exerce. Elle
- * est en revanche TENUE, avec un occupant réel, du côté du Move : `StandardMove::destinations()`
- * refuse toute destination à une unité interdite de Move (144) **avant** de demander ce que
- * `Baron Pit` ouvre, et un test le vérifie.
+ * donc une interdiction lue après retire ce qu'il vient d'ouvrir — y compris ce que la 355.2.a
+ * donnait sans condition. C'est ce qui fait de `forbids()` un **filtre** et non une quatrième
+ * source : {@see \App\Plugin\Riftbound\Service\GameSetup\RiftboundPlayableCards::locationsFor()}
+ * l'applique à la liste entière, la Base comprise.
+ *
+ * ```
+ * 054.2. If a card specifies that an action can "only" be performed under certain circumstances,
+ *        it cannot be performed under any other circumstances.
+ * ```
+ *
+ * | Ce qu'une carte écrit | Où la restriction est écrite | Ce qu'elle retire |
+ * |---|---|---|
+ * | « *Units can't be played here* » (`Rockfall Path`, sfd-216-221) | sur la carte du **LIEU**, qui est sa propre Location | ce Battlefield-là, pour une Unit |
+ * | « *Play me only to a battlefield you conquered this turn* » (`Perched Grimwyrm`, sfd-015-221) | sur la carte **JOUÉE**, lue depuis la main (002) | **tout le reste**, Base comprise |
+ *
+ * <a id="la-054-2"></a>
+ * ## Le « *only* » se lit sur la carte en main, et le registre du tour répond
+ *
+ * La 054.2 est une restriction écrite à l'envers : elle ne nomme pas ce qu'elle interdit mais la
+ * seule circonstance qu'elle permet, et le `permissionId` du corpus la retourne mot pour mot
+ * (`play_to_battlefield_not_conquered_this_turn`). « *conquered this turn* » se lit au **registre
+ * du tour** (383.1, schéma 1.35) et nulle part ailleurs : le Board dit qui contrôle un lieu
+ * *maintenant*, jamais qu'on l'a conquis pendant CE tour — un lieu conquis puis perdu, ou contrôlé
+ * depuis le tour d'avant, sont deux états que le contrôle ne distingue pas.
+ *
+ * La 054.1 est TENUE ailleurs aussi, avec ses propres occupants : du côté du Move
+ * (`StandardMove::destinations()` refuse toute destination à une unité interdite de Move, 144),
+ * du ciblage (757), de la somme de Combat (465.2) et du Readying (415).
  */
 final readonly class PlayPermissions
 {
     public function __construct(
         private PrintedCharacteristics $printed,
         private PermissionGrants $grants,
+        // 054.1 — « *Can't beats Can* » : le MÊME balayage des deux Boards que la restriction de
+        // Move et de ciblage interroge, jamais un second (`PermissionRestrictions` `#les-deux-boards`).
+        private PermissionRestrictions $restrictions,
     ) {
     }
 
@@ -130,6 +157,80 @@ final readonly class PlayPermissions
 
         return $battlefield !== null
             && $this->opens($game, $seatIndex, $battlefield, $this->permissionsFor($game, $seatIndex, $cardId));
+    }
+
+    /**
+     * **054.1 / 054.2 — cette Location est-elle INTERDITE à cette carte ?** (`#la-054`)
+     *
+     * Deux lectures et un seul appel, parce que les deux réponses sont un `true` qui retire la
+     * case : une passive du **Board** qui ferme son lieu (`played_here`) et le « *only* » écrit sur
+     * la carte **jouée** (054.2). L'ordre entre elles ne change rien — « *Can't beats Can* » ne
+     * compte pas les sources, la stance de `PermissionRestrictions::forbid()`.
+     *
+     * `$isUnit` est passé par l'appelant et jamais relu : une carte en main n'est sur aucune couche
+     * (`PermissionRestrictions` `#une-carte-en-main`).
+     */
+    public function forbids(
+        Boardgame $game,
+        int $seatIndex,
+        string $cardId,
+        bool $isUnit,
+        PlayLocation $location,
+    ): bool {
+        // 002 / 054.2 — le « *only* » que la carte jouée écrit sur elle-même, lu depuis la main
+        // comme ses accords `sourceOnly` le sont (`#deux-origines`). Une telle restriction ne
+        // porte aucune condition, ce qu'un refus de compilation garantit
+        // ({@see PassivePermission} `#lue-depuis-la-main`).
+        foreach ($this->printed->permissionRestrictions($cardId) as $restriction) {
+            if (!$restriction->sourceOnly
+                || $restriction->permission !== PassivePermission::PlayToBattlefieldNotConqueredThisTurn
+            ) {
+                continue;
+            }
+
+            if (!$this->conqueredThisTurn($game, $seatIndex, $location)) {
+                return true;
+            }
+        }
+
+        // 355.2.a / 054.1 — « *Units can't be played here* », écrit par la carte d'un LIEU.
+        return $this->restrictions->forbidsPlayedCard(
+            $game,
+            $seatIndex,
+            $isUnit,
+            PassivePermission::PlayedHere,
+            $location->id(),
+        );
+    }
+
+    /**
+     * **054.2 / 469.1 — ce siège a-t-il conquis CE Battlefield pendant CE tour ?**
+     *
+     * La question se pose au registre du tour et à lui seul (`#la-054-2`) : `GameEvent::Conquered`
+     * porte le siège conquérant et, en source, l'instance de la carte du Battlefield (469.1,
+     * `CombatProcess`). **La Base n'est jamais une réponse** — aucun Conquer ne la nomme, donc le
+     * « *only* » la retire sans qu'aucune ligne ne la nomme non plus.
+     */
+    private function conqueredThisTurn(Boardgame $game, int $seatIndex, PlayLocation $location): bool
+    {
+        $battlefield = $location->battlefieldIndex === null
+            ? null
+            : ($game->battlefields()[$location->battlefieldIndex] ?? null);
+
+        if ($battlefield === null) {
+            return false;
+        }
+
+        foreach ($game->turnLedger()->entries() as $fact) {
+            if ($fact->event === GameEvent::Conquered
+                && $fact->seatIndex === $seatIndex
+                && $fact->sourceInstanceId === $battlefield->card->instanceId
+            ) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /**

@@ -246,9 +246,14 @@ interface PrintedCharacteristics
      * le côté sûr, la stance de `#pourquoi-une-liste` : le moteur offre alors *plus* que la carte
      * ne permet, ce qu'un refus de compilation empêche par ailleurs (la carte n'est pas jouable).
      *
+     * **Elle prend un `cardId` et non une `CardInstance` depuis la task-100**, comme
+     * `permissionGrants()` et pour la même raison : la 054.2 (« *Play me only to a battlefield you
+     * conquered this turn* ») se lit sur une carte **encore en main** (002,
+     * {@see PassivePermission} `#lue-depuis-la-main`), qui n'est l'instance de rien sur le Board.
+     *
      * @return list<PassiveRestriction>
      */
-    public function permissionRestrictions(CardInstance $card): array;
+    public function permissionRestrictions(string $cardId): array;
 
     /**
      * <a id="ce-quelle-accorde"></a>

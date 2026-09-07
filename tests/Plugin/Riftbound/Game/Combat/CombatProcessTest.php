@@ -17,6 +17,9 @@ use App\Plugin\Riftbound\Game\Combat\CombatTaskId;
 use App\Plugin\Riftbound\Game\Combat\Showdown;
 use App\Plugin\Riftbound\Game\Layers\DeclaredCharacteristics;
 use App\Plugin\Riftbound\Game\Layers\LayersResolver;
+use App\Plugin\Riftbound\Game\Layers\PassivePermission;
+use App\Plugin\Riftbound\Game\Layers\PassiveRestriction;
+use App\Plugin\Riftbound\Game\Layers\PermissionRestrictions;
 use App\Plugin\Riftbound\Game\Phase;
 use App\Plugin\Riftbound\Game\Trigger\EmittedEvent;
 use App\Plugin\Riftbound\Game\Trigger\EventFact;
@@ -223,6 +226,44 @@ final class CombatProcessTest extends TestCase
         $combat->perform($game, CombatTaskId::Damage);
 
         self::assertSame(0, $battlefield->unitsOf(1)[0]->damage(), 'rule 423.1.b');
+    }
+
+    /**
+     * <a id="galio"></a>
+     * **054.1 / 465.2.a — « *I don't deal combat damage* » retire la même contribution que le
+     * Stun**, et la 423.1.c vaut pour elle aussi : `Galio, Indefatigable` (unl-171-219) meurt à sa
+     * Might pleine.
+     *
+     * Le montage est celui du Stun **au mot près**, et c'est délibéré : ce sont deux règles
+     * distinctes qui produisent le même `continue`, donc elles se prouvent séparément — un `if`
+     * écrit dans un seul des deux bras aurait passé l'autre test sans changer celui-ci.
+     *
+     * La passive est déclarée sur le `cardId` `strong`, en portée `self` : c'est la forme que
+     * l'artefact de Galio porte (`determiner: self`, `reference.role: self`), et l'étage de la
+     * LECTURE la mesure sur la carte réelle ({@see RiftboundPassiveRestrictionTest}).
+     */
+    public function test_a_unit_forbidden_to_deal_combat_damage_adds_nothing_and_dies_at_its_full_might(): void
+    {
+        $game = $this->contestedBoard();
+        $battlefield = $game->battlefieldAt(0);
+        $attacker = $battlefield->unitsOf(1)[0];
+
+        $combat = $this->combat(restrictions: ['strong' => [new PassiveRestriction(
+            PassivePermission::DealCombatDamage,
+            unitsOnly: false,
+            friendlyOnly: null,
+            atSourceLocation: false,
+            excludesSource: false,
+            sourceOnly: true,
+        )]]);
+        $combat->perform($game, CombatTaskId::Open);
+        $combat->passFocus($game, 1);
+        $combat->passFocus($game, 0);
+        $combat->perform($game, CombatTaskId::Damage);
+
+        self::assertSame(0, $battlefield->unitsOf(0)[0]->damage(), 'rule 465.2.a — rien n’est infligé');
+        self::assertSame(1, $attacker->damage(), 'rule 465.2.b : le défenseur frappe normalement');
+        self::assertSame(ZoneId::Battlefield, $attacker->zone(), 'rule 423.1.c lue pour la 054.1 : 1 < 3');
     }
 
     /**
@@ -769,6 +810,7 @@ final class CombatProcessTest extends TestCase
         $combat = new CombatProcess(
             new Cleanup(new LayersResolver(new DeclaredCharacteristics(['colossal' => 5])), new Kill(new ZoneTransfer())),
             new LayersResolver(new DeclaredCharacteristics(['colossal' => 5])),
+            new PermissionRestrictions(new DeclaredCharacteristics(['colossal' => 5])),
         );
         $combat->perform($game, CombatTaskId::Open);
         $combat->passFocus($game, 1);
@@ -860,12 +902,18 @@ final class CombatProcessTest extends TestCase
      * et meure sans — ce qui est exactement le montage faux qu'un test peut produire sans qu'aucune
      * assertion ne le dise.
      *
-     * @param array<string, array<string, int>> $keywords 807 / 814, par `cardId`
+     * @param array<string, array<string, int>>        $keywords     807 / 814, par `cardId`
+     * @param array<string, list<PassiveRestriction>>   $restrictions 054.1, par `cardId` (`#galio`)
      */
-    private function combat(array $keywords = []): CombatProcess
+    private function combat(array $keywords = [], array $restrictions = []): CombatProcess
     {
-        $resolver = new LayersResolver(new DeclaredCharacteristics(self::MIGHT, $keywords));
+        $printed = new DeclaredCharacteristics(self::MIGHT, $keywords, restrictionsByCardId: $restrictions);
+        $resolver = new LayersResolver($printed);
 
-        return new CombatProcess(new Cleanup($resolver, new Kill(new ZoneTransfer())), $resolver);
+        return new CombatProcess(
+            new Cleanup($resolver, new Kill(new ZoneTransfer())),
+            $resolver,
+            new PermissionRestrictions($printed),
+        );
     }
 }

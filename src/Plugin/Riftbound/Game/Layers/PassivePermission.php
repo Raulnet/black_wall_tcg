@@ -35,12 +35,15 @@ namespace App\Plugin\Riftbound\Game\Layers;
  * ## Une valeur n'entre QUE si un lecteur l'honore
  *
  * C'est la borne de `GrantableKeyword` `#pas-de-predicat` recopiée : une permission listée ici
- * promet qu'un site du moteur la lit réellement. Les **sept** autres `permissionId` que le corpus
- * écrit sur une passive gardent leur refus nommé
- * (`static:permission:{id}`) — `played_here` et
- * `play_to_battlefield_not_conquered_this_turn` (355.2.a, l'offre de destinations),
- * `deal_combat_damage` (la somme de la 465.2), `score_points` (469), `be_countered` (425),
- * `multiple_buffs` (704) et `revealed_here` (le Hide, 811, sans producteur).
+ * promet qu'un site du moteur la lit réellement — la task-100 en ajoute **quatre**, chacune avec
+ * son lecteur : la somme de la 465.2 ({@see \App\Plugin\Riftbound\Game\Combat\CombatProcess}),
+ * l'offre de Locations (355.2.a, {@see \App\Plugin\Riftbound\Game\Play\PlayPermissions}) pour
+ * les deux droits de jeu, et la Game Action de la 415
+ * ({@see \App\Plugin\Riftbound\Game\Action\Ready}).
+ *
+ * Les **trois** autres `permissionId` que le corpus écrit sur une passive gardent leur refus nommé
+ * (`static:permission:{id}`) : `score_points` (469), `multiple_buffs` (704) et `revealed_here`
+ * (le Hide, 811, sans producteur).
  */
 enum PassivePermission: string
 {
@@ -58,6 +61,32 @@ enum PassivePermission: string
      */
     case MoveFromHereToBase = 'move_from_here_to_base';
 
+    /**
+     * 465.2.a/b — « *I don't deal combat damage* » (`Galio, Indefatigable`, unl-171-219) : la
+     * contribution à la somme du Damage Step, retirée exactement là où la 423.1.b retire celle
+     * d'une unité Stunned.
+     */
+    case DealCombatDamage = 'deal_combat_damage';
+
+    /**
+     * 355.2.a — « *Units can't be played here* » (`Rockfall Path`, sfd-216-221). Le « *here* » est
+     * dans l'identifiant, comme pour `move_from_here_to_base` : la source EST le lieu.
+     */
+    case PlayedHere = 'played_here';
+
+    /**
+     * 415 — « *I can't be readied* » (`Maduli the Gatekeeper`, unl-144-219), lu au point de
+     * passage unique du Readying et **seulement sur sa propre source** (`#seulement-sur-soi`).
+     */
+    case BeReadied = 'be_readied';
+
+    /**
+     * 054.2 — « *Play me only to a battlefield you conquered this turn* » (`Perched Grimwyrm`,
+     * sfd-015-221). Le seul droit de cette énumération qui se lise sur une carte **encore en
+     * main** (`#lue-depuis-la-main`), et le seul dont le « *only* » retire la Base.
+     */
+    case PlayToBattlefieldNotConqueredThisTurn = 'play_to_battlefield_not_conquered_this_turn';
+
     /** La règle dont le droit est retiré — celle qu'un refus ou une offre cite. */
     public function rule(): string
     {
@@ -65,7 +94,56 @@ enum PassivePermission: string
             self::ChosenByEnemySpells => '758',
             self::MoveToBase => '144.4',
             self::MoveFromHereToBase => '359.3.e.6',
+            self::DealCombatDamage => '465.2.a',
+            self::PlayedHere => '355.2.a',
+            self::BeReadied => '415.1',
+            self::PlayToBattlefieldNotConqueredThisTurn => '054.2',
         };
+    }
+
+    /**
+     * <a id="seulement-sur-soi"></a>
+     * **Ce droit ne se lit-il que sur sa PROPRE source ?** — vrai pour `be_readied` seul, et c'est
+     * un écart NOMMÉ au ⚖️ n°3 de la task-100 plutôt qu'un rangement.
+     *
+     * Le cadrage voulait que le lecteur reçoive la **source** du ready (une tâche de tour, 315, ou
+     * un effet) pour que `Maduli the Gatekeeper` refuse tout et que `Mageseeker Warden`
+     * (ogn-070-298, « *spells and abilities can't ready enemy units and gear* ») ne refuse que le
+     * second. **La grammaire n'écrit pas cette distinction** : les deux cartes produisent le même
+     * `permissionId: be_readied`, et rien dans l'artefact ne dit « *spells and abilities* ». Un
+     * paramètre de source serait donc un champ qu'aucune donnée ne remplit.
+     *
+     * Ce qui porte la décision à sa place est la **portée** : « *I can't be readied* » (la source
+     * elle-même) est honoré, une population (`each`) est refusée par son nom
+     * (`static:permission:be_readied:target:each`). Le moteur applique donc **moins** que la carte
+     * et jamais plus — l'inverse aurait figé les unités ennemies pour toute la partie, qui est
+     * exactement le dommage pour lequel l'option B avait été écartée. `Mageseeker Warden` est de
+     * toute façon refusée par son autre passive (`granted_permission:target:self:all_opponents`),
+     * donc ce refus n'a **aucun occupant** de plus.
+     */
+    public function readOnlyOnItsSource(): bool
+    {
+        return $this === self::BeReadied;
+    }
+
+    /**
+     * <a id="lue-depuis-la-main"></a>
+     * **Ce droit se lit-il sur une carte encore en MAIN ?** (002) — vrai pour la seule 054.2.
+     *
+     * C'est le pendant exact de `PassiveGrant` `#lobjet-peut-etre-en-MAIN` : la 363 dirait qu'une
+     * passive écrite sur une carte de la main n'est pas active, et la **002** (« *Card text
+     * supersedes rules text* ») tranche l'autre sens pour un texte qui parle de la façon dont la
+     * carte se joue.
+     *
+     * Sa conséquence est un refus, et il est ici parce que c'est ici qu'il se justifie : une telle
+     * restriction ne peut porter **aucune condition** — un `BoardPredicate` s'évalue sur une source
+     * qui est sur le Board (`isSatisfiedBy($game, $seat, $sourceInstanceId)`), et une carte en main
+     * n'en est pas une. L'ignorer offrirait une Location que la carte refuse. Zéro occupant au
+     * corpus.
+     */
+    public function readFromHand(): bool
+    {
+        return $this === self::PlayToBattlefieldNotConqueredThisTurn;
     }
 
     /**
@@ -74,6 +152,6 @@ enum PassivePermission: string
      */
     public function impliesSourceLocation(): bool
     {
-        return $this === self::MoveFromHereToBase;
+        return $this === self::MoveFromHereToBase || $this === self::PlayedHere;
     }
 }

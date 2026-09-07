@@ -11,6 +11,8 @@ use App\Plugin\Riftbound\Game\Cleanup\Cleanup;
 use App\Plugin\Riftbound\Game\Cleanup\CleanupTrigger;
 use App\Plugin\Riftbound\Game\Cleanup\SpecialCleanup;
 use App\Plugin\Riftbound\Game\Cleanup\UnitMight;
+use App\Plugin\Riftbound\Game\Layers\PassivePermission;
+use App\Plugin\Riftbound\Game\Layers\PermissionRestrictions;
 use App\Plugin\Riftbound\Game\Trigger\EmittedEvent;
 use App\Plugin\Riftbound\Game\Trigger\EventFact;
 use App\Plugin\Riftbound\Game\Trigger\EventFacts;
@@ -79,6 +81,11 @@ final class CombatProcess
     public function __construct(
         private readonly Cleanup $cleanup,
         private readonly UnitMight $might,
+        // 465.2.a/b — « *I don't deal combat damage* » (054.1) : la MÊME question que le ciblage et
+        // le Move posent, sur un troisième droit ({@see PermissionRestrictions}). Rien n'est
+        // stocké, donc une source qui meurt rend sa contribution à l'unité sans qu'aucun chemin
+        // n'ait à défaire quoi que ce soit.
+        private readonly PermissionRestrictions $restrictions,
     ) {
     }
 
@@ -930,6 +937,20 @@ final class CombatProcess
      * valeur. Lire la Might puis la jeter aurait rendu la même somme et laissé croire, au lecteur
      * suivant, que la 423 est une arithmétique de la 477.
      *
+     * <a id="je-ne-frappe-pas"></a>
+     * ## « *I don't deal combat damage* » est le MÊME retrait, écrit par une carte (054.1)
+     *
+     * `Galio, Indefatigable` (unl-171-219) porte une passive qui retire à sa propre source le droit
+     * de la 465.2.a ({@see PassivePermission} `#ce-quun-lecteur-promet`), et ce site est le seul où
+     * la question se pose : c'est ici que la contribution d'une unité entre dans une **somme**.
+     * Elle est lue **après** le Stun et jamais à sa place — deux règles distinctes qui produisent
+     * le même `continue`, et les confondre ferait tomber l'une avec l'autre le jour où une carte
+     * n'écrirait que l'une des deux.
+     *
+     * **Ce que la 423.1.c dit du Stun vaut ici sans une ligne** : la Might servie à l'écran reste
+     * entière, `#assign` continue de la lire par le même `UnitMight`, donc Galio meurt à sa Might
+     * pleine sans jamais rien apporter à la somme de son camp.
+     *
      * @param list<CardInstance> $units
      */
     private function totalMight(Boardgame $game, array $units): int
@@ -938,6 +959,11 @@ final class CombatProcess
         foreach ($units as $unit) {
             // 423.1.b — voir `#stun-ne-compte-pas`.
             if ($unit->isStunned()) {
+                continue;
+            }
+
+            // 054.1 / 465.2.a — voir `#je-ne-frappe-pas`, le jumeau exact de la ligne au-dessus.
+            if ($this->restrictions->forbid($game, $unit, PassivePermission::DealCombatDamage)) {
                 continue;
             }
 

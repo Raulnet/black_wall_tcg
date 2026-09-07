@@ -109,9 +109,9 @@ final class RecordingCharacteristics implements PrintedCharacteristics
     }
 
     /** 363 / 054.1 — les restrictions, DÉLÉGUÉES et non comptées : elles ne relancent aucun point fixe. */
-    public function permissionRestrictions(CardInstance $card): array
+    public function permissionRestrictions(string $cardId): array
     {
-        return $this->inner->permissionRestrictions($card);
+        return $this->inner->permissionRestrictions($cardId);
     }
 
     /** 363 / 355.2.b — les accords de permission, DÉLÉGUÉS et non comptés, pour la même raison. */

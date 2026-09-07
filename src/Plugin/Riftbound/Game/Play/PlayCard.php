@@ -3126,6 +3126,19 @@ final readonly class PlayCard
         bool $isNonUnitGear,
         string $cardId,
     ): void {
+        // 054.1 / 054.2 — « *Can't beats Can* », et c'est le SEUL refus de cette méthode qui se
+        // pose avant la Base : le « *only* » de `Perched Grimwyrm` retire ce que la 355.2.a donnait
+        // sans condition ({@see PlayPermissions} `#la-054`). Le troisième garde du geste, comme les
+        // deux autres — l'offre ne porte plus cette case, donc elle n'est atteignable que par qui
+        // contourne la liste.
+        if ($this->playPermissions->forbids($game, $seatIndex, $cardId, !$isNonUnitGear, $location)) {
+            throw new TurnRuleViolationException(sprintf(
+                'Rule 054.1: a card on the board forbids playing "%s" to "%s".',
+                $cardId,
+                $location->id(),
+            ), '054.1', RefusalCode::IllegalLocation);
+        }
+
         if ($location->isBase()) {
             return;
         }

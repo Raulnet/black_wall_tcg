@@ -1741,6 +1741,16 @@ final readonly class RiftboundEffectCompiler
             // `static:condition:comparison` — un motif qui dit la forme du nœud et pas le travail.
             // Ce qui est rendu ici est jeté, comme pour les deux autres passives.
             if (LevelAbility::isDependentAbility($ability)) {
+                // 054.1 / 824 — un niveau qui INTERDIT au lieu d'accorder (`Master Yi,
+                // Unstoppable`). Le même aiguillage qu'un cran plus bas, posé une couche plus
+                // haut : `grantsIn()` le refuserait sous `static:level:operation:
+                // restrict_permission`, un mot qui ne dit ni le droit ni le site à écrire.
+                if (PassiveAbility::isRestriction($ability)) {
+                    LevelAbility::restrictionsIn($ability);
+
+                    return null;
+                }
+
                 LevelAbility::grantsIn($ability);
 
                 return null;

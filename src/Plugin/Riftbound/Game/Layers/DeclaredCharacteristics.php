@@ -262,9 +262,9 @@ final readonly class DeclaredCharacteristics implements PrintedCharacteristics
      *
      * @return list<PassiveRestriction>
      */
-    public function permissionRestrictions(CardInstance $card): array
+    public function permissionRestrictions(string $cardId): array
     {
-        return $this->restrictionsByCardId[$card->cardId] ?? [];
+        return $this->restrictionsByCardId[$cardId] ?? [];
     }
 
     /**

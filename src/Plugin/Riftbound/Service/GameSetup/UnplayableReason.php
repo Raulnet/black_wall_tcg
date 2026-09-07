@@ -59,6 +59,18 @@ enum UnplayableReason: string
     /** 355.8 — « *valid choices must be made for all targets* », et il n'y a rien à viser. */
     case NoLegalTarget = 'no_legal_target';
 
+    /**
+     * 355.2 / 054.2 — « *For Units, choose a valid **Location*** », et une passive les a toutes
+     * retirées (054.1). Le jumeau exact de `NoLegalTarget` sur l'autre choix de l'étape 2, et il
+     * partage sa couche pour la même raison : il s'ouvre quand le PLATEAU change — un Conquer, ou
+     * la mort de la carte qui ferme son lieu —, jamais de lui-même.
+     *
+     * `Perched Grimwyrm` (sfd-015-221) en est le premier occupant : « *Play me only to a
+     * battlefield you conquered this turn* » ne laisse **aucune** case avant le premier Conquer du
+     * tour, la Base comprise.
+     */
+    case NoLegalLocation = 'no_legal_location';
+
     /** 303 — rien n'attend un joueur : une tâche imposée attend le moteur, ou la partie est finie. */
     case NobodyIsAwaited = 'nobody_is_awaited';
 
@@ -134,7 +146,7 @@ enum UnplayableReason: string
         return match ($this) {
             self::NotPlayableFromHand => UnplayableLayer::NotFromHand,
             self::CostNotRepresentable, self::CostNotPayable => UnplayableLayer::NotPayable,
-            self::NoLegalTarget => UnplayableLayer::NoLegalChoice,
+            self::NoLegalTarget, self::NoLegalLocation => UnplayableLayer::NoLegalChoice,
             self::AlreadyEmpowered => UnplayableLayer::Restricted,
             default => UnplayableLayer::NotNow,
         };
@@ -152,6 +164,7 @@ enum UnplayableReason: string
             self::CostNotRepresentable => '163.2',
             self::CostNotPayable, self::AwaitingPayment => '444',
             self::NoLegalTarget, self::AwaitingTarget => '355.8',
+            self::NoLegalLocation => '355.2',
             self::AwaitingChoice => '422.1.a',
             self::NobodyIsAwaited => '303',
             self::AwaitingMulligan => '117',

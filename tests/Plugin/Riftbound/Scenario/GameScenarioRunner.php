@@ -301,7 +301,7 @@ final class GameScenarioRunner
         $this->keywords = new KeywordsResolver($printed);
         $this->restrictions = new PermissionRestrictions($printed);
         $this->grants = new PermissionGrants($printed);
-        $this->playPermissions = new PlayPermissions($printed, $this->grants);
+        $this->playPermissions = new PlayPermissions($printed, $this->grants, $this->restrictions);
         // Le Cleanup lit ce Might : le garder d'un scénario à l'autre le ferait juger sur le
         // plateau précédent.
         $this->cleanup = null;
@@ -511,7 +511,7 @@ final class GameScenarioRunner
     /** Le Combat (463-466), avec le Might que le scénario a déclaré — même contrat que `cleanup()`. */
     private function combat(): CombatProcess
     {
-        return new CombatProcess($this->cleanup(), $this->might);
+        return new CombatProcess($this->cleanup(), $this->might, $this->restrictions);
     }
 
     /**
@@ -899,7 +899,7 @@ final class GameScenarioRunner
                 // dire qu'une carte est une « unité ». L'ensemble vide fait ce que le texte dit —
                 // rien, sans erreur (`DeclaredAffectedObjects` `#vide-par-defaut`).
                 new DeclaredAffectedObjects(),
-                new Ready(),
+                new Ready($this->restrictions),
                 // 355.2.a (task-88) — où une carte jouée PAR UN EFFET peut entrer.
                 new PlayDestinations(new DeclaredCharacteristics()),
                 // 477.3.b (task-92) — la MÊME instance de résolveur que le reste du scénario : une
@@ -1204,7 +1204,7 @@ final class GameScenarioRunner
         $cleanup = $this->cleanup();
 
         return new RiftboundTurnEngine(
-            new ReadyAll(new Ready()),
+            new ReadyAll(new Ready($this->restrictions)),
             new ScoreHolds(),
             new Channel(),
             new TurnDraw(new Draw(), new BurnOut(new Recycle(new ZoneTransfer()))),

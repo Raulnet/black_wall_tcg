@@ -6,6 +6,8 @@ namespace App\Plugin\Riftbound\Game\Action;
 
 use App\Plugin\Riftbound\Game\Boardgame;
 use App\Plugin\Riftbound\Game\CardInstance;
+use App\Plugin\Riftbound\Game\Layers\PassivePermission;
+use App\Plugin\Riftbound\Game\Layers\PermissionRestrictions;
 use App\Plugin\Riftbound\Game\Trigger\EmittedEvent;
 use App\Plugin\Riftbound\Game\Trigger\GameEvent;
 
@@ -53,8 +55,35 @@ use App\Plugin\Riftbound\Game\Trigger\GameEvent;
  */
 final class Ready
 {
+    public function __construct(
+        // 054.1 / 415 — « *I can't be readied* » (`Maduli the Gatekeeper`, unl-144-219). La même
+        // question que le ciblage (757), le Move (144) et la somme de Combat (465.2) posent, sur un
+        // quatrième droit ({@see PermissionRestrictions}). Rien n'est stocké : une source qui meurt
+        // rend le droit sans qu'aucun chemin n'ait à défaire quoi que ce soit.
+        private readonly PermissionRestrictions $restrictions,
+    ) {
+    }
+
     /**
      * Redresse une carte et crie si elle l'était.
+     *
+     * <a id="je-ne-me-redresse-pas"></a>
+     * ## 054.1 — un objet peut avoir perdu le DROIT d'être redressé, et le refus est ici
+     *
+     * Le point de passage unique est aussi le seul endroit où la question se pose une fois pour
+     * les deux producteurs (`#un-seul-point-de-passage`) : l'Awakening Phase (415.3.a) et le
+     * handler d'effet `ready` demandent tous deux à cette méthode, donc une unité interdite reste
+     * épuisée quel que soit ce qui a essayé de la redresser.
+     *
+     * **Le refus sort par le MÊME `false` que la 415.1.c**, et c'est exact des deux côtés : rien
+     * n'a changé, donc rien n'est crié (`unit_readied` n'a pas eu lieu) et la liste de `ReadyAll`
+     * continue de signifier « *ce que ceci a réellement changé* ». Ce sont deux règles distinctes
+     * qui produisent la même réponse, et elles sont écrites l'une sous l'autre plutôt que fondues.
+     *
+     * **Ce droit ne se lit que sur sa propre source** ({@see PassivePermission}
+     * `#seulement-sur-soi`) : la grammaire n'écrit pas ce qui distinguerait « *je ne peux pas être
+     * redressé* » de « *les sorts et capacités ne peuvent pas redresser…* », donc une restriction
+     * qui viserait une population est refusée à la compilation plutôt qu'appliquée trop large.
      *
      * @return bool `true` si l'objet a changé d'état — c'est-à-dire si un `unit_readied` est parti
      */
@@ -62,6 +91,11 @@ final class Ready
     {
         // 415.1.c — « *nothing additional happens* » : pas de changement, pas de cri.
         if (!$card->isExhausted()) {
+            return false;
+        }
+
+        // 054.1 / 415 — voir `#je-ne-me-redresse-pas`.
+        if ($this->restrictions->forbid($game, $card, PassivePermission::BeReadied)) {
             return false;
         }
 

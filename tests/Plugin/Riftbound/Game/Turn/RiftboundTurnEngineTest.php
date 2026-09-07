@@ -26,6 +26,7 @@ use App\Plugin\Riftbound\Game\Chain\ChainItemKind;
 use App\Plugin\Riftbound\Game\Cleanup\Cleanup;
 use App\Plugin\Riftbound\Game\Layers\DeclaredCharacteristics;
 use App\Plugin\Riftbound\Game\Layers\LayersResolver;
+use App\Plugin\Riftbound\Game\Layers\PermissionRestrictions;
 use App\Plugin\Riftbound\Game\Phase;
 use App\Plugin\Riftbound\Game\Player;
 use App\Plugin\Riftbound\Game\RefusalCode;
@@ -575,7 +576,7 @@ final class RiftboundTurnEngineTest extends TestCase
         $cleanup = new Cleanup(new LayersResolver(new DeclaredCharacteristics()), new Kill(new ZoneTransfer()));
 
         return new RiftboundTurnEngine(
-            new ReadyAll(new Ready()),
+            new ReadyAll(new Ready(new PermissionRestrictions(new DeclaredCharacteristics()))),
             new ScoreHolds(),
             new Channel(),
             new TurnDraw(new Draw(), new BurnOut(new Recycle(new ZoneTransfer()))),

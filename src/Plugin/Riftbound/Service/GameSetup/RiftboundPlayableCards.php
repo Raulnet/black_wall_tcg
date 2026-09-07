@@ -387,7 +387,21 @@ final readonly class RiftboundPlayableCards
                 continue;
             }
 
+            $types = $card['types'] ?? [];
             $locations = $this->locationsFor($board, $seatIndex, $card);
+
+            // 355.2 / 054.1 — « *choose a valid Location* » : une carte qui ENTRE sur le Board et
+            // dont une passive a retiré toutes les cases n'a pas de coup, et l'offrir produirait la
+            // « carte cliquable et refusée » que `RiftboundSeatOffer` `#filtre` existe pour
+            // empêcher. Un SORT n'entre nulle part (359.3.d) et sa liste vide est sa réponse
+            // normale : la question ne se pose que pour une unité ou un Gear
+            // (`#le-gear-a-change-de-cote`).
+            if ($locations === [] && (in_array(self::UNIT_TYPE, $types, true) || in_array(self::GEAR_TYPE, $types, true))) {
+                $unplayable[] = UnplayableHandCard::because($instanceId, UnplayableReason::NoLegalLocation);
+
+                continue;
+            }
+
             $additional = $this->declarableAdditionalCosts(
                 $card,
                 $cost,
@@ -523,11 +537,14 @@ final readonly class RiftboundPlayableCards
     private function locationsFor(Boardgame $board, int $seatIndex, array $card): array
     {
         $types = $card['types'] ?? [];
+        $cardId = (string) $card['cardId'];
 
         if (!in_array(self::UNIT_TYPE, $types, true)) {
             // 359.2.d / 149.2 — un Gear non-Unit entre à la Base et nulle part ailleurs. Un sort,
             // lui, n'entre nulle part : la liste vide reste sa réponse (`#le-gear-a-change-de-cote`).
-            return in_array(self::GEAR_TYPE, $types, true) ? [PlayLocation::base()] : [];
+            return $this->allowed($board, $seatIndex, $cardId, false, in_array(self::GEAR_TYPE, $types, true)
+                ? [PlayLocation::base()]
+                : []);
         }
 
         // 355.2.a — la Base du contrôleur, toujours valide et sans condition.
@@ -559,11 +576,10 @@ final readonly class RiftboundPlayableCards
         // permissions of the Ambush keyword* » — donc elle s'ajoute à ce qui précède, et
         // `Rengar, Trophy Hunter`, qui porte les deux, obtient l'union.
         //
-        // 054.1 — « *Can't beats Can* » : l'ordre est accord PUIS restriction, et il n'y a rien à
-        // retirer ici — aucune valeur de `PassivePermission` ne parle d'une Location de JEU
-        // (`PlayPermissions` `#la-054`), et écrire un filtre pour une interdiction qu'aucune carte
-        // n'écrit serait un chemin que rien n'exerce.
-        foreach ($this->playPermissions->locationsFor($board, $seatIndex, (string) $card['cardId']) as $location) {
+        // 054.1 — « *Can't beats Can* » : l'ordre est accord PUIS restriction, et la restriction
+        // est le FILTRE que `allowed()` applique en sortie (`PlayPermissions` `#la-054`) — elle
+        // retire aussi bien une case accordée ici que la Base de la 355.2.a.
+        foreach ($this->playPermissions->locationsFor($board, $seatIndex, $cardId) as $location) {
             $granted[] = $location;
         }
 
@@ -581,7 +597,45 @@ final readonly class RiftboundPlayableCards
             }
         }
 
-        return $locations;
+        return $this->allowed($board, $seatIndex, $cardId, true, $locations);
+    }
+
+    /**
+     * <a id="le-filtre-de-la-054"></a>
+     * **054.1 / 054.2 — ce qu'une passive RETIRE de la liste**, appliqué en dernier et à la liste
+     * entière.
+     *
+     * « *Can't beats Can* » ne se lit pas comme un accord : un accord ajoute des cases, celle-ci
+     * en retire — y compris la Base, que la 355.2.a donnait sans condition, quand une carte écrit
+     * « *only to a battlefield you conquered this turn* » (054.2). C'est pour ça que le filtre est
+     * ici plutôt que dans la boucle des accords, et qu'il porte aussi sur la branche du Gear.
+     *
+     * **Une case retirée est ABSENTE et jamais grisée** : ce n'est pas un verdict d'`unplayable`
+     * mais un coup qui n'existe pas, la stance d'une seconde forme de coût additionnel impayable
+     * (`.agent/routing.md`). `PlayCard::assertLocation()` pose le même refus pour qui contourne la
+     * liste — {@see \App\Plugin\Riftbound\Game\Play\PlayPermissions} `#un-seul-lecteur`.
+     *
+     * @param list<PlayLocation> $locations
+     *
+     * @return list<PlayLocation>
+     */
+    private function allowed(
+        Boardgame $board,
+        int $seatIndex,
+        string $cardId,
+        bool $isUnit,
+        array $locations,
+    ): array {
+        return array_values(array_filter(
+            $locations,
+            fn (PlayLocation $location): bool => !$this->playPermissions->forbids(
+                $board,
+                $seatIndex,
+                $cardId,
+                $isUnit,
+                $location,
+            ),
+        ));
     }
 
     /**

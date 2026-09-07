@@ -629,7 +629,7 @@ final class CleanupTimingTest extends TestCase
                 // 355.10.d (task-56) — aucun `each` ici : l'ensemble est DÉCLARÉ vide
                 // (`DeclaredAffectedObjects` `#vide-par-defaut`).
                 new DeclaredAffectedObjects(),
-                new Ready(),
+                new Ready(new PermissionRestrictions(new DeclaredCharacteristics())),
                 // 355.2.a (task-88) — où une carte jouée PAR UN EFFET peut entrer.
                 new PlayDestinations(new DeclaredCharacteristics()),
                 // 477.3.b (task-92) — la Might COURANTE d'une cible, au moment d'appliquer.
@@ -652,6 +652,7 @@ final class CleanupTimingTest extends TestCase
             new PlayPermissions(
                 new DeclaredCharacteristics(),
                 new PermissionGrants(new DeclaredCharacteristics()),
+                new PermissionRestrictions(new DeclaredCharacteristics()),
             ),
             // 357.2 (task-29, tranche 2) — les deux gestes qu'un coût non standard emprunte.
             new Kill(new ZoneTransfer()),
@@ -679,7 +680,7 @@ final class CleanupTimingTest extends TestCase
         $cleanup = $this->cleanup();
 
         return new RiftboundTurnEngine(
-            new ReadyAll(new Ready()),
+            new ReadyAll(new Ready(new PermissionRestrictions(new DeclaredCharacteristics()))),
             new ScoreHolds(),
             new Channel(),
             new TurnDraw(new Draw(), new BurnOut(new Recycle(new ZoneTransfer()))),

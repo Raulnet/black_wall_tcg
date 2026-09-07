@@ -1465,7 +1465,7 @@ final class EffectExecutorTest extends TestCase
             // 355.10.d (task-56) — sans corpus ici, donc DÉCLARÉ
             // (`DeclaredAffectedObjects` `#le-meme-aveu`).
             $affected ?? new DeclaredAffectedObjects(),
-            new Ready(),
+            new Ready(new PermissionRestrictions(new DeclaredCharacteristics())),
             // 355.2.a (task-88) — où une carte jouée PAR UN EFFET peut entrer.
             new PlayDestinations(new DeclaredCharacteristics()),
             // 477.3.b (task-92) — la Might COURANTE d'une cible, au moment d'appliquer

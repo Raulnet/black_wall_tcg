@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace App\Tests\Plugin\Riftbound\Service\GameSetup;
 
 use App\Plugin\Riftbound\Game\Action\Kill;
+use App\Plugin\Riftbound\Game\Action\Ready;
+use App\Plugin\Riftbound\Game\Action\ReadyAll;
 use App\Plugin\Riftbound\Game\Action\StandardMove;
 use App\Plugin\Riftbound\Game\Action\ZoneTransfer;
 use App\Plugin\Riftbound\Game\Battlefield;
@@ -23,9 +25,13 @@ use App\Plugin\Riftbound\Game\Layers\PermissionGrants;
 use App\Plugin\Riftbound\Game\Layers\PermissionRestrictions;
 use App\Plugin\Riftbound\Game\Phase;
 use App\Plugin\Riftbound\Game\Play\PlayLocation;
+use App\Plugin\Riftbound\Game\Play\PlayPermissions;
+use App\Plugin\Riftbound\Game\Trigger\EmittedEvent;
+use App\Plugin\Riftbound\Game\Trigger\GameEvent;
 use App\Plugin\Riftbound\Game\ZoneId;
 use App\Plugin\Riftbound\Service\DeckAnalyse\RiftboundCardAstReader;
 use App\Plugin\Riftbound\Service\GameSetup\EffectNotCompilable;
+use App\Plugin\Riftbound\Service\GameSetup\LevelAbility;
 use App\Plugin\Riftbound\Service\GameSetup\PassiveAbility;
 use App\Plugin\Riftbound\Service\GameSetup\RiftboundPrintedCharacteristics;
 use Doctrine\ORM\EntityManagerInterface;
@@ -74,8 +80,23 @@ final class RiftboundPassiveRestrictionTest extends TestCase
     /** « *Units can't move from here to base.* », que la 359.3.e.6 cite mot pour mot. */
     private const VILEMAWS_LAIR = 'ogn-295-298';
 
+    /** 465.2.a — « *I don't deal combat damage.* » (task-100). */
+    private const GALIO = 'unl-171-219';
+
+    /** 355.2.a — « *Units can't be played here.* » (task-100). */
+    private const ROCKFALL_PATH = 'sfd-216-221';
+
+    /** 415 — « *I can't be readied.* » (task-100). */
+    private const MADULI = 'unl-144-219';
+
+    /** 054.2 — « *Play me only to a battlefield you conquered this turn.* » (task-100). */
+    private const PERCHED_GRIMWYRM = 'sfd-015-221';
+
+    /** 757 + 824 — « *[Level 16] I can't be chosen by enemy spells and abilities.* » (task-100). */
+    private const MASTER_YI = 'unl-059-219';
+
     /**
-     * **Ce que le corpus écrit et que cette tranche LIT** — quatre cartes, trois droits.
+     * **Ce que le corpus écrit et que ces deux tranches LISENT** — neuf cartes, sept droits.
      *
      * @return iterable<string, array{0: string, 1: PassivePermission, 2: bool, 3: bool}>
      */
@@ -86,6 +107,42 @@ final class RiftboundPassiveRestrictionTest extends TestCase
         yield 'Akali, Silent' => [self::AKALI, PassivePermission::ChosenByEnemySpells, true, true];
         yield 'Minotaur Reckoner' => [self::MINOTAUR, PassivePermission::MoveToBase, false, false];
         yield "Vilemaw's Lair" => [self::VILEMAWS_LAIR, PassivePermission::MoveFromHereToBase, false, false];
+        // task-100 — les quatre droits de la seconde moitié, plus le niveau qui INTERDIT.
+        yield 'Galio, Indefatigable' => [self::GALIO, PassivePermission::DealCombatDamage, true, false];
+        yield 'Rockfall Path' => [self::ROCKFALL_PATH, PassivePermission::PlayedHere, false, false];
+        yield 'Maduli the Gatekeeper' => [self::MADULI, PassivePermission::BeReadied, true, false];
+        yield 'Perched Grimwyrm' => [
+            self::PERCHED_GRIMWYRM,
+            PassivePermission::PlayToBattlefieldNotConqueredThisTurn,
+            true,
+            false,
+        ];
+    }
+
+    /**
+     * <a id="un-niveau-qui-interdit"></a>
+     * **824 + 757 — un `[Level N]` qui RETIRE un droit est lu par `LevelAbility`**, et il rend un
+     * `PassiveRestriction` **conditionné** comme n'importe quelle passive : rien en aval ne
+     * distingue les deux familles, ce qui est tout l'intérêt (`LevelGrant` `#derive-jamais-stocke`).
+     *
+     * Elle est écrite à côté du tableau ci-dessus plutôt que dedans parce que **l'aiguillage
+     * diffère** : le compilateur demande `LevelAbility::isDependentAbility()` d'abord, et
+     * `PassiveAbility::restrictionsIn()` refuserait la condition d'XP sous
+     * `static:condition:comparison`.
+     */
+    public function test_a_level_ability_can_remove_a_right(): void
+    {
+        $ability = $this->restrictionAbility(self::MASTER_YI);
+
+        self::assertTrue(LevelAbility::isDependentAbility($ability), '824.1.b.1');
+        self::assertTrue(PassiveAbility::isRestriction($ability), '054.1');
+
+        $restrictions = LevelAbility::restrictionsIn($ability);
+
+        self::assertCount(1, $restrictions);
+        self::assertSame(PassivePermission::ChosenByEnemySpells, $restrictions[0]->permission);
+        self::assertTrue($restrictions[0]->sourceOnly);
+        self::assertNotNull($restrictions[0]->condition, '824.1.c — le seuil est RELU, jamais stocké');
     }
 
     #[DataProvider('readRestrictions')]
@@ -124,24 +181,28 @@ final class RiftboundPassiveRestrictionTest extends TestCase
     }
 
     /**
-     * **Les sept droits sans lecteur gardent leur refus SOUS LEUR NOM** — la ligne de backlog qui
+     * **Les TROIS droits sans lecteur gardent leur refus SOUS LEUR NOM** — la ligne de backlog qui
      * dit quel site du moteur il faudrait écrire, jamais un mot qui les recouvre tous.
+     *
+     * Ils étaient sept avant la task-100, qui en a écrit quatre. La quatrième ligne n'est pas un
+     * droit sans lecteur mais une **portée** que le lecteur ne sait pas honorer
+     * ({@see PassivePermission} `#seulement-sur-soi`) : `Mageseeker Warden` dit « *spells and
+     * abilities can't ready enemy units and gear* », et la grammaire n'écrit pas ce qui
+     * distinguerait cette phrase de « *je ne peux pas être redressé* ».
      *
      * @return iterable<string, array{0: string, 1: string}>
      */
     public static function namedRefusals(): iterable
     {
-        yield 'Galio — la somme de la 465.2' => ['unl-171-219', 'static:permission:deal_combat_damage'];
         // Tianna refuse sur son DROIT et non sur son joueur, et l'ordre est voulu : le droit dit
         // quel site du moteur ouvrirait la carte, la population ne dirait que la forme du nœud.
         yield 'Tianna — les sites de la 469' => ['sfd-060-221', 'static:permission:score_points'];
-        yield 'Rockfall Path — les destinations de la 355.2.a' => ['sfd-216-221', 'static:permission:played_here'];
-        yield 'Perched Grimwyrm — la 054.2' => [
-            'sfd-015-221',
-            'static:permission:play_to_battlefield_not_conquered_this_turn',
-        ];
         yield 'le token Buff — la 704' => ['unl-t04', 'static:permission:multiple_buffs'];
         yield 'Noxus Saboteur — le Hide (811)' => ['ogn-018-298', 'static:permission:revealed_here'];
+        yield 'Mageseeker Warden — une POPULATION que la 415 ne sait pas lire' => [
+            'ogn-070-298',
+            'static:permission:be_readied:target:each',
+        ];
     }
 
     #[DataProvider('namedRefusals')]
@@ -312,6 +373,117 @@ final class RiftboundPassiveRestrictionTest extends TestCase
     }
 
     /**
+     * **415 / 054.1 — un objet interdit de Ready reste épuisé, quel que soit CE QUI le redresse**
+     * (task-100, ⚖️ n°3).
+     *
+     * Le point de passage unique est le seul site du refus (`Ready` `#je-ne-me-redresse-pas`), donc
+     * une seule assertion couvre les deux producteurs — l'Awakening Phase (415.3.a) et le handler
+     * d'effet. Le voisin, lui, se redresse : la portée `self` ne déborde sur personne.
+     *
+     * **Rien n'est crié** : le refus sort par le même `false` que la 415.1.c, donc `ReadyAll` ne
+     * nomme pas cette unité et aucun `unit_readied` ne part — deux règles, une réponse.
+     */
+    public function test_an_object_forbidden_to_be_readied_stays_exhausted(): void
+    {
+        $game = $this->board();
+        $maduli = $this->unitAt($game, 0, 'maduli');
+        $neighbour = $this->unitAt($game, 0, 'plain');
+        $maduli->setExhausted(true);
+        $neighbour->setExhausted(true);
+
+        $printed = $this->declaring([
+            'maduli' => [$this->sourceOnly(PassivePermission::BeReadied)],
+        ]);
+        $readied = (new ReadyAll(new Ready(new PermissionRestrictions($printed))))->controlledBy($game, 0);
+
+        self::assertSame([$neighbour->instanceId], $readied, '415.3.a — un seul objet a changé d’état');
+        self::assertTrue($maduli->isExhausted(), '054.1 — « I can\'t be readied »');
+    }
+
+    /**
+     * **355.2.a / 054.1 — « *Units can't be played here* » retire UNE case de l'offre**, et le
+     * « *here* » est celui de la source : la carte du LIEU (`Rockfall Path`, sfd-216-221).
+     *
+     * Trois lectures dans un montage, parce que ce sont trois façons de se tromper : le lieu qui
+     * porte la passive est fermé, l'AUTRE lieu ne l'est pas, et la Base ne l'est jamais — la
+     * restriction dit « *here* », pas « nulle part ».
+     */
+    public function test_a_location_can_forbid_units_from_being_played_to_it(): void
+    {
+        $game = $this->board();
+        $play = $this->play([
+            'a-battlefield' => [new PassiveRestriction(
+                PassivePermission::PlayedHere,
+                unitsOnly: true,
+                friendlyOnly: null,
+                atSourceLocation: true,
+                excludesSource: false,
+                sourceOnly: false,
+            )],
+        ]);
+
+        self::assertTrue(
+            $play->forbids($game, 0, 'plain', true, PlayLocation::battlefield(0)),
+            '355.2.a — la case que la source ferme',
+        );
+        self::assertFalse(
+            $play->forbids($game, 0, 'plain', true, PlayLocation::battlefield(1)),
+            'l’autre lieu n’est pas « ici »',
+        );
+        self::assertFalse($play->forbids($game, 0, 'plain', true, PlayLocation::base()), '141.1 — la Base non plus');
+    }
+
+    /**
+     * **054.2 — « *only* » retire TOUT le reste, la Base comprise**, et la seule circonstance qui
+     * rouvre une case est un fait du **registre du tour** (383.1, schéma 1.35).
+     *
+     * C'est la seule restriction de ce dossier lue sur une carte **encore en main** (002,
+     * {@see PassivePermission} `#lue-depuis-la-main`) : elle est déclarée sur le `cardId` de la
+     * carte jouée et non sur une source du Board.
+     */
+    public function test_an_only_clause_leaves_nothing_but_a_battlefield_conquered_this_turn(): void
+    {
+        $game = $this->board();
+        $play = $this->play([
+            'grimwyrm' => [$this->sourceOnly(PassivePermission::PlayToBattlefieldNotConqueredThisTurn)],
+        ]);
+
+        foreach ([PlayLocation::base(), PlayLocation::battlefield(0), PlayLocation::battlefield(1)] as $location) {
+            self::assertTrue(
+                $play->forbids($game, 0, 'grimwyrm', true, $location),
+                '054.2 — rien n’a été conquis ce tour, donc rien n’est offert : ' . $location->id(),
+            );
+        }
+
+        // 469.1 — le Conquer, tel que `CombatProcess` le crie : le siège conquérant, et l'instance
+        // de la carte du Battlefield en source.
+        $game->emit(new EmittedEvent(GameEvent::Conquered, 0, 'bf:0'));
+
+        self::assertFalse(
+            $play->forbids($game, 0, 'grimwyrm', true, PlayLocation::battlefield(0)),
+            '054.2 — et la case conquise s’ouvre',
+        );
+        self::assertTrue(
+            $play->forbids($game, 0, 'grimwyrm', true, PlayLocation::battlefield(1)),
+            'l’autre lieu n’a pas été conquis',
+        );
+        self::assertTrue(
+            $play->forbids($game, 1, 'grimwyrm', true, PlayLocation::battlefield(0)),
+            '469.1 — et c’est le SIÈGE qui a conquis, pas le lieu',
+        );
+    }
+
+    /**
+     * @param array<string, list<PassiveRestriction>> $declared
+     */
+    private function play(array $declared): PlayPermissions
+    {
+        $printed = $this->declaring($declared);
+
+        return new PlayPermissions($printed, new PermissionGrants($printed), new PermissionRestrictions($printed));
+    }
+
+    /**
      * @param list<PlayLocation> $locations
      *
      * @return list<string>
@@ -367,7 +539,7 @@ final class RiftboundPassiveRestrictionTest extends TestCase
         // Une Might déclarée pour chaque `cardId` d'unité : `unitsOnly` la lit à la couche 0, et
         // une carte sans Might n'est pas une Unit (`PrintedCharacteristics` `#couche-zero`).
         return new DeclaredCharacteristics(
-            ['plain' => 2, 'akali' => 3, 'minotaur' => 4, 'ruin-runner' => 3],
+            ['plain' => 2, 'akali' => 3, 'minotaur' => 4, 'ruin-runner' => 3, 'maduli' => 3, 'grimwyrm' => 2],
             restrictionsByCardId: $declared,
         );
     }

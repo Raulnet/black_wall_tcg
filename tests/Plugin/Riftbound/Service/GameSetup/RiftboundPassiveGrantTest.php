@@ -361,7 +361,7 @@ final class RiftboundPassiveGrantTest extends TestCase
     {
         $printed = $this->declaring($declared);
 
-        return new PlayPermissions($printed, new PermissionGrants($printed));
+        return new PlayPermissions($printed, new PermissionGrants($printed), new PermissionRestrictions($printed));
     }
 
     /**

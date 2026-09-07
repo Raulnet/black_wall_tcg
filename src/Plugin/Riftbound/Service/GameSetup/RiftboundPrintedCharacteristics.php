@@ -321,9 +321,9 @@ final class RiftboundPrintedCharacteristics implements PrintedCharacteristics
      *
      * @return list<PassiveRestriction>
      */
-    public function permissionRestrictions(CardInstance $card): array
+    public function permissionRestrictions(string $cardId): array
     {
-        return $this->restrictionCache[$card->cardId] ??= $this->readRestrictions($card->cardId);
+        return $this->restrictionCache[$cardId] ??= $this->readRestrictions($cardId);
     }
 
     /**
@@ -393,7 +393,14 @@ final class RiftboundPrintedCharacteristics implements PrintedCharacteristics
             }
 
             try {
-                $restrictions = [...$restrictions, ...PassiveAbility::restrictionsIn($ability, $this)];
+                // 824 — un `[Level N]` qui interdit porte sa condition d'XP, que `conditionOf()`
+                // refuserait : c'est {@see LevelAbility::restrictionsIn()} qui la lit, et le même
+                // aiguillage que le compilateur fait, dans le même ordre. Ce qu'il rend est un
+                // `PassiveRestriction` conditionné, donc rien en aval ne distingue les deux
+                // familles — la condition est relue à chaque question dans les deux cas.
+                $restrictions = [...$restrictions, ...(LevelAbility::isDependentAbility($ability)
+                    ? LevelAbility::restrictionsIn($ability)
+                    : PassiveAbility::restrictionsIn($ability, $this))];
             } catch (EffectNotCompilable) {
                 return [];
             }
@@ -448,6 +455,12 @@ final class RiftboundPrintedCharacteristics implements PrintedCharacteristics
             // ses refus et son résolveur, et ne pèse sur aucune couche de la 477. C'est le même
             // aiguillage que le compilateur fait, dans le même ordre.
             if (CostModifierShape::isCostAbility($ability)) {
+                continue;
+            }
+
+            // 054.1 — et un niveau qui INTERDIT n'accorde rien : il a son lecteur
+            // (`permissionRestrictions()`), même aiguillage que le compilateur.
+            if (PassiveAbility::isRestriction($ability)) {
                 continue;
             }
 

@@ -71,7 +71,7 @@ final readonly class PermissionRestrictions
     public function forbid(Boardgame $game, CardInstance $object, PassivePermission $permission): bool
     {
         foreach ($this->sources($game) as [$source, $sourceLocation]) {
-            foreach ($this->printed->permissionRestrictions($source) as $restriction) {
+            foreach ($this->printed->permissionRestrictions($source->cardId) as $restriction) {
                 if ($restriction->permission !== $permission) {
                     continue;
                 }
@@ -79,6 +79,68 @@ final readonly class PermissionRestrictions
                 if ($this->reaches($game, $restriction, $source, $sourceLocation, $object)) {
                     return true;
                 }
+            }
+        }
+
+        return false;
+    }
+
+    /**
+     * <a id="une-carte-en-main"></a>
+     * **355.2.a / 054.1 — une passive du Board interdit-elle de jouer CETTE carte à CETTE
+     * Location ?** — le pendant de {@see PermissionGrants::grantsToPlayedUnit()}, sur la question
+     * inverse.
+     *
+     * Trois clauses de `PassiveRestriction` se lisent autrement qu'en `forbid()`, et chacune parce
+     * que la carte visée est **en main** (108.7) :
+     *
+     * - `$sourceOnly` — « *I can't be…* » parle de la source, jamais d'une carte qu'on joue ; la
+     *   forme que la carte jouée écrit sur elle-même est lue ailleurs, par la 002
+     *   ({@see \App\Plugin\Riftbound\Game\Play\PlayPermissions} `#la-054-2`) ;
+     * - `$atSourceLocation` — le « *here* » ne se compare pas à la Location de l'objet (il n'en a
+     *   aucune) mais à **celle qu'on vise**, ce qui est exactement ce que « *Units can't be played
+     *   here* » veut dire ;
+     * - `$unitsOnly` — la couche 0 ne peut pas répondre pour une carte qui n'est pas sur le Board,
+     *   donc l'appelant dit s'il joue une Unit (141.1).
+     *
+     * `$excludesSource` ne se pose pas : une carte en main n'est l'instance d'aucune source.
+     */
+    public function forbidsPlayedCard(
+        Boardgame $game,
+        int $seatIndex,
+        bool $isUnit,
+        PassivePermission $permission,
+        string $location,
+    ): bool {
+        foreach ($this->sources($game) as [$source, $sourceLocation]) {
+            foreach ($this->printed->permissionRestrictions($source->cardId) as $restriction) {
+                if ($restriction->permission !== $permission || $restriction->sourceOnly) {
+                    continue;
+                }
+
+                if ($restriction->condition !== null
+                    && !$restriction->condition->isSatisfiedBy($game, $source->controllerIndex(), $source->instanceId, EventFacts::none())
+                ) {
+                    continue;
+                }
+
+                // 740.1.a — le camp, lu relativement à la source et non à un objet du Board :
+                // c'est le SIÈGE qui joue la carte qui est ami ou ennemi de la source.
+                if ($restriction->friendlyOnly !== null
+                    && ($source->controllerIndex() === $seatIndex) !== $restriction->friendlyOnly
+                ) {
+                    continue;
+                }
+
+                if ($restriction->unitsOnly && !$isUnit) {
+                    continue;
+                }
+
+                if ($restriction->atSourceLocation && $sourceLocation !== $location) {
+                    continue;
+                }
+
+                return true;
             }
         }
 

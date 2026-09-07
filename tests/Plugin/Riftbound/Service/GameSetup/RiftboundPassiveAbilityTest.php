@@ -675,10 +675,16 @@ final class RiftboundPassiveAbilityTest extends TestCase
         foreach ($this->corpusIds() as $cardId) {
             $carries = false;
             foreach (($this->artifact($cardId)['abilities'] ?? []) as $ability) {
+                // 054.1 (task-100) — et un `[Level N]` qui INTERDIT n'accorde rien non plus : il
+                // est lu par `LevelAbility::restrictionsIn()` et appliqué par
+                // `PermissionRestrictions`, exactement comme la passive de coût ci-dessus.
+                // `Master Yi, Unstoppable` (unl-059-219) est ce cas — elle compile, et
+                // `levelGrants()` rend `[]` **à raison**.
                 $carries = $carries
                     || (is_array($ability)
                         && LevelAbility::isDependentAbility($ability)
-                        && !CostModifierShape::isCostAbility($ability));
+                        && !CostModifierShape::isCostAbility($ability)
+                        && !PassiveAbility::isRestriction($ability));
             }
 
             if (!$carries || !$compiler->compile($cardId)->isExecutable) {

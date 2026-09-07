@@ -234,7 +234,13 @@ use App\Plugin\Riftbound\Game\Layers\PrintedCharacteristics;
 final class PassiveAbility
 {
     /** Le préfixe de refus de cette famille (`ContinuousGrantShape` `#le-prefixe`). */
-    private const PREFIX = 'static:';
+    /**
+     * Le préfixe de refus de cette famille. **Public depuis la task-100** : {@see LevelAbility}
+     * relit ces mêmes pas sous un `[Level N]` et **re-préfixe** leur refus en `static:level:`,
+     * comme `restrictedPopulation()` le fait déjà pour les filtres d'un accord — un chantier de
+     * niveau doit se compter sous `static:level:*`, où on le cherche.
+     */
+    public const PREFIX = 'static:';
 
     /** 740.1.a — « *a "friendly" object is an object controlled by the same player* ». */
     private const FRIENDLY = 'friendly';
@@ -569,13 +575,35 @@ final class PassiveAbility
      */
     public static function restrictionsIn(array $ability, PrintedCharacteristics $printed): array
     {
+        return self::restrictionsUnder($ability, self::conditionOf($ability['condition'] ?? null, $printed));
+    }
+
+    /**
+     * <a id="sous-une-condition-donnee"></a>
+     * **Les mêmes pas, sous une condition que l'APPELANT a lue** — le corps de `restrictionsIn()`,
+     * partagé avec {@see LevelAbility::restrictionsIn()} plutôt que recopié.
+     *
+     * Ce qui change d'un appelant à l'autre est **d'où vient la condition** : une passive lit son
+     * « *While …* » par `conditionOf()` (363), un `[Level N]` lit son seuil d'XP par
+     * {@see XpConditionShape} (824.1.b.1) — que `conditionOf()` refuserait sous
+     * `static:condition:comparison`, un motif qui dit la forme du nœud et pas le travail. Ce qui ne
+     * change pas est **tout le reste**, et c'est `#jamais-deux-listes` : la durée, le droit et la
+     * population se lisent une seule fois, donc un `[Level 16] I can't be chosen…` ne peut pas
+     * accepter une forme qu'une passive nue refuserait.
+     *
+     * @param array<string, mixed> $ability
+     *
+     * @return list<PassiveRestriction>
+     *
+     * @throws EffectNotCompilable
+     */
+    public static function restrictionsUnder(array $ability, ?BoardPredicate $condition): array
+    {
         $steps = ContinuousGrantShape::stepsOf($ability['modifier'] ?? null, self::PREFIX);
 
         foreach ($steps as $step) {
             ContinuousGrantShape::assertIsModifier($step, self::PREFIX);
         }
-
-        $condition = self::conditionOf($ability['condition'] ?? null, $printed);
 
         $restrictions = [];
         foreach ($steps as $step) {
@@ -616,6 +644,13 @@ final class PassiveAbility
         // quel site du moteur il faudrait écrire, et jamais un mot qui les recouvre tous.
         if ($permission === null) {
             throw self::refuse('permission:'.(is_string($id) ? $id : 'none'));
+        }
+
+        // 002 — un droit lu sur une carte encore en MAIN ne peut porter aucune condition : un
+        // `BoardPredicate` s'évalue sur une source du Board, et une carte en main n'en est pas une
+        // ({@see PassivePermission} `#lue-depuis-la-main`). Zéro occupant au corpus.
+        if ($permission->readFromHand() && $condition !== null) {
+            throw self::refuse('permission:'.$permission->value.':condition');
         }
 
         return self::restrictedPopulation($step, $permission, $condition);
@@ -677,6 +712,13 @@ final class PassiveAbility
 
         if ($determiner !== self::EACH) {
             throw self::refuse('permission:target:'.(is_string($determiner) ? $determiner : 'none'));
+        }
+
+        // 415 — un droit que son lecteur ne sait lire que sur sa propre source refuse une
+        // POPULATION par son nom, plutôt que d'appliquer à tout un camp ce qu'une carte dit d'elle
+        // ({@see PassivePermission} `#seulement-sur-soi`).
+        if ($permission->readOnlyOnItsSource()) {
+            throw self::refuse('permission:'.$permission->value.':target:each');
         }
 
         // Les quatre lecteurs de filtre sont ceux d'un ACCORD, partagés plutôt que recopiés
