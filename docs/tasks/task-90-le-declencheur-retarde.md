@@ -210,3 +210,98 @@ déplacement à tester comme la 87), `AwaitingKindProducerTest` et `SeatDecision
   d'émetteur à part, jamais fabriqué ici ;
 - tout JS/CSS (la surimpression de la Chain montrera une source sans instance — remontée
   `.agent/plateau.md#refonte-chaine-et-trash`).
+
+<a id="mesures"></a>
+## Mesures
+
+**Base** : `main` `7971d328` (tasks 87, 88 et 89 mergées). Mesure d'entrée rejouée telle quelle —
+`riftbound:effects:coverage` **56 / 328 / 796**, `game:measure` Lux/Garen **21-9, 14 919 pas**.
+
+### T1 — la grammaire (schéma CardAst 2.158)
+
+| | avant | après |
+|---|---|---|
+| `riftbound:effects:coverage` | 56 / 328 / 796 | **56 / 328 / 796** |
+| nœuds `delayed` au corpus | 19 | 19 |
+| `replacesEvent: true` | — (le champ n'existait pas) | **3** |
+| artefacts qui diffèrent | — | **19 / 1 180**, une ligne additive chacun |
+| `report-unresolved` | 7 (6 `effect_text`, 1 `rules_text`) | inchangé |
+| `report-unparsed` | 0 | 0 |
+| `report-gaps` | 15 cas / 4 catégories | inchangé |
+
+**Les trois `replacesEvent: true`, mesurés et non lus** — le cadrage en attendait deux :
+
+| Carte | Ce qu'elle imprime | Marqueur |
+|---|---|---|
+| `Highlander` (ogs-020-024) | « *The next time it dies this turn, recall it exhausted **instead*** » | `instead` |
+| `Tactical Retreat` (unl-175-219) | « *The next time it **would** die this turn, … **instead*** » | les deux |
+| **`Unlicensed Armory`** (ogn-023-298) | « *The next time it dies this turn, you may pay [Fury] to recall it exhausted **instead*** » | `instead` |
+
+**Trois `instead` du corpus ne sont PAS des marqueurs**, et c'est pourquoi la lecture est faite
+**clause par clause** et jamais sur le texte de la carte : `Noxian Guillotine` (ogn-254-298, dont
+la 391 fait elle-même l'exemple d'un déclencheur retardé) et `Siphoning Strike` (ven-146-166)
+écrivent « instead » dans une **autre** phrase.
+
+**Ce que le refus dit maintenant** : `delayed:trigger:permanent_killed` tombe de **3 cartes à 1**
+(Deadly Flourish reste seule), et `delayed:replacement` en porte **2** au plafond du backlog
+(Unlicensed Armory bute plus haut, sur son coût d'activation).
+
+### T2 — le moteur (schéma Boardgame 1.39)
+
+| | avant | après |
+|---|---|---|
+| `riftbound:effects:coverage` | 56 / 328 / 796 | **58 / 328 / 794** |
+| déclencheurs neutralisés (`no_producer`) | 1 | **1** — inchangé |
+| tests | 2 847 | **2 856** |
+
+**Les deux entrantes**, toutes deux **liées** à la cible d'un pas antérieur (359.3.e.14) :
+
+| Carte | Événement | Effet appliqué |
+|---|---|---|
+| `Deadly Flourish` (unl-073-219) | `permanent_killed` | `create_token` (un Gold gear exhausted) |
+| `Grim Resolve` (unl-095-219) | `combat_won` | `gain_xp 2` |
+
+**La somme close des nœuds `delayed` et `delayed_ability` du corpus** — 19 + 8 nœuds, et ce que
+chacun devient :
+
+| Refus après | Cartes | Ce qu'il attend |
+|---|---|---|
+| *(aucun — exécutable)* | 2 | — |
+| `delayed:replacement` | 2 | les Replacements de la 370, un point d'interception AVANT l'événement (370.1.c) |
+| `delayed:applied:ready.amount` | 1 (`Targon's Peak`) | un `ready` **à montant** sur un filtre (« *ready 2 runes* ») |
+| `delayed:applied:suspends:move` | 1 (`Iascylla`) | un arrêt de résolution clefé autrement que par l'instance de l'item |
+| `delayed:applied:buff:determiner:self` | 1 (`Rally the Troops`) | la charge utile d'événement de la famille F (task-71) — « *buff **it*** » vise `event_param` |
+| `delayed:applied:grant_keyword:repeat` | 1 (`The Academy`) | un `[Repeat]` accordé à un sort en main |
+| `delayed:applied:modifier:attribute:bonus_damage` | 1 (`Ravenborn Tome`) | le Bonus Damage (712), sans lecteur |
+| `delayed:trigger:deal_damage` | 1 (`Imperial Decree`) | un **émetteur** pour « *takes damage* » — la stance de la task-87 |
+| `delayed:nested:subject` | 1 (`Forgotten Relic`) | un sujet de déclenchement niché (un `stat_ref` sur la carte brûlée) |
+| `choice:mode:0:…:delayed:applied:disempower` | 1 (`Sanction`) | un `disempower` dans un mode |
+| *(le reste des passives, inchangé)* | — | — |
+
+### T3 — les remesures CPU contre CPU
+
+**Trois paires, 30 graines chacune (1..30), avant et après — IDENTIQUES graine par graine.**
+
+| Paire | Victoires | Pas | Cartes jouées | Résolutions | `delayed` résolus |
+|---|---|---|---|---|---|
+| `Lux Proving Grounds` / `Garen Proving Grounds` | 21-9 | 14 919 | 767 | 438 | 46 |
+| `Lee Sin Champion Deck` / `Vex Champion Deck` | 21-9 | 10 658 | 304 | 426 | 0 |
+| `Lux Infinite 1` / `Garen Proving Grounds` | 0-30 | 11 928 | 606 | 383 | 44 |
+
+**AUCUN DÉCLENCHEUR RETARDÉ N'EST POSÉ DANS UNE PARTIE, et c'est la mesure** : les deux entrantes
+ne figurent dans **aucune** des 36 listes du corpus (`grep` sur `Resources/Decks/`). Les six cartes
+retardées que des listes portent — `Targon's Peak` (Lee Sin, Jinx), `Iascylla` (Vex),
+`Rally the Troops` (Lux Infinite ×2), `Highlander` (Yi), `Tactical Retreat` (Ambessa, Vi),
+`Unlicensed Armory` (Endless Jinx) — restent **toutes** refusées, à un nom près.
+
+Les trois comptes que le cadrage demandait (posés / résolus / expirés sans partir) valent donc
+**0 / 0 / 0**, et les 46 et 44 `delayed` de la colonne de droite sont des **passives** (390.4,
+`Confront`), inchangées depuis la task-86. C'est la stance de `#lxp-en-partie` de la task-64 : le
+moteur écrit la règle, et le corpus ne l'exerce pas.
+
+### Les gardes
+
+`make test` (2 856, OK), `make test-suites-check` (2 856 = 1 274+217+499+101 → recompté OK),
+`make stan` (aucune erreur), `make cs` (0 fichier), `make rules-check` (OK après
+`make rules-index` — **115 numéros inexistants avant comme après**, aucune citation neuve vers un
+numéro absent), `make deck-remeasure` (429 valeurs, 0 écart).

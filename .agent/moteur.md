@@ -440,25 +440,59 @@ redérive, après `pendingTriggers` (1.24), `activeEffects` (1.16) et `turnLedge
 `RiftboundEffectCompiler::delayedAt()`. Une compilation reste une fonction pure de (`cardId`,
 section, rang, choix figés), la stance des 1.31, 1.34 et 1.37.
 
-**La 390 nomme TROIS sortes, le moteur en écrit UNE** — la passive retardée (390.4), qui a **deux**
-lecteurs et un seul porteur (⚖️ n°2) : l'**état d'entrée** au site de la 85
+**La 390 nomme TROIS sortes, le moteur en écrit DEUX.** La **passive** retardée (390.4) a **deux**
+lecteurs et un seul porteur (⚖️ n°2 de la task-86) : l'**état d'entrée** au site de la 85
 (`EntryStateResolver` `#la-fenetre`, « *Units you play this turn enter ready* ») et la **remise** au
 site unique du Total Cost (`CostResolver` `#la-remise-dune-fenetre`, « *the next spell you play this
 turn costs [5] less* »). Un `each` sert tant que la fenêtre dure, un `first` quitte le plateau dès
 qu'il a servi — et la remise ne se consomme **que sur le chemin qui paie**, jamais dans l'offre, qui
 chiffre sans jouer.
 
-**La fenêtre tombe au 3d (317.2.c)**, avec les effets « *this turn* » et le Stun : le règlement met
-les trois gestes au même pas et ce sont trois mécaniques distinctes. `this_turn` est la seule écrite
-(17 des 19 nœuds `delayed` du corpus), donc ce site n'a **aucun filtre** — une comparaison à une
-énumération d'une seule valeur serait une tautologie, et le filtre naîtra avec la seconde fenêtre.
+<a id="un-declencheur-retarde"></a>
+**Le DÉCLENCHEUR retardé (390.2) pose un Chain Item SANS source** (schéma 1.39,
+[ADR 0054](../docs/adr/0054-schema-1-39-un-chain-item-sans-source.md)), et c'est la 392 qui l'écrit
+en toutes lettres — « *regardless of whether the source of the Delayed Ability is still on the board
+or not* ». `ChainItem::$instanceId` et `PendingTrigger::$instanceId` sont donc **nullables pour ce
+seul cas**, et ce que l'item porte à la place est la **recette** de l'entrée, recopiée champ par
+champ : un renvoi vers `delayedAbilities` aurait cité un disparu, une entrée `first` quittant le
+plateau dès qu'elle a servi.
 
-**Ce qui reste refusé porte son nom** : un **déclencheur** retardé (390.2, `delayed:trigger:{event}`
-— 5 cartes) demande un Chain Item dont la source a quitté le plateau ; un **Replacement** retardé
-(390.3) tombe dans ce même compte, la grammaire n'enregistrant nulle part le « *instead* » qui
-sépare `Highlander` de `Deadly Flourish` ; une charge utile que ni l'entrée ni le coût ne savent lire
-(`delayed:applied:{forme}` — 3 cartes) ; une fenêtre **non dite** (`delayed:scope:none`) ; et les 3
-cartes `delayed_ability`, intactes. Somme close, refus carte par carte et remesures CPU :
+**L'aiguillage est écrit UNE fois** — `ChainItem::effectAddress()` `#ladresse` plus
+`RiftboundEffectCompiler::compileAt()` —, là où six appelants recopiaient
+`findCard($item->instanceId)->cardId` avant de recompiler. Là où une capacité retardée **ne peut
+pas** arriver, `ChainItem::sourceInstanceId()` **lève** : ce qui l'en tient à l'écart est le refus
+`delayed:applied:suspends:{effet}`, un arrêt de résolution étant clefé par l'instance de l'item
+suspendu (419.3).
+
+**`delayed` et `delayed_ability` sont UNE forme**, tranché par la règle : la 390.2 nomme deux
+**écritures** du même fait — « *describing a specific time of the turn* » (`Targon's Peak`, une
+capacité `triggered` nichée) et « *structuring a Triggered Ability with a specific frame of time as
+a restriction* » (`Deadly Flourish`). Une écriture nichée n'a ni `scope`, ni `quantifier`, ni
+`boundTo` : la fenêtre se **dérive** de l'événement surveillé, le quantificateur est `first`, et
+rien n'est lié — ces capacités surveillent une **phase**.
+
+**Aucun genre d'attente de plus** : un item retardé se range par `order_triggers` (383.3.d) comme
+n'importe quelle déclenchée, et `RiftboundOrderTriggersActions` n'a pas bougé d'une ligne.
+
+**La fenêtre tombe au 3d (317.2.c)**, avec les effets « *this turn* » et le Stun : le règlement met
+les trois gestes au même pas et ce sont trois mécaniques distinctes. `DelayedWindow` porte une
+**seconde** valeur depuis la task-90 — `until_next_main_phase` (390.2, « *at the start of your next
+Main Phase* »), la seule fenêtre du corpus qui traverse un tour —, donc
+`Boardgame::expireDelayedAbilities()` a gagné son filtre : la tautologie qu'une énumération d'une
+seule valeur produisait a cessé exactement quand la task-86 l'annonçait.
+
+**Ce qui reste refusé porte son nom** : le **Replacement** retardé (390.3, `delayed:replacement`,
+2 cartes) demande un point d'interception AVANT l'événement (370.1.c) — la grammaire enregistre le
+« *instead* » depuis le schéma 2.158 ([ADR 0053](../docs/adr/0053-schema-2-158-le-instead-d-un-retarde.md)),
+donc `Highlander` et `Deadly Flourish` ne sont plus le même nœud ; un fait **sans émetteur**
+(`delayed:trigger:deal_damage`, 1 carte, la stance de la task-87) ; une charge utile qu'aucun
+lecteur ne sait exécuter (`delayed:applied:{forme}`, 5 cartes) ; un sujet niché
+(`delayed:nested:subject`, 1) ; une fenêtre **non dite** (`delayed:scope:none`).
+
+**⚠️ AUCUNE PARTIE DU CORPUS N'EN POSE UN**, et c'est mesuré : les deux cartes exécutables
+(`Deadly Flourish`, `Grim Resolve`) ne figurent dans aucune des 36 listes, et les six retardées que
+des listes portent restent toutes refusées. Somme close, refus carte par carte et remesures CPU :
+[task-90](../docs/tasks/task-90-le-declencheur-retarde.md#mesures) ; la livraison de la passive :
 [task-86](../docs/tasks/task-86-les-capacites-retardees.md#mesures).
 
 <a id="le-burn"></a>
