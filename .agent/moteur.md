@@ -46,7 +46,7 @@ ce tableau dit qui produit, qui répond et sous quelle règle.
 | `pay` | 444 | un item Pending que le pool ne couvre pas ; le coût de base d'une déclenchée (383.3.b) ; son coût **optionnel** (383.3.a) | `most_runes_ready` ; `declines_optional_costs` |
 | `reaction` | 309.1.a | un **sort** finalisé qui *lingers* (359.3.c) | `pass_always` (le défaut) — deux voisins nommés, `first_reaction` et `best_score:{profil}` |
 | `showdown` | 308.1.a | un Showdown ouvert, au détenteur du Focus | `pass_focus_always` |
-| `target` | 355.8 | un sort qui cible (355.5) ; une capacité **déclenchée** qui cible (355.5.b) ; un **sort sur la Chain** qu'un contre vise (355.9.a.2, 425) ; une **carte dans une zone hors Board** qu'un effet fait jouer (355.9.a, 419.3 — `#le-play-en-resolution`) | `first_legal_target` |
+| `target` | 355.8 | un sort qui cible (355.5) ; une capacité **déclenchée** qui cible (355.5.b) ; un **sort sur la Chain** qu'un contre vise (355.9.a.2, 425) ; une **carte dans une zone hors Board** qu'un effet fait jouer (355.9.a, 419.3 — `#le-play-en-resolution`) ; un **JOUEUR** (355.9.a — `#choisir-un-joueur`) | `first_legal_target` |
 | `choice` | 422.1.a / 383.3.b / 355.3 / 436.1 / 449.1 / **383.3.a.3** | une carte de la main à désigner ; un coût de base ; un **mode** à puces ; le dessus du Main Deck à **prédire** ; une **case** du Board où envoyer une unité ; un **coût qu'un « you may » demande en RÉSOLUTION** | `first_card_in_hand` ; `first_mode` ; `keeps_top_card` ; `first_location` ; `declines_optional_costs` |
 | `order_triggers` | 382 (383.3.d) | un lot de **plusieurs** déclenchements d'un même siège | `offer_order` |
 | `none` | — | le moteur n'attend personne | — |
@@ -601,9 +601,52 @@ source `null` et cartes brûlées en participants, la forme du Reveal : la 440.2
 qui déplace X cartes. Un Burn Out au milieu ne coupe pas l'acte en deux. **`burn_out` n'a toujours
 aucun `case`** — aucune carte du corpus ne l'écoute.
 
-**QUI brûle est le contrôleur de la résolution** (411). « *Choose a player. **They** [Burn 1]* »
-(`Blade Twirler`, ven-002-166) demanderait une désignation de **joueur**, qu'aucun effet de ce
-moteur ne sait poser : la carte reste refusée au-dessus.
+**QUI brûle est le siège qui ACCOMPLIT l'action** (411.1) : le contrôleur de la résolution pour
+« *When **you** play me, [Burn 2]* », le joueur DÉSIGNÉ pour « *Choose a player. **They** [Burn
+1]* » (`Blade Twirler`, ven-002-166) — voir `#choisir-un-joueur`.
+
+<a id="choisir-un-joueur"></a>
+**UN JOUEUR EST UNE CIBLE, ET LE SIÈGE DÉSIGNÉ ACCOMPLIT L'ACTION** (355.9.a, 411.1, task-97).
+`TargetRequirement` gagne une forme **`player`** — le HUITIÈME champ et le seul EXCLUSIF : posé,
+`cardTypeIds` est vide et tout autre critère fait **lever** le constructeur, parce qu'un joueur n'a
+ni classification, ni Location, ni tag, ni état, ni coût imprimé. Les candidates sont des **SIÈGES**,
+rendues par le **même** `legalFor()` que les objets (`#jamais-deux-listes`), et le choix est figé
+dans `choices['target:{rang}']` sous `player:{siège}` — un préfixe et non une seconde clef : les deux
+se lisent au même endroit, et un entier nu serait ambigu avec un identifiant d'instance.
+
+**Le CardAst le dit en propre depuis le schéma 2.160**
+([ADR 0058](../docs/adr/0058-schema-cardast-2-160-le-role-du-joueur-choisi.md)) : « *a player* » et
+« *an opponent* » laissent tous deux un filtre VIDE, donc les douze impressions produisaient le
+même nœud byte pour byte. Les confondre laisserait le contrôleur se désigner **lui-même** là où
+onze cartes sur douze l'interdisent (740.2.a) — PLUS que la carte. **En Duel, « *an opponent* » ne
+pose donc AUCUNE question** (355.10.d.2, une réponse unique) ; « *a player* » ouvre l'attente
+`target` avec une TROISIÈME forme de `detail`, `players[{index}]` (`.agent/routing.md`).
+
+**QUI accomplit voyage par un RANG et jamais par un siège** (411.1, `EffectStep` `#qui-accomplit`) :
+la désignation est un choix de partie que la 355.15 fige, donc le pas ne peut porter que l'adresse
+de la question — la stance exacte de `boundToStep`. **Quatre effets** acceptent d'être accomplis par
+un autre, et la liste est MESURÉE sur ce que le corpus écrit après « *Choose a player. **They** …* » :
+la défausse (422), le Burn (440), le point (194.1.c) et le token (439.4, dont le désigné est
+PROPRIÉTAIRE). Tout autre effet dont le `source` nomme un joueur désigné est refusé par son nom
+(`{effet}.source:player`) : laisser passer ferait agir le contrôleur, c'est-à-dire quelqu'un que la
+carte ne nomme pas.
+
+**« *They discard 1* » EST LA PREMIÈRE QUESTION DE CE MOTEUR POSÉE À L'AUTRE SIÈGE EN PLEINE
+RÉSOLUTION** : la 422.1.a donne le choix des cartes à « *the player who is performing the action* »,
+qui « *may use Private Information to do so* ». `SuspendedResolution::$seatIndex` porte donc le siège
+désigné, et le bornage de la 422.4, l'énumérateur et l'attente suivent ce siège-là **sans une ligne
+de plus**.
+
+**La politique CPU est `first_legal_target` et non un nom à elle** : un profil résout une politique
+par GENRE d'attente, et désigner un joueur est une attente `target`. L'aveu est déplacé dans
+l'ORDRE de l'offre — l'adversaire en tête (`RiftboundTargetView` `#les-sieges`) —, ce qui est ce
+qu'un joueur ferait sans que rien ne l'ait mesuré.
+
+**Ce qui reste refusé porte son nom** : la **révélation d'une main** (`unsupported_field:
+reveal.from:hand`, 5 cartes — `Decree of Strength`, `Mindsplitter`, `Sabotage`, `Insightful
+Investigator`, `Scuttle Crab`), un `play` depuis le Trash d'un AUTRE propriétaire (`Kharox`), et le
+second `choose` d'`Ashe, Focused`, seul occupant restant de `choose:filter:no_type`. Somme close des
+douze et remesures CPU : [task-97](../docs/tasks/task-97-choisir-un-joueur.md#mesures).
 
 <a id="letat-dun-objet"></a>
 **UN ÉTAT BINAIRE DU PLATEAU EST UN CRITÈRE, sur une cible comme sur une existence** (task-76).

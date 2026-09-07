@@ -271,6 +271,32 @@ plateau pré-monté n'est plus nécessaire pour la voir arriver. Ce qui reste vr
 question ci-dessus — une case n'a pas de nom sur la Base (141.1) — et une quatrième s'y ajoute : le
 geste ne désigne **aucune carte**, puisque l'objet n'existe pas encore au moment où l'on demande.
 
+<a id="designer-un-joueur"></a>
+**LA PORTE NAVIGATEUR D'UNE DÉSIGNATION DE JOUEUR N'EXISTE PAS** (task-97, **zéro ligne de JS
+écrite**). Le moteur sert une attente `target` dont le `detail` porte `players[{index}]` au lieu de
+`candidates[]` (355.9.a, `.agent/routing.md`), et l'identifiant à composer est
+`target:{stepIndex}:player:{siège}`. `target.js` désigne une **carte** ; ici il n'y en a aucune —
+c'est le premier `target` de ce dossier dont la réponse ne montre rien à cliquer sur une face.
+
+Ce qu'une spécification doit trancher :
+
+- **où l'on clique.** Un siège n'est ni une carte ni une case : ce que l'écran dessine d'un joueur
+  est sa rangée, sa piste de score et son nom, et aucun de ces trois n'a d'affordance de
+  désignation. `.fx-target` a été écrite pour une carte du plateau, sert déjà une carte de main et
+  une case (`#nommer-une-case-en-resolution`) — ce serait un **cinquième** contexte, et le premier
+  sur du chrome plutôt que sur du plateau ;
+- **ce que la candidate dit d'elle-même.** `{index}` et rien d'autre : le serveur ne sert **aucun
+  nom** (un joueur n'a pas de description que le corpus puisse rendre), donc l'étiquette est une
+  décision d'écran — et « Joueur 2 » inventé côté serveur est exactement ce que la Base d'un
+  `location:` refuse déjà (141.1) ;
+- **se désigner SOI-MÊME est une réponse légale** sur « *choose a player* » (355.9.a, deux cartes du
+  corpus), et l'écran doit le rendre possible sans le suggérer. « *Choose an opponent* » n'atteint
+  jamais l'écran en Duel : une réponse unique se pose sans qu'on demande (355.10.d.2).
+
+**Aucun siège CPU n'y mènera visiblement** : la politique du genre prend la première offerte, et
+l'offre met l'adversaire en tête. Mesuré sur `Baron Do Mf Things` / `Zed Champion Deck`, 30
+parties : `Blade Twirler` désigne **204 fois** et choisit l'adversaire **204 fois**.
+
 <a id="ce-quune-revelation-montre"></a>
 **CE QU'UNE RÉVÉLATION MONTRE N'EST SERVI NULLE PART** (task-72 T2, **zéro ligne de JS écrite**).
 Le handler `reveal` (424) présente les N cartes du dessus du Main Deck « *to all players* » et la

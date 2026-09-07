@@ -142,3 +142,117 @@ Coverage avant/après, somme close 12, aucun schéma, deux paires CPU publiées 
   des révélées (la 94 hors périmètre) ;
 - **`choose an opponent` hors Duel** (Team, 2v2) : `GameMode` ne le monte pas ;
 - tout JS/CSS (désigner un joueur n'a aucune affordance ; `.fx-target` a été écrite pour une carte).
+
+---
+
+<a id="mesures"></a>
+## Mesures — livrée le 2026-09-07
+
+### T1 — la grammaire (schéma CardAst inchangé)
+
+| | avant | après |
+|---|---|---|
+| artefacts modifiés (bindings canonisés) | — | **2 / 1 180** (`ogn-192-298`, `ogn-156-298`) |
+| `report-unresolved` | 7 lignes, toutes `effect_text` | **identique** |
+| site `SequenceEffectParser::chooseObjectQualifier` | 9 cartes / 9 occ. | **9 cartes / 9 occ.** |
+
+Le site ne bouge **pas d'un cran**, et c'est le résultat : `Mindsplitter` en sort (sa clause est
+désormais représentée), `Sabotage` y entre (elle n'y était **pas** — `priceChooseObjectResidue()`
+sortait avant de tarifer quand la lecture de la cible avait échoué en entier). Une perte
+**silencieuse** est devenue une perte **comptée**.
+
+**« *non-unit* » reste un AVEU, et c'est un écart au cadrage** : la parenthèse du point 1
+(« `excludes` cardType ») n'est pas réalisable — `excludes` porte une `ReferenceNode`, `lacksTags`
+un tag, `lacksNamedConditions` un prédicat, et `cardTypeIds` n'a **aucun jumeau négatif**. Écrire le
+`choose` sans le qualificatif admettrait une carte unité là où `Sabotage` la refuse, c'est-à-dire
+PLUS que la carte. Ce qui le fermerait est un `lacksCardTypeIds`, donc une version de schéma.
+
+### T2 — le joueur (355.9.a) et le siège qui accomplit (411.1)
+
+```
+riftbound:effects:coverage
+```
+
+| | avant | après |
+|---|---|---|
+| jouables avec effet | 68 | **68** |
+| exécutables sans effet | 370 | **375** |
+| refusées | 742 | **737** |
+| déclencheurs neutralisés | 4 | **4** |
+
+| refus | avant | après |
+|---|---|---|
+| `targeting_effect: choose:filter:no_type` | **12** | **1** |
+| `targeting_effect: optional:sequence` | 1 | **2** |
+| `unsupported_field: reveal.from:hand` | 1 | **6** |
+
+<a id="somme-close"></a>
+### La somme close des DOUZE
+
+| carte | issue |
+|---|---|
+| `Bewitching Spirit` unl-121-219 | **entrée** — « *choose a player. They discard 1* » |
+| `Blade Twirler` ven-002-166 | **entrée** — « *choose a player. They [Burn 1]* » |
+| `Draven, Audacious` sfd-148-221 / `148a` | **entrées** — « *choose an opponent. They score 1 point* » |
+| `Walking Roost` unl-130-219 | **entrée** — « *They play a 1 [M] Bird token* », par `CreateToken::forSeat()` avec le siège choisi |
+| `Decree of Strength` ven-085-166 | refusée, motif DÉPLACÉ → `unsupported_field: reveal.from:hand` |
+| `Mindsplitter` ogn-192-298 | idem |
+| `Sabotage` ogn-156-298 | idem |
+| `Insightful Investigator` unl-135-219 | idem |
+| `Scuttle Crab` unl-053-219 | idem |
+| `Kharox` ven-114-166 | refusée, motif DÉPLACÉ → `targeting_effect: optional:sequence` |
+| `Ashe, Focused` unl-169-219 | refusée, motif INCHANGÉ → `targeting_effect: choose:filter:no_type`, et c'est la **dernière** de la table : son second `choose` (« *a card revealed this way* ») est un vrai trou de grammaire, pas un joueur |
+
+**12 = 5 entrées + 5 déplacées sur la révélation de main + 2 déplacées ailleurs.**
+
+**Les 7 nœuds `reveal.from:hand` sont recomptés** : 7 nœuds sur 7 cartes — les six ci-dessus plus
+`unl-139-219`, dont la capacité bute encore plus haut.
+
+<a id="cpu-97"></a>
+### Les remesures CPU contre CPU (30 parties, graines 1..30)
+
+| paire | avant | après |
+|---|---|---|
+| `Lux Proving Grounds` / `Garen Proving Grounds` | 12-18, 17 121 pas | **12-18, 17 121 pas** — identique |
+| `Renekton Draft` / `Renekton Nexus` | 20-10, 16 100 pas | **20-10, 16 100 pas** — identique |
+| `Baron Do Mf Things` / `Zed Champion Deck` | 0-30, 9 650 pas | **0-30, 10 800 pas** |
+
+Les deux premières ne portent **aucune** carte entrante, et l'égalité au pas près est ce qui le
+vérifie. La troisième porte `Blade Twirler` ×3 : les choix de cible passent de **184 à 437**, les
+résolutions de **549 à 738**, et `burn` est résolu **204 fois** — le siège CHOISI brûle. **L'issue
+ne bouge pas** (0-30 des deux côtés), ce qui est le résultat et non un défaut : une mesure CPU vs
+CPU est d'abord une mesure de ce que le corpus laisse jouer.
+
+**Aucune paire ne GÈLE.** Les trois concluent leurs 30 parties (« sans gagnant : 0 »).
+
+<a id="ecarts-97"></a>
+## Écarts au cadrage — nommés
+
+1. **le schéma CardAst monte à 2.160** ([ADR 0058](../adr/0058-schema-cardast-2-160-le-role-du-joueur-choisi.md)).
+   Le cadrage écrivait « schéma CardAst inchangé » **et** demandait un `controller: opponent | any`
+   sur la forme `player`, tout en constatant que les douze `choose` de joueur ont la même forme
+   brute. Les deux ne tiennent pas ensemble : sans champ, « *a player* » et « *an opponent* » sont
+   le même artefact ;
+2. **le « *non-unit* » de `Sabotage` reste un AVEU** au lieu d'entrer dans le filtre — voir T1 ;
+3. **la politique CPU s'appelle `first_legal_target` et non `first_player`.** Un profil résout **une
+   politique par GENRE d'attente** (`ResolvedSeatProfile::policyFor()`), et désigner un joueur est
+   une attente `target` : une seconde politique du même genre n'aurait aucun emplacement où vivre.
+   L'aveu est déplacé dans l'ORDRE de l'offre — `RiftboundTargetView::seats()` met l'adversaire en
+   tête —, ce qui rend le geste identique à celui que le cadrage décrivait sans inventer un
+   vocabulaire que rien ne lirait ;
+4. **la famille « sa main révélée, puis une carte » n'est pas livrée** — les ⚖️ n°2 et n°3-point-5
+   (`reveal.from:hand`, le `choose` dans la main de l'autre, le coût XP d'`Insightful Investigator`).
+   Les cinq cartes concernées sont refusées **par leur nom** (`unsupported_field: reveal.from:hand`)
+   et la T1 leur a rendu leur grammaire, donc le chantier est cadrable tel quel. Ce qu'il demande
+   est ce que le ⚖️ n°2 décrit : un handler `reveal` qui lise une main liée, une `TargetZone` avec un
+   propriétaire, et une attente `target` servie **au choisissant** sans masquage.
+
+<a id="journal-97"></a>
+## Journal des .agent
+
+- `.agent/routing.md` — la TROISIÈME forme de `detail` sous `target` (`players[{index}]`), exclusive
+  de `candidates`, et pourquoi rien n'y est masqué ;
+- `.agent/moteur.md` — `#le-burn` réécrit au présent (le siège désigné brûle), la ligne `target` du
+  tableau des genres, et la nouvelle section `#choisir-un-joueur` ;
+- `.agent/plateau.md` — une porte navigateur de plus qui n'existe pas : désigner un JOUEUR, le seul
+  `target` sans carte.
