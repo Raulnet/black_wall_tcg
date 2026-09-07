@@ -239,6 +239,38 @@ ne le dirait, et c'est lui qui décide **quel énumérateur** répond quand plus
 posent sous le même genre. Ce qui reste NON payé de la 419.3 est le **rejeu depuis une zone**, sans
 occupant exécutable.
 
+<a id="reveler-une-main-un-regard"></a>
+**RÉVÉLER (424) A DEUX FORMES, ET AUCUNE DES DEUX N'EST UN ARRÊT DE PLUS** (task-99).
+
+**La MAIN d'un joueur désigné** (424.3.a) se présente en entier — aucun nombre, la main courante
+(`EffectStep` `#deux-formes-un-nombre`) —, et le `choose` qui suit cherche dans **cette** main :
+`TargetRequirement::$zoneOwner` dit à qui est la zone hors Board, là où la 88 ne connaissait que
+celle du choisisseur. Le ROLE voyage et jamais le rang — la question se pose à l'étape 2 du Process
+of Play, où aucune table de cibles n'est encore lue, et la 485 ne met qu'un adversaire en face
+(`RiftboundEffectCompiler` `#le-role-plutot-que-le-rang`). **Elle ne se masque PAS** : la 424.1 la
+présente « *to all players* », donc c'est la seule main de ce moteur dont les candidates soient
+publiques (`TargetRequirement` `#une-main-revelee-est-publique`).
+
+**« *Look at the top N, you may reveal one from among them and draw it, then recycle the rest* »**
+(424.4.a) est une **COMPOSITION** de deux arrêts déjà écrits, et le genre `choice` gagne une SOURCE
+sans gagner un arrêt (⚖️ n°2 de la task-99, option A) : le regard est un `predict` qui ne pose
+aucune question — personne n'y recycle (436.1) —, le « you may » est le `ResolutionCost` NU de la
+383.3.a.3, et **accepter REMPLACE cet arrêt par celui de la 436.1 au même rang**. C'est le geste
+que la 81 avait écrit pour un `play` (`LimitedPlay` `#deux-questions-un-rang`), repris pour une
+seconde question.
+
+**RIEN N'EST STOCKÉ et aucun schéma ne monte** (⚖️ n°3, option A) : les N cartes se relisent du
+dessus du deck à chaque question, et ce que le pas de recyclage a besoin de savoir — une carte
+est-elle partie — voyage par la table de cibles de la 355.15.
+
+**`ExecutableEffect::Recycle` (416) entre pour UNE forme**, « *recycle the rest* » : le geste servait
+déjà trois sites depuis la task-87, ce qui manquait était une façon pour une **carte** de le
+demander. Toute autre forme garde un refus par son nom.
+
+**La politique CPU DÉCLINE** (`declines_optional_costs`), donc un siège CPU recycle tout et ne
+pioche jamais par ces huit cartes : c'est l'aveu, et la mesure le publie. Somme close des quatorze
+et remesures : [task-99](../docs/tasks/task-99-reveler-une-main-un-regard.md#mesures).
+
 <a id="le-cout-en-resolution"></a>
 **Ce que la 383.3.a.3 ajoute au genre `choice`** : un « *you may* » écrit plus loin dans un effet se
 décide **en résolution** et non à la finalisation — `SuspensionStage::ResolutionCost` (schéma 1.37,

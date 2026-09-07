@@ -150,8 +150,10 @@ final readonly class RiftboundTargetChoice
             return [
                 'item' => $item,
                 'stepIndex' => $stepIndex,
-                // 108.7 — voir `#privee`.
-                'private' => $requirement->zone?->isPrivate() ?? false,
+                // 108.7 / 424.1 — voir `#privee`, et {@see TargetRequirement}
+                // `#une-main-revelee-est-publique` : une main que la 424.3.a vient de présenter
+                // « *to all players* » ne se masque pas, c'est la RÈGLE qui l'a ouverte.
+                'private' => $requirement->hidesItsCandidates(),
                 'actions' => $this->actions->forCandidates(
                     $stepIndex,
                     $this->targets->legalFor(

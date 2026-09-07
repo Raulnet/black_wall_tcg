@@ -127,3 +127,131 @@ compte de pioches par « you may » en partie CPU (attendu 0).
 - **`lacksCardTypeIds`** (le « non-unit » de Sabotage) ;
 - **une politique CPU qui ACCEPTE un « you may »** — la mesure publie l'aveu ;
 - tout JS/CSS (une main révélée n'a aucune case ; la remontée existe).
+
+<a id="mesures"></a>
+## Mesures — livrée le 2026-09-07
+
+### La couverture
+
+```
+riftbound:effects:coverage
+```
+
+| | avant | T1 | après |
+|---|---|---|---|
+| jouables avec effet | 68 | 68 | **69** |
+| exécutables sans effet | 380 | 381 | **385** |
+| refusées | 732 | 731 | **726** |
+| déclencheurs neutralisés | 4 | 4 | **4** |
+
+| refus | avant | après |
+|---|---|---|
+| `unsupported_field: reveal.from:hand` | 6 | **0** |
+| `unsupported_field: optional:reveal` | 8 | **0** |
+| `unsupported_effect: recycle` | 3 | **0** |
+| `unsupported_field: recycle.target` | 0 | **3** |
+| `unsupported_field: reveal.from:hand:owner:chosen_opponent` | 0 | **1** |
+| `targeting_effect: choose:unrecorded_restriction` | 6 | **7** |
+| `targeting_effect: reveal:filter:statComparisons` | 0 | **1** |
+| `targeting_effect: choose:zone:owner:target_binding` | 0 | **1** |
+| `unsupported_node: conditional:event_occurred:reveal` | 0 | **2** |
+
+**La somme close des « you may » refusés passe de 51 à 43** : les huit `optional:reveal` quittent
+cette table **entièrement** — cinq compilent, et les trois autres butent SOUS l'enveloppe. C'est la
+première fois que ce compteur descend parce qu'une famille est **écrite** plutôt que renommée.
+
+<a id="somme-close-99"></a>
+### La somme close des QUATORZE
+
+| carte | issue |
+|---|---|
+| `Mindsplitter` ogn-192-298 | **entrée** — « *They reveal their hand. Choose a card from it, and they discard that card* » |
+| `Ornn, Blacksmith` sfd-058-221 / `058a` | **entrées** — les deux que la 383.3.a.3 cite mot pour mot |
+| `Rift Herald` unl-179-219 / `179a` | **entrées** |
+| `Double Trouble` unl-032-219 | **entrée** |
+| `Decree of Strength` ven-085-166 | refusée, motif DÉPLACÉ → `targeting_effect: choose:filter:domainIds` (« *a Mind card* » — un filtre de domaine, qu'aucune cible ne lit) |
+| `Sabotage` ogn-156-298 | refusée, motif DÉPLACÉ → `targeting_effect: choose:unrecorded_restriction` — l'aveu de la task-97, intact : « *non-unit* » demande un `lacksCardTypeIds`, donc une version de schéma |
+| `Insightful Investigator` unl-135-219 | refusée, motif DÉPLACÉ → `targeting_effect: choose:zone:owner:target_binding`. Son `choose` vit dans le `then` d'une porte de coût (383.3.a, un coût d'XP), qui compile ses pas dans une **liste à elle** : le rang de la désignation du joueur n'y désigne rien. Refusé par son nom plutôt que lu de travers |
+| `Bone Skewer` unl-139-219 | refusée, motif DÉPLACÉ → `unsupported_field: reveal.from:hand:owner:chosen_opponent`. **Hors périmètre nommé** : la grammaire y écrit un RÔLE et non une liaison, et son `play` partirait d'une main qui n'est pas celle du contrôleur (la 88 borne l'origine) |
+| `Scuttle Crab` unl-053-219 | refusée, motif DÉPLACÉ → `unsupported_node: modifier:operation:grant_permission`. **Le cadrage annonçait `look_at_facedown_cards` et c'est un écart de relevé** : sa révélation de main compile désormais, et ce qui la bloque est la passive qui suit |
+| `Ivern, Cultivator` unl-051-219 / `051a` | refusées, DESCENDUES → `unsupported_node: conditional:event_occurred:reveal` — « *if you revealed a Bird…* », une condition sur ce qui vient d'être révélé que rien ne lit |
+| `Fate Weaver` unl-064-219 | refusée, DESCENDUE → `targeting_effect: reveal:filter:statComparisons`. **Un écart au cadrage, nommé** : un plafond de coût ne se lit que sur une cible en **zone hors Board** (`TargetCostBound` `#imprime`), et la population d'un « *from among them* » n'en est pas une |
+
+**14 = 6 entrées + 5 déplacées + 3 descendues.**
+
+<a id="cpu-99"></a>
+### Les remesures CPU contre CPU (30 parties, graines 1..30)
+
+| paire | avant | après |
+|---|---|---|
+| `Lux Proving Grounds` / `Garen Proving Grounds` | 12-18, 17 121 pas | **12-18, 17 121 pas** — identique |
+| `Baron Do Mf Things` / `Renekton Nexus` | 0-30, 17 778 pas | **15-15, 18 310 pas** |
+| `Best Of Ivern Rqutrecht` / `Vex Spiderlings` | 30-0, 6 443 pas | **30-0, 6 659 pas** |
+
+**Aucune paire ne GÈLE** : les trois concluent leurs 30 parties (« sans gagnant : 0 »).
+
+La première ne porte aucune carte entrante, et l'égalité **au pas près** est ce qui le vérifie.
+
+**La deuxième est le plus gros écart d'issue de ce dossier depuis longtemps, et il est réel** :
+`Baron Do Mf Things` porte `Mindsplitter` ×3, dont la capacité était **inerte** — elle compile
+désormais, résout 42 fois, et fait défausser 42 cartes à l'adversaire. Le tableau des effets le dit
+sans qu'on ait à le supposer : `choose` **84** (deux désignations par résolution — le joueur, puis
+sa carte), `discard` **42**, `reveal` **42**, tous absents avant. L'issue passe de **0-30 à 15-15**.
+Une mesure CPU vs CPU est d'abord une mesure de ce que le corpus laisse jouer, et une capacité qui
+cesse d'être inerte change ce que la liste joue.
+
+<a id="zero-pioche"></a>
+### Le compte de pioches par « you may » : **ZÉRO**, comme annoncé
+
+C'est la mesure que le cadrage demandait, et le tableau des effets de la troisième paire la donne
+seul :
+
+| effet résolu | avant | après |
+|---|---|---|
+| `reveal` | — | **27** |
+| `recycle` | — | **27** |
+| `draw` | 26 | **26** |
+
+Vingt-sept résolutions de « *look at the top N…* », vingt-sept recyclages, et **pas une pioche de
+plus**. `declines_optional_costs` décline les vingt-sept fois : le siège CPU recycle tout et ne
+prend jamais rien. **C'est l'aveu, pas un défaut** — et il est désormais MESURABLE, ce qu'il
+n'était pas tant que les huit cartes étaient refusées : les 216 pas de plus sont ceux du regard et
+du recyclage, un geste que la partie fait vraiment.
+
+**Une politique CPU qui ACCEPTE un « you may » reste hors périmètre**, nommée par le cadrage. Ce
+qui la débloquerait n'est pas une ligne de code mais un critère : accepter demande de juger ce
+qu'on prend, c'est-à-dire une lecture que `FeatureScorerInterface` ne fait pas.
+
+<a id="ecarts-99"></a>
+## Écarts au cadrage — nommés
+
+1. **`Fate Weaver` n'entre pas**, là où le cadrage l'annonçait « si `costBound` sert ». Il ne sert
+   pas : `targetCostBound()` n'est lu que pour une cible en **zone hors Board** (355.9.a), et la
+   population d'un « *from among them* » est celle d'un regard, pas d'une zone. Elle est refusée par
+   son nom (`reveal:filter:statComparisons`) ;
+2. **`Insightful Investigator` n'entre pas**, là où le cadrage la comptait parmi les entrantes
+   attendues : son `choose` est niché dans le `then` d'une porte de coût, qui compile ses pas dans
+   une liste à elle. Refusé par son nom plutôt que lu de travers ;
+3. **`Scuttle Crab` ne bute pas où le cadrage l'annonçait** (`look_at_facedown_cards`) : sa
+   révélation de main compile, et ce qui reste est la passive qui suit
+   (`modifier:operation:grant_permission`). Un écart de RELEVÉ, pas de périmètre ;
+4. **`ExecutableEffect::Recycle` est un mot de plus au vocabulaire fermé**, ce que le cadrage ne
+   nommait pas. Il était nécessaire : « *Then recycle the rest* » est une phrase que la **carte**
+   écrit, et le geste (416) n'avait aucun mot d'effet. Il n'entre que pour cette forme, et les
+   3 cartes qui butaient sur `unsupported_effect: recycle` butent maintenant plus profond, sous
+   `recycle.target` et `recycle.source:player` — **déplacées, jamais entrées** ;
+5. **le `zoneOwner` porte un RÔLE et non un rang**, là où `EffectStep::$actorStep` (task-97) porte
+   un rang. Les deux se lisent à des moments différents — l'étape 2 du Process of Play pour l'un,
+   l'exécution pour l'autre —, et seule la seconde a la table de cibles sous la main. Le
+   compilateur **vérifie** que la liaison porte `playerRole: opponent` plutôt que de le supposer ;
+   un Mode à plus de deux sièges rendrait les deux lectures distinctes.
+
+<a id="journal-99"></a>
+## Journal des .agent
+
+- `.agent/routing.md` — une main RÉVÉLÉE ne se masque pas (424.1, « *to all players* »), la seule
+  main de ce payload dont les candidates soient publiques ;
+- `.agent/moteur.md` — la section `#reveler-une-main-un-regard` : les deux formes de la 424, et le
+  genre `choice` qui gagne une SOURCE sans gagner un arrêt ;
+- `.agent/plateau.md` — un troisième cas de `#ce-quune-revelation-montre`, le premier dont une
+  PARTIE de la donnée soit servie : l'écran verrait les candidates et pas le reste de la main.

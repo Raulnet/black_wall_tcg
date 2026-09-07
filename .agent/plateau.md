@@ -316,6 +316,19 @@ journal ne la porte pas non plus, et c'est nommé : une résolution est une tâc
 décision (`.agent/database.md`). **Aucun siège CPU n'y mènera** — les 15 nœuds compilables sont dans
 des cartes qu'aucune liste du corpus ne joue.
 
+**ET IL Y A UN TROISIÈME CAS DEPUIS LA TASK-99, le seul dont une PARTIE de la donnée soit servie** :
+la 424.3.a fait présenter la **main d'un autre joueur**, puis y désigner une carte. Ce qui atteint
+l'écran est l'attente `target` et ses candidates — publiques, sans masquage, parce que la 424.1 les
+a présentées « *to all players* » (`.agent/routing.md`) ; ce qui ne l'atteint pas est **le reste de
+la main**, que la révélation a rendu connu tout autant. L'écran montrerait donc trois cartes à
+désigner là où le joueur en a vu sept, sans rien qui dise que les quatre autres ont été vues.
+
+Ce qu'une spécification doit trancher **en plus** des deux questions ci-dessus : une main d'en face
+n'a **aucune case** sur ce plateau — l'overlay de main est celui du spectateur (`#touches`, `F9`) —,
+donc montrer celle de l'adversaire demande un contenant qui n'existe pas, et le distinguer de sa
+propre main est la moitié du travail. **Aucun siège CPU n'y mènera non plus** : `first_legal_target`
+prend la première candidate, et `Mindsplitter` n'est dans aucune liste du corpus.
+
 <a id="la-pile-a-perdu-son-plateau"></a>
 **LA PILE MIXTE N'A PLUS DE PLATEAU PRÉ-MONTÉ** (task-86, mesuré). §12.13 promet que la
 surimpression montre la pile **entière**, capacité comprise, et le seul état du dossier qui tenait

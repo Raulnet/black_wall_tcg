@@ -216,6 +216,31 @@ final readonly class TargetRequirement
         return $this->playerRole !== null;
     }
 
+    /**
+     * <a id="une-main-revelee-est-publique"></a>
+     * **108.7 / 424.1 — les candidates de cette contrainte sont-elles de l'Information PRIVÉE ?**
+     *
+     * ```
+     * 108.7.     A player's hand is Private Information.
+     * 424.1.     Revealing is the act of PRESENTING A CARD TO ALL PLAYERS from a zone that one or
+     *            more players do not have access to the information of.
+     * 424.1.a.3. … for the duration of the resolution.
+     * ```
+     *
+     * `TargetZone::isPrivate()` répond de la ZONE ; celle-ci répond de la **question**, et les deux
+     * divergent sur un seul cas — la main qu'une révélation vient d'ouvrir (`zoneOwner`, task-99).
+     * Une main d'en face n'est désignable que **parce qu'**un pas antérieur l'a présentée à tout le
+     * monde, donc masquer ses candidates cacherait ce que la règle vient de montrer.
+     *
+     * **C'est la RÈGLE qui porte l'exception et jamais le masque** : sans `zoneOwner`, la zone est
+     * celle du choisisseur (740.1.a) et rien ne l'a révélée — le `detail` reste absent pour l'autre
+     * siège, la forme de la 422.1.a mot pour mot.
+     */
+    public function hidesItsCandidates(): bool
+    {
+        return ($this->zone?->isPrivate() ?? false) && $this->zoneOwner === null;
+    }
+
     /** Cette classification est-elle l'une de celles que la clause accepte ? */
     public function admitsType(string $cardTypeId): bool
     {
