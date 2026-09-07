@@ -242,7 +242,12 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         'ven-019a-166',
         'ven-135-166',
         'ven-135a-166',
+        // Task-101 : « *kill an enemy unit with less Might than me* » (355.9.b) compile désormais
+        // sa borne, donc les trois Ambessa entendent enfin leur propre désignation.
+        'ven-136-166',
+        'ven-136a-166',
         'ven-184-166',
+        'ven-187-166',
         'ven-sp3-006',
     ];
 
@@ -735,7 +740,10 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         'ven-047-166', 'ven-048-166', 'ven-049-166', 'ven-056-166', 'ven-057-166', 'ven-058-166', 'ven-064-166',
         'ven-071-166', 'ven-073-166', 'ven-084-166', 'ven-084a-166', 'ven-092-166', 'ven-092a-166', 'ven-093-166',
         'ven-094-166', 'ven-118-166', 'ven-122-166', 'ven-123-166', 'ven-128-166', 'ven-135-166', 'ven-135a-166',
-        'ven-174-166', 'ven-176-166', 'ven-177-166', 'ven-sp1-006', 'ven-sp3-006',
+        // Task-101 — la borne de Might de la 355.9.b : les trois Ambessa entrent des DEUX côtés,
+        // leur `kill` étant porté par une capacité déclenchée et non par un sort ciblé.
+        'ven-136-166', 'ven-136a-166',
+        'ven-174-166', 'ven-176-166', 'ven-177-166', 'ven-187-166', 'ven-sp1-006', 'ven-sp3-006',
     ];
 
     /**
@@ -903,8 +911,9 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         'ven-052-166',
         'ven-056-166', 'ven-057-166', 'ven-058-166', 'ven-064-166', 'ven-066-166', 'ven-071-166', 'ven-073-166',
         'ven-081-166', 'ven-084-166', 'ven-084a-166', 'ven-092-166', 'ven-092a-166', 'ven-093-166', 'ven-094-166',
-        'ven-118-166', 'ven-122-166', 'ven-123-166', 'ven-128-166', 'ven-135-166', 'ven-135a-166', 'ven-174-166',
-        'ven-176-166', 'ven-177-166', 'ven-sp1-006', 'ven-sp3-006',
+        'ven-118-166', 'ven-122-166', 'ven-123-166', 'ven-128-166', 'ven-135-166', 'ven-135a-166',
+        'ven-136-166', 'ven-136a-166', 'ven-174-166',
+        'ven-176-166', 'ven-177-166', 'ven-187-166', 'ven-sp1-006', 'ven-sp3-006',
     ];
 
     /**
@@ -1900,7 +1909,9 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
             // tomber une couche plus bas, sur le « *you may exhaust me* » qu'elles enveloppent.
             'targeting_effect:optional:exhaust' => 2,
             'targeting_effect:optional:kill' => 1,
-            'targeting_effect:optional:move' => 3,
+            // Task-101 : `Ambessa, Fated Blade` est refusée PLUS PROFOND depuis que son `kill`
+            // borné compile — son `move` optionnel n'est plus un refus de ciblage.
+            'targeting_effect:optional:move' => 2,
             'targeting_effect:optional:ready' => 2,
             'targeting_effect:optional:return' => 2,
             'targeting_effect:optional:sequence' => 2,
@@ -1908,7 +1919,7 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
             // avait nommées non écrites compilent — « *to here* » (359.3.f.1, la Location de la
             // source) et « *to base* » sur une cible AMIE (740.1.a) —, donc `Blitzcrank` et
             // `Reaver's Row` cessent de buter là.
-            'unsupported_effect:optional:move' => 4,
+            'unsupported_effect:optional:move' => 5,
             // 419.3 (task-88) — les DOUZE cartes qui restaient sous un `optional:play` nu se
             // lisent en trois lignes nommées, et cinq de plus sont entrées : ce qui reste dehors
             // est un SORT (⚖️ n°1, la pile de continuations), un lot RÉVÉLÉ (424) et une zone que

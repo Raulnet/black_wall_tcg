@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Plugin\Riftbound\Game\Layers;
 
 use App\Plugin\Riftbound\Game\Effect\Condition\BoardPredicate;
+use App\Plugin\Riftbound\Game\Play\MightBound;
 
 /**
  * **Le droit qu'une passive retire, et À QUI** (363, 054.1, 757-758) — le pendant exact de
@@ -63,6 +64,21 @@ final readonly class PassiveRestriction
          * jamais « la condition est vraie ».
          */
         public ?BoardPredicate $condition = null,
+        /**
+         * <a id="la-borne-de-might"></a>
+         * **355.9.b / 710 — « *…with less Might than me* »** — la Might COURANTE que l'objet visé
+         * doit avoir pour que la restriction l'atteigne (`Alpha Wildclaw`, `Vilemaw`).
+         *
+         * `null` dit « la carte ne compare aucune Might », jamais « n'importe laquelle ». Elle est
+         * relue à chaque question comme la condition juste au-dessus, et par le même motif : une
+         * unité renforcée sort de la population sans qu'aucun chemin ait à retirer quoi que ce
+         * soit.
+         *
+         * **Elle ne peut pas relancer le point fixe de la 476** : `LayersResolver` ne consulte
+         * jamais {@see PermissionRestrictions}, donc lire une Might résolue depuis une restriction
+         * est une lecture de sortie et non une couche de plus.
+         */
+        public ?MightBound $mightBound = null,
     ) {
     }
 }

@@ -222,26 +222,33 @@ final class RiftboundPassiveRestrictionTest extends TestCase
     }
 
     /**
-     * **Une POPULATION que ce lecteur ne sait pas décrire refuse aussi par son nom** — `Vilemaw` et
-     * `Alpha Wildclaw` comparent la Might de la candidate à celle de la source
-     * (`filter.statComparisons`), ce qu'aucun prédicat de restriction ne porte.
+     * **355.9.b (task-101) — la POPULATION d'une restriction peut BORNER une Might**, et les deux
+     * cartes que la task-100 laissait dehors entrent par là.
      *
-     * @return iterable<string, array{0: string}>
+     * `Alpha Wildclaw` écrit « *Your units here **with less Might than me** can't be chosen by enemy
+     * spells and abilities* » et `Vilemaw` « *Enemy units here **with less Might than me** don't deal
+     * combat damage* » : la même comparaison, deux droits différents. Ce que la restriction porte est
+     * une {@see \App\Plugin\Riftbound\Game\Play\MightBound} relative à la SOURCE (359.3.f.1),
+     * relue à chaque question comme la condition — jamais posée en `ActiveEffect`.
+     *
+     * @return iterable<string, array{0: string, 1: string}>
      */
-    public static function unreadablePopulations(): iterable
+    public static function boundedPopulations(): iterable
     {
-        yield 'Alpha Wildclaw' => ['unl-057-219'];
+        yield 'Alpha Wildclaw' => ['unl-057-219', 'chosen_by_enemy_spells'];
+        yield 'Vilemaw' => ['unl-060-219', 'deal_combat_damage'];
+        yield 'Vilemaw (alt)' => ['unl-060a-219', 'deal_combat_damage'];
     }
 
-    #[DataProvider('unreadablePopulations')]
-    public function test_a_population_this_reader_cannot_describe_is_refused(string $cardId): void
+    #[DataProvider('boundedPopulations')]
+    public function test_a_population_bounded_by_a_might_compiles_that_bound(string $cardId, string $permission): void
     {
-        try {
-            PassiveAbility::restrictionsIn($this->restrictionAbility($cardId), $this->printed());
-            self::fail($cardId . ' devait être refusée sur son filtre');
-        } catch (EffectNotCompilable $refusal) {
-            self::assertSame('static:permission:target:filter:statComparisons', $refusal->detail);
-        }
+        $restrictions = PassiveAbility::restrictionsIn($this->restrictionAbility($cardId), $this->printed());
+
+        self::assertCount(1, $restrictions);
+        self::assertSame($permission, $restrictions[0]->permission->value);
+        self::assertNotNull($restrictions[0]->mightBound, '355.9.b — la borne doit être compilée');
+        self::assertSame('less_than:source', $restrictions[0]->mightBound->describe());
     }
 
     /**

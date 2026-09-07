@@ -44,6 +44,7 @@ use App\Plugin\Riftbound\Game\Play\ActivationRestriction;
 use App\Plugin\Riftbound\Game\Play\AdditionalCost;
 use App\Plugin\Riftbound\Game\Play\AmbushPermission;
 use App\Plugin\Riftbound\Game\Play\CardCost;
+use App\Plugin\Riftbound\Game\Play\MightBound;
 use App\Plugin\Riftbound\Game\Play\PlayLocation;
 use App\Plugin\Riftbound\Game\Play\TargetController;
 use App\Plugin\Riftbound\Game\Play\TargetCostBound;
@@ -4962,7 +4963,14 @@ final readonly class RiftboundEffectCompiler
 
         return new EffectStep(
             effect: new DesignationInstruction(),
-            requirement: $this->requirement($node, 'target', 'choose', zone: $zone, zoneOwner: $zoneOwner),
+            requirement: $this->requirement(
+                $node,
+                'target',
+                'choose',
+                zone: $zone,
+                zoneOwner: $zoneOwner,
+                bindings: $bindings,
+            ),
         );
     }
 
@@ -6216,7 +6224,7 @@ final readonly class RiftboundEffectCompiler
         $onEach = !$onSource && $bound === null && $this->namesEachObject($node, 'target');
 
         $described = !$onSource && $bound === null
-            ? $this->requirement($node, 'target', $effectId, $onEach)
+            ? $this->requirement($node, 'target', $effectId, $onEach, bindings: $bindings)
             : null;
 
         return new EffectStep(
@@ -6688,6 +6696,7 @@ final readonly class RiftboundEffectCompiler
                 // seul cas où un PLAFOND DE COÛT se lise sur une cible ({@see TargetCostBound}
                 // `#imprime`). Les deux voyagent ensemble parce qu'ils naissent du même besoin.
                 $limitedPlay === null ? null : PlayEffectShape::zoneOf($node),
+                bindings: $bindings,
             )
             : null;
 
@@ -7871,6 +7880,8 @@ final readonly class RiftboundEffectCompiler
      * @param bool $each 355.10.d — lire la description d'un ENSEMBLE plutôt que d'une cible
      *
      * @param array<string, mixed> $node
+     * @param array<string, int>   $bindings 359.3.e.14 — les liaisons connues, pour une borne de
+     *                                       Might qui compare à un objet désigné plus tôt
      *
      * @throws EffectNotCompilable
      */
@@ -7882,6 +7893,7 @@ final readonly class RiftboundEffectCompiler
         bool $onChain = false,
         ?TargetZone $zone = null,
         ?TargetController $zoneOwner = null,
+        array $bindings = [],
     ): TargetRequirement {
         // 818.1.b.1 — la cible d'un `attach` se lit dans `attachTo` et non dans `target`
         // (`ExecutableEffect` `#deux-selecteurs`). Le champ est un PARAMÈTRE et non une question
@@ -7933,7 +7945,19 @@ final readonly class RiftboundEffectCompiler
         // 424.3.a — dans une main révélée, la ZONE est la population et « *a card* » n'a aucune
         // classification à nommer ({@see TargetRequirement} `#une-main-est-une-population`). Partout
         // ailleurs une absence de type reste un trou de grammaire, refusé par son nom.
-        $types = $this->targetTypes($target, $effectId, $zone !== null, $zoneOwner !== null);
+        // 355.9.b / 710 — la borne de Might, lue AVANT `targetTypes()` : c'est elle qui CONSOMME
+        // les `statComparisons` d'une cible du Board, exactement comme `targetCostBound()` les
+        // consomme pour une cible en zone (`#le-plafond-de-cout`). Les deux ne se rencontrent
+        // jamais — un coût imprimé se lit sur une carte hors du Board, une Might courante sur un
+        // objet qui y est (711).
+        $mightBound = $zone === null ? $this->targetMightBound($target, $effectId, $bindings) : null;
+
+        $types = $this->targetTypes(
+            $target,
+            $effectId,
+            $zone !== null || $mightBound !== null,
+            $zoneOwner !== null,
+        );
         $controller = $this->targetController($target, $effectId);
         // 355.9.a.1 — « *at a battlefield* » borne une population du **Board**, et une cible en zone
         // hors Board n'en a aucune : la zone a déjà été lue et CONSOMMÉE par l'appelant
@@ -7962,7 +7986,40 @@ final readonly class RiftboundEffectCompiler
             costBound: $zone === null ? null : $this->targetCostBound($target, $effectId),
             // 424.3.a — à QUI est la zone, quand ce n'est pas au choisisseur (`#la-main-revelee`).
             zoneOwner: $zoneOwner,
+            mightBound: $mightBound,
         );
+    }
+
+    /**
+     * <a id="la-borne-de-might"></a>
+     * **355.9.b — la Might COURANTE qu'une clause exige de sa cible**, ou un refus qui nomme la
+     * forme.
+     *
+     * Le jumeau de `targetCostBound()` (`#le-plafond-de-cout`) sur l'autre moitié du champ
+     * `statComparisons`, et l'écart entre les deux est celui de la 711 : un coût est **imprimé**,
+     * donc lisible sur une carte au Trash et immuable ; une Might est **courante**, donc relue à la
+     * résolution ({@see \App\Plugin\Riftbound\Game\Play\MightBound} `#le-jumeau-de-costbound`).
+     *
+     * La grammaire elle-même vit dans {@see MightBoundShape}, partagée avec la population d'une
+     * restriction et avec un compte dérivé : ce qui reste ici est le NOM du refus.
+     *
+     * @param array<string, mixed> $target
+     * @param array<string, int>   $bindings
+     *
+     * @throws EffectNotCompilable
+     */
+    private function targetMightBound(array $target, string $effectId, array $bindings): ?MightBound
+    {
+        $filter = is_array($target['filter'] ?? null) ? $target['filter'] : [];
+
+        try {
+            return MightBoundShape::read($filter, $bindings);
+        } catch (UnreadableMightBound $refusal) {
+            throw new EffectNotCompilable(
+                EffectCompilationRefusal::TargetingEffect,
+                $effectId . ':filter:' . $refusal->detail,
+            );
+        }
     }
 
     /**

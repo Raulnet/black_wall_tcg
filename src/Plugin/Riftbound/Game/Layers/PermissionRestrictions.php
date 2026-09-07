@@ -6,6 +6,7 @@ namespace App\Plugin\Riftbound\Game\Layers;
 
 use App\Plugin\Riftbound\Game\Boardgame;
 use App\Plugin\Riftbound\Game\CardInstance;
+use App\Plugin\Riftbound\Game\Cleanup\UnitMight;
 use App\Plugin\Riftbound\Game\Trigger\EventFacts;
 use App\Plugin\Riftbound\Game\ZoneId;
 
@@ -58,8 +59,23 @@ use App\Plugin\Riftbound\Game\ZoneId;
  */
 final readonly class PermissionRestrictions
 {
-    public function __construct(private PrintedCharacteristics $printed)
-    {
+    public function __construct(
+        private PrintedCharacteristics $printed,
+        /**
+         * 355.9.b / 710 — la Might COURANTE d'un objet et celle de la source, quand une restriction
+         * en compare deux ({@see PassiveRestriction} `#la-borne-de-might`). Aucun cycle : le
+         * résolveur de couches ne consulte jamais cette classe, donc lire une Might ici est une
+         * lecture de sortie et non une couche de plus.
+         *
+         * **`null` est le régime d'avant la task-101** — deux restrictions du corpus comparent une
+         * Might, et un plateau monté à la main qui n'en porte aucune n'a rien à lire. Une
+         * restriction à borne rencontrée SANS résolveur **lève** plutôt que d'être ignorée, la
+         * stance de {@see \App\Plugin\Riftbound\Game\Effect\Condition\BoardPopulation}
+         * `#la-might-est-optionnelle-et-son-absence-leve` : appliquer une interdiction en oubliant
+         * sa borne l'appliquerait à PLUS d'objets que la carte.
+         */
+        private ?UnitMight $might = null,
+    ) {
     }
 
     /**
@@ -172,6 +188,15 @@ final readonly class PermissionRestrictions
                     continue;
                 }
 
+                // 710 / 711 — une carte encore en MAIN n'a aucune Might courante, et la 711 lui
+                // laisserait sa Might imprimée : comparer l'une à l'autre mélangerait deux règles.
+                // La restriction ne s'applique donc pas, ce qui applique MOINS que la carte — la
+                // stance de `$sourceOnly` juste au-dessus. Zéro occupant : les deux restrictions à
+                // borne du corpus visent des objets du Board.
+                if ($restriction->mightBound !== null) {
+                    continue;
+                }
+
                 if ($restriction->atSourceLocation && $sourceLocation !== $location) {
                     continue;
                 }
@@ -226,6 +251,24 @@ final readonly class PermissionRestrictions
         // 141.1 — « *Units* », lu à la couche 0 : `null` veut dire « ce n'est pas une Unit ».
         if ($restriction->unitsOnly && $this->printed->mightOf($object) === null) {
             return false;
+        }
+
+        // 355.9.b / 710 — « *…with less Might than me* » : la Might COURANTE des deux objets, relue
+        // à chaque question. Après le type et avant la Location, dans l'ordre que cette méthode
+        // suit — du critère le moins cher au plus cher.
+        if ($restriction->mightBound !== null) {
+            if ($this->might === null) {
+                throw new \LogicException(
+                    'Rule 710: this restriction bounds a Might and no resolver was given to read one.',
+                );
+            }
+
+            if (!$restriction->mightBound->admits(
+                $this->might->of($game, $object),
+                $this->might->of($game, $source),
+            )) {
+                return false;
+            }
         }
 
         if (!$restriction->atSourceLocation) {

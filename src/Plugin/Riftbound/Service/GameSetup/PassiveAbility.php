@@ -727,7 +727,12 @@ final class PassiveAbility
         // couverture doit pouvoir compter séparément ce qu'un accord et ce qu'une interdiction
         // demandent —, donc le détail est **re-préfixé** ici plutôt que dupliqué là-bas.
         try {
-            self::assertNothingElseIsFiltered($filter);
+            // 355.9.b / 710 — « *…with less Might than me* » (`Alpha Wildclaw`, `Vilemaw`). Lue
+            // AVANT le contrôle des champs non lus, qui refuserait `statComparisons` : c'est la
+            // discipline de `targetTypes()`, ce qui est CONSOMMÉ ailleurs n'est pas refusé ici.
+            $mightBound = MightBoundShape::read($filter);
+
+            self::assertNothingElseIsFiltered($filter, $mightBound === null ? [] : ['statComparisons']);
 
             return new PassiveRestriction(
                 $permission,
@@ -737,7 +742,10 @@ final class PassiveAbility
                 excludesSource: self::excludesSource($filter),
                 sourceOnly: false,
                 condition: $condition,
+                mightBound: $mightBound,
             );
+        } catch (UnreadableMightBound $refusal) {
+            throw self::refuse('permission:target:filter:'.$refusal->detail);
         } catch (EffectNotCompilable $refusal) {
             throw self::refuse('permission:'.substr($refusal->detail, \strlen(self::PREFIX)));
         }
@@ -1053,13 +1061,15 @@ final class PassiveAbility
      * refuserait tout seul, là où un `switch` l'aurait laissé passer en silence.
      *
      * @param array<string, mixed> $filter
+     * @param list<string>         $alsoRead les champs qu'un lecteur APPELANT vient de consommer —
+     *                                       `statComparisons` quand une borne de Might a été lue
      *
      * @throws EffectNotCompilable
      */
-    private static function assertNothingElseIsFiltered(array $filter): void
+    private static function assertNothingElseIsFiltered(array $filter, array $alsoRead = []): void
     {
         foreach ($filter as $field => $value) {
-            if (in_array($field, self::READ_FILTERS, true)) {
+            if (in_array($field, [...self::READ_FILTERS, ...$alsoRead], true)) {
                 continue;
             }
 

@@ -238,6 +238,12 @@ final class RiftboundUseRestrictionTest extends TestCase
             // c'est-à-dire un `repeat` autour d'un `create_token`. Le déroulé à la compilation la
             // fait entrer, et le motif `unsupported_node: repeat` a disparu de la liste ci-dessus.
             'ven-128-166',
+            // 355.9.b (task-101) — les trois `Ambessa, Redeemed and Fallen` : leur Empowered
+            // Ability tue « *an enemy unit with less Might than me* », donc c'est la BORNE de Might
+            // qui les tenait dehors et non leur mot-clef.
+            'ven-136-166',
+            'ven-136a-166',
+            'ven-187-166',
         ], array_keys($executable), 'rule 828.1.b.1 : leur Dependent Ability compile (`#le-zero-a-rougi`)');
     }
 

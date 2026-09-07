@@ -8,6 +8,7 @@ use App\Plugin\Riftbound\Game\Boardgame;
 use App\Plugin\Riftbound\Game\CardInstance;
 use App\Plugin\Riftbound\Game\Chain\ChainItemKind;
 use App\Plugin\Riftbound\Game\Chain\ChainItemStatus;
+use App\Plugin\Riftbound\Game\Cleanup\UnitMight;
 use App\Plugin\Riftbound\Game\Effect\AffectedObjects;
 use App\Plugin\Riftbound\Game\Layers\PassivePermission;
 use App\Plugin\Riftbound\Game\Layers\PermissionRestrictions;
@@ -141,6 +142,13 @@ final readonly class RiftboundTargetView implements AffectedObjects
         // cible qui la porte, c'est la carte VISÉE, donc elle se lit sur le plateau et jamais sur
         // le `TargetRequirement`.
         private PermissionRestrictions $restrictions,
+        // 355.9.b / 710 — la Might COURANTE d'une candidate et celle du référent d'une borne
+        // ({@see \App\Plugin\Riftbound\Game\Play\MightBound} `#pourquoi`). Elle traverse
+        // `UnitMight` — donc le `LayersResolver` — plutôt qu'un calcul local, pour la raison qui l'y
+        // fait passer chez `EffectExecutor` `#snapshot` : deux définitions de « la Might de cette
+        // unité » cohabiteraient dans le même moteur. Aucun cycle — le résolveur de couches ne
+        // connaît ni cette vue ni les permissions.
+        private UnitMight $might,
     ) {
     }
 
@@ -187,6 +195,11 @@ final readonly class RiftboundTargetView implements AffectedObjects
      * @param int                $committed      809.1.c — le surcoût que les cibles DÉJÀ choisies de
      *                                           cette même pose imposent (`#trop-chere`), et celui
      *                                           que les instructions suivantes imposeront au minimum
+     * @param array<int, string> $chosen         355.15 — les cibles déjà figées de cette pose,
+     *                                           clefées par le rang du pas. Elles ne servent qu'à
+     *                                           une borne de Might qui compare à un objet désigné
+     *                                           plus tôt (`#le-referent-dune-borne`) ; `[]` est le
+     *                                           cas de tous les autres appelants
      *
      * @return list<array<string, mixed>> la carte décrite, avec son `instanceId` et son `location`
      */
@@ -197,6 +210,7 @@ final readonly class RiftboundTargetView implements AffectedObjects
         ?string $sourceInstanceId = null,
         ?DeflectBudget $budget = null,
         int $committed = 0,
+        array $chosen = [],
     ): array {
         // 355.9.a — une cible de JOUEUR n'a aucune candidate du Board : ce que la contrainte
         // remplace n'est pas un filtre mais la population entière (`#les-sieges`).
@@ -211,6 +225,8 @@ final readonly class RiftboundTargetView implements AffectedObjects
             $board,
             $budget,
             $committed,
+            $sourceInstanceId,
+            $chosen,
         );
     }
 
@@ -306,6 +322,7 @@ final readonly class RiftboundTargetView implements AffectedObjects
             $seatIndex,
             $requirement,
             $board,
+            $sourceInstanceId,
         );
 
         return array_map(
@@ -520,6 +537,7 @@ final readonly class RiftboundTargetView implements AffectedObjects
      * Le filtre proprement dit, une fois les candidats rassemblés.
      *
      * @param list<array{0: CardInstance, 1: string}> $candidates
+     * @param array<int, string>                      $chosen
      *
      * @return list<array<string, mixed>>
      */
@@ -530,11 +548,23 @@ final readonly class RiftboundTargetView implements AffectedObjects
         Boardgame $board,
         ?DeflectBudget $budget,
         int $committed,
+        ?string $sourceInstanceId = null,
+        array $chosen = [],
     ): array {
         $described = $this->describe($candidates);
 
         $legal = [];
-        foreach ($this->admittedPositions($candidates, $described, $chooserIndex, $requirement, $board) as $position) {
+        $positions = $this->admittedPositions(
+            $candidates,
+            $described,
+            $chooserIndex,
+            $requirement,
+            $board,
+            $sourceInstanceId,
+            $chosen,
+        );
+
+        foreach ($positions as $position) {
             [$instance, $location] = $candidates[$position];
 
             if (!$this->affordable($board, $chooserIndex, $instance, $budget, $committed)) {
@@ -575,6 +605,7 @@ final readonly class RiftboundTargetView implements AffectedObjects
      *
      * @param list<array{0: CardInstance, 1: string}> $candidates
      * @param list<array<string, mixed>>              $described
+     * @param array<int, string>                      $chosen
      *
      * @return list<int>
      */
@@ -584,15 +615,50 @@ final readonly class RiftboundTargetView implements AffectedObjects
         int $chooserIndex,
         TargetRequirement $requirement,
         Boardgame $board,
+        ?string $sourceInstanceId = null,
+        array $chosen = [],
     ): array {
+        // 355.9.b — la Might du RÉFÉRENT, lue une fois pour tout le lot : elle ne dépend pas de la
+        // candidate, donc la relire par candidate serait la même question posée N fois.
+        $bounded = $this->boundedMight($board, $requirement, $sourceInstanceId, $chosen);
+
         $positions = [];
         foreach ($described as $position => $card) {
-            if ($this->admits($requirement, $card, $candidates[$position][0], $chooserIndex, $board)) {
+            if ($this->admits($requirement, $card, $candidates[$position][0], $chooserIndex, $board, $bounded)) {
                 $positions[] = $position;
             }
         }
 
         return $positions;
+    }
+
+    /**
+     * <a id="le-referent-dune-borne"></a>
+     * **355.9.b / 359.3.f.1 — la Might de l'objet auquel la clause COMPARE**, ou `null`.
+     *
+     * `null` recouvre trois choses que {@see \App\Plugin\Riftbound\Game\Play\MightBound}
+     * `#un-referent-absent` traite pareil — la clause ne compare à aucun objet (elle porte une
+     * constante), le référent est introuvable (359.3.f.2.a), ou il n'est pas une Unit — et la
+     * borne en tire une clause insatisfaisable plutôt qu'une comparaison devinée.
+     *
+     * @param array<int, string> $chosen 355.15 — les cibles déjà figées, clefées par le rang du pas
+     */
+    private function boundedMight(
+        Boardgame $board,
+        TargetRequirement $requirement,
+        ?string $sourceInstanceId,
+        array $chosen,
+    ): ?int {
+        $bound = $requirement->mightBound;
+
+        if ($bound === null || $bound->constant !== null) {
+            return null;
+        }
+
+        $referent = $bound->ofSource ? $sourceInstanceId : ($chosen[$bound->ofStep] ?? null);
+        $card = $referent === null ? null : $board->findCard($referent);
+
+        return $card === null ? null : $this->might->of($board, $card);
     }
 
     /**
@@ -629,6 +695,7 @@ final readonly class RiftboundTargetView implements AffectedObjects
         CardInstance $instance,
         int $chooserIndex,
         Boardgame $board,
+        ?int $bounded = null,
     ): bool {
         $types = array_map(strval(...), $card['types'] ?? []);
         $matches = false;
@@ -671,6 +738,18 @@ final readonly class RiftboundTargetView implements AffectedObjects
             isset($card['energy']) ? (int) $card['energy'] : null,
             isset($card['power']) ? (int) $card['power'] : null,
         )) {
+            return false;
+        }
+
+        // <a id="la-might-se-lit-avant-untargetable"></a>
+        // 355.9.b / 710 — la Might COURANTE, quand la clause en exige une ({@see
+        // \App\Plugin\Riftbound\Game\Play\MightBound} `#pourquoi`). Elle vient après le coût
+        // imprimé et avant l'Untargetability, dans l'ordre que cette méthode suit depuis toujours :
+        // du critère le moins cher au plus cher. Celui-ci traverse les couches de la 476 pour UNE
+        // carte ; celui d'en dessous balaie les deux Boards.
+        if ($requirement->mightBound !== null
+            && !$requirement->admitsMight($this->might->of($board, $instance), $bounded)
+        ) {
             return false;
         }
 

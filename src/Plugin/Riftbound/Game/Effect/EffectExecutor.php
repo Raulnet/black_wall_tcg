@@ -422,6 +422,15 @@ final readonly class EffectExecutor
             return;
         }
 
+        // <a id="la-borne-est-relue"></a>
+        // 758.1 — la Might de la cible est RELUE ici, et c'est le premier occupant de cette règle
+        // dans ce moteur (`#la-borne-est-relue-pourquoi`).
+        if ($step->requirement?->mightBound !== null
+            && !$this->stillWithinItsBound($game, $step, $chosen, $targets, $sourceInstanceId)
+        ) {
+            return;
+        }
+
         // 355.10.d — l'instruction décrit un ENSEMBLE, donc elle s'applique à chacun de ses membres
         // (`#chacun`). Le reste du chemin est celui d'un pas ordinaire, une fois par objet.
         if ($step->eachRequirement !== null) {
@@ -1707,6 +1716,69 @@ final readonly class EffectExecutor
             : $this->onBoard($game, $step, $chosen);
 
         return $card !== null && $card->zone()->isOnBoard() ? $card : null;
+    }
+
+    /**
+     * <a id="la-borne-est-relue-pourquoi"></a>
+     * **758.1 — la cible tient-elle ENCORE sous la borne de Might que la clause exigeait ?**
+     *
+     * ```
+     * 758.1.     If a Game Object becomes untargetable, or otherwise becomes an illegal target for
+     *            a spell or ability, after becoming its target and before it resolves, the spell or
+     *            ability will mistarget on resolution.
+     * 710.       Units on the board are evaluated according to their current Might.
+     * 359.3.e.6. … the instruction is ignored.
+     * ```
+     *
+     * **C'est le premier occupant de la 758.1 de ce moteur**, et `RiftboundTargetView`
+     * `#untargetable` disait exactement pourquoi il n'y en avait pas : les deux sources
+     * d'Untargetability du corpus sont des passives que rien ne fait bouger entre le choix et la
+     * résolution. Une Might, si — un `+2 [M] this turn` joué en Reaction dans la fenêtre de la
+     * 359.3.c fait sortir la cible de « *3 [M] or less* ».
+     *
+     * **Une cible ABSENTE rend `true`**, et ce n'est pas un laisser-passer : le chemin ordinaire la
+     * traite déjà (`onBoard()` rend `null`, l'instruction est ignorée par la 359.3.e.6). Répondre
+     * `false` ici ferait dire « mistarget » là où le moteur dit déjà « cible partie », c'est-à-dire
+     * deux façons d'écrire un même refus.
+     *
+     * **Le référent est relu lui aussi** (359.3.f.1) : « *with less Might than me* » compare à la
+     * Might COURANTE de la source, pas à celle qu'elle avait à la finalisation — la 710 ne connaît
+     * qu'une Might, celle de maintenant.
+     *
+     * @param array<int, string> $targets 355.15 — les cibles figées, clefées par le rang du pas
+     */
+    private function stillWithinItsBound(
+        Boardgame $game,
+        EffectStep $step,
+        ?string $chosen,
+        array $targets,
+        ?string $sourceInstanceId,
+    ): bool {
+        $requirement = $step->requirement;
+        $bound = $requirement?->mightBound;
+
+        if ($requirement === null || $bound === null) {
+            return true;
+        }
+
+        $target = $this->onBoard($game, $step, $chosen);
+
+        if ($target === null) {
+            return true;
+        }
+
+        $referent = match (true) {
+            $bound->constant !== null => null,
+            $bound->ofSource => $sourceInstanceId,
+            default => $targets[$bound->ofStep] ?? null,
+        };
+
+        $bounded = $referent === null ? null : $game->findCard($referent);
+
+        return $requirement->admitsMight(
+            $this->might->of($game, $target),
+            $bounded === null ? null : $this->might->of($game, $bounded),
+        );
     }
 
     private function onBoard(Boardgame $game, EffectStep $step, ?string $chosen): ?CardInstance

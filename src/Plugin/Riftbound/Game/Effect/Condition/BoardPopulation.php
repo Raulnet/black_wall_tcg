@@ -6,6 +6,7 @@ namespace App\Plugin\Riftbound\Game\Effect\Condition;
 
 use App\Plugin\Riftbound\Game\Boardgame;
 use App\Plugin\Riftbound\Game\CardInstance;
+use App\Plugin\Riftbound\Game\Cleanup\UnitMight;
 use App\Plugin\Riftbound\Game\Layers\PrintedCharacteristics;
 use App\Plugin\Riftbound\Game\Play\TargetRequirement;
 
@@ -56,6 +57,22 @@ final readonly class BoardPopulation
     public function __construct(
         /** La classification du corpus, la SEULE lecture hors-plateau que ce balayage fasse. */
         private PrintedCharacteristics $printed,
+        /**
+         * <a id="la-might-est-optionnelle-et-son-absence-leve"></a>
+         * **708 / 710 — de quoi lire une Might COURANTE, quand la population en demande une.**
+         *
+         * `null` est le cas de tous les appelants d'avant la task-101 : une condition d'existence
+         * ou un compte refusent `is_mighty` par son nom ({@see
+         * \App\Plugin\Riftbound\Service\GameSetup\ExistenceConditionShape} `#borne`), donc
+         * leur contrainte ne porte jamais de borne de Might et rien n'a à être lu.
+         *
+         * **Une contrainte qui en porte une SANS résolveur LÈVE**, et c'est la stance du `default`
+         * de `performEngineStep()` : compter en ignorant la borne rendrait un nombre plus grand que
+         * la carte, sans une erreur. La borne de la 476 est ce qui rend ce `null` légitime — un
+         * montant de passive qui lirait une Might relancerait le point fixe sur lui-même, donc
+         * `PassiveAbility` `#la-condition-est-lue` le refuse et ce balayage-là n'en verra jamais.
+         */
+        private ?UnitMight $might = null,
     ) {
     }
 
@@ -104,7 +121,7 @@ final readonly class BoardPopulation
                 continue;
             }
 
-            if ($this->admits($candidate, $requirement, $seatIndex)) {
+            if ($this->admits($game, $candidate, $requirement, $seatIndex)) {
                 $found[] = $candidate;
             }
         }
@@ -140,8 +157,12 @@ final readonly class BoardPopulation
     }
 
     /** Les trois critères que le Board seul sait vérifier ({@see UnitExists} `#ce-quil-ne-lit-pas`). */
-    private function admits(CardInstance $candidate, TargetRequirement $requirement, int $seatIndex): bool
-    {
+    private function admits(
+        Boardgame $game,
+        CardInstance $candidate,
+        TargetRequirement $requirement,
+        int $seatIndex,
+    ): bool {
         $matches = false;
 
         foreach ($this->printed->cardTypesOf($candidate) as $type) {
@@ -157,6 +178,26 @@ final readonly class BoardPopulation
             return false;
         }
 
-        return $requirement->admitsState($candidate);
+        if (!$requirement->admitsState($candidate)) {
+            return false;
+        }
+
+        // 708 / 710 — « *Mighty* », ou toute autre borne de Might. Lue en DERNIER, la stance
+        // d'`admits()` chez `RiftboundTargetView` : c'est le seul critère de ce balayage qui
+        // traverse les couches de la 476.
+        if ($requirement->mightBound === null) {
+            return true;
+        }
+
+        if ($this->might === null) {
+            throw new \LogicException(
+                'Rule 710: this population bounds a Might and no resolver was given to read one.',
+            );
+        }
+
+        // Une borne de population est TOUJOURS une constante (708) : le référent d'un « *than me* »
+        // est un objet que ce balayage ne reçoit pas, et le compilateur refuse cette forme par son
+        // nom plutôt que de la faire arriver ici.
+        return $requirement->admitsMight($this->might->of($game, $candidate), null);
     }
 }

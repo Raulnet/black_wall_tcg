@@ -39,6 +39,7 @@ use App\Plugin\Riftbound\Game\Effect\EffectExecutor;
 use App\Plugin\Riftbound\Game\Effect\EffectStep;
 use App\Plugin\Riftbound\Game\Effect\ExecutableEffect;
 use App\Plugin\Riftbound\Game\Effect\ModifierInstruction;
+use App\Plugin\Riftbound\Game\Layers\ActiveEffect;
 use App\Plugin\Riftbound\Game\Layers\DeclaredCharacteristics;
 use App\Plugin\Riftbound\Game\Layers\EffectDuration;
 use App\Plugin\Riftbound\Game\Layers\EffectLayer;
@@ -51,6 +52,8 @@ use App\Plugin\Riftbound\Game\Layers\PermissionRestrictions;
 use App\Plugin\Riftbound\Game\Play\ActivationCosts;
 use App\Plugin\Riftbound\Game\Play\CardCost;
 use App\Plugin\Riftbound\Game\Play\EntryStateResolver;
+use App\Plugin\Riftbound\Game\Play\MightBound;
+use App\Plugin\Riftbound\Game\Play\MightComparison;
 use App\Plugin\Riftbound\Game\Play\PlayDestinations;
 use App\Plugin\Riftbound\Game\Play\PlayerTarget;
 use App\Plugin\Riftbound\Game\Play\TargetController;
@@ -675,6 +678,80 @@ final class EffectExecutorTest extends TestCase
         $this->expectException(\LogicException::class);
 
         new EffectStep(ExecutableEffect::DealDamage, 2);
+    }
+
+    /**
+     * <a id="la-borne-est-relue"></a>
+     * **758.1 (task-101) — une cible qui sort de sa borne de Might entre le CHOIX et la RÉSOLUTION
+     * fait « *mistarget* ».**
+     *
+     * ```
+     * 758.1.     If a Game Object … otherwise becomes an illegal target for a spell or ability,
+     *            after becoming its target and before it resolves, the spell or ability will
+     *            mistarget on resolution.
+     * 359.3.e.6. … the instruction is ignored.
+     * ```
+     *
+     * **C'est le PREMIER occupant de la 758.1 de ce moteur** : les deux sources d'Untargetability
+     * du corpus sont des passives que rien ne fait bouger entre les deux instants, une Might non.
+     * Le test tient les deux sens sur le même plateau — la même unité, la même clause, un `+2 [M]`
+     * de différence.
+     */
+    public function test_a_target_that_leaves_its_might_bound_is_mistargeted_on_resolution(): void
+    {
+        $printed = new DeclaredCharacteristics(['ogn-175-298' => 2]);
+        $game = $this->board();
+        $victim = $this->onBoard($game, 1);
+
+        $step = new EffectStep(
+            ExecutableEffect::Kill,
+            requirement: new TargetRequirement(
+                ['unit'],
+                mightBound: new MightBound(MightComparison::AtMost, constant: 3),
+            ),
+        );
+
+        // 710 — renforcée à 4 après le choix (355.15), elle ne tient plus sous « 3 [M] or less ».
+        $game->addActiveEffect(new ActiveEffect(
+            null,
+            $victim->instanceId,
+            EffectLayer::Arithmetic,
+            ModifierOperation::Increase,
+            2,
+            EffectDuration::ThisTurn,
+        ));
+
+        $this->executor(might: $printed)->execute(
+            $game,
+            0,
+            new CompiledEffect([$step]),
+            [0 => $victim->instanceId],
+        );
+
+        self::assertTrue($game->player(1)->base->contains($victim->instanceId), 'rule 758.1 / 359.3.e.6');
+    }
+
+    /** L'autre moitié : sans le renfort, la même clause tue (`#la-borne-est-relue`). */
+    public function test_the_same_target_within_its_bound_is_still_killed(): void
+    {
+        $printed = new DeclaredCharacteristics(['ogn-175-298' => 2]);
+        $game = $this->board();
+        $victim = $this->onBoard($game, 1);
+
+        $this->executor(might: $printed)->execute(
+            $game,
+            0,
+            new CompiledEffect([new EffectStep(
+                ExecutableEffect::Kill,
+                requirement: new TargetRequirement(
+                    ['unit'],
+                    mightBound: new MightBound(MightComparison::AtMost, constant: 3),
+                ),
+            )]),
+            [0 => $victim->instanceId],
+        );
+
+        self::assertTrue($game->player(1)->trash->contains($victim->instanceId), 'rule 428.2');
     }
 
     /**

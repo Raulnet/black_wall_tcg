@@ -137,6 +137,12 @@ final readonly class TargetRequirement
      *                                          C'est le seul champ EXCLUSIF de cette classe : posé,
      *                                          `cardTypeIds` est vide et tous les autres critères
      *                                          sont nuls, ce que le constructeur vérifie
+     * @param MightBound|null $mightBound 355.9.b / 710 — la **Might courante** que la candidate
+     *                                    doit avoir ({@see MightBound} `#pourquoi`). `null` veut
+     *                                    dire « la clause ne dit rien de la Might », la stance de
+     *                                    `tag`, de `state` et de `costBound` — et c'est le SEUL
+     *                                    critère de cette classe qui soit **relu à la résolution**
+     *                                    (758.1), parce qu'il est le seul dont la valeur bouge
      * @param TargetController|null $zoneOwner 424.3.a — À QUI est la zone hors Board que `$zone`
      *                                         nomme. `null` veut dire « celle du choisisseur »
      *                                         (740.1.a), ce que {@see TargetZone} `#le-controleur`
@@ -158,6 +164,7 @@ final readonly class TargetRequirement
         public ?TargetCostBound $costBound = null,
         public ?TargetPlayerRole $playerRole = null,
         public ?TargetController $zoneOwner = null,
+        public ?MightBound $mightBound = null,
     ) {
         if ($zoneOwner !== null && $zone === null) {
             // 355.9.a — un propriétaire de zone sans zone ne dit rien : la population balayée est
@@ -174,6 +181,7 @@ final readonly class TargetRequirement
             // c'est un invariant de l'objet, pas une politique du compilateur.
             if ($cardTypeIds !== [] || $controller !== null || $atBattlefield || $atSourceLocation
                 || $tag !== null || $onChain || $state !== null || $zone !== null || $costBound !== null
+                || $mightBound !== null
             ) {
                 throw new \LogicException('Rule 355.9.a: a player target carries no object criterion.');
             }
@@ -305,9 +313,23 @@ final readonly class TargetRequirement
     }
 
     /**
+     * <a id="le-neuvieme"></a>
+     * **355.9.b / 710** — cette Might satisfait-elle ce que la clause exige ?
+     *
+     * `true` quand elle n'exige rien, la stance exacte d'{@see admitsTags()}. À la différence des
+     * huit autres critères, celui-ci prend **deux** nombres : la Might de la candidate et celle du
+     * référent, que seul l'appelant sait aller chercher ({@see MightBound} `#trois-bornes`) — c'est
+     * la raison pour laquelle il ne se répond pas depuis la seule `CardInstance`.
+     */
+    public function admitsMight(?int $might, ?int $bounded): bool
+    {
+        return $this->mightBound === null || $this->mightBound->admits($might, $bounded);
+    }
+
+    /**
      * Ce que la contrainte demande, dans une forme qu'un journal et un écran peuvent lire.
      *
-     * @return array{cardTypeIds: list<string>, controller: string|null, atBattlefield: bool, atSourceLocation: bool, tag: string|null, onChain: bool, state: string|null, zone: string|null, costBound: array{maxEnergy: int|null, maxPower: int|null}|null, playerRole: string|null}
+     * @return array{cardTypeIds: list<string>, controller: string|null, atBattlefield: bool, atSourceLocation: bool, tag: string|null, onChain: bool, state: string|null, zone: string|null, costBound: array{maxEnergy: int|null, maxPower: int|null}|null, playerRole: string|null, mightBound: string|null}
      */
     public function describe(): array
     {
@@ -322,6 +344,7 @@ final readonly class TargetRequirement
             'zone' => $this->zone?->value,
             'costBound' => $this->costBound?->describe(),
             'playerRole' => $this->playerRole?->value,
+            'mightBound' => $this->mightBound?->describe(),
         ];
     }
 }

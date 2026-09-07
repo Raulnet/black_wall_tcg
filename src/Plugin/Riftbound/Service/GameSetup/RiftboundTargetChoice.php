@@ -171,6 +171,11 @@ final readonly class RiftboundTargetChoice
                         // devront au minimum (`#le-surcout-court`). Sans la seconde moitié, un
                         // premier choix abordable pourrait rendre le suivant sans candidate.
                         $committed + $this->cheapestElsewhere($board, $item, $requirements, $stepIndex, $budget),
+                        // 355.9.b / 359.3.e.14 — « *with less Might than **it*** » compare à un
+                        // objet désigné à un rang ANTÉRIEUR, donc la table figée voyage jusqu'ici.
+                        // Elle est vide pour tout le reste, et c'est pourquoi le paramètre est
+                        // optionnel plutôt qu'imposé aux vingt-deux appelants de `legalFor()`.
+                        $this->chosenOn($item),
                     ),
                 ),
             ];
@@ -274,6 +279,9 @@ final readonly class RiftboundTargetChoice
                 $budget,
                 $this->committedSurchargeOn($board, $item)
                     + $this->cheapestElsewhere($board, $item, $requirements, $stepIndex, $budget),
+                // 355.9.b — voir `outstanding()` : la borne d'une Might peut nommer un rang
+                // antérieur, et `resolveObviousChoices()` avance rang par rang comme lui.
+                $this->chosenOn($item),
             );
 
             if (count($legal) !== 1) {
