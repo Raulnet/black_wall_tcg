@@ -148,3 +148,101 @@ Coverage avant/après, somme close 12, aucun schéma, Renekton Draft/Nexus publi
 - **la 054 entre deux CARTES** (« *Can't beats Can* ») n'est lue qu'au point 3, sur les Locations —
   le reste attend un second couple ;
 - tout JS/CSS (`#deplacer-une-unite` : aucune affordance de destination).
+
+---
+
+## Mesures — LIVRÉE le 2026-09-07 (worktree `agent-task-93`, base `561a9318`)
+
+### Couverture des effets — six cartes entrantes, somme close des 12
+
+| | avant | après | écart |
+|---|---|---|---|
+| jouables avec effet | 60 | **60** | 0 |
+| exécutables sans effet | 347 | **353** | **+6** |
+| refusées | 773 | **767** | **−6** |
+
+`riftbound:effects:coverage`, corpus de 1 180 artefacts. `unsupported_ability:static:operation:
+grant_permission` **disparaît** du backlog (12 cartes « première », 9 seul obstacle), et les douze
+se répartissent sans reste :
+
+| ce qu'elles deviennent | cartes | détail |
+|---|---|---|
+| **entrantes** | **6** | `Arachnoid Horror` (unl-117-219), `Rengar, Pouncing` (sfd-025-221), `Rengar, Trophy Hunter` (unl-120-219, unl-120a-219, ven-179-166), `Baron Pit` (unl-t01) |
+| refusées sous un nouveau nom, « première » | 4 | `static:granted_permission:multiple_buffs` (Lee Sin ×2), `:hide_additional_card_here` (Bandle Tree), `:play_units_to_base` (Mageseeker Warden) |
+| refusées sous un nouveau nom, PAS « première » | 2 | `static:granted_permission:be_empowered_again` (Kayle ×2, second obstacle `static:amount:binary`) |
+
+**⚠️ Le cadrage annonçait « 7 entrantes » et en énumérait 6** — Arachnoid Horror + Rengar ×4 +
+Baron Pit fait six, et six sont entrées. C'est une erreur d'addition du dossier, pas un écart de
+livraison.
+
+**Le refus porte un nom DISTINCT de celui d'une restriction** (`static:granted_permission:{id}` au
+lieu du `static:permission:{id}` que le cadrage écrivait), et la mesure le justifie : le backlog
+porte aujourd'hui **`static:permission:multiple_buffs` (1 carte, le token Buff, une restriction)**
+et **`static:granted_permission:multiple_buffs` (2 cartes, Lee Sin, un accord)** — un nom commun
+aurait compté deux chantiers sur une ligne.
+
+### Les paires CPU contre CPU (30 parties, graines 1..30, `deck_plan` des deux côtés)
+
+| paire | avant | après |
+|---|---|---|
+| `Lux Proving Grounds` / `Garen Proving Grounds` | 16-14, 15 239 pas | **16-14, 15 239 pas** — identique graine par graine |
+| `Renekton Draft` / `Renekton Nexus` | 19-11, 17 858 pas, 543 cartes jouées, 1 359 résolutions | **20-10, 16 100 pas, 571 cartes jouées, 1 044 résolutions** |
+
+La première est la référence sans porteuse, et elle ne bouge pas d'un pas. La seconde est la paire
+que le dossier désigne — `Renekton Draft` porte `Rengar, Pouncing` ×1 et `Rengar, Trophy Hunter`
+×2, `Renekton Nexus` `Trophy Hunter` ×1 — et **six graines changent** : les trois Rengar cessent
+d'être refusés, donc ils sont joués (+28 cartes) et les parties raccourcissent.
+
+### Ce qui n'a PAS de producteur, et c'est mesuré
+
+`Baron Pit` est un **Battlefield token** (unl-t01) et la 485.4 dit « *You can't start the game with
+a token battlefield* » : rien ne crée de Battlefield en cours de partie, donc la quatrième source
+de destinations de `StandardMove` n'est atteinte par **aucun** plateau réel. La lecture est écrite
+et éprouvée sur un plateau monté à la main (`RiftboundPassiveGrantTest`), et c'est dit là où le
+code est (`StandardMove` `#pas-de-producteur`).
+
+### Écarts au cadrage, nommés
+
+1. **le nom du refus** — `static:granted_permission:{id}` et non `static:permission:{id}` (motif
+   mesuré ci-dessus) ;
+2. **les trois prédicats ne sont pas des `BoardPredicate`** (⚖️ n°3 disait « trois `BoardPredicate`
+   sur une Location ») : cette interface répond sur une **source**
+   (`isSatisfiedBy($game, $seatIndex, $sourceInstanceId)`), or la question porte ici sur une
+   **Location** que personne ne contrôle nécessairement. Ce sont trois méthodes privées de
+   `PlayPermissions`, une par règle, ce qui les garde à un seul lecteur ;
+3. **la 054.1 est tenue sur le MOVE et non sur `locationsFor()`** : sur les Locations de jeu la
+   règle n'a **aucun occupant** — `PassivePermission` (task-89) ne porte aucun droit de *jeu*, ses
+   trois valeurs parlant de ciblage et de Move —, donc écrire un filtre pour une interdiction
+   qu'aucune carte n'écrit aurait été un chemin que rien n'exerce. Elle est tenue **avec un
+   occupant réel** du côté du Move : une unité qu'un effet interdit de bouger (144, task-76)
+   n'obtient rien de ce qu'une Location ouvre, et un test le vérifie. L'ordre de lecture est écrit
+   des deux côtés (accord PUIS restriction) ;
+4. **aucune relecture à la finalisation** pour ces trois droits, là où `[Ambush]` en a une
+   (822.3) : aucune règle n'écrit l'équivalent pour la 355.2.b, et l'inventer aurait refusé une
+   carte que le règlement laisse passer ;
+5. **`Rengar, Pouncing` n'a pas été observé joué dans une fenêtre 355.2.b en partie réelle** — le
+   point 5 du cadrage demandait de mesurer qu'un siège `first_reaction` l'y joue, or la paire de
+   mesure joue `deck_plan` des deux côtés, dont la politique de fenêtre est `pass_always`. La
+   permission est éprouvée en unitaire (464.2.c.1) ; ce qui l'observerait en partie est un
+   `--behaviour` nommé, pas une ligne de moteur.
+
+### Aucun schéma
+
+`Boardgame::SCHEMA_VERSION` reste à **1.40**, et c'est la propriété que ⚖️ n°2 (option A) achète :
+un droit accordé par une passive se **relit** de l'artefact à chaque question (363), donc rien
+n'est stocké et aucun snapshot ne devient illisible. Aucun ADR n'est écrit pour cette task.
+
+### Commandes à rejouer
+
+```bash
+set -a; . ./.agentenv; set +a
+docker compose exec -T php php bin/console riftbound:effects:coverage
+docker compose exec -T php php bin/console app:mechanics:backlog --game=riftbound
+make test ARGS=tests/Plugin/Riftbound/Service/GameSetup/RiftboundPassiveGrantTest.php
+make test && make stan && make cs-check
+docker compose exec -T php rm -rf var/cache/prod
+docker compose exec -T -e APP_ENV=prod php php -d memory_limit=3G bin/console \
+    riftbound:game:measure --deck1="Lux Proving Grounds" --deck2="Garen Proving Grounds" --runs=30
+docker compose exec -T -e APP_ENV=prod php php -d memory_limit=3G bin/console \
+    riftbound:game:measure --deck1="Renekton Draft" --deck2="Renekton Nexus" --runs=30
+```

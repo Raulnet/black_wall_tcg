@@ -641,6 +641,33 @@ JOUEUR que rien ne porte), `multiple_buffs` (704), `be_countered` (425) et `reve
 811, sans producteur). Somme close des 24, entrantes nommées et remesures CPU :
 [task-89](../docs/tasks/task-89-les-passives-qui-retirent-un-droit.md#mesures).
 
+<a id="la-permission-accordee"></a>
+**ET UNE PASSIVE PEUT EN ACCORDER UN, ce qui est le MIROIR de la 89 et non sa symétrie** (task-93,
+355.2.b, 144.4) : « *I can be played to a battlefield where there are enemy units* » ajoute une
+**Location** à une liste que la 355.2.a a déjà construite, là où une interdiction porte sur une
+offre entière. `GrantedPermission` est donc un vocabulaire à part de `PassivePermission` — quatre
+valeurs, chacune citant sa règle — et **rien n'est stocké** : un accord se relit de l'artefact à
+chaque question (363), donc **aucun schéma ne monte**.
+
+**Il a DEUX origines, et la 002 explique la première** : la carte jouée elle-même, qui est encore
+en MAIN et n'est donc pas un Game Object (400, 108.7) — « *Card text supersedes rules text* » —, et
+une passive **amie du Board** (`Arachnoid Horror`, « *Friendly units can be played…* »), lue sur
+les deux Boards parce que le camp est une **donnée** de l'accord (740.1.a). Un prédicat par droit,
+chacun citant sa règle : « occupé, un ennemi seul » (170.11.a, 740.2.a), « que tu attaques »
+(464.2.c.1) et « où il y a des unités ennemies » (822.1.d, que le règlement cite mot pour mot).
+
+**La 054.1 (« *Can't beats Can* ») est LUE, et son occupant est du côté du MOVE** : une unité qu'un
+effet interdit de bouger (144) n'obtient rien de ce qu'une Location ouvre. Sur les Locations de
+**jeu** elle n'a aucun occupant — aucune valeur de `PassivePermission` ne parle d'un droit de jeu —
+et l'ordre de lecture est écrit des deux côtés : accord PUIS restriction.
+
+**Ce qui reste refusé porte son nom, et sous un nom DISTINCT de celui d'une restriction** :
+`static:granted_permission:{id}` — `multiple_buffs` (426.1.b.2) et `be_empowered_again`
+(441.1.c.1) demandent un **compteur** là où le plateau stocke un booléen,
+`hide_additional_card_here` demande le Hide (811.1.c, sans handler), et `play_units_to_base` est
+une **restriction** que la grammaire a rangée en accord. Somme close des 12 et remesures :
+[task-93](../docs/tasks/task-93-les-passives-qui-accordent-un-droit.md#mesures).
+
 <a id="la-seule-unite-gear"></a>
 **UNE carte du corpus est `unit` ET `gear`** — `Patched Porobot` (ven-058-166), mesurée avant
 d'écrire une ligne : 1 sur 1 180. Les deux règles qui la concernent disent « *Non-Unit Gear* »
