@@ -51,19 +51,39 @@ use App\Plugin\Riftbound\Game\ZoneId;
  *
  * **Le propriétaire, pas le contrôleur**, dans les deux branches : la 359.3.d le dit du Trash
  * (« *the **owning** player* ») et rien ne distingue le Bannissement là-dessus.
+ *
+ * <a id="deja-partie"></a>
+ * ## Une carte qui n'est plus sur la Chain est un FAIT, et il a un occupant depuis la task-94
+ *
+ * ```
+ * 427.2. When a card is Banished it is placed directly into the Banishment zone from its origin.
+ * ```
+ *
+ * « *Directly … from its origin* », et l'origine d'un « *Banish this* » (`Arcane Shift`,
+ * sfd-200-221) **est la Chain** : le pas s'exécute au milieu de la résolution, la carte part, et
+ * ce site n'a plus rien à déplacer quand la 359.3.d arrive. Ce `null` dit « cet item n'a plus de
+ * carte », exactement comme un item d'ABILITÉ n'en a jamais eu — il n'y a rien à réparer, et lever
+ * ici aurait fait planter la seule carte du corpus qui écrive ce texte.
+ *
+ * **Ce n'est PAS une seconde façon d'écrire la 829.1.b.1** (⚖️ n°2, option A) : le Flow marque
+ * l'item et change la DESTINATION d'une sortie qui a bien lieu ; ici la sortie a déjà eu lieu, par
+ * une Game Action que la carte a ordonnée — c'est la réserve « *not instructed by its own
+ * execution* » de la même règle, lue à l'endroit.
  */
 final readonly class LeaveChain
 {
-    public function perform(Boardgame $game, ChainItem $item): CardInstance
+    public function perform(Boardgame $game, ChainItem $item): ?CardInstance
     {
         // 392 — un item RETARDÉ n'a posé aucune carte sur la Chain, donc il n'en retire aucune :
         // `sourceInstanceId()` lève plutôt que de chercher la chaîne vide dans la zone
         // ({@see ChainItem} `#la-source-garantie`).
-        $card = $game->chain()->zone->remove($item->sourceInstanceId())
-            ?? throw new \LogicException(sprintf(
-                'Rule 328: card "%s" is not on the Chain it was played to.',
-                $item->sourceInstanceId(),
-            ));
+        // 427.2 — un `null` dit que la carte est DÉJÀ partie, bannie par son propre texte
+        // (`#deja-partie`). L'appelant en tire une inaction, jamais une erreur.
+        $card = $game->chain()->zone->remove($item->sourceInstanceId());
+
+        if ($card === null) {
+            return null;
+        }
 
         $owner = $game->player($card->ownerIndex());
 

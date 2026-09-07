@@ -7,6 +7,7 @@ namespace App\Tests\Plugin\Riftbound\Scenario;
 use App\Plugin\Riftbound\Game\Action\AddAbilities;
 use App\Plugin\Riftbound\Game\Action\AddAbility;
 use App\Plugin\Riftbound\Game\Action\Attach;
+use App\Plugin\Riftbound\Game\Action\Banish;
 use App\Plugin\Riftbound\Game\Action\Buff;
 use App\Plugin\Riftbound\Game\Action\Burn;
 use App\Plugin\Riftbound\Game\Action\BurnOut;
@@ -904,6 +905,8 @@ final class GameScenarioRunner
                 // 477.3.b (task-92) — la MÊME instance de résolveur que le reste du scénario : une
                 // seconde lecture de « la Might de cette unité » aurait pu diverger de la première.
                 $this->might,
+                // 427 (task-94) — le Bannissement, la seizième Game Action.
+                new Banish(new ZoneTransfer()),
             ),
             // 359.3.d / 425.1.a.1 — le site unique de la sortie de Chain (`LeaveChain`).
             new LeaveChain(),

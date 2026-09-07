@@ -1149,19 +1149,20 @@ final class RiftboundEffectCompilerTest extends TestCase
     /**
      * **Cas 1 — l'inertie par vacuité** : rien ne produit le fait, donc la carte redevient jouable.
      *
-     * `banish` est le cas réel depuis la task-72 : la 427.4.a fait du Banish une Limited Action que
-     * seul un Game Effect déclenche, et aucun handler `banish` n'existe. La capacité ne peut donc
-     * pas partir, et une capacité qui ne part jamais ne ment sur rien.
+     * `card_hidden` est le cas réel depuis la task-94 : la 421.2 fait du Hide une Discretionary
+     * Action que rien n'écrit — aucune `FacedownZone` n'est peuplée —, donc la capacité ne peut pas
+     * partir, et une capacité qui ne part jamais ne ment sur rien.
      *
-     * **L'exemple a été remplacé TROIS fois, et chaque fois pour la même raison.** Il était
+     * **L'exemple a été remplacé QUATRE fois, et chaque fois pour la même raison.** Il était
      * `card_discarded` jusqu'au 2026-08-24 (la tranche 7b a écrit `Discard`, 422), `unit_stunned`
-     * jusqu'au 2026-09-05 (la task-70 a écrit `Stun`, 423) puis `reveal` le même jour (la task-72 a
-     * écrit `Reveal`, 424) — c'est exactement ce que
+     * jusqu'au 2026-09-05 (la task-70 a écrit `Stun`, 423), `reveal` le même jour (la task-72 a
+     * écrit `Reveal`, 424) puis `banish` jusqu'au 2026-09-07 (la task-94 a écrit `Banish`, 427) —
+     * c'est exactement ce que
      * `EventProducer` `#vacuite` annonce : « un `NoProducer` est un constat daté, et une capacité
      * inerte redevient bloquante le jour où un émetteur ou un handler naît ». Remplacer l'exemple
      * est le geste que la doctrine prévoit ; le garder aurait fait échouer le test pour la bonne
-     * raison. **Trois remplacements en douze jours** : c'est la vitesse à laquelle cette table se
-     * vide, pas un accident de rédaction.
+     * raison. **Quatre remplacements en quatorze jours** : c'est la vitesse à laquelle cette table
+     * se vide, pas un accident de rédaction.
      *
      * **L'effet n'est PAS examiné**, et c'est le point : celui de `Traveling Merchant` est un
      * `cost_gated` que ce moteur ne sait pas porter. Le refuser là-dessus refuserait une carte pour
@@ -1170,7 +1171,7 @@ final class RiftboundEffectCompilerTest extends TestCase
     public function test_a_trigger_on_an_event_nothing_produces_is_inert_rather_than_refused(): void
     {
         $this->artifact('vacuous', [$this->triggeredOn(
-            'banish',
+            'card_hidden',
             ['object' => 'self', 'location' => 'any'],
             ['kind' => 'cost_gated', 'cost' => ['kind' => 'discard'], 'then' => $this->action('draw', 1)],
         )]);
@@ -1180,7 +1181,7 @@ final class RiftboundEffectCompilerTest extends TestCase
         self::assertTrue($compilation->isExecutable, 'jouer la carte ne ment sur rien (359.2.c)');
         self::assertNull($compilation->effect, 'un déclenchement ne s’exécute pas en résolvant (383.3)');
         self::assertCount(1, $compilation->inertTriggers);
-        self::assertSame(UnemittedEvent::Banish, $compilation->inertTriggers[0]->event);
+        self::assertSame(UnemittedEvent::CardHidden, $compilation->inertTriggers[0]->event);
         self::assertSame(EventProducer::NoProducer, $compilation->inertTriggers[0]->producer);
     }
 
@@ -1193,7 +1194,7 @@ final class RiftboundEffectCompilerTest extends TestCase
     public function test_an_inert_trigger_registers_no_listener(): void
     {
         $this->artifact('vacuous', [$this->triggeredOn(
-            'banish',
+            'card_hidden',
             ['object' => 'self', 'location' => 'any'],
             $this->action('draw', 1),
         )]);
@@ -1286,20 +1287,21 @@ final class RiftboundEffectCompilerTest extends TestCase
      * ignorée sans que rien ne le dise.
      *
      * L'exemple a suivi celui du test ci-dessus, pour la même raison et aux mêmes dates :
-     * `card_discarded` jusqu'au 2026-08-24, `unit_stunned` puis `reveal` le 2026-09-05.
+     * `card_discarded` jusqu'au 2026-08-24, `unit_stunned` puis `reveal` le 2026-09-05, `banish`
+     * jusqu'au 2026-09-07 (task-94).
      */
     public function test_a_trigger_that_also_listens_for_an_emitted_event_is_refused(): void
     {
         $ability = $this->triggeredOn(
-            'banish',
+            'card_hidden',
             ['object' => 'self', 'location' => 'any'],
             $this->action('draw', 1),
         );
-        $ability['trigger']['events'] = ['banish', 'card_played'];
+        $ability['trigger']['events'] = ['card_hidden', 'card_played'];
 
         $this->artifact('mixed', [$ability]);
 
-        $this->assertRefused('mixed', EffectCompilationRefusal::UnemittedEvent, 'banish');
+        $this->assertRefused('mixed', EffectCompilationRefusal::UnemittedEvent, 'card_hidden');
     }
 
     /**
@@ -1794,16 +1796,16 @@ final class RiftboundEffectCompilerTest extends TestCase
      * 41 entrées au dictionnaire, quatorze handlers : la différence est ce motif.
      *
      * L'exemple était `kill` jusqu'à la task-16, qui lui a donné son handler (428.1.a.1) ; `return`
-     * l'a remplacé, puis la **task-53** lui en a donné un à son tour, et c'est `banish` (427) qui
-     * prend la place. Le remplacer est nécessaire plutôt que cosmétique — un test qui garde un
-     * exemple périmé mesure la mauvaise chose sans le dire, et c'est la **deuxième** fois que ce
-     * fichier le paie.
+     * l'a remplacé, puis la **task-53** lui en a donné un à son tour, puis `banish` jusqu'à la
+     * **task-94** (427), et c'est `gain_control` (188) qui prend la place. Le remplacer est
+     * nécessaire plutôt que cosmétique — un test qui garde un exemple périmé mesure la mauvaise
+     * chose sans le dire, et c'est la **troisième** fois que ce fichier le paie.
      */
     public function test_an_effect_without_a_handler_is_refused_by_its_effect_id(): void
     {
-        $this->artifact('ban', [$this->spellEffect($this->action('banish', null))]);
+        $this->artifact('ctl', [$this->spellEffect($this->action('gain_control', null))]);
 
-        $this->assertRefused('ban', EffectCompilationRefusal::UnsupportedEffect, 'banish');
+        $this->assertRefused('ctl', EffectCompilationRefusal::UnsupportedEffect, 'gain_control');
     }
 
     /**

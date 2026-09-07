@@ -603,6 +603,25 @@ enum ExecutableEffect: string implements CompiledInstruction
     case Play = 'play';
 
     /**
+     * <a id="banish"></a>
+     * **427 — Banish** : la carte quitte sa zone pour le Bannissement, et ce n'est ni un Kill ni une
+     * défausse.
+     *
+     * ```
+     * 427.1.   Banishing is the action of placing a card from any other zone into Banishment.
+     * 427.2.a. Banish is not a subset of Kill.
+     * 427.2.b. Banish is not a subset of Discard.
+     * 427.4.   Banishing is a Limited Action.
+     * ```
+     *
+     * **Le seul handler dont la ZONE D'ORIGINE ne soit pas bornée** : la 428.2.a réserve le Kill au
+     * Board, la 422.1.a la défausse à la main, et la 427.1 écrit « *any other zone* » — d'où la
+     * **Chain** comme origine possible, celle d'un « *Banish this* » que le sort écrit dans son
+     * propre texte ({@see \App\Plugin\Riftbound\Game\Action\Banish} `#depuis-nimporte-ou`).
+     */
+    case Banish = 'banish';
+
+    /**
      * **`CompiledInstruction::label()`** — et c'est l'`effectId` lui-même, jamais autre chose.
      *
      * Le nom d'une Game Action est le mot du vocabulaire fermé qui la désigne ; le journal, la
@@ -648,6 +667,8 @@ enum ExecutableEffect: string implements CompiledInstruction
             self::Counter => '425',
             // 419.3 — une Discretionary Action empruntée par une résolution (`#play`).
             self::Play => '419.3',
+            // 427.1 — « *placing a card from any other zone into Banishment* ».
+            self::Banish => '427',
         };
     }
 
@@ -692,8 +713,11 @@ enum ExecutableEffect: string implements CompiledInstruction
             // 355.9.a / 419.3 — « *Play a unit from your trash* » désigne une CARTE dans une zone
             // nommée, et la 355.9.a en donne l'exemple mot pour mot (`TargetZone` `#pourquoi-ici`).
             // La 355.12 la fait choisir à l'étape 2, avec les autres cibles.
+            // 427.1 / dictionnaire — « *Banish target card or permanent* » : `targeting.required:
+            // true`. La forme `self` (« *Banish this* ») nomme sa propre source, ce que
+            // `mayNameItsSource()` porte et non ce booléen.
             self::Attach, self::Empower, self::Return, self::Move, self::Stun, self::Counter,
-            self::Play => true,
+            self::Play, self::Banish => true,
         };
     }
 
@@ -717,7 +741,7 @@ enum ExecutableEffect: string implements CompiledInstruction
             self::DealDamage, self::Heal, self::Kill, self::Buff, self::Empower,
             self::AddResource, self::Return, self::Move, self::CreateObject, self::GainXp,
             self::Predict, self::GainPoint, self::Reveal, self::Counter, self::Stun,
-            self::Burn, self::Play => 'target',
+            self::Burn, self::Play, self::Banish => 'target',
         };
     }
 
@@ -828,7 +852,12 @@ enum ExecutableEffect: string implements CompiledInstruction
             // laisse aucun choix de carte : la seule qu'on puisse jouer est celle qui parle. Sa
             // ZONE se lit sur l'instance au moment de l'exécution, ce qui est ce que la 354 écrit
             // (« *from its current zone* ») et pourquoi l'artefact n'en nomme aucune.
-            || $this === self::Play;
+            || $this === self::Play
+            // 355.10.d — « *Banish this* » (`Arcane Shift`, sfd-200-221) n'offre aucun choix : la
+            // seule carte qu'on puisse bannir est celle qui parle. Trois nœuds du corpus l'écrivent,
+            // et c'est un OCCUPANT et non une extension de principe — la stance de `Ready` et de
+            // `Buff` ci-dessus.
+            || $this === self::Banish;
     }
 
     /**
@@ -878,8 +907,10 @@ enum ExecutableEffect: string implements CompiledInstruction
             // dictionnaire, et deux sorts contrés seraient deux CIBLES.
             // 419.3 — « *Play 2 units* » n'existe pas : deux cartes jouées seraient deux CIBLES,
             // et le corpus n'en écrit aucune.
+            // 427.5 — « *one or more* » : la quantité est portée par la CIBLE (« banish a unit »),
+            // jamais par un paramètre de l'action, exactement comme la 428.6 pour le Kill.
             self::Return, self::Move, self::CreateObject, self::Stun, self::Counter,
-            self::Play => false,
+            self::Play, self::Banish => false,
             // 422.5 — « *This action is formatted as "Discard X."* » : le nombre EST le paramètre.
             // 429.5 — « *Add [2]* » veut dire 2 Energy : le nombre est le montant crédité.
             // 823.1.c.1 / 730.1 — « *gains X XP* » : le nombre EST le paramètre.
@@ -915,7 +946,7 @@ enum ExecutableEffect: string implements CompiledInstruction
             self::Predict => false,
             self::Exhaust, self::Ready, self::Heal, self::Kill, self::Buff, self::Attach,
             self::Empower, self::Return, self::Move, self::CreateObject, self::Stun,
-            self::Counter, self::Play => false,
+            self::Counter, self::Play, self::Banish => false,
         };
     }
 

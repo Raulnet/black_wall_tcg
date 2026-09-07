@@ -198,14 +198,6 @@ enum UnemittedEvent: string
     case AbilityActivated = 'ability_activated';
 
     /**
-     * 427 — une carte est placée en Banishment.
-     *
-     * 427.4.a : Limited Action, réservée aux Game Effects. La zone `Banishment` existe sur
-     * `Player`, et **rien** ne l'écrit hors d'un test de sérialisation.
-     */
-    case Banish = 'banish';
-
-    /**
      * 421 — une carte est posée face cachée à un Battlefield qu'on contrôle.
      *
      * L'action Hide est **discrétionnaire** (421.2) et n'est pas écrite : rien ne peuple la
@@ -277,7 +269,6 @@ enum UnemittedEvent: string
     public function producer(): EventProducer
     {
         return match ($this) {
-            self::Banish,
             self::CardHidden,
             self::CardSeenWhileLooking,
             self::MightChanged => EventProducer::NoProducer,
@@ -292,7 +283,6 @@ enum UnemittedEvent: string
     {
         return match ($this) {
             self::AbilityActivated => '399',
-            self::Banish => '427',
             self::CardHidden => '421',
             self::CardSeenWhileLooking => '—',
             self::LeftBoard => '351.1',

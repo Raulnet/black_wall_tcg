@@ -1828,6 +1828,11 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
             // compile en pas MARQUÉ, dont l'exécution se décide en résolution. Ce qui reste ici
             // est ce que l'enveloppe CONTIENT et que le moteur ne sait pas faire, plus DEUX
             // lignes qui refusent l'enveloppe elle-même (`:suspends`).
+            // **427 (task-94)** — le handler `banish` existe, donc les deux cartes qui butaient
+            // sur `unsupported_effect:optional:banish` tombent une couche plus bas : celle-ci sur
+            // le cri de la 355.8 (aucune cible légale n'est offerte tant que rien n'est jouable),
+            // l'autre sur un refus qui n'est plus dans un `optional`.
+            'targeting_effect:optional:banish' => 1,
             'targeting_effect:optional:choose' => 2,
             'targeting_effect:optional:deal_damage' => 2,
             // **355.8 (task-87)** — les deux `Blade Dancer` : le cri de la 355.8 les fait
@@ -1838,7 +1843,6 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
             'targeting_effect:optional:ready' => 2,
             'targeting_effect:optional:return' => 2,
             'targeting_effect:optional:sequence' => 1,
-            'unsupported_effect:optional:banish' => 2,
             // **−2 le 2026-09-06 (task-83 T2)** : les deux destinations DÉRIVÉES que la task-73
             // avait nommées non écrites compilent — « *to here* » (359.3.f.1, la Location de la
             // source) et « *to base* » sur une cible AMIE (740.1.a) —, donc `Blitzcrank` et
@@ -1869,7 +1873,7 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         // le premier (task-78) faisait disparaître un nœud, celui-ci fait entrer des CARTES : le
         // « you may » NU compile, donc les cinq cartes dont il était le seul obstacle sortent du
         // compte. `unl-021-219` entre en jouable ; les quatre autres en exécutables.
-        self::assertSame(42, $counted, 'la somme est CLOSE : 46 après la task-87, 42 depuis que quatre « you may play » d\'un PERMANENT entrent (task-88)');
+        self::assertSame(41, $counted, 'la somme est CLOSE : 42 après la task-88, 41 depuis que le handler `banish` (427) fait tomber une des deux porteuses hors d\'un `optional` (task-94)');
     }
 
     /**

@@ -173,11 +173,12 @@ final class ExecutableEffectTest extends TestCase
     /** « Pas de handler » est une réponse normale que la couverture compte, pas une erreur. */
     public function test_an_unknown_effect_id_has_no_handler(): void
     {
-        // `banish` (427) est du dictionnaire fermé (41 entrées) et n'a pas de handler : c'est le
-        // cas que la couverture compte. Il a remplacé `return`, qui en a un depuis la task-53,
-        // lequel avait remplacé `kill`, qui en a un depuis la task-16 — un exemple choisi doit
-        // être remplacé quand il cesse d'être un exemple, et c'est la DEUXIÈME fois ici.
-        self::assertNull(ExecutableEffect::handlerFor('banish'));
+        // `gain_control` (188) est du dictionnaire fermé (41 entrées) et n'a pas de handler :
+        // c'est le cas que la couverture compte. Il a remplacé `banish`, qui en a un depuis la
+        // task-94, lequel avait remplacé `return` (task-53), lui-même successeur de `kill`
+        // (task-16) — un exemple choisi doit être remplacé quand il cesse d'être un exemple, et
+        // c'est la TROISIÈME fois ici.
+        self::assertNull(ExecutableEffect::handlerFor('gain_control'));
         self::assertNull(ExecutableEffect::handlerFor('not_an_effect_at_all'));
         self::assertSame(ExecutableEffect::Draw, ExecutableEffect::handlerFor('draw'));
     }

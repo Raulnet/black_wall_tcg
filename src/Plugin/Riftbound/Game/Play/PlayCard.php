@@ -2132,7 +2132,7 @@ final readonly class PlayCard
      * site* » du docblock d'origine est donc tenue par l'extraction plutôt que rompue par une
      * seconde écriture (`LeaveChain` `#un-seul-site`).
      */
-    private function leavesChain(Boardgame $game, ChainItem $item): CardInstance
+    private function leavesChain(Boardgame $game, ChainItem $item): ?CardInstance
     {
         return $this->leaveChain->perform($game, $item);
     }

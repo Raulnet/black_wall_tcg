@@ -8,6 +8,7 @@ use App\Plugin\Riftbound\Exception\TurnRuleViolationException;
 use App\Plugin\Riftbound\Game\Action\AddAbilities;
 use App\Plugin\Riftbound\Game\Action\AddAbility;
 use App\Plugin\Riftbound\Game\Action\Attach;
+use App\Plugin\Riftbound\Game\Action\Banish;
 use App\Plugin\Riftbound\Game\Action\Buff;
 use App\Plugin\Riftbound\Game\Action\Burn;
 use App\Plugin\Riftbound\Game\Action\BurnOut;
@@ -1176,6 +1177,8 @@ final class PlayCardTest extends TestCase
                 new PlayDestinations($this->playedCards()),
                 // 477.3.b (task-92) — la Might COURANTE d'une cible, lue sur les imprimés DÉCLARÉS.
                 new LayersResolver($this->playedCards()),
+                // 427 (task-94) — le Bannissement, la seizième Game Action.
+                new Banish(new ZoneTransfer()),
             ),
             // 359.3.d / 425.1.a.1 — le site unique de la sortie de Chain (`LeaveChain`).
             new LeaveChain(),

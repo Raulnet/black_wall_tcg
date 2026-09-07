@@ -1148,6 +1148,36 @@ enum GameEvent: string
      */
     case CombatEnded = 'combat_ended';
 
+    /**
+     * 427 — une carte est placée en Banishment, depuis n'importe quelle zone.
+     *
+     * ```
+     * 427.1.   Banishing is the action of placing a card from any other zone into Banishment.
+     * 427.2.a. Banish is not a subset of Kill.
+     * 427.2.b. Banish is not a subset of Discard.
+     * ```
+     *
+     * <a id="ni-mort-ni-defausse"></a>
+     * **Il ne double AUCUN des deux voisins**, et les deux lignes ci-dessus sont la raison :
+     * `permanent_killed` (428) et `card_discarded` (422) ne partent pas quand une carte est bannie,
+     * donc une écoutante de l'un des deux ne voit rien passer. C'est ce qui rend ce `case` nécessaire
+     * plutôt que commode — sans lui, les deux écoutantes du corpus (`ven-143-166`, `ven-191-166`)
+     * n'auraient aucun fait à entendre.
+     *
+     * <a id="un-cri-par-carte"></a>
+     * **UN cri par CARTE**, la forme du Kill et non celle du Burn
+     * ({@see \App\Plugin\Riftbound\Game\Action\Banish} `#un-cri-par-carte`) : la source est la
+     * carte bannie, et le siège est son **contrôleur** à l'instant du fait — la carte, elle, part au
+     * Bannissement de son **propriétaire** (108.6), deux lectures que la 189 distingue.
+     *
+     * **Un SEUL site crie** : {@see \App\Plugin\Riftbound\Game\Action\Banish::announce()}. La
+     * sortie de Chain d'un `[Flow]` (829.1.b.1) n'en est pas un — c'est un **remplacement** de
+     * destination au sein de la 359.3.d, pas la Game Action de la 427 ({@see \App\Plugin\Riftbound\Game\Action\LeaveChain}
+     * `#la-sortie`), et lui donner ce cri ferait entendre un bannissement là où le règlement n'en
+     * ordonne aucun.
+     */
+    case Banish = 'banish';
+
     /** Le numéro de règle qui fait arriver cet événement. */
     public function rule(): string
     {
@@ -1182,6 +1212,7 @@ enum GameEvent: string
             self::ShowdownStarted => '344',
             self::CombatOpened => '464.1',
             self::CombatEnded => '466.7',
+            self::Banish => '427',
         };
     }
 

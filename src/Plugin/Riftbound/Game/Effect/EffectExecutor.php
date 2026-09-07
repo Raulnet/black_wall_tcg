@@ -7,6 +7,7 @@ namespace App\Plugin\Riftbound\Game\Effect;
 use App\Plugin\Riftbound\Game\Action\AddAbilities;
 use App\Plugin\Riftbound\Game\Action\AddAbility;
 use App\Plugin\Riftbound\Game\Action\Attach;
+use App\Plugin\Riftbound\Game\Action\Banish;
 use App\Plugin\Riftbound\Game\Action\Buff;
 use App\Plugin\Riftbound\Game\Action\Burn;
 use App\Plugin\Riftbound\Game\Action\Channel;
@@ -194,6 +195,11 @@ final readonly class EffectExecutor
         // `UnitMight` — donc le `LayersResolver` — plutôt qu'un calcul local, sans quoi deux
         // définitions de « la Might de cette unité » cohabiteraient dans le même moteur.
         private UnitMight $might,
+        // 427 — le Bannissement (task-94). Le SEIZIÈME collaborateur, et une Game Action de plus
+        // au même titre que `Kill` : la 427.2.a et la 427.2.b interdisent de la faire passer par
+        // l'une des deux voisines, donc elle a son point de passage à elle
+        // ({@see Banish} `#pas-un-kill`).
+        private Banish $banish,
     ) {
     }
 
@@ -578,6 +584,9 @@ final readonly class EffectExecutor
             ExecutableEffect::DealDamage => $this->dealDamage($game, $step, $chosen),
             ExecutableEffect::Heal => $this->heal($game, $step, $chosen),
             ExecutableEffect::Kill => $this->kill($game, $step, $chosen, $sourceInstanceId),
+            // 427.4.a — « *only … when Game Effects direct them to do so* » : ce bras EST la seule
+            // direction que ce moteur connaisse.
+            ExecutableEffect::Banish => $this->banish($game, $step, $chosen, $sourceInstanceId),
             ExecutableEffect::Buff => $this->buff($game, $seatIndex, $step, $chosen),
             ExecutableEffect::Attach => $this->attach($game, $seatIndex, $step, $chosen, $sourceInstanceId),
             ExecutableEffect::Empower => $this->empower($game, $seatIndex, $step, $chosen, $sourceInstanceId),
@@ -916,6 +925,31 @@ final readonly class EffectExecutor
 
         if ($card !== null) {
             $this->kill->byInstruction($game, $card);
+        }
+    }
+
+    /**
+     * <a id="bannir"></a>
+     * **427 — la carte désignée part au Bannissement**, et le jumeau de `kill()` à UN mot près.
+     *
+     * Ce mot est le filtre : `actedUpon()` n'accepte qu'un objet **du Board** (359.3.e.5), ce qui
+     * est juste pour un Kill (428.2.a) et faux pour un Banish — la 427.1 écrit « *from any other
+     * zone* », et « *Banish this* » vise une carte qui est sur la **Chain**. La résolution passe
+     * donc par `cardToPlay()`, l'autre lecteur de ce dossier qui cherche **hors** du Board, plutôt
+     * que par une troisième lecture (`#la-carte-a-jouer`).
+     *
+     * **Le `null` est un aveu** : la carte a quitté le jeu entre le choix (355.5) et ce rang, ce que
+     * la 359.3.e.6 fait ignorer.
+     */
+    private function banish(Boardgame $game, EffectStep $step, ?string $chosen, ?string $sourceInstanceId): void
+    {
+        $instanceId = $step->onSource
+            ? $sourceInstanceId
+            : ($step->targetInstanceId ?? $chosen);
+        $card = $instanceId === null ? null : $game->findCard($instanceId);
+
+        if ($card !== null) {
+            $this->banish->byInstruction($game, $card);
         }
     }
 

@@ -7,6 +7,7 @@ namespace App\Tests\Plugin\Riftbound\Game\Cleanup;
 use App\Plugin\Riftbound\Game\Action\AddAbilities;
 use App\Plugin\Riftbound\Game\Action\AddAbility;
 use App\Plugin\Riftbound\Game\Action\Attach;
+use App\Plugin\Riftbound\Game\Action\Banish;
 use App\Plugin\Riftbound\Game\Action\Buff;
 use App\Plugin\Riftbound\Game\Action\Burn;
 use App\Plugin\Riftbound\Game\Action\BurnOut;
@@ -633,6 +634,8 @@ final class CleanupTimingTest extends TestCase
                 new PlayDestinations(new DeclaredCharacteristics()),
                 // 477.3.b (task-92) — la Might COURANTE d'une cible, au moment d'appliquer.
                 new LayersResolver(new DeclaredCharacteristics(['doomed' => 1])),
+                // 427 (task-94) — le Bannissement, la seizième Game Action.
+                new Banish(new ZoneTransfer()),
             ),
             // 359.3.d / 425.1.a.1 — le site unique de la sortie de Chain (`LeaveChain`).
             new LeaveChain(),

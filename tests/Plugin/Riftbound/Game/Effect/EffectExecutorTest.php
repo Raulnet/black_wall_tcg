@@ -6,6 +6,7 @@ namespace App\Tests\Plugin\Riftbound\Game\Effect;
 
 use App\Plugin\Riftbound\Game\Action\AddAbilities;
 use App\Plugin\Riftbound\Game\Action\Attach;
+use App\Plugin\Riftbound\Game\Action\Banish;
 use App\Plugin\Riftbound\Game\Action\Buff;
 use App\Plugin\Riftbound\Game\Action\Burn;
 use App\Plugin\Riftbound\Game\Action\BurnOut;
@@ -571,6 +572,81 @@ final class EffectExecutorTest extends TestCase
 
         self::assertSame(0, $game->player(1)->trash->count());
         self::assertSame([], $game->drainEvents(), 'rien n’est mort, donc rien n’est annoncé');
+    }
+
+    /**
+     * **427.1 / 427.2 — le Banish emmène la carte au Bannissement de son PROPRIÉTAIRE**, et ce
+     * n'est ni un Kill ni une défausse.
+     *
+     * ```
+     * 427.2.a. Banish is not a subset of Kill.
+     * 427.2.b. Banish is not a subset of Discard.
+     * ```
+     *
+     * Les deux assertions négatives sont le **cœur** du test et non de la prudence : la carte ne
+     * passe pas par le Trash, donc un « *when a card arrives in your trash* » (`Endless Riches`)
+     * ne voit rien, et aucun `permanent_killed` n'est crié, donc **aucun Deathknell ne part**. Un
+     * `Kill` détourné vers `ZoneId::Banishment` aurait fait les deux fautes sans qu'un seul
+     * assert positif ne bouge.
+     */
+    public function test_a_banish_instruction_puts_the_card_in_its_owners_banishment(): void
+    {
+        $game = $this->board();
+        $victim = $this->onBoard($game, 1);
+
+        $this->executor()->execute($game, 0, new CompiledEffect([
+            new EffectStep(ExecutableEffect::Banish, targetInstanceId: $victim->instanceId),
+        ]));
+
+        self::assertFalse($game->player(1)->base->contains($victim->instanceId), 'rule 427.2');
+        self::assertTrue($game->player(1)->banishment->contains($victim->instanceId), 'rule 427.1 / 108.6');
+        self::assertFalse($game->player(1)->trash->contains($victim->instanceId), 'rule 427.2.a/b');
+        self::assertSame(ZoneId::Banishment, $victim->zone());
+
+        $events = $game->drainEvents();
+
+        self::assertCount(1, $events);
+        self::assertSame(GameEvent::Banish, $events[0]->event, 'rule 427 — et surtout PAS permanent_killed');
+        self::assertSame($victim->instanceId, $events[0]->sourceInstanceId);
+        self::assertSame(1, $events[0]->seatIndex, 'le contrôleur de la carte bannie');
+    }
+
+    /**
+     * **427.1 — « *from ANY other zone* »** : ce que le Kill borne au Board, le Banish ne borne pas.
+     *
+     * L'unique écart de forme entre les deux Game Actions, et il a un occupant : « *Banish this* »
+     * (`Arcane Shift`, sfd-200-221) vise une carte qui est sur la **Chain** au moment du pas. Le
+     * test la met dans une zone hors Board — la main — parce que c'est la même question et qu'elle
+     * s'écrit sans monter d'item.
+     */
+    public function test_a_banish_reaches_a_card_that_is_not_on_the_board(): void
+    {
+        $game = $this->board();
+        $card = new CardInstance('p1:hidden:0', 'card-x', 1, 1, ZoneId::Hand);
+        $game->player(1)->hand->add($card);
+
+        $this->executor()->execute($game, 0, new CompiledEffect([
+            new EffectStep(ExecutableEffect::Banish, targetInstanceId: $card->instanceId),
+        ]));
+
+        self::assertFalse($game->player(1)->hand->contains($card->instanceId), 'rule 427.1');
+        self::assertTrue($game->player(1)->banishment->contains($card->instanceId), 'rule 427.2');
+    }
+
+    /**
+     * **359.3.e.6 — une carte introuvable est ignorée**, le jumeau exact du Kill sur une cible
+     * partie.
+     */
+    public function test_a_banish_on_a_card_that_left_the_game_is_ignored(): void
+    {
+        $game = $this->board();
+
+        $this->executor()->execute($game, 0, new CompiledEffect([
+            new EffectStep(ExecutableEffect::Banish, targetInstanceId: 'p1:gone:0'),
+        ]));
+
+        self::assertSame(0, $game->player(1)->banishment->count());
+        self::assertSame([], $game->drainEvents(), 'rien n\'est parti, donc rien n\'est annoncé');
     }
 
     /**
@@ -1221,6 +1297,8 @@ final class EffectExecutorTest extends TestCase
             // 477.3.b (task-92) — la Might COURANTE d'une cible, au moment d'appliquer
             // (`EffectExecutor` `#snapshot`). Sans corpus ici, donc DÉCLARÉE.
             new LayersResolver($might ?? new DeclaredCharacteristics()),
+            // 427 (task-94) — le Bannissement, la seizième Game Action.
+            new Banish(new ZoneTransfer()),
         );
     }
 
