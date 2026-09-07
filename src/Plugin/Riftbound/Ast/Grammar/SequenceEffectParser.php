@@ -250,6 +250,13 @@ final class SequenceEffectParser
                 continue;
             }
 
+            $chooseFromRevealed = $this->tryParseChooseFromRevealedZone($sentence, $steps);
+            if ($chooseFromRevealed !== null) {
+                $steps = [...$steps, ...$chooseFromRevealed];
+                $i++;
+                continue;
+            }
+
             if ($this->isChoose($sentence)) {
                 $bindingId = 'binding_' . $this->nextBindingId++;
                 $targetWords = $this->canonicalWords(array_slice($sentence, 1));
@@ -1877,6 +1884,128 @@ final class SequenceEffectParser
             'a clause qualifying the object a Choose designates (355.5) is consumed without being represented, so the artifact admits more objects than the card does',
             implode(' ', $residue),
         );
+    }
+
+    /**
+     * "Choose a card FROM IT, AND they discard that card." - the zone ellipsis of
+     * {@see parseChooseFromSiblingZone()} carried across a SENTENCE boundary.
+     *
+     * `Decree of Strength` writes the reveal and the choice in one sentence, so the sibling
+     * conjunct holds the zone "it" names; `Mindsplitter` (ogn-192-298) and `Sabotage`
+     * (ogn-156-298) write them in two, and there is no sibling to read. The zone is therefore
+     * taken from the last `reveal` this sequence already built - the only step in the corpus
+     * that names a zone whose cards a later Choose picks from (424.3.a, "*When instructed to
+     * reveal their hand, that player reveals the cards currently in their hand*").
+     *
+     * What this repairs is a SILENT loss on both cards, and the two halves failed differently:
+     * `Sabotage`'s "a non-unit card from it and recycle that card" made the target parse return
+     * null altogether, so the Choose fell back to an EMPTY filter - "non-unit" gone with no
+     * trace at all - and `priceChooseObjectResidue` returned early on a null match, so the
+     * journal did not even price it. `Mindsplitter`'s parsed "a card" and priced the rest as
+     * `unrecordedRestriction`. In both, the instruction that says what happens to the chosen
+     * card ("*and they discard that card*", "*and recycle that card*") was dropped whole.
+     *
+     * The trailing clause is read by {@see parseCoordinatedClause()}, the same method the
+     * within-sentence split uses, so "*they* discard" keeps its subject and "recycle" keeps its
+     * absence of one (411.1 - the controller acts when nobody else is named). The pronoun "that
+     * card" stays dangling here and is answered by the sequence-wide antecedent pass, exactly as
+     * it is on `Decree of Strength`.
+     *
+     * Deliberately narrow: it fires only on a Choose whose object phrase ENDS in "from it", only
+     * when a reveal earlier in the same sequence named a zone, and only when the trailing clause
+     * parses to an action. Any of the three missing leaves the sentence to the branch below.
+     *
+     * @param list<LexicalToken>         $sentence
+     * @param list<array<string, mixed>> $steps    what the sequence has built so far
+     *
+     * @return list<array<string, mixed>>|null
+     */
+    private function tryParseChooseFromRevealedZone(array $sentence, array $steps): ?array
+    {
+        if (!$this->isChoose($sentence)) {
+            return null;
+        }
+
+        $words = array_values(array_filter(
+            $sentence,
+            static fn (LexicalToken $t): bool => $t->type !== LexicalTokenType::Punctuation,
+        ));
+        $canon = $this->canonicalWords($sentence);
+
+        $andIndex = array_search('and', $canon, true);
+        if (!is_int($andIndex)) {
+            return null;
+        }
+
+        $left = array_slice($canon, 1, $andIndex - 1);
+        if (array_slice($left, -2) !== ['from', 'it']) {
+            return null;
+        }
+
+        $zone = $this->lastRevealedZone($steps);
+        if ($zone === null) {
+            return null;
+        }
+
+        $subject = null;
+        $action = $this->parseCoordinatedClause(array_slice($words, $andIndex + 1), $subject);
+        if (($action['kind'] ?? null) !== 'action') {
+            return null;
+        }
+
+        $phrase = array_slice($left, 0, count($left) - 2);
+        $match = $this->targetParser->parse($phrase);
+        $target = $match['target'] ?? [
+            'bindingId' => null,
+            'determiner' => 'a',
+            'quantity' => null,
+            'filter' => (object) [],
+            'zone' => null,
+        ];
+        $target['bindingId'] = 'binding_' . $this->nextBindingId++;
+        $target['zone'] = $zone;
+
+        // "a NON-UNIT card" (`Sabotage`) - the phrase is not fully read, and no field of
+        // `SelectorFilterNode` can say it: `lacksTags` and `lacksNamedConditions` negate a tag and
+        // a predicate, `excludes` names an OBJECT (ReferenceNode), and `cardTypeIds` has no
+        // negated twin. Building the Choose without the qualifier would admit a unit card where
+        // the card refuses one - MORE than the card, the unsafe direction. So the residue is
+        // avowed exactly as `priceChooseObjectResidue()` avows its own, and the engine refuses the
+        // card by name (`choose:unrecorded_restriction`) instead of guessing. What would close it
+        // is a `lacksCardTypeIds`, i.e. a schema version - not a branch here.
+        $residue = $match === null ? $phrase : array_slice($phrase, $match['consumed']);
+        if ($residue !== []) {
+            $target['unrecordedRestriction'] = true;
+            $this->discardJournal?->record(
+                'SequenceEffectParser::chooseObjectQualifier',
+                'a clause qualifying the object a Choose designates (355.5) is consumed without being represented, so the artifact admits more objects than the card does',
+                implode(' ', $residue),
+            );
+        }
+
+        return [['kind' => 'choose', 'target' => $target], $action];
+    }
+
+    /**
+     * The zone the last `reveal` of this sequence read from, if it named one.
+     *
+     * @param list<array<string, mixed>> $steps
+     *
+     * @return array<string, mixed>|null
+     */
+    private function lastRevealedZone(array $steps): ?array
+    {
+        for ($k = count($steps) - 1; $k >= 0; $k--) {
+            $step = $steps[$k];
+            if (($step['kind'] ?? null) === 'action'
+                && ($step['effectId'] ?? null) === 'reveal'
+                && is_array($step['fromZone'] ?? null)
+            ) {
+                return $step['fromZone'];
+            }
+        }
+
+        return null;
     }
 
     /**

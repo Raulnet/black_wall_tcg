@@ -648,6 +648,65 @@ final class SemanticCompletenessTest extends TestCase
     }
 
     /**
+     * `Mindsplitter` — "They reveal their hand. CHOOSE A CARD FROM IT, AND THEY DISCARD THAT
+     * CARD."
+     *
+     * The zone ellipsis of the test above, carried across a SENTENCE boundary: "it" is the hand
+     * the previous sentence revealed, so no parser seeing only this sentence can name it. The
+     * whole trailing instruction — what happens to the chosen card — was dropped, and the choice
+     * itself was avowed as carrying an unrecorded restriction that was in fact the zone.
+     */
+    public function test_a_choose_reads_the_zone_a_previous_sentence_revealed(): void
+    {
+        $abilities = $this->assemble('ogn-192-298')['abilities'];
+        $choose = $this->collect($abilities, static fn (array $n): bool => ($n['kind'] ?? null) === 'choose');
+        $discard = $this->collect($abilities, static fn (array $n): bool => ($n['effectId'] ?? null) === 'discard')[0];
+
+        self::assertCount(2, $choose);
+        self::assertSame('hand', $choose[1]['target']['zone']['zoneId'] ?? null);
+        // 424.3.a — the hand is the CHOSEN player's, not the controller's.
+        self::assertSame(
+            $choose[0]['target']['bindingId'],
+            $choose[1]['target']['zone']['owner']['targetBindingId'] ?? null,
+        );
+        self::assertArrayNotHasKey('unrecordedRestriction', $choose[1]['target']);
+        // 411.1 — "THEY discard", so the chosen player performs it.
+        self::assertSame(
+            $choose[0]['target']['bindingId'],
+            $discard['source']['targetBindingId'] ?? null,
+        );
+        self::assertSame(
+            $choose[1]['target']['bindingId'],
+            $discard['target']['reference']['targetBindingId'] ?? null,
+        );
+    }
+
+    /**
+     * `Sabotage` — "Choose A NON-UNIT CARD from it, and recycle that card."
+     *
+     * The instruction is recovered like `Mindsplitter`'s, and "non-unit" is **avowed** rather
+     * than dropped: no field of `SelectorFilterNode` negates a card type, so an artifact without
+     * the qualifier would admit a unit card the card refuses. The avowal is what makes the engine
+     * refuse it by name instead of guessing.
+     */
+    public function test_a_card_type_the_filter_cannot_negate_stays_an_avowal(): void
+    {
+        $abilities = $this->assemble('ogn-156-298')['abilities'];
+        $choose = $this->collect($abilities, static fn (array $n): bool => ($n['kind'] ?? null) === 'choose');
+        $recycle = $this->collect($abilities, static fn (array $n): bool => ($n['effectId'] ?? null) === 'recycle')[0];
+
+        self::assertCount(2, $choose);
+        self::assertSame('hand', $choose[1]['target']['zone']['zoneId'] ?? null);
+        self::assertTrue($choose[1]['target']['unrecordedRestriction'] ?? null);
+        // 411.1 — nobody else is named, so the controller recycles.
+        self::assertNull($recycle['source'] ?? null);
+        self::assertSame(
+            $choose[1]['target']['bindingId'],
+            $recycle['target']['reference']['targetBindingId'] ?? null,
+        );
+    }
+
+    /**
      * `Zhonya's Hourglass` — "The next time A FRIENDLY UNIT would die, kill this instead.
      * Recall THAT UNIT exhausted."
      *
