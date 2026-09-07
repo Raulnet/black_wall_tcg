@@ -416,8 +416,15 @@ final readonly class RiftboundTargetChoice
      * Elle recompile la carte avec le rang figé et retombe sur la boucle ordinaire : c'est le même
      * lecteur et le même `legalFor()`, donc l'offre et l'énumération ne peuvent pas diverger
      * (`#jamais-deux-listes` appliqué à un mode).
+     *
+     * <a id="deux-appelants"></a>
+     * **Elle est PUBLIQUE depuis la task-96, et le second appelant est l'offre de MODES.**
+     * `satisfiable()` demande « *au moins une* branche est-elle jouable ? » pour autoriser
+     * l'annonce ; {@see RiftboundModeChoice} `#un-mode-injouable-nest-pas-offert` demande
+     * « *laquelle* ? » pour n'offrir que celles-là. Deux questions, un seul lecteur — les écrire
+     * séparément aurait fait offrir un mode que l'annonce n'avait pas fondé.
      */
-    private function satisfiableWithMode(
+    public function satisfiableWithMode(
         Boardgame $board,
         int $seatIndex,
         string $cardId,

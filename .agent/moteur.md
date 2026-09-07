@@ -323,6 +323,53 @@ lecteur **unique** — l'arrêt, l'énumérateur et la garde d'exécution le con
 L'exécution passe par le **même** `byInstruction()` que la Base, donc Contested (450), le Showdown
 (451), le Combat (452) et le cri de la 453 sont gratuits.
 
+<a id="la-destination-dun-token"></a>
+**LA 439.2.b.1 EST LE TROISIÈME APPELANT DU MÊME ARRÊT** (task-96) — après le Move de la 449.1 et
+la carte que la 419.3 fait jouer —, et la règle renvoie elle-même à la liste du Play : « *Permanents
+will be Created at any location on the Board that they can be played to* », c'est-à-dire la 355.2.a.
+`PlayDestinations::forToken()` la sert donc par le **même** énumérateur que la 88, sans une seconde
+liste. **Aucun schéma ne monte** : l'arrêt existe depuis la 1.34, `SuspensionStage::Location` est
+réemployé tel quel, et l'identifiant reste `location:{rang}:{id}`.
+
+**La 439.2.c est ce qui l'autorise** — « *specified implicitly by the Game Action being performed* »,
+avec pour exemple le texte même des cartes du corpus (« *Play a 1 [M] Recruit token* ») : la liste
+vient du Play sans que le token traverse la Chain. Ce n'en reste pas moins un **Create** (439) et
+non un Play — aucun coût, aucune fenêtre, aucun Chain Item.
+
+**Ce que « *here* » fait est une LECTURE et jamais une question** (359.3.f.1, 6 nœuds) : la Location
+de la source, relue à l'exécution comme celle d'un Move « *to here* ». Une source qui n'est à aucun
+Battlefield fait **ignorer** l'instruction (359.3.e.6) plutôt que poser à la Base — « la Base » sans
+dire de qui n'est pas ce que la carte a écrit.
+
+**LA 355.10.d.2 A ICI SON PREMIER OCCUPANT HORS GEAR** : un contrôleur sans Battlefield contrôlé n'a
+que sa Base, donc les quatre tokens de `Recruit the Vanguard` sont posés **sans question** — ce qui
+distingue ce geste d'un Move, dont la question a toujours deux réponses en Duel. Et **N tokens sont
+N questions** : un `repeat` est déroulé en N pas à la compilation (`#executer-n-fois`), donc « *You
+may play them to different locations* » est gratuit.
+
+**Contested est appliqué par la 190.3.a et non par la 190.3.a.1** : la sous-règle ne parle que
+d'unités « *moving to or being played to* », or la 185.2.a distingue « created » de « played » ; la
+règle mère écrit « *or otherwise becomes present there* », ce qui est exactement ce qu'un token fait.
+
+**Ce qui reste refusé porte son nom** : `create_token:destination:battlefield:{role}` (un lieu que
+le nœud dérive au lieu de le nommer « here ») et `:battlefield:non_unit` (359.2.d, zéro occupant).
+Somme close des 14, entrantes carte par carte et remesures CPU :
+[task-96](../docs/tasks/task-96-la-destination-dun-token.md#mesures).
+
+<a id="un-mode-injouable-nest-pas-offert"></a>
+**UN MODE DONT LA 355.8 NE SATISFAIT AUCUNE CIBLE N'EST PAS OFFERT** (355.3, task-96), et c'est le
+défaut de la `#la-402-3-avait-un-trou` une couche plus bas : `satisfiable()` autorise l'annonce dès
+qu'**une** branche est jouable — la 355.3 fait choisir le mode APRÈS —, donc l'offre de modes doit
+ne porter que ces branches-là. Sans ça, `first_mode` prenait la première, l'item restait Pending
+sans qu'aucune cible soit demandée, et le paiement **levait**.
+
+**Le lecteur est UNIQUE** : `RiftboundTargetChoice::satisfiableWithMode()` répond à l'annonce
+(« au moins une ? ») et à l'offre (« lesquelles ? »). Quand il n'en reste **qu'une**, la 355.10.d.2
+la pose sans demander (`RiftboundModeChoice::resolveObviousMode()`), et zéro mode jouable **lève** —
+l'annonce l'aurait interdit. **Une capacité modale n'est pas filtrée** (`satisfiableAbility()` n'a
+pas de variante par branche) : zéro occupant, aucun `choice` d'artefact ne compile à la racine d'une
+capacité.
+
 <a id="le-retrait-rend-la-parole"></a>
 **UNE CAPACITÉ DÉCLENCHÉE RETIRÉE REND LA PAROLE** (383.3.a.2 + 340.2 + 346.1). Vider la Chain
 retire Priority à tout le monde ; les deux sorties par RÉSOLUTION repassent par
@@ -786,12 +833,6 @@ plateau) et `repeat:times:until` (une boucle à condition) côté grammaire ;
   pour une carte jouée). Le lecteur de **montant** écrit sur la carte existe depuis la task-82
   (`#executer-n-fois`) ; ce qui reste est la **conséquence** — « *If you do, draw 1* » (356.4.f.1)
   ajoute une instruction que rien ne pose, là où un `[Repeat]` répète ce que la carte fait déjà ;
-- **une destination de token que la règle laisse CHOISIR** (439.2.b.1, `create_token:destination:
-  choice`, **8 cartes**). L'arrêt `Location` de la 449.1 ne s'y prête pas : il dérive ses cases d'un
-  **objet du Board** (`destinationsForStep()`) et son geste est un Move, or un token n'existe pas
-  encore et la règle énumère « *any location … they can be played to* ». Il faudrait un second
-  énumérateur et un second geste — et forcer la Base offrirait **moins** que la carte, qui dit
-  « *to your base or to battlefields you control* » ;
 - **359.2.a/359.2.b** — « les passives deviennent actives, le texte s'exécute de haut en bas » :
   vraies par vacuité côté permanents, aucune unité jouable n'ayant de texte à exécuter. La 359.3.d,
   son équivalent pour les sorts, est écrite.

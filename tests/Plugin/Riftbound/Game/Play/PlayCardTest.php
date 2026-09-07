@@ -37,6 +37,7 @@ use App\Plugin\Riftbound\Game\Cleanup\Cleanup;
 use App\Plugin\Riftbound\Game\Combat\Showdown;
 use App\Plugin\Riftbound\Game\Delayed\NoDelayedAbilities;
 use App\Plugin\Riftbound\Game\Effect\CompiledEffect;
+use App\Plugin\Riftbound\Game\Effect\CreatedToken;
 use App\Plugin\Riftbound\Game\Effect\EffectExecutor;
 use App\Plugin\Riftbound\Game\Effect\EffectStep;
 use App\Plugin\Riftbound\Game\Effect\ExecutableEffect;
@@ -1085,6 +1086,135 @@ final class PlayCardTest extends TestCase
             '355.2.a — elle entre à la case nommée',
         );
         self::assertSame(0, $game->player(0)->trash->count());
+    }
+
+    /**
+     * <a id="un-token-ici"></a>
+     * **359.3.f.1 / 439.2.c — « *play a 1 [M] Recruit token **here*** » : la case de la SOURCE.**
+     *
+     * `Faithful Manufactor` (ogn-211-298) et les cinq autres nœuds `here` du corpus. Rien n'est
+     * demandé — c'est le ⚖️ n°1 (option A) : la carte a écrit où, donc la 355.10.d.2 n'a même pas à
+     * se poser, et l'exécution relit la Location de la source **au moment du pas** (`EffectExecutor`
+     * `#ici-est-la-case`).
+     */
+    public function test_a_token_created_here_lands_at_the_source_location(): void
+    {
+        $game = $this->boardWithAGarrison();
+        // La source de la capacité EST l'unité en garnison : « here » n'a de référent que là.
+        $item = new ChainItem('p0:garrison:0', 0, ChainItemKind::Ability, sourceAbilityIndex: 0);
+        $item->finalize();
+        $game->pushChainItem($item);
+
+        $effect = new CompiledEffect([$this->createTokenStep(fromSource: true)]);
+
+        $this->playCard()->resolveTopItem($game, $effect, []);
+
+        self::assertNull($game->suspendedResolution(), '359.3.f.1 — aucune question');
+        self::assertSame(2, $game->battlefieldAt(0)->units->count(), '439.2.c — la garnison plus le token');
+        self::assertSame(3, $game->player(0)->base->count(), 'les trois runes seules : rien à la Base');
+    }
+
+    /**
+     * **359.3.e.6 — une source qui n'est à aucun Battlefield fait IGNORER l'instruction.**
+     *
+     * L'autre moitié du ⚖️ n°1, et la seule lecture sûre : `PlayLocation` ne sait nommer que « la
+     * Base » sans dire DE QUI (355.2.a), donc y poser d'office appliquerait PLUS que la carte. Une
+     * source morte entre le déclenchement et la résolution (808.1.d) y tombe pareil.
+     */
+    public function test_a_token_created_here_by_a_source_off_the_board_is_ignored(): void
+    {
+        $game = $this->boardWithAGarrison();
+        // `p0:spell:0` n'est à aucune Location du Board — la 446.1 n'a rien à lire.
+        $this->pushResolvingAbility($game);
+
+        $effect = new CompiledEffect([
+            $this->createTokenStep(fromSource: true),
+            new EffectStep(ExecutableEffect::Draw, 1),
+        ]);
+        $this->stockDeck($game, 2);
+
+        $this->playCard()->resolveTopItem($game, $effect, []);
+
+        self::assertSame(1, $game->battlefieldAt(0)->units->count(), 'la garnison seule');
+        self::assertSame(3, $game->player(0)->base->count(), 'les trois runes, et rien de plus');
+        self::assertSame(2, $game->player(0)->hand->count(), '359.3.e.6 — la suite s’exécute');
+    }
+
+    /**
+     * **355.10.d.2 — une seule case ne se demande PAS**, et c'est ici qu'elle a son occupant.
+     *
+     * Un contrôleur sans Battlefield contrôlé n'a que sa Base (355.2.a), donc les quatre tokens de
+     * `Recruit the Vanguard` (ogs-015-024) sont posés sans qu'aucune question ne s'ouvre. C'est ce
+     * qui distingue ce geste d'un Move, dont la question a toujours deux réponses en Duel.
+     */
+    public function test_four_tokens_with_no_controlled_battlefield_land_at_base_without_a_question(): void
+    {
+        $game = $this->boardWithAGarrison();
+        $this->pushResolvingAbility($game);
+
+        // 135.2.b — un `repeat` de quatre est QUATRE instructions (task-82), donc quatre pas.
+        $effect = new CompiledEffect(array_fill(0, 4, $this->createTokenStep(fromSource: false)));
+
+        $this->playCard()->resolveTopItem($game, $effect, []);
+
+        self::assertNull($game->suspendedResolution(), '355.10.d.2 — rien à demander');
+        self::assertSame(7, $game->player(0)->base->count(), 'trois runes plus quatre Recruit');
+        self::assertTrue($game->chainIsEmpty(), '340.1 — la résolution est allée au bout');
+    }
+
+    /**
+     * **439.2.b.1 / ⚖️ n°3 — N tokens sont N QUESTIONS, une par pas déroulé.**
+     *
+     * « *You may play them to different locations* » (`Vanguard Armory`, sfd-168-221) est la lettre
+     * de la règle, et elle est **gratuite** : la task-82 déroule un `repeat` en N pas à la
+     * compilation, donc chacun repasse par l'arrêt avec son propre rang et sa propre réponse.
+     *
+     * Le témoin est que les deux réponses **ne sont pas la même case** — le premier token va au
+     * Battlefield, le second à la Base — ce qu'une question unique pour les deux n'aurait pas pu
+     * exprimer.
+     */
+    public function test_each_created_token_asks_for_its_own_location(): void
+    {
+        $game = $this->boardWithAGarrison();
+        $game->battlefieldAt(0)->setController(0);
+        $this->pushResolvingAbility($game);
+
+        $effect = new CompiledEffect(array_fill(0, 2, $this->createTokenStep(fromSource: false)));
+        $play = $this->playCard();
+
+        $play->resolveTopItem($game, $effect, []);
+
+        $suspended = $game->suspendedResolution();
+        self::assertNotNull($suspended, '439.2.b.1 — le plateau porte la question');
+        self::assertTrue($suspended->stage->asksForALocation());
+        self::assertSame(0, $suspended->stepIndex, 'le rang du PREMIER token');
+
+        $play->moveToLocation($game, 0, $effect, [], PlayLocation::battlefield(0));
+        self::assertSame(2, $game->battlefieldAt(0)->units->count(), 'la garnison plus le token');
+
+        $play->resumeResolution($game, $effect, []);
+
+        $second = $game->suspendedResolution();
+        self::assertNotNull($second, 'le SECOND token pose sa propre question');
+        self::assertSame(1, $second->stepIndex);
+
+        $play->moveToLocation($game, 0, $effect, [], PlayLocation::base());
+        self::assertSame(4, $game->player(0)->base->count(), 'trois runes plus un Recruit');
+
+        $play->resumeResolution($game, $effect, []);
+        self::assertNull($game->suspendedResolution(), 'plus rien à demander');
+        self::assertTrue($game->chainIsEmpty());
+    }
+
+    /** 439.3 — un Recruit 1 [M], la forme des huit nœuds à destination choisie du corpus. */
+    private function createTokenStep(bool $fromSource): EffectStep
+    {
+        return new EffectStep(
+            ExecutableEffect::CreateObject,
+            token: new CreatedToken('a-token', entersReady: false),
+            choosesLocation: !$fromSource,
+            derivesLocationFromSource: $fromSource,
+        );
     }
 
     /**

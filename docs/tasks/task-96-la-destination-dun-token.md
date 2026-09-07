@@ -120,3 +120,122 @@ Coverage avant/après, somme close 14, aucun schéma, Lux/Garen et Viktor/Ivern 
 - **un token créé sur la Chain** (439.2.b.2, un sort-token — zéro occupant) ;
 - **`create_token` avec `[Accelerate]` déclaré par un CPU** (Corina) — `.agent/plateau.md` ;
 - tout JS/CSS (`#nommer-une-case-en-resolution` : aucune porte navigateur pour une Location).
+
+---
+
+<a id="mesures"></a>
+## Mesures — livrée le 2026-09-07
+
+### Couverture des effets (`make effects-coverage`)
+
+| | jouables avec effet | exécutables sans effet | refusées | déclencheurs inertes |
+|---|---|---|---|---|
+| avant (`50a5d536`) | 64 | 360 | 756 | 4 |
+| après | **68** | **370** | **742** | 4 |
+
+**La somme est CLOSE : 14 cartes exactement**, celles que le relevé annonçait. Aucune n'a un second
+obstacle — ni la restriction d'usage d'`Ultrasoft Poro` (la 89 la lit), ni l'`[Accelerate]` de
+`Corina Veraza`, ni son `move_completed`. Les deux lignes de backlog ont disparu de
+`var/mechanics-backlog-riftbound.md` : `create_token:destination:choice` (8) et
+`create_token:destination:battlefield` (6).
+
+**Le compteur de déclencheurs inertes n'a pas bougé**, et c'est la quatrième fois : ouvrir une
+destination ne donne d'émetteur à aucun événement.
+
+### La liste jouable (`RiftboundPlayableCardsTest`)
+
+**8 entrantes dans les deux listes** — `ogn-094-298` (Sprite Call), `ogn-106-298` (Sprite Mother),
+`ogn-211-298` (Faithful Manufactor), `ogn-222-298` (Noxian Drummer), `ogs-015-024` (Recruit the
+Vanguard), `unl-033-219` (Frisky Hunter), `unl-048-219` (Trevor Snoozebottom), `unl-069-219` (Sprite
+Burst). **Aucune sortante.**
+
+Les **six** autres n'y entrent pas, et chacune pour un motif qui n'est pas le nôtre : `Herald of the
+Arcane` est une **Legend** (107.4.d, aucune main ne la tient), et `sfd-179-221` (Corina Veraza),
+`sfd-168-221` (Vanguard Armory), `unl-160-219` (Ultrasoft Poro) et `unl-044-219` (Flurry of Feathers)
+butent sur le **paiement** du balayage, qui n'a que des runes Mind (164.2.b). C'est l'écart que
+`#deux-listes` mesure : entrer dans la couverture n'est pas entrer dans la liste jouable.
+
+### La section 136 — le seul gain que la couverture ne voit pas
+
+`Eye of the Herald` (sfd-153-221) écrit « *play a 1 [M] Recruit token **here*** » dans son **Effect
+Text**, donc son `[Equip]` était fermé par la 136.2.b. Il est offert depuis. **18 des 30 cartes à
+section 136 restent non honorées**, mesuré — `EffectTextIsInactiveUnlessAttachedTest` prend
+désormais `Guardian Angel` (un Replacement de la 370) comme témoin du refus.
+
+<a id="cpu-96"></a>
+### Remesures CPU contre CPU — 30 parties, graines 1..30, `deck_plan` des deux côtés
+
+| Paire | Victoires avant | Victoires après | Pas avant | Pas après | `create_object` avant → après |
+|---|---|---|---|---|---|
+| `Lux Proving Grounds / Garen Proving Grounds` | 16-14 | **12-18** | 15 239 | **17 121** | 0 → **220** |
+| `Viktor Champion Deck / Best Of Ivern Rqutrecht` | 12-18 | **18-12** | 10 086 | **13 301** | 58 → **426** |
+
+**Les deux paires bougent, et le cadrage l'annonçait pour la première** : `Garen Proving Grounds`
+porte `Recruit the Vanguard` ×3, `Faithful Manufactor` ×3 et `Noxian Drummer` ×3, donc le siège 1
+pose des Recruit qu'il ne posait pas — 220 créations là où il n'y en avait aucune, et l'issue passe
+de 16-14 à 12-18. La seconde paire fait le chemin inverse (12-18 → 18-12) pour la même raison lue de
+l'autre côté : `Viktor Champion Deck` porte `Sprite Call` ×2 et `Noxian Drummer` ×3.
+
+**Demi-tours par graine, `Lux / Garen`** (le seul écart que la commande publie graine par graine) :
+
+```
+avant : 33,29,21,30,20,19,24,25,20,17,21,19,25,25,23,19,21,22,19,24,19,19,17,23,23,19,25,23,19,19
+après : 17,27,21,24,20,28,23,29,18,23,19,19,20,18,18,19,27,22,19,29,19,23,21,24,23,21,27,21,20,19
+```
+
+**Neuf graines sur trente sont identiques** (3, 5, 11, 12, 16, 19, 21, 24, 30) et les vingt et une
+autres divergent : une carte de plus jouée au tour N déplace tout ce qui suit. La moyenne ne bouge
+presque pas (22,1 → 21,9) là où le compte de pas monte de 12 % — le moteur fait **plus de choses par
+tour**, pas des parties plus longues.
+
+**Viktor / Ivern, demi-tours par graine** :
+
+```
+avant : 20,20,20,17,23,25,17,19,18,22,21,17,21,21,23,21,22,18,17,17,17,20,20,19,17,17,21,23,19,18
+après : 20,20,18,19,19,17,19,17,18,20,19,17,17,17,21,20,19,22,19,26,17,26,20,19,18,20,17,17,20,18
+```
+
+<a id="le-gel"></a>
+### ⚠️ CE QUE LA REMESURE A TROUVÉ — un mode injouable OFFERT, et une partie qui lève
+
+`Viktor / Ivern` graine 3 **ne se terminait pas** : « *Rule 444: seat 1 is a CPU seat and left a
+Pending Chain Item nothing can pay.* »
+
+`Flurry of Feathers` (unl-044-219) est **modale** — « *Counter a spell.* » ou « *Play four 1 [M]
+Bird unit tokens with [Deflect].* » — et sa seconde branche ne compilait pas avant cette tranche,
+donc la carte n'était jamais offerte. Elle l'est depuis, légitimement : `satisfiable()` autorise
+l'annonce dès qu'**une** branche est jouable (355.3 fait choisir le mode APRÈS l'annonce). Ce qui
+manquait est la lecture symétrique — **l'offre de MODES doit ne porter que ces branches-là**.
+`first_mode` prenait la première, « *Counter a spell* » sur une Chain vide n'a aucune cible (425),
+l'item restait Pending sans qu'aucune cible soit demandée, et le paiement levait.
+
+**C'est le défaut de la 402.3 une couche plus bas** (`RiftboundTargetChoice`
+`#la-402-3-a-un-producteur`), avec la même cause et la même conclusion : ni le ciblage ni le paiement
+n'avait tort, c'est l'**offre** qui n'aurait pas dû énumérer ce geste. Le défaut est **antérieur** à
+la task qui l'a atteint — aucune carte modale à branche ciblée ne compilait avant elle.
+
+Le correctif tient en deux lectures du **même** service :
+
+- `RiftboundTargetChoice::satisfiableWithMode()` devient publique et filtre l'offre
+  (`RiftboundModeChoice` `#un-mode-injouable-nest-pas-offert`) ;
+- quand il n'en reste **qu'une**, la 355.10.d.2 la pose sans demander
+  (`resolveObviousMode()`) — `ModeQuestion` refuse d'ailleurs un « choix » d'un seul mode.
+
+Zéro mode jouable **lève** : l'annonce l'aurait interdit. Une capacité modale n'est **pas** filtrée
+(`satisfiableAbility()` n'a pas de variante par branche) — **zéro occupant**, aucun `choice` du
+corpus ne compile à la racine d'une capacité. Le garde est
+`tests/Plugin/Riftbound/Service/GameSetup/RiftboundModeNeedsATargetTest.php`, écrit dans les deux
+sens comme son voisin de la 402.3.
+
+**Les deux paires ci-dessus sont mesurées APRÈS ce correctif**, et `Lux / Garen` est **identique
+graine par graine** avec et sans lui : aucune de ses deux listes ne porte de carte modale.
+
+### Tests, static, et ce qui n'a pas bougé
+
+`make test` : **2 914 tests, 55 013 assertions, OK** (2 904 avant). `make stan` : `No errors`.
+`make cs` : 0 fichier réécrit. `make test-suites-check` : OK.
+
+**Aucun schéma ne monte** — ni `Boardgame::SCHEMA_VERSION` (1.41), ni le CardAst (2.159) — et
+**aucun ADR n'est écrit** : les trois ⚖️ étaient tranchés d'avance, et le correctif de mode est un
+défaut réparé et non une décision. L'arrêt réemployé est celui de la 1.34 ; un pas qui attend une
+case est une instruction **recompilée**, jamais un état.

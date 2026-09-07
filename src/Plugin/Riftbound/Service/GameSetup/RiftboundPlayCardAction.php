@@ -672,6 +672,15 @@ final readonly class RiftboundPlayCardAction
         // `alternatives` qu'on lui a présentées.
         $offered = $playable->locations() === [] ? null : $location->id();
 
+        // 355.10.d.2 — **une question à réponse unique ne se pose pas**, et l'offre de modes en a
+        // une depuis la task-96 : un mode dont la 355.8 ne satisfait aucune cible n'est pas offert
+        // (`RiftboundModeChoice` `#un-mode-injouable-nest-pas-offert`), donc une carte à deux
+        // branches dont une seule est jouable n'a plus rien à demander. Les cibles de la branche
+        // retenue deviennent lisibles dans la foulée, comme après une réponse de mode.
+        if ($this->modes->resolveObviousMode($board)) {
+            $this->targets->resolveObviousChoices($board, $item, $budget);
+        }
+
         // **Étape 2, moitié modes (355.3)** — et elle vient AVANT celle des cibles, parce qu'un
         // mode décide quelles instructions existent (`RiftboundModeChoice` `#avant-la-cible`). Le
         // pas s'arrête ici sans qu'aucun arrêt ne soit posé : un item Pending attend déjà son

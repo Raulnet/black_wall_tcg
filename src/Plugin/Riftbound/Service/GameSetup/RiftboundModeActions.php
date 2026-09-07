@@ -49,7 +49,13 @@ final readonly class RiftboundModeActions
     /**
      * L'offre : une entrée par mode, dans l'ordre où la carte les imprime.
      *
-     * @param list<list<string>> $modes les identifiants d'instruction de chaque mode
+     * **Les rangs peuvent avoir des TROUS depuis la task-96** : un mode dont la 355.8 ne peut
+     * satisfaire aucune cible n'est pas offert ({@see RiftboundModeChoice}
+     * `#un-mode-injouable-nest-pas-offert`), donc le `rank` vient de la CLEF et jamais de la
+     * position — c'est le `rank` **imprimé** que `mode:{rang}:{rang}` désigne, et le renuméroter
+     * ferait jouer une branche que le joueur n'a pas demandée.
+     *
+     * @param array<int, list<string>> $modes les identifiants d'instruction de chaque mode
      *
      * @return list<array{id: string, type: string, rule: string, stepIndex: int, rank: int, steps: list<string>}>
      */

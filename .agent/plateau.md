@@ -259,6 +259,18 @@ graine** avant et après la task-73 — aucune des deux listes ne porte de `move
 choisie. `first_location` prendrait de toute façon la première case offerte, donc un parcours de
 navigateur ne verra jamais une destination *choisie* sans un plateau monté à la main.
 
+**⚠️ ET UN SIÈGE CPU Y MÈNE DEPUIS LA TASK-96, sur les DEUX paires de mesure** : la 439.2.b.1 fait
+NOMMER la case d'un token créé (`.agent/moteur.md#la-destination-dun-token`), et c'est la même
+attente sous la même forme — `location:{stepIndex}:{id}`, un troisième énumérateur derrière le même
+arrêt. `create_object` est résolu **220 fois** sur `Lux Proving Grounds / Garen Proving Grounds` et
+**426 fois** sur `Viktor Champion Deck / Best Of Ivern Rqutrecht`, donc la question n'est plus
+théorique — elle est simplement répondue par `first_location`, qui prend la Base.
+
+Ce que ça change pour la spécification : la porte navigateur n'a toujours **aucune ligne**, mais le
+plateau pré-monté n'est plus nécessaire pour la voir arriver. Ce qui reste vrai est la troisième
+question ci-dessus — une case n'a pas de nom sur la Base (141.1) — et une quatrième s'y ajoute : le
+geste ne désigne **aucune carte**, puisque l'objet n'existe pas encore au moment où l'on demande.
+
 <a id="ce-quune-revelation-montre"></a>
 **CE QU'UNE RÉVÉLATION MONTRE N'EST SERVI NULLE PART** (task-72 T2, **zéro ligne de JS écrite**).
 Le handler `reveal` (424) présente les N cartes du dessus du Main Deck « *to all players* » et la

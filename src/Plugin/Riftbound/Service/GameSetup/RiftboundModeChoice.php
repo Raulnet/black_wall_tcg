@@ -46,6 +46,12 @@ final readonly class RiftboundModeChoice
     public function __construct(
         private RiftboundEffectCompiler $effects,
         private RiftboundModeActions $actions,
+        // 355.8 — ce qu'une BRANCHE demande comme cibles, lu par le même service que l'annonce
+        // (`#un-mode-injouable-nest-pas-offert`).
+        private RiftboundTargetChoice $targets,
+        // 809.1.c — le budget de l'item DÉJÀ posé, celui que l'offre de cibles consulte : un mode
+        // dont la cible unique est taxée au-delà du pool n'est pas jouable non plus.
+        private RiftboundPlayableCards $playables,
     ) {
     }
 
@@ -71,8 +77,122 @@ final readonly class RiftboundModeChoice
         return [
             'item' => $item,
             'stepIndex' => $question->stepIndex,
-            'actions' => $this->actions->forModes($question->stepIndex, $question->modes),
+            'actions' => $this->actions->forModes(
+                $question->stepIndex,
+                $this->playableModes($board, $item, $question),
+            ),
         ];
+    }
+
+    /**
+     * <a id="un-mode-injouable-nest-pas-offert"></a>
+     * **355.3 + 355.8 — un mode dont les choix ne peuvent PAS être faits n'est pas offert.**
+     *
+     * ```
+     * 355.3.  If the card being played has modes, make the appropriate choices.
+     * 355.8.  Valid choices must be made for all targets.
+     * 402.3.  If legal options are not available for an Activated Ability, it is not legal to
+     *         activate it.
+     * ```
+     *
+     * <a id="le-meme-defaut-une-quatrieme-fois"></a>
+     * ## C'est le défaut de la 402.3, une couche plus bas — et il gelait une partie
+     *
+     * `RiftboundTargetChoice` `#la-402-3-a-un-producteur` raconte le même accident au grain de
+     * l'**activation** : une offre qui énumère un geste sans cible légale pose un item que plus
+     * rien ne peut faire avancer. Ici c'est le grain du **mode**, et l'annonce n'y suffisait pas :
+     * `satisfiable()` autorise la pose dès qu'**une** branche est jouable (`#par-mode`), donc
+     * `Flurry of Feathers` (unl-044-219) — « *Counter a spell* » ou « *Play four Bird tokens* » —
+     * était légitimement offerte sur une Chain vide, et `first_mode` prenait la première branche,
+     * dont la 355.8 ne peut satisfaire aucune cible. L'item restait Pending, aucune cible n'était
+     * demandée, et le paiement levait faute d'avoir quoi que ce soit à payer.
+     *
+     * **Mesuré** : `Viktor Champion Deck` / `Best Of Ivern Rqutrecht`, graine 3. Le défaut est
+     * ANTÉRIEUR à la task qui l'a atteint — aucune carte modale à branche ciblée ne compilait avant
+     * que la 96 n'ouvre la destination d'un token.
+     *
+     * **La liste ne peut pas être vide**, et le contrôle le dit bruyamment : l'annonce a déjà exigé
+     * qu'une branche soit satisfaisable (355.8), et rien ne résout pendant qu'un item est Pending
+     * (310.2, un Closed State), donc zéro mode jouable serait un désaccord entre deux lectures d'un
+     * même fait — la stance de `#jamais-deux-listes`.
+     *
+     * <a id="un-mode-de-capacite-nest-pas-filtre"></a>
+     * **Une capacité MODALE n'est pas filtrée, et c'est nommé** : la 402.3 se demande par
+     * `satisfiableAbility()`, qui n'a pas de variante par branche — l'écrire demanderait de
+     * recompiler une capacité avec un rang figé, ce que `compileAt()` sait faire mais que rien
+     * n'appelle. **Zéro occupant** : aucune capacité du corpus ne compile un `choice` à la racine
+     * de son effet, donc ce chemin n'a jamais été pris.
+     *
+     * @return array<int, list<string>> les modes offerts, clefés par leur rang IMPRIMÉ
+     */
+    private function playableModes(Boardgame $board, ChainItem $item, ModeQuestion $question): array
+    {
+        $card = $item->sourceAbilityIndex === null && $item->instanceId !== null
+            ? $board->findCard($item->instanceId)
+            : null;
+
+        if ($card === null) {
+            return $question->modes;
+        }
+
+        $budget = $this->playables->pendingDeflectBudget($board);
+        $playable = [];
+
+        foreach ($question->modes as $rank => $steps) {
+            if ($this->targets->satisfiableWithMode($board, $item->controllerIndex, $card->cardId, $rank, $budget)) {
+                $playable[$rank] = $steps;
+            }
+        }
+
+        if ($playable === []) {
+            throw new \LogicException(sprintf(
+                'Rule 355.8: no mode of "%s" has a legal choice, so it should never have been announced.',
+                $card->cardId,
+            ));
+        }
+
+        return $playable;
+    }
+
+    /**
+     * <a id="une-reponse-unique"></a>
+     * **355.10.d.2 — le mode qui est le SEUL jouable est posé sans qu'on demande.**
+     *
+     * Le pendant exact de `RiftboundTargetChoice::resolveObviousChoices()` pour l'autre moitié de
+     * l'étape 2 : filtrer l'offre (`#un-mode-injouable-nest-pas-offert`) fait qu'une carte à deux
+     * branches peut n'en avoir qu'une de jouable, et **une question à une réponse ne se pose pas**
+     * — `ModeQuestion` refuse d'ailleurs un « choix » d'un seul mode, la 355.3 disant la même chose
+     * de l'autre côté.
+     *
+     * **Elle ne s'appelle qu'à l'ANNONCE** (`RiftboundPlayCardAction::play()`), au moment où
+     * l'item vient d'être posé : rien ne résout pendant qu'il est Pending (310.2), donc la liste
+     * des modes jouables ne peut plus bouger avant que le contrôleur réponde.
+     *
+     * @return bool `true` quand un mode a été posé, donc qu'il reste des cibles à relire
+     */
+    public function resolveObviousMode(Boardgame $board): bool
+    {
+        $item = $board->chain()->oldestPending();
+
+        if ($item === null) {
+            return false;
+        }
+
+        $question = $this->questionOn($board, $item);
+
+        if ($question === null) {
+            return false;
+        }
+
+        $playable = $this->playableModes($board, $item, $question);
+
+        if (count($playable) !== 1) {
+            return false;
+        }
+
+        $this->record($item, $question->stepIndex, (int) array_key_first($playable));
+
+        return true;
     }
 
     /**
