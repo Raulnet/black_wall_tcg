@@ -75,7 +75,7 @@ namespace App\Plugin\Riftbound\Game\Layers;
  * |---|---|
  * | l'**attribut** (`might`) | le compilateur refuse par leur nom tous les autres (`modifier:attribute:bonus_damage`), donc tout effet stocké est un effet de Might **par construction** — un champ à valeur unique se lirait comme une question ouverte |
  * | une **condition** (« *while I'm Mighty* », 477.2 / 479) | elle se **réévalue**, donc elle demande que quelque chose la relise à chaque lecture ; le compilateur refuse `modifier:duration:while_condition` (6 nœuds). Son absence ici est ce qui fait que le point fixe de la 476 se referme au second passage (`LayersResolver` `#point-fixe`) |
- * | la **limitation** (« *to a min of 1* ») | 477.3.b demande le *snapshotting*, qui n'a aucun producteur : la seule forme du corpus (`amount.kind: range`, 16 nœuds) est refusée sous `modifier:limited` (`LayersResolver` `#snapshotting`) |
+ * | la **limitation** (« *to a min of 1* ») | 477.3.b la fait « *remember* » **au niveau limité**, donc ce qui reste après elle est un montant : `amount` porte déjà `min(X, Might − minimum)`, calculé au moment de poser l'effet (`EffectExecutor` `#snapshot`, task-92). Porter le X et la borne jusqu'ici aurait demandé de re-limiter à chaque lecture, ce qui est l'inverse d'un snapshot |
  * | un **timestamp** | 480.1.a — « *not rote values* » : c'est une comparaison relative, et l'**ordre de la liste** la porte déjà. Un entier de plus serait une seconde vérité à tenir d'accord avec la première (⚖️ n°1 A, Raulnet 2026-08-25) |
  * | la **Might** résultante | voir `#derive-ou-stocke` |
  *

@@ -176,12 +176,30 @@ use App\Plugin\Riftbound\Game\Cleanup\UnitMight;
  *
  * | 473-480 | Ce que ça demanderait | Où c'est refusé |
  * |---|---|---|
- * | **477.3.b** le *snapshotting* d'une limitation (« *-4 [M] to a min of 1* ») | figer la limite **au moment de l'application** et s'en souvenir pour la durée de l'effet, donc un champ de plus sur `ActiveEffect` et une lecture de la Might au moment de poser | le compilateur, sous `modifier:limited` — 16 nœuds du corpus, tous des `amount.kind: range` |
  * | **478-479** la dépendance | deux effets d'une même couche dont l'un altère l'autre — l'exemple de la 479 est une **passive** (« *increased to 5 [M]* ») | aucune passive n'est exécutable (`unsupported_ability: static`, 134 cartes) |
  * | **480.2** le timestamp perdu quand un texte devient Inactive | savoir qu'un texte est actif, donc encore des passives | même ligne |
  *
- * Aucune de ces quatre n'est approximée : elles n'ont pas de branche ici, et la seule des quatre
- * dont le corpus porte une forme est refusée **par son nom** au moment de compiler.
+ * Aucune des trois n'est approximée : elles n'ont pas de branche ici, et aucune n'a de forme au
+ * corpus qui puisse les atteindre.
+ *
+ * <a id="le-snapshotting-est-ecrit"></a>
+ * ## Le *snapshotting* (477.3.b) EST écrit depuis la task-92, et il ne se lit PAS ici
+ *
+ * ```
+ * 477.3.b. When an arithmetic effect from a source that is not a passive ability has a limitation
+ *          that applies, it is limited at the time of its application, and is "remembered" at that
+ *          limited level for the duration of its effect.
+ * ```
+ *
+ * Ce résolveur n'a pas gagné une ligne, et **c'est la propriété du mécanisme** : « *remembered* »
+ * désigne un **montant**, que `ActiveEffect::$amount` portait déjà. La limitation se résout au
+ * moment de POSER l'effet ({@see \App\Plugin\Riftbound\Game\Effect\EffectExecutor} `#snapshot`),
+ * qui lit la Might courante par `of()` — donc par ce résolveur, en appelant sa question publique
+ * plutôt qu'en ouvrant une seconde définition de « la Might de cette unité ».
+ *
+ * **L'ordre des sous-couches est ce qui rend le résultat juste sans une garde** : un effet
+ * snapshotté est une baisse comme une autre (477.3.e.2), donc une hausse posée après ne le réveille
+ * pas — la valeur est figée, et la Might remonte de la hausse au lieu de rester au plancher.
  *
  * <a id="look-back"></a>
  * ## Le *look-back* de la 359.3.e.13 est NOMMÉ et non résolu

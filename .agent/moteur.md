@@ -1020,10 +1020,31 @@ c'est `ending_step_started` qu'elles écoutent.
       débloque est le premier déclenchement réellement posé là. **Ce n'est PAS le point fixe de la
       322**, qui répète le **Cleanup** et qui est écrit.
 
-**Ce que le résolveur de couches ne fait PAS** est nommé où le code est : le *snapshotting*
-(477.3.b), la dépendance (478-479) et la couche Trait (477.1) n'ont **aucun producteur** et aucune
-branche (`LayersResolver` `#snapshotting`). Ses **sept** sources écrites, et ce que chacune a coûté,
-sont dans les dossiers des tasks 23, 28, 30, 41, 43 et 64.
+**Ce que le résolveur de couches ne fait PAS** est nommé où le code est : la dépendance (478-479)
+et la couche Trait (477.1) n'ont **aucun producteur** et aucune branche (`LayersResolver`
+`#snapshotting`). Ses **sept** sources écrites, et ce que chacune a coûté, sont dans les dossiers
+des tasks 23, 28, 30, 41, 43 et 64.
+
+<a id="le-snapshotting"></a>
+**LE *SNAPSHOTTING* (477.3.b) EST ÉCRIT DEPUIS LA TASK-92, et il ne monte AUCUN schéma** : ce que la
+règle demande de « *remember* » est un **montant**, et `ActiveEffect::$amount` le porte déjà. Un
+« *-4 [M] this turn, to a minimum of 1* » est compilé en deux nombres qui ne se rencontrent jamais
+avant l'exécution — le X sur `EffectStep::$amount`, la borne sur `ModifierInstruction::$minimum` —,
+et `EffectExecutor::modify()` `#snapshot` pose `min(X, Might − minimum)` en lisant la Might
+**courante** de la cible par `UnitMight`, au seul instant que la règle nomme (« *at the time of its
+application* »). Une unité renforcée ensuite monte donc de son bonus au lieu de retomber : c'est
+exactement ce que le snapshot garantit, et ce qu'une re-limitation à chaque lecture aurait perdu.
+
+**Trois conséquences, chacune tranchée** : une cible déjà au plancher reçoit un effet à **`0`** et
+non rien — le fait a eu lieu, et la 477.3.c écrit « *by 0 instead* » pour le cas voisin ; un `each`
+snapshotte **une fois par unité**, chacune lue à sa propre Might, sans une ligne écrite pour lui ; et
+une **passive** limitée reste refusée (`static:amount:range`), la 477.3.b disant « *not a passive
+ability* » — c'est la couche où le montant se **relit** (363), zéro occupant au corpus.
+
+**Ce qui reste refusé porte son nom**, zéro occupant chacun : un `maximum` (477.3.e.1.b, une hausse
+plafonnée), une limitation sur autre chose qu'une baisse, une borne **dérivée** du plateau. Somme
+close des 10 cartes et remesures CPU :
+[task-92](../docs/tasks/task-92-le-snapshotting-de-la-477-3-b.md#mesures).
 
 **Il répond à TROIS questions et non à une**, et la troisième est arrivée par la task-91 : « combien
 de Might » (`of()`, 477.3), « cet objet a-t-il Tank » (`hasTank()`, 815.3) et « quelle est sa Deflect
