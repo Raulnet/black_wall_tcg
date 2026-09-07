@@ -44,7 +44,7 @@ final readonly class CardFilterChip
      * tous, et il n'y aurait plus aucun geste pour « finalement, pas Calm ».
      *
      * @param array<string, array<int, string>> $labels clé de critère => [id => libellé],
-     *        pour les seuls critères dont la valeur est un id (game, set, domain, type)
+     *        pour les seuls critères dont la valeur est un id (game, set, deck, domain, type)
      * @return self[]
      */
     public static function fromFilter(CardListFilter $filter, array $labels): array
@@ -54,6 +54,7 @@ final readonly class CardFilterChip
         $criteria = [
             ['game', 'Game', self::label($labels, 'game', $filter->gameId)],
             ['set', 'Set', self::label($labels, 'set', $filter->cardSetId)],
+            ['deck', 'Deck', self::label($labels, 'deck', $filter->deckId)],
             ['q', 'Name', $filter->search],
             ['origin', 'Card id', $filter->originId],
             ['domain', 'Domain', null],

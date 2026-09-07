@@ -5,7 +5,9 @@ namespace App\Repository;
 use App\Core\Card\Entity\Card;
 use App\Core\Card\Query\CardListFilter;
 use App\Core\Card\Query\CardPage;
+use App\Core\Deck\Entity\DeckCard;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
+use Doctrine\ORM\Query\Expr\Join;
 use Doctrine\ORM\QueryBuilder;
 use Doctrine\ORM\Tools\Pagination\Paginator;
 use Doctrine\Persistence\ManagerRegistry;
@@ -74,6 +76,22 @@ class CardRepository extends ServiceEntityRepository
 
         if ($filter->cardSetId !== null) {
             $qb->andWhere('cs.id = :cardSetId')->setParameter('cardSetId', $filter->cardSetId);
+        }
+
+        // Les cartes d'une LISTE, toutes sections confondues (task-103, ⚖️ n°1). `Card` ne
+        // porte pas l'inverse de `DeckCard::$card` — le Core pointe vers la racine CTI et ne
+        // se fait pas pointer en retour —, donc la jointure se déclare sur l'entité plutôt
+        // que sur une association.
+        //
+        // Une carte présente en main ET en sideboard satisfait la jointure DEUX fois et sort
+        // UNE fois, par le `SELECT DISTINCT` de la requête d'identifiants de `Paginator`
+        // (`fetchJoinCollection: true`) — le second occupant de la propriété que le domaine
+        // avait fait naître, et la raison pour laquelle elle a son test sur le corpus. Le
+        // compteur d'en-tête compte donc des CARTES distinctes, jamais des exemplaires.
+        if ($filter->deckId !== null) {
+            $qb->innerJoin(DeckCard::class, 'fdc', Join::WITH, 'fdc.card = c')
+                ->andWhere('fdc.deck = :deckId')
+                ->setParameter('deckId', $filter->deckId);
         }
 
         if ($filter->search !== null) {

@@ -68,10 +68,17 @@ final readonly class CardListFilter
      *        TOUS les domaines sont dans ma paire » — est l'**identité de deck** (103.1.b) ;
      *        `RiftboundCatalogFilter::$identityDomainIds` la porte déjà, pour le deckbuilder,
      *        et c'est un critère dérivé d'une Legend, jamais un critère qu'on coche ici.
+     * @param ?int $deckId la liste dont on veut voir les cartes — **toutes ses sections**
+     *        (task-103, ⚖️ n°1) : Legend, Champion, main deck, Battlefields, runes et
+     *        sideboard. Un catalogue montre la liste telle qu'elle est écrite ; la
+     *        population qui écarte legend, champion et battlefields
+     *        (`document/deck-analyse/limits.md#decisions`) est celle d'une **pioche**, une
+     *        question de KPI et jamais une question de catalogue.
      */
     public function __construct(
         public ?int $gameId = null,
         public ?int $cardSetId = null,
+        public ?int $deckId = null,
         public ?string $search = null,
         public ?string $originId = null,
         public array $domainIds = [],
@@ -87,7 +94,7 @@ final readonly class CardListFilter
      * Sanitizes raw query-string values: anything unknown falls back to the default
      * instead of raising, a filter form must never 500 on a hand-edited url.
      *
-     * Takes the whole query bag rather than one argument per criterion — there are nine of
+     * Takes the whole query bag rather than one argument per criterion — there are ten of
      * them, and a positional list that long is a bug waiting for its first insertion in
      * the middle.
      *
@@ -104,6 +111,7 @@ final readonly class CardListFilter
         return new self(
             self::identifier($query['game'] ?? null),
             self::identifier($query['set'] ?? null),
+            self::identifier($query['deck'] ?? null),
             $search !== '' ? $search : null,
             $originId !== '' ? $originId : null,
             self::identifiers($query['domain'] ?? null),
@@ -120,6 +128,7 @@ final readonly class CardListFilter
     {
         return $this->gameId !== null
             || $this->cardSetId !== null
+            || $this->deckId !== null
             || $this->search !== null
             || $this->originId !== null
             || $this->domainIds !== []
@@ -147,6 +156,7 @@ final readonly class CardListFilter
         $parameters = [
             'game' => $this->gameId,
             'set' => $this->cardSetId,
+            'deck' => $this->deckId,
             'q' => $this->search,
             'origin' => $this->originId,
             'domain' => $this->domainIds === [] ? null : $this->domainIds,

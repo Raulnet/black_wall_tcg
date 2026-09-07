@@ -24,6 +24,7 @@ final class CardListFilterTest extends TestCase
 
         self::assertNull($filter->gameId);
         self::assertNull($filter->cardSetId);
+        self::assertNull($filter->deckId);
         self::assertNull($filter->search);
         self::assertNull($filter->originId);
         self::assertSame([], $filter->domainIds);
@@ -39,6 +40,7 @@ final class CardListFilterTest extends TestCase
         $filter = CardListFilter::fromQuery([
             'game' => '1',
             'set' => '3',
+            'deck' => '12',
             'q' => '  Yasuo ',
             'origin' => ' OGN-001 ',
             'domain' => ['4'],
@@ -51,6 +53,7 @@ final class CardListFilterTest extends TestCase
 
         self::assertSame(1, $filter->gameId);
         self::assertSame(3, $filter->cardSetId);
+        self::assertSame(12, $filter->deckId);
         self::assertSame('Yasuo', $filter->search);
         self::assertSame('OGN-001', $filter->originId);
         self::assertSame([4], $filter->domainIds);
@@ -89,12 +92,14 @@ final class CardListFilterTest extends TestCase
         $filter = CardListFilter::fromQuery([
             'game' => '0',
             'set' => '-3',
+            'deck' => 'abc',
             'domain' => 'abc',
             'type' => '',
         ]);
 
         self::assertNull($filter->gameId);
         self::assertNull($filter->cardSetId);
+        self::assertNull($filter->deckId);
         self::assertSame([], $filter->domainIds);
         self::assertNull($filter->classificationId);
         self::assertFalse($filter->isActive());
@@ -185,6 +190,7 @@ final class CardListFilterTest extends TestCase
         $query = [
             'game' => '1',
             'set' => '3',
+            'deck' => '12',
             'q' => 'Yasuo',
             'origin' => 'ogn-001',
             'domain' => ['4', '6'],
@@ -200,6 +206,23 @@ final class CardListFilterTest extends TestCase
         self::assertEquals($filter, $roundTripped);
         self::assertSame([4, 6], $roundTripped->domainIds);
         self::assertArrayNotHasKey('page', $filter->toQuery());
+        self::assertSame(12, $filter->toQuery()['deck']);
+    }
+
+    /**
+     * `deck=0` est ce qu'un `<option value="">` renvoie une fois casté, `deck=abc` ce qu'une
+     * URL retapée à la main produit : les deux disent « aucun filtre », jamais « la liste
+     * numéro 0 » — qui rendrait une grille vide sans qu'aucune puce l'explique.
+     */
+    public function test_the_deck_criterion_is_an_identifier_like_the_set(): void
+    {
+        self::assertSame(12, CardListFilter::fromQuery(['deck' => '12'])->deckId);
+        self::assertTrue(CardListFilter::fromQuery(['deck' => '12'])->isActive());
+
+        self::assertNull(CardListFilter::fromQuery(['deck' => '0'])->deckId);
+        self::assertFalse(CardListFilter::fromQuery(['deck' => '0'])->isActive());
+        self::assertFalse(CardListFilter::fromQuery(['deck' => 'abc'])->isActive());
+        self::assertArrayNotHasKey('deck', CardListFilter::fromQuery(['deck' => '0'])->toQuery());
     }
 
     /** Defaults stay out of the url — a paginator link should read `?page=2`, not carry six. */
