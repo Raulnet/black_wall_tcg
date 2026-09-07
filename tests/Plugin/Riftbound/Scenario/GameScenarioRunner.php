@@ -52,6 +52,7 @@ use App\Plugin\Riftbound\Game\Layers\EffectLayer;
 use App\Plugin\Riftbound\Game\Layers\KeywordsResolver;
 use App\Plugin\Riftbound\Game\Layers\LayersResolver;
 use App\Plugin\Riftbound\Game\Layers\ModifierOperation;
+use App\Plugin\Riftbound\Game\Layers\PermissionGrants;
 use App\Plugin\Riftbound\Game\Layers\PermissionRestrictions;
 use App\Plugin\Riftbound\Game\Play\ActivationCost;
 use App\Plugin\Riftbound\Game\Play\AmbushPermission;
@@ -61,6 +62,7 @@ use App\Plugin\Riftbound\Game\Play\EntryStateResolver;
 use App\Plugin\Riftbound\Game\Play\PlayCard;
 use App\Plugin\Riftbound\Game\Play\PlayDestinations;
 use App\Plugin\Riftbound\Game\Play\PlayLocation;
+use App\Plugin\Riftbound\Game\Play\PlayPermissions;
 use App\Plugin\Riftbound\Game\Play\TargetController;
 use App\Plugin\Riftbound\Game\Play\TargetRequirement;
 use App\Plugin\Riftbound\Game\Trigger\EmittedEvent;
@@ -231,6 +233,12 @@ final class GameScenarioRunner
      */
     private PermissionRestrictions $restrictions;
 
+    /** 355.2.b / 144.4 (task-93) — les passives qui ACCORDENT un droit, lues du même décrivant. */
+    private PermissionGrants $grants;
+
+    /** 355.2.b (task-93) — les Locations qu'une passive rend valides. */
+    private PlayPermissions $playPermissions;
+
     private ?Cleanup $cleanup = null;
 
     /**
@@ -291,6 +299,8 @@ final class GameScenarioRunner
         $this->might = new LayersResolver($printed);
         $this->keywords = new KeywordsResolver($printed);
         $this->restrictions = new PermissionRestrictions($printed);
+        $this->grants = new PermissionGrants($printed);
+        $this->playPermissions = new PlayPermissions($printed, $this->grants);
         // Le Cleanup lit ce Might : le garder d'un scénario à l'autre le ferait juger sur le
         // plateau précédent.
         $this->cleanup = null;
@@ -445,7 +455,7 @@ final class GameScenarioRunner
         );
         $destination = PlayLocation::fromId($intent['location'] ?? PlayLocation::BASE);
 
-        (new StandardMove($this->cleanup(), $this->keywords, $this->restrictions))->perform($game, $seat, $instanceId, $destination);
+        (new StandardMove($this->cleanup(), $this->keywords, $this->restrictions, $this->grants))->perform($game, $seat, $instanceId, $destination);
 
         return new TurnTaskOutcome(
             actionId: sprintf('%s:%s:%s', self::MOVE, $instanceId, $destination->id()),
@@ -879,7 +889,7 @@ final class GameScenarioRunner
                 // la MÊME instance que le geste discrétionnaire de la 144, ce que le ⚖️ n°1
                 // impose (`StandardMove` `#la-meme-machinerie`).
                 new ReturnToHand(new ZoneTransfer()),
-                new StandardMove($this->cleanup(), $this->keywords, $this->restrictions),
+                new StandardMove($this->cleanup(), $this->keywords, $this->restrictions, $this->grants),
                 // 439 (task-55) — le geste qui PRODUIT un Game Object, seul de
                 // ce constructeur à ne déplacer aucune carte.
                 new CreateToken(new EntryStateResolver(new DeclaredCharacteristics(), new NoDelayedAbilities())),
@@ -899,6 +909,10 @@ final class GameScenarioRunner
             new LeaveChain(),
             new Discard(new ZoneTransfer()),
             new AmbushPermission(),
+            // 355.2.b (task-93) — les Locations qu'une PASSIVE rend valides. Rien n'est DÉCLARÉ
+            // ici, donc aucune ne l'est : le scénario offre alors *moins* que la carte, jamais
+            // plus ({@see PlayPermissions} `#un-seul-lecteur`).
+            $this->playPermissions,
             // 357.2 (task-29, tranche 2) — les deux gestes qu'un coût non standard emprunte.
             new Kill(new ZoneTransfer()),
             new Buff(),

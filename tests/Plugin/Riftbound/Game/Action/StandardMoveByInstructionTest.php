@@ -14,6 +14,7 @@ use App\Plugin\Riftbound\Game\Cleanup\Cleanup;
 use App\Plugin\Riftbound\Game\Layers\DeclaredCharacteristics;
 use App\Plugin\Riftbound\Game\Layers\KeywordsResolver;
 use App\Plugin\Riftbound\Game\Layers\LayersResolver;
+use App\Plugin\Riftbound\Game\Layers\PermissionGrants;
 use App\Plugin\Riftbound\Game\Layers\PermissionRestrictions;
 use App\Plugin\Riftbound\Game\Phase;
 use App\Plugin\Riftbound\Game\Play\PlayLocation;
@@ -165,6 +166,7 @@ final class StandardMoveByInstructionTest extends TestCase
             new Cleanup(new LayersResolver($printed), new Kill(new ZoneTransfer())),
             new KeywordsResolver($printed),
             new PermissionRestrictions($printed),
+            new PermissionGrants($printed),
         );
     }
 

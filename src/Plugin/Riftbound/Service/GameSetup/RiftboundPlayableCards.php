@@ -19,6 +19,7 @@ use App\Plugin\Riftbound\Game\Play\PaymentOption;
 use App\Plugin\Riftbound\Game\Play\PaymentSolver;
 use App\Plugin\Riftbound\Game\Play\PaymentSource;
 use App\Plugin\Riftbound\Game\Play\PlayLocation;
+use App\Plugin\Riftbound\Game\Play\PlayPermissions;
 
 /**
  * Ce que ce siège peut jouer — de sa main **et de sa Champion Zone** (419.1.a) —, et avec quoi le
@@ -134,6 +135,10 @@ final readonly class RiftboundPlayableCards
         // ({@see CostResolver} `#un-seul-site`) : une remise lue par l'offre et pas par le
         // paiement offrirait une carte que le paiement refuserait.
         private CostResolver $costs,
+        // 355.2.b / 363 — les Locations qu'une PASSIVE rend valides, à côté de celles d'`[Ambush]`
+        // et lues par le MÊME service que `PlayCard::assertLocation()` interroge
+        // ({@see PlayPermissions} `#un-seul-lecteur`).
+        private PlayPermissions $playPermissions,
     ) {
     }
 
@@ -544,14 +549,35 @@ final readonly class RiftboundPlayableCards
         // recoupent sans s'inclure (on peut contrôler un Battlefield où l'on a des unités), et une
         // Location offerte deux fois produirait deux actions au même identifiant — donc une ligne de
         // journal en double sur un `alternatives` qui compte ce parmi quoi le siège a choisi.
-        if ($this->ambushes($board, $seatIndex, $card)) {
-            foreach ($this->ambush->locationsFor($board, $seatIndex) as $location) {
-                if (!in_array($location->id(), array_map(
-                    static fn (PlayLocation $known): string => $known->id(),
-                    $locations,
-                ), true)) {
-                    $locations[] = $location;
-                }
+        $granted = $this->ambushes($board, $seatIndex, $card)
+            ? $this->ambush->locationsFor($board, $seatIndex)
+            : [];
+
+        // 355.2.b / 363 — la TROISIÈME source de Locations valides, et le même alinéa que celui
+        // d'Ambush : une PASSIVE, portée par la carte jouée elle-même (002) ou par une carte du
+        // Board (`PlayPermissions` `#deux-origines`). La 822.1.d dit « *expands the normal
+        // permissions of the Ambush keyword* » — donc elle s'ajoute à ce qui précède, et
+        // `Rengar, Trophy Hunter`, qui porte les deux, obtient l'union.
+        //
+        // 054.1 — « *Can't beats Can* » : l'ordre est accord PUIS restriction, et il n'y a rien à
+        // retirer ici — aucune valeur de `PassivePermission` ne parle d'une Location de JEU
+        // (`PlayPermissions` `#la-054`), et écrire un filtre pour une interdiction qu'aucune carte
+        // n'écrit serait un chemin que rien n'exerce.
+        foreach ($this->playPermissions->locationsFor($board, $seatIndex, (string) $card['cardId']) as $location) {
+            $granted[] = $location;
+        }
+
+        // Le dédoublonnage est nécessaire et il est fait par identifiant : les ensembles se
+        // recoupent sans s'inclure (on peut contrôler un Battlefield où l'on a des unités, et deux
+        // permissions peuvent ouvrir la même case), et une Location offerte deux fois produirait
+        // deux actions au même identifiant — donc une ligne de journal en double sur un
+        // `alternatives` qui compte ce parmi quoi le siège a choisi.
+        foreach ($granted as $location) {
+            if (!in_array($location->id(), array_map(
+                static fn (PlayLocation $known): string => $known->id(),
+                $locations,
+            ), true)) {
+                $locations[] = $location;
             }
         }
 

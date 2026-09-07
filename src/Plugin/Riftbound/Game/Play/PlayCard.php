@@ -164,6 +164,10 @@ final readonly class PlayCard
         private LeaveChain $leaveChain,
         private Discard $discardAction,
         private AmbushPermission $ambush,
+        // 355.2.b / 363 — les Locations qu'une PASSIVE rend valides, lues au même endroit que
+        // celles d'`[Ambush]` et par le même genre de lecteur ({@see PlayPermissions}
+        // `#un-seul-lecteur`) : l'offre et cette garde ne peuvent pas diverger.
+        private PlayPermissions $playPermissions,
         // 357.2 — les deux gestes que la 356.7 range hors des ressources et que ce moteur sait
         // faire. Ils sont injectés plutôt qu'écrits ici pour la raison qui fait déjà passer le
         // Cleanup par `Kill` : une mort annoncée (428.1.a.1.b) et un compteur retiré (702.2.b) ont
@@ -241,7 +245,7 @@ final readonly class PlayCard
         if (!$limited) {
             $this->assertTiming($game, $isReaction);
         }
-        $this->assertLocation($game, $seatIndex, $location, $ambushes, $isNonUnitGear);
+        $this->assertLocation($game, $seatIndex, $location, $ambushes, $isNonUnitGear, $card->cardId);
         $this->assertDeclaredCosts($instanceId, $declaredCosts, $offeredCosts);
 
         // 354.1 — poser l'item ferme l'état ; 328 pose le carton dans la Non-Board Zone qu'est la
@@ -2873,7 +2877,8 @@ final readonly class PlayCard
         int $seatIndex,
         PlayLocation $location,
         bool $ambushes,
-        bool $isNonUnitGear = false,
+        bool $isNonUnitGear,
+        string $cardId,
     ): void {
         if ($location->isBase()) {
             return;
@@ -2908,6 +2913,16 @@ final readonly class PlayCard
         // 355.2.a et jamais à sa place, ce que la 822.1.c exige (« *adds options to locations that
         // are valid* ») — un mot-clef qui remplacerait la liste retirerait la Base à qui le porte.
         if ($ambushes && $this->ambush->grants($game, $seatIndex, $location)) {
+            return;
+        }
+
+        // 355.2.b / 363 — le MÊME alinéa, accordé cette fois par une passive et non par un
+        // mot-clef : « *I can be played to a battlefield where there are enemy units* »
+        // (`Rengar, Trophy Hunter`, que la 822.1.d cite) ou « *Friendly units can be played to an
+        // occupied battlefield…* » (`Arachnoid Horror`). Elle est demandée APRÈS la 355.2.a et
+        // après Ambush, et jamais à leur place : la 822.1.d dit « *expands the normal
+        // permissions* », donc les trois s'ajoutent.
+        if ($this->playPermissions->grants($game, $seatIndex, $cardId, $location)) {
             return;
         }
 

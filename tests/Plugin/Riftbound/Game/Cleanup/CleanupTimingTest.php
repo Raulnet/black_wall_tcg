@@ -39,6 +39,7 @@ use App\Plugin\Riftbound\Game\Effect\EffectExecutor;
 use App\Plugin\Riftbound\Game\Layers\DeclaredCharacteristics;
 use App\Plugin\Riftbound\Game\Layers\KeywordsResolver;
 use App\Plugin\Riftbound\Game\Layers\LayersResolver;
+use App\Plugin\Riftbound\Game\Layers\PermissionGrants;
 use App\Plugin\Riftbound\Game\Layers\PermissionRestrictions;
 use App\Plugin\Riftbound\Game\Phase;
 use App\Plugin\Riftbound\Game\Play\AmbushPermission;
@@ -48,6 +49,7 @@ use App\Plugin\Riftbound\Game\Play\EntryStateResolver;
 use App\Plugin\Riftbound\Game\Play\PlayCard;
 use App\Plugin\Riftbound\Game\Play\PlayDestinations;
 use App\Plugin\Riftbound\Game\Play\PlayLocation;
+use App\Plugin\Riftbound\Game\Play\PlayPermissions;
 use App\Plugin\Riftbound\Game\Turn\RiftboundTurnEngine;
 use App\Plugin\Riftbound\Game\Turn\TurnTaskId;
 use App\Plugin\Riftbound\Game\ZoneId;
@@ -618,6 +620,7 @@ final class CleanupTimingTest extends TestCase
                     $cleanup,
                     new KeywordsResolver(new DeclaredCharacteristics()),
                     new PermissionRestrictions(new DeclaredCharacteristics()),
+                    new PermissionGrants(new DeclaredCharacteristics()),
                 ),
                 // 439 (task-55) — le geste qui PRODUIT un Game Object, seul de
                 // ce constructeur à ne déplacer aucune carte.
@@ -635,6 +638,12 @@ final class CleanupTimingTest extends TestCase
             new LeaveChain(),
             new Discard(new ZoneTransfer()),
             new AmbushPermission(),
+            // 355.2.b (task-93) — les Locations qu'une PASSIVE rend valides. Rien n'est DÉCLARÉ
+            // ici, donc aucune ne l'est : ce plateau offre *moins* que la carte, jamais plus.
+            new PlayPermissions(
+                new DeclaredCharacteristics(),
+                new PermissionGrants(new DeclaredCharacteristics()),
+            ),
             // 357.2 (task-29, tranche 2) — les deux gestes qu'un coût non standard emprunte.
             new Kill(new ZoneTransfer()),
             new Buff(),

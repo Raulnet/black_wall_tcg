@@ -10,9 +10,11 @@ use App\Plugin\Riftbound\Game\Boardgame;
 use App\Plugin\Riftbound\Game\CardInstance;
 use App\Plugin\Riftbound\Game\Cleanup\Cleanup;
 use App\Plugin\Riftbound\Game\Cleanup\CleanupTrigger;
+use App\Plugin\Riftbound\Game\Layers\GrantedPermission;
 use App\Plugin\Riftbound\Game\Layers\KeywordsResolver;
 use App\Plugin\Riftbound\Game\Layers\MoveKeyword;
 use App\Plugin\Riftbound\Game\Layers\PassivePermission;
+use App\Plugin\Riftbound\Game\Layers\PermissionGrants;
 use App\Plugin\Riftbound\Game\Layers\PermissionRestrictions;
 use App\Plugin\Riftbound\Game\Layers\RestrictedPermission;
 use App\Plugin\Riftbound\Game\Phase;
@@ -122,6 +124,11 @@ final class StandardMove
         // (`PermissionRestrictions` `#rien-nest-stocke`), donc une source qui meurt rend la case
         // sans qu'aucun chemin ait à retirer quoi que ce soit.
         private readonly PermissionRestrictions $restrictions,
+        // 144.4 — et les passives qui AJOUTENT une case à cette même liste : « *Units can move here
+        // from anywhere* » (`Baron Pit`, unl-t01). Elles se lisent ici pour la raison que la
+        // 810.1.c.1 donne d'une permission de mot-clef — accords et restrictions parlent de la
+        // liste de la 144.4, donc ils se lisent au même endroit.
+        private readonly PermissionGrants $grants,
     ) {
     }
 
@@ -206,7 +213,10 @@ final class StandardMove
         // des destinations, ce que la 810.1.c.1 garantit en toutes lettres — « *It does not restrict
         // or remove options from the Unit's Standard Move.* »
         if (!$origin->isBase()) {
-            $ganking = $this->gankingDestinations($game, $seatIndex, $unit, $origin);
+            $ganking = $this->mergeDestinations(
+                $this->gankingDestinations($game, $seatIndex, $unit, $origin),
+                $this->openedDestinations($game, $unit, $origin),
+            );
 
             // 054.1 — « *Can't beats Can* » : « *Units can't move to base* » (`Minotaur Reckoner`)
             // et « *Units can't move from here to base* » (`Vilemaw's Lair`, que la 359.3.e.6 cite)
@@ -218,7 +228,9 @@ final class StandardMove
                 : [PlayLocation::base(), ...$ganking];
         }
 
-        // 144.4.a — de sa Base vers n'importe quel Battlefield.
+        // 144.4.a — de sa Base vers n'importe quel Battlefield. Une case ouverte par `Baron Pit`
+        // n'ajoute donc RIEN ici : elles y sont déjà toutes, et « *from anywhere* » ne retire
+        // aucune origine (`#ouverte`).
         $destinations = [];
         foreach ($game->battlefields() as $index => $battlefield) {
             if ($this->isValidDestination($game, $seatIndex, $battlefield)) {
@@ -227,6 +239,83 @@ final class StandardMove
         }
 
         return $destinations;
+    }
+
+    /**
+     * <a id="ouverte"></a>
+     * **144.4 — les Battlefields qu'une PASSIVE ouvre depuis n'importe quelle origine.**
+     *
+     * ```
+     * 144.4.c.1. Units with Ganking may use their Standard Move to Move from Battlefield to
+     *            Battlefield.
+     * 810.1.c.1. [Ganking] … It does not restrict or remove options from the Unit's Standard Move.
+     * ```
+     *
+     * C'est la **quatrième** source de destinations, après la Base (144.4.b), les Battlefields
+     * depuis la Base (144.4.a) et `[Ganking]` (144.4.c.1) — et la seule que la carte du **LIEU**
+     * porte plutôt que l'unité : « *Units can move here from anywhere* » (`Baron Pit`, unl-t01),
+     * donc le « *here* » est la Location de la SOURCE, c'est-à-dire la destination demandée
+     * ({@see GrantedPermission::impliesSourceLocation()}).
+     *
+     * **Elle n'est appelée que depuis un Battlefield**, et c'est une économie de règle et non un
+     * oubli : depuis la Base, la 144.4.a offre déjà tous les Battlefields.
+     *
+     * **Elle n'accorde le droit qu'à des unités que l'accord vise** — `Baron Pit` dit « *Units* »
+     * sans camp, donc le prédicat est celui de `PassiveGrant` et jamais un `true` implicite.
+     *
+     * <a id="pas-de-producteur"></a>
+     * ⚠️ **Aucun plateau réel ne l'atteint aujourd'hui** : `Baron Pit` est un **Battlefield token**
+     * (unl-t01) et la 485.4 dit « *You can't start the game with a token battlefield* » — rien ne
+     * crée de Battlefield en cours de partie. La lecture est écrite et éprouvée sur un plateau
+     * monté à la main, et ce qui la débloquera est un producteur de lieu, pas une ligne ici.
+     *
+     * @return list<PlayLocation>
+     */
+    private function openedDestinations(Boardgame $game, CardInstance $unit, PlayLocation $origin): array
+    {
+        $destinations = [];
+
+        foreach ($game->battlefields() as $index => $battlefield) {
+            if ($index === $origin->battlefieldIndex) {
+                continue;
+            }
+
+            $atSourceLocation = ZoneId::Battlefield->value.':'.$index;
+
+            if ($this->grants->grants($game, $unit, GrantedPermission::MoveHereFromAnywhere, $atSourceLocation)) {
+                $destinations[] = PlayLocation::battlefield($index);
+            }
+        }
+
+        return $destinations;
+    }
+
+    /**
+     * L'union de deux listes de destinations, dédoublonnée **par identifiant** : `[Ganking]` et
+     * une case ouverte se recoupent sans s'inclure, et une destination offerte deux fois
+     * produirait deux actions au même identifiant — donc une ligne de journal en double sur un
+     * `alternatives` qui compte ce parmi quoi le siège a choisi.
+     *
+     * @param list<PlayLocation> $first
+     * @param list<PlayLocation> $second
+     *
+     * @return list<PlayLocation>
+     */
+    private function mergeDestinations(array $first, array $second): array
+    {
+        $merged = $first;
+
+        foreach ($second as $location) {
+            foreach ($merged as $known) {
+                if ($known->id() === $location->id()) {
+                    continue 2;
+                }
+            }
+
+            $merged[] = $location;
+        }
+
+        return $merged;
     }
 
     /**
