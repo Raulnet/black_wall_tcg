@@ -733,6 +733,43 @@ qui soit une règle plutôt qu'un lecteur manquant :
 | `hand_size` (108.7) | un `conditional` **seul** | rien ne l'interdirait à une passive — mais aucune carte ne la porte, et un chemin qu'aucune carte n'exerce n'entre pas |
 | la **Might sommée** (142.4.b) | un `conditional` **seul** | `LayersResolver::friendlyGrants()` ne demande AUCUNE Might résolue, exprès : une condition de passive qui en lirait une relancerait le point fixe de la **476** sur lui-même |
 
+<a id="un-montant-derive"></a>
+**UN MONTANT AUSSI SE COMPTE, ET IL SE LIT À L'EXÉCUTION** (359.3.f.4, task-101) : « *deal damage
+equal to my Might* » et « *draw 1 for each of your Mighty units* » ne chiffrent rien à la
+compilation. `EffectStep::$amount` reste un `?int` et le pas porte une **recette**
+({@see DerivedAmount}) de deux formes fermées — la Might COURANTE de la source (359.3.f.1, 710) et
+un COMPTE multiplié par le facteur imprimé —, que `EffectExecutor::perform()` résout au moment
+qu'écrit la règle : « *checked on execution of the referencing instruction* ». **Rien n'est stocké
+et aucun schéma ne monte.**
+
+**Il est lu UNE fois par pas, jamais par membre d'un `each`** — l'inverse exact du snapshot de la
+477.3.b, qui est par CIBLE (`#le-snapshotting`). L'écart n'est pas un choix : la 477.3.b limite un
+effet *à sa cible*, la 359.3.f.4 lit une information *de l'instruction*.
+
+| Qui porte le montant | Ce qu'il peut lire | Qui le résout |
+|---|---|---|
+| un **pas de résolution** | la Might de la source (710), ou un compte dont la population PEUT lire une Might (708, « *Mighty* ») | `EffectExecutor`, par le **même** énumérateur que les objets d'un `each` |
+| une **passive** (477.3) | un compte SEUL, dont la population **ne lit aucune Might** | `LayersResolver` `#le-compte-dune-passive`, par `BoardPopulation` — celui qui répond sans Might |
+
+**La seconde ligne EST la borne de la 476** (⚖️ n°3 de la task-101, option A) : un montant de passive
+est relu à chaque passe du point fixe, donc y lire une Might le relancerait sur lui-même — la borne
+que `PassiveAbility` `#la-condition-est-lue` posait déjà pour une CONDITION. Elle est tenue des deux
+côtés : le compilateur refuse par son nom (`static:amount:count:filter:might`) et `BoardPopulation`
+**LÈVE** si une contrainte en portait une malgré tout.
+
+**La portée `self` d'une passive s'ouvre avec ce montant, et pas autrement** : `#pas-la-portee-self`
+refusait treize nœuds sur quatorze *parce que leur montant était dérivé*, donc le refus n'a plus
+d'objet pour eux — et il reste entier pour le quatorzième, dont le montant est une CONSTANTE et dont
+le « *while* » a été perdu par la grammaire.
+
+**Ce qui reste refusé porte son nom** : `stat_ref:energy_cost` (le coût d'une carte DÉFAUSSÉE, qu'une
+défausse ne consigne pas dans la table de la 355.15), `count:filter:type:battlefield` (un Battlefield
+est une **case** du Board et non un objet posé dessus, 141.1.a.1), `count:filter:no_type` (une
+population qui n'est qu'un tag), `binary:{op}` (`multiply` seul — les 15 nœuds du corpus l'écrivent
+tous) et `static:amount:stat_ref:passive` (la dépendance de la 478-479). Somme close des 27 cartes,
+deux critères de population entrés et remesures CPU :
+[task-101](../docs/tasks/task-101-les-nombres-derives.md#mesures).
+
 **Une passive CONDITIONNELLE vise sa propre source** (⚖️ n°1 de la task-84) : `FriendlyGrant` porte
 un `condition` et un `sourceOnly`, relus à chaque calcul comme `[Level N]` (824.1.c) et jamais posés
 en `ActiveEffect`. Une passive `self` **sans** condition reste refusée — un « *while* » perdu par la
