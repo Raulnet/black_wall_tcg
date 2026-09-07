@@ -526,8 +526,8 @@ familles de cartes vont lui demander une SÉLECTION, et toutes désignent des ca
 
 | Carte | Ce que le joueur fera dans le Trash | Ce que le moteur servira |
 |---|---|---|
-| `Vi, Destructive` (ogn-036-298) — « *Recycle 1 from your trash: give me +1 [M] this turn* » | choisir UNE carte à recycler, comme COÛT d'une activation (357.2) | une attente `choice` dont les candidates sont le Trash — la 3ᵉ zone après la main (422.1.a) et le dessus du deck (436, task-61) |
-| `Last Rites` (sfd-150-221) — « *[Equip] — [Chaos], Recycle 2 cards from your trash* » | en choisir DEUX, un coût non standard à deux désignations | la même attente, `remaining: 2` (422.5) |
+| `Vi, Destructive` (ogn-036-298) — « *Recycle 1 from your trash: give me +1 [M] this turn* » | choisir UNE carte à recycler, comme COÛT d'une activation (357.2) | **SERVI depuis la task-102** : une attente `choice` dont les candidates sont le Trash — la 3ᵉ zone après la main (422.1.a) et le dessus du deck (436, task-61) —, `remaining: 1`, et **AUCUN masquage** (108.2.d). La spécification part donc du servi, comme pour le `[Flow]` ci-dessous |
+| `Last Rites` (sfd-150-221) — « *[Equip] — [Chaos], Recycle 2 cards from your trash* » | en choisir DEUX, un coût non standard à deux désignations | **SERVI par son ACTIVATION** (`remaining: 2`, 422.5 lue pour la 416.6) et **PAS par la 821** : un Weaponmaster paie ce coût « *as though that Equip ability was being activated* » **sans l'activer** (821.1.c.6), donc aucun item Pending ne porte la question et l'Equipment reste où il est (821.1.c.5) |
 | `[Flow]` (829, **15 sorts**) — jouer un sort DEPUIS le Trash | choisir la carte à jouer, puis la payer | **SERVI depuis la task-65** : `gestures` porte un `kind: play` sur les cartes du Trash qu'un `[Flow]` autorise, `[]` sur les autres, et **aucun `unplayable`** nulle part. La spécification peut donc partir de ce qui est servi ; `Immortal Phoenix` et `Death from Below` (419.3), elles, n'ont **toujours** pas de producteur — leur refus est au-dessus du nœud `play` (`.agent/moteur.md#la-troisieme-origine`) |
 
 Ce qu'une spécification devra trancher, et que le tiroir actuel ne sait pas faire : **parcourir un

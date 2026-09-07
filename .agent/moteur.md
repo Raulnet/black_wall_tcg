@@ -64,8 +64,33 @@ pool qui couvre (444), une cible légale unique (355.10.d.2), un lot d'un seul d
 que bien formé ». L'offre a **trois lecteurs** : `unplayable` par carte, cette validation, et les
 `alternatives` du journal. [ADR 0003](../docs/adr/0003-le-retrait-de-legalactions.md).
 
-**L'XP se DÉPENSE (730.2), et c'est la QUATRIÈME forme de coût non standard de la 357.2** — à côté
-d'`exhaust`, `kill` et `spend_buff`, mais **pas dans la même énumération** : ces trois-là sont
+**IL Y A SIX FORMES DE COÛT NON STANDARD (357.2), ET DEUX NE SONT PAS DANS L'ÉNUMÉRATION.**
+Quatre visent la **source** et se rangent dans `ActivationCost` — `exhaust` (414), `kill` (428),
+`spend_buff` (702.2.b) et, depuis la task-102, `disempower` (442, offert seulement si la source est
+Empowered : la 442.1.a.1 ferait « *nothing* », et un coût qui ne fait rien n'est pas payé). Les deux
+autres vivent dans des **champs** d'`ActivationCosts`, pour la même raison structurelle — elles
+rompent la phrase qui borne cette énumération, et elles portent un **montant**.
+
+**Le RECYCLAGE (416.3) est le seul des six qui pose une QUESTION.** « *Recycle N from your trash* »
+laisse le choix des cartes au joueur (416.6, « *X cards of the instructed player's choice* »), donc
+il ouvre un arrêt — `SuspensionStage::ActivationCost` (schéma 1.44,
+[ADR 0061](../docs/adr/0061-schema-1-44-le-cout-dactivation-qui-designe.md)), le NEUVIÈME. Trois
+choses le distinguent des huit autres :
+
+- **il désigne dans une zone PUBLIQUE** (108.2.d), donc son `detail` voyage aux **deux** sièges —
+  le premier `choice` à candidates de cartes qui ne se masque pas ;
+- **il n'a aucune branche « impayable »** : la 416.3 (« *the action must be able to be completed for
+  the cost to be paid* », dont l'exemple EST `Vi, Destructive`) et la 402.3 l'écartent de l'offre
+  avant que l'item existe, là où un coût de base de déclenchée RETIRE la capacité (383.3.b.1) ;
+- **ce n'est PAS un ciblage** — la 416.6 écrit « *does not target the recycled cards* » —, donc rien
+  n'entre dans la table de la 355.15 et aucune restriction de ciblage ne s'y applique. Ce qui est
+  réemployé est le **balayage** d'une zone hors Board, jamais la table.
+
+**Refermer l'arrêt est un PAS DU MOTEUR** (`RiftboundPaymentAction::completeActivationCost()`) : le
+contrôleur a répondu à toutes les questions, donc ce qui reste — refermer, puis finaliser si le pool
+couvre — ne décide plus rien.
+
+**L'XP se DÉPENSE (730.2)** — à côté des quatre ci-dessus, mais **pas dans la même énumération** : ces trois-là sont
 fermées par « *la source paie avec elle-même* », or l'XP est marqué sur le **joueur** (729.1) et
 n'est pas un Game Object (731). Il voyage donc dans un champ à lui, avec son **montant**, et se sert
 dans le même `paidWith` sous `xp:{n}`. L'offre le vérifie comme elle vérifie un `exhaust` — une
@@ -982,7 +1007,19 @@ plateau) et `repeat:times:until` (une boucle à condition) côté grammaire ;
   isRepresentable()` répond `false` et la carte n'est pas offerte plutôt que jouée sur une
   supposition. Ce qui le débloque est une lecture du coût imprimé, pas un choix dans le code ;
 - **le Power Universal** (163.2.b), qui paie n'importe quelle couleur : `PaymentSolver` l'écarte
-  de ses sources plutôt que de le mal filtrer. Aucune carte du corpus n'en produit aujourd'hui ;
+  de ses sources plutôt que de le mal filtrer. Aucune carte du corpus n'en produit aujourd'hui.
+  **Ce n'est PAS le `[A]` d'un COÛT**, et la task-102 a corrigé la confusion : la 163.2.b décrit une
+  propriété de la ressource **ajoutée**, la 135.2.e.5 un symbole que la carte **imprime** et que la
+  135.2.e.5.a fait payer « *by Power of any Domain* ». Le second est lu, par le champ que le surcoût
+  de `[Deflect]` (809.1.c.1) avait ouvert — un seul champ, un seul chemin de paiement ;
+- **l'usage FLÉCHÉ d'une ressource ajoutée** (377.2.b `purposes`, 429.1 `spend_added_resource`) :
+  « *[Add] 2. Use only to play spells* » demanderait au Rune Pool de porter des **poches** dont
+  l'usage est borné, donc à toute question de couverture de savoir **ce qu'elle paie** — un
+  paramètre qu'aucun des dix appelants de `PaymentSolver::options()` ni des quatre de
+  `CardCost::coveredBy()` ne porte. Six capacités l'écrivent en restriction d'usage et cinq nœuds en
+  modificateur : **deux grammaires pour un même fait**, ce qu'un chantier devra ranger avant
+  d'écrire une ligne. Refusé par son nom des deux côtés
+  (`activated:use_restriction:purposes`, `add_resource:spend_restriction`) ;
 - **la 356.1 et la 356.5** (« *for [Cost]* », « *ignoring any and all costs* ») et les **coûts non
   standard sur une CARTE** (357.2 — écrits pour une **capacité** depuis la task-29 tranche 2, jamais
   pour une carte jouée). Le lecteur de **montant** écrit sur la carte existe depuis la task-82

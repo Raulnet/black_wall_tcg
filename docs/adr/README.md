@@ -2,7 +2,7 @@
 
 Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make adr-index`). Un ADR par décision, numéroté chronologiquement par date de décision, corps mot pour mot — la forme est décrite dans [0000](0000-format-des-adr.md).
 
-**61 ADR.**
+**62 ADR.**
 
 | N° | Date | Statut | Titre |
 |---|---|---|---|
@@ -67,3 +67,4 @@ Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make ad
 | [0058](0058-schema-cardast-2-160-le-role-du-joueur-choisi.md) | 2026-09-07 | acceptée | Schéma CardAst 2.160 — `TargetNode.playerRole`, « *a player* » n'est pas « *an opponent* » (355.9.a) |
 | [0059](0059-schema-1-42-la-charge-utile-dun-fait.md) | 2026-09-07 | acceptée | Schéma Boardgame 1.42 — un fait porte une CHARGE UTILE (`EmittedEvent.facts`) |
 | [0060](0060-schema-1-43-deux-droits-retires-par-un-effet.md) | 2026-09-07 | acceptée | Schéma Boardgame 1.43 — deux droits de plus retirés par un EFFET (`activeEffects[].permission`) |
+| [0061](0061-schema-1-44-le-cout-dactivation-qui-designe.md) | 2026-09-08 | acceptée | Schéma Boardgame 1.44 — le coût d'activation qui DÉSIGNE (`suspended.stage: activation_cost`) |

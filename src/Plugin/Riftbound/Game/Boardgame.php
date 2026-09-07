@@ -781,8 +781,32 @@ final class Boardgame implements \JsonSerializable
      * **La relecture LÈVE toujours sur une valeur inconnue** (`RestrictedPermission::from()`), la
      * stance de la 1.36 : un droit qu'un moteur plus récent sait retirer ne doit pas se relire
      * comme aucun droit retiré.
+     *
+     * La **1.44** (task-102 T1, 2026-09-08) ajoute une **valeur** à `suspended.stage` :
+     * `activation_cost` (416.3), le NEUVIÈME arrêt et le second qui attend sur un item **Pending**
+     * sans rien reprendre. Un payload 1.43 se lit donc « ***tout arrêt qui attend sur un item
+     * Pending demande une carte de la MAIN, un objet du Board, un coût ou un mode*** » — c'est-à-
+     * dire qu'aucun coût d'activation ne faisait DÉSIGNER dans un Trash, ce qui est la lecture
+     * **EXACTE** : le compilateur refusait tout coût `recycle` par son nom
+     * (`activated_cost:recycle`), donc aucun plateau antérieur ne pouvait en ouvrir un.
+     *
+     * **C'est la SIXIÈME fois que ce champ fait monter la version** (1.23, 1.25, 1.27, 1.30, 1.31,
+     * 1.34, 1.37 — sept, avec celle-ci huit), et la raison est toujours la même : `SuspensionStage::
+     * from()` **LÈVE** sur une valeur inconnue, donc un arrêt qu'un moteur plus récent sait poser ne
+     * se relit jamais comme un autre arrêt. C'est ce qui rend une lecture ancienne EXACTE plutôt que
+     * partielle.
+     *
+     * **Rien du coût n'est stocké**, la stance des 1.31, 1.34 et 1.37 : ce que l'arrêt porte est le
+     * siège, le rang (0, la 403.1.a n'en décrivant qu'un) et combien de désignations restent dues.
+     * La **population** du Trash se recompile de l'artefact à chaque question ({@see
+     * \App\Plugin\Riftbound\Service\GameSetup\RiftboundTrashChoice} `#la-contrainte-se-recompile`).
+     *
+     * **Aucune autre clef ne bouge, et c'est ce qui distingue cette montée des voisines** : les
+     * deux autres coûts non standard de la task-102 — le `disempower` (442) et le `[A]` d'un coût
+     * d'activation (135.2.e.5) — ne posent aucune question et ne laissent aucune trace dans un
+     * payload. Un coût qui DEMANDE est le seul des trois qu'un snapshot doive porter.
      */
-    public const SCHEMA_VERSION = '1.43';
+    public const SCHEMA_VERSION = '1.44';
 
     /** @var list<Player> exactly 2 for the MVP (self::MIN_PLAYERS/MAX_PLAYERS) - kept as a list, not two named properties, so this class does not need a shape change when a later Mode of Play allows more (rule 483.1: modes range 2-4 players per GameStructure.json). */
     private array $players;
