@@ -1326,7 +1326,7 @@ final class EffectExecutorTest extends TestCase
             new CompiledEffect([new EffectStep(
                 ExecutableEffect::Move,
                 targetInstanceId: $moved->instanceId,
-                movesToSourceLocation: true,
+                derivesLocationFromSource: true,
             )]),
             [],
             0,
@@ -1353,7 +1353,7 @@ final class EffectExecutorTest extends TestCase
             new CompiledEffect([new EffectStep(
                 ExecutableEffect::Move,
                 targetInstanceId: $moved->instanceId,
-                movesToSourceLocation: true,
+                derivesLocationFromSource: true,
             )]),
             [],
             0,

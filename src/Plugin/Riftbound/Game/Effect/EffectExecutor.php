@@ -616,15 +616,33 @@ final readonly class EffectExecutor
             },
 
             // 439 — le descripteur a été résolu à la COMPILATION (`CreatedToken`), donc il ne reste
-            // ici que le geste : `$step->token` ne peut pas être nul, `EffectStep::assertCoherent()`
-            // refusant un `create_object` sans objet à produire.
-            ExecutableEffect::CreateObject => $this->createToken->forSeat(
-                $game,
-                $seatIndex,
-                $step->token ?? throw new \LogicException(
-                    'Rule 439.3: a Create instruction reached execution without a described object.',
+            // ici que le geste et la CASE. Les trois lectures de la 439.2 sont celles du `move`
+            // juste au-dessus, dans le même ordre et pour les mêmes raisons
+            // (`RiftboundEffectCompiler` `#ou-le-token-arrive`).
+            ExecutableEffect::CreateObject => match (true) {
+                // 439.2.b.1 — la case est une question : `execute()` s'arrête avant ce pas, et
+                // c'est `createTokenAtChosenLocation()` que la réponse appelle. Bruyant plutôt que
+                // muet, la stance du `Predict` et du `Move` ci-dessus.
+                $step->choosesLocation => throw new \LogicException(
+                    'Rule 439.2.b.1: a Create with no written Location suspends, it is never performed by the loop.',
                 ),
-            ),
+                // 359.3.f.1 — « *here* » : la Location de la SOURCE, relue à l'exécution
+                // (`#ici-est-la-case`).
+                $step->derivesDestinationFromSource() => $this->createTokenHere(
+                    $game,
+                    $seatIndex,
+                    $step,
+                    $sourceInstanceId,
+                ),
+                // 439.2.b — rien n'est spécifié, ou la carte écrit la Base : la zone que le type
+                // appelle (359.2.d).
+                default => $this->createToken->forSeat(
+                    $game,
+                    $seatIndex,
+                    $this->describedToken($step),
+                    PlayLocation::base(),
+                ),
+            },
 
             // 429.1 — voir `EffectStep` `#resource` : le nombre est `$step->amount`, la ressource
             // et son domaine (`null` pour de l'Energy) sont les deux champs que ce seul effet
@@ -1302,9 +1320,81 @@ final readonly class EffectExecutor
                 );
         }
 
+        // <a id="la-troisieme-question"></a>
+        // 439.2.b.1 — la TROISIÈME question de destination, et c'est la MÊME liste que la seconde :
+        // « *any location on the Board that they can be played to* » renvoie à la 355.2.a. Ce qui
+        // change est qu'aucun objet n'existe encore, donc rien à typer et rien à chercher
+        // ({@see \App\Plugin\Riftbound\Game\Play\PlayDestinations} `#aucune-instance-nexiste-encore`).
+        if ($step?->effect === ExecutableEffect::CreateObject && $step->choosesLocation) {
+            return $this->playDestinations->forToken($game, $seatIndex);
+        }
+
         $object = $this->objectOfStep($game, $effect, $stepIndex, $targets, $sourceInstanceId);
 
         return $object === null ? [] : $this->standardMove->destinationsByInstruction($game, $object);
+    }
+
+    /**
+     * <a id="la-case-dun-token"></a>
+     * **439.2.b.1 — le token dont la case vient d'être NOMMÉE par le contrôleur.**
+     *
+     * Le jumeau de {@see self::moveToChosenLocation()} pour l'autre geste que l'arrêt de la 449.1
+     * sert : là une unité du Board part ailleurs, ici un objet naît (439.1). Le geste appartient à
+     * la **réponse** et pas à la boucle, et `resumeResolution()` repart au rang **suivant**.
+     *
+     * **Aucune vérification de liste ici** : la garde vit chez l'appelant
+     * (`PlayCard::moveToLocation()`), qui confronte la case reçue à `destinationsForStep()` avant
+     * d'appeler — le lecteur unique, comme pour un Move.
+     */
+    public function createTokenAtChosenLocation(
+        Boardgame $game,
+        int $seatIndex,
+        CompiledEffect $effect,
+        int $stepIndex,
+        PlayLocation $destination,
+    ): void {
+        $step = $effect->steps[$stepIndex] ?? throw new \LogicException(sprintf(
+            'Rule 439.2.b.1: step %d does not exist, so no object is created there.',
+            $stepIndex,
+        ));
+
+        $this->createToken->forSeat($game, $seatIndex, $this->describedToken($step), $destination);
+    }
+
+    /**
+     * <a id="ici-est-la-case"></a>
+     * **359.3.f.1 — « *play a … token here* » : la Location de la SOURCE, relue à l'exécution.**
+     *
+     * Le jumeau de `moveToSourceLocation()`, et la même borne : une source qui n'est à aucun
+     * Battlefield fait **ignorer** l'instruction (359.3.e.6) plutôt que poser le token à la Base —
+     * « la Base » sans dire de qui n'est pas ce que la carte a écrit, et poser d'office
+     * appliquerait PLUS que la carte. Une source morte entre le déclenchement et la résolution
+     * (808.1.d) y tombe exactement de la même façon.
+     */
+    private function createTokenHere(
+        Boardgame $game,
+        int $seatIndex,
+        EffectStep $step,
+        ?string $sourceInstanceId,
+    ): void {
+        $here = $sourceInstanceId === null ? null : $game->locationOf($sourceInstanceId);
+
+        if ($here === null || !str_starts_with($here, ZoneId::Battlefield->value . ':')) {
+            return;
+        }
+
+        $this->createToken->forSeat($game, $seatIndex, $this->describedToken($step), PlayLocation::fromId($here));
+    }
+
+    /**
+     * **439.3 — l'objet que ce pas décrit**, jamais nul : {@see EffectStep} `#coherence` refuse un
+     * `create_object` sans descripteur, et ce garde est le doublon d'exécution de ce refus.
+     */
+    private function describedToken(EffectStep $step): CreatedToken
+    {
+        return $step->token ?? throw new \LogicException(
+            'Rule 439.3: a Create instruction reached execution without a described object.',
+        );
     }
 
     /**

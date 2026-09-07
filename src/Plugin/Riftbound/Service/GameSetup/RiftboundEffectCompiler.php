@@ -4505,7 +4505,7 @@ final readonly class RiftboundEffectCompiler
             $step->attachesChosen,
             $step->choosesLocation,
             true,
-            $step->movesToSourceLocation,
+            $step->derivesLocationFromSource,
         );
     }
 
@@ -4685,7 +4685,7 @@ final readonly class RiftboundEffectCompiler
         // la question : « *Non-Unit Gear* » dit `unit` d'abord (la seule carte du corpus qui soit
         // les deux est refusée par son texte, `.agent/moteur.md#la-seule-unite-gear`).
         $isUnit = in_array('unit', $types, true);
-        $this->assertTokenDestination($node, $isUnit);
+        [$choosesLocation, $fromSource] = $this->tokenDestination($node, $isUnit);
 
         // 184.1 — l'état d'entrée est CELUI QUE L'EFFET ÉCRIT, et le descripteur le porte
         // (`CreatedToken` `#le-descripteur-ecrit-letat`). Mesuré : les 32 nœuds Gold disent
@@ -4699,6 +4699,12 @@ final readonly class RiftboundEffectCompiler
                 entersReady: ($token['entersReady'] ?? null) === true,
                 grantedKeywords: $grantedKeywords,
             ),
+            // 439.2.b.1 — la case est une QUESTION (`#ou-le-token-arrive`), et l'arrêt qui la pose
+            // est celui de la 449.1 réemployé : même `stage`, même identifiant, aucun schéma.
+            choosesLocation: $choosesLocation,
+            // 359.3.f.1 — « *here* » : le pas dit qu'il faudra RELIRE la Location de la source,
+            // jamais laquelle ({@see EffectStep} `#la-destination-se-derive`).
+            derivesLocationFromSource: $fromSource,
         );
     }
 
@@ -4723,50 +4729,70 @@ final readonly class RiftboundEffectCompiler
     }
 
     /**
-     * **439.2 — OÙ le token arrive**, ou un refus qui nomme ce qu'il faudrait pour l'ouvrir.
+     * <a id="ou-le-token-arrive"></a>
+     * **439.2 — OÙ le token arrive**, en DEUX drapeaux, ou un refus qui nomme ce qui manque.
      *
      * ```
      * 439.2.b.   If a zone is not specified by the effect, the Game Object will be created to the
      *            appropriate zone for its type.
-     * 439.2.b.1. Game objects created to the board … at any location on the Board that they can be
-     *            played to, chosen by the controller.
+     * 439.2.b.1. Permanents will be Created at any location on the Board that they can be played to.
+     * 439.2.c.   The zone a Game Object is created to can be specified implicitly by the Game Action
+     *            being performed.
      * 359.2.d.   If it is a Non-Unit Gear, it enters the Board Ready at the player's Base.
+     * 359.3.f.1. "Here" refers to the Location of the source of the effect.
      * ```
      *
-     * **Une destination absente ne veut donc pas dire la même chose selon le TYPE**, et c'est la
-     * seule subtilité de cette méthode : pour un Gear la 359.2.d **fixe** la Base, donc il n'y a
-     * rien à demander ; pour une unité la 439.2.b.1 en fait un **CHOIX du contrôleur**, c'est-à-dire
-     * une question qu'aucune attente de `docs/getdesign.md` §12.12 ne sert aujourd'hui. Les dix
-     * nœuds d'unité à destination nulle du corpus sont refusés par ce nom-là, et pas par un autre.
+     * **Trois lectures, et le TYPE en départage deux** — c'est la seule subtilité de cette
+     * méthode :
      *
-     * **Une destination ÉCRITE est honorée quand elle nomme la Base du contrôleur**, ce que le
-     * corpus écrit `{owner: {role: controller}, zoneId: 'base'}` — la Location que la 355.2.a
-     * donne déjà à toute unité posée. Un `battlefield` est refusé par son nom : les six nœuds du
-     * corpus le lient à la Location de leur **source** (`reference.role: self`), donc l'ouvrir
-     * demanderait de résoudre un objet que ce pas ne reçoit pas.
+     * | Ce que le nœud écrit | Ce que ça veut dire | Ce qui est rendu |
+     * |---|---|---|
+     * | `destination: null` sur un **Gear** | la 359.2.d **fixe** la Base : rien à demander | `[false, false]` |
+     * | `destination: null` sur une **unité** | la 439.2.b.1 en fait un **CHOIX du contrôleur** | `[true, false]` |
+     * | `zoneId: base` | la Base du contrôleur, écrite | `[false, false]` |
+     * | `zoneId: battlefield` + `location.reference.role: self` | « *play a … token **here*** » — la Location de la SOURCE, relue à l'exécution | `[false, true]` |
+     *
+     * **La 439.2.c est ce qui autorise la deuxième ligne** : « *specified implicitly by the Game
+     * Action being performed* », et elle prend pour exemple le texte même des cartes du corpus —
+     * « *Play a 1 [M] Recruit token* ». La liste des cases est donc celle de la 355.2.a, servie par
+     * {@see \App\Plugin\Riftbound\Game\Play\PlayDestinations::forToken()}, et **la question est
+     * l'arrêt de la 449.1 réemployé** : même `SuspensionStage`, même identifiant, aucun schéma.
+     *
+     * **La question n'est posée qu'à une UNITÉ**, et c'est ce qui garde
+     * `CreateToken::place()` sûr : un Gear non-Unit n'entre qu'à la Base (359.2.d), donc aucune
+     * garnison ne peut recevoir autre chose qu'une unité. Un `battlefield` écrit sur un Gear est
+     * refusé par son nom plutôt que posé — **zéro occupant au corpus**, les six nœuds « *here* »
+     * étant tous des unités.
+     *
+     * **Ce qui reste refusé porte son nom** : une `location` que la grammaire écrit autrement que
+     * `{determiner: self, reference: {role: self}}` (un lieu **nommé**, un lieu **lié** — la
+     * famille que `.agent/moteur.md#la-destination-dun-move` tient déjà dehors), un `zoneId` qui
+     * n'est ni la Base ni un Battlefield, et un `owner.role` autre que `controller` (439.2.c).
      *
      * @param array<string, mixed> $node
      *
+     * @return array{bool, bool} `[choisit sa Location, la dérive de la source]` — jamais les deux
+     *
      * @throws EffectNotCompilable
      */
-    private function assertTokenDestination(array $node, bool $isUnit): void
+    private function tokenDestination(array $node, bool $isUnit): array
     {
         $destination = $node['destination'] ?? null;
 
         if ($destination === null) {
-            if ($isUnit) {
-                throw new EffectNotCompilable(
-                    EffectCompilationRefusal::UnsupportedNode,
-                    'create_token:destination:choice',
-                );
-            }
-
-            return;
+            // 439.2.b.1 contre 359.2.d — la même absence dit deux choses selon le type.
+            return [$isUnit, false];
         }
 
         $zoneId = is_array($destination) && is_string($destination['zoneId'] ?? null)
             ? $destination['zoneId']
             : 'malformed';
+
+        if ($zoneId === 'battlefield') {
+            $this->assertTokenIsCreatedHere($destination, $isUnit);
+
+            return [false, true];
+        }
 
         if ($zoneId !== 'base') {
             throw new EffectNotCompilable(
@@ -4784,6 +4810,52 @@ final readonly class RiftboundEffectCompiler
             throw new EffectNotCompilable(
                 EffectCompilationRefusal::UnsupportedNode,
                 'create_token:destination:base:owner:' . $role,
+            );
+        }
+
+        return [false, false];
+    }
+
+    /**
+     * **359.3.f.1 — « *here* » et rien d'autre**, ou un refus qui nomme la forme lue.
+     *
+     * Les six nœuds `battlefield` du corpus écrivent tous
+     * `{determiner: self, filter: {}, reference: {role: self}}` — c'est la forme du Move « *to
+     * here* » que `MoveZones` lit déjà, à un champ près. Toute autre écriture désigne un lieu que
+     * ce pas ne sait pas résoudre (un lieu nommé, un lieu lié à une cible antérieure), et
+     * l'accepter poserait le token à la Location de la source **en le prétendant ailleurs**.
+     *
+     * @param mixed $destination
+     *
+     * @throws EffectNotCompilable
+     */
+    private function assertTokenIsCreatedHere(mixed $destination, bool $isUnit): void
+    {
+        // 359.2.d — un Gear non-Unit entre à la Base et nulle part ailleurs, donc une garnison ne
+        // peut recevoir que des unités (`CreateToken::place()`). Zéro occupant au corpus.
+        if (!$isUnit) {
+            throw new EffectNotCompilable(
+                EffectCompilationRefusal::UnsupportedNode,
+                'create_token:destination:battlefield:non_unit',
+            );
+        }
+
+        $location = is_array($destination) && is_array($destination['location'] ?? null)
+            ? $destination['location']
+            : [];
+        $reference = is_array($location['reference'] ?? null) ? $location['reference'] : [];
+        $role = is_string($reference['role'] ?? null) ? $reference['role'] : 'none';
+
+        if ($role !== 'self'
+            || ($location['determiner'] ?? null) !== 'self'
+            || ($location['bindingId'] ?? null) !== null
+            || ($location['zone'] ?? null) !== null
+            || ($location['quantity'] ?? null) !== null
+            || ($location['filter'] ?? []) !== []
+        ) {
+            throw new EffectNotCompilable(
+                EffectCompilationRefusal::UnsupportedNode,
+                'create_token:destination:battlefield:' . $role,
             );
         }
     }
@@ -6364,7 +6436,7 @@ final readonly class RiftboundEffectCompiler
             choosesLocation: $zones->choosesLocation,
             // 359.3.f.1 — « *to here* » : le pas dit qu'il faudra RELIRE la Location de la source,
             // jamais laquelle ({@see EffectStep} `#la-destination-se-derive`).
-            movesToSourceLocation: $zones->toSourceLocation,
+            derivesLocationFromSource: $zones->toSourceLocation,
             // 419.3.b — ce que l'instruction change au Process of Play, `null` partout ailleurs
             // ({@see EffectStep} `#le-play-est-un-pas-a-part`).
             play: $limitedPlay,

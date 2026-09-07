@@ -127,6 +127,72 @@ final class RiftboundCreateTokenTest extends TestCase
     }
 
     /**
+     * **439.2.b.1 / 359.3.f.1 — les DEUX destinations écrites par la task-96, et ce qui les
+     * distingue est un drapeau chacune.**
+     *
+     * ```
+     * 439.2.b.1. Permanents will be Created at any location on the Board that they can be played to.
+     * 359.3.f.1. "Here" refers to the Location of the source of the effect.
+     * ```
+     *
+     * Les deux formes sont celles de cartes réelles — `Recruit the Vanguard` (`ogs-015-024`) pour
+     * la première, `Faithful Manufactor` (`ogn-211-298`) pour la seconde — et **elles sont
+     * exclusives** : `EffectStep` `#deux-effets-une-question` refuse un pas qui porterait les deux.
+     */
+    public function test_the_two_written_destinations_compile(): void
+    {
+        $chosen = $this->createToken(['unit'], 'Recruit', 1);
+        $chosen['destination'] = null;
+        $this->artifact('chosen', [$this->spellEffect($chosen)]);
+
+        $step = $this->compiler()->compile('chosen')->effect?->steps[0];
+
+        self::assertNotNull($step);
+        self::assertTrue($step->choosesLocation, '439.2.b.1 — la case est une question');
+        self::assertFalse($step->derivesDestinationFromSource());
+
+        $here = $this->createToken(['unit'], 'Recruit', 1);
+        $here['destination'] = [
+            'zoneId' => 'battlefield',
+            'owner' => null,
+            'location' => [
+                'bindingId' => null,
+                'determiner' => 'self',
+                'quantity' => null,
+                'filter' => [],
+                'zone' => null,
+                'reference' => ['role' => 'self'],
+            ],
+        ];
+        $this->artifact('here', [$this->spellEffect($here)]);
+
+        $step = $this->compiler()->compile('here')->effect?->steps[0];
+
+        self::assertNotNull($step);
+        self::assertFalse($step->choosesLocation, '359.3.f.1 — la carte a écrit où');
+        self::assertTrue($step->derivesDestinationFromSource());
+    }
+
+    /**
+     * **359.2.d — un Gear non-Unit n'a AUCUNE question, et c'est la même absence de destination.**
+     *
+     * Le pendant du premier cas ci-dessus : `destination: null` dit deux choses selon le TYPE
+     * (`RiftboundEffectCompiler` `#ou-le-token-arrive`), et c'est la seule subtilité de la lecture.
+     */
+    public function test_a_gear_token_is_never_asked_where_it_enters(): void
+    {
+        $gear = $this->createToken(['gear'], 'Gold', null);
+        $gear['destination'] = null;
+        $this->artifact('gear', [$this->spellEffect($gear)]);
+
+        $step = $this->compiler()->compile('gear')->effect?->steps[0];
+
+        self::assertNotNull($step);
+        self::assertFalse($step->choosesLocation, '359.2.d — la Base, et rien à demander');
+        self::assertFalse($step->derivesDestinationFromSource());
+    }
+
+    /**
      * **Chaque forme hors périmètre est refusée PAR SON NOM**, et le nom dit le travail qui la
      * rouvrirait.
      *
@@ -137,8 +203,8 @@ final class RiftboundCreateTokenTest extends TestCase
      * | « *only if there is no …* » | une condition d'existence évaluée au rang de l'instruction |
      * | aucun `tag` | un nom, sans quoi rien ne s'apparie |
      * | aucune carte du corpus (187) | une carte token, pas une ligne de code |
-     * | une destination CHOISIE (439.2.b.1) | une attente que rien ne sert |
-     * | une destination liée à une Location | résoudre la Location de la source |
+     * | un Battlefield qui n'est pas « *here* » | une table qui rende un LIEU et non un rang de pas |
+     * | un Gear non-Unit à un Battlefield (359.2.d) | rien : la règle le met à la Base, zéro occupant |
      *
      *
      * @param array<string, mixed> $node
@@ -192,14 +258,41 @@ final class RiftboundCreateTokenTest extends TestCase
         yield 'aucune carte du corpus (187)'
             => [$base(['unit'], 'Mech', 3), 'create_token:no_corpus_card:Mech'];
 
-        $choice = $base(['unit'], 'Recruit', 1);
-        $choice['destination'] = null;
-        yield 'une destination CHOISIE (439.2.b.1)' => [$choice, 'create_token:destination:choice'];
+        // 439.2.b.1 / 359.3.f.1 — la destination CHOISIE et la destination « *here* » sont écrites
+        // depuis la task-96 : elles ont quitté cette liste et sont éprouvées par
+        // `test_the_two_written_destinations_compile()`.
 
-        $here = $base(['unit'], 'Recruit', 1);
-        $here['destination'] = ['zoneId' => 'battlefield', 'owner' => ['role' => 'controller']];
-        yield 'une destination liée à une Location'
-            => [$here, 'create_token:destination:battlefield'];
+        $named = $base(['unit'], 'Recruit', 1);
+        $named['destination'] = [
+            'zoneId' => 'battlefield',
+            'owner' => null,
+            'location' => [
+                'bindingId' => null,
+                'determiner' => 'a',
+                'quantity' => null,
+                'filter' => [],
+                'zone' => null,
+                'reference' => null,
+            ],
+        ];
+        yield 'un Battlefield qui n’est pas « here » (359.3.f.1)'
+            => [$named, 'create_token:destination:battlefield:none'];
+
+        $gearHere = $base(['gear'], 'Gold', null);
+        $gearHere['destination'] = [
+            'zoneId' => 'battlefield',
+            'owner' => null,
+            'location' => [
+                'bindingId' => null,
+                'determiner' => 'self',
+                'quantity' => null,
+                'filter' => [],
+                'zone' => null,
+                'reference' => ['role' => 'self'],
+            ],
+        ];
+        yield 'un Gear non-Unit à un Battlefield (359.2.d)'
+            => [$gearHere, 'create_token:destination:battlefield:non_unit'];
 
         $foreign = $base(['unit'], 'Recruit', 1);
         $foreign['destination'] = ['zoneId' => 'base', 'owner' => ['role' => 'opponent']];

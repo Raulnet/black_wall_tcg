@@ -20,6 +20,7 @@ use App\Plugin\Riftbound\Game\Cleanup\CleanupTrigger;
 use App\Plugin\Riftbound\Game\Effect\CompiledEffect;
 use App\Plugin\Riftbound\Game\Effect\CostGatedInstruction;
 use App\Plugin\Riftbound\Game\Effect\EffectExecutor;
+use App\Plugin\Riftbound\Game\Effect\ExecutableEffect;
 use App\Plugin\Riftbound\Game\Player;
 use App\Plugin\Riftbound\Game\RefusalCode;
 use App\Plugin\Riftbound\Game\Trigger\EmittedEvent;
@@ -868,6 +869,24 @@ final readonly class PlayCard
             // destination, une fois. Il est lu en premier parce que sa borne n'est pas celle des
             // deux autres : `min(amount, zone)` n'aurait aucun sens pour une Location, un `move`
             // ne portant pas d'`amount` (`SuspensionStage` `#location`).
+            // <a id="une-case-pour-un-token"></a>
+            // 439.2.b.1 — le MÊME arrêt pour un SIXIÈME geste, et il se lit **avant** le Move parce
+            // qu'il ne pose pas la question dans les mêmes conditions : la 355.10.d.2 a ici un
+            // occupant (un contrôleur sans Battlefield n'a que la Base), donc `createTokenLocation()`
+            // crée et rend `false` — la boucle repart au rang suivant sans qu'aucun
+            // `SuspendedResolution` n'ait existé. C'est la forme de `limitedPlay()` mot pour mot.
+            if ($effect->steps[$suspendedAt]->effect === ExecutableEffect::CreateObject
+                && $effect->steps[$suspendedAt]->choosesLocation
+            ) {
+                if ($this->createTokenLocation($game, $item, $effect, $suspendedAt, $targets)) {
+                    return true;
+                }
+
+                $step = $suspendedAt + 1;
+
+                continue;
+            }
+
             if ($effect->steps[$suspendedAt]->choosesLocation) {
                 if (!$this->openChosenLocation($game, $item, $effect, $suspendedAt, $targets)) {
                     $step = $suspendedAt + 1;
@@ -1738,6 +1757,22 @@ final readonly class PlayCard
             return;
         }
 
+        // 439.2.b.1 — le TROISIÈME geste du même arrêt : un objet NAÎT à la case nommée (439.1), là
+        // où un Move en déplace un et où un Play en fait entrer un. Trois gestes, une question, un
+        // identifiant (`#deux-gestes-une-case`).
+        if ($step !== null && $step->effect === ExecutableEffect::CreateObject) {
+            $this->effects->createTokenAtChosenLocation(
+                $game,
+                $item->controllerIndex,
+                $effect,
+                $suspended->stepIndex,
+                $destination,
+            );
+            $game->answerSuspendedResolution();
+
+            return;
+        }
+
         $this->effects->moveToChosenLocation(
             $game,
             $effect,
@@ -1854,6 +1889,82 @@ final readonly class PlayCard
             $item->controllerIndex,
             $stepIndex,
             // 446.1 / 355.2.a — une case, une fois. Ce n'est pas un compte de cartes.
+            1,
+            SuspensionStage::Location,
+        ));
+
+        return true;
+    }
+
+    /**
+     * <a id="la-case-dun-token"></a>
+     * **439.2.b.1 — le pas CRÉE un objet : ou bien il le fait, ou bien il demande la case.**
+     *
+     * ```
+     * 439.2.b.1.  Permanents will be Created at any location on the Board that they can be played to.
+     * 355.10.d.2. … objects that are the only valid choice at the moment …
+     * ```
+     *
+     * Le jumeau de `limitedPlay()`, et **deux sorties au lieu de trois** : la liste de la 355.2.a
+     * n'est jamais vide pour un token (la Base y est toujours), donc la 419.3.c n'a ici aucun
+     * équivalent.
+     *
+     * | Ce qu'on trouve | Sortie |
+     * |---|---|
+     * | une seule case (un contrôleur sans Battlefield contrôlé) | on crée, `false` |
+     * | plusieurs cases (355.2.a) | on suspend sur `Location`, `true` |
+     *
+     * **La 355.10.d.2 a ici un occupant, et c'est ce qui distingue ce geste du Move** : un Move a
+     * toujours au moins deux destinations en Duel (`openChosenLocation()` `#la-location-demandee`),
+     * un Create n'en a qu'une tant qu'aucun Battlefield n'est contrôlé — c'est-à-dire pendant tout
+     * le début d'une partie.
+     *
+     * **N tokens sont N questions** (⚖️ n°3 de la task-96) : un `repeat` de la 135.2.b est déroulé
+     * en N pas à la compilation (task-82), donc chacun repasse ici avec son propre rang et sa
+     * propre réponse — « *You may play them to different locations* » (`Vanguard Armory`) est la
+     * lettre, et aucune ligne n'a été écrite pour elle.
+     *
+     * @param array<int, string> $targets 355.15 — les cibles figées, telles que la boucle les lit
+     *
+     * @return bool `true` quand une case reste à nommer et que le plateau porte l'arrêt
+     */
+    private function createTokenLocation(
+        Boardgame $game,
+        ChainItem $item,
+        CompiledEffect $effect,
+        int $stepIndex,
+        array $targets,
+    ): bool {
+        $destinations = $this->effects->destinationsForStep(
+            $game,
+            $effect,
+            $stepIndex,
+            $targets,
+            $item->instanceId,
+            $item->controllerIndex,
+        );
+
+        if (count($destinations) <= 1) {
+            // 355.10.d.2 — une question à réponse unique ne se pose pas. `[]` est inatteignable
+            // (la Base est toujours offerte) et retomberait sur la même inaction que la 359.3.e.6.
+            if ($destinations !== []) {
+                $this->effects->createTokenAtChosenLocation(
+                    $game,
+                    $item->controllerIndex,
+                    $effect,
+                    $stepIndex,
+                    $destinations[0],
+                );
+            }
+
+            return false;
+        }
+
+        $game->suspendResolution(new SuspendedResolution(
+            $item->sourceInstanceId(),
+            $item->controllerIndex,
+            $stepIndex,
+            // 439.2.b.1 — une case, une fois. Ce n'est pas un compte de cartes.
             1,
             SuspensionStage::Location,
         ));

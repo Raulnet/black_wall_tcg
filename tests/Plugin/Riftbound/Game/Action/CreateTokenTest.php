@@ -14,6 +14,7 @@ use App\Plugin\Riftbound\Game\Effect\CreatedToken;
 use App\Plugin\Riftbound\Game\Layers\DeclaredCharacteristics;
 use App\Plugin\Riftbound\Game\Layers\FriendlyEntryState;
 use App\Plugin\Riftbound\Game\Play\EntryStateResolver;
+use App\Plugin\Riftbound\Game\Play\PlayLocation;
 use App\Plugin\Riftbound\Game\ZoneId;
 use PHPUnit\Framework\TestCase;
 
@@ -50,7 +51,7 @@ final class CreateTokenTest extends TestCase
     {
         $game = $this->board();
 
-        $token = (new CreateToken(new EntryStateResolver(new DeclaredCharacteristics(), new NoDelayedAbilities())))->forSeat($game, 1, new CreatedToken(self::GOLD, entersReady: false));
+        $token = (new CreateToken(new EntryStateResolver(new DeclaredCharacteristics(), new NoDelayedAbilities())))->forSeat($game, 1, new CreatedToken(self::GOLD, entersReady: false), PlayLocation::base());
 
         self::assertSame(1, $game->player(1)->base->count(), 'rule 359.2.d : il entre à la Base');
         self::assertSame(0, $game->player(0)->base->count(), 'l’autre siège ne reçoit rien');
@@ -70,7 +71,7 @@ final class CreateTokenTest extends TestCase
     {
         $game = $this->board();
 
-        $token = (new CreateToken(new EntryStateResolver(new DeclaredCharacteristics(), new NoDelayedAbilities())))->forSeat($game, 1, new CreatedToken(self::BIRD, entersReady: false));
+        $token = (new CreateToken(new EntryStateResolver(new DeclaredCharacteristics(), new NoDelayedAbilities())))->forSeat($game, 1, new CreatedToken(self::BIRD, entersReady: false), PlayLocation::base());
 
         self::assertSame(1, $token->ownerIndex(), 'rule 183');
         self::assertSame(1, $token->controllerIndex(), 'rule 182');
@@ -90,8 +91,8 @@ final class CreateTokenTest extends TestCase
         $game = $this->board();
         $creator = new CreateToken(new EntryStateResolver(new DeclaredCharacteristics(), new NoDelayedAbilities()));
 
-        $exhausted = $creator->forSeat($game, 0, new CreatedToken(self::GOLD, entersReady: false));
-        $ready = $creator->forSeat($game, 0, new CreatedToken(self::GOLD, entersReady: true));
+        $exhausted = $creator->forSeat($game, 0, new CreatedToken(self::GOLD, entersReady: false), PlayLocation::base());
+        $ready = $creator->forSeat($game, 0, new CreatedToken(self::GOLD, entersReady: true), PlayLocation::base());
 
         self::assertTrue($exhausted->isExhausted(), 'rule 184.1 : « play a Gold gear token exhausted »');
         self::assertFalse($ready->isExhausted(), 'rule 184.1 : l’autre moitié de la phrase');
@@ -109,8 +110,8 @@ final class CreateTokenTest extends TestCase
         $game = $this->board();
         $creator = new CreateToken(new EntryStateResolver(new DeclaredCharacteristics(), new NoDelayedAbilities()));
 
-        $first = $creator->forSeat($game, 0, new CreatedToken(self::GOLD, entersReady: false));
-        $second = $creator->forSeat($game, 0, new CreatedToken(self::GOLD, entersReady: false));
+        $first = $creator->forSeat($game, 0, new CreatedToken(self::GOLD, entersReady: false), PlayLocation::base());
+        $second = $creator->forSeat($game, 0, new CreatedToken(self::GOLD, entersReady: false), PlayLocation::base());
 
         self::assertNotSame(
             $first->instanceId,
@@ -131,7 +132,7 @@ final class CreateTokenTest extends TestCase
     public function test_a_killed_token_leaves_nothing_behind(): void
     {
         $game = $this->board();
-        $token = (new CreateToken(new EntryStateResolver(new DeclaredCharacteristics(), new NoDelayedAbilities())))->forSeat($game, 0, new CreatedToken(self::BIRD, entersReady: false));
+        $token = (new CreateToken(new EntryStateResolver(new DeclaredCharacteristics(), new NoDelayedAbilities())))->forSeat($game, 0, new CreatedToken(self::BIRD, entersReady: false), PlayLocation::base());
 
         (new Kill(new ZoneTransfer()))->toTrash($game, $token);
 
@@ -185,15 +186,15 @@ final class CreateTokenTest extends TestCase
             ],
         ), new NoDelayedAbilities()));
 
-        $before = $creator->forSeat($game, 0, new CreatedToken(self::GOLD, entersReady: false));
+        $before = $creator->forSeat($game, 0, new CreatedToken(self::GOLD, entersReady: false), PlayLocation::base());
         self::assertTrue($before->isExhausted(), 'rule 184.1 : sans la passive, l’effet décide');
 
         $game->player(0)->base->add($renata);
 
-        $after = $creator->forSeat($game, 0, new CreatedToken(self::GOLD, entersReady: false));
+        $after = $creator->forSeat($game, 0, new CreatedToken(self::GOLD, entersReady: false), PlayLocation::base());
         self::assertFalse($after->isExhausted(), 'rule 363 : « *Your tokens enter ready* »');
 
-        $other = $creator->forSeat($game, 1, new CreatedToken(self::GOLD, entersReady: false));
+        $other = $creator->forSeat($game, 1, new CreatedToken(self::GOLD, entersReady: false), PlayLocation::base());
         self::assertTrue($other->isExhausted(), 'rule 740.1.a : elle ne traverse pas la table');
     }
 

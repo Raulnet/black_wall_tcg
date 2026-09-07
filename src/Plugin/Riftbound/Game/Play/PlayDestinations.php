@@ -112,6 +112,50 @@ final readonly class PlayDestinations
     }
 
     /**
+     * <a id="pour-un-token"></a>
+     * **439.2.b.1 — les Locations où un token CRÉÉ peut naître**, et c'est la liste de la 355.2.a.
+     *
+     * ```
+     * 439.2.b.1. Permanents will be Created at any location on the Board that they can be played to.
+     * 355.2.a.   Valid locations are the controller's base or a Battlefield the controller controls.
+     * ```
+     *
+     * Le TROISIÈME appelant de cet énumérateur, après la carte jouée par effet (419.3, task-88) et
+     * la carte rejouée d'où elle venait (task-94). La règle renvoie explicitement à « *any location
+     * … they can be played to* », donc c'est la **même** liste et jamais une seconde : en écrire une
+     * autre ferait deux définitions de « où une unité entre », que `#jamais-deux-listes` refuse.
+     *
+     * <a id="aucune-instance-nexiste-encore"></a>
+     * ## Pourquoi elle ne prend PAS de carte, là où `forCard()` en prend une
+     *
+     * Un token n'existe **pas encore** au moment où la question se pose : {@see \App\Plugin\Riftbound\Game\Action\CreateToken} le
+     * construit après la réponse, et `PrintedCharacteristics` ne sait lire que des `CardInstance`
+     * (§7.3). Il n'y a donc aucun objet à typer — et il n'y a rien à typer non plus : la question
+     * n'est posée que pour un token **unité**, ce que le compilateur a déjà tranché sur le
+     * descripteur (`RiftboundEffectCompiler::tokenDestination()`). Un Gear non-Unit n'entre qu'à la
+     * Base (359.2.d) et ne se voit poser aucune question, exactement comme dans `forCard()`.
+     *
+     * **La 355.10.d.2 s'applique par la LISTE et pas par une garde** : un contrôleur sans
+     * Battlefield n'a que la Base, donc l'unique case referme la question chez l'appelant
+     * (`CreateToken` `#une-seule-case`) — la même mécanique que le Gear de `limitedPlay()`.
+     *
+     * @return list<PlayLocation>
+     */
+    public function forToken(Boardgame $game, int $seatIndex): array
+    {
+        $locations = [PlayLocation::base()];
+
+        foreach ($game->battlefields() as $index => $battlefield) {
+            // 355.2.a — « *a Battlefield the controller CONTROLS* », lue à travers la 439.2.b.1.
+            if ($battlefield->controllerIndex() === $seatIndex) {
+                $locations[] = PlayLocation::battlefield($index);
+            }
+        }
+
+        return $locations;
+    }
+
+    /**
      * <a id="loffre-est-bornee"></a>
      * **446.1 / 355.2.a — la case d'avant, SI la 355.2.a la laisse entrer.**
      *

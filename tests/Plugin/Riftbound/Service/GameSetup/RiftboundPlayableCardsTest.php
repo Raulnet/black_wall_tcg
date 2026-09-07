@@ -675,69 +675,51 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
     private const PLAYABLE = [
         // 419.3 (task-88) — `Flame Chompers` : « *you may pay [Fury] to play me* » compile
         // désormais, donc la carte est jouable depuis la main comme n'importe quelle unité à 3.
-        'ogn-001-298', 'ogn-003-298', 'ogn-006-298', 'ogn-010-298', 'ogn-013-298', 'ogn-017-298', 'ogn-039-298', 'ogn-039a-298',
-        'ogn-049-298',
-        'ogn-051-298', 'ogn-052-298', 'ogn-054-298', 'ogn-083-298', 'ogn-084-298', 'ogn-086-298', 'ogn-087-298',
-        'ogn-088-298',
+        'ogn-001-298', 'ogn-003-298', 'ogn-006-298', 'ogn-010-298', 'ogn-013-298', 'ogn-017-298', 'ogn-039-298',
+        'ogn-039a-298', 'ogn-049-298', 'ogn-051-298', 'ogn-052-298', 'ogn-054-298', 'ogn-083-298', 'ogn-084-298',
+        'ogn-086-298', 'ogn-087-298', 'ogn-088-298',
         // **477.3.b (task-92)** — le SNAPSHOTTING d'une limitation (« *-X [M] this turn, to a
         // minimum of 1 [M]* ») : le montant est borné au moment de l'appliquer et « *remembered* »
         // à ce niveau, donc le nœud `amount.kind: range` cesse d'être refusé.
-        'ogn-090-298',
-        'ogn-091-298', 'ogn-092-298', 'ogn-096-298',
-        'ogn-097-298',
-        'ogn-098-298', 'ogn-100-298', 'ogn-103-298',
-        'ogn-114-298',
-        'ogn-116-298',
-        'ogn-117-298', 'ogn-117a-298',
+        'ogn-090-298', 'ogn-091-298', 'ogn-092-298', 'ogn-094-298', 'ogn-096-298', 'ogn-097-298', 'ogn-098-298',
+        'ogn-100-298', 'ogn-103-298', 'ogn-106-298', 'ogn-114-298', 'ogn-116-298', 'ogn-117-298', 'ogn-117a-298',
         // **477.3.b (task-92)** — les cinq `Ahri, Inquisitive` : « *When I attack or defend, give
         // an enemy unit here -2 [M] this turn, to a minimum of 1 [M]* ». Elles entrent par leur
         // MONTANT, leur sujet et leur cible passant déjà.
-        'ogn-119-298',
-        'ogn-119a-298',
-        'ogn-120-298', 'ogn-124-298', 'ogn-129-298', 'ogn-130-298',
-        'ogn-131-298',
+        'ogn-119-298', 'ogn-119a-298', 'ogn-120-298', 'ogn-124-298', 'ogn-129-298', 'ogn-130-298', 'ogn-131-298',
         'ogn-135-298', 'ogn-139-298', 'ogn-142-298', 'ogn-171-298', 'ogn-175-298', 'ogn-182-298',
         // 359.3.f.1 / 740.1.a (task-83 T2) — The Syren : « *Move a friendly unit at a battlefield to
         // **your** base* ». Le contrôleur de l'unité AMIE et celui de la capacité sont le même
         // siège, donc « base » n'a qu'une lecture et la destination se dérive.
-        'ogn-184-298',
-        'ogn-185-298',
-        'ogn-191-298', 'ogn-197-298', 'ogn-197a-298', 'ogn-210-298', 'ogn-215-298', 'ogn-219-298', 'ogs-006-024',
-        'sfd-007-221', 'sfd-008-221', 'sfd-009-221', 'sfd-014-221', 'sfd-016-221', 'sfd-020-221', 'sfd-020a-221', 'sfd-030-221',
-        'sfd-033-221', 'sfd-037-221', 'sfd-042-221', 'sfd-048-221', 'sfd-051-221',
+        'ogn-184-298', 'ogn-185-298', 'ogn-191-298', 'ogn-197-298', 'ogn-197a-298', 'ogn-210-298', 'ogn-211-298',
+        'ogn-215-298', 'ogn-219-298', 'ogn-222-298', 'ogs-006-024', 'ogs-015-024', 'sfd-007-221', 'sfd-008-221',
+        'sfd-009-221', 'sfd-014-221', 'sfd-016-221', 'sfd-020-221', 'sfd-020a-221', 'sfd-030-221', 'sfd-033-221',
+        'sfd-037-221', 'sfd-042-221', 'sfd-048-221', 'sfd-051-221',
         // **355.8 (task-87)** — les cinq `Irelia, Fervent` : « *When you choose or ready me, give me
         // +1 [M] this turn* ». `unit_readied` avait son émetteur (415) et `logic: or` son lecteur
         // (383.2.a) ; il ne manquait que le cri de la 355.8, posé à la finalisation.
-        'sfd-057-221', 'sfd-057a-221',
-        'sfd-063-221', 'sfd-064-221',
-        'sfd-069-221', 'sfd-072-221', 'sfd-073-221', 'sfd-086-221', 'sfd-087-221', 'sfd-092-221', 'sfd-095-221',
-        'sfd-096-221', 'sfd-099-221', 'sfd-100-221', 'sfd-102-221', 'sfd-104-221', 'sfd-105-221', 'sfd-108-221', 'sfd-113-221', 'sfd-113a-221',
-        'sfd-115-221', 'sfd-118-221', 'sfd-124-221', 'sfd-127-221', 'sfd-130-221', 'sfd-133-221', 'sfd-134-221',
-        'sfd-152-221', 'sfd-153-221', 'sfd-155-221', 'sfd-156-221', 'sfd-159-221', 'sfd-161-221',
-        'sfd-225-221', 'sfd-225-star-221',
-        'sfd-227-221',
-        'sfd-227-star-221',
-        'sfd-229-221',
-        'unl-001-219', 'unl-002-219', 'unl-003-219', 'unl-006-219', 'unl-011-219', 'unl-019-219',
+        'sfd-057-221', 'sfd-057a-221', 'sfd-063-221', 'sfd-064-221', 'sfd-069-221', 'sfd-072-221', 'sfd-073-221',
+        'sfd-086-221', 'sfd-087-221', 'sfd-092-221', 'sfd-095-221', 'sfd-096-221', 'sfd-099-221', 'sfd-100-221',
+        'sfd-102-221', 'sfd-104-221', 'sfd-105-221', 'sfd-108-221', 'sfd-113-221', 'sfd-113a-221', 'sfd-115-221',
+        'sfd-118-221', 'sfd-124-221', 'sfd-127-221', 'sfd-130-221', 'sfd-133-221', 'sfd-134-221', 'sfd-152-221',
+        'sfd-153-221', 'sfd-155-221', 'sfd-156-221', 'sfd-159-221', 'sfd-161-221', 'sfd-225-221',
+        'sfd-225-star-221', 'sfd-227-221', 'sfd-227-star-221', 'sfd-229-221', 'unl-001-219', 'unl-002-219',
+        'unl-003-219', 'unl-006-219', 'unl-011-219', 'unl-019-219',
         // 383.3.a.3 (task-83) — Hallowed Tomb : « *you may return a friendly unit from a battlefield
         // to your base* ». Le « you may » NU compile en pas MARQUÉ, donc sa cible est choisie à la
         // finalisation (355.12) et le oui/non se pose à la résolution.
-        'unl-021-219',
-        'unl-035-219',
-        'unl-036-219',
-        'unl-039-219',
-        'unl-041-219', 'unl-061-219', 'unl-062-219', 'unl-065-219', 'unl-067-219', 'unl-068-219', 'unl-075-219', 'unl-084-219',
-        'unl-085-219', 'unl-091-219', 'unl-092-219', 'unl-093-219', 'unl-094-219', 'unl-096-219', 'unl-097-219',
-        'unl-098-219', 'unl-099-219', 'unl-100-219', 'unl-102-219', 'unl-109-219', 'unl-111-219', 'unl-113-219', 'unl-113a-219', 'unl-116-219', 'unl-116a-219',
-        'unl-123-219', 'unl-126-219', 'unl-127-219', 'unl-129-219', 'unl-136-219', 'unl-153-219', 'unl-158-219',
-        'unl-161-219',
-        'unl-162-219', 'unl-220-219', 'unl-222-219', 'unl-223-219', 'unl-224-219', 'unl-225-219', 'ven-011-166',
-        'ven-014-166', 'ven-016-166', 'ven-019-166', 'ven-019a-166', 'ven-026-166', 'ven-027-166', 'ven-028-166',
-        'ven-030-166', 'ven-043-166', 'ven-047-166', 'ven-048-166', 'ven-049-166', 'ven-056-166', 'ven-057-166', 'ven-058-166',
-        'ven-064-166', 'ven-071-166', 'ven-073-166', 'ven-084-166', 'ven-084a-166', 'ven-092-166', 'ven-092a-166', 'ven-093-166', 'ven-094-166',
-        'ven-118-166', 'ven-122-166', 'ven-123-166', 'ven-128-166', 'ven-135-166', 'ven-135a-166', 'ven-174-166', 'ven-176-166',
-        'ven-177-166', 'ven-sp1-006',
-        'ven-sp3-006',
+        'unl-021-219', 'unl-033-219', 'unl-035-219', 'unl-036-219', 'unl-039-219', 'unl-041-219', 'unl-048-219',
+        'unl-061-219', 'unl-062-219', 'unl-065-219', 'unl-067-219', 'unl-068-219', 'unl-069-219', 'unl-075-219',
+        'unl-084-219', 'unl-085-219', 'unl-091-219', 'unl-092-219', 'unl-093-219', 'unl-094-219', 'unl-096-219',
+        'unl-097-219', 'unl-098-219', 'unl-099-219', 'unl-100-219', 'unl-102-219', 'unl-109-219', 'unl-111-219',
+        'unl-113-219', 'unl-113a-219', 'unl-116-219', 'unl-116a-219', 'unl-123-219', 'unl-126-219', 'unl-127-219',
+        'unl-129-219', 'unl-136-219', 'unl-153-219', 'unl-158-219', 'unl-161-219', 'unl-162-219', 'unl-220-219',
+        'unl-222-219', 'unl-223-219', 'unl-224-219', 'unl-225-219', 'ven-011-166', 'ven-014-166', 'ven-016-166',
+        'ven-019-166', 'ven-019a-166', 'ven-026-166', 'ven-027-166', 'ven-028-166', 'ven-030-166', 'ven-043-166',
+        'ven-047-166', 'ven-048-166', 'ven-049-166', 'ven-056-166', 'ven-057-166', 'ven-058-166', 'ven-064-166',
+        'ven-071-166', 'ven-073-166', 'ven-084-166', 'ven-084a-166', 'ven-092-166', 'ven-092a-166', 'ven-093-166',
+        'ven-094-166', 'ven-118-166', 'ven-122-166', 'ven-123-166', 'ven-128-166', 'ven-135-166', 'ven-135a-166',
+        'ven-174-166', 'ven-176-166', 'ven-177-166', 'ven-sp1-006', 'ven-sp3-006',
     ];
 
     /**
@@ -831,23 +813,18 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
      * retire (des cibles à des cartes qui visent) restent deux populations disjointes.
      */
     private const PLAYABLE_WITH_A_UNIT_ON_THE_BOARD = [
-        'ogn-001-298', 'ogn-003-298', 'ogn-004-298', 'ogn-006-298', 'ogn-010-298', 'ogn-013-298', 'ogn-017-298', 'ogn-039-298',
-        'ogn-039a-298',
-        'ogn-046-298', 'ogn-049-298', 'ogn-051-298', 'ogn-052-298', 'ogn-054-298', 'ogn-057-298', 'ogn-058-298',
-        'ogn-083-298', 'ogn-084-298', 'ogn-085-298', 'ogn-086-298', 'ogn-087-298', 'ogn-088-298',
+        'ogn-001-298', 'ogn-003-298', 'ogn-004-298', 'ogn-006-298', 'ogn-010-298', 'ogn-013-298', 'ogn-017-298',
+        'ogn-039-298', 'ogn-039a-298', 'ogn-046-298', 'ogn-049-298', 'ogn-051-298', 'ogn-052-298', 'ogn-054-298',
+        'ogn-057-298', 'ogn-058-298', 'ogn-083-298', 'ogn-084-298', 'ogn-085-298', 'ogn-086-298', 'ogn-087-298',
+        'ogn-088-298',
         // **477.3.b (task-92)** — le SNAPSHOTTING d'une limitation (« *-X [M] this turn, to a
         // minimum of 1 [M]* ») : le montant est borné au moment de l'appliquer et « *remembered* »
         // à ce niveau, donc le nœud `amount.kind: range` cesse d'être refusé.
-        'ogn-090-298',
-        'ogn-091-298',
-        'ogn-092-298',
+        'ogn-090-298', 'ogn-091-298', 'ogn-092-298',
         // **477.3.b (task-92)** — `Smoke Screen` et `Stupefy`, les DEUX SEULES des dix que le
         // snapshotting fasse entrer ici sans entrer dans la liste d'au-dessus : ce sont des sorts
         // qui CIBLENT (355.8), donc ils demandent une unité sur le plateau.
-        'ogn-093-298',
-        'ogn-095-298',
-        'ogn-096-298',
-        'ogn-097-298',
+        'ogn-093-298', 'ogn-094-298', 'ogn-095-298', 'ogn-096-298', 'ogn-097-298',
         // **427 + 419.3 (task-94)** — DEUX des quatre « *Banish X, then play it, ignoring its
         // cost* » : elles CIBLENT l'unité qu'elles bannissent (355.8), donc elles n'entrent que
         // dans cette liste-ci. La quatrième origine (le Bannissement) n'y est pour rien — c'est le
@@ -860,54 +837,43 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         // ENNEMIE à un Battlefield pour ses 3 dégâts (355.9.b), là où le plateau n'en pose qu'une
         // amie. Une carte qui entre dans la couverture sans entrer ici est exactement ce que
         // `#deux-listes` mesure.
-        'ogn-098-298', 'ogn-100-298', 'ogn-102-298', 'ogn-103-298', 'ogn-114-298',
-        'ogn-116-298',
-        'ogn-117-298',
-        'ogn-117a-298',
+        'ogn-098-298', 'ogn-100-298', 'ogn-102-298', 'ogn-103-298', 'ogn-106-298', 'ogn-114-298', 'ogn-116-298',
+        'ogn-117-298', 'ogn-117a-298',
         // **477.3.b (task-92)** — les cinq `Ahri, Inquisitive` : « *When I attack or defend, give
         // an enemy unit here -2 [M] this turn, to a minimum of 1 [M]* ». Elles entrent par leur
         // MONTANT, leur sujet et leur cible passant déjà.
-        'ogn-119-298',
-        'ogn-119a-298',
-        'ogn-120-298', 'ogn-124-298', 'ogn-129-298', 'ogn-130-298', 'ogn-131-298', 'ogn-135-298',
-        'ogn-139-298',
-        'ogn-142-298', 'ogn-168-298', 'ogn-171-298', 'ogn-175-298', 'ogn-182-298', 'ogn-184-298', 'ogn-185-298', 'ogn-191-298',
-        'ogn-197-298', 'ogn-197a-298', 'ogn-210-298', 'ogn-215-298', 'ogn-219-298', 'ogs-003-024', 'ogs-006-024',
-        'ogs-022-024', 'sfd-003-221', 'sfd-007-221', 'sfd-008-221', 'sfd-009-221', 'sfd-014-221', 'sfd-016-221', 'sfd-020-221',
+        'ogn-119-298', 'ogn-119a-298', 'ogn-120-298', 'ogn-124-298', 'ogn-129-298', 'ogn-130-298', 'ogn-131-298',
+        'ogn-135-298', 'ogn-139-298', 'ogn-142-298', 'ogn-168-298', 'ogn-171-298', 'ogn-175-298', 'ogn-182-298',
+        'ogn-184-298', 'ogn-185-298', 'ogn-191-298', 'ogn-197-298', 'ogn-197a-298', 'ogn-210-298', 'ogn-211-298',
+        'ogn-215-298', 'ogn-219-298', 'ogn-222-298', 'ogs-003-024', 'ogs-006-024', 'ogs-015-024', 'ogs-022-024',
+        'sfd-003-221', 'sfd-007-221', 'sfd-008-221', 'sfd-009-221', 'sfd-014-221', 'sfd-016-221', 'sfd-020-221',
         'sfd-020a-221', 'sfd-030-221', 'sfd-033-221', 'sfd-034-221', 'sfd-037-221', 'sfd-042-221', 'sfd-048-221',
         'sfd-051-221',
         // **355.8 (task-87)** — les cinq `Irelia, Fervent` : « *When you choose or ready me, give me
         // +1 [M] this turn* ». `unit_readied` avait son émetteur (415) et `logic: or` son lecteur
         // (383.2.a) ; il ne manquait que le cri de la 355.8, posé à la finalisation.
-        'sfd-057-221', 'sfd-057a-221',
-        'sfd-063-221', 'sfd-064-221', 'sfd-066-221', 'sfd-069-221', 'sfd-070-221', 'sfd-072-221',
-        'sfd-073-221', 'sfd-086-221', 'sfd-087-221', 'sfd-092-221', 'sfd-095-221', 'sfd-096-221', 'sfd-099-221',
-        'sfd-100-221', 'sfd-102-221', 'sfd-104-221', 'sfd-105-221', 'sfd-108-221', 'sfd-113-221', 'sfd-113a-221', 'sfd-115-221', 'sfd-118-221',
-        'sfd-124-221', 'sfd-127-221', 'sfd-130-221', 'sfd-133-221', 'sfd-134-221', 'sfd-152-221', 'sfd-153-221',
-        'sfd-155-221', 'sfd-156-221', 'sfd-159-221', 'sfd-161-221',
-        'sfd-225-221', 'sfd-225-star-221',
-        'sfd-227-221',
-        'sfd-227-star-221',
-        'sfd-229-221',
-        'unl-001-219', 'unl-002-219', 'unl-003-219',
-        'unl-006-219', 'unl-009-219', 'unl-011-219', 'unl-019-219',
+        'sfd-057-221', 'sfd-057a-221', 'sfd-063-221', 'sfd-064-221', 'sfd-066-221', 'sfd-069-221', 'sfd-070-221',
+        'sfd-072-221', 'sfd-073-221', 'sfd-086-221', 'sfd-087-221', 'sfd-092-221', 'sfd-095-221', 'sfd-096-221',
+        'sfd-099-221', 'sfd-100-221', 'sfd-102-221', 'sfd-104-221', 'sfd-105-221', 'sfd-108-221', 'sfd-113-221',
+        'sfd-113a-221', 'sfd-115-221', 'sfd-118-221', 'sfd-124-221', 'sfd-127-221', 'sfd-130-221', 'sfd-133-221',
+        'sfd-134-221', 'sfd-152-221', 'sfd-153-221', 'sfd-155-221', 'sfd-156-221', 'sfd-159-221', 'sfd-161-221',
+        'sfd-225-221', 'sfd-225-star-221', 'sfd-227-221', 'sfd-227-star-221', 'sfd-229-221', 'unl-001-219',
+        'unl-002-219', 'unl-003-219', 'unl-006-219', 'unl-009-219', 'unl-011-219', 'unl-019-219',
         // 383.3.a.3 (task-83) — Hallowed Tomb, comme dans la liste d'au-dessus : un « you may » NU
         // n'a besoin d'aucune unité adverse pour entrer.
-        'unl-021-219', 'unl-035-219', 'unl-036-219', 'unl-039-219',
-        'unl-041-219', 'unl-061-219',
-        'unl-062-219', 'unl-063-219', 'unl-065-219', 'unl-066-219', 'unl-067-219', 'unl-068-219', 'unl-075-219',
-        'unl-084-219', 'unl-085-219', 'unl-091-219', 'unl-092-219', 'unl-093-219', 'unl-094-219',
-        'unl-095-219', 'unl-096-219',
-        'unl-097-219', 'unl-098-219', 'unl-099-219', 'unl-100-219', 'unl-102-219', 'unl-109-219', 'unl-111-219', 'unl-113-219', 'unl-113a-219', 'unl-116-219',
-        'unl-116a-219', 'unl-123-219', 'unl-126-219', 'unl-127-219', 'unl-129-219', 'unl-136-219', 'unl-153-219',
-        'unl-158-219',
+        'unl-021-219', 'unl-033-219', 'unl-035-219', 'unl-036-219', 'unl-039-219', 'unl-041-219', 'unl-048-219',
+        'unl-061-219', 'unl-062-219', 'unl-063-219', 'unl-065-219', 'unl-066-219', 'unl-067-219', 'unl-068-219',
+        'unl-069-219', 'unl-075-219', 'unl-084-219', 'unl-085-219', 'unl-091-219', 'unl-092-219', 'unl-093-219',
+        'unl-094-219', 'unl-095-219', 'unl-096-219', 'unl-097-219', 'unl-098-219', 'unl-099-219', 'unl-100-219',
+        'unl-102-219', 'unl-109-219', 'unl-111-219', 'unl-113-219', 'unl-113a-219', 'unl-116-219', 'unl-116a-219',
+        'unl-123-219', 'unl-126-219', 'unl-127-219', 'unl-129-219', 'unl-136-219', 'unl-153-219', 'unl-158-219',
         'unl-161-219', 'unl-162-219', 'unl-220-219', 'unl-222-219', 'unl-223-219', 'unl-224-219', 'unl-225-219',
         'ven-011-166', 'ven-014-166', 'ven-016-166', 'ven-019-166', 'ven-019a-166', 'ven-026-166', 'ven-027-166',
-        'ven-028-166', 'ven-030-166', 'ven-043-166', 'ven-047-166', 'ven-048-166', 'ven-049-166', 'ven-052-166', 'ven-056-166',
-        'ven-057-166', 'ven-058-166', 'ven-064-166', 'ven-066-166', 'ven-071-166', 'ven-073-166', 'ven-081-166', 'ven-084-166',
-        'ven-084a-166', 'ven-092-166', 'ven-092a-166', 'ven-093-166', 'ven-094-166', 'ven-118-166', 'ven-122-166', 'ven-123-166', 'ven-128-166',
-        'ven-135-166', 'ven-135a-166', 'ven-174-166', 'ven-176-166', 'ven-177-166', 'ven-sp1-006',
-        'ven-sp3-006',
+        'ven-028-166', 'ven-030-166', 'ven-043-166', 'ven-047-166', 'ven-048-166', 'ven-049-166', 'ven-052-166',
+        'ven-056-166', 'ven-057-166', 'ven-058-166', 'ven-064-166', 'ven-066-166', 'ven-071-166', 'ven-073-166',
+        'ven-081-166', 'ven-084-166', 'ven-084a-166', 'ven-092-166', 'ven-092a-166', 'ven-093-166', 'ven-094-166',
+        'ven-118-166', 'ven-122-166', 'ven-123-166', 'ven-128-166', 'ven-135-166', 'ven-135a-166', 'ven-174-166',
+        'ven-176-166', 'ven-177-166', 'ven-sp1-006', 'ven-sp3-006',
     ];
 
     /**

@@ -12,6 +12,7 @@ use App\Plugin\Riftbound\Game\Layers\EffectDuration;
 use App\Plugin\Riftbound\Game\Layers\EffectLayer;
 use App\Plugin\Riftbound\Game\Layers\ModifierOperation;
 use App\Plugin\Riftbound\Game\Play\EntryStateResolver;
+use App\Plugin\Riftbound\Game\Play\PlayLocation;
 use App\Plugin\Riftbound\Game\ZoneId;
 
 /**
@@ -48,7 +49,7 @@ use App\Plugin\Riftbound\Game\ZoneId;
  * l'adversaire (« *unless … that spell or ability specifies that a different player is the token's
  * controller* ») les séparerait. Aucun nœud du corpus n'écrit cette forme, donc la borne est le
  * champ `destination.owner.role` que le compilateur vérifie
- * (`RiftboundEffectCompiler::assertTokenDestination()`) plutôt qu'un cas écrit ici sans entrée.
+ * (`RiftboundEffectCompiler::tokenDestination()`) plutôt qu'un cas écrit ici sans entrée.
  *
  * <a id="identifiants"></a>
  * ## Un préfixe qui ne peut PAS croiser celui du montage
@@ -79,19 +80,48 @@ final readonly class CreateToken
     }
 
     /**
-     * **Crée le token et le pose à la Base de son contrôleur**, puis rend l'objet créé.
+     * **Crée le token et le pose à la Location que l'effet a désignée**, puis rend l'objet créé.
+     *
+     * <a id="une-seule-case"></a>
+     * ## La Location est un ARGUMENT depuis la task-96, et jamais une dérivation d'ici
+     *
+     * ```
+     * 439.2.b.1. Permanents will be Created at any location on the Board that they can be played to.
+     * 439.2.c.   The zone a Game Object is created to can be specified implicitly by the Game
+     *            Action being performed.
+     * ```
+     *
+     * Trois textes décident de la case, et **aucun des trois n'est lisible ici** : la carte l'écrit
+     * (« *play a … token here* », 359.3.f.1), la règle la fait choisir par le contrôleur
+     * (439.2.b.1), ou rien n'est dit et c'est la Base. Ce service ne connaît ni la source de
+     * l'effet ni la réponse d'un joueur — il reçoit donc la case, exactement comme
+     * `StandardMove::byInstruction()` la reçoit.
+     *
+     * **La 355.10.d.2 est tenue par l'APPELANT** : quand la liste de
+     * {@see \App\Plugin\Riftbound\Game\Play\PlayDestinations::forToken()} n'a qu'une case — un
+     * contrôleur sans Battlefield —, aucune question ne se pose et la case unique arrive ici. Ce
+     * site ne pose jamais de question et n'en refuse aucune : il pose.
      *
      * @param int $seatIndex 182/183 — le contrôleur de l'effet, donc le contrôleur ET le
      *                       propriétaire du token (`#le-controleur-est-le-proprietaire`)
+     * @param PlayLocation $location 439.2.b — la case où l'objet naît. `PlayLocation::base()` est
+     *                               le défaut de la 439.2.b pour tout ce que l'effet ne place pas
      */
-    public function forSeat(Boardgame $game, int $seatIndex, CreatedToken $token): CardInstance
-    {
+    public function forSeat(
+        Boardgame $game,
+        int $seatIndex,
+        CreatedToken $token,
+        PlayLocation $location,
+    ): CardInstance {
         $card = new CardInstance(
             instanceId: sprintf('t%d:%s', $game->nextTokenOrdinal(), $token->cardId),
             cardId: $token->cardId,
             ownerIndex: $seatIndex,
             controllerIndex: $seatIndex,
-            zone: ZoneId::Base,
+            // 141.1.a.1 — les deux Locations du Board sont deux ZONES, et l'objet naît directement
+            // dans la sienne (439.2.a). La question est posée AVANT `EntryStateResolver`, dont une
+            // passive peut lire le lieu.
+            zone: $location->battlefieldIndex === null ? ZoneId::Base : ZoneId::Battlefield,
             // 184.1 — l'état d'entrée est celui que l'EFFET écrit, lu à la compilation sur le
             // descripteur (`CreatedToken` `#le-descripteur-ecrit-letat`) : les quatre cartes à Gold
             // du périmètre impriment « exhausted » et contredisent donc le défaut de la 359.2.d.
@@ -108,7 +138,7 @@ final readonly class CreateToken
             $card->setExhausted(!$written);
         }
 
-        $game->player($seatIndex)->base->add($card);
+        $this->place($game, $seatIndex, $card, $location);
 
         // 184.3 — « *The effect may grant temporary abilities or modifications to the token* ». Les
         // mots-clefs que le descripteur nomme entrent AVEC l'objet, et pas comme une propriété de
@@ -137,5 +167,41 @@ final readonly class CreateToken
         }
 
         return $card;
+    }
+
+    /**
+     * <a id="contested-par-la-190-3-a"></a>
+     * **439.2.a — l'objet naît DIRECTEMENT dans sa zone**, Base ou garnison d'un Battlefield.
+     *
+     * ```
+     * 190.3.a. Contested is a temporary status applied to the battlefield when a Unit controlled by
+     *          a Player who does not currently Control that Battlefield Moves OR OTHERWISE BECOMES
+     *          PRESENT there.
+     * ```
+     *
+     * **C'est la 190.3.a et NON la 190.3.a.1 qui s'applique**, et la nuance décide de la ligne :
+     * la sous-règle ne parle que d'unités « *moving to or being played to* », or la 185.2.a
+     * distingue « *created* » de « *played* » — un token n'est ni l'un ni l'autre. La règle mère,
+     * elle, écrit « *or otherwise becomes present there* », ce qui est exactement ce qui se passe
+     * ici. L'oublier laisserait un token naître chez l'adversaire sans que la 323.9 ne stage le
+     * moindre Combat.
+     *
+     * **`applyContested()` sort par sa propre garde** quand la case est déjà contestée ou quand le
+     * siège la contrôle déjà — ce qui est le cas de toutes les cases que
+     * {@see \App\Plugin\Riftbound\Game\Play\PlayDestinations::forToken()} offre (355.2.a). Elle
+     * n'a d'occupant que par la forme « *here* » (359.3.f.1), dont la Location vient de la SOURCE
+     * et non d'une liste bornée au contrôle.
+     */
+    private function place(Boardgame $game, int $seatIndex, CardInstance $card, PlayLocation $location): void
+    {
+        if ($location->battlefieldIndex === null) {
+            $game->player($seatIndex)->base->add($card);
+
+            return;
+        }
+
+        $battlefield = $game->battlefieldAt($location->battlefieldIndex);
+        $battlefield->units->add($card);
+        $battlefield->applyContested($seatIndex);
     }
 }

@@ -62,6 +62,14 @@ final class EffectTextIsInactiveUnlessAttachedTest extends TestCase
     private const LISTENS = 'sfd-172-221';
 
     /**
+     * `Guardian Angel` — sa section 136 est un Replacement de la 370 que la grammaire laisse
+     * `unresolved`, donc le moteur ne l'honore pas. **18 des 30 cartes à section 136 sont dans ce
+     * cas**, mesuré : celle-ci est retenue parce que son refus est une mécanique nommée et non un
+     * accident de grammaire.
+     */
+    private const UNRESOLVED = 'sfd-051-221';
+
+    /**
      * **La section 136 n'entre pas par le Rules Text**, et `Eye of the Herald` est la carte qui le
      * montrerait le plus bruyamment si elle y entrait.
      *
@@ -101,19 +109,41 @@ final class EffectTextIsInactiveUnlessAttachedTest extends TestCase
     /**
      * **136.2.b / `#effect-text-honore` — une section que le moteur n'honore pas ferme l'`[Equip]`.**
      *
-     * `Eye of the Herald` en est le cas : son `create_token` n'a pas de handler, donc l'attacher
-     * réveillerait (136.2.b) un texte que rien n'applique. `Sacred Shears`, dont la section entière
-     * écoute, garde la sienne — les deux moitiés sur deux cartes réelles.
+     * `Guardian Angel` en est le cas : sa section 136 est un **Replacement** de la 370
+     * (« *would … instead* ») que la grammaire laisse `unresolved`, donc l'attacher réveillerait
+     * (136.2.b) un texte que rien n'applique. `Sacred Shears`, dont la section entière écoute,
+     * garde la sienne — les deux moitiés sur deux cartes réelles.
+     *
+     * <a id="eye-of-the-herald-a-change-de-cote"></a>
+     * **⚠️ `Eye of the Herald` PORTAIT ce refus jusqu'à la task-96, et il a changé de côté.** Sa
+     * section écrit « *play a 1 [M] Recruit token **here*** » — un `create_token` à destination
+     * `battlefield` (439.2.c, 359.3.f.1) que le compilateur refusait —, donc son `[Equip]` n'était
+     * pas offert. Il l'est depuis, et c'est la SEULE conséquence de la 96 qui ne se lise pas dans
+     * `riftbound:effects:coverage` : la couverture compte le Rules Text, pas la section 136.
      */
     public function test_an_unhonoured_effect_text_closes_the_equip(): void
     {
         $compiler = $this->compiler();
 
-        self::assertFalse($compiler->effectTextIsHonoured(self::GEAR), 'create_token sans handler');
-        self::assertSame([], $compiler->activations(self::GEAR, 'i-1'), '818 — pas d’Equip offert');
+        self::assertFalse($compiler->effectTextIsHonoured(self::UNRESOLVED), '370 — un Replacement');
+        self::assertSame([], $compiler->activations(self::UNRESOLVED, 'i-1'), '818 — pas d’Equip offert');
 
         self::assertTrue($compiler->effectTextIsHonoured(self::LISTENS));
         self::assertCount(1, $compiler->activations(self::LISTENS, 'i-2'), 'son Equip reste offert');
+    }
+
+    /**
+     * **439.2.c — la section 136 d'`Eye of the Herald` est HONORÉE depuis la task-96.**
+     *
+     * Le pendant daté du test ci-dessus, et il vaut d'être écrit séparément : rien d'autre du
+     * dépôt ne mesure la section 136, donc ce gain-là serait passé sans trace.
+     */
+    public function test_a_here_token_makes_an_effect_text_honoured(): void
+    {
+        $compiler = $this->compiler();
+
+        self::assertTrue($compiler->effectTextIsHonoured(self::GEAR), '439.2.c — « play … here »');
+        self::assertCount(1, $compiler->activations(self::GEAR, 'i-3'), '818 — son Equip est offert');
     }
 
     private function compiler(): RiftboundEffectCompiler

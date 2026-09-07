@@ -179,15 +179,15 @@ final readonly class EffectStep
      * @param bool $attachesChosen 821.1.c — sur une attache seulement : l'objet DÉSIGNÉ est ce qui
      *                             s'attache et la SOURCE est le Top-Most, l'inverse de la 819.1.c
      *                             — voir `#la-polarite-de-l-attache`
-     * @param bool $choosesLocation 449.1 — sur un `move` seulement : la carte ne dit PAS où, donc
-     *                              c'est le contrôleur qui nomme la Location à la résolution —
-     *                              voir `#la-destination-nest-pas-ecrite`
+     * @param bool $choosesLocation 449.1 / 439.2.b.1 — sur un `move` ou un `create_object` : la
+     *                              carte ne dit PAS où, donc c'est le contrôleur qui nomme la
+     *                              Location à la résolution — voir `#la-destination-nest-pas-ecrite`
      * @param bool $optional 383.3.a.3 — le pas est enveloppé d'un « *you may* » écrit plus loin dans
      *                       l'effet, donc son exécution se DÉCIDE à la résolution — voir
      *                       `#le-you-may-est-un-drapeau`
-     * @param bool $movesToSourceLocation 359.3.f.1 — sur un `move` seulement : la destination est
-     *                                    « *ici* », c'est-à-dire la Location de la SOURCE, relue à
-     *                                    l'exécution — voir `#la-destination-se-derive`
+     * @param bool $derivesLocationFromSource 359.3.f.1 — sur un `move` ou un `create_object` : la
+     *                                    destination est « *ici* », c'est-à-dire la Location de la
+     *                                    SOURCE, relue à l'exécution — voir `#la-destination-se-derive`
      */
     public function __construct(
         public CompiledInstruction $effect,
@@ -203,7 +203,7 @@ final readonly class EffectStep
         public bool $attachesChosen = false,
         public bool $choosesLocation = false,
         public bool $optional = false,
-        public bool $movesToSourceLocation = false,
+        public bool $derivesLocationFromSource = false,
         public ?LimitedPlay $play = null,
     ) {
         $this->assertCoherent();
@@ -271,7 +271,7 @@ final readonly class EffectStep
 
     public function derivesDestinationFromSource(): bool
     {
-        return $this->movesToSourceLocation;
+        return $this->derivesLocationFromSource;
     }
 
     /**
@@ -351,12 +351,41 @@ final readonly class EffectStep
         // demande au lieu de la dériver. Le champ ne désigne donc **aucun objet de plus** et ne
         // compte pas dans `$named` : la cible du Move reste celle des cinq façons ci-dessus.
         //
-        // Le poser sur autre chose qu'un Move n'aurait rien à lire — un `return` va dans une main
-        // (124.1), qui n'est pas une Location du Board —, donc c'est un refus et pas une valeur
-        // ignorée. C'est la stance d'`$attachesChosen` juste au-dessus.
-        if ($this->choosesLocation && $this->effect !== ExecutableEffect::Move) {
+        // Le poser sur autre chose qu'un Move ou un Create n'aurait rien à lire — un `return` va
+        // dans une main (124.1), qui n'est pas une Location du Board —, donc c'est un refus et pas
+        // une valeur ignorée. C'est la stance d'`$attachesChosen` juste au-dessus.
+        //
+        // <a id="deux-effets-une-question"></a>
+        // **439.2.b.1 — le SECOND effet qui pose la question, et c'est la même** : « *Permanents
+        // will be Created at any location on the Board that they can be played to* », c'est-à-dire
+        // la liste de la 355.2.a — la même que celle du Play, servie par le même énumérateur et
+        // répondue par le même `location:{rang}:{id}`. Ce qui change est le GESTE que la réponse
+        // fait (un Move là-bas, une création ici), jamais la question.
+        $asksALocation = [ExecutableEffect::Move, ExecutableEffect::CreateObject];
+
+        if ($this->choosesLocation && !in_array($this->effect, $asksALocation, true)) {
             throw new \LogicException(sprintf(
-                'Rule 449.1: effect "%s" is not a Move, so it has no Destination to ask for.',
+                'Rule 449.1: effect "%s" neither Moves nor Creates, so it has no Destination to ask for.',
+                $this->effect->label(),
+            ));
+        }
+
+        // 359.3.f.1 — « *here* » se lit sur les MÊMES deux effets, et pour la même raison : ce qui
+        // est stocké est **qu'**il faudra relire la Location de la source, jamais laquelle. Un
+        // troisième effet qui le porterait n'aurait rien à en faire.
+        if ($this->derivesLocationFromSource && !in_array($this->effect, $asksALocation, true)) {
+            throw new \LogicException(sprintf(
+                'Rule 359.3.f.1: effect "%s" neither Moves nor Creates, so "here" names nothing for it.',
+                $this->effect->label(),
+            ));
+        }
+
+        // 439.2.b — les deux destinations sont EXCLUSIVES : « ici » est une lecture silencieuse,
+        // « n'importe où » est une question, et un pas qui porterait les deux poserait une question
+        // dont la réponse serait déjà écrite.
+        if ($this->choosesLocation && $this->derivesLocationFromSource) {
+            throw new \LogicException(sprintf(
+                'Rule 439.2.b: effect "%s" cannot both derive its Location and ask for it.',
                 $this->effect->label(),
             ));
         }
