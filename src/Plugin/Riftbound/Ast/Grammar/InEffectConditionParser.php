@@ -1027,7 +1027,17 @@ final class InEffectConditionParser
         } elseif (array_slice($canon, 0, 2) === ['i', 'was']) {
             $afterIAm = array_slice($canon, 2);
         }
-        if ($afterIAm !== null && array_slice($afterIAm, 0, 3) === ['at', 'a', 'battlefield zone']) {
+        if ($afterIAm !== null && $afterIAm === ['at', 'a', 'battlefield zone']) {
+            // The comparison is EXACT and not a prefix, unlike the three
+            // branches below it: "I'm at a battlefield WITH EXACTLY ONE OTHER
+            // UNIT YOU CONTROL" (Sacred Protector ven-129-166, reached since
+            // StaticAbilityParser reads a trailing "unless") is a NARROWER
+            // predicate, and answering `is_at_battlefield` to it would say
+            // TRUE where the card says false - lifting a restriction the card
+            // keeps. Falling through leaves an UnresolvedConditionNode, which
+            // is an avowal a reader can refuse by name. The 15 corpus cards
+            // that phrase the plain check ("Use this ability only while I'm at
+            // a battlefield.") end exactly there and are untouched.
             // "Use this ability only while I'm at a battlefield." (Caitlyn,
             // Patrolling - 15 corpus cards for this exact phrase) - a
             // LOCATION state check on self (positioned at a battlefield, as

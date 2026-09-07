@@ -361,7 +361,45 @@ final class StaticAbilityParser
 
         // Not "have"/cost-reduction - try the "can"/"can't"/"must"/"don't"
         // permission family (PermissionModifierParser) before giving up.
-        $permission = $this->permissionParser->parse(array_slice($words, $pos), $subjectMatch['target']);
+        //
+        // "I can't be chosen by enemy spells and abilities UNLESS I'M IN
+        // COMBAT." (Akali, Silent ven-038-166/ven-038a-166) and "I don't deal
+        // combat damage UNLESS I'M AT A BATTLEFIELD WITH EXACTLY ONE OTHER
+        // UNIT YOU CONTROL." (Sacred Protector ven-129-166) - the EXCEPTION to
+        // a permission restriction, which PermissionModifierParser dropped
+        // silently as an unrecognized trailer (its $trailing walk knows
+        // 'here', durations and counts, nothing else). The resulting node was
+        // indistinguishable from Ruin Runner's unconditional "I can't be
+        // chosen by enemy spells and abilities", so a reader applied the
+        // restriction PERMANENTLY - strictly MORE than the card says.
+        //
+        // "unless X" is "while NOT X": the same clause "While X," already
+        // carries at the head of a Static ability (splitLeadingCondition
+        // above), negated. Both forms therefore land in the SAME condition
+        // slot with the same grammar (InEffectConditionParser), and rule
+        // 364.3.a's Conditional Passive Ability reads identically either way.
+        //
+        // Kept on the PERMISSION path only, and deliberately: the same word
+        // trails a coordinated grant on Ambessa, The Wolf ("I have +3 [M] and
+        // can't be dealt damage unless I'm in combat"), where the exception
+        // qualifies the SECOND half alone - attaching it to the whole ability
+        // would make the +3 [M] conditional, a second falsehood in the other
+        // direction. That card's second half is already priced by
+        // ModifierGrantParser::trailingClause.
+        $permissionTokens = array_slice($words, $pos);
+        [$restrictedTokens, $unlessTokens] = $this->splitTrailingUnless($permissionTokens);
+        if ($unlessTokens !== []) {
+            $permission = $this->permissionParser->parse($restrictedTokens, $subjectMatch['target']);
+            if ($permission !== null) {
+                return [
+                    'kind' => 'static',
+                    'condition' => $this->negatedUnless($condition, $unlessTokens),
+                    'modifier' => $permission,
+                ];
+            }
+        }
+
+        $permission = $this->permissionParser->parse($permissionTokens, $subjectMatch['target']);
         if ($permission !== null) {
             return ['kind' => 'static', 'condition' => $condition, 'modifier' => $permission];
         }
@@ -2118,6 +2156,62 @@ final class StaticAbilityParser
 
         return null;
     }
+
+    /**
+     * Cuts a permission body at a trailing "unless", the mirror image of
+     * splitLeadingCondition's "While/As/If/During" head. Returns the body
+     * BEFORE the word and the clause AFTER it; the second half is `[]` when
+     * the word is absent, which is the caller's signal to take its ordinary
+     * path unchanged.
+     *
+     * The word must not be first: "unless" opening a body would be a clause
+     * with nothing to except, and there is no such corpus text.
+     *
+     * @param list<LexicalToken> $words body tokens after the subject, punctuation already stripped
+     * @return array{0: list<LexicalToken>, 1: list<LexicalToken>}
+     */
+    private function splitTrailingUnless(array $words): array
+    {
+        foreach ($words as $i => $token) {
+            if ($i > 0 && mb_strtolower($token->canonical ?? $token->raw) === 'unless') {
+                return [array_slice($words, 0, $i), array_slice($words, $i + 1)];
+            }
+        }
+
+        return [$words, []];
+    }
+
+    /**
+     * "unless X" is "while NOT X", so the clause is parsed by the SAME
+     * InEffectConditionParser the leading "While X," path uses and wrapped in
+     * the LogicalConditionNode `not` the schema already declares (no
+     * vocabulary is added here - `logical`/`op: not` is what
+     * KeywordAbilityResolver already writes for "Use only if not
+     * [Empowered]").
+     *
+     * A clause the condition grammar cannot place comes back as an
+     * UnresolvedConditionNode, which is kept AS the condition rather than
+     * dropped: an avowal in the artifact is what lets a reader refuse the
+     * ability by name, where a `null` would read "this restriction has no
+     * exception" - the exact falsehood this whole branch exists to remove.
+     *
+     * A leading condition AND a trailing "unless" on one ability would be
+     * both clauses at once (`and`); no corpus card writes it, and the shape
+     * is written rather than refused because refusing would silently drop one
+     * of the two.
+     *
+     * @param array<string, mixed>|null $leading the leading "While X," condition, when there is one
+     * @param list<LexicalToken> $unlessTokens the clause AFTER the word
+     *
+     * @return array<string, mixed> a LogicalConditionNode-shaped array
+     */
+    private function negatedUnless(?array $leading, array $unlessTokens): array
+    {
+        $negated = ['kind' => 'logical', 'op' => 'not', 'conditions' => [$this->conditionParser->parse($unlessTokens)]];
+
+        return $leading === null ? $negated : ['kind' => 'logical', 'op' => 'and', 'conditions' => [$leading, $negated]];
+    }
+
     /**
      * @param list<LexicalToken> $tokens
      * @return array{0: list<LexicalToken>, 1: list<LexicalToken>}

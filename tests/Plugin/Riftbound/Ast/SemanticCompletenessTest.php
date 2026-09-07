@@ -1105,6 +1105,59 @@ final class SemanticCompletenessTest extends TestCase
     }
 
     /**
+     * `Akali, Silent` — "I can't be chosen by enemy spells and abilities UNLESS I'M IN COMBAT."
+     *
+     * The fourth failure mode of this file's list, and the purest example of it: the trailer
+     * was consumed by nobody, the restriction node came out byte-identical to `Ruin Runner`'s
+     * unconditional one, and every reader would have applied it PERMANENTLY — strictly more
+     * than the card. "unless X" is "while NOT X", so it lands in the condition slot the
+     * leading "While X," form already fills, wrapped in the `not` the schema already declares.
+     */
+    public function test_an_unless_clause_is_the_negated_condition_of_the_restriction(): void
+    {
+        $ability = $this->assemble('ven-038-166')['abilities'][0];
+
+        self::assertSame('restrict_permission', $ability['modifier']['operation']);
+        self::assertSame('chosen_by_enemy_spells', $ability['modifier']['permissionId']);
+        self::assertSame('logical', $ability['condition']['kind']);
+        self::assertSame('not', $ability['condition']['op']);
+        self::assertSame('is_in_combat', $ability['condition']['conditions'][0]['conditionId']);
+    }
+
+    /**
+     * `Sacred Protector` — "I don't deal combat damage UNLESS I'M AT A BATTLEFIELD WITH
+     * EXACTLY ONE OTHER UNIT YOU CONTROL."
+     *
+     * Same clause position, a predicate the condition grammar cannot place — so the exception
+     * is an AVOWAL rather than a guess. Answering the prefix `is_at_battlefield` would have
+     * been worse than the silence it replaces: it says TRUE where the card says false, i.e.
+     * lifts a restriction the card keeps.
+     */
+    public function test_an_unless_clause_the_grammar_cannot_place_is_avowed_and_not_dropped(): void
+    {
+        $ability = $this->assemble('ven-129-166')['abilities'][0];
+
+        self::assertSame('deal_combat_damage', $ability['modifier']['permissionId']);
+        self::assertSame('not', $ability['condition']['op']);
+        self::assertSame('unresolved', $ability['condition']['conditions'][0]['kind']);
+    }
+
+    /**
+     * `Ruin Runner` — "I can't be chosen by enemy spells and abilities."
+     *
+     * The other half of the pair, and the reason the two cards had to become distinguishable:
+     * this one carries no exception at all, so its condition stays `null` — the reading a
+     * reader is entitled to trust once the clause above is no longer lost.
+     */
+    public function test_a_restriction_without_an_exception_keeps_a_null_condition(): void
+    {
+        $ability = $this->assemble('sfd-105-221')['abilities'][0];
+
+        self::assertSame('chosen_by_enemy_spells', $ability['modifier']['permissionId']);
+        self::assertNull($ability['condition']);
+    }
+
+    /**
      * Collects every node of an ALREADY-ASSEMBLED ability tree that matches a predicate.
      *
      * The companion to nodesMatching(), and the difference matters: that one assembles the
