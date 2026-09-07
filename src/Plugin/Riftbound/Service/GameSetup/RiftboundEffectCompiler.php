@@ -5246,8 +5246,21 @@ final readonly class RiftboundEffectCompiler
             // d'une capacité retardée ({@see DelayedAbility} `#la-recette`) clefe le pas par son rang
             // dans l'effet de la carte, et un pas de branche n'en a pas. Refusé par son nom plutôt
             // qu'inscrit à un rang faux.
+            // <a id="une-branche-ne-choisit-pas-de-case"></a>
+            // **449.1 / 439.2.b.1 — un pas de branche qui CHOISIRAIT UNE CASE est refusé lui
+            // aussi** (task-98), et c'était le trou de cette liste : `$step->choosesLocation` vit
+            // sur le PAS et non sur l'effet ({@see EffectExecutor} `#suspendre`), donc les deux
+            // prédicats d'à côté ne le voyaient pas. La boucle d'`execute()` s'arrête devant un
+            // tel pas ; `branch()` ne s'arrête devant rien, et l'exécuteur LÈVE.
+            //
+            // **Trouvé par une paire de mesure et non par un test** : `Trapping Grounds`
+            // (unl-217-219, « *if you assigned 3 or more excess damage, play a 1 [M] Bird unit
+            // token* ») est devenue exécutable avec la charge utile d'un fait, et sa création de
+            // token — une UNITÉ, donc une case à choisir (439.2.b.1) — vit dans la branche d'un
+            // `conditional`. Trente parties `Vi / Fiora` l'ont fait planter au premier Conquer.
             if ($step->effect->choosesFromHand()
                 || $step->effect->looksAtTheTopOfTheDeck()
+                || $step->choosesLocation
                 || $step->effect instanceof DelayedInstruction
             ) {
                 throw new EffectNotCompilable(

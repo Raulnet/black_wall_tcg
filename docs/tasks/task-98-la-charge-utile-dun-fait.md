@@ -144,3 +144,105 @@ Coverage avant/après, somme close 18, schéma 1.42 avec son ADR, Vi/Fiora publi
 - **Immortal Phoenix** (écoute depuis le Trash, 383.2.c.1) ;
 - **« *deal that much* »** (Sivir, Tryndamere) : un montant lié à la comparaison ;
 - tout JS/CSS.
+
+---
+
+## Livrée — 2026-09-07
+
+Trois tranches, trois commits. `EventFact` + `EventFacts` (⚖️ n°1, option A), les quatre émetteurs
+(⚖️ n°2 à n°5, options A) et leurs deux lecteurs (`EventQualifier`, `EventFactIs`). Schéma
+Boardgame **1.42**, [ADR 0059](../adr/0059-schema-1-42-la-charge-utile-dun-fait.md).
+
+<a id="mesures"></a>
+## Mesures
+
+### Couverture des effets — `make effects-coverage`
+
+| | jouables avec effet | exécutables sans effet | refusées |
+|---|---|---|---|
+| avant (base `0d006e8a`) | 68 | 375 | 737 |
+| après T2 | 68 | **381** | **731** |
+| après le correctif de la branche (T3) | 68 | **380** | **732** |
+
+**Les deux lignes du backlog ont disparu** : `unsupported_trigger_restriction:event_qualifier`
+(9 cartes) et `unsupported_node:conditional:comparison` (9 cartes). Le total du genre
+`unsupported_trigger_restriction` tombe de **28 à 19**, `unsupported_node` de **159 à 153**, et
+`targeting_effect` **monte** de 103 à 112 — ce sont les neuf cartes qui butent maintenant une
+couche plus bas.
+
+### La somme close des 18 — SIX entrent, DOUZE descendent d'une couche
+
+| Carte | Avant | Après |
+|---|---|---|
+| `Tryndamere, Barbarian` ogn-034-298 | `event_qualifier` | **exécutable** |
+| `Jae Medarda` sfd-142-221 | `event_qualifier` | **exécutable** |
+| `Sunken Temple` sfd-218-221 | `event_qualifier` | **exécutable** |
+| `Revna the Lorekeeper` unl-005-219 | `conditional:comparison` | **exécutable** |
+| `Yeti Brawler` unl-018-219 | `conditional:comparison` | **exécutable, et jouable depuis une main** |
+| `Trapping Grounds` unl-217-219 | `conditional:comparison` | `conditional:then:create_object` — voir « le gel » |
+| `Immortal Phoenix` ogn-037-298 | `event_qualifier` | `cost_gated:optional:composite` (un coût à deux composantes, ⚖️ n°1 de la 81) |
+| `Yone, Blademaster` sfd-116-221, sfd-233-221, sfd-233-star-221 | `event_qualifier` | `targeting_effect:deal_damage:zone:base` |
+| `Sivir, Ambitious` sfd-120-221, sfd-120a-221 | `event_qualifier` | `unsupported_node:optional:deal_damage` — le « *deal that much* » que le cadrage annonçait |
+| `Virtuoso` unl-181-219, unl-226-219, unl-226-star-219 | `conditional:comparison` | `targeting_effect:optional:banish` |
+| `Piltover Enforcer` unl-187-219, unl-229-219, unl-229-star-219 | `conditional:comparison` | `targeting_effect:cost_gated:resolution:then:ready` |
+| `Hextech Gauntlets` unl-188-219 | `conditional:comparison` (Effect Text) | `unsupported_ability:activated:cost_modifier` |
+| `Forgotten Library` unl-211-219 | `conditional:comparison` | `unsupported_trigger:condition` |
+
+**Deux cartes de plus étaient concernées et ne bougent pas** : `Prepared Neophyte` (unl-004-219) et
+`Sivir, Mercenary` (sfd-143-221, sfd-143a-221) portent un `resource_spent` en **portée `this_turn`**
+sur une **passive**, refusé deux fois — la portée est hors périmètre, et
+`ComparisonConditionShape` n'a toujours qu'un appelant (476).
+
+### ⚠️ Le gel — trouvé par la paire `Vi / Fiora`, pas par un test
+
+`Trapping Grounds` est devenue exécutable, et sa création de token (« *play a 1 [M] Bird unit
+token* ») vit dans la **branche** d'un `conditional`. Un token **unité** sans Location écrite est un
+choix du contrôleur (439.2.b.1) : `execute()` s'arrête devant un pas qui suspend, `branch()` ne
+s'arrête devant rien, et `EffectExecutor` **lève**. Trente parties `Vi Champion Deck / Fiora
+Champion Deck` ont planté au premier Conquer — les 2 937 tests étaient verts.
+
+Le correctif est un **refus de compilation** qui rejoint les deux que `branchSteps()` posait déjà
+pour la même raison de structure (une suspension porte **UN rang**, schéma 1.15) :
+`unsupported_node:conditional:then:create_object`, **une carte**. Un test daté le tient.
+
+### Remesures CPU contre CPU — 30 parties, graines 1..30
+
+| Paire | Avant | Après |
+|---|---|---|
+| `Lux Proving Grounds` / `Garen Proving Grounds` | 12-18, 17 121 pas | **12-18, 17 121 pas** — identique, graine par graine |
+| `Vi Champion Deck` / `Fiora Champion Deck` | 5-25, 13 035 pas, 412 cartes jouées | **8-22, 13 042 pas, 429 cartes jouées** |
+
+**La paire `Vi / Fiora` exerce réellement l'entrante** : `conditional:event_fact:excess_damage`
+résout **7 fois** sur les 30 parties. C'est la première paire du dossier à faire jouer une charge
+utile, et c'est elle qui a trouvé le gel ci-dessus.
+
+**Lux/Garen est inchangée et devait l'être** : aucune des deux listes ne porte une des six
+entrantes.
+
+## Écarts au cadrage — nommés
+
+1. **SIX entrantes et non quatorze.** Le cadrage listait quatorze cartes attendues ; douze butent en
+   réalité une couche plus bas, chaque second obstacle étant nommé dans le tableau ci-dessus. C'est
+   la propriété que `app:mechanics:backlog` annonce à chaque passage — « *un compilateur s'arrête au
+   premier refus* » —, mesurée une fois de plus.
+2. **`Tryndamere, Barbarian` ENTRE**, là où le cadrage l'annonçait butant sur un « *deal that
+   much* » : sa lecture est un `gain_point`, et c'est `Sivir, Ambitious` qui porte le montant lié.
+   Son `excess_damage_assigned` écrit un `to: {each, enemy unit}` que la **465.2.c** redit déjà
+   (« *among the OTHER's Units* ») : il est accepté comme **redondance**, la stance du
+   `matches_filter` de la task-80, et toute autre population est refusée par son nom.
+3. **Le point 2 du cadrage est mesuré et sa réponse est « rien n'était porté »** : `PendingTrigger`
+   ne portait que l'identifiant du fait, `ChainItem` rien. Les `facts` voyagent donc à côté, sous la
+   même version — plus `ChainItem::$energyPaid` et `Showdown::$excessAssigned`, deux champs que le
+   cadrage n'annonçait pas et que rien ne redérive.
+4. **La 708 et non la 709** pour « Mighty » : la 709 décrit le *devenir* Mighty, la **708** l'*être*
+   — c'est celle-ci que « *with one or more [Mighty] units* » interroge.
+5. **Le cri d'un PERMANENT ne porte pas d'`energy_spent`** (419.4.a : il part à la pose, avant le
+   paiement). Aucune carte ne la demande, et une clef absente est la réponse exacte.
+6. **Un refus de compilation de plus** (`conditional:then:create_object`), qui n'est pas de cette
+   task mais qu'elle a rendu atteignable — voir « le gel ».
+
+## Hors périmètre — inchangé
+
+Un cumul sur le tour (`resource_spent:scope:this_turn`, 3 passives), `direction: from` (une clef de
+plus du même vocabulaire), `origin` et `designation`, `of_gear` (zéro occupant), Immortal Phoenix
+(le Trash), « *deal that much* » (Sivir), tout JS/CSS.

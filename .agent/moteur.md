@@ -706,10 +706,12 @@ un `condition` et un `sourceOnly`, relus à chaque calcul comme `[Level N]` (824
 en `ActiveEffect`. Une passive `self` **sans** condition reste refusée — un « *while* » perdu par la
 grammaire s'appliquerait en permanence, c'est-à-dire PLUS que la carte.
 
-**Deux faits d'événement restent HORS PÉRIMÈTRE et nommés** (⚖️ n°2) : « *if you've spent 4 or
-more* » (`comparison:resource_spent`, 10 nœuds) et « *if you assigned 3 or more excess damage* »
-(`comparison:excess_damage_assigned`, 9) demandent une charge utile **numérique** dans
-`EmittedEvent` — la famille F de la task-71.
+**Les deux faits d'événement sont LUS depuis la task-98** — « *if you've spent [4] or more* »
+(444.1) et « *if you assigned 3 or more excess damage* » (465.2.c.4) : `EmittedEvent` porte une
+charge utile (schéma 1.42, `#la-charge-utile-dun-fait`), et {@see EventFactIs} est le premier
+prédicat de ce dossier à ne poser **aucune** question au plateau. Ce qui reste refusé par son nom
+est un **cumul sur le tour** (`resource_spent:scope:this_turn`, trois passives) et une population
+d'assignation que la 465.2.c ne redit pas.
 
 <a id="le-look-back-de-might"></a>
 **`lastObservedMight` NE RÉPOND PAS à « *if it HAD 3 [M] or less* »**, et c'est mesuré :
@@ -1083,6 +1085,12 @@ demandent un état que rien ne stocke — un `[Hidden]` pour `origin` (811, sans
 des unités d'un camp à l'instant du fait pour `designation`, une charge utile d'événement plus riche
 que le siège, l'objet et les participants d'`EmittedEvent` pour `event_qualifier`.
 
+**⚠️ QUATRE DES SIX SONT ÉCRITS DEPUIS LA TASK-98** : `event_qualifier` a reçu la charge utile qu'il
+demandait (`#la-charge-utile-dun-fait`), et **quatre de ses cinq valeurs** sont lues — `with_spell`
+(355.9.a.2), `after_attack` (464.2.c), `open_battlefield` (170.11.c), `with_mighty_units` (708). La
+cinquième, `of_gear`, garde son refus **par son nom** : zéro occupant au corpus. Les DEUX derniers
+genres, `origin` et `designation`, attendent toujours ce que ce paragraphe leur nomme.
+
 <a id="la-nieme-fois"></a>
 **« *THE [Nth] TIME … EACH TURN* » (383.1) SE COMPTE AU REGISTRE DU TOUR**, que `Boardgame` porte
 depuis le schéma 1.35 ([ADR 0048](../docs/adr/0048-schema-1-35-le-registre-du-tour.md)) : la liste
@@ -1112,12 +1120,50 @@ Showdown et le Combat). Les deux autres lecteurs possibles du même registre son
 `#ordinal-nest-pas-le-frein`), dont les trois cartes butent toutes plus haut. Récit, somme close des
 seize et mesures : [task-75](../docs/tasks/task-75-les-compteurs-par-tour.md#couverture-75).
 
+<a id="la-charge-utile-dun-fait"></a>
+### Un fait porte une CHARGE UTILE (`EmittedEvent.facts`, schéma 1.42)
+
+**Six clefs, un vocabulaire FERMÉ, et une clef ABSENTE dit « non mesuré »** (task-98,
+[ADR 0059](../docs/adr/0059-schema-1-42-la-charge-utile-dun-fait.md)) — jamais `0` ni `false`, la
+stance du `paidWith` de la 357.2. La différence est observable : un Conquer **sans Combat** (469.1)
+n'assigne aucun dégât, donc « *if you assigned 3 or more* » ne part pas ; un Combat dont
+l'assignation a été exacte porte `excess_damage: 0`, un fait mesuré.
+
+| Clef | Règle | Qui la pose |
+|---|---|---|
+| `cause_kind` | 355.9.a.2 | l'item qui RÉSOUT (340.1), lu par `Kill::byInstruction` et par la finalisation (355.8) |
+| `energy_spent` | 356.7 / 444.1 | l'étape 4, notée sur l'item et relue au cri d'un **sort** |
+| `excess_damage` | 465.2.c.4 | le Damage Step, noté sur le Showdown |
+| `after_attack`, `open_battlefield`, `mighty_participants` | 464.2.c, 170.11.c, 708 | le site du `conquered`, dernier instant où les trois sont vraies |
+
+**Elle VOYAGE, et c'est ce que le cadrage demandait de mesurer d'abord** : `PendingTrigger` ne
+portait que l'identifiant du fait, `ChainItem` n'en portait rien, et le `event_param` de la task-80
+se lit chez le détecteur sans quitter l'instant de la détection. Une condition d'EFFET se lisant à
+la **RÉSOLUTION** (359.3.e), les `facts` descendent jusqu'à elle par l'item.
+
+**Une mort par dégâts LÉTAUX n'a PAS de cause** (323.5) : le sort a infligé des dégâts, il n'a pas
+tué — donc « *when you kill a unit with a spell* » ne part pas, et c'est la lettre.
+
+**Le cri d'un PERMANENT ne porte aucune Energy** : la 419.4.a le fait partir à la **pose**, avant
+que l'étape 4 n'ait payé. Aucune carte ne la demande — les dix nœuds `resource_spent` écrivent tous
+« *when you play a **spell*** ».
+
+<a id="une-branche-ne-suspend-pas"></a>
+**UN PAS DE BRANCHE QUI CHOISIRAIT UNE CASE EST REFUSÉ** (439.2.b.1 / 449.1), et le trou a été
+trouvé par une **mesure** : `execute()` s'arrête devant un pas qui suspend, `branch()` ne s'arrête
+devant rien, et l'exécuteur LÈVE. `Trapping Grounds` est devenue exécutable avec la charge utile et
+a fait planter trente parties `Vi / Fiora` au premier Conquer. Le refus rejoint les deux que
+`branchSteps()` posait déjà pour la même raison de structure — une suspension porte **UN rang**
+(schéma 1.15), pas un chemin. Somme close des 18 cartes, écarts au cadrage et remesures CPU :
+[task-98](../docs/tasks/task-98-la-charge-utile-dun-fait.md#mesures).
+
 <a id="direction-from"></a>
 **`direction: from` N'A AUCUN PRODUCTEUR, et le manque est dans l'ÉVÉNEMENT** : `StandardMove` crie
 `move_completed` avec le seul `instanceId` de l'unité, donc « *move TO a battlefield* » se lit après
 coup sur le plateau (`Boardgame::locationOf()`) et « *move FROM a battlefield* » ne se lit nulle
 part. Refusé nommément plutôt que rendu inerte. Ce qui le débloque est une **origine dans
-`EmittedEvent`**, pas une ligne de grammaire.
+`EmittedEvent`** — c'est-à-dire **une clef de plus du vocabulaire de la 1.42**, cadrée quand un
+occupant la demandera.
 
 **Une grammaire qui dit PLUS ne fait pas jouer le moteur davantage**, et c'est l'invariant que la
 task-71 a payé : une restriction lue rend le sujet **lisible**, donc sans refus le compilateur

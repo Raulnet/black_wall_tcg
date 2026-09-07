@@ -1789,6 +1789,39 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
     }
 
     /**
+     * **439.2.b.1 — un pas de BRANCHE qui choisirait une case est refusé par son nom** (task-98),
+     * et ce test est là parce qu'une **mesure** l'a trouvé, pas un test.
+     *
+     * `Trapping Grounds` (unl-217-219) dit « *When you conquer here, if you assigned 3 or more
+     * excess damage, play a 1 [M] Bird unit token* ». La charge utile d'un fait (schéma 1.42) a
+     * rendu sa condition lisible, donc sa création de token est devenue atteignable — et c'est une
+     * **UNITÉ**, dont la case est une question (439.2.b.1). Or `execute()` s'arrête devant un pas
+     * qui suspend ; `branch()` ne s'arrête devant rien, et l'exécuteur **lève**. Trente parties
+     * `Vi Champion Deck / Fiora Champion Deck` ont planté au premier Conquer.
+     *
+     * Le refus rejoint les deux que `branchSteps()` posait déjà pour la même raison de structure :
+     * une suspension porte **UN rang** (schéma 1.15), pas un chemin
+     * ({@see RiftboundEffectCompiler} `#une-branche-ne-choisit-pas-de-case`).
+     *
+     * **Ce qui le lèvera est une suspension qui sache nommer un pas de branche**, c'est-à-dire une
+     * clef composite là où le moteur n'a qu'un entier — le même chantier que le `choose` dans une
+     * main et que le regard sur un deck, qui attendent au même endroit depuis la task-83.
+     */
+    public function test_a_branch_step_that_would_choose_a_location_is_refused_by_name(): void
+    {
+        $this->skipWithoutArtifacts();
+
+        $compiler = static::getContainer()->get(RiftboundEffectCompiler::class);
+        \assert($compiler instanceof RiftboundEffectCompiler);
+
+        $compilation = $compiler->compile('unl-217-219');
+
+        self::assertFalse($compilation->isExecutable);
+        self::assertSame(EffectCompilationRefusal::UnsupportedNode, $compilation->refusal);
+        self::assertSame('conditional:then:create_object', $compilation->detail);
+    }
+
+    /**
      * **383.3.a.3 — ce qu'un « *you may* » NU ne fait PLUS refuser, et ce qu'il fait encore
      * refuser** (task-83).
      *
