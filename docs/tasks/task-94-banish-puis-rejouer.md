@@ -134,7 +134,9 @@ identique graine par graine. Les trois autres ne sont dans aucune liste.
    **réemployé** avec un énumérateur qui rend des Locations depuis une **liste** et non depuis un objet
    du Board — la même forme servie (`{stepIndex, source, locations[]}`, `location:{stepIndex}:{id}`),
    et c'est exactement le second énumérateur que `create_token:destination:choice` (439.2.b.1, 8
-   cartes, `.agent/moteur.md`) attend : l'écrire ici pour que la réserve le trouve écrit ;
+   cartes, `.agent/moteur.md`) attend — **la 88 l'a ÉCRIT** (`Game/Play/PlayDestinations.php`, les
+   cases de la 355.2.a pour une carte que la 419.3 fait jouer, `.agent/moteur.md#le-play-en-resolution`) :
+   le RÉEMPLOYER, jamais en écrire un troisième ;
    **option B** — forcer la Base pour les deux : offre **moins** que la carte, la 355.2.b « *any
    battlefield* » comprise. La 355.10.d.2 s'applique : une seule Location légale ne pose pas la question.
 
