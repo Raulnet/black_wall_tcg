@@ -168,6 +168,10 @@ sur une liste fausse. Quatre choses, et chacune est une façon de se tromper :
   décider d'énumérer. **Elles étaient TROIS à lire le pool** avant cette tranche, dont deux
   qui devaient rendre le même verdict à l'octet près : `#jamais-deux-listes` appliqué à un
   prédicat plutôt qu'à une liste ;
+- **une poche fléchée s'annule comme le reste** (377.2.b, task-104) : `stillInPool()` interroge la
+  POCHE de sa capacité quand elle en a une (`#les-poches-flechees`), donc un `[Add]` borné reste
+  annulable tant que sa poche est entière — lire le pool libre aurait répondu « non » sur une
+  Energy que rien n'a dépensée ;
 - **la marque est posée dans l'OFFRE et non dans `RiftboundBaseView`**, qui est l'autre
   endroit ayant le plateau sous la main. Son `of()` est **recopiée dans la projection**, donc
   la clef serait servie au navigateur — un second champ disant ce que `gestures` dit déjà
@@ -1012,14 +1016,6 @@ plateau) et `repeat:times:until` (une boucle à condition) côté grammaire ;
   propriété de la ressource **ajoutée**, la 135.2.e.5 un symbole que la carte **imprime** et que la
   135.2.e.5.a fait payer « *by Power of any Domain* ». Le second est lu, par le champ que le surcoût
   de `[Deflect]` (809.1.c.1) avait ouvert — un seul champ, un seul chemin de paiement ;
-- **l'usage FLÉCHÉ d'une ressource ajoutée** (377.2.b `purposes`, 429.1 `spend_added_resource`) :
-  « *[Add] 2. Use only to play spells* » demanderait au Rune Pool de porter des **poches** dont
-  l'usage est borné, donc à toute question de couverture de savoir **ce qu'elle paie** — un
-  paramètre qu'aucun des dix appelants de `PaymentSolver::options()` ni des quatre de
-  `CardCost::coveredBy()` ne porte. Six capacités l'écrivent en restriction d'usage et cinq nœuds en
-  modificateur : **deux grammaires pour un même fait**, ce qu'un chantier devra ranger avant
-  d'écrire une ligne. Refusé par son nom des deux côtés
-  (`activated:use_restriction:purposes`, `add_resource:spend_restriction`) ;
 - **la 356.1 et la 356.5** (« *for [Cost]* », « *ignoring any and all costs* ») et les **coûts non
   standard sur une CARTE** (357.2 — écrits pour une **capacité** depuis la task-29 tranche 2, jamais
   pour une carte jouée). Le lecteur de **montant** écrit sur la carte existe depuis la task-82
@@ -1033,6 +1029,47 @@ plateau) et `repeat:times:until` (une boucle à condition) côté grammaire ;
 un seul, et chaque pas écrit son propre snapshot : la suite des états d'une partie *est* le flux que
 l'écran anime et que le replay rejouera. Le client redemande un pas tant qu'il en revient un — il
 donne le rythme, jamais la décision.
+
+<a id="les-poches-flechees"></a>
+### Le Rune Pool porte des POCHES FLÉCHÉES (377.2.b, 429.1, 002 — schéma 1.45)
+
+« *[Add] 2. **Use only to play spells*** » met son Energy dans une **poche** dont l'usage est borné
+({@see \App\Plugin\Riftbound\Game\RunePocket} `#une-poche`, schéma 1.45,
+[ADR 0063](../docs/adr/0063-schema-1-45-les-poches-flechees-du-rune-pool.md)). Le règlement n'a
+**aucune règle numérotée** pour une ressource à usage borné — la 166 décrit un pool dont tout est
+librement dépensable —, donc la borne est du **texte de carte** (002).
+
+**Ce que la 377.2.b ne dit PAS** : elle borne l'ACTIVATION (« *must be true in order to activate* »),
+or ces phrases bornent la DÉPENSE — la ressource est déjà ajoutée quand la question se pose. Une
+poche est donc un **état du Pool** et jamais une garde de l'offre.
+
+**Le corpus écrit UN fait sous DEUX grammaires, et la grammaire les ramène à une** (schéma CardAst
+2.161, [ADR 0062](../docs/adr/0062-schema-cardast-2-161-une-representation-pour-deux-grammaires.md)) :
+`Lux, Crownguard` est imprimée « *Use only to* » (`ogs-014-024`) **et** « *Spend this Energy only
+to* » (`ven-sp6-006`) pour un même sens, donc la seconde est normalisée vers la première et le
+moteur n'a qu'un lecteur. Le vocabulaire y gagne une **troisième borne**, `window: showdown` (308).
+
+**TOUTE question de couverture porte désormais un `Payable`** (⚖️ n°3 de la task-104) — ce qu'on
+paie : jouer une carte de types T (353), activer une capacité d'une source de types T (399), ou ni
+l'un ni l'autre ({@see \App\Plugin\Riftbound\Game\Play\Payable} `#trois-formes` — le coût de
+base d'une déclenchée, 383.3.b, qu'aucune borne d'ACTION n'admet et qu'une borne de MOMENT peut
+admettre). Une poche qui n'admet pas ce paiement **n'est pas comptée**, donc le reste-à-payer servi
+dans `pay.detail` ne promet jamais une Energy que le geste ne pourra pas dépenser.
+
+**Les poches applicables paient EN PREMIER, et le joueur ne choisit pas** (054) : le libre paie
+tout, le fléché ne paie que ceci, donc dépenser le fléché d'abord ne coûte jamais rien au
+contrôleur. Une attente de plus pour cette question (l'option B du ⚖️ n°3) n'aurait eu aucun
+occupant.
+
+**La 316.3 les vide avec le reste** et **l'annulation suit la ressource**
+(`#lannulation-suit-la-ressource`) : `AddAbility::stillInPool()` interroge la poche de SA capacité,
+sans quoi elle répondrait « non » sur une Energy encore entièrement là.
+
+**Ce qui reste refusé porte son nom** : un `[Add]` de Power **Universal** (163.2.b, « *[Add] [A]* »)
+n'a aucun pool où atterrir et garde `add_resource:power_without_domain` — **cinq** cartes, dont
+trois flèchent leur Power (`Daughter of the Void` ×3, `Fire Below the Mountain` ×2). Somme close des
+sept entrantes, le défaut que la seconde paire a trouvé et remesures CPU :
+[task-104](../docs/tasks/task-104-les-poches-flechees-du-rune-pool.md#mesures).
 
 <a id="le-total-cost"></a>
 ### Le Total Cost (356) se CALCULE en un seul endroit

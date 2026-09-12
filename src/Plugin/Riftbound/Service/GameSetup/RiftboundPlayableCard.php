@@ -341,9 +341,16 @@ final readonly class RiftboundPlayableCard
      * `#tape-puis-pose`) ; le Process of Play ne fait que retirer du pool ce que la 444.1 y trouve.
      *
      * **Une option vide EST « le pool couvre »**, et la réciproque tient aussi : `PaymentSolver`
-     * `#pool-dabord` déduit le pool avant d'énumérer, donc un coût couvert ne laisse qu'un plan —
-     * le plan vide — et une seule option, sans source. Lire `options[0]` suffit donc, et il n'y a
-     * pas de cas où une option vide en côtoierait une autre.
+     * `#pool-dabord` déduit le pool avant d'énumérer, donc un coût couvert laisse toujours le plan
+     * VIDE parmi les options.
+     *
+     * <a id="pas-la-premiere"></a>
+     * **Mais ce n'est pas forcément la PREMIÈRE, et lire `options[0]` était faux** (task-104) : un
+     * coût à Power **sans domaine** (809.1.c.1, 135.2.e.5) fait énumérer une répartition par
+     * domaine (`PaymentSolver` `#any-power`), donc un pool qui couvre côtoie des options qui
+     * tapent une rune de trop — et l'ordre des répartitions est celui de `ksort`, c'est-à-dire
+     * arbitraire. Faire dépendre une question de RÈGLE de cet ordre-là répondait « le pool ne
+     * couvre pas » sur un pool qui couvrait. La question porte donc sur l'ENSEMBLE des options.
      *
      * **Une liste VIDE répond `false`**, et c'est un cas réel depuis la 356.2.b : la forme déclarée
      * peut cesser d'être payable pendant qu'on paie (`#vide-est-atteignable`). « Le pool ne couvre
@@ -355,6 +362,12 @@ final readonly class RiftboundPlayableCard
         // 356 — la forme DÉCLARÉE et pas l'imprimée : un joueur qui annonce un `[Accelerate]` doit
         // payer 1 Energy et 1 Power de plus, donc un pool qui couvrait l'imprimé peut ne plus
         // couvrir le total (`AdditionalCost` `#la-356-existe-enfin`).
-        return ($this->optionsFor($this->declared)[0] ?? null)?->isEmpty() === true;
+        foreach ($this->optionsFor($this->declared) as $option) {
+            if ($option->isEmpty()) {
+                return true;
+            }
+        }
+
+        return false;
     }
 }

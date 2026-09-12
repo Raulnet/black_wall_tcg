@@ -821,7 +821,7 @@ final class Boardgame implements \JsonSerializable
      * une poche qu'un moteur plus récent sait borner ne doit jamais se relire comme une poche
      * libre — ce serait de l'Energy dépensable que la carte interdit, c'est-à-dire PLUS que la carte.
      *
-     * **Ce n'est PAS une seconde zone** : la 166.1 ne donne qu'un Rune Pool par joueur, et la 316.3.1
+     * **Ce n'est PAS une seconde zone** : la 166.1 ne donne qu'un Rune Pool par joueur, et la 316.3
      * (« *Each player's Rune Pool empties* ») vide les poches avec le reste sans une règle de plus.
      */
     public const SCHEMA_VERSION = '1.45';

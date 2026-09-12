@@ -9,7 +9,7 @@
 
 ```
 166.1.   Each player has a Rune Pool.
-316.3.1. Each player's Rune Pool empties. Any unspent Energy and Power are lost.
+316.3. Each player's Rune Pool empties. Any unspent Energy and Power are lost.
 377.2.b. If an Activated Ability has a condition on "using" or "playing" it, that condition must
          be true in order to activate the ability in question.
 429.1.   Adding is the action of putting resources into a player's Rune Pool.
@@ -52,7 +52,7 @@ antérieur ne pouvait porter une ressource fléchée.
   abilities*** », deux façons de dépenser une **même** poche. `ResourcePurpose` porte donc une liste
   de clauses dont il suffit qu'une admette — deux poches auraient SÉPARÉ la ressource, ce qu'aucune
   carte ne dit ;
-- **ce n'est PAS une seconde zone** : la 166.1 ne donne qu'un Rune Pool par joueur, et la 316.3.1
+- **ce n'est PAS une seconde zone** : la 166.1 ne donne qu'un Rune Pool par joueur, et la 316.3
   n'a pas une ligne de plus à écrire — `clearExpiringResources()` vide les poches avec le reste ;
 - **la relecture LÈVE sur une borne inconnue** (`ResourcePurpose::fromArray()`, `PurposeWindow::from()`),
   la stance de `RestrictedPermission::from()` : une poche qu'un moteur plus récent sait borner ne

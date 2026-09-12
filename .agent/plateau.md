@@ -470,6 +470,25 @@ s'accroche à `.rb-bd__slot` et que les compteurs n'en sont pas un. **Une rune f
 et encore reprenable) n'a par ailleurs aucune marque dans le thème alors que les compteurs la
 comptent.
 
+**ET LES POCHES FLÉCHÉES DU POOL SONT SERVIES SANS QU'AUCUN PIXEL NE LES RENDE** (task-104, **zéro
+ligne de JS ni de CSS**). `projection.seats[i].pockets` porte les parts du Rune Pool dont l'usage est
+borné par un texte de carte (377.2.b — `.agent/moteur.md#les-poches-flechees`), avec leur borne en
+identifiants ; la case des compteurs, elle, ne connaît qu'Energy et Power. Ce qu'une spécification
+doit trancher :
+
+- **où se lit « 2 Energy, mais seulement pour un sort »**. Ce n'est ni un troisième compteur ni une
+  fraction du premier : le total dépensable dépend de **ce qu'on paie** (une unité n'y a pas droit),
+  donc un chiffre unique serait faux pour la moitié des gestes de la main ;
+- **ce que la borne dit d'elle-même.** Le serveur sert `{action, cardTypes}` ou `{window}` en
+  identifiants et **aucun libellé** — « seulement pour jouer des sorts » est une décision d'écran,
+  la stance de `#pourquoi-pas-jouable` pour un motif d'`unplayable` ;
+- **ce qu'elle devient quand elle est vide.** Une poche à zéro reste servie jusqu'à la 316.3, donc
+  l'écran doit distinguer « fléchée et dépensée » de « aucune poche » — ou choisir de ne rien
+  montrer, ce qui est une réponse et pas un oubli.
+
+**Sept cartes du corpus en produisent une**, et deux des trois paires de mesure les jouent : la
+question n'est pas théorique, elle est simplement invisible.
+
 **LES QUATRE PHASES D'AVANT LA MAIN s'affichent par leur initiale** (A, B, C, D), seules Main et
 Ending gardant leur nom — décision d'affichage de Raulnet du 2026-08-16, que la section 29 appelait
 déjà (« sept phases toutes lisibles, c'est sept fois rien de lisible ») sans la rendre. Le nom

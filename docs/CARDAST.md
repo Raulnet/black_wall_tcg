@@ -153,6 +153,15 @@ Le second est né du fait suivant, mesuré : trois sets ont précédé le mot-cl
 introduit, et leurs cartes écrivaient en toutes lettres ce que le rappel du mot-clef dit entre
 parenthèses. La grammaire les lisait comme deux choses différentes.
 
+**ET DEUX PHRASES QUI DISENT LA MÊME CHOSE SONT UN SEUL NŒUD** (schéma 2.161,
+[ADR 0062](adr/0062-schema-cardast-2-161-une-representation-pour-deux-grammaires.md)) : `Lux,
+Crownguard` est imprimée « *Use only to play spells* » (`ogs-014-024`) **et** « *Spend this Energy
+only to play spells* » (`ven-sp6-006`) pour un même sens, donc la seconde est normalisée vers la
+première — `SpendRestrictionNormalizer`, sur le NŒUD et non sur le texte. C'est l'ADR 0047 appliqué à
+une paire de **phrases** plutôt qu'à un mot-clef et son rappel, avec la même garde : ce que le
+vocabulaire fermé ne sait pas dire n'est **pas** normalisé et garde son refus. Mesuré : **6 artefacts
+sur 1 180**, `make ast-report` identique avant/après.
+
 **UNE FORME LONGUE EST LE MOT-CLEF, et la grammaire la normalise**
 ([ADR 0047](adr/0047-la-definition-lemporte-sur-la-forme.md), décision Raulnet) : la 440.1 définit
 le Burn par l'**acte**, la 440.2 par la **forme**, et la définition l'emporte. Trois points à ne

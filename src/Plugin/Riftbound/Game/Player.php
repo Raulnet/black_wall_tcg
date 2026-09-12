@@ -136,7 +136,7 @@ final class Player implements \JsonSerializable
      * <a id="les-poches-aussi"></a>
      * Rule 317.2.d: unspent Energy and Power are lost at the Expiration Step.
      *
-     * **Et les poches partent avec** (316.3.1, task-104) : « *Each player's Rune Pool empties. Any
+     * **Et les poches partent avec** (316.3, task-104) : « *Each player's Rune Pool empties. Any
      * unspent Energy and Power are lost* » ne distingue pas ce qui était fléché de ce qui ne
      * l'était pas — une poche est une part du pool et non une seconde zone ({@see RunePocket}
      * `#une-poche`). Une poche qui survivrait au tour serait une ressource que rien ne fait

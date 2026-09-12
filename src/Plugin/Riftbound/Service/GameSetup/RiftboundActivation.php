@@ -133,13 +133,26 @@ final readonly class RiftboundActivation
      *
      * Le pendant exact de `RiftboundPlayableCard::coveredByPool()`, et le même critère pour la même
      * raison : c'est lui qui décide si l'activation s'achève dans son pas ou si la partie s'arrête
-     * pour demander (`RiftboundActivateAction` `#un-ou-deux-pas`). `PaymentSolver` classe ses
-     * options de la moins chère à la plus chère, donc une première option **vide** veut dire « rien
-     * à taper ».
+     * pour demander (`RiftboundActivateAction` `#un-ou-deux-pas`). Une option **vide** veut dire
+     * « rien à taper » — c'est la même question que
+     * {@see RiftboundPlayableCard::coveredByPool()} `#pas-la-premiere` pose pour une carte.
+     *
+     * Elle porte sur l'**ENSEMBLE** des options et jamais sur la première : un coût à Power sans
+     * domaine (135.2.e.5, `[A][A]` sur `Butcher of the Sands`) fait énumérer une répartition par
+     * domaine, dont l'ordre est celui de `ksort` — arbitraire. Lire `options[0]` laissait donc une
+     * activation Pending sur un pool qui la couvrait, et le pas suivant LEVAIT
+     * (`RiftboundAdvanceSession` `#et-il-leve-encore`). Mesuré par `Renekton Draft`, dont la Legend
+     * est la première capacité à `[A][A]` qu'une partie ait offerte.
      */
     public function coveredByPool(): bool
     {
-        return isset($this->options[0]) && $this->options[0]->isEmpty();
+        foreach ($this->options as $option) {
+            if ($option->isEmpty()) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /** 357.1 — la part que le Rune Pool paie, raccourci des trois lecteurs qui ne veulent qu'elle. */

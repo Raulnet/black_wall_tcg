@@ -142,3 +142,119 @@ Lux/Garen et deux paires publiées.
 - **une poche qui survit au tour** : la 316.3 vide tout, et aucune carte n'écrit « *until end of
   your next turn* » sur un `[Add]` ;
 - tout JS/CSS (les poches sont servies, pas dessinées).
+
+---
+
+## Livrée
+
+**2026-09-12**, en trois tranches et deux commits (`3abfe34b` T1, `8562c527` T2+T3 — les deux
+dernières partagent trop de fichiers pour se séparer sans couper un test en deux).
+
+Les **trois ⚖️ sont livrés en option A**, avec **un écart de forme NOMMÉ** sur le ⚖️ n°2 : une borne
+d'usage porte **N clauses** et non une. `Fire Below the Mountain` écrit « *play gear **or use gear
+abilities*** » et `Butcher of the Sands` « *play units **or activated abilities of units*** » — deux
+façons de dépenser une **même** poche, donc `ResourcePurpose` porte une liste de clauses dont il
+suffit qu'une admette. Deux poches auraient SÉPARÉ la ressource, ce qu'aucune carte ne dit.
+
+<a id="mesures"></a>
+## Mesures
+
+### Couverture — `make effects-coverage`
+
+| | jouables | sans effet | refusées | inertes |
+|---|---|---|---|---|
+| avant (`509f4b0a`) | 76 | 422 | 682 | 4 |
+| **après** | **76** | **429** | **675** | 4 |
+
+**SEPT entrantes et non douze**, et l'écart au cadrage est nommé :
+
+| carte | grammaire | verdict |
+|---|---|---|
+| `ogs-014-024` — Lux, Crownguard | (a) `Use only to` | **entrante** |
+| `ven-sp6-006` — Lux, Crownguard | (b) `Spend this Energy only to` | **entrante** |
+| `ven-190-166` / `ven-141-166` — Renekton, Butcher of the Sands | (b) | **entrantes** |
+| `unl-197-219` / `unl-234-219` / `unl-234-star-219` — Scorn of the Moon | (b) `only during showdowns` | **entrantes** |
+| `ogn-299-298` / `ogn-299-star-298` / `ogn-247-298` — Daughter of the Void | (a) | **refusées**, `add_resource:power_without_domain` |
+| `sfd-189-221` / `sfd-244-221` — Fire Below the Mountain | (a) | **refusées**, `add_resource:power_without_domain` |
+
+**Les cinq refusées ajoutent un Power UNIVERSAL** (163.2.b — leur texte est « *[Add]
+:rb_rune_rainbow:* », c'est-à-dire `[A]`, 135.2.e.5), et le cadrage écrivait l'inverse en hors
+périmètre : « *`[A]` est un COÛT dans ce corpus, aucune carte n'en produit* ». Cinq en produisent.
+La borne d'usage de ces cartes est **lue** — leur refus est descendu d'un cran, de
+`activated:use_restriction:purposes` à `add_resource:power_without_domain` —, et ce qui leur manque
+est un pool où un Power sans domaine puisse atterrir. `RunePocket::$anyPower` est écrit pour ça et
+n'a **aucun producteur** : c'est là qu'elles arriveront.
+
+Deux motifs disparaissent, un monte :
+
+| motif | avant | après |
+|---|---|---|
+| `unsupported_ability:activated:use_restriction:purposes` | 6 | **0** |
+| `unsupported_effect:add_resource:spend_restriction` | 6 | **0** |
+| `unsupported_effect:add_resource:power_without_domain` | 5 | **10** (9 au plafond du backlog) |
+
+### Grammaire — `make ast-report` et le diff de corpus
+
+**6 artefacts sur 1 180** diffèrent, exactement les six de la forme (b) — la normalisation est
+purement soustractive (un pas de l'effet devient un champ de la capacité) et aucun `binding_N` n'est
+renuméroté. `make ast-report` est **identique** avant/après : 7 `UNRESOLVED_NODE` (6 `effect_text`,
+1 `rules_text`), 0 `UNPARSED_CONTEXT`, 15 cas de `report-gaps` sur 4 catégories — les six artefacts
+qui bougent ne portaient aucun diagnostic ni avant ni après.
+
+### CPU contre CPU — `riftbound:game:measure`, 30 parties, graines 1..30
+
+| paire | avant | après |
+|---|---|---|
+| `Lux Proving Grounds` / `Garen Proving Grounds` | **12-18**, 17 121 pas *(chiffre du cadrage)* | **14-16**, **17 040 pas** |
+| `Renekton Draft` / `Lux Infinite 1` | **30-0**, 18 410 pas, 1 342 résolutions | **30-0**, **19 604 pas**, 1 397 résolutions |
+
+**0 « sans gagnant » et 30/30 terminées des deux côtés, sur les deux paires.** La référence bouge
+exactement comme le cadrage l'annonçait : `Lux, Crownguard` est dans les trois listes Lux, et son
+`[Add] 2` cesse d'être librement dépensable.
+
+<a id="le-gel"></a>
+### Le défaut que la SECONDE paire a trouvé — `coveredByPool()` lisait `options[0]`
+
+**`Renekton Draft` / `Lux Infinite 1` LEVAIT** à la première partie : « *Rule 444: seat 0 is a CPU
+seat and left a Pending Chain Item nothing can pay* ». Le plateau au moment du refus : l'item Pending
+est la capacité 0 de `ven-141-166` (le Legend Butcher), coût `[A][A]`, et le pool porte `body 1` +
+`fury 1` — **il couvre**.
+
+Ce que `coveredByPool()` demandait était « *la PREMIÈRE option de paiement est-elle vide ?* », et son
+docblock l'affirmait : « *un coût couvert ne laisse qu'un plan — le plan vide — et une seule option,
+sans source* ». **C'est faux d'un coût à Power sans domaine** (809.1.c.1, 135.2.e.5) :
+`PaymentSolver` `#any-power` énumère une **répartition par domaine**, donc un pool qui couvre côtoie
+des options qui tapent une rune de trop, et l'ordre des répartitions est celui de `ksort` —
+arbitraire. La première option était `{fury: 1}` au lieu du plan vide, l'activation restait Pending
+sur un pool qui la couvrait, et le pas suivant levait.
+
+**La question porte désormais sur l'ENSEMBLE des options**, des deux côtés
+(`RiftboundActivation::coveredByPool()`, `RiftboundPlayableCard::coveredByPool()`
+`#pas-la-premiere`). Le défaut est **antérieur à cette task** — il est arrivé avec le `[A]` d'un coût
+d'activation (task-102 T2) — et il n'avait aucun occupant : `Butcher of the Sands` est la première
+capacité à `[A][A]` qu'une partie ait offerte, et elle ne l'était que parce que sa borne d'usage est
+désormais lue. **C'est la règle apprise aux tasks 95 et 96 qui l'a trouvé** : une seconde paire qui
+JOUE une entrante.
+
+### Ce que la mesure a trouvé et qui reste HORS PÉRIMÈTRE
+
+**`Renekton Nexus` LÈVE, avant comme après**, sur un autre défaut : « *Rule 340.1: instruction
+"cost_gated" is neither a Game Action nor a layered effect* » (`EffectExecutor`). Il est **antérieur
+au lancement** — mesuré sur `509f4b0a` —, il ne concerne pas les poches, et c'est pourquoi la
+seconde paire est `Renekton Draft` et non `Renekton Nexus`.
+
+## Journal des .agent
+
+- **`.agent/moteur.md`** — le point « *l'usage FLÉCHÉ d'une ressource ajoutée* » quitte la liste des
+  écartés et devient une section au présent, `#les-poches-flechees` ; `#lannulation-suit-la-ressource`
+  gagne la ligne de la poche ;
+- **`.agent/database.md`** — la ligne **1.45** au tableau des versions, et `ResourcePurpose::
+  fromArray()` / `PurposeWindow::from()` dans la liste des relectures qui LÈVENT ;
+- **`.agent/routing.md`** — `seats[i].pockets` au tableau de `projection`, et la phrase du `pay.detail`
+  servi APRÈS les poches applicables ;
+- **`.agent/plateau.md#rangee-runes`** — la remontée au design : les poches sont servies, **aucun
+  pixel ne les rend**, et trois questions à trancher ;
+- **`docs/CARDAST.md`** — la normalisation du schéma 2.161, à côté de celle des formes longues ;
+- **ADR** — [0062](../adr/0062-schema-cardast-2-161-une-representation-pour-deux-grammaires.md)
+  (CardAst 2.161) et [0063](../adr/0063-schema-1-45-les-poches-flechees-du-rune-pool.md)
+  (Boardgame 1.45).

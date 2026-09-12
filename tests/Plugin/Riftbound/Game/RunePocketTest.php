@@ -136,7 +136,7 @@ final class RunePocketTest extends TestCase
         self::assertSame(2, $player->pockets()[0]->energy(), 'rien n’en est sorti');
     }
 
-    /** **316.3.1 — « *Each player's Rune Pool empties* »**, poches comprises. */
+    /** **316.3 — « *Each player's Rune Pool empties* »**, poches comprises. */
     public function test_the_expiration_step_empties_the_pockets_too(): void
     {
         $game = $this->game();
@@ -147,7 +147,7 @@ final class RunePocketTest extends TestCase
         $player->clearExpiringResources();
 
         self::assertSame(0, $player->energy());
-        self::assertSame([], $player->pockets(), '316.3.1 ne distingue pas le fléché du libre');
+        self::assertSame([], $player->pockets(), '316.3 ne distingue pas le fléché du libre');
     }
 
     /**

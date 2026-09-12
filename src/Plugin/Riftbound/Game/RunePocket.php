@@ -14,7 +14,7 @@ use App\Plugin\Riftbound\Game\Play\ResourcePurpose;
  *
  * ```
  * 166.1.   Each player has a Rune Pool.
- * 316.3.1. Each player's Rune Pool empties. Any unspent Energy and Power are lost.
+ * 316.3. Each player's Rune Pool empties. Any unspent Energy and Power are lost.
  * 429.1.   Adding is the action of putting resources into a player's Rune Pool.
  * ```
  *
