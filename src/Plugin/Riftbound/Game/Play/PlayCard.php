@@ -497,6 +497,7 @@ final readonly class PlayCard
         ?CompiledEffect $immediateAbilityEffect = null,
         ?CardCost $writtenAdditional = null,
         ?LimitedPlayCost $limitedCost = null,
+        ?Payable $payable = null,
     ): ?CardInstance {
         $item = $game->chain()->oldestPending()
             ?? throw new \LogicException('Rule 337.1: there is no Pending Chain Item to finish playing.');
@@ -534,10 +535,10 @@ final readonly class PlayCard
         // Les DEUX familles de la 356.7 sont vérifiées avant qu'aucune ne soit payée, pour cette
         // raison-là exactement : un `exhaust` réussi suivi d'un `spend_buff` refusé laisserait la
         // source épuisée pour rien (`#deux-familles`).
-        $this->assertCovers($game, $seatIndex, $total);
+        $this->assertCovers($game, $seatIndex, $total, $payable);
         $this->assertNonStandardCostsPayable($game, $seatIndex, $item, $nonStandardCosts);
         $this->assertXpPayable($game, $seatIndex, $xpCost);
-        $this->pay($game, $seatIndex, $total);
+        $this->pay($game, $seatIndex, $total, $payable);
         // 356.7 / 444.1 — ce que ce play a RÉELLEMENT retiré du pool, noté sur l'item parce que la
         // 358.2 fait bouger le prix : le recalculer à la résolution répondrait autre chose
         // ({@see ChainItem} `#lenergie-payee`). C'est ce que « *if you spent [4] or more* »
@@ -1064,8 +1065,13 @@ final readonly class PlayCard
         $player = $game->player($seatIndex);
         $domain = $cost->resources->powerDomain();
 
-        if ($player->energy() < $cost->resources->energy
-            || ($domain !== null && ($player->powerPool()[$domain] ?? 0) < $cost->resources->power)
+        // 377.2.b — une poche fléchée n'admet ni un coût de base (383.3.b) ni un « you may » en
+        // résolution (383.3.a.3) : ce n'est ni jouer ni activer. Une borne de MOMENT peut les
+        // admettre, d'où le `Payable::other()` plutôt qu'un `null`.
+        $for = Payable::other($game->showdown() !== null);
+
+        if ($player->spendableEnergy($for) < $cost->resources->energy
+            || ($domain !== null && ($player->spendablePower($for)[$domain] ?? 0) < $cost->resources->power)
         ) {
             // L'offre ne porte `rescost:accept:` que si le coût est payable, donc y arriver quand même
             // est un contournement de la liste — le refus est posé par la RÈGLE, comme partout.
@@ -1079,7 +1085,7 @@ final readonly class PlayCard
         $this->assertNonStandardCostsPayable($game, $seatIndex, $item, $cost->nonStandard);
         $this->assertXpPayable($game, $seatIndex, $cost->xp);
 
-        $this->pay($game, $seatIndex, $cost->resources);
+        $this->pay($game, $seatIndex, $cost->resources, $for);
         $this->payNonStandard($game, $seatIndex, $item, $cost->nonStandard);
 
         // 730.2 — la dépense, comme dans `complete()` : aucune Task Outstanding, l'XP n'étant pas
@@ -1343,8 +1349,13 @@ final readonly class PlayCard
         $player = $game->player($seatIndex);
         $domain = $cost->resources->powerDomain();
 
-        if ($player->energy() < $cost->resources->energy
-            || ($domain !== null && ($player->powerPool()[$domain] ?? 0) < $cost->resources->power)
+        // 377.2.b — une poche fléchée n'admet ni un coût de base (383.3.b) ni un « you may » en
+        // résolution (383.3.a.3) : ce n'est ni jouer ni activer. Une borne de MOMENT peut les
+        // admettre, d'où le `Payable::other()` plutôt qu'un `null`.
+        $for = Payable::other($game->showdown() !== null);
+
+        if ($player->spendableEnergy($for) < $cost->resources->energy
+            || ($domain !== null && ($player->spendablePower($for)[$domain] ?? 0) < $cost->resources->power)
         ) {
             // L'offre ne propose « payer » que si le coût est payable ({@see PendingOptionalCost}
             // `#trois-colonnes-un-booleen`), donc y arriver quand même est un contournement de la
@@ -1359,7 +1370,7 @@ final readonly class PlayCard
         $this->assertNonStandardCostsPayable($game, $seatIndex, $item, $cost->nonStandard);
         $this->assertXpPayable($game, $seatIndex, $cost->xp);
 
-        $this->pay($game, $seatIndex, $cost->resources);
+        $this->pay($game, $seatIndex, $cost->resources, $for);
         $this->payNonStandard($game, $seatIndex, $item, $cost->nonStandard);
         // 730.2 — la dépense elle-même, comme dans `complete()` : elle ne rend aucune Task
         // Outstanding, l'XP n'étant pas un Game Object (731).
@@ -2298,8 +2309,11 @@ final readonly class PlayCard
         );
 
         $player = $game->player($seatIndex);
+        // 377.2.b — une carte que la 419.3 fait jouer reste un PLAY (419.3.a), donc une poche
+        // « *only to play spells* » l'admet exactement comme celle qu'on joue de sa main.
+        $payable = Payable::playing($this->playDestinations->cardTypesOf($card), $game->showdown() !== null);
 
-        if (!$total->coveredBy($player->energy(), $player->powerPool())) {
+        if (!$total->coveredBy($player->spendableEnergy($payable), $player->spendablePower($payable))) {
             // 358.2 / 419.3.c — voir `#le-paiement` : rien n'est joué, et rien n'a bougé.
             return;
         }
@@ -2718,18 +2732,23 @@ final readonly class PlayCard
      * ce n'est pas un oubli : `AddAbilities` `#menage` le pose lui-même, pour les 319.6 et 319.7 et
      * au bon grain — donc du côté du geste, là où il est vrai des deux chemins.
      */
-    private function pay(Boardgame $game, int $seatIndex, CardCost $cost): void
+    private function pay(Boardgame $game, int $seatIndex, CardCost $cost, ?Payable $for = null): void
     {
         $player = $game->player($seatIndex);
         $domain = $cost->powerDomain();
 
-        if (!$player->spendEnergy($cost->energy) || ($domain !== null && !$player->spendPower($domain, $cost->power))) {
+        // 377.2.b / 054 — les POCHES applicables paient EN PREMIER, et le joueur ne choisit pas
+        // ({@see Player} `#les-poches-dabord`). `null` dit « ce paiement n'est pas nommé », donc
+        // seul le pool libre répond — le côté sûr.
+        if (!$player->spendEnergyFor($cost->energy, $for)
+            || ($domain !== null && !$player->spendPowerFor($domain, $cost->power, $for))
+        ) {
             // Interdit d'arriver ici : `assertCovers()` a posé la même question une ligne plus haut.
             // Bruyant plutôt que poli, comme partout où deux lectures doivent s'accorder.
             throw new \LogicException('Rule 444.1: the Rune Pool did not hold what the payment promised.');
         }
 
-        $this->payAnyPower($player, $cost->anyPower);
+        $this->payAnyPower($player, $cost->anyPower, $for);
     }
 
     /**
@@ -2753,9 +2772,9 @@ final readonly class PlayCard
      * du tour, donc ce qu'on y garde est déjà perdu. Ce qui l'ouvrirait est une carte qui rende
      * précieux de conserver une couleur dans le tour, et il n'y en a aucune que ce moteur exécute.
      */
-    private function payAnyPower(Player $player, int $amount): void
+    private function payAnyPower(Player $player, int $amount, ?Payable $for = null): void
     {
-        $pool = $player->powerPool();
+        $pool = $player->spendablePower($for);
         ksort($pool);
 
         foreach ($pool as $each => $held) {
@@ -2764,7 +2783,7 @@ final readonly class PlayCard
             }
 
             $take = min($amount, $held);
-            if ($take > 0 && !$player->spendPower((string) $each, $take)) {
+            if ($take > 0 && !$player->spendPowerFor((string) $each, $take, $for)) {
                 throw new \LogicException('Rule 444.1: the Rune Pool did not hold what the payment promised.');
             }
 
@@ -2782,7 +2801,7 @@ final readonly class PlayCard
      *
      * @throws TurnRuleViolationException
      */
-    private function assertCovers(Boardgame $game, int $seatIndex, CardCost $cost): void
+    private function assertCovers(Boardgame $game, int $seatIndex, CardCost $cost, ?Payable $for = null): void
     {
         $player = $game->player($seatIndex);
 
@@ -2790,7 +2809,7 @@ final readonly class PlayCard
         // jusqu'au bout (`RiftboundPlayableCards::poolCoversPending()`). Deux lectures du pool
         // divergeraient sur le troisième composant, c'est-à-dire sur un refus au milieu d'une pose
         // que l'offre venait d'autoriser.
-        if (!$cost->coveredBy($player->energy(), $player->powerPool())) {
+        if (!$cost->coveredBy($player->spendableEnergy($for), $player->spendablePower($for))) {
             throw new TurnRuleViolationException(
                 'Rule 358.2: this payment does not cover the card\'s Total Cost.',
                 '358.2',

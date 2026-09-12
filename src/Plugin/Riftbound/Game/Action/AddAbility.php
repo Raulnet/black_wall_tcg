@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Plugin\Riftbound\Game\Action;
 
+use App\Plugin\Riftbound\Game\Play\ResourcePurpose;
 use App\Plugin\Riftbound\Game\Player;
 
 /**
@@ -30,12 +31,17 @@ final readonly class AddAbility
      * @param string|null $domain   le domaine du Power (163.2.a), `null` pour de l'Energy — et
      *                              `null` aussi pour un Power **Universal** (163.2.b), que le
      *                              corpus écrit sans domaine
-     * @param int         $amount   429.5 — « Add [2] » veut dire 2 Energy
+     * @param int                  $amount  429.5 — « Add [2] » veut dire 2 Energy
+     * @param ResourcePurpose|null $purpose 377.2.b — la BORNE d'usage que la carte écrit sur ce
+     *                                      qu'elle ajoute (« *Use only to play spells* »), `null`
+     *                                      pour une ressource librement dépensable — ce que la 166
+     *                                      décrit et ce que fait toute rune (164.2)
      */
     public function __construct(
         public string $resource,
         public ?string $domain,
         public int $amount = 1,
+        public ?ResourcePurpose $purpose = null,
     ) {
         if ($resource !== self::ENERGY && $resource !== self::POWER) {
             throw new \InvalidArgumentException(sprintf('"%s" is neither Energy nor Power.', $resource));
@@ -86,6 +92,9 @@ final readonly class AddAbility
             (string) $adds['resource'],
             isset($adds['domain']) ? (string) $adds['domain'] : null,
             (int) $adds['amount'],
+            // 377.2.b — la borne voyage AVEC le reste, pour la raison que ce docblock donne : la
+            // recomposer ailleurs serait la quatrième occasion d'oublier un champ.
+            isset($adds['purpose']) ? ResourcePurpose::fromArray($adds['purpose']) : null,
         );
     }
 
@@ -129,6 +138,18 @@ final readonly class AddAbility
      */
     public function stillInPool(Player $player): bool
     {
+        // 377.2.b — **l'annulation suit la ressource** (`.agent/moteur.md#lannulation-suit-la-
+        // ressource`), donc une capacité qui a rempli une POCHE demande à cette poche-là. Lire le
+        // pool libre répondrait « non » sur une Energy qui est encore entièrement là, et ferait
+        // disparaître une annulation parfaitement légitime.
+        if ($this->purpose !== null) {
+            $pocket = $player->existingPocketFor($this->purpose);
+
+            return $pocket !== null && ($this->isEnergy()
+                ? $pocket->energy() >= $this->amount
+                : $pocket->powerAvailable($this->poolKey()) >= $this->amount);
+        }
+
         return $this->isEnergy()
             ? $player->energy() >= $this->amount
             : $player->powerAvailable($this->poolKey()) >= $this->amount;

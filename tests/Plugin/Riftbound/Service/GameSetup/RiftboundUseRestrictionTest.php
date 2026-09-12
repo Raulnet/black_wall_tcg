@@ -115,7 +115,7 @@ final class RiftboundUseRestrictionTest extends TestCase
     }
 
     /**
-     * **Les QUATRE autres formes du corpus sont refusées PAR LEUR NOM** (377.2.b, 383.3.e).
+     * **Les DEUX autres formes du corpus sont refusées PAR LEUR NOM** (377.2.b, 383.3.e).
      *
      * C'est le mouvement de la tranche 1 de la task-29 et de la task-35 : un refus opaque
      * (`activated:use_restriction`, 56 cartes) devient des lignes qui disent chacune quel travail
@@ -138,9 +138,11 @@ final class RiftboundUseRestrictionTest extends TestCase
      */
     public static function unreadableRestrictions(): iterable
     {
-        // « *use only to play spells* » et ses variantes — la 429.2 généralisée : un usage FLÉCHÉ
-        // de la ressource produite, qu'aucun Rune Pool de ce moteur ne sait tracer. Six cartes.
-        yield 'purposes' => ['ogn-247-298', 'activated:use_restriction:purposes'];
+        // **`purposes` N'EST PLUS REFUSÉ** (task-104) : « *Use only to play spells* » borne la
+        // DÉPENSE et non l'activation, donc la borne voyage jusqu'à une POCHE du Rune Pool
+        // ({@see \App\Plugin\Riftbound\Game\RunePocket} `#une-poche`) et cette capacité n'a
+        // aucune condition d'activation. Ce que `RiftboundPocketTest` tient est la borne elle-même ;
+        // ce qui reste ici est ce que le compilateur refuse encore.
 
         // 383.3.e — « *once each turn* » demande une mémoire de tour sur l'objet. Deux cartes.
         yield 'once_per_turn' => ['sfd-050-221', 'activated:use_restriction:once_per_turn'];

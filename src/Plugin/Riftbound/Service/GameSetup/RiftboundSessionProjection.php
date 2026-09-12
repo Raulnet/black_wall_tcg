@@ -15,6 +15,7 @@ use App\Plugin\Riftbound\Game\CardInstance;
 use App\Plugin\Riftbound\Game\Decision\Mulligan\MulliganDecision;
 use App\Plugin\Riftbound\Game\Phase;
 use App\Plugin\Riftbound\Game\Player;
+use App\Plugin\Riftbound\Game\RunePocket;
 use App\Plugin\Riftbound\Game\Turn\RiftboundTurnEngine;
 
 /**
@@ -1215,6 +1216,21 @@ final readonly class RiftboundSessionProjection implements GameSessionPlayInterf
             ...$this->base->of($board, $index),
             'energy' => $player->energy(),
             'powerPool' => $player->powerPool(),
+            // 377.2.b / 166.3 — les POCHES FLÉCHÉES du pool, aux DEUX sièges : un Rune Pool est de
+            // l'Information Publique, donc ce qu'il porte et ce que la carte en borne le sont
+            // aussi. La borne voyage en **identifiants** et jamais en phrase — `{action,
+            // cardTypes}` ou `{window}` —, la stance de tout ce payload : le client IMPRIME
+            // l'identifiant, il ne le traduit pas. Clef TOUJOURS présente, `[]` compris : « ce
+            // siège n'a aucune poche » est une réponse. **Aucun pixel ne les rend**
+            // (`.agent/plateau.md#rangee-runes`).
+            'pockets' => array_map(
+                static fn (RunePocket $pocket): array => [
+                    'purpose' => $pocket->purpose->jsonSerialize(),
+                    'energy' => $pocket->energy(),
+                    'power' => $pocket->power(),
+                ],
+                $player->pockets(),
+            ),
         ];
     }
 

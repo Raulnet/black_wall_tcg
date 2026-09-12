@@ -321,6 +321,11 @@ final readonly class RiftboundBaseView
                     'resource' => $adds->resource,
                     'domain' => $adds->domain,
                     'amount' => $adds->amount,
+                    // 377.2.b — la BORNE d'usage, en identifiants et jamais en phrase (task-104).
+                    // ABSENTE quand la ressource est librement dépensable, ce que le pool a
+                    // toujours été : une clef posée à `null` se lirait « on a regardé » sur les
+                    // 99 % de cartes qui ne bornent rien.
+                    ...($adds->purpose === null ? [] : ['purpose' => $adds->purpose->jsonSerialize()]),
                 ];
             }
         }

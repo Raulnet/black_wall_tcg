@@ -6,8 +6,10 @@ namespace App\Plugin\Riftbound\Service\GameSetup;
 
 use App\Plugin\Riftbound\Game\Boardgame;
 use App\Plugin\Riftbound\Game\CardInstance;
+use App\Plugin\Riftbound\Game\Layers\PrintedCharacteristics;
 use App\Plugin\Riftbound\Game\Play\ActivationCost;
 use App\Plugin\Riftbound\Game\Play\ActivationPermission;
+use App\Plugin\Riftbound\Game\Play\Payable;
 use App\Plugin\Riftbound\Game\Play\PaymentSolver;
 use App\Plugin\Riftbound\Game\Player;
 
@@ -108,7 +110,22 @@ final readonly class RiftboundActivations
         // candidates une fois l'item posé ({@see RiftboundTrashChoice} `#la-contrainte-se-recompile`)
         // : une seconde lecture aurait offert ce que l'autre refuse.
         private RiftboundTargetView $trash,
+        // 377.2.b — les classifications de la SOURCE, pour dire si une poche fléchée du Rune Pool
+        // admet d'activer CETTE capacité ({@see Payable} `#ce-quon-paie`). Le contrat qui lit le
+        // corpus depuis `Game/` (§7.3), le même que `RiftboundBaseView` interroge.
+        private PrintedCharacteristics $printed,
     ) {
+    }
+
+    /**
+     * Les classifications imprimées de cette source (150.1) — un passe-plat, jamais une lecture de
+     * plus : « *activated abilities of units* » borne par le TYPE de la carte qui porte la capacité.
+     *
+     * @return list<string>
+     */
+    private function typesOf(CardInstance $card): array
+    {
+        return $this->printed->cardTypesOf($card);
     }
 
     /**
@@ -190,11 +207,16 @@ final readonly class RiftboundActivations
 
                 // 403/404 — voir `#payable`. Une capacité impayable n'est pas offerte, exactement
                 // comme une carte de la main dont le coût ne se couvre pas.
+                // 377.2.b — ce que ce paiement paie est une ACTIVATION (399) de CETTE source,
+                // donc une poche « *only to play spells* » ne le couvre pas et une poche
+                // « *activated abilities of units* » le couvre ({@see Payable} `#ce-quon-paie`).
+                $payable = Payable::activating($this->typesOf($card), $board->showdown() !== null);
+
                 $options = $this->solver->options(
                     $activation->cost(),
                     $sources,
-                    $player->energy(),
-                    $player->powerPool(),
+                    $player->spendableEnergy($payable),
+                    $player->spendablePower($payable),
                 );
 
                 if ($options === []) {
@@ -274,11 +296,13 @@ final readonly class RiftboundActivations
                 continue;
             }
 
+            $payable = Payable::activating($this->typesOf($source), $board->showdown() !== null);
+
             $options = $this->solver->options(
                 $activation->cost(),
                 $sources,
-                $player->energy(),
-                $player->powerPool(),
+                $player->spendableEnergy($payable),
+                $player->spendablePower($payable),
             );
 
             // Les options peuvent être VIDES ici sans que ce soit une erreur : le joueur a déclaré

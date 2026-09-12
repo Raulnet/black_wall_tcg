@@ -9,6 +9,7 @@ use App\Plugin\Riftbound\Game\Chain\ChainItem;
 use App\Plugin\Riftbound\Game\Play\ActivationCost;
 use App\Plugin\Riftbound\Game\Play\ActivationCosts;
 use App\Plugin\Riftbound\Game\Play\CardCost;
+use App\Plugin\Riftbound\Game\Play\Payable;
 use App\Plugin\Riftbound\Game\Play\SuspensionStage;
 
 /**
@@ -164,14 +165,19 @@ final readonly class RiftboundOptionalBaseCost
     public function poolCovers(Boardgame $board, int $seatIndex, CardCost $cost): bool
     {
         $player = $board->player($seatIndex);
+        // 377.2.b — un coût de base (383.3.b) n'est ni un jeu ni une activation : aucune poche
+        // d'ACTION ne l'admet, une poche de MOMENT le peut ({@see Payable} `#trois-formes`). La
+        // MÊME question que `PlayCard::payOptionalBaseCost()` pose avant de payer, sans quoi
+        // l'offre porterait « payer » sur un pool que le paiement refuserait.
+        $for = Payable::other($board->showdown() !== null);
 
-        if ($player->energy() < $cost->energy) {
+        if ($player->spendableEnergy($for) < $cost->energy) {
             return false;
         }
 
         $domain = $cost->powerDomain();
 
-        return $domain === null || ($player->powerPool()[$domain] ?? 0) >= $cost->power;
+        return $domain === null || ($player->spendablePower($for)[$domain] ?? 0) >= $cost->power;
     }
 
     /**

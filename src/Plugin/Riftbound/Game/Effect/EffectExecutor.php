@@ -28,6 +28,7 @@ use App\Plugin\Riftbound\Game\Cleanup\UnitMight;
 use App\Plugin\Riftbound\Game\Layers\ActiveEffect;
 use App\Plugin\Riftbound\Game\Play\PlayDestinations;
 use App\Plugin\Riftbound\Game\Play\PlayLocation;
+use App\Plugin\Riftbound\Game\Play\ResourcePurpose;
 use App\Plugin\Riftbound\Game\Play\TargetRequirement;
 use App\Plugin\Riftbound\Game\Trigger\EmittedEvent;
 use App\Plugin\Riftbound\Game\Trigger\EventFacts;
@@ -303,7 +304,7 @@ final readonly class EffectExecutor
             // 390.4 — l'adresse de CET effet accompagne chaque pas, parce qu'un `delayed` en écrit
             // la recette ({@see EffectAddress} `#pourquoi`). Elle est portée par le `CompiledEffect`
             // et non par ce service, qui est `readonly` et réentrant.
-            $this->perform($game, $seatIndex, $step, $index, $targets, $sourceInstanceId, $effect->address, $facts);
+            $this->perform($game, $seatIndex, $step, $index, $targets, $sourceInstanceId, $effect->address, $facts, $effect->purpose);
         }
 
         return null;
@@ -348,6 +349,7 @@ final readonly class EffectExecutor
         ?string $sourceInstanceId,
         ?EffectAddress $address = null,
         EventFacts $facts = new EventFacts(),
+        ?ResourcePurpose $purpose = null,
     ): void {
         $subject = $conditional->subjectStep === null ? null : ($targets[$conditional->subjectStep] ?? null);
 
@@ -356,7 +358,7 @@ final readonly class EffectExecutor
             : $conditional->else;
 
         foreach ($taken as $step) {
-            $this->perform($game, $seatIndex, $step, $index, $targets, $sourceInstanceId, $address, $facts);
+            $this->perform($game, $seatIndex, $step, $index, $targets, $sourceInstanceId, $address, $facts, $purpose);
         }
     }
 
@@ -388,13 +390,16 @@ final readonly class EffectExecutor
         ?string $sourceInstanceId,
         ?EffectAddress $address = null,
         EventFacts $facts = new EventFacts(),
+        // 377.2.b — la borne d'usage de ce que cet effet AJOUTE, `null` partout sauf sur les six
+        // capacités du corpus qui en écrivent une ({@see CompiledEffect} `#la-poche`).
+        ?ResourcePurpose $purpose = null,
     ): void {
         $chosen = $this->chosenFor($step, $index, $targets);
 
         // 359.3.d / 740 — un `conditional` est un pas comme un autre, et sa condition se lit ICI,
         // au rang qu'elle occupe (`#conditional`).
         if ($step->effect instanceof ConditionalInstruction) {
-            $this->branch($game, $seatIndex, $step->effect, $index, $targets, $sourceInstanceId, $address, $facts);
+            $this->branch($game, $seatIndex, $step->effect, $index, $targets, $sourceInstanceId, $address, $facts, $purpose);
 
             return;
         }
@@ -451,7 +456,7 @@ final readonly class EffectExecutor
         // 355.10.d — l'instruction décrit un ENSEMBLE, donc elle s'applique à chacun de ses membres
         // (`#chacun`). Le reste du chemin est celui d'un pas ordinaire, une fois par objet.
         if ($step->eachRequirement !== null) {
-            $this->eachOf($game, $seatIndex, $step, $step->eachRequirement, $sourceInstanceId);
+            $this->eachOf($game, $seatIndex, $step, $step->eachRequirement, $sourceInstanceId, $purpose);
 
             return;
         }
@@ -460,7 +465,7 @@ final readonly class EffectExecutor
         // la résolution ({@see EffectStep} `#qui-accomplit`). Résolu ici, une fois, et passé à la
         // place du contrôleur aux quatre effets que la 411.1 laisse accomplir par un autre —
         // partout ailleurs les deux sont le même nombre.
-        $this->apply($game, $step->actingSeat($seatIndex, $targets), $step, $chosen, $sourceInstanceId);
+        $this->apply($game, $step->actingSeat($seatIndex, $targets), $step, $chosen, $sourceInstanceId, $purpose);
     }
 
     /**
@@ -547,11 +552,12 @@ final readonly class EffectExecutor
         EffectStep $step,
         TargetRequirement $requirement,
         ?string $sourceInstanceId,
+        ?ResourcePurpose $purpose = null,
     ): void {
         $affected = $this->affected->matching($game, $seatIndex, $requirement, $sourceInstanceId);
 
         foreach ($affected as $card) {
-            $this->apply($game, $seatIndex, $step, $card->instanceId, $sourceInstanceId);
+            $this->apply($game, $seatIndex, $step, $card->instanceId, $sourceInstanceId, $purpose);
         }
     }
 
@@ -569,6 +575,8 @@ final readonly class EffectExecutor
         EffectStep $step,
         ?string $chosen,
         ?string $sourceInstanceId,
+        // 377.2.b — la borne d'usage du `[Add]` que ce pas porte, `null` partout ailleurs.
+        ?ResourcePurpose $purpose = null,
     ): void {
         // 473 / 477.3 — un effet de couche ne « s'effectue » pas, il commence à s'appliquer
         // (`#modifier`). Le `instanceof` plutôt qu'un `case` de plus : les deux natures
@@ -707,7 +715,9 @@ final readonly class EffectExecutor
             ExecutableEffect::AddResource => $this->addAbilities->add(
                 $game,
                 $seatIndex,
-                new AddAbility((string) $step->resource, $step->domain, (int) $step->amount),
+                // 377.2.b — la borne voyage avec le crédit : un `[Add]` fléché écrit dans une
+                // POCHE et jamais dans le pool libre ({@see CompiledEffect} `#la-poche`).
+                new AddAbility((string) $step->resource, $step->domain, (int) $step->amount, $purpose),
             ),
 
             // 422 — **inatteignable, et bruyant plutôt que muet.** `execute()` s'arrête avant
@@ -1718,7 +1728,7 @@ final readonly class EffectExecutor
         }
 
         foreach ($step->effect->then as $paid) {
-            $this->perform($game, $seatIndex, $paid, $stepIndex, $targets, $sourceInstanceId);
+            $this->perform($game, $seatIndex, $paid, $stepIndex, $targets, $sourceInstanceId, purpose: $effect->purpose);
         }
     }
 
@@ -1756,7 +1766,7 @@ final readonly class EffectExecutor
             ));
         }
 
-        $this->perform($game, $seatIndex, $step, $stepIndex, $targets, $sourceInstanceId, $effect->address);
+        $this->perform($game, $seatIndex, $step, $stepIndex, $targets, $sourceInstanceId, $effect->address, purpose: $effect->purpose);
     }
 
     /**

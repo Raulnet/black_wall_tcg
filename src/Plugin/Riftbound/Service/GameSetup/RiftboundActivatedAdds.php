@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace App\Plugin\Riftbound\Service\GameSetup;
 
 use App\Plugin\Riftbound\Game\Action\AddAbility;
+use App\Plugin\Riftbound\Game\Play\PurposeClause;
+use App\Plugin\Riftbound\Game\Play\ResourcePurpose;
 use App\Plugin\Riftbound\Service\DeckAnalyse\RiftboundCardAstReader;
 
 /**
@@ -105,12 +107,56 @@ final readonly class RiftboundActivatedAdds
             return null;
         }
 
+        // 377.2.b — la BORNE d'usage que la carte écrit sur ce qu'elle ajoute (task-104). Une
+        // forme que le vocabulaire fermé ne sait pas dire rend `null` ici, et la capacité n'est
+        // **pas offerte** : offrir une Energy librement dépensable là où la carte la réserve
+        // donnerait PLUS que la carte, ce que `.agent/moteur.md#grain-action` interdit.
+        $purposes = $ability['useRestriction']['purposes'] ?? null;
+        $purpose = null;
+
+        if ($purposes !== null) {
+            $purpose = $this->purposeOf(is_array($purposes) ? array_values($purposes) : []);
+
+            if ($purpose === null) {
+                return null;
+            }
+        }
+
         return new AddAbility(
             $resource,
             // 163.1.a : une Energy n'a pas de domaine, et l'artefact d'un Power Universal n'en
             // porte pas non plus (163.2.b). `AddAbility` refuserait le premier cas.
             $resource === AddAbility::POWER ? ($effect['domain'] ?? null) : null,
             $amount['amount'],
+            $purpose,
         );
+    }
+
+    /**
+     * La borne d'usage de cette capacité, ou `null` quand une de ses clauses sort du vocabulaire.
+     *
+     * **Un seul lecteur pour les deux chemins d'un `[Add]`** : celui-ci sert le geste `add:exhaust:`
+     * de la 444.2.c, et {@see \App\Plugin\Riftbound\Service\GameSetup\RiftboundEffectCompiler} sert
+     * la résolution d'une capacité activée — les deux lisent la **même** clef d'artefact et
+     * construisent le **même** objet, donc une carte ne peut pas être bornée d'un côté et libre de
+     * l'autre.
+     *
+     * @param list<mixed> $purposes
+     */
+    private function purposeOf(array $purposes): ?ResourcePurpose
+    {
+        $clauses = [];
+
+        foreach ($purposes as $purpose) {
+            $clause = is_array($purpose) ? PurposeClause::fromArtifact($purpose) : null;
+
+            if ($clause === null) {
+                return null;
+            }
+
+            $clauses[] = $clause;
+        }
+
+        return $clauses === [] ? null : new ResourcePurpose($clauses);
     }
 }

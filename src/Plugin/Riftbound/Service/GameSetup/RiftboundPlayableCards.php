@@ -15,6 +15,7 @@ use App\Plugin\Riftbound\Game\Play\AmbushPermission;
 use App\Plugin\Riftbound\Game\Play\CardCost;
 use App\Plugin\Riftbound\Game\Play\CostResolver;
 use App\Plugin\Riftbound\Game\Play\DeflectBudget;
+use App\Plugin\Riftbound\Game\Play\Payable;
 use App\Plugin\Riftbound\Game\Play\PaymentOption;
 use App\Plugin\Riftbound\Game\Play\PaymentSolver;
 use App\Plugin\Riftbound\Game\Play\PaymentSource;
@@ -357,7 +358,17 @@ final readonly class RiftboundPlayableCards
 
             $cost = $this->costOf($board, $seatIndex, $card, alternate: $alternateCosts[$instanceId] ?? null);
 
-            $options = $this->solver->options($cost, $sources, $player->energy(), $player->powerPool());
+            // 377.2.b — CE que ce paiement paie, pour que les poches fléchées du pool comptent ou
+            // non ({@see Payable} `#ce-quon-paie`). Une poche « *only to play spells* » entre dans
+            // la couverture d'un sort et pas dans celle d'une unité.
+            $payable = $this->playingPayable($board, $card);
+
+            $options = $this->solver->options(
+                $cost,
+                $sources,
+                $player->spendableEnergy($payable),
+                $player->spendablePower($payable),
+            );
             if ($options === []) {
                 // Le solveur rend la liste vide dans DEUX cas que rien ne distinguait, et le joueur
                 // n'en tire pas la même conséquence : un coût illisible (163.2, `CardCost`
@@ -379,7 +390,13 @@ final readonly class RiftboundPlayableCards
             // cible trop chère n'est pas une cible (`RiftboundTargetView` `#trop-chere`). Une carte
             // dont **aucune** combinaison de cibles n'est payable tombe donc ici, sous la 355.8 :
             // c'est la 358.2 qui la refuse, mais c'est le ciblage qui n'a plus de réponse.
-            $budget = new DeflectBudget($this->solver, $cost, $sources, $player->energy(), $player->powerPool());
+            $budget = new DeflectBudget(
+                $this->solver,
+                $cost,
+                $sources,
+                $player->spendableEnergy($payable),
+                $player->spendablePower($payable),
+            );
 
             if (!$this->targets->satisfiable($board, $seatIndex, (string) $card['cardId'], $budget)) {
                 $unplayable[] = UnplayableHandCard::because($instanceId, UnplayableReason::NoLegalTarget);
@@ -406,8 +423,8 @@ final readonly class RiftboundPlayableCards
                 $card,
                 $cost,
                 $sources,
-                $player->energy(),
-                $player->powerPool(),
+                $player->spendableEnergy($payable),
+                $player->spendablePower($payable),
             );
 
             $playable[] = new RiftboundPlayableCard(
@@ -813,6 +830,72 @@ final readonly class RiftboundPlayableCards
      * Le `CardCost` reste construit par `costOf()`, le **seul** site qui le lise du corpus : deux
      * lectures divergeraient sur la carte qu'un joueur regarde justement de près.
      */
+    /**
+     * <a id="ce-que-ce-paiement-paie"></a>
+     * **377.2.b — CE QU'UN PAIEMENT PAIE**, pour que les poches fléchées du Rune Pool comptent ou
+     * non ({@see Payable} `#ce-quon-paie`).
+     *
+     * Une carte DÉCRITE porte ses classifications, donc jouer une carte de la main se dit en une
+     * ligne. C'est ici et pas chez `Player` parce que le corpus n'est lisible que de ce côté (§7.3).
+     *
+     * @param array<string, mixed> $card une carte décrite
+     */
+    public function playingPayable(Boardgame $board, array $card): Payable
+    {
+        /** @var list<string> $types */
+        $types = array_values(array_map(strval(...), is_array($card['types'] ?? null) ? $card['types'] : []));
+
+        return Payable::playing($types, $board->showdown() !== null);
+    }
+
+    /**
+     * **Ce que l'item Pending de ce siège paie** — jouer une carte, ou activer une capacité.
+     *
+     * Le MÊME aiguillage que `pendingCost()`, et pour la même raison : une capacité paie « pour
+     * activer » (399) et une carte « pour jouer » (353), donc une poche « *only to play spells* »
+     * n'admet pas la première. Un item qu'on ne sait pas décrire rend `Payable::other()` — le côté
+     * sûr, aucune poche d'action ne l'admettant.
+     */
+    public function pendingPayable(Boardgame $board, int $seatIndex): Payable
+    {
+        $item = $board->chain()->oldestPending();
+        $inShowdown = $board->showdown() !== null;
+
+        if ($item === null || $item->controllerIndex !== $seatIndex) {
+            return Payable::other($inShowdown);
+        }
+
+        // 399 / 818.1 — c'est la SOURCE qui porte la capacité, donc ce sont ses types que
+        // « *activated abilities of units* » nomme.
+        if ($item->sourceAbilityIndex !== null) {
+            $source = $board->findCard($item->sourceInstanceId());
+
+            return $source === null
+                ? Payable::other($inShowdown)
+                : Payable::activating($this->typesOf($source), $inShowdown);
+        }
+
+        $card = $item->instanceId === null ? null : $board->chain()->zone->find($item->instanceId);
+
+        return $card === null
+            ? Payable::other($inShowdown)
+            : Payable::playing($this->typesOf($card), $inShowdown);
+    }
+
+    /**
+     * Les classifications d'une carte du plateau ou de la Chain, par le **même** décrivant que
+     * `pendingCost()` emploie déjà — aucune seconde lecture du corpus.
+     *
+     * @return list<string>
+     */
+    private function typesOf(CardInstance $card): array
+    {
+        $described = $this->hands->describe([$card])[0] ?? null;
+        $types = is_array($described['types'] ?? null) ? $described['types'] : [];
+
+        return array_values(array_map(strval(...), $types));
+    }
+
     public function pendingCost(Boardgame $board, int $seatIndex): ?CardCost
     {
         $item = $board->chain()->oldestPending();
@@ -880,12 +963,14 @@ final readonly class RiftboundPlayableCards
     ): DeflectBudget {
         $player = $board->player($seatIndex);
 
+        $payable = $this->playingPayable($board, $playable->card);
+
         return new DeflectBudget(
             $this->solver,
             $playable->totalCost(),
             $this->sourcesOn($base),
-            $player->energy(),
-            $player->powerPool(),
+            $player->spendableEnergy($payable),
+            $player->spendablePower($payable),
         );
     }
 
@@ -910,7 +995,10 @@ final readonly class RiftboundPlayableCards
         $surcharge = $item === null ? 0 : $this->targets->committedSurchargeOn($board, $item);
         $player = $board->player($seatIndex);
 
-        return $playable->totalCost()->withAnyPower($surcharge)->coveredBy($player->energy(), $player->powerPool());
+        $payable = $this->playingPayable($board, $playable->card);
+
+        return $playable->totalCost()->withAnyPower($surcharge)
+            ->coveredBy($player->spendableEnergy($payable), $player->spendablePower($payable));
     }
 
     /**
@@ -960,8 +1048,14 @@ final readonly class RiftboundPlayableCards
         );
 
         $player = $board->player($seatIndex);
+        $payable = $this->pendingPayable($board, $seatIndex);
 
-        return $this->solver->options($cost, $this->sourcesOn($base), $player->energy(), $player->powerPool());
+        return $this->solver->options(
+            $cost,
+            $this->sourcesOn($base),
+            $player->spendableEnergy($payable),
+            $player->spendablePower($payable),
+        );
     }
 
     /**
@@ -1009,13 +1103,14 @@ final readonly class RiftboundPlayableCards
         }
 
         $player = $board->player($seatIndex);
+        $payable = $this->pendingPayable($board, $seatIndex);
 
         return new DeflectBudget(
             $this->solver,
             $cost,
             $this->sourcesOn($this->baseView->of($board, $seatIndex)),
-            $player->energy(),
-            $player->powerPool(),
+            $player->spendableEnergy($payable),
+            $player->spendablePower($payable),
         );
     }
 

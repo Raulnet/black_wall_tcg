@@ -714,7 +714,7 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         // **your** base* ». Le contrôleur de l'unité AMIE et celui de la capacité sont le même
         // siège, donc « base » n'a qu'une lecture et la destination se dérive.
         'ogn-184-298', 'ogn-185-298', 'ogn-191-298', 'ogn-197-298', 'ogn-197a-298', 'ogn-210-298', 'ogn-211-298',
-        'ogn-215-298', 'ogn-219-298', 'ogn-222-298', 'ogs-006-024', 'ogs-015-024', 'sfd-007-221', 'sfd-008-221',
+        'ogn-215-298', 'ogn-219-298', 'ogn-222-298', 'ogs-006-024', 'ogs-014-024', 'ogs-015-024', 'sfd-007-221', 'sfd-008-221',
         'sfd-009-221', 'sfd-014-221', 'sfd-016-221', 'sfd-020-221', 'sfd-020a-221', 'sfd-030-221', 'sfd-033-221',
         'sfd-037-221', 'sfd-042-221', 'sfd-048-221', 'sfd-051-221',
         // **355.8 (task-87)** — les cinq `Irelia, Fervent` : « *When you choose or ready me, give me
@@ -778,6 +778,9 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         // leur `kill` étant porté par une capacité déclenchée et non par un sort ciblé.
         'ven-136-166', 'ven-136a-166',
         'ven-174-166', 'ven-176-166', 'ven-177-166', 'ven-187-166', 'ven-sp1-006', 'ven-sp3-006',
+        // Task-104 — les deux impressions de `Lux, Crownguard` : leur `[Add]` FLÉCHÉ (377.2.b)
+        // se lit, donc la carte compile et se joue comme n'importe quelle unité.
+        'ven-sp6-006',
     ];
 
     /**
@@ -909,7 +912,7 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         'ogn-119-298', 'ogn-119a-298', 'ogn-120-298', 'ogn-124-298', 'ogn-129-298', 'ogn-130-298', 'ogn-131-298',
         'ogn-135-298', 'ogn-139-298', 'ogn-142-298', 'ogn-168-298', 'ogn-171-298', 'ogn-175-298', 'ogn-182-298',
         'ogn-184-298', 'ogn-185-298', 'ogn-191-298', 'ogn-197-298', 'ogn-197a-298', 'ogn-210-298', 'ogn-211-298',
-        'ogn-215-298', 'ogn-219-298', 'ogn-222-298', 'ogs-003-024', 'ogs-006-024', 'ogs-015-024', 'ogs-022-024',
+        'ogn-215-298', 'ogn-219-298', 'ogn-222-298', 'ogs-003-024', 'ogs-006-024', 'ogs-014-024', 'ogs-015-024', 'ogs-022-024',
         'sfd-003-221', 'sfd-007-221', 'sfd-008-221', 'sfd-009-221', 'sfd-014-221', 'sfd-016-221', 'sfd-020-221',
         'sfd-020a-221', 'sfd-030-221', 'sfd-033-221', 'sfd-034-221', 'sfd-037-221', 'sfd-042-221', 'sfd-048-221',
         'sfd-051-221',
@@ -969,6 +972,9 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         'ven-118-166', 'ven-122-166', 'ven-123-166', 'ven-128-166', 'ven-135-166', 'ven-135a-166',
         'ven-136-166', 'ven-136a-166', 'ven-174-166',
         'ven-176-166', 'ven-177-166', 'ven-187-166', 'ven-sp1-006', 'ven-sp3-006',
+        // Task-104 — les deux impressions de `Lux, Crownguard` : leur `[Add]` FLÉCHÉ (377.2.b)
+        // se lit, donc la carte compile et se joue comme n'importe quelle unité.
+        'ven-sp6-006',
     ];
 
     /**
@@ -1247,13 +1253,17 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
     private const EXECUTABLE_CHAMPION = 'ogn-194-298';
 
     /**
-     * `Lux, Crownguard` — un Chosen Champion que le compilateur **refuse** (`unsupported_ability`).
+     * `Azir, Ascendant` — un Chosen Champion que le compilateur **refuse** (`unsupported_ability`,
+     * `activated:use_restriction:once_per_turn`, 383.3.e).
+     *
+     * **C'était `Lux, Crownguard` jusqu'à la task-104**, dont l'`[Add]` fléché se lit désormais :
+     * elle compile, donc elle ne peut plus être le contre-témoin d'une carte qui ne compile pas.
      *
      * Le contre-témoin de la précédente, et il compte autant : la Champion Zone entre dans le
      * balayage, donc rien ne garantirait sans lui que la cascade d'`among()` s'y applique
      * réellement plutôt que d'offrir tout ce qui s'y trouve.
      */
-    private const UNEXECUTABLE_CHAMPION = 'ogs-014-024';
+    private const UNEXECUTABLE_CHAMPION = 'sfd-050-221';
 
     /** Le Recycle d'une rune ne donne du Power que de sa couleur (164.2.b) — voir `boardHolding()`. */
     private const FURY_RUNE = 'ogn-007-298';

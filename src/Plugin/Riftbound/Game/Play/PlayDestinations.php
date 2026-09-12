@@ -231,4 +231,19 @@ final readonly class PlayDestinations
     {
         return $this->printed->printedCostOf($card);
     }
+
+    /**
+     * **150.1 — les classifications IMPRIMÉES de cette carte**, un passe-plat de plus vers le seul
+     * contrat qui interroge le corpus depuis `Game/` (§7.3).
+     *
+     * Son unique appelant est le PAIEMENT d'une carte jouée par un effet (419.3) : une poche
+     * fléchée est bornée par un type (« *only to play spells* »), donc payer demande de savoir ce
+     * qu'on joue ({@see Payable} `#ce-quon-paie`).
+     *
+     * @return list<string>
+     */
+    public function cardTypesOf(CardInstance $card): array
+    {
+        return $this->printed->cardTypesOf($card);
+    }
 }

@@ -324,6 +324,25 @@ final class AddAbilities
     {
         $player = $game->player($seatIndex);
 
+        // 377.2.b — **une ressource FLÉCHÉE n'entre pas dans le pool libre** (task-104) : « *[Add]
+        // 2. Use only to play spells* » met son Energy dans une POCHE, dont la borne décide ce
+        // qu'elle peut payer ({@see \App\Plugin\Riftbound\Game\RunePocket} `#une-poche`). Le
+        // pool reste UN pool — la 316.3 les vide ensemble —, et un `[Add]` sans borne écrit
+        // exactement où il écrivait.
+        if ($adds->purpose !== null) {
+            $pocket = $player->pocketFor($adds->purpose);
+
+            if ($adds->isEnergy()) {
+                $pocket->addEnergy($adds->amount);
+
+                return;
+            }
+
+            $pocket->addPower($adds->poolKey(), $adds->amount);
+
+            return;
+        }
+
         if ($adds->isEnergy()) {
             $player->setEnergy($player->energy() + $adds->amount);
 
@@ -350,6 +369,22 @@ final class AddAbilities
 
         if (!$adds->stillInPool($player)) {
             return false;
+        }
+
+        // `#lannulation-suit-la-ressource` — ce qu'une poche a reçu en repart, jamais du pool libre :
+        // `stillInPool()` vient de répondre sur cette poche-là.
+        if ($adds->purpose !== null) {
+            $pocket = $player->pocketFor($adds->purpose);
+
+            if ($adds->isEnergy()) {
+                $pocket->takeEnergy($adds->amount);
+
+                return true;
+            }
+
+            $pocket->takePower($adds->poolKey(), $adds->amount);
+
+            return true;
         }
 
         if ($adds->isEnergy()) {

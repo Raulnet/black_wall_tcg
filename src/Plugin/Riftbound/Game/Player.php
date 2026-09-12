@@ -4,6 +4,9 @@ declare(strict_types=1);
 
 namespace App\Plugin\Riftbound\Game;
 
+use App\Plugin\Riftbound\Game\Play\Payable;
+use App\Plugin\Riftbound\Game\Play\ResourcePurpose;
+
 /**
  * One player's state: their per-player zones (rule GameStructure.json -
  * every zone with isPerPlayer()=true on ZoneId), current Energy/Power pool
@@ -31,6 +34,23 @@ final class Player implements \JsonSerializable
 
     /** @var array<string, int> domain id (e.g. 'fury', 'calm') => available Power symbols this turn. Empty/absent domain = 0 available, not an error. */
     private array $powerPool = [];
+
+    /**
+     * <a id="les-poches"></a>
+     * **Les POCHES FLÉCHÉES de ce Rune Pool** (377.2.b, 429.1, 002 ; schéma 1.45), clefées par
+     * leur BORNE et jamais par la carte qui les a remplies ({@see ResourcePurpose} `#la-clef`).
+     *
+     * Ce qui est au-dessus est le pool **LIBRE** : tout ce qu'il porte paie n'importe quoi (166),
+     * ce qui était la seule lecture possible jusqu'ici. Six cartes du corpus écrivent le
+     * contraire — « *Use only to play spells* », « *Spend this Energy only during showdowns* » —,
+     * et ce qu'elles ajoutent atterrit ici.
+     *
+     * **La 316.3 les vide avec le reste** : « *Each player's Rune Pool empties* » ne connaît pas
+     * de poche, donc `clearExpiringResources()` n'a pas une ligne de plus à écrire.
+     *
+     * @var array<string, RunePocket>
+     */
+    private array $pockets = [];
 
     public function __construct(
         public readonly int $index,
@@ -112,11 +132,145 @@ final class Player implements \JsonSerializable
         return true;
     }
 
-    /** Rule 317.2.d: unspent Energy and Power are lost at the Expiration Step. */
+    /**
+     * <a id="les-poches-aussi"></a>
+     * Rule 317.2.d: unspent Energy and Power are lost at the Expiration Step.
+     *
+     * **Et les poches partent avec** (316.3.1, task-104) : « *Each player's Rune Pool empties. Any
+     * unspent Energy and Power are lost* » ne distingue pas ce qui était fléché de ce qui ne
+     * l'était pas — une poche est une part du pool et non une seconde zone ({@see RunePocket}
+     * `#une-poche`). Une poche qui survivrait au tour serait une ressource que rien ne fait
+     * expirer, et aucune carte du corpus n'écrit « *until end of your next turn* » sur un `[Add]`.
+     */
     public function clearExpiringResources(): void
     {
         $this->energy = 0;
         $this->powerPool = [];
+        $this->pockets = [];
+    }
+
+    /** @return list<RunePocket> `#les-poches` — dans l'ordre où elles ont été ouvertes. */
+    public function pockets(): array
+    {
+        return array_values($this->pockets);
+    }
+
+    /**
+     * **429.1 — la poche de CETTE borne**, ouverte si elle ne l'était pas.
+     *
+     * Deux `[Add]` qui flèchent la même chose remplissent la même poche ({@see ResourcePurpose}
+     * `#la-clef`) : ce que la carte borne est la ressource, pas la capacité qui l'a produite.
+     */
+    public function pocketFor(ResourcePurpose $purpose): RunePocket
+    {
+        return $this->pockets[$purpose->key()] ??= new RunePocket($purpose);
+    }
+
+    /** La poche de cette borne si elle existe — sans en ouvrir aucune, pour les lecteurs. */
+    public function existingPocketFor(ResourcePurpose $purpose): ?RunePocket
+    {
+        return $this->pockets[$purpose->key()] ?? null;
+    }
+
+    /**
+     * <a id="dependable"></a>
+     * **444.1 / 054 — l'Energy réellement dépensable pour CE geste** : le pool libre, plus les
+     * poches dont la borne admet ce paiement.
+     *
+     * `null` n'est pas un geste mais l'absence de question (`#null-est-sûr` de {@see Payable}) :
+     * un lecteur qui ne paie rien voit le pool libre seul, ce qui est le côté sûr.
+     */
+    public function spendableEnergy(?Payable $for): int
+    {
+        $total = $this->energy;
+
+        foreach ($this->pockets as $pocket) {
+            if ($pocket->admits($for)) {
+                $total += $pocket->energy();
+            }
+        }
+
+        return $total;
+    }
+
+    /**
+     * `#dependable`, côté Power — la même somme par domaine.
+     *
+     * @return array<string, int>
+     */
+    public function spendablePower(?Payable $for): array
+    {
+        $pool = $this->powerPool;
+
+        foreach ($this->pockets as $pocket) {
+            if (!$pocket->admits($for)) {
+                continue;
+            }
+
+            foreach ($pocket->power() as $domainId => $amount) {
+                $pool[$domainId] = ($pool[$domainId] ?? 0) + $amount;
+            }
+        }
+
+        return $pool;
+    }
+
+    /**
+     * <a id="les-poches-dabord"></a>
+     * **054 — les poches applicables paient EN PREMIER, et ce n'est pas un choix offert au joueur.**
+     *
+     * Une poche fléchée qui resterait pendant qu'une ressource libre part serait un choix fait
+     * **contre** le contrôleur : le libre paie tout, le fléché ne paie que ceci, donc dépenser le
+     * fléché d'abord ne lui coûte jamais rien et lui garde ce qui est encore négociable. Le joueur
+     * n'a donc aucune question à répondre — l'option B du ⚖️ n°3 de la task-104 aurait ajouté une
+     * attente sans occupant.
+     */
+    public function spendEnergyFor(int $amount, ?Payable $for): bool
+    {
+        if ($amount > $this->spendableEnergy($for)) {
+            return false;
+        }
+
+        foreach ($this->pockets as $pocket) {
+            if ($amount <= 0) {
+                break;
+            }
+
+            if ($pocket->admits($for)) {
+                $amount -= $pocket->takeEnergy($amount);
+            }
+        }
+
+        $this->energy -= $amount;
+
+        return true;
+    }
+
+    /** `#les-poches-dabord`, côté Power. */
+    public function spendPowerFor(string $domainId, int $amount, ?Payable $for): bool
+    {
+        if ($amount > ($this->spendablePower($for)[$domainId] ?? 0)) {
+            return false;
+        }
+
+        foreach ($this->pockets as $pocket) {
+            if ($amount <= 0) {
+                break;
+            }
+
+            if ($pocket->admits($for)) {
+                $amount -= $pocket->takePower($domainId, $amount);
+            }
+        }
+
+        if ($amount > 0) {
+            // Jamais une colonne posée à zéro qui n'existait pas : `powerPool()` est servi tel quel
+            // à l'écran, et un domaine apparu sans qu'aucun Power n'y soit jamais arrivé serait un
+            // fait fabriqué.
+            $this->powerPool[$domainId] = $this->powerAvailable($domainId) - $amount;
+        }
+
+        return true;
     }
 
     public function points(): int
@@ -196,6 +350,9 @@ final class Player implements \JsonSerializable
             'displayName' => $this->displayName,
             'energy' => $this->energy,
             'powerPool' => $this->powerPool,
+            // Schéma 1.45 — `#les-poches`. ABSENTE quand il n'y en a aucune, ce qui garde tout
+            // snapshot d'une partie sans `[Add]` fléché byte pour byte identique à un payload 1.44.
+            ...($this->pockets === [] ? [] : ['pockets' => array_values($this->pockets)]),
             'points' => $this->points,
             'xp' => $this->xp,
             'hand' => $this->hand,
@@ -223,6 +380,13 @@ final class Player implements \JsonSerializable
         );
         foreach ($data['powerPool'] ?? [] as $domainId => $amount) {
             $player->addPower($domainId, $amount);
+        }
+        // Schéma 1.45 — une borne inconnue LÈVE ({@see ResourcePurpose::fromArray()}) : un payload
+        // 1.44 n'a pas la clef et se relit « tout ce que le pool porte est librement dépensable »,
+        // ce qui est la lecture EXACTE de ce que le moteur savait alors écrire.
+        foreach (is_array($data['pockets'] ?? null) ? $data['pockets'] : [] as $pocket) {
+            $read = RunePocket::fromArray(is_array($pocket) ? $pocket : []);
+            $player->pockets[$read->purpose->key()] = $read;
         }
         foreach (['hand', 'mainDeck', 'runeDeck', 'trash', 'base', 'legendZone', 'championZone', 'banishment'] as $zoneName) {
             foreach (Zone::fromArray($data[$zoneName])->cards() as $card) {

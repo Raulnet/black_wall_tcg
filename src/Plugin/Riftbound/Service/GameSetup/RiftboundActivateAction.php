@@ -46,6 +46,10 @@ final readonly class RiftboundActivateAction
     public function __construct(
         private PlayCard $playCard,
         private RiftboundTargetChoice $targets,
+        // 377.2.b — ce que l'item Pending PAIE, pour que les poches fléchées du Rune Pool comptent
+        // ou non ({@see \App\Plugin\Riftbound\Game\Play\Payable} `#ce-quon-paie`). Le MÊME
+        // lecteur que l'offre et que le reste-à-payer, jamais une seconde dérivation.
+        private RiftboundPlayableCards $playables,
     ) {
     }
 
@@ -182,6 +186,9 @@ final readonly class RiftboundActivateAction
             // 730.2 — l'XP se dépense ici, au même moment que les trois autres coûts de la 357.2.
             xpCost: $activation->xpCost(),
             immediateAbilityEffect: $this->immediateEffectOf($activation),
+            // 377.2.b — ce paiement ACTIVE une capacité (399) de cette source : une poche
+            // « *only to play spells* » ne l'admet pas ({@see Payable} `#ce-quon-paie`).
+            payable: $this->playables->pendingPayable($board, $seatIndex),
         );
 
         return $this->outcome($board, $seatIndex, $activation, paid: true, rule: '406.2');
@@ -205,6 +212,9 @@ final readonly class RiftboundActivateAction
             // 730.2 — l'XP se dépense ici, au même moment que les trois autres coûts de la 357.2.
             xpCost: $activation->xpCost(),
             immediateAbilityEffect: $this->immediateEffectOf($activation),
+            // 377.2.b — ce paiement ACTIVE une capacité (399) de cette source : une poche
+            // « *only to play spells* » ne l'admet pas ({@see Payable} `#ce-quon-paie`).
+            payable: $this->playables->pendingPayable($board, $seatIndex),
         );
 
         return $this->outcome($board, $seatIndex, $activation, paid: true, rule: '406.2');

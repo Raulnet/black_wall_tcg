@@ -47,6 +47,8 @@ use App\Plugin\Riftbound\Game\Play\AmbushPermission;
 use App\Plugin\Riftbound\Game\Play\CardCost;
 use App\Plugin\Riftbound\Game\Play\MightBound;
 use App\Plugin\Riftbound\Game\Play\PlayLocation;
+use App\Plugin\Riftbound\Game\Play\PurposeClause;
+use App\Plugin\Riftbound\Game\Play\ResourcePurpose;
 use App\Plugin\Riftbound\Game\Play\TargetController;
 use App\Plugin\Riftbound\Game\Play\TargetCostBound;
 use App\Plugin\Riftbound\Game\Play\TargetPlayerRole;
@@ -819,13 +821,22 @@ final readonly class RiftboundEffectCompiler
         // est vrai de la branche déclenchée aussi : les deux ne diffèrent plus que par le sujet.
         if ($kind === 'activated') {
             try {
+                // 377.2.b — la borne d'usage est relue ICI aussi, et par la MÊME méthode : un item
+                // de la Chain recompile depuis son adresse (`#compiler-a-une-adresse`), donc une
+                // borne lue à l'offre et oubliée à la résolution ferait tomber la ressource dans
+                // le pool libre au moment où elle compte.
+                $purpose = $this->activationPurpose($ability);
                 $steps = $this->flatten($ability['effect'] ?? null, false, $choices, $mode);
             } catch (EffectNotCompilable $refusal) {
                 return EffectCompilation::refused($refusal->refusal, $refusal->detail);
             }
 
             return EffectCompilation::executable(
-                $steps === [] ? null : new CompiledEffect($steps, new EffectAddress($cardId, $section, $abilityIndex, $choices)),
+                $steps === [] ? null : new CompiledEffect(
+                    $steps,
+                    new EffectAddress($cardId, $section, $abilityIndex, $choices),
+                    $purpose,
+                ),
                 mode: $mode,
             );
         }
@@ -3603,6 +3614,8 @@ final readonly class RiftboundEffectCompiler
                 // parce que c'est un fait de la CARTE, comme le coût et les permissions
                 // (`RiftboundActivation` `#deux-temps`).
                 $restriction = $this->activationRestriction($ability);
+                // 377.2.b — la BORNE d'usage de ce que la capacité AJOUTE (`#la-poche-dune-activee`).
+                $purpose = $this->activationPurpose($ability);
                 $costs = $this->activationCost($ability);
                 $steps = $this->flatten($ability['effect'] ?? null);
             } catch (EffectNotCompilable) {
@@ -3618,7 +3631,7 @@ final readonly class RiftboundEffectCompiler
                 $cardId,
                 (int) $index,
                 $costs,
-                $steps === [] ? null : new CompiledEffect($steps),
+                $steps === [] ? null : new CompiledEffect($steps, purpose: $purpose),
                 // 813.1 / 806.1 — la permission se lit sur la CAPACITÉ et non sur la carte, à la
                 // différence d'`isReaction()`/`isAction()` : la 377.1 met le mot-clef après le
                 // « : », donc deux capacités d'une même source n'ont pas la même fenêtre. Les deux
@@ -3719,10 +3732,18 @@ final readonly class RiftboundEffectCompiler
         }
 
         if (($restriction['purposes'] ?? null) !== null) {
-            throw new EffectNotCompilable(
-                EffectCompilationRefusal::UnsupportedAbility,
-                'activated:use_restriction:purposes',
-            );
+            // 377.2.b — **ce n'est PAS une restriction d'ACTIVATION** (task-104). La règle borne le
+            // geste (« *must be true in order to activate* »), or « *Use only to play spells* »
+            // borne la DÉPENSE : la ressource est déjà ajoutée quand la question se pose, et le
+            // texte de rappel des cartes le dit (« *Abilities that add resources can't be reacted
+            // to* », 429.2). La borne voyage donc par {@see self::activationPurpose()} jusqu'à la
+            // POCHE du Rune Pool, et cette capacité n'a aucune condition d'activation.
+            //
+            // **Une forme que le vocabulaire ne sait pas dire reste REFUSÉE** — par son nom, ici :
+            // l'ignorer rendrait librement dépensable une ressource que la carte réserve.
+            $this->activationPurpose($ability);
+
+            return null;
         }
 
         $frequency = $restriction['frequency'] ?? null;
@@ -3757,6 +3778,50 @@ final readonly class RiftboundEffectCompiler
             EffectCompilationRefusal::UnsupportedAbility,
             'activated:use_restriction:'.(is_string($kind) ? $kind : 'shape'),
         );
+    }
+
+    /**
+     * <a id="la-poche-dune-activee"></a>
+     * **377.2.b / 429.1 — la BORNE d'usage de ce que cette capacité AJOUTE**, ou `null` quand elle
+     * n'en écrit aucune (task-104).
+     *
+     * Ce qu'elle rend descend jusqu'au `CompiledEffect`, et de là dans la **poche** du Rune Pool
+     * que le `[Add]` remplit ({@see \App\Plugin\Riftbound\Game\RunePocket} `#une-poche`) : la
+     * borne est un fait de la CARTE, comme le coût et les permissions, donc elle se lit ici.
+     *
+     * **Le vocabulaire est fermé et une clause hors vocabulaire est REFUSÉE par son nom** — la
+     * stance de `#restriction-lue` : une borne ignorée laisserait dépenser librement ce que la
+     * carte réserve, c'est-à-dire PLUS que la carte.
+     *
+     * @param array<string, mixed> $ability
+     *
+     * @throws EffectNotCompilable
+     */
+    private function activationPurpose(array $ability): ?ResourcePurpose
+    {
+        $purposes = $ability['useRestriction']['purposes'] ?? null;
+
+        if (!is_array($purposes) || $purposes === []) {
+            return null;
+        }
+
+        $clauses = [];
+
+        foreach ($purposes as $purpose) {
+            $clause = is_array($purpose) ? PurposeClause::fromArtifact($purpose) : null;
+
+            if ($clause === null) {
+                throw new EffectNotCompilable(
+                    EffectCompilationRefusal::UnsupportedAbility,
+                    'activated:use_restriction:purpose:'
+                        . (is_array($purpose) && is_string($purpose['window'] ?? null) ? $purpose['window'] : 'shape'),
+                );
+            }
+
+            $clauses[] = $clause;
+        }
+
+        return new ResourcePurpose($clauses);
     }
 
     /**

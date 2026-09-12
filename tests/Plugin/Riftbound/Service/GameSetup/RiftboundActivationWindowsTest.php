@@ -270,9 +270,14 @@ final class RiftboundActivationWindowsTest extends TestCase
 
         self::assertCount(56, $carriers, 'les cartes du corpus dont une capacité activée porte une permission');
 
-        // task-51 tranche 1 — 429.2 : ces dix-sept n'ADDent que des ressources et résolvent
+        // task-51 tranche 1 — 429.2 : celles-ci n'ADDent que des ressources et résolvent
         // IMMÉDIATEMENT à leur finalisation (337.2), donc elles n'ouvrent ni la 338.1.a ni la
-        // 347.1 même en étant exécutables. Une carte de plus ICI doit n'ADDer que des ressources,
+        // 347.1 même en étant exécutables.
+        //
+        // **SEPT de plus depuis la task-104** (`ogs-014-024`, `unl-197-219`, `unl-234-219`,
+        // `unl-234-star-219`, `ven-141-166`, `ven-190-166`, `ven-sp6-006`) : leur `[Add]` est
+        // FLÉCHÉ (377.2.b) et la borne d'usage ne change rien à la 429.2 — ce qu'elles ajoutent
+        // reste une ressource, donc elles résolvent au même moment que les dix-sept autres. Une carte de plus ICI doit n'ADDer que des ressources,
         // jamais une carte qui atteint réellement l'une des deux fenêtres — celle-là appartient à
         // la seconde liste.
         self::assertSame(
@@ -287,6 +292,7 @@ final class RiftboundActivationWindowsTest extends TestCase
                 'ogn-253-298',
                 'ogn-302-298',
                 'ogn-302-star-298',
+                'ogs-014-024',
                 'sfd-222-221',
                 'sfd-226-221',
                 'sfd-229-221',
@@ -294,6 +300,12 @@ final class RiftboundActivationWindowsTest extends TestCase
                 'sfd-234-221',
                 'sfd-238-221',
                 'unl-093-219',
+                'unl-197-219',
+                'unl-234-219',
+                'unl-234-star-219',
+                'ven-141-166',
+                'ven-190-166',
+                'ven-sp6-006',
             ],
             array_keys($resolveImmediately),
             'rule 429.2 : exécutables, mais elles résolvent hors des deux fenêtres — aucune ne les ouvre',

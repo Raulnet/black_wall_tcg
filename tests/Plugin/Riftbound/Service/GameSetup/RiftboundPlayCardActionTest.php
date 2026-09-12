@@ -58,8 +58,8 @@ final class RiftboundPlayCardActionTest extends KernelTestCase
      */
     private const ADDITIONAL_COST = 'ogn-002-298';
 
-    /** `Lux, Crownguard` — un Chosen Champion que le compilateur refuse (`unsupported_ability`). */
-    private const UNEXECUTABLE_CHAMPION = 'ogs-014-024';
+    /** `Azir, Ascendant` — un Chosen Champion que le compilateur refuse (`unsupported_ability`). */
+    private const UNEXECUTABLE_CHAMPION = 'sfd-050-221';
 
     /**
      * `Crackshot Corsair` — « *When I attack, deal 1 to an enemy unit **here*** » (383.4.e, 359.3.f.1).

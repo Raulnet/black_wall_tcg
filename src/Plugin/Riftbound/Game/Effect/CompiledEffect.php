@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Plugin\Riftbound\Game\Effect;
 
+use App\Plugin\Riftbound\Game\Play\ResourcePurpose;
 use App\Plugin\Riftbound\Game\Play\TargetRequirement;
 
 /**
@@ -38,10 +39,22 @@ final readonly class CompiledEffect
      * **optionnelle** parce qu'un appelant interne (le Combat, le Cleanup) fabrique des pas qu'aucun
      * artefact ne porte — et un `delayed` sans adresse LÈVE plutôt que de s'inscrire sans recette.
      *
+     * <a id="la-poche"></a>
+     * **`$purpose` est la BORNE d'usage de ce que cet effet AJOUTE** (377.2.b, 429.1, task-104),
+     * `null` partout ailleurs — ce qui est le cas de tout le corpus sauf six capacités.
+     *
+     * Elle vit ICI et non sur un `EffectStep`, pour une raison de règle : la borne est écrite sur
+     * la **capacité** (« *[Add] 2. Use only to play spells* » est une phrase de la capacité, pas de
+     * son instruction), et le compilateur la lit au seul endroit qui tienne l'artefact de la
+     * capacité entière. Un champ par pas aurait demandé de la recopier sur chacun.
+     *
      * @param list<EffectStep> $steps dans l'ordre du texte (`#ordre`)
      */
-    public function __construct(public array $steps, public ?EffectAddress $address = null)
-    {
+    public function __construct(
+        public array $steps,
+        public ?EffectAddress $address = null,
+        public ?ResourcePurpose $purpose = null,
+    ) {
         if ($steps === []) {
             // Un sort sans instruction n'existe pas : le compilateur rend `null` quand il ne sait
             // pas compiler, et un `CompiledEffect` vide serait un troisième état qui résout à vide

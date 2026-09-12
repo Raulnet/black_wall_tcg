@@ -19,6 +19,7 @@ use App\Plugin\Riftbound\Game\Effect\CompiledEffect;
 use App\Plugin\Riftbound\Game\Play\ActivationCosts;
 use App\Plugin\Riftbound\Game\Play\AdditionalCost;
 use App\Plugin\Riftbound\Game\Play\CardCost;
+use App\Plugin\Riftbound\Game\Play\Payable;
 use App\Plugin\Riftbound\Game\Play\PaymentOption;
 use App\Plugin\Riftbound\Game\Play\PlayCard;
 use App\Plugin\Riftbound\Game\Play\PlayLocation;
@@ -1150,13 +1151,20 @@ final readonly class RiftboundPlayCardAction
 
         $player = $board->player($seatIndex);
         $nonStandard = $this->playables->pendingNonStandardCosts($board, $seatIndex);
+        // 377.2.b — **le reste-à-payer est servi APRÈS les poches applicables** (task-104) : une
+        // poche qui n'admet pas ce paiement n'est PAS comptée, donc l'attente ne promet jamais une
+        // Energy que le geste ne pourra pas dépenser — et ne redemande pas ce qu'une poche couvre
+        // déjà. C'est le même pool que `PlayCard::assertCovers()` lira.
+        $payable = $this->playables->pendingPayable($board, $seatIndex);
+        $poolEnergy = $player->spendableEnergy($payable);
+        $poolPower = $player->spendablePower($payable);
         // 163.2 / `CardCost` `#domaine` — un coût illisible n'est jamais offert, donc jamais
         // Pending. `powerDomain()` lève plutôt que de deviner, et c'est ce qu'on veut ici.
         $domain = $cost->powerDomain();
-        $duePower = $domain === null ? 0 : $cost->power - ($player->powerPool()[$domain] ?? 0);
+        $duePower = $domain === null ? 0 : $cost->power - ($poolPower[$domain] ?? 0);
 
         $remaining = [
-            'energy' => max(0, $cost->energy - $player->energy()),
+            'energy' => max(0, $cost->energy - $poolEnergy),
             'power' => $domain !== null && $duePower > 0 ? [$domain => $duePower] : [],
             // <a id="la-clef-annoncee"></a>
             // **357.2 — la troisième clef, et la sous-tranche 5.1.3 l'avait annoncée mot pour mot** :
@@ -1178,7 +1186,7 @@ final readonly class RiftboundPlayCardAction
         // 809.1.c.1 — voir `#la-quatrieme-clef`. Le reste dû se compte sur ce que le pool porte
         // ENCORE une fois la part qui nomme un domaine servie, exactement comme le paiement le
         // prend (`PlayCard::payAnyPower()` `#apres-le-domaine`).
-        $due = $cost->anyPower - max(0, array_sum($player->powerPool()) - $cost->power);
+        $due = $cost->anyPower - max(0, array_sum($poolPower) - $cost->power);
 
         if ($due > 0) {
             $remaining['anyPower'] = $due;
@@ -2151,14 +2159,18 @@ final readonly class RiftboundPlayCardAction
     private function remainingOptionalCost(Boardgame $board, int $seatIndex, ActivationCosts $cost): array
     {
         $player = $board->player($seatIndex);
+        // 377.2.b — un coût de base n'est ni un jeu ni une activation, donc seules les poches de
+        // MOMENT l'admettent ({@see Payable} `#trois-formes`). La MÊME question que
+        // `RiftboundOptionalBaseCost::poolCovers()` et `PlayCard::payOptionalBaseCost()` posent.
+        $for = Payable::other($board->showdown() !== null);
         $resources = $cost->resources;
         $domain = $resources->powerDomain();
-        $duePower = $domain === null ? 0 : $resources->power - (int) ($player->powerPool()[$domain] ?? 0);
+        $duePower = $domain === null ? 0 : $resources->power - (int) ($player->spendablePower($for)[$domain] ?? 0);
 
         $paidWith = $cost->paidWith();
 
         $remaining = [
-            'energy' => (int) max(0, $resources->energy - $player->energy()),
+            'energy' => (int) max(0, $resources->energy - $player->spendableEnergy($for)),
             'power' => $domain !== null && $duePower > 0 ? [$domain => $duePower] : [],
         ];
 
@@ -2266,6 +2278,10 @@ final readonly class RiftboundPlayCardAction
             // du corpus : c'est la même frontière que `carriesAmbush` et `isNonUnitGear` juste
             // au-dessus ({@see \App\Plugin\Riftbound\Game\Play\AdditionalCost} `#qui-ecrit-le-montant`).
             writtenAdditional: $playable->writtenCostFor($playable->declared),
+            // 377.2.b — CE que ce paiement paie, pour que les poches fléchées comptent ou non. Lu
+            // de l'offre comme les trois champs au-dessus, et pour la même raison : les
+            // classifications sont du corpus, que `Game/` ne lit pas (§7.3).
+            payable: $this->playables->playingPayable($board, $playable->card),
         );
 
         // 359.2.c contre 359.2.d — la règle CITÉE suit la carte, comme la règle d'un `play:` suit

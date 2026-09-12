@@ -805,8 +805,26 @@ final class Boardgame implements \JsonSerializable
      * deux autres coûts non standard de la task-102 — le `disempower` (442) et le `[A]` d'un coût
      * d'activation (135.2.e.5) — ne posent aucune question et ne laissent aucune trace dans un
      * payload. Un coût qui DEMANDE est le seul des trois qu'un snapshot doive porter.
+     *
+     * La **1.45** (task-104 T2, 2026-09-12) ajoute une **clef** à chaque joueur : `pockets[]`, les
+     * parts du Rune Pool dont l'usage est BORNÉ (377.2.b, 429.1, 002). Un payload 1.44 se lit donc
+     * « ***tout ce que le pool porte est librement dépensable*** » — ce qui est la lecture **EXACTE**
+     * et non un défaut : le compilateur refusait les deux grammaires de la borne par leur nom
+     * (`activated:use_restriction:purposes`, `add_resource:spend_restriction`), donc aucun plateau
+     * antérieur ne pouvait porter une ressource fléchée.
+     *
+     * **La clef est ABSENTE quand il n'y a aucune poche**, la stance des `facts` de la 1.42 : un
+     * snapshot d'une partie sans `[Add]` fléché reste byte pour byte celui d'un moteur 1.44.
+     *
+     * **La relecture LÈVE sur une borne inconnue** ({@see \App\Plugin\Riftbound\Game\Play\ResourcePurpose::fromArray()},
+     * {@see \App\Plugin\Riftbound\Game\Play\PurposeWindow}), la stance de `RestrictedPermission::from()` :
+     * une poche qu'un moteur plus récent sait borner ne doit jamais se relire comme une poche
+     * libre — ce serait de l'Energy dépensable que la carte interdit, c'est-à-dire PLUS que la carte.
+     *
+     * **Ce n'est PAS une seconde zone** : la 166.1 ne donne qu'un Rune Pool par joueur, et la 316.3.1
+     * (« *Each player's Rune Pool empties* ») vide les poches avec le reste sans une règle de plus.
      */
-    public const SCHEMA_VERSION = '1.44';
+    public const SCHEMA_VERSION = '1.45';
 
     /** @var list<Player> exactly 2 for the MVP (self::MIN_PLAYERS/MAX_PLAYERS) - kept as a list, not two named properties, so this class does not need a shape change when a later Mode of Play allows more (rule 483.1: modes range 2-4 players per GameStructure.json). */
     private array $players;
