@@ -16,7 +16,7 @@
         "schemaVersion": {
             "type": "string",
             "enum": [
-                "2.160"
+                "2.161"
             ]
         },
         "cardId": {
@@ -4151,19 +4151,41 @@
                                 ],
                                 "properties": {
                                     "action": {
-                                        "type": "string",
-                                        "enum": [
-                                            "play",
-                                            "activate_ability"
+                                        "anyOf": [
+                                            {
+                                                "type": "string",
+                                                "enum": [
+                                                    "play",
+                                                    "activate_ability"
+                                                ]
+                                            },
+                                            {
+                                                "type": "null"
+                                            }
                                         ],
-                                        "$comment": "'activate_ability' added (schema 2.85) for Fire Below the Mountain (sfd-189-221/sfd-244-221): 'Use only to play gear or use gear abilities.' - a SECOND purpose alongside 'play' (rule 429.3's Add Reaction gating extended to cover activating another card's own printed Activated Ability, not just paying its play cost)."
+                                        "$comment": "'activate_ability' added (schema 2.85) for Fire Below the Mountain (sfd-189-221/sfd-244-221): 'Use only to play gear or use gear abilities.' - a SECOND purpose alongside 'play' (rule 429.3's Add Reaction gating extended to cover activating another card's own printed Activated Ability, not just paying its play cost). NULLABLE since schema 2.161: a purpose may bound a MOMENT instead of an action (see `window`), and Scorn of the Moon's 'Spend this Energy only during showdowns' names no action at all - writing 'play' there would assert a bound the card does not print."
                                     },
                                     "cardTypeIds": {
-                                        "type": "array",
-                                        "minItems": 1,
-                                        "items": {
-                                            "$ref": "#/$defs/CardTypeId"
-                                        }
+                                        "anyOf": [
+                                            {
+                                                "type": "array",
+                                                "minItems": 1,
+                                                "items": {
+                                                    "$ref": "#/$defs/CardTypeId"
+                                                }
+                                            },
+                                            {
+                                                "type": "null"
+                                            }
+                                        ],
+                                        "$comment": "Nullable since schema 2.161, and it falls with `action`: a window-bounded purpose describes WHEN the resource may be spent, never on what."
+                                    },
+                                    "window": {
+                                        "type": "string",
+                                        "enum": [
+                                            "showdown"
+                                        ],
+                                        "$comment": "Schema 2.161. The THIRD bound a purpose may name, beside the action and the card types: a MOMENT. Scorn of the Moon (unl-197-219/unl-234-219/unl-234-star-219) prints 'Spend this Energy only during showdowns' (rule 308), which no combination of `action` and `cardTypeIds` can say. OPTIONAL and emitted only when the card names one - the discipline of TriggeredAbilityNode.useRestriction and ConditionalEffectNode.replacesPrevious - so the six artifacts of the 'Use only to ...' printing stay byte-for-byte unchanged instead of all growing an always-null key. Its only producer is SpendRestrictionNormalizer, which folds the 'Spend this Energy only ...' printing onto this node (rule 002: the rulebook gives the Rune Pool no notion of an earmarked resource, so the bound is card text)."
                                     }
                                 }
                             }

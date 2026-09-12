@@ -66,6 +66,7 @@ final class KeywordAbilityResolver
         private readonly StaticAbilityParser $staticParser,
         private readonly DynamicCostReductionParser $costReductionParser,
         private readonly InEffectConditionParser $conditionParser,
+        private readonly SpendRestrictionNormalizer $spendRestrictions = new SpendRestrictionNormalizer(),
     ) {
     }
 
@@ -180,13 +181,18 @@ final class KeywordAbilityResolver
         $costTokens = array_slice($trailerTokens, 0, $colonIndex);
         $effectTokens = array_slice($trailerTokens, $colonIndex + 1);
 
-        return [
+        // Schéma 2.161 — la MÊME normalisation qu'`AstAssembler::buildActivatedAbility()` applique,
+        // et elle est ici pour la raison que le docblock ci-dessus donne déjà : « *[Reaction][>]
+        // [E]: [Add] 1. Spend this Energy only during showdowns* » est assemblée par CE builder et
+        // pas par celui-là. `Butcher of the Sands` et `Scorn of the Moon` s'écrivent ainsi, et les
+        // oublier aurait normalisé une carte sur six ({@see SpendRestrictionNormalizer}).
+        return $this->spendRestrictions->normalize([
             'kind' => 'activated',
             'costs' => $this->costParser->parse($costTokens),
             'costModifiers' => [],
             'permissiveKeywordIds' => $keywordId === null ? [] : [$keywordId],
             'effect' => $this->sequenceParser->parse($effectTokens),
-        ];
+        ]);
     }
 
     private function buildTriggered(array $eventIds, ?string $logic, array $trailerTokens): array

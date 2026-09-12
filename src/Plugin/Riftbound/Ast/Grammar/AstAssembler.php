@@ -71,7 +71,7 @@ final class AstAssembler
     // et `Kennen, Storm of Shuriken` seraient indistinguables, et un chantier ne se suivrait pas
     // au grep. **Le texte n'a pas changé**, donc `computedFromRulesTextHash` ne bouge pas : c'est
     // la version du schéma qui dit que l'artefact a changé.
-    private const SCHEMA_VERSION = '2.160';
+    private const SCHEMA_VERSION = '2.161';
 
     /**
      * The two lists an artifact carries, and the value `DiagnosticNode.section` takes for each.
@@ -110,6 +110,7 @@ final class AstAssembler
         private readonly FirstTimeTriggerParser $firstTimeTriggerParser,
         private readonly InEffectConditionParser $conditionParser,
         private readonly DynamicCostReductionParser $costReductionParser,
+        private readonly SpendRestrictionNormalizer $spendRestrictions = new SpendRestrictionNormalizer(),
     ) {
     }
 
@@ -1703,14 +1704,19 @@ final class AstAssembler
         [$useRestriction, $effectTokens] = $this->extractUseRestriction($effectTokens);
         [$costModifiers, $effectTokens] = $this->extractCostModifiers($effectTokens);
 
-        return [
+        // Schéma 2.161 — « *Spend this Energy only to play spells* » dit ce que « *Use only to play
+        // spells* » dit, et `Lux, Crownguard` est imprimée des deux façons : la seconde écriture
+        // est ramenée à la première ({@see SpendRestrictionNormalizer} `#la-preuve`). Ici et non
+        // dans le parseur de phrase, parce que ce qui se déplace est un pas de l'EFFET vers un
+        // champ de la CAPACITÉ — les deux ne sont assemblés qu'à cette ligne.
+        return $this->spendRestrictions->normalize([
             'kind' => 'activated',
             'costs' => $this->costParser->parse($costTokens),
             'costModifiers' => $costModifiers,
             'permissiveKeywordIds' => $permissiveKeywordIds,
             'effect' => $this->resolveSelfPronouns($this->sequenceParser->parse($effectTokens)),
             'useRestriction' => $useRestriction,
-        ];
+        ]);
     }
 
     /**

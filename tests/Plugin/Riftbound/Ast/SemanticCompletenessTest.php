@@ -182,17 +182,28 @@ final class SemanticCompletenessTest extends TestCase
      *
      * "spend" and "lose" share one canonical, so this was published as `spend_buff` — rule
      * 702.2.b's losing-a-buff action — with the restriction in `_unparsedContext`.
+     *
+     * **Schema 2.161 moved WHERE the bound is written, not WHETHER it is.** The clause said the
+     * same thing as "Use only to play …" (`Lux, Crownguard` prints both), so it is normalized
+     * onto `useRestriction.purposes` and the `restrict_permission` step is gone — see
+     * {@see \App\Tests\Plugin\Riftbound\Ast\SpendRestrictionNormalizationTest}. What this
+     * assertion has always been about is that the ability names what its Energy may pay for,
+     * and that "spend" was not read as losing a buff; both still hold.
      */
     public function test_a_restricted_add_records_what_its_resource_may_pay_for(): void
     {
-        $modifier = $this->firstNodeMatching(
+        $ability = $this->firstNodeMatching(
             'ven-141-166',
-            static fn (array $n): bool => ($n['permissionId'] ?? null) === 'spend_added_resource',
+            static fn (array $n): bool => ($n['useRestriction']['purposes'] ?? null) !== null,
         );
 
-        self::assertSame('restrict_permission', $modifier['operation']);
-        self::assertSame(['unit'], $modifier['permissionFilter']['cardTypeIds']);
-        self::assertTrue($modifier['permissionFilter']['includesAbilities']);
+        self::assertSame(
+            [
+                ['action' => 'play', 'cardTypeIds' => ['unit']],
+                ['action' => 'activate_ability', 'cardTypeIds' => ['unit']],
+            ],
+            $ability['useRestriction']['purposes'],
+        );
         self::assertNull(
             $this->findActionWithId('ven-141-166', 'spend_buff'),
             'Spending a resource is not losing a buff.',
