@@ -7,6 +7,16 @@ services, doit rester un point d'entrée fin — déléguer, ne pas accumuler de
 
 ## Architecture de l'IA
 
+**LA MÉCANIQUE DE JEU ET LA PRISE DE DÉCISION SONT DEUX CHOSES, DÉCOUPLÉES ET BALISÉES**
+([ADR 0065](../docs/adr/0065-mecanique-de-jeu-et-decision-de-lia-sont-decouplees-et-balisees.md),
+décision Raulnet 2026-09-14). La mécanique (`Game/` hors `Decision/`) reçoit des DÉCISIONS — des
+valeurs — et les applique en les vérifiant ; la décision (`Game/Decision/`) lit une VUE, jamais le
+plateau ; `Service/GameSetup/` est le seul point de rencontre, l'arbitre qui pose la question et
+transmet la réponse. Une task de politique CPU livre le MÉCANISME (un contrat, un aveu qui joue) ;
+ce qu'un siège DÉCIDE est un produit du plan de jeu et des simulations. Un test tient la frontière
+(à écrire par la task-112, sur le modèle de `CoreKnowsNoPluginTest`).
+
+
 L'IA est composée de trois couches qui communiquent :
 
 ### 1. BehaviorTree (`Core/AI/BehaviorTree/`)

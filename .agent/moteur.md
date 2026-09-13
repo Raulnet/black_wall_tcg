@@ -32,6 +32,13 @@ sens de la marche ; `rewind_to_setup` et `rewind_to_play` ramènent une partie s
 par les **mêmes** questions lues à l'envers. Le retour arrière n'ajoute donc **aucune** méthode à
 `GameSessionLifecycleInterface`, et un second jeu l'aura sans écrire une ligne.
 
+**La mécanique ne décide rien, et la décision ne touche pas au plateau** — deux choses découplées
+et balisées ([ADR 0065](../docs/adr/0065-mecanique-de-jeu-et-decision-de-lia-sont-decouplees-et-balisees.md)) :
+`Game/` applique des valeurs de décision, `Game/Decision/` lit des vues, `Service/GameSetup/` est
+l'arbitre entre les deux. Le tableau ci-dessous nomme, par genre d'attente, la politique CPU qui
+RÉPOND — un aveu, jamais une stratégie : ce qu'un siège décide viendra du plan de jeu et des
+simulations.
+
 ### Contrat d'état pour le front (`awaiting.kind`, §12.12)
 
 Le vocabulaire est **fermé** — neuf valeurs, et les neuf ont un producteur **et** un répondeur

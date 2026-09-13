@@ -2,7 +2,7 @@
 
 Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make adr-index`). Un ADR par décision, numéroté chronologiquement par date de décision, corps mot pour mot — la forme est décrite dans [0000](0000-format-des-adr.md).
 
-**65 ADR.**
+**66 ADR.**
 
 | N° | Date | Statut | Titre |
 |---|---|---|---|
@@ -71,3 +71,4 @@ Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make ad
 | [0062](0062-schema-cardast-2-161-une-representation-pour-deux-grammaires.md) | 2026-09-12 | acceptée | Schéma CardAst 2.161 — une REPRÉSENTATION pour deux grammaires, et `purposes[].window` (377.2.b, 429.1, 002) |
 | [0063](0063-schema-1-45-les-poches-flechees-du-rune-pool.md) | 2026-09-12 | acceptée | Schéma 1.45 — les POCHES FLÉCHÉES du Rune Pool (377.2.b, 429.1, 316.3, 002) |
 | [0064](0064-un-plugin-ne-partage-aucun-outil-avec-un-autre.md) | 2026-09-13 | acceptée | Un plugin ne partage aucun outil avec un autre : seul le Core, par ses interfaces |
+| [0065](0065-mecanique-de-jeu-et-decision-de-lia-sont-decouplees-et-balisees.md) | 2026-09-14 | acceptée | La mécanique de jeu et la prise de décision de l'IA sont deux choses, découplées et balisées |
