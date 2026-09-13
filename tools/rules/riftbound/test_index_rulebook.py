@@ -168,7 +168,7 @@ class RevisionTest(unittest.TestCase):
 
     Ce garde est né d'un défaut mesuré (task-46 tranche 2) : le motif exigeait
     `#### Last Updated:`, et il était le TROISIÈME lecteur de cette ligne — le seul étroit,
-    `NumberedMarkdownRulebookParser::VERSION` et `diff-rulebook.py` acceptant déjà les deux
+    `RiftboundRulebookParser::VERSION` et `diff-rulebook.py` acceptant déjà les deux
     formes. Conséquence : l'index de `RiftboundCoreRules_fr_FR.md` (`### Dernière mise à
     jour:`) perdait sa révision SANS UN MOT, et celui d'un règlement RECONVERTI l'aurait
     perdue aussi — la conversion ne porte pas les rangs de titre.
@@ -184,7 +184,7 @@ class RevisionTest(unittest.TestCase):
 
     def test_a_reconverted_english_rulebook_keeps_its_revision_at_a_third_level_heading(self):
         """La conversion rend `###` là où le `.md` suivi écrit `####`, et le rang ne veut rien
-        dire — `NumberedMarkdownRulebookParser` l'écrit : « *Sections come at two heading
+        dire — `RiftboundRulebookParser` l'écrit : « *Sections come at two heading
         levels, `###` and `####`, with no difference in meaning* »."""
         text = index_rulebook.read(RIFTBOUND).replace('#### Last Updated:', '### Last Updated:', 1)
         self.assertTrue(

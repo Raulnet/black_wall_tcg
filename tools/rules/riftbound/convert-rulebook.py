@@ -42,7 +42,7 @@ Ce qu'il ne fait PAS, et qui est nommé plutôt que tenté :
   diff le dise ;
 - **il ne rétablit pas le RANG des titres.** La conversion rend `###` là où le `.md` suivi écrit
   `####` sur 37 de ses 45 sections, et ce mélange n'est dérivable de rien — le PDF n'a pas de
-  niveaux, `pdf2md` les déduit d'une taille de police. `NumberedMarkdownRulebookParser` écrit
+  niveaux, `pdf2md` les déduit d'une taille de police. `RiftboundRulebookParser` écrit
   d'ailleurs en toutes lettres que « *Sections come at two heading levels, `###` and `####`, with
   no difference in meaning* » : seul `##` distingue une Partie. C'est le LECTEUR qui a été
   élargi (`index-rulebook.py`), pas le document qui est deviné.

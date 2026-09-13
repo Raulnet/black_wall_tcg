@@ -41,7 +41,7 @@ import sys
 
 # `## 000. Titre` / `### 193. Titre` / `#### 101. Titre`. Le numéro est REQUIS, ce qui garde
 # `#### Last Updated: 2026-07-16` dehors : c'est un titre markdown, pas une entrée de la
-# numérotation — la même borne que `NumberedMarkdownRulebookParser::HEADING`.
+# numérotation — la même borne que `RiftboundRulebookParser::HEADING`.
 HEADING = re.compile(r'^(#{1,6})\s+(\d+)\.\s+(.+?)\s*$')
 
 # `103.2.b. corps` — une règle, à n'importe quelle profondeur.
@@ -49,7 +49,7 @@ RULE = re.compile(r'^(\d+(?:\.[0-9a-z]+)*)\.\s+(.+?)\s*$')
 
 ANY_HEADING = re.compile(r'^#+\s')
 SEPARATOR = re.compile(r'^\s*-{3,}\s*$')
-# La date que le document déclare — le MÊME motif que `NumberedMarkdownRulebookParser::VERSION`
+# La date que le document déclare — le MÊME motif que `RiftboundRulebookParser::VERSION`
 # et que `diff-rulebook.py`, et il l'est depuis la task-46 tranche 2 seulement.
 #
 # ⚠️ Il exigeait `#### Last Updated:` et il était le TROISIÈME lecteur de cette ligne, le seul

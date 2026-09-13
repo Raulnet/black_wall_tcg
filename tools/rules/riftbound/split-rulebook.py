@@ -9,7 +9,7 @@ premier accès. Ce qui a changé est le **coût d'un accident** — un `Read` du
 STRUCTURE plutôt que par une consigne, et il ouvre un `Read` direct quand on connaît le chapitre
 mais pas le numéro.
 
-**Le document d'origine ne bouge pas d'un caractère.** `NumberedMarkdownRulebookParser` (PHP) est
+**Le document d'origine ne bouge pas d'un caractère.** `RiftboundRulebookParser` (PHP) est
 strictement ligne à ligne sur le fichier UNIQUE, `make rules-import` continue de le lire, et rien
 de ce qui suit ne le touche : ce script LIT et écrit ailleurs, comme `index-rulebook.py`.
 
@@ -46,7 +46,7 @@ UPDATED = index_rulebook.UPDATED
 RULE = index_rulebook.RULE
 
 # Une SECTION est un titre numéroté de rang 3 ou plus — `### 193. Winning` et `#### 301. The Turn`
-# en sont toutes deux, « *with no difference in meaning* » dit `NumberedMarkdownRulebookParser`.
+# en sont toutes deux, « *with no difference in meaning* » dit `RiftboundRulebookParser`.
 # C'est exactement le critère de `index-rulebook.sections_of()`, et il le reste : deux découpages
 # du même document sous deux définitions de « section » donneraient un index qui ne parle pas des
 # mêmes fichiers que le répertoire.

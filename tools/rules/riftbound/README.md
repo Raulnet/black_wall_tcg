@@ -167,7 +167,7 @@ La conversion rend **`###` sur les 45 sections** là où le `.md` suivi écrit `
 1. **le mélange 37/8 n'est dérivable de rien.** Le PDF n'a pas de niveaux de titre ; `pdf2md` les
    déduit d'une taille de police. Un script qui les rétablirait devrait deviner lesquels ;
 2. **le rang ne veut rien dire**, et le moteur l'écrit en toutes lettres :
-   `NumberedMarkdownRulebookParser` — « *Sections come at two heading levels, `###` and `####`,
+   `RiftboundRulebookParser` — « *Sections come at two heading levels, `###` and `####`,
    with no difference in meaning* ». Seul `##` distingue une Partie, et lui survit à la
    conversion ;
 3. **l'index est IDENTIQUE**, mesuré : 227 entrées, 261 lignes, la même table à la ligne près —
@@ -175,7 +175,7 @@ La conversion rend **`###` sur les 45 sections** là où le `.md` suivi écrit `
 
 **Une seule chose en dépendait, et c'était un défaut** : le motif de la ligne de révision de
 `index-rulebook.py` exigeait `#### Last Updated:`. Il était le **troisième** lecteur de cette
-ligne et le seul étroit — `NumberedMarkdownRulebookParser::VERSION` et `diff-rulebook.py`
+ligne et le seul étroit — `RiftboundRulebookParser::VERSION` et `diff-rulebook.py`
 acceptaient déjà les deux rangs et les deux langues. Conséquence **mesurée** : l'index de
 `RiftboundCoreRules_fr_FR.md` (`### Dernière mise à jour: 30/03/2026`) perdait sa révision **sans
 un mot**, et celui d'un règlement reconverti l'aurait perdue aussi. Le motif est aligné sur les

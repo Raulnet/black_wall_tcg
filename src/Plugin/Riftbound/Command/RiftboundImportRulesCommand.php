@@ -5,9 +5,9 @@ declare(strict_types=1);
 namespace App\Plugin\Riftbound\Command;
 
 use App\Core\Rule\Import\AbstractImportRulesCommand;
-use App\Core\Rule\Import\NumberedMarkdownRulebookParser;
 use App\Core\Rule\Import\RulebookImporter;
 use App\Core\Rule\Import\RulebookParserInterface;
+use App\Plugin\Riftbound\Service\RuleImport\RiftboundRulebookParser;
 use App\Repository\GameRepository;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Component\Console\Attribute\AsCommand;
@@ -38,7 +38,7 @@ final class RiftboundImportRulesCommand extends AbstractImportRulesCommand
         EntityManagerInterface $entityManager,
         GameRepository $gameRepository,
         RulebookImporter $importer,
-        private readonly NumberedMarkdownRulebookParser $parser,
+        private readonly RiftboundRulebookParser $parser,
     ) {
         parent::__construct($projectDir, $entityManager, $gameRepository, $importer);
     }

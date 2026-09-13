@@ -8,14 +8,14 @@ Il répond à la question qu'un diff de règlement laisse ouverte : **une règle
 
 | Mesure | Valeur |
 |---|---|
-| Citations retenues | 30 104 |
-| — structurelles | 3 013 |
-| — documentaires | 20 524 |
-| — historiques | 6 567 |
-| Règles distinctes citées | 1 405 |
-| Fichiers citants | 823 |
-| Citations vers un numéro **inexistant** | 116 |
-| Candidats que la grammaire ne classe pas | 4 390 |
+| Citations retenues | 30 115 |
+| — structurelles | 3 018 |
+| — documentaires | 20 529 |
+| — historiques | 6 568 |
+| Règles distinctes citées | 1 406 |
+| Fichiers citants | 825 |
+| Citations vers un numéro **inexistant** | 117 |
+| Candidats que la grammaire ne classe pas | 4 437 |
 
 ## Par racine
 
@@ -23,22 +23,22 @@ Il répond à la question qu'un diff de règlement laisse ouverte : **une règle
 |---|---|
 | .agent | 987 |
 | CLAUDE.md | 14 |
-| docs | 7 497 |
-| src/Plugin/Riftbound | 14 219 |
+| docs | 7 498 |
+| src/Plugin/Riftbound | 14 224 |
 | tests/Api | 1 554 |
-| tests/Plugin/Riftbound | 5 833 |
+| tests/Plugin/Riftbound | 5 838 |
 
 ## Ce que la grammaire écarte, et sous quel nom
 
-Chaque famille est **comptée** plutôt que crue : c'est la seule façon de dire qu'un tri de 49 825 occurrences brutes en a gardé 30 104.
+Chaque famille est **comptée** plutôt que crue : c'est la seule façon de dire qu'un tri de 49 825 occurrences brutes en a gardé 30 115.
 
 | Masque ou rejet | Occurrences | Ce que c'est |
 |---|---|---|
-| carte | 12 424 | un identifiant de carte (`ogn-039-298`) — son suffixe est le numéro du set |
+| carte | 12 451 | un identifiant de carte (`ogn-039-298`) — son suffixe est le numéro du set |
 | tableau-de-mesure | 3 032 | une cellule d'une ligne de tableau à trois nombres nus ou plus |
-| date | 2 138 | une date `AAAA-MM-JJ` |
-| millier | 1 501 | un séparateur de milliers (« 1 072 cartes ») |
-| pas-un-numero-du-reglement | 1 337 | un nombre hors de toute plage du règlement, sans preuve |
+| date | 2 153 | une date `AAAA-MM-JJ` |
+| millier | 1 521 | un séparateur de milliers (« 1 072 cartes ») |
+| pas-un-numero-du-reglement | 1 349 | un nombre hors de toute plage du règlement, sans preuve |
 | unite | 89 | une unité collée (`px`, `ms`, `Mo`…) |
 | code-http | 57 | un code HTTP (`assertStatusCodeSame(422)`) — le seul faux ami à porter un numéro RÉEL du règlement |
 | pourcentage | 47 | un pourcentage |
@@ -83,15 +83,16 @@ Par numéro. `S` / `D` / `H` sont les trois natures ; la colonne « Fichiers » 
 
 | Règle | Nom | Total | S | D | H | Fichiers |
 |---|---|---|---|---|---|---|
-| 000 | Golden and Silver Rules | 1 | 1 | 0 | 0 | `tests/Plugin/Riftbound/Service/GameSetup/RiftboundSeatGesturesTest.php` |
+| 000 | Golden and Silver Rules | 2 | 1 | 1 | 0 | `src/Plugin/Riftbound/Service/RuleImport/RiftboundRulebookParser.php`, `tests/Plugin/Riftbound/Service/GameSetup/RiftboundSeatGesturesTest.php` |
 | 002 | — | 40 | 1 | 39 | 0 | `src/Plugin/Riftbound/Game/Play/PlayPermissions.php`, `src/Plugin/Riftbound/Service/RiftboundDeckLegality.php`,… |
 | 052 | Card | 1 | 0 | 0 | 1 | `docs/tasks/task-45-index-par-numero-de-regle.md` |
+| 053.1 | — | 3 | 2 | 1 | 0 | `tests/Plugin/Riftbound/Service/RuleImport/RiftboundRulebookParserTest.php`, `src/Plugin/Riftbound/Service/RuleImport/RiftboundRulebookParser.php` |
 | 054 | — | 11 | 0 | 7 | 4 | `docs/tasks/task-93-les-passives-qui-accordent-un-droit.md`, `tests/Plugin/Riftbound/Game/RunePocketTest.php`, `.agent/moteur.md` |
 | 054.1 | — | 77 | 7 | 65 | 5 | `tests/Plugin/Riftbound/Service/GameSetup/RiftboundPassiveRestrictionTest.php`, `src/Plugin/Riftbound/Game/Layers/PermissionRestrictions.php`,… |
 | 054.2 | — | 34 | 3 | 21 | 10 | `docs/tasks/task-100-les-droits-retires-seconde-moitie.md`, `src/Plugin/Riftbound/Game/Play/PlayPermissions.php`,… |
 | 056.2 | — | 7 | 2 | 5 | 0 | `src/Plugin/Riftbound/Resources/Knowledge/EffectZoneMap.json`, `tests/Plugin/Riftbound/Ast/InteractionIndexTest.php`,… |
 | 100 | Game Concepts | 6 | 0 | 0 | 6 | `docs/tasks/task-101-les-nombres-derives.md`, `docs/tasks/task-10-ux-contrat-front.md`, `docs/tasks/task-102-ce-qui-manque-aux-capacites-activees.md` |
-| 101 | Deck Construction | 9 | 0 | 1 | 8 | `docs/tasks/task-100-les-droits-retires-seconde-moitie.md`, `docs/tasks/task-11-ux-plateau-v1.md`,… |
+| 101 | Deck Construction | 11 | 1 | 2 | 8 | `docs/tasks/task-100-les-droits-retires-seconde-moitie.md`, `docs/tasks/task-11-ux-plateau-v1.md`,… |
 | 102 | — | 5 | 0 | 0 | 5 | `docs/tasks/task-100-les-droits-retires-seconde-moitie.md`, `docs/tasks/task-104-les-poches-flechees-du-rune-pool.md`,… |
 | 103 | — | 3 | 2 | 1 | 0 | `src/Plugin/Riftbound/Service/DeckBuild/RiftboundDeckMutator.php`, `tests/Api/GameSessionTriggerTest.php` |
 | 103.1 | — | 8 | 2 | 6 | 0 | `docs/getdesign.md`, `src/Plugin/Riftbound/Kpi/RiftboundAnalysisWindow.php`, `src/Plugin/Riftbound/Service/DeckBuild/RiftboundDeckMutator.php` |
@@ -101,12 +102,12 @@ Par numéro. `S` / `D` / `H` sont les trois natures ; la colonne « Fichiers » 
 | 103.1.b.3 | — | 2 | 0 | 2 | 0 | `src/Plugin/Riftbound/Kpi/RiftboundPermissionKpi.php`, `src/Plugin/Riftbound/document/deck-analyse/kpi-permission.md` |
 | 103.1.b.4 | — | 9 | 1 | 8 | 0 | `src/Plugin/Riftbound/Kpi/RiftboundPermissionKpi.php`, `tests/Plugin/Riftbound/Service/DeckBuild/RiftboundDomainIdentityTest.php`, `docs/getdesign.md` |
 | 103.1.b.5 | — | 2 | 0 | 2 | 0 | `src/Plugin/Riftbound/Kpi/RiftboundPermissionKpi.php`, `src/Plugin/Riftbound/document/deck-analyse/kpi-permission.md` |
-| 103.2 | A Main Deck of at least 40 cards | 25 | 2 | 23 | 0 | `docs/getdesign.md`, `src/Plugin/Riftbound/Service/RiftboundDeckLegality.php`, `src/Plugin/Riftbound/document/deck-analyse/roadmap.md` |
+| 103.2 | A Main Deck of at least 40 cards | 26 | 3 | 23 | 0 | `docs/getdesign.md`, `src/Plugin/Riftbound/Service/RiftboundDeckLegality.php`, `src/Plugin/Riftbound/document/deck-analyse/roadmap.md` |
 | 103.2.a | Chosen Champion | 21 | 1 | 20 | 0 | `src/Plugin/Riftbound/Kpi/RiftboundComboKpi.php`, `src/Plugin/Riftbound/document/deck-analyse/kpi-combo.md`, `docs/getdesign.md` |
 | 103.2.a.1 | — | 27 | 1 | 26 | 0 | `src/Plugin/Riftbound/Kpi/RiftboundBoardKpi.php`, `tests/Plugin/Riftbound/Kpi/RiftboundDrawablePopulationTest.php`,… |
 | 103.2.a.2 | — | 27 | 5 | 21 | 1 | `src/Plugin/Riftbound/Service/DeckBuild/RiftboundDeckMutator.php`, `src/Plugin/Riftbound/Service/RiftboundDeckLegality.php`,… |
 | 103.2.a.3 | — | 7 | 1 | 4 | 2 | `docs/tasks/task-19-plateau-v2-le-js-ne-decide-rien.md`, `tests/Api/GameSessionChosenChampionTest.php`, `.agent/database.md` |
-| 103.2.b | — | 58 | 6 | 52 | 0 | `src/Plugin/Riftbound/Service/RiftboundDeckLegality.php`, `tests/Plugin/Riftbound/Service/RiftboundCorpusLegalityTest.php`, `docs/getdesign.md` |
+| 103.2.b | — | 61 | 7 | 54 | 0 | `src/Plugin/Riftbound/Service/RiftboundDeckLegality.php`, `tests/Plugin/Riftbound/Service/RiftboundCorpusLegalityTest.php`, `docs/getdesign.md` |
 | 103.2.b.1 | — | 9 | 0 | 9 | 0 | `src/Plugin/Riftbound/document/deck-analyse/roadmap.md`, `tests/Plugin/Riftbound/Service/RiftboundCorpusLegalityTest.php`, `.agent/database.md` |
 | 103.2.b.2 | — | 3 | 0 | 3 | 0 | `src/Plugin/Riftbound/Service/RiftboundDeckLegality.php`, `tests/Plugin/Riftbound/Service/RiftboundCorpusLegalityTest.php`,… |
 | 103.2.c | — | 1 | 0 | 1 | 0 | `docs/getdesign.md` |
@@ -141,7 +142,7 @@ Par numéro. `S` / `D` / `H` sont les trois natures ; la colonne « Fichiers » 
 | 107.4.a | — | 1 | 0 | 1 | 0 | `tests/Api/GameSessionActivateTest.php` |
 | 107.4.c | — | 11 | 0 | 7 | 4 | `docs/tasks/task-29-capacites-activees.md`, `docs/tasks/task-32-plateau-activer-equiper.md`,… |
 | 107.4.d | — | 21 | 1 | 11 | 9 | `docs/tasks/task-29-capacites-activees.md`, `src/Plugin/Riftbound/Game/Play/PlayCard.php`, `tests/Api/GameSessionActivateTest.php` |
-| 108 | Non-Board Zones | 18 | 0 | 7 | 11 | `docs/tasks/task-109-le-parseur-du-reglement-riftbound-redescend-dans-son-plugin.md`, `docs/tasks/task-108-index-et-guide-du-reglement-cyberpunk.md`,… |
+| 108 | Non-Board Zones | 19 | 0 | 7 | 12 | `docs/tasks/task-109-le-parseur-du-reglement-riftbound-redescend-dans-son-plugin.md`, `docs/tasks/task-108-index-et-guide-du-reglement-cyberpunk.md`,… |
 | 108.1 | The Chain | 10 | 0 | 10 | 0 | `docs/getdesign.md`, `src/Plugin/Riftbound/Service/DeckAnalyse/RiftboundRecursionProfiler.php`,… |
 | 108.1.b | — | 4 | 0 | 0 | 4 | `docs/tasks/task-19-plateau-v2-le-js-ne-decide-rien.md` |
 | 108.2 | Trashes | 3 | 0 | 3 | 0 | `src/Plugin/Riftbound/Game/ZoneId.php`, `src/Plugin/Riftbound/Service/DeckAnalyse/RiftboundRecursionProfiler.php`,… |
@@ -1611,6 +1612,7 @@ Une par ligne, avec son fichier : c'est la seule section de ce rapport où le nu
 | 464.1.b | documentaire | `tests/Plugin/Riftbound/Ast/DictionaryRulebookAnchorTest.php` | 298 | * Un desserrage nommé se garde des deux côtés : le jour où une révision recrée… |
 | 131.4 | documentaire | `tests/Plugin/Riftbound/Game/Play/CostResolverTest.php` | 192 | * **131.4 — la condition de la passive est relue à CHAQUE calcul, sur sa… |
 | 118.1.a | documentaire | `tests/Plugin/Riftbound/Kpi/RiftboundDrawablePopulationTest.php` | 120 | // the mulligan of KPI 11 digs into what the hand left behind (rule 118.1.a),… |
+| 900 | documentaire | `tests/Plugin/Riftbound/Service/RuleImport/RiftboundRulebookParserTest.php` | 91 | #### 900. Glossary |
 
 ## Ce que la grammaire ne sait pas classer
 
@@ -1621,9 +1623,9 @@ Un nombre de trois chiffres qui **tombe dans la plage du règlement** mais qu'au
 | 422 | 107 | `.agent/ai.md` — refusé en `422` à la création. **Ce qui débloquerait le changement est un chemin par lequel… |
 | 136 | 105 | `.agent/mesures.md` — <a id="une-seule-ecoute"></a>**`#une-seule-ecoute`** (—) →… |
 | 117 | 96 | `.agent/database.md` — 117 — et `canBeginPlay()` répondrait non pour toujours. |
+| 101 | 80 | `CLAUDE.md` — make test-suites-check # chaque test dans exactement une suite (2 091 = 1274+217+499+101) |
 | 363 | 76 | `.agent/moteur.md` — \| le **texte de la carte qui entre**, ou une **passive amie** \| 359.2.c remplacée, 363… |
-| 101 | 68 | `CLAUDE.md` — make test-suites-check # chaque test dans exactement une suite (2 091 = 1274+217+499+101) |
-| 100 | 66 | `docs/CLAUDE_CODE_HANDOFF.md` — 100+) ressort comme "différent", noyant les vrais changements sémantiques. Si… |
+| 100 | 75 | `docs/CLAUDE_CODE_HANDOFF.md` — 100+) ressort comme "différent", noyant les vrais changements sémantiques. Si… |
 | 444 | 63 | `.agent/moteur.md` — \| `pay` \| 444 \| un item Pending que le pool ne couvre pas ; le coût de base d'une… |
 | 103 | 55 | `.agent/mesures.md` — <a id="cible-declenchee-remesure"></a>**`#cible-declenchee-remesure`** (2026-08-27) →… |
 | 116 | 51 | `.agent/mesures.md` — <a id="accelerate-remesure"></a>**`#accelerate-remesure`** (2026-08-27) →… |
@@ -1632,17 +1634,17 @@ Un nombre de trois chiffres qui **tombe dans la plage du règlement** mais qu'au
 | 409 | 42 | `.agent/routing.md` — qu'on met au point. `seq` périmé → `409`, cible inexistante → `404 NO_SNAPSHOT` (le… |
 | 427 | 40 | `.agent/mesures.md` — <a id="pourquoi-le-score-fait-pire"></a>**`#pourquoi-le-score-fait-pire`** (—) →… |
 | 123 | 40 | `.agent/mesures.md` — <a id="deflect-remesure"></a>**`#deflect-remesure`** (2026-08-29) →… |
+| 102 | 39 | `docs/CARDAST.md` — « here » **postnominal** (102 artefacts), et que le moteur lit depuis la task-40 tranche… |
 | 429 | 39 | `docs/tasks/task-105-le-determinant-dune-cible-dans-chainlink.md` — son suivi existe précisément pour… |
 | 353 | 38 | `.agent/routing.md` — `add:recycle:` et leurs annulations (164.2), `play:{instance}[:{location}][:{coût… |
-| 102 | 38 | `docs/CARDAST.md` — « here » **postnominal** (102 artefacts), et que le moteur lit depuis la task-40 tranche… |
 | 710 | 37 | `docs/tasks/task-19-plateau-v2-le-js-ne-decide-rien.md` — **Compteurs** : suite `engine` **701 → 710** tests… |
 | 110 | 36 | `.agent/mesures.md` — <a id="empowered-ability-remesure"></a>**`#empowered-ability-remesure`** (2026-08-27) →… |
 | 205 | 35 | `docs/CLAUDE_CODE_HANDOFF.md` — de 205 artefacts non-`ven`, sans aucun changement sémantique. Toute future… |
+| 201 | 34 | `.agent/routing.md` — un `201` rendrait un état qui n'est ni celui du montage ni celui de la partie ; |
 | 200 | 34 | `docs/CLAUDE_CODE_HANDOFF.md` — 200 fichiers / 250 diagnostics identique des deux côtés — zéro régression,… |
 | 709 | 34 | `docs/adr/0032-schema-1-19-lastobservedmight.md` — **Might qu'un Cleanup a CONSTATÉE** sur cet objet (709,… |
 | 195 | 33 | `docs/adr/0007-la-472-n-est-pas-la-seule-fin-de-partie.md` — **Décideur** : tranché par la règle — 431.3.c.1… |
 | 125 | 32 | `.agent/mesures.md` — <a id="static-ability-remesure"></a>**`#static-ability-remesure`** (2026-08-30) →… |
-| 328 | 32 | `docs/adr/0053-schema-2-158-le-instead-d-un-retarde.md` — - **`riftbound:effects:coverage` est IDENTIQUE** —… |
 
 ## Le `CLAUDE.md` racine ne doit citer aucun numéro
 
@@ -1652,17 +1654,17 @@ C'est une règle du dépôt, écrite dans ce fichier même : « *le moment où l
 
 | Ligne | Règle | Contexte |
 |---|---|---|
-| 218 | 116 | # A SESSION ALWAYS STOPS AT RULE 116, whatever its seats hold. The Mulligan is a player decision |
-| 219 | 117 | # and a session that took it for a human seat would not be that player's game, so rule 117 is a |
-| 220 | 118 | # STEP of the match, applied seat by seat on a Boardgame reread from a snapshot. Rule 118 stays |
-| 235 | 416.5 | # not do, and why no snapshot written before it would have been replayable. Rule 416.5's random |
-| 262 | 305 | # on a player, whose only legal action is rule 305. `.agent/moteur.md` names what each position |
-| 272 | 485.7 | # being averaged inside one, because 485.7 gives the seat going second an extra rune and the |
-| 354 | 440 | # dictionaries (Keyword/Effect/Event), because `[Burn 1]` is a game action (rule 440) and |
-| 502 | 340.1 | `EffectExecutor` (task-04, rule 340.1 — it resolves a Chain Item's instructions and, since |
-| 504 | 473 | 473-480 — an object's current Might, recomputed on every read from printed characteristics, |
-| 504 | 480 | 473-480 — an object's current Might, recomputed on every read from printed characteristics, |
-| 511 | 478 | dependency (478-479) and the Trait layer (477.1) have no producer and no branch — see its |
-| 511 | 479 | dependency (478-479) and the Trait layer (477.1) have no producer and no branch — see its |
-| 511 | 477.1 | dependency (478-479) and the Trait layer (477.1) have no producer and no branch — see its |
-| 512 | 477.3.b | `#snapshotting` docblock, and `.agent/moteur.md` for what each would cost. Snapshotting (477.3.b) |
+| 220 | 116 | # A SESSION ALWAYS STOPS AT RULE 116, whatever its seats hold. The Mulligan is a player decision |
+| 221 | 117 | # and a session that took it for a human seat would not be that player's game, so rule 117 is a |
+| 222 | 118 | # STEP of the match, applied seat by seat on a Boardgame reread from a snapshot. Rule 118 stays |
+| 237 | 416.5 | # not do, and why no snapshot written before it would have been replayable. Rule 416.5's random |
+| 264 | 305 | # on a player, whose only legal action is rule 305. `.agent/moteur.md` names what each position |
+| 274 | 485.7 | # being averaged inside one, because 485.7 gives the seat going second an extra rune and the |
+| 356 | 440 | # dictionaries (Keyword/Effect/Event), because `[Burn 1]` is a game action (rule 440) and |
+| 504 | 340.1 | `EffectExecutor` (task-04, rule 340.1 — it resolves a Chain Item's instructions and, since |
+| 506 | 473 | 473-480 — an object's current Might, recomputed on every read from printed characteristics, |
+| 506 | 480 | 473-480 — an object's current Might, recomputed on every read from printed characteristics, |
+| 513 | 478 | dependency (478-479) and the Trait layer (477.1) have no producer and no branch — see its |
+| 513 | 479 | dependency (478-479) and the Trait layer (477.1) have no producer and no branch — see its |
+| 513 | 477.1 | dependency (478-479) and the Trait layer (477.1) have no producer and no branch — see its |
+| 514 | 477.3.b | `#snapshotting` docblock, and `.agent/moteur.md` for what each would cost. Snapshotting (477.3.b) |

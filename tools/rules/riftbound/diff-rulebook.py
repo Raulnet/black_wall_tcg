@@ -101,7 +101,7 @@ import re
 import sys
 
 # `## 000. Titre` / `#### 101. Titre` — un titre NUMÉROTÉ, la même borne que
-# `NumberedMarkdownRulebookParser::HEADING` : le numéro est requis, ce qui garde
+# `RiftboundRulebookParser::HEADING` : le numéro est requis, ce qui garde
 # `#### Last Updated: 2026-07-16` hors de la numérotation.
 HEADING = re.compile(r'^(#{1,6})\s+(\d+)\.\s+(.+?)\s*$')
 

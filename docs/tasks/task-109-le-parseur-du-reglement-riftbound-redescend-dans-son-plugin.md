@@ -126,3 +126,170 @@ ne feint plus de lire), `grep -rn "App\\\\Plugin" src/Core/` vide.
   d'une ligne : ils consomment `ParsedRule` et « *know nothing of any of this* » — c'est le Core
   tel que l'ADR le veut ;
 - **l'outillage Python** : rangé par la 108 ; celle-ci ne touche que ses docstrings.
+
+---
+
+## Livrée — 2026-09-13, une tranche, un commit
+
+Un déplacement dans `src/` **sans une ligne de logique changée**. Les deux ⚖️ sont tranchés
+option A, et les deux options B ne sont pas écrites.
+
+**⚖️ n°1 — le parseur est descendu ET renommé.**
+`src/Core/Rule/Import/NumberedMarkdownRulebookParser.php` → `src/Plugin/Riftbound/Service/
+RuleImport/RiftboundRulebookParser.php` (`git mv`, namespace `App\Plugin\Riftbound\Service\
+RuleImport`), son test en miroir sous `tests/Plugin/Riftbound/Service/RuleImport/
+RiftboundRulebookParserTest.php` — la forme de `MagicRulebookParser` au caractère près. Le
+docblock garde ce qui reste vrai (les deux rangs de titre, le `u` et le NEL, la fenêtre de prose,
+ce qu'il ne fait pas) et perd le paragraphe « *Named after the format…* », remplacé par une phrase
+qui renvoie à l'[ADR 0064](../adr/0064-un-plugin-ne-partage-aucun-outil-avec-un-autre.md). Trois
+paragraphes citaient un document Cyberpunk qu'il ne lit plus : la **mesure** y reste (le `★` et le
+NEL, l'appendice, le glossaire numéroté), sa **provenance** est datée, et la raison de garder le
+`u` est réécrite au présent — rien ne dit que la prochaine révision de CE document n'imprimera pas
+un caractère dont le troisième octet est `0x85`.
+
+**⚖️ n°2 — `CyberpunkRulebookParser` dit qu'il n'est pas écrit.**
+`src/Plugin/CyberpunkTCG/Service/RuleImport/CyberpunkRulebookParser.php`, 0 règle et **toutes les
+lignes rapportées non classées** — « *account for every line* » pris à la lettre. Son docblock
+porte la grammaire qu'il faudrait écrire, mesurée par la task-108 sur le document (`## 01` à
+numéro rembourré, `##### 3.9`, `1.4.1 ` à espace, les renvois **par nom**), et pourquoi pas
+maintenant (« Règlement seul », décision Raulnet 2026-09-04). La commande reste **débranchée** de
+`make db` et son docblock cesse de nommer une classe d'un autre plugin.
+
+**La révision est laissée `null` DÉLIBÉRÉMENT**, alors que le document en déclare une
+(`## SEP 1, 2026`) : la lire demande de décider qu'un `##` dont le numéro n'est pas un numéro de
+chapitre est une date — un morceau exact de la grammaire qui n'est pas écrite. Un import qui
+répondrait « revision: SEP 1, 2026 » tout en n'ayant classé aucune ligne serait la demi-vérité que
+cette classe existe pour retirer.
+
+**Les blancs sont comptés, et c'est un choix**, écrit dans le docblock de `lines()` : les sauter
+demanderait **une** décision sur la forme du document, et un parseur qui n'a rien lu n'a pas
+qualité pour la prendre. Le compte publié est donc celui d'un éditeur (1 005), et non
+`preg_split` (1 006, qui inclut l'entrée vide d'un fichier finissant par un saut de ligne).
+
+**Le Core ne connaît plus aucun parseur, et un test le tient.**
+`RulebookParserInterface` garde sa table des formats avec **trois lignes vraies** — la ligne
+Cyberpunk disait « *the same — it says so in its own preamble* », faux depuis le 2026-09-03.
+`tests/Core/Rule/CoreKnowsNoPluginTest.php` pose deux questions sur les fichiers de `src/Core/` :
+aucune classe n'implémente `RulebookParserInterface`, et aucun fichier n'importe `App\Plugin\`.
+
+**`RulebookVersionTest` ne construit plus aucun parseur** : un **stub anonyme** rend une révision
+déclarée et deux règles fixes, parce que ce qu'il éprouve est une décision de `RulebookImporter` —
+qui a le droit d'écrire `game.rules_version` — et jamais une grammaire. Ses deux constantes
+cessent d'être des documents inline pour devenir les deux révisions (`2026-07-16`, `30/03/2026`),
+et la troisième réponse, `null`, reste une réponse.
+
+**`phpunit.dist.xml`** : la suite `core` gagne `tests/Plugin/Riftbound/Service/RuleImport` à côté
+de `tests/Plugin/Magic` — le règlement est un domaine `core` quel que soit le plugin qui porte sa
+grammaire, et les autres sous-dossiers de `tests/Plugin/Riftbound/Service/` sont répartis un par
+un, donc ce `directory` n'en recoupe aucun.
+
+### Deux écarts au cadrage, nommés
+
+**1. Le garde ne peut pas être absolu : il porte UNE exception, et elle est structurelle.**
+`src/Core/Card/Entity/Card.php` importe `App\Plugin\Riftbound\Entity\CardRiftbound` — la racine
+CTI doit énumérer ses enfants dans son `DiscriminatorMap`, ce que Doctrine exige et que
+`.agent/database.md` pose comme stratégie d'héritage. Elle est **listée nommément** plutôt que
+couverte par un motif (une liste d'un élément est une mesure, un motif serait une porte), et un
+troisième test la vérifie **dans les deux sens** : le jour où Doctrine cesserait de l'exiger,
+l'allowlist rougit au lieu de survivre. Un `use` de plus dans `src/Core/` échoue et se discute.
+`GameSnapshot.php` cite `App\Plugin\Riftbound\Game\Boardgame::fromArray()` dans un **docblock**,
+ce que le garde ne lit pas : une explication n'est pas une dépendance.
+
+**2. Un SECOND test du Core construisait le parseur, que le cadrage ne nommait pas.**
+`RuleReferenceExtractorTest::test_it_finds_every_citation_of_the_real_rulebook()` compte 201
+citations dans le document RÉEL, donc il lui faut la grammaire de ce document. Un stub ne peut pas
+répondre. Il garde donc le parseur du plugin, avec la raison écrite sur la méthode : c'est le seul
+endroit où un test du Core nomme un parseur de plugin, et le recensement est le motif. Ce que le
+garde interdit porte sur `src/Core/`, jamais sur `tests/Core/`.
+
+### Deux réparations hors périmètre, faites parce que c'est le même geste
+
+- **un chemin périmé** trouvé par la 108 : `RiftboundLongFormKeywordsCommand.php:124` citait
+  `tools/rules/index_rulebook.py`, déplacé et renommé — c'est `tools/rules/riftbound/
+  index-rulebook.py` ;
+- **un `dirname` d'un cran trop court.** Le test déplacé lit le document par
+  `dirname(__DIR__, N)` : deux niveaux de plus, donc `4` est devenu `5`. Le symptôme est ce qui
+  vaut d'être gardé — `file_get_contents` rendait `''`, donc **0 partie, 0 section, 0 règle**, un
+  échec qui se lit « le document a changé » là où il dit « personne n'a lu ». `read()` pose
+  désormais l'assertion qui nomme le vrai défaut.
+
+## Mesures
+
+**Rejouées dans le worktree, avant la première modification et après la dernière.**
+
+| Mesure | Avant | Après |
+|---|---|---|
+| `make test` | **3 026** tests, 56 573 assertions, 3 notices | **3 029** tests, 56 586 assertions, 3 notices |
+| `make test-suites-check` | 2122 + 273 + 500 + **131** = 3 026 = total | 2122 + 273 + 500 + **134** = 3 029 = total |
+| `make stan` | propre | propre |
+| `make cs` | propre | propre |
+| `riftbound:rules:import --dry-run` | 2 381 règles, 201 renvois, `2026-07-16` | **identique** |
+| `cyberpunk:rules:import --dry-run` | 0 règle, « 642 lines skipped as prose » | **0 règle, 1 005 lignes non classées**, révision non déclarée |
+| `grep -rn 'App\Plugin' src/Core/` (les `use`) | 1 — `Card.php`, CTI | 1 — `Card.php`, CTI |
+
+**Le compte de tests monte de 3, et le cadrage demandait « le même compte ».** Ce sont les trois
+méthodes du garde que le point 3 du cadrage demande d'écrire : aucun test n'a disparu, aucun
+n'a été déplacé hors d'une suite, et la somme des quatre suites égale le total dans les deux
+relevés — c'est ce que « le même compte » mesurait réellement.
+
+**Le déplacement lui-même n'a bougé AUCUN chiffre du parseur** : le recensement contre le document
+réel (4 parties, 45 sections, 2 332 règles, 0 ligne non reconnue, révision `2026-07-16`) est le
+même test, sur le même document, avec la même classe sous un autre nom.
+
+**Ce que la ligne Cyberpunk mesure vraiment, et pourquoi le chiffre monte** : « 642 lines skipped
+as prose » était la réponse d'un parseur qui a **regardé** un document qu'il ne sait pas lire, et
+rangé 642 lignes dans la catégorie « ce qu'un règlement écrit légitimement hors de sa numérotation ».
+Personne n'avait regardé. 1 005 lignes non classées est la même information sans la prétention, et
+c'est la seule chose que ce fichier de trente lignes ajoute au dépôt.
+
+**Le recensement des citations a bougé, et une ligne mérite d'être lue** :
+`docs/rules-citations.md` est régénéré et commité avec la tranche (`make rules-index
+GAME=riftbound`). Le compte « citations vers un numéro **inexistant** » monte de 1 — c'est
+`1.4.1`, un numéro de règle **CYBERPUNK** cité dans le docblock du parseur Cyberpunk pour montrer
+la forme de son document. Le recenseur lit le dépôt contre le règlement **de Riftbound** et ne
+peut pas savoir qu'un numéro appartient à un autre jeu ; c'est la limite déjà nommée par la
+task-47 (« *nommer un numéro périmé pour le décrire EST une citation de ce numéro* »), rencontrée
+ici sur un autre axe — un numéro d'un autre jeu. Rien à corriger : le docblock dit vrai, le
+compteur aussi.
+
+### Commandes à rejouer
+
+```bash
+# dans le conteneur
+make test                       # 3 029 tests, 56 586 assertions
+make test-suites-check          # 2122 + 273 + 500 + 134 = 3 029
+make stan && make cs
+php bin/console riftbound:rules:import --dry-run    # 2 381 / 201 / 2026-07-16
+php bin/console cyberpunk:rules:import --dry-run    # 0 règle, 1 005 lignes non classées
+
+# sur l'hôte
+make rules-check                                    # les trois blocs verts
+grep -rnE '^use App\\Plugin\\' src/Core/            # seul Card.php (DiscriminatorMap CTI)
+```
+
+## Journal des .agent
+
+**Aucun fichier `.agent/` n'a bougé** — et c'est une conséquence de ce que la tranche est.
+`.agent/database.md` dit « *le parsing du document d'un jeu donné reste dans son plugin* » depuis
+le premier jour ; ce qui était faux était le code, pas la doctrine. La phrase entre parenthèses de
+ce même paragraphe (« *`Core/Rule/Import/`, un parseur par **format** de document — deux formats
+pour trois jeux* ») décrit le Core d'avant et n'a **pas** été réécrite ici : c'est le rangement
+d'un fichier importé, donc un geste éditorial à part, et l'[ADR 0064](../adr/0064-un-plugin-ne-partage-aucun-outil-avec-un-autre.md)
+porte déjà la décision qui la périme.
+
+Deux `CLAUDE.md` ont bougé, tous deux au présent :
+
+- **`src/Plugin/Riftbound/CLAUDE.md`** — le paragraphe « *L'import du règlement n'est pas là, et
+  c'est volontaire* » est **remplacé** (jamais barré, `.agent/conventions.md`) par ce qui est vrai
+  aujourd'hui : le parseur est ici, le contrat est au Core, la commande injecte par son nom, et
+  l'ancien état vit dans l'ADR. La table de `Service/` gagne sa ligne `Service/RuleImport/` ;
+- **`CLAUDE.md` racine** — « *Its contracts are `DeckAnalyseInterface`,
+  `JsonSchemaValidatorInterface` and the stateless `Hypergeometric`* » devient une phrase qui dit
+  ce que le Core **tient** (des contrats, dont `RulebookParserInterface`) et ce qu'il ne tient
+  **jamais** : une implémentation qu'un second jeu réemploierait. Elle ne prétend pas à
+  l'exhaustivité — elle ne le pouvait déjà pas, `DeckChainsInterface` et `MechanicsBacklogInterface`
+  étant documentés dans `.agent/plugin.md`.
+
+Neuf docstrings de `tools/rules/riftbound/*.py` et `tools/rules/cyberpunk/README.md` nomment
+désormais `RiftboundRulebookParser` : ils citent le jumeau PHP de leur grammaire, et ce jumeau a
+changé de nom. `docs/tasks/` et `docs/adr/` ne bougent pas — c'est de l'historique.

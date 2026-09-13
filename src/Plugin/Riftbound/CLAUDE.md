@@ -15,17 +15,21 @@ suit le chemin (`App\Plugin\Riftbound\Service\{Domaine}`) :
 | `Service/CardImport/` | Import du corpus de cartes et miroir des images (`riftbound:game:create`) |
 | `Service/DeckImport/` | Lecture des listes de decks `Resources/Decks/*.txt` et résolution en `Deck`/`DeckCard` (`riftbound:decks:import`) |
 | `Service/DeckAnalyse/` | KPI hypergéométriques, borne d'usage et lecture des artefacts CardAst (`document/deck-analyse/`) |
+| `Service/RuleImport/` | `RiftboundRulebookParser` — la grammaire du règlement de CE jeu (`riftbound:rules:import`) |
 
 Un nouveau service va dans le domaine qu'il sert, pas à la racine de `Service/`. Les tests
 miroitent ce découpage sous `tests/Plugin/Riftbound/Service/{Domaine}/`.
 
-**L'import du règlement n'est pas là**, et c'est volontaire : il vit dans
-`src/Core/Rule/Import/`. Le document Riftbound n'est pas écrit dans un format Riftbound —
-le règlement Cyberpunk déclare dans son propre préambule reprendre celui-ci, donc le
-parseur porte le nom du **format** (`NumberedMarkdownRulebookParser`) et sert les deux jeux.
-Le laisser ici aurait obligé le plugin Cyberpunk à importer une classe d'un autre plugin,
-la seule dépendance que `.agent/plugin.md` interdit. Ne subsiste côté Riftbound que
-`Command/RiftboundImportRulesCommand` : quatre déclarations sur son propre document.
+**Le parseur du règlement est ICI, le CONTRAT est au Core** : `Service/RuleImport/
+RiftboundRulebookParser` lit `document/RiftboundCoreRules_en_EN.md` et n'est le parseur
+d'aucun autre jeu, la forme que `MagicRulebookParser` avait déjà dans son plugin. Le Core
+garde `RulebookParserInterface`, `RulebookImporter` et `AbstractImportRulesCommand`, qui ne
+nomment aucun jeu ; `Command/RiftboundImportRulesCommand` reste quatre déclarations sur son
+propre document, et injecte le parseur par son nom. Il a vécu dans `src/Core/Rule/Import/`
+sous un nom de format jusqu'au 2026-09-13, pour qu'un second jeu le réemploie — la dépendance
+que l'[ADR 0064](../../../docs/adr/0064-un-plugin-ne-partage-aucun-outil-avec-un-autre.md)
+écarte : un plugin ne partage aucun outil avec un autre, seul le Core partage, par ses
+interfaces.
 
 `Kpi/` est à part et volontairement hors de `Service/` : ce ne sont pas les services d'un
 domaine métier mais les **familles de calcul** de l'analyse de deck, découpées par la

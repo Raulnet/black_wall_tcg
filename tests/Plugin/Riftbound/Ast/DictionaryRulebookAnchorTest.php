@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Tests\Plugin\Riftbound\Ast;
 
 use App\Core\Rule\Entity\RuleKind;
-use App\Core\Rule\Import\NumberedMarkdownRulebookParser;
+use App\Plugin\Riftbound\Service\RuleImport\RiftboundRulebookParser;
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -126,7 +126,7 @@ final class DictionaryRulebookAnchorTest extends TestCase
         $contents = file_get_contents(self::RULEBOOK);
         self::assertIsString($contents, 'Le règlement suivi est illisible.');
 
-        foreach ((new NumberedMarkdownRulebookParser())->parse($contents)->rules as $rule) {
+        foreach ((new RiftboundRulebookParser())->parse($contents)->rules as $rule) {
             self::$numbers[$rule->ruleIndex] = true;
 
             $name = $rule->kind === RuleKind::Rule

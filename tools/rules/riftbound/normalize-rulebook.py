@@ -2,7 +2,7 @@
 """Rejoint les lignes qu'une conversion PDF -> markdown a coupées au milieu d'une règle.
 
 Un règlement de ce projet se lit **par numéro** : `grep -nE "^431\\.2"` doit ramener la règle
-entière, et `NumberedMarkdownRulebookParser` (src/Core/Rule/Import/) est strictement
+entière, et `RiftboundRulebookParser` (src/Plugin/Riftbound/Service/RuleImport/) est strictement
 ligne-à-ligne — une règle coupée en trois y devient une règle tronquée plus deux lignes non
 reconnues. La convention du dépôt est donc **une règle = une ligne**, telle que
 `RiftboundCoreRules_en_EN.md` la respecte à 98 %.

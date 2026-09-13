@@ -2,9 +2,12 @@
 
 declare(strict_types=1);
 
-namespace App\Core\Rule\Import;
+namespace App\Plugin\Riftbound\Service\RuleImport;
 
 use App\Core\Rule\Entity\RuleKind;
+use App\Core\Rule\Import\ParsedRule;
+use App\Core\Rule\Import\RulebookParseResult;
+use App\Core\Rule\Import\RulebookParserInterface;
 
 /**
  * Reads a rulebook written as **numbered markdown**: numbered headings for the structure,
@@ -17,12 +20,14 @@ use App\Core\Rule\Entity\RuleKind;
  * 103.2.b. Your **Main Deck** can…       a rule, at any depth from 1 to 5
  * ```
  *
- * Named after the **format** and not after a game, because two of this repository's three
- * rulebooks are written in it: the Riftbound Core Rules, and the Cyberpunk TCG Core Rules,
- * whose own preamble states it is "structured in the format used by the *Riftbound* Core
- * Rules". Leaving it in the Riftbound plugin would have forced the Cyberpunk plugin to
- * import a class from another game's plugin — the one dependency `.agent/plugin.md` rules
- * out. Magic's comprehensive rules are a different format and have their own parser.
+ * **Named after the GAME and not after the format** — the form `MagicRulebookParser` already
+ * had, in its own plugin, with the Core holding only `RulebookParserInterface`. It stood in
+ * `src/Core/Rule/Import/` until 2026-09-13 under a format name, so that a second game could
+ * reuse it; that is the dependency ADR 0064 rules out — a plugin shares no tool with another,
+ * only the Core's contracts. A name that promises a format is what invites the reuse, so the
+ * name moved with the file. Magic's comprehensive rules are a different format and have their
+ * own parser; Cyberpunk's official Comprehensive Rules are a third, whose parser is not
+ * written yet (`CyberpunkRulebookParser`, in ITS plugin).
  *
  * **Sections come at two heading levels, `###` and `####`, with no difference in meaning.**
  * `301. The Turn` is `####`, `193. Winning` is `###`, and both hold rules. Keying the
@@ -32,16 +37,17 @@ use App\Core\Rule\Entity\RuleKind;
  *
  * **Every pattern here carries the `u` modifier, including the line split, and that is not
  * housekeeping.** Without it, PCRE's `\R` matches the single byte `0x85` (NEL) — which is
- * the *third byte* of `★` U+2605, `e2 98 85`. The Cyberpunk rules print `★` for Street Cred,
- * so a byte-mode split cut those lines in half mid-character: the parser reported no error,
- * the rules looked merely truncated, and Postgres rejected the insert with
- * "invalid byte sequence for encoding UTF8" from three layers away. Riftbound's document has
- * no `★`, which is why the bug stayed invisible until a second game was imported.
+ * the *third byte* of `★` U+2605, `e2 98 85`. A byte-mode split therefore cut any line
+ * carrying that character in half mid-character: the parser reported no error, the rules
+ * looked merely truncated, and Postgres rejected the insert with "invalid byte sequence for
+ * encoding UTF8" from three layers away. Riftbound's own document has no `★` — the bug was
+ * paid for on a document this parser no longer reads (task-46), which is exactly why the
+ * modifier stays: nothing says the next revision of THIS document will not print one.
  *
  * What it deliberately does not do: interpret the text. Emphasis, examples and
  * cross-references are left exactly as written — see `GameRuleText`.
  */
-final class NumberedMarkdownRulebookParser implements RulebookParserInterface
+final class RiftboundRulebookParser implements RulebookParserInterface
 {
     /**
      * `## 000. Title` / `### 193. Title` / `#### 101. Title` — a numbered heading.
@@ -65,10 +71,10 @@ final class NumberedMarkdownRulebookParser implements RulebookParserInterface
      * `#### Last Updated: 2026-07-16` — the revision the document claims to be.
      *
      * Neither the heading rank nor the wording is assumed, and both cost a measurement: the
-     * Riftbound document writes `####`, its French translation writes `###`, and Cyberpunk's
-     * French edition writes `Dernière mise à jour :` with a space before the colon. Pinning the
-     * rank or the English label would have read the version of one document out of four and
-     * returned `null` for the others — silently, since `null` is a legal answer here.
+     * Riftbound document writes `####`, its French translation writes `###`, and a French
+     * edition at this format wrote `Dernière mise à jour :` with a space before the colon.
+     * Pinning the rank or the English label would have read the version of one document out of
+     * four and returned `null` for the others — silently, since `null` is a legal answer here.
      *
      * The date itself is captured as written; see `RulebookParseResult::$version`.
      */
@@ -78,10 +84,12 @@ final class NumberedMarkdownRulebookParser implements RulebookParserInterface
      * **A heading opens a prose window that the first numbered line under it closes.**
      *
      * That single rule covers everything a rulebook legitimately writes outside its
-     * numbering, without hard-coding a word: the preamble before the first heading, the
-     * `## Appendix A` commentary of the Cyberpunk rules (87 lines), and its `## 900. Glossary`
-     * — a *numbered* heading holding 35 unnumbered term definitions, which no rule about
-     * unnumbered headings would have caught.
+     * numbering, without hard-coding a word: the preamble before the first heading, an
+     * `## Appendix A` commentary, and a `## 900. Glossary` — a *numbered* heading holding
+     * unnumbered term definitions, which no rule about unnumbered headings would have caught.
+     * The last two were measured on a document this parser no longer reads (task-46, the
+     * unofficial Cyberpunk restatement written in this format); the rule they bought is what
+     * keeps a future Riftbound appendix from being reported as an anomaly.
      *
      * What it deliberately still reports is prose appearing **between** two rules, because
      * that is not how documents are written and is the signature of a layout that changed.

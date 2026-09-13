@@ -111,7 +111,15 @@
             <directory>tests/Core/Rule</directory>
             <directory>tests/Core/Mechanics</directory>
             <directory>tests/Twig</directory>
+            <!--
+                Les deux parseurs de règlement vivent dans le plugin de leur jeu depuis l'ADR
+                0064, et ils restent du domaine `core` : ce qu'ils éprouvent est le règlement,
+                dont le contrat et l'importeur sont au Core. Le reste de `tests/Plugin/Riftbound/
+                Service/` est réparti entre `engine`, `cardast` et `deck` par sous-répertoire,
+                donc ce `directory` n'en recoupe aucun.
+            -->
             <directory>tests/Plugin/Magic</directory>
+            <directory>tests/Plugin/Riftbound/Service/RuleImport</directory>
             <directory prefix="CardCatalog">tests/Api</directory>
             <directory prefix="Rulebook">tests/Api</directory>
             <directory prefix="CardList">tests/Controller</directory>

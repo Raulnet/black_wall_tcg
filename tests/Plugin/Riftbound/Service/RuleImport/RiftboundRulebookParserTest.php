@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-namespace App\Tests\Core\Rule\Import;
+namespace App\Tests\Plugin\Riftbound\Service\RuleImport;
 
 use App\Core\Rule\Entity\RuleKind;
-use App\Core\Rule\Import\NumberedMarkdownRulebookParser;
 use App\Core\Rule\Import\ParsedRule;
+use App\Plugin\Riftbound\Service\RuleImport\RiftboundRulebookParser;
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -20,23 +20,22 @@ use PHPUnit\Framework\TestCase;
  * changes a heading level or a numbering habit fails here — where a hand-written fixture
  * could not, since by construction it only contains the forms we already knew about.
  *
- * One real document: the Riftbound Core Rules. Until 2026-09-03 the Cyberpunk TCG Core Rules
- * were the second — an unofficial restatement written in this same format on purpose — and
- * this test pinned its census and its French alignment. That document was replaced by the
- * official Comprehensive Rules (`Official Site _ Cyberpunk TCG_EN_2026.md`), which is
- * DOCUMENTATION ONLY: the plugin implements no rule (`.agent/plugin.md`, « Règlement seul »),
- * so nothing here reads it any more (decision Raulnet, 2026-09-04). A parser that serves a
- * format is still tested on the one document that format has.
+ * **One document, and it is the one this parser's game owns.** Until 2026-09-03 the Cyberpunk
+ * TCG Core Rules were a second — an unofficial restatement written in this same format on
+ * purpose — and this test pinned its census and its French alignment. That document was
+ * replaced by the official Comprehensive Rules, in a format of their own, and the parser came
+ * down into the Riftbound plugin with it (ADR 0064, task-109): it is named after the game now,
+ * so having exactly one document to be tested against is the shape rather than an attrition.
  */
-final class NumberedMarkdownRulebookParserTest extends TestCase
+final class RiftboundRulebookParserTest extends TestCase
 {
     private const DOCUMENT = '/src/Plugin/Riftbound/document/RiftboundCoreRules_en_EN.md';
 
-    private NumberedMarkdownRulebookParser $parser;
+    private RiftboundRulebookParser $parser;
 
     protected function setUp(): void
     {
-        $this->parser = new NumberedMarkdownRulebookParser();
+        $this->parser = new RiftboundRulebookParser();
     }
 
     public function test_it_accounts_for_every_line_of_the_real_rulebook(): void
@@ -318,7 +317,15 @@ final class NumberedMarkdownRulebookParserTest extends TestCase
 
     private function read(string $path): string
     {
-        return (string) file_get_contents(\dirname(__DIR__, 4) . $path);
+        $contents = file_get_contents(\dirname(__DIR__, 5) . $path);
+
+        // Le recensement porte sur un document RÉEL : un chemin faux rendrait `''`, donc zéro
+        // partie, zéro section et zéro règle — un échec qui se lit « le document a changé » là
+        // où il dit « personne n'a lu ». Le déplacement de cette classe l'a fait une fois
+        // (task-109, un `dirname` d'un cran trop court).
+        self::assertIsString($contents, sprintf('document introuvable : %s', $path));
+
+        return $contents;
     }
 
     /**

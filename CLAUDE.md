@@ -44,9 +44,11 @@ Riftbound is the only plugin with real code. Two others exist as **rulebooks onl
 import command, nothing else: no card entity, no corpus, none of the four plugin interfaces.
 That is enough to give them a `game` row and a navigable rulebook, and it is deliberately the
 first thing a new game ships (`.agent/plugin.md`). The "Core"
-(`src/Core`) is intentionally minimal/generic — game logic must never leak into it. Its
-contracts are `DeckAnalyseInterface`, `JsonSchemaValidatorInterface` and the stateless
-`Hypergeometric`.
+(`src/Core`) is intentionally minimal/generic — game logic must never leak into it. It holds
+contracts (`DeckAnalyseInterface`, `JsonSchemaValidatorInterface`, `RulebookParserInterface`)
+and the stateless `Hypergeometric`, never an implementation a second game would reuse — a
+plugin shares no tool with another
+([ADR 0064](docs/adr/0064-un-plugin-ne-partage-aucun-outil-avec-un-autre.md)).
 
 **There is no LLM anywhere in the running code** (removed 2026-08-02). `OpenAiClient`,
 `LlmClientInterface`, `CardAstGenerator` and `CardAstConsistencyChecker` were the remains of

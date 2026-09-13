@@ -27,7 +27,7 @@ Aucun outil du dépôt ne savait lire ce document, et c'est une question de **gr
 | `split-rulebook.py` | **0 section** | il importe la même grammaire de titres |
 | `diff-rulebook.py` | — | même motif, même point requis |
 | `normalize-rulebook.py` | — | « une règle = une ligne » n'est pas la forme de ce document : ses `EXAMPLE:` tiennent sur trois lignes, entre deux règles |
-| `NumberedMarkdownRulebookParser` (PHP) | 0 règle | c'est le motif du débranchement de `cyberpunk:rules:import` (décision Raulnet, 2026-09-04) — **inchangé** |
+| `RiftboundRulebookParser` (PHP) | 0 règle | c'est le motif du débranchement de `cyberpunk:rules:import` (décision Raulnet, 2026-09-04) — **inchangé** |
 
 Que ces cinq lignes soient rouges n'est pas un manque à combler : c'est la frontière entre deux
 plugins, lue du bon côté.

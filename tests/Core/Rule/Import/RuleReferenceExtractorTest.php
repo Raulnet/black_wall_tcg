@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace App\Tests\Core\Rule\Import;
 
-use App\Core\Rule\Import\NumberedMarkdownRulebookParser;
 use App\Core\Rule\Import\RuleReferenceExtractor;
+use App\Plugin\Riftbound\Service\RuleImport\RiftboundRulebookParser;
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -88,11 +88,18 @@ final class RuleReferenceExtractorTest extends TestCase
     /**
      * The census: 201 citations in the real document. A revision that changes how the
      * rulebook cites itself has to fail here rather than in a page nobody scrolls to.
+     *
+     * **This is the one place a Core test names a plugin parser, and the census is the reason**
+     * — turning a real rulebook into rules is a game's grammar, so the only way to count what a
+     * real document cites is to read it with the parser its game owns. Its neighbour
+     * `RulebookVersionTest` proves a DECISION of the importer on inline fixtures and uses a stub
+     * instead (ADR 0064, task-109). Nothing in `src/Core/` imports a plugin either way, which is
+     * what `CoreKnowsNoPluginTest` holds.
      */
     public function test_it_finds_every_citation_of_the_real_rulebook(): void
     {
         $document = (string) file_get_contents(\dirname(__DIR__, 4) . self::DOCUMENT);
-        $parsed = (new NumberedMarkdownRulebookParser())->parse($document);
+        $parsed = (new RiftboundRulebookParser())->parse($document);
 
         $total = 0;
         foreach ($parsed->rules as $entry) {

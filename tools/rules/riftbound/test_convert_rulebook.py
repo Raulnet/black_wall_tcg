@@ -44,7 +44,7 @@ def read(path: str) -> str:
 def numbers(text: str) -> list[str]:
     """Les numéros que le règlement porte en tête de ligne, après normalisation.
 
-    C'est la lecture de `NumberedMarkdownRulebookParser` et de `diff-rulebook.py` : ce qui n'est
+    C'est la lecture de `RiftboundRulebookParser` et de `diff-rulebook.py` : ce qui n'est
     pas en tête de ligne n'est pas une règle, et ce qui y est en est une.
     """
     found = []

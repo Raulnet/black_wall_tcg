@@ -121,7 +121,7 @@ final class RiftboundLongFormKeywordsCommand extends Command
      * `**` comme un titre. Avec un motif paresseux, cette ligne rend le « nom »
      * `Adding** is a **Limited Action.` — mesuré : **77 fausses têtes** dans la liste des
      * actions au premier passage. Refuser l'astérisque dans le nom est le même choix que
-     * `tools/rules/index_rulebook.py`, qui l'a payé une fois.
+     * `tools/rules/riftbound/index-rulebook.py`, qui l'a payé une fois.
      *
      * **Le numéro est un ENTIER nu** : une définition est une règle de tête, jamais une
      * sous-règle. `440.` définit `Burn`, `440.2.` décrit sa forme.

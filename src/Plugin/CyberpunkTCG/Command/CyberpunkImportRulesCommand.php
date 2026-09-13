@@ -5,9 +5,9 @@ declare(strict_types=1);
 namespace App\Plugin\CyberpunkTCG\Command;
 
 use App\Core\Rule\Import\AbstractImportRulesCommand;
-use App\Core\Rule\Import\NumberedMarkdownRulebookParser;
 use App\Core\Rule\Import\RulebookImporter;
 use App\Core\Rule\Import\RulebookParserInterface;
+use App\Plugin\CyberpunkTCG\Service\RuleImport\CyberpunkRulebookParser;
 use App\Repository\GameRepository;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Component\Console\Attribute\AsCommand;
@@ -18,21 +18,25 @@ use Symfony\Component\Console\Attribute\AsCommand;
  *
  * Until 2026-09-03 this loaded `document/CyberpunkTCG_CoreRules_EN.md` (8 parts, 51 sections,
  * 501 rules) and its French twin — an unofficial restatement of the Gameplay Guide, written in
- * the Riftbound Core Rules format on purpose, so that the numbered-markdown parser of
- * `Core/Rule/Import/` read it with no parser of its own. Both documents were replaced by the
- * official Comprehensive Rules (`RULE_Cyberpunk_TCG_EN_2026.md`, revision
- * "SEP 1, 2026", English only), whose numbering is a different format: `1.4.1` and
- * `## 01 GAME OVERVIEW`, no `####` section headings, no `Last Updated:` line.
+ * the Riftbound Core Rules format on purpose, so that Riftbound's parser read it with no parser
+ * of its own. Both documents were replaced by the official Comprehensive Rules
+ * (`RULE_Cyberpunk_TCG_EN_2026.md`, revision "SEP 1, 2026", English only), whose numbering is a
+ * different format: `1.4.1` and `## 01 GAME OVERVIEW`, no `####` section headings, no
+ * `Last Updated:` line.
  *
- * **Measured, `--dry-run`: 0 rules created, 560 removed, 642 lines skipped as prose.** Running
- * this against a database that still holds the old rules would empty them and print `[OK]`.
- * That is why `make rules-import-all` no longer calls it and why the plugin's status is
+ * **Measured, `--dry-run`: 0 rules, and all 1 005 lines of the document unclassified.**
+ * Running this against a database that still holds the old rules would empty them and print
+ * `[OK]`. That is why `make rules-import-all` no longer calls it and why the plugin's status is
  * « Règlement seul » in `.agent/plugin.md`: documentation, no rule implemented (decision
- * Raulnet, 2026-09-04). What would wire it back is a parser for the official format — written
- * for THIS plugin, under `src/Plugin/CyberpunkTCG/`, and importing nothing from another's
- * (ADR 0064: a plugin shares no tool with another, only the Core's contracts). The document is
- * searchable meanwhile: `document/RULES_INDEX.md`, `document/sections/` and the plugin's own
- * `CLAUDE.md`, all derived by `tools/rules/cyberpunk/` (task-108).
+ * Raulnet, 2026-09-04).
+ *
+ * **The parser it injects is its own and is not written** — `CyberpunkRulebookParser` says so
+ * by accounting for every line as unclassified, and its docblock carries the grammar that would
+ * have to be written. Until 2026-09-13 this command injected Riftbound's parser, which is the
+ * dependency ADR 0064 rules out: a plugin shares no tool with another, only the Core's
+ * contracts. The document is searchable meanwhile: `document/RULES_INDEX.md`,
+ * `document/sections/` and the plugin's own `CLAUDE.md`, all derived by `tools/rules/cyberpunk/`
+ * (task-108).
  */
 #[AsCommand(
     name: 'cyberpunk:rules:import',
@@ -45,7 +49,7 @@ final class CyberpunkImportRulesCommand extends AbstractImportRulesCommand
         EntityManagerInterface $entityManager,
         GameRepository $gameRepository,
         RulebookImporter $importer,
-        private readonly NumberedMarkdownRulebookParser $parser,
+        private readonly CyberpunkRulebookParser $parser,
     ) {
         parent::__construct($projectDir, $entityManager, $gameRepository, $importer);
     }

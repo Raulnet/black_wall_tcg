@@ -5,8 +5,11 @@ declare(strict_types=1);
 namespace App\Tests\Core\Rule\Import;
 
 use App\Core\Game\Entity\Game;
-use App\Core\Rule\Import\NumberedMarkdownRulebookParser;
+use App\Core\Rule\Entity\RuleKind;
+use App\Core\Rule\Import\ParsedRule;
 use App\Core\Rule\Import\RulebookImporter;
+use App\Core\Rule\Import\RulebookParseResult;
+use App\Core\Rule\Import\RulebookParserInterface;
 use App\Core\Rule\Import\RuleReferenceExtractor;
 use App\Repository\GameRuleRepository;
 use Doctrine\ORM\EntityManagerInterface;
@@ -25,14 +28,19 @@ use PHPUnit\Framework\TestCase;
  * Aucune base ici : l'`EntityManager` et le dépôt sont doublés, parce que ce qui est éprouvé est
  * une DÉCISION de l'importeur et pas une écriture SQL. La route qui la sert, elle, est éprouvée
  * de bout en bout (`RulebookControllerTest`).
+ *
+ * **Aucun parseur non plus, et c'est la même raison poussée d'un cran** (task-109) : ce test
+ * appartient au Core, et depuis l'ADR 0064 tout parseur vit dans le plugin de son jeu — en
+ * construire un ferait dépendre une épreuve du Core d'une grammaire de jeu, pour une question
+ * qui ne porte pas dessus. Le double rend donc une révision **déclarée** et deux règles fixes :
+ * ce que l'importeur fait d'une révision ne dépend pas de la façon dont un document l'écrit, et
+ * cette façon-là est éprouvée chez le parseur qui la lit (`RiftboundRulebookParserTest`).
  */
 final class RulebookVersionTest extends TestCase
 {
-    private const REFERENCE = "# Rulebook\n\n#### Last Updated: 2026-07-16\n\n"
-        . "## 100. Concepts\n\n100.1. A rule.\n100.2. Another rule.\n";
+    private const REFERENCE = '2026-07-16';
 
-    private const TRANSLATION = "# Règlement\n\n### Dernière mise à jour: 30/03/2026\n\n"
-        . "## 100. Concepts\n\n100.1. Une règle.\n100.2. Une autre règle.\n";
+    private const TRANSLATION = '30/03/2026';
 
     public function test_a_game_declares_no_rules_version_until_an_import_gives_it_one(): void
     {
@@ -44,8 +52,8 @@ final class RulebookVersionTest extends TestCase
         $game = $this->game();
 
         $report = $this->importer()->import(
-            new NumberedMarkdownRulebookParser(),
-            self::REFERENCE,
+            $this->parser(self::REFERENCE),
+            'a document',
             $game,
             'en_EN',
             true,
@@ -67,8 +75,8 @@ final class RulebookVersionTest extends TestCase
         $game = $this->game()->setRulesVersion('2026-07-16');
 
         $report = $this->importer()->import(
-            new NumberedMarkdownRulebookParser(),
-            self::TRANSLATION,
+            $this->parser(self::TRANSLATION),
+            'a document',
             $game,
             'fr_FR',
             false,
@@ -91,14 +99,55 @@ final class RulebookVersionTest extends TestCase
         $game = $this->game()->setRulesVersion('2026-07-16');
 
         $this->importer()->import(
-            new NumberedMarkdownRulebookParser(),
-            "# Rulebook\n\n## 100. Concepts\n\n100.1. A rule.\n100.2. Another rule.\n",
+            $this->parser(null),
+            'a document',
             $game,
             'en_EN',
             true,
         );
 
         self::assertNull($game->getRulesVersion());
+    }
+
+    /**
+     * Un parseur qui ne parse rien : il rend la révision qu'on lui donne et deux règles fixes.
+     *
+     * `null` est la troisième réponse et pas une absence de réponse — « ce document ne déclare
+     * aucune révision » est ce que `RulebookParseResult::$version` laisse dire.
+     */
+    private function parser(?string $version): RulebookParserInterface
+    {
+        return new class ($version) implements RulebookParserInterface {
+            public function __construct(private readonly ?string $version)
+            {
+            }
+
+            public function parse(string $contents): RulebookParseResult
+            {
+                return new RulebookParseResult(
+                    [$this->rule('100.1', 'A rule.', 0), $this->rule('100.2', 'Another rule.', 1)],
+                    [],
+                    0,
+                    $this->version,
+                );
+            }
+
+            private function rule(string $index, string $text, int $position): ParsedRule
+            {
+                return new ParsedRule(
+                    ruleIndex: $index,
+                    kind: RuleKind::Rule,
+                    text: $text,
+                    title: null,
+                    depth: 2,
+                    parentIndex: '100',
+                    sectionIndex: null,
+                    partIndex: null,
+                    position: $position,
+                    sourceLine: $position + 1,
+                );
+            }
+        };
     }
 
     private function game(): Game
