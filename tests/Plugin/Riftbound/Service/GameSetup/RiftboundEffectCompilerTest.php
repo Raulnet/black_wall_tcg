@@ -716,13 +716,42 @@ final class RiftboundEffectCompilerTest extends TestCase
     }
 
     /** **403.2 / 403.3** — une remise sur le coût d'activation refuse, comme la 356.4 le fait déjà. */
-    public function test_an_activated_ability_with_a_cost_modifier_is_refused(): void
+    public function test_an_activated_ability_with_an_unreadable_cost_modifier_is_refused(): void
     {
         $ability = $this->activated([$this->resourceCost('energy', 1)], $this->action('draw', 1));
-        $ability['costModifiers'] = [['kind' => 'cost_modifier', 'appliesTo' => 'ability_activation_cost']];
+        // 356.4.b — une remise porte un MONTANT ; un nœud qui n'en écrit aucun ne dit pas de
+        // combien le coût baisse, donc il est refusé sous le nom de sa forme et jamais ignoré
+        // (task-106, {@see \App\Plugin\Riftbound\Service\GameSetup\ActivationDiscountShape}).
+        $ability['costModifiers'] = [[
+            'kind' => 'cost_modifier',
+            'appliesTo' => 'ability_activation_cost',
+            'direction' => 'decrease',
+        ]];
         $this->artifact('act', [$ability]);
 
-        $this->assertRefused('act', EffectCompilationRefusal::UnsupportedAbility, 'activated:cost_modifier');
+        $this->assertRefused(
+            'act',
+            EffectCompilationRefusal::UnsupportedAbility,
+            'activated:cost_modifier:amount:shape',
+        );
+    }
+
+    /**
+     * **403 — la seule portée qu'un modificateur écrit sur une capacité puisse avoir.** Une remise
+     * qui viserait le coût d'une CARTE est une passive de la 356.4.a, lue ailleurs et refusée ici
+     * sous le nom de ce qu'elle vise.
+     */
+    public function test_an_activated_cost_modifier_of_another_scope_is_refused(): void
+    {
+        $ability = $this->activated([$this->resourceCost('energy', 1)], $this->action('draw', 1));
+        $ability['costModifiers'] = [['kind' => 'cost_modifier', 'appliesTo' => 'own_play_cost']];
+        $this->artifact('act', [$ability]);
+
+        $this->assertRefused(
+            'act',
+            EffectCompilationRefusal::UnsupportedAbility,
+            'activated:cost_modifier:appliesTo:own_play_cost',
+        );
     }
 
     /**

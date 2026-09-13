@@ -191,7 +191,7 @@ final class RiftboundUseRestrictionTest extends TestCase
      * C'est la stance de `#tranche-1-sans-carte` et de `#buff-sans-carte` lue jusqu'au bout : un
      * garde daté ne se supprime pas quand la date arrive, il se **remesure**.
      */
-    public function test_forty_one_of_the_fifty_are_offerable_and_their_cards_compile(): void
+    public function test_forty_four_of_the_fifty_are_offerable_and_their_cards_compile(): void
     {
         $this->skipWithoutCorpus();
 
@@ -214,13 +214,23 @@ final class RiftboundUseRestrictionTest extends TestCase
         }
 
         self::assertSame(50, $this->empowerAbilitiesInTheCorpus(), 'rule 827.1.c.1 : ce que la grammaire écrit');
-        self::assertSame(41, $offerable, 'rule 827.1.c.2 : les neuf autres sont refusées par leur coût');
+        // **44 depuis la task-106**, et les trois entrantes le sont par leur COÛT : une remise
+        // imprimée sur une activation (356.4.a) est lue et chiffrée, donc `Baccai Sandspinner`
+        // (ven-001-166), `Frostcoat Mother` (ven-032-166) et `Grumpy Rockbear` (ven-050-166)
+        // cessent d'être refusées avant d'atteindre leur `[Empowered]`. Un compte daté se
+        // **remesure**, il ne se supprime pas.
+        self::assertSame(44, $offerable, 'rule 827.1.c.2 : les six autres sont refusées par leur coût');
         self::assertSame([
+            // 356.4.a (task-106) — les TROIS entrantes de cette task, et elles entrent par leur
+            // COÛT : « *cette capacité coûte [N] de moins …* » est une remise imprimée sur une
+            // activation, refusée en bloc jusque-là et lue depuis.
+            'ven-001-166',
             'ven-014-166',
             // 809.2 / 809.3 (task-91) — `Serene Ascetic` : « *[Empowered] I have [Deflect] and
             // [Shield 3]* ». Le second pas compilait déjà (`MightKeyword`) ; le premier attendait
             // que `[Deflect]` ait une famille, et l'a eue.
             'ven-030-166',
+            'ven-032-166',
             // <a id="steel-paws-a-attendu-trois-tranches"></a>
             // **`Steel Paws` (ven-043-166) est entrée le 2026-08-29, et pas par cette task-ci** :
             // son `[Empower]` et son Empowered Ability compilaient depuis les tranches 2 et 3 de la
@@ -236,6 +246,7 @@ final class RiftboundUseRestrictionTest extends TestCase
             'ven-046a-166',
             // 436.1 (task-61 T3) — `predict` compile, donc sa Dependent Ability compile avec lui.
             'ven-047-166',
+            'ven-050-166',
             // 442 (task-102) — `Questionable Tome` : son `[Empower]` compilait, et c'est la SECONDE
             // capacité de la carte qui la retenait, « *Disempower me, [E]1, exhaust: draw 1* ».
             // Le geste de la 442 la fait entrer, et c'est la seule entrante de cette task ici.

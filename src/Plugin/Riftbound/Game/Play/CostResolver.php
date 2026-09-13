@@ -163,14 +163,30 @@ final readonly class CostResolver
      * « *any abilities that alter **Equip** costs* » décrit la carte dont l'`[Equip]` est lu. Le
      * balayage est identique, y compris sur le Board adverse (une surtaxe est écrite par l'autre).
      *
-     * **⚠️ Mesuré le 2026-09-04 : `modifiersReaching()` rend VIDE pour tous les `[Equip]` du
-     * corpus.** Une seule carte porte un `cost_modifier` qui vise un coût d'Equip
-     * (`Hextech Gauntlets`, unl-188-219) et sa réduction est un `stat_ref` que `CostModifierShape`
-     * refuse — sa capacité entière est donc illisible. Seule la remise passée en `$extra` traverse
-     * ce chemin aujourd'hui ; le publier est ce qui dit que la branche n'a pas de second occupant.
+     * **⚠️ `modifiersReaching()` rend VIDE pour tous les `[Equip]` du corpus** (mesuré le
+     * 2026-09-04) : aucune passive du Board ne vise un coût d'Equip. Ce qui traverse ce chemin est
+     * la remise passée en `$extra` — le `[A]` de la 821.1.c — et, depuis la task-106, la remise que
+     * la capacité **imprime sur son propre coût** (`$printedDiscount`, `#la-remise-imprimee`).
+     *
+     * <a id="la-remise-imprimee"></a>
+     * ## 356.4.a, première moitié, sur une CAPACITÉ
+     *
+     * « *This ability costs [1] less for each rune you control* » (`Grumpy Rockbear`) est la même
+     * ligne de la 356.4 que « *the card being played* », écrite sur une capacité au lieu d'une
+     * carte : le modificateur est lu du corpus par {@see \App\Plugin\Riftbound\Service\GameSetup\
+     * ActivationDiscountShape} et traverse **`reaches()`**, donc sa condition (131.4) et son compte
+     * (« *for each …* ») sont relus **ici**, à chaque question.
+     *
+     * **RIEN N'EST STOCKÉ** : les quatre lecteurs de ce nombre — l'offre, le paiement, l'attente
+     * `pay` et l'`[Equip]` d'un Weaponmaster — le redemandent au plateau **courant**, donc une
+     * rune dépensée entre l'offre et le paiement fait **remonter** le prix (358.2), exactement
+     * comme une source qui meurt le fait pour une carte jouée.
      *
      * @param list<array{0: CostModifier, 1: int}> $extra les remises que la RÈGLE pose et qu'aucune
      *                                                    carte n'écrit — le [A] de la 821.1.c
+     * @param CostModifier|null $printedDiscount 356.4.a — ce que la capacité écrit sur SON coût
+     *                                           (`#la-remise-imprimee`), `null` quand elle n'écrit
+     *                                           rien
      *
      * @return CardCost le reste dû en ressources ; les coûts NON STANDARD de la 357.2 ne passent
      *                  pas par ici (`ActivationCosts` les garde à part) et c'est l'appelant qui
@@ -182,8 +198,21 @@ final readonly class CostResolver
         ActivationCosts $costs,
         CardInstance $source,
         array $extra = [],
+        ?CostModifier $printedDiscount = null,
     ): CardCost {
         $modifiers = [...$this->modifiersReaching($game, $seatIndex, $source), ...$extra];
+
+        if ($printedDiscount !== null) {
+            // 356.4.a — la MÊME porte que celle d'une passive du Board : `reaches()` relit la
+            // condition sur la source (131.4) et compte la population du « *for each* » (355.10.d).
+            // La remise vise le coût de sa propre capacité, donc `appliesTo` est nul et rien n'est
+            // confronté à une « carte jouée » — la source est passée des deux côtés.
+            $entry = $this->reaches($game, $printedDiscount, $source, $source, $seatIndex);
+
+            if ($entry !== null) {
+                $modifiers[] = $entry;
+            }
+        }
 
         if ($modifiers === []) {
             return $costs->resources;

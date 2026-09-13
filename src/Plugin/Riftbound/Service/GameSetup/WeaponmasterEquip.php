@@ -133,6 +133,14 @@ final readonly class WeaponmasterEquip
             // 821.1.c — la remise que la RÈGLE pose, sans domaine (`#ce-que-reduit-le-a`), et le
             // seul modificateur de ce chemin qu'aucune carte n'écrit.
             [[new CostModifier(CostDirection::Decrease, 0, 1), 1]],
+            // 356.4.a / 821.1.c.2 — « *as modulated by any abilities that alter Equip costs* » : la
+            // remise que l'Equipment écrit sur son propre coût, lue par le MÊME namer que
+            // l'activation ({@see RiftboundEffectCompiler} `#la-remise-dun-equip`). **Zéro occupant
+            // au corpus** — la seule carte concernée lit une caractéristique de sa cible et reste
+            // refusée par son nom —, et elle est passée quand même : un `[Equip]` remisé qui se
+            // paierait au tarif plein ici et au tarif remisé par `activate:` serait exactement les
+            // deux prix que le site unique existe pour empêcher.
+            printedDiscount: $this->effects->equipDiscountOf($equipment->cardId),
         );
     }
 }

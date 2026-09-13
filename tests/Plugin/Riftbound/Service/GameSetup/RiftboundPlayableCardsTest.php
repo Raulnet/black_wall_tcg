@@ -768,10 +768,10 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         'unl-157-219',
         'unl-158-219', 'unl-161-219', 'unl-162-219', 'unl-220-219',
         'unl-222-219', 'unl-223-219', 'unl-224-219', 'unl-225-219',
-        'ven-002-166',
+        'ven-001-166', 'ven-002-166',
         'ven-011-166', 'ven-014-166', 'ven-016-166',
-        'ven-019-166', 'ven-019a-166', 'ven-026-166', 'ven-027-166', 'ven-028-166', 'ven-030-166', 'ven-043-166',
-        'ven-047-166', 'ven-048-166', 'ven-049-166', 'ven-054-166', 'ven-056-166', 'ven-057-166', 'ven-058-166', 'ven-064-166',
+        'ven-019-166', 'ven-019a-166', 'ven-026-166', 'ven-027-166', 'ven-028-166', 'ven-030-166', 'ven-032-166', 'ven-043-166',
+        'ven-047-166', 'ven-048-166', 'ven-049-166', 'ven-050-166', 'ven-054-166', 'ven-056-166', 'ven-057-166', 'ven-058-166', 'ven-064-166',
         'ven-071-166', 'ven-073-166', 'ven-084-166', 'ven-084a-166', 'ven-092-166', 'ven-092a-166', 'ven-093-166',
         'ven-094-166', 'ven-118-166', 'ven-122-166', 'ven-123-166', 'ven-128-166', 'ven-135-166', 'ven-135a-166',
         // Task-101 — la borne de Might de la 355.9.b : les trois Ambessa entrent des DEUX côtés,
@@ -961,12 +961,12 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         'unl-157-219',
         'unl-158-219',
         'unl-161-219', 'unl-162-219', 'unl-220-219', 'unl-222-219', 'unl-223-219', 'unl-224-219', 'unl-225-219',
-        'ven-002-166',
+        'ven-001-166', 'ven-002-166',
         'ven-011-166', 'ven-014-166', 'ven-016-166', 'ven-019-166', 'ven-019a-166', 'ven-026-166', 'ven-027-166',
         // 757 (task-100) — `Twilight Shroud` protège une unité AMIE : elle n'a pas de cible légale
         // sur un plateau vide, et l'écart de cette liste est exactement là pour ça.
-        'ven-028-166', 'ven-030-166', 'ven-031-166', 'ven-043-166', 'ven-047-166', 'ven-048-166', 'ven-049-166',
-        'ven-052-166', 'ven-054-166',
+        'ven-028-166', 'ven-030-166', 'ven-031-166', 'ven-032-166', 'ven-043-166', 'ven-047-166', 'ven-048-166', 'ven-049-166',
+        'ven-050-166', 'ven-052-166', 'ven-054-166',
         'ven-056-166', 'ven-057-166', 'ven-058-166', 'ven-064-166', 'ven-066-166', 'ven-071-166', 'ven-073-166',
         'ven-081-166', 'ven-084-166', 'ven-084a-166', 'ven-092-166', 'ven-092a-166', 'ven-093-166', 'ven-094-166',
         'ven-118-166', 'ven-122-166', 'ven-123-166', 'ven-128-166', 'ven-135-166', 'ven-135a-166',
@@ -1852,25 +1852,29 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
      * du même coup. `Soul's Reflection` (ven-151-166) en est l'exemple, et son `empower` est le
      * PREMIER occupant réel du handler écrit par la task-41.
      *
-     * Ce qui n'a **pas** bougé est l'autre moitié : `Rhaast, Darkin Scythe` reste refusée sur son
-     * `costModifier` (403.2), et le `static` de la 828.1.b.1 attend toujours son chantier. Ce test
-     * rougira donc à nouveau le jour où celui-là s'ouvrira, et c'est toujours son rôle.
+     * <a id="la-106-a-ferme-la-derniere-porte"></a>
+     * **⚠️ ET LA TASK-106 A OUVERT LA SECONDE, PAR LE COÛT ELLE AUSSI.** `Rhaast, Darkin Scythe`
+     * (ven-001-166) était la dernière refusée de ce test, et sur son `costModifier` (403.2, « *cette
+     * capacité coûte [3] de moins si vous contrôlez 4 runes ou moins* ») : une remise imprimée sur
+     * une activation est la 356.4.a, donc elle se lit et se chiffre au site unique du Total Cost.
+     * Sa carte compile, et son `empower` est un occupant de plus du handler de la task-41.
+     *
+     * Ce qui n'a **pas** bougé est le `static` de la 828.1.b.1, qui attend toujours son chantier.
+     * Ce test rougira donc à nouveau le jour où celui-là s'ouvrira, et c'est toujours son rôle.
      */
-    public function test_the_empower_handler_is_written_and_unreachable_from_the_corpus(): void
+    public function test_the_empower_handler_is_written_and_reachable_from_the_corpus(): void
     {
         $this->skipWithoutArtifacts();
 
         $compiler = static::getContainer()->get(RiftboundEffectCompiler::class);
         \assert($compiler instanceof RiftboundEffectCompiler);
 
-        // `Rhaast, Darkin Scythe` (ven-001-166) — un `[Empower]` dont l'effet est `empower this`.
-        // Sa restriction d'usage est LUE depuis la tranche 2, donc son refus a glissé d'un cran :
-        // il porte désormais le `costModifier` de sa seconde phrase (403.2, « *cette capacité coûte
-        // [E]3 de moins si vous contrôlez 4 runes ou moins* »).
+        // `Rhaast, Darkin Scythe` (ven-001-166) — un `[Empower]` dont l'effet est `empower this`,
+        // et dont la remise conditionnelle est lue depuis la task-106
+        // (`#la-106-a-ferme-la-derniere-porte`).
         $keyword = $compiler->compile('ven-001-166');
-        self::assertFalse($keyword->isExecutable);
-        self::assertSame(EffectCompilationRefusal::UnsupportedAbility, $keyword->refusal);
-        self::assertSame('activated:cost_modifier', $keyword->detail, '403.2 — la tranche 2 a levé le refus d’avant');
+        self::assertTrue($keyword->isExecutable, '356.4.a — la remise imprimée est lue, donc la carte compile');
+        self::assertNull($keyword->refusal);
 
         // `Soul's Reflection` (ven-151-166) — une des dix écoutantes de `became_empowered`, et
         // depuis la task-102 le PREMIER occupant réel du handler `empower` : son coût

@@ -45,6 +45,7 @@ use App\Plugin\Riftbound\Game\Play\ActivationRestriction;
 use App\Plugin\Riftbound\Game\Play\AdditionalCost;
 use App\Plugin\Riftbound\Game\Play\AmbushPermission;
 use App\Plugin\Riftbound\Game\Play\CardCost;
+use App\Plugin\Riftbound\Game\Play\CostModifier;
 use App\Plugin\Riftbound\Game\Play\MightBound;
 use App\Plugin\Riftbound\Game\Play\PlayLocation;
 use App\Plugin\Riftbound\Game\Play\PurposeClause;
@@ -3617,6 +3618,11 @@ final readonly class RiftboundEffectCompiler
                 // 377.2.b — la BORNE d'usage de ce que la capacité AJOUTE (`#la-poche-dune-activee`).
                 $purpose = $this->activationPurpose($ability);
                 $costs = $this->activationCost($ability);
+                // 356.4.a — la remise que la capacité écrit sur SON PROPRE coût, lue ici parce que
+                // c'est un fait de la CARTE comme le coût lui-même (`RiftboundActivation`
+                // `#deux-temps`) ; le nombre, lui, se calcule sur le plateau
+                // ({@see CostResolver} `#la-remise-imprimee`).
+                $discount = ActivationDiscountShape::discountIn($ability, $this->printed);
                 $steps = $this->flatten($ability['effect'] ?? null);
             } catch (EffectNotCompilable) {
                 continue;
@@ -3640,6 +3646,7 @@ final readonly class RiftboundEffectCompiler
                 in_array(self::ACTION_KEYWORD, $permissive, true)
                     || in_array(self::REACTION_KEYWORD, $permissive, true),
                 restriction: $restriction,
+                discount: $discount,
             );
         }
 
@@ -3669,6 +3676,9 @@ final readonly class RiftboundEffectCompiler
      *
      * `costModifiers` est la 403.2/403.3 (remises et augmentations), la 356.4 vue depuis l'autre
      * porte : 7 capacités du corpus en portent, toutes visant `ability_activation_cost`.
+     * **Six sont LUES depuis la task-106** ({@see ActivationDiscountShape}) : une remise imprimée
+     * est la 356.4.a écrite sur une capacité, donc elle se lit et se chiffre au site unique du
+     * Total Cost. La septième — un montant lu sur la CIBLE — garde son refus par son nom.
      *
      * **`useRestriction` était refusé ici et ne l'est plus** (task-41, tranche 2) : il porte la
      * 377.2.b, qui décide **quand** le geste est offert et non ce qu'il coûte, donc il a sa propre
@@ -3684,6 +3694,10 @@ final readonly class RiftboundEffectCompiler
     {
         $this->activationRestriction($ability);
         $this->activationCost($ability);
+        // 356.4.a — une remise que ce moteur ne sait pas chiffrer rend la capacité **injouable**
+        // plutôt que jouable à son prix imprimé : offrir un `[12]` là où la carte demande un `[4]`
+        // serait le silencieusement-faux que `#grain-action` interdit.
+        ActivationDiscountShape::discountIn($ability, $this->printed);
         $this->flatten($ability['effect'] ?? null);
     }
 
@@ -3899,6 +3913,11 @@ final readonly class RiftboundEffectCompiler
 
             try {
                 $costs = $this->activationCost($ability);
+                // 356.4.a / 821.1.c.2 — « *as modulated by any abilities that alter Equip costs* » :
+                // une remise que ce moteur ne sait pas lire rend le coût **entier** illisible, sans
+                // quoi la 821 paierait un prix que l'activation de la même capacité ne demande pas.
+                // Ce qu'elle vaut est rendu à part par {@see self::equipDiscountOf()}.
+                ActivationDiscountShape::discountIn($ability, $this->printed);
             } catch (EffectNotCompilable) {
                 return null;
             }
@@ -3909,6 +3928,42 @@ final readonly class RiftboundEffectCompiler
             // **illisible pour la 821** — un `null` de plus dans les trois que ce docblock nomme,
             // et `Shepherd's Heirloom` (unl-140-219) en est l'unique occupant.
             return $costs->xp === 0 ? $costs : null;
+        }
+
+        return null;
+    }
+
+    /**
+     * <a id="la-remise-dun-equip"></a>
+     * **356.4.a / 821.1.c.2 — la remise que l'`[Equip]` de cette carte écrit sur son propre coût**,
+     * ou `null`.
+     *
+     * Le jumeau d'`equipCostOf()`, séparé pour la même raison que `flowCostOf()` l'est de l'offre :
+     * la 821 paie ce coût **sans activer la capacité** (821.1.c.6), donc elle n'a aucun
+     * `RiftboundActivation` d'où lire la remise et doit la demander à part. Les deux lectures
+     * traversent le **même** namer, donc une forme illisible rend `null` **des deux côtés** — la
+     * 821 ne peut pas payer un prix que l'activation refuse de chiffrer.
+     *
+     * **Zéro occupant tant que la task-106 T1 est seule** : la seule carte du corpus dont
+     * l'`[Equip]` porte un `cost_modifier` est `Hextech Gauntlets` (unl-188-219), et son montant
+     * est une **caractéristique de la cible** — refusée par son nom (`amount:stat_ref`) jusqu'à ce
+     * que le moment de la 402.2 soit écrit.
+     */
+    public function equipDiscountOf(string $cardId): ?CostModifier
+    {
+        $artifact = $this->ast->read($cardId);
+        $abilities = is_array($artifact['abilities'] ?? null) ? $artifact['abilities'] : [];
+
+        foreach ($abilities as $ability) {
+            if (!is_array($ability) || ($ability['fromKeywordId'] ?? null) !== self::EQUIP_KEYWORD) {
+                continue;
+            }
+
+            try {
+                return ActivationDiscountShape::discountIn($ability, $this->printed);
+            } catch (EffectNotCompilable) {
+                return null;
+            }
         }
 
         return null;
@@ -4004,14 +4059,6 @@ final readonly class RiftboundEffectCompiler
      */
     private function activationCost(array $ability): ActivationCosts
     {
-        if (($ability['costModifiers'] ?? []) !== []) {
-            // 403.2 / 403.3 — voir `#restriction`.
-            throw new EffectNotCompilable(
-                EffectCompilationRefusal::UnsupportedAbility,
-                'activated:cost_modifier',
-            );
-        }
-
         $energy = 0;
         $power = 0;
         $anyPower = 0;

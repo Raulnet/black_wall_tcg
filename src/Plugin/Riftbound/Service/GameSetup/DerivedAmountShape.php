@@ -162,6 +162,24 @@ final class DerivedAmountShape
     }
 
     /**
+     * <a id="un-troisieme-appelant"></a>
+     * **La population d'un `count` écrit AILLEURS que dans un `binary`** — la remise d'une capacité
+     * activée (356.4, task-106), dont le nœud porte son `countedBy` à part de son montant.
+     *
+     * C'est le TROISIÈME appelant de cette grammaire et le premier qui ne lise pas un montant : il
+     * demande « quelle population ce `for each` décrit », que `countedAmount()` demandait déjà une
+     * ligne plus bas. Le multiplicateur, lui, est écrit dans le nœud de coût et non dans un `left`.
+     *
+     * @param array<string, mixed> $of
+     *
+     * @throws UnreadableDerivedAmount
+     */
+    public static function populationIn(array $of, bool $allowsMight): TargetRequirement
+    {
+        return self::population($of, $allowsMight);
+    }
+
+    /**
      * **355.9 — la population que le `count` balaie**, réduite à ce que le Board sait trancher.
      *
      * La discipline d'{@see ExistenceConditionShape} `#borne` mot pour mot : un type, un contrôleur

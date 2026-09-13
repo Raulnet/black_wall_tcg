@@ -9,6 +9,7 @@ use App\Plugin\Riftbound\Game\CardInstance;
 use App\Plugin\Riftbound\Game\Layers\PrintedCharacteristics;
 use App\Plugin\Riftbound\Game\Play\ActivationCost;
 use App\Plugin\Riftbound\Game\Play\ActivationPermission;
+use App\Plugin\Riftbound\Game\Play\CostResolver;
 use App\Plugin\Riftbound\Game\Play\Payable;
 use App\Plugin\Riftbound\Game\Play\PaymentSolver;
 use App\Plugin\Riftbound\Game\Player;
@@ -114,7 +115,42 @@ final readonly class RiftboundActivations
         // admet d'activer CETTE capacité ({@see Payable} `#ce-quon-paie`). Le contrat qui lit le
         // corpus depuis `Game/` (§7.3), le même que `RiftboundBaseView` interroge.
         private PrintedCharacteristics $printed,
+        // 356 — l'étape 3 en entier pour une CAPACITÉ ({@see CostResolver} `#la-remise-imprimee`).
+        // Le MÊME site que `PlayCard::complete()` et que l'attente `pay` interrogent : une remise
+        // vue par l'offre et pas par le paiement offrirait un geste que le paiement refuserait.
+        private CostResolver $costs,
     ) {
+    }
+
+    /**
+     * <a id="le-cout-resolu"></a>
+     * **403 — le coût de cette capacité sur CE plateau**, remise imprimée comprise (356.4.a).
+     *
+     * Posé sur l'activation **une fois**, par l'énumérateur qui tient le plateau
+     * ({@see RiftboundActivation::withCost()}) : les lecteurs d'après — la payabilité, le journal,
+     * `PlayCard::complete()` — lisent alors le même nombre sans savoir qu'une remise existe.
+     *
+     * **Rien n'est mémorisé** : les deux entrées de cette classe reconstruisent leurs activations
+     * à chaque requête, donc une rune dépensée entre l'offre et le paiement fait remonter le prix
+     * (358.2) — la propriété que `CostModifier` `#derive-jamais-stocke` promet.
+     */
+    private function resolved(
+        Boardgame $board,
+        int $seatIndex,
+        CardInstance $source,
+        RiftboundActivation $activation,
+    ): RiftboundActivation {
+        if ($activation->discount === null) {
+            return $activation;
+        }
+
+        return $activation->withCost($this->costs->totalForAbility(
+            $board,
+            $seatIndex,
+            $activation->costs,
+            $source,
+            printedDiscount: $activation->discount,
+        ));
     }
 
     /**
@@ -198,6 +234,10 @@ final readonly class RiftboundActivations
 
         foreach ($this->sourcesOnBoard($board, $seatIndex) as $card) {
             foreach ($this->effects->activations($card->cardId, $card->instanceId) as $activation) {
+                // 356.4.a — le prix AVANT toute question de payabilité (`#le-cout-resolu`) :
+                // l'offre, le journal et le paiement doivent lire le même nombre.
+                $activation = $this->resolved($board, $seatIndex, $card, $activation);
+
                 // 357.2 — voir `#completable`. Un coût non standard se compare à un ÉTAT de la
                 // source, pas à un nombre : une source déjà épuisée ne peut pas payer un `exhaust`
                 // (414.4) et une unité sans compteur ne peut pas payer un `spend_buff` (702.2.b.1).
@@ -295,6 +335,10 @@ final readonly class RiftboundActivations
             if ($activation->abilityIndex !== $item->sourceAbilityIndex) {
                 continue;
             }
+
+            // 356.4.a — relu sur le plateau COURANT, donc une rune dépensée depuis la déclaration
+            // fait remonter le reste dû (358.2, `#le-cout-resolu`).
+            $activation = $this->resolved($board, $seatIndex, $source, $activation);
 
             $payable = Payable::activating($this->typesOf($source), $board->showdown() !== null);
 

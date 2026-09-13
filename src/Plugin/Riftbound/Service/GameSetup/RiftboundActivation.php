@@ -11,6 +11,7 @@ use App\Plugin\Riftbound\Game\Play\ActivationCosts;
 use App\Plugin\Riftbound\Game\Play\ActivationPermission;
 use App\Plugin\Riftbound\Game\Play\ActivationRestriction;
 use App\Plugin\Riftbound\Game\Play\CardCost;
+use App\Plugin\Riftbound\Game\Play\CostModifier;
 use App\Plugin\Riftbound\Game\Play\PaymentOption;
 
 /**
@@ -66,6 +67,9 @@ final readonly class RiftboundActivation
      * @param ActivationRestriction|null $restriction 377.2.b — la condition d'usage que cette
      *                                                capacité porte, `null` quand elle n'en a
      *                                                aucune (`#la-restriction-est-un-fait-de-carte`)
+     * @param CostModifier|null $discount 356.4.a — la remise que la capacité écrit sur SON PROPRE
+     *                                    coût (`#la-remise-est-un-fait-de-carte`), `null` quand
+     *                                    elle n'en écrit aucune
      */
     public function __construct(
         public string $instanceId,
@@ -77,7 +81,37 @@ final readonly class RiftboundActivation
         public bool $isAction = false,
         public array $options = [],
         public ?ActivationRestriction $restriction = null,
+        public ?CostModifier $discount = null,
     ) {
+    }
+
+    /**
+     * <a id="la-remise-est-un-fait-de-carte"></a>
+     * **403 — le coût RÉSOLU de cette capacité sur CE plateau** (`#deux-temps`, une troisième fois).
+     *
+     * `$costs` porte l'**imprimé**, fait de la carte ; ce que la 356.4 en retire dépend du plateau,
+     * donc il se calcule là où tous les coûts se calculent
+     * ({@see \App\Plugin\Riftbound\Game\Play\CostResolver} `#la-remise-imprimee`) et se **pose**
+     * ici, une fois, par l'énumérateur qui tient le plateau. Les quatre lecteurs du nombre —
+     * `cost()`, `coveredByPool()`, le journal et `PlayCard::complete()` — lisent alors le même
+     * sans savoir qu'une remise existe.
+     *
+     * Les coûts NON standard ne bougent pas : la 356.4 ne remise que des ressources (356.4.b).
+     */
+    public function withCost(CardCost $resolved): self
+    {
+        return new self(
+            $this->instanceId,
+            $this->cardId,
+            $this->abilityIndex,
+            new ActivationCosts($resolved, $this->costs->nonStandard, $this->costs->xp, $this->costs->recycle),
+            $this->effect,
+            $this->isReaction,
+            $this->isAction,
+            $this->options,
+            $this->restriction,
+            $this->discount,
+        );
     }
 
     /**
@@ -125,6 +159,7 @@ final readonly class RiftboundActivation
             $this->isAction,
             $options,
             $this->restriction,
+            $this->discount,
         );
     }
 

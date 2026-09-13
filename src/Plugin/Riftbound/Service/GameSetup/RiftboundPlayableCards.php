@@ -920,9 +920,23 @@ final readonly class RiftboundPlayableCards
             }
 
             foreach ($this->effects->activations($source->cardId, $item->sourceInstanceId()) as $activation) {
-                if ($activation->abilityIndex === $item->sourceAbilityIndex) {
-                    return $activation->cost();
+                if ($activation->abilityIndex !== $item->sourceAbilityIndex) {
+                    continue;
                 }
+
+                // 356.4.a — le reste-à-payer servi est celui que le paiement repaiera, donc la
+                // remise imprimée passe par le MÊME site que partout ailleurs ({@see CostResolver}
+                // `#la-remise-imprimee`). Sans elle, l'attente `pay` d'une capacité à remise
+                // demanderait une rune de trop.
+                return $activation->discount === null
+                    ? $activation->cost()
+                    : $this->costs->totalForAbility(
+                        $board,
+                        $seatIndex,
+                        $activation->costs,
+                        $source,
+                        printedDiscount: $activation->discount,
+                    );
             }
 
             return null;
