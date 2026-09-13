@@ -60,6 +60,7 @@ final readonly class TriggerListener
      * @param list<string>        $cardTypeIds  les classifications acceptables de l'objet, `[]` si le sujet n'en restreint aucune
      * @param array<string, int>  $statFloors   `stat => minimum`, le `>=` de la 383 sur un coût imprimé
      * @param bool $requiresEmpowered 828.1.c — cette capacité n'est ACTIVE que tant que sa source porte le statut Empowered (`#dependante`)
+     * @param bool $requiresLegion 812.1.c — cette capacité n'est ACTIVE que si son contrôleur a Finalized une AUTRE carte ce tour (`#dependante`)
      * @param string|null $turnOwner `self`/`opponent` — la 304 lue relativement au contrôleur, ou `null` quand la clause n'en dit rien (`#circonstances`)
      * @param string|null $window `showdown` (308.1) / `combat` (464), ou `null`
      * @param int|null $ordinal 383.1 — « *the [Nth] time … each turn* », le rang que le registre du tour départage (`#ordinal`), ou `null` quand la capacité part à chaque fois
@@ -77,6 +78,7 @@ final readonly class TriggerListener
         public array $cardTypeIds = [],
         public array $statFloors = [],
         public bool $requiresEmpowered = false,
+        public bool $requiresLegion = false,
         public ?string $turnOwner = null,
         public ?string $window = null,
         public ?int $ordinal = null,
@@ -145,6 +147,7 @@ final readonly class TriggerListener
             $this->cardTypeIds,
             $this->statFloors,
             requiresEmpowered: $this->requiresEmpowered,
+            requiresLegion: $this->requiresLegion,
             turnOwner: $this->turnOwner,
             window: $this->window,
             ordinal: $this->ordinal,
@@ -317,6 +320,7 @@ final readonly class TriggerListener
             $this->cardTypeIds,
             $this->statFloors,
             requiresEmpowered: true,
+            requiresLegion: $this->requiresLegion,
             turnOwner: $this->turnOwner,
             window: $this->window,
             ordinal: $this->ordinal,
@@ -324,6 +328,51 @@ final readonly class TriggerListener
             conditions: $this->conditions,
             excludesSelf: $this->excludesSelf,
             alternatives: $this->alternatives,
+        );
+    }
+
+    /**
+     * <a id="la-812-1-c"></a>
+     * **812.1.c — la MÊME oreille, sous une condition de TOUR.**
+     *
+     * ```
+     * 812.1.b.1. Legion is functionally short for "If you have played another card this turn, this
+     *            card gains [Text]."
+     * 812.1.c.   As long as a card different than the one with the Legion ability has been Finalized
+     *            by you on the same turn then the Dependent Ability is Active on the card with Legion.
+     * 383.2.c.1. An ability is only able to trigger while it is active.
+     * ```
+     *
+     * C'est `underEmpoweredStatus()` sur un autre fait, et les deux se posent au même endroit
+     * (`RiftboundTriggerDetector` `#matches`) pour la raison qui y met déjà le statut : ce qu'elles
+     * gardent n'est pas l'événement mais l'**oreille**. La différence est **qui répond** — un statut
+     * de l'objet là-bas, le registre du tour ici ({@see \App\Plugin\Riftbound\Game\Trigger\TurnLedger}
+     * `#la-812-1-c`).
+     *
+     * **Les deux champs restent distincts et ne s'excluent pas** : aucune carte du corpus ne porte
+     * un `[Legion]` sous un `[Empowered]` (mesuré), mais les confondre en un seul drapeau « cette
+     * capacité est dépendante » ferait lire un statut là où il faut lire un tour.
+     */
+    public function underLegionCondition(): self
+    {
+        return new self(
+            $this->abilityIndex,
+            $this->events,
+            $this->role,
+            $this->object,
+            $this->location,
+            $this->cardTypeIds,
+            $this->statFloors,
+            requiresEmpowered: $this->requiresEmpowered,
+            requiresLegion: true,
+            turnOwner: $this->turnOwner,
+            window: $this->window,
+            ordinal: $this->ordinal,
+            controller: $this->controller,
+            conditions: $this->conditions,
+            excludesSelf: $this->excludesSelf,
+            alternatives: $this->alternatives,
+            qualifiers: $this->qualifiers,
         );
     }
 

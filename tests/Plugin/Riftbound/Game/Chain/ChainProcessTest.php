@@ -243,6 +243,50 @@ final class ChainProcessTest extends TestCase
         self::assertSame(0, $game->priorityIndex(), 'règle 346 — et Priority revient avec lui');
     }
 
+    /**
+     * **329.3 / 812.1.c — finaliser une CARTE est un fait, et le registre du tour le porte.**
+     *
+     * C'est le fait que `[Legion]` compte, et il ne pouvait pas être `card_played` : celui-là part à
+     * la RÉSOLUTION (419.4.a), donc un sort **contré** ne le crie jamais alors que la 812.1.c le
+     * compte. Le cri porte le siège du CONTRÔLEUR de l'item et l'instance de la carte.
+     */
+    public function test_finalizing_a_card_shouts_that_it_was_finalized(): void
+    {
+        $game = $this->gameWithAPendingSpellFrom(1);
+
+        (new ChainProcess())->finalize($game);
+
+        $shouted = array_values(array_filter(
+            $game->turnLedger()->entries(),
+            static fn (EmittedEvent $fact): bool => $fact->event === GameEvent::CardFinalized,
+        ));
+
+        self::assertCount(1, $shouted, 'rule 329.3');
+        self::assertSame('i-spell', $shouted[0]->sourceInstanceId);
+        self::assertSame(1, $shouted[0]->seatIndex, 'rule 812.1.c — « by you »');
+    }
+
+    /**
+     * **Une CAPACITÉ n'est pas une carte** (400, 812.1.c « *a card* »), donc elle ne crie rien.
+     *
+     * Sans ce filtre, une déclenchée finalisée aurait satisfait une `[Legion]` que la règle laisse
+     * inactive — et la source d'une capacité ne quitte même pas sa zone (377.3.a.1).
+     */
+    public function test_finalizing_an_ability_shouts_no_card_finalized(): void
+    {
+        $game = Boardgame::newDuel('m-fepr-ab', 'Alice', 'Bo', rngSeed: 340, firstPlayerIndex: 0);
+        $game->setPhase(Phase::Main);
+        $game->pushChainItem(new ChainItem('i-src', 0, ChainItemKind::Ability, sourceAbilityIndex: 0));
+        $game->grantPriorityTo(null);
+
+        (new ChainProcess())->finalize($game);
+
+        self::assertSame([], array_filter(
+            $game->turnLedger()->entries(),
+            static fn (EmittedEvent $fact): bool => $fact->event === GameEvent::CardFinalized,
+        ), 'rule 812.1.c — « a card »');
+    }
+
     /** Un plateau en Main Phase avec un sort Pending du siège demandé, prêt pour l'étape 1. */
     private function gameWithAPendingSpellFrom(int $controllerIndex): Boardgame
     {

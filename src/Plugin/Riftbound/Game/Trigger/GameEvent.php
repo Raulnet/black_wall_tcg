@@ -129,11 +129,51 @@ enum GameEvent: string
      * L'événement le plus écouté du corpus (205 déclenchements sur 581), et celui dont le fait se
      * produit à chaque partie depuis la task-04 tranche 1.
      *
-     * **Le fait a lieu quand la carte est jouée, pas quand elle résout.** La 419.1 fait du Play le
-     * placement sur la chaîne, et `Lecturing Yordle` dit « when you play a card », pas « when a card
-     * resolves » : un sort contré aura bel et bien été joué.
+     * **Le fait a lieu à la RÉSOLUTION, et non à la pose** (419.4.a, task-72) : « *the act of
+     * playing the card has been completed by the resolution of the card* », et la 419.4.a.1 le dit
+     * dans l'autre sens — un sort **contré** (425) ne crie jamais celui-ci. Un permanent résout dès
+     * sa finalisation (337.2), donc pour lui le cri part à la pose et les deux moments coïncident
+     * ({@see \App\Plugin\Riftbound\Game\Play\PlayCard} `#419-4-a`).
+     *
+     * **Ce n'est donc PAS le fait que la 812.1.c compte** — elle demande une carte *Finalized*, ce
+     * qu'un sort contré a bel et bien été : voir {@see self::CardFinalized}.
      */
     case CardPlayed = 'card_played';
+
+    /**
+     * 329.3 — une **CARTE** vient d'être Finalized : son item a passé la 358 (Check Legality) et
+     * cessé d'être Pending, que son effet ait lieu ou non.
+     *
+     * <a id="finalisee-nest-pas-resolue"></a>
+     * ## Pourquoi il existe à côté de `card_played`, qui a l'air de dire la même chose
+     *
+     * ```
+     * 812.1.c. As long as a card different than the one with the Legion ability has been Finalized
+     *          by you on the same turn then the Dependent Ability is Active on the card with Legion.
+     * ```
+     *
+     * `[Legion]` (812) compte une carte **Finalized**, pas une carte résolue, et les deux divergent
+     * sur exactement un cas : un sort **contré** (425.1) est finalisé, quitte la Chain sans
+     * résoudre et ne crie **jamais** `card_played` (419.4.a.1) — il compte pourtant pour la 812.1.c.
+     * Lire le registre du tour sur `card_played` aurait donc éteint une Legion que la règle
+     * déclare Active, sans erreur et sans trace.
+     *
+     * **Un cri par CARTE et par acte de finalisation**, jamais par cible : `GameEvent::Chosen` part
+     * du même site (`#un-cri-par-cible`) et ne pouvait pas servir — une carte sans cible n'en crie
+     * aucun, et une carte à trois cibles en crierait trois.
+     *
+     * **Une CAPACITÉ n'en crie aucun** : la 812.1.c dit « *a card* », et un item `Ability` n'en est
+     * pas une (400) — la source ne quitte même pas sa zone (377.3.a.1).
+     *
+     * **Un SEUL site crie** : {@see \App\Plugin\Riftbound\Game\Chain\ChainProcess::finalize()},
+     * le seul endroit du moteur où la 329.3 a lieu.
+     *
+     * ⚠️ **Aucune carte du corpus ne l'écoute**, mesuré sur les 1 180 artefacts : il n'entre donc
+     * dans aucun déclencheur et n'est lu que par le registre du tour (383.1.b), pour la 812.1.c.
+     * C'est la raison pour laquelle il ne porte **aucune charge utile** — ce qu'un lecteur en
+     * demande est « qui, quand », pas ce qui a été payé.
+     */
+    case CardFinalized = 'card_finalized';
 
     /**
      * 469.2 — un joueur **Hold** un battlefield qu'il contrôlait au début de son tour.
@@ -1183,6 +1223,8 @@ enum GameEvent: string
     {
         return match ($this) {
             self::CardPlayed => '353',
+            // 329.3 — la finalisation elle-même, et jamais la résolution (`#finalisee-nest-pas-resolue`).
+            self::CardFinalized => '329.3',
             self::Reveal => '424',
             self::Burn => '440',
             self::Held => '469.2',

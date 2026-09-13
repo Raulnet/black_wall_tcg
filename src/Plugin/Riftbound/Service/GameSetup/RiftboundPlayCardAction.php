@@ -1919,7 +1919,10 @@ final readonly class RiftboundPlayCardAction
         //
         // 355.15 — pour toutes les autres, les choix figés de l'étape 2 voyagent avec l'item, donc
         // une carte MODALE recompile la BRANCHE retenue : l'adresse les porte.
-        $compilation = $item->sourceKeyword !== null && $card !== null
+        // 812 — la question est `synthesizesItsAbility()` : un `[Legion]` porte le mot-clef et
+        // son RANG, donc il passe par l'adresse comme une déclenchée imprimée
+        // ({@see \App\Plugin\Riftbound\Game\Layers\TriggeredKeyword} `#ecrite-sur-la-carte`).
+        $compilation = $item->sourceKeyword?->synthesizesItsAbility() === true && $card !== null
             ? $this->effects->compileKeywordAbility($item->sourceKeyword, $card->cardId)
             : $this->effects->compileAt(
                 $item->effectAddress($board) ?? throw new \LogicException(sprintf(

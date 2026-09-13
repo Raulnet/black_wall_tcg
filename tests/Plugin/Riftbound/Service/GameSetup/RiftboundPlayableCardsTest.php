@@ -697,7 +697,14 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
     private const PLAYABLE = [
         // 419.3 (task-88) — `Flame Chompers` : « *you may pay [Fury] to play me* » compile
         // désormais, donc la carte est jouable depuis la main comme n'importe quelle unité à 3.
-        'ogn-001-298', 'ogn-003-298', 'ogn-006-298', 'ogn-010-298', 'ogn-013-298', 'ogn-017-298', 'ogn-039-298',
+        // **812 (task-111)** — les DEUX `[Legion]` que ce balayage peut payer : `Dangerous Duo`
+        // (ogn-016, 3 Energy) et `Trifarian Gloryseeker` (ogn-217, 2 Energy), dont le `[Text]`
+        // déclenché compile désormais. Les **six** autres du corpus impriment un `power: 1` en Fury
+        // ou en Order, que douze runes Mind ne paient pas (164.2.b, `#liste-jouable-plateau`) —
+        // elles entrent donc dans AUCUNE des deux listes, et c'est le motif d'absence le plus
+        // fréquent de ce balayage, pas un refus de la task.
+        'ogn-001-298', 'ogn-003-298', 'ogn-006-298', 'ogn-010-298', 'ogn-013-298', 'ogn-016-298', 'ogn-017-298',
+        'ogn-039-298',
         'ogn-039a-298', 'ogn-049-298', 'ogn-051-298', 'ogn-052-298', 'ogn-054-298',
         // **430.2 (task-107)** — « *Channel N runes exhausted* » : la clause redit l'objet que la
         // 430.1 nomme et l'état d'entrée voyage sur le pas, donc ces cinq-là compilent. Aucune ne
@@ -719,7 +726,8 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         // **your** base* ». Le contrôleur de l'unité AMIE et celui de la capacité sont le même
         // siège, donc « base » n'a qu'une lecture et la destination se dérive.
         'ogn-184-298', 'ogn-185-298', 'ogn-191-298', 'ogn-197-298', 'ogn-197a-298', 'ogn-210-298', 'ogn-211-298',
-        'ogn-215-298', 'ogn-216-298', 'ogn-219-298', 'ogn-222-298', 'ogs-006-024', 'ogs-014-024', 'ogs-015-024', 'sfd-007-221', 'sfd-008-221',
+        'ogn-215-298', 'ogn-216-298', 'ogn-217-298', 'ogn-219-298', 'ogn-222-298', 'ogs-006-024', 'ogs-014-024', 'ogs-015-024',
+        'sfd-007-221', 'sfd-008-221',
         'sfd-009-221', 'sfd-014-221', 'sfd-016-221', 'sfd-020-221', 'sfd-020a-221', 'sfd-030-221', 'sfd-033-221',
         'sfd-037-221', 'sfd-042-221', 'sfd-048-221', 'sfd-051-221',
         // **355.8 (task-87)** — les cinq `Irelia, Fervent` : « *When you choose or ready me, give me
@@ -889,7 +897,14 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
      * seule. Le seul mouvement qui compte reste le ciblage.
      */
     private const PLAYABLE_WITH_A_UNIT_ON_THE_BOARD = [
-        'ogn-001-298', 'ogn-003-298', 'ogn-004-298', 'ogn-006-298', 'ogn-010-298', 'ogn-013-298', 'ogn-017-298',
+        // **812 (task-111)** — les DEUX `[Legion]` que ce balayage peut payer : `Dangerous Duo`
+        // (ogn-016, 3 Energy) et `Trifarian Gloryseeker` (ogn-217, 2 Energy), dont le `[Text]`
+        // déclenché compile désormais. Les **six** autres du corpus impriment un `power: 1` en Fury
+        // ou en Order, que douze runes Mind ne paient pas (164.2.b, `#liste-jouable-plateau`) —
+        // elles entrent donc dans AUCUNE des deux listes, et c'est le motif d'absence le plus
+        // fréquent de ce balayage, pas un refus de la task.
+        'ogn-001-298', 'ogn-003-298', 'ogn-004-298', 'ogn-006-298', 'ogn-010-298', 'ogn-013-298', 'ogn-016-298',
+        'ogn-017-298',
         'ogn-039-298', 'ogn-039a-298', 'ogn-046-298', 'ogn-049-298', 'ogn-051-298', 'ogn-052-298',
         // **704 (task-101)** — `Stand United` : « *Buff a friendly unit. Buffs give an additional
         // +1 [M] to friendly units this turn.* » Son second pas est un `each` sur les unités
@@ -938,7 +953,8 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         'ogn-119-298', 'ogn-119a-298', 'ogn-120-298', 'ogn-124-298', 'ogn-129-298', 'ogn-130-298', 'ogn-131-298',
         'ogn-135-298', 'ogn-137-298', 'ogn-139-298', 'ogn-142-298', 'ogn-168-298', 'ogn-171-298', 'ogn-175-298', 'ogn-182-298',
         'ogn-184-298', 'ogn-185-298', 'ogn-191-298', 'ogn-197-298', 'ogn-197a-298', 'ogn-210-298', 'ogn-211-298',
-        'ogn-215-298', 'ogn-216-298', 'ogn-219-298', 'ogn-222-298', 'ogs-003-024', 'ogs-006-024', 'ogs-014-024', 'ogs-015-024', 'ogs-022-024',
+        'ogn-215-298', 'ogn-216-298', 'ogn-217-298', 'ogn-219-298', 'ogn-222-298', 'ogs-003-024', 'ogs-006-024',
+        'ogs-014-024', 'ogs-015-024', 'ogs-022-024',
         'sfd-003-221', 'sfd-007-221', 'sfd-008-221', 'sfd-009-221', 'sfd-014-221', 'sfd-016-221', 'sfd-020-221',
         'sfd-020a-221', 'sfd-030-221', 'sfd-033-221', 'sfd-034-221', 'sfd-037-221', 'sfd-042-221', 'sfd-048-221',
         'sfd-051-221',

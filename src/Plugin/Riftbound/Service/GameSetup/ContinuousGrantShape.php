@@ -9,6 +9,7 @@ use App\Plugin\Riftbound\Game\Layers\EffectLayer;
 use App\Plugin\Riftbound\Game\Layers\GrantableKeyword;
 use App\Plugin\Riftbound\Game\Layers\GrantableKeywords;
 use App\Plugin\Riftbound\Game\Layers\ModifierOperation;
+use App\Plugin\Riftbound\Game\Layers\TriggeredKeyword;
 
 /**
  * **La forme d'un accord CONTINU, lue une seule fois pour les deux familles qui en portent un**
@@ -183,6 +184,15 @@ final class ContinuousGrantShape
                 EffectCompilationRefusal::UnsupportedKeyword,
                 'grant_keyword:'.$granted,
             );
+
+        // 812.1.b.1 — un mot-clef dont la capacité est **sur la carte** ne s'accorde pas comme les
+        // autres : accorder `[Legion]` à un objet dont le texte n'écrit aucun `[Text]` ne rendrait
+        // rien Actif, donc l'accepter serait accorder un mot qui ne fait rien. Le refus garde le
+        // verdict que ce dépôt rendait avant la task-111, quand `tryFrom()` ne connaissait pas
+        // l'identifiant — **zéro occupant mesuré** : aucun nœud du corpus n'accorde un `[Legion]`.
+        if ($keyword instanceof TriggeredKeyword && !$keyword->synthesizesItsAbility()) {
+            throw self::refuse($prefix, 'grant_keyword:'.$keyword->value.':dependent');
+        }
 
         return new ContinuousGrant(
             EffectLayer::Ability,

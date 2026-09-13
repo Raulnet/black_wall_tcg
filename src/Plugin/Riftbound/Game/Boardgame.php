@@ -823,8 +823,39 @@ final class Boardgame implements \JsonSerializable
      *
      * **Ce n'est PAS une seconde zone** : la 166.1 ne donne qu'un Rune Pool par joueur, et la 316.3
      * (« *Each player's Rune Pool empties* ») vide les poches avec le reste sans une règle de plus.
+     *
+     * La **1.46** (task-111 T1, 2026-09-14) ajoute **deux valeurs** à deux vocabulaires fermés que
+     * ce payload sérialise, et les deux disent la même mécanique : `[Legion]` (812).
+     *
+     * - `turnLedger[].event` gagne **`card_finalized`** (329.3) — le fait que la 812.1.c compte,
+     *   crié par le seul site du moteur où une carte cesse d'être Pending. Il ne pouvait pas être
+     *   `card_played`, qui part à la **RÉSOLUTION** (419.4.a) : un sort **contré** (425) est
+     *   finalisé sans résoudre et compte pourtant ({@see \App\Plugin\Riftbound\Game\Trigger\GameEvent::CardFinalized}
+     *   `#finalisee-nest-pas-resolue`) ;
+     * - `chain.items[].sourceKeyword` et son jumeau `pendingTriggers[].keyword` gagnent **`legion`**
+     *   (812.3, « *may be checked or referenced by other Game Effects* »), ce que `hunt` et `vision`
+     *   disent déjà de leurs items.
+     *
+     * Un payload 1.45 se lit donc « ***aucune carte de ce tour n'a été notée Finalized, et aucune
+     * déclenchée n'est née d'un `[Legion]`*** », ce qui est la lecture **EXACTE** : le compilateur
+     * refusait les huit `[Legion]` déclenchés par la sorte de leur nœud (`unsupported_ability:
+     * static:triggered`), donc aucun plateau antérieur ne pouvait en porter un — et le fait
+     * n'existait nulle part.
+     *
+     * **Une valeur de plus dans un champ existant monte la version comme une clef de plus**
+     * (ADR 0023), et la raison est celle des huit montées de `suspended.stage` : `GameEvent::from()`
+     * et `TriggeredKeyword::from()` **LÈVENT** tous deux sur un identifiant inconnu, donc un
+     * registre ou un item qu'un moteur plus récent sait écrire ne se relit jamais à moitié.
+     *
+     * **Une seule montée pour les deux**, et c'est le contrat d'une version : elle dit ce qu'un
+     * payload peut PORTER, et ces deux valeurs arrivent par le même commit pour la même règle — les
+     * séparer aurait daté deux états qu'aucun snapshot ne distingue.
+     *
+     * **Rien de la CONDITION n'est stocké** : la 812.1.c se relit du registre à chaque détection,
+     * comme l'XP d'un `[Level N]` et le statut d'un `[Empowered]`
+     * ({@see \App\Plugin\Riftbound\Service\GameSetup\LegionAbility} `#ou-la-condition-se-lit`).
      */
-    public const SCHEMA_VERSION = '1.45';
+    public const SCHEMA_VERSION = '1.46';
 
     /** @var list<Player> exactly 2 for the MVP (self::MIN_PLAYERS/MAX_PLAYERS) - kept as a list, not two named properties, so this class does not need a shape change when a later Mode of Play allows more (rule 483.1: modes range 2-4 players per GameStructure.json). */
     private array $players;

@@ -744,6 +744,17 @@ final readonly class RiftboundEffectCompiler
                     ),
                     attachesChosen: true,
                 ),
+                // 812.1.b.1 — le `[Text]` d'un `[Legion]` est celui de SA carte, pas du règlement :
+                // il n'y a aucune capacité à fabriquer ici, et l'item en porte le RANG
+                // ({@see TriggeredKeyword} `#ecrite-sur-la-carte`). Inatteignable — les trois
+                // lecteurs de `sourceKeyword` demandent `synthesizesItsAbility()` avant d'appeler —
+                // et écrite quand même : un appelant qui contournerait la question doit obtenir une
+                // erreur bruyante plutôt qu'un effet fabriqué que la carte n'a pas écrit.
+                TriggeredKeyword::Legion => throw new \LogicException(sprintf(
+                    'Rule 812.1.b.1: the [Text] of a Legion ability is written on "%s" itself, '
+                    .'so it is compiled from its ability index and never from the keyword.',
+                    $cardId,
+                )),
             },
         ]));
     }
@@ -813,6 +824,20 @@ final readonly class RiftboundEffectCompiler
         // chemin qui ne saurait pas le rouvrir résoudrait un item que rien n'exécute.
         if (is_array($ability) && EmpoweredAbility::isDependentAbility($ability)) {
             $nested = EmpoweredAbility::triggeredIn($ability);
+
+            if ($nested !== null) {
+                $ability = $nested;
+                $kind = 'triggered';
+            }
+        }
+
+        // 812.1.b.1 — la même chose sous un `[Legion]` : le rang désigne le déclenchement que
+        // l'enveloppe niche, et c'est ce que `listenersIn()` a inscrit. La condition de la 812.1.c
+        // ne se relit PAS ici — une fois l'item sur la Chain, la capacité a déjà été déclarée
+        // Active (383.2.c.1), et la relire à la résolution ferait mourir un item que la règle a
+        // laissé partir ({@see LegionAbility} `#ou-la-condition-se-lit`).
+        if (is_array($ability) && LegionAbility::isDependentAbility($ability)) {
+            $nested = LegionAbility::triggeredIn($ability);
 
             if ($nested !== null) {
                 $ability = $nested;
@@ -1388,7 +1413,16 @@ final readonly class RiftboundEffectCompiler
             // `#dependante`). Il garde le **rang de la capacité englobante** : un `static` n'a
             // qu'un `modifier`, donc le rang reste une adresse (`EmpoweredAbility` `#triggeredIn`).
             $dependent = EmpoweredAbility::isDependentAbility($ability);
-            $node = $dependent ? EmpoweredAbility::triggeredIn($ability) : $ability;
+            // 812.1.b.1 — la SECONDE enveloppe dépendante qui niche un déclenchement, et c'est le
+            // même geste : un `[Legion]` rend Active une déclenchée écrite dans l'artefact, donc
+            // l'écouteur est le même avec une condition d'activité de plus ({@see LegionAbility}
+            // `#ou-la-condition-se-lit`). Il garde le rang de la capacité englobante.
+            $legion = !$dependent && LegionAbility::isDependentAbility($ability);
+            $node = match (true) {
+                $dependent => EmpoweredAbility::triggeredIn($ability),
+                $legion => LegionAbility::triggeredIn($ability),
+                default => $ability,
+            };
 
             if ($node === null || ($node['kind'] ?? null) !== 'triggered') {
                 continue;
@@ -1418,7 +1452,11 @@ final readonly class RiftboundEffectCompiler
                 continue;
             }
 
-            $listeners[] = $dependent ? $listener->underEmpoweredStatus() : $listener;
+            $listeners[] = match (true) {
+                $dependent => $listener->underEmpoweredStatus(),
+                $legion => $listener->underLegionCondition(),
+                default => $listener,
+            };
         }
 
         return $listeners;
@@ -1787,6 +1825,34 @@ final readonly class RiftboundEffectCompiler
                 LevelAbility::grantsIn($ability);
 
                 return null;
+            }
+
+            // 812 — la TROISIÈME Dependent Ability, routée APRÈS la passive de coût et le niveau et
+            // AVANT la passive amie : `PassiveAbility::friendlyGrantsIn()` la refuserait sous
+            // `static:triggered`, un mot qui dit la forme du nœud et pas le travail
+            // ({@see LegionAbility} `#la-forme-dempowered`).
+            //
+            // **Seule la forme DÉCLENCHÉE est routée ici**, et c'est un écart délibéré au cadrage :
+            // les trois `[Legion]` du corpus dont le `[Text]` n'est pas une déclenchée gardent leurs
+            // refus actuels, qui disent chacun le travail que leur forme demande
+            // (`#un-text-qui-nest-pas-une-declenchee`).
+            if (LegionAbility::isDependentAbility($ability)) {
+                $triggered = LegionAbility::triggeredIn($ability);
+
+                if ($triggered !== null) {
+                    $verdict = $this->assertTriggerable($triggered, $abilityIndex);
+
+                    if ($verdict instanceof InertTrigger) {
+                        return $verdict;
+                    }
+
+                    // 383.3.b — le coût de base est retiré avant l'aplatissement, comme dans les
+                    // trois autres chemins d'une capacité déclenchée (`#cout-de-base`).
+                    [, , $effectNode] = $this->triggeredBaseCost($triggered['effect'] ?? null);
+                    $this->flatten($effectNode, $this->looksBack($verdict));
+
+                    return null;
+                }
             }
 
             // 054.1 / 363 — la passive qui INTERDIT, routée avant la passive amie parce qu'elle

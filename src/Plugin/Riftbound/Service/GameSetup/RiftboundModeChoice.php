@@ -217,7 +217,10 @@ final readonly class RiftboundModeChoice
      */
     private function questionOn(Boardgame $board, ChainItem $item): ?ModeQuestion
     {
-        if ($item->sourceKeyword !== null) {
+        // 812 — un item de `[Legion]` n'est PAS concerné : son `[Text]` est dans l'artefact, donc
+        // l'aiguillage par adresse ci-dessous sait le lire ({@see \App\Plugin\Riftbound\Game\Layers\TriggeredKeyword}
+        // `#ecrite-sur-la-carte`).
+        if ($item->sourceKeyword?->synthesizesItsAbility() === true) {
             // 816.1.b — la capacité que la règle écrit ne porte aucun mode : elle tue sa source,
             // et c'est tout. Le dire ici plutôt que de laisser passer garde les trois lecteurs
             // alignés sans qu'un `null` de compilation ait à valoir réponse.

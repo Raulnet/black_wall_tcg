@@ -1264,6 +1264,36 @@ quatre champs y reste, et reste tarifé dans `report-gaps`
 (`TriggerClauseParser::subjectRestriction`). Consommer sans représenter est pire que laisser
 visible, et la task-71 a ajouté des champs sans jamais retirer cette porte.
 
+<a id="le-legion"></a>
+**`[Legion]` (812) EST LA TROISIÈME DEPENDENT ABILITY, ET SA CONDITION SE LIT AU REGISTRE DU TOUR**
+(task-111) : « *[Legion] > When you play me, …* » n'est Active que si son contrôleur a **Finalized une
+AUTRE carte** ce tour-ci (812.1.c), donc le contrôle se pose là où celui d'`[Empowered]` se pose déjà
+— sur le `TriggerListener` (`#loreille-dune-legion`), rien n'étant stocké et tout étant relu à
+l'instant où la capacité pourrait partir. La **812.2** est vraie sans une ligne : trois Legion d'un
+même siège lisent le même registre.
+
+**⚠️ FINALISÉE N'EST PAS RÉSOLUE, et c'est ce qui a décidé du fait à lire** : `card_played` part à la
+RÉSOLUTION (419.4.a, `#419-4-a`), donc un sort **contré** (425) ne le crie jamais alors que la 812.1.c
+le compte. Le registre porte donc `card_finalized` (329.3, schéma **1.46**,
+[ADR 0065](../docs/adr/0065-schema-1-46-le-fait-de-la-finalisation-et-le-legion.md)), crié par le
+**seul** site où la 329.3 a lieu (`ChainProcess::finalize()` `#la-finalisation-est-un-fait`), un cri
+par **CARTE** — une capacité n'en crie aucun (400), et la porteuse s'exclut par son instance (« *a
+card different* »). **Aucune carte du corpus ne l'écoute**, mesuré : il n'entre dans aucun
+déclencheur.
+
+**L'item porte `legion` (812.3) EN PLUS de son rang**, et c'est ce qui distingue ce mot-clef des cinq
+autres `TriggeredKeyword` : leur capacité est au **règlement** et se fabrique, le `[Text]` d'un
+`[Legion]` est dans l'artefact et se compile par son adresse. Les trois lecteurs de `sourceKeyword`
+demandent donc `synthesizesItsAbility()` là où ils demandaient « ce champ est-il posé ? »
+({@see \App\Plugin\Riftbound\Game\Layers\TriggeredKeyword} `#ecrite-sur-la-carte`).
+
+**Ce qui reste dehors, et par son nom** : un `[Legion]` dont le `[Text]` n'est pas une déclenchée
+garde le refus que sa FORME lui donne — `static:cost_modifier:condition:named:has_played_card_this_turn`,
+`static:action`, `static:optional`, une carte chacun ; un `[Legion]` **accordé** est refusé sous
+`grant_keyword:legion:dependent` (zéro occupant) ; et la 812.3 comme **critère** d'une autre carte
+n'a aucun occupant lisible. Somme close des huit et remesures CPU :
+[task-111](../docs/tasks/task-111-legion.md#mesures).
+
 <a id="le-sujet-est-un-objet"></a>
 **LE SUJET EST UN OBJET FILTRÉ, ET SON CONTRÔLEUR SE LIT SUR LUI** (task-80). « *When a friendly
 unit dies* » ne nomme aucun joueur : ce qui déclenche est un **objet**, et « friendly » se lit

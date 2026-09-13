@@ -1,0 +1,219 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Tests\Plugin\Riftbound\Service\GameSetup;
+
+use App\Plugin\Riftbound\Game\Layers\TriggeredKeyword;
+use App\Plugin\Riftbound\Service\DeckAnalyse\RiftboundCardAstReader;
+use App\Plugin\Riftbound\Service\GameSetup\LegionAbility;
+use App\Plugin\Riftbound\Service\GameSetup\RiftboundEffectCompiler;
+use PHPUnit\Framework\Attributes\DataProvider;
+use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
+
+/**
+ * **812 — les `[Legion]` du corpus, forme par forme, sur les artefacts RÉELS.**
+ *
+ * La somme est **close et datée** (2026-09-14, 1 180 artefacts) : onze capacités du corpus portent
+ * la condition `has_played_card_this_turn` sous un `static`, **huit** nichent une déclenchée et
+ * trois nichent autre chose. Une entrante qui ajouterait un `[Legion]` fait rougir ce test, ce qui
+ * est son rôle — la lecture du mot-clef ne peut pas grandir ni rétrécir en silence.
+ *
+ * Ce qui se lit AILLEURS, et pourquoi ce fichier ne le refait pas : **quand** la capacité part est
+ * une question du détecteur, et les cinq cas de la 812.1.c y vivent
+ * ({@see RiftboundTriggerDetectorTest} `test_a_legion_trigger_*`) — la première carte du tour, une
+ * autre carte, une carte d'en face, un sort **contré**, et le tour d'avant.
+ */
+final class LegionAbilityTest extends KernelTestCase
+{
+    /** Les artefacts sont gitignorés : sans eux, la somme close ne mesure rien et le dit. */
+    private const ARTIFACTS = '/src/Plugin/Riftbound/Resources/Knowledge/CardAst';
+
+    /**
+     * **Les huit `[Legion]` dont le `[Text]` est une capacité DÉCLENCHÉE.**
+     *
+     * Toutes écoutent `card_played` sur elles-mêmes (« *When you play me* ») : c'est ce que la
+     * 812.1.b.1 produit quand la carte écrit son `[Text]` sous cette forme, et le corpus n'en écrit
+     * pas d'autre.
+     *
+     * @return iterable<string, array{string}>
+     */
+    public static function triggeredLegions(): iterable
+    {
+        yield 'Dangerous Duo' => ['ogn-016-298'];
+        yield 'Scrapyard Champion' => ['ogn-020-298'];
+        yield 'Trifarian Gloryseeker' => ['ogn-217-298'];
+        yield 'Vanguard Captain' => ['ogn-218-298'];
+        yield 'Darius, Executioner' => ['ogn-243-298'];
+        yield 'Darius, Executioner (alt)' => ['ogn-243a-298'];
+        yield 'Darius, Executioner (sfd)' => ['sfd-236-221'];
+        yield 'Darius, Executioner (sfd star)' => ['sfd-236-star-221'];
+    }
+
+    /**
+     * **Les trois autres formes**, avec le refus que chacune garde — voir
+     * {@see LegionAbility} `#un-text-qui-nest-pas-une-declenchee`.
+     *
+     * C'est un **écart nommé** au cadrage de la task-111, qui proposait de les renommer
+     * `static:legion:{forme}` : le nom qu'elles portent dit déjà le travail que leur forme demande,
+     * là où le mot-clef qui les enveloppe ne dirait que l'enveloppe.
+     *
+     * @return iterable<string, array{string, int, string}>
+     */
+    public static function otherLegions(): iterable
+    {
+        yield 'Trifarian Assessor' => ['ogn-012-298', 0, 'static:cost_modifier:condition:named:has_played_card_this_turn'];
+        yield 'Darius, Decimator' => ['ogn-254-298', 1, 'static:action'];
+        yield 'Undying Legion' => ['unl-025-219', 0, 'static:optional'];
+    }
+
+    /**
+     * <a id="les-huit"></a>
+     * **812.1.b.1 — le `[Text]` déclenché se compile, et il ÉCOUTE sous sa condition.**
+     *
+     * Les deux assertions sont nécessaires et disent deux choses : `inspectAbility()` répond « ce
+     * moteur saurait exécuter cette capacité » (donc la carte est jouable), `listeners()` répond
+     * « elle est inscrite comme écouteur » — et l'inscription porte `requiresLegion`, sans quoi la
+     * capacité partirait à chaque carte jouée, c'est-à-dire **plus** que la carte.
+     */
+    #[DataProvider('triggeredLegions')]
+    public function test_a_triggered_legion_compiles_and_listens_under_its_condition(string $cardId): void
+    {
+        $compiler = $this->compiler();
+
+        $compilation = $compiler->inspectAbility($cardId, 0);
+        self::assertNull($compilation->refusal, $cardId . ' : rule 812.1.b.1');
+
+        $listeners = array_values(array_filter(
+            $compiler->listeners($cardId),
+            static fn (object $l): bool => $l->abilityIndex === 0,
+        ));
+
+        self::assertCount(1, $listeners, $cardId . ' : un écouteur au rang de la capacité ENGLOBANTE');
+        self::assertTrue($listeners[0]->requiresLegion, $cardId . ' : rule 812.1.c');
+        self::assertFalse($listeners[0]->requiresEmpowered, $cardId . ' : 812 n’est pas 828');
+    }
+
+    /**
+     * **Le `[Text]` qui n'est pas une déclenchée garde son refus, et ce refus NOMME son travail.**
+     */
+    #[DataProvider('otherLegions')]
+    public function test_a_legion_whose_text_is_not_a_trigger_keeps_its_own_refusal(
+        string $cardId,
+        int $abilityIndex,
+        string $expected,
+    ): void {
+        $compilation = $this->compiler()->inspectAbility($cardId, $abilityIndex);
+
+        self::assertNotNull($compilation->refusal, $cardId);
+        self::assertSame($expected, $compilation->detail, $cardId);
+    }
+
+    /**
+     * **La somme est CLOSE** : onze capacités `[Legion]`-formées au corpus, huit déclenchées et
+     * trois autres, et pas une de plus.
+     */
+    public function test_the_corpus_carries_exactly_eleven_legion_shaped_abilities(): void
+    {
+        $triggered = [];
+        $others = [];
+
+        foreach (glob(\dirname(__DIR__, 5) . self::ARTIFACTS . '/*.json') ?: [] as $file) {
+            $artifact = json_decode((string) file_get_contents($file), true);
+            self::assertIsArray($artifact);
+            $cardId = (string) ($artifact['cardId'] ?? '');
+
+            foreach ($artifact['abilities'] ?? [] as $index => $ability) {
+                if (!is_array($ability) || !LegionAbility::isDependentAbility($ability)) {
+                    continue;
+                }
+
+                if (LegionAbility::triggeredIn($ability) === null) {
+                    $others[] = $cardId . '#' . $index;
+
+                    continue;
+                }
+
+                $triggered[] = $cardId;
+            }
+        }
+
+        sort($triggered);
+        sort($others);
+
+        self::assertSame(
+            array_values(array_map(static fn (array $r): string => $r[0], iterator_to_array(self::triggeredLegions()))),
+            $triggered,
+            'les huit déclenchées, mesurées le 2026-09-14',
+        );
+        self::assertSame(['ogn-012-298#0', 'ogn-254-298#1', 'unl-025-219#0'], $others);
+    }
+
+    /**
+     * **`Darius, Executioner` — la déclenchée DÉPENDANTE et la passive INDÉPENDANTE coexistent.**
+     *
+     * La carte écrit deux capacités : « *[Legion] > When you play me, ready me* » (rang 0, active
+     * seulement sous la 812.1.c) et « *Other friendly units have +1 [M] here* » (rang 1, une passive
+     * de la 363 qui s'applique **toujours**). Les confondre — ou faire descendre la condition du
+     * mot-clef sur la seconde — appliquerait moins que la carte.
+     */
+    public function test_darius_carries_a_dependent_trigger_and_an_independent_passive(): void
+    {
+        $abilities = $this->reader()->read('ogn-243-298')['abilities'] ?? [];
+
+        self::assertCount(2, $abilities);
+        self::assertTrue(LegionAbility::isDependentAbility($abilities[0]), 'rang 0 : le [Legion]');
+        self::assertFalse(LegionAbility::isDependentAbility($abilities[1]), 'rang 1 : une passive de la 363');
+
+        $compiler = $this->compiler();
+        self::assertNull($compiler->inspectAbility('ogn-243-298', 0)->refusal);
+        self::assertNull($compiler->inspectAbility('ogn-243-298', 1)->refusal, 'rule 363');
+
+        $listeners = $compiler->listeners('ogn-243-298');
+        self::assertCount(1, $listeners, 'seule la déclenchée écoute');
+        self::assertTrue($listeners[0]->requiresLegion);
+    }
+
+    /**
+     * **812.3 — le mot-clef est une caractéristique de l'item, et il n'en COMPILE pas la capacité.**
+     *
+     * `synthesizesItsAbility()` est la question que les trois lecteurs de `sourceKeyword` posent
+     * depuis la task-111 ({@see TriggeredKeyword} `#ecrite-sur-la-carte`) : `false` ici et `true`
+     * pour les cinq mots-clefs dont le règlement dicte le texte.
+     */
+    public function test_legion_does_not_synthesize_its_own_ability(): void
+    {
+        self::assertFalse(TriggeredKeyword::Legion->synthesizesItsAbility());
+        self::assertSame('812', TriggeredKeyword::Legion->rule());
+        self::assertFalse(TriggeredKeyword::Legion->carriesAmount(), 'rule 812.2 : redondant');
+
+        foreach ([TriggeredKeyword::Temporary, TriggeredKeyword::Hunt, TriggeredKeyword::QuickDraw, TriggeredKeyword::Vision, TriggeredKeyword::Weaponmaster] as $written) {
+            self::assertTrue($written->synthesizesItsAbility(), $written->value);
+        }
+    }
+
+    /** **Demander au mot-clef de compiler une capacité qu'il n'écrit pas LÈVE** (812.1.b.1). */
+    public function test_compiling_a_legion_from_the_keyword_throws(): void
+    {
+        $this->expectException(\LogicException::class);
+        $this->expectExceptionMessageMatches('/812\.1\.b\.1/');
+
+        $this->compiler()->compileKeywordAbility(TriggeredKeyword::Legion, 'ogn-016-298');
+    }
+
+    private function compiler(): RiftboundEffectCompiler
+    {
+        $compiler = static::getContainer()->get(RiftboundEffectCompiler::class);
+        self::assertInstanceOf(RiftboundEffectCompiler::class, $compiler);
+
+        return $compiler;
+    }
+
+    private function reader(): RiftboundCardAstReader
+    {
+        $reader = static::getContainer()->get(RiftboundCardAstReader::class);
+        self::assertInstanceOf(RiftboundCardAstReader::class, $reader);
+
+        return $reader;
+    }
+}

@@ -586,7 +586,10 @@ final readonly class RiftboundTargetChoice
         // MÊME lecture que `RiftboundPlayCardAction::resolving()` `#deux-compilations` fait déjà
         // pour résoudre, et les deux doivent la faire pareil : sans elle, l'attache de la 819
         // comme celle de la 821 résoudrait en visant `null` (359.3.e.6) avec l'air de fonctionner.
-        if ($item->sourceKeyword !== null) {
+        // 812 — `synthesizesItsAbility()` et non « ce champ est-il posé ? » : un item de
+        // `[Legion]` porte le mot-clef ET son rang, et c'est le rang qui le compile
+        // ({@see \App\Plugin\Riftbound\Game\Layers\TriggeredKeyword} `#ecrite-sur-la-carte`).
+        if ($item->sourceKeyword?->synthesizesItsAbility() === true) {
             $source = $board->findCard($item->sourceInstanceId());
 
             return $source === null

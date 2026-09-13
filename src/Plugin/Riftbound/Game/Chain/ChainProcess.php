@@ -135,6 +135,21 @@ final readonly class ChainProcess
             $game->emit(new EmittedEvent(GameEvent::Chosen, $item->controllerIndex, $chosen, facts: $facts));
         }
 
+        // <a id="la-finalisation-est-un-fait"></a>
+        // 329.3 / 812.1.c — **la finalisation d'une CARTE est un fait**, et c'est le seul endroit du
+        // moteur où elle a lieu. `[Legion]` demande « *a card … has been Finalized by you on the
+        // same turn* », ce qu'un sort **contré** a bel et bien été : lire `card_played` l'aurait
+        // manqué, ce cri-là partant à la RÉSOLUTION (419.4.a.1) que le contre empêche
+        // ({@see GameEvent::CardFinalized} `#finalisee-nest-pas-resolue`).
+        //
+        // **Une CAPACITÉ n'en crie aucun** : la 812.1.c dit « *a card* », et un item `Ability` n'en
+        // est pas une (400). Le cri part AVANT la résolution d'un permanent (337.2), donc avant son
+        // propre `card_played` — ce qui est ce qui permet à la 812.1.c d'exclure « *the one with the
+        // Legion ability* » par son instance plutôt que par un rang de registre.
+        if ($item->kind !== ChainItemKind::Ability && $item->instanceId !== null) {
+            $game->emit(new EmittedEvent(GameEvent::CardFinalized, $item->controllerIndex, $item->instanceId));
+        }
+
         // 337.2 — voir `#immediat` et `#ability-resolvesimmediately` : on saute à l'étape 4, donc
         // pas de Priority à accorder.
         if ($item->kind->resolvesOnFinalize() || $resolvesImmediately) {

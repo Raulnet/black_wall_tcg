@@ -277,6 +277,14 @@ final readonly class RiftboundTriggerDetector
                             abilityIndex: $listener->abilityIndex,
                             section: $section,
                             event: $event->event->value,
+                            // 812.3 — « *whether or not a card has Legion … may be checked or
+                            // referenced* » : l'item porte le mot-clef qui l'a écrit, ce que `hunt`
+                            // et `vision` disent déjà de leur côté. Il porte AUSSI son rang, et
+                            // c'est la différence avec les cinq mots-clefs synthétisés — la
+                            // capacité est dans l'artefact, donc c'est le rang qui la compile
+                            // ({@see \App\Plugin\Riftbound\Game\Layers\TriggeredKeyword}
+                            // `#ecrite-sur-la-carte`).
+                            keyword: $listener->requiresLegion ? TriggeredKeyword::Legion : null,
                             // task-98 — la CHARGE UTILE du fait voyage avec la capacité : une
                             // condition d'effet (« *if you assigned 3 or more* ») se lit à la
                             // RÉSOLUTION (359.3.e) et le fait, lui, ne se relit plus
@@ -881,6 +889,27 @@ final readonly class RiftboundTriggerDetector
         // écrite parce que c'est la règle, et non parce qu'un cas l'exige.
         if ($listener->requiresEmpowered
             && $board->findCard($source['selfInstanceId'])?->isEmpowered() !== true) {
+            return 0;
+        }
+
+        // <a id="loreille-dune-legion"></a>
+        // 812.1.c / 383.2.c.1 — **le même contrôle, sur un fait du TOUR** : une `[Legion]` n'est
+        // Active que si son contrôleur a Finalized une AUTRE carte ce tour-ci, donc elle n'a pas
+        // d'oreille avant. Il est posé ici et pas dans le `trigger` pour la raison qui y met déjà
+        // le statut Empowered — ce qui est gardé est l'existence de la capacité
+        // ({@see TriggerListener} `#la-812-1-c`).
+        //
+        // **Trois lectures, et chacune est un mot de la règle** : le fait est une FINALISATION
+        // (329.3, et non la résolution que `card_played` crie — 419.4.a.1, donc un sort **contré**
+        // compte), « *by you* » est le contrôleur de la SOURCE (740.1.a) et jamais le siège du fait
+        // courant, et « *a card different* » exclut la porteuse elle-même — dont le propre
+        // `card_finalized` précède son `card_played` au registre, ce qui rendrait toute Legion
+        // active dès sa première copie.
+        if ($listener->requiresLegion && !$board->turnLedger()->anotherCardFinalizedBefore(
+            $event,
+            $source['controllerIndex'],
+            $source['selfInstanceId'],
+        )) {
             return 0;
         }
 

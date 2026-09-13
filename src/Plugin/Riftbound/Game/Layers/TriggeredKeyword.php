@@ -116,6 +116,31 @@ enum TriggeredKeyword: string implements GrantableKeyword
      */
     case Weaponmaster = 'weaponmaster';
 
+    /**
+     * <a id="ecrite-sur-la-carte"></a>
+     * 812 — le SIXIÈME de la famille, et le seul dont la capacité **ne soit pas au règlement**.
+     *
+     * ```
+     * 812.1.b.1. Legion is functionally short for "If you have played another card this turn, this
+     *            card gains [Text]."
+     * 812.3.     Legion, and whether or not a card has Legion, is a characteristic of the card and
+     *            may be checked or referenced by other Game Effects.
+     * ```
+     *
+     * Les cinq autres écrivent une capacité **constante** que la règle dicte (« *kill this* »,
+     * « *gain X XP* »), donc `RiftboundEffectCompiler::compileKeywordAbility()` la fabrique sans
+     * ouvrir un artefact. Celui-ci est un **Dependent Keyword** : ce qu'il rend Active est le
+     * `[Text]` de SA carte, que la grammaire range dans l'artefact — il n'y a donc rien à
+     * fabriquer, et l'item qui en naît porte son **rang** en plus de ce mot-clef
+     * ({@see \App\Plugin\Riftbound\Service\GameSetup\LegionAbility}).
+     *
+     * C'est ce que `synthesizesItsAbility()` sépare, et c'est la raison pour laquelle il est
+     * quand même ici : la 812.3 en fait une **caractéristique** de l'item, ce que `hunt` et
+     * `vision` disent déjà des leurs, et `ChainItem::$sourceKeyword` est le champ qui la porte
+     * jusqu'au navigateur (schéma de partie **1.46**).
+     */
+    case Legion = 'legion';
+
     public function rule(): string
     {
         return match ($this) {
@@ -124,6 +149,32 @@ enum TriggeredKeyword: string implements GrantableKeyword
             self::QuickDraw => '819',
             self::Vision => '817',
             self::Weaponmaster => '821',
+            self::Legion => '812',
+        };
+    }
+
+    /**
+     * **Ce mot-clef ÉCRIT-il lui-même la capacité qu'il fait partir ?** — voir
+     * `#ecrite-sur-la-carte`.
+     *
+     * `true` pour les cinq dont le règlement dicte le texte : leur item n'a ni rang ni artefact, et
+     * `compileKeywordAbility()` est le seul chemin qui sache l'exécuter. `false` pour `[Legion]`,
+     * dont le `[Text]` est sur la carte : son item porte un `sourceAbilityIndex` comme n'importe
+     * quelle déclenchée imprimée, et c'est cette adresse qui doit le compiler.
+     *
+     * **C'est la question que les trois lecteurs de `sourceKeyword` posent** — le ciblage
+     * (`RiftboundTargetChoice`), les modes (`RiftboundModeChoice`) et la résolution
+     * (`RiftboundPlayCardAction`) —, là où ils demandaient « *ce champ est-il posé ?* ». Les deux
+     * réponses coïncidaient tant que la famille ne portait que des capacités de règlement ; elles
+     * divergent depuis la 812, et lire l'ancienne aurait fait résoudre un `[Legion]` comme s'il
+     * était un `[Temporary]`.
+     */
+    public function synthesizesItsAbility(): bool
+    {
+        return match ($this) {
+            self::Temporary, self::Hunt, self::QuickDraw, self::Vision, self::Weaponmaster => true,
+            // 812.1.b.1 — le `[Text]` est celui de la carte, donc il se lit dans l'artefact.
+            self::Legion => false,
         };
     }
 
@@ -162,6 +213,9 @@ enum TriggeredKeyword: string implements GrantableKeyword
             // 821.1.c.7 — les instances déclenchent séparément, mais aucune ne porte de X : la
             // 821 ne compte rien, elle désigne un Equipment et en paie l'`[Equip]`.
             self::Weaponmaster => false,
+            // 812.2 — « *All instances … are satisfied by … a single card* » : redondant, donc
+            // sans X. Le mot-clef n'écrit aucun nombre, il rend un texte Actif.
+            self::Legion => false,
         };
     }
 }

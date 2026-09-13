@@ -711,7 +711,14 @@ final class RiftboundPrintedCharacteristics implements PrintedCharacteristics
             // (`permissionRestrictions()`), et la faire passer ici ferait refuser toute la carte
             // sous `static:operation:restrict_permission`, donc perdre les accords qu'une autre
             // de ses capacités porte peut-être.
+            // 812 — la TROISIÈME Dependent Ability, et elle est écartée pour une raison MESURÉE :
+            // les quatre `Darius, Executioner` portent un `[Legion]` déclenché **et** une passive
+            // amie indépendante (« *Other friendly units have +1 [M] here* »). Sans cette ligne,
+            // `friendlyGrantsIn()` refuse le premier sous `static:triggered`, le `catch` rend `[]`
+            // et la seconde devient MUETTE sur une carte que le compilateur accepte désormais — le
+            // défaut exact que `RiftboundPassiveAbilityTest` `#un-seul-lecteur` existe pour voir.
             if (EmpoweredAbility::isDependentAbility($ability)
+                || LegionAbility::isDependentAbility($ability)
                 || PassiveAbility::isRestriction($ability)
                 || PassiveAbility::isPermissionGrant($ability)
             ) {

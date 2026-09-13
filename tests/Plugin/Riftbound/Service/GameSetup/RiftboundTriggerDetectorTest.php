@@ -689,6 +689,150 @@ final class RiftboundTriggerDetectorTest extends TestCase
     }
 
     /**
+     * **812.1.b.1 — un `[Legion]` posé sur une capacité déclenchée**, la forme des HUIT du corpus :
+     * un `static` dont la condition est `has_played_card_this_turn` sur `self` et dont le `modifier`
+     * est le déclenchement lui-même.
+     *
+     * @param array<string, mixed> $triggered
+     *
+     * @return array<string, mixed>
+     */
+    private function legion(array $triggered): array
+    {
+        return [
+            'kind' => 'static',
+            'condition' => [
+                'kind' => 'named',
+                'conditionId' => 'has_played_card_this_turn',
+                'of' => ['determiner' => 'self', 'reference' => ['role' => 'controller']],
+            ],
+            'modifier' => $triggered,
+        ];
+    }
+
+    /**
+     * **Le test anti-défaut de la 812 — la PREMIÈRE carte du tour ne satisfait aucune Legion.**
+     *
+     * ```
+     * 812.1.c. As long as a card different than the one with the Legion ability has been Finalized
+     *          by you on the same turn then the Dependent Ability is Active on the card with Legion.
+     * ```
+     *
+     * Son propre `card_finalized` précède son `card_played` au registre (la 337.2 fait résoudre un
+     * permanent dès sa finalisation), donc une lecture qui ne dirait pas « *a card **different*** »
+     * rendrait toute Legion active dès sa première copie — et l'effet partirait toujours.
+     */
+    public function test_a_legion_trigger_does_not_fire_on_the_first_card_of_the_turn(): void
+    {
+        $this->artifact('duo', $this->legion($this->trigger('card_played', $this->subject('self', 'any'))));
+
+        $board = $this->board();
+        $board->player(0)->base->add($this->instance('p0:duo', 'duo'));
+        $board->emit(new EmittedEvent(GameEvent::CardFinalized, 0, 'p0:duo'));
+        $board->emit(new EmittedEvent(GameEvent::CardPlayed, 0, 'p0:duo'));
+
+        self::assertSame([], $this->detector()->detect($board), 'rule 812.1.c : aucune AUTRE carte');
+        self::assertTrue($board->chainIsEmpty());
+    }
+
+    /**
+     * **812.1.c — une AUTRE carte du même siège, finalisée plus tôt dans le tour : ça part.**
+     *
+     * Et l'item porte `legion` (812.3) **en plus de son rang** : le `[Text]` est dans l'artefact,
+     * donc c'est l'adresse qui le compile
+     * ({@see \App\Plugin\Riftbound\Game\Layers\TriggeredKeyword} `#ecrite-sur-la-carte`).
+     */
+    public function test_a_legion_trigger_fires_after_another_card_was_finalized(): void
+    {
+        $this->artifact('duo', $this->legion($this->trigger('card_played', $this->subject('self', 'any'))));
+
+        $board = $this->board();
+        $board->player(0)->base->add($this->instance('p0:duo', 'duo'));
+        $board->emit(new EmittedEvent(GameEvent::CardFinalized, 0, 'p0:avant'));
+        $board->emit(new EmittedEvent(GameEvent::CardFinalized, 0, 'p0:duo'));
+        $board->emit(new EmittedEvent(GameEvent::CardPlayed, 0, 'p0:duo'));
+
+        $placed = $this->detector()->detect($board);
+
+        self::assertCount(1, $placed, 'rule 812.1.c');
+        self::assertSame(0, $placed[0]['abilityIndex'], 'le rang de la capacité ENGLOBANTE');
+        self::assertSame(
+            TriggeredKeyword::Legion,
+            $board->chain()->items()[0]->sourceKeyword,
+            'rule 812.3',
+        );
+        self::assertSame(0, $board->chain()->items()[0]->sourceAbilityIndex, 'rule 812.1.b.1');
+    }
+
+    /**
+     * **812.1.c — « *by you* » : une carte de l'ADVERSAIRE ne satisfait rien.**
+     *
+     * Le siège lu est celui du CONTRÔLEUR de la source (740.1.a) et jamais celui du fait courant.
+     */
+    public function test_a_card_finalized_by_the_opponent_does_not_satisfy_legion(): void
+    {
+        $this->artifact('duo', $this->legion($this->trigger('card_played', $this->subject('self', 'any'))));
+
+        $board = $this->board();
+        $board->player(0)->base->add($this->instance('p0:duo', 'duo'));
+        $board->emit(new EmittedEvent(GameEvent::CardFinalized, 1, 'p1:avant'));
+        $board->emit(new EmittedEvent(GameEvent::CardFinalized, 0, 'p0:duo'));
+        $board->emit(new EmittedEvent(GameEvent::CardPlayed, 0, 'p0:duo'));
+
+        self::assertSame([], $this->detector()->detect($board), 'rule 812.1.c : « by you »');
+    }
+
+    /**
+     * **⚠️ 812.1.c — un sort CONTRÉ compte, parce qu'il a été *Finalized* et non *résolu*.**
+     *
+     * ```
+     * 329.3.    A Finalized Chain Item is one that has completed step 1 of the FEPR loop.
+     * 419.4.a.1 If a game effect prevents the resolution of the card … abilities that trigger on
+     *           playing cards will not trigger.
+     * ```
+     *
+     * C'est le cas qui a décidé du fait à lire : un sort contré (425.1) crie `card_finalized` et
+     * **jamais** `card_played`, donc lire le registre sur le second aurait éteint une Legion que la
+     * 812.1.c déclare Active. **Aucun siège CPU n'y mène** — `pass_always` ne contre jamais —, donc
+     * le plateau est monté à la main ici et nulle part ailleurs.
+     */
+    public function test_a_countered_spell_still_satisfies_legion(): void
+    {
+        $this->artifact('duo', $this->legion($this->trigger('card_played', $this->subject('self', 'any'))));
+
+        $board = $this->board();
+        $board->player(0)->base->add($this->instance('p0:duo', 'duo'));
+        // Le sort a été finalisé, puis contré : il ne criera jamais son `card_played`.
+        $board->emit(new EmittedEvent(GameEvent::CardFinalized, 0, 'p0:contre'));
+        $board->emit(new EmittedEvent(GameEvent::CardFinalized, 0, 'p0:duo'));
+        $board->emit(new EmittedEvent(GameEvent::CardPlayed, 0, 'p0:duo'));
+
+        self::assertCount(1, $this->detector()->detect($board), 'rule 812.1.c : finalisée, pas résolue');
+    }
+
+    /**
+     * **1.35 / 812.1.c — « *on the same turn* » : le registre est vidé au tour suivant.**
+     *
+     * Le fait du tour d'avant ne satisfait plus rien, et rien n'a eu à l'effacer : le registre du
+     * tour est vidé là où `scoredThisTurn` l'est
+     * ({@see \App\Plugin\Riftbound\Game\Trigger\TurnLedger} `#pourquoi-stocke`).
+     */
+    public function test_legion_is_not_satisfied_by_a_card_finalized_on_a_previous_turn(): void
+    {
+        $this->artifact('duo', $this->legion($this->trigger('card_played', $this->subject('self', 'any'))));
+
+        $board = $this->board();
+        $board->player(0)->base->add($this->instance('p0:duo', 'duo'));
+        $board->emit(new EmittedEvent(GameEvent::CardFinalized, 0, 'p0:avant'));
+        $board->drainEvents();
+        $board->advanceToNextTurn();
+        $board->emit(new EmittedEvent(GameEvent::CardFinalized, 0, 'p0:duo'));
+        $board->emit(new EmittedEvent(GameEvent::CardPlayed, 0, 'p0:duo'));
+
+        self::assertSame([], $this->detector()->detect($board), 'rule 812.1.c : « the same turn »');
+    }
+
+    /**
      * **816.1.b — `[Temporary]` part SANS qu'aucun artefact ne porte sa capacité.**
      *
      * ```

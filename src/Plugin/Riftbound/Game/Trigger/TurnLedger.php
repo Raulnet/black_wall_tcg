@@ -109,14 +109,7 @@ final class TurnLedger implements \JsonSerializable
      */
     public function occurrencesBefore(EmittedEvent $event, ?string $instanceId, ?int $seatIndex): int
     {
-        $position = count($this->entries);
-        foreach ($this->entries as $index => $entry) {
-            if ($entry === $event) {
-                $position = $index;
-
-                break;
-            }
-        }
+        $position = $this->positionOf($event);
 
         $seen = 0;
         foreach (array_slice($this->entries, 0, $position) as $entry) {
@@ -138,6 +131,63 @@ final class TurnLedger implements \JsonSerializable
         }
 
         return $seen;
+    }
+
+    /**
+     * <a id="la-812-1-c"></a>
+     * **812.1.c — ce siège a-t-il Finalized une AUTRE carte que celle-ci, plus tôt dans ce tour ?**
+     *
+     * ```
+     * 812.1.c. As long as a card different than the one with the Legion ability has been Finalized
+     *          by you on the same turn then the Dependent Ability is Active on the card with Legion.
+     * 812.2.   All instances of Legion on cards a player controls are satisfied by that player
+     *          playing a single card.
+     * ```
+     *
+     * **Une question et non un champ**, la stance d'`occurrencesBefore()` : rien n'est stocké pour
+     * `[Legion]`, le registre porte des faits et la condition se relit à chaque détection — c'est
+     * le régime d'une capacité dépendante ({@see \App\Plugin\Riftbound\Service\GameSetup\LevelAbility}).
+     * La **812.2** est donc vraie sans une ligne : trois Legion du même siège lisent le même
+     * registre et répondent la même chose.
+     *
+     * **Trois conditions, et chacune est un mot de la règle** — le fait est une FINALISATION
+     * (329.3, jamais une résolution : {@see GameEvent::CardFinalized} `#finalisee-nest-pas-resolue`),
+     * « *by you* » est le siège, et « *a card different* » est l'instance à exclure. La dernière
+     * est ce qui empêche la carte de se compter elle-même : son propre `card_finalized` précède son
+     * `card_played` au registre, donc sans elle toute Legion serait active dès sa première copie.
+     *
+     * **« AVANT celui-ci » est lu comme partout ici** (`#avant-celui-ci`) : la file d'événements
+     * peut porter plusieurs faits, donc compter tout le registre ferait répondre « oui » à une
+     * carte finalisée après celle qu'on interroge.
+     */
+    public function anotherCardFinalizedBefore(EmittedEvent $event, int $seatIndex, ?string $exceptInstanceId): bool
+    {
+        foreach (array_slice($this->entries, 0, $this->positionOf($event)) as $entry) {
+            if ($entry->event !== GameEvent::CardFinalized || $entry->seatIndex !== $seatIndex) {
+                continue;
+            }
+
+            if ($entry->sourceInstanceId !== null && $entry->sourceInstanceId !== $exceptInstanceId) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /**
+     * Le rang de cet événement au registre — voir `#avant-celui-ci` pour la recherche par IDENTITÉ,
+     * et pourquoi un événement introuvable compte comme **le dernier**.
+     */
+    private function positionOf(EmittedEvent $event): int
+    {
+        foreach ($this->entries as $index => $entry) {
+            if ($entry === $event) {
+                return $index;
+            }
+        }
+
+        return count($this->entries);
     }
 
     /**

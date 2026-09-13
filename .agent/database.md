@@ -487,12 +487,12 @@ se justifie à chaque fois dans le docblock de la constante, pas ici. Trois règ
 - **on ne stocke que ce que rien ne redérive.** Une caractéristique se dérive, un état se stocke,
   et « être Top-Most » ou l'état Open/Closed d'un tour ne sont écrits nulle part ;
 - **la relecture LÈVE sur une valeur inconnue** (`SuspensionStage::from()`, `AbilitySection::from()`,
-  `GrantableKeywords::from()`, `TriggeredKeyword::from()`, `AlternatePlayCost::from()`,
+  `GrantableKeywords::from()`, `TriggeredKeyword::from()`, `GameEvent::from()`, `AlternatePlayCost::from()`,
   `RestrictedPermission::from()`, `ZoneId::from()`, `ResourcePurpose::fromArray()`,
   `PurposeWindow::from()`) : un snapshot écrit par un moteur plus récent n'est jamais lu à
   moitié.
 
-**La dernière est la 1.45.** Chaque ligne dit ce qu'un payload de la version PRÉCÉDENTE signifie —
+**La dernière est la 1.46.** Chaque ligne dit ce qu'un payload de la version PRÉCÉDENTE signifie —
 jamais ce qui lui manque —, et son ADR porte le raisonnement mot pour mot.
 
 | Version | Date | Task | Ce qu'un payload de la version précédente signifie | ADR |
@@ -532,3 +532,4 @@ jamais ce qui lui manque —, et son ADR porte le raisonnement mot pour mot.
 | **1.44** | 2026-09-08 | task-102 | **tout arrêt qui attend sur un item Pending demande une carte de la MAIN, un objet du Board, un coût ou un mode** — `suspended.stage` gagne `activation_cost` (416.3), le NEUVIÈME arrêt et le second qui attend sans rien reprendre. C'est le PREMIER dont les candidates soient des cartes d'une zone **publique** (108.2.d), donc le premier `choice` à candidates de cartes servi aux DEUX sièges. Rien du coût n'est stocké — la population du Trash se recompile | [0061](../docs/adr/0061-schema-1-44-le-cout-dactivation-qui-designe.md) |
 | **1.41** | 2026-09-07 | task-94 | **aucune carte n'a été jouée depuis le BANNISSEMENT** — `chain.items[].origin` gagne la valeur `banishment` (427), quatrième origine après la main, la Champion Zone (419.1.a) et le Trash (1.32). C'est la plus **conditionnelle** des quatre : la 419.1.a ne l'ouvre à personne et la 427.4.a réserve le Banish aux Game Effects, donc seul le pas LIÉ d'un `banish` de la même résolution y mène (359.3.e.14) — le lien est vérifié à la COMPILATION. Aucun snapshot ne peut la porter à un instant observable, un permanent résolvant dès sa finalisation (337.2) | [0056](../docs/adr/0056-schema-1-41-le-bannissement-comme-origine.md) |
 | **1.45** | 2026-09-12 | task-104 | **tout ce que le Rune Pool porte est LIBREMENT DÉPENSABLE** — chaque joueur gagne `pockets[]`, les parts du pool dont l'usage est borné par un texte de carte (377.2.b, 429.1, 002). C'est la lecture **EXACTE** d'un payload 1.44 et non un défaut : le compilateur refusait les deux grammaires de la borne par leur nom, donc aucun plateau antérieur ne pouvait porter une ressource fléchée. La clef est **ABSENTE** quand il n'y a aucune poche, et la relecture d'une borne inconnue **LÈVE**. Ce n'est **pas** une seconde zone : la 316.3 vide les poches avec le reste | [0063](../docs/adr/0063-schema-1-45-les-poches-flechees-du-rune-pool.md) |
+| **1.46** | 2026-09-14 | task-111 | **aucune carte de ce tour n'a été notée Finalized, et aucune déclenchée n'est née d'un `[Legion]`** — `turnLedger[].event` gagne `card_finalized` (329.3, le fait que la 812.1.c compte : un sort **contré** est finalisé sans résoudre, donc `card_played` ne le dit pas — 419.4.a.1) et `chain.items[].sourceKeyword` gagne `legion` (812.3). C'est la lecture **EXACTE** d'un payload 1.45 : le compilateur refusait les huit `[Legion]` déclenchés sous `static:triggered`. Les deux relectures **LÈVENT** sur un identifiant inconnu, et rien de la CONDITION n'est stocké — elle se relit au registre à chaque détection | [0065](../docs/adr/0065-schema-1-46-le-fait-de-la-finalisation-et-le-legion.md) |
