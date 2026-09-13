@@ -63,6 +63,10 @@ EXCLUDE_PATHS = {
     "vendor",
     "src/Plugin/Riftbound/Resources/Knowledge/CardAst",  # symlink d'environnement
     "tests/js/node_modules",  # symlink d'environnement
+    # Les worktrees d'agent (`.claude/worktrees/agent-task-NNN`) sont des COPIES du dépôt à une
+    # autre révision : les balayer compte chaque référence deux fois et rapporte comme cassé sur
+    # `main` ce qu'une branche n'a pas encore corrigé (constaté le 2026-09-13, 4 cassées lues 8).
+    ".claude/worktrees",
 }
 EXCLUDE_COMPONENTS = {p for p in EXCLUDE_PATHS if "/" not in p}
 EXCLUDE_SEQUENCES = [tuple(p.split("/")) for p in EXCLUDE_PATHS if "/" in p]

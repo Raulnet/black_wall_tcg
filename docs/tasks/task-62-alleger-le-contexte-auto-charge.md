@@ -74,7 +74,7 @@ d'être une mesure. Seul l'**en-tête** est composé, et il ne dit rien que le c
 3. **Déménagement par script, mot pour mot**, ancres comprises (32 dans `moteur.md`, 20 dans
    `plateau.md` — **aucune ne change d'un caractère**, elle suit son bloc). Chaque bloc parti laisse
    **UNE ligne** à sa place : « *> Décidé : [ADR 0012 — Le grain d'un refus est l'action](../docs/adr/
-   0012-….md)* » ou « *> Livré : task-40 T3, [dossier](…)#…* » ou « *> Mesuré : [mesures.md#ancre]* ».
+   0012-….md)* » ou « *> Livré : task-40 T3, [dossier](…)#…* » ou « *> Mesuré : [mesures.md#…]* ».
    Les **22 références externes** `.agent/{fichier}.md#ancre` (`src`, `docs`, `tests`, `CLAUDE.md`,
    `.agent`) sont corrigées par `sed` et VÉRIFIÉES par `tools/docs/check_anchors.py` : toute
    référence `…/x.md#ancre` du dépôt doit résoudre, avant (vert sur `main`, sinon le dire) et après.
@@ -142,7 +142,7 @@ le vérifie comme au point 2.
    mot pour mot, ancre par ancre. Ce qui reste sous ce nom est un **INDEX GÉNÉRÉ**
    (`tools/docs/measures_index.py`, Python 3 standard, la stance de `adr_index.py`) : une ligne par
    ancre — `#duree-cpu-40-3 → docs/tasks/task-40-…md#duree-cpu-40-3`, avec la date et le titre du
-   bloc — et rien d'autre. Les **65 fichiers** qui renvoient `mesures.md#ancre` sont corrigés par
+   bloc — et rien d'autre. Les **65 fichiers** qui renvoient `mesures.md#…` sont corrigés par
    `sed` vers le dossier, et `check_anchors.py` les vérifie ; l'index reste pour qu'un lien externe au
    dépôt (une session, une mémoire) résolve encore. Un bloc dont la task n'est pas identifiable reste
    dans l'index avec son texte, et le rapport le nomme — comme un bloc douteux du point 2.
@@ -330,7 +330,7 @@ Ce qui RESTE introuvable mot pour mot après ce passage est **26 lignes**, et ch
 | Plage | Lignes | Issue |
 |---|---|---|
 | `moteur.md` 52-53 | 2 | (a) — les neuf attentes ont un producteur |
-| `moteur.md` 2240 | 1 | — un renvoi dont l'ANCRE a déménagé (`.agent/plateau.md#poser-une-carte` → `docs/tasks/…`) |
+| `moteur.md` 2240 | 1 | — un renvoi dont l'ANCRE a déménagé (`.agent/plateau.md`, ancre `poser-une-carte` → `docs/tasks/task-19-plateau-v2-le-js-ne-decide-rien.md#poser-une-carte`) |
 | `plateau.md` 124, 147 | 2 | — idem, deux renvois vers `#7b-sans-carte` |
 | `plateau.md` 297-303 | 7 | (a) — la remontée du menu contextuel, encore ouverte, gardée au présent |
 | `plan-de-deck.md` 10-14 | 5 | (a) — les 26 playbooks sur 36, au présent |

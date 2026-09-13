@@ -70,8 +70,7 @@ aucune liste n'en porte, le dire et mesurer Lux/Garen seule.
 2. **⚖️ n°1 — où la remise se calcule** : **option A (recommandée)** — dans `totalForAbility()`, à
    l'étape 3 (403), relue à CHAQUE question par le même site : l'offre (`RiftboundActivations`), le
    paiement (`RiftboundActivateAction`), l'Equip d'un Weaponmaster (821.1.c.6) et l'attente `pay`
-   qui publie le reste dû — « *trois lecteurs veulent le même nombre* » (`.agent/moteur.md#le-total-
-   cost`), et une source qui meurt entre l'offre et le paiement fait **remonter** le prix ; plancher
+   qui publie le reste dû — « *trois lecteurs veulent le même nombre* » (`.agent/moteur.md#le-total-cost`), et une source qui meurt entre l'offre et le paiement fait **remonter** le prix ; plancher
    de la 356.6 ; **option B** — la calculer dans l'offre seulement : le paiement refuserait ce que
    l'offre a promis.
 3. Tests : Grumpy Rockbear coûte `[12] − runes` (à 8 runes, `[4]` ; à 12, `[0]` — 356.6) ; Bashful

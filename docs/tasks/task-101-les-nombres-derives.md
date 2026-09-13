@@ -124,6 +124,7 @@ Coverage avant/après, somme close 29, aucun schéma, deux paires CPU publiées.
 
 ---
 
+<a id="mesures"></a>
 ## Mesures — livrée le 2026-09-07
 
 <a id="couverture-101"></a>
@@ -222,7 +223,7 @@ And Wolf` joue les trois `Ambessa, Risen and Fallen` et `Public Execution`, `Vi 
 `Soul Harvest` et `Right of Conquest` — les cinq premières entrent, la sixième reste refusée. Les
 cibles désignées passent de 191 à 191 et les kills de 21 à 21 dans le tableau d'effets, mais les
 cartes jouées montent de 376 à 414 et les résolutions de 323 à 369 : ce qui a changé est **ce que
-le corpus laisse jouer**, la stance de `.agent/moteur.md#duree-cpu-16`.
+le corpus laisse jouer**, la stance de `.agent/mesures.md#duree-cpu-16`.
 
 **La troisième bouge le plus, et de six parties** : `Voilbear Dragon Storm` porte `Kadregrin the
 Infernal` (le compte de Mighty) et `Show of Strength`, `Orn Power Nexus 9 Seals` porte `Ornn, Forge
