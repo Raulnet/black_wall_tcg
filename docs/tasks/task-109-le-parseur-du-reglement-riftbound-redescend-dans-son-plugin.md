@@ -2,8 +2,8 @@
 
 **Cadrée le 2026-09-13 (⚖️ posé au recadrage de la 108, « ok » de Raulnet le jour même) —
 micro-task, affectée à OPUS** (`opus-moteur`, effort medium, en worktree, un seul agent, une
-commande à la fois ; **en file au merge de la 108, avant la 106**). **Deux ⚖️, recommandations =
-options A, À CONFIRMER par Raulnet avant le lancement.** Un déplacement dans `src/` sans une ligne
+commande à la fois ; **en file au merge de la 108, avant la 106**). **Les deux ⚖️ sont CONFIRMÉS par
+Raulnet le 2026-09-13 (options A, les recommandations).** Un déplacement dans `src/` sans une ligne
 de logique changée, zéro `Game/`, zéro JS/CSS, aucun schéma, aucune migration : `make test` avant
 et après rend le même compte, et `make db` reconstruit les mêmes 2 332 règles — c'est la mesure.
 
