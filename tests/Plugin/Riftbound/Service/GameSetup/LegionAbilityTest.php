@@ -19,6 +19,10 @@ use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
  * trois nichent autre chose. Une entrante qui ajouterait un `[Legion]` fait rougir ce test, ce qui
  * est son rôle — la lecture du mot-clef ne peut pas grandir ni rétrécir en silence.
  *
+ * **Une CINQUIÈME forme n'est pas une enveloppe du tout** : quatre capacités ACTIVÉES portent
+ * `legion` dans `permissiveKeywordIds`, et elles sont refusées par leur nom
+ * (`#les-quatre-permissifs`).
+ *
  * Ce qui se lit AILLEURS, et pourquoi ce fichier ne le refait pas : **quand** la capacité part est
  * une question du détecteur, et les cinq cas de la 812.1.c y vivent
  * ({@see RiftboundTriggerDetectorTest} `test_a_legion_trigger_*`) — la première carte du tour, une
@@ -172,6 +176,70 @@ final class LegionAbilityTest extends KernelTestCase
         $listeners = $compiler->listeners('ogn-243-298');
         self::assertCount(1, $listeners, 'seule la déclenchée écoute');
         self::assertTrue($listeners[0]->requiresLegion);
+    }
+
+    /**
+     * <a id="les-quatre-permissifs"></a>
+     * **812.1 — les QUATRE `[Legion]` que la grammaire range dans `permissiveKeywordIds`**, et qui
+     * sont refusés par leur nom.
+     *
+     * C'est un occupant que le cadrage de la task-111 attendait à **zéro** : la grammaire écrit tout
+     * mot-clef d'après le « : » d'une activée dans ce champ, `[Legion]` compris, et ses deux lecteurs
+     * n'en tiraient que `[Reaction]`/`[Action]` (813.1, 806.1). La condition de la 812.1.c n'était
+     * donc jamais posée — la capacité était offerte et exécutée sans elle, c'est-à-dire PLUS que la
+     * carte ({@see RiftboundEffectCompiler} `#un-legion-nest-pas-permissif`).
+     *
+     * @return iterable<string, array{string, int}>
+     */
+    public static function permissiveLegions(): iterable
+    {
+        yield 'Sun Disc' => ['ogn-021-298', 0];
+        yield 'Hand of Noxus (ogn-253)' => ['ogn-253-298', 0];
+        yield 'Hand of Noxus (ogn-302)' => ['ogn-302-298', 0];
+        yield 'Hand of Noxus (ogn-302-star)' => ['ogn-302-star-298', 0];
+    }
+
+    #[DataProvider('permissiveLegions')]
+    public function test_a_legion_on_an_activated_ability_is_refused_by_its_name(
+        string $cardId,
+        int $abilityIndex,
+    ): void {
+        $compilation = $this->compiler()->inspectAbility($cardId, $abilityIndex);
+
+        self::assertNotNull($compilation->refusal, $cardId);
+        self::assertSame('activated:dependent_keyword:legion', $compilation->detail, $cardId . ' : rule 812.1');
+    }
+
+    /**
+     * **La somme des PERMISSIFS est close aussi** : quatre capacités activées du corpus portent
+     * `legion` dans `permissiveKeywordIds`, et pas une de plus.
+     */
+    public function test_the_corpus_carries_exactly_four_permissive_legions(): void
+    {
+        $found = [];
+
+        foreach (glob(\dirname(__DIR__, 5) . self::ARTIFACTS . '/*.json') ?: [] as $file) {
+            $artifact = json_decode((string) file_get_contents($file), true);
+            self::assertIsArray($artifact);
+
+            foreach ($artifact['abilities'] ?? [] as $index => $ability) {
+                if (!is_array($ability) || ($ability['kind'] ?? null) !== 'activated') {
+                    continue;
+                }
+
+                if (in_array('legion', $ability['permissiveKeywordIds'] ?? [], true)) {
+                    $found[] = (string) ($artifact['cardId'] ?? '') . '#' . $index;
+                }
+            }
+        }
+
+        sort($found);
+
+        self::assertSame(
+            ['ogn-021-298#0', 'ogn-253-298#0', 'ogn-302-298#0', 'ogn-302-star-298#0'],
+            $found,
+            'mesuré le 2026-09-14',
+        );
     }
 
     /**

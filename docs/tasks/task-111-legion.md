@@ -136,3 +136,184 @@ lecteur à lui, `LevelAbility` (`isDependentAbility()` :103, `grantsIn()` :123, 
 - **un `[Legion]` dont le [Text] est une passive ou une activée** — refusé par son nom, zéro
   occupant attendu ;
 - **812.3**, « *has Legion* » lu par une autre carte — nommé, sans occupant connu.
+
+## Livrée — 2026-09-14, deux tranches
+
+**T1** (`73e21a6d`) la lecture, le schéma **1.46** et son [ADR 0065](../adr/0065-schema-1-46-le-fait-de-la-finalisation-et-le-legion.md) ;
+**T2** la mesure, plus **une entrante que le cadrage attendait à zéro** — quatre `[Legion]` rangés
+dans `permissiveKeywordIds` d'une capacité ACTIVÉE, qui étaient offerts **sans** leur condition.
+
+Les deux ⚖️ sont tenus tels quels :
+
+- **⚖️ n°1 (option A)** — la 812.1.c se lit au **détecteur**, sur le `TriggerListener`
+  (`requiresLegion`, `underLegionCondition()`), relue à l'instant où la capacité pourrait partir et
+  **jamais stockée** : le régime d'`[Empowered]` (828.1.c) et de `[Level N]` (824) mot pour mot.
+  {@see \App\Plugin\Riftbound\Service\GameSetup\LegionAbility} est le lecteur de la forme — la même
+  que celle des deux autres Dependent Abilities, `KeywordAbilityResolver` les rangeant par le même
+  `buildDependentAbility()`.
+- **⚖️ n°2 (option A)** — `TriggeredKeyword` gagne `legion` (812.3), donc **schéma de partie 1.46**.
+  `legion` est le SEUL de la famille dont la capacité ne soit pas au règlement, ce que
+  `synthesizesItsAbility()` sépare : les trois lecteurs de `sourceKeyword` (le ciblage, les modes, la
+  résolution) posent désormais cette question là où ils demandaient « ce champ est-il posé ? », et
+  `compileKeywordAbility()` **LÈVE** pour lui.
+
+<a id="finalisee-nest-pas-resolue"></a>
+### Le point 4 — FINALISÉE n'est pas RÉSOLUE, et il a décidé du fait à lire
+
+`card_played` part à la **RÉSOLUTION** depuis la task-72 (419.4.a), donc un sort **contré** (425) est
+finalisé, quitte la Chain sans résoudre et ne le crie **jamais** — alors que la 812.1.c le compte.
+Aucun fait existant ne convenait : `GameEvent::Chosen` part bien du site de la finalisation, mais
+**par cible retenue** (une carte sans cible n'en crie aucun, une carte à trois cibles en crierait
+trois). Le registre lit donc **`GameEvent::CardFinalized`** (329.3), une valeur de plus dans le même
+schéma 1.46, criée par le **seul** site où la 329.3 a lieu — `ChainProcess::finalize()` —, un cri
+par **CARTE** :
+
+- **une capacité n'en crie aucun** (400, 812.1.c « *a card* »), ce qu'un test tient ;
+- **le cri part AVANT la résolution d'un permanent** (337.2), donc avant son propre `card_played`, et
+  la porteuse s'exclut par son **instance** (« *a card different* ») et non par un rang de registre ;
+- **aucune carte du corpus ne l'écoute**, mesuré sur les 1 180 artefacts : il n'entre dans aucun
+  déclencheur et ne porte **aucune** charge utile (1.42).
+
+**Le cas du sort contré est éprouvé sur un plateau monté à la main et nulle part ailleurs** — un
+siège CPU ne contre jamais (`pass_always`), donc les 60 parties de mesure n'en produisent aucun
+(`RiftboundTriggerDetectorTest::test_a_countered_spell_still_satisfies_legion`).
+
+<a id="mesures"></a>
+## Mesures
+
+### La couverture — `make effects-coverage`
+
+| | jouables avec effet | exécutables sans effet | refusées |
+|---|---|---|---|
+| avant (`bfbdaffe`) | 77 | **446** | **657** |
+| après T1 | 77 | 454 | 649 |
+| après T2 | 77 | **450** | **653** |
+
+`static:triggered` **disparaît** de `unsupported_ability` (218 → 214 cartes) et de
+`var/mechanics-backlog-riftbound.md`. La ligne qui le remplace est
+`activated:dependent_keyword:legion`, **4 cartes**.
+
+### La somme close des huit `[Legion]` déclenchés
+
+| Carte | Le `[Text]` | Compile | Dans la liste jouable |
+|---|---|---|---|
+| `Dangerous Duo` (ogn-016-298) | give a unit +2 [M] this turn | oui | **oui** (3 Energy) |
+| `Trifarian Gloryseeker` (ogn-217-298) | buff me | oui | **oui** (2 Energy) |
+| `Scrapyard Champion` (ogn-020-298) | discard 2, then draw 2 | oui | non — `power: 1` Fury |
+| `Vanguard Captain` (ogn-218-298) | play two 1 [M] Recruit tokens here | oui | non — `power: 1` Order |
+| `Darius, Executioner` (ogn-243-298, `-243a`, `sfd-236-221`, `-star`) | ready me | oui | non — `power: 1` Order |
+
+**Les six absences sont un motif de BALAYAGE et non un refus** : le balayage n'a que douze runes
+**Mind**, donc toute carte à Power d'un autre domaine reste dehors (164.2.b,
+`.agent/moteur.md#liste-jouable-plateau`) — le motif d'absence le plus fréquent de ces deux listes.
+Les deux listes datées gagnent donc exactement `ogn-016-298` et `ogn-217-298` (223 → 225 et
+248 → 250), et `TARGETED_SPELLS` ne bouge pas.
+
+**Les trois `[Legion]` dont le `[Text]` n'est pas une déclenchée gardent le refus que leur FORME leur
+donne**, et c'est un **écart nommé** au cadrage (point 2, qui proposait `static:legion:{forme}`) :
+
+| Carte | Refus conservé |
+|---|---|
+| `Trifarian Assessor` (ogn-012-298) | `static:cost_modifier:condition:named:has_played_card_this_turn` |
+| `Darius, Decimator` (ogn-254-298 #1) | `static:action` |
+| `Undying Legion` (unl-025-219) | `static:optional` |
+
+Chacun **dit déjà le travail que sa forme demande** ; `static:legion:{forme}` n'aurait nommé que
+l'enveloppe. Aucun compte ne bouge — les trois étaient refusées avant comme après.
+
+<a id="les-quatre-permissifs"></a>
+### ⚠️ L'entrante que le cadrage attendait à ZÉRO — quatre `[Legion]` sur une ACTIVÉE
+
+Le point 2 annonçait « *un `[Legion]` dont le [Text] est une passive ou une activée — refusé par son
+nom, zéro occupant attendu* ». **Mesuré : quatre occupants, et ils n'étaient pas refusés.**
+
+La grammaire range **tout** mot-clef écrit après le « : » d'une activée dans `permissiveKeywordIds`,
+`[Legion]` compris — `Sun Disc` (ogn-021-298, « *:exhaust:: [Legion] — The next unit you play this
+turn enters ready* ») et les trois `Hand of Noxus` (ogn-253-298, ogn-302-298, ogn-302-star-298,
+« *:exhaust:: [Reaction], [Legion] — [Add] [1]* »). Or les **deux** lecteurs du champ n'en tirent que
+`isReaction()` et `isAction()` (813.1, 806.1) : `legion` y était **ignoré**, donc la capacité était
+offerte et exécutée sans que la 812.1.c soit jamais posée — c'est-à-dire **PLUS que la carte**, le
+silencieusement-faux que `.agent/moteur.md#grain-action` interdit.
+
+Le refus porte donc son nom, `activated:dependent_keyword:legion`, et il est posé **au grain de la
+CARTE** : c'est le site que `assertActivatable()` emploie déjà pour une remise qu'il ne sait pas
+chiffrer (« *rend la capacité injouable plutôt que jouable à son prix imprimé* »). Le moteur offre
+**moins** que la carte, ce qui est sûr.
+
+Conséquence mesurée, et c'est la seule : les trois `Hand of Noxus` quittent la liste datée de
+`RiftboundActivationWindowsTest` (les capacités à permission qui n'ADDent que des ressources et
+résolvent à leur finalisation, 429.2) ; `Sun Disc` n'y était pas, sa capacité ne portant aucune
+permission. **Aucune des quatre n'était dans une liste jouable datée.**
+
+**Ce qui le débloquerait** est un porteur de condition sur `RiftboundActivation`, du même régime que
+`restriction` (377.2.b) : relu à l'offre contre le registre du tour, jamais stocké.
+
+<a id="cpu-111"></a>
+### Les deux paires CPU contre CPU — 30 parties, graines 1..30, 0 gel
+
+| Paire | avant | après | Écart |
+|---|---|---|---|
+| `Lux Proving Grounds` / `Garen Proving Grounds` | **14-16, 17 270 pas** | **14-16, 17 270 pas** | aucun, **identique graine par graine** |
+| `Rumble Champion Deck` / `Garen Proving Grounds` | 0-30, **12 127 pas**, 601 cartes jouées, 499 résolutions | 0-30, **13 565 pas**, 673 cartes jouées, 568 résolutions | **+1 438 pas**, +72 cartes, +69 résolutions |
+
+**30/30 terminées des deux côtés, 0 gel, 0 Burn Out.** La paire de référence ne porte aucun
+`[Legion]` et ne bouge pas d'un pas ; la seconde en joue **trois exemplaires** de `Dangerous Duo`
+(`rumble_champion_deck.txt`), la seule carte du corpus à la fois `[Legion]`-déclenchée et payable par
+ce balayage. Les deux mesures d'après sont **identiques** avant et après l'entrante de la T2 : aucune
+des deux listes ne porte l'une des quatre cartes à `[Legion]` permissif.
+
+### Ce que la 812.1.c refuse en partie — partis contre non partis
+
+| | fois |
+|---|---|
+| `Dangerous Duo` **finalisées** (`card_finalized` à son instance) | **50** |
+| capacités `[Legion]` **parties** (item de Chain à `sourceKeyword: legion`) | **9**, sur **8** des 30 parties |
+| donc **non parties**, faute d'une AUTRE carte finalisée plus tôt dans le tour | **41** |
+
+C'est la 812.1.c en action et non un aveu de politique : quatre fois sur cinq, le `Dangerous Duo`
+d'un siège CPU est la **première** carte de son tour, donc sa Dependent Ability n'est pas Active.
+Les deux nombres se relisent du même registre que le moteur, par une requête sur les snapshots — le
+`sourceKeyword: legion` de la 1.46 est ce qui rend le premier **comptable après coup**, ce qu'aucune
+colonne ne disait avant.
+
+### Les deux lignes « hors périmètre » du cadrage, mesurées
+
+- **`has_played_card_this_turn` comme condition d'EFFET** (`InEffectConditionParser.php:633`) :
+  **ZÉRO occupant.** Les 11 occurrences du `conditionId` au corpus sont exactement les 11 enveloppes
+  `[Legion]` (8 déclenchées + 3 autres formes) ; aucune n'est un `conditional` de pas. Il n'y a donc
+  **rien à cadrer à part**, et les cartes que le cadrage citait de mémoire (`Noxian Guillotine`,
+  `Battering Ram`, `Undying Legion`) écrivent leur « *if you've played another card this turn* » sous
+  l'enveloppe du mot-clef et non dans un effet ;
+- **812.3, « *has Legion* » lu par une autre carte** : **zéro occupant lisible**, confirmé. Les quatre
+  artefacts qui mentionnent `legion` hors des 11 enveloppes le portent en `permissiveKeywordIds`
+  (`#les-quatre-permissifs`) — c'est le mot-clef de la carte elle-même, jamais un critère sur une
+  autre.
+
+### 812.2 — vraie sans une ligne
+
+« *All instances of Legion on cards a player controls are satisfied by that player playing a single
+card* » : trois Legion d'un même siège lisent le **même** registre par la **même** question
+({@see \App\Plugin\Riftbound\Game\Trigger\TurnLedger} `#la-812-1-c`) et répondent la même chose.
+Aucun code n'a été écrit pour elle.
+
+### Les tests
+
+| | avant | après |
+|---|---|---|
+| `make test` | **3 069** | **3 096** (59 107 assertions) |
+| `make stan` | propre | propre |
+| `make cs` | propre | propre |
+| `make test-suites-check` | OK | OK (somme = total = 3 096) |
+
+## Journal des .agent
+
+- **`.agent/moteur.md`** — une entrée `#le-legion` sous « Les déclenchements » : la troisième
+  Dependent Ability, sa condition lue au registre du tour, le fait de la **finalisation** (et
+  pourquoi ce n'est pas `card_played`), l'item marqué `legion` en plus de son rang, et ce qui reste
+  dehors par son nom ;
+- **`.agent/database.md`** — la ligne **1.46** de la table des versions de schéma, la constante
+  `GameEvent::from()` ajoutée à la liste des relectures qui **LÈVENT**, et « *la dernière est la
+  1.46* » ;
+- **aucune ligne de `.agent/plateau.md`** : rien de cette tranche n'atteint un pixel. Un item né d'un
+  `[Legion]` se dessine comme n'importe quelle déclenchée — même `kind`, même forme, même
+  identifiant —, et `sourceKeyword` était déjà servi pour `hunt` et `vision`.

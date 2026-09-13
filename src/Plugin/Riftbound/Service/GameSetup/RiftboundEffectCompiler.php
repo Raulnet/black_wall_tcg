@@ -3693,6 +3693,10 @@ final readonly class RiftboundEffectCompiler
                 // confrontera au plateau (`RiftboundActivations` `#restriction`). Elle est lue ici
                 // parce que c'est un fait de la CARTE, comme le coût et les permissions
                 // (`RiftboundActivation` `#deux-temps`).
+                // 812.1 — un `[Legion]` rangé parmi les « permissive » n'en est PAS un
+                // (`#un-legion-nest-pas-permissif`) : la capacité est offerte MOINS souvent que la
+                // carte plutôt que sans sa condition.
+                $this->assertNoDependentKeyword($ability);
                 $restriction = $this->activationRestriction($ability);
                 // 377.2.b — la BORNE d'usage de ce que la capacité AJOUTE (`#la-poche-dune-activee`).
                 $purpose = $this->activationPurpose($ability);
@@ -3771,6 +3775,7 @@ final readonly class RiftboundEffectCompiler
      */
     private function assertActivatable(array $ability): void
     {
+        $this->assertNoDependentKeyword($ability);
         $this->activationRestriction($ability);
         $this->activationCost($ability);
         // 356.4.a — une remise que ce moteur ne sait pas chiffrer rend la capacité **injouable**
@@ -3778,6 +3783,52 @@ final readonly class RiftboundEffectCompiler
         // serait le silencieusement-faux que `#grain-action` interdit.
         ActivationDiscountShape::discountIn($ability, $this->printed);
         $this->flatten($ability['effect'] ?? null);
+    }
+
+    /**
+     * <a id="un-legion-nest-pas-permissif"></a>
+     * **812.1 — un `[Legion]` rangé dans `permissiveKeywordIds` n'est PAS une permission**, et
+     * l'ignorer offrirait la capacité sans sa condition.
+     *
+     * ```
+     * 812.1.   Legion is a Dependent Keyword.
+     * 812.1.c. As long as a card different than the one with the Legion ability has been Finalized
+     *          by you on the same turn then the Dependent Ability is Active on the card with Legion.
+     * ```
+     *
+     * Le champ s'appelle « permissive » et la grammaire y range **tout** mot-clef écrit après le
+     * « : » d'une activée, `[Legion]` compris : `Sun Disc` (ogn-021-298) imprime
+     * « *:exhaust:: [Legion] — The next unit you play this turn enters ready* » et les trois
+     * `Hand of Noxus` (ogn-253-298, ogn-302-298, ogn-302-star-298) « *:exhaust:: [Reaction],
+     * [Legion] — [Add] [1]* ». **Quatre cartes, mesurées le 2026-09-14.**
+     *
+     * Les deux lecteurs du champ n'en tirent que `isReaction()` et `isAction()` (813.1, 806.1),
+     * donc `legion` y était **ignoré** : la capacité était offerte et exécutée sans que la 812.1.c
+     * soit jamais posée — c'est-à-dire PLUS que la carte, le silencieusement-faux que
+     * `.agent/moteur.md#grain-action` interdit. Le refus porte donc son nom
+     * (`activated:dependent_keyword:legion`) et le moteur offre **moins** que la carte, ce qui est
+     * sûr.
+     *
+     * **Ce qui le débloquerait** est un porteur de condition sur `RiftboundActivation`, du même
+     * régime que `restriction` (377.2.b) : relu à l'offre contre le registre du tour, jamais
+     * stocké. `[Reaction]` reste lu à côté, et c'est la preuve que le champ porte deux natures.
+     *
+     * @param array<string, mixed> $ability
+     *
+     * @throws EffectNotCompilable
+     */
+    private function assertNoDependentKeyword(array $ability): void
+    {
+        $permissive = is_array($ability['permissiveKeywordIds'] ?? null)
+            ? array_map(strval(...), $ability['permissiveKeywordIds'])
+            : [];
+
+        if (in_array(LegionAbility::KEYWORD, $permissive, true)) {
+            throw new EffectNotCompilable(
+                EffectCompilationRefusal::UnsupportedAbility,
+                'activated:dependent_keyword:'.LegionAbility::KEYWORD,
+            );
+        }
     }
 
     /**

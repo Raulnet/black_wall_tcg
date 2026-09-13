@@ -80,6 +80,14 @@ final class LegionAbility
      */
     public const CONDITION = 'has_played_card_this_turn';
 
+    /**
+     * L'identifiant du mot-clef lui-même (800, le Keyword Glossary), lu là où la grammaire l'écrit
+     * **hors** de l'enveloppe dépendante : `permissiveKeywordIds` d'une capacité ACTIVÉE
+     * ({@see RiftboundEffectCompiler} `#un-legion-nest-pas-permissif`). La 812.1 en fait un
+     * Dependent Keyword, donc l'y lire comme une permission offrirait la capacité sans sa condition.
+     */
+    public const KEYWORD = 'legion';
+
     /** 812.1.b.1 — « *this card gains* » : le seul sujet qu'une Dependent Ability puisse avoir. */
     private const SELF = 'self';
 

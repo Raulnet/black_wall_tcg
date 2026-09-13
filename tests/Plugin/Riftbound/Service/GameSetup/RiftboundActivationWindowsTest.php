@@ -277,7 +277,16 @@ final class RiftboundActivationWindowsTest extends TestCase
         // **SEPT de plus depuis la task-104** (`ogs-014-024`, `unl-197-219`, `unl-234-219`,
         // `unl-234-star-219`, `ven-141-166`, `ven-190-166`, `ven-sp6-006`) : leur `[Add]` est
         // FLÉCHÉ (377.2.b) et la borne d'usage ne change rien à la 429.2 — ce qu'elles ajoutent
-        // reste une ressource, donc elles résolvent au même moment que les dix-sept autres. Une carte de plus ICI doit n'ADDer que des ressources,
+        // reste une ressource, donc elles résolvent au même moment que les dix-sept autres.
+        //
+        // **TROIS de MOINS depuis la task-111** — les trois `Hand of Noxus` (`ogn-253-298`,
+        // `ogn-302-298`, `ogn-302-star-298`) impriment « *:exhaust:: [Reaction], **[Legion]** —
+        // [Add] [1]* ». La 812.1 fait de `[Legion]` un Dependent **Keyword** et non une permission,
+        // donc la grammaire le rangeait dans `permissiveKeywordIds` où les deux lecteurs
+        // n'entendaient que `[Reaction]` : la capacité était offerte **sans** la 812.1.c, c'est-à-dire
+        // PLUS que la carte. Elles sont désormais refusées par leur nom
+        // (`activated:dependent_keyword:legion`, {@see RiftboundEffectCompiler}
+        // `#un-legion-nest-pas-permissif`) et le moteur offre MOINS que la carte. Une carte de plus ICI doit n'ADDer que des ressources,
         // jamais une carte qui atteint réellement l'une des deux fenêtres — celle-là appartient à
         // la seconde liste.
         self::assertSame(
@@ -289,9 +298,6 @@ final class RiftboundActivationWindowsTest extends TestCase
                 'ogn-163-298',
                 'ogn-204-298',
                 'ogn-245-298',
-                'ogn-253-298',
-                'ogn-302-298',
-                'ogn-302-star-298',
                 'ogs-014-024',
                 'sfd-222-221',
                 'sfd-226-221',
