@@ -2,9 +2,14 @@
 
 **Cadrée le 2026-09-14, plan 16 (en queue, après la 114 — « on peut le faire dans le plan 16 »,
 Raulnet le jour même) — affectée à OPUS** (`opus-moteur`, effort medium, en worktree, un seul
-agent, une commande à la fois). **Les trois ⚖️ suivent la consigne du plan 16 — options A, les
-recommandations, enchaînement sans resolliciter.** Zéro JS/CSS, **aucun
-schéma** : c'est une politique de siège, et une politique ne stocke rien.
+agent, une commande à la fois). **RECADRÉE le même jour par Raulnet — « pour le moment, mécaniquement, un CPU doit POUVOIR réagir
+en [Reaction] ou [Action] ; ensuite, quelle décision il prend se fera avec le plan de jeu et les
+différentes simulations ».** La task se réduit donc à la T1 — le MÉCANISME — et ses deux ⚖️ en A ;
+la T2 (`best_score`) et la T3 (le défaut sur une mesure) sortent de la task et vont dans la réserve,
+sous le chantier du plan de jeu (`.agent/plan-de-deck.md`, « Le cycle du plan », temps 2 et 3) : la
+DÉCISION d'un siège dans une fenêtre est une question de plan et de simulation, pas de politique
+écrite à la main. Zéro JS/CSS, **aucun schéma** : c'est une politique de siège, et une politique ne
+stocke rien.
 
 ## Le fait — posé par Raulnet le 2026-09-14
 
@@ -65,7 +70,7 @@ T2 est un aveu de plus.
   `kind = showdown` (« *le Showdown reste un aveu* ») ; `.agent/moteur.md` — la ligne `showdown`
   du tableau des genres.
 
-## Spécification — trois tranches, un commit chacune (la forme de la 74)
+## Spécification — UNE tranche, un commit : le mécanisme (la T1 de la forme de la 74)
 
 ### T1 — le CONTRAT, et un aveu qui joue
 
@@ -89,6 +94,34 @@ T2 est un aveu de plus.
    mais passe après un sort (340.2.a) — déjà écrit, à garder vert ; le Smart Pass d'un humain ne
    bouge pas.
 
+### Ce que la T1 laisse tel quel
+
+Le DÉFAUT du genre reste `pass_focus_always` : changer un défaut demande une mesure, et la décision
+d'un siège dans une fenêtre viendra du plan de jeu et des simulations (recadrage Raulnet). Ce que
+cette task livre est que `first_showdown_play` EXISTE et se nomme par `behaviour`, donc qu'une
+mesure peut le faire jouer — exactement ce que la 74 a livré pour la 338.1 avec `first_reaction`.
+`.agent/moteur.md` — la ligne `showdown` du tableau des genres gagne son voisin nommé ;
+`.agent/database.md` — « *le Showdown reste un aveu* » reste vrai et gagne le nom du second aveu ;
+`make measures-index` ; une mesure de non-régression sur Lux/Garen (**14-16, 17 270 pas**, identique
+attendu : le défaut ne change pas) et UNE paire mesurée sous `first_showdown_play` pour prouver que
+le chemin joue (issues publiées telles quelles, 0 gel).
+
+## Hors périmètre — nommé
+
+- **la DÉCISION dans la fenêtre — `best_score` dans le Showdown, et le défaut sur une mesure** : sortis
+  de cette task par le recadrage de Raulnet (2026-09-14). Le texte de ces deux tranches est gardé
+  ci-dessous tel qu'il avait été cadré, pour le jour où le plan de jeu et les simulations les
+  reprendront ;
+
+- **une Reaction jouée sur le tour ADVERSE hors Showdown** (813.1.c.1) : la 74 a mesuré zéro
+  occupant en partie CPU, et cette task ne change rien à la fenêtre de Priority ;
+- **le choix de la Location par une politique** (449.1, `first_location`) : Ride the Wind dans
+  l'exemple va « vers le deuxième BF » — `first_location` prendra la première case offerte, et
+  c'est l'aveu de ce genre, nommé et non corrigé ici ;
+- **le mode MANUAL et la fuite d'information du Smart Pass** (ADR 0005), sans objet en solo.
+
+## Annexe — les tranches SORTIES du périmètre, texte du cadrage initial
+
 ### T2 — `best_score` dans le Showdown
 
 4. `BestScoreShowdownPolicy` sur les **mêmes** lectures et les mêmes poids injectés (`SeatWeights`,
@@ -111,12 +144,3 @@ T2 est un aveu de plus.
 7. Documentation : ce dossier ; `.agent/moteur.md` — la ligne `showdown` du tableau des genres
    (les trois politiques), et `#un-siege-qui-repond` gagne une phrase ; `.agent/database.md` —
    « *le Showdown reste un aveu* » réécrit au présent ; `make measures-index`.
-
-## Hors périmètre — nommé
-
-- **une Reaction jouée sur le tour ADVERSE hors Showdown** (813.1.c.1) : la 74 a mesuré zéro
-  occupant en partie CPU, et cette task ne change rien à la fenêtre de Priority ;
-- **le choix de la Location par une politique** (449.1, `first_location`) : Ride the Wind dans
-  l'exemple va « vers le deuxième BF » — `first_location` prendra la première case offerte, et
-  c'est l'aveu de ce genre, nommé et non corrigé ici ;
-- **le mode MANUAL et la fuite d'information du Smart Pass** (ADR 0005), sans objet en solo.
