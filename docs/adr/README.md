@@ -2,7 +2,7 @@
 
 Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make adr-index`). Un ADR par décision, numéroté chronologiquement par date de décision, corps mot pour mot — la forme est décrite dans [0000](0000-format-des-adr.md).
 
-**64 ADR.**
+**65 ADR.**
 
 | N° | Date | Statut | Titre |
 |---|---|---|---|
@@ -70,3 +70,4 @@ Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make ad
 | [0061](0061-schema-1-44-le-cout-dactivation-qui-designe.md) | 2026-09-08 | acceptée | Schéma Boardgame 1.44 — le coût d'activation qui DÉSIGNE (`suspended.stage: activation_cost`) |
 | [0062](0062-schema-cardast-2-161-une-representation-pour-deux-grammaires.md) | 2026-09-12 | acceptée | Schéma CardAst 2.161 — une REPRÉSENTATION pour deux grammaires, et `purposes[].window` (377.2.b, 429.1, 002) |
 | [0063](0063-schema-1-45-les-poches-flechees-du-rune-pool.md) | 2026-09-12 | acceptée | Schéma 1.45 — les POCHES FLÉCHÉES du Rune Pool (377.2.b, 429.1, 316.3, 002) |
+| [0064](0064-un-plugin-ne-partage-aucun-outil-avec-un-autre.md) | 2026-09-13 | acceptée | Un plugin ne partage aucun outil avec un autre : seul le Core, par ses interfaces |
