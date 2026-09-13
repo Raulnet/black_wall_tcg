@@ -15,7 +15,7 @@ Il répond à la question qu'un diff de règlement laisse ouverte : **une règle
 | Règles distinctes citées | 1 405 |
 | Fichiers citants | 822 |
 | Citations vers un numéro **inexistant** | 116 |
-| Candidats que la grammaire ne classe pas | 4 375 |
+| Candidats que la grammaire ne classe pas | 4 384 |
 
 ## Par racine
 
@@ -34,11 +34,11 @@ Chaque famille est **comptée** plutôt que crue : c'est la seule façon de dire
 
 | Masque ou rejet | Occurrences | Ce que c'est |
 |---|---|---|
-| carte | 12 407 | un identifiant de carte (`ogn-039-298`) — son suffixe est le numéro du set |
-| tableau-de-mesure | 2 992 | une cellule d'une ligne de tableau à trois nombres nus ou plus |
-| date | 2 132 | une date `AAAA-MM-JJ` |
-| millier | 1 483 | un séparateur de milliers (« 1 072 cartes ») |
-| pas-un-numero-du-reglement | 1 327 | un nombre hors de toute plage du règlement, sans preuve |
+| carte | 12 418 | un identifiant de carte (`ogn-039-298`) — son suffixe est le numéro du set |
+| tableau-de-mesure | 3 032 | une cellule d'une ligne de tableau à trois nombres nus ou plus |
+| date | 2 135 | une date `AAAA-MM-JJ` |
+| millier | 1 500 | un séparateur de milliers (« 1 072 cartes ») |
+| pas-un-numero-du-reglement | 1 334 | un nombre hors de toute plage du règlement, sans preuve |
 | unite | 89 | une unité collée (`px`, `ms`, `Mo`…) |
 | code-http | 57 | un code HTTP (`assertStatusCodeSame(422)`) — le seul faux ami à porter un numéro RÉEL du règlement |
 | pourcentage | 47 | un pourcentage |
@@ -1636,13 +1636,13 @@ Un nombre de trois chiffres qui **tombe dans la plage du règlement** mais qu'au
 | 353 | 38 | `.agent/routing.md` — `add:recycle:` et leurs annulations (164.2), `play:{instance}[:{location}][:{coût… |
 | 102 | 38 | `docs/CARDAST.md` — « here » **postnominal** (102 artefacts), et que le moteur lit depuis la task-40 tranche… |
 | 710 | 37 | `docs/tasks/task-19-plateau-v2-le-js-ne-decide-rien.md` — **Compteurs** : suite `engine` **701 → 710** tests… |
+| 110 | 35 | `.agent/mesures.md` — <a id="empowered-ability-remesure"></a>**`#empowered-ability-remesure`** (2026-08-27) →… |
 | 205 | 35 | `docs/CLAUDE_CODE_HANDOFF.md` — de 205 artefacts non-`ven`, sans aucun changement sémantique. Toute future… |
-| 110 | 34 | `.agent/mesures.md` — <a id="empowered-ability-remesure"></a>**`#empowered-ability-remesure`** (2026-08-27) →… |
 | 200 | 34 | `docs/CLAUDE_CODE_HANDOFF.md` — 200 fichiers / 250 diagnostics identique des deux côtés — zéro régression,… |
 | 709 | 34 | `docs/adr/0032-schema-1-19-lastobservedmight.md` — **Might qu'un Cleanup a CONSTATÉE** sur cet objet (709,… |
 | 195 | 33 | `docs/adr/0007-la-472-n-est-pas-la-seule-fin-de-partie.md` — **Décideur** : tranché par la règle — 431.3.c.1… |
+| 125 | 32 | `.agent/mesures.md` — <a id="static-ability-remesure"></a>**`#static-ability-remesure`** (2026-08-30) →… |
 | 328 | 32 | `docs/adr/0053-schema-2-158-le-instead-d-un-retarde.md` — - **`riftbound:effects:coverage` est IDENTIQUE** —… |
-| 305 | 31 | `.agent/database.md` — porte aucune (un `pass`, 305), ou le profil n'en pondère aucune. Un nom rendu là… |
 
 ## Le `CLAUDE.md` racine ne doit citer aucun numéro
 
@@ -1652,17 +1652,17 @@ C'est une règle du dépôt, écrite dans ce fichier même : « *le moment où l
 
 | Ligne | Règle | Contexte |
 |---|---|---|
-| 205 | 116 | # A SESSION ALWAYS STOPS AT RULE 116, whatever its seats hold. The Mulligan is a player decision |
-| 206 | 117 | # and a session that took it for a human seat would not be that player's game, so rule 117 is a |
-| 207 | 118 | # STEP of the match, applied seat by seat on a Boardgame reread from a snapshot. Rule 118 stays |
-| 222 | 416.5 | # not do, and why no snapshot written before it would have been replayable. Rule 416.5's random |
-| 249 | 305 | # on a player, whose only legal action is rule 305. `.agent/moteur.md` names what each position |
-| 259 | 485.7 | # being averaged inside one, because 485.7 gives the seat going second an extra rune and the |
-| 341 | 440 | # dictionaries (Keyword/Effect/Event), because `[Burn 1]` is a game action (rule 440) and |
-| 489 | 340.1 | `EffectExecutor` (task-04, rule 340.1 — it resolves a Chain Item's instructions and, since |
-| 491 | 473 | 473-480 — an object's current Might, recomputed on every read from printed characteristics, |
-| 491 | 480 | 473-480 — an object's current Might, recomputed on every read from printed characteristics, |
-| 498 | 478 | dependency (478-479) and the Trait layer (477.1) have no producer and no branch — see its |
-| 498 | 479 | dependency (478-479) and the Trait layer (477.1) have no producer and no branch — see its |
-| 498 | 477.1 | dependency (478-479) and the Trait layer (477.1) have no producer and no branch — see its |
-| 499 | 477.3.b | `#snapshotting` docblock, and `.agent/moteur.md` for what each would cost. Snapshotting (477.3.b) |
+| 218 | 116 | # A SESSION ALWAYS STOPS AT RULE 116, whatever its seats hold. The Mulligan is a player decision |
+| 219 | 117 | # and a session that took it for a human seat would not be that player's game, so rule 117 is a |
+| 220 | 118 | # STEP of the match, applied seat by seat on a Boardgame reread from a snapshot. Rule 118 stays |
+| 235 | 416.5 | # not do, and why no snapshot written before it would have been replayable. Rule 416.5's random |
+| 262 | 305 | # on a player, whose only legal action is rule 305. `.agent/moteur.md` names what each position |
+| 272 | 485.7 | # being averaged inside one, because 485.7 gives the seat going second an extra rune and the |
+| 354 | 440 | # dictionaries (Keyword/Effect/Event), because `[Burn 1]` is a game action (rule 440) and |
+| 502 | 340.1 | `EffectExecutor` (task-04, rule 340.1 — it resolves a Chain Item's instructions and, since |
+| 504 | 473 | 473-480 — an object's current Might, recomputed on every read from printed characteristics, |
+| 504 | 480 | 473-480 — an object's current Might, recomputed on every read from printed characteristics, |
+| 511 | 478 | dependency (478-479) and the Trait layer (477.1) have no producer and no branch — see its |
+| 511 | 479 | dependency (478-479) and the Trait layer (477.1) have no producer and no branch — see its |
+| 511 | 477.1 | dependency (478-479) and the Trait layer (477.1) have no producer and no branch — see its |
+| 512 | 477.3.b | `#snapshotting` docblock, and `.agent/moteur.md` for what each would cost. Snapshotting (477.3.b) |

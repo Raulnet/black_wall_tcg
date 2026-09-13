@@ -67,17 +67,24 @@ both.
 |---|---|---|---|
 | Riftbound | `document/RiftboundCoreRules_en_EN.md` (2 484 l.) | `document/RULES_INDEX.md` + `document/sections/` (45 f.) | `src/Plugin/Riftbound/CLAUDE.md` |
 | Magic | `document/magic_comp_rules_2020260619.txt` (9 367 l.) | — | — |
-| Cyberpunk TCG | `document/Official Site _ Cyberpunk TCG_EN_2026.md` (1 005 l., Comprehensive Rules officielles, « SEP 1, 2026 ») | — | — |
+| Cyberpunk TCG | `document/RULE_Cyberpunk_TCG_EN_2026.md` (1 005 l., Comprehensive Rules officielles, « SEP 1, 2026 ») | `document/RULES_INDEX.md` + `document/sections/` (11 f.) | `src/Plugin/CyberpunkTCG/CLAUDE.md` |
 
-Les deux derniers n'ont **ni index ni guide de recherche** : personne ne travaille encore
-contre eux. Magic est en base (`make db`) et se consulte par `/rules` ou
-`/api/rules/{jeu}/{numéro}`, ce qui est le bon accès tant qu'il n'y a pas de code à écrire
-contre. **Cyberpunk n'est PAS en base** (décision Raulnet, 2026-09-04) : son document officiel a
-remplacé le 2026-09-03 une restitution non officielle que le parseur numéroté savait lire, et
-sa numérotation à lui (`1.4.1`) ne l'est pas — `cyberpunk:rules:import` est débranché de
-`make db` et le dit dans son docblock. C'est de la **documentation seule**, aucune règle n'est
-implémentée, et aucun test ne la lit. Le jour où l'un des deux devient un chantier, il lui
-faut ses trois fichiers comme Riftbound, pas une extension de cette section.
+**Seul Magic n'a ni index ni guide de recherche** : personne ne travaille encore contre lui, il
+est en base (`make db`) et se consulte par `/rules` ou `/api/rules/{jeu}/{numéro}` — le bon accès
+tant qu'il n'y a pas de code à écrire contre.
+
+**Cyberpunk a ses trois fichiers depuis le 2026-09-13 et n'est toujours PAS en base** (décision
+Raulnet, 2026-09-04) : son document officiel a remplacé le 2026-09-03 une restitution non
+officielle que le parseur numéroté savait lire, et sa numérotation à lui ne l'est pas —
+`cyberpunk:rules:import` est débranché de `make db` et le dit dans son docblock. Cela reste de la
+**documentation seule**, aucune règle n'est implémentée et aucun test PHP ne la lit ; ce qui a
+changé est qu'elle se **cherche** — un index dérivé, onze chapitres découpés, et un guide qui dit
+le piège de son format. Son outillage vit dans `tools/rules/cyberpunk/` et **n'importe rien de
+celui de Riftbound** ([ADR 0064](docs/adr/0064-un-plugin-ne-partage-aucun-outil-avec-un-autre.md)) :
+ce qui se partage entre deux jeux est le contrat `make rules-index GAME=…`, jamais une fonction.
+
+Le jour où Magic devient un chantier, il lui faut ses trois fichiers de la même façon — sous son
+nom, avec son propre `tools/rules/magic/` —, pas une extension de cette section.
 
 Two consequences worth stating, because both have been got wrong before:
 
@@ -85,8 +92,9 @@ Two consequences worth stating, because both have been got wrong before:
   rulebook is consulted by `grep`, never read whole — its index exists to make that one jump
   instead of an exploratory search. **By number and never by line**: an index anchored on line
   numbers goes stale in silence the day the document gains a line, and slicing by line is what
-  every plugin's index stopped doing on 2026-08-26. `make rules-index` regenerates one,
-  `make rules-check` fails when it no longer matches its source.
+  every plugin's index stopped doing on 2026-08-26. `make rules-index GAME=…` regenerates one,
+  `make rules-check` fails when it no longer matches its source — **and without `GAME` it checks
+  every plugin that has a rulebook tooling**, which is the pre-merge gate.
 
   **The "never read whole" is BOUNDED BY STRUCTURE and not only by this sentence**: Riftbound's
   rulebook is also derived into one file per section (`document/sections/`, 45 files), so a `Read`
@@ -172,8 +180,13 @@ make rules-import GAME=riftbound
 make rules-import-all                                             # magic only since 2026-09-04
 
 # The rule INDEX of a game — voir docs/tasks/task-45-index-par-numero-de-regle.md
-make rules-index
+# Resolved by GAME=: each plugin carries its own recipe (tools/rules/{plugin}/rules.mk) and shares
+# nothing with another's (ADR 0064). Without GAME, rules-check verifies EVERY plugin.
+make rules-index GAME=riftbound
+make rules-index GAME=cyberpunk
 make rules-check
+# The next three are RIFTBOUND's own and take no GAME=: comparing two revisions, crossing a diff
+# with a citation census and reading a PDF are written for its format and its corpus.
 make rules-diff NEW=candidate.md            # OLD= defaults to the tracked rulebook
 make rules-impact NEW=candidate.md DATE=2026-09-15 SET="Nom du Set"
 make rules-convert PDF=document/New.pdf     # OUT= defaults to var/rules-convert/candidate.md

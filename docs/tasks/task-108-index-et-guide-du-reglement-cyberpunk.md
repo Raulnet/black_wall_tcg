@@ -240,3 +240,209 @@ règlements, `make test` **inchangé** (aucun test PHP ne bouge — le vérifier
   autres ;
 - **corriger le document** (le glyphe tombé, le numéro déplacé, le sous-titre vide) : le générateur
   lit et publie, il n'écrit jamais dans `document/`.
+
+---
+
+## Livrée — 2026-09-13, deux commits
+
+**Les quatre ⚖️ sont tranchés option A, comme confirmé.** Ce qui a bougé par rapport au cadrage est
+nommé sous « Écarts » plus bas ; rien n'a été élargi.
+
+### T1 — l'outillage (`12e0578f`)
+
+- **Riftbound est rangé sous son nom** : `git mv` des huit scripts, du `convert.mjs`, des tests, des
+  fixtures, du `package.json`/`package-lock.json` et du README vers `tools/rules/riftbound/`, plus
+  sa recette `tools/rules/riftbound/rules.mk` (les cinq cibles, leurs commentaires intacts, une
+  seule ligne de logique changée — `RULES_CONVERT_RUN` lit `id -u` au lieu d'emprunter `JS_UID`, que
+  `make -f` ne lui donne plus). Les `ROOT` des cinq tests gagnent un `dirname`, les dérivés
+  (`RULES_INDEX.md`, les 45 `sections/*.md`, `docs/rules-citations.md`) sont régénérés parce qu'ils
+  recopient la commande qui les produit ;
+- **`tools/rules/cyberpunk/`** — `index-rulebook.py`, `split-rulebook.py`, `rules.mk`, deux fichiers
+  de test (38 tests) et un README. **Aucun import, aucune regex, aucune constante partagée** ;
+- **`tools/rules/README.md` est réécrit comme le README du CONTRAT** : ce dossier ne porte plus
+  aucun outil, seulement le contrat `GAME=` et sa garde ;
+- **`tools/rules/test_boundary.py`** — la frontière, dans les deux sens, lancée par `rules-check`
+  **avant** la boucle. Elle lit le CODE et jamais la prose (imports + chaînes non-docstring d'un
+  `.py`, lignes non commentées d'un `.mk`) ;
+- **le `Makefile` racine n'énumère aucun jeu** : `RULES_PLUGINS` est un `wildcard` sur les dossiers
+  qui portent un `rules.mk`, `rules-index` et `rules-check` dispatchent vers
+  `tools/rules/$(GAME)/rules.mk`, et `rules-check` sans `GAME` boucle sur tous. `rules-diff`,
+  `rules-impact` et `rules-convert` restent des cibles Riftbound, dispatchées vers sa recette et
+  annoncées comme siennes dans `make help` ;
+- **`test_cyberpunk_is_not_wired()` est retiré**, le commentaire de `test_index_rulebook.py` et le
+  docstring d'`index-rulebook.py` sont réécrits au présent.
+
+### T2 — le guide (le commit qui porte ce dossier)
+
+- **`src/Plugin/CyberpunkTCG/CLAUDE.md`** — ce que le plugin est, les trois accès dans l'ordre, les
+  six conventions de nommage avec ce qu'un `grep` rate sur chacune, les défauts de conversion, et
+  la table de ce que cet outillage n'a pas avec ce qui le débloquerait ;
+- **`CLAUDE.md` racine** : la ligne Cyberpunk de la table porte le nouveau nom, l'index et le guide ;
+  le paragraphe qui la suit ne vaut plus que pour Magic ; « *aucun test ne la lit* » devient
+  « *aucun test PHP* » ; le bloc `## Commands` dit `GAME=` et nomme les trois cibles de Riftbound.
+  **Aucun numéro de règle n'y est entré** ;
+- **`CyberpunkImportRulesCommand`** : `documentPath()` et son docblock au nouveau nom de fichier, et
+  le « *ce qui le rebrancherait* » corrigé par l'ADR 0064 — un parseur **sous ce plugin**, plus
+  « sous `Core/Rule/Import/` ».
+
+<a id="mesures"></a>
+## Mesures
+
+**Commandes à rejouer** (sur l'HÔTE, aucune base) :
+
+```bash
+make rules-check                       # les deux plugins + la frontière
+make rules-index GAME=cyberpunk        # régénère l'index et les 11 chapitres
+python3 tools/rules/test_boundary.py
+```
+
+### `make rules-check` — vert sur les deux plugins
+
+| | Avant (`main`) | Après |
+|---|---|---|
+| frontière | — (le test n'existait pas) | **4 tests, OK** |
+| cyberpunk | — (aucun outillage) | index + 11 chapitres à jour, **38 tests, OK** |
+| riftbound | 95 tests, OK | **94 tests, OK** (−1 : `test_cyberpunk_is_not_wired`) |
+
+### L'index Cyberpunk, mesuré sur le document (2026-09-13)
+
+| | Compte |
+|---|---|
+| chapitres | **11** |
+| sous-titres | **95** — **56 numérotés**, **39 nus** |
+| règles | **603**, profondeur 2 à 6, **0 doublon** |
+| termes du glossaire | **24** en **5 groupes** |
+| renvois | **63** — **57 résolus**, **6 non** |
+| anomalies | **14** |
+
+Dans l'index, les deux premières tables se lisent **32** et **34** : les 24 termes et les 5 groupes
+du glossaire quittent ces tables pour les leurs.
+
+**Le compte de sous-titres numérotés est 56 et non 55**, et c'est la grammaire qui décide : le
+cadrage avait mesuré 55/40 **avant** d'écrire la lecture du numéro placé après le titre, qui range
+`DEFEATED 11.19` avec les numérotés — en publiant l'anomalie à côté.
+
+### Les quatre défauts de conversion, à la mesure
+
+| Défaut du cadrage | Ce que la mesure donne |
+|---|---|
+| un numéro après le titre | **1** — `##### DEFEATED 11.19`, lu comme `11.19` et publié en anomalie |
+| cinq sous-titres nus sans règle | **confirmé**, et **trois** des cinq groupes du glossaire sont dans le même cas (`GENERAL TERMS`, `GAME ACTIONS`, `ACTIVATION SHORTHAND`) — **pas les cinq** : `TRIGGER KEYWORDS` et `EFFECT KEYWORDS` portent une règle d'introduction |
+| un glyphe tombé du PDF | **confirmé** (ligne 79), et il vient avec **six blocs `EXAMPLE:` dont le corps précède l'étiquette**, une **formule nue** (`X = (P / 10) + 1)`, ligne 658), **cinq** phrases « *As an action during your Main phase…* » sans numéro, et **une règle coupée en deux lignes** (`11.17`, ligne 948) |
+| `11.17` / `11.22` | **VÉRIFIÉ dans les règles : les deux EXISTENT.** Ce sont les phrases d'introduction de `TRIGGER KEYWORDS` et `EFFECT KEYWORDS`, deux groupes nus. Rien ne manque au document — c'est sa façon d'introduire un groupe, et un test le tient dans les deux sens (règle présente, sous-titre absent) |
+
+### Les six renvois non résolus — tous des défauts du DOCUMENT
+
+| Renvoi | Ce qu'il a |
+|---|---|
+| `CARD TYPES > Gear` | un singulier ; le sous-titre est `GEARS` |
+| `EFFECTS > Valid & Invalid Effects` | une esperluette ; le sous-titre est `VALID AND INVALID EFFECTS` |
+| `GOLDEN RULES > Resolve as Much as Possible` | le mauvais chapitre ; ce sous-titre est dans `01 GAME OVERVIEW` |
+| `Pay and X €$` | **deux** cibles dans un renvoi (`11.8 PAY` et `11.16 X €$`) |
+| `Call a Legend` (9.8) | un nom que **deux** chapitres portent — `8.12` et `11.11` ; en choisir un serait deviner |
+| `Hidden Areas` | aucun chapitre ni sous-titre ne porte ce titre |
+
+**Ce qui N'EST PAS refusé est l'espace autour du chevron** : `GAME OVERVIEW >Lose Conditions`
+(ligne 538) se lit, parce qu'une espace perdue à la conversion n'est pas une information. Sans
+cette lecture le compte serait 56/7.
+
+### Les 11 chapitres et leur coût en tokens
+
+| Fichier | lignes | octets | ~tokens |
+|---|---|---|---|
+| `01-game-overview.md` | 53 | 4 276 | 1 069 |
+| `02-golden-rules.md` | 59 | 3 450 | **862** (le plus petit) |
+| `03-card-information.md` | 119 | 7 328 | 1 832 |
+| `04-card-types.md` | 58 | 5 052 | 1 263 |
+| `05-game-areas.md` | 123 | 9 515 | 2 378 |
+| `06-gigs.md` | 65 | 5 235 | **1 308** (la médiane) |
+| `07-game-setup.md` | 62 | 4 370 | 1 092 |
+| `08-turn-order.md` | 75 | 4 443 | 1 110 |
+| `09-attack-fight-and-steal.md` | 101 | 8 985 | 2 246 |
+| `10-effects.md` | 120 | 11 175 | 2 793 |
+| `11-terms.md` | 211 | 14 505 | **3 626** (le plus gros) |
+| **le document entier** | 1 006 | 73 851 | **~18 462** |
+| l'index | 254 | 18 717 | ~4 679 |
+
+Estimation `len(texte) / 4`, celle de `tools/docs/context_size.py`. **Zéro ligne numérotée hors de
+tout chapitre**, mesuré — le REFUS du découpage n'a aucun occupant sur ce document.
+
+### La largeur de description est MESURÉE sur ce document
+
+`DESCRIPTION_WIDTH = 120`, là où Riftbound publie 110. Le critère est la **première phrase** d'une
+règle, parce que c'est là que ce document définit. Sur les 92 descriptions publiées, sa longueur
+médiane est de **77,5 caractères**, et la proportion qui tient entière est :
+
+| largeur | 100 | 110 | **120** | 125 | 130 |
+|---|---|---|---|---|---|
+| phrases entières | 77 % | 83 % | **90 %** | 90 % | 92 % |
+
+125 n'apporte **rien** pour cinq caractères de plus : le genou est à 120.
+
+### Ce que T2 n'a pas fait bouger
+
+| | Avant | Après |
+|---|---|---|
+| `make test SUITE=core` | **131 tests, 15 272 assertions, 1 erreur** | **131 tests, 15 272 assertions, 1 erreur** — identique |
+| `cyberpunk:rules:import --dry-run` | 0 règle | **0 règle**, 642 lignes de prose ignorées |
+
+**L'erreur est ANTÉRIEURE et n'est pas de cette task** : `HomeConsoleTest::
+test_the_engine_line_lands_on_the_table_that_breaks_it_down` lit la console d'accueil, qui affiche
+le journal de `riftbound:effects:coverage` — `var/effects-coverage-run.json`, un artefact
+gitignoré absent d'un worktree neuf. C'est le cas documenté « les rouges d'un worktree sont des
+artefacts », et elle est **identique avant et après** la modification PHP, mesurée par un
+`git stash` du seul fichier changé.
+
+## Écarts au cadrage — nommés
+
+- **56 sous-titres numérotés et non 55** (39 nus et non 40) : la grammaire du cadrage lit le numéro
+  placé **après** le titre, donc `DEFEATED 11.19` est numéroté. Le cadrage avait compté avant
+  d'écrire cette grammaire ;
+- **24 termes et non 29** : le chapitre `TERMS` porte les numéros `11.1` à `11.26`, dont **24** sont
+  des sous-titres sous un groupe ; `11.17` et `11.22` sont les règles d'introduction de deux
+  groupes et ne sont le sous-titre de rien ;
+- **cinq sous-titres nus sans règle, plus TROIS groupes et non cinq** : le cadrage disait « les
+  groupes du glossaire sont dans le même cas **par construction** », ce que la mesure dément pour
+  deux d'entre eux ;
+- **la branche « description par la règle du même numéro » a ZÉRO occupant**, mesuré : aucun des 56
+  sous-titres numérotés n'a de règle de son propre numéro (`11.1 COST` est suivi de `11.1.1`). Elle
+  est écrite parce que le cadrage l'écrit et que la question se repose à chaque révision, et un
+  test dit qu'elle ne sert aujourd'hui à personne ;
+- **`test_boundary.py` lit le CODE et non le fichier entier** : le premier jet refusait le docstring
+  du générateur Cyberpunk, qui nomme `tools/rules/riftbound/` pour dire qu'il n'en importe rien. Un
+  garde qui refuse la phrase force à taire la frontière dans le fichier qui la tient ;
+- **la recette d'un plugin est chargée par `make -f` et non `include`** : un `include` ferait
+  collisionner les cibles des deux plugins sous le `Makefile` racine, qui porte les mêmes noms.
+  Conséquence unique : `rules-convert` lit `id -u` lui-même au lieu d'emprunter `JS_UID` ;
+- **`make rules-check` mesure un `docs/rules-citations.md` qui a bougé de +27 citations** (30 062 →
+  30 089, 1 404 → 1 405 règles), et ce n'est **pas** cette task : les dossiers des tasks 108 et 109
+  et l'ADR 0064 sont entrés dans `docs/` avant elle, et le recensement ne l'avait pas été depuis.
+  **La T2 le fait bouger une seconde fois sans changer un seul total** : les sections « Mesures »
+  ci-dessus portent des dates et des milliers, donc seules les familles ÉCARTÉES montent (`date`
+  2 132 → 2 135, `millier` 1 483 → 1 494, `pas-un-numero-du-reglement` 1 327 → 1 334). C'est
+  exactement ce que la grammaire du recensement existe pour faire — un tableau de mesure n'est pas
+  une citation de règle.
+
+## Hors périmètre — trouvé et laissé
+
+- **`RiftboundLongFormKeywordsCommand.php:124` cite `tools/rules/index_rulebook.py`**, un chemin qui
+  n'existe plus sous ce nom. Le périmètre interdit `src/Plugin/Riftbound/` hors son `CLAUDE.md`,
+  donc la citation est **nommée ici plutôt que corrigée** — c'est un docblock, et le fichier réel
+  est `tools/rules/riftbound/index-rulebook.py` ;
+- **`tools/docs/adr_index.py:3` et `docs/adr/0000-format-des-adr.md:34` citent `tools/rules/`** pour
+  parler du dossier, ce qui reste vrai : le dossier existe et porte le contrat ;
+- **la task-109** (`NumberedMarkdownRulebookParser` redescend dans le plugin Riftbound) est
+  inchangée par celle-ci ; le docblock de `CyberpunkImportRulesCommand` cesse en revanche de dire
+  que le parseur à écrire irait « sous `Core/Rule/Import/` ».
+
+## Journal des .agent
+
+**Aucun `.agent/*.md` n'a bougé**, et c'est une lecture plutôt qu'un oubli : ce que cette task
+change est de l'**outillage** et de la **documentation de plugin**, deux choses qu'aucun fichier
+importé ne décrit. `.agent/plugin.md` en particulier **ne bouge pas** — le statut de Cyberpunk
+reste « Règlement seul », et il l'est : un `document/` et une commande débranchée, aucune règle
+implémentée. Ce qui a changé est qu'on peut **chercher** dans ce document, pas qu'on en joue une
+règle.
+
+Le `CLAUDE.md` racine, lui, a bougé parce qu'il porte la table des trois règlements et que sa
+colonne « Index » décrivait un état qui a cessé d'être vrai.

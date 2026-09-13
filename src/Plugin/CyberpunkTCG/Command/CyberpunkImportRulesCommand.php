@@ -20,7 +20,7 @@ use Symfony\Component\Console\Attribute\AsCommand;
  * 501 rules) and its French twin — an unofficial restatement of the Gameplay Guide, written in
  * the Riftbound Core Rules format on purpose, so that the numbered-markdown parser of
  * `Core/Rule/Import/` read it with no parser of its own. Both documents were replaced by the
- * official Comprehensive Rules (`Official Site _ Cyberpunk TCG_EN_2026.md`, revision
+ * official Comprehensive Rules (`RULE_Cyberpunk_TCG_EN_2026.md`, revision
  * "SEP 1, 2026", English only), whose numbering is a different format: `1.4.1` and
  * `## 01 GAME OVERVIEW`, no `####` section headings, no `Last Updated:` line.
  *
@@ -28,9 +28,11 @@ use Symfony\Component\Console\Attribute\AsCommand;
  * this against a database that still holds the old rules would empty them and print `[OK]`.
  * That is why `make rules-import-all` no longer calls it and why the plugin's status is
  * « Règlement seul » in `.agent/plugin.md`: documentation, no rule implemented (decision
- * Raulnet, 2026-09-04). What would wire it back is a parser for the official format, under
- * `Core/Rule/Import/` and named after the format — the discipline that made this command
- * thirty lines long.
+ * Raulnet, 2026-09-04). What would wire it back is a parser for the official format — written
+ * for THIS plugin, under `src/Plugin/CyberpunkTCG/`, and importing nothing from another's
+ * (ADR 0064: a plugin shares no tool with another, only the Core's contracts). The document is
+ * searchable meanwhile: `document/RULES_INDEX.md`, `document/sections/` and the plugin's own
+ * `CLAUDE.md`, all derived by `tools/rules/cyberpunk/` (task-108).
  */
 #[AsCommand(
     name: 'cyberpunk:rules:import',
@@ -59,19 +61,21 @@ final class CyberpunkImportRulesCommand extends AbstractImportRulesCommand
     }
 
     /**
-     * The two documents are each named in their own language — `CyberpunkTCG_CoreRules_EN`
-     * and `CyberpunkTCG_ReglesCompletes_FR` — so the locale cannot simply be substituted into
-     * a filename. Mapped here rather than bent into a pattern: what goes in the `locale`
-     * column must stay a locale, not a filename fragment.
+     * ONE document and one locale since 2026-09-03. It stays a `match` rather than a filename
+     * pattern for the reason the two previous documents made plain — they were each named in
+     * their own language (`CyberpunkTCG_CoreRules_EN`, `CyberpunkTCG_ReglesCompletes_FR`), so a
+     * substituted locale would have been a filename fragment pretending to be a locale.
      */
     protected function documentPath(string $locale): ?string
     {
         // 2026-09-03 : les deux documents Core Rules (restitution non officielle, EN + FR) ont
-        // été remplacés par les Comprehensive Rules officielles, en anglais seulement. Le
-        // plugin reste « Règlement seul » : ce chemin dit où le document EST, il ne promet pas
-        // que ce parseur le lise — voir le docblock de la classe.
+        // été remplacés par les Comprehensive Rules officielles, en anglais seulement, renommées
+        // `RULE_Cyberpunk_TCG_EN_2026.md` le 2026-09-13 (contenu inchangé). Le plugin reste
+        // « Règlement seul » : ce chemin dit où le document EST, il ne promet pas que ce parseur
+        // le lise — voir le docblock de la classe. Un chemin VRAI vers un document qu'on ne lit
+        // pas vaut mieux qu'un chemin mort.
         return match ($locale) {
-            'en_EN' => '/src/Plugin/CyberpunkTCG/document/Official Site _ Cyberpunk TCG_EN_2026.md',
+            'en_EN' => '/src/Plugin/CyberpunkTCG/document/RULE_Cyberpunk_TCG_EN_2026.md',
             default => null,
         };
     }
