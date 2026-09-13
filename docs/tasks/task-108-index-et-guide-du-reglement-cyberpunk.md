@@ -1,0 +1,202 @@
+# Task 108 — l'index et le guide de recherche du règlement Cyberpunk TCG : un générateur pour le format des Comprehensive Rules (micro-task d'outillage)
+
+**Cadrée le 2026-09-13 (demande Raulnet, le jour même) — micro-task, affectée à OPUS**
+(`opus-moteur`, effort medium, en worktree, un seul agent, une commande à la fois ; **en file au
+merge de la 105, avant la 106**). **Quatre ⚖️, recommandations = options A, À CONFIRMER par Raulnet
+avant le lancement.** Zéro `src/Plugin/Riftbound/`, zéro `src/Core/`, zéro JS/CSS, aucun schéma,
+aucune base : c'est de l'**outillage du règlement** (`tools/rules/`, Python 3 standard, sur l'hôte)
+et de la documentation de plugin. Discipline de contexte : commandes groupées,
+`python3 -m unittest discover -s tools/rules -p 'test_*.py'` pour reboucler, `make rules-check`
+avant chaque commit.
+
+## Le fait
+
+Raulnet a déposé le règlement officiel de Cyberpunk TCG sous
+`src/Plugin/CyberpunkTCG/document/RULE_Cyberpunk_TCG_EN_2026.md` (renommé le 2026-09-13 depuis
+`Official Site _ Cyberpunk TCG_EN_2026.md`, contenu inchangé — les Comprehensive Rules,
+« SEP 1, 2026 », 1 005 lignes) et demande **ce que Riftbound a** : un `document/RULES_INDEX.md` et
+un `CLAUDE.md` à la racine du plugin — les trois fichiers que le `CLAUDE.md` racine exige d'un jeu
+(« *Adding a game means adding the same three files under its own `src/Plugin/{Game}/`* »).
+
+**Aucun outil du dépôt ne sait le lire, et c'est mesuré** (2026-09-13, sur l'hôte) :
+
+| Outil | Sur ce document | Pourquoi |
+|---|---|---|
+| `index-rulebook.py` | **0 entrée**, 34 lignes | sa grammaire est `^(#+) (\d+)\. Titre` et `^(\d+(\.[0-9a-z]+)*)\. texte` — un numéro suivi d'un POINT ; ici `## 01 GAME OVERVIEW` et `1.4.1 The Official…` (numéro suivi d'une ESPACE) |
+| `split-rulebook.py` | **0 section** | il importe la même grammaire de titres |
+| `diff-rulebook.py` | — | même `RULE`, même point requis (`diff-rulebook.py:109`) — `make rules-diff` ne comparera pas deux révisions de ce document |
+| `normalize-rulebook.py` | — | « une règle = une ligne » n'est pas la forme de ce document : ses `EXAMPLE:` tiennent sur trois lignes, entre deux règles |
+| `NumberedMarkdownRulebookParser` (PHP) | 0 règle, 560 retirées | c'est le motif du débranchement de `cyberpunk:rules:import` (`make db`, décision Raulnet 2026-09-04) — **inchangé par cette task** |
+
+Un index **se dérive, il ne s'écrit pas à la main** — c'est ce qui permet à `make rules-check` de
+rougir quand l'index cesse de correspondre au document (`Makefile`, « *L'index est DÉRIVÉ* »). Écrire
+un `RULES_INDEX.md` à la main serait le fichier suivi qui ment le jour où le document bouge. Ce que
+la demande exige est donc **un générateur pour ce format**, et c'est la stance de
+`Core/Rule/Import/` : « *le parseur porte le nom du FORMAT* » (`src/Plugin/Riftbound/CLAUDE.md`).
+
+## Le document, mesuré (2026-09-13)
+
+| Ce qu'il porte | Compte | Forme |
+|---|---|---|
+| révision | 1 | `## SEP 1, 2026` (ligne 3), **aucun** `Last Updated:` |
+| chapitres | **11** | `## 01 GAME OVERVIEW` … `## 11 TERMS` — le numéro du chapitre EST le premier segment des règles qu'il porte (`1.10` vit dans `01`) |
+| sous-titres | **95** | `#####` ×85 et `####` ×10 (chapitre 05, `#### 5.4 HAND`) ; **55 numérotés** (`##### 3.9 NAME`), **40 nus** (`##### WIN CONDITIONS`, `##### GENERAL TERMS`) |
+| règles numérotées | **603** | `N.N[.N…]`, profondeur 2 à 6 (`1.7.2.1`), **0 doublon** |
+| prose | 39 lignes | `EXAMPLE:` (parfois sur trois lignes), `TIP:`, une formule (`X = (P / 10) + 1)`), cinq « *As an action during your Main phase…* » sans numéro sous 8.13 |
+| renvois | ~60 | **par NOM et jamais par numéro** : « *See Sell* », « *See ATTACK, FIGHT, AND STEAL* », « *See EFFECTS > Activated Effects* » |
+| glossaire | 29 entrées | le chapitre 11 TERMS, en **cinq groupes** nus (`GENERAL TERMS`, `GAME ACTIONS`, `ACTIVATION SHORTHAND`, `TRIGGER KEYWORDS`, `EFFECT KEYWORDS`) — l'équivalent des tables « Actions de jeu » et « Mots-clés » de l'index Riftbound |
+
+**Quatre défauts de conversion, à PUBLIER et jamais à corriger** (le document est celui de Raulnet,
+et le générateur LIT, il n'écrit jamais dans `document/`) :
+
+- un sous-titre porte son numéro **après** son titre : `##### DEFEATED 11.19` ;
+- cinq sous-titres nus n'ont **aucune règle** avant le sous-titre suivant (`LOSE CONDITIONS` —
+  les 1.13-1.17 sont sous `RESOLVE AS MUCH AS POSSIBLE` —, `CARDS CAN BREAK RULES`, `“CAN'T”
+  SUPERSEDES “CAN”`, `PLAYERS ACTIVATE WITH DISCRETION`, `RESPECT YOUR RIVAL`) ; les groupes du
+  glossaire sont dans le même cas **par construction** ;
+- un glyphe d'icône est tombé du PDF : « *A Rival plays a Unit with , which allows it…* » ;
+- `11.17` et `11.22` n'apparaissent dans aucun sous-titre (les groupes `TRIGGER KEYWORDS` et
+  `EFFECT KEYWORDS` sont sans numéro) — **à vérifier dans les règles elles-mêmes**, pas à supposer.
+
+## Ce qui existe, `fichier:ligne`
+
+- `tools/rules/index-rulebook.py` — `parse()` :112 (titres, règles, prose, anomalies), `plain()`
+  :157, `truncate()` :166, `describe()`/`description_at()` :246-271 (**un titre se décrit par la
+  première règle qui le suit**), `scope()` :273, `build()` :296, `table()` :375, `render()` :398
+  (l'en-tête « *Généré — ne pas éditer* » qui recopie sa propre commande), `--write`/`--check`
+  :499 ; `DESCRIPTION_WIDTH`, mesuré, jamais choisi ;
+- `tools/rules/split-rulebook.py` — `cut()` :82 (importe `index_rulebook.HEADING`), `derive()`
+  :158, `write()` :194 (**retire ce qu'il ne dérive plus**), `check()` :214 (contenu ET aucun
+  fichier en trop), le REFUS d'une ligne numérotée hors de toute section :83 ;
+- `tools/rules/test_split_rulebook.py:190` — `test_cyberpunk_is_not_wired()` **affirme l'absence**
+  de `src/Plugin/CyberpunkTCG/document/sections` ; `test_index_rulebook.py:27` — le commentaire qui
+  dit que « *aucun outil ni test ne les lit* » ;
+- `Makefile:113-135` — `RULEBOOK`, `RULES_INDEX`, `RULES_INDEX_TITLE`, `RULES_SECTIONS`,
+  `RULES_CITATIONS` ; `rules-index` :149, `rules-check` :190 (cinq gardes) — **tout est câblé sur
+  Riftbound seul** ;
+- `src/Plugin/Riftbound/CLAUDE.md` § « Chercher une règle » — le modèle du guide : trois accès
+  (grep par numéro, l'index, `Read` d'une section), les conventions de nommage du document, ce que
+  l'index ne prétend pas faire ;
+- `src/Plugin/CyberpunkTCG/Command/CyberpunkImportRulesCommand.php:66` — `documentPath()` nomme
+  encore `Official Site _ Cyberpunk TCG_EN_2026.md`, et son docblock aussi ;
+- `CLAUDE.md` racine :66-79 — la table des trois règlements (ligne Cyberpunk : ancien nom, « — »,
+  « — ») et le paragraphe « *Les deux derniers n'ont ni index ni guide de recherche* » ;
+- `tools/rules/README.md` — la table des huit scripts.
+
+## Spécification — deux tranches, un commit chacune
+
+### T1 — le générateur, les sections, le câblage
+
+1. **⚖️ n°1 — un script FRÈRE nommé par le FORMAT, ou une seconde grammaire dans
+   `index-rulebook.py`** : **option A (recommandée)** — `tools/rules/index-comprehensive-rulebook.py`
+   (le nom dit le format, comme `NumberedMarkdownRulebookParser` dit le sien), qui **importe** de
+   `index-rulebook.py` ce qui ne dépend pas de la grammaire — `plain()`, `truncate()`, `table()`,
+   l'en-tête de `render()`, la mécanique `--write`/`--check`, `DESCRIPTION_WIDTH` — et n'en recopie
+   rien : deux troncatures à tenir d'accord seraient deux vérités. Sa grammaire à lui : le chapitre
+   `^## (\d{2}) (.+)$`, le sous-titre `^#{4,5} (?:(\d+\.\d+) )?(.+?)(?: (\d+\.\d+))?$` (le numéro
+   AVANT ou APRÈS, `DEFEATED 11.19`), la règle `^(\d+(?:\.\d+)+) (.+)$`, la révision `^## ([A-Z]{3}
+   \d{1,2}, \d{4})$`. **Option B** — une option `--format` dans le script existant : deux grammaires
+   dans un `parse()` qui en documente une seule, et cinq tables dont trois n'ont pas de sens ici.
+2. **Ce que l'index publie** — les tables de CE format, mécaniques, sans curation, chacune avec le
+   **numéro** et une description tronquée du document (« *si une règle porte un nom, elle est dans
+   l'index* ») :
+   - **Chapitres** (11) — numéro, titre, description par la première règle ;
+   - **Sous-titres numérotés** (55) — numéro, titre, chapitre, description **par la règle du même
+     numéro** quand elle existe (`3.9 NAME` → la règle `3.9`), sinon par la première qui suit ;
+   - **Sous-titres nus** (40) — titre, chapitre, description par la première règle qui suit ; un
+     sous-titre **sans règle** avant le suivant le dit (« *(aucune règle)* ») plutôt que d'emprunter
+     la description de son voisin — la forme de l'aveu, jamais un fait fabriqué ;
+   - **Termes** — le chapitre `TERMS` repéré par son **titre** et jamais par son numéro (la stance
+     de `--actions-section`), une table par groupe nu (`GENERAL TERMS` → `GAME ACTIONS` →
+     `ACTIVATION SHORTHAND` → `TRIGGER KEYWORDS` → `EFFECT KEYWORDS`), chaque entrée avec son
+     numéro et sa première règle ;
+   - **Renvois** — chaque « *See X* » du document, résolu vers le sous-titre ou le chapitre dont le
+     titre est `X` (insensible à la casse, `>` = un chemin `chapitre > sous-titre`), avec le numéro
+     de la règle qui renvoie et celui de la cible ; **les non résolus sont listés, jamais tus** —
+     c'est la seule table que l'index Riftbound n'a pas, parce que ses renvois sont déjà des
+     numéros. Le compte résolus / non résolus est une **mesure** du document, publiée telle quelle.
+   - **Anomalies** — les lignes que la grammaire a vues sans les ranger (une règle dont le premier
+     segment n'est pas le chapitre courant, un numéro après le titre, une prose entre deux règles
+     qui n'est ni `EXAMPLE:` ni `TIP:`), comptées et listées, comme `parse()` le fait déjà.
+3. **⚖️ n°2 — la SECTION d'un découpage est le CHAPITRE, ou le sous-titre** : **option A
+   (recommandée)** — le chapitre : 11 fichiers `01-game-overview.md` … `11-terms.md` (~90 lignes
+   chacun, ~2 000 tokens), et `ls sections/` EST la table des premiers segments de numéro, ce
+   qu'aucun découpage par sous-titre ne donnerait (40 sous-titres n'ont pas de numéro, cinq n'ont
+   pas de règle). **Option B** — le sous-titre : 95 fichiers dont cinq vides et quarante sans
+   numéro dans leur nom. `split-rulebook.py` gagne un **aiguillage par format** (`--format
+   comprehensive`, qui importe la grammaire du script frère) et garde ses trois propriétés —
+   `write()` retire, `check()` refuse un fichier en trop, une règle hors de tout chapitre est un
+   REFUS. Un second script de découpe recopierait les trois.
+4. **⚖️ n°3 — `make rules-index` et `make rules-check` couvrent les DEUX règlements, ou une cible
+   par jeu** : **option A (recommandée)** — les mêmes cibles régénèrent et vérifient Riftbound PUIS
+   Cyberpunk, parce que la doctrine du `Makefile` est que « *les dérivés se périment ensemble* » et
+   qu'une cible qu'on oublie est un index qui ment ; `RULEBOOK_CYBERPUNK`, `RULES_INDEX_CYBERPUNK`,
+   `RULES_SECTIONS_CYBERPUNK` à côté des trois variables Riftbound, **et rien d'autre** : le
+   recensement (`cite-rulebook`) et `normalize --check` restent Riftbound seul — rien dans `src/`
+   ne cite un numéro Cyberpunk, et « une règle = une ligne » n'est pas la forme de ce document.
+   **Option B** — `rules-index-cyberpunk` / `rules-check-cyberpunk` : deux cibles de plus à
+   connaître, pour un dépôt dont `CLAUDE.md` promet « *`make rules-index` regenerates one,
+   `make rules-check` fails when it no longer matches its source* » au singulier.
+5. **Tests** — `tools/rules/test_index_comprehensive_rulebook.py` : les comptes ci-dessus sur le
+   document réel (11 / 55 / 40 / 29 / 603), un sous-titre à numéro APRÈS le titre, un sous-titre
+   sans règle, un renvoi résolu et un non résolu, la révision lue, `--check` rouge sur un index
+   modifié d'un caractère, et le découpage : 11 fichiers, un fichier en trop refusé, une règle hors
+   chapitre refusée. `test_split_rulebook.py::test_cyberpunk_is_not_wired()` devient
+   `test_cyberpunk_is_wired()` (le répertoire existe et `--check` y est vert) ; le commentaire de
+   `test_index_rulebook.py:27` est réécrit au présent.
+6. `make rules-index`, puis `make rules-check` **vert** — les deux règlements. Les fichiers
+   générés sont commités avec le générateur : `document/RULES_INDEX.md`, `document/sections/`
+   (11 fichiers). `tools/rules/README.md` : la table des scripts gagne sa ligne.
+
+### T2 — le guide, et ce qui le cite
+
+7. **`src/Plugin/CyberpunkTCG/CLAUDE.md`** — à la racine du plugin, chargé **seulement** quand on
+   travaille dedans (c'est le mécanisme du `CLAUDE.md` racine). Le modèle est
+   `src/Plugin/Riftbound/CLAUDE.md` § « Chercher une règle », et rien d'autre de ce fichier — pas
+   de pipeline, pas de runbook de mise à jour. Ce qu'il dit :
+   - ce que le plugin **est** : « Règlement seul » (`.agent/plugin.md`), un `document/` et une
+     commande d'import **débranchée** (son docblock dit pourquoi) ; aucune règle implémentée, rien en
+     base, `/rules` ne le sert pas ;
+   - les **trois accès**, dans cet ordre : `grep -nE "^1\.10 " document/RULE_Cyberpunk_TCG_EN_2026.md`
+     (une ESPACE après le numéro et non un point — le piège de ce format, avec l'ancrage `^` qui
+     écarte les « *See* ») ; l'index (`document/RULES_INDEX.md`, ses tables et leurs comptes du
+     jour) ; `Read document/sections/NN-titre.md` pour un chapitre, avec son coût mesuré en tokens
+     (le document entier, un chapitre en médiane, le plus gros) ;
+   - les **conventions de nommage de CE document**, mesurées : un sous-titre numéroté, un sous-titre
+     nu, un numéro après le titre, un glossaire en groupes, des renvois **par nom** — et pour
+     chacune ce qu'un `grep` rate ;
+   - ce que l'outillage **ne fait pas** pour lui, nommé : `rules-diff`, `rules-impact`,
+     `rules-convert`, `normalize`, le recensement — et ce qui les débloquerait (la grammaire du
+     script frère, le jour où une révision arrivera) ;
+   - les défauts de conversion listés ci-dessus, avec « *à corriger dans le document, jamais dans
+     l'index* ».
+8. **`CLAUDE.md` racine** — la ligne Cyberpunk de la table (nouveau nom, `document/RULES_INDEX.md` +
+   `document/sections/` (11 f.), `src/Plugin/CyberpunkTCG/CLAUDE.md`), et le paragraphe qui suit :
+   « *Les deux derniers n'ont ni index…* » ne vaut plus que pour Magic ; « *aucun test ne la lit* »
+   cesse d'être vrai (les tests de l'outillage la lisent, aucun test PHP). **Aucun numéro de règle
+   n'y entre** — c'est la règle de ce fichier, et le `^1\.10` reste dans le plugin.
+9. `CyberpunkImportRulesCommand::documentPath()` et son docblock : le **nouveau nom** de fichier.
+   La commande reste débranchée, son `--dry-run` doit continuer de rendre 0 règle — un chemin vrai
+   vers un document qu'on ne lit pas, plutôt qu'un chemin mort.
+10. `.agent/plugin.md` **ne bouge pas** : le statut reste « Règlement seul », et il l'est.
+
+### Mesures de fin
+
+Les comptes de l'index (chapitres, sous-titres numérotés / nus, termes par groupe, renvois résolus
+/ non résolus, anomalies), les 11 fichiers de section et leur coût en tokens (entier / médiane /
+maximum, la mesure de `src/Plugin/Riftbound/CLAUDE.md`), `make rules-check` vert sur les deux
+règlements, `make test` **inchangé** (aucun test PHP ne bouge — le vérifier est la mesure),
+`cyberpunk:rules:import --dry-run` toujours à 0 règle.
+
+## Hors périmètre — nommé
+
+- **un parseur PHP du format** (`Core/Rule/Import/`) et le rebranchement de `cyberpunk:rules:import`
+  dans `make db` : c'est ce que le docblock de la commande nomme depuis le 2026-09-04, et ce que la
+  décision « Règlement seul » écarte tant qu'aucun code n'est écrit contre ce jeu ;
+- **`rules-diff` / `rules-impact` / `rules-convert` pour ce format** : aucune seconde révision
+  n'existe, donc rien à comparer — nommé dans le guide, cadré le jour où un PDF suivant arrivera ;
+- **Magic** (`magic_comp_rules_2020260619.txt`, 9 367 lignes, un troisième format) : la même
+  demande s'y posera, et la réponse sera un troisième script frère, pas une extension de
+  celui-ci ;
+- **corriger le document** (le glyphe tombé, le numéro déplacé, le sous-titre vide) : le générateur
+  lit et publie, il n'écrit jamais dans `document/`.
