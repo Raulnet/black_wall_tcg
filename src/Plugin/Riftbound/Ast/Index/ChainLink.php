@@ -100,8 +100,13 @@ final readonly class ChainLink
      * @param array<string, mixed> $provider l'artefact de la carte qui fait survenir l'événement
      * @param array<string, mixed> $consumer l'artefact de la carte qui l'écoute
      */
-    public function between(array $provider, array $consumer, string $eventId, string $consumerId): string
-    {
+    public function between(
+        array $provider,
+        string $providerId,
+        array $consumer,
+        string $consumerId,
+        string $eventId,
+    ): string {
         $produced = $this->ceiling->producingNodes($provider, $eventId);
         $subjects = $this->subjects($consumer, $eventId);
 
@@ -118,12 +123,26 @@ final readonly class ChainLink
         $own = $this->cardTypes->of($consumerId);
         $bearer = $this->bearerTypes($consumer);
 
+        // Ce que le fournisseur EST — la même lecture que celle faite de l'écouteur juste
+        // au-dessus, et la seule qui puisse répondre quand le nœud agit sur lui-même
+        // (`#le-determinant`). Un identifiant que le corpus ne connaît pas rend `[]`, donc un
+        // aveu et jamais un type supposé ({@see CardTypes}).
+        $providerTypes = $this->cardTypes->of($providerId);
+
         $best = self::NOMINAL;
         foreach ($subjects as $entry) {
             $types = $entry['section'] === self::EFFECT_TEXT ? $bearer : $own;
 
             foreach ($produced as $node) {
-                $best = $this->strongest($best, $this->confront($entry['subject'], $node, $types));
+                $pair = $this->confront(
+                    $entry['subject'],
+                    $node,
+                    $types,
+                    $providerTypes,
+                    $entry['section'] === self::RULES_TEXT && $providerId !== $consumerId,
+                );
+
+                $best = $this->strongest($best, $pair);
             }
         }
 
@@ -183,12 +202,20 @@ final readonly class ChainLink
     /**
      * Une restriction d'écouteur contre un nœud de fournisseur.
      *
-     * @param array<string, mixed> $subject le `TriggerNode.subject` de l'écouteur (schéma 2.150)
-     * @param array<string, mixed> $node    le nœud du fournisseur qui produit l'événement
-     * @param list<string>         $types   les types imprimés de l'écouteur
+     * @param array<string, mixed> $subject       le `TriggerNode.subject` de l'écouteur (schéma 2.150)
+     * @param array<string, mixed> $node          le nœud du fournisseur qui produit l'événement
+     * @param list<string>         $types         les types imprimés de l'écouteur
+     * @param list<string>         $providerTypes les types imprimés du fournisseur
+     * @param bool                 $twoCards      l'écouteur dit « *moi* » d'une carte que le
+     *                                            fournisseur n'est pas (383.4.a lue au Rules Text)
      */
-    private function confront(array $subject, array $node, array $types): string
-    {
+    private function confront(
+        array $subject,
+        array $node,
+        array $types,
+        array $providerTypes,
+        bool $twoCards,
+    ): string {
         // Le corpus DIT qu'une restriction existe sans la porter : ni `any` ni une démonstration.
         if (($subject['object'] ?? 'unrecorded') === 'unrecorded'
             || ($subject['location'] ?? 'unrecorded') === 'unrecorded') {
@@ -215,18 +242,66 @@ final readonly class ChainLink
             return self::INDETERMINATE;
         }
 
-        $producedTypes = $this->filterTypes($node['target']['filter'] ?? null);
-        $producedSide = $this->controller($node['target']['filter'] ?? null);
+        $itself = $this->actsOnItself($node);
+        $producedTypes = $itself ? $providerTypes : $this->filterTypes($node['target']['filter'] ?? null);
+        $producedSide = $itself ? 'friendly' : $this->controller($node['target']['filter'] ?? null);
 
         if ($subject['object'] === 'any') {
             return self::PRACTICAL;
         }
 
         if ($subject['object'] === 'self') {
+            // <a id="le-determinant"></a>
+            // **Un nœud qui n'agit que sur LUI-MÊME ne fait rien arriver à personne d'autre**, et
+            // c'est une démonstration au sens de `#trois-issues` : la 383.4.a fait dire « *moi* »
+            // à l'écouteur de sa propre carte, or le déterminant `self` dit que l'objet touché est
+            // le fournisseur. Deux cartes distinctes, donc jamais la même — `Poro Snax` (coût
+            // `kill` de soi) ne déclenche ni `Scuttle Crab` ni `Sprite Fountain`, ce que le seul
+            // couple (type, côté) laissait passer parce que le filtre du nœud est **vide**.
+            //
+            // La règle ne vaut qu'au **Rules Text** : dans un Effect Text (136.2.d), « *moi* » est
+            // le PORTEUR et non la carte qui écoute (`#je-nest-pas-la-meme-carte`), donc le
+            // fournisseur pourrait être ce porteur — la comparaison de types répond alors, et elle
+            // seule. Un déterminant **absent** ne réfute rien : c'est la doctrine d'`onFiltered()`,
+            // un côté muet est une largeur et pas une contradiction.
+            if ($itself && $twoCards) {
+                return self::NOMINAL;
+            }
+
             return $this->onItself($producedTypes, $producedSide, $types);
         }
 
         return $this->onFiltered($subject, $producedTypes, $producedSide);
+    }
+
+    /**
+     * **Ce nœud agit-il sur la carte qui le porte ?** — le déterminant `self` d'une cible, que
+     * {@see ChainYield} lit déjà pour compter un objet unique.
+     *
+     * Sa conséquence est lue aux DEUX bouts de `confront()` : un écouteur qui dit « *moi* »
+     * (383.4.a) n'est jamais cet objet-là quand les deux cartes diffèrent, et un écouteur
+     * **filtré** ne part que si le fournisseur lui-même satisfait le filtre — d'où les types
+     * imprimés du fournisseur en guise de types produits, et `friendly` en guise de côté : l'objet
+     * touché est la carte du fournisseur, sous le contrôle du joueur qui la joue.
+     *
+     * **LE DÉTERMINANT NE SUFFIT PAS, ET C'EST UN TEST QUI L'A DIT** : `self` se lit « *ce* », et
+     * c'est la `reference` qui nomme QUOI. `Temporal Breach` écrit `determiner: self` avec
+     * `reference.role: target_binding` — « *puis joue-**la*** », l'unité qu'on vient de bannir, qui
+     * n'est pas la carte source. Seul `role: self` dit « *moi* » (383.4.a), donc c'est lui qu'on
+     * exige : démontrer sur le seul déterminant aurait rendu `nominal` un lien réel.
+     *
+     * @param array<string, mixed> $node
+     */
+    private function actsOnItself(array $node): bool
+    {
+        $target = $node['target'] ?? null;
+        if (!\is_array($target) || ($target['determiner'] ?? null) !== 'self') {
+            return false;
+        }
+
+        $reference = $target['reference'] ?? null;
+
+        return \is_array($reference) && ($reference['role'] ?? null) === 'self';
     }
 
     /**

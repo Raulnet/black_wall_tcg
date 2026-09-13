@@ -283,7 +283,7 @@ final readonly class RiftboundDeckInteractions
                     continue;
                 }
 
-                $pair = $this->link->between($provider, $consumer, $eventId, $consumerId);
+                $pair = $this->link->between($provider, $providerId, $consumer, $consumerId, $eventId);
                 ++$pairs[$pair];
                 $level = $this->link->strongest($level, $pair);
                 $byProvider[$providerId] = $this->raise($byProvider, $providerId, $pair);

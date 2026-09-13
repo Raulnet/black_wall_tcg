@@ -121,6 +121,134 @@ final class ChainLinkTest extends TestCase
         );
     }
 
+    /**
+     * **Le déterminant, et le grief de la task-105** : `Poro Snax` (sfd-046-221) paie son activation
+     * en se tuant **lui-même** (`kill`, `determiner: self`), donc aucune autre carte ne meurt de
+     * son fait. `Scuttle Crab` écoute sa PROPRE mort (383.4.a) : le couple est démontré vide.
+     *
+     * Avant la task-105 la confrontation lisait le seul filtre du nœud — vide ici, des deux
+     * dimensions — et répondait `practical`, ce qui a donné à `Ornn Fire Below The Mountain` un
+     * playbook fondé sur une chaîne qui ne se déclenche jamais.
+     */
+    public function test_a_cost_that_kills_only_itself_never_fires_another_cards_deathknell(): void
+    {
+        self::assertSame(
+            ChainLink::NOMINAL,
+            $this->between('sfd-046-221', 'unl-053-219', 'permanent_killed'),
+        );
+    }
+
+    /**
+     * Et la carte du MÊME deck que le déterminant n'atteint pas : `Disarming Rake` tue « *a gear* »
+     * et `Sprite Fountain` **est** un gear qui écoute sa propre mort. Rien ne l'interdit, donc le
+     * plafond reste `practical` — la lecture du déterminant ne ferme que ce qu'elle démontre.
+     */
+    public function test_a_kill_of_any_gear_still_reaches_a_gear_that_listens_to_its_own_death(): void
+    {
+        self::assertSame(
+            ChainLink::PRACTICAL,
+            $this->between('sfd-032-221', 'unl-078-219', 'permanent_killed'),
+        );
+    }
+
+    /**
+     * Le contre-épreuve du même mécanisme : un nœud SANS déterminant `self` est lu exactement comme
+     * avant. `Brittle Steel` tue « *a gear* » (`determiner: a`) et le verdict reste celui de
+     * `test_killing_gear_never_fires_a_units_deathknell` — la task-105 n'a rien déplacé là.
+     */
+    public function test_a_provider_without_a_self_determiner_is_unchanged(): void
+    {
+        self::assertSame(
+            ChainLink::NOMINAL,
+            $this->between('ven-003-166', 'sfd-021-221', 'permanent_killed'),
+        );
+    }
+
+    /**
+     * **UNE CARTE QUI SE TUE ELLE-MÊME ET ÉCOUTE SA PROPRE MORT N'EXISTE PAS AU CORPUS**, et c'est
+     * mesuré plutôt que supposé : `degenerate` écarte les deux extrémités identiques chez le
+     * dériveur de playbook (`.agent/plan-de-deck.md`, les quatre motifs), donc ce site ne la voit
+     * jamais — mais le dire sans compter serait une affirmation en l'air.
+     *
+     * **10 cartes** paient en se tuant (`kill`, `determiner: self`, `reference.role: self`), aucune
+     * n'écoute sa propre mort. Ce test rougira le jour où un Set en apportera une, et ce sera le
+     * bon moment pour décider ce que la confrontation doit en dire.
+     */
+    public function test_no_corpus_card_both_kills_itself_and_listens_to_its_own_death(): void
+    {
+        $selfKillers = [];
+        $selfListeners = [];
+
+        foreach (glob(self::KNOWLEDGE . '/CardAst/*.json') ?: [] as $path) {
+            $artifact = json_decode((string) file_get_contents($path), true);
+            self::assertIsArray($artifact);
+
+            $cardId = basename($path, '.json');
+            foreach ($this->nodes($artifact) as $node) {
+                if ($this->killsItself($node)) {
+                    $selfKillers[$cardId] = true;
+                }
+
+                if ($this->listensToItsOwnDeath($node)) {
+                    $selfListeners[$cardId] = true;
+                }
+            }
+        }
+
+        self::assertNotSame([], $selfKillers, 'Le corpus porte des coûts qui tuent leur source.');
+        self::assertSame([], array_intersect_key($selfKillers, $selfListeners));
+    }
+
+    /**
+     * @param array<string, mixed> $node
+     */
+    private function killsItself(array $node): bool
+    {
+        if (($node['kind'] ?? null) !== 'kill' && ($node['effectId'] ?? null) !== 'kill') {
+            return false;
+        }
+
+        $target = $node['target'] ?? null;
+
+        return \is_array($target)
+            && ($target['determiner'] ?? null) === 'self'
+            && \is_array($target['reference'] ?? null)
+            && ($target['reference']['role'] ?? null) === 'self';
+    }
+
+    /**
+     * @param array<string, mixed> $node
+     */
+    private function listensToItsOwnDeath(array $node): bool
+    {
+        $trigger = $node['trigger'] ?? null;
+        if (!\is_array($trigger) || !\is_array($trigger['events'] ?? null)) {
+            return false;
+        }
+
+        return \in_array('permanent_killed', $trigger['events'], true)
+            && ($trigger['subject']['object'] ?? null) === 'self';
+    }
+
+    /**
+     * @param array<mixed> $node
+     *
+     * @return \Generator<array<string, mixed>>
+     */
+    private function nodes(array $node): \Generator
+    {
+        if (!array_is_list($node)) {
+            /** @var array<string, mixed> $node */
+            yield $node;
+        }
+
+        foreach ($node as $value) {
+            if (\is_array($value)) {
+                yield from $this->nodes($value);
+            }
+        }
+    }
+
     /** Un niveau ne se moyenne pas : le plus fort d'un lot l'emporte, et `practical` domine. */
     public function test_the_strongest_level_wins_and_practical_dominates(): void
     {
@@ -134,9 +262,10 @@ final class ChainLinkTest extends TestCase
     {
         return $this->link->between(
             $this->artifact($providerId),
+            $providerId,
             $this->artifact($consumerId),
-            $eventId,
             $consumerId,
+            $eventId,
         );
     }
 
