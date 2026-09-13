@@ -113,3 +113,168 @@ Retreat et The Papertree de même.
 - **un `channel` dont le MONTANT est dérivé** (« *for each* ») : aucun occupant ;
 - **`[Accelerate]` de Tasty Faefolk** : entré par la 805 (task-42), rien à faire ;
 - tout JS/CSS.
+
+---
+
+## Livrée — 2026-09-12
+
+Deux tranches, deux commits, **zéro schéma** : une rune channelée est une `CardInstance` à la Base
+avec son `exhausted` (414.1), que le plateau porte déjà, et `EffectStep` est un objet de
+**compilation** qu'aucun snapshot ne sérialise.
+
+**Les deux ⚖️ ont été tranchés option A par Raulnet le 2026-09-12, et le premier était déjà à
+moitié écrit** : `Game/Action/Channel.php` existait comme Game Action de la 430.1 depuis la
+task-60, avec son `$exhausted` en paramètre et **aucun appelant pour lui** — son docblock disait
+« *a card-effect stipulation with no caller yet* ». Il en a un.
+
+## Mesures
+
+<a id="mesures"></a>
+
+### Couverture — `make effects-coverage`
+
+| Moment | jouables avec effet | exécutables sans effet | refusées | inertes |
+|---|---|---|---|---|
+| avant (main `4222d9c0`) | 76 | 436 | 668 | 4 |
+| après T1 | 76 | 445 | 659 | 4 |
+| après T2 | **77** | **446** | **657** | **4** |
+
+`make test` : **3 049 tests / 56 633 assertions** avant, **3 062 / 56 635** après (13 tests neufs ;
+les assertions bougent à peine, cinq tests datés ayant échangé des assertions contre des lignes de
+liste). `make stan`, `make cs`, `make test-suites-check` propres.
+
+**Le backlog ne porte plus AUCUNE ligne `channel`** : `unsupported_field:channel.target` (9),
+`unsupported_field:optional:channel` (1) et `unsupported_node:choice:mode:1:unsupported_field:
+channel.target` (1) ont toutes disparu de `var/mechanics-backlog-riftbound.md`.
+
+<a id="somme-close-107"></a>
+### La somme close — ONZE cartes, pas dix
+
+Le cadrage nommait **9 cartes + 1 nœud sous mode**. Il y en a **onze**, et la onzième est un écart
+au cadrage nommé plutôt que passé sous silence.
+
+| Carte | Ce qu'elle écrit | Rôle | Issue |
+|---|---|---|---|
+| `ogn-216-298` — Soaring Scout | « *[Deathknell] — Channel 1 rune exhausted* » | contrôleur | **entre** (T1) |
+| `unl-152-219` — Black Rose Dignitary | idem, sous un `[Assault]` | contrôleur | **entre** (T1) |
+| `ogn-137-298` — Stormclaw Ursine | « *When you play me, channel 1 rune exhausted* » | contrôleur | **entre** (T1) |
+| `ogn-075-298` — Tasty Faefolk | « *[Deathknell] — Channel 2 runes exhausted and draw 1* » | contrôleur | **entre** (T1) |
+| `ven-078-166` — Baccai Witherclaw | « *[Empowered] [Deathknell] Channel 2 runes exhausted* » | contrôleur | **entre** (T1) |
+| `sfd-205-221` — Grand Duelist | « *you may exhaust me to channel 1 rune exhausted* » | contrôleur | **entre** (T1) |
+| `sfd-251-221` — Grand Duelist | idem | contrôleur | **entre** (T1) |
+| `ogn-155-298` — Qiyana, Victorious | le nœud sous le **mode 1** d'une liste à puces (355.3) | contrôleur | **entre** (T1) |
+| `ogn-288-298` — Startipped Peak | « *you may channel 1 rune exhausted* » | contrôleur | **entre** (T1) — **pas dans le cadrage** |
+| `ogn-104-298` — Retreat | « *Return a friendly unit to its owner's hand. **Its owner** channels 1 rune exhausted* » | `owner_of_binding` | **entre** (T2) |
+| `sfd-219-221` — The Papertree | « *When you hold here, **each player** channels 1 rune exhausted* » | `each_player` | **entre** (T2) |
+
+**ONZE sur onze. Aucune n'a de second obstacle**, ce qu'aucune prédiction n'aurait donné : le
+cadrage annonçait trois seconds obstacles possibles (le `[Empowered]` de `Baccai Witherclaw`, le
+« you may » à coût des `Grand Duelist`, l'`[Assault]` de `Black Rose Dignitary`) et les trois
+étaient déjà écrits. C'est la leçon que `RiftboundPlayableCardsTest` répète depuis la task-25 lue
+dans l'autre sens — **un refus nomme la marche du dessus, jamais la seule qui reste**, et il faut
+la **mesurer** plutôt que la prédire.
+
+**La ONZIÈME n'était pas dans le cadrage parce qu'elle ne portait pas le même refus** :
+`Startipped Peak` écrit son `channel` sous un « *you may* » (383.3.a.3), donc son premier refus
+était `unsupported_field:optional:channel` et non `channel.target` — une ligne à part du backlog,
+qu'un relevé par **détail de refus** ne pouvait pas rapprocher de la famille. C'est le même champ
+qui la débloque, et c'est elle qui déplace la paire de référence.
+
+### Ce qui reste refusé porte son nom
+
+**Aucun de ces refus n'a d'occupant qui ne bute pas ailleurs**, et chacun nomme son chantier :
+
+| Refus | Ce qu'il faudrait |
+|---|---|
+| `channel.source:controller` | rien — il dit le défaut, et l'accepter sans le vérifier ferait passer un rôle que personne n'a lu |
+| `channel.source:chosen_player` | un joueur DÉSIGNÉ (355.9.a) sur un `channel` : la task-97 l'a écrit pour quatre effets, pas pour celui-ci |
+| `channel.source:event_param` | une charge utile d'événement qui porte un JOUEUR (la famille F de la task-71) |
+| `channel.target:determiner:{x}` | une clause qui décrit autre chose qu'« *a rune* » |
+| `channel.target:{quantity,zone,reference}` | une origine autre que le Rune Deck (430.1 n'en connaît aucune) ou une quantité portée par la clause |
+| `channel.target:filter:{champ}` | une restriction sur ce qu'on channelle, que la 430.1 ne laisse pas écrire |
+| `channel.enterExhausted:malformed` | rien — un artefact incomplet |
+
+<a id="deux-listes-107"></a>
+### L'écart entre les deux listes jouables bouge — 18 → 19
+
+`RiftboundPlayableCardsTest` `#deux-listes` : les **cinq** entrantes de la tranche 1 qui atteignent
+une main (`Soaring Scout`, `Stormclaw Ursine`, `Tasty Faefolk`, `Black Rose Dignitary`,
+`Baccai Witherclaw`) entrent dans les **deux** listes — aucune ne cible —, donc l'écart ne bouge
+pas d'un cran. `Retreat` **cible** l'unité qu'elle rend (355.8), donc elle n'entre que dans la
+seconde : **18 → 19**, le premier mouvement de cet écart depuis la task-101 et la douzième fois que
+seul le **ciblage** le déplace.
+
+Les quatre autres entrantes n'atteignent aucune main : `Qiyana, Victorious` et les deux
+`Grand Duelist` sont des **Legends** (107.4.d), `Startipped Peak` et `The Papertree` des
+**Battlefields** — le montage les pose.
+
+### Trois gardes datés REMESURÉS, jamais corrigés
+
+| Garde | avant | après | ce qui a bougé |
+|---|---|---|---|
+| `RiftboundPlayableCardsTest` — la somme close des « you may » | 43 | **42** | `Startipped Peak` quitte la somme et ENTRE |
+| `RiftboundPlayableCardsTest` — les quatre écoutantes de `became_mighty` | 4 refusées | **2 refusées** | les deux `Grand Duelist` finissent leur descente, entamée aux tasks 25, 80 et 81 |
+| `RiftboundUseRestrictionTest` — les `[Empower]` offrables dont la carte compile | 20 | **21** | `Baccai Witherclaw`, seule entrante de cette task ici |
+
+Le second vaut d'être lu : le test s'appelle toujours
+`test_the_four_became_mighty_listeners_are_refused_again` et **la moitié de son titre a cessé
+d'être vraie**. Il est gardé sous ce nom avec la phrase qui le dit, parce que ce qu'il mesure est
+la **descente** d'une carte de marche en marche et non un compte — quatre tasks, quatre marches,
+et celle-ci est la dernière.
+
+<a id="duree-cpu-107"></a>
+### CPU contre CPU — deux paires, 30 parties, graines 1..30, ZÉRO gel
+
+| Paire | Moment | Victoires | Pas | Terminées | `channel` résolus |
+|---|---|---|---|---|---|
+| Lux Proving Grounds / Garen Proving Grounds | avant | 14-16 | 17 040 | 30/30 | — |
+| | après T1 | 14-16 | 17 270 | 30/30 | 37 |
+| | après T2 | **14-16** | **17 270** | **30/30** | **37** |
+| Lux Infinite 1 / Ambessa Fox And Wolf | avant | 0-30 | 16 065 | 30/30 | — |
+| | après T1 | 0-30 | 17 606 | 30/30 | 96 |
+| | après T2 | **1-29** | **17 232** | **30/30** | **154** |
+
+**La paire de référence a bougé, et la carte est nommée** : `Lux Proving Grounds` pose
+`Startipped Peak` (ogn-288-298), dont le « *you may channel 1 rune exhausted* » cesse d'être
+refusé. Le score et les **demi-tours graine par graine** sont **identiques** — 17, 21, 21, 22, 20,
+25, 25, 29, 18, 23, 23, 19, 20, 18, 18, 19, 27, 22, 19, 22, 19, 23, 21, 24, 23, 21, 27, 21, 20, 21
+— et ce qui monte est le nombre de **pas** (+230) et de **résolutions** (635 → 672) : la même
+partie, avec un pas de résolution de plus là où la carte tient. La tranche 2 ne la touche pas
+d'un pas : ni `Lux Proving Grounds` ni `Garen Proving Grounds` ne porte `Retreat` ou
+`The Papertree`.
+
+**La paire d'entrantes a été choisie pour en JOUER quatre** — `Lux Infinite 1` porte
+`Soaring Scout`, `Retreat` et `The Papertree`, `Ambessa Fox And Wolf` porte `Retreat` et
+`Qiyana, Victorious`. Les deux tranches se lisent dans son tableau d'effets résolus : `channel`
+apparaît à la T1 (96) et **monte à 154** à la T2, quand `return` (39) apparaît avec `Retreat`.
+L'issue passe de 0-30 à 1-29 — une partie sur trente, dans le bruit, et c'est le genre de
+mouvement qu'une carte de plus produit.
+
+**Zéro gel des deux côtés, aux quatre passages** : 30/30 terminées à chaque fois.
+
+<a id="la-tache-de-tour-ne-gagne-aucun-pas"></a>
+### La tâche de tour ne gagne AUCUN pas — le critère de l'ADR 0008
+
+Le ⚖️ n°1 tient parce que la Game Action est **partagée** et non dupliquée : la tâche
+`ChannelRunes` (316.2) appelle `Channel::fromRuneDeck()` avec son défaut, le handler d'effet
+l'appelle avec ce que la carte stipule, et aucun des deux ne déplace une rune autrement. Le pas
+de phase reste **un** — `RiftboundTurnEngineTest::test_the_channel_phase_puts_two_readied_runes_on_the_board()`
+tient les deux runes **prêtes** dans un seul `perform()`, et la 485.7 (la rune de plus du second
+joueur) passe par le même geste.
+
+La remesure le vérifie plutôt que de le promettre : les **demi-tours par graine** de la paire de
+référence sont identiques au chiffre près avant et après. Un découpage de la tâche en deux pas les
+aurait fait bouger sur les **trente** parties, y compris celles où aucune carte ne channelle.
+
+## Journal des .agent
+
+`.agent/moteur.md` — deux entrées au présent, et rien d'autre :
+
+- `#letat-dentree` gagne `#letat-dentree-dune-rune` — une rune channelée a son propre état d'entrée
+  (430.2), qui ne passe par aucune des quatre sources de la 359.2.c, et la clause « *a rune* » n'est
+  pas une cible ;
+- `#choisir-un-joueur` gagne une ligne : le `channel` est le cinquième effet qu'un autre siège
+  accomplit, et il nomme son responsable deux façons de plus.
+
+L'historique — les onze cartes, les gardes remesurés, les paires CPU — est **ici** ; la doctrine est
+**là-bas**, au présent et en deux paragraphes.

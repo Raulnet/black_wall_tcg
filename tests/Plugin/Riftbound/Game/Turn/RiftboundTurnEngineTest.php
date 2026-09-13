@@ -141,7 +141,13 @@ final class RiftboundTurnEngineTest extends TestCase
         self::assertTrue($theirs->isExhausted(), 'rule 415.3.a: the Turn Player, not both');
     }
 
-    /** Rule 315.3.b and 430.2.a — two runes, onto the board, readied. */
+    /**
+     * Rule 315.3.b and 430.2.a — two runes, onto the board, readied.
+     *
+     * **Et c'est le garde de l'ADR 0008 depuis la task-107** : la tâche partage sa Game Action
+     * `Channel` avec le handler d'effet (430.2 laisse une carte stipuler « *exhausted* »), donc ce
+     * test dit que la phase ne gagne AUCUN pas — un seul `perform()` rend les deux runes.
+     */
     public function test_the_channel_phase_puts_two_readied_runes_on_the_board(): void
     {
         $game = $this->board();

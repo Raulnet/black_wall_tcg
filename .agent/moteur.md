@@ -553,6 +553,16 @@ que la 805.6 dit « *does not enter exhausted **and then** become ready* ».
 de la 476, où le contrôleur choisit. **Zéro occupant au corpus**, mesuré — deux tests le montent à
 la main.
 
+<a id="letat-dentree-dune-rune"></a>
+**UNE RUNE CHANNELÉE A SON PROPRE ÉTAT D'ENTRÉE, et il ne passe par AUCUN des quatre ci-dessus**
+(430.2, task-107) : « *Channel 1 rune **exhausted*** » est une stipulation du Game Effect, donc elle
+voyage sur le PAS (`EffectStep::$entersExhausted`) au lieu d'être relue sur le plateau — la 430.2.a
+fait de « prêt » le défaut, ce que la tâche de tour (316.2) channelle déjà. La clause « *a rune* »
+que l'artefact écrit à côté n'est **pas** une cible : la 430.1 nomme elle-même l'objet de l'action
+(« *Runes from the top of a player's Rune Deck* »), donc il n'y a rien à désigner. **Une seule Game
+Action `Channel`** sert la tâche de tour et le handler d'effet, donc la phase ne gagne aucun pas
+(ADR 0008) et les deux chemins ne peuvent pas diverger.
+
 **Ce qui n'est pas un état d'entrée garde son refus, sous le nom de l'ÉVÉNEMENT qu'il regarde** :
 `replacement` (32 cartes sous un mot) est devenu `replacement:{event}`, et une condition que la
 task-84 ne sait pas lire laisse la carte refusée sous **le nom de la condition** et non sous
@@ -691,6 +701,15 @@ la défausse (422), le Burn (440), le point (194.1.c) et le token (439.4, dont l
 PROPRIÉTAIRE). Tout autre effet dont le `source` nomme un joueur désigné est refusé par son nom
 (`{effet}.source:player`) : laisser passer ferait agir le contrôleur, c'est-à-dire quelqu'un que la
 carte ne nomme pas.
+
+**LE CHANNEL EST LE CINQUIÈME, ET IL NOMME SON RESPONSABLE DEUX AUTRES FAÇONS** (430, task-107) :
+« *Its **owner** channels 1 rune exhausted* » (`Retreat`) lit le PROPRIÉTAIRE d'un objet qu'un pas
+antérieur a visé — un RANG qui voyage, comme ci-dessus, la 127.1 rendant le propriétaire stable d'une
+zone à l'autre — et « *each player* channels » (`The Papertree`) est un rôle FIXE que rien ne
+désigne, donc le pas s'exécute une fois par siège dans l'ordre du tour (303.2.a). Les trois façons
+sont EXCLUSIVES — la 411.1 écrit « *up to ONE player* » — et tout autre rôle est refusé par son nom
+(`channel.source:{rôle}`). Somme close des onze cartes et remesures :
+[task-107](../docs/tasks/task-107-qui-channel-et-dans-quel-etat.md#mesures).
 
 **« *They discard 1* » EST LA PREMIÈRE QUESTION DE CE MOTEUR POSÉE À L'AUTRE SIÈGE EN PLEINE
 RÉSOLUTION** : la 422.1.a donne le choix des cartes à « *the player who is performing the action* »,
