@@ -21,8 +21,8 @@ La seconde est le cas dangereux : une règle de tête insérée renumérote tout
 un diff qui ne décalerait que le dernier segment verrait la tête bouger en laissant ses
 sous-règles passer pour « modifiées ».
 
-    python3 -m unittest discover -s tools/rules -p 'test_*.py'
-    python3 tools/rules/test_diff_rulebook.py
+    python3 -m unittest discover -s tools/rules/riftbound -p 'test_*.py'
+    python3 tools/rules/riftbound/test_diff_rulebook.py
 """
 import os
 import sys
@@ -33,7 +33,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 diff_rulebook = __import__('diff-rulebook')
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-ROOT = os.path.dirname(os.path.dirname(HERE))
+ROOT = os.path.dirname(os.path.dirname(os.path.dirname(HERE)))
 BEFORE = os.path.join(HERE, 'fixtures/rulebook-before.md')
 AFTER = os.path.join(HERE, 'fixtures/rulebook-after.md')
 RIFTBOUND = os.path.join(ROOT, 'src/Plugin/Riftbound/document/RiftboundCoreRules_en_EN.md')

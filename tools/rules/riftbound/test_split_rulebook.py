@@ -9,8 +9,8 @@ et le refus quand la couverture est impossible.
 Les autres tiennent ce qui rend un fichier dérivé sûr : un nom déterministe, un en-tête qui date
 sa source, et le RETRAIT de ce que le document ne dérive plus.
 
-    python3 -m unittest discover -s tools/rules -p 'test_*.py'
-    python3 tools/rules/test_split_rulebook.py
+    python3 -m unittest discover -s tools/rules/riftbound -p 'test_*.py'
+    python3 tools/rules/riftbound/test_split_rulebook.py
 """
 import os
 import shutil
@@ -23,7 +23,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 split_rulebook = __import__('split-rulebook')
 index_rulebook = __import__('index-rulebook')
 
-ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))))
 RIFTBOUND = os.path.join(ROOT, 'src/Plugin/Riftbound/document/RiftboundCoreRules_en_EN.md')
 # `CyberpunkTCG_CoreRules_EN.md` passait ici jusqu'au 2026-09-03 ; remplacé par les Comprehensive
 # Rules officielles, documentation seule, que ni le découpage ni le parseur ne lisent (voir
@@ -32,7 +32,7 @@ TOURNAMENT = os.path.join(ROOT,
                           'src/Plugin/Riftbound/document/RiftboundTournamentRules_en_EN.md')
 SECTIONS = os.path.join(ROOT, 'src/Plugin/Riftbound/document/sections')
 
-COMMAND = 'python3 tools/rules/split-rulebook.py … --write'
+COMMAND = 'python3 tools/rules/riftbound/split-rulebook.py … --write'
 
 
 def lines_of(path: str) -> list[str]:
@@ -182,17 +182,6 @@ class NamingTest(unittest.TestCase):
                             f'{name} : la cinquième ligne doit être le titre de section')
 
 
-class GenericTest(unittest.TestCase):
-    """Le découpage est générique (il a lu deux règlements numérotés jusqu'au 2026-09-03), mais
-    un seul est câblé."""
-
-    def test_cyberpunk_is_not_wired(self):
-        """Seul Riftbound est CÂBLÉ, exactement comme `rules-index` aujourd'hui — et Cyberpunk
-        n'est plus lu du tout, son document n'étant que de la documentation."""
-        self.assertFalse(os.path.isdir(
-            os.path.join(ROOT, 'src/Plugin/CyberpunkTCG/document/sections')))
-
-
 class DirectoryTest(unittest.TestCase):
     """Ce qu'un répertoire dérivé doit tenir : la fraîcheur, et le RETRAIT."""
 
@@ -251,7 +240,7 @@ class TrackedTest(unittest.TestCase):
         La commande de l'en-tête est celle que le `Makefile` lance, sinon le contrôle porterait
         sur un texte que personne ne produit.
         """
-        command = ('python3 tools/rules/split-rulebook.py '
+        command = ('python3 tools/rules/riftbound/split-rulebook.py '
                    'src/Plugin/Riftbound/document/RiftboundCoreRules_en_EN.md '
                    '--output src/Plugin/Riftbound/document/sections --write')
         files, orphans, _sections = split_rulebook.derive(RIFTBOUND, command)

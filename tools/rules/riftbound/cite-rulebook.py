@@ -8,8 +8,8 @@ ce qui rend le code lisible contre le règlement, et c'est aussi ce qui le rend 
 une renumérotation. Sans recensement, « la 432 a bougé » n'est pas une information : c'est une
 question à laquelle personne ne sait répondre.
 
-    python3 tools/rules/cite-rulebook.py --output docs/rules-citations.md [--write|--check]
-    python3 tools/rules/cite-rulebook.py --format=json   # ce que `impact-rulebook.py` lit
+    python3 tools/rules/riftbound/cite-rulebook.py --output docs/rules-citations.md [--write|--check]
+    python3 tools/rules/riftbound/cite-rulebook.py --format=json   # ce que `impact-rulebook.py` lit
 
 ## Les trois NATURES, et pourquoi elles ne se traitent pas pareil
 

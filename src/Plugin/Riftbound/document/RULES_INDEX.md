@@ -1,7 +1,7 @@
 # Index du règlement Riftbound
 
 > **Généré — ne pas éditer à la main.** Source : `RiftboundCoreRules_en_EN.md`, `Last Updated: 2026-07-16`.
-> Régénérer : `python3 tools/rules/index-rulebook.py src/Plugin/Riftbound/document/RiftboundCoreRules_en_EN.md --output src/Plugin/Riftbound/document/RULES_INDEX.md --title "Index du règlement Riftbound" --write`. Vérifier : la même commande avec `--check`.
+> Régénérer : `python3 tools/rules/riftbound/index-rulebook.py src/Plugin/Riftbound/document/RiftboundCoreRules_en_EN.md --output src/Plugin/Riftbound/document/RULES_INDEX.md --title "Index du règlement Riftbound" --write`. Vérifier : la même commande avec `--check`.
 
 ## Comment chercher
 

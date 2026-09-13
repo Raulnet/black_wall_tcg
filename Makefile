@@ -96,43 +96,6 @@ rules-import: ## Import a game's rulebook as GameRule/GameRuleText rows (usage: 
 rules-import-all: ## Import the Magic rulebook (the one rulebook-only plugin still imported)
 	docker compose exec php php bin/console magic:rules:import
 
-## rules-index: Regenerate the derived files of the rulebook (index + sections + citation census)
-#
-# ---- Les deux cibles du RÈGLEMENT tournent sur l'HÔTE, et c'est le seul endroit du Makefile
-#      qui le fasse ------------------------------------------------------------------------
-#
-# `tools/rules/*.py` est du Python 3 de la bibliothèque standard : aucune dépendance, aucune
-# base, aucun corpus. Le conteneur `php` n'a pas d'interpréteur Python et n'a aucune raison
-# d'en avoir un — le règlement est un FICHIER, pas une donnée d'application. Ces deux cibles
-# sont donc les seules à ne pas passer par `docker compose exec` ; tout ce qui touche à `src/`
-# continue de tourner dans le conteneur, pour la raison écrite sur `make test`.
-#
-# L'index est DÉRIVÉ : il se régénère, il ne se corrige pas à la main. Son en-tête le dit et
-# recopie la commande qui l'a produit, `--title` compris — une commande imprimée qui ne
-# reproduirait pas le fichier ferait rougir `--check` chez qui la recopie.
-RULEBOOK ?= src/Plugin/Riftbound/document/RiftboundCoreRules_en_EN.md
-RULES_INDEX ?= src/Plugin/Riftbound/document/RULES_INDEX.md
-RULES_INDEX_TITLE ?= Index du règlement Riftbound
-#
-# ---- ELLE ÉCRIT TROIS DÉRIVÉS, et les deux autres ne sont pas des index -----------------
-#
-# `docs/rules-citations.md` est le RECENSEMENT (task-47) : quel numéro de règle ce dépôt
-# cite, où, et de quelle nature. Il est suivi dans git pour la raison de
-# `resources/deck-baseline/` — ce qui compte n'est pas son contenu mais qu'il BOUGE : une
-# citation vers un numéro inexistant rougit au commit, pas au prochain Set.
-#
-# `document/sections/` est le règlement DÉCOUPÉ, une section par fichier (task-45, ⚖️ n°1
-# rouvert le 2026-08-29). Il ne remplace pas le `grep` par numéro, qui reste le premier accès :
-# il BORNE l'accident. Un `Read` du document entier coûte ~35 k tokens à un agent, un fichier de
-# section ~700 — et il ouvre la lecture directe quand on connaît le chapitre sans le numéro.
-# Le document d'origine ne bouge pas d'un caractère : le parseur PHP continue de lire le fichier
-# unique.
-#
-# Les trois sont sous la même cible parce qu'ils dérivent du MÊME document et se périment
-# ensemble : un règlement installé sans régénérer l'un des trois laisse un fichier suivi
-# décrire une révision qui n'existe plus.
-RULES_CITATIONS ?= docs/rules-citations.md
-RULES_SECTIONS ?= src/Plugin/Riftbound/document/sections
 
 context-size: ## Measure tokens per file @-imported by CLAUDE.md (task-62) — a measure, never a threshold
 	@python3 tools/docs/context_size.py
@@ -146,38 +109,47 @@ adr-index: ## Regenerate docs/adr/README.md from the ADR files (task-62, never h
 measures-index: ## Regenerate .agent/mesures.md as an index (task-62, never hand-edited)
 	@python3 tools/docs/measures_index.py
 
-rules-index: ## Regenerate the rule index, the sections and the citation census
-	@python3 tools/rules/index-rulebook.py $(RULEBOOK) --output $(RULES_INDEX) \
-		--title "$(RULES_INDEX_TITLE)" --write
-	@python3 tools/rules/split-rulebook.py $(RULEBOOK) --output $(RULES_SECTIONS) --write
-	@python3 tools/rules/cite-rulebook.py --rulebook $(RULEBOOK) \
-		--output $(RULES_CITATIONS) --write
-
-## rules-check: The five guards — index, sections, census, document shape, and the tests
+## rules-index / rules-check: the rulebook tooling, resolved by GAME — the root carries the CONTRACT
 #
-# Cinq questions, et aucune n'est celle des quatre autres :
-#   index-rulebook --check     -> l'index correspond-il ENCORE au règlement ? C'est le contrôle
-#                                 que l'index d'avant la task-45 n'avait pas : il indexait par
-#                                 numéro de LIGNE, donc il se périmait sans aucun signal.
-#   split-rulebook --check     -> le découpage par section correspond-il encore ? Il pose DEUX
-#                                 questions que les autres ne posent pas : un fichier périmé, et
-#                                 un fichier EN TROP — une section retirée du règlement laisse
-#                                 derrière elle un fichier qui se lit comme une section courante.
-#   normalize-rulebook --check -> le document est-il UNE RÈGLE = UNE LIGNE ? Un règlement coupé
-#                                 au saut de page rend des règles tronquées à `grep` comme au
-#                                 parseur PHP, et c'est ce que l'index promet qu'un numéro
-#                                 ramène en entier.
-#   cite-rulebook --check      -> le RECENSEMENT correspond-il encore au dépôt ? C'est le
-#                                 seul des cinq qui porte sur ce que le dépôt ÉCRIT et non sur
-#                                 `document/` : une citation ajoutée, retirée ou déplacée
-#                                 change le fichier suivi, et un numéro cité qui n'existe
-#                                 pas s'y publie avec son fichier et sa ligne.
-#   unittest                   -> le générateur indexe-t-il toujours les mêmes entrées, et le
-#                                 diff voit-il toujours un décalage ? La fixture de l'index est
-#                                 une COPIE de l'index d'avant, pas une relecture de celui-ci ;
-#                                 celles du diff sont deux règlements SYNTHÉTIQUES, parce qu'une
-#                                 renumérotation n'existe pas dans le corpus suivi et qu'il faut
-#                                 donc la fabriquer pour l'éprouver.
+# ---- CES CIBLES TOURNENT SUR L'HÔTE, et c'est le seul endroit du Makefile qui le fasse -----
+#
+# `tools/rules/*/` est du Python 3 de la bibliothèque standard : aucune dépendance, aucune base,
+# aucun corpus. Le conteneur `php` n'a pas d'interpréteur Python et n'a aucune raison d'en avoir
+# un — le règlement est un FICHIER, pas une donnée d'application. Ces cibles sont donc les seules
+# à ne pas passer par `docker compose exec` ; tout ce qui touche à `src/` continue de tourner dans
+# le conteneur, pour la raison écrite sur `make test`.
+#
+# ---- UN PLUGIN NE PARTAGE AUCUN OUTIL AVEC UN AUTRE (ADR 0064, task-108) -------------------
+#
+# Ce que les jeux ont en commun est le CONTRAT `GAME=` — la forme de `game-create`,
+# `rules-import` et `decks-import` — et rien d'autre. Chaque plugin porte sa propre recette
+# (`tools/rules/$(GAME)/rules.mk`) parce que ce qu'une cible FAIT n'est pas le même pour deux
+# formats de document : Riftbound écrit trois dérivés et pose cinq gardes, Cyberpunk en écrit
+# deux et en pose trois (ni recensement — rien dans `src/` ne cite un numéro Cyberpunk —, ni
+# normalisation — « une règle = une ligne » n'est pas la forme de son document).
+#
+# **Ce fichier n'énumère aucun jeu** : il boucle sur les dossiers qui portent une recette. Un
+# `tools/rules/magic/rules.mk` déposé demain entre dans `make rules-check` sans une ligne ici.
+RULES_TOOLS := tools/rules
+RULES_PLUGINS := $(patsubst $(RULES_TOOLS)/%/rules.mk,%,$(wildcard $(RULES_TOOLS)/*/rules.mk))
+RULES_RECIPE = $(RULES_TOOLS)/$(GAME)/rules.mk
+# « GAME a-t-il été DONNÉ ? » — `GAME ?= riftbound` en tête de ce fichier fait que la variable
+# est toujours définie, donc son origine est la seule chose qui distingue un défaut d'un choix.
+RULES_GAME_GIVEN = $(filter command line environment,$(origin GAME))
+
+rules-index: ## Regenerate a game's derived rulebook files (usage: make rules-index GAME=riftbound)
+	@test -f $(RULES_RECIPE) || { echo "REFUS : $(RULES_RECIPE) n'existe pas — ce jeu n'a pas d'outillage de règlement."; exit 2; }
+	@$(MAKE) --no-print-directory -f $(RULES_RECIPE) rules-index
+
+## rules-check: The guards of every plugin that has a rulebook tooling — the pre-merge gate
+#
+# **Sans `GAME`, elle vérifie TOUS les plugins** : c'est la garde d'avant-merge, et une garde par
+# jeu à taper est une garde qu'on oublie. Avec `GAME=`, elle n'en vérifie qu'un — ce qu'on veut
+# en rebouclant sur un seul document.
+#
+# **La FRONTIÈRE est vérifiée AVANT la boucle** (`tools/rules/test_boundary.py`) : aucun outil d'un
+# plugin n'en importe un autre, dans les deux sens. Elle n'appartient à aucune recette — c'est la
+# garde du CONTRAT —, donc un import fautif rougit même si chaque plugin est vert de son côté.
 #
 # ⚠️ ELLE NE REJOINT AUCUN AGRÉGAT, et c'est nommé plutôt que subi : ce Makefile n'a que DEUX
 # cibles d'agrégat, et aucune ne convient. `make js` enchaîne `js-check` et `js-test`, donc les
@@ -187,114 +159,32 @@ rules-index: ## Regenerate the rule index, the sections and the citation census
 # autres appelants. `rules-check` est donc au règlement ce que `make js` est au JavaScript :
 # l'agrégat gratuit d'un domaine, à lancer avant un merge qui touche `document/` — ou, depuis
 # la task-47, avant un merge qui ajoute une citation de règle, c'est-à-dire presque tous.
-rules-check: ## Check the index, the sections, the census, the shape, and the tools' tests
-	@python3 tools/rules/index-rulebook.py $(RULEBOOK) --output $(RULES_INDEX) \
-		--title "$(RULES_INDEX_TITLE)" --check
-	@python3 tools/rules/split-rulebook.py $(RULEBOOK) --output $(RULES_SECTIONS) --check
-	@python3 tools/rules/normalize-rulebook.py $(RULEBOOK) --check
-	@python3 tools/rules/cite-rulebook.py --rulebook $(RULEBOOK) \
-		--output $(RULES_CITATIONS) --check
-	@python3 -m unittest discover -s tools/rules -p 'test_*.py'
+rules-check: ## Check every plugin's rulebook derivatives, or one (usage: make rules-check [GAME=…])
+	@python3 $(RULES_TOOLS)/test_boundary.py
+	@for plugin in $(if $(RULES_GAME_GIVEN),$(GAME),$(RULES_PLUGINS)); do \
+		echo "--- $$plugin"; \
+		$(MAKE) --no-print-directory -f $(RULES_TOOLS)/$$plugin/rules.mk rules-check || exit 1; \
+	done
 
-## rules-diff: Compare two numbered rulebooks by rule NUMBER (usage: make rules-diff OLD=… NEW=…)
+## rules-diff / rules-impact / rules-convert: TROIS CIBLES DE RIFTBOUND, et elles le disent
 #
-# La question qu'aucun autre outil ne pose : **quels numéros ont changé de sens ?** Ce dépôt cite
-# des centaines de numéros de règles dans les docblocks du plugin, les `.agent/*.md` et les
-# dossiers de task ; une révision qui insère une règle et décale `432 → 433` rend chaque citation
-# fausse **sans qu'une ligne ne plante** — `grep -nE "^432\."` rend toujours du texte.
-#
-# Sur l'HÔTE comme `rules-index` et `rules-check`, et pour la même raison : un règlement est un
-# FICHIER, pas une donnée d'application.
-#
-#   --format=md    un tableau à coller dans la task qui accompagnera le Set (le défaut)
-#   --format=json  la même chose pour un consommateur — la task-47 y lira les numéros touchés
-#
-# `OLD` par défaut est le règlement suivi, donc `make rules-diff NEW=candidat.md` répond à la
-# seule question qui compte à l'arrivée d'un PDF : qu'est-ce qui a bougé depuis ce qu'on cite ?
-RULES_DIFF_OLD ?= $(RULEBOOK)
-rules-diff: ## Diff two rulebooks by rule number (usage: make rules-diff NEW=candidat.md [OLD=…])
-	@test -n "$(NEW)" || { echo "ECHEC : make rules-diff NEW=chemin.md [OLD=chemin.md]"; exit 2; }
-	@python3 tools/rules/diff-rulebook.py $(if $(OLD),$(OLD),$(RULES_DIFF_OLD)) $(NEW) \
-		$(if $(FORMAT),--format=$(FORMAT)) $(if $(OUTPUT),--output=$(OUTPUT))
+# Elles ne prennent pas `GAME=` et ne le prendront pas : comparer deux révisions, croiser un diff
+# avec le recensement des citations et lire un PDF sont des outils écrits pour le FORMAT de
+# Riftbound et pour son corpus. Cyberpunk écrira les siens dans `tools/rules/cyberpunk/` le jour
+# où une seconde révision ou une première citation les demandera (task-108, hors périmètre).
+# Elles sont dispatchées vers la recette de Riftbound, qui porte leurs options et leurs refus.
+rules-diff: ## Diff two Riftbound rulebooks by rule number (usage: make rules-diff NEW=candidat.md [OLD=…])
+	@$(MAKE) --no-print-directory -f $(RULES_TOOLS)/riftbound/rules.mk rules-diff \
+		NEW="$(NEW)" OLD="$(OLD)" FORMAT="$(FORMAT)" OUTPUT="$(OUTPUT)"
 
-## rules-impact: Cross a rulebook diff with the citation census (usage: make rules-impact NEW=… DATE=…)
-#
-# L'étape 5 du runbook (`src/Plugin/Riftbound/CLAUDE.md` § « Mettre à jour le règlement »), et la
-# seule qui réponde à « qu'est-ce qu'il faut relire AVANT d'importer ». `rules-diff` dit ce qui a
-# changé dans le règlement, `docs/rules-citations.md` dit qui cite quoi ; ce croisement dit ce que
-# la révision touche, par NATURE — un `sed` proposé pour le documentaire, une ligne de task pour le
-# structurel, une note datée pour l'historique.
-#
-# **`DATE` est obligatoire et jamais implicite** : le rapport s'appelle
-# `docs/rules-impact-AAAA-MM-JJ.md` et il est destiné à être suivi. Un `date.today()` ferait qu'un
-# même rejeu produise deux fichiers à deux jours d'écart — la discipline de `derivedAt` dans les
-# `.playbook.json`, appliquée à un rapport.
-#
-# Sur l'HÔTE comme les trois autres cibles du règlement, et pour la même raison.
-rules-impact: ## Cross a rulebook diff with the citation census (NEW=… DATE=… [SET=…] [OLD=…])
-	@test -n "$(NEW)" || { echo "ECHEC : make rules-impact NEW=chemin.md DATE=AAAA-MM-JJ"; exit 2; }
-	@test -n "$(DATE)" || { echo "ECHEC : DATE=AAAA-MM-JJ est obligatoire (jamais implicite)"; exit 2; }
-	@python3 tools/rules/impact-rulebook.py $(if $(OLD),$(OLD),$(RULES_DIFF_OLD)) $(NEW) \
-		--date $(DATE) --set "$(if $(SET),$(SET),sans nom)" \
-		--output $(if $(OUTPUT),$(OUTPUT),docs/rules-impact-$(DATE).md)
+rules-impact: ## Cross a Riftbound rulebook diff with the citation census (NEW=… DATE=… [SET=…] [OLD=…])
+	@$(MAKE) --no-print-directory -f $(RULES_TOOLS)/riftbound/rules.mk rules-impact \
+		NEW="$(NEW)" OLD="$(OLD)" DATE="$(DATE)" SET="$(SET)" OUTPUT="$(OUTPUT)"
 
-## rules-convert: Convert a rulebook PDF to the Markdown shape this repo reads (usage: make rules-convert PDF=…)
-#
-# ---- LA SEULE CIBLE DU RÈGLEMENT QUI ENTRE DANS UN CONTENEUR, et le motif est nommé --------
-#
-# `rules-index`, `rules-check` et `rules-diff` tournent sur l'HÔTE parce qu'un règlement est un
-# FICHIER et que Python 3 standard suffit à le lire. Lire un **PDF** ne s'en déduit pas : la
-# bibliothèque standard n'a aucun lecteur, et l'hôte n'a pas de quoi en installer un sans qu'on
-# le lui demande. La conversion passe donc par le conteneur `node`, celui de `make js-*` — et
-# elle est la seule étape de ce domaine à le faire, les quatre suivantes revenant sur l'hôte.
-#
-# `@opendocsg/pdf2md` est le fork npm de `jzillmann/pdf-to-markdown`, c'est-à-dire la
-# bibliothèque QUI A PRODUIT le `.md` suivi (par son site https://pdf2md.morethan.io/) — le
-# choix n'est donc pas un pari : c'est le même outil, rendu scriptable. Ce qu'il rend est mesuré
-# dans `tools/rules/README.md`, artefact par artefact.
-#
-# `npm ci` À CHAQUE PASSAGE, et c'est délibéré : cette commande tourne deux fois par an, le lock
-# est SUIVI (5 paquets), et une installation systématique est ce qui garantit que deux
-# conversions à six mois d'écart emploient la même version. `tools/rules/package.json` est un
-# SECOND point npm et non une ligne de plus dans `tests/js/` : ce dernier se décrit lui-même
-# comme « Playwright et rien d'autre », et un lecteur de PDF n'a rien à faire dans l'installation
-# de l'outillage de test.
-#
-# LES CINQ ÉTAPES, dans l'ordre, et chacune peut refuser :
-#   1. pdf2md               le PDF -> markdown brut (`$(OUT).raw.md`, gardé pour être relu)
-#   2. convert-rulebook     les marques du convertisseur retirées, chacune COMPTÉE
-#   3. normalize --write    une règle = une ligne (les coupures de page recollées)
-#   4. normalize --check    le point fixe : le document est-il DÉJÀ en forme ? (rouge = on s'arrête)
-#   5. index-rulebook       l'index de PRÉVISUALISATION, `--strict` : 0 ligne de forme inattendue
-#
-# ⚠️ ELLE REFUSE D'ÉCRIRE DANS `document/`, et c'est le runbook tenu par la commande plutôt que
-# par une phrase : le diff de l'étape suivante a besoin des DEUX documents, donc un candidat qui
-# écraserait le `.md` suivi détruirait la moitié « avant » de la seule mesure qui compte.
-#
-# `=` et non `:=` : `JS_UID`/`JS_GID` sont déclarés plus bas dans ce fichier, avec le reste de
-# l'outillage JS, et une affectation immédiate les lirait vides.
-RULES_CONVERT_OUT ?= var/rules-convert/candidate.md
-RULES_CONVERT_RUN = HOST_UID=$(JS_UID) HOST_GID=$(JS_GID) docker compose run --rm \
-	-e HOME=/tmp -w /app/tools/rules node
-rules-convert: ## Convert a rulebook PDF into this repo's Markdown shape (PDF=… [OUT=…])
-	@test -n "$(PDF)" || { echo "ECHEC : make rules-convert PDF=chemin.pdf [OUT=chemin.md]"; exit 2; }
-	@case "$(if $(OUT),$(OUT),$(RULES_CONVERT_OUT))" in \
-		*/document/*) echo "REFUS : OUT ne peut pas viser document/ — le diff a besoin des DEUX"; \
-			echo "         documents, donc le candidat vit dans var/ jusqu'à l'étape 4."; exit 2;; \
-	esac
-	@mkdir -p $(dir $(if $(OUT),$(OUT),$(RULES_CONVERT_OUT)))
-	$(RULES_CONVERT_RUN) sh -c 'npm ci --no-audit --no-fund --silent \
-		&& node convert.mjs /app/$(PDF) /app/$(if $(OUT),$(OUT),$(RULES_CONVERT_OUT)).raw.md'
-	@python3 tools/rules/convert-rulebook.py $(if $(OUT),$(OUT),$(RULES_CONVERT_OUT)).raw.md \
-		--output $(if $(OUT),$(OUT),$(RULES_CONVERT_OUT))
-	@python3 tools/rules/normalize-rulebook.py $(if $(OUT),$(OUT),$(RULES_CONVERT_OUT)) --write
-	@python3 tools/rules/normalize-rulebook.py $(if $(OUT),$(OUT),$(RULES_CONVERT_OUT)) --check
-	@python3 tools/rules/index-rulebook.py $(if $(OUT),$(OUT),$(RULES_CONVERT_OUT)) \
-		--output $(if $(OUT),$(OUT),$(RULES_CONVERT_OUT)).index.md \
-		--title "$(RULES_INDEX_TITLE)" --write --strict
-	@echo ""
-	@echo "Forme OK. Étape suivante — le DIFF, qui a besoin des deux documents :"
-	@echo "  make rules-diff NEW=$(if $(OUT),$(OUT),$(RULES_CONVERT_OUT))"
+rules-convert: ## Convert a Riftbound rulebook PDF into this repo's Markdown shape (PDF=… [OUT=…])
+	@$(MAKE) --no-print-directory -f $(RULES_TOOLS)/riftbound/rules.mk rules-convert \
+		PDF="$(PDF)" OUT="$(OUT)"
+
 
 ## decks-import: Import a game's deck lists as Deck/DeckCard rows (usage: make decks-import GAME=riftbound)
 # Requires `game-create` first: deck lines are matched against the imported cards by name.

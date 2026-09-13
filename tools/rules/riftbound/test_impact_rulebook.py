@@ -24,12 +24,12 @@ règlement synthétique figé se périmerait au premier `make rules-convert`, al
 transformation, elle, se réapplique au document du jour. Ce que la fixture porte est le
 **dépôt** (`fixtures/repo/`), qui n'a pas cette propriété.
 
-    python3 -m unittest discover -s tools/rules -p 'test_*.py'
-    python3 tools/rules/test_impact_rulebook.py
+    python3 -m unittest discover -s tools/rules/riftbound -p 'test_*.py'
+    python3 tools/rules/riftbound/test_impact_rulebook.py
 
 Pour rejouer le chemin à la main et lire le rapport :
 
-    python3 -c "import sys; sys.path.insert(0, 'tools/rules'); \\
+    python3 -c "import sys; sys.path.insert(0, 'tools/rules/riftbound'); \\
         import test_impact_rulebook as t; open('var/rulebook-set.md', 'w').write( \\
         t.synthesise(open(t.RULEBOOK).read()))"
     make rules-diff NEW=var/rulebook-set.md
@@ -41,7 +41,7 @@ import re
 import unittest
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-ROOT = os.path.dirname(os.path.dirname(HERE))
+ROOT = os.path.dirname(os.path.dirname(os.path.dirname(HERE)))
 RULEBOOK = os.path.join(ROOT, 'src/Plugin/Riftbound/document/RiftboundCoreRules_en_EN.md')
 
 # Le bloc décalé. La borne haute est la dernière règle de tête de la partie 400 : une insertion

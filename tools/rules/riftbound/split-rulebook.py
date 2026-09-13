@@ -28,7 +28,7 @@ nature plutôt que de taille :
 Ce qu'il partage avec l'index — la grammaire des titres et la ligne de révision — est **importé**
 et jamais recopié : deux motifs à tenir d'accord seraient deux vérités.
 
-    python3 tools/rules/split-rulebook.py REGLEMENT.md --output DOSSIER [--write|--check]
+    python3 tools/rules/riftbound/split-rulebook.py REGLEMENT.md --output DOSSIER [--write|--check]
 """
 import argparse
 import os
@@ -238,7 +238,7 @@ def main() -> int:
 
     # La commande imprimée dans l'en-tête doit REPRODUIRE les fichiers, sinon `--check` rougirait
     # chez qui la recopie — la leçon que l'index a payée sur son `--title` (task-45, tranche 2).
-    command = (f'python3 tools/rules/split-rulebook.py {args.path} '
+    command = (f'python3 tools/rules/riftbound/split-rulebook.py {args.path} '
                f'--output {args.output} --write')
 
     files, orphans, sections = derive(args.path, command)

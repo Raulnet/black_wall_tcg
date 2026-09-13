@@ -8,7 +8,7 @@ règle et décale `432 → 433`, chaque citation devient fausse **sans qu'une li
 `grep -nE "^432\\."` rend toujours du texte, et c'est la mauvaise règle. Un diff par numéro est
 la seule chose qui rende ce risque visible avant l'import.
 
-    python3 tools/rules/diff-rulebook.py ANCIEN.md NOUVEAU.md [--format=md|json]
+    python3 tools/rules/riftbound/diff-rulebook.py ANCIEN.md NOUVEAU.md [--format=md|json]
 
 ## Les cinq classes, et ce qui les sépare
 

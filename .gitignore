@@ -42,9 +42,9 @@ locale/
 # reproductible d'une conversion à l'autre, donc d'un Set au suivant — et les paquets non. Ils
 # vivent ici et pas dans un volume nommé parce que la cible tourne deux fois par an et n'a aucune
 # raison d'avoir son propre montage.
-/tools/rules/node_modules/
+/tools/rules/riftbound/node_modules/
 
-# Le bytecode que Python écrit à côté d'un module importé — `tools/rules/` en produit dès que
+# Le bytecode que Python écrit à côté d'un module importé — `tools/rules/riftbound/` en produit dès que
 # son test importe le générateur (task-45).
 __pycache__/
 

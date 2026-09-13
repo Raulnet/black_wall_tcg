@@ -103,7 +103,7 @@ est la seule façon dont une recherche dans ce document se trompe :
 | Nom en gras | `431. **Burn Out**` | Actions, Mots-clés, Concepts |
 | **Titre nu, sans gras ni `#`** | `363. Passive Abilities` | Sous-titres sans gras |
 
-Deux pièges vérifiés sur ce document, et tenus par un test (`tools/rules/test_index_rulebook.py`) :
+Deux pièges vérifiés sur ce document, et tenus par un test (`tools/rules/riftbound/test_index_rulebook.py`) :
 
 - **la troisième convention est invisible aux deux motifs habituels.** `363. Passive Abilities`
   — la cinquième forme de capacité qu'implémente `Ast/Grammar/AbilityShapeClassifier` — n'est ni
@@ -161,7 +161,7 @@ historique). Il se régénère par `make rules-index` et se vérifie par `make r
 C'est lui qui répond à « *la 432 a bougé, qu'est-ce que ça touche ?* », et c'est aussi lui qui a
 mesuré que **94 citations pointent vers un numéro que le règlement ne porte pas** — une révision
 antérieure que les docblocks de `Ast/Grammar/` ont gardée. Détail et grammaire :
-`tools/rules/README.md#qui-cite-quoi`.
+`tools/rules/riftbound/README.md#qui-cite-quoi`.
 
 Un troisième accès existe désormais, mais **pas pour cette session de travail** : le même
 document est chargé en base par `riftbound:rules:import` (2 381 entrées, 201 renvois résolus
@@ -198,7 +198,7 @@ deux, et `make rules-convert` refuse d'écrire dans `document/` pour cette raiso
 
 **L'étape 2 est la seule à entrer dans un conteneur** (`node`, pour lire le PDF) ; les six autres
 tournent sur l'hôte. Ce qu'elle fait, ce qu'elle refuse et les **six artefacts mesurés** d'une
-reconversion sont dans `tools/rules/README.md`.
+reconversion sont dans `tools/rules/riftbound/README.md`.
 
 **⚠️ L'ÉTAPE 3 N'A RIEN À TAPER, et la première rédaction de ce runbook s'y est trompée** — trouvé
 en le rejouant, le 2026-08-27. Elle disait « *sur un `.md` reçu autrement :
@@ -247,8 +247,8 @@ un `date.today()` ferait qu'un même rejeu produise deux fichiers à deux jours 
 
 **Le chemin a été REJOUÉ À BLANC** (task-47) sur un règlement synthétique portant les quatre gestes
 d'un Set — une règle insérée, un bloc décalé, un texte réécrit, une règle retirée. Le rejeu est
-reproductible et il est un **test** : `tools/rules/test_impact_rulebook.py`. Ce qu'il a mesuré est
-dans `tools/rules/README.md#le-rejeu-a-blanc`.
+reproductible et il est un **test** : `tools/rules/riftbound/test_impact_rulebook.py`. Ce qu'il a mesuré est
+dans `tools/rules/riftbound/README.md#le-rejeu-a-blanc`.
 
 **Ce qui reste manuel, et c'est nommé** : déplacer le candidat de `var/` vers `document/`
 (étape 6). Aucune commande ne le fait, parce qu'aucune commande ne sait si le diff a été lu — et

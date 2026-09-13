@@ -5,7 +5,7 @@
 ajoutée en tête décale les trois cents d'un coup, et l'agent qui suit l'index lit alors la
 mauvaise règle **sans aucun signal** : `sed -n '1477,1495p'` rend toujours du texte. Le numéro
 de règle, lui, est un identifiant stable, unique et en tête de ligne (convention « une règle =
-une ligne », `tools/rules/normalize-rulebook.py`) : `grep -nE "^431\\."` rend la règle et ses
+une ligne », `tools/rules/riftbound/normalize-rulebook.py`) : `grep -nE "^431\\."` rend la règle et ses
 sous-règles, et ne se périme jamais.
 
 Ce que la colonne « Ligne » disparue laisse comme place est une **description mécanique** — les
@@ -19,13 +19,21 @@ constante.
 
 Le générateur ne modifie JAMAIS le règlement : il le lit et écrit ailleurs.
 
-**Il lit les deux règlements numérotés du dépôt**, comme `NumberedMarkdownRulebookParser` du
-côté PHP — Riftbound et Cyberpunk TCG, dont le préambule dit lui-même être « *structured in the
-format used by the Riftbound Core Rules* ». Les deux ancres particulières (la section des
-actions de jeu, celle des mots-clés) sont donc repérées par leur **titre** et non par leur
-numéro : `407. Game Actions` chez l'un, `470. Game Actions` chez l'autre.
+**IL NE LIT QUE LE RÈGLEMENT DE RIFTBOUND**, et c'est la frontière de l'[ADR 0064] et non une
+limite à lever : un plugin ne partage aucun outil avec un autre, ce qui se partage vit au Core
+par une interface — ici le contrat `make rules-index GAME=…`. Son docstring a longtemps dit
+« *il lit les deux règlements numérotés du dépôt* » ; c'était la trace de la dérive, un document
+Cyberpunk non officiel ayant été ÉCRIT dans le format de Riftbound pour être lu par ses outils.
+Les Comprehensive Rules officielles ont leur format à elles et leur générateur à elles
+(`tools/rules/cyberpunk/`), qui n'importe rien d'ici.
 
-    python3 tools/rules/index-rulebook.py REGLEMENT.md --output INDEX.md [--write|--check]
+Les deux ancres particulières (la section des actions de jeu, celle des mots-clés) restent
+repérées par leur **titre** et non par leur numéro : un numéro de section bouge d'une révision à
+l'autre, un titre non.
+
+[ADR 0064]: ../../../docs/adr/0064-un-plugin-ne-partage-aucun-outil-avec-un-autre.md
+
+    python3 tools/rules/riftbound/index-rulebook.py REGLEMENT.md --output INDEX.md [--write|--check]
 """
 import argparse
 import re
@@ -48,7 +56,7 @@ SEPARATOR = re.compile(r'^\s*-{3,}\s*$')
 # étroit. Deux mesures l'ont montré : `RiftboundCoreRules_fr_FR.md` écrit `### Dernière mise à
 # jour: 30/03/2026`, donc son index perdait sa révision SANS UN MOT ; et une reconversion du PDF
 # anglais rend `###` là où le `.md` suivi écrit `####` (la conversion ne porte pas les rangs de
-# titre, `tools/rules/README.md#rang-des-titres`), donc l'index d'un règlement reconverti
+# titre, `tools/rules/riftbound/README.md#rang-des-titres`), donc l'index d'un règlement reconverti
 # l'aurait perdue aussi. C'est le défaut que la tranche 3 nommait de l'autre côté — « un motif
 # qui n'aurait connu que la forme anglaise aurait rendu `null` sur la moitié du dossier EN
 # SILENCE », `null` étant ici une réponse légitime.
@@ -516,7 +524,7 @@ def main() -> int:
     # sur l'index de quelqu'un qui l'a recopiée telle quelle. Les options qui changent la sortie
     # y figurent donc dès qu'elles s'écartent du défaut ; `--write` est toujours écrit, y compris
     # sous `--check`, pour que les deux passages rendent la même ligne.
-    command = f'python3 tools/rules/index-rulebook.py {args.path}'
+    command = f'python3 tools/rules/riftbound/index-rulebook.py {args.path}'
     if args.output:
         command += f' --output {args.output}'
     if args.title != parser.get_default('title'):

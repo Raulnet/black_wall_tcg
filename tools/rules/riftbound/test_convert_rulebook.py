@@ -15,8 +15,8 @@ Le test qui compte est le dernier : après passage, le document ne contient **pl
 de tête qui n'en soit pas un**. C'est la propriété que le critère de la tranche demande (zéro
 `added`), et l'affirmer sur le résultat vaut mieux que de compter les lignes touchées.
 
-    python3 -m unittest discover -s tools/rules -p 'test_*.py'
-    python3 tools/rules/test_convert_rulebook.py
+    python3 -m unittest discover -s tools/rules/riftbound -p 'test_*.py'
+    python3 tools/rules/riftbound/test_convert_rulebook.py
 """
 import os
 import re

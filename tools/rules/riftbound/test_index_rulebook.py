@@ -10,8 +10,8 @@ La fixture est donc les **numéros et les noms de l'index du 2026-08-26**, recop
 `fixtures/rules-index-numbers.json` plutôt que relus dans `RULES_INDEX.md` : la tranche 2
 RÉÉCRIT ce fichier, et une preuve qui disparaît avec ce qu'elle comparait n'est pas une preuve.
 
-    python3 -m unittest discover -s tools/rules -p 'test_*.py'
-    python3 tools/rules/test_index_rulebook.py
+    python3 -m unittest discover -s tools/rules/riftbound -p 'test_*.py'
+    python3 tools/rules/riftbound/test_index_rulebook.py
 """
 import json
 import os
@@ -22,13 +22,12 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 index_rulebook = __import__('index-rulebook')
 
-ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))))
 RIFTBOUND = os.path.join(ROOT, 'src/Plugin/Riftbound/document/RiftboundCoreRules_en_EN.md')
-# Jusqu'au 2026-09-03 un SECOND règlement numérotée passait ici, `CyberpunkTCG_CoreRules_EN.md`,
-# et `SecondRulebookTest` tenait que le générateur lisait les deux comme le parseur PHP. Ce
-# document (une restitution non officielle) a été remplacé par les Comprehensive Rules
-# officielles, qui ne sont que de la DOCUMENTATION : le plugin n'implémente aucune règle, donc
-# aucun outil ni test ne les lit (décision Raulnet, 2026-09-04).
+# CE GÉNÉRATEUR NE LIT QU'UN DOCUMENT, celui de Riftbound, et c'est la frontière de l'ADR 0064
+# et non une étape : un plugin ne partage aucun outil avec un autre. Le règlement de Cyberpunk a
+# son propre générateur, dans son propre dossier (`tools/rules/cyberpunk/`), qui n'importe rien
+# d'ici — un test de frontière le tient des deux côtés.
 FIXTURE = os.path.join(os.path.dirname(os.path.abspath(__file__)),
                        'fixtures/rules-index-numbers.json')
 

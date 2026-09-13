@@ -15,15 +15,15 @@ Deux tests portent en plus sur le dépôt RÉEL, et ils ne disent pas la même c
 que le rapport suivi correspond encore à ce que le dépôt cite, et que le recensement ne se lit
 pas lui-même.
 
-    python3 -m unittest discover -s tools/rules -p 'test_*.py'
-    python3 tools/rules/test_cite_rulebook.py
+    python3 -m unittest discover -s tools/rules/riftbound -p 'test_*.py'
+    python3 tools/rules/riftbound/test_cite_rulebook.py
 """
 import importlib.util
 import os
 import unittest
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-ROOT = os.path.dirname(os.path.dirname(HERE))
+ROOT = os.path.dirname(os.path.dirname(os.path.dirname(HERE)))
 FIXTURE = os.path.join(HERE, 'fixtures/repo')
 MINI_RULEBOOK = '../rulebook-before.md'
 

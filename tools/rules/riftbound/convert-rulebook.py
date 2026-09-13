@@ -12,7 +12,7 @@ conversion qui corrigerait en silence rendrait un document qu'on ne saurait pas 
 `diff-rulebook.py` qui suit mesurerait alors la correction et non la révision.
 
 Les quatre qu'il applique ont chacune été MESURÉES sur `RiftboundCoreRules_en_EN.pdf` — le
-détail, avec ses trois exemples, est dans `tools/rules/README.md` :
+détail, avec ses trois exemples, est dans `tools/rules/riftbound/README.md` :
 
     séparateur de page   119 lignes `<!-- PAGE_BREAK -->` — @opendocsg/pdf2md les CODE EN DUR
                          entre deux pages (`pages.join('<!-- PAGE_BREAK -->\\n')`), il n'y a pas
@@ -47,7 +47,7 @@ Ce qu'il ne fait PAS, et qui est nommé plutôt que tenté :
   no difference in meaning* » : seul `##` distingue une Partie. C'est le LECTEUR qui a été
   élargi (`index-rulebook.py`), pas le document qui est deviné.
 
-    python3 tools/rules/convert-rulebook.py BRUT.md [--output SORTIE.md] [--top-level-digits 3]
+    python3 tools/rules/riftbound/convert-rulebook.py BRUT.md [--output SORTIE.md] [--top-level-digits 3]
 """
 import argparse
 import re

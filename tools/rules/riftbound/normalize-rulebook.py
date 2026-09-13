@@ -16,7 +16,7 @@ règles coupées en plusieurs lignes, donc des règles que `grep -nE "^431\\."` 
 que le parseur PHP lit à moitié — exactement ce que `RULES_INDEX.md` promet qu'un numéro ramène
 en entier. La question se pose à chaque mise à jour du PDF source, et à ce moment-là seulement.
 
-    python3 tools/rules/normalize-rulebook.py FICHIER.md [--write|--check]
+    python3 tools/rules/riftbound/normalize-rulebook.py FICHIER.md [--write|--check]
 """
 import argparse
 import re

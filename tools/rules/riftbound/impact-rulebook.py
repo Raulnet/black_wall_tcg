@@ -6,7 +6,7 @@ quoi** dans le dépôt. Ni l'un ni l'autre ne répond à la seule question qui d
 *qu'est-ce qu'il faut relire avant de servir cette numérotation-là ?* Ce fichier fait le produit
 des deux.
 
-    python3 tools/rules/impact-rulebook.py ANCIEN.md NOUVEAU.md --date 2026-09-15
+    python3 tools/rules/riftbound/impact-rulebook.py ANCIEN.md NOUVEAU.md --date 2026-09-15
     make rules-impact NEW=var/rules-convert/candidate.md DATE=2026-09-15
 
 ## Le rapport ne juge pas, il n'oublie pas
