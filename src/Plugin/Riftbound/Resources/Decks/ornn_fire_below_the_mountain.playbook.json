@@ -15,8 +15,8 @@
         }
     ],
     "derivedFrom": {
-        "derivedAt": "2026-09-07",
-        "contentFingerprint": "sha256:b706c4e5733d83cb845ed6f4099efa85e570d0a29e24edc0c00da512877559ca",
+        "derivedAt": "2026-09-13",
+        "contentFingerprint": "sha256:b4dd0cbbc48b7dec526222a4ef1c42362af3048a0b885a0d8f9beabd7b2b48e9",
         "deriver": "riftbound:playbook:derive",
         "list": {
             "slug": "ornn_fire_below_the_mountain",
@@ -48,9 +48,9 @@
                 "link": {
                     "level": "practical",
                     "pairs": {
-                        "nominal": 2,
+                        "nominal": 4,
                         "indeterminate": 0,
-                        "practical": 4
+                        "practical": 2
                     }
                 },
                 "contestedBy": 1,

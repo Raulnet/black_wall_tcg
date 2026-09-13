@@ -116,3 +116,163 @@ retirés / modifiés / inchangés, la baseline immobile, Ornn/Zed avant/après.
 - **le critère de mulligan qui cherche le bout TIRABLE** d'une chaîne dont l'autre est garanti
   (`.agent/plan-de-deck.md`, « Ce qui reste à écrire ») ;
 - tout JS/CSS (le graphe de `/decks/{id}/analyse` lit `link` et se recolore seul).
+
+---
+
+## Livrée — 2026-09-13, deux commits
+
+**T1 — la lecture** (`d357d02c`). `ChainLink::between()` reçoit l'identifiant du fournisseur,
+`confront()` reçoit ses types imprimés et « les deux cartes diffèrent », et `actsOnItself()` répond
+à « ce nœud agit-il sur la carte qui le porte ? ». Le ⚖️ n°1 est appliqué **option A** : sujet
+`self` de l'écouteur (383.4.a) + nœud qui n'agit que sur lui-même + deux cartes distinctes =
+`nominal`, une démonstration au sens de `#trois-issues`.
+
+**LE DÉTERMINANT NE SUFFIT PAS, ET C'EST UN TEST QUI L'A DIT** — le seul écart de conception au
+cadrage, et il le **resserre** : `determiner: self` se lit « *ce* » et c'est la `reference` qui
+nomme QUOI. `Temporal Breach` écrit `determiner: self` avec `reference.role: target_binding`
+(« *puis joue-**la*** », l'unité qu'on vient de bannir, qui n'est pas la source). `actsOnItself()`
+exige donc **les deux** ; démontrer sur le seul déterminant aurait rendu `nominal` un lien réel.
+
+Deux bornes de plus, toutes deux dans le sens « on ne ferme que ce qu'on démontre » :
+
+- **la démonstration ne vaut qu'au Rules Text.** Dans un Effect Text (136.2.d) « moi » est le
+  PORTEUR et non la carte qui écoute, donc le fournisseur pourrait être ce porteur — la comparaison
+  de types répond seule ;
+- **le point 2 du cadrage est écrit** : un écouteur **filtré** ne part que si le fournisseur
+  lui-même satisfait le filtre, d'où ses types imprimés en types produits et `friendly` en côté.
+
+**T2 — ce qui bouge, publié.** Index reconstruit (aucun diff : l'index porte des clefs, le niveau
+de lien se dérive à l'analyse), 37 decks re-dérivés, playbooks republiés tels quels (⚖️ n°2 option
+A), documentation au présent.
+
+## Mesures
+
+**Commandes à rejouer** (env chargé, dans le conteneur) :
+
+```bash
+php bin/console riftbound:index:build
+php bin/console riftbound:deck:interactions --detail      # les couples, par deck et par clef
+php bin/console riftbound:playbook:derive --candidates
+php bin/console riftbound:playbook:derive
+php bin/console app:deck:baseline --game=riftbound        # doit ne bouger que son `generatedAt`
+make deck-remeasure && make kpi-coverage
+php bin/console riftbound:game:measure --deck1="Ornn Fire Below The Mountain" --deck2="Zed Champion Deck" --runs=30
+php bin/console riftbound:game:measure --deck1="Lux Proving Grounds" --deck2="Garen Proving Grounds" --runs=30
+```
+
+### Les couples dont le niveau change — 58 sur 378, 17 lignes, 13 decks
+
+| Totaux, 37 decks | avant | après |
+|---|---|---|
+| couples `practical` | 292 | **234** |
+| couples `nominal` | 45 | **103** |
+| couples `indeterminate` | 41 | 41 |
+| chaînes `practical` | 51 | **47** |
+| chaînes `nominal` | 4 | **8** |
+
+Le numérateur est le compte de couples **au niveau résumé** de la ligne, sur le total des couples :
+
+| Deck | Clef | Avant | Après | Couples basculés |
+|---|---|---|---|---|
+| Annie Proving Grounds | `event:card_played` | practical 6/6 | **nominal** 6/6 | 6 |
+| Baron Do Mf Things | `event:move_completed` | practical 2/2 | practical 1/2 | 1 |
+| Fiora Champion Deck | `event:card_played` | practical 2/2 | **nominal** 2/2 | 2 |
+| Jinx Champion Deck Origin | `event:card_played` | practical 4/4 | **nominal** 4/4 | 4 |
+| Kennen Draft | `event:became_empowered` | practical 2/2 | practical 1/2 | 1 |
+| Kennen Draft | `event:card_played` | practical 16/30 | practical 8/30 | 8 |
+| Kennen Miracle Yt | `event:became_empowered` | practical 2/2 | practical 1/2 | 1 |
+| Kennen Miracle Yt | `event:card_played` | practical 11/20 | practical 7/20 | 4 |
+| Lux Infinite 1 | `event:permanent_killed` | practical 8/8 | practical 6/8 | 2 |
+| Lux Infinite Combo | `event:permanent_killed` | practical 12/12 | practical 9/12 | 3 |
+| Ornn Fire Below The Mountain | `event:permanent_killed` | practical 4/6 | practical 2/6 | 2 |
+| Ornn Poro Attack Force | `event:permanent_killed` | practical 1/1 | **nominal** 1/1 | 1 |
+| Renekton Nexus | `event:unit_readied` | practical 4/4 | practical 2/4 | 2 |
+| Teemo Turbo Tempo | `event:card_played` | practical 28/32 | practical 14/32 | 14 |
+| Teemo Turbo Tempo | `event:permanent_killed` | practical 2/4 | practical 1/4 | 1 |
+| Vi Champion Deck | `event:permanent_killed` | practical 4/4 | practical 2/4 | 2 |
+| Zed Champion Deck | `event:became_empowered` | practical 5/5 | practical 1/5 | 4 |
+
+**Quatre chaînes deviennent INERTES** (toutes leurs paires `nominal`) et sont donc écartées du
+plan : `Annie Proving Grounds` / `event:card_played`, `Fiora Champion Deck` / `event:card_played`,
+`Jinx Champion Deck Origin` / `event:card_played`, `Ornn Poro Attack Force` /
+`event:permanent_killed`. `--candidates` passe de « 10 sans, 14 à une seule, 13 à plusieurs,
+115 écartées » à « **11 sans, 15 à une seule, 11 à plusieurs, 119 écartées** ».
+
+### Les playbooks — 1 retiré, 10 réécrits, 16 inchangés (27 → 26)
+
+| Deck | Ce qui change | Cause |
+|---|---|---|
+| `ornn_poro_attack_force` | **RETIRÉ** | sa seule chaîne (`event:permanent_killed`, `Poro Snax` → `Rumbleroot`) devient inerte : plus aucune chaîne à dériver |
+| `annie_proving_grounds` | **le PLAN change** — `event:card_played` → `event:move_completed` | sa chaîne retenue devient inerte, la suivante prend la place (plafond ≤2, `contestedBy` 2 → 1) |
+| `fiora_champion_deck` | **le PLAN change** — `event:card_played` → `event:permanent_killed` | idem (assemblage 0,0579 → 0,0447) |
+| `jinx_champion_deck_origin` | plan inchangé, `contestedBy` 3 → **2** | une concurrente (`event:card_played`) est écartée |
+| `kennen_draft` | plan inchangé, paires 8/16 → **16/8** | 8 couples basculent |
+| `lux_infinite_1` | plan inchangé, paires 0/8 → **2/6** | 2 couples |
+| `lux_infinite_combo` | plan inchangé, paires 0/12 → **3/9** | 3 couples |
+| `ornn_fire_below_the_mountain` | plan inchangé, paires 2/4 → **4/2** | 2 couples — voir l'écart ci-dessous |
+| `renekton_nexus` | plan inchangé, paires 0/4 → **2/2** | 2 couples |
+| `teemo_turbo_tempo` | plan inchangé, paires 0/28 → **14/14** | 14 couples |
+| `vi_champion_deck` | plan inchangé, paires 0/4 → **2/2** | 2 couples |
+
+### ⚠️ L'ÉCART AU CADRAGE : le playbook d'Ornn N'EST PAS RETIRÉ
+
+Le cadrage annonçait « *lu juste, il ne reste que les deux couples du sideboard, à 0 exemplaire
+tirable : ce deck serait refusé `out_of_hand`, comme Azir* ». **Mesuré, il ne l'est pas**, et la
+lecture du déterminant n'y est pour rien — elle fait exactement ce qu'elle promettait (les deux
+couples de `Poro Snax` passent `nominal`, 4 pratiques → 2).
+
+Ce qui manque est un **croisement qu'aucun des quatre motifs ne fait** :
+
+- le **niveau de lien** se mesure sur TOUS les appariements de la clef, `Disarming Rake` et
+  `Pickpocket` compris — donc la chaîne reste `practical` et `practically_inert` ne s'applique pas ;
+- les **copies** (`providerCopies: 3`, `bottleneckCopies: 3`) ne comptent que le **main deck** —
+  donc l'extrémité fournisseur en a trois (les trois `Poro Snax`, c'est-à-dire exactement la carte
+  qui ne déclenche rien) et `out_of_hand`, qui demande **zéro** exemplaire tirable, ne s'applique
+  pas davantage.
+
+Les deux nombres sont justes séparément ; ce qu'aucun ne dit est « *les seuls couples vivants de
+cette chaîne sont portés par des cartes qu'aucune main ne peut tirer* ». C'est un **cinquième
+motif** possible (un niveau de lien restreint aux cartes `counted`), hors périmètre de cette task
+et nommé plutôt que bricolé ici : il déplacerait un playbook sur une mesure que le cadrage n'a pas
+arrêtée, et `Ornn Fire Below The Mountain` en est le seul occupant du corpus.
+
+Conséquence directe : **`decided_by` ne change pas** non plus (voir ci-dessous).
+
+### La ligne de base est IMMOBILE
+
+`app:deck:baseline --game=riftbound` ne déplace qu'une ligne, `generatedAt` — la distribution est
+identique au caractère près. Le fichier est donc **restauré** et n'entre pas dans le commit :
+committer un horodatage ferait bouger un fichier suivi sans qu'une réponse de KPI ait bougé, ce que
+son suivi existe précisément pour signaler. `make deck-remeasure` : **429 valeurs, 0 écart**.
+`make kpi-coverage` : 116 mécaniques, 85 écartées — inchangé.
+
+### CPU contre CPU — deux paires, 30 parties chacune, graines 1..30
+
+| Paire | Avant | Après |
+|---|---|---|
+| `Ornn Fire Below The Mountain` / `Zed Champion Deck` | **22-8**, 15 116 pas, 30/30 terminées | **22-8**, 15 116 pas, 30/30 — identique, y compris par graine |
+| `Lux Proving Grounds` / `Garen Proving Grounds` | **14-16**, 17 040 pas, 30/30 | identique au caractère près (hors durée) |
+
+**`session_decisions.decided_by` du siège Ornn reste `keeps_for:chain_distance:event:permanent_killed:d0`**
+— il ne passe pas à `unplayable_first_turn`, parce que le plan n'a pas été retiré (l'écart
+ci-dessus). Les deux parties sont donc **strictement** les mêmes qu'avant : le plan cité est le
+même, et seules les colonnes `link.pairs` du fichier ont bougé.
+
+**Lux/Garen était prévisible et a été VÉRIFIÉ plutôt que supposé** : ni `Lux Proving Grounds` (une
+seule clef, `resource:energy`, `cost_enabling`) ni `Garen Proving Grounds` (aucune clef) n'a de
+chaîne d'événement, donc aucun des deux n'a de playbook et aucun des deux ne pouvait bouger.
+Les deux sièges y décident par `unplayable_first_turn`, avant comme après.
+
+### Tests, stan, cs
+
+`make test` : **3 026 tests, 56 575 assertions, OK** (3 PHPUnit Notices préexistantes), contre
+3 022 avant la task — les **4** tests ajoutés par la T1. `make stan` : *No errors*. `make cs` :
+0 fichier sur 973.
+
+## Journal des .agent
+
+- `.agent/plan-de-deck.md` — le compte du jour (**26 sur 37**, 11 sans), et un paragraphe nommant
+  le croisement qu'aucun des quatre motifs ne fait, avec son unique occupant ;
+- `.agent/database.md` (deux emplacements) et `CLAUDE.md` — le même compte ;
+- `document/deck-analyse/limits.md#derivation-contre-guide-ornn-faux` — une ligne au présent :
+  la lecture est écrite, le plan n'est pas retiré, et pourquoi.

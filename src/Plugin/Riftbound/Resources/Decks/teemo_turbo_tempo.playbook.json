@@ -15,8 +15,8 @@
         }
     ],
     "derivedFrom": {
-        "derivedAt": "2026-08-15",
-        "contentFingerprint": "sha256:fb8295adc466dcfdf579357d8e3bc1a42da56e1c046b0e69a87ae106922cf0bb",
+        "derivedAt": "2026-09-13",
+        "contentFingerprint": "sha256:65ae38c82fede1505ec19e79edf656b4037f63646e708e07450d1dcc5f7b234a",
         "deriver": "riftbound:playbook:derive",
         "list": {
             "slug": "teemo_turbo_tempo",
@@ -55,9 +55,9 @@
                 "link": {
                     "level": "practical",
                     "pairs": {
-                        "nominal": 0,
+                        "nominal": 14,
                         "indeterminate": 4,
-                        "practical": 28
+                        "practical": 14
                     }
                 },
                 "contestedBy": 2,

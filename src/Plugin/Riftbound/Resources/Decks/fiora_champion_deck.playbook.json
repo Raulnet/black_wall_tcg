@@ -4,19 +4,19 @@
     "archetype": "underived",
     "entries": [
         {
-            "name": "event:card_played",
+            "name": "event:permanent_killed",
             "against": null,
             "onThePlay": null,
-            "criterion": "chain_distance:event:card_played:d0",
+            "criterion": "chain_distance:event:permanent_killed:d0",
             "combos": [],
             "chains": [
-                "event:card_played"
+                "event:permanent_killed"
             ]
         }
     ],
     "derivedFrom": {
-        "derivedAt": "2026-08-15",
-        "contentFingerprint": "sha256:589eeb2a208a9705ee12a406c7bd1bb498f1e23d352f2352aa4dad1adfca7a43",
+        "derivedAt": "2026-09-13",
+        "contentFingerprint": "sha256:d26a59c8bc7428b8baccf683dcd12eb5eca55c86e8b4eef78f454f17cc3a23c0",
         "deriver": "riftbound:playbook:derive",
         "list": {
             "slug": "fiora_champion_deck",
@@ -36,11 +36,11 @@
                 "derivation": "Chaîne retenue par le PLAFOND de l'étape 12 — combien de fois son événement peut survenir au plus avec les fournisseurs de ce deck — départagé par la probabilité d'assemblage du KPI 6 en cas d'égalité. Candidates bornées à la nature trigger_enabling, qui est ce que les étapes 10 et 12 appellent une chaîne (⚖️ n°1, Raulnet 2026-08-15), ET au lien non démontré inerte : une chaîne dont TOUS les couples sont nominaux ne se déclenche jamais, donc elle ne peut pas être un plan (⚖️ n°1 amendé, Raulnet 2026-08-16, étape 14.1). Les chaînes indeterminate restent éligibles — un trou de grammaire ne décide pas d'un plan.",
                 "nature": "trigger_enabling",
                 "providers": [
-                    "sfd-093-221"
+                    "ogn-229-298"
                 ],
                 "consumers": [
-                    "ogn-136-298",
-                    "sfd-157-221"
+                    "sfd-167-221",
+                    "sfd-172-221"
                 ],
                 "ceiling": 1,
                 "link": {
@@ -51,14 +51,14 @@
                         "practical": 2
                     }
                 },
-                "contestedBy": 2,
-                "tieBrokenByAssembly": true
+                "contestedBy": 1,
+                "tieBrokenByAssembly": false
             },
             "entries[0].criterion": {
                 "measure": "kpi-6:combo-probability",
                 "derivation": "ChainDistanceCriterion au point d0 : une chaîne se tient par ses deux bouts, et l'étape 10 a mesuré que se tromper de point de la courbe coûte quatre fois plus cher que de ne pas jouer le plan (roadmap.md#etape-10-tableau).",
-                "criterion": "chain_distance:event:card_played:d0",
-                "assemblyAtOpening": 0.057945,
+                "criterion": "chain_distance:event:permanent_killed:d0",
+                "assemblyAtOpening": 0.044705,
                 "bottleneckCopies": 2
             },
             "entries[0].combos": {

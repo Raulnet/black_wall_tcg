@@ -282,7 +282,7 @@ php bin/console riftbound:mulligan:oracle --deck1=… --deck2=… --mulligan1=ke
 # QUELLE chaîne un deck joue est MESURÉ, jamais choisi : les candidates sont bornées à la nature
 # `trigger_enabling` (ce que l'étude appelle une chaîne — les clefs de zone/ressource sont des
 # appariements de COÛT), la retenue est celle au plus haut plafond, et l'égalité se départage par la
-# probabilité d'assemblage. 27 decks sur 37 ont un playbook ; les 10 autres n'ont aucune chaîne et
+# probabilité d'assemblage. 26 decks sur 37 ont un playbook ; les 11 autres n'ont aucune chaîne et
 # n'en obtiennent pas — un aveu, pas un plan par défaut. Un ex æquo sur les DEUX mesures reste un
 # refus bruyant (aucun deck n'y tombe). `--candidates` publie la comparaison sans classer de colonne.
 # Quatre motifs écartent une chaîne, tous mesurés : une nature qui n'est pas un déclenchement, un

@@ -1917,6 +1917,14 @@ la question du plan.
 > suivis. L'écrire dans le même geste que l'intégration du 37e deck rendrait le diff de la ligne de
 > base illisible — la raison même pour laquelle la task-20 avait laissé ses points 2 et 4 ouverts.
 
+**La lecture est écrite depuis la task-105**, et ce plan n'est **toujours pas retiré** : les deux
+couples de `Poro Snax` sont passés `nominal` (4 pratiques → **2**), donc la chaîne reste `practical`
+par les deux fournisseurs du **sideboard** et le deck garde son playbook. Ce qu'un refus
+`out_of_hand` aurait demandé n'est pas la lecture du déterminant mais un **croisement** que rien ne
+fait — le niveau de lien se mesure sur TOUS les appariements, les copies sur le seul main deck, et
+aucun des quatre motifs ne lit les deux ensemble
+([task-105](../../../../../docs/tasks/task-105-le-determinant-dune-cible-dans-chainlink.md#mesures)).
+
 <a id="derivation-contre-guide-ornn-causes"></a>
 ### Ce que le guide nomme et que l'inventaire ne voit pas — quatre causes, dont une déjà tarifée
 

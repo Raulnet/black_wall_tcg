@@ -15,8 +15,8 @@
         }
     ],
     "derivedFrom": {
-        "derivedAt": "2026-08-15",
-        "contentFingerprint": "sha256:3d9aaafc640e2933a2a15d0adbf2ebfd09432a6c1ead45f26ce142ea12dc52cb",
+        "derivedAt": "2026-09-13",
+        "contentFingerprint": "sha256:9f7779e28e099a1d5b5fe6ebff1fa1db748cc4d0e4fbb0a66711ab618fd22bd2",
         "deriver": "riftbound:playbook:derive",
         "list": {
             "slug": "lux_infinite_1",
@@ -49,9 +49,9 @@
                 "link": {
                     "level": "practical",
                     "pairs": {
-                        "nominal": 0,
+                        "nominal": 2,
                         "indeterminate": 0,
-                        "practical": 8
+                        "practical": 6
                     }
                 },
                 "contestedBy": 2,

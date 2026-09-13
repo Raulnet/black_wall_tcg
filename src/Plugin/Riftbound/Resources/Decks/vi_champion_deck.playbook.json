@@ -15,8 +15,8 @@
         }
     ],
     "derivedFrom": {
-        "derivedAt": "2026-08-15",
-        "contentFingerprint": "sha256:ba14df830362f19add53dd1acc8aac158dfb7c943280466e3e8f97689ac730df",
+        "derivedAt": "2026-09-13",
+        "contentFingerprint": "sha256:5b959ea64aeec3e6b006fa74891b09d8f940c41405d1ad6924e518dd4a4a7d1a",
         "deriver": "riftbound:playbook:derive",
         "list": {
             "slug": "vi_champion_deck",
@@ -47,9 +47,9 @@
                 "link": {
                     "level": "practical",
                     "pairs": {
-                        "nominal": 0,
+                        "nominal": 2,
                         "indeterminate": 0,
-                        "practical": 4
+                        "practical": 2
                     }
                 },
                 "contestedBy": 1,

@@ -15,8 +15,8 @@
         }
     ],
     "derivedFrom": {
-        "derivedAt": "2026-08-15",
-        "contentFingerprint": "sha256:2ada9e116120e010fff91af2828c854b0fd6bde2e2f044530111ada2d52cff3c",
+        "derivedAt": "2026-09-13",
+        "contentFingerprint": "sha256:6286e0c493734a3955550c00a89a3472f4f264a83acb0b013da8f8fdc32d1ee3",
         "deriver": "riftbound:playbook:derive",
         "list": {
             "slug": "renekton_nexus",
@@ -48,9 +48,9 @@
                 "link": {
                     "level": "practical",
                     "pairs": {
-                        "nominal": 0,
+                        "nominal": 2,
                         "indeterminate": 0,
-                        "practical": 4
+                        "practical": 2
                     }
                 },
                 "contestedBy": 1,

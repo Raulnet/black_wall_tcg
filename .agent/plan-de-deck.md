@@ -10,9 +10,9 @@ Le RÉCIT des dérivations et des confrontations vit dans le dossier de la task 
 
 ### Le plan d'un deck (`deck_plan`, comportement CPU par défaut)
 
-`riftbound:playbook:derive` produit les `.playbook.json`, et **27 decks sur 37** en portent un. Les
-10 restants n'ont aucune chaîne `trigger_enabling` et n'obtiennent donc pas de plan — **un aveu
-nommé, pas un plan par défaut** —, donc `deck_plan` s'y replie sur une politique nommée. Le repli se
+`riftbound:playbook:derive` produit les `.playbook.json`, et **26 decks sur 37** en portent un. Les
+11 restants n'ont aucune chaîne `trigger_enabling` retenue et n'obtiennent donc pas de plan — **un
+aveu nommé, pas un plan par défaut** —, donc `deck_plan` s'y replie sur une politique nommée. Le repli se
 lit dans la **partie** et non dans la colonne : `session_decisions.decided_by` porte
 `keeps_for:{critère}` quand un plan a réellement décidé, `unplayable_first_turn` quand il n'y en
 avait pas, là où `behaviour` dit `deck_plan` dans les deux cas.
@@ -48,6 +48,14 @@ probabilité d'assemblage du KPI 6, et une chaîne dont **tous** les couples son
 | `practically_inert` | tous les couples sont `nominal` : les deux bouts partagent un événement sans jamais se déclencher. Les liens `indeterminate` restent **éligibles** — un trou de grammaire ne décide pas d'un plan |
 | `out_of_hand` | une extrémité qu'aucune main ne peut tirer (elle n'est qu'en Champion Zone ou en Legend Zone) : le critère mulliganerait à l'infini après une carte qu'aucune pioche ne peut donner |
 | `degenerate` | les deux extrémités sont la même carte — le KPI 6 refuse de la chiffrer, ses groupes devenant vides une fois rendus disjoints |
+
+**UN NIVEAU SE MESURE SUR TOUS LES APPARIEMENTS, DES COPIES SUR LE SEUL MAIN DECK, ET AUCUN MOTIF
+NE LIT LES DEUX ENSEMBLE** — nommé par la task-105, qui l'a mesuré en cherchant autre chose : une
+chaîne dont les seuls couples `practical` sont portés par des cartes à **zéro** exemplaire tirable
+reste `practical`, donc ni `practically_inert` (elle a un couple vivant) ni `out_of_hand` (son
+extrémité a des copies, celles qui ne déclenchent rien). `Ornn Fire Below The Mountain` en est le
+seul occupant du corpus et garde son plan
+([task-105](../docs/tasks/task-105-le-determinant-dune-cible-dans-chainlink.md#mesures)).
 
 **Une chaîne à ROLE GARANTI reste chiffrée, et son nombre répond à une AUTRE question** : le KPI 6
 demande « ce deck peut-il assembler ? », le critère de mulligan « cette main s'en approche-t-elle ? ».
