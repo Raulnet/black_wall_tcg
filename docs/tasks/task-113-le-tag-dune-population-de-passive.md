@@ -1,8 +1,8 @@
 # Task 113 — le TAG d'une population de passive (363, 740.1.a) : « *Your Mechs have [Shield]* », « *Your Equipment each give [Assault]* »
 
 **Cadrée le 2026-09-14, plan 16 — affectée à OPUS** (`opus-moteur`, effort medium, en worktree, un
-seul agent, une commande à la fois). **Deux ⚖️, recommandations = options A, À CONFIRMER par Raulnet
-avant le lancement.** Zéro JS/CSS, **aucun schéma** : une passive se RELIT à chaque calcul (363,
+seul agent, une commande à la fois). **Les deux ⚖️ sont CONFIRMÉS par Raulnet le 2026-09-14
+(options A, les recommandations — « on suit les recommandations en A et on peut les enchaîner »).** Zéro JS/CSS, **aucun schéma** : une passive se RELIT à chaque calcul (363,
 `LayersResolver::friendlyGrants()` `#chaque-ami`) et n'est jamais posée en `ActiveEffect` ; un tag
 est une caractéristique IMPRIMÉE (`PrintedCharacteristics::tagsOf()`), que le plateau porte déjà.
 

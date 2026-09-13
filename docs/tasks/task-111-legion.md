@@ -1,8 +1,8 @@
 # Task 111 — `[Legion]` (812) : la SECONDE capacité dépendante du corpus, lue au registre du tour
 
 **Cadrée le 2026-09-14, plan 16 — affectée à OPUS** (`opus-moteur`, effort medium, en worktree, un
-seul agent, une commande à la fois). **Deux ⚖️, recommandations = options A, À CONFIRMER par Raulnet
-avant le lancement.** Zéro JS/CSS, **aucun schéma de partie** : ce que la 812.1.c demande de savoir
+seul agent, une commande à la fois). **Les deux ⚖️ sont CONFIRMÉS par Raulnet le 2026-09-14
+(options A, les recommandations — « on suit les recommandations en A et on peut les enchaîner »).** Zéro JS/CSS, **aucun schéma de partie** : ce que la 812.1.c demande de savoir
 — « *une carte différente a-t-elle été Finalized par ce joueur ce tour-ci* » — est un fait que le
 registre du tour porte depuis le schéma 1.35 (`Boardgame::turnLedger()`), et une capacité
 dépendante se RELIT à chaque question, jamais stockée (`LevelAbility`, 824, task-64).
@@ -92,23 +92,39 @@ lecteur à lui, `LevelAbility` (`isDependentAbility()` :103, `grantsIn()` :123, 
    (« *may be checked by other Game Effects* ») n'aurait aucune prise. Si A : ADR et ligne de la
    table de `.agent/database.md`, le docblock de `SCHEMA_VERSION` disant ce qu'un payload 1.45
    signifie (« *aucune déclenchée n'est née d'un `[Legion]`* »).
-4. **812.2 est vraie sans une ligne** — chaque instance lit le même registre —, et **812.3 reste
+4. **⚠️ FINALISÉE N'EST PAS RÉSOLUE, et le registre ne crie pas ce que la 812.1.c demande** (posé
+   par Raulnet le 2026-09-14, « définis-moi une carte finalisée »). La 812.1.c compte une carte
+   **Finalized** — l'item a passé la 358 (Check Legality) et est devenu un Finalized Chain Item
+   (329.3), que son effet ait eu lieu ou non. Or `card_played` est crié à la RÉSOLUTION d'un sort
+   (419.4.a, task-72) : un sort **contré** (425) a été finalisé, quitte la Chain sans résoudre et
+   **ne crie jamais `card_played`** — il compte pourtant pour `[Legion]`. Un permanent, lui, résout
+   dès sa finalisation (337.2), donc son cri est au bon instant. **Ce que la T1 fait** : lire le
+   registre sur le fait de la FINALISATION et non de la résolution — soit un fait existant crié à la
+   358 (à mesurer : `GameEvent::Chosen` est crié à la finalisation, `#trois-engine-facts-de-moins`,
+   mais par CIBLE et pas par carte), soit un fait de plus, `card_finalized` (329.3), crié par le
+   site unique qui finalise (`ChainProcess::finalize()`), un cri par carte, avec son siège. S'il
+   est ajouté : c'est une valeur de plus de `GameEvent` dans un champ que le registre du tour
+   sérialise — **vérifier si `TurnLedger` relit les événements par un `from()` qui lève** ; si oui
+   c'est une ligne de plus dans le même schéma 1.46, pas un second. Aucune capacité du corpus
+   n'écoute « when a card is finalized » (à mesurer), donc le fait n'entre dans aucun déclencheur.
+   Zéro occupant CPU attendu du cas contré (un siège CPU ne contre jamais — `pass_always`), à dire.
+5. **812.2 est vraie sans une ligne** — chaque instance lit le même registre —, et **812.3 reste
    nommée** : « *has Legion* » comme critère d'une autre carte n'a aucun occupant lisible, à
    mesurer (`grep -l legion` sur les artefacts hors des huit).
-5. Tests : un `[Legion]` joué en PREMIÈRE carte du tour ne part pas ; joué après une autre carte
+6. Tests : un `[Legion]` joué en PREMIÈRE carte du tour ne part pas ; joué après une autre carte
    du même siège, il part ; une carte de l'ADVERSAIRE jouée avant ne compte pas (812.1.c « *by
-   you* ») ; le registre vidé au tour suivant (1.35) ; `Darius` — la déclenchée dépendante ET sa
+   you* ») ; le registre vidé au tour suivant (1.35) ; **un sort du même siège CONTRÉ plus tôt dans le tour compte** (finalisé, pas résolu) ; `Darius` — la déclenchée dépendante ET sa
    passive indépendante coexistent.
 
 ### T2 — la mesure
 
-6. `make effects-coverage` avant/après (référence **77/446/657**) ; la somme close des huit ;
+7. `make effects-coverage` avant/après (référence **77/446/657**) ; la somme close des huit ;
    `make mechanics-backlog` — la ligne `static:triggered` doit disparaître ou nommer ce qui reste ;
    **deux paires CPU**, 30 parties, graines 1..30, `php -d memory_limit=4G` : Lux/Garen (référence
    **14-16, 17 270 pas**) et une paire dont une liste porte un `[Legion]` (Darius est dans plusieurs
    listes : à mesurer, `grep -l "Darius" Resources/Decks/*.txt`), avec le compte de déclenchées
    parties / retenues dans `session_decisions` et les snapshots. 0 gel.
-7. Documentation : ce dossier (Livrée, `## Mesures`, `## Journal des .agent`) ; `.agent/moteur.md`
+8. Documentation : ce dossier (Livrée, `## Mesures`, `## Journal des .agent`) ; `.agent/moteur.md`
    — la table des sources de `LayersResolver` ne bouge pas (ce n'est pas une couche), une phrase
    sous « Les déclenchements » ; `.agent/database.md` si le schéma monte ; `make measures-index`.
 

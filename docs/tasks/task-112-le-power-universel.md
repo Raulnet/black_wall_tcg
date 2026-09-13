@@ -1,8 +1,8 @@
 # Task 112 — le Power UNIVERSEL ajouté au pool (163.2.b) : « *[Add] [A]* », et le producteur que `RunePocket::$anyPower` attend
 
 **Cadrée le 2026-09-14, plan 16 — affectée à OPUS** (`opus-moteur`, effort medium, en worktree, un
-seul agent, une commande à la fois). **Deux ⚖️, recommandations = options A, À CONFIRMER par Raulnet
-avant le lancement.** Zéro JS/CSS. **Un schéma de partie monte, 1.46** : le Rune Pool d'un joueur
+seul agent, une commande à la fois). **Les deux ⚖️ sont CONFIRMÉS par Raulnet le 2026-09-14
+(options A, les recommandations — « on suit les recommandations en A et on peut les enchaîner »).** Zéro JS/CSS. **Un schéma de partie monte, 1.46** : le Rune Pool d'un joueur
 peut porter un Power qu'aucun domaine ne nomme, et un payload 1.45 ne le pouvait pas.
 
 ## Le fait — RELEVÉ dans `var/mechanics-backlog-riftbound.md` (main `3cc7b4ce`, 2026-09-14)

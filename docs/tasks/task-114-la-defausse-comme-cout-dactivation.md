@@ -1,8 +1,8 @@
 # Task 114 — la DÉFAUSSE comme coût d'activation (357.2, 422, 416.3 lue pour une main) : « *Discard a spell*, *Discard a gear, [1], [Exhaust]:* »
 
 **Cadrée le 2026-09-14, plan 16 — affectée à OPUS** (`opus-moteur`, effort medium, en worktree, un
-seul agent, une commande à la fois). **Deux ⚖️, recommandations = options A, À CONFIRMER par Raulnet
-avant le lancement.** Zéro JS/CSS, **aucun schéma attendu** : l'arrêt existe (`SuspensionStage::
+seul agent, une commande à la fois). **Les deux ⚖️ sont CONFIRMÉS par Raulnet le 2026-09-14
+(options A, les recommandations — « on suit les recommandations en A et on peut les enchaîner »).** Zéro JS/CSS, **aucun schéma attendu** : l'arrêt existe (`SuspensionStage::
 ActivationCost`, 1.44, task-102), l'énumérateur d'une main existe (`RiftboundDiscardChoice`,
 422.1.a, task-19), et ce qui reste à décider — quel énumérateur répond — se DÉRIVE de la
 composante impayée du coût recompilé.
