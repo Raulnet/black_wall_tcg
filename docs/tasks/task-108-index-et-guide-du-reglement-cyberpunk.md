@@ -3,8 +3,8 @@
 **Cadrée le 2026-09-13 (demande Raulnet, le jour même), RECADRÉE le même jour par
 [ADR 0064](../adr/0064-un-plugin-ne-partage-aucun-outil-avec-un-autre.md) — micro-task, affectée à
 OPUS** (`opus-moteur`, effort medium, en worktree, un seul agent, une commande à la fois ; **en file
-au merge de la 105, avant la 106**). **Quatre ⚖️, recommandations = options A, À CONFIRMER par
-Raulnet avant le lancement.** Zéro `src/Plugin/Riftbound/`, zéro `src/Core/`, zéro JS/CSS, aucun
+au merge de la 105, avant la 106**). **Les quatre ⚖️ sont CONFIRMÉS par Raulnet le 2026-09-13 (options A, les
+recommandations).** Zéro `src/Plugin/Riftbound/`, zéro `src/Core/`, zéro JS/CSS, aucun
 schéma, aucune base : c'est de l'**outillage du règlement** (Python 3 standard, sur l'hôte) et de
 la documentation de plugin. Discipline de contexte : commandes groupées, les tests de l'outillage
 pour reboucler, `make rules-check` avant chaque commit.
