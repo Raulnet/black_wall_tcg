@@ -1,4 +1,4 @@
-# ADR 0065 — Schéma 1.46 — le FAIT de la finalisation, et l'item né d'un `[Legion]` (329.3, 812)
+# ADR 0066 — Schéma 1.46 — le FAIT de la finalisation, et l'item né d'un `[Legion]` (329.3, 812)
 
 **Date** : 2026-09-14
 **Statut** : acceptée

@@ -139,7 +139,7 @@ lecteur à lui, `LevelAbility` (`isDependentAbility()` :103, `grantsIn()` :123, 
 
 ## Livrée — 2026-09-14, deux tranches
 
-**T1** (`73e21a6d`) la lecture, le schéma **1.46** et son [ADR 0065](../adr/0065-schema-1-46-le-fait-de-la-finalisation-et-le-legion.md) ;
+**T1** (`73e21a6d`) la lecture, le schéma **1.46** et son [ADR 0066](../adr/0066-schema-1-46-le-fait-de-la-finalisation-et-le-legion.md) ;
 **T2** la mesure, plus **une entrante que le cadrage attendait à zéro** — quatre `[Legion]` rangés
 dans `permissiveKeywordIds` d'une capacité ACTIVÉE, qui étaient offerts **sans** leur condition.
 

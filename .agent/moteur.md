@@ -33,7 +33,7 @@ par les **mêmes** questions lues à l'envers. Le retour arrière n'ajoute donc 
 `GameSessionLifecycleInterface`, et un second jeu l'aura sans écrire une ligne.
 
 **La mécanique ne décide rien, et la décision ne touche pas au plateau** — deux choses découplées
-et balisées ([ADR 0065](../docs/adr/0065-mecanique-de-jeu-et-decision-de-lia-sont-decouplees-et-balisees.md)) :
+et balisées ([ADR 0066](../docs/adr/0065-mecanique-de-jeu-et-decision-de-lia-sont-decouplees-et-balisees.md)) :
 `Game/` applique des valeurs de décision, `Game/Decision/` lit des vues, `Service/GameSetup/` est
 l'arbitre entre les deux. Le tableau ci-dessous nomme, par genre d'attente, la politique CPU qui
 RÉPOND — un aveu, jamais une stratégie : ce qu'un siège décide viendra du plan de jeu et des
@@ -1275,7 +1275,7 @@ même siège lisent le même registre.
 **⚠️ FINALISÉE N'EST PAS RÉSOLUE, et c'est ce qui a décidé du fait à lire** : `card_played` part à la
 RÉSOLUTION (419.4.a, `#419-4-a`), donc un sort **contré** (425) ne le crie jamais alors que la 812.1.c
 le compte. Le registre porte donc `card_finalized` (329.3, schéma **1.46**,
-[ADR 0065](../docs/adr/0065-schema-1-46-le-fait-de-la-finalisation-et-le-legion.md)), crié par le
+[ADR 0066](../docs/adr/0066-schema-1-46-le-fait-de-la-finalisation-et-le-legion.md)), crié par le
 **seul** site où la 329.3 a lieu (`ChainProcess::finalize()` `#la-finalisation-est-un-fait`), un cri
 par **CARTE** — une capacité n'en crie aucun (400), et la porteuse s'exclut par son instance (« *a
 card different* »). **Aucune carte du corpus ne l'écoute**, mesuré : il n'entre dans aucun
