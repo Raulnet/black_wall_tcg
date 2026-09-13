@@ -1103,9 +1103,29 @@ et celui retenu est le moins cher pour le joueur, donc celui que le règlement r
 **IL A DEUX APPELANTS, et le second chiffre une CAPACITÉ** : `totalForAbility()` applique la même
 chaîne 356.3 → 356.4 → 356.6 à un `ActivationCosts`, pour le coût d'`[Equip]` que la 821.1.c.2 fait
 payer sans activer la capacité (821.1.c.6). La remise de `[A]` y entre comme un `CostModifier` sans
-domaine — 135.2.e.5, « *Power of any Domain* » — et c'est la **seule** que ce chemin voie : aucun
-`cost_modifier` lisible du corpus ne vise un coût d'Equip
-([task-63](../docs/tasks/task-63-weaponmaster.md#modificateurs-dequip)).
+domaine — 135.2.e.5, « *Power of any Domain* ».
+
+<a id="la-remise-imprimee-sur-une-activation"></a>
+**ET LA CAPACITÉ REMISE SON PROPRE COÛT** (356.4.a, task-106) : « *This ability costs [1] less for
+each rune you control* » est la 356.4.a écrite sur une capacité au lieu d'une carte, donc elle entre
+par le même site et **rien n'est stocké** — quatre lecteurs redemandent le nombre au plateau
+courant, et une rune dépensée entre l'offre et le paiement fait remonter le prix (131.4, 358.2).
+`ActivationDiscountShape` la lit et refuse par son nom ; les trois formes de montant sont celles que
+la 84 et la 101 savaient déjà lire (un compte × constante, mot-clef imprimé compris ; une constante
+sous condition d'existence).
+
+**Une remise peut se lire sur la CIBLE, et c'est le `[Deflect]` à l'envers** (809.1.c) : le montant
+de `Hextech Gauntlets` n'existe qu'une fois l'unité désignée (402.2), donc `ActivationDiscount`
+porte la **recette** — la stat plus le rang de la question (355.15) — et
+`RiftboundActivationDiscount` la chiffre avant le Total Cost, `CostResolver` ne lisant ni le corpus
+ni les couches de la 476. Avant le choix, l'offre publie la remise que **toute** candidate
+garantit : le plafond que le cadrage proposait rendait l'offre fausse, et 30 parties l'ont levé
+(`#et-il-leve-encore`). La 821.1.c.2 lit la même recette sur l'unité que la règle **nomme**.
+
+**Ce qui reste refusé porte son nom** : `activated:cost_modifier:{forme}` — une seconde remise sur
+une même capacité, une portée qui n'est pas `ability_activation_cost`, un `reductionIsChoice`, une
+durée, un ordinal. **Zéro occupant chacun.** Somme close des sept et remesures CPU :
+[task-106](../docs/tasks/task-106-la-remise-imprimee-sur-une-activation.md#mesures).
 
 **Ce que le résolveur refuse est NOMMÉ** (`CostModifierShape` `#un-seul-namer`), somme close et
 détail : [task-59](../docs/tasks/task-59-remises-et-surcouts-statiques.md).

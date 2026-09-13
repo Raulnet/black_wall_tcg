@@ -110,3 +110,139 @@ aucune liste n'en porte, le dire et mesurer Lux/Garen seule.
   pas de celui-ci ;
 - **le coût optionnel COMPOSITE** (réserve (e) de la 102, 5 cartes) ;
 - tout JS/CSS.
+
+---
+
+## Livrée — 2026-09-13, deux tranches, deux commits
+
+**Les deux ⚖️ ont été confirmés par Raulnet (options A) avant le lancement, et le second a été
+REFUSÉ PAR LA MESURE** (voir `## Mesures`, « Le plafond rendait l'offre fausse »).
+
+| Tranche | Ce qui est écrit |
+|---|---|
+| **T1** | `ActivationDiscountShape` lit le `cost_modifier` d'une `activated` et refuse par son nom ; `CostResolver::totalForAbility()` gagne `$printedDiscount`, qui traverse `reaches()` — donc la condition (131.4) et le compte (« *for each …* ») sont relus **à chaque question**. `RiftboundActivation` porte la remise (fait de la CARTE) et `withCost()` pose le coût résolu (fait du PLATEAU), la stance de `#deux-temps` une troisième fois |
+| **T2** | `ActivationDiscount` porte les **deux** formes ; `RiftboundActivationDiscount` chiffre la seconde avant qu'elle n'entre dans le Total Cost, le patron de `RiftboundDeflectCost` à l'envers. `equipDiscountOf()` la rend à la 821, qui la lit sur l'unité que la règle **nomme** (821.1.c.2) |
+
+**Aucun schéma ne monte**, ni côté partie ni côté CardAst : une remise n'a aucune durée et n'expire
+à aucune 317.2.c (`CostModifier` `#derive-jamais-stocke`), et une compilation reste une fonction
+pure de (`cardId`, rang, choix figés).
+
+### Quatre lecteurs, un seul calcul
+
+`RiftboundActivations::onBoard()` (l'offre), `::pendingOn()` (le reste dû d'un item Pending),
+`RiftboundPlayableCards::pendingCost()` (le `detail` de l'attente `pay`) et `WeaponmasterEquip`
+demandent le même nombre au **même** site. Une remise vue par l'un et pas par l'autre offrirait un
+geste que le paiement refuserait — `#jamais-deux-listes` posé sur un nombre.
+
+## Mesures
+
+<a id="mesures"></a>
+
+### Couverture — `make effects-coverage`
+
+| Moment | jouables avec effet | exécutables sans effet | refusées | inertes |
+|---|---|---|---|---|
+| avant (main `e03ef094`) | 76 | 429 | 675 | 4 |
+| après T1 | 76 | 435 | 669 | 4 |
+| après T2 | **76** | **436** | **668** | **4** |
+
+`make test` : **3 029 tests / 56 588 assertions** avant, **3 049 / 56 631** après (19 tests neufs,
+un test de refus scindé en deux). `make stan`, `make cs`, `make test-suites-check` propres.
+
+### La somme close des SEPT cartes
+
+`unsupported_ability:activated:cost_modifier` comptait **7 cartes, 7 « seul obstacle »**. La ligne a
+disparu du backlog ; voici où chacune est allée.
+
+| Carte | Forme du montant | Issue |
+|---|---|---|
+| `ven-001-166` — Baccai Sandspinner (`Rhaast, Darkin Scythe`) | `[3]` si ≤ 4 runes | **entre** (T1) |
+| `unl-189-219` — Bashful Bloom | `[1]` × unités amies à `[Temporary]` | **entre** (T1) |
+| `unl-230-219` — Bashful Bloom | idem | **entre** (T1) |
+| `unl-230-star-219` — Bashful Bloom | idem | **entre** (T1) |
+| `ven-032-166` — Frostcoat Mother | `[1]` × runes contrôlées | **entre** (T1) |
+| `ven-050-166` — Grumpy Rockbear | `[1]` × runes contrôlées | **entre** (T1) |
+| `unl-188-219` — Hextech Gauntlets | la Might de l'unité choisie | **entre** (T2) |
+
+**Sept sur sept.** Aucune n'a de second obstacle, ce que la disparition de la ligne du backlog
+mesure : la famille ne compte plus aucune carte au plafond.
+
+**Ce qui reste refusé porte son nom, et n'a AUCUN occupant au corpus** :
+`activated:cost_modifier:several` (deux remises sur une même capacité),
+`:appliesTo:{portée}`, `:appliesTo:filter`, `:appliesTo:keyword`, `:ordinal`,
+`:linked_cost_binding`, `:duration`, `:reduction:choice`, `:direction:{x}`, `:amount:{forme}`,
+`:amount:resource:{x}`, `:minimum:{x}`, `:countedBy:{forme}`, `:condition:{forme}`.
+
+### Trois cartes entrent SANS être jouables, et trois autres avec
+
+`RiftboundPlayableCardsTest` `#deux-listes` : `ven-001-166`, `ven-032-166` et `ven-050-166` entrent
+dans les **deux** listes (elles ne ciblent rien), `unl-188-219` aussi — un `[Equip]` désigne une
+unité amie, et le balayage à plateau vide en a une. Les **trois `Bashful Bloom`** n'entrent dans
+aucune : leur coût demande un Power d'un domaine que le balayage n'a pas (164.2.b,
+`#liste-jouable-plateau`), ce qui est le motif d'absence le plus fréquent de cette liste.
+
+### Deux comptes datés remesurés
+
+| Garde | avant | après | ce qui a bougé |
+|---|---|---|---|
+| `RiftboundUseRestrictionTest` — `[Empower]` offrables | 41 / 50 | **44 / 50** | les trois unités entrent par leur COÛT, avant d'atteindre leur `[Empowered]` |
+| `WeaponmasterEquipTest` — coûts d'`[Equip]` lisibles | 37 / 40 | **38 / 40** | `Hextech Gauntlets` cesse d'être illisible ; les deux autres refus (un coût non standard, un coût en XP) ne bougent pas |
+
+**Et `RiftboundPlayableCardsTest::test_the_empower_handler_is_written_and_unreachable_from_the_corpus`
+a été renommé** : `Rhaast, Darkin Scythe` était sa dernière refusée, et elle l'était sur ce
+`costModifier`. Le handler `empower` est **atteignable** et le test le dit désormais au présent.
+
+<a id="le-plafond-rendait-loffre-fausse"></a>
+### Le plafond rendait l'offre FAUSSE — écart au ⚖️ n°2, trouvé par la paire CPU
+
+Le ⚖️ n°2 (confirmé option A) écrivait « *le plafond est la Might la plus haute parmi les unités
+contrôlées* ». Implémenté tel quel, il a fait **lever 30 parties sur 30** :
+
+```
+Rule 444: seat 0 is a CPU seat and left a Pending Chain Item nothing can pay.
+```
+
+Le motif est celui que `RiftboundAdvanceSession` `#et-il-leve-encore` écrit depuis le ⚖️ n°2 de la
+task-42 : *une liste de paiement vide dit qu'aucune source ne peut plus payer, ce que l'offre de
+cibles refuse d'énumérer*. Le plafond répond à la 402.3 (« un jeu de choix légal existe ») et **pas**
+à « une offre doit être vraie » : la politique désigne ensuite la **première** candidate légale
+(`first_legal_target`), pas la plus forte.
+
+**Ce qui est écrit à la place** : l'offre chiffre la remise que **toute** candidate garantit — la
+Might la plus BASSE. Pour un SURCOÛT, le `[Deflect]` tient l'invariant en retirant la cible trop
+chère (`DeflectBudget` `#pourquoi`) ; pour une REMISE, la lecture la plus basse le tient **sans
+retirer aucune candidate**, une remise ne faisant que baisser un prix. Le moteur offre moins que la
+règle, le côté sûr (la stance de l'[ADR 0006](../adr/0006-hidden-n-est-plus-un-motif-d-exclusion.md)).
+Une fois l'item posé, c'est la cible **retenue** qui est lue : le prix payé est toujours le bon.
+
+<a id="cpu-106"></a>
+### Les deux paires CPU contre CPU, 30 parties, graines 1..30
+
+| Paire | avant | après | gels |
+|---|---|---|---|
+| `Lux Proving Grounds` / `Garen Proving Grounds` (référence) | 14-16, **17 040 pas**, 30/30 | 14-16, **17 040 pas**, 30/30 | 0 |
+| `Vi Champion Deck` / `Zed Champion Deck` | 22-8, **12 259 pas**, 30/30 | **23-7**, **12 640 pas**, 30/30 | 0 |
+
+**La référence est identique au pas près**, ce qui était attendu : aucune des deux listes ne porte
+une des sept cartes.
+
+**La seconde paire JOUE l'entrante**, et c'est ce que la règle du plan 15 demandait : `Vi Champion
+Deck` porte `Hextech Gauntlets`, activée **96 fois** sur les 30 parties (`session_decisions`,
+`action_id LIKE 'activate:%'`), pour **96 `attach` résolus**. L'effet `attach` n'apparaissait pas du
+tout dans la mesure d'avant. Les autres écarts suivent : +381 pas, +34 choix de cible, +79
+résolutions, et une victoire qui bascule.
+
+**Aucune des six autres cartes n'est dans une des 37 listes** (`grep -l` sur
+`Resources/Decks/*.txt`), donc elles ne sont mesurables qu'au banc — ce que fait
+`RiftboundActivationDiscountTest`, sur les cartes réelles du corpus et des plateaux montés à la main.
+
+## Journal des .agent
+
+`.agent/moteur.md#le-total-cost` gagne `#la-remise-imprimee-sur-une-activation` : ce que
+`totalForAbility()` lit désormais, la seconde forme lue sur la cible, et le nom des refus restants.
+Rien d'autre ne bouge — aucun schéma, aucune route, aucun genre d'attente.
+
+## Hors périmètre — tenu
+
+Les quatre familles de `static:cost_modifier:*` (chantier de la task-59), le coût optionnel
+composite, et tout JS/CSS.
