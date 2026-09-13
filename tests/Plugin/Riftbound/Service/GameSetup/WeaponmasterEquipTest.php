@@ -61,18 +61,18 @@ final class WeaponmasterEquipTest extends TestCase
     }
 
     /**
-     * **TRENTE-SEPT coûts sur quarante sont lisibles, et les TROIS autres sont NOMMÉS.**
+     * **TRENTE-HUIT coûts sur quarante sont lisibles, et les DEUX autres sont NOMMÉS.**
      *
      * C'est la mesure qui décide de ce que la 821 peut offrir : un coût illisible ne pose aucune
      * question (`WeaponmasterEquip` `#ce-qui-nest-pas-payable`), donc l'Equipment reste où il est
-     * (821.1.c.5). Les huit refus se répartissent en quatre familles, mesurées le 2026-09-04, et
+     * (821.1.c.5). Les refus se répartissent en familles, mesurées le 2026-09-04 puis remesurées
+     * le 2026-09-13, et
      * **aucune n'est un défaut de cette tranche** — ce sont des trous du moteur de coût, antérieurs
      * et déjà comptés par `riftbound:effects:coverage` :
      *
      * | Refus de `activationCost()` | Compte | Les cartes |
      * |---|---|---|
      * | coût NON STANDARD (357.2) | 1 | `Blade of the Ruined King` (tuer une unité amie) |
-     * | `activated:cost_modifier` (403.2) | 1 | `Hextech Gauntlets`, dont la remise est un `stat_ref` sur la cible de l'Equip |
      * | un coût en **XP** (730.2) | 1 | `Shepherd's Heirloom` — le coût est LU depuis la task-64, et reste illisible **pour la 821** : un `[Equip]` se paie sans activer la capacité (821.1.c.6), donc ce chemin n'a aucun site où dépenser de l'XP (`RiftboundEffectCompiler` `#le-cout-dun-equip`) |
      *
      * <a id="lironie-est-levee"></a>
@@ -94,8 +94,15 @@ final class WeaponmasterEquipTest extends TestCase
      * **`nonStandard` reste vide sur les 37 lisibles** : le seul coût non standard du corpus est
      * refusé plus tôt, à la lecture — un recyclage n'y voyage pas
      * ({@see \App\Plugin\Riftbound\Game\Play\ActivationCost} `#le-recyclage-nest-pas-ici`).
+     *
+     * <a id="la-106-a-rendu-les-gauntlets-lisibles"></a>
+     * **`Hextech Gauntlets` est entrée le 2026-09-13 (task-106)**, et c'était le troisième refus de
+     * la table : sa remise est un `stat_ref` sur la cible de l'Equip, donc elle se chiffre sur
+     * l'unité que la 821.1.c.2 **nomme** — celle qui porte le `[Weaponmaster]`. Le coût n'est plus
+     * illisible, et la remise voyage à côté de lui
+     * ({@see \App\Plugin\Riftbound\Service\GameSetup\RiftboundEffectCompiler} `#la-remise-dun-equip`).
      */
-    public function test_thirty_seven_equip_costs_are_readable_and_the_three_others_are_named(): void
+    public function test_thirty_eight_equip_costs_are_readable_and_the_two_others_are_named(): void
     {
         $this->skipWithoutCorpus();
 
@@ -122,7 +129,7 @@ final class WeaponmasterEquipTest extends TestCase
             }
         }
 
-        self::assertSame(37, $readable, '821.1.c.2 — les coûts que ce moteur sait lire');
+        self::assertSame(38, $readable, '821.1.c.2 — les coûts que ce moteur sait lire');
         self::assertSame(0, $nonStandard, '357.2 — aucun coût non standard ne survit à la lecture');
         self::assertSame(1, $recycling, '416.6 — `Last Rites`, lisible mais impayable par la 821');
     }
@@ -130,7 +137,8 @@ final class WeaponmasterEquipTest extends TestCase
     /**
      * **La remise de [A] retire UN Power, quel que soit son domaine** (⚖️ n°2, lecture B).
      *
-     * Mesuré sur les 37 coûts lisibles (32 avant la task-102) : **les 37** portent un Power et en
+     * Mesuré sur les 38 coûts lisibles (32 avant la task-102, 37 avant la task-106) : **les 38**
+     * portent un Power et en
      * perdent exactement 1. La 821.1.c.3 (« *can still be paid, but will not be reduced* ») n'a
      * donc toujours **aucun occupant** au corpus — aucun `[Equip]` lisible ne se paie en Energy
      * seule —, et sa branche est celle de la 356.6, qui borne à zéro ce qui n'a rien à retirer.
@@ -174,7 +182,7 @@ final class WeaponmasterEquipTest extends TestCase
             ++$untouched;
         }
 
-        self::assertSame(37, $reduced, '821.1.c — un Power de moins');
+        self::assertSame(38, $reduced, '821.1.c — un Power de moins');
         self::assertSame(0, $untouched, '821.1.c.3 — pas de composante Power, pas de remise');
     }
 

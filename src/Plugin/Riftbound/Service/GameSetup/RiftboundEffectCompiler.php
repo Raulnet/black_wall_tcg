@@ -40,12 +40,12 @@ use App\Plugin\Riftbound\Game\Layers\RestrictedPermission;
 use App\Plugin\Riftbound\Game\Layers\TriggeredKeyword;
 use App\Plugin\Riftbound\Game\Play\ActivationCost;
 use App\Plugin\Riftbound\Game\Play\ActivationCosts;
+use App\Plugin\Riftbound\Game\Play\ActivationDiscount;
 use App\Plugin\Riftbound\Game\Play\ActivationRecycle;
 use App\Plugin\Riftbound\Game\Play\ActivationRestriction;
 use App\Plugin\Riftbound\Game\Play\AdditionalCost;
 use App\Plugin\Riftbound\Game\Play\AmbushPermission;
 use App\Plugin\Riftbound\Game\Play\CardCost;
-use App\Plugin\Riftbound\Game\Play\CostModifier;
 use App\Plugin\Riftbound\Game\Play\MightBound;
 use App\Plugin\Riftbound\Game\Play\PlayLocation;
 use App\Plugin\Riftbound\Game\Play\PurposeClause;
@@ -3949,7 +3949,7 @@ final readonly class RiftboundEffectCompiler
      * est une **caractéristique de la cible** — refusée par son nom (`amount:stat_ref`) jusqu'à ce
      * que le moment de la 402.2 soit écrit.
      */
-    public function equipDiscountOf(string $cardId): ?CostModifier
+    public function equipDiscountOf(string $cardId): ?ActivationDiscount
     {
         $artifact = $this->ast->read($cardId);
         $abilities = is_array($artifact['abilities'] ?? null) ? $artifact['abilities'] : [];

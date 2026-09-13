@@ -6,6 +6,9 @@ namespace App\Tests\Plugin\Riftbound\Service\GameSetup;
 
 use App\Plugin\Riftbound\Game\Boardgame;
 use App\Plugin\Riftbound\Game\CardInstance;
+use App\Plugin\Riftbound\Game\Chain\ChainItem;
+use App\Plugin\Riftbound\Game\Chain\ChainItemKind;
+use App\Plugin\Riftbound\Game\Effect\DerivedStat;
 use App\Plugin\Riftbound\Game\Layers\TriggeredKeyword;
 use App\Plugin\Riftbound\Game\Play\CardCost;
 use App\Plugin\Riftbound\Game\Play\CostDirection;
@@ -13,7 +16,9 @@ use App\Plugin\Riftbound\Game\Play\CostResolver;
 use App\Plugin\Riftbound\Game\Play\TargetController;
 use App\Plugin\Riftbound\Game\ZoneId;
 use App\Plugin\Riftbound\Service\GameSetup\RiftboundActivation;
+use App\Plugin\Riftbound\Service\GameSetup\RiftboundActivationDiscount;
 use App\Plugin\Riftbound\Service\GameSetup\RiftboundEffectCompiler;
+use App\Plugin\Riftbound\Service\GameSetup\RiftboundTargetChoice;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 
 /**
@@ -36,7 +41,7 @@ use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
  * | un COMPTE × constante | `Grumpy Rockbear` (ven-050-166) | `[12] − runes`, plancher de la 356.6 compris |
  * | un compte sur un MOT-CLEF imprimé | `Bashful Bloom` (unl-189-219) | `[4] − 1` par unité amie à `[Temporary]` |
  * | une constante sous CONDITION | `Baccai Sandspinner` (ven-001-166) | `[2]` à 4 runes, `[5]` à 5 |
- * | une STAT de la cible | `Hextech Gauntlets` (unl-188-219) | **refusée**, `amount:stat_ref` |
+ * | une STAT de la CIBLE | `Hextech Gauntlets` (unl-188-219) | `[3][A] − la Might de l'unité choisie` (402.2 puis 403), et la remise GARANTIE tant qu'aucune ne l'est |
  *
  * <a id="rien-nest-fige"></a>
  * ## Le prix est RELU, donc il remonte
@@ -58,7 +63,11 @@ final class RiftboundActivationDiscountTest extends KernelTestCase
     /** « *[4], exhaust: play a 3 [M] Sprite token. [1] less for each friendly unit with [Temporary].* » */
     private const BLOOM = 'unl-189-219';
 
-    /** La seule carte du corpus dont la remise d'`[Equip]` lit une caractéristique de sa CIBLE. */
+    /**
+     * La seule carte du corpus dont la remise d'`[Equip]` lit une caractéristique de sa CIBLE :
+     * « *[Equip] [3][A]. This ability's Energy cost is reduced by the Might of the unit you
+     * choose.* » (818.1.b.1, 821.1.c.2).
+     */
     private const GAUNTLETS = 'unl-188-219';
 
     /** `Sprite` (ogn-274-298) — une unité du corpus qui IMPRIME `[Temporary]` (826). */
@@ -66,6 +75,9 @@ final class RiftboundActivationDiscountTest extends KernelTestCase
 
     /** `Body Rune` (ogn-126-298) — une rune ordinaire, channelée à la Base (430.1). */
     private const RUNE = 'ogn-126-298';
+
+    /** `Cithria of Cloudfield` (ogn-139-298) — une unité à **1** de Might imprimée. */
+    private const ONE_MIGHT = 'ogn-139-298';
 
     // -----------------------------------------------------------------------------------------
     // Un COMPTE × constante (356.4.b)
@@ -174,38 +186,169 @@ final class RiftboundActivationDiscountTest extends KernelTestCase
         $discount = $this->activationOf(self::BLOOM)->discount;
 
         self::assertNotNull($discount);
-        self::assertSame(CostDirection::Decrease, $discount->direction);
-        self::assertSame(1, $discount->energy);
-        self::assertSame(0, $discount->power);
-        self::assertNotNull($discount->countedBy);
-        self::assertSame(['unit'], $discount->countedBy->cardTypeIds);
-        self::assertSame(TargetController::Friendly, $discount->countedBy->controller);
-        self::assertSame(TriggeredKeyword::Temporary, $discount->countedBy->keyword);
-        self::assertNull($discount->appliesTo, 'rule 356.4.a : la remise vise le coût de SA capacité');
+        $modifier = $discount->modifier;
+        self::assertNotNull($modifier, 'rule 356.4.b : un montant imprimé se chiffre du seul plateau');
+        self::assertSame(CostDirection::Decrease, $modifier->direction);
+        self::assertSame(1, $modifier->energy);
+        self::assertSame(0, $modifier->power);
+        self::assertNotNull($modifier->countedBy);
+        self::assertSame(['unit'], $modifier->countedBy->cardTypeIds);
+        self::assertSame(TargetController::Friendly, $modifier->countedBy->controller);
+        self::assertSame(TriggeredKeyword::Temporary, $modifier->countedBy->keyword);
+        self::assertNull($modifier->appliesTo, 'rule 356.4.a : la remise vise le coût de SA capacité');
+    }
+
+    // -----------------------------------------------------------------------------------------
+    // Une STAT de la CIBLE (402.2 puis 403) — `Hextech Gauntlets`
+    // -----------------------------------------------------------------------------------------
+
+    /**
+     * **359.3.f.4 / 355.15** — la remise ne porte aucun nombre : elle porte le RANG de la question
+     * qui désignera l'objet, et pour un `attach` c'est `attachTo` qui la pose (818.1.b.1).
+     */
+    public function test_a_discount_read_on_the_target_carries_the_rank_of_its_question(): void
+    {
+        $discount = $this->activationOf(self::GAUNTLETS)->discount;
+
+        self::assertNotNull($discount);
+        self::assertNull($discount->modifier, 'rule 402.2 : le montant n’existe pas avant le choix');
+        self::assertSame(DerivedStat::Might, $discount->stat);
+        self::assertSame(0, $discount->boundToStep, 'rule 355.15 : le rang de l’unique instruction de l’Equip');
+    }
+
+    /** **403 / 710** — sur une unité à 3 de Might, `[3][A]` tombe à `[0][A]` : le Power ne bouge pas. */
+    public function test_the_target_stat_discount_reduces_only_the_energy(): void
+    {
+        $board = $this->boardWith(self::GAUNTLETS);
+        $board->player(0)->base->add(new CardInstance('p0:sprite:0', self::SPRITE, 0, 0, ZoneId::Base));
+
+        $total = $this->totalOf($board, self::GAUNTLETS);
+
+        self::assertSame(0, $total->energy);
+        self::assertSame(1, $total->anyPower, 'rule 356.4.b : la remise nomme l’Energy, et elle seule');
+    }
+
+    /** La même capacité sur une unité à 1 de Might : `[3][A]` ne tombe qu'à `[2][A]`. */
+    public function test_the_target_stat_discount_follows_the_might_it_reads(): void
+    {
+        $board = $this->boardWith(self::GAUNTLETS);
+        $board->player(0)->base->add(new CardInstance('p0:weak:0', self::ONE_MIGHT, 0, 0, ZoneId::Base));
+
+        self::assertSame(2, $this->totalOf($board, self::GAUNTLETS)->energy);
     }
 
     /**
-     * **`amount:stat_ref`** — la remise de `Hextech Gauntlets` se lit sur la cible que l'étape 2
-     * désigne (402.2), et rien de ce moteur ne sait encore chiffrer un montant à ce moment-là :
-     * la capacité est refusée par son nom plutôt qu'offerte au prix imprimé.
+     * **402.3 / 358.2 (`#le-plafond`)** — l'offre chiffre AVANT le choix, donc elle publie la remise
+     * que **toute** candidate donnerait : deux candidates, c'est la Might la plus BASSE qui décide.
+     *
+     * Le cadrage annonçait le plafond, et 30 parties `Vi / Zed` l'ont refusé — la politique désigne
+     * la première candidate légale et non la plus forte, donc un prix annoncé au plafond laissait un
+     * item Pending que rien ne pouvait payer. Ce test est la mesure devenue garde.
      */
-    public function test_a_discount_read_on_the_target_is_refused_by_name(): void
+    public function test_before_the_choice_the_discount_is_the_one_every_candidate_guarantees(): void
     {
-        self::assertSame(
-            [],
-            $this->compiler()->activations(self::GAUNTLETS, 'p0:gauntlets:0'),
-            'rule 356.4 : un montant que le moteur ne sait pas chiffrer ne s’offre pas au prix imprimé',
+        $board = $this->boardWith(self::GAUNTLETS);
+        $board->player(0)->base->add(new CardInstance('p0:weak:0', self::ONE_MIGHT, 0, 0, ZoneId::Base));
+        $board->player(0)->base->add(new CardInstance('p0:sprite:0', self::SPRITE, 0, 0, ZoneId::Base));
+
+        self::assertSame(2, $this->totalOf($board, self::GAUNTLETS)->energy);
+    }
+
+    /**
+     * **740.1.a / 818.1.c.2** — « *a unit you control* » : une unité ENNEMIE n'est pas une candidate,
+     * donc elle ne remise rien et le prix imprimé reste entier.
+     */
+    public function test_an_enemy_unit_is_not_a_candidate_of_the_equip(): void
+    {
+        $board = $this->boardWith(self::GAUNTLETS);
+        $board->player(1)->base->add(new CardInstance('p1:sprite:0', self::SPRITE, 1, 1, ZoneId::Base));
+
+        self::assertSame(3, $this->totalOf($board, self::GAUNTLETS)->energy);
+    }
+
+    /**
+     * **`#aucune-candidate`** — aucune unité amie : la 402.3 écarte déjà la capacité de l'offre, et
+     * ce chemin rend le prix imprimé plutôt qu'une remise chiffrée sur personne.
+     */
+    public function test_without_any_unit_the_printed_cost_is_returned(): void
+    {
+        $board = $this->boardWith(self::GAUNTLETS);
+
+        self::assertSame(3, $this->totalOf($board, self::GAUNTLETS)->energy);
+    }
+
+    /**
+     * **355.15 — une fois l'item posé, c'est le CHOIX qui décide et plus le plafond.**
+     *
+     * Le plateau porte deux candidates, la plus forte à 3 de Might ; la cible figée est la plus
+     * faible, donc le prix est celui-là — `[3] − 1` et non `[3] − 3`. C'est l'écart que
+     * `#le-plafond` nomme, et le seul endroit où il soit observable.
+     */
+    public function test_once_the_target_is_locked_in_the_discount_follows_it(): void
+    {
+        $board = $this->boardWith(self::GAUNTLETS);
+        $board->player(0)->base->add(new CardInstance('p0:weak:0', self::ONE_MIGHT, 0, 0, ZoneId::Base));
+        $board->player(0)->base->add(new CardInstance('p0:sprite:0', self::SPRITE, 0, 0, ZoneId::Base));
+
+        $activation = $this->activationOf(self::GAUNTLETS);
+        $item = new ChainItem('p0:src:0', 0, ChainItemKind::Ability, sourceAbilityIndex: $activation->abilityIndex);
+        $item->choose(RiftboundTargetChoice::choiceKey(0), 'p0:weak:0');
+
+        $source = $board->findCard('p0:src:0');
+        self::assertNotNull($source);
+
+        $modifier = $this->discounts()->resolve($board, 0, $source, $activation, $item);
+
+        self::assertNotNull($modifier);
+        self::assertSame(1, $modifier->energy, 'rule 355.15 : le choix est figé, donc c’est lui qu’on lit');
+    }
+
+    /**
+     * **359.3.e.2** — une cible morte entre le choix et le paiement ne remise rien : le prix imprimé
+     * revient entier plutôt qu'une remise chiffrée sur un disparu.
+     */
+    public function test_a_target_that_left_the_board_discounts_nothing(): void
+    {
+        $board = $this->boardWith(self::GAUNTLETS);
+
+        $activation = $this->activationOf(self::GAUNTLETS);
+        $item = new ChainItem('p0:src:0', 0, ChainItemKind::Ability, sourceAbilityIndex: $activation->abilityIndex);
+        $item->choose(RiftboundTargetChoice::choiceKey(0), 'p0:gone:0');
+
+        $source = $board->findCard('p0:src:0');
+        self::assertNotNull($source);
+
+        self::assertNull($this->discounts()->resolve($board, 0, $source, $activation, $item));
+    }
+
+    /**
+     * **821.1.c.2** — « *choosing the unit with the Weaponmaster ability* » : la règle a désigné, donc
+     * le plafond ne s'applique pas et c'est la Might de CETTE unité qui remise. Un Weaponmaster à
+     * 1 de Might paie donc `[2]` là où le plafond du plateau dirait `[0]`.
+     */
+    public function test_a_weaponmaster_reads_the_might_of_the_unit_the_rule_names(): void
+    {
+        $board = $this->boardWith(self::GAUNTLETS);
+        $board->player(0)->base->add(new CardInstance('p0:weak:0', self::ONE_MIGHT, 0, 0, ZoneId::Base));
+        $board->player(0)->base->add(new CardInstance('p0:sprite:0', self::SPRITE, 0, 0, ZoneId::Base));
+
+        $named = $this->discounts()->onNamedUnit(
+            $board,
+            $this->compiler()->equipDiscountOf(self::GAUNTLETS),
+            'p0:weak:0',
         );
+
+        self::assertNotNull($named);
+        self::assertSame(1, $named->energy, 'rule 821.1.c.2 : la règle nomme l’unité, le plateau ne la choisit pas');
     }
 
-    /**
-     * **821.1.c.2 — mesuré, zéro occupant** : aucun `[Equip]` du corpus ne porte une remise que ce
-     * moteur sache chiffrer, donc `WeaponmasterEquip` paie exactement ce qu'il payait. Le publier
-     * est ce qui distingue « la branche est écrite et vide » de « la branche n'existe pas ».
-     */
-    public function test_no_equip_of_the_corpus_carries_a_readable_discount(): void
+    /** **821.1.c.6** — et le coût d'`[Equip]` lui-même est lisible, donc la 821 peut le payer. */
+    public function test_the_equip_cost_of_the_gauntlets_is_readable(): void
     {
-        self::assertNull($this->compiler()->equipDiscountOf(self::GAUNTLETS));
+        $costs = $this->compiler()->equipCostOf(self::GAUNTLETS);
+
+        self::assertNotNull($costs, 'rule 821.1.c.2 : une remise lisible ne rend pas le coût illisible');
+        self::assertSame(3, $costs->resources->energy);
     }
 
     // -----------------------------------------------------------------------------------------
@@ -224,7 +367,7 @@ final class RiftboundActivationDiscountTest extends KernelTestCase
             0,
             $activation->costs,
             $source,
-            printedDiscount: $activation->discount,
+            printedDiscount: $this->discounts()->resolve($board, 0, $source, $activation),
         );
     }
 
@@ -248,6 +391,16 @@ final class RiftboundActivationDiscountTest extends KernelTestCase
         \assert($compiler instanceof RiftboundEffectCompiler);
 
         return $compiler;
+    }
+
+    private function discounts(): RiftboundActivationDiscount
+    {
+        self::bootKernel();
+
+        $discounts = self::getContainer()->get(RiftboundActivationDiscount::class);
+        \assert($discounts instanceof RiftboundActivationDiscount);
+
+        return $discounts;
     }
 
     private function costs(): CostResolver

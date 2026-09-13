@@ -8,10 +8,10 @@ use App\Plugin\Riftbound\Game\CardInstance;
 use App\Plugin\Riftbound\Game\Effect\CompiledEffect;
 use App\Plugin\Riftbound\Game\Play\ActivationCost;
 use App\Plugin\Riftbound\Game\Play\ActivationCosts;
+use App\Plugin\Riftbound\Game\Play\ActivationDiscount;
 use App\Plugin\Riftbound\Game\Play\ActivationPermission;
 use App\Plugin\Riftbound\Game\Play\ActivationRestriction;
 use App\Plugin\Riftbound\Game\Play\CardCost;
-use App\Plugin\Riftbound\Game\Play\CostModifier;
 use App\Plugin\Riftbound\Game\Play\PaymentOption;
 
 /**
@@ -67,7 +67,7 @@ final readonly class RiftboundActivation
      * @param ActivationRestriction|null $restriction 377.2.b — la condition d'usage que cette
      *                                                capacité porte, `null` quand elle n'en a
      *                                                aucune (`#la-restriction-est-un-fait-de-carte`)
-     * @param CostModifier|null $discount 356.4.a — la remise que la capacité écrit sur SON PROPRE
+     * @param ActivationDiscount|null $discount 356.4.a — la remise que la capacité écrit sur SON PROPRE
      *                                    coût (`#la-remise-est-un-fait-de-carte`), `null` quand
      *                                    elle n'en écrit aucune
      */
@@ -81,7 +81,7 @@ final readonly class RiftboundActivation
         public bool $isAction = false,
         public array $options = [],
         public ?ActivationRestriction $restriction = null,
-        public ?CostModifier $discount = null,
+        public ?ActivationDiscount $discount = null,
     ) {
     }
 

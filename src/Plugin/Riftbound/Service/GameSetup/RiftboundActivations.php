@@ -6,6 +6,7 @@ namespace App\Plugin\Riftbound\Service\GameSetup;
 
 use App\Plugin\Riftbound\Game\Boardgame;
 use App\Plugin\Riftbound\Game\CardInstance;
+use App\Plugin\Riftbound\Game\Chain\ChainItem;
 use App\Plugin\Riftbound\Game\Layers\PrintedCharacteristics;
 use App\Plugin\Riftbound\Game\Play\ActivationCost;
 use App\Plugin\Riftbound\Game\Play\ActivationPermission;
@@ -119,6 +120,9 @@ final readonly class RiftboundActivations
         // Le MÊME site que `PlayCard::complete()` et que l'attente `pay` interrogent : une remise
         // vue par l'offre et pas par le paiement offrirait un geste que le paiement refuserait.
         private CostResolver $costs,
+        // 356.4.a / 402.2 — ce que la remise VAUT sur ce plateau, chiffré avant d'entrer dans le
+        // Total Cost ({@see RiftboundActivationDiscount} `#le-patron-du-deflect-a-lenvers`).
+        private RiftboundActivationDiscount $discounts,
     ) {
     }
 
@@ -139,6 +143,7 @@ final readonly class RiftboundActivations
         int $seatIndex,
         CardInstance $source,
         RiftboundActivation $activation,
+        ?ChainItem $item = null,
     ): RiftboundActivation {
         if ($activation->discount === null) {
             return $activation;
@@ -149,7 +154,7 @@ final readonly class RiftboundActivations
             $seatIndex,
             $activation->costs,
             $source,
-            printedDiscount: $activation->discount,
+            printedDiscount: $this->discounts->resolve($board, $seatIndex, $source, $activation, $item),
         ));
     }
 
@@ -338,7 +343,7 @@ final readonly class RiftboundActivations
 
             // 356.4.a — relu sur le plateau COURANT, donc une rune dépensée depuis la déclaration
             // fait remonter le reste dû (358.2, `#le-cout-resolu`).
-            $activation = $this->resolved($board, $seatIndex, $source, $activation);
+            $activation = $this->resolved($board, $seatIndex, $source, $activation, $item);
 
             $payable = Payable::activating($this->typesOf($source), $board->showdown() !== null);
 

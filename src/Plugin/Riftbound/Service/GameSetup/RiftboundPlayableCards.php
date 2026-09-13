@@ -140,6 +140,11 @@ final readonly class RiftboundPlayableCards
         // et lues par le MÊME service que `PlayCard::assertLocation()` interroge
         // ({@see PlayPermissions} `#un-seul-lecteur`).
         private PlayPermissions $playPermissions,
+        // 356.4.a / 402.2 — ce qu'une remise d'ACTIVATION vaut sur ce plateau, pour que le
+        // reste-à-payer servi soit celui que le paiement repaiera ({@see RiftboundActivationDiscount}).
+        // La DIXIÈME dépendance, et c'est la borne de `.agent/conventions.md` : la prochaine
+        // demandera de scinder cette classe plutôt que de l'étendre.
+        private RiftboundActivationDiscount $discounts,
     ) {
     }
 
@@ -935,7 +940,7 @@ final readonly class RiftboundPlayableCards
                         $seatIndex,
                         $activation->costs,
                         $source,
-                        printedDiscount: $activation->discount,
+                        printedDiscount: $this->discounts->resolve($board, $seatIndex, $source, $activation, $item),
                     );
             }
 

@@ -766,7 +766,10 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         // friendly unit* ». Un montant COMPTÉ, résolu par le MÊME énumérateur que les objets d'un
         // `each` ; elle ne cible rien, donc elle entre des deux côtés.
         'unl-157-219',
-        'unl-158-219', 'unl-161-219', 'unl-162-219', 'unl-220-219',
+        // 356.4.a / 402.2 (task-106) — `Hextech Gauntlets` : sa remise d'`[Equip]` se lit sur la
+        // Might de l'unité désignée, donc son coût a cessé d'être illisible. Elle entre des DEUX
+        // côtés — un `[Equip]` désigne une unité AMIE, et le balayage à plateau vide en a une.
+        'unl-158-219', 'unl-161-219', 'unl-162-219', 'unl-188-219', 'unl-220-219',
         'unl-222-219', 'unl-223-219', 'unl-224-219', 'unl-225-219',
         'ven-001-166', 'ven-002-166',
         'ven-011-166', 'ven-014-166', 'ven-016-166',
@@ -959,8 +962,11 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         'unl-136-219', 'unl-153-219',
         // **359.3.f.4 (task-101)** — `Scrutinizing Sergeant`, des deux côtés (`#deux-listes`).
         'unl-157-219',
+        // 356.4.a / 402.2 (task-106) — `Hextech Gauntlets` : sa remise d'`[Equip]` se lit sur la
+        // Might de l'unité désignée, donc son coût a cessé d'être illisible. Elle entre des DEUX
+        // côtés — un `[Equip]` désigne une unité AMIE, et le balayage à plateau vide en a une.
         'unl-158-219',
-        'unl-161-219', 'unl-162-219', 'unl-220-219', 'unl-222-219', 'unl-223-219', 'unl-224-219', 'unl-225-219',
+        'unl-161-219', 'unl-162-219', 'unl-188-219', 'unl-220-219', 'unl-222-219', 'unl-223-219', 'unl-224-219', 'unl-225-219',
         'ven-001-166', 'ven-002-166',
         'ven-011-166', 'ven-014-166', 'ven-016-166', 'ven-019-166', 'ven-019a-166', 'ven-026-166', 'ven-027-166',
         // 757 (task-100) — `Twilight Shroud` protège une unité AMIE : elle n'a pas de cible légale

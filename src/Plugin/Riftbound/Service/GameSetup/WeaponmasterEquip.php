@@ -73,6 +73,10 @@ final readonly class WeaponmasterEquip
     public function __construct(
         private RiftboundEffectCompiler $effects,
         private CostResolver $costs,
+        // 821.1.c.2 — « *as though that Equip ability was being activated choosing the unit with
+        // the Weaponmaster ability* » : la remise se chiffre sur CETTE unité, nommée par la règle
+        // ({@see RiftboundActivationDiscount}`::onNamedUnit()`).
+        private RiftboundActivationDiscount $discounts,
     ) {
     }
 
@@ -140,7 +144,11 @@ final readonly class WeaponmasterEquip
             // refusée par son nom —, et elle est passée quand même : un `[Equip]` remisé qui se
             // paierait au tarif plein ici et au tarif remisé par `activate:` serait exactement les
             // deux prix que le site unique existe pour empêcher.
-            printedDiscount: $this->effects->equipDiscountOf($equipment->cardId),
+            printedDiscount: $this->discounts->onNamedUnit(
+                $board,
+                $this->effects->equipDiscountOf($equipment->cardId),
+                $item->sourceInstanceId(),
+            ),
         );
     }
 }

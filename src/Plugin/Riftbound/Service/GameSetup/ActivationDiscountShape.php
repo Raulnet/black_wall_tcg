@@ -5,7 +5,9 @@ declare(strict_types=1);
 namespace App\Plugin\Riftbound\Service\GameSetup;
 
 use App\Plugin\Riftbound\Game\Effect\Condition\BoardPredicate;
+use App\Plugin\Riftbound\Game\Effect\DerivedStat;
 use App\Plugin\Riftbound\Game\Layers\PrintedCharacteristics;
+use App\Plugin\Riftbound\Game\Play\ActivationDiscount;
 use App\Plugin\Riftbound\Game\Play\CostDirection;
 use App\Plugin\Riftbound\Game\Play\CostModifier;
 use App\Plugin\Riftbound\Game\Play\TargetRequirement;
@@ -55,14 +57,19 @@ use App\Plugin\Riftbound\Game\Play\TargetRequirement;
  * c'est une asymétrie **mesurée** et non un oubli : aucune passive du corpus ne compte un mot-clef,
  * et les deux cartes qui en comptent un sont toutes deux des capacités.
  *
- * <a id="le-montant-est-constant"></a>
- * ## Le montant est une CONSTANTE par occurrence, et un `stat_ref` est refusé par son nom
+ * <a id="deux-formes-un-lecteur"></a>
+ * ## DEUX formes de montant, et ce qui les sépare est l'ÉTAPE où le nombre existe
  *
- * Les six remises du corpus que ce lecteur ouvre écrivent toutes un montant imprimé — `[1]` par
- * occurrence, ou `[3]` sous condition. `Hextech Gauntlets` (unl-188-219) est la seule à lire une
- * **caractéristique** (« *reduced by the Might of the unit you choose* »), et son montant ne se
- * connaît qu'une fois la cible désignée à l'étape 2 (402.2) : elle garde donc son refus
- * `amount:stat_ref` tant que ce moment n'est pas écrit.
+ * Six remises du corpus écrivent un montant imprimé — `[1]` par occurrence, ou `[3]` sous
+ * condition — et se chiffrent du seul plateau. `Hextech Gauntlets` (unl-188-219) lit une
+ * **caractéristique de la cible** (« *reduced by the Might of the unit you choose* »), donc son
+ * montant ne se connaît qu'une fois la désignation faite (402.2, puis 403) : les deux voyagent
+ * dans un {@see ActivationDiscount}, dont la seconde forme ne porte que la RECETTE.
+ *
+ * **Le `bindingId` dit un RANG de pas, jamais un objet** : la table de la 355.15 est clefée par le
+ * rang de l'instruction qui désigne, et pour un `attach` c'est `attachTo` qui porte la cible
+ * ({@see \App\Plugin\Riftbound\Game\Effect\ExecutableEffect} `#deux-selecteurs`). Un binding
+ * que la capacité ne déclare nulle part est refusé par son nom plutôt que supposé valoir 0.
  */
 final class ActivationDiscountShape
 {
@@ -79,7 +86,7 @@ final class ActivationDiscountShape
      *
      * @throws EffectNotCompilable
      */
-    public static function discountIn(array $ability, PrintedCharacteristics $printed): ?CostModifier
+    public static function discountIn(array $ability, PrintedCharacteristics $printed): ?ActivationDiscount
     {
         $modifiers = $ability['costModifiers'] ?? null;
 
@@ -96,15 +103,16 @@ final class ActivationDiscountShape
 
         $step = $modifiers[array_key_first($modifiers)];
 
-        return self::modifierOf(is_array($step) ? $step : [], $printed);
+        return self::modifierOf(is_array($step) ? $step : [], $ability, $printed);
     }
 
     /**
      * @param array<string, mixed> $step
+     * @param array<string, mixed> $ability
      *
      * @throws EffectNotCompilable
      */
-    private static function modifierOf(array $step, PrintedCharacteristics $printed): CostModifier
+    private static function modifierOf(array $step, array $ability, PrintedCharacteristics $printed): ActivationDiscount
     {
         if (($step['kind'] ?? null) !== 'cost_modifier') {
             $kind = $step['kind'] ?? null;
@@ -139,9 +147,17 @@ final class ActivationDiscountShape
             throw self::refuse('direction:' . $written);
         }
 
+        $stat = self::statOf($step['reductionPerMatch'] ?? null, $ability);
+
+        if ($stat !== null) {
+            // 359.3.f.4 — le montant est une RECETTE : rien d'autre du nœud ne s'applique, et les
+            // trois champs qui pourraient le modifier sont refusés juste au-dessus.
+            return $stat;
+        }
+
         [$energy, $power, $domain] = self::amountOf($step['reductionPerMatch'] ?? null);
 
-        return new CostModifier(
+        return ActivationDiscount::ofModifier(new CostModifier(
             $direction,
             $energy,
             $power,
@@ -153,7 +169,94 @@ final class ActivationDiscountShape
             null,
             self::countedBy($step['countedBy'] ?? null),
             self::conditionOf($step['condition'] ?? null, $printed),
-        );
+        ));
+    }
+
+    /**
+     * **359.3.f.4 / 710 — « *reduced by the Might of the unit you choose* »**, ou `null` quand le
+     * montant n'est pas une caractéristique.
+     *
+     * Ce qui est lu est le **rang du pas** qui désigne l'objet (355.15) : le nœud nomme un
+     * `bindingId`, et le rang est celui de la capacité qui le déclare — ici l'unique instruction de
+     * l'`[Equip]` (818.1.b.1, « *that choice is a Target* »). Le chercher plutôt que de le supposer
+     * `0` est ce qui empêche une remise de lire la Might d'un objet qu'aucun pas ne désigne.
+     *
+     * @param array<string, mixed> $ability
+     *
+     * @throws EffectNotCompilable
+     */
+    private static function statOf(mixed $amount, array $ability): ?ActivationDiscount
+    {
+        if (!is_array($amount) || ($amount['kind'] ?? null) !== 'stat_ref') {
+            return null;
+        }
+
+        $written = is_string($amount['stat'] ?? null) ? $amount['stat'] : 'malformed';
+        $stat = DerivedStat::tryFrom($written);
+
+        if ($stat === null) {
+            // `energy_cost` est le seul voisin du vocabulaire, et il nomme une carte DÉFAUSSÉE que
+            // la table de la 355.15 ne porte pas ({@see DerivedStat} `#une-seule-valeur`).
+            throw self::refuse('amount:stat_ref:' . $written);
+        }
+
+        $of = is_array($amount['of'] ?? null) ? $amount['of'] : [];
+        $reference = is_array($of['reference'] ?? null) ? $of['reference'] : [];
+        $binding = ($reference['role'] ?? null) === 'target_binding'
+            && is_string($reference['targetBindingId'] ?? null)
+            ? $reference['targetBindingId']
+            : null;
+
+        if ($binding === null) {
+            // 359.3.f.1 — « *my Might* » lirait la SOURCE, que la 356.4 ne fait pas payer : aucun
+            // occupant au corpus, refusé par le nom du rôle plutôt que rabattu sur la source.
+            $role = is_string($reference['role'] ?? null) ? $reference['role'] : 'none';
+
+            throw self::refuse('amount:stat_ref:' . $written . ':' . $role);
+        }
+
+        $rank = self::rankOf($binding, $ability);
+
+        if ($rank === null) {
+            throw self::refuse('amount:stat_ref:binding:unbound');
+        }
+
+        return ActivationDiscount::ofChosenStat($stat, $rank);
+    }
+
+    /**
+     * **355.15 — le rang du pas qui DÉSIGNE l'objet que ce binding nomme**, ou `null`.
+     *
+     * L'effet d'une capacité activée est aplati en pas par le compilateur, et le rang cherché ici
+     * est celui de l'instruction dont un champ de cible porte ce `bindingId` — `target` partout,
+     * `attachTo` pour un `attach` ({@see \App\Plugin\Riftbound\Game\Effect\ExecutableEffect}
+     * `#deux-selecteurs`). **Zéro occupant hors d'un effet à un seul pas** : le corpus n'écrit cette
+     * forme que sur l'`[Equip]` d'`Hextech Gauntlets`, donc la boucle ne visite qu'un nœud.
+     *
+     * @param array<string, mixed> $ability
+     */
+    private static function rankOf(string $binding, array $ability): ?int
+    {
+        $effect = $ability['effect'] ?? null;
+        $steps = is_array($effect) && ($effect['kind'] ?? null) === 'sequence' && is_array($effect['steps'] ?? null)
+            ? array_values($effect['steps'])
+            : [$effect];
+
+        foreach ($steps as $rank => $step) {
+            if (!is_array($step)) {
+                continue;
+            }
+
+            foreach (['target', 'attachTo'] as $field) {
+                $selector = $step[$field] ?? null;
+
+                if (is_array($selector) && ($selector['bindingId'] ?? null) === $binding) {
+                    return $rank;
+                }
+            }
+        }
+
+        return null;
     }
 
     /**
