@@ -2,8 +2,9 @@
 
 **Cadrée le 2026-09-13 (l'écart publié par la task-105, « ok » de Raulnet le jour même) —
 micro-task, affectée à OPUS** (`opus-moteur`, effort medium, en worktree, un seul agent, une
-commande à la fois ; **en file au merge de la 109, avant la 106**). **Deux ⚖️, recommandations =
-options A, À CONFIRMER par Raulnet avant le lancement.** Zéro `Game/`, zéro `Ast/Index/` (l'index
+commande à la fois ; **en file au merge de la 109, avant la 106**). **Les deux ⚖️ sont CONFIRMÉS par
+Raulnet le 2026-09-13 (options A, les recommandations — « on peut reprendre sur Riftbound »,
+Cyberpunk mis en pause).** Zéro `Game/`, zéro `Ast/Index/` (l'index
 ne bouge pas d'un champ), zéro JS/CSS, aucun schéma : c'est un motif de plus dans
 `ChainCandidate::unplannableReason()`, lu sur des mesures que la candidate porte **déjà**, et ce
 qu'il déplace est un fichier suivi (`Resources/Decks/ornn_fire_below_the_mountain.playbook.json`)
