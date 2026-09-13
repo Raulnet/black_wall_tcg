@@ -783,6 +783,42 @@ enum ExecutableEffect: string implements CompiledInstruction
     }
 
     /**
+     * <a id="par-le-proprietaire"></a>
+     * **411.1 / 127.1 — l'effet peut-il être accompli par le PROPRIÉTAIRE d'un objet désigné ?**
+     *
+     * La seconde façon dont le corpus nomme un responsable qui n'est pas le contrôleur, et elle ne
+     * ressemble pas à la première : `#par-un-autre-siege` lit un joueur que la 355.9.a a fait
+     * DÉSIGNER, celle-ci lit le propriétaire d'un OBJET qu'un pas antérieur a visé — « *Return a
+     * friendly unit to its owner's hand. **Its owner** channels 1 rune exhausted* » (`Retreat`).
+     *
+     * **La liste est MESURÉE et non ouverte** : un seul effet, le `channel` (430), parce que c'est
+     * la seule carte du corpus qui l'écrive. Un second s'ajoutera avec la carte qui le demande,
+     * jamais avant — chaque handler doit avoir été relu pour savoir si son « qui » est bien un
+     * paramètre et non le contrôleur en dur.
+     */
+    public function performedByOwnerOfTarget(): bool
+    {
+        return $this === self::Channel;
+    }
+
+    /**
+     * <a id="par-chaque-siege"></a>
+     * **411.1 / 303.2.a — l'effet peut-il être accompli par CHAQUE joueur ?**
+     *
+     * La troisième façon, et la seule dont le rôle soit FIXE : « *When you hold here, **each
+     * player** channels 1 rune exhausted* » (`The Papertree`) ne désigne personne, donc rien ne
+     * voyage — le pas est exécuté une fois par siège, dans l'ordre du tour.
+     *
+     * **Même liste mesurée que ci-dessus**, et pour la même raison : `ogn-201-298` et
+     * `ven-111-166` écrivent « *each player discards their hand* », et la 422 appliquée à
+     * plusieurs sièges reste un chantier à part (`RiftboundEffectCompiler` `#defausse-nue`).
+     */
+    public function performedByEachSeat(): bool
+    {
+        return $this === self::Channel;
+    }
+
+    /**
      * **Le champ du nœud `action` où se lit la cible de la 355.8.**
      *
      * `target` pour les six effets qui n'en ont qu'un, `attachTo` pour l'`attach` (`#deux-selecteurs`).

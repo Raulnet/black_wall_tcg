@@ -408,6 +408,12 @@ final readonly class RiftboundEffectCompiler
      */
     private const RUNE_TYPE = 'rune';
 
+    /** 411.1 — « *its owner* » : le rôle qui nomme le PROPRIÉTAIRE d'un objet visé plus haut. */
+    private const OWNER_OF_BINDING_ROLE = 'owner_of_binding';
+
+    /** 411.1 / 303.2.a — « *each player* » : le seul rôle FIXE que le corpus écrive sur une action. */
+    private const EACH_PLAYER_ROLE = 'each_player';
+
     /** 383 — le seul opérateur de comparaison que les filtres du corpus emploient (`#filtre`). */
     private const SUPPORTED_OPERATOR = 'greater_than_or_equal';
 
@@ -6975,6 +6981,13 @@ final readonly class RiftboundEffectCompiler
         $entersExhausted = $effect === ExecutableEffect::Channel
             && $this->assertChanneledEntryState($node, $effectId);
 
+        // 411.1 — QUI channelle, quand ce n'est pas le contrôleur : le PROPRIÉTAIRE d'un objet
+        // qu'un pas antérieur a visé, ou CHAQUE joueur (`#qui-channelle`). Le champ `source` est
+        // consommé pour ce seul effet, et tout autre rôle est refusé par son nom.
+        $channelPerformer = $effect === ExecutableEffect::Channel
+            ? $this->channelPerformer($node, $bindings, $steps, $effectId, $effect)
+            : [null, false];
+
         // 194.1.c — `source` est CONSOMMÉ pour ce seul effet, la même discipline que `attachTo`,
         // `resource` ou `toZone` : un effet qui ne fait gagner aucun point ne le porte pas, et le
         // contrôle de représentabilité continue de le refuser pour tous les autres
@@ -7060,6 +7073,12 @@ final readonly class RiftboundEffectCompiler
                 continue;
             }
 
+            // 411.1 — `channelPerformer()` vient de lire le même champ pour les deux rôles que le
+            // corpus écrit sur un `channel` (`#qui-channelle`).
+            if ($field === 'source' && $effect === ExecutableEffect::Channel) {
+                continue;
+            }
+
             // 124.1 / 449 — voir `#zone-de-destination` : `assertZoneShape()` vient de les lire, et
             // `fromZone` y est vérifié NUL plutôt qu'ignoré.
             if (($field === 'toZone' || $field === 'fromZone') && $movesZone) {
@@ -7124,6 +7143,10 @@ final readonly class RiftboundEffectCompiler
             // 430.2 — « *Channel 1 rune **exhausted*** », `false` partout ailleurs : la 430.2.a
             // fait de « prêt » le défaut ({@see EffectStep} `#letat-dentree-dune-rune`).
             entersExhausted: $entersExhausted,
+            // 411.1 — les deux autres façons de nommer le responsable d'une Game Action, `null` et
+            // `false` partout ailleurs ({@see EffectStep} `#le-proprietaire-accomplit`).
+            ownerOfStep: $channelPerformer[0],
+            byEachSeat: $channelPerformer[1],
         );
     }
 
@@ -7994,6 +8017,81 @@ final readonly class RiftboundEffectCompiler
         }
 
         return true;
+    }
+
+    /**
+     * <a id="qui-channelle"></a>
+     * **411.1** — QUI channelle, quand la carte le dit.
+     *
+     * ```
+     * 411.1. Game Actions may be the responsibility of up to one player. The player that performs
+     *        the Game Action is responsible for it.
+     * ```
+     *
+     * Deux rôles, et le corpus écrit exactement ceux-là :
+     *
+     * | Ce que l'artefact porte | La carte | Ce que le pas garde |
+     * |---|---|---|
+     * | `{role: owner_of_binding, targetBindingId: X}` | `Retreat` — « *Return a friendly unit to its owner's hand. **Its owner** channels 1* » | le RANG du pas X (`EffectStep` `#le-proprietaire-accomplit`) |
+     * | `{role: each_player}` | `The Papertree` — « *When you hold here, **each player** channels 1* » | un drapeau (`#chaque-siege-accomplit`) |
+     *
+     * **Le rang doit désigner un OBJET et pas un joueur** : un `owner_of_binding` qui pointerait
+     * une désignation de joueur (355.9.a) n'aurait aucun propriétaire à lire — c'est le contrôle
+     * symétrique de celui qu'`actingSeatStep()` fait dans l'autre sens.
+     *
+     * **Une liaison morte retombe sur le contrôleur**, la stance d'`actingSeat()` : une cible
+     * absente ne fait pas lever, elle laisse l'instruction retomber sur son cas ordinaire
+     * (359.3.e.6). Elle est donc lue ici comme **absente** plutôt que refusée.
+     *
+     * **Tout autre rôle est refusé PAR SON NOM** — `{role: controller}` dirait le défaut sans que
+     * rien ne le vérifie, `chosen_player` et `event_param` demandent un chantier chacun — et la
+     * ligne de couverture dit lequel.
+     *
+     * @param array<string, mixed> $node
+     * @param array<string, int>   $bindings
+     * @param list<EffectStep>     $steps
+     *
+     * @return array{0: int|null, 1: bool}
+     *
+     * @throws EffectNotCompilable
+     */
+    private function channelPerformer(
+        array $node,
+        array $bindings,
+        array $steps,
+        string $effectId,
+        ExecutableEffect $effect,
+    ): array {
+        $source = $node['source'] ?? null;
+
+        if (!is_array($source)) {
+            return [null, false];
+        }
+
+        $role = is_string($source['role'] ?? null) ? $source['role'] : 'malformed';
+
+        if ($role === self::EACH_PLAYER_ROLE && $effect->performedByEachSeat()) {
+            return [null, true];
+        }
+
+        $binding = $this->referencedBinding($source, self::OWNER_OF_BINDING_ROLE);
+
+        if ($binding === null || !$effect->performedByOwnerOfTarget()) {
+            throw new EffectNotCompilable(
+                EffectCompilationRefusal::UnsupportedField,
+                $effectId . '.source:' . $role,
+            );
+        }
+
+        $rank = $bindings[$binding] ?? null;
+
+        // 355.9.a — un joueur désigné n'a pas de propriétaire, et une liaison morte n'a rien à
+        // lire : les deux retombent sur le contrôleur plutôt que de faire lever.
+        if ($rank === null || ($steps[$rank]->requirement?->isPlayer() ?? false)) {
+            return [null, false];
+        }
+
+        return [$rank, false];
     }
 
     /**

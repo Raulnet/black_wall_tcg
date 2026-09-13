@@ -194,6 +194,11 @@ final readonly class EffectStep
      *                            de la résolution — voir `#qui-accomplit`
      * @param bool $entersExhausted 430.2 — sur un `channel` : la rune entre ÉPUISÉE plutôt que
      *                              prête (430.2.a) — voir `#letat-dentree-dune-rune`
+     * @param int|null $ownerOfStep 411.1 — le rang du pas dont l'objet désigné a un PROPRIÉTAIRE
+     *                              qui accomplit (« *its owner channels* ») — voir
+     *                              `#le-proprietaire-accomplit`
+     * @param bool $byEachSeat 411.1 / 303.2.a — CHAQUE joueur accomplit, dans l'ordre du tour
+     *                         (« *each player channels* ») — voir `#chaque-siege-accomplit`
      */
     public function __construct(
         public CompiledInstruction $effect,
@@ -249,6 +254,44 @@ final readonly class EffectStep
          * fait une stipulation du Game Effect — donc il voyage sur le pas.
          */
         public bool $entersExhausted = false,
+        /**
+         * <a id="le-proprietaire-accomplit"></a>
+         * **411.1 / 127.1 — le rang du pas dont l'objet désigné a un PROPRIÉTAIRE qui accomplit.**
+         *
+         * ```
+         * 411.1. Game Actions may be the responsibility of up to one player. The player that
+         *        performs the Game Action is responsible for it.
+         * ```
+         *
+         * « *Return a friendly unit to its owner's hand. **Its owner** channels 1 rune exhausted* »
+         * (`Retreat`) : ce qui accomplit n'est ni le contrôleur ni un joueur DÉSIGNÉ, c'est le
+         * propriétaire d'un objet qu'un pas antérieur a visé. Le RANG voyage, jamais le siège —
+         * la stance exacte d'`$actorStep` et de `$boundToStep` —, et le propriétaire se relit sur
+         * la `CardInstance` : la 127.1 en fait une propriété qui ne change jamais de zone en zone,
+         * donc le pas qui a rendu la carte à la main ne l'a pas perdue.
+         *
+         * **Il est EXCLUSIF d'`$actorStep`** : une action a « *up to one* » responsable, et deux
+         * façons de le nommer ne diraient pas laquelle gagne.
+         */
+        public ?int $ownerOfStep = null,
+        /**
+         * <a id="chaque-siege-accomplit"></a>
+         * **411.1 / 303.2.a — CHAQUE joueur accomplit l'action, dans l'ordre du tour.**
+         *
+         * ```
+         * 303.2.a. If one or more game actions … are activated simultaneously, then Turn Order is
+         *          referenced to organize the sequence of actions, starting with the current Turn
+         *          Player.
+         * ```
+         *
+         * « *When you hold here, **each player** channels 1 rune exhausted* » (`The Papertree`).
+         * Ce n'est pas un rang : aucun pas n'a désigné personne, le rôle est FIXE. Le pas est donc
+         * exécuté une fois par siège, chacun sur SON Rune Deck — la stance de « N tokens sont N
+         * questions », sans question ici.
+         *
+         * **Exclusif des deux champs ci-dessus**, pour la même raison qu'ils le sont entre eux.
+         */
+        public bool $byEachSeat = false,
     ) {
         $this->assertCoherent();
     }
@@ -316,6 +359,9 @@ final readonly class EffectStep
             // 430.2 — la stipulation d'entrée survit à la résolution du montant : « *channel X
             // runes exhausted* » lu sur le plateau reste « exhausted ».
             entersExhausted: $this->entersExhausted,
+            // 411.1 — QUI accomplit ne dépend pas du montant : les deux rôles survivent tels quels.
+            ownerOfStep: $this->ownerOfStep,
+            byEachSeat: $this->byEachSeat,
         );
     }
 
@@ -554,6 +600,18 @@ final readonly class EffectStep
         // dans quel sens lire les deux qu'il y a déjà, et c'est pourquoi il ne compte pas dans
         // `$named`. Le poser sur autre chose qu'une attache n'aurait aucun sens à lire, donc c'est
         // un refus et pas une valeur ignorée.
+        // 411.1 — « *up to ONE player* » : trois façons de nommer le responsable, jamais deux à la
+        // fois. Un pas qui en porterait deux ne dirait pas laquelle gagne.
+        $responsible = ($this->actorStep !== null ? 1 : 0)
+            + ($this->ownerOfStep !== null ? 1 : 0)
+            + ($this->byEachSeat ? 1 : 0);
+
+        if ($responsible > 1) {
+            throw new \LogicException(
+                'Rule 411.1: a Game Action is the responsibility of up to one player.',
+            );
+        }
+
         // 430.2 — « *channel 1 rune exhausted* » est une stipulation de l'action Channel, et
         // d'aucune autre : la poser ailleurs décrirait un état d'entrée que personne ne lirait.
         if ($this->entersExhausted && $this->effect !== ExecutableEffect::Channel) {

@@ -2745,6 +2745,92 @@ final class RiftboundEffectCompilerTest extends TestCase
     }
 
     /**
+     * **411.1 — « *Its owner* channels 1 rune exhausted » fait channeler le PROPRIÉTAIRE**
+     * (task-107, `Retreat`).
+     *
+     * ```
+     * 411.1. Game Actions may be the responsibility of up to one player.
+     * ```
+     *
+     * Ce qui voyage est le RANG du pas qui a visé l'unité, jamais un siège : le propriétaire se
+     * relit sur la `CardInstance` à l'exécution (127.1), donc le pas qui vient de la rendre à la
+     * main ne l'a pas perdue.
+     */
+    public function test_channel_can_be_performed_by_the_owner_of_a_bound_target(): void
+    {
+        $return = $this->action('return', null);
+        $return['target'] = [
+            'bindingId' => 'return_target_1',
+            'determiner' => 'a',
+            'quantity' => null,
+            'filter' => ['cardTypeIds' => ['unit'], 'controller' => 'friendly'],
+            'zone' => null,
+            'reference' => null,
+        ];
+        $return['toZone'] = [
+            'zoneId' => 'hand',
+            'owner' => ['role' => 'owner_of_binding', 'targetBindingId' => 'return_target_1'],
+        ];
+
+        $channel = array_merge($this->action('channel', 1), [
+            'target' => $this->runeClause(),
+            'enterExhausted' => true,
+            'source' => ['role' => 'owner_of_binding', 'targetBindingId' => 'return_target_1'],
+        ]);
+
+        $this->artifact('retreat', [$this->spellEffect([
+            'kind' => 'sequence',
+            'steps' => [$return, $channel],
+        ])]);
+
+        $compilation = $this->compiler()->compile('retreat');
+
+        self::assertTrue($compilation->isExecutable, 'rule 411.1');
+        self::assertNotNull($compilation->effect);
+        self::assertSame(0, $compilation->effect->steps[1]->ownerOfStep, 'rule 411.1');
+        self::assertFalse($compilation->effect->steps[1]->byEachSeat);
+    }
+
+    /** 411.1 / 303.2.a — « *each player* channels 1 rune exhausted » (`The Papertree`). */
+    public function test_channel_can_be_performed_by_each_seat(): void
+    {
+        $this->artifact('papertree', [$this->spellEffect(array_merge(
+            $this->action('channel', 1),
+            [
+                'target' => $this->runeClause(),
+                'enterExhausted' => true,
+                'source' => ['role' => 'each_player'],
+            ],
+        ))]);
+
+        $compilation = $this->compiler()->compile('papertree');
+
+        self::assertTrue($compilation->isExecutable, 'rule 411.1');
+        self::assertNotNull($compilation->effect);
+        self::assertTrue($compilation->effect->steps[0]->byEachSeat, 'rule 303.2.a');
+        self::assertNull($compilation->effect->steps[0]->ownerOfStep);
+    }
+
+    /** 411.1 — tout autre rôle est refusé PAR SON NOM, et la ligne de couverture dit lequel. */
+    public function test_a_channel_performer_this_engine_cannot_resolve_refuses_the_card(): void
+    {
+        $this->artifact('party-favors', [$this->spellEffect(array_merge(
+            $this->action('channel', 1),
+            [
+                'target' => $this->runeClause(),
+                'enterExhausted' => true,
+                'source' => ['role' => 'chosen_player', 'targetBindingId' => 'party_favors_choice'],
+            ],
+        ))]);
+
+        $this->assertRefused(
+            'party-favors',
+            EffectCompilationRefusal::UnsupportedField,
+            'channel.source:chosen_player',
+        );
+    }
+
+    /**
      * 430.1 — la clause acceptée, celle des trente-six nœuds `channel` du corpus.
      *
      * @return array<string, mixed>

@@ -558,6 +558,88 @@ final class EffectExecutorTest extends TestCase
         self::assertSame(0, $game->player(0)->runeDeck->count());
     }
 
+    /**
+     * **411.1 / 127.1 — « *Its owner* channels 1 rune exhausted » : le PROPRIÉTAIRE channelle**
+     * (task-107, `Retreat`).
+     *
+     * L'unité est contrôlée par le siège 0 et **appartient** au siège 1 : c'est le seul plateau où
+     * les deux réponses diffèrent, donc le seul qui prouve que le pas lit bien le propriétaire. La
+     * 127.1 en fait une propriété stable, donc la relire après un changement de zone reste exact.
+     */
+    public function test_channel_is_performed_by_the_owner_of_the_bound_target(): void
+    {
+        $game = $this->board();
+        $this->stock($game, 0, ZoneId::RuneDeck, 2);
+        $this->stock($game, 1, ZoneId::RuneDeck, 2);
+
+        $borrowed = new CardInstance('p0:borrowed:0', 'ogn-175-298', 1, 0, ZoneId::Base);
+        $game->player(0)->base->add($borrowed);
+
+        $this->executor()->execute($game, 0, new CompiledEffect([
+            new EffectStep(ExecutableEffect::Draw, 0),
+            new EffectStep(ExecutableEffect::Channel, 1, entersExhausted: true, ownerOfStep: 0),
+        ]), [0 => 'p0:borrowed:0']);
+
+        self::assertSame(1, $game->player(1)->base->count(), 'rule 411.1 : le propriétaire a channelé');
+        self::assertSame(1, $game->player(1)->runeDeck->count());
+        self::assertTrue($game->player(1)->base->cards()[0]->isExhausted(), 'rule 430.2');
+        self::assertSame(2, $game->player(0)->runeDeck->count(), 'le contrôleur n’a rien channelé');
+    }
+
+    /**
+     * 411.1 — une liaison morte retombe sur le CONTRÔLEUR, jamais sur une exception : une cible
+     * absente laisse l'instruction reprendre son cas ordinaire (359.3.e.6).
+     */
+    public function test_an_unknown_bound_target_leaves_the_controller_channeling(): void
+    {
+        $game = $this->board();
+        $this->stock($game, 0, ZoneId::RuneDeck, 2);
+        $this->stock($game, 1, ZoneId::RuneDeck, 2);
+
+        $this->executor()->execute($game, 0, new CompiledEffect([
+            new EffectStep(ExecutableEffect::Channel, 1, entersExhausted: true, ownerOfStep: 4),
+        ]));
+
+        self::assertSame(1, $game->player(0)->base->count(), 'rule 411.1 : le contrôleur par défaut');
+        self::assertSame(0, $game->player(1)->base->count());
+    }
+
+    /**
+     * **411.1 / 303.2.a — « *each player* channels 1 rune exhausted »** (task-107, `The Papertree`).
+     *
+     * ```
+     * 303.2.a. … Turn Order is referenced to organize the sequence of actions, starting with the
+     *          current Turn Player.
+     * ```
+     *
+     * Chacun channelle de SON Rune Deck : c'est un pas exécuté une fois par siège, pas un pas qui
+     * déplacerait deux runes d'un même deck.
+     */
+    public function test_each_player_channels_from_their_own_rune_deck(): void
+    {
+        $game = $this->board();
+        $this->stock($game, 0, ZoneId::RuneDeck, 2);
+        $this->stock($game, 1, ZoneId::RuneDeck, 2);
+
+        $this->executor()->execute($game, 0, new CompiledEffect([
+            new EffectStep(ExecutableEffect::Channel, 1, entersExhausted: true, byEachSeat: true),
+        ]));
+
+        foreach ([0, 1] as $seat) {
+            self::assertSame(1, $game->player($seat)->base->count(), 'rule 411.1');
+            self::assertSame(1, $game->player($seat)->runeDeck->count(), 'rule 430.1 : son PROPRE deck');
+            self::assertTrue($game->player($seat)->base->cards()[0]->isExhausted(), 'rule 430.2');
+        }
+    }
+
+    /** 411.1 — « *up to ONE player* » : deux façons de nommer le responsable ne disent pas laquelle gagne. */
+    public function test_a_step_cannot_name_two_responsible_players(): void
+    {
+        $this->expectException(\LogicException::class);
+
+        new EffectStep(ExecutableEffect::Channel, 1, actorStep: 0, byEachSeat: true);
+    }
+
     /** 359.3.d — les instructions s'exécutent dans l'ordre du texte, de haut en bas. */
     public function test_steps_run_in_the_order_of_the_rules_text(): void
     {

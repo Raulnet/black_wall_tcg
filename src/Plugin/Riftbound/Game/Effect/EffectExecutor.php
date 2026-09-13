@@ -461,11 +461,57 @@ final readonly class EffectExecutor
             return;
         }
 
-        // 411.1 — le siège RESPONSABLE de la Game Action, qui n'est pas toujours le contrôleur de
-        // la résolution ({@see EffectStep} `#qui-accomplit`). Résolu ici, une fois, et passé à la
-        // place du contrôleur aux quatre effets que la 411.1 laisse accomplir par un autre —
-        // partout ailleurs les deux sont le même nombre.
-        $this->apply($game, $step->actingSeat($seatIndex, $targets), $step, $chosen, $sourceInstanceId, $purpose);
+        // 411.1 — le ou les sièges RESPONSABLES de la Game Action, qui ne sont pas toujours le
+        // contrôleur de la résolution ({@see EffectStep} `#qui-accomplit`). Résolus ici, une fois,
+        // et passés à la place du contrôleur aux effets que la 411.1 laisse accomplir par un autre
+        // — partout ailleurs la liste tient le seul contrôleur.
+        foreach ($this->responsibleSeats($game, $seatIndex, $step, $targets) as $seat) {
+            $this->apply($game, $seat, $step, $chosen, $sourceInstanceId, $purpose);
+        }
+    }
+
+    /**
+     * <a id="qui-accomplit-cette-action"></a>
+     * **411.1** — le ou les sièges qui accomplissent ce pas, le contrôleur par défaut.
+     *
+     * ```
+     * 411.1.   Game Actions may be the responsibility of up to one player. The player that
+     *          performs the Game Action is responsible for it.
+     * 303.2.a. If one or more game actions … are activated simultaneously, then Turn Order is
+     *          referenced to organize the sequence of actions, starting with the current Turn
+     *          Player.
+     * ```
+     *
+     * **Une liste et non un entier, pour une seule des trois formes** : « *each player channels 1
+     * rune* » (`The Papertree`) est le seul rôle du corpus dont le responsable ne soit pas unique,
+     * et la 303.2.a dit l'ORDRE — le Turn Player d'abord. Les deux autres rendent un siège chacune,
+     * donc la boucle ne coûte rien à ce qui existait.
+     *
+     * **Le propriétaire se relit sur la `CardInstance` et jamais sur la zone** : la 127.1 en fait
+     * une propriété que le changement de zone ne touche pas, donc `Retreat` peut rendre l'unité à
+     * la main avant de demander à son propriétaire de channeler. Un objet introuvable retombe sur
+     * le contrôleur, la stance d'`actingSeat()` — un aveu, jamais une exception.
+     *
+     * @param array<int, string> $targets 355.15 — les cibles figées, clefées par le rang du pas
+     *
+     * @return list<int>
+     */
+    private function responsibleSeats(Boardgame $game, int $seatIndex, EffectStep $step, array $targets): array
+    {
+        if ($step->byEachSeat) {
+            $turnPlayer = $game->turnPlayerIndex();
+
+            return [$turnPlayer, 1 - $turnPlayer];
+        }
+
+        if ($step->ownerOfStep !== null) {
+            $chosen = $targets[$step->ownerOfStep] ?? null;
+            $card = $chosen === null ? null : $game->findCard($chosen);
+
+            return [$card?->ownerIndex() ?? $seatIndex];
+        }
+
+        return [$step->actingSeat($seatIndex, $targets)];
     }
 
     /**

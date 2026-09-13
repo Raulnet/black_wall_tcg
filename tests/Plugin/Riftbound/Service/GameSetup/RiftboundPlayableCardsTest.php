@@ -880,6 +880,13 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
      * `#les-memes-quatre` tient au mot près une seconde fois, sur le `[Deflect]` **accordé** cette
      * fois : ce qu'un mot-clef fait entrer (des cartes qui le portent ou l'accordent) et ce qu'il
      * retire (des cibles à des cartes qui visent) restent deux populations disjointes.
+     *
+     * <a id="retreat-deplace-lecart"></a>
+     * **ET L'ÉCART BOUGE LE 2026-09-12 (task-107) — 18 → 19**, pour la première fois depuis la
+     * task-101, et exactement pour la raison que cette série répète : `Retreat` entre par son
+     * `channel` (430.1, 411.1) et **CIBLE** l'unité qu'elle rend (355.8). Les cinq entrantes de la
+     * tranche 1 n'avaient déplacé l'écart d'aucun cran, ne ciblant rien ; celle-ci le déplace
+     * seule. Le seul mouvement qui compte reste le ciblage.
      */
     private const PLAYABLE_WITH_A_UNIT_ON_THE_BOARD = [
         'ogn-001-298', 'ogn-003-298', 'ogn-004-298', 'ogn-006-298', 'ogn-010-298', 'ogn-013-298', 'ogn-017-298',
@@ -917,7 +924,13 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         // ENNEMIE à un Battlefield pour ses 3 dégâts (355.9.b), là où le plateau n'en pose qu'une
         // amie. Une carte qui entre dans la couverture sans entrer ici est exactement ce que
         // `#deux-listes` mesure.
-        'ogn-098-298', 'ogn-099-298', 'ogn-100-298', 'ogn-102-298', 'ogn-103-298', 'ogn-106-298', 'ogn-114-298', 'ogn-116-298',
+        'ogn-098-298', 'ogn-099-298', 'ogn-100-298', 'ogn-102-298', 'ogn-103-298',
+        // **411.1 (task-107)** — `Retreat` : « *Return a friendly unit to its owner's hand. Its
+        // owner channels 1 rune exhausted.* » Elle CIBLE l'unité qu'elle rend, donc elle n'entre
+        // que dans la seconde liste — et c'est le douzième mouvement de cet écart, le premier
+        // depuis la task-101.
+        'ogn-104-298',
+        'ogn-106-298', 'ogn-114-298', 'ogn-116-298',
         'ogn-117-298', 'ogn-117a-298',
         // **477.3.b (task-92)** — les cinq `Ahri, Inquisitive` : « *When I attack or defend, give
         // an enemy unit here -2 [M] this turn, to a minimum of 1 [M]* ». Elles entrent par leur
@@ -1053,6 +1066,9 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         // base, ignoring its cost* ». Elle CIBLE l'unité qu'elle bannit, donc elle n'entre que
         // dans la seconde liste.
         'ogn-102-298',
+        // **411.1 (task-107)** — `Retreat` : « *Its owner channels 1 rune exhausted* ». Elle cible
+        // l'unité qu'elle rend, donc elle est la VINGT-CINQUIÈME de cet écart.
+        'ogn-104-298',
         'ogn-168-298',
         'ogs-003-024',   // Incinerate — `deal_damage`
         'ogs-022-024',   // Final Spark — `deal_damage`
