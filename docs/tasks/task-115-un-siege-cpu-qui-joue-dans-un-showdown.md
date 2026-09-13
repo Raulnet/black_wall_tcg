@@ -1,8 +1,9 @@
 # Task 115 — un siège CPU qui JOUE dans un Showdown (347.1, 308.1.a) : le jumeau de la task-74, sur l'autre fenêtre
 
-**Cadrée le 2026-09-14, plan 16 (en queue, après la 114 par défaut) — affectée à OPUS**
-(`opus-moteur`, effort medium, en worktree, un seul agent, une commande à la fois). **Trois ⚖️,
-recommandations = options A, À CONFIRMER par Raulnet avant le lancement.** Zéro JS/CSS, **aucun
+**Cadrée le 2026-09-14, plan 16 (en queue, après la 114 — « on peut le faire dans le plan 16 »,
+Raulnet le jour même) — affectée à OPUS** (`opus-moteur`, effort medium, en worktree, un seul
+agent, une commande à la fois). **Les trois ⚖️ suivent la consigne du plan 16 — options A, les
+recommandations, enchaînement sans resolliciter.** Zéro JS/CSS, **aucun
 schéma** : c'est une politique de siège, et une politique ne stocke rien.
 
 ## Le fait — posé par Raulnet le 2026-09-14
