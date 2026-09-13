@@ -125,3 +125,141 @@ avant/après avec `decided_by`, `make test` au compte publié.
   (`.agent/plan-de-deck.md`, « Ce qui reste à écrire ») ;
 - **le sideboard comme population** : que faire des cartes que le lien nomme vivantes et que la
   liste range hors du main deck est une question de `limits.md#decisions`, pas de ce motif.
+
+## Livrée le 2026-09-14 — une tranche, un commit
+
+`ChainCandidate::linkIsInertOnDrawnCards()` et le cinquième motif `inert_in_hand`, rangé **entre**
+`practically_inert` et `out_of_hand` ; son libellé dans `--candidates` (« inerte en main ») et sa
+ligne de légende ; le playbook d'`Ornn Fire Below The Mountain` **retiré** ; sept tests de plus.
+**Zéro `Game/`, zéro `Ast/Index/`, zéro JS/CSS, aucun schéma, aucun champ d'index** — la lecture
+porte sur ce que la candidate portait déjà (`countedProviders` / `countedConsumers` croisés avec
+`link.byProvider` / `link.byConsumer`).
+
+**Les deux ⚖️ ont été appliqués tels que Raulnet les a tranchés** (options A, 2026-09-13), et la
+garde du n°1 est celle de `linkIsDemonstratedInert()` portée à la maille de la carte : une carte
+comptée **absente** de la table par carte ne compte pas comme `nominal` — une extrémité non
+confrontée est une absence de mesure, pas une preuve —, et une liste comptée **vide** ne démontre
+rien non plus.
+
+## Mesures
+
+**Commandes à rejouer** (env chargé, dans le conteneur) :
+
+```bash
+php bin/console riftbound:playbook:derive --candidates
+php bin/console riftbound:playbook:derive
+php bin/console app:deck:baseline --game=riftbound     # ne doit bouger que son `generatedAt`
+make deck-remeasure && make kpi-coverage
+php bin/console riftbound:game:measure --deck1="Ornn Fire Below The Mountain" --deck2="Zed Champion Deck" --runs=30
+php bin/console riftbound:game:measure --deck1="Lux Proving Grounds" --deck2="Garen Proving Grounds" --runs=30
+```
+
+### Une seule chaîne refusée sur les 37 decks
+
+`--candidates` passe de « **11 sans, 15 à une seule**, 11 à plusieurs, 119 écartées » à
+« **12 sans, 14 à une seule**, 11 à plusieurs, **120** écartées ». Le tableau normalisé (colonnes
+recomposées, largeurs ignorées) ne diffère que d'**une ligne sur 157** :
+
+| Deck | Clef | Avant | Après |
+|---|---|---|---|
+| `Ornn Fire Below The Mountain` | `event:permanent_killed` | *(retenue comme plan)* | **`inert_in_hand`** |
+
+**Aucun autre deck ne bouge** — ni son plan, ni son lien, ni son refus —, ce que la task-105 avait
+mesuré en nommant Ornn comme seul occupant du corpus.
+
+### Les playbooks — 1 retiré, 0 réécrit, 25 inchangés (26 → 25)
+
+`riftbound:playbook:derive` : « 37 deck(s) — **0 écrit(s), 25 inchangé(s), 12 sans chaîne à dériver
+(dont 1 playbook(s) périmé(s) retiré(s)), 0 refusé(s)** ». Le seul fichier suivi qui bouge est
+`Resources/Decks/ornn_fire_below_the_mountain.playbook.json`, **supprimé** — « il retire ce qu'il ne
+dérive plus ».
+
+<a id="ecart-a-b"></a>
+### ⚠️ L'ÉCART A/B N'EST PAS ZÉRO — il vaut **1**, et il ne change aucun verdict
+
+Le ⚖️ n°1 demandait de mesurer l'écart entre la lecture retenue (**A**, la table par carte de 14.4)
+et la matrice exacte des couples (compté, compté) (**B**), en annonçant zéro. Mesuré sur les 37
+decks par un passage instrumenté — **60 chaînes à lien confronté, 59 d'accord, 1 divergence** :
+
+| Deck / clef | A | B | Ce que le verdict dit malgré tout |
+|---|---|---|---|
+| `Rumble Mecha Zero Battering Ram` / `event:permanent_killed` | **inerte** | vif | `practically_inert` — le motif d'avant répond en premier |
+
+**La cause n'est pas celle que le cadrage envisageait, et elle inverse le sens de la borne.** Le
+cadrage prévoyait que A refuse **moins** que B (la table par carte résume une extrémité sur tous ses
+partenaires, sideboard compris), ce qui est vrai **tant que les deux extrémités ont des cartes
+comptées**. Sur cette chaîne, `providerCopies` vaut **0** : la matrice (compté × compté) est
+**vide**, donc B ne démontre rien — ce n'est pas « la vérité dit vif », c'est « B n'a rien mesuré ».
+A, lui, lit six écouteurs comptés tous `nominal` dans `byConsumer`, une mesure réelle.
+
+**Conséquence : rien ne se rouvre.** Cette chaîne est déjà refusée par `practically_inert` (son
+niveau de ligne est `nominal`) **et** le serait par `out_of_hand` (zéro exemplaire fournisseur
+tirable), donc les deux lectures produisent le **même** `unplannableReason()` partout sur le corpus.
+La borne reste écrite au code (`ChainCandidate` `#la-borne`) plutôt que corrigée : publier la
+matrice dans l'index coûterait un champ de `InteractionIndex.json` et de `/api/decks/{id}/chains`
+pour un cas qui n'a **aucun occupant décisif**.
+
+**Huit chaînes sont inertes en main sur les 37 decks, une seule est refusée POUR ça** — les sept
+autres tombent d'abord sous `practically_inert`, ce qui est exactement ce que l'ordre des motifs
+promet : `Annie Proving Grounds` / `event:card_played`, `Fiora Champion Deck` / `event:card_played`,
+`Jinx Champion Deck Origin` / `event:card_played`, `Kai Sa Daughter Of The Void By Prohell` /
+`event:permanent_killed`, `Ornn Poro Attack Force` / `event:permanent_killed`, `Renekton Nexus` /
+`event:permanent_killed`, `Rumble Mecha Zero Battering Ram` / `event:permanent_killed`.
+
+### La ligne de base est IMMOBILE
+
+`app:deck:baseline --game=riftbound` ne déplace qu'une ligne, `generatedAt` — la distribution est
+identique au caractère près. Le fichier est donc **restauré** et n'entre pas dans le commit.
+`make deck-remeasure` : **429 valeurs, 0 écart**, 47/66 colonnes couvertes. `make kpi-coverage` :
+**116 mécaniques, 85 écartées** — inchangé.
+
+<a id="cpu-110"></a>
+### CPU contre CPU — deux paires, 30 parties chacune, graines 1..30
+
+| Paire | Avant | Après |
+|---|---|---|
+| `Ornn Fire Below The Mountain` / `Zed Champion Deck` | **22-8**, 15 116 pas, 30/30 terminées | **20-10**, 14 352 pas, 30/30 terminées |
+| `Lux Proving Grounds` / `Garen Proving Grounds` | **14-16**, 17 270 pas, 30/30 | **14-16**, 17 270 pas, 30/30 — identique |
+
+**`session_decisions.decided_by` du siège Ornn passe de
+`keeps_for:chain_distance:event:permanent_killed:d0` à `unplayable_first_turn`** (30 lignes sur 30),
+et le bloc `detail.plan` est **absent** sur ce siège — présent sur celui de Zed, qui garde
+`keeps_for:chain_distance:event:move_completed:d0`. C'est la mesure que la task-105 promettait et
+n'avait pas pu rendre.
+
+**L'issue est publiée telle quelle : ce deck perd deux parties sur trente.** C'est attendu et ce
+n'est pas un verdict — le plan retiré était **faux** (un `Poro Snax` sacrifié ne déclenche aucun
+Deathknell), donc les deux points qu'il rapportait étaient portés par un mulligan creusant après une
+chaîne qui ne tourne pas. Ce qu'un aveu juste vaut contre un plan faux ne se lit pas sur trente
+parties d'une paire ; ce qui est mesuré est que le siège **cesse de prétendre** suivre un plan.
+Les quatre chantiers d'INDEX que la confrontation d'Ornn a nommés (réserve du plan 15) restent
+devant : ce deck n'aura un plan **juste** qu'après eux.
+
+**Lux/Garen a été VÉRIFIÉ plutôt que supposé** : la colonne « avant » est la référence mesurée sur
+`main` au cadrage (**14-16, 17 270 pas**), et le passage d'après-tranche la reproduit au caractère
+près. Ce qui rendait le résultat prévisible est **structurel** et vérifiable au `grep` :
+`ChainCandidate` n'a **aucun lecteur dans `Game/`** — ses sept appelants sont le dériveur, la
+commande et la route des chaînes —, donc ce motif ne peut déplacer une partie qu'en **retirant un
+fichier de playbook**, et aucun des deux decks n'en a jamais eu.
+
+**Un écart de référence est nommé plutôt que tu** : la task-105 publiait **17 040 pas** sur cette
+paire. Les 230 pas d'écart viennent d'une tranche antérieure (le plan 15 a livré 106 et 107 entre
+les deux mesures), pas de celle-ci.
+
+**0 gel sur les 60 parties** — 30/30 terminées sur chaque paire.
+
+### Tests, stan, cs
+
+`make test` : **3 069 tests, 56 648 assertions, OK** (3 PHPUnit Notices préexistantes), contre
+**3 062** avant la task — les **7** tests ajoutés à `ChainCandidateTest`. `make stan` : *No errors*.
+`make cs` : 0 fichier sur 979. `make test-suites-check` : 3 069 = 2 155 + 273 + 507 + 134.
+
+## Journal des .agent
+
+- `.agent/plan-de-deck.md` — le compte du jour (**25 sur 37**, 12 sans), la table des motifs qui
+  passe à **cinq** avec sa ligne `inert_in_hand`, et le paragraphe de la task-105 **remplacé** au
+  présent : le croisement est écrit, sa borne est nommée, son unique occupant a perdu son plan ;
+- `.agent/database.md` (deux emplacements) et `CLAUDE.md` — le même compte, et « cinq motifs » là
+  où ils en disaient quatre ;
+- `document/deck-analyse/limits.md#derivation-contre-guide-ornn-faux` — une ligne au présent : le
+  plan est retiré, par quel motif, et ce que `decided_by` porte désormais.

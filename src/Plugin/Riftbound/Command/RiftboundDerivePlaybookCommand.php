@@ -199,6 +199,7 @@ final class RiftboundDerivePlaybookCommand extends Command
                     $candidate->ceiling === null ? '—' : '≤' . $candidate->ceiling,
                     match ($candidate->unplannableReason()) {
                         'practically_inert' => '<comment>lien inerte</comment>',
+                        'inert_in_hand' => '<comment>inerte en main</comment>',
                         'out_of_hand' => '<comment>hors main</comment>',
                         'degenerate' => '<comment>un seul bout</comment>',
                         default => '',
@@ -221,6 +222,9 @@ final class RiftboundDerivePlaybookCommand extends Command
             . "  <comment>*</comment> suffixe le chiffre quand une extrémité est garantie (Chosen Champion, Legend) :\n"
             . "    le KPI la tient pour toujours disponible, le critère de mulligan la cherche en main.\n"
             . "    Le nombre reste juste, il ne répond simplement pas à la question du mulligan.\n"
+            . "  <comment>inerte en main</comment> marque une chaîne qui fonctionne — mais dont toutes les cartes\n"
+            . "    COMPTÉES d'une extrémité sont démontrées inertes : ses seuls couples vivants sont\n"
+            . "    portés par des cartes qu'aucune main ne tire (sideboard, Champion Zone, Legend).\n"
             . "  <comment>hors main</comment> marque une chaîne dont une extrémité n'a AUCUN exemplaire tirable :\n"
             . "    aucune main ne peut s'en approcher, donc elle ne peut pas être un plan.\n"
             . "  <comment>un seul bout</comment> marque une chaîne dont les deux extrémités sont la même carte —\n"

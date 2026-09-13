@@ -173,18 +173,23 @@ final readonly class RiftboundPlaybookDeriver
      * Les chaînes de ce deck qu'une **main** peut approcher — les seules dont un plan de mulligan
      * puisse parler.
      *
-     * Trois exclusions, et **aucune n'est un seuil** — toutes trois sont des impossibilités :
+     * Quatre exclusions, et **aucune n'est un seuil** — toutes quatre sont des impossibilités :
      *
      * - `practically_inert` — la mesure de lien de 14.1 **démontre** qu'aucun couple (fournisseur,
      *   écouteur) de cette chaîne ne se déclenche. Un plan bâti dessus creuserait vers deux cartes
      *   qui ne se parlent pas (⚖️ n°1 amendé, Raulnet 2026-08-16) ;
+     * - `inert_in_hand` — la chaîne fonctionne, et **pas par les cartes qu'une main tire** : toutes
+     *   les cartes comptées d'une extrémité sont `nominal` dans la table par carte de 14.4, ses
+     *   seuls couples vivants étant portés par du sideboard. Un plan bâti dessus creuserait vers
+     *   deux cartes qui se parlent sur le papier et jamais en partie (⚖️ n°1 de la task-110,
+     *   Raulnet 2026-09-13) ;
      * - `out_of_hand` — une extrémité sans aucun exemplaire tirable. Le critère la chercherait en
      *   main à chaque fois sans jamais l'y trouver, donc `KeepsForPlanPolicy` mulliganerait
      *   **toutes** les mains jusqu'à la limite, après une carte qu'aucune pioche ne peut donner ;
      * - `degenerate` — les deux bouts sont la même carte, ce que le silence du KPI 6 diagnostique.
      *   Le critère mesurerait alors la présence d'une carte sous un nom qui promet une chaîne.
      *
-     * Les trois sont écrites sur {@see ChainCandidate::unplannableReason()}, avec la mesure qui les
+     * Les quatre sont écrites sur {@see ChainCandidate::unplannableReason()}, avec la mesure qui les
      * a révélées. **Les chaînes `indeterminate` restent éligibles** : leur niveau tient à une
      * restriction que la grammaire n'a pas enregistrée, et un trou de grammaire ne décide pas d'un
      * plan.

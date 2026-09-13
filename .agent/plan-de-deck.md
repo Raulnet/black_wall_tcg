@@ -10,8 +10,8 @@ Le RÉCIT des dérivations et des confrontations vit dans le dossier de la task 
 
 ### Le plan d'un deck (`deck_plan`, comportement CPU par défaut)
 
-`riftbound:playbook:derive` produit les `.playbook.json`, et **26 decks sur 37** en portent un. Les
-11 restants n'ont aucune chaîne `trigger_enabling` retenue et n'obtiennent donc pas de plan — **un
+`riftbound:playbook:derive` produit les `.playbook.json`, et **25 decks sur 37** en portent un. Les
+12 restants n'ont aucune chaîne `trigger_enabling` retenue et n'obtiennent donc pas de plan — **un
 aveu nommé, pas un plan par défaut** —, donc `deck_plan` s'y replie sur une politique nommée. Le repli se
 lit dans la **partie** et non dans la colonne : `session_decisions.decided_by` porte
 `keeps_for:{critère}` quand un plan a réellement décidé, `unplayable_first_turn` quand il n'y en
@@ -40,22 +40,24 @@ Quatre garde-fous, et chacun dit ce qu'un raccourci coûterait :
 ([ADR 0038](../docs/adr/0038-le-critere-qui-nomme-la-chaine.md)) : les candidates sont bornées à la
 nature `trigger_enabling`, la retenue est celle au plus haut plafond, l'égalité se départage par la
 probabilité d'assemblage du KPI 6, et une chaîne dont **tous** les couples sont `nominal` est
-écartée. **Quatre motifs écartent une chaîne, tous mesurés** :
+écartée. **Cinq motifs écartent une chaîne, tous mesurés** — et l'ordre va du plus englobant au
+plus fin, parce qu'ils ne se corrigent pas de la même façon :
 
 | Motif | Ce qu'il constate |
 |---|---|
 | nature | ce n'est pas un déclenchement — `zone:` et `resource:` sont des appariements de **coût** |
 | `practically_inert` | tous les couples sont `nominal` : les deux bouts partagent un événement sans jamais se déclencher. Les liens `indeterminate` restent **éligibles** — un trou de grammaire ne décide pas d'un plan |
+| `inert_in_hand` | la chaîne vit, et **pas par ce qu'une main tire** : toutes les cartes comptées d'une extrémité sont `nominal` dans la table par carte de 14.4, ses seuls couples vivants étant portés par du sideboard. Un deck s'y corrige en pourvoyant son main deck, là où une chaîne inerte ne se corrige pas |
 | `out_of_hand` | une extrémité qu'aucune main ne peut tirer (elle n'est qu'en Champion Zone ou en Legend Zone) : le critère mulliganerait à l'infini après une carte qu'aucune pioche ne peut donner |
 | `degenerate` | les deux extrémités sont la même carte — le KPI 6 refuse de la chiffrer, ses groupes devenant vides une fois rendus disjoints |
 
-**UN NIVEAU SE MESURE SUR TOUS LES APPARIEMENTS, DES COPIES SUR LE SEUL MAIN DECK, ET AUCUN MOTIF
-NE LIT LES DEUX ENSEMBLE** — nommé par la task-105, qui l'a mesuré en cherchant autre chose : une
-chaîne dont les seuls couples `practical` sont portés par des cartes à **zéro** exemplaire tirable
-reste `practical`, donc ni `practically_inert` (elle a un couple vivant) ni `out_of_hand` (son
-extrémité a des copies, celles qui ne déclenchent rien). `Ornn Fire Below The Mountain` en est le
-seul occupant du corpus et garde son plan
-([task-105](../docs/tasks/task-105-le-determinant-dune-cible-dans-chainlink.md#mesures)).
+**LE TROISIÈME CROISE UN NIVEAU ET UNE POPULATION, ce qu'aucun autre ne fait** : un niveau se mesure
+sur tous les appariements d'une clef, des copies sur le seul main deck, et `inert_in_hand` lit les
+deux ensemble. Sa **borne** est nommée — la table par carte résume une extrémité sur *tous* ses
+partenaires, comptés ou non, donc le motif refuse **moins** que la matrice exacte des couples
+(compté, compté) et jamais plus. `Ornn Fire Below The Mountain` en est le seul occupant du corpus, et
+son plan est retiré depuis la task-110
+([task-110](../docs/tasks/task-110-un-lien-vivant-que-la-main-ne-tire-pas.md#mesures)).
 
 **Une chaîne à ROLE GARANTI reste chiffrée, et son nombre répond à une AUTRE question** : le KPI 6
 demande « ce deck peut-il assembler ? », le critère de mulligan « cette main s'en approche-t-elle ? ».

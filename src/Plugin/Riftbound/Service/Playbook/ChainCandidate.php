@@ -61,7 +61,9 @@ use App\Plugin\Riftbound\Ast\Index\InteractionIndex;
  *
  * Il **ne classe rien**, et il n'écarte qu'un seul niveau : depuis l'amendement du ⚖️ n°1
  * (Raulnet, 2026-08-16), une chaîne dont TOUS les couples sont `nominal` est écartée de la
- * sélection de plan sous le motif `practically_inert` ({@see unplannableReason()}). Elle reste une
+ * sélection de plan sous le motif `practically_inert` ({@see unplannableReason()}), et depuis la
+ * task-110 une chaîne dont toutes les cartes **comptées** d'une extrémité sont `nominal` l'est
+ * sous `inert_in_hand` ({@see linkIsInertOnDrawnCards()}). Elle reste une
  * candidate **affichée** avec toutes ses colonnes — du vocabulaire partagé est un signal de
  * construction —, elle cesse seulement de pouvoir fonder un mulligan. `indeterminate` et
  * `practical` restent éligibles, et la différence est doctrinale : `nominal` est une
@@ -73,6 +75,13 @@ use App\Plugin\Riftbound\Ast\Index\InteractionIndex;
  * appariement du tout, donc aucune colonne n'a été mesurée pour elle. Une seule du corpus est dans
  * ce cas (`Renekton Nexus` / `event:move_completed`), et lui fabriquer une ligne demanderait
  * d'inventer les chiffres qu'elle n'a pas.
+ *
+ * **Elle porte ONZE méthodes publiques là où `.agent/conventions.md` en borne dix, et c'est un
+ * dépassement assumé plutôt qu'un découpage artificiel** (task-110) : ce ne sont pas des
+ * responsabilités mais des **lectures** d'un porteur `readonly` — une colonne mesurée, ou un
+ * prédicat qui en dérive un verdict. Les scinder mettrait les cinq motifs de
+ * {@see unplannableReason()} dans deux classes, c'est-à-dire deux endroits où lire l'ordre qui les
+ * départage.
  */
 final readonly class ChainCandidate
 {
@@ -108,9 +117,9 @@ final readonly class ChainCandidate
      *                                            clefs d'événement. Les deux cartes par extrémité
      *                                            sont la même confrontation à une maille plus fine
      *                                            (14.4) — voir `RiftboundDeckInteractions`
-     *                                            `#par-extremite`. Rien ici ne les lit : aucun
-     *                                            motif ni aucun compteur n'en dépend, elles ne
-     *                                            servent qu'à être servies
+     *                                            `#par-extremite`. Un seul motif les lit, et il
+     *                                            est né de là ({@see linkIsInertOnDrawnCards()},
+     *                                            task-110) : aucun **compteur** n'en dépend
      */
     public function __construct(
         public string $key,
@@ -293,19 +302,94 @@ final readonly class ChainCandidate
     }
 
     /**
+     * <a id="inerte-en-main"></a>
+     * La chaîne fonctionne, **mais pas par les cartes qu'une main tire** — le cinquième motif
+     * (⚖️ n°1 de la task-110, Raulnet 2026-09-13).
+     *
+     * **C'est le croisement que les quatre premiers motifs ne faisaient pas**, et il a été trouvé
+     * en cherchant autre chose — la task-105, dossier
+     * [task-105](../../../../../docs/tasks/task-105-le-determinant-dune-cible-dans-chainlink.md#mesures).
+     * Sur `Ornn Fire Below The Mountain` / `event:permanent_killed`, les deux nombres sont justes
+     * **séparément** : le lien est `practical` — par `Disarming Rake` et `Pickpocket`, deux
+     * fournisseurs **du sideboard** —, et l'extrémité fournisseur a trois exemplaires — les trois
+     * `Poro Snax`, c'est-à-dire exactement la carte dont la 105 a démontré qu'elle ne déclenche
+     * personne. `practically_inert` ne s'applique pas (un couple vit), `out_of_hand` non plus
+     * (trois exemplaires tirables), et ce qu'aucun des deux ne dit est « *les seuls couples
+     * vivants de cette chaîne sont portés par des cartes qu'aucune main ne peut tirer* ».
+     *
+     * **La lecture porte sur ce que la candidate a DÉJÀ**, sans un champ de plus dans l'index : une
+     * extrémité est inerte en main quand **toutes** ses cartes comptées ({@see counts()}, la
+     * population du main deck) sont `nominal` dans la table par carte de 14.4. Une extrémité suffit
+     * — une chaîne se tient par ses deux bouts, donc un bout dont aucune carte tirable ne se
+     * déclenche la rend injouable par la main entière.
+     *
+     * **Une carte comptée ABSENTE de la table ne compte pas comme `nominal`**, et c'est la garde de
+     * {@see linkIsDemonstratedInert()} portée à la maille de la carte : une extrémité absente est
+     * une extrémité **non confrontée** ({@see \App\Plugin\Riftbound\Service\DeckAnalyse\RiftboundDeckInteractions}
+     * `#par-extremite`) — un artefact illisible fait sauter le couple entier —, donc la prendre
+     * pour une démonstration écarterait un plan sur une absence de mesure. Une liste comptée
+     * **vide** ne démontre rien non plus, pour la même raison.
+     *
+     * <a id="la-borne"></a>
+     * **LA BORNE EST NOMMÉE, et le motif refuse MOINS que la vérité, jamais plus** : `byProvider`
+     * résume une carte sur **tous** ses écouteurs, comptés ou non (« *jamais une moyenne* »), donc
+     * un fournisseur compté dont le seul couple vivant est un écouteur du sideboard reste
+     * `practical` ici et la chaîne passe. Lire exactement les couples (compté, compté) demanderait
+     * de publier la matrice dans l'index ; l'écart entre les deux lectures a été **mesuré sur les
+     * 37 decks et vaut zéro** (task-110), donc le champ n'a pas été créé.
+     */
+    public function linkIsInertOnDrawnCards(): bool
+    {
+        if ($this->link === null) {
+            return false;
+        }
+
+        return self::everyCardIsNominal($this->countedProviders, $this->link['byProvider'])
+            || self::everyCardIsNominal($this->countedConsumers, $this->link['byConsumer']);
+    }
+
+    /**
+     * Toutes ces cartes sont-elles **démontrées** inertes par la table de 14.4 ?
+     *
+     * Une liste vide rend `false` : « aucune carte comptée » est une absence de population, pas une
+     * preuve — et un `array_all` sur le vide dirait l'inverse.
+     *
+     * @param list<string>          $counted les cartes que la colonne de copies a retenues
+     * @param array<string, string> $levels  le niveau par carte que 14.4 publie pour ce rôle
+     */
+    private static function everyCardIsNominal(array $counted, array $levels): bool
+    {
+        if ($counted === []) {
+            return false;
+        }
+
+        foreach ($counted as $cardId) {
+            if (($levels[$cardId] ?? null) !== ChainLink::NOMINAL) {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    /**
      * Pourquoi cette chaîne ne peut pas fonder un plan de mulligan, ou `null` quand elle le peut.
      *
-     * Quatre motifs et non un, parce qu'ils ne se corrigent pas de la même façon :
+     * Cinq motifs et non un, parce qu'ils ne se corrigent pas de la même façon :
      * `not_a_trigger_chain` est un appariement d'une autre nature, `practically_inert` une chaîne
-     * dont la mesure démontre qu'aucune carte n'en déclenche une autre, `out_of_hand` une chaîne
-     * dont un bout n'est jamais tirable, `degenerate` une chaîne dont les deux bouts sont la même
-     * carte. Les fondre sous « écartée » ferait disparaître la différence entre une chaîne réelle
-     * que la main ne peut pas atteindre et quelque chose qui n'est pas une chaîne du tout.
+     * dont la mesure démontre qu'aucune carte n'en déclenche une autre, `inert_in_hand` une chaîne
+     * qui fonctionne par des cartes qu'aucune main ne tire, `out_of_hand` une chaîne dont un bout
+     * n'est jamais tirable, `degenerate` une chaîne dont les deux bouts sont la même carte. Les
+     * fondre sous « écartée » ferait disparaître la différence entre une chaîne réelle que la main
+     * ne peut pas atteindre et quelque chose qui n'est pas une chaîne du tout — et, entre les deux
+     * inerties, la différence entre un deck qu'aucune carte ne sauverait et un deck qu'il suffit de
+     * pourvoir depuis son propre sideboard.
      *
      * L'ordre va du plus englobant au plus fin : la **nature** borne l'ensemble des candidates, le
-     * **lien** demande ensuite si cette chaîne fonctionne du tout, et les deux derniers demandent
-     * si une **main** peut l'atteindre. Une chaîne inerte n'a pas à être interrogée sur sa
-     * population : elle ne se joue par aucune main, tirable ou non.
+     * **lien** demande ensuite si cette chaîne fonctionne du tout, puis s'il fonctionne pour les
+     * cartes qu'on tire, et les deux derniers demandent si une **main** peut l'atteindre. Une
+     * chaîne inerte n'a pas à être interrogée sur sa population : elle ne se joue par aucune main,
+     * tirable ou non.
      */
     public function unplannableReason(): ?string
     {
@@ -315,10 +399,18 @@ final readonly class ChainCandidate
 
         // ⚖️ n°1 amendé par Raulnet le 2026-08-16, sur la colonne que 14.1 a rendue visible : une
         // chaîne dont la mesure démontre qu'elle ne se déclenche jamais ne peut pas être le plan
-        // d'un deck. Le motif est mesuré comme les trois autres — il lit un verdict de `ChainLink`,
-        // il n'en fabrique aucun.
+        // d'un deck. Le motif est mesuré comme les quatre autres — il lit un verdict de
+        // `ChainLink`, il n'en fabrique aucun.
         if ($this->linkIsDemonstratedInert()) {
             return 'practically_inert';
+        }
+
+        // ⚖️ n°1 de la task-110 (Raulnet, 2026-09-13), sur la table par carte de 14.4 : la chaîne
+        // vit, et pas par ce qu'une main tire. Rangé ICI parce que c'est la même question que
+        // ci-dessus posée à une population plus étroite — donc avant les deux motifs qui comptent
+        // des exemplaires, et après celui qui juge la chaîne entière.
+        if ($this->linkIsInertOnDrawnCards()) {
+            return 'inert_in_hand';
         }
 
         if (!$this->isReachableByDrawing()) {

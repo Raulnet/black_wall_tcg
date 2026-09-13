@@ -109,14 +109,167 @@ final class ChainCandidateTest extends TestCase
     }
 
     /**
+     * <a id="ornn"></a>
+     * **Le cinquième motif — `inert_in_hand` (⚖️ n°1 de la task-110, Raulnet 2026-09-13), et le cas
+     * reconstruit est celui d'Ornn.**
+     *
+     * `Ornn Fire Below The Mountain` / `event:permanent_killed` : le lien est `practical` par
+     * `Disarming Rake` et `Pickpocket`, **au sideboard**, et la seule carte que `providerCopies`
+     * compte est `Poro Snax` — dont la task-105 a démontré qu'il ne tue que lui-même, donc qu'il ne
+     * déclenche personne. Les quatre premiers motifs passent tous : la chaîne vit, elle a trois
+     * exemplaires tirables, ses deux bouts sont distincts. Ce test aurait rougi avant la task-110.
+     */
+    public function test_a_chain_whose_only_live_pairs_sit_outside_the_main_deck_cannot_be_a_plan(): void
+    {
+        $candidate = self::chain(
+            self::link(ChainLink::PRACTICAL, ['practical' => 4, 'nominal' => 2], byProvider: [
+                'poro_snax' => ChainLink::NOMINAL,
+                'disarming_rake' => ChainLink::PRACTICAL,
+                'pickpocket' => ChainLink::PRACTICAL,
+            ], byConsumer: [
+                'scuttle_crab' => ChainLink::PRACTICAL,
+                'sprite_fountain' => ChainLink::PRACTICAL,
+            ]),
+            countedProviders: ['poro_snax'],
+            countedConsumers: ['scuttle_crab', 'sprite_fountain'],
+        );
+
+        self::assertFalse($candidate->linkIsDemonstratedInert(), 'un couple vit — ce n\'est pas la même inertie');
+        self::assertTrue($candidate->linkIsInertOnDrawnCards());
+        self::assertSame('inert_in_hand', $candidate->unplannableReason());
+        self::assertFalse($candidate->isPlannable());
+    }
+
+    /**
+     * **Une extrémité suffit, et c'est l'autre bout du même fait** : une chaîne se tient par ses
+     * deux bouts, donc un bout dont aucune carte tirable ne se déclenche la rend injouable par la
+     * main entière — que ce bout soit le fournisseur ou l'écouteur.
+     */
+    public function test_an_inert_listening_end_is_enough(): void
+    {
+        $candidate = self::chain(
+            self::link(ChainLink::PRACTICAL, ['practical' => 2, 'nominal' => 2], byProvider: [
+                'p1' => ChainLink::PRACTICAL,
+            ], byConsumer: [
+                'c1' => ChainLink::NOMINAL,
+                'sideboard_listener' => ChainLink::PRACTICAL,
+            ]),
+            countedProviders: ['p1'],
+            countedConsumers: ['c1'],
+        );
+
+        self::assertTrue($candidate->linkIsInertOnDrawnCards());
+        self::assertSame('inert_in_hand', $candidate->unplannableReason());
+    }
+
+    /** Et le cas ordinaire : une carte comptée qui prend part à un couple vivant garde son plan. */
+    public function test_a_counted_provider_that_is_practical_keeps_the_chain_eligible(): void
+    {
+        $candidate = self::chain(
+            self::link(ChainLink::PRACTICAL, ['practical' => 2], byProvider: [
+                'p1' => ChainLink::PRACTICAL,
+            ], byConsumer: [
+                'c1' => ChainLink::PRACTICAL,
+            ]),
+            countedProviders: ['p1'],
+            countedConsumers: ['c1'],
+        );
+
+        self::assertFalse($candidate->linkIsInertOnDrawnCards());
+        self::assertNull($candidate->unplannableReason());
+    }
+
+    /**
+     * **Une carte comptée ABSENTE de la table n'est pas une carte nominale**, et c'est la garde de
+     * {@see ChainCandidate::linkIsDemonstratedInert()} portée à la maille de la carte.
+     *
+     * Une extrémité absente est une extrémité **non confrontée** — un artefact illisible fait
+     * sauter le couple entier —, donc la prendre pour une démonstration écarterait un plan sur une
+     * absence de mesure, l'inverse exact de ce que le motif affirme.
+     */
+    public function test_a_counted_card_missing_from_the_table_proves_nothing(): void
+    {
+        $candidate = self::chain(
+            self::link(ChainLink::PRACTICAL, ['practical' => 1], byProvider: [], byConsumer: []),
+            countedProviders: ['p1'],
+            countedConsumers: ['c1'],
+        );
+
+        self::assertFalse($candidate->linkIsInertOnDrawnCards());
+        self::assertNull($candidate->unplannableReason());
+    }
+
+    /**
+     * **L'ordre des motifs est une lecture, et elle est tenue des deux côtés** : une chaîne dont
+     * TOUS les couples sont inertes reste `practically_inert`, parce que les deux motifs ne se
+     * corrigent pas de la même façon — le second se corrige en puisant dans son propre sideboard,
+     * le premier ne se corrige pas du tout.
+     */
+    public function test_a_wholly_inert_chain_is_named_practically_inert_before_inert_in_hand(): void
+    {
+        $candidate = self::chain(
+            self::link(ChainLink::NOMINAL, ['nominal' => 4], byProvider: [
+                'p1' => ChainLink::NOMINAL,
+            ], byConsumer: [
+                'c1' => ChainLink::NOMINAL,
+            ]),
+            countedProviders: ['p1'],
+            countedConsumers: ['c1'],
+        );
+
+        self::assertTrue($candidate->linkIsInertOnDrawnCards());
+        self::assertSame('practically_inert', $candidate->unplannableReason());
+    }
+
+    /** Et l'autre bord du même ordre : `inert_in_hand` passe avant les motifs qui comptent. */
+    public function test_an_inert_in_hand_chain_is_named_so_even_when_it_is_also_out_of_hand(): void
+    {
+        $candidate = self::chain(
+            self::link(ChainLink::PRACTICAL, ['practical' => 1, 'nominal' => 1], byProvider: [
+                'p1' => ChainLink::NOMINAL,
+                'sideboard_provider' => ChainLink::PRACTICAL,
+            ], byConsumer: [
+                'c1' => ChainLink::PRACTICAL,
+            ]),
+            countedProviders: ['p1'],
+            countedConsumers: ['c1'],
+            consumerCopies: 0,
+        );
+
+        self::assertSame('inert_in_hand', $candidate->unplannableReason());
+    }
+
+    /**
+     * **Hors des clefs d'événement le motif ne se pose pas** : une clef de zone n'a aucun
+     * déclenchement à confronter, donc aucune table par carte — et la nature répond avant.
+     */
+    public function test_a_pairing_with_no_link_is_never_inert_in_hand(): void
+    {
+        $candidate = self::chain(
+            null,
+            nature: InteractionIndex::COST_ENABLING,
+            key: 'zone:self:hand',
+            countedProviders: ['p1'],
+            countedConsumers: ['c1'],
+        );
+
+        self::assertFalse($candidate->linkIsInertOnDrawnCards());
+        self::assertSame('not_a_trigger_chain', $candidate->unplannableReason());
+    }
+
+    /**
      * @param array{level: string, pairs: array<string, int>, byProvider: array<string, string>,
      *               byConsumer: array<string, string>}|null $link
+     * @param list<string>                                   $countedProviders
+     * @param list<string>                                   $countedConsumers
      */
     private static function chain(
         ?array $link,
         string $nature = InteractionIndex::TRIGGER_ENABLING,
         string $key = 'event:card_played',
         int $consumerCopies = 3,
+        array $countedProviders = [],
+        array $countedConsumers = [],
     ): ChainCandidate {
         return new ChainCandidate(
             key: $key,
@@ -127,27 +280,35 @@ final class ChainCandidateTest extends TestCase
             assemblyByTurn: [0 => 0.25],
             providerCopies: 3,
             consumerCopies: $consumerCopies,
+            countedProviders: $countedProviders,
+            countedConsumers: $countedConsumers,
             link: $link,
         );
     }
 
     /**
-     * @param array<string, int> $pairs les seuls niveaux comptés — les autres valent zéro
+     * @param array<string, int>    $pairs      les seuls niveaux comptés — les autres valent zéro
+     * @param array<string, string> $byProvider le niveau par carte de 14.4, côté fournisseur
+     * @param array<string, string> $byConsumer idem côté écouteur
      *
-     * Les deux cartes par extrémité (14.4) sont **vides ici, et c'est exact** : aucun motif ni
-     * aucun compteur de `ChainCandidate` ne les lit, elles ne font que voyager jusqu'au payload.
-     * Les remplir donnerait à ce test une donnée dont rien de ce qu'il éprouve ne dépend.
+     * Les deux tables sont **vides par défaut, et les cas d'avant la task-110 les laissent ainsi** :
+     * ces tests-là n'éprouvent que le résumé de ligne, et une liste comptée vide ne démontre rien
+     * ({@see ChainCandidate::linkIsInertOnDrawnCards()}).
      *
      * @return array{level: string, pairs: array<string, int>, byProvider: array<string, string>,
      *                byConsumer: array<string, string>}
      */
-    private static function link(string $level, array $pairs): array
-    {
+    private static function link(
+        string $level,
+        array $pairs,
+        array $byProvider = [],
+        array $byConsumer = [],
+    ): array {
         return [
             'level' => $level,
             'pairs' => array_replace(array_fill_keys(ChainLink::LEVELS, 0), $pairs),
-            'byProvider' => [],
-            'byConsumer' => [],
+            'byProvider' => $byProvider,
+            'byConsumer' => $byConsumer,
         ];
     }
 }
