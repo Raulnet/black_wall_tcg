@@ -192,6 +192,8 @@ final readonly class EffectStep
      * @param int|null $actorStep 411.1 — le rang du pas qui a DÉSIGNÉ le joueur accomplissant cette
      *                            Game Action (« *They [Burn 1]* »), `null` quand c'est le contrôleur
      *                            de la résolution — voir `#qui-accomplit`
+     * @param bool $entersExhausted 430.2 — sur un `channel` : la rune entre ÉPUISÉE plutôt que
+     *                              prête (430.2.a) — voir `#letat-dentree-dune-rune`
      */
     public function __construct(
         public CompiledInstruction $effect,
@@ -225,6 +227,28 @@ final readonly class EffectStep
          * imprimé et un montant lu décriraient deux nombres pour un même pas.
          */
         public ?DerivedAmount $derivedAmount = null,
+        /**
+         * <a id="letat-dentree-dune-rune"></a>
+         * **430.2 — la rune entre-t-elle ÉPUISÉE ?**
+         *
+         * ```
+         * 430.2.   The Game Effect that instructs a player to channel 1 or more runes may specify
+         *          the conditions or circumstances under which those runes enter the board.
+         *          Example: A spell reads "Channel 1 rune exhausted."
+         * 430.2.a. By default, runes are channeled readied.
+         * ```
+         *
+         * **`false` est la RÈGLE et non un aveu** : la 430.2.a en fait le défaut, donc un pas qui
+         * ne dit rien channelle prêt — c'est ce que la tâche de tour (316.2) fait déjà, et c'est
+         * pourquoi ce champ est additif. Les dix nœuds `channel` que ce moteur compile disent tous
+         * « exhausted » ; aucune carte du corpus n'écrit « ready », qui ne dirait rien.
+         *
+         * **Ce n'est PAS l'état d'entrée de la 359.2.c** ({@see \App\Plugin\Riftbound\Service\GameSetup\EntryStateResolver}) :
+         * celui-là est relu sur le plateau à chaque entrée d'un OBJET et peut être contredit par
+         * une passive amie ; celui-ci est écrit par l'instruction qui channelle, et la 430.2 en
+         * fait une stipulation du Game Effect — donc il voyage sur le pas.
+         */
+        public bool $entersExhausted = false,
     ) {
         $this->assertCoherent();
     }
@@ -289,6 +313,9 @@ final readonly class EffectStep
             $this->amongRequirement,
             // 359.3.f.4 — la recette a servi : le pas résolu porte un nombre et plus une lecture.
             derivedAmount: null,
+            // 430.2 — la stipulation d'entrée survit à la résolution du montant : « *channel X
+            // runes exhausted* » lu sur le plateau reste « exhausted ».
+            entersExhausted: $this->entersExhausted,
         );
     }
 
@@ -527,6 +554,15 @@ final readonly class EffectStep
         // dans quel sens lire les deux qu'il y a déjà, et c'est pourquoi il ne compte pas dans
         // `$named`. Le poser sur autre chose qu'une attache n'aurait aucun sens à lire, donc c'est
         // un refus et pas une valeur ignorée.
+        // 430.2 — « *channel 1 rune exhausted* » est une stipulation de l'action Channel, et
+        // d'aucune autre : la poser ailleurs décrirait un état d'entrée que personne ne lirait.
+        if ($this->entersExhausted && $this->effect !== ExecutableEffect::Channel) {
+            throw new \LogicException(sprintf(
+                'Rule 430.2: effect "%s" does not channel, so it stipulates no entry state.',
+                $this->effect->label(),
+            ));
+        }
+
         if ($this->attachesChosen && $this->effect !== ExecutableEffect::Attach) {
             throw new \LogicException(sprintf(
                 'Rule 434.1: effect "%s" is not an attachment, so it has no polarity to invert.',

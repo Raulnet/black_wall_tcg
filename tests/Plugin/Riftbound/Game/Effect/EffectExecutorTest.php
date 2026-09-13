@@ -517,6 +517,47 @@ final class EffectExecutorTest extends TestCase
         }
     }
 
+    /**
+     * **430.2 — « *Channel 1 rune exhausted* » pose la rune ÉPUISÉE** (task-107).
+     *
+     * ```
+     * 430.2. … may specify the conditions or circumstances under which those runes enter the board.
+     *        Example: A spell reads "Channel 1 rune exhausted."
+     * ```
+     *
+     * Le geste est le MÊME que celui de la tâche de tour (316.2) : une seule Game Action `Channel`,
+     * dont l'état d'entrée est un paramètre — donc rien ne peut diverger entre les deux chemins.
+     */
+    public function test_channel_puts_the_runes_exhausted_when_the_card_stipulates_it(): void
+    {
+        $game = $this->board();
+        $this->stock($game, 0, ZoneId::RuneDeck, 3);
+
+        $this->executor()->execute($game, 0, new CompiledEffect([
+            new EffectStep(ExecutableEffect::Channel, 2, entersExhausted: true),
+        ]));
+
+        self::assertSame(2, $game->player(0)->base->count());
+
+        foreach ($game->player(0)->base->cards() as $rune) {
+            self::assertTrue($rune->isExhausted(), 'rule 430.2');
+        }
+    }
+
+    /** 430.3 — « *If there aren't sufficient runes … channel as many as possible* », jamais une erreur. */
+    public function test_channel_takes_as_many_runes_as_the_deck_holds(): void
+    {
+        $game = $this->board();
+        $this->stock($game, 0, ZoneId::RuneDeck, 1);
+
+        $this->executor()->execute($game, 0, new CompiledEffect([
+            new EffectStep(ExecutableEffect::Channel, 2, entersExhausted: true),
+        ]));
+
+        self::assertSame(1, $game->player(0)->base->count(), 'rule 430.3');
+        self::assertSame(0, $game->player(0)->runeDeck->count());
+    }
+
     /** 359.3.d — les instructions s'exécutent dans l'ordre du texte, de haut en bas. */
     public function test_steps_run_in_the_order_of_the_rules_text(): void
     {

@@ -2647,17 +2647,111 @@ final class RiftboundEffectCompilerTest extends TestCase
     }
 
     /**
-     * **Le garde-fou central** (`EffectStep` `#pauvre`) : `Mobilize` channelle « 1 rune
-     * **exhausted** », et sans ce refus le moteur channellerait une rune prête en prétendant avoir
-     * suivi la carte.
+     * **Le garde-fou central** (`EffectStep` `#pauvre`) : un champ du nœud `action` que le pas ne
+     * porte pas fait refuser la carte, sans quoi le moteur exécuterait l'instruction en prétendant
+     * avoir suivi un texte qu'il n'a pas lu.
+     *
+     * **`enterExhausted` a quitté cette liste pour le seul `channel`** (task-107) : la 430.2 en
+     * fait une stipulation de CETTE action, et le pas la porte désormais — le test voisin
+     * `test_channel_compiles_the_entry_state_the_card_stipulates()` le tient. Sur tout autre
+     * effet il reste refusé, et c'est ce que ce fixture vérifie.
      */
     public function test_a_field_the_step_cannot_carry_refuses_the_card(): void
     {
         $this->artifact('mobilize', [$this->spellEffect(
-            array_merge($this->action('channel', 1), ['enterExhausted' => true]),
+            array_merge($this->action('draw', 1), ['enterExhausted' => true]),
         )]);
 
-        $this->assertRefused('mobilize', EffectCompilationRefusal::UnsupportedField, 'channel.enterExhausted');
+        $this->assertRefused('mobilize', EffectCompilationRefusal::UnsupportedField, 'draw.enterExhausted');
+    }
+
+    /**
+     * **430.2 — « *Channel 1 rune exhausted* » entre, et la rune entre ÉPUISÉE** (task-107).
+     *
+     * ```
+     * 430.2.   The Game Effect that instructs a player to channel 1 or more runes may specify the
+     *          conditions or circumstances under which those runes enter the board.
+     * 430.2.a. By default, runes are channeled readied.
+     * ```
+     *
+     * Les deux champs consommés sont lus ensemble : la clause « *a rune* » redit l'objet que la
+     * 430.1 nomme (`RiftboundEffectCompiler` `#une-rune-nest-pas-une-cible`) et n'est donc pas une
+     * cible, et la stipulation d'entrée voyage sur le pas.
+     */
+    public function test_channel_compiles_the_entry_state_the_card_stipulates(): void
+    {
+        $this->artifact('stormclaw-ursine', [$this->spellEffect(array_merge(
+            $this->action('channel', 1),
+            ['target' => $this->runeClause(), 'enterExhausted' => true],
+        ))]);
+
+        $compilation = $this->compiler()->compile('stormclaw-ursine');
+
+        self::assertTrue($compilation->isExecutable, 'rule 430.2');
+        self::assertNotNull($compilation->effect);
+        self::assertTrue($compilation->effect->steps[0]->entersExhausted, 'rule 430.2');
+        self::assertSame([], $compilation->effect->targetRequirements(), '430.1 — rien à désigner');
+    }
+
+    /** 430.2.a — sans stipulation, la rune entre PRÊTE : l'absence est la règle, pas un aveu. */
+    public function test_channel_without_a_stipulation_enters_readied(): void
+    {
+        $this->artifact('travelling-merchant', [$this->spellEffect(array_merge(
+            $this->action('channel', 1),
+            ['target' => $this->runeClause()],
+        ))]);
+
+        $compilation = $this->compiler()->compile('travelling-merchant');
+
+        self::assertTrue($compilation->isExecutable);
+        self::assertNotNull($compilation->effect);
+        self::assertFalse($compilation->effect->steps[0]->entersExhausted, 'rule 430.2.a');
+    }
+
+    /**
+     * 430.1 — une clause de `channel` qui dit PLUS que « *a rune* » est une restriction que rien
+     * n'appliquerait, et le refus nomme le champ qui a bloqué.
+     */
+    public function test_a_channel_clause_that_restricts_more_than_the_action_refuses_the_card(): void
+    {
+        $this->artifact('filtered-rune', [$this->spellEffect(array_merge(
+            $this->action('channel', 1),
+            ['target' => array_merge(
+                $this->runeClause(),
+                ['filter' => ['cardTypeIds' => ['rune'], 'controller' => 'friendly']],
+            )],
+        ))]);
+
+        $this->assertRefused(
+            'filtered-rune',
+            EffectCompilationRefusal::UnsupportedField,
+            'channel.target:filter:controller',
+        );
+    }
+
+    /** 430.1 — une clause muette ne redit rien : elle décrirait un objet que la règle ne nomme pas. */
+    public function test_a_channel_clause_without_a_classification_refuses_the_card(): void
+    {
+        $this->artifact('mute-rune', [$this->spellEffect(array_merge(
+            $this->action('channel', 1),
+            ['target' => ['determiner' => 'a']],
+        ))]);
+
+        $this->assertRefused(
+            'mute-rune',
+            EffectCompilationRefusal::UnsupportedField,
+            'channel.target:filter:cardTypeIds',
+        );
+    }
+
+    /**
+     * 430.1 — la clause acceptée, celle des trente-six nœuds `channel` du corpus.
+     *
+     * @return array<string, mixed>
+     */
+    private function runeClause(): array
+    {
+        return ['determiner' => 'a', 'filter' => ['cardTypeIds' => ['rune']]];
     }
 
     /**
@@ -2795,14 +2889,20 @@ final class RiftboundEffectCompilerTest extends TestCase
         self::assertSame(['spell'], $requirement->cardTypeIds);
     }
 
-    /** Un filtre de cible sur un effet qui ne cible pas est une restriction que rien n'appliquerait. */
+    /**
+     * Un filtre de cible sur un effet qui ne cible pas est une restriction que rien n'appliquerait.
+     *
+     * **Le fixture a changé d'effet à la task-107** : `channel` consomme désormais sa clause, qui
+     * redit l'objet que la 430.1 nomme. Un `draw` n'en a aucune à redire, donc il porte encore le
+     * refus générique — et c'est ce que ce test tient.
+     */
     public function test_a_target_filter_on_a_non_targeting_effect_refuses_the_card(): void
     {
         $this->artifact('filtered', [$this->spellEffect(
-            array_merge($this->action('channel', 1), ['target' => ['determiner' => 'a']]),
+            array_merge($this->action('draw', 1), ['target' => ['determiner' => 'a']]),
         )]);
 
-        $this->assertRefused('filtered', EffectCompilationRefusal::UnsupportedField, 'channel.target');
+        $this->assertRefused('filtered', EffectCompilationRefusal::UnsupportedField, 'draw.target');
     }
 
     /**

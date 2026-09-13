@@ -605,9 +605,16 @@ final readonly class EffectExecutor
             ExecutableEffect::Draw => $this->draw->forSeat($game, $seatIndex, (int) $step->amount),
 
             // 430 — 430.4.b : « Players may also Channel runes when Game Effects direct them to do
-            // so ». 430.2.a fait entrer les runes prêtes ; « channel exhausted » est une
-            // stipulation de carte que `EffectStep` ne porte pas, donc que le compilateur refuse.
-            ExecutableEffect::Channel => $this->channel->fromRuneDeck($game->player($seatIndex), (int) $step->amount),
+            // so ». 430.2.a fait entrer les runes prêtes, la 430.2 laisse la carte stipuler
+            // l'inverse ({@see EffectStep} `#letat-dentree-dune-rune`), et la 430.3 borne à ce que
+            // le Rune Deck porte. Le siège est celui qui ACCOMPLIT l'action (411.1) : le contrôleur
+            // par défaut, le PROPRIÉTAIRE de l'unité rendue pour « *its owner channels* » —
+            // `perform()` a résolu lequel.
+            ExecutableEffect::Channel => $this->channel->fromRuneDeck(
+                $game->player($seatIndex),
+                (int) $step->amount,
+                $step->entersExhausted,
+            ),
 
             // 440 — les N cartes du dessus du Main Deck partent au Trash, Burn Out compris
             // (440.4). Le siège est celui qui ACCOMPLIT l'action (411.1) : le contrôleur pour

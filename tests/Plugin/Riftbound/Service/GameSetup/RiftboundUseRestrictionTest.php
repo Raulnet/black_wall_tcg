@@ -253,6 +253,11 @@ final class RiftboundUseRestrictionTest extends TestCase
             'ven-054-166',
             'ven-057-166',
             'ven-070-166',
+            // 430.2 (task-107) — `Baccai Witherclaw` : « *[Empowered] [Deathknell] Channel 2 runes
+            // exhausted* ». Son `[Empower]` était offrable et c'est la clause de son `channel` qui
+            // la retenait ; la 430.1 nomme l'objet de l'action, donc il n'y avait rien à désigner.
+            // Seule entrante de cette task ici.
+            'ven-078-166',
             'ven-084-166',
             'ven-084a-166',
             'ven-093-166',

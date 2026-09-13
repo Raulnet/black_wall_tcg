@@ -401,6 +401,13 @@ final readonly class RiftboundEffectCompiler
      */
     private const HAND_SELECTION_DETERMINER = 'exactly';
 
+    /**
+     * 430.1 — la classification que l'action Channel nomme elle-même (« *taking one or more
+     * **Runes** from the top of a player's Rune Deck* »), et le seul mot qu'une clause de `channel`
+     * ait le droit de redire (`#une-rune-nest-pas-une-cible`).
+     */
+    private const RUNE_TYPE = 'rune';
+
     /** 383 — le seul opérateur de comparaison que les filtres du corpus emploient (`#filtre`). */
     private const SUPPORTED_OPERATOR = 'greater_than_or_equal';
 
@@ -6960,6 +6967,14 @@ final readonly class RiftboundEffectCompiler
         // c'est ce que le contrôle de représentabilité continue de vérifier pour tous les autres.
         $credit = $effect === ExecutableEffect::AddResource ? $this->addResourceCredit($node, $effectId) : null;
 
+        // 430.1 / 430.2 — la même consommation, pour les DEUX champs qu'un `channel` porte et
+        // qu'aucun autre effet ne porte : la clause « *a rune* », qui redit l'objet de l'action
+        // (`#une-rune-nest-pas-une-cible`), et l'état d'entrée que la 430.2 laisse stipuler.
+        $channelsRunes = $effect === ExecutableEffect::Channel
+            && $this->assertPlainRuneSelection($node, $effectId);
+        $entersExhausted = $effect === ExecutableEffect::Channel
+            && $this->assertChanneledEntryState($node, $effectId);
+
         // 194.1.c — `source` est CONSOMMÉ pour ce seul effet, la même discipline que `attachTo`,
         // `resource` ou `toZone` : un effet qui ne fait gagner aucun point ne le porte pas, et le
         // contrôle de représentabilité continue de le refuser pour tous les autres
@@ -7013,8 +7028,15 @@ final readonly class RiftboundEffectCompiler
         foreach (self::UNREPRESENTED_FIELDS as $field) {
             if ($field === 'target'
                 && ($described !== null || $bound !== null || $handChoice || $attachesSelf || $onSource
-                    || $predicted !== null || $revealed !== null)
+                    || $predicted !== null || $revealed !== null || $channelsRunes)
             ) {
+                continue;
+            }
+
+            // 430.2 — `assertChanneledEntryState()` vient de lire ce champ, pour le seul effet
+            // dont le règlement écrive une stipulation d'entrée. Tout autre effet continue de le
+            // refuser : un `enterExhausted` posé ailleurs serait un état que personne ne lirait.
+            if ($field === 'enterExhausted' && $effect === ExecutableEffect::Channel) {
                 continue;
             }
 
@@ -7099,6 +7121,9 @@ final readonly class RiftboundEffectCompiler
             play: $limitedPlay,
             // 359.3.f.4 — la RECETTE du montant, `null` quand la carte l'imprime.
             derivedAmount: $derived,
+            // 430.2 — « *Channel 1 rune **exhausted*** », `false` partout ailleurs : la 430.2.a
+            // fait de « prêt » le défaut ({@see EffectStep} `#letat-dentree-dune-rune`).
+            entersExhausted: $entersExhausted,
         );
     }
 
@@ -7969,6 +7994,126 @@ final readonly class RiftboundEffectCompiler
         }
 
         return true;
+    }
+
+    /**
+     * <a id="une-rune-nest-pas-une-cible"></a>
+     * **430.1** — la clause d'un `channel` REDIT l'objet de l'action, elle ne désigne rien.
+     *
+     * ```
+     * 430.1. Channeling is the action of taking one or more Runes from the top of a player's Rune
+     *        Deck and putting them on the board.
+     * ```
+     *
+     * La règle nomme elle-même ce qui est channelé — des runes, prises du DESSUS d'un Rune Deck —,
+     * donc « *Channel 1 rune* » n'ouvre aucun choix : il n'y a rien à désigner, et
+     * `ExecutableEffect::needsTarget()` répond déjà `false`. Ce que l'artefact écrit est une clause
+     * qui redit ce mot, et la laisser refuser par le contrôle de représentabilité coûtait neuf
+     * cartes.
+     *
+     * **La forme acceptée est celle-là et rien d'autre** : un `determiner: a`, aucune `quantity`,
+     * aucune `zone`, aucune `reference`, et un filtre qui ne porte que `cardTypeIds: ['rune']`.
+     * Tout le reste est refusé en nommant ce qui a bloqué, sous `UnsupportedField` comme la
+     * défausse (`#defausse-nue`) : ce n'est pas un ciblage de la 355, c'est un champ du nœud
+     * `action` que `EffectStep` ne représente pas.
+     *
+     * **Le `bindingId` est IGNORÉ, et c'est mesuré** : aucun des trente-six nœuds `channel` du
+     * corpus ne voit son étiquette citée ailleurs dans sa propre carte. L'accepter ne peut donc
+     * pas faire perdre une liaison — et le jour où une carte en citerait une, elle serait refusée
+     * là où la liaison se lit, jamais ici.
+     *
+     * **Une zone ou une origine autre que le Rune Deck reste dehors** faute d'occupant : la 430.1
+     * n'en connaît pas d'autre, et « *channel a rune from your trash* » n'existe nulle part.
+     *
+     * @param array<string, mixed> $node
+     *
+     * @throws EffectNotCompilable
+     */
+    private function assertPlainRuneSelection(array $node, string $effectId): bool
+    {
+        $target = $node['target'] ?? null;
+
+        if (!is_array($target)) {
+            // 430.1 — un `channel` sans clause ne dit pas moins que les autres : l'action nomme
+            // son objet. Rien à consommer, donc rien à refuser — `ven-036-166` est dans ce cas.
+            return false;
+        }
+
+        $determiner = is_string($target['determiner'] ?? null) ? $target['determiner'] : 'malformed';
+        if ($determiner !== self::SUPPORTED_DETERMINER) {
+            throw new EffectNotCompilable(
+                EffectCompilationRefusal::UnsupportedField,
+                $effectId . '.target:determiner:' . $determiner,
+            );
+        }
+
+        foreach (['quantity', 'zone', 'reference'] as $field) {
+            if (($target[$field] ?? null) !== null) {
+                throw new EffectNotCompilable(
+                    EffectCompilationRefusal::UnsupportedField,
+                    $effectId . '.target:' . $field,
+                );
+            }
+        }
+
+        $filter = is_array($target['filter'] ?? null) ? $target['filter'] : [];
+
+        foreach ($filter as $field => $value) {
+            if ($field === 'cardTypeIds') {
+                continue;
+            }
+
+            if (($value ?? []) !== [] && $value !== null) {
+                throw new EffectNotCompilable(
+                    EffectCompilationRefusal::UnsupportedField,
+                    $effectId . '.target:filter:' . (is_string($field) ? $field : 'malformed'),
+                );
+            }
+        }
+
+        // 430.1 — la clause doit redire CE mot et aucun autre. Une clause muette n'est pas une
+        // redite : « channel a … » sans classification décrirait quelque chose que la règle ne
+        // nomme pas, donc elle est refusée comme n'importe quel filtre étranger.
+        if (($filter['cardTypeIds'] ?? null) !== [self::RUNE_TYPE]) {
+            throw new EffectNotCompilable(
+                EffectCompilationRefusal::UnsupportedField,
+                $effectId . '.target:filter:cardTypeIds',
+            );
+        }
+
+        return true;
+    }
+
+    /**
+     * <a id="la-rune-entre-epuisee"></a>
+     * **430.2** — la stipulation d'entrée d'un `channel`, `false` quand la carte n'en écrit aucune.
+     *
+     * ```
+     * 430.2.   The Game Effect that instructs a player to channel 1 or more runes may specify the
+     *          conditions or circumstances under which those runes enter the board.
+     * 430.2.a. By default, runes are channeled readied.
+     * ```
+     *
+     * **Un `null` n'est pas un aveu, c'est la 430.2.a** : la règle écrit le défaut, donc l'absence
+     * de stipulation dit « prêt » — exactement ce que la tâche de tour (316.2) channelle déjà.
+     * Seule une valeur qui n'est ni l'un ni l'autre fait refuser, et le détail la nomme.
+     *
+     * @param array<string, mixed> $node
+     *
+     * @throws EffectNotCompilable
+     */
+    private function assertChanneledEntryState(array $node, string $effectId): bool
+    {
+        $state = $node['enterExhausted'] ?? null;
+
+        if ($state !== null && !is_bool($state)) {
+            throw new EffectNotCompilable(
+                EffectCompilationRefusal::UnsupportedField,
+                $effectId . '.enterExhausted:malformed',
+            );
+        }
+
+        return $state === true;
     }
 
     /**

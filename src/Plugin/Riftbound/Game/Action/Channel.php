@@ -25,8 +25,13 @@ use App\Plugin\Riftbound\Game\ZoneId;
  * Pool empties" is a no-op today.
  *
  * **430.2.a: runes are channeled readied by default.** 430.2's "channel 1 rune exhausted" variant
- * is a card-effect stipulation with no caller yet, so `$exhausted` is a parameter rather than an
- * assumption — the default is the rule, the argument is the exception the corpus already writes.
+ * is a card-effect stipulation, so `$exhausted` is a parameter rather than an assumption — the
+ * default is the rule, the argument is the exception the corpus writes.
+ *
+ * **It HAS a caller since task-107**, and that is the whole point of the parameter: the turn task
+ * (316.2) channels two runes readied, `EffectExecutor` channels what a card stipulates, and the two
+ * share this single Game Action. One geste, one place where a rune reaches the Base — so the two
+ * paths cannot drift, and the phase does not gain a step (ADR 0008).
  */
 final class Channel
 {

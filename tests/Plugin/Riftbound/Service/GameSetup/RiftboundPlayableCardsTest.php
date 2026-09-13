@@ -698,7 +698,12 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         // 419.3 (task-88) — `Flame Chompers` : « *you may pay [Fury] to play me* » compile
         // désormais, donc la carte est jouable depuis la main comme n'importe quelle unité à 3.
         'ogn-001-298', 'ogn-003-298', 'ogn-006-298', 'ogn-010-298', 'ogn-013-298', 'ogn-017-298', 'ogn-039-298',
-        'ogn-039a-298', 'ogn-049-298', 'ogn-051-298', 'ogn-052-298', 'ogn-054-298', 'ogn-083-298', 'ogn-084-298',
+        'ogn-039a-298', 'ogn-049-298', 'ogn-051-298', 'ogn-052-298', 'ogn-054-298',
+        // **430.2 (task-107)** — « *Channel N runes exhausted* » : la clause redit l'objet que la
+        // 430.1 nomme et l'état d'entrée voyage sur le pas, donc ces cinq-là compilent. Aucune ne
+        // CIBLE, donc elles entrent dans les DEUX listes et l'écart reste à 18.
+        'ogn-075-298',
+        'ogn-083-298', 'ogn-084-298',
         'ogn-086-298', 'ogn-087-298', 'ogn-088-298',
         // **477.3.b (task-92)** — le SNAPSHOTTING d'une limitation (« *-X [M] this turn, to a
         // minimum of 1 [M]* ») : le montant est borné au moment de l'appliquer et « *remembered* »
@@ -709,12 +714,12 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         // an enemy unit here -2 [M] this turn, to a minimum of 1 [M]* ». Elles entrent par leur
         // MONTANT, leur sujet et leur cible passant déjà.
         'ogn-119-298', 'ogn-119a-298', 'ogn-120-298', 'ogn-124-298', 'ogn-129-298', 'ogn-130-298', 'ogn-131-298',
-        'ogn-135-298', 'ogn-139-298', 'ogn-142-298', 'ogn-171-298', 'ogn-175-298', 'ogn-182-298',
+        'ogn-135-298', 'ogn-137-298', 'ogn-139-298', 'ogn-142-298', 'ogn-171-298', 'ogn-175-298', 'ogn-182-298',
         // 359.3.f.1 / 740.1.a (task-83 T2) — The Syren : « *Move a friendly unit at a battlefield to
         // **your** base* ». Le contrôleur de l'unité AMIE et celui de la capacité sont le même
         // siège, donc « base » n'a qu'une lecture et la destination se dérive.
         'ogn-184-298', 'ogn-185-298', 'ogn-191-298', 'ogn-197-298', 'ogn-197a-298', 'ogn-210-298', 'ogn-211-298',
-        'ogn-215-298', 'ogn-219-298', 'ogn-222-298', 'ogs-006-024', 'ogs-014-024', 'ogs-015-024', 'sfd-007-221', 'sfd-008-221',
+        'ogn-215-298', 'ogn-216-298', 'ogn-219-298', 'ogn-222-298', 'ogs-006-024', 'ogs-014-024', 'ogs-015-024', 'sfd-007-221', 'sfd-008-221',
         'sfd-009-221', 'sfd-014-221', 'sfd-016-221', 'sfd-020-221', 'sfd-020a-221', 'sfd-030-221', 'sfd-033-221',
         'sfd-037-221', 'sfd-042-221', 'sfd-048-221', 'sfd-051-221',
         // **355.8 (task-87)** — les cinq `Irelia, Fervent` : « *When you choose or ready me, give me
@@ -761,7 +766,7 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         // n'a besoin d'y être pour qu'un choix légal existe.
         'unl-121-219',
         'unl-123-219', 'unl-126-219', 'unl-127-219', 'unl-129-219', 'unl-130-219',
-        'unl-136-219', 'unl-153-219',
+        'unl-136-219', 'unl-152-219', 'unl-153-219',
         // **359.3.f.4 (task-101)** — `Scrutinizing Sergeant` : « *When I'm played, draw 1 for each
         // friendly unit* ». Un montant COMPTÉ, résolu par le MÊME énumérateur que les objets d'un
         // `each` ; elle ne cible rien, donc elle entre des deux côtés.
@@ -775,7 +780,7 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         'ven-011-166', 'ven-014-166', 'ven-016-166',
         'ven-019-166', 'ven-019a-166', 'ven-026-166', 'ven-027-166', 'ven-028-166', 'ven-030-166', 'ven-032-166', 'ven-043-166',
         'ven-047-166', 'ven-048-166', 'ven-049-166', 'ven-050-166', 'ven-054-166', 'ven-056-166', 'ven-057-166', 'ven-058-166', 'ven-064-166',
-        'ven-071-166', 'ven-073-166', 'ven-084-166', 'ven-084a-166', 'ven-092-166', 'ven-092a-166', 'ven-093-166',
+        'ven-071-166', 'ven-073-166', 'ven-078-166', 'ven-084-166', 'ven-084a-166', 'ven-092-166', 'ven-092a-166', 'ven-093-166',
         'ven-094-166', 'ven-118-166', 'ven-122-166', 'ven-123-166', 'ven-128-166', 'ven-135-166', 'ven-135a-166',
         // Task-101 — la borne de Might de la 355.9.b : les trois Ambessa entrent des DEUX côtés,
         // leur `kill` étant porté par une capacité déclenchée et non par un sort ciblé.
@@ -885,7 +890,12 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         // n'entre que dans cette liste-ci.
         'ogn-053-298',
         'ogn-054-298',
-        'ogn-057-298', 'ogn-058-298', 'ogn-083-298', 'ogn-084-298', 'ogn-085-298', 'ogn-086-298', 'ogn-087-298',
+        'ogn-057-298', 'ogn-058-298',
+        // **430.2 (task-107)** — « *Channel N runes exhausted* » : la clause redit l'objet que la
+        // 430.1 nomme et l'état d'entrée voyage sur le pas, donc ces cinq-là compilent. Aucune ne
+        // CIBLE, donc elles entrent dans les DEUX listes et l'écart reste à 18.
+        'ogn-075-298',
+        'ogn-083-298', 'ogn-084-298', 'ogn-085-298', 'ogn-086-298', 'ogn-087-298',
         'ogn-088-298',
         // **477.3.b (task-92)** — le SNAPSHOTTING d'une limitation (« *-X [M] this turn, to a
         // minimum of 1 [M]* ») : le montant est borné au moment de l'appliquer et « *remembered* »
@@ -913,9 +923,9 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         // an enemy unit here -2 [M] this turn, to a minimum of 1 [M]* ». Elles entrent par leur
         // MONTANT, leur sujet et leur cible passant déjà.
         'ogn-119-298', 'ogn-119a-298', 'ogn-120-298', 'ogn-124-298', 'ogn-129-298', 'ogn-130-298', 'ogn-131-298',
-        'ogn-135-298', 'ogn-139-298', 'ogn-142-298', 'ogn-168-298', 'ogn-171-298', 'ogn-175-298', 'ogn-182-298',
+        'ogn-135-298', 'ogn-137-298', 'ogn-139-298', 'ogn-142-298', 'ogn-168-298', 'ogn-171-298', 'ogn-175-298', 'ogn-182-298',
         'ogn-184-298', 'ogn-185-298', 'ogn-191-298', 'ogn-197-298', 'ogn-197a-298', 'ogn-210-298', 'ogn-211-298',
-        'ogn-215-298', 'ogn-219-298', 'ogn-222-298', 'ogs-003-024', 'ogs-006-024', 'ogs-014-024', 'ogs-015-024', 'ogs-022-024',
+        'ogn-215-298', 'ogn-216-298', 'ogn-219-298', 'ogn-222-298', 'ogs-003-024', 'ogs-006-024', 'ogs-014-024', 'ogs-015-024', 'ogs-022-024',
         'sfd-003-221', 'sfd-007-221', 'sfd-008-221', 'sfd-009-221', 'sfd-014-221', 'sfd-016-221', 'sfd-020-221',
         'sfd-020a-221', 'sfd-030-221', 'sfd-033-221', 'sfd-034-221', 'sfd-037-221', 'sfd-042-221', 'sfd-048-221',
         'sfd-051-221',
@@ -959,7 +969,7 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         // sur le Board, donc ces trois-là entrent des deux côtés et l'écart ne bouge pas.
         'unl-121-219',
         'unl-123-219', 'unl-126-219', 'unl-127-219', 'unl-129-219', 'unl-130-219',
-        'unl-136-219', 'unl-153-219',
+        'unl-136-219', 'unl-152-219', 'unl-153-219',
         // **359.3.f.4 (task-101)** — `Scrutinizing Sergeant`, des deux côtés (`#deux-listes`).
         'unl-157-219',
         // 356.4.a / 402.2 (task-106) — `Hextech Gauntlets` : sa remise d'`[Equip]` se lit sur la
@@ -974,6 +984,7 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         'ven-028-166', 'ven-030-166', 'ven-031-166', 'ven-032-166', 'ven-043-166', 'ven-047-166', 'ven-048-166', 'ven-049-166',
         'ven-050-166', 'ven-052-166', 'ven-054-166',
         'ven-056-166', 'ven-057-166', 'ven-058-166', 'ven-064-166', 'ven-066-166', 'ven-071-166', 'ven-073-166',
+        'ven-078-166',
         'ven-081-166', 'ven-084-166', 'ven-084a-166', 'ven-092-166', 'ven-092a-166', 'ven-093-166', 'ven-094-166',
         'ven-118-166', 'ven-122-166', 'ven-123-166', 'ven-128-166', 'ven-135-166', 'ven-135a-166',
         'ven-136-166', 'ven-136a-166', 'ven-174-166',
@@ -1590,6 +1601,13 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
      * `channel` de leur effet, dont la cible n'est pas lue (`unsupported_field: channel.target`).
      * Troisième démonstration de la même leçon en trois tasks.
      *
+     * **⚠️ ET LA TASK-107 LES FAIT ENTRER** — quatrième et dernière marche : la clause « *a rune* »
+     * redit l'objet que la 430.1 nomme et l'état d'entrée de la 430.2 voyage sur le pas, donc les
+     * deux `Grand Duelist` COMPILENT. Le titre de ce test ne vaut donc plus que pour **deux** des
+     * quatre, et il est gardé tel quel avec cette phrase plutôt que renommé : ce qu'il mesure est
+     * la descente, pas un compte. Les deux `Fiora, Worthy` butent toujours sur le ciblage de leur
+     * `ready`.
+     *
      * **`RiftboundEffectCompiler` n'avait pas bougé d'une ligne pour la 25** — c'était la table
      * `GameEvent`/`UnemittedEvent` qui se recalculait. Il a bougé pour la 80, et ce test dit
      * jusqu'où.
@@ -1601,24 +1619,34 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         $compiler = static::getContainer()->get(RiftboundEffectCompiler::class);
         \assert($compiler instanceof RiftboundEffectCompiler);
 
+        // 430.1 / 430.2 (task-107) — les deux `Grand Duelist` ont fini de descendre : `null` dit
+        // qu'elles COMPILENT, et leur déclenchement de la 709 part pour de bon.
         $expected = [
             'sfd-180-221' => [EffectCompilationRefusal::TargetingEffect, 'ready:determiner:self'],
             'sfd-180a-221' => [EffectCompilationRefusal::TargetingEffect, 'ready:determiner:self'],
-            'sfd-205-221' => [EffectCompilationRefusal::UnsupportedField, 'channel.target'],
-            'sfd-251-221' => [EffectCompilationRefusal::UnsupportedField, 'channel.target'],
+            'sfd-205-221' => null,
+            'sfd-251-221' => null,
         ];
 
         foreach (self::BECAME_MIGHTY_LISTENERS as $cardId) {
             $compilation = $compiler->compile($cardId);
+
+            self::assertSame([], $compilation->inertTriggers, sprintf(
+                '%s : un déclencheur de la 709 ne peut plus être inerte, il a son émetteur',
+                $cardId,
+            ));
+
+            if ($expected[$cardId] === null) {
+                self::assertTrue($compilation->isExecutable, $cardId);
+
+                continue;
+            }
+
             [$refusal, $detail] = $expected[$cardId];
 
             self::assertFalse($compilation->isExecutable, $cardId);
             self::assertSame($refusal, $compilation->refusal, $cardId);
             self::assertSame($detail, $compilation->detail, $cardId);
-            self::assertSame([], $compilation->inertTriggers, sprintf(
-                '%s : un déclencheur de la 709 ne peut plus être inerte, il a son émetteur',
-                $cardId,
-            ));
         }
     }
 
@@ -1945,6 +1973,9 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
      * **Ce test reste DATÉ** : il rougit le jour où une carte entre, où une ligne apparaît, ou où un
      * handler d'effet interne fait tomber une de ces cartes plus profond — les trois sont des
      * mouvements voulus, et chacun demande de relire ce tableau plutôt que de le corriger.
+     *
+     * **Il a rougi une fois de plus le 2026-09-12 (task-107)**, du premier des trois mouvements :
+     * `unsupported_field:optional:channel` disparaît parce que la carte ENTRE.
      */
     public function test_the_bare_you_may_splits_into_named_lines_that_sum_to_the_old_count(): void
     {
@@ -2021,7 +2052,10 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
             'unsupported_effect:optional:return' => 1,
             'unsupported_effect:optional:sequence' => 1,
             'unsupported_field:optional:attach' => 1,
-            'unsupported_field:optional:channel' => 1,
+            // **−1 le 2026-09-12 (task-107)** : `Startipped Peak` (« *you may channel 1 rune
+            // exhausted* ») quitte cette somme et ENTRE. Elle n'était pas dans les dix cartes du
+            // cadrage — son premier refus était l'enveloppe, pas la clause — et c'est le même
+            // champ qui la débloque (430.1, 430.2).
             'unsupported_field:optional:return' => 1,
             // **−8 le 2026-09-07 (task-99 T2)** : les HUIT cartes de « *look at the top N, you may
             // reveal one from among them and draw it, then recycle the rest* » compilent en DEUX
@@ -2067,7 +2101,7 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         // entièrement. Cinq compilent, et les trois autres butent SOUS l'enveloppe — donc plus
         // aucune n'est un « you may » refusé. C'est la première fois que ce compteur descend parce
         // qu'une famille est ÉCRITE plutôt que parce qu'elle a changé de nom.
-        self::assertSame(43, $counted, 'la somme est CLOSE : 41 après la task-94, 45 depuis que la Condition composée (383.2.a) fait descendre Ivern et Ornn d\'une couche (task-95), 46 depuis que le `choose` d\'un JOUEUR compile et fait descendre Kharox d\'une couche (task-97), 51 depuis que la charge utile d\'un fait (task-98) fait descendre les trois Virtuoso et les deux Sivir, 43 depuis que « *look at the top N, you may reveal one and draw it* » compile (task-99)');
+        self::assertSame(42, $counted, 'la somme est CLOSE : 41 après la task-94, 45 depuis que la Condition composée (383.2.a) fait descendre Ivern et Ornn d\'une couche (task-95), 46 depuis que le `choose` d\'un JOUEUR compile et fait descendre Kharox d\'une couche (task-97), 51 depuis que la charge utile d\'un fait (task-98) fait descendre les trois Virtuoso et les deux Sivir, 43 depuis que « *look at the top N, you may reveal one and draw it* » compile (task-99), 42 depuis que « *channel 1 rune exhausted* » compile (task-107)');
     }
 
     /**
