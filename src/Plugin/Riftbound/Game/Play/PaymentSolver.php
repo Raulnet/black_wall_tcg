@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Plugin\Riftbound\Game\Play;
 
+use App\Plugin\Riftbound\Game\Action\AddAbility;
+
 /**
  * Toutes les façons de payer un Total Cost avec ce plateau-ci — **fonction pure**, au même titre
  * que `RiftboundTurnEngine` et `ChainProcess` : elle ne lit ni corpus ni base, seulement le coût,
@@ -99,6 +101,27 @@ final readonly class PaymentSolver
      * par le deck (103.1.b.2, au plus deux) et un Deflect Value du corpus vaut 1 ou 2 — donc au plus
      * une poignée de répartitions, dédoublonnées ensuite par `assemble()`.
      *
+     * <a id="luniversel"></a>
+     * ## Le Power UNIVERSEL du pool est une colonne, jamais un domaine
+     *
+     * ```
+     * 163.2.b. Universal Power … may be spent as Power of any Domain.
+     * ```
+     *
+     * Il arrive par `$poolPower` sous {@see AddAbility::UNIVERSAL_POWER} (schéma 1.47) et il est la
+     * colonne la **plus fongible** du pool : il sert la couleur que `$cost->power` nomme **et** un
+     * surcoût qui n'en nomme aucune. Il est donc retiré de la table par domaine — `payableDomains()`
+     * n'en ferait sinon un domaine de plus, sur lequel une répartition de la 809.1.c.1 se serait
+     * échouée faute de source —, puis réintroduit à deux endroits : comme **colonne de
+     * répartition** pour la part sans couleur, et comme **renfort** de la part colorée à hauteur de
+     * ce que la première n'a pas pris. L'énumération couvre donc tous les partages, dont celui qui
+     * n'en met rien sur le surcoût.
+     *
+     * **Il paie EN DERNIER quand il paie vraiment** ({@see \App\Plugin\Riftbound\Game\Player}
+     * `#luniversel-en-dernier`) ; ici, où l'on ne répond qu'à « est-ce payable », l'ordre ne change
+     * aucune réponse — ce qu'il change est ce qui reste au joueur après, et c'est le geste qui le
+     * décide.
+     *
      * @param list<PaymentSource> $available
      * @param array<string, int>  $poolPower
      *
@@ -108,24 +131,51 @@ final readonly class PaymentSolver
     {
         $domain = $cost->powerDomain();
 
+        // 163.2.b — **le Power UNIVERSEL du pool n'est pas un domaine**, c'est une colonne fongible
+        // qui sert n'importe laquelle des autres (`#luniversel`). Il est donc retiré de la table
+        // par domaine et réintroduit là où il peut réellement payer : sinon `payableDomains()` en
+        // ferait un domaine à part entière et une répartition de la 809.1.c.1 s'y échouerait.
+        $universal = $poolPower[AddAbility::UNIVERSAL_POWER] ?? 0;
+        $byDomain = $poolPower;
+        unset($byDomain[AddAbility::UNIVERSAL_POWER]);
+
         if ($cost->anyPower === 0) {
             return $this->plansFor(
-                $domain === null ? 0 : $cost->power - ($poolPower[$domain] ?? 0),
+                // `Player` `#luniversel-en-dernier` — le domaine se sert d'abord, l'universel
+                // couvre ce qui reste. Un `plansFor()` négatif est « rien à couvrir ».
+                $domain === null ? 0 : $cost->power - ($byDomain[$domain] ?? 0) - $universal,
                 $this->groupsPaying($available, $domain),
             );
         }
 
-        $domains = $this->payableDomains($available, $poolPower, $domain);
+        $domains = $this->payableDomains($available, $byDomain, $domain);
+
+        if ($universal > 0 && !in_array(AddAbility::UNIVERSAL_POWER, $domains, true)) {
+            // 809.1.c.1 — « *The Power used to pay this cost may always be of any Domain* » : un
+            // surcoût peut donc atterrir sur l'universel, qui est la colonne la plus fongible du
+            // pool. C'est une COLONNE de répartition et jamais un domaine de la 163.2.a.
+            $domains[] = AddAbility::UNIVERSAL_POWER;
+            sort($domains);
+        }
 
         $plans = [];
         foreach ($this->spreads($cost->anyPower, $domains) as $spread) {
             $merged = [[]];
+            // Ce que la répartition n'a pas pris sur l'universel reste disponible pour la part
+            // `$cost->power`, qui nomme une couleur — l'ordre de `Player` `#luniversel-en-dernier`.
+            $left = max(0, $universal - ($spread[AddAbility::UNIVERSAL_POWER] ?? 0));
 
             // Sur TOUS les domaines et pas seulement ceux que la répartition sert : la part
             // `$cost->power` est due sur celui de la carte, qu'un surcoût y tombe ou non.
             foreach ($domains as $each) {
                 $extra = $spread[$each] ?? 0;
-                $needed = ($each === $domain ? $cost->power : 0) + $extra - ($poolPower[$each] ?? 0);
+                $held = $each === AddAbility::UNIVERSAL_POWER ? $universal : ($byDomain[$each] ?? 0);
+                $needed = ($each === $domain ? $cost->power : 0) + $extra - $held;
+
+                if ($each === $domain) {
+                    $needed -= $left;
+                }
+
                 $forDomain = $this->plansFor($needed, $this->groupsPaying($available, $each));
 
                 if ($forDomain === []) {
@@ -219,10 +269,19 @@ final readonly class PaymentSolver
     /**
      * Les sources qui alimentent une ressource donnée, groupées par ce qu'elles coûtent et rendent.
      *
-     * `null` demande les sources d'Energy ; un domaine demande le Power de cette couleur-là. Un
-     * Power **Universal** (163.2.b) paie n'importe quelle couleur et n'est donc pas filtré
-     * correctement ici : il est simplement écarté, ce qui ne rend jamais un coût payable à tort.
-     * Aucune carte du corpus n'en produit aujourd'hui ; nommé dans `.agent/roadmap.md`.
+     * `null` demande les sources d'Energy ; une clef de pool demande le Power de cette colonne-là —
+     * y compris {@see AddAbility::UNIVERSAL_POWER} (163.2.b), que `powerPlans()` interroge comme
+     * les autres depuis la task-112.
+     *
+     * <a id="pas-de-source-universelle"></a>
+     * **Aucune SOURCE du corpus n'alimente cette colonne, et c'est mesuré** : une source est une
+     * carte de la Base qu'on épuise pour un `[Add]` (357.1.a,
+     * {@see \App\Plugin\Riftbound\Service\GameSetup\RiftboundPaymentSources}), or les quatre
+     * cartes qui ajoutent un Power universel n'y sont jamais — deux sont des **Legends** (Legend
+     * Zone, jamais la Base), les deux tokens `Gold` demandent un `kill` **en plus** de l'épuisement
+     * et `RiftboundActivatedAdds` les écarte pour ça, et `Jhin` l'ajoute par une **déclenchée**.
+     * Le filtre est donc écrit pour être juste, pas parce qu'un occupant l'exerce — et ce qui
+     * atteint réellement le solveur est le **pool** (`powerPlans()` `#luniversel`).
      *
      * @param list<PaymentSource> $available
      *

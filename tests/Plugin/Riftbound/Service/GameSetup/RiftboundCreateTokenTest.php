@@ -301,18 +301,24 @@ final class RiftboundCreateTokenTest extends TestCase
     }
 
     /**
-     * **⚠️ LE GOLD EST CRÉÉ ALORS QUE SA PROPRE CARTE NE COMPILE PAS — daté, et c'est le côté sûr.**
+     * **⚠️ LE GOLD EST CRÉÉ, ET SA PROPRE CARTE COMPILE DEPUIS LA TASK-112 — ce test a rougi, et
+     * c'était la bonne nouvelle qu'il annonçait.**
      *
      * `sfd-t03` imprime « *Kill this, [Exhaust]: [Reaction] — [Add] {rainbow}* », c'est-à-dire un
-     * coût non standard sur une carte **plus** un `add_resource` à Power universel (163.2.b), dont
-     * aucun n'a de chemin dans ce moteur. Le token posé sur le Board porte donc une capacité inerte.
+     * coût non standard sur une carte **plus** un `add_resource` à Power **universel** (163.2.b).
+     * Le premier a son chemin depuis la task-102 (`ActivationCost::Kill`, 428), le second depuis le
+     * schéma 1.47 : le pool porte une colonne `universal` et le crédit a enfin où atterrir. Le token
+     * posé sur le Board porte donc une capacité **vivante**, là où il portait une capacité inerte.
      *
-     * **C'est le précédent de `[Hidden]` (811.3) et d'Ambessa** : le moteur applique **moins** que
-     * la carte, ce qui est sûr, là où refuser la création ferait disparaître un objet que la 439
-     * ordonne de poser. Le jour où cette activation compilera, ce test rougira — et ce sera la
-     * bonne nouvelle.
+     * **Ce que le test tient n'a pas changé de nature** : les deux moitiés du fait restent
+     * mesurées côte à côte — la création (439) d'un côté, ce que la carte créée sait faire de
+     * l'autre —, et c'est leur ÉCART qui était le sujet. Il vaut zéro aujourd'hui.
+     *
+     * **La stance, elle, reste entière** : si un jour un Gold cessait de compiler, la 439 ordonnerait
+     * toujours de le poser (le précédent de `[Hidden]` 811.3 — le moteur applique **moins** que la
+     * carte, jamais rien).
      */
-    public function test_the_gold_token_card_is_itself_refused_and_the_token_is_created_anyway(): void
+    public function test_the_gold_token_is_created_and_its_own_card_now_compiles(): void
     {
         $this->artifact('gold', [$this->spellEffect($this->createToken(['gear'], 'Gold', null))]);
 
@@ -330,9 +336,9 @@ final class RiftboundCreateTokenTest extends TestCase
             new DeclaredCharacteristics(),
         ))->compile('sfd-t03');
 
-        self::assertFalse(
+        self::assertTrue(
             $goldItself->isExecutable,
-            'daté : la carte Gold est elle-même refusée (429.1 / 357.2), et le token est posé quand même',
+            'task-112 : la carte Gold compile — un `kill` sur soi (428) et un [Add] [A] (163.2.b)',
         );
     }
 

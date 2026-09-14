@@ -2,7 +2,7 @@
 
 Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make adr-index`). Un ADR par décision, numéroté chronologiquement par date de décision, corps mot pour mot — la forme est décrite dans [0000](0000-format-des-adr.md).
 
-**67 ADR.**
+**68 ADR.**
 
 | N° | Date | Statut | Titre |
 |---|---|---|---|
@@ -73,3 +73,4 @@ Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make ad
 | [0064](0064-un-plugin-ne-partage-aucun-outil-avec-un-autre.md) | 2026-09-13 | acceptée | Un plugin ne partage aucun outil avec un autre : seul le Core, par ses interfaces |
 | [0065](0065-mecanique-de-jeu-et-decision-de-lia-sont-decouplees-et-balisees.md) | 2026-09-14 | acceptée | La mécanique de jeu et la prise de décision de l'IA sont deux choses, découplées et balisées |
 | [0066](0066-schema-1-46-le-fait-de-la-finalisation-et-le-legion.md) | 2026-09-14 | acceptée | Schéma 1.46 — le FAIT de la finalisation, et l'item né d'un `[Legion]` (329.3, 812) |
+| [0067](0067-schema-1-47-le-power-universel-du-rune-pool.md) | 2026-09-14 | acceptée | Schéma 1.47 — le Power UNIVERSEL du Rune Pool (163.2.b) |

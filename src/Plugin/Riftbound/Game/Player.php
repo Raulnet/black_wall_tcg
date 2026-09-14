@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Plugin\Riftbound\Game;
 
+use App\Plugin\Riftbound\Game\Action\AddAbility;
 use App\Plugin\Riftbound\Game\Play\Payable;
 use App\Plugin\Riftbound\Game\Play\ResourcePurpose;
 
@@ -32,7 +33,17 @@ final class Player implements \JsonSerializable
     public readonly Zone $championZone;
     public readonly Zone $banishment;
 
-    /** @var array<string, int> domain id (e.g. 'fury', 'calm') => available Power symbols this turn. Empty/absent domain = 0 available, not an error. */
+    /**
+     * @var array<string, int> domain id (e.g. 'fury', 'calm') => available Power symbols this turn.
+     *                         Empty/absent domain = 0 available, not an error.
+     *
+     * <a id="luniversel-est-une-colonne"></a>
+     * **Une colonne de plus depuis le schéma 1.47** : {@see AddAbility::UNIVERSAL_POWER}, le Power
+     * **Universel** de la 163.2.b, « *may be spent as Power of any Domain* ». Il est rangé sous son
+     * nom et jamais réparti sur un domaine — lui en inventer un le rendrait dépensable pour celui-là
+     * seul, c'est-à-dire MOINS que la règle —, et ce qui le distingue est la DÉPENSE :
+     * {@see self::spendPowerFor()} le sert en dernier, après le domaine demandé.
+     */
     private array $powerPool = [];
 
     /**
@@ -207,8 +218,11 @@ final class Player implements \JsonSerializable
                 continue;
             }
 
-            foreach ($pocket->power() as $domainId => $amount) {
-                $pool[$domainId] = ($pool[$domainId] ?? 0) + $amount;
+            // `RunePocket` `#une-seule-place` — par clef de POOL, donc l'universel (163.2.b) est
+            // additionné sous son nom comme un domaine : une poche le range dans `$anyPower`, et
+            // cette somme n'a pas à le savoir.
+            foreach ($pocket->powerByPoolKey() as $poolKey => $amount) {
+                $pool[$poolKey] = ($pool[$poolKey] ?? 0) + $amount;
             }
         }
 
@@ -246,11 +260,55 @@ final class Player implements \JsonSerializable
         return true;
     }
 
-    /** `#les-poches-dabord`, côté Power. */
+    /**
+     * `#les-poches-dabord`, côté Power — **et le Power UNIVERSEL paie EN DERNIER** (163.2.b).
+     *
+     * <a id="luniversel-en-dernier"></a>
+     * ## Pourquoi en dernier, et pourquoi personne ne le demande
+     *
+     * ```
+     * 163.2.b. Universal Power … may be spent as Power of any Domain.
+     * ```
+     *
+     * C'est la ressource la **plus libre** du pool : la dépenser avant un Power du domaine demandé
+     * priverait le contrôleur d'un choix futur sans rien lui rendre, exactement le raisonnement de
+     * `#les-poches-dabord` lu dans l'autre sens — là une poche fléchée passe d'abord parce qu'elle
+     * ne peut payer que ceci, ici l'universel passe en dernier parce qu'il peut tout payer. Les deux
+     * ordres sont donc **imposés** et non offerts : « une question à réponse unique ne se pose pas »
+     * (⚖️ n°2 de la task-112, décision Raulnet du 2026-09-14), et une attente de plus pour ce choix
+     * n'aurait eu aucun occupant.
+     *
+     * **Il ne se sert jamais lui-même** : demander de l'universel ne retombe pas sur l'universel,
+     * sans quoi le repli se lirait deux fois sur la même colonne.
+     */
     public function spendPowerFor(string $domainId, int $amount, ?Payable $for): bool
     {
-        if ($amount > ($this->spendablePower($for)[$domainId] ?? 0)) {
+        $spendable = $this->spendablePower($for);
+        $own = $spendable[$domainId] ?? 0;
+        $universal = $domainId === AddAbility::UNIVERSAL_POWER
+            ? 0
+            : ($spendable[AddAbility::UNIVERSAL_POWER] ?? 0);
+
+        if ($amount > $own + $universal) {
             return false;
+        }
+
+        $fromDomain = min($amount, $own);
+        $this->takePowerFor($domainId, $fromDomain, $for);
+        // `#luniversel-en-dernier` — ce que le domaine ne couvrait pas, et rien de plus.
+        $this->takePowerFor(AddAbility::UNIVERSAL_POWER, $amount - $fromDomain, $for);
+
+        return true;
+    }
+
+    /**
+     * `#les-poches-dabord` appliqué à UNE colonne du pool — les poches applicables d'abord, le pool
+     * libre ensuite. L'appelant a déjà vérifié que la colonne porte `$amount`.
+     */
+    private function takePowerFor(string $poolKey, int $amount, ?Payable $for): void
+    {
+        if ($amount <= 0) {
+            return;
         }
 
         foreach ($this->pockets as $pocket) {
@@ -259,7 +317,7 @@ final class Player implements \JsonSerializable
             }
 
             if ($pocket->admits($for)) {
-                $amount -= $pocket->takePower($domainId, $amount);
+                $amount -= $pocket->takePower($poolKey, $amount);
             }
         }
 
@@ -267,10 +325,8 @@ final class Player implements \JsonSerializable
             // Jamais une colonne posée à zéro qui n'existait pas : `powerPool()` est servi tel quel
             // à l'écran, et un domaine apparu sans qu'aucun Power n'y soit jamais arrivé serait un
             // fait fabriqué.
-            $this->powerPool[$domainId] = $this->powerAvailable($domainId) - $amount;
+            $this->powerPool[$poolKey] = $this->powerAvailable($poolKey) - $amount;
         }
-
-        return true;
     }
 
     public function points(): int

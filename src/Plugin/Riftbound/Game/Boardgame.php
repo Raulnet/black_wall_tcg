@@ -854,8 +854,32 @@ final class Boardgame implements \JsonSerializable
      * **Rien de la CONDITION n'est stocké** : la 812.1.c se relit du registre à chaque détection,
      * comme l'XP d'un `[Level N]` et le statut d'un `[Empowered]`
      * ({@see \App\Plugin\Riftbound\Service\GameSetup\LegionAbility} `#ou-la-condition-se-lit`).
+     *
+     * La **1.47** (task-112 T1, 2026-09-14) ajoute une **colonne** au Rune Pool de chaque joueur :
+     * `powerPool.universal`, le Power **UNIVERSEL** de la 163.2.b — « *Universal Power … may be
+     * spent as Power of any Domain* ». La poche fléchée de la 1.45 en porte la sienne dans le champ
+     * `anyPower`, qui existait **sans producteur** depuis la task-104 et en a un.
+     *
+     * Un payload 1.46 se lit donc « ***aucun Power universel n'a jamais été ajouté*** », ce qui est
+     * la lecture **EXACTE** et non un défaut : le compilateur refusait le nœud par son nom
+     * (`add_resource:power_without_domain`) parce qu'aucun paiement ne savait dépenser cette
+     * colonne, donc aucun plateau antérieur ne pouvait la porter et `anyPower` valait `0` partout.
+     *
+     * **Ce n'est PAS un domaine**, et c'est ce qui décide de la relecture : la 163.2.a en donne la
+     * liste fermée et « n'importe lequel » n'en est pas un. `powerPool` est une table
+     * `clef => nombre` dont {@see Player::fromArray()} ne **lève sur aucune clef** — il n'y a
+     * jamais eu de vocabulaire fermé à franchir ici, à la différence de `ResourcePurpose::fromArray()`
+     * (1.45) ou de `GameEvent::from()` (1.46). La version monte donc pour ce qu'un payload peut
+     * PORTER et non pour ce qu'une relecture refuserait, ce qui est le contrat de l'ADR 0024 lu à
+     * l'endroit.
+     *
+     * **La 316.3 la vide avec le reste** : `clearExpiringResources()` écrase `powerPool` en entier
+     * et n'a pas une ligne de plus. Ce qui distingue cette colonne est la **DÉPENSE** — elle paie en
+     * dernier, après le domaine demandé et après les poches applicables ({@see Player}
+     * `#luniversel-en-dernier`, ⚖️ n°2 de la task-112) —, et rien de cet ordre n'est stocké : il se
+     * relit du pool à chaque paiement.
      */
-    public const SCHEMA_VERSION = '1.46';
+    public const SCHEMA_VERSION = '1.47';
 
     /** @var list<Player> exactly 2 for the MVP (self::MIN_PLAYERS/MAX_PLAYERS) - kept as a list, not two named properties, so this class does not need a shape change when a later Mode of Play allows more (rule 483.1: modes range 2-4 players per GameStructure.json). */
     private array $players;

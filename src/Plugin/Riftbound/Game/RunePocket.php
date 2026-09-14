@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Plugin\Riftbound\Game;
 
+use App\Plugin\Riftbound\Game\Action\AddAbility;
 use App\Plugin\Riftbound\Game\Play\Payable;
 use App\Plugin\Riftbound\Game\Play\ResourcePurpose;
 
@@ -23,11 +24,20 @@ use App\Plugin\Riftbound\Game\Play\ResourcePurpose;
  * `Player::clearExpiringResources()` fait en une instruction.
  *
  * <a id="anypower"></a>
- * **`anyPower` est porté et n'a AUCUN producteur**, et c'est dit plutôt que tu : la 163.2.b décrit
- * un Power **Universal** que cinq cartes du corpus produisent (« *[Add] [A]* », `Daughter of the
- * Void` ×3, `Fire Below the Mountain` ×2) et que `RiftboundEffectCompiler` refuse par son nom
- * (`add_resource:power_without_domain`). Le champ est écrit ici parce que c'est **là** que ces
- * cartes arriveront — trois d'entre elles flèchent leur Power —, pas parce qu'un chemin l'écrit.
+ * **`anyPower` porte le Power UNIVERSEL de cette poche** (163.2.b, task-112) — « *[Add] [A]. Use
+ * only to play spells* » (`Daughter of the Void` ×3) et « *… to play gear or use gear abilities* »
+ * (`Fire Below the Mountain` ×2). Il était écrit par la task-104 **sans producteur**, parce que le
+ * compilateur refusait le nœud par son nom (`add_resource:power_without_domain`) ; il en a un
+ * depuis le schéma 1.47.
+ *
+ * <a id="une-seule-place"></a>
+ * **UN SEUL ENDROIT, et c'est ce que l'API cache** : `Player::$powerPool` range l'universel sous
+ * la clef {@see AddAbility::UNIVERSAL_POWER}, cette poche le range dans ce champ-ci — et
+ * {@see self::addPower()}, {@see self::powerAvailable()} et {@see self::takePower()} l'adressent
+ * par la MÊME clef que les domaines. Aucun appelant ne branche donc sur « est-ce universel »
+ * ({@see \App\Plugin\Riftbound\Game\Action\AddAbilities::add()} et
+ * {@see AddAbility::stillInPool()} n'ont pas une ligne de plus), et le porter dans `$power`
+ * l'aurait écrit à deux places dans le même objet.
  */
 final class RunePocket implements \JsonSerializable
 {
@@ -62,9 +72,29 @@ final class RunePocket implements \JsonSerializable
         return $this->anyPower;
     }
 
-    public function powerAvailable(string $domainId): int
+    /** `#une-seule-place` — par clef de POOL, donc l'universel (163.2.b) sous son nom. */
+    public function powerAvailable(string $poolKey): int
     {
-        return $this->power[$domainId] ?? 0;
+        return $poolKey === AddAbility::UNIVERSAL_POWER
+            ? $this->anyPower
+            : ($this->power[$poolKey] ?? 0);
+    }
+
+    /**
+     * Tout le Power de cette poche **par clef de pool**, l'universel compris — la forme de
+     * `Player::$powerPool`, pour que `Player::spendablePower()` les additionne sans rien savoir
+     * de la façon dont cette poche range les siens.
+     *
+     * `$power` reste ce qui est **sérialisé** ({@see self::power()}) : le payload garde `power` et
+     * `anyPower` séparés depuis la 1.45, et cette vue-ci ne les mélange que pour l'arithmétique.
+     *
+     * @return array<string, int>
+     */
+    public function powerByPoolKey(): array
+    {
+        return $this->anyPower === 0
+            ? $this->power
+            : $this->power + [AddAbility::UNIVERSAL_POWER => $this->anyPower];
     }
 
     public function isEmpty(): bool
@@ -77,9 +107,16 @@ final class RunePocket implements \JsonSerializable
         $this->energy = max(0, $this->energy + $amount);
     }
 
-    public function addPower(string $domainId, int $amount): void
+    /** `#une-seule-place` — par clef de POOL, donc l'universel (163.2.b) sous son nom. */
+    public function addPower(string $poolKey, int $amount): void
     {
-        $this->power[$domainId] = max(0, ($this->power[$domainId] ?? 0) + $amount);
+        if ($poolKey === AddAbility::UNIVERSAL_POWER) {
+            $this->anyPower = max(0, $this->anyPower + $amount);
+
+            return;
+        }
+
+        $this->power[$poolKey] = max(0, ($this->power[$poolKey] ?? 0) + $amount);
     }
 
     /** Ce que cette poche peut réellement donner sur `$amount` — jamais plus qu'elle ne porte. */
@@ -91,10 +128,18 @@ final class RunePocket implements \JsonSerializable
         return $taken;
     }
 
-    public function takePower(string $domainId, int $amount): int
+    /** `#une-seule-place` — par clef de POOL, donc l'universel (163.2.b) sous son nom. */
+    public function takePower(string $poolKey, int $amount): int
     {
-        $taken = min($amount, $this->powerAvailable($domainId));
-        $this->power[$domainId] = $this->powerAvailable($domainId) - $taken;
+        $taken = min($amount, $this->powerAvailable($poolKey));
+
+        if ($poolKey === AddAbility::UNIVERSAL_POWER) {
+            $this->anyPower -= $taken;
+
+            return $taken;
+        }
+
+        $this->power[$poolKey] = $this->powerAvailable($poolKey) - $taken;
 
         return $taken;
     }

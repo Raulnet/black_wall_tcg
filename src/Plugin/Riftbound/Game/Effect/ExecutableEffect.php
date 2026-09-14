@@ -283,15 +283,21 @@ enum ExecutableEffect: string implements CompiledInstruction
      * que `RiftboundActivatedAdds` lisait déjà à part.
      *
      * <a id="formes-sures"></a>
-     * ## Trois refus PAR LEUR NOM bornent la tranche aux formes SÛRES
+     * ## Ce qui reste refusé PAR SON NOM, et les deux bornes qui sont tombées
      *
      * `RiftboundEffectCompiler::step()` refuse nommément un montant qui n'est pas une constante
-     * (`add_resource:amount:chosen`), un Power sans domaine (`add_resource:power_without_domain`)
-     * et une restriction sur ce que la ressource ajoutée peut payer
-     * (`add_resource:spend_restriction`, le pas `spend_added_resource` — une ressource FLÉCHÉE
-     * demanderait au pool de se souvenir d'un filtre, la machinerie sans entrée tant que le reste
-     * n'entre pas). Les capacités dont la restriction porte sur *l'usage de la capacité elle-même*
-     * (`useRestriction`) restent refusées plus tôt, par `activationRestriction()`, inchangé.
+     * (`add_resource:amount:chosen`) et un domaine écrit VIDE (`add_resource:power_domain_empty` —
+     * une couleur que la grammaire a perdue, à ne pas confondre avec l'absence de couleur).
+     *
+     * **Les deux autres bornes de la tranche d'origine sont tombées, chacune par sa task** : la
+     * ressource FLÉCHÉE (`add_resource:spend_restriction`) par la task-104, qui a donné au pool ses
+     * POCHES ({@see \App\Plugin\Riftbound\Game\RunePocket} `#une-poche`), et le Power sans
+     * domaine (`add_resource:power_without_domain`) par la task-112, qui a donné au pool sa colonne
+     * `universal` (163.2.b, schéma 1.47). Les deux refus disaient la même chose — « ce crédit n'a
+     * nulle part où atterrir » — et ni l'un ni l'autre n'était une décision de périmètre.
+     *
+     * Les capacités dont la restriction porte sur *l'usage de la capacité elle-même*
+     * (`useRestriction`) sont lues par `activationRestriction()`, inchangé.
      *
      * **Il ne cible jamais** (429.1 ne parle que d'un Rune Pool, qui n'est pas un objet du Board),
      * et il prend un nombre — celui de la 429.5 (« *Add [2]* » veut dire 2 Energy), donc

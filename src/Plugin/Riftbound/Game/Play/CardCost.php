@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Plugin\Riftbound\Game\Play;
 
+use App\Plugin\Riftbound\Game\Action\AddAbility;
+
 /**
  * Le Total Cost d'une carte (règle 356) — **l'Energy et le Power, et rien d'autre**.
  *
@@ -62,8 +64,10 @@ namespace App\Plugin\Riftbound\Game\Play;
  * `isRepresentable()` à `false` et rendrait la carte injouable alors que rien ne l'interdit.
  *
  * **C'est un coût, jamais une source.** Le Power **Universal** de la 163.2.b est la question
- * symétrique — une rune qui paie n'importe quelle couleur — et il reste sans producteur
- * (`PaymentSolver` `#groupsPaying`) : cette tranche n'ouvre que le côté DÉPENSE.
+ * symétrique — une RESSOURCE qui paie n'importe quelle couleur — et il a un producteur depuis la
+ * task-112 : il vit dans le pool sous {@see AddAbility::UNIVERSAL_POWER}, donc il arrive **par
+ * `$powerPool`** et jamais par ce champ-ci. Les deux `[A]` ne se rencontrent qu'ici, dans
+ * {@see self::coveredBy()} : le symbole imprimé demande, la ressource répond.
  *
  * **Il ne pèse pas sur `isRepresentable()`**, et c'est ce qui le distingue de `$power` : un Power
  * sans domaine n'a rien à désambiguïser, donc il est lisible même sur une carte bi-domaine.
@@ -179,11 +183,19 @@ final readonly class CardCost
 
         $domain = $this->powerDomain();
 
-        if ($domain !== null && ($powerPool[$domain] ?? 0) < $this->power) {
+        // 163.2.b — **le Power UNIVERSEL sert la couleur demandée** : « *may be spent as Power of
+        // any Domain* ». Il est compté en RENFORT du domaine et jamais à sa place, ce qui est
+        // l'ordre que `Player` `#luniversel-en-dernier` applique en dépensant — la lecture et le
+        // geste ne peuvent donc pas diverger.
+        if ($domain !== null
+            && ($powerPool[$domain] ?? 0) + ($powerPool[AddAbility::UNIVERSAL_POWER] ?? 0) < $this->power
+        ) {
             return false;
         }
 
         // 809.1.c.1 — ce qui reste au pool une fois la couleur servie, sans regarder laquelle.
+        // `array_sum()` porte déjà l'universel : c'est une colonne du pool comme une autre, et la
+        // 163.2.b en fait la plus fongible de toutes.
         return array_sum($powerPool) - ($domain === null ? 0 : $this->power) >= $this->anyPower;
     }
 }

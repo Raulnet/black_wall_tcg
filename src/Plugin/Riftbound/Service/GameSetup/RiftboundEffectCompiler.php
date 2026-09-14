@@ -2603,9 +2603,14 @@ final readonly class RiftboundEffectCompiler
             );
         }
 
-        // 163.2.b — le Power **Universal**, payable dans n'importe quelle couleur, n'a aucune source
-        // dans ce moteur (`PaymentSolver` l'écarte de ses sources plutôt que de le mal filtrer).
-        // C'est le même refus que `activated_cost:power_without_domain` porte depuis la task-29.
+        // 135.2.e.5 — un `power` sans domaine dans un COÛT est le symbole `[A]`, « *can be paid by
+        // Power of any Domain* », et `CardCost::$anyPower` le porte depuis la task-102. Ce lecteur-ci
+        // ne le lit **pas** : il rend un `ActivationCosts` pour la 383.3.a (le coût de base d'une
+        // déclenchée) et la 383.3.a.3, deux moments dont l'attente publie un reste-à-payer qui ne
+        // porte pas cette colonne, là où {@see self::activationCost()} l'additionne.
+        //
+        // **Ce n'est PAS le Power Universel de la 163.2.b**, qui est une propriété de la ressource
+        // AJOUTÉE (`#luniversel-a-un-pool`) : les deux `[A]` ne se rencontrent qu'au paiement.
         if (!is_string($domain) || $domain === '') {
             throw new EffectNotCompilable(
                 EffectCompilationRefusal::UnsupportedNode,
@@ -4026,10 +4031,14 @@ final readonly class RiftboundEffectCompiler
      *
      * **Mesuré le 2026-09-04** : les 40 cartes taguées `Equipment` portent toutes un `[Equip]`, et
      * **32** de leurs coûts sont lisibles. Les 8 autres se répartissent en quatre familles que
-     * `WeaponmasterEquipTest` publie une à une — dont **4** qui paient en `[A]` (`power` sans
-     * domaine, 135.2.e.5), refusées par `activated_cost:power_without_domain` faute d'une source de
-     * Power Universal (163.2.b). Le moteur offre donc **moins** que la règle sur elles, ce qui est
-     * le côté sûr.
+     * `WeaponmasterEquipTest` publie une à une.
+     *
+     * **Le `[A]` n'en fait plus partie**, et le compte n'a pas bougé pour autant : la task-102 a
+     * ouvert les 4 coûts qui paient en `power` sans domaine (135.2.e.5) en les additionnant dans
+     * `CardCost::$anyPower`, donc `activated_cost:power_without_domain` n'a plus de site et le
+     * chiffre que ce test publie est celui que les trois autres familles portent. Ce qui reste vrai
+     * est la stance : quand un coût d'Equip n'est pas lisible, le moteur offre **moins** que la
+     * règle, ce qui est le côté sûr.
      */
     public function equipCostOf(string $cardId): ?ActivationCosts
     {
@@ -4269,9 +4278,10 @@ final readonly class RiftboundEffectCompiler
                 // même chemin de paiement ({@see CardCost} `#any-power`) — un Power sans domaine
                 // n'est pas un domaine non dit, c'est un domaine que la carte laisse au joueur.
                 //
-                // **Ce n'est PAS le Power Universal de la 163.2.b**, qui est une propriété de la
-                // ressource AJOUTÉE et non du coût : aucune source de ce moteur n'en produit, et
-                // `PaymentSolver` l'écarte toujours de ses sources.
+                // **Ce n'est PAS le Power Universel de la 163.2.b**, qui est une propriété de la
+                // ressource AJOUTÉE et non du coût (`#luniversel-a-un-pool`). Les deux `[A]` se
+                // rencontrent au PAIEMENT et nulle part ailleurs : ce champ demande, la colonne
+                // `universal` du pool répond ({@see CardCost} `#any-power`).
                 $anyPower += $amount;
 
                 continue;
@@ -7553,9 +7563,20 @@ final readonly class RiftboundEffectCompiler
      *
      * Trois formes SÛRES et rien de plus : un montant **constant** (les `chosen_amount` du corpus
      * demanderaient une question que ce moteur ne sait pas poser à l'annonce d'un `[Add]`, 429.2
-     * le résolvant sans fenêtre), une Energy sans domaine ou un Power **nommé** (163.1.a / 163.2.a
-     * — le Power **Universal** de la 163.2.b, sans domaine, n'a aucun lecteur de pool ici et reste
-     * refusé sous son propre nom plutôt que d'être confondu avec un domaine manquant).
+     * le résolvant sans fenêtre), une Energy sans domaine, un Power **nommé** (163.2.a) ou un Power
+     * **UNIVERSEL** (163.2.b, task-112).
+     *
+     * <a id="luniversel-a-un-pool"></a>
+     * **Le Power universel compile depuis la task-112**, et ce qui a changé n'est pas cette lecture
+     * mais le **pool** : {@see AddAbility::poolKey()} rendait déjà `universal` et rien ne savait
+     * dépenser cette colonne, donc le refus `add_resource:power_without_domain` disait vrai. Le
+     * schéma 1.47 la porte, {@see \App\Plugin\Riftbound\Game\Play\CardCost::coveredBy()} la
+     * compte et {@see \App\Plugin\Riftbound\Game\Player::spendPowerFor()} la dépense en dernier
+     * — le crédit a enfin un endroit où atterrir et un chemin pour en repartir.
+     *
+     * **Un domaine VIDE n'est pas un domaine absent** : l'artefact d'un `[Add] [A]` écrit
+     * `domain: null`, et une chaîne vide serait une couleur que rien ne nomme. Le lecteur exige
+     * donc `null` et refuse le reste ({@see AddAbility} `#la-clef-du-universel`).
      *
      * `AddAbility` porte la même validation ENERGY/domaine dans son constructeur — ce contrôle-ci
      * ne la double pas, il la précède : refuser AVANT de construire l'objet nomme la carte, quand
@@ -7584,11 +7605,13 @@ final readonly class RiftboundEffectCompiler
             throw new EffectNotCompilable(EffectCompilationRefusal::UnsupportedEffect, $effectId . ':resource:' . $resource);
         }
 
-        // 163.2.b — un Power **Universal** n'a pas de domaine imprimé, et `PaymentSolver` `#`
-        // l'écarte déjà de ses sources : le représenter ici offrirait un crédit qu'aucun paiement
-        // ne sait dépenser depuis le pool où il atterrirait (`AddAbility::poolKey()`).
-        if ($resource === AddAbility::POWER && $domain === null) {
-            throw new EffectNotCompilable(EffectCompilationRefusal::UnsupportedEffect, $effectId . ':power_without_domain');
+        // 163.2.b — un Power **UNIVERSEL** n'a pas de domaine imprimé, et il est désormais crédité
+        // sous sa propre clef (`#luniversel-a-un-pool`) : `AddAbility::poolKey()` le range, le pool
+        // le porte (schéma 1.47), et la 163.2.b le laisse payer n'importe quelle couleur. Une chaîne
+        // VIDE, en revanche, n'est pas ça — c'est un domaine que la grammaire a perdu, et la laisser
+        // passer crediterait un universel là où la carte imprime une couleur.
+        if ($resource === AddAbility::POWER && $domain === '') {
+            throw new EffectNotCompilable(EffectCompilationRefusal::UnsupportedEffect, $effectId . ':power_domain_empty');
         }
 
         // 163.1.a — « Energy has no Domain. » Aucune carte du corpus ne porte cette forme

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Plugin\Riftbound\Game\Play;
 
 use App\Plugin\Riftbound\Exception\TurnRuleViolationException;
+use App\Plugin\Riftbound\Game\Action\AddAbility;
 use App\Plugin\Riftbound\Game\Action\Buff;
 use App\Plugin\Riftbound\Game\Action\Discard;
 use App\Plugin\Riftbound\Game\Action\Disempower;
@@ -2776,6 +2777,17 @@ final readonly class PlayCard
     {
         $pool = $player->spendablePower($for);
         ksort($pool);
+
+        // 163.2.b — **l'universel en DERNIER**, et dit plutôt que subi : l'alphabet le plaçait déjà
+        // après les six domaines de la 163.2.a, ce qui est un accident et non une règle. Ce que
+        // l'ordre décide est la stance de `Player` `#luniversel-en-dernier` — un Power qui peut
+        // tout payer se garde pour la fin.
+        $universal = $pool[AddAbility::UNIVERSAL_POWER] ?? null;
+        unset($pool[AddAbility::UNIVERSAL_POWER]);
+
+        if ($universal !== null) {
+            $pool[AddAbility::UNIVERSAL_POWER] = $universal;
+        }
 
         foreach ($pool as $each => $held) {
             if ($amount === 0) {

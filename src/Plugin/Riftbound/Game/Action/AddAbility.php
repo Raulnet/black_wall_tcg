@@ -27,6 +27,23 @@ final readonly class AddAbility
     public const POWER = 'power';
 
     /**
+     * <a id="la-clef-du-universel"></a>
+     * **163.2.b — la clef sous laquelle un Power UNIVERSEL est rangé dans un Rune Pool.**
+     *
+     * ```
+     * 163.2.b. Universal Power … may be spent as Power of any Domain.
+     * ```
+     *
+     * Ce n'est **pas un domaine** (163.2.a en donne la liste fermée, et « n'importe lequel » n'en
+     * est pas un) : c'est une colonne de plus dans la même table, lue par {@see Player} et par
+     * {@see \App\Plugin\Riftbound\Game\RunePocket}, et nommée ici parce que c'est
+     * {@see self::poolKey()} qui la pose. Quatre lecteurs la citent plutôt que de réécrire le
+     * littéral — un « universal » tapé de travers rangerait la ressource dans un domaine que rien
+     * ne dépense, sans erreur et sans trace.
+     */
+    public const UNIVERSAL_POWER = 'universal';
+
+    /**
      * @param string      $resource `energy` (163.1) ou `power` (163.2)
      * @param string|null $domain   le domaine du Power (163.2.a), `null` pour de l'Energy — et
      *                              `null` aussi pour un Power **Universal** (163.2.b), que le
@@ -109,10 +126,15 @@ final readonly class AddAbility
      * 163.2.b — un Power **Universal** n'a pas de domaine imprimé et paie n'importe quelle
      * couleur. Il est rangé sous son propre nom plutôt que réparti : lui inventer un domaine le
      * rendrait dépensable pour lui seul, ce qui est le contraire de ce que la règle accorde.
+     *
+     * **Cette clef a un PRODUCTEUR depuis la task-112** (schéma 1.47) : `[Add] [A]` compile, donc
+     * `Player::$powerPool` et la poche de {@see \App\Plugin\Riftbound\Game\RunePocket} peuvent
+     * la porter. Elle était rendue depuis la task-33 et n'atteignait aucun pool — le compilateur
+     * refusait le nœud par son nom (`add_resource:power_without_domain`).
      */
     public function poolKey(): string
     {
-        return $this->domain ?? 'universal';
+        return $this->domain ?? self::UNIVERSAL_POWER;
     }
 
     /**

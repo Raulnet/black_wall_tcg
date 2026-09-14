@@ -1215,6 +1215,13 @@ final readonly class RiftboundSessionProjection implements GameSessionPlayInterf
             // le navigateur, qui en ferait une seconde définition de la carte.
             ...$this->base->of($board, $index),
             'energy' => $player->energy(),
+            // 163.2.b / 166.3 — les colonnes du Power, dont **`universal`** depuis le schéma 1.47 :
+            // « *Universal Power … may be spent as Power of any Domain* ». Servie sous SON nom et
+            // jamais répartie sur un domaine — le navigateur imprime ce qu'on lui sert, et une
+            // Energy universelle rangée en « fury » affirmerait une couleur que le pool n'a pas.
+            // Ce n'est PAS la clef `power` d'un `pay.detail`, qui est le reste-à-PAYER et dont le
+            // vocabulaire fermé est celui des domaines (`.agent/routing.md`) : ici on décrit ce
+            // qu'on TIENT. **Aucun pixel ne la rend** (`.agent/plateau.md#rangee-runes`).
             'powerPool' => $player->powerPool(),
             // 377.2.b / 166.3 — les POCHES FLÉCHÉES du pool, aux DEUX sièges : un Rune Pool est de
             // l'Information Publique, donc ce qu'il porte et ce que la carte en borne le sont
@@ -1227,7 +1234,11 @@ final readonly class RiftboundSessionProjection implements GameSessionPlayInterf
                 static fn (RunePocket $pocket): array => [
                     'purpose' => $pocket->purpose->jsonSerialize(),
                     'energy' => $pocket->energy(),
-                    'power' => $pocket->power(),
+                    // `RunePocket` `#une-seule-place` — par clef de POOL, `universal` compris : une
+                    // poche fléchée peut porter un Power universel (`Daughter of the Void` en
+                    // produit un « *only to play spells* »), et la servir sans lui ferait lire une
+                    // poche vide là où le paiement en tirera quelque chose.
+                    'power' => $pocket->powerByPoolKey(),
                 ],
                 $player->pockets(),
             ),

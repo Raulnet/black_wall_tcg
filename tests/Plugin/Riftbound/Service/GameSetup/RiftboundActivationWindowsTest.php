@@ -286,7 +286,18 @@ final class RiftboundActivationWindowsTest extends TestCase
         // n'entendaient que `[Reaction]` : la capacité était offerte **sans** la 812.1.c, c'est-à-dire
         // PLUS que la carte. Elles sont désormais refusées par leur nom
         // (`activated:dependent_keyword:legion`, {@see RiftboundEffectCompiler}
-        // `#un-legion-nest-pas-permissif`) et le moteur offre MOINS que la carte. Une carte de plus ICI doit n'ADDer que des ressources,
+        // `#un-legion-nest-pas-permissif`) et le moteur offre MOINS que la carte.
+        //
+        // **SEPT de plus depuis la task-112** — les trois `Daughter of the Void` (`ogn-247-298`,
+        // `ogn-299-298`, `ogn-299-star-298`), les deux `Fire Below the Mountain` (`sfd-189-221`,
+        // `sfd-244-221`) et les deux tokens `Gold` (`sfd-t03`, `unl-t05`) impriment « *[Add] [A]* »,
+        // un Power **UNIVERSEL** (163.2.b) que le pool porte depuis le schéma 1.47. Elles arrivent
+        // ICI et non dans la seconde liste pour la raison des vingt-quatre autres : ce qu'elles
+        // ajoutent est une ressource, donc la 429.2 les fait résoudre à leur finalisation sans
+        // ouvrir ni la 338.1.a ni la 347.1 — et cinq d'entre elles flèchent ce Power (377.2.b), ce
+        // qui ne change rien au MOMENT de la résolution.
+        //
+        // Une carte de plus ICI doit n'ADDer que des ressources,
         // jamais une carte qui atteint réellement l'une des deux fenêtres — celle-là appartient à
         // la seconde liste.
         self::assertSame(
@@ -298,17 +309,24 @@ final class RiftboundActivationWindowsTest extends TestCase
                 'ogn-163-298',
                 'ogn-204-298',
                 'ogn-245-298',
+                'ogn-247-298',
+                'ogn-299-298',
+                'ogn-299-star-298',
                 'ogs-014-024',
+                'sfd-189-221',
                 'sfd-222-221',
                 'sfd-226-221',
                 'sfd-229-221',
                 'sfd-231-221',
                 'sfd-234-221',
                 'sfd-238-221',
+                'sfd-244-221',
+                'sfd-t03',
                 'unl-093-219',
                 'unl-197-219',
                 'unl-234-219',
                 'unl-234-star-219',
+                'unl-t05',
                 'ven-141-166',
                 'ven-190-166',
                 'ven-sp6-006',
