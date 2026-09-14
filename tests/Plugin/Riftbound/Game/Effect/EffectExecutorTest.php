@@ -2431,6 +2431,158 @@ final class EffectExecutorTest extends TestCase
         self::assertSame(2, $healthy->damage(), 'et elle ne l’est pas davantage pour le second membre');
     }
 
+    /**
+     * <a id="les-deux-might-dun-duel"></a>
+     * **417 / 359.3.f.1 — « *They deal damage equal to their Mights to each other* » : A prend la
+     * Might de B, B prend celle de A** (`Challenge`, ogn-128-298 — task-121).
+     *
+     * ```
+     * 417.1.b. … mark the specified amount of Damage on the Unit.
+     * 321.     A cleanup cannot occur during a Resolution.
+     * 710.     Units on the board are evaluated according to their CURRENT Might.
+     * ```
+     *
+     * **Les deux Might sont celles d'AVANT le duel, et rien n'a été écrit pour ça** (⚖️ n°1 de la
+     * task-121, option A) : la 417.1.b **MARQUE** les dégâts sans toucher à la Might, et la 321
+     * interdit un Cleanup pendant une résolution — donc B est encore sur le Board avec sa Might
+     * entière quand il riposte. C'est ce que ce test mesure, et c'est la raison pour laquelle le
+     * moteur n'a **pas** pré-lu les deux nombres : les figer aurait contredit la 359.3.f.4.
+     *
+     * L'écart qui compte est posé exprès — A vaut 3, B vaut 5 : si les deux coups lisaient le même
+     * référent, les deux unités porteraient le même nombre.
+     */
+    public function test_a_duel_reads_each_might_before_the_first_blow(): void
+    {
+        $game = $this->board();
+        $alice = $this->duelist($game, 0, 'card:a');
+        $bob = $this->duelist($game, 1, 'card:b');
+
+        $might = new DeclaredCharacteristics(['card:a' => 3, 'card:b' => 5]);
+
+        $this->executor(might: $might)->execute($game, 0, new CompiledEffect([
+            // Les deux désignations de l'étape 2 sont déjà figées (355.15) : ce test parle du duel,
+            // pas du ciblage, donc elles arrivent par la table des cibles.
+            new EffectStep(
+                ExecutableEffect::DealDamage,
+                boundToStep: 1,
+                derivedAmount: DerivedAmount::ofBoundStat(0, DerivedStat::Might),
+            ),
+            new EffectStep(
+                ExecutableEffect::DealDamage,
+                boundToStep: 0,
+                derivedAmount: DerivedAmount::ofBoundStat(1, DerivedStat::Might),
+            ),
+        ]), [0 => $alice->instanceId, 1 => $bob->instanceId], 0, null);
+
+        self::assertSame(5, $alice->damage(), '417 — A prend la Might de B');
+        self::assertSame(3, $bob->damage(), '417 — B prend celle de A, lue AVANT d’avoir été frappé');
+    }
+
+    /**
+     * **359.3.f.2.a — un frappeur qui a quitté le Board fait IGNORER le coup**, jamais lever.
+     *
+     * « *will return "null" and all instructions related to it will be ignored* » : la cible ne
+     * prend rien, et la résolution continue. C'est le même aveu que pour une source absente, sur un
+     * référent LIÉ.
+     */
+    public function test_a_duel_whose_striker_is_gone_ignores_that_blow(): void
+    {
+        $game = $this->board();
+        $victim = $this->duelist($game, 1, 'card:b');
+
+        $this->executor(might: new DeclaredCharacteristics(['card:b' => 5]))->execute(
+            $game,
+            0,
+            new CompiledEffect([new EffectStep(
+                ExecutableEffect::DealDamage,
+                boundToStep: 1,
+                derivedAmount: DerivedAmount::ofBoundStat(0, DerivedStat::Might),
+            )]),
+            // Le rang 0 ne rend aucune instance : la cible qu'il avait désignée n'est plus là.
+            [1 => $victim->instanceId],
+            0,
+            null,
+        );
+
+        self::assertSame(0, $victim->damage(), 'rule 359.3.f.2.a');
+    }
+
+    /**
+     * **355.10.d — « *We deal damage … to each other* » frappe la SOURCE de la capacité**
+     * (`Carnivorous Snapvine`, ogn-149-298), et aucun choix n'y est jamais possible
+     * ({@see ExecutableEffect} `#frapper-sa-propre-source`).
+     *
+     * C'est le second coup du duel de la Snapvine : l'autre moitié est la cible désignée, celle-ci
+     * est celle qui parle. Le pas ne porte donc aucune cible — il porte `onSource`.
+     */
+    public function test_a_blow_aimed_at_its_own_source_marks_the_source(): void
+    {
+        $game = $this->board();
+        $snapvine = $this->duelist($game, 0, 'card:a');
+        $enemy = $this->duelist($game, 1, 'card:b');
+
+        $this->executor(might: new DeclaredCharacteristics(['card:a' => 3, 'card:b' => 5]))->execute(
+            $game,
+            0,
+            new CompiledEffect([new EffectStep(
+                ExecutableEffect::DealDamage,
+                onSource: true,
+                derivedAmount: DerivedAmount::ofBoundStat(1, DerivedStat::Might),
+            )]),
+            [1 => $enemy->instanceId],
+            0,
+            $snapvine->instanceId,
+        );
+
+        self::assertSame(5, $snapvine->damage(), 'rule 355.10.d — la source est frappée');
+        self::assertSame(0, $enemy->damage(), 'et personne d’autre');
+    }
+
+    /**
+     * **La Might d'un frappeur LIÉ est lue une fois par PAS, jamais par membre d'un `each`**
+     * (359.3.f.4, {@see DerivedAmount} `#par-membre`).
+     *
+     * « *It deals damage equal to its Might to each enemy unit* » inflige le **même** nombre à tout
+     * le monde : ce que la recette nomme est celui qui frappe, pas la victime. Lire par membre
+     * aurait donné à chaque unité sa propre Might — c'est-à-dire un nombre que la carte n'écrit
+     * nulle part.
+     */
+    public function test_a_bound_striker_deals_the_same_number_to_each_member(): void
+    {
+        $game = $this->board();
+        $striker = $this->duelist($game, 0, 'card:a');
+        $first = $this->duelist($game, 1, 'card:b');
+        $second = new CardInstance('p1:unit:1', 'card:c', 1, 1, ZoneId::Base);
+        $game->player(1)->base->add($second);
+
+        $might = new DeclaredCharacteristics(['card:a' => 4, 'card:b' => 5, 'card:c' => 9]);
+
+        $this->executor(new DeclaredAffectedObjects([$first, $second]), $might)->execute(
+            $game,
+            0,
+            new CompiledEffect([new EffectStep(
+                ExecutableEffect::DealDamage,
+                eachRequirement: new TargetRequirement(['unit']),
+                derivedAmount: DerivedAmount::ofBoundStat(1, DerivedStat::Might),
+            )]),
+            [1 => $striker->instanceId],
+            0,
+            null,
+        );
+
+        self::assertSame(4, $first->damage(), '359.3.f.4 — la Might du FRAPPEUR');
+        self::assertSame(4, $second->damage(), 'la même pour le second membre, jamais la sienne');
+    }
+
+    /** Une unité de duel, dont la carte est NOMMÉE pour que sa Might se déclare séparément. */
+    private function duelist(Boardgame $game, int $seat, string $cardId): CardInstance
+    {
+        $card = new CardInstance(sprintf('p%d:duel:0', $seat), $cardId, $seat, $seat, ZoneId::Base);
+        $game->player($seat)->base->add($card);
+
+        return $card;
+    }
+
     /** Une unité sur la Base d'un siège, la seule chose que ce moteur sache cibler. */
     private function onBoard(Boardgame $game, int $seat): CardInstance
     {

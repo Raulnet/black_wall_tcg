@@ -373,6 +373,62 @@ final readonly class EffectStep
         );
     }
 
+    /**
+     * <a id="les-rangs-dune-seconde-execution"></a>
+     * **820.1.d / 820.2.a — le même pas, DÉCALÉ d'une exécution.**
+     *
+     * ```
+     * 820.1.d.  "If you do, execute the instructions of this chain item one additional time during
+     *           resolution."
+     * 820.2.a.  Choices made for the additional execution do not have to be the same as the choices
+     *           made for the initial execution.
+     * ```
+     *
+     * Un `[Repeat]` payé concatène les pas ({@see \App\Plugin\Riftbound\Service\GameSetup\RiftboundEffectCompiler}
+     * `#repeat-paye`), ce qui dédouble les RANGS et rend la salve de choix de la 820.2.a gratuite.
+     * Mais un pas qui cite un rang — « *They deal damage equal to **their** Mights* » cite celui qui
+     * a désigné l'unité — cite un rang **absolu** : recopié tel quel, le second duel lirait les
+     * cibles du PREMIER, c'est-à-dire exactement les mêmes choix que la 820.2.a dit de ne pas
+     * imposer. Les quatre champs qui portent un rang sont donc décalés d'autant.
+     *
+     * **`targetInstanceId` n'en est pas un** : c'est une instance et non un rang, et aucun pas
+     * compilé n'en porte — le champ est rempli à l'exécution.
+     *
+     * **Zéro occupant avant la task-121, mesuré** : les 43 cartes à `[Repeat]` du corpus compilaient
+     * toutes sans un seul rang posé, donc le décalage n'a aucune partie antérieure à changer.
+     * `Marching Orders` (sfd-114-221) en est le premier.
+     */
+    public function withShiftedRanks(int $by): self
+    {
+        if ($by === 0) {
+            return $this;
+        }
+
+        return new self(
+            $this->effect,
+            $this->amount,
+            $this->targetInstanceId,
+            $this->requirement,
+            $this->boundToStep === null ? null : $this->boundToStep + $by,
+            $this->onSource,
+            $this->resource,
+            $this->domain,
+            $this->token,
+            $this->eachRequirement,
+            $this->attachesChosen,
+            $this->choosesLocation,
+            $this->optional,
+            $this->derivesLocationFromSource,
+            $this->play,
+            $this->actorStep === null ? null : $this->actorStep + $by,
+            $this->amongRequirement,
+            derivedAmount: $this->derivedAmount?->withShiftedSubject($by),
+            entersExhausted: $this->entersExhausted,
+            ownerOfStep: $this->ownerOfStep === null ? null : $this->ownerOfStep + $by,
+            byEachSeat: $this->byEachSeat,
+        );
+    }
+
     public function withResolvedAmount(int $amount): self
     {
         return new self(

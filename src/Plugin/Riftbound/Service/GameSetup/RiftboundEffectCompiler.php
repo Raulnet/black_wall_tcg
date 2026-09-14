@@ -1570,9 +1570,19 @@ final readonly class RiftboundEffectCompiler
     {
         // 356.2.b.1 — l'absence de déclaration est le cas par défaut ; seul un `true` inscrit à
         // l'étape 2 répète (`AdditionalCost` `#declare-vaut-paye`).
-        return ($choices[AdditionalCost::Repeat->value] ?? null) === true
-            ? [...$steps, ...$steps]
-            : $steps;
+        if (($choices[AdditionalCost::Repeat->value] ?? null) !== true) {
+            return $steps;
+        }
+
+        // 820.2.a — la seconde exécution fait ses PROPRES choix, donc un pas qui cite un rang doit
+        // citer celui de SA moitié : « *They deal damage equal to their Mights* » lirait sinon les
+        // cibles du premier duel ({@see EffectStep} `#les-rangs-dune-seconde-execution`).
+        $again = array_map(
+            static fn (EffectStep $step): EffectStep => $step->withShiftedRanks(count($steps)),
+            $steps,
+        );
+
+        return [...$steps, ...$again];
     }
 
     /**
@@ -7832,6 +7842,15 @@ final readonly class RiftboundEffectCompiler
         // sur `gain_point.source:target_binding` un `source` que celui-ci consomme.
         $actorStep = $this->actingSeatStep($node, $bindings, $steps, $effectId, $effect);
 
+        // 417 / 359.3.f.1 — QUI frappe, quand ce n'est pas la source de la capacité : `source` est
+        // CONSOMMÉ pour ce seul effet, et ce qu'il change est le référent de « *its Might* »
+        // (`#qui-frappe`). Lu APRÈS `actingSeatStep()`, qui lit le même champ pour un JOUEUR
+        // désigné — un `deal_damage` n'est pas de ceux que la 411.1 fait accomplir par un autre,
+        // donc les deux ne se marchent jamais dessus.
+        $dealtBy = $effect === ExecutableEffect::DealDamage
+            ? $this->damageSourceStep($node, $bindings, $steps, $effectId)
+            : null;
+
         $scoresController = $effect === ExecutableEffect::GainPoint
             && $actorStep === null
             && $this->assertGainedByController($node, $effectId);
@@ -7908,6 +7927,13 @@ final readonly class RiftboundEffectCompiler
                 continue;
             }
 
+            // 417 — `damageSourceStep()` vient de lire le même champ pour le seul effet dont la
+            // règle nomme un AUTEUR (`#qui-frappe`). Il a déjà refusé toute forme qu'il ne sait pas
+            // lire, donc ce qui arrive ici est lu ; tout autre effet continue de refuser `source`.
+            if ($field === 'source' && $effect === ExecutableEffect::DealDamage) {
+                continue;
+            }
+
             // 411.1 — `channelPerformer()` vient de lire le même champ pour les deux rôles que le
             // corpus écrit sur un `channel` (`#qui-channelle`).
             if ($field === 'source' && $effect === ExecutableEffect::Channel) {
@@ -7952,7 +7978,7 @@ final readonly class RiftboundEffectCompiler
         // seul à décider lequel : l'écrire en ligne aurait redemandé la sorte du nœud deux fois.
         [$printed, $derived] = $revealsAHand || $boundDiscard || $revealed !== null || $predicted !== null
             ? [$revealsAHand || $boundDiscard ? null : ($revealed ?? $predicted), null]
-            : $this->amountOf($node, $effect);
+            : $this->amountOf($node, $effect, $dealtBy);
 
         return new EffectStep(
             $effect,
@@ -9523,6 +9549,93 @@ final readonly class RiftboundEffectCompiler
     }
 
     /**
+     * <a id="qui-frappe"></a>
+     * **417 / 359.3.f.1 — QUI inflige les dégâts**, quand ce n'est pas la source de la capacité.
+     *
+     * ```
+     * 417.       Deal — Spells, Units, Abilities, and other game effects may Deal Damage to units.
+     * 359.3.f.1. Some information used by abilities is referenced from the source of those
+     *            abilities, or from one or more targets of a spell or ability… words like "here,"
+     *            "my," or "its."
+     * ```
+     *
+     * Le champ `source` d'un `deal_damage` est CONSOMMÉ ici, la même discipline que `resource` pour
+     * un `channel` ou `toZone` pour un Move : tout autre effet continue de le refuser par son nom,
+     * et c'est ce qui garde `kill.source` dehors.
+     *
+     * **Trois formes, et une seule est un refus** :
+     *
+     * | `source` | Ce que la carte écrit | Ce que ça rend |
+     * |---|---|---|
+     * | absent, ou `role: self` | « *Deal damage equal to **my** Might* » | `null` — la source de la capacité, le défaut de la règle |
+     * | `role: target_binding` vers un OBJET | « ***They** deal damage equal to their Mights* » | le rang qui l'a désigné ({@see DamageSource}) |
+     * | tout le reste | — | refusé par le nom du rôle |
+     *
+     * **Une liaison vers un JOUEUR est refusée** et non ignorée : la 417 fait infliger les dégâts
+     * par un objet du jeu, un joueur n'a pas de Might (710), et `actingSeatStep()` fait le contrôle
+     * symétrique dans l'autre sens pour la 411.1.
+     *
+     * **Un montant IMPRIMÉ sous un frappeur désigné est refusé lui aussi**, et il faut lire pourquoi
+     * plutôt que de le croire arbitraire : la source ne décide alors plus RIEN que ce moteur
+     * observe — elle ne nommerait que l'émetteur d'un événement de dégâts, qu'aucune des 1 180
+     * cartes n'écoute ({@see DamageSource} `#ce-quelle-ne-decide-pas`). La laisser passer
+     * l'effacerait en silence ; la refuser nomme le travail. **Zéro occupant au corpus** : les 17
+     * nœuds à `source` écrivent tous un `stat_ref`.
+     *
+     * @param array<string, mixed> $node
+     * @param array<string, int>   $bindings
+     * @param list<EffectStep>     $steps
+     *
+     * @throws EffectNotCompilable
+     */
+    private function damageSourceStep(array $node, array $bindings, array $steps, string $effectId): ?DamageSource
+    {
+        $source = $node['source'] ?? null;
+
+        if ($source === null) {
+            return null;
+        }
+
+        $role = is_array($source) && is_string($source['role'] ?? null) ? $source['role'] : 'malformed';
+
+        if ($role === self::SELF_ROLE) {
+            // 359.3.f.1 — « *We deal damage equal to our Mights* » (`Carnivorous Snapvine`) : celui
+            // qui frappe EST la source de la capacité, donc rien à lier.
+            return null;
+        }
+
+        $binding = $this->referencedBinding($source, 'target_binding');
+
+        if ($binding === null) {
+            throw new EffectNotCompilable(
+                EffectCompilationRefusal::UnsupportedField,
+                $effectId . '.source:' . $role,
+            );
+        }
+
+        $rank = $bindings[$binding] ?? null;
+
+        if ($rank === null) {
+            // La liaison ne désigne aucun pas ANTÉRIEUR : `push()` ne retient un `bindingId` qu'une
+            // fois son pas poussé (`#liaisons`), donc une liaison inconnue est une référence en
+            // avant, qui ne pointe sur rien à l'exécution.
+            throw new EffectNotCompilable(
+                EffectCompilationRefusal::UnsupportedField,
+                $effectId . '.source:unbound',
+            );
+        }
+
+        if ($steps[$rank]->requirement?->isPlayer() ?? false) {
+            throw new EffectNotCompilable(
+                EffectCompilationRefusal::UnsupportedField,
+                $effectId . '.source:player',
+            );
+        }
+
+        return new DamageSource($rank, $binding);
+    }
+
+    /**
      * <a id="qui-accomplit-laction"></a>
      * **411.1** — le rang du pas qui a DÉSIGNÉ le joueur accomplissant cette action, ou `null`.
      *
@@ -9820,17 +9933,28 @@ final readonly class RiftboundEffectCompiler
      * se calcule — la règle dit « *checked on execution* », donc rien n'est chiffré ici.
      *
      * @param array<string, mixed> $node
+     * @param DamageSource|null    $dealtBy 417 — l'objet DÉSIGNÉ qui frappe, sur lequel « *its* »
+     *                                      se lit alors (`#qui-frappe`)
      *
      * @return array{0: int|null, 1: \App\Plugin\Riftbound\Game\Effect\DerivedAmount|null}
      *
      * @throws EffectNotCompilable
      */
-    private function amountOf(array $node, ExecutableEffect $effect): array
+    private function amountOf(array $node, ExecutableEffect $effect, ?DamageSource $dealtBy = null): array
     {
         $raw = $node['amount'] ?? null;
         $kind = is_array($raw) && is_string($raw['kind'] ?? null) ? $raw['kind'] : null;
 
         if ($kind === null || $kind === 'constant') {
+            if ($dealtBy !== null) {
+                // 417 — un frappeur DÉSIGNÉ sous un montant imprimé ne décide plus rien que ce
+                // moteur observe (`#qui-frappe`) : le laisser passer l'effacerait en silence.
+                throw new EffectNotCompilable(
+                    EffectCompilationRefusal::UnsupportedField,
+                    $effect->value . '.source:printed_amount',
+                );
+            }
+
             return [$this->amount($node, $effect), null];
         }
 
@@ -9843,7 +9967,9 @@ final readonly class RiftboundEffectCompiler
         try {
             // 708 — une population de RÉSOLUTION peut lire une Might courante : elle se lit une
             // fois, hors de toute couche ({@see DerivedAmountShape} `#la-borne-de-la-476`).
-            return [null, DerivedAmountShape::read($raw, allowsMight: true)];
+            // 359.3.f.1 — et « *its* » se lit sur celui qui frappe, quand la carte en désigne un
+            // ({@see DerivedAmountShape} `#deux-ecritures-un-referent`).
+            return [null, DerivedAmountShape::read($raw, allowsMight: true, dealtBy: $dealtBy)];
         } catch (UnreadableDerivedAmount $refusal) {
             throw new EffectNotCompilable(EffectCompilationRefusal::UnsupportedNode, $refusal->detail);
         }

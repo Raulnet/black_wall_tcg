@@ -67,11 +67,19 @@ final class DerivedAmountShape
      * @param bool $allowsStat  la carte peut-elle lire une caractéristique de sa source ? `false`
      *                          pour une passive, dont un `stat_ref` sur la Might serait la
      *                          dépendance de la 478-479 (aucun occupant lisible du corpus)
+     * @param DamageSource|null $dealtBy 417 / 359.3.f.1 — l'objet DÉSIGNÉ qui inflige les dégâts,
+     *                                   sur lequel « *its* » se lit alors ({@see DamageSource}
+     *                                   `#qui-frappe`). `null` renvoie « *my* » à la source de la
+     *                                   capacité, qui est le défaut de la règle
      *
      * @throws UnreadableDerivedAmount
      */
-    public static function read(mixed $amount, bool $allowsMight, bool $allowsStat = true): DerivedAmount
-    {
+    public static function read(
+        mixed $amount,
+        bool $allowsMight,
+        bool $allowsStat = true,
+        ?DamageSource $dealtBy = null,
+    ): DerivedAmount {
         $kind = is_array($amount) && is_string($amount['kind'] ?? null) ? $amount['kind'] : 'malformed';
 
         if ($kind === 'binary' && is_array($amount)) {
@@ -80,7 +88,7 @@ final class DerivedAmountShape
 
         if ($kind === 'stat_ref' && is_array($amount)) {
             return $allowsStat
-                ? self::statAmount($amount)
+                ? self::statAmount($amount, $dealtBy)
                 : throw new UnreadableDerivedAmount('stat_ref:passive');
         }
 
@@ -88,13 +96,35 @@ final class DerivedAmountShape
     }
 
     /**
-     * **359.3.f.1 / 710 — « *deal damage equal to my Might* »**, la Might COURANTE de la source.
+     * **359.3.f.1 / 710 — « *deal damage equal to my Might* »**, la Might COURANTE de CELUI QUI LA
+     * PORTE : la source de la capacité, ou l'objet désigné qui frappe.
+     *
+     * <a id="deux-ecritures-un-referent"></a>
+     * **La grammaire écrit « *its* » de DEUX façons, et les deux disent le même objet** — mesuré sur
+     * les 17 nœuds `deal_damage` à `source` du corpus :
+     *
+     * | `of.reference.role` | Nœuds | Ce que la carte écrit |
+     * |---|---|---|
+     * | `target_binding`, la MÊME liaison que `source` | 13 | « *They deal damage equal to **their** Mights to each other* » |
+     * | `self`, sous un `source` lié | 3 | « ***It** deals damage equal to **its** Might* » (`Last Breath`, `Strike Down`) |
+     * | `self`, sans `source` lié | 1 | « ***We** deal damage equal to **our** Mights* » (`Carnivorous Snapvine`, dont la source EST l'unité) |
+     *
+     * La seconde ligne est la raison d'être de ce paramètre : la grammaire y laisse « *its* » sous
+     * sa forme non marquée, alors que la phrase le rattache au SUJET (« *It deals* »), c'est-à-dire
+     * à l'objet que `source` nomme. Suivre `role: self` à la lettre aurait lu la Might du **sort**,
+     * qui n'en a aucune — `Last Breath` aurait été jouable en ne faisant jamais rien (359.3.f.2.a),
+     * ce que `#grain-action` interdit. C'est donc **le frappeur qui décide du référent**, et la
+     * 359.3.f.1 l'écrit en mettant « *my* » et « *its* » dans la même phrase.
+     *
+     * **Une liaison qui en contredirait une autre est refusée par son nom** : si le montant nomme
+     * explicitement un objet et que ce n'est pas celui qui frappe, rien ne dit lequel la carte veut.
+     * Zéro occupant au corpus, et c'est la garde qui le tient fermé.
      *
      * @param array<string, mixed> $amount
      *
      * @throws UnreadableDerivedAmount
      */
-    private static function statAmount(array $amount): DerivedAmount
+    private static function statAmount(array $amount, ?DamageSource $dealtBy = null): DerivedAmount
     {
         $written = is_string($amount['stat'] ?? null) ? $amount['stat'] : 'malformed';
         $stat = DerivedStat::tryFrom($written);
@@ -113,14 +143,37 @@ final class DerivedAmountShape
             ? $of['reference']['role']
             : 'none';
 
-        if ($role !== 'self') {
-            // {@see DerivedAmount} `#le-referent-doit-etre-designe` — un `target_binding` nomme un
-            // objet qu'un pas antérieur a désigné, et le seul du corpus est une carte DÉFAUSSÉE,
-            // que la table de la 355.15 ne porte pas.
+        if ($role === 'self') {
+            // 359.3.f.1 — la forme NON MARQUÉE : « *my* » quand rien d'autre ne frappe, « *its* »
+            // quand un objet désigné le fait (`#deux-ecritures-un-referent`).
+            return $dealtBy === null
+                ? DerivedAmount::ofSourceStat($stat)
+                : DerivedAmount::ofBoundStat($dealtBy->step, $stat);
+        }
+
+        if ($role !== 'target_binding') {
             throw new UnreadableDerivedAmount('stat_ref:' . $written . ':' . $role);
         }
 
-        return DerivedAmount::ofSourceStat($stat);
+        $of = is_array($amount['of'] ?? null) ? $amount['of'] : [];
+        $reference = is_array($of['reference'] ?? null) ? $of['reference'] : [];
+        $binding = is_string($reference['targetBindingId'] ?? null) ? $reference['targetBindingId'] : null;
+
+        if ($dealtBy === null) {
+            // {@see DerivedAmount} `#la-might-de-celui-qui-frappe` — un `target_binding` nomme un
+            // objet qu'un pas antérieur a désigné ; sans frappeur pour le confirmer, le seul du
+            // corpus est une carte DÉFAUSSÉE (`Get Excited!`), que la table de la 355.15 ne porte
+            // pas.
+            throw new UnreadableDerivedAmount('stat_ref:' . $written . ':' . $role);
+        }
+
+        if ($binding !== $dealtBy->bindingId) {
+            // 359.3.f.1 — « *its* » et le frappeur nomment deux objets différents : rien ne dit
+            // duquel la carte lit la Might, et en choisir un serait inventer le nombre.
+            throw new UnreadableDerivedAmount('stat_ref:' . $written . ':dealt_by_other');
+        }
+
+        return DerivedAmount::ofBoundStat($dealtBy->step, $stat);
     }
 
     /**

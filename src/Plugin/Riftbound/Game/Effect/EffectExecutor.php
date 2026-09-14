@@ -452,7 +452,12 @@ final readonly class EffectExecutor
             // La branche est écrite parce que la grammaire SAIT l'écrire — un `determiner: each`
             // porte un `bindingId` comme n'importe quelle cible — et que sans elle le sujet
             // vaudrait `null`, c'est-à-dire « la condition est fausse » sans que rien ne le dise.
-            if ($step->eachRequirement !== null && $step->derivedAmount->readsItsSubject()) {
+            //
+            // 417 — une STAT liée n'y passe PAS, et c'est la même règle lue à l'endroit : ce
+            // qu'elle nomme est **celui qui frappe** et non un membre de l'ensemble visé, donc
+            // « *deal damage equal to its Might to each enemy unit* » lirait la Might de chaque
+            // victime au lieu de celle du frappeur ({@see DerivedAmount} `#par-membre`).
+            if ($step->eachRequirement !== null && $step->derivedAmount->readsEachAffectedObject()) {
                 $this->eachOf($game, $seatIndex, $step, $step->eachRequirement, $sourceInstanceId, $purpose, $facts);
 
                 return;
@@ -779,7 +784,7 @@ final readonly class EffectExecutor
 
             ExecutableEffect::Exhaust => $this->setExhausted($game, $step, $chosen, true),
             ExecutableEffect::Ready => $this->readyTarget($game, $step, $chosen),
-            ExecutableEffect::DealDamage => $this->dealDamage($game, $step, $chosen),
+            ExecutableEffect::DealDamage => $this->dealDamage($game, $step, $chosen, $sourceInstanceId),
             ExecutableEffect::Heal => $this->heal($game, $step, $chosen),
             ExecutableEffect::Kill => $this->kill($game, $step, $chosen, $sourceInstanceId),
             // 427.4.a — « *only … when Game Effects direct them to do so* » : ce bras EST la seule
@@ -1235,11 +1240,19 @@ final readonly class EffectExecutor
             );
         }
 
-        // 359.3.f.1 — « *my* » : la source de la capacité. Un objet qui a quitté le Board n'a plus
-        // de Might à rendre, et la 359.3.f.2.a fait alors ignorer l'instruction.
-        $source = $sourceInstanceId === null ? null : $game->findCard($sourceInstanceId);
+        // 359.3.f.1 — « *my* » désigne la source de la capacité, « *its* » l'objet DÉSIGNÉ qui
+        // frappe (417) : la règle met les deux mots dans la même phrase et leur donne deux
+        // référents, et c'est la recette qui dit lequel ({@see DerivedAmount}
+        // `#la-might-de-celui-qui-frappe`). Le sujet est déjà résolu en instance par
+        // `conditionSubject()`, qui lit le rang dans la table figée de la 355.15.
+        $referent = $derived->readsItsSubject() ? $subject : $sourceInstanceId;
 
-        return $source === null ? null : $this->might->of($game, $source);
+        // 359.3.f.2.a — un objet qui a quitté le Board n'a plus de Might à rendre, et la règle fait
+        // alors ignorer l'instruction plutôt que d'infliger un nombre inventé. C'est ce qui rend
+        // « le frappeur est mort entre la désignation et la résolution » silencieux et juste.
+        $object = $referent === null ? null : $game->findCard($referent);
+
+        return $object === null ? null : $this->might->of($game, $object);
     }
 
     /**
@@ -1330,13 +1343,21 @@ final readonly class EffectExecutor
      * supérieur ou égal à 1. Un `Deal 0` n'est donc pas « infliger zéro » mais « ne rien infliger »,
      * et la nuance comptera dès qu'un trigger écoutera « quand je subis des dégâts ».
      */
-    private function dealDamage(Boardgame $game, EffectStep $step, ?string $chosen): void
-    {
+    private function dealDamage(
+        Boardgame $game,
+        EffectStep $step,
+        ?string $chosen,
+        ?string $sourceInstanceId,
+    ): void {
         if ((int) $step->amount < 1) {
             return;
         }
 
-        $this->onBoard($game, $step, $chosen)?->markDamage((int) $step->amount);
+        // 355.10.d — « *We deal damage … to each other* » frappe la source de la capacité en
+        // second, et aucun choix n'y est possible ({@see ExecutableEffect} `#frapper-sa-propre-source`).
+        // `actedUpon()` est le lecteur partagé des deux formes, donc ce handler n'a pas sa propre
+        // façon de résoudre une cible.
+        $this->actedUpon($game, $step, $chosen, $sourceInstanceId)?->markDamage((int) $step->amount);
     }
 
     /**

@@ -38,6 +38,7 @@ use App\Plugin\Riftbound\Game\Play\TargetRequirement;
  * | Forme | Ce que la carte écrit | Ce que le montant vaut |
  * |---|---|---|
  * | `$stat` | « *deal damage equal to my Might* » (`Yasuo, Remorseful`) | la Might COURANTE de la **source** (359.3.f.1, 710) |
+ * | `$stat` + `$subjectStep` | « *It deals damage equal to **its** Might* » (`Last Breath`) | la Might COURANTE de l'objet qu'un pas ANTÉRIEUR a désigné (`#la-might-de-celui-qui-frappe`) |
  * | `$population` × `$factor` | « *draw 1 for each of your Mighty units* » (`Kadregrin the Infernal`) | le compte de la population, multiplié par le facteur imprimé |
  * | `$condition` ? `$ifTrue` : `$ifFalse` | « *Deal 2. If it's attacking, deal 4 **instead***. » (`Sudden Storm`) | l'un des **deux** nombres que la carte imprime, choisi à l'exécution |
  *
@@ -111,13 +112,40 @@ use App\Plugin\Riftbound\Game\Play\TargetRequirement;
  * leur nom plutôt que prévus — un `add` demanderait deux montants dérivés dans une même recette,
  * c'est-à-dire une seconde forme dont aucune carte n'a besoin.
  *
- * <a id="le-referent-doit-etre-designe"></a>
- * **La stat se lit sur la SOURCE et sur rien d'autre** (359.3.f.1, « *my* ») : un `target_binding`
- * nommerait un objet désigné à un rang antérieur, ce que la table de la 355.15 rend — mais la seule
- * carte du corpus qui l'écrive (`Get Excited!`) lie une carte **défaussée**, et une défausse ne
- * consigne rien dans cette table (`RiftboundPlayCardAction::chooseDiscard()`). Le refus porte donc
- * le nom de la référence, et ce qui le débloquerait est que le geste de la 422.1.a fige son choix
- * comme la 355.15 fige une cible.
+ * <a id="la-might-de-celui-qui-frappe"></a>
+ * ## La stat se lit sur CELUI QUI FRAPPE, et la 359.3.f.1 nomme les deux référents
+ *
+ * ```
+ * 359.3.f.1. Some information used by abilities is referenced from the source of those abilities,
+ *            or from one or more targets of a spell or ability. This can usually be recognized by
+ *            the presence of words like "here," "my," or "its."
+ * 417.       Deal — Spells, Units, Abilities, and other game effects may Deal Damage to units.
+ * ```
+ *
+ * La règle met « *my* » et « *its* » dans la MÊME phrase et leur donne **deux** référents
+ * possibles : la source de la capacité, ou **une cible** du sort. « *Deal damage equal to **my**
+ * Might* » (`Yasuo, Remorseful`) lit la première ; « *It deals damage equal to **its** Might* »
+ * (`Last Breath`) lit la seconde — et ce qui dit laquelle est **qui inflige les dégâts**, c'est-à-dire
+ * le champ `source` du nœud (417, task-121).
+ *
+ * **`$subjectStep` porte donc le RANG et jamais l'instance**, la stance d'`EffectStep`
+ * `#deux-cibles` : une compilation est une fonction pure d'un `cardId`, une instance est un fait de
+ * partie. Un `null` dit « la source de la capacité », qui est le défaut de la 359.3.f.1.
+ *
+ * <a id="lu-une-fois-pour-un-duel"></a>
+ * **Un DUEL lit les deux Might AVANT le premier coup, et rien n'a été écrit pour ça.** « *They deal
+ * damage equal to their Mights to each other* » (`Challenge`) est **deux** instructions au même rang
+ * de cibles (⚖️ n°1 de la task-121, option A) : A frappe B, puis B frappe A. Les deux Might sont
+ * pourtant celles d'avant le duel, et c'est une conséquence de deux règles plutôt qu'un mécanisme —
+ * la 417.1.b **MARQUE** les dégâts sans toucher à la Might (710), et la 321 interdit un Cleanup
+ * pendant une résolution, donc B est encore sur le Board avec sa Might entière quand il riposte.
+ * Pré-lire les deux nombres aurait figé ce que la 359.3.f.4 fait justement vérifier « *on execution
+ * of the referencing instruction* ».
+ *
+ * **Le refus qui reste** : une stat lue sur un objet que la table de la 355.15 ne porte pas — la
+ * carte DÉFAUSSÉE de `Get Excited!`, qu'une défausse ne consigne nulle part
+ * (`RiftboundPlayCardAction::chooseDiscard()`). Le refus porte le nom de la référence, et ce qui le
+ * débloquerait est que le geste de la 422.1.a fige son choix comme la 355.15 fige une cible.
  */
 final readonly class DerivedAmount
 {
@@ -134,7 +162,11 @@ final readonly class DerivedAmount
         public ?int $ifTrue = null,
         /** Le nombre que la carte imprime d'abord, lu quand elle ne tient pas. */
         public ?int $ifFalse = null,
-        /** 359.3.e.14 — le rang dont la cible est le sujet de la condition (`#le-sujet-dune-condition`). */
+        /**
+         * 359.3.e.14 / 359.3.f.1 — le rang dont la cible est ce dont cette recette parle : le sujet
+         * d'une CONDITION (`#le-sujet-dune-condition`), ou l'objet dont on lit la STAT
+         * (`#la-might-de-celui-qui-frappe`). `null` renvoie à la source de la capacité.
+         */
         public ?int $subjectStep = null,
         /** 359.3.f.1 — la condition parle de la SOURCE (`#le-sujet-dune-condition`). */
         public bool $readsSource = false,
@@ -153,8 +185,14 @@ final readonly class DerivedAmount
             throw new \LogicException('Rule 359.3.f.4: a counted population carries its factor, the other forms carry none.');
         }
 
-        if ($condition === null && ($ifTrue !== null || $ifFalse !== null || $subjectStep !== null || $readsSource)) {
+        if ($condition === null && ($ifTrue !== null || $ifFalse !== null || $readsSource)) {
             throw new \LogicException('Rule 359.3.e: only a conditional amount carries its two numbers and its subject.');
+        }
+
+        if ($population !== null && $subjectStep !== null) {
+            // 355.9 — un compte décrit une POPULATION que le Board balaie ; il n'interroge aucun
+            // objet désigné, donc un rang posé là ne serait lu par personne.
+            throw new \LogicException('Rule 355.9: a counted population reads no designated object.');
         }
 
         if ($condition !== null && ($ifTrue === null || $ifFalse === null)) {
@@ -182,6 +220,18 @@ final readonly class DerivedAmount
     public static function ofSourceStat(DerivedStat $stat): self
     {
         return new self($stat, null, null);
+    }
+
+    /**
+     * **359.3.f.1 / 417 — « *It deals damage equal to **its** Might* »** : la Might COURANTE de
+     * l'objet qu'un pas ANTÉRIEUR a désigné, c'est-à-dire de CELUI QUI FRAPPE
+     * (`#la-might-de-celui-qui-frappe`).
+     *
+     * @param int $step le rang du pas dont la cible est cet objet (355.15)
+     */
+    public static function ofBoundStat(int $step, DerivedStat $stat): self
+    {
+        return new self($stat, null, null, subjectStep: $step);
     }
 
     /**
@@ -225,10 +275,58 @@ final readonly class DerivedAmount
         return $this->subjectStep !== null;
     }
 
+    /**
+     * <a id="par-membre"></a>
+     * **355.10.d — ce montant se lit-il une fois par MEMBRE d'un ensemble ?**
+     *
+     * Seule la forme CONDITIONNELLE le fait : sa question porte sur l'objet qu'elle affecte
+     * (359.3.e.14, « *If **it**'s Empowered* »), donc le nombre peut différer d'un membre à l'autre.
+     * Une STAT liée nomme au contraire **un** objet — celui qui frappe (417) —, qui n'est pas un
+     * membre de l'ensemble visé : la lire par membre poserait la question sur la mauvaise carte.
+     *
+     * Les deux portent pourtant `$subjectStep`, et c'est juste : le champ dit *de quel objet on
+     * parle*, jamais *combien de fois on le demande*.
+     */
+    public function readsEachAffectedObject(): bool
+    {
+        return $this->condition !== null && $this->subjectStep !== null;
+    }
+
+    /**
+     * **820.2.a — la même recette, dont le rang cité est décalé d'une exécution**
+     * ({@see EffectStep} `#les-rangs-dune-seconde-execution`).
+     *
+     * Elle rend `$this` quand rien n'est cité : une recette qui lit la source de la capacité, un
+     * compte ou une condition sans sujet ne nomme aucun rang, donc il n'y a rien à décaler.
+     */
+    public function withShiftedSubject(int $by): self
+    {
+        if ($by === 0 || $this->subjectStep === null) {
+            return $this;
+        }
+
+        return new self(
+            $this->stat,
+            $this->factor,
+            $this->population,
+            $this->condition,
+            $this->ifTrue,
+            $this->ifFalse,
+            $this->subjectStep + $by,
+            $this->readsSource,
+            $this->readsModifiedObject,
+        );
+    }
+
     /** Ce que la recette demande, dans une forme qu'un journal et un test peuvent lire. */
     public function describe(): string
     {
         if ($this->stat !== null) {
+            if ($this->subjectStep !== null) {
+                // 417 — la Might de CELUI QUI FRAPPE, nommé par le rang qui l'a désigné.
+                return 'stat:' . $this->stat->value . ':bound:' . $this->subjectStep;
+            }
+
             return 'stat:' . $this->stat->value . ':' . ($this->readsModifiedObject ? 'modified' : 'source');
         }
 

@@ -9,6 +9,7 @@ use App\Plugin\Riftbound\Game\Layers\TriggeredKeyword;
 use App\Plugin\Riftbound\Game\Play\MightComparison;
 use App\Plugin\Riftbound\Game\Play\TargetController;
 use App\Plugin\Riftbound\Game\Play\TargetState;
+use App\Plugin\Riftbound\Service\GameSetup\DamageSource;
 use App\Plugin\Riftbound\Service\GameSetup\DerivedAmountShape;
 use App\Plugin\Riftbound\Service\GameSetup\UnreadableDerivedAmount;
 use PHPUnit\Framework\TestCase;
@@ -164,6 +165,91 @@ final class RiftboundDerivedAmountTest extends TestCase
     public function test_a_passive_refuses_a_stat_reference_by_its_name(): void
     {
         $this->assertRefusal('stat_ref:passive', self::sourceMight(), allowsMight: false, allowsStat: false);
+    }
+
+    /**
+     * **417 / 359.3.f.1 — sous un FRAPPEUR désigné, « *its* » le désigne** (task-121).
+     *
+     * La forme non marquée (`role: self`) est celle que `Last Breath` et `Strike Down` écrivent
+     * pour « ***It** deals damage equal to **its** Might* ». La 359.3.f.1 met « *my* » et « *its* »
+     * dans la même phrase et leur donne deux référents possibles — la source, **ou une cible** —,
+     * donc c'est le frappeur qui décide ({@see DerivedAmountShape} `#deux-ecritures-un-referent`).
+     */
+    public function test_an_unmarked_stat_follows_the_damage_source_when_there_is_one(): void
+    {
+        $derived = DerivedAmountShape::read(
+            self::sourceMight(),
+            allowsMight: true,
+            dealtBy: new DamageSource(3, 'binding_158'),
+        );
+
+        self::assertSame(DerivedStat::Might, $derived->stat);
+        self::assertSame(3, $derived->subjectStep, 'le rang du pas qui a désigné le frappeur');
+        self::assertSame('stat:might:bound:3', $derived->describe());
+    }
+
+    /**
+     * **Le `target_binding` que 13 nœuds du corpus écrivent est lu quand il REDIT le frappeur** —
+     * « *They deal damage equal to **their** Mights to each other* ».
+     */
+    public function test_a_binding_that_names_the_striker_reads_it(): void
+    {
+        $derived = DerivedAmountShape::read(
+            self::boundMight('binding_50'),
+            allowsMight: true,
+            dealtBy: new DamageSource(0, 'binding_50'),
+        );
+
+        self::assertSame('stat:might:bound:0', $derived->describe());
+    }
+
+    /**
+     * **Une liaison qui CONTREDIT le frappeur est refusée par son nom** : « *its* » et celui qui
+     * frappe nommeraient deux objets, et en choisir un serait inventer le nombre.
+     *
+     * **Zéro occupant au corpus** — les 17 nœuds à `source` nomment tous la même liaison des deux
+     * côtés —, et c'est la garde qui le tient fermé.
+     */
+    public function test_a_binding_that_contradicts_the_striker_is_refused_by_its_name(): void
+    {
+        try {
+            DerivedAmountShape::read(
+                self::boundMight('binding_51'),
+                allowsMight: true,
+                dealtBy: new DamageSource(0, 'binding_50'),
+            );
+        } catch (UnreadableDerivedAmount $refusal) {
+            self::assertSame('stat_ref:might:dealt_by_other', $refusal->detail);
+
+            return;
+        }
+
+        self::fail('une liaison qui contredit le frappeur aurait dû être refusée');
+    }
+
+    /**
+     * **Sans frappeur, un `target_binding` garde le refus qu'il avait** : rien ne confirme que
+     * l'objet lié soit celui dont on lit la Might, et le seul du corpus qui l'écrive hors d'un
+     * `deal_damage` est une carte DÉFAUSSÉE, que la table de la 355.15 ne porte pas.
+     */
+    public function test_a_binding_without_a_striker_is_still_refused_by_its_role(): void
+    {
+        $this->assertRefusal('stat_ref:might:target_binding', self::boundMight('binding_50'), allowsMight: true);
+    }
+
+    /** @return array<string, mixed> */
+    private static function boundMight(string $bindingId): array
+    {
+        return [
+            'kind' => 'stat_ref',
+            'stat' => 'might',
+            'of' => [
+                'determiner' => 'self',
+                'filter' => [],
+                'reference' => ['role' => 'target_binding', 'targetBindingId' => $bindingId],
+            ],
+            'aggregation' => null,
+        ];
     }
 
     private function assertRefusal(

@@ -933,13 +933,25 @@ enum ExecutableEffect: string implements CompiledInstruction
             // règle les distinguerait des autres : la 355.10.d ne nomme aucun effet.
             //
             // **Les autres restent dehors faute d'OCCUPANT, jamais par une borne de règle**, et
-            // c'est mesuré : `deal_damage` (2 nœuds), `kill` (10) et `heal` (0) écrivent aussi
+            // c'est mesuré : `deal_damage` (2 nœuds), `kill` (3) et `heal` (0) écrivent aussi
             // cette forme, et aucune de leurs cartes n'est refusée là-dessus — elles butent avant.
             // Les ajouter serait la machinerie sans entrée que la task-04 a écrite puis retirée ;
             // le jour où l'une d'elles est refusée sur `determiner:self`, elle s'ajoute ici avec sa
             // mesure.
             || $this === self::Ready
             || $this === self::Buff
+            // <a id="frapper-sa-propre-source"></a>
+            // 355.10.d — **ce jour est arrivé pour `deal_damage` (task-121)**, et le paragraphe
+            // ci-dessus décrit exactement la façon dont il entre. « *We deal damage equal to our
+            // Mights to each other* » (`Carnivorous Snapvine`, ogn-149-298) frappe la source de la
+            // capacité en second, et aucun choix n'y est jamais possible : l'autre moitié du duel
+            // est la cible désignée, celle-ci est celle qui parle. La 355.10.d.1 mot pour mot.
+            //
+            // **Mesuré le 2026-09-15 : 2 nœuds, 2 cartes** — `Carnivorous Snapvine`, que la
+            // task-121 rend exécutable, et `unl-019-219`, qui bute plus loin sur son `detach`.
+            // Le compte n'a pas bougé depuis la task-56 ; ce qui a bougé est que la première de ces
+            // deux cartes est désormais refusée LÀ, et plus avant.
+            || $this === self::DealDamage
             // 816.1.b — et celui-ci entre pour la raison INVERSE des quatre précédents : son
             // occupant n'est pas un nœud du corpus mais **le règlement lui-même**. « *kill this* »
             // est le texte que la 816.1.b donne à `[Temporary]`, donc la capacité que
