@@ -512,7 +512,7 @@ final class Cleanup
      * 370.1.c.   Replacement Effects are applied before any qualifying event has actually occurred.
      * ```
      *
-     * **Le Cleanup ne décide de rien ici non plus** (`#un-cleanup-ne-decide-rien`) : il pose la
+     * **Le Cleanup ne décide de rien ici non plus** (`#ne-decide-rien`) : il pose la
      * question au point d'interception unique ({@see Kill} `#linterception`), qui la partage avec
      * la Kill Instruction de la 428.1.a.1 — une unité tuée par un texte et une unité que ses Lethal
      * Damage emportent meurent du même événement, donc le même Replacement doit les atteindre.

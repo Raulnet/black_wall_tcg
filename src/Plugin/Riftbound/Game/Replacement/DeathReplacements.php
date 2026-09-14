@@ -42,10 +42,17 @@ use App\Plugin\Riftbound\Game\ZoneId;
  * ## La 370.2 est tenue par un `return`, et l'ordre est celui du balayage
  *
  * « *can only be applied once to an event* » : le premier applicable gagne, et il n'y a donc jamais
- * deux Replacements sur une même mort. Ce que la règle laisserait au contrôleur quand plusieurs
- * s'appliquent (370.2) n'a **aucun occupant** — un plateau qui porterait deux sources de cette
- * famille est possible, mais la question ne se pose pas tant qu'une seule est exécutable
- * (`Zhonya's Hourglass`). Elle est nommée ici plutôt que devinée le jour venu.
+ * deux Replacements sur une même mort.
+ *
+ * **La CASCADE que la 370.2 décrit est gratuite**, et son exemple est justement deux copies de
+ * `Zhonya's Hourglass` : le Replacement retenu **tue sa propre source**, ce qui est une mort — donc
+ * un nouvel événement, auquel la seconde copie applique le sien à son tour. Rien n'est écrit pour
+ * ça ; c'est `Kill::byInstruction()` qui repasse par ce même point d'interception, et la règle
+ * s'arrête d'elle-même quand il n'y a plus de source vivante.
+ *
+ * Ce que la règle laisserait au **contrôleur** quand plusieurs s'appliquent à la même mort n'a en
+ * revanche **aucun occupant** : il faudrait deux sources exécutables sur un même plateau, et le
+ * corpus n'en compile qu'une. Nommé ici plutôt que deviné le jour venu.
  */
 final readonly class DeathReplacements
 {

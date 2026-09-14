@@ -208,3 +208,145 @@ quelle remplacerait la mort de **n'importe quelle** unité, **à tout moment** �
 que la carte, le sens non sûr que ce dépôt refuse. Le refus `:optional` la couvre aujourd'hui par
 accident ; le jour où la pile de continuations existera, il faudra **d'abord** que la grammaire
 enregistre ces deux clauses.
+
+---
+
+## Mesures
+
+<a id="couverture-120"></a>
+### La couverture des effets, avant et après
+
+`make effects-coverage`, corpus de 1 180 cartes, rejouée sur le même arbre.
+
+| | jouables avec effet | exécutables sans effet | refusées | déclencheurs inertes |
+|---|---|---|---|---|
+| avant (`d6f25e8d`) | 85 | 481 | 614 | 4 |
+| après (T1) | 85 | **482** | **613** | 4 |
+
+**Une carte entre, et c'est `Zhonya's Hourglass`** (ogn-077-298). Elle entre du côté *exécutable
+sans effet* et non *jouable avec effet*, ce qui est exact : un Replacement n'est pas un effet que
+la résolution exécute, c'est une passive que le point d'interception relit (363).
+
+<a id="somme-close-120"></a>
+### La somme close — les SEPT Replacements de MORT, carte par carte
+
+Le cadrage en annonçait **six** (« les 5 `would_instead` + `Unlicensed Armory` ») ; le corpus en
+porte **sept**, et le compte du cadrage était celui des **premiers refus** et non celui des cartes.
+Écart nommé plutôt que corrigé en silence.
+
+| Carte | `cardId` | Verdict après T1 | Pourquoi |
+|---|---|---|---|
+| `Zhonya's Hourglass` | ogn-077-298 | **LUE** | obligatoire, « *kill this instead. Recall that unit exhausted.* » |
+| `The Boss` | ogn-269-298 | `would_instead:die:optional` | 371.2 — la question de la T2 |
+| `The Boss` | ogn-310-298 | `would_instead:die:optional` | idem |
+| `The Boss` | ogn-310-star-298 | `would_instead:die:optional` | idem |
+| `Altar of Blood` | unl-206-219 | `would_instead:die:optional` | idem, **plus** un trou de grammaire (`#tranche-2`) |
+| `Soraka, Wanderer` ×3 | sfd-173-221, sfd-239-221, sfd-239-star-221 | `unsupported_keyword:backline` | refusée **plus haut** : le Replacement n'est jamais atteint |
+
+Les **trois** Replacements RETARDÉS (390.3) gardent leur refus `delayed:replacement`, hors
+périmètre de cette task : `Highlander` (ogs-020-024), `Tactical Retreat` (unl-175-219),
+`Unlicensed Armory` (ogn-023-298). Le cadrage en comptait **deux** — un second écart de compte,
+et `DelayedAbilityShape` `#le-instead` en nommait déjà trois depuis la task-90.
+
+`Counter Strike` (sfd-194-221) écrit un `would_instead` sur `be_dealt_damage` (437) : hors
+périmètre par le cadrage, et il garde son refus sous `unsupported_node: would_instead`.
+
+**Le motif `static:would_instead` (5 cartes) a DISPARU** de la couverture — il est remplacé par
+`would_instead:die:optional` (4), qui nomme un chantier au lieu d'une famille.
+
+<a id="cpu-120"></a>
+### Les deux paires CPU — et ZÉRO mort remplacée, ce qui est le résultat
+
+`riftbound:game:measure`, 30 parties, graines 1..30, `php -d memory_limit=4G`, `deck_plan` des
+deux côtés.
+
+| Paire | Score | Pas | Terminées | Gels | `kill` résolus | morts REMPLACÉES | DÉCLINÉES |
+|---|---|---|---|---|---|---|---|
+| `Lux Proving Grounds` / `Garen Proving Grounds` | **14-16** | **17 226** | 30/30 | **0** | 53 | **0** | — |
+| `Ambessa Fox And Wolf` / `Vi Champion Deck` | **18-12** | **13 779** | 30/30 | **0** | 18 | **0** | — |
+
+**La paire de référence est IDENTIQUE à la 119** — 14-16 et 17 226 pas, au pas près : le point
+d'interception est consulté à chaque mort et ne change rien tant qu'aucun Replacement n'est
+applicable, ce qui est exactement ce qu'on lui demande.
+
+**« Déclinées » n'a pas de colonne mesurable**, et ce n'est pas un oubli : décliner demande une
+question, que la T2 a arrêtée. La colonne existe pour dire qu'elle est vide **pour cette raison-là**.
+
+**Relu du journal et des snapshots** : `0` occurrence de `replaced` sur **31 065 snapshots** et
+**16 847 lignes de `session_decisions`** — les 60 parties réunies.
+
+<a id="aucun-deck-ne-joue-lentrante"></a>
+### ⚠️ AUCUN DECK DU CORPUS NE JOUE L'ENTRANTE, et c'est une mesure
+
+La règle du plan 18 demande « *une paire CPU qui JOUE une entrante* ». Elle **ne peut pas être
+satisfaite** ici, et le fait est vérifié sur les 37 listes :
+
+| Carte | Decks qui la portent |
+|---|---|
+| `Zhonya's Hourglass` (la seule entrante) | **0 / 37** |
+| `The Boss` | **0 / 37** |
+| `Altar of Blood` | **0 / 37** |
+| `Tactical Retreat` | 2 (`Ambessa Fox And Wolf`, `Vi Champion Deck`) — **refusée** (390.3) |
+| `Highlander` | 1 (`Yi Proving Grounds`) — **refusée** |
+| `Unlicensed Armory` | 1 (`Endless Jinx`) — **refusée** |
+
+La seconde paire est donc celle qui porte la **famille** — deux listes à `Tactical Retreat` — et
+non celle qui joue l'entrante, qui n'existe pas. C'est la stance de la task-90 (« *aucune partie du
+corpus n'en pose un* ») : le chiffre publié est zéro, et il est mesuré.
+
+<a id="le-reglement-cite-lhourglass"></a>
+### ⚠️ Le règlement cite `Zhonya's Hourglass` — et PAS avec le texte du corpus
+
+La 370.1.a.1 donne son exemple mot pour mot : « *Zhonya's Hourglass reads in part "If a friendly
+unit would die, kill this instead. **Heal that unit**, exhaust it, and recall it."* » Le corpus, lui,
+imprime « *The next time a friendly unit would die, kill this instead. **Recall that unit
+exhausted.*** » — **deux textes différents**, dont un seul est joué.
+
+C'est **le corpus qui fait foi** ici, comme partout dans ce dépôt : l'artefact est dérivé de la
+carte imprimée, et le règlement paraphrase une révision de la carte qui n'est pas celle du set
+chargé. La conséquence est observable, et elle est testée : sans « *heal it* », l'unité revient à la
+Base **avec ses Lethal Damage marqués** (454 n'efface rien, 458 le dit) et meurt au passage suivant
+de la 322 — sauf dans un **Combat Cleanup**, dont le 3c (466.1.a.1) efface les dégâts du plateau
+entier dans le même passage. C'est-à-dire : la carte sauve une unité d'une mort en **combat**, et
+d'une mort par instruction, mais pas d'un ménage ordinaire. Le corpus écrit « *heal it* » sur les
+trois cartes qui veulent réellement sauver l'unité (`Soraka, Wanderer`, `Altar of Blood`,
+`Tactical Retreat`) et l'omet sur celle-ci.
+
+**La CASCADE de la 370.2 est gratuite, et son exemple est aussi `Zhonya's Hourglass`** : deux copies
+sur un plateau appliquent chacune son Replacement **une fois** — la première tue sa source, ce qui
+est une mort, donc un nouvel événement auquel la seconde s'applique. `Kill::byInstruction()` repasse
+par le même point d'interception, donc rien n'a été écrit pour ça. Aucun occupant du corpus en
+revanche : une seule carte de cette famille compile.
+
+---
+
+## Journal des .agent
+
+**`.agent/moteur.md`** — deux endroits, et un seul ajout de doctrine :
+
+- la phrase de la task-85 « *Les **vrais** Replacements de la 370 (« would … instead ») sont
+  dehors, nommés* » est **réécrite au présent** : ils ont leur lecteur, et ce qu'il ne lit pas est
+  dehors, nommé ;
+- une entrée `#un-replacement-de-mort` sous « Ce que l'OFFRE porte » : le point d'interception
+  unique, le registre relu, la 370.1.a.1 (ce qui ne part pas), les cinq verbes exécutés hors
+  `EffectExecutor`, `Recall` comme Game Action, et **l'arrêt de la T2** avec ce qui le
+  débloquerait ;
+- une phrase sous « Ce que le Cleanup constate » : une mort remplacée n'entre dans aucune des
+  quatorze sous-étapes, et `CleanupReport::$replaced` la publie.
+
+**`.agent/routing.md`** — **AUCUNE ligne**, et c'est la conséquence de l'arrêt : la dixième source
+d'`awaiting.detail` que le cadrage annonçait n'existe pas, puisqu'il n'y a aucune attente à servir.
+Écrire la ligne aurait décrit un payload que rien ne produit.
+
+**`.agent/database.md`** — **AUCUNE ligne** : le schéma de partie ne monte pas (rien n'est stocké,
+`DeathReplacement` `#rien-nest-stocke`), donc la **1.47** reste la dernière et il n'y a pas de 1.48
+à documenter. L'**ADR 0069** n'est pas écrit pour la même raison — un ADR de schéma sans schéma
+serait un ADR sur rien.
+
+**La table des genres d'attente ne bouge pas** : `choice` gagnerait une source avec l'arrêt de la
+T2, pas avant.
+
+Index régénérés : `make adr-index` (69 ADR, inchangé), `make measures-index` (175 ancres, 0
+orpheline), `make check-anchors` (1 293 références, 0 cassée), `make rules-index GAME=riftbound`
+puis `make rules-check` — le recensement passe de 32 168 à **32 432** citations, et les **130
+citations vers un numéro inexistant ne bougent pas** : chaque numéro cité par cette tranche existe.

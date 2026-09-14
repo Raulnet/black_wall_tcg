@@ -658,8 +658,46 @@ Action `Channel`** sert la tâche de tour et le handler d'effet, donc la phase n
 **Ce qui n'est pas un état d'entrée garde son refus, sous le nom de l'ÉVÉNEMENT qu'il regarde** :
 `replacement` (32 cartes sous un mot) est devenu `replacement:{event}`, et une condition que la
 task-84 ne sait pas lire laisse la carte refusée sous **le nom de la condition** et non sous
-`replacement`. Les **vrais** Replacements de la 370 (« *would … instead* ») sont dehors, nommés.
+`replacement`. Les **vrais** Replacements de la 370 (« *would … instead* ») ont leur propre
+lecteur depuis la task-120 (`#un-replacement-de-mort`), et ce qu'il ne lit pas est dehors, nommé.
 Détail, somme close et remesures : [task-85](../docs/tasks/task-85-l-etat-d-entree.md#mesures).
+
+<a id="un-replacement-de-mort"></a>
+**UNE MORT PEUT NE PAS AVOIR LIEU (370), ET LE POINT D'INTERCEPTION EST UNIQUE** (task-120).
+`Kill::isReplaced()` `#linterception` est consulté par les **deux** causes de la 428.1.a — la Kill
+Instruction et les Lethal Damage que le Cleanup constate (323.5, avant l'inventaire de la 323.4) —
+parce qu'une unité tuée par un texte et une unité qu'un Combat emporte meurent du **même**
+événement.
+
+**Ce qu'il consulte est RELU et jamais posé** (⚖️ n°1, option A) : `DeathReplacements` balaie les
+deux Boards comme `PermissionRestrictions` `#les-deux-boards`, lit la passive par `cardId` et rend
+le **premier applicable** (370.2). Une source qui meurt cesse de remplacer sans qu'aucun chemin
+n'ait à retirer quoi que ce soit (363), donc **aucun schéma ne monte** — et c'est aussi ce qui rend
+vrai le « *The next time* » de `Zhonya's Hourglass`, dont le Replacement **tue sa propre source**.
+
+**La 370.1.a.1 décide de ce qui NE PART PAS** : « *Modifying or replacing an event is the same as
+modifying or replacing that Game Action* » — la mort n'a pas lieu, donc aucun `permanent_killed`
+n'est crié pour l'objet visé, aucun Deathknell (808.1.d) et aucun « *when a friendly unit dies* ».
+Ce qui crie est ce que le Replacement **fait**.
+
+**Les cinq verbes sont exécutés par le point d'interception et non par `EffectExecutor`**
+(`ReplacementVerb` `#pourquoi-pas-executableeffect`) : un Replacement n'a aucun Chain Item
+(330.1), deux d'entre eux — `recall` (454-458) et `spend_buff` (702.2.b) — n'ont **aucun**
+`ExecutableEffect`, et y passer aurait refermé le cycle `Kill` → `EffectExecutor` → `Kill`.
+`Recall` est d'ailleurs écrit comme Game Action pour la première fois : le geste vivait deux fois
+en ligne dans le Cleanup (323.7, 466.1.a.2) et n'avait pas de nom. **Ce n'est pas un Move** (456),
+donc aucun `move_completed`, et il n'efface aucun dégât — une unité recallée sans « *heal it* »
+meurt au passage suivant de la 322, ce que le corpus suppose.
+
+**⚠️ LE REPLACEMENT OPTIONNEL RESTE DEHORS, et la tranche qui devait l'écrire s'est ARRÊTÉE** :
+« *you may pay … instead* » (371.2, `The Boss` ×3 et `Altar of Blood`) poserait une question **hors
+de toute résolution**, au milieu de la 323.5 — or un Cleanup n'est pas un pas du moteur, il est
+appelé depuis le milieu d'un pas sur 30 sites, et `CombatProcess::resolveCombat()` devrait reprendre
+entre la 466.1 et la 466.3 sur une position que rien ne stocke. Ce qui le débloquerait est une
+**pile de continuations** pour les pas du moteur — la même qui débloquerait le `play:spell` de la
+419.3. Les quatre cartes gardent leur refus sous `would_instead:die:optional`, qui nomme ce
+travail-là. Somme close des sept, les deux paires CPU et l'arrêt mot pour mot :
+[task-120](../docs/tasks/task-120-le-replacement-would-die-instead.md#mesures).
 
 <a id="une-capacite-retardee"></a>
 **UNE CAPACITÉ RETARDÉE EST UNE CAPACITÉ SANS SOURCE, ET LE PLATEAU LA PORTE** (390, schéma 1.38,
@@ -2005,6 +2043,12 @@ l'est pour une raison nommée.
 | 323.11 | écrite | avec le rebond de la 323.11.a |
 | 323.12 / 323.13 | **vides, et elles doivent le rester** | la condition entière est **dérivable du plateau**, donc `CombatProcess::outstanding()` la lit et le Cleanup n'appelle personne |
 | 323.14 | écrite | un Showdown devient un Combat Showdown — inatteignable aujourd'hui, écrite quand même contre un Combat qui refuserait de commencer le jour où un effet déplacera une unité |
+
+**370.1.c — et une mort qu'un Replacement remplace n'entre dans AUCUNE de ces quatorze
+sous-étapes** : le Cleanup pose la question au point d'interception unique (`#un-replacement-de-mort`)
+**avant** la 323.4, et ce qu'il retire de son inventaire est publié — `CleanupReport::$replaced`,
+une liste à part parce que « cette unité avait des Lethal Damage et n'est pas morte » est un fait
+qu'aucune autre ne dit et que la 322 doit compter comme un changement.
 
 **Un Cleanup ne décide rien : il pose l'Outstanding Task et rend la main.** C'est aussi ce qui évite
 un cycle — `CombatProcess` a besoin du `Cleanup` (466.1 invoque un Combat Special Cleanup) ; un

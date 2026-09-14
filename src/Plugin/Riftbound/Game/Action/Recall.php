@@ -13,8 +13,12 @@ use App\Plugin\Riftbound\Game\ZoneId;
  * **454-458 — Recall**, la Game Action qui renvoie un objet à la Base de son contrôleur.
  *
  * ```
- * 454. Recalling is the action of a Game Object being sent to its controller's base.
- * 456. Recalling is not a Move.
+ * 455.   A Recall is when a Permanent is relocated from anywhere to its Base without it being a
+ *        Move.
+ * 456.   Recalls are not Moves.
+ * 456.1. They do not cause Triggered Abilities to trigger that are triggered by Move actions.
+ * 456.2. A Recall causes a Permanent to change locations.
+ * 458.   Recalls do not affect the state of the Permanent being recalled.
  * ```
  *
  * <a id="pourquoi-une-classe-maintenant"></a>
@@ -47,6 +51,15 @@ use App\Plugin\Riftbound\Game\ZoneId;
  * du corpus n'écoute un recall. En inventer un ici serait un émetteur sans écouteur, ce que
  * `UnemittedEvent` mesure dans l'autre sens.
  *
+ * <a id="anywhere-borne-au-board"></a>
+ * ## La 455 dit « *from anywhere* », ce geste ne lit que le BOARD — un écart NOMMÉ
+ *
+ * Un Recall depuis une zone hors Board franchirait la frontière de la 124.1 et ferait de l'objet un
+ * **nouvel** objet, ce que la 458 refuse en toutes lettres (« *Recalls do not affect the state of
+ * the Permanent being recalled* »). Son unique appelant aujourd'hui est un Replacement de mort, qui
+ * ne recalle jamais qu'un objet du Board ; la borne applique donc **moins** que la règle — le côté
+ * sûr —, et elle se lève le jour où une carte recallera depuis ailleurs.
+ *
  * <a id="rien-ne-tombe"></a>
  * ## Les dégâts, le compteur et le statut RESTENT
  *
@@ -65,9 +78,9 @@ final readonly class Recall
     }
 
     /**
-     * **454 — l'objet va à la Base de son CONTRÔLEUR**, et rien n'est crié.
+     * **455 — l'objet va à la Base de son CONTRÔLEUR**, et rien n'est crié.
      *
-     * Le contrôleur et non le propriétaire : la 454 l'écrit ainsi, là où la 428.2 envoie un mort au
+     * Le contrôleur et non le propriétaire : la 455 écrit « *its Base* », là où la 428.2 envoie un mort au
      * Trash de son **propriétaire** (127.1). La distinction est vide tant que rien ne change de
      * contrôleur (189) et l'écrire juste coûte un appel.
      *
@@ -76,8 +89,8 @@ final readonly class Recall
      */
     public function toBase(Boardgame $game, CardInstance $card): bool
     {
-        // 454 — « *a Game Object being sent to its controller's base* » : ce qui n'est pas SUR le
-        // Board n'a pas de Base d'où revenir. Le contrôle porte sur la zone que l'objet déclare
+        // 455 / 124.1 — la borne au Board (`#anywhere-borne-au-board`), et elle porte sur la zone
+        // que l'objet déclare
         // (106/107/108, `ZoneId::isOnBoard()`) et non sur le balayage, qui traverse aussi la Chain
         // et les zones privées d'un siège (`Boardgame::allZones()`).
         $zone = $card->zone()->isOnBoard() ? $this->zoneHolding($game, $card) : null;
