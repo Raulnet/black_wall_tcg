@@ -191,7 +191,7 @@ final class RiftboundUseRestrictionTest extends TestCase
      * C'est la stance de `#tranche-1-sans-carte` et de `#buff-sans-carte` lue jusqu'au bout : un
      * garde daté ne se supprime pas quand la date arrive, il se **remesure**.
      */
-    public function test_forty_four_of_the_fifty_are_offerable_and_their_cards_compile(): void
+    public function test_forty_eight_of_the_fifty_are_offerable_and_their_cards_compile(): void
     {
         $this->skipWithoutCorpus();
 
@@ -214,17 +214,25 @@ final class RiftboundUseRestrictionTest extends TestCase
         }
 
         self::assertSame(50, $this->empowerAbilitiesInTheCorpus(), 'rule 827.1.c.1 : ce que la grammaire écrit');
-        // **44 depuis la task-106**, et les trois entrantes le sont par leur COÛT : une remise
-        // imprimée sur une activation (356.4.a) est lue et chiffrée, donc `Baccai Sandspinner`
-        // (ven-001-166), `Frostcoat Mother` (ven-032-166) et `Grumpy Rockbear` (ven-050-166)
-        // cessent d'être refusées avant d'atteindre leur `[Empowered]`. Un compte daté se
-        // **remesure**, il ne se supprime pas.
-        self::assertSame(44, $offerable, 'rule 827.1.c.2 : les six autres sont refusées par leur coût');
+        // **48 depuis la task-114**, et les QUATRE entrantes le sont encore par leur COÛT : un
+        // `[Empower]` payé en DÉFAUSSANT (422) est lu depuis, donc `Mel, Defiant Soul` (ven-110-166,
+        // ven-110a-166, ven-188-166) et `Punching Poro` (ven-007-166) cessent d'être refusées avant
+        // d'atteindre leur `[Empowered]`. Le compte valait 44 depuis la task-106, dont les trois
+        // entrantes l'étaient par une remise imprimée (356.4.a). Un compte daté se **remesure**, il
+        // ne se supprime pas — et les DEUX qui restent dehors sont celles dont le coût demande
+        // encore autre chose.
+        self::assertSame(48, $offerable, 'rule 827.1.c.2 : les deux autres sont refusées par leur coût');
         self::assertSame([
             // 356.4.a (task-106) — les TROIS entrantes de cette task, et elles entrent par leur
             // COÛT : « *cette capacité coûte [N] de moins …* » est une remise imprimée sur une
             // activation, refusée en bloc jusque-là et lue depuis.
             'ven-001-166',
+            // 422 / 827 (task-114) — les QUATRE entrantes de cette task, et elles entrent par leur
+            // COÛT : un `[Empower]` payé en DÉFAUSSANT une carte de la main (357.2, 422.1.a) est
+            // lu depuis, donc `Punching Poro` (« *[Empower] — Discard 1* ») et les trois
+            // impressions de `Mel, Defiant Soul` (« *[Empower] — Discard a spell* ») cessent d'être
+            // refusées avant d'atteindre leur `[Empowered]`.
+            'ven-007-166',
             'ven-014-166',
             // 809.2 / 809.3 (task-91) — `Serene Ascetic` : « *[Empowered] I have [Deflect] and
             // [Shield 3]* ». Le second pas compilait déjà (`MightKeyword`) ; le premier attendait
@@ -261,6 +269,8 @@ final class RiftboundUseRestrictionTest extends TestCase
             'ven-084-166',
             'ven-084a-166',
             'ven-093-166',
+            'ven-110-166',
+            'ven-110a-166',
             'ven-122-166',
             // 135.2.b (task-82 T1) — `Noxian Emissary` : son Empowered Ability crée DEUX Recruits,
             // c'est-à-dire un `repeat` autour d'un `create_token`. Le déroulé à la compilation la
@@ -272,6 +282,7 @@ final class RiftboundUseRestrictionTest extends TestCase
             'ven-136-166',
             'ven-136a-166',
             'ven-187-166',
+            'ven-188-166',
         ], array_keys($executable), 'rule 828.1.b.1 : leur Dependent Ability compile (`#le-zero-a-rougi`)');
     }
 

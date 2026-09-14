@@ -485,15 +485,16 @@ final readonly class RiftboundSessionProjection implements GameSessionPlayInterf
                 : []),
             // 416.6 / 108.2.d — un coût de recyclage désigne dans le TRASH, qui est de
             // l'Information Publique : son `detail` voyage aux deux sièges, à l'inverse de celui
-            // d'une défausse (108.7) et d'une prédiction (108.2.a). C'est le seul `choice` à
-            // candidates de CARTES qui ne se masque pas, et ce qui le décide est l'ARRÊT — le
-            // masquage n'est donc plus une question de siège seul
-            // ({@see \App\Plugin\Riftbound\Game\Play\SuspensionStage} `#publique-et-pas-privee`).
+            // d'une défausse (108.7) et d'une prédiction (108.2.a). Ce qui le décide n'est PAS
+            // l'arrêt depuis la task-114 : un même arrêt de coût peut désigner dans le Trash ou
+            // dans la MAIN, donc la question est posée à la COMPOSITION du coût
+            // ({@see RiftboundActivationCostChoice} `#le-masquage-suit-la-zone`). Le masquage
+            // n'est donc ni une question de siège seul, ni une propriété d'un `case`.
             ...($kind === AwaitingKind::Choice
                 && $this->playCard->pendingModes($board) === []
                 && $this->playCard->pendingLocations($board) === []
                 && $this->playCard->pendingResolutionCosts($board) === []
-                && ($awaited === $forSeat || $board->suspendedResolution()?->stage->asksForACardInTheTrash() === true)
+                && ($awaited === $forSeat || $this->playCard->activationCostIsPublic($board))
                 ? ['detail' => $this->choiceDetail($board)]
                 : []),
             // **383.3.d — les capacités à ordonner**, et c'est la quatrième attente à porter un

@@ -799,7 +799,7 @@ final class Boardgame implements \JsonSerializable
      * **Rien du coût n'est stocké**, la stance des 1.31, 1.34 et 1.37 : ce que l'arrêt porte est le
      * siège, le rang (0, la 403.1.a n'en décrivant qu'un) et combien de désignations restent dues.
      * La **population** du Trash se recompile de l'artefact à chaque question ({@see
-     * \App\Plugin\Riftbound\Service\GameSetup\RiftboundTrashChoice} `#la-contrainte-se-recompile`).
+     * \App\Plugin\Riftbound\Service\GameSetup\RiftboundActivationCostChoice} `#la-contrainte-se-recompile`).
      *
      * **Aucune autre clef ne bouge, et c'est ce qui distingue cette montée des voisines** : les
      * deux autres coûts non standard de la task-102 — le `disempower` (442) et le `[A]` d'un coût

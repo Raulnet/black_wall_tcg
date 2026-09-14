@@ -311,10 +311,22 @@ enum SuspensionStage: string
      * `#completable`), alors que la 383.3.b.1 est lue après.
      *
      * <a id="publique-et-pas-privee"></a>
-     * **C'est le premier arrêt à candidates de CARTES qui ne se masque pas.** Les deux autres
-     * nomment une zone privée — une main (108.7), le dessus d'un deck (108.2.a) — et leur `detail`
-     * est absent pour l'autre siège ; le Trash est de l'Information Publique (108.2.d), donc son
-     * `detail` voyage aux deux sièges comme celui d'un mode, d'une case ou d'un coût.
+     * **C'est le seul arrêt dont le MASQUAGE dépende de ce qu'il paie** (task-114). Un coût
+     * d'activation a deux composantes possibles et elles ne désignent pas dans la même zone : un
+     * recyclage désigne dans le Trash (416.6), de l'Information Publique (108.2.d), donc son
+     * `detail` voyage aux deux sièges ; une **défausse** désigne dans la MAIN (422.1.a), qui ne
+     * l'est pas (108.7), donc son `detail` est ABSENT pour l'autre siège — la forme de la 422.1.a
+     * mot pour mot. Les sept autres arrêts se masquent ou non par leur seul `case` ; celui-ci pose
+     * la question au COÛT ({@see \App\Plugin\Riftbound\Service\GameSetup\
+     * RiftboundActivationCostChoice} `#la-composante`).
+     *
+     * <a id="la-zone-est-le-geste"></a>
+     * **La ZONE n'est donc PAS une propriété de ce `case`**, et c'est ce qui distingue cet arrêt des
+     * trois autres qui désignent des cartes. Le discriminant vit chez l'énumérateur, qui recompile
+     * le coût ; ce qui reste ici est `paysAnActivationCost()`, et ce qui protège une réponse mal
+     * aiguillée est le **retrait** lui-même — une carte du Trash n'est pas dans la main, donc
+     * `PlayCard::discardForCost()` la refuse par sa zone (422.1) et `recycleForCost()` refuse
+     * l'inverse (416.6). Une garde de zone dans `Game/` aurait demandé le corpus (§7.3).
      */
     case ActivationCost = 'activation_cost';
 
@@ -382,24 +394,34 @@ enum SuspensionStage: string
             // ni un deck : `RiftboundLocationChoice` la sert, et rien de cette classe ne la décrit.
             // 383.3.a.3 — la réponse est un oui/non sur un COÛT, donc aucune zone n'est décrite :
             // ce que l'attente sert est le coût lui-même (`#deux-reponses-et-pas-de-candidates`).
-            // 416.3 — et le coût d'une activée désigne dans le TRASH (108.2.d), pas dans la main :
-            // il a son propre énumérateur, `RiftboundTrashChoice` (`#activation-cost`).
+            // 416.3 / 422 — et le coût d'une activée a son propre énumérateur,
+            // `RiftboundActivationCostChoice`, qui décide de la zone en recompilant le coût
+            // (`#la-zone-est-le-geste`). Ce prédicat-ci nomme la défausse de la RÉSOLUTION
+            // (422.1.a, l'arrêt de la 7b) et jamais celle d'un coût : les deux désignent dans une
+            // main et ne se referment pas au même endroit (`#pourquoi-pas-basecost`).
             self::Target, self::OptionalCost, self::Mode, self::Predict, self::Location,
             self::ResolutionCost, self::ActivationCost => false,
         };
     }
 
     /**
-     * **416.6 — la réponse attendue est-elle une carte du TRASH du siège attendu ?**
+     * <a id="paie-un-cout-dactivation"></a>
+     * **416.3 / 422 — cet arrêt PAIE-T-IL un coût d'activation ?**
      *
-     * Le troisième prédicat de zone-à-cartes, et le seul dont la zone soit **publique** (108.2.d) :
-     * les deux autres nomment une main (108.7) ou un dessus de deck (108.2.a), donc leur `detail`
-     * se masque et celui-ci ne se masque pas (`#publique-et-pas-privee`). C'est ce prédicat que
-     * {@see \App\Plugin\Riftbound\Service\GameSetup\RiftboundTrashChoice} consulte avant de
-     * décrire un Trash, et il est **mutuellement exclusif** des deux autres : une question porte
-     * sur une zone et une seule.
+     * Le seul prédicat de cette classe qui ne nomme **aucune zone**, et c'est le ⚖️ n°1 de la
+     * task-114 (option A, Raulnet 2026-09-14) : deux composantes d'un même coût désignent dans deux
+     * zones — le recyclage dans le Trash (416.6, public), la défausse dans la MAIN (422.1.a,
+     * privée) —, donc ce que le `stage` peut dire s'arrête à « *un coût d'activation attend* ».
+     * **Quelle** zone se dérive de la composante encore impayée du coût **recompilé**
+     * ({@see \App\Plugin\Riftbound\Service\GameSetup\RiftboundActivationCostChoice}
+     * `#la-composante`), et un dixième `case` n'aurait fait que redire ce que le coût dit déjà.
+     *
+     * **Ce que le prédicat garde** est ce dont les gardes de `Game/` ont besoin : refermer l'arrêt,
+     * le compter comme pas du moteur, refuser un répondeur qui n'est pas le siège attendu. Aucune
+     * de ces trois questions ne demande de savoir où l'on désigne — c'est le RETRAIT de la zone qui
+     * échoue s'il se trompe (`#la-zone-est-le-geste`), et `Game/` ne lit aucun corpus (§7.3).
      */
-    public function asksForACardInTheTrash(): bool
+    public function paysAnActivationCost(): bool
     {
         return $this === self::ActivationCost;
     }

@@ -119,12 +119,14 @@ final readonly class WeaponmasterEquip
 
         $costs = $this->effects->equipCostOf($equipment->cardId);
 
-        // 821.1.c.6 / 416.6 — un coût de RECYCLAGE est écarté ici comme un coût non standard, et
-        // pour une raison de plus : la 821 paie le coût « *as though that Equip ability was being
-        // activated* » **sans activer la capacité**, donc il n'y a aucun item Pending sur lequel
-        // ouvrir l'arrêt qui poserait la question de la 416.6. `Last Rites` (sfd-150-221) est le
-        // premier occupant de cette garde, qui n'en avait aucun avant la task-102.
-        if ($costs === null || $costs->nonStandard !== [] || $costs->recycle !== null) {
+        // 821.1.c.6 / 416.6 / 422 — un coût à DÉSIGNATIONS est écarté ici comme un coût non
+        // standard, et pour une raison de plus : la 821 paie le coût « *as though that Equip
+        // ability was being activated* » **sans activer la capacité**, donc il n'y a aucun item
+        // Pending sur lequel ouvrir l'arrêt qui poserait la question. `Last Rites` (sfd-150-221)
+        // est le premier occupant de cette garde, qui n'en avait aucun avant la task-102, et la
+        // DÉFAUSSE de la task-114 y tombe par le même `questionCount()` — un `[Equip]` qui
+        // demanderait de défausser n'a pas plus d'item où poser sa question.
+        if ($costs === null || $costs->nonStandard !== [] || $costs->questionCount() > 0) {
             // 821.1.c.4 et 357.2 — rien à payer, ou un coût que `PaymentSolver` ne sait pas couvrir.
             return null;
         }

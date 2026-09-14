@@ -1670,14 +1670,21 @@ final readonly class PlayCard
     }
 
     /**
-     * <a id="ouvrir-le-recyclage"></a>
-     * **416.3 / 416.6 — le coût de recyclage d'une capacité ACTIVÉE s'ouvre et demande.**
+     * <a id="ouvrir-le-cout"></a>
+     * **416.3 / 422 — le coût à DÉSIGNATIONS d'une capacité ACTIVÉE s'ouvre et demande.**
      *
      * ```
-     * 416.3. When Recycling is listed as a Cost, the action must be able to be completed for the
-     *        cost to be paid.
-     * 416.6. "Recycle X from [Zone]." … X cards of the instructed player's choice …
+     * 416.3.   When Recycling is listed as a Cost, the action must be able to be completed for the
+     *          cost to be paid.
+     * 416.6.   "Recycle X from [Zone]." … X cards of the instructed player's choice …
+     * 422.1.a. The player performing the discard chooses which card(s) are discarded …
      * ```
+     *
+     * **UN arrêt pour DEUX composantes possibles** (⚖️ n°1 de la task-114, option A) : un coût peut
+     * demander une défausse (422, la main) et un recyclage (416.6, le Trash), et `remaining` porte
+     * leur somme. Laquelle une réponse paie se **dérive** de ce nombre
+     * ({@see \App\Plugin\Riftbound\Service\GameSetup\RiftboundActivationCostChoice}
+     * `#la-composante`), donc aucun champ de plus ne voyage et aucun schéma ne monte.
      *
      * <a id="pas-de-branche-impayable"></a>
      * ## Elle n'a AUCUNE branche « impayable », et c'est la 402.3 qui la lui retire
@@ -1696,11 +1703,20 @@ final readonly class PlayCard
      *
      * @throws \LogicException si une autre question est déjà ouverte (321 / 337.1)
      */
-    public function openActivationRecycle(Boardgame $game, ChainItem $item, ActivationRecycle $recycle): void
+    public function openActivationCost(Boardgame $game, ChainItem $item, ActivationCosts $costs): void
     {
         if ($game->suspendedResolution() !== null) {
             throw new \LogicException(sprintf(
-                'Rule 416.3: chain item "%s" cannot open its recycle cost while another question is open.',
+                'Rule 416.3: chain item "%s" cannot open its cost while another question is open.',
+                $item->instanceId,
+            ));
+        }
+
+        $questions = $costs->questionCount();
+
+        if ($questions < 1) {
+            throw new \LogicException(sprintf(
+                'Rule 416.3: chain item "%s" has no cost designation to ask for.',
                 $item->instanceId,
             ));
         }
@@ -1709,7 +1725,12 @@ final readonly class PlayCard
             $item->sourceInstanceId(),
             $item->controllerIndex,
             0,
-            $recycle->amount,
+            // 422.5 / 416.6 — UN arrêt pour les deux composantes, et leur SOMME en `remaining` :
+            // c'est ce nombre qui dit laquelle est encore due, donc rien d'autre n'a besoin d'être
+            // stocké et aucun schéma ne monte
+            // ({@see \App\Plugin\Riftbound\Service\GameSetup\RiftboundActivationCostChoice}
+            // `#la-composante`).
+            $questions,
             SuspensionStage::ActivationCost,
         ));
     }
@@ -1735,7 +1756,7 @@ final readonly class PlayCard
      */
     public function recycleForCost(Boardgame $game, int $seatIndex, string $instanceId): CardInstance
     {
-        $suspended = $this->assertRecycling($game, $seatIndex);
+        $suspended = $this->assertPayingActivationCost($game, $seatIndex);
         $player = $game->player($suspended->seatIndex);
 
         $card = $player->trash->remove($instanceId)
@@ -1754,23 +1775,65 @@ final readonly class PlayCard
     }
 
     /**
-     * **416.3 / 337.1** — un recyclage de coût attend-il bien ce siège ?
+     * <a id="defausser-pour-payer"></a>
+     * **422.1.a — le contrôleur désigne UNE carte de sa main, et elle est défaussée pour payer.**
      *
-     * La copie d'{@see self::assertPredicting()}, avec sa règle. Le refus inter-sièges est doublé
-     * pour la raison de toujours : une liste peut être contournée, une règle non.
+     * ```
+     * 422.1.a. The player performing the discard chooses which card(s) are discarded, and may use
+     *          Private Information to do so.
+     * ```
+     *
+     * Le jumeau exact de {@see self::recycleForCost()} à deux différences près, et les deux se
+     * lisent dans la règle :
+     *
+     * - **la zone est PRIVÉE** (108.7), donc l'offre qui a conduit ici est masquée pour l'autre
+     *   siège — la forme de la 422.1.a mot pour mot
+     *   ({@see \App\Plugin\Riftbound\Service\GameSetup\RiftboundActivationCostChoice}
+     *   `#le-masquage-suit-la-zone`) ;
+     * - **la carte va au TRASH** et non sous le deck (422.1), donc le geste est celui de la
+     *   défausse de résolution ; ce qui change est le MOMENT — l'item est Pending (329), personne
+     *   n'a résolu.
+     *
+     * **Le retrait EST la garde de zone** : une carte du Trash n'est pas dans la main, donc une
+     * réponse aiguillée à tort est refusée ici plutôt que défaussée en silence. C'est ce qui
+     * permet à `Game/` de ne pas relire le corpus pour savoir quelle composante est due (§7.3).
+     *
+     * **Une carte à la fois** (422.5) : « *Discard 2* » pose deux questions successives.
+     *
+     * @throws TurnRuleViolationException 416.3 / 337.1 — rien n'attend, pas ce siège, ou pas cette carte
+     */
+    public function discardForCost(Boardgame $game, int $seatIndex, string $instanceId): CardInstance
+    {
+        $suspended = $this->assertPayingActivationCost($game, $seatIndex);
+
+        // 422.1 — le MÊME geste que la défausse de résolution, et c'est ce qui rend la garde de
+        // zone gratuite : `fromHand()` refuse une carte qui n'est pas dans cette main (422.1) et
+        // crie la 422.1.b comme partout ailleurs, donc rien n'est recopié ici.
+        $card = $this->discardAction->fromHand($game, $suspended->seatIndex, $instanceId);
+        $game->answerSuspendedResolution();
+
+        return $card;
+    }
+
+    /**
+     * **416.3 / 337.1** — un coût d'activation attend-il bien ce siège ?
+     *
+     * La copie d'{@see self::assertPredicting()}, avec sa règle, et le garde des DEUX composantes :
+     * ce qu'elle vérifie est l'arrêt et le siège, jamais la zone — celle-ci est vérifiée par le
+     * RETRAIT chez chaque appelant (`#defausser-pour-payer`).
      *
      * @throws TurnRuleViolationException
      */
-    private function assertRecycling(Boardgame $game, int $seatIndex): SuspendedResolution
+    private function assertPayingActivationCost(Boardgame $game, int $seatIndex): SuspendedResolution
     {
         $suspended = $game->suspendedResolution();
 
         if ($suspended === null
             || $suspended->isAnswered()
-            || !$suspended->stage->asksForACardInTheTrash()
+            || !$suspended->stage->paysAnActivationCost()
         ) {
             throw new TurnRuleViolationException(
-                'Rule 416.3: no ability is waiting for a card to be recycled.',
+                'Rule 416.3: no ability is waiting for a card to pay its cost.',
                 '416.3',
                 RefusalCode::NobodyIsAwaited,
             );
@@ -1809,6 +1872,32 @@ final readonly class PlayCard
             count($eligible),
             $recycle->amount,
         ), '416.3', RefusalCode::CostNotPayable);
+    }
+
+    /**
+     * **402.3 — cette MAIN porte-t-elle de quoi payer ?**, la garde doublée de l'offre.
+     *
+     * Le jumeau exact de la précédente, et il cite la **402.3** là où elle cite la 416.3 : le
+     * règlement n'écrit la phrase « *the action must be able to be completed for the cost to be
+     * paid* » que pour le recyclage, donc une défausse impayable tombe sous la règle générale
+     * ({@see ActivationDiscard} `#quatre-cent-deux-trois`). **La 422.4 ne s'applique pas** — elle
+     * borne une instruction, jamais un coût.
+     *
+     * @param list<CardInstance> $eligible
+     *
+     * @throws TurnRuleViolationException
+     */
+    public function assertDiscardPayable(?ActivationDiscard $discard, array $eligible): void
+    {
+        if ($discard === null || $discard->payableWith($eligible)) {
+            return;
+        }
+
+        throw new TurnRuleViolationException(sprintf(
+            'Rule 402.3: this hand holds %d of the %d cards this cost discards.',
+            count($eligible),
+            $discard->amount,
+        ), '402.3', RefusalCode::CostNotPayable);
     }
 
     /**

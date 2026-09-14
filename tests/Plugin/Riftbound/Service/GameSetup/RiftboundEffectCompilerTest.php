@@ -492,10 +492,18 @@ final class RiftboundEffectCompilerTest extends TestCase
     /** @return iterable<string, array{array<string, mixed>, string}> */
     public static function nonStandardCosts(): iterable
     {
-        // **Une famille qu'aucune action n'écrit** — le refus dit son nom, et rien d'autre.
-        yield 'discard (422), qu’aucun coût ne sait poser' => [
-            ['kind' => 'discard', 'target' => null],
-            'activated_cost:discard',
+        // 422.5 (task-114) — la DÉFAUSSE est payée depuis la task-114, donc ce qui reste refusé
+        // est ce que sa lecture ne sait pas faire : un montant que le plateau dérive. Un montant
+        // constant ferait varier ce qu'il faut désigner pendant qu'on désigne
+        // ({@see \App\Plugin\Riftbound\Service\GameSetup\RiftboundEffectCompiler}
+        // `#la-defausse-est-un-cout`).
+        yield 'une défausse dont le montant est dérivé (422.5)' => [
+            [
+                'kind' => 'discard',
+                'amount' => ['kind' => 'count', 'amount' => null],
+                'target' => null,
+            ],
+            'activated_cost:discard:amount:count',
         ];
         // **Une famille ÉCRITE, mais qui vise ailleurs que la source** — et c'est le refus qu'il
         // ne faut pas confondre avec le précédent (`RiftboundEffectCompiler` `#cout-non-standard`) :

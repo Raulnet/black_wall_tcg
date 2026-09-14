@@ -102,7 +102,7 @@ final class RefusalCodeTest extends TestCase
             'ActionNotOffered',
             // 416.6 (task-102) — la carte désignée n'est PAS dans le Trash de ce siège. Le même
             // code que le `recyclePredicted()` juste au-dessus, et pour la même raison : la liste
-            // a été construite une fois ({@see \App\Plugin\Riftbound\Service\GameSetup\RiftboundTrashChoice}),
+            // a été construite une fois ({@see \App\Plugin\Riftbound\Service\GameSetup\RiftboundActivationCostChoice}),
             // et ce refus n'est atteignable qu'en la contournant.
             'ActionNotOffered',
             // 416.3 — les deux gardes d'`assertRecycling()`, jumelles de celles de la 422.1.a
@@ -114,6 +114,11 @@ final class RefusalCodeTest extends TestCase
             // et pour la même raison : le `rule` dit QUI refuse, le code dit CE QUI n'allait pas.
             // Il double la garde de l'offre (`RiftboundActivations` `#completable`), qui a déjà
             // écarté la capacité — la 402.3 étant lue avant que l'item existe.
+            'CostNotPayable',
+            // 402.3 (task-114) — son JUMEAU sur l'autre zone : la MAIN ne porte pas de quoi payer
+            // une défausse de coût. Même code, autre `rule` — le règlement n'écrit la phrase de la
+            // 416.3 que pour le recyclage, donc une défausse impayable tombe sous la règle générale
+            // ({@see \App\Plugin\Riftbound\Game\Play\ActivationDiscard} `#quatre-cent-deux-trois`).
             'CostNotPayable',
             // 424.4.a (task-99) — la carte désignée n'est PAS parmi celles qu'on regarde. Le même
             // code que le `recyclePredicted()` juste au-dessus, et pour la même raison : les deux

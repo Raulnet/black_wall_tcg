@@ -149,7 +149,13 @@ final readonly class RiftboundActivateAction
         }
 
         // <a id="le-recyclage-sarrete"></a>
-        // **416.3 / 416.6 — un coût de recyclage DEMANDE, et il demande AVANT le pool.**
+        // **416.3 / 422 — un coût à DÉSIGNATIONS demande, et il demande AVANT le pool.**
+        //
+        // Deux composantes y entrent depuis la task-114 — le recyclage (416.6, le Trash) et la
+        // DÉFAUSSE (422, la main) —, et elles partagent l'arrêt : ce qui décide de la zone est la
+        // composante impayée du coût et jamais le `stage` ({@see RiftboundActivationCostChoice}
+        // `#la-composante`). Ce site ne branche donc sur aucune des deux, il demande seulement si
+        // le coût pose une question (`ActivationCosts::questionCount()`).
         //
         // L'ordre est celui de la 357.2 lue à l'endroit : le coût non standard est sommé à l'étape
         // 3 et payé « *in any order* », mais celui-ci pose une **question** — « *X cards of the
@@ -163,10 +169,8 @@ final readonly class RiftboundActivateAction
         // Ce qui referme la question n'est PAS ce chemin : c'est un pas du moteur
         // ({@see RiftboundPaymentAction::completeActivationCost()}), parce que payer un coût déjà
         // désigné n'est plus la décision de personne.
-        $recycle = $activation->costs->recycle;
-
-        if ($recycle !== null) {
-            $this->playCard->openActivationRecycle($board, $item, $recycle);
+        if ($activation->costs->questionCount() > 0) {
+            $this->playCard->openActivationCost($board, $item, $activation->costs);
 
             return $this->outcome($board, $seatIndex, $activation, paid: false, rule: '416.3');
         }

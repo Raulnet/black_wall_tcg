@@ -9,6 +9,7 @@ use App\Plugin\Riftbound\Game\CardInstance;
 use App\Plugin\Riftbound\Game\Chain\ChainItem;
 use App\Plugin\Riftbound\Game\Layers\PrintedCharacteristics;
 use App\Plugin\Riftbound\Game\Play\ActivationCost;
+use App\Plugin\Riftbound\Game\Play\ActivationDiscard;
 use App\Plugin\Riftbound\Game\Play\ActivationPermission;
 use App\Plugin\Riftbound\Game\Play\CostResolver;
 use App\Plugin\Riftbound\Game\Play\Payable;
@@ -107,11 +108,13 @@ final readonly class RiftboundActivations
         // lecture aurait fini par offrir ce que l'autre refuse, et c'est exactement le désaccord
         // que cette tranche a mesuré.
         private RiftboundTargetChoice $targets,
-        // 416.3 / 402.3 — le balayage d'une zone hors Board, pour dire si le Trash porte de quoi
-        // payer un coût de recyclage (task-102). C'est le MÊME lecteur que celui qui énumérera les
-        // candidates une fois l'item posé ({@see RiftboundTrashChoice} `#la-contrainte-se-recompile`)
-        // : une seconde lecture aurait offert ce que l'autre refuse.
-        private RiftboundTargetView $trash,
+        // 416.3 / 402.3 — le balayage d'une zone hors Board, pour dire si le Trash (416.6) ou la
+        // MAIN (422) porte de quoi payer un coût à désignations (tasks 102 et 114). C'est le MÊME
+        // lecteur que celui qui énumérera les candidates une fois l'item posé
+        // ({@see RiftboundActivationCostChoice} `#la-contrainte-se-recompile`) : une seconde
+        // lecture aurait offert ce que l'autre refuse. Il s'appelait `$trash` jusqu'à ce que la
+        // seconde zone arrive — un nom de zone pour un balayeur de zones.
+        private RiftboundTargetView $zones,
         // 377.2.b — les classifications de la SOURCE, pour dire si une poche fléchée du Rune Pool
         // admet d'activer CETTE capacité ({@see Payable} `#ce-quon-paie`). Le contrat qui lit le
         // corpus depuis `Game/` (§7.3), le même que `RiftboundBaseView` interroge.
@@ -418,7 +421,21 @@ final readonly class RiftboundActivations
         $recycle = $activation->costs->recycle;
 
         if ($recycle !== null
-            && !$recycle->payableWith($this->trash->legalFor($board, $player->index, $recycle->requirement))
+            && !$recycle->payableWith($this->zones->legalFor($board, $player->index, $recycle->requirement))
+        ) {
+            return false;
+        }
+
+        // 402.3 — le JUMEAU du précédent sur l'autre zone (task-114, ⚖️ n°2 option A). Le règlement
+        // n'écrit la phrase de la 416.3 que pour le recyclage, donc une défausse impayable tombe
+        // sous la règle générale : « *If legal options are not available for an Activated Ability,
+        // it is not legal to activate it* ». Une main sans carte du type demandé rend l'activation
+        // **ABSENTE** et jamais grisée, et la 422.4 (« *as many as possible* ») ne s'y applique
+        // pas — elle borne une INSTRUCTION ({@see ActivationDiscard} `#quatre-cent-deux-trois`).
+        $discard = $activation->costs->discard;
+
+        if ($discard !== null
+            && !$discard->payableWith($this->zones->legalFor($board, $player->index, $discard->requirement))
         ) {
             return false;
         }

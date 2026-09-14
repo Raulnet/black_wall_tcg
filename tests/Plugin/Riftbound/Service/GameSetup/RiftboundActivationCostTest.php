@@ -11,11 +11,11 @@ use App\Plugin\Riftbound\Game\Play\ActivationCost;
 use App\Plugin\Riftbound\Game\Play\SuspensionStage;
 use App\Plugin\Riftbound\Game\ZoneId;
 use App\Plugin\Riftbound\Service\GameSetup\RiftboundActivateAction;
+use App\Plugin\Riftbound\Service\GameSetup\RiftboundActivationCostChoice;
 use App\Plugin\Riftbound\Service\GameSetup\RiftboundActivations;
 use App\Plugin\Riftbound\Service\GameSetup\RiftboundBaseView;
 use App\Plugin\Riftbound\Service\GameSetup\RiftboundPaymentAction;
 use App\Plugin\Riftbound\Service\GameSetup\RiftboundPlayCardAction;
-use App\Plugin\Riftbound\Service\GameSetup\RiftboundTrashChoice;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 
 /**
@@ -332,12 +332,12 @@ final class RiftboundActivationCostTest extends KernelTestCase
         return $action;
     }
 
-    private function trashChoice(): RiftboundTrashChoice
+    private function trashChoice(): RiftboundActivationCostChoice
     {
         self::bootKernel();
 
-        $choice = self::getContainer()->get(RiftboundTrashChoice::class);
-        \assert($choice instanceof RiftboundTrashChoice);
+        $choice = self::getContainer()->get(RiftboundActivationCostChoice::class);
+        \assert($choice instanceof RiftboundActivationCostChoice);
 
         return $choice;
     }

@@ -77,13 +77,34 @@ namespace App\Plugin\Riftbound\Game\Play;
  * l'XP. Il ajoute une troisième raison que l'XP n'avait pas : il porte une **population**
  * ({@see ActivationRecycle} `#pourquoi-une-classe`), donc même un champ entier n'aurait pas suffi.
  *
- * **C'est le seul des trois qui pose une QUESTION** : la 416.6 laisse le choix des cartes au
- * joueur, donc son paiement s'ARRÊTE et demande ({@see SuspensionStage::ActivationCost}) là où les
+ * **C'est l'un des DEUX qui posent une QUESTION** (la défausse est l'autre,
+ * `#la-defausse-non-plus`) : la 416.6 laisse le choix des cartes au joueur, donc son paiement
+ * s'ARRÊTE et demande ({@see SuspensionStage::ActivationCost}) là où les
  * quatre autres et l'XP se paient sans rien demander. C'est ce qui fait qu'il n'entre pas non plus
  * dans `payNonStandard()` : ce site paie *pendant* l'étape 4, celui-ci paie *avant* qu'elle
  * commence.
  *
  * **`null` est la réponse ordinaire**, jamais un aveu — la stance de `$xp` à `0`.
+ *
+ * <a id="la-defausse-non-plus"></a>
+ * ## Et la DÉFAUSSE est un QUATRIÈME champ, pour les trois mêmes raisons à la ZONE près
+ *
+ * ```
+ * 422.1.a. The player performing the discard chooses which card(s) are discarded, and may use
+ *          Private Information to do so.
+ * ```
+ *
+ * « *[Empower] — Discard a spell* », « *Discard a gear, [1], [Exhaust]:* » (task-114, six cartes)
+ * est le **jumeau** du recyclage ci-dessus : il ne paie pas avec la source, il porte un montant, il
+ * porte une population, et il pose une question. Ce qui change est la **zone** — la MAIN (108.7) et
+ * non le Trash (108.2.d) —, donc son `detail` se **masque** là où celui du recyclage voyage aux deux
+ * sièges ({@see ActivationDiscard} `#le-jumeau-du-recyclage`).
+ *
+ * **Les deux partagent l'ARRÊT** ({@see SuspensionStage::ActivationCost}, ⚖️ n°1 de la task-114) :
+ * ce qui décide de l'énumérateur n'est pas le `stage` mais la **composante impayée** du coût
+ * recompilé, dérivée du `remaining` de l'arrêt
+ * ({@see \App\Plugin\Riftbound\Service\GameSetup\RiftboundActivationCostChoice} `#la-composante`).
+ * Aucun schéma ne monte pour autant : le plateau porte déjà tout ce qu'il faut.
  */
 final readonly class ActivationCosts
 {
@@ -105,7 +126,85 @@ final readonly class ActivationCosts
          * (`#le-recyclage-non-plus`). `null` quand la capacité n'en demande pas.
          */
         public ?ActivationRecycle $recycle = null,
+        /**
+         * 357.2 / 422.1.a — la défausse que le CONTRÔLEUR paie depuis sa main
+         * (`#la-defausse-non-plus`). `null` quand la capacité n'en demande pas.
+         */
+        public ?ActivationDiscard $discard = null,
     ) {
+    }
+
+    /**
+     * <a id="les-deux-qui-demandent"></a>
+     * **357.2 — le nombre total de désignations que ce coût demande au contrôleur**, défausse
+     * (422.5) puis recyclage (416.6).
+     *
+     * C'est ce que l'arrêt porte dans son `remaining`, et c'est **tout ce qu'il faut stocker** :
+     * la composante à laquelle une réponse s'adresse se **dérive** de ce nombre
+     * ({@see \App\Plugin\Riftbound\Service\GameSetup\RiftboundActivationCostChoice}
+     * `#la-composante`), donc aucun champ de plus ne voyage et aucun schéma ne monte.
+     *
+     * **`0` dit « ce coût ne demande rien »**, et c'est le cas ordinaire : les quatre `case`
+     * d'{@see ActivationCost} et l'XP se paient sans poser de question.
+     */
+    public function questionCount(): int
+    {
+        return ($this->discard === null ? 0 : $this->discard->amount)
+            + ($this->recycle === null ? 0 : $this->recycle->amount);
+    }
+
+    /**
+     * <a id="la-composante-due"></a>
+     * **357.2 — la composante que la PROCHAINE réponse paie**, dérivée du `remaining` de l'arrêt.
+     *
+     * C'est le cœur du ⚖️ n°1 de la task-114 (option A) et la raison pour laquelle **aucun schéma
+     * ne monte** : un arrêt unique porte la somme des deux montants (`questionCount()`), donc
+     * « où en est-on » est déjà écrit — une valeur de `SuspensionStage` de plus, ou un champ de
+     * plus sur `SuspendedResolution`, n'auraient fait que redire ce nombre.
+     *
+     * ```
+     * remaining > recycle.amount  →  la DÉFAUSSE, qui est demandée en premier
+     * sinon                       →  le RECYCLAGE
+     * ```
+     *
+     * **L'ORDRE est une convention NOMMÉE, et zéro carte du corpus l'exerce** : aucune capacité
+     * n'écrit les deux composantes, donc rien ne décide aujourd'hui — et ce que `ActivationCosts`
+     * porte ne le dirait pas, ses deux composantes étant des CHAMPS et non une liste ordonnée. Ce
+     * qu'un texte réel imposerait est son propre ordre (359.3.d par analogie) ; le jour où une
+     * carte l'écrira, c'est ce paragraphe qu'il faudra relire, et ce qu'il faudra est un rang sur
+     * chaque composante — pas un arrêt de plus.
+     *
+     * **`null` dit « rien à désigner »** — ce coût n'en demande aucune, ou toutes les réponses sont
+     * données. C'est une réponse et jamais une erreur : le moteur referme alors l'arrêt.
+     */
+    public function componentDueAt(int $remaining): ?ActivationCostComponent
+    {
+        if ($remaining < 1) {
+            return null;
+        }
+
+        $recycled = $this->recycle === null ? 0 : $this->recycle->amount;
+
+        if ($this->discard !== null && $remaining > $recycled) {
+            return ActivationCostComponent::Discard;
+        }
+
+        return $this->recycle === null ? null : ActivationCostComponent::Recycle;
+    }
+
+    /**
+     * **422.1.a / 416.6 — la population que cette composante fait désigner.**
+     *
+     * Le pendant de `componentDueAt()` : ce qu'il nomme, celle-ci le rend. Les deux vivent ici
+     * plutôt que chez l'énumérateur parce que ce sont des propriétés du COÛT — et parce que le
+     * répondeur, le masquage et l'énumérateur doivent lire la même.
+     */
+    public function requirementOf(ActivationCostComponent $component): ?TargetRequirement
+    {
+        return match ($component) {
+            ActivationCostComponent::Discard => $this->discard?->requirement,
+            ActivationCostComponent::Recycle => $this->recycle?->requirement,
+        };
     }
 
     public function has(ActivationCost $cost): bool
@@ -124,14 +223,17 @@ final readonly class ActivationCosts
      * où une famille de plus entrerait. Le type qui porte les colonnes est le seul endroit d'où
      * elles ne peuvent pas diverger.
      *
-     * **Des identifiants et jamais des phrases**, et **deux** portent un montant depuis la
-     * task-102 : `xp:{n}` (730.2) et `recycle:{n}` (416.6). Les quatre autres n'en portent aucun —
-     * on n'épuise pas une source « deux fois » (`#lxp-nest-pas-un-cout-de-soi`).
+     * **Des identifiants et jamais des phrases**, et **trois** portent un montant depuis la
+     * task-114 : `xp:{n}` (730.2), `recycle:{n}` (416.6) et `discard:{n}` (422.5). Les quatre
+     * autres n'en portent aucun — on n'épuise pas une source « deux fois »
+     * (`#lxp-nest-pas-un-cout-de-soi`).
      *
-     * **L'ORDRE est celui du règlement lu de haut en bas** : ce que la source paie avec elle-même
-     * (357.2), puis l'XP (730.2), puis le recyclage (416.6). La 357.2 dit « *in any order* », donc
-     * cet ordre-là ne décide de rien — il rend seulement deux journaux de la même capacité
-     * comparables caractère par caractère.
+     * **L'ORDRE est celui de la DÉCLARATION des champs** : ce que la source paie avec elle-même
+     * (357.2), puis l'XP (730.2), puis le recyclage (416.6), puis la défausse (422.5). La 357.2 dit
+     * « *in any order* », donc cet ordre-là ne décide de rien — il rend seulement deux journaux de
+     * la même capacité comparables caractère par caractère. **Ce n'est pas l'ordre des QUESTIONS**,
+     * qui est celui de `questionCount()` (`#les-deux-qui-demandent`) : une désignation se demande,
+     * un identifiant se lit.
      *
      * **`[]` est rendu et jamais converti** : c'est à l'appelant de décider si une absence se sert
      * en clef absente — ce que les trois font, mais pour leur propre contrat de payload.
@@ -151,6 +253,14 @@ final readonly class ActivationCosts
             // » ne coûtent pas la même chose, et qu'un journal doit pouvoir dire laquelle des deux
             // a été payée. La forme est celle d'`xp:{n}`, à un mot près.
             $identifiers[] = 'recycle:' . $this->recycle->amount;
+        }
+
+        if ($this->discard !== null) {
+            // 422.5 — le montant est dans l'identifiant pour la raison qui l'y met pour le
+            // recyclage : « *Discard 2* » et « *Discard 1* » ne coûtent pas la même chose. La forme
+            // est celle de `recycle:{n}`, à un mot près — un journal doit pouvoir dire laquelle des
+            // deux zones a payé.
+            $identifiers[] = 'discard:' . $this->discard->amount;
         }
 
         return $identifiers;

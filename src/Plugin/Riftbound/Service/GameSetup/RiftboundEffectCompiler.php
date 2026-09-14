@@ -40,6 +40,7 @@ use App\Plugin\Riftbound\Game\Layers\RestrictedPermission;
 use App\Plugin\Riftbound\Game\Layers\TriggeredKeyword;
 use App\Plugin\Riftbound\Game\Play\ActivationCost;
 use App\Plugin\Riftbound\Game\Play\ActivationCosts;
+use App\Plugin\Riftbound\Game\Play\ActivationDiscard;
 use App\Plugin\Riftbound\Game\Play\ActivationDiscount;
 use App\Plugin\Riftbound\Game\Play\ActivationRecycle;
 use App\Plugin\Riftbound\Game\Play\ActivationRestriction;
@@ -171,6 +172,12 @@ final readonly class RiftboundEffectCompiler
      * qu'il est lu à un endroit et écrit à un autre ({@see self::activationRecycleCost()}).
      */
     private const RECYCLE_COST = 'recycle';
+
+    /**
+     * 422 — le `kind` d'un coût de DÉFAUSSE dans l'artefact, le jumeau du précédent à la zone près
+     * ({@see self::activationDiscardCost()}). Nommé pour la même raison : lu ici, écrit là-bas.
+     */
+    private const DISCARD_COST = 'discard';
 
     /**
      * 806 / 308.1.a — le mot-clef qui décide de ce qu'un **Showdown State** autorise (`isAction()`).
@@ -4205,9 +4212,29 @@ final readonly class RiftboundEffectCompiler
         $domains = [];
         $nonStandard = [];
         $recycle = null;
+        $discard = null;
 
         foreach (is_array($ability['costs'] ?? null) ? $ability['costs'] : [] as $cost) {
             $kind = is_array($cost) ? ($cost['kind'] ?? 'malformed') : 'malformed';
+
+            if ($kind === self::DISCARD_COST) {
+                if ($discard !== null) {
+                    // 422.5 — un second coût de défausse sur la même capacité demanderait de savoir
+                    // laquelle des deux une réponse paie, alors que la composante se dérive du
+                    // `remaining` d'un arrêt unique
+                    // ({@see \App\Plugin\Riftbound\Service\GameSetup\RiftboundActivationCostChoice}
+                    // `#la-composante`). Zéro occupant au corpus, nommé plutôt que supposé
+                    // impossible — la stance de `activated_cost:recycle:twice`.
+                    throw new EffectNotCompilable(
+                        EffectCompilationRefusal::UnsupportedAbility,
+                        'activated_cost:discard:twice',
+                    );
+                }
+
+                $discard = $this->activationDiscardCost(is_array($cost) ? $cost : []);
+
+                continue;
+            }
 
             if ($kind === self::RECYCLE_COST) {
                 if ($recycle !== null) {
@@ -4309,6 +4336,72 @@ final readonly class RiftboundEffectCompiler
             $nonStandard,
             $xp,
             $recycle,
+            $discard,
+        );
+    }
+
+    /**
+     * **357.2 / 422 — « *Discard a spell* », « *Discard 1* » listé comme COÛT**, ou le refus qui
+     * nomme ce que la carte demande de plus.
+     *
+     * <a id="la-defausse-est-un-cout"></a>
+     * Le JUMEAU d'{@see self::activationRecycleCost()} à la zone près, et pour les mêmes raisons de
+     * forme : il ne paie pas avec la source ({@see ActivationCost} `#self`), il porte un montant,
+     * il porte une population. Ce qu'il rend est donc un objet
+     * ({@see ActivationDiscard} `#le-jumeau-du-recyclage`) et pas un `case`.
+     *
+     * <a id="sans-clause"></a>
+     * **UN NŒUD SANS `target` EST LA MAIN ENTIÈRE, et c'est la seule différence de lecture avec le
+     * recyclage** : `Punching Poro` écrit « *Discard 1* » et son coût n'a **aucun** nœud de cible,
+     * là où `Vi, Destructive` écrit « *from your trash* » et en a un sans type. La contrainte est
+     * alors construite ici plutôt que par `requirement()`, qui refuserait sur `:no_target` —
+     * légitimement, puisqu'un effet qui CIBLE sans nœud de cible viserait n'importe quoi (355.8).
+     * Une défausse ne cible pas (422.1.a), donc l'absence est une **réponse** : la zone est la
+     * population ({@see TargetRequirement} `#une-main-est-une-population`).
+     *
+     * **Le montant doit être une CONSTANTE**, comme partout ailleurs dans ce compilateur : un
+     * montant dérivé du plateau ferait varier ce qu'il faut désigner pendant qu'on désigne.
+     *
+     * @param array<string, mixed> $cost
+     *
+     * @throws EffectNotCompilable
+     */
+    private function activationDiscardCost(array $cost): ActivationDiscard
+    {
+        $amount = $cost['amount'] ?? null;
+
+        if (!is_array($amount) || ($amount['kind'] ?? null) !== 'constant' || !is_int($amount['amount'] ?? null)) {
+            throw new EffectNotCompilable(
+                EffectCompilationRefusal::UnsupportedAbility,
+                'activated_cost:discard:amount:' . (is_array($amount) && is_string($amount['kind'] ?? null)
+                    ? $amount['kind']
+                    : 'malformed'),
+            );
+        }
+
+        if (!is_array($cost['target'] ?? null)) {
+            // `#sans-clause` — « *Discard 1* » nu. La main du contrôleur EST la population, et
+            // `zoneOwner` est posé pour la même raison que chez le recyclage : c'est lui qui rend
+            // la contrainte légale quand aucun type n'est nommé.
+            return new ActivationDiscard(
+                $amount['amount'],
+                new TargetRequirement([], zone: TargetZone::Hand, zoneOwner: TargetController::Friendly),
+            );
+        }
+
+        return new ActivationDiscard(
+            $amount['amount'],
+            // 355.9.a — la famille « *a card in a zone other than the Board* », balayée par le MÊME
+            // lecteur que les cibles de cette famille. Ce n'est pas un ciblage pour autant
+            // ({@see ActivationDiscard} `#une-main-est-une-population`) : ce qui est réemployé est
+            // le balayage, jamais la table de la 355.15.
+            $this->requirement(
+                $cost,
+                'target',
+                'activated_cost:discard',
+                zone: TargetZone::Hand,
+                zoneOwner: TargetController::Friendly,
+            ),
         );
     }
 

@@ -16,6 +16,7 @@ use App\Plugin\Riftbound\Game\Decision\Choice\ChoiceView;
 use App\Plugin\Riftbound\Game\Decision\Location\LocationView;
 use App\Plugin\Riftbound\Game\Decision\Target\TargetView;
 use App\Plugin\Riftbound\Game\Effect\CompiledEffect;
+use App\Plugin\Riftbound\Game\Play\ActivationCostComponent;
 use App\Plugin\Riftbound\Game\Play\ActivationCosts;
 use App\Plugin\Riftbound\Game\Play\AdditionalCost;
 use App\Plugin\Riftbound\Game\Play\CardCost;
@@ -108,7 +109,7 @@ final readonly class RiftboundPlayCardAction
         private RiftboundOptionalBaseCost $optionalCosts,
         // 416.6 — le troisième énumérateur du genre `choice` (task-102), à côté des deux autres et
         // pour la même raison : `privateZoneChoice()` doit rester le point de lecture unique.
-        private RiftboundTrashChoice $trashChoice,
+        private RiftboundActivationCostChoice $activationCostChoice,
         // 355.3 (task-58) — la DOUZIÈME, et le raisonnement de `#onze-dependances` vaut mot pour
         // mot : c'est une **nature de plus** qu'un item Pending peut avoir — un sort ou une
         // capacité à puces dont le contrôleur n'a pas encore dit ce qu'elle fait —, et le lecteur
@@ -1289,12 +1290,44 @@ final readonly class RiftboundPlayCardAction
     {
         return $this->discardChoice->outstanding($board)
             ?? $this->predictChoice->outstanding($board, $this->suspendedEffect($board))
-            // 416.6 — le TROISIÈME énumérateur, et le premier dont la zone soit publique (108.2.d).
-            // Il est ici et pas ailleurs pour la raison qui a mis les deux autres ici : les quatre
-            // méthodes qui suivent doivent descendre du même appel (`#jamais-deux-listes`). Le nom
-            // de la méthode ment donc d'un cran depuis la task-102, et le mot juste est « la zone
-            // dont on désigne un occupant » — renommer aurait touché quatre appelants pour un mot.
-            ?? $this->trashChoice->outstanding($board);
+            // 416.6 / 422 — le TROISIÈME énumérateur, et le seul dont la zone ne soit pas décidée
+            // par l'arrêt : elle se dérive de la composante impayée du coût
+            // ({@see RiftboundActivationCostChoice} `#la-composante`), donc il sert tantôt un Trash
+            // public (108.2.d), tantôt une MAIN privée (108.7). Il est ici et pas ailleurs pour la
+            // raison qui a mis les deux autres ici : les quatre méthodes qui suivent doivent
+            // descendre du même appel (`#jamais-deux-listes`). Le nom de la méthode ment donc d'un
+            // cran depuis la task-102, et le mot juste est « la zone dont on désigne un
+            // occupant » — renommer aurait touché quatre appelants pour un mot.
+            ?? $this->activationCostChoice->outstanding($board);
+    }
+
+    /**
+     * <a id="la-zone-decide-du-geste"></a>
+     * **416.6 / 422 — payer une désignation de COÛT, dans la zone que la composante nomme.**
+     *
+     * Le seul aiguillage de ce fichier qui ne se lise pas sur l'arrêt : deux composantes d'un même
+     * coût désignent dans deux zones, donc c'est le COÛT recompilé qui décide
+     * ({@see RiftboundActivationCostChoice} `#la-composante`). Le MÊME lecteur a énuméré les
+     * candidates, ce qui est ce qui empêche l'offre et la réponse de diverger.
+     *
+     * **Une composante absente LÈVE** plutôt que de retomber sur une défausse de résolution : un
+     * arrêt de coût ouvert sans coût à payer serait un plateau qu'aucun chemin ne produit, et un
+     * repli silencieux y défausserait une carte que personne n'a demandée. C'est la stance du
+     * `default` de `performEngineStep()`.
+     */
+    private function payActivationCost(
+        Boardgame $board,
+        int $seatIndex,
+        SuspendedResolution $suspended,
+        string $instanceId,
+    ): CardInstance {
+        return match ($this->activationCostChoice->componentFor($board, $suspended)) {
+            ActivationCostComponent::Discard => $this->playCard->discardForCost($board, $seatIndex, $instanceId),
+            ActivationCostComponent::Recycle => $this->playCard->recycleForCost($board, $seatIndex, $instanceId),
+            null => throw new \LogicException(
+                'Rule 416.3: an activation cost is waiting, but its cost names no component to pay.',
+            ),
+        };
     }
 
     /**
@@ -1441,11 +1474,19 @@ final readonly class RiftboundPlayCardAction
                 $instanceId,
             ),
             $suspended->stage->asksForACardOnTopOfTheDeck() => $this->playCard->recyclePredicted($board, $seatIndex, $instanceId),
-            // 416.6 — la QUATRIÈME lecture de la même question : ce qu'on désigne dans le Trash est
-            // recyclé pour PAYER (416.3), donc avant que l'item soit finalisé et non pendant une
-            // résolution. Le geste est celui de la prédiction à la zone près, et c'est l'arrêt qui
-            // le dit ({@see \App\Plugin\Riftbound\Game\Play\SuspensionStage} `#activation-cost`).
-            $suspended->stage->asksForACardInTheTrash() => $this->playCard->recycleForCost($board, $seatIndex, $instanceId),
+            // 416.6 / 422 — la QUATRIÈME lecture de la même question : ce qu'on désigne paie un
+            // COÛT (416.3), donc avant que l'item soit finalisé et non pendant une résolution. Le
+            // geste dépend de la ZONE, et la zone se dérive de la composante impayée
+            // ({@see RiftboundActivationCostChoice} `#la-composante`) : c'est le MÊME lecteur que
+            // celui qui a énuméré les candidates, donc l'offre et la réponse ne peuvent pas
+            // diverger (`#jamais-deux-listes`). Une réponse mal aiguillée est refusée par le
+            // RETRAIT lui-même — une carte du Trash n'est pas dans la main.
+            $suspended->stage->paysAnActivationCost() => $this->payActivationCost(
+                $board,
+                $seatIndex,
+                $suspended,
+                $instanceId,
+            ),
             default => $this->playCard->discard($board, $seatIndex, $instanceId),
         };
 
@@ -1559,8 +1600,23 @@ final readonly class RiftboundPlayCardAction
      * (`ChainItem` `#devoir`).
      */
     /**
+     * <a id="le-cout-dactivation-est-public"></a>
+     * **108.2.d / 108.7 — le `detail` de cette attente de coût voyage-t-il aux DEUX sièges ?**
+     *
+     * Un coût d'activation désigne dans le Trash (416.6, public) ou dans la MAIN (422, privée),
+     * donc le masquage ne se lit **pas** sur l'arrêt : il se lit sur la composante impayée du coût
+     * ({@see RiftboundActivationCostChoice} `#le-masquage-suit-la-zone`). La projection passe par
+     * ici plutôt que d'appeler l'énumérateur, pour la raison qui met déjà `pendingModes()` et
+     * `pendingLocations()` sur cette classe : un seul point de lecture.
+     */
+    public function activationCostIsPublic(Boardgame $board): bool
+    {
+        return $this->activationCostChoice->isPublic($board);
+    }
+
+    /**
      * <a id="le-cout-dactivation-est-designe"></a>
-     * **416.3 — un coût de recyclage a-t-il reçu toutes ses désignations ?**
+     * **416.3 — un coût à désignations a-t-il reçu toutes ses réponses ?**
      *
      * La sonde du NEUVIÈME arrêt, et la seule des trois de cette classe qui porte sur un item
      * Pending d'une capacité **activée**. Elle est distincte de `finalizableAbility()` parce que
@@ -1574,7 +1630,7 @@ final readonly class RiftboundPlayCardAction
         $suspended = $board->suspendedResolution();
 
         return $suspended !== null
-            && $suspended->stage->asksForACardInTheTrash()
+            && $suspended->stage->paysAnActivationCost()
             && $suspended->isAnswered();
     }
 
@@ -1591,7 +1647,7 @@ final readonly class RiftboundPlayCardAction
     {
         $suspended = $board->suspendedResolution();
 
-        if ($suspended === null || !$suspended->stage->asksForACardInTheTrash() || !$suspended->isAnswered()) {
+        if ($suspended === null || !$suspended->stage->paysAnActivationCost() || !$suspended->isAnswered()) {
             throw new \LogicException('Rule 416.3: no answered recycle cost is waiting to be closed.');
         }
 
