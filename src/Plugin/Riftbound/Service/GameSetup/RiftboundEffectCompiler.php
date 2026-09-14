@@ -21,6 +21,7 @@ use App\Plugin\Riftbound\Game\Effect\ConditionalInstruction;
 use App\Plugin\Riftbound\Game\Effect\CostGatedInstruction;
 use App\Plugin\Riftbound\Game\Effect\CreatedToken;
 use App\Plugin\Riftbound\Game\Effect\DelayedInstruction;
+use App\Plugin\Riftbound\Game\Effect\DerivedAmount;
 use App\Plugin\Riftbound\Game\Effect\DesignationInstruction;
 use App\Plugin\Riftbound\Game\Effect\EffectAddress;
 use App\Plugin\Riftbound\Game\Effect\EffectStep;
@@ -4712,6 +4713,15 @@ final readonly class RiftboundEffectCompiler
         // 359.3.d / 740 — le « if » d'une carte est un pas comme un autre, et il choisit ce qui
         // agit sans agir lui-même (`ConditionalInstruction` `#un-pas-et-pas-une-structure`).
         if ($kind === 'conditional') {
+            // 359.3.e / 359.3.f.4 — un `conditional` qui REMPLACE l'instruction d'avant n'est pas
+            // un pas de plus : c'est le NOMBRE du pas d'avant qui se choisit à l'exécution
+            // (`#replaces-previous`).
+            if (($node['replacesPrevious'] ?? false) === true) {
+                $this->replaceAmountOfPrevious($node, $steps, $bindings, $looksBack);
+
+                return;
+            }
+
             $steps[] = $this->conditionalStep($node, $bindings, $looksBack);
 
             return;
@@ -5744,6 +5754,283 @@ final readonly class RiftboundEffectCompiler
     }
 
     /**
+     * <a id="fusionner"></a>
+     * **359.3.e / 359.3.f.4 — « *Deal 2. If it's attacking, deal 4 instead.* » est UN pas**, dont
+     * le nombre se lit à l'exécution.
+     *
+     * ```
+     * 359.3.f.4. Information referenced by an instruction is checked on execution of the
+     *            referencing instruction.
+     * ```
+     *
+     * La grammaire écrit deux nœuds — l'instruction, puis un `conditional` à `replacesPrevious`
+     * qui la redit avec un autre nombre —, et les compiler en deux rangs appliquerait les DEUX.
+     * Cette méthode remplace donc le pas déjà poussé par lui-même, son montant imprimé devenu
+     * l'`ifFalse` d'un {@see DerivedAmount} conditionnel ({@see DerivedAmount}
+     * `#le-instead-nest-pas-un-replacement`).
+     *
+     * **Ce n'est PAS le Replacement de la 370** (« *would … instead* »), qui intercepte un
+     * ÉVÉNEMENT avant qu'il ait lieu et n'a aucun producteur ici.
+     *
+     * <a id="tout-doit-coincider"></a>
+     * ## La branche doit REDIRE le pas, et rien d'autre
+     *
+     * Ce qui est vérifié n'est pas « la branche ressemble », c'est « la branche est le **même**
+     * pas à un nombre près » : même instruction, mêmes champs, et une cible qui **cite** celle du
+     * pas d'avant par sa liaison (359.3.e.14) plutôt que d'en demander une neuve. Le moindre écart
+     * est refusé **par son nom** — une branche qui ferait autre chose n'est pas un montant, c'est
+     * une instruction que ce moteur n'exécuterait qu'à moitié.
+     *
+     * @param array<string, mixed> $node
+     * @param list<EffectStep>     $steps
+     * @param array<string, int>   $bindings
+     *
+     * @param-out list<EffectStep> $steps
+     *
+     * @throws EffectNotCompilable
+     */
+    private function replaceAmountOfPrevious(array $node, array &$steps, array $bindings, bool $looksBack): void
+    {
+        $rank = count($steps) - 1;
+
+        if ($rank < 0) {
+            // 359.3.e — un « *instead* » sans instruction devant ne remplace rien.
+            throw $this->replacementRefusal('no_previous');
+        }
+
+        $previous = $steps[$rank];
+
+        // 429.1 / 429.2 — un `[Add]` ne traverse pas la Chain, et sa capacité est recomposée
+        // ailleurs à partir d'un montant ENTIER lu sur l'artefact
+        // ({@see RiftboundActivatedAdds}, {@see \App\Plugin\Riftbound\Game\Action\AddAbility}) :
+        // une recette n'y a nulle part où vivre, et compiler celle-ci ferait diverger le montant
+        // que l'offre annonce de celui que la résolution crédite. Refusé par son nom, ce qui le
+        // garde compté (`Platewyrm Egg`, ven-075-166).
+        if ($previous->effect === ExecutableEffect::AddResource) {
+            throw new EffectNotCompilable(
+                EffectCompilationRefusal::UnsupportedEffect,
+                'add_resource:conditional',
+            );
+        }
+
+        if (($node['else'] ?? null) !== null) {
+            // 359.3.e — un `else` décrirait un TROISIÈME nombre, que la forme ne porte pas.
+            throw $this->replacementRefusal('else');
+        }
+
+        [$predicate, $subjectStep, $readsSource] = $this->replacementCondition($node, $bindings, $looksBack);
+
+        $branch = [];
+        $branchBindings = $bindings;
+        $this->flattenInto($node['then'] ?? null, $branch, $branchBindings, $looksBack);
+
+        if (count($branch) !== 1) {
+            // Une suite d'instructions n'est pas un nombre de rechange (`#tout-doit-coincider`).
+            throw $this->replacementRefusal('then:sequence');
+        }
+
+        $then = $branch[0];
+
+        // L'ordre des deux contrôles dit ce que la ligne du backlog NOMME : une branche qui fait
+        // autre chose est un travail (« exécuter cette instruction-là »), une branche identique
+        // sans nombre en est un autre (« il n'y a rien à remplacer »). Vérifier le nombre d'abord
+        // aurait rangé `Existential Dread` — « *Stun a unit. If it's stunned, RETURN it instead* »
+        // — sous « pas de montant », ce qui est vrai et ne dit rien.
+        $this->assertReplacesTheSameStep($previous, $then, $rank);
+
+        if ($previous->amount === null || $then->amount === null) {
+            // 359.3.f.4 — les deux nombres doivent être IMPRIMÉS : un montant lui-même dérivé
+            // demanderait une recette dans une recette, et un pas sans nombre n'en a aucun à
+            // remplacer.
+            throw $this->replacementRefusal('amount');
+        }
+
+        $fused = $previous->withConditionalAmount(DerivedAmount::ofCondition(
+            $predicate,
+            // Le nombre d'APRÈS le « *instead* » est celui qu'on applique quand la condition tient.
+            ifTrue: $then->amount,
+            ifFalse: $previous->amount,
+            subjectStep: $subjectStep,
+            readsSource: $readsSource,
+        ));
+
+        // Le pas est remplacé EN PLACE — le rang ne bouge pas (`#fusionner`) —, et la liste est
+        // reconstruite parce que c'en est une : `$steps` est indexé par le RANG, que trois tables du
+        // moteur clefent ({@see \App\Plugin\Riftbound\Game\Effect\CompiledEffect} `#par-rang`).
+        $steps = array_values(array_replace($steps, [$rank => $fused]));
+    }
+
+    /**
+     * La condition d'un « *… instead* », avec le SUJET dont elle parle — ou un refus qui la nomme.
+     *
+     * Deux grammaires, un seul appelant : le `named` (`is_empowered`, `is_attacker`,
+     * `is_beginning_phase`) est lu par {@see ConditionalAmountShape}, qui rend le sujet avec le
+     * prédicat ; l'`existence` réemploie {@see existencePredicate()} tel quel — « *if you control
+     * 7 or more runes* » est le compte de la task-84, et une seconde lecture en aurait fait deux
+     * réponses à tenir d'accord (`#jamais-deux-listes`).
+     *
+     * **Aucune autre forme n'entre**, et c'est délibéré : les prédicats que {@see predicate()}
+     * sait rendre par ailleurs interrogent la SOURCE sans que ce chemin sache la leur passer, donc
+     * les accepter les rendrait silencieusement faux. Ils sont refusés par le nom de leur `kind`.
+     *
+     * @param array<string, mixed> $node
+     * @param array<string, int>   $bindings
+     *
+     * @return array{BoardPredicate, int|null, bool}
+     *
+     * @throws EffectNotCompilable
+     */
+    private function replacementCondition(array $node, array $bindings, bool $looksBack): array
+    {
+        $condition = is_array($node['condition'] ?? null) ? $node['condition'] : [];
+
+        if (ConditionalAmountShape::reads($condition)) {
+            try {
+                return $this->assertReadableNow(ConditionalAmountShape::read($condition, $bindings), $looksBack);
+            } catch (UnreadableExistence $refusal) {
+                throw $this->replacementRefusal($refusal->detail);
+            }
+        }
+
+        if (($condition['kind'] ?? null) === 'existence') {
+            try {
+                [$predicate, $subject] = $this->existencePredicate($condition, $bindings);
+            } catch (EffectNotCompilable $refusal) {
+                // Le détail que `existencePredicate()` rend est déjà préfixé `conditional:` ; il
+                // est re-préfixé ici pour que la ligne du backlog dise la FAMILLE qui l'a demandé.
+                throw new EffectNotCompilable(
+                    $refusal->refusal,
+                    'conditional:replaces_previous:' . preg_replace('/^conditional:/', '', $refusal->detail),
+                );
+            }
+
+            return $this->assertReadableNow([$predicate, $subject, false], $looksBack);
+        }
+
+        throw $this->replacementRefusal(
+            is_string($condition['kind'] ?? null) ? $condition['kind'] : 'malformed',
+        );
+    }
+
+    /**
+     * <a id="look-back-porte-sur-un-objet"></a>
+     * **359.3.e.13 / 808.1.d.3 — un *look-back* refuse une question posée à un OBJET, pas toute
+     * question.**
+     *
+     * ```
+     * 808.1.d.3. (un Deathknell part après que l'objet a quitté le Board)
+     * 124.1.     (le changement de zone efface ce que l'objet portait)
+     * ```
+     *
+     * La condition d'un Deathknell ne peut pas interroger sa source ni une cible : la 124.1 a
+     * effacé les états, et `predicate()` refuse donc la famille entière (`#look-back`). Mais
+     * `LeBlanc, Fragmented` (unl-172-219) écrit « *If it's **your Beginning Phase**, draw 2
+     * instead* » — une question posée au TOUR (304), que rien n'a effacé et que la 359.3.f.4 fait
+     * justement lire à l'exécution.
+     *
+     * Ce qui décide n'est donc pas le contexte mais le **sujet** : une condition qui n'en nomme
+     * aucun est aussi vraie après la mort qu'avant, une condition qui en nomme un est refusée par
+     * son nom. C'est `#grain-action` posé sur une condition — refuser la plus petite chose qui
+     * mentirait.
+     *
+     * @param array{BoardPredicate, int|null, bool} $read
+     *
+     * @return array{BoardPredicate, int|null, bool}
+     *
+     * @throws EffectNotCompilable
+     */
+    private function assertReadableNow(array $read, bool $looksBack): array
+    {
+        [$predicate, $subjectStep, $readsSource] = $read;
+
+        if ($looksBack && ($subjectStep !== null || $readsSource)) {
+            throw $this->replacementRefusal('look_back:' . $predicate->label());
+        }
+
+        return $read;
+    }
+
+    /**
+     * `#tout-doit-coincider` — la branche redit-elle le pas d'avant à un nombre près ?
+     *
+     * Deux vérifications, et la seconde est celle qui compte : **la cible**. Le pas d'avant la
+     * DÉSIGNE (355.8), la branche la CITE par sa liaison (359.3.e.14) — une branche qui en
+     * demanderait une neuve ferait choisir deux fois ce que la carte fait choisir une fois, et la
+     * table de la 355.15 n'a qu'une entrée à ce rang.
+     *
+     * @throws EffectNotCompilable
+     */
+    private function assertReplacesTheSameStep(EffectStep $previous, EffectStep $then, int $rank): void
+    {
+        if ($this->replacementSignature($previous) != $this->replacementSignature($then)) {
+            throw $this->replacementRefusal('then:differs');
+        }
+
+        if (self::namesAnObject($previous)) {
+            $citesIt = $then->boundToStep === $rank
+                && $then->requirement === null
+                && $then->targetInstanceId === null
+                && $then->eachRequirement === null
+                && !$then->onSource;
+
+            if (!$citesIt) {
+                throw $this->replacementRefusal('then:target');
+            }
+
+            return;
+        }
+
+        if (self::namesAnObject($then)) {
+            throw $this->replacementRefusal('then:target');
+        }
+    }
+
+    /** Les cinq façons dont un pas porte l'objet sur lequel il agit ({@see EffectStep} `#deux-cibles`). */
+    private static function namesAnObject(EffectStep $step): bool
+    {
+        return $step->targetInstanceId !== null
+            || $step->requirement !== null
+            || $step->boundToStep !== null
+            || $step->eachRequirement !== null
+            || $step->onSource;
+    }
+
+    /**
+     * Tout ce qu'une branche doit redire À L'IDENTIQUE — c'est-à-dire tout sauf le nombre et
+     * l'objet, que `assertReplacesTheSameStep()` compare à part.
+     *
+     * @return array<string, mixed>
+     */
+    private function replacementSignature(EffectStep $step): array
+    {
+        return [
+            'effect' => $step->effect,
+            'resource' => $step->resource,
+            'domain' => $step->domain,
+            'token' => $step->token,
+            'attachesChosen' => $step->attachesChosen,
+            'choosesLocation' => $step->choosesLocation,
+            'optional' => $step->optional,
+            'derivesLocationFromSource' => $step->derivesLocationFromSource,
+            'play' => $step->play,
+            'actorStep' => $step->actorStep,
+            'amongRequirement' => $step->amongRequirement,
+            'entersExhausted' => $step->entersExhausted,
+            'ownerOfStep' => $step->ownerOfStep,
+            'byEachSeat' => $step->byEachSeat,
+        ];
+    }
+
+    /** Le refus de cette famille, sous un nom qui dit le travail (`#fusionner`). */
+    private function replacementRefusal(string $detail): EffectNotCompilable
+    {
+        return new EffectNotCompilable(
+            EffectCompilationRefusal::UnsupportedNode,
+            'conditional:replaces_previous:' . $detail,
+        );
+    }
+
+    /**
      * **Un nœud `conditional` → un pas qui choisit** (359.3.d, 740), ou un refus qui nomme la
      * CONDITION qui a bloqué.
      *
@@ -5758,11 +6045,11 @@ final readonly class RiftboundEffectCompiler
      * prédicat que la condition demande.
      *
      * <a id="replaces-previous"></a>
-     * **`replacesPrevious` est refusé par son nom** (158.2) : la branche ne s'AJOUTE pas au pas
-     * d'avant, elle le **remplace** — « *the instruction to kill it the next time it takes damage
-     * is ignored* ». L'exécuter comme un ajout ferait appliquer les deux instructions là où la
-     * carte n'en applique qu'une, ce qui est le côté dangereux. Six cartes du corpus le portent, et
-     * chacune demanderait de savoir défaire un pas déjà exécuté.
+     * **`replacesPrevious` ne passe PAS par ici** : il est intercepté par `flattenInto()`, qui
+     * fusionne la branche avec le pas qu'elle remplace ({@see replaceAmountOfPrevious()}). Un
+     * `conditional` ordinaire s'AJOUTE à ce qui précède, celui-là **remplace** — « *deal 2. If
+     * it's attacking, deal 4 **instead*** » n'inflige pas 6 —, donc le traiter comme un pas de
+     * plus serait le seul arrangement franchement faux.
      *
      * @param array<string, mixed> $node
      * @param array<string, int>   $bindings
@@ -5772,10 +6059,9 @@ final readonly class RiftboundEffectCompiler
     private function conditionalStep(array $node, array $bindings, bool $looksBack = false): EffectStep
     {
         if (($node['replacesPrevious'] ?? false) === true) {
-            throw new EffectNotCompilable(
-                EffectCompilationRefusal::UnsupportedNode,
-                'conditional:replaces_previous',
-            );
+            // `#replaces-previous` — `flattenInto()` l'intercepte ; y arriver est du code moteur
+            // qui s'est trompé, jamais un artefact.
+            throw new \LogicException('Rule 359.3.e: a replacing conditional is fused, never compiled as a step.');
         }
 
         [$predicate, $subjectStep] = $this->predicate($node['condition'] ?? null, $bindings, $looksBack);

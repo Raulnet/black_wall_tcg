@@ -334,6 +334,45 @@ final readonly class EffectStep
      * disparaîtrait du pas résolu, donc la liste est recopiée en entier et nommée argument par
      * argument plutôt que par position.
      */
+    /**
+     * <a id="le-instead-de-la-carte"></a>
+     * **359.3.e** — le même pas, dont le nombre imprimé cède la place à la RECETTE qui choisit
+     * entre les deux nombres que la carte écrit ({@see DerivedAmount}
+     * `#le-instead-nest-pas-un-replacement`).
+     *
+     * **Le rang ne bouge pas, et c'est tout le point** : la table des cibles (355.15), celle des
+     * modes (355.3) et les arrêts de résolution (419.3) sont clefés par le rang du pas, donc
+     * remplacer le pas en place est ce qui garde le « *it* » du texte pointé sur **une** cible.
+     */
+    public function withConditionalAmount(DerivedAmount $derived): self
+    {
+        return new self(
+            $this->effect,
+            // 359.3.f.4 — le nombre imprimé vit désormais DANS la recette, comme son `ifFalse` :
+            // le laisser ici en ferait deux nombres pour un même pas (`#coherence`).
+            null,
+            $this->targetInstanceId,
+            $this->requirement,
+            $this->boundToStep,
+            $this->onSource,
+            $this->resource,
+            $this->domain,
+            $this->token,
+            $this->eachRequirement,
+            $this->attachesChosen,
+            $this->choosesLocation,
+            $this->optional,
+            $this->derivesLocationFromSource,
+            $this->play,
+            $this->actorStep,
+            $this->amongRequirement,
+            derivedAmount: $derived,
+            entersExhausted: $this->entersExhausted,
+            ownerOfStep: $this->ownerOfStep,
+            byEachSeat: $this->byEachSeat,
+        );
+    }
+
     public function withResolvedAmount(int $amount): self
     {
         return new self(

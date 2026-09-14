@@ -5245,20 +5245,277 @@ final class RiftboundEffectCompilerTest extends TestCase
     }
 
     /**
-     * **158.2 — une branche qui REMPLACE le pas d'avant est refusée, et c'est le côté sûr.**
+     * <a id="instead-fusionne"></a>
+     * **359.3.e / 359.3.f.4 — une branche qui REMPLACE le pas d'avant le FUSIONNE** (task-116).
      *
-     * « *X. If <cond>, X' **instead**.* » : la 158.2 dit que l'instruction d'avant « *is ignored* ».
-     * L'exécuter comme un ajout appliquerait les deux là où la carte n'en applique qu'une — le
-     * mensonge que `#tout-ou-rien` refuse. Six cartes du corpus le portent.
+     * « *X. If <cond>, X' **instead**.* » : la branche ne s'ajoute pas, elle remplace le NOMBRE.
+     * Le pas reste **un**, et son montant devient la recette que la 359.3.f.4 fait lire « *on
+     * execution* » ({@see \App\Plugin\Riftbound\Game\Effect\DerivedAmount}
+     * `#le-instead-nest-pas-un-replacement`).
+     *
+     * Ce que la fusion fait sur les sept cartes du corpus est éprouvé chez
+     * {@see RiftboundConditionalAmountTest} ; ce fichier tient ce qu'elle REFUSE.
      */
-    public function test_a_branch_that_replaces_the_previous_step_is_refused(): void
+    public function test_a_branch_that_replaces_the_previous_step_is_fused_into_it(): void
     {
-        $shape = $this->enGardeShape();
-        $shape['steps'][1]['replacesPrevious'] = true;
+        $this->artifact('instead', [$this->spellEffect($this->insteadShape())]);
 
-        $this->artifact('instead', [$this->spellEffect($shape)]);
+        $compilation = $this->compiler()->compile('instead');
 
-        $this->assertRefused('instead', EffectCompilationRefusal::UnsupportedNode, 'conditional:replaces_previous');
+        self::assertTrue($compilation->isExecutable, (string) $compilation->detail);
+        self::assertNotNull($compilation->effect);
+        self::assertCount(1, $compilation->effect->steps, '359.3.e — un « instead » ne fait pas un pas de plus');
+
+        $derived = $compilation->effect->steps[0]->derivedAmount;
+        self::assertNotNull($derived);
+        self::assertSame(4, $derived->ifTrue);
+        self::assertSame(2, $derived->ifFalse);
+        self::assertTrue($derived->readsSource, '359.3.f.1 — « *this* » est la source');
+    }
+
+    /**
+     * **`#tout-doit-coincider` — tout écart entre la branche et le pas qu'elle remplace est refusé
+     * par son nom.**
+     *
+     * Ce qui est vérifié n'est pas « la branche ressemble » mais « la branche est le **même** pas à
+     * un nombre près » : une branche qui ferait autre chose n'est pas un montant de rechange, et
+     * l'accepter exécuterait une instruction que la carte n'écrit pas.
+     *
+     * @param callable(array<string, mixed>): array<string, mixed> $mutate ce qu'on change au nœud
+     *                                                                      `conditional`
+     */
+    #[DataProvider('insteadRefusals')]
+    public function test_a_replacing_branch_is_refused_when_it_is_not_just_another_number(
+        callable $mutate,
+        string $detail,
+    ): void {
+        $shape = $this->insteadShape();
+        $shape = $mutate($shape);
+
+        $this->artifact('instead-ko', [$this->spellEffect($shape)]);
+
+        $this->assertRefused('instead-ko', EffectCompilationRefusal::UnsupportedNode, $detail);
+    }
+
+    /**
+     * @return iterable<string, array{callable(array<string, mixed>): array<string, mixed>, string}>
+     */
+    public static function insteadRefusals(): iterable
+    {
+        yield 'un « instead » sans instruction devant' => [
+            static function (array $shape): array {
+                $shape['steps'] = [$shape['steps'][1]];
+
+                return $shape;
+            },
+            'conditional:replaces_previous:no_previous',
+        ];
+
+        yield 'un `else`, qui décrirait un TROISIÈME nombre' => [
+            static function (array $shape): array {
+                $shape['steps'][1]['else'] = $shape['steps'][1]['then'];
+
+                return $shape;
+            },
+            'conditional:replaces_previous:else',
+        ];
+
+        yield 'une branche à plusieurs instructions' => [
+            static function (array $shape): array {
+                $shape['steps'][1]['then'] = [
+                    'kind' => 'sequence',
+                    'steps' => [$shape['steps'][1]['then'], $shape['steps'][1]['then']],
+                ];
+
+                return $shape;
+            },
+            'conditional:replaces_previous:then:sequence',
+        ];
+
+        yield 'une branche qui fait AUTRE chose' => [
+            static function (array $shape): array {
+                $shape['steps'][1]['then'] = [
+                    'kind' => 'modifier',
+                    'layer' => 'arithmetic',
+                    'operation' => 'decrease',
+                    'attribute' => 'might',
+                    'amount' => ['kind' => 'constant', 'amount' => 4],
+                    'duration' => ['kind' => 'this_turn', 'condition' => null],
+                    'grantedKeywordId' => null,
+                    'target' => $shape['steps'][1]['then']['target'],
+                ];
+
+                return $shape;
+            },
+            'conditional:replaces_previous:then:differs',
+        ];
+
+        yield 'une branche qui demande une cible NEUVE' => [
+            static function (array $shape): array {
+                $shape['steps'][1]['then']['target'] = [
+                    'bindingId' => null,
+                    'determiner' => 'self',
+                    'quantity' => null,
+                    'filter' => [],
+                    'zone' => null,
+                    'reference' => ['role' => 'self'],
+                ];
+
+                return $shape;
+            },
+            'conditional:replaces_previous:then:target',
+        ];
+
+        yield 'une branche identique, sans aucun nombre à remplacer' => [
+            static function (array $shape): array {
+                $target = $shape['steps'][0]['target'];
+                $bound = $shape['steps'][1]['then']['target'];
+
+                $shape['steps'][0] = self::stunNode($target);
+                $shape['steps'][1]['then'] = self::stunNode($bound);
+
+                return $shape;
+            },
+            'conditional:replaces_previous:amount',
+        ];
+
+        yield 'une condition que le dictionnaire ne connaît pas' => [
+            static function (array $shape): array {
+                $shape['steps'][1]['condition']['conditionId'] = 'is_wearing_a_hat';
+
+                return $shape;
+            },
+            'conditional:replaces_previous:named:is_wearing_a_hat',
+        ];
+
+        yield 'une portée que ce lecteur ne sait pas nommer' => [
+            static function (array $shape): array {
+                $shape['steps'][1]['condition']['of']['reference'] = ['role' => 'all_opponents'];
+
+                return $shape;
+            },
+            'conditional:replaces_previous:named:is_empowered:subject',
+        ];
+
+        yield 'une liaison que l’aplatissement n’a pas vue passer' => [
+            static function (array $shape): array {
+                $shape['steps'][1]['condition']['of']['reference'] = [
+                    'role' => 'target_binding',
+                    'targetBindingId' => 'binding_inconnu',
+                ];
+
+                return $shape;
+            },
+            'conditional:replaces_previous:named:is_empowered:binding',
+        ];
+
+        yield 'une grammaire de condition que ce chemin n’ouvre pas' => [
+            static function (array $shape): array {
+                $shape['steps'][1]['condition'] = ['kind' => 'comparison'];
+
+                return $shape;
+            },
+            'conditional:replaces_previous:comparison',
+        ];
+    }
+
+    /**
+     * **359.3.e.13 / 808.1.d.3 — un *look-back* refuse une condition qui parle d'un OBJET, et
+     * seulement celle-là** (`RiftboundEffectCompiler` `#look-back-porte-sur-un-objet`).
+     *
+     * La 124.1 a effacé ce que l'objet portait quand un Deathknell part, donc « *if THIS is
+     * [Empowered]* » ne se lit plus ; une condition qui n'interroge aucun objet, elle, est aussi
+     * vraie après la mort qu'avant — c'est ce qui fait entrer `LeBlanc, Fragmented`.
+     */
+    public function test_a_replacing_condition_about_an_object_is_refused_under_a_look_back(): void
+    {
+        $shape = $this->insteadShape();
+
+        $this->artifact('instead-deathknell', [$this->triggeredOn(
+            'permanent_killed',
+            ['object' => 'self', 'filter' => null, 'location' => 'any', 'direction' => null, 'restrictions' => []],
+            $shape,
+        )]);
+
+        $this->assertRefused(
+            'instead-deathknell',
+            EffectCompilationRefusal::UnsupportedNode,
+            'conditional:replaces_previous:look_back:is_empowered',
+        );
+    }
+
+    /**
+     * Un `stun` (423) sur la cible donnée — une instruction SANS nombre, pour le seul refus que
+     * seule une telle instruction produit.
+     *
+     * @param array<string, mixed> $target
+     *
+     * @return array<string, mixed>
+     */
+    private static function stunNode(array $target): array
+    {
+        return [
+            'kind' => 'action',
+            'effectId' => 'stun',
+            'amount' => null,
+            'target' => $target,
+            'source' => null,
+            'fromZone' => null,
+            'toZone' => null,
+            'resource' => null,
+            'domain' => null,
+            'attribute' => null,
+            'attributeB' => null,
+            'enterExhausted' => null,
+            'ignoresCost' => null,
+            'costReduction' => null,
+        ];
+    }
+
+    /**
+     * La forme d'un « *instead* » : une instruction, puis un `conditional` qui la redit avec un
+     * autre nombre — `Tools of Empire` réduit à ce qu'il a d'essentiel.
+     *
+     * @return array<string, mixed>
+     */
+    private function insteadShape(): array
+    {
+        $bound = [
+            'bindingId' => null,
+            'determiner' => 'self',
+            'quantity' => null,
+            'filter' => [],
+            'zone' => null,
+            'reference' => ['role' => 'target_binding', 'targetBindingId' => 'binding_1'],
+        ];
+
+        $replacement = $this->modifier(4);
+        $replacement['target'] = $bound;
+
+        return [
+            'kind' => 'sequence',
+            'steps' => [
+                $this->modifier(2),
+                [
+                    'kind' => 'conditional',
+                    'condition' => [
+                        'kind' => 'named',
+                        'conditionId' => 'is_empowered',
+                        'of' => [
+                            'bindingId' => null,
+                            'determiner' => 'self',
+                            'quantity' => null,
+                            'filter' => [],
+                            'zone' => null,
+                            'reference' => ['role' => 'self'],
+                        ],
+                    ],
+                    'then' => $replacement,
+                    'else' => null,
+                    'replacesPrevious' => true,
+                ],
+            ],
+        ];
     }
 
     /**

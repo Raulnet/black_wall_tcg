@@ -29,9 +29,12 @@ use App\Plugin\Riftbound\Game\Battlefield;
 use App\Plugin\Riftbound\Game\Boardgame;
 use App\Plugin\Riftbound\Game\CardInstance;
 use App\Plugin\Riftbound\Game\Cleanup\Cleanup;
+use App\Plugin\Riftbound\Game\Combat\Showdown;
 use App\Plugin\Riftbound\Game\Delayed\NoDelayedAbilities;
 use App\Plugin\Riftbound\Game\Effect\AffectedObjects;
 use App\Plugin\Riftbound\Game\Effect\CompiledEffect;
+use App\Plugin\Riftbound\Game\Effect\Condition\PhaseIs;
+use App\Plugin\Riftbound\Game\Effect\Condition\SubjectHasState;
 use App\Plugin\Riftbound\Game\Effect\ConditionalInstruction;
 use App\Plugin\Riftbound\Game\Effect\CostGatedInstruction;
 use App\Plugin\Riftbound\Game\Effect\DerivedAmount;
@@ -51,6 +54,7 @@ use App\Plugin\Riftbound\Game\Layers\MightKeyword;
 use App\Plugin\Riftbound\Game\Layers\ModifierOperation;
 use App\Plugin\Riftbound\Game\Layers\PermissionGrants;
 use App\Plugin\Riftbound\Game\Layers\PermissionRestrictions;
+use App\Plugin\Riftbound\Game\Phase;
 use App\Plugin\Riftbound\Game\Play\ActivationCosts;
 use App\Plugin\Riftbound\Game\Play\CardCost;
 use App\Plugin\Riftbound\Game\Play\EntryStateResolver;
@@ -61,6 +65,7 @@ use App\Plugin\Riftbound\Game\Play\PlayerTarget;
 use App\Plugin\Riftbound\Game\Play\TargetController;
 use App\Plugin\Riftbound\Game\Play\TargetPlayerRole;
 use App\Plugin\Riftbound\Game\Play\TargetRequirement;
+use App\Plugin\Riftbound\Game\Play\TargetState;
 use App\Plugin\Riftbound\Game\Play\TargetZone;
 use App\Plugin\Riftbound\Game\Trigger\GameEvent;
 use App\Plugin\Riftbound\Game\ZoneId;
@@ -2031,6 +2036,166 @@ final class EffectExecutorTest extends TestCase
         ]));
 
         self::assertSame(0, $game->player(0)->hand->count(), 'zéro, sans erreur');
+    }
+
+    /**
+     * <a id="le-montant-conditionnel"></a>
+     * **359.3.e / 359.3.f.4 — « *Deal 2. If it's attacking, deal 4 instead.* »** (`Sudden Storm`) :
+     * le nombre est choisi À L'EXÉCUTION, sur l'objet que la 355.15 a figé.
+     *
+     * Les deux réponses sont éprouvées sur le MÊME pas : c'est ce qui distingue une recette d'un
+     * nombre, et le désaccord entre les deux est exactement ce que la carte imprime.
+     */
+    public function test_a_conditional_amount_reads_its_subject_at_execution(): void
+    {
+        foreach ([true, false] as $attacking) {
+            $game = $this->board();
+            $victim = $this->onBoard($game, 1);
+
+            if ($attacking) {
+                $victim->addStatusMarker(Showdown::ATTACKER);
+            }
+
+            $this->executor()->execute($game, 0, new CompiledEffect(
+                [
+                new EffectStep(
+                    ExecutableEffect::DealDamage,
+                    targetInstanceId: $victim->instanceId,
+                    derivedAmount: DerivedAmount::ofCondition(
+                        new SubjectHasState(TargetState::Attacker),
+                        ifTrue: 4,
+                        ifFalse: 2,
+                        subjectStep: 0,
+                    ),
+                )],
+            ), [0 => $victim->instanceId], 0, null);
+
+            self::assertSame($attacking ? 4 : 2, $victim->damage(), '464.2.c.3 — la désignation décide');
+        }
+    }
+
+    /**
+     * **359.3.f.1 — « *If THIS is [Empowered]* »** (`Tools of Empire`) : le sujet est la SOURCE, que
+     * l'exécuteur tient déjà, et jamais une cible.
+     *
+     * Le pas vise la victime et la condition parle d'ailleurs — c'est la seule façon d'éprouver que
+     * les deux sujets ne se confondent pas ({@see DerivedAmount} `#le-sujet-dune-condition`).
+     */
+    public function test_a_conditional_amount_can_read_the_source_instead_of_a_target(): void
+    {
+        $game = $this->board();
+        $source = $this->onBoard($game, 0);
+        $victim = $this->onBoard($game, 1);
+        $source->empower();
+
+        $this->executor()->execute($game, 0, new CompiledEffect([
+            new EffectStep(
+                ExecutableEffect::DealDamage,
+                targetInstanceId: $victim->instanceId,
+                derivedAmount: DerivedAmount::ofCondition(
+                    new SubjectHasState(TargetState::Empowered),
+                    ifTrue: 4,
+                    ifFalse: 2,
+                    readsSource: true,
+                ),
+            ),
+        ]), [], 0, $source->instanceId);
+
+        self::assertSame(4, $victim->damage(), '441.2 — c’est la source qui est Empowered');
+    }
+
+    /**
+     * **359.3.e.14.a — un sujet absent rend la condition FAUSSE, et le pas s'exécute quand même.**
+     *
+     * C'est ce qui sépare un montant conditionnel des deux autres formes : une stat introuvable
+     * fait IGNORER l'instruction (359.3.f.2.a), ici les deux nombres existent et la carte applique
+     * celui qu'elle imprime d'abord ({@see SubjectHasState} `#un-sujet-absent-repond-non`).
+     */
+    public function test_a_conditional_amount_without_a_subject_takes_the_printed_number(): void
+    {
+        $game = $this->board();
+        $victim = $this->onBoard($game, 1);
+
+        $this->executor()->execute($game, 0, new CompiledEffect([
+            new EffectStep(
+                ExecutableEffect::DealDamage,
+                targetInstanceId: $victim->instanceId,
+                derivedAmount: DerivedAmount::ofCondition(
+                    new SubjectHasState(TargetState::Empowered),
+                    ifTrue: 4,
+                    ifFalse: 2,
+                    subjectStep: 7,
+                ),
+            ),
+        ]), [], 0, null);
+
+        self::assertSame(2, $victim->damage(), '359.3.e.14.a — aucune liaison, donc le nombre imprimé');
+    }
+
+    /**
+     * **355.10.d / 359.3.f.4 — une condition qui parle de la CIBLE se lit PAR cible**
+     * ({@see EffectExecutor} `#lu-par-cible`).
+     *
+     * ⚠️ **Zéro occupant au corpus** : les cartes fusionnées désignent toutes une cible unique. La
+     * branche est écrite parce que la grammaire sait l'écrire — un `determiner: each` porte un
+     * `bindingId` comme n'importe quelle cible — et sans elle le sujet vaudrait `null` pour chaque
+     * membre, c'est-à-dire « la condition est fausse » sans que rien ne le dise.
+     */
+    public function test_an_each_with_a_subject_condition_reads_it_once_per_member(): void
+    {
+        $game = $this->board();
+        $stunned = $this->onBoard($game, 1);
+        $healthy = new CardInstance('p1:unit:1', 'ogn-175-298', 1, 1, ZoneId::Base);
+        $game->player(1)->base->add($healthy);
+        $stunned->stun();
+
+        $this->executor(new DeclaredAffectedObjects([$stunned, $healthy]))->execute($game, 0, new CompiledEffect([
+            new EffectStep(
+                ExecutableEffect::DealDamage,
+                eachRequirement: new TargetRequirement(['unit']),
+                derivedAmount: DerivedAmount::ofCondition(
+                    new SubjectHasState(TargetState::Stunned),
+                    ifTrue: 4,
+                    ifFalse: 2,
+                    subjectStep: 0,
+                ),
+            ),
+        ]), [], 0, null);
+
+        self::assertSame(4, $stunned->damage(), '423.1.a — celle-ci porte l’état');
+        self::assertSame(2, $healthy->damage(), 'celle-là ne le porte pas');
+    }
+
+    /**
+     * **Et une condition qui parle du PLATEAU se lit UNE fois par pas**, même sur un `each` — la
+     * stance de la task-101 mot pour mot : la 359.3.f.4 dit « *the referencing instruction* », pas
+     * « chaque objet affecté ».
+     *
+     * Les deux membres reçoivent donc le même nombre, ce qu'un test ne peut affirmer qu'en en
+     * posant deux dont un seul porterait l'état si la condition avait été lue sur eux.
+     */
+    public function test_an_each_with_a_board_condition_reads_it_once_for_the_step(): void
+    {
+        $game = $this->board();
+        $stunned = $this->onBoard($game, 1);
+        $healthy = new CardInstance('p1:unit:1', 'ogn-175-298', 1, 1, ZoneId::Base);
+        $game->player(1)->base->add($healthy);
+        $stunned->stun();
+
+        $this->executor(new DeclaredAffectedObjects([$stunned, $healthy]))->execute($game, 0, new CompiledEffect([
+            new EffectStep(
+                ExecutableEffect::DealDamage,
+                eachRequirement: new TargetRequirement(['unit']),
+                derivedAmount: DerivedAmount::ofCondition(
+                    new PhaseIs(Phase::Beginning),
+                    ifTrue: 4,
+                    ifFalse: 2,
+                ),
+            ),
+        ]), [], 0, null);
+
+        self::assertSame(2, $stunned->damage(), '304 — la phase courante n’est pas la Beginning Phase');
+        self::assertSame(2, $healthy->damage(), 'et elle ne l’est pas davantage pour le second membre');
     }
 
     /** Une unité sur la Base d'un siège, la seule chose que ce moteur sache cibler. */

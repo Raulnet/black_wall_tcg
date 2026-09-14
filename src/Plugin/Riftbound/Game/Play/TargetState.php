@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Plugin\Riftbound\Game\Play;
 
 use App\Plugin\Riftbound\Game\CardInstance;
+use App\Plugin\Riftbound\Game\Combat\Showdown;
 
 /**
  * **Un ÉTAT que la candidate doit porter** — le sixième critère de {@see TargetRequirement}.
@@ -19,15 +20,14 @@ use App\Plugin\Riftbound\Game\CardInstance;
  * discipline de {@see TargetTag} `#minuscule` et de {@see TargetController} `#absence`.
  *
  * <a id="ce-quil-ny-a-pas"></a>
- * ## Les trois voisins NOMMÉS et non ajoutés
+ * ## Le voisin NOMMÉ et non ajouté
  *
- * `is_buffed` (704), `is_empowered` (441) et `is_token` (179) sont des états binaires du même
- * genre, **stockés sur `CardInstance` comme ces deux-là**, et chacun a déjà un lecteur écrit
- * ailleurs (`.agent/plateau.md#unite-blessee`). Aucun n'occupe un filtre de **cible** aujourd'hui
- * — ils vivent sur un filtre de passive (`is_buffed` ×2 sur `Lee Sin, Centered`, `is_token` ×1 sur
- * `Soul Shepherd`), que cette classe ne sert pas. Les ajouter ici écrirait un champ que rien ne
- * remplit ; ils restent refusés **par leur nom** (`filter:namedConditions:is_buffed`), ce qui les
- * garde comptés.
+ * `is_token` (179) est un état binaire du même genre, **stocké sur `CardInstance` comme les
+ * autres**, et il a déjà un lecteur écrit ailleurs (`.agent/plateau.md#unite-blessee`). Il
+ * n'occupe aucun filtre de **cible** aujourd'hui — il vit sur un filtre de passive (×1 sur
+ * `Soul Shepherd`), que cette classe ne sert pas. L'ajouter ici écrirait un champ que rien ne
+ * remplit ; il reste refusé **par son nom** (`filter:namedConditions:is_token`), ce qui le garde
+ * compté.
  *
  * <a id="binaire-des-deux-cotes"></a>
  * ## Les deux valeurs sont des états STOCKÉS, jamais dérivés
@@ -36,6 +36,10 @@ use App\Plugin\Riftbound\Game\CardInstance;
  * les deux sont des champs de {@see CardInstance}, posés et retirés par un geste nommé, et aucune
  * couche de la 477 ne les recalcule. C'est ce qui rend {@see admits()} sûre — elle **lit**, elle ne
  * résout rien, donc elle ne peut pas se retrouver dans le point fixe de la 476.
+ *
+ * **Les SIX valeurs le tiennent**, la désignation comprise : un marqueur de la 323.2 est posé par
+ * le Cleanup et relu tel quel, jamais recalculé — `LayersResolver` le **lit** pour `[Assault]`
+ * (807.1.d.1) au lieu de l'écrire, donc l'interroger ici ne relance aucune couche.
  */
 enum TargetState: string
 {
@@ -80,6 +84,40 @@ enum TargetState: string
      */
     case Buffed = 'is_buffed';
 
+    /**
+     * <a id="empowered-est-un-etat-du-board"></a>
+     * **441.2** — « *"Empowered" is a state for Game Objects on the board that other game effects
+     * and abilities can reference.* »
+     *
+     * Le CINQUIÈME état, et il tient le critère du `#binaire-des-deux-cotes` comme les quatre
+     * autres : le plateau l'écrit (`CardInstance::$empowered`, schéma 1.26), la 441.2 le borne au
+     * Board, la 124.1 l'emporte au changement de zone, et aucune couche de la 477 ne le recalcule
+     * — ce que `Empowered` CHANGE est ce que la carte **fait** (828.1.b.1), jamais un nombre que
+     * le résolveur somme.
+     *
+     * Il entre parce qu'une carte le DEMANDE : `Guttural Roar` (ven-072-166) lit « *Give a unit +2
+     * [M] this turn. If it's [Empowered], give it +4 instead.* », et `Tools of Empire`
+     * (ven-077-166) pose la même question sur sa propre source — la place exacte que ce docblock
+     * lui réservait en le déclarant « refusé par son nom, faute d'occupant ».
+     */
+    case Empowered = 'is_empowered';
+
+    /**
+     * <a id="attaquant-est-une-designation"></a>
+     * **464.2.c.3 / 323.2** — « *The attacker and defender gain the Attacker or Defender
+     * designation now…* », et la 323.2 en est le **seul écrivain**.
+     *
+     * Le SIXIÈME état, et le seul qui ne soit pas un champ nommé de {@see CardInstance} : il vit
+     * dans `statusMarkers()`, la liste de chaînes opaques que le Cleanup repose à chaque passage.
+     * Ce n'est pas une exception au `#binaire-des-deux-cotes` mais la même chose sous un autre
+     * rangement — un marqueur est posé ou il ne l'est pas, et personne ne le dérive.
+     *
+     * Il entre parce qu'une carte le DEMANDE : `Sudden Storm` (sfd-017-221) lit « *Deal 2. If it's
+     * attacking, deal 4 instead.* », et le même lecteur sert les filtres de cible que la grammaire
+     * écrivait déjà (`filter:namedConditions:is_attacker`).
+     */
+    case Attacker = 'is_attacker';
+
     /** La règle qui fonde cet état comme critère de désignation. */
     public function rule(): string
     {
@@ -88,6 +126,8 @@ enum TargetState: string
             self::Exhausted => '414.1',
             self::Ready => '415.2',
             self::Buffed => '704',
+            self::Empowered => '441.2',
+            self::Attacker => '464.2.c.3',
         };
     }
 
@@ -109,6 +149,12 @@ enum TargetState: string
             // 704 / 426.1 — le compteur est POSÉ sur l'objet, donc la question est « en porte-t-il
             // un ? » et jamais « combien » : la 426.1.b.2 borne le nombre à un.
             self::Buffed => $instance->isBuffed(),
+            // 441.2 — l'état est BORNÉ au Board, et `CardInstance::moveTo()` le retire en
+            // franchissant la ligne : lire le champ suffit, il ne survit à aucune sortie.
+            self::Empowered => $instance->isEmpowered(),
+            // 323.2 — la désignation est un marqueur que le Cleanup repose ; la lire est la
+            // lecture que `LayersResolver` fait déjà pour `[Assault]` (807.1.d.1).
+            self::Attacker => in_array(Showdown::ATTACKER, $instance->statusMarkers(), true),
         };
     }
 }

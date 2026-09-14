@@ -223,6 +223,11 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         // here* ». Elle entre parce que son « you may » est un coût en RESSOURCES, la seule forme
         // que cette tranche ouvre — et c'est le premier auditeur d'une désignation à entrer par
         // autre chose que sa cible.
+        // **464.2.c.3 (task-116)** — `Overzealous Fan` : `is_attacker` entre dans `TargetState`,
+        // donc « *move an ATTACKING unit* » cesse d'être refusé. Elle était la carte TÉMOIN du
+        // refus `move:filter:namedConditions:is_attacker`, que le test de cascade nomme
+        // désormais sur `First Mate`.
+        'sfd-128-221',
         'sfd-227-221',
         'sfd-227-star-221',
         'unl-065-219',
@@ -755,7 +760,13 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         'sfd-085-221', 'sfd-085a-221',
         'sfd-086-221', 'sfd-087-221', 'sfd-092-221', 'sfd-095-221', 'sfd-096-221', 'sfd-099-221', 'sfd-100-221',
         'sfd-102-221', 'sfd-104-221', 'sfd-105-221', 'sfd-108-221', 'sfd-113-221', 'sfd-113a-221', 'sfd-115-221',
-        'sfd-118-221', 'sfd-124-221', 'sfd-127-221', 'sfd-130-221', 'sfd-133-221', 'sfd-134-221', 'sfd-150-221', 'sfd-152-221',
+        'sfd-118-221', 'sfd-124-221', 'sfd-127-221',
+        // **464.2.c.3 (task-116)** — `Overzealous Fan` : `is_attacker` entre dans `TargetState`,
+        // donc « *move an ATTACKING unit* » cesse d'être refusé. Elle était la carte TÉMOIN du
+        // refus `move:filter:namedConditions:is_attacker`, que le test de cascade nomme
+        // désormais sur `First Mate`.
+        'sfd-128-221',
+        'sfd-130-221', 'sfd-133-221', 'sfd-134-221', 'sfd-150-221', 'sfd-152-221',
         'sfd-153-221', 'sfd-155-221', 'sfd-156-221', 'sfd-159-221', 'sfd-161-221', 'sfd-225-221',
         'sfd-225-star-221', 'sfd-227-221', 'sfd-227-star-221', 'sfd-229-221', 'unl-001-219', 'unl-002-219',
         'unl-003-219', 'unl-006-219', 'unl-011-219',
@@ -791,7 +802,10 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         // 356.4.a / 402.2 (task-106) — `Hextech Gauntlets` : sa remise d'`[Equip]` se lit sur la
         // Might de l'unité désignée, donc son coût a cessé d'être illisible. Elle entre des DEUX
         // côtés — un `[Equip]` désigne une unité AMIE, et le balayage à plateau vide en a une.
-        'unl-158-219', 'unl-161-219', 'unl-162-219', 'unl-188-219', 'unl-220-219',
+        'unl-158-219', 'unl-161-219', 'unl-162-219', 'unl-188-219',
+        // **464.2.c.3 (task-116)** — `Shadow`, entrée par le même lecteur d'état.
+        'unl-194-219',
+        'unl-220-219',
         'unl-222-219', 'unl-223-219', 'unl-224-219', 'unl-225-219',
         'ven-001-166', 'ven-002-166',
         'ven-007-166', 'ven-011-166', 'ven-014-166', 'ven-016-166',
@@ -965,7 +979,12 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         'ogn-184-298', 'ogn-185-298', 'ogn-191-298', 'ogn-197-298', 'ogn-197a-298', 'ogn-210-298', 'ogn-211-298',
         'ogn-215-298', 'ogn-216-298', 'ogn-217-298', 'ogn-219-298', 'ogn-222-298', 'ogs-003-024', 'ogs-006-024',
         'ogs-014-024', 'ogs-015-024', 'ogs-022-024',
-        'sfd-003-221', 'sfd-007-221', 'sfd-008-221', 'sfd-009-221', 'sfd-014-221', 'sfd-016-221', 'sfd-020-221',
+        'sfd-003-221', 'sfd-007-221', 'sfd-008-221', 'sfd-009-221', 'sfd-014-221', 'sfd-016-221',
+        // **359.3.e / 359.3.f.4 (task-116)** — `Sudden Storm` : « *Deal 2. If it's attacking,
+        // deal 4 instead.* » Le « *instead* » est FUSIONNÉ dans le pas, dont le montant se lit à
+        // l'exécution (`DerivedAmount` `#le-instead-nest-pas-un-replacement`).
+        'sfd-017-221',
+        'sfd-020-221',
         'sfd-020a-221', 'sfd-030-221', 'sfd-033-221', 'sfd-034-221', 'sfd-037-221', 'sfd-042-221', 'sfd-048-221',
         'sfd-051-221',
         // **355.8 (task-87)** — les cinq `Irelia, Fervent` : « *When you choose or ready me, give me
@@ -983,7 +1002,13 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         'sfd-085-221', 'sfd-085a-221',
         'sfd-086-221', 'sfd-087-221', 'sfd-092-221', 'sfd-095-221', 'sfd-096-221',
         'sfd-099-221', 'sfd-100-221', 'sfd-102-221', 'sfd-104-221', 'sfd-105-221', 'sfd-108-221', 'sfd-113-221',
-        'sfd-113a-221', 'sfd-115-221', 'sfd-118-221', 'sfd-124-221', 'sfd-127-221', 'sfd-130-221', 'sfd-133-221',
+        'sfd-113a-221', 'sfd-115-221', 'sfd-118-221', 'sfd-124-221', 'sfd-127-221',
+        // **464.2.c.3 (task-116)** — `Overzealous Fan` : `is_attacker` entre dans `TargetState`,
+        // donc « *move an ATTACKING unit* » cesse d'être refusé. Elle était la carte TÉMOIN du
+        // refus `move:filter:namedConditions:is_attacker`, que le test de cascade nomme
+        // désormais sur `First Mate`.
+        'sfd-128-221',
+        'sfd-130-221', 'sfd-133-221',
         'sfd-134-221', 'sfd-150-221', 'sfd-152-221', 'sfd-153-221', 'sfd-155-221', 'sfd-156-221', 'sfd-159-221', 'sfd-161-221',
         'sfd-225-221', 'sfd-225-star-221', 'sfd-227-221', 'sfd-227-star-221', 'sfd-229-221', 'unl-001-219',
         'unl-002-219', 'unl-003-219', 'unl-006-219', 'unl-009-219', 'unl-011-219',
@@ -1015,19 +1040,30 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         // Might de l'unité désignée, donc son coût a cessé d'être illisible. Elle entre des DEUX
         // côtés — un `[Equip]` désigne une unité AMIE, et le balayage à plateau vide en a une.
         'unl-158-219',
-        'unl-161-219', 'unl-162-219', 'unl-188-219', 'unl-220-219', 'unl-222-219', 'unl-223-219', 'unl-224-219', 'unl-225-219',
+        'unl-161-219', 'unl-162-219', 'unl-188-219',
+        // **464.2.c.3 (task-116)** — `Shadow`, entrée par le même lecteur d'état.
+        'unl-194-219',
+        'unl-220-219', 'unl-222-219', 'unl-223-219', 'unl-224-219', 'unl-225-219',
         'ven-001-166', 'ven-002-166',
         'ven-007-166', 'ven-011-166', 'ven-014-166', 'ven-016-166', 'ven-019-166', 'ven-019a-166', 'ven-026-166', 'ven-027-166',
         // 757 (task-100) — `Twilight Shroud` protège une unité AMIE : elle n'a pas de cible légale
         // sur un plateau vide, et l'écart de cette liste est exactement là pour ça.
         'ven-028-166', 'ven-030-166', 'ven-031-166', 'ven-032-166', 'ven-043-166', 'ven-047-166', 'ven-048-166', 'ven-049-166',
         'ven-050-166', 'ven-052-166', 'ven-054-166',
-        'ven-056-166', 'ven-057-166', 'ven-058-166', 'ven-060-166', 'ven-064-166', 'ven-066-166', 'ven-071-166', 'ven-073-166',
+        'ven-056-166', 'ven-057-166', 'ven-058-166', 'ven-060-166', 'ven-064-166', 'ven-066-166', 'ven-071-166',
+        // **441.2 (task-116)** — `Guttural Roar` : le même « *instead* » sur un MODIFICATEUR, la
+        // condition lisant l'état de la cible que le pas désigne déjà.
+        'ven-072-166',
+        'ven-073-166',
 
         'ven-078-166',
         'ven-081-166', 'ven-084-166', 'ven-084a-166', 'ven-092-166', 'ven-092a-166', 'ven-093-166', 'ven-094-166',
         'ven-110-166', 'ven-110a-166', 'ven-118-166', 'ven-122-166', 'ven-123-166', 'ven-128-166', 'ven-135-166', 'ven-135a-166',
-        'ven-136-166', 'ven-136a-166', 'ven-174-166',
+        'ven-136-166', 'ven-136a-166',
+        // **355.9 (task-116)** — `Siphoning Strike` : « *Deal 4. If you control 7 or more runes,
+        // deal 7 instead.* » La condition est le COMPTE de la task-84, sans aucun sujet.
+        'ven-146-166',
+        'ven-174-166',
         'ven-176-166', 'ven-177-166', 'ven-187-166', 'ven-188-166', 'ven-sp1-006', 'ven-sp3-006',
         // Task-104 — les deux impressions de `Lux, Crownguard` : leur `[Add]` FLÉCHÉ (377.2.b)
         // se lit, donc la carte compile et se joue comme n'importe quelle unité.
@@ -1101,7 +1137,12 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         'ogs-003-024',   // Incinerate — `deal_damage`
         'ogs-022-024',   // Final Spark — `deal_damage`
         'sfd-003-221',   // Blood Rush — `grant_keyword` [Assault]
-        'sfd-034-221',   // Feral Strength — `modifier` +2
+        // **359.3.e / 359.3.f.4 (task-116)** — les TROIS sorts dont le « *… instead* » est
+        // fusionné : `Sudden Storm` (« *if it's attacking* »), `Guttural Roar` (« *if it's
+        // [Empowered]* ») et `Siphoning Strike` (« *if you control 7 or more runes* »). Les trois
+        // CIBLENT, donc elles n'entrent que dans la seconde liste.
+        'sfd-017-221',
+        'sfd-034-221', // Feral Strength — `modifier` +2
         'sfd-066-221',   // Frigid Touch — `modifier` -1
         'sfd-070-221',   // Wages of Pain — `create_token` puis `deal_damage`, task-55
         'unl-009-219',   // Upstage Comedy — `ready`, task-82 T2
@@ -1126,6 +1167,7 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         // puisse être l'adversaire (411.1), et la seule des deux entrantes qui soit dans une liste
         // du corpus (`Teemo Turbo Tempo`, `Kai'Sa`).
         'ven-066-166',
+        'ven-072-166',
         'ven-081-166',
         // 820 (task-82 T2) — les QUATRE sorts à `[Repeat]` qui ciblent (`sfd-003-221`,
         // `sfd-034-221`, `sfd-066-221`, `unl-009-219`). Leur mot-clef ne les faisait pas refuser
@@ -1142,6 +1184,7 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         // donc la carte cesse d'être refusée — et elle CIBLE (« deal 3 to a unit at … »).
         // fait apparaître compile, et son second `+1` est LIÉ à la cible du premier (359.3.e.14).
         // liste qui cible sans qu'on sache ENCORE avec quelle instruction — ses deux modes
+        'ven-146-166',
     ];
 
     /**
@@ -1165,7 +1208,14 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
      * restriction* » —, donc lire le `fromZone` d'un `move` en restriction de cible se **vérifie**
      * ici : une unité qui n'est qu'à la Base ne la satisfait pas.
      */
-    private const AT_A_BATTLEFIELD_SPELLS = ['ogn-085-298', 'ogn-168-298', 'ogs-003-024', 'sfd-070-221'];
+    private const AT_A_BATTLEFIELD_SPELLS = [
+        'ogn-085-298', 'ogn-168-298', 'ogs-003-024',
+        // **355.10.b (task-116)** — `Sudden Storm` et `Siphoning Strike` : leur « *instead* » est
+        // fusionné, donc elles deviennent jouables, et leur cible est écrite « *a unit at a
+        // battlefield* ». Elles rejoignent donc cette liste par leur ZONE et non par la tranche.
+        'sfd-017-221', 'ven-146-166',
+        'sfd-070-221',
+    ];
 
     /** `Cloud Drake` — la première Play Effect jouable du corpus (383.4.a). */
     private const PLAY_EFFECT_UNIT = 'ven-048-166';
@@ -1221,13 +1271,28 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
      * est la seule direction qu'une mécanique de plus puisse donner (`.agent/moteur.md#grain-action`)
      * — et ce test est ce qui l'a vu à chaque fois.
      *
-     * **Elle reste donc la bonne carte pour cette demande**, et pour une meilleure raison qu'avant :
-     * la question de Raulnet était « *rien ne me dit pourquoi* », et ce que l'écran affiche
-     * aujourd'hui nomme un travail précis au lieu d'un émetteur manquant. Le motif a changé, la
-     * réponse au joueur est du même genre, et le refus est **plus profond** — c'est la seule
-     * direction qu'un émetteur puisse donner (`.agent/moteur.md#grain-action`).
+     * <a id="et-la-116-la-fait-sortir"></a>
+     * **⚠️ ET ELLE EST SORTIE LE 2026-09-14 (task-116) : elle est JOUABLE.** Le ⚖️ n°2 fait entrer
+     * `is_attacker` dans {@see TargetState} — le même lecteur sert la condition d'un « *… instead*
+     * » et un filtre de cible —, donc « *move an **attacking** unit* » cesse d'être refusé et le
+     * quatrième motif n'existe plus. **Trois motifs successifs, puis aucun** : c'est la fin que la
+     * direction de `#grain-action` promettait, et ce test l'a vue à chaque cran.
+     *
+     * Elle reste nommée ici parce que c'est elle qui raconte la demande ; ce que le test de cascade
+     * exerce est désormais {@see self::FIRST_MATE}, qui porte le même genre de refus.
      */
     private const OVERZEALOUS_FAN = 'sfd-128-221';
+
+    /**
+     * `First Mate` — « *When you play me, ready another unit.* », 3 Energy.
+     *
+     * Elle a REPRIS le rôle d'`#et-la-116-la-fait-sortir` : une unité bon marché dont le refus est
+     * `targeting_effect: ready:filter:excludes`, c'est-à-dire le « *another* » (740) que le lecteur
+     * de cibles ne sait pas exprimer. Le genre est le même que celui qu'`Overzealous Fan` portait
+     * — un FILTRE que le ciblage ne lit pas —, donc le cascade continue d'éprouver la couche
+     * `not_executable` sur une carte réelle plutôt que sur un artefact inventé.
+     */
+    private const FIRST_MATE = 'ogn-132-298';
 
     /**
      * `Arena Bar` — un Gear que le moteur sait poser (149.2) et dont l'EFFET le refuse.
@@ -1558,6 +1623,11 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         sort($found);
 
         self::assertSame(self::PLAYABLE, $found, 'la liste jouable du corpus a bougé — mesurez-la');
+
+        // task-116 — la carte de la demande de Raulnet est JOUABLE, et elle est nommée à part de la
+        // liste pour ce qu'elle raconte (`#et-la-116-la-fait-sortir`) : quatre motifs successifs,
+        // chacun plus profond que le précédent, puis aucun.
+        self::assertContains(self::OVERZEALOUS_FAN, $found, '`Overzealous Fan` n’a plus de motif');
     }
 
     /**
@@ -2475,7 +2545,7 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         // Trois runes : de quoi payer Shipyard Skulker (3 Energy) et pas Mountain Drake (9).
         $board = $this->boardHolding([
             'ogn-175-298',    // jouable — le témoin, sans quoi « tout est refusé » passerait
-            self::OVERZEALOUS_FAN,
+            self::FIRST_MATE,
             'ogn-142-298',    // Mountain Drake, 9 Energy
             self::A_RUNE,     // 351 — ni permanent ni sort, donc aucune sorte de Chain Item
         ], runes: 3);
@@ -2489,10 +2559,10 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         self::assertSame([
             // task-81 T1 — son `kill` vise la source, donc le coût entre et le refus descend
             // sur l'effet (`#et-la-81-la-fait-descendre-encore`).
-            'p0:'.self::OVERZEALOUS_FAN.':1' => [
+            'p0:'.self::FIRST_MATE.':1' => [
                 'not_executable',
                 'targeting_effect',
-                'move:filter:namedConditions:is_attacker',
+                'ready:filter:excludes',
             ],
             'p0:ogn-142-298:2' => ['not_payable', 'cost_not_payable', null],
             // 148.2 — le `detail` porte TOUTES les classifications, `RiftboundHandView::typeIds()`
@@ -2563,7 +2633,7 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
     {
         $this->skipWithoutArtifacts();
 
-        $hand = ['ogn-175-298', self::OVERZEALOUS_FAN, 'ogn-142-298', self::A_GEAR, self::TARGETED_SPELL, 'ogn-175-298'];
+        $hand = ['ogn-175-298', self::FIRST_MATE, 'ogn-142-298', self::A_GEAR, self::TARGETED_SPELL, 'ogn-175-298'];
         $board = $this->boardHolding($hand, runes: 3);
 
         $verdicts = $this->playables()->verdicts($board, 0, $this->base($board));

@@ -441,7 +441,31 @@ final readonly class EffectExecutor
         // écrit « *checked on execution of the referencing instruction* », donc ni à la pose ni à
         // chaque membre d'un `each` (`#lu-une-fois`).
         if ($step->derivedAmount !== null) {
-            $read = $this->derived($game, $seatIndex, $step->derivedAmount, $sourceInstanceId);
+            // <a id="lu-par-cible"></a>
+            // 355.10.d — l'instruction décrit N objets ET sa condition parle de CELUI qu'elle
+            // affecte (« *it* », 359.3.e.14) : le nombre n'est alors pas un fait du pas mais un
+            // fait de chaque membre, donc il se lit une fois par membre. L'écart avec la ligne
+            // du dessous n'est pas un choix — une condition de plateau ou de source rend la même
+            // réponse à chaque membre, et la relire N fois poserait N fois la même question.
+            //
+            // **Zéro occupant au corpus** : les six cartes fusionnées désignent une cible unique.
+            // La branche est écrite parce que la grammaire SAIT l'écrire — un `determiner: each`
+            // porte un `bindingId` comme n'importe quelle cible — et que sans elle le sujet
+            // vaudrait `null`, c'est-à-dire « la condition est fausse » sans que rien ne le dise.
+            if ($step->eachRequirement !== null && $step->derivedAmount->readsItsSubject()) {
+                $this->eachOf($game, $seatIndex, $step, $step->eachRequirement, $sourceInstanceId, $purpose, $facts);
+
+                return;
+            }
+
+            $read = $this->derived(
+                $game,
+                $seatIndex,
+                $step->derivedAmount,
+                $sourceInstanceId,
+                $this->conditionSubject($step->derivedAmount, $targets, $sourceInstanceId),
+                $facts,
+            );
 
             if ($read === null) {
                 // 359.3.f.2.a — le référent n'a rien rendu (« *will return "null" and all
@@ -599,12 +623,54 @@ final readonly class EffectExecutor
         TargetRequirement $requirement,
         ?string $sourceInstanceId,
         ?ResourcePurpose $purpose = null,
+        EventFacts $facts = new EventFacts(),
     ): void {
         $affected = $this->affected->matching($game, $seatIndex, $requirement, $sourceInstanceId);
 
         foreach ($affected as $card) {
-            $this->apply($game, $seatIndex, $step, $card->instanceId, $sourceInstanceId, $purpose);
+            $applied = $step;
+
+            // 359.3.f.4 / 355.10.d — `#lu-par-cible` : la condition parle du membre, donc elle se
+            // lit sur LUI et le nombre peut différer d'un membre à l'autre.
+            if ($step->derivedAmount !== null) {
+                $read = $this->derived(
+                    $game,
+                    $seatIndex,
+                    $step->derivedAmount,
+                    $sourceInstanceId,
+                    $card->instanceId,
+                    $facts,
+                );
+
+                if ($read === null) {
+                    // 359.3.f.2.a — rien à lire pour CE membre : il est ignoré, les autres non.
+                    continue;
+                }
+
+                $applied = $step->withResolvedAmount($read);
+            }
+
+            $this->apply($game, $seatIndex, $applied, $card->instanceId, $sourceInstanceId, $purpose);
         }
+    }
+
+    /**
+     * <a id="le-sujet-dune-condition"></a>
+     * **359.3.e.14 / 359.3.f.1** — l'objet dont la condition d'un montant parle, ou `null`.
+     *
+     * Les trois réponses sont celles que {@see DerivedAmount} `#le-sujet-dune-condition` décrit :
+     * la cible figée d'un pas ANTÉRIEUR (355.15), la SOURCE de la capacité, ou rien du tout quand
+     * la condition interroge le plateau (« *if you control 7 or more runes* ») ou le tour (304).
+     *
+     * @param array<int, string> $targets 355.15 — les cibles figées, clefées par le rang du pas
+     */
+    private function conditionSubject(DerivedAmount $derived, array $targets, ?string $sourceInstanceId): ?string
+    {
+        if ($derived->readsSource) {
+            return $sourceInstanceId;
+        }
+
+        return $derived->subjectStep === null ? null : ($targets[$derived->subjectStep] ?? null);
     }
 
     /**
@@ -1123,7 +1189,21 @@ final readonly class EffectExecutor
         int $seatIndex,
         DerivedAmount $derived,
         ?string $sourceInstanceId,
+        ?string $subject = null,
+        EventFacts $facts = new EventFacts(),
     ): ?int {
+        // 359.3.e — le « *instead* » de la carte : un des deux nombres imprimés, choisi par une
+        // question posée au plateau AU MOMENT de l'exécution ({@see DerivedAmount}
+        // `#le-instead-nest-pas-un-replacement`). Jamais `null` : les deux nombres existent, donc
+        // le pas s'exécute quoi qu'il arrive — un sujet manquant rend la condition fausse et la
+        // carte applique ce qu'elle imprime d'abord ({@see \App\Plugin\Riftbound\Game\Effect\Condition\SubjectHasState}
+        // `#un-sujet-absent-repond-non`).
+        if ($derived->condition !== null) {
+            return $derived->condition->isSatisfiedBy($game, $seatIndex, $subject, $facts)
+                ? $derived->ifTrue
+                : $derived->ifFalse;
+        }
+
         if ($derived->population !== null) {
             return (int) $derived->factor * count(
                 $this->affected->matching($game, $seatIndex, $derived->population, $sourceInstanceId),

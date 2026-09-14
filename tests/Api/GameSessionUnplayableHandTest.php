@@ -65,16 +65,19 @@ use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 final class GameSessionUnplayableHandTest extends WebTestCase
 {
     /**
-     * `Overzealous Fan` — LA carte de la demande.
+     * `First Mate` — « *When you play me, ready another unit.* », 3 Energy.
      *
-     * « *When I defend, you may kill me to move an attacking unit to its base.* » Elle écoute
-     * `gains_defender_designation`, qui a son émetteur depuis la task-40 (464.2.c.3), et son
-     * « *kill me* » vise la SOURCE (357.2), donc le coût de base optionnel entre depuis la task-81.
-     * Ce qui la retient est ce qu'elle FAIT du paiement — « *move an **attacking** unit* », un
-     * filtre de désignation que le ciblage ne lit pas :
-     * `targeting_effect: move:filter:namedConditions:is_attacker`.
+     * **Elle a REMPLACÉ `Overzealous Fan` le 2026-09-14 (task-116)**, et le remplacement est le
+     * résultat : la carte de la demande de Raulnet (`sfd-128-221`) est devenue **jouable** — son
+     * dernier motif était `move:filter:namedConditions:is_attacker`, et le ⚖️ n°2 fait entrer
+     * `is_attacker` dans `TargetState`. Un test qui verrouille un motif servi au navigateur doit
+     * continuer d'en verrouiller un ; celui-ci est du même genre — un FILTRE que le ciblage ne lit
+     * pas, ici le « *another* » de la 740 : `targeting_effect: ready:filter:excludes`.
+     *
+     * L'histoire des quatre motifs successifs d'`Overzealous Fan`, et de sa sortie, vit chez
+     * `RiftboundPlayableCardsTest` `#et-la-116-la-fait-sortir`.
      */
-    private const OVERZEALOUS_FAN = 'sfd-128-221';
+    private const FIRST_MATE = 'ogn-132-298';
 
     /** `Shipyard Skulker` — 3 Energy, aucune capacité : le témoin jouable. */
     private const VANILLA_UNIT = 'ogn-175-298';
@@ -101,18 +104,18 @@ final class GameSessionUnplayableHandTest extends WebTestCase
      * le nœud que le compilateur ne sait pas lire, et le **détail** le désigne assez précisément
      * pour qu'on le retrouve dans `riftbound:effects:coverage`.
      */
-    public function test_the_card_raulnet_could_not_play_says_why(): void
+    public function test_the_card_that_cannot_be_played_says_why(): void
     {
         [$client, $sessionId] = $this->game();
         $client->loginUser($this->seats[0]);
 
-        $card = $this->handCard($this->projection($client, $sessionId), self::OVERZEALOUS_FAN);
+        $card = $this->handCard($this->projection($client, $sessionId), self::FIRST_MATE);
 
         self::assertSame([
             'layer' => 'not_executable',
             'reason' => 'targeting_effect',
             'rule' => '340.1',
-            'detail' => 'move:filter:namedConditions:is_attacker',
+            'detail' => 'ready:filter:excludes',
         ], $card['unplayable']);
     }
 
@@ -182,7 +185,7 @@ final class GameSessionUnplayableHandTest extends WebTestCase
         self::assertIsArray($seats[0]['hand'], 'le siège qui regarde voit la sienne');
         self::assertNull($seats[1]['hand'], 'rule 108.7 : jamais celle d’en face');
         self::assertStringNotContainsString(
-            self::OVERZEALOUS_FAN,
+            self::FIRST_MATE,
             json_encode($seats[1], \JSON_THROW_ON_ERROR),
             'ni la carte, ni donc sa raison',
         );
@@ -311,7 +314,7 @@ final class GameSessionUnplayableHandTest extends WebTestCase
     {
         $board = Boardgame::newDuel('m-why', 'Seat zero', 'Seat one', rngSeed: 77);
 
-        foreach ([self::VANILLA_UNIT, self::OVERZEALOUS_FAN, self::EXPENSIVE_UNIT] as $position => $cardId) {
+        foreach ([self::VANILLA_UNIT, self::FIRST_MATE, self::EXPENSIVE_UNIT] as $position => $cardId) {
             $board->player(0)->hand->add(
                 new CardInstance(sprintf('p0:%s:%d', $cardId, $position), $cardId, 0, 0, ZoneId::Hand),
             );
@@ -372,7 +375,7 @@ final class GameSessionUnplayableHandTest extends WebTestCase
 
     private function skipWithoutCorpus(EntityManagerInterface $entityManager): void
     {
-        $ids = [self::OVERZEALOUS_FAN, self::VANILLA_UNIT, self::EXPENSIVE_UNIT, self::FURY_RUNE];
+        $ids = [self::FIRST_MATE, self::VANILLA_UNIT, self::EXPENSIVE_UNIT, self::FURY_RUNE];
         $found = $entityManager->getRepository(CardRiftbound::class)->findBy(['originId' => $ids]);
 
         if (count($found) !== count($ids)) {

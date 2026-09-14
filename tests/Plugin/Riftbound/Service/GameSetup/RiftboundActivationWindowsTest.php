@@ -348,8 +348,14 @@ final class RiftboundActivationWindowsTest extends TestCase
         // (sfd-082) compilent une fois leur « *deal damage equal to my Might* » lu (359.3.f.4),
         // et leur `move` à `[Action]` (806) atteint alors les deux fenêtres. C'est le même
         // mouvement que la troisième — la carte entière entre, pas seulement le pas qui a débloqué.
+        //
+        // **SIXIÈME depuis la task-116** : `Shadow` (unl-194-219) entre parce que `is_attacker`
+        // devient un état lisible ({@see \App\Plugin\Riftbound\Game\Play\TargetState}
+        // `#attaquant-est-une-designation`) — le même lecteur qui sert la condition d'un
+        // « *… instead* » sert un filtre de cible, donc sa capacité à permission compile et
+        // atteint les deux fenêtres.
         self::assertSame(
-            ['sfd-082-221', 'sfd-082a-221', 'unl-161-219', 'ven-147-166', 'ven-193-166'],
+            ['sfd-082-221', 'sfd-082a-221', 'unl-161-219', 'unl-194-219', 'ven-147-166', 'ven-193-166'],
             array_keys($reachTheWindows),
             'rules 338.1.a / 347.1 : les capacités à permission dont l’effet n’est PAS un Add',
         );
