@@ -23,6 +23,7 @@ use App\Plugin\Riftbound\Game\Layers\PrintedCharacteristics;
 use App\Plugin\Riftbound\Game\Layers\TriggeredKeyword;
 use App\Plugin\Riftbound\Game\Play\CardCost;
 use App\Plugin\Riftbound\Game\Play\CostModifier;
+use App\Plugin\Riftbound\Game\Replacement\DeathReplacement;
 use App\Plugin\Riftbound\Service\DeckAnalyse\RiftboundCardAstReader;
 use Doctrine\ORM\EntityManagerInterface;
 
@@ -122,6 +123,9 @@ final class RiftboundPrintedCharacteristics implements PrintedCharacteristics
 
     /** @var array<string, list<PassiveGrant>> 355.2.b / 144.4 — les accords d'une passive, par `cardId`. */
     private array $grantedPermissionCache = [];
+
+    /** @var array<string, list<DeathReplacement>> 370 — ce que la passive met à la place d'une mort. */
+    private array $deathReplacementCache = [];
 
     /** @var array<string, list<string>> 150 — les classifications imprimées */
     private array $typeCache = [];
@@ -340,6 +344,56 @@ final class RiftboundPrintedCharacteristics implements PrintedCharacteristics
     public function permissionGrants(string $cardId): array
     {
         return $this->grantedPermissionCache[$cardId] ??= $this->readGrantedPermissions($cardId);
+    }
+
+    /**
+     * **370 — ce que la passive de cette carte met à la place d'une MORT**, lu dans l'artefact.
+     *
+     * Elle suit `permissionRestrictions()` mot pour mot — même lecteur partagé avec le compilateur
+     * ({@see DeathReplacementShape} `#deux-consommateurs`), même mémoire par `cardId`, et même
+     * stance sur un refus : une carte dont **une** passive n'est pas lisible ne remplace **rien**.
+     * C'est le côté sûr ici aussi — ne rien remplacer laisse la mort avoir lieu, ce qui est le
+     * défaut de la 428.
+     *
+     * @return list<DeathReplacement>
+     */
+    public function deathReplacements(string $cardId): array
+    {
+        return $this->deathReplacementCache[$cardId] ??= $this->readDeathReplacements($cardId);
+    }
+
+    /**
+     * @return list<DeathReplacement>
+     */
+    private function readDeathReplacements(string $cardId): array
+    {
+        $artifact = $this->cardAst->read($cardId);
+        $abilities = is_array($artifact['abilities'] ?? null) ? $artifact['abilities'] : [];
+
+        $replacements = [];
+        foreach ($abilities as $ability) {
+            if (!is_array($ability) || ($ability['kind'] ?? null) !== 'static') {
+                continue;
+            }
+
+            // 828 / 824 — une Dependent Ability a son propre lecteur, comme pour les accords et les
+            // restrictions : la lire ici appliquerait sans condition ce qu'un `[Empowered] >` ou un
+            // `[Level N]` conditionne.
+            if (EmpoweredAbility::isDependentAbility($ability)
+                || LevelAbility::isDependentAbility($ability)
+                || !DeathReplacementShape::isDeathReplacement($ability)
+            ) {
+                continue;
+            }
+
+            try {
+                $replacements = [...$replacements, ...DeathReplacementShape::replacementsIn($ability)];
+            } catch (EffectNotCompilable) {
+                return [];
+            }
+        }
+
+        return $replacements;
     }
 
     /**

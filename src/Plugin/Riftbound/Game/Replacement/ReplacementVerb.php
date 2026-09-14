@@ -1,0 +1,68 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Plugin\Riftbound\Game\Replacement;
+
+/**
+ * **370.1.b — ce qu'un Replacement de MORT met à la place de la mort**, en vocabulaire FERMÉ.
+ *
+ * ```
+ * 370.1.b. When a Replacement Effect applies, it replaces the qualifying event with one or more
+ *          Game Actions or events.
+ * ```
+ *
+ * <a id="pourquoi-pas-executableeffect"></a>
+ * ## Pourquoi ce n'est PAS `ExecutableEffect`, et pourquoi c'est une liste de cinq
+ *
+ * Un Replacement ne résout pas : il n'a ni Chain Item, ni cible désignée à l'étape 2, ni rang de
+ * pas qu'un arrêt pourrait citer. Le faire passer par {@see
+ * \App\Plugin\Riftbound\Game\Effect\EffectExecutor} aurait demandé de lui fabriquer un item que la
+ * 330.1 ne lui donne pas — et aurait refermé le cycle `Kill` → `EffectExecutor` → `Kill`, puisque
+ * le premier verbe de cette liste EST un Kill (`Zhonya's Hourglass`, « *kill this instead* »).
+ *
+ * **Les cinq sont MESURÉS et non choisis** : ce sont exactement les verbes que les sept
+ * Replacements de mort du corpus écrivent après leur « *instead* ». Tout autre verbe est refusé
+ * **par son nom** au lecteur ({@see \App\Plugin\Riftbound\Service\GameSetup\DeathReplacementShape}),
+ * donc un huitième ne peut pas entrer en silence.
+ *
+ * **Deux d'entre eux n'ont pas d'`ExecutableEffect` du tout** — `recall` (454-458) et `spend_buff`
+ * (702.2.b) — et c'est le fait à retenir avant d'en déduire quoi que ce soit sur le reste du
+ * moteur : le corpus les écrit comme des instructions d'effet, `handlerFor()` n'en connaît aucun,
+ * donc ils sont refusés partout ailleurs. Les écrire ici ne les ouvre **pas** à une résolution
+ * ordinaire ; ça leur donne un exécuteur là où la 370 les met.
+ */
+enum ReplacementVerb: string
+{
+    /** **428** — « *kill this instead* » (`Zhonya's Hourglass`). */
+    case Kill = 'kill';
+
+    /**
+     * **454-458** — l'objet repart à la Base de son contrôleur, et ce **n'est pas un Move** (456).
+     *
+     * Le verbe le plus fréquent de cette famille : les sept Replacements de mort du corpus le
+     * portent tous.
+     */
+    case Recall = 'recall';
+
+    /** **418** — « *heal it* » : les dégâts marqués tombent (143.3). */
+    case Heal = 'heal';
+
+    /** **414** — « *exhaust it* ». */
+    case Exhaust = 'exhaust';
+
+    /** **702.2.b** — « *spend its buff* » (`The Boss`). */
+    case SpendBuff = 'spend_buff';
+
+    /** La règle qui décrit ce geste — celle du FAIT, jamais celle du Replacement qui l'ordonne. */
+    public function rule(): string
+    {
+        return match ($this) {
+            self::Kill => '428',
+            self::Recall => '454',
+            self::Heal => '418',
+            self::Exhaust => '414',
+            self::SpendBuff => '702.2.b',
+        };
+    }
+}

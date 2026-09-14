@@ -36,6 +36,13 @@ final readonly class CleanupReport
      *                                    effacés (418.1). Special Cleanup de fin de tour seulement
      * @param list<string> $recalled      323.7 — les `instanceId` rappelés ou retirés
      * @param list<int>    $poolsEmptied  3e/317.2.d — les sièges dont le Rune Pool a été vidé
+     * @param list<string> $replaced      370.1.c — les `instanceId` dont la mort a été REMPLACÉE,
+     *                                    donc qui ne sont ni annoncés ni tués. Une liste à part et
+     *                                    non une absence : « cette unité avait des Lethal Damage et
+     *                                    n'est pas morte » est un fait que seul ce champ dit, et la
+     *                                    322 doit le compter comme un changement — le Replacement a
+     *                                    bougé le plateau (un Recall, un Heal) sans qu'aucune des
+     *                                    autres listes le porte
      * @param list<string> $contested     323.11 — les `cardId` des Battlefields dont le statut
      *                                    Contested a bougé, retiré (323.11) comme rappliqué
      *                                    (323.11.a). Les deux sens dans une seule liste, parce que
@@ -52,6 +59,7 @@ final readonly class CleanupReport
         public array $recalled = [],
         public array $poolsEmptied = [],
         public array $contested = [],
+        public array $replaced = [],
     ) {
     }
 
@@ -70,7 +78,8 @@ final readonly class CleanupReport
             || $this->deathTriggers !== []
             || $this->healed !== []
             || $this->recalled !== []
-            || $this->contested !== [];
+            || $this->contested !== []
+            || $this->replaced !== [];
     }
 
     /**
@@ -98,6 +107,7 @@ final readonly class CleanupReport
             'recalled' => $this->recalled ?: null,
             'poolsEmptied' => $this->poolsEmptied ?: null,
             'contested' => $this->contested ?: null,
+            'replaced' => $this->replaced ?: null,
         ], static fn (mixed $value): bool => $value !== null);
     }
 }

@@ -7,6 +7,7 @@ namespace App\Plugin\Riftbound\Game\Layers;
 use App\Plugin\Riftbound\Game\CardInstance;
 use App\Plugin\Riftbound\Game\Play\CardCost;
 use App\Plugin\Riftbound\Game\Play\CostModifier;
+use App\Plugin\Riftbound\Game\Replacement\DeathReplacement;
 
 /**
  * Les caractéristiques imprimées **déclarées par l'appelant**, par `cardId` — l'implémentation des
@@ -184,6 +185,16 @@ final readonly class DeclaredCharacteristics implements PrintedCharacteristics
          * @var array<string, list<PassiveGrant>>
          */
         private array $grantsByCardId = [],
+        /**
+         * 370 — ce que la passive de cette carte met à la place d'une MORT, par `cardId`. La
+         * **QUINZIÈME** map, et la troisième qu'aucun scénario JSON ne remplisse : un plateau
+         * pré-monté ne remplace donc aucune mort et le point d'interception laisse la 428 faire son
+         * geste — le côté sûr, et le défaut de la règle. Elle existe pour qu'un TEST puisse monter
+         * un Replacement sans passer par le corpus.
+         *
+         * @var array<string, list<DeathReplacement>>
+         */
+        private array $deathReplacementsByCardId = [],
     ) {
     }
 
@@ -274,6 +285,15 @@ final readonly class DeclaredCharacteristics implements PrintedCharacteristics
     public function permissionGrants(string $cardId): array
     {
         return $this->grantsByCardId[$cardId] ?? [];
+    }
+
+    /**
+     * 370 — les Replacements de mort déclarés, `[]` pour une carte que le scénario n'a pas nommée
+     * (`PrintedCharacteristics` `#ce-quelle-remplace`).
+     */
+    public function deathReplacements(string $cardId): array
+    {
+        return $this->deathReplacementsByCardId[$cardId] ?? [];
     }
 
     /**

@@ -1891,6 +1891,18 @@ final readonly class RiftboundEffectCompiler
                 }
             }
 
+            // 370 — le Replacement de MORT, routé AVANT la passive qui interdit et pour le même
+            // motif : `ContinuousGrantShape::assertIsModifier()` le refuserait sous
+            // `static:would_instead`, un mot qui recouvre sept cartes, trois événements et deux
+            // chantiers distincts. Ce qui est rendu ici est jeté, comme partout dans cette méthode
+            // — {@see \App\Plugin\Riftbound\Game\Replacement\DeathReplacements} relit
+            // l'artefact à chaque mort (363).
+            if (DeathReplacementShape::isDeathReplacement($ability)) {
+                DeathReplacementShape::replacementsIn($ability);
+
+                return null;
+            }
+
             // 054.1 / 363 — la passive qui INTERDIT, routée avant la passive amie parce qu'elle
             // n'accorde rien : `ContinuousGrantShape::grantOf()` la refuserait sous
             // `static:operation:restrict_permission`, un mot qui recouvrait 19 cartes et treize

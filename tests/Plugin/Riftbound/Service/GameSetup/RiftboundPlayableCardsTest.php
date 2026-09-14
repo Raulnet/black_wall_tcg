@@ -727,6 +727,11 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         // 430.1 nomme et l'état d'entrée voyage sur le pas, donc ces cinq-là compilent. Aucune ne
         // CIBLE, donc elles entrent dans les DEUX listes et l'écart reste à 18.
         'ogn-065-298', 'ogn-075-298',
+        // **370.1.c (task-120)** — `Zhonya's Hourglass` : sa passive est un Replacement de MORT,
+        // lue par {@see \App\Plugin\Riftbound\Service\GameSetup\DeathReplacementShape} au lieu
+        // d'être refusée en bloc sous `static:would_instead`. Elle ne CIBLE pas — un Replacement
+        // n'a pas d'étape 2 — donc elle entre dans les DEUX listes et l'écart reste à 18.
+        'ogn-077-298',
         'ogn-083-298', 'ogn-084-298',
         'ogn-086-298', 'ogn-087-298', 'ogn-088-298',
         // **477.3.b (task-92)** — le SNAPSHOTTING d'une limitation (« *-X [M] this turn, to a
@@ -965,6 +970,11 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         // 430.1 nomme et l'état d'entrée voyage sur le pas, donc ces cinq-là compilent. Aucune ne
         // CIBLE, donc elles entrent dans les DEUX listes et l'écart reste à 18.
         'ogn-065-298', 'ogn-075-298',
+        // **370.1.c (task-120)** — `Zhonya's Hourglass` : sa passive est un Replacement de MORT,
+        // lue par {@see \App\Plugin\Riftbound\Service\GameSetup\DeathReplacementShape} au lieu
+        // d'être refusée en bloc sous `static:would_instead`. Elle ne CIBLE pas — un Replacement
+        // n'a pas d'étape 2 — donc elle entre dans les DEUX listes et l'écart reste à 18.
+        'ogn-077-298',
         'ogn-083-298', 'ogn-084-298', 'ogn-085-298', 'ogn-086-298', 'ogn-087-298',
         'ogn-088-298',
         // **477.3.b (task-92)** — le SNAPSHOTTING d'une limitation (« *-X [M] this turn, to a

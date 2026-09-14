@@ -7,6 +7,10 @@ namespace App\Plugin\Riftbound\Game\Action;
 use App\Plugin\Riftbound\Game\Boardgame;
 use App\Plugin\Riftbound\Game\CardInstance;
 use App\Plugin\Riftbound\Game\Chain\ChainItemKind;
+use App\Plugin\Riftbound\Game\Replacement\DeathReplacements;
+use App\Plugin\Riftbound\Game\Replacement\ReplacementInstruction;
+use App\Plugin\Riftbound\Game\Replacement\ReplacementObject;
+use App\Plugin\Riftbound\Game\Replacement\ReplacementVerb;
 use App\Plugin\Riftbound\Game\Trigger\EmittedEvent;
 use App\Plugin\Riftbound\Game\Trigger\EventFact;
 use App\Plugin\Riftbound\Game\Trigger\EventFacts;
@@ -69,7 +73,120 @@ final readonly class Kill
         // 186.1 (task-55) — le point de passage d'un changement de zone : il porte le `moveTo()`
         // que `toTrash()` écrivait, plus la cessation d'un token que la 186.1 impose.
         private ZoneTransfer $zones,
+        /**
+         * 370.1.c (task-120) — le registre RELU des Replacements de mort, consulté AVANT d'annoncer
+         * quoi que ce soit (`#linterception`). Aucun cycle : ce registre ne lit que l'artefact.
+         *
+         * **`null` est une DÉCLARATION et non un défaut**, la stance de
+         * {@see \App\Plugin\Riftbound\Game\Layers\DeclaredCharacteristics} : « ce plateau ne
+         * porte aucun Replacement que je sache lire », donc la mort a lieu — le défaut de la 428.
+         * C'est la réponse juste d'un plateau monté à la main, et la production câble le vrai
+         * lecteur par autowiring.
+         */
+        private ?DeathReplacements $replacements = null,
+        /**
+         * 454-458 — le Recall, verbe le plus fréquent de ce que la 370 met à la place d'une mort.
+         * `null` le construit sur le même point de passage de zone, parce qu'il n'a rien d'autre.
+         */
+        private ?Recall $recall = null,
     ) {
+    }
+
+    /**
+     * <a id="linterception"></a>
+     * **370.1.c — quelque chose remplace-t-il cette mort ? Si oui, l'appliquer et le DIRE.**
+     *
+     * ```
+     * 370.1.a.1. Modifying or replacing an event is the same as modifying or replacing that Game
+     *            Action.
+     * 370.1.c.   Replacement Effects are applied before any qualifying event has actually occurred.
+     * ```
+     *
+     * ## Un seul site, les DEUX causes — ⚖️ n°1 de la task-120 (option A, Raulnet 2026-09-14)
+     *
+     * La 428.1.a donne au Kill deux causes (`#deux-appelants`) et la 370 doit s'appliquer aux deux :
+     * une unité tuée par une Kill Instruction et une unité que ses Lethal Damage emportent au
+     * ménage (323.5) meurent du même événement. Ce point-ci est consulté par `byInstruction()` pour
+     * la première et par `Cleanup` pour la seconde, **avant** son inventaire de 323.4 — donc avant
+     * toute annonce.
+     *
+     * ## Ce qui ne part PAS quand un Replacement s'applique
+     *
+     * La 370.1.a.1 est la phrase qui décide : remplacer l'événement, c'est remplacer la Game Action.
+     * La mort **n'a pas lieu**, donc rien de ce qu'elle crie ne part — aucun `permanent_killed`
+     * pour l'objet visé (donc aucun Deathknell, 808.1.d), et aucun « *when a friendly unit dies* »
+     * ne voit quoi que ce soit. Ce qui crie, le cas échéant, est ce que le Replacement **fait** :
+     * `Zhonya's Hourglass` tue sa propre source, et c'est cette mort-là qui s'annonce.
+     *
+     * @return bool `true` quand la mort a été remplacée — l'appelant ne tue plus
+     */
+    public function isReplaced(Boardgame $game, CardInstance $dying): bool
+    {
+        $applicable = $this->replacements?->applicableFor($game, $dying);
+
+        if ($applicable === null) {
+            return false;
+        }
+
+        // 359.3.d — les pas dans l'ordre du texte. Rien ne les interrompt : un Replacement de mort
+        // ne pose aucune question (l'optionnel est refusé à la compilation, {@see
+        // \App\Plugin\Riftbound\Service\GameSetup\DeathReplacementShape} `#loptionnel-est-refuse`).
+        foreach ($applicable->replacement->steps as $step) {
+            $this->apply($game, $step, $applicable->source, $dying);
+        }
+
+        return true;
+    }
+
+    /**
+     * **370.1.b — un pas de ce qui arrive à la place**, sur l'un des deux objets que la phrase
+     * nomme ({@see ReplacementObject}).
+     *
+     * **Les cinq verbes sont exécutés ici et non par `EffectExecutor`**, et le motif est double :
+     * un Replacement n'a aucun Chain Item à faire résoudre (330.1), et deux de ces verbes —
+     * `recall` (454) et `spend_buff` (702.2.b) — n'ont **aucun** `ExecutableEffect`, donc le
+     * résolveur ne saurait pas les jouer ({@see ReplacementVerb} `#pourquoi-pas-executableeffect`).
+     * Y passer aurait par ailleurs refermé le cycle `Kill` → `EffectExecutor` → `Kill`.
+     */
+    private function apply(
+        Boardgame $game,
+        ReplacementInstruction $step,
+        CardInstance $source,
+        CardInstance $dying,
+    ): void {
+        $object = $step->on === ReplacementObject::Source ? $source : $dying;
+
+        match ($step->verb) {
+            // 428 — « *kill this instead* ». Il repasse par `byInstruction()`, donc par ce même
+            // point d'interception : la 370.2 ne porte que sur UN événement, et la mort de la
+            // source en est un autre. Rien ne boucle — la source quitte le Board en mourant, donc
+            // la 363 la retire de la lecture suivante.
+            ReplacementVerb::Kill => $this->byInstruction($game, $object),
+            ReplacementVerb::Recall => $this->recallTo($game, $object, $step->exhausted),
+            // 418 / 143.3 — « *heal it* » sans montant efface les dégâts marqués.
+            ReplacementVerb::Heal => $object->healDamage(),
+            ReplacementVerb::Exhaust => $object->setExhausted(true),
+            // 702.2.b — « *spend its buff* » : le compteur part, et le rendu est jeté (une unité
+            // sans compteur ne peut pas en dépenser, ce que la 359.3.e.6 fait ignorer).
+            ReplacementVerb::SpendBuff => $object->spendBuff(),
+        };
+    }
+
+    /**
+     * **454 / 414 — le Recall, et l'exhaustion qui l'accompagne dans cinq cartes sur sept.**
+     *
+     * L'ordre compte : la 454 déplace, la 414 marque — exhauster d'abord puis recaller donnerait le
+     * même plateau ici, et l'inverse le jour où un Recall remettrait une carte prête.
+     */
+    private function recallTo(Boardgame $game, CardInstance $card, bool $exhausted): void
+    {
+        if (!($this->recall ?? new Recall($this->zones))->toBase($game, $card)) {
+            return;
+        }
+
+        if ($exhausted) {
+            $card->setExhausted(true);
+        }
     }
 
     /**
@@ -156,6 +273,12 @@ final readonly class Kill
         // par dégâts LÉTAUX (323.5) passe par `announce()` sans item du tout, donc la clef est
         // ABSENTE et « *with a spell* » ne part pas — le sort a infligé des dégâts, il n'a pas tué
         // ({@see \App\Plugin\Riftbound\Game\Trigger\EventFacts} `#absente`).
+        // 370.1.c — AVANT l'annonce : un Replacement s'applique « *before any qualifying event has
+        // actually occurred* », et l'annonce EST ce que la 808.1.d.2 fait de l'événement.
+        if ($this->isReplaced($game, $card)) {
+            return false;
+        }
+
         $this->announce($game, $card, $game->topChainItem()?->kind);
 
         return $this->toTrash($game, $card);

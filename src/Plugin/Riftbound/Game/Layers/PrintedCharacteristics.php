@@ -280,6 +280,28 @@ interface PrintedCharacteristics
     public function permissionGrants(string $cardId): array;
 
     /**
+     * <a id="ce-quelle-remplace"></a>
+     * **370 — ce que la passive de cette carte met à la place de la MORT d'un objet, et de qui.**
+     *
+     * ```
+     * 370.1.c. Replacement Effects are applied before any qualifying event has actually occurred.
+     * ```
+     *
+     * La troisième lecture clefée sur le `cardId` après `permissionRestrictions()` et
+     * `permissionGrants()`, et pour la même raison qu'elles : ce qui est imprimé appartient à la
+     * **définition de carte** (119), pas à l'instance. Le camp et le lieu sont lus relativement à
+     * la source **au moment de la question**, par
+     * {@see \App\Plugin\Riftbound\Game\Replacement\DeathReplacements}.
+     *
+     * **`[]` pour une carte inconnue ou dont une passive ne se lit pas** — ne rien remplacer est le
+     * côté sûr : la mort a lieu, ce qui est le défaut de la 428, et une carte que le compilateur
+     * refuse n'atteint jamais le Board.
+     *
+     * @return list<\App\Plugin\Riftbound\Game\Replacement\DeathReplacement>
+     */
+    public function deathReplacements(string $cardId): array;
+
+    /**
      * <a id="la-huitieme"></a>
      * **824.1.b.1 — ce que le `[Level N]` de cette carte lui accorde, et sous quel SEUIL d'XP.**
      *

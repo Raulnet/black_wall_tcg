@@ -1,0 +1,71 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Plugin\Riftbound\Game\Replacement;
+
+/**
+ * **370 / 390.3 — ce que la passive d'une carte met à la place de la mort d'un objet, et de QUI**
+ * — l'équivalent de {@see \App\Plugin\Riftbound\Game\Layers\PassiveRestriction} pour une famille
+ * qui n'interdit rien et n'accorde rien.
+ *
+ * ```
+ * 363.     Passive Abilities are Abilities that apply as long as their source is on the board.
+ * 370.1.c. Replacement Effects are applied before any qualifying event has actually occurred.
+ * 370.2.   A Replacement Effect can only be applied once to an event.
+ * 740.1.a. A "friendly" object is an object controlled by the same player.
+ * ```
+ *
+ * <a id="rien-nest-stocke"></a>
+ * ## Rien n'est mémorisé d'un appel à l'autre
+ *
+ * Une passive s'applique « *as long as its source is on the board* », donc la question se repose à
+ * chaque mort et une source qui meurt cesse de remplacer sans qu'aucun chemin n'ait à retirer quoi
+ * que ce soit. C'est le régime de `PassiveRestriction` `#rien-nest-stocke` et de `CostModifier`
+ * `#derive-jamais-stocke`, et c'est ce qui fait qu'**aucun schéma ne monte** pour la tranche 1.
+ *
+ * **Et c'est aussi ce qui rend le « *The next time* » de `Zhonya's Hourglass` vrai sans qu'un
+ * quantificateur soit lu** : son unique Replacement se **tue lui-même** (« *kill this instead* »),
+ * donc la source quitte le Board dans le geste même qui l'applique et la 363 la retire de la
+ * lecture suivante. La grammaire n'enregistre aucun `first` sur un `would_instead` — le champ
+ * n'existe pas —, et il se trouve que la carte n'en a pas besoin. Une carte qui écrirait « *the
+ * next time* » **sans** retirer sa source appliquerait PLUS que son texte ; il n'y en a aucune au
+ * corpus, et ce docblock est l'endroit où on le rouvrira s'il y en a une.
+ *
+ * <a id="population"></a>
+ * ## La population est celle d'une passive, lue relativement à la SOURCE
+ *
+ * Les trois clauses sont celles de `PassiveRestriction`, au mot près et pour les mêmes raisons :
+ * `friendlyOnly` est la 740.1.a lue dans les deux sens (`null` = la carte ne nomme aucun camp),
+ * `excludesSource` porte le « *another* », `atSourceLocation` porte le « *here* » de la 359.3.f.1.
+ * Ce qui manque à cette liste est nommé par le lecteur plutôt que porté ici : une condition
+ * d'état, une borne de Might et une circonstance (« *during combat* ») refusent la carte **par
+ * leur nom**, parce qu'aucune n'a de population à décrire mais un prédicat à évaluer.
+ */
+final readonly class DeathReplacement
+{
+    /**
+     * @param list<ReplacementInstruction> $steps  370.1.b — ce qui arrive à la place, dans l'ordre
+     *                                             du texte (359.3.d)
+     * @param bool                         $unitsOnly    141.1 — « *a **unit** would die* » : le seul
+     *                                                   type que le corpus écrive sur cette famille,
+     *                                                   lu à la couche 0 comme `PassiveRestriction`
+     *                                                   le lit. Sans lui, `Zhonya's Hourglass`
+     *                                                   remplacerait sa PROPRE mort et la 370
+     *                                                   boucherait sur elle-même
+     * @param bool|null                    $friendlyOnly 740.1.a — `null` quand la carte ne nomme
+     *                                                   aucun camp
+     * @param list<\App\Plugin\Riftbound\Game\Play\TargetState> $states les états BINAIRES que
+     *        l'objet doit porter (`The Boss`, « *a **buffed** unit you control* ») — le même
+     *        vocabulaire fermé qu'une cible lit depuis la task-76, jamais un second
+     */
+    public function __construct(
+        public array $steps,
+        public ?bool $friendlyOnly = null,
+        public bool $unitsOnly = true,
+        public bool $excludesSource = false,
+        public bool $atSourceLocation = false,
+        public array $states = [],
+    ) {
+    }
+}

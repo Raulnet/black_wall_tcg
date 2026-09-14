@@ -208,7 +208,7 @@ final class Cleanup
     {
         $special = $invokedBy instanceof SpecialCleanup ? $invokedBy : null;
         $concluded = false;
-        $killed = $deaths = $healed = $recalled = $pools = $contested = [];
+        $killed = $deaths = $healed = $recalled = $pools = $contested = $replaced = [];
 
         for ($iteration = 1; ; $iteration++) {
             if ($iteration > self::MAX_ITERATIONS) {
@@ -229,6 +229,7 @@ final class Cleanup
             $recalled = [...$recalled, ...$pass->recalled];
             $pools = [...$pools, ...$pass->poolsEmptied];
             $contested = [...$contested, ...$pass->contested];
+            $replaced = [...$replaced, ...$pass->replaced];
 
             // 196 — « When a player wins the game, the game ends. » Rien ne se constate après.
             if ($pass->concluded || !$pass->changedAnything()) {
@@ -242,6 +243,7 @@ final class Cleanup
                     $recalled,
                     $pools,
                     $contested,
+                    $replaced,
                 );
             }
         }
@@ -268,6 +270,10 @@ final class Cleanup
         $this->assignCombatDesignations($game);               // 323.2
 
         $lethal = $this->outstandingBoardState($game);        // 323.3
+        // 370.1.c — AVANT la 323.4 : un Replacement s'applique « *before any qualifying event has
+        // actually occurred* », et l'annonce de 3a EST ce que la 808.1.d.2 fait de l'événement.
+        $replaced = $this->replaceDeaths($game, $lethal);     // 370.1.c
+        $lethal = $this->without($lethal, $replaced);
         $deaths = $this->deathTriggers($game, $lethal);       // 323.4 — 3a
         $killed = $this->killLethallyDamaged($game, $lethal); // 323.5 — 3b
         $this->dropEffectsOnAbsentObjects($game);             // 323.3 (fin) — 124.1
@@ -307,6 +313,7 @@ final class Cleanup
             recalled: $recalled,
             poolsEmptied: $pools,
             contested: $contested,
+            replaced: $replaced,
         );
     }
 
@@ -493,6 +500,67 @@ final class Cleanup
         }
 
         return $lethal;
+    }
+
+    /**
+     * **370.1.c — les morts que quelque chose REMPLACE**, retirées de l'inventaire avant que
+     * 3a ne les annonce et que 3b ne les exécute.
+     *
+     * ```
+     * 370.1.a.1. Modifying or replacing an event is the same as modifying or replacing that Game
+     *            Action.
+     * 370.1.c.   Replacement Effects are applied before any qualifying event has actually occurred.
+     * ```
+     *
+     * **Le Cleanup ne décide de rien ici non plus** (`#un-cleanup-ne-decide-rien`) : il pose la
+     * question au point d'interception unique ({@see Kill} `#linterception`), qui la partage avec
+     * la Kill Instruction de la 428.1.a.1 — une unité tuée par un texte et une unité que ses Lethal
+     * Damage emportent meurent du même événement, donc le même Replacement doit les atteindre.
+     *
+     * <a id="le-point-fixe-termine"></a>
+     * **Le point fixe termine, et ce n'est pas une garde mais une conséquence de la 363.** Un
+     * Replacement appliqué laisse le plateau changé (`$replaced` le dit à la 322), donc un tour de
+     * boucle de plus a lieu ; à ce tour-là, ou bien l'unité n'a plus de Lethal Damage (un « *heal
+     * it* », ou le 3c d'un Combat Cleanup), ou bien la source du Replacement a quitté le Board
+     * (`Zhonya's Hourglass` se tue elle-même) et la mort a enfin lieu. Un Replacement qui ne ferait
+     * ni l'un ni l'autre bouclerait jusqu'à `MAX_ITERATIONS`, qui LÈVE — et le corpus n'en porte
+     * aucun, ce que la task-120 a mesuré carte par carte.
+     *
+     * @param list<CardInstance> $lethal
+     *
+     * @return list<string>
+     */
+    private function replaceDeaths(Boardgame $game, array $lethal): array
+    {
+        $replaced = [];
+
+        foreach ($lethal as $card) {
+            if ($this->kill->isReplaced($game, $card)) {
+                $replaced[] = $card->instanceId;
+            }
+        }
+
+        return $replaced;
+    }
+
+    /**
+     * L'inventaire de la 323.3 moins ce que la 370 vient de retirer.
+     *
+     * @param list<CardInstance> $lethal
+     * @param list<string>       $replaced
+     *
+     * @return list<CardInstance>
+     */
+    private function without(array $lethal, array $replaced): array
+    {
+        if ($replaced === []) {
+            return $lethal;
+        }
+
+        return array_values(array_filter(
+            $lethal,
+            static fn (CardInstance $card): bool => !in_array($card->instanceId, $replaced, true),
+        ));
     }
 
     /**

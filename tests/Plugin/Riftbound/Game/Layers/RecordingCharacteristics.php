@@ -121,6 +121,16 @@ final class RecordingCharacteristics implements PrintedCharacteristics
     }
 
     /**
+     * 370 — les Replacements de mort, DÉLÉGUÉS et non comptés, pour la raison qui vaut pour les
+     * deux familles de permissions : ils ne pèsent sur aucune couche de la 477 et ne relancent donc
+     * aucun passage du point fixe de la 476.
+     */
+    public function deathReplacements(string $cardId): array
+    {
+        return $this->inner->deathReplacements($cardId);
+    }
+
+    /**
      * 824.1.b.1 — les accords de niveau, DÉLÉGUÉS et non comptés, pour la raison qui vaut pour les
      * deux autres familles d'accords continus : ce que cet espion mesure est le nombre de passages
      * du point fixe de la 476, et un accord continu n'en relance aucun.
