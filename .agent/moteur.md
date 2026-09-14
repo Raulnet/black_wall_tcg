@@ -967,6 +967,40 @@ restriction, un accord n'ajoutant qu'à une liste que la restriction filtre en s
 une **restriction** que la grammaire a rangée en accord. Somme close des 12 et remesures :
 [task-93](../docs/tasks/task-93-les-passives-qui-accordent-un-droit.md#mesures).
 
+<a id="le-tag-dune-population"></a>
+**ET UNE POPULATION DE PASSIVE SE BORNE PAR UN TAG** (150.2, task-113) : « *Your **Mechs** have
+[Shield]* » vise un sous-ensemble par ÉTIQUETTE, ce que le ⚖️ n°1 de la task-43 n'avait jamais
+couvert. **La liste des SOURCES du `LayersResolver` ne gagne rien** — c'est un **prédicat de plus**
+sur la sixième (`FriendlyGrant` `#le-quatrieme-predicat`), à côté du type, de l'exclusion et du
+« *here* » —, et rien n'est stocké : un tag est une caractéristique **imprimée**
+(`PrintedCharacteristics::tagsOf()`), relue à chaque calcul comme le reste d'une passive (363).
+
+**La valeur voyage en `originId` du corpus** (`mech`, `sand_soldier`) et jamais en étiquette
+imprimée : {@see \App\Plugin\Riftbound\Service\GameSetup\TagVocabulary} traduit une fois, à la
+compilation, et un tag hors du dictionnaire fermé **lève** — le slugifier quand même donnerait une
+population **vide**, sans erreur et sans trace. `TargetTag` (le ciblage) garde son vocabulaire d'un
+mot : le ciblage lit un tag pour DÉSIGNER (821.1.c), la passive pour PEUPLER.
+
+**`equipment` est le seul tag dont la population DONNE au lieu de recevoir** (⚖️ n°2, option A,
+Raulnet 2026-09-14) : « *Your Equipment each give [Assault]* » accorde à l'unité que le gear ÉQUIPE
+(719, 137.3 — le rappel imprimé dit « *while **equipped unit** is an attacker* »), un Equipment non
+attaché ne donne rien (137.3.a), et « *each* » est un **compte** — deux gears donnent deux fois
+(807.2). Le contrôleur de l'ATTACHÉ est relu (718.5.f) : un gear adverse ne donne pas. Ce qui décide
+est le TAG et non une forme de phrase, la grammaire rendant « *have* » et « *each give* » byte pour
+byte identiques.
+
+**Le point fixe de la 476 ne se relance pas** : ni un tag ni une attache n'est une Might, ce qu'un
+espion tient plutôt qu'une valeur.
+
+**Ce qui reste refusé porte son nom, et le nom a CHANGÉ DE MOTIF** : un mot-clef accordé par une
+passive amie n'est lu que par trois familles — `MightKeyword` (477.2), `AssignmentKeyword` (815.3)
+et `AdditionalCostKeyword` (809.2) —, toutes les autres passant par `KeywordsResolver::has()`, qui
+ne relit **pas** `friendlyGrants()` (`#pas-la-passive-amie`). `static:grant_keyword:{id}:
+no_continuous_reader` refuse donc `[Vision]`, `[Ganking]` et `[Weaponmaster]` accordés, et ce qui le
+retirerait est la boucle manquante de `KeywordsResolver`. Somme close des douze, la SORTANTE que ce
+refus retrouve (`Gemcraft Seer`, exécutable depuis la task-61 en promettant un mot inerte) et
+remesures CPU : [task-113](../docs/tasks/task-113-le-tag-dune-population-de-passive.md#mesures).
+
 <a id="la-seule-unite-gear"></a>
 **UNE carte du corpus est `unit` ET `gear`** — `Patched Porobot` (ven-058-166), mesurée avant
 d'écrire une ligne : 1 sur 1 180. Les deux règles qui la concernent disent « *Non-Unit Gear* »
