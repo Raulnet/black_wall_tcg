@@ -711,6 +711,11 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         'ogn-001-298', 'ogn-003-298', 'ogn-006-298', 'ogn-010-298', 'ogn-013-298', 'ogn-016-298', 'ogn-017-298',
         'ogn-039-298',
         'ogn-039a-298', 'ogn-049-298', 'ogn-051-298', 'ogn-052-298', 'ogn-054-298',
+        // **355.12 (task-117)** — `Adaptatron` : « *When I conquer, you may kill a gear. If you
+        // do, buff me.* » Le coût du « you may » DÉSIGNE, donc il est lu comme une cible du pas et
+        // non comme un paiement. Elle ne CIBLE pas depuis la main — le déclenchement est ce qui
+        // désigne —, donc elle entre dans les DEUX listes et l'écart reste à 18.
+        'ogn-056-298',
         // **430.2 (task-107)** — « *Channel N runes exhausted* » : la clause redit l'objet que la
         // 430.1 nomme et l'état d'entrée voyage sur le pas, donc ces cinq-là compilent. Aucune ne
         // CIBLE, donc elles entrent dans les DEUX listes et l'écart reste à 18.
@@ -936,6 +941,11 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         // n'entre que dans cette liste-ci.
         'ogn-053-298',
         'ogn-054-298',
+        // **355.12 (task-117)** — `Adaptatron` : « *When I conquer, you may kill a gear. If you
+        // do, buff me.* » Le coût du « you may » DÉSIGNE, donc il est lu comme une cible du pas et
+        // non comme un paiement. Elle ne CIBLE pas depuis la main — le déclenchement est ce qui
+        // désigne —, donc elle entre dans les DEUX listes et l'écart reste à 18.
+        'ogn-056-298',
         'ogn-057-298', 'ogn-058-298',
         // **430.2 (task-107)** — « *Channel N runes exhausted* » : la clause redit l'objet que la
         // 430.1 nomme et l'état d'entrée voyage sur le pas, donc ces cinq-là compilent. Aucune ne

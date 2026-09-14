@@ -2456,6 +2456,19 @@ final readonly class RiftboundEffectCompiler
         $cost = $node['cost'] ?? null;
 
         if ($optional) {
+            // <a id="le-cout-qui-designe-est-une-cible"></a>
+            // **355.12 — un coût qui DÉSIGNE n'est pas payé à la finalisation, il est CHOISI**
+            // (task-117, ⚖️ n°1). Le nœud entier redescend donc dans l'aplatissement, où il devient
+            // un {@see CostGatedInstruction} dont la cible vit au rang du pas ; ce qui reste à
+            // décider est le oui/non de la 383.3.a.3 ({@see self::costGatedStep()} `#designe`).
+            if ($this->designatesItsCost($cost)) {
+                // 355.15 — une cible par rang : « *kill 3 other friendly units* » en demanderait
+                // trois pour un seul pas, et c'est un chantier à part (⚖️ n°2, option A).
+                $this->assertOneDesignation($cost, 'cost_gated:optional');
+
+                return [null, null, $node];
+            }
+
             return [null, $this->optionalBaseCost($cost), $node['then'] ?? null];
         }
 
@@ -2509,13 +2522,19 @@ final readonly class RiftboundEffectCompiler
      * <a id="le-cout-qui-designe"></a>
      * ## Un coût qui DÉSIGNE reste refusé, et c'est le ⚖️ n°1 de la task-81 (option A)
      *
-     * « *you may **kill a gear*** » (`Adaptatron`, 6 cartes sur 7) demande un objet du Board
-     * (355.8) **avant** que la question « payes-tu ? » ait un sens : ce sont deux arrêts imbriqués,
-     * et `SuspensionStage` `#jamais-les-deux` en interdit deux à la fois. Le refus porte son nom —
-     * `cost_gated:optional:{genre}:other` — et le distingue de la famille sans moyen de paiement,
-     * exactement comme `activated_cost:{genre}:not_self` le fait un cran plus bas
-     * (`#cout-non-standard`). **Le prédicat est le MÊME** ({@see self::paysWithItself()}) : deux
-     * lectures de « la source paie avec elle-même » divergeraient sur la carte qui les départage.
+     * « *you may **kill a gear*** » demandait « un objet du Board (355.8) **avant** que la question
+     * « payes-tu ? » ait un sens », donc deux arrêts imbriqués que `SuspensionStage`
+     * `#jamais-les-deux` interdit. **La task-117 a retiré ce motif en relisant la 355.12** : l'objet
+     * est une CIBLE de l'item, désignée à l'étape 2 avec les autres, et seul le oui/non se déplace
+     * en résolution — il n'y a jamais eu deux arrêts, seulement une cible lue au mauvais moment.
+     * Un `kill` qui désigne redescend donc dans l'aplatissement
+     * (`#le-cout-qui-designe-est-une-cible`).
+     *
+     * **Les AUTRES genres gardent leur refus**, `cost_gated:optional:{genre}:other`, qui les
+     * distingue de la famille sans moyen de paiement exactement comme `activated_cost:{genre}:
+     * not_self` le fait un cran plus bas (`#cout-non-standard`). **Le prédicat est le MÊME**
+     * ({@see self::paysWithItself()}) : deux lectures de « la source paie avec elle-même »
+     * divergeraient sur la carte qui les départage.
      *
      * **Mesuré au corpus le 2026-09-06**, sur les cartes dont c'était le premier obstacle :
      * `exhaust` 8 (les 8 sur la source), `kill` 7 (**1** sur la source — `Overzealous Fan`, 6 qui
@@ -2658,8 +2677,10 @@ final readonly class RiftboundEffectCompiler
             );
         }
 
-        // ⚖️ n°1 de la task-81 — voir `#le-cout-qui-designe` : « *kill a gear* » demande un arrêt
-        // de ciblage AVANT celui du « you may », et rien ne pose deux arrêts à la fois.
+        // 357.2 — ce qui arrive ici désigne AILLEURS que la source, et aucune action ne sait payer
+        // avec un objet qu'il faudrait choisir au milieu de l'étape 4 ({@see ActivationCost}
+        // `#self`). Le `kill` a quitté ce chemin avec la task-117 (`#le-cout-qui-designe`) : la
+        // 355.12 en fait une cible, lue au rang du pas et jamais un paiement.
         if (!$this->paysWithItself($cost)) {
             throw new EffectNotCompilable(
                 EffectCompilationRefusal::UnsupportedNode,
@@ -2693,6 +2714,62 @@ final readonly class RiftboundEffectCompiler
             && ($target['determiner'] ?? null) === self::SELF_DETERMINER
             && ($target['filter'] ?? []) === []
             && ($target['zone'] ?? null) === null;
+    }
+
+    /**
+     * <a id="designer-plutot-que-payer"></a>
+     * **355.12 / 428 — ce coût fait-il accomplir une Game Action sur un objet DÉSIGNÉ ?**
+     *
+     * ```
+     * 355.12. If a spell specifies that a player may perform a Game Action on some number of Game
+     *         Objects, then all choices are considered targeted and chosen independently of the
+     *         decision to perform the Game Action.
+     * ```
+     *
+     * Le complément exact de {@see self::paysWithItself()} sur la même forme : l'un dit « la source
+     * paie avec elle-même » (357.2), l'autre « la carte nomme un autre objet », et les deux lisent
+     * le **même** champ — deux lectures divergeraient sur la carte qui les départage.
+     *
+     * **UNE famille seulement**, et c'est mesuré plutôt que choisi : `kill` (428) est le seul genre
+     * que le corpus écrive sous un « you may » de tête en désignant ailleurs, et c'est le seul dont
+     * {@see EffectExecutor} sache faire le geste sur une cible du Board. Toute autre famille garde
+     * son refus **par son nom** ({@see self::optionalNonStandardCost()} `#le-cout-qui-designe`).
+     *
+     * @throws EffectNotCompilable
+     */
+    private function designatesItsCost(mixed $cost): bool
+    {
+        return is_array($cost)
+            && ($cost['kind'] ?? null) === ExecutableEffect::Kill->value
+            && !$this->paysWithItself($cost);
+    }
+
+    /**
+     * <a id="une-cible-par-rang"></a>
+     * **355.15 — une cible par rang, donc UN objet désigné par porte de coût** (⚖️ n°2 de la
+     * task-117, option A).
+     *
+     * `Bottled Constellation` (ven-067-166) écrit « *you may kill 3 other friendly units and/or
+     * gear* » : trois désignations pour un seul pas, là où la table des choix figés porte une cible
+     * par rang. Les dérouler demanderait N rangs pour UNE question — ce qui casserait l'adressage
+     * des arrêts (`#executer-n-fois`) — ou une cible à **cardinalité**, que rien de ce moteur ne
+     * porte. C'est le chantier que la 820.3 ouvre déjà pour un coût additionnel (task-82), et il
+     * est refusé **par son nom** plutôt que tué sur un objet que la carte n'a pas nommé.
+     *
+     * @param array<string, mixed> $cost
+     *
+     * @throws EffectNotCompilable
+     */
+    private function assertOneDesignation(array $cost, string $prefix): void
+    {
+        $target = is_array($cost['target'] ?? null) ? $cost['target'] : [];
+
+        if (($target['quantity'] ?? null) !== null) {
+            throw new EffectNotCompilable(
+                EffectCompilationRefusal::UnsupportedNode,
+                $prefix . ':' . ExecutableEffect::Kill->value . ':several',
+            );
+        }
     }
 
     /**
@@ -4782,9 +4859,11 @@ final readonly class RiftboundEffectCompiler
             return;
         }
 
-        // 383.3.a.3 — un `cost_gated` atteint ICI est forcément NICHÉ : `triggeredBaseCost()` lit
-        // celui de la TÊTE avant tout aplatissement (`#cout-de-base`), donc celui-ci est un « you
-        // may pay X » que la carte pose plus loin, décidé **en résolution**.
+        // 383.3.a.3 — un `cost_gated` atteint ICI est NICHÉ, **ou bien c'est un coût de tête qui
+        // DÉSIGNE** : `triggeredBaseCost()` lit celui de la TÊTE avant tout aplatissement
+        // (`#cout-de-base`) et le renvoie ici quand son coût nomme un autre objet
+        // (`#le-cout-qui-designe-est-une-cible`), la 355.12 en faisant une cible et non un
+        // paiement. Dans les deux cas, ce qui reste se décide **en résolution**.
         if ($kind === 'cost_gated') {
             $this->costGatedInto($node, $steps, $bindings, $looksBack);
 
@@ -6173,6 +6252,10 @@ final readonly class RiftboundEffectCompiler
      * drapeau « l'hôte est-il un sort ? » à porter : le seul cas que la 383.3.b vise ne passe
      * jamais par ce chemin.
      *
+     * **La seule tête qui redescende est OPTIONNELLE et DÉSIGNE** (task-117,
+     * `#le-cout-qui-designe-est-une-cible`), donc elle ne passe jamais par CETTE méthode : un coût
+     * de tête obligatoire reste lu là-haut, et c'est la 383.3.b.1 qui le veut.
+     *
      * @param array<string, mixed> $node
      * @param list<EffectStep>     $steps
      * @param array<string, int>   $bindings
@@ -6252,8 +6335,29 @@ final readonly class RiftboundEffectCompiler
             throw new EffectNotCompilable(EffectCompilationRefusal::UnsupportedNode, 'cost_gated:resolution:empty');
         }
 
+        $cost = $node['cost'] ?? null;
+
+        // <a id="designe"></a>
+        // **355.12 — le coût qui DÉSIGNE : une cible au rang de la porte**, et rien à payer au Rune
+        // Pool ({@see CostGatedInstruction} `#le-cout-qui-designe`). L'objet a été choisi à l'étape
+        // 2 avec les autres cibles de l'item (355.5, 355.8) ; ce que la résolution demande est le
+        // seul oui/non de la 383.3.a.3, et accepter tue (428) avant d'exécuter le `then`.
+        if ($this->designatesItsCost($cost)) {
+            $this->assertOneDesignation($cost, 'cost_gated:resolution');
+
+            return new EffectStep(
+                new CostGatedInstruction(null, $then, ExecutableEffect::Kill),
+                requirement: $this->requirement(
+                    $cost,
+                    'target',
+                    'cost_gated:resolution:' . ExecutableEffect::Kill->value,
+                    bindings: $bindings,
+                ),
+            );
+        }
+
         return new EffectStep(new CostGatedInstruction(
-            $this->optionalCostOf($node['cost'] ?? null, 'cost_gated:resolution'),
+            $this->optionalCostOf($cost, 'cost_gated:resolution'),
             $then,
         ));
     }

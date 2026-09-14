@@ -38,6 +38,7 @@ use App\Plugin\Riftbound\Game\Cleanup\Cleanup;
 use App\Plugin\Riftbound\Game\Combat\Showdown;
 use App\Plugin\Riftbound\Game\Delayed\NoDelayedAbilities;
 use App\Plugin\Riftbound\Game\Effect\CompiledEffect;
+use App\Plugin\Riftbound\Game\Effect\CostGatedInstruction;
 use App\Plugin\Riftbound\Game\Effect\CreatedToken;
 use App\Plugin\Riftbound\Game\Effect\EffectExecutor;
 use App\Plugin\Riftbound\Game\Effect\EffectStep;
@@ -995,6 +996,112 @@ final class PlayCardTest extends TestCase
             ],
             'DEUX cartes recyclées et non trois : « le reste » en compte une de moins',
         );
+    }
+
+    /**
+     * <a id="tuer-puis-debloquer"></a>
+     * **355.12 / 383.3.a.3 / 428 — « *you may kill a gear. If you do, buff me* », de bout en bout**
+     * (task-117 T1, `Adaptatron` ogn-056-298).
+     *
+     * La cible a été choisie à l'étape 2 avec les autres (355.12) : elle vit dans la table figée que
+     * la résolution reçoit, au RANG de la porte. Ce qui reste est le seul oui/non de la 383.3.a.3,
+     * et **accepter tue puis exécute le `then`** — dans cet ordre, parce que « *If you do* » n'est
+     * vrai qu'une fois le coût payé.
+     */
+    public function test_accepting_a_designating_cost_kills_the_chosen_object_then_runs_the_then(): void
+    {
+        $game = $this->board(runes: 0, hand: 0);
+        $this->stockDeck($game, 3);
+        $game->setBattlefields([
+            new Battlefield(new CardInstance('bf:0', 'a-battlefield', 0, 0, ZoneId::Battlefield)),
+        ]);
+        $gear = new CardInstance('p1:gear:0', 'a-gear', 1, 1, ZoneId::Battlefield);
+        $game->battlefieldAt(0)->units->add($gear);
+        $game->pushChainItem(new ChainItem('p0:spell:0', 0, ChainItemKind::Ability, sourceAbilityIndex: 0));
+
+        $effect = new CompiledEffect([
+            new EffectStep(
+                new CostGatedInstruction(null, [new EffectStep(ExecutableEffect::Draw, 1)], ExecutableEffect::Kill),
+                requirement: new TargetRequirement(['gear']),
+            ),
+        ]);
+
+        $play = $this->playCard();
+
+        self::assertNull($play->resolveTopItem($game, $effect, [0 => 'p1:gear:0']), 'la résolution s’arrête');
+        self::assertSame(
+            SuspensionStage::ResolutionCost,
+            $game->suspendedResolution()?->stage,
+            'rule 383.3.a.3 : seul le oui/non reste à décider',
+        );
+
+        // 355.12 — aucun coût n'est servi : l'objet est une CIBLE, pas un paiement du Rune Pool.
+        $play->acceptResolutionCost($game, 0, $effect, [0 => 'p1:gear:0'], null);
+
+        self::assertSame(
+            ZoneId::Trash,
+            $game->findCard('p1:gear:0')?->zone(),
+            'rule 428.1.a.1 : le gear désigné est mort',
+        );
+        self::assertSame(1, $game->player(0)->hand->count(), 'rule 383.3.a.3 : le `then` a suivi');
+        self::assertTrue($game->suspendedResolution()?->isAnswered());
+    }
+
+    /**
+     * **359.3.e.6 — décliner ne tue rien et ne débloque rien**, et la carte finit quand même de
+     * résoudre : c'est ce qui sépare cet arrêt du coût de BASE, dont le refus retire la capacité
+     * (383.3.a.2).
+     */
+    public function test_declining_a_designating_cost_kills_nothing_and_skips_the_then(): void
+    {
+        $game = $this->board(runes: 0, hand: 0);
+        $this->stockDeck($game, 3);
+        $game->setBattlefields([
+            new Battlefield(new CardInstance('bf:0', 'a-battlefield', 0, 0, ZoneId::Battlefield)),
+        ]);
+        $game->battlefieldAt(0)->units->add(new CardInstance('p1:gear:0', 'a-gear', 1, 1, ZoneId::Battlefield));
+        $game->pushChainItem(new ChainItem('p0:spell:0', 0, ChainItemKind::Ability, sourceAbilityIndex: 0));
+
+        $effect = new CompiledEffect([
+            new EffectStep(
+                new CostGatedInstruction(null, [new EffectStep(ExecutableEffect::Draw, 1)], ExecutableEffect::Kill),
+                requirement: new TargetRequirement(['gear']),
+            ),
+        ]);
+
+        $play = $this->playCard();
+        $play->resolveTopItem($game, $effect, [0 => 'p1:gear:0']);
+        $play->declineResolutionCost($game, 0);
+        $play->resumeResolution($game, $effect, [0 => 'p1:gear:0']);
+
+        self::assertTrue($game->findCard('p1:gear:0')?->zone()->isOnBoard(), 'rien n’est mort');
+        self::assertSame(0, $game->player(0)->hand->count(), 'rule 359.3.e.6 : le pas est ignoré');
+        self::assertNull($game->suspendedResolution(), 'la résolution est finie');
+    }
+
+    /**
+     * **359.3.e.5 / 359.3.e.6 — une cible partie entre l'étape 2 et ce rang rend l'instruction
+     * IGNORÉE** : accepter ne tue rien et ne débloque rien, ce qui est exactement ce que décliner
+     * aurait fait. Le coût n'a pas pu être payé, donc « *If you do* » est faux.
+     */
+    public function test_accepting_a_designating_cost_whose_target_left_the_board_does_nothing(): void
+    {
+        $game = $this->board(runes: 0, hand: 0);
+        $this->stockDeck($game, 3);
+        $game->pushChainItem(new ChainItem('p0:spell:0', 0, ChainItemKind::Ability, sourceAbilityIndex: 0));
+
+        $effect = new CompiledEffect([
+            new EffectStep(
+                new CostGatedInstruction(null, [new EffectStep(ExecutableEffect::Draw, 1)], ExecutableEffect::Kill),
+                requirement: new TargetRequirement(['gear']),
+            ),
+        ]);
+
+        $play = $this->playCard();
+        $play->resolveTopItem($game, $effect, [0 => 'p1:gear:gone']);
+        $play->acceptResolutionCost($game, 0, $effect, [0 => 'p1:gear:gone'], null);
+
+        self::assertSame(0, $game->player(0)->hand->count(), 'rule 359.3.e.6 : rien n’a été débloqué');
     }
 
     /**

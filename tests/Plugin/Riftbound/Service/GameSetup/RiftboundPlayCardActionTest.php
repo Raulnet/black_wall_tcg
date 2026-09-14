@@ -75,6 +75,12 @@ final class RiftboundPlayCardActionTest extends KernelTestCase
     /** `Mountain Drake` — 10 Might, aucun texte : elle encaisse 8 sans mourir, donc on mesure le ciblage. */
     private const TARGET_UNIT = 'ogn-142-298';
 
+    /** 355.12 — `Adaptatron` : « *When I conquer, you may kill a gear. If you do, buff me.* » */
+    private const DESIGNATING_COST_TRIGGER = 'ogn-056-298';
+
+    /** Un gear du corpus, l'objet que ce coût désigne (`B.F. Sword`, sfd-161-221). */
+    private const TARGET_GEAR = 'sfd-161-221';
+
     /**
      * **Le pool ne couvre pas : l'item reste Pending, et les runes restent PRÊTES.**
      *
@@ -342,6 +348,106 @@ final class RiftboundPlayCardActionTest extends KernelTestCase
 
         self::assertTrue($board->chainIsEmpty(), '383.3.a.2 — la capacité a quitté la Chain');
         self::assertNull($board->suspendedResolution(), 'aucune question n’a été ouverte');
+    }
+
+    /**
+     * <a id="le-cout-qui-designe"></a>
+     * **355.12 — l'objet d'un « *you may kill a gear* » se DÉSIGNE comme les autres cibles**
+     * (task-117, `Adaptatron` ogn-056-298).
+     *
+     * La question posée à la finalisation est celle de la 355.5.b, au rang du pas — pas un second
+     * arrêt imbriqué dans le oui/non de la 383.3.a.3, qui ne se pose qu'ENSUITE.
+     *
+     * **DEUX gears et non un** : la 355.10.d.2 tranche une question à réponse unique sans la poser,
+     * et c'est ce que `test_a_designating_cost_with_a_single_object_is_not_asked()` mesure juste
+     * en dessous.
+     */
+    public function test_a_designating_cost_asks_for_its_object_at_finalization(): void
+    {
+        $this->skipWithoutArtifacts();
+        $board = $this->boardWithADesignatingCost(gears: 2);
+
+        $step = $this->action()->pendingAbility($board);
+
+        self::assertNotNull($step);
+        self::assertSame('chain:await_target', $step->actionId);
+        self::assertSame('355.5.b', $step->rule);
+        self::assertSame(SuspensionStage::Target, $board->suspendedResolution()?->stage);
+    }
+
+    /**
+     * **355.10.d.2 — un seul gear ne pose AUCUNE question** : la capacité finalise avec son objet
+     * déjà retenu, et ce qui reste à décider est le oui/non de la résolution.
+     */
+    public function test_a_designating_cost_with_a_single_object_is_not_asked(): void
+    {
+        $this->skipWithoutArtifacts();
+        $board = $this->boardWithADesignatingCost(gears: 1);
+
+        $step = $this->action()->pendingAbility($board);
+
+        self::assertNotNull($step);
+        self::assertSame('chain:finalize_ability', $step->actionId);
+        self::assertNull($board->suspendedResolution(), 'aucune question n’a été ouverte');
+    }
+
+    /**
+     * **383.3.a.2 — sans gear sur le plateau, la capacité est RETIRÉE**, par le chemin partagé de
+     * `#retiree` et pas par un second.
+     *
+     * **C'est un écart NOMMÉ au règlement, et il est dans le sens sûr** : un « *you may* » sans
+     * objet aurait pu être simplement décliné (383.3.a.3), donc le moteur offre MOINS que la carte
+     * — la stance que la task-83 a prise pour le « you may » nu, appliquée telle quelle.
+     */
+    public function test_a_designating_cost_with_no_object_removes_the_trigger(): void
+    {
+        $this->skipWithoutArtifacts();
+        $board = $this->boardWithADesignatingCost(gears: 0);
+
+        $step = $this->action()->pendingAbility($board);
+
+        self::assertNotNull($step);
+        self::assertSame('chain:no_legal_target', $step->actionId);
+        self::assertSame('355.8', $step->rule);
+        self::assertTrue($board->chainIsEmpty(), '383.3.a.2 — la capacité a quitté la Chain');
+    }
+
+    /**
+     * 355.12 — `Adaptatron` à un Battlefield, sa capacité déjà sur la Chain, avec ou sans gear à
+     * viser.
+     */
+    private function boardWithADesignatingCost(int $gears): Boardgame
+    {
+        $board = Boardgame::newDuel('m-designating-cost', 'Alice', 'Bo', rngSeed: 17);
+        $board->markMulliganed(0);
+        $board->markMulliganed(1);
+        $board->setPhase(Phase::Main);
+        $board->openMainPhase();
+
+        $here = new Battlefield(new CardInstance('bf:0', 'a-battlefield', 0, 0, ZoneId::Battlefield));
+        $here->units->add(new CardInstance('p0:adaptatron:0', self::DESIGNATING_COST_TRIGGER, 0, 0, ZoneId::Battlefield));
+        for ($i = 0; $i < $gears; $i++) {
+            $here->units->add(new CardInstance(
+                sprintf('p1:gear:%d', $i),
+                self::TARGET_GEAR,
+                1,
+                1,
+                ZoneId::Battlefield,
+            ));
+        }
+
+        $board->setBattlefields([$here, new Battlefield(
+            new CardInstance('bf:1', 'a-battlefield', 0, 0, ZoneId::Battlefield),
+        )]);
+
+        $board->pushChainItem(new ChainItem(
+            instanceId: 'p0:adaptatron:0',
+            controllerIndex: 0,
+            kind: ChainItemKind::Ability,
+            sourceAbilityIndex: 0,
+        ));
+
+        return $board;
     }
 
     /**

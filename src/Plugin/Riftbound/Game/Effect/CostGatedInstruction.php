@@ -65,14 +65,28 @@ use App\Plugin\Riftbound\Game\Play\ActivationCosts;
 final readonly class CostGatedInstruction implements CompiledInstruction
 {
     /**
-     * @param ActivationCosts  $cost ce que le contrôleur doit payer pour que le `then` s'exécute
-     * @param list<EffectStep> $then ce que le paiement débloque — jamais vide, un coût qui ne
-     *                               paierait rien étant refusé à la compilation
+     * @param ActivationCosts|null $cost ce que le contrôleur doit payer pour que le `then`
+     *                                   s'exécute, ou `null` quand le coût DÉSIGNE (`#le-cout-qui-designe`)
+     * @param list<EffectStep>     $then ce que le paiement débloque — jamais vide, un coût qui ne
+     *                                   paierait rien étant refusé à la compilation
+     * @param ExecutableEffect|null $designates 355.12 / 428 — la Game Action que ce coût fait
+     *                                          accomplir sur un objet DÉSIGNÉ, ou `null` quand la
+     *                                          source paie avec elle-même ou avec des ressources
      */
     public function __construct(
-        public ActivationCosts $cost,
+        public ?ActivationCosts $cost,
         public array $then,
+        public ?ExecutableEffect $designates = null,
     ) {
+        // Les deux colonnes sont EXCLUSIVES, et c'est la 355.12 qui les sépare : un coût qui
+        // désigne a déjà été choisi à l'étape 2, donc il ne reste rien à payer au Rune Pool ; un
+        // coût de ressources ne désigne rien. Un pas qui porterait les deux ne dirait pas laquelle
+        // referme la question.
+        if (($cost === null) === ($designates === null)) {
+            throw new \LogicException(
+                'Rule 383.3.a.3: a cost gate is paid either with resources or by designating, never both nor neither.',
+            );
+        }
     }
 
     public function rule(): string
@@ -91,12 +105,27 @@ final readonly class CostGatedInstruction implements CompiledInstruction
     }
 
     /**
-     * `false` — un `cost_gated` n'est pas une instruction de la 355.8, il **entoure** des
-     * instructions. Voir `#ce-que-le-then-ne-peut-pas` pour ce qui rend cette réponse vraie.
+     * <a id="le-cout-qui-designe"></a>
+     * **355.12 — un coût qui DÉSIGNE cible au rang de cette porte** (task-117).
+     *
+     * ```
+     * 355.12. If a spell specifies that a player may perform a Game Action on some number of Game
+     *         Objects, then all choices are considered targeted and chosen independently of the
+     *         decision to perform the Game Action.
+     * ```
+     *
+     * « *You may kill a gear. If you do, buff me* » ne pose donc PAS deux arrêts imbriqués : le
+     * gear est une cible de l'item, désignée à l'étape 2 avec les autres (355.5, 355.8), et ce qui
+     * reste en résolution est le seul oui/non de la 383.3.a.3. C'est mot pour mot la lecture que
+     * la task-83 a faite du « *you may* » NU, appliquée à la forme qui débloque un `then`.
+     *
+     * **Sans coût qui désigne, la réponse reste `false`** : un `cost_gated` n'est pas une
+     * instruction de la 355.8, il **entoure** des instructions. Voir `#ce-que-le-then-ne-peut-pas`
+     * pour ce qui rend cette réponse vraie de ses pas nichés.
      */
     public function needsTarget(): bool
     {
-        return false;
+        return $this->designates !== null;
     }
 
     /** `false` — voir `#ce-que-le-then-ne-peut-pas` : aucun pas niché ne suspend. */

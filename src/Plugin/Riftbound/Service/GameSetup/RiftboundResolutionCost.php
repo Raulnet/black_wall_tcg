@@ -16,9 +16,13 @@ use App\Plugin\Riftbound\Game\Play\SuspendedResolution;
  * rien désigner.
  *
  * <a id="une-question-deux-formes"></a>
- * **DEUX formes, une seule question** : le « you may » **nu** (« *you may kill a gear* », task-83)
- * et celui qui demande un **coût** (« *you may pay X. If you do, Y* », task-81). La 383.3.a.3 ne les
- * distingue pas — elle dit « *it is decided on resolution* » —, la 359.3.e.6 les referme pareil, et
+ * **TROIS formes, une seule question** : le « you may » **nu** (« *you may kill a gear* », task-83),
+ * celui qui demande un **coût** (« *you may pay X. If you do, Y* », task-81) et celui dont le coût
+ * **DÉSIGNE** (« *you may kill a gear. If you do, buff me* », task-117) — ce dernier ne sert
+ * **aucun** `cost`, l'objet ayant été choisi à l'étape 2 (355.12) et le Rune Pool n'ayant rien à
+ * couvrir ; ce que son `accept` fait de plus est de tuer avant d'exécuter le `then`
+ * ({@see \App\Plugin\Riftbound\Game\Effect\CostGatedInstruction} `#le-cout-qui-designe`). La
+ * 383.3.a.3 ne les distingue pas — elle dit « *it is decided on resolution* » —, la 359.3.e.6 les referme pareil, et
  * les deux verbes servis sont les mêmes. Ce qui les sépare est **une clef** : `cost` est absente
  * quand il n'y a rien à payer (`#deux-formes`). ⚖️ n°1 de la task-83, décision Raulnet du
  * 2026-09-06 : **aucun dixième `AwaitingKind`**.
@@ -106,13 +110,17 @@ final readonly class RiftboundResolutionCost
      * copie de ses branches finirait par diverger de celle que la résolution applique.
      *
      * <a id="deux-formes"></a>
-     * **`cost` vaut `null` pour un « you may » NU** (383.3.a.3, task-83), et ce n'est pas un coût à
+     * **`cost` vaut `null` pour un « you may » NU** (383.3.a.3, task-83) **et pour un coût qui
+     * DÉSIGNE** (355.12, task-117), et ce n'est pas un coût à
      * zéro : la question est la même — faire, ou sauter le pas (359.3.e.6) — et ce qui change est
      * qu'il n'y a **rien à payer**. Un `{energy: 0, power: []}` se lirait « *on a regardé et il ne
      * reste rien à payer* », le fait fabriqué que le ⚖️ n°1 de la task-52 refusait et que l'absence
      * évite (`.agent/routing.md`, « *une ABSENCE et un VIDE ne disent pas la même chose* »).
      * **`accept` est alors TOUJOURS offert** : la payabilité ne borne plus rien quand aucune colonne
-     * de la 356.7 n'est demandée.
+     * de la 356.7 n'est demandée — et un coût qui désigne ne peut pas échouer non plus, la 428.1.a.1
+     * laissant toujours mourir un objet du Board. Une cible partie entre l'étape 2 et ce rang rend
+     * l'instruction **ignorée** (359.3.e.6) plutôt qu'irrecevable : accepter ne fait alors rien, ce
+     * qui est ce que décliner aurait fait.
      *
      * @return array{suspended: SuspendedResolution, cost: ActivationCosts|null, actions: list<array{id: string, type: string, rule: string, stepIndex: int}>}|null
      */

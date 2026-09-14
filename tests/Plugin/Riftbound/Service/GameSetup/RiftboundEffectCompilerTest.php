@@ -4153,6 +4153,145 @@ final class RiftboundEffectCompilerTest extends TestCase
     }
 
     /**
+     * **355.12 — un coût qui DÉSIGNE est une CIBLE du pas, et plus un coût de base** (task-117,
+     * ⚖️ n°1).
+     *
+     * ```
+     * 355.12. If a spell specifies that a player may perform a Game Action on some number of Game
+     *         Objects, then all choices are considered targeted and chosen independently of the
+     *         decision to perform the Game Action.
+     * ```
+     *
+     * `Adaptatron` (ogn-056-298, « *When I conquer, you may kill a gear. If you do, buff me* ») :
+     * le gear est désigné à l'étape 2 avec les autres cibles de l'item, donc la capacité n'a
+     * **aucun** coût de base — ce qui reste est un pas qui pose son oui/non en résolution.
+     */
+    public function test_an_optional_cost_that_designates_becomes_a_target_of_its_step(): void
+    {
+        $this->artifact('adaptatron', [$this->triggeredOn(
+            'conquered',
+            TriggerSubject::self(),
+            $this->costGated(
+                ['kind' => 'kill', 'target' => [
+                    'bindingId' => null,
+                    'determiner' => 'a',
+                    'quantity' => null,
+                    'filter' => ['cardTypeIds' => ['gear']],
+                    'zone' => null,
+                    'reference' => null,
+                ]],
+                // 827.1.b.1 — « *buff me* » : la source, qui n'est pas une cible du pas.
+                [
+                    'kind' => 'action',
+                    'effectId' => 'buff',
+                    'amount' => null,
+                    'target' => [
+                        'bindingId' => null,
+                        'determiner' => 'self',
+                        'quantity' => null,
+                        'filter' => [],
+                        'zone' => null,
+                        'reference' => ['role' => 'self'],
+                    ],
+                ],
+                optional: true,
+            ),
+        )]);
+
+        $ability = $this->compiler()->compileAbility('adaptatron', 0);
+
+        self::assertTrue($ability->isExecutable);
+        // 383.3.a — plus rien n'est payé à la finalisation : la 355.12 a déplacé la question.
+        self::assertNull($ability->optionalBaseCost);
+        self::assertNull($ability->baseCost);
+
+        $effect = $ability->effect;
+        self::assertNotNull($effect);
+        self::assertCount(1, $effect->steps);
+
+        $step = $effect->steps[0];
+        $gate = $step->effect;
+        self::assertInstanceOf(CostGatedInstruction::class, $gate);
+        // 355.12 — rien à payer au Rune Pool ; l'objet a été choisi.
+        self::assertNull($gate->cost);
+        self::assertSame(ExecutableEffect::Kill, $gate->designates);
+        self::assertCount(1, $gate->then);
+
+        // 355.15 — la cible vit au RANG du pas, comme toutes les autres.
+        self::assertNotNull($step->requirement);
+        self::assertSame(['gear'], $step->requirement->cardTypeIds);
+        self::assertSame([0 => $step->requirement], $effect->targetRequirements());
+    }
+
+    /**
+     * **359.3.f.1 — « *a unit you control here* » se lit comme partout ailleurs** :
+     * `Dusk Rose Lab` (unl-209-219) désigne à la Location de sa source, et c'est le même champ que
+     * n'importe quelle cible d'effet.
+     */
+    public function test_a_designating_cost_reads_here_and_the_controller(): void
+    {
+        $this->artifact('dusk-rose', [$this->triggeredOn(
+            'beginning_phase_started',
+            TriggerSubject::any(),
+            $this->costGated(
+                ['kind' => 'kill', 'target' => [
+                    'bindingId' => null,
+                    'determiner' => 'a',
+                    'quantity' => null,
+                    'filter' => [
+                        'cardTypeIds' => ['unit'],
+                        'controller' => 'friendly',
+                        'namedConditions' => ['is_at_my_battlefield'],
+                    ],
+                    'zone' => null,
+                    'reference' => null,
+                ]],
+                $this->action('draw', 1),
+                optional: true,
+            ),
+        )]);
+
+        $ability = $this->compiler()->compileAbility('dusk-rose', 0);
+        $step = $ability->effect?->steps[0] ?? null;
+
+        self::assertNotNull($step);
+        self::assertNotNull($step->requirement);
+        self::assertTrue($step->requirement->atSourceLocation);
+        self::assertSame(TargetController::Friendly, $step->requirement->controller);
+    }
+
+    /**
+     * **357.2 — un coût qui désigne AILLEURS qu'un `kill` garde son refus** : c'est `kill` seul que
+     * {@see \App\Plugin\Riftbound\Game\Effect\EffectExecutor} sache faire sur une cible du Board,
+     * et le prédicat de « la source paie avec elle-même » n'a pas bougé.
+     */
+    public function test_a_designating_spend_buff_is_still_refused_by_its_name(): void
+    {
+        $this->artifact('buffeur', [$this->triggeredOn(
+            'became_mighty',
+            TriggerSubject::self(),
+            $this->costGated(
+                ['kind' => 'spend_buff', 'target' => [
+                    'bindingId' => null,
+                    'determiner' => 'a',
+                    'quantity' => null,
+                    'filter' => ['cardTypeIds' => ['unit']],
+                    'zone' => null,
+                    'reference' => null,
+                ]],
+                $this->action('draw', 1),
+                optional: true,
+            ),
+        )]);
+
+        $this->assertRefused(
+            'buffeur',
+            EffectCompilationRefusal::UnsupportedNode,
+            'cost_gated:optional:spend_buff:other',
+        );
+    }
+
+    /**
      * **Et TOUTE autre forme est refusée PAR SON NOM** — le livrable de lisibilité de la tranche.
      *
      * `cost_gated:optional` comptait ses cartes sous un seul mot et ne disait jamais quel travail
@@ -4197,17 +4336,20 @@ final class RiftboundEffectCompilerTest extends TestCase
             'cost_gated:optional:exhaust:other',
         ];
 
-        yield 'un kill qui DÉSIGNE, la forme des 6 Adaptatron (⚖️ n°1 de la task-81)' => [
-            'adaptatron',
+        // 355.15 — ⚖️ n°2 de la task-117 : `Bottled Constellation` (ven-067-166) désigne TROIS
+        // objets, et la table des choix figés porte une cible par rang. Le `kill` à UN objet, lui,
+        // n'est plus refusé du tout depuis cette task (`#le-cout-qui-designe-est-une-cible`).
+        yield 'un kill qui désigne PLUSIEURS objets (Bottled Constellation)' => [
+            'bouteille',
             ['kind' => 'kill', 'target' => [
                 'bindingId' => null,
-                'determiner' => 'a',
-                'quantity' => null,
-                'filter' => ['cardTypeIds' => ['gear']],
+                'determiner' => 'exactly',
+                'quantity' => ['kind' => 'constant', 'amount' => 3],
+                'filter' => ['cardTypeIds' => ['unit', 'gear']],
                 'zone' => null,
                 'reference' => null,
             ]],
-            'cost_gated:optional:kill:other',
+            'cost_gated:optional:kill:several',
         ];
 
         yield "un banish, une famille qu'aucune action ne paie" => [
@@ -4286,6 +4428,7 @@ final class RiftboundEffectCompilerTest extends TestCase
 
         $gate = $compilation->effect->steps[1]->effect;
         self::assertInstanceOf(CostGatedInstruction::class, $gate);
+        self::assertNotNull($gate->cost, '355.12 — ce coût-ci se PAIE, il ne désigne rien');
         self::assertSame(1, $gate->cost->resources->power);
         self::assertCount(1, $gate->then);
         // 383.3.a.3 — la règle du pas est celle de sa règle, pas celle de ce qu'il paie.

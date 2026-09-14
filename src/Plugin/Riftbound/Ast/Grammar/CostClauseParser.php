@@ -411,12 +411,37 @@ final class CostClauseParser
         return $targetMatch !== null ? ['kind' => 'disempower', 'target' => $targetMatch['target']] : null;
     }
 
-    /** @param list<string> $words words after "kill" */
+    /**
+     * "kill a gear with Energy cost no more than [1]" (Pickpocket sfd-074-221) - the target
+     * phrase parser stops at "with" and this method used to keep only `['target']`, DROPPING the
+     * trailer with no diagnostic: the card reported "fully resolved" while its artifact described
+     * ANY gear. Harmless while every designating kill cost was refused at the compiler
+     * (`cost_gated:optional:kill:other`); the moment task-117 read that cost as a TARGET (355.12),
+     * the same artifact would have let the engine kill a gear the card never allowed - offering
+     * MORE than the card, which is the one thing this pipeline must never do.
+     *
+     * The unconsumed trailer therefore raises `unrecordedRestriction`, the aveu the schema already
+     * carries (2.153) and that `RiftboundEffectCompiler::requirement()` refuses by its name. It is
+     * raised HERE and not in the sibling cost verbs: `kill` is the only one this engine reads as a
+     * target, and marking the others would rename refusals no measurement asked about.
+     *
+     * @param list<string> $words words after "kill"
+     */
     private function parseKill(array $words): ?array
     {
         $targetMatch = $this->targetParser->parse($words);
 
-        return $targetMatch !== null ? ['kind' => 'kill', 'target' => $targetMatch['target']] : null;
+        if ($targetMatch === null) {
+            return null;
+        }
+
+        $target = $targetMatch['target'];
+
+        if ($targetMatch['consumed'] < count($words)) {
+            $target['unrecordedRestriction'] = true;
+        }
+
+        return ['kind' => 'kill', 'target' => $target];
     }
 
     /** @param list<string> $words words after "exhaust" (bare word form) */

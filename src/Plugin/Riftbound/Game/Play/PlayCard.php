@@ -1050,6 +1050,25 @@ final readonly class PlayCard
                 return;
             }
 
+            // <a id="accepter-un-cout-qui-designe"></a>
+            // **355.12 — un coût qui DÉSIGNE ne sert aucun `cost`, et pourtant il en est un**
+            // (task-117). L'objet a été choisi à l'étape 2, donc le Rune Pool n'a rien à couvrir ;
+            // ce qu'accepter fait est de tuer la cible (428) **puis** d'exécuter le `then`, ce que
+            // `payCostGate()` fait déjà — le pas n'est pas un « you may » NU, il a un `then`.
+            if (($effect->steps[$suspended->stepIndex] ?? null)?->effect instanceof CostGatedInstruction) {
+                $this->effects->payCostGate(
+                    $game,
+                    $seatIndex,
+                    $effect,
+                    $suspended->stepIndex,
+                    $targets,
+                    $item->instanceId,
+                );
+                $game->answerSuspendedResolution();
+
+                return;
+            }
+
             $this->effects->performOptionalStep(
                 $game,
                 $seatIndex,

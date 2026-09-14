@@ -1860,6 +1860,37 @@ final readonly class EffectExecutor
             ));
         }
 
+        // <a id="payer-en-designant"></a>
+        // **355.12 / 428 — le coût qui DÉSIGNE se paie ICI, sur la cible du rang** (task-117). Elle
+        // a été choisie à l'étape 2 avec les autres cibles de l'item, donc il n'y a rien à demander
+        // — seulement à faire, avant ce que le paiement débloque.
+        //
+        // **Une cible partie du Board est une instruction IGNORÉE** (359.3.e.5, 359.3.e.6), et le
+        // `then` ne s'exécute pas : le coût n'a pas pu être payé, donc « *If you do* » est faux.
+        // C'est la réponse de `#ignorees` partout ailleurs, lue pour un coût plutôt que pour un
+        // effet.
+        $designated = $step->effect->designates;
+
+        if ($designated !== null) {
+            $card = $this->objectOfStep($game, $effect, $stepIndex, $targets, $sourceInstanceId);
+
+            if ($card === null) {
+                return;
+            }
+
+            match ($designated) {
+                // 428.1.a.1 — l'Active Kill, le MÊME geste que `kill()` : deux appels de `Kill`
+                // divergeraient sur la carte qui les départage.
+                ExecutableEffect::Kill => $this->kill->byInstruction($game, $card),
+                // Aucun autre genre n'est compilé (`RiftboundEffectCompiler` `#designer-plutot-que-payer`),
+                // donc y arriver serait du code moteur qui a perdu le fil. Bruyant plutôt que poli.
+                default => throw new \LogicException(sprintf(
+                    'Rule 357.2: "%s" is not a cost this engine knows how to pay by designating.',
+                    $designated->value,
+                )),
+            };
+        }
+
         foreach ($step->effect->then as $paid) {
             $this->perform($game, $seatIndex, $paid, $stepIndex, $targets, $sourceInstanceId, purpose: $effect->purpose);
         }
