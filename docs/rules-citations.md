@@ -8,14 +8,14 @@ Il répond à la question qu'un diff de règlement laisse ouverte : **une règle
 
 | Mesure | Valeur |
 |---|---|
-| Citations retenues | 31 885 |
+| Citations retenues | 31 887 |
 | — structurelles | 3 207 |
 | — documentaires | 21 771 |
-| — historiques | 6 907 |
+| — historiques | 6 909 |
 | Règles distinctes citées | 1 414 |
 | Fichiers citants | 869 |
 | Citations vers un numéro **inexistant** | 129 |
-| Candidats que la grammaire ne classe pas | 4 666 |
+| Candidats que la grammaire ne classe pas | 4 670 |
 
 ## Par racine
 
@@ -23,21 +23,21 @@ Il répond à la question qu'un diff de règlement laisse ouverte : **une règle
 |---|---|
 | .agent | 1 100 |
 | CLAUDE.md | 14 |
-| docs | 7 880 |
+| docs | 7 882 |
 | src/Plugin/Riftbound | 14 992 |
 | tests/Api | 1 585 |
 | tests/Plugin/Riftbound | 6 314 |
 
 ## Ce que la grammaire écarte, et sous quel nom
 
-Chaque famille est **comptée** plutôt que crue : c'est la seule façon de dire qu'un tri de 49 825 occurrences brutes en a gardé 31 885.
+Chaque famille est **comptée** plutôt que crue : c'est la seule façon de dire qu'un tri de 49 825 occurrences brutes en a gardé 31 887.
 
 | Masque ou rejet | Occurrences | Ce que c'est |
 |---|---|---|
-| carte | 13 309 | un identifiant de carte (`ogn-039-298`) — son suffixe est le numéro du set |
-| tableau-de-mesure | 3 146 | une cellule d'une ligne de tableau à trois nombres nus ou plus |
+| carte | 13 332 | un identifiant de carte (`ogn-039-298`) — son suffixe est le numéro du set |
+| tableau-de-mesure | 3 166 | une cellule d'une ligne de tableau à trois nombres nus ou plus |
 | date | 2 248 | une date `AAAA-MM-JJ` |
-| millier | 1 615 | un séparateur de milliers (« 1 072 cartes ») |
+| millier | 1 617 | un séparateur de milliers (« 1 072 cartes ») |
 | pas-un-numero-du-reglement | 1 424 | un nombre hors de toute plage du règlement, sans preuve |
 | unite | 89 | une unité collée (`px`, `ms`, `Mo`…) |
 | code-http | 57 | un code HTTP (`assertStatusCodeSame(422)`) — le seul faux ami à porter un numéro RÉEL du règlement |
@@ -705,10 +705,10 @@ Par numéro. `S` / `D` / `H` sont les trois natures ; la colonne « Fichiers » 
 | 383.2.a.1 | — | 9 | 0 | 8 | 1 | `src/Plugin/Riftbound/Service/GameSetup/RiftboundEffectCompiler.php`, `docs/CARDAST.md`,… |
 | 383.2.c | — | 6 | 0 | 6 | 0 | `src/Plugin/Riftbound/Service/GameSetup/RiftboundEffectCompiler.php`, `src/Plugin/Riftbound/Ast/Grammar/AstAssembler.php`,… |
 | 383.2.c.1 | — | 30 | 0 | 20 | 10 | `src/Plugin/Riftbound/Service/GameSetup/RiftboundTriggerDetector.php`, `docs/tasks/task-65-flow-et-le-trash-comme-origine.md`,… |
-| 383.3 | — | 124 | 20 | 85 | 19 | `src/Plugin/Riftbound/Service/GameSetup/RiftboundPlayCardAction.php`, `tests/Plugin/Riftbound/Game/Play/PlayCardTest.php`,… |
+| 383.3 | — | 125 | 20 | 85 | 20 | `src/Plugin/Riftbound/Service/GameSetup/RiftboundPlayCardAction.php`, `tests/Plugin/Riftbound/Game/Play/PlayCardTest.php`,… |
 | 383.3.a | — | 201 | 18 | 128 | 55 | `docs/tasks/task-52-les-you-may.md`, `src/Plugin/Riftbound/Game/Play/PlayCard.php`,… |
 | 383.3.a.1 | — | 5 | 0 | 0 | 5 | `docs/tasks/task-52-les-you-may.md`, `docs/tasks/task-27-en-garde-then-an-additional.md` |
-| 383.3.a.2 | — | 105 | 10 | 64 | 31 | `docs/tasks/task-52-les-you-may.md`, `.agent/moteur.md`, `src/Plugin/Riftbound/Service/GameSetup/RiftboundTurnActions.php` |
+| 383.3.a.2 | — | 106 | 10 | 64 | 32 | `docs/tasks/task-52-les-you-may.md`, `.agent/moteur.md`, `src/Plugin/Riftbound/Service/GameSetup/RiftboundTurnActions.php` |
 | 383.3.a.3 | — | 206 | 26 | 139 | 41 | `src/Plugin/Riftbound/Service/GameSetup/RiftboundEffectCompiler.php`, `src/Plugin/Riftbound/Game/Play/PlayCard.php`,… |
 | 383.3.b | — | 103 | 4 | 64 | 35 | `docs/tasks/task-39-cout-de-base-declenchee.md`, `src/Plugin/Riftbound/Service/GameSetup/RiftboundEffectCompiler.php`,… |
 | 383.3.b.1 | — | 85 | 7 | 63 | 15 | `docs/tasks/task-39-cout-de-base-declenchee.md`, `tests/Api/GameSessionBaseCostTest.php`,… |

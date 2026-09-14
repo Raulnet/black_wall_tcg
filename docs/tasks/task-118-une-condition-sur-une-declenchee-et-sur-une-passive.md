@@ -218,3 +218,51 @@ portent chacune le nom de leur chantier.
 |---|---|---|
 | `Wizened Elder` (ogn-065-298) | `unsupported_ability: static:condition:named:is_buffed` | **entre** |
 | la seconde porteuse d'`is_buffed` | `unsupported_ability: static:condition:named:is_buffed` | `unsupported_ability: static:grant_keyword:ganking:no_continuous_reader` |
+
+### Les deux paires CPU contre CPU — 30 parties, graines 1..30, `php -d memory_limit=4G`
+
+<a id="cpu-118"></a>
+
+| Paire | Score | Pas | Terminées | Gels |
+|---|---|---|---|---|
+| `Lux Proving Grounds` / `Garen Proving Grounds` (référence) | **14-16** | **17 270** | 30/30 | **0** |
+| `Leblanc Tempo Primer` / `Renekton Draft` — avant (`cdb38845`) | 23-7 | 12 568 | 30/30 | 0 |
+| `Leblanc Tempo Primer` / `Renekton Draft` — après | 23-7 | **12 919** | 30/30 | **0** |
+
+**La paire de référence est IDENTIQUE au caractère près** — 14-16 et 17 270 pas, la valeur publiée
+depuis la task-107 : aucune des deux listes ne porte l'une des cinq entrantes ni un lieu qui cible
+« ici ».
+
+**La seconde paire est celle qui porte le travail**, et elle a été choisie pour ça :
+`Leblanc Tempo Primer` joue `Dusk Rose Lab` (le « here » d'un lieu) et `Renekton Draft` joue
+`Oasis Raider` (la comparaison de deux comptes). **Le score ne bouge pas** (23-7) ; ce qui bouge est
+ce qui se passe :
+
+| | avant | après |
+|---|---|---|
+| `cost_gated` résolus | **0** | **53** |
+| choix de cible | 32 | **61** |
+| résolutions | 358 | **420** |
+| `modifier:grant_keyword:ganking:this_turn` | **0** | **3** |
+| `modifier:might:increase:this_turn` | 165 | 174 |
+
+### Le compte de déclenchées PARTIES / NON PARTIES, relu des SNAPSHOTS
+
+Les deux comptes ci-dessous sont **re-dérivés des 12 949 snapshots** de la seconde paire — le
+prédicat rejoué à la main sur l'état écrit, jamais lu d'un compteur du moteur.
+
+| Capacité | Occasions | Elle part | Elle ne part pas |
+|---|---|---|---|
+| `Oasis Raider` — « *If you control fewer runes than an opponent at the start of your Beginning Phase* » | **4** (elle est au Board au début de SON tour) | **3** (moins de runes que l'adversaire) | **1** (autant ou plus) |
+| `Dusk Rose Lab` — « *At the start of your Beginning Phase, you may kill a unit you control here* » | **83** (Beginning Phases de son contrôleur) | **53** | **30** (aucune unité amie AU LIEU — 383.3.a.2) |
+
+**Les 3 d'Oasis Raider sont EXACTEMENT les 3 `ganking` du tableau d'effets** : la re-dérivation et le
+moteur tombent sur le même nombre, ce qui est le seul contrôle que ces deux mesures puissent se
+donner l'une à l'autre.
+
+**Les 53 de `Dusk Rose Lab` sont 53 `rescost:decline:p0:unl-209-219:0` au journal** — la politique CPU
+DÉCLINE (`declines_optional_costs`), donc personne ne tue ni ne pioche : ce qui a changé n'est pas une
+issue mais le fait que **la question se pose**. Avant, les **83** partaient et étaient retirées
+aussitôt sous `chain:no_legal_target`, parce que `RiftboundTargetView::locationOf()` ne savait pas
+qu'une carte de Battlefield EST le lieu. Les **30** qui restent non parties le sont pour la bonne
+raison — aucune unité amie n'est à ce lieu-là — et non parce que le moteur ne sait pas lire « here ».
