@@ -33,7 +33,7 @@ use App\Plugin\Riftbound\Game\Play\TargetRequirement;
  * calculé à la pose serait celui d'un plateau qui a changé depuis.
  *
  * <a id="deux-formes"></a>
- * ## TROIS formes, exclusives
+ * ## TROIS formes, exclusives — et une QUATRIÈME qui est la première lue ailleurs
  *
  * | Forme | Ce que la carte écrit | Ce que le montant vaut |
  * |---|---|---|
@@ -43,6 +43,35 @@ use App\Plugin\Riftbound\Game\Play\TargetRequirement;
  *
  * **Exactement une des trois est posée**, ce que le constructeur vérifie : deux ensemble
  * décriraient une somme que la grammaire n'écrit nulle part, aucune ne décrirait rien.
+ *
+ * <a id="la-might-de-lobjet-modifie"></a>
+ * ## `$readsModifiedObject` — le DOUBLE (432), et ce n'est pas une quatrième forme
+ *
+ * ```
+ * 432.1.   Doubling is the act of increasing a numeric attribute by an amount equal to that
+ *          attribute's current value.
+ * 432.1.a. This creates an effect that modulates that attribute by that specific amount for the
+ *          duration specified by the Game Effect that instructed the player to perform this action.
+ * ```
+ *
+ * « *Double my Might this turn* » est un `+X [M] this turn` dont X est la Might **de l'objet
+ * qu'on modifie**. C'est la MÊME lecture que `$stat` — la Might courante, par
+ * {@see \App\Plugin\Riftbound\Game\Layers\UnitMight} — sur un AUTRE référent, donc un drapeau
+ * à côté de `$stat` et non une forme de plus : les deux se lisent par le même résolveur et la
+ * garde d'exclusivité n'a rien à arbitrer.
+ *
+ * **Ce qu'il change est le MOMENT, et il est écrit par la règle** : les trois formes ci-dessus se
+ * lisent UNE fois par pas (359.3.f.4, `EffectExecutor` `#lu-une-fois`), celle-ci se lit **par
+ * cible** — la 432.1 dit « *that attribute's current value* », donc un `each` doublerait chaque
+ * unité de SA Might. C'est exactement l'instant du snapshot de la 477.3.b, et c'est là qu'elle est
+ * lue (`EffectExecutor` `#snapshot`) : `perform()` la laisse passer sans la résoudre, parce
+ * qu'aucune cible n'est encore connue à ce moment-là.
+ *
+ * **« *that specific amount* » est tenu par le snapshot et par rien d'autre** : ce qui est posé est
+ * un entier sur {@see \App\Plugin\Riftbound\Game\Layers\ActiveEffect}, donc une unité
+ * renforcée ensuite garde son +X au lieu de le voir regrandir. Un `ActiveEffect` « ×2 » relu à
+ * chaque calcul aurait dit l'inverse de la règle **et** relancé le point fixe de la 476 sur
+ * lui-même (⚖️ n°1 de la task-119, option A).
  *
  * <a id="le-instead-nest-pas-un-replacement"></a>
  * ## La troisième est un « *instead* » de la CARTE, jamais un Replacement de la 370
@@ -109,6 +138,8 @@ final readonly class DerivedAmount
         public ?int $subjectStep = null,
         /** 359.3.f.1 — la condition parle de la SOURCE (`#le-sujet-dune-condition`). */
         public bool $readsSource = false,
+        /** 432.1 — la stat se lit sur l'objet MODIFIÉ et non sur la source (`#la-might-de-lobjet-modifie`). */
+        public bool $readsModifiedObject = false,
     ) {
         $forms = ($stat !== null ? 1 : 0) + ($population !== null ? 1 : 0) + ($condition !== null ? 1 : 0);
 
@@ -130,6 +161,16 @@ final readonly class DerivedAmount
             throw new \LogicException('Rule 359.3.e: a conditional amount carries BOTH numbers the card prints.');
         }
 
+        if ($readsModifiedObject && $stat === null) {
+            // 432.1 — « *that attribute's current value* » : le drapeau n'a de sens que sur la
+            // forme qui LIT une caractéristique, et le poser ailleurs ne désignerait rien.
+            throw new \LogicException('Rule 432.1: only a stat read can be read on the modified object.');
+        }
+
+        if ($readsModifiedObject && ($subjectStep !== null || $readsSource)) {
+            throw new \LogicException('Rule 432.1: the doubled attribute is read on the modified object alone.');
+        }
+
         if ($subjectStep !== null && $readsSource) {
             // 359.3.e.14 / 359.3.f.1 — « *it* » et « *this* » ne désignent pas le même objet, et
             // deux sujets ne diraient pas lequel la condition interroge.
@@ -141,6 +182,15 @@ final readonly class DerivedAmount
     public static function ofSourceStat(DerivedStat $stat): self
     {
         return new self($stat, null, null);
+    }
+
+    /**
+     * 432.1 — « *Double my Might* » : la Might COURANTE de l'objet que l'effet modifie
+     * (`#la-might-de-lobjet-modifie`).
+     */
+    public static function ofModifiedStat(DerivedStat $stat): self
+    {
+        return new self($stat, null, null, readsModifiedObject: true);
     }
 
     /** 355.9 — « *for each …* », multiplié par ce que la carte imprime. */
@@ -179,7 +229,7 @@ final readonly class DerivedAmount
     public function describe(): string
     {
         if ($this->stat !== null) {
-            return 'stat:' . $this->stat->value . ':source';
+            return 'stat:' . $this->stat->value . ':' . ($this->readsModifiedObject ? 'modified' : 'source');
         }
 
         if ($this->condition !== null) {

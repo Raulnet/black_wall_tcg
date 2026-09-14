@@ -2152,6 +2152,26 @@ final readonly class PlayCard
             return;
         }
 
+        // 355.10.b — le QUATRIÈME geste du même arrêt, et le seul qui ne bouge ni ne crée rien :
+        // « *Deal 3 to all enemy units at a battlefield* » borne un ENSEMBLE au lieu nommé, puis
+        // s'applique à chacun de ses membres ({@see \App\Plugin\Riftbound\Game\Effect\EffectExecutor}
+        // `#lensemble-dun-lieu`). Quatre gestes, une question, un identifiant (`#deux-gestes-une-case`).
+        if ($step?->eachRequirement?->atBattlefield === true) {
+            $this->effects->applyEachAtChosenLocation(
+                $game,
+                $item->controllerIndex,
+                $effect,
+                $suspended->stepIndex,
+                // `$item->instanceId` est la SOURCE, la lecture d'`executeFrom()` mot pour mot :
+                // une capacité RETARDÉE n'en a aucune (392) et `sourceInstanceId()` lèverait.
+                $item->instanceId,
+                $destination,
+            );
+            $game->answerSuspendedResolution();
+
+            return;
+        }
+
         $this->effects->moveToChosenLocation(
             $game,
             $effect,

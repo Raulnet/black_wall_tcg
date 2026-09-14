@@ -686,11 +686,25 @@ final readonly class EffectStep
         // la liste de la 355.2.a — la même que celle du Play, servie par le même énumérateur et
         // répondue par le même `location:{rang}:{id}`. Ce qui change est le GESTE que la réponse
         // fait (un Move là-bas, une création ici), jamais la question.
+        //
+        // <a id="la-troisieme-raison"></a>
+        // **355.10.b — la TROISIÈME raison de poser la question, et la seule qui ne soit pas une
+        // DESTINATION.** « *Deal 3 to all enemy units at a battlefield* » ne déplace rien et ne
+        // crée rien : ce que le contrôleur nomme est le lieu **où l'ensemble se trouve**, ce que le
+        // règlement écrit « *TARGETS a battlefield, but not any units* ». La question, son
+        // identifiant et sa politique ne changent pas d'un caractère (`EffectExecutor`
+        // `#la-quatrieme-question`) ; ce qui change est le geste que la réponse fait, comme entre
+        // un Move et un Create. Le discriminant est donc le PAS et non l'effet — n'importe quelle
+        // Game Action peut décrire un ensemble borné à un lieu —, et c'est pourquoi il se lit sur
+        // `eachRequirement` plutôt que dans la liste ci-dessus.
         $asksALocation = [ExecutableEffect::Move, ExecutableEffect::CreateObject];
 
-        if ($this->choosesLocation && !in_array($this->effect, $asksALocation, true)) {
+        if ($this->choosesLocation
+            && !in_array($this->effect, $asksALocation, true)
+            && $this->eachRequirement?->atBattlefield !== true
+        ) {
             throw new \LogicException(sprintf(
-                'Rule 449.1: effect "%s" neither Moves nor Creates, so it has no Destination to ask for.',
+                'Rule 449.1: effect "%s" neither Moves nor Creates nor describes a set at one battlefield.',
                 $this->effect->label(),
             ));
         }

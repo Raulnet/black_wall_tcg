@@ -1606,10 +1606,24 @@ final class TargetPhraseParser
             && in_array($canonicalWords[$pos + 1], ['battlefield', 'bases'], true)
         ) {
             // Bare plural: "all units AT BATTLEFIELDS", "a unit IN BASES".
+            //
+            // Schema 2.162: the plural is RECORDED, and it is the only thing that separates rule
+            // 355.10.d ("Kill all units at battlefields" doesn't target anything) from rule
+            // 355.10.b ("Kill all units at a battlefield" TARGETS a battlefield). The two
+            // branches were already distinct HERE - the singular is at|a|'battlefield zone', a
+            // ZONE token, and this one is at|'battlefield', an OBJECT token - and both wrote the
+            // same node, so the compiler could only refuse both (RiftboundEffectCompiler
+            // #each-sans-zone: applying the plural reading to Firestorm would hit the WHOLE board,
+            // i.e. MORE than the card). Writing the qualifier is what lets Flurry of Blades,
+            // Tibbers and Unchecked Power in and lets Firestorm ask WHICH battlefield.
+            //
+            // Emitted only on the plural, so the 63 singular artifacts do not grow a key: the
+            // discipline `window` and `replacesPrevious` already follow.
             $zone ??= [
                 'zoneId' => $canonicalWords[$pos + 1] === 'battlefield' ? 'battlefield' : 'base',
                 'owner' => null,
                 'location' => null,
+                'allLocations' => true,
             ];
             $pos += 2;
         }

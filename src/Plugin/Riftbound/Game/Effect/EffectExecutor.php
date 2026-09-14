@@ -440,7 +440,7 @@ final readonly class EffectExecutor
         // 359.3.f.4 — le montant que la carte fait LIRE, résolu ICI et une seule fois : la règle
         // écrit « *checked on execution of the referencing instruction* », donc ni à la pose ni à
         // chaque membre d'un `each` (`#lu-une-fois`).
-        if ($step->derivedAmount !== null) {
+        if ($step->derivedAmount !== null && !$step->derivedAmount->readsModifiedObject) {
             // <a id="lu-par-cible"></a>
             // 355.10.d — l'instruction décrit N objets ET sa condition parle de CELUI qu'elle
             // affecte (« *it* », 359.3.e.14) : le nombre n'est alors pas un fait du pas mais un
@@ -624,15 +624,30 @@ final readonly class EffectExecutor
         ?string $sourceInstanceId,
         ?ResourcePurpose $purpose = null,
         EventFacts $facts = new EventFacts(),
+        ?string $atLocation = null,
     ): void {
         $affected = $this->affected->matching($game, $seatIndex, $requirement, $sourceInstanceId);
+
+        // 355.10.b — l'ensemble est borné au Battlefield que le contrôleur vient de nommer
+        // (`#lensemble-dun-lieu`). Le filtre est posé APRÈS le balayage et non dedans : la
+        // contrainte décrit des OBJETS (355.9) et le lieu est une réponse de partie, donc la porter
+        // dans `TargetRequirement` aurait mis un fait de partie dans une valeur de compilation.
+        if ($atLocation !== null) {
+            $affected = array_values(array_filter(
+                $affected,
+                static fn (CardInstance $card): bool => $game->locationOf($card->instanceId) === $atLocation,
+            ));
+        }
 
         foreach ($affected as $card) {
             $applied = $step;
 
             // 359.3.f.4 / 355.10.d — `#lu-par-cible` : la condition parle du membre, donc elle se
             // lit sur LUI et le nombre peut différer d'un membre à l'autre.
-            if ($step->derivedAmount !== null) {
+            // 432.1 — un DOUBLE se lit aussi par membre, mais **plus bas** : c'est `modify()` qui a
+            // la cible et le résolveur de couches sous la main (`#le-double`), donc le laisser
+            // passer ici n'est pas un oubli mais le seul endroit où la Might soit lisible.
+            if ($step->derivedAmount !== null && !$step->derivedAmount->readsModifiedObject) {
                 $read = $this->derived(
                     $game,
                     $seatIndex,
@@ -1133,9 +1148,10 @@ final readonly class EffectExecutor
             $instruction->operation,
             // 477.3.b — le montant SNAPSHOTTÉ quand la carte écrit une limitation (`#snapshot`),
             // le X imprimé sinon. Rien d'autre n'est calculé ici, et c'est le point de `#modifier`.
-            $instruction->minimum === null
-                ? (int) $step->amount
-                : $this->snapshotted($game, $target, (int) $step->amount, $instruction->minimum),
+            // 432.1 — et la Might COURANTE de la cible quand c'est un DOUBLE (`#le-double`), lue au
+            // MÊME instant et par le même résolveur : la 432.1.a et la 477.3.b décrivent toutes
+            // deux un montant arrêté « *at the time of its application* ».
+            $this->amountFor($game, $step, $instruction, $target),
             $instruction->duration,
             // 477.2 — le mot-clef accordé, `null` sur la couche Arithmetic. Rien n'est décidé ici :
             // l'effet est recopié tel que le compilateur l'a lu, et `ActiveEffect` `#coherence`
@@ -1215,6 +1231,51 @@ final readonly class EffectExecutor
         $source = $sourceInstanceId === null ? null : $game->findCard($sourceInstanceId);
 
         return $source === null ? null : $this->might->of($game, $source);
+    }
+
+    /**
+     * <a id="le-double"></a>
+     * **Le nombre que CET effet de couche pose sur CETTE cible-ci** — trois lectures, une place.
+     *
+     * ```
+     * 432.1.   Doubling is the act of increasing a numeric attribute by an amount equal to that
+     *          attribute's current value.
+     * 432.1.a. This creates an effect that modulates that attribute by that specific amount for the
+     *          duration specified by the Game Effect …
+     * 477.3.b. … it is limited at the time of its application, and is "remembered" at that limited
+     *          level for the duration of its effect.
+     * ```
+     *
+     * | Ce que la carte écrit | Le nombre posé |
+     * |---|---|
+     * | « *+2 [M] this turn* » | le X imprimé |
+     * | « *-4 [M] to a min of 1* » (477.3.b) | `min(X, Might − minimum)`, borné à zéro (`#snapshot`) |
+     * | « *Double my Might this turn* » (432) | la Might COURANTE de la cible |
+     *
+     * **Les trois se lisent au MÊME instant**, et c'est ce qui les met ici plutôt qu'ailleurs : la
+     * 432.1.a et la 477.3.b emploient les mêmes mots pour dire la même chose — le montant est
+     * arrêté quand l'effet s'applique, puis « *remembered* ». Un Double lu dans `derived()`
+     * (`#lu-une-fois`) aurait été lu **une fois par pas**, donc un `each` aurait doublé toutes ses
+     * unités de la Might de la première ; ici chaque cible passe par `apply()` (`#each`), donc
+     * chacune est lue à la sienne sans qu'une ligne soit écrite pour elle.
+     *
+     * **Une cible qui n'est pas une Unit double `0`** ({@see UnitMight} `#null`) : la 432.1 lit
+     * « *that attribute's current value* », et un objet sans Might n'en a aucune à doubler. Un
+     * effet à `0` est posé quand même, la stance du plancher de `#snapshot` — le fait a eu lieu.
+     */
+    private function amountFor(
+        Boardgame $game,
+        EffectStep $step,
+        ModifierInstruction $instruction,
+        CardInstance $target,
+    ): int {
+        if ($step->derivedAmount?->readsModifiedObject === true) {
+            return max(0, $this->might->of($game, $target) ?? 0);
+        }
+
+        return $instruction->minimum === null
+            ? (int) $step->amount
+            : $this->snapshotted($game, $target, (int) $step->amount, $instruction->minimum);
     }
 
     private function snapshotted(Boardgame $game, CardInstance $target, int $amount, int $minimum): int
@@ -1689,9 +1750,65 @@ final readonly class EffectExecutor
             return $this->playDestinations->forToken($game, $seatIndex);
         }
 
+        // <a id="la-quatrieme-question"></a>
+        // 355.10.b — la QUATRIÈME question de destination, et la première qui n'en soit pas une :
+        // « *Deal 3 to all enemy units at a battlefield* » ne déplace rien et ne crée rien, elle
+        // nomme le LIEU où sa population se trouve (« *TARGETS a battlefield, but not any units* »).
+        // La liste n'est donc ni celle du Move (446.1, qui part d'une origine) ni celle du Play
+        // (355.2.a, qui se borne aux cases du contrôleur) mais **tous les Battlefields du Board**,
+        // contrôlés ou non — la carte ne restreint rien, et restreindre à sa place offrirait moins
+        // qu'elle.
+        if ($step?->choosesLocation === true && $step->eachRequirement?->atBattlefield === true) {
+            return array_map(
+                static fn (int $index): PlayLocation => PlayLocation::battlefield($index),
+                array_keys($game->battlefields()),
+            );
+        }
+
         $object = $this->objectOfStep($game, $effect, $stepIndex, $targets, $sourceInstanceId);
 
         return $object === null ? [] : $this->standardMove->destinationsByInstruction($game, $object);
+    }
+
+    /**
+     * <a id="lensemble-dun-lieu"></a>
+     * **355.10.b — l'ensemble dont le Battlefield vient d'être NOMMÉ par le contrôleur.**
+     *
+     * ```
+     * 355.10.b. e.g., "Kill all units at a battlefield" TARGETS a battlefield, but not any units.
+     * 355.10.d. It is programmatically selected based on its characteristics rather than chosen by
+     *           the spell or ability's controller.
+     * ```
+     *
+     * Le QUATRIÈME geste du même arrêt, et le seul qui n'envoie ni ne fasse naître rien : la case
+     * nommée **borne une population**, puis le pas s'applique à chacun de ses membres exactement
+     * comme un `each` ordinaire (`#chacun`). C'est `eachOf()` qui l'exécute, avec le MÊME
+     * énumérateur que tous les autres — une seconde façon de dire « les unités ennemies d'ici »
+     * aurait fini par ne plus coïncider avec la première.
+     *
+     * **Le lieu n'est stocké nulle part** : il vit dans la réponse, qui fait le geste, et
+     * `resumeResolution()` repart au rang suivant — la stance de `createTokenAtChosenLocation()` et
+     * de `moveToChosenLocation()`. Le porter sur le plateau aurait demandé un champ pour un fait
+     * qui ne survit pas à son propre pas.
+     */
+    public function applyEachAtChosenLocation(
+        Boardgame $game,
+        int $seatIndex,
+        CompiledEffect $effect,
+        int $stepIndex,
+        ?string $sourceInstanceId,
+        PlayLocation $location,
+    ): void {
+        $step = $effect->steps[$stepIndex] ?? throw new \LogicException(sprintf(
+            'Rule 355.10.b: step %d does not exist, so no set is bounded there.',
+            $stepIndex,
+        ));
+
+        $requirement = $step->eachRequirement ?? throw new \LogicException(
+            'Rule 355.10.d: a set bounded to one battlefield is described by an each requirement.',
+        );
+
+        $this->eachOf($game, $seatIndex, $step, $requirement, $sourceInstanceId, atLocation: $location->id());
     }
 
     /**

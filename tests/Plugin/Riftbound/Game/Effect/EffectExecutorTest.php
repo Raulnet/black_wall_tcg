@@ -62,6 +62,7 @@ use App\Plugin\Riftbound\Game\Play\MightBound;
 use App\Plugin\Riftbound\Game\Play\MightComparison;
 use App\Plugin\Riftbound\Game\Play\PlayDestinations;
 use App\Plugin\Riftbound\Game\Play\PlayerTarget;
+use App\Plugin\Riftbound\Game\Play\PlayLocation;
 use App\Plugin\Riftbound\Game\Play\TargetController;
 use App\Plugin\Riftbound\Game\Play\TargetPlayerRole;
 use App\Plugin\Riftbound\Game\Play\TargetRequirement;
@@ -1471,6 +1472,179 @@ final class EffectExecutorTest extends TestCase
         );
         self::assertSame(1, (new LayersResolver($printed))->of($game, $small));
         self::assertSame(2, (new LayersResolver($printed))->of($game, $big));
+    }
+
+    /**
+     * **355.10.b — les cases qu'un ensemble borné à UN Battlefield laisse nommer : TOUS, contrôlés
+     * ou non.**
+     *
+     * ```
+     * 355.10.b. e.g., "Kill all units at a battlefield" TARGETS a battlefield, but not any units.
+     * ```
+     *
+     * Le QUATRIÈME énumérateur derrière l'arrêt de la 449.1, et sa liste n'est ni celle du Move
+     * (446.1, qui part d'une origine et l'exclut) ni celle du Play (355.2.a, qui se borne aux cases
+     * du contrôleur) : `Firestorm` ne restreint rien, donc restreindre à sa place offrirait **moins**
+     * que la carte. La Base n'y est pas — une carte qui dit « *battlefield* » n'en nomme aucune.
+     */
+    public function test_a_set_at_one_battlefield_may_name_every_battlefield(): void
+    {
+        $game = $this->board();
+        $this->withBattlefields($game, 2);
+
+        $destinations = $this->executor()->destinationsForStep(
+            $game,
+            new CompiledEffect([$this->sweepOneBattlefield()]),
+            0,
+            [],
+            null,
+        );
+
+        self::assertSame(
+            ['battlefield:0', 'battlefield:1'],
+            array_map(static fn ($location): string => $location->id(), $destinations),
+            '355.10.b — tous les Battlefields du Board, et aucune Base',
+        );
+    }
+
+    /**
+     * **355.10.b — et l'ensemble s'applique AU LIEU NOMMÉ, jamais au plateau entier.**
+     *
+     * C'est la moitié qui rend la 2.162 nécessaire : appliquer la lecture plurielle à `Firestorm`
+     * aurait frappé les deux lieux, c'est-à-dire **plus** que la carte. Le geste passe par le MÊME
+     * `eachOf()` que tous les autres ensembles ; le lieu ne fait que borner la population.
+     */
+    public function test_a_set_at_one_battlefield_applies_only_there(): void
+    {
+        $game = $this->board();
+        $this->withBattlefields($game, 2);
+        $here = new CardInstance('p1:unit:0', 'ogn-175-298', 1, 1, ZoneId::Battlefield);
+        $there = new CardInstance('p1:unit:1', 'ogn-175-298', 1, 1, ZoneId::Battlefield);
+        $game->battlefieldAt(0)->units->add($here);
+        $game->battlefieldAt(1)->units->add($there);
+
+        $this->executor(new DeclaredAffectedObjects([$here, $there]))->applyEachAtChosenLocation(
+            $game,
+            0,
+            new CompiledEffect([$this->sweepOneBattlefield()]),
+            0,
+            null,
+            PlayLocation::battlefield(1),
+        );
+
+        self::assertSame(0, $here->damage(), '355.10.b — l’autre lieu n’est pas touché');
+        self::assertSame(3, $there->damage(), 'le lieu nommé, et lui seul');
+    }
+
+    /** 355.10.b — « *Deal 3 to all enemy units at a battlefield* » (`Firestorm`, ogs-002-024). */
+    private function sweepOneBattlefield(): EffectStep
+    {
+        return new EffectStep(
+            ExecutableEffect::DealDamage,
+            3,
+            eachRequirement: new TargetRequirement(['unit'], atBattlefield: true),
+            choosesLocation: true,
+        );
+    }
+
+    private function withBattlefields(Boardgame $game, int $count): void
+    {
+        $game->setBattlefields(array_map(
+            static fn (int $index): Battlefield => new Battlefield(
+                new CardInstance('bf:' . $index, 'a-battlefield', 0, 0, ZoneId::Battlefield),
+            ),
+            range(0, $count - 1),
+        ));
+    }
+
+    /**
+     * **432.1 — DOUBLER lit la Might COURANTE de l'objet modifié, et le `+X` est SNAPSHOTTÉ.**
+     *
+     * ```
+     * 432.1.   Doubling is the act of increasing a numeric attribute by an amount equal to that
+     *          attribute's current value.
+     * 432.1.a. This creates an effect that modulates that attribute by that specific amount for the
+     *          duration specified by the Game Effect …
+     * ```
+     *
+     * `Vi, Hotheaded` (« *[2][Fury]: Double my Might this turn.* ») sur une Might de 3 pose un
+     * `+3`, donc 6. La seconde moitié est celle qui distingue le snapshot d'une relecture — c'est
+     * le test de la 477.3.b lu depuis l'autre bout : un `+1` posé APRÈS rend **7** et jamais 8. Un
+     * `ActiveEffect` « ×2 » relu à chaque calcul aurait doublé le +1 avec le reste, c'est-à-dire
+     * dit l'inverse de « *that specific amount* ».
+     */
+    public function test_doubling_reads_the_current_might_of_the_modified_object(): void
+    {
+        $printed = new DeclaredCharacteristics(['ogn-175-298' => 3]);
+        $game = $this->board();
+        $unit = $this->onBoard($game, 0);
+
+        $this->executor(might: $printed)->execute(
+            $game,
+            0,
+            new CompiledEffect([new EffectStep(
+                $this->increase(),
+                null,
+                $unit->instanceId,
+                derivedAmount: DerivedAmount::ofModifiedStat(DerivedStat::Might),
+            )]),
+            sourceInstanceId: 'p0:spell:0',
+        );
+
+        self::assertSame(3, $game->activeEffects()[0]->amount, '432.1 — +3 sur une Might de 3');
+        self::assertSame(
+            EffectDuration::ThisTurn,
+            $game->activeEffects()[0]->duration,
+            '432.1.a — la durée est celle que la carte écrit, et elle tombe à la 317.2.c',
+        );
+        self::assertSame(6, (new LayersResolver($printed))->of($game, $unit));
+
+        $this->executor(might: $printed)->execute(
+            $game,
+            0,
+            new CompiledEffect([new EffectStep($this->increase(), 1, $unit->instanceId)]),
+            sourceInstanceId: 'p0:spell:1',
+        );
+
+        self::assertSame(7, (new LayersResolver($printed))->of($game, $unit), '3 + 3 + 1, jamais 8');
+    }
+
+    /**
+     * **432.1 — un `each` double CHAQUE unité de SA propre Might**, sans une ligne écrite pour lui.
+     *
+     * C'est l'écart que le ⚖️ n°1 de la task-119 rend observable : un montant dérivé ordinaire
+     * (359.3.f.4) se lit **une fois par pas**, celui-ci **par cible**, parce que la 432.1 dit
+     * « *that attribute's current value* » — la valeur de l'objet qu'on modifie. Deux unités à 2 et
+     * 5 reçoivent donc +2 et +5, jamais +2 deux fois.
+     */
+    public function test_doubling_an_each_reads_every_unit_at_its_own_might(): void
+    {
+        $printed = new DeclaredCharacteristics(['small' => 2, 'big' => 5]);
+        $game = $this->board();
+        $small = new CardInstance('p1:unit:0', 'small', 1, 1, ZoneId::Base);
+        $big = new CardInstance('p1:unit:1', 'big', 1, 1, ZoneId::Base);
+        $game->player(1)->base->add($small);
+        $game->player(1)->base->add($big);
+
+        $this->executor(new DeclaredAffectedObjects([$small, $big]), $printed)->execute(
+            $game,
+            0,
+            new CompiledEffect([new EffectStep(
+                $this->increase(),
+                null,
+                eachRequirement: new TargetRequirement(['unit']),
+                derivedAmount: DerivedAmount::ofModifiedStat(DerivedStat::Might),
+            )]),
+            sourceInstanceId: 'p0:spell:0',
+        );
+
+        self::assertSame(
+            [2, 5],
+            array_map(static fn ($effect): int => $effect->amount, $game->activeEffects()),
+            '432.1 — chaque unité est lue à SA Might',
+        );
+        self::assertSame(4, (new LayersResolver($printed))->of($game, $small));
+        self::assertSame(10, (new LayersResolver($printed))->of($game, $big));
     }
 
     /** 477.3.b — « *-X [M] this turn, to a minimum of 1* », la forme des seize nœuds du corpus. */

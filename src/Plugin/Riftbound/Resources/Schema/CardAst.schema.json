@@ -16,7 +16,7 @@
         "schemaVersion": {
             "type": "string",
             "enum": [
-                "2.161"
+                "2.162"
             ]
         },
         "cardId": {
@@ -450,6 +450,10 @@
                         }
                     ],
                     "$comment": "For zoneId='battlefield' or 'facedown_zone', optionally narrows to a specific Battlefield Location, e.g. 'a battlefield you control'."
+                },
+                "allLocations": {
+                    "type": "boolean",
+                    "$comment": "Schema 2.162. Rule 355.10.b and rule 355.10.d describe two DIFFERENT coups that this node wrote identically: \"Kill all units at A battlefield\" TARGETS a battlefield (one place, chosen), \"Kill all units at battlefields\" doesn't target anything (every place). TargetPhraseParser already reads them in two separate branches - the singular lexes as at|a|'battlefield zone' (a ZONE token), the bare plural as at|'battlefield' (an OBJECT token) - but both emitted {zoneId: battlefield, owner: null, location: null}, so four corpus cards (Flurry of Blades, Tibbers, Unchecked Power, Alpha Strike) were indistinguishable from Firestorm and the compiler had to refuse all five rather than apply one reading to the other (RiftboundEffectCompiler #each-sans-zone). TRUE means the reference covers EVERY Location of that zoneId; the key is OMITTED otherwise, the discipline of `window` and TriggeredAbilityNode.useRestriction, so the 63 singular artifacts stay byte-for-byte unchanged. It only says anything on a determiner that selects a GROUP (each/all): a single target at a battlefield is a WHERE, and there is no place to choose."
                 },
                 "alsoZoneIds": {
                     "type": "array",

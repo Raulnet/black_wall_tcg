@@ -700,6 +700,13 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
      * est la onzième fois que seul le ciblage le déplace.
      */
     private const PLAYABLE = [
+        // **432 / 355.10.d (task-119)** — QUATRE entrantes, deux chantiers : `Vi, Hotheaded`
+        // (unl-030 et sa variante) porte un DOUBLE de sa propre Might, compilé en un `+X [M] this
+        // turn` dont le X se lit à l'application (432.1.a) ; `Flurry of Blades` (ogn-133) et
+        // `Unchecked Power` (ogn-123) décrivent un ensemble « *at battlefields* », que le schéma
+        // CardAst 2.162 distingue enfin d'un « *at a battlefield* » (355.10.b). `Last Stand`,
+        // `Tibbers` et `Firestorm` entrent à la couverture mais PAS ici : douze runes Mind ne
+        // paient ni un Power Order ni un Power Fury (164.2.b, `#liste-jouable-plateau`).
         // 419.3 (task-88) — `Flame Chompers` : « *you may pay [Fury] to play me* » compile
         // désormais, donc la carte est jouable depuis la main comme n'importe quelle unité à 3.
         // **812 (task-111)** — les DEUX `[Legion]` que ce balayage peut payer : `Dangerous Duo`
@@ -739,8 +746,8 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         // **477.3.b (task-92)** — les cinq `Ahri, Inquisitive` : « *When I attack or defend, give
         // an enemy unit here -2 [M] this turn, to a minimum of 1 [M]* ». Elles entrent par leur
         // MONTANT, leur sujet et leur cible passant déjà.
-        'ogn-119-298', 'ogn-119a-298', 'ogn-120-298', 'ogn-124-298', 'ogn-129-298', 'ogn-130-298', 'ogn-131-298',
-        'ogn-135-298', 'ogn-137-298', 'ogn-139-298', 'ogn-142-298', 'ogn-171-298', 'ogn-175-298', 'ogn-182-298',
+        'ogn-119-298', 'ogn-119a-298', 'ogn-120-298', 'ogn-123-298', 'ogn-124-298', 'ogn-129-298', 'ogn-130-298', 'ogn-131-298',
+        'ogn-133-298', 'ogn-135-298', 'ogn-137-298', 'ogn-139-298', 'ogn-142-298', 'ogn-171-298', 'ogn-175-298', 'ogn-182-298',
         // 359.3.f.1 / 740.1.a (task-83 T2) — The Syren : « *Move a friendly unit at a battlefield to
         // **your** base* ». Le contrôleur de l'unité AMIE et celui de la capacité sont le même
         // siège, donc « base » n'a qu'une lecture et la destination se dérive.
@@ -785,7 +792,7 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         // 383.3.a.3 (task-83) — Hallowed Tomb : « *you may return a friendly unit from a battlefield
         // to your base* ». Le « you may » NU compile en pas MARQUÉ, donc sa cible est choisie à la
         // finalisation (355.12) et le oui/non se pose à la résolution.
-        'unl-021-219', 'unl-032-219', 'unl-033-219', 'unl-035-219', 'unl-036-219', 'unl-039-219', 'unl-041-219', 'unl-048-219',
+        'unl-021-219', 'unl-030-219', 'unl-030a-219', 'unl-032-219', 'unl-033-219', 'unl-035-219', 'unl-036-219', 'unl-039-219', 'unl-041-219', 'unl-048-219',
         'unl-061-219', 'unl-062-219', 'unl-065-219', 'unl-067-219', 'unl-068-219', 'unl-069-219', 'unl-075-219',
         // **477.3 (task-101)** — `Petal Pixie`, voir la note d'`Ornn, Forge God` ci-dessus.
         'unl-076-219',
@@ -926,6 +933,13 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
      * seule. Le seul mouvement qui compte reste le ciblage.
      */
     private const PLAYABLE_WITH_A_UNIT_ON_THE_BOARD = [
+        // **432 / 355.10.d (task-119)** — QUATRE entrantes, deux chantiers : `Vi, Hotheaded`
+        // (unl-030 et sa variante) porte un DOUBLE de sa propre Might, compilé en un `+X [M] this
+        // turn` dont le X se lit à l'application (432.1.a) ; `Flurry of Blades` (ogn-133) et
+        // `Unchecked Power` (ogn-123) décrivent un ensemble « *at battlefields* », que le schéma
+        // CardAst 2.162 distingue enfin d'un « *at a battlefield* » (355.10.b). `Last Stand`,
+        // `Tibbers` et `Firestorm` entrent à la couverture mais PAS ici : douze runes Mind ne
+        // paient ni un Power Order ni un Power Fury (164.2.b, `#liste-jouable-plateau`).
         // **812 (task-111)** — les DEUX `[Legion]` que ce balayage peut payer : `Dangerous Duo`
         // (ogn-016, 3 Energy) et `Trifarian Gloryseeker` (ogn-217, 2 Energy), dont le `[Text]`
         // déclenché compile désormais. Les **six** autres du corpus impriment un `power: 1` en Fury
@@ -984,8 +998,8 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         // **477.3.b (task-92)** — les cinq `Ahri, Inquisitive` : « *When I attack or defend, give
         // an enemy unit here -2 [M] this turn, to a minimum of 1 [M]* ». Elles entrent par leur
         // MONTANT, leur sujet et leur cible passant déjà.
-        'ogn-119-298', 'ogn-119a-298', 'ogn-120-298', 'ogn-124-298', 'ogn-129-298', 'ogn-130-298', 'ogn-131-298',
-        'ogn-135-298', 'ogn-137-298', 'ogn-139-298', 'ogn-142-298', 'ogn-168-298', 'ogn-171-298', 'ogn-175-298', 'ogn-182-298',
+        'ogn-119-298', 'ogn-119a-298', 'ogn-120-298', 'ogn-123-298', 'ogn-124-298', 'ogn-129-298', 'ogn-130-298', 'ogn-131-298',
+        'ogn-133-298', 'ogn-135-298', 'ogn-137-298', 'ogn-139-298', 'ogn-142-298', 'ogn-168-298', 'ogn-171-298', 'ogn-175-298', 'ogn-182-298',
         'ogn-184-298', 'ogn-185-298', 'ogn-191-298', 'ogn-197-298', 'ogn-197a-298', 'ogn-210-298', 'ogn-211-298',
         'ogn-215-298', 'ogn-216-298', 'ogn-217-298', 'ogn-219-298', 'ogn-222-298', 'ogs-003-024', 'ogs-006-024',
         'ogs-014-024', 'ogs-015-024', 'ogs-022-024',
@@ -1031,7 +1045,7 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         'unl-019-219',
         // 383.3.a.3 (task-83) — Hallowed Tomb, comme dans la liste d'au-dessus : un « you may » NU
         // n'a besoin d'aucune unité adverse pour entrer.
-        'unl-021-219', 'unl-032-219', 'unl-033-219', 'unl-035-219', 'unl-036-219', 'unl-039-219', 'unl-041-219', 'unl-048-219',
+        'unl-021-219', 'unl-030-219', 'unl-030a-219', 'unl-032-219', 'unl-033-219', 'unl-035-219', 'unl-036-219', 'unl-039-219', 'unl-041-219', 'unl-048-219',
         'unl-061-219', 'unl-062-219', 'unl-063-219', 'unl-065-219', 'unl-066-219', 'unl-067-219', 'unl-068-219',
         'unl-069-219', 'unl-075-219',
         // **477.3 (task-101)** — `Petal Pixie`, voir la note d'`Ornn, Forge God` ci-dessus.

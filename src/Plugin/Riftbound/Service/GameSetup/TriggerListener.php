@@ -158,6 +158,18 @@ final readonly class TriggerListener
      * dit « *once for each time its condition is met* », et un fait est une fois. Le détecteur
      * s'arrête donc à la première clause qui répond (`RiftboundTriggerDetector` `#une-clause-suffit`).
      *
+     * <a id="recopie"></a>
+     * **LES QUATRE CONSTRUCTEURS DÉRIVÉS RECOPIENT TOUT, ET UN TEST LE TIENT** (task-119). Chacun
+     * ne change **qu'un** champ et repasse les autres à `new self()` un par un ; celui-ci et
+     * `underEmpoweredStatus()` avaient perdu `qualifiers` — la task-98 l'a ajouté au constructeur
+     * sans que les deux `with` d'alors le reprennent. **Zéro occupant au corpus** (aucun artefact
+     * ne porte à la fois une restriction `event_qualifier` et une seconde clause ou un
+     * `[Empowered]`), donc rien n'était faux en partie ; ce qui l'aurait été est la carte
+     * **suivante**, dont la capacité aurait écouté **sans** sa circonstance — c'est-à-dire PLUS que
+     * la carte, et sans une erreur. `TriggerListenerCopyTest` confronte chaque champ promu à chaque
+     * constructeur dérivé **par réflexion**, pour qu'un champ ajouté demain ne se perde pas en
+     * silence.
+     *
      * @param list<self> $alternatives
      */
     public function withAlternatives(array $alternatives): self
@@ -179,6 +191,7 @@ final readonly class TriggerListener
             conditions: $this->conditions,
             excludesSelf: $this->excludesSelf,
             alternatives: $alternatives,
+            qualifiers: $this->qualifiers,
             condition: $this->condition,
         );
     }
@@ -389,6 +402,7 @@ final readonly class TriggerListener
             conditions: $this->conditions,
             excludesSelf: $this->excludesSelf,
             alternatives: $this->alternatives,
+            qualifiers: $this->qualifiers,
             condition: $this->condition,
         );
     }

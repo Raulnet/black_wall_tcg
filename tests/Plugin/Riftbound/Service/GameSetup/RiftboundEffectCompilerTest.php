@@ -2371,21 +2371,154 @@ final class RiftboundEffectCompilerTest extends TestCase
     }
 
     /**
-     * **355.10.b contre 355.10.d — un `each` BORNÉ À UN BATTLEFIELD reste refusé, par son nom.**
+     * **432 — un DOUBLE compile en un `+X [M]` dont le X se lit à l'application**, jamais en une
+     * Game Action de plus (⚖️ n°1 de la task-119, option A).
      *
      * ```
-     * 355.10.b. e.g., "Kill all units at a battlefield" TARGETS a battlefield, but not any units.
+     * 432.1.a. This creates an effect that modulates that attribute by that specific amount for the
+     *          duration specified by the Game Effect that instructed the player to perform this
+     *          action.
+     * ```
+     *
+     * Ce que le pas porte est donc une `ModifierInstruction` de la 477.3 — la **même** que « *+2 [M]
+     * this turn* » — plus la RECETTE du montant ; le nombre lui-même n'est nulle part, parce que la
+     * 432.1 le lit sur l'objet modifié au moment d'appliquer. C'est `Vi, Hotheaded` (unl-030-219,
+     * « *Double my Might this turn* »), dont la cible est sa propre source (355.10.d).
+     */
+    public function test_a_double_compiles_into_an_increase_read_on_the_modified_object(): void
+    {
+        $this->artifact('doubler', [$this->spellEffect($this->double([
+            'bindingId' => null,
+            'determiner' => 'self',
+            'quantity' => null,
+            'filter' => [],
+            'zone' => null,
+            'reference' => ['role' => 'self'],
+        ]))]);
+
+        $compilation = $this->compiler()->compile('doubler');
+
+        self::assertTrue($compilation->isExecutable);
+        self::assertNotNull($compilation->effect);
+        $step = $compilation->effect->steps[0];
+        self::assertSame('modifier:might:increase:this_turn', $step->effect->label());
+        self::assertNull($step->amount, '432.1 — la carte ne chiffre rien');
+        self::assertNotNull($step->derivedAmount);
+        self::assertSame('stat:might:modified', $step->derivedAmount->describe());
+        self::assertTrue($step->onSource, '355.10.d — « *my* Might » n’offre aucun choix');
+    }
+
+    /** 432 / 355.9 — et la forme à cible DÉCRITE (`Last Stand`, ogn-069-298) ouvre la question. */
+    public function test_a_double_on_a_described_target_asks_the_355_8_question(): void
+    {
+        $this->artifact('doubler-target', [$this->spellEffect($this->double($this->targetNode()))]);
+
+        $compilation = $this->compiler()->compile('doubler-target');
+
+        self::assertTrue($compilation->isExecutable);
+        self::assertNotNull($compilation->effect);
+        self::assertCount(1, $compilation->effect->targetRequirements(), '355.8 — une cible à désigner');
+        self::assertNotNull($compilation->effect->steps[0]->derivedAmount);
+    }
+
+    /**
+     * **432 / 477.3.a — doubler autre chose qu'une Might reste refusé, par son nom.**
+     *
+     * `Lotus Trap` (unl-013-219) double « *all damage that would be dealt* » : ce n'est pas une
+     * caractéristique d'objet mais un ÉVÉNEMENT, donc un Replacement de la 370 dont ce moteur n'a
+     * aucun point d'interception. Son artefact écrit `attribute: null`, et le refus le dit.
+     */
+    public function test_doubling_something_other_than_might_is_refused_by_its_name(): void
+    {
+        $node = $this->double($this->targetNode());
+        $node['attribute'] = null;
+        $this->artifact('doubler-damage', [$this->spellEffect($node)]);
+
+        $this->assertRefused(
+            'doubler-damage',
+            EffectCompilationRefusal::UnsupportedEffect,
+            'double:attribute:none',
+        );
+    }
+
+    /** 432.1 — et un montant IMPRIMÉ est refusé : le X EST la valeur courante de l'attribut. */
+    public function test_a_double_with_a_printed_amount_is_refused(): void
+    {
+        $node = $this->double($this->targetNode());
+        $node['amount'] = ['kind' => 'constant', 'amount' => 2];
+        $this->artifact('doubler-two', [$this->spellEffect($node)]);
+
+        $this->assertRefused(
+            'doubler-two',
+            EffectCompilationRefusal::UnsupportedEffect,
+            'double:amount:printed',
+        );
+    }
+
+    /**
+     * 432 — « *Double a unit's Might this turn* » (`kind: action`, `effectId: double`).
+     *
+     * @param array<string, mixed> $target
+     *
+     * @return array<string, mixed>
+     */
+    private function double(array $target): array
+    {
+        return array_merge($this->action('double', null), [
+            'target' => $target,
+            'attribute' => 'might',
+            'duration' => ['kind' => 'this_turn', 'condition' => null],
+        ]);
+    }
+
+    /**
+     * **355.10.d — « *at battlefields* » balaie TOUS les lieux, et la grammaire le DIT désormais.**
+     *
+     * ```
      * 355.10.d. e.g., "Kill all units at battlefields" doesn't target anything.
      * ```
      *
-     * Les deux phrases ne décrivent pas le même coup — l'une fait choisir **un** lieu, l'autre les
-     * balaie **tous** — et l'artefact leur écrit le **même** nœud de zone. L'accepter appliquerait
-     * l'instruction à tout le plateau pour la première, c'est-à-dire **plus** que la carte : le
-     * sens non sûr que la task-43 tranche 1 a payé une fois. Le refus dit ce qui le débloquerait, et
-     * c'est la **grammaire** et non le moteur (`RiftboundEffectCompiler::requirement()`
-     * `#each-sans-zone`). Mesuré : **3 cartes** du corpus s'y arrêtent.
+     * Ce qui refusait cette carte n'était pas le moteur mais l'artefact : la forme plurielle et la
+     * forme singulière s'écrivaient au même octet, donc accepter l'une appliquait l'autre au
+     * plateau entier. Le schéma CardAst 2.162 écrit la différence (`allLocations`), et la
+     * contrainte redevient un `atBattlefield` ordinaire — le MÊME champ que `RiftboundTargetView`
+     * et `BoardPopulation` lisent déjà. **Aucune question n'est posée** : la règle dit « *doesn't
+     * target anything* ».
      */
-    public function test_a_set_bounded_to_a_battlefield_is_refused_by_its_name(): void
+    public function test_a_set_at_every_battlefield_sweeps_them_all_without_asking(): void
+    {
+        $target = array_merge($this->targetNode(), [
+            'determiner' => 'each',
+            'zone' => ['zoneId' => 'battlefield', 'owner' => null, 'location' => null, 'allLocations' => true],
+        ]);
+        $this->artifact('sweeper-everywhere', [$this->spellEffect(
+            array_merge($this->action('deal_damage', 1), ['target' => $target]),
+        )]);
+
+        $compilation = $this->compiler()->compile('sweeper-everywhere');
+
+        self::assertTrue($compilation->isExecutable);
+        self::assertNotNull($compilation->effect);
+        $step = $compilation->effect->steps[0];
+        self::assertNotNull($step->eachRequirement, '355.10.d — l’ensemble est décrit');
+        self::assertTrue($step->eachRequirement->atBattlefield, '141.1.a.1 — borné aux Battlefields');
+        self::assertFalse($step->choosesLocation, '355.10.d — « doesn’t target anything »');
+        self::assertSame([], $compilation->effect->targetRequirements(), 'aucune question de la 355.8');
+    }
+
+    /**
+     * **355.10.b — « *at **a** battlefield* » fait NOMMER le lieu, par l'arrêt de la 449.1.**
+     *
+     * ```
+     * 355.10.b. e.g., "Kill all units at a battlefield" TARGETS a battlefield, but not any units.
+     * ```
+     *
+     * Le jumeau du test ci-dessus sur la forme que la grammaire ne marque **pas** : l'absence
+     * d'`allLocations` est la réponse « un seul ». La carte ne cible aucune unité — il n'y a donc
+     * toujours aucune question de la 355.8 — et ce qu'elle cible est une **case**, que le pas
+     * s'arrête pour faire nommer (`EffectStep` `#la-troisieme-raison`).
+     */
+    public function test_a_set_at_one_battlefield_asks_which_one(): void
     {
         $target = array_merge($this->targetNode(), [
             'determiner' => 'each',
@@ -2395,10 +2528,44 @@ final class RiftboundEffectCompilerTest extends TestCase
             array_merge($this->action('deal_damage', 1), ['target' => $target]),
         )]);
 
+        $compilation = $this->compiler()->compile('sweeper-there');
+
+        self::assertTrue($compilation->isExecutable);
+        self::assertNotNull($compilation->effect);
+        $step = $compilation->effect->steps[0];
+        self::assertNotNull($step->eachRequirement);
+        self::assertTrue($step->eachRequirement->atBattlefield);
+        self::assertTrue($step->choosesLocation, '355.10.b — le lieu est CIBLÉ');
+        self::assertSame([], $compilation->effect->targetRequirements(), 'aucune unité n’est ciblée');
+    }
+
+    /**
+     * **355.10.b — et un `modifier` borné à UN Battlefield reste refusé par son nom.**
+     *
+     * L'arrêt de la 449.1 est posé par le pas d'une **Game Action** ; un effet de couche (477.3) ne
+     * le porte pas, donc la forme singulière y garde son refus — le moteur applique **moins** que
+     * la carte plutôt que davantage. Zéro occupant au corpus, et c'est ce qui le laisse dehors.
+     */
+    public function test_a_modifier_bounded_to_one_battlefield_stays_refused(): void
+    {
+        $target = array_merge($this->targetNode(), [
+            'determiner' => 'each',
+            'zone' => ['zoneId' => 'battlefield', 'owner' => null, 'location' => null],
+        ]);
+        $this->artifact('buffer-there', [$this->spellEffect([
+            'kind' => 'modifier',
+            'layer' => 'arithmetic',
+            'operation' => 'increase',
+            'attribute' => 'might',
+            'amount' => ['kind' => 'constant', 'amount' => 1],
+            'target' => $target,
+            'duration' => ['kind' => 'this_turn', 'condition' => null],
+        ])]);
+
         $this->assertRefused(
-            'sweeper-there',
+            'buffer-there',
             EffectCompilationRefusal::TargetingEffect,
-            'deal_damage:each:zone:battlefield',
+            'modifier:each:zone:battlefield',
         );
     }
 

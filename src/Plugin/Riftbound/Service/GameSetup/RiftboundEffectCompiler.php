@@ -22,6 +22,7 @@ use App\Plugin\Riftbound\Game\Effect\CostGatedInstruction;
 use App\Plugin\Riftbound\Game\Effect\CreatedToken;
 use App\Plugin\Riftbound\Game\Effect\DelayedInstruction;
 use App\Plugin\Riftbound\Game\Effect\DerivedAmount;
+use App\Plugin\Riftbound\Game\Effect\DerivedStat;
 use App\Plugin\Riftbound\Game\Effect\DesignationInstruction;
 use App\Plugin\Riftbound\Game\Effect\EffectAddress;
 use App\Plugin\Riftbound\Game\Effect\EffectStep;
@@ -480,6 +481,25 @@ final readonly class RiftboundEffectCompiler
     private const MIGHT_ATTRIBUTE = 'might';
 
     /**
+     * **432 — l'identifiant du dictionnaire que ce compilateur lit SANS handler de Game Action**
+     * (`#le-double`).
+     */
+    private const DOUBLE_EFFECT = 'double';
+
+    /**
+     * Les champs d'un nœud `action` qu'un DOUBLE ne porte pas (`#le-double`).
+     *
+     * C'est `UNREPRESENTED_FIELDS` moins les trois que `doubleStep()` CONSOMME — `target` (la
+     * 355.8, lue par `modifierOn()`), `attribute` (la caractéristique doublée) et `amount`/
+     * `duration` (432.1.a) —, la stance de `ARITHMETIC_UNREPRESENTED_FIELDS` : « ce champ n'a pas
+     * de sens ici » et « ce champ est la question » sont deux choses opposées.
+     */
+    private const DOUBLE_UNREPRESENTED_FIELDS = [
+        'source', 'fromZone', 'toZone', 'resource', 'domain', 'attributeB',
+        'enterExhausted', 'ignoresCost', 'costReduction', 'attachTo',
+    ];
+
+    /**
      * 477.3.b — la forme sous laquelle le corpus écrit une **limitation** (« *to a min of 1* ») :
      * un `amount` de type `range` avec un `minimum`. Voir `modifierAmount()` `#limitation`.
      */
@@ -525,6 +545,14 @@ final readonly class RiftboundEffectCompiler
         // champ dans son artefact, et ce serait une restriction que rien n'appliquerait. Seul
         // `attach` le CONSOMME, par `targetField()`.
         'attachTo',
+        // <a id="une-repartition"></a>
+        // 417 — la RÉPARTITION d'un montant (`Alpha Strike` : « *deals damage equal to its Might
+        // **split among** enemy units at battlefields* »). Elle est listée ici parce qu'elle n'était
+        // lue NULLE PART : trois nœuds du corpus l'écrivent, et un `each` l'aurait appliquée en
+        // ENTIER à chaque membre — c'est-à-dire bien PLUS que la carte, sans une erreur. Ce qui la
+        // débloquerait est N questions de montant, qu'aucun arrêt ne porte (une suspension tient un
+        // rang, jamais une distribution).
+        'distribution',
     ];
 
     public function __construct(
@@ -6989,6 +7017,140 @@ final readonly class RiftboundEffectCompiler
      *
      * @throws EffectNotCompilable
      */
+    /**
+     * **432 — « *Double a friendly unit's Might this turn* »**, compilé en un `+X [M]` dont le X se
+     * lit sur l'objet modifié (`#le-double`).
+     *
+     * ```
+     * 432.1.   Doubling is the act of increasing a numeric attribute by an amount equal to that
+     *          attribute's current value.
+     * 432.1.a. This creates an effect that modulates that attribute by that specific amount for the
+     *          duration specified by the Game Effect that instructed the player to perform this
+     *          action.
+     * 432.2.   Doubling is a Limited Action.
+     * ```
+     *
+     * **L'opération est une HAUSSE et le montant n'est pas ici** : la 432.1 dit « *increasing … by
+     * an amount equal to that attribute's current value* », donc ce qui est compilé est
+     * `Increase` plus une RECETTE, et le nombre se lit à l'application — le régime du snapshot de
+     * la 477.3.b ({@see \App\Plugin\Riftbound\Game\Effect\EffectExecutor} `#le-double`).
+     *
+     * **La cible passe par `modifierOn()` et non par une seconde lecture** : les trois formes du
+     * corpus sont celles qu'il lit déjà — la SOURCE (`Vi, Hotheaded`, 355.10.d), une cible
+     * DÉCRITE (`Last Stand`, `Dominus`, 355.9) et une cible LIÉE (`Lotus Trap`, 355.15).
+     *
+     * **Ce qui reste refusé porte son nom** : un attribut qui n'est pas la Might
+     * (`double:attribute:none` — `Lotus Trap` double des **dégâts** « *that would be dealt* »,
+     * c'est-à-dire un Replacement de la 370 sans point d'interception), et un montant imprimé, que
+     * la 432.1 interdit d'écrire.
+     *
+     * @param array<string, mixed> $node
+     * @param array<string, int>   $bindings les liaisons connues (`#liaisons`)
+     *
+     * @throws EffectNotCompilable
+     */
+    private function doubleStep(array $node, array $bindings = []): EffectStep
+    {
+        // 477.3.a — la couche Arithmetic ne sait lire que la Might, la borne d'`arithmeticModifier()`
+        // mot pour mot. `Lotus Trap` tombe ici : son `attribute` est nul parce que ce qu'elle
+        // double n'est pas une caractéristique d'objet mais un ÉVÉNEMENT (370).
+        if (($node['attribute'] ?? null) !== self::MIGHT_ATTRIBUTE) {
+            throw new EffectNotCompilable(
+                EffectCompilationRefusal::UnsupportedEffect,
+                self::DOUBLE_EFFECT . ':attribute:'
+                    . (is_string($node['attribute'] ?? null) ? $node['attribute'] : 'none'),
+            );
+        }
+
+        // 432.1 — le montant EST la valeur courante de l'attribut, donc un montant imprimé
+        // décrirait un second nombre que rien ne saurait départager. Zéro occupant au corpus.
+        if (($node['amount'] ?? null) !== null) {
+            throw new EffectNotCompilable(
+                EffectCompilationRefusal::UnsupportedEffect,
+                self::DOUBLE_EFFECT . ':amount:printed',
+            );
+        }
+
+        foreach (self::DOUBLE_UNREPRESENTED_FIELDS as $field) {
+            if (($node[$field] ?? null) !== null && ($node[$field] ?? []) !== []) {
+                throw new EffectNotCompilable(
+                    EffectCompilationRefusal::UnsupportedEffect,
+                    self::DOUBLE_EFFECT . ':' . $field,
+                );
+            }
+        }
+
+        if (($node['_unparsedContext'] ?? []) !== []) {
+            throw new EffectNotCompilable(EffectCompilationRefusal::UnparsedContext, self::DOUBLE_EFFECT);
+        }
+
+        $instruction = new ModifierInstruction(
+            EffectLayer::Arithmetic,
+            ModifierOperation::Increase,
+            $this->modifierDuration($node, self::DOUBLE_EFFECT),
+        );
+
+        return $this->modifierOn(
+            $node,
+            $bindings,
+            $instruction,
+            null,
+            self::DOUBLE_EFFECT,
+            DerivedAmount::ofModifiedStat(DerivedStat::Might),
+        );
+    }
+
+    /**
+     * **Un nœud `modifier` → un `EffectStep` de couche**, ou un refus qui NOMME ce qui a bloqué.
+     *
+     * <a id="modifier"></a>
+     * ## Une seule forme passe, et elle est « *A unit gets +N [M] [this turn]* »
+     *
+     * ```
+     * 477.3.a. This layer deals with the mathematics of increasing and decreasing the numeric
+     *          values of the traits of Game Objects. Might Energy Cost Power Cost
+     * 710.     Units on the board are evaluated according to their current Might.
+     * ```
+     *
+     * `layer: arithmetic`, `attribute: might`, `operation: increase|decrease`, `amount` **constant**,
+     * `duration: this_turn|permanent`, et une cible **unique** au sens de la 355.9 — la même forme
+     * exactement que celle d'un `deal_damage`, et pour la même raison : c'est la seule question que
+     * le producteur de la 355.8 sache poser.
+     *
+     * <a id="deux-couches"></a>
+     * ## Et une SECONDE depuis la tranche 4 : « *give a unit [Assault 2] this turn* » (477.2)
+     *
+     * `layer: ability`, `operation: grant_keyword`, `grantedKeywordId` dans `MightKeyword`, la même
+     * durée, la même cible, et un `amount` **facultatif** — un `[Assault]` nu vaut 1 (807.1.b.3).
+     * Elle est traitée par une branche à elle (`abilityModifier()`) parce que ce qu'elle contrôle
+     * n'est pas ce que l'autre contrôle : pas d'attribut, un mot-clef à la place, et l'implicite de
+     * la 807.1.b.3 à résoudre.
+     *
+     * **Tout le reste est refusé avec un détail qui dit le travail**, jamais un `default`
+     * silencieux. Ce que le corpus porte, et ce que chaque ligne demanderait :
+     *
+     * | Détail du refus | Motif | Ce qui le débloque |
+     * |---|---|---|
+     * | `modifier:layer:trait` | `unsupported_node` | la couche 477.1 — `set_trait`, `become_copy_of` (hors périmètre) |
+     * | `modifier:attribute:…` | `unsupported_node` | un `bonus_damage` (713) ou un `might_bonus` (137) que rien ne lit |
+     * | `modifier:limited` | `unsupported_node` | le **snapshotting** de la 477.3.b (`LayersResolver` `#snapshotting`) |
+     * | `modifier:amount:stat_ref` | `unsupported_node` | une Might dérivée d'un autre objet, donc une lecture pendant la résolution |
+     * | `modifier:amount:binary` / `:count` | `unsupported_node` | un montant dérivé du plateau, refusé comme celui d'un `draw` |
+     * | `modifier:duration:while_condition` | `unsupported_node` | une durée qui se **réévalue**, donc le point fixe de la 476 avec un producteur |
+     * | `modifier:duration:until_turn` / `:this_combat` | `unsupported_node` | un tour ou un Combat nommé, donc un compteur que rien ne porte |
+     * | `modifier:duration:while_attached` | `unsupported_node` | le handler `attach` (task à part) |
+     * | `grant_keyword:ganking` / `:deflect` / `:tank` / `:temporary` / `:repeat` / `:flow` | `unsupported_keyword` | une permission de Move, un surcoût (356.2.a.2), une assignation (465.2.c), un Kill de fin de tour (816)… une task chacun |
+     * | `grant_keyword:determiner:each` etc. | `targeting_effect` | comptés avec les autres cibles |
+     *
+     * **L'ordre des contrôles porte du sens** : la couche d'abord, parce qu'un `become_copy_of` doit
+     * se lire « il manque la 477.1 » et non « il manque un attribut » — un refus plus profond est un
+     * refus plus juste, et c'est ce que la 7b avait établi.
+     *
+     * @param array<string, mixed> $node
+     * @param array<string, int>   $bindings les liaisons connues (`#liaisons`)
+     *
+     * @throws EffectNotCompilable
+     */
     private function modifierStep(array $node, array $bindings = []): EffectStep
     {
         $layer = EffectLayer::tryFrom(is_string($node['layer'] ?? null) ? $node['layer'] : 'malformed')
@@ -7075,8 +7237,9 @@ final readonly class RiftboundEffectCompiler
         array $node,
         array $bindings,
         ModifierInstruction $instruction,
-        int $amount,
+        ?int $amount,
         string $effectId,
+        ?DerivedAmount $derived = null,
     ): EffectStep {
         $onSource = $this->namesItsSource($node, 'target');
         $bound = $onSource ? null : $this->boundToStep($node['target'] ?? null, $bindings);
@@ -7093,6 +7256,10 @@ final readonly class RiftboundEffectCompiler
             boundToStep: $bound,
             onSource: $onSource,
             eachRequirement: $onEach ? $described : null,
+            // 432.1 — la RECETTE d'un Double, quand la carte ne chiffre rien
+            // ({@see DerivedAmount} `#la-might-de-lobjet-modifie`). `EffectStep` `#coherence`
+            // refuse déjà qu'un pas porte les deux.
+            derivedAmount: $derived,
         );
     }
 
@@ -7341,16 +7508,22 @@ final readonly class RiftboundEffectCompiler
      *
      * @throws EffectNotCompilable
      */
-    private function modifierDuration(array $node): EffectDuration
+    private function modifierDuration(array $node, string $effectId = 'modifier'): EffectDuration
     {
         $duration = is_array($node['duration'] ?? null) ? $node['duration'] : [];
         $kind = is_string($duration['kind'] ?? null) ? $duration['kind'] : 'malformed';
 
         $known = EffectDuration::tryFrom($kind)
-            ?? throw new EffectNotCompilable(EffectCompilationRefusal::UnsupportedNode, 'modifier:duration:' . $kind);
+            ?? throw new EffectNotCompilable(
+                EffectCompilationRefusal::UnsupportedNode,
+                $effectId . ':duration:' . $kind,
+            );
 
         if (($duration['condition'] ?? null) !== null) {
-            throw new EffectNotCompilable(EffectCompilationRefusal::UnsupportedNode, 'modifier:duration:conditional');
+            throw new EffectNotCompilable(
+                EffectCompilationRefusal::UnsupportedNode,
+                $effectId . ':duration:conditional',
+            );
         }
 
         return $known;
@@ -7505,6 +7678,20 @@ final readonly class RiftboundEffectCompiler
     private function step(array $node, array $bindings = [], array $steps = []): EffectStep
     {
         $effectId = is_string($node['effectId'] ?? null) ? $node['effectId'] : 'malformed';
+
+        // <a id="le-double"></a>
+        // 432 — « *Double my Might this turn* » est lu AVANT `handlerFor()`, qui ne connaît que les
+        // Game Actions à handler. Ce n'en est pas une de plus : la 432.1.a écrit que doubler
+        // **crée un effet qui module** la caractéristique, c'est-à-dire exactement ce qu'un
+        // `modifier` de la 477.3 pose déjà — et le X est la valeur courante de l'attribut, lue au
+        // moment d'appliquer ({@see \App\Plugin\Riftbound\Game\Effect\DerivedAmount}
+        // `#la-might-de-lobjet-modifie`). Écrire un `ExecutableEffect::Double` aurait demandé un
+        // second site d'écriture d'`ActiveEffect`, un second lecteur de durée et un second contrôle
+        // de cible, pour dire la même chose que `modify()` dit déjà (⚖️ n°1 de la task-119).
+        if ($effectId === self::DOUBLE_EFFECT) {
+            return $this->doubleStep($node, $bindings);
+        }
+
         $effect = ExecutableEffect::handlerFor($effectId);
 
         if ($effect === null) {
@@ -7544,6 +7731,15 @@ final readonly class RiftboundEffectCompiler
         $onEach = !$onSource && $bound === null && $effect->needsTarget()
             && $this->namesEachObject($node, $effect->targetField());
 
+        // <a id="le-each-dun-lieu"></a>
+        // 355.10.b — « *Deal 3 to all enemy units **at a battlefield*** » : l'ensemble est borné à
+        // UN lieu, que la règle fait CIBLER. Le pas s'arrête donc pour le faire nommer — l'arrêt
+        // de la 449.1, son identifiant `location:{rang}:{id}` et sa politique `first_location`,
+        // réemployés tels quels (`#tous-les-lieux`). Le QUATRIÈME énumérateur derrière un arrêt
+        // qui en avait trois ({@see \App\Plugin\Riftbound\Game\Effect\EffectExecutor}
+        // `#la-quatrieme-question`).
+        $eachAsksALocation = $onEach && $this->eachAsksALocation($node, $effect->targetField());
+
         $described = !$onSource && $effect->needsTarget() && $bound === null
             ? $this->requirement(
                 $node,
@@ -7556,6 +7752,7 @@ final readonly class RiftboundEffectCompiler
                 // `#imprime`). Les deux voyagent ensemble parce qu'ils naissent du même besoin.
                 $limitedPlay === null ? null : PlayEffectShape::zoneOf($node),
                 bindings: $bindings,
+                mayAskALocation: $eachAsksALocation,
             )
             : null;
 
@@ -7754,7 +7951,10 @@ final readonly class RiftboundEffectCompiler
             resource: $credit?->resource,
             domain: $credit?->domain,
             eachRequirement: $onEach ? $described : null,
-            choosesLocation: $zones->choosesLocation,
+            // 449.1 / 355.10.b — le pas dit qu'une case est à NOMMER, jamais laquelle. Deux
+            // raisons de le dire, une seule question : la destination d'un Move ou d'un Create
+            // (`#la-troisieme-forme`), et le LIEU où un ensemble se trouve (`#le-each-dun-lieu`).
+            choosesLocation: $zones->choosesLocation || $eachAsksALocation,
             // 359.3.f.1 — « *to here* » : le pas dit qu'il faudra RELIRE la Location de la source,
             // jamais laquelle ({@see EffectStep} `#la-destination-se-derive`).
             derivesLocationFromSource: $zones->toSourceLocation,
@@ -9005,6 +9205,7 @@ final readonly class RiftboundEffectCompiler
         ?TargetZone $zone = null,
         ?TargetController $zoneOwner = null,
         array $bindings = [],
+        bool $mayAskALocation = false,
     ): TargetRequirement {
         // 818.1.b.1 — la cible d'un `attach` se lit dans `attachTo` et non dans `target`
         // (`ExecutableEffect` `#deux-selecteurs`). Le champ est un PARAMÈTRE et non une question
@@ -9079,7 +9280,13 @@ final readonly class RiftboundEffectCompiler
         // 355.10.b contre 355.10.d — voir `#each-sans-zone`. Lu APRÈS le filtre, pour que la carte
         // dont la description est illisible ET le lieu ambigu soit refusée sur le motif le plus
         // profond : un refus plus profond est un refus plus juste.
-        if ($each && $atBattlefield) {
+        //
+        // La 355.10.d (« *at battlefields* ») passe telle quelle : `atBattlefield` borne déjà la
+        // population aux Locations Battlefield (141.1.a.1), et c'est le MÊME champ que lisent
+        // `RiftboundTargetView` et `BoardPopulation`. La 355.10.b (« *at **a** battlefield* »)
+        // passe SI l'appelant sait poser la question de la 449.1 — sinon elle reste refusée, parce
+        // que l'appliquer partout viserait le plateau entier, c'est-à-dire PLUS que la carte.
+        if ($each && $atBattlefield && !$this->coversEveryLocation($target) && !$mayAskALocation) {
             throw new EffectNotCompilable(
                 EffectCompilationRefusal::TargetingEffect,
                 $effectId . ':each:zone:' . self::BATTLEFIELD_ZONE,
@@ -9500,6 +9707,68 @@ final readonly class RiftboundEffectCompiler
                 EffectCompilationRefusal::TargetingEffect,
                 $effectId . ':controller:' . (is_string($controller) ? $controller : 'malformed'),
             );
+    }
+
+    /**
+     * 355.10.b — « at a battlefield » restreint la cible sans être une cible.
+     *
+     * Une zone absente veut dire « sur le Board » (355.9.a.1) et non « n'importe où » : c'est la
+     * règle qui borne la recherche, pas une tolérance.
+     *
+     * @param array<string, mixed> $target
+     *
+     * @throws EffectNotCompilable
+     */
+    /**
+     * <a id="tous-les-lieux"></a>
+     * **355.10.d — cette zone couvre-t-elle TOUS les Battlefields, ou UN seul ?** (schéma CardAst
+     * 2.162, `#each-sans-zone`).
+     *
+     * ```
+     * 355.10.b. e.g., "Kill all units at a battlefield" TARGETS a battlefield, but not any units.
+     * 355.10.d. e.g., "Kill all units at battlefields" doesn't target anything.
+     * ```
+     *
+     * La clef est **absente** sur la forme singulière, donc son absence est la réponse « un seul » —
+     * la stance d'un `window` ou d'un `replacesPrevious` : un artefact qui ne dit rien décrit le cas
+     * fréquent. Ce qui l'a rendue lisible est la GRAMMAIRE et non ce compilateur
+     * ({@see \App\Plugin\Riftbound\Ast\Grammar\TargetPhraseParser}) : les deux tournures se
+     * lexent différemment depuis toujours et s'écrivaient pareil.
+     *
+     * @param array<string, mixed> $target
+     */
+    private function coversEveryLocation(array $target): bool
+    {
+        $zone = $target['zone'] ?? null;
+
+        return is_array($zone) && ($zone['allLocations'] ?? null) === true;
+    }
+
+    /**
+     * **355.10.b — ce pas doit-il faire NOMMER le Battlefield où sa population se trouve ?**
+     * (`#tous-les-lieux`).
+     *
+     * `true` pour un `each` borné à **un** Battlefield, et `false` partout ailleurs — une cible
+     * unique « *at a battlefield* » est un **where** qui restreint la candidate (355.9) et ne
+     * choisit aucune case, un `each` « *at battlefields* » les balaie toutes.
+     *
+     * @param array<string, mixed> $node
+     */
+    private function eachAsksALocation(array $node, string $field): bool
+    {
+        $target = $node[$field] ?? null;
+
+        if (!is_array($target) || ($target['determiner'] ?? null) !== self::EACH_DETERMINER) {
+            return false;
+        }
+
+        $zone = $target['zone'] ?? null;
+
+        return is_array($zone)
+            && ($zone['zoneId'] ?? null) === self::BATTLEFIELD_ZONE
+            && ($zone['owner'] ?? null) === null
+            && ($zone['location'] ?? null) === null
+            && ($zone['allLocations'] ?? null) !== true;
     }
 
     /**
