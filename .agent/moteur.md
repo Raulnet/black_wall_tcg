@@ -1036,12 +1036,6 @@ plateau) et `repeat:times:until` (une boucle à condition) côté grammaire ;
   avec deux domaines veut dire « l'un ou l'autre » ou « un de chaque ». `CardCost::
   isRepresentable()` répond `false` et la carte n'est pas offerte plutôt que jouée sur une
   supposition. Ce qui le débloque est une lecture du coût imprimé, pas un choix dans le code ;
-- **le Power Universal** (163.2.b), qui paie n'importe quelle couleur : `PaymentSolver` l'écarte
-  de ses sources plutôt que de le mal filtrer. Aucune carte du corpus n'en produit aujourd'hui.
-  **Ce n'est PAS le `[A]` d'un COÛT**, et la task-102 a corrigé la confusion : la 163.2.b décrit une
-  propriété de la ressource **ajoutée**, la 135.2.e.5 un symbole que la carte **imprime** et que la
-  135.2.e.5.a fait payer « *by Power of any Domain* ». Le second est lu, par le champ que le surcoût
-  de `[Deflect]` (809.1.c.1) avait ouvert — un seul champ, un seul chemin de paiement ;
 - **la 356.1 et la 356.5** (« *for [Cost]* », « *ignoring any and all costs* ») et les **coûts non
   standard sur une CARTE** (357.2 — écrits pour une **capacité** depuis la task-29 tranche 2, jamais
   pour une carte jouée). Le lecteur de **montant** écrit sur la carte existe depuis la task-82
@@ -1091,11 +1085,61 @@ occupant.
 (`#lannulation-suit-la-ressource`) : `AddAbility::stillInPool()` interroge la poche de SA capacité,
 sans quoi elle répondrait « non » sur une Energy encore entièrement là.
 
-**Ce qui reste refusé porte son nom** : un `[Add]` de Power **Universal** (163.2.b, « *[Add] [A]* »)
-n'a aucun pool où atterrir et garde `add_resource:power_without_domain` — **cinq** cartes, dont
-trois flèchent leur Power (`Daughter of the Void` ×3, `Fire Below the Mountain` ×2). Somme close des
-sept entrantes, le défaut que la seconde paire a trouvé et remesures CPU :
+**Une poche peut porter un Power UNIVERSEL** (163.2.b, task-112) : son `anyPower` avait été posé ici
+sans producteur, et cinq des dix cartes qui en ajoutent le flèchent — `Daughter of the Void` ×3
+(« *only to play spells* »), `Fire Below the Mountain` ×2 (« *gear* »). Elle l'adresse par la
+**même** clef que les domaines, donc aucun de ses lecteurs ne branche dessus
+(`#luniversel-du-pool`). Somme close des sept entrantes de la 104, le défaut que la seconde paire a
+trouvé et remesures CPU :
 [task-104](../docs/tasks/task-104-les-poches-flechees-du-rune-pool.md#mesures).
+
+<a id="luniversel-du-pool"></a>
+### Le Rune Pool porte une colonne UNIVERSELLE (163.2.b, schéma 1.47)
+
+```
+163.2.a. Power has a Domain.
+163.2.b. Universal Power … may be spent as Power of any Domain.
+```
+
+« *[Add] [A]* » crédite une colonne `universal` de `Player::$powerPool` — pas un domaine (la 163.2.a
+en donne la liste fermée) mais une colonne de la même table, celle qu'`AddAbility::poolKey()` rendait
+depuis la task-33 et qu'aucun pool ne portait
+([ADR 0067](../docs/adr/0067-schema-1-47-le-power-universel-du-rune-pool.md)). **Dix cartes,
+quatre textes** : `Daughter of the Void` ×3 et `Fire Below the Mountain` ×2 (fléchés), les deux
+tokens `Gold` (libres, payés d'un `kill`), `Jhin, Murderous Artist` ×2 (une Energy **et** un
+universel, par une déclenchée) et `Honeyfruit`.
+
+**Il paie EN DERNIER, et aucune question n'est posée** (⚖️ n°2 de la task-112, décision Raulnet du
+2026-09-14) : après le Power du domaine demandé et après les poches applicables (054), parce que
+c'est la ressource la plus **libre** du pool — la dépenser avant un Power de domaine priverait le
+contrôleur d'un choix futur sans rien lui rendre. C'est `#les-poches-dabord` lu dans l'autre sens, et
+« une question à réponse unique ne se pose pas » : une attente pour ce choix n'aurait eu aucun
+occupant.
+
+**IL A UN SEUL ARBITRE POUR DEUX LECTEURS**, et c'est ce qu'une ressource fongible peut casser :
+`CardCost::coveredBy()` le compte en **renfort** de la couleur demandée (jamais à sa place) et
+`PaymentSolver` le traite en **colonne de répartition** — retiré de la table par domaine, puis
+réintroduit comme colonne pour la part sans couleur (809.1.c.1) et comme renfort de la part colorée à
+hauteur de ce que la première n'a pas pris. Un désaccord entre les deux serait une carte **offerte
+que la pose refuserait**.
+
+**Aucune SOURCE du corpus ne l'alimente, et c'est mesuré** : une source de paiement est une carte de
+la **Base** qu'on épuise (357.1.a), or deux des quatre textes sont des **Legends** (Legend Zone), les
+deux `Gold` demandent un `kill` en plus de l'épuisement — `RiftboundActivatedAdds` les écarte pour ça
+— et `Jhin` ajoute par une **déclenchée**. Ce qui atteint le solveur est donc le **pool**, jamais une
+source.
+
+**Ce n'est PAS le `[A]` d'un COÛT**, et la task-102 avait déjà corrigé la confusion : la 135.2.e.5
+est un symbole que la carte **imprime** (`CardCost::$anyPower`), la 163.2.b une propriété de la
+ressource **ajoutée**. Les deux ne se rencontrent qu'au **paiement** — le premier demande, la
+seconde répond.
+
+**Ce qui reste refusé porte son nom** : un domaine écrit **VIDE** (`add_resource:power_domain_empty`,
+une couleur que la grammaire a perdue — zéro occupant) et le `[A]` d'un **coût de base** de
+déclenchée (`cost_gated:optional:power_without_domain`, `cost_gated:resolution:…`), qui est un coût
+et non une ressource : `optionalCostOf()` ne lit pas la colonne `anyPower` que `activationCost()`
+additionne. Somme close des dix, ce que chaque non-entrante bute et remesures CPU :
+[task-112](../docs/tasks/task-112-le-power-universel.md#mesures).
 
 <a id="le-total-cost"></a>
 ### Le Total Cost (356) se CALCULE en un seul endroit

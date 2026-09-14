@@ -489,6 +489,16 @@ doit trancher :
 **Sept cartes du corpus en produisent une**, et deux des trois paires de mesure les jouent : la
 question n'est pas théorique, elle est simplement invisible.
 
+**ET LE POOL A UNE COLONNE DE PLUS QUE PERSONNE NE DESSINE** (163.2.b, task-112, schéma 1.47) :
+`projection.seats[i].powerPool` porte `universal`, le Power **universel** que dix cartes ajoutent
+(« *[Add] [A]* »), et `pockets[].power` porte le sien quand la carte le flèche. La case des
+compteurs ne connaît qu'Energy et Power **par domaine**. Ce qu'une spécification doit trancher :
+**où se lit un Power qui paie n'importe quelle couleur** — le ranger sous un domaine serait faux (la
+163.2.a en donne la liste fermée et « n'importe lequel » n'en est pas un), le sommer aux autres
+ferait lire une couleur qu'on n'a pas, et le poser à part demande une colonne de plus dans une case
+qui en a déjà trois. Deux des cartes sont des **Legends** : la question se pose donc dès le tour 1 de
+toute partie qui les joue, et non à la faveur d'un tirage.
+
 **LES QUATRE PHASES D'AVANT LA MAIN s'affichent par leur initiale** (A, B, C, D), seules Main et
 Ending gardant leur nom — décision d'affichage de Raulnet du 2026-08-16, que la section 29 appelait
 déjà (« sept phases toutes lisibles, c'est sept fois rien de lisible ») sans la rendre. Le nom
