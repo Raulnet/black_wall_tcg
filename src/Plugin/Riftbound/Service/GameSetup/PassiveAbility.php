@@ -305,13 +305,19 @@ final class PassiveAbility
      */
     public static function friendlyGrantsIn(array $ability, PrintedCharacteristics $printed): array
     {
-        $steps = ContinuousGrantShape::stepsOf($ability['modifier'] ?? null, self::PREFIX);
+        // <a id="un-montant-conditionnel"></a>
+        // 363 — « *…. If I'm [Empowered], they have +2 **instead*** » : la seconde phrase d'une
+        // passive porte SA condition, dans un nœud `conditional` du modificateur plutôt que sur la
+        // capacité ({@see ConditionalPassiveShape} `#deux-endroits-une-condition`). Le déballage
+        // précède tout le reste, sans quoi `assertIsModifier()` refuserait sous le mot
+        // `conditional` — 6 cartes et quatre chantiers distincts sous un seul motif.
+        $steps = self::unwrapped(ContinuousGrantShape::stepsOf($ability['modifier'] ?? null, self::PREFIX), $printed);
 
         // La SORTE d'abord (`#lordre-des-refus`) : `static:triggered`, `static:cost_modifier`,
         // `static:would_instead`… — les familles entières que la task-43 laisse hors périmètre, et
         // qui doivent se lire sous leur propre nom plutôt que sous la condition qu'elles portent
         // par ailleurs.
-        foreach ($steps as $step) {
+        foreach ($steps as [$step]) {
             ContinuousGrantShape::assertIsModifier($step, self::PREFIX);
         }
 
@@ -331,14 +337,21 @@ final class PassiveAbility
 
         $grants = [];
 
-        foreach ($steps as $step) {
+        foreach ($steps as [$step, $own, $replaces]) {
+            if ($own !== null && $condition !== null) {
+                // Deux conditions sur un même accord — celle de la capacité et celle de la phrase
+                // — demanderaient de dire si elles se cumulent ou si l'une l'emporte. Zéro
+                // occupant, et les confondre appliquerait la carte sous la mauvaise.
+                throw self::refuse('conditional:condition:doubled');
+            }
+
             // ⚠️ `assertIsArithmetic()` vivait ici jusqu'à la tranche 3 — elle refusait tout pas
             // `operation: grant_keyword` avant même de regarder sa cible (`#operation-ouverte`).
             // `ContinuousGrantShape::grantOf()` sait désormais lire les DEUX couches (477.2 comme
             // 477.3) depuis la task-41, donc ce garde ne protégeait plus rien qu'un refus de forme
             // — la cible (`targetOf()`) et le mot-clef (`GrantableKeywords::tryFrom()`) referment
             // le même travail, chacun sous son propre nom.
-            $friendly = self::targetOf($step, ContinuousGrantShape::grantOf($step, self::PREFIX), $condition);
+            $friendly = self::targetOf($step, ContinuousGrantShape::grantOf($step, self::PREFIX), $own ?? $condition);
 
             // <a id="un-accord-sans-lecteur"></a>
             // 363 — un accord ami n'atteint QUE le `LayersResolver` : `KeywordsResolver::has()` ne
@@ -347,10 +360,105 @@ final class PassiveAbility
             // la cible pour ne pas déplacer le refus d'une carte que sa population refuse déjà.
             self::assertAContinuousReaderReads($friendly->grant);
 
+            if ($replaces) {
+                // `#un-montant-conditionnel` — « *instead* » : le pas PRÉCÉDENT ne vaut plus que
+                // tant que cette condition-ci est fausse. Deux accords qui ne peuvent pas être
+                // vrais ensemble disent exactement ce que la carte imprime, et rien n'est stocké —
+                // les deux conditions se relisent à chaque passe du point fixe (476).
+                $grants[] = self::onlyWithout(array_pop($grants), $friendly, $own);
+            }
+
             $grants[] = $friendly;
         }
 
         return $grants;
+    }
+
+    /**
+     * **Le pas précédent, sous la NÉGATION de la condition qui le remplace** (`#un-montant-conditionnel`).
+     *
+     * Trois refus, tous par leur nom : un « *instead* » sans pas avant lui (la grammaire l'écrirait
+     * sur une phrase isolée), un pas précédent qui portait déjà une condition (deux conditions à
+     * combiner, zéro occupant), et **deux populations différentes** — « *your units have +1 ; if
+     * I'm Empowered, your GEAR have +2 instead* » ne remplace rien, c'est une seconde phrase, et
+     * l'écrire en négation retirerait le premier accord à des objets que la carte n'a pas nommés.
+     *
+     * @throws EffectNotCompilable
+     */
+    private static function onlyWithout(?FriendlyGrant $previous, FriendlyGrant $current, ?BoardPredicate $condition): FriendlyGrant
+    {
+        if ($previous === null || $condition === null) {
+            throw self::refuse('conditional:instead:no_previous');
+        }
+
+        if ($previous->condition !== null) {
+            throw self::refuse('conditional:instead:conditioned');
+        }
+
+        if (!self::describeTheSamePopulation($previous, $current)) {
+            throw self::refuse('conditional:instead:population');
+        }
+
+        return new FriendlyGrant(
+            $previous->grant,
+            $previous->unitsOnly,
+            $previous->excludesSource,
+            $previous->atSourceLocation,
+            new Not($condition),
+            $previous->sourceOnly,
+            $previous->tags,
+            $previous->givenByAttachment,
+        );
+    }
+
+    /**
+     * Les deux accords visent-ils les mêmes objets, de la même façon ? — tout sauf le **montant**,
+     * qui est précisément ce qu'un « *instead* » change.
+     */
+    private static function describeTheSamePopulation(FriendlyGrant $a, FriendlyGrant $b): bool
+    {
+        return $a->unitsOnly === $b->unitsOnly
+            && $a->excludesSource === $b->excludesSource
+            && $a->atSourceLocation === $b->atSourceLocation
+            && $a->sourceOnly === $b->sourceOnly
+            && $a->givenByAttachment === $b->givenByAttachment
+            && $a->tags === $b->tags
+            && $a->grant->layer === $b->grant->layer
+            && $a->grant->operation === $b->grant->operation
+            && $a->grant->keyword === $b->grant->keyword
+            && $a->grant->population?->describe() === $b->grant->population?->describe();
+    }
+
+    /**
+     * Les pas d'une passive, chacun avec la condition que SA phrase porte (`#un-montant-conditionnel`).
+     *
+     * @param list<array<string, mixed>> $steps
+     *
+     * @return list<array{array<string, mixed>, BoardPredicate|null, bool}>
+     *
+     * @throws EffectNotCompilable
+     */
+    private static function unwrapped(array $steps, PrintedCharacteristics $printed): array
+    {
+        $unwrapped = [];
+
+        foreach ($steps as $step) {
+            if (!ConditionalPassiveShape::wraps($step)) {
+                $unwrapped[] = [$step, null, false];
+
+                continue;
+            }
+
+            try {
+                [$inner, $node, $replaces] = ConditionalPassiveShape::unwrap($step);
+            } catch (UnreadableExistence $refusal) {
+                throw self::refuse($refusal->detail);
+            }
+
+            $unwrapped[] = [$inner, self::conditionOf($node, $printed), $replaces];
+        }
+
+        return $unwrapped;
     }
 
     /**

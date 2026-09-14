@@ -525,6 +525,21 @@ final readonly class RiftboundTargetView implements AffectedObjects
         }
 
         foreach ($board->battlefields() as $index => $battlefield) {
+            // <a id="la-carte-dun-lieu-est-le-lieu"></a>
+            // 141.1.a.1 / 359.3.f.1 — **la carte d'un Battlefield n'est pas dans sa garnison, elle
+            // EST le lieu**, donc son « *here* » se résout à son PROPRE index. `Boardgame::
+            // locationOf()` ne saurait pas le dire (il ne cherche que les occupants), et c'est
+            // exactement la lecture que {@see \App\Plugin\Riftbound\Game\Layers\
+            // PermissionRestrictions} `sources()` fait depuis la task-89 pour `Vilemaw's Lair` :
+            // la même règle, côté CIBLAGE au lieu du côté PASSIVES.
+            //
+            // **Sans elle, une capacité de LIEU qui cible « ici » n'a AUCUNE candidate** et part
+            // pour être retirée aussitôt (383.3.a.2) — mesuré sur `Dusk Rose Lab` (unl-209-219),
+            // dont le « *Kill a friendly unit here* » partait 45 fois et était retiré 45 fois.
+            if ($battlefield->card->instanceId === $sourceInstanceId) {
+                return RiftboundCardLocator::at(ZoneId::Battlefield, $index);
+            }
+
             if ($battlefield->units->find($sourceInstanceId) !== null) {
                 return RiftboundCardLocator::at(ZoneId::Battlefield, $index);
             }

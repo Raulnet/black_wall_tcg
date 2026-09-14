@@ -234,6 +234,12 @@ final class RiftboundUseRestrictionTest extends TestCase
             // refusées avant d'atteindre leur `[Empowered]`.
             'ven-007-166',
             'ven-014-166',
+            // 363 (task-118) — `Rage Amplifier`, l'entrante de cette task, et elle n'entre PAS par
+            // son coût : son `[Empower]` était offerable depuis toujours (`$offerable` ne bouge
+            // pas), c'est sa PASSIVE qui refusait la carte entière — « *Your units have +1 [M]. If
+            // I'm [Empowered], they have +2 instead* », lue depuis en deux accords que rien ne peut
+            // satisfaire ensemble ({@see \App\Plugin\Riftbound\Service\GameSetup\ConditionalPassiveShape}).
+            'ven-018-166',
             // 809.2 / 809.3 (task-91) — `Serene Ascetic` : « *[Empowered] I have [Deflect] and
             // [Shield 3]* ». Le second pas compilait déjà (`MightKeyword`) ; le premier attendait
             // que `[Deflect]` ait une famille, et l'a eue.

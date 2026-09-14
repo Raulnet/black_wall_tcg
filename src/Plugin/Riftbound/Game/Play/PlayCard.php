@@ -530,6 +530,10 @@ final readonly class PlayCard
             // 356.1.b / 356.4.a — ce qu'une instruction de la 419.3 change au prix, `null` pour
             // toute carte jouée par son contrôleur ({@see LimitedPlayCost}).
             $limitedCost,
+            // 419.1.a — la zone d'où la carte est partie, relue sur l'item qui la porte
+            // (`#origin`) : c'est ce qu'une remise « *from anywhere other than your hand* »
+            // interroge ({@see PlayOriginRequirement}).
+            $item->origin,
         );
 
         // 358.2 avant 357 — voir `#avant` : ce moteur ne sait pas défaire un paiement à moitié fait.
@@ -2415,6 +2419,10 @@ final readonly class PlayCard
             $this->playDestinations->printedCostOf($card),
             $card,
             limited: $play->cost,
+            // 419.3 / 427 — une Limited Action joue depuis le Trash, ou depuis le Bannissement
+            // quand un pas LIÉ vient d'y mettre la carte (`#la-quatrieme-origine`). Ni l'une ni
+            // l'autre n'est la main, ce qu'une remise de la 419.1.a interroge.
+            playedFrom: $play->fromBanishment ? ZoneId::Banishment : ZoneId::Trash,
         );
 
         $player = $game->player($seatIndex);

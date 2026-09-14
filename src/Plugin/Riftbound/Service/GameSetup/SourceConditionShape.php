@@ -7,6 +7,8 @@ namespace App\Plugin\Riftbound\Service\GameSetup;
 use App\Plugin\Riftbound\Game\Effect\Condition\BoardPredicate;
 use App\Plugin\Riftbound\Game\Effect\Condition\SourceIsAtABattlefield;
 use App\Plugin\Riftbound\Game\Effect\Condition\SourceIsInShowdown;
+use App\Plugin\Riftbound\Game\Effect\Condition\SubjectHasState;
+use App\Plugin\Riftbound\Game\Play\TargetState;
 
 /**
  * **« *While I'm at a battlefield…* »** — une condition NOMMÉE qui interroge la SOURCE, lue une
@@ -34,6 +36,21 @@ use App\Plugin\Riftbound\Game\Effect\Condition\SourceIsInShowdown;
  * noms de refus. Les recopier aurait fait trois dictionnaires à tenir d'accord ; c'est
  * `#jamais-deux-listes` posé sur une table de noms.
  *
+ * <a id="letat-est-le-quatrieme"></a>
+ * ## La QUATRIÈME famille est un ÉTAT du plateau (task-118)
+ *
+ * « *If I'm [Empowered]* » (`Rage Amplifier`, ven-018-166) pose exactement la question de ce
+ * dictionnaire — « *suis-je* … ? » — sur un champ que la partie stocke plutôt que sur une
+ * Location. Le dictionnaire des états est {@see TargetState} lui-même, **consulté et jamais
+ * recopié** : ce qu'une cible sait exiger est ce qu'une condition sait demander, et une seconde
+ * liste aurait divergé au premier état de plus ({@see ConditionalAmountShape} `#trois-noms` tient
+ * la même ligne pour un montant).
+ *
+ * **Aucun des six états ne lit une Might**, et c'est ce qui autorise une PASSIVE à porter celui-ci
+ * sans relancer le point fixe de la 476 : `TargetState::admits()` ne lit que des champs stockés —
+ * l'orientation (414.1 / 415.1.a), le Stun (423.1.a), le compteur (704), le statut Empowered
+ * (441.2) et la désignation que le Cleanup repose (323.2).
+ *
  * <a id="le-nom-dabord"></a>
  * ## Le NOM d'abord, la portée ensuite
  *
@@ -57,7 +74,14 @@ final class SourceConditionShape
 
         $named = $condition['conditionId'] ?? null;
 
-        return is_string($named) && in_array($named, ['is_at_battlefield', 'is_in_showdown', 'is_in_combat'], true);
+        if (!is_string($named)) {
+            return false;
+        }
+
+        // task-118 — {@see TargetState} EST le dictionnaire des états binaires du plateau, consulté
+        // et jamais recopié (`#letat-est-le-quatrieme`).
+        return in_array($named, ['is_at_battlefield', 'is_in_showdown', 'is_in_combat'], true)
+            || TargetState::tryFrom($named) !== null;
     }
 
     /**
@@ -77,10 +101,14 @@ final class SourceConditionShape
     {
         $named = $condition['conditionId'] ?? null;
 
-        $predicate = match ($named) {
-            'is_at_battlefield' => new SourceIsAtABattlefield(),
-            'is_in_showdown' => new SourceIsInShowdown(),
-            'is_in_combat' => new SourceIsInShowdown(combatOnly: true),
+        $state = is_string($named) ? TargetState::tryFrom($named) : null;
+
+        $predicate = match (true) {
+            $named === 'is_at_battlefield' => new SourceIsAtABattlefield(),
+            $named === 'is_in_showdown' => new SourceIsInShowdown(),
+            $named === 'is_in_combat' => new SourceIsInShowdown(combatOnly: true),
+            // task-118 — voir `#letat-est-le-quatrieme`.
+            $state !== null => new SubjectHasState($state),
             default => throw new UnreadableExistence('named:' . (is_string($named) ? $named : 'none')),
         };
 

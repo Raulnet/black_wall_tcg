@@ -1525,6 +1525,97 @@ final class RiftboundTriggerDetectorTest extends TestCase
         return $ability;
     }
 
+    /**
+     * **383.2.a — une déclenchée dont la CONDITION est fausse NE PART PAS** (task-118, ⚖️ n°1).
+     *
+     * ```
+     * 383.2.a.   The Condition is the clause with When, At, or the Nth Time.
+     * 383.2.c.1. An ability is only able to trigger while it is active.
+     * 141.1.a.1. An object on the board is either at a player's Base or at a Battlefield.
+     * ```
+     *
+     * C'est la forme de `Sona, Harmonious` (ogn-073-298) et de `Vex, Apathetic` (unl-150-219) —
+     * « *While I'm at a battlefield, …* ». La condition est posée au même endroit que le statut
+     * Empowered et que la Legion, et pour la même raison : ce qui est gardé n'est pas l'événement
+     * mais l'**oreille** ({@see \App\Plugin\Riftbound\Service\GameSetup\TriggerListener}
+     * `#la-condition`). À la Base, rien ne part — l'item n'est pas posé puis retiré.
+     */
+    public function test_a_trigger_whose_condition_is_false_does_not_fire(): void
+    {
+        $this->artifact('sona', $this->conditioned($this->trigger('card_played', $this->subject('any', 'any'))));
+
+        $board = $this->board();
+        $board->player(0)->base->add($this->instance('p0:sona', 'sona'));
+        $board->emit(new EmittedEvent(GameEvent::CardPlayed, 0, 'p0:other'));
+
+        self::assertSame([], $this->detector()->detect($board), 'rule 383.2.a : elle est à la Base');
+        self::assertTrue($board->chainIsEmpty(), 'rule 383.3.a.2 : rien à retirer, rien n’a été posé');
+    }
+
+    /**
+     * **383.2.a — la même capacité, la même carte, à un Battlefield : ça part.**
+     *
+     * L'écart entre ce test et le précédent EST la condition : rien d'autre ne change.
+     */
+    public function test_the_same_trigger_fires_once_its_condition_holds(): void
+    {
+        $this->artifact('sona', $this->conditioned($this->trigger('card_played', $this->subject('any', 'any'))));
+
+        $board = $this->board();
+        $board->setBattlefields([
+            new Battlefield(new CardInstance('bf:0', 'a-battlefield', 0, 0, ZoneId::Battlefield)),
+        ]);
+        $board->battlefieldAt(0)->units->add(
+            new CardInstance('p0:sona', 'sona', 0, 0, ZoneId::Battlefield),
+        );
+        $board->emit(new EmittedEvent(GameEvent::CardPlayed, 0, 'p0:other'));
+
+        self::assertCount(1, $this->detector()->detect($board), 'rule 383.2.a : elle est au lieu');
+    }
+
+    /**
+     * **La condition est lue sur la SOURCE et non sur le siège du fait** (740.1.a, 718.3).
+     *
+     * Une carte jouée par l'ADVERSAIRE fait partir `Vex` tant que Vex est à un Battlefield : c'est
+     * l'objet qui porte la capacité qu'on interroge, jamais celui du fait courant.
+     */
+    public function test_the_condition_reads_the_source_and_not_the_seat_of_the_fact(): void
+    {
+        $this->artifact(
+            'vex',
+            $this->conditioned($this->trigger('card_played', $this->subject('any', 'any'), role: 'opponent')),
+        );
+
+        $board = $this->board();
+        $board->setBattlefields([
+            new Battlefield(new CardInstance('bf:0', 'a-battlefield', 0, 0, ZoneId::Battlefield)),
+        ]);
+        $board->battlefieldAt(0)->units->add(
+            new CardInstance('p0:vex', 'vex', 0, 0, ZoneId::Battlefield),
+        );
+        $board->emit(new EmittedEvent(GameEvent::CardPlayed, 1, 'p1:something'));
+
+        self::assertCount(1, $this->detector()->detect($board), 'rule 740.1.a');
+    }
+
+    /**
+     * La même capacité, sous la condition « *While I'm at a battlefield* » (383.2.a).
+     *
+     * @param array<string, mixed> $triggered
+     *
+     * @return array<string, mixed>
+     */
+    private function conditioned(array $triggered): array
+    {
+        $triggered['condition'] = [
+            'kind' => 'named',
+            'conditionId' => 'is_at_battlefield',
+            'of' => ['determiner' => 'self', 'reference' => ['role' => 'self']],
+        ];
+
+        return $triggered;
+    }
+
     private function board(): Boardgame
     {
         $board = Boardgame::newDuel('m-trigger', 'Alice', 'Bo', rngSeed: 7);

@@ -1482,17 +1482,85 @@ final class RiftboundEffectCompilerTest extends TestCase
     }
 
     /**
-     * 383.2.a.1 — la clause conditionnelle qui suit la condition en fait partie (« *if I'm at a
-     * battlefield* »), et ce moteur ne l'évalue pas.
+     * 383.2.a — la clause conditionnelle qui suit la condition en fait partie (« *if I'm at a
+     * battlefield* »), et depuis la task-118 ce moteur en LIT une partie : ce qui reste dehors est
+     * refusé **par son nom** et jamais sous le mot `condition`
+     * ({@see \App\Plugin\Riftbound\Service\GameSetup\TriggerConditionShape} `#ce-qui-reste-refuse`).
      */
-    public function test_a_trigger_with_an_extra_condition_is_refused(): void
+    public function test_a_trigger_with_an_extra_condition_is_refused_by_its_form(): void
     {
         $ability = $this->triggered('card_played', $this->action('draw', 1));
         $ability['condition'] = ['kind' => 'existence'];
 
         $this->artifact('cond2', [$ability]);
 
-        $this->assertRefused('cond2', EffectCompilationRefusal::UnsupportedTrigger, 'condition');
+        $this->assertRefused(
+            'cond2',
+            EffectCompilationRefusal::UnsupportedTrigger,
+            'condition:existence:determiner:none',
+        );
+    }
+
+    /**
+     * **383.2.a — « *While I'm at a battlefield, …* » fait PARTIR ou NON la capacité**, et le
+     * prédicat descend jusqu'au détecteur.
+     *
+     * C'est le ⚖️ n°1 de la task-118 (option A) lu à la compilation : la condition n'est pas
+     * refusée, elle est **portée** — ce que le détecteur relit à chaque fait
+     * ({@see \App\Plugin\Riftbound\Service\GameSetup\TriggerListener} `#la-condition`).
+     */
+    public function test_a_trigger_condition_on_the_source_is_read_and_carried(): void
+    {
+        $ability = $this->triggeredOn(
+            'card_played',
+            ['object' => 'self', 'location' => 'any'],
+            $this->action('draw', 1),
+        );
+        $ability['condition'] = [
+            'kind' => 'named',
+            'conditionId' => 'is_at_battlefield',
+            'of' => ['reference' => ['role' => 'self']],
+        ];
+
+        $this->artifact('cond-lue', [$ability]);
+
+        $listeners = $this->compiler()->listeners('cond-lue');
+
+        self::assertCount(1, $listeners);
+        self::assertNotNull($listeners[0]->condition);
+        self::assertSame('is_at_battlefield', $listeners[0]->condition->label());
+    }
+
+    /**
+     * **383.2.a — la condition porte sur la Condition ENTIÈRE**, clauses comprises : une carte à
+     * deux clauses (383.3.a.3) n'en porte qu'UNE, et l'alternative n'en reçoit aucune.
+     */
+    public function test_a_trigger_condition_is_not_copied_into_an_alternative_clause(): void
+    {
+        $ability = $this->triggeredOn(
+            'card_played',
+            ['object' => 'self', 'location' => 'any'],
+            $this->action('draw', 1),
+        );
+        $ability['condition'] = [
+            'kind' => 'named',
+            'conditionId' => 'is_at_battlefield',
+            'of' => ['reference' => ['role' => 'self']],
+        ];
+        $ability['trigger']['alternatives'] = [[
+            'events' => ['card_discarded'],
+            'reference' => ['role' => 'controller'],
+            'subject' => ['object' => 'any', 'location' => 'any', 'restrictions' => []],
+        ]];
+
+        $this->artifact('cond-alt', [$ability]);
+
+        $listeners = $this->compiler()->listeners('cond-alt');
+
+        self::assertCount(1, $listeners);
+        self::assertNotNull($listeners[0]->condition);
+        self::assertCount(1, $listeners[0]->alternatives);
+        self::assertNull($listeners[0]->alternatives[0]->condition);
     }
 
     /**
@@ -1917,7 +1985,11 @@ final class RiftboundEffectCompilerTest extends TestCase
         $this->artifact('ou-condition', [$conditioned]);
 
         $this->assertRefused('ou-filtre', EffectCompilationRefusal::UnsupportedTrigger, 'filters:unnamed');
-        $this->assertRefused('ou-condition', EffectCompilationRefusal::UnsupportedTrigger, 'condition');
+        $this->assertRefused(
+            'ou-condition',
+            EffectCompilationRefusal::UnsupportedTrigger,
+            'condition:existence:determiner:none',
+        );
     }
 
     /**
@@ -5361,9 +5433,14 @@ final class RiftboundEffectCompilerTest extends TestCase
             ['kind' => 'named', 'conditionId' => 'is_mighty'],
             'conditional:named:is_mighty',
         ];
-        yield '830 — « is Empowered », un compteur que rien ne pose' => [
+        // **441.2 — « is Empowered » EST LUE depuis la task-118**, par le dictionnaire que
+        // `TargetState` tient déjà ({@see \App\Plugin\Riftbound\Service\GameSetup\
+        // SourceConditionShape} `#letat-est-le-quatrieme`). Ce qui la refuse ici n'est plus son NOM
+        // mais sa PORTÉE : la 359.3.f.1 demande « *I* », et un nœud qui ne le dit pas poserait la
+        // question sur un objet que ce lecteur ne sait pas nommer.
+        yield '441.2 — « is Empowered » sans portée : le nom est lu, le sujet non' => [
             ['kind' => 'named', 'conditionId' => 'is_empowered'],
-            'conditional:named:is_empowered',
+            'conditional:subject',
         ];
         yield 'une comparaison de statistique' => [
             ['kind' => 'comparison', 'operator' => 'greater_than_or_equal'],

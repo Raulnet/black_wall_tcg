@@ -872,9 +872,57 @@ qui soit une règle plutôt qu'un lecteur manquant :
 
 | Ce que la condition lit | Qui peut la porter | Pourquoi |
 |---|---|---|
-| une **existence** ou un **compte** (355.9) | un `conditional`, une passive, un modificateur de coût | le Board seul répond ; un seul lecteur sert les trois |
-| `hand_size` (108.7) | un `conditional` **seul** | rien ne l'interdirait à une passive — mais aucune carte ne la porte, et un chemin qu'aucune carte n'exerce n'entre pas |
-| la **Might sommée** (142.4.b) | un `conditional` **seul** | `LayersResolver::friendlyGrants()` ne demande AUCUNE Might résolue, exprès : une condition de passive qui en lirait une relancerait le point fixe de la **476** sur lui-même |
+| une **existence** ou un **compte** (355.9) | un `conditional`, une passive, un modificateur de coût, **une DÉCLENCHÉE** | le Board seul répond ; un seul lecteur sert les quatre |
+| `hand_size` (108.7) | un `conditional` et une **déclenchée** | rien ne l'interdirait à une passive — mais aucune carte ne la porte, et un chemin qu'aucune carte n'exerce n'entre pas |
+| la **Might sommée** (142.4.b) | un `conditional` et une **déclenchée** | `LayersResolver::friendlyGrants()` ne demande AUCUNE Might résolue, exprès : une condition de passive qui en lirait une relancerait le point fixe de la **476** sur lui-même |
+| **DEUX comptes confrontés** (355.9, 740.1.a) | les quatre | « *fewer runes than an opponent* » — deux populations décrites par le même `TargetRequirement`, balayées par le même `BoardPopulation`, lues relativement au **même** siège ({@see \App\Plugin\Riftbound\Game\Effect\Condition\CountsCompare} `#un-seul-siege`) |
+| l'**ORIGINE d'un acte de jeu** (419.1.a) | un modificateur de coût **seul** | « *I cost [2] less to play from anywhere other than your hand* » ne pose aucune question au plateau : elle porte sur l'acte en cours, que seul le site du Total Cost connaît — donc ce n'est **pas** un `BoardPredicate` mais un champ à part de `CostModifier` ({@see \App\Plugin\Riftbound\Game\Play\PlayOriginRequirement} `#pas-un-boardpredicate`) |
+
+<a id="la-condition-dune-declenchee"></a>
+**LA CONDITION D'UNE DÉCLENCHÉE SE LIT À LA DÉTECTION** (383.2.a, task-118, ⚖️ n°1 option A) : la
+règle fait d'un « *While I'm at a battlefield, …* » une partie de la **Condition de déclenchement**,
+donc une déclenchée dont la condition est fausse **ne part pas** — elle n'est pas posée sur la Chain
+puis retirée par la 383.3.a.2. Le contrôle est posé au même endroit que le statut Empowered (828.1.c)
+et que la Legion (812.1.c), et pour la même raison : ce qui est gardé n'est pas l'événement mais
+l'**oreille** ({@see \App\Plugin\Riftbound\Service\GameSetup\TriggerListener} `#la-condition`).
+
+**Le prédicat est un `BoardPredicate` de la task-84**, lu par les mêmes trois lecteurs de forme que
+les trois autres familles — et l'aiguilleur est à lui
+({@see \App\Plugin\Riftbound\Service\GameSetup\TriggerConditionShape} `#pourquoi-un-quatrieme-aiguillage`) :
+ce qui change d'un appelant à l'autre n'est pas la grammaire mais la **liste des formes qu'il a le
+droit de lire**, et une déclenchée peut lire une comparaison là où une passive ne le peut pas (la
+476 n'a rien à protéger après le Cleanup). **Rien n'est stocké** : la condition se relit à chaque
+fait, comme celle d'une passive se relit à chaque calcul.
+
+**Elle porte sur la Condition ENTIÈRE, clauses comprises** (`#une-condition-n-clauses`) : une carte à
+deux clauses n'en porte qu'UNE, et le détecteur la pose avant de poser la moindre question de clause.
+
+**Le motif opaque `unsupported_trigger: condition` — 6 cartes sous un mot — disparaît**, et ce qui
+reste porte son nom : `condition:existence:determiner:self` (`Forgotten Library`, dont la grammaire
+écrit « *while you control this battlefield* » en une existence de SOI — ni le contrôleur ni le lieu,
+donc la lire ferait partir la capacité quand la carte dit qu'elle dort), `condition:logical:and`,
+`condition:named:{id}`. Somme close des douze, les trois entrantes et remesures CPU :
+[task-118](../docs/tasks/task-118-une-condition-sur-une-declenchee-et-sur-une-passive.md#mesures).
+
+<a id="une-passive-a-deux-endroits-ou-ecrire-sa-condition"></a>
+**ET UNE PASSIVE ÉCRIT SA CONDITION À DEUX ENDROITS** (363, task-118, ⚖️ n°2 option A) : sur la
+capacité (« *While I'm at a battlefield, …* ») **ou dans un nœud `conditional` de son modificateur**
+(« *…. If I'm [Empowered], they have +2 instead* »). Les deux disent la même chose au règlement, donc
+un seul lecteur les déballe
+({@see \App\Plugin\Riftbound\Service\GameSetup\ConditionalPassiveShape} `#deux-endroits-une-condition`)
+et chaque appelant pose ensuite le prédicat là où il posait déjà celui de la tête.
+
+**Un « *… instead* » devient DEUX accords que rien ne peut satisfaire ensemble** — le premier sous la
+négation de la condition, le second sous elle —, donc `Rage Amplifier` donne +1 ou +2 et **jamais
++3**, sans un champ de plus sur `FriendlyGrant` et **sans qu'aucun schéma monte** : les deux
+conditions se relisent à chaque passe du point fixe (476), et `[Empowered]` est un champ stocké
+(1.26) et non une Might.
+
+**Ce qui reste refusé porte son nom** : `static:cost_modifier:condition:existence` (`Keeper of Law`,
+dont la grammaire PERD le « *with exactly two units there* » — la lire appliquerait la remise dès
+qu'un lieu est contrôlé, c'est-à-dire **plus** que la carte ; ce qui la débloquerait est la
+GRAMMAIRE et non un compte par lieu), `static:condition:comparison` (`Jhin`, un cumul sur le tour
+nommé depuis la 98) et `static:condition:logical:and` (`Symbol of the Solari`, un Replacement).
 
 <a id="un-montant-derive"></a>
 **UN MONTANT AUSSI SE COMPTE, ET IL SE LIT À L'EXÉCUTION** (359.3.f.4, task-101) : « *deal damage
@@ -1017,6 +1065,14 @@ souvent que par soi (la stance de `#le-total-cost` et non celle de `LayersResolv
 — et **la carte d'un LIEU en est une source** : `Vilemaw's Lair`, que la 359.3.e.6 cite mot pour
 mot, n'est ni à une Base ni dans une garnison, elle EST le lieu, donc son « *here* » se résout à
 son propre index là où `Boardgame::locationOf()` ne rendrait rien.
+
+<a id="le-here-dun-lieu-cible-aussi"></a>
+**ET LE CÔTÉ CIBLAGE LE LIT DEPUIS LA TASK-118**, ce qu'il ne faisait pas : la même règle (359.3.f.1)
+vaut pour la 355.9, donc `RiftboundTargetView::locationOf()` `#la-carte-dun-lieu-est-le-lieu` résout
+lui aussi le « *here* » d'une carte de Battlefield à son **propre index**. Sans lui, une capacité de
+LIEU qui cible « ici » n'avait **aucune** candidate et partait pour être retirée aussitôt
+(383.3.a.2) — mesuré sur `Dusk Rose Lab` (unl-209-219, « *you may kill a unit you control here to
+draw 1* »), dont la déclenchée partait 45 fois et était retirée 45 fois sur 30 parties.
 
 **Un Move par EFFET la lit, à la différence de la permission ci-dessus**, et c'est le règlement qui
 le veut : la 76 borne le JOUEUR (« *THEY can't move it* », 420.2.a), celle-ci borne l'objet **et sa

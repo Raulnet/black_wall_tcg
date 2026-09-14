@@ -98,3 +98,123 @@ passives d'une autre forme.
 - **un Replacement** (Symbol of the Solari, 370) ;
 - **`static:optional`** (8 au premier refus) et **`static:trigger_amplifier`** (5) : d'autres
   formes de passive, chacune sa task.
+
+---
+
+## Livrée — T1 (2026-09-14)
+
+### Ce que le cadrage annonçait, et ce que la GRAMMAIRE a dit
+
+**Trois écarts, tous trouvés en lisant les artefacts avant d'écrire une ligne.** Ils ne changent pas
+les deux ⚖️ (confirmés en A) ; ils changent **qui entre**.
+
+| Carte | Ce que le cadrage annonçait | Ce que l'artefact écrit |
+|---|---|---|
+| `Sona, Harmonious` (ogn-073-298) | entre par `SourceIsAtABattlefield` | sa condition est LUE, et elle bute un cran plus bas — `unsupported_field: ready.amount` (« *ready 4 friendly runes* ») |
+| `Vex, Apathetic` (unl-150-219, -a) | idem | idem, et elle bute sur son SUJET — `trigger_subject_unknown: any/unrecorded` |
+| `Forgotten Library` (unl-211-219) | un prédicat `SourceLocationIsControlledBy(self)` à écrire | la grammaire n'écrit **ni** le contrôleur **ni** le lieu : « *while you control this battlefield* » sort en `existence` de déterminant `self`. La lire ferait partir la capacité quand la carte dit qu'elle dort, donc elle est refusée par son nom |
+| `Keeper of Law` (ven-119-166) | un compte PAR LIEU, `CountMatches` restreint à un Battlefield | la grammaire PERD le « *with exactly two units there* » — son artefact n'écrit qu'une existence de battlefield ami. Le refus n'est donc pas `condition:count:per_location` mais `condition:existence`, et **ce qui la débloquerait est la grammaire** |
+| les six `static:conditional` | une condition sur `ability.condition` | elle vit **dans** le modificateur, en nœud `conditional` — d'où {@see \App\Plugin\Riftbound\Service\GameSetup\ConditionalPassiveShape}, que le cadrage n'avait pas prévu |
+
+### Ce qui est écrit
+
+**T1a — la condition d'une DÉCLENCHÉE (383.2.a, ⚖️ n°1 option A).** `TriggerListener` porte
+`?BoardPredicate $condition` comme il porte `requiresLegion`, le détecteur la relit à chaque fait
+(`RiftboundTriggerDetector::matches()` `#la-condition-dune-declenchee`, après Empowered et Legion),
+et `RiftboundEffectCompiler::assertTriggerable()` la lit **au rang exact** où le refus en bloc
+vivait — la déplacer plus bas ferait qu'une carte à condition illisible ET à événement non émis
+deviendrait INERTE au lieu d'être refusée, donc qu'une ligne de couverture changerait de colonne sans
+qu'une mécanique ait été écrite.
+
+`TriggerConditionShape` est le **quatrième aiguilleur** et non un quatrième lecteur de forme : les
+trois `*ConditionShape` existants sont appelés tels quels, et ce qui lui est propre est la **liste
+des formes qu'il a le droit de lire** — une comparaison entre autres, ce qu'une passive ne peut pas
+(la 476 n'a rien à protéger à la détection). La négation (ADR 0052) est récursive dans l'aiguilleur.
+
+**T1b — la comparaison de DEUX comptes (355.9, 740.1.a).** `CountsCompare` décrit ses deux
+populations par le même `TargetRequirement` et les balaie par le même `BoardPopulation` que
+`CountMatches` ; les deux côtés sont lus relativement au **même** siège, donc le prédicat répond à
+l'envers pour l'autre joueur sur le même plateau. `ComparisonConditionShape` la lit (son
+`comparison:count` à 2 nœuds est vidé) et refuse chaque côté par son nom.
+
+**T1c — les passives à condition (⚖️ n°2 option A).** `ConditionalPassiveShape` déballe un nœud
+`conditional` de modificateur ; `PassiveAbility` traduit un `replacesPrevious` en **deux accords que
+rien ne peut satisfaire ensemble** (`#un-montant-conditionnel`), et `CostModifierShape` voit
+désormais à travers l'enveloppe. `PlayOriginRequirement` porte l'origine d'un acte de jeu —
+**pas** un `BoardPredicate`, elle n'interroge aucun plateau — et `CostResolver::totalFor()` la reçoit
+en `playedFrom` de ses **trois** appelants : `PlayCard::complete()` (`$item->origin`), le `play` de la
+419.3 (Trash ou Bannissement) et l'offre, qui la DÉRIVE de la zone qui tient l'instance parce
+qu'`among()` traverse la main et la Champion Zone dans le même passage.
+
+**T1d — le « *here* » d'un LIEU, côté CIBLAGE.** `RiftboundTargetView::locationOf()` résout
+désormais le « here » d'une carte de Battlefield à son **propre index**
+(`#la-carte-dun-lieu-est-le-lieu`), la lecture que `PermissionRestrictions::sources()` faisait déjà
+côté PASSIVES depuis la task-89. Défaut trouvé par la task-117 et confié à cette task ; il est
+ANTÉRIEUR à l'une comme à l'autre.
+
+### Un élargissement ASSUMÉ, et son coût mesuré
+
+`SourceConditionShape` lit désormais tout état de `TargetState` (`#letat-est-le-quatrieme`) — c'était
+le seul moyen de donner `is_empowered` à `Rage Amplifier` sans écrire un second dictionnaire de noms,
+ce que `#jamais-deux-listes` refuse. Ce dictionnaire sert **quatre** appelants, donc l'élargissement
+les touche tous les quatre :
+
+- **une entrante de plus** : `Wizened Elder` (ogn-065-298, « *While I'm buffed, I have an additional
+  +1 [M]* »), qui était refusée sous `static:condition:named:is_buffed` ;
+- **un refus déplacé** : la seconde porteuse d'`is_buffed` tombe désormais sur
+  `static:grant_keyword:ganking:no_continuous_reader` — sa condition est lisible, son mot-clef ne
+  l'est pas ;
+- **deux lignes de test rectifiées** : `conditional:named:is_empowered` et
+  `static:condition:named:is_buffed` deviennent `:subject` — ce qui refuse n'est plus le NOM mais la
+  **portée** que la 359.3.f.1 exige. Aucun des six états ne lit une Might, donc le point fixe de la
+  476 ne se relance pas.
+
+## Mesures
+
+### La couverture — `make effects-coverage`, avant / après
+
+| | jouables | sans effet | refusées | inertes |
+|---|---|---|---|---|
+| avant (`cdb38845`) | 81 | 473 | 626 | 4 |
+| après | **81** | **478** | **621** | 4 |
+
+**CINQ cartes entrent, et aucune ne sort.** `playable` ne bouge pas d'un cran : les cinq sont des
+**unités**, donc elles entrent en « sans effet » — jouer une unité n'exécute rien (383.3), sa
+capacité part plus tard.
+
+| Carte | Par quoi elle entre |
+|---|---|
+| `Forsaken Baccai` (ven-005-166) | la condition d'une déclenchée + la comparaison de deux comptes |
+| `Oasis Raider` (ven-006-166) | idem |
+| `Rage Amplifier` (ven-018-166) | le montant conditionnel d'une passive (`… instead`) |
+| `Void Drone` (sfd-010-221) | la remise conditionnée à l'ORIGINE du jeu |
+| `Wizened Elder` (ogn-065-298) | l'élargissement de `SourceConditionShape` à `TargetState` |
+
+### La somme close des DOUZE du cadrage, plus `Dusk Rose Lab`
+
+| Carte | Avant | Après |
+|---|---|---|
+| `Forsaken Baccai` (ven-005-166) | `unsupported_trigger: condition` | **entre** |
+| `Oasis Raider` (ven-006-166) | `unsupported_trigger: condition` | **entre** |
+| `Sona, Harmonious` (ogn-073-298) | `unsupported_trigger: condition` | `unsupported_field: ready.amount` |
+| `Vex, Apathetic` (unl-150-219) | `unsupported_trigger: condition` | `trigger_subject_unknown: any/unrecorded` |
+| `Vex, Apathetic` (unl-150a-219) | `unsupported_trigger: condition` | `trigger_subject_unknown: any/unrecorded` |
+| `Forgotten Library` (unl-211-219) | `unsupported_trigger: condition` | `unsupported_trigger: condition:existence:determiner:self` |
+| `Rage Amplifier` (ven-018-166) | `unsupported_ability: static:conditional` | **entre** |
+| `Keeper of Law` (ven-119-166) | `unsupported_ability: static:conditional` | `unsupported_ability: static:cost_modifier:condition:existence` |
+| `Void Drone` (sfd-010-221) | `unsupported_ability: static:conditional` | **entre** |
+| `Jhin, Meticulous Killer` (unl-089-219) | `unsupported_ability: static:conditional` | `unsupported_ability: static:condition:comparison` |
+| `Jhin, Meticulous Killer` (unl-089a-219) | `unsupported_ability: static:conditional` | `unsupported_ability: static:condition:comparison` |
+| `Symbol of the Solari` (ogn-227-298) | `unsupported_ability: static:conditional` | `unsupported_ability: static:condition:logical:and` |
+| `Dusk Rose Lab` (unl-209-219) | sans effet — et sa déclenchée **retirée** à chaque tour | sans effet, **et sa déclenchée cible** |
+
+**`unsupported_trigger: condition` vaut ZÉRO** (6 → 0) et `unsupported_ability: static:conditional`
+vaut **ZÉRO** (6 → 0) : les deux motifs opaques disparaissent, et les sept cartes qui restent dehors
+portent chacune le nom de leur chantier.
+
+### Les deux entrantes hors cadrage, et le refus déplacé
+
+| Carte | Avant | Après |
+|---|---|---|
+| `Wizened Elder` (ogn-065-298) | `unsupported_ability: static:condition:named:is_buffed` | **entre** |
+| la seconde porteuse d'`is_buffed` | `unsupported_ability: static:condition:named:is_buffed` | `unsupported_ability: static:grant_keyword:ganking:no_continuous_reader` |

@@ -1958,8 +1958,20 @@ final readonly class RiftboundEffectCompiler
             $trigger['events'] ?? null,
         );
 
-        if (($ability['condition'] ?? null) !== null) {
-            throw new EffectNotCompilable(EffectCompilationRefusal::UnsupportedTrigger, 'condition');
+        // <a id="la-condition-dune-declenchee"></a>
+        // 383.2.a — ⚖️ n°1 de la task-118 (option A) : le « *if* » d'une déclenchée est lu ICI, au
+        // même rang que le refus en bloc qu'il remplace, et il descend sur le `TriggerListener`
+        // pour être relu à la DÉTECTION ({@see TriggerConditionShape}). La position n'a pas bougé
+        // d'un cran exprès : lire la condition plus bas ferait qu'une carte à condition illisible
+        // ET à événement non émis deviendrait INERTE au lieu d'être refusée, donc une ligne de
+        // couverture changerait de colonne sans qu'une mécanique ait été écrite.
+        try {
+            $condition = TriggerConditionShape::read($ability['condition'] ?? null, $this->printed, $this->might);
+        } catch (UnreadableExistence $refusal) {
+            throw new EffectNotCompilable(
+                EffectCompilationRefusal::UnsupportedTrigger,
+                'condition:'.$refusal->detail,
+            );
         }
 
         if (($ability['permissiveKeywordIds'] ?? []) !== []) {
@@ -2009,9 +2021,13 @@ final readonly class RiftboundEffectCompiler
 
         $alternatives = is_array($trigger['alternatives'] ?? null) ? array_values($trigger['alternatives']) : [];
 
-        return $alternatives === []
-            ? $listener
-            : $listener->withAlternatives($this->alternativeListeners($alternatives, $abilityIndex));
+        if ($alternatives !== []) {
+            $listener = $listener->withAlternatives($this->alternativeListeners($alternatives, $abilityIndex));
+        }
+
+        // 383.2.a — la condition porte sur la Condition ENTIÈRE, clauses comprises, donc elle est
+        // posée après elles et jamais dans l'une d'elles ({@see TriggerListener} `#la-condition`).
+        return $condition === null ? $listener : $listener->withCondition($condition);
     }
 
     /**

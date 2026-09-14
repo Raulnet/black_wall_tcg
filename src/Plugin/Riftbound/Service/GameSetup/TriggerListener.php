@@ -6,6 +6,7 @@ namespace App\Plugin\Riftbound\Service\GameSetup;
 
 use App\Plugin\Riftbound\Ast\Grammar\TriggerSubject;
 use App\Plugin\Riftbound\Game\CardInstance;
+use App\Plugin\Riftbound\Game\Effect\Condition\BoardPredicate;
 use App\Plugin\Riftbound\Game\Play\TargetController;
 use App\Plugin\Riftbound\Game\Trigger\EventFacts;
 use App\Plugin\Riftbound\Game\Trigger\EventQualifier;
@@ -88,6 +89,29 @@ final readonly class TriggerListener
         public array $alternatives = [],
         /** @var list<EventQualifier> task-98 — les CIRCONSTANCES DU FAIT, confrontées à sa charge utile */
         public array $qualifiers = [],
+        /**
+         * <a id="la-condition"></a>
+         * **383.2.a — le « *if* » que la CAPACITÉ porte**, relu à la DÉTECTION.
+         *
+         * ```
+         * 383.2.a.   The Condition is the clause with When, At, or the Nth Time.
+         * 383.2.c.1. An ability is only able to trigger while it is active.
+         * ```
+         *
+         * ⚖️ **n°1 de la task-118 (option A)** : une condition fait partie de la Condition de
+         * déclenchement, donc une déclenchée dont elle est fausse **ne part pas** — elle n'est pas
+         * posée sur la Chain puis retirée. C'est la place des deux drapeaux voisins
+         * (`#dependante`, `#la-812-1-c`), et pour la même raison : ce qui est gardé n'est pas
+         * l'événement mais l'**oreille**.
+         *
+         * **Elle porte sur TOUTES les clauses** — la 383.2.a met les alternatives dans la
+         * Condition et la condition PAR-DESSUS elle : le détecteur la lit donc avant de poser la
+         * moindre question de clause, et une alternative n'en porte jamais une à elle.
+         *
+         * `null` quand la carte n'en écrit aucune ; le prédicat est un {@see BoardPredicate} de la
+         * task-84, évalué sur la SOURCE (740.1.a pour son contrôleur, 359.3.f.1 pour son « *here* »).
+         */
+        public ?BoardPredicate $condition = null,
     ) {
     }
 
@@ -155,6 +179,43 @@ final readonly class TriggerListener
             conditions: $this->conditions,
             excludesSelf: $this->excludesSelf,
             alternatives: $alternatives,
+            condition: $this->condition,
+        );
+    }
+
+    /**
+     * **383.2.a — la même oreille, sous le « *if* » de la capacité** (`#la-condition`).
+     *
+     * Un `with` plutôt qu'un paramètre de plus à travers `subject()`, pour la raison
+     * d'`underEmpoweredStatus()` : la condition est lue sur la CAPACITÉ (`$ability['condition']`),
+     * pas sur son `trigger`, donc la faire descendre dans les deux constructions de `subject()`
+     * aurait fait traverser un argument à deux méthodes qui n'ont rien à en savoir.
+     *
+     * **Il est appliqué APRÈS `withAlternatives()`**, et l'ordre est sans conséquence : les deux
+     * `with` recopient champ par champ, et la condition ne descend dans aucune alternative — c'est
+     * `matches()` qui la pose, une fois, avant toute question de clause.
+     */
+    public function withCondition(BoardPredicate $condition): self
+    {
+        return new self(
+            $this->abilityIndex,
+            $this->events,
+            $this->role,
+            $this->object,
+            $this->location,
+            $this->cardTypeIds,
+            $this->statFloors,
+            requiresEmpowered: $this->requiresEmpowered,
+            requiresLegion: $this->requiresLegion,
+            turnOwner: $this->turnOwner,
+            window: $this->window,
+            ordinal: $this->ordinal,
+            controller: $this->controller,
+            conditions: $this->conditions,
+            excludesSelf: $this->excludesSelf,
+            alternatives: $this->alternatives,
+            qualifiers: $this->qualifiers,
+            condition: $condition,
         );
     }
 
@@ -328,6 +389,7 @@ final readonly class TriggerListener
             conditions: $this->conditions,
             excludesSelf: $this->excludesSelf,
             alternatives: $this->alternatives,
+            condition: $this->condition,
         );
     }
 
@@ -373,6 +435,7 @@ final readonly class TriggerListener
             excludesSelf: $this->excludesSelf,
             alternatives: $this->alternatives,
             qualifiers: $this->qualifiers,
+            condition: $this->condition,
         );
     }
 

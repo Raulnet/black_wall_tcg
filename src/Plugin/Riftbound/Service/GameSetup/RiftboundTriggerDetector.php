@@ -913,6 +913,31 @@ final readonly class RiftboundTriggerDetector
             return 0;
         }
 
+        // <a id="la-condition-dune-declenchee"></a>
+        // 383.2.a / 383.2.c.1 — **le « *if* » de la CAPACITÉ**, et c'est le troisième contrôle
+        // posé au même endroit et pour la même raison que les deux au-dessus : ce qu'il garde
+        // n'est pas l'événement mais l'**oreille** ({@see TriggerListener} `#la-condition`). ⚖️ n°1
+        // de la task-118 (option A) : une déclenchée dont la condition est fausse **ne part pas**,
+        // au lieu d'être posée sur la Chain puis retirée par la 383.3.a.2.
+        //
+        // **Il est posé AVANT les clauses** parce que la 383.2.a met la condition par-dessus
+        // elles : une carte à deux clauses (`#une-clause-suffit`) porte UNE condition, pas deux.
+        //
+        // **Le sujet est `selfInstanceId` et le siège le contrôleur de la SOURCE** — la lecture
+        // d'`underEmpoweredStatus()` mot pour mot : « *while I'm at a battlefield* » parle du
+        // porteur (718.3), et « *friendly* » se lit relativement à lui (740.1.a) jamais au siège
+        // du fait courant. La charge utile du fait voyage avec, pour que la 383.2.a puisse un jour
+        // porter ce que les `qualifiers` portent déjà (task-98) — aucune carte du corpus n'en lit
+        // une ici, et la passer coûte un argument plutôt qu'une branche.
+        if ($listener->condition !== null && !$listener->condition->isSatisfiedBy(
+            $board,
+            $source['controllerIndex'],
+            $source['selfInstanceId'],
+            $event->facts,
+        )) {
+            return 0;
+        }
+
         $count = $this->matchesOne($board, $source, $listener, $event);
         if ($count > 0) {
             return $count;

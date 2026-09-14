@@ -7,6 +7,7 @@ namespace App\Plugin\Riftbound\Service\GameSetup;
 use App\Plugin\Riftbound\Game\Cleanup\UnitMight;
 use App\Plugin\Riftbound\Game\Effect\Condition\BoardPopulation;
 use App\Plugin\Riftbound\Game\Effect\Condition\BoardPredicate;
+use App\Plugin\Riftbound\Game\Effect\Condition\CountsCompare;
 use App\Plugin\Riftbound\Game\Effect\Condition\EventFactIs;
 use App\Plugin\Riftbound\Game\Effect\Condition\HandSizeIs;
 use App\Plugin\Riftbound\Game\Effect\Condition\StatComparison;
@@ -46,7 +47,7 @@ use App\Plugin\Riftbound\Game\Trigger\EventFact;
  * | `resource_spent` | 10 | `comparison:resource_spent` — **⚖️ n°2, hors périmètre** |
  * | `excess_damage_assigned` | 9 | `comparison:excess_damage_assigned` — **⚖️ n°2, hors périmètre** |
  * | `stat_ref: might` sur une **liaison** | 6 | `comparison:stat:might:binding` — un *look-back* (`#le-look-back-na-pas-de-memoire`) |
- * | `count` contre `count` | 2 | `comparison:count` — deux populations, pas une statistique |
+ * | `count` contre `count` | 2 | **LUE** depuis la task-118 (355.9) — deux populations, `#deux-comptes` |
  *
  * <a id="les-deux-faits-devenement"></a>
  * ## ⚖️ n°2 — `resource_spent` et `excess_damage_assigned` sont HORS PÉRIMÈTRE, et nommés
@@ -82,6 +83,9 @@ final class ComparisonConditionShape
     /** task-98 — « *if you assigned 3 or more excess damage* » (465.2.c.4). */
     private const EXCESS_DAMAGE = 'excess_damage_assigned';
 
+    /** task-118 — « *fewer runes than an opponent* » : une POPULATION, des deux côtés (`#deux-comptes`). */
+    private const COUNT = 'count';
+
     /**
      * <a id="la-portee"></a>
      * La seule portée lue de `resource_spent` : **ce play-ci**, jamais un cumul sur le tour.
@@ -112,6 +116,14 @@ final class ComparisonConditionShape
             return true;
         }
 
+        // task-118 — « *fewer runes than an opponent* » : le côté DROIT est une population et non
+        // une constante, donc le `reads()` le regarde LUI aussi (`#deux-comptes`). Un `count`
+        // contre un nombre n'existe pas dans cette famille — la grammaire l'écrit en `existence`
+        // avec un déterminant ({@see ExistenceConditionShape} `#deux-questions-un-lecteur`).
+        if ($kind === self::COUNT) {
+            return true;
+        }
+
         return $kind === 'stat_ref'
             && in_array($left['stat'] ?? null, ['hand_size', 'might'], true);
     }
@@ -130,6 +142,13 @@ final class ComparisonConditionShape
     ): BoardPredicate {
         $comparison = self::operatorIn($condition);
         $left = is_array($condition['left'] ?? null) ? $condition['left'] : [];
+
+        // task-118 — voir `#deux-comptes`. Elle est lue AVANT `constantIn()`, qui exigerait une
+        // constante à droite : ici le côté droit est une seconde population.
+        if (($left['kind'] ?? null) === self::COUNT) {
+            return self::counts($left, $condition['right'] ?? null, $comparison, $printed);
+        }
+
         $quantity = self::constantIn($condition['right'] ?? null);
 
         // task-98 — voir `#les-deux-faits`.
@@ -148,6 +167,99 @@ final class ComparisonConditionShape
                 'stat:' . (is_string($left['stat'] ?? null) ? $left['stat'] : 'none'),
             ),
         };
+    }
+
+    /**
+     * <a id="deux-comptes"></a>
+     * **355.9 / 740.1.a — « *If you control fewer runes than an opponent* »** : deux populations
+     * confrontées, jamais un compte confronté à un nombre ({@see CountsCompare} `#deux-populations`).
+     *
+     * ```
+     * 740.1.a. Friendly and enemy are relative to the controller of the ability.
+     * ```
+     *
+     * **Ce qu'elle refuse, et chacun par son nom** : un déterminant autre qu'`each` (355.13 — un
+     * compte porte sur une population entière), une zone nommée (le balayage ne va qu'au Board),
+     * un filtre que la contrainte ne porte pas, et un côté droit qui n'est pas un compte — c'est
+     * alors une constante, que `constantIn()` aurait lue si le côté gauche avait été un `stat_ref`.
+     *
+     * @param array<string, mixed> $left
+     *
+     * @throws UnreadableExistence
+     */
+    private static function counts(
+        array $left,
+        mixed $right,
+        StatComparison $comparison,
+        PrintedCharacteristics $printed,
+    ): CountsCompare {
+        $rightKind = is_array($right) ? ($right['kind'] ?? null) : null;
+
+        if ($rightKind !== self::COUNT) {
+            throw new UnreadableExistence(self::COUNT.':right:'.(is_string($rightKind) ? $rightKind : 'none'));
+        }
+
+        /** @var array<string, mixed> $right un `kind` lisible l'implique */
+        return new CountsCompare(
+            self::countedPopulation($left, 'left'),
+            self::countedPopulation($right, 'right'),
+            $comparison,
+            new BoardPopulation($printed),
+        );
+    }
+
+    /**
+     * La population d'un côté d'une comparaison de comptes, ou un refus qui nomme le côté.
+     *
+     * Le côté est dans le nom du refus parce que les deux ne se débloquent pas ensemble : « *fewer
+     * runes than an opponent controls GEAR* » n'est pas la même carte que son miroir.
+     *
+     * @param array<string, mixed> $side
+     *
+     * @throws UnreadableExistence
+     */
+    private static function countedPopulation(array $side, string $which): TargetRequirement
+    {
+        $of = is_array($side['of'] ?? null) ? $side['of'] : [];
+        $detail = self::COUNT.':'.$which;
+
+        if (($of['determiner'] ?? null) !== 'each') {
+            // 355.13 — un compte porte sur une population entière, jamais sur une présence.
+            throw new UnreadableExistence($detail.':determiner:'
+                .(is_string($of['determiner'] ?? null) ? $of['determiner'] : 'none'));
+        }
+
+        if (($of['zone'] ?? null) !== null || ($of['reference'] ?? null) !== null) {
+            // 108 — le balayage ne va qu'au Board, et un référent nommerait un objet que ce
+            // prédicat ne reçoit pas.
+            throw new UnreadableExistence($detail.':scope');
+        }
+
+        $filter = is_array($of['filter'] ?? null) ? $of['filter'] : [];
+
+        foreach (['tags', 'lacksTags', 'namedConditions', 'lacksNamedConditions', 'hasKeywordIds', 'statComparisons', 'excludes'] as $f) {
+            if (($filter[$f] ?? null) !== null && ($filter[$f] ?? []) !== []) {
+                throw new UnreadableExistence($detail.':filter:'.$f);
+            }
+        }
+
+        $types = array_values(array_map(
+            strval(...),
+            is_array($filter['cardTypeIds'] ?? null) ? $filter['cardTypeIds'] : [],
+        ));
+
+        if ($types === []) {
+            throw new UnreadableExistence($detail.':filter:no_type');
+        }
+
+        $rawController = $filter['controller'] ?? null;
+        $controller = $rawController === null
+            ? null
+            : ((is_string($rawController) ? TargetController::tryFrom($rawController) : null)
+                ?? throw new UnreadableExistence($detail.':controller:'
+                    .(is_string($rawController) ? $rawController : 'malformed')));
+
+        return new TargetRequirement($types, $controller);
     }
 
     /**

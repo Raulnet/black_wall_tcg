@@ -13,6 +13,7 @@ use App\Plugin\Riftbound\Game\Delayed\DelayedQuantifier;
 use App\Plugin\Riftbound\Game\Effect\AffectedObjects;
 use App\Plugin\Riftbound\Game\Layers\PrintedCharacteristics;
 use App\Plugin\Riftbound\Game\Trigger\EventFacts;
+use App\Plugin\Riftbound\Game\ZoneId;
 
 /**
  * **356 — l'étape 3 du Process of Play, en un seul endroit.**
@@ -105,6 +106,7 @@ final readonly class CostResolver
         int $anyPower = 0,
         ?CardCost $writtenAdditional = null,
         ?LimitedPlayCost $limited = null,
+        ?ZoneId $playedFrom = null,
     ): CardCost {
         // <a id="la-356-1"></a>
         // 356.1.b — **la première étape de la chaîne**, et la seule qui ÉCRASE une composante au
@@ -128,7 +130,7 @@ final readonly class CostResolver
         // comme les autres.
         $discount = $limited?->discount();
 
-        $modifiers = $played === null ? [] : $this->modifiersReaching($game, $seatIndex, $played);
+        $modifiers = $played === null ? [] : $this->modifiersReaching($game, $seatIndex, $played, $playedFrom);
 
         if ($discount !== null) {
             $modifiers[] = [$discount, 1];
@@ -317,8 +319,12 @@ final readonly class CostResolver
      *
      * @return list<array{0: CostModifier, 1: int}>
      */
-    private function modifiersReaching(Boardgame $game, int $seatIndex, CardInstance $played): array
-    {
+    private function modifiersReaching(
+        Boardgame $game,
+        int $seatIndex,
+        CardInstance $played,
+        ?ZoneId $playedFrom = null,
+    ): array {
         $reaching = [];
 
         // 356.4.a, première moitié — « the card being played ». Elle est en main ou sur la Chain,
@@ -328,7 +334,7 @@ final readonly class CostResolver
                 continue;
             }
 
-            $entry = $this->reaches($game, $modifier, $played, $played, $seatIndex);
+            $entry = $this->reaches($game, $modifier, $played, $played, $seatIndex, $playedFrom);
 
             if ($entry !== null) {
                 $reaching[] = $entry;
@@ -357,7 +363,7 @@ final readonly class CostResolver
                     continue;
                 }
 
-                $entry = $this->reaches($game, $modifier, $source, $played, $seatIndex);
+                $entry = $this->reaches($game, $modifier, $source, $played, $seatIndex, $playedFrom);
 
                 if ($entry !== null) {
                     $reaching[] = $entry;
@@ -441,8 +447,17 @@ final readonly class CostResolver
         CardInstance $source,
         CardInstance $played,
         int $seatIndex,
+        ?ZoneId $playedFrom = null,
     ): ?array {
         if ($modifier->isNeutral()) {
+            return null;
+        }
+
+        // 419.1.a — « *I cost [2] less to play from anywhere other than your hand* » : la zone d'où
+        // la carte PART, que seul ce site connaît ({@see PlayOriginRequirement} `#pas-un-boardpredicate`).
+        // Une origine inconnue (un coût d'`[Equip]`, 821.1.c.2) ne satisfait rien, donc elle
+        // applique MOINS que la carte plutôt que de supposer.
+        if ($modifier->origin !== null && !$modifier->origin->admits($playedFrom)) {
             return null;
         }
 

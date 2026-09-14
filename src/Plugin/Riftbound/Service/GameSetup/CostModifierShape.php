@@ -9,6 +9,7 @@ use App\Plugin\Riftbound\Game\Effect\Condition\SourceIsAtABattlefield;
 use App\Plugin\Riftbound\Game\Layers\PrintedCharacteristics;
 use App\Plugin\Riftbound\Game\Play\CostDirection;
 use App\Plugin\Riftbound\Game\Play\CostModifier;
+use App\Plugin\Riftbound\Game\Play\PlayOriginRequirement;
 use App\Plugin\Riftbound\Game\Play\TargetController;
 use App\Plugin\Riftbound\Game\Play\TargetRequirement;
 
@@ -47,6 +48,9 @@ final class CostModifierShape
     /** 356.4.a — les deux moitiés que ce moteur sait lire (`CostModifier` `#deux-sources`). */
     private const READ_SCOPES = ['own_play_cost', 'matching_play_cost'];
 
+    /** 419.1.a — le nom que la grammaire donne à l'origine d'un jeu (`#lorigine-nest-pas-un-predicat`). */
+    private const FROM_HAND = 'was_played_from_hand';
+
     /** Les seuls champs de filtre que la cible d'un modificateur peut porter (`#le-filtre`). */
     private const READ_FILTERS = ['cardTypeIds', 'controller'];
 
@@ -62,7 +66,20 @@ final class CostModifierShape
     public static function isCostAbility(array $ability): bool
     {
         foreach (self::stepsOf($ability) as $step) {
-            if (is_array($step) && ($step['kind'] ?? null) === self::KIND) {
+            if (!is_array($step)) {
+                continue;
+            }
+
+            // task-118 — « *I cost [2] less **to play from anywhere other than your hand*** » :
+            // la grammaire enveloppe le modificateur dans un `conditional` au lieu de poser la
+            // condition sur la capacité ({@see ConditionalPassiveShape} `#deux-endroits-une-condition`).
+            // Sans cette lecture, l'aiguillage ne voyait pas la famille et les trois cartes
+            // tombaient chez la passive amie, sous le mot `static:conditional`.
+            $inner = ConditionalPassiveShape::wraps($step) && is_array($step['then'] ?? null)
+                ? $step['then']
+                : $step;
+
+            if (($inner['kind'] ?? null) === self::KIND) {
                 return true;
             }
         }
@@ -85,13 +102,35 @@ final class CostModifierShape
         $modifiers = [];
 
         foreach (self::stepsOf($ability) as $step) {
+            $own = null;
+            $origin = null;
+
+            if (ConditionalPassiveShape::wraps($step)) {
+                // task-118 — la condition de la PHRASE (`#une-condition-par-phrase`).
+                /** @var array<string, mixed> $step */
+                [$step, $node, $replaces] = self::unwrap($step);
+
+                if ($replaces) {
+                    // « *… instead* » sur un coût demanderait de dire quel tarif remplace lequel,
+                    // et la 356.4 additionne les remises. Zéro occupant.
+                    throw self::refuse('condition:instead');
+                }
+
+                if ($condition !== null) {
+                    throw self::refuse('condition:doubled');
+                }
+
+                $origin = self::originIn($node);
+                $own = $origin === null ? self::predicateFor($node, $printed) : null;
+            }
+
             if (!is_array($step) || ($step['kind'] ?? null) !== self::KIND) {
                 $kind = is_array($step) ? ($step['kind'] ?? null) : null;
 
                 throw self::refuse('step:'.(is_string($kind) ? $kind : 'shape'));
             }
 
-            $modifiers[] = self::modifierOf($step, $condition);
+            $modifiers[] = self::modifierOf($step, $own ?? $condition, $origin);
         }
 
         return $modifiers;
@@ -151,12 +190,69 @@ final class CostModifierShape
     }
 
     /**
+     * <a id="une-condition-par-phrase"></a>
+     * Le pas enveloppé et sa condition, ou un refus préfixé de cette famille
+     * ({@see ConditionalPassiveShape} `#deux-endroits-une-condition`).
+     *
+     * @param array<string, mixed> $step
+     *
+     * @return array{array<string, mixed>, array<string, mixed>, bool}
+     *
+     * @throws EffectNotCompilable
+     */
+    private static function unwrap(array $step): array
+    {
+        try {
+            return ConditionalPassiveShape::unwrap($step);
+        } catch (UnreadableExistence $refusal) {
+            throw self::refuse($refusal->detail);
+        }
+    }
+
+    /**
+     * <a id="lorigine-nest-pas-un-predicat"></a>
+     * **419.1.a — « *to play from anywhere other than your hand* »**, la seule condition de cette
+     * famille qui n'interroge pas le plateau ({@see PlayOriginRequirement} `#pas-un-boardpredicate`).
+     *
+     * Elle est lue AVANT `predicateFor()`, qui la refuserait sous
+     * `condition:named:was_played_from_hand` — un nom qui dit la grammaire et pas le travail.
+     *
+     * **La NÉGATION est la carte** : `Void Drone` écrit « *other than* », donc la grammaire pose
+     * un `logical: not` autour du nom (ADR 0052). La forme NUE — « *… only from your hand* » — n'a
+     * aucun occupant et reste refusée par son nom : lui donner une valeur serait un chemin
+     * qu'aucune carte n'exerce (`PlayOriginRequirement` `#une-valeur-par-occupant`).
+     *
+     * @param array<string, mixed> $condition
+     */
+    private static function originIn(array $condition): ?PlayOriginRequirement
+    {
+        if (($condition['kind'] ?? null) !== 'logical' || ($condition['op'] ?? null) !== 'not') {
+            return null;
+        }
+
+        $members = is_array($condition['conditions'] ?? null) ? array_values($condition['conditions']) : [];
+        $member = count($members) === 1 && is_array($members[0]) ? $members[0] : null;
+
+        if ($member === null || ($member['conditionId'] ?? null) !== self::FROM_HAND) {
+            return null;
+        }
+
+        // 359.3.f.1 — « *I* » : la carte jouée elle-même, et jamais un autre objet.
+        return ($member['of']['reference']['role'] ?? null) === 'self'
+            ? PlayOriginRequirement::OtherThanHand
+            : null;
+    }
+
+    /**
      * @param array<string, mixed> $step
      *
      * @throws EffectNotCompilable
      */
-    private static function modifierOf(array $step, ?BoardPredicate $condition): CostModifier
-    {
+    private static function modifierOf(
+        array $step,
+        ?BoardPredicate $condition,
+        ?PlayOriginRequirement $origin = null,
+    ): CostModifier {
         $scope = $step['appliesTo'] ?? null;
 
         if (!is_string($scope) || !in_array($scope, self::READ_SCOPES, true)) {
@@ -221,6 +317,7 @@ final class CostModifierShape
             $scope === 'own_play_cost' ? null : self::appliesTo($step['appliesToFilter'] ?? null),
             self::countedBy($step['countedBy'] ?? null),
             $condition,
+            $origin,
         );
     }
 

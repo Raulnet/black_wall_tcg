@@ -609,9 +609,16 @@ final class RiftboundPassiveAbilityTest extends TestCase
             self::passive(['condition' => ['kind' => 'comparison']]),
             'static:condition:comparison',
         ];
-        yield 'condition nommée' => [
+        // **704 — « *while I'm buffed* » EST LUE depuis la task-118**, par le dictionnaire de
+        // `TargetState` ({@see \App\Plugin\Riftbound\Service\GameSetup\SourceConditionShape}
+        // `#letat-est-le-quatrieme`) : ce qui refuse ici est la PORTÉE, que la 359.3.f.1 exige.
+        yield 'condition nommée sans portée' => [
             self::passive(['condition' => ['kind' => 'named', 'conditionId' => 'is_buffed']]),
-            'static:condition:named:is_buffed',
+            'static:condition:subject',
+        ];
+        yield 'condition nommée que le dictionnaire ignore' => [
+            self::passive(['condition' => ['kind' => 'named', 'conditionId' => 'is_mighty']]),
+            'static:condition:named:is_mighty',
         ];
 
         // La SORTE du nœud passe AVANT la condition : les 18 déclenchements que la grammaire range

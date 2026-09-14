@@ -63,6 +63,10 @@ final readonly class CostModifier
      * @param TargetRequirement|null $countedBy    ce qu'on compte pour multiplier le montant, ou
      *                                             `null` pour « une fois »
      * @param BoardPredicate|null   $condition     ce que la passive exige de sa SOURCE (131.4)
+     * @param PlayOriginRequirement|null $origin   419.1.a — la ZONE d'où la carte doit partir pour
+     *                                             que la remise s'applique ({@see PlayOriginRequirement}
+     *                                             `#pas-un-boardpredicate`), `null` quand la carte
+     *                                             n'en dit rien
      */
     public function __construct(
         public CostDirection $direction,
@@ -73,6 +77,7 @@ final readonly class CostModifier
         public ?TargetRequirement $appliesTo = null,
         public ?TargetRequirement $countedBy = null,
         public ?BoardPredicate $condition = null,
+        public ?PlayOriginRequirement $origin = null,
     ) {
         if ($energy < 0 || $power < 0) {
             throw new \InvalidArgumentException('Rule 356: a cost modifier carries a magnitude, never a sign.');

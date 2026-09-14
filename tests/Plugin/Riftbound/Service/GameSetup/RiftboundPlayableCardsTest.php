@@ -719,7 +719,7 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         // **430.2 (task-107)** — « *Channel N runes exhausted* » : la clause redit l'objet que la
         // 430.1 nomme et l'état d'entrée voyage sur le pas, donc ces cinq-là compilent. Aucune ne
         // CIBLE, donc elles entrent dans les DEUX listes et l'écart reste à 18.
-        'ogn-075-298',
+        'ogn-065-298', 'ogn-075-298',
         'ogn-083-298', 'ogn-084-298',
         'ogn-086-298', 'ogn-087-298', 'ogn-088-298',
         // **477.3.b (task-92)** — le SNAPSHOTTING d'une limitation (« *-X [M] this turn, to a
@@ -747,7 +747,7 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         'ogn-184-298', 'ogn-185-298', 'ogn-191-298', 'ogn-197-298', 'ogn-197a-298', 'ogn-210-298', 'ogn-211-298',
         'ogn-215-298', 'ogn-216-298', 'ogn-217-298', 'ogn-219-298', 'ogn-222-298', 'ogs-006-024', 'ogs-014-024', 'ogs-015-024',
         'sfd-007-221', 'sfd-008-221',
-        'sfd-009-221', 'sfd-014-221', 'sfd-016-221', 'sfd-020-221', 'sfd-020a-221', 'sfd-030-221', 'sfd-033-221',
+        'sfd-009-221', 'sfd-010-221', 'sfd-014-221', 'sfd-016-221', 'sfd-020-221', 'sfd-020a-221', 'sfd-030-221', 'sfd-033-221',
         'sfd-037-221', 'sfd-042-221', 'sfd-048-221', 'sfd-051-221',
         // **355.8 (task-87)** — les cinq `Irelia, Fervent` : « *When you choose or ready me, give me
         // +1 [M] this turn* ». `unit_readied` avait son émetteur (415) et `logic: or` son lecteur
@@ -813,7 +813,7 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         'unl-220-219',
         'unl-222-219', 'unl-223-219', 'unl-224-219', 'unl-225-219',
         'ven-001-166', 'ven-002-166',
-        'ven-007-166', 'ven-011-166', 'ven-014-166', 'ven-016-166',
+        'ven-005-166', 'ven-006-166', 'ven-007-166', 'ven-011-166', 'ven-014-166', 'ven-016-166',
         'ven-019-166', 'ven-019a-166', 'ven-026-166', 'ven-027-166', 'ven-028-166', 'ven-030-166', 'ven-032-166', 'ven-043-166',
         'ven-047-166', 'ven-048-166', 'ven-049-166', 'ven-050-166', 'ven-054-166', 'ven-056-166', 'ven-057-166', 'ven-058-166', 'ven-060-166', 'ven-064-166',
         'ven-071-166', 'ven-073-166', 'ven-078-166', 'ven-084-166', 'ven-084a-166', 'ven-092-166', 'ven-092a-166', 'ven-093-166',
@@ -950,7 +950,7 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         // **430.2 (task-107)** — « *Channel N runes exhausted* » : la clause redit l'objet que la
         // 430.1 nomme et l'état d'entrée voyage sur le pas, donc ces cinq-là compilent. Aucune ne
         // CIBLE, donc elles entrent dans les DEUX listes et l'écart reste à 18.
-        'ogn-075-298',
+        'ogn-065-298', 'ogn-075-298',
         'ogn-083-298', 'ogn-084-298', 'ogn-085-298', 'ogn-086-298', 'ogn-087-298',
         'ogn-088-298',
         // **477.3.b (task-92)** — le SNAPSHOTTING d'une limitation (« *-X [M] this turn, to a
@@ -989,7 +989,7 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         'ogn-184-298', 'ogn-185-298', 'ogn-191-298', 'ogn-197-298', 'ogn-197a-298', 'ogn-210-298', 'ogn-211-298',
         'ogn-215-298', 'ogn-216-298', 'ogn-217-298', 'ogn-219-298', 'ogn-222-298', 'ogs-003-024', 'ogs-006-024',
         'ogs-014-024', 'ogs-015-024', 'ogs-022-024',
-        'sfd-003-221', 'sfd-007-221', 'sfd-008-221', 'sfd-009-221', 'sfd-014-221', 'sfd-016-221',
+        'sfd-003-221', 'sfd-007-221', 'sfd-008-221', 'sfd-009-221', 'sfd-010-221', 'sfd-014-221', 'sfd-016-221',
         // **359.3.e / 359.3.f.4 (task-116)** — `Sudden Storm` : « *Deal 2. If it's attacking,
         // deal 4 instead.* » Le « *instead* » est FUSIONNÉ dans le pas, dont le montant se lit à
         // l'exécution (`DerivedAmount` `#le-instead-nest-pas-un-replacement`).
@@ -1055,7 +1055,7 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         'unl-194-219',
         'unl-220-219', 'unl-222-219', 'unl-223-219', 'unl-224-219', 'unl-225-219',
         'ven-001-166', 'ven-002-166',
-        'ven-007-166', 'ven-011-166', 'ven-014-166', 'ven-016-166', 'ven-019-166', 'ven-019a-166', 'ven-026-166', 'ven-027-166',
+        'ven-005-166', 'ven-006-166', 'ven-007-166', 'ven-011-166', 'ven-014-166', 'ven-016-166', 'ven-019-166', 'ven-019a-166', 'ven-026-166', 'ven-027-166',
         // 757 (task-100) — `Twilight Shroud` protège une unité AMIE : elle n'a pas de cible légale
         // sur un plateau vide, et l'écart de cette liste est exactement là pour ça.
         'ven-028-166', 'ven-030-166', 'ven-031-166', 'ven-032-166', 'ven-043-166', 'ven-047-166', 'ven-048-166', 'ven-049-166',

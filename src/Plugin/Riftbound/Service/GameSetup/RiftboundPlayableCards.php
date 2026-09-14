@@ -21,6 +21,7 @@ use App\Plugin\Riftbound\Game\Play\PaymentSolver;
 use App\Plugin\Riftbound\Game\Play\PaymentSource;
 use App\Plugin\Riftbound\Game\Play\PlayLocation;
 use App\Plugin\Riftbound\Game\Play\PlayPermissions;
+use App\Plugin\Riftbound\Game\ZoneId;
 
 /**
  * Ce que ce siège peut jouer — de sa main **et de sa Champion Zone** (419.1.a) —, et avec quoi le
@@ -1175,6 +1176,31 @@ final readonly class RiftboundPlayableCards
     }
 
     /**
+     * **419.1.a — la zone d'où cette instance partirait**, ou `null` si aucune des trois ne la
+     * tient.
+     *
+     * Elle est lue sur le plateau plutôt que passée par l'appelant parce qu'`among()` traverse la
+     * main ET la Champion Zone dans le même passage (`#deux-origines`) : un paramètre unique
+     * aurait menti pour l'une des deux. `null` est un aveu — une carte qu'aucune zone de jeu ne
+     * tient ne satisfait aucune clause d'origine, donc elle applique MOINS que la carte.
+     */
+    private static function originOf(Boardgame $board, int $seatIndex, mixed $instanceId): ?ZoneId
+    {
+        if (!is_string($instanceId)) {
+            return null;
+        }
+
+        $player = $board->player($seatIndex);
+
+        return match (true) {
+            $player->hand->find($instanceId) !== null => ZoneId::Hand,
+            $player->championZone->find($instanceId) !== null => ZoneId::ChampionZone,
+            $player->trash->find($instanceId) !== null => ZoneId::Trash,
+            default => null,
+        };
+    }
+
+    /**
      * 356 — le Total Cost imprimé, lu du corpus et de nulle part ailleurs (`CardCost` `#source`).
      *
      * <a id="un-seul-site"></a>
@@ -1213,6 +1239,11 @@ final readonly class RiftboundPlayableCards
             // tienne à la fois le corpus et le plateau. `null` quand la carte n'a pas de `[Repeat]`
             // chiffrable, et `totalOn()` ne le lit que si l'item en a déclaré un.
             writtenAdditional: $this->effects->repeatCostOf((string) $card['cardId']),
+            // 419.1.a — d'OÙ cette carte partirait, pour que l'offre chiffre exactement ce que
+            // `PlayCard::complete()` repaiera ({@see PlayOriginRequirement}). Elle est DÉRIVÉE de
+            // la zone qui tient l'instance, et jamais supposée : l'offre traverse la main, la
+            // Champion Zone et le Trash dans le même passage (`#deux-origines`).
+            playedFrom: $item->origin ?? self::originOf($board, $seatIndex, $instanceId),
         );
     }
 
