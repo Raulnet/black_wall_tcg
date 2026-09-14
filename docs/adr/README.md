@@ -2,7 +2,7 @@
 
 Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make adr-index`). Un ADR par décision, numéroté chronologiquement par date de décision, corps mot pour mot — la forme est décrite dans [0000](0000-format-des-adr.md).
 
-**68 ADR.**
+**69 ADR.**
 
 | N° | Date | Statut | Titre |
 |---|---|---|---|
@@ -74,3 +74,4 @@ Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make ad
 | [0065](0065-mecanique-de-jeu-et-decision-de-lia-sont-decouplees-et-balisees.md) | 2026-09-14 | acceptée | La mécanique de jeu et la prise de décision de l'IA sont deux choses, découplées et balisées |
 | [0066](0066-schema-1-46-le-fait-de-la-finalisation-et-le-legion.md) | 2026-09-14 | acceptée | Schéma 1.46 — le FAIT de la finalisation, et l'item né d'un `[Legion]` (329.3, 812) |
 | [0067](0067-schema-1-47-le-power-universel-du-rune-pool.md) | 2026-09-14 | acceptée | Schéma 1.47 — le Power UNIVERSEL du Rune Pool (163.2.b) |
+| [0068](0068-schema-cardast-2-162-all-locations.md) | 2026-09-14 | acceptée | Schéma CardAst 2.162 — `ZoneRefNode.allLocations` : « *at battlefields* » n'est pas « *at a battlefield* » (355.10.b, 141.1.a.1) |
