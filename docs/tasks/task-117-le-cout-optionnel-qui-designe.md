@@ -99,3 +99,118 @@ son `rescost:accept:` / `rescost:decline:`.
 - **le « you may » qui COMPOSE deux coûts** (`cost_gated:optional:composite`, 5 cartes) — la réserve
   depuis le plan 14 ;
 - **une politique CPU qui paie** : la décision viendra du plan de jeu et des simulations (ADR 0065).
+
+---
+
+## Mesures
+
+Livrée le 2026-09-14, deux tranches, worktree `agent-task-117` (base `eb1901a8`).
+
+### Couverture — `make effects-coverage`
+
+| | avant | après |
+|---|---|---|
+| cartes qui compilent un effet | 81 | **81** |
+| exécutables sans rien exécuter | 471 | **473** |
+| refusées | 628 | **626** |
+| déclencheurs neutralisés | 4 | 4 |
+
+`cost_gated:optional:kill:other` quitte la table des refus : **6 → 0**.
+
+### La somme close des SIX, carte par carte
+
+Toutes étaient refusées sous `unsupported_node: cost_gated:optional:kill:other`.
+
+| Carte | Après | Ce qui la tient encore dehors |
+|---|---|---|
+| `Adaptatron` ogn-056-298 | **exécutable** | — |
+| `Dusk Rose Lab` unl-209-219 | **exécutable** | — |
+| `Pickpocket` sfd-074-221 | refusée | `targeting_effect: cost_gated:resolution:kill:unrecorded_restriction` |
+| `Jayce, Man of Progress` ven-175-166 | refusée | `targeting_effect: cost_gated:resolution:then:play` |
+| `Jayce, Man of Progress` sfd-084-221 | refusée | idem |
+| `Bottled Constellation` ven-067-166 | refusée | `unsupported_node: cost_gated:optional:kill:several` (⚖️ n°2) |
+
+**Jayce ne bute PAS où le cadrage l'attendait, et c'est un écart NOMMÉ.** Le cadrage (point 3)
+annonçait une passive RETARDÉE dont l'effet serait un `ignoresCost`, et donc un refus
+`delayed:applied:ignore_energy` si la 86 et la 88 ne la portaient pas. La grammaire n'écrit **aucun**
+nœud `delayed` : son `then` est un `optional` enveloppant un `play` à cible **NEUVE** (un gear
+d'Energy ≤ 7 en main), et un pas de branche n'a aucun rang où poser une cible (`branchSteps()`). Le
+refus est donc **structurel et un cran plus haut** que la question de l'`ignoresCost`, qui n'est
+jamais atteinte. `delayed:applied:ignore_energy` n'a et n'aura aucun occupant par ce chemin.
+
+### Le défaut de grammaire trouvé en chemin — `Pickpocket`
+
+`CostClauseParser::parseKill()` gardait `['target']` du sélecteur et **jetait le reste de la phrase
+sans aucun diagnostic**. `Pickpocket` imprime « *kill a gear with Energy cost no more than [1]* » et
+son artefact décrivait **n'importe quel gear** — carte rapportée « fully resolved », zéro diagnostic,
+invisible aux trois rapports CardAst : exactement le piège que `docs/CARDAST.md` décrit.
+
+Inoffensif tant que tout coût qui désigne était refusé au compilateur. Lu comme une **cible**, le même
+artefact aurait fait tuer un gear que la carte n'autorise pas — c'est-à-dire offrir **PLUS** que la
+carte, la seule chose que ce pipeline ne doit jamais faire. Le trailer non consommé lève désormais
+l'aveu `unrecordedRestriction` (schéma 2.153), que `requirement()` refuse par son nom.
+
+**UNE carte du corpus est concernée**, mesuré sur les 1 180 artefacts. L'aveu est posé sur `kill`
+**seul** : c'est le seul coût que ce moteur lise comme une cible, et marquer les verbes voisins
+renommerait des refus qu'aucune mesure n'a demandés.
+
+### Les deux paires CPU — 30 parties, graines 1..30, `php -d memory_limit=4G`
+
+| Paire | Score | Pas | Terminées | Gels |
+|---|---|---|---|---|
+| `Lux Proving Grounds` / `Garen Proving Grounds` | **14-16** | **17 270** | 30/30 | **0** |
+| `Leblanc Tempo Primer` / `Garen Proving Grounds` | 6-24 | 14 178 | 30/30 | **0** |
+
+La paire de référence est **identique graine par graine** à la mesure d'avant la tranche (14-16,
+17 270 pas) : rien de ce qui se jouait déjà n'a bougé.
+
+### ⚠️ AUCUNE PAIRE CPU NE JOUE UNE ENTRANTE, et c'est mesuré plutôt qu'omis
+
+C'est un écart à la règle du plan 17, et il est **structurel** :
+
+- **`Adaptatron` n'est dans AUCUNE des 37 listes** du corpus (`grep -l` sur `Resources/Decks/*.txt`).
+  Aucune paire ne peut donc la jouer ;
+- **`Dusk Rose Lab` est sur le plateau, sa capacité PART, et elle est RETIRÉE à chaque fois.**
+  Mesuré sur les snapshots des 30 parties `Leblanc` : la carte est un Battlefield présent dans
+  **4 107** snapshots, contrôlé dans **3 115**, et sa capacité se déclenche **45 fois** (les
+  Beginning Phases du siège qui contrôle le lieu). Les 45 sont retirées sous `chain:no_legal_target`
+  (355.8 → 383.3.a.2).
+
+  **La cause est ANTÉRIEURE à cette tranche et vit dans le ciblage, pas dans le coût** : « *a unit
+  you control **here*** » se résout par `Boardgame::locationOf()` sur la source, or la source EST le
+  lieu — une carte de Battlefield n'est à aucune Location. C'est exactement le cas que
+  `.agent/moteur.md#une-passive-qui-interdit` documente pour `Vilemaw's Lair` **du côté des
+  passives**, où il a fallu un traitement propre ; le chemin de **ciblage** n'en a aucun. Ce qui le
+  débloquerait est cette lecture-là, et c'est un chantier à part.
+
+Conséquence assumée : `rescost:decline:` est compté **0 fois** sur les cartes entrantes, sur 71
+lignes au total des deux runs (toutes sur `ogn-288-298` et `sfd-165-221`, des cartes d'avant cette
+tranche). L'aveu `declines_optional_costs` reste donc **non exercé** par les entrantes — un siège CPU
+ne paie jamais, et ici il n'a même pas été appelé à le refuser.
+
+### Tests, statique
+
+`make test` **3 181 → 3 190** (9 tests ajoutés), `make stan` propre, `make cs` propre,
+`make test-suites-check` vert (3 190 = 2 276 + 273 + 507 + 134).
+
+### Les commandes à rejouer
+
+```bash
+php bin/console riftbound:ast:generate && php bin/console riftbound:index:build
+make effects-coverage            # 81 / 473 / 626
+make mechanics-backlog GAME=riftbound
+make test && make stan && make cs-check
+php -d memory_limit=4G bin/console riftbound:game:measure \
+  --deck1="Lux Proving Grounds" --deck2="Garen Proving Grounds" --runs=30
+php -d memory_limit=4G bin/console riftbound:game:measure \
+  --deck1="Leblanc Tempo Primer" --deck2="Garen Proving Grounds" --runs=30
+```
+
+## Journal des .agent
+
+`.agent/moteur.md#le-cout-en-resolution` — « *UNE question, DEUX formes* » devient **TROIS**, la
+troisième étant le coût qui DÉSIGNE (son `awaiting.detail` ne porte **aucun** `cost`). La section
+« *LA CIBLE EST CHOISIE À LA FINALISATION* » gagne ce que la 355.12 décide pour un `cost_gated` et
+nomme le déplacement de la question, de la finalisation (383.3.a) vers la résolution (383.3.a.3).
+« *Ce qui reste refusé* » perd `cost_gated:optional:kill:other` et gagne les trois refus mesurés
+ci-dessus.

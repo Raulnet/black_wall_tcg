@@ -345,13 +345,14 @@ décide **en résolution** et non à la finalisation — `SuspensionStage::Resol
 (`rescost:accept:{instance}`, `rescost:decline:{instance}`) et **aucun énumérateur** : la réponse ne
 désigne rien.
 
-**UNE question, DEUX formes, et ce qui les sépare est une CLEF** : le « you may » **nu**
-(« *you may kill a gear* ») et celui qui demande un **coût** (« *you may pay X. If you do, Y* »). La
-règle ne les distingue pas, la 359.3.e.6 les referme pareil, donc ils partagent l'arrêt, le genre et
-la politique ; `awaiting.detail` porte `cost` pour le second et **rien** pour le premier — un
-`{energy: 0}` serait le fait fabriqué que le ⚖️ n°1 de la task-52 refusait. **Aucun dixième
-`AwaitingKind`** (⚖️ n°1 de la task-83, décision Raulnet du 2026-09-06), et `pay` est renommé
-**`accept`** : un pas gratuit ne se paie pas.
+**UNE question, TROIS formes, et ce qui les sépare est une CLEF** : le « you may » **nu**
+(« *you may kill a gear* »), celui qui demande un **coût** (« *you may pay X. If you do, Y* ») et
+celui dont le coût **DÉSIGNE** (« *you may kill a gear. If you do, buff me* », task-117). La règle ne
+les distingue pas, la 359.3.e.6 les referme pareil, donc ils partagent l'arrêt, le genre et la
+politique ; `awaiting.detail` porte `cost` pour le second **seul** — un `{energy: 0}` serait le fait
+fabriqué que le ⚖️ n°1 de la task-52 refusait, et un coût qui désigne n'a rien à payer au Rune Pool,
+son objet ayant été choisi à l'étape 2. **Aucun dixième `AwaitingKind`** (⚖️ n°1 de la task-83,
+décision Raulnet du 2026-09-06), et `pay` est renommé **`accept`** : un pas gratuit ne se paie pas.
 
 **Il partage sa QUESTION avec le coût optionnel de la 383.3.a et pas sa façon de se refermer**, et
 c'est ce qui interdit de réemployer l'arrêt : décliner un coût de **base** retire la capacité de la
@@ -367,6 +368,19 @@ considered targeted and chosen **independently of the decision** to perform the 
 oui/non se déplace. **Conséquence assumée** : une carte dont l'unique « you may » ne trouve aucune
 cible légale reste **injouable** (355.8) — le moteur offre moins que la règle, jamais plus.
 
+**ET C'EST VRAI DU COÛT D'UN `cost_gated` DEPUIS LA TASK-117** (⚖️ n°1, option A) : le `kill` d'un
+« *you may kill a gear. If you do, buff me* » est lu comme un `TargetRequirement` au **rang du pas**,
+donc la capacité n'a plus de coût de base du tout et `CostGatedInstruction` porte un `cost` **nul**
+à côté de son `designates`. Accepter tue (428) puis exécute le `then` ; décliner saute le pas
+(359.3.e.6) ; une cible partie entre l'étape 2 et ce rang rend l'instruction ignorée, donc le `then`
+non plus. **Une déclenchée dont ce coût n'a aucune cible légale est RETIRÉE** (383.3.a.2) — un
+« you may » sans objet aurait pu être décliné, donc le moteur offre là encore **moins** que la carte.
+
+**Et la question a CHANGÉ DE MOMENT** : la 383.3.a décide un « you may » de TÊTE à la finalisation,
+la 383.3.a.3 un « you may » plus loin en résolution ; ces coûts-là sont de tête et se décident
+désormais en résolution. Ce qui est observable est une chose et une seule — l'item RÉSOUT au lieu
+d'être retiré —, et aucune carte du corpus n'écrit quoi que ce soit après son `then`.
+
 **Le paiement se fait depuis les SOURCES, par la 444.2.c** : le pool est vide en résolution (la 444
 paie à la finalisation), donc `rescost:accept:` n'est offert que si les trois colonnes de la 356.7
 sont payables **maintenant** quand un coût est dû, et **toujours** quand il n'y en a pas. La
@@ -380,6 +394,16 @@ elle-même**, toutes deux pour une raison de structure — une suspension porte 
 may » qui produirait plusieurs pas (`:sequence`) ou dont le pas s'arrête déjà pour sa propre question
 (`:suspends`, une main ou une case) n'a nulle part où s'écrire. Somme close et remesures :
 [task-83](../docs/tasks/task-83-you-may-en-resolution.md#mesures).
+
+**Du côté du coût qui DÉSIGNE, trois refus restent, chacun nommant son chantier** :
+`cost_gated:optional:kill:several` (355.15, une cible par rang — `Bottled Constellation` en désigne
+trois), `cost_gated:resolution:then:{effet}` (un `then` à cible NEUVE, qu'un pas de branche n'a nulle
+part où poser — les deux `Jayce, Man of Progress`) et
+`cost_gated:resolution:kill:unrecorded_restriction` (`Pickpocket`, dont la grammaire jetait
+« *with Energy cost no more than [1]* » **en silence** jusqu'à ce que la task-117 lève l'aveu). Les
+`{genre}:other` des cinq autres familles de la 357.2 sont inchangés : `kill` est le seul geste que
+l'exécuteur sache faire sur une cible du Board. Somme close, le défaut de grammaire et remesures :
+[task-117](../docs/tasks/task-117-le-cout-optionnel-qui-designe.md#mesures).
 
 <a id="un-cout-obligatoire-est-une-sequence"></a>
 **UN COÛT NICHÉ OBLIGATOIRE N'EN EST PAS UN** (135.2.b) : « *Discard 1, then draw 2* », « *Kill a
