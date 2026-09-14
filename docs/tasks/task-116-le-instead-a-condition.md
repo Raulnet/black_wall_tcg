@@ -105,3 +105,140 @@ referencing instruction* », que la task-101 a écrite pour « *equal to my Migh
 - **`Monster Harpoon`** et tout ce qui lit une carte cachée (811) ;
 - **`Rage Amplifier`** (« *Your units have +1. If I'm Empowered, +2 instead* ») : c'est une PASSIVE
   (`static:conditional`), la même forme lue à la couche 477.3 — c'est la task-118.
+
+---
+
+<a id="mesures"></a>
+## Mesures — livrée le 2026-09-14
+
+Rejouables telles quelles (`set -a; . ./.agentenv; set +a` d'abord, dans le worktree) :
+
+```bash
+make effects-coverage
+php bin/console riftbound:game:measure --deck1="Lux Proving Grounds" --deck2="Garen Proving Grounds" --runs=30
+php bin/console riftbound:game:measure --deck1="Leblanc Tempo Primer" --deck2="Teemo Turbo Tempo" --runs=30
+```
+
+### La couverture
+
+| | avant (`c5413ddc`) | après |
+|---|---|---|
+| jouables avec effet | 77 | **81** |
+| exécutables sans effet | 467 | **471** |
+| refusées | 636 | **628** |
+| déclencheurs inertes | 4 | 4 |
+
+**HUIT cartes quittent la colonne refusée et AUCUNE n'y entre.** Le motif
+`unsupported_node: conditional:replaces_previous` passe de **8 à 0** — il n'existe plus sous ce
+nom, chaque reste portant le sien.
+
+### La somme close des HUIT
+
+| Carte | Issue | Détail |
+|---|---|---|
+| `Guttural Roar` (ven-072-166) | **entre** | `is_empowered` sur la cible liée, sur un `modifier` |
+| `Siphoning Strike` (ven-146-166) | **entre** | le COMPTE de la task-84, sans aucun sujet |
+| `Sudden Storm` (sfd-017-221) | **entre** | `is_attacker` sur la cible liée |
+| `LeBlanc, Fragmented` (unl-172-219) | **entre** | `PhaseIs`, lisible sous un *look-back* |
+| `LeBlanc, Fragmented` (unl-172a-219) | **entre** | idem |
+| `Platewyrm Egg` (ven-075-166) | refusée | `unsupported_effect: add_resource:conditional` |
+| `Monster Harpoon` (unl-014-219) | refusée | `unsupported_node: conditional:replaces_previous:existence:named_conditions` |
+| `Tools of Empire` (ven-077-166) | refusée | `targeting_effect: modifier:reference` — **ÉCART AU CADRAGE** |
+
+**⚠️ L'ÉCART AU CADRAGE est `Tools of Empire`**, et il est du genre que le backlog annonce à chaque
+passage (« *ce nombre est un PLAFOND* ») : le dossier la comptait « à obstacle unique », elle en
+porte un **second**. La cible de sa branche est écrite `determiner: "a"` **avec** une
+`reference: target_binding` — « désigne une unité » et « c'est celle-là » dans le même nœud —, quand
+`Guttural Roar` écrit la même phrase en `determiner: "self"`. C'est un fait de **grammaire**, hors
+périmètre de cette tranche ; la fusion, elle, la traite comme les autres.
+
+**`Platewyrm Egg` est le cas que le point 3 du cadrage demandait de vérifier, et la réponse est
+non** : `AddAbility` porte un `int` nu, et `RiftboundActivatedAdds::abilityOf()` exige un nœud
+`add_resource` **à la racine** de la capacité — une capacité dont l'effet est une séquence n'est
+donc pas reconnue comme un `[Add]` (429.2). Une recette n'y a nulle part où vivre, et la compiler
+ferait diverger le montant que l'offre annonce de celui que la résolution crédite. Refusée par son
+nom.
+
+### Ce que le ⚖️ n°2 a ouvert EN PLUS, et qui n'était pas dans les huit
+
+`TargetState` gagne `is_empowered` et `is_attacker`, et le **même** enum sert les filtres de cible.
+Les quatre refus `{move,stun}:filter:namedConditions:is_attacker` (3 + 1) tombent donc :
+
+| Carte | Issue |
+|---|---|
+| `Overzealous Fan` (sfd-128-221) | **jouable** |
+| `Thwonk!` (sfd-040-221) | **jouable** |
+| `Shadow` (unl-194-219) | **jouable** — et SIXIÈME capacité du corpus à atteindre les fenêtres 338.1.a / 347.1 |
+| `Existential Dread` (unl-134-219) | reste refusée, sur `conditional:replaces_previous:then:differs` |
+
+**⚠️ `Overzealous Fan` est LA carte de la demande de Raulnet** (session 20, 2026-08-16 : « *je ne
+peux pas la jouer et rien ne me dit pourquoi* »). Elle a porté **quatre motifs successifs**, chacun
+plus profond que le précédent — `unemitted_event`, puis `cost_gated:optional`, puis
+`cost_gated:optional:kill`, puis `move:filter:namedConditions:is_attacker` — et elle **n'en porte
+plus aucun**. C'est la fin que la direction de `.agent/moteur.md#grain-action` promettait.
+
+Conséquence sur deux tests qui l'exerçaient comme TÉMOIN d'un refus : ils sont re-pointés sur
+`First Mate` (ogn-132-298), qui porte le même genre — un FILTRE que le ciblage ne lit pas, ici le
+« *another* » de la 740 (`targeting_effect: ready:filter:excludes`).
+
+### Les deux paires CPU contre CPU — 30 parties, graines 1..30
+
+| Paire | Score | Pas | Terminées | Gels |
+|---|---|---|---|---|
+| `Lux Proving Grounds` / `Garen Proving Grounds` | **14-16** | **17 270** | 30/30 | **0** |
+| `Leblanc Tempo Primer` / `Teemo Turbo Tempo` | 26-4 | 10 660 | 30/30 | **0** |
+
+**La paire de référence est INCHANGÉE au pas près** — 14-16 et 17 270 pas, la mesure que la task-107
+publie —, et c'est ce qu'on attendait : aucune des deux listes ne porte une carte entrante.
+
+<a id="vrai-faux"></a>
+### Le compte de pas où la condition a été VRAIE / FAUSSE
+
+La seconde paire a été choisie pour ça : `Leblanc Tempo Primer` porte **3 exemplaires** de
+`LeBlanc, Fragmented` (un en Champion Zone, deux au main deck), et c'est la **seule** carte fusionnée
+qu'une des 37 listes du corpus contienne — `Sudden Storm`, `Siphoning Strike` et `Guttural Roar` n'y
+figurent nulle part (`grep -l` sur `Resources/Decks/*.txt`).
+
+Relu des snapshots, sans rien instrumenter :
+
+```sql
+SELECT s.state::jsonb->>'currentPhase' AS phase,
+       t->>'seatIndex' AS siege,
+       s.state::jsonb->>'turnPlayerIndex' AS tour_de,
+       count(*) AS n
+FROM game_snapshots s, LATERAL jsonb_array_elements(s.state::jsonb->'pendingTriggers') t
+WHERE t::text LIKE '%unl-172%'
+GROUP BY 1, 2, 3;
+```
+
+| Déclenchements | Phase | Siège | Tour de | Condition |
+|---|---|---|---|---|
+| **7** (5 parties) | `main` | 0 | 1 | **FAUSSE** |
+
+**Sept Deathknells, sept fois `draw 1`, zéro fois `draw 2`.** C'est un résultat et non un défaut : la
+condition demande la Beginning Phase **du contrôleur** (304), et un Deathknell part au Cleanup (321)
+— or rien ne tue une unité pendant sa propre Beginning Phase dans ces trente parties. Le nombre
+imprimé est donc celui qui s'applique, ce qui est exactement ce que la carte dit.
+
+**Ce que ça ne mesure PAS** : la branche `ifTrue` n'a aucun occupant *en partie*. Elle est éprouvée
+au moteur (`EffectExecutorTest` `#le-montant-conditionnel`, les deux réponses sur le même pas) et à
+la compilation (`RiftboundConditionalAmountTest`), et le dire est plus juste que de fabriquer un
+plateau pour publier un « 1 ».
+
+**`Overzealous Fan` est réellement atteinte** dans la seconde paire — **68 lignes de
+`session_decisions`** portent son identifiant —, mais son « *when I defend* » n'est parti dans aucune
+des trente parties.
+
+## Journal des .agent
+
+- **`.agent/moteur.md#un-montant-derive`** — la recette passe de deux formes à **trois**, et la
+  troisième a son paragraphe (`#le-instead-est-un-montant`) : ce que le compilateur fusionne,
+  pourquoi le rang ne bouge pas, les deux prédicats entrants, et l'exception `each` avec son zéro
+  occupant ;
+- **`.agent/moteur.md#letat-dun-objet`** — `TargetState` passe de quatre valeurs à **six**
+  (`is_empowered`, `is_attacker`), avec ce que la seconde a de particulier (un marqueur de la 323.2
+  et non un champ nommé) et le fait qu'elle a vidé quatre refus de ciblage. `is_token` reste le seul
+  voisin nommé non écrit.
+
+**Aucun schéma ne monte** — ni `Boardgame::SCHEMA_VERSION` ni le CardAst : rien n'est stocké, la
+condition se relit à l'exécution (359.3.f.4).

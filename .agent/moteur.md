@@ -792,9 +792,14 @@ douze et remesures CPU : [task-97](../docs/tasks/task-97-choisir-un-joueur.md#me
 
 <a id="letat-dun-objet"></a>
 **UN ÉTAT BINAIRE DU PLATEAU EST UN CRITÈRE, sur une cible comme sur une existence** (task-76).
-`TargetRequirement` porte `state: ?TargetState` — un vocabulaire fermé à **deux** valeurs,
-`is_stunned` (423.1.a) et `is_exhausted` (414.1), les seuls prédicats nommés que le plateau
-**stocke** et qu'aucune couche de la 477 ne recalcule. Il est lu par **deux** sites : la candidate
+`TargetRequirement` porte `state: ?TargetState` — un vocabulaire fermé à **six** valeurs,
+`is_stunned` (423.1.a), `is_exhausted` (414.1), `is_ready` (415.2, le même champ lu à l'envers),
+`is_buffed` (704), `is_empowered` (441.2) et `is_attacker` (464.2.c.3 / 323.2), les seuls prédicats
+nommés que le plateau **stocke** et qu'aucune couche de la 477 ne recalcule. Les deux dernières sont
+entrées avec la task-116, et par le même dictionnaire : ce qu'une cible sait exiger est exactement
+ce qu'une condition de montant sait demander ({@see SubjectHasState}), donc une seule liste sert les
+deux — et `is_attacker` a **vidé** les quatre refus `{move,stun}:filter:namedConditions:is_attacker`
+au passage. Il est lu par **deux** sites : la candidate
 d'un ciblage (`RiftboundTargetView::admits()`, en dernier — c'est son seul critère qui interroge ce
 que la PARTIE a écrit) et une condition d'**existence** (`UnitExists`, qui balaie le Board avec le
 même `TargetRequirement`).
@@ -807,9 +812,8 @@ faute de runes pour la cibler.
 **La grammaire est lue UNE fois pour trois familles de refus** (`ExistenceConditionShape`
 `#trois-appelants`) : un `conditional` d'effet, une passive et un modificateur de coût posent la
 même question et la nomment différemment, donc le lecteur rend le détail nu et chaque appelant le
-préfixe. Les trois voisins du vocabulaire — `is_buffed` (704), `is_empowered` (441), `is_token`
-(179) — ont d'autres lecteurs déjà écrits, n'occupent aucun filtre de cible, et restent refusés
-**par leur nom**.
+préfixe. Le dernier voisin du vocabulaire — `is_token` (179) — a un lecteur déjà écrit ailleurs,
+n'occupe aucun filtre de cible, et reste refusé **par son nom**.
 
 **Le SUJET d'un déclenchement les lit AUSSI depuis la task-80** ({@see SubjectCondition}, qui
 délègue ici plutôt que de recopier), **mais pas sur un fait de look-back** : la 124.1 fait tomber
@@ -817,10 +821,15 @@ délègue ici plutôt que de recopier), **mais pas sur un fait de look-back** : 
 808.1.d.3 n'a rien à lire. Le refus le dit par son nom (`#le-sujet-est-un-objet`), et l'unique
 occupant du corpus (`Solari Shrine`) n'écoute que `permanent_killed`.
 
-**Le vocabulaire a une TROISIÈME valeur depuis la task-84** — `is_ready` (415.2), qui est le MÊME
-champ qu'`is_exhausted` lu à l'envers : la 414.1 et la 415.1 décrivent les deux orientations d'une
-carte, donc « ready » est exactement « pas exhausted » et jamais un troisième état stocké.
-`Dune Drake` (ogn-131-298) en est le premier occupant.
+**`is_ready` est le MÊME champ qu'`is_exhausted` lu à l'envers** (task-84) : la 414.1 et la 415.1
+décrivent les deux orientations d'une carte, donc « ready » est exactement « pas exhausted » et
+jamais un troisième état stocké. `Dune Drake` (ogn-131-298) en est le premier occupant.
+
+**`is_attacker` est le seul des six qui ne soit pas un champ nommé de `CardInstance`** : il vit dans
+`statusMarkers()`, que le Cleanup repose à chaque passage (323.2). Ce n'est pas une exception au
+critère — un marqueur est posé ou il ne l'est pas, et personne ne le dérive —, et le lire est la
+lecture que `LayersResolver` fait déjà pour `[Assault]` (807.1.d.1). **`is_token` (179) reste le
+seul voisin nommé non écrit**, faute d'occupant sur un filtre de cible.
 
 <a id="compter-comparer-exister"></a>
 ### Une condition de plateau COMPTE, COMPARE ou CONSTATE (task-84)
@@ -847,14 +856,38 @@ qui soit une règle plutôt qu'un lecteur manquant :
 **UN MONTANT AUSSI SE COMPTE, ET IL SE LIT À L'EXÉCUTION** (359.3.f.4, task-101) : « *deal damage
 equal to my Might* » et « *draw 1 for each of your Mighty units* » ne chiffrent rien à la
 compilation. `EffectStep::$amount` reste un `?int` et le pas porte une **recette**
-({@see DerivedAmount}) de deux formes fermées — la Might COURANTE de la source (359.3.f.1, 710) et
-un COMPTE multiplié par le facteur imprimé —, que `EffectExecutor::perform()` résout au moment
-qu'écrit la règle : « *checked on execution of the referencing instruction* ». **Rien n'est stocké
-et aucun schéma ne monte.**
+({@see DerivedAmount}) de **trois** formes fermées — la Might COURANTE de la source (359.3.f.1,
+710), un COMPTE multiplié par le facteur imprimé, et depuis la task-116 une **CONDITION** qui
+choisit entre les deux nombres qu'une carte imprime (359.3.e, « *Deal 2. If it's attacking, deal 4
+**instead*** ») —, que `EffectExecutor::perform()` résout au moment qu'écrit la règle : « *checked
+on execution of the referencing instruction* ». **Rien n'est stocké et aucun schéma ne monte.**
+
+<a id="le-instead-est-un-montant"></a>
+**LE « *… INSTEAD* » D'UNE CARTE EST UN MONTANT, PAS UN REPLACEMENT** (task-116). La grammaire
+l'écrit en deux nœuds — l'instruction, puis un `conditional: {replacesPrevious: true}` qui la redit
+avec un autre nombre — et le compilateur les **fusionne en UN pas**
+(`RiftboundEffectCompiler` `#fusionner`) : les compiler en deux rangs appliquerait les DEUX, et le
+rang est ce que trois tables du moteur clefent (355.15, 355.3, 419.3). Ce n'est **pas** le
+Replacement de la 370 (« *would … instead* »), qui intercepte un ÉVÉNEMENT et n'a toujours aucun
+producteur. Le sujet de la condition voyage comme une cible — un RANG lié (359.3.e.14) ou la SOURCE
+(359.3.f.1) —, et deux prédicats entrent : `SubjectHasState` (l'état binaire de l'objet qu'on lui
+passe) et `PhaseIs`, **le premier de ce moteur qui interroge la structure du tour** (304, « *your*
+Beginning Phase » est deux questions). Un *look-back* ne refuse plus que ce qui parle d'un OBJET
+(`#le-look-back-de-might` vaut pour la Might ; la 124.1 n'efface pas la phase courante). Somme close
+des huit, écart au cadrage et remesures :
+[task-116](../docs/tasks/task-116-le-instead-a-condition.md#mesures).
 
 **Il est lu UNE fois par pas, jamais par membre d'un `each`** — l'inverse exact du snapshot de la
 477.3.b, qui est par CIBLE (`#le-snapshotting`). L'écart n'est pas un choix : la 477.3.b limite un
 effet *à sa cible*, la 359.3.f.4 lit une information *de l'instruction*.
+
+**Une CONDITION qui parle de la cible fait exception, et c'est la même règle lue à l'endroit** : si
+l'instruction décrit N objets (355.10.d) et que sa condition dit « *it* », le nombre n'est pas un
+fait du pas mais un fait de chaque membre, donc il se lit par membre (`EffectExecutor`
+`#lu-par-cible`). **Zéro occupant au corpus** — les six cartes fusionnées désignent une cible
+unique —, et la branche est écrite parce que la grammaire sait l'écrire : sans elle le sujet
+vaudrait `null` pour chaque membre, c'est-à-dire « la condition est fausse » sans que rien ne le
+dise.
 
 | Qui porte le montant | Ce qu'il peut lire | Qui le résout |
 |---|---|---|
