@@ -984,6 +984,38 @@ fait du pas mais un fait de chaque membre — un `each` double chaque unité de 
 au site du snapshot de la 477.3.b (`#le-snapshotting`) et non ici, parce que c'est le seul endroit
 qui ait la cible sous la main.
 
+<a id="la-might-de-celui-qui-frappe"></a>
+**ET LA STAT SE LIT SUR CELUI QUI FRAPPE, PAS SEULEMENT SUR LA SOURCE** (417, 359.3.f.1, task-121) :
+la règle met « *my* » et « *its* » dans la **même phrase** et leur donne **deux** référents — « *the
+source of those abilities, **or … one or more targets** of a spell or ability* ». « *Deal damage
+equal to **my** Might* » lit le premier, « ***It** deals damage equal to **its** Might* » le second,
+et ce qui dit lequel est le champ `source` du nœud, c'est-à-dire **qui inflige les dégâts**.
+`DerivedAmount::ofBoundStat()` est la forme de plus : un RANG et jamais une instance, la stance de
+`$boundToStep` et d'`$actorStep`.
+
+**UN DUEL EST DEUX PAS, ET LES DEUX MIGHT SONT CELLES D'AVANT LE PREMIER COUP** (⚖️ n°1 de la
+task-121, option A). « *They deal damage equal to their Mights to each other* » (`Challenge`) est
+**deux** instructions `deal_damage` au même rang de cibles, croisées — A frappe B avec la Might de
+A, B frappe A avec la Might de B. Que les deux nombres soient ceux d'avant le duel n'a demandé
+**aucune ligne** : la 417.1.b **MARQUE** les dégâts sans toucher à la Might (710), et la 321
+interdit un Cleanup pendant une résolution, donc B est encore sur le Board avec sa Might entière
+quand il riposte. Pré-lire les deux aurait figé ce que la 359.3.f.4 fait justement vérifier
+« *on execution of the referencing instruction* ».
+
+**La grammaire écrit « *its* » de DEUX façons et les deux disent le même objet**, mesuré sur les 17
+nœuds à `source` du corpus : 13 redisent la liaison du frappeur, 3 laissent « *its* » sous sa forme
+non marquée (`role: self`) et 1 frappe par la source elle-même. **Zéro n'en nomme deux
+différentes**, et une liaison qui contredirait le frappeur est refusée par son nom
+(`stat_ref:might:dealt_by_other`) — en choisir un serait inventer le nombre.
+
+**Ce qui reste refusé porte son nom**, zéro occupant chacun : un frappeur sous un montant IMPRIMÉ
+(`deal_damage.source:printed_amount` — il ne déciderait alors plus rien que ce moteur observe), un
+`source` qui nomme un JOUEUR (`:player`, 710 — un joueur n'a pas de Might), une référence en avant
+(`:unbound`). **`Alpha Strike` reste dehors** sous `deal_damage.distribution` (417, une RÉPARTITION,
+task-119), et tout effet autre que `deal_damage` continue de refuser `source` — `kill.source` en est
+la preuve vivante. Somme close des six, les 17 nœuds et remesures CPU :
+[task-121](../docs/tasks/task-121-la-source-des-degats.md#mesures).
+
 <a id="le-instead-est-un-montant"></a>
 **LE « *… INSTEAD* » D'UNE CARTE EST UN MONTANT, PAS UN REPLACEMENT** (task-116). La grammaire
 l'écrit en deux nœuds — l'instruction, puis un `conditional: {replacesPrevious: true}` qui la redit
@@ -1699,6 +1731,15 @@ la **RÉSOLUTION** (359.3.e), les `facts` descendent jusqu'à elle par l'item.
 
 **Une mort par dégâts LÉTAUX n'a PAS de cause** (323.5) : le sort a infligé des dégâts, il n'a pas
 tué — donc « *when you kill a unit with a spell* » ne part pas, et c'est la lettre.
+
+**LA SOURCE D'UN DÉGÂT NE DÉPLACE PAS CETTE CLEF** (417, ⚖️ n°2 de la task-121) : depuis que le
+moteur sait qu'une UNITÉ frappe à la place de la carte (`#la-might-de-celui-qui-frappe`), il faut
+lire les deux ensemble — ce que le frappeur décide est le **montant**, jamais la cause de la mort
+qui en découle. Les 34 unités qu'un duel a tuées sur 30 parties mesurées portent donc une
+`cause_kind` **ABSENTE**, et un test le tient. **`EmittedEvent::$source` porterait cette unité le
+jour où un dégât se crierait** — aucun émetteur n'est écrit, et c'est une MESURE plutôt qu'un
+oubli : **aucune des 1 180 cartes n'écoute un événement de dégâts**, donc un `GameEvent` posé ici
+n'aurait aucun écouteur et `UnemittedEventTest` tient sa table fermée **sur les artefacts**.
 
 **Le cri d'un PERMANENT ne porte aucune Energy** : la 419.4.a le fait partir à la **pose**, avant
 que l'étape 4 n'ait payé. Aucune carte ne la demande — les dix nœuds `resource_spent` écrivent tous
