@@ -71,31 +71,62 @@ pool qui couvre (444), une cible légale unique (355.10.d.2), un lot d'un seul d
 que bien formé ». L'offre a **trois lecteurs** : `unplayable` par carte, cette validation, et les
 `alternatives` du journal. [ADR 0003](../docs/adr/0003-le-retrait-de-legalactions.md).
 
-**IL Y A SIX FORMES DE COÛT NON STANDARD (357.2), ET DEUX NE SONT PAS DANS L'ÉNUMÉRATION.**
+<a id="les-couts-non-standard"></a>
+**IL Y A SEPT FORMES DE COÛT NON STANDARD (357.2), ET TROIS NE SONT PAS DANS L'ÉNUMÉRATION.**
 Quatre visent la **source** et se rangent dans `ActivationCost` — `exhaust` (414), `kill` (428),
 `spend_buff` (702.2.b) et, depuis la task-102, `disempower` (442, offert seulement si la source est
-Empowered : la 442.1.a.1 ferait « *nothing* », et un coût qui ne fait rien n'est pas payé). Les deux
+Empowered : la 442.1.a.1 ferait « *nothing* », et un coût qui ne fait rien n'est pas payé). Les trois
 autres vivent dans des **champs** d'`ActivationCosts`, pour la même raison structurelle — elles
-rompent la phrase qui borne cette énumération, et elles portent un **montant**.
+rompent la phrase qui borne cette énumération, et elles portent un **montant** : l'XP (730.2), le
+recyclage (416.6) et, depuis la task-114, la **défausse** (422).
 
-**Le RECYCLAGE (416.3) est le seul des six qui pose une QUESTION.** « *Recycle N from your trash* »
-laisse le choix des cartes au joueur (416.6, « *X cards of the instructed player's choice* »), donc
-il ouvre un arrêt — `SuspensionStage::ActivationCost` (schéma 1.44,
-[ADR 0061](../docs/adr/0061-schema-1-44-le-cout-dactivation-qui-designe.md)), le NEUVIÈME. Trois
-choses le distinguent des huit autres :
+<a id="deux-couts-qui-demandent"></a>
+**DEUX DES SEPT POSENT UNE QUESTION, ET ELLES PARTAGENT L'ARRÊT.** Le recyclage laisse le choix des
+cartes au joueur (416.6, « *X cards of the instructed player's choice* ») et la défausse fait de
+même (422.1.a, « *The player performing the discard chooses which card(s)* »), donc les deux ouvrent
+`SuspensionStage::ActivationCost` (schéma 1.44,
+[ADR 0061](../docs/adr/0061-schema-1-44-le-cout-dactivation-qui-designe.md)), le NEUVIÈME arrêt.
+Trois choses les distinguent des huit autres :
 
-- **il désigne dans une zone PUBLIQUE** (108.2.d), donc son `detail` voyage aux **deux** sièges —
-  le premier `choice` à candidates de cartes qui ne se masque pas ;
-- **il n'a aucune branche « impayable »** : la 416.3 (« *the action must be able to be completed for
-  the cost to be paid* », dont l'exemple EST `Vi, Destructive`) et la 402.3 l'écartent de l'offre
-  avant que l'item existe, là où un coût de base de déclenchée RETIRE la capacité (383.3.b.1) ;
-- **ce n'est PAS un ciblage** — la 416.6 écrit « *does not target the recycled cards* » —, donc rien
-  n'entre dans la table de la 355.15 et aucune restriction de ciblage ne s'y applique. Ce qui est
-  réemployé est le **balayage** d'une zone hors Board, jamais la table.
+- **elles n'ont aucune branche « impayable »** : la 416.3 (« *the action must be able to be completed
+  for the cost to be paid* », dont l'exemple EST `Vi, Destructive`) et la 402.3 les écartent de
+  l'offre avant que l'item existe, là où un coût de base de déclenchée RETIRE la capacité
+  (383.3.b.1). **La 422.4 ne s'applique à aucune des deux** : elle borne une INSTRUCTION, et un coût
+  ne se paie pas « *as many as possible* » ;
+- **ce ne sont PAS des ciblages** — la 416.6 écrit « *does not target the recycled cards* » —, donc
+  rien n'entre dans la table de la 355.15 et aucune restriction de ciblage ne s'y applique. Ce qui
+  est réemployé est le **balayage** d'une zone hors Board, jamais la table ;
+- **c'est le seul arrêt dont le MASQUAGE ne se lise pas sur son `case`** : un recyclage désigne dans
+  le Trash (108.2.d) et son `detail` voyage aux **deux** sièges — le seul `choice` à candidates de
+  cartes qui ne se masque pas —, une défausse désigne dans la MAIN (108.7) et le sien est **ABSENT**
+  pour l'autre siège, la forme de la 422.1.a mot pour mot.
+
+**CE QUI DÉCIDE DE L'ÉNUMÉRATEUR EST LA COMPOSANTE IMPAYÉE, ET ELLE SE DÉRIVE** (⚖️ n°1 de la
+task-114, option A, Raulnet 2026-09-14) : l'arrêt s'ouvre sur la **somme** des deux montants, donc
+`remaining > recycle.amount` dit « la défausse » et le reste dit « le recyclage »
+(`ActivationCosts::componentDueAt()`). **Aucun schéma ne monte** — un dixième `stage`, ou un champ de
+plus sur `SuspendedResolution`, n'auraient fait que redire ce nombre. La dérivation vit sur le COÛT
+et non chez l'énumérateur, parce que **trois** sites en dépendent : la zone énumérée, le masquage, et
+le geste qui paie. Le vocabulaire est fermé (`ActivationCostComponent`, deux `case`).
+
+**La garde de ZONE est le RETRAIT lui-même** : `PlayCard::discardForCost()` refuse une carte qui
+n'est pas dans la main (422.1), `recycleForCost()` refuse l'inverse (416.6). C'est ce qui permet à
+`Game/` de ne pas relire le corpus pour savoir quelle composante est due (§7.3).
+
+**L'ORDRE de deux composantes est une CONVENTION nommée — la défausse d'abord** : `ActivationCosts`
+porte ses deux composantes en CHAMPS et non en liste, donc l'ordre du texte n'est pas enregistré.
+**Zéro carte du corpus n'écrit les deux**, donc rien ne décide aujourd'hui ; ce qu'il faudrait le
+jour venu est un rang sur chaque composante, pas un arrêt de plus.
 
 **Refermer l'arrêt est un PAS DU MOTEUR** (`RiftboundPaymentAction::completeActivationCost()`) : le
 contrôleur a répondu à toutes les questions, donc ce qui reste — refermer, puis finaliser si le pool
 couvre — ne décide plus rien.
+
+**Ce qui reste refusé porte son nom**, zéro occupant chacun : un montant de défausse que le plateau
+DÉRIVE (`activated_cost:discard:amount:{forme}`) et une seconde défausse sur la même capacité
+(`activated_cost:discard:twice`). Somme close des six, la carte que le **Replacement retardé** (390.3)
+retient et remesures CPU :
+[task-114](../docs/tasks/task-114-la-defausse-comme-cout-dactivation.md#mesures).
 
 **L'XP se DÉPENSE (730.2)** — à côté des quatre ci-dessus, mais **pas dans la même énumération** : ces trois-là sont
 fermées par « *la source paie avec elle-même* », or l'XP est marqué sur le **joueur** (729.1) et
