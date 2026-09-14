@@ -74,6 +74,18 @@ final class LayersResolverTest extends TestCase
     /** 828.1.b.1 — « *[Empowered] > I have +1 [M] and [Ganking]* » : les DEUX couches (`Kinkou Lifeblade`). */
     private const EMPOWERED_MIGHT_AND_GANKING = 'empowered-might-and-ganking';
 
+    /** 150.2 — « *Your Mechs have [Shield]* » (`Mechanized Menace`, sfd-181-221), task-113. */
+    private const MECH_LORD = 'mech-lord';
+
+    /** 150.2 — une unité amie TAGUÉE `mech`, que la passive ci-dessus vise. */
+    private const A_MECH = 'a-mech';
+
+    /** 719 / 137.3 — « *Your Equipment each give [Assault]* » (`Purifier`, sfd-183-221). */
+    private const EQUIPMENT_LORD = 'equipment-lord';
+
+    /** 150.2 / 821.1.c — un gear TAGUÉ `equipment`, dont le Might Bonus vaut `+0` (137.2). */
+    private const AN_EQUIPMENT = 'an-equipment';
+
     /** 824.1.b.1 — « *[Level 11] I have +3 [M]* » (`Targonian Visionary`, unl-098-219). */
     private const LEVEL_11_PLUS_THREE = 'level-eleven-plus-three';
 
@@ -1313,6 +1325,9 @@ final class LayersResolverTest extends TestCase
                 self::COMMANDER_HERE => 5, self::COMMANDER_GLOBAL => 5,
                 self::COMMANDER_ANY_CARD => 5,
                 self::SMITH_PER_GEAR => 2,
+                // 150.2 (task-113) — le Mech est une UNITÉ ; les deux Legends qui l'accordent
+                // n'ont aucune Might (107.4.d) et n'apparaissent donc pas dans cette map.
+                self::A_MECH => 3,
             ],
             [
                 self::ASSAULT_2 => [MightKeyword::Assault->value => 2],
@@ -1325,7 +1340,7 @@ final class LayersResolverTest extends TestCase
             // 137 — les Might Bonus imprimés. Les trois gears n'ont AUCUNE Might dans la première
             // map, et c'est la 150.4 : un Equipment reste un Gear, donc `mightOf()` rend `null` et
             // le résolveur le court-circuite (`LayersResolver` `#137-3-b`).
-            [self::GEAR_3 => 3, self::GEAR_0 => 0, self::GEAR_MINUS_2 => -2],
+            [self::GEAR_3 => 3, self::GEAR_0 => 0, self::GEAR_MINUS_2 => -2, self::AN_EQUIPMENT => 0],
             // 828.1.b.1 — ce que le `[Empowered] >` de chaque carte accorde. Le STATUT n'est pas
             // déclaré ici : il vit sur l'objet (441.1.a), et c'est le résolveur qui le lit.
             [
@@ -1396,6 +1411,40 @@ final class LayersResolverTest extends TestCase
                         sourceOnly: true,
                     ),
                 ],
+                // 150.2 (task-113) — « *Your Mechs have [Shield]* » : la population est bornée par
+                // un TAG et par rien d'autre, donc `unitsOnly` reste faux (la carte ne dit pas
+                // « units ») et la source se vise elle-même si elle porte le tag.
+                self::MECH_LORD => [
+                    new FriendlyGrant(
+                        new ContinuousGrant(
+                            EffectLayer::Ability,
+                            ModifierOperation::GrantKeyword,
+                            MightKeyword::Shield,
+                            MightKeyword::IMPLICIT_VALUE,
+                        ),
+                        unitsOnly: false,
+                        excludesSource: false,
+                        atSourceLocation: false,
+                        tags: ['mech'],
+                    ),
+                ],
+                // 719 / 137.3 — « *Your Equipment each give [Assault]* » : la population est le
+                // GEAR, l'accord arrive à l'unité qu'il équipe (`FriendlyGrant` `#each-give`).
+                self::EQUIPMENT_LORD => [
+                    new FriendlyGrant(
+                        new ContinuousGrant(
+                            EffectLayer::Ability,
+                            ModifierOperation::GrantKeyword,
+                            MightKeyword::Assault,
+                            MightKeyword::IMPLICIT_VALUE,
+                        ),
+                        unitsOnly: false,
+                        excludesSource: false,
+                        atSourceLocation: false,
+                        tags: ['equipment'],
+                        givenByAttachment: true,
+                    ),
+                ],
             ],
             // 824.1.b.1 — ce que le `[Level N]` accorde, et SON seuil. L'XP n'est PAS déclaré ici :
             // il vit sur le joueur (729.1), et c'est le résolveur qui le lit sur le contrôleur
@@ -1425,6 +1474,14 @@ final class LayersResolverTest extends TestCase
             typesByCardId: [
                 self::SMITH_PER_GEAR => ['unit'],
                 self::A_GEAR => ['gear'],
+            ],
+            // 150.2 (task-113) — les TAGS imprimés, en `originId` du corpus : c'est ce que
+            // `PrintedCharacteristics::tagsOf()` rend, et ce contre quoi `FriendlyGrant::$tags`
+            // est comparé. `PLAIN` n'en déclare aucun, et c'est ce qui rend les tests négatifs
+            // possibles.
+            tagsByCardId: [
+                self::A_MECH => ['mech', 'yordle'],
+                self::AN_EQUIPMENT => ['equipment'],
             ],
         );
     }
@@ -1486,6 +1543,175 @@ final class LayersResolverTest extends TestCase
      * qui n'est dans aucune zone y serait invisible. L'`instanceId` est unique par appel : deux
      * unités de la même carte cohabitent dans ces tests, et c'est justement ce qu'ils mesurent.
      */
+    /**
+     * <a id="le-tag-peuple"></a>
+     * **150.2 / 363 — « *Your Mechs have [Shield]* » : le TAG borne la population** (task-113).
+     *
+     * ```
+     * 150.2. Tags are classifications that carry no rule of their own …
+     * ```
+     *
+     * Le contrôle qui compte est le **négatif** : une unité amie au même endroit, sous la même
+     * désignation, et qui ne porte pas le tag reste à son imprimée. Une lecture qui oublierait le
+     * quatrième prédicat passerait la première assertion et échouerait ici — exactement le sens NON
+     * SÛR que `PassiveAbility` `#le-filtre` refuse (un champ non lu accorde à qui la carte ne vise
+     * pas).
+     */
+    public function test_a_tag_bounds_the_population_of_a_friendly_passive(): void
+    {
+        $game = $this->board();
+        $this->legend($game, self::MECH_LORD);
+
+        $mech = $this->place($game, self::A_MECH, ZoneId::Battlefield, 0);
+        $mech->addStatusMarker(Showdown::DEFENDER);
+
+        $other = $this->place($game, self::PLAIN, ZoneId::Battlefield, 0);
+        $other->addStatusMarker(Showdown::DEFENDER);
+
+        self::assertSame(4, $this->resolver()->of($game, $mech), '814 — le Mech gagne son Shield');
+        self::assertSame(3, $this->resolver()->of($game, $other), '150.2 — pas un Mech, rien');
+    }
+
+    /**
+     * **740.1.a — « *YOUR Mechs* » : un Mech d'en face n'obtient rien.**
+     *
+     * La 740.1.a est tenue par la **collecte** et non par un prédicat (`FriendlyGrant`
+     * `#trois-predicats-et-pas-un-filtre`) ; ce test vérifie que le tag ne la contourne pas — un
+     * quatrième prédicat lu sur la mauvaise population serait un accord offert aux deux camps.
+     */
+    public function test_an_enemy_mech_is_not_reached(): void
+    {
+        $game = $this->board();
+        $this->legend($game, self::MECH_LORD);
+
+        $enemy = $this->place($game, self::A_MECH, ZoneId::Battlefield, 1, 1);
+        $enemy->addStatusMarker(Showdown::DEFENDER);
+
+        self::assertSame(3, $this->resolver()->of($game, $enemy));
+    }
+
+    /**
+     * **363 — la source quitte le Board, l'accord tombe, et rien n'a été retiré.**
+     *
+     * C'est le régime de toute cette famille : une passive se RELIT à chaque calcul et n'est jamais
+     * posée en `ActiveEffect`, donc la descente ne demande aucun chemin de retrait. Le test le tient
+     * dans les deux sens, sans quoi un accord figé au premier calcul resterait vert.
+     */
+    public function test_the_tagged_grant_falls_with_its_source(): void
+    {
+        $game = $this->board();
+        $lord = $this->legend($game, self::MECH_LORD);
+
+        $mech = $this->place($game, self::A_MECH, ZoneId::Battlefield, 0);
+        $mech->addStatusMarker(Showdown::DEFENDER);
+
+        self::assertSame(4, $this->resolver()->of($game, $mech));
+
+        $game->player(0)->legendZone->remove($lord->instanceId);
+
+        self::assertSame(3, $this->resolver()->of($game, $mech), '363 — plus de source, plus rien');
+    }
+
+    /**
+     * <a id="lequipement-donne"></a>
+     * **719 / 137.3 — « *Your Equipment each give [Assault]* » : c'est l'unité ÉQUIPÉE qui
+     * reçoit** (task-113, ⚖️ n°2).
+     *
+     * ```
+     * 719.3. An Attached card is placed under the card it is Attached to.
+     * 807.2. If a Unit has multiple instances of Assault, the values are summed.
+     * ```
+     *
+     * Les trois assertions tiennent les trois moitiés de la règle d'un coup : sans gear rien
+     * n'arrive (137.3.a), un gear donne une fois, et DEUX gears donnent deux fois — « *each* » est
+     * un compte, pas un booléen (`LayersResolver` `#combien-de-fois`).
+     */
+    public function test_each_attached_equipment_gives_its_grant_to_the_unit_it_equips(): void
+    {
+        $game = $this->board();
+        $this->legend($game, self::EQUIPMENT_LORD);
+
+        $unit = $this->place($game, self::PLAIN, ZoneId::Battlefield, 0);
+        $unit->addStatusMarker(Showdown::ATTACKER);
+
+        self::assertSame(3, $this->resolver()->of($game, $unit), '137.3.a — aucun gear attaché');
+
+        $gear = $this->equip($game, 'i-equipment-1', $unit);
+        self::assertSame(4, $this->resolver()->of($game, $unit), '719 — le gear donne à son porteur');
+
+        $this->equip($game, 'i-equipment-2', $unit);
+        self::assertSame(5, $this->resolver()->of($game, $unit), '807.2 — « *each* » est un compte');
+
+        // 137.3.a — « *stops applying as soon as the card … is no longer Attached* ».
+        $gear->attachTo(null);
+        self::assertSame(4, $this->resolver()->of($game, $unit), 'un gear détaché ne donne plus');
+    }
+
+    /**
+     * **718.5.f — un Equipment garde SON contrôleur, donc « *YOUR Equipment* » se lit sur lui.**
+     *
+     * Un gear adverse posé sur une unité amie ne donne rien : la 740.1.a s'évalue relativement à la
+     * source de la passive, et la carte qu'on interroge n'est pas celle qui décide du camp. Sans ce
+     * contrôle, un accord franchirait la ligne par la seule attache.
+     */
+    public function test_an_enemy_equipment_gives_nothing(): void
+    {
+        $game = $this->board();
+        $this->legend($game, self::EQUIPMENT_LORD);
+
+        $unit = $this->place($game, self::PLAIN, ZoneId::Battlefield, 0);
+        $unit->addStatusMarker(Showdown::ATTACKER);
+
+        $gear = new CardInstance('i-enemy-gear', self::AN_EQUIPMENT, 1, 1, ZoneId::Base);
+        $gear->attachTo($unit->instanceId);
+        $game->player(1)->base->add($gear);
+
+        self::assertSame(3, $this->resolver()->of($game, $unit));
+    }
+
+    /**
+     * **476 — le quatrième prédicat ne relance PAS le point fixe : un tag n'est pas une Might.**
+     *
+     * `tagsOf()` est une caractéristique IMPRIMÉE (couche 0) et l'attache est un lien du plateau,
+     * donc ni l'un ni l'autre ne dépend du résultat des couches. Mesuré par l'espion et non par la
+     * valeur, la stance de `test_a_friendly_passive_does_not_add_a_pass()`.
+     */
+    public function test_a_tagged_passive_does_not_add_a_pass(): void
+    {
+        $game = $this->board();
+        $this->legend($game, self::MECH_LORD);
+
+        $mech = $this->place($game, self::A_MECH, ZoneId::Battlefield, 0);
+        $mech->addStatusMarker(Showdown::DEFENDER);
+
+        $spy = new RecordingCharacteristics($this->printed());
+        self::assertSame(4, (new LayersResolver($spy))->of($game, $mech));
+        self::assertSame(2, $spy->passes(), '476 : lire un tag n’est pas un passage de plus');
+    }
+
+    /**
+     * 434.1.b.1 — plusieurs cartes peuvent être attachées au même porteur, donc chaque gear posé
+     * ici reçoit son PROPRE `instanceId` : deux attachés qui partageraient le leur ne seraient
+     * qu'une carte lue deux fois, et le compte de « *each* » ne prouverait rien.
+     */
+    private function equip(Boardgame $game, string $instanceId, CardInstance $topMost): CardInstance
+    {
+        $gear = new CardInstance($instanceId, self::AN_EQUIPMENT, 0, 0, ZoneId::Base);
+        $gear->attachTo($topMost->instanceId);
+        $game->player(0)->base->add($gear);
+
+        return $gear;
+    }
+
+    /** 107.4 — une Legend est sur le Board (107.4.c), donc sa passive s'applique (363). */
+    private function legend(Boardgame $game, string $cardId): CardInstance
+    {
+        $legend = new CardInstance('i-' . $cardId, $cardId, 0, 0, ZoneId::LegendZone);
+        $game->player(0)->legendZone->add($legend);
+
+        return $legend;
+    }
+
     private function place(
         Boardgame $game,
         string $cardId,

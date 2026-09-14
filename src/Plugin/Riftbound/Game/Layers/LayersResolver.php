@@ -559,10 +559,11 @@ final readonly class LayersResolver implements UnitMight
      *
      * **Elles ne relancent PAS le point fixe de la 476**, et c'est ce qui les distingue de la
      * couche Ability : un accord continu ne dépend d'aucune valeur calculée — la condition de la
-     * cinquième est un booléen de l'objet, et les trois prédicats de la sixième sont une **Location**
-     * (141.1.a.1), un **contrôleur** (740.1.a) et une lecture de la couche 0 (« est-ce une Unit ? »).
-     * Aucun n'est une Might. Le nombre de passages ne bouge donc pas d'une tranche à l'autre, ce
-     * qu'un test tient par l'espion plutôt que par la valeur.
+     * cinquième est un booléen de l'objet, et les prédicats de la sixième sont une **Location**
+     * (141.1.a.1), un **contrôleur** (740.1.a), une lecture de la couche 0 (« est-ce une Unit ? »),
+     * un **tag imprimé** (150.2, task-113) et un lien d'**attache** (719). Aucun n'est une Might.
+     * Le nombre de passages ne bouge donc pas d'une tranche à l'autre, ce qu'un test tient par
+     * l'espion plutôt que par la valeur.
      *
      * @return list<ContinuousGrant>
      */
@@ -733,7 +734,14 @@ final readonly class LayersResolver implements UnitMight
 
         foreach ($this->boardObjectsOf($game, $seatIndex) as $source) {
             foreach ($this->printed->friendlyGrants($source) as $friendly) {
-                if ($this->reaches($game, $friendly, $source, $card)) {
+                // <a id="combien-de-fois"></a>
+                // **COMBIEN de fois, et pas « est-ce que »** (807.2, 719) : un « *Your Equipment
+                // each give [Assault]* » donne une fois par Equipment attaché au visité, donc la
+                // question posée est un compte. Elle vaut 0 ou 1 partout ailleurs, ce qui rend
+                // cette boucle exactement l'ancienne pour les six autres formes.
+                $times = $this->timesReached($game, $friendly, $source, $card);
+
+                for ($i = 0; $i < $times; $i++) {
                     // 477.3 — un montant COMPTÉ se lit relativement à la SOURCE de la passive, et
                     // jamais à l'objet visé (`#le-compte-dune-passive`).
                     $grants[] = $this->counted($game, $friendly->grant, $source);
@@ -745,24 +753,30 @@ final readonly class LayersResolver implements UnitMight
     }
 
     /**
-     * **Cette passive-là atteint-elle cet objet-ci ?** — les trois clauses de `FriendlyGrant`,
-     * évaluées sur le plateau.
+     * **COMBIEN DE FOIS cette passive-là atteint-elle cet objet-ci ?** — les clauses de
+     * `FriendlyGrant`, évaluées sur le plateau.
      *
-     * `false` sur une source **sans Location** quand la passive dit « *here* » : un Champion Legend
+     * `0` sur une source **sans Location** quand la passive dit « *here* » : un Champion Legend
      * en Legend Zone est sur le Board (107.4) et n'est à aucune des deux Locations de la 141.1.a.1,
      * donc la 359.3.f.2.a s'applique — le référent ne trouve rien, l'instruction est ignorée. C'est
      * la stance de `RiftboundTargetView` `#source-introuvable`, et elle applique **moins** que la
      * carte plutôt que partout.
+     *
+     * <a id="un-compte-et-pas-un-booleen"></a>
+     * **Elle rend un ENTIER depuis la task-113**, et une seule des sept clauses s'en sert : la
+     * 719 fait donner CHAQUE Equipment attaché (`FriendlyGrant` `#each-give`), donc deux gears
+     * donnent deux fois (807.2). Toutes les autres formes rendent `0` ou `1`, exactement comme le
+     * booléen qu'elles rendaient avant — le type a changé, pas leur réponse.
      */
-    private function reaches(
+    private function timesReached(
         Boardgame $game,
         FriendlyGrant $friendly,
         CardInstance $source,
         CardInstance $card,
-    ): bool {
+    ): int {
         // « *Other* » — la source est hors de sa propre passive.
         if ($friendly->excludesSource && $source->instanceId === $card->instanceId) {
-            return false;
+            return 0;
         }
 
         // <a id="la-portee-self"></a>
@@ -770,7 +784,7 @@ final readonly class LayersResolver implements UnitMight
         // `self` entre sans un second chemin de collecte (`FriendlyGrant` `#la-portee-self`) : le
         // balayage voit déjà la source, puisqu'elle est un objet ami du même siège.
         if ($friendly->sourceOnly && $source->instanceId !== $card->instanceId) {
-            return false;
+            return 0;
         }
 
         // 363 — « *While …* » : la condition est relue À CHAQUE calcul, jamais posée en
@@ -786,23 +800,96 @@ final readonly class LayersResolver implements UnitMight
         if ($friendly->condition !== null
             && !$friendly->condition->isSatisfiedBy($game, $source->controllerIndex(), $source->instanceId, EventFacts::none())
         ) {
-            return false;
+            return 0;
         }
 
         // 141.1 — « *units* », lu à la couche 0 : `null` veut dire « ce n'est pas une Unit »
         // (`PrintedCharacteristics`), et un Gear attaché tombe ici sans qu'une garde d'attache soit
         // écrite.
         if ($friendly->unitsOnly && $this->printed->mightOf($card) === null) {
-            return false;
+            return 0;
         }
 
-        if (!$friendly->atSourceLocation) {
+        if ($friendly->atSourceLocation) {
+            $here = $game->locationOf($source->instanceId);
+
+            if ($here === null || $here !== $game->locationOf($card->instanceId)) {
+                return 0;
+            }
+        }
+
+        // 719 / 137.3 — « *Your Equipment each give …* » : la population est l'ATTACHÉ, le visité
+        // est son porteur (`FriendlyGrant` `#each-give`). Lu en DERNIER parce que c'est le seul
+        // critère qui interroge une seconde carte.
+        if ($friendly->givenByAttachment) {
+            return $this->attachedGivers($game, $friendly, $source, $card);
+        }
+
+        return $this->carriesTags($card, $friendly->tags) ? 1 : 0;
+    }
+
+    /**
+     * **719 — combien de cartes ATTACHÉES à cet objet appartiennent à la population de la
+     * passive**, et donnent donc leur accord à leur porteur.
+     *
+     * ```
+     * 719.3.   An Attached card is placed under the card it is Attached to.
+     * 718.5.f. An Attached card keeps its own controller.
+     * 740.1.a. A "friendly" object is an object controlled by the same player.
+     * ```
+     *
+     * **Le contrôleur de l'ATTACHÉ est relu**, et il le fallait : la 718.5.f en fait une propriété
+     * de la carte attachée et non de son porteur, donc « *YOUR Equipment* » se lit sur le gear
+     * relativement au contrôleur de la SOURCE (740.1.a) — un Equipment adverse posé sur une unité
+     * amie ne donne rien.
+     *
+     * Un objet **sans rien d'attaché** rend `0`, ce qui est la 137.3.a sans une garde écrite pour
+     * elle : « *stops applying as soon as the card … is no longer Attached* ».
+     */
+    private function attachedGivers(
+        Boardgame $game,
+        FriendlyGrant $friendly,
+        CardInstance $source,
+        CardInstance $card,
+    ): int {
+        $givers = 0;
+
+        foreach ($game->attachedTo($card->instanceId) as $attached) {
+            if ($attached->controllerIndex() === $source->controllerIndex()
+                && $this->carriesTags($attached, $friendly->tags)
+            ) {
+                $givers++;
+            }
+        }
+
+        return $givers;
+    }
+
+    /**
+     * **150.2 — cet objet porte-t-il TOUS les tags que la passive nomme ?**
+     *
+     * `[]` veut dire « la carte n'en nomme aucun », donc `true` : c'est la population entière, ce
+     * que les six formes d'avant la task-113 décrivaient déjà. Plusieurs tags valent **ET**
+     * (`FriendlyGrant` `#les-tags`), et la comparaison porte sur l'`originId` du corpus — jamais
+     * sur l'étiquette imprimée, que `TagVocabulary` a traduite à la compilation.
+     *
+     * @param list<string> $tags
+     */
+    private function carriesTags(CardInstance $card, array $tags): bool
+    {
+        if ($tags === []) {
             return true;
         }
 
-        $here = $game->locationOf($source->instanceId);
+        $carried = $this->printed->tagsOf($card);
 
-        return $here !== null && $here === $game->locationOf($card->instanceId);
+        foreach ($tags as $tag) {
+            if (!in_array($tag, $carried, true)) {
+                return false;
+            }
+        }
+
+        return true;
     }
 
     /**

@@ -71,7 +71,7 @@ final class RiftboundPassiveAbilityTest extends TestCase
     /** `Captain Farron` — « *Other friendly units have [Assault] here* », la couche Ability (tranche 3). */
     private const GRANT_KEYWORD = 'ogn-015-298';
 
-    /** Une passive dont le filtre porte un TAG (« *Mech units* ») — un champ que rien ne lit. */
+    /** `Rumble, Scrapper` — « *Your **Mechs** have +1 [M]* », un tag sur la couche Arithmetic. */
     private const TAGGED = 'sfd-089-221';
 
     /** `Taric, Protector` — accorde `[Shield]` et compile, mais sa carte reste refusée ailleurs. */
@@ -83,8 +83,14 @@ final class RiftboundPassiveAbilityTest extends TestCase
     /** `Ancient Warmonger` — « *I have [Assault]* », portée `self` et condition nulle. */
     private const ANCIENT_WARMONGER = 'sfd-131-221';
 
-    /** `Rumble, Hotheaded` — « *Other friendly **Mech** units have [Assault]* », un tag non lu. */
+    /** `Rumble, Hotheaded` — « *Your **Mechs** each have [Assault]* », le tag que la 113 a ouvert. */
     private const RUMBLE_HOTHEADED = 'sfd-026-221';
+
+    /** `Purifier` — « *Your **Equipment** each give [Assault]* » (719, ⚖️ n°2 de la task-113). */
+    private const PURIFIER = 'sfd-183-221';
+
+    /** `Forecaster` — « *Your Mechs have [Vision]* », un mot-clef qu'aucun lecteur continu ne lit. */
+    private const FORECASTER = 'sfd-065-221';
 
     /**
      * **La mesure d'entrée, verrouillée** : 57 passives portent un modificateur de Might, et la
@@ -371,19 +377,110 @@ final class RiftboundPassiveAbilityTest extends TestCase
     }
 
     /**
-     * **Un sous-ensemble par ÉTIQUETTE reste hors périmètre** (`PassiveAbility`
-     * `#les-six-a-tags-un-gap-nomme`) : « *Mech* » et « *Equipment* » sont un `tags` que
-     * `assertNothingElseIsFiltered()` refuse par son nom plutôt que d'ignorer, ce qui appliquerait
-     * le bonus à TOUTES les unités amies — le sens non sûr une fois de plus.
+     * **150.2 — un sous-ensemble par ÉTIQUETTE est LU depuis la task-113** (`PassiveAbility`
+     * `#les-six-a-tags-un-gap-nomme`), et l'étiquette imprimée est traduite en `originId` du
+     * corpus.
+     *
+     * La traduction est le point du test : l'artefact porte `"Mech"` tel que la carte l'imprime,
+     * le plateau ne connaît que `mech`, et comparer l'un à l'autre aurait rendu une population
+     * **vide** sur toutes les cartes — sans erreur et sans trace.
      */
-    public function test_a_tag_restricted_keyword_grant_refuses_by_the_unread_field(): void
+    public function test_a_tag_restricted_grant_carries_the_corpus_origin_id(): void
+    {
+        $this->skipWithoutCorpus();
+
+        $grants = $this->grantsOf(self::RUMBLE_HOTHEADED);
+
+        self::assertCount(1, $grants);
+        self::assertSame(['mech'], $grants[0]->tags, '150.2 — l’`originId`, jamais l’étiquette');
+        self::assertFalse($grants[0]->givenByAttachment, 'un Mech PORTE son mot-clef (« *have* »)');
+    }
+
+    /**
+     * **719 / 137.3 — « *Your Equipment each give [Assault]* » : la population DONNE** (⚖️ n°2 de
+     * la task-113), et c'est le TAG qui le décide.
+     *
+     * La grammaire rend les deux formes byte pour byte identiques — « *your Mechs **have*** » et
+     * « *your Equipment **each give*** » sont un `modifier` à `determiner: each` —, donc le test
+     * vérifie la seule chose qui les sépare : `equipment` pose `givenByAttachment`, `mech` non
+     * (assertion ci-dessus).
+     */
+    public function test_an_equipment_population_gives_to_what_it_equips(): void
+    {
+        $this->skipWithoutCorpus();
+
+        $grants = $this->grantsOf(self::PURIFIER);
+
+        self::assertCount(1, $grants);
+        self::assertSame(['equipment'], $grants[0]->tags);
+        self::assertTrue($grants[0]->givenByAttachment, 'rule 719 : le gear donne, le porteur reçoit');
+        self::assertSame(MightKeyword::Assault, $grants[0]->grant->keyword);
+    }
+
+    /**
+     * **Un tag hors du dictionnaire FERMÉ refuse** (⚖️ n°1 de la task-113), et il le fait par son
+     * nom.
+     *
+     * Le slugifier quand même donnerait une population **vide** — une passive qui n'accorde rien à
+     * personne, sans erreur et sans trace, ce que `#le-filtre` refuse pour un champ non lu. Aucune
+     * carte du corpus n'y tombe (la grammaire valide déjà contre le même fichier), donc la forme
+     * est celle d'une carte réelle avec son seul tag réécrit.
+     */
+    public function test_a_tag_outside_the_closed_dictionary_refuses_by_its_name(): void
+    {
+        $this->skipWithoutCorpus();
+
+        $ability = $this->staticAbilityAt(self::RUMBLE_HOTHEADED, 0);
+        $ability['modifier']['target']['filter']['tags'] = ['Mecha'];
+
+        $this->expectException(EffectNotCompilable::class);
+        $this->expectExceptionMessage('static:target:filter:tags:Mecha');
+
+        PassiveAbility::friendlyGrantsIn($ability, new DeclaredCharacteristics());
+    }
+
+    /**
+     * <a id="un-accord-sans-lecteur"></a>
+     * **Un mot-clef qu'AUCUN lecteur continu ne lit refuse par son nom** (`PassiveAbility`
+     * `#un-accord-sans-lecteur`), et `Forecaster` en est l'occupant du corpus.
+     *
+     * `GrantableKeywords::tryFrom()` connaît `vision` depuis la task-61, donc l'ancien refus
+     * (`unsupported_keyword`) ne s'applique plus ; ce qui reste vrai est que
+     * `KeywordsResolver::has()` ne relit pas `friendlyGrants()` (`#pas-la-passive-amie`), donc
+     * l'accord n'atteindrait personne. Le refus dit exactement ça.
+     */
+    public function test_a_keyword_no_continuous_reader_reads_refuses_by_its_name(): void
     {
         $this->skipWithoutCorpus();
 
         $this->expectException(EffectNotCompilable::class);
-        $this->expectExceptionMessage('static:target:filter:tags');
+        $this->expectExceptionMessage('static:grant_keyword:vision:no_continuous_reader');
 
-        PassiveAbility::friendlyGrantsIn($this->staticAbilityAt(self::RUMBLE_HOTHEADED, 0), new DeclaredCharacteristics());
+        PassiveAbility::friendlyGrantsIn($this->staticAbilityAt(self::FORECASTER, 0), new DeclaredCharacteristics());
+    }
+
+    /**
+     * **Les trois familles que le `LayersResolver` lit en continu passent**, et le test les nomme
+     * une par une plutôt que de se fier à celle qu'une carte du corpus porte.
+     *
+     * `MightKeyword` est lu par `abilityLayer()` (477.2), `AssignmentKeyword` par `hasTank()`
+     * (815.3) et `AdditionalCostKeyword` par `deflectValueOf()` (809.2) — les trois depuis
+     * `continuousGrants()`, qui inclut `friendlyGrants()`. Un quatrième qui entrerait dans le
+     * registre sans lecteur ferait rougir ce test **et** son voisin ci-dessus.
+     */
+    public function test_the_three_continuously_read_families_are_granted(): void
+    {
+        $this->skipWithoutCorpus();
+
+        foreach (['assault', 'shield', 'tank', 'deflect'] as $keywordId) {
+            $ability = $this->staticAbilityAt(self::GRANT_KEYWORD, 0);
+            $ability['modifier']['grantedKeywordId'] = $keywordId;
+
+            $grants = PassiveAbility::friendlyGrantsIn($ability, new DeclaredCharacteristics());
+
+            self::assertCount(1, $grants, $keywordId);
+            self::assertSame($keywordId, $grants[0]->grant->keyword?->value, $keywordId);
+        }
     }
 
     /**
@@ -460,18 +557,28 @@ final class RiftboundPassiveAbilityTest extends TestCase
     /**
      * **Un champ de filtre que rien ne lit REFUSE** (`PassiveAbility` `#le-filtre`).
      *
-     * « *Your **Mech** units have +1 [M]* » renforcerait TOUTES les unités amies si le tag était
-     * ignoré — un bonus appliqué à des objets que la carte ne vise pas, donc le sens non sûr une
-     * seconde fois.
+     * « *Units here **with [Tank]*** » (`Kinkou Temple`) renforcerait TOUTES les unités de sa case
+     * si le mot-clef exigé était ignoré — un bonus appliqué à des objets que la carte ne vise pas,
+     * donc le sens non sûr une seconde fois.
+     *
+     * ⚠️ **CE TEST A CHANGÉ DE CHAMP LE 2026-09-14 (task-113)** : il portait sur `tags`, que la
+     * tranche vient d'ouvrir (`#les-six-a-tags-un-gap-nomme`). `hasKeywordIds` l'a remplacé, et
+     * c'est le même contrôle sur un champ qui, lui, n'a toujours aucun lecteur — ce qu'on éprouve
+     * est la **garde**, pas le champ. La forme est celle d'une carte réelle avec ce seul champ
+     * recopié dessus : `Kinkou Temple` le porte pour de bon mais vise les DEUX camps
+     * (`controller: null`), donc elle refuse plus haut et ne prouverait rien ici.
      */
     public function test_a_filter_field_nothing_reads_refuses_by_its_name(): void
     {
         $this->skipWithoutCorpus();
 
-        $this->expectException(EffectNotCompilable::class);
-        $this->expectExceptionMessage('static:target:filter:tags');
+        $ability = $this->staticAbilityAt(self::TAGGED, 0);
+        $ability['modifier']['target']['filter']['hasKeywordIds'] = ['tank'];
 
-        PassiveAbility::friendlyGrantsIn($this->staticAbilityAt(self::TAGGED, 0), new DeclaredCharacteristics());
+        $this->expectException(EffectNotCompilable::class);
+        $this->expectExceptionMessage('static:target:filter:hasKeywordIds');
+
+        PassiveAbility::friendlyGrantsIn($ability, new DeclaredCharacteristics());
     }
 
     /**

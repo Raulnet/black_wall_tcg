@@ -141,6 +141,42 @@ final class GrantableKeywords
     }
 
     /**
+     * <a id="lu-depuis-un-accord-continu"></a>
+     * **Ce mot-clef est-il LU quand une passive amie (363) l'accorde ?**
+     *
+     * ```
+     * 363. Passive Abilities are Abilities that apply as long as their source is on the board.
+     * ```
+     *
+     * La question n'est **pas** « ce moteur applique-t-il ce mot-clef », à laquelle `tryFrom()`
+     * répond déjà : c'est « par quel chemin ». Un mot-clef accordé arrive par trois routes et
+     * elles n'ont pas les mêmes lecteurs :
+     *
+     * | Route | Qui la lit |
+     * |---|---|
+     * | un effet à durée (`activeEffects[]`, 477.2) | `LayersResolver::abilityLayer()` **et** `KeywordsResolver::has()` |
+     * | un `[Empowered] >` (828) ou un `[Level N]` (824) | les deux, `has()` par `grantedByAContinuousAbility()` |
+     * | une passive AMIE (363, `friendlyGrants()`) | `LayersResolver` **seul** — `KeywordsResolver` `#pas-la-passive-amie` |
+     *
+     * Les trois lecteurs continus du `LayersResolver` sont `abilityLayer()` (477.2, qui boucle sur
+     * `MightKeyword::cases()`), `hasTank()` (815.3) et `deflectValueOf()` (809.2). Tout le reste —
+     * une permission de Move (810), de pose (822) ou une capacité synthétisée (816, 817, 819, 821,
+     * 823) — passe par `KeywordsResolver::has()`, qui ne relit **pas** les accords amis.
+     *
+     * **Un accord qu'aucun lecteur ne lit ne se laisse pas passer en silence** : la carte serait
+     * jouable en promettant un mot qui ne fait rien, ce que `PassiveAbility` `#un-accord-sans-lecteur`
+     * refuse par son nom. Ce qui retirerait la ligne est la boucle manquante de
+     * `KeywordsResolver` `#pas-la-passive-amie`, nommée là-bas depuis la task-43 — pas un
+     * élargissement ici.
+     */
+    public static function isReadFromAFriendlyGrant(GrantableKeyword $keyword): bool
+    {
+        return $keyword instanceof MightKeyword
+            || $keyword instanceof AssignmentKeyword
+            || $keyword instanceof AdditionalCostKeyword;
+    }
+
+    /**
      * Tous les mots-clefs accordables, familles confondues — la liste qu'un test balaie.
      *
      * @return list<GrantableKeyword>

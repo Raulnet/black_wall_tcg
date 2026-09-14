@@ -11,6 +11,7 @@ use App\Core\Game\Entity\Domain;
 use App\Core\Game\Entity\Game;
 use App\Plugin\Riftbound\Analyzer\RiftboundCardNormalizer;
 use App\Plugin\Riftbound\Entity\CardRiftbound;
+use App\Plugin\Riftbound\Service\GameSetup\TagVocabulary;
 use Doctrine\ORM\EntityManagerInterface;
 use Throwable;
 
@@ -403,11 +404,16 @@ final class RiftboundCardImporter
         return $indexed;
     }
 
+    /**
+     * 150.2 — l'`originId` d'un tag, dont la règle vit dans
+     * {@see \App\Plugin\Riftbound\Service\GameSetup\TagVocabulary::slugify()} et nulle part
+     * ailleurs : le moteur relit ce même identifiant depuis l'étiquette qu'un artefact imprime
+     * (task-113), donc deux copies de la transformation auraient divergé sur le premier tag à
+     * espace ou à point — `Sand Soldier`, `Dr. Mundo`.
+     */
     private function slugify(string $value): string
     {
-        $slug = strtolower(trim($value));
-
-        return trim(preg_replace('/[^a-z0-9]+/', '_', $slug) ?? $slug, '_');
+        return TagVocabulary::slugify($value);
     }
 
     private function nullableString(mixed $value): ?string

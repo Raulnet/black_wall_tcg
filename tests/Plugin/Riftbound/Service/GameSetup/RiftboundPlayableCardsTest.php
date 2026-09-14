@@ -716,7 +716,16 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         // minimum of 1 [M]* ») : le montant est borné au moment de l'appliquer et « *remembered* »
         // à ce niveau, donc le nœud `amount.kind: range` cesse d'être refusé.
         'ogn-090-298', 'ogn-091-298', 'ogn-092-298', 'ogn-094-298', 'ogn-096-298', 'ogn-097-298', 'ogn-098-298', 'ogn-099-298',
-        'ogn-100-298', 'ogn-103-298', 'ogn-106-298', 'ogn-114-298', 'ogn-116-298', 'ogn-117-298', 'ogn-117a-298',
+        // **⚠️ `ogn-100-298` (`Gemcraft Seer`) EST SORTIE LE 2026-09-14 (task-113)**, et sa sortie
+        // est un REFUS retrouvé : « *Other friendly units have [Vision]* » (817) était compilée
+        // depuis que la task-61 a mis `vision` dans `GrantableKeywords`, alors que
+        // `KeywordsResolver::has()` ne relit PAS `friendlyGrants()`
+        // (`KeywordsResolver` `#pas-la-passive-amie`) — la carte était donc jouable en promettant
+        // un mot-clef que personne n'appliquait. Le refus
+        // `static:grant_keyword:vision:no_continuous_reader` le dit désormais
+        // (`PassiveAbility` `#un-accord-sans-lecteur`), et ce qui la ferait revenir est la boucle
+        // manquante de `KeywordsResolver`, pas un élargissement du registre.
+        'ogn-103-298', 'ogn-106-298', 'ogn-114-298', 'ogn-116-298', 'ogn-117-298', 'ogn-117a-298',
         // **477.3.b (task-92)** — les cinq `Ahri, Inquisitive` : « *When I attack or defend, give
         // an enemy unit here -2 [M] this turn, to a minimum of 1 [M]* ». Elles entrent par leur
         // MONTANT, leur sujet et leur cible passant déjà.
@@ -939,7 +948,7 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         // ENNEMIE à un Battlefield pour ses 3 dégâts (355.9.b), là où le plateau n'en pose qu'une
         // amie. Une carte qui entre dans la couverture sans entrer ici est exactement ce que
         // `#deux-listes` mesure.
-        'ogn-098-298', 'ogn-099-298', 'ogn-100-298', 'ogn-102-298', 'ogn-103-298',
+        'ogn-098-298', 'ogn-099-298', 'ogn-102-298', 'ogn-103-298',
         // **411.1 (task-107)** — `Retreat` : « *Return a friendly unit to its owner's hand. Its
         // owner channels 1 rune exhausted.* » Elle CIBLE l'unité qu'elle rend, donc elle n'entre
         // que dans la seconde liste — et c'est le douzième mouvement de cet écart, le premier

@@ -8,6 +8,7 @@ use App\Plugin\Riftbound\Game\Effect\Condition\BoardPredicate;
 use App\Plugin\Riftbound\Game\Effect\Condition\Not;
 use App\Plugin\Riftbound\Game\Layers\ContinuousGrant;
 use App\Plugin\Riftbound\Game\Layers\FriendlyGrant;
+use App\Plugin\Riftbound\Game\Layers\GrantableKeywords;
 use App\Plugin\Riftbound\Game\Layers\GrantedPermission;
 use App\Plugin\Riftbound\Game\Layers\PassiveGrant;
 use App\Plugin\Riftbound\Game\Layers\PassivePermission;
@@ -136,48 +137,58 @@ use App\Plugin\Riftbound\Game\Layers\PrintedCharacteristics;
  * cette tranche.
  *
  * <a id="les-six-a-tags-un-gap-nomme"></a>
- * ## ⚠️ SIX CARTES REFUSENT SOUS UN CHAMP QUE LE ⚖️ N°1 NE COUVRAIT PAS — `tags`
+ * ## Le champ `tags` est LU depuis la task-113, et il l'est ICI SEUL
  *
- * `Rumble, Hotheaded` (sfd-026-221 et son tirage `-a`), `Mechanized Menace` (sfd-181-221 et
- * sfd-240-221) et `Purifier` (sfd-183-221 et sfd-241-221) visent « *each friendly unit with the
- * **Mech** tag* » ou « *… with the **Equipment** tag* » — un sous-ensemble **par étiquette**, que
- * la 363 permet et que le ⚖️ n°1 n'a jamais couvert (« *each friendly unit* » sans restriction).
- * `assertNothingElseIsFiltered()` refuse le champ `tags` **par son nom**
- * (`static:target:filter:tags`, `#le-filtre`), et c'est le refus RÉEL des six cartes — mesuré au
- * compilateur, aucune n'est masquée par une autre capacité. Ce que ça débloquerait est nommé et
- * n'est pas écrit ici : un quatrième prédicat sur `FriendlyGrant`, filtrant la collecte du
- * `LayersResolver` par tag plutôt que par type — hors périmètre de cette tranche, dont le ⚖️ n°1
- * bornait la portée au « *each friendly unit* » nu.
+ * « *Your **Mechs** have [Shield]* » (150.2) vise un sous-ensemble **par étiquette**, que la 363
+ * permet et que le ⚖️ n°1 de la task-43 n'avait jamais couvert (« *each friendly unit* » sans
+ * restriction). `targetOf()` le lit désormais et le traduit en `originId` du corpus
+ * (`#les-tags`), `FriendlyGrant::$tags` le porte, et `LayersResolver::timesReached()` filtre la
+ * collecte dessus — le **quatrième** prédicat de population, à côté du type, de l'exclusion et du
+ * « *here* ».
+ *
+ * **Les deux autres lecteurs du même `filter` ne le lisent PAS** : `grantedPopulation()` (355.2.b)
+ * et `restrictedPopulation()` (054.1) appellent `assertNothingElseIsFiltered()` **sans**
+ * `alsoRead`, donc une permission accordée ou retirée à une famille de tags garde son refus par
+ * son nom. Une population de Might et une population de droit ne se lisent pas au même endroit, et
+ * ouvrir les trois d'un coup aurait accordé un droit que rien n'aurait borné.
+ *
+ * <a id="lequipement-donne"></a>
+ * ## ⚠️ `equipment` est le seul tag dont la population DONNE au lieu de recevoir
+ *
+ * « *Your Equipment each give [Assault]* » (`Purifier`) accorde à l'unité que le gear ÉQUIPE
+ * (719, 137.3), pas au gear — le rappel imprimé le dit, « *while **equipped unit** is an
+ * attacker* ». Le ⚖️ n°2 de la task-113 (option A, Raulnet 2026-09-14) le range donc dans
+ * `FriendlyGrant::$givenByAttachment` (`#each-give`), décidé **sur le tag** parce que la grammaire
+ * rend les deux formes byte pour byte identiques.
  *
  * <a id="treize-refus-neuf-visibles"></a>
- * ## Treize refus `unsupported_keyword`, et NEUF SEULEMENT changent le verdict de leur carte
+ * ## ⚠️ UN MOT-CLEF QUE `GrantableKeywords` CONNAÎT N'EST PAS FORCÉMENT LU PAR CETTE VOIE-LÀ
  *
- * Les autres retombent sur un mot-clef que `GrantableKeywords` ne connaît pas — `deflect`,
- * `vision`, `accelerate`, `quick_draw`, `weaponmaster`, `tank` — treize occurrences sur onze
- * cartes. **Mesuré au compilateur réel, et non en isolation** : trois d'entre elles sont
- * MASQUÉES par une capacité plus ancienne de la même carte, ce que confirme le motif RÉEL rendu
- * par `compile()`, jamais celui de cette passive :
+ * Le registre a grandi (`[Vision]` 817 et `[Weaponmaster]` 821 par la task-61, `[Deflect]` 809 par
+ * la task-91, `[Legion]` 812 par la task-111), donc `tryFrom()` ne refuse plus ce qu'il refusait
+ * en 2026-08. Ce qui décide ici n'est **plus** « ce moteur accorde-t-il ce mot ? » mais « par quel
+ * CHEMIN », et la réponse est dans le registre : {@see GrantableKeywords::isReadFromAFriendlyGrant()}
+ * `#lu-depuis-un-accord-continu`.
  *
- * | Carte | Cette capacité dirait | Le compilateur dit RÉELLEMENT |
- * |---|---|---|
- * | `Gemcraft Seer` (ogn-100-298) | `grant_keyword:vision` | `unsupported_keyword: vision` — un `[Vision]` **imprimé**, plus tôt dans la liste |
- * | `Petricite Monument` (sfd-104-221) | `grant_keyword:deflect` | `unsupported_keyword: temporary` — un `[Temporary]` (816) accordé ailleurs |
- * | `Lillia, Protector of Dreams` (unl-058-219, `-a`) | `grant_keyword:tank` | `unsupported_trigger: filter.namedConditions` — une capacité déclenchée, plus tôt |
+ * **Trois familles seulement sont lues depuis un accord AMI** — `MightKeyword` (477.2, par
+ * `abilityLayer()`), `AssignmentKeyword` (815.3, par `hasTank()`) et `AdditionalCostKeyword`
+ * (809.2, par `deflectValueOf()`). Tout le reste passe par `KeywordsResolver::has()`, qui ne relit
+ * **pas** `friendlyGrants()` (`KeywordsResolver` `#pas-la-passive-amie`) : un `[Vision]` ou un
+ * `[Ganking]` accordé par une passive amie ne serait donc appliqué par personne, et le refus
+ * `static:grant_keyword:{id}:no_continuous_reader` (`#un-accord-sans-lecteur`) le dit au lieu de
+ * laisser la carte jouable en promettant un mot inerte.
  *
- * Les **neuf** qui restent sont le refus réel de leur carte, sans masquage : `Spirit's Refuge`
- * (ogn-063-298, `deflect`), `Breakneck Mech` (sfd-071-221, `deflect`), `Forecaster` (sfd-065-221,
- * `vision`), `Rek'Sai, Breacher` (sfd-029-221 et `-a`, `accelerate`), `Jax, Unmatched`
- * (sfd-054-221 et `-a`, `quick_draw`), `Emperor of the Sands` (sfd-197-221 et sfd-247-221,
- * `weaponmaster`). C'est ce que confirme la mesure du rapport agrégé : `unsupported_keyword`
- * gagne exactement **+9** (92 → 101), et `unsupported_ability` perd exactement **−10**
- * (318 → 308 : −21 pour `static:operation:grant_keyword` qui disparaît, +6 `filter:tags`, +2
- * `each:any`, +3 `target:self`) — les deux mouvements se referment au chiffre près sur le seul
- * `effectFree` gagné.
+ * **Ce qui le retirerait est nommé** : la boucle manquante de `KeywordsResolver`, pas un
+ * élargissement ici. Quatre cartes du corpus y tombent aujourd'hui — `Forecaster` (sfd-065-221,
+ * `vision`), `Breakneck Mech` (sfd-071-221, `ganking`), `Emperor of the Sands` (sfd-197-221 et
+ * sfd-247-221, `weaponmaster`) — plus `Gemcraft Seer` (ogn-100-298, `vision`), qui **n'a pas de
+ * tag** et que ce contrôle fait redevenir refusée : la task-61 l'avait rendue exécutable en
+ * ajoutant `vision` au registre, sans que rien ne lise l'accord.
  *
- * Ce qui débloquerait ces neuf est nommé et hors périmètre : un `[Deflect]`/`[Vision]`/
- * `[Accelerate]`/`[Quick-Draw]`/`[Weaponmaster]` **accordé** demanderait que `GrantableKeywords`
- * les connaisse — aujourd'hui son vocabulaire fermé ne porte que les quatre familles de Might/Move
- * dont un résolveur sait faire quelque chose (`GrantableKeyword` `#pas-de-predicat`).
+ * Trois autres restent refusées par `GrantableKeywords::tryFrom()`, qui ne les connaît pas :
+ * `Spirit's Refuge` (ogn-063-298, `deflect` — masqué, son refus réel est ailleurs),
+ * `Rek'Sai, Breacher` (sfd-029-221 et `-a`, `accelerate`) et `Jax, Unmatched` (sfd-054-221 et
+ * `-a`, `quick_draw`, dont le refus réel est `target:zone`).
  *
  * <a id="lordre-des-refus"></a>
  * ## L'ORDRE des contrôles décide de ce qu'un rapport donne à LIRE
@@ -254,6 +265,19 @@ final class PassiveAbility
     /** 141.1 — « *units* », le seul type que le corpus écrive sur cette famille. */
     private const UNIT = 'unit';
 
+    /** 150.2 — le champ de filtre que la task-113 a ouvert (`#les-tags`). */
+    private const TAGS = 'tags';
+
+    /**
+     * 821.1.c / 719 — le seul tag dont la population DONNE à ce qu'elle équipe au lieu de recevoir
+     * ({@see FriendlyGrant} `#each-give`).
+     *
+     * C'est l'`originId` du corpus, en minuscules, donc la valeur que `TagVocabulary` vient de
+     * rendre — et la même chaîne que {@see \App\Plugin\Riftbound\Game\Play\TargetTag::Equipment}
+     * porte pour le ciblage, deux lecteurs d'un même fait imprimé.
+     */
+    private const EQUIPMENT = 'equipment';
+
     /** 054.1 / 363 — l'opération d'une passive qui INTERDIT (`#une-passive-qui-interdit`). */
     private const RESTRICT = 'restrict_permission';
 
@@ -314,10 +338,42 @@ final class PassiveAbility
             // 477.3) depuis la task-41, donc ce garde ne protégeait plus rien qu'un refus de forme
             // — la cible (`targetOf()`) et le mot-clef (`GrantableKeywords::tryFrom()`) referment
             // le même travail, chacun sous son propre nom.
-            $grants[] = self::targetOf($step, ContinuousGrantShape::grantOf($step, self::PREFIX), $condition);
+            $friendly = self::targetOf($step, ContinuousGrantShape::grantOf($step, self::PREFIX), $condition);
+
+            // <a id="un-accord-sans-lecteur"></a>
+            // 363 — un accord ami n'atteint QUE le `LayersResolver` : `KeywordsResolver::has()` ne
+            // relit pas `friendlyGrants()` (`#pas-la-passive-amie`), donc un mot-clef dont c'est le
+            // seul lecteur serait accordé sans que personne l'applique. Le contrôle est posé APRÈS
+            // la cible pour ne pas déplacer le refus d'une carte que sa population refuse déjà.
+            self::assertAContinuousReaderReads($friendly->grant);
+
+            $grants[] = $friendly;
         }
 
         return $grants;
+    }
+
+    /**
+     * **477.2 — ce mot-clef accordé a-t-il un lecteur sur ce chemin-là ?**
+     *
+     * Le registre répond ({@see GrantableKeywords::isReadFromAFriendlyGrant()}
+     * `#lu-depuis-un-accord-continu`), et le refus porte l'identifiant plutôt que la famille : ce
+     * qui débloquerait `[Vision]` n'est pas ce qui débloquerait `[Ganking]`.
+     *
+     * **Il ne concerne PAS un accord `Arithmetic`** — un `+1 [M]` est sommé par `abilityLayer()`
+     * comme le reste (477.3), et la question ne se pose que pour la couche Ability.
+     *
+     * @throws EffectNotCompilable
+     */
+    private static function assertAContinuousReaderReads(ContinuousGrant $grant): void
+    {
+        $keyword = $grant->keyword;
+
+        if ($keyword === null || GrantableKeywords::isReadFromAFriendlyGrant($keyword)) {
+            return;
+        }
+
+        throw self::refuse('grant_keyword:'.$keyword->value.':no_continuous_reader');
     }
 
     /**
@@ -934,7 +990,12 @@ final class PassiveAbility
             }
         }
 
-        self::assertNothingElseIsFiltered($filter);
+        // `tags` est lu ICI et par personne d'autre : `grantedPopulation()` et
+        // `restrictedPopulation()` appellent la même garde SANS ce champ, donc une permission
+        // accordée ou retirée à une famille de tags garde son refus (`#le-filtre`).
+        self::assertNothingElseIsFiltered($filter, [self::TAGS]);
+
+        $tags = self::populationTags($filter);
 
         return new FriendlyGrant(
             $grant,
@@ -942,7 +1003,52 @@ final class PassiveAbility
             self::excludesSource($filter),
             self::atSourceLocation($filter),
             $condition,
+            tags: $tags,
+            givenByAttachment: $tags === [self::EQUIPMENT],
         );
+    }
+
+    /**
+     * <a id="les-tags"></a>
+     * **150.2 — les TAGS que la population doit porter**, traduits en `originId` du corpus.
+     *
+     * ```
+     * 150.2. Tags are classifications that carry no rule of their own …
+     * ```
+     *
+     * L'artefact écrit l'étiquette telle que la carte l'**imprime** (`"Mech"`, `"Sand Soldier"`) ;
+     * le plateau ne connaît que le slug de l'importeur. La traduction se fait donc **une fois, à
+     * la compilation** ({@see TagVocabulary} `#deux-ecritures-dun-meme-tag`), et jamais à chaque
+     * lecture de Might : un accord relu n'a pas à retraduire ce que la carte a écrit une fois.
+     *
+     * **Un tag hors du dictionnaire fermé REFUSE** (⚖️ n°1 de la task-113) : le slugifier quand
+     * même donnerait une population **vide** — une passive qui n'accorde rien à personne, sans
+     * erreur et sans trace, exactement ce que `#le-filtre` refuse pour un champ non lu.
+     *
+     * @param array<string, mixed> $filter
+     *
+     * @return list<string>
+     *
+     * @throws EffectNotCompilable
+     */
+    private static function populationTags(array $filter): array
+    {
+        $printed = is_array($filter[self::TAGS] ?? null) ? $filter[self::TAGS] : [];
+        $tags = [];
+
+        foreach ($printed as $tag) {
+            $originId = is_string($tag) ? TagVocabulary::originIdOf($tag) : null;
+
+            if ($originId === null) {
+                throw self::refuse(
+                    'target:filter:tags:'.(is_string($tag) ? $tag : 'shape'),
+                );
+            }
+
+            $tags[] = $originId;
+        }
+
+        return $tags;
     }
 
     /**

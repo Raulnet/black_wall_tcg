@@ -58,6 +58,19 @@ use App\Plugin\Riftbound\Game\Effect\Condition\BoardPredicate;
  * portée que le corpus écrit « *I have +1 [M]* ». Les trois booléens ci-dessus restent la
  * description de la POPULATION ; ces deux-là encadrent l'accord lui-même.
  *
+ * <a id="le-quatrieme-predicat"></a>
+ * **ET UN QUATRIÈME PRÉDICAT DE POPULATION DEPUIS LA TASK-113** — `tags` (`#les-tags`), la clause
+ * « *Your **Mechs*** » (150.2) que le ⚖️ n°1 de la task-43 n'avait jamais couverte. Il décrit la
+ * population comme les trois premiers, et il en diffère sur un point : c'est le seul à lire une
+ * caractéristique que la couche 0 rend en **liste** plutôt qu'en booléen
+ * (`PrintedCharacteristics::tagsOf()`), donc le seul dont la valeur vide (`[]`) veuille dire « pas
+ * de filtre » au lieu de « non ».
+ *
+ * **`givenByAttachment` n'est PAS un cinquième prédicat de population** (`#each-give`) : il ne dit
+ * pas *qui* est visé mais *par quel lien* — la population est le gear tagué Equipment, et l'accord
+ * arrive à l'unité qu'il équipe (719). C'est la seule clause de cette classe qui sépare celui que
+ * la carte DÉCRIT de celui qui REÇOIT.
+ *
  * **« *friendly* » n'a pas de booléen**, et c'est délibéré : le résolveur ne balaie que les objets
  * du **contrôleur** de la carte dont il calcule la Might (`LayersResolver` `#chaque-ami`), donc la
  * 740.1.a est tenue par la **collecte** et non par un prédicat qu'un appelant pourrait oublier
@@ -105,6 +118,74 @@ final readonly class FriendlyGrant
          * la carte.
          */
         public bool $sourceOnly = false,
+        /**
+         * <a id="les-tags"></a>
+         * **150.2 — « *Your **Mechs** have [Shield]* » : la population est bornée par une
+         * ÉTIQUETTE**, et `[]` veut dire « la carte n'en nomme aucune ».
+         *
+         * ```
+         * 150.2. Tags are classifications that carry no rule of their own …
+         * ```
+         *
+         * C'est le QUATRIÈME prédicat de population, après `unitsOnly`, `excludesSource` et
+         * `atSourceLocation` — celui que le ⚖️ n°1 de la task-43 n'avait jamais couvert, son
+         * périmètre s'arrêtant au « *each friendly unit* » nu. Il est lu comme `unitsOnly` l'est,
+         * dans la collecte du résolveur (`LayersResolver` `#chaque-ami`), contre
+         * `PrintedCharacteristics::tagsOf()` — une caractéristique **imprimée**, que le plateau
+         * porte déjà pour le ciblage d'un `[Equip]` (821.1.c).
+         *
+         * **Les valeurs sont les `originId` du corpus**, en minuscules (`mech`, `sand_soldier`),
+         * jamais l'étiquette telle que la carte l'imprime : la traduction se fait une fois, à la
+         * compilation ({@see \App\Plugin\Riftbound\Service\GameSetup\TagVocabulary}), et un tag
+         * hors du dictionnaire fermé y **refuse** la capacité.
+         *
+         * **Plusieurs tags valent ET** — un objet doit tous les porter. Aucune carte du corpus
+         * n'en nomme deux sur une passive amie, et lire « ou » sans occupant aurait été un choix
+         * sans mesure : le ET applique **moins**, ce qui est le côté sûr.
+         *
+         * **`TargetTag` (le ciblage) garde son vocabulaire d'un mot** (⚖️ n°1 de la task-113,
+         * option A, Raulnet 2026-09-14) : deux lecteurs d'un même fait imprimé, pas un vocabulaire
+         * partagé — le ciblage lit un tag pour DÉSIGNER (821.1.c, une règle le nomme), la passive
+         * pour PEUPLER (150.2, la carte le nomme). Élargir l'enum de ciblage à 117 valeurs aurait
+         * fait grandir un filtre de désignation pour un besoin de population.
+         *
+         * @var list<string>
+         */
+        public array $tags = [],
+        /**
+         * <a id="each-give"></a>
+         * **719 / 137 — « *Your Equipment each give [Assault]* » : la population DONNE, et c'est
+         * l'unité qu'elle ÉQUIPE qui reçoit.**
+         *
+         * ```
+         * 719.3.   An Attached card is placed under the card it is Attached to.
+         * 137.3.   A card's Might Bonus modulates the Might of the card to which the card that has
+         *          the Might Bonus is Attached.
+         * 137.3.a. The Might Bonus … stops applying as soon as the card with the Might Bonus is no
+         *          longer Attached.
+         * ```
+         *
+         * `Purifier` (sfd-183-221, sfd-241-221) imprime son rappel en toutes lettres — « *+1 [M]
+         * while **equipped unit** is an attacker* » —, donc l'accord ne porte pas sur le gear : un
+         * Equipment n'est pas une unité, il n'attaque jamais, et lui poser un `[Assault]` serait un
+         * mot-clef que personne ne lit. C'est le chemin du Might Bonus (137.3) lu à l'envers — le
+         * gear donne, le porteur reçoit.
+         *
+         * **Un Equipment NON ATTACHÉ ne donne rien** (⚖️ n°2 de la task-113, option A, Raulnet
+         * 2026-09-14), et c'est la 137.3.a mot pour mot : la collecte ne trouve alors aucune carte
+         * attachée au visité, donc aucun accord.
+         *
+         * **« *each* » est un COMPTE et pas un booléen** : deux Equipment attachés donnent deux
+         * fois (807.2, « *the values are summed* »), donc le résolveur rend le NOMBRE d'attachés
+         * qui satisfont la population plutôt qu'un oui/non (`LayersResolver` `#combien-de-fois`).
+         *
+         * **Ce qui décide est le TAG et non une forme de phrase** : la grammaire perd la
+         * différence entre « *your Mechs **have*** » et « *your Equipment **each give*** » — les
+         * deux artefacts sont un `modifier` à `determiner: each` byte pour byte —, donc la lecture
+         * s'ancre sur le seul fait qui les distingue, la classification `equipment` que la 821.1.c
+         * nomme déjà comme celle des cartes qui s'attachent.
+         */
+        public bool $givenByAttachment = false,
     ) {
     }
 }
