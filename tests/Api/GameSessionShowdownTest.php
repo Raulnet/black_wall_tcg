@@ -165,10 +165,19 @@ final class GameSessionShowdownTest extends WebTestCase
 
         // 347.2 — le siège humain passe…
         $this->act($client, $sessionId, 'showdown:pass_focus');
-        // …et le siège 1, qui est CPU, passe par sa politique nommée : c'est un pas du moteur.
+        // …et le siège 1, qui est CPU, passe : c'est un pas du moteur.
         $cpuPass = $this->step($client, $sessionId);
         self::assertSame('showdown:pass_focus', $cpuPass['actionId']);
-        self::assertSame('pass_focus_always', $cpuPass['decidedBy'], 'le répondeur CPU est NOMMÉ');
+        // task-115 — `only_legal_action` et non le nom de la politique : sa fenêtre n'offrait QUE la
+        // passe, donc personne n'a rien décidé. La règle est celle de `reactionWindow()` `#passe`,
+        // appliquée à la 347 le jour où la politique a cessé d'être binaire — avant, la ligne
+        // portait `pass_focus_always` même sans alternative, ce qui comptait un aveu pour une
+        // décision.
+        self::assertSame(
+            'only_legal_action',
+            $cpuPass['decidedBy'],
+            'rien n’était offert que la passe : ce n’est pas une décision',
+        );
 
         // `#advance-annonce-la-fermeture` — l'écran ne redemande un pas QUE si ce champ le dit.
         self::assertTrue(
@@ -237,7 +246,7 @@ final class GameSessionShowdownTest extends WebTestCase
         self::assertSame('combat:close', $this->step($client, $sessionId)['actionId'], 'rule 348.2');
 
         self::assertSame(
-            [[1, 'showdown:pass_focus', 'pass_focus_always']],
+            [[1, 'showdown:pass_focus', 'only_legal_action']],
             $this->focusPasses($sessionId),
             'une seule passe consignée, celle du siège CPU (348.2 en a pourtant compté deux)',
         );
@@ -288,7 +297,7 @@ final class GameSessionShowdownTest extends WebTestCase
         );
 
         // La même mesure que le test précédent : une seule passe consignée, celle du siège CPU.
-        self::assertSame([[1, 'showdown:pass_focus', 'pass_focus_always']], $this->focusPasses($sessionId));
+        self::assertSame([[1, 'showdown:pass_focus', 'only_legal_action']], $this->focusPasses($sessionId));
     }
 
     /**

@@ -144,3 +144,88 @@ le chemin joue (issues publiées telles quelles, 0 gel).
 7. Documentation : ce dossier ; `.agent/moteur.md` — la ligne `showdown` du tableau des genres
    (les trois politiques), et `#un-siege-qui-repond` gagne une phrase ; `.agent/database.md` —
    « *le Showdown reste un aveu* » réécrit au présent ; `make measures-index`.
+
+## Mesures
+
+<a id="mesures"></a>
+
+**Toutes prises dans le worktree `agent-task-115`, base `b3fdf58b`, `php -d memory_limit=4G`.**
+
+### La mesure d'ENTRÉE — combien de fenêtres avaient une réponse, avant d'écrire une ligne
+
+Le chiffre de la réserve du plan 8 (« *17 fenêtres à alternatives sur 924* ») est **remesuré**, et
+il a baissé plutôt que monté sur la paire de référence : le corpus jouable a doublé, mais ce que
+`Lux Proving Grounds` et `Garen Proving Grounds` tiennent d'`[Action]` n'a pas suivi.
+
+| Paire | Fenêtres de Showdown | Dont `alternatives` porte autre chose que la passe | Ce qu'elles portent |
+|---|---|---|---|
+| `Lux Proving Grounds` / `Garen Proving Grounds` | **1 022** | **4** (0,4 %), toutes au siège 0 | `Falling Comet` (ogn-085-298) ×3, `Blast of Power` (ogs-012-024) ×2 — deux `[Action]` qui infligent des dégâts |
+| `Azir Emperor Of The Sands Germany Rocklho` / `Baron Do Mf Things` | **286** | **15** (5,2 %), 11 au siège 0 et 4 au siège 1 | `Discipline` (ogn-058-298) ×13, `sfd-097-221` ×3, `ogn-173-298` ×3 |
+| `Viktor Champion Deck` / `Best Of Ivern Rqutrecht` | **950** | **0** | — |
+
+La seconde paire a été **cherchée** plutôt que supposée : les 37 listes ont été classées par nombre
+d'exemplaires de cartes portant `[Action]` ou `[Reaction]` au main deck, et les trois premières
+paires jouables ont été mesurées. `Azir / Baron` est la paire à Showdowns répondables du corpus, et
+c'est celle qui sert de preuve ci-dessous.
+
+**Aucune de ces 19 alternatives n'est un `activate:`** — toutes sont des `play:`. C'est ce qui rend
+l'écart de la 347.1.b (`RiftboundShowdownAction` `#la-347-1-b-nest-posee-que-sur-un-play`) sans
+occupant aujourd'hui.
+
+### La mesure de FIN — le défaut ne bouge pas, et le chemin joue
+
+| Mesure | Avant | Après |
+|---|---|---|
+| `Lux / Garen`, 30 parties, graines 1..30, défaut des deux côtés | **14-16, 17 270 pas** | **14-16, 17 270 pas** — identiques, et la ligne « Par graine » l'est aussi |
+| `make effects-coverage` | 77 / 467 / 636 | **77 / 467 / 636** — une politique ne change aucune couverture |
+| `make test` | 3 141 | **3 153** (12 de plus : 3 + 7 + 2) |
+
+**La paire de preuve, `--behaviour1=deck_plan:first_showdown_play`** (`Azir / Baron`, 30 parties,
+graines 1..30, siège 1 au défaut pour ne faire varier qu'une chose) :
+
+| | `deck_plan` des deux côtés | `deck_plan:first_showdown_play` au siège 0 |
+|---|---|---|
+| Issues | 3-27 | **3-27** |
+| Pas au total | 12 999 | **13 013** |
+| Parties terminées | 30/30 | **30/30 — zéro gel** |
+| Fenêtres de Showdown | 286 | 314 |
+| Dont une réponse était offerte | 15 | 21 |
+| **Cartes jouées dans un Showdown** | **0** | **14** — `Discipline` (ogn-058-298), les trois exemplaires |
+
+`session_decisions` le dit ligne à ligne : 14 lignes `kind = showdown` portent
+`decided_by = first_showdown_play` et un `action_id` en `play:p0:ogn-058-298:{0,1,2}`, contre zéro
+avant. Les 7 fenêtres répondables du siège 1 portent `pass_focus_always` — il **avait** le choix et
+l'a décliné —, et les 293 autres portent `only_legal_action`.
+
+**Les issues sont publiées telles quelles** : jouer 14 `Discipline` de plus n'a déplacé aucune
+victoire sur cette paire. C'est un résultat, et il ne décide de rien — le défaut ne change pas,
+et ce que le siège *devrait* jouer viendra du plan de jeu et des simulations
+([ADR 0065](../adr/0065-mecanique-de-jeu-et-decision-de-lia-sont-decouplees-et-balisees.md)).
+
+### L'écart au cadrage — `decided_by` sous `kind = showdown` a changé de valeur sur une fenêtre sans choix
+
+Le point 2 de la T1 demande « *une fenêtre qui n'offrait que la passe porte `only_legal_action`* », et
+c'est un **changement de contrat** sur une ligne qui existait déjà : `passFocus()` écrivait
+`pass_focus_always` **même sans alternative**, donc une mesure comptait un aveu là où personne
+n'avait rien décidé. Trois assertions de `GameSessionShowdownTest` le constataient et ont été mises
+à jour avec leur motif. C'est exactement la règle que `reactionWindow()` `#passe` applique à la
+338.1 depuis la task-74 ; la 347 la rejoint.
+
+**Conséquence à lire avant une comparaison historique** : un relevé de `decided_by` sous
+`kind = showdown` pris avant le 2026-09-14 compte `pass_focus_always` sur toutes les fenêtres, celui
+d'après ne le compte que sur celles qui offraient un choix. Sur `Azir / Baron`, l'écart est
+**293 lignes**.
+
+## Journal des .agent
+
+- `.agent/moteur.md` — la ligne `showdown` du tableau des genres gagne son voisin nommé
+  (`first_showdown_play`), la forme de la ligne `reaction` ;
+- `.agent/database.md` — « *le Showdown reste un aveu* » reste **vrai** (le défaut ne change pas) et
+  gagne le nom du second aveu, plus la ligne de `decided_by` que la 347 porte désormais.
+
+## Ce que la T1 n'a PAS écrit, et pourquoi
+
+- **`best_score` dans le Showdown et le défaut sur une mesure** : sortis du périmètre par le
+  recadrage de Raulnet, texte gardé en annexe ci-dessus. `OfferedShowdownAction` n'a donc **aucun
+  champ `features`** et la fabrique **aucun `$scoredOn`** : la plomberie arrivera avec son lecteur ;
+- **aucune ligne de JS ni de CSS**, aucun schéma, aucun `src/Core/`.

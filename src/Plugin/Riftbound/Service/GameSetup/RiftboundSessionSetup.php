@@ -13,6 +13,7 @@ use App\Plugin\Riftbound\Game\Decision\Mulligan\KeepHandPolicy;
 use App\Plugin\Riftbound\Game\Decision\Mulligan\UnplayableFirstTurnPolicy;
 use App\Plugin\Riftbound\Game\Decision\Reaction\ReactionPolicyCatalog;
 use App\Plugin\Riftbound\Game\Decision\Scoring\SeatWeightsCatalog;
+use App\Plugin\Riftbound\Game\Decision\Showdown\ShowdownPolicyCatalog;
 
 /**
  * Le côté Riftbound du démarrage générique : l'adaptateur entre
@@ -47,6 +48,9 @@ final readonly class RiftboundSessionSetup implements GameSessionSetupInterface
         // task-74 — les noms de politique de Reaction, lus ici pour la MÊME raison
         // (`#une-seule-liste-de-plus`) : le préfixe `deck_plan:` en désigne désormais deux genres.
         private ReactionPolicyCatalog $reactions,
+        // task-115 — les noms de politique de Showdown, lus ici pour la MÊME raison
+        // (`#une-seule-liste-de-plus`) : le préfixe `deck_plan:` en désigne désormais trois genres.
+        private ShowdownPolicyCatalog $showdowns,
     ) {
     }
 
@@ -101,6 +105,10 @@ final readonly class RiftboundSessionSetup implements GameSessionSetupInterface
             // politique de fenêtre de Reactions nommée (338.1). Ce sont des `behaviour` de MESURE,
             // comme ceux de la ligne au-dessus.
             ...$this->reactionBehaviours(),
+            // task-115 — le MÊME préfixe, un troisième genre qui varie : le profil `deck_plan` avec
+            // sa politique de fenêtre de Showdown nommée (347). Ce sont des `behaviour` de MESURE,
+            // comme ceux des deux lignes au-dessus.
+            ...$this->showdownBehaviours(),
         ];
     }
 
@@ -153,6 +161,34 @@ final readonly class RiftboundSessionSetup implements GameSessionSetupInterface
                 sprintf(
                     'Le profil « Deck plan » avec la politique de fenêtre de Reactions « %s » '
                     .'(338.1). Les dix autres genres d\'attente prennent le défaut : un '
+                    .'comportement de mesure fait varier une chose à la fois.',
+                    $name,
+                ),
+            );
+        }
+
+        return $behaviours;
+    }
+
+    /**
+     * Les `deck_plan:{politique de Showdown}`, tels que le catalogue les déclare.
+     *
+     * Même contrat que `planBehaviours()` `#une-seule-liste-de-plus`, sur un troisième genre : la
+     * liste offerte et la liste résoluble sont la MÊME, donc un nom accepté à la création est un
+     * nom que `RiftboundSeatPolicyResolver` sait construire.
+     *
+     * @return list<SeatBehaviour>
+     */
+    private function showdownBehaviours(): array
+    {
+        $behaviours = [];
+        foreach ($this->showdowns->names() as $name) {
+            $behaviours[] = new SeatBehaviour(
+                RiftboundSeatPolicyResolver::PLAN.$name,
+                sprintf('Deck plan — %s', $name),
+                sprintf(
+                    'Le profil « Deck plan » avec la politique de fenêtre de Showdown « %s » '
+                    .'(347). Les dix autres genres d\'attente prennent le défaut : un '
                     .'comportement de mesure fait varier une chose à la fois.',
                     $name,
                 ),

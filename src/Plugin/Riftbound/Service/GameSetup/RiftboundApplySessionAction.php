@@ -14,7 +14,6 @@ use App\Plugin\Riftbound\Exception\TurnRuleViolationException;
 use App\Plugin\Riftbound\Game\Action\PerformMulligan;
 use App\Plugin\Riftbound\Game\AwaitingKind;
 use App\Plugin\Riftbound\Game\Boardgame;
-use App\Plugin\Riftbound\Game\Combat\CombatProcess;
 use App\Plugin\Riftbound\Game\RefusalCode;
 use App\Plugin\Riftbound\Game\Turn\RiftboundTurnEngine;
 use App\Plugin\Riftbound\Game\Turn\TurnTaskOutcome;
@@ -86,24 +85,22 @@ final readonly class RiftboundApplySessionAction
         private RiftboundPlayCardAction $playCard,
         private RiftboundPaymentAction $paymentAction,
         private RiftboundTriggerDetector $triggers,
-        private CombatProcess $combat,
-        // TREIZIÈME dépendance, et `.agent/conventions.md` en veut dix : le dépassement est
-        // reconduit plutôt qu'aggravé en silence. Elle est ici pour la raison de `#une-seule-porte`
-        // — les deux fenêtres appellent le MÊME exécuteur d'activation que la Main Phase, et le
-        // faire transiter par `RiftboundDiscretionaryAction` ferait passer un geste de la 338.1.a
-        // par la classe qui porte le nom de la 410.1.
-        private RiftboundActivateAction $activateAction,
-        // QUATORZIÈME, et le dépassement est reconduit pour la raison qui l'a déjà justifié treize
-        // fois : c'est l'ÉNUMÉRATEUR des ordres de la 383.3.d, et le chemin humain doit vérifier
+        // DOUZIÈME dépendance, et `.agent/conventions.md` en veut dix : le dépassement est reconduit
+        // plutôt qu'aggravé en silence. C'est l'ÉNUMÉRATEUR des ordres de la 383.3.d, et le chemin humain doit vérifier
         // contre la MÊME liste que celle qu'un siège CPU consulte (`#jamais-deux-listes`). Deux
         // énumérations d'une permutation finiraient par ne plus offrir les mêmes rangs.
         private RiftboundOrderTriggersActions $orderActions,
-        // QUINZIÈME, et le dépassement est reconduit pour la raison qui l'a déjà justifié quatorze
+        // TREIZIÈME, et le dépassement est reconduit pour la raison qui l'a déjà justifié douze
         // fois : c'est l'EXÉCUTEUR de la 338.1, et un siège CPU le traverse désormais aussi
         // ({@see RiftboundReactionAction} `#un-seul-site`). Le recopier là-bas aurait donné deux
         // façons de jouer une Reaction, ce que la stratégie du projet refuse — analyse, simulation
         // et parties réelles ne se comparent que si elles traversent le même service.
         private RiftboundReactionAction $reactionAction,
+        // QUATORZIÈME, et le dépassement est reconduit pour la raison qui l'a déjà justifié treize
+        // fois : c'est l'EXÉCUTEUR de la 347, et un siège CPU le traverse désormais aussi
+        // ({@see RiftboundShowdownAction} `#un-seul-site`). Le recopier là-bas aurait donné deux
+        // façons de jouer dans un Showdown, ce que la stratégie du projet refuse.
+        private RiftboundShowdownAction $showdownAction,
     ) {
     }
 
@@ -458,41 +455,6 @@ final readonly class RiftboundApplySessionAction
     }
 
     /**
-     * **338.1.a / 347.1 — la seconde moitié de la phrase des deux fenêtres**, dispatchée une fois
-     * pour les deux.
-     *
-     * <a id="une-seule-porte"></a>
-     * ## Un seul appelant pour trois fenêtres, comme `play:`
-     *
-     * La Main Phase passe par `RiftboundDiscretionaryAction`, les deux fenêtres par ici, et les
-     * trois appellent **le même** `RiftboundActivateAction::activate()` — donc le paiement (404),
-     * la fenêtre qui suit (406.4), la résolution et la reprise (404.2) sont écrits une fois. C'est
-     * le ⚖️ n°1 de cette task (« *un seul Process of Play* ») tenu jusqu'au bout : la tranche 3 n'a
-     * pas eu une ligne d'exécution à écrire, seulement une offre à ouvrir.
-     *
-     * Rend `null` quand l'identifiant n'est pas une activation — l'appelant enchaîne alors sur son
-     * `play:`.
-     *
-     * @param array{base: array<string, mixed>, plays: list<RiftboundPlayableCard>, activations?: list<RiftboundActivation>} $offer
-     *
-     * @throws TurnRuleViolationException
-     */
-    private function activationIn(
-        Boardgame $board,
-        int $seat,
-        string $actionId,
-        array $offer,
-    ): ?TurnTaskOutcome {
-        /** @var list<RiftboundActivation> $activations */
-        $activations = $offer['activations'] ?? [];
-
-        // Le découpage de l'identifiant vit à côté de l'exécuteur depuis la task-74
-        // ({@see RiftboundActivateAction} `#une-seule-porte`) : trois fenêtres traduisent le même
-        // `activate:{instance}:{rang}`, et trois découpages finiraient par diverger sur le rang.
-        return $this->activateAction->fromActionId($board, $seat, $actionId, $activations);
-    }
-
-    /**
      * Ce qui était ouvert au moment de la décision — le champ `alternatives` du journal.
      *
      * @param array{base: array<string, mixed>, plays: list<RiftboundPlayableCard>} $offer
@@ -543,9 +505,18 @@ final readonly class RiftboundApplySessionAction
      * **347 / 308.1.a — les deux gestes d'un Showdown** : jouer une carte à permission Action, ou
      * passer le Focus.
      *
-     * Même forme que `reactionAction()`, et le parallèle est celui des règles : 347.1.a dit « *the
-     * card or activated ability will start a Chain as normal* » exactement comme la 338.1.a.4 le
-     * dit pour la fenêtre de Reactions. Un seul Process of Play, trois portes d'entrée.
+     * <a id="le-corps-a-demenage"></a>
+     * ## Le corps a déménagé dans `RiftboundShowdownAction` (task-115), et il le fallait
+     *
+     * Il était ici tant qu'**un seul** chemin exécutait ces identifiants : celui d'un humain. Un
+     * siège CPU en joue désormais aussi, et sa politique choisit dans la **même** liste
+     * ({@see \App\Plugin\Riftbound\Game\Decision\Showdown\ShowdownView} `#masquage`) — donc les
+     * deux portes traversent le même exécuteur, sous la doctrine que
+     * {@see RiftboundReactionAction} `#un-seul-site` a écrite pour la 338.1 à la task-74. Rien n'a
+     * changé de comportement ; le raisonnement complet (le Process of Play de la 347.1.a, les deux
+     * contrôles et ce qu'ils disent, l'écart de la 347.1.b) vit avec le code, dans
+     * {@see RiftboundShowdownAction} `#fenetre`, `#deux-controles` et
+     * `#la-347-1-b-nest-posee-que-sur-un-play`.
      *
      * @param array{base: array<string, mixed>, plays: list<RiftboundPlayableCard>} $offer
      *
@@ -557,56 +528,7 @@ final readonly class RiftboundApplySessionAction
         string $actionId,
         array $offer,
     ): TurnTaskOutcome {
-        $phase = $board->currentPhase();
-        $step = $board->currentStep();
-
-        if ($actionId === RiftboundTurnActions::PASS_FOCUS) {
-            $this->combat->passFocus($board, $seat);
-
-            return new TurnTaskOutcome(
-                actionId: RiftboundTurnActions::PASS_FOCUS,
-                rule: '347.2',
-                seatIndex: $seat,
-                phase: $phase,
-                step: $step,
-            );
-        }
-
-        $play = RiftboundTurnActions::parsePlay($actionId);
-        if ($play !== null) {
-            $this->playCard->assertExecutable($board, $seat, $play['instanceId']);
-        }
-
-        $this->seatOffer->assertLegalInShowdown($actionId, $offer);
-
-        /** @var array{runes: list<array<string, mixed>>, floating: list<array<string, mixed>>, adds: list<array<string, mixed>>} $base */
-        $base = $offer['base'];
-
-        // 347.1 — « *Play a Card **or Activated Ability** that is legally timed* », et la 347.1.a
-        // les met toutes deux sur la Chain « *as normal* ».
-        $outcome = $this->activationIn($board, $seat, $actionId, $offer);
-
-        if ($outcome !== null) {
-            return $outcome;
-        }
-
-        $play ??= throw new \LogicException('Rule 347.1: the showdown offered an action nothing plays.');
-
-        // 347.1.b — « *When that Chain closes, Focus passes to the next Player* », donc la séquence
-        // de passes de la 347.2.a recommence. Posé AVANT de jouer, parce que jouer peut résoudre
-        // dans le même geste (337.2) et refermer la fenêtre.
-        $board->showdown()?->somethingWasPlayed();
-
-        return $this->playCard->play(
-            $board,
-            $seat,
-            $play['instanceId'],
-            $base,
-            $play['destination'],
-            // 356.2.b.1 — voir `RiftboundTurnActions` `#troisieme-segment` : un coût additionnel
-            // optionnel est un choix de l'étape 2, donc il voyage dans l'identifiant.
-            $play['additionalCost'],
-        );
+        return $this->showdownAction->perform($board, $seat, $actionId, $offer);
     }
 
     /**

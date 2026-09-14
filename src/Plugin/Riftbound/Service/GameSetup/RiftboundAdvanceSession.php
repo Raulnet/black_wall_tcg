@@ -144,6 +144,11 @@ final readonly class RiftboundAdvanceSession
         // siège CPU y passe depuis la task-74, et lui écrire un second chemin aurait donné deux
         // façons de jouer une Reaction ({@see RiftboundReactionAction} `#un-seul-site`).
         private RiftboundReactionAction $reactionAction,
+        // QUATORZIÈME, et pour la raison qui a justifié les trois précédentes : c'est l'EXÉCUTEUR
+        // de la 347, celui que `POST /action` traverse quand un humain joue dans un Showdown. Un
+        // siège CPU y passe depuis la task-115, et lui écrire un second chemin aurait donné deux
+        // façons de jouer dans un Showdown ({@see RiftboundShowdownAction} `#un-seul-site`).
+        private RiftboundShowdownAction $showdownAction,
     ) {
     }
 
@@ -228,7 +233,7 @@ final readonly class RiftboundAdvanceSession
             !$board->chainIsEmpty() => $this->reactionWindow($session, $board, $awaited, $profile),
             // 347.2 — la fenêtre du Showdown, lue après la Chain pour la raison que la projection
             // donne : un Showdown Closed (310.4) est d'abord une fenêtre de Reactions.
-            $board->showdown() !== null => $this->passFocus($session, $board, $awaited, $profile),
+            $board->showdown() !== null => $this->showdownWindow($session, $board, $awaited, $profile),
             default => $this->mainPhase($session, $board, $awaited, $profile),
         };
     }
@@ -538,13 +543,13 @@ final readonly class RiftboundAdvanceSession
      * **347.2 — passer le Focus, écrit comme une TÂCHE et non comme une décision.**
      *
      * <a id="focus-sans-journal"></a>
-     * C'est le pendant exact de {@see self::passFocus()}, à la ligne de journal près, et cette
-     * différence-là est tout le Smart Pass : `passFocus()` consigne ce qu'une **machine** a choisi
+     * C'est le pendant exact de {@see self::showdownWindow()}, à la ligne de journal près, et cette
+     * différence-là est tout le Smart Pass : `showdownWindow()` consigne ce qu'une **machine** a choisi
      * (`pass_focus_always`, avec les Actions qu'elle a déclinées), celle-ci ne consigne rien parce
      * que personne n'a choisi. Rendre un `TurnTaskOutcome` est ce qui le dit sans le promettre : le
      * pas repasse par `engineStep()`, comme une tâche du tour.
      *
-     * **La phase et le Step sont lus AVANT la passe**, comme dans `passFocus()` : la dernière passe
+     * **La phase et le Step sont lus AVANT la passe**, comme dans `showdownWindow()` : la dernière passe
      * ferme le Showdown (348) et un `currentStep()` relu après dirait où le tour se trouve
      * maintenant plutôt qu'où ce pas a eu lieu (`TurnTaskOutcome`).
      */
@@ -632,34 +637,94 @@ final readonly class RiftboundAdvanceSession
     }
 
     /**
-     * **347.2 — un siège CPU passe le Focus**, la moitié « répondeur » de l'attente `showdown`.
+     * **347 — la fenêtre d'un Showdown pour un siège CPU**, et la 347.2 quand sa politique n'y
+     * répond pas.
+
+     * <a id="elle-joue"></a>
+     * ## Elle s'appelait `passFocus()`, et le nom était devenu faux
      *
-     * Le pendant exact de `reactionWindow()` pour l'autre fenêtre, et il est écrit dans le même commit
-     * que l'offre humaine pour la raison du contrat des deux moitiés : sans lui, la première partie
-     * CPU qui ouvrirait un Showdown ne se terminerait jamais.
+     * Jusqu'à la task-115 elle ne savait faire qu'une chose — passer le Focus — parce que
+     * {@see \App\Plugin\Riftbound\Game\Decision\Showdown\ShowdownPolicy} `#deux-choix` ne
+     * portait pas de vue et ne pouvait rendre qu'une réponse. Elle **répond** désormais : la
+     * politique du profil choisit dans l'offre, et le siège joue. C'est mot pour mot ce que
+     * `reactionWindow()` `#elle-repond` a fait pour la 338.1 à la task-74, dix plans plus tôt.
+     *
+     * <a id="le-chemin-de-lhumain"></a>
+     * ## Il joue par le chemin de l'humain, et il n'y en a pas d'autre
+     *
+     * L'exécution passe par {@see RiftboundShowdownAction}, c'est-à-dire par le **même**
+     * `assertLegalInShowdown()` et le même `PlayCard::play()` que `POST /action`. C'est la propriété
+     * qui rend la mesure honnête : une politique qui inventerait un identifiant est refusée
+     * bruyamment au lieu de jouer un coup qu'aucun joueur n'aurait pu jouer.
+     *
+     * <a id="aucun-pas-de-plus"></a>
+     * **Jouer dans un Showdown n'ajoute AUCUN genre de pas** (347.1.a, « *will start a Chain as
+     * normal* ») : la carte devient un item Pending, et ce qui suit est ce qui suit toujours une
+     * carte posée — la 355.2 si elle entre quelque part, la 355.8 si elle cible, la 444 si le pool
+     * ne couvre pas. Les trois sont lues **avant** cette branche par `advance()`, donc le pas
+     * suivant y va tout seul et les politiques de Location, de cible et de paiement du profil
+     * répondent. Rien à écrire pour ça, et c'est la preuve que le Process of Play n'a qu'une porte.
+     *
+     * <a id="passe"></a>
+     * **`decided_by` ne peut pas mentir**, la stance de `reactionWindow()` `#passe` :
+     * `only_legal_action` quand la fenêtre n'offrait que la passe — personne n'a rien décidé —, le
+     * nom de la politique quand elle avait le choix, **y compris quand elle choisit de passer**.
+     * Sur la paire de référence, 4 fenêtres sur 1 022 tombent du bon côté de cette ligne.
      */
-    private function passFocus(
+    private function showdownWindow(
         GameSession $session,
         Boardgame $board,
         int $seat,
         ResolvedSeatProfile $profile,
     ): AdvancedStep {
-        $alternatives = $this->seatOffer->showdownActions($this->seatOffer->of($board, $seat));
-        $phase = $board->currentPhase();
-        $step = $board->currentStep();
+        $offer = $this->seatOffer->of($board, $seat);
+        $alternatives = $this->seatOffer->showdownActions($offer);
 
-        $this->combat->passFocus($board, $seat);
+        $view = $this->showdownAction->view($board, $seat, $offer);
+        $chosen = $profile->showdown->choose($view);
 
+        $decidedBy = count($alternatives) === 1
+            ? RiftboundTurnActions::FORCED
+            : $profile->showdown->name();
+
+        // `null` veut dire « rendre le Focus » et jamais « rien à faire » : la politique le
+        // distingue à dessein ({@see \App\Plugin\Riftbound\Game\Decision\Showdown\ShowdownPolicy::choose()}
+        // `#null`), et c'est ici que la 347.2 reprend son nom. Elle passe par le MÊME exécuteur que
+        // le reste, plutôt que d'appeler `CombatProcess::passFocus()` en direct : deux portes pour
+        // un geste finiraient par diverger sur la 347.2.a.
+        $outcome = $this->showdownAction->perform(
+            $board,
+            $seat,
+            $chosen ?? RiftboundTurnActions::PASS_FOCUS,
+            $offer,
+        );
+
+        // **Après l'action, avant le snapshot** (`RiftboundTriggerDetector` `#quand`) — jouer une
+        // carte dans un Showdown émet comme n'importe quelle carte, et la file d'événements ne
+        // survit pas à un snapshot. Une passe n'émet rien, et l'appel est écrit quand même pour la
+        // raison de `reactionWindow()` : un pas qui ne draine pas laisse mourir en silence ce que
+        // son travail émettra un jour.
+        $triggered = $this->triggers->detect($board);
         $snapshot = $this->writer->write($session, $board);
-        $detail = ['phase' => $phase->value, 'step' => $step?->value];
+
+        $detail = [
+            'phase' => $outcome->phase->value,
+            'step' => $outcome->step?->value,
+            ...$outcome->detail,
+            // `#scores-au-journal` — la clef est ABSENTE quand la politique ne note pas. Aucune
+            // politique de Showdown ne note aujourd'hui, et l'appel est écrit quand même : le jour
+            // où le plan de jeu en produira une, le journal la portera sans une ligne de plus.
+            ...$this->scoresOf($profile->showdown, []),
+            ...($triggered === [] ? [] : ['triggered' => $triggered]),
+        ];
 
         $this->decisions->record($session, $snapshot, new RecordedDecision(
             seatIndex: $seat,
             controller: SeatController::Cpu,
             kind: AwaitingKind::Showdown->value,
-            rule: '347.2',
-            actionId: RiftboundTurnActions::PASS_FOCUS,
-            decidedBy: $profile->showdown->name(),
+            rule: $outcome->rule,
+            actionId: $outcome->actionId,
+            decidedBy: $decidedBy,
             alternatives: $alternatives,
             detail: $detail,
         ));
@@ -667,11 +732,11 @@ final readonly class RiftboundAdvanceSession
 
         return new AdvancedStep(
             snapshot: $snapshot,
-            actionId: RiftboundTurnActions::PASS_FOCUS,
+            actionId: $outcome->actionId,
             kind: AwaitingKind::Showdown->value,
-            rule: '347.2',
+            rule: $outcome->rule,
             seatIndex: $seat,
-            decidedBy: $profile->showdown->name(),
+            decidedBy: $decidedBy,
             detail: $detail,
         );
     }

@@ -26,6 +26,7 @@ use App\Plugin\Riftbound\Game\Decision\Playbook\DeckPlan;
 use App\Plugin\Riftbound\Game\Decision\Playbook\DeckPlaybookLoader;
 use App\Plugin\Riftbound\Game\Decision\Reaction\ReactionPolicyCatalog;
 use App\Plugin\Riftbound\Game\Decision\Scoring\DeclaredSeatWeights;
+use App\Plugin\Riftbound\Game\Decision\Showdown\ShowdownPolicyCatalog;
 use App\Plugin\Riftbound\Service\DeckAnalyse\RiftboundCardAstReader;
 use App\Plugin\Riftbound\Service\DeckAnalyse\RiftboundDeckInteractions;
 use App\Plugin\Riftbound\Service\DeckImport\RiftboundDeckListParser;
@@ -412,9 +413,11 @@ final class RiftboundSeatPolicyResolverTest extends TestCase
             // liste (`MainPhasePolicyCatalog` `#jamais-deux-listes`).
             new MainPhasePolicyCatalog(),
             // task-74 — le vrai catalogue, pour la raison de la ligne au-dessus : le préfixe
-            // `deck_plan:` désigne désormais deux genres, et un double ferait vérifier une seconde
+            // `deck_plan:` désigne désormais trois genres, et un double ferait vérifier une seconde
             // liste ({@see ReactionPolicyCatalog} `#jamais-deux-listes`).
             new ReactionPolicyCatalog(),
+            // task-115 — le troisième, même raison.
+            new ShowdownPolicyCatalog(),
         );
     }
 }

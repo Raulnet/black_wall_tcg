@@ -52,7 +52,7 @@ ce tableau dit qui produit, qui répond et sous quelle règle.
 | `discretionary` | 410.1 | la Main Phase | `first_play_activate_move` — deux voisins nommés, `first_play_move_activate` et `first_play_then_first_move` |
 | `pay` | 444 | un item Pending que le pool ne couvre pas ; le coût de base d'une déclenchée (383.3.b) ; son coût **optionnel** (383.3.a) | `most_runes_ready` ; `declines_optional_costs` |
 | `reaction` | 309.1.a | un **sort** finalisé qui *lingers* (359.3.c) | `pass_always` (le défaut) — deux voisins nommés, `first_reaction` et `best_score:{profil}` |
-| `showdown` | 308.1.a | un Showdown ouvert, au détenteur du Focus | `pass_focus_always` |
+| `showdown` | 308.1.a | un Showdown ouvert, au détenteur du Focus | `pass_focus_always` (le défaut) — un voisin nommé, `first_showdown_play` |
 | `target` | 355.8 | un sort qui cible (355.5) ; une capacité **déclenchée** qui cible (355.5.b) ; un **sort sur la Chain** qu'un contre vise (355.9.a.2, 425) ; une **carte dans une zone hors Board** qu'un effet fait jouer (355.9.a, 419.3 — `#le-play-en-resolution`) ; un **JOUEUR** (355.9.a — `#choisir-un-joueur`) | `first_legal_target` |
 | `choice` | 422.1.a / 383.3.b / 355.3 / 436.1 / 449.1 / **383.3.a.3** | une carte de la main à désigner ; un coût de base ; un **mode** à puces ; le dessus du Main Deck à **prédire** ; une **case** du Board où envoyer une unité ; un **coût qu'un « you may » demande en RÉSOLUTION** | `first_card_in_hand` ; `first_mode` ; `keeps_top_card` ; `first_location` ; `declines_optional_costs` |
 | `order_triggers` | 382 (383.3.d) | un lot de **plusieurs** déclenchements d'un même siège | `offer_order` |
@@ -504,6 +504,30 @@ réimplémenter de travers.** La 337.2 fait résoudre un **Unit** ou un **Gear**
 les étapes 2 (Execute) et 3 (Pass) de la FEPR sont sautées, personne ne reçoit Priority, et jouer
 une unité **est un seul pas**. La 359.2 le dit depuis l'autre bout — « *A Permanent leaves the Chain
 and becomes a Game Object* ». La fenêtre appartient aux **sorts**.
+
+<a id="un-siege-qui-joue-dans-un-showdown"></a>
+**ET IL JOUE DANS UN SHOWDOWN, PAR LE MÊME CHEMIN** (347, task-115). `ShowdownPolicy` portait
+`passes(): bool` **sans vue** dix plans de plus que sa jumelle, donc `pass_focus_always` n'y était
+pas un choix mais la seule valeur exprimable ; elle porte `choose(ShowdownView): ?string`, et
+l'exécution traverse le **même** `RiftboundShowdownAction` que `POST /action`
+(`#jamais-deux-listes` posé sur un exécuteur). **`ReactionView` et `ShowdownView` restent deux
+vues** : la 338.1 rend Priority, la 347.2 rend le **Focus**, et un Showdown se tient **à un
+Battlefield** là où l'étape Execute ne se tient nulle part — c'est ce que la seconde porte en plus
+(le lieu et ses deux garnisons). Jouer là n'ajoute **aucun genre de pas** : la 347.1.a met la carte
+sur la Chain « *as normal* », donc la 355.2, la 355.8 et la 444 s'ouvrent après, lues avant cette
+branche par `advance()`.
+
+**Le défaut reste l'aveu, et pour une raison qui n'est plus seulement un chiffre** : ce qu'un siège
+DÉCIDE dans une fenêtre est un produit du plan de jeu et des simulations, pas une politique écrite à
+la main ([ADR 0065](../docs/adr/0065-mecanique-de-jeu-et-decision-de-lia-sont-decouplees-et-balisees.md)).
+Ce que la task livre est que `first_showdown_play` **existe** et se nomme par `behaviour` — le
+troisième genre derrière le préfixe `deck_plan:`, trois vocabulaires disjoints.
+
+**⚠️ `decided_by` a changé de valeur sur une fenêtre SANS choix** : `only_legal_action` quand l'offre
+n'avait que la passe, le nom de la politique sinon — la règle de `reactionWindow()` `#passe`,
+appliquée à la 347. Mesuré : 4 fenêtres répondables sur 1 022 pour la paire de référence, 15 sur 286
+pour une paire à Showdowns fréquents, et 14 `Discipline` jouées là où zéro l'était. Récit et
+mesures : [task-115](../docs/tasks/task-115-un-siege-cpu-qui-joue-dans-un-showdown.md#mesures).
 
 <a id="un-siege-qui-repond"></a>
 **UN SIÈGE CPU RÉPOND DANS LA FENÊTRE, ET IL JOUE PAR LE CHEMIN DE L'HUMAIN.** `ReactionPolicy`

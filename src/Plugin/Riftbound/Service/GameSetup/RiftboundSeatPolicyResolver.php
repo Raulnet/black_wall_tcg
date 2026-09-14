@@ -32,6 +32,8 @@ use App\Plugin\Riftbound\Game\Decision\Scoring\ActionScoring;
 use App\Plugin\Riftbound\Game\Decision\Scoring\SeatWeights;
 use App\Plugin\Riftbound\Game\Decision\Scoring\SeatWeightsCatalog;
 use App\Plugin\Riftbound\Game\Decision\Showdown\PassFocusAlwaysPolicy;
+use App\Plugin\Riftbound\Game\Decision\Showdown\ShowdownPolicy;
+use App\Plugin\Riftbound\Game\Decision\Showdown\ShowdownPolicyCatalog;
 use App\Plugin\Riftbound\Game\Decision\Target\BestScoreTargetPolicy;
 use App\Plugin\Riftbound\Game\Decision\Target\FirstLegalTargetPolicy;
 use App\Plugin\Riftbound\Service\DeckImport\RiftboundDeckListParser;
@@ -152,8 +154,11 @@ final readonly class RiftboundSeatPolicyResolver
         // que `RiftboundSessionSetup::seatBehaviours()` lit aussi (`#pourquoi-un-prefixe`).
         private MainPhasePolicyCatalog $mainPhases,
         // task-74 — ce qu'un nom de politique de Reaction veut dire, décidé par une seule classe
-        // que `RiftboundSessionSetup::seatBehaviours()` lit aussi (`#un-prefixe-deux-genres`).
+        // que `RiftboundSessionSetup::seatBehaviours()` lit aussi (`#un-prefixe-trois-genres`).
         private ReactionPolicyCatalog $reactions,
+        // task-115 — ce qu'un nom de politique de Showdown veut dire, décidé par une seule classe
+        // que `RiftboundSessionSetup::seatBehaviours()` lit aussi (`#un-prefixe-trois-genres`).
+        private ShowdownPolicyCatalog $showdowns,
     ) {
     }
 
@@ -184,9 +189,16 @@ final readonly class RiftboundSeatPolicyResolver
 
         $reaction = $this->reactionIn($behaviour);
         if ($reaction !== null) {
-            // task-74 — le MÊME préfixe, un second genre qui varie (`#un-prefixe-deux-genres`).
+            // task-74 — le MÊME préfixe, un second genre qui varie (`#un-prefixe-trois-genres`).
             return $this->fromPlan($deck, $onThePlay, reaction: $reaction)
                 ?? $this->profile(new UnplayableFirstTurnPolicy(), reaction: $reaction);
+        }
+
+        $showdown = $this->showdownIn($behaviour);
+        if ($showdown !== null) {
+            // task-115 — le MÊME préfixe, un troisième genre qui varie.
+            return $this->fromPlan($deck, $onThePlay, showdown: $showdown)
+                ?? $this->profile(new UnplayableFirstTurnPolicy(), showdown: $showdown);
         }
 
         if ($behaviour !== self::DEFAULT) {
@@ -215,6 +227,7 @@ final readonly class RiftboundSeatPolicyResolver
         ?string $planVersion = null,
         ?MainPhasePolicy $mainPhase = null,
         ?ReactionPolicy $reaction = null,
+        ?ShowdownPolicy $showdown = null,
     ): ResolvedSeatProfile {
         return new ResolvedSeatProfile(
             mulligan: $mulligan,
@@ -232,7 +245,13 @@ final readonly class RiftboundSeatPolicyResolver
             // exactement le même profil, sans quoi les deux relevés ne seraient pas comparables.
             // Le défaut reste l'aveu ({@see PassAlwaysPolicy} `#aveu`, ⚖️ n°4 de la task-74).
             reaction: $reaction ?? new PassAlwaysPolicy(),
-            showdown: new PassFocusAlwaysPolicy(),
+            // 347 — `null` **est** le défaut, écrit ici comme ceux de la Main Phase et de la
+            // fenêtre de Reactions : un `deck_plan` nu et le `deck_plan:pass_focus_always` qui
+            // nomme la même doivent rendre exactement le même profil, sans quoi les deux relevés
+            // ne seraient pas comparables. Le défaut reste l'aveu
+            // ({@see PassFocusAlwaysPolicy} `#elle-reste-le-defaut`), et ce que la task-115 livre
+            // est que son voisin EXISTE et se nomme.
+            showdown: $showdown ?? new PassFocusAlwaysPolicy(),
             target: new FirstLegalTargetPolicy(),
             choice: new FirstCardInHandPolicy(),
             orderTriggers: new OfferOrderPolicy(),
@@ -266,6 +285,7 @@ final readonly class RiftboundSeatPolicyResolver
         bool $onThePlay,
         ?MainPhasePolicy $mainPhase = null,
         ?ReactionPolicy $reaction = null,
+        ?ShowdownPolicy $showdown = null,
     ): ?ResolvedSeatProfile {
         $name = $deck?->getName();
         if ($deck === null || $name === null) {
@@ -285,7 +305,9 @@ final readonly class RiftboundSeatPolicyResolver
 
         // Le slug et la version viennent du playbook **que cette politique a lu**, pas d'une
         // seconde recherche : voir `ResolvedSeatProfile` `#ensemble`.
-        return $policy === null ? null : $this->profile($policy, $slug, $playbook->version, $mainPhase, $reaction);
+        return $policy === null
+            ? null
+            : $this->profile($policy, $slug, $playbook->version, $mainPhase, $reaction, $showdown);
     }
 
     /**
@@ -309,7 +331,7 @@ final readonly class RiftboundSeatPolicyResolver
     /**
      * La politique de **Reaction** que ce `behaviour` nomme, ou `null` s'il n'en nomme aucune.
      *
-     * <a id="un-prefixe-deux-genres"></a>
+     * <a id="un-prefixe-trois-genres"></a>
      * ## Un seul préfixe, deux genres, et deux listes fermées
      *
      * `deck_plan:{nom}` désignait la politique de Main Phase depuis la task-69 ; il en désigne
@@ -336,6 +358,24 @@ final readonly class RiftboundSeatPolicyResolver
         }
 
         return $this->reactions->fromName(substr($behaviour, strlen(self::PLAN)));
+    }
+
+    /**
+     * La politique de **Showdown** que ce `behaviour` nomme, ou `null` s'il n'en nomme aucune.
+     *
+     * Le TROISIÈME genre derrière le même préfixe, et rien du raisonnement de
+     * `#un-prefixe-trois-genres` ne change : les trois vocabulaires sont **disjoints**, aucun nom
+     * n'appartient à deux catalogues, et un test le tient dans les deux sens. L'ordre de lecture —
+     * Main Phase, Reaction, puis Showdown — est celui de leur arrivée, et il est sans conséquence
+     * tant que les trois listes restent disjointes.
+     */
+    private function showdownIn(string $behaviour): ?ShowdownPolicy
+    {
+        if (!str_starts_with($behaviour, self::PLAN)) {
+            return null;
+        }
+
+        return $this->showdowns->fromName(substr($behaviour, strlen(self::PLAN)));
     }
 
     private function chainPolicy(Deck $deck, PlaybookEntry $entry): ?MulliganPolicy

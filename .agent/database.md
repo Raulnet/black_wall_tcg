@@ -323,12 +323,14 @@ plus le chemin de tout le corpus : 25 decks sur 37 portent un playbook dérivé 
 **Un profil complet nomme cinq choses, et `decided_by` en porte une par décision** : le mulligan
 (117), la Main Phase (410.1), le paiement (444), la fenêtre de Reactions (338.1) et le Showdown
 (347). **Quatre de ces genres ont une politique qui NOTE** — la Main Phase, la cible, la défausse et,
-depuis la task-74, la fenêtre ; le Showdown reste un aveu.
+depuis la task-74, la fenêtre ; **le Showdown reste un aveu**, et il en a deux depuis la task-115
+(`pass_focus_always`, `first_showdown_play`) : la task y a livré le MÉCANISME — un siège CPU *peut*
+jouer dans un Showdown, par le chemin de l'humain — et jamais la décision.
 
 **Un aveu se retire quand ce qu'il avoue cesse d'être vrai** — c'est le critère, et c'est ce
 qui distingue les cinq valeurs ci-dessous.
 
-**TROIS LIGNES PORTENT UN NOM DE POLITIQUE, et deux valeurs n'en sont PAS une** — la distinction
+**QUATRE LIGNES PORTENT UN NOM DE POLITIQUE, et deux valeurs n’en sont PAS une** — la distinction
 décide de ce qu'une mesure peut compter :
 
 | Ce qui répond | Où ça se lit | Pourquoi |
@@ -336,6 +338,7 @@ décide de ce qu'une mesure peut compter :
 | `declines_optional_costs` (383.3.a) | une valeur de `decided_by`, sous `kind = pay` | il répond à côté de `most_runes_ready` sans répondre à la même question — « quelles runes taper » (444.2.c) contre « veux-tu payer celui-ci ». Il porte son nom **même quand le pool ne couvre pas** : les taps restaient offerts, donc ce siège ne fait pas un geste *parce que sa politique ne paie jamais* |
 | la politique de Main Phase (377, 378, 410.1) | une valeur de `decided_by`, sous `kind = discretionary` | la Main Phase n'a qu'un genre d'attente, donc qu'une politique par profil : la ligne porte le **nom de l'ordre** qui a répondu — `first_play_activate_move` (le défaut), `first_play_move_activate`, ou `first_play_then_first_move`, l'aveu qui n'active jamais. Deux parties sous deux ordres ne se confondent donc pas après coup, et « il n'avait rien à activer » se distingue de « il a choisi de ne pas » par les `alternatives` de la même ligne |
 | la politique de fenêtre (338.1) | une valeur de `decided_by`, sous `kind = reaction` | **trois** valeurs depuis la task-74 : `pass_always` (le défaut, un aveu qui rend la parole sans regarder), `first_reaction` (l'aveu qui joue la première réponse offerte) et `best_score:{profil}`, qui note — et dont la ligne porte alors `detail.scores`, la passe comprise, puisqu'elle concourt. Une fenêtre qui n'offrait que la passe porte `only_legal_action` : rien n'a été décidé |
+| la politique de Showdown (347) | une valeur de `decided_by`, sous `kind = showdown` | **deux** valeurs depuis la task-115 : `pass_focus_always` (le défaut, un aveu qui rend le Focus sans regarder) et `first_showdown_play` (l'aveu qui joue la première réponse offerte). **Aucune ne note** — la DÉCISION dans une fenêtre viendra du plan de jeu et des simulations ([ADR 0065](../docs/adr/0065-mecanique-de-jeu-et-decision-de-lia-sont-decouplees-et-balisees.md)) —, donc la ligne ne porte jamais `detail.scores`. Une fenêtre qui n'offrait que la passe porte `only_legal_action` : rien n'a été décidé, et c'est un CHANGEMENT de la task-115 — elle portait `pass_focus_always` même sans alternative, ce qui comptait un aveu pour une décision |
 | `only_legal_action` | une valeur de `decided_by` | la phase n'offrait qu'une action — donc **rien n'a été décidé**, et une mesure ne doit pas la compter comme une politique |
 | `null` | une valeur de `decided_by` | un humain a répondu lui-même |
 
