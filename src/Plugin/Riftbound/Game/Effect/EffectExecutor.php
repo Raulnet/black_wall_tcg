@@ -1135,7 +1135,16 @@ final readonly class EffectExecutor
         ?string $chosen,
         ?string $sourceInstanceId,
     ): void {
-        $target = $this->onBoard($game, $step, $chosen);
+        // <a id="une-passive-sur-soi"></a>
+        // 355.10.d — « *I get +2 [M] this turn* » ne désigne PERSONNE : son objet est la SOURCE
+        // ({@see ModifierInstruction} `#sa-propre-source`), donc la même lecture que pour un `kill`
+        // ou un `empower` qui se nomment — `actedUpon()`, le lecteur partagé
+        // (`EffectStep` `#la-quatrieme`). `onBoard()` seul ne lisait que `$chosen`, or aucune cible
+        // n'est figée pour un pas qui n'en demande aucune : l'effet n'était **jamais posé**, en
+        // silence. Trouvé par la mesure CPU de la task-119 — 145 activations de `Vi, Hotheaded` et
+        // zéro effet au plateau —, et le défaut est ANTÉRIEUR : il vaut pour les 103 nœuds
+        // `modifier:increase` que la task-56 avait rendus lisibles.
+        $target = $this->actedUpon($game, $step, $chosen, $sourceInstanceId);
 
         if ($target === null) {
             return;

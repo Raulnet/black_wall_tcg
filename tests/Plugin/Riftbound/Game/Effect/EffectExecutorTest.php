@@ -1647,6 +1647,65 @@ final class EffectExecutorTest extends TestCase
         self::assertSame(10, (new LayersResolver($printed))->of($game, $big));
     }
 
+    /**
+     * **355.10.d — « *I get +2 [M] this turn* » POSE son effet, et ce test est DATÉ.**
+     *
+     * ```
+     * 355.10.d. It is programmatically selected based on its characteristics rather than chosen by
+     *           the spell or ability's controller.
+     * ```
+     *
+     * Un `modifier` qui nomme sa source est lisible depuis la task-56 — 103 nœuds du corpus l'écrivent
+     * — et `modify()` ne lisait que la cible **désignée** : aucune ne l'est pour un pas qui ne
+     * demande rien, donc l'effet n'était jamais posé, **en silence**. Ni un refus, ni une erreur :
+     * une capacité qui résout sans rien faire.
+     *
+     * **Trouvé par la MESURE et pas par un test** (task-119 T2) : 145 activations de `Vi, Hotheaded`
+     * sur 30 parties, et zéro `activeEffect` de source Vi dans les snapshots. Le défaut est
+     * ANTÉRIEUR au Double — celui-ci l'a seulement rendu comptable, en mettant un `onSource` sur le
+     * chemin d'une paire CPU qui le joue 145 fois.
+     */
+    public function test_a_modifier_on_its_own_source_posts_its_effect(): void
+    {
+        $printed = new DeclaredCharacteristics(['ogn-175-298' => 3]);
+        $game = $this->board();
+        $unit = $this->onBoard($game, 0);
+
+        $this->executor(might: $printed)->execute(
+            $game,
+            0,
+            new CompiledEffect([new EffectStep($this->increase(), 2, onSource: true)]),
+            sourceInstanceId: $unit->instanceId,
+        );
+
+        self::assertCount(1, $game->activeEffects(), '355.10.d — « I get +2 [M] » pose un effet');
+        self::assertSame($unit->instanceId, $game->activeEffects()[0]->targetInstanceId);
+        self::assertSame(5, (new LayersResolver($printed))->of($game, $unit));
+    }
+
+    /** 432.1 — et le DOUBLE sur sa propre source, la forme de `Vi, Hotheaded` (unl-030-219). */
+    public function test_doubling_its_own_source_reads_that_source(): void
+    {
+        $printed = new DeclaredCharacteristics(['ogn-175-298' => 4]);
+        $game = $this->board();
+        $unit = $this->onBoard($game, 0);
+
+        $this->executor(might: $printed)->execute(
+            $game,
+            0,
+            new CompiledEffect([new EffectStep(
+                $this->increase(),
+                null,
+                onSource: true,
+                derivedAmount: DerivedAmount::ofModifiedStat(DerivedStat::Might),
+            )]),
+            sourceInstanceId: $unit->instanceId,
+        );
+
+        self::assertSame(4, $game->activeEffects()[0]->amount, '432.1 — +4 sur une Might de 4');
+        self::assertSame(8, (new LayersResolver($printed))->of($game, $unit));
+    }
+
     /** 477.3.b — « *-X [M] this turn, to a minimum of 1* », la forme des seize nœuds du corpus. */
     private function limitedDecrease(): ModifierInstruction
     {

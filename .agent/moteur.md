@@ -479,6 +479,12 @@ le nœud dérive au lieu de le nommer « here ») et `:battlefield:non_unit` (35
 Somme close des 14, entrantes carte par carte et remesures CPU :
 [task-96](../docs/tasks/task-96-la-destination-dun-token.md#mesures).
 
+**ET LE QUATRIÈME ÉNUMÉRATEUR EST ARRIVÉ PAR LA TASK-119**, derrière le même arrêt et le même
+identifiant : un « *Deal 3 to all enemy units **at a battlefield*** » (355.10.b) ne déplace ni ne
+crée rien — ce que le contrôleur nomme est le LIEU où sa population se trouve —, et sa liste est
+**tous** les Battlefields du Board, contrôlés ou non, la carte ne restreignant rien
+([task-119](../docs/tasks/task-119-double-et-chaque-unite-a-un-battlefield.md#mesures)).
+
 <a id="un-mode-injouable-nest-pas-offert"></a>
 **UN MODE DONT LA 355.8 NE SATISFAIT AUCUNE CIBLE N'EST PAS OFFERT** (355.3, task-96), et c'est le
 défaut de la `#la-402-3-avait-un-trou` une couche plus bas : `satisfiable()` autorise l'annonce dès
@@ -933,6 +939,12 @@ compilation. `EffectStep::$amount` reste un `?int` et le pas porte une **recette
 choisit entre les deux nombres qu'une carte imprime (359.3.e, « *Deal 2. If it's attacking, deal 4
 **instead*** ») —, que `EffectExecutor::perform()` résout au moment qu'écrit la règle : « *checked
 on execution of the referencing instruction* ». **Rien n'est stocké et aucun schéma ne monte.**
+
+**UNE QUATRIÈME LECTURE S'Y AJOUTE, ET C'EST LA SEULE QUI SE FASSE PAR CIBLE** (432, task-119) : le
+DOUBLE lit la Might de l'objet **modifié** et non celle de la source, donc son nombre n'est pas un
+fait du pas mais un fait de chaque membre — un `each` double chaque unité de SA Might. Elle se lit
+au site du snapshot de la 477.3.b (`#le-snapshotting`) et non ici, parce que c'est le seul endroit
+qui ait la cible sous la main.
 
 <a id="le-instead-est-un-montant"></a>
 **LE « *… INSTEAD* » D'UNE CARTE EST UN MONTANT, PAS UN REPLACEMENT** (task-116). La grammaire
@@ -1769,6 +1781,11 @@ non rien — le fait a eu lieu, et la 477.3.c écrit « *by 0 instead* » pour l
 snapshotte **une fois par unité**, chacune lue à sa propre Might, sans une ligne écrite pour lui ; et
 une **passive** limitée reste refusée (`static:amount:range`), la 477.3.b disant « *not a passive
 ability* » — c'est la couche où le montant se **relit** (363), zéro occupant au corpus.
+
+**LE DOUBLE (432) EN EST LE SECOND OCCUPANT** (task-119) : la 432.1.a fait « *modulate that
+attribute by that specific amount* », donc un `+X [M]` dont le X est la Might COURANTE de l'objet
+modifié, lu au **même** instant et par le même résolveur — d'où 3 → 6, puis 6 → 12 si la capacité
+est réactivée, et jamais un `ActiveEffect` « ×2 » relu.
 
 **Ce qui reste refusé porte son nom**, zéro occupant chacun : un `maximum` (477.3.e.1.b, une hausse
 plafonnée), une limitation sur autre chose qu'une baisse, une borne **dérivée** du plateau. Somme
