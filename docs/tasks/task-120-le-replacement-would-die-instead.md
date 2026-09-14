@@ -127,3 +127,84 @@ s'intercepte donc à UN endroit — c'est ce qui rend la 370.1.c écrivable.
 - **`replacement:entered_board`** (« *I enter ready if…* ») : ce n'est pas la 370 mais l'état
   d'entrée (359.2.c) à condition — task-122 ;
 - **Replace (438)**, Green Father : une Game Action à part (créer un token à la place d'un lieu).
+
+---
+
+## Tranche 2 — ARRÊTÉE (2026-09-15), et le ⚖️ n°3 avait prévu l'arrêt
+
+> « *Vérifier que `Cleanup` sait rendre la main au milieu de la 323.5 et reprendre — sinon **T2
+> s'arrête là et le dit** : c'est la difficulté réelle de cette task, et un `ARRÊTE` vaut mieux
+> qu'un Cleanup qui ment.* »
+
+**Il ne sait pas, et ce n'est pas un manque de câblage : c'est la pile de continuations que
+`.agent/moteur.md` nomme comme non écrite depuis la task-04.** Trois constats, chacun vérifié au
+code plutôt que supposé.
+
+### 1. Un Cleanup n'est pas un pas du moteur — il est appelé DEPUIS le milieu d'un pas
+
+`Cleanup::becomesOutstanding()` et `invokeSpecial()` sont invoqués **synchroniquement depuis 30
+sites** (`PlayCard` ×15, `CombatProcess` ×4, `AddAbilities` ×4, `StandardMove`, `ExpireTurn`,
+`RiftboundTurnEngine`), et aucun n'est un point d'entrée du moteur : ce sont des lignes au milieu
+de méthodes que `RiftboundAdvanceSession::performEngineStep()` appelle en entier. Suspendre le
+Cleanup demanderait que **chacun de ces 30 appelants** sache rendre la main et reprendre là où il
+en était.
+
+### 2. Le cas qui le montre est celui qui compte — `CombatProcess::resolveCombat()`
+
+C'est **le** chemin par lequel des Lethal Damage arrivent, donc le chemin de `Altar of Blood`
+(« *would die **during combat*** ») et de `The Boss`. Il fait, dans un seul pas de moteur :
+
+```
+466.1  $this->cleanup->invokeSpecial($game, SpecialCleanup::Combat);   // 323.5 est ICI
+466.3  $this->announceCombatResult(...);      // lit les unités restantes
+466.5  $this->establishControl(...);          // les lit aussi
+466.7  $this->announceCombatEnd(...); $this->clearDesignations(...);
+```
+
+Un arrêt au milieu de la 323.5 devrait reprendre **entre** la 466.1 et la 466.3, sur un objet que
+rien ne stocke : la position d'un pas de moteur dans sa propre méthode. `SuspendedResolution` ne
+peut pas la porter — il est clefé sur l'`instanceId` d'un **Chain Item** (419.3), et une mort
+passive n'en a aucun, ce que le ⚖️ n°2 avait vu (« *option B — réemployer `ResolutionCost` : il
+suspend un ITEM en résolution, or une mort passive (323.5) n'en a aucun* »).
+
+### 3. Le contournement « différer la mort et répondre plus tard » FAIT MENTIR le Cleanup
+
+La forme qui évite la pile de continuations serait : poser la question, **sauter** cette unité,
+laisser le Cleanup finir, répondre plus tard, puis rejouer un Cleanup. Elle est refusée par une
+mesure et non par un goût — dans `resolveCombat()`, le **3c de la 466.1.a.1 efface les dégâts du
+plateau entier dans le même passage**. L'unité survivrait donc **gratuitement**, sans que personne
+ait payé ; et un `decline` arrivant après coup devrait tuer une unité dont la mort aurait dû
+changer le Combat Result (466.3) et le contrôle (466.5), tous deux déjà calculés. C'est exactement
+« un Cleanup qui ment ».
+
+### Ce que la T2 livre donc, et ce qu'elle ne livre pas
+
+| | État |
+|---|---|
+| `SuspensionStage::Replacement`, le dixième arrêt | **non écrit** |
+| le schéma de partie **1.48** | **NE MONTE PAS** — rien n'est stocké, la 1.47 reste la dernière |
+| l'**ADR 0069** | **non écrit** — un ADR de schéma sans schéma serait un ADR sur rien |
+| la projection, le journal, la politique CPU | **rien** — il n'y a aucune attente à servir |
+| les quatre cartes optionnelles | refusées **par leur nom**, `would_instead:die:optional` |
+
+**Le refus est la livraison de cette tranche**, et il est plus précis qu'avant : `The Boss` ×3 et
+`Altar of Blood` sortaient de `static:would_instead`, un mot qui recouvrait cinq cartes et deux
+chantiers ; elles portent maintenant le nom du seul travail qui les ouvrirait. Les accepter en
+appliquant **toujours** le Replacement ferait payer un coût que personne n'a accepté ; les accepter
+en ne l'appliquant **jamais** rendrait la carte jouable en promettant un texte inerte — les deux
+sont ce que `#grain-action` appelle « silencieusement faux ».
+
+**Ce qui la débloquerait** est nommé plutôt que laissé ouvert : une **pile de continuations** pour
+les pas du moteur, c'est-à-dire de quoi reprendre un pas au milieu de lui-même. C'est une task à
+part, avec son schéma, et elle débloquerait du même coup le `play:spell` de la 419.3 (⚖️ n°1 de la
+task-88), qui bute sur exactement la même chose.
+
+### ⚠️ Et une carte de la T2 porte un TROU DE GRAMMAIRE derrière son refus
+
+`Altar of Blood` (unl-206-219) imprime « *If a unit **here** would die **during combat**…* » et son
+artefact ne porte **ni** l'un **ni** l'autre : `subject.filter` n'a pas de Location et le nœud a
+`scope: null` / `condition: null`. Si la question de la 371.2 existait demain, l'accepter telle
+quelle remplacerait la mort de **n'importe quelle** unité, **à tout moment** — c'est-à-dire PLUS
+que la carte, le sens non sûr que ce dépôt refuse. Le refus `:optional` la couvre aujourd'hui par
+accident ; le jour où la pile de continuations existera, il faudra **d'abord** que la grammaire
+enregistre ces deux clauses.
