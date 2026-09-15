@@ -52,7 +52,7 @@ use App\Plugin\Riftbound\Game\ZoneId;
  * | Refus | Ce qu'il attend |
  * |---|---|
  * | `play:pool_selection` | une carte choisie parmi un lot que `reveal` (424) vient de montrer |
- * | `play:spell` | la **pile de continuations** : un sort *lingers* (359.3) et rend la parole au milieu d'un pas ({@see LimitedPlay} `#le-perimetre`) |
+ * | `play:spell` | l'**étape 2 d'un sort arbitraire** (355.3, 355.5) et les termes de la 419.3.b sur le `ChainItem`. La **pile de continuations** ne manque plus — elle est écrite (schéma 1.49) — et **aucune carte n'est derrière ce refus** : les trois du corpus butent ailleurs ({@see LimitedPlay} `#le-perimetre`) |
  * | `play:from:unrecorded` | la grammaire n'a enregistré aucune zone, et rien ne peut en ouvrir une |
  * | `play:from:{zone}` | une zone que la 419.1.a n'ouvre pas |
  * | `play:to:{forme}` | une destination que la 355.2.a ne décrit pas (« *play it here* ») |
@@ -156,9 +156,11 @@ final class PlayEffectShape
         foreach ($types as $type) {
             if (!in_array($type, self::PERMANENT_TYPES, true)) {
                 // 359.3 — un sort « *lingers on the Chain* » et ouvre la fenêtre de la 359.3.c au
-                // milieu d'un pas de la résolution extérieure : c'est la pile de continuations que
-                // `SuspendedResolution` nomme depuis la task-04, et le ⚖️ n°1 de la task-88 la
-                // laisse dehors.
+                // milieu d'un pas de la résolution extérieure. **La pile de continuations est
+                // écrite** depuis la task-124 (schéma 1.49) et porte la frame parquée qu'il
+                // faudrait ; ce qui reste est l'étape 2 du sort et les termes de la 419.3.b sur le
+                // `ChainItem` ({@see \App\Plugin\Riftbound\Game\Play\LimitedPlay}
+                // `#le-perimetre`). Mesuré : **aucune carte du corpus** n'est derrière ce refus.
                 throw new EffectNotCompilable(
                     EffectCompilationRefusal::UnsupportedEffect,
                     self::PREFIX . ':' . (is_string($type) ? $type : 'malformed'),

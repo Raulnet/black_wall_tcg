@@ -18,15 +18,37 @@ namespace App\Plugin\Riftbound\Game\Play;
  * ```
  *
  * <a id="le-perimetre"></a>
- * ## Un PERMANENT seulement, et c'est une borne de STRUCTURE (⚖️ n°1 de la task-88)
+ * ## Un PERMANENT seulement, et la borne a CHANGÉ DE NATURE avec la task-124
  *
  * La 337.2 fait résoudre une Unit ou un Gear **dès sa finalisation** : jouer un permanent est donc
  * un seul pas, qui tient tout entier dans la boucle de résolution extérieure sans rendre la main à
- * personne. Un **sort**, lui, « *lingers on the Chain* » (359.3) et ouvre la fenêtre de la 359.3.c :
- * la résolution extérieure devrait rendre la parole à l'autre siège au milieu d'un pas, ce qu'un
- * {@see SuspendedResolution} — un enregistrement plat, un seul rang — ne porte pas. Un sort joué
- * par effet reste donc refusé sous `play:spell`, et ce qui le débloquerait est la **pile de
- * continuations** que `SuspendedResolution` nomme depuis la task-04.
+ * personne. Un **sort**, lui, « *lingers on the Chain* » (359.3) et ouvre la fenêtre de la 359.3.c.
+ *
+ * **Ce n'est PLUS la pile de continuations qui manque** : elle est écrite (schéma 1.49, ADR 0070),
+ * et {@see SuspendedResolution} `#parquee` porte exactement la frame qu'il faudrait — une
+ * résolution PARQUÉE, `remaining` à zéro, qui attend qu'un item nommé quitte la Chain. Le ⚖️ n°1 de
+ * la task-88 et la task-04 nommaient cette absence-là, et elle est comblée.
+ *
+ * **Ce qui reste est le Process of Play du sort lui-même**, et la task-124 T2 l'a MESURÉ plutôt que
+ * supposé (`docs/tasks/task-124-la-pile-de-continuations.md` § « Tranche 2 ») :
+ *
+ * - **l'étape 2 d'un sort ARBITRAIRE** (355.3, 355.5, 383.3.b) : un permanent joué par effet n'a
+ *   aucun choix d'étape 2 — c'est pourquoi `playByEffect()` n'en résout aucun —, un sort en a la
+ *   plupart du temps. Les répondre demande `RiftboundTargetChoice` et `RiftboundModeChoice`, qui
+ *   vivent dans `Service/GameSetup/` et qu'une classe de `Game/` ne peut pas appeler sans faire de
+ *   deux collaborateurs un cycle ;
+ * - **les termes de la Limited Play ne survivent pas à la question.** Un item resté Pending le temps
+ *   d'un choix est relu par `RiftboundPlayableCards::pending()`, qui rebâtit son prix **depuis la
+ *   carte** : `ChainItem` porte `alternateCost` (829.1.c.1) et ne porte rien de la 419.3.b, donc un
+ *   « *ignoring its Energy cost* » serait repayé au tarif imprimé. Le combler est une montée de
+ *   schéma à part.
+ *
+ * **Et il n'y a AUCUNE carte derrière ce refus**, ce qui est le résultat de la tranche : les
+ * **trois** nœuds `play` du corpus qui visent un `spell` — `Fizz, Trickster` (sfd-140-221) et
+ * `Kai'Sa, Evolutionary` (ogn-112-298, ogn-112a-298) — butent **ailleurs** dès que `play:spell` est
+ * levé : `delayed:scope:none` (390.2) pour la première, `optional:play:filter:statComparisons:energy_cost`
+ * (un plafond de coût DÉRIVÉ du plateau) pour les deux autres. Lever le refus aujourd'hui
+ * n'ouvrirait personne et laisserait un chemin qu'aucune partie ne traverse.
  *
  * <a id="deux-questions-un-rang"></a>
  * ## Le pas pose jusqu'à DEUX questions, l'une après l'autre et jamais ensemble
