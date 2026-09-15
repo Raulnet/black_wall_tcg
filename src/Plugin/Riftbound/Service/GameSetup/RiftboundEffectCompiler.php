@@ -10,6 +10,7 @@ use App\Plugin\Riftbound\Game\Boardgame;
 use App\Plugin\Riftbound\Game\Chain\AbilitySection;
 use App\Plugin\Riftbound\Game\Cleanup\UnitMight;
 use App\Plugin\Riftbound\Game\DeclaredTokenCharacteristics;
+use App\Plugin\Riftbound\Game\Effect\CardPlacement;
 use App\Plugin\Riftbound\Game\Effect\CompiledEffect;
 use App\Plugin\Riftbound\Game\Effect\Condition\AllOf;
 use App\Plugin\Riftbound\Game\Effect\Condition\AnyOf;
@@ -4984,6 +4985,11 @@ final readonly class RiftboundEffectCompiler
         $steps = [];
         $bindings = [];
 
+        // 355.3 / 108.2 — « *on the top or bottom of your Main Deck* » est un choix de MODE, et il
+        // est SYNTHÉTISÉ en nœud `choice` avant tout le reste : la ligne d'en dessous le lit alors
+        // comme n'importe quel autre ({@see PlacementShape} `#le-dessus-ou-le-dessous-est-un-mode`).
+        $node = PlacementShape::splitEnds($node);
+
         // 355.3 — les modes se lisent AVANT tout aplatissement, parce que ce qu'ils choisissent est
         // l'effet ENTIER et non un pas de plus (`ModeQuestion` `#pourquoi-pas-un-pas`).
         $node = $this->retainedMode($node, $looksBack, $choices, $mode);
@@ -5058,7 +5064,10 @@ final readonly class RiftboundEffectCompiler
                 );
             }
 
-            $labels[] = array_map(static fn (EffectStep $step): string => $step->effect->label(), $steps);
+            // 108.2 — le label d'un pas et non celui de son instruction : deux branches d'un
+            // « *top or bottom* » portent la MÊME instruction et se distinguent par leur
+            // destination ({@see EffectStep} `#le-label-dun-pas`).
+            $labels[] = array_map(static fn (EffectStep $step): string => $step->label(), $steps);
         }
 
         $chosen = $choices[self::MODE_CHOICE_KEY . self::ROOT_MODE_STEP] ?? null;
@@ -5473,6 +5482,11 @@ final readonly class RiftboundEffectCompiler
             byEachSeat: $step->byEachSeat,
             movesToDefendedBattlefield: $step->movesToDefendedBattlefield,
             destinationIsBattlefield: $step->destinationIsBattlefield,
+            // 422.1 / 124 — les deux derniers écrits depuis, recopiés pour la raison que le
+            // paragraphe ci-dessus donne : un pas qui perdrait sa destination ne saurait plus où
+            // envoyer sa carte, et `EffectStep` `#coherence` le refuse à la construction.
+            discardsWholeHand: $step->discardsWholeHand,
+            placement: $step->placement,
         );
     }
 
@@ -8234,6 +8248,18 @@ final readonly class RiftboundEffectCompiler
             throw new EffectNotCompilable(EffectCompilationRefusal::UnsupportedEffect, $effectId);
         }
 
+        // <a id="changer-de-zone"></a>
+        // 108 / 124 — la FORME d'un changement de zone par instruction, lue avant tout le reste
+        // parce qu'elle peut changer le HANDLER : « *return a spell from your trash to your hand* »
+        // n'est pas le *bounce* de la 124 mais un `place_in_zone`, et c'est la forme du nœud qui le
+        // dit ({@see PlacementShape} `#deux-verbes-un-geste`). `$effectId` ne bouge PAS — un refus
+        // reste attribuable au verbe que la carte imprime.
+        $placement = PlacementShape::read($node, $effect, $effectId);
+
+        if ($placement !== null) {
+            $effect = ExecutableEffect::PlaceInZone;
+        }
+
         // <a id="jouer-par-effet"></a>
         // 419.3 — la forme d'un `play` est lue AVANT tout le reste, et ce qu'elle refuse porte le
         // nom du chantier qui rouvrirait la carte ({@see PlayEffectShape} `#le-perimetre`). Avant
@@ -8257,14 +8283,23 @@ final readonly class RiftboundEffectCompiler
         // C'est la seule forme de ce dossier où une liaison arrive sur un effet qui n'a pas de
         // cible, et elle est lue ici plutôt qu'ailleurs pour que `assertPlainHandSelection()` ne
         // réclame pas une clause de sélection à une instruction qui n'en a aucune.
-        $bound = !$onSource && ($effect->needsTarget() || $effect->choosesFromHand())
+        // 413.1 / 416 / 124 (task-127, task-129) — « *…draw **it*** », « *…recycle **it*** »,
+        // « *…put **it** in your trash* » : la clause REDIT la carte que le `reveal` du rang d'avant
+        // a présentée, c'est-à-dire l'objet même de l'action
+        // (`#la-carte-revelee-est-lobjet-de-laction`). Lu AVANT `boundToStep()`, qui rendrait sinon
+        // le rang du `reveal` — un pas qui n'inscrit AUCUNE cible dans la table de la 355.15, donc
+        // une liaison morte et une instruction silencieusement ignorée.
+        $redescribesTheRevealed = $this->redescribesTheRevealed($node, $effect, $effectId, $bindings, $steps);
+
+        $bound = !$onSource && !$redescribesTheRevealed
+            && ($effect->needsTarget() || $effect->choosesFromHand())
             ? $this->boundToStep($node[$effect->targetField()] ?? null, $bindings)
             : null;
 
         // 355.10.d — « *deal 1 to each enemy unit* » décrit un ENSEMBLE et ne demande rien
         // (`#each`). La description est lue par la même méthode que celle d'une cible ; c'est le
         // CHAMP qui la reçoit qui dit ce qu'on en fait (`EffectStep` `#la-cinquieme`).
-        $onEach = !$onSource && $bound === null && $effect->needsTarget()
+        $onEach = !$onSource && !$redescribesTheRevealed && $bound === null && $effect->needsTarget()
             && $this->namesEachObject($node, $effect->targetField());
 
         // <a id="le-each-dun-lieu"></a>
@@ -8276,7 +8311,7 @@ final readonly class RiftboundEffectCompiler
         // `#la-quatrieme-question`).
         $eachAsksALocation = $onEach && $this->eachAsksALocation($node, $effect->targetField());
 
-        $described = !$onSource && $effect->needsTarget() && $bound === null
+        $described = !$onSource && !$redescribesTheRevealed && $effect->needsTarget() && $bound === null
             ? $this->requirement(
                 $node,
                 $effect->targetField(),
@@ -8286,9 +8321,13 @@ final readonly class RiftboundEffectCompiler
                 // 355.9.a — la zone hors Board où chercher la carte que la 419.3 fait jouer, et le
                 // seul cas où un PLAFOND DE COÛT se lise sur une cible ({@see TargetCostBound}
                 // `#imprime`). Les deux voyagent ensemble parce qu'ils naissent du même besoin.
-                $limitedPlay === null ? null : PlayEffectShape::zoneOf($node),
+                // 355.9.a — la zone hors Board où chercher : celle qu'un `play` niché nomme
+                // (419.3), ou celle d'où un changement de zone DÉSIGNE sa carte (`#changer-de-zone`).
+                // Les deux ne coexistent jamais — un `play` n'est pas un `place_in_zone`.
+                $limitedPlay === null ? $placement?->origin : PlayEffectShape::zoneOf($node),
                 bindings: $bindings,
                 mayAskALocation: $eachAsksALocation,
+                anyCardInZone: $placement?->origin !== null,
             )
             : null;
 
@@ -8316,12 +8355,6 @@ final readonly class RiftboundEffectCompiler
         // discards…* ») et la MAIN ENTIÈRE comme objet de l'action. Les deux sont CONSOMMÉS ici, la
         // discipline de `channelPerformer()` et d'`assertZoneShape()` ; tout autre effet continue
         // de refuser `source` et `fromZone`.
-        // 413.1 / 416 (task-127) — « *…draw **it*** », « *…recycle **it*** » : la clause REDIT la
-        // carte que le `reveal` du rang d'avant a présentée, c'est-à-dire l'objet même de l'action
-        // (`#la-carte-revelee-est-lobjet-de-laction`). Elle est consommée ici, la discipline
-        // d'`assertPlainRuneSelection()`.
-        $redescribesTheRevealed = $this->redescribesTheRevealed($node, $effect, $effectId, $bindings, $steps);
-
         $byEachSeat = $this->performedByEachSeat($node, $effect);
         $discardsWholeHand = $effect === ExecutableEffect::Discard
             && $this->discardsTheWholeHand($node, $effectId, $byEachSeat);
@@ -8372,7 +8405,11 @@ final readonly class RiftboundEffectCompiler
         // 411.1 — QUI channelle, quand ce n'est pas le contrôleur : le PROPRIÉTAIRE d'un objet
         // qu'un pas antérieur a visé, ou CHAQUE joueur (`#qui-channelle`). Le champ `source` est
         // consommé pour ce seul effet, et tout autre rôle est refusé par son nom.
-        $channelPerformer = $effect === ExecutableEffect::Channel
+        // 127.1 (task-129) — « *Its **owner** places it on the top or bottom of **their** Main
+        // Deck* » (`Keeper's Verdict`) nomme son responsable exactement comme `Retreat` nomme celui
+        // de son `channel`, donc c'est le MÊME lecteur : `performedByOwnerOfTarget()` borne la
+        // liste, et tout autre rôle reste refusé par son nom.
+        $channelPerformer = $effect === ExecutableEffect::Channel || $effect === ExecutableEffect::PlaceInZone
             ? $this->channelPerformer($node, $bindings, $steps, $effectId, $effect)
             : [null, false];
 
@@ -8402,6 +8439,8 @@ final readonly class RiftboundEffectCompiler
         // discipline que `target`/`attachTo`/`resource` : un effet qui ne change pas de zone ne les
         // porte pas, et le contrôle de représentabilité continue de les refuser pour tous les
         // autres (`#zone-de-destination`).
+        // 124 — un `return` devenu `place_in_zone` a déjà consommé ses deux clauses de zone
+        // (`#changer-de-zone`), donc `assertZoneShape()` n'a plus rien à y lire.
         $movesZone = $effect === ExecutableEffect::Return || $effect === ExecutableEffect::Move;
 
         // 447 — voir `#la-troisieme-forme` et `#fromzone-restreint-la-cible` : la forme lue dit si
@@ -8497,7 +8536,13 @@ final readonly class RiftboundEffectCompiler
 
             // 124.1 / 449 — voir `#zone-de-destination` : `assertZoneShape()` vient de les lire, et
             // `fromZone` y est vérifié NUL plutôt qu'ignoré.
-            if (($field === 'toZone' || $field === 'fromZone') && $movesZone) {
+            if (($field === 'toZone' || $field === 'fromZone') && ($movesZone || $placement !== null)) {
+                continue;
+            }
+
+            // 127.1 — « *its owner places it* » : `source` est CONSOMMÉ ici pour ce seul effet, la
+            // discipline du `channel` juste au-dessus (`#changer-de-zone`).
+            if ($field === 'source' && $placement !== null) {
                 continue;
             }
 
@@ -8536,8 +8581,10 @@ final readonly class RiftboundEffectCompiler
         $noAmount = $revealsAHand || $boundDiscard || $discardsWholeHand;
 
         // 413.1 / 416.1 — « *draw it* » prend UNE carte, celle du dessus : le nombre est la règle
-        // et non la carte (`#la-carte-revelee-est-lobjet-de-laction`).
-        $one = $redescribesTheRevealed ? 1 : null;
+        // et non la carte (`#la-carte-revelee-est-lobjet-de-laction`). Un `place_in_zone` n'en
+        // prend AUCUN — son paramètre est la destination (`ExecutableEffect` `#place-in-zone`) —,
+        // donc la question est posée à l'effet plutôt qu'au seul drapeau.
+        $one = $redescribesTheRevealed && $effect->takesAmount() ? 1 : null;
 
         [$printed, $derived] = $noAmount || $revealed !== null || $predicted !== null || $one !== null
             ? [$noAmount ? null : ($revealed ?? $predicted ?? $one), null]
@@ -8584,6 +8631,11 @@ final readonly class RiftboundEffectCompiler
             // 422.1 — « *discards their hand* » : rien à choisir, donc rien à demander
             // ({@see EffectStep} `#la-main-entiere`).
             discardsWholeHand: $discardsWholeHand,
+            // 108 / 124 — OÙ la carte va, et d'où elle se relit quand aucune cible ne la nomme
+            // ({@see CardPlacement} `#deux-facons-de-nommer-la-carte`).
+            placement: $placement === null
+                ? null
+                : new CardPlacement($placement->destination, $redescribesTheRevealed),
         );
     }
 
@@ -8725,7 +8777,14 @@ final readonly class RiftboundEffectCompiler
         array $bindings,
         array $steps,
     ): bool {
-        if ($effect !== ExecutableEffect::Draw && $effect !== ExecutableEffect::Recycle) {
+        // 124 (task-129) — le TROISIÈME geste que le corpus fasse sur la carte révélée :
+        // « *Otherwise, **put it in your trash*** » (`Pakaa Protector`), « *…**put it in your
+        // hand*** » (`Ravenbloom Conservatory`). Même clause, même lecture, même conséquence — le
+        // pas ne porte ni cible ni nombre, et l'exécution relit le dessus du Main Deck.
+        if ($effect !== ExecutableEffect::Draw
+            && $effect !== ExecutableEffect::Recycle
+            && $effect !== ExecutableEffect::PlaceInZone
+        ) {
             return false;
         }
 
@@ -10126,6 +10185,7 @@ final readonly class RiftboundEffectCompiler
         ?TargetController $zoneOwner = null,
         array $bindings = [],
         bool $mayAskALocation = false,
+        bool $anyCardInZone = false,
     ): TargetRequirement {
         // 818.1.b.1 — la cible d'un `attach` se lit dans `attachTo` et non dans `target`
         // (`ExecutableEffect` `#deux-selecteurs`). Le champ est un PARAMÈTRE et non une question
@@ -10188,7 +10248,14 @@ final readonly class RiftboundEffectCompiler
             $target,
             $effectId,
             $zone !== null || $mightBound !== null,
-            $zoneOwner !== null,
+            // 355.9.a — « *a card in a zone other than the Board* » : la ZONE est la population, et
+            // « *a card* » n'a aucune classification à nommer ({@see TargetRequirement}
+            // `#une-main-est-une-population`). Deux occupants, et ils ne se ressemblent pas : la
+            // main révélée de la 424.3.a (`zoneOwner`) et « *put **a card** from your hand on the
+            // top or bottom* » (`Altar of Memories`, task-129). Partout ailleurs — sur le Board, et
+            // sur une zone dont l'appelant n'a pas dit que la zone bornait — une absence de type
+            // reste un trou de grammaire, refusé par son nom.
+            $zoneOwner !== null || $anyCardInZone,
         );
         $controller = $this->targetController($target, $effectId);
         // 355.9.a.1 — « *at a battlefield* » borne une population du **Board**, et une cible en zone

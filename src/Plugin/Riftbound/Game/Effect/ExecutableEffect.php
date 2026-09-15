@@ -339,6 +339,46 @@ enum ExecutableEffect: string implements CompiledInstruction
     case Return = 'return';
 
     /**
+     * **Une carte CHANGE DE ZONE parce qu'une instruction le demande** (108, 124 — task-129).
+     *
+     * <a id="place-in-zone"></a>
+     * ## Le QUATORZIÈME handler sans Game Action, et il englobe le treizième
+     *
+     * Douze textes du corpus disent le même geste sous deux verbes — « *return a spell from your
+     * trash to your hand* », « *put a card from your hand on the top or bottom of your Main
+     * Deck* », « *put it in your trash* », « *its owner places it on the top or bottom of their
+     * Main Deck* » — et aucun n'est une Game Action numérotée : ce n'est ni un Recycle (416, qui va
+     * toujours au FOND et toujours au Main Deck), ni une défausse (422.1, « *from their hand* »),
+     * ni un Recall (455, qui va à la Base), ni un Banish (427). Ce qui est cité est donc le **fait**
+     * — la **124**, ce qui arrive à un Game Object qui change de zone — et `ExecutableEffectTest`
+     * porte l'exception nommée, la stance de `#sans-game-action`.
+     *
+     * <a id="return-est-une-forme-de-celui-ci"></a>
+     * ## `return … from your trash` entre par ICI et non par `Return`
+     *
+     * {@see self::Return} est le *bounce* : un objet du **Board** qui repart en main (124), donc sa
+     * destination est écrite dans la règle et jamais choisie. « *Return a unit from your trash to
+     * your hand* » ne bouge aucun objet du Board — c'est une **carte** d'une zone hors Board que la
+     * 355.9.a fait désigner, la famille que le règlement illustre mot pour mot (« *"Recycle a unit
+     * from your trash" targets a unit card in your trash* »). Le compilateur aiguille donc sur la
+     * FORME du nœud plutôt que sur son verbe ({@see \App\Plugin\Riftbound\Service\GameSetup\PlacementShape}
+     * `#deux-verbes-un-geste`), et `return:from:trash` cesse d'être un refus.
+     *
+     * **La destination est un vocabulaire FERMÉ** ({@see PlacementDestination}) porté par le pas
+     * ({@see CardPlacement}) et non par ce `case` : un handler par destination aurait appelé
+     * {@see \App\Plugin\Riftbound\Game\Action\ZoneTransfer} quatre fois pour un seul geste, et la
+     * 124 n'en décrit qu'un (⚖️ n°1 de la task-129, option A).
+     *
+     * **Il CIBLE** — la 355.9.a range « *a card in a zone other than the Board* » parmi les cibles,
+     * et la 355.12 la fait choisir à l'étape 2 avec les autres. **Il ne prend aucun nombre** : le
+     * paramètre est la DESTINATION. Son `amount` est FACULTATIF au dictionnaire et **refusé par le
+     * compilateur** : aucune carte du corpus ne l'écrit, et un pas qui l'accepterait déplacerait UNE
+     * carte en prétendant avoir suivi la carte. **Il ne nomme jamais sa propre source** : aucun texte du corpus
+     * n'écrit « *put me* », et l'accepter ferait un pas sans cible là où tous en ont une.
+     */
+    case PlaceInZone = 'place_in_zone';
+
+    /**
      * **420 / 449 — le Move causé par un EFFET**, c'est-à-dire un objet qui change de Location sur
      * le Board sans que personne n'ait pris de Standard Move (task-53).
      *
@@ -687,6 +727,9 @@ enum ExecutableEffect: string implements CompiledInstruction
             self::Move => '420',
             // Aucune Game Action ne nomme le *bounce* — voir `#sans-game-action`.
             self::Return => '124.1',
+            // 124 — « *A Game Object that changes zones … becomes a new object* » : aucune Game
+            // Action ne nomme ce geste non plus (`#place-in-zone`).
+            self::PlaceInZone => '124',
             // 439.1 — « *the act of producing a Game Object that previously did not exist* ».
             self::CreateObject => '439',
             self::GainXp => '730.1',
@@ -751,8 +794,10 @@ enum ExecutableEffect: string implements CompiledInstruction
             // 427.1 / dictionnaire — « *Banish target card or permanent* » : `targeting.required:
             // true`. La forme `self` (« *Banish this* ») nomme sa propre source, ce que
             // `mayNameItsSource()` porte et non ce booléen.
+            // 355.9.a — « *a card in a zone other than the Board* » est une famille de cibles, et
+            // la 355.12 la fait choisir à l'étape 2 avec les autres (`#return-est-une-forme-de-celui-ci`).
             self::Attach, self::Empower, self::Return, self::Move, self::Stun, self::Counter,
-            self::Play, self::Banish => true,
+            self::Play, self::Banish, self::PlaceInZone => true,
         };
     }
 
@@ -804,7 +849,13 @@ enum ExecutableEffect: string implements CompiledInstruction
      */
     public function performedByOwnerOfTarget(): bool
     {
-        return $this === self::Channel;
+        // 127.1 — le SECOND, et il arrive comme le paragraphe ci-dessus l'annonçait : « *Choose an
+        // enemy unit at a battlefield. **Its owner** places it on the top or bottom of **their**
+        // Main Deck* » (`Keeper's Verdict`, unl-204-219). Le handler a été relu pour ça — sa zone
+        // d'arrivée était DÉJÀ celle du propriétaire (127.1, {@see
+        // \App\Plugin\Riftbound\Game\Action\PlaceInZone} `#le-proprietaire-et-jamais-le-controleur`),
+        // donc ce que le `source` ajoute est QUI choisit le dessus ou le dessous (355.3).
+        return $this === self::Channel || $this === self::PlaceInZone;
     }
 
     /**
@@ -850,7 +901,7 @@ enum ExecutableEffect: string implements CompiledInstruction
             self::DealDamage, self::Heal, self::Kill, self::Buff, self::Empower,
             self::AddResource, self::Return, self::Move, self::CreateObject, self::GainXp,
             self::Predict, self::GainPoint, self::Reveal, self::Counter, self::Stun,
-            self::Burn, self::Play, self::Banish, self::Recycle => 'target',
+            self::Burn, self::Play, self::Banish, self::Recycle, self::PlaceInZone => 'target',
         };
     }
 
@@ -1042,7 +1093,12 @@ enum ExecutableEffect: string implements CompiledInstruction
             self::AddResource, self::GainXp, self::Predict, self::GainPoint, self::Reveal,
             // 416 — le nombre est celui que le `predict` a fait regarder, et le pas le porte
             // (`#recycle-une-seule-forme`).
-            self::Burn, self::Recycle => true,
+            // 124 — le dictionnaire donne à `place_in_zone` un paramètre `amount` FACULTATIF
+            // (« *put 2 cards* »), donc il existe. **Le compilateur le refuse quand même par son
+            // nom** tant qu'aucun lecteur ne sait déplacer N cartes désignées
+            // ({@see \App\Plugin\Riftbound\Service\GameSetup\PlacementShape}) : ce qui compte ici
+            // est de dire ce que le dictionnaire dit, pas ce que le moteur exécute.
+            self::Burn, self::Recycle, self::PlaceInZone => true,
         };
     }
 
@@ -1071,7 +1127,7 @@ enum ExecutableEffect: string implements CompiledInstruction
             self::Predict => false,
             self::Exhaust, self::Ready, self::Heal, self::Kill, self::Buff, self::Attach,
             self::Empower, self::Return, self::Move, self::CreateObject, self::Stun,
-            self::Counter, self::Play, self::Banish => false,
+            self::Counter, self::Play, self::Banish, self::PlaceInZone => false,
         };
     }
 

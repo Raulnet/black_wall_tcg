@@ -22,6 +22,7 @@ use App\Plugin\Riftbound\Game\Action\ExpireTurn;
 use App\Plugin\Riftbound\Game\Action\Kill;
 use App\Plugin\Riftbound\Game\Action\LeaveChain;
 use App\Plugin\Riftbound\Game\Action\PerformMulligan;
+use App\Plugin\Riftbound\Game\Action\PlaceInZone;
 use App\Plugin\Riftbound\Game\Action\Ready;
 use App\Plugin\Riftbound\Game\Action\ReadyAll;
 use App\Plugin\Riftbound\Game\Action\Recycle;
@@ -914,6 +915,7 @@ final class GameScenarioRunner
                 // 416 (task-99) — le recyclage, dix-huitième collaborateur : la 424.4.a donne à une
                 // CARTE une façon de le demander (« *Then recycle the rest* »).
                 new Recycle(new ZoneTransfer()),
+                new PlaceInZone(new ZoneTransfer()),
             ),
             // 359.3.d / 425.1.a.1 — le site unique de la sortie de Chain (`LeaveChain`).
             new LeaveChain(),

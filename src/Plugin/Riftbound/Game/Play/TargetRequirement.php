@@ -230,7 +230,7 @@ final readonly class TargetRequirement
             throw new \LogicException('Rule 355.9.a: a target is sought on the Chain or in a zone, never both.');
         }
 
-        if ($cardTypeIds === [] && $zoneOwner === null && $tags === []) {
+        if ($cardTypeIds === [] && $zone === null && $tags === []) {
             // Une cible sans type acceptable ne peut jamais être satisfaite, donc la carte ne
             // serait jamais jouable — un refus de compilation est la réponse, pas un objet vide.
             //
@@ -244,6 +244,14 @@ final readonly class TargetRequirement
             // **La SECONDE est un TAG** (150.2, task-122, `#le-onzieme`) : « *another **Dragon*** »
             // décrit sa population par étiquette et le corpus ne lui donne aucun type — le tag dit
             // QUOI chercher aussi bien qu'une classification, donc la population est bornée.
+            //
+            // **La condition lit `$zone` et non `$zoneOwner` depuis la task-129**, et c'est la
+            // phrase ci-dessus lue à la lettre plutôt qu'un élargissement : ce qui borne la
+            // population est la ZONE (« *a card in a zone other than the Board* »), pas le fait
+            // qu'elle soit celle d'en face. `Altar of Memories` en est le second occupant — « *put
+            // **a card** from your hand on the top or bottom of your Main Deck* », une zone du
+            // CHOISISSEUR (740.1.a) —, et le masquage ne bouge pas d'un iota : il se lit sur
+            // `hidesItsCandidates()`, qui répond de la zone ET de son propriétaire.
             throw new \LogicException('Rule 355.9.a: a target requirement must name at least one card type.');
         }
     }

@@ -307,7 +307,9 @@ final readonly class RiftboundEffectsCoverageMeasure
         }
 
         return array_map(
-            static fn (object $step): string => $step->effect->label(),
+            // 108.2 — le label du PAS : une destination fait partie de l'instruction, donc de son
+            // nom ({@see \App\Plugin\Riftbound\Game\Effect\EffectStep} `#le-label-dun-pas`).
+            static fn (object $step): string => $step->label(),
             $effect->steps,
         );
     }

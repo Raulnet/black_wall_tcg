@@ -232,6 +232,10 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         // EFFET, dont la destination se relit désormais du Showdown courant.
         'sfd-126-221',
         'sfd-128-221',
+
+        // **124 (task-129)** — son `place_in_zone` est écrit, donc elle COMPILE et quitte
+        // `DESIGNATION_HERE_LISTENERS` : « *If it's a spell, put it in your hand* ».
+        'sfd-215-221',
         'sfd-227-221',
         'sfd-227-star-221',
         'unl-065-219',
@@ -281,11 +285,10 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         // Task-58 : son `choose` COMPILE désormais (355.5), donc elle est refusée PLUS PROFOND —
         // sur la durée « *this combat* » de son propre `modifier`. Le motif change, le camp non.
         'ogn-279-298' => 'unsupported_node:modifier:duration:this_combat', // Fortified Position
-        // Task-72 T2 : son `reveal` COMPILE désormais (424). **Task-127 : son `conditional` aussi**
-        // — « *if it's a spell* » lit le type de la carte RÉVÉLÉE (424.1.a.2) —, donc elle est
-        // refusée PLUS PROFOND ENCORE : sur le `place_in_zone` de sa branche, un effet sans
-        // handler. Le motif change, le camp non.
-        'sfd-215-221' => 'unsupported_effect:place_in_zone', // Ravenbloom Conservatory
+        // **Task-129 : `Ravenbloom Conservatory` (sfd-215-221) a quitté cette table et ENTRE** — le
+        // `place_in_zone` qu'elle nommait est écrit (124), donc « *If it's a spell, put it in your
+        // hand* » résout. Elle est désormais dans `DESIGNATION_LISTENERS_THAT_COMPILE`, le même
+        // mouvement que `Loyal Pup` juste en dessous : un refus nommé, puis fermé.
         // **Task-125 : `Loyal Pup` (sfd-126-221) a quitté cette table et ENTRE** — le troisième
         // motif qu'elle traverse est tombé, « *move me there* » lisant le Battlefield du Showdown
         // courant (464.2.c). Elle est désormais dans `DESIGNATION_LISTENERS_THAT_COMPILE`, et
@@ -790,6 +793,9 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         'ogn-215-298', 'ogn-216-298', 'ogn-217-298', 'ogn-219-298', 'ogn-222-298', 'ogs-006-024', 'ogs-014-024', 'ogs-015-024',
         'sfd-007-221', 'sfd-008-221',
         'sfd-009-221', 'sfd-010-221', 'sfd-014-221', 'sfd-016-221', 'sfd-019-221', 'sfd-020-221', 'sfd-020a-221', 'sfd-030-221', 'sfd-031-221', 'sfd-033-221',
+
+        // 124 (task-129) — un changement de zone par instruction : sa capacité compile.
+        'sfd-035-221',
         'sfd-037-221',
         // **task-127 — la PREMIÈRE des deux entrantes de ce balayage.** `Apprentice Smith`
         // (sfd-041-221) lit le TYPE de la carte que son `reveal` vient de présenter — le dessus du
@@ -802,7 +808,10 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         // **355.8 (task-87)** — les cinq `Irelia, Fervent` : « *When you choose or ready me, give me
         // +1 [M] this turn* ». `unit_readied` avait son émetteur (415) et `logic: or` son lecteur
         // (383.2.a) ; il ne manquait que le cri de la 355.8, posé à la finalisation.
-        'sfd-057-221', 'sfd-057a-221', 'sfd-063-221', 'sfd-064-221', 'sfd-069-221', 'sfd-072-221', 'sfd-073-221',
+        'sfd-057-221', 'sfd-057a-221',
+        // 124 (task-129) — un changement de zone par instruction : sa capacité compile.
+        'sfd-061-221',
+        'sfd-063-221', 'sfd-064-221', 'sfd-069-221', 'sfd-072-221', 'sfd-073-221',
         // **359.3.f.4 (task-101)** — les deux faces d'`Ezreal, Dashing` : « *When I attack or
         // defend, deal damage equal to my Might to an enemy unit here* », l'exemple LITTÉRAL de la
         // règle. Le montant se LIT à l'exécution ; leur sujet, leur cible et leur `move` à
@@ -830,7 +839,10 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         // désormais sur `First Mate`.
         'sfd-128-221',
         'sfd-130-221', 'sfd-133-221', 'sfd-134-221', 'sfd-144-221', 'sfd-150-221', 'sfd-152-221',
-        'sfd-153-221', 'sfd-155-221', 'sfd-156-221', 'sfd-157-221', 'sfd-159-221', 'sfd-161-221', 'sfd-225-221',
+        'sfd-153-221', 'sfd-155-221', 'sfd-156-221', 'sfd-157-221', 'sfd-159-221', 'sfd-161-221',
+        // 124 (task-129) — un changement de zone par instruction : sa capacité compile.
+        'sfd-169-221',
+        'sfd-225-221',
         'sfd-225-star-221', 'sfd-227-221', 'sfd-227-star-221', 'sfd-229-221', 'unl-001-219', 'unl-002-219',
         'unl-003-219', 'unl-006-219', 'unl-011-219',
         // 465.2.c.4 (task-98) — `Yeti Brawler` : « *When I conquer, if you assigned 3 or more excess
@@ -888,7 +900,10 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         'unl-222-219', 'unl-223-219', 'unl-224-219', 'unl-225-219',
         'ven-001-166', 'ven-002-166',
         'ven-005-166', 'ven-006-166', 'ven-007-166', 'ven-011-166', 'ven-014-166', 'ven-016-166',
-        'ven-019-166', 'ven-019a-166', 'ven-026-166', 'ven-027-166', 'ven-028-166', 'ven-030-166', 'ven-032-166', 'ven-043-166',
+        'ven-019-166', 'ven-019a-166', 'ven-026-166', 'ven-027-166', 'ven-028-166', 'ven-030-166', 'ven-032-166',
+        // 124 (task-129) — un changement de zone par instruction : sa capacité compile.
+        'ven-033-166',
+        'ven-043-166',
         'ven-047-166', 'ven-048-166', 'ven-049-166', 'ven-050-166', 'ven-051-166', 'ven-054-166', 'ven-056-166', 'ven-057-166', 'ven-058-166', 'ven-060-166', 'ven-064-166',
         'ven-071-166', 'ven-073-166', 'ven-078-166', 'ven-084-166', 'ven-084a-166', 'ven-092-166', 'ven-092a-166', 'ven-093-166',
         'ven-094-166', 'ven-100-166', 'ven-110-166', 'ven-110a-166', 'ven-118-166', 'ven-122-166', 'ven-123-166', 'ven-128-166', 'ven-135-166', 'ven-135a-166',
@@ -1093,7 +1108,10 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         // l'exécution (`DerivedAmount` `#le-instead-nest-pas-un-replacement`).
         'sfd-017-221',
         'sfd-019-221', 'sfd-020-221',
-        'sfd-020a-221', 'sfd-030-221', 'sfd-031-221', 'sfd-033-221', 'sfd-034-221', 'sfd-037-221',
+        'sfd-020a-221', 'sfd-030-221', 'sfd-031-221', 'sfd-033-221', 'sfd-034-221',
+        // 124 (task-129) — un changement de zone par instruction : sa capacité compile.
+        'sfd-035-221',
+        'sfd-037-221',
         // **task-127 — la PREMIÈRE des deux entrantes de ce balayage.** `Apprentice Smith`
         // (sfd-041-221) lit le TYPE de la carte que son `reveal` vient de présenter — le dessus du
         // Main Deck, que la 424.1.a.2 n'a pas déplacé —, `Lunar Boon` (unl-125-219) est un
@@ -1106,7 +1124,10 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         // **355.8 (task-87)** — les cinq `Irelia, Fervent` : « *When you choose or ready me, give me
         // +1 [M] this turn* ». `unit_readied` avait son émetteur (415) et `logic: or` son lecteur
         // (383.2.a) ; il ne manquait que le cri de la 355.8, posé à la finalisation.
-        'sfd-057-221', 'sfd-057a-221', 'sfd-063-221', 'sfd-064-221', 'sfd-066-221', 'sfd-069-221', 'sfd-070-221',
+        'sfd-057-221', 'sfd-057a-221',
+        // 124 (task-129) — un changement de zone par instruction : sa capacité compile.
+        'sfd-061-221',
+        'sfd-063-221', 'sfd-064-221', 'sfd-066-221', 'sfd-069-221', 'sfd-070-221',
         'sfd-072-221', 'sfd-073-221',
         // **359.3.f.4 (task-101)** — les deux `Ezreal, Dashing`, comme dans la liste d'au-dessus :
         // elles ne CIBLENT pas depuis la main, donc elles entrent des deux côtés.
@@ -1133,6 +1154,9 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         'sfd-128-221',
         'sfd-130-221', 'sfd-133-221',
         'sfd-134-221', 'sfd-144-221', 'sfd-150-221', 'sfd-152-221', 'sfd-153-221', 'sfd-155-221', 'sfd-156-221', 'sfd-157-221', 'sfd-159-221', 'sfd-161-221',
+
+        // 124 (task-129) — un changement de zone par instruction : sa capacité compile.
+        'sfd-169-221',
         'sfd-225-221', 'sfd-225-star-221', 'sfd-227-221', 'sfd-227-star-221', 'sfd-229-221', 'unl-001-219',
         'unl-002-219', 'unl-003-219', 'unl-006-219', 'unl-009-219', 'unl-011-219',
         // 465.2.c.4 (task-98) — `Yeti Brawler` : « *When I conquer, if you assigned 3 or more excess
@@ -1185,7 +1209,10 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         'ven-005-166', 'ven-006-166', 'ven-007-166', 'ven-011-166', 'ven-014-166', 'ven-016-166', 'ven-019-166', 'ven-019a-166', 'ven-026-166', 'ven-027-166',
         // 757 (task-100) — `Twilight Shroud` protège une unité AMIE : elle n'a pas de cible légale
         // sur un plateau vide, et l'écart de cette liste est exactement là pour ça.
-        'ven-028-166', 'ven-030-166', 'ven-031-166', 'ven-032-166', 'ven-043-166', 'ven-047-166', 'ven-048-166', 'ven-049-166',
+        'ven-028-166', 'ven-030-166', 'ven-031-166', 'ven-032-166',
+        // 124 (task-129) — un changement de zone par instruction : sa capacité compile.
+        'ven-033-166',
+        'ven-043-166', 'ven-047-166', 'ven-048-166', 'ven-049-166',
         'ven-050-166', 'ven-051-166', 'ven-052-166', 'ven-054-166',
         'ven-056-166', 'ven-057-166', 'ven-058-166', 'ven-060-166', 'ven-064-166', 'ven-066-166', 'ven-071-166',
         // **441.2 (task-116)** — `Guttural Roar` : le même « *instead* » sur un MODIFICATEUR, la
@@ -2295,8 +2322,7 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
             // donc son refus descend d'un cran, sur le « you may return » qu'elle enveloppe.
             'targeting_effect:optional:return:filter:excludes' => 1,
             'targeting_effect:optional:return:filter:lacksTags' => 1,
-            'targeting_effect:optional:return:filter:namedConditions:is_chosen_champion' => 1,
-            'targeting_effect:optional:sequence' => 2,
+                    'targeting_effect:optional:sequence' => 2,
             // **−2 le 2026-09-06 (task-83 T2)** : les deux destinations DÉRIVÉES que la task-73
             // avait nommées non écrites compilent — « *to here* » (359.3.f.1, la Location de la
             // source) et « *to base* » sur une cible AMIE (740.1.a) —, donc `Blitzcrank` et
@@ -2319,7 +2345,7 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
             'unsupported_effect:optional:play:from:unrecorded' => 1,
             'unsupported_effect:optional:play:pool_selection' => 4,
             'unsupported_effect:optional:play:spell' => 3,
-            'unsupported_effect:optional:return:from:trash' => 1,
+            'unsupported_effect:optional:return:to:champion_zone' => 1,
             'unsupported_effect:optional:sequence' => 1,
             'unsupported_field:optional:attach' => 1,
             // **−1 le 2026-09-12 (task-107)** : `Startipped Peak` (« *you may channel 1 rune
@@ -2386,7 +2412,13 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         // donc dans ce compte, comme `Ocean Drake` l'a fait à la task-122 — son premier obstacle
         // était le `conditional:matches_filter` au-dessus de l'enveloppe, et ce qu'elle bute
         // maintenant est le `detach` (435) que son « you may » contient.
-        self::assertSame(40, $counted, 'la somme est CLOSE : 41 après la task-94, 45 depuis que la Condition composée (383.2.a) fait descendre Ivern et Ornn d\'une couche (task-95), 46 depuis que le `choose` d\'un JOUEUR compile et fait descendre Kharox d\'une couche (task-97), 51 depuis que la charge utile d\'un fait (task-98) fait descendre les trois Virtuoso et les deux Sivir, 43 depuis que « *look at the top N, you may reveal one and draw it* » compile (task-99), 42 depuis que « *channel 1 rune exhausted* » compile (task-107), 43 depuis que « *you may play me to an open battlefield* » compile (task-122), 39 depuis qu\'un `move` optionnel pose ses deux questions au même rang (task-125), 40 depuis que le filtre sur un objet LIÉ fait descendre `Veiled Temple` d\'une couche (task-127)');
+        // **40 → 39 le 2026-09-15 (task-129)** : `Guardian of the Passage` ENTRE — « *you may
+        // return a unit or gear from your trash to your hand* » est un `place_in_zone` (124), et
+        // c'était le seul occupant d'`optional:return:from:trash`. La ligne qui la remplace dans
+        // la table est un AUTRE `return` optionnel, qui bute désormais sur sa DESTINATION : la
+        // Champion Zone (108.3.e) n'est pas une des quatre du vocabulaire fermé, donc son refus
+        // change de nom sans changer de camp.
+        self::assertSame(39, $counted, 'la somme est CLOSE : 41 après la task-94, 45 depuis que la Condition composée (383.2.a) fait descendre Ivern et Ornn d\'une couche (task-95), 46 depuis que le `choose` d\'un JOUEUR compile et fait descendre Kharox d\'une couche (task-97), 51 depuis que la charge utile d\'un fait (task-98) fait descendre les trois Virtuoso et les deux Sivir, 43 depuis que « *look at the top N, you may reveal one and draw it* » compile (task-99), 42 depuis que « *channel 1 rune exhausted* » compile (task-107), 43 depuis que « *you may play me to an open battlefield* » compile (task-122), 39 depuis qu\'un `move` optionnel pose ses deux questions au même rang (task-125), 40 depuis que le filtre sur un objet LIÉ fait descendre `Veiled Temple` d\'une couche (task-127), 39 depuis qu\'un « *you may return … from your trash* » compile (task-129)');
     }
 
     /**

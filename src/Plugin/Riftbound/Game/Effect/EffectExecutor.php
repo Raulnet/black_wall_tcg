@@ -16,6 +16,7 @@ use App\Plugin\Riftbound\Game\Action\CreateToken;
 use App\Plugin\Riftbound\Game\Action\Discard;
 use App\Plugin\Riftbound\Game\Action\Empower;
 use App\Plugin\Riftbound\Game\Action\Kill;
+use App\Plugin\Riftbound\Game\Action\PlaceInZone;
 use App\Plugin\Riftbound\Game\Action\Ready;
 use App\Plugin\Riftbound\Game\Action\Recycle;
 use App\Plugin\Riftbound\Game\Action\ReturnToHand;
@@ -213,6 +214,10 @@ final readonly class EffectExecutor
         // donne à une CARTE une façon de le demander (« *Then recycle the rest* ») ; le geste, lui,
         // servait déjà trois autres sites depuis la task-87 ({@see Recycle} `#un-cri-par-acte`).
         private Recycle $recycle,
+        // 108 / 124 — le changement de zone par instruction, et le DIX-NEUVIÈME collaborateur
+        // ({@see PlaceInZone} `#aucune-game-action`). Il entre parce que douze textes du corpus
+        // demandent le même geste sous deux verbes, et qu'aucune Game Action numérotée ne le nomme.
+        private PlaceInZone $placeInZone,
     ) {
     }
 
@@ -903,6 +908,9 @@ final readonly class EffectExecutor
             // 416 — « *Then recycle the rest* » : ce qui reste des N cartes regardées
             // (`#recycler-le-reste`).
             ExecutableEffect::Recycle => $this->recycleTheRest($game, $seatIndex, $step, $chosen),
+
+            // 108 / 124 — la carte change de zone (`#changer-de-zone`).
+            ExecutableEffect::PlaceInZone => $this->placeInZone($game, $seatIndex, $step, $chosen, $sourceInstanceId),
         };
     }
 
@@ -995,6 +1003,60 @@ final readonly class EffectExecutor
             null,
             array_map(static fn (CardInstance $card): string => $card->instanceId, $revealed),
         ));
+    }
+
+    /**
+     * <a id="changer-de-zone"></a>
+     * **108 / 124 — envoyer la carte désignée dans la zone que l'instruction nomme** (task-129).
+     *
+     * Le geste et le propriétaire de la zone d'arrivée vivent dans {@see PlaceInZone} ; ce qui se
+     * décide ICI est **quelle carte**, et il y a deux réponses (`CardPlacement`
+     * `#deux-facons-de-nommer-la-carte`) :
+     *
+     * - celle qu'un `reveal` vient de présenter, restée sur le dessus du Main Deck (424.1.a.2) —
+     *   `Pakaa Protector` et `Ravenbloom Conservatory`, lues par `topOfMainDeck()` comme la
+     *   condition qui les précède ;
+     * - celle que la 355.9.a a fait DÉSIGNER, partout ailleurs.
+     *
+     * **Le siège lu est celui qui ACCOMPLIT** (411.1) et non le contrôleur de la résolution : c'est
+     * ce que `responsibleSeats()` a déjà résolu quand ce bras s'exécute, donc « le dessus de SON
+     * deck » suit le joueur que la carte nomme. Une carte absente laisse l'instruction ignorée
+     * (359.3.e.2), le `null` que `#ignorees` traite partout ailleurs, et le booléen rendu par le
+     * geste n'est pas lu pour la même raison que celui de {@see ReturnToHand}.
+     */
+    private function placeInZone(
+        Boardgame $game,
+        int $seatIndex,
+        EffectStep $step,
+        ?string $chosen,
+        ?string $sourceInstanceId,
+    ): void {
+        $placement = $step->placement;
+
+        if ($placement === null) {
+            // `EffectStep` `#coherence` le refuse à la construction : ce bras dit que le contrat a
+            // été contourné, jamais qu'une carte est mal écrite.
+            throw new \LogicException('Rule 124: a place_in_zone step carries a destination.');
+        }
+
+        if ($placement->fromTopOfMainDeck) {
+            $top = $this->topOfMainDeck($game, $seatIndex);
+            $card = $top === null ? null : $game->findCard($top);
+        } else {
+            // `#deux-cibles` — les deux façons de nommer l'objet, et jamais `$chosen` seul : un
+            // appelant interne pose l'instance sur le pas (`targetInstanceId`).
+            //
+            // **`actedUpon()` ne convient PAS ici**, et c'est ce qui distingue ce handler des dix
+            // autres : il borne sa réponse au Board (359.3.e.2), or la carte d'un changement de
+            // zone est le plus souvent AILLEURS — au Trash (108.2.d), en main (108.7) ou sur le
+            // dessus du Main Deck. La garde qui reste est la seule qui ait un sens pour elle :
+            // **exister encore**, ce que `findCard()` répond.
+            $card = $game->findCard((string) ($step->targetInstanceId ?? $chosen));
+        }
+
+        if ($card !== null) {
+            $this->placeInZone->perform($game, $card, $placement->destination);
+        }
     }
 
     /**

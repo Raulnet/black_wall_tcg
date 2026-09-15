@@ -13,6 +13,7 @@ use App\Plugin\Riftbound\Game\Effect\ConditionalInstruction;
 use App\Plugin\Riftbound\Game\Effect\CostGatedInstruction;
 use App\Plugin\Riftbound\Game\Effect\ExecutableEffect;
 use App\Plugin\Riftbound\Game\Effect\ModifierInstruction;
+use App\Plugin\Riftbound\Game\Effect\PlacementDestination;
 use App\Plugin\Riftbound\Game\Layers\AdditionalCostKeyword;
 use App\Plugin\Riftbound\Game\Layers\AssignmentKeyword;
 use App\Plugin\Riftbound\Game\Layers\DeclaredCharacteristics;
@@ -38,6 +39,7 @@ use App\Plugin\Riftbound\Game\Trigger\UnemittedEvent;
 use App\Plugin\Riftbound\Game\ZoneId;
 use App\Plugin\Riftbound\Service\DeckAnalyse\RiftboundCardAstReader;
 use App\Plugin\Riftbound\Service\GameSetup\EffectCompilationRefusal;
+use App\Plugin\Riftbound\Service\GameSetup\PlacementShape;
 use App\Plugin\Riftbound\Service\GameSetup\RiftboundEffectCompiler;
 use App\Plugin\Riftbound\Service\GameSetup\RiftboundTokenIdentity;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -5435,6 +5437,250 @@ final class RiftboundEffectCompilerTest extends TestCase
             EffectCompilationRefusal::UnsupportedEffect,
             'optional:play:from:unrecorded',
         );
+    }
+
+    /**
+     * <a id="une-carte-change-de-zone"></a>
+     * **124 / 355.9.a — « *return a spell from your trash to your hand* » est un `place_in_zone`.**
+     *
+     * L'aiguillage se lit sur la FORME et jamais sur le verbe ({@see PlacementShape}
+     * `#deux-verbes-un-geste`) : un `fromZone` hors Board fait de ce `return` une carte DÉSIGNÉE
+     * dans une zone (355.9.a) et non le *bounce* d'un objet du Board.
+     */
+    public function test_a_return_from_the_trash_is_a_placement_that_targets_in_that_zone(): void
+    {
+        $this->artifact('annie', [$this->spellEffect($this->placement('return', 'spell', 'trash', ['zoneId' => 'hand', 'owner' => ['role' => 'controller']]))]);
+
+        $compilation = $this->compiler()->compile('annie');
+
+        self::assertTrue($compilation->isExecutable, 'rule 124');
+        self::assertNotNull($compilation->effect);
+
+        $step = $compilation->effect->steps[0];
+        $placement = $step->placement ?? self::fail('rule 124: the step carries a destination');
+        self::assertSame(ExecutableEffect::PlaceInZone, $step->effect, 'rule 124');
+        self::assertSame(PlacementDestination::Hand, $placement->destination, 'rule 108.7');
+        self::assertFalse($placement->fromTopOfMainDeck);
+        // 355.9.a — la zone balayée est le Trash, ce que la task-88 avait déjà écrit pour un `play`.
+        $requirement = $step->requirement ?? self::fail('rule 355.9.a: the card is designated');
+        self::assertSame(TargetZone::Trash, $requirement->zone, 'rule 355.9.a');
+        self::assertSame(['spell'], $requirement->cardTypeIds);
+        self::assertSame('place_in_zone:hand', $step->label());
+    }
+
+    /**
+     * **355.9.a — « *put **a card** from your hand* » : la ZONE est la population.**
+     *
+     * `Altar of Memories` ne nomme aucune classification, et c'est ce que la carte imprime plutôt
+     * qu'un trou de grammaire ({@see TargetRequirement} `#une-main-est-une-population`). Les
+     * candidates restent MASQUÉES : la main est celle du choisisseur (108.7, 740.1.a).
+     */
+    public function test_a_placement_from_the_hand_is_bounded_by_its_zone_and_stays_private(): void
+    {
+        $node = $this->placement('place_in_zone', null, 'hand', ['zoneId' => 'trash', 'owner' => ['role' => 'controller']]);
+
+        $this->artifact('altar', [$this->spellEffect($node)]);
+
+        $compilation = $this->compiler()->compile('altar');
+
+        self::assertTrue($compilation->isExecutable, 'rule 355.9.a');
+        self::assertNotNull($compilation->effect);
+
+        $requirement = $compilation->effect->steps[0]->requirement
+            ?? self::fail('rule 355.9.a: the step designates a card');
+        self::assertSame(TargetZone::Hand, $requirement->zone);
+        self::assertSame([], $requirement->cardTypeIds, 'rule 355.9.a');
+        self::assertTrue($requirement->hidesItsCandidates(), 'rule 108.7');
+    }
+
+    /**
+     * **355.3 / 108.2 — « *on the top or bottom* » compile DEUX modes, et un seul à la fois.**
+     *
+     * Le rang 0 est le DESSUS ({@see PlacementShape} `#le-dessus-ou-le-dessous-est-un-mode`), et
+     * les labels portent la destination : deux options étiquetées `place_in_zone` seraient un choix
+     * dont rien ne dirait ce qu'il tranche.
+     */
+    public function test_the_top_or_bottom_of_the_main_deck_is_a_modal_choice(): void
+    {
+        $node = $this->placement('place_in_zone', null, 'hand', [
+            'zoneId' => 'main_deck',
+            'owner' => ['role' => 'controller'],
+            'position' => PlacementShape::BOTH_ENDS,
+        ]);
+
+        $this->artifact('memories', [$this->spellEffect($node)]);
+
+        $open = $this->compiler()->compile('memories');
+
+        self::assertTrue($open->isExecutable, 'rule 355.3');
+        self::assertNull($open->effect, 'rule 355.3: nothing resolves before the mode is chosen');
+        self::assertSame(
+            [['place_in_zone:deck_top'], ['place_in_zone:deck_bottom']],
+            $open->mode?->modes,
+            'rule 108.2',
+        );
+
+        foreach ([0 => PlacementDestination::DeckTop, 1 => PlacementDestination::DeckBottom] as $rank => $expected) {
+            $chosen = $this->compiler()->compile('memories', ['mode:0' => $rank]);
+
+            self::assertNull($chosen->mode, 'rule 355.15');
+            $branch = $chosen->effect ?? self::fail('rule 355.3: a chosen mode compiles');
+            self::assertSame($expected, $branch->steps[0]->placement?->destination);
+        }
+    }
+
+    /**
+     * **127.1 / 411.1 — « *Its **owner** places it* » lit le propriétaire d'un objet LIÉ.**
+     *
+     * Le MÊME lecteur que « *Its owner channels* » (task-107) : ce qui change est la liste des
+     * effets qui acceptent d'être accomplis par un autre, pas la façon de le dire.
+     */
+    public function test_a_placement_can_be_performed_by_the_owner_of_a_bound_target(): void
+    {
+        $choose = [
+            'kind' => 'choose',
+            'target' => [
+                'bindingId' => 'binding_1',
+                'determiner' => 'a',
+                'quantity' => null,
+                'filter' => ['cardTypeIds' => ['unit'], 'controller' => 'enemy'],
+                'zone' => null,
+                'reference' => null,
+            ],
+        ];
+
+        $place = array_merge($this->action('place_in_zone', null), [
+            'target' => [
+                'bindingId' => null,
+                'determiner' => 'self',
+                'quantity' => null,
+                'filter' => [],
+                'zone' => null,
+                'reference' => ['role' => 'target_binding', 'targetBindingId' => 'binding_1'],
+            ],
+            'source' => ['role' => 'owner_of_binding', 'targetBindingId' => 'binding_1'],
+            'toZone' => [
+                'zoneId' => 'main_deck',
+                'owner' => ['role' => 'owner_of_binding', 'targetBindingId' => 'binding_1'],
+                'position' => 'top',
+            ],
+        ]);
+
+        $this->artifact('verdict', [$this->spellEffect(['kind' => 'sequence', 'steps' => [$choose, $place]])]);
+
+        $compilation = $this->compiler()->compile('verdict');
+
+        self::assertTrue($compilation->isExecutable, 'rule 411.1');
+        $effect = $compilation->effect ?? self::fail('verdict should compile');
+        $step = $effect->steps[1];
+        self::assertSame(0, $step->ownerOfStep, 'rule 127.1');
+        self::assertSame(0, $step->boundToStep, 'rule 359.3.e.14');
+        self::assertSame(PlacementDestination::DeckTop, $step->placement?->destination);
+    }
+
+    /**
+     * **424.1.a.2 — « *Otherwise, put **it** in your trash* » redit la carte RÉVÉLÉE.**
+     *
+     * Le TROISIÈME geste du corpus sur cette clause après `draw` et `recycle` (task-127) : le pas
+     * ne porte ni cible ni nombre, et l'exécution relit le dessus du Main Deck.
+     */
+    public function test_a_placement_can_redescribe_the_revealed_card(): void
+    {
+        $place = array_merge($this->action('place_in_zone', null), [
+            'target' => [
+                'bindingId' => null,
+                'determiner' => 'self',
+                'quantity' => null,
+                'filter' => [],
+                'zone' => null,
+                'reference' => ['role' => 'target_binding', 'targetBindingId' => 'reveal_target_1'],
+            ],
+            'toZone' => ['zoneId' => 'trash', 'owner' => ['role' => 'controller']],
+        ]);
+
+        $this->artifact('pakaa', [$this->spellEffect([
+            'kind' => 'sequence',
+            'steps' => [$this->revealAction(1), $place],
+        ])]);
+
+        $compilation = $this->compiler()->compile('pakaa');
+
+        self::assertTrue($compilation->isExecutable, 'rule 424.1.a.2');
+        $effect = $compilation->effect ?? self::fail('pakaa should compile');
+        $step = $effect->steps[1];
+        self::assertTrue($step->placement?->fromTopOfMainDeck, 'rule 424.1.a.2');
+        self::assertNull($step->requirement);
+        self::assertNull($step->boundToStep);
+        // 413.1 — UNE carte, celle du dessus : le nombre est la règle et non la carte.
+        self::assertSame(1, $step->amount, 'rule 424.1.a.2');
+        self::assertSame('place_in_zone:trash', $step->label());
+    }
+
+    /**
+     * **Ce qui reste refusé porte son nom** — les cinq formes que la task-129 n'écrit pas.
+     */
+    public function test_a_placement_refuses_every_other_shape_by_name(): void
+    {
+        // 424.4.a — « *Put 1 into your hand* » ne désigne RIEN : rien ne dit que la carte vient du
+        // lot que le `predict` a fait regarder (`PlacementShape::read()`).
+        $pool = array_merge($this->action('place_in_zone', 1), [
+            'toZone' => ['zoneId' => 'hand', 'owner' => ['role' => 'controller']],
+        ]);
+        $this->artifact('stacked', [$this->spellEffect($pool)]);
+        $this->assertRefused('stacked', EffectCompilationRefusal::UnsupportedEffect, 'place_in_zone:pool_selection');
+
+        // 108 — une zone d'arrivée que le vocabulaire fermé ne porte pas.
+        $this->artifact('banished', [$this->spellEffect(
+            $this->placement('place_in_zone', 'unit', null, ['zoneId' => 'banishment', 'owner' => ['role' => 'controller']]),
+        )]);
+        $this->assertRefused('banished', EffectCompilationRefusal::UnsupportedEffect, 'place_in_zone:to:banishment');
+
+        // 108.2 — un Main Deck sans bout nommé ne dit pas où la carte va.
+        $this->artifact('nowhere', [$this->spellEffect(
+            $this->placement('place_in_zone', 'unit', null, ['zoneId' => 'main_deck', 'owner' => ['role' => 'controller']]),
+        )]);
+        $this->assertRefused('nowhere', EffectCompilationRefusal::UnsupportedEffect, 'place_in_zone:to:main_deck:position:none');
+
+        // 740.1.a — une zone d'origine dont le propriétaire n'est ni le contrôleur ni celui d'un
+        // objet lié : c'est la forme de `Shadows of the Past`, dont la grammaire perd la clause.
+        $this->artifact('shadows', [$this->spellEffect(array_merge(
+            $this->placement('return', 'unit', 'trash', ['zoneId' => 'hand', 'owner' => ['role' => 'controller']]),
+            ['fromZone' => ['zoneId' => 'trash', 'owner' => null]],
+        ))]);
+        $this->assertRefused('shadows', EffectCompilationRefusal::UnsupportedEffect, 'return:from:trash:owner:none');
+
+        // 355.3 — deux « top or bottom » sur un même effet : rien ne dirait si les deux cartes vont
+        // au même bout, et un mode tranche l'effet ENTIER.
+        $both = $this->placement('place_in_zone', 'unit', null, [
+            'zoneId' => 'main_deck',
+            'owner' => ['role' => 'controller'],
+            'position' => PlacementShape::BOTH_ENDS,
+        ]);
+        $this->artifact('twice', [$this->spellEffect(['kind' => 'sequence', 'steps' => [$both, $both]])]);
+        $this->assertRefused('twice', EffectCompilationRefusal::UnsupportedEffect, 'place_in_zone:position:several');
+    }
+
+    /**
+     * Un nœud de changement de zone, avec sa classification, son origine et sa destination.
+     *
+     * @param array<string, mixed> $toZone
+     *
+     * @return array<string, mixed>
+     */
+    private function placement(string $effectId, ?string $cardTypeId, ?string $fromZoneId, array $toZone): array
+    {
+        return array_merge($this->action($effectId, null), [
+            'target' => [
+                'bindingId' => null,
+                'determiner' => 'a',
+                'quantity' => null,
+                'filter' => ['cardTypeIds' => $cardTypeId === null ? [] : [$cardTypeId]],
+                'zone' => null,
+                'reference' => null,
+            ],
+            'fromZone' => $fromZoneId === null ? null : ['zoneId' => $fromZoneId, 'owner' => ['role' => 'controller']],
+            'toZone' => $toZone,
+        ]);
     }
 
     private function assertRefused(string $cardId, EffectCompilationRefusal $refusal, string $detail): void

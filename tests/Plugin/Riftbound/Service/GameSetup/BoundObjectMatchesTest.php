@@ -47,7 +47,12 @@ final class BoundObjectMatchesTest extends KernelTestCase
     /** `Veiled Temple` (sfd-221-221) — « *…If it's an Equipment, you may detach it* » (435). */
     private const NO_HANDLER = 'sfd-221-221';
 
-    /** `Pakaa Protector` (ven-033-166) — « *…Otherwise, put it in your trash* » : `place_in_zone`. */
+    /**
+     * `Pakaa Protector` (ven-033-166) — « *…Otherwise, put it in your trash* ».
+     *
+     * Elle nommait un `place_in_zone` sans handler ; la task-129 l'écrit, donc elle compile. Le nom
+     * de la constante garde la trace de ce qu'elle a mesuré ici.
+     */
     private const NO_ZONE_HANDLER = 'ven-033-166';
 
     /**
@@ -102,9 +107,11 @@ final class BoundObjectMatchesTest extends KernelTestCase
                 // ENTRÉES — le filtre est lu, et la carte exécute ses deux branches.
                 'sfd-041-221' => null,
                 'sfd-162-221' => null,
-                // DESCENDUES d'une couche, chacune nommant l'effet SANS HANDLER qu'elle contient.
-                'sfd-215-221' => 'place_in_zone',
-                'ven-033-166' => 'place_in_zone',
+                // 124 — DEUX de plus depuis la task-129 : l'effet qu'elles nommaient est écrit,
+                // donc « *put it in your trash* » et « *put it in your hand* » résolvent.
+                'sfd-215-221' => null,
+                'ven-033-166' => null,
+                // DESCENDUE d'une couche, nommant l'effet SANS HANDLER qu'elle contient.
                 'sfd-221-221' => 'optional:detach',
             ],
             [
@@ -173,7 +180,10 @@ final class BoundObjectMatchesTest extends KernelTestCase
     public function test_what_still_refuses_names_the_effect_and_not_the_condition(): void
     {
         self::assertSame('optional:detach', $this->compilationOf(self::NO_HANDLER, 0)->detail);
-        self::assertSame('place_in_zone', $this->compilationOf(self::NO_ZONE_HANDLER, 0)->detail);
+
+        // 124 — `Pakaa Protector` a cessé d'être un occupant de ce paragraphe : la task-129 écrit
+        // le `place_in_zone` qu'elle nommait, donc la carte compile ses deux branches.
+        self::assertNull($this->compilationOf(self::NO_ZONE_HANDLER, 0)->detail, 'rule 124');
     }
 
     /**

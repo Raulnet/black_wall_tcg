@@ -343,8 +343,48 @@ final readonly class EffectStep
          * la 422.1.a sur les X cartes.
          */
         public bool $discardsWholeHand = false,
+        /**
+         * <a id="ou-la-carte-va"></a>
+         * **108 / 124 — OÙ la carte part, quand l'instruction la change de zone** (task-129).
+         *
+         * `null` partout sauf sous {@see ExecutableEffect::PlaceInZone}, et **non nul** dès qu'il
+         * s'agit de lui : c'est le paramètre de ce handler comme `$token` est celui d'un
+         * `create_object` (`#token`) et `$resource` celui d'un `add_resource` (`#resource`). Il ne
+         * désigne **aucun objet** — les quatre façons de `#deux-cibles` restent exclusives et
+         * inchangées —, il dit ce qu'on fait de celui qu'elles ont nommé.
+         *
+         * Le constructeur vérifie les deux sens : un `place_in_zone` sans destination ne saurait
+         * pas où aller, et une destination posée sur un autre effet décrirait un déplacement que
+         * personne n'exécuterait.
+         */
+        public ?CardPlacement $placement = null,
     ) {
         $this->assertCoherent();
+    }
+
+    /**
+     * <a id="le-label-dun-pas"></a>
+     * **L'identifiant que ce pas IMPRIME** — celui de son instruction, plus ce que le pas lui-même
+     * ajoute au sens.
+     *
+     * Un seul cas l'écarte aujourd'hui de `$this->effect->label()` : une carte qui envoie « *on
+     * the top or bottom* » (108.2) compile **deux branches** que la 355.3 fait trancher, et deux
+     * options étiquetées `place_in_zone` seraient un choix dont rien ne dirait ce qu'il tranche
+     * ({@see \App\Plugin\Riftbound\Service\GameSetup\PlacementShape}
+     * `#le-dessus-ou-le-dessous-est-un-mode`). La destination fait partie de l'instruction, donc
+     * elle fait partie de son nom.
+     *
+     * **Ses deux lecteurs sont ceux qui PUBLIENT** : l'offre de modes (355.3) et la couverture des
+     * effets. Rien d'exécutable ne le lit — un `match` sur une chaîne serait une seconde façon de
+     * dire ce que `$effect` dit déjà.
+     */
+    public function label(): string
+    {
+        if ($this->placement === null) {
+            return $this->effect->label();
+        }
+
+        return $this->effect->label() . ':' . $this->placement->label();
     }
 
     /**
@@ -427,6 +467,10 @@ final readonly class EffectStep
             movesToDefendedBattlefield: $this->movesToDefendedBattlefield,
             destinationIsBattlefield: $this->destinationIsBattlefield,
             discardsWholeHand: $this->discardsWholeHand,
+            // 124 — la destination ne porte aucun RANG et ne dépend d'aucun montant : elle se
+            // recopie telle quelle, et un pas qui la perdrait ne saurait plus où envoyer sa carte
+            // (`#ou-la-carte-va`).
+            placement: $this->placement,
         );
     }
 
@@ -488,6 +532,10 @@ final readonly class EffectStep
             movesToDefendedBattlefield: $this->movesToDefendedBattlefield,
             destinationIsBattlefield: $this->destinationIsBattlefield,
             discardsWholeHand: $this->discardsWholeHand,
+            // 124 — la destination ne porte aucun RANG et ne dépend d'aucun montant : elle se
+            // recopie telle quelle, et un pas qui la perdrait ne saurait plus où envoyer sa carte
+            // (`#ou-la-carte-va`).
+            placement: $this->placement,
         );
     }
 
@@ -525,6 +573,10 @@ final readonly class EffectStep
             movesToDefendedBattlefield: $this->movesToDefendedBattlefield,
             destinationIsBattlefield: $this->destinationIsBattlefield,
             discardsWholeHand: $this->discardsWholeHand,
+            // 124 — la destination ne porte aucun RANG et ne dépend d'aucun montant : elle se
+            // recopie telle quelle, et un pas qui la perdrait ne saurait plus où envoyer sa carte
+            // (`#ou-la-carte-va`).
+            placement: $this->placement,
         );
     }
 
@@ -781,6 +833,16 @@ final readonly class EffectStep
             );
         }
 
+        // 124 — une destination est le paramètre de `place_in_zone` et d'aucune autre instruction,
+        // la discipline de `$token` et de `$resource` : la poser ailleurs décrirait un déplacement
+        // que personne n'exécuterait, et l'omettre ici laisserait le handler sans savoir où aller.
+        if (($this->placement !== null) !== ($this->effect === ExecutableEffect::PlaceInZone)) {
+            throw new \LogicException(sprintf(
+                'Rule 124: only "place_in_zone" carries a destination, and it always does (got "%s").',
+                $this->effect->label(),
+            ));
+        }
+
         // 430.2 — « *channel 1 rune exhausted* » est une stipulation de l'action Channel, et
         // d'aucune autre : la poser ailleurs décrirait un état d'entrée que personne ne lirait.
         if ($this->entersExhausted && $this->effect !== ExecutableEffect::Channel) {
@@ -867,7 +929,15 @@ final readonly class EffectStep
             ));
         }
 
-        if ($this->effect->needsTarget() && $named !== 1) {
+        // 424.1.a.2 — la SIXIÈME façon de nommer l'objet, et la seule qui n'en nomme aucun : la
+        // carte révélée n'a quitté aucune zone, donc « elle » se relit au dessus du Main Deck
+        // ({@see CardPlacement} `#deux-facons-de-nommer-la-carte`). Elle n'entre pas dans `$named`
+        // — ce n'est ni une cible, ni une liaison, ni une source —, et c'est pourquoi le compte
+        // attendu vaut zéro dans ce seul cas. `Draw` et `Recycle` y échappent autrement, en ne
+        // ciblant pas du tout (`ExecutableEffect::needsTarget()`).
+        $expected = $this->placement !== null && $this->placement->fromTopOfMainDeck ? 0 : 1;
+
+        if ($this->effect->needsTarget() && $named !== $expected) {
             throw new \LogicException(sprintf(
                 'Rule %s: effect "%s" acts on a target, so it needs exactly one of an instance, a '
                 . 'requirement or a link, and %d were given.',

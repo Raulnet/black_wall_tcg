@@ -166,6 +166,17 @@ final class ExecutableEffectTest extends TestCase
                 continue;
             }
 
+            // 124 — SIXIÈME exception nommée (task-129) : changer une carte de zone par
+            // instruction n'a aucune Game Action. Ce n'est ni un Recycle (416, qui va toujours au
+            // FOND du Main Deck), ni une défausse (422.1, « *from their hand* »), ni un Recall
+            // (455, qui va à la Base), ni un Banish (427) — douze textes du corpus le demandent et
+            // le règlement ne nomme que le FAIT, la stance de `return` ci-dessus.
+            if ($case === ExecutableEffect::PlaceInZone) {
+                self::assertSame('124', $case->rule(), 'place_in_zone cite le fait, faute de Game Action');
+
+                continue;
+            }
+
             self::assertMatchesRegularExpression('/^4\d\d$/', $case->rule(), $case->value);
         }
     }

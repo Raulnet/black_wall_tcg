@@ -18,6 +18,7 @@ use App\Plugin\Riftbound\Game\Action\Draw;
 use App\Plugin\Riftbound\Game\Action\Empower;
 use App\Plugin\Riftbound\Game\Action\Kill;
 use App\Plugin\Riftbound\Game\Action\LeaveChain;
+use App\Plugin\Riftbound\Game\Action\PlaceInZone;
 use App\Plugin\Riftbound\Game\Action\Ready;
 use App\Plugin\Riftbound\Game\Action\Recycle;
 use App\Plugin\Riftbound\Game\Action\ReturnToHand;
@@ -32,6 +33,7 @@ use App\Plugin\Riftbound\Game\Cleanup\Cleanup;
 use App\Plugin\Riftbound\Game\Combat\Showdown;
 use App\Plugin\Riftbound\Game\Delayed\NoDelayedAbilities;
 use App\Plugin\Riftbound\Game\Effect\AffectedObjects;
+use App\Plugin\Riftbound\Game\Effect\CardPlacement;
 use App\Plugin\Riftbound\Game\Effect\CompiledEffect;
 use App\Plugin\Riftbound\Game\Effect\Condition\BoardPopulation;
 use App\Plugin\Riftbound\Game\Effect\Condition\BoundObjectMatches;
@@ -46,6 +48,7 @@ use App\Plugin\Riftbound\Game\Effect\EffectExecutor;
 use App\Plugin\Riftbound\Game\Effect\EffectStep;
 use App\Plugin\Riftbound\Game\Effect\ExecutableEffect;
 use App\Plugin\Riftbound\Game\Effect\ModifierInstruction;
+use App\Plugin\Riftbound\Game\Effect\PlacementDestination;
 use App\Plugin\Riftbound\Game\Layers\ActiveEffect;
 use App\Plugin\Riftbound\Game\Layers\DeclaredCharacteristics;
 use App\Plugin\Riftbound\Game\Layers\EffectDuration;
@@ -2015,6 +2018,7 @@ final class EffectExecutorTest extends TestCase
             // 416 (task-99) — le recyclage, dix-huitième collaborateur : la 424.4.a donne à une
             // CARTE une façon de le demander (« *Then recycle the rest* »).
             new Recycle(new ZoneTransfer()),
+            new PlaceInZone(new ZoneTransfer()),
         );
     }
 
@@ -2677,6 +2681,137 @@ final class EffectExecutorTest extends TestCase
         $game->player($seat)->base->add($card);
 
         return $card;
+    }
+
+    /**
+     * <a id="une-carte-change-de-zone"></a>
+     * **108.2 — le DESSUS et le DESSOUS du Main Deck sont deux insertions** (task-129).
+     *
+     * La destination est l'unique paramètre de ce handler, et c'est elle qui décide du bout : le
+     * dessus est ce qu'une pioche prend (413.1), le dessous ce qu'un recyclage atteint (416.1).
+     */
+    public function test_a_placement_puts_the_card_on_the_named_end_of_the_main_deck(): void
+    {
+        foreach ([PlacementDestination::DeckTop, PlacementDestination::DeckBottom] as $end) {
+            $game = $this->board();
+            $this->stock($game, 0, ZoneId::MainDeck, 3);
+            $card = new CardInstance('p0:hand:x', 'ogn-175-298', 0, 0, ZoneId::Hand);
+            $game->player(0)->hand->add($card);
+
+            $this->executor()->execute($game, 0, new CompiledEffect([
+                new EffectStep(
+                    ExecutableEffect::PlaceInZone,
+                    targetInstanceId: 'p0:hand:x',
+                    placement: new CardPlacement($end),
+                ),
+            ]));
+
+            $deck = $game->player(0)->mainDeck->cards();
+            self::assertCount(4, $deck, 'rule 124');
+            self::assertSame([], $game->player(0)->hand->cards(), 'rule 108.7');
+            self::assertSame(ZoneId::MainDeck, $card->zone());
+
+            $position = $end === PlacementDestination::DeckTop ? 3 : 0;
+            self::assertSame('p0:hand:x', $deck[$position]->instanceId, 'rule 108.2: ' . $end->value);
+        }
+    }
+
+    /**
+     * **355.9.a / 108.2.d — une carte DÉSIGNÉE au Trash repart en main.**
+     *
+     * C'est le geste des quatre « *return a … from your trash to your hand* », et il ne crie rien :
+     * aucun événement de ce moteur ne nomme « une carte a changé de zone »
+     * ({@see \App\Plugin\Riftbound\Game\Action\PlaceInZone} `#rien-nest-crie`).
+     */
+    public function test_a_placement_brings_a_designated_card_back_from_the_trash(): void
+    {
+        $game = $this->board();
+        $card = new CardInstance('p0:trash:0', 'ogn-175-298', 0, 0, ZoneId::Trash);
+        $game->player(0)->trash->add($card);
+
+        $this->executor()->execute($game, 0, new CompiledEffect([
+            new EffectStep(
+                ExecutableEffect::PlaceInZone,
+                targetInstanceId: 'p0:trash:0',
+                placement: new CardPlacement(PlacementDestination::Hand),
+            ),
+        ]));
+
+        self::assertSame([], $game->player(0)->trash->cards());
+        self::assertSame(['p0:trash:0'], array_map(
+            static fn (CardInstance $c): string => $c->instanceId,
+            $game->player(0)->hand->cards(),
+        ), 'rule 108.7');
+        self::assertSame([], $game->drainEvents(), 'rule 124 : aucun cri ne nomme ce fait');
+    }
+
+    /**
+     * **127.1 — la zone d'arrivée est celle du PROPRIÉTAIRE, jamais du contrôleur.**
+     *
+     * `Keeper's Verdict` prend une unité **ennemie** sur le Board et la fait poser par son
+     * propriétaire sur SON Main Deck. Et la 186.1 s'applique au passage : un token qui atteint une
+     * Non-Board Zone cesse d'exister, ce que le point de passage porte
+     * ({@see \App\Plugin\Riftbound\Game\Action\ZoneTransfer}).
+     */
+    public function test_a_placement_sends_a_board_card_to_its_owners_deck(): void
+    {
+        $game = $this->board();
+        $enemy = $this->onBoard($game, 1);
+
+        $this->executor()->execute($game, 0, new CompiledEffect([
+            new EffectStep(
+                ExecutableEffect::PlaceInZone,
+                targetInstanceId: $enemy->instanceId,
+                placement: new CardPlacement(PlacementDestination::DeckTop),
+            ),
+        ]));
+
+        self::assertSame([], $game->player(1)->base->cards(), 'rule 124');
+        self::assertSame([], $game->player(0)->mainDeck->cards(), 'rule 127.1 : pas le deck du contrôleur');
+        self::assertSame([$enemy->instanceId], array_map(
+            static fn (CardInstance $c): string => $c->instanceId,
+            $game->player(1)->mainDeck->cards(),
+        ), 'rule 127.1');
+
+        // 186.1 — un token y arrive puis cesse d'exister, et c'est le point de passage qui le porte.
+        $token = new CardInstance('p1:token', 'ogn-175-298', 1, 1, ZoneId::Base, isToken: true);
+        $game->player(1)->base->add($token);
+
+        $this->executor()->execute($game, 0, new CompiledEffect([
+            new EffectStep(
+                ExecutableEffect::PlaceInZone,
+                targetInstanceId: 'p1:token',
+                placement: new CardPlacement(PlacementDestination::DeckTop),
+            ),
+        ]));
+
+        self::assertCount(1, $game->player(1)->mainDeck->cards(), 'rule 186.1 : le token n’y reste pas');
+    }
+
+    /**
+     * **424.1.a.2 — « *put **it** in your trash* » lit le dessus du Main Deck.**
+     *
+     * Le pas ne porte aucune cible : la carte révélée n'a quitté aucune zone, donc « elle » se
+     * relit là où le `reveal` l'a laissée ({@see CardPlacement} `#deux-facons-de-nommer-la-carte`).
+     */
+    public function test_a_placement_reads_the_revealed_card_from_the_top_of_the_deck(): void
+    {
+        $game = $this->board();
+        $this->stock($game, 0, ZoneId::MainDeck, 3);
+        $top = $game->player(0)->mainDeck->cards()[2];
+
+        $this->executor()->execute($game, 0, new CompiledEffect([
+            new EffectStep(
+                ExecutableEffect::PlaceInZone,
+                placement: new CardPlacement(PlacementDestination::Trash, fromTopOfMainDeck: true),
+            ),
+        ]));
+
+        self::assertCount(2, $game->player(0)->mainDeck->cards(), 'rule 424.1.a.2');
+        self::assertSame([$top->instanceId], array_map(
+            static fn (CardInstance $c): string => $c->instanceId,
+            $game->player(0)->trash->cards(),
+        ), 'rule 108.2.d');
     }
 
     /** Une unité sur la Base d'un siège, la seule chose que ce moteur sache cibler. */
