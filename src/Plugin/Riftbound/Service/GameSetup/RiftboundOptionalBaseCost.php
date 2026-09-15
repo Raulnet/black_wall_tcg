@@ -171,13 +171,12 @@ final readonly class RiftboundOptionalBaseCost
         // l'offre porterait « payer » sur un pool que le paiement refuserait.
         $for = Payable::other($board->showdown() !== null);
 
-        if ($player->spendableEnergy($for) < $cost->energy) {
-            return false;
-        }
-
-        $domain = $cost->powerDomain();
-
-        return $domain === null || ($player->spendablePower($for)[$domain] ?? 0) >= $cost->power;
+        // `CardCost` `#un-seul-lecteur` — la MÊME arithmétique que celle du paiement
+        // (`PlayCard::payOptionalBaseCost()`), et c'est elle seule qui compte l'universel (163.2.b)
+        // en renfort de la couleur demandée. Depuis la task-126 un coût optionnel peut porter un
+        // `[A]` (135.2.e.5), que la lecture du seul domaine ne voyait pas — l'offre aurait alors
+        // porté « payer » sur un pool que le paiement refuse.
+        return $cost->coveredBy($player->spendableEnergy($for), $player->spendablePower($for));
     }
 
     /**

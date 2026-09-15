@@ -2102,6 +2102,12 @@ final readonly class EffectExecutor
                 // 428.1.a.1 — l'Active Kill, le MÊME geste que `kill()` : deux appels de `Kill`
                 // divergeraient sur la carte qui les départage.
                 ExecutableEffect::Kill => $this->kill->byInstruction($game, $card),
+                // 454 / `ReturnToHand` — « *return a unit you control here to its owner's hand* »
+                // (`Emperor's Dais`, task-126). C'est le MÊME geste que le handler `return`, pour
+                // la raison qui fait partager `Kill` : deux appels divergeraient sur la carte qui
+                // les départage. **Ce n'est PAS la 455**, malgré le `kind` que la grammaire écrit —
+                // voir `RiftboundEffectCompiler` `#deux-familles-et-un-nom-qui-ment`.
+                ExecutableEffect::Return => $this->returnToHand->perform($game, $card),
                 // Aucun autre genre n'est compilé (`RiftboundEffectCompiler` `#designer-plutot-que-payer`),
                 // donc y arriver serait du code moteur qui a perdu le fil. Bruyant plutôt que poli.
                 default => throw new \LogicException(sprintf(

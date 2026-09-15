@@ -2233,6 +2233,17 @@ final readonly class RiftboundPlayCardAction
             'power' => $domain !== null && $duePower > 0 ? [$domain => $duePower] : [],
         ];
 
+        // 135.2.e.5 — le `[A]` d'un coût COMPOSITE (task-126, `Power Nexus`), compté sur ce que le
+        // pool porte ENCORE une fois la part qui nomme un domaine servie — exactement l'ordre que
+        // `PlayCard::payAnyPower()` `#apres-le-domaine` applique en dépensant. **ABSENTE quand rien
+        // ne s'applique**, jamais `0` : c'est la stance de la clef `power` juste au-dessus.
+        $dueAnyPower = $resources->anyPower
+            - max(0, array_sum($player->spendablePower($for)) - $resources->power);
+
+        if ($dueAnyPower > 0) {
+            $remaining['anyPower'] = $dueAnyPower;
+        }
+
         if ($paidWith !== []) {
             $remaining['paidWith'] = $paidWith;
         }

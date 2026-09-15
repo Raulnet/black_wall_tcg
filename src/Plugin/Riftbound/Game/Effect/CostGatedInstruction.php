@@ -78,13 +78,15 @@ final readonly class CostGatedInstruction implements CompiledInstruction
         public array $then,
         public ?ExecutableEffect $designates = null,
     ) {
-        // Les deux colonnes sont EXCLUSIVES, et c'est la 355.12 qui les sépare : un coût qui
-        // désigne a déjà été choisi à l'étape 2, donc il ne reste rien à payer au Rune Pool ; un
-        // coût de ressources ne désigne rien. Un pas qui porterait les deux ne dirait pas laquelle
-        // referme la question.
-        if (($cost === null) === ($designates === null)) {
+        // <a id="les-deux-colonnes-cohabitent"></a>
+        // **Les deux colonnes ne sont PLUS exclusives depuis la task-126**, et c'est la 356.7 qui
+        // les réunit : « *you may pay [1] and return a unit you control here to its owner's hand* »
+        // (`Emperor's Dais`) paie une Energy au Rune Pool ET désigne un objet choisi à l'étape 2
+        // (355.12). Ce qui reste interdit est **ni l'une ni l'autre** : une porte qui ne coûte rien
+        // ne pose pas de question, et les deux réponses de la 383.3.a.3 y seraient la même.
+        if ($cost === null && $designates === null) {
             throw new \LogicException(
-                'Rule 383.3.a.3: a cost gate is paid either with resources or by designating, never both nor neither.',
+                'Rule 383.3.a.3: a cost gate is paid with resources, by designating, or both — never neither.',
             );
         }
     }

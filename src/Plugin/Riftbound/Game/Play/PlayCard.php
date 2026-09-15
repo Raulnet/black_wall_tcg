@@ -1113,16 +1113,16 @@ final readonly class PlayCard
         }
 
         $player = $game->player($seatIndex);
-        $domain = $cost->resources->powerDomain();
 
         // 377.2.b — une poche fléchée n'admet ni un coût de base (383.3.b) ni un « you may » en
         // résolution (383.3.a.3) : ce n'est ni jouer ni activer. Une borne de MOMENT peut les
         // admettre, d'où le `Payable::other()` plutôt qu'un `null`.
         $for = Payable::other($game->showdown() !== null);
 
-        if ($player->spendableEnergy($for) < $cost->resources->energy
-            || ($domain !== null && ($player->spendablePower($for)[$domain] ?? 0) < $cost->resources->power)
-        ) {
+        // `CardCost` `#un-seul-lecteur` — la MÊME arithmétique que celle de l'offre
+        // (`RiftboundOptionalBaseCost::poolCovers()`), et depuis la task-126 elle compte le `[A]`
+        // d'un coût composite (135.2.e.5) que la lecture du seul domaine laissait passer.
+        if (!$cost->resources->coveredBy($player->spendableEnergy($for), $player->spendablePower($for))) {
             // L'offre ne porte `rescost:accept:` que si le coût est payable, donc y arriver quand même
             // est un contournement de la liste — le refus est posé par la RÈGLE, comme partout.
             throw new TurnRuleViolationException(
@@ -1397,16 +1397,16 @@ final readonly class PlayCard
         $item = $this->assertOptionalCostIsOpen($game, $seatIndex);
 
         $player = $game->player($seatIndex);
-        $domain = $cost->resources->powerDomain();
 
         // 377.2.b — une poche fléchée n'admet ni un coût de base (383.3.b) ni un « you may » en
         // résolution (383.3.a.3) : ce n'est ni jouer ni activer. Une borne de MOMENT peut les
         // admettre, d'où le `Payable::other()` plutôt qu'un `null`.
         $for = Payable::other($game->showdown() !== null);
 
-        if ($player->spendableEnergy($for) < $cost->resources->energy
-            || ($domain !== null && ($player->spendablePower($for)[$domain] ?? 0) < $cost->resources->power)
-        ) {
+        // `CardCost` `#un-seul-lecteur` — la MÊME arithmétique que celle de l'offre
+        // (`RiftboundOptionalBaseCost::poolCovers()`). Depuis la task-126 un coût optionnel peut
+        // porter un `[A]` (135.2.e.5), que la lecture à la main du domaine seul ne voyait pas.
+        if (!$cost->resources->coveredBy($player->spendableEnergy($for), $player->spendablePower($for))) {
             // L'offre ne propose « payer » que si le coût est payable ({@see PendingOptionalCost}
             // `#trois-colonnes-un-booleen`), donc y arriver quand même est un contournement de la
             // liste — le refus est posé par la RÈGLE, comme partout où une liste peut être évitée.

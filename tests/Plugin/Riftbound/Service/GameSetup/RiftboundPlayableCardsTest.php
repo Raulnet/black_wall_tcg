@@ -710,6 +710,16 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
      * seul le ciblage le déplace. `Ferrous Forerunner`, `Hextech Disc` et les quatre
      * `Shadow Clone` entrent à la COUVERTURE et pas ici : leur Power n'est pas Mind
      * (164.2.b, `#liste-jouable-plateau`).
+     *
+     * <a id="un-cout-composite"></a>
+     * **ET UNE LIGNE À LA TASK-126 — le coût COMPOSÉ d'un « you may »** (356.7) : `Spirit Wheel`
+     * (sfd-144-221, « *you may pay [1] and exhaust this to draw 1* »). Elle entre dans **les
+     * deux** listes — elle ne cible pas —, donc **l'écart ne bouge pas**, la treizième fois que
+     * seul le ciblage le déplace. Les **quatre** autres entrantes de la tranche n'y sont pas, et
+     * chacune pour un motif déjà nommé : `Power Nexus` (sfd-214-221) et `Emperor's Dais`
+     * (sfd-207-221) sont des **Battlefields**, qu'aucune main ne tient ; `Mistfall` (ogn-152-298)
+     * reste refusée ; `Immortal Phoenix` (ogn-037-298) imprime un Power **Fury**, que douze runes
+     * Mind ne paient pas (164.2.b, `#liste-jouable-plateau`).
      */
     private const PLAYABLE = [
         // **432 / 355.10.d (task-119)** — QUATRE entrantes, deux chantiers : `Vi, Hotheaded`
@@ -809,7 +819,7 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         // refus `move:filter:namedConditions:is_attacker`, que le test de cascade nomme
         // désormais sur `First Mate`.
         'sfd-128-221',
-        'sfd-130-221', 'sfd-133-221', 'sfd-134-221', 'sfd-150-221', 'sfd-152-221',
+        'sfd-130-221', 'sfd-133-221', 'sfd-134-221', 'sfd-144-221', 'sfd-150-221', 'sfd-152-221',
         'sfd-153-221', 'sfd-155-221', 'sfd-156-221', 'sfd-157-221', 'sfd-159-221', 'sfd-161-221', 'sfd-225-221',
         'sfd-225-star-221', 'sfd-227-221', 'sfd-227-star-221', 'sfd-229-221', 'unl-001-219', 'unl-002-219',
         'unl-003-219', 'unl-006-219', 'unl-011-219',
@@ -1096,7 +1106,7 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         // désormais sur `First Mate`.
         'sfd-128-221',
         'sfd-130-221', 'sfd-133-221',
-        'sfd-134-221', 'sfd-150-221', 'sfd-152-221', 'sfd-153-221', 'sfd-155-221', 'sfd-156-221', 'sfd-157-221', 'sfd-159-221', 'sfd-161-221',
+        'sfd-134-221', 'sfd-144-221', 'sfd-150-221', 'sfd-152-221', 'sfd-153-221', 'sfd-155-221', 'sfd-156-221', 'sfd-157-221', 'sfd-159-221', 'sfd-161-221',
         'sfd-225-221', 'sfd-225-star-221', 'sfd-227-221', 'sfd-227-star-221', 'sfd-229-221', 'unl-001-219',
         'unl-002-219', 'unl-003-219', 'unl-006-219', 'unl-009-219', 'unl-011-219',
         // 465.2.c.4 (task-98) — `Yeti Brawler` : « *When I conquer, if you assigned 3 or more excess

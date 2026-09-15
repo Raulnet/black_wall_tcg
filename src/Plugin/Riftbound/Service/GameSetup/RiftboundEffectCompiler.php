@@ -2556,10 +2556,16 @@ final readonly class RiftboundEffectCompiler
             // (task-117, ⚖️ n°1). Le nœud entier redescend donc dans l'aplatissement, où il devient
             // un {@see CostGatedInstruction} dont la cible vit au rang du pas ; ce qui reste à
             // décider est le oui/non de la 383.3.a.3 ({@see self::costGatedStep()} `#designe`).
-            if ($this->designatesItsCost($cost)) {
+            // **Une COMPOSANTE qui désigne fait redescendre le nœud entier** (task-126) : la
+            // question posée reste le seul oui/non de la 383.3.a.3, et ce que le composite ajoute
+            // est une part de ressources payée à côté de la désignation
+            // ({@see self::optionalCostBeside()}).
+            $designation = $this->designatingComponent($cost, 'cost_gated:optional');
+
+            if ($designation !== null) {
                 // 355.15 — une cible par rang : « *kill 3 other friendly units* » en demanderait
                 // trois pour un seul pas, et c'est un chantier à part (⚖️ n°2, option A).
-                $this->assertOneDesignation($cost, 'cost_gated:optional');
+                $this->assertOneDesignation($designation, 'cost_gated:optional');
 
                 return [null, null, $node];
             }
@@ -2637,10 +2643,12 @@ final readonly class RiftboundEffectCompiler
      * `banish`, un `disempower`, un `burn` et un `discard`.
      *
      * <a id="composite-optionnel"></a>
-     * **Un coût composite est refusé même quand ses parts sont TOUTES des ressources.** `Power
-     * Nexus` (sfd-214-221) écrit quatre `power` sans domaine dans une liste : les additionner
-     * demanderait de décider *dans quelle couleur*, ce que `CardCost` refuse déjà de deviner pour
-     * un bi-domaine (`#domaine`) et ce que la 163.2.b réserve au Power universel, sans producteur.
+     * **Un coût COMPOSITE est lu depuis la task-126**, et les trois motifs qui l'interdisaient sont
+     * tombés un par un plutôt que d'un coup : la 112 a donné un pool au Power universel (163.2.b),
+     * la 102 a donné à {@see ActivationCosts} ses composantes non standard (357.2), et la 117 a lu
+     * un coût qui DÉSIGNE comme une cible du rang (355.12). Ce qui restait n'était donc pas une
+     * arithmétique mais l'autorisation d'en faire la somme
+     * ({@see self::compositeOptionalCost()} `#un-composite-est-une-somme`).
      *
      * @throws EffectNotCompilable
      */
@@ -2663,6 +2671,125 @@ final readonly class RiftboundEffectCompiler
      * @throws EffectNotCompilable
      */
     private function optionalCostOf(mixed $cost, string $prefix): ActivationCosts
+    {
+        // 356.7 / 357.2 — la grammaire écrit un coût COMPOSÉ en LISTE (« *pay [1] and exhaust
+        // this* »), et chacune de ses parts est un nœud de coût ordinaire. La somme est faite ici
+        // plutôt que chez l'appelant parce que c'est le seul lecteur des trois colonnes.
+        if (is_array($cost) && array_is_list($cost)) {
+            return $this->compositeOptionalCost($cost, $prefix);
+        }
+
+        return $this->optionalCostComponent($cost, $prefix);
+    }
+
+    /**
+     * <a id="un-composite-est-une-somme"></a>
+     * **356.7 / 357.2 — un coût COMPOSÉ est la SOMME de ses parts, et rien d'autre** (task-126).
+     *
+     * ```
+     * 356.7. Costs may be Energy costs, Power costs, or non-standard costs.
+     * 357.2. In addition, pay any non-standard Cost summed in step 3 in any order.
+     * ```
+     *
+     * **L'ORDRE n'est pas une question**, et c'est la 357.2 qui le dit (« *in any order* ») : ce
+     * que {@see ActivationCosts} `#in-any-order` tient déjà pour une capacité activée vaut ici mot
+     * pour mot — les parts sont indépendantes, donc l'addition commute et la liste n'a pas de rang.
+     *
+     * **Trois collisions sont refusées PAR LEUR NOM**, et aucune n'a d'occupant au corpus : deux
+     * domaines de Power différents (`CardCost` `#domaine` ne sait pas dire lequel se paie
+     * d'abord), la même composante non standard deux fois (on n'épuise pas une source deux fois,
+     * 414.4), et deux montants d'XP (730.2). Les additionner en silence répondrait à une question
+     * que personne n'a posée.
+     *
+     * @param list<mixed> $components
+     *
+     * @throws EffectNotCompilable
+     */
+    private function compositeOptionalCost(array $components, string $prefix): ActivationCosts
+    {
+        if ($components === []) {
+            // Une liste vide est un coût de zéro, donc une question dont les deux réponses sont la
+            // même. Aucun nœud du corpus n'est ainsi ; le refus est écrit quand même.
+            throw new EffectNotCompilable(
+                EffectCompilationRefusal::UnsupportedNode,
+                $prefix . ':composite:empty',
+            );
+        }
+
+        $total = new ActivationCosts(new CardCost(0, 0));
+
+        foreach ($components as $component) {
+            $total = $this->mergeOptionalCosts(
+                $total,
+                $this->optionalCostComponent($component, $prefix),
+                $prefix,
+            );
+        }
+
+        return $total;
+    }
+
+    /**
+     * Les deux moitiés d'une somme de coûts, ou le refus qui nomme leur collision.
+     *
+     * @throws EffectNotCompilable
+     */
+    private function mergeOptionalCosts(
+        ActivationCosts $left,
+        ActivationCosts $right,
+        string $prefix,
+    ): ActivationCosts {
+        $domains = array_values(array_unique([...$left->resources->domains, ...$right->resources->domains]));
+
+        // 163.2.a / `CardCost` `#domaine` — un coût qui nomme deux domaines ne dit pas comment il
+        // se répartit, et `powerDomain()` lève plutôt que de deviner. Refusé ici, où le nom du
+        // refus peut encore dire ce qui manque.
+        if (count($domains) > 1) {
+            throw new EffectNotCompilable(
+                EffectCompilationRefusal::UnsupportedNode,
+                $prefix . ':composite:two_domains',
+            );
+        }
+
+        foreach ($right->nonStandard as $each) {
+            if (in_array($each, $left->nonStandard, true)) {
+                // 414.4 — « on n'épuise pas une source deux fois », et la même phrase vaut pour un
+                // compteur dépensé ou un `kill`. La liste de {@see ActivationCosts} n'a pas de
+                // multiplicité, donc la seconde serait perdue en silence.
+                throw new EffectNotCompilable(
+                    EffectCompilationRefusal::UnsupportedNode,
+                    $prefix . ':composite:twice:' . $each->value,
+                );
+            }
+        }
+
+        if ($left->xp > 0 && $right->xp > 0) {
+            // 730.2 — deux montants d'XP dans un même coût : les sommer déciderait de ce que la
+            // carte a écrit en deux fois, ce qu'aucun texte du corpus ne demande.
+            throw new EffectNotCompilable(
+                EffectCompilationRefusal::UnsupportedNode,
+                $prefix . ':composite:twice:xp',
+            );
+        }
+
+        return new ActivationCosts(
+            new CardCost(
+                $left->resources->energy + $right->resources->energy,
+                $left->resources->power + $right->resources->power,
+                $domains,
+                $left->resources->anyPower + $right->resources->anyPower,
+            ),
+            [...$left->nonStandard, ...$right->nonStandard],
+            $left->xp + $right->xp,
+        );
+    }
+
+    /**
+     * **UNE part d'un coût optionnel** — les trois colonnes de la 356.7 lues sur un seul nœud.
+     *
+     * @throws EffectNotCompilable
+     */
+    private function optionalCostComponent(mixed $cost, string $prefix): ActivationCosts
     {
         if (!is_array($cost) || !is_string($cost['kind'] ?? null)) {
             throw new EffectNotCompilable(
@@ -2725,18 +2852,28 @@ final readonly class RiftboundEffectCompiler
             );
         }
 
+        // <a id="le-a-dun-cout-optionnel"></a>
         // 135.2.e.5 — un `power` sans domaine dans un COÛT est le symbole `[A]`, « *can be paid by
-        // Power of any Domain* », et `CardCost::$anyPower` le porte depuis la task-102. Ce lecteur-ci
-        // ne le lit **pas** : il rend un `ActivationCosts` pour la 383.3.a (le coût de base d'une
-        // déclenchée) et la 383.3.a.3, deux moments dont l'attente publie un reste-à-payer qui ne
-        // porte pas cette colonne, là où {@see self::activationCost()} l'additionne.
+        // Power of any Domain* », et `CardCost::$anyPower` le porte depuis la task-102. **Ce
+        // lecteur-ci le lit depuis la task-126** : ce qui le lui interdisait n'était pas la règle
+        // mais le fait qu'aucun des deux moments ne savait publier ni dépenser cette colonne — le
+        // reste-à-payer la sert désormais (`RiftboundPlayCardAction::remainingOptionalCost()`) et
+        // le paiement passe par le MÊME `PlayCard::pay()` que tout le reste, donc par
+        // `payAnyPower()` `#apres-le-domaine`.
         //
         // **Ce n'est PAS le Power Universel de la 163.2.b**, qui est une propriété de la ressource
-        // AJOUTÉE (`#luniversel-a-un-pool`) : les deux `[A]` ne se rencontrent qu'au paiement.
+        // AJOUTÉE (`#luniversel-a-un-pool`) : les deux `[A]` ne se rencontrent qu'au paiement, où
+        // `CardCost::coveredBy()` compte l'universel en RENFORT de la couleur demandée.
+        if ($domain === null) {
+            return new ActivationCosts(new CardCost(0, 0, [], $amount));
+        }
+
+        // Un domaine écrit mais VIDE est une couleur que la grammaire a perdue : la lire comme un
+        // `[A]` rendrait le coût plus facile que la carte. Refusé par son nom, zéro occupant.
         if (!is_string($domain) || $domain === '') {
             throw new EffectNotCompilable(
                 EffectCompilationRefusal::UnsupportedNode,
-                $prefix . ':power_without_domain',
+                $prefix . ':power_domain_empty',
             );
         }
 
@@ -2825,18 +2962,111 @@ final readonly class RiftboundEffectCompiler
      * paie avec elle-même » (357.2), l'autre « la carte nomme un autre objet », et les deux lisent
      * le **même** champ — deux lectures divergeraient sur la carte qui les départage.
      *
-     * **UNE famille seulement**, et c'est mesuré plutôt que choisi : `kill` (428) est le seul genre
-     * que le corpus écrive sous un « you may » de tête en désignant ailleurs, et c'est le seul dont
-     * {@see EffectExecutor} sache faire le geste sur une cible du Board. Toute autre famille garde
-     * son refus **par son nom** ({@see self::optionalNonStandardCost()} `#le-cout-qui-designe`).
+     * <a id="deux-familles-et-un-nom-qui-ment"></a>
+     * **DEUX familles, et c'est mesuré plutôt que choisi.** `kill` (428) est celle que la task-117
+     * a lue ; `recall` est celle que la task-126 y ajoute, et son nom **ment sur sa règle** — la
+     * 455 fait d'un Recall un retour à la **Base**, là où le seul nœud que la grammaire écrit sous
+     * ce `kind` est gardé par « *to its owner's hand* » ({@see \App\Plugin\Riftbound\Ast\Grammar\CostClauseParser},
+     * et le `$comment` de `RecallCostNode` au schéma, qui le définit comme « *return a friendly
+     * gear to its owner's hand* »). Ce que le moteur exécute est donc {@see ExecutableEffect::Return}
+     * (`ReturnToHand`) et jamais {@see \App\Plugin\Riftbound\Game\Action\Recall} : c'est le CONTRAT
+     * DU SCHÉMA qui décide, pas le mot. **Le renommer est un travail de GRAMMAIRE**, nommé ici
+     * plutôt que corrigé en passant — tant qu'il n'est pas fait, un vrai Recall de coût (455)
+     * arriverait sous le même `kind` et serait renvoyé en main.
+     *
+     * Toute autre famille garde son refus **par son nom**
+     * ({@see self::optionalNonStandardCost()} `#le-cout-qui-designe`).
+     */
+    private function designatedFamily(mixed $cost): ?ExecutableEffect
+    {
+        if (!is_array($cost) || $this->paysWithItself($cost)) {
+            return null;
+        }
+
+        return match ($cost['kind'] ?? null) {
+            ExecutableEffect::Kill->value => ExecutableEffect::Kill,
+            'recall' => ExecutableEffect::Return,
+            default => null,
+        };
+    }
+
+    /**
+     * <a id="une-seule-designation"></a>
+     * **La part d'un coût — simple ou COMPOSÉ — qui DÉSIGNE**, ou `null` quand aucune ne le fait.
+     *
+     * Une composante qui désigne ne se paie pas : elle est choisie à l'étape 2 avec les autres
+     * cibles de l'item (355.12), et ce qui reste du coût se paie normalement à côté d'elle
+     * ({@see self::optionalCostBeside()}).
+     *
+     * **DEUX désignations sont refusées par leur nom** : la table des cibles porte une cible par
+     * RANG (355.15), et une porte de coût est un rang — c'est la même borne qu'`assertOneDesignation()`
+     * pose à l'intérieur d'un seul nœud. Zéro occupant au corpus.
+     *
+     * @return array<string, mixed>|null
      *
      * @throws EffectNotCompilable
      */
-    private function designatesItsCost(mixed $cost): bool
+    private function designatingComponent(mixed $cost, string $prefix): ?array
     {
-        return is_array($cost)
-            && ($cost['kind'] ?? null) === ExecutableEffect::Kill->value
-            && !$this->paysWithItself($cost);
+        $found = null;
+
+        foreach ($this->costComponents($cost) as $component) {
+            if ($this->designatedFamily($component) === null) {
+                continue;
+            }
+
+            if ($found !== null) {
+                throw new EffectNotCompilable(
+                    EffectCompilationRefusal::UnsupportedNode,
+                    $prefix . ':composite:two_designations',
+                );
+            }
+
+            /** @var array<string, mixed> $component */
+            $found = $component;
+        }
+
+        return $found;
+    }
+
+    /**
+     * **Ce qu'un coût porte À CÔTÉ de sa désignation**, ou `null` quand elle est tout le coût.
+     *
+     * `Emperor's Dais` (sfd-207-221) écrit « *pay [1] and return a unit you control here to its
+     * owner's hand* » : l'Energy se paie au Rune Pool (444.1), le retour se choisit à l'étape 2
+     * (355.12), et les deux vivent sur le MÊME pas — c'est ce qui a fait tomber l'exclusivité que
+     * {@see CostGatedInstruction} posait entre ses deux colonnes.
+     *
+     * @param array<string, mixed> $designation
+     *
+     * @throws EffectNotCompilable
+     */
+    private function optionalCostBeside(mixed $cost, array $designation, string $prefix): ?ActivationCosts
+    {
+        $rest = [];
+
+        foreach ($this->costComponents($cost) as $component) {
+            if ($component !== $designation) {
+                $rest[] = $component;
+            }
+        }
+
+        return $rest === [] ? null : $this->optionalCostOf($rest, $prefix);
+    }
+
+    /**
+     * Les parts d'un coût, qu'il en porte une ou plusieurs — **une seule lecture de la forme**.
+     *
+     * La grammaire écrit un coût simple en OBJET et un coût composé en LISTE ; tout ce qui lit un
+     * coût optionnel a besoin des deux, donc la normalisation est écrite une fois. Un nœud
+     * malformé n'est pas écarté ici : il redescend tel quel et se fait refuser **par son nom** là
+     * où il est lu ({@see self::optionalCostComponent()}).
+     *
+     * @return list<mixed>
+     */
+    private function costComponents(mixed $cost): array
+    {
+        return is_array($cost) && array_is_list($cost) ? $cost : [$cost];
     }
 
     /**
@@ -6554,15 +6784,26 @@ final readonly class RiftboundEffectCompiler
         // Pool ({@see CostGatedInstruction} `#le-cout-qui-designe`). L'objet a été choisi à l'étape
         // 2 avec les autres cibles de l'item (355.5, 355.8) ; ce que la résolution demande est le
         // seul oui/non de la 383.3.a.3, et accepter tue (428) avant d'exécuter le `then`.
-        if ($this->designatesItsCost($cost)) {
-            $this->assertOneDesignation($cost, 'cost_gated:resolution');
+        $designation = $this->designatingComponent($cost, 'cost_gated:resolution');
+
+        if ($designation !== null) {
+            $designated = $this->designatedFamily($designation)
+                ?? throw new \LogicException('A designating cost component has a family.');
+            $this->assertOneDesignation($designation, 'cost_gated:resolution');
 
             return new EffectStep(
-                new CostGatedInstruction(null, $then, ExecutableEffect::Kill),
+                // **Une part de RESSOURCES peut voyager à côté** depuis la task-126 : la 356.7 ne
+                // dit nulle part qu'un coût qui désigne soit seul, et `Emperor's Dais` en est
+                // l'occupant (`#une-seule-designation`). `null` reste la réponse ordinaire.
+                new CostGatedInstruction(
+                    $this->optionalCostBeside($cost, $designation, 'cost_gated:resolution'),
+                    $then,
+                    $designated,
+                ),
                 requirement: $this->requirement(
-                    $cost,
+                    $designation,
                     'target',
-                    'cost_gated:resolution:' . ExecutableEffect::Kill->value,
+                    'cost_gated:resolution:' . $designated->value,
                     bindings: $bindings,
                 ),
             );

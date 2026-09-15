@@ -52,6 +52,7 @@ use App\Plugin\Riftbound\Game\Layers\PermissionGrants;
 use App\Plugin\Riftbound\Game\Layers\PermissionRestrictions;
 use App\Plugin\Riftbound\Game\Phase;
 use App\Plugin\Riftbound\Game\Play\ActivationCost;
+use App\Plugin\Riftbound\Game\Play\ActivationCosts;
 use App\Plugin\Riftbound\Game\Play\ActivationPermission;
 use App\Plugin\Riftbound\Game\Play\ActivationRestriction;
 use App\Plugin\Riftbound\Game\Play\AdditionalCost;
@@ -1046,6 +1047,168 @@ final class PlayCardTest extends TestCase
         );
         self::assertSame(1, $game->player(0)->hand->count(), 'rule 383.3.a.3 : le `then` a suivi');
         self::assertTrue($game->suspendedResolution()?->isAnswered());
+    }
+
+    /**
+     * <a id="le-composite-paie-ses-deux-colonnes"></a>
+     * **356.7 / 357.2 — accepter un coût COMPOSÉ paie ses DEUX colonnes** (task-126, `Mistfall`
+     * ogn-152-298 : « *you may pay [Body] and exhaust this to ready it* »).
+     *
+     * ```
+     * 356.7. Costs may be Energy costs, Power costs, or non-standard costs.
+     * 357.1. In total, pay the combined Energy cost (if any) and Power cost (if any).
+     * 357.2. In addition, pay any non-standard Cost summed in step 3 in any order.
+     * ```
+     *
+     * Le Power sort du Rune Pool (444.1), la SOURCE s'épuise (414.4), et le `then` s'exécute — dans
+     * cet ordre, parce que « *If you do* » n'est vrai qu'une fois le coût payé.
+     */
+    public function test_accepting_a_composite_cost_pays_the_pool_and_exhausts_the_source(): void
+    {
+        $game = $this->board(runes: 0, hand: 0);
+        $this->stockDeck($game, 3);
+        $game->player(0)->addPower('body');
+        $source = new CardInstance('p0:src:0', 'a-source', 0, 0, ZoneId::Base);
+        $game->player(0)->base->add($source);
+        $game->pushChainItem(new ChainItem('p0:src:0', 0, ChainItemKind::Ability, sourceAbilityIndex: 0));
+
+        $cost = new ActivationCosts(new CardCost(0, 1, ['body']), [ActivationCost::Exhaust]);
+        $effect = new CompiledEffect([
+            new EffectStep(new CostGatedInstruction($cost, [new EffectStep(ExecutableEffect::Draw, 1)])),
+        ]);
+
+        $play = $this->playCard();
+
+        self::assertNull($play->resolveTopItem($game, $effect, []), 'la résolution s’arrête');
+        self::assertSame(SuspensionStage::ResolutionCost, $game->suspendedResolution()?->stage);
+
+        $play->acceptResolutionCost($game, 0, $effect, [], $cost);
+
+        self::assertSame([], array_filter($game->player(0)->powerPool()), 'rule 444.1 : le Power est parti');
+        self::assertTrue($source->isExhausted(), 'rule 414.4 : la source a payé avec elle-même');
+        self::assertSame(1, $game->player(0)->hand->count(), 'rule 383.3.a.3 : le `then` a suivi');
+    }
+
+    /**
+     * **414.4 — une source DÉJÀ épuisée ne peut pas payer une seconde fois**, donc le geste est
+     * refusé par la RÈGLE même si l'offre le portait (`assertNonStandardCostsPayable()`).
+     */
+    public function test_a_composite_cost_is_refused_when_the_source_is_already_exhausted(): void
+    {
+        $game = $this->board(runes: 0, hand: 0);
+        $this->stockDeck($game, 3);
+        $game->player(0)->addPower('body');
+        $source = new CardInstance('p0:src:0', 'a-source', 0, 0, ZoneId::Base);
+        $source->setExhausted(true);
+        $game->player(0)->base->add($source);
+        $game->pushChainItem(new ChainItem('p0:src:0', 0, ChainItemKind::Ability, sourceAbilityIndex: 0));
+
+        $cost = new ActivationCosts(new CardCost(0, 1, ['body']), [ActivationCost::Exhaust]);
+        $effect = new CompiledEffect([
+            new EffectStep(new CostGatedInstruction($cost, [new EffectStep(ExecutableEffect::Draw, 1)])),
+        ]);
+
+        $play = $this->playCard();
+        $play->resolveTopItem($game, $effect, []);
+
+        $this->expectException(TurnRuleViolationException::class);
+        $play->acceptResolutionCost($game, 0, $effect, [], $cost);
+    }
+
+    /**
+     * **135.2.e.5 / 163.2.b — QUATRE `[A]` se paient de N'IMPORTE QUELLE couleur** (task-126,
+     * `Power Nexus` sfd-214-221).
+     *
+     * `CardCost::coveredBy()` est le lecteur unique de cette arithmétique : la part qui nomme un
+     * domaine se sert d'abord, et le `anyPower` prend ce qui reste **sans regarder laquelle**.
+     * Trois Power ne couvrent pas quatre `[A]`, et le refus vient de la règle.
+     */
+    public function test_four_any_power_are_paid_from_any_colour_and_refused_when_short(): void
+    {
+        $cost = new ActivationCosts(new CardCost(0, 0, [], 4));
+        $effect = new CompiledEffect([
+            new EffectStep(new CostGatedInstruction($cost, [new EffectStep(ExecutableEffect::Draw, 1)])),
+        ]);
+
+        $short = $this->nexusBoard(3);
+        $play = $this->playCard();
+        $play->resolveTopItem($short, $effect, []);
+
+        try {
+            $play->acceptResolutionCost($short, 0, $effect, [], $cost);
+            self::fail('rule 358.2 : trois Power ne couvrent pas quatre [A]');
+        } catch (TurnRuleViolationException) {
+            self::assertSame(3, array_sum($short->player(0)->powerPool()), 'rien n’a été dépensé');
+        }
+
+        $enough = $this->nexusBoard(4);
+        $play->resolveTopItem($enough, $effect, []);
+        $play->acceptResolutionCost($enough, 0, $effect, [], $cost);
+
+        self::assertSame(0, array_sum($enough->player(0)->powerPool()), 'rule 444.1 : les quatre sont partis');
+        self::assertSame(1, $enough->player(0)->hand->count(), 'rule 383.3.a.3 : le `then` a suivi');
+    }
+
+    /**
+     * Un plateau à `$power` Power répartis sur trois colonnes — deux domaines de la 163.2.a et
+     * l'universel de la 163.2.b —, pour que « n'importe quelle couleur » soit vraiment éprouvé.
+     */
+    private function nexusBoard(int $power): Boardgame
+    {
+        $game = $this->board(runes: 0, hand: 0);
+        $this->stockDeck($game, 3);
+
+        foreach (array_slice(['fury', 'body', AddAbility::UNIVERSAL_POWER, 'mind'], 0, $power) as $column) {
+            $game->player(0)->addPower((string) $column);
+        }
+
+        $game->player(0)->base->add(new CardInstance('p0:src:0', 'a-source', 0, 0, ZoneId::Base));
+        $game->pushChainItem(new ChainItem('p0:src:0', 0, ChainItemKind::Ability, sourceAbilityIndex: 0));
+
+        return $game;
+    }
+
+    /**
+     * **355.12 / 454 — une composante qui DÉSIGNE et une part de ressources, sur le même pas**
+     * (task-126, `Emperor's Dais` sfd-207-221).
+     *
+     * L'Energy quitte le Rune Pool, l'unité désignée rentre en main de son propriétaire, puis le
+     * `then` s'exécute. **Le nœud que la grammaire nomme `recall` est un `Return`** — voir
+     * {@see \App\Plugin\Riftbound\Service\GameSetup\RiftboundEffectCompiler}
+     * `#deux-familles-et-un-nom-qui-ment`.
+     */
+    public function test_accepting_a_composite_cost_that_designates_pays_then_returns_the_object(): void
+    {
+        $game = $this->board(runes: 0, hand: 0);
+        $this->stockDeck($game, 3);
+        $game->player(0)->setEnergy(1);
+        $game->setBattlefields([
+            new Battlefield(new CardInstance('bf:0', 'a-battlefield', 0, 0, ZoneId::Battlefield)),
+        ]);
+        $game->battlefieldAt(0)->units->add(new CardInstance('p0:unit:0', 'a-unit', 0, 0, ZoneId::Battlefield));
+        $game->player(0)->base->add(new CardInstance('p0:src:0', 'a-source', 0, 0, ZoneId::Base));
+        $game->pushChainItem(new ChainItem('p0:src:0', 0, ChainItemKind::Ability, sourceAbilityIndex: 0));
+
+        $cost = new ActivationCosts(new CardCost(1, 0));
+        $effect = new CompiledEffect([
+            new EffectStep(
+                new CostGatedInstruction($cost, [new EffectStep(ExecutableEffect::Draw, 1)], ExecutableEffect::Return),
+                requirement: new TargetRequirement(['unit']),
+            ),
+        ]);
+
+        $play = $this->playCard();
+        $play->resolveTopItem($game, $effect, [0 => 'p0:unit:0']);
+        $play->acceptResolutionCost($game, 0, $effect, [0 => 'p0:unit:0'], $cost);
+
+        self::assertSame(0, $game->player(0)->energy(), 'rule 444.1 : l’Energy est partie');
+        self::assertSame(
+            ZoneId::Hand,
+            $game->findCard('p0:unit:0')?->zone(),
+            'rule 454 : l’unité désignée est rentrée en main',
+        );
+        // Le `then` a tiré une carte, et l'unité retournée en est une seconde.
+        self::assertSame(2, $game->player(0)->hand->count(), 'rule 383.3.a.3 : le `then` a suivi');
     }
 
     /**

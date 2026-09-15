@@ -17,6 +17,12 @@ use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
  * grammaire la déplace. C'est son rôle — la conclusion de la tranche repose entièrement dessus, et
  * le ⚖️ n°1 de la 88 (les permanents seuls) se relit dans la colonne des refus.
  *
+ * **Et la task-126 en fait entrer une ONZIÈME** : `Immortal Phoenix` (ogn-037-298), la carte que la
+ * 383.2.c.1 cite en exemple, dont le dernier obstacle était le coût COMPOSITE de son « you may »
+ * (`[1][Fury]`, deux composantes) et non son nœud `play`. Elle a changé de camp **quatre fois** sans
+ * jamais devenir jouable avant ce jour — sujet de déclenchement, qualificatif d'événement, charge
+ * utile, coût composé —, et c'est la démonstration que le grain d'un refus est l'ACTION.
+ *
  * **La task-94 y ajoute QUATRE entrantes et déplace TROIS refus** : « *Banish X, then play it* »
  * (427 + 419.3) donne au `play` une quatrième origine, et deux refus changent de NOM sans changer
  * de chantier — `play:pool_selection` devient `play:binding:unrecorded` (la liaison n'est pas
@@ -81,7 +87,8 @@ final class PlayEffectShapeTest extends KernelTestCase
     }
 
     /**
-     * **Les DIX cartes qui entrent** — six par la task-88, quatre par la task-94.
+     * **Les ONZE cartes qui entrent** — six par la task-88, quatre par la task-94, une par la
+     * task-126.
      *
      * Deux sorts (leur texte EST le `play`) et quatre unités, dont le `play` vit dans une capacité
      * déclenchée ou une porte de coût. Toutes jouent un **permanent** — c'est le ⚖️ n°1 lu depuis
@@ -91,6 +98,11 @@ final class PlayEffectShapeTest extends KernelTestCase
      */
     public static function playsAPermanent(): iterable
     {
+        // 356.7 / 357.2 (task-126) — « *When you kill a unit with a spell, you may pay [1][Fury] to
+        // play me from your trash* ». Le `play` était lisible depuis la task-88 et l'ORIGINE depuis
+        // la task-65 ; ce qui manquait était la somme de deux composantes de coût.
+        yield 'Immortal Phoenix' => ['ogn-037-298'];
+
         // 356.1.b.2 — « *ignoring its Energy cost. (You must still pay its Power cost.)* »
         yield 'The Harrowing' => ['ogn-198-298'];
         yield 'Soulgorger' => ['ogn-196-298'];
@@ -112,7 +124,7 @@ final class PlayEffectShapeTest extends KernelTestCase
     }
 
     #[DataProvider('playsAPermanent')]
-    public function test_the_ten_cards_that_play_a_permanent_compile(string $cardId): void
+    public function test_the_eleven_cards_that_play_a_permanent_compile(string $cardId): void
     {
         $compilation = $this->compiler()->compile($cardId);
 
@@ -123,33 +135,24 @@ final class PlayEffectShapeTest extends KernelTestCase
     }
 
     /**
-     * **Les TROIS cartes dont l'effet joue `self` depuis le Trash, et ce qui les retient.**
+     * **Les DEUX cartes dont l'effet joue `self` depuis le Trash, et ce qui les retient.**
      *
      * C'est l'autre moitié de `#zero-occupant`, et la plus utile : elle nomme, carte par carte, le
      * travail qui débloquerait la tranche. Aucune n'est refusée pour un **rang** — le bornage « la
      * dernière instruction » du ⚖️ n°2 n'a donc jamais eu l'occasion de mordre.
      *
-     * `ogn-037-298` est `Immortal Phoenix`, celle que la 383.2.c.1 cite en exemple et que le ⚖️ n°4
-     * (« le Trash ÉCOUTE ») visait : elle est retenue par le **sujet** de son déclenchement, un trou
-     * de grammaire et non un trou de zone. Ouvrir le Trash aux écoutes n'aurait donc fait écouter
-     * personne.
-     *
-     * **Et depuis la task-71 son refus NOMME ce qui manque** : « *When you kill a unit WITH A
-     * SPELL* » n'est plus un `trigger_subject_unknown: unrecorded/any` — la grammaire lit son objet
-     * (« *a unit* ») et range « *with a spell* » en `event_qualifier`, donc le motif disait le
-     * travail : une charge utile d'événement qui porte ce qui a causé le kill.
-     *
-     * **La task-98 l'a écrite, et le refus a REDESCENDU d'un cran** : `permanent_killed` porte
-     * maintenant `cause_kind` (355.9.a.2), donc son déclenchement compile — ce qui reste est son
-     * EFFET, un « you may » dont le coût est **composite** (`[1][Fury]`, deux composantes que le
-     * ⚖️ n°1 de la task-81 laisse dehors). La carte n'a toujours pas bougé, et c'est la troisième
-     * fois que son motif change de camp sans qu'elle devienne jouable.
+     * **`Immortal Phoenix` (ogn-037-298) a QUITTÉ cette liste à la task-126**, et son histoire est
+     * celle du grain d'un refus : celle que la 383.2.c.1 cite en exemple et que le ⚖️ n°4 de la
+     * task-65 (« le Trash ÉCOUTE ») visait a changé de camp quatre fois — le **sujet** de son
+     * déclenchement (un trou de grammaire, pas de zone), le `event_qualifier` de la task-71, la
+     * **charge utile** de la task-98, puis le coût **composite** de son « you may ». Elle compile
+     * aujourd'hui, et figure parmi les entrantes ci-dessus. Ouvrir le Trash aux écoutes n'aurait
+     * fait écouter personne à aucun de ces quatre moments.
      *
      * @return iterable<string, array{string, string}>
      */
     public static function selfPlaysFromTrash(): iterable
     {
-        yield 'Immortal Phoenix' => ['ogn-037-298', 'cost_gated:optional:composite'];
         // **Task-122** : le refus a cessé d'être un mot de FORME et nomme son chantier — un coût
         // ALTERNATIF sous `[Legion]` (829.1.c.1, 812.1.c). La carte n'a pas bougé.
         yield 'une passive de rejeu' => ['unl-025-219', 'static:optional:alternate_cost:legion'];

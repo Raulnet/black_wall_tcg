@@ -56,6 +56,26 @@ use PHPUnit\Framework\TestCase;
  */
 final class RiftboundEffectCompilerTest extends TestCase
 {
+    /** 357.2 — « *this* », la source qui paie avec elle-même ({@see ActivationCost} `#self`). */
+    private const SELF_TARGET = [
+        'bindingId' => null,
+        'determiner' => 'self',
+        'quantity' => null,
+        'filter' => [],
+        'zone' => null,
+        'reference' => ['role' => 'self'],
+    ];
+
+    /** 355.12 — un objet que la carte NOMME ailleurs qu'elle-même, donc une cible du rang. */
+    private const OTHER_TARGET = [
+        'bindingId' => null,
+        'determiner' => 'a',
+        'quantity' => null,
+        'filter' => ['cardTypeIds' => ['unit']],
+        'zone' => null,
+        'reference' => null,
+    ];
+
     private string $dir;
 
     protected function setUp(): void
@@ -4531,6 +4551,218 @@ final class RiftboundEffectCompilerTest extends TestCase
     }
 
     /**
+     * <a id="le-composite"></a>
+     * **356.7 / 357.2 — un coût COMPOSÉ est la SOMME de ses parts** (task-126, ⚖️ n°1 option A).
+     *
+     * ```
+     * 356.7. Costs may be Energy costs, Power costs, or non-standard costs.
+     * 357.2. In addition, pay any non-standard Cost summed in step 3 in any order.
+     * ```
+     *
+     * `Mistfall` (ogn-152-298, « *you may pay [Body] and exhaust this to ready it* ») et
+     * `Spirit Wheel` (sfd-144-221, « *pay [1] and exhaust this* ») écrivent leur coût en LISTE, et
+     * les trois motifs qui les refusaient sont tombés un par un — le Power universel (112), les
+     * composantes non standard (102) et le coût qui désigne (117).
+     *
+     * @param list<array<string, mixed>> $cost
+     * @param list<ActivationCost>       $nonStandard
+     */
+    #[DataProvider('provideCompositeOptionalCosts')]
+    public function test_a_composite_optional_base_cost_sums_its_parts(
+        string $cardId,
+        array $cost,
+        int $energy,
+        int $power,
+        ?string $domain,
+        int $anyPower,
+        array $nonStandard,
+    ): void {
+        $this->artifact($cardId, [$this->triggeredOn(
+            'card_played',
+            TriggerSubject::self(),
+            $this->costGated($cost, $this->action('draw', 1), optional: true),
+        )]);
+
+        $ability = $this->compiler()->compileAbility($cardId, 0);
+
+        self::assertNotNull($ability->optionalBaseCost, 'la 383.3.a porte un coût à décider');
+        self::assertSame($energy, $ability->optionalBaseCost->resources->energy);
+        self::assertSame($power, $ability->optionalBaseCost->resources->power);
+        self::assertSame($domain, $ability->optionalBaseCost->resources->powerDomain());
+        self::assertSame($anyPower, $ability->optionalBaseCost->resources->anyPower);
+        self::assertSame($nonStandard, $ability->optionalBaseCost->nonStandard);
+    }
+
+    /**
+     * @return iterable<string, array{string, list<array<string, mixed>>, int, int, ?string, int, list<ActivationCost>}>
+     */
+    public static function provideCompositeOptionalCosts(): iterable
+    {
+        // `Mistfall` (ogn-152-298) — un Power de domaine plus l'épuisement de la source.
+        yield 'un Power de domaine et un exhaust (Mistfall)' => [
+            'mistfall',
+            [
+                ['kind' => 'resource', 'resource' => 'power', 'amount' => 1, 'domain' => 'body'],
+                ['kind' => 'exhaust', 'target' => self::SELF_TARGET],
+            ],
+            0, 1, 'body', 0, [ActivationCost::Exhaust],
+        ];
+
+        // `Spirit Wheel` (sfd-144-221) — une Energy plus l'épuisement.
+        yield 'une Energy et un exhaust (Spirit Wheel)' => [
+            'roue',
+            [
+                ['kind' => 'resource', 'resource' => 'energy', 'amount' => 1, 'domain' => null],
+                ['kind' => 'exhaust', 'target' => self::SELF_TARGET],
+            ],
+            1, 0, null, 0, [ActivationCost::Exhaust],
+        ];
+
+        // 135.2.e.5 — `Power Nexus` (sfd-214-221) imprime QUATRE `[A]`, qui s'additionnent dans la
+        // colonne `anyPower` de {@see \App\Plugin\Riftbound\Game\Play\CardCost} et jamais dans une
+        // couleur que la carte ne nomme pas.
+        yield 'quatre [A] qui font quatre (Power Nexus)' => [
+            'nexus',
+            array_fill(0, 4, ['kind' => 'resource', 'resource' => 'power', 'amount' => 1, 'domain' => null]),
+            0, 0, null, 4, [],
+        ];
+
+        // `Immortal Phoenix` (ogn-037-298) — une Energy et un Power de domaine, deux colonnes de la
+        // 357.1 dans un seul coût.
+        yield 'une Energy et un Power de domaine (Immortal Phoenix)' => [
+            'phenix',
+            [
+                ['kind' => 'resource', 'resource' => 'energy', 'amount' => 1, 'domain' => null],
+                ['kind' => 'resource', 'resource' => 'power', 'amount' => 1, 'domain' => 'fury'],
+            ],
+            1, 1, 'fury', 0, [],
+        ];
+    }
+
+    /**
+     * **355.12 — une composante qui DÉSIGNE cohabite avec une part de RESSOURCES** (task-126).
+     *
+     * `Emperor's Dais` (sfd-207-221, « *you may pay [1] and return a unit you control here to its
+     * owner's hand. If you do, play a Sand Soldier token* ») : l'Energy se paie au Rune Pool
+     * (444.1) et le retour se choisit à l'étape 2 — donc le pas porte les DEUX colonnes, ce que
+     * {@see CostGatedInstruction} `#les-deux-colonnes-cohabitent` a ouvert.
+     *
+     * **`recall` est exécuté comme un `Return`**, et le nom du nœud ment sur sa règle : voir
+     * {@see \App\Plugin\Riftbound\Service\GameSetup\RiftboundEffectCompiler}
+     * `#deux-familles-et-un-nom-qui-ment`.
+     */
+    public function test_a_designating_component_travels_beside_a_resource_part(): void
+    {
+        $this->artifact('dais', [$this->triggeredOn(
+            'conquered',
+            TriggerSubject::any(),
+            $this->costGated(
+                [
+                    ['kind' => 'resource', 'resource' => 'energy', 'amount' => 1, 'domain' => null],
+                    ['kind' => 'recall', 'target' => [
+                        'bindingId' => null,
+                        'determiner' => 'a',
+                        'quantity' => null,
+                        'filter' => ['cardTypeIds' => ['unit'], 'controller' => 'friendly'],
+                        'zone' => null,
+                        'reference' => null,
+                    ]],
+                ],
+                $this->action('draw', 1),
+                optional: true,
+            ),
+        )]);
+
+        $ability = $this->compiler()->compileAbility('dais', 0);
+
+        self::assertTrue($ability->isExecutable);
+        // 355.12 — la question a été déplacée en résolution, donc aucun coût de base ne reste.
+        self::assertNull($ability->optionalBaseCost);
+
+        $effect = $ability->effect;
+        self::assertNotNull($effect);
+        $gate = $effect->steps[0]->effect;
+        self::assertInstanceOf(CostGatedInstruction::class, $gate);
+        self::assertSame(ExecutableEffect::Return, $gate->designates);
+        self::assertNotNull($gate->cost, 'la part de ressources voyage à côté de la désignation');
+        self::assertSame(1, $gate->cost->resources->energy);
+        // 355.15 — l'objet désigné vit au RANG du pas, comme toute autre cible.
+        self::assertNotNull($effect->steps[0]->requirement);
+        self::assertSame(['unit'], $effect->steps[0]->requirement->cardTypeIds);
+    }
+
+    /**
+     * **Et une COLLISION de somme est refusée par son nom** — zéro occupant au corpus, écrit quand
+     * même : c'est la stance des `match` qui lèvent.
+     *
+     * @param list<array<string, mixed>> $cost
+     */
+    #[DataProvider('provideRefusedCompositeCosts')]
+    public function test_a_composite_collision_is_refused_by_its_own_name(
+        string $cardId,
+        array $cost,
+        string $detail,
+    ): void {
+        $this->artifact($cardId, [$this->triggeredOn(
+            'card_played',
+            TriggerSubject::self(),
+            $this->costGated($cost, $this->action('draw', 1), optional: true),
+        )]);
+
+        $this->assertRefused($cardId, EffectCompilationRefusal::UnsupportedNode, $detail);
+    }
+
+    /**
+     * @return iterable<string, array{string, list<array<string, mixed>>, string}>
+     */
+    public static function provideRefusedCompositeCosts(): iterable
+    {
+        // 163.2.a / `CardCost` `#domaine` — deux couleurs dans un coût, dont rien ne dit la
+        // répartition.
+        yield 'deux domaines de Power' => [
+            'bicolore',
+            [
+                ['kind' => 'resource', 'resource' => 'power', 'amount' => 1, 'domain' => 'fury'],
+                ['kind' => 'resource', 'resource' => 'power', 'amount' => 1, 'domain' => 'body'],
+            ],
+            'cost_gated:optional:composite:two_domains',
+        ];
+
+        // 414.4 — on n'épuise pas une source deux fois.
+        yield 'deux fois le meme exhaust' => [
+            'double-exhaust',
+            [
+                ['kind' => 'exhaust', 'target' => self::SELF_TARGET],
+                ['kind' => 'exhaust', 'target' => self::SELF_TARGET],
+            ],
+            'cost_gated:optional:composite:twice:exhaust',
+        ];
+
+        // 730.2 — deux montants d'XP dans un même coût.
+        yield "deux montants d'XP" => [
+            'double-xp',
+            [
+                ['kind' => 'resource', 'resource' => 'xp', 'amount' => 1, 'domain' => null],
+                ['kind' => 'resource', 'resource' => 'xp', 'amount' => 2, 'domain' => null],
+            ],
+            'cost_gated:optional:composite:twice:xp',
+        ];
+
+        // 355.15 — une cible par RANG, et une porte de coût est un rang.
+        yield 'deux composantes qui designent' => [
+            'deux-designations',
+            [
+                ['kind' => 'kill', 'target' => self::OTHER_TARGET],
+                ['kind' => 'recall', 'target' => self::OTHER_TARGET],
+            ],
+            'cost_gated:optional:composite:two_designations',
+        ];
+
+        // Une liste vide est un coût de zéro, donc une question dont les deux réponses sont la même.
+        yield 'une liste vide' => ['vide', [], 'cost_gated:optional:composite:empty'];
+    }
+
+    /**
      * **Et TOUTE autre forme est refusée PAR SON NOM** — le livrable de lisibilité de la tranche.
      *
      * `cost_gated:optional` comptait ses cartes sous un seul mot et ne disait jamais quel travail
@@ -4610,16 +4842,20 @@ final class RiftboundEffectCompilerTest extends TestCase
             'cost_gated:optional:resource:xp_with_domain',
         ];
 
-        yield 'un cout composite' => [
+        // Un nœud qui n'est ni un objet à `kind` lisible ni une LISTE : le composite EST lu depuis
+        // la task-126, donc ce qui tombe ici est une forme malformée et rien d'autre.
+        yield 'un cout dont la forme ne se lit pas' => [
             'composite',
             ['kind' => []],
             'cost_gated:optional:composite',
         ];
 
-        yield 'le Power Universal, sans producteur (163.2.b)' => [
-            'universel',
-            ['kind' => 'resource', 'resource' => 'power', 'amount' => 1, 'domain' => null],
-            'cost_gated:optional:power_without_domain',
+        // 163.2.a — un domaine écrit VIDE est une couleur que la grammaire a perdue. Le `[A]`
+        // (`domain: null`) est lu depuis la task-126 et n'est plus refusé.
+        yield 'un Power dont le domaine est écrit VIDE' => [
+            'sans-couleur',
+            ['kind' => 'resource', 'resource' => 'power', 'amount' => 1, 'domain' => ''],
+            'cost_gated:optional:power_domain_empty',
         ];
 
         yield "de l'Energy a laquelle un domaine est accole (163.1)" => [
