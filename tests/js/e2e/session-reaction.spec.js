@@ -78,6 +78,14 @@ const SHOTS = 'test-results';
  */
 const CONSULT = 'ogn-083-298';
 
+/**
+ * Les deux fenêtres qu'un siège referme d'une **déclinaison**, par le bouton unique (UX §41).
+ *
+ * `reaction` rend Priority (339), `showdown` rend le Focus (347.2) : ce sont deux gestes distincts
+ * et les confondre serait une faute de règle — `turn.js` compose l'identifiant, jamais ce parcours.
+ */
+const WINDOW_KINDS = ['reaction', 'showdown'];
+
 /** Ce que `Consult the Past` coûte, donc le nombre de runes à taper avant de le poser (444). */
 const CONSULT_ENERGY = 4;
 
@@ -252,16 +260,21 @@ test.describe('359.3.c — la fenêtre de Réactions, et la passe de Priority (3
         // Les 305 déjà consignées viennent du MONTAGE, qui a fini des tours pour arriver ici : ce
         // qu'on éprouve est qu'il ne s'en ajoute pas une de plus.
         const ended = await endTurns(page, sessionId);
+        // **Les 339 aussi viennent du montage, et c'est nouveau** (task-133) : les fenêtres qui
+        // s'ouvrent sur le siège tenu pendant les tours d'en face se referment par la même
+        // déclinaison (`#une-fenetre-pendant-le-tour-den-face`). On compte donc un ÉCART, comme
+        // pour la 305 juste au-dessus, plutôt qu'un total — un total affirmerait que le montage
+        // n'a jamais passé Priority, ce que la partie dément.
+        const passed = await priorityPasses(page, sessionId);
 
         await page.locator('[data-end-turn]').click();
         await settle(page);
 
-        const passes = (await journalOf(page, sessionId))
-            .filter((row) => row.seat === 0 && row.actionId === 'chain:pass_priority');
-        expect(passes, 'la passe de Priority n’est pas partie').toHaveLength(1);
+        const passes = await priorityPasses(page, sessionId);
+        expect(passes.length - passed.length, 'la passe de Priority n’est pas partie').toBe(1);
         // Un humain a décidé lui-même : l'absence de stratégie n'est pas une stratégie manquante.
-        expect(passes[0].decidedBy).toBeNull();
-        expect(passes[0].outcome).toBe('accepted');
+        expect(passes[passes.length - 1].decidedBy).toBeNull();
+        expect(passes[passes.length - 1].outcome).toBe('accepted');
 
         // AUCUNE 305 en chemin : le second verbe ne doit pas finir le tour de qui réagit. C'est le
         // défaut construit du cadrage, vu depuis la partie plutôt que depuis le test unitaire.
@@ -290,6 +303,12 @@ async function endTurns(page, sessionId) {
     return (await journalOf(page, sessionId))
         .filter((row) => row.seat === 0 && row.actionId === 'pass')
         .length;
+}
+
+/** Les 339 que le siège du spectateur a consignées — le journal, seul à distinguer les trois passes. */
+async function priorityPasses(page, sessionId) {
+    return (await journalOf(page, sessionId))
+        .filter((row) => row.seat === 0 && row.actionId === 'chain:pass_priority');
 }
 
 /**
@@ -321,18 +340,90 @@ async function openWindow(page, sessionId) {
             await pose(page, consults[0].instanceId);
             await settle(page);
 
+            // **On attend l'attente NOMMÉE et jamais `settle()` seul** — la leçon de
+            // `session-equip.spec.js` `#un-pas-de-moteur-separe` : entre la pose et l'ouverture de
+            // la fenêtre il y a des pas de moteur que la projection traverse en disant
+            // `awaiting: none`, donc une lecture unique voit « pas de fenêtre » sur une fenêtre qui
+            // s'ouvre. Sans ça le montage finissait le tour par-dessus une fenêtre ouverte, et la
+            // 339 qu'il envoyait alors se comptait comme celle du parcours qui l'éprouve.
+            await expect
+                .poll(async () => (await projectionOf(page, sessionId)).awaiting?.kind, { timeout: 30_000 })
+                .not.toBe('none');
+
             if ((await projectionOf(page, sessionId)).awaiting?.kind === 'reaction') {
                 return consults[0].instanceId;
             }
         }
 
-        await page.locator('[data-end-turn]').click();
-        await expect(page.locator('[data-resume]')).toBeVisible();
-        await settle(page);
-        await resumeUntilOwnMainPhase(page);
+        await endTurnAndResume(page, sessionId);
     }
 
     throw new Error('vingt tours sans fenêtre de Réactions — la partie a-t-elle changé de pioche ?');
+}
+
+/**
+ * Finit le tour du siège tenu, puis rend la main à la boucle de pas — en refermant au passage
+ * **toute fenêtre qui s'ouvre sur lui pendant le tour d'en face**.
+ *
+ * <a id="une-fenetre-pendant-le-tour-den-face"></a>
+ * ## Pourquoi `[data-resume]` ne suffit plus — MESURÉ (task-133)
+ *
+ * Ces quatre lignes étaient `click` puis `await expect([data-resume]).toBeVisible()`, et elles ont
+ * tenu tant que le tour d'en face n'était que du moteur. Elles ne tiennent plus : au **tour 4** de
+ * cette partie (graine 2), pendant le tour du siège CPU, un Showdown s'ouvre et c'est le siège
+ * **tenu** qui détient le Focus — `awaiting {kind: showdown, seat: 0, rule: 308.1.a}`. Le bouton
+ * unique porte alors « Passer le Focus » (347.2) au lieu de « Tour suivant », et il n'y a pas de
+ * `[data-resume]` **parce que le moteur n'a plus de pas à faire seul** : il attend une réponse.
+ *
+ * La réponse est une **déclinaison** et ne décide de rien — `showdown:pass_focus` rend le Focus
+ * sans rien jouer, exactement ce que la boucle faisait déjà dire au moteur par le Smart Pass quand
+ * ce siège n'avait rien à répondre (`.agent/moteur.md#le-smart-pass`). Le montage garde donc sa
+ * graine, ses listes et son geste ; il gagne la branche qui referme l'attente.
+ *
+ * **La borne est une ÉCHÉANCE et pas un compte de tours**, et ce n'est pas un détail d'écriture :
+ * `settle()` passe immédiatement tant que la vue n'a pas eu le temps de se marquer
+ * `[data-driving]`, donc sortir sur un compte court ferait échouer le parcours pendant que la
+ * boucle de pas déroule le tour d'en face. C'est la patience que le `toBeVisible()` d'avant portait
+ * dans son délai, rendue explicite.
+ */
+async function endTurnAndResume(page, sessionId) {
+    const button = page.locator('[data-end-turn]');
+    const resume = page.locator('[data-resume]');
+    const deadline = Date.now() + 120_000;
+
+    await button.click();
+    await settle(page);
+
+    while (Date.now() < deadline) {
+        if (await resume.count() > 0) {
+            await settle(page);
+            await resumeUntilOwnMainPhase(page);
+
+            return;
+        }
+
+        const projection = await projectionOf(page, sessionId);
+        const awaiting = projection.awaiting ?? {};
+
+        // Le tour est déjà revenu — la boucle de pas n'a pas eu de frontière à marquer.
+        if (awaiting.seat === projection.viewerSeat && awaiting.kind === 'discretionary') {
+            return;
+        }
+
+        // Une fenêtre attend le siège tenu : on la referme par le MÊME bouton, dont le verbe suit
+        // l'attente (`turn.js` `#trois-passes`). Le parcours ne compose aucun identifiant.
+        if (awaiting.seat === projection.viewerSeat && WINDOW_KINDS.includes(awaiting.kind)) {
+            await expect(button).toBeEnabled();
+            await button.click();
+            await settle(page);
+
+            continue;
+        }
+
+        await page.waitForTimeout(500);
+    }
+
+    throw new Error('fin de tour sans reprise ni fenêtre refermable — le moteur attend-il quelqu’un d’autre ?');
 }
 
 /** Le siège du spectateur, tel que la projection le DÉCRIT (108.7, 128). */

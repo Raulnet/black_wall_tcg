@@ -178,7 +178,7 @@ test('818.1.b — équiper attache le gear et fait MONTER la Might servie', asyn
         order: 1,
     });
     await recycleAnOrderRune(page, sessionId);
-    await awaitTheResolution(page, sessionId);
+    await awaitTheAttachment(page, sessionId);
 
     const after = await projectionOf(page, sessionId);
     const bearer = permanent(after, 'sfd-156-221');
@@ -284,15 +284,35 @@ async function awaitTheAwaiting(page, sessionId, kind) {
 
 /**
  * La résolution est plusieurs pas après le paiement — finaliser (406), résoudre (340.1) —, donc
- * `settle()` ne suffit pas davantage qu'à l'ouverture. La Chain vidée est la seule chose qui dise
- * « l'attache a eu lieu ».
+ * `settle()` ne suffit pas davantage qu'à l'ouverture. Ce qu'on attend est **l'ATTACHE** (718), et
+ * c'est le seul témoin qui dise « la 818.1.b a eu lieu ».
+ *
+ * <a id="la-chain-vide-a-cesse-detre-le-temoin"></a>
+ * ## La Chain vidée disait la même chose et a cessé — MESURÉ (task-133)
+ *
+ * Ce helper attendait `chain.items.length === 0`, et les deux témoins ont coïncidé tant que
+ * l'attache ne réveillait personne. Elle réveille désormais la **Legend du siège tenu** :
+ * `Grand Duelist` (`sfd-205-221`, Legend Zone) écoute `became_mighty`, la Might du porteur passe de
+ * 3 à 6 avec le `mightBonus` de `B.F. Sword` (137.3) et la 708 en fait une unité *Mighty*, donc sa
+ * capacité déclenchée part **dans le même pas** et pose un second item sur la Chain.
+ *
+ * Cet item-là ne s'en va pas : son coût de base est **optionnel** (« *you may exhaust me to channel
+ * 1 rune exhausted* », 383.3.a), donc le moteur ouvre une attente `pay` sur le siège 0 dont les
+ * deux seules réponses sont `basecost:pay:` et `basecost:decline:` — et **le navigateur n'a aucune
+ * ligne qui les compose**, écart daté de `.agent/routing.md` (« *cette ligne de front n'est pas
+ * écrite ; il ne concerne aucun siège CPU* »). Ce plateau est le premier à l'atteindre.
+ *
+ * Le parcours ne le corrige pas et ne le contourne pas : il attend ce qu'il affirme prouver. La
+ * Chain porte donc encore un item quand ce parcours se termine, et c'est un fait mesuré.
  */
-async function awaitTheResolution(page, sessionId) {
+async function awaitTheAttachment(page, sessionId) {
     await expect
-        .poll(async () => (await projectionOf(page, sessionId)).chain.items.length, {
-            timeout: 60_000,
-        })
-        .toBe(0);
+        .poll(
+            async () =>
+                permanent(await projectionOf(page, sessionId), 'sfd-156-221')?.attachments.length ?? 0,
+            { timeout: 60_000 },
+        )
+        .toBe(1);
 }
 
 /** La carte de la main du spectateur qui porte cet identifiant de corpus. */

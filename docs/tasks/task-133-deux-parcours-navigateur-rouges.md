@@ -81,3 +81,81 @@ vingt tours.
   le moteur a gagnés depuis la 30 (la 102, la 114, la 126 ont touché les coûts d'activation), c'est
   une dérive et non un défaut — le dire au dossier avec la task qui l'a produite ;
 - **la mesure CPU** : aucun coup ne bouge.
+
+---
+
+## Livrée — T1 : les deux diagnostics, et les deux gestes qui réparent
+
+<a id="diagnostics-133"></a>
+### Ce que le plateau attend au geste qui échoue — MESURÉ AVANT toute modification
+
+Chaque parcours a été rejoué jusqu'au geste refusé sur la base `e2e` reconstruite depuis
+`e5962e8b` (artefacts et index régénérés, `make db-e2e` vert à huit : 431 / 186 / 146 / 19 / 126 /
+17 / 58 / 140 pas), et la projection publiée telle quelle :
+
+| Parcours | Geste qui échoue | `projection.awaiting` | La Chain | Tête de `continuations` | Verdict |
+|---|---|---|---|---|---|
+| `session-equip.spec.js:142` | `awaitTheResolution()` (`:295`), qui attend `chain.items.length === 0` | `kind: pay`, `seat: 0`, `rule: 444`, `detail {energy: 0, power: [], paidWith: ["exhaust"]}` | **un** item `ability` **Pending**, `suspended {remaining: 1}`, source `Grand Duelist` (`p0:sfd-205-221:0`, `legend_zone:0`) ; `advance: false` | `[]` | **DÉRIVE** |
+| `session-reaction.spec.js:126` (`beforeAll`) | `openWindow()` (`:330`), après `[data-end-turn]` | `kind: showdown`, `seat: 0`, `rule: 308.1.a`, pas de `detail` | **vide** ; `state.showdown` ; **tour 4, au tour du siège CPU** ; le bouton unique porte « **Passer le Focus** » et il est ACTIF | `[]` | **DÉRIVE** |
+
+**Les deux attendent le SIÈGE TENU**, aucune frame de continuation n'est ouverte, et aucune question
+n'attend le CPU : c'est le premier cas du ⚖️ n°2, donc la réparation est un **geste de plus**
+(⚖️ n°1, option A) et **zéro ligne de `src/` et de `public/js/`** a été écrite. La bissection que le
+cadrage autorisait n'a pas eu lieu : il n'y avait rien à bissecter.
+
+<a id="ce-que-le-cadrage-decrivait"></a>
+**Écart au cadrage, nommé** : le dossier annonçait pour `session-equip` que « *le glissé de
+`B.F. Sword` … ne devient jamais un permanent* ». **C'est faux, mesuré** — le glissé pose le gear,
+l'activation part, le paiement passe, **et l'attache a bien lieu** : le porteur `Laurent Duelist`
+(`p0:sfd-156-221:0`) porte `attachments: ["sfd-161-221"]` et une `might` de **6** (3 imprimés + le
+`mightBonus` 3 de la 137.3). Ce qui échoue est le TÉMOIN que le parcours attendait, deux lignes plus
+bas. Le cadrage reprenait la lecture de la task-128, qui nommait le bon symptôme (« *`chain.items`
+reste à 1* ») ; c'est cette lecture-là qui est exacte.
+
+<a id="la-cause-133"></a>
+### Les deux causes, et elles ne sont pas la même
+
+**`session-equip` — l'attache RÉVEILLE la Legend du siège tenu.** La Might du porteur passe de 3 à 6
+(137.3), donc la 708 en fait une unité **Mighty**, et `Grand Duelist` (`sfd-205-221`, la Legend de
+`Fiora Champion Deck`) écoute `became_mighty` : sa capacité déclenchée part dans le même pas et pose
+un second item sur la Chain. Cet item ne s'en va pas, et c'est une propriété de son texte :
+« *you may exhaust me to channel 1 rune exhausted* » est un coût de base **OPTIONNEL** (383.3.a),
+donc le moteur ouvre une attente `pay` dont les deux seules réponses sont `basecost:pay:{instance}`
+et `basecost:decline:{instance}`.
+
+**Le navigateur n'a aucune ligne qui les compose**, et c'est un écart **déjà daté** de
+`.agent/routing.md` (« *Le navigateur les compose toutes les quatre depuis `chain.items[]` — cette
+ligne de front n'est pas écrite, et l'écart est daté ici plutôt que promis ; il ne concerne aucun
+siège CPU* »). Ce plateau est le **premier du dossier à l'atteindre**, et il l'atteint sur un siège
+humain. La task ne l'écrit pas (hors périmètre, ⚖️ n°2 / « zéro `public/js/` ») : elle le nomme, et
+le parcours cesse d'attendre une Chain vide qui n'a plus de raison de se vider.
+
+**`session-reaction` — un Showdown s'ouvre sur le siège tenu pendant le tour d'en face.** Au tour 4,
+le siège CPU joue, un Showdown s'ouvre (308.1.a) et c'est le siège **tenu** qui détient le Focus :
+il n'y a pas de `[data-resume]` **parce que le moteur n'a plus de pas à faire seul** — il attend une
+réponse. Le bouton unique le dit déjà, son verbe suivant l'attente (`turn.js` `#trois-passes`) :
+« Passer le Focus » au lieu de « Tour suivant ».
+
+<a id="gestes-133"></a>
+### Les deux gestes insérés — un témoin déplacé, une déclinaison de plus
+
+**La graine, les listes et les plateaux pré-montés ne bougent pas** : aucun `tests/js/e2e/scenarios/*.json`
+n'est touché, `make db-e2e` reste vert à huit et **aucun checkpoint n'est déplacé**.
+
+| Parcours | Ce qui change | Pourquoi ce n'est pas une re-dérivation |
+|---|---|---|
+| `session-equip.spec.js` | `awaitTheResolution()` devient `awaitTheAttachment()` : le témoin est l'**attache** (718) sur le porteur, plus la Chain vidée | le parcours attend ce qu'il **affirme prouver** (818.1.b). La Chain vidée était un proxy équivalent tant que l'attache ne réveillait personne ; elle a cessé de l'être, et toutes les assertions du test sont inchangées |
+| `session-reaction.spec.js` | `openWindow()` appelle `endTurnAndResume()`, qui referme par le **MÊME bouton** toute fenêtre (`reaction`, `showdown`) qui s'ouvre sur le siège tenu avant de chercher `[data-resume]` | `showdown:pass_focus` et `chain:pass_priority` sont des **déclinaisons** : elles rendent la parole sans rien désigner, il n'existe qu'une façon de les écrire, et c'est ce que le Smart Pass disait déjà pour ce siège quand il n'avait rien à répondre. Le parcours ne compose **aucun** identifiant — il clique le bouton unique, dont le verbe suit l'attente |
+
+**Deux corrections de plus, toutes deux imposées par la mesure et non par le goût :**
+
+- **`openWindow()` attend l'attente NOMMÉE après la pose** (la leçon de `session-equip`
+  `#un-pas-de-moteur-separe`) : entre la pose et l'ouverture de la fenêtre il y a des pas de moteur
+  que la projection traverse en disant `awaiting: none`, donc la lecture unique voyait « pas de
+  fenêtre » sur une fenêtre qui s'ouvrait. Sans ça le montage finissait le tour **par-dessus** une
+  fenêtre ouverte, et la 339 qu'il envoyait alors se comptait comme celle du parcours qui l'éprouve ;
+- **le troisième test compte un ÉCART de 339 et non un total** — la forme exacte que le fichier
+  emploie déjà une ligne plus haut pour la 305. Mesuré : le montage passe désormais Priority
+  **3 fois** (séquences 25, 50, 84) sur des fenêtres qu'il n'ouvre pas lui-même, donc
+  `toHaveLength(1)` affirmait que le montage n'avait jamais passé Priority — ce que la partie
+  dément. `expect(passes.length - passed.length).toBe(1)` dit ce que le test veut dire.
