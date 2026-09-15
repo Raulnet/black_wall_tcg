@@ -20,6 +20,7 @@ use App\Plugin\Riftbound\Game\Action\Kill;
 use App\Plugin\Riftbound\Game\Action\LeaveChain;
 use App\Plugin\Riftbound\Game\Action\PlaceInZone;
 use App\Plugin\Riftbound\Game\Action\Ready;
+use App\Plugin\Riftbound\Game\Action\Recall;
 use App\Plugin\Riftbound\Game\Action\Recycle;
 use App\Plugin\Riftbound\Game\Action\ReturnToHand;
 use App\Plugin\Riftbound\Game\Action\StandardMove;
@@ -2019,6 +2020,9 @@ final class EffectExecutorTest extends TestCase
             // CARTE une façon de le demander (« *Then recycle the rest* »).
             new Recycle(new ZoneTransfer()),
             new PlaceInZone(new ZoneTransfer()),
+            // 454-458 (task-130) — le Recall, vingtième collaborateur : la 189 lui donne une carte
+            // qui le demande (« *Take control of it **and recall it*** »).
+            new Recall(new ZoneTransfer()),
         );
     }
 
@@ -2081,6 +2085,139 @@ final class EffectExecutorTest extends TestCase
         );
 
         self::assertSame('base:1', $game->locationOf($moved->instanceId), '359.3.e.5 — rien n’a bougé');
+    }
+
+    /**
+     * **189 / 455 — « *Take control of it and recall it* » (`Possession`, ogn-203-298).**
+     *
+     * L'unité ennemie passe sous le contrôle du siège qui accomplit (411.1), puis le Recall la
+     * renvoie à la Base de son contrôleur COURANT — donc à celle du preneur, et c'est l'ordre du
+     * texte (359.3.d) qui le rend vrai plutôt qu'une lecture particulière.
+     *
+     * **Le propriétaire ne bouge pas** (127.1), **rien n'est crié** (aucun `GameEvent` ne nomme un
+     * changement de contrôle) et **aucun `move_completed`** ne part : la 456 écrit que ce n'est pas
+     * un Move.
+     */
+    public function test_taking_control_then_recalling_sends_the_unit_to_its_new_controllers_base(): void
+    {
+        $game = $this->board();
+
+        $game->setBattlefields([
+            new Battlefield(new CardInstance('bf:0', 'ogn-266-298', 0, 0, ZoneId::BattlefieldZone)),
+            new Battlefield(new CardInstance('bf:1', 'ogn-266-298', 1, 1, ZoneId::BattlefieldZone)),
+        ]);
+
+        $enemy = new CardInstance('p1:unit:0', 'ogn-175-298', 1, 1, ZoneId::BattlefieldZone);
+        $game->battlefields()[0]->units->add($enemy);
+        $game->drainEvents();
+
+        $this->executor()->execute($game, 0, new CompiledEffect([
+            new EffectStep(ExecutableEffect::GainControl, targetInstanceId: 'p1:unit:0'),
+            new EffectStep(ExecutableEffect::Recall, targetInstanceId: 'p1:unit:0'),
+        ]));
+
+        self::assertSame(0, $enemy->controllerIndex(), 'rule 189');
+        self::assertSame(1, $enemy->ownerIndex(), 'rule 127.1 : la propriété ne change jamais');
+        self::assertSame(ZoneId::Base, $enemy->zone(), 'rule 455');
+        self::assertSame(['p1:unit:0'], array_map(
+            static fn (CardInstance $c): string => $c->instanceId,
+            $game->player(0)->base->cards(),
+        ), 'rule 455 : la Base du NOUVEAU contrôleur');
+        self::assertSame([], $game->battlefields()[0]->units->cards(), 'rule 190.4.c');
+        self::assertSame([], $game->drainEvents(), 'rules 189 et 456 : aucun fait n\'est crié');
+    }
+
+    /**
+     * **411.1 — « *Choose a player. **They** gain control of this and recall it* »** (`Glowstone`,
+     * ven-133-166).
+     *
+     * Le siège désigné devient le contrôleur, et la Base lue par le Recall est la SIENNE. L'état de
+     * l'objet ne change pas (458) : un gear épuisé arrive épuisé.
+     */
+    public function test_a_designated_player_gains_control_of_the_source_and_recalls_it(): void
+    {
+        $game = $this->board();
+
+        $gear = new CardInstance('p0:gear:0', 'ogn-175-298', 0, 0, ZoneId::Base, exhausted: true);
+        $game->player(0)->base->add($gear);
+
+        // 355.9.a — le joueur désigné au rang 0, figé dans la table de la 355.15.
+        $this->executor()->execute($game, 0, new CompiledEffect([
+            new EffectStep(ExecutableEffect::GainControl, onSource: true, actorStep: 0),
+            new EffectStep(ExecutableEffect::Recall, onSource: true, actorStep: 0),
+        ]), targets: [0 => PlayerTarget::of(1)], sourceInstanceId: 'p0:gear:0');
+
+        self::assertSame(1, $gear->controllerIndex(), 'rules 189 et 411.1');
+        self::assertSame(0, $gear->ownerIndex(), 'rule 127.1');
+        self::assertSame(['p0:gear:0'], array_map(
+            static fn (CardInstance $c): string => $c->instanceId,
+            $game->player(1)->base->cards(),
+        ), 'rule 455 : « *their* base »');
+        self::assertTrue($gear->isExhausted(), 'rule 458 : un Recall ne change pas l\'état');
+    }
+
+    /**
+     * **189 / 127.1 — rendre le contrôle, c'est le rendre au PROPRIÉTAIRE.**
+     *
+     * La 189 ne laisse aucune autre valeur : un « *Lose control of that unit* » ne nomme personne à
+     * qui rendre, et il n'y a rien à nommer — d'où le refus de l'option B du ⚖️ n°1 (un champ
+     * « contrôleur d'origine »), qui aurait redit ce qu'`ownerIndex()` dit déjà.
+     */
+    public function test_losing_control_returns_the_object_to_its_owner(): void
+    {
+        $game = $this->board();
+
+        $taken = new CardInstance('p1:unit:0', 'ogn-175-298', 1, 0, ZoneId::Base);
+        $game->player(0)->base->add($taken);
+
+        $this->executor()->execute($game, 0, new CompiledEffect([
+            new EffectStep(ExecutableEffect::LoseControl, targetInstanceId: 'p1:unit:0'),
+        ]));
+
+        self::assertSame(1, $taken->controllerIndex(), 'rules 189 et 127.1');
+        self::assertSame([], $game->drainEvents());
+    }
+
+    /**
+     * **127.1 — un objet PRIS puis tué va au Trash de son PROPRIÉTAIRE**, jamais à celui du preneur.
+     *
+     * C'est la conséquence que la 189 n'écrit pas et que la 428.2 écrit : le contrôle a changé, la
+     * propriété non, et c'est elle que la mort lit.
+     */
+    public function test_a_taken_object_dies_into_its_owners_trash(): void
+    {
+        $game = $this->board();
+
+        $enemy = new CardInstance('p1:unit:0', 'ogn-175-298', 1, 1, ZoneId::Base);
+        $game->player(1)->base->add($enemy);
+
+        $this->executor()->execute($game, 0, new CompiledEffect([
+            new EffectStep(ExecutableEffect::GainControl, targetInstanceId: 'p1:unit:0'),
+            new EffectStep(ExecutableEffect::Kill, targetInstanceId: 'p1:unit:0'),
+        ]));
+
+        self::assertSame([], $game->player(0)->trash->cards(), 'rule 127.1');
+        self::assertSame(['p1:unit:0'], array_map(
+            static fn (CardInstance $c): string => $c->instanceId,
+            $game->player(1)->trash->cards(),
+        ), 'rule 428.2 : le Trash du propriétaire');
+    }
+
+    /**
+     * **359.3.e.6 — un objet parti entre l'étape 2 et le rang est IGNORÉ**, des deux côtés du verbe.
+     */
+    public function test_a_control_change_whose_object_is_gone_is_ignored(): void
+    {
+        $game = $this->board();
+
+        $this->executor()->execute($game, 0, new CompiledEffect([
+            new EffectStep(ExecutableEffect::GainControl, targetInstanceId: 'p1:unit:absent'),
+            new EffectStep(ExecutableEffect::LoseControl, targetInstanceId: 'p1:unit:absent'),
+            new EffectStep(ExecutableEffect::Recall, targetInstanceId: 'p1:unit:absent'),
+        ]));
+
+        self::assertSame([], $game->drainEvents());
+        self::assertSame([], $game->player(0)->base->cards());
     }
 
     private function board(): Boardgame

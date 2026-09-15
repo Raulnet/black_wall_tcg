@@ -177,6 +177,17 @@ final class ExecutableEffectTest extends TestCase
                 continue;
             }
 
+            // 189 — SEPTIÈME exception nommée (task-130) : le CONTRÔLE n'est pas une Game Action.
+            // Le règlement le décrit dans les **Game Concepts** (188-189, « *Control is the
+            // association between a Game Object and the player…* ») et ne lui donne aucune section
+            // du bloc 4xx — la stance de `gain_point` ci-dessus. Les deux verbes citent le même
+            // numéro parce que la règle n'en écrit qu'un.
+            if ($case === ExecutableEffect::GainControl || $case === ExecutableEffect::LoseControl) {
+                self::assertSame('189', $case->rule(), 'les deux verbes citent le Game Concept');
+
+                continue;
+            }
+
             self::assertMatchesRegularExpression('/^4\d\d$/', $case->rule(), $case->value);
         }
     }
@@ -184,12 +195,12 @@ final class ExecutableEffectTest extends TestCase
     /** « Pas de handler » est une réponse normale que la couverture compte, pas une erreur. */
     public function test_an_unknown_effect_id_has_no_handler(): void
     {
-        // `gain_control` (188) est du dictionnaire fermé (41 entrées) et n'a pas de handler :
-        // c'est le cas que la couverture compte. Il a remplacé `banish`, qui en a un depuis la
-        // task-94, lequel avait remplacé `return` (task-53), lui-même successeur de `kill`
-        // (task-16) — un exemple choisi doit être remplacé quand il cesse d'être un exemple, et
-        // c'est la TROISIÈME fois ici.
-        self::assertNull(ExecutableEffect::handlerFor('gain_control'));
+        // `detach` (435) est du dictionnaire fermé (41 entrées) et n'a pas de handler : c'est le
+        // cas que la couverture compte. Il a remplacé `gain_control`, qui en a un depuis la
+        // task-130, lequel avait remplacé `banish` (task-94), lui-même successeur de `return`
+        // (task-53) et de `kill` (task-16) — un exemple choisi doit être remplacé quand il cesse
+        // d'être un exemple, et c'est la QUATRIÈME fois ici.
+        self::assertNull(ExecutableEffect::handlerFor('detach'));
         self::assertNull(ExecutableEffect::handlerFor('not_an_effect_at_all'));
         self::assertSame(ExecutableEffect::Draw, ExecutableEffect::handlerFor('draw'));
     }

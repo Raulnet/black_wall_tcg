@@ -286,6 +286,9 @@ final class RiftboundUseRestrictionTest extends TestCase
             // c'est-à-dire un `repeat` autour d'un `create_token`. Le déroulé à la compilation la
             // fait entrer, et le motif `unsupported_node: repeat` a disparu de la liste ci-dessus.
             'ven-128-166',
+            // 189 / 455 (task-130) — `Glowstone` : sa capacité à `[Disempower]` fait qu'un joueur
+            // DÉSIGNÉ prend le contrôle du gear et le rappelle à SA Base (411.1, 455).
+            'ven-133-166',
             // 355.9.b (task-101) — les trois `Ambessa, Redeemed and Fallen` : leur Empowered
             // Ability tue « *an enemy unit with less Might than me* », donc c'est la BORNE de Might
             // qui les tenait dehors et non leur mot-clef.

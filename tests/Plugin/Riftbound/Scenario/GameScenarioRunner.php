@@ -25,6 +25,7 @@ use App\Plugin\Riftbound\Game\Action\PerformMulligan;
 use App\Plugin\Riftbound\Game\Action\PlaceInZone;
 use App\Plugin\Riftbound\Game\Action\Ready;
 use App\Plugin\Riftbound\Game\Action\ReadyAll;
+use App\Plugin\Riftbound\Game\Action\Recall;
 use App\Plugin\Riftbound\Game\Action\Recycle;
 use App\Plugin\Riftbound\Game\Action\ReturnToHand;
 use App\Plugin\Riftbound\Game\Action\ScoreHolds;
@@ -916,6 +917,8 @@ final class GameScenarioRunner
                 // CARTE une façon de le demander (« *Then recycle the rest* »).
                 new Recycle(new ZoneTransfer()),
                 new PlaceInZone(new ZoneTransfer()),
+                // 454-458 (task-130) — le Recall, que la 189 fait demander par une carte.
+                new Recall(new ZoneTransfer()),
             ),
             // 359.3.d / 425.1.a.1 — le site unique de la sortie de Chain (`LeaveChain`).
             new LeaveChain(),

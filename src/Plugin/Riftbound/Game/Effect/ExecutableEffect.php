@@ -693,6 +693,81 @@ enum ExecutableEffect: string implements CompiledInstruction
     case Recycle = 'recycle';
 
     /**
+     * <a id="gain-control"></a>
+     * **189 — le CONTRÔLEUR d'un objet du Board change**, et c'est une écriture sur un champ que
+     * l'instance porte depuis le premier jour.
+     *
+     * ```
+     * 189.   Control is the association between a Game Object and the player who has the ability to
+     *        use it or make decisions for it.
+     * 127.1. The Owner of a card is the player whose deck it started the game in. Ownership never
+     *        changes.
+     * ```
+     *
+     * <a id="le-nouveau-controleur-est-lacteur"></a>
+     * ## Le nouveau contrôleur est celui qui ACCOMPLIT l'action (411.1)
+     *
+     * Les trois impressions du corpus le disent de deux façons et une seule lecture les couvre :
+     * « *Take control of it* » (`Possession`, `Hostile Takeover`) n'ajoute rien, donc l'acteur est
+     * le contrôleur de la résolution ; « *Choose a player. **They** gain control of this* »
+     * (`Glowstone`) nomme un joueur DÉSIGNÉ, ce que `performedByChosenSeat()` laisse passer et que
+     * `EffectStep::actingSeat()` résout. Le handler reçoit donc le siège déjà tranché et n'a
+     * personne à deviner.
+     *
+     * **Rien d'autre n'est écrit, et c'est tout l'intérêt** : la garnison d'un Battlefield est une
+     * liste d'instances dont le camp se lit sur `controllerIndex()` (740.1.a), donc « friendly »,
+     * les passives amies, le Contested (190.3.a) et les désignations de Combat (464.2.c.3.a) se
+     * RELISENT — aucun schéma ne monte, et aucune de ces lectures n'a une ligne de plus.
+     */
+    case GainControl = 'gain_control';
+
+    /**
+     * <a id="lose-control"></a>
+     * **189 / 127.1 — le même verbe à l'envers, et la règle ne laisse qu'une valeur** : le contrôle
+     * revient au **PROPRIÉTAIRE**.
+     *
+     * « *Lose control of that unit … at end of turn* » (`Hostile Takeover`) ne nomme personne à qui
+     * rendre, et il n'y a rien à nommer : la 127.1 fait du propriétaire la seule association qu'un
+     * changement de contrôle n'a jamais touchée. Stocker un « contrôleur d'origine » pour le rendre
+     * aurait donc été un champ de plus disant ce qu'`ownerIndex()` dit déjà — le ⚖️ n°1 de la
+     * task-130, option B, refusée pour ça.
+     *
+     * **Elle ne nomme jamais sa propre source** : la seule impression du corpus vise l'objet qu'un
+     * pas antérieur a désigné, donc `mayNameItsSource()` répond `false` — la stance de `Heal` et de
+     * `Attach`, un effet n'entrant dans cette liste que le jour où une carte l'écrit.
+     */
+    case LoseControl = 'lose_control';
+
+    /**
+     * <a id="recall"></a>
+     * **454-458 — Recall** : le permanent retourne à la Base de son CONTRÔLEUR, et ce n'est pas un
+     * Move.
+     *
+     * ```
+     * 455. A Recall is when a Permanent is relocated from anywhere to its Base without it being a
+     *      Move.
+     * 456. Recalls are not Moves.
+     * 458. Recalls do not affect the state of the Permanent being recalled.
+     * ```
+     *
+     * **Le geste existait depuis la task-120** ({@see \App\Plugin\Riftbound\Game\Action\Recall}) :
+     * trois sites l'appellent — la 323.7, la 466.1.a.2 et le Replacement de mort de la 370. Ce qui
+     * manquait était un mot du vocabulaire des EFFETS, donc une façon pour une **carte** de le
+     * demander — exactement la situation de `Recycle` avant la task-99.
+     *
+     * <a id="lacteur-ne-change-pas-la-base"></a>
+     * ## Il accepte un acteur DÉSIGNÉ, et cet acteur ne décide de rien
+     *
+     * « *They gain control of this and recall it. (Send it to **their** base.)* » (`Glowstone`)
+     * nomme le joueur choisi sur les DEUX pas, donc `performedByChosenSeat()` répond `true` ici
+     * aussi — sans quoi la carte serait refusée sur `recall.source:player`. Ce que l'acteur change
+     * est **rien** : la 455 écrit « *its Base* », c'est-à-dire celle du contrôleur de l'objet, que
+     * le `gain_control` du rang précédent vient de rendre égal au joueur désigné. Le parenthésé de
+     * la carte décrit donc la conséquence de la 455, il n'ajoute pas une destination.
+     */
+    case Recall = 'recall';
+
+    /**
      * **`CompiledInstruction::label()`** — et c'est l'`effectId` lui-même, jamais autre chose.
      *
      * Le nom d'une Game Action est le mot du vocabulaire fermé qui la désigne ; le journal, la
@@ -745,6 +820,11 @@ enum ExecutableEffect: string implements CompiledInstruction
             self::Banish => '427',
             // 416.1 — « *placing a card on the bottom of its owner's Main Deck* ».
             self::Recycle => '416',
+            // 189 — le contrôle est décrit dans les Game Concepts, hors du bloc 4xx : ce n'est pas
+            // une Game Action nommée mais une ASSOCIATION que la règle laisse changer.
+            self::GainControl, self::LoseControl => '189',
+            // 455 — « *relocated from anywhere to its Base without it being a Move* ».
+            self::Recall => '454',
         };
     }
 
@@ -797,6 +877,13 @@ enum ExecutableEffect: string implements CompiledInstruction
             // 355.9.a — « *a card in a zone other than the Board* » est une famille de cibles, et
             // la 355.12 la fait choisir à l'étape 2 avec les autres (`#return-est-une-forme-de-celui-ci`).
             self::Attach, self::Empower, self::Return, self::Move, self::Stun, self::Counter,
+            // 189 — le dictionnaire dit `targeting.required: true` pour les deux verbes de
+            // contrôle : « *Take control of **an enemy unit at a battlefield*** » désigne un objet
+            // du Board comme n'importe quelle cible de la 355.8.
+            // 455 / dictionnaire — « *Recall a unit* » aussi : `targeting.required: true`. Les
+            // formes `self` des deux (« *gain control of **this*** », « *recall **it*** ») nomment
+            // leur propre source, ce que `mayNameItsSource()` porte et non ce booléen.
+            self::GainControl, self::LoseControl, self::Recall,
             self::Play, self::Banish, self::PlaceInZone => true,
         };
     }
@@ -828,6 +915,12 @@ enum ExecutableEffect: string implements CompiledInstruction
             // 424.3.a — « *reveal **your** hand* » : c'est le joueur DÉSIGNÉ qui présente sa main,
             // pas le contrôleur de la résolution. La cinquième, et la seule dont l'action ne
             // change rien au plateau (424.1.b).
+            // 189 / 455 — « *Choose a player. **They** gain control of this and recall it* »
+            // (`Glowstone`) : les SIXIÈME et SEPTIÈME, et la première paire dont les deux moitiés
+            // arrivent ensemble. Les deux handlers ont été relus pour ça — le premier écrit
+            // l'acteur en contrôleur (`#le-nouveau-controleur-est-lacteur`), le second n'en fait
+            // rien (`#lacteur-ne-change-pas-la-base`), et c'est la règle qui décide de l'écart.
+            self::GainControl, self::Recall,
             self::Discard, self::Burn, self::GainPoint, self::CreateObject, self::Reveal => true,
             default => false,
         };
@@ -901,7 +994,8 @@ enum ExecutableEffect: string implements CompiledInstruction
             self::DealDamage, self::Heal, self::Kill, self::Buff, self::Empower,
             self::AddResource, self::Return, self::Move, self::CreateObject, self::GainXp,
             self::Predict, self::GainPoint, self::Reveal, self::Counter, self::Stun,
-            self::Burn, self::Play, self::Banish, self::Recycle, self::PlaceInZone => 'target',
+            self::Burn, self::Play, self::Banish, self::Recycle, self::PlaceInZone,
+            self::GainControl, self::LoseControl, self::Recall => 'target',
         };
     }
 
@@ -1029,7 +1123,13 @@ enum ExecutableEffect: string implements CompiledInstruction
             // seule carte qu'on puisse bannir est celle qui parle. Trois nœuds du corpus l'écrivent,
             // et c'est un OCCUPANT et non une extension de principe — la stance de `Ready` et de
             // `Buff` ci-dessus.
-            || $this === self::Banish;
+            || $this === self::Banish
+            // 355.10.d — « *Disempower this, [Exhaust]: Choose a player. They gain control of
+            // **this** and recall **it*** » (`Glowstone`, ven-133-166) : la seule carte qu'on
+            // puisse prendre et renvoyer est celle qui parle, donc aucun choix n'y est jamais
+            // possible. Deux OCCUPANTS mesurés — un nœud chacun —, la stance de `Banish`.
+            || $this === self::GainControl
+            || $this === self::Recall;
     }
 
     /**
@@ -1081,6 +1181,9 @@ enum ExecutableEffect: string implements CompiledInstruction
             // et le corpus n'en écrit aucune.
             // 427.5 — « *one or more* » : la quantité est portée par la CIBLE (« banish a unit »),
             // jamais par un paramètre de l'action, exactement comme la 428.6 pour le Kill.
+            // 189 / 455 — le dictionnaire ne donne de paramètre à aucun des trois : deux objets
+            // pris ou renvoyés sont deux CIBLES, jamais une quantité.
+            self::GainControl, self::LoseControl, self::Recall,
             self::Return, self::Move, self::CreateObject, self::Stun, self::Counter,
             self::Play, self::Banish => false,
             // 422.5 — « *This action is formatted as "Discard X."* » : le nombre EST le paramètre.
@@ -1127,6 +1230,7 @@ enum ExecutableEffect: string implements CompiledInstruction
             self::Predict => false,
             self::Exhaust, self::Ready, self::Heal, self::Kill, self::Buff, self::Attach,
             self::Empower, self::Return, self::Move, self::CreateObject, self::Stun,
+            self::GainControl, self::LoseControl, self::Recall,
             self::Counter, self::Play, self::Banish, self::PlaceInZone => false,
         };
     }

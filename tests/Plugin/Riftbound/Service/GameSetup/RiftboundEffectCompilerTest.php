@@ -2050,15 +2050,16 @@ final class RiftboundEffectCompilerTest extends TestCase
      *
      * L'exemple était `kill` jusqu'à la task-16, qui lui a donné son handler (428.1.a.1) ; `return`
      * l'a remplacé, puis la **task-53** lui en a donné un à son tour, puis `banish` jusqu'à la
-     * **task-94** (427), et c'est `gain_control` (188) qui prend la place. Le remplacer est
-     * nécessaire plutôt que cosmétique — un test qui garde un exemple périmé mesure la mauvaise
-     * chose sans le dire, et c'est la **troisième** fois que ce fichier le paie.
+     * **task-94** (427), puis `gain_control` jusqu'à la **task-130** (189), et c'est `detach` (435)
+     * qui prend la place. Le remplacer est nécessaire plutôt que cosmétique — un test qui garde un
+     * exemple périmé mesure la mauvaise chose sans le dire, et c'est la **quatrième** fois que ce
+     * fichier le paie.
      */
     public function test_an_effect_without_a_handler_is_refused_by_its_effect_id(): void
     {
-        $this->artifact('ctl', [$this->spellEffect($this->action('gain_control', null))]);
+        $this->artifact('dtc', [$this->spellEffect($this->action('detach', null))]);
 
-        $this->assertRefused('ctl', EffectCompilationRefusal::UnsupportedEffect, 'gain_control');
+        $this->assertRefused('dtc', EffectCompilationRefusal::UnsupportedEffect, 'detach');
     }
 
     /**
@@ -5681,6 +5682,155 @@ final class RiftboundEffectCompilerTest extends TestCase
             'fromZone' => $fromZoneId === null ? null : ['zoneId' => $fromZoneId, 'owner' => ['role' => 'controller']],
             'toZone' => $toZone,
         ]);
+    }
+
+    /**
+     * **189 — « *Take control of it and recall it* » compile en deux pas** (`Possession`, task-130),
+     * et le second vise le MÊME objet par la liaison de l'étape 2 (355.15).
+     */
+    public function test_taking_control_then_recalling_compiles_two_bound_steps(): void
+    {
+        $choose = ['kind' => 'choose', 'target' => [
+            'bindingId' => 'b1',
+            'determiner' => 'a',
+            'quantity' => null,
+            'filter' => ['cardTypeIds' => ['unit'], 'controller' => 'enemy'],
+            'zone' => ['zoneId' => 'battlefield', 'owner' => null, 'location' => null],
+            'reference' => null,
+        ]];
+
+        $this->artifact('possession', [$this->spellEffect([
+            'kind' => 'sequence',
+            'steps' => [$choose, $this->boundAction('gain_control', 'b1'), $this->boundAction('recall', 'b1')],
+        ])]);
+
+        $compilation = $this->compiler()->compile('possession');
+
+        self::assertTrue($compilation->isExecutable, 'rules 189 et 455');
+        self::assertNotNull($compilation->effect);
+
+        $steps = $compilation->effect->steps;
+        self::assertCount(3, $steps);
+        self::assertSame(ExecutableEffect::GainControl, $steps[1]->effect);
+        self::assertSame(0, $steps[1]->boundToStep, '355.15 — l\'objet désigné au rang 0');
+        self::assertSame(ExecutableEffect::Recall, $steps[2]->effect);
+        self::assertSame(0, $steps[2]->boundToStep, '455 — le même objet');
+    }
+
+    /**
+     * **355.9.a.2 — un changement de contrôle qui vise la CHAIN est refusé par son nom**
+     * (`Mystic Reversal`, ogn-080-298) : un Chain Item a son propre contrôleur (329) et des choix
+     * FIGÉS (355.15), donc les reprendre est un chantier de Chain et non de Board
+     * ({@see RiftboundEffectCompiler} `#le-controle-dun-item-de-chain`).
+     */
+    public function test_gaining_control_of_a_spell_on_the_chain_is_refused_by_its_name(): void
+    {
+        $node = $this->action('gain_control', null);
+        $node['target'] = [
+            'bindingId' => 'b1',
+            'determiner' => 'a',
+            'quantity' => null,
+            'filter' => ['cardTypeIds' => ['spell']],
+            'zone' => null,
+            'reference' => null,
+        ];
+
+        $this->artifact('reversal', [$this->spellEffect($node)]);
+
+        $this->assertRefused('reversal', EffectCompilationRefusal::UnsupportedEffect, 'gain_control:on_chain');
+    }
+
+    /**
+     * **359.3.e.14 — « *Lose control of **that unit*** » REDIT la liaison**, et la clause qui la
+     * redit ne dit rien de plus ({@see RiftboundEffectCompiler} `#redit-lobjet-lie`).
+     */
+    public function test_losing_control_reads_a_clause_that_redescribes_its_binding(): void
+    {
+        $choose = ['kind' => 'choose', 'target' => [
+            'bindingId' => 'b1',
+            'determiner' => 'a',
+            'quantity' => null,
+            'filter' => ['cardTypeIds' => ['unit'], 'controller' => 'enemy'],
+            'zone' => null,
+            'reference' => null,
+        ]];
+
+        $lose = $this->boundAction('lose_control', 'b1');
+        $lose['target']['determiner'] = 'a';
+        $lose['target']['filter'] = ['cardTypeIds' => ['unit']];
+
+        $this->artifact('takeover', [$this->spellEffect([
+            'kind' => 'sequence',
+            'steps' => [$choose, $lose],
+        ])]);
+
+        $compilation = $this->compiler()->compile('takeover');
+
+        self::assertTrue($compilation->isExecutable, 'rule 189');
+        self::assertNotNull($compilation->effect);
+        self::assertSame(0, $compilation->effect->steps[1]->boundToStep, '355.15');
+    }
+
+    /**
+     * **La redescription n'a pas le droit de RESSERRER** : une clause qui dit plus que la liaison
+     * poserait un filtre sur un objet déjà figé (355.15), donc personne ne le vérifierait
+     * ({@see RiftboundEffectCompiler} `#jamais-plus-que-la-liaison`).
+     */
+    public function test_a_redescription_that_narrows_its_binding_is_refused(): void
+    {
+        $choose = ['kind' => 'choose', 'target' => [
+            'bindingId' => 'b1',
+            'determiner' => 'a',
+            'quantity' => null,
+            'filter' => ['cardTypeIds' => ['unit']],
+            'zone' => null,
+            'reference' => null,
+        ]];
+
+        $lose = $this->boundAction('lose_control', 'b1');
+        $lose['target']['determiner'] = 'a';
+        $lose['target']['filter'] = ['cardTypeIds' => ['gear']];
+
+        $this->artifact('narrow', [$this->spellEffect([
+            'kind' => 'sequence',
+            'steps' => [$choose, $lose],
+        ])]);
+
+        $this->assertRefused('narrow', EffectCompilationRefusal::TargetingEffect, 'lose_control:redescribes:narrows');
+    }
+
+    /**
+     * **390.2 — une liaison écrite dans l'effet EXTÉRIEUR est refusée par son nom**
+     * (`Hostile Takeover`, sfd-202-221) : une capacité retardée se recompile seule, donc ses
+     * `bindings` partent vides ({@see RiftboundEffectCompiler} `#la-liaison-vit-dehors`).
+     */
+    public function test_a_binding_written_outside_this_effect_is_refused_by_its_name(): void
+    {
+        $lose = $this->boundAction('lose_control', 'outer');
+        $lose['target']['determiner'] = 'a';
+        $lose['target']['filter'] = ['cardTypeIds' => ['unit']];
+
+        $this->artifact('outerbind', [$this->spellEffect($lose)]);
+
+        $this->assertRefused('outerbind', EffectCompilationRefusal::UnsupportedField, 'lose_control:binding:outer');
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function boundAction(string $effectId, string $binding): array
+    {
+        $node = $this->action($effectId, null);
+        $node['target'] = [
+            'bindingId' => null,
+            'determiner' => 'self',
+            'quantity' => null,
+            'filter' => [],
+            'zone' => null,
+            'reference' => ['role' => 'target_binding', 'targetBindingId' => $binding],
+        ];
+
+        return $node;
     }
 
     private function assertRefused(string $cardId, EffectCompilationRefusal $refusal, string $detail): void

@@ -8294,6 +8294,10 @@ final readonly class RiftboundEffectCompiler
         $bound = !$onSource && !$redescribesTheRevealed
             && ($effect->needsTarget() || $effect->choosesFromHand())
             ? $this->boundToStep($node[$effect->targetField()] ?? null, $bindings)
+                // 189 — « *Lose control of **that unit*** » REDIT l'objet qu'un pas antérieur a
+                // désigné, avec sa classification (`#redit-lobjet-lie`). `boundToStep()` refuse un
+                // filtre non vide, donc la clause tomberait sur `:reference` sans ce lecteur.
+                ?? $this->redescribedBinding($node, $effect, $effectId, $bindings, $steps)
             : null;
 
         // 355.10.d — « *deal 1 to each enemy unit* » décrit un ENSEMBLE et ne demande rien
@@ -8310,6 +8314,11 @@ final readonly class RiftboundEffectCompiler
         // qui en avait trois ({@see \App\Plugin\Riftbound\Game\Effect\EffectExecutor}
         // `#la-quatrieme-question`).
         $eachAsksALocation = $onEach && $this->eachAsksALocation($node, $effect->targetField());
+
+        // 355.9.a.2 — « *Gain control of **a spell*** » (`Mystic Reversal`) vise un Chain Item et non
+        // un objet du Board : le contrôleur d'un item finalisé (329) et ses choix figés (355.15)
+        // sont un chantier de Chain, pas de Board (`#le-controle-dun-item-de-chain`).
+        $this->assertControlsABoardObject($node, $effect, $effectId);
 
         $described = !$onSource && !$redescribesTheRevealed && $effect->needsTarget() && $bound === null
             ? $this->requirement(
@@ -8809,6 +8818,154 @@ final readonly class RiftboundEffectCompiler
         }
 
         return true;
+    }
+
+    /**
+     * <a id="le-controle-dun-item-de-chain"></a>
+     * **355.9.a.2 — un changement de contrôle qui vise la CHAIN est refusé par son nom** (task-130).
+     *
+     * ```
+     * 355.9.a.2. "Spell" and "ability" refer to objects on the Chain.
+     * ```
+     *
+     * « *Gain control of a spell. You may make new choices for it.* » (`Mystic Reversal`,
+     * ogn-080-298) ne désigne aucun objet du Board : la cible est un **Chain Item**, qui a son
+     * propre contrôleur (329) et dont les choix sont FIGÉS (355.15). Reprendre les deux est un
+     * chantier de Chain, et rien de ce que la 189 sait écrire ne s'y applique.
+     *
+     * **Sans ce refus la carte serait offerte et silencieusement fausse** : le compilateur
+     * produirait une contrainte de Board portant `cardTypeIds: ['spell']`, qui ne trouverait jamais
+     * de candidate — la carte serait injouable par la 355.8, sans qu'aucun motif ne dise pourquoi.
+     *
+     * **Ce n'est PAS `targetsTheChain()`** ({@see ExecutableEffect} `#cinquieme-axe`) : cet axe dit
+     * où un effet **sait** chercher, et celui-ci ne sait pas. Le lire sur le TYPE écrit dans le nœud
+     * est ce qui convient ici, parce que c'est le seul endroit où la carte le dit.
+     *
+     * @param array<string, mixed> $node
+     *
+     * @throws EffectNotCompilable
+     */
+    private function assertControlsABoardObject(array $node, ExecutableEffect $effect, string $effectId): void
+    {
+        if ($effect !== ExecutableEffect::GainControl && $effect !== ExecutableEffect::LoseControl) {
+            return;
+        }
+
+        $target = is_array($node['target'] ?? null) ? $node['target'] : [];
+        $filter = is_array($target['filter'] ?? null) ? $target['filter'] : [];
+        $types = is_array($filter['cardTypeIds'] ?? null) ? $filter['cardTypeIds'] : [];
+
+        if (in_array('spell', $types, true) || in_array('ability', $types, true)) {
+            throw new EffectNotCompilable(
+                EffectCompilationRefusal::UnsupportedEffect,
+                $effectId . ':on_chain',
+            );
+        }
+    }
+
+    /**
+     * <a id="redit-lobjet-lie"></a>
+     * **359.3.e.14 — « *Lose control of **that unit*** » REDIT l'objet d'un pas antérieur** (task-130),
+     * et la clause qui l'accompagne ne dit rien de plus que la liaison.
+     *
+     * `Hostile Takeover` (sfd-202-221) écrit « *Take control of an enemy unit at a battlefield. …
+     * Lose control of that unit and recall it at end of turn.* » : la grammaire pose une liaison
+     * vers le `gain_control` **et** recopie sa classification (`cardTypeIds: ['unit']`).
+     * {@see self::boundToStep()} refuse tout filtre non vide — une liaison ne décrit rien —, donc la
+     * clause tomberait sur `:reference` alors qu'elle nomme un objet déjà choisi.
+     *
+     * C'est la lecture qu'{@see self::redescribesTheRevealed()} fait pour « *draw **it*** » : une
+     * clause qui **redit** l'objet de l'action n'en désigne pas un second.
+     *
+     * <a id="jamais-plus-que-la-liaison"></a>
+     * ## Ce que la redescription a le droit de dire : rien de neuf
+     *
+     * Les types recopiés doivent être un **sous-ensemble** de ceux que le pas lié exigeait déjà.
+     * Une clause qui dirait PLUS — un contrôleur, une zone, un type que la liaison n'avait pas —
+     * serait une seconde contrainte appliquée à un objet déjà figé (355.15), c'est-à-dire un filtre
+     * que personne ne vérifierait jamais. Chaque forme refusée porte son nom.
+     *
+     * **Bornée à `lose_control`**, la stance de `redescribesTheRevealed()` : un effet y entre le
+     * jour où une carte du corpus l'écrit, jamais avant.
+     *
+     * @param array<string, mixed> $node
+     * @param array<string, int>   $bindings
+     * @param list<EffectStep>     $steps
+     *
+     * @throws EffectNotCompilable
+     */
+    private function redescribedBinding(
+        array $node,
+        ExecutableEffect $effect,
+        string $effectId,
+        array $bindings,
+        array $steps,
+    ): ?int {
+        if ($effect !== ExecutableEffect::LoseControl) {
+            return null;
+        }
+
+        $target = is_array($node['target'] ?? null) ? $node['target'] : [];
+        $binding = $this->referencedBinding($target['reference'] ?? null, self::TARGET_BINDING_ROLE);
+        $rank = $binding === null ? null : ($bindings[$binding] ?? null);
+
+        if ($binding === null) {
+            return null;
+        }
+
+        if ($rank === null) {
+            // <a id="la-liaison-vit-dehors"></a>
+            // 390.2 — la liaison est écrite dans l'effet EXTÉRIEUR : « *Take control of an enemy
+            // unit … **Lose control of that unit** … at end of turn* » (`Hostile Takeover`) inscrit
+            // une capacité retardée dont l'effet nomme l'objet que le SORT a désigné, et une
+            // capacité retardée se recompile seule ({@see \App\Plugin\Riftbound\Game\Delayed\DelayedAbility}
+            // `#la-recette`) — ses `bindings` partent donc vides.
+            //
+            // **Ce qui le débloquerait est un CHAMP de plus sur l'inscription**, donc une montée de
+            // schéma : `DelayedAbility::$boundToInstanceId` (1.39) existe et dit ce que le
+            // DÉCLENCHEUR surveille (359.3.e.14), pas ce que son effet vise — les confondre ferait
+            // lire `ending_step_started` comme « concerne cette unité », c'est-à-dire une capacité
+            // qui ne partirait jamais. Refusé par son nom plutôt que deviné.
+            throw new EffectNotCompilable(
+                EffectCompilationRefusal::UnsupportedField,
+                $effectId . ':binding:outer',
+            );
+        }
+
+        if (($target['determiner'] ?? null) !== self::SUPPORTED_DETERMINER
+            || ($target['quantity'] ?? null) !== null
+            || ($target['zone'] ?? null) !== null
+        ) {
+            throw new EffectNotCompilable(
+                EffectCompilationRefusal::TargetingEffect,
+                $effectId . ':redescribes:shape',
+            );
+        }
+
+        $filter = is_array($target['filter'] ?? null) ? $target['filter'] : [];
+
+        foreach ($filter as $field => $value) {
+            if ($field !== 'cardTypeIds' && ($value ?? []) !== [] && $value !== null) {
+                throw new EffectNotCompilable(
+                    EffectCompilationRefusal::TargetingEffect,
+                    $effectId . ':redescribes:' . (is_string($field) ? $field : 'malformed'),
+                );
+            }
+        }
+
+        $types = array_values(array_map(strval(...), is_array($filter['cardTypeIds'] ?? null) ? $filter['cardTypeIds'] : []));
+        $bound = $steps[$rank]->requirement?->cardTypeIds;
+
+        if ($bound === null || array_diff($types, $bound) !== []) {
+            // 355.15 — la clause dit PLUS que la liaison (ou la liaison ne décrivait rien) : le
+            // filtre porterait sur un objet déjà choisi, donc personne ne le vérifierait.
+            throw new EffectNotCompilable(
+                EffectCompilationRefusal::TargetingEffect,
+                $effectId . ':redescribes:narrows',
+            );
+        }
+
+        return $rank;
     }
 
     /**

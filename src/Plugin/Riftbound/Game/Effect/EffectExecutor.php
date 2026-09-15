@@ -18,6 +18,7 @@ use App\Plugin\Riftbound\Game\Action\Empower;
 use App\Plugin\Riftbound\Game\Action\Kill;
 use App\Plugin\Riftbound\Game\Action\PlaceInZone;
 use App\Plugin\Riftbound\Game\Action\Ready;
+use App\Plugin\Riftbound\Game\Action\Recall;
 use App\Plugin\Riftbound\Game\Action\Recycle;
 use App\Plugin\Riftbound\Game\Action\ReturnToHand;
 use App\Plugin\Riftbound\Game\Action\StandardMove;
@@ -218,6 +219,11 @@ final readonly class EffectExecutor
         // ({@see PlaceInZone} `#aucune-game-action`). Il entre parce que douze textes du corpus
         // demandent le même geste sous deux verbes, et qu'aucune Game Action numérotée ne le nomme.
         private PlaceInZone $placeInZone,
+        // 454-458 — le Recall, et le VINGTIÈME collaborateur. Il entre pour la raison qui a fait
+        // entrer `Recycle` : le geste existait depuis la task-120 et servait trois sites (323.7,
+        // 466.1.a.2, le Replacement de mort de la 370), et ce qui manquait était une façon pour une
+        // **carte** de le demander ({@see Recall} `#pourquoi-une-classe-maintenant`).
+        private Recall $recall,
     ) {
     }
 
@@ -911,6 +917,24 @@ final readonly class EffectExecutor
 
             // 108 / 124 — la carte change de zone (`#changer-de-zone`).
             ExecutableEffect::PlaceInZone => $this->placeInZone($game, $seatIndex, $step, $chosen, $sourceInstanceId),
+
+            // 189 — le contrôleur de l'objet devient le siège qui ACCOMPLIT l'action (411.1) : le
+            // contrôleur de la résolution, ou le joueur DÉSIGNÉ quand la carte en nomme un
+            // (`ExecutableEffect` `#le-nouveau-controleur-est-lacteur`). `responsibleSeats()` a déjà
+            // résolu lequel, donc ce handler n'a personne à deviner.
+            ExecutableEffect::GainControl => $this->setController($game, $step, $chosen, $sourceInstanceId, $seatIndex),
+
+            // 189 / 127.1 — et le même verbe à l'envers : le contrôle revient au PROPRIÉTAIRE, la
+            // seule association qu'un changement de contrôle n'ait jamais touchée
+            // (`ExecutableEffect` `#lose-control`). Le siège qui accomplit ne décide de rien ici —
+            // ce qu'on rend est écrit sur l'objet.
+            ExecutableEffect::LoseControl => $this->setController($game, $step, $chosen, $sourceInstanceId, null),
+
+            // 455 — l'objet retourne à la Base de son CONTRÔLEUR, qu'un `gain_control` du rang
+            // précédent vient parfois de changer. Ce n'est PAS un Move (456) : aucun
+            // `move_completed`, et aucune des lectures d'après-déplacement
+            // ({@see \App\Plugin\Riftbound\Game\Action\Recall} `#ce-nest-pas-un-move`).
+            ExecutableEffect::Recall => $this->recallTarget($game, $step, $chosen, $sourceInstanceId),
         };
     }
 
@@ -1486,6 +1510,85 @@ final readonly class EffectExecutor
         // `actedUpon()` est le lecteur partagé des deux formes, donc ce handler n'a pas sa propre
         // façon de résoudre une cible.
         $this->actedUpon($game, $step, $chosen, $sourceInstanceId)?->markDamage((int) $step->amount);
+    }
+
+    /**
+     * <a id="le-controle-qui-change"></a>
+     * **189 — écrire le contrôleur d'un objet du Board**, et rien d'autre.
+     *
+     * ```
+     * 189.   Control is the association between a Game Object and the player who has the ability to
+     *        use it or make decisions for it.
+     * 127.1. The Owner of a card is the player whose deck it started the game in. Ownership never
+     *        changes.
+     * ```
+     *
+     * **Un seul handler pour les deux verbes**, et ce qui les sépare est un argument : `gain_control`
+     * passe le siège qui ACCOMPLIT (411.1), `lose_control` passe `null` et l'objet retrouve son
+     * PROPRIÉTAIRE (127.1). Les écrire en deux méthodes aurait recopié la même lecture de cible pour
+     * un `?? ownerIndex()` de différence.
+     *
+     * **`actedUpon()` et non `onBoard()`** : `Glowstone` écrit « *they gain control of **this*** »,
+     * donc l'objet peut être la SOURCE de la capacité (355.10.d) et non une cible désignée — le
+     * défaut que `kill()` `#le-kill-peut-nommer-sa-source` a payé une fois.
+     *
+     * **RIEN D'AUTRE N'EST ÉCRIT, et c'est tout l'intérêt** : la garnison d'un Battlefield est une
+     * liste d'instances dont le camp se lit sur `controllerIndex()` (740.1.a), donc « friendly », les
+     * passives amies, le Contested (190.3.a, « *or otherwise becomes present there* »), les
+     * désignations de Combat (464.2.c.3.a, reposées par le ménage de la 323.2) et la perte d'un lieu sans
+     * unité (190.4.c, 323.6) se RELISENT au passage suivant. **Aucun schéma ne monte** — le champ
+     * était déjà stocké.
+     *
+     * **Aucun fait n'est crié**, et c'est mesuré plutôt qu'oublié : `GameEvent` n'en porte aucun
+     * pour la 189, et **aucune carte du corpus n'écoute un changement de contrôle** — en émettre un
+     * serait un émetteur sans écouteur, ce qu'`UnemittedEventTest` mesure dans l'autre sens.
+     *
+     * **Un objet parti est ignoré** (`#ignorees`) : `actedUpon()` rend `null` et rien n'est écrit,
+     * ce que la 359.3.e.6 fait de toute instruction dont l'objet a disparu.
+     *
+     * @param int|null $toSeat 411.1 — le siège qui accomplit, ou `null` pour rendre au propriétaire
+     */
+    private function setController(
+        Boardgame $game,
+        EffectStep $step,
+        ?string $chosen,
+        ?string $sourceInstanceId,
+        ?int $toSeat,
+    ): void {
+        $card = $this->actedUpon($game, $step, $chosen, $sourceInstanceId);
+
+        $card?->setController($toSeat ?? $card->ownerIndex());
+    }
+
+    /**
+     * <a id="rappeler"></a>
+     * **455 — l'objet retourne à la Base de son CONTRÔLEUR**, et ce n'est pas un Move (456).
+     *
+     * Le geste entier vit dans {@see \App\Plugin\Riftbound\Game\Action\Recall}, partagé avec les
+     * deux routines de ménage (323.7, 466.1.a.2) et le Replacement de mort de la 370 : ce handler
+     * n'est que la façon pour une **carte** de le demander.
+     *
+     * **La Base lue est celle du contrôleur COURANT**, donc celle que le `gain_control` du rang
+     * précédent vient d'écrire — c'est exactement ce que « *Take control of it **and** recall it* »
+     * demande, et ce que l'ordre du texte (359.3.d) rend vrai sans une ligne.
+     *
+     * **Le siège qui accomplit ne décide de rien** (`ExecutableEffect` `#lacteur-ne-change-pas-la-base`) :
+     * la 455 nomme la Base de l'objet, pas celle de l'acteur.
+     *
+     * **`false` est un fait et non un défaut** : l'objet n'était sur aucune zone du Board, donc il
+     * n'y a rien à renvoyer à une Base et la 359.3.e.6 fait ignorer l'instruction.
+     */
+    private function recallTarget(
+        Boardgame $game,
+        EffectStep $step,
+        ?string $chosen,
+        ?string $sourceInstanceId,
+    ): void {
+        $card = $this->actedUpon($game, $step, $chosen, $sourceInstanceId);
+
+        if ($card !== null) {
+            $this->recall->toBase($game, $card);
+        }
     }
 
     /**

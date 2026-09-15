@@ -906,7 +906,9 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         'ven-043-166',
         'ven-047-166', 'ven-048-166', 'ven-049-166', 'ven-050-166', 'ven-051-166', 'ven-054-166', 'ven-056-166', 'ven-057-166', 'ven-058-166', 'ven-060-166', 'ven-064-166',
         'ven-071-166', 'ven-073-166', 'ven-078-166', 'ven-084-166', 'ven-084a-166', 'ven-092-166', 'ven-092a-166', 'ven-093-166',
-        'ven-094-166', 'ven-100-166', 'ven-110-166', 'ven-110a-166', 'ven-118-166', 'ven-122-166', 'ven-123-166', 'ven-128-166', 'ven-135-166', 'ven-135a-166',
+        'ven-094-166', 'ven-100-166', 'ven-110-166', 'ven-110a-166', 'ven-118-166', 'ven-122-166', 'ven-123-166', 'ven-128-166',
+        // 189 / 455 (task-130) — `Glowstone`, dont les deux verbes de contrôle compilent.
+        'ven-133-166', 'ven-135-166', 'ven-135a-166',
         // Task-101 — la borne de Might de la 355.9.b : les trois Ambessa entrent des DEUX côtés,
         // leur `kill` étant porté par une capacité déclenchée et non par un sort ciblé.
         'ven-136-166', 'ven-136a-166',
@@ -1222,7 +1224,9 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
 
         'ven-078-166',
         'ven-081-166', 'ven-084-166', 'ven-084a-166', 'ven-092-166', 'ven-092a-166', 'ven-093-166', 'ven-094-166',
-        'ven-100-166', 'ven-110-166', 'ven-110a-166', 'ven-118-166', 'ven-122-166', 'ven-123-166', 'ven-128-166', 'ven-135-166', 'ven-135a-166',
+        'ven-100-166', 'ven-110-166', 'ven-110a-166', 'ven-118-166', 'ven-122-166', 'ven-123-166', 'ven-128-166',
+        // 189 / 455 (task-130) — `Glowstone`, dont les deux verbes de contrôle compilent.
+        'ven-133-166', 'ven-135-166', 'ven-135a-166',
         'ven-136-166', 'ven-136a-166',
         // **355.9 (task-116)** — `Siphoning Strike` : « *Deal 4. If you control 7 or more runes,
         // deal 7 instead.* » La condition est le COMPTE de la task-84, sans aucun sujet.
