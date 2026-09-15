@@ -297,6 +297,39 @@ Ce qu'une spécification doit trancher :
 l'offre met l'adversaire en tête. Mesuré sur `Baron Do Mf Things` / `Zed Champion Deck`, 30
 parties : `Blade Twirler` désigne **204 fois** et choisit l'adversaire **204 fois**.
 
+<a id="un-cout-de-base-optionnel-au-navigateur"></a>
+**LA PORTE NAVIGATEUR D'UN COÛT DE BASE OPTIONNEL N'EXISTE PAS, ET UN PLATEAU PRÉ-MONTÉ Y MÈNE
+DÉSORMAIS UN SIÈGE HUMAIN** (task-133, **zéro ligne de JS écrite** — décision Raulnet du 2026-09-15 :
+les remontées au design se consignent et se traitent après le moteur). `.agent/routing.md` date
+l'écart depuis la task-40 : quatre entrées d'offre ne portent pas d'`instanceId` — `basecost:pay:`,
+`basecost:decline:` (383.3.a) et `rescost:accept:`, `rescost:decline:` (383.3.a.3) — et « *le
+navigateur les compose toutes les quatre depuis `chain.items[]` — cette ligne de front n'est pas
+écrite* ». Ce qui a changé est l'**atteignabilité** : sur `equipement-offert`, équiper `B.F. Sword`
+rend `Laurent Duelist` Mighty (708), la Legend `Grand Duelist` part sur `became_mighty` avec un coût
+de base **optionnel**, et le siège humain se retrouve devant `awaiting {kind: pay, rule: 444,
+detail {energy: 0, paidWith: ["exhaust"]}}` avec un item `ability` Pending `suspended {remaining: 1}`
+sur la Chain — une question à laquelle l'écran n'offre **aucun geste**. Le parcours la contourne en
+attendant l'attache et non la Chain vide ; un joueur, lui, resterait devant.
+
+Ce qu'une spécification doit trancher :
+
+- **où se pose la question.** La surimpression de la Chain (§12.13) montre déjà l'item Pending et
+  son état suspendu ; ce qui manque est **deux boutons** sur cet item — payer, décliner — et non un
+  panneau de plus, parce que la question porte sur la CAPACITÉ (377.3.a.1) et pas sur une carte
+  qu'on pourrait glisser ;
+- **ce que « payer » montre.** Le `detail` de la 444 sert le reste-à-payer **et** `paidWith` en
+  identifiants (`exhaust`, `kill`, `xp:{n}`, `recycle:{n}`, `discard:{n}`, 357.2) : un coût de base
+  n'est pas toujours des runes, et « épuiser la source » est un mot que l'écran doit choisir ;
+- **décliner n'est PAS reprendre.** La 383.3.a.2 déclare la capacité « *to have not triggered* » ;
+  ce n'est ni un `unplay:` (444.2.a) ni un `Échap` — le confondre avec une annulation ferait croire
+  qu'on revient en arrière ;
+- **et la même réponse pour le coût EN RÉSOLUTION** (`rescost:`, 383.3.a.3) : même item, autre
+  moment, et `accept` n'est pas `pay` (⚖️ n°1 de la task-83).
+
+**Aucun siège CPU n'y mènera visiblement** : `declines_optional_costs` décline toujours (ADR 0065),
+donc une partie CPU contre CPU ne montre jamais la question. Un parcours avec un siège humain la
+rencontre dès le premier `[Equip]` sur une unité que l'attache rend Mighty.
+
 <a id="ce-quune-revelation-montre"></a>
 **CE QU'UNE RÉVÉLATION MONTRE N'EST SERVI NULLE PART** (task-72 T2, **zéro ligne de JS écrite**).
 Le handler `reveal` (424) présente les N cartes du dessus du Main Deck « *to all players* » et la
