@@ -409,10 +409,19 @@ nom : un siège CPU ne fait jamais un « you may ».
 
 **Ce qui reste refusé porte le nom de l'EFFET INTERNE, et sa FAMILLE** : `unsupported_effect:
 optional:play` (12 cartes, un `play` en résolution — 419.3, le chantier voisin),
-`targeting_effect:optional:*`, `unsupported_field:optional:*`. **DEUX lignes refusent l'ENVELOPPE
-elle-même**, toutes deux pour une raison de structure — une suspension porte UN rang, donc un « you
-may » qui produirait plusieurs pas (`:sequence`) ou dont le pas s'arrête déjà pour sa propre question
-(`:suspends`, une main ou une case) n'a nulle part où s'écrire. Somme close et remesures :
+`targeting_effect:optional:*`, `unsupported_field:optional:*` — et le détail de l'effet interne est
+**préfixé** plutôt que remplacé pour TOUS depuis la task-125, donc chaque ligne nomme son chantier.
+**DEUX lignes refusent l'ENVELOPPE elle-même**, toutes deux pour une raison de structure — une
+suspension porte UN rang, donc un « you may » qui produirait plusieurs pas (`:sequence`) ou dont le
+pas s'arrête déjà pour sa propre question (`:suspends`, une main) n'a nulle part où s'écrire.
+
+**`:suspends` A PERDU LA CASE** (task-125, ⚖️ n°1) : un `move` dont la destination est CHOISIE pose
+ses deux questions l'une APRÈS l'autre au même rang — le oui/non, puis la case une fois accepté —,
+donc rien n'est niché dans rien. C'est le geste que la 88 a écrit pour un `play`
+(`LimitedPlay` `#deux-questions-un-rang`), et la frame répondue se dépile **au moment de suspendre**
+et jamais avant : sans case, l'instruction est ignorée (359.3.e.6) et c'est cette frame-là qui doit
+pouvoir répondre. Un `create_object` garde son refus — sa case se demande AVANT que l'objet existe,
+donc avant qu'il y ait un oui/non à poser. Somme close et remesures :
 [task-83](../docs/tasks/task-83-you-may-en-resolution.md#mesures).
 
 **Du côté du coût qui DÉSIGNE, trois refus restent, chacun nommant son chantier** :
@@ -465,6 +474,26 @@ la 355.10.d.2 n'a ici aucun occupant.
 lecteur **unique** — l'arrêt, l'énumérateur et la garde d'exécution le consultent tous les trois.
 L'exécution passe par le **même** `byInstruction()` que la Base, donc Contested (450), le Showdown
 (451), le Combat (452) et le cri de la 453 sont gratuits.
+
+<a id="la-destination-derivee-dun-move"></a>
+**ET LA DESTINATION SE DÉRIVE AUSSI SOUVENT QU'ELLE SE DEMANDE** (task-125) : trois formes du corpus
+ne posent AUCUNE question, parce que la carte NOMME le lieu — « *to here* » (359.3.f.1), « *that
+battlefield* » (le lieu où la source vient d'arriver, lu comme « *here* » : les deux nœuds du corpus
+pendent sous un `move_completed` de sujet `self`, et
+{@see \App\Tests\Plugin\Riftbound\Service\GameSetup\DerivedMoveDestinationTest} le tient sur
+les artefacts) et « *there* » (le Battlefield du Showdown COURANT, 464.2.c — la désignation est
+criée dans le Showdown qu'elle décrit, encore ouvert quand la déclenchée résout). Une LECTURE, jamais
+une question : faire choisir la case là où la carte l'écrit offrirait **plus** que la carte.
+
+**Et la question, elle, se BORNE** : « *to a different battlefield* » (355.10.b) retire la Base de la
+liste de la 446.1 — l'origine en est déjà exclue —, au seul lecteur des destinations.
+
+**Ce qui reste refusé porte son nom** : `ref:location_of_event_param` (`Vex, Mocking` ×2, « *move me
+to that battlefield* » où le lieu est celui de l'unité STUNNED) demande un objet du fait que ni
+`PendingTrigger` ni `ChainItem` ne portent jusqu'à la résolution — le lire du plateau demanderait de
+désigner « l'unité stunned » quand il peut y en avoir deux, donc ce qui le débloquerait est une clef
+de plus de la charge utile (1.42) et non une branche. Somme close des quatre entrantes, l'aveu CPU et
+les deux paires : [task-125](../docs/tasks/task-125-un-move-optionnel.md#mesures).
 
 <a id="la-destination-dun-token"></a>
 **LA 439.2.b.1 EST LE TROISIÈME APPELANT DU MÊME ARRÊT** (task-96) — après le Move de la 449.1 et
@@ -1366,10 +1395,12 @@ plateau) et `repeat:times:until` (une boucle à condition) côté grammaire ;
   se demande désormais (`#la-destination-dun-move`) ; ce qui reste dehors est une destination que le
   nœud **dérive**, et le refus dit lequel des quatre travaux il faudrait : `ref:location_of_binding`
   demande une table qui rende un **lieu** et non un rang de PAS, `ref:self_before_move` l'origine
-  d'un objet avant son propre Move (que rien ne stocke), `ref:event_param` une charge utile
-  qu'`EmittedEvent` n'a pas (task-71, famille F), et `:chosen` la question de la 449.1 avec un
-  **filtre de Location** par-dessus. Les deux premières n'ont **aucune carte au premier refus** —
-  leurs porteuses butent plus haut —, donc les écrire n'ouvrirait personne aujourd'hui ;
+  d'un objet avant son propre Move (que rien ne stocke), et `:chosen` la question de la 449.1 avec
+  un **filtre de Location** que rien ne sait appliquer — la borne « *a different battlefield* » est
+  lue depuis la task-125, celle d'`is_open` (170.11.c) non. Les deux premières n'ont **aucune carte
+  au premier refus** — leurs porteuses butent plus haut —, donc les écrire n'ouvrirait personne
+  aujourd'hui. **`ref:event_param` a quitté cette liste** (`#la-destination-derivee-dun-move`) :
+  ses deux formes se lisent du plateau, et ce qui reste dehors est `ref:location_of_event_param` ;
 - **une ORIGINE qui nomme un Battlefield particulier reste refusée** (`from:battlefield:chosen`,
   1 carte). Les deux autres formes de `fromZone` se lisent en **restrictions de cible** (355.10.b,
   359.3.f.1) plutôt qu'en propriétés du Move, ce que `TargetRequirement` exprimait déjà ; celle-ci
