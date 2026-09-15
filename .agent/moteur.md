@@ -1023,7 +1023,7 @@ lecture que `LayersResolver` fait déjà pour `[Assault]` (807.1.d.1). **`is_tok
 seul voisin nommé non écrit**, faute d'occupant sur un filtre de cible.
 
 <a id="compter-comparer-exister"></a>
-### Une condition de plateau COMPTE, COMPARE ou CONSTATE (task-84)
+### Une condition de plateau COMPTE, COMPARE, CONSTATE — ou QUALIFIE un objet LIÉ (task-84, task-127)
 
 **Une existence EST un compte `≥ 1`**, et c'est ce que le partage d'un seul balayage rend vrai par
 construction : {@see UnitExists} et {@see CountMatches} décrivent leur population par le **même**
@@ -1044,6 +1044,44 @@ qui soit une règle plutôt qu'un lecteur manquant :
 | la **Might sommée** (142.4.b) | un `conditional` et une **déclenchée** | `LayersResolver::friendlyGrants()` ne demande AUCUNE Might résolue, exprès : une condition de passive qui en lirait une relancerait le point fixe de la **476** sur lui-même |
 | **DEUX comptes confrontés** (355.9, 740.1.a) | les quatre | « *fewer runes than an opponent* » — deux populations décrites par le même `TargetRequirement`, balayées par le même `BoardPopulation`, lues relativement au **même** siège ({@see \App\Plugin\Riftbound\Game\Effect\Condition\CountsCompare} `#un-seul-siege`) |
 | l'**ORIGINE d'un acte de jeu** (419.1.a) | un modificateur de coût **seul** | « *I cost [2] less to play from anywhere other than your hand* » ne pose aucune question au plateau : elle porte sur l'acte en cours, que seul le site du Total Cost connaît — donc ce n'est **pas** un `BoardPredicate` mais un champ à part de `CostModifier` ({@see \App\Plugin\Riftbound\Game\Play\PlayOriginRequirement} `#pas-un-boardpredicate`) |
+
+<a id="un-objet-lie-satisfait-un-filtre"></a>
+**UN OBJET LIÉ SATISFAIT-IL CE FILTRE ?** — le QUATRIÈME genre (359.3.e.14, 355.9, task-127).
+« *If it's a gear, draw it. Otherwise, recycle it* » et « *If it **was** an enemy unit…* » ne
+balaient rien : ils prennent l'objet qu'un pas ANTÉRIEUR a nommé et lui posent les questions d'une
+contrainte de ciblage ({@see \App\Plugin\Riftbound\Game\Effect\Condition\BoundObjectMatches}).
+
+**Le lecteur est celui d'une POPULATION et jamais celui d'un CIBLAGE** : `BoardPopulation::
+admitsOne()` est le corps d'`admits()`, donc « ce que cette contrainte atteint » garde une
+définition unique — et ce n'est **pas** `RiftboundTargetView::admits()`, qui vérifie le surcoût d'un
+`[Deflect]` (809.1.c) et l'Untargetability (757-758) : une condition n'achète rien et ne désigne
+personne, la borne que `#letat-dun-objet` pose déjà pour une existence.
+
+**L'objet est HORS du Board dans les deux cas du corpus, et c'est le cas normal** : la carte
+**révélée** (424.1.a.2 — elle n'a quitté aucune zone, donc « elle » se RELIT au dessus du Main Deck
+et n'est dans aucune table de cibles) et la cible qu'un `kill` vient d'envoyer au Trash (`Blood
+Money`). Ce qui est lisible là est ce que le corpus imprime et le **contrôleur**, qui SURVIT au
+changement de zone (189, la lecture de la task-80) — un état binaire, lui, tombe (124.1).
+
+**Rien n'est stocké et aucun schéma ne monte** : le sujet est un **RANG** comme partout dans ce
+dossier, et le filtre se relit de l'artefact à chaque exécution.
+
+**Ce qui reste refusé porte son nom** : un `of.role` qui n'est pas une liaison, une référence en
+AVANT (`matches_filter:unbound` — la 359.3.e.14 dit « *earlier* »), un filtre vide, et six champs
+qu'un objet déjà nommé ne peut pas porter (une NÉGATION, un mot-clef imprimé, une Might au moment du
+fait, une RELATION à un second objet). Somme close des dix et remesures :
+[task-127](../docs/tasks/task-127-une-defausse-sans-cible-et-un-si-sur-la-carte-revelee.md#mesures).
+
+<a id="une-defausse-sans-cible"></a>
+**ET UNE DÉFAUSSE SANS CLAUSE EST CELLE DU CONTRÔLEUR** (422.1, 411.1, task-127) : « *Discard 2* »
+n'écrit aucun `target`, et il n'y a rien à y lire — la 422.1 dit « *from **their** hand* » et la
+411.1 nomme le responsable. Un `target` absent **EST** le contrôleur, comme un `source` absent est la
+carte. « *Each player discards **their hand*** » est la TROISIÈME forme du geste, à côté du
+« *Discard X* » de la 422.5 et de la carte déjà désignée de la 424.3.a : la main est l'**objet** de
+l'action et non un montant, donc elle ne porte aucun nombre et **ne suspend pas** — la 422.1.a donne
+le choix *desquelles*, et « toutes » n'en laisse aucun. **Faire choisir DEUX sièges au même rang
+reste refusé par son nom** (`discard.source:each_player:chooses`) : un arrêt de résolution porte UN
+siège et UN rang.
 
 <a id="la-condition-dune-declenchee"></a>
 **LA CONDITION D'UNE DÉCLENCHÉE SE LIT À LA DÉTECTION** (383.2.a, task-118, ⚖️ n°1 option A) : la
