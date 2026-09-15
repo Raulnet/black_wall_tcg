@@ -8,6 +8,7 @@ use App\Plugin\Riftbound\Game\Effect\Condition\BoardPopulation;
 use App\Plugin\Riftbound\Game\Effect\Condition\BoardPredicate;
 use App\Plugin\Riftbound\Game\Effect\Condition\CountComparison;
 use App\Plugin\Riftbound\Game\Effect\Condition\CountMatches;
+use App\Plugin\Riftbound\Game\Effect\Condition\OpponentControlsABattlefield;
 use App\Plugin\Riftbound\Game\Effect\Condition\UnitExists;
 use App\Plugin\Riftbound\Game\Layers\PrintedCharacteristics;
 use App\Plugin\Riftbound\Game\Play\TargetController;
@@ -62,6 +63,18 @@ use App\Plugin\Riftbound\Game\ZoneId;
  * chose que « le Battlefield de la source » est refusée par son nom : accepter l'une en ignorant
  * l'autre laisserait passer un nœud dont les deux moitiés se contrediraient.
  *
+ * <a id="la-zone-nest-pas-le-board"></a>
+ * ## Une ZONE hors Board est refusée par son NOM, et lue avant tout le reste
+ *
+ * `Shadow Assassin` (ven-013-166, « *I enter ready if you have a card with my name in your trash* »)
+ * décrit une population du **Trash**, que {@see BoardPopulation} ne balaie pas — il ne voit que les
+ * deux Bases et les garnisons (141.1.a.1). Le refus porte donc `zone:trash` plutôt que le mot
+ * `existence` d'une famille entière, et ce qui le débloquerait est un balayage de zone hors Board :
+ * celui de `RiftboundTargetView` existe, mais une condition est lue depuis la **couche 0** et ne
+ * peut pas en dépendre ({@see EntryStateShape} `#la-condition`) — ce serait la seconde dérivation
+ * que ce dossier refuse partout. Un `sharesNameWithSource` reste par ailleurs un critère que rien
+ * ne porte, et il refuse sous son propre nom.
+ *
  * <a id="la-location-dun-evenement"></a>
  * ## ⚠️ Une Location peut venir d'un ÉVÉNEMENT, et celle-là est refusée
  *
@@ -87,6 +100,9 @@ final class ExistenceConditionShape
 
     /** Les déterminants qui demandent un COMPTE, dans l'ordre où le corpus les écrit. */
     private const COUNTS = ['at_least', 'exactly', 'at_most'];
+
+    /** 141.1.a.1 — une **case** du Board, et non un objet posé dessus (`#un-battlefield-nest-pas-un-objet`). */
+    private const BATTLEFIELD = 'battlefield';
 
     /**
      * Ce lecteur a-t-il quelque chose à dire de cette condition ? — sinon, l'appelant garde son
@@ -124,10 +140,19 @@ final class ExistenceConditionShape
         }
 
         // Une présence n'entre que si elle porte un critère que le Board sache trancher : un état
-        // (423.1.a, 414.1, 415.2) ou le « *here* » de la 359.3.f.1. Une présence NUE — « *a friendly
-        // Poro* » — n'en porte aucun et garde le refus de son `tag` ou de son type.
+        // (423.1.a, 414.1, 415.2), le « *here* » de la 359.3.f.1, un **TAG** du corpus (150.2,
+        // task-122) ou un type de **Battlefield** (190.2, la seule population de cette famille qui
+        // ne soit pas un objet posé sur le Board). Une présence NUE — « *a friendly Poro* » — n'en
+        // porte aucun et garde le refus de son type.
+        //
+        // **Une zone NOMMÉE ouvre aussi la porte**, et c'est ce qui rend son refus lisible : sans
+        // elle, « *a card with my name in your trash* » retomberait sur le mot `existence` d'une
+        // famille entière au lieu de nommer le balayage qui lui manque (`#la-zone-nest-pas-le-board`).
         return self::stateIn($filter) !== null
-            || in_array(self::HERE, self::namedConditionsIn($filter), true);
+            || in_array(self::HERE, self::namedConditionsIn($filter), true)
+            || self::printedTagsIn($filter) !== []
+            || ($filter['cardTypeIds'] ?? null) === [self::BATTLEFIELD]
+            || ($target['zone'] ?? null) !== null;
     }
 
     /**
@@ -154,15 +179,26 @@ final class ExistenceConditionShape
             throw new UnreadableExistence('reference');
         }
 
+        // `#la-zone-nest-pas-le-board` — la ZONE avant tout le reste : elle décide de ce qui est
+        // balayé, donc un balayage qui n'existe pas doit se nommer avant le contenu qu'il aurait eu.
+        $here = self::hereIn($target, $filter);
+        $determiner = $target['determiner'] ?? null;
+
+        // 190.2 — « *if an opponent controls a battlefield* » : une CASE et non un objet
+        // (`#un-battlefield-nest-pas-un-objet`).
+        if (($filter['cardTypeIds'] ?? null) === [self::BATTLEFIELD]) {
+            return self::battlefieldControl($filter, $determiner, $here);
+        }
+
         $requirement = new TargetRequirement(
             self::typesIn($filter),
             self::controllerIn($filter),
-            atSourceLocation: self::hereIn($target, $filter),
+            atSourceLocation: $here,
             state: self::stateIn($filter),
+            tags: self::tagsIn($filter),
         );
 
         $excludes = self::excludesSubjectIn($filter);
-        $determiner = $target['determiner'] ?? null;
 
         if ($determiner === 'a') {
             return new UnitExists($requirement, $printed, $excludes);
@@ -183,6 +219,91 @@ final class ExistenceConditionShape
             $excludes,
             new BoardPopulation($printed),
         );
+    }
+
+    /**
+     * <a id="un-battlefield-nest-pas-un-objet"></a>
+     * **190.2 — « *if an opponent controls a battlefield* »**, la seule population de cette famille
+     * qui ne soit pas un objet posé sur le Board.
+     *
+     * Un Battlefield est une **case** (141.1.a.1), donc {@see BoardPopulation} ne le trouve jamais :
+     * un `cardTypeIds: ['battlefield']` balayé là rendrait **toujours zéro**, sans erreur et sans
+     * trace. Ce qui répond est un prédicat à lui ({@see OpponentControlsABattlefield}), et tout ce
+     * que ce lecteur ne sait pas y porter refuse par son nom — le camp AMI (aucun occupant, et ce
+     * serait « *you control a battlefield* », que 190.4 rend vrai autrement), un COMPTE, un
+     * « *here* », et le seul état qu'une case puisse porter.
+     *
+     * @param array<string, mixed> $filter
+     *
+     * @throws UnreadableExistence
+     */
+    private static function battlefieldControl(array $filter, mixed $determiner, bool $here): BoardPredicate
+    {
+        if ($determiner !== 'a') {
+            throw new UnreadableExistence(
+                'battlefield:determiner:' . (is_string($determiner) ? $determiner : 'none'),
+            );
+        }
+
+        if (self::controllerIn($filter) !== TargetController::Enemy) {
+            // 190.2.b — le corpus n'écrit que « *an opponent controls* ». Un camp ami se lirait sur
+            // le contrôle d'une case qu'on tient déjà, ce qu'aucune carte ne demande.
+            throw new UnreadableExistence(
+                'battlefield:controller:' . (is_string($filter['controller'] ?? null) ? $filter['controller'] : 'none'),
+            );
+        }
+
+        if ($here || self::stateIn($filter) !== null || self::printedTagsIn($filter) !== []) {
+            throw new UnreadableExistence('battlefield:filter');
+        }
+
+        return new OpponentControlsABattlefield();
+    }
+
+    /**
+     * **150.2 — les TAGS que la population exige**, traduits en `originId` une fois, à la
+     * compilation ({@see TagVocabulary} `#deux-ecritures-dun-meme-tag`).
+     *
+     * **Un tag hors du dictionnaire fermé REFUSE**, la stance de la task-113 mot pour mot : le
+     * slugifier quand même donnerait une population **vide** — une condition toujours fausse, sans
+     * erreur et sans trace.
+     *
+     * @param array<string, mixed> $filter
+     *
+     * @return list<string>
+     *
+     * @throws UnreadableExistence
+     */
+    private static function tagsIn(array $filter): array
+    {
+        $tags = [];
+
+        foreach (self::printedTagsIn($filter) as $printed) {
+            $originId = TagVocabulary::originIdOf($printed);
+
+            if ($originId === null) {
+                throw new UnreadableExistence('filter:tags:' . $printed);
+            }
+
+            $tags[] = $originId;
+        }
+
+        return $tags;
+    }
+
+    /**
+     * Les étiquettes telles que la carte les IMPRIME, avant toute traduction — la lecture que
+     * `reads()` fait pour décider si elle a quelque chose à dire.
+     *
+     * @param array<string, mixed> $filter
+     *
+     * @return list<string>
+     */
+    private static function printedTagsIn(array $filter): array
+    {
+        $tags = is_array($filter['tags'] ?? null) ? $filter['tags'] : [];
+
+        return array_values(array_filter($tags, is_string(...)));
     }
 
     /**
@@ -301,6 +422,9 @@ final class ExistenceConditionShape
      */
     private static function hereIn(array $target, array $filter): bool
     {
+        // `#la-zone-nest-pas-le-board` — lue en PREMIER : ce qu'une zone hors Board coûte est un
+        // balayage entier, donc elle se nomme avant les champs du filtre qu'elle rend illisibles.
+        $zoneSaysHere = self::zoneSaysHere($target);
         $here = false;
 
         foreach (self::namedConditionsIn($filter) as $named) {
@@ -317,15 +441,18 @@ final class ExistenceConditionShape
             throw new UnreadableExistence('named:' . $named);
         }
 
-        foreach (['tags', 'lacksTags', 'lacksNamedConditions', 'hasKeywordIds', 'statComparisons'] as $f) {
+        // `tags` a quitté cette liste avec la task-122 : {@see BoardPopulation} les lit désormais
+        // (150.2). Les cinq autres décrivent une population que rien ne sait balayer, et
+        // `sharesNameWithSource` compare deux NOMS de carte, ce qu'aucun champ ne porte.
+        foreach (['lacksTags', 'lacksNamedConditions', 'hasKeywordIds', 'statComparisons', 'sharesNameWithSource'] as $f) {
             $value = $filter[$f] ?? null;
 
-            if ($value !== null && $value !== []) {
+            if ($value !== null && $value !== [] && $value !== false) {
                 throw new UnreadableExistence('filter:' . $f);
             }
         }
 
-        return self::zoneSaysHere($target) || $here;
+        return $zoneSaysHere || $here;
     }
 
     /**
@@ -365,7 +492,7 @@ final class ExistenceConditionShape
     /**
      * @param array<string, mixed> $filter
      *
-     * @return non-empty-list<string>
+     * @return list<string>
      *
      * @throws UnreadableExistence
      */
@@ -377,8 +504,13 @@ final class ExistenceConditionShape
         ));
 
         if ($types === []) {
-            // Un filtre sans type ne dit pas QUOI chercher, et le supposer l'écrirait — « *a
-            // friendly Poro* » est un TAG, refusé plus haut sous son propre nom.
+            // 150.2 (task-122) — un **TAG** dit QUOI chercher aussi bien qu'un type : « *another
+            // Dragon* » décrit sa population par étiquette, et le corpus ne lui donne aucun type.
+            if (self::printedTagsIn($filter) !== []) {
+                return [];
+            }
+
+            // Un filtre sans type ni tag ne dit pas QUOI chercher, et le supposer l'écrirait.
             throw new UnreadableExistence('filter:no_type');
         }
 

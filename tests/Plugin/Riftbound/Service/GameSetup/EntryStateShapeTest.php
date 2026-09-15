@@ -4,7 +4,11 @@ declare(strict_types=1);
 
 namespace App\Tests\Plugin\Riftbound\Service\GameSetup;
 
+use App\Plugin\Riftbound\Game\Battlefield;
+use App\Plugin\Riftbound\Game\Boardgame;
+use App\Plugin\Riftbound\Game\CardInstance;
 use App\Plugin\Riftbound\Game\Layers\PrintedCharacteristics;
+use App\Plugin\Riftbound\Game\ZoneId;
 use App\Plugin\Riftbound\Service\DeckAnalyse\RiftboundCardAstReader;
 use App\Plugin\Riftbound\Service\GameSetup\EffectNotCompilable;
 use App\Plugin\Riftbound\Service\GameSetup\EntryStateShape;
@@ -92,6 +96,47 @@ final class EntryStateShapeTest extends KernelTestCase
         yield 'Monch' => ['unl-035-219'];
         // « *if you have two or fewer cards in hand* » — une comparaison de main (108.7).
         yield 'Dunebreaker' => ['sfd-027-221'];
+        // **Task-122** — « *if you control another Dragon* » : une existence dont la population est
+        // décrite par un TAG du corpus (150.2), lu sur la couche 0 par `BoardPopulation`.
+        yield 'Direwing' => ['sfd-094-221'];
+        // **Task-122** — « *If an opponent controls a battlefield* » : une CASE et non un objet
+        // (190.2), donc un prédicat à part (`ExistenceConditionShape` `#un-battlefield-nest-pas-un-objet`).
+        yield 'Vayne, Hunter' => ['ogn-035-298'];
+    }
+
+    /**
+     * **190.2 — le prédicat d'un Battlefield contrôlé répond sur le PLATEAU, et `null` n'est pas un
+     * adversaire** (`OpponentControlsABattlefield` `#null-nest-pas-un-adversaire`).
+     *
+     * C'est l'étage APPLICATION de la ligne `Vayne, Hunter` ci-dessus : la lecture dit que la carte
+     * compile, celui-ci dit ce que la condition répond.
+     */
+    public function test_an_opponent_controlling_a_battlefield_is_read_on_the_board(): void
+    {
+        $ability = self::entryAbility('ogn-035-298');
+
+        self::assertNotNull($ability);
+
+        $condition = EntryStateShape::read($ability, self::printed())->condition;
+
+        self::assertNotNull($condition);
+        self::assertSame('190.2', $condition->rule());
+
+        $game = Boardgame::newDuel('m-entry', 'Alice', 'Bo', rngSeed: 7);
+        $game->setBattlefields([
+            new Battlefield(new CardInstance('bf:0', 'a-battlefield', 0, 0, ZoneId::Battlefield)),
+        ]);
+
+        self::assertFalse(
+            $condition->isSatisfiedBy($game, 0, null),
+            '190.2.b — « Controlled by no one » n’appartient à aucun camp',
+        );
+
+        $game->battlefieldAt(0)->setController(0);
+        self::assertFalse($condition->isSatisfiedBy($game, 0, null), '740.1.a — le nôtre n’est pas ennemi');
+
+        $game->battlefieldAt(0)->setController(1);
+        self::assertTrue($condition->isSatisfiedBy($game, 0, null));
     }
 
     #[DataProvider('readableConditions')]
@@ -108,6 +153,40 @@ final class EntryStateShapeTest extends KernelTestCase
     }
 
     /**
+     * **150.2 — la population d'un TAG se compte sur le Board, et « *another* » exclut la source.**
+     *
+     * L'étage APPLICATION de la ligne `Direwing` : les deux cartes posées sont la MÊME
+     * (`sfd-094-221`, taguée `Dragon` au corpus), donc ce que ce cas mesure est l'exclusion du
+     * sujet et rien d'autre.
+     */
+    public function test_another_tagged_unit_is_counted_on_the_board(): void
+    {
+        $ability = self::entryAbility('sfd-094-221');
+
+        self::assertNotNull($ability);
+
+        $condition = EntryStateShape::read($ability, self::printed())->condition;
+
+        self::assertNotNull($condition);
+
+        $game = Boardgame::newDuel('m-dragon', 'Alice', 'Bo', rngSeed: 7);
+        $game->player(0)->base->add(new CardInstance('p0:direwing', 'sfd-094-221', 0, 0, ZoneId::Base));
+
+        self::assertFalse(
+            $condition->isSatisfiedBy($game, 0, 'p0:direwing'),
+            '355.9 — « *another* » : la source ne se compte pas elle-même',
+        );
+
+        $game->player(0)->base->add(new CardInstance('p0:second', 'sfd-094-221', 0, 0, ZoneId::Base));
+
+        self::assertTrue($condition->isSatisfiedBy($game, 0, 'p0:direwing'));
+        self::assertFalse(
+            $condition->isSatisfiedBy($game, 1, 'p0:direwing'),
+            '740.1.a — « *you control* » se lit sur le contrôleur de la source',
+        );
+    }
+
+    /**
      * **Une condition que la task-84 ne lit pas refuse par SON nom**, jamais sous `replacement` —
      * et chacune dit le travail qui l'ouvrirait.
      *
@@ -115,9 +194,16 @@ final class EntryStateShapeTest extends KernelTestCase
      */
     public static function refusedConditions(): iterable
     {
-        // « *if you control another Dragon* » — une présence NUE, que la 84 refuse déjà pour une
-        // passive (`ExistenceConditionShape` `#borne`) : rien du Board ne la tranche.
-        yield 'Direwing' => ['sfd-094-221', 'condition:existence'];
+        // **Task-122** : `Direwing` (« *if you control another Dragon* ») a QUITTÉ cette liste — un
+        // TAG du corpus (150.2) décrit sa population aussi bien qu'un type, et
+        // {@see \App\Plugin\Riftbound\Game\Effect\Condition\BoardPopulation} le lit sur la
+        // couche 0. Ce qui reste d'une existence est ce qu'aucun balayage du Board ne borne, et
+        // `Shadow Assassin` en est le cas le plus net : sa population est dans une ZONE.
+        //
+        // « *if you have a card with my name in your trash* » — le Trash n'est pas le Board
+        // (141.1.a.1), et le nommer est ce qui distingue ce chantier du mot `existence`
+        // (`ExistenceConditionShape` `#la-zone-nest-pas-le-board`).
+        yield 'Shadow Assassin' => ['ven-013-166', 'condition:zone:trash'];
         // « *if you have two or more other units in your base* » — la ZONE nommée, que le balayage
         // du Board ne borne pas.
         yield 'Xin Zhao, Vigilant' => ['sfd-176-221', 'condition:zone:base'];

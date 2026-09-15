@@ -47,13 +47,19 @@ use App\Plugin\Riftbound\Game\Trigger\EventFacts;
  * du Board nu, et les seuls champs lus sont ceux dont la réponse ne demande **que** le plateau.
  *
  * <a id="ce-quil-ne-lit-pas"></a>
- * ## Trois champs de la contrainte sont IGNORÉS ICI, et le compilateur les refuse en amont
+ * ## Deux champs de la contrainte sont IGNORÉS ICI, et le compilateur les refuse en amont
  *
- * `tag` (150.2) demande le corpus et `onChain` (355.9.a.2) balaierait la Chain et non le Board.
- * Aucun des deux n'est lu ici — et aucun n'arrive : {@see
+ * `tag` (821.1.c, le tag NOMMÉ par le règlement) et `onChain` (355.9.a.2, qui balaierait la Chain
+ * et non le Board). Aucun des deux n'arrive : {@see
  * \App\Plugin\Riftbound\Service\GameSetup\ExistenceConditionShape} refuse par son nom toute
  * forme qui en porterait un. Les ignorer **et** les laisser passer aurait été le « silencieusement
  * faux » que ce moteur refuse partout.
+ *
+ * **`tags` (150.2), lui, EST lu depuis la task-122** — « *I enter ready if you control another
+ * **Dragon*** » —, et par {@see BoardPopulation} plutôt qu'ici : c'est une lecture de la couche 0
+ * ({@see \App\Plugin\Riftbound\Game\Layers\PrintedCharacteristics} `tagsOf()`), donc du même
+ * ordre que le mot-clef imprimé que ce balayage lisait déjà, et elle n'entre dans aucune couche de
+ * la 476.
  *
  * <a id="ici"></a>
  * ## Le TROISIÈME, lui, est lu — et il a besoin d'un sujet

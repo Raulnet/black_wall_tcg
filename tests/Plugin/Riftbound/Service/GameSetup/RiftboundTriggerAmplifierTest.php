@@ -7,18 +7,22 @@ namespace App\Tests\Plugin\Riftbound\Service\GameSetup;
 use App\Plugin\Riftbound\Game\Battlefield;
 use App\Plugin\Riftbound\Game\Boardgame;
 use App\Plugin\Riftbound\Game\CardInstance;
+use App\Plugin\Riftbound\Game\Chain\AbilitySection;
 use App\Plugin\Riftbound\Game\Layers\DeclaredCharacteristics;
 use App\Plugin\Riftbound\Game\Layers\KeywordsResolver;
 use App\Plugin\Riftbound\Game\Layers\LayersResolver;
 use App\Plugin\Riftbound\Game\Play\AmbushPermission;
 use App\Plugin\Riftbound\Game\Trigger\EmittedEvent;
 use App\Plugin\Riftbound\Game\Trigger\GameEvent;
+use App\Plugin\Riftbound\Game\Trigger\PendingTrigger;
+use App\Plugin\Riftbound\Game\Trigger\PendingTriggers;
 use App\Plugin\Riftbound\Game\Trigger\TriggerAmplifier;
 use App\Plugin\Riftbound\Game\ZoneId;
 use App\Plugin\Riftbound\Service\DeckAnalyse\RiftboundCardAstReader;
 use App\Plugin\Riftbound\Service\GameSetup\EffectNotCompilable;
 use App\Plugin\Riftbound\Service\GameSetup\RiftboundEffectCompiler;
 use App\Plugin\Riftbound\Service\GameSetup\RiftboundHandView;
+use App\Plugin\Riftbound\Service\GameSetup\RiftboundOrderTriggersActions;
 use App\Plugin\Riftbound\Service\GameSetup\RiftboundPrintedCharacteristics;
 use App\Plugin\Riftbound\Service\GameSetup\RiftboundTokenIdentity;
 use App\Plugin\Riftbound\Service\GameSetup\RiftboundTriggerDetector;
@@ -268,6 +272,68 @@ final class RiftboundTriggerAmplifierTest extends TestCase
         $board->emit(new EmittedEvent(GameEvent::PermanentKilled, 0, 'p0:knell'));
 
         self::assertCount(1, $this->firings($board, ['karthus' => [$this->deathknellAmplifier()]]));
+    }
+
+    /**
+     * **383.3.d — DEUX COPIES D'UNE MÊME CAPACITÉ restent ensemble dans l'offre d'ordre**
+     * ({@see RiftboundOrderTriggersActions} `#deux-copies-restent-ensemble`).
+     *
+     * Sans ce groupage, trois capacités doublées valent **six** entrées, donc 720 ordres, et le
+     * plafond de la 383.3.d **lève** — c'est ce que 30 parties
+     * `Voilbear Dragon Storm` / `Orn Power Nexus 9 Seals` ont mesuré. Avec lui, ce qui est permuté
+     * est le GROUPE : trois groupes, six ordres, et les six items atteignent la Chain.
+     */
+    public function test_two_copies_of_one_ability_are_ordered_as_one(): void
+    {
+        $batch = new PendingTriggers([
+            $this->pending('p0:a', 0),
+            $this->pending('p0:a', 0),
+            $this->pending('p0:b', 1),
+            $this->pending('p0:b', 1),
+            $this->pending('p0:c', 2),
+            $this->pending('p0:c', 2),
+        ]);
+
+        $orders = (new RiftboundOrderTriggersActions())->forBatch($batch);
+
+        self::assertCount(6, $orders, '3! et non 6! — ce qui est permuté est le GROUPE');
+        self::assertSame(
+            [0, 1, 2, 3, 4, 5],
+            $orders[0]['ranks'],
+            '`#l-ordre-de-l-offre-est-l-aveu` — l’identité reste en tête',
+        );
+
+        // Chaque ordre offert est une permutation des trois PAIRES, jamais des six entrées : ce
+        // que l'on vérifie est que les deux rangs d'un groupe restent voisins, quel que soit le
+        // rang de leur groupe.
+        foreach ($orders as $order) {
+            $pairs = array_chunk($order['ranks'], 2);
+            sort($pairs);
+
+            self::assertSame([[0, 1], [2, 3], [4, 5]], $pairs, 'chaque copie suit son original');
+        }
+    }
+
+    /**
+     * **808.2.a — deux `[Deathknell]` d'un MÊME permanent restent DISTINCTS**, et c'est ce qui
+     * empêche le groupage d'en avaler un : ce sont deux capacités, pas deux copies d'une seule.
+     */
+    public function test_two_abilities_of_one_permanent_stay_distinct(): void
+    {
+        $batch = new PendingTriggers([$this->pending('p0:a', 0), $this->pending('p0:a', 1)]);
+
+        self::assertCount(2, (new RiftboundOrderTriggersActions())->forBatch($batch), '2! ordres');
+    }
+
+    private function pending(string $instanceId, int $abilityIndex): PendingTrigger
+    {
+        return new PendingTrigger(
+            $instanceId,
+            0,
+            $abilityIndex,
+            AbilitySection::RulesText,
+            GameEvent::PermanentKilled->value,
+        );
     }
 
     /**

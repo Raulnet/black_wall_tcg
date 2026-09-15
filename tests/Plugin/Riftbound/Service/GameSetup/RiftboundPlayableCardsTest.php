@@ -781,7 +781,12 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         // d'une PASSIVE est un compte, relu à chaque passe du point fixe de la 476 — et il n'y
         // entre pas, la population ne lisant aucune Might.
         'sfd-085-221', 'sfd-085a-221',
-        'sfd-086-221', 'sfd-087-221', 'sfd-092-221', 'sfd-095-221', 'sfd-096-221', 'sfd-099-221', 'sfd-100-221',
+        // **150.2 (task-122)** — `Direwing` : « *I enter ready if you control another Dragon* ».
+        // La condition d'entrée (85) se lit par un TAG du corpus, et la carte est en Energy
+        // pure. Les trois `Vayne, Hunter` entrantes de la même tranche impriment un Power que
+        // douze runes Mind ne paient pas (164.2.b).
+        'sfd-086-221', 'sfd-087-221', 'sfd-092-221', 'sfd-094-221', 'sfd-095-221', 'sfd-096-221',
+        'sfd-099-221', 'sfd-100-221',
         'sfd-102-221', 'sfd-104-221', 'sfd-105-221', 'sfd-108-221', 'sfd-113-221', 'sfd-113a-221', 'sfd-115-221',
         'sfd-118-221', 'sfd-124-221', 'sfd-127-221',
         // **464.2.c.3 (task-116)** — `Overzealous Fan` : `is_attacker` entre dans `TargetState`,
@@ -1051,7 +1056,11 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         // d'une PASSIVE est un compte, relu à chaque passe du point fixe de la 476 — et il n'y
         // entre pas, la population ne lisant aucune Might.
         'sfd-085-221', 'sfd-085a-221',
-        'sfd-086-221', 'sfd-087-221', 'sfd-092-221', 'sfd-095-221', 'sfd-096-221',
+        // **150.2 (task-122)** — `Direwing` : « *I enter ready if you control another Dragon* ».
+        // La condition d'entrée (85) se lit par un TAG du corpus, et la carte est en Energy
+        // pure. Les trois `Vayne, Hunter` entrantes de la même tranche impriment un Power que
+        // douze runes Mind ne paient pas (164.2.b).
+        'sfd-086-221', 'sfd-087-221', 'sfd-092-221', 'sfd-094-221', 'sfd-095-221', 'sfd-096-221',
         'sfd-099-221', 'sfd-100-221', 'sfd-102-221', 'sfd-104-221', 'sfd-105-221', 'sfd-108-221', 'sfd-113-221',
         'sfd-113a-221', 'sfd-115-221', 'sfd-118-221', 'sfd-124-221', 'sfd-127-221',
         // **464.2.c.3 (task-116)** — `Overzealous Fan` : `is_attacker` entre dans `TargetState`,

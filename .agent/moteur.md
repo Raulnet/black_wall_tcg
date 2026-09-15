@@ -634,6 +634,27 @@ friendly units enter ready* » (`Magma Wurm`) ne vise que le premier. Le balayag
 — on ne visite que les objets du contrôleur de l'entrant — et il suit
 `LayersResolver::boardObjectsOf()` mot pour mot.
 
+**LA CONDITION D'ENTRÉE LIT DEUX POPULATIONS DE PLUS DEPUIS LA TASK-122** (⚖️ n°3, option A) — et
+par le **même** `ExistenceConditionShape` que les trois autres familles, donc « ce que le Board sait
+trancher » n'a toujours qu'une définition :
+
+- un **TAG du corpus** (150.2) — « *I enter ready if you control another **Dragon*** » (`Direwing`).
+  C'est la forme que la task-113 a écrite pour la population d'une passive, lue ici par
+  {@see \App\Plugin\Riftbound\Game\Effect\Condition\BoardPopulation} sur la couche 0 : un tag
+  dit QUOI chercher aussi bien qu'une classification, donc une population qui n'a qu'un tag est
+  **bornée** et `TargetRequirement` cesse de lever ;
+- un **Battlefield CONTRÔLÉ** (190.2) — « *If an opponent controls a battlefield, I enter ready* »
+  (`Vayne, Hunter` ×3). Un Battlefield est une **case** du Board (141.1.a.1) et non un objet posé
+  dessus, donc `BoardPopulation` ne le trouve jamais : ce qui répond est un prédicat à lui
+  ({@see \App\Plugin\Riftbound\Game\Effect\Condition\OpponentControlsABattlefield}), et
+  `null` n'y est **pas** un adversaire (190.2.b, « *Controlled by no one* »).
+
+**Ce qui reste refusé porte son nom** : une population dans une **ZONE hors Board**
+(`replacement:entered_board:condition:zone:trash`, `Shadow Assassin` — le Trash n'est pas le Board,
+et une condition lue depuis la couche 0 ne peut pas dépendre du balayage de zone de
+`RiftboundTargetView` sans en faire une seconde dérivation), un `sharesNameWithSource`, et les
+quatre conditions que la 84 nommait déjà.
+
 **RIEN N'EST STOCKÉ et aucun schéma ne monte** : la condition d'un « *I enter ready if …* » est
 relue à l'instant de l'entrée par les trois lecteurs de condition de la task-84, et une passive amie
 n'est jamais posée en `ActiveEffect` — une source qui meurt cesse d'accorder sans qu'aucun chemin
@@ -1658,11 +1679,20 @@ friendly unit dies* » n'en est pas un —, et le « *here* » se compare au Bat
 **amplifiée** (740.1.a) et jamais le siège du fait : un Deathknell part d'une mort que l'adversaire
 a provoquée.
 
-**⚠️ LE PLAFOND DE LA 383.3.d N'A PAS BOUGÉ, ET IL EST ATTEINT** : `MAX_ORDERED` vaut toujours
-**4** (`#le-plafond-dordre`), un lot doublé peut donc théoriquement le dépasser et `permutations()`
-**lèverait**. Mesuré sur les deux paires de la task-122 : le plus grand lot reste **4**, et le geste
-**incrémental** que le docblock de `RiftboundOrderTriggersActions` nomme depuis la task-40 reste
-hors périmètre. C'est un chiffre à relire à chaque entrante qui écoute, pas une garantie.
+**⚠️ LE PLAFOND DE LA 383.3.d N'A PAS BOUGÉ, ET CE QUI EST PERMUTÉ A CHANGÉ** : `MAX_ORDERED` vaut
+toujours **4** (`#le-plafond-dordre`), et un lot doublé le dépasse — **mesuré**, pas supposé :
+`Voilbear Dragon Storm` / `Orn Power Nexus 9 Seals` lève sur **6** déclenchements simultanés au
+premier Hold que `Blue Sentinel` amplifie. Ce qui est permuté est donc le **GROUPE** et non
+l'entrée : deux `PendingTrigger` identiques champ pour champ sont deux copies d'une même capacité,
+et elles sont posées côte à côte
+({@see RiftboundOrderTriggersActions} `#deux-copies-restent-ensemble`).
+
+**C'est OFFRIR MOINS que la 383.3.d, et c'est nommé** : la règle laisse intercaler une autre
+capacité entre deux instances, et cet ordre-là n'est pas offert — la stance de l'ADR 0006, le moteur
+offre moins que la carte, jamais plus. **Rien n'est stocké** pour ça : l'identité de deux entrées
+est une fonction pure de leur payload, donc le schéma 1.24 ne bouge pas. Deux `[Deathknell]` d'un
+même permanent (808.2.a) portent deux `abilityIndex` et restent **distincts**. Le geste
+**incrémental** que le docblock nomme depuis la task-40 reste hors périmètre.
 
 **Ce qui reste refusé porte son nom** (`static:trigger_amplifier:{forme}`), zéro occupant chacun :
 un fait qu'aucun critère ne borne (`event:{id}`), une Location que la source ne nomme pas

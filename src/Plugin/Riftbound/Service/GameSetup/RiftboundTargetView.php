@@ -726,7 +726,13 @@ final readonly class RiftboundTargetView implements AffectedObjects
         // 150.2 / 821.1.c — le tag, quand la clause en nomme un. La lecture est derrière le test
         // parce qu'elle coûte une entité de plus par candidate et qu'une contrainte sur cinq n'en
         // demande aucun : `admitsTags([])` rendrait déjà `true` sans elle, mais en la payant.
-        if ($requirement->tag !== null && !$requirement->admitsTags($this->printed->tagsOf($instance))) {
+        // 150.2 — le tag NOMMÉ par le règlement (821.1.c) et ceux que le corpus imprime
+        // ({@see TargetRequirement} `#le-onzieme`) passent par le MÊME prédicat : aucune clause de
+        // ciblage n'écrit les seconds aujourd'hui, et les lire ici est ce qui empêche qu'une
+        // population décrite par étiquette soit un jour désignée sans son critère.
+        if (($requirement->tag !== null || $requirement->tags !== [])
+            && !$requirement->admitsTags($this->printed->tagsOf($instance))
+        ) {
             return false;
         }
 

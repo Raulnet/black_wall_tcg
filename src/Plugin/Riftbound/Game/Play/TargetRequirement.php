@@ -180,6 +180,25 @@ final readonly class TargetRequirement
          * ({@see \App\Plugin\Riftbound\Game\Layers\PrintedCharacteristics} `hasKeyword()`).
          */
         public ?TriggeredKeyword $keyword = null,
+        /**
+         * <a id="le-onzieme"></a>
+         * **150.2 — les TAGS du corpus qu'une POPULATION exige**, en `originId` et jamais en
+         * étiquette imprimée (`TagVocabulary` `#deux-ecritures-dun-meme-tag`).
+         *
+         * **Ce n'est pas `$tag`, et les deux ne fusionnent pas** : celui-là est le vocabulaire
+         * FERMÉ d'un critère de **désignation** que le règlement nomme (821.1.c, `equipment` et
+         * rien d'autre — {@see TargetTag} `#pourquoi-une-seule-valeur`) ; celui-ci est la
+         * classification **ouverte** que le corpus imprime (`Dragon`, `Mech`) et qu'une passive
+         * décrit déjà par la même forme depuis la task-113 ({@see \App\Plugin\Riftbound\Game\Layers\FriendlyGrant}
+         * `#le-quatrieme-predicat`). Les confondre aurait demandé d'énumérer le corpus dans un enum
+         * que le règlement ne nomme pas.
+         *
+         * **Tous** les tags demandés doivent être portés — « *another Dragon* » n'en nomme qu'un,
+         * et aucun texte du corpus n'en nomme deux.
+         *
+         * @var list<string>
+         */
+        public array $tags = [],
     ) {
         if ($zoneOwner !== null && $zone === null) {
             // 355.9.a — un propriétaire de zone sans zone ne dit rien : la population balayée est
@@ -196,7 +215,7 @@ final readonly class TargetRequirement
             // c'est un invariant de l'objet, pas une politique du compilateur.
             if ($cardTypeIds !== [] || $controller !== null || $atBattlefield || $atSourceLocation
                 || $tag !== null || $onChain || $state !== null || $zone !== null || $costBound !== null
-                || $mightBound !== null || $keyword !== null
+                || $mightBound !== null || $keyword !== null || $tags !== []
             ) {
                 throw new \LogicException('Rule 355.9.a: a player target carries no object criterion.');
             }
@@ -211,7 +230,7 @@ final readonly class TargetRequirement
             throw new \LogicException('Rule 355.9.a: a target is sought on the Chain or in a zone, never both.');
         }
 
-        if ($cardTypeIds === [] && $zoneOwner === null) {
+        if ($cardTypeIds === [] && $zoneOwner === null && $tags === []) {
             // Une cible sans type acceptable ne peut jamais être satisfaite, donc la carte ne
             // serait jamais jouable — un refus de compilation est la réponse, pas un objet vide.
             //
@@ -221,6 +240,10 @@ final readonly class TargetRequirement
             // ZONE est déjà la population — c'est la famille « *a card in a zone other than the
             // Board* » de la 355.9.a, où le type borne ce que la zone ne borne pas. Sur le Board
             // l'absence de type est un trou de grammaire ; ici c'est ce que la carte imprime.
+            //
+            // **La SECONDE est un TAG** (150.2, task-122, `#le-onzieme`) : « *another **Dragon*** »
+            // décrit sa population par étiquette et le corpus ne lui donne aucun type — le tag dit
+            // QUOI chercher aussi bien qu'une classification, donc la population est bornée.
             throw new \LogicException('Rule 355.9.a: a target requirement must name at least one card type.');
         }
     }
@@ -294,7 +317,19 @@ final readonly class TargetRequirement
      */
     public function admitsTags(array $tags): bool
     {
-        return $this->tag === null || in_array($this->tag->value, $tags, true);
+        if ($this->tag !== null && !in_array($this->tag->value, $tags, true)) {
+            return false;
+        }
+
+        // 150.2 — `#le-onzieme` : les tags du CORPUS, tous exigés ensemble. Une liste vide n'écarte
+        // personne, la stance de la ligne au-dessus.
+        foreach ($this->tags as $required) {
+            if (!in_array($required, $tags, true)) {
+                return false;
+            }
+        }
+
+        return true;
     }
 
     /**

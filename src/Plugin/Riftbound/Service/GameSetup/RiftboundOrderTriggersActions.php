@@ -103,7 +103,7 @@ final readonly class RiftboundOrderTriggersActions
         }
 
         $actions = [];
-        foreach ($this->permutations(array_keys($batch)) as $ranks) {
+        foreach ($this->orders($batch) as $ranks) {
             $actions[] = [
                 'id' => self::actionId($ranks),
                 'type' => self::TYPE,
@@ -115,6 +115,59 @@ final readonly class RiftboundOrderTriggersActions
         }
 
         return $actions;
+    }
+
+    /**
+     * <a id="deux-copies-restent-ensemble"></a>
+     * **Les ordres d'un lot, DEUX COPIES D'UNE MÊME CAPACITÉ restant ensemble** (383.1, 383.3.d).
+     *
+     * Un amplificateur (383.1, task-122) fait partir la MÊME capacité deux fois : deux
+     * `PendingTrigger` identiques champ pour champ — même source, même rang, même fait, même charge
+     * utile. Ce qui est permuté est donc le **GROUPE** et non l'entrée, et les copies d'un groupe
+     * sont posées côte à côte.
+     *
+     * **C'est OFFRIR MOINS que la 383.3.d, et c'est nommé plutôt que caché** : la règle laisse
+     * intercaler une autre capacité entre deux instances, et cet ordre-là n'est pas offert. C'est la
+     * stance de l'[ADR 0006] — le moteur offre moins que la carte, jamais plus — et c'est ce qui
+     * garde le plafond **atteignable** : un lot de trois capacités doublé vaut six entrées, donc
+     * 720 ordres, quand ses trois GROUPES n'en valent que six. **Mesuré** : sans ce groupage,
+     * `Voilbear Dragon Storm` / `Orn Power Nexus 9 Seals` lève au premier Hold que `Blue Sentinel`
+     * amplifie (`#une-seule-action`).
+     *
+     * **Rien n'est stocké pour ça** : l'identité de deux entrées est une fonction PURE de leur
+     * payload (`PendingTrigger::jsonSerialize()`), donc aucun champ n'est ajouté et le schéma 1.24
+     * ne bouge pas. Deux `[Deathknell]` d'un même permanent (808.2.a) portent deux `abilityIndex`
+     * et restent **distincts** : ce sont deux capacités, pas deux copies d'une seule.
+     *
+     * @param list<\App\Plugin\Riftbound\Game\Trigger\PendingTrigger> $batch
+     *
+     * @return list<list<int>>
+     */
+    private function orders(array $batch): array
+    {
+        /** @var array<string, list<int>> $groups */
+        $groups = [];
+
+        foreach ($batch as $rank => $trigger) {
+            $signature = (string) json_encode($trigger->jsonSerialize());
+            $groups[$signature][] = $rank;
+        }
+
+        $keys = array_keys($groups);
+        $orders = [];
+
+        foreach ($this->permutations(array_keys($keys)) as $permutation) {
+            $ranks = [];
+            foreach ($permutation as $position) {
+                foreach ($groups[$keys[$position]] as $rank) {
+                    $ranks[] = $rank;
+                }
+            }
+
+            $orders[] = $ranks;
+        }
+
+        return $orders;
     }
 
     /**

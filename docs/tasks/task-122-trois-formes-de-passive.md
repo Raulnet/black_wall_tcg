@@ -183,3 +183,91 @@ entrante qui écoute, pas une garantie.
 
 **`make test` 3 284 → 3 298** (14 tests de plus, `RiftboundTriggerAmplifierTest`), `make stan`
 propre, `make cs` 0 fichier.
+
+### T3 — l'état d'entrée à CONDITION, et la mesure (2026-09-15)
+
+**Couverture `make effects-coverage`** :
+
+| | jouables avec effet | exécutables sans effet | refusées | déclencheurs inertes |
+|---|---|---|---|---|
+| avant la task (`fe06c1b4`) | 89 | 483 | 608 | 4 |
+| après T1 | 89 | 489 | 602 | 4 |
+| après T2 | 89 | 494 | 597 | 4 |
+| après T3 | 89 | **499** | **592** | 4 |
+
+**+5 exécutables**, nommées une par une (diff des listes de cartes refusées, motif par motif) :
+
+| Carte | Le texte | Ce qui la fait entrer |
+|---|---|---|
+| `Direwing` (sfd-094-221) | *I enter ready if you control another Dragon.* | un **TAG** du corpus (150.2) décrit la population, lu sur la couche 0 par `BoardPopulation` |
+| `Vayne, Hunter` (ogn-035-298, sfd-223-221, sfd-223-star-221) | *If an opponent controls a battlefield, I enter ready.* | un prédicat à part (190.2) — un Battlefield est une **case** (141.1.a.1) et non un objet posé sur le Board |
+| `Poro Herder` (ogn-061-298) | *When you play me, if you control a Poro, buff me and draw 1.* | **une entrante hors de la famille d'entrée** : le même lecteur de tag, par l'appelant `conditional` d'`ExistenceConditionShape` |
+
+**Somme close des huit nœuds `replacement:entered_board` à condition d'existence du corpus** :
+
+| Carte | Verdict |
+|---|---|
+| `Direwing`, `Vayne, Hunter` ×3 | **entrent** |
+| `Shadow Assassin` (ven-013-166) | refusée **par son nom** — `replacement:entered_board:condition:zone:trash` (⚖️ n°3 : le Trash n'est pas balayé par `BoardPopulation`, et une condition lue depuis la couche 0 ne peut pas dépendre du balayage de zone de `RiftboundTargetView` sans en faire une seconde dérivation) |
+| `sfd-071-221` (« *another Mech* ») | **descend d'une couche** : son tag se lit, et elle bute sur `static:grant_keyword:ganking:no_continuous_reader` (task-113) |
+| `Xin Zhao, Vigilant` (sfd-176-221) | inchangée — `condition:zone:base` |
+| `Monch` (unl-035-219) | inchangée — elle compilait déjà (un état, 423.1.a) |
+
+**Le motif `replacement:entered_board:condition:existence` (5 cartes) a DISPARU** : ce qui reste de
+cette famille nomme sa zone.
+
+## Mesures CPU contre CPU
+
+**30 parties, graines 1..30, `php -d memory_limit=4G`, `deck_plan` des deux côtés.**
+
+| Paire | Avant (`fe06c1b4`) | Après | Gels |
+|---|---|---|---|
+| `Lux Proving Grounds` / `Garen Proving Grounds` (référence) | **14-16, 17 226 pas** | **14-16, 17 226 pas** — identique | 0 / 0 |
+| `Annie Proving Grounds` / `Leblanc Tempo Primer` (joue `Sai Scout`, `Sneaky Deckhand`, `Karthus, Eternal`) | 0-30, 10 190 pas, 486 cartes jouées | **0-30, 11 606 pas, 588 cartes jouées** | 0 / 0 |
+| `Voilbear Dragon Storm` / `Orn Power Nexus 9 Seals` (joue `Direwing`, `Blue Sentinel`) | 7-23, 16 703 pas, 1 172 résolutions | **12-18, 18 235 pas, 1 303 résolutions** | 0 / 0 |
+
+**La paire de référence ne bouge pas d'un pas** — aucune des quatorze cartes n'y figure, et c'est
+ce qui rend les deux autres lisibles.
+
+<a id="le-plafond"></a>
+### ⚠️ LE PLAFOND DE LA 383.3.d A ÉTÉ FRANCHI, ET C'EST UNE MESURE QUI L'A TROUVÉ
+
+La troisième paire **levait** au premier Hold que `Blue Sentinel` amplifie :
+
+```
+Rule 383.3.d: 6 simultaneous triggers cannot be offered as an enumerated order (the ceiling is 4)
+```
+
+Trois capacités déclenchées d'un même siège, doublées, valent **six** entrées — donc 720 ordres.
+Le cadrage autorisait alors de **refuser l'amplificateur par son nom**
+(`static:trigger_amplifier:lot_over_max`), « *si c'est le seul moyen de ne pas geler* ». Ce n'en
+était pas le seul, et l'autre est plus juste : **ce qui est permuté est le GROUPE et non l'entrée**
+(`RiftboundOrderTriggersActions` `#deux-copies-restent-ensemble`). Deux `PendingTrigger` identiques
+champ pour champ sont deux copies d'une même capacité, et elles sont posées côte à côte — trois
+groupes, six ordres, et les six items atteignent la Chain.
+
+Trois propriétés, chacune tenue par un test :
+
+- **c'est OFFRIR MOINS que la 383.3.d**, et c'est nommé : la règle laisse intercaler une autre
+  capacité entre deux instances, et cet ordre-là n'est pas offert — la stance de l'ADR 0006 ;
+- **rien n'est stocké** : l'identité de deux entrées est une fonction PURE de leur payload
+  (`PendingTrigger::jsonSerialize()`), donc **aucun schéma ne monte** et `MAX_ORDERED` reste à 4 ;
+- **deux `[Deathknell]` d'un MÊME permanent restent distincts** (808.2.a) — deux `abilityIndex`,
+  deux capacités, et non deux copies d'une seule.
+
+**Ce que le groupage ne change pas, mesuré** : `Lux Proving Grounds` / `Garen Proving Grounds` rend
+**14-16 et 17 226 pas** avec et sans lui, et `Annie Proving Grounds` / `Leblanc Tempo Primer`
+**0-30 et 11 606 pas** — les lots de ces deux paires n'ont aucune copie à grouper.
+
+## Ce qui reste hors périmètre, nommé
+
+- **le geste incrémental d'ordonnancement** au-delà de 4 (383.3.d) — inchangé, et le groupage le
+  repousse sans le remplacer : cinq capacités **distinctes** simultanées lèveraient toujours ;
+- **`Undying Legion`** — un coût ALTERNATIF sous `[Legion]`, refusé par son nom
+  (`static:optional:alternate_cost:legion`) : `AlternatePlayCost` n'a qu'une valeur et ne porte
+  aucune condition ;
+- **`Shadow Assassin`** — une existence dans une zone hors Board
+  (`replacement:entered_board:condition:zone:trash`).
+
+**`make test` 3 273 → 3 304** (31 tests de plus), `make stan` propre, `make cs` 0 fichier,
+`make test-suites-check` vert.

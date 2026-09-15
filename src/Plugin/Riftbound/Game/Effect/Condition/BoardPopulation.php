@@ -182,6 +182,15 @@ final readonly class BoardPopulation
             return false;
         }
 
+        // 150.2 — les TAGS du corpus ({@see TargetRequirement} `#le-onzieme`), lus sur la couche 0
+        // comme le mot-clef ci-dessous : « *another Dragon* » décrit une population par étiquette,
+        // et rien de ce que la 476 calcule n'y entre.
+        if (($requirement->tag !== null || $requirement->tags !== [])
+            && !$requirement->admitsTags($this->printed->tagsOf($candidate))
+        ) {
+            return false;
+        }
+
         // Le mot-clef IMPRIMÉ, lu sur la couche 0 ({@see TargetRequirement} `#le-dixieme`) : c'est
         // la seule lecture de ce balayage qui vienne du CORPUS, et elle n'entre dans aucune couche
         // de la 476.
