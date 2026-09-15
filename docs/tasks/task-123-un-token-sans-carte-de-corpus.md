@@ -89,3 +89,115 @@ identité est **dans le nœud** — types, Might, tag —, c'est-à-dire exactem
 
 - **Replace (438)**, Green Father — remplacer un LIEU par un token : une Game Action à part ;
 - **une carte token AJOUTÉE au corpus** — refusée par le ⚖️ n°1.
+
+---
+
+## Mesures
+
+### T1 — l'identité déclarée (2026-09-15)
+
+**Couverture `make effects-coverage`**, corpus de 1 180 cartes :
+
+| | jouables avec effet | exécutables sans effet | refusées | déclencheurs inertes |
+|---|---|---|---|---|
+| avant (`92dc5457`) | 89 | 499 | 592 | 4 |
+| après T1 | **93** | **505** | **582** | 4 |
+
+**−10 refusées**, et la somme est CLOSE sur les **28 nœuds** des cinq familles que le corpus
+n'illustre pas (7 Mech, 7 Sand Soldier, 6 Shadow Clone, 3 Tentacle, 5 Reflection — mesurés sur les
+artefacts, là où le cadrage n'en nommait que trois familles) :
+
+| Carte | Token décrit | Verdict |
+|---|---|---|
+| `Assembly Rig` (sfd-019-221) | Mech, 3 [M], Base | **entre** |
+| `Ferrous Forerunner` (sfd-021-221) | Mech ×2, Base | **entre** |
+| `Rumble, Scrapper` (sfd-089-221, -a) | Mech, Base — et sa passive le COMPTE | **entrent** |
+| `Hextech Disc` (ven-087-166) | Mech, Base | **entre** |
+| `Iterative Design` (ven-051-166) | Mech, Location à CHOISIR (96) | **entre** |
+| `Desert's Call` (sfd-031-221) | Sand Soldier, 2 [M], Location à choisir | **entre** |
+| `Royal Guard` (sfd-157-221) | Sand Soldier, « *here* » (359.3.f.1) | **entre** |
+| `Emperor's Dais` (sfd-207-221) | Sand Soldier, « *here* » | descend d'une couche : `cost_gated:optional:composite` |
+| `Up from the Deep` (ven-100-166) | Tentacle, 1 [M], tag `Bilgewater` | **entre** |
+| `Death Mark` (ven-144-166) | Shadow Clone, 0 [M] — un `0` est un FAIT | **entre** |
+| `Production Surge` (sfd-076-221) | Mech | descend d'une couche : `cost_modifier` |
+| `Guards!` (sfd-154-221) | Sand Soldier | descend d'une couche : `targeting_effect:ready:determiner:self` |
+| `Arise!` (sfd-198-221) | Sand Soldier | descend d'une couche : `repeat:times:for_each` |
+| `Zed, Without a Sound` (ven-112-166, -a) | Shadow Clone | descendent d'une couche : `move:to:battlefield:ref:location_of_binding` |
+| `Illaoi, Prophet…` (ven-109-166, ven-182-166) | Tentacle | descendent d'une couche : `static:amount:count:filter:named:is_token` |
+| `Keeper of Masks` (unl-081-219), `Mirror Image` (unl-200-219) | Reflection, Might **non écrite** | **restent refusées**, sous un NOM NEUF : `create_token:undescribed_might:Reflection` |
+| `Deceiver` (unl-199-219, unl-235-219, unl-235-star-219) | Reflection | restent refusées plus haut : `optional:discard:suspends` |
+| `Ruination` (sfd-197-221), `Sivir's Legion` (sfd-247-221), les quatre `Shadow Clone` restants | — | **compilaient déjà** : leur `create_token` n'est pas atteint par le premier refus de la carte |
+
+**DIX cartes quittent le backlog**, quatre y **descendent d'un cran** (leur `create_token` passe et
+elles butent plus loin), et deux Reflection **changent de nom de refus** — l'absence de CARTE
+devient l'absence de DESCRIPTION. Ce que le cadrage n'annonçait pas et que la mesure a trouvé :
+le **Shadow Clone** (6 nœuds) et la **Tentacle** (3) entrent par le même chemin, la mécanique étant
+structurelle et non nommée par famille.
+
+**Les deux listes jouables gagnent les MÊMES sept lignes** (`RiftboundPlayableCardsTest`,
+246 → 253 à plateau vide, 274 → 281 avec une unité) — `Assembly Rig`, `Rumble, Scrapper` ×2,
+`Iterative Design`, `Desert's Call`, `Royal Guard`, `Up from the Deep` —, donc **l'écart ne bouge
+pas** : un token créé n'est la cible de personne. Les autres entrantes de la couverture impriment un
+Power que douze runes Mind ne paient pas (164.2.b). `RiftboundUseRestrictionTest` gagne
+`ven-087-166` à sa liste d'exécutables, seule entrante qui le soit par son `[Empowered]`.
+
+**Tests** : 3 304 → **3 322** (+18), `make stan` et `make cs-check` propres,
+`make test-suites-check` vert (3 322 = 2 408 + 273 + 507 + 134).
+
+<a id="cpu-123"></a>
+### T2 — les deux paires CPU (2026-09-15)
+
+`php -d memory_limit=4G bin/console riftbound:game:measure`, 30 parties, graines 1..30,
+`deck_plan` des deux côtés.
+
+| Paire | Score | Pas | Terminées | `create_object` résolus |
+|---|---|---|---|---|
+| `Lux Proving Grounds` / `Garen Proving Grounds` | **14-16** | **17 226** | 30/30 | 218 |
+| `Rumble Champion Deck` / `Rumble Mecha Zero Battering Ram` | **22-8** | **14 083** | 30/30 | 194 |
+
+**La paire de référence est IDENTIQUE au caractère près** — 14-16 et 17 226 pas, la valeur d'avant
+la tranche : aucune de ses deux listes ne porte l'une des dix entrantes, donc rien n'y a bougé et
+c'est ce qu'un contrôle de non-régression doit rendre. **0 gel** des deux côtés (30/30 parties
+conclues).
+
+**Ce que la seconde paire produit, et qu'aucune partie ne produisait avant** :
+
+| Mesure | Valeur |
+|---|---|
+| snapshots écrits | 14 113 |
+| dont porteurs d'un `declared` | **6 830** (48 %) |
+| tokens synthétiques distincts créés | **128** (`token:mech:unit:3`, tous) |
+| dont vus au moins une fois sous un `Rumble, Scrapper` | **28** |
+| Might lue, en (objet × snapshot) | **3** : 20 771 — **4** : 2 732 |
+
+La Might **4** est la passive de la 113 appliquée au token : « *Your Mechs have +1 [M]* » le compte
+parce que son `declared.tags` porte `mech`, l'`originId` du plateau. Le nombre ci-dessus est
+**dérivé du payload** (un Mech dont le contrôleur tient un `Rumble, Scrapper` sur le Board) ; ce que
+le `LayersResolver` en fait est tenu par
+`DeclaredTokenCharacteristicsTest::test_a_friendly_passive_counts_the_created_object_by_its_tag`,
+qui le vérifie dans les deux sens — un token ami monte, celui d'en face reste à 3.
+
+**La paire de référence n'écrit AUCUN `declared`** : les 218 `create_object` qu'elle résout sont des
+Recruits et des Golds, que le corpus décrit. C'est la lecture exacte de la 1.48 vérifiée en partie
+plutôt que promise.
+
+## Journal des .agent
+
+- `.agent/database.md` — la ligne **1.48** de la table des versions de schéma, et
+  « *La dernière est la 1.46* » devient « *La dernière est la 1.48* » (la 1.47 avait été livrée sans
+  déplacer cette phrase) ;
+- `.agent/moteur.md#la-destination-dun-token` — une phrase : un token n'a pas toujours une carte
+  pour le décrire, son `cardId` peut être synthétique, et ses caractéristiques voyagent sur l'objet.
+
+## Ce qui reste hors périmètre, nommé
+
+- **Replace (438)**, `Green Father` — remplacer un LIEU par un token : une Game Action à part ;
+- **une carte token AJOUTÉE au corpus** — refusée par le ⚖️ n°1 ;
+- **la PROJECTION sert un token synthétique SANS NOM.** `RiftboundCardLocator` et
+  `RiftboundBattlefieldView` résolvent un `cardId` contre la base, qui ne connaît pas celui-ci : ils
+  rendent trois `null` et un objet décrit par ses seuls `{damage, might}`. C'est le motif que
+  `RiftboundTokenIdentity` invoquait pour refuser (« *une instance sans carte serait servie vide à
+  l'écran* »), et le ⚖️ n°1 l'a tranché en connaissance de cause. Le corriger demanderait de servir
+  le nom que l'effet écrit — un champ de plus dont le seul lecteur serait un écran qui n'existe pas,
+  et une remontée au design plutôt qu'une ligne de moteur (`.agent/plateau.md#unite-blessee` pour la
+  forme). **128 tokens sur 30 parties** sont concernés, donc l'écart est mesuré et non supposé.
