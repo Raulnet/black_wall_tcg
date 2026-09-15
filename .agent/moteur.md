@@ -366,14 +366,54 @@ décide **en résolution** et non à la finalisation — `SuspensionStage::Resol
 (`rescost:accept:{instance}`, `rescost:decline:{instance}`) et **aucun énumérateur** : la réponse ne
 désigne rien.
 
-**UNE question, TROIS formes, et ce qui les sépare est une CLEF** : le « you may » **nu**
-(« *you may kill a gear* »), celui qui demande un **coût** (« *you may pay X. If you do, Y* ») et
-celui dont le coût **DÉSIGNE** (« *you may kill a gear. If you do, buff me* », task-117). La règle ne
+**UNE question, QUATRE formes, et ce qui les sépare est une CLEF** : le « you may » **nu**
+(« *you may kill a gear* »), celui qui demande un **coût** (« *you may pay X. If you do, Y* »), celui
+dont le coût **DÉSIGNE** (« *you may kill a gear. If you do, buff me* », task-117) et, depuis la
+task-126, celui qui fait les **deux** (« *you may pay [1] and return a unit you control here to its
+owner's hand* », `Emperor's Dais`). La règle ne
 les distingue pas, la 359.3.e.6 les referme pareil, donc ils partagent l'arrêt, le genre et la
-politique ; `awaiting.detail` porte `cost` pour le second **seul** — un `{energy: 0}` serait le fait
-fabriqué que le ⚖️ n°1 de la task-52 refusait, et un coût qui désigne n'a rien à payer au Rune Pool,
-son objet ayant été choisi à l'étape 2. **Aucun dixième `AwaitingKind`** (⚖️ n°1 de la task-83,
-décision Raulnet du 2026-09-06), et `pay` est renommé **`accept`** : un pas gratuit ne se paie pas.
+politique ; `awaiting.detail` porte `cost` dès qu'une part de ressources est due — un `{energy: 0}`
+serait le fait fabriqué que le ⚖️ n°1 de la task-52 refusait, et une désignation seule n'a rien à
+payer au Rune Pool, son objet ayant été choisi à l'étape 2. **Aucun dixième `AwaitingKind`**
+(⚖️ n°1 de la task-83, décision Raulnet du 2026-09-06), et `pay` est renommé **`accept`** : un pas
+gratuit ne se paie pas.
+
+<a id="un-cout-composite"></a>
+**UN COÛT OPTIONNEL EST UN `ActivationCosts` ENTIER, ET SES PARTS S'ADDITIONNENT** (356.7, 357.2,
+task-126, ⚖️ n°1 option A). « *you may pay [1] and exhaust this* » écrit son coût en **LISTE**, et
+`optionalCostOf()` la somme : Energy, Power par domaine, Power **universel** (135.2.e.5, le `[A]`),
+composantes non standard que la source paie avec elle-même (357.2), et une composante qui
+**DÉSIGNE** (355.12). Les trois motifs qui refusaient un composite sont tombés un par un — la 112 a
+donné un pool au Power universel, la 102 les composantes non standard, la 117 le coût qui désigne —,
+donc ce qui restait n'était pas une arithmétique mais l'autorisation d'en faire la somme.
+**Aucun schéma ne monte** : l'arrêt `ResolutionCost` (1.37) portait déjà un coût, et ce qui change
+est ce que ce coût peut ÊTRE.
+
+**`cost` et `designates` ne sont PLUS exclusifs** ({@see CostGatedInstruction}
+`#les-deux-colonnes-cohabitent`) : l'Energy se paie au Rune Pool (444.1) et l'objet se choisit à
+l'étape 2, sur le **même** pas. Ce qui reste interdit est « ni l'une ni l'autre » — une porte qui ne
+coûte rien ne pose aucune question.
+
+**LES DEUX LECTEURS DE COUVERTURE PASSENT PAR `CardCost::coveredBy()`** (`#un-seul-lecteur`) là où ils
+lisaient le seul domaine : sans ça, l'offre aurait porté « payer » sur un pool que le paiement
+refuse dès qu'un `[A]` est demandé — le désaccord exact que ce site existe pour empêcher. Le
+reste-à-payer sert `anyPower` par la même arithmétique que le Total Cost d'une carte.
+
+**⚠️ LE NŒUD `recall` D'UN COÛT EST UN `Return`, ET SON NOM MENT SUR SA RÈGLE.** La 455 fait d'un
+Recall un retour à la **Base** ; le seul nœud que la grammaire écrive sous ce `kind` est gardé par
+« *to its owner's hand* » et le `$comment` de `RecallCostNode` au schéma le définit ainsi. Le moteur
+exécute donc {@see \App\Plugin\Riftbound\Game\Action\ReturnToHand} et jamais
+{@see \App\Plugin\Riftbound\Game\Action\Recall}. **Le renommer est un travail de GRAMMAIRE**,
+nommé ici plutôt que corrigé en passant : tant qu'il ne l'est pas, un vrai Recall de coût arriverait
+sous le même `kind` et serait renvoyé en main.
+
+**Trois collisions de somme sont refusées par leur nom**, zéro occupant chacune : deux domaines de
+Power (`composite:two_domains` — `CardCost` `#domaine` ne dit pas la répartition), la même
+composante non standard deux fois (`composite:twice:{id}`, 414.4) et deux montants d'XP
+(`composite:twice:xp`, 730.2) ; s'y ajoutent deux désignations (`composite:two_designations`, une
+cible par rang, 355.15) et une liste vide (`composite:empty`). Somme close des cinq cartes,
+l'entrante qui change de camp pour la quatrième fois et remesures CPU :
+[task-126](../docs/tasks/task-126-un-cout-optionnel-composite.md#mesures).
 
 **Il partage sa QUESTION avec le coût optionnel de la 383.3.a et pas sa façon de se refermer**, et
 c'est ce qui interdit de réemployer l'arrêt : décliner un coût de **base** retire la capacité de la
@@ -1519,11 +1559,15 @@ est un symbole que la carte **imprime** (`CardCost::$anyPower`), la 163.2.b une 
 ressource **ajoutée**. Les deux ne se rencontrent qu'au **paiement** — le premier demande, la
 seconde répond.
 
-**Ce qui reste refusé porte son nom** : un domaine écrit **VIDE** (`add_resource:power_domain_empty`,
-une couleur que la grammaire a perdue — zéro occupant) et le `[A]` d'un **coût de base** de
-déclenchée (`cost_gated:optional:power_without_domain`, `cost_gated:resolution:…`), qui est un coût
-et non une ressource : `optionalCostOf()` ne lit pas la colonne `anyPower` que `activationCost()`
-additionne. Somme close des dix, ce que chaque non-entrante bute et remesures CPU :
+**Le `[A]` d'un coût OPTIONNEL se lit depuis la task-126** (135.2.e.5) : `optionalCostOf()` rend un
+`CardCost::$anyPower` là où il refusait, et les deux lecteurs de couverture passent par
+`coveredBy()`, qui compte l'universel en **renfort** de la couleur demandée. C'est un coût et non
+une ressource, et les deux ne se rencontrent toujours qu'au paiement.
+
+**Ce qui reste refusé porte son nom** : un domaine écrit **VIDE** — `add_resource:power_domain_empty`
+côté ressource, `cost_gated:{optional,resolution}:power_domain_empty` côté coût —, une couleur que
+la grammaire a perdue, **zéro occupant** de part et d'autre. Somme close des dix, ce que chaque
+non-entrante bute et remesures CPU :
 [task-112](../docs/tasks/task-112-le-power-universel.md#mesures).
 
 <a id="le-total-cost"></a>
