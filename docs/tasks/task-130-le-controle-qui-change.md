@@ -85,3 +85,100 @@ est une capacité retardée que le plateau porte (schéma 1.38, 390).
   l'active, la 718.5.e/f dit que l'attaché a son propre contrôleur : mesurer, et refuser par son nom
   si le détachement (435, sans handler) est nécessaire ;
 - **une politique CPU** — ADR 0065 : `first_legal_target` désigne, et c'est l'aveu à publier.
+
+## Mesures
+
+**Livrée le 2026-09-16** (worktree `agent-task-130`, base `b8bb99cb`). Les deux ⚖️ sont tranchés en
+**option A**, et **aucun schéma ne monte** : le contrôleur est un champ que `CardInstance` porte
+depuis le premier jour.
+
+### Couverture des effets — `make effects-coverage`
+
+| | jouables avec effet | exécutables sans effet | refusées |
+|---|---|---|---|
+| avant (`b8bb99cb`) | 98 | 524 | **558** |
+| après | **99** | **525** | **556** |
+
+### La somme close des QUATRE cartes
+
+| Carte | Avant | Après |
+|---|---|---|
+| `ogn-203-298` — Possession | `unsupported_effect: gain_control` | **jouable avec effet** — `choose → gain_control → recall` |
+| `ven-133-166` — Glowstone | `unsupported_effect: gain_control` | **exécutable sans effet** — ses trois capacités compilent |
+| `ogn-080-298` — Mystic Reversal | `unsupported_effect: gain_control` | refusée — `unsupported_effect: gain_control:on_chain` (355.9.a.2) |
+| `sfd-202-221` — Hostile Takeover | `unsupported_effect: gain_control` | refusée — `unsupported_field: delayed:applied:lose_control:binding:outer` (390.2) |
+
+**DEUX entrantes, DEUX refus nommés.** Le cadrage en attendait trois : `Hostile Takeover` est l'écart,
+et il est **nommé plutôt que forcé** — voir « Écarts au cadrage » ci-dessous.
+
+### Le backlog — `app:mechanics:backlog --game=riftbound`
+
+Trois lignes quittent « les effets sans handler » : `effect:gain_control` (7 nœuds, **4 cartes au
+plafond**), `effect:lose_control` (1 nœud) et `effect:recall` (16 nœuds, 0 au premier refus — un pur
+**enabler**, sans lequel les deux entrantes seraient restées dehors sur leur second verbe).
+
+Deux lignes entrent, **une carte chacune** : `unsupported_effect:gain_control:on_chain` et
+`unsupported_field:delayed:applied:lose_control:binding:outer`.
+
+L'exemple d'« effet sans handler » des deux tests qui le nomment passe de `gain_control` à `detach`
+(435) — la **quatrième** fois que cet exemple se périme.
+
+### Les deux paires CPU — 30 parties, graines 1..30, `php -d memory_limit=4G`
+
+| Paire | Avant | Après | Gels |
+|---|---|---|---|
+| `Lux Proving Grounds` / `Garen Proving Grounds` | 14-16, 17 226 pas | **14-16, 17 226 pas** | 0 |
+| `Viktor Champion Deck` / `Best Of Ivern Rqutrecht` | 8-22, 15 087 pas | **8-22, 15 087 pas** | 0 |
+
+**Identiques au pas près**, et la raison est mesurée : **aucune des 37 listes de decks ne porte l'une
+des quatre cartes** (`grep` par identifiant de corpus **et** par nom), donc ni `gain_control` ni
+`recall` n'apparaît dans la table des effets résolus des deux paires.
+
+**Le compte de changements de contrôle et de retours au propriétaire est donc ZÉRO**, et c'est un
+fait plutôt qu'un manque : le cadrage demandait « une paire qui porte Possession, Hostile Takeover ou
+Glowstone », et **elle n'existe pas**. La seconde paire est celle d'une remesure de non-régression.
+
+### Le reste de la batterie
+
+| Commande | Verdict |
+|---|---|
+| `make test` | **3 392** (référence 3 382, +10) — vert |
+| `make stan` | No errors |
+| `make cs-check` | 0 fichier |
+| `make test-suites-check` | 3 392 = 2 478 + 273 + 507 + 134 |
+| `make db-e2e` | **8 scénarios montés, aucun refusé** — aucune réparation nécessaire |
+| `make js-e2e` | **68 passed** (9,8 min) |
+
+**Zéro ligne de JS ni de CSS**, et aucune remontée au design ouverte : ce chantier ne sert **aucun
+champ de plus** dans `projection` — le contrôleur d'une carte y était déjà servi (`controller` sur
+chaque unité décrite), donc le changement est visible à l'écran sans qu'un pixel soit à écrire.
+
+### Écarts au cadrage — nommés
+
+1. **`recall` (454-458) entre dans `ExecutableEffect`, et le cadrage ne le nommait pas.** Il le
+   fallait : les trois entrantes attendues écrivent toutes « *… and recall it* », donc écrire les
+   deux verbes de contrôle seuls aurait rendu **zéro** entrante — le second verbe serait devenu le
+   premier refus. Le geste existait depuis la task-120 et servait trois sites ; ce qui manquait était
+   un mot du vocabulaire des EFFETS, la situation de `Recycle` avant la task-99. **Il n'ouvre aucune
+   carte à lui seul** (0 au premier refus au backlog), donc l'élargissement est un enabler mesuré et
+   non un périmètre de plus.
+2. **`Hostile Takeover` N'ENTRE PAS, et c'est un schéma qu'il faudrait.** Sa capacité retardée
+   (390.2) exécute `lose_control` + `recall` sur l'objet que le **SORT** a désigné ; or une capacité
+   retardée se **recompile seule** depuis sa recette ({@see DelayedAbility} `#la-recette`), donc ses
+   `bindings` partent vides et la liaison ne résout rien. Le seul emplacement stocké qui pourrait la
+   porter est `DelayedAbility::$boundToInstanceId` (schéma 1.39), **déjà occupé** par un autre sens :
+   il dit ce que le DÉCLENCHEUR surveille (359.3.e.14) et `RiftboundTriggerDetector::delayedFirings()`
+   le lit comme tel — l'y ranger ferait lire `ending_step_started` comme « concerne cette unité »,
+   c'est-à-dire une capacité qui ne partirait **jamais**. Distinguer « surveillé » de « visé »
+   demande un champ de plus sur l'inscription, donc une montée de schéma que le cadrage interdit
+   (« *s'il en faut un, ARRÊTE et nomme-le* »). Refusée **par son nom**,
+   `delayed:applied:lose_control:binding:outer`.
+3. **Le gear ATTACHÉ de la 718.5 a ZÉRO occupant**, mesuré plutôt que supposé : `Glowstone` est un
+   `gear` **sans aucun tag** au corpus normalisé, donc jamais un Equipment, et aucun chemin ne
+   l'attache. Le détachement (435, sans handler) n'a pas eu à être refusé.
+4. **Une clause qui REDIT une liaison a dû être lue** (359.3.e.14), et le cadrage ne l'annonçait
+   pas : la grammaire écrit le `lose_control` de `Hostile Takeover` avec une liaison **et** une
+   recopie de sa classification, que `boundToStep()` refuse. Le lecteur est borné à `lose_control` —
+   la stance de `redescribesTheRevealed()` — et refuse toute redescription qui **RESSERRE**.
+5. **Le nombre de référence du cadrage était périmé** (96/517/567, relevé du 2026-09-15 avant la
+   task-129) : la mesure part de **98/524/558**, l'état de `b8bb99cb`.

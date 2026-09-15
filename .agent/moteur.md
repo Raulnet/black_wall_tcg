@@ -987,6 +987,68 @@ rang) et les deux formes de position que la 355.3 ne saurait trancher (`:positio
 compte par destination :
 [task-129](../docs/tasks/task-129-une-carte-change-de-zone-par-instruction.md#mesures).
 
+<a id="le-controle-qui-change"></a>
+**LE CONTRÔLE D'UN OBJET CHANGE, ET TOUT LE RESTE SE RELIT** (189, 127.1, 455 — task-130).
+
+```
+189.   Control is the association between a Game Object and the player who has the ability to use
+       it or make decisions for it.
+127.1. The Owner of a card is the player whose deck it started the game in. Ownership never changes.
+455.   A Recall is when a Permanent is relocated from anywhere to its Base without it being a Move.
+```
+
+`gain_control` écrit `CardInstance::setController()` — **un champ DÉJÀ stocké**, donc **aucun schéma
+ne monte** (⚖️ n°1, option A) — et ne touche à rien d'autre : la garnison d'un Battlefield est une
+liste d'instances dont le camp se lit sur `controllerIndex()` (740.1.a), donc « friendly », les
+passives amies, le Contested (190.3.a, « *or otherwise becomes present there* »), les désignations de
+Combat (464.2.c.3.a, reposées par le ménage de la 323.2) et la perte d'un lieu sans unité (190.4.c,
+323.6) **se relisent** au passage suivant.
+
+**`lose_control` est le même verbe à l'envers, et la règle ne laisse qu'une valeur** : le contrôle
+revient au **PROPRIÉTAIRE** (127.1). Un champ « contrôleur d'origine » — l'option B — aurait redit ce
+qu'`ownerIndex()` dit déjà. Conséquence gratuite : un objet PRIS puis tué va au Trash de son
+propriétaire (428.2), jamais à celui du preneur.
+
+**LE NOUVEAU CONTRÔLEUR EST LE SIÈGE QUI ACCOMPLIT** (411.1) : le contrôleur de la résolution pour
+« *Take control of it* », le joueur DÉSIGNÉ pour « *Choose a player. **They** gain control of this* »
+(`Glowstone`) — d'où `gain_control` en SIXIÈME entrée de `performedByChosenSeat()`
+(`#choisir-un-joueur`).
+
+**`recall` (454-458) ENTRE AVEC EUX, et il le fallait** : les trois cartes écrivent « *… and recall
+it* », donc sans un mot du vocabulaire des EFFETS ce chantier n'aurait ouvert personne. Le geste
+existait depuis la task-120 et servait trois sites (323.7, 466.1.a.2, le Replacement de mort de la
+370) ; ce qui manquait était une façon pour une **carte** de le demander — la situation de `Recycle`
+avant la task-99. Il est le SEPTIÈME de la 411.1 et **son acteur ne décide de rien** : la 455 nomme
+la Base de l'OBJET, que le `gain_control` du rang précédent vient de changer, et c'est l'ordre du
+texte (359.3.d) qui rend « *their base* » vrai sans une ligne.
+
+**AUCUN FAIT N'EST CRIÉ**, et c'est mesuré plutôt qu'oublié : `GameEvent` n'en porte aucun pour la
+189, et **aucune carte du corpus n'écoute un changement de contrôle** — un émetteur sans écouteur est
+ce qu'`UnemittedEventTest` mesure dans l'autre sens. Aucun `move_completed` non plus : la 456 écrit
+qu'un Recall n'est pas un Move.
+
+**Une clause qui REDIT la liaison est lue** (359.3.e.14) : « *Lose control of **that unit*** »
+recopie la classification du pas lié, ce que `boundToStep()` refuse (une liaison ne décrit rien). La
+redescription n'a pas le droit de **RESSERRER** — un filtre posé sur un objet déjà figé (355.15) ne
+serait vérifié par personne —, d'où `:redescribes:narrows`, `:redescribes:{champ}` et
+`:redescribes:shape`.
+
+**Ce qui reste refusé porte son nom, et chacun nomme son chantier** : `gain_control:on_chain`
+(355.9.a.2 — `Mystic Reversal` vise un Chain Item, qui a son propre contrôleur (329) et des choix
+FIGÉS ; hors périmètre nommé) et `delayed:applied:lose_control:binding:outer` (390.2 —
+`Hostile Takeover` inscrit une capacité retardée dont l'effet nomme l'objet que le **SORT** a
+désigné, et une capacité retardée se **recompile seule** : ses `bindings` partent vides. Ce qui le
+débloquerait est un CHAMP de plus sur l'inscription — `DelayedAbility::$boundToInstanceId` (1.39) dit
+ce que le DÉCLENCHEUR surveille, pas ce que son effet vise —, donc une montée de schéma, refusée par
+le cadrage). **Un gear ATTACHÉ qui changerait de contrôleur (718.5) a ZÉRO occupant**, mesuré :
+`Glowstone` est un gear **sans tag**, donc jamais un Equipment, et aucun chemin ne l'attache.
+
+**⚠️ AUCUNE PARTIE DU CORPUS N'EN JOUE, et c'est mesuré** : aucune des 37 listes ne porte l'une des
+quatre cartes, donc les deux paires CPU rendent **zéro** changement de contrôle et zéro retour au
+propriétaire — les chiffres sont identiques avant et après, graine par graine. Somme close des
+quatre, les deux paires et le verdict e2e :
+[task-130](../docs/tasks/task-130-le-controle-qui-change.md#mesures).
+
 <a id="choisir-un-joueur"></a>
 **UN JOUEUR EST UNE CIBLE, ET LE SIÈGE DÉSIGNÉ ACCOMPLIT L'ACTION** (355.9.a, 411.1, task-97).
 `TargetRequirement` gagne une forme **`player`** — le HUITIÈME champ et le seul EXCLUSIF : posé,
