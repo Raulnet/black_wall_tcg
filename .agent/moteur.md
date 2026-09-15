@@ -929,6 +929,64 @@ aucun `case`** — aucune carte du corpus ne l'écoute.
 « *When **you** play me, [Burn 2]* », le joueur DÉSIGNÉ pour « *Choose a player. **They** [Burn
 1]* » (`Blade Twirler`, ven-002-166) — voir `#choisir-un-joueur`.
 
+<a id="une-carte-change-de-zone"></a>
+**UNE CARTE CHANGE DE ZONE PAR INSTRUCTION, ET AUCUNE GAME ACTION NE LE NOMME** (108, 124,
+task-129). Douze textes du corpus demandent le même geste sous **deux verbes** — « *return a spell
+from your trash to your hand* », « *put a card from your hand on the top or bottom of your Main
+Deck* », « *put it in your trash* », « *its owner places it on the top or bottom of their Main
+Deck* » — et ce n'est ni un Recycle (416, toujours au FOND et toujours au Main Deck), ni une
+défausse (422.1, « *from their hand* »), ni un Recall (455, qui va à la Base), ni un Banish (427).
+`ExecutableEffect::PlaceInZone` cite donc le **fait** (124), la stance de `Return`.
+
+**UN handler, quatre destinations, un vocabulaire FERMÉ** (⚖️ n°1, option A) :
+{@see \App\Plugin\Riftbound\Game\Effect\PlacementDestination} porte `hand` (108.7), `trash`
+(108.2), `deck_top` et `deck_bottom` — le Main Deck en vaut **deux** parce que la 108.2 en fait une
+zone **ORDONNÉE**, et le geste passe par le point de passage de la 124.1 (`ZoneTransfer`), donc la
+cessation d'un token (186.1) est gratuite. **La zone d'arrivée est TOUJOURS celle du PROPRIÉTAIRE**
+(127.1) : `Keeper's Verdict` prend une unité **ennemie** et la fait poser sur le deck de son
+propriétaire, jamais sur celui du contrôleur de la résolution.
+
+**`return … from your trash` entre par CE handler, et l'aiguillage se lit sur la FORME** : le
+règlement ne définit ni « return » ni « put », et `EffectDictionary.json` les classe tous les deux
+`MOVE_ZONE`. Un `return` **sans** origine hors Board reste le *bounce* de la 124 (task-53, un objet
+du **Board** qui repart en main) ; dès qu'un `fromZone` nomme le Trash ou une main, c'est une
+**carte** que la 355.9.a fait désigner dans une zone — la famille dont le règlement donne l'exemple
+mot pour mot (« *"Recycle a unit from your trash" targets a unit card in your trash* »), et la zone
+balayée est celle que la task-88 avait écrite ({@see \App\Plugin\Riftbound\Service\GameSetup\PlacementShape}
+`#deux-verbes-un-geste`).
+
+**« *ON THE TOP OR BOTTOM* » EST UN CHOIX DE MODE** (355.3, ⚖️ n°2 option A), et c'est un **second
+producteur** de `ModeQuestion` plutôt qu'un dixième arrêt : le compilateur SYNTHÉTISE un nœud
+`choice` à deux branches avant tout aplatissement, donc `SuspensionStage::Mode` (schéma 1.30),
+l'identifiant `mode:{rang}:{k}`, `resolveObviousMode()` et la politique `first_mode` servent tels
+quels — la stance de la task-88 pour `Location`, un arrêt et deux énumérateurs. **Le rang 0 est le
+dessus**, donc l'aveu prend le dessus. **Une destination écrite seule ne demande rien** : une
+question à réponse unique ne se pose pas.
+
+**Le LABEL d'un pas porte sa destination** ({@see \App\Plugin\Riftbound\Game\Effect\EffectStep}
+`#le-label-dun-pas`) : deux modes étiquetés `place_in_zone` seraient un choix dont rien ne dirait ce
+qu'il tranche. Ses trois lecteurs sont ceux qui PUBLIENT — l'offre de modes, la couverture, et le
+`detail.steps` d'une résolution consignée.
+
+**RIEN N'EST STOCKÉ et aucun schéma ne monte** : la destination vit sur le pas compilé, et une
+compilation reste une fonction pure de (`cardId`, choix figés).
+
+**CE GESTE NE CRIE RIEN**, et c'est mesuré plutôt qu'oublié : aucun `GameEvent` de ce moteur ne
+nomme « une carte a changé de zone » — `Discarded` dit une défausse, `Recycle` un recyclage —, et en
+crier un affirmerait un fait que la carte n'écrit pas, la faute que la 427.2.a interdit au Banish.
+Un émetteur s'ajoutera avec la carte qui l'écoute.
+
+**Ce qui reste refusé porte son nom** : `place_in_zone:pool_selection` (`Stacked Deck` — « *Put 1
+into your hand* » ne désigne RIEN, ni cible ni liaison vers le lot que le `predict` a fait regarder,
+donc la composition de la 99 n'a rien à lire), `return:from:trash:owner:none` (`Shadows of the Past`,
+dont la grammaire perd le propriétaire de la zone — l'inventer dirait plus que la carte),
+`{effet}:to:{zone}` (le Bannissement et la Champion Zone ne sont pas des destinations de ce
+vocabulaire), `{effet}:amount` (« *put 2 cards* », zéro occupant — la 355.15 range UNE cible par
+rang) et les deux formes de position que la 355.3 ne saurait trancher (`:position:several`,
+`:position:in_mode`), zéro occupant chacune. Somme close des onze cartes, les deux paires CPU et le
+compte par destination :
+[task-129](../docs/tasks/task-129-une-carte-change-de-zone-par-instruction.md#mesures).
+
 <a id="choisir-un-joueur"></a>
 **UN JOUEUR EST UNE CIBLE, ET LE SIÈGE DÉSIGNÉ ACCOMPLIT L'ACTION** (355.9.a, 411.1, task-97).
 `TargetRequirement` gagne une forme **`player`** — le HUITIÈME champ et le seul EXCLUSIF : posé,

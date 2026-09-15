@@ -374,9 +374,10 @@ final readonly class EffectStep
      * `#le-dessus-ou-le-dessous-est-un-mode`). La destination fait partie de l'instruction, donc
      * elle fait partie de son nom.
      *
-     * **Ses deux lecteurs sont ceux qui PUBLIENT** : l'offre de modes (355.3) et la couverture des
-     * effets. Rien d'exécutable ne le lit — un `match` sur une chaîne serait une seconde façon de
-     * dire ce que `$effect` dit déjà.
+     * **Ses TROIS lecteurs sont ceux qui PUBLIENT** : l'offre de modes (355.3), la couverture des
+     * effets, et le `detail.steps` d'une résolution consignée — c'est-à-dire ce qu'une remesure CPU
+     * contre CPU compte. Rien d'exécutable ne le lit : un `match` sur une chaîne serait une seconde
+     * façon de dire ce que `$effect` dit déjà.
      */
     public function label(): string
     {

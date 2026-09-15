@@ -119,3 +119,158 @@ bien un changement de zone au sens de la 124.
 - **une carte qui irait dans la zone d'un AUTRE propriétaire** (127.1 l'interdit) — refusée par son
   nom si un nœud l'écrit ;
 - **`Hidden` de Keeper's Verdict** : aucun ; **une politique CPU qui choisit le mode** — ADR 0065.
+
+---
+
+## Mesures
+
+<a id="mesures"></a>
+
+Rejouées le **2026-09-15**, worktree `agent-task-129` (base `67c85ec1`), commande par commande.
+
+### `make effects-coverage` — avant / après
+
+| | jouables avec effet | exécutables sans effet | refusées | déclencheurs inertes |
+|---|---|---|---|---|
+| **avant** (`67c85ec1`) | 96 | 517 | **567** | 4 |
+| **après** | **98** | **524** | **558** | 4 |
+
+**Neuf cartes sortent du refus et une dixième avec elles**, non prévue par le cadrage
+(`Guardian of the Passage`), plus **deux** qui changent de nom de refus sans changer de camp. Les
+sept qui atterrissent en « exécutable sans effet » sont des **capacités déclenchées** : c'est la
+colonne que la couverture leur réserve, une carte y étant comptée par ce que son *effet de carte*
+compile (`RiftboundEffectsCoverageMeasure`).
+
+### La somme CLOSE des onze cartes
+
+| Carte | Ce qu'elle imprime | Après |
+|---|---|---|
+| `ogs-010-024` — Annie, Stubborn | « *return a spell from your trash to your hand* » | **ENTRE** (déclenchée) |
+| `sfd-061-221` — Aspiring Engineer | « *…return a gear from your trash…* » | **ENTRE** (déclenchée) |
+| `ogn-165-298` — Cemetery Attendant | « *…return a unit from your trash…* » | **ENTRE** (déclenchée) |
+| `ogn-170-298` — Morbid Return | « *[Action] Return a unit from your trash…* » | **ENTRE**, jouable — `place_in_zone:hand` |
+| `sfd-035-221` — Guardian of the Passage | « *you may return a unit or gear from your trash…* » | **ENTRE** — la dixième, hors cadrage |
+| `sfd-169-221` — Altar of Memories | « *…put a card from your hand on the top or bottom…* » | **ENTRE**, DEUX modes |
+| `unl-204-219` — Keeper's Verdict | « *Its owner places it on the top or bottom of their Main Deck* » | **ENTRE**, jouable, DEUX modes |
+| `ven-033-166` — Pakaa Protector | « *…Otherwise, put it in your trash…* » | **ENTRE** — `place_in_zone:trash` |
+| `sfd-215-221` — Ravenbloom Conservatory | « *…If it's a spell, put it in your hand* » | **ENTRE** — `place_in_zone:hand` |
+| `ogn-183-298` — Stacked Deck | « *Look at the top 3. Put 1 into your hand…* » | **REFUSÉE** — `place_in_zone:pool_selection` |
+| `ven-103-166` — Shadows of the Past | « *Return up to 2 units from your trash…* » | **REFUSÉE**, nom CHANGÉ — `return:from:trash` → `return:from:trash:owner:none` |
+
+**Une douzième carte change de nom sans être du périmètre** : `ogn-281-298` (`Hallowed Tomb`)
+passait par `targeting_effect:optional:return:filter:namedConditions:is_chosen_champion` et bute
+désormais sur sa **destination** — `unsupported_effect:optional:return:to:champion_zone`. La
+Champion Zone (108.3.e) n'est pas une des quatre du vocabulaire fermé, et le refus arrive plus tôt
+que le filtre parce que la forme du nœud est lue avant sa cible. Le camp ne bouge pas, le chantier
+nommé oui.
+
+### Ce que le backlog perd
+
+`effect:place_in_zone` (« 12 nœuds au corpus », 5 cartes au plafond) **quitte** la table des effets
+du dictionnaire sans handler : le handler existe. Ce qui reste sous ce nom est une ligne de refus à
+**une** carte (`place_in_zone:pool_selection`).
+
+### Deux paires CPU contre CPU — 30 parties, graines 1..30
+
+```
+php -d memory_limit=4G bin/console riftbound:game:measure \
+    --deck1="Lux Proving Grounds" --deck2="Garen Proving Grounds" --runs=30
+php -d memory_limit=4G bin/console riftbound:game:measure \
+    --deck1="Annie Proving Grounds" --deck2="Jinx Champion Deck Origin" --runs=30
+```
+
+| Paire | | Victoires | Pas | Terminées | `place_in_zone` résolus |
+|---|---|---|---|---|---|
+| Lux / Garen (référence) | avant | 14 – 16 | 17 226 | 30/30 | — |
+| | **après** | **14 – 16** | **17 226** | **30/30** | **0** |
+| Annie Proving Grounds / Jinx Champion Deck Origin | avant | 5 – 25 | 16 089 | 30/30 | 0 |
+| | **après** | **4 – 26** | **17 812** | **30/30** | **104** |
+
+**La paire de référence est IDENTIQUE graine par graine** — même issue, même compte de pas, même
+table d'effets résolus : aucune de ses deux listes ne porte une des onze cartes. **Zéro gel** sur
+les 60 parties (30/30 terminées des deux côtés, et la 472 conclut).
+
+La seconde paire est celle qui les joue : `Annie Proving Grounds` porte `Morbid Return` ×3 et
+`Annie, Stubborn` ×2, `Jinx Champion Deck Origin` porte `Cemetery Attendant` ×2. Son écart est donc
+la mesure de la tranche — 1 723 pas de plus, 165 cartes jouées de plus, 127 résolutions de plus, et
+une victoire qui bascule (5–25 → 4–26).
+
+### Le compte par DESTINATION, et les modes posés
+
+| Destination | Fois |
+|---|---|
+| `place_in_zone:hand` | **104** |
+| `place_in_zone:trash` | 0 |
+| `place_in_zone:deck_top` | 0 |
+| `place_in_zone:deck_bottom` | 0 |
+
+**Les 104 vont toutes en MAIN**, et les trois autres destinations n'ont aucun occupant en partie —
+ce qui est **mesuré** plutôt que supposé : aucune des 37 listes du corpus ne porte
+`Altar of Memories` ni `Keeper's Verdict`, les deux seules cartes qui envoient au Main Deck, et
+`Pakaa Protector` (le seul `trash`) n'est qu'au main deck de `Shen Champion Deck`, hors des deux
+paires mesurées.
+
+**ZÉRO MODE POSÉ** sur les 60 parties (`session_decisions` ne porte aucune ligne `mode:%`), et c'est
+la même mesure lue à l'envers : les deux seules cartes à « *top or bottom* » ne sont dans aucune
+liste. `first_mode` prendrait le **dessus** — l'aveu est écrit, et aucune partie ne l'exerce
+aujourd'hui. Le rendre observable demande un plateau pré-monté, pas un producteur.
+
+**Le compte par destination n'était PAS lisible avant cette tranche** : `session_decisions.detail
+.steps` imprimait `$step->effect->label()`, donc les quatre destinations s'écrivaient toutes
+`place_in_zone`. C'est `EffectStep::label()` (`#le-label-dun-pas`) qui les distingue, et il est lu
+par les trois publications — l'offre de modes, la couverture, le journal.
+
+### La batterie
+
+| Commande | Résultat |
+|---|---|
+| `make test` | **3 382 tests, 60 330 assertions, OK** (3 366 avant — 16 tests ajoutés) |
+| `make stan` | No errors |
+| `make cs-check` | 0 of 1 045 files |
+| `make test-suites-check` | somme 3 382 = total 3 382 |
+| `make rules-check` | vert (après `make rules-index GAME=riftbound` — le recensement bouge parce que les docblocks de la tranche citent des règles) |
+| `make check-anchors` | 1 343 références, 0 cassée |
+| `make db-e2e` + `make js-e2e-full` | **69 passed (21,7 min), 0 échec** |
+
+**AUCUN PLATEAU PRÉ-MONTÉ N'A DÉRIVÉ**, et le parcours `@long` — le seul qui prouve qu'une partie
+se termine dans un navigateur — passe en 11,8 min. C'est attendu plutôt que chanceux : les dix
+cartes n'entrent dans aucun scénario de `app:e2e:stage`, et les paires que les parcours jouent ne
+les portent pas. Aucun geste n'a eu à être ajouté.
+
+**⚠️ DEUX PASSAGES CONCURRENTS ONT ÉTÉ TUÉS AVANT CELUI-CI**, et c'est nommé plutôt que tu : deux
+`js-e2e-full` lancés à quelques minutes d'écart partagent le **même** serveur e2e et la **même**
+base (`make js-e2e` ne reconstruit rien, par arbitrage documenté dans le `Makefile`), donc leurs
+parties se seraient mélangées. Le chiffre publié est celui d'un passage **seul**.
+
+## Journal des .agent
+
+- `.agent/moteur.md` gagne `#une-carte-change-de-zone` — le handler, les quatre destinations, les
+  deux verbes qu'une seule forme aiguille, le mode du « top or bottom », le silence assumé (aucun
+  cri) et les six refus nommés.
+
+## Écarts au cadrage — nommés
+
+- **`Stacked Deck` est REFUSÉE**, et la mesure dit pourquoi : son nœud `place_in_zone` porte
+  `target: null` **et** aucune clause `fromAmong` vers le binding `reveal_target_1` du `predict`
+  d'à côté. La composition de la 99 lit une **liaison** ; ici il n'y en a aucune. Le cadrage
+  autorisait les deux issues à condition de mesurer — c'est fait, et le refus porte le nom que le
+  cadrage lui donnait ;
+- **une DIXIÈME carte entre** (`Guardian of the Passage`, sfd-035-221) : le cadrage en nommait neuf,
+  et ce `optional:return:from:trash` est la même forme sous une enveloppe de la 383.3.a.3 ;
+- **deux refus changent de nom** (`Shadows of the Past`, `Hallowed Tomb`), aucun ne change de camp ;
+- **`optionalInto()` recopie DEUX champs de plus** (`discardsWholeHand`, `placement`) : son propre
+  docblock reprochait déjà à la forme positionnelle d'en laisser tomber en silence, et un pas qui
+  perdrait sa destination ne saurait plus où envoyer sa carte ;
+- **une invariante de `TargetRequirement` est ÉLARGIE au lieu d'être contournée** : la population
+  sans type est permise dès qu'une **ZONE** la borne (355.9.a) et non plus seulement sous un
+  `zoneOwner`. C'est le raisonnement que le docblock écrivait déjà (« *la ZONE est déjà la
+  population* ») appliqué à son second occupant, `Altar of Memories`. Sur le Board (`zone === null`)
+  l'absence de type reste un trou de grammaire refusé par son nom ;
+- **`ExecutableEffect::takesAmount()` répond `true`** pour `place_in_zone`, parce que
+  `EffectDictionary.json` lui donne un paramètre `amount` facultatif et qu'un test tient l'enum
+  contre le dictionnaire. Le **compilateur** le refuse quand même par son nom (`{effet}:amount`,
+  zéro occupant) : dire ce que le dictionnaire dit et exécuter ce que le moteur sait faire sont
+  deux choses ;
+- **hors périmètre, tenu** : `Recall` (455) n'est pas touché, aucun schéma ne monte, zéro ligne de
+  JS ou de CSS, et aucune politique CPU ne choisit son mode (ADR 0065 —
+  `MechanicsAndDecisionAreDecoupledTest` reste vert).

@@ -1907,7 +1907,11 @@ final readonly class RiftboundPlayCardAction
                 'steps' => $compilation->effect === null
                     ? []
                     : array_map(
-                        static fn ($step): string => $step->effect->label(),
+                        // 108.2 — le label du PAS : une destination fait partie de l'instruction,
+                        // donc de son nom ({@see \App\Plugin\Riftbound\Game\Effect\EffectStep}
+                        // `#le-label-dun-pas`). C'est ce qui rend « *sur le dessus* » et « *sur le
+                        // dessous* » distinguables dans une remesure.
+                        static fn ($step): string => $step->label(),
                         $compilation->effect->steps,
                     ),
                 // 355.15 — ce que l'item visait au moment de résoudre. Absent quand rien n'était
