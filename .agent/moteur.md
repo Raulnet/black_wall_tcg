@@ -298,13 +298,33 @@ compilant (813.3, « *It is only Permission* ») et le **demande** par `isReacti
 `wouldHaveReaction()` lit d'abord la forme nue, puis la circonstance. La 811.6 (une carte cachée qui
 gagne le mot-clef) s'y ajoutera de la même façon le jour où la `FacedownZone` sera peuplée.
 
+<a id="la-pile-de-continuations"></a>
 **Une résolution SAIT S'ARRÊTER pour demander** (419.3) : `EffectExecutor` rend le rang de
-l'instruction au lieu de l'exécuter, le plateau porte l'arrêt (`SuspendedResolution`, schéma 1.15) et
-`resumeResolution()` reprend au rang **suivant**. Le plateau porte aussi **lequel des huit arrêts**
-est ouvert (`SuspensionStage`, schéma 1.37) — huit moments écrivent le même objet, donc rien d'autre
-ne le dirait, et c'est lui qui décide **quel énumérateur** répond quand plusieurs questions se
-posent sous le même genre. Ce qui reste NON payé de la 419.3 est le **rejeu depuis une zone**, sans
-occupant exécutable.
+l'instruction au lieu de l'exécuter, le plateau porte l'arrêt et `resumeResolution()` reprend au rang
+**suivant**. Le plateau porte aussi **lequel des neuf arrêts** est ouvert (`SuspensionStage`, schéma
+1.44) — neuf moments écrivent le même objet, donc rien d'autre ne le dirait, et c'est lui qui décide
+**quel énumérateur** répond quand plusieurs questions se posent sous le même genre. Ce qui reste NON
+payé de la 419.3 est le **rejeu depuis une zone**, sans occupant exécutable.
+
+**Ce que le plateau porte est une PILE depuis le schéma 1.49** (task-124,
+[ADR 0070](../docs/adr/0070-schema-1-49-la-pile-de-continuations.md)) : `Boardgame::$continuations`,
+une liste de **frames** dont la TÊTE est la question ouverte et dont les frames dessous attendent.
+L'enregistrement plat de la 1.15 tenait neuf arrêts sans jamais empiler — chacun demande quelque
+chose à celui qui exécute, il répond, la résolution repart, et 340.1 comme 321 interdisent qu'autre
+chose se produise entretemps. **Ce qui casse cette forme est la 419.3 appliquée à un SORT** : il
+« *lingers* » (359.3), la fenêtre de la 359.3.c s'ouvre à l'**autre** siège, et deux résolutions
+peuvent être ouvertes à la fois.
+
+**RIEN DU CONTRAT N'A BOUGÉ** : les neuf arrêts, leurs énumérateurs, `awaiting.detail`, les
+identifiants d'action et `advance()` (un pas, un snapshot) opèrent sur la **tête**, c'est-à-dire sur
+ce qu'ils lisaient déjà. Une frame PARQUÉE — `awaitsChainItem`, l'item dont elle attend la sortie de
+Chain — n'attend **personne** et laisse la Chain avoir le sol. **Mesuré sur 60 parties CPU contre
+CPU** (32 197 snapshots) : profondeur maximale **1**, aucune frame parquée, aucun payload portant
+encore la clef `suspended` ([task-124](../docs/tasks/task-124-la-pile-de-continuations.md#mesures)).
+
+**⚠️ ET LES DEUX FAMILLES QUE LA PILE DEVAIT DÉBLOQUER RESTENT DEHORS, chacune pour une raison
+MESURÉE et non pour l'absence de la pile** — c'est le résultat de la task-124, publié tel quel :
+`play:spell` (`#le-play-en-resolution`) et `would_instead:die:optional` (`#le-replacement-optionnel`).
 
 <a id="reveler-une-main-un-regard"></a>
 **RÉVÉLER (424) A DEUX FORMES, ET AUCUNE DES DEUX N'EST UN ARRÊT DE PLUS** (task-99).
@@ -716,15 +736,21 @@ en ligne dans le Cleanup (323.7, 466.1.a.2) et n'avait pas de nom. **Ce n'est pa
 donc aucun `move_completed`, et il n'efface aucun dégât — une unité recallée sans « *heal it* »
 meurt au passage suivant de la 322, ce que le corpus suppose.
 
-**⚠️ LE REPLACEMENT OPTIONNEL RESTE DEHORS, et la tranche qui devait l'écrire s'est ARRÊTÉE** :
-« *you may pay … instead* » (371.2, `The Boss` ×3 et `Altar of Blood`) poserait une question **hors
-de toute résolution**, au milieu de la 323.5 — or un Cleanup n'est pas un pas du moteur, il est
-appelé depuis le milieu d'un pas sur 30 sites, et `CombatProcess::resolveCombat()` devrait reprendre
-entre la 466.1 et la 466.3 sur une position que rien ne stocke. Ce qui le débloquerait est une
-**pile de continuations** pour les pas du moteur — la même qui débloquerait le `play:spell` de la
-419.3. Les quatre cartes gardent leur refus sous `would_instead:die:optional`, qui nomme ce
-travail-là. Somme close des sept, les deux paires CPU et l'arrêt mot pour mot :
-[task-120](../docs/tasks/task-120-le-replacement-would-die-instead.md#mesures).
+<a id="le-replacement-optionnel"></a>
+**⚠️ LE REPLACEMENT OPTIONNEL RESTE DEHORS, et la PILE N'ÉTAIT PAS CE QUI MANQUAIT** :
+« *you may pay … instead* » (371.2, `The Boss` ×3 et `Altar of Blood`) pose une question **hors de
+toute résolution**, au milieu de la 323.5. La task-120 T2 l'avait cadrée puis arrêtée en nommant la
+pile de continuations ; celle-ci est écrite depuis le schéma 1.49, et la task-124 T3 a **mesuré**
+que la frame que la 466.1 demanderait n'en est pas une — trois choses qu'aucun enregistrement unique
+ne porte : **quel** des **29** appelants synchrones du Cleanup reprendre (et « *would die* » n'est
+pas borné au Combat), **où** dans le point fixe de la 322 (l'itération plus les sept accumulateurs du
+`CleanupReport`, dont `recalled`, que la 466.3.d relit), et **où** dans l'appelant (`resolveCombat()`
+enchaîne 466.3 → 466.5 → 466.7 après la 466.1). Ce qui le débloquerait n'est donc plus « la pile »
+mais une **file de décisions demandées AVANT le Cleanup**, que le Cleanup relirait sans jamais
+s'interrompre. Les quatre cartes gardent leur refus sous `would_instead:die:optional`, qui nomme ce
+travail-là. Somme close des sept et les deux paires CPU :
+[task-120](../docs/tasks/task-120-le-replacement-would-die-instead.md#mesures) ; les trois manques
+mot pour mot : [task-124](../docs/tasks/task-124-la-pile-de-continuations.md#tranche-3).
 
 <a id="une-capacite-retardee"></a>
 **UNE CAPACITÉ RETARDÉE EST UNE CAPACITÉ SANS SOURCE, ET LE PLATEAU LA PORTE** (390, schéma 1.38,
@@ -2018,10 +2044,17 @@ aujourd'hui, donc ce cas n'a aucun occupant et aucune ligne n'est écrite pour l
 **Un PERMANENT résout dès sa finalisation (337.2), donc le `play` niché est UN pas synchrone** :
 `begin()` pose l'item au-dessus de celui qui résout (`#au-dessus`), `complete()` paie et finalise,
 `enterTheBoard()` pose la carte, et la résolution extérieure repart au rang suivant. Un **SORT**
-reste refusé sous `play:spell` (⚖️ n°1 de la task-88) : il « *lingers* » (359.3) et rendrait la
-parole à l'autre siège **au milieu d'un pas**, ce qu'un `SuspendedResolution` — un enregistrement
-plat, un seul rang — ne porte pas. Ce qui le débloquerait est la **pile de continuations** que ce
-fichier nomme depuis la task-04, et c'est une task à part avec son schéma.
+reste refusé sous `play:spell` : il « *lingers* » (359.3) et rend la parole à l'autre siège **au
+milieu d'un pas**.
+
+**Ce n'est PLUS la pile qui manque** (task-124) : elle est écrite (schéma 1.49) et porte la frame
+parquée qu'il faudrait. Ce qui reste est **l'étape 2 d'un sort ARBITRAIRE** (355.3, 355.5) — que
+`RiftboundTargetChoice` et `RiftboundModeChoice` répondent, dans `Service/GameSetup/`, hors de portée
+d'une classe de `Game/` — et **les termes de la 419.3.b sur le `ChainItem`** : un item resté Pending
+le temps d'un choix est reprisé par `RiftboundPlayableCards::pending()` **depuis la carte**, donc un
+« *ignoring its Energy cost* » serait repayé au tarif imprimé. **Et aucune carte n'est derrière ce
+refus**, mesuré : les trois nœuds `play` du corpus qui visent un sort butent ailleurs dès qu'il est
+levé ([task-124](../docs/tasks/task-124-la-pile-de-continuations.md#tranche-2)).
 
 **QUELLE carte est une CIBLE, choisie à la POSE** (355.9.a — « *"Recycle a unit from your trash"
 targets a unit card in your trash* » —, 355.12). `TargetRequirement` gagne deux champs et le premier
