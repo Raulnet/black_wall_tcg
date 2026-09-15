@@ -771,8 +771,13 @@ final readonly class PlayCard
 
         // La résolution est allée jusqu'au bout : plus rien n'attend. Effacé ici plutôt que dans la
         // seule branche de reprise, pour que la propriété « une suspension ne survit jamais à
-        // l'item qui l'a posée » soit vraie par construction (`Boardgame::clearSuspendedResolution()`).
-        $game->clearSuspendedResolution();
+        // l'item qui l'a posée » soit vraie par construction.
+        //
+        // **Sur une PILE, « celle de cet item » est ce qui compte** (schéma 1.49) : une frame
+        // PARQUÉE en tête appartient à la résolution qui a JOUÉ ce sort (419.3), pas à lui, donc
+        // la dépiler ferait perdre celle-là ({@see Boardgame::clearFinishedResolution()}
+        // `#la-frame-de-litem-qui-finit`).
+        $game->clearFinishedResolution();
 
         $this->chain->resolve($game);
         $this->cleanup->becomesOutstanding($game, CleanupTrigger::ItemRemoved);

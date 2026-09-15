@@ -198,9 +198,15 @@ final class GameSessionOptionalCostTest extends WebTestCase
 
         $this->answerTheTarget($client, $sessionId);
 
-        $suspended = $this->state($client, $sessionId)['suspended'];
+        // Schéma 1.49 — le snapshot porte une PILE, dont la TÊTE est la question ouverte
+        // ({@see \App\Plugin\Riftbound\Game\Play\Continuations} `#la-tete`).
+        $continuations = $this->state($client, $sessionId)['continuations'];
 
+        self::assertIsArray($continuations);
+        self::assertCount(1, $continuations, 'une seule frame : rien n’a empilé');
+        $suspended = $continuations[0];
         self::assertIsArray($suspended);
+        self::assertSame('resolution', $suspended['kind']);
         self::assertSame(SuspensionStage::OptionalCost->value, $suspended['stage']);
         self::assertSame(0, $suspended['seatIndex']);
     }

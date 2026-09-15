@@ -141,10 +141,14 @@ final class GameSessionTriggeredTargetTest extends WebTestCase
 
         $state = $this->state($client, $sessionId);
 
-        self::assertIsArray($state['suspended']);
-        self::assertSame(SuspensionStage::Target->value, $state['suspended']['stage']);
-        self::assertSame(0, $state['suspended']['seatIndex']);
-        self::assertSame(1, $state['suspended']['remaining'], 'une désignation à la fois');
+        // Schéma 1.49 — une PILE, dont la tête est l'arrêt ouvert.
+        self::assertIsArray($state['continuations']);
+        self::assertCount(1, $state['continuations']);
+        $head = $state['continuations'][0];
+        self::assertIsArray($head);
+        self::assertSame(SuspensionStage::Target->value, $head['stage']);
+        self::assertSame(0, $head['seatIndex']);
+        self::assertSame(1, $head['remaining'], 'une désignation à la fois');
 
         /** @var list<array<string, mixed>> $items */
         $items = $state['chain']['items'];
@@ -246,8 +250,9 @@ final class GameSessionTriggeredTargetTest extends WebTestCase
                 $projection['awaiting']['kind'],
                 '355.10.d.2 — une cible unique n’est pas un choix',
             );
-            self::assertNull(
-                $this->state($client, $sessionId)['suspended'],
+            self::assertSame(
+                [],
+                $this->state($client, $sessionId)['continuations'],
                 'aucun arrêt n’a été ouvert pour une question qui ne se pose pas',
             );
 

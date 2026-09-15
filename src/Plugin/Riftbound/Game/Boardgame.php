@@ -13,6 +13,7 @@ use App\Plugin\Riftbound\Game\Delayed\DelayedWindow;
 use App\Plugin\Riftbound\Game\Effect\EffectAddress;
 use App\Plugin\Riftbound\Game\Layers\ActiveEffect;
 use App\Plugin\Riftbound\Game\Layers\EffectDuration;
+use App\Plugin\Riftbound\Game\Play\Continuations;
 use App\Plugin\Riftbound\Game\Play\SuspendedResolution;
 use App\Plugin\Riftbound\Game\Trigger\EmittedEvent;
 use App\Plugin\Riftbound\Game\Trigger\PendingTriggers;
@@ -906,8 +907,28 @@ final class Boardgame implements \JsonSerializable
      * **Trois champs et pas quatre** : le DOMAINE reste dehors, la 185.2.b faisant d'un token un
      * objet *domainless* et les 100 descripteurs du corpus écrivant `[]`
      * ({@see DeclaredTokenCharacteristics} `#trois-et-pas-quatre`).
+     *
+     * La **1.49** (task-124 T1, 2026-09-15, [ADR 0070](../../../../docs/adr/0070-schema-1-49-la-pile-de-continuations.md))
+     * remplace la clef `suspended` — un enregistrement PLAT, un seul rang — par `continuations`,
+     * une **PILE** de frames ({@see \App\Plugin\Riftbound\Game\Play\Continuations}). Ce n'est
+     * pas un champ de plus mais un champ qui change de FORME, et c'est la seule fois de cette
+     * table.
+     *
+     * Un payload 1.48 se lit donc « ***une pile d'UNE frame*** », ce qui est la lecture **EXACTE**
+     * et non un défaut : `suspendResolution()` refusait alors la seconde plutôt que de l'empiler
+     * (340.1, 321), et le seul chemin qui en demanderait deux — un SORT joué en résolution (419.3),
+     * qui « *lingers* » (359.3) — était refusé à la compilation sous `play:spell`. Aucun plateau
+     * antérieur ne peut donc porter plus d'une frame.
+     *
+     * **Une frame porte sa SORTE** (`kind`, vocabulaire fermé dont la relecture LÈVE) et, pour une
+     * résolution PARQUÉE, la clef `awaitsChainItem` — l'item dont elle attend la sortie de Chain.
+     * Cette dernière est **ABSENTE** partout ailleurs, la stance des `facts` (1.42) et des
+     * `pockets` (1.45).
+     *
+     * **La clef `continuations` est TOUJOURS présente**, `[]` compris, là où `suspended` était
+     * `null` : une liste vide dit « rien ne s'est interrompu », qui est une réponse.
      */
-    public const SCHEMA_VERSION = '1.48';
+    public const SCHEMA_VERSION = '1.49';
 
     /** @var list<Player> exactly 2 for the MVP (self::MIN_PLAYERS/MAX_PLAYERS) - kept as a list, not two named properties, so this class does not need a shape change when a later Mode of Play allows more (rule 483.1: modes range 2-4 players per GameStructure.json). */
     private array $players;
@@ -1136,11 +1157,16 @@ final class Boardgame implements \JsonSerializable
      * resolution got — and "how far" is exactly what a resumed snapshot needs, or the steps before
      * the question would run a second time. See `SuspendedResolution` for why one exists at all.
      *
-     * **Singular by construction**, like the Chain itself (330.1): a resolution cannot start while
-     * another is suspended, because 340.1 forbids anything else happening inside one and 321
-     * forbids a Cleanup. `suspendResolution()` refuses a second one rather than nesting.
+     * <a id="une-pile"></a>
+     * **Une PILE depuis le schéma 1.49**, et plus un enregistrement plat ({@see Continuations},
+     * ADR 0070). La tête est ce que `suspendedResolution()` rendait ; les frames dessous attendent.
+     * Ce qui a rendu la pile nécessaire est la 419.3 appliquée à un **sort** : il « *lingers on the
+     * Chain* » (359.3), la fenêtre de la 359.3.c s'ouvre à l'autre siège, et la résolution
+     * extérieure reste ouverte pendant qu'une autre s'ouvre par-dessus.
+     *
+     * **Vide la quasi-totalité du temps**, exactement comme l'enregistrement qu'elle remplace.
      */
-    private ?SuspendedResolution $suspended = null;
+    private Continuations $continuations;
 
     /**
      * <a id="triggers-en-attente-d-ordre"></a>
@@ -1281,6 +1307,9 @@ final class Boardgame implements \JsonSerializable
         $this->priority = new PriorityAndFocus();
         $this->pendingTriggers = new PendingTriggers([]);
         $this->turnLedger = new TurnLedger();
+        // `#une-pile` — vide, comme l'enregistrement plat qu'elle remplace était `null`. Elle est
+        // posée ici et non en valeur par défaut de propriété : PHP n'admet pas un `new` là.
+        $this->continuations = new Continuations();
     }
 
     /**
@@ -1910,7 +1939,19 @@ final class Boardgame implements \JsonSerializable
      */
     public function suspendedResolution(): ?SuspendedResolution
     {
-        return $this->suspended;
+        return $this->continuations->suspendedResolution();
+    }
+
+    /**
+     * **La PILE elle-même** (`#une-pile`), pour ce qui a besoin de plus que sa tête.
+     *
+     * Trois lecteurs et pas un de plus : la sérialisation, `PlayCard` (qui empile et dépile), et la
+     * MESURE — la profondeur maximale d'une partie est un chiffre que la task-124 publie, jamais
+     * une borne que ce moteur se donnerait.
+     */
+    public function continuations(): Continuations
+    {
+        return $this->continuations;
     }
 
     /**
@@ -1922,21 +1963,48 @@ final class Boardgame implements \JsonSerializable
      */
     public function suspendResolution(SuspendedResolution $suspended): void
     {
-        if ($this->suspended !== null) {
+        $head = $this->continuations->suspendedResolution();
+
+        // <a id="le-refus-a-retreci"></a>
+        // **Le refus n'a pas disparu, il s'est resserré sur ce qu'il a toujours voulu dire.**
+        // 340.1 et 321 rendent impossibles deux résolutions ouvertes *au même moment* ; ce qui
+        // n'est pas impossible depuis la 419.3 est qu'une résolution soit **parquée** pendant
+        // qu'un sort qu'elle a joué résout ({@see SuspendedResolution} `#parquee`). Une tête
+        // parquée admet donc une frame de plus — c'est la pile —, et une tête qui pose ENCORE une
+        // question n'en admet aucune : l'engin aurait perdu le fil, et c'est une `LogicException`
+        // et non un refus de règle.
+        if ($head !== null && !$head->isParked()) {
             throw new \LogicException(sprintf(
                 'Rule 340.1: chain item "%s" cannot suspend while "%s" already has.',
                 $suspended->instanceId,
-                $this->suspended->instanceId,
+                $head->instanceId,
             ));
         }
 
-        $this->suspended = $suspended;
+        $this->continuations = $this->continuations->pushed($suspended);
+    }
+
+    /**
+     * **419.3 / 359.3 — la résolution PARQUE et laisse le sort qu'elle vient de jouer *linger*.**
+     *
+     * La seule façon dont une frame s'empile sans qu'aucune question ne soit ouverte : ce que la
+     * frame attend est la SORTIE de Chain d'un item, pas la réponse d'un siège (`#le-refus-a-retreci`).
+     */
+    public function parkResolution(SuspendedResolution $parked): void
+    {
+        $this->continuations = $this->continuations->pushed($parked);
     }
 
     /** 422.1.a — one designation answered; the resolution resumes when none is left. */
     public function answerSuspendedResolution(): void
     {
-        $this->suspended = $this->suspended?->answered();
+        $head = $this->continuations->suspendedResolution();
+
+        if ($head === null) {
+            return;
+        }
+
+        $this->continuations = $this->continuations->withHead($head->answered());
     }
 
     /**
@@ -1950,7 +2018,13 @@ final class Boardgame implements \JsonSerializable
      */
     public function keepTheRestOfTheSuspendedResolution(): void
     {
-        $this->suspended = $this->suspended?->allAnswered();
+        $head = $this->continuations->suspendedResolution();
+
+        if ($head === null) {
+            return;
+        }
+
+        $this->continuations = $this->continuations->withHead($head->allAnswered());
     }
 
     /**
@@ -1962,7 +2036,35 @@ final class Boardgame implements \JsonSerializable
      */
     public function clearSuspendedResolution(): void
     {
-        $this->suspended = null;
+        if ($this->continuations->suspendedResolution() === null) {
+            return;
+        }
+
+        $this->continuations = $this->continuations->popped();
+    }
+
+    /**
+     * <a id="la-frame-de-litem-qui-finit"></a>
+     * **La frame que l'item qui vient de finir avait posée, et JAMAIS celle d'un autre.**
+     *
+     * `clearSuspendedResolution()` est idempotent et appelé sur **toute** résolution qui va à son
+     * terme, pour que « une suspension ne survit jamais à l'item qui l'a posée » soit vraie par
+     * construction. Sur une pile, cette phrase se lit autrement : ce qu'il faut dépiler est la
+     * frame de CET item, et une frame PARQUÉE en dessous appartient à un autre — c'est même
+     * exactement ce qu'une frame parquée est ({@see SuspendedResolution} `#parquee`).
+     *
+     * Dépiler une tête parquée ferait perdre la résolution extérieure d'un `play:spell` : le sort
+     * finirait, et ce qui l'avait joué ne reprendrait jamais.
+     */
+    public function clearFinishedResolution(): void
+    {
+        $head = $this->continuations->suspendedResolution();
+
+        if ($head === null || $head->isParked()) {
+            return;
+        }
+
+        $this->continuations = $this->continuations->popped();
     }
 
     /**
@@ -2658,9 +2760,10 @@ final class Boardgame implements \JsonSerializable
             'floatingRunes' => $this->floatingRunes,
             // 341/459 — `null` la plupart du temps : un Showdown ne dure que le temps qu'il dure.
             'showdown' => $this->showdown,
-            // 419.3 / 422.1.a — `null` la quasi-totalité du temps : une résolution ne s'arrête que
-            // le temps d'une question. Voir `SuspendedResolution`.
-            'suspended' => $this->suspended,
+            // 419.3 / 422.1.a — VIDE la quasi-totalité du temps : une résolution ne s'arrête que le
+            // temps d'une question. C'est une PILE depuis le schéma 1.49 (`#une-pile`), et la clef
+            // `suspended` d'un payload 1.48 s'y relit comme une frame unique.
+            'continuations' => $this->continuations,
             // 383.3.d — les capacités parties et pas encore placées, VIDE la quasi-totalité du
             // temps : elles n'attendent que le temps d'un choix d'ordre. Voir la propriété
             // `#triggers-en-attente-d-ordre`.
@@ -2752,9 +2855,21 @@ final class Boardgame implements \JsonSerializable
         // instruction qui suspende une résolution est une défausse (422.1.a), et le handler
         // `discard` n'existait pas — une résolution commencée était donc, par construction, déjà
         // finie.
-        $game->suspended = isset($data['suspended']) && is_array($data['suspended'])
-            ? SuspendedResolution::fromArray($data['suspended'])
-            : null;
+        // Schéma 1.49 — la PILE. Un payload 1.48 portait `suspended`, un enregistrement unique :
+        // il se relit comme une pile d'UNE frame, et c'est la lecture EXACTE plutôt qu'un défaut —
+        // `suspendResolution()` en refusait alors une seconde, donc il n'y en avait jamais qu'une.
+        // Absent d'un état 1.14, et VIDE en est la lecture EXACTE : la seule instruction qui
+        // suspende une résolution est une défausse (422.1.a), et le handler `discard` n'existait
+        // pas — une résolution commencée était donc, par construction, déjà finie.
+        if (isset($data['continuations']) && is_array($data['continuations'])) {
+            /** @var list<array<string, mixed>> $frames */
+            $frames = array_values(array_filter($data['continuations'], is_array(...)));
+            $game->continuations = Continuations::fromArray($frames);
+        } elseif (isset($data['suspended']) && is_array($data['suspended'])) {
+            $game->continuations = new Continuations([SuspendedResolution::fromArray($data['suspended'])]);
+        } else {
+            $game->continuations = new Continuations();
+        }
         // Absent d'un état 1.23, et VIDE en est la lecture EXACTE plutôt qu'un défaut : la
         // détection posait alors chaque item au moment où elle le trouvait (383.3), donc il
         // n'existait aucun instant où une capacité soit partie sans être placée.

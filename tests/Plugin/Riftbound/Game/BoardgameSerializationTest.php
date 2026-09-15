@@ -308,7 +308,7 @@ final class BoardgameSerializationTest extends TestCase
     public function testABoardWrittenBeforeTheSuspensionReadsAsNoneSuspended(): void
     {
         $payload = $this->payloadOf($this->populatedGame());
-        unset($payload['suspended']);
+        unset($payload['continuations'], $payload['suspended']);
 
         self::assertNull(Boardgame::fromArray($payload)->suspendedResolution());
     }
@@ -351,8 +351,9 @@ final class BoardgameSerializationTest extends TestCase
         $game->suspendResolution(new SuspendedResolution('i-spell', 1, 2, 3));
 
         $payload = $this->payloadOf($game);
-        self::assertIsArray($payload['suspended']);
-        unset($payload['suspended']['stage']);
+        self::assertIsArray($payload['continuations']);
+        self::assertIsArray($payload['continuations'][0]);
+        unset($payload['continuations'][0]['stage']);
 
         $suspended = Boardgame::fromArray($payload)->suspendedResolution();
 
@@ -372,8 +373,9 @@ final class BoardgameSerializationTest extends TestCase
         $game->suspendResolution(new SuspendedResolution('i-spell', 1, 2, 3));
 
         $payload = $this->payloadOf($game);
-        self::assertIsArray($payload['suspended']);
-        $payload['suspended']['stage'] = 'une_quatrieme_sorte';
+        self::assertIsArray($payload['continuations']);
+        self::assertIsArray($payload['continuations'][0]);
+        $payload['continuations'][0]['stage'] = 'une_quatrieme_sorte';
 
         $this->expectException(\ValueError::class);
 

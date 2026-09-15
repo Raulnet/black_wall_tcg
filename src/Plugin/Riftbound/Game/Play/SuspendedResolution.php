@@ -56,13 +56,36 @@ namespace App\Plugin\Riftbound\Game\Play;
  * <a id="pas-un-choix-de-355"></a>
  * ## Pourquoi ce n'est pas un `ChainItem::$choices`
  *
+ * <a id="une-frame-de-la-pile"></a>
+ * ## C'est une FRAME de la pile depuis le schéma 1.49, et rien d'autre n'a bougé
+ *
+ * Le plateau porte une {@see Continuations} — une pile — là où il portait cet enregistrement seul
+ * (task-124, ADR 0070). Cette classe n'a gagné qu'une **sorte** (`kind()`) et un **siège attendu**
+ * (`awaitedSeat()`) ; ses quatre champs, `answered()`, `allAnswered()` et `isAnswered()` sont
+ * inchangés, et `Boardgame::suspendedResolution()` rend la **TÊTE** de la pile — c'est-à-dire
+ * exactement ce que les neuf arrêts lisaient déjà.
+ *
+ * <a id="parquee"></a>
+ * ## Un CINQUIÈME champ, et il PARQUE la frame (419.3 + 359.3)
+ *
+ * `awaitsChainItem` nomme le Chain Item dont cette résolution attend la SORTIE : un sort qu'elle
+ * vient de jouer (419.3) et qui « *lingers on the Chain* » (359.3) le temps de la fenêtre de la
+ * 359.3.c. Une frame parquée **n'attend personne** — `awaitedSeat()` rend `null`, `isAnswered()`
+ * reste vrai, et ce qui a le sol est la Chain, avec le sort dessus.
+ *
+ * Il est `null` sur les neuf arrêts, et il l'était **par construction** avant le schéma 1.49 : un
+ * payload 1.48 relu en une frame n'en porte aucun, ce qui est la lecture exacte — un moteur 1.48
+ * refusait `play:spell` à la compilation.
+ *
+ * ## Pourquoi ce n'est pas un `ChainItem::$choices`
+ *
  * `choices` porte « les choix faits à **l'étape 2** du Process of Play, immuables ensuite »
  * (355.15) — une Location, une cible. Un choix de défausse est fait **à la résolution**, plusieurs
  * étapes plus tard, et il est **consommé sur place** : la carte part au Trash à l'instant où on la
  * désigne, donc rien n'a à s'en souvenir pour exécuter la suite. L'y ranger ferait de `choices` un
  * fourre-tout dont la 355.15 ne serait plus vraie.
  */
-final readonly class SuspendedResolution implements \JsonSerializable
+final readonly class SuspendedResolution implements Continuation
 {
     /**
      * @param string $instanceId l'item de Chain dont la résolution attend — une carte (328) ou la
@@ -75,6 +98,8 @@ final readonly class SuspendedResolution implements \JsonSerializable
      * @param SuspensionStage $stage à quel MOMENT la question a été posée — la résolution (419.3)
      *                               ou le coût de base d'une déclenchée (383.3.b.1). Voir
      *                               {@see SuspensionStage} `#pourquoi-un-champ`
+     * @param string|null $awaitsChainItem 359.3 / 419.3 — l'item dont cette frame attend la sortie
+     *                                     de Chain, et `null` partout ailleurs (`#parquee`)
      */
     public function __construct(
         public string $instanceId,
@@ -82,7 +107,29 @@ final readonly class SuspendedResolution implements \JsonSerializable
         public int $stepIndex,
         public int $remaining,
         public SuspensionStage $stage = SuspensionStage::Resolution,
+        public ?string $awaitsChainItem = null,
     ) {
+    }
+
+    /**
+     * **419.3 / 359.3 — la frame PARQUÉE qu'un sort joué en résolution laisse derrière lui.**
+     *
+     * `remaining` y vaut **0** : rien n'est dû à personne. Ce qui la rouvrira n'est pas une réponse
+     * mais la SORTIE de Chain du sort, que `PlayCard::resumableResolution()` constate.
+     */
+    public static function awaitingSpell(
+        string $instanceId,
+        int $seatIndex,
+        int $stepIndex,
+        string $spellInstanceId,
+    ): self {
+        return new self($instanceId, $seatIndex, $stepIndex, 0, SuspensionStage::Resolution, $spellInstanceId);
+    }
+
+    /** `#parquee` — cette frame attend qu'un item quitte la Chain, et personne d'autre. */
+    public function isParked(): bool
+    {
+        return $this->awaitsChainItem !== null;
     }
 
     /** La même attente, une désignation de moins — 422.1.a répond carte par carte. */
@@ -94,6 +141,7 @@ final readonly class SuspendedResolution implements \JsonSerializable
             $this->stepIndex,
             max(0, $this->remaining - 1),
             $this->stage,
+            $this->awaitsChainItem,
         );
     }
 
@@ -106,7 +154,7 @@ final readonly class SuspendedResolution implements \JsonSerializable
      */
     public function allAnswered(): self
     {
-        return new self($this->instanceId, $this->seatIndex, $this->stepIndex, 0, $this->stage);
+        return new self($this->instanceId, $this->seatIndex, $this->stepIndex, 0, $this->stage, $this->awaitsChainItem);
     }
 
     /**
@@ -120,18 +168,49 @@ final readonly class SuspendedResolution implements \JsonSerializable
         return $this->remaining <= 0;
     }
 
+    public function kind(): ContinuationKind
+    {
+        return ContinuationKind::Resolution;
+    }
+
     /**
-     * @return array{instanceId: string, seatIndex: int, stepIndex: int, remaining: int, stage: string}
+     * Le contrôleur tant qu'une désignation est due, `null` sinon — et `null` aussi quand la frame
+     * est PARQUÉE (`#parquee`).
+     *
+     * C'est la lecture que `RiftboundTurnEngine::awaitedSeat()` faisait déjà en deux lignes ; elle
+     * vit ici depuis que la pile existe, parce qu'une frame d'une autre sorte y répondrait
+     * autrement.
+     */
+    public function awaitedSeat(): ?int
+    {
+        if ($this->isParked()) {
+            return null;
+        }
+
+        return $this->isAnswered() ? null : $this->seatIndex;
+    }
+
+    /**
+     * **`kind` voyage avec la frame** (schéma 1.49) : c'est le discriminant que
+     * {@see Continuations::fromArray()} lit en premier, et l'écrire ici plutôt qu'à côté est ce qui
+     * garantit qu'une frame ne puisse jamais être relue sous une autre sorte que la sienne.
+     *
+     * **`awaitsChainItem` est ABSENTE quand la frame n'est pas parquée**, jamais `null` écrit : une
+     * clef absente dit « la question ne se pose pas », ce que ce dépôt distingue partout d'un vide.
+     *
+     * @return array{kind: string, instanceId: string, seatIndex: int, stepIndex: int, remaining: int, stage: string, awaitsChainItem?: string}
      */
     public function jsonSerialize(): array
     {
-        return [
+        return array_filter([
+            'kind' => ContinuationKind::Resolution->value,
             'instanceId' => $this->instanceId,
             'seatIndex' => $this->seatIndex,
             'stepIndex' => $this->stepIndex,
             'remaining' => $this->remaining,
             'stage' => $this->stage->value,
-        ];
+            'awaitsChainItem' => $this->awaitsChainItem,
+        ], static fn (mixed $value): bool => $value !== null);
     }
 
     /**
@@ -149,6 +228,10 @@ final readonly class SuspendedResolution implements \JsonSerializable
             // résolution — aucune capacité déclenchée ne portait de coût de base, la 383.3.b étant
             // refusée à la compilation sous `cost_gated`.
             stage: SuspensionStage::from((string) ($data['stage'] ?? SuspensionStage::Resolution->value)),
+            // Absente d'un payload 1.48, et `null` en est la lecture EXACTE : un moteur 1.48
+            // refusait `play:spell` à la compilation, donc aucune résolution ne pouvait attendre
+            // qu'un item quitte la Chain (`#parquee`).
+            awaitsChainItem: isset($data['awaitsChainItem']) ? (string) $data['awaitsChainItem'] : null,
         );
     }
 }
