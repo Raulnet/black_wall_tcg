@@ -412,12 +412,22 @@ final class RiftboundPrintedCharacteristics implements PrintedCharacteristics
 
             // 828 — une Dependent Ability a son propre lecteur : la lire ici appliquerait sans
             // condition ce que le `[Empowered] >` conditionne.
-            if (EmpoweredAbility::isDependentAbility($ability) || !PassiveAbility::isPermissionGrant($ability)) {
+            if (EmpoweredAbility::isDependentAbility($ability)) {
+                continue;
+            }
+
+            // 355.2.b — deux grammaires pour un même droit, et le même aiguillage que le
+            // compilateur fait, dans le même ordre ({@see OptionalPlayShape} `#deux-grammaires-un-fait`).
+            $isNamed = PassiveAbility::isPermissionGrant($ability);
+
+            if (!$isNamed && !OptionalPlayShape::isOptionalPlay($ability)) {
                 continue;
             }
 
             try {
-                $grants = [...$grants, ...PassiveAbility::permissionGrantsIn($ability, $this)];
+                $grants = [...$grants, ...($isNamed
+                    ? PassiveAbility::permissionGrantsIn($ability, $this)
+                    : OptionalPlayShape::permissionGrantsIn($ability))];
             } catch (EffectNotCompilable) {
                 return [];
             }

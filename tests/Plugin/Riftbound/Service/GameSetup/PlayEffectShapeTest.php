@@ -150,7 +150,9 @@ final class PlayEffectShapeTest extends KernelTestCase
     public static function selfPlaysFromTrash(): iterable
     {
         yield 'Immortal Phoenix' => ['ogn-037-298', 'cost_gated:optional:composite'];
-        yield 'une passive de rejeu' => ['unl-025-219', 'static:optional'];
+        // **Task-122** : le refus a cessé d'être un mot de FORME et nomme son chantier — un coût
+        // ALTERNATIF sous `[Legion]` (829.1.c.1, 812.1.c). La carte n'a pas bougé.
+        yield 'une passive de rejeu' => ['unl-025-219', 'static:optional:alternate_cost:legion'];
         // Task-84 : son refus DIT désormais ce qui manque. « *if it **had** 3 [M] or less* » lit la
         // Might d'un objet **lié** — un *look-back* —, et `lastObservedMight` (schéma 1.19) ne peut
         // pas y répondre : `CardInstance::moveTo()` le remet à `null` au changement de zone

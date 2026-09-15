@@ -110,3 +110,41 @@ Trois familles de passive, **14 cartes**, chacune sur un lecteur qui existe à u
 - **le geste incrémental d'ordonnancement** au-delà de 4 (383.3.d) ;
 - **Undying Legion** si `AlternatePlayCost` ne porte pas de condition ;
 - **une existence dans une zone hors Board** (Shadow Assassin) si le Trash ne se balaie pas.
+
+## Mesures
+
+### T1 — la permission accordée (2026-09-15)
+
+**Couverture `make effects-coverage`**, corpus de 1 180 cartes :
+
+| | jouables avec effet | exécutables sans effet | refusées | déclencheurs inertes |
+|---|---|---|---|---|
+| avant (`fe06c1b4`) | 89 | 483 | 608 | 4 |
+| après T1 | 89 | **489** | **602** | 4 |
+
+**+6 exécutables**, et la somme est CLOSE sur les **neuf** nœuds `static:optional` du corpus
+(mesurés sur les artefacts, là où le cadrage en annonçait cinq) :
+
+| Carte | Ce qu'elle imprime | Verdict |
+|---|---|---|
+| `Dauntless Vanguard` (sfd-093-221) | *You may play me to an occupied enemy battlefield.* | **entre** — `play_to_occupied_enemy_battlefield` |
+| `Deadbloom Predator` (ogn-161-298) | la même phrase | **entre** |
+| `Sai Scout` (ogn-174-298) | *You may play me to an open battlefield.* | **entre** — `play_to_open_battlefield` |
+| `Sneaky Deckhand` (ogn-176-298) | la même phrase | **entre** |
+| `Miss Fortune, Buccaneer` (ogn-193-298, ogn-193a-298) | la même phrase **plus** « *Friendly units may be played to open battlefields* » | **entrent** — la carte écrit les DEUX grammaires du même droit, et sa seconde capacité nommait déjà `play_to_open_battlefield` |
+| `Ocean Drake` (ven-115-166) | la même phrase, plus « *you may return a non-Dragon unit* » | **descend d'une couche** : `targeting_effect: optional:return` |
+| `Endless Riches` (ven-022-166) | *You may play cards from your trash.* | reste refusée — une permission de **JOUEUR** que rien ne porte (`static:optional:from:trash`) |
+| `Undying Legion` (unl-025-219) | *[Legion] — You may play me from your trash for [3][Fury].* | reste refusée **par son nom** : `static:optional:alternate_cost:legion` (⚖️ n°1 — `AlternatePlayCost` n'a qu'une valeur et ne porte aucune condition) |
+
+**Deux seulement entrent dans la LISTE JOUABLE** (`RiftboundPlayableCardsTest`, 241 → 243 à plateau
+vide, 269 → 271 avec une unité) : `Sai Scout` et `Sneaky Deckhand` sont en Energy pure, les quatre
+autres impriment un Power qu'un balayage à douze runes Mind ne paie pas (164.2.b,
+`.agent/moteur.md#liste-jouable-plateau`). L'écart entre les deux listes reste à 28.
+
+**Trois attentes de test ont bougé, et aucune n'est un correctif** : deux refus passent d'un mot de
+FORME (`static:optional`) au chantier qu'ils nomment (`LegionAbilityTest`, `PlayEffectShapeTest`),
+et la somme close des « you may » refusés monte de **42 à 43** — `Ocean Drake` y **entre** en
+descendant d'une couche, ce que le docblock de ce compteur annonce depuis la task-99.
+
+**`make test` 3 273 → 3 284** (11 tests de plus, `RiftboundOptionalPlayGrantTest`), `make stan`
+propre, `make cs` 0 fichier, `make test-suites-check` vert.

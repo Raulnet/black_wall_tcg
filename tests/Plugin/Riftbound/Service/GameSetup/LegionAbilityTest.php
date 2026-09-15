@@ -68,7 +68,12 @@ final class LegionAbilityTest extends KernelTestCase
     {
         yield 'Trifarian Assessor' => ['ogn-012-298', 0, 'static:cost_modifier:condition:named:has_played_card_this_turn'];
         yield 'Darius, Decimator' => ['ogn-254-298', 1, 'static:action'];
-        yield 'Undying Legion' => ['unl-025-219', 0, 'static:optional'];
+        // **Task-122** : la SECONDE grammaire d'une permission accordée se lit désormais
+        // ({@see \App\Plugin\Riftbound\Service\GameSetup\OptionalPlayShape}), donc ce refus
+        // est passé d'un mot de forme (`static:optional`) au CHANTIER qu'il demande : un coût
+        // ALTERNATIF (829.1.c.1) sous la condition d'un `[Legion]` (812.1.c), qu'aucun
+        // `AlternatePlayCost` ne sait porter.
+        yield 'Undying Legion' => ['unl-025-219', 0, 'static:optional:alternate_cost:legion'];
     }
 
     /**

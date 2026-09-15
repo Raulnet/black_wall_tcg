@@ -752,7 +752,13 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         // an enemy unit here -2 [M] this turn, to a minimum of 1 [M]* ». Elles entrent par leur
         // MONTANT, leur sujet et leur cible passant déjà.
         'ogn-119-298', 'ogn-119a-298', 'ogn-120-298', 'ogn-123-298', 'ogn-124-298', 'ogn-129-298', 'ogn-130-298', 'ogn-131-298',
-        'ogn-133-298', 'ogn-135-298', 'ogn-137-298', 'ogn-139-298', 'ogn-142-298', 'ogn-171-298', 'ogn-175-298', 'ogn-182-298',
+        // **355.2.b (task-122)** — `Sai Scout` (ogn-174) et `Sneaky Deckhand` (ogn-176) :
+        // « *You may play me to an open battlefield* » est une permission ACCORDÉE écrite
+        // dans la SECONDE grammaire (un modificateur `optional`), et elle entre ici parce
+        // que ces deux-là sont en Energy pure. Les quatre autres entrantes de la tranche
+        // impriment un Power qu'un balayage à runes Mind ne paie pas (164.2.b).
+        'ogn-133-298', 'ogn-135-298', 'ogn-137-298', 'ogn-139-298', 'ogn-142-298', 'ogn-171-298', 'ogn-174-298',
+        'ogn-175-298', 'ogn-176-298', 'ogn-182-298',
         // 359.3.f.1 / 740.1.a (task-83 T2) — The Syren : « *Move a friendly unit at a battlefield to
         // **your** base* ». Le contrôleur de l'unité AMIE et celui de la capacité sont le même
         // siège, donc « base » n'a qu'une lecture et la destination se dérive.
@@ -1009,7 +1015,13 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         // an enemy unit here -2 [M] this turn, to a minimum of 1 [M]* ». Elles entrent par leur
         // MONTANT, leur sujet et leur cible passant déjà.
         'ogn-119-298', 'ogn-119a-298', 'ogn-120-298', 'ogn-123-298', 'ogn-124-298', 'ogn-129-298', 'ogn-130-298', 'ogn-131-298',
-        'ogn-133-298', 'ogn-135-298', 'ogn-137-298', 'ogn-139-298', 'ogn-142-298', 'ogn-168-298', 'ogn-171-298', 'ogn-175-298', 'ogn-182-298',
+        // **355.2.b (task-122)** — `Sai Scout` (ogn-174) et `Sneaky Deckhand` (ogn-176) :
+        // « *You may play me to an open battlefield* » est une permission ACCORDÉE écrite
+        // dans la SECONDE grammaire (un modificateur `optional`), et elle entre ici parce
+        // que ces deux-là sont en Energy pure. Les quatre autres entrantes de la tranche
+        // impriment un Power qu'un balayage à runes Mind ne paie pas (164.2.b).
+        'ogn-133-298', 'ogn-135-298', 'ogn-137-298', 'ogn-139-298', 'ogn-142-298', 'ogn-168-298', 'ogn-171-298',
+        'ogn-174-298', 'ogn-175-298', 'ogn-176-298', 'ogn-182-298',
         'ogn-184-298', 'ogn-185-298', 'ogn-191-298', 'ogn-197-298', 'ogn-197a-298', 'ogn-210-298', 'ogn-211-298',
         'ogn-215-298', 'ogn-216-298', 'ogn-217-298', 'ogn-219-298', 'ogn-222-298', 'ogs-003-024', 'ogs-006-024',
         'ogs-014-024', 'ogs-015-024', 'ogs-022-024',
@@ -2183,7 +2195,10 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
             // borné compile — son `move` optionnel n'est plus un refus de ciblage.
             'targeting_effect:optional:move' => 2,
             'targeting_effect:optional:ready' => 2,
-            'targeting_effect:optional:return' => 2,
+            // **+1 le 2026-09-15 (task-122)** : `Ocean Drake` butait sur son « *You may play me
+            // to an open battlefield* » (`static:optional`) ; la permission accordée se lit,
+            // donc son refus descend d'un cran, sur le « you may return » qu'elle enveloppe.
+            'targeting_effect:optional:return' => 3,
             'targeting_effect:optional:sequence' => 2,
             // **−2 le 2026-09-06 (task-83 T2)** : les deux destinations DÉRIVÉES que la task-73
             // avait nommées non écrites compilent — « *to here* » (359.3.f.1, la Location de la
@@ -2249,7 +2264,11 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         // entièrement. Cinq compilent, et les trois autres butent SOUS l'enveloppe — donc plus
         // aucune n'est un « you may » refusé. C'est la première fois que ce compteur descend parce
         // qu'une famille est ÉCRITE plutôt que parce qu'elle a changé de nom.
-        self::assertSame(42, $counted, 'la somme est CLOSE : 41 après la task-94, 45 depuis que la Condition composée (383.2.a) fait descendre Ivern et Ornn d\'une couche (task-95), 46 depuis que le `choose` d\'un JOUEUR compile et fait descendre Kharox d\'une couche (task-97), 51 depuis que la charge utile d\'un fait (task-98) fait descendre les trois Virtuoso et les deux Sivir, 43 depuis que « *look at the top N, you may reveal one and draw it* » compile (task-99), 42 depuis que « *channel 1 rune exhausted* » compile (task-107)');
+        // **42 → 43 le 2026-09-15 (task-122)** : `Ocean Drake` descend d'une couche — sa
+        // permission accordée (355.2.b) était le PREMIER obstacle, et elle bute désormais sur
+        // le « *you may return a non-Dragon unit* » qu'elle enveloppe. Une carte qui descend
+        // entre dans ce compte au lieu d'en sortir.
+        self::assertSame(43, $counted, 'la somme est CLOSE : 41 après la task-94, 45 depuis que la Condition composée (383.2.a) fait descendre Ivern et Ornn d\'une couche (task-95), 46 depuis que le `choose` d\'un JOUEUR compile et fait descendre Kharox d\'une couche (task-97), 51 depuis que la charge utile d\'un fait (task-98) fait descendre les trois Virtuoso et les deux Sivir, 43 depuis que « *look at the top N, you may reveal one and draw it* » compile (task-99), 42 depuis que « *channel 1 rune exhausted* » compile (task-107), 43 depuis que « *you may play me to an open battlefield* » compile (task-122)');
     }
 
     /**

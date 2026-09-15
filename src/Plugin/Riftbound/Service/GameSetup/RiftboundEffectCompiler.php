@@ -1935,6 +1935,19 @@ final readonly class RiftboundEffectCompiler
                 return null;
             }
 
+            // 355.2.b — la SECONDE grammaire du même droit : « *You may play me to an open
+            // battlefield* », que la grammaire écrit en modificateur `optional` plutôt qu'en
+            // `permissionId` ({@see OptionalPlayShape} `#deux-grammaires-un-fait`). Routée juste
+            // après l'accord nommé parce qu'elle rend le même `PassiveGrant` ; sans elle,
+            // `ContinuousGrantShape::assertIsModifier()` la refuserait sous `static:optional`, un
+            // mot qui recouvre 9 nœuds et trois chantiers distincts. Ce qui est rendu ici est jeté
+            // — {@see \App\Plugin\Riftbound\Game\Layers\PermissionGrants} relit l'artefact.
+            if (OptionalPlayShape::isOptionalPlay($ability)) {
+                OptionalPlayShape::permissionGrantsIn($ability);
+
+                return null;
+            }
+
             // 363 — la passive AMIE, et tout ce que ce moteur ne sait pas appliquer refusé par son
             // nom (`#passive-amie`). Ce qui est rendu ici est jeté, pour la raison qui vaut déjà
             // pour la Dependent Ability : le résolveur relit l'artefact à chaque lecture de Might

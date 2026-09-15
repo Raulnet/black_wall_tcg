@@ -1193,16 +1193,30 @@ carte plutôt que de figer un camp entier. Sommes closes, entrantes nommées et 
 **ET UNE PASSIVE PEUT EN ACCORDER UN, ce qui est le MIROIR de la 89 et non sa symétrie** (task-93,
 355.2.b, 144.4) : « *I can be played to a battlefield where there are enemy units* » ajoute une
 **Location** à une liste que la 355.2.a a déjà construite, là où une interdiction porte sur une
-offre entière. `GrantedPermission` est donc un vocabulaire à part de `PassivePermission` — quatre
+offre entière. `GrantedPermission` est donc un vocabulaire à part de `PassivePermission` — **six**
 valeurs, chacune citant sa règle — et **rien n'est stocké** : un accord se relit de l'artefact à
 chaque question (363), donc **aucun schéma ne monte**.
+
+**LE MÊME DROIT S'ÉCRIT SOUS DEUX GRAMMAIRES, ET UN SEUL VOCABULAIRE ARRIVE AU MOTEUR** (task-122) :
+les quatre premières valeurs viennent d'un modificateur qui **nomme** son droit (`permissionId`),
+les deux dernières — `play_to_occupied_enemy_battlefield` (170.11.a + 190.2) et
+`play_to_open_battlefield` (170.11.c, « *unoccupied **and** uncontrolled* ») — d'un « *You may play
+me to …* » que la grammaire écrit en modificateur `optional` enveloppant une action `play` vers une
+Location **décrite**. `Miss Fortune, Buccaneer` imprime les deux sur la même carte, et c'est ce qui
+ferme la question : le fait imprimé est le même, donc l'enum ne se dédouble pas et `PlayPermissions`
+ne sait pas laquelle des deux portes a servi ({@see OptionalPlayShape} `#deux-grammaires-un-fait`).
+Ce qui reste dehors est le coût **ALTERNATIF** d'un `[Legion]` (`static:optional:alternate_cost:legion`,
+`Undying Legion`) : `AlternatePlayCost` n'a qu'une valeur et ne porte aucune condition.
 
 **Il a DEUX origines, et la 002 explique la première** : la carte jouée elle-même, qui est encore
 en MAIN et n'est donc pas un Game Object (400, 108.7) — « *Card text supersedes rules text* » —, et
 une passive **amie du Board** (`Arachnoid Horror`, « *Friendly units can be played…* »), lue sur
 les deux Boards parce que le camp est une **donnée** de l'accord (740.1.a). Un prédicat par droit,
 chacun citant sa règle : « occupé, un ennemi seul » (170.11.a, 740.2.a), « que tu attaques »
-(464.2.c.1) et « où il y a des unités ennemies » (822.1.d, que le règlement cite mot pour mot).
+(464.2.c.1), « où il y a des unités ennemies » (822.1.d, que le règlement cite mot pour mot),
+« occupé et à l'ennemi » (170.11.a + 190.2.b — `null` n'est pas un ennemi) et « ouvert » (170.11.c,
+dont les deux moitiés sont lues : la 190.4.a laisse un Battlefield contrôlé sans unité le temps
+d'un Cleanup, donc « vide » ne veut pas dire « ouvert »).
 
 **La 054.1 (« *Can't beats Can* ») est LUE, et elle a TROIS occupants depuis la task-100** : une
 unité qu'un effet interdit de bouger (144) n'obtient rien de ce qu'une Location ouvre, et sur les
@@ -1215,7 +1229,9 @@ restriction, un accord n'ajoutant qu'à une liste que la restriction filtre en s
 (441.1.c.1) demandent un **compteur** là où le plateau stocke un booléen,
 `hide_additional_card_here` demande le Hide (811.1.c, sans handler), et `play_units_to_base` est
 une **restriction** que la grammaire a rangée en accord. Somme close des 12 et remesures :
-[task-93](../docs/tasks/task-93-les-passives-qui-accordent-un-droit.md#mesures).
+[task-93](../docs/tasks/task-93-les-passives-qui-accordent-un-droit.md#mesures) ; les six entrantes
+de la seconde grammaire :
+[task-122](../docs/tasks/task-122-trois-formes-de-passive.md#mesures).
 
 <a id="le-tag-dune-population"></a>
 **ET UNE POPULATION DE PASSIVE SE BORNE PAR UN TAG** (150.2, task-113) : « *Your **Mechs** have

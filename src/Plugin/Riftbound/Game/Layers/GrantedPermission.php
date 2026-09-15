@@ -34,6 +34,17 @@ namespace App\Plugin\Riftbound\Game\Layers;
  * sera écrite dans les deux sens, elle aura une valeur ici et une valeur là-bas, et l'ordre de
  * lecture sera celui de la 054.1.
  *
+ * <a id="deux-ecritures-dun-meme-droit"></a>
+ * ## Un droit y entre par DEUX grammaires, et c'est le lecteur qui les ramène à une
+ *
+ * Les quatre premières valeurs viennent d'un modificateur `grant_permission` qui NOMME son droit
+ * (`permissionId`), lu par {@see \App\Plugin\Riftbound\Service\GameSetup\PassiveAbility::permissionGrantsIn()}.
+ * Les deux de la task-122 viennent d'une tout autre forme — « *You may play me to …* », que la
+ * grammaire écrit en modificateur `optional` enveloppant une action `play` vers une Location
+ * DÉCRITE ({@see \App\Plugin\Riftbound\Service\GameSetup\OptionalPlayShape}). Le fait imprimé
+ * est le même (355.2.b), donc l'enum ne se dédouble pas : ce qui diffère est la porte d'entrée, et
+ * `PlayPermissions` ne sait pas laquelle a servi.
+ *
  * <a id="rien-nest-stocke"></a>
  * ## Rien n'est stocké, donc AUCUN schéma ne monte
  *
@@ -47,8 +58,8 @@ namespace App\Plugin\Riftbound\Game\Layers;
  *
  * La borne de `GrantableKeyword` `#pas-de-predicat` et de `PassivePermission`
  * `#ce-quun-lecteur-promet`, recopiée : une permission listée ici promet qu'un site du moteur la
- * lit réellement — les trois premières dans `RiftboundPlayableCards::locationsFor()` et
- * `PlayCard::assertLocation()` (355.2.b), la quatrième dans `StandardMove::destinations()`
+ * lit réellement — les **cinq** premières dans `RiftboundPlayableCards::locationsFor()` et
+ * `PlayCard::assertLocation()` (355.2.b), la sixième dans `StandardMove::destinations()`
  * (144.4). Les **quatre** autres `permissionId` que le corpus accorde gardent leur refus nommé
  * (`static:granted_permission:{id}`), chacun disant le chantier qui l'ouvrirait :
  * `multiple_buffs` (426.1.b.2 — `CardInstance::isBuffed()` est un booléen, il n'y a pas de
@@ -77,6 +88,26 @@ enum GrantedPermission: string
     case PlayToBattlefieldWithEnemies = 'play_to_battlefield_with_enemies';
 
     /**
+     * 355.2.b / 170.11.a / 190.2 — « *You may play me to an occupied enemy battlefield* »
+     * (`Dauntless Vanguard`, sfd-093-221 ; `Deadbloom Predator`, ogn-161-298).
+     *
+     * Deux lectures dans un seul droit, et chacune a sa règle : « *enemy* » est le **contrôle**
+     * du Battlefield (190.2, 740.1.a), « *occupied* » le fait qu'une unité y soit présente
+     * (170.11.a). La seconde n'est pas impliquée par la première — la 190.4.a laisse un
+     * Battlefield contrôlé sans unité le temps d'un Cleanup —, donc les deux sont vérifiées.
+     */
+    case PlayToOccupiedEnemyBattlefield = 'play_to_occupied_enemy_battlefield';
+
+    /**
+     * 355.2.b / 170.11.c — « *You may play me to an open battlefield* » (`Sai Scout`,
+     * ogn-174-298 ; `Sneaky Deckhand`, ogn-176-298).
+     *
+     * « *Open* » est défini par le règlement et il tient en une phrase : « *They are unoccupied
+     * and uncontrolled* » (170.11.c). Les deux moitiés sont donc lues, jamais l'une pour l'autre.
+     */
+    case PlayToOpenBattlefield = 'play_to_open_battlefield';
+
+    /**
      * 144.4 — « *Units can move here from anywhere* » (`Baron Pit`, unl-t01). Le « *here* » est
      * dans l'identifiant plutôt que dans le filtre, la convention de
      * {@see PassivePermission::impliesSourceLocation()}.
@@ -88,7 +119,8 @@ enum GrantedPermission: string
     {
         return match ($this) {
             self::PlayToOccupiedBattlefield, self::PlayToAttackingBattlefield,
-            self::PlayToBattlefieldWithEnemies => '355.2.b',
+            self::PlayToBattlefieldWithEnemies, self::PlayToOccupiedEnemyBattlefield,
+            self::PlayToOpenBattlefield => '355.2.b',
             self::MoveHereFromAnywhere => '144.4',
         };
     }
@@ -106,7 +138,7 @@ enum GrantedPermission: string
     }
 
     /**
-     * **355.2.b** — les trois droits qui ajoutent une Location de jeu, dans l'ordre du corpus.
+     * **355.2.b** — les CINQ droits qui ajoutent une Location de jeu, dans l'ordre du corpus.
      *
      * @return list<self>
      */
@@ -116,6 +148,8 @@ enum GrantedPermission: string
             self::PlayToOccupiedBattlefield,
             self::PlayToAttackingBattlefield,
             self::PlayToBattlefieldWithEnemies,
+            self::PlayToOccupiedEnemyBattlefield,
+            self::PlayToOpenBattlefield,
         ];
     }
 }

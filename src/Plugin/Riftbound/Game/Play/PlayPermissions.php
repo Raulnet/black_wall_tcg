@@ -273,6 +273,8 @@ final readonly class PlayPermissions
                 GrantedPermission::PlayToOccupiedBattlefield => $this->anEnemyIsAlone($battlefield, $seatIndex),
                 GrantedPermission::PlayToAttackingBattlefield => $battlefield->contestedBy() === $seatIndex,
                 GrantedPermission::PlayToBattlefieldWithEnemies => $this->holdsEnemyUnits($battlefield, $seatIndex),
+                GrantedPermission::PlayToOccupiedEnemyBattlefield => $this->isAnOccupiedEnemyBattlefield($battlefield, $seatIndex),
+                GrantedPermission::PlayToOpenBattlefield => $this->isOpen($battlefield),
                 GrantedPermission::MoveHereFromAnywhere => throw new \LogicException(sprintf(
                     'Rule %s: "%s" is a Move permission (144.4) and is not read by the play offer.',
                     $permission->rule(),
@@ -306,6 +308,40 @@ final readonly class PlayPermissions
         }
 
         return false;
+    }
+
+    /**
+     * **170.11.a / 190.2 / 740.1.a — « *an occupied enemy battlefield* »** (`Dauntless Vanguard`).
+     *
+     * ```
+     * 170.11.a. Battlefields can be "occupied." This means they have a Unit present.
+     * 190.2.b.  A Battlefield is Controlled by a specific player or Controlled by no one.
+     * ```
+     *
+     * Les deux mots sont lus, et `null` n'est pas un ennemi : un Battlefield que personne ne
+     * contrôle (190.2.b) n'appartient à aucun camp, donc la 740.1.a n'en fait pas un lieu
+     * « *enemy* ». « Occupé » est lu sur la garnison entière (170.11.a dit « *a Unit* », sans
+     * camp) — la carte qualifie le **lieu** par son contrôle et par sa population, pas la
+     * population par son camp.
+     */
+    private function isAnOccupiedEnemyBattlefield(Battlefield $battlefield, int $seatIndex): bool
+    {
+        $controller = $battlefield->controllerIndex();
+
+        return $controller !== null && $controller !== $seatIndex && $battlefield->occupyingSeats() !== [];
+    }
+
+    /**
+     * **170.11.c — « *an open battlefield* »** (`Sai Scout`), et la règle tient en une phrase :
+     * « *They are unoccupied and uncontrolled* ».
+     *
+     * Les deux moitiés sont vérifiées et jamais l'une pour l'autre : la 190.4.a laisse un
+     * Battlefield **contrôlé** sans unité le temps d'un Cleanup (190.4.c), donc « vide » ne veut
+     * pas dire « ouvert ».
+     */
+    private function isOpen(Battlefield $battlefield): bool
+    {
+        return $battlefield->controllerIndex() === null && $battlefield->occupyingSeats() === [];
     }
 
     /**
