@@ -229,6 +229,7 @@ comme la règle de la **capacité défaite**, exactement comme `add:ready:` port
 et `stillInPool()` ne cite **aucun** numéro — c'est la borne qu'une annulation d'écran se donne, pas
 une règle du jeu (`AddAbilities` `#undo`).
 
+<a id="le-smart-pass"></a>
 **LE SMART PASS** — quand une fenêtre s'ouvre sur un siège **humain** dont l'offre ne porte que la
 passe, le moteur passe pour lui : un pas, un snapshot, **aucune ligne de `session_decisions`**
 (des alternatives vides ne sont pas une décision). Il couvre **deux** fenêtres, la 338.1 (Priority)

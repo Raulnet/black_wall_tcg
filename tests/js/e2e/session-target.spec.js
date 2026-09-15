@@ -52,7 +52,7 @@ const TARGET_STATE = 'cible-attendue';
  * `cible-attendue`, dont le checkpoint du scénario affirme déjà chaque candidate à la production —
  * un moteur qui déplacerait la partie fait donc rougir `make db-e2e` avant ce parcours.
  */
-const CANDIDATES = 4; // 4 depuis la task-86 (2026-09-06) : le plateau `cible-attendue` re-dérivé après les capacités RETARDÉES (390) — `Confront` devenant jouable, le siège CPU pose une unité de plus au lieu (3 depuis la task-28, quatre depuis la tranche 1 de la task-23, deux avant elle)
+const CANDIDATES = 3; // 3 depuis la task-128 (2026-09-15) : le plateau `cible-attendue` gagne QUATRE déclinaisons (338.1.b, 347.2) que le Smart Pass ne peut plus accomplir — le siège CPU garnit donc autrement et `Faithful Manufactor` remplace `Daring Poro` et `Vanguard Sergeant` (4 depuis la task-86, 3 depuis la task-28, quatre depuis la tranche 1 de la task-23, deux avant elle)
 
 test('355.8 — les candidates SERVIES sont marquées, et elles seules', async ({ page }) => {
     const { sessionId } = await resumeStaged(page, TARGET_STATE);

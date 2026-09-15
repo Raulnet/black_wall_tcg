@@ -336,15 +336,26 @@ un sort **et** une déclenchée était `cible-attendue`. Les capacités retardé
 `Confront` jouable, le siège CPU pose une unité de plus, et la déclenchée du Legend part
 **après** que le sort a résolu au lieu de s'empiler dessus — l'état tient désormais **un** item.
 
-Les seules piles à deux qui subsistent (`attaque-cible`, séquences 209-213 et 229-233) sont deux
-**capacités**, donc sans aucune face à dessiner : le parcours ne peut plus éprouver la **ligne sans
-face** à côté d'une carte. Il garde tout ce que §12.13 promet sur la pile SERVIE — l'inversion, les
-ordinaux, le compte de faces, le mot d'état, le voile — et l'écart est nommé plutôt que retiré en
-silence (`session-read.spec.js` `#la-pile-a-perdu-son-plateau`).
+La seule pile à deux qui subsiste (`attaque-cible`, séquences **186-190** — une fenêtre et non plus
+deux depuis la task-128) est faite de deux **capacités**, donc sans aucune face à dessiner : le
+parcours ne peut plus éprouver la **ligne sans face** à côté d'une carte. Il garde tout ce que §12.13
+promet sur la pile SERVIE — l'inversion, les ordinaux, le compte de faces, le mot d'état, le voile —
+et l'écart est nommé plutôt que retiré en silence (`session-read.spec.js`
+`#la-pile-a-perdu-son-plateau`).
 
-**Ce qui le rendrait n'est pas un producteur mais un SCÉNARIO** : une suite de gestes qui empile
-délibérément un sort Pending et une déclenchée. `app:e2e:stage` ne fabrique aucun état
-(`StagedScenario` `#rien-nest-fabrique`), donc il faut le jouer.
+**ET LE SMART PASS A PERDU LE SIEN AU MÊME TITRE** (task-128, mesuré) : l'état que
+`move-et-showdown` nommait `showdown-smart-pass` prouvait une **absence** — une fenêtre de la 347
+que le siège tenu n'avait jamais vue —, et le Smart Pass ne tire que si l'offre de ce siège ne porte
+**que la passe** (`.agent/moteur.md#le-smart-pass`). `Lux Proving Grounds` tient deux `Stupefy`
+jouables en Showdown (347.1), donc le siège EST interrogé : l'état s'appelle désormais
+`showdown-referme` et le parcours affirme ce qui est vrai — **deux** passes consignées, celle du CPU
+(`only_legal_action`) et celle du joueur (`decidedBy` nul). Le Smart Pass reste écrit et testé au
+moteur ; ce qu'aucun plateau pré-monté ne montre plus est son **effet à l'écran**.
+
+**Ce qui rendrait les deux n'est pas un producteur mais un SCÉNARIO** : une suite de gestes qui
+empile délibérément un sort Pending et une déclenchée pour la première, et un plateau dont la main du
+siège tenu n'a **rien** à jouer dans une fenêtre pour la seconde. `app:e2e:stage` ne fabrique aucun
+état (`StagedScenario` `#rien-nest-fabrique`), donc il faut les jouer.
 
 <a id="le-bannissement-na-aucune-case"></a>
 **LE BANNISSEMENT N'A AUCUNE CASE SUR LE PLATEAU** (task-94, **zéro ligne de JS écrite**). La 108.6

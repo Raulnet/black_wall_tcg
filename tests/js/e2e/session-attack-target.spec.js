@@ -21,7 +21,7 @@
  * L'état dont ce geste a besoin coûte une partie de vingt tours : un Mulligan, un `Crackshot
  * Corsair` posé puis mené à un Battlefield que l'adversaire occupe avec DEUX unités, un Showdown
  * qui devient un Combat (323.14), et le Cleanup qui désigne l'Attacker (464.2.c.3). `make db-e2e`
- * le joue **une fois pour tout le monde** (`tests/js/e2e/scenarios/attaque-cible.json`, 385 pas), et
+ * le joue **une fois pour tout le monde** (`tests/js/e2e/scenarios/attaque-cible.json`, 431 pas), et
  * chaque test d'ici le **reprend** par `resumeStaged()`.
  *
  * **Le scénario a été RE-DÉRIVÉ deux fois, et la seconde le dit mieux que la première.** La
@@ -34,16 +34,18 @@
  * | 2026-09-02 (task-56) | les deux listes gagnent une entrante des `determiner` | 14 → **15** |
  * | 2026-09-06 (task-80) | `Lux Proving Grounds` joue TROIS `Ravenbloom Student`, que le SUJET d'un déclenchement rend exécutables — le siège CPU joue donc une autre partie dès le troisième tour, et n'amène plus aucune unité au Battlefield du Corsair | 15 → **4** |
  * | 2026-09-06 (task-85) | `Vanguard Attendant` entre PRÊTE dans les DEUX listes (359.2.c remplacée), donc le siège CPU garnit autrement : la capacité du Corsair DEMANDE sa cible dès son premier Move — la 355.10.d.2 ne tranche plus —, et le Battlefield final porte DEUX candidates au lieu de trois. **La graine ne bouge pas** : le scénario gagne le geste que le moteur réclame, il n'est pas re-dérivé | 4 → **4** |
+ * | 2026-09-15 (task-128) | `Recruit the Vanguard` devient jouable en Showdown (347.1), donc le **Smart Pass** ne referme plus les fenêtres de la 347 : le siège tenu y est interrogé SIX fois et le script gagne autant de `showdown:pass_focus`. Le `target:` que la task-85 avait inséré est **retiré** — au rang où il vivait, l'attente vaut `discretionary` — et le Battlefield final porte **CINQ** candidates. **La graine ne bouge pas** | 4 → **4** |
  *
  * **Un scénario est un REJEU de gestes, donc un moteur qui change ce que le CPU fait le périme** —
  * c'est la contrepartie de `StagedScenario` `#rien-nest-fabrique`, et elle se paie en re-dérivant
  * plutôt qu'en fabriquant un plateau. Les sept autres scénarios du dossier ont passé la task-80
  * sans bouger : seul celui-ci dépend de ce que l'adversaire garnit.
  *
- * **DIX-NEUF décisions du relevé CPU ne sont PAS rejouables par un humain** et ont été retirées
- * (huit à la dérivation précédente) : ce sont des `chain:pass_priority` et des
- * `showdown:pass_focus` que le Smart Pass (338.1 / 347.2) accomplit pour un siège humain sans rien
- * lui demander — un siège CPU les consigne, un joueur ne les voit jamais.
+ * **DIX-NEUF décisions du relevé CPU n'étaient PAS rejouables par un humain** et avaient été
+ * retirées (huit à la dérivation précédente) : ce sont des `chain:pass_priority` et des
+ * `showdown:pass_focus` que le Smart Pass (338.1 / 347.2) accomplissait pour un siège humain sans
+ * rien lui demander. **SIX sont revenues le 2026-09-15** : le Smart Pass ne tire que si l'offre du
+ * siège ne porte QUE la passe, et ce n'est plus le cas ici — le script les joue donc lui-même.
  *
  * Comme partout dans ce dossier, **rien n'est compté en dur** : un plateau pré-monté sert plusieurs
  * passages, donc chaque test relit la question servie plutôt que de la supposer.

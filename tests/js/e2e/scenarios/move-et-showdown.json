@@ -64,7 +64,7 @@
         },
         {
             "checkpoint": {
-                "name": "showdown-smart-pass",
+                "name": "showdown-referme",
                 "seat": 0,
                 "expect": {
                     "lifecycle": "in_progress",

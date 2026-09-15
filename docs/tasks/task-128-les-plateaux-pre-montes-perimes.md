@@ -220,3 +220,101 @@ disparu : au rang où la task-85 l'avait posé, `projection.awaiting.kind` vaut 
 
 Tout le reste des trois `expect` est **inchangé**, `state.closed`, `state.showdown`, la source et la
 règle comprises : seule la population des candidates a bougé.
+
+---
+
+## Livrée — T2 : les parcours, et les deux rouges qui ne sont pas de cette task
+
+<a id="mesures"></a>
+## Mesures
+
+<a id="js-e2e-128"></a>
+### `make js-e2e-full` — 62 → **65 passés**, 5 → **2 échecs**
+
+La suite entière, `@long` compris, deux passages sur la base reconstruite (`make js-install` d'abord,
+`tests/js/node_modules` étant absent d'un worktree d'agent) :
+
+| Passage | Passés | Échecs | Non lancés | Durée |
+|---|---|---|---|---|
+| **avant** les corrections de parcours (scénarios T1 seuls) | 62 | **5** | 2 | 22,0 min |
+| **après** | **65** | **2** | 2 | 21,6 min |
+
+**Les TROIS qui se corrigent le font avec le checkpoint qu'ils consomment**, et rien d'autre n'a été
+touché — zéro ligne de JS de plateau, zéro CSS :
+
+| Parcours | Ce qu'il lisait | Ce qu'il lit |
+|---|---|---|
+| `session-target.spec.js:57` et `:93` | `CANDIDATES = 4` | **3** — la constante suit le checkpoint `cible-attendue`, et le libellé `« Falling Comet » vise — instruction 1, 3 cibles` avec elle |
+| `session-move.spec.js:189` | une passe consignée, celle du CPU sous `pass_focus_always` | **DEUX** passes — celle du CPU (`only_legal_action`, la valeur que la task-115 a posée sur une fenêtre sans alternative) et celle du siège tenu (`decidedBy` **nul**, un humain a répondu lui-même) |
+
+<a id="le-smart-pass-a-perdu-son-plateau-128"></a>
+### Le plateau `showdown-smart-pass` a perdu ce qu'il prouvait — renommé `showdown-referme`
+
+C'est le seul endroit où cette task a dû faire plus que suivre un compte, et c'est une **mesure** :
+l'état prouvait une **absence** — une fenêtre de la 347 que le siège tenu n'avait jamais vue, donc
+UNE seule passe consignée. Le Smart Pass ne tire que si l'offre de ce siège **ne porte que la passe**
+(`.agent/moteur.md#le-smart-pass`), or `Lux Proving Grounds` y tient deux `Stupefy` jouables en
+Showdown (347.1) : le siège **est** interrogé, le scénario répond, et le journal porte deux passes.
+
+Le nom est donc changé pour ce que l'état montre — un Showdown **refermé** — plutôt que laissé à
+mentir, le parcours affirme ce qui est vrai, et **ce qu'aucun plateau pré-monté ne montre plus** est
+nommé à côté de la pile mixte de la task-86 (`.agent/plateau.md#la-pile-a-perdu-son-plateau`). Le
+Smart Pass lui-même n'a pas bougé d'une ligne et reste tenu au moteur
+(`RiftboundSeatOfferTest` `#showdown-smart-pass`).
+
+<a id="rouges-restants-128"></a>
+### Les DEUX rouges restants — nommés, NON corrigés
+
+Aucun des deux ne porte sur un checkpoint que cette task a déplacé, donc aucun n'est corrigé ici
+(T2 point 6). Les deux « non lancés » sont les deux tests qui suivent le second dans son
+`describe.serial`.
+
+| Parcours | Plateau | Ce qui échoue, mesuré |
+|---|---|---|
+| `session-equip.spec.js:142` — *818.1.b — équiper attache le gear et fait MONTER la Might servie* | `equipement-offert`, **inchangé** par cette task et monté vert (126 pas) | après l'activation d'`[Equip]`, `chain.items.length` reste à **1** au lieu de tomber à 0 : le snapshot 137 de la session porte l'item `p0:sfd-205-221:0` (`kind: ability`, `status: pending`), donc le paiement du parcours ne referme plus l'item. Ce que le parcours écrit (`recycleAnOrderRune`, un Power `order`) ne couvre plus le coût, ou une question s'ouvre entre les deux |
+| `session-reaction.spec.js:126` — *elle s'annonce : le bandeau, le bouton « Passer », et le sort FINALISÉ* | **aucun** — ce parcours joue une partie neuve (`startGame`, graine 2, `Orn Power Nexus 9 Seals` / `Kayle Champion Deck`) | il échoue dans son `beforeAll`, sur `openWindow()` : après un clic sur « Fin de tour », `[data-resume]` n'apparaît jamais. Le bouton unique porte un autre verbe parce qu'une fenêtre attend le siège — le même motif que les trois scénarios, sur une partie qu'aucun scénario ne décrit |
+
+**Ce que les deux ont en commun avec les trois scénarios réparés** est le motif, jamais le remède :
+une carte devenue exécutable ouvre une question là où le parcours attendait un pas de moteur. Les
+corriger demande de relire ce que chacun joue, ce qui est un cadrage à part — cette task répare des
+**déroulés**, elle n'écrit aucune ligne de parcours au-delà d'un checkpoint qu'elle a déplacé.
+
+<a id="verts-128"></a>
+### Les verts
+
+| Contrôle | Résultat |
+|---|---|
+| `make db-e2e` | **vert** — les huit scénarios montés : 431 / 186 / 146 / 19 / 126 / 17 / 58 / 140 pas |
+| `make js` | `js-check` propre, `js-test` **234 tests, 0 échec** |
+| `make js-e2e-full` | **65 passés, 2 échecs, 2 non lancés** (21,6 min) — les deux échecs nommés ci-dessus |
+
+## Journal des .agent
+
+- `.agent/plateau.md#la-pile-a-perdu-son-plateau` — réécrit au présent : la pile à deux
+  d'`attaque-cible` est aux séquences **186-190** (une fenêtre et non plus deux, mesuré sur les
+  snapshots), et le Smart Pass y rejoint la pile mixte comme propriété qu'aucun plateau pré-monté ne
+  montre plus ;
+- `.agent/moteur.md` — **une ancre et rien d'autre** : `<a id="le-smart-pass">`, pour que les trois
+  textes qui citent ce paragraphe résolvent (`make check-anchors`). Pas un mot de doctrine n'a bougé.
+
+## Hors périmètre — tenu
+
+- **zéro ligne de `src/`** : la mesure a montré trois dérives et aucune régression de moteur, donc le
+  ⚖️ n°2 n'a eu aucun occupant et aucune seconde bissection n'a eu lieu ;
+- **zéro JS de plateau, zéro CSS** : les quatre fichiers de `tests/js/e2e/` touchés le sont pour
+  suivre une mesure de plateau (un compte de candidates, un compte de passes, un nom d'état, deux
+  docblocks qui citaient un compte de pas et des rangs de séquence) ;
+- **aucune mesure CPU** : aucun coup ne bouge, les scénarios ne changent ni graine ni listes.
+
+## Écart au cadrage — nommé
+
+**Le ⚖️ n°1 demandait que « les réponses légales soient TOUTES essayées et rendent le même état
+final ».** Cette épreuve n'a **aucun objet ici** et le dossier le dit plutôt que de la simuler : les
+huit gestes insérés sont des **déclinaisons** (`chain:pass_priority`, `showdown:pass_focus`), qui
+n'ont qu'une écriture — l'autre réponse de l'offre est de **jouer une carte**, c'est-à-dire un autre
+scénario, pas une variante de la même question. Le seul geste de la 85 qui portait un choix a été
+**retiré**, la question ayant disparu.
+
+**Le ⚖️ n°3 (point 7) n'est pas une ligne de code et n'a rien à livrer ici** : « `make db-e2e` entre
+dans la batterie d'avant-merge » est une consigne de conduite pour les tasks à venir et pour Fable au
+merge. Cette task le rejoue, publie son verdict, et c'est tout ce qu'elle peut en faire.

@@ -8,7 +8,7 @@
  * bouger, un Showdown dont le Focus est au siège tenu — coûtent une partie entière à atteindre :
  * un Mulligan, quatre tours, sept runes tapées, une unité posée, un tour rendu, une passe de Focus.
  * `make db-e2e` les joue **une fois pour tout le monde** (`tests/js/e2e/scenarios/move-et-showdown.json`,
- * 100 pas, mesurés à ~1 s), et chaque test d'ici les **reprend** par `resumeStaged()`.
+ * 140 pas, mesurés à ~1 s), et chaque test d'ici les **reprend** par `resumeStaged()`.
  *
  * Ce que ça change de discipline, et c'est la raison d'être du parcours témoin de la task-22 :
  * **rien n'est compté en dur**. Un plateau pré-monté sert plusieurs passages, donc le premier laisse
@@ -53,7 +53,7 @@ import { ERROR_TOAST, journalOf, projectionOf, resumeStaged, settle } from './_g
 /** Les TROIS états que `tests/js/e2e/scenarios/move-et-showdown.json` nomme. */
 const MOVE_STATE = 'move-offert';
 const FOCUS_STATE = 'showdown-focus';
-const SMART_PASS_STATE = 'showdown-smart-pass';
+const CLOSED_SHOWDOWN_STATE = 'showdown-referme';
 
 /**
  * Les quatre cibles de dépôt du plateau (`drag.js`), dont **trois** sont des Locations.
@@ -186,13 +186,29 @@ test('347.2 — le bouton unique porte son TROISIÈME verbe, et passer le Focus 
     await expect(page.locator('#board')).toHaveAttribute('data-state', /^neutral /, { timeout: 60_000 });
 });
 
-test('§45-46 / 347.2 — le Showdown qu’un joueur ne VOIT pas : le moteur a passé pour lui', async ({ page }) => {
-    const staged = await resumeStaged(page, SMART_PASS_STATE);
+/**
+ * <a id="le-smart-pass-a-perdu-son-plateau"></a>
+ * **CE PLATEAU NE MONTRE PLUS LE SMART PASS, et c'est une MESURE de la task-128.** L'état s'appelait
+ * `showdown-smart-pass` et prouvait une **absence** : la fenêtre de la 347 s'était ouverte, le siège
+ * CPU y avait passé son Focus, et le siège tenu n'avait jamais été interrogé — donc le journal n'en
+ * portait qu'UNE passe.
+ *
+ * Ce n'est plus vrai, et la règle le dit : le Smart Pass ne referme une fenêtre que si l'offre du
+ * siège humain **ne porte que la passe** (`.agent/moteur.md#le-smart-pass`), or `Lux Proving
+ * Grounds` tient désormais deux `Stupefy` jouables en Showdown (347.1). Le siège EST interrogé, le
+ * scénario répond `showdown:pass_focus`, et le journal porte **deux** passes.
+ *
+ * L'état a donc été renommé pour ce qu'il montre — un Showdown **refermé** —, et ce que ce parcours
+ * n'éprouve plus est nommé plutôt que retiré en silence
+ * (`.agent/plateau.md#la-pile-a-perdu-son-plateau`). Ce qui le rendrait est un plateau pré-monté
+ * dont la main du siège tenu n'a **rien** à jouer dans la fenêtre — un scénario, pas un producteur.
+ */
+test('347.2.a — le Showdown s’est refermé sur DEUX passes, et le tour est rendu au joueur', async ({ page }) => {
+    const staged = await resumeStaged(page, CLOSED_SHOWDOWN_STATE);
 
     /* Le plateau est en Neutral Open et le bouton dit « Finir le tour » : la fenêtre de la 347 a
-       bien existé — le siège CPU y a passé son Focus, le journal le porte — et le siège tenu n'a
-       jamais été interrogé. Sans le Smart Pass, cet état-ci serait un Showdown avec un bouton
-       « Passer le Focus » et rien à jouer derrière. */
+       bien existé et elle est CLOSE — les deux sièges ont passé leur Focus (347.2.a), le moteur a
+       fermé le Showdown, et ce qui reste au siège tenu est sa Main Phase (305). */
     const { sessionId } = staged;
     await expect(page.locator('#board')).toHaveAttribute('data-state', /^neutral /);
 
@@ -201,11 +217,12 @@ test('§45-46 / 347.2 — le Showdown qu’un joueur ne VOIT pas : le moteur a p
     await expect(button).toHaveText('Fin de tour');
     await expect(button).toHaveAttribute('title', /^305 —/);
 
-    /* LA PREUVE EST UNE ABSENCE, et elle se lit dans le journal — le seul endroit où « ce siège a
-       choisi » se distingue de « le moteur a fait ». Le Showdown que la partie a traversé s'est
-       refermé sur DEUX passes (347.2.a) et une seule est consignée : celle du siège CPU, sous sa
-       politique nommée. Celle du siège tenu n'existe pas, parce que des alternatives vides ne sont
-       pas une décision (`.agent/database.md`).
+    /* CE QUE LE JOURNAL PORTE, et c'est le seul endroit où « ce siège a choisi » se distingue de
+       « le moteur a fait ». Le Showdown que la partie a traversé s'est refermé sur DEUX passes
+       (347.2.a), et les DEUX sont consignées : celle du siège CPU, sous sa politique nommée, et
+       celle du siège tenu, `decidedBy` NUL parce qu'un humain a répondu lui-même
+       (`.agent/database.md`). La seconde est ce que le Smart Pass épargnait avant la task-128
+       (`#le-smart-pass-a-perdu-son-plateau`).
 
        ON NE LIT QUE CE QUE LE SCÉNARIO A JOUÉ, et c'est `#il-reprend` appliqué au journal : un
        plateau pré-monté sert plusieurs passages et le test du 347.2 ci-dessus consigne, lui, de
@@ -216,11 +233,17 @@ test('§45-46 / 347.2 — le Showdown qu’un joueur ne VOIT pas : le moteur a p
         (decision) => decision.actionId === 'showdown:pass_focus' && decision.sequence <= staged.sequence,
     );
 
-    expect(passes, 'le Showdown traversé s’est bien refermé sur UNE passe consignée').toHaveLength(1);
-    expect(passes[0].seat, 'et c’est celle du siège CPU, jamais celle du siège tenu').not.toBe(
-        staged.seatIndex,
+    expect(passes, 'le Showdown traversé s’est refermé sur DEUX passes consignées').toHaveLength(2);
+
+    const cpu = passes.find((decision) => decision.seat !== staged.seatIndex);
+    const seat = passes.find((decision) => decision.seat === staged.seatIndex);
+
+    expect(cpu, 'le siège CPU a passé').toBeDefined();
+    expect(cpu.decidedBy, 'une fenêtre sans alternative ne nomme AUCUNE politique (task-115)').toBe(
+        'only_legal_action',
     );
-    expect(passes[0].decidedBy, 'la politique qui a répondu est NOMMÉE').toBe('pass_focus_always');
+    expect(seat, 'et le siège tenu aussi, parce qu’il avait une réponse à jouer').toBeDefined();
+    expect(seat.decidedBy, 'un humain a répondu lui-même, donc rien ne l’a décidé pour lui').toBeNull();
     await expect(page.locator(ERROR_TOAST)).toHaveCount(0);
 });
 

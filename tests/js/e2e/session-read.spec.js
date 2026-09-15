@@ -70,8 +70,8 @@ const CHAIN_STATE = 'cible-attendue';
  * les capacités RETARDÉES (390) rendent `Confront` jouable, le siège CPU pose une unité de plus, et
  * la déclenchée du Legend part **après** que le sort a résolu (séquence 148) au lieu de s'empiler
  * dessus (séquence 144). **Aucun état pré-monté du dossier ne tient plus une pile mixte** — les
- * seules piles à deux qui subsistent (`attaque-cible`, séquences 209-213 et 229-233) sont deux
- * CAPACITÉS, donc sans aucune face à dessiner.
+ * seules piles à deux qui subsistent (`attaque-cible`, séquences **186-190** depuis la task-128 —
+ * une fenêtre et non plus deux) sont deux CAPACITÉS, donc sans aucune face à dessiner.
  *
  * Le parcours garde donc tout ce que §12.13 promet sur la pile SERVIE — l'inversion, les ordinaux,
  * le compte de faces, le voile — et ce qu'il ne peut plus éprouver est **la ligne sans face**, ce
