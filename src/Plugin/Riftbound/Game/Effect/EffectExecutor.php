@@ -815,6 +815,14 @@ final readonly class EffectExecutor
                     $chosen,
                     $sourceInstanceId,
                 ),
+                // 464.2.c — « *there* » : la TROISIÈME destination dérivée, relue sur le Showdown
+                // courant au moment de l'exécution (`#la-ou-lon-defend`).
+                $step->movesToDefendedBattlefield => $this->moveToDefendedBattlefield(
+                    $game,
+                    $step,
+                    $chosen,
+                    $sourceInstanceId,
+                ),
                 default => $this->moveToBase($game, $step, $chosen, $sourceInstanceId),
             },
 
@@ -1685,6 +1693,55 @@ final readonly class EffectExecutor
     }
 
     /**
+     * <a id="la-ou-lon-defend"></a>
+     * **464.2.c — « *When you defend at a battlefield, you may move me **there*** » : la
+     * destination est le Battlefield du Showdown COURANT**, relue au moment de l'exécution
+     * (task-125).
+     *
+     * ```
+     * 464.2.c.   … units at that battlefield gain the Attacker or Defender designation …
+     * 359.3.e.6. Instructions that can't be followed … are ignored.
+     * 446.1.     A Permanent changing its position from any space on the Board to another space on
+     *            the Board is a Move …
+     * ```
+     *
+     * Le quatrième jumeau de `moveToBase()`, par le **même** `byInstruction()` : Contested (450),
+     * le Showdown (451), le Combat (452), la 453 et le cri `move_completed` sont gratuits
+     * (`StandardMove` `#la-meme-machinerie`).
+     *
+     * <a id="rien-nest-stocke-de-la-defense"></a>
+     * **Rien n'est stocké, et c'est pourquoi aucun schéma ne monte** : la désignation est criée par
+     * le ménage de la 323.2, *dans* le Showdown qu'elle décrit, et ce Showdown est encore ouvert
+     * quand la capacité déclenchée résout — la Chain se vide avant que la 466 ne l'emporte. Le lieu
+     * se relit donc du plateau, exactement comme « *here* » se relit sur la source.
+     *
+     * **Deux façons de n'avoir rien à faire, et les deux sont la 359.3.e.6** : plus aucun Showdown
+     * (l'objet à déplacer n'a plus de « *there* »), et un objet DÉJÀ là — la 446.1 demande un
+     * changement de position, donc « bouger » vers sa propre case n'est pas un Move.
+     */
+    private function moveToDefendedBattlefield(
+        Boardgame $game,
+        EffectStep $step,
+        ?string $chosen,
+        ?string $sourceInstanceId,
+    ): void {
+        $card = $this->actedUpon($game, $step, $chosen, $sourceInstanceId);
+        $showdown = $game->showdown();
+
+        if ($card === null || $showdown === null) {
+            return;
+        }
+
+        $there = PlayLocation::battlefield($showdown->battlefieldIndex);
+
+        if ($game->locationOf($card->instanceId) === $there->id()) {
+            return;
+        }
+
+        $this->standardMove->byInstruction($game, $card, $there);
+    }
+
+    /**
      * <a id="lobjet-du-pas"></a>
      * **L'objet sur lequel l'instruction d'un rang agit**, pour les appelants qui ne sont pas cette
      * boucle.
@@ -1797,7 +1854,23 @@ final readonly class EffectExecutor
 
         $object = $this->objectOfStep($game, $effect, $stepIndex, $targets, $sourceInstanceId);
 
-        return $object === null ? [] : $this->standardMove->destinationsByInstruction($game, $object);
+        if ($object === null) {
+            return [];
+        }
+
+        $destinations = $this->standardMove->destinationsByInstruction($game, $object);
+
+        // <a id="a-un-battlefield-seulement"></a>
+        // 355.10.b — « *to a different **battlefield*** » (`Imposing Challenger`) : la carte borne
+        // les réponses, et ce que la 446.1 offre en plus est la **Base**. La retirer est le seul
+        // endroit où cette borne se lit — celui qui répond à « où ce Move peut-il envoyer ? », donc
+        // l'offre, l'arrêt et la garde à la fois (`#ou-ce-pas-peut-envoyer`).
+        return $step?->destinationIsBattlefield === true
+            ? array_values(array_filter(
+                $destinations,
+                static fn (PlayLocation $location): bool => $location->battlefieldIndex !== null,
+            ))
+            : $destinations;
     }
 
     /**

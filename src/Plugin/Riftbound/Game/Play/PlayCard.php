@@ -1059,6 +1059,27 @@ final readonly class PlayCard
                 return;
             }
 
+            // <a id="accepter-ouvre-la-449"></a>
+            // **449.1 — accepter un « *you may move …* » POSE la question suivante**, et c'est la
+            // TROISIÈME fois qu'un rang porte deux arrêts à la suite (task-125, ⚖️ n°1) : après le
+            // `play` de la 88 ({@see LimitedPlay} `#deux-questions-un-rang`) et le regard de la
+            // 424.4.a juste au-dessus. Ce qui a été décidé est *oui* ; ce qui reste est **où**, et
+            // l'arrêt qui le demande est celui de la 449.1 — les cases que la 446.1 laisse viser
+            // depuis l'origine courante, publiques comme tout le Board (107.1.d).
+            //
+            // **Rien n'est marqué répondu quand la question s'ouvre** : l'arrêt `Location` REMPLACE
+            // celui-ci au même rang, et c'est la réponse à *cette* question-là qui rendra la main à
+            // la reprise. `openChosenLocation()` rend `false` quand il n'y a aucune case — l'objet
+            // a quitté le Board (359.3.e.5), ou il n'est sur aucune Location —, et l'instruction est
+            // alors ignorée (359.3.e.6), exactement comme un `play` sans case.
+            if (($effect->steps[$suspended->stepIndex] ?? null)?->choosesLocation === true) {
+                if (!$this->openChosenLocation($game, $item, $effect, $suspended->stepIndex, $targets, true)) {
+                    $game->answerSuspendedResolution();
+                }
+
+                return;
+            }
+
             // <a id="accepter-un-cout-qui-designe"></a>
             // **355.12 — un coût qui DÉSIGNE ne sert aucun `cost`, et pourtant il en est un**
             // (task-117). L'objet a été choisi à l'étape 2, donc le Rune Pool n'a rien à couvrir ;
@@ -2053,6 +2074,7 @@ final readonly class PlayCard
         CompiledEffect $effect,
         int $stepIndex,
         array $targets,
+        bool $replacesTheOpenQuestion = false,
     ): bool {
         if ($this->effects->destinationsForStep(
             $game,
@@ -2063,6 +2085,15 @@ final readonly class PlayCard
             $item->controllerIndex,
         ) === []) {
             return false;
+        }
+
+        if ($replacesTheOpenQuestion) {
+            // 383.3.a.3 → 449.1 — le « you may » vient d'être accepté, et sa frame pose ENCORE sa
+            // question : `suspendResolution()` refuse d'empiler là-dessus (`Boardgame`
+            // `#le-refus-a-retreci`), donc elle se dépile ICI et jamais plus tôt. Un chemin sans
+            // case doit pouvoir la marquer RÉPONDUE pour que la reprise reparte au rang suivant
+            // (359.3.e.6) — la dépiler d'avance lui retirerait ce qu'elle a à répondre.
+            $game->clearSuspendedResolution();
         }
 
         $game->suspendResolution(new SuspendedResolution(

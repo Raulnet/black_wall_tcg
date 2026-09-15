@@ -227,6 +227,10 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         // donc « *move an ATTACKING unit* » cesse d'être refusé. Elle était la carte TÉMOIN du
         // refus `move:filter:namedConditions:is_attacker`, que le test de cascade nomme
         // désormais sur `First Mate`.
+        // **464.2.c (task-125)** — `Loyal Pup` : « *When you defend at a battlefield, you may move
+        // me there* ». Elle entend la désignation depuis la task-71 ; ce qui la retenait était son
+        // EFFET, dont la destination se relit désormais du Showdown courant.
+        'sfd-126-221',
         'sfd-128-221',
         'sfd-227-221',
         'sfd-227-star-221',
@@ -280,13 +284,11 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         // Task-72 T2 : son `reveal` COMPILE désormais (424), donc elle est refusée PLUS PROFOND —
         // sur le `conditional` qui lit ce que la révélation a montré. Le motif change, le camp non.
         'sfd-215-221' => 'unsupported_node:conditional:matches_filter', // Ravenbloom Conservatory
-        // Task-71 : « *when you defend AT A BATTLEFIELD, you may move me there* ». Son SUJET
-        // compile désormais entièrement — la grammaire lit le lieu (schéma 2.155,
-        // `location: battlefield`) et le détecteur le confronte à `Boardgame::locationOf()`
-        // (`RiftboundTriggerDetector` `#au-battlefield`) —, donc elle est refusée PLUS PROFOND,
-        // sur son EFFET. Deux motifs traversés en une task, et c'est le mouvement qu'on veut :
-        // un trou de pipeline devenu une limite de moteur, puis fermé.
-        'sfd-126-221' => 'unsupported_effect:optional:move', // Loyal Pup
+        // **Task-125 : `Loyal Pup` (sfd-126-221) a quitté cette table et ENTRE** — le troisième
+        // motif qu'elle traverse est tombé, « *move me there* » lisant le Battlefield du Showdown
+        // courant (464.2.c). Elle est désormais dans `DESIGNATION_LISTENERS_THAT_COMPILE`, et
+        // c'est le mouvement que ce tableau existe pour rendre visible : un trou de pipeline
+        // devenu une limite de moteur, puis fermé.
     ];
 
     /** Voir `#liste` — la mesure, pas une déclaration. */
@@ -798,7 +800,10 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         'sfd-086-221', 'sfd-087-221', 'sfd-089-221', 'sfd-089a-221', 'sfd-092-221', 'sfd-094-221', 'sfd-095-221', 'sfd-096-221',
         'sfd-099-221', 'sfd-100-221',
         'sfd-102-221', 'sfd-104-221', 'sfd-105-221', 'sfd-108-221', 'sfd-113-221', 'sfd-113a-221', 'sfd-115-221',
-        'sfd-118-221', 'sfd-124-221', 'sfd-127-221',
+        'sfd-118-221', 'sfd-124-221',
+        // **task-125** — `Fae Porter` et `Loyal Pup` : un `move` optionnel pose ses deux
+        // questions au même rang (383.3.a.3 puis 449.1), et « *there* » se lit du Showdown.
+        'sfd-125-221', 'sfd-126-221', 'sfd-127-221',
         // **464.2.c.3 (task-116)** — `Overzealous Fan` : `is_attacker` entre dans `TargetState`,
         // donc « *move an ATTACKING unit* » cesse d'être refusé. Elle était la carte TÉMOIN du
         // refus `move:filter:namedConditions:is_attacker`, que le test de cascade nomme
@@ -828,7 +833,10 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         // douze runes Mind ne paient pas (164.2.b).
         'unl-084-219', 'unl-085-219', 'unl-087-219', 'unl-087a-219', 'unl-091-219', 'unl-092-219',
         'unl-093-219', 'unl-094-219', 'unl-096-219',
-        'unl-097-219', 'unl-098-219', 'unl-099-219', 'unl-100-219', 'unl-102-219', 'unl-109-219', 'unl-111-219',
+        'unl-097-219', 'unl-098-219', 'unl-099-219', 'unl-100-219', 'unl-102-219',
+        // **task-125** — `Imposing Challenger` (la case, bornée aux Battlefields) et
+        // `Irresistible Faefolk` (« *that battlefield* », la Location de la source).
+        'unl-105-219', 'unl-109-219', 'unl-111-219', 'unl-112-219',
         'unl-113-219', 'unl-113a-219', 'unl-116-219', 'unl-116a-219',
         // 355.9.a (task-97) — trois cartes qui DÉSIGNENT UN JOUEUR : « *choose a player. They
         // discard 1* » (`Bewitching Spirit`), « *choose a player. They [Burn 1]* » (`Blade
@@ -1078,7 +1086,10 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         // douze runes Mind ne paient pas (164.2.b).
         'sfd-086-221', 'sfd-087-221', 'sfd-089-221', 'sfd-089a-221', 'sfd-092-221', 'sfd-094-221', 'sfd-095-221', 'sfd-096-221',
         'sfd-099-221', 'sfd-100-221', 'sfd-102-221', 'sfd-104-221', 'sfd-105-221', 'sfd-108-221', 'sfd-113-221',
-        'sfd-113a-221', 'sfd-115-221', 'sfd-118-221', 'sfd-124-221', 'sfd-127-221',
+        'sfd-113a-221', 'sfd-115-221', 'sfd-118-221', 'sfd-124-221',
+        // **task-125** — les deux mêmes que ci-dessus : leur jouabilité ne dépend d'aucune cible
+        // sur le Board, donc elles entrent dans les DEUX listes (`#deux-listes`).
+        'sfd-125-221', 'sfd-126-221', 'sfd-127-221',
         // **464.2.c.3 (task-116)** — `Overzealous Fan` : `is_attacker` entre dans `TargetState`,
         // donc « *move an ATTACKING unit* » cesse d'être refusé. Elle était la carte TÉMOIN du
         // refus `move:filter:namedConditions:is_attacker`, que le test de cascade nomme
@@ -1109,7 +1120,8 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         'unl-084-219', 'unl-085-219', 'unl-087-219', 'unl-087a-219', 'unl-091-219', 'unl-092-219',
         'unl-093-219',
         'unl-094-219', 'unl-095-219', 'unl-096-219', 'unl-097-219', 'unl-098-219', 'unl-099-219', 'unl-100-219',
-        'unl-102-219', 'unl-109-219', 'unl-111-219', 'unl-113-219', 'unl-113a-219', 'unl-116-219', 'unl-116a-219',
+        'unl-102-219', 'unl-105-219', 'unl-109-219', 'unl-111-219', 'unl-112-219',
+        'unl-113-219', 'unl-113a-219', 'unl-116-219', 'unl-116a-219',
         // 355.9.a (task-97) — voir la liste d'au-dessus : une cible de JOUEUR n'a pas d'occupant
         // sur le Board, donc ces trois-là entrent des deux côtés et l'écart ne bouge pas.
         'unl-121-219',
@@ -2219,27 +2231,38 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
             // you spent [4] or more, you may banish it* ») butaient sur leur CONDITION
             // (`conditional:comparison`) ; la charge utile d'un fait (schéma 1.42) la rend lisible,
             // donc leur refus descend d'un cran, sur la cible de l'`optional` qu'elles enveloppent.
-            'targeting_effect:optional:banish' => 4,
-            'targeting_effect:optional:choose' => 2,
-            'targeting_effect:optional:deal_damage' => 2,
+            // **task-125** — l'enveloppe préfixe désormais le détail de TOUT effet interne, et
+            // pas du seul `play` : ces lignes disent enfin quel chantier rouvrirait la carte.
+            'targeting_effect:optional:banish:determiner:self' => 3,
+            'targeting_effect:optional:banish:filter:statComparisons:might:bound:binary' => 1,
+            'targeting_effect:optional:choose:filter:no_type' => 1,
+            'targeting_effect:optional:choose:zone:trash' => 1,
+            'targeting_effect:optional:deal_damage:zone:battlefield' => 2,
             // **355.8 (task-87)** — les deux `Blade Dancer` : le cri de la 355.8 les fait
             // tomber une couche plus bas, sur le « *you may exhaust me* » qu'elles enveloppent.
-            'targeting_effect:optional:exhaust' => 2,
-            'targeting_effect:optional:kill' => 1,
+            'targeting_effect:optional:exhaust:determiner:self' => 2,
+            'targeting_effect:optional:kill:filter:statComparisons:energy_cost' => 1,
             // Task-101 : `Ambessa, Fated Blade` est refusée PLUS PROFOND depuis que son `kill`
             // borné compile — son `move` optionnel n'est plus un refus de ciblage.
-            'targeting_effect:optional:move' => 2,
-            'targeting_effect:optional:ready' => 2,
+            'targeting_effect:optional:move:determiner:any' => 2,
+            'targeting_effect:optional:ready:filter:excludes' => 2,
             // **+1 le 2026-09-15 (task-122)** : `Ocean Drake` butait sur son « *You may play me
             // to an open battlefield* » (`static:optional`) ; la permission accordée se lit,
             // donc son refus descend d'un cran, sur le « you may return » qu'elle enveloppe.
-            'targeting_effect:optional:return' => 3,
+            'targeting_effect:optional:return:filter:excludes' => 1,
+            'targeting_effect:optional:return:filter:lacksTags' => 1,
+            'targeting_effect:optional:return:filter:namedConditions:is_chosen_champion' => 1,
             'targeting_effect:optional:sequence' => 2,
             // **−2 le 2026-09-06 (task-83 T2)** : les deux destinations DÉRIVÉES que la task-73
             // avait nommées non écrites compilent — « *to here* » (359.3.f.1, la Location de la
             // source) et « *to base* » sur une cible AMIE (740.1.a) —, donc `Blitzcrank` et
             // `Reaver's Row` cessent de buter là.
-            'unsupported_effect:optional:move' => 5,
+            // **−3 le 2026-09-15 (task-125)** : `Imposing Challenger`, `Irresistible Faefolk` et
+            // `Loyal Pup` ENTRENT — un `move` optionnel pose ses deux questions au même rang
+            // (383.3.a.3 puis 449.1) et les deux destinations DÉRIVÉES se lisent du plateau.
+            // Ce qui reste est `Vex, Mocking` ×2, dont le lieu est celui de l'unité STUNNED :
+            // ni `PendingTrigger` ni `ChainItem` ne la portent jusqu'à la résolution.
+            'unsupported_effect:optional:move:to:battlefield:ref:location_of_event_param' => 2,
             // 419.3 (task-88) — les DOUZE cartes qui restaient sous un `optional:play` nu se
             // lisent en trois lignes nommées, et cinq de plus sont entrées : ce qui reste dehors
             // est un SORT (⚖️ n°1, la pile de continuations), un lot RÉVÉLÉ (424) et une zone que
@@ -2247,7 +2270,7 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
             'unsupported_effect:optional:play:from:unrecorded' => 1,
             'unsupported_effect:optional:play:pool_selection' => 4,
             'unsupported_effect:optional:play:spell' => 3,
-            'unsupported_effect:optional:return' => 1,
+            'unsupported_effect:optional:return:from:trash' => 1,
             'unsupported_effect:optional:sequence' => 1,
             'unsupported_field:optional:attach' => 1,
             // **−1 le 2026-09-12 (task-107)** : `Startipped Peak` (« *you may channel 1 rune
@@ -2272,7 +2295,9 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
             // un `chosen_amount` que rien ne relie au nombre mesuré, nommé hors périmètre.
             'unsupported_node:optional:deal_damage' => 2,
             'unsupported_node:optional:discard:suspends' => 3,
-            'unsupported_node:optional:move:suspends' => 1,
+            // **task-125** — `:suspends` perd `move` : deux questions au même rang sont
+            // SÉQUENTIELLES, donc rien n'est niché dans rien. `unl-133-219` bute désormais plus
+            // profond, sur le `determiner: self` de son propre `stun`.
         ], $tally, '383.3.a.3 — dix-huit lignes nommées, et pas un `optional` nu qui survivrait');
 
         // 51 → 46 avec la task-83, et c'est le SECOND mouvement de ce compteur qui descende —
@@ -2303,7 +2328,12 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         // permission accordée (355.2.b) était le PREMIER obstacle, et elle bute désormais sur
         // le « *you may return a non-Dragon unit* » qu'elle enveloppe. Une carte qui descend
         // entre dans ce compte au lieu d'en sortir.
-        self::assertSame(43, $counted, 'la somme est CLOSE : 41 après la task-94, 45 depuis que la Condition composée (383.2.a) fait descendre Ivern et Ornn d\'une couche (task-95), 46 depuis que le `choose` d\'un JOUEUR compile et fait descendre Kharox d\'une couche (task-97), 51 depuis que la charge utile d\'un fait (task-98) fait descendre les trois Virtuoso et les deux Sivir, 43 depuis que « *look at the top N, you may reveal one and draw it* » compile (task-99), 42 depuis que « *channel 1 rune exhausted* » compile (task-107), 43 depuis que « *you may play me to an open battlefield* » compile (task-122)');
+        // **43 → 39 le 2026-09-15 (task-125)** : QUATRE cartes quittent cette somme, et pour deux
+        // raisons distinctes qu'il faut lire séparément — trois ENTRENT (`Imposing Challenger`,
+        // `Irresistible Faefolk`, `Loyal Pup`), et `unl-133-219` descend SOUS l'enveloppe, son
+        // refus n'étant plus un `optional:` du tout. Ce qui reste sous `optional:move` est
+        // `Vex, Mocking` ×2, nommé par sa destination plutôt que par un `optional:move` muet.
+        self::assertSame(39, $counted, 'la somme est CLOSE : 41 après la task-94, 45 depuis que la Condition composée (383.2.a) fait descendre Ivern et Ornn d\'une couche (task-95), 46 depuis que le `choose` d\'un JOUEUR compile et fait descendre Kharox d\'une couche (task-97), 51 depuis que la charge utile d\'un fait (task-98) fait descendre les trois Virtuoso et les deux Sivir, 43 depuis que « *look at the top N, you may reveal one and draw it* » compile (task-99), 42 depuis que « *channel 1 rune exhausted* » compile (task-107), 43 depuis que « *you may play me to an open battlefield* » compile (task-122), 39 depuis qu\'un `move` optionnel pose ses deux questions au même rang (task-125)');
     }
 
     /**

@@ -69,6 +69,7 @@ use App\Plugin\Riftbound\Game\Play\PlayDestinations;
 use App\Plugin\Riftbound\Game\Play\PlayLocation;
 use App\Plugin\Riftbound\Game\Play\PlayPermissions;
 use App\Plugin\Riftbound\Game\Play\SuspensionStage;
+use App\Plugin\Riftbound\Game\Play\TargetController;
 use App\Plugin\Riftbound\Game\Play\TargetRequirement;
 use App\Plugin\Riftbound\Game\Play\TargetZone;
 use App\Plugin\Riftbound\Game\RefusalCode;
@@ -1157,6 +1158,227 @@ final class PlayCardTest extends TestCase
 
         $refusal = $this->refusalOf(fn () => $play->keepPredicted($game, 1));
         self::assertSame('436.1', $refusal->rule);
+    }
+
+    /**
+     * <a id="accepter-puis-nommer-la-case"></a>
+     * **383.3.a.3 / 449.1 — « *you may move an enemy unit here … to a different battlefield* », de
+     * bout en bout** (task-125 T1, `Imposing Challenger` unl-105-219).
+     *
+     * Le pas pose DEUX questions au même rang, l'une après l'autre (⚖️ n°1, option A) : le oui/non
+     * d'abord ({@see SuspensionStage::ResolutionCost}), puis la case
+     * ({@see SuspensionStage::Location}) — le geste que la task-88 a écrit pour un `play`, repris
+     * pour un Move. Ce que le test tient en plus est la BORNE : « *a different battlefield* »
+     * retire la Base de ce que la 446.1 offre, donc l'offre ne porte que des Battlefields.
+     */
+    public function test_accepting_an_optional_move_then_asks_which_battlefield(): void
+    {
+        $game = $this->boardWithTwoBattlefields();
+        $game->battlefieldAt(0)->units->add(
+            new CardInstance('p1:garrison:0', 'a-unit', 1, 1, ZoneId::Battlefield),
+        );
+        $this->pushResolvingAbility($game);
+
+        $effect = new CompiledEffect([$this->optionalMoveStep()]);
+        $play = $this->playCard();
+
+        self::assertNull($play->resolveTopItem($game, $effect, [0 => 'p1:garrison:0']));
+        self::assertSame(
+            SuspensionStage::ResolutionCost,
+            $game->suspendedResolution()?->stage,
+            'rule 383.3.a.3 : le oui/non EN PREMIER',
+        );
+
+        $play->acceptResolutionCost($game, 0, $effect, [0 => 'p1:garrison:0'], null);
+
+        $suspended = $game->suspendedResolution();
+        self::assertNotNull($suspended);
+        self::assertSame(SuspensionStage::Location, $suspended->stage, 'rule 449.1 : OÙ ?');
+        self::assertSame(0, $suspended->stepIndex, 'le MÊME rang : rien n’a bougé');
+        self::assertNotNull(
+            $game->battlefieldAt(0)->units->find('p1:garrison:0'),
+            'rien n’est déplacé tant qu’on demande',
+        );
+
+        // 355.10.b — la carte borne les réponses : la Base n'en est pas une.
+        $offered = array_map(
+            static fn (PlayLocation $l): string => $l->id(),
+            $this->effectsOf($play)->destinationsForStep($game, $effect, 0, [0 => 'p1:garrison:0'], 'p0:spell:0', 0),
+        );
+        self::assertSame(['battlefield:1'], $offered, '« *a different battlefield* » : ni la Base ni l’origine');
+
+        $play->moveToLocation($game, 0, $effect, [0 => 'p1:garrison:0'], PlayLocation::battlefield(1));
+
+        self::assertNotNull($game->battlefieldAt(1)->units->find('p1:garrison:0'), '446.1 — elle a bougé');
+        self::assertSame(0, $game->battlefieldAt(0)->units->count());
+    }
+
+    /**
+     * **359.3.e.6 — décliner saute le pas, et la case n'est JAMAIS demandée** (task-125 T1).
+     *
+     * C'est ce qui distingue cet arrêt de celui d'un coût de base : décliner ne retire rien
+     * (383.3.a.2) et la résolution finit son texte — ici il n'y a rien après, donc le témoin est
+     * qu'aucune question ne s'ouvre et que l'unité n'a pas bougé.
+     */
+    public function test_declining_an_optional_move_never_asks_for_a_location(): void
+    {
+        $game = $this->boardWithTwoBattlefields();
+        $game->battlefieldAt(0)->units->add(
+            new CardInstance('p1:garrison:0', 'a-unit', 1, 1, ZoneId::Battlefield),
+        );
+        $this->pushResolvingAbility($game);
+
+        $effect = new CompiledEffect([$this->optionalMoveStep()]);
+        $play = $this->playCard();
+
+        $play->resolveTopItem($game, $effect, [0 => 'p1:garrison:0']);
+        $play->declineResolutionCost($game, 0);
+
+        self::assertTrue($game->suspendedResolution()?->isAnswered(), 'rule 359.3.e.6');
+
+        $play->resumeResolution($game, $effect, [0 => 'p1:garrison:0']);
+
+        self::assertNull($game->suspendedResolution(), 'aucune case n’a été demandée');
+        self::assertNotNull($game->battlefieldAt(0)->units->find('p1:garrison:0'), 'elle n’a pas bougé');
+    }
+
+    /**
+     * **359.3.f.1 — « *move an enemy unit to that battlefield* » ne demande RIEN** (task-125 T1,
+     * `Irresistible Faefolk` unl-112-219).
+     *
+     * ⚖️ n°2, option A : la destination est une LECTURE et jamais une question. « Le lieu où la
+     * source vient d'arriver » et « la Location de la source » sont le même lieu lu au même
+     * instant, donc accepter EXÉCUTE — un seul arrêt, pas deux.
+     */
+    public function test_a_derived_destination_moves_without_asking(): void
+    {
+        $game = $this->boardWithTwoBattlefields();
+        $game->battlefieldAt(0)->units->add(
+            new CardInstance('p1:garrison:0', 'a-unit', 1, 1, ZoneId::Battlefield),
+        );
+        // La source est arrivée au SECOND Battlefield : c'est « *that battlefield* ».
+        $game->battlefieldAt(1)->units->add(
+            new CardInstance('p0:spell:0', 'a-unit', 0, 0, ZoneId::Battlefield),
+        );
+        $this->pushResolvingAbility($game);
+
+        $effect = new CompiledEffect([
+            new EffectStep(
+                ExecutableEffect::Move,
+                requirement: new TargetRequirement(['unit'], TargetController::Enemy),
+                optional: true,
+                derivesLocationFromSource: true,
+            ),
+        ]);
+        $play = $this->playCard();
+
+        $play->resolveTopItem($game, $effect, [0 => 'p1:garrison:0']);
+        $play->acceptResolutionCost($game, 0, $effect, [0 => 'p1:garrison:0'], null);
+
+        self::assertTrue($game->suspendedResolution()?->isAnswered(), 'aucune seconde question');
+        self::assertNotNull(
+            $game->battlefieldAt(1)->units->find('p1:garrison:0'),
+            '359.3.f.1 — elle rejoint le lieu de la source',
+        );
+    }
+
+    /**
+     * **464.2.c — « *When you defend at a battlefield, you may move me there* »** (task-125 T1,
+     * `Loyal Pup` sfd-126-221).
+     *
+     * La TROISIÈME destination dérivée, et la seule que ni la source ni la cible ne portent : elle
+     * se relit du Showdown COURANT ({@see EffectExecutor} `#la-ou-lon-defend`), encore ouvert quand
+     * la déclenchée résout.
+     */
+    public function test_moving_there_reads_the_open_showdown(): void
+    {
+        $game = $this->boardWithTwoBattlefields();
+        $game->player(0)->base->add(new CardInstance('p0:pup:0', 'a-unit', 0, 0, ZoneId::Base));
+        $game->beginShowdown(new Showdown(battlefieldIndex: 1, step: null, attackerIndex: 1, defenderIndex: 0));
+        $this->pushResolvingAbility($game);
+
+        $effect = new CompiledEffect([
+            new EffectStep(
+                ExecutableEffect::Move,
+                targetInstanceId: 'p0:pup:0',
+                optional: true,
+                movesToDefendedBattlefield: true,
+            ),
+        ]);
+        $play = $this->playCard();
+
+        $play->resolveTopItem($game, $effect, []);
+        $play->acceptResolutionCost($game, 0, $effect, [], null);
+
+        self::assertNotNull(
+            $game->battlefieldAt(1)->units->find('p0:pup:0'),
+            '464.2.c — elle arrive là où l’on défend',
+        );
+        self::assertTrue($game->suspendedResolution()?->isAnswered(), 'aucune case n’a été demandée');
+    }
+
+    /**
+     * **359.3.e.6 — plus aucun Showdown, donc plus de « *there* »** : l'instruction est ignorée
+     * plutôt que de choisir un lieu à la place de la carte.
+     */
+    public function test_moving_there_without_a_showdown_is_ignored(): void
+    {
+        $game = $this->boardWithTwoBattlefields();
+        $game->player(0)->base->add(new CardInstance('p0:pup:0', 'a-unit', 0, 0, ZoneId::Base));
+        $this->pushResolvingAbility($game);
+
+        $effect = new CompiledEffect([
+            new EffectStep(
+                ExecutableEffect::Move,
+                targetInstanceId: 'p0:pup:0',
+                optional: true,
+                movesToDefendedBattlefield: true,
+            ),
+        ]);
+        $play = $this->playCard();
+
+        $play->resolveTopItem($game, $effect, []);
+        $play->acceptResolutionCost($game, 0, $effect, [], null);
+
+        self::assertNotNull($game->player(0)->base->find('p0:pup:0'), '359.3.e.6 — elle n’a pas bougé');
+    }
+
+    /** 446.1 — deux cases visables, ce qu'un Move par effet demande pour poser une question. */
+    private function boardWithTwoBattlefields(): Boardgame
+    {
+        $game = $this->board(runes: 0, hand: 0);
+        $game->setBattlefields([
+            new Battlefield(new CardInstance('bf:0', 'a-battlefield', 1, 1, ZoneId::Battlefield)),
+            new Battlefield(new CardInstance('bf:1', 'a-battlefield', 1, 1, ZoneId::Battlefield)),
+        ]);
+
+        return $game;
+    }
+
+    /** 383.3.a.3 / 449.1 / 355.10.b — la forme d'`Imposing Challenger`, sans son plafond de Might. */
+    private function optionalMoveStep(): EffectStep
+    {
+        return new EffectStep(
+            ExecutableEffect::Move,
+            requirement: new TargetRequirement(['unit'], TargetController::Enemy),
+            choosesLocation: true,
+            optional: true,
+            destinationIsBattlefield: true,
+        );
+    }
+
+    /**
+     * L'exécuteur que ce `PlayCard` porte — le **lecteur unique** des destinations
+     * ({@see EffectExecutor} `#ou-ce-pas-peut-envoyer`), interrogé ici pour vérifier ce que l'offre
+     * porte sans en écrire une seconde.
+     */
+    private function effectsOf(PlayCard $play): EffectExecutor
+    {
+        $effects = (new \ReflectionProperty(PlayCard::class, 'effects'))->getValue($play);
+
+        self::assertInstanceOf(EffectExecutor::class, $effects);
+
+        return $effects;
     }
 
     private function stockDeck(Boardgame $game, int $count): void

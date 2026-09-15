@@ -292,6 +292,29 @@ final readonly class EffectStep
          * **Exclusif des deux champs ci-dessus**, pour la même raison qu'ils le sont entre eux.
          */
         public bool $byEachSeat = false,
+        /**
+         * <a id="la-ou-lon-defend"></a>
+         * **464.2.c — la destination est le Battlefield où l'on DÉFEND** (task-125).
+         *
+         * « *When you defend at a battlefield, you may move me **there*** » (`Loyal Pup`). Le lieu
+         * n'est ni celui de la source (359.3.f.1, qui est la Base tant qu'elle n'a pas bougé) ni
+         * une question : c'est celui du **Showdown courant**, relu à l'exécution comme toute autre
+         * destination dérivée ({@see \App\Plugin\Riftbound\Game\Effect\EffectExecutor}
+         * `#la-ou-lon-defend`).
+         *
+         * **Exclusif de `$derivesLocationFromSource` et de `$choosesLocation`** : ce sont les trois
+         * façons dont un Move dit où il va, et un pas n'en écrit qu'une.
+         */
+        public bool $movesToDefendedBattlefield = false,
+        /**
+         * **355.10.b — la question de la 449.1 bornée aux BATTLEFIELDS** (task-125).
+         *
+         * Lu par le seul lecteur de destinations ({@see
+         * \App\Plugin\Riftbound\Game\Effect\EffectExecutor::destinationsForStep()}), qui retire la
+         * Base de la liste de la 446.1. Il n'a de sens qu'avec `$choosesLocation` — seul ce que la
+         * carte fait CHOISIR peut être borné — et ne dit rien tout seul.
+         */
+        public bool $destinationIsBattlefield = false,
     ) {
         $this->assertCoherent();
     }

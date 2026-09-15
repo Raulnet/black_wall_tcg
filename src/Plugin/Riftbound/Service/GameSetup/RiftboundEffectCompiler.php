@@ -326,6 +326,13 @@ final readonly class RiftboundEffectCompiler
     private const EVENT_QUALIFIER_RESTRICTION = 'event_qualifier';
 
     /**
+     * 446.1 — « *to a **different** battlefield* » : la seule condition nommée qu'une destination
+     * de Move puisse porter sans rien ajouter à la liste, l'origine en étant déjà exclue
+     * (`#trois-destinations-de-plus`).
+     */
+    private const DIFFERENT_LOCATION = 'is_different_location';
+
+    /**
      * Les charges utiles d'événement qu'un `matches_filter` puisse nommer sans qu'`EmittedEvent`
      * ait à porter un champ de plus : l'objet du fait, sous les deux noms que la grammaire écrit.
      * Les 17 nœuds du corpus disent tous `card`.
@@ -459,9 +466,6 @@ final readonly class RiftboundEffectCompiler
 
     /** Les statistiques comparables : deux coûts **imprimés**, donc lisibles dans le corpus seul. */
     private const COMPARABLE_STATS = ['energy_cost', 'power_cost'];
-
-    /** 419.3 — l'`effectId` du seul effet dont le refus porte déjà sa forme (`#le-detail-de-linterieur`). */
-    private const PLAY_EFFECT = 'play';
 
     /**
      * Les champs d'un `SelectorFilterNode` que le sujet d'un déclenchement peut porter et que ce
@@ -5156,9 +5160,18 @@ final readonly class RiftboundEffectCompiler
             // ({@see PlayEffectShape} `#le-perimetre`), donc l'enveloppe le **préfixe** au lieu de
             // le remplacer par un `effectId` nu : `optional:play:spell` dit quel chantier
             // rouvrirait la carte, `optional:play` n'en disait aucun.
+            //
+            // **La règle vaut pour TOUT effet interne depuis la task-125**, et `move` l'a rendue
+            // nécessaire : `Vex, Mocking` reste dehors sur une destination que le nœud DÉRIVE
+            // (`#trois-destinations-de-plus`), et `optional:move` ne disait pas laquelle des quatre
+            // formes bloquait. Le critère est le même qu'avant — le détail commence par le nom de
+            // l'effet enveloppé, donc il parle de LUI —, simplement lu sur cet effet plutôt que sur
+            // un littéral.
             throw new EffectNotCompilable(
                 $refusal->refusal,
-                str_starts_with($refusal->detail, self::PLAY_EFFECT . ':') ? 'optional:' . $refusal->detail : $name,
+                str_starts_with($refusal->detail, $this->optionalInnerName($inner) . ':')
+                    ? 'optional:' . $refusal->detail
+                    : $name,
             );
         }
 
@@ -5170,7 +5183,20 @@ final readonly class RiftboundEffectCompiler
 
         if ($step->effect->choosesFromHand()
             || $step->effect->looksAtTheTopOfTheDeck()
-            || $step->choosesLocation
+            // <a id="le-move-ne-suspend-plus"></a>
+            // **449.1 — un `move` dont la destination est une QUESTION n'est plus refusé**
+            // (task-125, ⚖️ n°1). Les deux questions sont SÉQUENTIELLES et vivent au même rang :
+            // le oui/non de la 383.3.a.3 d'abord, puis la case quand le contrôleur accepte
+            // ({@see \App\Plugin\Riftbound\Game\Play\LimitedPlay} `#deux-questions-un-rang`, que
+            // la task-88 a écrit pour un `play`). Le plateau ne porte jamais qu'une suspension à
+            // la fois, donc rien n'est niché dans rien — ce que `:suspends` refuse est un arrêt
+            // OUVERT en même temps qu'un autre, et un `create_object` en est un : la case s'y
+            // demande AVANT que l'objet existe, donc avant qu'il y ait un oui/non à poser.
+            // `eachRequirement?->atBattlefield` est le QUATRIÈME geste du même arrêt (355.10.b) :
+            // la case y borne une POPULATION au lieu de dire où l'objet va, et aucun nœud du corpus
+            // ne l'écrit sous un « you may ». Il garde donc son refus, mesuré plutôt que supposé.
+            || ($step->choosesLocation
+                && ($step->effect !== ExecutableEffect::Move || $step->eachRequirement?->atBattlefield === true))
             // 383.3.a.3 — une porte de COÛT s'arrête déjà sur le même `stage`, et le même rang ne
             // peut pas porter deux questions (`RiftboundResolutionCost` `#deux-formes`).
             || $step->effect instanceof CostGatedInstruction
@@ -5183,6 +5209,11 @@ final readonly class RiftboundEffectCompiler
         // rester une liste.
         array_pop($steps);
 
+        // **Tout est recopié, et l'énumération est NOMMÉE** : la forme positionnelle s'arrêtait à
+        // `derivesLocationFromSource` et laissait tomber en silence les huit champs écrits depuis
+        // (`play`, `actorStep`, `derivedAmount`, `entersExhausted`, `ownerOfStep`, `byEachSeat`, et
+        // les deux de la task-125). Un « you may » ne change qu'UNE chose au pas — son drapeau —,
+        // donc en perdre une autre en passant est un pas qui ment sur ce qu'il fait.
         $steps[] = new EffectStep(
             $step->effect,
             $step->amount,
@@ -5196,8 +5227,17 @@ final readonly class RiftboundEffectCompiler
             $step->eachRequirement,
             $step->attachesChosen,
             $step->choosesLocation,
-            true,
-            $step->derivesLocationFromSource,
+            optional: true,
+            derivesLocationFromSource: $step->derivesLocationFromSource,
+            play: $step->play,
+            actorStep: $step->actorStep,
+            amongRequirement: $step->amongRequirement,
+            derivedAmount: $step->derivedAmount,
+            entersExhausted: $step->entersExhausted,
+            ownerOfStep: $step->ownerOfStep,
+            byEachSeat: $step->byEachSeat,
+            movesToDefendedBattlefield: $step->movesToDefendedBattlefield,
+            destinationIsBattlefield: $step->destinationIsBattlefield,
         );
     }
 
@@ -8117,6 +8157,11 @@ final readonly class RiftboundEffectCompiler
             // `false` partout ailleurs ({@see EffectStep} `#le-proprietaire-accomplit`).
             ownerOfStep: $channelPerformer[0],
             byEachSeat: $channelPerformer[1],
+            // 464.2.c / 355.10.b — les deux lectures que la task-125 ajoute au `toZone` : « *there* »
+            // (le Battlefield du Showdown, relu à l'exécution) et la borne d'une destination
+            // CHOISIE (`#trois-destinations-de-plus`).
+            movesToDefendedBattlefield: $zones->toDefendedBattlefield,
+            destinationIsBattlefield: $zones->battlefieldsOnly,
         );
     }
 
@@ -8671,6 +8716,18 @@ final readonly class RiftboundEffectCompiler
             );
         }
 
+        // 359.3.f.1 / 464.2.c / 355.10.b — les TROIS formes que la task-125 lit, chacune nommée là
+        // où elle est écrite (`#trois-destinations-de-plus`). Elles rendent toutes un `MoveZoneShape`
+        // et jamais un refus ; ce qui n'est aucune des trois retombe sur la ligne d'après, qui
+        // nomme ce qui a bloqué.
+        if ($effect === ExecutableEffect::Move && $zoneId === self::BATTLEFIELD_ZONE) {
+            $derived = $this->derivedBattlefield($to, $origin);
+
+            if ($derived !== null) {
+                return $derived;
+            }
+        }
+
         if ($zoneId !== $expected) {
             throw new EffectNotCompilable(
                 EffectCompilationRefusal::UnsupportedEffect,
@@ -8746,6 +8803,118 @@ final readonly class RiftboundEffectCompiler
      * **Un `bindingId` ou un `filter` REFUSENT**, et l'ordre compte : un `location` qui porte l'un
      * des deux décrit une case **choisie** (449.1) ou **restreinte**, pas la Location de la source
      * — l'accepter ici enverrait l'unité ailleurs que là où la carte le dit.
+     *
+     * @param array<string, mixed> $to
+     */
+    /**
+     * <a id="trois-destinations-de-plus"></a>
+     * **Les trois destinations que la task-125 lit sur un `battlefield`**, ou `null` quand le nœud
+     * n'en écrit aucune — l'appelant nomme alors ce qui a bloqué (`#la-destination-liee`).
+     *
+     * ```
+     * 359.3.f.1. "Here" refers to the Location of the source of the effect.
+     * 464.2.c.   … units at that battlefield gain the Attacker or Defender designation …
+     * 355.10.b.  e.g., "Kill a unit at a battlefield" targets a unit, but not a battlefield …
+     * 449.1.     The source of the Move will provide details on any restrictions on legality for
+     *            Destination.
+     * ```
+     *
+     * | Ce que le nœud écrit | La carte | La LECTURE, et quand elle a lieu |
+     * |---|---|---|
+     * | `reference: {role: event_param, eventParam: to_location}` | `Irresistible Faefolk`, `sfd-125-221` | la Location de la SOURCE, relue à l'exécution — la MÊME que « *here* » |
+     * | `reference: {role: event_param, eventParam: battlefield}` | `Loyal Pup` | le Battlefield du Showdown COURANT (`#la-defense` de {@see MoveZoneShape}) |
+     * | `filter: {cardTypeIds: [battlefield], namedConditions ⊆ [is_different_location]}` | `Imposing Challenger` | une QUESTION (449.1), bornée aux Battlefields |
+     *
+     * <a id="pourquoi-to-location-est-ici"></a>
+     * ## Pourquoi « *that battlefield* » est lu comme « *here* », et ce que ça suppose
+     *
+     * Les **deux** nœuds du corpus qui écrivent `event_param: to_location` (`unl-112-219`,
+     * `sfd-125-221`) pendent sous un déclencheur `move_completed` dont le sujet est **`self`** :
+     * l'objet qui a bougé EST la source de l'effet, donc « le lieu où il vient d'arriver » et « la
+     * Location de la source » sont le même lieu, lu au même instant. C'est la 359.3.f.1 appliquée
+     * à une phrase que la grammaire a écrite autrement.
+     *
+     * **La supposition est MESURÉE plutôt que promise**, et un test la tient sur les artefacts
+     * ({@see \App\Tests\Plugin\Riftbound\Service\GameSetup\DerivedMoveDestinationTest}
+     * `#le-sujet-est-la-source`) : le jour où une carte écrira `to_location` sous un sujet filtré,
+     * il rougira — le lieu serait alors celui d'un autre objet, que rien ici ne saurait nommer.
+     * C'est le dispositif d'`UnemittedEventTest`, une table tenue fermée **sur le corpus**.
+     *
+     * **`location_of_event_param` reste REFUSÉ par son nom** (`Vex, Mocking`) : « *the location of
+     * the unit you stunned* » nomme un OBJET du fait, et ni `PendingTrigger` ni `ChainItem` ne le
+     * portent jusqu'à la résolution — le lire du plateau demanderait de désigner « l'unité
+     * stunned » quand il peut y en avoir deux, c'est-à-dire d'inventer un fait. Ce qui le
+     * débloquerait est une charge utile d'événement de plus, donc une montée de schéma.
+     *
+     * @param array<string, mixed> $to
+     */
+    private function derivedBattlefield(array $to, MoveZoneShape $origin): ?MoveZoneShape
+    {
+        $location = $to['location'] ?? null;
+
+        if (!is_array($location) || ($location['bindingId'] ?? null) !== null) {
+            return null;
+        }
+
+        $reference = is_array($location['reference'] ?? null) ? $location['reference'] : [];
+        $filter = is_array($location['filter'] ?? null) ? $location['filter'] : [];
+
+        if (($reference['role'] ?? null) === self::EVENT_PARAM_ROLE && $filter === []) {
+            return match ($reference['eventParam'] ?? null) {
+                // 359.3.f.1 — « *that battlefield* » sous un sujet `self` EST « *here* »
+                // (`#pourquoi-to-location-est-ici`), donc le MÊME champ et le même exécutant : une
+                // seconde lecture aurait fini par ne plus coïncider avec la première.
+                'to_location' => new MoveZoneShape(
+                    false,
+                    $origin->fromBattlefield,
+                    $origin->fromSourceLocation,
+                    toSourceLocation: true,
+                ),
+                'battlefield' => new MoveZoneShape(
+                    false,
+                    $origin->fromBattlefield,
+                    $origin->fromSourceLocation,
+                    toDefendedBattlefield: true,
+                ),
+                default => null,
+            };
+        }
+
+        if ($reference !== []) {
+            return null;
+        }
+
+        // 449.1 / 355.10.b — « *to a different battlefield* » : la question est posée, et la carte
+        // en borne les réponses aux Battlefields. La 446.1 exclut déjà l'origine, ce que la
+        // grammaire écrit `is_different_location` — le lire n'ajoute donc rien à la liste et le
+        // taire n'en retirerait rien ; ce qui compte est de ne RIEN accepter d'autre.
+        $conditions = is_array($filter['namedConditions'] ?? null) ? $filter['namedConditions'] : [];
+        $rest = array_filter(
+            $filter,
+            static fn (mixed $value, string $key): bool => $key !== 'cardTypeIds'
+                && $key !== 'namedConditions'
+                && $value !== null
+                && $value !== [],
+            \ARRAY_FILTER_USE_BOTH,
+        );
+
+        if (($filter['cardTypeIds'] ?? null) === [self::BATTLEFIELD_ZONE]
+            && $rest === []
+            && array_diff($conditions, [self::DIFFERENT_LOCATION]) === []
+        ) {
+            return new MoveZoneShape(
+                true,
+                $origin->fromBattlefield,
+                $origin->fromSourceLocation,
+                battlefieldsOnly: true,
+            );
+        }
+
+        return null;
+    }
+
+    /**
+     * **359.3.f.1 — le `toZone` dit-il « *here* » ?** (task-83 T2, `#ici-est-une-destination`)
      *
      * @param array<string, mixed> $to
      */
@@ -8856,9 +9025,21 @@ final readonly class RiftboundEffectCompiler
             return ':ref:' . $role;
         }
 
-        // Une destination CHOISIE mais restreinte : la question de T1 avec un filtre de Location
-        // par-dessus, que rien ne sait encore appliquer.
-        return is_string($location['bindingId'] ?? null) ? ':chosen' : ':malformed';
+        // Une destination CHOISIE mais restreinte : la question de la 449.1 avec un filtre de
+        // Location par-dessus. La task-125 en lit UNE borne — « *a different battlefield* »,
+        // c'est-à-dire la liste de la 446.1 sans la Base (`#trois-destinations-de-plus`) — et
+        // nomme les autres par la CONDITION qui bloque plutôt que par un `:malformed` muet : c'est
+        // `is_open` (170.11) sur les trois nœuds restants, un travail qui a un nom.
+        if (is_string($location['bindingId'] ?? null)) {
+            return ':chosen';
+        }
+
+        $filter = is_array($location['filter'] ?? null) ? $location['filter'] : [];
+        $conditions = is_array($filter['namedConditions'] ?? null) ? $filter['namedConditions'] : [];
+
+        return $conditions === []
+            ? ':malformed'
+            : ':filter:' . implode('+', array_map(strval(...), $conditions));
     }
 
     /**

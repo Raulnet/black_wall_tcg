@@ -56,6 +56,40 @@ final readonly class MoveZoneShape
          * finit.
          */
         public bool $toSourceLocation = false,
+        /**
+         * <a id="la-defense"></a>
+         * **464.2.c — la DESTINATION est « *there* », c'est-à-dire le Battlefield où l'on
+         * défend** (task-125).
+         *
+         * ```
+         * 464.2.c. … units at that battlefield gain the Attacker or Defender designation …
+         * ```
+         *
+         * `Loyal Pup` (sfd-126-221) écrit « *When you defend at a battlefield, you may move me
+         * **there*** », et la grammaire range ce « *there* » en `reference.role: event_param`,
+         * `eventParam: battlefield` — le lieu que le FAIT nomme. Rien ne le stocke : il se relit
+         * du Showdown COURANT ({@see \App\Plugin\Riftbound\Game\Effect\EffectExecutor}
+         * `#la-ou-lon-defend`), qui est encore ouvert quand la capacité résout — une désignation
+         * est criée par le Cleanup de la 323.2, dans le Showdown qu'elle décrit.
+         *
+         * **C'est un troisième champ et non une variante du précédent** : « ici » est le lieu de
+         * la SOURCE (359.3.f.1) et peut être la Base, « là » est un Battlefield que le Showdown
+         * nomme et que la source ne détermine pas.
+         */
+        public bool $toDefendedBattlefield = false,
+        /**
+         * <a id="les-battlefields-seulement"></a>
+         * **355.10.b — la destination CHOISIE ne se prend que parmi les Battlefields** (task-125).
+         *
+         * `Imposing Challenger` (unl-105-219) écrit « *to a different **battlefield*** » : la
+         * question de la 449.1 est posée, mais la carte en borne les réponses. La 446.1 exclut
+         * déjà l'origine — c'est ce que la grammaire écrit `is_different_location` —, et ce qui
+         * reste à retirer est la **Base**, que `destinationsByInstruction()` offre toujours.
+         *
+         * Sans ce champ, l'offre porterait une case que la carte ne nomme pas, c'est-à-dire
+         * **plus** que la carte : le sens non sûr que ce dossier refuse partout.
+         */
+        public bool $battlefieldsOnly = false,
     ) {
     }
 
