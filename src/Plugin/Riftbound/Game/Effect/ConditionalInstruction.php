@@ -57,12 +57,37 @@ final readonly class ConditionalInstruction implements CompiledInstruction
      *                                l'absence est ici la même chose que « rien à faire », donc pas
      *                                de `null` à distinguer d'une liste vide
      * @param int|null $subjectStep   le rang dont la cible est le sujet de la condition (`#le-sujet`)
+     * @param bool $subjectIsTopOfMainDeck 424.1.a.2 — le sujet est la carte RÉVÉLÉE, donc le dessus
+     *                                     du Main Deck relu (`#le-sujet-est-le-dessus-du-deck`)
      */
     public function __construct(
         public BoardPredicate $condition,
         public array $then,
         public array $else = [],
         public ?int $subjectStep = null,
+        /**
+         * <a id="le-sujet-est-le-dessus-du-deck"></a>
+         * **424.1.a.2 — le sujet se RELIT au dessus du Main Deck** (task-127).
+         *
+         * ```
+         * 424.1.a.2. [Revealing] does not cause the card to leave the zone it is in.
+         * 424.1.b.   Revealing does nothing else beyond … become temporarily known information.
+         * ```
+         *
+         * « *Reveal the top card of your Main Deck. **If it's a gear**, draw it* » : le pas lié est
+         * un `reveal`, qui n'inscrit RIEN dans la table de la 355.15 — il ne cible pas et ne déplace
+         * rien. Ce que « elle » désigne est donc le dessus du deck **à cet instant**, relu comme
+         * `EffectExecutor::recycleTheRest()` relit déjà les cartes qu'un `predict` a montrées.
+         *
+         * **`false` est le cas de tous les autres sujets**, et c'est ce qui rend ce champ additif :
+         * une cible d'un `kill` (`Blood Money`) ou d'un `ready` (`Veiled Temple`) a bien été
+         * désignée à l'étape 2 et vit dans `$targets`, donc son rang suffit.
+         *
+         * **Il ne remplace PAS `$subjectStep`, il le qualifie** : le rang reste celui du pas lié —
+         * c'est lui qui dit *de quoi* la condition parle, et c'est ce que le compilateur relit
+         * (`RiftboundEffectCompiler` `#le-sujet-revele`).
+         */
+        public bool $subjectIsTopOfMainDeck = false,
     ) {
         if ($then === [] && $else === []) {
             // Un `conditional` sans aucune branche n'est pas une instruction : il se lirait comme un

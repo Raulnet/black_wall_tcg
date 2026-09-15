@@ -13,7 +13,9 @@ use App\Plugin\Riftbound\Game\DeclaredTokenCharacteristics;
 use App\Plugin\Riftbound\Game\Effect\CompiledEffect;
 use App\Plugin\Riftbound\Game\Effect\Condition\AllOf;
 use App\Plugin\Riftbound\Game\Effect\Condition\AnyOf;
+use App\Plugin\Riftbound\Game\Effect\Condition\BoardPopulation;
 use App\Plugin\Riftbound\Game\Effect\Condition\BoardPredicate;
+use App\Plugin\Riftbound\Game\Effect\Condition\BoundObjectMatches;
 use App\Plugin\Riftbound\Game\Effect\Condition\ChampionZoneIsEmpty;
 use App\Plugin\Riftbound\Game\Effect\Condition\OpponentIsNearVictory;
 use App\Plugin\Riftbound\Game\Effect\Condition\UnitExists;
@@ -321,6 +323,9 @@ final readonly class RiftboundEffectCompiler
 
     /** Le seul `of.role` d'un `matches_filter` qui parle de ce qui a DÉCLENCHÉ (`#matches-filter`). */
     private const EVENT_PARAM_ROLE = 'event_param';
+
+    /** 359.3.e.14 — le rôle d'une référence à l'objet qu'un pas ANTÉRIEUR a nommé. */
+    private const TARGET_BINDING_ROLE = 'target_binding';
 
     /** task-98 — le genre de restriction qui porte une CIRCONSTANCE DU FAIT (famille F de la 71). */
     private const EVENT_QUALIFIER_RESTRICTION = 'event_qualifier';
@@ -5124,7 +5129,7 @@ final readonly class RiftboundEffectCompiler
                 return;
             }
 
-            $steps[] = $this->conditionalStep($node, $bindings, $looksBack);
+            $steps[] = $this->conditionalStep($node, $bindings, $steps, $looksBack);
 
             return;
         }
@@ -6574,10 +6579,13 @@ final readonly class RiftboundEffectCompiler
      *
      * @param array<string, mixed> $node
      * @param array<string, int>   $bindings
+     * @param list<EffectStep>     $steps    les pas DÉJÀ compilés — lus par le sujet d'un
+     *                                       `matches_filter` (`#le-sujet-revele`) et par les
+     *                                       branches (`#les-rangs-dune-branche`)
      *
      * @throws EffectNotCompilable
      */
-    private function conditionalStep(array $node, array $bindings, bool $looksBack = false): EffectStep
+    private function conditionalStep(array $node, array $bindings, array $steps, bool $looksBack = false): EffectStep
     {
         if (($node['replacesPrevious'] ?? false) === true) {
             // `#replaces-previous` — `flattenInto()` l'intercepte ; y arriver est du code moteur
@@ -6589,12 +6597,35 @@ final readonly class RiftboundEffectCompiler
 
         return new EffectStep(new ConditionalInstruction(
             $predicate,
-            $this->branchSteps($node['then'] ?? null, $bindings, 'then', $looksBack),
+            $this->branchSteps($node['then'] ?? null, $bindings, 'then', $looksBack, outer: $steps),
             ($node['else'] ?? null) === null
                 ? []
-                : $this->branchSteps($node['else'], $bindings, 'else', $looksBack),
+                : $this->branchSteps($node['else'], $bindings, 'else', $looksBack, outer: $steps),
             $subjectStep,
+            // 424.1.a.2 — la carte RÉVÉLÉE n'a bougé de nulle part, donc « elle » se RELIT au
+            // dessus du Main Deck plutôt que dans une table de cibles ({@see ConditionalInstruction}
+            // `#le-sujet-est-le-dessus-du-deck`).
+            $subjectStep !== null && $this->revealsTheTopOfTheDeck($steps[$subjectStep] ?? null),
         ));
+    }
+
+    /**
+     * <a id="le-sujet-revele"></a>
+     * **424.3 — ce pas est-il le `reveal` du dessus du Main Deck ?**
+     *
+     * Le discriminant du sujet d'un `matches_filter` : un pas de `reveal` n'inscrit RIEN dans la
+     * table de la 355.15 — la 424.1.a.2 laisse les cartes dans leur zone et
+     * `revealCount()` `#rien-ne-lie` dit pourquoi rien n'est stocké —, donc « elle » se relit du
+     * dessus du deck. Tout autre pas lié a bien désigné quelque chose (355.12), et son objet vit
+     * dans la table.
+     *
+     * **UNE carte, et le nombre est vérifié** : « *reveal the top card … if it's a gear* » parle
+     * d'une carte au singulier. Un `reveal 2` suivi d'un « *if it's* » nommerait un objet parmi
+     * deux, ce qu'aucune carte du corpus n'écrit et que ce prédicat ne prétend pas trancher.
+     */
+    private function revealsTheTopOfTheDeck(?EffectStep $step): bool
+    {
+        return $step !== null && $step->effect === ExecutableEffect::Reveal && $step->amount === 1;
     }
 
     /**
@@ -6830,6 +6861,8 @@ final readonly class RiftboundEffectCompiler
      *   suspendre (`ExecutableEffect` `#quatrieme-axe`).
      *
      * @param array<string, int> $bindings
+     * @param list<EffectStep>   $outer    les pas déjà compilés, qui AMORCENT la liste locale
+     *                                     (`#les-rangs-dune-branche`)
      *
      * @return list<EffectStep>
      *
@@ -6841,12 +6874,22 @@ final readonly class RiftboundEffectCompiler
         string $side,
         bool $looksBack = false,
         string $prefix = 'conditional',
+        array $outer = [],
     ): array {
-        $steps = [];
-        // Les liaisons sont lues et jamais nourries : un pas de branche ne se voit pas attribuer de
-        // rang, donc un `bindingId` qu'il poserait ne désignerait rien.
+        // <a id="les-rangs-dune-branche"></a>
+        // 359.3.e.14 — la liste est AMORCÉE par les pas déjà compilés, et ce qui est rendu est ce
+        // qui a été ajouté par-dessus. Ce préfixe ne coûte rien à l'aplatissement et sert deux
+        // choses : `$bindings` continue de désigner les bons rangs pour un pas de branche qui LIT
+        // une liaison antérieure, et un `bindingId` qu'un pas de branche POSERAIT ne vaut plus le
+        // rang 0 — c'est-à-dire un pas du dehors — dans la copie locale de la table.
+        $steps = $outer;
+        $before = count($outer);
+        // Les liaisons sont lues et jamais nourries au-delà de cette branche : un pas de branche ne
+        // se voit pas attribuer de rang dans l'effet, donc la table est une COPIE.
         $scoped = $bindings;
         $this->flattenInto($node, $steps, $scoped, $looksBack);
+
+        $steps = array_slice($steps, $before);
 
         foreach ($steps as $step) {
             if ($step->requirement !== null) {
@@ -6920,7 +6963,6 @@ final readonly class RiftboundEffectCompiler
      * @param array<string, int> $bindings
      * @param bool $looksBack la capacité écoute-t-elle un événement dont l'objet a pu quitter sa
      *                        zone ? (`#look-back`)
-     *
      * @return array{BoardPredicate, int|null}
      *
      * @throws EffectNotCompilable
@@ -6984,6 +7026,13 @@ final readonly class RiftboundEffectCompiler
             return [$this->nearVictoryPredicate($condition), null];
         }
 
+        // 359.3.e.14 / 355.9 — « *if it's a gear* » : l'objet qu'un pas ANTÉRIEUR a nommé
+        // satisfait-il ce filtre ? Le quatrième genre de condition de ce moteur
+        // ({@see BoundObjectMatches} `#le-quatrieme-genre`).
+        if ($kind === self::MATCHES_FILTER) {
+            return $this->boundFilterPredicate($condition, $bindings);
+        }
+
         // Le `named` porte son identifiant, parce que c'est LUI qui dit le travail : `is_mighty`
         // demande le résolveur (708), `is_empowered` un compteur que rien ne pose (830).
         $detail = $kind === 'named' && is_string($condition['conditionId'] ?? null)
@@ -6996,6 +7045,84 @@ final readonly class RiftboundEffectCompiler
         }
 
         throw new EffectNotCompilable(EffectCompilationRefusal::UnsupportedNode, 'conditional:' . $detail);
+    }
+
+    /**
+     * <a id="matches-filter-lie"></a>
+     * **359.3.e.14 / 355.9 — « *if it's a gear* », « *if it was an enemy unit* »** (task-127).
+     *
+     * ```
+     * 359.3.e.14. Some instructions may reference Game Objects affected by … other instructions in
+     *             a card. The referenced and referencing instructions are called "linked
+     *             instructions."
+     * ```
+     *
+     * Le sujet est un **RANG** et jamais une instance ({@see ConditionalInstruction} `#le-sujet`),
+     * et le filtre est lu par {@see MatchesFilterShape} — un lecteur à lui, parce qu'un objet déjà
+     * nommé n'a ni population ni zone à décrire (`#pourquoi-un-lecteur-a-lui`).
+     *
+     * **Trois refus de FORME, chacun nommant ce qu'il faudrait** :
+     *
+     * | Ce que le nœud porte | Refus | Ce qu'il demanderait |
+     * |---|---|---|
+     * | un `of.role` autre que `target_binding` | `matches_filter:of:{rôle}` | un sujet que rien ne désigne — la source (359.3.f.1) est déjà lue par {@see SourceConditionShape} |
+     * | une liaison que la table ne connaît pas | `matches_filter:unbound` | la 359.3.e.14 dit « *earlier* » : une référence en AVANT ne se résout pas |
+     * | un `filter` absent | `matches_filter:filter:none` | un filtre vide qualifierait tout, donc rendrait la condition toujours vraie |
+     *
+     * @param array<string, mixed> $condition
+     * @param array<string, int>   $bindings
+     *
+     * @return array{BoardPredicate, int|null}
+     *
+     * @throws EffectNotCompilable
+     */
+    private function boundFilterPredicate(array $condition, array $bindings): array
+    {
+        $of = $condition['of'] ?? null;
+        $binding = $this->referencedBinding($of, self::TARGET_BINDING_ROLE);
+
+        if ($binding === null) {
+            $role = is_array($of) && is_string($of['role'] ?? null) ? $of['role'] : 'none';
+
+            throw new EffectNotCompilable(
+                EffectCompilationRefusal::UnsupportedNode,
+                'conditional:matches_filter:of:' . $role,
+            );
+        }
+
+        $rank = $bindings[$binding] ?? null;
+
+        if ($rank === null) {
+            // 359.3.e.14 — la table ne regarde jamais en avant : une référence à un pas qui n'a pas
+            // encore été poussé ne désigne rien.
+            throw new EffectNotCompilable(
+                EffectCompilationRefusal::UnsupportedNode,
+                'conditional:matches_filter:unbound',
+            );
+        }
+
+        $filter = $condition['filter'] ?? null;
+
+        if (!is_array($filter)) {
+            throw new EffectNotCompilable(
+                EffectCompilationRefusal::UnsupportedNode,
+                'conditional:matches_filter:filter:none',
+            );
+        }
+
+        try {
+            $requirement = MatchesFilterShape::read($filter);
+        } catch (UnreadableExistence $refusal) {
+            throw new EffectNotCompilable(
+                EffectCompilationRefusal::UnsupportedNode,
+                'conditional:matches_filter:' . $refusal->detail,
+            );
+        }
+
+        // **Ce qui est rendu est le RANG et jamais l'instance** : c'est `#le-sujet-revele`, au site
+        // qui a les pas sous la main, qui décide ensuite si « elle » se relit du dessus du deck ou
+        // se lit dans la table de la 355.15.
+        return [new BoundObjectMatches($requirement, new BoardPopulation($this->printed)), $rank];
     }
 
     /**
@@ -8184,6 +8311,35 @@ final readonly class RiftboundEffectCompiler
         $handChoice = !$boundDiscard && $effect->choosesFromHand()
             && $this->assertPlainHandSelection($node, $effectId);
 
+        // 411.1 / 422.1 (task-127) — les DEUX champs qu'une défausse porte et qu'aucun autre effet
+        // ne porte sous cette forme : CHAQUE joueur comme responsable (107, « *Each player
+        // discards…* ») et la MAIN ENTIÈRE comme objet de l'action. Les deux sont CONSOMMÉS ici, la
+        // discipline de `channelPerformer()` et d'`assertZoneShape()` ; tout autre effet continue
+        // de refuser `source` et `fromZone`.
+        // 413.1 / 416 (task-127) — « *…draw **it*** », « *…recycle **it*** » : la clause REDIT la
+        // carte que le `reveal` du rang d'avant a présentée, c'est-à-dire l'objet même de l'action
+        // (`#la-carte-revelee-est-lobjet-de-laction`). Elle est consommée ici, la discipline
+        // d'`assertPlainRuneSelection()`.
+        $redescribesTheRevealed = $this->redescribesTheRevealed($node, $effect, $effectId, $bindings, $steps);
+
+        $byEachSeat = $this->performedByEachSeat($node, $effect);
+        $discardsWholeHand = $effect === ExecutableEffect::Discard
+            && $this->discardsTheWholeHand($node, $effectId, $byEachSeat);
+
+        // <a id="chaque-siege-ne-peut-pas-choisir"></a>
+        // 422.1.a / 419.3 — « *Each player discards 1* » (`Minah Swiftfoot`) demanderait DEUX
+        // questions, une par siège, et un arrêt de résolution porte UN siège et UN rang
+        // ({@see \App\Plugin\Riftbound\Game\Play\SuspendedResolution}). Le laisser passer ferait
+        // défausser le seul contrôleur en prétendant avoir suivi la carte — silencieusement faux,
+        // ce que `.agent/moteur.md#grain-action` interdit. « *discards their hand* » n'y tombe pas :
+        // il n'y a rien à choisir, donc rien à demander (`#la-main-entiere`).
+        if ($byEachSeat && !$discardsWholeHand && $effect->choosesFromHand()) {
+            throw new EffectNotCompilable(
+                EffectCompilationRefusal::UnsupportedField,
+                $effectId . '.source:each_player:chooses',
+            );
+        }
+
         // 436.1 / 436.3.a — combien de cartes on regarde, la même consommation par effet que
         // `attachTo`, `resource` ou `toZone` : le nœud porte la réponse dans DEUX champs selon la
         // façon dont la grammaire l'a écrite, et le pas n'en garde que le nombre
@@ -8282,7 +8438,8 @@ final readonly class RiftboundEffectCompiler
         foreach (self::UNREPRESENTED_FIELDS as $field) {
             if ($field === 'target'
                 && ($described !== null || $bound !== null || $handChoice || $attachesSelf || $onSource
-                    || $predicted !== null || $revealed !== null || $channelsRunes)
+                    || $predicted !== null || $revealed !== null || $channelsRunes
+                    || $redescribesTheRevealed)
             ) {
                 continue;
             }
@@ -8311,6 +8468,17 @@ final readonly class RiftboundEffectCompiler
             // 411.1 — `actingSeatStep()` vient de lire le même champ quand il nomme un joueur
             // DÉSIGNÉ ({@see ExecutableEffect} `#par-un-autre-siege`).
             if ($field === 'source' && ($scoresController || $actorStep !== null)) {
+                continue;
+            }
+
+            // 411.1 / 422.1 — voir `#la-main-entiere` : `discardedByEachSeat()` et
+            // `discardsTheWholeHand()` viennent de lire ces deux champs pour le seul effet dont le
+            // corpus écrive « *Each player discards their hand* ».
+            if ($field === 'source' && $byEachSeat) {
+                continue;
+            }
+
+            if ($field === 'fromZone' && $discardsWholeHand) {
                 continue;
             }
 
@@ -8363,8 +8531,16 @@ final readonly class RiftboundEffectCompiler
         // 359.3.f.4 — le nombre IMPRIMÉ, ou la RECETTE de celui qu'il faudra lire à l'exécution
         // ({@see EffectStep} `#le-montant-derive`). Les deux sont exclusifs, et `amountOf()` est
         // seul à décider lequel : l'écrire en ligne aurait redemandé la sorte du nœud deux fois.
-        [$printed, $derived] = $revealsAHand || $boundDiscard || $revealed !== null || $predicted !== null
-            ? [$revealsAHand || $boundDiscard ? null : ($revealed ?? $predicted), null]
+        // 422.1 — « *discards their hand* » n'a PAS de nombre, la stance du `reveal` d'une main et
+        // de la carte déjà désignée ({@see EffectStep} `#deux-formes-un-nombre`).
+        $noAmount = $revealsAHand || $boundDiscard || $discardsWholeHand;
+
+        // 413.1 / 416.1 — « *draw it* » prend UNE carte, celle du dessus : le nombre est la règle
+        // et non la carte (`#la-carte-revelee-est-lobjet-de-laction`).
+        $one = $redescribesTheRevealed ? 1 : null;
+
+        [$printed, $derived] = $noAmount || $revealed !== null || $predicted !== null || $one !== null
+            ? [$noAmount ? null : ($revealed ?? $predicted ?? $one), null]
             : $this->amountOf($node, $effect, $dealtBy);
 
         return new EffectStep(
@@ -8397,13 +8573,183 @@ final readonly class RiftboundEffectCompiler
             // 411.1 — les deux autres façons de nommer le responsable d'une Game Action, `null` et
             // `false` partout ailleurs ({@see EffectStep} `#le-proprietaire-accomplit`).
             ownerOfStep: $channelPerformer[0],
-            byEachSeat: $channelPerformer[1],
+            // 411.1 — `each_player`, lu pour le `channel` (430) comme pour la défausse et la pioche
+            // que la task-127 fait entrer (`#chaque-siege-defausse`).
+            byEachSeat: $channelPerformer[1] || $byEachSeat,
             // 464.2.c / 355.10.b — les deux lectures que la task-125 ajoute au `toZone` : « *there* »
             // (le Battlefield du Showdown, relu à l'exécution) et la borne d'une destination
             // CHOISIE (`#trois-destinations-de-plus`).
             movesToDefendedBattlefield: $zones->toDefendedBattlefield,
             destinationIsBattlefield: $zones->battlefieldsOnly,
+            // 422.1 — « *discards their hand* » : rien à choisir, donc rien à demander
+            // ({@see EffectStep} `#la-main-entiere`).
+            discardsWholeHand: $discardsWholeHand,
         );
+    }
+
+    /**
+     * <a id="chaque-siege-defausse"></a>
+     * **411.1 / 107 — CHAQUE joueur accomplit**, ou le contrôleur (task-127).
+     *
+     * ```
+     * 411.1. Game Actions may be the responsibility of up to one player.
+     * ```
+     *
+     * Le jumeau de `channelPerformer()` `#qui-channelle` pour les DEUX autres effets que le corpus
+     * fait accomplir par tout le monde — « *Each player discards their hand, **then draws 4*** »
+     * (`Invert Timelines`) en nomme deux d'une phrase. Il ne rend qu'un booléen là où le `channel`
+     * rend un couple : la troisième façon de nommer un responsable (le PROPRIÉTAIRE d'un objet
+     * visé, 127.1) n'a aucun occupant sur ces deux-là, donc l'écrire ici serait un chemin qu'aucune
+     * carte n'exerce.
+     *
+     * **Un rôle inconnu n'est PAS refusé ici** : `actingSeatStep()` a déjà lu la seule autre forme
+     * (un joueur DÉSIGNÉ, 355.9.a), et ce qui n'est ni l'un ni l'autre retombe sur le contrôle de
+     * représentabilité, qui le nomme `{effet}.source:{rôle}` — un seul site de refus pour ce champ.
+     *
+     * @param array<string, mixed> $node
+     */
+    private function performedByEachSeat(array $node, ExecutableEffect $effect): bool
+    {
+        $source = $node['source'] ?? null;
+
+        if (!is_array($source)) {
+            return false;
+        }
+
+        return ($source['role'] ?? null) === self::EACH_PLAYER_ROLE && $effect->performedByEachSeat();
+    }
+
+    /**
+     * <a id="la-main-entiere"></a>
+     * **422.1 — la défausse porte-t-elle sur la MAIN ENTIÈRE ?** (task-127)
+     *
+     * ```
+     * 422.1.   Discarding is the act of a player sending one or more cards from their hand to
+     *          their Trash.
+     * 422.1.a. The player who is performing the discard chooses which card(s) … to discard.
+     * ```
+     *
+     * « *Each player discards **their hand*** » écrit la zone et **aucun montant** : ce n'est pas
+     * un « *Discard X* » de la 422.5 dont X se trouverait valoir la taille de la main, c'est la
+     * main comme OBJET de l'action. La 422.1.a n'y laisse donc rien à choisir
+     * ({@see EffectStep} `#la-main-entiere`).
+     *
+     * **La zone est vérifiée et non supposée**, et l'OWNER doit être le responsable : une défausse
+     * qui viderait la main d'un joueur que l'action ne nomme pas est une carte que ce moteur
+     * n'exécute pas. Les deux refus portent leur nom.
+     *
+     * @param array<string, mixed> $node
+     *
+     * @throws EffectNotCompilable
+     */
+    private function discardsTheWholeHand(array $node, string $effectId, bool $byEachSeat): bool
+    {
+        $from = $node['fromZone'] ?? null;
+
+        if ($from === null) {
+            return false;
+        }
+
+        $zone = is_array($from) && is_string($from['zoneId'] ?? null) ? $from['zoneId'] : 'malformed';
+
+        if ($zone !== ZoneId::Hand->value) {
+            throw new EffectNotCompilable(
+                EffectCompilationRefusal::UnsupportedField,
+                $effectId . '.from:' . $zone,
+            );
+        }
+
+        $owner = is_array($from['owner'] ?? null) ? $from['owner'] : [];
+        $expected = $byEachSeat ? self::EACH_PLAYER_ROLE : self::CONTROLLER_ROLE;
+
+        if (($owner['role'] ?? null) !== $expected) {
+            throw new EffectNotCompilable(
+                EffectCompilationRefusal::UnsupportedField,
+                $effectId . '.from:hand:owner:' . (is_string($owner['role'] ?? null) ? $owner['role'] : 'none'),
+            );
+        }
+
+        if (($node['amount'] ?? null) !== null) {
+            // 422.5 — « *Discard X from your hand* » dirait DEUX choses du même geste, un nombre et
+            // une zone entière. Zéro occupant au corpus, refusé plutôt que tranché.
+            throw new EffectNotCompilable(
+                EffectCompilationRefusal::UnsupportedField,
+                $effectId . '.from:hand:amount',
+            );
+        }
+
+        return true;
+    }
+
+    /**
+     * <a id="la-carte-revelee-est-lobjet-de-laction"></a>
+     * **413.1 / 416.1 — « *draw it* », « *recycle it* » REDISENT l'objet de l'action** (task-127).
+     *
+     * ```
+     * 413.1.     Drawing a card is the act of taking a single card from the top of a player's Main
+     *            Deck and putting it into their hand.
+     * 424.1.a.2. [Revealing] does not cause the card to leave the zone it is in.
+     * ```
+     *
+     * « *Reveal the top card of your Main Deck. If it's a gear, **draw it**. Otherwise, **recycle
+     * it**.* » : la carte révélée EST le dessus du Main Deck, que le `reveal` n'a pas déplacée. Ce
+     * que le « *it* » nomme est donc exactement ce que la 413.1 prend, et ce que la 416 recycle —
+     * la clause **redit** l'objet de l'action, elle n'en désigne pas un second.
+     *
+     * C'est la lecture qu'`assertPlainRuneSelection()` `#une-rune-nest-pas-une-cible` fait déjà
+     * pour un `channel` : la 430.1 nomme elle-même l'objet de l'action, donc la clause n'est pas une
+     * cible. Ici la règle est la 413.1, et le pas n'en garde que le NOMBRE — un.
+     *
+     * <a id="pourquoi-le-pas-lie-est-verifie"></a>
+     * ## Ce que le pas LIÉ doit être, et pourquoi c'est vérifié
+     *
+     * Le pas cité doit être un `reveal` d'**une** carte du dessus (`#le-sujet-revele`). Sans ce
+     * contrôle, un `draw` lié à un `kill` piocherait une carte en prétendant prendre celle qu'on
+     * vient de tuer — une instruction silencieusement fausse, ce que `#grain-action` interdit.
+     * Tout autre pas lié laisse le champ `target` au contrôle de représentabilité, qui le nomme
+     * `{effet}.target`.
+     *
+     * **Le montant est vérifié NUL** : « *draw 2 it* » n'existe pas, et deux nombres pour un pas
+     * seraient exactement ce que le constructeur d'{@see EffectStep} `#coherence` refuse.
+     *
+     * @param array<string, mixed> $node
+     * @param array<string, int>   $bindings
+     * @param list<EffectStep>     $steps
+     *
+     * @throws EffectNotCompilable
+     */
+    private function redescribesTheRevealed(
+        array $node,
+        ExecutableEffect $effect,
+        string $effectId,
+        array $bindings,
+        array $steps,
+    ): bool {
+        if ($effect !== ExecutableEffect::Draw && $effect !== ExecutableEffect::Recycle) {
+            return false;
+        }
+
+        $target = $node['target'] ?? null;
+
+        if (!is_array($target) || ($target['determiner'] ?? null) !== self::SELF_DETERMINER) {
+            return false;
+        }
+
+        $binding = $this->referencedBinding($target['reference'] ?? null, self::TARGET_BINDING_ROLE);
+        $rank = $binding === null ? null : ($bindings[$binding] ?? null);
+
+        if ($rank === null || !$this->revealsTheTopOfTheDeck($steps[$rank] ?? null)) {
+            return false;
+        }
+
+        if (($node['amount'] ?? null) !== null) {
+            throw new EffectNotCompilable(
+                EffectCompilationRefusal::UnsupportedField,
+                $effectId . '.target:revealed:amount',
+            );
+        }
+
+        return true;
     }
 
     /**
@@ -9657,10 +10003,18 @@ final readonly class RiftboundEffectCompiler
         $target = $node['target'] ?? null;
 
         if (!is_array($target)) {
-            // 422.1.a — une défausse sans clause de sélection ne dit pas *qui* choisit ni *quoi* :
-            // `ogn-201-298` (« each player discards their hand ») est dans ce cas, et son `source`
-            // la refuse déjà. Le refus est écrit quand même, pour qui n'en porterait pas.
-            throw new EffectNotCompilable(EffectCompilationRefusal::UnsupportedField, $effectId . '.target:none');
+            // <a id="defausse-sans-clause"></a>
+            // 422.1.a / 411.1 (task-127) — **une défausse SANS clause est celle du contrôleur.**
+            // « *Discard 2* » (`Jinx, Demolitionist`), « *Discard 1, then draw 2* » (`Lunar Boon`)
+            // n'écrivent aucun `target`, et il n'y a rien à y lire : la 422.1 dit « *from THEIR
+            // hand* » et la 411.1 nomme le responsable — le contrôleur par défaut, le siège désigné
+            // quand un pas antérieur en nomme un (`#qui-channelle` pour le geste voisin). Un
+            // `target` absent EST donc « le contrôleur », comme un `source` absent est la carte.
+            //
+            // Ce que ce `return` ne décide PAS : le NOMBRE, qui reste celui de la 422.5 lu par
+            // `amountOf()`, et le SIÈGE, qu'`actingSeatStep()` a déjà consommé. La forme acceptée
+            // ci-dessous ne dit rien de plus que celle-ci — elle le dit avec un nœud.
+            return true;
         }
 
         $determiner = is_string($target['determiner'] ?? null) ? $target['determiner'] : 'malformed';

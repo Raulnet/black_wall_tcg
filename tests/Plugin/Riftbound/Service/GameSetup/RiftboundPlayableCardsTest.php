@@ -281,9 +281,11 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         // Task-58 : son `choose` COMPILE désormais (355.5), donc elle est refusée PLUS PROFOND —
         // sur la durée « *this combat* » de son propre `modifier`. Le motif change, le camp non.
         'ogn-279-298' => 'unsupported_node:modifier:duration:this_combat', // Fortified Position
-        // Task-72 T2 : son `reveal` COMPILE désormais (424), donc elle est refusée PLUS PROFOND —
-        // sur le `conditional` qui lit ce que la révélation a montré. Le motif change, le camp non.
-        'sfd-215-221' => 'unsupported_node:conditional:matches_filter', // Ravenbloom Conservatory
+        // Task-72 T2 : son `reveal` COMPILE désormais (424). **Task-127 : son `conditional` aussi**
+        // — « *if it's a spell* » lit le type de la carte RÉVÉLÉE (424.1.a.2) —, donc elle est
+        // refusée PLUS PROFOND ENCORE : sur le `place_in_zone` de sa branche, un effet sans
+        // handler. Le motif change, le camp non.
+        'sfd-215-221' => 'unsupported_effect:place_in_zone', // Ravenbloom Conservatory
         // **Task-125 : `Loyal Pup` (sfd-126-221) a quitté cette table et ENTRE** — le troisième
         // motif qu'elle traverse est tombé, « *move me there* » lisant le Battlefield du Showdown
         // courant (464.2.c). Elle est désormais dans `DESIGNATION_LISTENERS_THAT_COMPILE`, et
@@ -788,7 +790,15 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         'ogn-215-298', 'ogn-216-298', 'ogn-217-298', 'ogn-219-298', 'ogn-222-298', 'ogs-006-024', 'ogs-014-024', 'ogs-015-024',
         'sfd-007-221', 'sfd-008-221',
         'sfd-009-221', 'sfd-010-221', 'sfd-014-221', 'sfd-016-221', 'sfd-019-221', 'sfd-020-221', 'sfd-020a-221', 'sfd-030-221', 'sfd-031-221', 'sfd-033-221',
-        'sfd-037-221', 'sfd-042-221', 'sfd-048-221', 'sfd-051-221',
+        'sfd-037-221',
+        // **task-127 — la PREMIÈRE des deux entrantes de ce balayage.** `Apprentice Smith`
+        // (sfd-041-221) lit le TYPE de la carte que son `reveal` vient de présenter — le dessus du
+        // Main Deck, que la 424.1.a.2 n'a pas déplacé —, `Lunar Boon` (unl-125-219) est un
+        // « *Discard 1, then draw 2* » dont le premier rang n'écrit aucun `target` : un `target`
+        // absent EST le contrôleur (411.1, 422.1). Aucune des deux ne CIBLE depuis la main, donc
+        // elles entrent dans les DEUX listes et l'écart ne bouge pas.
+        'sfd-041-221',
+        'sfd-042-221', 'sfd-048-221', 'sfd-051-221',
         // **355.8 (task-87)** — les cinq `Irelia, Fervent` : « *When you choose or ready me, give me
         // +1 [M] this turn* ». `unit_readied` avait son émetteur (415) et `logic: or` son lecteur
         // (383.2.a) ; il ne manquait que le cri de la 355.8, posé à la finalisation.
@@ -854,7 +864,15 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         // entrent dans les DEUX listes : un joueur n'est pas un objet du Board, donc aucune unité
         // n'a besoin d'y être pour qu'un choix légal existe.
         'unl-121-219',
-        'unl-123-219', 'unl-126-219', 'unl-127-219', 'unl-129-219', 'unl-130-219',
+        'unl-123-219',
+        // **task-127 — la SECONDE des deux entrantes de ce balayage.** `Apprentice Smith`
+        // (sfd-041-221) lit le TYPE de la carte que son `reveal` vient de présenter — le dessus du
+        // Main Deck, que la 424.1.a.2 n'a pas déplacé —, `Lunar Boon` (unl-125-219) est un
+        // « *Discard 1, then draw 2* » dont le premier rang n'écrit aucun `target` : un `target`
+        // absent EST le contrôleur (411.1, 422.1). Aucune des deux ne CIBLE depuis la main, donc
+        // elles entrent dans les DEUX listes et l'écart ne bouge pas.
+        'unl-125-219',
+        'unl-126-219', 'unl-127-219', 'unl-129-219', 'unl-130-219',
         'unl-136-219', 'unl-152-219', 'unl-153-219',
         // **359.3.f.4 (task-101)** — `Scrutinizing Sergeant` : « *When I'm played, draw 1 for each
         // friendly unit* ». Un montant COMPTÉ, résolu par le MÊME énumérateur que les objets d'un
@@ -1075,7 +1093,15 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         // l'exécution (`DerivedAmount` `#le-instead-nest-pas-un-replacement`).
         'sfd-017-221',
         'sfd-019-221', 'sfd-020-221',
-        'sfd-020a-221', 'sfd-030-221', 'sfd-031-221', 'sfd-033-221', 'sfd-034-221', 'sfd-037-221', 'sfd-042-221', 'sfd-048-221',
+        'sfd-020a-221', 'sfd-030-221', 'sfd-031-221', 'sfd-033-221', 'sfd-034-221', 'sfd-037-221',
+        // **task-127 — la PREMIÈRE des deux entrantes de ce balayage.** `Apprentice Smith`
+        // (sfd-041-221) lit le TYPE de la carte que son `reveal` vient de présenter — le dessus du
+        // Main Deck, que la 424.1.a.2 n'a pas déplacé —, `Lunar Boon` (unl-125-219) est un
+        // « *Discard 1, then draw 2* » dont le premier rang n'écrit aucun `target` : un `target`
+        // absent EST le contrôleur (411.1, 422.1). Aucune des deux ne CIBLE depuis la main, donc
+        // elles entrent dans les DEUX listes et l'écart ne bouge pas.
+        'sfd-041-221',
+        'sfd-042-221', 'sfd-048-221',
         'sfd-051-221',
         // **355.8 (task-87)** — les cinq `Irelia, Fervent` : « *When you choose or ready me, give me
         // +1 [M] this turn* ». `unit_readied` avait son émetteur (415) et `logic: or` son lecteur
@@ -1135,7 +1161,15 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         // 355.9.a (task-97) — voir la liste d'au-dessus : une cible de JOUEUR n'a pas d'occupant
         // sur le Board, donc ces trois-là entrent des deux côtés et l'écart ne bouge pas.
         'unl-121-219',
-        'unl-123-219', 'unl-126-219', 'unl-127-219', 'unl-129-219', 'unl-130-219',
+        'unl-123-219',
+        // **task-127 — la SECONDE des deux entrantes de ce balayage.** `Apprentice Smith`
+        // (sfd-041-221) lit le TYPE de la carte que son `reveal` vient de présenter — le dessus du
+        // Main Deck, que la 424.1.a.2 n'a pas déplacé —, `Lunar Boon` (unl-125-219) est un
+        // « *Discard 1, then draw 2* » dont le premier rang n'écrit aucun `target` : un `target`
+        // absent EST le contrôleur (411.1, 422.1). Aucune des deux ne CIBLE depuis la main, donc
+        // elles entrent dans les DEUX listes et l'écart ne bouge pas.
+        'unl-125-219',
+        'unl-126-219', 'unl-127-219', 'unl-129-219', 'unl-130-219',
         'unl-136-219', 'unl-152-219', 'unl-153-219',
         // **359.3.f.4 (task-101)** — `Scrutinizing Sergeant`, des deux côtés (`#deux-listes`).
         'unl-157-219',
@@ -2272,6 +2306,11 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
             // (383.3.a.3 puis 449.1) et les deux destinations DÉRIVÉES se lisent du plateau.
             // Ce qui reste est `Vex, Mocking` ×2, dont le lieu est celui de l'unité STUNNED :
             // ni `PendingTrigger` ni `ChainItem` ne la portent jusqu'à la résolution.
+            // **+1 le 2026-09-15 (task-127)** : `Veiled Temple` (sfd-221-221) butait sur
+            // `conditional:matches_filter` — « *If it's an Equipment* », un TAG sur la cible que
+            // le `ready` a désignée (150.2) —, donc son « you may » n'était pas atteint. Il l'est,
+            // et ce qu'il contient est `detach` (435), un effet sans handler.
+            'unsupported_effect:optional:detach' => 1,
             'unsupported_effect:optional:move:to:battlefield:ref:location_of_event_param' => 2,
             // 419.3 (task-88) — les DOUZE cartes qui restaient sous un `optional:play` nu se
             // lisent en trois lignes nommées, et cinq de plus sont entrées : ce qui reste dehors
@@ -2343,7 +2382,11 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         // `Irresistible Faefolk`, `Loyal Pup`), et `unl-133-219` descend SOUS l'enveloppe, son
         // refus n'étant plus un `optional:` du tout. Ce qui reste sous `optional:move` est
         // `Vex, Mocking` ×2, nommé par sa destination plutôt que par un `optional:move` muet.
-        self::assertSame(39, $counted, 'la somme est CLOSE : 41 après la task-94, 45 depuis que la Condition composée (383.2.a) fait descendre Ivern et Ornn d\'une couche (task-95), 46 depuis que le `choose` d\'un JOUEUR compile et fait descendre Kharox d\'une couche (task-97), 51 depuis que la charge utile d\'un fait (task-98) fait descendre les trois Virtuoso et les deux Sivir, 43 depuis que « *look at the top N, you may reveal one and draw it* » compile (task-99), 42 depuis que « *channel 1 rune exhausted* » compile (task-107), 43 depuis que « *you may play me to an open battlefield* » compile (task-122), 39 depuis qu\'un `move` optionnel pose ses deux questions au même rang (task-125)');
+        // **39 → 40 le 2026-09-15 (task-127)** : `Veiled Temple` DESCEND d'une couche et entre
+        // donc dans ce compte, comme `Ocean Drake` l'a fait à la task-122 — son premier obstacle
+        // était le `conditional:matches_filter` au-dessus de l'enveloppe, et ce qu'elle bute
+        // maintenant est le `detach` (435) que son « you may » contient.
+        self::assertSame(40, $counted, 'la somme est CLOSE : 41 après la task-94, 45 depuis que la Condition composée (383.2.a) fait descendre Ivern et Ornn d\'une couche (task-95), 46 depuis que le `choose` d\'un JOUEUR compile et fait descendre Kharox d\'une couche (task-97), 51 depuis que la charge utile d\'un fait (task-98) fait descendre les trois Virtuoso et les deux Sivir, 43 depuis que « *look at the top N, you may reveal one and draw it* » compile (task-99), 42 depuis que « *channel 1 rune exhausted* » compile (task-107), 43 depuis que « *you may play me to an open battlefield* » compile (task-122), 39 depuis qu\'un `move` optionnel pose ses deux questions au même rang (task-125), 40 depuis que le filtre sur un objet LIÉ fait descendre `Veiled Temple` d\'une couche (task-127)');
     }
 
     /**

@@ -821,7 +821,13 @@ enum ExecutableEffect: string implements CompiledInstruction
      */
     public function performedByEachSeat(): bool
     {
-        return $this === self::Channel;
+        // 411.1 / 107 — les trois seuls effets que le corpus fasse accomplir par TOUT LE MONDE :
+        // « *each player channels 1 rune* » (`The Papertree`, 430) et « *Each player discards their
+        // hand, then draws 4* » (`Invert Timelines`, 422 puis 413), qui en nomme deux d'une phrase.
+        // Les trois s'exécutent une fois par siège, dans l'ordre du tour (303.2.a), et aucun des
+        // trois ne pose de question — le channel n'en a jamais eu, la pioche non plus (413.1), et
+        // la défausse d'une main entière n'en laisse aucune (422.1.a).
+        return $this === self::Channel || $this === self::Discard || $this === self::Draw;
     }
 
     /**

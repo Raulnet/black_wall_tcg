@@ -351,7 +351,15 @@ final readonly class EffectExecutor
         EventFacts $facts = new EventFacts(),
         ?ResourcePurpose $purpose = null,
     ): void {
-        $subject = $conditional->subjectStep === null ? null : ($targets[$conditional->subjectStep] ?? null);
+        // 424.1.a.2 — la carte RÉVÉLÉE n'a bougé de nulle part et n'est dans aucune table de cibles
+        // (355.15) : « elle » est le dessus du Main Deck, relu à cet instant
+        // ({@see ConditionalInstruction} `#le-sujet-est-le-dessus-du-deck`). Tout autre sujet a été
+        // désigné à l'étape 2 et vit dans `$targets`.
+        $subject = match (true) {
+            $conditional->subjectIsTopOfMainDeck => $this->topOfMainDeck($game, $seatIndex),
+            $conditional->subjectStep === null => null,
+            default => $targets[$conditional->subjectStep] ?? null,
+        };
 
         $taken = $conditional->condition->isSatisfiedBy($game, $seatIndex, $subject, $facts)
             ? $conditional->then
@@ -877,7 +885,12 @@ final readonly class EffectExecutor
             // donc rien n'est demandé et le geste s'exécute comme n'importe quel autre. Le siège est
             // celui qui ACCOMPLIT l'action (411.1) — le propriétaire de la main, pas le contrôleur
             // de la résolution ({@see EffectStep} `#designee-ou-choisie`).
-            ExecutableEffect::Discard => $this->discardChosen($game, $seatIndex, $step, $chosen),
+            // 422.1 — la TROISIÈME forme, et la seconde qui arrive ici : « *Each player discards
+            // their hand* ». Il n'y a rien à choisir (422.1.a), donc rien à demander et rien à
+            // suspendre ({@see EffectStep} `#la-main-entiere`).
+            ExecutableEffect::Discard => $step->discardsWholeHand
+                ? $this->discardWholeHand($game, $seatIndex)
+                : $this->discardChosen($game, $seatIndex, $step, $chosen),
 
             // 419.3 — **inatteignable, et bruyant plutôt que muet**, la stance du `Predict` et du
             // `Discard` ci-dessus : `execute()` s'arrête AVANT ce pas (`#jouer-sarrete-aussi`), et
@@ -985,6 +998,22 @@ final readonly class EffectExecutor
     }
 
     /**
+     * <a id="le-dessus-du-deck"></a>
+     * **413.1 / 424.3 — la carte du dessus du Main Deck de ce siège**, ou `null` s'il est vide.
+     *
+     * La convention « *le dessus est la fin de la liste* » vit chez {@see Draw} et n'est pas
+     * recopiée ici : cette méthode lit la même zone par le même bout, et un `null` sur un deck vide
+     * fait répondre `false` à la condition — ce qui est ce que la 359.3.e.6 demande d'une
+     * instruction dont l'objet n'existe pas.
+     */
+    private function topOfMainDeck(Boardgame $game, int $seatIndex): ?string
+    {
+        $cards = $game->player($seatIndex)->mainDeck->cards();
+
+        return $cards === [] ? null : $cards[count($cards) - 1]->instanceId;
+    }
+
+    /**
      * <a id="recycler-le-reste"></a>
      * **416 / 424.4.a — recycler ce qui RESTE des N cartes qu'un regard a ouvertes.**
      *
@@ -1059,6 +1088,35 @@ final readonly class EffectExecutor
             null,
             array_map(static fn (CardInstance $card): string => $card->instanceId, $hand),
         ));
+    }
+
+    /**
+     * <a id="defausser-la-main-entiere"></a>
+     * **422.1 — envoyer au Trash toutes les cartes d'une main** (task-127).
+     *
+     * ```
+     * 422.1.   Discarding is the act of a player sending one or more cards from their hand to
+     *          their Trash.
+     * 422.1.a. The player who is performing the discard chooses which card(s) … to discard.
+     * ```
+     *
+     * **Aucune question n'est posée**, et c'est la 422.1.a lue à l'endroit : elle donne le choix
+     * *desquelles*, or « toutes » n'en laisse aucun — « une question à réponse unique ne se pose
+     * pas » (`.agent/moteur.md`). C'est ce qui distingue cette forme du « *Discard 2* » de la
+     * 422.5, qui suspend la résolution.
+     *
+     * **La main est COPIÉE avant la boucle** : `Discard::fromHand()` retire de la zone qu'on
+     * parcourrait, et une main vidée à moitié serait exactement le genre de défaut qu'aucun test
+     * ne verrait sur une main d'une carte.
+     *
+     * **Le siège est celui qui ACCOMPLIT** (411.1) : `responsibleSeats()` a déjà résolu le rôle —
+     * chaque joueur pour `Invert Timelines` —, donc cette méthode ne lit aucun rôle.
+     */
+    private function discardWholeHand(Boardgame $game, int $seatIndex): void
+    {
+        foreach ($game->player($seatIndex)->hand->cards() as $card) {
+            $this->discard->fromHand($game, $seatIndex, $card->instanceId);
+        }
     }
 
     /**

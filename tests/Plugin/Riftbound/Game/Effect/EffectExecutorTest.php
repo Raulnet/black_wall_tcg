@@ -33,6 +33,8 @@ use App\Plugin\Riftbound\Game\Combat\Showdown;
 use App\Plugin\Riftbound\Game\Delayed\NoDelayedAbilities;
 use App\Plugin\Riftbound\Game\Effect\AffectedObjects;
 use App\Plugin\Riftbound\Game\Effect\CompiledEffect;
+use App\Plugin\Riftbound\Game\Effect\Condition\BoardPopulation;
+use App\Plugin\Riftbound\Game\Effect\Condition\BoundObjectMatches;
 use App\Plugin\Riftbound\Game\Effect\Condition\PhaseIs;
 use App\Plugin\Riftbound\Game\Effect\Condition\SubjectHasState;
 use App\Plugin\Riftbound\Game\Effect\ConditionalInstruction;
@@ -1252,6 +1254,100 @@ final class EffectExecutorTest extends TestCase
 
         self::assertNull($again, 'plus rien ne demande : la résolution est allée au bout');
         self::assertSame(3, $game->player(0)->hand->count(), '1 + 2, et pas 1 + 1 + 2');
+    }
+
+    /**
+     * **422.1 / 411.1 — « *Each player discards their hand* » : les DEUX mains partent, et aucune
+     * question n'est posée** (task-127).
+     *
+     * ```
+     * 422.1.   Discarding is the act of a player sending one or more cards from their hand to
+     *          their Trash.
+     * 422.1.a. The player who is performing the discard chooses which card(s) … to discard.
+     * 303.2.a. … Turn Order is referenced to organize the sequence of actions.
+     * ```
+     *
+     * C'est la TROISIÈME forme du `discard`, et la seconde que la boucle exécute : la 422.1.a donne
+     * le choix *desquelles*, or « toutes » n'en laisse aucun — donc le pas ne suspend pas
+     * ({@see \App\Plugin\Riftbound\Game\Effect\EffectStep} `#la-main-entiere`).
+     *
+     * **Le siège n'est PAS le contrôleur**, et c'est ce que `byEachSeat` ajoute : la main du siège 1
+     * part alors que la résolution appartient au siège 0.
+     */
+    public function test_each_player_discards_their_whole_hand_without_a_question(): void
+    {
+        $game = $this->board();
+        $this->stock($game, 0, ZoneId::Hand, 2);
+        $this->stock($game, 1, ZoneId::Hand, 3);
+
+        $suspendedAt = $this->executor()->execute($game, 0, new CompiledEffect([
+            new EffectStep(ExecutableEffect::Discard, byEachSeat: true, discardsWholeHand: true),
+        ]));
+
+        self::assertNull($suspendedAt, '422.1.a : rien à choisir, donc rien à demander');
+        self::assertSame(0, $game->player(0)->hand->count(), 'la main du contrôleur est vide');
+        self::assertSame(0, $game->player(1)->hand->count(), '411.1 : celle de l’autre siège aussi');
+        self::assertSame(2, $game->player(0)->trash->count());
+        self::assertSame(3, $game->player(1)->trash->count(), '127.1 : au Trash de son propriétaire');
+    }
+
+    /**
+     * **422.5 — « *Discard 2* » SUSPEND**, et la main entière ne change rien à ça.
+     *
+     * Le contre-exemple qui fixe le discriminant : le même effet, le même siège, **sans** le
+     * drapeau — la boucle s'arrête au rang 0 et rien ne part, parce que la 422.1.a fait choisir.
+     */
+    public function test_a_counted_discard_still_suspends_even_by_each_seat(): void
+    {
+        $game = $this->board();
+        $this->stock($game, 0, ZoneId::Hand, 2);
+
+        $suspendedAt = $this->executor()->execute($game, 0, new CompiledEffect([
+            new EffectStep(ExecutableEffect::Discard, 2),
+        ]));
+
+        self::assertSame(0, $suspendedAt);
+        self::assertSame(2, $game->player(0)->hand->count(), '422.1.a : personne n’a encore choisi');
+    }
+
+    /**
+     * **424.1.a.2 — « *If it's a gear* » lit le DESSUS du Main Deck**, relu à cet instant
+     * (task-127).
+     *
+     * ```
+     * 424.1.a.2. [Revealing] does not cause the card to leave the zone it is in.
+     * ```
+     *
+     * Un `reveal` n'inscrit rien dans la table de la 355.15 : ce que « elle » désigne est donc le
+     * dessus du deck, et le conditionnel le **relit** ({@see \App\Plugin\Riftbound\Game\Effect\ConditionalInstruction}
+     * `#le-sujet-est-le-dessus-du-deck`). Les deux branches sont éprouvées sur le même effet, seule
+     * la carte du dessus changeant.
+     */
+    public function test_the_revealed_card_is_read_from_the_top_of_the_main_deck(): void
+    {
+        foreach ([['gear', 1, 0], ['unit', 0, 1]] as [$type, $drawn, $recycled]) {
+            $game = $this->board();
+            $top = new CardInstance('p0:top', 'declared:' . $type, 0, 0, ZoneId::MainDeck);
+            $game->player(0)->mainDeck->add($top);
+
+            $this->executor()->execute($game, 0, new CompiledEffect([
+                    new EffectStep(new ConditionalInstruction(
+                        new BoundObjectMatches(
+                            new TargetRequirement(['gear']),
+                            new BoardPopulation(new DeclaredCharacteristics(
+                                typesByCardId: [$top->cardId => [$type]],
+                            )),
+                        ),
+                        [new EffectStep(ExecutableEffect::Draw, 1)],
+                        [new EffectStep(ExecutableEffect::Recycle, 1)],
+                        subjectStep: 0,
+                        subjectIsTopOfMainDeck: true,
+                    )),
+                ]));
+
+            self::assertSame($drawn, $game->player(0)->hand->count(), sprintf('un %s', $type));
+            self::assertSame($recycled, $game->player(0)->mainDeck->count(), '416 : recyclée au fond');
+        }
     }
 
     /**

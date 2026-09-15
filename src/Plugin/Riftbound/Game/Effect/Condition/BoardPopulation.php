@@ -156,6 +156,34 @@ final readonly class BoardPopulation
         return $candidates;
     }
 
+    /**
+     * <a id="un-objet-satisfait-il-cette-contrainte"></a>
+     * **355.9 — CET objet satisfait-il cette contrainte ?** — la même admission, sur un seul objet.
+     *
+     * Le balayage ci-dessus répond « lesquels », celle-ci « celui-là ». C'est le **même** corps —
+     * `#jamais-deux-balayages` posé sur un prédicat plutôt que sur une liste — et c'est ce qui rend
+     * vrai que « *l'objet lié satisfait ce filtre* » et « *combien d'objets le satisfont* » lisent
+     * exactement les mêmes critères ({@see BoundObjectMatches}).
+     *
+     * **Elle ne balaie AUCUNE zone, et c'est pour ça qu'elle sert un objet HORS du Board** : une
+     * carte au Trash qu'un `kill` vient d'y mettre (189 — le contrôleur survit au changement de
+     * zone), une carte du dessus d'un Main Deck qu'un `reveal` vient de présenter (424.1.a.2). Les
+     * critères qu'elle lit sont ceux de la couche 0 (le corpus) et ceux que la PARTIE a écrits sur
+     * l'instance, aucun ne demandant que l'objet soit posé quelque part.
+     *
+     * **Les deux critères de RELATION restent dehors** (`#deux-relations`) : `atSourceLocation` et
+     * l'exclusion du sujet comparent la candidate à un **second** objet, donc ils vivent dans le
+     * balayage et non ici. Une contrainte qui en porterait un est refusée à la compilation.
+     */
+    public function admitsOne(
+        Boardgame $game,
+        CardInstance $candidate,
+        TargetRequirement $requirement,
+        int $seatIndex,
+    ): bool {
+        return $this->admits($game, $candidate, $requirement, $seatIndex);
+    }
+
     /** Les trois critères que le Board seul sait vérifier ({@see UnitExists} `#ce-quil-ne-lit-pas`). */
     private function admits(
         Boardgame $game,

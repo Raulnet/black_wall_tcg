@@ -315,6 +315,34 @@ final readonly class EffectStep
          * carte fait CHOISIR peut être borné — et ne dit rien tout seul.
          */
         public bool $destinationIsBattlefield = false,
+        /**
+         * <a id="la-main-entiere"></a>
+         * **422.1 / 107 — la défausse porte-t-elle sur la MAIN ENTIÈRE ?** (task-127)
+         *
+         * ```
+         * 422.1.   Discarding is the act of a player sending one or more cards from their hand to
+         *          their Trash.
+         * 422.1.a. The player who is performing the action chooses which cards to send to their
+         *          Trash, and may use Private Information to do so.
+         * 422.5.   This action is formatted as "Discard X."
+         * ```
+         *
+         * « *Each player discards their hand* » (`Invert Timelines`) est la TROISIÈME forme d'un
+         * `discard`, à côté du « *Discard 2* » de la 422.5 et de la carte déjà désignée de la
+         * 424.3.a (`#designee-ou-choisie`). Ce qui la distingue des deux autres n'est pas la zone —
+         * les trois désignent dans une main — mais le fait qu'**il n'y ait rien à choisir** : la
+         * 422.1.a fait choisir le joueur *lesquelles*, et « toutes » ne laisse aucune question.
+         *
+         * Elle ne porte donc **aucun nombre** (`#deux-formes-un-nombre`) et **ne suspend pas** : une
+         * question à réponse unique ne se pose pas, la stance du pool qui couvre (444) et de la
+         * cible légale unique (355.10.d.2).
+         *
+         * **Le nombre n'est PAS relu à l'exécution pour autant** : « la main » n'est pas un montant
+         * dérivé (359.3.f.4) mais l'objet même de l'action — un `DerivedAmount` aurait fabriqué un
+         * `Discard X` dont X se trouve être la taille de la main, et aurait rouvert la question de
+         * la 422.1.a sur les X cartes.
+         */
+        public bool $discardsWholeHand = false,
     ) {
         $this->assertCoherent();
     }
@@ -393,6 +421,12 @@ final readonly class EffectStep
             entersExhausted: $this->entersExhausted,
             ownerOfStep: $this->ownerOfStep,
             byEachSeat: $this->byEachSeat,
+            // 464.2.c / 355.10.b / 422.1 — les trois derniers champs écrits sont recopiés NOMMÉS
+            // comme les autres : la forme positionnelle s'arrête plus haut, et un pas qui perdrait
+            // sa destination ou la main qu'il vide mentirait sur ce qu'il fait.
+            movesToDefendedBattlefield: $this->movesToDefendedBattlefield,
+            destinationIsBattlefield: $this->destinationIsBattlefield,
+            discardsWholeHand: $this->discardsWholeHand,
         );
     }
 
@@ -449,6 +483,11 @@ final readonly class EffectStep
             entersExhausted: $this->entersExhausted,
             ownerOfStep: $this->ownerOfStep === null ? null : $this->ownerOfStep + $by,
             byEachSeat: $this->byEachSeat,
+            // Aucun des trois ne porte de RANG, donc ils se recopient tels quels — nommés, pour la
+            // raison qui nomme les deux du dessus.
+            movesToDefendedBattlefield: $this->movesToDefendedBattlefield,
+            destinationIsBattlefield: $this->destinationIsBattlefield,
+            discardsWholeHand: $this->discardsWholeHand,
         );
     }
 
@@ -480,6 +519,12 @@ final readonly class EffectStep
             // 411.1 — QUI accomplit ne dépend pas du montant : les deux rôles survivent tels quels.
             ownerOfStep: $this->ownerOfStep,
             byEachSeat: $this->byEachSeat,
+            // 464.2.c / 355.10.b / 422.1 — les trois derniers champs écrits sont recopiés NOMMÉS
+            // comme les autres : la forme positionnelle s'arrête plus haut, et un pas qui perdrait
+            // sa destination ou la main qu'il vide mentirait sur ce qu'il fait.
+            movesToDefendedBattlefield: $this->movesToDefendedBattlefield,
+            destinationIsBattlefield: $this->destinationIsBattlefield,
+            discardsWholeHand: $this->discardsWholeHand,
         );
     }
 
@@ -581,6 +626,9 @@ final readonly class EffectStep
         return match (true) {
             $this->effect === ExecutableEffect::Reveal && $this->actorStep !== null => false,
             $this->effect === ExecutableEffect::Discard && $this->boundToStep !== null => false,
+            // 422.1 — « *discards their hand* » : la TROISIÈME forme, et le nombre y serait un fait
+            // fabriqué de la même façon que dans les deux du dessus (`#la-main-entiere`).
+            $this->effect === ExecutableEffect::Discard && $this->discardsWholeHand => false,
             default => $this->effect->needsAmount(),
         };
     }
@@ -611,6 +659,9 @@ final readonly class EffectStep
     public function choosesFromHand(): bool
     {
         return $this->boundToStep === null
+            // 422.1.a — « toutes » ne laisse rien à choisir, donc rien à demander : une question à
+            // réponse unique ne se pose pas (`#la-main-entiere`).
+            && !$this->discardsWholeHand
             && $this->effect instanceof ExecutableEffect
             && $this->effect->choosesFromHand();
     }
