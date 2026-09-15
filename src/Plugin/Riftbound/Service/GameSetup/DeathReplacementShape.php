@@ -56,12 +56,38 @@ use App\Plugin\Riftbound\Game\Replacement\ReplacementVerb;
  * Quatre des sept cartes écrivent « *you may pay X … instead* » (371.2) : `The Boss` ×3 et
  * `Altar of Blood`. Leur corps se lit parfaitement — c'est la **question** qui manque, et elle se
  * poserait hors de toute résolution, au moment où le Cleanup constate des Lethal Damage (323.5).
- * La tranche 2 de la task-120 l'a cadrée puis **arrêtée** : le Cleanup ne sait pas rendre la main
- * au milieu de la 323.5 et reprendre après une réponse, et un Cleanup qui mentirait là-dessus
- * serait pire qu'une tranche non livrée (⚖️ n°3, task-120). Les accepter en les appliquant
- * **toujours** ferait payer un coût que personne n'a accepté ; les accepter en ne les appliquant
- * **jamais** rendrait la carte jouable en promettant un texte inerte. Elles restent donc refusées
- * sous `would_instead:die:optional`, qui nomme exactement le travail.
+ * La tranche 2 de la task-120 l'a cadrée puis **arrêtée**, en nommant la **pile de continuations**
+ * comme ce qui la débloquerait. Les accepter en les appliquant **toujours** ferait payer un coût
+ * que personne n'a accepté ; les accepter en ne les appliquant **jamais** rendrait la carte jouable
+ * en promettant un texte inerte.
+ *
+ * <a id="la-pile-ne-suffit-pas"></a>
+ * ## ⚠️ La pile EST écrite, et elle ne suffit pas — mesuré par la task-124 T3
+ *
+ * `Boardgame::$continuations` existe depuis le schéma 1.49 (ADR 0070), et `ContinuationKind` porte
+ * déjà la valeur `combat_cleanup`. Ce que la task-124 a mesuré au code est que **la frame que la
+ * 466.1 demanderait n'en est pas une** — trois choses qu'aucun enregistrement unique ne porte, et
+ * chacune vérifiée plutôt que supposée (`docs/tasks/task-124-la-pile-de-continuations.md`
+ * § « Tranche 3 ») :
+ *
+ * - **QUEL appelant reprendre.** `Cleanup::becomesOutstanding()` et `invokeSpecial()` sont invoqués
+ *   depuis **29 sites** (`PlayCard` ×18, `CombatProcess` ×4, `AddAbilities` ×4, `StandardMove`,
+ *   `ExpireTurn`, `RiftboundTurnEngine`), chacun une ligne au milieu d'une méthode qui **continue
+ *   après**. Une frame `combat_cleanup` ne couvre qu'un de ces 29 — et « *would die* » de
+ *   `The Boss` n'est pas borné au Combat, donc l'accepter ne serait juste que sur une fraction de
+ *   son texte : « silencieusement faux » partout ailleurs ;
+ * - **OÙ dans le Cleanup.** `replaceDeaths()` vit dans `sequence()`, dans la boucle de point fixe
+ *   de `toFixedPoint()` (322), dans `perform()` et son garde de réentrance. Reprendre demande le
+ *   **numéro d'itération** et les **sept accumulateurs** du `CleanupReport` — dont `recalled`, que
+ *   `resolveCombat()` relit pour le « *No Result* » de la 466.3.d. Rejouer le Cleanup à zéro ne les
+ *   retrouve pas : la 323.1 peut conclure et la 323.2 mute des désignations avant qu'on y arrive ;
+ * - **OÙ dans l'appelant.** `resolveCombat()` enchaîne 466.3 → 466.5 → 466.7 après la 466.1, et ces
+ *   trois-là lisent les unités **restantes**. C'est la position d'un pas du moteur dans sa propre
+ *   méthode, et c'est le seul objet de cette liste que la 124 n'a pas écrit.
+ *
+ * Elles restent donc refusées sous `would_instead:die:optional`, qui nomme exactement le travail —
+ * et ce travail n'est plus « la pile » mais **une file de décisions demandées AVANT le Cleanup**,
+ * que le Cleanup relirait sans jamais s'interrompre.
  */
 final class DeathReplacementShape
 {
