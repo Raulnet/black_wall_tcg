@@ -109,3 +109,155 @@ depuis la 116 (`TargetState`, `SubjectHasState`) et dont `is_defender` est le ju
 - **`static:condition:comparison` d'autres formes** (une Might sommée dans une passive — la borne
   de la 476) — refusées par leur nom ;
 - **une politique CPU** — ADR 0065.
+
+---
+
+## Mesures
+
+**Livrée le 2026-09-16** (worktree `agent-task-131`, base `a67d6880`). Deux tranches, deux commits.
+**Aucun schéma ne monte** — ni `Boardgame::SCHEMA_VERSION`, ni le schéma CardAst — et **aucun ADR
+n'est écrit** : le Power dépensé est refusé par son nom plutôt qu'ajouté au vocabulaire de la 1.42
+(voir « Le verdict sur le Power » ci-dessous). **Zéro ligne de JS ou de CSS.**
+
+<a id="mesures"></a>
+
+### Couverture — `make effects-coverage`, avant et après
+
+| | jouables avec effet | exécutables sans effet | refusées |
+|---|---|---|---|
+| avant (`a67d6880`) | 99 | 525 | **556** |
+| après | 99 | **528** | **553** |
+
+Le `playable` ne bouge pas : les trois entrantes sont des passives, donc elles compilent un effet
+**vide** — ce que la carte fait est une Might relue par le `LayersResolver`, jamais une instruction
+de résolution.
+
+**Les déclencheurs neutralisés n'ont pas bougé** : 4 avant comme après
+(`might_changed` ×3, `card_seen_while_looking` ×1).
+
+### La somme close des NEUF — trois entrantes, six refusées par leur nom
+
+| Carte | Sort | Détail |
+|---|---|---|
+| `Prepared Neophyte` (unl-004-219) | **ENTRE** | 444.1 / 356.7 — une SOMME sur le registre du tour |
+| `Wielder of Water` (ogn-055-298) | **ENTRE** | 364.3.a / 740.2.a — un `and` dont le premier membre est un `or` |
+| `Wuju Bladesman` (ogs-019-024) | **ENTRE** | 363 — la condition porte sur l'objet VISÉ |
+| `Sivir, Mercenary` (sfd-143-221, `-a`) | refusée | `unsupported_ability: static:condition:resource_spent:power` |
+| `Forbidding Waste` (unl-210-219) | refusée | `unsupported_ability: static:condition:alone:controller:any` |
+| `Symbol of the Solari` (ogn-227-298) | refusée | `unsupported_ability: static:condition:named:is_attacker:subject` |
+| `Jhin, Meticulous Killer` (unl-089-219, `-a`) | refusée | `unsupported_ability: static:cost_gated` |
+
+**Le mouvement des motifs, mesuré et non déclaré** (`riftbound:effects:coverage --format=json`,
+avant contre après) :
+
+| Détail | avant | après |
+|---|---|---|
+| `static:condition:comparison` | 5 | **0** |
+| `static:condition:logical:and` | 4 | **0** |
+| `static:condition:resource_spent:power` | 0 | **2** |
+| `static:condition:alone:controller:any` | 0 | **1** |
+| `static:condition:named:is_attacker:subject` | 0 | **1** |
+| `static:cost_gated` | 3 | **5** |
+
+Les deux motifs opaques disparaissent : **9 cartes sous deux mots** deviennent 3 entrantes et 4
+lignes qui nomment chacune leur chantier.
+
+### Le verdict sur le POWER dépensé — refusé, sans schéma ni ADR
+
+Le point 1 du cadrage demandait de **mesurer d'abord**. Mesuré :
+
+- `EventFact` (schéma 1.42) porte **six** clefs et **aucune** ne dit le Power ; le seul écrivain est
+  `PlayCard::complete()`, qui note `$total->energy` et rien d'autre ;
+- **une clef `power_spent` ne suffirait PAS**, et c'est ce qui décide. `Sivir, Mercenary` écrit
+  `activityCardTypeIds: null` — TOUT ce qui a été payé ce tour, permanents compris — or le cri d'un
+  permanent part à la **POSE** (419.4.a), avant que l'étape 4 n'ait payé quoi que ce soit, et ne
+  porte donc aucune charge utile. Il faudrait **une clef ET un second site d'émission**, c'est-à-dire
+  déplacer ou dédoubler le cri de la 419.4.a.
+
+Deux travaux pour deux cartes, dont l'un touche le moment d'un fait que quatre familles de
+déclenchements lisent : refusé par son nom (`resource_spent:power`), les deux travaux nommés dans
+le docblock de `ComparisonConditionShape` `#le-power-nest-pas-mesure`.
+
+### Ce que la task n'a PAS livré, et le nom de l'écart
+
+`Forbidding Waste` (unl-210-219) était annoncée comme entrante par le point 2 du cadrage. **Elle est
+refusée**, et pour une raison de collecte mesurée pendant la tranche : `LayersResolver::friendlyGrants()`
+`#chaque-ami` ne balaie que les sources du **contrôleur de l'objet visité**, et
+`#pas-le-carton-du-lieu` ne balaie pas non plus le carton d'un Battlefield. Une passive de LIEU qui
+vise les DEUX camps demande donc un second périmètre de collecte **et** une septième source au
+résolveur — un chantier de couches, pas une lecture de condition. L'accepter aurait appliqué
+**moins** que la carte (rien du tout sur l'autre siège) sans le dire.
+
+Le refus la nomme au bon endroit : `condition:alone:controller:any` dit que le camp est le seul
+obstacle, et le docblock de `PassiveAbility` `#la-population-dune-liaison` porte les deux travaux.
+
+`Jhin, Meticulous Killer` est refusée sous `static:cost_gated` et **non** sous le
+`static:cost_modifier:alternate:conditional` que le cadrage proposait : c'est la forme que son
+artefact porte réellement (un `cost_gated` enveloppant un `play`), et lui inventer un nom aurait
+déplacé les **trois autres** cartes de cette ligne sans qu'aucune tranche les ait regardées.
+
+### Remesures CPU contre CPU — `riftbound:game:measure`, 30 parties, graines 1..30
+
+| Paire | avant | après |
+|---|---|---|
+| `Lux Proving Grounds` / `Garen Proving Grounds` | 14-16, 17 226 pas | **14-16, 17 226 pas** |
+| `Lee Sin Champion Deck` / `Garen Proving Grounds` | 15-15, 14 423 pas | **15-15, 14 576 pas** |
+
+**30/30 terminées, 0 Burn Out, 0 gel** des deux côtés et pour les deux paires.
+
+La paire de référence est **identique au pas près**, et ce n'est pas une absence de mesure : une
+sonde posée sur la ligne de condition du `LayersResolver` compte **ZÉRO** évaluation de condition de
+passive sur ces 30 parties — aucun des deux decks ne porte une passive conditionnée.
+
+La seconde paire est celle qui exerce la tranche : `Lee Sin Champion Deck` porte
+`Wielder of Water` ×3. Le score ne bouge pas (15-15) et les parties, elles, bougent — **+153 pas,
++33 cartes jouées, +18 choix de cible** — parce qu'un +2 [M] pendant un Showdown change qui survit.
+
+**⚠️ Le troisième deck candidat ne se monte pas** : `Yi Proving Grounds` porte à la fois
+`Wielder of Water` ×3 et le Legend `Master Yi, Wuju Bladesman`, et
+`RiftboundGameSetup` la refuse — « *has no Champion Legend to place in the Legend Zone* ». C'est un
+défaut de **liste** antérieur à cette task et hors de son périmètre ; il est nommé plutôt que
+contourné, et il fait que `Wuju Bladesman` n'est exercé par **aucune partie CPU**.
+
+### Le compte de conditions vraies / fausses par carte
+
+Sonde jetable sur `LayersResolver::timesReached()`, 30 parties
+`Lee Sin Champion Deck` / `Garen Proving Grounds` :
+
+| Carte | Condition | vraies | fausses |
+|---|---|---|---|
+| `Wielder of Water` (ogn-055-298) | `is_attacker\|is_defender&alone` | **331** | 10 514 |
+| `Wizened Elder` (ogn-065-298, task-84) | `is_buffed` | 6 593 | 5 654 |
+| `Prepared Neophyte` | `energy_spent_this_turn` | — | — |
+| `Wuju Bladesman` | `is_defender&alone` | — | — |
+
+Les deux dernières lignes sont vides et c'est un **fait** : `Prepared Neophyte` n'est dans **aucune**
+des 37 listes du corpus, et la seule qui porte `Wuju Bladesman` est celle qui ne se monte pas. Leur
+correction est tenue par les tests unitaires (`ResourceSpentThisTurnTest`, `LayersResolverTest`) et
+par le corpus compilé, jamais par une partie.
+
+Le ratio de `Wielder of Water` — **3 %** — est la 740.2.a lue à l'endroit : une unité n'est
+désignée que pendant un Showdown, et elle y est rarement seule.
+
+### La batterie
+
+| Commande | Résultat |
+|---|---|
+| `make test` | **3 411 tests, 60 431 assertions, OK** (3 392 avant, +19) |
+| `make stan` | **No errors** (baseline inchangée) |
+| `make cs-check` | **0 of 1047** |
+| `make test-suites-check` | OK — engine 2 497, cardast 273, deck 507, core 134, somme 3 411 |
+| `make db-e2e` + `make js-e2e` | **68 passed** — le plateau pré-monté n'a demandé **aucune** réparation |
+| `make rules-check` | OK |
+| `make check-anchors` | OK |
+
+### Journal des `.agent`
+
+- `.agent/moteur.md#compter-comparer-exister` — une ligne de plus dans la table (« une RESSOURCE
+  dépensée ce tour »), et deux ancres neuves : `#une-condition-se-compose` (le `not`/`and`/`or`) et
+  `#une-condition-de-passive-porte-sur-le-visite` ;
+- `.agent/moteur.md#letat-dun-objet` — `TargetState` passe de six à **sept** valeurs (`is_defender`) ;
+- `.agent/moteur.md#une-passive-a-deux-endroits-ou-ecrire-sa-condition` — les deux motifs disparus
+  sont remplacés par les quatre noms qui les recouvrent.
+
+**`.agent/database.md` n'a pas bougé** : aucun schéma ne monte, donc il n'y a aucune ligne à écrire.

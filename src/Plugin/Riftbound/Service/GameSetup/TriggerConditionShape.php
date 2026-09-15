@@ -29,7 +29,7 @@ use App\Plugin\Riftbound\Game\Layers\PrintedCharacteristics;
  *
  * | Appelant | Lit une comparaison ? | Pourquoi |
  * |---|---|---|
- * | une **passive** ({@see PassiveAbility}) | **non** | 476 — sa condition est relue *pendant* le calcul d'une Might, donc {@see \App\Plugin\Riftbound\Game\Effect\Condition\TotalMightIs} relancerait le point fixe sur lui-même ({@see ComparisonConditionShape} `#un-seul-appelant`) |
+ * | une **passive** ({@see PassiveAbility}) | **une SEULE forme** | 476 — sa condition est relue *pendant* le calcul d'une Might, donc {@see \App\Plugin\Riftbound\Game\Effect\Condition\TotalMightIs} relancerait le point fixe sur lui-même. Depuis la task-131 elle passe par la porte étroite de {@see ComparisonConditionShape::readsResourceSpent()} : une ressource DÉPENSÉE ne lit aucune Might ({@see ComparisonConditionShape} `#la-porte-etroite`) |
  * | un `conditional` d'EFFET | oui | il est lu à la résolution (359.3.d), hors de toute couche |
  * | une **déclenchée** (celui-ci) | **oui** | elle est lue à la DÉTECTION, après le Cleanup et hors de toute couche — la 476 n'a rien à protéger ici |
  *
@@ -38,7 +38,9 @@ use App\Plugin\Riftbound\Game\Layers\PrintedCharacteristics;
  *
  * ADR 0052 : la grammaire écrit `logical: not` et ce qu'il enveloppe est une condition comme une
  * autre, donc la récursion vit dans l'aiguilleur plutôt que dans chacun des lecteurs partagés. Un
- * `and` ou un `or` de plateau n'a **aucun occupant** sur cette famille et garde son refus nommé.
+ * `and` ou un `or` de plateau n'a **aucun occupant** sur cette famille et garde son refus nommé —
+ * une PASSIVE en a, elle, depuis la task-131 ({@see PassiveAbility}
+ * `#une-composition-nest-pas-un-predicat`).
  *
  * <a id="ce-qui-reste-refuse"></a>
  * ## Ce qui reste refusé porte son nom, jamais le mot `condition` seul

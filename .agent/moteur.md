@@ -1103,9 +1103,10 @@ douze et remesures CPU : [task-97](../docs/tasks/task-97-choisir-un-joueur.md#me
 
 <a id="letat-dun-objet"></a>
 **UN ÉTAT BINAIRE DU PLATEAU EST UN CRITÈRE, sur une cible comme sur une existence** (task-76).
-`TargetRequirement` porte `state: ?TargetState` — un vocabulaire fermé à **six** valeurs,
+`TargetRequirement` porte `state: ?TargetState` — un vocabulaire fermé à **sept** valeurs,
 `is_stunned` (423.1.a), `is_exhausted` (414.1), `is_ready` (415.2, le même champ lu à l'envers),
-`is_buffed` (704), `is_empowered` (441.2) et `is_attacker` (464.2.c.3 / 323.2), les seuls prédicats
+`is_buffed` (704), `is_empowered` (441.2), `is_attacker` et **`is_defender`** (464.2.c.3 / 323.2, la
+task-131 — la 323.2 pose les deux marqueurs au même pas, donc le jumeau n'a coûté qu'un `case`), les seuls prédicats
 nommés que le plateau **stocke** et qu'aucune couche de la 477 ne recalcule. Les deux dernières sont
 entrées avec la task-116, et par le même dictionnaire : ce qu'une cible sait exiger est exactement
 ce qu'une condition de montant sait demander ({@see SubjectHasState}), donc une seule liste sert les
@@ -1163,7 +1164,41 @@ qui soit une règle plutôt qu'un lecteur manquant :
 | `hand_size` (108.7) | un `conditional` et une **déclenchée** | rien ne l'interdirait à une passive — mais aucune carte ne la porte, et un chemin qu'aucune carte n'exerce n'entre pas |
 | la **Might sommée** (142.4.b) | un `conditional` et une **déclenchée** | `LayersResolver::friendlyGrants()` ne demande AUCUNE Might résolue, exprès : une condition de passive qui en lirait une relancerait le point fixe de la **476** sur lui-même |
 | **DEUX comptes confrontés** (355.9, 740.1.a) | les quatre | « *fewer runes than an opponent* » — deux populations décrites par le même `TargetRequirement`, balayées par le même `BoardPopulation`, lues relativement au **même** siège ({@see \App\Plugin\Riftbound\Game\Effect\Condition\CountsCompare} `#un-seul-siege`) |
+| une **RESSOURCE dépensée ce tour** (444.1, 356.7) | un `conditional`, une **DÉCLENCHÉE** et une **PASSIVE** | « *if you've spent [4] or more to play a spell this turn* » — une SOMME sur le registre du tour (1.35) des faits `card_played` du siège, jamais un compteur de plus ({@see \App\Plugin\Riftbound\Game\Effect\Condition\ResourceSpentThisTurn}, task-131). Elle ne lit **aucune Might**, donc elle ne relance pas le point fixe de la 476 — c'est ce qui l'autorise sur une passive, là où `hand_size` et la Might sommée restent dehors. Seul le cri d'un **SORT** porte l'Energy payée (419.4.a, un permanent crie à la POSE), donc « *to play a spell* » est tenu par la règle et non par une lecture de type ; un `activityCardTypeIds` autre refuse par son nom |
 | l'**ORIGINE d'un acte de jeu** (419.1.a) | un modificateur de coût **seul** | « *I cost [2] less to play from anywhere other than your hand* » ne pose aucune question au plateau : elle porte sur l'acte en cours, que seul le site du Total Cost connaît — donc ce n'est **pas** un `BoardPredicate` mais un champ à part de `CostModifier` ({@see \App\Plugin\Riftbound\Game\Play\PlayOriginRequirement} `#pas-un-boardpredicate`) |
+
+<a id="une-condition-se-compose"></a>
+**ET UNE CONDITION SE COMPOSE — `not`, `and`, `or`** (task-131, ⚖️ n°2 option A). « *While I'm
+attacking **or** defending alone, I have +2 [M]* » (`Wielder of Water`, l'exemple que la 364.3.a
+cite mot pour mot) est un `and` dont le premier membre est un `or`, et rien n'est écrit pour lui :
+{@see \App\Plugin\Riftbound\Game\Effect\Condition\AllOf} et son jumeau `AnyOf` **composent** des
+prédicats qui existaient — la désignation de la 323.2 par `SubjectHasState`, la 740.2.a par
+`UnitIsAlone` —, donc le dictionnaire fermé des lectures de plateau ne gagne **aucune** entrée.
+
+**Une branche illisible refuse la composition ENTIÈRE sous SON PROPRE NOM** : ce qui manque à un
+« et » est ce qui manque à l'une de ses moitiés, et un refus qui dirait « and » enverrait chercher
+un travail qui n'existe pas.
+
+**`UnitIsAlone` lit la couche 0 quand une PASSIVE l'interroge** : il ne demande que « est-ce une
+Unit ? », et le redemander au `UnitMight` du moteur depuis une passive relancerait le point fixe de
+la 476 sur lui-même — une fois par unité et par Cleanup.
+
+<a id="une-condition-de-passive-porte-sur-le-visite"></a>
+**ET LA CONDITION D'UNE PASSIVE PEUT PARLER DE L'OBJET VISÉ** (363, task-131) : « *While a friendly
+unit defends alone, **it** gets +2 [M]* » (`Wuju Bladesman`) pose la question une fois par
+DESTINATAIRE, là où les six formes d'avant la posaient une fois par passive. La grammaire lie les
+deux moitiés par un `bindingId` — la condition le déclare, le modificateur y renvoie —, donc la
+**population** se lit sur la déclaration et jamais sur le renvoi. Rien n'est stocké
+(`FriendlyGrant::$conditionOnTarget` est relu à chaque passe du point fixe) et **aucun schéma ne
+monte**.
+
+**Ce qui reste refusé porte son nom** : un camp qui n'est pas AMI (`condition:alone:controller:any`
+— `Forbidding Waste`, un LIEU qui vise les deux camps, demanderait un second périmètre de collecte
+*et* le balayage du carton d'un Battlefield que `LayersResolver` `#pas-le-carton-du-lieu` ne fait
+pas), et le POWER dépensé (`condition:resource_spent:power` — la charge utile de la 1.42 ne le porte
+pas, et une clef de plus ne suffirait PAS : `Sivir, Mercenary` compte TOUT ce qui a été payé,
+permanents compris, dont le cri ne porte rien). Somme close des neuf et remesures :
+[task-131](../docs/tasks/task-131-deux-conditions-de-passive.md#mesures).
 
 <a id="un-objet-lie-satisfait-un-filtre"></a>
 **UN OBJET LIÉ SATISFAIT-IL CE FILTRE ?** — le QUATRIÈME genre (359.3.e.14, 355.9, task-127).
@@ -1246,8 +1281,14 @@ conditions se relisent à chaque passe du point fixe (476), et `[Empowered]` est
 **Ce qui reste refusé porte son nom** : `static:cost_modifier:condition:existence` (`Keeper of Law`,
 dont la grammaire PERD le « *with exactly two units there* » — la lire appliquerait la remise dès
 qu'un lieu est contrôlé, c'est-à-dire **plus** que la carte ; ce qui la débloquerait est la
-GRAMMAIRE et non un compte par lieu), `static:condition:comparison` (`Jhin`, un cumul sur le tour
-nommé depuis la 98) et `static:condition:logical:and` (`Symbol of the Solari`, un Replacement).
+GRAMMAIRE et non un compte par lieu). **`static:condition:comparison` et `static:condition:logical:and`
+ont disparu avec la task-131** — un cumul sur le tour et une conjonction se lisent
+(`#compter-comparer-exister`) —, et ce qu'ils recouvraient porte désormais son propre nom :
+`condition:resource_spent:power` (`Sivir, Mercenary` ×2), `condition:alone:controller:any`
+(`Forbidding Waste`), `condition:named:is_attacker:subject` (`Symbol of the Solari`, dont la
+désignation porte sur un JOUEUR avant même que la 740.3.a et son Replacement de fin de Combat ne
+soient atteints) et `static:cost_gated` (`Jhin, Meticulous Killer` ×2, un coût alternatif
+CONDITIONNEL — 829 n'a qu'une valeur et aucune condition).
 
 <a id="un-montant-derive"></a>
 **UN MONTANT AUSSI SE COMPTE, ET IL SE LIT À L'EXÉCUTION** (359.3.f.4, task-101) : « *deal damage
@@ -1356,9 +1397,9 @@ grammaire s'appliquerait en permanence, c'est-à-dire PLUS que la carte.
 **Les deux faits d'événement sont LUS depuis la task-98** — « *if you've spent [4] or more* »
 (444.1) et « *if you assigned 3 or more excess damage* » (465.2.c.4) : `EmittedEvent` porte une
 charge utile (schéma 1.42, `#la-charge-utile-dun-fait`), et {@see EventFactIs} est le premier
-prédicat de ce dossier à ne poser **aucune** question au plateau. Ce qui reste refusé par son nom
-est un **cumul sur le tour** (`resource_spent:scope:this_turn`, trois passives) et une population
-d'assignation que la 465.2.c ne redit pas.
+prédicat de ce dossier à ne poser **aucune** question au plateau. **Le CUMUL sur le tour est lu
+depuis la task-131** (`#compter-comparer-exister`) ; ce qui reste refusé par son nom est une
+population d'assignation que la 465.2.c ne redit pas.
 
 <a id="le-look-back-de-might"></a>
 **`lastObservedMight` NE RÉPOND PAS à « *if it HAD 3 [M] or less* »**, et c'est mesuré :
