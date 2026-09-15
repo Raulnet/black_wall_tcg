@@ -285,7 +285,33 @@ final class CardInstance implements \JsonSerializable
          * cette classe dont le règlement écrive lui-même l'immuabilité.
          */
         public readonly bool $isToken = false,
+        /**
+         * **439.2 — les caractéristiques que l'EFFET a écrites**, `null` pour tout objet que le
+         * corpus décrit (task-123, schéma 1.48).
+         *
+         * <a id="declared"></a>
+         * ## `null` n'est pas un aveu : c'est « le corpus répond »
+         *
+         * Quatorze cartes token du corpus décrivent le Recruit, le Gold, le Sprite et le Bird
+         * (187), et pour elles rien ne change — le `cardId` est une ligne réelle et
+         * `PrintedCharacteristics` l'interroge comme il interroge une unité. Ce champ ne porte que
+         * les **cinq familles que le corpus n'illustre pas**, dont le `cardId` est synthétique
+         * ({@see \App\Plugin\Riftbound\Service\GameSetup\RiftboundTokenIdentity} `#lidentite-synthetique`)
+         * et dont la 439.2 met les caractéristiques dans l'effet.
+         *
+         * **Il est `readonly` pour la même raison qu'`$isToken`** : la 439.2 les fixe à la
+         * CRÉATION. Ce qu'un effet change ensuite est une **couche** de la 477, jamais l'imprimé.
+         */
+        public readonly ?DeclaredTokenCharacteristics $declared = null,
     ) {
+        // 185.1 / 439.2 — seul un objet CRÉÉ tient ses caractéristiques d'un effet. Une carte qui
+        // en porterait aurait deux sources pour la même question, et rien ne dirait laquelle gagne.
+        if ($declared !== null && !$isToken) {
+            throw new \LogicException(sprintf(
+                'Rule 439.2: only a created object carries declared characteristics (%s).',
+                $instanceId,
+            ));
+        }
     }
 
     public function ownerIndex(): int
@@ -794,6 +820,10 @@ final class CardInstance implements \JsonSerializable
             // 709 — la Might CONSTATÉE au dernier Cleanup, `null` s'il n'y en a pas eu. Un fait du
             // passé, jamais une caractéristique (`$lastObservedMight` `#une-memoire`).
             'lastObservedMight' => $this->lastObservedMight,
+            // 439.2 — ABSENTE quand le corpus décrit l'objet, la stance des `facts` (1.42) et des
+            // `pockets` (1.45) : un snapshot d'une partie sans token synthétique reste byte pour
+            // byte celui d'un moteur 1.47 (`$declared` `#declared`).
+            ...($this->declared === null ? [] : ['declared' => $this->declared->jsonSerialize()]),
         ];
     }
 
@@ -815,6 +845,12 @@ final class CardInstance implements \JsonSerializable
             // se lit « aucun objet n'est un token », ce qui est la lecture EXACTE : rien ne pouvait
             // en créer un avant la task-55 (`Boardgame::SCHEMA_VERSION`, la 1.28).
             isToken: (bool) ($data['isToken'] ?? false),
+            // 439.2 — les caractéristiques que l'effet a écrites, pour les objets qu'aucune carte
+            // du corpus ne décrit. Un payload 1.47 n'a pas la clef et se lit « *aucun token sans
+            // carte de corpus n'a jamais été créé* », ce qui est la lecture EXACTE : le compilateur
+            // refusait ces cinq familles par leur nom (`create_token:no_corpus_card:{nom}`), donc
+            // aucun plateau antérieur ne pouvait en porter un (`Boardgame::SCHEMA_VERSION`, la 1.48).
+            declared: self::declaredIn($data),
         );
         foreach ($data['statusMarkers'] ?? [] as $marker) {
             $instance->addStatusMarker($marker);
@@ -853,5 +889,41 @@ final class CardInstance implements \JsonSerializable
         $instance->lastObservedMight = $stored === null ? null : (int) $stored;
 
         return $instance;
+    }
+
+    /**
+     * <a id="un-token-muet-leve"></a>
+     * **439.2 — les caractéristiques déclarées d'un payload, ou `null`** — et un objet synthétique
+     * qui n'en porte aucune **LÈVE**.
+     *
+     * C'est la stance de `ResourcePurpose::fromArray()` (1.45) et de `GrantableKeywords::from()`
+     * (1.18) : un objet qu'un moteur plus récent sait décrire ne doit **jamais** se relire comme un
+     * objet qu'on ne sait pas décrire. Sans ce refus, un token `token:mech:unit:3` relu d'un
+     * payload tronqué aurait une Might `null` — donc une unité que la 323.5 ne tuerait jamais et
+     * que la passive de `Rumble, Scrapper` ne compterait pas, en silence.
+     *
+     * L'inverse — un `declared` sur un `cardId` de corpus — est refusé par le constructeur : deux
+     * sources pour une même caractéristique.
+     *
+     * @param array<string, mixed> $data
+     */
+    private static function declaredIn(array $data): ?DeclaredTokenCharacteristics
+    {
+        $declared = $data['declared'] ?? null;
+
+        if (is_array($declared)) {
+            return DeclaredTokenCharacteristics::fromArray($declared);
+        }
+
+        $cardId = (string) ($data['cardId'] ?? '');
+
+        if (DeclaredTokenCharacteristics::namesADeclaredObject($cardId)) {
+            throw new \InvalidArgumentException(sprintf(
+                'Rule 439.2: a created object without a corpus card carries its declared characteristics (%s).',
+                $cardId,
+            ));
+        }
+
+        return null;
     }
 }

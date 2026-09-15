@@ -2,7 +2,7 @@
 
 Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make adr-index`). Un ADR par décision, numéroté chronologiquement par date de décision, corps mot pour mot — la forme est décrite dans [0000](0000-format-des-adr.md).
 
-**69 ADR.**
+**70 ADR.**
 
 | N° | Date | Statut | Titre |
 |---|---|---|---|
@@ -75,3 +75,4 @@ Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make ad
 | [0066](0066-schema-1-46-le-fait-de-la-finalisation-et-le-legion.md) | 2026-09-14 | acceptée | Schéma 1.46 — le FAIT de la finalisation, et l'item né d'un `[Legion]` (329.3, 812) |
 | [0067](0067-schema-1-47-le-power-universel-du-rune-pool.md) | 2026-09-14 | acceptée | Schéma 1.47 — le Power UNIVERSEL du Rune Pool (163.2.b) |
 | [0068](0068-schema-cardast-2-162-all-locations.md) | 2026-09-14 | acceptée | Schéma CardAst 2.162 — `ZoneRefNode.allLocations` : « *at battlefields* » n'est pas « *at a battlefield* » (355.10.b, 141.1.a.1) |
+| [0069](0069-schema-1-48-un-token-sans-carte-de-corpus.md) | 2026-09-15 | acceptée | Schéma 1.48 — un token SANS carte de corpus (439.2, 187) |

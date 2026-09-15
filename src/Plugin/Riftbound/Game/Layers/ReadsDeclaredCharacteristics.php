@@ -1,0 +1,76 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Plugin\Riftbound\Game\Layers;
+
+use App\Plugin\Riftbound\Game\CardInstance;
+
+/**
+ * **439.2 — l'objet CRÉÉ répond avant le corpus, et un seul endroit le sait** (task-123).
+ *
+ * <a id="un-seul-lecteur"></a>
+ * ## Pourquoi un trait et non six gardes recopiées
+ *
+ * {@see PrintedCharacteristics} a **deux** implémentations — le corpus en partie réelle
+ * (`RiftboundPrintedCharacteristics`), une map déclarée dans le simulateur
+ * ({@see DeclaredCharacteristics}) —, et trois de ses questions changent de source pour un token
+ * qu'aucune carte ne décrit : la Might (142), les tags (150.2) et les classifications (150).
+ * Écrire la garde dans chacune aurait fait **six** sites à tenir d'accord, c'est-à-dire deux
+ * façons de répondre à « d'où viennent les caractéristiques de cet objet » — exactement ce que
+ * `#jamais-deux-listes` refuse ailleurs.
+ *
+ * Ce trait est donc le **seul** endroit du dossier qui consulte `CardInstance::$declared` pour
+ * répondre à une question de couche 0 : il pose la question, et délègue à `printed*Of()` — ce que
+ * chaque implémentation lisait déjà — quand l'objet n'en porte aucune.
+ *
+ * **Les quatorze autres questions ne passent PAS par ici**, et c'est mesuré plutôt que choisi :
+ * un `cardId` synthétique n'a ni Might Bonus (137), ni mot-clef imprimé (807), ni passive (363),
+ * ni coût (185.3.a) — chaque implémentation rend donc `null` / `[]` / `false` pour lui, ce qui est
+ * la réponse **juste** et non un aveu. Un mot-clef que l'effet accorde (184.3) vit en
+ * `ActiveEffect` de la couche Ability et se lit par `KeywordsResolver`
+ * ({@see \App\Plugin\Riftbound\Game\Effect\CreatedToken} `#les-mots-clefs-du-token`).
+ */
+trait ReadsDeclaredCharacteristics
+{
+    public function mightOf(CardInstance $card): ?int
+    {
+        $declared = $card->declared;
+
+        // 142 — un `null` déclaré dirait « ce n'est pas une unité », et le constructeur du
+        // descripteur l'interdit déjà pour une unité : la valeur rendue est donc un FAIT.
+        return $declared === null ? $this->printedMightOf($card) : $declared->might;
+    }
+
+    /**
+     * @return list<string>
+     */
+    public function cardTypesOf(CardInstance $card): array
+    {
+        $declared = $card->declared;
+
+        return $declared === null ? $this->printedCardTypesOf($card) : $declared->cardTypeIds;
+    }
+
+    /**
+     * @return list<string>
+     */
+    public function tagsOf(CardInstance $card): array
+    {
+        $declared = $card->declared;
+
+        return $declared === null ? $this->printedTagsOf($card) : $declared->tags;
+    }
+
+    abstract protected function printedMightOf(CardInstance $card): ?int;
+
+    /**
+     * @return list<string>
+     */
+    abstract protected function printedCardTypesOf(CardInstance $card): array;
+
+    /**
+     * @return list<string>
+     */
+    abstract protected function printedTagsOf(CardInstance $card): array;
+}

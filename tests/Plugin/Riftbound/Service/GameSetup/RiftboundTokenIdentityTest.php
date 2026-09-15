@@ -154,6 +154,81 @@ final class RiftboundTokenIdentityTest extends TestCase
     private const CORPUS = __DIR__
         . '/../../../../../src/Plugin/Riftbound/Resources/Cards/cards.normalized.json';
 
+    /**
+     * **439.2 — ce que le corpus ne décrit pas reçoit une identité DÉRIVÉE du nœud** (task-123).
+     *
+     * Cinq familles n'ont **aucune** carte token, et la règle dit où sont leurs caractéristiques :
+     * « *Created objects have the characteristics specified by the Game Effect that created them* ».
+     * L'identifiant est fermé, déterministe, et **aucune ligne de corpus ne peut le porter** — les
+     * identifiants y sont de la forme `sfd-019-221`.
+     */
+    public function test_a_descriptor_the_corpus_does_not_describe_gets_a_synthetic_identity(): void
+    {
+        $tokens = $this->identity();
+
+        self::assertSame('token:mech:unit:3', $tokens->syntheticIdFor('Mech', ['unit'], 3));
+        self::assertSame(
+            'token:sand_soldier:unit:2',
+            $tokens->syntheticIdFor('Sand Soldier', ['unit'], 2),
+            'la règle de slug est celle de TagVocabulary, écrite une seule fois',
+        );
+        // 187.6 lue à l'envers : `0` est un FAIT et non une absence (le Shadow Clone).
+        self::assertSame('token:shadow_clone:unit:0', $tokens->syntheticIdFor('Shadow Clone', ['unit'], 0));
+    }
+
+    /**
+     * **Deux cartes qui décrivent le MÊME token produisent le même identifiant** (439.2).
+     *
+     * C'est ce qui permet à « *Your Mechs have +1 [M]* » (`Rumble, Scrapper`) de compter le token
+     * qu'`Assembly Rig` a posé : cinq cartes du corpus écrivent le même descripteur, donc un seul
+     * objet. Le suffixe régional d'un tirage n'entre pas davantage ici qu'à l'appariement.
+     */
+    public function test_the_same_descriptor_yields_one_identity(): void
+    {
+        $tokens = $this->identity();
+
+        self::assertSame(
+            $tokens->syntheticIdFor('Mech', ['unit'], 3),
+            $tokens->syntheticIdFor('Mech (NX)', ['unit'], 3),
+            '`#appariement` — la 187 ne connaît pas les tirages',
+        );
+
+        self::assertNotSame(
+            $tokens->syntheticIdFor('Mech', ['unit'], 3),
+            $tokens->syntheticIdFor('Mech', ['unit'], 4),
+            'une Might différente est un autre objet',
+        );
+    }
+
+    /**
+     * **Un nœud qui ne DÉCRIT pas l'objet n'obtient aucune identité** (`#ce-que-le-noeud-ne-decrit-pas`).
+     *
+     * La Reflection est le seul occupant du corpus : la 187.6 lui donne 0 Might, ses cinq nœuds
+     * écrivent `null`, et inventer le nombre poserait une unité que rien ne saurait tuer (323.5).
+     */
+    public function test_a_descriptor_that_describes_nothing_gets_no_identity(): void
+    {
+        $tokens = $this->identity();
+
+        self::assertNull($tokens->syntheticIdFor('Reflection', ['unit'], null), 'rule 142');
+        self::assertNull($tokens->syntheticIdFor('Mech', [], 3), 'rule 150 — aucune classification');
+        self::assertNull($tokens->syntheticIdFor('...', ['unit'], 3), 'un nom qui ne slugifie rien');
+    }
+
+    /**
+     * **Le corpus répond EN PREMIER, et l'identité dérivée ne le remplace jamais.**
+     *
+     * Les quatorze cartes token gardent leur `cardId` réel — donc leur nom et leur illustration —
+     * et c'est ce qui borne la task-123 aux cinq familles que le corpus n'illustre pas.
+     */
+    public function test_a_token_the_corpus_describes_keeps_its_corpus_identity(): void
+    {
+        $tokens = $this->identity();
+
+        self::assertSame('ogn-271-298', $tokens->cardIdFor('Recruit', ['unit'], 1), 'rule 187.1');
+        self::assertNull($tokens->cardIdFor('Mech', ['unit'], 3), 'aucune carte Mech au corpus');
+    }
+
     private function identity(): RiftboundTokenIdentity
     {
         return new RiftboundTokenIdentity(self::CORPUS);

@@ -878,8 +878,36 @@ final class Boardgame implements \JsonSerializable
      * dernier, après le domaine demandé et après les poches applicables ({@see Player}
      * `#luniversel-en-dernier`, ⚖️ n°2 de la task-112) —, et rien de cet ordre n'est stocké : il se
      * relit du pool à chaque paiement.
+     *
+     * La **1.48** (task-123 T1, 2026-09-15) ajoute une **clef** à une `CardInstance` : `declared`,
+     * les caractéristiques que la 439.2 fait porter à un objet CRÉÉ — « *Created objects have the
+     * characteristics specified by the Game Effect that created them* ». Le corpus illustre
+     * **quatorze** cartes token (187) et la 55 les appariait par leur nom ; cinq familles n'en ont
+     * aucune — le Mech, le Sand Soldier, le Shadow Clone, la Tentacle, la Reflection —, donc leur
+     * `cardId` est **synthétique** (`token:mech:unit:3`) et aucune ligne de base ne saurait dire
+     * combien de Might ni quels tags il porte.
+     *
+     * Un payload 1.47 se lit donc « ***aucun token sans carte de corpus n'a jamais été créé*** », ce
+     * qui est la lecture **EXACTE** et non un défaut : le compilateur refusait ces cinq familles par
+     * leur nom (`create_token:no_corpus_card:{nom}`), donc aucun plateau antérieur ne pouvait en
+     * porter un.
+     *
+     * **La clef est ABSENTE** pour les quatorze tokens que le corpus décrit et pour toute carte, la
+     * stance des `facts` (1.42) et des `pockets` (1.45) : un snapshot d'une partie sans token
+     * synthétique reste byte pour byte celui d'un moteur 1.47.
+     *
+     * **La relecture LÈVE quand la clef manque sous un `cardId` synthétique**
+     * ({@see CardInstance} `#un-token-muet-leve`) — la stance de `ResourcePurpose::fromArray()` : un
+     * objet qu'un moteur plus récent sait décrire ne doit jamais se relire comme un objet sans
+     * Might, c'est-à-dire une unité que la 323.5 ne tuerait jamais et qu'une passive ne compterait
+     * pas. Le constructeur refuse l'inverse — un `declared` sur une carte de corpus serait deux
+     * sources pour une même caractéristique.
+     *
+     * **Trois champs et pas quatre** : le DOMAINE reste dehors, la 185.2.b faisant d'un token un
+     * objet *domainless* et les 100 descripteurs du corpus écrivant `[]`
+     * ({@see DeclaredTokenCharacteristics} `#trois-et-pas-quatre`).
      */
-    public const SCHEMA_VERSION = '1.47';
+    public const SCHEMA_VERSION = '1.48';
 
     /** @var list<Player> exactly 2 for the MVP (self::MIN_PLAYERS/MAX_PLAYERS) - kept as a list, not two named properties, so this class does not need a shape change when a later Mode of Play allows more (rule 483.1: modes range 2-4 players per GameStructure.json). */
     private array $players;

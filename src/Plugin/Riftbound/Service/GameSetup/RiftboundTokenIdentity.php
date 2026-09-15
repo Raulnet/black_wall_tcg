@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Plugin\Riftbound\Service\GameSetup;
 
+use App\Plugin\Riftbound\Game\DeclaredTokenCharacteristics;
+
 /**
  * **Quelle carte du corpus DÉCRIT le token qu'un effet crée** (187, ⚖️ n°1 de la task-55).
  *
@@ -69,6 +71,42 @@ namespace App\Plugin\Riftbound\Service\GameSetup;
  * question, donc deux réponses possibles : la couverture mesurée par `riftbound:effects:coverage`
  * aurait pu diverger de celle qu'un test unitaire affirme, sans qu'aucune ligne ne plante. Une
  * seule lecture, un seul verdict.
+ *
+ * <a id="lidentite-synthetique"></a>
+ * ## Quand le corpus ne décrit RIEN, l'identité se DÉRIVE du nœud (⚖️ n°1 de la task-123)
+ *
+ * ```
+ * 187.    (les tokens — des Game Objects sans carte imprimée)
+ * 439.2.  Created objects have the characteristics specified by the Game Effect that created them.
+ * ```
+ *
+ * Cinq familles du corpus n'ont **aucune carte token** — le Mech, le Sand Soldier, le Shadow
+ * Clone, la Tentacle, la Reflection — et la 439.2 dit où sont leurs caractéristiques : dans
+ * l'effet. `syntheticIdFor()` en tire un identifiant **fermé et déterministe** —
+ * `token:{nom en slug}:{types}:{might}`, donc `token:mech:unit:3` —, et les caractéristiques
+ * voyagent avec l'objet ({@see DeclaredTokenCharacteristics} `#pourquoi-sur-linstance`).
+ *
+ * **Deux cartes qui décrivent le même token produisent le MÊME identifiant**, et c'est la 439.2
+ * lue à l'endroit : `Assembly Rig`, `Ferrous Forerunner`, `Hextech Disc`, `Iterative Design` et
+ * `Rumble, Scrapper` écrivent toutes « *a 3 [M] Mech unit token* », donc elles créent le même
+ * objet. C'est ce qui permet à « *Your Mechs have +1 [M]* » (sfd-089-221) de compter celui qu'une
+ * autre carte a posé — un identifiant par carte créatrice aurait fait cinq Mechs différents.
+ *
+ * **L'option B — une carte token ajoutée à `cards.json`** — est refusée pour la raison qui interdit
+ * à un importeur d'écrire `banned` (`.agent/database.md`) : ce serait une donnée **inventée** dans
+ * un fichier que l'importeur rejoue, et le corpus est ce que l'éditeur imprime.
+ *
+ * <a id="ce-que-le-noeud-ne-decrit-pas"></a>
+ * ## Un nœud qui ne décrit PAS reste refusé, et par son nom
+ *
+ * Une identité synthétique n'est pas un passe-droit : elle n'existe que si le nœud écrit
+ * réellement ce que la 439.2 promet. Deux formes sont donc rendues `null` ici, et le compilateur
+ * les nomme :
+ *
+ * | Ce que le nœud écrit | Le refus | Pourquoi |
+ * |---|---|---|
+ * | aucun `cardTypeIds` | `create_token:undescribed_types:{nom}` | un objet sans classification (150) n'est décrit par rien |
+ * | `unit` sans `might` | `create_token:undescribed_might:{nom}` | une Unit A une Might (142) — c'est la **Reflection**, dont la 187.6 écrit `0` et dont le descripteur écrit `null` : un trou de grammaire, pas un token sans Might |
  */
 final class RiftboundTokenIdentity
 {
@@ -87,10 +125,9 @@ final class RiftboundTokenIdentity
      * L'identifiant de corpus de la carte token qui décrit ce descripteur, ou `null`.
      *
      * Un `null` est une **réponse** et pas une erreur : le corpus n'illustre ni le Mech, ni le Sand
-     * Soldier, ni le Shadow Clone, ni la Tentacle, et le compilateur refuse alors la carte par son
-     * nom (`create_token:no_corpus_card:{nom}`) plutôt que de poser un objet que rien ne saurait
-     * décrire — `RiftboundCardLocator` et les décrivants de projection résolvent un `cardId` pour
-     * rendre `{name, image, cost}`, donc une instance sans carte serait servie **vide** à l'écran.
+     * Soldier, ni le Shadow Clone, ni la Tentacle, ni la Reflection. Depuis la task-123 l'appelant
+     * demande alors {@see syntheticIdFor()} (`#lidentite-synthetique`) plutôt que de refuser la
+     * carte — ce que la 439.2 autorise, les caractéristiques étant dans l'effet.
      *
      * @param string       $name        le nom que la 187 écrit, tel que le descripteur le porte
      * @param list<string> $cardTypeIds les types du descripteur (`unit`, `gear`…)
@@ -103,6 +140,64 @@ final class RiftboundTokenIdentity
         // `#le-choix-canonique` — quatre Recruit et deux Gold sont identiques sur tout ce que la
         // règle nomme, donc la première du tri est un choix mécanique et non un jugement.
         return $matches[0] ?? null;
+    }
+
+    /**
+     * **439.2 — l'identité DÉRIVÉE d'un descripteur qu'aucune carte du corpus ne décrit**, ou
+     * `null` quand le nœud ne décrit pas l'objet (`#ce-que-le-noeud-ne-decrit-pas`).
+     *
+     * <a id="la-forme"></a>
+     * ## `token:{nom}:{types}:{might}` — trois champs, et aucun quatrième
+     *
+     * Ce sont **exactement** les caractéristiques que la 439.2 fait porter à l'objet et que
+     * {@see DeclaredTokenCharacteristics} `#trois-et-pas-quatre` retient — les tags suivants le nom
+     * n'entrent pas dans l'identifiant, parce que le NOM les implique : deux tokens nommés
+     * « Tentacle » portent le même jeu de tags, la 187 écrivant une définition par nom.
+     *
+     * **Le séparateur de types est `+`**, le slug d'un nom composé employant déjà `_`
+     * (`token:sand_soldier:unit:2`). Un seul type est écrit au corpus, donc la liste n'a **aucun
+     * occupant à deux éléments** — elle est triée et jointe quand même, sans quoi `unit,gear` et
+     * `gear,unit` seraient deux objets là où la 439.2 n'en décrit qu'un.
+     *
+     * **Le préfixe `token:` n'est pas décoratif** : c'est lui que la relecture d'un snapshot lit
+     * pour **lever** sur des caractéristiques manquantes (`CardInstance` `#un-token-muet-leve`), et
+     * aucune ligne du corpus ne peut le porter — les identifiants y sont de la forme `sfd-019-221`.
+     *
+     * @param string       $name        le nom que la 187 écrit, tel que le descripteur le porte
+     * @param list<string> $cardTypeIds les types du descripteur (`unit`, `gear`…)
+     * @param int|null     $might       la Might du descripteur, `null` pour ce qui n'est pas une unité
+     */
+    public function syntheticIdFor(string $name, array $cardTypeIds, ?int $might): ?string
+    {
+        // 150 — un objet sans classification n'est décrit par rien.
+        if ($cardTypeIds === []) {
+            return null;
+        }
+
+        // 142 — une Unit a une Might. La Reflection est le seul occupant : la 187.6 lui donne 0, le
+        // descripteur écrit `null`, donc la grammaire a perdu le nombre et l'inventer serait poser
+        // une unité que rien ne sait tuer.
+        if (in_array('unit', $cardTypeIds, true) && $might === null) {
+            return null;
+        }
+
+        sort($cardTypeIds);
+
+        // `#appariement` — le suffixe régional n'est pas le nom du token, et la même coupe sert des
+        // deux côtés : un `Recruit (DE)` et un `Recruit` sont le même objet pour la 187.
+        $bare = trim(explode('(', $name, 2)[0]);
+
+        // La règle de slug est celle de {@see TagVocabulary::slugify()}, et elle est écrite là-bas :
+        // deux copies auraient divergé sur le premier nom à espace (`Sand Soldier`), qui est
+        // précisément l'une des cinq familles que cette méthode sert.
+        $slug = TagVocabulary::slugify($bare);
+
+        if ($slug === '') {
+            return null;
+        }
+
+        return DeclaredTokenCharacteristics::CARD_ID_PREFIX
+            .$slug.':'.implode('+', $cardTypeIds).':'.($might ?? 'none');
     }
 
     /**

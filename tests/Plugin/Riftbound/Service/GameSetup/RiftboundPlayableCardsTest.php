@@ -698,6 +698,16 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
      * `[Level N]` (824), `Renekton, Brute` ×3 et `Serene Ascetic` par un `[Empowered] >` (828). Les
      * huit entrent dans **les deux** listes — aucune ne cible —, donc **l'écart reste 18**, ce qui
      * est la onzième fois que seul le ciblage le déplace.
+     *
+     * <a id="sept-tokens-sans-carte"></a>
+     * **ET ELLE GAGNE SEPT LIGNES À LA TASK-123 — le token qu'aucune carte du corpus ne décrit**
+     * (439.2) : `Assembly Rig` (sfd-019-221), `Rumble, Scrapper` ×2 (sfd-089, -a),
+     * `Iterative Design` (ven-051-166), `Desert's Call` (sfd-031-221), `Royal Guard`
+     * (sfd-157-221) et `Up from the Deep` (ven-100-166). Les sept entrent dans **les deux**
+     * listes — aucune ne cible —, donc **l'écart ne bouge pas**, ce qui est la douzième fois que
+     * seul le ciblage le déplace. `Ferrous Forerunner`, `Hextech Disc` et les quatre
+     * `Shadow Clone` entrent à la COUVERTURE et pas ici : leur Power n'est pas Mind
+     * (164.2.b, `#liste-jouable-plateau`).
      */
     private const PLAYABLE = [
         // **432 / 355.10.d (task-119)** — QUATRE entrantes, deux chantiers : `Vi, Hotheaded`
@@ -765,7 +775,7 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         'ogn-184-298', 'ogn-185-298', 'ogn-191-298', 'ogn-197-298', 'ogn-197a-298', 'ogn-210-298', 'ogn-211-298',
         'ogn-215-298', 'ogn-216-298', 'ogn-217-298', 'ogn-219-298', 'ogn-222-298', 'ogs-006-024', 'ogs-014-024', 'ogs-015-024',
         'sfd-007-221', 'sfd-008-221',
-        'sfd-009-221', 'sfd-010-221', 'sfd-014-221', 'sfd-016-221', 'sfd-020-221', 'sfd-020a-221', 'sfd-030-221', 'sfd-033-221',
+        'sfd-009-221', 'sfd-010-221', 'sfd-014-221', 'sfd-016-221', 'sfd-019-221', 'sfd-020-221', 'sfd-020a-221', 'sfd-030-221', 'sfd-031-221', 'sfd-033-221',
         'sfd-037-221', 'sfd-042-221', 'sfd-048-221', 'sfd-051-221',
         // **355.8 (task-87)** — les cinq `Irelia, Fervent` : « *When you choose or ready me, give me
         // +1 [M] this turn* ». `unit_readied` avait son émetteur (415) et `logic: or` son lecteur
@@ -785,7 +795,7 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         // La condition d'entrée (85) se lit par un TAG du corpus, et la carte est en Energy
         // pure. Les trois `Vayne, Hunter` entrantes de la même tranche impriment un Power que
         // douze runes Mind ne paient pas (164.2.b).
-        'sfd-086-221', 'sfd-087-221', 'sfd-092-221', 'sfd-094-221', 'sfd-095-221', 'sfd-096-221',
+        'sfd-086-221', 'sfd-087-221', 'sfd-089-221', 'sfd-089a-221', 'sfd-092-221', 'sfd-094-221', 'sfd-095-221', 'sfd-096-221',
         'sfd-099-221', 'sfd-100-221',
         'sfd-102-221', 'sfd-104-221', 'sfd-105-221', 'sfd-108-221', 'sfd-113-221', 'sfd-113a-221', 'sfd-115-221',
         'sfd-118-221', 'sfd-124-221', 'sfd-127-221',
@@ -795,7 +805,7 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         // désormais sur `First Mate`.
         'sfd-128-221',
         'sfd-130-221', 'sfd-133-221', 'sfd-134-221', 'sfd-150-221', 'sfd-152-221',
-        'sfd-153-221', 'sfd-155-221', 'sfd-156-221', 'sfd-159-221', 'sfd-161-221', 'sfd-225-221',
+        'sfd-153-221', 'sfd-155-221', 'sfd-156-221', 'sfd-157-221', 'sfd-159-221', 'sfd-161-221', 'sfd-225-221',
         'sfd-225-star-221', 'sfd-227-221', 'sfd-227-star-221', 'sfd-229-221', 'unl-001-219', 'unl-002-219',
         'unl-003-219', 'unl-006-219', 'unl-011-219',
         // 465.2.c.4 (task-98) — `Yeti Brawler` : « *When I conquer, if you assigned 3 or more excess
@@ -843,9 +853,9 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         'ven-001-166', 'ven-002-166',
         'ven-005-166', 'ven-006-166', 'ven-007-166', 'ven-011-166', 'ven-014-166', 'ven-016-166',
         'ven-019-166', 'ven-019a-166', 'ven-026-166', 'ven-027-166', 'ven-028-166', 'ven-030-166', 'ven-032-166', 'ven-043-166',
-        'ven-047-166', 'ven-048-166', 'ven-049-166', 'ven-050-166', 'ven-054-166', 'ven-056-166', 'ven-057-166', 'ven-058-166', 'ven-060-166', 'ven-064-166',
+        'ven-047-166', 'ven-048-166', 'ven-049-166', 'ven-050-166', 'ven-051-166', 'ven-054-166', 'ven-056-166', 'ven-057-166', 'ven-058-166', 'ven-060-166', 'ven-064-166',
         'ven-071-166', 'ven-073-166', 'ven-078-166', 'ven-084-166', 'ven-084a-166', 'ven-092-166', 'ven-092a-166', 'ven-093-166',
-        'ven-094-166', 'ven-110-166', 'ven-110a-166', 'ven-118-166', 'ven-122-166', 'ven-123-166', 'ven-128-166', 'ven-135-166', 'ven-135a-166',
+        'ven-094-166', 'ven-100-166', 'ven-110-166', 'ven-110a-166', 'ven-118-166', 'ven-122-166', 'ven-123-166', 'ven-128-166', 'ven-135-166', 'ven-135a-166',
         // Task-101 — la borne de Might de la 355.9.b : les trois Ambessa entrent des DEUX côtés,
         // leur `kill` étant porté par une capacité déclenchée et non par un sort ciblé.
         'ven-136-166', 'ven-136a-166',
@@ -952,6 +962,12 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
      * `channel` (430.1, 411.1) et **CIBLE** l'unité qu'elle rend (355.8). Les cinq entrantes de la
      * tranche 1 n'avaient déplacé l'écart d'aucun cran, ne ciblant rien ; celle-ci le déplace
      * seule. Le seul mouvement qui compte reste le ciblage.
+     *
+     * <a id="les-memes-sept"></a>
+     * **ET SEPT DE PLUS LE 2026-09-15 (task-123) — exactement les MÊMES sept cartes**
+     * (`PLAYABLE` `#sept-tokens-sans-carte`), donc l'écart ne bouge pas. Le raisonnement de
+     * `#les-memes-huit` tient au mot près : un token créé n'est la cible de personne, donc rien
+     * de ce que ces cartes apportent ne dépend d'une unité au plateau.
      */
     private const PLAYABLE_WITH_A_UNIT_ON_THE_BOARD = [
         // **432 / 355.10.d (task-119)** — QUATRE entrantes, deux chantiers : `Vi, Hotheaded`
@@ -1040,8 +1056,8 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         // deal 4 instead.* » Le « *instead* » est FUSIONNÉ dans le pas, dont le montant se lit à
         // l'exécution (`DerivedAmount` `#le-instead-nest-pas-un-replacement`).
         'sfd-017-221',
-        'sfd-020-221',
-        'sfd-020a-221', 'sfd-030-221', 'sfd-033-221', 'sfd-034-221', 'sfd-037-221', 'sfd-042-221', 'sfd-048-221',
+        'sfd-019-221', 'sfd-020-221',
+        'sfd-020a-221', 'sfd-030-221', 'sfd-031-221', 'sfd-033-221', 'sfd-034-221', 'sfd-037-221', 'sfd-042-221', 'sfd-048-221',
         'sfd-051-221',
         // **355.8 (task-87)** — les cinq `Irelia, Fervent` : « *When you choose or ready me, give me
         // +1 [M] this turn* ». `unit_readied` avait son émetteur (415) et `logic: or` son lecteur
@@ -1060,7 +1076,7 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         // La condition d'entrée (85) se lit par un TAG du corpus, et la carte est en Energy
         // pure. Les trois `Vayne, Hunter` entrantes de la même tranche impriment un Power que
         // douze runes Mind ne paient pas (164.2.b).
-        'sfd-086-221', 'sfd-087-221', 'sfd-092-221', 'sfd-094-221', 'sfd-095-221', 'sfd-096-221',
+        'sfd-086-221', 'sfd-087-221', 'sfd-089-221', 'sfd-089a-221', 'sfd-092-221', 'sfd-094-221', 'sfd-095-221', 'sfd-096-221',
         'sfd-099-221', 'sfd-100-221', 'sfd-102-221', 'sfd-104-221', 'sfd-105-221', 'sfd-108-221', 'sfd-113-221',
         'sfd-113a-221', 'sfd-115-221', 'sfd-118-221', 'sfd-124-221', 'sfd-127-221',
         // **464.2.c.3 (task-116)** — `Overzealous Fan` : `is_attacker` entre dans `TargetState`,
@@ -1069,7 +1085,7 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         // désormais sur `First Mate`.
         'sfd-128-221',
         'sfd-130-221', 'sfd-133-221',
-        'sfd-134-221', 'sfd-150-221', 'sfd-152-221', 'sfd-153-221', 'sfd-155-221', 'sfd-156-221', 'sfd-159-221', 'sfd-161-221',
+        'sfd-134-221', 'sfd-150-221', 'sfd-152-221', 'sfd-153-221', 'sfd-155-221', 'sfd-156-221', 'sfd-157-221', 'sfd-159-221', 'sfd-161-221',
         'sfd-225-221', 'sfd-225-star-221', 'sfd-227-221', 'sfd-227-star-221', 'sfd-229-221', 'unl-001-219',
         'unl-002-219', 'unl-003-219', 'unl-006-219', 'unl-009-219', 'unl-011-219',
         // 465.2.c.4 (task-98) — `Yeti Brawler` : « *When I conquer, if you assigned 3 or more excess
@@ -1114,7 +1130,7 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         // 757 (task-100) — `Twilight Shroud` protège une unité AMIE : elle n'a pas de cible légale
         // sur un plateau vide, et l'écart de cette liste est exactement là pour ça.
         'ven-028-166', 'ven-030-166', 'ven-031-166', 'ven-032-166', 'ven-043-166', 'ven-047-166', 'ven-048-166', 'ven-049-166',
-        'ven-050-166', 'ven-052-166', 'ven-054-166',
+        'ven-050-166', 'ven-051-166', 'ven-052-166', 'ven-054-166',
         'ven-056-166', 'ven-057-166', 'ven-058-166', 'ven-060-166', 'ven-064-166', 'ven-066-166', 'ven-071-166',
         // **441.2 (task-116)** — `Guttural Roar` : le même « *instead* » sur un MODIFICATEUR, la
         // condition lisant l'état de la cible que le pas désigne déjà.
@@ -1123,7 +1139,7 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
 
         'ven-078-166',
         'ven-081-166', 'ven-084-166', 'ven-084a-166', 'ven-092-166', 'ven-092a-166', 'ven-093-166', 'ven-094-166',
-        'ven-110-166', 'ven-110a-166', 'ven-118-166', 'ven-122-166', 'ven-123-166', 'ven-128-166', 'ven-135-166', 'ven-135a-166',
+        'ven-100-166', 'ven-110-166', 'ven-110a-166', 'ven-118-166', 'ven-122-166', 'ven-123-166', 'ven-128-166', 'ven-135-166', 'ven-135a-166',
         'ven-136-166', 'ven-136a-166',
         // **355.9 (task-116)** — `Siphoning Strike` : « *Deal 4. If you control 7 or more runes,
         // deal 7 instead.* » La condition est le COMPTE de la task-84, sans aucun sujet.

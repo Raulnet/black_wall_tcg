@@ -255,8 +255,20 @@ final class RiftboundCreateTokenTest extends TestCase
         $unnamed['token']['tags'] = [];
         yield 'aucun nom' => [$unnamed, 'create_token:unnamed'];
 
-        yield 'aucune carte du corpus (187)'
-            => [$base(['unit'], 'Mech', 3), 'create_token:no_corpus_card:Mech'];
+        // 142 (task-123) — la Reflection est le seul occupant du corpus : la 187.6 lui donne 0, ses
+        // cinq nœuds écrivent `null`, et inventer le nombre poserait une unité que rien ne tuerait.
+        yield 'une unité sans Might (142)'
+            => [$base(['unit'], 'Reflection', null), 'create_token:undescribed_might:Reflection'];
+
+        $typeless = $base(['unit'], 'Mech', 3);
+        $typeless['token']['cardTypeIds'] = [];
+        yield 'aucune classification (150)' => [$typeless, 'create_token:undescribed_types:Mech'];
+
+        // 150.2 — un tag qui SUIT le nom doit être reconnu ; le slugifier sans le reconnaître
+        // ferait une population vide, sans erreur et sans trace. Zéro occupant au corpus.
+        $unknownTag = $base(['unit'], 'Mech', 3);
+        $unknownTag['token']['tags'] = ['Mech', 'Zaunite Poro'];
+        yield 'un tag hors dictionnaire (150.2)' => [$unknownTag, 'create_token:unknown_tag:Zaunite Poro'];
 
         // 439.2.b.1 / 359.3.f.1 — la destination CHOISIE et la destination « *here* » sont écrites
         // depuis la task-96 : elles ont quitté cette liste et sont éprouvées par
@@ -388,6 +400,81 @@ final class RiftboundCreateTokenTest extends TestCase
         self::assertFalse($compilation->isExecutable, $cardId);
         self::assertSame($refusal, $compilation->refusal, $cardId);
         self::assertSame($detail, $compilation->detail, $cardId);
+    }
+
+    /**
+     * **439.2 — un token qu'aucune carte du corpus ne décrit compile, et PORTE ce que le nœud dit**
+     * (task-123).
+     *
+     * La forme est celle des sept nœuds `Mech` du corpus (`Assembly Rig`, `Ferrous Forerunner`,
+     * `Hextech Disc`, `Iterative Design`, `Rumble, Scrapper`) : un `unit` de 3 Might, tag `Mech`, à
+     * la Base. L'identité est **dérivée** et les caractéristiques voyagent avec l'objet créé.
+     */
+    public function test_a_token_the_corpus_does_not_describe_compiles_with_its_declared_characteristics(): void
+    {
+        $this->artifact('assembly-rig', [$this->spellEffect([
+            'kind' => 'create_token',
+            'bindingId' => null,
+            'token' => [
+                'cardTypeIds' => ['unit'],
+                'tags' => ['Mech'],
+                'might' => 3,
+                'domains' => [],
+                'entersReady' => false,
+                'grantedKeywordIds' => [],
+            ],
+            'copySource' => null,
+            'destination' => ['zoneId' => 'base', 'owner' => ['role' => 'controller']],
+        ])]);
+
+        $effect = $this->compiler()->compile('assembly-rig')->effect;
+
+        self::assertNotNull($effect);
+        $steps = $effect->steps;
+        self::assertCount(1, $steps);
+        self::assertSame(ExecutableEffect::CreateObject, $steps[0]->effect);
+        self::assertNotNull($steps[0]->token);
+        self::assertSame('token:mech:unit:3', $steps[0]->token->cardId, '439.2');
+
+        $declared = $steps[0]->token->declared;
+        self::assertNotNull($declared, 'la 439.2 met les caractéristiques dans l’effet');
+        self::assertSame(3, $declared->might);
+        self::assertSame(['unit'], $declared->cardTypeIds);
+        // 150.2 — l’`originId` du plateau et jamais l’étiquette imprimée : sans la traduction,
+        // « *Your Mechs have +1 [M]* » ne compterait aucun Mech.
+        self::assertSame(['mech'], $declared->tags);
+    }
+
+    /**
+     * **Un token que le corpus DÉCRIT ne porte aucune caractéristique déclarée** (task-123).
+     *
+     * C'est la borne du ⚖️ n°2 : les quatorze cartes token gardent leur identité de corpus, donc
+     * c'est la base qui répond pour elles — deux sources n'auraient aucun arbitre.
+     */
+    public function test_a_token_the_corpus_describes_declares_nothing(): void
+    {
+        $this->artifact('recruiter', [$this->spellEffect([
+            'kind' => 'create_token',
+            'bindingId' => null,
+            'token' => [
+                'cardTypeIds' => ['unit'],
+                'tags' => ['Recruit'],
+                'might' => 1,
+                'domains' => [],
+                'entersReady' => false,
+                'grantedKeywordIds' => [],
+            ],
+            'copySource' => null,
+            'destination' => ['zoneId' => 'base', 'owner' => ['role' => 'controller']],
+        ])]);
+
+        $effect = $this->compiler()->compile('recruiter')->effect;
+
+        self::assertNotNull($effect);
+        $steps = $effect->steps;
+        self::assertNotNull($steps[0]->token);
+        self::assertSame('ogn-271-298', $steps[0]->token->cardId, 'rule 187.1');
+        self::assertNull($steps[0]->token->declared);
     }
 
     private function compiler(): RiftboundEffectCompiler

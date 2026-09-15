@@ -274,6 +274,10 @@ final class RiftboundUseRestrictionTest extends TestCase
             'ven-078-166',
             'ven-084-166',
             'ven-084a-166',
+            // 439.2 (task-123) — `Hextech Disc` : son `[Empowered]` joue un « *3 [M] Mech unit
+            // token* », qu'aucune carte du corpus ne décrit. Elle entre par l'identité SYNTHÉTIQUE
+            // du token et non par son coût, ce qui la distingue des sept entrantes ci-dessus.
+            'ven-087-166',
             'ven-093-166',
             'ven-110-166',
             'ven-110a-166',

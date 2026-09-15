@@ -479,6 +479,12 @@ le nœud dérive au lieu de le nommer « here ») et `:battlefield:non_unit` (35
 Somme close des 14, entrantes carte par carte et remesures CPU :
 [task-96](../docs/tasks/task-96-la-destination-dun-token.md#mesures).
 
+**ET LE TOKEN N'A PAS TOUJOURS UNE CARTE POUR LE DÉCRIRE** (439.2, task-123, schéma 1.48) : cinq
+familles du corpus n'ont aucune carte token, donc leur `cardId` est **SYNTHÉTIQUE** (`token:mech:unit:3`)
+et leurs caractéristiques — types, Might, tags — voyagent sur l'objet créé, ce qui permet à
+« *Your Mechs have +1 [M]* » de compter celui qu'une autre carte a posé
+([ADR 0069](../docs/adr/0069-schema-1-48-un-token-sans-carte-de-corpus.md)).
+
 **ET LE QUATRIÈME ÉNUMÉRATEUR EST ARRIVÉ PAR LA TASK-119**, derrière le même arrêt et le même
 identifiant : un « *Deal 3 to all enemy units **at a battlefield*** » (355.10.b) ne déplace ni ne
 crée rien — ce que le contrôleur nomme est le LIEU où sa population se trouve —, et sa liste est

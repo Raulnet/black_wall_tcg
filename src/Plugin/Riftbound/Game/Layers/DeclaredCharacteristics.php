@@ -46,6 +46,11 @@ use App\Plugin\Riftbound\Game\Trigger\TriggerAmplifier;
  */
 final readonly class DeclaredCharacteristics implements PrintedCharacteristics
 {
+    // 439.2 — un token qu'aucune carte ne décrit répond depuis son instance, et un seul endroit
+    // le sait ({@see ReadsDeclaredCharacteristics} `#un-seul-lecteur`). La map du scénario reste
+    // la réponse de tout le reste.
+    use ReadsDeclaredCharacteristics;
+
     /**
      * @param array<string, int>                $mightByCardId    le Might imprimé, par `cardId` — la
      *                                                            clef est le `cardId` et non
@@ -209,7 +214,7 @@ final readonly class DeclaredCharacteristics implements PrintedCharacteristics
     ) {
     }
 
-    public function mightOf(CardInstance $card): ?int
+    protected function printedMightOf(CardInstance $card): ?int
     {
         return $this->mightByCardId[$card->cardId] ?? null;
     }
@@ -351,7 +356,7 @@ final readonly class DeclaredCharacteristics implements PrintedCharacteristics
      *
      * @return list<string>
      */
-    public function cardTypesOf(CardInstance $card): array
+    protected function printedCardTypesOf(CardInstance $card): array
     {
         return $this->typesByCardId[$card->cardId] ?? [];
     }
@@ -375,7 +380,7 @@ final readonly class DeclaredCharacteristics implements PrintedCharacteristics
      *
      * @return list<string>
      */
-    public function tagsOf(CardInstance $card): array
+    protected function printedTagsOf(CardInstance $card): array
     {
         return $this->tagsByCardId[$card->cardId] ?? [];
     }

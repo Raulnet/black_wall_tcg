@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Plugin\Riftbound\Game\Effect;
 
+use App\Plugin\Riftbound\Game\DeclaredTokenCharacteristics;
 use App\Plugin\Riftbound\Game\Layers\GrantableKeyword;
 
 /**
@@ -31,6 +32,25 @@ use App\Plugin\Riftbound\Game\Layers\GrantableKeyword;
  * **Sans lui, un token serait un carton invisible** : `RiftboundCardLocator` et les décrivants de
  * projection résolvent un `cardId` pour rendre `{name, image, cost}`, donc une instance qui n'en
  * porterait aucun serait servie vide à l'écran — le silence que ce dépôt refuse partout.
+ *
+ * <a id="quand-le-corpus-ne-decrit-rien"></a>
+ * ## ⚠️ ET LE CORPUS NE DÉCRIT PAS TOUT — la moitié qui manquait (task-123)
+ *
+ * ```
+ * 439.2. Created objects have the characteristics specified by the Game Effect that created them.
+ * ```
+ *
+ * La table ci-dessus est vraie des **quatorze** cartes token du corpus, et fausse des **cinq**
+ * familles qu'il n'illustre pas : le Mech, le Sand Soldier, le Shadow Clone, la Tentacle, la
+ * Reflection. Pour celles-là, la 439.2 met les caractéristiques **dans l'effet** et nulle part
+ * ailleurs — donc `$cardId` porte une identité **synthétique**
+ * ({@see \App\Plugin\Riftbound\Service\GameSetup\RiftboundTokenIdentity} `#lidentite-synthetique`)
+ * et `$declared` porte ce que le nœud écrit.
+ *
+ * **Les deux champs sont EXCLUSIFS par construction et non par une garde** : un `cardId` de corpus
+ * vient avec `$declared: null` parce que la base répond, un `cardId` synthétique vient avec un
+ * `$declared` parce que rien d'autre ne peut répondre. La seule chose qui les tient d'accord est
+ * qu'un **seul** site les écrit, `RiftboundEffectCompiler::createTokenStep()`.
  *
  * <a id="le-descripteur-ecrit-letat"></a>
  * ## `$entersReady` est CE QUE L'EFFET ÉCRIT, jamais une dérivation du type
@@ -128,11 +148,15 @@ final readonly class CreatedToken
      * @param bool $entersReady 184.1 — lu sur le DESCRIPTEUR, voir `#le-descripteur-ecrit-letat`
      * @param list<GrantableKeyword> $grantedKeywords 184.3 — ce que le token PORTE sans que sa
      *                                                carte l'imprime, voir `#les-mots-clefs-du-token`
+     * @param DeclaredTokenCharacteristics|null $declared 439.2 — les caractéristiques que l'EFFET
+     *                                                écrit, `null` quand le corpus décrit l'objet.
+     *                                                Voir `#quand-le-corpus-ne-decrit-rien`
      */
     public function __construct(
         public string $cardId,
         public bool $entersReady,
         public array $grantedKeywords = [],
+        public ?DeclaredTokenCharacteristics $declared = null,
     ) {
     }
 }

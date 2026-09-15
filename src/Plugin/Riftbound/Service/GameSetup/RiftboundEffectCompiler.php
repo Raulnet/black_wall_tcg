@@ -9,6 +9,7 @@ use App\Plugin\Riftbound\Game\Action\AddAbility;
 use App\Plugin\Riftbound\Game\Boardgame;
 use App\Plugin\Riftbound\Game\Chain\AbilitySection;
 use App\Plugin\Riftbound\Game\Cleanup\UnitMight;
+use App\Plugin\Riftbound\Game\DeclaredTokenCharacteristics;
 use App\Plugin\Riftbound\Game\Effect\CompiledEffect;
 use App\Plugin\Riftbound\Game\Effect\Condition\AllOf;
 use App\Plugin\Riftbound\Game\Effect\Condition\AnyOf;
@@ -5256,9 +5257,18 @@ final readonly class RiftboundEffectCompiler
      * | un `battlefield` créé (107.2) | `create_token:battlefield` | une **zone** de plus sur le Board, pas un objet à la Base |
      * | « *only if there is no …* » (`onlyIfAbsent`) | `create_token:only_if_absent` | une condition d'existence à évaluer au rang de l'instruction |
      * | un mot-clef accordé que rien n'applique | `unsupported_keyword: {mot}` | l'appliquer, exactement comme s'il était imprimé |
-     * | aucune carte du corpus (187) | `create_token:no_corpus_card:{nom}` | une carte token, pas une ligne de code |
+     * | un nœud qui ne DÉCRIT pas l'objet (439.2) | `create_token:undescribed_types:{nom}` / `:undescribed_might:{nom}` | une grammaire qui lise la Might d'une Reflection |
      * | une destination que la règle laisse CHOISIR (439.2.b.1) | `create_token:destination:choice` | une attente que rien ne sert |
      * | une destination liée à une Location | `create_token:destination:battlefield` | résoudre la Location de la source |
+     *
+     * **⚠️ LA LIGNE « aucune carte du corpus » A DISPARU DE CE TABLEAU** (task-123) : la 439.2 met
+     * les caractéristiques d'un objet créé **dans l'effet**, donc une famille que le corpus
+     * n'illustre pas (Mech, Sand Soldier, Shadow Clone, Tentacle) reçoit une identité **synthétique**
+     * ({@see \App\Plugin\Riftbound\Service\GameSetup\RiftboundTokenIdentity} `#lidentite-synthetique`)
+     * et ses caractéristiques voyagent sur l'objet (schéma 1.48). Ce qui reste refusé n'est plus
+     * l'absence de carte mais l'absence de **DESCRIPTION** — un objet sans classification (150), une
+     * unité sans Might (142) : la Reflection, dont la 187.6 écrit `0` et dont le descripteur écrit
+     * `null`.
      *
      * <a id="le-mot-clef-est-la-meme-question"></a>
      * ## Un mot-clef ACCORDÉ par la 187 pose la MÊME question qu'un mot-clef imprimé
@@ -5362,14 +5372,27 @@ final readonly class RiftboundEffectCompiler
             throw new EffectNotCompilable(EffectCompilationRefusal::UnsupportedNode, 'create_token:unnamed');
         }
 
-        $might = $token['might'] ?? null;
-        $cardId = $this->tokens->cardIdFor($name, $types, is_int($might) ? $might : null);
+        $might = is_int($token['might'] ?? null) ? (int) $token['might'] : null;
+        $cardId = $this->tokens->cardIdFor($name, $types, $might);
+        $declared = null;
 
+        // 439.2 — le corpus décrit quatorze tokens et pas un de plus (`RiftboundTokenIdentity`
+        // `#lidentite-synthetique`) : pour les cinq familles qu'il n'illustre pas, l'identité se
+        // DÉRIVE du nœud et les caractéristiques voyagent avec l'objet créé.
         if ($cardId === null) {
-            throw new EffectNotCompilable(
-                EffectCompilationRefusal::UnsupportedNode,
-                'create_token:no_corpus_card:' . $name,
-            );
+            $cardId = $this->tokens->syntheticIdFor($name, $types, $might);
+
+            if ($cardId === null) {
+                // `#ce-que-le-noeud-ne-decrit-pas` — le nœud n'écrit pas ce que la 439.2 promet.
+                // Un objet sans classification (150) ou une unité sans Might (142) ne sont pas
+                // décrits, et les poser demanderait d'inventer le nombre qui manque.
+                throw new EffectNotCompilable(
+                    EffectCompilationRefusal::UnsupportedNode,
+                    'create_token:' . ($types === [] ? 'undescribed_types:' : 'undescribed_might:') . $name,
+                );
+            }
+
+            $declared = new DeclaredTokenCharacteristics($types, $might, $this->tokenTags($tags, $name));
         }
 
         // 359.2.c / 359.2.d — la DESTINATION se lit sur le TYPE, dans l'ordre où le règlement pose
@@ -5389,6 +5412,9 @@ final readonly class RiftboundEffectCompiler
                 $cardId,
                 entersReady: ($token['entersReady'] ?? null) === true,
                 grantedKeywords: $grantedKeywords,
+                // 439.2 — `null` quand le corpus décrit l'objet : c'est lui qui répond alors, et
+                // deux sources pour une même caractéristique n'auraient aucun arbitre.
+                declared: $declared,
             ),
             // 439.2.b.1 — la case est une QUESTION (`#ou-le-token-arrive`), et l'arrêt qui la pose
             // est celui de la 449.1 réemployé : même `stage`, même identifiant, aucun schéma.
@@ -5397,6 +5423,62 @@ final readonly class RiftboundEffectCompiler
             // jamais laquelle ({@see EffectStep} `#la-destination-se-derive`).
             derivesLocationFromSource: $fromSource,
         );
+    }
+
+    /**
+     * <a id="le-nom-est-peut-etre-un-tag"></a>
+     * **150.2 — les TAGS d'un token créé, en `originId` du plateau**, ou un refus nommé.
+     *
+     * Le champ `tags` du descripteur porte **le nom en tête** (`#le-nom-et-pas-le-tag`) puis les
+     * tags réels, et les deux ne se lisent pas pareil :
+     *
+     * - **le NOM est un tag s'il en est un** : la 187.1 écrit « *with the Recruit tag* » et la
+     *   187.2 donne au Sprite le tag `Fae`, donc le nom coïncide parfois et parfois pas. Un nom que
+     *   le dictionnaire ne connaît pas n'est **pas** un tag, et c'est un fait (`Gold` 187.5,
+     *   `Tentacle`) — jamais un oubli ;
+     * - **un tag qui SUIT le nom doit être reconnu**, sinon la carte est refusée par son nom :
+     *   le slugifier sans le reconnaître ferait d'une faute de frappe une population **vide**, le
+     *   silence exact que {@see TagVocabulary} `#un-tag-inconnu-refuse` interdit. **Zéro occupant
+     *   au corpus** — le seul tag suivant un nom est `Bilgewater` (`Up from the Deep`).
+     *
+     * La traduction passe par {@see TagVocabulary} et par lui seul : un artefact écrit l'étiquette
+     * **imprimée** (`Sand Soldier`), le plateau ne connaît que l'`originId` (`sand_soldier`), et
+     * comparer l'un à l'autre rendrait « aucune correspondance » sur toutes les cartes — donc
+     * `Rumble, Scrapper` ne compterait aucun Mech.
+     *
+     * @param mixed $tags le champ `tags` du descripteur, le nom en tête
+     *
+     * @return list<string>
+     *
+     * @throws EffectNotCompilable
+     */
+    private function tokenTags(mixed $tags, string $name): array
+    {
+        $declared = [];
+
+        foreach (is_array($tags) ? $tags : [] as $label) {
+            if (!is_string($label)) {
+                continue;
+            }
+
+            $originId = TagVocabulary::originIdOf($label);
+
+            if ($originId !== null) {
+                $declared[] = $originId;
+
+                continue;
+            }
+
+            // Le nom en tête n'est pas tenu d'être un tag ; tout ce qui le suit l'est.
+            if ($label !== $name) {
+                throw new EffectNotCompilable(
+                    EffectCompilationRefusal::UnsupportedNode,
+                    'create_token:unknown_tag:' . $label,
+                );
+            }
+        }
+
+        return $declared;
     }
 
     /**

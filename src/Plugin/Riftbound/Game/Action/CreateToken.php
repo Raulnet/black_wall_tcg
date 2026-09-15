@@ -127,6 +127,10 @@ final readonly class CreateToken
             // du périmètre impriment « exhausted » et contredisent donc le défaut de la 359.2.d.
             exhausted: !$token->entersReady,
             isToken: true,
+            // 439.2 — les caractéristiques que l'EFFET écrit, pour les cinq familles qu'aucune
+            // carte du corpus ne décrit (`CreatedToken` `#quand-le-corpus-ne-decrit-rien`).
+            // `null` pour les quatorze autres : la base répond, comme pour toute carte.
+            declared: $token->declared,
         );
 
         // 363 / 740.1.a — la passive amie l'emporte sur le défaut de l'EFFET (184.1) quand elle

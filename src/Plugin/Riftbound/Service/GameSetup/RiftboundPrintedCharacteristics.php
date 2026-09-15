@@ -20,6 +20,7 @@ use App\Plugin\Riftbound\Game\Layers\PassiveGrant;
 use App\Plugin\Riftbound\Game\Layers\PassiveRestriction;
 use App\Plugin\Riftbound\Game\Layers\PlayKeyword;
 use App\Plugin\Riftbound\Game\Layers\PrintedCharacteristics;
+use App\Plugin\Riftbound\Game\Layers\ReadsDeclaredCharacteristics;
 use App\Plugin\Riftbound\Game\Layers\TriggeredKeyword;
 use App\Plugin\Riftbound\Game\Play\CardCost;
 use App\Plugin\Riftbound\Game\Play\CostModifier;
@@ -91,6 +92,12 @@ use Doctrine\ORM\EntityManagerInterface;
  */
 final class RiftboundPrintedCharacteristics implements PrintedCharacteristics
 {
+    // 439.2 — un token qu'aucune carte du corpus ne décrit répond depuis son instance, et un seul
+    // endroit le sait ({@see ReadsDeclaredCharacteristics} `#un-seul-lecteur`). La base reste la
+    // réponse de tout le reste, `cardId` synthétique compris : elle ne le connaît pas, donc elle
+    // rend `null` / `[]` / `false`, ce qui est juste.
+    use ReadsDeclaredCharacteristics;
+
     /**
      * 150.2 — la catégorie que l'import de cartes pose sur une classification qui est un **tag**,
      * par opposition à `cardType` et `superType`. Une constante plutôt qu'un littéral parce que
@@ -152,7 +159,7 @@ final class RiftboundPrintedCharacteristics implements PrintedCharacteristics
     ) {
     }
 
-    public function mightOf(CardInstance $card): ?int
+    protected function printedMightOf(CardInstance $card): ?int
     {
         if (!array_key_exists($card->cardId, $this->mightCache)) {
             $found = $this->entityManager->getRepository(CardRiftbound::class)
@@ -583,7 +590,7 @@ final class RiftboundPrintedCharacteristics implements PrintedCharacteristics
         return $grants;
     }
 
-    public function cardTypesOf(CardInstance $card): array
+    protected function printedCardTypesOf(CardInstance $card): array
     {
         if (!array_key_exists($card->cardId, $this->typeCache)) {
             $found = $this->entityManager->getRepository(CardRiftbound::class)
@@ -642,7 +649,7 @@ final class RiftboundPrintedCharacteristics implements PrintedCharacteristics
      * lecture des types, elle, ne filtre pas, ce qui est une imprécision antérieure à cette
      * tranche et que la 821 n'a pas à corriger en passant.
      */
-    public function tagsOf(CardInstance $card): array
+    protected function printedTagsOf(CardInstance $card): array
     {
         if (!array_key_exists($card->cardId, $this->tagCache)) {
             $found = $this->entityManager->getRepository(CardRiftbound::class)
