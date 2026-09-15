@@ -4,8 +4,12 @@ declare(strict_types=1);
 
 namespace App\Plugin\Riftbound\Service\GameSetup;
 
+use App\Plugin\Riftbound\Game\Effect\Condition\AllOf;
+use App\Plugin\Riftbound\Game\Effect\Condition\AnyOf;
 use App\Plugin\Riftbound\Game\Effect\Condition\BoardPredicate;
 use App\Plugin\Riftbound\Game\Effect\Condition\Not;
+use App\Plugin\Riftbound\Game\Effect\Condition\SubjectHasState;
+use App\Plugin\Riftbound\Game\Effect\Condition\UnitIsAlone;
 use App\Plugin\Riftbound\Game\Layers\ContinuousGrant;
 use App\Plugin\Riftbound\Game\Layers\FriendlyGrant;
 use App\Plugin\Riftbound\Game\Layers\GrantableKeywords;
@@ -14,6 +18,7 @@ use App\Plugin\Riftbound\Game\Layers\PassiveGrant;
 use App\Plugin\Riftbound\Game\Layers\PassivePermission;
 use App\Plugin\Riftbound\Game\Layers\PassiveRestriction;
 use App\Plugin\Riftbound\Game\Layers\PrintedCharacteristics;
+use App\Plugin\Riftbound\Game\Play\TargetState;
 
 /**
  * **363 — une capacité PASSIVE, lue une seule fois pour tous ceux qui la consultent.**
@@ -288,6 +293,12 @@ final class PassiveAbility
     private const HERE = 'is_at_my_battlefield';
 
     /**
+     * 355.15 — le rôle par lequel la grammaire relie un modificateur à l'objet que sa CONDITION
+     * décrit (`#le-sujet-de-la-condition`).
+     */
+    private const TARGET_BINDING = 'target_binding';
+
+    /**
      * Les champs de `filter` que cette lecture SAIT honorer — tout autre champ non vide refuse
      * (`#le-filtre`).
      */
@@ -333,7 +344,21 @@ final class PassiveAbility
         // qui n'a aucun handler : écrire le prédicat rendrait la carte lisible sans la rendre
         // jouable, et laisserait un lecteur qu'aucune carte n'exerce. Ce qui la débloquerait est le
         // handler, pas le compteur.
-        $condition = self::conditionOf($ability['condition'] ?? null, $printed);
+        // <a id="le-sujet-de-la-condition"></a>
+        // **task-131 — DE QUI la condition parle** : de la source (le cas normal), ou de l'objet
+        // que le modificateur VISE. La grammaire écrit le second en liant les deux bouts par un
+        // `bindingId` — « *While **a friendly unit** defends alone, **it** gets +2 [M]* » —, donc
+        // il se lit sur le `target` du pas et voyage jusqu'au lecteur de condition
+        // ({@see FriendlyGrant} `#la-condition-porte-sur-le-visite`).
+        $binding = self::boundSubjectIn($steps);
+
+        $condition = self::conditionOf($ability['condition'] ?? null, $printed, $binding);
+
+        if ($binding !== null && $condition === null) {
+            // Un modificateur qui vise un objet lié sans condition qui le décrive ne dit pas QUI
+            // il atteint : la liaison n'est déclarée nulle part, et l'ignorer viserait tout.
+            throw self::refuse('target:binding:no_condition');
+        }
 
         $grants = [];
 
@@ -351,7 +376,13 @@ final class PassiveAbility
             // 477.3) depuis la task-41, donc ce garde ne protégeait plus rien qu'un refus de forme
             // — la cible (`targetOf()`) et le mot-clef (`GrantableKeywords::tryFrom()`) referment
             // le même travail, chacun sous son propre nom.
-            $friendly = self::targetOf($step, ContinuousGrantShape::grantOf($step, self::PREFIX), $own ?? $condition);
+            $friendly = self::targetOf(
+                $step,
+                ContinuousGrantShape::grantOf($step, self::PREFIX),
+                $own ?? $condition,
+                $binding,
+                $ability['condition'] ?? null,
+            );
 
             // <a id="un-accord-sans-lecteur"></a>
             // 363 — un accord ami n'atteint QUE le `LayersResolver` : `KeywordsResolver::has()` ne
@@ -421,6 +452,7 @@ final class PassiveAbility
             && $a->excludesSource === $b->excludesSource
             && $a->atSourceLocation === $b->atSourceLocation
             && $a->sourceOnly === $b->sourceOnly
+            && $a->conditionOnTarget === $b->conditionOnTarget
             && $a->givenByAttachment === $b->givenByAttachment
             && $a->tags === $b->tags
             && $a->grant->layer === $b->grant->layer
@@ -965,8 +997,11 @@ final class PassiveAbility
      *
      * @throws EffectNotCompilable
      */
-    private static function conditionOf(mixed $condition, PrintedCharacteristics $printed): ?BoardPredicate
-    {
+    private static function conditionOf(
+        mixed $condition,
+        PrintedCharacteristics $printed,
+        ?string $binding = null,
+    ): ?BoardPredicate {
         if ($condition === null) {
             return null;
         }
@@ -982,7 +1017,23 @@ final class PassiveAbility
         // garde son refus nommé (`condition:logical:and`) : l'écrire serait un chemin qu'aucune
         // carte n'exerce.
         if ($node !== null && ($node['kind'] ?? null) === 'logical') {
-            return self::negatedConditionOf($node, $printed);
+            return self::logicalConditionOf($node, $printed, $binding);
+        }
+
+        // <a id="la-designation-dun-objet-lie"></a>
+        // 464.2.c.3 / 323.2 — « *While **a friendly unit** defends alone* » : la condition nommée
+        // porte sur l'objet que le modificateur vise, pas sur la source, donc
+        // {@see SourceConditionShape} ne peut pas la lire (elle exige `of.reference.role: self`).
+        // Le prédicat, lui, est le MÊME — {@see SubjectHasState} reçoit son sujet en argument
+        // (`BoardPredicate` `#le-sujet`), et c'est {@see LayersResolver} qui décide lequel.
+        if ($binding !== null && self::declaresTheBoundSubject($node, $binding)) {
+            return self::boundStateOf($node ?? [], $binding);
+        }
+
+        // 740.2.a — « *alone* » est une existence NIÉE, que ni {@see ExistenceConditionShape}
+        // (qui refuse `negated`) ni {@see SourceConditionShape} ne lisent (`#alone`).
+        if (self::looksAlone($node, $binding)) {
+            return self::aloneOrRefuse($node ?? [], $printed);
         }
 
         try {
@@ -991,7 +1042,28 @@ final class PassiveAbility
             }
 
             if (SourceConditionShape::reads($node)) {
-                return SourceConditionShape::read($node ?? []);
+                try {
+                    return SourceConditionShape::read($node ?? []);
+                } catch (UnreadableExistence $refusal) {
+                    // 359.3.f.1 — le lecteur partagé refuse une PORTÉE sous le mot nu `subject`,
+                    // qui ne dit pas ce qu'il faudrait écrire. Ici on sait quelle condition le
+                    // porte : « *If a combat where **you** are the attacker…* » (`Symbol of the
+                    // Solari`) pose la 464.2.c sur un JOUEUR, là où {@see TargetState} lit la
+                    // désignation d'un OBJET. Le nom du backlog doit dire laquelle des deux manque.
+                    throw self::refuse($refusal->detail === 'subject'
+                        ? 'condition:'.self::conditionName($node).':subject'
+                        : 'condition:'.$refusal->detail);
+                }
+            }
+
+            // <a id="la-ressource-depensee"></a>
+            // 444.1 (task-131) — « *if you've spent [4] or more to play a spell this turn* ». La
+            // porte est ÉTROITE et {@see ComparisonConditionShape} `#la-porte-etroite` dit
+            // pourquoi : une passive est évaluée pendant le calcul d'une Might (476), donc elle
+            // n'a le droit de lire que ce qui ne demande aucune Might — le registre du tour, et
+            // rien d'autre de cette famille.
+            if (ComparisonConditionShape::readsResourceSpent($node)) {
+                return ComparisonConditionShape::read($node ?? [], $printed, null);
             }
         } catch (UnreadableExistence $refusal) {
             throw self::refuse('condition:'.$refusal->detail);
@@ -1001,34 +1073,204 @@ final class PassiveAbility
     }
 
     /**
-     * **La négation d'une condition** — « *unless X* », que la tranche 1 de la task-89 pose en
-     * `logical: {op: not}` (ADR 0052) et qui n'est PAS un chemin de plus : ce qu'elle enveloppe
-     * repasse par `conditionOf()`, donc les deux lecteurs partagés de la task-84 répondent sans
-     * savoir qu'on les nie.
+     * <a id="alone"></a>
+     * **740.2.a — « *… alone* » : une existence NIÉE d'autre unité amie à la même Location.**
      *
-     * Un `not` à plusieurs membres, ou un `and`/`or`, refuse **par son nom** : la première forme
-     * n'a pas de sens fixé par une règle (« *ni l'un ni l'autre* » se lirait aussi bien « *pas les
-     * deux* ») et les deux autres n'ont aucun occupant sur cette famille.
+     * ```
+     * 740.2.a. A unit is alone when there are no other friendly units at the same location.
+     * ```
+     *
+     * La grammaire l'écrit en `existence` niée dont l'`excludes` désigne le SUJET — la source
+     * (« *While I'm … alone* ») ou l'objet lié (« *While a friendly unit … alone* ») —, et
+     * {@see UnitIsAlone} fait exactement ce compte à partir de ce sujet. La reconnaissance est donc
+     * une comparaison de formes et jamais une lecture de population : tout ce que ce prédicat sait
+     * lire est déjà dans son propre corps.
+     *
+     * **Elle est lue en DEUX temps** : `looksAlone()` reconnaît la forme — une existence niée
+     * d'unités dont l'`excludes` désigne le sujet —, puis `aloneOrRefuse()` vérifie ce que le
+     * prédicat sait réellement compter et refuse **par son nom** le reste. Une existence niée qui
+     * n'est pas du tout celle-là garde le refus de sa famille (`condition:existence`), le contrat
+     * de `reads()` partout dans ce dossier.
+     *
+     * @param array<string, mixed>|null $node
+     */
+    private static function looksAlone(?array $node, ?string $binding): bool
+    {
+        if (!is_array($node) || ($node['kind'] ?? null) !== 'existence' || ($node['negated'] ?? null) !== true) {
+            return false;
+        }
+
+        $target = is_array($node['target'] ?? null) ? $node['target'] : [];
+        $filter = is_array($target['filter'] ?? null) ? $target['filter'] : [];
+
+        // 740.2.a compte des UNITÉS, une par une : un type autre, une zone ou un `at_least`
+        // décriraient une population que ce prédicat ne sait pas compter.
+        if (($target['determiner'] ?? null) !== self::EACH
+            || ($target['zone'] ?? null) !== null
+            || ($filter['cardTypeIds'] ?? null) !== [self::UNIT]
+        ) {
+            return false;
+        }
+
+        return self::refersToTheSubject($filter['excludes'] ?? null, $binding);
+    }
+
+    /**
+     * **740.2.a — le compte, ou le NOM de ce qui manque** (`#alone`).
+     *
+     * Le camp est le seul champ qui décide ici, et c'est une borne de **collecte** et non de
+     * lecture : {@see UnitIsAlone} compte les unités du siège qu'on lui passe, donc un
+     * `controller: null` (« *no other friendly units* » relatif à l'unité VISÉE, ce que
+     * `Forbidding Waste` écrit avec un `controllerRef`) demanderait de dire de quel siège
+     * relativement à quoi — la question que `#la-population-dune-liaison` nomme déjà.
      *
      * @param array<string, mixed> $node
      *
      * @throws EffectNotCompilable
      */
-    private static function negatedConditionOf(array $node, PrintedCharacteristics $printed): BoardPredicate
+    private static function aloneOrRefuse(array $node, PrintedCharacteristics $printed): UnitIsAlone
     {
+        $target = is_array($node['target'] ?? null) ? $node['target'] : [];
+        $filter = is_array($target['filter'] ?? null) ? $target['filter'] : [];
+
+        if (($filter['controller'] ?? null) !== self::FRIENDLY) {
+            throw self::refuse('condition:alone:controller:'
+                .(is_string($filter['controller'] ?? null) ? $filter['controller'] : 'any'));
+        }
+
+        foreach (['tags', 'lacksTags', 'namedConditions', 'lacksNamedConditions', 'hasKeywordIds', 'statComparisons', 'controllerRef'] as $f) {
+            if (($filter[$f] ?? []) !== [] && ($filter[$f] ?? null) !== null) {
+                throw self::refuse('condition:alone:filter:'.$f);
+            }
+        }
+
+        return new UnitIsAlone($printed);
+    }
+
+    /**
+     * **Ce renvoi désigne-t-il le SUJET de la condition ?** — la source quand rien n'est lié,
+     * l'objet lié sinon (`#le-sujet-de-la-condition`).
+     */
+    private static function refersToTheSubject(mixed $reference, ?string $binding): bool
+    {
+        if (!is_array($reference)) {
+            return false;
+        }
+
+        if ($binding === null) {
+            return ($reference['role'] ?? null) === self::SELF;
+        }
+
+        return ($reference['role'] ?? null) === self::TARGET_BINDING
+            && ($reference['targetBindingId'] ?? null) === $binding;
+    }
+
+    /**
+     * Ce nœud nommé DÉCLARE-t-il la liaison que le modificateur vise (`#la-designation-dun-objet-lie`) ?
+     *
+     * @param array<string, mixed>|null $node
+     */
+    private static function declaresTheBoundSubject(?array $node, string $binding): bool
+    {
+        return is_array($node)
+            && ($node['kind'] ?? null) === 'named'
+            && is_array($node['of'] ?? null)
+            && ($node['of']['bindingId'] ?? null) === $binding;
+    }
+
+    /**
+     * **464.2.c.3 / 323.2 — l'ÉTAT que l'objet lié doit porter**, ou un refus qui le nomme.
+     *
+     * Le dictionnaire est {@see TargetState}, consulté et jamais recopié — la stance de
+     * {@see SourceConditionShape} `#letat-est-le-quatrieme` —, et **aucun des sept états ne lit une
+     * Might** : les interroger depuis une passive ne relance donc pas le point fixe de la 476.
+     *
+     * @param array<string, mixed> $node
+     *
+     * @throws EffectNotCompilable
+     */
+    private static function boundStateOf(array $node, string $binding): SubjectHasState
+    {
+        $named = $node['conditionId'] ?? null;
+        $state = is_string($named) ? TargetState::tryFrom($named) : null;
+
+        if ($state === null) {
+            throw self::refuse('condition:named:'.(is_string($named) ? $named : 'none').':binding');
+        }
+
+        // La DÉCLARATION de la liaison est celle qui décrit la population (`targetOf()` la relit) ;
+        // une seconde occurrence du même `bindingId` avec un autre déterminant décrirait deux
+        // populations sous un même nom.
+        if ((($node['of'] ?? [])['determiner'] ?? null) !== 'a') {
+            throw self::refuse('condition:named:'.$state->value.':binding:determiner');
+        }
+
+        unset($binding);
+
+        return new SubjectHasState($state);
+    }
+
+    /**
+     * <a id="une-composition-nest-pas-un-predicat"></a>
+     * **La COMPOSITION de conditions** — `not` (« *unless X* », ADR 0052), `and` et `or`
+     * (task-131, ⚖️ n°2 option A).
+     *
+     * Ce n'est PAS un chemin de plus : ce que chaque membre enveloppe repasse par `conditionOf()`,
+     * donc les lecteurs partagés de la task-84 répondent sans savoir qu'on les compose, et
+     * {@see AllOf} / {@see AnyOf} ne lisent aucun plateau (`AllOf` `#pas-un-predicat-de-plus`).
+     *
+     * « *While I'm attacking **or** defending alone* » (`Wielder of Water`, ogn-055-298) est
+     * l'exemple que la 364.3.a cite mot pour mot, et il porte les deux opérateurs d'un coup — un
+     * `and` dont le premier membre est un `or`.
+     *
+     * **Une branche illisible refuse la composition entière SOUS SON PROPRE NOM** : ce qui manque à
+     * un « et » est ce qui manque à l'une de ses moitiés, et un refus `condition:logical:and`
+     * enverrait chercher un travail qui n'existe pas.
+     *
+     * @param array<string, mixed> $node
+     *
+     * @throws EffectNotCompilable
+     */
+    private static function logicalConditionOf(
+        array $node,
+        PrintedCharacteristics $printed,
+        ?string $binding,
+    ): BoardPredicate {
         $op = $node['op'] ?? null;
         $members = is_array($node['conditions'] ?? null) ? $node['conditions'] : [];
 
-        if ($op !== 'not' || count($members) !== 1) {
+        if (!in_array($op, ['not', 'and', 'or'], true) || $members === []) {
             throw self::refuse('condition:logical:'.(is_string($op) ? $op : 'shape'));
         }
 
-        $inner = self::conditionOf($members[array_key_first($members)], $printed);
+        if ($op === 'not' && count($members) !== 1) {
+            // « *ni l'un ni l'autre* » et « *pas les deux* » sont deux lectures d'un `not` à
+            // plusieurs membres, et aucune règle ne tranche : zéro occupant, refusé par son nom.
+            throw self::refuse('condition:logical:not:arity');
+        }
 
-        // Une négation ne peut pas envelopper « rien » : `conditionOf(null)` rend `null`, et un
-        // `not(null)` serait une restriction qui ne s'applique jamais — l'inverse silencieux de
-        // ce que la carte écrit.
-        return $inner === null ? throw self::refuse('condition:logical:not:empty') : new Not($inner);
+        $read = [];
+
+        foreach ($members as $member) {
+            // Chaque branche refuse SOUS SON PROPRE NOM (⚖️ n°2 de la task-131) : ce qui manque à
+            // une conjonction est ce qui manque à l'une de ses moitiés, et le compter sous « and »
+            // enverrait chercher le mauvais travail.
+            $inner = self::conditionOf($member, $printed, $binding);
+
+            // Une composition ne peut pas envelopper « rien » : `conditionOf(null)` rend `null`, et
+            // un `not(null)` serait une restriction qui ne s'applique jamais — l'inverse silencieux
+            // de ce que la carte écrit.
+            $read[] = $inner ?? throw self::refuse('condition:logical:'.$op.':empty');
+        }
+
+        return match ($op) {
+            'not' => new Not($read[0]),
+            // {@see AllOf} / {@see AnyOf} COMPOSENT, elles ne lisent aucun plateau : le
+            // dictionnaire fermé des prédicats ne gagne donc pas une entrée (`AllOf`
+            // `#pas-un-predicat-de-plus`).
+            'and' => new AllOf($read),
+            default => new AnyOf($read),
+        };
     }
 
     /**
@@ -1050,9 +1292,18 @@ final class PassiveAbility
         array $step,
         ContinuousGrant $grant,
         ?BoardPredicate $condition,
+        ?string $binding = null,
+        mixed $conditionNode = null,
     ): FriendlyGrant {
         $target = is_array($step['target'] ?? null) ? $step['target'] : [];
         $determiner = $target['determiner'] ?? null;
+
+        // `#le-sujet-de-la-condition` — le modificateur vise l'objet que la condition DÉCRIT, donc
+        // sa population se lit sur la déclaration de la liaison et non sur ce `target`, qui n'est
+        // qu'un renvoi.
+        if ($binding !== null) {
+            return self::boundGrant($grant, $condition, $conditionNode, $binding);
+        }
 
         // <a id="self-sous-condition"></a>
         // « *While you have another unit here, I have +1 [M]* » — la portée `self` n'entre QUE
@@ -1114,6 +1365,155 @@ final class PassiveAbility
             tags: $tags,
             givenByAttachment: $tags === [self::EQUIPMENT],
         );
+    }
+
+    /**
+     * <a id="lire-la-liaison"></a>
+     * **355.15 — la LIAISON que tous les pas visent**, ou `null` quand la passive parle d'elle-même.
+     *
+     * La grammaire écrit « *While a friendly unit defends alone, **it** gets +2 [M]* » en deux
+     * moitiés liées par un `bindingId` : la condition le DÉCLARE (`of.bindingId`), le modificateur
+     * y RENVOIE (`target.reference.role: target_binding`). C'est ce renvoi que l'on lit ici, parce
+     * qu'il décide de tout ce qui suit — qui reçoit l'accord, et à qui la condition est posée.
+     *
+     * **Tous les pas doivent viser la MÊME liaison, ou aucune** : deux populations différentes sous
+     * une seule condition demanderaient de dire laquelle la condition décrit, et aucune carte n'en
+     * écrit.
+     *
+     * @param list<array{array<string, mixed>, BoardPredicate|null, bool}> $steps
+     *
+     * @throws EffectNotCompilable
+     */
+    private static function boundSubjectIn(array $steps): ?string
+    {
+        $bound = null;
+        $free = false;
+
+        foreach ($steps as [$step]) {
+            $target = is_array($step['target'] ?? null) ? $step['target'] : [];
+            $reference = is_array($target['reference'] ?? null) ? $target['reference'] : [];
+
+            if (($reference['role'] ?? null) !== self::TARGET_BINDING) {
+                $free = true;
+
+                continue;
+            }
+
+            $id = $reference['targetBindingId'] ?? null;
+
+            if (!is_string($id) || ($bound !== null && $bound !== $id)) {
+                throw self::refuse('target:binding:'.(is_string($id) ? $id : 'none'));
+            }
+
+            $bound = $id;
+        }
+
+        if ($bound !== null && $free) {
+            throw self::refuse('target:binding:mixed');
+        }
+
+        return $bound;
+    }
+
+    /**
+     * <a id="la-population-dune-liaison"></a>
+     * **740.1.a — QUI un accord à sujet lié atteint**, lu sur la DÉCLARATION de la liaison.
+     *
+     * « *While **a friendly unit** defends alone, it gets +2 [M]* » : la population est celle que
+     * la condition nomme, pas celle du `target` du modificateur — qui n'est qu'un renvoi vers elle.
+     * Elle est donc lue là où la carte l'écrit, et les trois champs lisibles sont ceux de
+     * {@see FriendlyGrant} `#trois-predicats-et-pas-un-filtre`.
+     *
+     * **Le camp AMI est exigé, et ce n'est pas une préférence** : `LayersResolver` `#chaque-ami`
+     * ne balaie que les sources du contrôleur de l'objet visité, donc une passive qui viserait les
+     * deux camps (`Forbidding Waste`, unl-210-219, « *While a unit here is defending alone…* »)
+     * n'atteindrait jamais l'autre côté — et l'accepter appliquerait **moins** que la carte sans le
+     * dire. Ce qui l'ouvrirait est un second périmètre de collecte, plus le balayage du carton d'un
+     * Battlefield que `LayersResolver` `#pas-le-carton-du-lieu` ne fait pas non plus.
+     *
+     * @throws EffectNotCompilable
+     */
+    private static function boundGrant(
+        ContinuousGrant $grant,
+        ?BoardPredicate $condition,
+        mixed $conditionNode,
+        string $binding,
+    ): FriendlyGrant {
+        $of = self::boundDeclarationIn($conditionNode, $binding)
+            ?? throw self::refuse('target:binding:undeclared');
+
+        $filter = is_array($of['filter'] ?? null) ? $of['filter'] : [];
+
+        if (($of['zone'] ?? null) !== null || ($of['reference'] ?? null) !== null) {
+            // 108 — la population d'un accord continu vit sur le Board (363), et un renvoi
+            // désignerait un objet que la collecte ne reçoit pas.
+            throw self::refuse('target:binding:scope');
+        }
+
+        if (($filter['controller'] ?? null) !== self::FRIENDLY) {
+            throw self::refuse('target:binding:controller:'
+                .(is_string($filter['controller'] ?? null) ? $filter['controller'] : 'any'));
+        }
+
+        if (($filter['excludes'] ?? null) !== null) {
+            // « *other* » sur une DÉCLARATION exclurait la source d'une population qui n'est pas la
+            // sienne : c'est la clause d'un « *Other friendly units* », pas celle d'un objet nommé.
+            throw self::refuse('target:binding:filter:excludes');
+        }
+
+        if (($of['determiner'] ?? null) !== 'a') {
+            // 355.13 — « *a friendly unit* » nomme UN objet à la fois, et c'est ce que le renvoi
+            // du modificateur désigne ; un `each` décrirait une population entière.
+            throw self::refuse('target:binding:determiner:'
+                .(is_string($of['determiner'] ?? null) ? $of['determiner'] : 'none'));
+        }
+
+        self::assertNothingElseIsFiltered($filter);
+
+        return new FriendlyGrant(
+            $grant,
+            self::unitsOnly($filter),
+            excludesSource: false,
+            atSourceLocation: self::atSourceLocation($filter),
+            condition: $condition,
+            conditionOnTarget: true,
+        );
+    }
+
+    /**
+     * La DÉCLARATION de la liaison dans l'arbre de conditions, ou `null` (`#la-population-dune-liaison`).
+     *
+     * Elle descend les compositions (`logical`) parce que c'est là que la grammaire l'écrit — la
+     * déclaration est le premier membre d'un « et » dont le second est le « *alone* ».
+     *
+     * @return array<string, mixed>|null
+     */
+    private static function boundDeclarationIn(mixed $node, string $binding): ?array
+    {
+        if (!is_array($node)) {
+            return null;
+        }
+
+        if (self::declaresTheBoundSubject($node, $binding)) {
+            /** @var array<string, mixed> $of */
+            $of = $node['of'];
+
+            return $of;
+        }
+
+        if (($node['kind'] ?? null) !== 'logical') {
+            return null;
+        }
+
+        foreach (is_array($node['conditions'] ?? null) ? $node['conditions'] : [] as $member) {
+            $found = self::boundDeclarationIn($member, $binding);
+
+            if ($found !== null) {
+                return $found;
+            }
+        }
+
+        return null;
     }
 
     /**
@@ -1189,6 +1589,18 @@ final class PassiveAbility
             if (($target[$field] ?? null) !== null) {
                 throw self::refuse('target:self:'.$field);
             }
+        }
+
+        // <a id="self-nest-pas-un-renvoi"></a>
+        // ⚠️ **`determiner: self` ne veut pas dire « la source »** : la grammaire l'écrit pour tout
+        // objet UNIQUE, et c'est le `reference.role` qui dit lequel. Sans ce garde, un « *…, **it**
+        // gets +2 [M]* » (un renvoi vers un objet lié, `#le-sujet-de-la-condition`) deviendrait un
+        // accord posé sur la CARTE de la passive — un Legend qui se renforcerait lui-même au lieu
+        // de renforcer l'unité que sa phrase nomme, sans erreur et sans trace.
+        $role = is_array($target['reference'] ?? null) ? ($target['reference']['role'] ?? null) : null;
+
+        if ($role !== self::SELF) {
+            throw self::refuse('target:self:reference:'.(is_string($role) ? $role : 'none'));
         }
 
         return new FriendlyGrant(

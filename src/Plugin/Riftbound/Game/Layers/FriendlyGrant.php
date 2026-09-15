@@ -186,6 +186,28 @@ final readonly class FriendlyGrant
          * nomme déjà comme celle des cartes qui s'attachent.
          */
         public bool $givenByAttachment = false,
+        /**
+         * <a id="la-condition-porte-sur-le-visite"></a>
+         * **363 / 740.2.a — la condition parle de l'objet VISÉ et non de la source** — « *While a
+         * friendly unit defends alone, **it** gets +2 [M]* » (`Wuju Bladesman`, ogs-019-024).
+         *
+         * `false` est le cas normal, celui des six formes d'avant la task-131 : « *While I'm at a
+         * battlefield, your units have +1 [M]* » décrit l'état de la SOURCE, donc la question se
+         * pose une fois par passive. Ici la carte décrit l'état de **chaque** destinataire — la
+         * grammaire l'écrit en liant la condition (`of.bindingId`) à la cible du modificateur
+         * (`reference.role: target_binding`) —, donc la question se pose une fois par objet visité
+         * et l'accord n'atteint que ceux qui y répondent `true`.
+         *
+         * Ce n'est **pas** un prédicat de population de plus : la population reste celle que les
+         * quatre booléens ci-dessus décrivent (ici « *a friendly unit* »), et ce champ dit
+         * seulement **à qui** on pose la condition. Un accord qui viserait sa propre source
+         * (`$sourceOnly`) et porterait ce drapeau poserait deux fois la même question ; la lecture
+         * refuse la combinaison ({@see \App\Plugin\Riftbound\Service\GameSetup\PassiveAbility}).
+         *
+         * **Rien n'est stocké** : la condition se relit à chaque passe du point fixe (476) comme
+         * celle d'une passive de source, et aucun schéma ne monte.
+         */
+        public bool $conditionOnTarget = false,
     ) {
     }
 }

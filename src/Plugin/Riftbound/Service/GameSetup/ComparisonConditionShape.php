@@ -10,6 +10,7 @@ use App\Plugin\Riftbound\Game\Effect\Condition\BoardPredicate;
 use App\Plugin\Riftbound\Game\Effect\Condition\CountsCompare;
 use App\Plugin\Riftbound\Game\Effect\Condition\EventFactIs;
 use App\Plugin\Riftbound\Game\Effect\Condition\HandSizeIs;
+use App\Plugin\Riftbound\Game\Effect\Condition\ResourceSpentThisTurn;
 use App\Plugin\Riftbound\Game\Effect\Condition\StatComparison;
 use App\Plugin\Riftbound\Game\Effect\Condition\TotalMightIs;
 use App\Plugin\Riftbound\Game\Layers\PrintedCharacteristics;
@@ -22,19 +23,20 @@ use App\Plugin\Riftbound\Game\Trigger\EventFact;
  * et ce qu'elle refuse par son nom.
  *
  * <a id="un-seul-appelant"></a>
- * ## ⚠️ ELLE N'A QU'UN APPELANT, et c'est une borne de RÈGLE et non un oubli
+ * ## ⚠️ ELLE A DEUX APPELANTS, et le second n'entre QUE par une porte étroite
  *
- * `RiftboundEffectCompiler::predicate()` est le seul lecteur : ni {@see PassiveAbility} ni
- * {@see CostModifierShape} ne l'appellent, là où {@see ExistenceConditionShape} sert les trois.
+ * `RiftboundEffectCompiler::predicate()` la lit en entier ; {@see PassiveAbility} ne l'appelle que
+ * sous {@see self::readsResourceSpent()} (task-131), et {@see CostModifierShape} pas du tout.
  * Le motif est la **476** — `LayersResolver::friendlyGrants()` `#chaque-ami` ne demande aucune Might
  * résolue, exprès, et {@see TotalMightIs} en demande une. Une condition de passive qui lirait une
  * Might serait évaluée *pendant* le calcul d'une Might, donc elle relancerait le point fixe sur
  * lui-même.
  *
- * `hand_size` ne poserait pas ce problème et pourrait, en soi, servir une passive. Elle reste
- * dehors quand même : **aucune passive du corpus ne la porte** (les 3 conditions
- * `static:condition:comparison` sont des `resource_spent`), donc l'ouvrir écrirait un chemin
- * qu'aucune carte n'exerce — ce que ce dossier refuse partout ailleurs.
+ * La porte étroite est ce qui tient les deux bouts : {@see ResourceSpentThisTurn} ne touche que le
+ * **registre du tour**, qu'aucune couche n'écrit, donc elle est sûre là ; `hand_size` et la Might
+ * sommée restent dehors pour une passive, la seconde par la 476 et la première faute d'occupant —
+ * **aucune passive du corpus ne porte `hand_size`**, et l'ouvrir écrirait un chemin qu'aucune carte
+ * n'exerce.
  *
  * <a id="deux-statistiques-et-le-reste-nomme"></a>
  * ## Deux statistiques lues, et tout le reste refusé par son nom — mesuré sur 67 nœuds
@@ -44,7 +46,9 @@ use App\Plugin\Riftbound\Game\Trigger\EventFact;
  * | `stat_ref: xp` | 34 | ailleurs — {@see XpConditionShape} la lit depuis la task-64 |
  * | `stat_ref: hand_size`, portée `controller` | 4 | **LUE** (108.7) |
  * | `stat_ref: might`, `aggregation: sum` sur une population | 1 | **LUE** (142.4.b) |
- * | `resource_spent` | 10 | `comparison:resource_spent` — **⚖️ n°2, hors périmètre** |
+ * | `resource_spent`, portée `triggering_play` | 7 | **LUE** (444.1, task-98) |
+ * | `resource_spent`, portée `this_turn`, `energy` | 3 | **LUE** (task-131, {@see ResourceSpentThisTurn}) |
+ * | `resource_spent`, `power` | 2 | `resource_spent:power` — la charge utile ne porte PAS le Power (`#le-power-nest-pas-mesure`) |
  * | `excess_damage_assigned` | 9 | `comparison:excess_damage_assigned` — **⚖️ n°2, hors périmètre** |
  * | `stat_ref: might` sur une **liaison** | 6 | `comparison:stat:might:binding` — un *look-back* (`#le-look-back-na-pas-de-memoire`) |
  * | `count` contre `count` | 2 | **LUE** depuis la task-118 (355.9) — deux populations, `#deux-comptes` |
@@ -88,9 +92,16 @@ final class ComparisonConditionShape
 
     /**
      * <a id="la-portee"></a>
-     * La seule portée lue de `resource_spent` : **ce play-ci**, jamais un cumul sur le tour.
+     * **DEUX portées lues** de `resource_spent`, et deux prédicats : **ce play-ci** (444.1, le fait
+     * qui a fait partir la capacité) et le **cumul du tour** (task-131, une somme sur le registre).
      */
     private const TRIGGERING_PLAY = 'triggering_play';
+
+    /** task-131 — « *if you've spent [4] or more … **this turn*** » ({@see ResourceSpentThisTurn}). */
+    private const THIS_TURN = 'this_turn';
+
+    /** 419.4.a — la seule activité dont le cri porte une charge utile (`#un-sort-et-rien-dautre`). */
+    private const SPELL = 'spell';
 
     /**
      * Ce lecteur a-t-il quelque chose à dire de cette condition ? — sinon, l'appelant garde son
@@ -126,6 +137,29 @@ final class ComparisonConditionShape
 
         return $kind === 'stat_ref'
             && in_array($left['stat'] ?? null, ['hand_size', 'might'], true);
+    }
+
+    /**
+     * <a id="la-porte-etroite"></a>
+     * **La porte d'une PASSIVE** (task-131) — une comparaison de ressource DÉPENSÉE, et rien
+     * d'autre.
+     *
+     * Elle existe parce qu'une passive ne peut pas lire tout ce que `reads()` ouvre : `hand_size`
+     * n'a aucun occupant sur cette famille et la Might sommée relancerait le point fixe de la 476
+     * (`#un-seul-appelant`). Un appelant qui n'a rien d'autre à lire le DIT, plutôt que de recevoir
+     * un refus par un `$might` nul qui ressemblerait à un manque de résolveur.
+     *
+     * @param array<string, mixed>|null $condition
+     */
+    public static function readsResourceSpent(?array $condition): bool
+    {
+        if (!is_array($condition) || ($condition['kind'] ?? null) !== 'comparison') {
+            return false;
+        }
+
+        $left = is_array($condition['left'] ?? null) ? $condition['left'] : [];
+
+        return ($left['kind'] ?? null) === self::RESOURCE_SPENT;
     }
 
     /**
@@ -352,32 +386,33 @@ final class ComparisonConditionShape
     }
 
     /**
-     * **356.7 / 444.1 — « *if you spent [4] or more* »**, l'Energy que CE play a retirée du pool.
+     * **356.7 / 444.1 — « *if you('ve) spent [4] or more* »**, l'Energy retirée du Rune Pool.
      *
-     * Trois refus, tous par leur nom, et le premier est le seul qui borne une **règle** :
+     * L'aiguillage se fait sur la **PORTÉE** (`#la-portee`), et les deux branches ne lisent pas la
+     * même chose : `triggering_play` interroge le FAIT qui a fait partir la capacité (444.1, la
+     * charge utile de la 1.42), `this_turn` SOMME le registre du tour (1.35). Ce qui leur est
+     * commun est lu ici, une fois :
      *
-     * - **la PORTÉE** (`#la-portee`) — `triggering_play` seul. `this_turn` demanderait un cumul que
-     *   le registre du tour (1.35) permettrait et qu'aucune carte exécutable ne demande : les trois
-     *   nœuds du corpus qui l'écrivent sont des **passives** (`Prepared Neophyte`,
-     *   `Sivir, Mercenary` ×2), refusées un cran plus haut ;
-     * - la **ressource** — l'Energy seule : le Power se paie par domaine (163.1) et « *spent* » n'en
-     *   nommerait aucun ;
+     * - la **ressource** — l'Energy seule (`#le-power-nest-pas-mesure`) ;
      * - la **portée du joueur** — « *YOU spent* » (740.1.a), jamais un adversaire.
      *
      * @param array<string, mixed> $left
      *
      * @throws UnreadableExistence
      */
-    private static function energySpent(array $left, StatComparison $comparison, int $quantity): EventFactIs
+    private static function energySpent(array $left, StatComparison $comparison, int $quantity): BoardPredicate
     {
-        $scope = $left['scope'] ?? null;
-        if ($scope !== self::TRIGGERING_PLAY) {
-            throw new UnreadableExistence(self::RESOURCE_SPENT . ':scope:'
-                . (is_string($scope) ? $scope : 'none'));
-        }
-
+        // <a id="le-power-nest-pas-mesure"></a>
+        // **MESURÉ avant d'être tranché** (task-131) : la charge utile de la 1.42 ne porte que
+        // l'Energy — `PlayCard` note `$total->energy` et rien d'autre —, donc « *if you've spent at
+        // least [Power][Power] this turn* » (`Sivir, Mercenary` ×2) n'a rien à sommer. Une clef
+        // `power_spent` de plus ferait monter le schéma, et elle ne suffirait PAS : la carte écrit
+        // `activityCardTypeIds: null`, c'est-à-dire TOUT ce qui a été payé, permanents compris — or
+        // le cri d'un permanent part à la POSE (419.4.a) et ne porte aucune charge utile. Il
+        // faudrait donc une clef ET un second site d'émission. Refusé par son nom, avec ces deux
+        // travaux nommés.
         if (($left['resource'] ?? null) !== 'energy' || ($left['domain'] ?? null) !== null) {
-            throw new UnreadableExistence(self::RESOURCE_SPENT . ':resource:'
+            throw new UnreadableExistence(self::RESOURCE_SPENT . ':'
                 . (is_string($left['resource'] ?? null) ? $left['resource'] : 'none'));
         }
 
@@ -386,6 +421,25 @@ final class ComparisonConditionShape
             throw new UnreadableExistence(self::RESOURCE_SPENT . ':of:' . (is_string($role) ? $role : 'none'));
         }
 
+        $scope = $left['scope'] ?? null;
+
+        return match ($scope) {
+            self::TRIGGERING_PLAY => self::spentOnThisPlay($left, $comparison, $quantity),
+            self::THIS_TURN => self::spentThisTurn($left, $comparison, $quantity),
+            default => throw new UnreadableExistence(self::RESOURCE_SPENT . ':scope:'
+                . (is_string($scope) ? $scope : 'none')),
+        };
+    }
+
+    /**
+     * **444.1 — l'Energy de CE play**, celle que le fait qui a fait partir la capacité porte.
+     *
+     * @param array<string, mixed> $left
+     *
+     * @throws UnreadableExistence
+     */
+    private static function spentOnThisPlay(array $left, StatComparison $comparison, int $quantity): EventFactIs
+    {
         if (($left['activityCardTypeIds'] ?? null) !== null) {
             // « *spent to play a SPELL* » : le fait dit ce qui a été joué par son sujet, pas la
             // condition — la redire ici demanderait de confronter deux lectures du même play.
@@ -393,6 +447,30 @@ final class ComparisonConditionShape
         }
 
         return new EventFactIs(EventFact::EnergySpent, $comparison, $quantity);
+    }
+
+    /**
+     * **task-131 — le CUMUL du tour**, une somme sur le registre ({@see ResourceSpentThisTurn}).
+     *
+     * `activityCardTypeIds: ['spell']` est la SEULE activité acceptée, et ce n'est pas un choix :
+     * seul le cri d'un sort porte une charge utile (419.4.a, `ResourceSpentThisTurn`
+     * `#un-sort-et-rien-dautre`). Un `null` compterait TOUT ce qui a été payé, permanents compris,
+     * et la somme du registre répondrait **moins** que la carte sans que rien ne le dise.
+     *
+     * @param array<string, mixed> $left
+     *
+     * @throws UnreadableExistence
+     */
+    private static function spentThisTurn(array $left, StatComparison $comparison, int $quantity): ResourceSpentThisTurn
+    {
+        $activity = $left['activityCardTypeIds'] ?? null;
+
+        if ($activity !== [self::SPELL]) {
+            throw new UnreadableExistence(self::RESOURCE_SPENT . ':' . self::THIS_TURN . ':activity:'
+                . (is_array($activity) ? implode(',', array_map(strval(...), $activity)) : 'any'));
+        }
+
+        return new ResourceSpentThisTurn($comparison, $quantity);
     }
 
     /**

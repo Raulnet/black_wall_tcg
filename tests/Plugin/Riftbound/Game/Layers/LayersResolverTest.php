@@ -9,8 +9,13 @@ use App\Plugin\Riftbound\Game\Boardgame;
 use App\Plugin\Riftbound\Game\CardInstance;
 use App\Plugin\Riftbound\Game\Combat\Showdown;
 use App\Plugin\Riftbound\Game\Effect\Condition\AllOf;
+use App\Plugin\Riftbound\Game\Effect\Condition\AnyOf;
 use App\Plugin\Riftbound\Game\Effect\Condition\PlayerXpAtLeast;
 use App\Plugin\Riftbound\Game\Effect\Condition\PlayerXpBelow;
+use App\Plugin\Riftbound\Game\Effect\Condition\ResourceSpentThisTurn;
+use App\Plugin\Riftbound\Game\Effect\Condition\StatComparison;
+use App\Plugin\Riftbound\Game\Effect\Condition\SubjectHasState;
+use App\Plugin\Riftbound\Game\Effect\Condition\UnitIsAlone;
 use App\Plugin\Riftbound\Game\Layers\ActiveEffect;
 use App\Plugin\Riftbound\Game\Layers\ContinuousGrant;
 use App\Plugin\Riftbound\Game\Layers\DeclaredCharacteristics;
@@ -24,6 +29,11 @@ use App\Plugin\Riftbound\Game\Layers\ModifierOperation;
 use App\Plugin\Riftbound\Game\Layers\MoveKeyword;
 use App\Plugin\Riftbound\Game\Play\TargetController;
 use App\Plugin\Riftbound\Game\Play\TargetRequirement;
+use App\Plugin\Riftbound\Game\Play\TargetState;
+use App\Plugin\Riftbound\Game\Trigger\EmittedEvent;
+use App\Plugin\Riftbound\Game\Trigger\EventFact;
+use App\Plugin\Riftbound\Game\Trigger\EventFacts;
+use App\Plugin\Riftbound\Game\Trigger\GameEvent;
 use App\Plugin\Riftbound\Game\ZoneId;
 use PHPUnit\Framework\TestCase;
 
@@ -101,6 +111,31 @@ final class LayersResolverTest extends TestCase
 
     /** Un Gear ami, la population que la passive ci-dessus compte. */
     private const A_GEAR = 'a-gear';
+
+    /**
+     * **`Wielder of Water` (ogn-055-298)** — « *While I'm attacking or defending alone, I have
+     * +2 [M]* », l'exemple que la 364.3.a cite mot pour mot (task-131).
+     *
+     * Une passive de portée `self` sous un `and` dont le premier membre est un `or` : les deux
+     * opérateurs de la 131 sur une seule carte.
+     */
+    private const ALONE_FIGHTER = 'alone-fighter';
+
+    /**
+     * **`Prepared Neophyte` (unl-004-219)** — « *If you've spent [4] or more to play a spell this
+     * turn, I have +4 [M]* » (444.1, task-131).
+     */
+    private const SPENT_FOUR = 'spent-four';
+
+    /**
+     * **`Wuju Bladesman` (ogs-019-024)** — « *While a friendly unit defends alone, **it** gets
+     * +2 [M]* » (task-131).
+     *
+     * La condition porte sur l'objet VISÉ et non sur la source ({@see FriendlyGrant}
+     * `#la-condition-porte-sur-le-visite`), et la source est une Legend qui n'a aucune Might
+     * (107.4.d) — elle n'apparaît donc pas dans la carte des Might.
+     */
+    private const DEFENDER_LORD = 'defender-lord';
 
     private const COMMANDER_HERE = 'commander-here';
 
@@ -1276,6 +1311,136 @@ final class LayersResolverTest extends TestCase
         self::assertSame(6, $this->resolver()->of($game, $ally));
     }
 
+    /**
+     * **444.1 / 356.7 (task-131) — « *If you've spent [4] or more to play a spell this turn, I have
+     * +4 [M]* »** : 3, puis 7, puis 3 au tour suivant.
+     *
+     * La troisième valeur est celle qui compte : le registre du tour se vide à la 383.1.b, donc la
+     * passive retombe **sans qu'aucun chemin n'ait à la retirer** — c'est le régime de la 363
+     * appliqué à une condition qui ne lit pas le Board du tout.
+     *
+     * Les deux sorts payés 3 et 1 tiennent l'autre moitié : c'est une SOMME, jamais un maximum.
+     */
+    public function test_a_turn_ledger_condition_raises_and_falls_with_the_turn(): void
+    {
+        $game = $this->board();
+        $neophyte = $this->place($game, self::SPENT_FOUR, ZoneId::Base, 0);
+
+        self::assertSame(3, $this->resolver()->of($game, $neophyte), 'aucun sort joué');
+
+        $this->spell($game, 3);
+        self::assertSame(3, $this->resolver()->of($game, $neophyte), '3 ne suffit pas');
+
+        $this->spell($game, 1);
+        self::assertSame(7, $this->resolver()->of($game, $neophyte), '444.1 : 3 + 1 = 4');
+
+        $game->advanceToNextTurn();
+        self::assertSame(3, $this->resolver()->of($game, $neophyte), '383.1.b : le registre est vidé');
+        self::assertSame([], $game->activeEffects(), 'rien n’a été posé, donc rien à retirer');
+    }
+
+    /** 419.4.a — le cri d'un SORT, avec l'Energy que l'étape 4 a retirée du pool. */
+    private function spell(Boardgame $game, int $energy): void
+    {
+        $game->emit(new EmittedEvent(
+            GameEvent::CardPlayed,
+            0,
+            'i-spell-'.$energy,
+            facts: EventFacts::none()->with(EventFact::EnergySpent, $energy),
+        ));
+    }
+
+    /**
+     * **364.3.a / 740.2.a (task-131) — « *While I'm attacking **or** defending alone, I have +2
+     * [M]* »**, l'exemple que le règlement cite lui-même.
+     *
+     * Trois plateaux et un seul `and` : la désignation SEULE ne suffit pas, la solitude SEULE non
+     * plus, et c'est la conjonction qui décide. Le `or` est éprouvé des deux côtés — la 323.2 pose
+     * les deux marqueurs au même pas, et {@see TargetState::Defender} est le septième état.
+     */
+    public function test_a_conjunction_of_predicates_raises_a_unit_that_defends_alone(): void
+    {
+        $game = $this->board();
+        $fighter = $this->place($game, self::ALONE_FIGHTER, ZoneId::Battlefield, 0);
+
+        // Ni désigné, ni accompagné : la conjonction est fausse par son premier membre.
+        self::assertSame(3, $this->resolver()->of($game, $fighter), 'hors combat, rien ne s’applique');
+
+        $fighter->addStatusMarker(Showdown::DEFENDER);
+        self::assertSame(5, $this->resolver()->of($game, $fighter), '740.2.a : seul et défenseur');
+
+        // 323.2 — l'autre moitié du `or`, posée par le même pas.
+        $fighter->removeStatusMarker(Showdown::DEFENDER);
+        $fighter->addStatusMarker(Showdown::ATTACKER);
+        self::assertSame(5, $this->resolver()->of($game, $fighter), '740.2.a : seul et attaquant');
+    }
+
+    /**
+     * **740.2.a — « *no other friendly units at the same location* »** : une amie de plus au même
+     * Battlefield referme la conjonction.
+     *
+     * C'est le contrôle négatif du test ci-dessus, et le seul qui distingue un `and` réellement
+     * composé d'une lecture qui n'aurait gardé que son premier membre.
+     */
+    public function test_a_friendly_neighbour_closes_the_alone_clause(): void
+    {
+        $game = $this->board();
+        $fighter = $this->place($game, self::ALONE_FIGHTER, ZoneId::Battlefield, 0);
+        $fighter->addStatusMarker(Showdown::ATTACKER);
+
+        self::assertSame(5, $this->resolver()->of($game, $fighter));
+
+        $this->place($game, self::PLAIN, ZoneId::Battlefield, 0);
+
+        self::assertSame(3, $this->resolver()->of($game, $fighter), '740.2.a : elle n’est plus seule');
+    }
+
+    /**
+     * **363 (task-131) — « *While a friendly unit defends alone, **it** gets +2 [M]* »** : la
+     * condition est posée sur CHAQUE destinataire ({@see FriendlyGrant}
+     * `#la-condition-porte-sur-le-visite`).
+     *
+     * Ce qui compte est l'asymétrie : deux unités amies au MÊME Battlefield, une seule désignée,
+     * et aucune des deux ne reçoit — la seconde parce qu'elle ne défend pas, la première parce que
+     * la présence de la seconde la rend non seule. Une lecture qui aurait posé la question sur la
+     * SOURCE (la Legend, qui ne défend jamais) n'aurait rien accordé à personne et passerait le
+     * test à l'envers, d'où le premier plateau à une unité.
+     */
+    public function test_a_condition_on_the_target_reaches_only_the_units_that_answer_it(): void
+    {
+        $game = $this->board();
+        $this->legend($game, self::DEFENDER_LORD);
+        $defender = $this->place($game, self::PLAIN, ZoneId::Battlefield, 0);
+
+        self::assertSame(3, $this->resolver()->of($game, $defender), 'elle ne défend pas encore');
+
+        $defender->addStatusMarker(Showdown::DEFENDER);
+        self::assertSame(5, $this->resolver()->of($game, $defender), '363 : elle défend seule');
+
+        $companion = $this->place($game, self::PLAIN, ZoneId::Battlefield, 0);
+        self::assertSame(3, $this->resolver()->of($game, $defender), '740.2.a : elle n’est plus seule');
+        self::assertSame(3, $this->resolver()->of($game, $companion), 'et sa voisine ne défend pas');
+
+        self::assertSame([], $game->activeEffects(), '363 : rien n’est posé, tout est relu');
+    }
+
+    /**
+     * **740.1.a — une unité d'EN FACE ne reçoit rien**, même quand elle défend seule.
+     *
+     * La collecte ne balaie que les sources du contrôleur de l'objet visité (`#chaque-ami`), donc
+     * la Legend du siège 0 n'atteint jamais le siège 1 — c'est ce qui fait que `Forbidding Waste`
+     * (un LIEU qui vise les deux camps) reste refusée par son nom.
+     */
+    public function test_a_condition_on_the_target_never_crosses_to_the_other_seat(): void
+    {
+        $game = $this->board();
+        $this->legend($game, self::DEFENDER_LORD);
+        $enemy = $this->place($game, self::PLAIN, ZoneId::Battlefield, 0, seatIndex: 1);
+        $enemy->addStatusMarker(Showdown::DEFENDER);
+
+        self::assertSame(3, $this->resolver()->of($game, $enemy));
+    }
+
     private function effect(CardInstance $target, ModifierOperation $operation, int $amount): ActiveEffect
     {
         return new ActiveEffect(
@@ -1296,6 +1461,26 @@ final class LayersResolverTest extends TestCase
      * lèverait, et un test qui n'en poserait aucune ne dirait rien du prédicat `here`. Les onze
      * tests qui ne s'en servent pas ne les voient pas — une garnison vide ne change aucune Might.
      */
+    /**
+     * <a id="le-lecteur-de-la-740-2-a"></a>
+     * **La couche 0 qu'{@see UnitIsAlone} interroge depuis une PASSIVE** — « est-ce une Unit ? »,
+     * et rien d'autre ({@see UnitIsAlone} `#deux-lecteurs-dune-meme-question`).
+     *
+     * C'est une SECONDE instance de la même carte de Might, et pas le `printed()` du test : la
+     * condition est construite **dans** l'argument du constructeur de celui-ci, donc s'y référer
+     * refermerait le cycle. Elle ne porte que la carte des Might parce que le prédicat ne lit que
+     * `mightOf()` — lui donner les autres cartes affirmerait qu'il les consulte.
+     */
+    private static function aloneReader(): DeclaredCharacteristics
+    {
+        return new DeclaredCharacteristics([
+            self::PLAIN => 3,
+            self::ALONE_FIGHTER => 3,
+            self::A_MECH => 3,
+            self::COMMANDER_HERE => 5,
+        ]);
+    }
+
     private function board(): Boardgame
     {
         $game = Boardgame::newDuel('m-layers', 'Alice', 'Bo', rngSeed: 4242, firstPlayerIndex: 0);
@@ -1322,6 +1507,9 @@ final class LayersResolverTest extends TestCase
                 self::LEVEL_11_PLUS_THREE => 3, self::LEVEL_BANDS => 3,
                 // 363 — les deux commandants sont des UNITÉS : leur passive vise les autres, et
                 // leur propre Might reste la leur (`FriendlyGrant`, « *Other* »).
+                // 740.2.a (task-131) — `Wielder of Water` : sa passive vise SA source, donc sa
+                // Might imprimée est celle qu'on observe monter.
+                self::ALONE_FIGHTER => 3, self::SPENT_FOUR => 3,
                 self::COMMANDER_HERE => 5, self::COMMANDER_GLOBAL => 5,
                 self::COMMANDER_ANY_CARD => 5,
                 self::SMITH_PER_GEAR => 2,
@@ -1370,6 +1558,51 @@ final class LayersResolverTest extends TestCase
             // QUI n'est pas déclaré ici : les trois prédicats sont évalués sur le plateau par le
             // résolveur (`FriendlyGrant` `#trois-predicats-et-pas-un-filtre`).
             [
+                // 444.1 (task-131) — le registre du tour décide, et rien n'est stocké sur la carte.
+                self::SPENT_FOUR => [
+                    new FriendlyGrant(
+                        new ContinuousGrant(EffectLayer::Arithmetic, ModifierOperation::Increase, null, 4),
+                        unitsOnly: false,
+                        excludesSource: false,
+                        atSourceLocation: false,
+                        condition: new ResourceSpentThisTurn(StatComparison::GreaterThanOrEqual, 4),
+                        sourceOnly: true,
+                    ),
+                ],
+                // 364.3.a / 740.2.a (task-131) — « *While I'm attacking **or** defending alone* » :
+                // un `and` dont le premier membre est un `or`, composé de prédicats qui existaient
+                // déjà. La condition parle de la SOURCE, donc `conditionOnTarget` reste faux.
+                self::ALONE_FIGHTER => [
+                    new FriendlyGrant(
+                        new ContinuousGrant(EffectLayer::Arithmetic, ModifierOperation::Increase, null, 2),
+                        unitsOnly: false,
+                        excludesSource: false,
+                        atSourceLocation: false,
+                        condition: new AllOf([
+                            new AnyOf([
+                                new SubjectHasState(TargetState::Attacker),
+                                new SubjectHasState(TargetState::Defender),
+                            ]),
+                            new UnitIsAlone(self::aloneReader()),
+                        ]),
+                        sourceOnly: true,
+                    ),
+                ],
+                // 363 (task-131) — « *While a friendly unit defends alone, **it** gets +2 [M]* » :
+                // la MÊME condition, posée sur chaque destinataire.
+                self::DEFENDER_LORD => [
+                    new FriendlyGrant(
+                        new ContinuousGrant(EffectLayer::Arithmetic, ModifierOperation::Increase, null, 2),
+                        unitsOnly: true,
+                        excludesSource: false,
+                        atSourceLocation: false,
+                        condition: new AllOf([
+                            new SubjectHasState(TargetState::Defender),
+                            new UnitIsAlone(self::aloneReader()),
+                        ]),
+                        conditionOnTarget: true,
+                    ),
+                ],
                 self::COMMANDER_HERE => [
                     new FriendlyGrant(
                         new ContinuousGrant(EffectLayer::Arithmetic, ModifierOperation::Increase, null, 1),

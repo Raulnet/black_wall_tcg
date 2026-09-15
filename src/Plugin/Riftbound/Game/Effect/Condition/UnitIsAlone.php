@@ -7,6 +7,7 @@ namespace App\Plugin\Riftbound\Game\Effect\Condition;
 use App\Plugin\Riftbound\Game\Boardgame;
 use App\Plugin\Riftbound\Game\CardInstance;
 use App\Plugin\Riftbound\Game\Cleanup\UnitMight;
+use App\Plugin\Riftbound\Game\Layers\PrintedCharacteristics;
 use App\Plugin\Riftbound\Game\Trigger\EventFacts;
 use App\Plugin\Riftbound\Game\ZoneId;
 
@@ -52,6 +53,18 @@ use App\Plugin\Riftbound\Game\ZoneId;
  * éprouve ce prédicat déclare la Might de ses unités. `UnitIsAloneTest` le fait, et son jumeau
  * exerce l'autre branche à une unité près.
  *
+ * <a id="deux-lecteurs-dune-meme-question"></a>
+ * ## « Est-ce une Unit ? » se pose à DEUX couches, et l'appelant décide laquelle
+ *
+ * Un `conditional` d'effet le demande au {@see UnitMight} du moteur ; une **passive** ne le peut
+ * pas — elle est évaluée *pendant* le calcul d'une Might (476), donc y redemander une Might
+ * relancerait le point fixe sur lui-même, une fois par unité et par Cleanup. Elle passe donc la
+ * couche **0** ({@see PrintedCharacteristics::mightOf()}), qui répond à la même question sans rien
+ * résoudre — c'est la lecture que `LayersResolver` `#chaque-ami` fait déjà pour `unitsOnly`.
+ *
+ * Les deux rendent `null` sur « ce n'est pas une Unit », donc le corps est le même à la source
+ * près, et l'aveu du `#un-aveu-qui-fait-agir` vaut pour les deux.
+ *
  * <a id="sans-sujet"></a>
  * ## Sans sujet, la réponse est `false`
  *
@@ -62,7 +75,7 @@ use App\Plugin\Riftbound\Game\ZoneId;
  */
 final readonly class UnitIsAlone implements BoardPredicate
 {
-    public function __construct(private UnitMight $might)
+    public function __construct(private UnitMight|PrintedCharacteristics $might)
     {
     }
 
@@ -93,6 +106,17 @@ final readonly class UnitIsAlone implements BoardPredicate
         }
 
         return true;
+    }
+
+    /**
+     * **`#deux-lecteurs-dune-meme-question`** — la couche que l'appelant a choisie répond, et les
+     * deux disent `null` pour « ce n'est pas une Unit ».
+     */
+    private function isNotAUnit(Boardgame $game, CardInstance $candidate): bool
+    {
+        return $this->might instanceof UnitMight
+            ? $this->might->of($game, $candidate) === null
+            : $this->might->mightOf($candidate) === null;
     }
 
     /**
@@ -138,7 +162,7 @@ final readonly class UnitIsAlone implements BoardPredicate
                 continue;
             }
 
-            if ($this->might->of($game, $candidate) === null) {
+            if ($this->isNotAUnit($game, $candidate)) {
                 // `#un-aveu-qui-fait-agir` — ce n'est pas une Unit.
                 continue;
             }

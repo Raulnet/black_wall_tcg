@@ -749,6 +749,9 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         // do, buff me.* » Le coût du « you may » DÉSIGNE, donc il est lu comme une cible du pas et
         // non comme un paiement. Elle ne CIBLE pas depuis la main — le déclenchement est ce qui
         // désigne —, donc elle entre dans les DEUX listes et l'écart reste à 18.
+        // 364.3.a / 740.2.a (task-131) — « *While I'm attacking or defending alone, I have +2
+        // [M]* », l'exemple que la 364.3.a cite mot pour mot : un `and` de prédicats existants.
+        'ogn-055-298',
         'ogn-056-298',
         // **430.2 (task-107)** — « *Channel N runes exhausted* » : la clause redit l'objet que la
         // 430.1 nomme et l'état d'entrée voyage sur le pas, donc ces cinq-là compilent. Aucune ne
@@ -844,7 +847,11 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         'sfd-169-221',
         'sfd-225-221',
         'sfd-225-star-221', 'sfd-227-221', 'sfd-227-star-221', 'sfd-229-221', 'unl-001-219', 'unl-002-219',
-        'unl-003-219', 'unl-006-219', 'unl-011-219',
+        'unl-003-219',
+        // 444.1 / 356.7 (task-131) — « *If you've spent [4] or more to play a spell this turn, I
+        // have +4 [M]* » : une SOMME sur le registre du tour, aucun compteur de plus.
+        'unl-004-219',
+        'unl-006-219', 'unl-011-219',
         // 465.2.c.4 (task-98) — `Yeti Brawler` : « *When I conquer, if you assigned 3 or more excess
         // damage, play two Gold gear tokens exhausted* ». La CHARGE UTILE d'un fait (schéma 1.42)
         // rend la condition lisible ; c'est la SEULE des six entrantes de la task-98 qui se joue
@@ -1049,6 +1056,9 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         // do, buff me.* » Le coût du « you may » DÉSIGNE, donc il est lu comme une cible du pas et
         // non comme un paiement. Elle ne CIBLE pas depuis la main — le déclenchement est ce qui
         // désigne —, donc elle entre dans les DEUX listes et l'écart reste à 18.
+        // 364.3.a / 740.2.a (task-131) — « *While I'm attacking or defending alone, I have +2
+        // [M]* », l'exemple que la 364.3.a cite mot pour mot : un `and` de prédicats existants.
+        'ogn-055-298',
         'ogn-056-298',
         'ogn-057-298', 'ogn-058-298',
         // **430.2 (task-107)** — « *Channel N runes exhausted* » : la clause redit l'objet que la
@@ -1160,7 +1170,11 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         // 124 (task-129) — un changement de zone par instruction : sa capacité compile.
         'sfd-169-221',
         'sfd-225-221', 'sfd-225-star-221', 'sfd-227-221', 'sfd-227-star-221', 'sfd-229-221', 'unl-001-219',
-        'unl-002-219', 'unl-003-219', 'unl-006-219', 'unl-009-219', 'unl-011-219',
+        'unl-002-219', 'unl-003-219',
+        // 444.1 / 356.7 (task-131) — « *If you've spent [4] or more to play a spell this turn, I
+        // have +4 [M]* » : une SOMME sur le registre du tour, aucun compteur de plus.
+        'unl-004-219',
+        'unl-006-219', 'unl-009-219', 'unl-011-219',
         // 465.2.c.4 (task-98) — `Yeti Brawler` : « *When I conquer, if you assigned 3 or more excess
         // damage, play two Gold gear tokens exhausted* ». La CHARGE UTILE d'un fait (schéma 1.42)
         // rend la condition lisible ; c'est la SEULE des six entrantes de la task-98 qui se joue

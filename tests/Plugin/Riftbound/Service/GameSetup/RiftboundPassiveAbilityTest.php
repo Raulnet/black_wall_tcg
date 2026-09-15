@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Tests\Plugin\Riftbound\Service\GameSetup;
 
 use App\Plugin\Riftbound\Game\CardInstance;
+use App\Plugin\Riftbound\Game\Effect\Condition\AllOf;
 use App\Plugin\Riftbound\Game\Layers\DeclaredCharacteristics;
 use App\Plugin\Riftbound\Game\Layers\EffectLayer;
 use App\Plugin\Riftbound\Game\Layers\LayersResolver;
@@ -13,7 +14,9 @@ use App\Plugin\Riftbound\Game\Layers\ModifierOperation;
 use App\Plugin\Riftbound\Game\Play\AmbushPermission;
 use App\Plugin\Riftbound\Game\ZoneId;
 use App\Plugin\Riftbound\Service\DeckAnalyse\RiftboundCardAstReader;
+use App\Plugin\Riftbound\Service\GameSetup\ComparisonConditionShape;
 use App\Plugin\Riftbound\Service\GameSetup\CostModifierShape;
+use App\Plugin\Riftbound\Service\GameSetup\EffectCompilationRefusal;
 use App\Plugin\Riftbound\Service\GameSetup\EffectNotCompilable;
 use App\Plugin\Riftbound\Service\GameSetup\EmpoweredAbility;
 use App\Plugin\Riftbound\Service\GameSetup\LevelAbility;
@@ -58,6 +61,24 @@ final class RiftboundPassiveAbilityTest extends TestCase
 
     /** `Garen, Commander` — « *Other friendly units have +1 [M] **here*** », la carte qui entre. */
     private const HERE = 'ogs-013-024';
+
+    /**
+     * `Prepared Neophyte` (task-131) — « *If you've spent [4] or more to play a spell this turn, I
+     * have +4 [M]* » (444.1, une SOMME sur le registre du tour).
+     */
+    private const SPENT_THIS_TURN = 'unl-004-219';
+
+    /**
+     * `Wielder of Water` (task-131) — « *While I'm attacking or defending alone, I have +2 [M]* »,
+     * l'exemple que la 364.3.a cite mot pour mot.
+     */
+    private const ALONE_FIGHTER = 'ogn-055-298';
+
+    /**
+     * `Wuju Bladesman` (task-131) — « *While a friendly unit defends alone, **it** gets +2 [M]* » :
+     * la condition porte sur l'objet VISÉ, jamais sur la source.
+     */
+    private const DEFENDER_LORD = 'ogs-019-024';
 
     /** `Rakan, Charmer` — « *Other friendly units have +2 [M]* », sans Location. */
     private const GLOBAL = 'unl-238-219';
@@ -582,6 +603,141 @@ final class RiftboundPassiveAbilityTest extends TestCase
     }
 
     /**
+     * <a id="les-deux-conditions-de-la-131"></a>
+     * **444.1 (task-131) — « *If you've spent [4] or more to play a spell this turn, I have +4
+     * [M]* »** (`Prepared Neophyte`, unl-004-219).
+     *
+     * La condition est une COMPARAISON, que ce lecteur refusait en bloc jusqu'ici : ce qui l'ouvre
+     * est une porte étroite ({@see ComparisonConditionShape} `#la-porte-etroite`) — une ressource
+     * dépensée ne lit aucune Might, donc elle ne relance pas le point fixe de la 476.
+     */
+    public function test_a_resource_spent_this_turn_conditions_a_self_scoped_passive(): void
+    {
+        $this->skipWithoutCorpus();
+
+        $grants = $this->grantsOf(self::SPENT_THIS_TURN);
+
+        self::assertCount(1, $grants);
+        self::assertTrue($grants[0]->sourceOnly, '« *I have +4 [M]* »');
+        self::assertSame(4, $grants[0]->grant->amount);
+        $condition = $grants[0]->condition;
+        self::assertNotNull($condition, '363 : le « *if* » est porté par l’accord');
+        self::assertSame('444.1', $condition->rule());
+        self::assertSame('energy_spent_this_turn', $condition->label());
+    }
+
+    /**
+     * **364.3.a / 740.2.a (task-131) — « *While I'm attacking **or** defending alone, I have +2
+     * [M]* »** (`Wielder of Water`, ogn-055-298), l'exemple que le règlement cite mot pour mot.
+     *
+     * Les DEUX opérateurs sur une seule carte : un `and` dont le premier membre est un `or`. Le
+     * libellé les porte tous — {@see AllOf} `#la-regle-est-celle-du-premier` —, donc il dit
+     * exactement quels prédicats composés ont été lus.
+     */
+    public function test_a_conjunction_of_a_disjunction_and_alone_conditions_a_passive(): void
+    {
+        $this->skipWithoutCorpus();
+
+        $grants = $this->grantsOf(self::ALONE_FIGHTER);
+
+        self::assertCount(1, $grants);
+        self::assertTrue($grants[0]->sourceOnly);
+        self::assertFalse($grants[0]->conditionOnTarget, 'la condition parle de la SOURCE');
+        self::assertSame(2, $grants[0]->grant->amount);
+        $condition = $grants[0]->condition;
+        self::assertNotNull($condition);
+        self::assertSame('is_attacker|is_defender&alone', $condition->label());
+    }
+
+    /**
+     * **363 (task-131) — « *While a friendly unit defends alone, **it** gets +2 [M]* »**
+     * (`Wuju Bladesman`, ogs-019-024) : la condition porte sur l'objet VISÉ.
+     *
+     * Ce que ce test tient et qu'aucun autre ne verrait est la **population** : elle est lue sur
+     * la DÉCLARATION de la liaison dans la condition (« *a friendly unit* ») et non sur le `target`
+     * du modificateur, qui n'est qu'un renvoi ({@see PassiveAbility} `#la-population-dune-liaison`).
+     */
+    public function test_a_condition_bound_to_the_visited_object_yields_a_population_grant(): void
+    {
+        $this->skipWithoutCorpus();
+
+        $grants = PassiveAbility::friendlyGrantsIn(
+            $this->staticAbilityAt(self::DEFENDER_LORD, 0),
+            new DeclaredCharacteristics(),
+        );
+
+        self::assertCount(1, $grants);
+        self::assertTrue($grants[0]->conditionOnTarget, '363 : la question se pose par destinataire');
+        self::assertFalse($grants[0]->sourceOnly, 'une Legend ne se renforce pas elle-même');
+        self::assertTrue($grants[0]->unitsOnly, '« *a friendly **unit*** »');
+        self::assertFalse($grants[0]->excludesSource, 'la carte n’écrit aucun « *other* »');
+        self::assertSame(2, $grants[0]->grant->amount);
+        $condition = $grants[0]->condition;
+        self::assertNotNull($condition);
+        self::assertSame('is_defender&alone', $condition->label());
+    }
+
+    /**
+     * <a id="les-six-refus-de-la-131"></a>
+     * **Les SIX cartes de la task-131 qui restent dehors, chacune sous SON nom** — et la carte
+     * réelle, jamais un nœud retapé (`#rien-nest-fabrique`).
+     *
+     * | Carte | Refus | Ce qu'il faudrait |
+     * |---|---|---|
+     * | `Sivir, Mercenary` ×2 | `condition:resource_spent:power` | une clef `power_spent` de la 1.42 **et** une charge utile sur le cri d'un permanent (419.4.a) |
+     * | `Forbidding Waste` | `condition:alone:controller:any` | un second périmètre de collecte (les deux camps) et le balayage du carton d'un Battlefield |
+     * | `Symbol of the Solari` | `condition:named:is_attacker:subject` | la 464.2.c sur un JOUEUR, plus le `combat_tied` de la 740.3.a et le Replacement de fin de Combat (466) |
+     *
+     * **`Jhin, Meticulous Killer` ×2 n'est pas dans cette table** : sa condition est lue, et ce qui
+     * la refuse est sa FORME — un coût alternatif conditionnel (829, dont `AlternatePlayCost` n'a
+     * qu'une valeur et aucune condition), compté sous `static:cost_gated` avec trois autres cartes.
+     * Le test ci-dessous l'y tient quand même, parce qu'un refus qui se déplacerait sans qu'on le
+     * voie est ce que cette table existe pour empêcher.
+     *
+     * @param list<string> $cardIds
+     */
+    #[DataProvider('taskOneThirtyOneRefusals')]
+    public function test_the_six_cards_left_out_are_refused_by_their_own_name(array $cardIds, string $detail): void
+    {
+        $this->skipWithoutCorpus();
+
+        foreach ($cardIds as $cardId) {
+            $compilation = $this->compiler()->compile($cardId);
+
+            self::assertFalse($compilation->isExecutable, $cardId.' est refusée');
+            self::assertSame(
+                EffectCompilationRefusal::UnsupportedAbility,
+                $compilation->refusal,
+                $cardId,
+            );
+            self::assertSame($detail, $compilation->detail, $cardId);
+        }
+    }
+
+    /**
+     * @return iterable<string, array{list<string>, string}>
+     */
+    public static function taskOneThirtyOneRefusals(): iterable
+    {
+        yield 'le POWER dépensé, qu’aucune charge utile ne porte' => [
+            ['sfd-143-221', 'sfd-143a-221'],
+            'static:condition:resource_spent:power',
+        ];
+        yield 'un « alone » relatif à l’unité VISÉE, dans les deux camps' => [
+            ['unl-210-219'],
+            'static:condition:alone:controller:any',
+        ];
+        yield 'la désignation d’un JOUEUR, puis une égalité de Combat' => [
+            ['ogn-227-298'],
+            'static:condition:named:is_attacker:subject',
+        ];
+        yield 'un coût alternatif CONDITIONNEL' => [
+            ['unl-089-219', 'unl-089a-219'],
+            'static:cost_gated',
+        ];
+    }
+
+    /**
      * **Chaque forme non servie est refusée PAR SON NOM**, et l'ordre des contrôles décide de
      * quelle ligne compte une carte (`PassiveAbility` `#lordre-des-refus`).
      *
@@ -614,7 +770,7 @@ final class RiftboundPassiveAbilityTest extends TestCase
         // `#letat-est-le-quatrieme`) : ce qui refuse ici est la PORTÉE, que la 359.3.f.1 exige.
         yield 'condition nommée sans portée' => [
             self::passive(['condition' => ['kind' => 'named', 'conditionId' => 'is_buffed']]),
-            'static:condition:subject',
+            'static:condition:named:is_buffed:subject',
         ];
         yield 'condition nommée que le dictionnaire ignore' => [
             self::passive(['condition' => ['kind' => 'named', 'conditionId' => 'is_mighty']]),

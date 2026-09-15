@@ -6145,7 +6145,9 @@ final class RiftboundEffectCompilerTest extends TestCase
      * [4] or more* » et « *if you assigned 3 or more excess damage* » compilent. Ce que ces lignes
      * tiennent est la **forme** : une portée que rien ne mesure (`scope: this_turn`, un cumul sans
      * occupant exécutable) et une population d'assignation que la 465.2.c ne redit pas
-     * ({@see ComparisonConditionShape} `#la-portee`, `#a-des-unites-ennemies`).
+     * ({@see ComparisonConditionShape} `#la-portee`, `#a-des-unites-ennemies`) — et depuis la
+     * task-131 c'est l'**ACTIVITÉ** du cumul, non plus la portée : `scope: this_turn` est lu, un
+     * `activityCardTypeIds: null` ne l'est pas.
      *
      * @param array<string, mixed> $condition
      */
@@ -6167,9 +6169,12 @@ final class RiftboundEffectCompilerTest extends TestCase
      */
     public static function conditionsOutOfScope(): iterable
     {
-        // Un CUMUL sur le tour : le registre du tour (1.35) le permettrait, aucune carte
-        // exécutable ne le demande — les trois nœuds du corpus sont des passives.
-        yield 'l’Energy dépensée sur tout le TOUR' => [
+        // ⚠️ **Le CUMUL sur le tour est LU depuis la task-131** ({@see ResourceSpentThisTurn}) :
+        // ce que cette ligne tient est ce qu'il refuse encore, l'ACTIVITÉ. Seul le cri d'un SORT
+        // porte l'Energy payée (419.4.a), donc un `activityCardTypeIds: null` compterait tout ce
+        // qui a été payé, permanents compris, et la somme du registre répondrait **moins** que la
+        // carte sans que rien ne le dise — `Sivir, Mercenary` est dans ce cas et reste refusée.
+        yield 'l’Energy dépensée sur tout le TOUR, toutes activités confondues' => [
             [
                 'kind' => 'comparison',
                 'operator' => 'greater_than_or_equal',
@@ -6183,7 +6188,7 @@ final class RiftboundEffectCompilerTest extends TestCase
                 ],
                 'right' => ['kind' => 'constant', 'amount' => 4],
             ],
-            'conditional:comparison:resource_spent:scope:this_turn',
+            'conditional:comparison:resource_spent:this_turn:activity:any',
         ];
         // 465.2.c fait assigner « *among the OTHER's Units* » : une population qui ne redit PAS
         // cette phrase demanderait une assignation ventilée par cible, que rien ne porte.

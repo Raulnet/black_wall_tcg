@@ -797,8 +797,17 @@ final readonly class LayersResolver implements UnitMight
         // ligne de relancer le point fixe de la 476 : `PassiveAbility` `#la-condition-est-lue`
         // refuse `condition:comparison:*` par son nom, précisément parce qu'on est ICI en train de
         // calculer une Might.
+        // <a id="la-condition-peut-porter-sur-le-visite"></a>
+        // **ET elle peut parler de l'objet VISÉ** (task-131, {@see FriendlyGrant}
+        // `#la-condition-porte-sur-le-visite`) : « *While a friendly unit defends alone, **it**
+        // gets +2 [M]* » pose la question une fois par destinataire, là où les six formes d'avant
+        // la posaient une fois par passive. Le sujet ET le siège suivent le même objet — la 740.2.a
+        // compte les unités amies **de celle-là**, donc lire le siège de la source aurait répondu
+        // sur le mauvais camp le jour où une passive vise d'en face.
+        $subject = $friendly->conditionOnTarget ? $card : $source;
+
         if ($friendly->condition !== null
-            && !$friendly->condition->isSatisfiedBy($game, $source->controllerIndex(), $source->instanceId, EventFacts::none())
+            && !$friendly->condition->isSatisfiedBy($game, $subject->controllerIndex(), $subject->instanceId, EventFacts::none())
         ) {
             return 0;
         }

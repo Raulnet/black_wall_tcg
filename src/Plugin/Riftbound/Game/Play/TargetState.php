@@ -37,7 +37,7 @@ use App\Plugin\Riftbound\Game\Combat\Showdown;
  * couche de la 477 ne les recalcule. C'est ce qui rend {@see admits()} sûre — elle **lit**, elle ne
  * résout rien, donc elle ne peut pas se retrouver dans le point fixe de la 476.
  *
- * **Les SIX valeurs le tiennent**, la désignation comprise : un marqueur de la 323.2 est posé par
+ * **Les SEPT valeurs le tiennent**, la désignation comprise : un marqueur de la 323.2 est posé par
  * le Cleanup et relu tel quel, jamais recalculé — `LayersResolver` le **lit** pour `[Assault]`
  * (807.1.d.1) au lieu de l'écrire, donc l'interroger ici ne relance aucune couche.
  */
@@ -118,6 +118,23 @@ enum TargetState: string
      */
     case Attacker = 'is_attacker';
 
+    /**
+     * <a id="defenseur-est-le-jumeau"></a>
+     * **464.2.c.3 / 323.2** — « *The attacker and defender gain the Attacker or Defender
+     * designation now…* » : la MÊME phrase que {@see self::Attacker}, lue de l'autre côté.
+     *
+     * Le SEPTIÈME état, et le seul dont l'entrée n'ait rien coûté : la 323.2 pose les deux
+     * marqueurs au même pas, `Showdown::DEFENDER` existe depuis la task-06, et la grammaire écrit
+     * déjà `is_defender` dans le même champ que son jumeau
+     * ({@see \App\Plugin\Riftbound\Ast\Grammar\TargetPhraseParser}). Ce qui manquait était un
+     * `case`.
+     *
+     * Il entre parce que trois cartes le DEMANDENT : `Wielder of Water` (ogn-055-298, « *While I'm
+     * attacking or defending alone…* », l'exemple que la 364.3.a cite mot pour mot),
+     * `Wuju Bladesman` (ogs-019-024) et `Forbidding Waste` (unl-210-219).
+     */
+    case Defender = 'is_defender';
+
     /** La règle qui fonde cet état comme critère de désignation. */
     public function rule(): string
     {
@@ -127,7 +144,7 @@ enum TargetState: string
             self::Ready => '415.2',
             self::Buffed => '704',
             self::Empowered => '441.2',
-            self::Attacker => '464.2.c.3',
+            self::Attacker, self::Defender => '464.2.c.3',
         };
     }
 
@@ -155,6 +172,8 @@ enum TargetState: string
             // 323.2 — la désignation est un marqueur que le Cleanup repose ; la lire est la
             // lecture que `LayersResolver` fait déjà pour `[Assault]` (807.1.d.1).
             self::Attacker => in_array(Showdown::ATTACKER, $instance->statusMarkers(), true),
+            // 323.2 — le jumeau du dessus, posé par le même pas (`#defenseur-est-le-jumeau`).
+            self::Defender => in_array(Showdown::DEFENDER, $instance->statusMarkers(), true),
         };
     }
 }
