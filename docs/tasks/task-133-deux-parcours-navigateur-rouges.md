@@ -159,3 +159,86 @@ n'est touché, `make db-e2e` reste vert à huit et **aucun checkpoint n'est dép
   **3 fois** (séquences 25, 50, 84) sur des fenêtres qu'il n'ouvre pas lui-même, donc
   `toHaveLength(1)` affirmait que le montage n'avait jamais passé Priority — ce que la partie
   dément. `expect(passes.length - passed.length).toBe(1)` dit ce que le test veut dire.
+
+---
+
+## Livrée — T2 : le compte, et ce que ce plateau atteint que le navigateur ne sait pas composer
+
+<a id="mesures"></a>
+## Mesures
+
+<a id="js-e2e-133"></a>
+### `make js-e2e-full` — 65 → **69 passés**, 2 → **0 échec**, 2 → **0 non lancé**
+
+La suite entière, `@long` compris, sur la base `e2e` reconstruite (`make js-install` d'abord,
+`tests/js/node_modules` étant absent d'un worktree d'agent) :
+
+| Passage | Passés | Échecs | Non lancés | Durée |
+|---|---|---|---|---|
+| **avant** (task-128 T2, `main` `f2f1521d` puis `76300779`) | 65 | **2** | 2 | 21,6 min |
+| **après** (`321d7faf`) | **69** | **0** | **0** | 21,7 min |
+
+**Aucun autre parcours ne rougit**, donc la clause « un parcours qui rougit ailleurs est nommé,
+jamais corrigé » (T2 point 5) n'a aucun occupant. La partie CPU contre CPU `@long` se termine
+toujours (`#27 : 25 relances, T26, 694,8 s`), et c'est le seul contrôle de cette suite qui dise
+qu'une partie *finit* (`.agent/moteur.md#long-etait-vert-sur-un-gel`).
+
+**Les quatre gagnés sont les deux rouges et les deux non lancés** : `session-equip.spec.js:142`, et
+les trois tests du `describe.serial` de `session-reaction.spec.js`, dont deux ne tournaient plus
+depuis que leur `beforeAll` échouait.
+
+<a id="ce-que-ce-plateau-atteint-133"></a>
+### Ce que `equipement-offert` atteint désormais, et que le navigateur ne sait pas composer
+
+C'est le renseignement de cette task, et il est publié plutôt que corrigé (hors périmètre) :
+**un plateau pré-monté conduit pour la première fois un siège HUMAIN devant un coût de base
+optionnel** (383.3.a), dont les deux seules réponses sont `basecost:pay:{instance}` et
+`basecost:decline:{instance}`. `.agent/routing.md` date déjà l'écart — « *Le navigateur les compose
+toutes les quatre depuis `chain.items[]` — cette ligne de front n'est pas écrite … ; il ne concerne
+aucun siège CPU* » — et la seconde moitié de cette phrase reste vraie : aucun siège CPU n'y tombe,
+`declines_optional_costs` répondant pour lui. Ce qui a changé est qu'un **parcours navigateur** y
+arrive, en trois gestes, depuis un état que `make db-e2e` monte à chaque reconstruction.
+
+Le plateau ne perd rien de ce qu'il prouvait — l'attache, la Might servie, `data-attachments`, le
+menu contextuel, le contre-témoin `Warmog's Armor` : les sept assertions de la 818.1.b sont
+inchangées et vertes. `.agent/plateau.md` n'est donc pas réécrit (T2 point 6, la clause « seulement
+si un état pré-monté perd ce qu'il prouvait ») ; ce paragraphe est l'endroit où le fait est daté.
+
+<a id="verts-133"></a>
+### Les verts
+
+| Contrôle | Résultat |
+|---|---|
+| `make test` | **3 366 tests, 60 244 assertions, OK** (3 PHPUnit Notices, inchangés) |
+| `make stan` | No errors |
+| `make cs-check` | 0 of 1040 files |
+| `make test-suites-check` | 3 366 = 2 452 + 273 + 507 + 134, chaque test dans exactement une suite |
+| `make db-e2e` | **vert à huit** — 431 / 186 / 146 / 19 / 126 / 17 / 58 / 140 pas |
+| `make rules-check` | OK — `docs/rules-citations.md` régénéré (`make rules-index GAME=riftbound`), le compte de citations montant des numéros que ce dossier cite ; les numéros inexistants ne bougent pas |
+| `make check-anchors` | 1 339 références, **0 cassée** |
+| `make js-check` | `public/js` : syntaxe OK |
+
+## Journal des .agent
+
+**Aucun fichier `.agent/` n'a bougé**, et c'est une conséquence du périmètre plutôt qu'un oubli :
+les deux rouges étaient des dérives de **parcours**, aucun plateau pré-monté ne perd ce qu'il
+prouvait, et l'écart de front que la task met au jour est **déjà écrit** dans `.agent/routing.md`.
+`.agent/mesures.md` a été régénéré (`make measures-index`, 175 ancres, 0 orpheline) et ne bouge pas :
+c'est un index dérivé d'une carte suivie, pas un balayage des dossiers.
+
+## Hors périmètre — tenu
+
+- **zéro ligne de `src/` et de `public/js/`** : la mesure a montré deux dérives et aucune régression,
+  donc le ⚖️ n°2 n'a eu aucun occupant et **aucune bissection n'a eu lieu** ;
+- **aucun plateau pré-monté, aucun checkpoint, aucune graine, aucune liste** n'a bougé : les seuls
+  fichiers touchés sont les deux `*.spec.js` et le recensement de citations que `make rules-index`
+  régénère ;
+- **aucune mesure CPU** : aucun coup ne bouge.
+
+## Écart au cadrage — nommé
+
+Un seul, et il porte sur le **fait** plutôt que sur la conduite : le cadrage décrivait le rouge de
+`session-equip` comme « *le glissé … ne devient jamais un permanent* », ce que la mesure dément
+(`#ce-que-le-cadrage-decrivait`). Le symptôme réel est celui que la task-128 avait publié —
+`chain.items` reste à 1 —, et sa cause n'est ni le glissé, ni le paiement, ni l'`[Equip]` : c'est une
+**seconde** capacité, celle de la Legend, que l'attache réveille.
