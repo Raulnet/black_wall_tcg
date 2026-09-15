@@ -807,7 +807,12 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         'unl-061-219', 'unl-062-219', 'unl-065-219', 'unl-067-219', 'unl-068-219', 'unl-069-219', 'unl-075-219',
         // **477.3 (task-101)** — `Petal Pixie`, voir la note d'`Ornn, Forge God` ci-dessus.
         'unl-076-219',
-        'unl-084-219', 'unl-085-219', 'unl-091-219', 'unl-092-219', 'unl-093-219', 'unl-094-219', 'unl-096-219',
+        // **383.1 (task-122)** — les deux impressions de `Blue Sentinel` : « *Your hold effects
+        // for holding here trigger an additional time* » est un AMPLIFICATEUR, lu à la
+        // détection (363). Les trois autres amplificateurs du corpus impriment un Power que
+        // douze runes Mind ne paient pas (164.2.b).
+        'unl-084-219', 'unl-085-219', 'unl-087-219', 'unl-087a-219', 'unl-091-219', 'unl-092-219',
+        'unl-093-219', 'unl-094-219', 'unl-096-219',
         'unl-097-219', 'unl-098-219', 'unl-099-219', 'unl-100-219', 'unl-102-219', 'unl-109-219', 'unl-111-219',
         'unl-113-219', 'unl-113a-219', 'unl-116-219', 'unl-116a-219',
         // 355.9.a (task-97) — trois cartes qui DÉSIGNENT UN JOUEUR : « *choose a player. They
@@ -1072,7 +1077,12 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         'unl-069-219', 'unl-075-219',
         // **477.3 (task-101)** — `Petal Pixie`, voir la note d'`Ornn, Forge God` ci-dessus.
         'unl-076-219',
-        'unl-084-219', 'unl-085-219', 'unl-091-219', 'unl-092-219', 'unl-093-219',
+        // **383.1 (task-122)** — les deux impressions de `Blue Sentinel` : « *Your hold effects
+        // for holding here trigger an additional time* » est un AMPLIFICATEUR, lu à la
+        // détection (363). Les trois autres amplificateurs du corpus impriment un Power que
+        // douze runes Mind ne paient pas (164.2.b).
+        'unl-084-219', 'unl-085-219', 'unl-087-219', 'unl-087a-219', 'unl-091-219', 'unl-092-219',
+        'unl-093-219',
         'unl-094-219', 'unl-095-219', 'unl-096-219', 'unl-097-219', 'unl-098-219', 'unl-099-219', 'unl-100-219',
         'unl-102-219', 'unl-109-219', 'unl-111-219', 'unl-113-219', 'unl-113a-219', 'unl-116-219', 'unl-116a-219',
         // 355.9.a (task-97) — voir la liste d'au-dessus : une cible de JOUEUR n'a pas d'occupant

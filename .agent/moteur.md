@@ -1638,6 +1638,37 @@ garde le refus que sa FORME lui donne — `static:cost_modifier:condition:named:
 n'a aucun occupant lisible. Somme close des huit et remesures CPU :
 [task-111](../docs/tasks/task-111-legion.md#mesures).
 
+<a id="lamplificateur"></a>
+**UNE PASSIVE PEUT AJOUTER UN DÉPART, ET C'EST UN `PendingTrigger` DE PLUS** (383.1, task-122,
+⚖️ n°2 option A) : « *Your [Deathknell] effects trigger an additional time* » (`Karthus, Eternal`),
+« *Your hold / conquer effects for … **here*** » (`Blue Sentinel`, `Red Brambleback`) font partir la
+capacité **deux fois**, et la seconde est une copie posée **juste après l'original** dans le lot que
+la 383.3.d fait ordonner. L'autre lecture — résoudre l'item deux fois — est fausse par la règle : la
+383.3.d ordonne des **ITEMS**, jamais des résolutions.
+
+**Rien n'est stocké** : la copie est un item de plus dans `pendingTriggers` (schéma 1.24, déjà
+porté) et l'amplificateur se **relit** de l'artefact à chaque détection (363), donc **aucun schéma
+ne monte**.
+
+**Deux critères, chacun cité par sa règle** ({@see TriggerAmplifier} `#deux-criteres-une-regle-chacun`) :
+un `[Deathknell]` est lu comme « *this **and similar effects that trigger on their source's
+death*** » (808.1.d) — le fait doit nommer la SOURCE de la capacité amplifiée, donc « *when a
+friendly unit dies* » n'en est pas un —, et le « *here* » se compare au Battlefield que le Hold
+(469.2) ou le Conquer (469.1) porte en source. Le « *Your* » est le contrôleur de la capacité
+**amplifiée** (740.1.a) et jamais le siège du fait : un Deathknell part d'une mort que l'adversaire
+a provoquée.
+
+**⚠️ LE PLAFOND DE LA 383.3.d N'A PAS BOUGÉ, ET IL EST ATTEINT** : `MAX_ORDERED` vaut toujours
+**4** (`#le-plafond-dordre`), un lot doublé peut donc théoriquement le dépasser et `permutations()`
+**lèverait**. Mesuré sur les deux paires de la task-122 : le plus grand lot reste **4**, et le geste
+**incrémental** que le docblock de `RiftboundOrderTriggersActions` nomme depuis la task-40 reste
+hors périmètre. C'est un chiffre à relire à chaque entrante qui écoute, pas une garantie.
+
+**Ce qui reste refusé porte son nom** (`static:trigger_amplifier:{forme}`), zéro occupant chacun :
+un fait qu'aucun critère ne borne (`event:{id}`), une Location que la source ne nomme pas
+(`location_scope:{id}`), un montant absent, et une passive **conditionnée**. Somme close des cinq
+cartes : [task-122](../docs/tasks/task-122-trois-formes-de-passive.md#mesures).
+
 <a id="le-sujet-est-un-objet"></a>
 **LE SUJET EST UN OBJET FILTRÉ, ET SON CONTRÔLEUR SE LIT SUR LUI** (task-80). « *When a friendly
 unit dies* » ne nomme aucun joueur : ce qui déclenche est un **objet**, et « friendly » se lit

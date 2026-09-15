@@ -8,6 +8,7 @@ use App\Plugin\Riftbound\Game\CardInstance;
 use App\Plugin\Riftbound\Game\Play\CardCost;
 use App\Plugin\Riftbound\Game\Play\CostModifier;
 use App\Plugin\Riftbound\Game\Replacement\DeathReplacement;
+use App\Plugin\Riftbound\Game\Trigger\TriggerAmplifier;
 
 /**
  * Les caractéristiques imprimées **déclarées par l'appelant**, par `cardId` — l'implémentation des
@@ -195,6 +196,16 @@ final readonly class DeclaredCharacteristics implements PrintedCharacteristics
          * @var array<string, list<DeathReplacement>>
          */
         private array $deathReplacementsByCardId = [],
+        /**
+         * 383.1 — ce que la passive de cette carte ajoute au compte des départs, par `cardId`. La
+         * **SEIZIÈME** map, et la quatrième qu'aucun scénario JSON ne remplisse : un plateau
+         * pré-monté n'amplifie donc rien et chaque capacité part une fois — le côté sûr, et le
+         * défaut de la règle. Elle existe pour qu'un TEST puisse monter un amplificateur sans
+         * passer par le corpus.
+         *
+         * @var array<string, list<TriggerAmplifier>>
+         */
+        private array $amplifiersByCardId = [],
     ) {
     }
 
@@ -294,6 +305,15 @@ final readonly class DeclaredCharacteristics implements PrintedCharacteristics
     public function deathReplacements(string $cardId): array
     {
         return $this->deathReplacementsByCardId[$cardId] ?? [];
+    }
+
+    /**
+     * 383.1 — les amplificateurs déclarés, `[]` pour une carte que le scénario n'a pas nommée
+     * (`PrintedCharacteristics` `#ce-quelle-amplifie`).
+     */
+    public function triggerAmplifiers(string $cardId): array
+    {
+        return $this->amplifiersByCardId[$cardId] ?? [];
     }
 
     /**

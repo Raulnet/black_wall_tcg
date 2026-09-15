@@ -148,3 +148,38 @@ descendant d'une couche, ce que le docblock de ce compteur annonce depuis la tas
 
 **`make test` 3 273 → 3 284** (11 tests de plus, `RiftboundOptionalPlayGrantTest`), `make stan`
 propre, `make cs` 0 fichier, `make test-suites-check` vert.
+
+### T2 — l'amplificateur de déclenchement (2026-09-15)
+
+**Couverture `make effects-coverage`** :
+
+| | jouables avec effet | exécutables sans effet | refusées | déclencheurs inertes |
+|---|---|---|---|---|
+| après T1 | 89 | 489 | 602 | 4 |
+| après T2 | 89 | **494** | **597** | 4 |
+
+**+5 exécutables**, et la somme est CLOSE : les **cinq** cartes `static:trigger_amplifier` du
+corpus entrent, trois textes pour cinq impressions.
+
+| Carte | Le texte | Ce que le détecteur vérifie |
+|---|---|---|
+| `Karthus, Eternal` (ogn-236-298) | *Your [Deathknell] effects trigger an additional time.* | le fait est un `permanent_killed` qui nomme **la source** de la capacité amplifiée (808.1.d) |
+| `Blue Sentinel` (unl-087-219, unl-087a-219) | *Your hold effects for holding here trigger an additional time.* | le `held` (469.2) a été crié au Battlefield où l'amplificateur se trouve (359.3.f.1) |
+| `Red Brambleback` (unl-029-219, unl-029a-219) | *Your conquer effects for conquering here trigger an additional time.* | idem pour un `conquered` (469.1) |
+
+**Deux entrent dans la LISTE JOUABLE** (243 → 245 à plateau vide, 271 → 273 avec une unité) : les
+deux impressions de `Blue Sentinel`. Les trois autres impriment un Power qu'un balayage à douze
+runes Mind ne paie pas (164.2.b). L'écart entre les deux listes reste à 28.
+
+**⚠️ LE PLAFOND DE LA 383.3.d EST ATTEINT MAIS PAS FRANCHI.** `MAX_ORDERED` vaut **4**, et un lot
+doublé pourrait le dépasser — `permutations()` **lèverait**. Mesuré sur 30 parties
+`Annie Proving Grounds` / `Leblanc Tempo Primer` (qui porte `Karthus, Eternal`) : **22 lots de 2,
+2 lots de 3, 1 lot de 4, aucun de 5**. Le geste **incrémental** reste hors périmètre et
+l'amplificateur n'a donc PAS été refusé par son nom — mais c'est un chiffre à relire à chaque
+entrante qui écoute, pas une garantie.
+
+**Sanity CPU contre CPU** (30 parties, graines 1..30, `php -d memory_limit=4G`) :
+`Annie Proving Grounds` / `Leblanc Tempo Primer` — **0-30**, 11 606 pas, **30/30 terminées, 0 gel**.
+
+**`make test` 3 284 → 3 298** (14 tests de plus, `RiftboundTriggerAmplifierTest`), `make stan`
+propre, `make cs` 0 fichier.

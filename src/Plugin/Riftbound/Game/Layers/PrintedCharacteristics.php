@@ -302,6 +302,27 @@ interface PrintedCharacteristics
     public function deathReplacements(string $cardId): array;
 
     /**
+     * <a id="ce-quelle-amplifie"></a>
+     * **383.1 — ce que la passive de cette carte ajoute au COMPTE des départs**, et sur quel fait.
+     *
+     * ```
+     * 383.1. A Triggered Ability will trigger once for each time its condition is met.
+     * ```
+     *
+     * La **quatrième** lecture clefée sur le `cardId` après `permissionRestrictions()`,
+     * `permissionGrants()` et `deathReplacements()`, et pour la même raison qu'elles : ce qui est
+     * imprimé appartient à la **définition de carte** (119). Le camp et le lieu sont lus
+     * relativement à la source au moment de la détection (740.1.a, 359.3.f.1), par
+     * {@see \App\Plugin\Riftbound\Service\GameSetup\RiftboundTriggerDetector}.
+     *
+     * **`[]` pour une carte inconnue ou dont une passive ne se lit pas** — ne rien amplifier est le
+     * côté sûr : la capacité part une fois, ce qui est le défaut de la 383.1.
+     *
+     * @return list<\App\Plugin\Riftbound\Game\Trigger\TriggerAmplifier>
+     */
+    public function triggerAmplifiers(string $cardId): array;
+
+    /**
      * <a id="la-huitieme"></a>
      * **824.1.b.1 — ce que le `[Level N]` de cette carte lui accorde, et sous quel SEUIL d'XP.**
      *

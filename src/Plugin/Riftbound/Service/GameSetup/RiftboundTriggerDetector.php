@@ -271,7 +271,7 @@ final readonly class RiftboundTriggerDetector
                     // meurent d'un même Combat sont trois morts. `matches()` rend donc un COMPTE
                     // et non un booléen (`#un-par-objet`).
                     for ($firing = $this->matches($board, $source, $listener, $event); $firing > 0; --$firing) {
-                        $triggered[] = new PendingTrigger(
+                        $trigger = new PendingTrigger(
                             instanceId: $source['instanceId'],
                             seatIndex: $source['controllerIndex'],
                             abilityIndex: $listener->abilityIndex,
@@ -291,6 +291,16 @@ final readonly class RiftboundTriggerDetector
                             // ({@see EventFacts} `#voyage`).
                             facts: $event->facts,
                         );
+
+                        $triggered[] = $trigger;
+
+                        // 383.1 — l'amplificateur ajoute des départs, et la copie suit
+                        // IMMÉDIATEMENT l'original : l'ordre de cette file est celui de la 383.3.d.1,
+                        // donc insérer ailleurs déplacerait la capacité d'un autre siège
+                        // (`#lamplificateur`).
+                        for ($copy = $this->amplifications($board, $trigger, $event); $copy > 0; --$copy) {
+                            $triggered[] = $trigger;
+                        }
                     }
                 }
             }
@@ -814,7 +824,7 @@ final readonly class RiftboundTriggerDetector
                     continue;
                 }
 
-                $triggered[] = new PendingTrigger(
+                $trigger = new PendingTrigger(
                     instanceId: $instanceId,
                     // 823.1.c.1 — « *MY controller* » : le contrôleur du PERMANENT (189), lu sur
                     // lui et non sur le siège de l'événement. Les deux coïncident sur tout ce que
@@ -826,10 +836,121 @@ final readonly class RiftboundTriggerDetector
                     event: $event->event->value,
                     keyword: TriggeredKeyword::Hunt,
                 );
+
+                $triggered[] = $trigger;
+
+                // 383.1 — un `[Hunt]` sur un Hold EST un « hold effect » : ce que l'amplificateur
+                // compte est le FAIT (469.2) et non l'écriture de la capacité (`#lamplificateur`).
+                for ($copy = $this->amplifications($board, $trigger, $event); $copy > 0; --$copy) {
+                    $triggered[] = $trigger;
+                }
             }
         }
 
         return $triggered;
+    }
+
+    /**
+     * <a id="lamplificateur"></a>
+     * **383.1 — combien de départs de PLUS cette capacité reçoit**, et de qui.
+     *
+     * ```
+     * 383.1.    A Triggered Ability will trigger once for each time its condition is met.
+     * 363.      Passive Abilities are Abilities that apply as long as their source is on the board.
+     * 740.1.a.  A "friendly" object is an object controlled by the same player.
+     * 359.3.f.1 "here" refers to the location of the source.
+     * 808.1.d.  The Trigger for this and similar effects that trigger on their source's death …
+     * ```
+     *
+     * **Le « *Your* » se lit sur le contrôleur de la capacité AMPLIFIÉE** (740.1.a) et jamais sur
+     * le siège du fait : une capacité amie peut partir d'un `permanent_killed` que l'adversaire a
+     * produit, et c'est précisément ce qu'un Deathknell fait.
+     *
+     * **Le balayage est celui d'une passive amie** (`LayersResolver::boardObjectsOf()` mot pour
+     * mot) : un amplificateur qui vient de quitter le Board n'amplifie plus rien, ce qui est la
+     * 363 lue à la lettre — le *look-back* de la 808.1.d.3 rattrape l'OReille d'un mort, jamais la
+     * passive d'un tiers.
+     *
+     * **Une capacité RETARDÉE n'est pas amplifiée** : la 392 lui retire toute source, donc « *your
+     * … effects* » — qui parle des capacités d'objets qu'on contrôle — n'a rien à y lire. Zéro
+     * occupant au corpus, les trois amplificateurs surveillant une mort, un Hold et un Conquer.
+     */
+    private function amplifications(Boardgame $board, PendingTrigger $trigger, EmittedEvent $event): int
+    {
+        $extra = 0;
+
+        foreach ($this->controlledObjects($board, $trigger->seatIndex) as $source) {
+            foreach ($this->printed->triggerAmplifiers($source->cardId) as $amplifier) {
+                if ($amplifier->event !== $event->event) {
+                    continue;
+                }
+
+                // 808.1.d — un `[Deathknell]` est une capacité « *that triggers on their source's
+                // death* » : ce que le fait nomme DOIT être la source de la capacité amplifiée.
+                if ($amplifier->onTheDeadObject && !$event->concerns($trigger->instanceId)) {
+                    continue;
+                }
+
+                // 359.3.f.1 — « *for holding HERE* » : le Hold (469.2) et le Conquer (469.1) sont
+                // criés avec le Battlefield en source, donc « ici » se compare à cette carte-là.
+                if ($amplifier->atSourceLocation && !$this->atTheSameLocation($board, $source, $event)) {
+                    continue;
+                }
+
+                $extra += $amplifier->additionalTimes;
+            }
+        }
+
+        return $extra;
+    }
+
+    /**
+     * **359.3.f.1 / 469.1 / 469.2 — l'amplificateur est-il à la Location du fait ?**
+     *
+     * `false` quand le fait ne nomme aucun Battlefield, ce qui est la réponse sûre : un « *here* »
+     * sans lieu n'a aucun référent, et l'amplifier ferait partir deux fois une capacité que la
+     * carte ne nomme pas.
+     */
+    private function atTheSameLocation(Boardgame $board, CardInstance $source, EmittedEvent $event): bool
+    {
+        foreach ($board->battlefields() as $index => $battlefield) {
+            if ($battlefield->card->instanceId === $event->sourceInstanceId) {
+                return $board->locationOf($source->instanceId) === ZoneId::Battlefield->value.':'.$index;
+            }
+        }
+
+        return false;
+    }
+
+    /**
+     * **740.1.a — les objets du Board que ce siège contrôle**, le balayage d'une passive amie
+     * (`LayersResolver::boardObjectsOf()`, recopié pour la raison qui le recopie déjà dans
+     * {@see \App\Plugin\Riftbound\Game\Play\EntryStateResolver} : le résolveur de couches ne
+     * l'expose pas, et en dépendre ferait de la détection un lecteur de Might).
+     *
+     * @return list<CardInstance>
+     */
+    private function controlledObjects(Boardgame $board, int $seatIndex): array
+    {
+        $objects = [];
+
+        foreach ($board->players() as $player) {
+            foreach ([...$player->base->cards(), ...$player->legendZone->cards()] as $object) {
+                if ($object->controllerIndex() === $seatIndex) {
+                    $objects[] = $object;
+                }
+            }
+        }
+
+        foreach ($board->battlefields() as $battlefield) {
+            foreach ($battlefield->units->cards() as $unit) {
+                if ($unit->controllerIndex() === $seatIndex) {
+                    $objects[] = $unit;
+                }
+            }
+        }
+
+        return $objects;
     }
 
     /**

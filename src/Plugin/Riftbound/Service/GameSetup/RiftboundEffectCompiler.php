@@ -1948,6 +1948,17 @@ final readonly class RiftboundEffectCompiler
                 return null;
             }
 
+            // 383.1 — la passive qui AMPLIFIE un déclenchement, routée ici pour le motif des trois
+            // précédentes : `ContinuousGrantShape::assertIsModifier()` la refuserait sous
+            // `static:trigger_amplifier`, un mot qui recouvre 5 cartes et trois textes. Ce qui est
+            // rendu ici est jeté — {@see RiftboundTriggerDetector} relit l'artefact à chaque
+            // détection (363).
+            if (TriggerAmplifierShape::isAmplifier($ability)) {
+                TriggerAmplifierShape::amplifiersIn($ability);
+
+                return null;
+            }
+
             // 363 — la passive AMIE, et tout ce que ce moteur ne sait pas appliquer refusé par son
             // nom (`#passive-amie`). Ce qui est rendu ici est jeté, pour la raison qui vaut déjà
             // pour la Dependent Ability : le résolveur relit l'artefact à chaque lecture de Might

@@ -24,6 +24,7 @@ use App\Plugin\Riftbound\Game\Layers\TriggeredKeyword;
 use App\Plugin\Riftbound\Game\Play\CardCost;
 use App\Plugin\Riftbound\Game\Play\CostModifier;
 use App\Plugin\Riftbound\Game\Replacement\DeathReplacement;
+use App\Plugin\Riftbound\Game\Trigger\TriggerAmplifier;
 use App\Plugin\Riftbound\Service\DeckAnalyse\RiftboundCardAstReader;
 use Doctrine\ORM\EntityManagerInterface;
 
@@ -126,6 +127,9 @@ final class RiftboundPrintedCharacteristics implements PrintedCharacteristics
 
     /** @var array<string, list<DeathReplacement>> 370 — ce que la passive met à la place d'une mort. */
     private array $deathReplacementCache = [];
+
+    /** @var array<string, list<TriggerAmplifier>> 383.1 — ce que la passive ajoute au compte des départs. */
+    private array $amplifierCache = [];
 
     /** @var array<string, list<string>> 150 — les classifications imprimées */
     private array $typeCache = [];
@@ -394,6 +398,47 @@ final class RiftboundPrintedCharacteristics implements PrintedCharacteristics
         }
 
         return $replacements;
+    }
+
+    /**
+     * 383.1 — les amplificateurs de cette carte, relus de l'artefact
+     * (`PrintedCharacteristics` `#ce-quelle-amplifie`).
+     *
+     * @return list<TriggerAmplifier>
+     */
+    public function triggerAmplifiers(string $cardId): array
+    {
+        return $this->amplifierCache[$cardId] ??= $this->readAmplifiers($cardId);
+    }
+
+    /**
+     * @return list<TriggerAmplifier>
+     */
+    private function readAmplifiers(string $cardId): array
+    {
+        $artifact = $this->cardAst->read($cardId);
+        $abilities = is_array($artifact['abilities'] ?? null) ? $artifact['abilities'] : [];
+
+        $amplifiers = [];
+        foreach ($abilities as $ability) {
+            if (!is_array($ability) || ($ability['kind'] ?? null) !== 'static') {
+                continue;
+            }
+
+            // 828 — une Dependent Ability a son propre lecteur, comme pour les accords : la lire
+            // ici amplifierait sans condition ce que le `[Empowered] >` conditionne.
+            if (EmpoweredAbility::isDependentAbility($ability) || !TriggerAmplifierShape::isAmplifier($ability)) {
+                continue;
+            }
+
+            try {
+                $amplifiers = [...$amplifiers, ...TriggerAmplifierShape::amplifiersIn($ability)];
+            } catch (EffectNotCompilable) {
+                return [];
+            }
+        }
+
+        return $amplifiers;
     }
 
     /**
