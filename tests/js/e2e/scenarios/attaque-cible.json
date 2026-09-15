@@ -164,6 +164,15 @@
     {
       "act": {
         "seat": 0,
+        "action": "showdown:pass_focus"
+      }
+    },
+    {
+      "advance": 400
+    },
+    {
+      "act": {
+        "seat": 0,
         "action": "pass"
       }
     },
@@ -281,6 +290,15 @@
     {
       "act": {
         "seat": 0,
+        "action": "showdown:pass_focus"
+      }
+    },
+    {
+      "advance": 400
+    },
+    {
+      "act": {
+        "seat": 0,
         "action": "pass"
       }
     },
@@ -299,8 +317,11 @@
     {
       "act": {
         "seat": 0,
-        "action": "target:0:p1:ogn-084-298:1"
+        "action": "showdown:pass_focus"
       }
+    },
+    {
+      "advance": 400
     },
     {
       "advance": 400
@@ -309,6 +330,15 @@
       "act": {
         "seat": 0,
         "action": "pass"
+      }
+    },
+    {
+      "advance": 400
+    },
+    {
+      "act": {
+        "seat": 0,
+        "action": "showdown:pass_focus"
       }
     },
     {
@@ -416,7 +446,25 @@
     {
       "act": {
         "seat": 0,
+        "action": "showdown:pass_focus"
+      }
+    },
+    {
+      "advance": 400
+    },
+    {
+      "act": {
+        "seat": 0,
         "action": "pass"
+      }
+    },
+    {
+      "advance": 400
+    },
+    {
+      "act": {
+        "seat": 0,
+        "action": "showdown:pass_focus"
       }
     },
     {
@@ -451,7 +499,16 @@
           "awaiting.detail.candidates.1.instanceId": "p1:ogn-219-298:2",
           "awaiting.detail.candidates.1.cardId": "ogn-219-298",
           "awaiting.detail.candidates.1.location": "battlefield:0",
-          "awaiting.detail.candidates.2.instanceId": null,
+          "awaiting.detail.candidates.2.instanceId": "p1:ogn-087-298:0",
+          "awaiting.detail.candidates.2.cardId": "ogn-087-298",
+          "awaiting.detail.candidates.2.location": "battlefield:0",
+          "awaiting.detail.candidates.3.instanceId": "p1:ogn-210-298:1",
+          "awaiting.detail.candidates.3.cardId": "ogn-210-298",
+          "awaiting.detail.candidates.3.location": "battlefield:0",
+          "awaiting.detail.candidates.4.instanceId": "p1:ogs-016-024:0",
+          "awaiting.detail.candidates.4.cardId": "ogs-016-024",
+          "awaiting.detail.candidates.4.location": "battlefield:0",
+          "awaiting.detail.candidates.5.instanceId": null,
           "state.closed": true,
           "state.showdown": true
         }

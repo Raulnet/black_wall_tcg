@@ -146,3 +146,77 @@ n'importe laquelle des cent tasks depuis, et un pas 5 est **avant** tout Showdow
 - **un scénario qui empile un sort ET une déclenchée** (`#la-pile-a-perdu-son-plateau`) — nommé
   depuis la 86, toujours pas joué ;
 - **la mesure CPU** (Lux/Garen 14-16, 17 226) n'a rien à mesurer ici : aucun coup ne bouge.
+
+---
+
+## Livrée — T1 : les trois diagnostics, et les huit gestes qui réparent
+
+<a id="diagnostics-128"></a>
+### Ce que le plateau attendait au pas refusé — MESURÉ AVANT toute modification
+
+Chaque scénario a été rejoué **tronqué au pas qui refuse**, sur la base `e2e` reconstruite depuis
+`main` `da9ca713` (artefacts et index régénérés), et la projection publiée telle quelle :
+
+| Scénario | Pas refusé | `projection.awaiting` | La Chain | Tête de `continuations` | Verdict |
+|---|---|---|---|---|---|
+| `attaque-cible` | **33** (`pass`) | `kind: showdown`, `seat: 0`, `rule: 308.1.a`, pas de `detail` | **vide** (`items: []`, `passes: 0`) ; `state = {closed: false, showdown: true}` ; tour **8**, joueur 0 | `[]` | **DÉRIVE** |
+| `cible-attendue` | **5** (`pass`) | `kind: reaction`, `seat: 0`, `rule: 309.1.a`, pas de `detail` | **un** item `ability` **Finalized**, source `Faithful Manufactor` (`p1:ogn-211-298:1`, `base:1`), `passes: 1` ; `state = {closed: true, showdown: false}` ; tour **2**, joueur 1 | `[]` | **DÉRIVE** |
+| `move-et-showdown` | **5** (`pass`) | **identique à la ligne du dessus, champ pour champ** — même graine, mêmes listes, mêmes cinq premiers gestes | identique | `[]` | **DÉRIVE** |
+
+**Les trois attendent le SIÈGE 0**, aucune frame de continuation n'est ouverte, et aucune question
+n'attend le CPU : c'est le premier cas du ⚖️ n°2, donc la réparation est un **geste de plus**
+(⚖️ n°1, option A) et **zéro ligne de `src/`** a été écrite. La seconde bissection que le cadrage
+autorisait n'a pas eu lieu : il n'y avait rien à bissecter.
+
+<a id="la-cause-128"></a>
+### La cause est UNE, et c'est le Smart Pass qui ne peut plus tirer
+
+Le Smart Pass (`.agent/moteur.md#le-smart-pass`) referme une fenêtre pour un siège **humain**
+seulement quand l'offre ne porte **que la passe**. Les trois plateaux tenaient sur cette propriété :
+le script n'avait jamais vu ces fenêtres, parce qu'elles se refermaient pendant un `advance`.
+
+Ce que la mesure publie, c'est ce que la main du siège 0 porte **maintenant** dans la fenêtre :
+
+| Scénario | Ce qui est jouable dans la fenêtre | Règle du geste offert |
+|---|---|---|
+| `attaque-cible` (siège 0 = `Garen Proving Grounds`) | **deux** `Recruit the Vanguard`, `unavailable: null` | 347.1 |
+| `cible-attendue` / `move-et-showdown` (siège 0 = `Lux Proving Grounds`) | `Stupefy`, `unavailable: null` — puis **deux**, puis **trois** exemplaires selon la fenêtre | 338.1.a puis 347.1 |
+
+Une carte devenue exécutable retire donc le Smart Pass de la fenêtre où elle est jouable, et le
+script doit **répondre** ce que le moteur réclame. C'est exactement ce que le cadrage annonçait pour
+`attaque-cible` (la bissection nomme `0923e36d`, task-92 T1) ; les deux autres partagent le motif
+sans partager la carte.
+
+<a id="gestes-128"></a>
+### Les gestes insérés — huit déclinaisons, un geste retiré
+
+Chaque insertion est `{"act": {"seat": 0, "action": …}}` suivie d'un `{"advance": 400}`, aux rangs
+que la mesure a nommés. **La graine et les listes ne bougent pas.**
+
+| Scénario | Inséré | Retiré | Pas montés |
+|---|---|---|---|
+| `attaque-cible` (graine 4) | **6 × `showdown:pass_focus`** (347.2), rangs 33, 61, 67, 72, 96, 100 | **1** — `target:0:p1:ogn-084-298:1`, le geste que la task-85 avait inséré : la question ne se pose plus (le plateau est en Main Phase à ce rang) | 385 → **431** |
+| `cible-attendue` (graine 26001) | **3 × `chain:pass_priority`** (338.1.b) + **1 × `showdown:pass_focus`** | — | 100 → **146** |
+| `move-et-showdown` (graine 26001) | **3 × `chain:pass_priority`** + **1 × `showdown:pass_focus`** | — | 100 → **140** |
+
+**AUCUN des huit gestes n'est un CHOIX, et c'est ce qui remplace ici l'épreuve des « deux réponses
+légales » de la task-85.** Un `chain:pass_priority` et un `showdown:pass_focus` sont des
+**déclinaisons** : elles rendent la parole sans rien désigner, et il n'existe qu'une façon de les
+écrire. L'autre réponse que l'offre porte n'est pas une variante de la même question — c'est **jouer
+une carte**, c'est-à-dire un autre scénario. Le geste inséré ne décide donc de rien : il dit ce que
+le `pass` du script disait déjà, « ce siège ne fait rien », dans la fenêtre où il est demandé.
+
+Le geste **retiré** est le seul qui portait un choix, et il est retiré parce que la question a
+disparu : au rang où la task-85 l'avait posé, `projection.awaiting.kind` vaut `discretionary`.
+
+<a id="checkpoints-128"></a>
+### Les checkpoints qui suivent la mesure
+
+| Checkpoint | Ce qui bouge | Avant | Après |
+|---|---|---|---|
+| `attaque-cible` | les candidates de `Crackshot Corsair` (355.8) | **2** — `p1:ogn-088-298:1`, `p1:ogn-219-298:2` | **5** — les deux précédentes, plus `p1:ogn-087-298:0` (`Lecturing Yordle`), `p1:ogn-210-298:1` (`Daring Poro`), `p1:ogs-016-024:0` (`Vanguard Attendant`), toutes `battlefield:0` |
+| `cible-attendue` | les candidates de `Falling Comet` (355.8) | **4** — Garen Commander, Daring Poro, Vanguard Sergeant, Mega-Mech | **3** — `p1:ogs-013-024:1` (Garen, Commander), `p1:ogn-211-298:1` (**Faithful Manufactor**, entrante), `p0:ogn-088-298:0` (Mega-Mech) |
+| `showdown-smart-pass`, `move-offert`, `showdown-focus` | **rien dans l'`expect`** — les trois passent tels quels | — | — |
+
+Tout le reste des trois `expect` est **inchangé**, `state.closed`, `state.showdown`, la source et la
+règle comprises : seule la population des candidates a bougé.

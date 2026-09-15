@@ -38,7 +38,25 @@
         {
             "act": {
                 "seat": 0,
+                "action": "chain:pass_priority"
+            }
+        },
+        {
+            "advance": 400
+        },
+        {
+            "act": {
+                "seat": 0,
                 "action": "pass"
+            }
+        },
+        {
+            "advance": 400
+        },
+        {
+            "act": {
+                "seat": 0,
+                "action": "showdown:pass_focus"
             }
         },
         {
@@ -116,6 +134,24 @@
         {
             "act": {
                 "seat": 0,
+                "action": "chain:pass_priority"
+            }
+        },
+        {
+            "advance": 400
+        },
+        {
+            "act": {
+                "seat": 0,
+                "action": "chain:pass_priority"
+            }
+        },
+        {
+            "advance": 400
+        },
+        {
+            "act": {
+                "seat": 0,
                 "action": "add:exhaust:p0:ven-r03:2"
             }
         },
@@ -178,19 +214,15 @@
                     "awaiting.detail.candidates.0.cardId": "ogs-013-024",
                     "awaiting.detail.candidates.0.name": "Garen, Commander",
                     "awaiting.detail.candidates.0.location": "battlefield:0",
-                    "awaiting.detail.candidates.1.instanceId": "p1:ogn-210-298:0",
-                    "awaiting.detail.candidates.1.cardId": "ogn-210-298",
-                    "awaiting.detail.candidates.1.name": "Daring Poro",
+                    "awaiting.detail.candidates.1.instanceId": "p1:ogn-211-298:1",
+                    "awaiting.detail.candidates.1.cardId": "ogn-211-298",
+                    "awaiting.detail.candidates.1.name": "Faithful Manufactor",
                     "awaiting.detail.candidates.1.location": "battlefield:0",
-                    "awaiting.detail.candidates.2.instanceId": "p1:ogn-219-298:2",
-                    "awaiting.detail.candidates.2.cardId": "ogn-219-298",
-                    "awaiting.detail.candidates.2.name": "Vanguard Sergeant",
+                    "awaiting.detail.candidates.2.instanceId": "p0:ogn-088-298:0",
+                    "awaiting.detail.candidates.2.cardId": "ogn-088-298",
+                    "awaiting.detail.candidates.2.name": "Mega-Mech",
                     "awaiting.detail.candidates.2.location": "battlefield:0",
-                    "awaiting.detail.candidates.3.instanceId": "p0:ogn-088-298:0",
-                    "awaiting.detail.candidates.3.cardId": "ogn-088-298",
-                    "awaiting.detail.candidates.3.name": "Mega-Mech",
-                    "awaiting.detail.candidates.3.location": "battlefield:0",
-                    "awaiting.detail.candidates.4.instanceId": null
+                    "awaiting.detail.candidates.3.instanceId": null
                 }
             }
         }
