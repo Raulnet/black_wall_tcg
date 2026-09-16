@@ -2262,7 +2262,7 @@ amie peut mourir de l'action d'un adversaire. Quatre lectures entrent, toutes pa
 | Ce que le sujet porte | Lu par | Refusé quand |
 |---|---|---|
 | **aucun rôle** (`reference` redit le sujet) | `MATCHABLE_ROLES` gagne `none` **nommément** | la référence dit **plus** que le sujet (`role:none:reference_differs`) ; une enveloppe nichée qui restreint est `role:nested` |
-| `role: opponent` | la comparaison de `controller` **inversée** | — (en Duel il n'y a qu'un adversaire ; `self_or_teammate`, `any_player` et `each_player` restent dehors, ils demandent QUI est allié) |
+| `role: opponent` | la comparaison de `controller` **inversée** | — (en Duel il n'y a qu'un adversaire ; `self_or_teammate` et `each_player` restent dehors, ils demandent QUI est allié — `any_player` a un autre motif, ci-dessous) |
 | `filter.controller` | `TargetController::admits()`, relativement à la source | une troisième valeur, par son nom |
 | `filter.excludes` | le participant ≠ la source (« *another* ») | toute forme autre que `{role: self}` |
 | `filters[]: matches_filter` | **comme un filtre de sujet** — c'est la même phrase écrite par une grammaire d'avant la 71 | un `of.role` autre qu'`event_param`, un `eventParam` hors `card`/`unit`, ou un filtre qui **contredit** le sujet |
@@ -2278,6 +2278,28 @@ prédicat répondrait `false` par construction et la capacité ne partirait **ja
 lui, **survit** (189), et c'est ce qui rend `filter.controller` lisible là où aucun état binaire ne
 l'est. `is_mighty` (709) et `is_at_my_battlefield` restent nommés non écrits, le second doublant
 `location`.
+
+<a id="un-fait-de-nimporte-quel-siege"></a>
+**⚠️ `role: any_player` NE DEMANDE PAS QUI EST ALLIÉ — IL DEMANDE UN CHAMP QUE L'ITEM NE PORTE PAS**
+(task-137, ⚖️ n°1 **arrêté et nommé**). « *When a player plays a spell, **they** may give a unit
+**they control here** +1 [M]* » (`Abandoned Hall`, `Star Spring`, `The Dreaming Tree`,
+`Valley of Idols` — quatre Battlefields, quatre à obstacle unique) part pour un fait de **n'importe
+quel** siège, ce qui est gratuit ; ce qui ne l'est pas est la suite — « *they* » est le siège du
+FAIT (411.1), le ciblage se lit relativement à LUI (740.1.a), et le « *may* » lui est posé
+(`SuspendedResolution::$seatIndex`).
+
+**Ce siège n'est PAS le contrôleur de la capacité** : celui d'un Battlefield est qui le tient
+(190.2), et le fait vient d'en face une fois sur deux. Or `PendingTrigger::$seatIndex` porte le
+**contrôleur** (383.3.d en a besoin pour l'ordre), `EventFacts` est un vocabulaire **fermé** dont
+une clef de plus monte la version (ADR 0059), et `Valley of Idols` demande en plus l'**INSTANCE**
+que le fait nomme (`event_param: card`) pour son `Buff`. Les deux porteurs — `PendingTrigger`
+(1.24) et `ChainItem` — sont sérialisés, donc ce serait le **schéma 1.52**.
+
+**Ce qui le débloquerait est donc une DÉCISION de schéma et pas une ligne de code** : un champ
+« siège du fait » et un champ « objet du fait » sur les deux porteurs, avec son ADR — exactement la
+forme que la charge utile de la 1.42 a prise pour les FAITS. Les quatre cartes gardent leur refus
+sous `role:any_player`, et ce que la mesure a lu artefact par artefact est dans
+[task-137](../docs/tasks/task-137-a-player-et-your-second-card.md#mesures).
 
 **UN ÉVÉNEMENT À PLUSIEURS OBJETS FAIT PARTIR LA CAPACITÉ UNE FOIS PAR OBJET** qui satisfait le
 filtre (383.1, ⚖️ n°1 de la task-80) — trois morts sont trois faits. La population lue est celle
@@ -2321,6 +2343,32 @@ interdit : il ne porte qu'un tour, il n'est servi à aucun navigateur, et c'est 
 `subject.restrictions[]: ordinal` (la famille B de la task-71) — et le compilateur les réconcilie en
 **un** rang, deux rangs différents étant refusés par leur nom. **Le compte a deux portées, celles du
 sujet** : l'objet quand le sujet exige la source (383.4.a), le siège sinon.
+
+<a id="ton-nieme-objet"></a>
+**« *YOUR SECOND CARD EACH TURN* » N'EST PAS UNE TROISIÈME ÉCRITURE DU RANG — c'est un SUJET QUI NE
+DÉCRIT AUCUN OBJET** (task-137, ⚖️ n°2 option A), et la mesure a corrigé le cadrage : les quatre
+cartes (`Astral Heron`, `Darius, Trifarian` ×2, `Frigid Jewel`) portent leur rang dans
+`subject.restrictions[]: ordinal`, c'est-à-dire la **seconde** clef ci-dessus, lue depuis la
+task-75. Ce qui les refusait est le `determiner: each` posé sur le **filtre** du sujet.
+
+Or ce filtre ne dit que `controller: friendly`, exactement le siège que `reference.role: controller`
+nomme déjà : un sujet qui ne restreint **rien** de l'objet n'est pas un sujet filtré. Il entre donc
+par la branche `any`, le compte reste par **SIÈGE**, et `ordinal:filtered_subject` garde ses zéro
+occupant — il ne refuse plus que ce qui décrit réellement un objet.
+
+**QUATRE conditions, et la quatrième est celle qui empêche la lecture d'être fausse**
+({@see \App\Plugin\Riftbound\Service\GameSetup\RiftboundEffectCompiler} `#le-siege-redit`) :
+l'objet n'est décrit par rien, le contrôleur est `friendly`, le rôle est `controller`, et
+**l'ÉVÉNEMENT rend l'objet au siège du fait**. La dernière est une liste **FERMÉE et mesurée** —
+`card_played` (419.4.a) et `draw` (413.1) : une unité AMIE peut mourir de l'action d'un adversaire
+(`#le-sujet-est-un-objet`), donc `permanent_killed` n'y est pas et n'y sera jamais. Cinq refus
+nommés, **zéro occupant chacun**.
+
+**⚠️ `Astral Heron` N'ENTRE PAS POUR AUTANT**, et son refus DESCEND d'un cran : son texte n'écrit
+aucune fenêtre (« *your next card costs [2][A][A] less* », sans « *this turn* »), donc sa passive
+retardée bute sur `delayed:scope:none` (`#une-capacite-retardee`) — le premier occupant de ce refus.
+Somme close des huit, les deux paires CPU et le schéma que le ⚖️ n°1 demande :
+[task-137](../docs/tasks/task-137-a-player-et-your-second-card.md#mesures).
 
 **La 383.1.b est tenue par l'ORDRE et par aucune question** : le registre est rempli fait par fait,
 donc de deux morts simultanées la première ne trouve rien avant elle et part, la seconde en trouve

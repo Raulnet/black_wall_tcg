@@ -115,3 +115,137 @@ réconcilier. Mesurer sur les artefacts que le rang y est bien écrit (`quantity
 - **`for_each`** (« *Each player chooses a unit they control* », 4 sorts — une question posée à
   chaque siège tour à tour) — la réserve ;
 - **une politique CPU qui accepte** — ADR 0065.
+
+---
+
+## Mesures
+
+**Livrée le 2026-09-16** (worktree `agent-task-137`, base `bf735378`). **Un seul ⚖️ sur deux est
+écrit** : le ⚖️ n°2 est livré, le ⚖️ n°1 est **arrêté et nommé** — il demande le schéma 1.52, que le
+cadrage interdit.
+
+<a id="le-schema-que-le-role-demande"></a>
+### ⚖️ n°1 — ARRÊTÉ, et ce qu'il demande est MESURÉ
+
+Le cadrage supposait que `role: any_player` ne coûtait qu'une entrée dans `MATCHABLE_ROLES`. La
+lecture des quatre artefacts dit autre chose, et c'est ce qui l'arrête :
+
+| Ce que la carte demande | Où ça se lit | Ce que l'item porte |
+|---|---|---|
+| le **siège du fait** (411.1) — « *they* », « *they control here* » | à la RÉSOLUTION, donc après la détection | `PendingTrigger::$seatIndex` porte le **contrôleur** de la capacité, dont la 383.3.d a besoin pour l'ordre. Sur un Battlefield (190.2) ce n'est pas le même siège |
+| l'**INSTANCE du fait** — `Valley of Idols`, `target.reference: {role: event_param, eventParam: card}` | idem | **rien** : ni `PendingTrigger` ni `ChainItem` ne portent l'objet de l'événement |
+
+`EmittedEvent` est **transitoire** (drainé à la détection), `EventFacts` est un vocabulaire fermé
+dont une clef de plus monte la version ([ADR 0059](../adr/0059-schema-1-42-la-charge-utile-dun-fait.md)),
+et `PendingTrigger` (1.24) comme `ChainItem` sont sérialisés. Deux champs de plus = **schéma 1.52**,
+avec son ADR. Les quatre Battlefields gardent donc leur refus `unsupported_trigger:role:any_player`,
+inchangé. Doctrine : `.agent/moteur.md#un-fait-de-nimporte-quel-siege`.
+
+<a id="la-troisieme-ecriture-nen-etait-pas-une"></a>
+### ⚖️ n°2 — la mesure a corrigé sa propre prémisse
+
+Le cadrage annonçait « *`determiner: each` est la TROISIÈME écriture de l'ordinal* ». **Faux, mesuré
+sur les quatre artefacts** : le rang y est écrit dans `subject.restrictions[]: {kind: ordinal, n,
+scope: turn}`, c'est-à-dire la **SECONDE** clef que `#la-nieme-fois` réconcilie depuis la task-75
+(`ven-044-166` porte même les deux, et elles s'accordent). Ce qui refusait ces cartes est le
+`determiner: each` posé sur le **FILTRE du sujet**, et ce filtre ne dit que `controller: friendly`.
+
+La lecture livrée est donc celle-là : **un sujet qui ne restreint rien de l'objet n'est pas un sujet
+filtré**, il redit le siège que `role: controller` nomme déjà. Il entre par la branche `any`, le
+compte reste par siège, et `ordinal:filtered_subject` garde ses **zéro occupant**.
+
+Quatre conditions, cinq refus nommés à **zéro occupant chacun**
+(`RiftboundEffectCompiler` `#le-siege-redit`). La quatrième est celle qui empêche la lecture d'être
+fausse : la liste des faits dont l'objet est au siège du fait est **fermée** — `card_played`
+(419.4.a) et `draw` (413.1) —, parce qu'une unité AMIE peut mourir de l'action d'un adversaire.
+
+<a id="couverture-137"></a>
+### La couverture — `make effects-coverage`
+
+| | avant | après | écart |
+|---|---|---|---|
+| jouables (un effet compilé) | 108 | **108** | 0 |
+| exécutables sans rien exécuter | 550 | **553** | **+3** |
+| refusées | 522 | **519** | **−3** |
+| inertes | 4 | **4** | 0 |
+
+`unsupported_trigger` passe de **40 à 36** et le motif `determiner:each` **disparaît** ;
+`unsupported_node` passe de 123 à **124** (`Astral Heron`, un cran plus profond).
+
+### La somme close des HUIT
+
+| Carte | Avant | Après |
+|---|---|---|
+| `Abandoned Hall` (unl-205-219) | `unsupported_trigger:role:any_player` | **inchangé** — ⚖️ n°1 arrêté |
+| `Star Spring` (unl-215-219) | idem | **inchangé** |
+| `The Dreaming Tree` (ogn-292-298) | idem | **inchangé** |
+| `Valley of Idols` (unl-218-219) | idem | **inchangé** |
+| `Astral Heron` (ven-044-166) | `unsupported_trigger:determiner:each` | **`unsupported_node:delayed:scope:none`** — le refus DESCEND d'un cran |
+| `Darius, Trifarian` (ogn-027-298) | `unsupported_trigger:determiner:each` | **ENTRANTE** — exécutable |
+| `Darius, Trifarian` (ogn-027a-298) | idem | **ENTRANTE** |
+| `Frigid Jewel` (unl-074-219) | idem | **ENTRANTE**, et la seule des trois à entrer dans les DEUX listes jouables |
+
+**`Astral Heron` est l'écart au cadrage le plus net.** Le cadrage attendait qu'elle bute sur la
+remise de Power **universel** (`[2][A][A]`) de sa passive retardée ; la mesure dit qu'elle bute un
+cran plus tôt, sur `delayed:scope:none` — son texte n'écrit **aucune fenêtre** (« *your next card
+costs … less* », sans « *this turn* »), et `DelayedWindow` n'a que `this_turn` (317.2.c) et
+`until_next_main_phase`. En choisir une dirait plus ou moins que la carte ; en ajouter une troisième
+est une valeur de plus dans un champ stocké, donc une montée de schéma (ADR 0033). Le refus était
+déjà nommé par `.agent/moteur.md#une-capacite-retardee` ; il a désormais une carte derrière lui.
+
+**Les deux Darius n'entrent PAS dans la liste jouable, et le motif est un PAIEMENT** : ce sont des
+cartes **Fury**, et le balayage de `RiftboundPlayableCards` n'a que des runes Mind (164.2.b,
+`#liste-jouable-plateau`). `Frigid Jewel` est **Mind**, donc elle entre — sur les deux listes, n'ayant
+aucune cible à l'annonce.
+
+<a id="cpu-137"></a>
+### Les deux paires CPU — 30 parties, graines 1..30
+
+| Paire | Avant | Après |
+|---|---|---|
+| `Lux Proving Grounds` / `Garen Proving Grounds` | 11-19, 18 369 pas | **11-19, 18 369 pas — identique graine par graine** |
+| `Endless Jinx` / `Vi Champion Deck` | 5-25, 16 876 pas, 567 cartes jouées, 1 429 résolutions | **10-20, 17 381 pas, 587 cartes jouées, 1 478 résolutions** |
+
+**0 gel des deux côtés** (30/30 terminées sur les quatre passages).
+
+La paire de référence ne porte **aucune** des huit cartes, donc son immobilité est le contrôle. La
+seconde porte **2 `Darius, Trifarian`** côté Jinx (plus `Star Spring` et `Valley of Idols` côté Vi,
+toujours refusées), et l'entrante y est observable : les graines **1 à 7 sont identiques**, la
+divergence commence à la graine 8 — la signature d'un déclenchement qui se met à partir. `ready`
+monte de **123 à 144** (+21), la seconde moitié de l'effet de Darius (« *give me +2 [M] this turn
+and ready me* ») ; l'issue passe de 5-25 à **10-20**.
+
+**Aucune politique CPU n'a changé de nom** : `declines_optional_costs`, `first_*` et le reste sont
+intacts — ce qui bouge est ce que le moteur sait **exécuter**, jamais ce qu'un siège **décide**
+([ADR 0065](../adr/0065-mecanique-de-jeu-et-decision-de-lia-sont-decouplees-et-balisees.md)).
+
+### La batterie
+
+`make test` **3 488** (3 479 + 9 : trois au détecteur, un au compilateur, cinq cas de fournisseur),
+`make stan` OK, `make cs-check` 0/1064, `make test-suites-check` 3 488 = 2574+273+507+134,
+`make rules-check` OK (94 tests), `make check-anchors` 1 373 références / 0 cassée,
+`make measures-index` 175 ancres / 0 orpheline.
+
+**`make db-e2e` est VERT** : les huit plateaux pré-montés se montent sans un geste de plus et sans
+changer de graine (`attaque-cible` 4, `capacite-offerte` 32001, `cible-attendue` 26001,
+`defausse-attendue` 2, `equipement-offert` 38001, `main-phase-runes` 22001, `marchand-bouge` 1,
+`move-et-showdown` 26001). **`make js-e2e` n'est pas jouable dans la stack d'agent** — elle ne monte
+que `php` et `database`, et `tests/js/node_modules` est un lien d'environnement qu'on ne commite
+pas : l'écart est nommé plutôt que passé sous silence.
+
+### Ce qui reste hors périmètre, nommé
+
+- **`role: any_player`** — le schéma 1.52 ci-dessus, avec son ADR ;
+- **`each_player` / `self_or_teammate`** — ils demandent QUI est allié, inchangé ;
+- **`for_each`** (« *Each player chooses a unit they control* », 4 sorts) — la réserve ;
+- **une fenêtre retardée sans portée** (`delayed:scope:none`) — une troisième valeur de
+  `DelayedWindow`, donc une montée de schéma ;
+- **une politique CPU qui accepte** — ADR 0065.
+
+## Journal des .agent
+
+- `.agent/moteur.md#la-nieme-fois` gagne `#ton-nieme-objet` : ce que « *your second card each turn* »
+  est réellement, et pourquoi `ordinal:filtered_subject` garde ses zéro occupant ;
+- `.agent/moteur.md#le-sujet-est-un-objet` gagne `#un-fait-de-nimporte-quel-siege` : `any_player` ne
+  demande pas qui est allié, il demande deux champs que l'item ne porte pas — et la ligne du tableau
+  des rôles cesse de le ranger avec `each_player` et `self_or_teammate`.
