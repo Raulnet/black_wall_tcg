@@ -732,8 +732,9 @@ final readonly class PlayCard
      *
      * @param CompiledEffect|null $effect ce que l'item exécute, résolu par le corpus hors de cette
      *                                    couche ; `null` quand il n'a rien à exécuter
-     * @param array<int, string> $targets 355.15 — les cibles figées à l'étape 2, telles que
-     *                                    `ChainItem::$choices` les porte. Elles arrivent d'à côté
+     * @param array<int, string|list<string>> $targets 355.15 — les cibles figées à l'étape 2,
+     *                                    telles que `ChainItem::$choices` les porte — une par rang,
+     *                                    ou de zéro à N sur une clause « *up to* » (355.13). Elles arrivent d'à côté
      *                                    plutôt que d'être relues ici pour la raison de
      *                                    `TargetRequirement` `#pourquoi-pas-l-instance` : le format
      *                                    des clefs de choix appartient au Process of Play, pas à
@@ -835,7 +836,7 @@ final readonly class PlayCard
      * défausse (359.3.d, « Discard 1, then discard 1 ») et que la seconde doit être atteinte par le
      * même chemin que la première.
      *
-     * @param array<int, string> $targets
+     * @param array<int, string|list<string>> $targets
      *
      * @return bool `true` quand la résolution est suspendue et que le plateau le porte
      */
@@ -846,6 +847,19 @@ final readonly class PlayCard
         array $targets,
         int $fromStep,
     ): bool {
+        // 355.13 — les quatre helpers ci-dessous reprennent UN pas et lisent un « *it* » : ils
+        // veulent donc UNE cible par rang, là où `execute()` reçoit les désignations entières
+        // ({@see \App\Plugin\Riftbound\Game\Effect\EffectExecutor} `#un-rang-n-objets`). La
+        // réduction est faite ici, une fois, plutôt que dans chacun d'eux.
+        $single = [];
+        foreach ($targets as $rank => $chosen) {
+            $first = is_string($chosen) ? $chosen : ($chosen[0] ?? null);
+
+            if ($first !== null) {
+                $single[$rank] = $first;
+            }
+        }
+
         $step = $fromStep;
 
         while (true) {
@@ -906,7 +920,7 @@ final readonly class PlayCard
             // que quand la 355.2.a offre PLUSIEURS cases, et c'est alors l'arrêt `Location` de la
             // 449.1 qui se pose — le même, avec un second énumérateur.
             if ($effect->steps[$suspendedAt]->isLimitedPlay()) {
-                if ($this->limitedPlay($game, $item, $effect, $suspendedAt, $targets)) {
+                if ($this->limitedPlay($game, $item, $effect, $suspendedAt, $single)) {
                     return true;
                 }
 
@@ -929,7 +943,7 @@ final readonly class PlayCard
             if ($effect->steps[$suspendedAt]->effect === ExecutableEffect::CreateObject
                 && $effect->steps[$suspendedAt]->choosesLocation
             ) {
-                if ($this->createTokenLocation($game, $item, $effect, $suspendedAt, $targets)) {
+                if ($this->createTokenLocation($game, $item, $effect, $suspendedAt, $single)) {
                     return true;
                 }
 
@@ -939,7 +953,7 @@ final readonly class PlayCard
             }
 
             if ($effect->steps[$suspendedAt]->choosesLocation) {
-                if (!$this->openChosenLocation($game, $item, $effect, $suspendedAt, $targets)) {
+                if (!$this->openChosenLocation($game, $item, $effect, $suspendedAt, $single)) {
                     $step = $suspendedAt + 1;
 
                     continue;
@@ -958,7 +972,7 @@ final readonly class PlayCard
             // cartes (« *may use Private Information to do so* »). C'est la première question de
             // ce moteur adressée à l'autre siège en pleine résolution ; tout le reste — le bornage
             // de la 422.4, l'énumérateur, l'attente — suit ce siège-là sans une ligne de plus.
-            $actingSeat = $effect->steps[$suspendedAt]->actingSeat($item->controllerIndex, $targets);
+            $actingSeat = $effect->steps[$suspendedAt]->actingSeat($item->controllerIndex, $single);
             $player = $game->player($actingSeat);
 
             // 422.5 — « *Discard X* » : le nombre vient de l'instruction, jamais de ce moteur.
@@ -2536,6 +2550,9 @@ final readonly class PlayCard
      *
      * @param array<int, string> $targets 355.15 — les cibles figées, comme pour une résolution qui
      *                                    commence : une reprise n'en refait aucun choix
+     *
+     * @param array<int, string|list<string>> $targets 355.15 — les cibles figées, de zéro à N par
+     *                                                  rang sur une clause « *up to* » (355.13)
      *
      * @throws \LogicException quand rien n'est suspendu, ou quand il reste une question à poser
      */

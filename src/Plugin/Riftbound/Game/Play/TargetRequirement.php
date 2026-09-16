@@ -199,7 +199,69 @@ final readonly class TargetRequirement
          * @var list<string>
          */
         public array $tags = [],
+        /**
+         * <a id="le-douzieme"></a>
+         * **355.9.b — l'objet que la clause met HORS de sa population** : « *another* »
+         * ({@see TargetExclusion} `#deux-formes-un-champ`).
+         *
+         * `null` veut dire « la clause n'exclut rien », la stance de `tag`, de `state` et de
+         * `costBound` — et jamais « elle n'exclut aucun objet », qui est le contraire. C'est le
+         * DOUZIÈME champ et le second qui se lise relativement à quelque chose d'extérieur à la
+         * candidate, après `atSourceLocation` : ce qu'il compare est une **instance** que
+         * l'appelant va chercher (la source de la capacité, ou la table figée de la 355.15).
+         */
+        public ?TargetExclusion $excludes = null,
+        /**
+         * <a id="le-treizieme"></a>
+         * **355.13 — combien d'objets la clause fait désigner, quand ce n'est pas exactement un.**
+         *
+         * ```
+         * 355.13. If a card specifies that a player chooses "any number" or "up to" some number of
+         *         Game Objects to be affected, they may choose any number of available targets,
+         *         INCLUDING ZERO. If they choose zero, the spell or ability can be played without
+         *         any targets.
+         * ```
+         *
+         * `null` veut dire « **une** cible », ce qu'écrit tout le corpus d'avant la task-132 ; un
+         * entier N ≥ 1 veut dire « de zéro à N », donc N questions successives au plus et une
+         * réponse « je m'arrête » offerte dès la première.
+         *
+         * <a id="le-sans-borne-na-aucun-occupant"></a>
+         * **« *Any number* » (355.11) n'a PAS de valeur ici**, et c'est un écart nommé plutôt qu'un
+         * oubli : le cadrage proposait `null` pour l'absence de borne, or `null` dit déjà « une
+         * seule », qui est la lecture de 528 cartes. Le seul nœud `determiner: any` du corpus
+         * (`Fox-Fire`) porte en outre une contrainte de **somme** que rien ne lit, donc il reste
+         * refusé par son nom — et le jour où une carte écrira « *any number* » sans somme, elle
+         * obtiendra son propre marqueur plutôt que la valeur d'une autre question.
+         */
+        public ?int $maximum = null,
+        /**
+         * <a id="le-quatorzieme"></a>
+         * **355.11 — les objets désignés doivent être AU MÊME LIEU**, une contrainte de GROUPE.
+         *
+         * `Bellows Breath` — « *Deal 1 to up to three units **at the same location*** » — est le
+         * seul occupant du corpus, et c'est le premier critère de cette classe qui ne se lise ni
+         * sur la candidate ni sur la source mais sur **les réponses déjà données** : la première
+         * désignation pose la Location, les suivantes doivent la partager (141.1.a.1).
+         *
+         * Il n'a donc de sens qu'avec un `maximum`, ce que le constructeur vérifie : borner un
+         * groupe d'un seul objet ne dit rien.
+         */
+        public bool $sameLocation = false,
     ) {
+        if ($maximum !== null && $maximum < 1) {
+            // 355.13 — « *up to* some number » : zéro est une RÉPONSE, jamais une borne. Une clause
+            // qui ferait désigner « jusqu'à zéro objet » ne décrirait aucun coup.
+            throw new \LogicException('Rule 355.13: an "up to" clause designates at least one object.');
+        }
+
+        if ($sameLocation && $maximum === null) {
+            // 355.11 — une contrainte de groupe suppose un groupe : la Location partagée est posée
+            // par la PREMIÈRE désignation, et une clause à cible unique n'en a pas de seconde à
+            // contraindre (`#le-quatorzieme`).
+            throw new \LogicException('Rule 355.11: a same-location group needs more than one object.');
+        }
+
         if ($zoneOwner !== null && $zone === null) {
             // 355.9.a — un propriétaire de zone sans zone ne dit rien : la population balayée est
             // celle du Board, dont le propriétaire est déjà porté par `controller`. Deux champs
@@ -216,6 +278,12 @@ final readonly class TargetRequirement
             if ($cardTypeIds !== [] || $controller !== null || $atBattlefield || $atSourceLocation
                 || $tag !== null || $onChain || $state !== null || $zone !== null || $costBound !== null
                 || $mightBound !== null || $keyword !== null || $tags !== []
+                // 355.9.a — un joueur n'est ni exclu par « *another* » (aucun texte du corpus ne
+                // l'écrit) ni désigné « *jusqu'à N* » : les deux critères de la task-132 sont des
+                // critères d'OBJET comme les onze au-dessus. Le TROISIÈME (`sameLocation`) n'a pas
+                // à figurer ici — la garde de groupe ci-dessus l'a déjà refusé sans maximum, donc
+                // il ne peut pas arriver seul.
+                || $excludes !== null || $maximum !== null
             ) {
                 throw new \LogicException('Rule 355.9.a: a player target carries no object criterion.');
             }
@@ -398,9 +466,39 @@ final readonly class TargetRequirement
     }
 
     /**
+     * <a id="le-douzieme-predicat"></a>
+     * **355.9.b — cette candidate est-elle celle que « *another* » met dehors ?**
+     *
+     * `true` quand la clause n'exclut rien, la stance exacte d'{@see admitsTags()} : l'absence de
+     * restriction n'écarte personne.
+     *
+     * **L'instance exclue est RÉSOLUE par l'appelant et passée ici**, comme la Might du référent
+     * d'une borne : elle ne dépend pas de la candidate (c'est la source de la capacité, ou l'objet
+     * qu'un rang antérieur a désigné), donc la relire par candidate poserait N fois la même
+     * question. `null` dit « rien à écarter » et n'écarte personne
+     * ({@see TargetExclusion::excluded()}).
+     */
+    public function admitsAgainstExclusion(?string $excluded, string $instanceId): bool
+    {
+        return $this->excludes === null || $excluded === null || $excluded !== $instanceId;
+    }
+
+    /**
+     * **355.13 — combien d'objets restent à désigner**, ce que l'attente sert sous `remaining`.
+     *
+     * `null` sur une clause à cible unique : la question ne se pose pas, et servir `1` ferait lire
+     * « il en reste une à prendre » là où il en faut exactement une — c'est la distinction que
+     * `.agent/routing.md` tient entre une clef absente et une clef vide.
+     */
+    public function remainingAfter(int $designated): ?int
+    {
+        return $this->maximum === null ? null : max(0, $this->maximum - $designated);
+    }
+
+    /**
      * Ce que la contrainte demande, dans une forme qu'un journal et un écran peuvent lire.
      *
-     * @return array{cardTypeIds: list<string>, controller: string|null, atBattlefield: bool, atSourceLocation: bool, tag: string|null, onChain: bool, state: string|null, zone: string|null, costBound: array{maxEnergy: int|null, maxPower: int|null}|null, playerRole: string|null, mightBound: string|null, keyword: string|null}
+     * @return array{cardTypeIds: list<string>, controller: string|null, atBattlefield: bool, atSourceLocation: bool, tag: string|null, onChain: bool, state: string|null, zone: string|null, costBound: array{maxEnergy: int|null, maxPower: int|null}|null, playerRole: string|null, mightBound: string|null, keyword: string|null, excludes: string|null, maximum: int|null, sameLocation: bool}
      */
     public function describe(): array
     {
@@ -417,6 +515,9 @@ final readonly class TargetRequirement
             'playerRole' => $this->playerRole?->value,
             'mightBound' => $this->mightBound?->describe(),
             'keyword' => $this->keyword?->value,
+            'excludes' => $this->excludes?->describe(),
+            'maximum' => $this->maximum,
+            'sameLocation' => $this->sameLocation,
         ];
     }
 }

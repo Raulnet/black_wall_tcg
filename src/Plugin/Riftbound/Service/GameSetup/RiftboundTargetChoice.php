@@ -109,11 +109,16 @@ final readonly class RiftboundTargetChoice
      */
     public function committedSurchargeOn(Boardgame $board, ChainItem $item): int
     {
-        return $this->deflect->surchargeOn(
-            $board,
-            $item->controllerIndex,
-            array_values($this->chosenOn($item)),
-        );
+        // 809.1.c — « *each time they choose* » : un rang « *up to N* » a taxé N fois, donc la
+        // liste lue est celle de TOUTES les désignations et non la première de chaque rang.
+        $designations = [];
+        foreach ($this->designationsOn($item) as $chosen) {
+            foreach ($chosen as $instanceId) {
+                $designations[] = $instanceId;
+            }
+        }
+
+        return $this->deflect->surchargeOn($board, $item->controllerIndex, $designations);
     }
 
     /**
@@ -129,7 +134,7 @@ final readonly class RiftboundTargetChoice
      * masquage, jamais cette classe : la liste servie au siège attendu est la même dans les deux
      * cas, et l'offre que `POST /action` vérifie aussi.
      *
-     * @return array{item: ChainItem, stepIndex: int, private: bool, actions: list<array{id: string, type: string, rule: string, stepIndex: int, instanceId: string, cardId: string|null, name: string|null, location: string|null, seatIndex: int|null}>}|null
+     * @return array{item: ChainItem, stepIndex: int, remaining: int|null, private: bool, actions: list<array{id: string, type: string, rule: string, stepIndex: int, instanceId: string, cardId: string|null, name: string|null, location: string|null, seatIndex: int|null}>}|null
      */
     public function outstanding(Boardgame $board, ?DeflectBudget $budget = null): ?array
     {
@@ -142,14 +147,21 @@ final readonly class RiftboundTargetChoice
         $requirements = $this->requirementsOf($board, $item);
         $committed = $this->committedSurchargeOn($board, $item);
 
+        $designations = $this->designationsOn($item);
+
         foreach ($requirements as $stepIndex => $requirement) {
-            if ($item->choice(self::choiceKey($stepIndex)) !== null) {
+            if ($this->isAnswered($item, $stepIndex, $requirement, $designations)) {
                 continue;
             }
+
+            $designated = $designations[$stepIndex] ?? [];
 
             return [
                 'item' => $item,
                 'stepIndex' => $stepIndex,
+                // 355.13 — ce qu'il reste à désigner à ce rang, `null` sur une clause à cible
+                // unique (`TargetRequirement` `#le-treizieme`).
+                'remaining' => $requirement->remainingAfter(count($designated)),
                 // 108.7 / 424.1 — voir `#privee`, et {@see TargetRequirement}
                 // `#une-main-revelee-est-publique` : une main que la 424.3.a vient de présenter
                 // « *to all players* » ne se masque pas, c'est la RÈGLE qui l'a ouverte.
@@ -176,12 +188,53 @@ final readonly class RiftboundTargetChoice
                         // Elle est vide pour tout le reste, et c'est pourquoi le paramètre est
                         // optionnel plutôt qu'imposé aux vingt-deux appelants de `legalFor()`.
                         $this->chosenOn($item),
+                        // 355.13 / 355.11 — les objets déjà retenus à CE rang : on ne les
+                        // réoffre pas, et le premier pose la Location du groupe.
+                        $designated,
                     ),
+                    // 355.13 — « *including zero* » : la réponse « je m'arrête » est une entrée de
+                    // la MÊME offre, en QUEUE pour que `first_legal_target` ne renonce pas par
+                    // accident — le précédent exact de `predict:{rang}:keep` (436.1.a,
+                    // {@see RiftboundPredictChoice}). Elle n'existe que pour une clause à
+                    // `maximum` : ailleurs, s'arrêter n'est pas une réponse (355.8).
+                    $requirement->maximum !== null,
                 ),
             ];
         }
 
         return null;
+    }
+
+    /**
+     * <a id="n-designations-un-rang"></a>
+     * **355.13 — ce rang a-t-il fini de désigner ?**
+     *
+     * Trois façons de répondre oui, et elles ne disent pas la même chose :
+     *
+     * | | Clause à cible unique | Clause « *up to N* » |
+     * |---|---|---|
+     * | résolue quand | `target:{rang}` est posé | le contrôleur a répondu `done`, ou N objets sont retenus |
+     * | zéro désignation | impossible (355.8) | **une réponse** (355.13, « *including zero* ») |
+     *
+     * La fermeture explicite est une clef à elle (`target:{rang}:done`) et non une valeur
+     * fabriquée dans la table des désignations : un rang fermé à zéro cible et un rang qu'on n'a
+     * pas encore posé rendraient tous deux une liste vide, et ce sont les deux réponses opposées
+     * — la distinction qu'`.agent/routing.md` tient entre une clef absente et une clef vide.
+     *
+     * @param array<int, list<string>> $designations
+     */
+    private function isAnswered(
+        ChainItem $item,
+        int $stepIndex,
+        TargetRequirement $requirement,
+        array $designations,
+    ): bool {
+        if ($requirement->maximum === null) {
+            return $item->choice(self::choiceKey($stepIndex)) !== null;
+        }
+
+        return $item->choice(self::doneKey($stepIndex)) !== null
+            || count($designations[$stepIndex] ?? []) >= $requirement->maximum;
     }
 
     /**
@@ -207,8 +260,18 @@ final readonly class RiftboundTargetChoice
     ): int {
         $total = 0;
 
+        $designations = $this->designationsOn($item);
+
         foreach ($requirements as $stepIndex => $requirement) {
-            if ($stepIndex === $skip || $item->choice(self::choiceKey($stepIndex)) !== null) {
+            if ($stepIndex === $skip || $this->isAnswered($item, $stepIndex, $requirement, $designations)) {
+                continue;
+            }
+
+            // 355.13 — « *including zero* » : le MINIMUM qu'une clause « *up to N* » imposera est
+            // zéro, puisque le contrôleur a le droit de ne désigner personne. Lui compter la
+            // candidate la moins chère retirerait de l'offre une première cible que rien n'oblige
+            // à payer (`#le-minimum-est-exact`).
+            if ($requirement->maximum !== null) {
                 continue;
             }
 
@@ -265,7 +328,7 @@ final readonly class RiftboundTargetChoice
         $requirements = $this->requirementsOf($board, $item);
 
         foreach ($requirements as $stepIndex => $requirement) {
-            if ($item->choice(self::choiceKey($stepIndex)) !== null) {
+            if ($this->isAnswered($item, $stepIndex, $requirement, $this->designationsOn($item))) {
                 continue;
             }
 
@@ -284,6 +347,20 @@ final readonly class RiftboundTargetChoice
                 $this->chosenOn($item),
             );
 
+            // 355.13 / 355.10.d.2 — une clause « *up to N* » dont AUCUNE candidate n'est légale
+            // n'a plus qu'une réponse, `done` : elle est posée sans qu'un pas s'insère, exactement
+            // comme une cible unique. Avec au moins une candidate, la question en a deux (celle-ci
+            // ou `done`) et elle se pose.
+            if ($requirement->maximum !== null) {
+                if ($legal !== []) {
+                    return;
+                }
+
+                $this->recordDone($item, $stepIndex);
+
+                continue;
+            }
+
             if (count($legal) !== 1) {
                 return;
             }
@@ -300,7 +377,27 @@ final readonly class RiftboundTargetChoice
      */
     public function record(ChainItem $item, int $stepIndex, string $instanceId): void
     {
-        $item->choose(self::choiceKey($stepIndex), $instanceId);
+        // 355.13 — la N-ième désignation d'un même rang porte son ordinal, parce que la 355.15
+        // interdit d'écraser une clef posée et qu'écraser serait exactement ce qu'un rang unique
+        // ferait (`#n-designations-un-rang`).
+        $ordinal = count($this->designationsOn($item)[$stepIndex] ?? []);
+
+        $item->choose(
+            $ordinal === 0 ? self::choiceKey($stepIndex) : self::ordinalKey($stepIndex, $ordinal),
+            $instanceId,
+        );
+    }
+
+    /**
+     * **355.13** — le contrôleur s'arrête : ce rang ne désignera plus rien.
+     *
+     * La valeur est un booléen et jamais une chaîne, ce qui suffit à la tenir hors des deux
+     * lectures de désignations ({@see chosenOn()}, {@see ChainItem::chosenTargets()}) : les deux
+     * filtrent sur `is_string`, donc une fermeture n'est jamais criée comme un `chosen` (355.8).
+     */
+    public function recordDone(ChainItem $item, int $stepIndex): void
+    {
+        $item->choose(self::doneKey($stepIndex), true);
     }
 
     /**
@@ -314,8 +411,37 @@ final readonly class RiftboundTargetChoice
      */
     public function chosenOn(ChainItem $item): array
     {
-        $prefix = self::CHOICE_PREFIX . ':';
         $chosen = [];
+
+        foreach ($this->designationsOn($item) as $rank => $designations) {
+            if ($designations !== []) {
+                $chosen[$rank] = $designations[0];
+            }
+        }
+
+        return $chosen;
+    }
+
+    /**
+     * **355.13 / 355.15 — TOUTES les cibles figées, clefées par le rang du pas.**
+     *
+     * Le pluriel de {@see chosenOn()}, et l'écart entre les deux est celui qu'une clause « *up to
+     * N* » ouvre : un rang porte de zéro à N objets. Les lecteurs qui n'en veulent qu'UN — la
+     * borne de Might d'un rang antérieur, le propriétaire d'un `channel`, la remise d'une
+     * activation — gardent le premier, et c'est exact : aucun de leurs occupants au corpus ne
+     * référence un rang multiple, et prendre le premier est la seule lecture qu'un texte de carte
+     * puisse vouloir dire par « *it* ».
+     *
+     * Les désignations d'un rang sont rendues **dans l'ordre où elles ont été faites**, ce qui est
+     * l'ordre des ordinaux et non celui du tableau `choices` : un snapshot relu ne garantit pas
+     * l'ordre d'insertion d'une table JSON.
+     *
+     * @return array<int, list<string>>
+     */
+    public function designationsOn(ChainItem $item): array
+    {
+        $prefix = self::CHOICE_PREFIX . ':';
+        $byRank = [];
 
         foreach ($item->choices() as $key => $value) {
             // La clef est cast plutôt que testée : PHP recoerce une clef numérique en entier au
@@ -324,12 +450,27 @@ final readonly class RiftboundTargetChoice
             // garde la boucle vraie si l'une le devenait.
             $key = (string) $key;
 
-            if (str_starts_with($key, $prefix) && is_string($value)) {
-                $chosen[(int) substr($key, strlen($prefix))] = $value;
+            if (!str_starts_with($key, $prefix) || !is_string($value)) {
+                continue;
+            }
+
+            // Le découpage vit sur `ChainItem` avec le préfixe (`ChainItem` `#un-rang-porte-n-designations`) :
+            // deux façons de lire un même `choices` auraient fini par ne plus s'accorder sur ce
+            // qu'est une désignation.
+            [$rank, $ordinal] = ChainItem::rankAndOrdinal(substr($key, strlen($prefix)));
+
+            if ($rank !== null) {
+                $byRank[$rank][$ordinal] = $value;
             }
         }
 
-        return $chosen;
+        $designations = [];
+        foreach ($byRank as $rank => $values) {
+            ksort($values);
+            $designations[$rank] = array_values($values);
+        }
+
+        return $designations;
     }
 
     /**
@@ -404,6 +545,15 @@ final readonly class RiftboundTargetChoice
             // `is_at_my_battlefield` du corpus vivent tous dans une capacité (`triggered` 75,
             // `static` 29, `activated` 2), et `compile()` `#une-capacite` n'accumule les pas
             // d'aucune des trois. Un test daté le tient sur le corpus entier plutôt qu'ici.
+            // <a id="jusqu-a-n-nest-jamais-injouable"></a>
+            // 355.13 — « *If they choose zero, the spell or ability can be played without any
+            // targets* » : une clause « *up to N* » ne rend JAMAIS la carte injouable, donc la
+            // 355.8 ne s'applique pas à elle. Elle ne renchérit rien non plus, zéro cible étant une
+            // réponse (`cheapestElsewhere()`).
+            if ($requirement->maximum !== null) {
+                continue;
+            }
+
             $legal = $this->targets->legalFor($board, $seatIndex, $requirement, null, $budget);
 
             if ($legal === []) {
@@ -445,6 +595,12 @@ final readonly class RiftboundTargetChoice
         $cheapest = 0;
 
         foreach ($this->effects->compile($cardId, $choices)->effect?->targetRequirements() ?? [] as $requirement) {
+            // 355.13 — voir `#jusqu-a-n-nest-jamais-injouable` : une clause « *up to N* » ne rend
+            // aucun mode injouable, la 355.8 ne s'appliquant pas à elle.
+            if ($requirement->maximum !== null) {
+                continue;
+            }
+
             $legal = $this->targets->legalFor($board, $seatIndex, $requirement, null, $budget);
 
             if ($legal === []) {
@@ -537,6 +693,12 @@ final readonly class RiftboundTargetChoice
             ->effect?->targetRequirements() ?? [];
 
         foreach ($requirements as $requirement) {
+            // 355.13 — voir `#jusqu-a-n-nest-jamais-injouable` : la 402.3 refuse une activation
+            // « *if legal options are not available* », et zéro cible EST une option légale.
+            if ($requirement->maximum !== null) {
+                continue;
+            }
+
             if ($this->targets->legalFor($board, $seatIndex, $requirement, $sourceInstanceId) === []) {
                 return false;
             }
@@ -548,6 +710,18 @@ final readonly class RiftboundTargetChoice
     public static function choiceKey(int $stepIndex): string
     {
         return sprintf('%s:%d', self::CHOICE_PREFIX, $stepIndex);
+    }
+
+    /** 355.13 — la clef de la N-ième désignation d'un même rang (`#n-designations-un-rang`). */
+    public static function ordinalKey(int $stepIndex, int $ordinal): string
+    {
+        return sprintf('%s:%d:%d', self::CHOICE_PREFIX, $stepIndex, $ordinal);
+    }
+
+    /** 355.13 — la clef qui dit « ce rang ne désignera plus rien » (`#n-designations-un-rang`). */
+    public static function doneKey(int $stepIndex): string
+    {
+        return sprintf('%s:%d:%s', self::CHOICE_PREFIX, $stepIndex, RiftboundTargetActions::DONE);
     }
 
     /**

@@ -770,6 +770,31 @@ final readonly class RiftboundPlayCardAction
             ), '337.1', RefusalCode::NotYourSeat);
         }
 
+        // <a id="sarreter-est-une-reponse"></a>
+        // **355.13 — « *including zero* »** : sur une clause « *up to N* », l'offre porte une
+        // réponse de plus qui ne désigne rien ({@see RiftboundTargetActions} `#done`). Elle
+        // REFERME le rang avec les cibles déjà retenues, et la suite du Process of Play est la
+        // même qu'après une désignation — d'où l'appartenance vérifiée d'abord, contre la MÊME
+        // offre : rien ne devient « accepté parce que bien formé ».
+        if (RiftboundTargetActions::isDone($actionId, $outstanding['stepIndex'])
+            && $this->offers($actionId, $outstanding['actions'])
+        ) {
+            $this->targets->recordDone($item, $outstanding['stepIndex']);
+            $this->targets->resolveObviousChoices(
+                $board,
+                $item,
+                $this->playables->pendingDeflectBudget($board),
+            );
+
+            return $this->continueAfterAnswer(
+                $board,
+                $seatIndex,
+                $base,
+                $this->doneOutcome($board, $seatIndex, $item->instanceId, $outstanding['stepIndex']),
+                SuspensionStage::Target,
+            );
+        }
+
         $instanceId = $this->targetActions->instanceFor($actionId, $outstanding['actions']);
         $this->targets->record($item, $outstanding['stepIndex'], $instanceId);
 
@@ -929,7 +954,7 @@ final readonly class RiftboundPlayCardAction
      * `#le-huitieme`), donc l'une des deux listes est toujours vide et la projection sert celle qui
      * ne l'est pas.
      *
-     * @return array{stepIndex: int, sourceInstanceId: string|null, sourceCardId: string|null, private: bool, candidates: list<array{instanceId: string, cardId: string, name: string, location: string}>, players: list<array{index: int}>}|null
+     * @return array{stepIndex: int, remaining: int|null, sourceInstanceId: string|null, sourceCardId: string|null, private: bool, candidates: list<array{instanceId: string, cardId: string, name: string, location: string}>, players: list<array{index: int}>}|null
      */
     public function pendingTargetDetail(Boardgame $board): ?array
     {
@@ -941,6 +966,10 @@ final readonly class RiftboundPlayCardAction
 
         return [
             'stepIndex' => $outstanding['stepIndex'],
+            // 355.13 — combien d'objets ce rang peut encore recevoir, `null` sur une clause à cible
+            // unique : la clef est alors ABSENTE du `detail` servi, parce que « il en reste une »
+            // et « il en faut exactement une » ne sont pas la même phrase.
+            'remaining' => $outstanding['remaining'],
             'sourceInstanceId' => $outstanding['item']->instanceId,
             // 392 — une capacité RETARDÉE n'a aucune instance à décrire, et sa recette porte le
             // `cardId` de la carte qui l'a créée : c'est tout ce que la projection peut en dire.
@@ -1701,7 +1730,7 @@ final readonly class RiftboundPlayCardAction
             ?? throw new \LogicException('Rule 340.1: no resolution is suspended, so none can resume.');
 
         [$item, $card, $compilation] = $this->resolving($board);
-        $chosen = $this->targets->chosenOn($item);
+        $chosen = $this->targets->designationsOn($item);
 
         $this->playCard->resumeResolution($board, $compilation->effect, $chosen);
 
@@ -1878,9 +1907,16 @@ final readonly class RiftboundPlayCardAction
 
         // 355.15 — les cibles figées à l'étape 2 arrivent d'ici et de nulle part ailleurs : elles
         // sont le seul morceau de cette résolution qu'aucun calcul ne retrouve.
-        $chosen = $this->targets->chosenOn($item);
+        $chosen = $this->targets->designationsOn($item);
 
         $this->playCard->resolveTopItem($board, $compilation->effect, $chosen);
+
+        // 355.15 — le JOURNAL porte une cible par rang et garde sa forme : `designationsOn()` est
+        // ce que l'EXÉCUTION lit (`EffectExecutor` `#un-rang-n-objets`), et servir ses listes ici
+        // changerait la forme d'un `detail` déjà consigné pour les 528 cartes à cible unique. Une
+        // clause « *up to N* » y figure donc par sa PREMIÈRE désignation, ce qui est exact de ce
+        // que la ligne dit — quel objet ce rang a nommé — et muet sur les suivantes.
+        $chosen = $this->targets->chosenOn($item);
 
         // 419.3 / 422.1.a — la résolution s'est peut-être ARRÊTÉE pour demander (`PlayCard`
         // `#suspendue`). Rien de plus à faire ici : l'item est toujours sur la Chain, le pas est
@@ -2427,6 +2463,50 @@ final readonly class RiftboundPlayCardAction
                 'targetInstanceId' => $targetInstanceId,
             ],
         );
+    }
+
+    /**
+     * **355.13 — ce que le journal raconte d'un renoncement** (`#sarreter-est-une-reponse`).
+     *
+     * Le jumeau de `targetOutcome()` à une clef près : `targetInstanceId` est **ABSENTE** plutôt
+     * que `null`, parce qu'il n'y a pas d'objet à nommer — la règle du `detail` de
+     * `.agent/routing.md` appliquée à une ligne de journal. La règle citée est la **355.13** et non
+     * la 355.8 : ce qui a été décidé est de ne pas désigner, et la 355.8 parle de désigner.
+     */
+    private function doneOutcome(
+        Boardgame $board,
+        int $seatIndex,
+        ?string $itemInstanceId,
+        int $stepIndex,
+    ): TurnTaskOutcome {
+        return new TurnTaskOutcome(
+            actionId: RiftboundTargetActions::doneId($stepIndex),
+            rule: '355.13',
+            seatIndex: $seatIndex,
+            phase: $board->currentPhase(),
+            step: $board->currentStep(),
+            detail: [
+                'instanceId' => $itemInstanceId,
+                'stepIndex' => $stepIndex,
+            ],
+        );
+    }
+
+    /**
+     * **L'identifiant appartient-il à cette offre ?** — la stance d'`instanceFor()`, pour une
+     * réponse qui ne désigne aucun objet et n'a donc rien à rendre.
+     *
+     * @param list<array{id: string, type: string, rule: string, stepIndex: int, instanceId: string, cardId: string|null, name: string|null, location: string|null, seatIndex: int|null}> $actions
+     */
+    private function offers(string $actionId, array $actions): bool
+    {
+        foreach ($actions as $action) {
+            if ($action['id'] === $actionId) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     private function outcome(

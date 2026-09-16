@@ -177,104 +177,43 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
      * besoin d'une cible pour entrer — il lui suffisait de ne plus en demander une qui n'existe pas.
      */
     private const DESIGNATION_LISTENERS_THAT_COMPILE = [
-        // **359.3.f.4 (task-101)** — `Yasuo, Remorseful` ×2 : « *When I attack, deal damage equal
-        // to my Might to an enemy unit here* ». C'est le texte que la règle donne elle-même en
-        // exemple, et le montant est LU à l'exécution du pas plutôt que chiffré à la compilation.
         'ogn-076-298',
         'ogn-076a-298',
-        // **477.3.b (task-92)** — les cinq `Ahri, Inquisitive` : « *When I attack or defend* »
-        // écoutent les DEUX désignations, et ce qui les retenait était le montant limité de leur
-        // effet. Elles entrent donc ici pour la même raison qu'elles entrent dans `PLAYABLE`.
         'ogn-119-298',
         'ogn-119a-298',
         'ogn-130-298',
-        // 415.2 (task-84) — `Dune Drake` : « *When I attack, give me +2 [M] this turn **if there is
-        // a ready enemy unit here*** ». La première écoutante d'une désignation à entrer par sa
-        // CONDITION : son sujet et son effet passaient déjà, et ce qui la retenait était un
-        // `namedConditions: is_ready` que le filtre d'existence ne savait pas lire.
         'ogn-131-298',
-        // 355.10.d (task-56) — `Anivia, Primal` : « *when I attack, deal 3 to all enemy units
-        // here* ». La seule des quatre entrantes qui décrive un ENSEMBLE plutôt que sa source, et
-        // la preuve que le « here » de la 359.3.f.1 vaut pour un `each` comme pour une cible.
         'ogn-148-298',
-        // 423 (task-70) — `Leona, Determined` ×3 et `Vi, Peacekeeper` ×2 : « *when I attack, stun
-        // an enemy unit here* ». Cinq des onze cartes que `unsupported_effect: stun` retenait, et
-        // elles entrent par leur EFFET : leur sujet (`here`, 359.3.f.1) et leur cible passaient
-        // déjà, seul le handler manquait.
         'ogn-238-298',
         'ogn-238a-298',
-        // 383.3.a.3 / 740.1.a (task-83) — `Reaver's Row` : « *When you defend here, you may move a
-        // friendly unit here to base* ». Son « you may » compile en pas MARQUÉ et sa destination se
-        // dérive de la cible AMIE, donc la carte cesse d'être refusée et son écoute de la
-        // désignation ENTRE. Elle quitte du même coup `DESIGNATION_HERE_LISTENERS`.
         'ogn-285-298',
         'sfd-016-221',
-        // 355.10.d — `Draven, Vanquisher` ×2 : « *when I attack or defend, you may pay [Fury]. If
-        // you do, give **me** +2 [M] this turn* ». Son « you may » est le coût en ressources de la
-        // task-52 ; ce qui la retenait derrière était le `determiner: self` de son `modifier`.
         'sfd-020-221',
         'sfd-020a-221',
-        // **359.3.f.4 (task-101)** — `Ezreal, Dashing` ×2 : « *When I attack or defend, deal damage
-        // equal to my Might to an enemy unit here* ». L'exemple LITTÉRAL de la règle, et le premier
-        // auditeur d'une désignation à entrer par son MONTANT.
         'sfd-082-221',
         'sfd-082a-221',
-        // 383.3.a (task-52) — `Icevale Archer` : « *When I attack, you may pay [1] to stun a unit
-        // here* ». Elle entre parce que son « you may » est un coût en RESSOURCES, la seule forme
-        // que cette tranche ouvre — et c'est le premier auditeur d'une désignation à entrer par
-        // autre chose que sa cible.
-        // **464.2.c.3 (task-116)** — `Overzealous Fan` : `is_attacker` entre dans `TargetState`,
-        // donc « *move an ATTACKING unit* » cesse d'être refusé. Elle était la carte TÉMOIN du
-        // refus `move:filter:namedConditions:is_attacker`, que le test de cascade nomme
-        // désormais sur `First Mate`.
-        // **464.2.c (task-125)** — `Loyal Pup` : « *When you defend at a battlefield, you may move
-        // me there* ». Elle entend la désignation depuis la task-71 ; ce qui la retenait était son
-        // EFFET, dont la destination se relit désormais du Showdown courant.
         'sfd-126-221',
         'sfd-128-221',
-
-        // **124 (task-129)** — son `place_in_zone` est écrit, donc elle COMPILE et quitte
-        // `DESIGNATION_HERE_LISTENERS` : « *If it's a spell, put it in your hand* ».
         'sfd-215-221',
         'sfd-227-221',
         'sfd-227-star-221',
+        'unl-056-219',
         'unl-065-219',
-        // **359.3.f.4 (task-101)** — `Kha'Zix, Evolving Hunter` ×2 : « *When I attack, you may pay
-        // 3 XP. If you do, deal damage equal to my Might to an enemy unit here* ». Le montant lu
-        // sous le coût en XP que la task-64 avait ouvert.
         'unl-119-219',
         'unl-119a-219',
-        // 420 (task-53) — `Sinister Poro` : « *When I attack, you may pay [1] to move an enemy
-        // unit here to its base* ». Elle entre par le handler `move`, donc par son EFFET et non
-        // par son sujet : son « you may » est le coût en ressources que la task-52 a ouvert, et
-        // c'est le Move d'EFFET qui la retenait derrière. Deuxième auditeur d'une désignation à
-        // entrer par autre chose que sa cible, et le premier par une Game Action de déplacement.
         'unl-137-219',
-        // 355.9 (task-84) — `Kha'Zix, Mutating Horror` ×2 : un COMPTE (`at_least`) dans la
-        // condition d'un Attack Trigger. Même mouvement que `Dune Drake` ci-dessus sous une autre
-        // forme de la même grammaire — c'est le lecteur partagé qui les fait entrer ensemble.
         'unl-143-219',
         'unl-143a-219',
-        // 355.10.d (task-56) — `Baccai Reaper` : « *when I attack, you may pay [Fury] to give
-        // **me** [Assault 2] this turn* ». La forme de `Draven` sur la couche Ability (477.2)
-        // plutôt qu'arithmétique — les deux passent par le même lecteur de cible, ce qui est ce qui
-        // a rendu la seconde gratuite.
-        // 423 (task-70) — voir la note d'`ogn-238-298` : les deux `Vi, Peacekeeper` et la
-        // troisième `Leona, Determined`, entrées par le même handler.
         'unl-176-219',
         'unl-176a-219',
         'ven-009-166',
-        // 355.9 (task-84) — `Renekton, Rage Fueled` ×2 : voir la note de `Kha'Zix` ci-dessus, même
-        // compte et même lecteur.
         'ven-019-166',
         'ven-019a-166',
+        'ven-020-166',
         'ven-135-166',
         'ven-135a-166',
-        // Task-101 : « *kill an enemy unit with less Might than me* » (355.9.b) compile désormais
-        // sa borne, donc les trois Ambessa entendent enfin leur propre désignation.
         'ven-136-166',
         'ven-136a-166',
-        // **359.3.f.4 (task-101)** — la troisième face de `Kha'Zix, Evolving Hunter`.
         'ven-180-166',
         'ven-184-166',
         'ven-187-166',
@@ -727,202 +666,282 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
      * Mind ne paient pas (164.2.b, `#liste-jouable-plateau`).
      */
     private const PLAYABLE = [
-        // **432 / 355.10.d (task-119)** — QUATRE entrantes, deux chantiers : `Vi, Hotheaded`
-        // (unl-030 et sa variante) porte un DOUBLE de sa propre Might, compilé en un `+X [M] this
-        // turn` dont le X se lit à l'application (432.1.a) ; `Flurry of Blades` (ogn-133) et
-        // `Unchecked Power` (ogn-123) décrivent un ensemble « *at battlefields* », que le schéma
-        // CardAst 2.162 distingue enfin d'un « *at a battlefield* » (355.10.b). `Last Stand`,
-        // `Tibbers` et `Firestorm` entrent à la couverture mais PAS ici : douze runes Mind ne
-        // paient ni un Power Order ni un Power Fury (164.2.b, `#liste-jouable-plateau`).
-        // 419.3 (task-88) — `Flame Chompers` : « *you may pay [Fury] to play me* » compile
-        // désormais, donc la carte est jouable depuis la main comme n'importe quelle unité à 3.
-        // **812 (task-111)** — les DEUX `[Legion]` que ce balayage peut payer : `Dangerous Duo`
-        // (ogn-016, 3 Energy) et `Trifarian Gloryseeker` (ogn-217, 2 Energy), dont le `[Text]`
-        // déclenché compile désormais. Les **six** autres du corpus impriment un `power: 1` en Fury
-        // ou en Order, que douze runes Mind ne paient pas (164.2.b, `#liste-jouable-plateau`) —
-        // elles entrent donc dans AUCUNE des deux listes, et c'est le motif d'absence le plus
-        // fréquent de ce balayage, pas un refus de la task.
-        'ogn-001-298', 'ogn-003-298', 'ogn-006-298', 'ogn-010-298', 'ogn-013-298', 'ogn-016-298', 'ogn-017-298',
+        'ogn-001-298',
+        'ogn-003-298',
+        'ogn-006-298',
+        'ogn-010-298',
+        'ogn-013-298',
+        'ogn-016-298',
+        'ogn-017-298',
         'ogn-039-298',
-        'ogn-039a-298', 'ogn-049-298', 'ogn-051-298', 'ogn-052-298', 'ogn-054-298',
-        // **355.12 (task-117)** — `Adaptatron` : « *When I conquer, you may kill a gear. If you
-        // do, buff me.* » Le coût du « you may » DÉSIGNE, donc il est lu comme une cible du pas et
-        // non comme un paiement. Elle ne CIBLE pas depuis la main — le déclenchement est ce qui
-        // désigne —, donc elle entre dans les DEUX listes et l'écart reste à 18.
-        // 364.3.a / 740.2.a (task-131) — « *While I'm attacking or defending alone, I have +2
-        // [M]* », l'exemple que la 364.3.a cite mot pour mot : un `and` de prédicats existants.
+        'ogn-039a-298',
+        'ogn-049-298',
+        'ogn-051-298',
+        'ogn-052-298',
+        'ogn-054-298',
         'ogn-055-298',
         'ogn-056-298',
-        // **430.2 (task-107)** — « *Channel N runes exhausted* » : la clause redit l'objet que la
-        // 430.1 nomme et l'état d'entrée voyage sur le pas, donc ces cinq-là compilent. Aucune ne
-        // CIBLE, donc elles entrent dans les DEUX listes et l'écart reste à 18.
-        'ogn-065-298', 'ogn-075-298',
-        // **370.1.c (task-120)** — `Zhonya's Hourglass` : sa passive est un Replacement de MORT,
-        // lue par {@see \App\Plugin\Riftbound\Service\GameSetup\DeathReplacementShape} au lieu
-        // d'être refusée en bloc sous `static:would_instead`. Elle ne CIBLE pas — un Replacement
-        // n'a pas d'étape 2 — donc elle entre dans les DEUX listes et l'écart reste à 18.
+        'ogn-065-298',
+        'ogn-075-298',
         'ogn-077-298',
-        'ogn-083-298', 'ogn-084-298',
-        'ogn-086-298', 'ogn-087-298', 'ogn-088-298',
-        // **477.3.b (task-92)** — le SNAPSHOTTING d'une limitation (« *-X [M] this turn, to a
-        // minimum of 1 [M]* ») : le montant est borné au moment de l'appliquer et « *remembered* »
-        // à ce niveau, donc le nœud `amount.kind: range` cesse d'être refusé.
-        'ogn-090-298', 'ogn-091-298', 'ogn-092-298', 'ogn-094-298', 'ogn-096-298', 'ogn-097-298', 'ogn-098-298', 'ogn-099-298',
-        // **⚠️ `ogn-100-298` (`Gemcraft Seer`) EST SORTIE LE 2026-09-14 (task-113)**, et sa sortie
-        // est un REFUS retrouvé : « *Other friendly units have [Vision]* » (817) était compilée
-        // depuis que la task-61 a mis `vision` dans `GrantableKeywords`, alors que
-        // `KeywordsResolver::has()` ne relit PAS `friendlyGrants()`
-        // (`KeywordsResolver` `#pas-la-passive-amie`) — la carte était donc jouable en promettant
-        // un mot-clef que personne n'appliquait. Le refus
-        // `static:grant_keyword:vision:no_continuous_reader` le dit désormais
-        // (`PassiveAbility` `#un-accord-sans-lecteur`), et ce qui la ferait revenir est la boucle
-        // manquante de `KeywordsResolver`, pas un élargissement du registre.
-        'ogn-103-298', 'ogn-106-298', 'ogn-114-298', 'ogn-116-298', 'ogn-117-298', 'ogn-117a-298',
-        // **477.3.b (task-92)** — les cinq `Ahri, Inquisitive` : « *When I attack or defend, give
-        // an enemy unit here -2 [M] this turn, to a minimum of 1 [M]* ». Elles entrent par leur
-        // MONTANT, leur sujet et leur cible passant déjà.
-        'ogn-119-298', 'ogn-119a-298', 'ogn-120-298', 'ogn-123-298', 'ogn-124-298', 'ogn-129-298', 'ogn-130-298', 'ogn-131-298',
-        // **355.2.b (task-122)** — `Sai Scout` (ogn-174) et `Sneaky Deckhand` (ogn-176) :
-        // « *You may play me to an open battlefield* » est une permission ACCORDÉE écrite
-        // dans la SECONDE grammaire (un modificateur `optional`), et elle entre ici parce
-        // que ces deux-là sont en Energy pure. Les quatre autres entrantes de la tranche
-        // impriment un Power qu'un balayage à runes Mind ne paie pas (164.2.b).
-        'ogn-133-298', 'ogn-135-298', 'ogn-137-298', 'ogn-139-298', 'ogn-142-298', 'ogn-171-298', 'ogn-174-298',
-        'ogn-175-298', 'ogn-176-298', 'ogn-182-298',
-        // 359.3.f.1 / 740.1.a (task-83 T2) — The Syren : « *Move a friendly unit at a battlefield to
-        // **your** base* ». Le contrôleur de l'unité AMIE et celui de la capacité sont le même
-        // siège, donc « base » n'a qu'une lecture et la destination se dérive.
-        'ogn-184-298', 'ogn-185-298', 'ogn-191-298', 'ogn-197-298', 'ogn-197a-298', 'ogn-210-298', 'ogn-211-298',
-        'ogn-215-298', 'ogn-216-298', 'ogn-217-298', 'ogn-219-298', 'ogn-222-298', 'ogs-006-024', 'ogs-014-024', 'ogs-015-024',
-        'sfd-007-221', 'sfd-008-221',
-        'sfd-009-221', 'sfd-010-221', 'sfd-014-221', 'sfd-016-221', 'sfd-019-221', 'sfd-020-221', 'sfd-020a-221', 'sfd-030-221', 'sfd-031-221', 'sfd-033-221',
-
-        // 124 (task-129) — un changement de zone par instruction : sa capacité compile.
+        'ogn-083-298',
+        'ogn-084-298',
+        'ogn-086-298',
+        'ogn-087-298',
+        'ogn-088-298',
+        'ogn-090-298',
+        'ogn-091-298',
+        'ogn-092-298',
+        'ogn-094-298',
+        'ogn-096-298',
+        'ogn-097-298',
+        'ogn-098-298',
+        'ogn-099-298',
+        'ogn-103-298',
+        'ogn-105-298',
+        'ogn-106-298',
+        'ogn-114-298',
+        'ogn-116-298',
+        'ogn-117-298',
+        'ogn-117a-298',
+        'ogn-119-298',
+        'ogn-119a-298',
+        'ogn-120-298',
+        'ogn-123-298',
+        'ogn-124-298',
+        'ogn-129-298',
+        'ogn-130-298',
+        'ogn-131-298',
+        'ogn-132-298',
+        'ogn-133-298',
+        'ogn-135-298',
+        'ogn-136-298',
+        'ogn-137-298',
+        'ogn-139-298',
+        'ogn-142-298',
+        'ogn-171-298',
+        'ogn-174-298',
+        'ogn-175-298',
+        'ogn-176-298',
+        'ogn-182-298',
+        'ogn-184-298',
+        'ogn-185-298',
+        'ogn-191-298',
+        'ogn-197-298',
+        'ogn-197a-298',
+        'ogn-210-298',
+        'ogn-211-298',
+        'ogn-215-298',
+        'ogn-216-298',
+        'ogn-217-298',
+        'ogn-219-298',
+        'ogn-222-298',
+        'ogs-006-024',
+        'ogs-011-024',
+        'ogs-014-024',
+        'ogs-015-024',
+        'sfd-007-221',
+        'sfd-008-221',
+        'sfd-009-221',
+        'sfd-010-221',
+        'sfd-014-221',
+        'sfd-016-221',
+        'sfd-019-221',
+        'sfd-020-221',
+        'sfd-020a-221',
+        'sfd-030-221',
+        'sfd-031-221',
+        'sfd-033-221',
         'sfd-035-221',
         'sfd-037-221',
-        // **task-127 — la PREMIÈRE des deux entrantes de ce balayage.** `Apprentice Smith`
-        // (sfd-041-221) lit le TYPE de la carte que son `reveal` vient de présenter — le dessus du
-        // Main Deck, que la 424.1.a.2 n'a pas déplacé —, `Lunar Boon` (unl-125-219) est un
-        // « *Discard 1, then draw 2* » dont le premier rang n'écrit aucun `target` : un `target`
-        // absent EST le contrôleur (411.1, 422.1). Aucune des deux ne CIBLE depuis la main, donc
-        // elles entrent dans les DEUX listes et l'écart ne bouge pas.
+        'sfd-038-221',
         'sfd-041-221',
-        'sfd-042-221', 'sfd-048-221', 'sfd-051-221',
-        // **355.8 (task-87)** — les cinq `Irelia, Fervent` : « *When you choose or ready me, give me
-        // +1 [M] this turn* ». `unit_readied` avait son émetteur (415) et `logic: or` son lecteur
-        // (383.2.a) ; il ne manquait que le cri de la 355.8, posé à la finalisation.
-        'sfd-057-221', 'sfd-057a-221',
-        // 124 (task-129) — un changement de zone par instruction : sa capacité compile.
+        'sfd-042-221',
+        'sfd-048-221',
+        'sfd-051-221',
+        'sfd-057-221',
+        'sfd-057a-221',
         'sfd-061-221',
-        'sfd-063-221', 'sfd-064-221', 'sfd-069-221', 'sfd-072-221', 'sfd-073-221',
-        // **359.3.f.4 (task-101)** — les deux faces d'`Ezreal, Dashing` : « *When I attack or
-        // defend, deal damage equal to my Might to an enemy unit here* », l'exemple LITTÉRAL de la
-        // règle. Le montant se LIT à l'exécution ; leur sujet, leur cible et leur `move` à
-        // `[Action]` passaient déjà.
-        'sfd-082-221', 'sfd-082a-221',
-        // **477.3 (task-101)** — `Ornn, Forge God` ×2 (« *I have +1 [M] for each friendly gear* »)
-        // et `Petal Pixie` (« *… for each other friendly unit with [Temporary]* »). Le montant
-        // d'une PASSIVE est un compte, relu à chaque passe du point fixe de la 476 — et il n'y
-        // entre pas, la population ne lisant aucune Might.
-        'sfd-085-221', 'sfd-085a-221',
-        // **150.2 (task-122)** — `Direwing` : « *I enter ready if you control another Dragon* ».
-        // La condition d'entrée (85) se lit par un TAG du corpus, et la carte est en Energy
-        // pure. Les trois `Vayne, Hunter` entrantes de la même tranche impriment un Power que
-        // douze runes Mind ne paient pas (164.2.b).
-        'sfd-086-221', 'sfd-087-221', 'sfd-089-221', 'sfd-089a-221', 'sfd-092-221', 'sfd-094-221', 'sfd-095-221', 'sfd-096-221',
-        'sfd-099-221', 'sfd-100-221',
-        'sfd-102-221', 'sfd-104-221', 'sfd-105-221', 'sfd-108-221', 'sfd-113-221', 'sfd-113a-221', 'sfd-115-221',
-        'sfd-118-221', 'sfd-124-221',
-        // **task-125** — `Fae Porter` et `Loyal Pup` : un `move` optionnel pose ses deux
-        // questions au même rang (383.3.a.3 puis 449.1), et « *there* » se lit du Showdown.
-        'sfd-125-221', 'sfd-126-221', 'sfd-127-221',
-        // **464.2.c.3 (task-116)** — `Overzealous Fan` : `is_attacker` entre dans `TargetState`,
-        // donc « *move an ATTACKING unit* » cesse d'être refusé. Elle était la carte TÉMOIN du
-        // refus `move:filter:namedConditions:is_attacker`, que le test de cascade nomme
-        // désormais sur `First Mate`.
+        'sfd-063-221',
+        'sfd-064-221',
+        'sfd-069-221',
+        'sfd-072-221',
+        'sfd-073-221',
+        'sfd-080-221',
+        'sfd-082-221',
+        'sfd-082a-221',
+        'sfd-085-221',
+        'sfd-085a-221',
+        'sfd-086-221',
+        'sfd-087-221',
+        'sfd-089-221',
+        'sfd-089a-221',
+        'sfd-092-221',
+        'sfd-094-221',
+        'sfd-095-221',
+        'sfd-096-221',
+        'sfd-099-221',
+        'sfd-100-221',
+        'sfd-102-221',
+        'sfd-104-221',
+        'sfd-105-221',
+        'sfd-108-221',
+        'sfd-113-221',
+        'sfd-113a-221',
+        'sfd-115-221',
+        'sfd-118-221',
+        'sfd-124-221',
+        'sfd-125-221',
+        'sfd-126-221',
+        'sfd-127-221',
         'sfd-128-221',
-        'sfd-130-221', 'sfd-133-221', 'sfd-134-221', 'sfd-144-221', 'sfd-150-221', 'sfd-152-221',
-        'sfd-153-221', 'sfd-155-221', 'sfd-156-221', 'sfd-157-221', 'sfd-159-221', 'sfd-161-221',
-        // 124 (task-129) — un changement de zone par instruction : sa capacité compile.
+        'sfd-130-221',
+        'sfd-133-221',
+        'sfd-134-221',
+        'sfd-138-221',
+        'sfd-144-221',
+        'sfd-150-221',
+        'sfd-152-221',
+        'sfd-153-221',
+        'sfd-155-221',
+        'sfd-156-221',
+        'sfd-157-221',
+        'sfd-159-221',
+        'sfd-161-221',
         'sfd-169-221',
         'sfd-225-221',
-        'sfd-225-star-221', 'sfd-227-221', 'sfd-227-star-221', 'sfd-229-221', 'unl-001-219', 'unl-002-219',
+        'sfd-225-star-221',
+        'sfd-227-221',
+        'sfd-227-star-221',
+        'sfd-229-221',
+        'unl-001-219',
+        'unl-002-219',
         'unl-003-219',
-        // 444.1 / 356.7 (task-131) — « *If you've spent [4] or more to play a spell this turn, I
-        // have +4 [M]* » : une SOMME sur le registre du tour, aucun compteur de plus.
         'unl-004-219',
-        'unl-006-219', 'unl-011-219',
-        // 465.2.c.4 (task-98) — `Yeti Brawler` : « *When I conquer, if you assigned 3 or more excess
-        // damage, play two Gold gear tokens exhausted* ». La CHARGE UTILE d'un fait (schéma 1.42)
-        // rend la condition lisible ; c'est la SEULE des six entrantes de la task-98 qui se joue
-        // depuis une main — les deux autres sont des Battlefields, et les trois dernières portent
-        // un Power que ce balayage ne sait pas payer (il n'a que des runes Mind, 164.2.b).
+        'unl-006-219',
+        'unl-011-219',
         'unl-018-219',
         'unl-019-219',
-        // 383.3.a.3 (task-83) — Hallowed Tomb : « *you may return a friendly unit from a battlefield
-        // to your base* ». Le « you may » NU compile en pas MARQUÉ, donc sa cible est choisie à la
-        // finalisation (355.12) et le oui/non se pose à la résolution.
-        'unl-021-219', 'unl-030-219', 'unl-030a-219', 'unl-032-219', 'unl-033-219', 'unl-035-219', 'unl-036-219', 'unl-039-219', 'unl-041-219', 'unl-048-219',
-        'unl-061-219', 'unl-062-219', 'unl-065-219', 'unl-067-219', 'unl-068-219', 'unl-069-219', 'unl-075-219',
-        // **477.3 (task-101)** — `Petal Pixie`, voir la note d'`Ornn, Forge God` ci-dessus.
+        'unl-021-219',
+        'unl-030-219',
+        'unl-030a-219',
+        'unl-032-219',
+        'unl-033-219',
+        'unl-035-219',
+        'unl-036-219',
+        'unl-039-219',
+        'unl-041-219',
+        'unl-048-219',
+        'unl-061-219',
+        'unl-062-219',
+        'unl-065-219',
+        'unl-067-219',
+        'unl-068-219',
+        'unl-069-219',
+        'unl-071-219',
+        'unl-075-219',
         'unl-076-219',
-        // **383.1 (task-122)** — les deux impressions de `Blue Sentinel` : « *Your hold effects
-        // for holding here trigger an additional time* » est un AMPLIFICATEUR, lu à la
-        // détection (363). Les trois autres amplificateurs du corpus impriment un Power que
-        // douze runes Mind ne paient pas (164.2.b).
-        'unl-084-219', 'unl-085-219', 'unl-087-219', 'unl-087a-219', 'unl-091-219', 'unl-092-219',
-        'unl-093-219', 'unl-094-219', 'unl-096-219',
-        'unl-097-219', 'unl-098-219', 'unl-099-219', 'unl-100-219', 'unl-102-219',
-        // **task-125** — `Imposing Challenger` (la case, bornée aux Battlefields) et
-        // `Irresistible Faefolk` (« *that battlefield* », la Location de la source).
-        'unl-105-219', 'unl-109-219', 'unl-111-219', 'unl-112-219',
-        'unl-113-219', 'unl-113a-219', 'unl-116-219', 'unl-116a-219',
-        // 355.9.a (task-97) — trois cartes qui DÉSIGNENT UN JOUEUR : « *choose a player. They
-        // discard 1* » (`Bewitching Spirit`), « *choose a player. They [Burn 1]* » (`Blade
-        // Twirler`) et « *choose an opponent. They play a … token* » (`Walking Roost`). Elles
-        // entrent dans les DEUX listes : un joueur n'est pas un objet du Board, donc aucune unité
-        // n'a besoin d'y être pour qu'un choix légal existe.
+        'unl-084-219',
+        'unl-085-219',
+        'unl-087-219',
+        'unl-087a-219',
+        'unl-091-219',
+        'unl-092-219',
+        'unl-093-219',
+        'unl-094-219',
+        'unl-096-219',
+        'unl-097-219',
+        'unl-098-219',
+        'unl-099-219',
+        'unl-100-219',
+        'unl-102-219',
+        'unl-105-219',
+        'unl-109-219',
+        'unl-111-219',
+        'unl-112-219',
+        'unl-113-219',
+        'unl-113a-219',
+        'unl-116-219',
+        'unl-116a-219',
         'unl-121-219',
         'unl-123-219',
-        // **task-127 — la SECONDE des deux entrantes de ce balayage.** `Apprentice Smith`
-        // (sfd-041-221) lit le TYPE de la carte que son `reveal` vient de présenter — le dessus du
-        // Main Deck, que la 424.1.a.2 n'a pas déplacé —, `Lunar Boon` (unl-125-219) est un
-        // « *Discard 1, then draw 2* » dont le premier rang n'écrit aucun `target` : un `target`
-        // absent EST le contrôleur (411.1, 422.1). Aucune des deux ne CIBLE depuis la main, donc
-        // elles entrent dans les DEUX listes et l'écart ne bouge pas.
         'unl-125-219',
-        'unl-126-219', 'unl-127-219', 'unl-129-219', 'unl-130-219',
-        'unl-136-219', 'unl-152-219', 'unl-153-219',
-        // **359.3.f.4 (task-101)** — `Scrutinizing Sergeant` : « *When I'm played, draw 1 for each
-        // friendly unit* ». Un montant COMPTÉ, résolu par le MÊME énumérateur que les objets d'un
-        // `each` ; elle ne cible rien, donc elle entre des deux côtés.
+        'unl-126-219',
+        'unl-127-219',
+        'unl-129-219',
+        'unl-130-219',
+        'unl-136-219',
+        'unl-152-219',
+        'unl-153-219',
         'unl-157-219',
-        // 356.4.a / 402.2 (task-106) — `Hextech Gauntlets` : sa remise d'`[Equip]` se lit sur la
-        // Might de l'unité désignée, donc son coût a cessé d'être illisible. Elle entre des DEUX
-        // côtés — un `[Equip]` désigne une unité AMIE, et le balayage à plateau vide en a une.
-        'unl-158-219', 'unl-161-219', 'unl-162-219', 'unl-188-219',
-        // **464.2.c.3 (task-116)** — `Shadow`, entrée par le même lecteur d'état.
+        'unl-158-219',
+        'unl-161-219',
+        'unl-162-219',
+        'unl-188-219',
         'unl-194-219',
         'unl-220-219',
-        'unl-222-219', 'unl-223-219', 'unl-224-219', 'unl-225-219',
-        'ven-001-166', 'ven-002-166',
-        'ven-005-166', 'ven-006-166', 'ven-007-166', 'ven-011-166', 'ven-014-166', 'ven-016-166',
-        'ven-019-166', 'ven-019a-166', 'ven-026-166', 'ven-027-166', 'ven-028-166', 'ven-030-166', 'ven-032-166',
-        // 124 (task-129) — un changement de zone par instruction : sa capacité compile.
+        'unl-222-219',
+        'unl-223-219',
+        'unl-224-219',
+        'unl-225-219',
+        'ven-001-166',
+        'ven-002-166',
+        'ven-005-166',
+        'ven-006-166',
+        'ven-007-166',
+        'ven-011-166',
+        'ven-014-166',
+        'ven-016-166',
+        'ven-019-166',
+        'ven-019a-166',
+        'ven-020-166',
+        'ven-026-166',
+        'ven-027-166',
+        'ven-028-166',
+        'ven-030-166',
+        'ven-032-166',
         'ven-033-166',
         'ven-043-166',
-        'ven-047-166', 'ven-048-166', 'ven-049-166', 'ven-050-166', 'ven-051-166', 'ven-054-166', 'ven-056-166', 'ven-057-166', 'ven-058-166', 'ven-060-166', 'ven-064-166',
-        'ven-071-166', 'ven-073-166', 'ven-078-166', 'ven-084-166', 'ven-084a-166', 'ven-092-166', 'ven-092a-166', 'ven-093-166',
-        'ven-094-166', 'ven-100-166', 'ven-110-166', 'ven-110a-166', 'ven-118-166', 'ven-122-166', 'ven-123-166', 'ven-128-166',
-        // 189 / 455 (task-130) — `Glowstone`, dont les deux verbes de contrôle compilent.
-        'ven-133-166', 'ven-135-166', 'ven-135a-166',
-        // Task-101 — la borne de Might de la 355.9.b : les trois Ambessa entrent des DEUX côtés,
-        // leur `kill` étant porté par une capacité déclenchée et non par un sort ciblé.
-        'ven-136-166', 'ven-136a-166',
-        'ven-174-166', 'ven-176-166', 'ven-177-166', 'ven-187-166', 'ven-188-166', 'ven-sp1-006', 'ven-sp3-006',
-        // Task-104 — les deux impressions de `Lux, Crownguard` : leur `[Add]` FLÉCHÉ (377.2.b)
-        // se lit, donc la carte compile et se joue comme n'importe quelle unité.
-
+        'ven-047-166',
+        'ven-048-166',
+        'ven-049-166',
+        'ven-050-166',
+        'ven-051-166',
+        'ven-054-166',
+        'ven-056-166',
+        'ven-057-166',
+        'ven-058-166',
+        'ven-060-166',
+        'ven-062-166',
+        'ven-064-166',
+        'ven-071-166',
+        'ven-073-166',
+        'ven-078-166',
+        'ven-084-166',
+        'ven-084a-166',
+        'ven-092-166',
+        'ven-092a-166',
+        'ven-093-166',
+        'ven-094-166',
+        'ven-100-166',
+        'ven-110-166',
+        'ven-110a-166',
+        'ven-118-166',
+        'ven-122-166',
+        'ven-123-166',
+        'ven-128-166',
+        'ven-133-166',
+        'ven-135-166',
+        'ven-135a-166',
+        'ven-136-166',
+        'ven-136a-166',
+        'ven-174-166',
+        'ven-176-166',
+        'ven-177-166',
+        'ven-187-166',
+        'ven-188-166',
+        'ven-sp1-006',
+        'ven-sp3-006',
         'ven-sp6-006',
     ];
 
@@ -1030,226 +1049,310 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
      * de ce que ces cartes apportent ne dépend d'une unité au plateau.
      */
     private const PLAYABLE_WITH_A_UNIT_ON_THE_BOARD = [
-        // **432 / 355.10.d (task-119)** — QUATRE entrantes, deux chantiers : `Vi, Hotheaded`
-        // (unl-030 et sa variante) porte un DOUBLE de sa propre Might, compilé en un `+X [M] this
-        // turn` dont le X se lit à l'application (432.1.a) ; `Flurry of Blades` (ogn-133) et
-        // `Unchecked Power` (ogn-123) décrivent un ensemble « *at battlefields* », que le schéma
-        // CardAst 2.162 distingue enfin d'un « *at a battlefield* » (355.10.b). `Last Stand`,
-        // `Tibbers` et `Firestorm` entrent à la couverture mais PAS ici : douze runes Mind ne
-        // paient ni un Power Order ni un Power Fury (164.2.b, `#liste-jouable-plateau`).
-        // **812 (task-111)** — les DEUX `[Legion]` que ce balayage peut payer : `Dangerous Duo`
-        // (ogn-016, 3 Energy) et `Trifarian Gloryseeker` (ogn-217, 2 Energy), dont le `[Text]`
-        // déclenché compile désormais. Les **six** autres du corpus impriment un `power: 1` en Fury
-        // ou en Order, que douze runes Mind ne paient pas (164.2.b, `#liste-jouable-plateau`) —
-        // elles entrent donc dans AUCUNE des deux listes, et c'est le motif d'absence le plus
-        // fréquent de ce balayage, pas un refus de la task.
-        'ogn-001-298', 'ogn-003-298', 'ogn-004-298', 'ogn-006-298', 'ogn-010-298', 'ogn-013-298', 'ogn-016-298',
+        'ogn-001-298',
+        'ogn-003-298',
+        'ogn-004-298',
+        'ogn-006-298',
+        'ogn-010-298',
+        'ogn-013-298',
+        'ogn-016-298',
         'ogn-017-298',
-        'ogn-039-298', 'ogn-039a-298', 'ogn-046-298', 'ogn-049-298', 'ogn-051-298', 'ogn-052-298',
-        // **704 (task-101)** — `Stand United` : « *Buff a friendly unit. Buffs give an additional
-        // +1 [M] to friendly units this turn.* » Son second pas est un `each` sur les unités
-        // **buffées**, que `TargetState::Buffed` rend lisible ; son premier CIBLE, donc elle
-        // n'entre que dans cette liste-ci.
+        'ogn-039-298',
+        'ogn-039a-298',
+        'ogn-046-298',
+        'ogn-049-298',
+        'ogn-051-298',
+        'ogn-052-298',
         'ogn-053-298',
         'ogn-054-298',
-        // **355.12 (task-117)** — `Adaptatron` : « *When I conquer, you may kill a gear. If you
-        // do, buff me.* » Le coût du « you may » DÉSIGNE, donc il est lu comme une cible du pas et
-        // non comme un paiement. Elle ne CIBLE pas depuis la main — le déclenchement est ce qui
-        // désigne —, donc elle entre dans les DEUX listes et l'écart reste à 18.
-        // 364.3.a / 740.2.a (task-131) — « *While I'm attacking or defending alone, I have +2
-        // [M]* », l'exemple que la 364.3.a cite mot pour mot : un `and` de prédicats existants.
         'ogn-055-298',
         'ogn-056-298',
-        'ogn-057-298', 'ogn-058-298',
-        // **430.2 (task-107)** — « *Channel N runes exhausted* » : la clause redit l'objet que la
-        // 430.1 nomme et l'état d'entrée voyage sur le pas, donc ces cinq-là compilent. Aucune ne
-        // CIBLE, donc elles entrent dans les DEUX listes et l'écart reste à 18.
-        'ogn-065-298', 'ogn-075-298',
-        // **370.1.c (task-120)** — `Zhonya's Hourglass` : sa passive est un Replacement de MORT,
-        // lue par {@see \App\Plugin\Riftbound\Service\GameSetup\DeathReplacementShape} au lieu
-        // d'être refusée en bloc sous `static:would_instead`. Elle ne CIBLE pas — un Replacement
-        // n'a pas d'étape 2 — donc elle entre dans les DEUX listes et l'écart reste à 18.
+        'ogn-057-298',
+        'ogn-058-298',
+        'ogn-065-298',
+        'ogn-075-298',
         'ogn-077-298',
-        'ogn-083-298', 'ogn-084-298', 'ogn-085-298', 'ogn-086-298', 'ogn-087-298',
+        'ogn-083-298',
+        'ogn-084-298',
+        'ogn-085-298',
+        'ogn-086-298',
+        'ogn-087-298',
         'ogn-088-298',
-        // **477.3.b (task-92)** — le SNAPSHOTTING d'une limitation (« *-X [M] this turn, to a
-        // minimum of 1 [M]* ») : le montant est borné au moment de l'appliquer et « *remembered* »
-        // à ce niveau, donc le nœud `amount.kind: range` cesse d'être refusé.
-        'ogn-090-298', 'ogn-091-298', 'ogn-092-298',
-        // **477.3.b (task-92)** — `Smoke Screen` et `Stupefy`, les DEUX SEULES des dix que le
-        // snapshotting fasse entrer ici sans entrer dans la liste d'au-dessus : ce sont des sorts
-        // qui CIBLENT (355.8), donc ils demandent une unité sur le plateau.
-        'ogn-093-298', 'ogn-094-298', 'ogn-095-298', 'ogn-096-298', 'ogn-097-298',
-        // **427 + 419.3 (task-94)** — DEUX des quatre « *Banish X, then play it, ignoring its
-        // cost* » : elles CIBLENT l'unité qu'elles bannissent (355.8), donc elles n'entrent que
-        // dans cette liste-ci. La quatrième origine (le Bannissement) n'y est pour rien — c'est le
-        // pas LIÉ qui l'ouvre, jamais l'offre (`LimitedPlay` `#la-quatrieme-origine`).
-        //
-        // **Les DEUX autres compilent et n'entrent nulle part ici, chacune pour un motif de
-        // BALAYAGE** — `#faux-balayage` en donne les deux formes : `Thrill of the Hunt`
-        // (unl-184-219) demande un Power Fury/Body quand ce balayage n'a que des runes Mind
-        // (164.2.b), et `Arcane Shift` (sfd-200-221) un Power Mind/Chaos **plus** une unité
-        // ENNEMIE à un Battlefield pour ses 3 dégâts (355.9.b), là où le plateau n'en pose qu'une
-        // amie. Une carte qui entre dans la couverture sans entrer ici est exactement ce que
-        // `#deux-listes` mesure.
-        'ogn-098-298', 'ogn-099-298', 'ogn-102-298', 'ogn-103-298',
-        // **411.1 (task-107)** — `Retreat` : « *Return a friendly unit to its owner's hand. Its
-        // owner channels 1 rune exhausted.* » Elle CIBLE l'unité qu'elle rend, donc elle n'entre
-        // que dans la seconde liste — et c'est le douzième mouvement de cet écart, le premier
-        // depuis la task-101.
+        'ogn-090-298',
+        'ogn-091-298',
+        'ogn-092-298',
+        'ogn-093-298',
+        'ogn-094-298',
+        'ogn-095-298',
+        'ogn-096-298',
+        'ogn-097-298',
+        'ogn-098-298',
+        'ogn-099-298',
+        'ogn-102-298',
+        'ogn-103-298',
         'ogn-104-298',
-        'ogn-106-298', 'ogn-114-298', 'ogn-116-298',
-        'ogn-117-298', 'ogn-117a-298',
-        // **477.3.b (task-92)** — les cinq `Ahri, Inquisitive` : « *When I attack or defend, give
-        // an enemy unit here -2 [M] this turn, to a minimum of 1 [M]* ». Elles entrent par leur
-        // MONTANT, leur sujet et leur cible passant déjà.
-        'ogn-119-298', 'ogn-119a-298', 'ogn-120-298', 'ogn-123-298', 'ogn-124-298', 'ogn-129-298', 'ogn-130-298', 'ogn-131-298',
-        // **355.2.b (task-122)** — `Sai Scout` (ogn-174) et `Sneaky Deckhand` (ogn-176) :
-        // « *You may play me to an open battlefield* » est une permission ACCORDÉE écrite
-        // dans la SECONDE grammaire (un modificateur `optional`), et elle entre ici parce
-        // que ces deux-là sont en Energy pure. Les quatre autres entrantes de la tranche
-        // impriment un Power qu'un balayage à runes Mind ne paie pas (164.2.b).
-        'ogn-133-298', 'ogn-135-298', 'ogn-137-298', 'ogn-139-298', 'ogn-142-298', 'ogn-168-298', 'ogn-171-298',
-        'ogn-174-298', 'ogn-175-298', 'ogn-176-298', 'ogn-182-298',
-        'ogn-184-298', 'ogn-185-298', 'ogn-191-298', 'ogn-197-298', 'ogn-197a-298', 'ogn-210-298', 'ogn-211-298',
-        'ogn-215-298', 'ogn-216-298', 'ogn-217-298', 'ogn-219-298', 'ogn-222-298', 'ogs-003-024', 'ogs-006-024',
-        'ogs-014-024', 'ogs-015-024', 'ogs-022-024',
-        'sfd-003-221', 'sfd-007-221', 'sfd-008-221', 'sfd-009-221', 'sfd-010-221', 'sfd-014-221', 'sfd-016-221',
-        // **359.3.e / 359.3.f.4 (task-116)** — `Sudden Storm` : « *Deal 2. If it's attacking,
-        // deal 4 instead.* » Le « *instead* » est FUSIONNÉ dans le pas, dont le montant se lit à
-        // l'exécution (`DerivedAmount` `#le-instead-nest-pas-un-replacement`).
+        'ogn-105-298',
+        'ogn-106-298',
+        'ogn-114-298',
+        'ogn-116-298',
+        'ogn-117-298',
+        'ogn-117a-298',
+        'ogn-119-298',
+        'ogn-119a-298',
+        'ogn-120-298',
+        'ogn-123-298',
+        'ogn-124-298',
+        'ogn-129-298',
+        'ogn-130-298',
+        'ogn-131-298',
+        'ogn-132-298',
+        'ogn-133-298',
+        'ogn-135-298',
+        'ogn-136-298',
+        'ogn-137-298',
+        'ogn-139-298',
+        'ogn-142-298',
+        'ogn-168-298',
+        'ogn-171-298',
+        'ogn-174-298',
+        'ogn-175-298',
+        'ogn-176-298',
+        'ogn-182-298',
+        'ogn-184-298',
+        'ogn-185-298',
+        'ogn-191-298',
+        'ogn-197-298',
+        'ogn-197a-298',
+        'ogn-210-298',
+        'ogn-211-298',
+        'ogn-215-298',
+        'ogn-216-298',
+        'ogn-217-298',
+        'ogn-219-298',
+        'ogn-222-298',
+        'ogs-003-024',
+        'ogs-006-024',
+        'ogs-011-024',
+        'ogs-014-024',
+        'ogs-015-024',
+        'ogs-022-024',
+        'sfd-003-221',
+        'sfd-007-221',
+        'sfd-008-221',
+        'sfd-009-221',
+        'sfd-010-221',
+        'sfd-014-221',
+        'sfd-016-221',
         'sfd-017-221',
-        'sfd-019-221', 'sfd-020-221',
-        'sfd-020a-221', 'sfd-030-221', 'sfd-031-221', 'sfd-033-221', 'sfd-034-221',
-        // 124 (task-129) — un changement de zone par instruction : sa capacité compile.
+        'sfd-019-221',
+        'sfd-020-221',
+        'sfd-020a-221',
+        'sfd-030-221',
+        'sfd-031-221',
+        'sfd-033-221',
+        'sfd-034-221',
         'sfd-035-221',
         'sfd-037-221',
-        // **task-127 — la PREMIÈRE des deux entrantes de ce balayage.** `Apprentice Smith`
-        // (sfd-041-221) lit le TYPE de la carte que son `reveal` vient de présenter — le dessus du
-        // Main Deck, que la 424.1.a.2 n'a pas déplacé —, `Lunar Boon` (unl-125-219) est un
-        // « *Discard 1, then draw 2* » dont le premier rang n'écrit aucun `target` : un `target`
-        // absent EST le contrôleur (411.1, 422.1). Aucune des deux ne CIBLE depuis la main, donc
-        // elles entrent dans les DEUX listes et l'écart ne bouge pas.
+        'sfd-038-221',
         'sfd-041-221',
-        'sfd-042-221', 'sfd-048-221',
+        'sfd-042-221',
+        'sfd-048-221',
         'sfd-051-221',
-        // **355.8 (task-87)** — les cinq `Irelia, Fervent` : « *When you choose or ready me, give me
-        // +1 [M] this turn* ». `unit_readied` avait son émetteur (415) et `logic: or` son lecteur
-        // (383.2.a) ; il ne manquait que le cri de la 355.8, posé à la finalisation.
-        'sfd-057-221', 'sfd-057a-221',
-        // 124 (task-129) — un changement de zone par instruction : sa capacité compile.
+        'sfd-057-221',
+        'sfd-057a-221',
         'sfd-061-221',
-        'sfd-063-221', 'sfd-064-221', 'sfd-066-221', 'sfd-069-221', 'sfd-070-221',
-        'sfd-072-221', 'sfd-073-221',
-        // **359.3.f.4 (task-101)** — les deux `Ezreal, Dashing`, comme dans la liste d'au-dessus :
-        // elles ne CIBLENT pas depuis la main, donc elles entrent des deux côtés.
-        'sfd-082-221', 'sfd-082a-221',
-        // **477.3 (task-101)** — `Ornn, Forge God` ×2 (« *I have +1 [M] for each friendly gear* »)
-        // et `Petal Pixie` (« *… for each other friendly unit with [Temporary]* »). Le montant
-        // d'une PASSIVE est un compte, relu à chaque passe du point fixe de la 476 — et il n'y
-        // entre pas, la population ne lisant aucune Might.
-        'sfd-085-221', 'sfd-085a-221',
-        // **150.2 (task-122)** — `Direwing` : « *I enter ready if you control another Dragon* ».
-        // La condition d'entrée (85) se lit par un TAG du corpus, et la carte est en Energy
-        // pure. Les trois `Vayne, Hunter` entrantes de la même tranche impriment un Power que
-        // douze runes Mind ne paient pas (164.2.b).
-        'sfd-086-221', 'sfd-087-221', 'sfd-089-221', 'sfd-089a-221', 'sfd-092-221', 'sfd-094-221', 'sfd-095-221', 'sfd-096-221',
-        'sfd-099-221', 'sfd-100-221', 'sfd-102-221', 'sfd-104-221', 'sfd-105-221', 'sfd-108-221', 'sfd-113-221',
-        'sfd-113a-221', 'sfd-115-221', 'sfd-118-221', 'sfd-124-221',
-        // **task-125** — les deux mêmes que ci-dessus : leur jouabilité ne dépend d'aucune cible
-        // sur le Board, donc elles entrent dans les DEUX listes (`#deux-listes`).
-        'sfd-125-221', 'sfd-126-221', 'sfd-127-221',
-        // **464.2.c.3 (task-116)** — `Overzealous Fan` : `is_attacker` entre dans `TargetState`,
-        // donc « *move an ATTACKING unit* » cesse d'être refusé. Elle était la carte TÉMOIN du
-        // refus `move:filter:namedConditions:is_attacker`, que le test de cascade nomme
-        // désormais sur `First Mate`.
+        'sfd-063-221',
+        'sfd-064-221',
+        'sfd-066-221',
+        'sfd-069-221',
+        'sfd-070-221',
+        'sfd-072-221',
+        'sfd-073-221',
+        'sfd-080-221',
+        'sfd-082-221',
+        'sfd-082a-221',
+        'sfd-085-221',
+        'sfd-085a-221',
+        'sfd-086-221',
+        'sfd-087-221',
+        'sfd-089-221',
+        'sfd-089a-221',
+        'sfd-092-221',
+        'sfd-094-221',
+        'sfd-095-221',
+        'sfd-096-221',
+        'sfd-099-221',
+        'sfd-100-221',
+        'sfd-102-221',
+        'sfd-104-221',
+        'sfd-105-221',
+        'sfd-108-221',
+        'sfd-113-221',
+        'sfd-113a-221',
+        'sfd-115-221',
+        'sfd-118-221',
+        'sfd-124-221',
+        'sfd-125-221',
+        'sfd-126-221',
+        'sfd-127-221',
         'sfd-128-221',
-        'sfd-130-221', 'sfd-133-221',
-        'sfd-134-221', 'sfd-144-221', 'sfd-150-221', 'sfd-152-221', 'sfd-153-221', 'sfd-155-221', 'sfd-156-221', 'sfd-157-221', 'sfd-159-221', 'sfd-161-221',
-
-        // 124 (task-129) — un changement de zone par instruction : sa capacité compile.
+        'sfd-130-221',
+        'sfd-133-221',
+        'sfd-134-221',
+        'sfd-138-221',
+        'sfd-144-221',
+        'sfd-150-221',
+        'sfd-152-221',
+        'sfd-153-221',
+        'sfd-155-221',
+        'sfd-156-221',
+        'sfd-157-221',
+        'sfd-159-221',
+        'sfd-161-221',
         'sfd-169-221',
-        'sfd-225-221', 'sfd-225-star-221', 'sfd-227-221', 'sfd-227-star-221', 'sfd-229-221', 'unl-001-219',
-        'unl-002-219', 'unl-003-219',
-        // 444.1 / 356.7 (task-131) — « *If you've spent [4] or more to play a spell this turn, I
-        // have +4 [M]* » : une SOMME sur le registre du tour, aucun compteur de plus.
+        'sfd-225-221',
+        'sfd-225-star-221',
+        'sfd-227-221',
+        'sfd-227-star-221',
+        'sfd-229-221',
+        'unl-001-219',
+        'unl-002-219',
+        'unl-003-219',
         'unl-004-219',
-        'unl-006-219', 'unl-009-219', 'unl-011-219',
-        // 465.2.c.4 (task-98) — `Yeti Brawler` : « *When I conquer, if you assigned 3 or more excess
-        // damage, play two Gold gear tokens exhausted* ». La CHARGE UTILE d'un fait (schéma 1.42)
-        // rend la condition lisible ; c'est la SEULE des six entrantes de la task-98 qui se joue
-        // depuis une main — les deux autres sont des Battlefields, et les trois dernières portent
-        // un Power que ce balayage ne sait pas payer (il n'a que des runes Mind, 164.2.b).
+        'unl-006-219',
+        'unl-009-219',
+        'unl-011-219',
         'unl-018-219',
         'unl-019-219',
-        // 383.3.a.3 (task-83) — Hallowed Tomb, comme dans la liste d'au-dessus : un « you may » NU
-        // n'a besoin d'aucune unité adverse pour entrer.
-        'unl-021-219', 'unl-030-219', 'unl-030a-219', 'unl-032-219', 'unl-033-219', 'unl-035-219', 'unl-036-219', 'unl-039-219', 'unl-041-219', 'unl-048-219',
-        'unl-061-219', 'unl-062-219', 'unl-063-219', 'unl-065-219', 'unl-066-219', 'unl-067-219', 'unl-068-219',
-        'unl-069-219', 'unl-075-219',
-        // **477.3 (task-101)** — `Petal Pixie`, voir la note d'`Ornn, Forge God` ci-dessus.
+        'unl-021-219',
+        'unl-030-219',
+        'unl-030a-219',
+        'unl-032-219',
+        'unl-033-219',
+        'unl-035-219',
+        'unl-036-219',
+        'unl-039-219',
+        'unl-041-219',
+        'unl-048-219',
+        'unl-061-219',
+        'unl-062-219',
+        'unl-063-219',
+        'unl-065-219',
+        'unl-066-219',
+        'unl-067-219',
+        'unl-068-219',
+        'unl-069-219',
+        'unl-071-219',
+        'unl-075-219',
         'unl-076-219',
-        // **383.1 (task-122)** — les deux impressions de `Blue Sentinel` : « *Your hold effects
-        // for holding here trigger an additional time* » est un AMPLIFICATEUR, lu à la
-        // détection (363). Les trois autres amplificateurs du corpus impriment un Power que
-        // douze runes Mind ne paient pas (164.2.b).
-        'unl-084-219', 'unl-085-219', 'unl-087-219', 'unl-087a-219', 'unl-091-219', 'unl-092-219',
+        'unl-084-219',
+        'unl-085-219',
+        'unl-087-219',
+        'unl-087a-219',
+        'unl-091-219',
+        'unl-092-219',
         'unl-093-219',
-        'unl-094-219', 'unl-095-219', 'unl-096-219', 'unl-097-219', 'unl-098-219', 'unl-099-219', 'unl-100-219',
-        'unl-102-219', 'unl-105-219', 'unl-109-219', 'unl-111-219', 'unl-112-219',
-        'unl-113-219', 'unl-113a-219', 'unl-116-219', 'unl-116a-219',
-        // 355.9.a (task-97) — voir la liste d'au-dessus : une cible de JOUEUR n'a pas d'occupant
-        // sur le Board, donc ces trois-là entrent des deux côtés et l'écart ne bouge pas.
+        'unl-094-219',
+        'unl-095-219',
+        'unl-096-219',
+        'unl-097-219',
+        'unl-098-219',
+        'unl-099-219',
+        'unl-100-219',
+        'unl-102-219',
+        'unl-105-219',
+        'unl-109-219',
+        'unl-111-219',
+        'unl-112-219',
+        'unl-113-219',
+        'unl-113a-219',
+        'unl-116-219',
+        'unl-116a-219',
         'unl-121-219',
         'unl-123-219',
-        // **task-127 — la SECONDE des deux entrantes de ce balayage.** `Apprentice Smith`
-        // (sfd-041-221) lit le TYPE de la carte que son `reveal` vient de présenter — le dessus du
-        // Main Deck, que la 424.1.a.2 n'a pas déplacé —, `Lunar Boon` (unl-125-219) est un
-        // « *Discard 1, then draw 2* » dont le premier rang n'écrit aucun `target` : un `target`
-        // absent EST le contrôleur (411.1, 422.1). Aucune des deux ne CIBLE depuis la main, donc
-        // elles entrent dans les DEUX listes et l'écart ne bouge pas.
         'unl-125-219',
-        'unl-126-219', 'unl-127-219', 'unl-129-219', 'unl-130-219',
-        'unl-136-219', 'unl-152-219', 'unl-153-219',
-        // **359.3.f.4 (task-101)** — `Scrutinizing Sergeant`, des deux côtés (`#deux-listes`).
+        'unl-126-219',
+        'unl-127-219',
+        'unl-129-219',
+        'unl-130-219',
+        'unl-136-219',
+        'unl-152-219',
+        'unl-153-219',
         'unl-157-219',
-        // 356.4.a / 402.2 (task-106) — `Hextech Gauntlets` : sa remise d'`[Equip]` se lit sur la
-        // Might de l'unité désignée, donc son coût a cessé d'être illisible. Elle entre des DEUX
-        // côtés — un `[Equip]` désigne une unité AMIE, et le balayage à plateau vide en a une.
         'unl-158-219',
-        'unl-161-219', 'unl-162-219', 'unl-188-219',
-        // **464.2.c.3 (task-116)** — `Shadow`, entrée par le même lecteur d'état.
+        'unl-161-219',
+        'unl-162-219',
+        'unl-188-219',
         'unl-194-219',
-        'unl-220-219', 'unl-222-219', 'unl-223-219', 'unl-224-219', 'unl-225-219',
-        'ven-001-166', 'ven-002-166',
-        'ven-005-166', 'ven-006-166', 'ven-007-166', 'ven-011-166', 'ven-014-166', 'ven-016-166', 'ven-019-166', 'ven-019a-166', 'ven-026-166', 'ven-027-166',
-        // 757 (task-100) — `Twilight Shroud` protège une unité AMIE : elle n'a pas de cible légale
-        // sur un plateau vide, et l'écart de cette liste est exactement là pour ça.
-        'ven-028-166', 'ven-030-166', 'ven-031-166', 'ven-032-166',
-        // 124 (task-129) — un changement de zone par instruction : sa capacité compile.
+        'unl-220-219',
+        'unl-222-219',
+        'unl-223-219',
+        'unl-224-219',
+        'unl-225-219',
+        'ven-001-166',
+        'ven-002-166',
+        'ven-005-166',
+        'ven-006-166',
+        'ven-007-166',
+        'ven-011-166',
+        'ven-014-166',
+        'ven-016-166',
+        'ven-019-166',
+        'ven-019a-166',
+        'ven-020-166',
+        'ven-026-166',
+        'ven-027-166',
+        'ven-028-166',
+        'ven-030-166',
+        'ven-031-166',
+        'ven-032-166',
         'ven-033-166',
-        'ven-043-166', 'ven-047-166', 'ven-048-166', 'ven-049-166',
-        'ven-050-166', 'ven-051-166', 'ven-052-166', 'ven-054-166',
-        'ven-056-166', 'ven-057-166', 'ven-058-166', 'ven-060-166', 'ven-064-166', 'ven-066-166', 'ven-071-166',
-        // **441.2 (task-116)** — `Guttural Roar` : le même « *instead* » sur un MODIFICATEUR, la
-        // condition lisant l'état de la cible que le pas désigne déjà.
+        'ven-043-166',
+        'ven-047-166',
+        'ven-048-166',
+        'ven-049-166',
+        'ven-050-166',
+        'ven-051-166',
+        'ven-052-166',
+        'ven-054-166',
+        'ven-056-166',
+        'ven-057-166',
+        'ven-058-166',
+        'ven-060-166',
+        'ven-062-166',
+        'ven-064-166',
+        'ven-066-166',
+        'ven-071-166',
         'ven-072-166',
         'ven-073-166',
-
         'ven-078-166',
-        'ven-081-166', 'ven-084-166', 'ven-084a-166', 'ven-092-166', 'ven-092a-166', 'ven-093-166', 'ven-094-166',
-        'ven-100-166', 'ven-110-166', 'ven-110a-166', 'ven-118-166', 'ven-122-166', 'ven-123-166', 'ven-128-166',
-        // 189 / 455 (task-130) — `Glowstone`, dont les deux verbes de contrôle compilent.
-        'ven-133-166', 'ven-135-166', 'ven-135a-166',
-        'ven-136-166', 'ven-136a-166',
-        // **355.9 (task-116)** — `Siphoning Strike` : « *Deal 4. If you control 7 or more runes,
-        // deal 7 instead.* » La condition est le COMPTE de la task-84, sans aucun sujet.
+        'ven-081-166',
+        'ven-084-166',
+        'ven-084a-166',
+        'ven-092-166',
+        'ven-092a-166',
+        'ven-093-166',
+        'ven-094-166',
+        'ven-100-166',
+        'ven-110-166',
+        'ven-110a-166',
+        'ven-118-166',
+        'ven-122-166',
+        'ven-123-166',
+        'ven-128-166',
+        'ven-133-166',
+        'ven-135-166',
+        'ven-135a-166',
+        'ven-136-166',
+        'ven-136a-166',
         'ven-146-166',
         'ven-174-166',
-        'ven-176-166', 'ven-177-166', 'ven-187-166', 'ven-188-166', 'ven-sp1-006', 'ven-sp3-006',
-        // Task-104 — les deux impressions de `Lux, Crownguard` : leur `[Add]` FLÉCHÉ (377.2.b)
-        // se lit, donc la carte compile et se joue comme n'importe quelle unité.
-
+        'ven-176-166',
+        'ven-177-166',
+        'ven-187-166',
+        'ven-188-166',
+        'ven-sp1-006',
+        'ven-sp3-006',
         'ven-sp6-006',
     ];
 
@@ -1461,20 +1564,26 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
      * direction de `#grain-action` promettait, et ce test l'a vue à chaque cran.
      *
      * Elle reste nommée ici parce que c'est elle qui raconte la demande ; ce que le test de cascade
-     * exerce est désormais {@see self::FIRST_MATE}, qui porte le même genre de refus.
+     * exerce est désormais {@see self::BUBBLE_BOT}, qui porte le même genre de refus.
      */
     private const OVERZEALOUS_FAN = 'sfd-128-221';
 
     /**
-     * `First Mate` — « *When you play me, ready another unit.* », 3 Energy.
+     * <a id="la-troisieme-porteuse"></a>
+     * `Bubble Bot` (sfd-062-221) — « *When you play me, ready a friendly **Mech**.* », 3 Energy.
      *
-     * Elle a REPRIS le rôle d'`#et-la-116-la-fait-sortir` : une unité bon marché dont le refus est
-     * `targeting_effect: ready:filter:excludes`, c'est-à-dire le « *another* » (740) que le lecteur
-     * de cibles ne sait pas exprimer. Le genre est le même que celui qu'`Overzealous Fan` portait
-     * — un FILTRE que le ciblage ne lit pas —, donc le cascade continue d'éprouver la couche
-     * `not_executable` sur une carte réelle plutôt que sur un artefact inventé.
+     * **La TROISIÈME carte à tenir ce rôle**, et chacune l'a quitté en devenant jouable :
+     * `Overzealous Fan` jusqu'à la task-116 (`#et-la-116-la-fait-sortir`), `First Mate`
+     * (ogn-132-298) jusqu'au 2026-09-16 — son « *ready **another** unit* » est une EXCLUSION
+     * (355.9.b) que la task-132 fait lire. Le genre reste le même — un FILTRE que le ciblage ne
+     * lit pas, ici un TAG du corpus sur une clause de ciblage (150.2) —, donc le cascade continue
+     * d'éprouver la couche `not_executable` sur une carte réelle plutôt que sur un artefact
+     * inventé.
+     *
+     * **Qu'elle change de titulaire est le SIGNAL et non le défaut** : une carte qui cesse d'être
+     * refusée est une mécanique de plus, et ce test le dit à chaque fois.
      */
-    private const FIRST_MATE = 'ogn-132-298';
+    private const BUBBLE_BOT = 'sfd-062-221';
 
     /**
      * `Arena Bar` — un Gear que le moteur sait poser (149.2) et dont l'EFFET le refuse.
@@ -2133,9 +2242,12 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         // « *buff up to 4 friendly units* », qui est ce qui la retient.
         $compilation = $compiler->compile('sfd-101-221');
 
-        self::assertFalse($compilation->isExecutable);
-        self::assertSame(EffectCompilationRefusal::TargetingEffect, $compilation->refusal);
-        self::assertSame('buff:determiner:up_to', $compilation->detail, '355.13, et non le déclenchement');
+        // **⚠️ ET ELLE NE BUTE PLUS SUR RIEN DEPUIS LE 2026-09-16 (task-132)** : « *buff up to 4
+        // friendly units* » est un MAXIMUM sur la contrainte (355.13), donc la carte compile. Ce
+        // que ce test affirme n'a pas bougé d'un mot — `buff_spent` a son émetteur, donc il ne
+        // peut plus rendre cette capacité inerte —, et la moitié « voici ce qui la retient » est
+        // remplacée par son contraire : plus rien ne la retient.
+        self::assertTrue($compilation->isExecutable, '355.13 — « up to 4 » se lit depuis la task-132');
         self::assertSame([], $compilation->inertTriggers, '702.2.b — `buff_spent` a son émetteur');
 
         // La moitié qui a réellement changé : le fait est CRIÉ, donc il n'a plus de verdict.
@@ -2334,11 +2446,12 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
             // Task-101 : `Ambessa, Fated Blade` est refusée PLUS PROFOND depuis que son `kill`
             // borné compile — son `move` optionnel n'est plus un refus de ciblage.
             'targeting_effect:optional:move:determiner:any' => 2,
-            'targeting_effect:optional:ready:filter:excludes' => 2,
-            // **+1 le 2026-09-15 (task-122)** : `Ocean Drake` butait sur son « *You may play me
-            // to an open battlefield* » (`static:optional`) ; la permission accordée se lit,
-            // donc son refus descend d'un cran, sur le « you may return » qu'elle enveloppe.
-            'targeting_effect:optional:return:filter:excludes' => 1,
+            // **355.9.b (task-132)** — « *another* » se lit désormais, et les deux lignes qui le
+            // portaient n'ont pas disparu de la même façon : les deux `ready` sont refusés PLUS
+            // PROFOND (une population sans TYPE), et `Ocean Drake` — dont la task-122 avait fait
+            // descendre le refus d'un cran sur son « *you may return* » — n'a plus de motif du
+            // tout, sa carte étant entrée.
+            'targeting_effect:optional:ready:filter:no_type' => 2,
             'targeting_effect:optional:return:filter:lacksTags' => 1,
                     'targeting_effect:optional:sequence' => 2,
             // **−2 le 2026-09-06 (task-83 T2)** : les deux destinations DÉRIVÉES que la task-73
@@ -2436,7 +2549,12 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         // la table est un AUTRE `return` optionnel, qui bute désormais sur sa DESTINATION : la
         // Champion Zone (108.3.e) n'est pas une des quatre du vocabulaire fermé, donc son refus
         // change de nom sans changer de camp.
-        self::assertSame(39, $counted, 'la somme est CLOSE : 41 après la task-94, 45 depuis que la Condition composée (383.2.a) fait descendre Ivern et Ornn d\'une couche (task-95), 46 depuis que le `choose` d\'un JOUEUR compile et fait descendre Kharox d\'une couche (task-97), 51 depuis que la charge utile d\'un fait (task-98) fait descendre les trois Virtuoso et les deux Sivir, 43 depuis que « *look at the top N, you may reveal one and draw it* » compile (task-99), 42 depuis que « *channel 1 rune exhausted* » compile (task-107), 43 depuis que « *you may play me to an open battlefield* » compile (task-122), 39 depuis qu\'un `move` optionnel pose ses deux questions au même rang (task-125), 40 depuis que le filtre sur un objet LIÉ fait descendre `Veiled Temple` d\'une couche (task-127), 39 depuis qu\'un « *you may return … from your trash* » compile (task-129)');
+        // **39 → 38 le 2026-09-16 (task-132)** : `Ocean Drake` ENTRE — son « *you may return
+        // **another** unit* » portait la dernière `optional:return:filter:excludes`, et
+        // « *another* » est désormais une exclusion lue (355.9.b). Les deux `optional:ready:
+        // filter:excludes` restent dans la table et changent de NOM : ce qui les retient est une
+        // population sans TYPE, un refus plus profond et donc plus juste.
+        self::assertSame(38, $counted, 'la somme est CLOSE : 41 après la task-94, 45 depuis que la Condition composée (383.2.a) fait descendre Ivern et Ornn d\'une couche (task-95), 46 depuis que le `choose` d\'un JOUEUR compile et fait descendre Kharox d\'une couche (task-97), 51 depuis que la charge utile d\'un fait (task-98) fait descendre les trois Virtuoso et les deux Sivir, 43 depuis que « *look at the top N, you may reveal one and draw it* » compile (task-99), 42 depuis que « *channel 1 rune exhausted* » compile (task-107), 43 depuis que « *you may play me to an open battlefield* » compile (task-122), 39 depuis qu\'un `move` optionnel pose ses deux questions au même rang (task-125), 40 depuis que le filtre sur un objet LIÉ fait descendre `Veiled Temple` d\'une couche (task-127), 39 depuis qu\'un « *you may return … from your trash* » compile (task-129), 38 depuis que « *another* » est une exclusion lue (task-132)');
     }
 
     /**
@@ -2766,7 +2884,7 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         // Trois runes : de quoi payer Shipyard Skulker (3 Energy) et pas Mountain Drake (9).
         $board = $this->boardHolding([
             'ogn-175-298',    // jouable — le témoin, sans quoi « tout est refusé » passerait
-            self::FIRST_MATE,
+            self::BUBBLE_BOT,
             'ogn-142-298',    // Mountain Drake, 9 Energy
             self::A_RUNE,     // 351 — ni permanent ni sort, donc aucune sorte de Chain Item
         ], runes: 3);
@@ -2778,12 +2896,12 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         }
 
         self::assertSame([
-            // task-81 T1 — son `kill` vise la source, donc le coût entre et le refus descend
-            // sur l'effet (`#et-la-81-la-fait-descendre-encore`).
-            'p0:'.self::FIRST_MATE.':1' => [
+            // 150.2 — un TAG du corpus sur une clause de CIBLAGE : la population d'une passive
+            // sait le lire depuis la task-113, une cible non (`#la-troisieme-porteuse`).
+            'p0:'.self::BUBBLE_BOT.':1' => [
                 'not_executable',
                 'targeting_effect',
-                'ready:filter:excludes',
+                'ready:filter:tags',
             ],
             'p0:ogn-142-298:2' => ['not_payable', 'cost_not_payable', null],
             // 148.2 — le `detail` porte TOUTES les classifications, `RiftboundHandView::typeIds()`
@@ -2854,7 +2972,7 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
     {
         $this->skipWithoutArtifacts();
 
-        $hand = ['ogn-175-298', self::FIRST_MATE, 'ogn-142-298', self::A_GEAR, self::TARGETED_SPELL, 'ogn-175-298'];
+        $hand = ['ogn-175-298', self::BUBBLE_BOT, 'ogn-142-298', self::A_GEAR, self::TARGETED_SPELL, 'ogn-175-298'];
         $board = $this->boardHolding($hand, runes: 3);
 
         $verdicts = $this->playables()->verdicts($board, 0, $this->base($board));

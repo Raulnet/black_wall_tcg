@@ -198,8 +198,16 @@ final readonly class RiftboundTargetView implements AffectedObjects
      * @param array<int, string> $chosen         355.15 — les cibles déjà figées de cette pose,
      *                                           clefées par le rang du pas. Elles ne servent qu'à
      *                                           une borne de Might qui compare à un objet désigné
-     *                                           plus tôt (`#le-referent-dune-borne`) ; `[]` est le
-     *                                           cas de tous les autres appelants
+     *                                           plus tôt (`#le-referent-dune-borne`) et à
+     *                                           l'exclusion d'un « *another* » lié à un rang
+     *                                           (355.9.b) ; `[]` est le cas de tous les autres
+     *                                           appelants
+     * @param list<string>       $designated     355.13 / 355.11 — les objets DÉJÀ retenus à CE
+     *                                           rang, quand la clause en fait désigner plusieurs.
+     *                                           Ils sont retirés de l'offre (on ne désigne pas
+     *                                           deux fois le même) et le premier pose la Location
+     *                                           du groupe (`#le-groupe-dune-designation-multiple`) ;
+     *                                           `[]` est le cas de toute clause à cible unique
      *
      * @return list<array<string, mixed>> la carte décrite, avec son `instanceId` et son `location`
      */
@@ -211,6 +219,7 @@ final readonly class RiftboundTargetView implements AffectedObjects
         ?DeflectBudget $budget = null,
         int $committed = 0,
         array $chosen = [],
+        array $designated = [],
     ): array {
         // 355.9.a — une cible de JOUEUR n'a aucune candidate du Board : ce que la contrainte
         // remplace n'est pas un filtre mais la population entière (`#les-sieges`).
@@ -227,6 +236,7 @@ final readonly class RiftboundTargetView implements AffectedObjects
             $committed,
             $sourceInstanceId,
             $chosen,
+            $designated,
         );
     }
 
@@ -553,6 +563,7 @@ final readonly class RiftboundTargetView implements AffectedObjects
      *
      * @param list<array{0: CardInstance, 1: string}> $candidates
      * @param array<int, string>                      $chosen
+     * @param list<string>                            $designated
      *
      * @return list<array<string, mixed>>
      */
@@ -565,6 +576,7 @@ final readonly class RiftboundTargetView implements AffectedObjects
         int $committed,
         ?string $sourceInstanceId = null,
         array $chosen = [],
+        array $designated = [],
     ): array {
         $described = $this->describe($candidates);
 
@@ -577,6 +589,7 @@ final readonly class RiftboundTargetView implements AffectedObjects
             $board,
             $sourceInstanceId,
             $chosen,
+            $designated,
         );
 
         foreach ($positions as $position) {
@@ -621,6 +634,7 @@ final readonly class RiftboundTargetView implements AffectedObjects
      * @param list<array{0: CardInstance, 1: string}> $candidates
      * @param list<array<string, mixed>>              $described
      * @param array<int, string>                      $chosen
+     * @param list<string>                            $designated
      *
      * @return list<int>
      */
@@ -632,14 +646,41 @@ final readonly class RiftboundTargetView implements AffectedObjects
         Boardgame $board,
         ?string $sourceInstanceId = null,
         array $chosen = [],
+        array $designated = [],
     ): array {
         // 355.9.b — la Might du RÉFÉRENT, lue une fois pour tout le lot : elle ne dépend pas de la
         // candidate, donc la relire par candidate serait la même question posée N fois.
         $bounded = $this->boundedMight($board, $requirement, $sourceInstanceId, $chosen);
 
+        // 355.9.b — l'objet que « *another* » met dehors, lu une fois pour la même raison
+        // ({@see \App\Plugin\Riftbound\Game\Play\TargetExclusion} `#un-rang-jamais-une-instance`).
+        $excluded = $requirement->excludes?->excluded($sourceInstanceId, $chosen);
+
+        // <a id="le-groupe-dune-designation-multiple"></a>
+        // 355.11 — la Location que la PREMIÈRE désignation a posée, quand la clause veut un groupe.
+        // `null` tant que rien n'a été désigné : la première candidate est alors libre, et c'est
+        // elle qui bornera les suivantes ({@see \App\Plugin\Riftbound\Game\Play\TargetRequirement}
+        // `#le-quatorzieme`).
+        $group = $requirement->sameLocation && $designated !== []
+            ? $board->locationOf($designated[0])
+            : null;
+
         $positions = [];
         foreach ($described as $position => $card) {
-            if ($this->admits($requirement, $card, $candidates[$position][0], $chooserIndex, $board, $bounded)) {
+            $instance = $candidates[$position][0];
+
+            // 355.13 — « *up to three **units*** » désigne trois objets DIFFÉRENTS : une candidate
+            // déjà retenue à ce rang n'est plus offerte. C'est le même refus que la 355.9.c pose
+            // sur la source d'un contre, appliqué aux réponses déjà données.
+            if (in_array($instance->instanceId, $designated, true)) {
+                continue;
+            }
+
+            if ($group !== null && $board->locationOf($instance->instanceId) !== $group) {
+                continue;
+            }
+
+            if ($this->admits($requirement, $card, $instance, $chooserIndex, $board, $bounded, $excluded)) {
                 $positions[] = $position;
             }
         }
@@ -711,6 +752,7 @@ final readonly class RiftboundTargetView implements AffectedObjects
         int $chooserIndex,
         Boardgame $board,
         ?int $bounded = null,
+        ?string $excluded = null,
     ): bool {
         $types = array_map(strval(...), $card['types'] ?? []);
         $matches = false;
@@ -768,6 +810,16 @@ final readonly class RiftboundTargetView implements AffectedObjects
             isset($card['energy']) ? (int) $card['energy'] : null,
             isset($card['power']) ? (int) $card['power'] : null,
         )) {
+            return false;
+        }
+
+        // <a id="lexclusion-se-lit-en-dernier"></a>
+        // 355.9.b — « *another* » ({@see \App\Plugin\Riftbound\Game\Play\TargetRequirement}
+        // `#le-douzieme-predicat`). Elle vient en DERNIER des critères de la contrainte, avec
+        // l'état binaire et pour la même raison : ce qu'elle compare n'est pas une caractéristique
+        // du corpus mais un fait que la PARTIE a écrit — la source de l'item, ou la table figée de
+        // la 355.15. Les critères au-dessus écartent plus large et se répondent sans elle.
+        if (!$requirement->admitsAgainstExclusion($excluded, $instance->instanceId)) {
             return false;
         }
 

@@ -802,7 +802,15 @@ final readonly class RiftboundSessionProjection implements GameSessionPlayInterf
      * `#le-huitieme`), donc l'écran lit celle qui est là. Rien n'y est masqué — la 328 fait des
      * choix de la Chain de l'Information Publique.
      *
-     * @return array{stepIndex: int, source: array{instanceId: string|null, cardId: string, name: string|null}, candidates?: list<array{instanceId: string, cardId: string, name: string, location: string}>, players?: list<array{index: int}>}
+     * <a id="reste-a-designer"></a>
+     * **QUATRIÈME clef depuis la task-132, et elle est ABSENTE le plus souvent** : `remaining`
+     * (355.13) dit combien d'objets ce rang peut encore recevoir, et il n'a de sens que sur une
+     * clause « *up to N* ». Sur les 528 cartes qui désignent exactement une cible la clef ne
+     * figure pas — servir `1` ferait lire « il en reste une à prendre » là où il en faut
+     * exactement une, et c'est la distinction qu'`.agent/routing.md` tient partout entre une clef
+     * absente et une clef vide.
+     *
+     * @return array{stepIndex: int, remaining?: int, source: array{instanceId: string|null, cardId: string, name: string|null}, candidates?: list<array{instanceId: string, cardId: string, name: string, location: string}>, players?: list<array{index: int}>}
      */
     private function targetDetail(Boardgame $board): array
     {
@@ -862,19 +870,23 @@ final readonly class RiftboundSessionProjection implements GameSessionPlayInterf
      * L'absence est la réponse : une clef vide se lirait « on a regardé et il n'y a personne », qui
      * est le contraire de « la question ne porte pas là-dessus ».
      *
-     * @param array{stepIndex: int, sourceInstanceId: string|null, sourceCardId: string|null, private: bool, candidates: list<array{instanceId: string, cardId: string, name: string, location: string}>, players: list<array{index: int}>} $detail
+     * @param array{stepIndex: int, remaining: int|null, sourceInstanceId: string|null, sourceCardId: string|null, private: bool, candidates: list<array{instanceId: string, cardId: string, name: string, location: string}>, players: list<array{index: int}>} $detail
      *
      * @param array{instanceId: string|null, cardId: string, name: string|null} $source
      *
-     * @return array{stepIndex: int, source: array{instanceId: string|null, cardId: string, name: string|null}, candidates?: list<array{instanceId: string, cardId: string, name: string, location: string}>, players?: list<array{index: int}>}
+     * @return array{stepIndex: int, remaining?: int, source: array{instanceId: string|null, cardId: string, name: string|null}, candidates?: list<array{instanceId: string, cardId: string, name: string, location: string}>, players?: list<array{index: int}>}
      */
     private function targetDetailOf(array $detail, array $source): array
     {
+        // 355.13 — voir `#reste-a-designer` : la clef n'est là que quand la question la pose.
+        $head = ['stepIndex' => $detail['stepIndex']]
+            + ($detail['remaining'] === null ? [] : ['remaining' => $detail['remaining']]);
+
         if ($detail['players'] !== []) {
-            return ['stepIndex' => $detail['stepIndex'], 'source' => $source, 'players' => $detail['players']];
+            return [...$head, 'source' => $source, 'players' => $detail['players']];
         }
 
-        return ['stepIndex' => $detail['stepIndex'], 'source' => $source, 'candidates' => $detail['candidates']];
+        return [...$head, 'source' => $source, 'candidates' => $detail['candidates']];
     }
 
     /**

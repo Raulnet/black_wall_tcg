@@ -345,14 +345,66 @@ final class ChainItem implements \JsonSerializable
             // `#chosenOn` porte le même raisonnement, et c'est la même donnée).
             $key = (string) $key;
 
-            if (str_starts_with($key, $prefix) && is_string($value)) {
-                $ranks[(int) substr($key, strlen($prefix))] = $value;
+            if (!str_starts_with($key, $prefix) || !is_string($value)) {
+                continue;
             }
+
+            // <a id="un-rang-porte-n-designations"></a>
+            // 355.13 — une clause « *up to N* » désigne jusqu'à N objets au MÊME rang, donc la
+            // clef porte un ordinal derrière le rang ({@see \App\Plugin\Riftbound\Service\GameSetup\RiftboundTargetChoice}
+            // `#n-designations-un-rang`). Le suffixe est découpé plutôt que casté : `(int)
+            // "0:1"` rend `0`, donc le cast seul faisait de la seconde désignation un écrasement
+            // de la première — silencieux, et la 355.8 aurait crié un `chosen` de moins.
+            [$rank, $ordinal] = self::rankAndOrdinal(substr($key, strlen($prefix)));
+
+            if ($rank === null) {
+                continue;
+            }
+
+            $ranks[$rank][$ordinal] = $value;
         }
 
         ksort($ranks);
 
-        return array_values($ranks);
+        $chosen = [];
+        foreach ($ranks as $designations) {
+            ksort($designations);
+
+            foreach ($designations as $instanceId) {
+                $chosen[] = $instanceId;
+            }
+        }
+
+        return $chosen;
+    }
+
+    /**
+     * **Le rang d'instruction et l'ordinal de désignation** qu'un suffixe de clef porte, ou
+     * `[null, 0]` quand ce n'en est pas un.
+     *
+     * Le vocabulaire vit ici avec le préfixe, et pour la raison qui l'y a mis (`#cibles-choisies`) :
+     * `Game/` crie les `chosen` de la 355.8 et `Service/GameSetup/` pose les clefs, donc deux
+     * découpages auraient été deux façons de lire un même `choices`.
+     *
+     * `target:0` rend `[0, 0]`, `target:0:2` rend `[0, 2]`, et `target:0:done` rend `[null, 0]` —
+     * la fermeture d'un rang n'est pas une désignation, et sa valeur n'est d'ailleurs pas une
+     * chaîne.
+     *
+     * @return array{0: int|null, 1: int}
+     */
+    public static function rankAndOrdinal(string $suffix): array
+    {
+        $parts = explode(':', $suffix);
+
+        if (count($parts) > 2 || !ctype_digit($parts[0])) {
+            return [null, 0];
+        }
+
+        if (count($parts) === 1) {
+            return [(int) $parts[0], 0];
+        }
+
+        return ctype_digit($parts[1]) ? [(int) $parts[0], (int) $parts[1]] : [null, 0];
     }
 
     /**

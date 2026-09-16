@@ -2285,11 +2285,9 @@ final class RiftboundEffectCompilerTest extends TestCase
      */
     public static function unsupportedBuffShapes(): iterable
     {
-        // `Fae Dragon` (sfd-101-221), `Kinkou Monk` (ogn-141-298).
-        yield 'up to N' => [
-            ['determiner' => 'up_to', 'quantity' => ['kind' => 'constant', 'amount' => 4]],
-            'buff:determiner:up_to',
-        ];
+        // `Fae Dragon` (sfd-101-221) et `Kinkou Monk` (ogn-141-298) ont QUITTÉ cette table le
+        // 2026-09-16 (task-132) : « *up to N* » est un maximum sur la contrainte (355.13), et sa
+        // vérification opposée vit dans {@see \App\Tests\Plugin\Riftbound\Service\GameSetup\TwoShapesOfTargetingTest}.
 
         // `Peak Guardian` (ogn-223-298) — « buff me » : la cible est la source, pas un choix.
         //
@@ -2298,11 +2296,8 @@ final class RiftboundEffectCompilerTest extends TestCase
         // vérification opposée est {@see
         // RiftboundEffectCompilerTest::test_a_state_predicate_on_a_candidate_now_compiles()}.
 
-        // `Pit Rookie` (ogn-136-298) — « another friendly unit » (355.9.b).
-        yield 'another' => [
-            ['filter' => [...self::plainFilter(), 'excludes' => ['role' => 'self']]],
-            'buff:filter:excludes',
-        ];
+        // `Pit Rookie` (ogn-136-298) a QUITTÉ cette table au même commit : « *another friendly
+        // unit* » est une EXCLUSION de la source (355.9.b, 740.1.a lue à l'envers).
 
         // `Showstopper` (ogn-270-298) — « in your base » : une seconde source de candidats.
         yield 'in a named zone' => [
@@ -2604,9 +2599,13 @@ final class RiftboundEffectCompilerTest extends TestCase
      */
     public function test_a_set_whose_filter_is_unreadable_is_refused_on_its_filter(): void
     {
+        // 179 — `is_token` est le dernier voisin nommé du vocabulaire d'état qui n'ait aucun
+        // lecteur de ciblage. Ce test portait `excludes` jusqu'au 2026-09-16 (task-132), qui l'a
+        // rendu LISIBLE : la propriété affirmée n'a pas changé, seule la forme illisible a dû
+        // l'être.
         $target = array_merge($this->targetNode(), [
             'determiner' => 'each',
-            'filter' => [...self::plainFilter(), 'excludes' => ['role' => 'self']],
+            'filter' => [...self::plainFilter(), 'namedConditions' => ['is_token']],
         ]);
         $this->artifact('sweeper-but-me', [$this->spellEffect(
             array_merge($this->action('deal_damage', 1), ['target' => $target]),
@@ -2615,7 +2614,7 @@ final class RiftboundEffectCompilerTest extends TestCase
         $this->assertRefused(
             'sweeper-but-me',
             EffectCompilationRefusal::TargetingEffect,
-            'deal_damage:filter:excludes',
+            'deal_damage:filter:namedConditions:is_token',
         );
     }
 
@@ -2633,20 +2632,16 @@ final class RiftboundEffectCompilerTest extends TestCase
         // (`#un-each-decrit-un-ensemble`).
         yield 'any' => [['determiner' => 'any'], 'deal_damage:determiner:any'];
 
-        // 355.13 — « up to 2 » veut dire zéro à deux cibles, donc un min/max sur l'attente.
-        yield 'up to' => [
-            ['determiner' => 'up_to', 'quantity' => ['kind' => 'constant', 'amount' => 2]],
-            'deal_damage:determiner:up_to',
-        ];
+        // 355.13 — « up to 2 » a QUITTÉ cette table le 2026-09-16 (task-132) : c'est un maximum
+        // sur la contrainte, et sa vérification opposée vit dans
+        // {@see \App\Tests\Plugin\Riftbound\Service\GameSetup\TwoShapesOfTargetingTest}.
 
         // 355.15 — une cible DÉJÀ choisie, rejouée plus loin dans le texte.
         yield 'reference' => [['reference' => ['role' => 'self']], 'deal_damage:reference'];
 
-        // 355.9.b — une restriction de plus que la contrainte ne porte pas.
-        yield 'excludes' => [
-            ['filter' => ['cardTypeIds' => ['unit'], 'excludes' => ['role' => 'self']]],
-            'deal_damage:filter:excludes',
-        ];
+        // 355.9.b — « *another* » a quitté cette table au même commit, et sur un SORT il garde un
+        // refus qui nomme le trou de GRAMMAIRE plutôt que la forme
+        // ({@see \App\Tests\Plugin\Riftbound\Service\GameSetup\TwoShapesOfTargetingTest} `#un-other-sur-un-sort`).
 
         // Sans type, la clause ne dit pas QUOI viser.
         yield 'no type' => [['filter' => ['cardTypeIds' => []]], 'deal_damage:filter:no_type'];
@@ -2880,14 +2875,14 @@ final class RiftboundEffectCompilerTest extends TestCase
             'card_played',
             ['object' => 'self', 'filter' => null, 'location' => 'any'],
             array_merge($this->action('deal_damage', 1), [
-                'target' => array_merge($this->targetNode(), [
-                    'determiner' => 'up_to',
-                    'quantity' => ['kind' => 'constant', 'amount' => 2],
-                ]),
+                // 355.15 — une cible DÉJÀ choisie. Ce test portait `up_to` jusqu'au 2026-09-16
+                // (task-132), qui l'a rendu lisible : ce qu'il affirme est l'ENDROIT du refus, et
+                // il fallait donc une forme encore refusée pour continuer à l'affirmer.
+                'target' => array_merge($this->targetNode(), ['reference' => ['role' => 'self']]),
             ]),
         )]);
 
-        $this->assertRefused('drake', EffectCompilationRefusal::TargetingEffect, 'deal_damage:determiner:up_to');
+        $this->assertRefused('drake', EffectCompilationRefusal::TargetingEffect, 'deal_damage:reference');
     }
 
     /**

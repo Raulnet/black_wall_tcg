@@ -233,7 +233,7 @@ final readonly class EffectExecutor
      *
      * @param int $seatIndex le **contrôleur** de l'item qui résout — pas le joueur du tour, qu'un
      *                       sort `[Reaction]` n'est pas (813.1.c.1)
-     * @param array<int, string> $targets 355.15 — les cibles figées à l'étape 2, clefées par le
+     * @param array<int, string|list<string>> $targets 355.15 — les cibles figées à l'étape 2, clefées par le
      *                                    rang du pas (`#cibles`)
      * @param int $fromStep le rang où reprendre. `0` pour une résolution qui commence ; le rang
      *                      **suivant** celui d'une question répondue pour une reprise — les pas
@@ -257,6 +257,25 @@ final readonly class EffectExecutor
         ?string $sourceInstanceId = null,
         EventFacts $facts = new EventFacts(),
     ): ?int {
+        // <a id="un-rang-n-objets"></a>
+        // 355.13 — un rang « *up to N* » porte de zéro à N objets, tous les autres exactement un.
+        // Les deux formes sont **normalisées ici et une seule fois** : `$single` est ce que les
+        // douze lecteurs de la table figée lisaient déjà (une liaison, un propriétaire, le sujet
+        // d'une condition — tous des « *it* » qui ne peuvent désigner qu'un objet), `$multi` ne
+        // sert qu'au pas qui les affecte tous. Normaliser par lecteur aurait fait douze endroits où
+        // se tromper de forme.
+        $multi = [];
+        $single = [];
+        foreach ($targets as $rank => $chosen) {
+            $multi[$rank] = is_string($chosen) ? [$chosen] : $chosen;
+
+            if ($multi[$rank] !== []) {
+                $single[$rank] = $multi[$rank][0];
+            }
+        }
+
+        $targets = $single;
+
         foreach ($effect->steps as $index => $step) {
             if ($index < $fromStep) {
                 continue;
@@ -315,7 +334,7 @@ final readonly class EffectExecutor
             // 390.4 — l'adresse de CET effet accompagne chaque pas, parce qu'un `delayed` en écrit
             // la recette ({@see EffectAddress} `#pourquoi`). Elle est portée par le `CompiledEffect`
             // et non par ce service, qui est `readonly` et réentrant.
-            $this->perform($game, $seatIndex, $step, $index, $targets, $sourceInstanceId, $effect->address, $facts, $effect->purpose);
+            $this->perform($game, $seatIndex, $step, $index, $targets, $sourceInstanceId, $effect->address, $facts, $effect->purpose, $multi);
         }
 
         return null;
@@ -349,7 +368,12 @@ final readonly class EffectExecutor
      * milieu d'un `conditional`. C'est la borne qui garde `SuspendedResolution` à un seul rang
      * (schéma 1.15) plutôt qu'à un chemin.
      *
-     * @param array<int, string> $targets
+     * @param array<int, string>       $targets
+     * @param array<int, list<string>> $multi   355.13 — voir `perform()` : une branche porte des
+     *                                          pas comme les autres, donc elle transmet ce que ses
+     *                                          pas peuvent lire. **Zéro occupant au corpus**, et la
+     *                                          transmettre coûte un argument là où l'oublier ferait
+     *                                          un `each` silencieusement vide
      */
     private function branch(
         Boardgame $game,
@@ -361,6 +385,7 @@ final readonly class EffectExecutor
         ?EffectAddress $address = null,
         EventFacts $facts = new EventFacts(),
         ?ResourcePurpose $purpose = null,
+        array $multi = [],
     ): void {
         // 424.1.a.2 — la carte RÉVÉLÉE n'a bougé de nulle part et n'est dans aucune table de cibles
         // (355.15) : « elle » est le dessus du Main Deck, relu à cet instant
@@ -377,7 +402,7 @@ final readonly class EffectExecutor
             : $conditional->else;
 
         foreach ($taken as $step) {
-            $this->perform($game, $seatIndex, $step, $index, $targets, $sourceInstanceId, $address, $facts, $purpose);
+            $this->perform($game, $seatIndex, $step, $index, $targets, $sourceInstanceId, $address, $facts, $purpose, $multi);
         }
     }
 
@@ -398,7 +423,9 @@ final readonly class EffectExecutor
     }
 
     /**
-     * @param array<int, string> $targets 355.15 — les cibles figées, clefées par le rang du pas
+     * @param array<int, string>       $targets 355.15 — les cibles figées, clefées par le rang du pas
+     * @param array<int, list<string>> $multi   355.13 — les désignations de CHAQUE rang, quand il
+     *                                          y en a plus d'une (`#un-rang-n-objets`)
      */
     private function perform(
         Boardgame $game,
@@ -412,13 +439,18 @@ final readonly class EffectExecutor
         // 377.2.b — la borne d'usage de ce que cet effet AJOUTE, `null` partout sauf sur les six
         // capacités du corpus qui en écrivent une ({@see CompiledEffect} `#la-poche`).
         ?ResourcePurpose $purpose = null,
+        // 355.13 — les désignations de CHAQUE rang, quand il y en a plus d'une
+        // (`#un-rang-n-objets`). `[]` chez les quatre appelants qui reprennent UN pas après une
+        // question : aucune carte du corpus n'écrit un « *up to N* » derrière un coût, un « you
+        // may » ou une branche.
+        array $multi = [],
     ): void {
         $chosen = $this->chosenFor($step, $index, $targets);
 
         // 359.3.d / 740 — un `conditional` est un pas comme un autre, et sa condition se lit ICI,
         // au rang qu'elle occupe (`#conditional`).
         if ($step->effect instanceof ConditionalInstruction) {
-            $this->branch($game, $seatIndex, $step->effect, $index, $targets, $sourceInstanceId, $address, $facts, $purpose);
+            $this->branch($game, $seatIndex, $step->effect, $index, $targets, $sourceInstanceId, $address, $facts, $purpose, $multi);
 
             return;
         }
@@ -513,8 +545,20 @@ final readonly class EffectExecutor
         // contrôleur de la résolution ({@see EffectStep} `#qui-accomplit`). Résolus ici, une fois,
         // et passés à la place du contrôleur aux effets que la 411.1 laisse accomplir par un autre
         // — partout ailleurs la liste tient le seul contrôleur.
+        // <a id="jusqu-a-n-est-un-each-sur-les-designees"></a>
+        // 355.13 — une clause « *up to N* » a fait désigner de zéro à N objets à l'étape 2, et
+        // l'instruction s'applique à **chacun** : c'est l'exécution d'un `each` (`#chacun`) sur une
+        // population que le contrôleur a choisie au lieu d'une que le filtre décrit. Zéro objet
+        // fait donc exactement ce que le texte dit — rien, sans erreur —, et le pas n'est pas
+        // « ignoré » au sens de la 359.3.e.6 : il n'avait aucune cible à perdre.
+        $designated = $step->requirement?->maximum === null
+            ? [$chosen]
+            : ($multi[$step->boundToStep ?? $index] ?? []);
+
         foreach ($this->responsibleSeats($game, $seatIndex, $step, $targets) as $seat) {
-            $this->apply($game, $seat, $step, $chosen, $sourceInstanceId, $purpose);
+            foreach ($designated as $object) {
+                $this->apply($game, $seat, $step, $object, $sourceInstanceId, $purpose);
+            }
         }
     }
 

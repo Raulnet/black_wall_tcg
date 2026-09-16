@@ -72,12 +72,14 @@ final class GameSessionUnplayableHandTest extends WebTestCase
      * dernier motif était `move:filter:namedConditions:is_attacker`, et le ⚖️ n°2 fait entrer
      * `is_attacker` dans `TargetState`. Un test qui verrouille un motif servi au navigateur doit
      * continuer d'en verrouiller un ; celui-ci est du même genre — un FILTRE que le ciblage ne lit
-     * pas, ici le « *another* » de la 740 : `targeting_effect: ready:filter:excludes`.
+     * pas, ici un TAG du corpus (150.2) : `targeting_effect: ready:filter:tags`.
      *
-     * L'histoire des quatre motifs successifs d'`Overzealous Fan`, et de sa sortie, vit chez
-     * `RiftboundPlayableCardsTest` `#et-la-116-la-fait-sortir`.
+     * **La TROISIÈME carte à tenir ce rôle** : `Overzealous Fan` jusqu'à la task-116, `First Mate`
+     * (ogn-132-298) jusqu'au 2026-09-16 — son « *ready **another** unit* » est une exclusion que la
+     * task-132 fait lire (355.9.b). Qu'une carte quitte ce rôle est le signal, pas le défaut.
+     * L'histoire complète vit chez `RiftboundPlayableCardsTest` `#la-troisieme-porteuse`.
      */
-    private const FIRST_MATE = 'ogn-132-298';
+    private const BUBBLE_BOT = 'sfd-062-221';
 
     /** `Shipyard Skulker` — 3 Energy, aucune capacité : le témoin jouable. */
     private const VANILLA_UNIT = 'ogn-175-298';
@@ -109,13 +111,13 @@ final class GameSessionUnplayableHandTest extends WebTestCase
         [$client, $sessionId] = $this->game();
         $client->loginUser($this->seats[0]);
 
-        $card = $this->handCard($this->projection($client, $sessionId), self::FIRST_MATE);
+        $card = $this->handCard($this->projection($client, $sessionId), self::BUBBLE_BOT);
 
         self::assertSame([
             'layer' => 'not_executable',
             'reason' => 'targeting_effect',
             'rule' => '340.1',
-            'detail' => 'ready:filter:excludes',
+            'detail' => 'ready:filter:tags',
         ], $card['unplayable']);
     }
 
@@ -185,7 +187,7 @@ final class GameSessionUnplayableHandTest extends WebTestCase
         self::assertIsArray($seats[0]['hand'], 'le siège qui regarde voit la sienne');
         self::assertNull($seats[1]['hand'], 'rule 108.7 : jamais celle d’en face');
         self::assertStringNotContainsString(
-            self::FIRST_MATE,
+            self::BUBBLE_BOT,
             json_encode($seats[1], \JSON_THROW_ON_ERROR),
             'ni la carte, ni donc sa raison',
         );
@@ -314,7 +316,7 @@ final class GameSessionUnplayableHandTest extends WebTestCase
     {
         $board = Boardgame::newDuel('m-why', 'Seat zero', 'Seat one', rngSeed: 77);
 
-        foreach ([self::VANILLA_UNIT, self::FIRST_MATE, self::EXPENSIVE_UNIT] as $position => $cardId) {
+        foreach ([self::VANILLA_UNIT, self::BUBBLE_BOT, self::EXPENSIVE_UNIT] as $position => $cardId) {
             $board->player(0)->hand->add(
                 new CardInstance(sprintf('p0:%s:%d', $cardId, $position), $cardId, 0, 0, ZoneId::Hand),
             );
@@ -375,7 +377,7 @@ final class GameSessionUnplayableHandTest extends WebTestCase
 
     private function skipWithoutCorpus(EntityManagerInterface $entityManager): void
     {
-        $ids = [self::FIRST_MATE, self::VANILLA_UNIT, self::EXPENSIVE_UNIT, self::FURY_RUNE];
+        $ids = [self::BUBBLE_BOT, self::VANILLA_UNIT, self::EXPENSIVE_UNIT, self::FURY_RUNE];
         $found = $entityManager->getRepository(CardRiftbound::class)->findBy(['originId' => $ids]);
 
         if (count($found) !== count($ids)) {

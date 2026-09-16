@@ -52,6 +52,22 @@ final readonly class RiftboundTargetActions
     public const TARGET = 'target';
 
     /**
+     * <a id="done"></a>
+     * **355.13 — « je n'en désigne pas davantage »**, le suffixe d'une clause « *up to N* ».
+     *
+     * ```
+     * 355.13. … they may choose any number of available targets, INCLUDING ZERO.
+     * ```
+     *
+     * Le précédent exact est `predict:{rang}:keep` (436.1.a,
+     * {@see RiftboundPredictChoice}) : une réponse de plus dans la MÊME offre plutôt qu'un dixième
+     * genre d'attente, et posée en **QUEUE** pour qu'une politique qui prend la première ne renonce
+     * pas par accident. Elle ne désigne rien, donc son `instanceId` est **vide** — ce qui la tient
+     * hors de `candidatesOf()` sans qu'aucune clef ne s'ajoute à la forme d'une action.
+     */
+    public const DONE = 'done';
+
+    /**
      * Les cibles offertes, sous la forme de l'**offre du moteur** — celle que
      * `session_decisions.alternatives` porte, et contre laquelle `POST /action` vérifie.
      *
@@ -65,10 +81,12 @@ final readonly class RiftboundTargetActions
      * action à la carte qu'il dessine sans découper une chaîne.
      *
      * @param list<array<string, mixed>> $candidates ce que `RiftboundTargetView::legalFor()` rend
+     * @param bool                       $mayStop    355.13 — la clause désigne « *jusqu'à N* »,
+     *                                               donc s'arrêter est une réponse (`#done`)
      *
      * @return list<array{id: string, type: string, rule: string, stepIndex: int, instanceId: string, cardId: string|null, name: string|null, location: string|null, seatIndex: int|null}>
      */
-    public function forCandidates(int $stepIndex, array $candidates): array
+    public function forCandidates(int $stepIndex, array $candidates, bool $mayStop = false): array
     {
         $actions = [];
 
@@ -95,7 +113,43 @@ final readonly class RiftboundTargetActions
             ];
         }
 
+        if ($mayStop) {
+            // 355.13 — voir `#done`. En QUEUE, et les cinq aveux qui l'accompagnent sont ceux d'un
+            // geste qui ne touche aucun objet : aucune carte, aucun nom, aucune Location, aucun
+            // siège — la forme que `RiftboundActionFeatures::forOffers()` rend déjà pour une passe
+            // (305), à laquelle elle n'attribue aucune lecture.
+            $actions[] = [
+                'id' => self::doneId($stepIndex),
+                'type' => self::TYPE,
+                'rule' => '355.13',
+                'stepIndex' => $stepIndex,
+                'instanceId' => '',
+                'cardId' => null,
+                'name' => null,
+                'location' => null,
+                'seatIndex' => null,
+            ];
+        }
+
         return $actions;
+    }
+
+    /** 355.13 — l'identifiant de « je m'arrête là » pour ce rang (`#done`). */
+    public static function doneId(int $stepIndex): string
+    {
+        return sprintf('%s:%d:%s', self::TARGET, $stepIndex, self::DONE);
+    }
+
+    /**
+     * **355.13 — cet identifiant est-il celui du renoncement offert à ce rang ?**
+     *
+     * Comparé à l'identifiant COMPOSÉ et jamais découpé : `instanceFor()` refuse déjà tout ce qui
+     * n'appartient pas à l'offre, donc ce prédicat n'a qu'à distinguer les deux réponses qu'elle
+     * porte — un objet, ou l'arrêt.
+     */
+    public static function isDone(string $actionId, int $stepIndex): bool
+    {
+        return $actionId === self::doneId($stepIndex);
     }
 
     /**
@@ -186,7 +240,14 @@ final readonly class RiftboundTargetActions
     {
         // 355.9.a — un SIÈGE n'a pas de carte à décrire : il voyage par `playersOf()` (`#players`),
         // et le laisser ici servirait trois `null` à un écran qui attend une vignette.
-        $objects = array_values(array_filter($actions, static fn (array $a): bool => $a['seatIndex'] === null));
+        // 355.9.a / 355.13 — un SIÈGE n'a pas de carte à décrire, et l'ARRÊT n'a pas d'objet du
+        // tout : son `instanceId` est vide (`#done`), donc le laisser ici servirait à l'écran une
+        // vignette sans carte. Le compte que l'écran lit pour le proposer est `remaining`, jamais
+        // une entrée de cette liste.
+        $objects = array_values(array_filter(
+            $actions,
+            static fn (array $a): bool => $a['seatIndex'] === null && $a['instanceId'] !== '',
+        ));
 
         return array_map(
             static fn (array $action): array => [

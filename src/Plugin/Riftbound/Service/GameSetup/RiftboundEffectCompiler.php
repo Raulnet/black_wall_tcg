@@ -59,6 +59,7 @@ use App\Plugin\Riftbound\Game\Play\PurposeClause;
 use App\Plugin\Riftbound\Game\Play\ResourcePurpose;
 use App\Plugin\Riftbound\Game\Play\TargetController;
 use App\Plugin\Riftbound\Game\Play\TargetCostBound;
+use App\Plugin\Riftbound\Game\Play\TargetExclusion;
 use App\Plugin\Riftbound\Game\Play\TargetPlayerRole;
 use App\Plugin\Riftbound\Game\Play\TargetRequirement;
 use App\Plugin\Riftbound\Game\Play\TargetState;
@@ -469,6 +470,16 @@ final readonly class RiftboundEffectCompiler
      * détail du refus dit un par un.
      */
     private const TARGET_HERE = 'is_at_my_battlefield';
+
+    /**
+     * 355.11 — le `namedConditions` de GROUPE qu'un nœud de cible puisse porter : « *at the same
+     * location* », lu relativement à la PREMIÈRE désignation ({@see TargetRequirement}
+     * `#le-quatorzieme`). Un seul occupant au corpus, `Bellows Breath`.
+     */
+    private const TARGET_SAME_LOCATION = 'is_at_same_location';
+
+    /** 355.13 — le `determiner` d'une clause qui fait désigner de zéro à N objets (`#jusqu-a-n`). */
+    private const UP_TO_DETERMINER = 'up_to';
 
     /** Les statistiques comparables : deux coûts **imprimés**, donc lisibles dans le corpus seul. */
     private const COMPARABLE_STATS = ['energy_cost', 'power_cost'];
@@ -4964,7 +4975,54 @@ final readonly class RiftboundEffectCompiler
             );
         }
 
-        return $this->flatten($ability['effect'] ?? null, false, $choices, $mode);
+        $steps = $this->flatten($ability['effect'] ?? null, false, $choices, $mode);
+
+        $this->assertNoSelfExclusion($steps);
+
+        return $steps;
+    }
+
+    /**
+     * <a id="another-sur-un-sort"></a>
+     * **355.9.b — « *another* » qui exclut la SOURCE n'a aucun référent sur un SORT.**
+     *
+     * ```
+     * 740.1.a. "Friendly" and "my" are relative to the source of the ability.
+     * ```
+     *
+     * Une capacité a une source *sur le Board* (377.3.a.1), donc « *another friendly unit* » y
+     * écarte un objet réel — c'est ce que `Ribbon Dancer`, `Undertitan` et `Yuumi` écrivent. Un
+     * **sort** n'en a pas : sa carte attend dans la zone de la Chain (328), qui n'est à aucune
+     * Location du Board, donc l'exclusion n'écarterait personne et la clause offrirait **plus** que
+     * la carte.
+     *
+     * **C'est un trou de GRAMMAIRE et le corpus le démontre lui-même** : `Piercing Light`
+     * (sfd-023-221) dit « *deal 2 to a unit …, then deal 2 to up to one **other** unit* », où
+     * « other » désigne l'unité du pas PRÉCÉDENT — et son premier pas ne porte **aucun**
+     * `bindingId`, là où `Defiant Dance` en pose un (`compound_grant_first`) pour dire exactement
+     * cette liaison. La grammaire sait donc l'écrire et ne l'a pas fait ici ; la lire comme un
+     * `step(rang précédent)` serait une SUPPOSITION, et ce compilateur n'en fait pas.
+     *
+     * Le contrôle est une passe sur les pas d'un sort plutôt qu'un argument porté jusqu'à
+     * `requirement()` : c'est ici, et ici seulement, que l'on sait que la source n'est pas un objet
+     * du Board — les deux branches de capacité de `compileAbility()` ne passent pas par là.
+     *
+     * @param list<EffectStep> $steps
+     *
+     * @throws EffectNotCompilable
+     */
+    private function assertNoSelfExclusion(array $steps): void
+    {
+        foreach ($steps as $step) {
+            foreach ([$step->requirement, $step->eachRequirement] as $requirement) {
+                if ($requirement?->excludes?->isSource() === true) {
+                    throw new EffectNotCompilable(
+                        EffectCompilationRefusal::TargetingEffect,
+                        'excludes:self:on_spell',
+                    );
+                }
+            }
+        }
     }
 
     /**
@@ -10358,7 +10416,14 @@ final readonly class RiftboundEffectCompiler
 
         $expected = $each ? self::EACH_DETERMINER : self::SUPPORTED_DETERMINER;
         $determiner = is_string($target['determiner'] ?? null) ? $target['determiner'] : 'malformed';
-        if ($determiner !== $expected || ($target['quantity'] ?? null) !== null) {
+
+        // 355.13 — « *up to N* » est une clause de ciblage comme une autre à un nombre près
+        // (`#jusqu-a-n`). Elle n'existe que là où l'on DÉSIGNE : un `each` décrit une population
+        // programmatique (355.10.d), et « jusqu'à N » d'une population que personne ne choisit ne
+        // voudrait rien dire.
+        $maximum = $each ? null : $this->targetMaximum($target, $effectId, $determiner);
+
+        if ($maximum === null && ($determiner !== $expected || ($target['quantity'] ?? null) !== null)) {
             throw new EffectNotCompilable(
                 EffectCompilationRefusal::TargetingEffect,
                 $effectId . ':determiner:' . $determiner,
@@ -10400,6 +10465,17 @@ final readonly class RiftboundEffectCompiler
         // jamais — un coût imprimé se lit sur une carte hors du Board, une Might courante sur un
         // objet qui y est (711).
         $mightBound = $zone === null ? $this->targetMightBound($target, $effectId, $bindings) : null;
+
+        // 355.11 — un groupe suppose plusieurs désignations. `assertOnlyHere()` admet le prédicat
+        // pour tous les nœuds de cible, donc c'est ici qu'un `each` ou une cible unique qui le
+        // porterait est refusé par son nom : l'ignorer appliquerait l'instruction à des objets de
+        // Locations différentes, c'est-à-dire PLUS que la carte. **Zéro occupant au corpus.**
+        if ($maximum === null && $this->targetGroupsByLocation($target)) {
+            throw new EffectNotCompilable(
+                EffectCompilationRefusal::TargetingEffect,
+                $effectId . ':filter:namedConditions:' . self::TARGET_SAME_LOCATION,
+            );
+        }
 
         $types = $this->targetTypes(
             $target,
@@ -10449,7 +10525,126 @@ final readonly class RiftboundEffectCompiler
             // 424.3.a — à QUI est la zone, quand ce n'est pas au choisisseur (`#la-main-revelee`).
             zoneOwner: $zoneOwner,
             mightBound: $mightBound,
+            // 355.9.b — « *another* » ({@see TargetExclusion} `#deux-formes-un-champ`).
+            excludes: $this->targetExclusion($target, $effectId, $bindings),
+            // 355.13 — « *up to N* » (`#jusqu-a-n`).
+            maximum: $maximum,
+            // 355.11 — « *at the same location* », lu seulement là où un groupe existe.
+            sameLocation: $this->targetGroupsByLocation($target),
         );
+    }
+
+    /**
+     * <a id="jusqu-a-n"></a>
+     * **355.13 — combien d'objets cette clause fait désigner**, `null` quand c'est exactement un.
+     *
+     * ```
+     * 355.13. If a card specifies that a player chooses "any number" or "up to" some number of Game
+     *         Objects to be affected, they may choose any number of available targets, including
+     *         zero.
+     * ```
+     *
+     * **Une seule forme est lue** — `determiner: up_to` avec une `quantity` CONSTANTE —, et les
+     * quatre nœuds du corpus l'écrivent tous ainsi (`Singularity` 2, `Bellows Breath` 3,
+     * `Shuriken Flip` 1, `Piercing Light` 1). Les deux voisines gardent leur refus **par leur
+     * nom**, et chacune demande autre chose que ce champ :
+     *
+     * | Ce qui reste dehors | Pourquoi |
+     * |---|---|
+     * | `determiner: any` (355.11) | son unique occupant (`Fox-Fire`) borne le groupe par une **somme** de Might que rien ne lit, et un `maximum` sans borne n'aurait pas d'autre occupant |
+     * | une `quantity` DÉRIVÉE du plateau | le nombre se lirait à la résolution (359.3.f.4) quand la 355.13 le demande à l'étape 2 — zéro occupant |
+     *
+     * @param array<string, mixed> $target
+     *
+     * @throws EffectNotCompilable
+     */
+    private function targetMaximum(array $target, string $effectId, string $determiner): ?int
+    {
+        if ($determiner !== self::UP_TO_DETERMINER) {
+            return null;
+        }
+
+        $quantity = $target['quantity'] ?? null;
+
+        if (!is_array($quantity) || ($quantity['kind'] ?? null) !== 'constant' || !is_int($quantity['amount'] ?? null)) {
+            throw new EffectNotCompilable(
+                EffectCompilationRefusal::TargetingEffect,
+                $effectId . ':determiner:up_to:quantity',
+            );
+        }
+
+        if ($quantity['amount'] < 1) {
+            throw new EffectNotCompilable(
+                EffectCompilationRefusal::TargetingEffect,
+                $effectId . ':determiner:up_to:quantity',
+            );
+        }
+
+        return $quantity['amount'];
+    }
+
+    /**
+     * <a id="another"></a>
+     * **355.9.b — l'objet que « *another* » met dehors**, ou `null` quand la clause n'exclut rien.
+     *
+     * Les deux formes du corpus et ce qui les sépare sont dans {@see TargetExclusion}
+     * `#deux-formes-un-champ`. Ce qui vit ici est le NOM du refus, et la table des **liaisons** —
+     * `Defiant Dance` dit « *and **another** unit* » d'un objet désigné au rang précédent, et son
+     * rang n'est connu qu'ici (la stance de `delayedInto()` et de `targetMightBound()`).
+     *
+     * **Une liaison MORTE est refusée et jamais ignorée** : une exclusion qui n'écarterait personne
+     * offrirait la même unité deux fois, c'est-à-dire PLUS que la carte — le sens non sûr que ce
+     * compilateur refuse partout.
+     *
+     * @param array<string, mixed> $target
+     * @param array<string, int>   $bindings
+     *
+     * @throws EffectNotCompilable
+     */
+    private function targetExclusion(array $target, string $effectId, array $bindings): ?TargetExclusion
+    {
+        $excludes = $target['filter']['excludes'] ?? null;
+
+        if (!is_array($excludes)) {
+            return null;
+        }
+
+        $role = is_string($excludes['role'] ?? null) ? $excludes['role'] : 'malformed';
+
+        if ($role === self::SELF_ROLE) {
+            return TargetExclusion::source();
+        }
+
+        $binding = $this->referencedBinding($excludes, 'target_binding');
+        $rank = $binding === null ? null : ($bindings[$binding] ?? null);
+
+        if ($rank === null) {
+            throw new EffectNotCompilable(
+                EffectCompilationRefusal::TargetingEffect,
+                $effectId . ':filter:excludes:' . ($binding === null ? $role : 'unbound'),
+            );
+        }
+
+        return TargetExclusion::ofStep($rank);
+    }
+
+    /**
+     * <a id="au-meme-lieu"></a>
+     * **355.11 — les objets désignés doivent-ils être au MÊME lieu ?**
+     *
+     * Lu **après** `targetTypes()`, comme `targetIsHere()` et `targetState()` : ce prédicat a déjà
+     * été admis là-bas ou la carte est refusée. Il n'est consulté que sur une clause à `maximum`,
+     * parce qu'un groupe d'un seul objet n'a rien à contraindre — c'est l'invariant que
+     * {@see TargetRequirement} `#le-quatorzieme` vérifie de son côté.
+     *
+     * @param array<string, mixed> $target
+     */
+    private function targetGroupsByLocation(array $target): bool
+    {
+        $filter = is_array($target['filter'] ?? null) ? $target['filter'] : [];
+        $conditions = is_array($filter['namedConditions'] ?? null) ? $filter['namedConditions'] : [];
+
+        return in_array(self::TARGET_SAME_LOCATION, $conditions, true);
     }
 
     /**
@@ -10574,7 +10769,7 @@ final readonly class RiftboundEffectCompiler
     private function assertOnlyHere(array $conditions, string $effectId): void
     {
         foreach ($conditions as $condition) {
-            if ($condition === self::TARGET_HERE) {
+            if ($condition === self::TARGET_HERE || $condition === self::TARGET_SAME_LOCATION) {
                 continue;
             }
 
@@ -10895,6 +11090,13 @@ final readonly class RiftboundEffectCompiler
                 // autres **les nomme** au lieu de dire « namedConditions » (`#ici-nomme`).
                 $this->assertOnlyHere(is_array($value) ? $value : [], $effectId);
 
+                continue;
+            }
+
+            // 355.9.b — `targetExclusion()` lit ce champ (`#another`), la discipline exacte de
+            // `statComparisons` et de `namedConditions` : ce qui est CONSOMMÉ ailleurs n'est pas
+            // refusé ici.
+            if ($field === 'excludes') {
                 continue;
             }
 
