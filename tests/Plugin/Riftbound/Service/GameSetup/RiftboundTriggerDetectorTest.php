@@ -1300,6 +1300,102 @@ final class RiftboundTriggerDetectorTest extends TestCase
     }
 
     /**
+     * <a id="ton-nieme-objet"></a>
+     * **383.1 — « *When you play your SECOND card in a turn* »** (`Darius, Trifarian`,
+     * ogn-027-298) : rien à la première carte, la capacité à la deuxième, plus rien à la
+     * troisième, et le tour suivant rouvre la question.
+     *
+     * C'est le compte de `#la-nieme-fois` sous sa TROISIÈME écriture de grammaire
+     * (`RiftboundEffectCompiler` `#ton-nieme-objet`), et sa portée est le **SIÈGE** : le sujet ne
+     * décrit aucun objet, donc le registre est interrogé sur les faits du contrôleur.
+     */
+    public function test_your_second_card_each_turn_fires_only_on_the_second(): void
+    {
+        $this->artifact('darius', $this->trigger('card_played', $this->yourNthCard(2)));
+
+        $board = $this->board();
+        $board->player(0)->base->add($this->instance('p0:darius', 'darius'));
+
+        $board->emit(new EmittedEvent(GameEvent::CardPlayed, 0, 'p0:c1'));
+        self::assertSame([], $this->detector()->detect($board), 'la première carte n’est pas la seconde');
+
+        $board->emit(new EmittedEvent(GameEvent::CardPlayed, 0, 'p0:c2'));
+        self::assertCount(1, $this->detector()->detect($board), 'rule 383.1');
+
+        $board->emit(new EmittedEvent(GameEvent::CardPlayed, 0, 'p0:c3'));
+        self::assertSame([], $this->detector()->detect($board), 'la troisième non plus');
+
+        $board->advanceToNextTurn();
+        $board->emit(new EmittedEvent(GameEvent::CardPlayed, 0, 'p0:c4'));
+        $board->emit(new EmittedEvent(GameEvent::CardPlayed, 0, 'p0:c5'));
+
+        self::assertCount(1, $this->detector()->detect($board), '« each turn » rouvre la question');
+    }
+
+    /**
+     * **Les cartes de l'ADVERSAIRE n'avancent pas ton rang** (740.1.a) — le filtre dit
+     * `controller: friendly` et le rôle dit `controller`, donc les deux posent le même siège et
+     * c'est celui-là que le registre compte.
+     */
+    public function test_an_opponents_card_does_not_advance_your_rank(): void
+    {
+        $this->artifact('darius', $this->trigger('card_played', $this->yourNthCard(2)));
+
+        $board = $this->board();
+        $board->player(0)->base->add($this->instance('p0:darius', 'darius'));
+
+        $board->emit(new EmittedEvent(GameEvent::CardPlayed, 0, 'p0:c1'));
+        $board->emit(new EmittedEvent(GameEvent::CardPlayed, 1, 'p1:c1'));
+
+        self::assertSame([], $this->detector()->detect($board), 'la sienne ne compte pas pour la tienne');
+
+        $board->emit(new EmittedEvent(GameEvent::CardPlayed, 0, 'p0:c2'));
+
+        self::assertCount(1, $this->detector()->detect($board));
+    }
+
+    /**
+     * **`Frigid Jewel` (unl-074-219) compte des PIOCHES, et la pioche de tour en est une** (413.1,
+     * 315.3) : le fait est crié par CARTE depuis la task-87 — « *parce que `Frigid Jewel` compte* »
+     * (`.agent/moteur.md#trois-engine-facts-de-moins`) —, donc « *your second card each turn* » lu
+     * sur `draw` se compte exactement comme sur `card_played`.
+     */
+    public function test_your_second_draw_each_turn_fires_on_the_second_draw(): void
+    {
+        $this->artifact('jewel', $this->trigger('draw', $this->yourNthCard(2)));
+
+        $board = $this->board();
+        $board->player(0)->base->add($this->instance('p0:jewel', 'jewel'));
+
+        $board->emit(new EmittedEvent(GameEvent::Draw, 0, 'p0:d1'));
+        self::assertSame([], $this->detector()->detect($board));
+
+        $board->emit(new EmittedEvent(GameEvent::Draw, 0, 'p0:d2'));
+        self::assertCount(1, $this->detector()->detect($board), 'rule 413.1');
+    }
+
+    /**
+     * Le sujet de « *your [Nth] card each turn* », tel que la grammaire l'écrit sur les quatre
+     * cartes du corpus — `RiftboundEffectCompiler` `#ton-nieme-objet`.
+     *
+     * @return array<string, mixed>
+     */
+    private function yourNthCard(int $rank): array
+    {
+        return [
+            'object' => 'filtered',
+            'filter' => [
+                'bindingId' => null, 'determiner' => 'each', 'quantity' => null,
+                'filter' => ['cardTypeIds' => [], 'controller' => 'friendly', 'statComparisons' => []],
+                'zone' => null, 'reference' => null,
+            ],
+            'location' => 'any',
+            'direction' => null,
+            'restrictions' => [['kind' => 'ordinal', 'n' => $rank, 'scope' => 'turn']],
+        ];
+    }
+
+    /**
      * **383.4.a — un sujet sans rôle écoute les DEUX sièges** (task-80,
      * `RiftboundEffectCompiler` `#role-none`).
      *

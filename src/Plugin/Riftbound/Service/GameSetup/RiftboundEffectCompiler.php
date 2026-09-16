@@ -288,6 +288,23 @@ final readonly class RiftboundEffectCompiler
     ];
 
     /**
+     * **Les faits dont l'OBJET est contrôlé par le siège du fait** — voir `#le-siege-redit`.
+     *
+     * La liste est FERMÉE et mesurée, parce que l'équivalence qu'elle affirme n'est pas générale :
+     * une unité AMIE peut mourir de l'action d'un adversaire (`#le-sujet-est-un-objet`), donc
+     * `permanent_killed` n'y est pas et n'y sera jamais.
+     *
+     * - `card_played` (419.4.a) — « *the act of playing the card has been completed* » : le siège
+     *   qui a joué la carte en est le contrôleur (189, 411.1) ;
+     * - `draw` (413.1) — « *a single card … into their hand* » : la carte entre dans la main du
+     *   siège qui pioche (108.7).
+     */
+    private const SEAT_STATING_EVENTS = [
+        GameEvent::CardPlayed,
+        GameEvent::Draw,
+    ];
+
+    /**
      * Les LIEUX que le détecteur sait confronter — `TriggerSubject::LOCATION_*`, schéma 2.155.
      *
      * `any` (rien à confronter) et `here` (359.3.f.1) sont là depuis la task-04 ; `battlefield`
@@ -3429,6 +3446,21 @@ final readonly class RiftboundEffectCompiler
             );
         }
 
+        // <a id="ton-nieme-objet"></a>
+        // 383.1 — **« *your SECOND card each turn* » NE FILTRE AUCUN OBJET** (task-137, ⚖️ n°2
+        // option A). La grammaire écrit ces quatre cartes en sujet `filtered` porteur d'un
+        // `determiner: each` et d'un filtre qui ne dit **que** `controller: friendly` ; or
+        // « chaque carte que tu joues » ne restreint pas l'objet — c'est le SIÈGE, que
+        // `reference.role: controller` nomme déjà. Un sujet qui ne décrit rien n'est pas un sujet
+        // filtré, donc il entre par la branche `any` et l'ordinal se compte par siège, exactement
+        // là où `#la-nieme-fois` le compte depuis la task-75.
+        if ($object === TriggerSubject::OBJECT_FILTERED
+            && ($subject['filter']['determiner'] ?? null) === self::EACH_DETERMINER
+        ) {
+            $this->assertSubjectStatesOnlyTheSeat($subject['filter'] ?? null, $role, $events, $matchesFilter);
+            $object = TriggerSubject::OBJECT_ANY;
+        }
+
         if ($object === TriggerSubject::OBJECT_SELF || $object === TriggerSubject::OBJECT_ANY) {
             return new TriggerListener(
                 $abilityIndex,
@@ -3461,10 +3493,13 @@ final readonly class RiftboundEffectCompiler
         // comportement que `#grain` interdit. Ce qui le débloquerait est une charge utile
         // d'événement qui DÉCRIVE son objet, c'est-à-dire la famille F de la task-71.
         //
-        // **Il est posé APRÈS `filter()` et pas avant** : les deux cartes du corpus qui l'atteignent
-        // ont un filtre que ce moteur ne lit pas non plus (`determiner: each`), et le refuser ici
-        // d'abord aurait déplacé leur motif sans rien ouvrir — un compte de refus doit continuer de
-        // nommer l'obstacle le plus profond. Ce garde a donc **zéro occupant** aujourd'hui.
+        // **Il est posé APRÈS `filter()` et pas avant** : un compte de refus doit continuer de
+        // nommer l'obstacle le plus profond. Ce garde a **zéro occupant** aujourd'hui.
+        //
+        // **Ce n'est PAS le sujet d'un « *your second card each turn* »** : celui-là ne décrit
+        // aucun objet et entre par la branche `any` (`#ton-nieme-objet`, task-137), donc il
+        // n'atteint jamais cette ligne. Ce qui est refusé ici est un rang posé sur un sujet qui
+        // décrit RÉELLEMENT un objet.
         if ($ordinal !== null) {
             throw new EffectNotCompilable(
                 EffectCompilationRefusal::UnsupportedTrigger,
@@ -3779,6 +3814,99 @@ final readonly class RiftboundEffectCompiler
             throw new EffectNotCompilable(
                 EffectCompilationRefusal::UnsupportedTrigger,
                 'role:none:reference_differs',
+            );
+        }
+    }
+
+    /**
+     * <a id="le-siege-redit"></a>
+     * **383.1 / 189 — ce sujet ne décrit-il QUE le siège que le rôle nomme déjà ?**
+     *
+     * Quatre cartes du corpus écrivent « *your [Nth] card each turn* » (`Astral Heron`,
+     * `Darius, Trifarian` ×2, `Frigid Jewel`), et la grammaire les rend toutes sous la même forme :
+     * `subject.object: filtered`, `filter.determiner: each`, un `SelectorFilterNode` dont le seul
+     * champ non vide est `controller: friendly`, et un `ordinal` en `subject.restrictions[]`.
+     *
+     * ## Ce qu'il faut vérifier, et pourquoi chacun
+     *
+     * | Ce qui est exigé | Pourquoi |
+     * |---|---|
+     * | l'objet n'est décrit par **rien** | un `cardTypeIds`, un tag, un état ou une exclusion serait une restriction que le registre du tour ne saurait pas rejouer — c'est le motif entier de `#ordinal-et-filtre` |
+     * | `controller: friendly` | c'est la seule chose que le filtre dise, et le contrôleur **SURVIT** au changement de zone (189, `#controller-relatif`) |
+     * | `role: controller` | le rôle dit « *le fait m'est arrivé* », donc il pose déjà exactement le siège que le filtre redit — les deux ensemble ne disent pas deux choses |
+     * | l'événement rend l'objet au siège du fait | `card_played` (419.4.a, « *the act of playing the card has been completed* ») et `draw` (413.1, « *a single card … into their hand* ») : dans les deux, le joueur dont l'action produit le fait CONTRÔLE la carte concernée (189, 411.1). Ce n'est **pas** vrai en général — une unité AMIE peut mourir de l'action d'un adversaire (`#le-sujet-est-un-objet`) —, donc la liste est fermée et mesurée |
+     * | aucun `matches_filter` | il redirait l'objet, que ce sujet n'a plus |
+     *
+     * **Sans le quatrième, la réconciliation serait FAUSSE** : `permanent_killed` porte un siège
+     * qui n'est pas le contrôleur de l'objet, donc y lire « friendly » comme « mon siège » ferait
+     * compter au registre des faits que la carte n'a pas écrits.
+     *
+     * **Tout ce qui n'est pas cette forme est refusé PAR SON NOM**, et zéro carte du corpus tombe
+     * dans l'un de ces refus : les quatre `determiner: each` du corpus sont la forme exacte, et
+     * toute autre `determiner` continue de buter sur `filter()` (`determiner:{valeur}`).
+     *
+     * @param list<GameEvent>           $events
+     * @param array<string, mixed>|null $matchesFilter
+     *
+     * @throws EffectNotCompilable
+     */
+    private function assertSubjectStatesOnlyTheSeat(
+        mixed $filter,
+        string $role,
+        array $events,
+        ?array $matchesFilter,
+    ): void {
+        $prefix = 'determiner:each:';
+
+        if ($role !== self::CONTROLLER_ROLE) {
+            throw new EffectNotCompilable(EffectCompilationRefusal::UnsupportedTrigger, $prefix . 'role:' . $role);
+        }
+
+        if ($matchesFilter !== null) {
+            throw new EffectNotCompilable(EffectCompilationRefusal::UnsupportedTrigger, $prefix . 'matches_filter');
+        }
+
+        foreach ($events as $event) {
+            if (!in_array($event, self::SEAT_STATING_EVENTS, true)) {
+                throw new EffectNotCompilable(
+                    EffectCompilationRefusal::UnsupportedTrigger,
+                    $prefix . 'event:' . $event->value,
+                );
+            }
+        }
+
+        if (!is_array($filter)) {
+            throw new EffectNotCompilable(EffectCompilationRefusal::UnsupportedTrigger, $prefix . 'filter:none');
+        }
+
+        foreach (['bindingId', 'quantity', 'zone', 'reference'] as $field) {
+            if (($filter[$field] ?? null) !== null) {
+                throw new EffectNotCompilable(
+                    EffectCompilationRefusal::UnsupportedTrigger,
+                    $prefix . 'filter.' . $field,
+                );
+            }
+        }
+
+        $inner = is_array($filter['filter'] ?? null) ? $filter['filter'] : [];
+
+        foreach ($inner as $field => $value) {
+            if ($value === null || $value === [] || $field === 'controller') {
+                continue;
+            }
+
+            throw new EffectNotCompilable(
+                EffectCompilationRefusal::UnsupportedTrigger,
+                $prefix . 'describes:' . (is_string($field) ? $field : 'malformed'),
+            );
+        }
+
+        if (($inner['controller'] ?? null) !== TargetController::Friendly->value) {
+            $controller = $inner['controller'] ?? null;
+
+            throw new EffectNotCompilable(
+                EffectCompilationRefusal::UnsupportedTrigger,
+                $prefix . 'controller:' . (is_string($controller) ? $controller : 'none'),
             );
         }
     }

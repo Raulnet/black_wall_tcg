@@ -1893,9 +1893,103 @@ final class RiftboundEffectCompilerTest extends TestCase
     }
 
     /**
+     * <a id="ton-nieme-objet"></a>
+     * **« *your SECOND card each turn* » NE FILTRE AUCUN OBJET** — voir `RiftboundEffectCompiler`
+     * `#ton-nieme-objet` et `#le-siege-redit` (task-137, ⚖️ n°2 option A).
+     *
+     * Le sujet que la grammaire écrit pour `Darius, Trifarian` (ogn-027-298, ogn-027a-298) et
+     * `Frigid Jewel` (unl-074-219) est `filtered` / `determiner: each`, et son filtre ne dit
+     * **que** `controller: friendly` — c'est-à-dire exactement le siège que `role: controller`
+     * nomme déjà. Il entre donc par la branche `any`, et le rang se compte par SIÈGE.
+     */
+    public function test_your_nth_card_each_turn_is_not_a_filtered_subject(): void
+    {
+        $ability = $this->triggered('card_played', $this->action('draw', 1));
+        $ability['trigger']['subject'] = $this->yourNthCard(2);
+
+        $this->artifact('darius', [$ability]);
+
+        $listener = $this->compiler()->listeners('darius')[0];
+
+        self::assertSame(2, $listener->ordinal, 'rule 383.1');
+        self::assertFalse($listener->filtersTheObject(), 'un sujet qui ne décrit rien n’est pas filtré');
+        self::assertFalse($listener->requiresTheSource(), 'la portée du compte est le SIÈGE, pas l’objet');
+    }
+
+    /**
+     * **Ce qui n'est pas cette forme reste refusé PAR SON NOM** — `#le-siege-redit`.
+     *
+     * Les quatre refus ont **zéro occupant** au corpus, et c'est le point : les quatre cartes à
+     * `determiner: each` sont la forme exacte, donc une grammaire qui écrirait autre chose demain
+     * buterait sur un nom plutôt que d'être lue de travers. Le quatrième est le plus important —
+     * une unité AMIE peut mourir de l'action d'un adversaire (`#le-sujet-est-un-objet`), donc
+     * `permanent_killed` ne fait **pas** du filtre `friendly` un synonyme du siège du fait.
+     *
+     * @param array<string, mixed> $tweak ce qu'on change à la forme lisible
+     */
+    #[DataProvider('nearMissesOfYourNthCard')]
+    public function test_a_near_miss_of_your_nth_card_is_refused_by_name(array $tweak, string $detail): void
+    {
+        $ability = $this->triggered($tweak['event'] ?? 'card_played', $this->action('draw', 1));
+        $ability['trigger']['subject'] = $this->yourNthCard(2);
+
+        if (array_key_exists('controller', $tweak)) {
+            $ability['trigger']['subject']['filter']['filter']['controller'] = $tweak['controller'];
+        }
+
+        if (array_key_exists('cardTypeIds', $tweak)) {
+            $ability['trigger']['subject']['filter']['filter']['cardTypeIds'] = $tweak['cardTypeIds'];
+        }
+
+        if (array_key_exists('role', $tweak)) {
+            $ability['trigger']['reference'] = ['role' => $tweak['role']];
+        }
+
+        $this->artifact('presque', [$ability]);
+
+        $this->assertRefused('presque', EffectCompilationRefusal::UnsupportedTrigger, $detail);
+    }
+
+    /**
+     * @return iterable<string, array{0: array<string, mixed>, 1: string}>
+     */
+    public static function nearMissesOfYourNthCard(): iterable
+    {
+        yield 'un objet réellement décrit' => [['cardTypeIds' => ['unit']], 'determiner:each:describes:cardTypeIds'];
+        yield 'un contrôleur ennemi' => [['controller' => 'enemy'], 'determiner:each:controller:enemy'];
+        yield 'aucun contrôleur' => [['controller' => null], 'determiner:each:controller:none'];
+        yield 'un rôle qui ne dit pas ce siège' => [['role' => 'opponent'], 'determiner:each:role:opponent'];
+        yield 'un fait dont l’objet n’est pas au siège' => [
+            ['event' => 'permanent_killed'],
+            'determiner:each:event:permanent_killed',
+        ];
+    }
+
+    /**
+     * Le sujet de « *your [Nth] card each turn* », tel que la grammaire l'écrit sur les quatre
+     * cartes du corpus — `#ton-nieme-objet`.
+     *
+     * @return array<string, mixed>
+     */
+    private function yourNthCard(int $rank): array
+    {
+        return [
+            'object' => 'filtered',
+            'filter' => [
+                'bindingId' => null, 'determiner' => 'each', 'quantity' => null,
+                'filter' => ['cardTypeIds' => [], 'controller' => 'friendly', 'statComparisons' => []],
+                'zone' => null, 'reference' => null,
+            ],
+            'location' => 'any',
+            'direction' => null,
+            'restrictions' => [['kind' => 'ordinal', 'n' => $rank, 'scope' => 'turn']],
+        ];
+    }
+
+    /**
      * **Un rang posé sur un sujet FILTRÉ est refusé** — voir `RiftboundEffectCompiler`
-     * `#ordinal-et-filtre`. Zéro occupant au corpus : les deux cartes qui l'atteindraient butent
-     * plus haut, sur un `determiner: each` que ce moteur ne lit pas non plus.
+     * `#ordinal-et-filtre`. Zéro occupant au corpus, et ce n'est PAS le sujet ci-dessus : celui-là
+     * ne décrit aucun objet et n'atteint jamais ce garde.
      */
     public function test_a_rank_on_a_filtered_subject_is_refused(): void
     {
