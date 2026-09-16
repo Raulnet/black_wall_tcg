@@ -73,4 +73,34 @@ enum MainPhaseActionKind: string
      * contrer.
      */
     case Activate = 'activate';
+
+    /**
+     * <a id="hide"></a>
+     * 421 / 811.1.b — **cacher** une carte face cachée à un Battlefield qu'on contrôle.
+     *
+     * **Distincte de `Play`, et c'est la règle qui le dit** : la 811.1.c.1 écrit « *Hide is not a
+     * subset of Play* ». Aucun Chain Item n'est posé (811.1.c.2), aucun `card_played` n'est crié
+     * (419.4.a), donc une politique qui la confondrait avec un acte de jeu compterait un coup que
+     * l'adversaire ne peut pas contrer pour un coup qu'il peut contrer.
+     *
+     * <a id="aucune-politique-ne-la-nomme"></a>
+     * ## ⚠️ AUCUNE politique ne la nomme, et l'aveu est publié plutôt que caché
+     *
+     * Les trois ordres de `OrderedMainPhasePolicy` n'énumèrent que `Play`, `Activate` et `Move`, et
+     * {@see MainPhaseView::candidates()} la **retire** de ce qu'un scoreur classe. Un siège CPU ne
+     * cache donc **jamais** — c'est le mécanisme qui est livré, la décision étant un produit du plan
+     * de jeu et des simulations
+     * ([ADR 0065](../../../../../../docs/adr/0065-mecanique-de-jeu-et-decision-de-lia-sont-decouplees-et-balisees.md)).
+     *
+     * **Ce n'est pas une omission mais un refus mesuré** : aucune `ActionFeature` ne lit quoi que ce
+     * soit d'un Hide — pas de coût imprimé (163.1, le coût vient de la RÈGLE), pas d'objet sur le
+     * Board (106), pas de Might (142.4.b) —, donc la noter la classerait sur un vecteur **nul**,
+     * c'est-à-dire par l'ordre de l'offre. Ce serait `first_*` déguisé sur un geste qu'aucune mesure
+     * ne justifie, exactement ce que `MainPhaseView` `#pas-une-annulation` refuse pour l'annulation.
+     *
+     * **L'offre, elle, n'a rien perdu** : `hide:` est énuméré, le journal le consigne dans ses
+     * `alternatives` — donc « il n'avait rien à cacher » se distingue après coup de « il a choisi de
+     * ne pas » —, et un joueur humain y accède par `POST /action`.
+     */
+    case Hide = 'hide';
 }

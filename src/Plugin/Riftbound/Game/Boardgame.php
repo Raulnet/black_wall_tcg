@@ -927,8 +927,33 @@ final class Boardgame implements \JsonSerializable
      *
      * **La clef `continuations` est TOUJOURS présente**, `[]` compris, là où `suspended` était
      * `null` : une liste vide dit « rien ne s'est interrompu », qui est une réponse.
+     *
+     * La **1.50** (task-134 T1, 2026-09-16, [ADR 0071](../../../../docs/adr/0071-schema-1-50-le-tour-ou-une-carte-a-ete-cachee.md))
+     * ajoute une **clef** à une `CardInstance` : `hiddenAtTurn`, le numéro de tour où la 421.1 l'a
+     * posée face cachée à un Battlefield. La 811.1.b ouvre le jeu « *beginning on the next turn* »,
+     * c'est-à-dire une comparaison entre le tour courant et celui de l'arrivée — et ce second
+     * nombre n'est écrit nulle part : le registre du tour (1.35) ne porte qu'UN tour et se vide à
+     * chaque changement, donc une carte cachée depuis trois tours n'y laisse aucune trace.
+     *
+     * Un payload 1.49 se lit donc « ***aucune carte n'est face cachée, et rien ne pouvait l'y
+     * mettre*** », ce qui est la lecture **EXACTE** et non un défaut : `Battlefield::$facedownZone`
+     * existait et se sérialisait depuis la task-06, mais le seul appelant de son `add()` était sa
+     * **propre relecture** — la Game Action Hide (421) n'était pas écrite.
+     *
+     * **La clef est ABSENTE** partout ailleurs, la stance de `declared` (1.48), des `facts` (1.42)
+     * et des `pockets` (1.45) : un snapshot d'une partie où personne n'a caché reste byte pour byte
+     * celui d'un moteur 1.49.
+     *
+     * **La relecture LÈVE quand la clef manque sous une carte d'une Facedown Zone**
+     * ({@see CardInstance} `#une-carte-cachee-muette-leve`) — la stance de
+     * `ResourcePurpose::fromArray()` : une carte face cachée sans tour d'arrivée est une carte dont
+     * la 811.1.b ne saurait jamais dire si elle est jouable, en silence.
+     *
+     * **Ce qui NE monte PAS avec elle est le `[Reaction]` de la 811.6** : il se dérive d'« être
+     * dans une Facedown Zone », lu par la 135 le jour où jouer depuis la face cachée sera écrit.
+     * Un champ de plus en ferait une seconde vérité sur un fait que la zone porte déjà.
      */
-    public const SCHEMA_VERSION = '1.49';
+    public const SCHEMA_VERSION = '1.50';
 
     /** @var list<Player> exactly 2 for the MVP (self::MIN_PLAYERS/MAX_PLAYERS) - kept as a list, not two named properties, so this class does not need a shape change when a later Mode of Play allows more (rule 483.1: modes range 2-4 players per GameStructure.json). */
     private array $players;

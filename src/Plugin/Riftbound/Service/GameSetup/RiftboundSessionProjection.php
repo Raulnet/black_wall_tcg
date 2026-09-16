@@ -291,8 +291,10 @@ final readonly class RiftboundSessionProjection implements GameSessionPlayInterf
             // la garnison présente. Servi depuis la task-23 (⚖️ n°3, tranche 0) : c'est la dette
             // que `.agent/moteur.md` nommait depuis le 2026-08-16, le plateau lisant
             // `state.battlefields` faute d'autre source. Public et identique aux deux sièges
-            // (`RiftboundBattlefieldView` `#public`), comme `chain`.
-            'battlefields' => $this->battlefields->of($board),
+            // (`RiftboundBattlefieldView` `#public`), comme `chain` — **à une clef près** depuis la
+            // task-134 : la CARTE d'une Facedown Zone est privée (107.3.f), d'où le siège qui
+            // regarde passé ici (`RiftboundBattlefieldView` `#la-facedown-zone`).
+            'battlefields' => $this->battlefields->of($board, $forSeat),
             'awaiting' => $awaiting,
             // **Pas de `legalActions` ici, et l'absence est le contrat** (`#plus-de-legalactions`).
             // La clef n'est ni nulle ni vide : elle n'existe pas, parce qu'un `[]` se lit « rien

@@ -198,14 +198,6 @@ enum UnemittedEvent: string
     case AbilityActivated = 'ability_activated';
 
     /**
-     * 421 — une carte est posée face cachée à un Battlefield qu'on contrôle.
-     *
-     * L'action Hide est **discrétionnaire** (421.2) et n'est pas écrite : rien ne peuple la
-     * `FacedownZone`, ce que `.agent/roadmap.md` nomme déjà comme le verrou de la 811.
-     */
-    case CardHidden = 'card_hidden';
-
-    /**
      * Une carte est vue en regardant le dessus du deck sans la piocher.
      *
      * **Aucune règle ne nomme ce moment** — le dictionnaire le dit lui-même —, et rien ici ne
@@ -269,7 +261,6 @@ enum UnemittedEvent: string
     public function producer(): EventProducer
     {
         return match ($this) {
-            self::CardHidden,
             self::CardSeenWhileLooking,
             self::MightChanged => EventProducer::NoProducer,
 
@@ -283,7 +274,6 @@ enum UnemittedEvent: string
     {
         return match ($this) {
             self::AbilityActivated => '399',
-            self::CardHidden => '421',
             self::CardSeenWhileLooking => '—',
             self::LeftBoard => '351.1',
             self::MightChanged => '710',

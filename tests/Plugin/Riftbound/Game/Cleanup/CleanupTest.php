@@ -21,6 +21,7 @@ use App\Plugin\Riftbound\Game\Layers\EffectDuration;
 use App\Plugin\Riftbound\Game\Layers\EffectLayer;
 use App\Plugin\Riftbound\Game\Layers\LayersResolver;
 use App\Plugin\Riftbound\Game\Layers\ModifierOperation;
+use App\Plugin\Riftbound\Game\Trigger\EmittedEvent;
 use App\Plugin\Riftbound\Game\Trigger\GameEvent;
 use App\Plugin\Riftbound\Game\ZoneId;
 use PHPUnit\Framework\TestCase;
@@ -597,6 +598,7 @@ final class CleanupTest extends TestCase
         $battlefield = new Battlefield(new CardInstance('bf-0', 'a-battlefield', 0, 0, ZoneId::Battlefield));
         $battlefield->setController(0);
         $hidden = new CardInstance('p1:hidden:0', self::BIG, 1, 1, ZoneId::FacedownZone);
+        $hidden->markHiddenAt(1);
         $battlefield->facedownZone->add($hidden);
         $game->setBattlefields([$battlefield]);
 
@@ -604,6 +606,44 @@ final class CleanupTest extends TestCase
 
         self::assertSame([$hidden->instanceId], $report->recalled);
         self::assertTrue($game->player(1)->trash->contains($hidden->instanceId));
+        // 811.1.b — elle n'est plus cachée nulle part, donc le tour d'arrivée cesse d'être un fait
+        // de cet objet (`CardInstance` `#le-tour-ou-elle-a-ete-cachee`).
+        self::assertNull($hidden->hiddenAtTurn());
+    }
+
+    /**
+     * **421.4 — « *If a facedown card would change zones … its owner reveals it* »**, et c'est le
+     * seul cri de cette routine qui ne dise pas une mort (task-134, {@see Cleanup} `#la-421-4`).
+     *
+     * Trois choses, et chacune est une phrase :
+     *
+     * - le fait est **`reveal`** (424) et non un genre de plus : la 421.4 décrit une carte qui
+     *   devient temporairement connue, ce que la 424.1 nomme déjà ;
+     * - le siège est le **PROPRIÉTAIRE** (127.1, « *its owner* ») et non le contrôleur du lieu —
+     *   ici le siège 1, alors que le siège 0 contrôle le Battlefield ;
+     * - la carte voyage en **participant** et la source est `null`, la forme du Reveal
+     *   ({@see \App\Plugin\Riftbound\Game\Trigger\GameEvent::Reveal} `#une-fois-pour-n-cartes`).
+     */
+    public function test_a_facedown_card_that_leaves_its_zone_is_revealed(): void
+    {
+        $game = $this->board();
+        $battlefield = new Battlefield(new CardInstance('bf-0', 'a-battlefield', 0, 0, ZoneId::Battlefield));
+        $battlefield->setController(0);
+        $hidden = new CardInstance('p1:hidden:0', self::BIG, 1, 1, ZoneId::FacedownZone);
+        $hidden->markHiddenAt(1);
+        $battlefield->facedownZone->add($hidden);
+        $game->setBattlefields([$battlefield]);
+
+        $this->cleanup()->becomesOutstanding($game, CleanupTrigger::BoardChanged);
+        $events = array_values(array_filter(
+            $game->drainEvents(),
+            static fn (EmittedEvent $event): bool => $event->event === GameEvent::Reveal,
+        ));
+
+        self::assertCount(1, $events, 'rule 421.4');
+        self::assertSame(1, $events[0]->seatIndex, 'rule 127.1 : « *its OWNER reveals it* »');
+        self::assertNull($events[0]->sourceInstanceId);
+        self::assertSame([$hidden->instanceId], $events[0]->participantInstanceIds);
     }
 
     /**

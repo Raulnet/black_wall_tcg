@@ -1144,6 +1144,27 @@ final class Cleanup
                     continue;
                 }
 
+                // <a id="la-421-4"></a>
+                // **421.4 — « *If a facedown card **would change zones**, its owner reveals it* »**,
+                // et c'est le seul cri de cette routine qui ne dise pas une mort.
+                //
+                // Il est posé **AVANT** le déplacement, parce que la règle écrit « *would* » : la
+                // carte est encore face cachée à l'instant où elle est présentée, ce qui est le
+                // moment que la 424.1 décrit. L'inverse crierait la révélation d'une carte déjà au
+                // Trash, où elle est publique de toute façon (108.2.d) — donc un fait sans objet.
+                //
+                // **Le siège est le PROPRIÉTAIRE** (127.1) et non le contrôleur du lieu : la règle
+                // nomme « *its owner* », et c'est aussi son Trash qui la reçoit une ligne plus bas.
+                // La forme est celle du Reveal de la 424 — source `null`, la carte en **participant**
+                // ({@see GameEvent::Reveal} `#une-fois-pour-n-cartes`) —, parce que c'est le même
+                // fait : une carte devient temporairement connue sans quitter la zone qui la porte.
+                //
+                // **Aucune ligne de journal n'est écrite**, et c'est la doctrine et non une
+                // économie : un Cleanup ne décide rien (`#ne-decide-rien`), donc `alternatives`
+                // serait vide et `controller` mentirait (`.agent/database.md`). Le pas s'écrit en
+                // snapshot comme les treize autres sous-étapes.
+                $game->emit(new EmittedEvent(GameEvent::Reveal, $card->ownerIndex(), null, [$card->instanceId]));
+
                 $battlefield->facedownZone->remove($card->instanceId);
                 $card->moveTo(ZoneId::Trash);
                 $game->player($card->ownerIndex())->trash->add($card);

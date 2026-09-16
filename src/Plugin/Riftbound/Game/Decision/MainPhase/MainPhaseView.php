@@ -84,8 +84,9 @@ final readonly class MainPhaseView
      * Les options telles qu'un scoreur les voit — identifiant et lectures, rien d'autre.
      *
      * <a id="pas-une-annulation"></a>
-     * **Une ANNULATION n'est pas une option à noter**, et c'est la seule chose que cette méthode
-     * retire ({@see MainPhaseActionKind::Undo} `#pourquoi-pas-add`). Reprendre une rune qu'on vient
+     * **Une ANNULATION n'est pas une option à noter**, et c'est la PREMIÈRE des deux choses que
+     * cette méthode retire ({@see MainPhaseActionKind::Undo} `#pourquoi-pas-add`) — la seconde est
+     * le **Hide** (421), pour une raison différente et écrite en ligne. Reprendre une rune qu'on vient
      * de taper n'est un coup dans aucune partie, et le moteur le refuse dès que la ressource a
      * servi (429.1) — un score qui la classerait ferait rejouer indéfiniment un geste refusé, ce
      * que la task-31 a mesuré sur une partie réelle avant de l'écrire.
@@ -114,6 +115,15 @@ final readonly class MainPhaseView
         $candidates = [];
         foreach ($this->actions as $offered) {
             if ($offered->kind === MainPhaseActionKind::Undo) {
+                continue;
+            }
+
+            // 421 — **un HIDE n'est pas une option à noter** ({@see MainPhaseActionKind::Hide}
+            // `#aucune-politique-ne-la-nomme`) : aucune `ActionFeature` n'en lit quoi que ce soit,
+            // donc son vecteur serait nul et son rang viendrait de l'ordre de l'offre — `first_*`
+            // déguisé sur un geste qu'aucune mesure ne justifie. Le retrait est ici, et non dans les
+            // politiques, pour que `choose()` et `explain()` voient la même liste.
+            if ($offered->kind === MainPhaseActionKind::Hide) {
                 continue;
             }
 

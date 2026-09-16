@@ -55,6 +55,7 @@ use App\Plugin\Riftbound\Game\Play\PlayCard;
 use App\Plugin\Riftbound\Game\Play\PlayDestinations;
 use App\Plugin\Riftbound\Game\Play\PlayLocation;
 use App\Plugin\Riftbound\Game\Play\PlayPermissions;
+use App\Plugin\Riftbound\Game\Play\RunePoolPayment;
 use App\Plugin\Riftbound\Game\Turn\RiftboundTurnEngine;
 use App\Plugin\Riftbound\Game\Turn\TurnTaskId;
 use App\Plugin\Riftbound\Game\ZoneId;
@@ -681,6 +682,9 @@ final class CleanupTimingTest extends TestCase
             new PlayDestinations(new DeclaredCharacteristics(), self::playPermissions(new DeclaredCharacteristics())),
             // 442 (task-102) — le statut Empowered qu'un coût non standard retire.
             new Disempower(),
+            // 444.1 (task-134) — l'arithmétique du paiement, extraite pour la partager avec la Game
+            // Action Hide (421.2), qui paie du même pool sans être un acte de jeu (811.1.c.1).
+            new RunePoolPayment(),
         );
     }
 

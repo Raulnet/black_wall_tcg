@@ -55,13 +55,36 @@ use App\Plugin\Riftbound\Game\Layers\PrintedCharacteristics;
  * le moteur applique en refusant de la tuer.
  *
  * <a id="public"></a>
- * ## Aucun masquage, et c'est structurel
+ * ## Un seul masquage, et la 107.3.f le nomme
  *
  * 107.1.d met les Battlefields et ce qui s'y trouve sur le **Board**, zone publique ; la 141.1.a.1
- * y met les unités des deux joueurs au même endroit. Le champ est donc servi **identique aux deux
- * sièges**, comme `chain` (328) — il n'y a pas de branche par siège à oublier parce qu'il n'y a
- * rien à cacher. `controller` et `contestedBy` suivent : la 190.2.b et la 190.3 décrivent l'état
- * d'un lieu que les deux joueurs regardent.
+ * y met les unités des deux joueurs au même endroit. Tout ce champ est donc servi **identique aux
+ * deux sièges**, comme `chain` (328) — `controller` et `contestedBy` suivent : la 190.2.b et la
+ * 190.3 décrivent l'état d'un lieu que les deux joueurs regardent.
+ *
+ * <a id="la-facedown-zone"></a>
+ * **`facedown` est la SEULE exception, et elle est portée par la RÈGLE** (task-134) :
+ *
+ * ```
+ * 107.3.f. Facedown Zones are Public Zones, though facedown cards located there are Private.
+ * ```
+ *
+ * La phrase coupe elle-même en deux, et le champ suit : `{count}` voyage aux **deux** sièges — `0`
+ * est un fait, jamais une absence de réponse —, et `card` n'est **posée que pour le siège qui
+ * contrôle le lieu** (107.3.c le rend seul capable d'y cacher quoi que ce soit). Pour l'autre, la
+ * clef est **ABSENTE** : « pas ta question », la stance du `detail` d'une défausse
+ * (`.agent/routing.md`) et jamais un `null`, qui se lirait « on a regardé, il n'y a rien ».
+ *
+ * **La clef `facedown` elle-même est TOUJOURS présente** : « cette zone est vide » est une réponse,
+ * et la 107.3.a en associe une à **chaque** Battlefield.
+ *
+ * **Le spectateur voyage donc jusqu'ici**, ce qui n'était pas le cas avant : `of()` prend un
+ * `?int $forSeat` — `null` pour un spectateur, qui ne contrôle aucun lieu et ne voit donc aucune
+ * carte cachée. C'est le **seul** argument de siège de cette classe, et le lecteur unique en est
+ * `describeFacedown()`.
+ *
+ * **Aucun pixel ne le rend** (`.agent/plateau.md#garnison-et-hiddingzone`) : la case Hidden du
+ * plateau est un hôte, et la branche « occupée » est une remontée au design.
  *
  * **Le côté d'une unité se lit sur `controller` et jamais sur sa position** dans la liste : c'est
  * ce que `board.js` fait déjà, et une convention de position serait juste jusqu'au premier Combat.
@@ -150,7 +173,7 @@ final readonly class RiftboundBattlefieldView
     /**
      * @return list<array<string, mixed>>
      */
-    public function of(Boardgame $board): array
+    public function of(Boardgame $board, ?int $forSeat = null): array
     {
         $battlefields = $board->battlefields();
 
@@ -185,10 +208,53 @@ final readonly class RiftboundBattlefieldView
                 // règle en fait l'Attacker d'un Combat, donc l'index est ce qui compte.
                 'contestedBy' => $battlefield->contestedBy(),
                 'units' => $this->describeUnits($board, $battlefield, $described),
+                // 107.3.f — la ZONE est publique, sa carte est privée (`#la-facedown-zone`).
+                'facedown' => $this->describeFacedown($battlefield, $forSeat),
             ];
         }
 
         return $out;
+    }
+
+    /**
+     * <a id="decrire-la-facedown-zone"></a>
+     * **107.3.f — ce que la Facedown Zone de ce lieu dit, et à qui** (`#la-facedown-zone`).
+     *
+     * `count` est servi aux deux sièges, `card` au seul contrôleur du lieu, et la clef `card` est
+     * **ABSENTE** pour l'autre. Elle porte l'identifiant de corpus et le tour d'arrivée (811.1.b,
+     * schéma 1.50) : le second est ce qui dira, le jour où jouer depuis la face cachée sera écrit
+     * (task-135), si la carte est jouable — et il est privé au même titre que le premier.
+     *
+     * **Elle ne passe PAS par `RiftboundHandView::describe()`**, à la différence de tout le reste
+     * de ce champ : cette lecture-là coûte un aller en base par lot, et la servir ici l'ajouterait
+     * à **chaque** requête de partie pour une carte qu'aucun pixel ne rend
+     * (`.agent/plateau.md#garnison-et-hiddingzone`). Le jour où l'écran la dessinera, la décrire
+     * demandera de la joindre au lot que `of()` construit déjà — pas une seconde requête.
+     *
+     * @return array<string, mixed>
+     */
+    private function describeFacedown(Battlefield $battlefield, ?int $forSeat): array
+    {
+        $cards = $battlefield->facedownZone->cards();
+
+        $facedown = ['count' => count($cards)];
+
+        // 107.3.c — seul le contrôleur du lieu peut y cacher, donc lui seul a une carte à lire.
+        // `null` pour un spectateur, qui n'en contrôle aucun.
+        if ($forSeat === null || $battlefield->controllerIndex() !== $forSeat || $cards === []) {
+            return $facedown;
+        }
+
+        $card = $cards[0];
+
+        return [
+            ...$facedown,
+            'card' => [
+                'instanceId' => $card->instanceId,
+                'cardId' => $card->cardId,
+                'hiddenAtTurn' => $card->hiddenAtTurn(),
+            ],
+        ];
     }
 
     /**

@@ -95,6 +95,7 @@ final readonly class RiftboundDiscretionaryAction
         private RiftboundMoveAction $moveAction,
         private RiftboundAddAbilityAction $addAbility,
         private RiftboundActivateAction $activateAction,
+        private RiftboundHideAction $hideAction,
         private RiftboundTurnEngine $engine,
         private MainPhaseViewFactory $views,
     ) {
@@ -109,7 +110,7 @@ final readonly class RiftboundDiscretionaryAction
      * les séparer laisserait une politique choisir dans une liste qu'un autre service traduit — la
      * divergence exacte que `#lordre` interdit.
      *
-     * @param array{base: array<string, mixed>, plays: list<RiftboundPlayableCard>, moves?: list<array<string, mixed>>, activations?: list<RiftboundActivation>} $offer
+     * @param array{base: array<string, mixed>, plays: list<RiftboundPlayableCard>, moves?: list<array<string, mixed>>, activations?: list<RiftboundActivation>, hides?: list<array{instanceId: string, cardId: string, battlefieldIndex: int}>} $offer
      */
     public function view(int $seat, array $offer, ?Boardgame $scoredOn = null): MainPhaseView
     {
@@ -160,7 +161,7 @@ final readonly class RiftboundDiscretionaryAction
      * avant les recyclages, donc les taps sortent dans cet ordre-là — recycler d'abord retirerait
      * une rune qu'un épuisement suivant attendait.
      *
-     * @param array{base: array<string, mixed>, plays: list<RiftboundPlayableCard>, moves?: list<array<string, mixed>>, activations?: list<RiftboundActivation>} $offer
+     * @param array{base: array<string, mixed>, plays: list<RiftboundPlayableCard>, moves?: list<array<string, mixed>>, activations?: list<RiftboundActivation>, hides?: list<array{instanceId: string, cardId: string, battlefieldIndex: int}>} $offer
      * @param string $actionId ce que la politique de Main Phase a choisi ; tout ce qui n'est pas un
      *                         `play:` rend `null` — un Move (144) et la 305 ne paient rien
      */
@@ -238,7 +239,7 @@ final readonly class RiftboundDiscretionaryAction
     }
 
     /**
-     * @param array{base: array<string, mixed>, plays: list<RiftboundPlayableCard>, moves?: list<array<string, mixed>>, activations?: list<RiftboundActivation>} $offer
+     * @param array{base: array<string, mixed>, plays: list<RiftboundPlayableCard>, moves?: list<array<string, mixed>>, activations?: list<RiftboundActivation>, hides?: list<array{instanceId: string, cardId: string, battlefieldIndex: int}>} $offer
      *
      * @throws TurnRuleViolationException|SessionActionRefusedException
      */
@@ -280,6 +281,17 @@ final readonly class RiftboundDiscretionaryAction
 
         if ($move !== null) {
             return $this->moveAction->perform($board, $seat, $move['instanceId'], $move['destination']);
+        }
+
+        // 421 / 811.1.b — la CINQUIÈME forme de cette Main Phase, lue APRÈS l'appartenance comme le
+        // Move : `assertLegal()` a déjà refusé ce qui n'était pas offert, et la Game Action reposera
+        // les cinq prérequis pour qui contournerait la liste ({@see \App\Plugin\Riftbound\Game\
+        // Action\Hide}). Cacher n'est ni jouer ni activer (811.1.c.1) et n'ouvre aucune Chain
+        // (811.1.c.2), d'où un préfixe à elle ({@see RiftboundTurnActions} `#hide`).
+        $hide = RiftboundTurnActions::parseHide($actionId);
+
+        if ($hide !== null) {
+            return $this->hideAction->perform($board, $seat, $hide['instanceId'], $hide['battlefieldIndex']);
         }
 
         // 377 / 381 — la QUATRIÈME forme de cette Main Phase, et elle se teste ici plutôt qu'avec

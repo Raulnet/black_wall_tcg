@@ -70,6 +70,10 @@ final readonly class RiftboundSeatOffer
         private RiftboundMoveView $moves,
         private RiftboundActivations $activations,
         private RiftboundOptionalBaseCost $optionalCosts,
+        // 421 / 811.1.b — la NEUVIÈME clef, et la seule dont la question soit « que puis-je poser
+        // SANS le jouer ? » ({@see RiftboundHideView}). En QUEUE du constructeur pour la raison qui
+        // y range déjà les autres : c'est l'ordre d'arrivée, et rien ici ne se lit par position.
+        private RiftboundHideView $hides,
     ) {
     }
 
@@ -102,7 +106,7 @@ final readonly class RiftboundSeatOffer
      * l'appartenance), et trois calculs séparés finiraient par diverger sur exactement la question
      * qu'un joueur remarque — une reprise offerte à l'écran et refusée par le serveur.
      *
-     * @return array{base: array{runes: list<array<string, mixed>>, permanents: list<array<string, mixed>>, floating: list<array<string, mixed>>, adds: list<array<string, mixed>>}, plays: list<RiftboundPlayableCard>, unplayable: list<UnplayableHandCard>, moves: list<array{instanceId: string, cardId: string, name: string, origin: string, destinations: list<string>}>, activations: list<RiftboundActivation>, restricted: list<RiftboundActivation>, pending: ChainItem|null, optionalCost: PendingOptionalCost|null}
+     * @return array{base: array{runes: list<array<string, mixed>>, permanents: list<array<string, mixed>>, floating: list<array<string, mixed>>, adds: list<array<string, mixed>>}, plays: list<RiftboundPlayableCard>, unplayable: list<UnplayableHandCard>, moves: list<array{instanceId: string, cardId: string, name: string, origin: string, destinations: list<string>}>, activations: list<RiftboundActivation>, restricted: list<RiftboundActivation>, pending: ChainItem|null, optionalCost: PendingOptionalCost|null, hides: list<array{instanceId: string, cardId: string, battlefieldIndex: int}>}
      */
     public function of(Boardgame $board, int $seatIndex): array
     {
@@ -137,6 +141,11 @@ final readonly class RiftboundSeatOffer
             // cette classe : une seule énumération, servie à la projection, au chemin humain et au
             // journal ({@see RiftboundOptionalBaseCost} `#un-seul-lecteur`).
             'optionalCost' => $this->optionalCosts->pendingOn($board, $seatIndex),
+            // 421 — la NEUVIÈME clef : les cartes `[Hidden]` que ce siège peut poser face cachée, et
+            // à quel Battlefield. Vide hors de son tour, en Closed State, sans lieu libre contrôlé
+            // ou sans pool qui couvre — une offre doit être vraie
+            // ({@see RiftboundHideView} `#une-offre-doit-etre-vraie`).
+            'hides' => $this->hides->of($board, $seatIndex),
         ];
     }
 
@@ -225,7 +234,7 @@ final readonly class RiftboundSeatOffer
     }
 
     /**
-     * @param array{base: array<string, mixed>, plays: list<RiftboundPlayableCard>, moves?: list<array<string, mixed>>, activations?: list<RiftboundActivation>} $offer
+     * @param array{base: array<string, mixed>, plays: list<RiftboundPlayableCard>, moves?: list<array<string, mixed>>, activations?: list<RiftboundActivation>, hides?: list<array{instanceId: string, cardId: string, battlefieldIndex: int}>} $offer
      *
      * @return list<array{id: string, type: string, rule: string, instanceId?: string, cardId?: string, destination?: string}>
      */
@@ -237,12 +246,14 @@ final readonly class RiftboundSeatOffer
         $moves = $offer['moves'] ?? [];
         /** @var list<RiftboundActivation> $activations */
         $activations = $offer['activations'] ?? [];
+        /** @var list<array{instanceId: string, cardId: string, battlefieldIndex: int}> $hides */
+        $hides = $offer['hides'] ?? [];
 
-        return $this->actions->forMainPhase($base, $offer['plays'], $moves, $activations);
+        return $this->actions->forMainPhase($base, $offer['plays'], $moves, $activations, $hides);
     }
 
     /**
-     * @param array{base: array<string, mixed>, plays: list<RiftboundPlayableCard>, moves?: list<array<string, mixed>>, activations?: list<RiftboundActivation>} $offer
+     * @param array{base: array<string, mixed>, plays: list<RiftboundPlayableCard>, moves?: list<array<string, mixed>>, activations?: list<RiftboundActivation>, hides?: list<array{instanceId: string, cardId: string, battlefieldIndex: int}>} $offer
      *
      * @throws SessionActionRefusedException
      */
@@ -254,8 +265,10 @@ final readonly class RiftboundSeatOffer
         $moves = $offer['moves'] ?? [];
         /** @var list<RiftboundActivation> $activations */
         $activations = $offer['activations'] ?? [];
+        /** @var list<array{instanceId: string, cardId: string, battlefieldIndex: int}> $hides */
+        $hides = $offer['hides'] ?? [];
 
-        $this->actions->assertLegal($actionId, $base, $offer['plays'], $moves, $activations);
+        $this->actions->assertLegal($actionId, $base, $offer['plays'], $moves, $activations, $hides);
     }
 
     /**
@@ -305,7 +318,7 @@ final readonly class RiftboundSeatOffer
      * Closed, ce qui est exactement ce que la 813.1 décrit — une Reaction est une Action qui peut
      * en plus jouer sur la Chain.
      *
-     * @param array{base: array<string, mixed>, plays: list<RiftboundPlayableCard>, moves?: list<array<string, mixed>>, activations?: list<RiftboundActivation>} $offer
+     * @param array{base: array<string, mixed>, plays: list<RiftboundPlayableCard>, moves?: list<array<string, mixed>>, activations?: list<RiftboundActivation>, hides?: list<array{instanceId: string, cardId: string, battlefieldIndex: int}>} $offer
      *
      * @return list<RiftboundPlayableCard>
      */
@@ -334,7 +347,7 @@ final readonly class RiftboundSeatOffer
      * lirait `$offer['activations']` en direct cesserait de suivre le jour où une quatrième
      * fenêtre s'ouvrirait.
      *
-     * @param array{base: array<string, mixed>, plays: list<RiftboundPlayableCard>, moves?: list<array<string, mixed>>, activations?: list<RiftboundActivation>} $offer
+     * @param array{base: array<string, mixed>, plays: list<RiftboundPlayableCard>, moves?: list<array<string, mixed>>, activations?: list<RiftboundActivation>, hides?: list<array{instanceId: string, cardId: string, battlefieldIndex: int}>} $offer
      *
      * @return list<RiftboundActivation>
      */
@@ -349,7 +362,7 @@ final readonly class RiftboundSeatOffer
      * Même stance que `showdownActivations()` `#pas-un-second-filtre` : la liste arrive déjà bornée
      * par le moment, et cette méthode est le nom sous lequel les trois lecteurs la demandent.
      *
-     * @param array{base: array<string, mixed>, plays: list<RiftboundPlayableCard>, moves?: list<array<string, mixed>>, activations?: list<RiftboundActivation>} $offer
+     * @param array{base: array<string, mixed>, plays: list<RiftboundPlayableCard>, moves?: list<array<string, mixed>>, activations?: list<RiftboundActivation>, hides?: list<array{instanceId: string, cardId: string, battlefieldIndex: int}>} $offer
      *
      * @return list<RiftboundActivation>
      */
@@ -361,7 +374,7 @@ final readonly class RiftboundSeatOffer
     /**
      * **347 / 308.1.a** — les deux gestes du Showdown : jouer une Action, ou passer le Focus.
      *
-     * @param array{base: array<string, mixed>, plays: list<RiftboundPlayableCard>, moves?: list<array<string, mixed>>, activations?: list<RiftboundActivation>} $offer
+     * @param array{base: array<string, mixed>, plays: list<RiftboundPlayableCard>, moves?: list<array<string, mixed>>, activations?: list<RiftboundActivation>, hides?: list<array{instanceId: string, cardId: string, battlefieldIndex: int}>} $offer
      *
      * @return non-empty-list<array{id: string, type: string, rule: string, instanceId?: string, cardId?: string, abilityIndex?: int}>
      */
@@ -371,7 +384,7 @@ final readonly class RiftboundSeatOffer
     }
 
     /**
-     * @param array{base: array<string, mixed>, plays: list<RiftboundPlayableCard>, moves?: list<array<string, mixed>>, activations?: list<RiftboundActivation>} $offer
+     * @param array{base: array<string, mixed>, plays: list<RiftboundPlayableCard>, moves?: list<array<string, mixed>>, activations?: list<RiftboundActivation>, hides?: list<array{instanceId: string, cardId: string, battlefieldIndex: int}>} $offer
      *
      * @throws SessionActionRefusedException
      */

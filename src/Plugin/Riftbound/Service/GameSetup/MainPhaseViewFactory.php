@@ -81,7 +81,7 @@ final readonly class MainPhaseViewFactory
     /**
      * De quel genre est cet identifiant — voir `#prefixe` pour pourquoi ce n'est pas un `substr`.
      *
-     * L'ordre des trois questions est celui de `RiftboundApplySessionAction::mainPhaseAction()`,
+     * L'ordre des questions est celui de `RiftboundDiscretionaryAction::perform()`,
      * qui **exécute** ces mêmes identifiants : `play:` avant `move:` avant `add:`, et ce qui n'est
      * aucun des trois est la 305. Deux ordres de lecture différents pour une seule famille
      * d'identifiants finiraient par classer une action d'un côté et l'exécuter de l'autre.
@@ -95,6 +95,11 @@ final readonly class MainPhaseViewFactory
             // ordres différents finiraient par classer une action d'un côté et l'exécuter de
             // l'autre, ce que le docblock `#lordre` de cette classe-là exige déjà.
             RiftboundTurnActions::parseActivate($actionId) !== null => MainPhaseActionKind::Activate,
+            // 421 — AVANT `add:` pour la raison de l'ordre ci-dessus, et surtout AVANT le `default` :
+            // un `hide:` qui tomberait sur `Pass` serait classé comme la passe par
+            // {@see \App\Plugin\Riftbound\Game\Decision\MainPhase\BestScoreMainPhasePolicy} `#passer`, c'est-à-dire un geste pris pour un
+            // renoncement ({@see MainPhaseActionKind::Hide} `#aucune-politique-ne-la-nomme`).
+            RiftboundTurnActions::parseHide($actionId) !== null => MainPhaseActionKind::Hide,
             // 429.1 / 164.2.b — l'ANNULATION d'un `[Add]` avant son activation, parce que les deux
             // partagent le préfixe et pas la nature (`MainPhaseActionKind::Undo`
             // `#pourquoi-pas-add`). Le verbe vient du parseur qui possède le format, jamais d'un

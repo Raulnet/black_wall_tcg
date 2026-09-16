@@ -62,6 +62,19 @@ final class RefusalCodeTest extends TestCase
         'src/Plugin/Riftbound/Game/Action/Discard.php' => [
             'NotInHand',              // 422.1
         ],
+        // 421 / 811.1.b — le Hide. Les QUATRE prérequis de la 811.1.b qui peuvent être contournés,
+        // dans l'ordre du règlement : le moment (« *on your turn during an Open State* »), la zone
+        // d'origine (421.2.a), le lieu non contrôlé (107.3.c), sa zone déjà occupée (107.3.b), et le
+        // pool qui ne couvre pas (444.1). Le mot-clef `[Hidden]` imprimé n'en est PAS un : il se lit
+        // au corpus, donc l'offre seule le sait (`RiftboundHideView`), et `Game/` n'a rien à en
+        // dire (§7.3).
+        'src/Plugin/Riftbound/Game/Action/Hide.php' => [
+            'CostNotPayable',         // 444.1
+            'WrongTurnPosition',      // 811.1.b
+            'NotInHand',              // 421.2.a
+            'IllegalLocation',        // 107.3.c
+            'IllegalLocation',        // 107.3.b
+        ],
         // 144 — le Standard Move. Trois refus et pas un de plus : le moment (144.1), l'objet
         // (446.1) et la destination (144.4). Le COÛT n'en est pas un — une unité épuisée n'a
         // simplement aucune destination (`StandardMove::destinations()`), ce qui la retire de

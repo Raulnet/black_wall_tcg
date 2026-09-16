@@ -1923,6 +1923,17 @@ final readonly class RiftboundEffectCompiler
                 }
             }
 
+            // 421.2.a / 002 — le COÛT d'un Hide qu'une carte écrit à la place du `[A]` de la
+            // 811.1.b, routé ici pour le motif des voisines : `ContinuousGrantShape::
+            // assertIsModifier()` le refuserait sous `static:cost_gated`, un mot qui recouvre cinq
+            // cartes et autant de chantiers. Ce qui est rendu ici est jeté — {@see HideCostShape}
+            // `#rien-nest-stocke` relit l'artefact à chaque question de coût (131.4).
+            if (HideCostShape::isHideCost($ability)) {
+                HideCostShape::costIn($ability);
+
+                return null;
+            }
+
             // 370 — le Replacement de MORT, routé AVANT la passive qui interdit et pour le même
             // motif : `ContinuousGrantShape::assertIsModifier()` le refuserait sous
             // `static:would_instead`, un mot qui recouvre sept cartes, trois événements et deux

@@ -39,6 +39,7 @@ use App\Plugin\Riftbound\Game\Turn\RiftboundTurnEngine;
  * | `play:{id}:{location}` | 353 + 355.2 — jouer une **unité**, à la Location nommée |
  * | `play:{id}:{location}:{coût}` | 356.2.b.1 — la même, en **déclarant** un coût additionnel optionnel |
  * | `move:{id}:{location}` | 144 — le Standard Move d'une unité vers une Location |
+ * | `hide:{id}:battlefield:{n}` | 421 — CACHER une carte face cachée à un Battlefield qu'on contrôle |
  * | `unplay:{id}` | 444.2.a — renoncer à payer, donc **défaire** l'acte de jouer la carte (358.5) |
  * | `basecost:pay:{id}` | 383.3.a — accepter le coût optionnel d'une capacité déclenchée |
  * | `basecost:decline:{id}` | 383.3.a.2 — le décliner, donc **retirer** la capacité de la Chain |
@@ -174,6 +175,31 @@ final readonly class RiftboundTurnActions
     public const ACTIVATE = 'activate';
 
     /**
+     * Le préfixe de « **cacher** cette carte » (421, 811.1.b).
+     *
+     * <a id="hide"></a>
+     * ## Un cinquième préfixe, et il ne pouvait être aucun des quatre autres
+     *
+     * | Confusion possible | Ce qui l'interdit |
+     * |---|---|
+     * | `play:` | la 811.1.c.1 en toutes lettres — « *Hide is not a subset of Play* ». Aucun Chain Item n'est posé (811.1.c.2), aucun `card_played` n'est crié (419.4.a) |
+     * | `move:` | la 144 déplace un objet **déjà sur le plateau** ; ici la carte vient d'une main ou d'une Champion Zone (421.2.a) |
+     * | `activate:` | la 377 pose un item et ouvre une fenêtre ; cacher est UN pas |
+     * | `add:` | une ressource, pas une carte |
+     *
+     * **Il porte une destination comme `play:` et `move:`**, et pour la même raison : la 811.1.b en
+     * offre plusieurs par construction — chaque Battlefield contrôlé dont la zone est libre —, donc
+     * ne pas la déplier demanderait une attente de plus pour une question que l'énumération sait
+     * trancher ({@see RiftboundHideView} `#une-action-par-couple`).
+     *
+     * **Le vocabulaire de la destination est celui de `PlayLocation`**, borné à `battlefield:{n}` :
+     * la 107.3.a associe une Facedown Zone à **chaque Battlefield** et à rien d'autre, donc la Base
+     * n'en a aucune et n'est jamais offerte. Une seconde orthographe pour « le Battlefield 2 »
+     * serait deux occasions de traduire de travers.
+     */
+    public const HIDE = 'hide';
+
+    /**
      * 347.2 — passer le **Focus** pendant un Showdown.
      *
      * Trois passes distinctes dans ce moteur, et les confondre serait une faute de règle : `pass`
@@ -231,6 +257,7 @@ final readonly class RiftboundTurnActions
      * @param list<RiftboundPlayableCard> $plays 353 — les cartes de la main dont un paiement existe
      * @param list<array{instanceId: string, cardId: string, name: string, origin: string, destinations: list<string>}> $moves 144 — les unités qui peuvent bouger, et vers où
      * @param list<RiftboundActivation> $activations 377/381 — les capacités activées du Board dont un paiement existe
+     * @param list<array{instanceId: string, cardId: string, battlefieldIndex: int}> $hides 421 — les cartes `[Hidden]` cachables, et où
      *
      * @return list<array{id: string, type: string, rule: string, instanceId?: string, cardId?: string, destination?: string, abilityIndex?: int}>
      */
@@ -239,6 +266,7 @@ final readonly class RiftboundTurnActions
         array $plays = [],
         array $moves = [],
         array $activations = [],
+        array $hides = [],
     ): array {
         $actions = [[
             'id' => RiftboundTurnEngine::PASS,
@@ -284,6 +312,26 @@ final readonly class RiftboundTurnActions
         // ne bougent pas.
         foreach ($this->activateActions($activations, self::TYPE, '377') as $action) {
             $actions[] = $action;
+        }
+
+        // 421 / 811.1.b — **une action par couple (carte, Battlefield)**, la forme de `move:`
+        // (`#hide`). En DERNIER de la liste, et ce n'est pas indifférent : les politiques d'aveu
+        // prennent la première entrée de leur genre, donc un `hide:` posé plus haut ferait cacher
+        // un siège CPU — ce que l'[ADR 0065](../../../../docs/adr/0065-mecanique-de-jeu-et-decision-de-lia-sont-decouplees-et-balisees.md)
+        // réserve au plan de jeu. Aucune politique ne le lit aujourd'hui, et la place le redit.
+        foreach ($hides as $hide) {
+            // Le vocabulaire FERMÉ de `PlayLocation` et jamais une chaîne composée ici : deux
+            // orthographes pour « le Battlefield 2 » seraient deux occasions de traduire de travers.
+            $destination = PlayLocation::battlefield($hide['battlefieldIndex'])->id();
+
+            $actions[] = [
+                'id' => self::hideActionId($hide['instanceId'], $destination),
+                'type' => self::TYPE,
+                'rule' => '421',
+                'instanceId' => $hide['instanceId'],
+                'cardId' => $hide['cardId'],
+                'destination' => $destination,
+            ];
         }
 
         return $actions;
@@ -893,6 +941,58 @@ final readonly class RiftboundTurnActions
         return sprintf('%s:%s:%s', self::MOVE, $instanceId, $destination);
     }
 
+    /**
+     * **421 / 811.1.b — l'identifiant d'un Hide**, une carte et le Battlefield qui la recevra.
+     *
+     * La destination est **toujours** un `battlefield:{n}` (`#hide`) : la 107.3.a n'associe de
+     * Facedown Zone qu'à un Battlefield, donc la Base n'est jamais une réponse — d'où la découpe
+     * plus simple de `parseHide()`, qui n'a pas les deux formes de `parseMove()` à essayer.
+     */
+    public static function hideActionId(string $instanceId, string $destination): string
+    {
+        return sprintf('%s:%s:%s', self::HIDE, $instanceId, $destination);
+    }
+
+    /**
+     * La carte et le Battlefield qu'un `hide:` désigne, ou `null` si ce n'en est pas un.
+     *
+     * **La découpe se fait par la DROITE**, la leçon de `parseMove()` `#decoupe` : un identifiant
+     * d'instance contient lui-même des deux-points (`p0:main-3:0`). Ici la queue est **de longueur
+     * fixe** — deux segments, `battlefield` et son index — parce que la 107.3.a ne met de Facedown
+     * Zone qu'aux Battlefields, donc il n'y a pas deux formes de Location à essayer.
+     *
+     * @return array{instanceId: string, battlefieldIndex: int}|null
+     */
+    public static function parseHide(string $actionId): ?array
+    {
+        $prefix = self::HIDE.':';
+        if (!str_starts_with($actionId, $prefix)) {
+            return null;
+        }
+
+        $segments = explode(':', substr($actionId, strlen($prefix)));
+        if (count($segments) < 3) {
+            return null;
+        }
+
+        $destination = implode(':', array_slice($segments, -2));
+        $instanceId = implode(':', array_slice($segments, 0, -2));
+
+        if ($instanceId === '') {
+            return null;
+        }
+
+        try {
+            $index = PlayLocation::fromId($destination)->battlefieldIndex();
+        } catch (\InvalidArgumentException) {
+            return null;
+        }
+
+        // 107.3.a — une Facedown Zone est associée à un BATTLEFIELD et à rien d'autre, donc `base`
+        // n'est jamais une réponse ici (`#hide`).
+        return $index === null ? null : ['instanceId' => $instanceId, 'battlefieldIndex' => $index];
+    }
+
     /** Voir `#activate` — la source, puis le rang de sa capacité dans l'artefact. */
     public static function activateActionId(string $instanceId, int $abilityIndex): string
     {
@@ -1141,6 +1241,7 @@ final readonly class RiftboundTurnActions
      * @param list<RiftboundPlayableCard> $plays
      * @param list<array{instanceId: string, cardId: string, name: string, origin: string, destinations: list<string>}> $moves
      * @param list<RiftboundActivation> $activations
+     * @param list<array{instanceId: string, cardId: string, battlefieldIndex: int}> $hides
      *
      * @throws SessionActionRefusedException
      */
@@ -1150,8 +1251,9 @@ final readonly class RiftboundTurnActions
         array $plays = [],
         array $moves = [],
         array $activations = [],
+        array $hides = [],
     ): void {
-        foreach ($this->forMainPhase($base, $plays, $moves, $activations) as $action) {
+        foreach ($this->forMainPhase($base, $plays, $moves, $activations, $hides) as $action) {
             if ($action['id'] === $actionId) {
                 return;
             }

@@ -253,6 +253,37 @@ final class CardInstance implements \JsonSerializable
      */
     private ?string $boardLocationBeforeLeaving = null;
 
+    /**
+     * <a id="le-tour-ou-elle-a-ete-cachee"></a>
+     * **811.1.b — le NUMÉRO DE TOUR où cette carte a été cachée** (421.1), `null` partout ailleurs.
+     *
+     * ```
+     * 421.1.   Hiding a card is the act of placing a card facedown at a Battlefield you control.
+     * 811.1.b. … you may pay [A] to hide this facedown at a battlefield you control … **Beginning
+     *          on the next turn**, this gains [Reaction] and you may play this, ignoring its base
+     *          cost.
+     * ```
+     *
+     * ## Pourquoi ce fait se STOCKE, quand presque rien d'autre ne le fait
+     *
+     * « *Beginning on the next turn* » est une comparaison entre le tour COURANT et le tour où la
+     * carte est arrivée là. Le premier se lit sur le plateau ({@see Boardgame::turnNumber()}) ; le
+     * second n'est écrit **nulle part** — le registre du tour (1.35) ne porte qu'UN tour et se vide
+     * à chaque changement, donc « cachée à un tour antérieur » y est illisible, et une carte face
+     * cachée depuis trois tours ne laisse aucune trace de son arrivée. Un snapshot rechargé ne
+     * saurait donc pas si elle est jouable. C'est le schéma **1.50**
+     * ({@see Boardgame::SCHEMA_VERSION}, [ADR 0071](../../../../docs/adr/0071-schema-1-50-le-tour-ou-une-carte-a-ete-cachee.md)).
+     *
+     * **Ce qui ne se stocke PAS avec lui est le `[Reaction]` de la 811.6** : il se DÉRIVE d'« être
+     * dans une Facedown Zone », lu par la 135 le jour où jouer depuis la face cachée sera écrit
+     * (task-135). Un champ de plus en ferait une seconde vérité sur un fait que la zone porte déjà.
+     *
+     * **Elle tombe en quittant la Facedown Zone** (`moveTo()`), et pas à la ligne Board / Non-Board
+     * des cinq états au-dessus : ce n'est pas une modification temporaire au sens de la 124.1, c'est
+     * le fait d'être *là*. Une carte révélée puis jouée (421.4) n'est plus cachée nulle part.
+     */
+    private ?int $hiddenAtTurn = null;
+
     public function __construct(
         public readonly string $instanceId,
         public readonly string $cardId,
@@ -440,7 +471,34 @@ final class CardInstance implements \JsonSerializable
             $this->attachedToInstanceId = null;
         }
 
+        // 421.4 — une carte qui QUITTE une Facedown Zone n'y est plus cachée, donc le tour où elle
+        // l'a été cesse d'être un fait de cet objet (`#le-tour-ou-elle-a-ete-cachee`). Elle n'est
+        // pas rangée dans le bloc ci-dessus : ce n'est pas une modification temporaire (124.1) mais
+        // le fait d'être *là*, et Facedown Zone → Base franchirait la même ligne sans que la
+        // condition de la 124.1 soit vraie.
+        if ($this->zone === ZoneId::FacedownZone && $zone !== ZoneId::FacedownZone) {
+            $this->hiddenAtTurn = null;
+        }
+
         $this->zone = $zone;
+    }
+
+    /**
+     * **421.1 — la carte est posée face cachée, au tour `$turn`** (`#le-tour-ou-elle-a-ete-cachee`).
+     *
+     * Appelée par la seule Game Action qui peuple une Facedown Zone
+     * ({@see \App\Plugin\Riftbound\Game\Action\Hide}), APRÈS le déplacement : `moveTo()` efface ce
+     * champ en quittant la zone, donc l'écrire avant le rendrait `null` sans rien dire.
+     */
+    public function markHiddenAt(int $turn): void
+    {
+        $this->hiddenAtTurn = $turn;
+    }
+
+    /** 811.1.b — le tour où elle a été cachée, `null` si elle ne l'est pas. */
+    public function hiddenAtTurn(): ?int
+    {
+        return $this->hiddenAtTurn;
     }
 
     /**
@@ -824,6 +882,11 @@ final class CardInstance implements \JsonSerializable
             // `pockets` (1.45) : un snapshot d'une partie sans token synthétique reste byte pour
             // byte celui d'un moteur 1.47 (`$declared` `#declared`).
             ...($this->declared === null ? [] : ['declared' => $this->declared->jsonSerialize()]),
+            // 811.1.b — ABSENTE pour toute carte qui n'est pas face cachée, la stance de `declared`
+            // (1.48), des `facts` (1.42) et des `pockets` (1.45) : un snapshot d'une partie où
+            // personne n'a caché reste byte pour byte celui d'un moteur 1.49
+            // (`#le-tour-ou-elle-a-ete-cachee`).
+            ...($this->hiddenAtTurn === null ? [] : ['hiddenAtTurn' => $this->hiddenAtTurn]),
         ];
     }
 
@@ -888,7 +951,47 @@ final class CardInstance implements \JsonSerializable
         $stored = $data['lastObservedMight'] ?? null;
         $instance->lastObservedMight = $stored === null ? null : (int) $stored;
 
+        $instance->hiddenAtTurn = self::hiddenAtTurnIn($data);
+
         return $instance;
+    }
+
+    /**
+     * <a id="une-carte-cachee-muette-leve"></a>
+     * **811.1.b — le tour où cette carte a été cachée**, et une carte d'une Facedown Zone qui n'en
+     * porte aucun **LÈVE**.
+     *
+     * C'est la stance de `#un-token-muet-leve` et de `ResourcePurpose::fromArray()` (1.45) : un fait
+     * qu'un moteur plus récent sait écrire ne doit jamais se relire comme une absence. Sans ce
+     * refus, une carte relue d'un payload tronqué serait face cachée **sans tour d'arrivée**, donc
+     * une carte dont la 811.1.b ne saurait jamais dire si elle est jouable — et le silence
+     * durerait jusqu'à ce que quelqu'un essaie.
+     *
+     * **Aucun snapshot ÉCRIT PAR CE MOTEUR avant la task-134 ne peut tomber dessus** : la Game
+     * Action Hide n'existait pas, donc aucune partie ne peuplait cette zone et « la clef manque » y
+     * était le même fait que « la zone est vide ». **Un plateau MONTÉ À LA MAIN, lui, le peut** — la
+     * zone se sérialisait dans les deux sens depuis la task-06 —, et c'est exactement le cas que ce
+     * refus vise : un test de sérialisation en pose un, et il a rougi le jour où le refus est
+     * arrivé.
+     *
+     * @param array<string, mixed> $data
+     */
+    private static function hiddenAtTurnIn(array $data): ?int
+    {
+        $stored = $data['hiddenAtTurn'] ?? null;
+
+        if ($stored !== null) {
+            return (int) $stored;
+        }
+
+        if (($data['zone'] ?? null) === ZoneId::FacedownZone->value) {
+            throw new \InvalidArgumentException(sprintf(
+                'Rule 811.1.b: a facedown card carries the turn it was hidden on (%s).',
+                is_string($data['instanceId'] ?? null) ? $data['instanceId'] : '?',
+            ));
+        }
+
+        return null;
     }
 
     /**

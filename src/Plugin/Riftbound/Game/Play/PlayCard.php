@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace App\Plugin\Riftbound\Game\Play;
 
 use App\Plugin\Riftbound\Exception\TurnRuleViolationException;
-use App\Plugin\Riftbound\Game\Action\AddAbility;
 use App\Plugin\Riftbound\Game\Action\Buff;
 use App\Plugin\Riftbound\Game\Action\Discard;
 use App\Plugin\Riftbound\Game\Action\Disempower;
@@ -208,6 +207,11 @@ final readonly class PlayCard
         // Action s'écrit ({@see \App\Plugin\Riftbound\Game\Action\Disempower}). En QUEUE pour
         // la raison de `Recycle` : c'est l'ordre d'arrivée, et rien ici ne se lit par position.
         private Disempower $disempower,
+        // 444.1 — l'arithmétique du paiement, extraite par la task-134 pour la partager avec la
+        // Game Action Hide (421.2), qui paie du même pool sans être un acte de jeu (811.1.c.1).
+        // En QUEUE pour la raison de `Recycle` : c'est l'ordre d'arrivée, et rien ici ne se lit par
+        // position.
+        private RunePoolPayment $payments,
     ) {
     }
 
@@ -2924,77 +2928,11 @@ final readonly class PlayCard
      */
     private function pay(Boardgame $game, int $seatIndex, CardCost $cost, ?Payable $for = null): void
     {
-        $player = $game->player($seatIndex);
-        $domain = $cost->powerDomain();
-
-        // 377.2.b / 054 — les POCHES applicables paient EN PREMIER, et le joueur ne choisit pas
-        // ({@see Player} `#les-poches-dabord`). `null` dit « ce paiement n'est pas nommé », donc
-        // seul le pool libre répond — le côté sûr.
-        if (!$player->spendEnergyFor($cost->energy, $for)
-            || ($domain !== null && !$player->spendPowerFor($domain, $cost->power, $for))
-        ) {
-            // Interdit d'arriver ici : `assertCovers()` a posé la même question une ligne plus haut.
-            // Bruyant plutôt que poli, comme partout où deux lectures doivent s'accorder.
-            throw new \LogicException('Rule 444.1: the Rune Pool did not hold what the payment promised.');
-        }
-
-        $this->payAnyPower($player, $cost->anyPower, $for);
-    }
-
-    /**
-     * **809.1.c.1** — le surcoût de Deflect, pris dans le pool **après** la part qui nomme un
-     * domaine.
-     *
-     * <a id="apres-le-domaine"></a>
-     * ## L'ordre des deux n'est pas une préférence
-     *
-     * Payer le Power « de n'importe quel domaine » en premier lui laisserait manger la couleur que
-     * `$cost->power` exige, et le paiement échouerait sur un pool qui le couvrait. La part contrainte
-     * passe donc d'abord, et celle-ci prend ce qui reste.
-     *
-     * <a id="un-choix-non-offert"></a>
-     * ## Dans QUEL domaine, quand plusieurs restent — un choix que ce moteur ne pose pas
-     *
-     * L'ordre de drainage est celui des clefs (`ksort`), donc déterministe et arbitraire. Il ne
-     * décide de quelque chose que si le pool porte, **après** la part contrainte, plus de Power qu'il
-     * n'en faut dans deux domaines — c'est-à-dire si le joueur a tapé plus que nécessaire. C'est la
-     * stance de `PaymentSolver` `#pool-dabord` un cran plus loin : la 317.2.d vide le pool à la fin
-     * du tour, donc ce qu'on y garde est déjà perdu. Ce qui l'ouvrirait est une carte qui rende
-     * précieux de conserver une couleur dans le tour, et il n'y en a aucune que ce moteur exécute.
-     */
-    private function payAnyPower(Player $player, int $amount, ?Payable $for = null): void
-    {
-        $pool = $player->spendablePower($for);
-        ksort($pool);
-
-        // 163.2.b — **l'universel en DERNIER**, et dit plutôt que subi : l'alphabet le plaçait déjà
-        // après les six domaines de la 163.2.a, ce qui est un accident et non une règle. Ce que
-        // l'ordre décide est la stance de `Player` `#luniversel-en-dernier` — un Power qui peut
-        // tout payer se garde pour la fin.
-        $universal = $pool[AddAbility::UNIVERSAL_POWER] ?? null;
-        unset($pool[AddAbility::UNIVERSAL_POWER]);
-
-        if ($universal !== null) {
-            $pool[AddAbility::UNIVERSAL_POWER] = $universal;
-        }
-
-        foreach ($pool as $each => $held) {
-            if ($amount === 0) {
-                return;
-            }
-
-            $take = min($amount, $held);
-            if ($take > 0 && !$player->spendPowerFor((string) $each, $take, $for)) {
-                throw new \LogicException('Rule 444.1: the Rune Pool did not hold what the payment promised.');
-            }
-
-            $amount -= $take;
-        }
-
-        if ($amount > 0) {
-            // Même stance que ci-dessus : `assertCovers()` vient de répondre oui.
-            throw new \LogicException('Rule 809.1.c.1: the Rune Pool did not hold the Deflect surcharge.');
-        }
+        // 444.1 — l'arithmétique vit dans {@see RunePoolPayment} `#un-seul-payeur` depuis la
+        // task-134 : la Game Action Hide (421.2) paie du même pool dans le même ordre sans être un
+        // acte de jeu (811.1.c.1), et deux copies auraient divergé sur l'ordre de trois ressources.
+        // `assertCovers()` a posé la couverture une ligne plus haut (`#elle-ne-verifie-rien`).
+        $this->payments->spend($game->player($seatIndex), $cost, $for);
     }
 
     /**

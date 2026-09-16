@@ -645,6 +645,46 @@ final class BoardgameSerializationTest extends TestCase
     }
 
     /**
+     * **1.50 — un payload écrit AVANT la task-134 se relit « *aucune carte n'est face cachée* »**,
+     * et c'est la lecture EXACTE
+     * ([ADR 0071](../../../../../docs/adr/0071-schema-1-50-le-tour-ou-une-carte-a-ete-cachee.md)) :
+     * la Game Action Hide (421) n'existait pas, donc aucune partie ne peuplait cette zone.
+     *
+     * Le champ est **ABSENT** de la sérialisation d'une carte qui n'est pas cachée — la stance de
+     * `declared` (1.48), des `facts` (1.42) et des `pockets` (1.45) —, donc un snapshot d'une partie
+     * où personne n'a caché reste byte pour byte celui d'un moteur 1.49.
+     */
+    public function testACardThatIsNotHiddenCarriesNoTurnAndSerializesNoKey(): void
+    {
+        $card = new CardInstance('p0:plain:0', 'a-card', 0, 0, ZoneId::Base);
+
+        self::assertNull($card->hiddenAtTurn());
+        self::assertArrayNotHasKey('hiddenAtTurn', $card->jsonSerialize());
+        self::assertNull(CardInstance::fromArray($card->jsonSerialize())->hiddenAtTurn());
+    }
+
+    /**
+     * **421.4 / 124.1 — le tour d'arrivée tombe en QUITTANT la Facedown Zone**, et pas à la ligne
+     * Board / Non-Board des cinq états que la 124.1 efface (`CardInstance`
+     * `#le-tour-ou-elle-a-ete-cachee`).
+     *
+     * Une Facedown Zone est **sur le Board** (107.3), donc la condition de la 124.1 est fausse pour
+     * un retrait vers la Base et vraie pour un retrait vers le Trash : une seule des deux aurait
+     * effacé le champ, ce qui est exactement le genre d'écart qu'on ne voit pas.
+     */
+    public function testTheHiddenTurnFallsOnLeavingTheFacedownZoneWhicheverWayItLeaves(): void
+    {
+        foreach ([ZoneId::Base, ZoneId::Trash] as $destination) {
+            $card = new CardInstance('p0:hidden:0', 'a-card', 0, 0, ZoneId::FacedownZone);
+            $card->markHiddenAt(3);
+
+            $card->moveTo($destination);
+
+            self::assertNull($card->hiddenAtTurn(), $destination->value);
+        }
+    }
+
+    /**
      * A stored 1.25 payload carries no `empowered` key, and `false` is its EXACT reading rather
      * than a default: rule 441.3.a makes Empowering a Limited Action that only Game Effects order,
      * the `empower` effect had no handler before task-41, and nothing else in the rulebook places
@@ -1279,7 +1319,13 @@ final class BoardgameSerializationTest extends TestCase
             // donc un round trip qui perdrait le nom perdrait les désignations du Combat.
             contestedBy: 0,
         );
-        $contested->facedownZone->add(new CardInstance('i-hidden', 'ogn-001-009', 1, 1, ZoneId::FacedownZone));
+        // 421.1 / 811.1.b — une carte face cachée porte le TOUR où elle l'a été (schéma 1.50) :
+        // la relecture LÈVE sans lui (`CardInstance` `#une-carte-cachee-muette-leve`), et c'est ce
+        // plateau monté à la main qui le prouve — aucune partie écrite avant la task-134 ne pouvait
+        // peupler cette zone, mais un montage le peut, et c'est exactement le cas que le refus vise.
+        $hidden = new CardInstance('i-hidden', 'ogn-001-009', 1, 1, ZoneId::FacedownZone);
+        $hidden->markHiddenAt(4);
+        $contested->facedownZone->add($hidden);
         // 141.1.a.1 — une Unit **à** un Battlefield, la zone que la 1.12 ajoute. Blessée, pour que
         // le round trip prouve qu'une unité d'un Battlefield est un Game Object aussi complet que
         // celle d'une Base — 124.1 ne l'efface qu'en quittant le Board, ce qu'elle ne fait pas ici.

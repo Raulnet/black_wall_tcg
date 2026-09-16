@@ -224,6 +224,50 @@ final readonly class CostResolver
     }
 
     /**
+     * <a id="le-cout-dun-hide"></a>
+     * **421.2.a / 811.1.b — le coût d'un HIDE, et le TROISIÈME appelant du site unique.**
+     *
+     * ```
+     * 811.1.b.   … you may pay [A] to hide this facedown at a battlefield you control …
+     * 135.2.e.5. [A] — Power of any Domain.
+     * 811.1.c.1. Hide is not a subset of Play.
+     * ```
+     *
+     * ## Ce que ce site ajoute, et ce qu'il REFUSE d'ajouter
+     *
+     * Le `[A]` de la 811.1.b est écrit dans la **RÈGLE** et sur aucune carte, donc rien ne le lit
+     * du corpus — c'est le seul coût de ce moteur dont la valeur par défaut soit un littéral de
+     * règlement, et il vit ici pour que ses **trois** lecteurs (l'offre, l'exécution, le journal)
+     * lisent le même nombre ({@see \App\Plugin\Riftbound\Game\Action\Hide}).
+     *
+     * <a id="aucun-modificateur-natteint-un-hide"></a>
+     * **AUCUN modificateur de la 356.4 n'est balayé, et c'est la 811.1.c.1 qui le dit** : les
+     * remises et surcoûts du corpus s'écrivent tous « *… to **play*** » (356.4.a nomme « *the card
+     * being played* »), or « *Hide is not a subset of Play* ». Appeler `modifiersReaching()` ici
+     * ferait donc appliquer à un Hide une remise que la carte réserve à un acte de jeu — **plus**
+     * que ce qu'elle écrit, ce que ce dossier refuse partout. Mesuré : zéro `CostModifier` du
+     * corpus ne nomme le Hide.
+     *
+     * **Ce qui REMPLACE le `[A]` est un coût ALTERNATIF**, la forme du `[Flow]` (829.1.c.1) et non
+     * une remise : « *You may pay [1] to hide a card with [Hidden] **instead of [A]*** »
+     * (`Swift Scout`) change DEUX composantes en sens opposés — l'Energy monte, le Power universel
+     * tombe —, et un `CostModifier` porte **une** direction (356.3 ou 356.4, jamais les deux). Il
+     * arrive donc en argument, lu du corpus hors de cette couche
+     * ({@see \App\Plugin\Riftbound\Service\GameSetup\HideCostShape}), et la 356.6 le borne
+     * comme le reste.
+     *
+     * @param CardCost|null $alternate le coût qu'une carte du Board écrit à la place du `[A]`,
+     *                                 `null` quand aucune ne l'écrit
+     */
+    public function totalForHide(?CardCost $alternate = null): CardCost
+    {
+        // 135.2.e.5 — « *[A]* », un Power de n'importe quel domaine. Ce n'est PAS un Power de
+        // domaine (`CardCost` `#any-power`) : le pool y répond par sa colonne universelle en
+        // dernier, et par n'importe quelle couleur avant ({@see RunePoolPayment} `#apres-le-domaine`).
+        return $alternate ?? new CardCost(0, 0, [], 1);
+    }
+
+    /**
      * 356.3 puis 356.4, dans l'ordre de `#lordre-est-celui-de-la-356`.
      *
      * @param list<array{0: CostModifier, 1: int}> $modifiers le modificateur et son multiplicateur

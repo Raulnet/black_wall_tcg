@@ -67,6 +67,7 @@ use App\Plugin\Riftbound\Game\Play\PlayCard;
 use App\Plugin\Riftbound\Game\Play\PlayDestinations;
 use App\Plugin\Riftbound\Game\Play\PlayLocation;
 use App\Plugin\Riftbound\Game\Play\PlayPermissions;
+use App\Plugin\Riftbound\Game\Play\RunePoolPayment;
 use App\Plugin\Riftbound\Game\Play\TargetController;
 use App\Plugin\Riftbound\Game\Play\TargetRequirement;
 use App\Plugin\Riftbound\Game\Trigger\EmittedEvent;
@@ -949,6 +950,9 @@ final class GameScenarioRunner
             new PlayDestinations(new DeclaredCharacteristics(), $this->playPermissions),
             // 442 (task-102) — le statut Empowered qu'un coût non standard retire.
             new Disempower(),
+            // 444.1 (task-134) — l'arithmétique du paiement, extraite pour la partager avec la Game
+            // Action Hide (421.2), qui paie du même pool sans être un acte de jeu (811.1.c.1).
+            new RunePoolPayment(),
         );
     }
 

@@ -1218,6 +1218,41 @@ enum GameEvent: string
      */
     case Banish = 'banish';
 
+    /**
+     * **421 — une carte est posée FACE CACHÉE à un Battlefield qu'on contrôle** (la Game Action
+     * Hide, 421.1), et le vingt-septième émetteur de ce moteur.
+     *
+     * ```
+     * 421.1.     Hiding a card is the act of placing a card facedown at a Battlefield you control.
+     * 421.2.     Hiding is a Discretionary Action.
+     * 811.1.c.1. Hide is not a subset of Play.
+     * 811.1.c.2. Hiding a card does not open a chain.
+     * ```
+     *
+     * <a id="ni-un-play-ni-une-defausse"></a>
+     * **Il ne double AUCUN voisin**, et c'est la 811.1.c.1 qui le dit : cacher n'est pas jouer, donc
+     * `card_played` (419.4.a) ne part pas ; la carte quitte une main sans être défaussée, donc
+     * `card_discarded` (422) non plus. Le motif de `#ni-mort-ni-defausse` un cran plus haut,
+     * appliqué à un troisième geste — sans ce `case`, `Katarina, Reckless` (unl-023-219, « *When you
+     * hide a card, ready me* ») n'aurait aucun fait à entendre, et c'est la **seule** écoutante du
+     * corpus.
+     *
+     * <a id="un-cri-par-carte-cachee"></a>
+     * **UN cri par CARTE**, la forme du Kill et de la défausse : la source est la carte cachée, et le
+     * siège est celui qui **accomplit** l'action (411.1), c'est-à-dire son contrôleur — la 107.3.c
+     * n'ouvre la zone qu'à lui.
+     *
+     * Il est crié **APRÈS** le déplacement, la forme de la 422.1.b (« *executed after discarding has
+     * occurred* ») et non celle du Kill (808.1.d.2, qui annonce avant) : un déclenchement qui
+     * regarderait le plateau à cet instant doit y voir la Facedown Zone occupée
+     * ({@see \App\Plugin\Riftbound\Game\Action\Hide} `#le-cri`).
+     *
+     * **Il ne regarde PAS en arrière** (`looksBack()` rend `false`) : la carte cachée est **sur le
+     * Board** (107.3) au moment du fait, donc rien n'a quitté une zone qui écoute et il n'y a rien à
+     * rattraper.
+     */
+    case CardHidden = 'card_hidden';
+
     /** Le numéro de règle qui fait arriver cet événement. */
     public function rule(): string
     {
@@ -1230,6 +1265,7 @@ enum GameEvent: string
             self::Held => '469.2',
             self::PermanentKilled => '428',
             self::CardDiscarded => '422',
+            self::CardHidden => '421',
             self::UnitBuffed => '426',
             self::BuffSpent => '702.2.b',
             self::BecameMighty => '709',

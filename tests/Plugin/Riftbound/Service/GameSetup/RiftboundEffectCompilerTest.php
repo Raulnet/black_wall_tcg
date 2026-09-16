@@ -1330,20 +1330,26 @@ final class RiftboundEffectCompilerTest extends TestCase
     /**
      * **Cas 1 — l'inertie par vacuité** : rien ne produit le fait, donc la carte redevient jouable.
      *
-     * `card_hidden` est le cas réel depuis la task-94 : la 421.2 fait du Hide une Discretionary
-     * Action que rien n'écrit — aucune `FacedownZone` n'est peuplée —, donc la capacité ne peut pas
-     * partir, et une capacité qui ne part jamais ne ment sur rien.
+     * `card_seen_while_looking` est le cas réel depuis la task-134 : **aucune règle ne nomme ce
+     * moment** — le dictionnaire d'événements le dit lui-même — et rien de ce moteur ne crie qu'une
+     * carte a été vue en regardant le dessus d'un deck, donc la capacité ne peut pas partir, et une
+     * capacité qui ne part jamais ne ment sur rien.
      *
-     * **L'exemple a été remplacé QUATRE fois, et chaque fois pour la même raison.** Il était
+     * **L'exemple a été remplacé CINQ fois, et chaque fois pour la même raison.** Il était
      * `card_discarded` jusqu'au 2026-08-24 (la tranche 7b a écrit `Discard`, 422), `unit_stunned`
      * jusqu'au 2026-09-05 (la task-70 a écrit `Stun`, 423), `reveal` le même jour (la task-72 a
-     * écrit `Reveal`, 424) puis `banish` jusqu'au 2026-09-07 (la task-94 a écrit `Banish`, 427) —
+     * écrit `Reveal`, 424), `banish` jusqu'au 2026-09-07 (la task-94 a écrit `Banish`, 427) puis
+     * `card_hidden` jusqu'au 2026-09-16 (la task-134 a écrit `Hide`, 421) —
      * c'est exactement ce que
      * `EventProducer` `#vacuite` annonce : « un `NoProducer` est un constat daté, et une capacité
      * inerte redevient bloquante le jour où un émetteur ou un handler naît ». Remplacer l'exemple
      * est le geste que la doctrine prévoit ; le garder aurait fait échouer le test pour la bonne
-     * raison. **Quatre remplacements en quatorze jours** : c'est la vitesse à laquelle cette table
+     * raison. **Cinq remplacements en vingt-trois jours** : c'est la vitesse à laquelle cette table
      * se vide, pas un accident de rédaction.
+     *
+     * **Il n'en reste que DEUX à prendre** (`card_seen_while_looking`, `might_changed`), et le jour
+     * où le second partira il faudra écrire ce test autrement plutôt que de choisir un exemple :
+     * une table vide est ce vers quoi ce dossier va.
      *
      * **L'effet n'est PAS examiné**, et c'est le point : celui de `Traveling Merchant` est un
      * `cost_gated` que ce moteur ne sait pas porter. Le refuser là-dessus refuserait une carte pour
@@ -1352,7 +1358,7 @@ final class RiftboundEffectCompilerTest extends TestCase
     public function test_a_trigger_on_an_event_nothing_produces_is_inert_rather_than_refused(): void
     {
         $this->artifact('vacuous', [$this->triggeredOn(
-            'card_hidden',
+            'card_seen_while_looking',
             ['object' => 'self', 'location' => 'any'],
             ['kind' => 'cost_gated', 'cost' => ['kind' => 'discard'], 'then' => $this->action('draw', 1)],
         )]);
@@ -1362,7 +1368,7 @@ final class RiftboundEffectCompilerTest extends TestCase
         self::assertTrue($compilation->isExecutable, 'jouer la carte ne ment sur rien (359.2.c)');
         self::assertNull($compilation->effect, 'un déclenchement ne s’exécute pas en résolvant (383.3)');
         self::assertCount(1, $compilation->inertTriggers);
-        self::assertSame(UnemittedEvent::CardHidden, $compilation->inertTriggers[0]->event);
+        self::assertSame(UnemittedEvent::CardSeenWhileLooking, $compilation->inertTriggers[0]->event);
         self::assertSame(EventProducer::NoProducer, $compilation->inertTriggers[0]->producer);
     }
 
@@ -1375,7 +1381,7 @@ final class RiftboundEffectCompilerTest extends TestCase
     public function test_an_inert_trigger_registers_no_listener(): void
     {
         $this->artifact('vacuous', [$this->triggeredOn(
-            'card_hidden',
+            'card_seen_while_looking',
             ['object' => 'self', 'location' => 'any'],
             $this->action('draw', 1),
         )]);
@@ -1469,20 +1475,20 @@ final class RiftboundEffectCompilerTest extends TestCase
      *
      * L'exemple a suivi celui du test ci-dessus, pour la même raison et aux mêmes dates :
      * `card_discarded` jusqu'au 2026-08-24, `unit_stunned` puis `reveal` le 2026-09-05, `banish`
-     * jusqu'au 2026-09-07 (task-94).
+     * jusqu'au 2026-09-07 (task-94), `card_hidden` jusqu'au 2026-09-16 (task-134).
      */
     public function test_a_trigger_that_also_listens_for_an_emitted_event_is_refused(): void
     {
         $ability = $this->triggeredOn(
-            'card_hidden',
+            'card_seen_while_looking',
             ['object' => 'self', 'location' => 'any'],
             $this->action('draw', 1),
         );
-        $ability['trigger']['events'] = ['card_hidden', 'card_played'];
+        $ability['trigger']['events'] = ['card_seen_while_looking', 'card_played'];
 
         $this->artifact('mixed', [$ability]);
 
-        $this->assertRefused('mixed', EffectCompilationRefusal::UnemittedEvent, 'card_hidden');
+        $this->assertRefused('mixed', EffectCompilationRefusal::UnemittedEvent, 'card_seen_while_looking');
     }
 
     /**

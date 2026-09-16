@@ -86,8 +86,14 @@ final class GameSessionBattlefieldsTest extends WebTestCase
 
     /**
      * <a id="clefs-verrouillees"></a>
-     * **Les cinq clefs d'un Battlefield, exactement**, et les quatre d'une unité par-dessus la
+     * **Les SIX clefs d'un Battlefield, exactement**, et les quatre d'une unité par-dessus la
      * carte décrite.
+     *
+     * La sixième est `facedown` (107.3.a, task-134) : une Facedown Zone est associée à **chaque**
+     * Battlefield, donc la clef est TOUJOURS présente — `{count: 0}` dit « on a regardé, elle est
+     * vide », là qu'une clef absente dirait « pas ta question »
+     * ({@see \App\Plugin\Riftbound\Service\GameSetup\RiftboundBattlefieldView}
+     * `#la-facedown-zone`).
      *
      * Un `assertSame` sur la liste des clefs et pas un `assertArrayHasKey` : ce qui protège un
      * contrat de payload est autant ce qu'il ne porte **pas** — c'est la stance de la 7a sur
@@ -102,10 +108,14 @@ final class GameSessionBattlefieldsTest extends WebTestCase
 
         self::assertCount(1, $battlefields, 'le montage n’en pose qu’un');
         self::assertSame(
-            ['index', 'card', 'controller', 'contestedBy', 'units'],
+            ['index', 'card', 'controller', 'contestedBy', 'units', 'facedown'],
             array_keys($battlefields[0]),
-            'les cinq clefs du champ, et aucune sixième',
+            'les six clefs du champ, et aucune septième',
         );
+
+        // 107.3.f — la ZONE est publique, donc le compte voyage aux deux sièges ; `card` est
+        // ABSENTE tant que rien n'y est caché, et personne ne peut l'être dans ce montage.
+        self::assertSame(['count' => 0], $battlefields[0]['facedown']);
 
         // 190.2.b / 190.3.a.1 — l'état du lieu, et QUI le conteste : la 464.2.c.1 en fait
         // l'Attacker, donc l'index et pas un booléen.
@@ -113,6 +123,53 @@ final class GameSessionBattlefieldsTest extends WebTestCase
         self::assertSame(1, $battlefields[0]['contestedBy']);
         // Le rang, servi et non compté par l'écran — c'est lui que `PlayLocation` écrit.
         self::assertSame(0, $battlefields[0]['index']);
+    }
+
+    /**
+     * <a id="la-carte-cachee-est-privee"></a>
+     * **107.3.f — « *Facedown Zones are Public Zones, though facedown cards located there are
+     * Private* »**, et la phrase se coupe en deux dans le payload (task-134, ⚖️ n°3).
+     *
+     * Le **compte** voyage aux deux sièges — `count: 1` est un fait qu'un adversaire a le droit de
+     * lire, la zone étant publique — et la **carte** n'est posée que pour le siège qui contrôle le
+     * lieu (107.3.c le rend seul capable d'y cacher quoi que ce soit). Pour l'autre, la clef `card`
+     * est **ABSENTE** : « pas ta question », et jamais un `null`, qui se lirait « on a regardé, il
+     * n'y a rien ».
+     *
+     * C'est la SEULE branche par siège de tout ce champ (`RiftboundBattlefieldView` `#public`), et
+     * c'est la règle qui la porte plutôt qu'une garde — sans elle, un adversaire lirait dans la
+     * projection ce que le plateau lui cache.
+     */
+    public function test_the_facedown_card_is_served_to_the_controller_only(): void
+    {
+        [$client, $sessionId] = $this->game($this->boardWithAHiddenCard());
+
+        $client->loginUser($this->userAt(0));
+        $mine = $this->projection($client, $sessionId)['battlefields'][0]['facedown'];
+
+        self::assertSame(1, $mine['count'], '107.3.f : la ZONE est publique');
+        self::assertArrayHasKey('card', $mine, '107.3.c : je contrôle le lieu');
+        self::assertSame(
+            [
+                'instanceId' => 'p0:' . self::HOST_UNIT . ':9',
+                'cardId' => self::HOST_UNIT,
+                'hiddenAtTurn' => 1,
+                // `pose()` met `gestures` sur TOUT nœud à `instanceId`, sans qu'une ligne ait été
+                // écrite pour celui-ci (`.agent/routing.md`) — et il vaut `[]` parce que rien
+                // n'offre de geste sur une carte face cachée : jouer DEPUIS la face cachée
+                // (811.1.b, seconde phrase) est la task-135. Le jour où elle arrivera, c'est cette
+                // clef-là qui portera le `play:`, sans une ligne de projection de plus.
+                'gestures' => [],
+            ],
+            $mine['card'],
+            'l’identifiant de corpus, le tour d’arrivée (811.1.b), et rien d’autre',
+        );
+
+        $client->loginUser($this->userAt(1));
+        $theirs = $this->projection($client, $sessionId)['battlefields'][0]['facedown'];
+
+        self::assertSame(1, $theirs['count'], 'le compte voyage quand même');
+        self::assertArrayNotHasKey('card', $theirs, '107.3.f : la carte est PRIVÉE');
     }
 
     /**
@@ -619,6 +676,36 @@ final class GameSessionBattlefieldsTest extends WebTestCase
         // 141.1.a.1 — la seconde Location : un commandant et une alliée à la Base du siège 0.
         $board->player(0)->base->add($this->instance(0, self::COMMANDER, ZoneId::Base, copy: 1));
         $board->player(0)->base->add($this->instance(0, self::GUEST_UNIT, ZoneId::Base));
+
+        $board->setBattlefields([$battlefield]);
+        $board->markMulliganed(0);
+        $board->markMulliganed(1);
+        $board->setPhase(Phase::Main);
+        $board->openMainPhase();
+
+        return $board;
+    }
+
+    /**
+     * **107.3 — un lieu que le siège 0 contrôle, avec UNE carte cachée dans sa Facedown Zone.**
+     *
+     * Monté à la main pour la raison qui monte déjà le gear attaché : la Game Action Hide (421)
+     * existe, mais l'atteindre depuis une session HTTP demanderait un `[Hidden]` en main, un Power
+     * au pool et un tour joué — trois choses qui n'ont rien à voir avec ce que ce test mesure.
+     *
+     * `hiddenAtTurn` est posé parce que la relecture **LÈVE** sans lui (schéma 1.50,
+     * `CardInstance` `#une-carte-cachee-muette-leve`), et la session passe par un snapshot.
+     */
+    private function boardWithAHiddenCard(): Boardgame
+    {
+        $board = Boardgame::newDuel('m-facedown', 'Seat zero', 'Seat one', rngSeed: 4244);
+
+        $battlefield = new Battlefield($this->instance(0, self::BATTLEFIELD, ZoneId::Battlefield));
+        $battlefield->setController(0);
+
+        $hidden = $this->instance(0, self::HOST_UNIT, ZoneId::FacedownZone, copy: 9);
+        $hidden->markHiddenAt(1);
+        $battlefield->facedownZone->add($hidden);
 
         $board->setBattlefields([$battlefield]);
         $board->markMulliganed(0);
