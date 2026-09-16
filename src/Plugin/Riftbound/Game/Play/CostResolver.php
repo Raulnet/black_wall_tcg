@@ -116,6 +116,21 @@ final readonly class CostResolver
         // dû ({@see BaseCostWaiver} `#pas-une-remise`).
         $base = $limited?->baseOf($printedCost) ?? $printedCost;
 
+        // <a id="le-cout-dune-cachee"></a>
+        // 811.1.b — « *you may play this, **ignoring its base cost*** ». La remise n'est PAS un
+        // argument que trois couches se passeraient : elle se DÉRIVE de l'origine, qui est déjà
+        // portée par l'item (419.1.a, schéma 1.51) et que les trois lecteurs de ce nombre ont
+        // tous sous la main — l'offre, la reprise d'un item Pending (`RiftboundPlayableCards::
+        // pending()` rebâtit le prix depuis la CARTE) et le paiement. C'est exactement le trou que
+        // {@see LimitedPlay} `#le-perimetre` nomme pour la 419.3.b, et l'origine le referme ici.
+        //
+        // **Zéro n'est pas « moins beaucoup »** ({@see BaseCostWaiver} `#pas-une-remise`) : elle
+        // écrase la composante de base EN TÊTE, donc un surcoût de la 356.3 reste dû et la 809.1.c
+        // se paie par-dessus.
+        if ($playedFrom === ZoneId::FacedownZone) {
+            $base = BaseCostWaiver::All->applyTo($base);
+        }
+
         // 356.2 — l'existant, inchangé : les coûts additionnels déclarés puis le surcoût de la
         // cible. Les deux commutent (`CardCost::withAnyPower()` `#any-power`), et ils précèdent la
         // 356.3 parce que le règlement les numérote ainsi.

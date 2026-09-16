@@ -220,6 +220,7 @@ final readonly class RiftboundTargetView implements AffectedObjects
         int $committed = 0,
         array $chosen = [],
         array $designated = [],
+        ?string $boundLocation = null,
     ): array {
         // 355.9.a — une cible de JOUEUR n'a aucune candidate du Board : ce que la contrainte
         // remplace n'est pas un filtre mais la population entière (`#les-sieges`).
@@ -228,7 +229,11 @@ final readonly class RiftboundTargetView implements AffectedObjects
         }
 
         return $this->admitted(
-            $this->collect($board, $requirement, $sourceInstanceId, $chooserIndex),
+            $this->boundedToOneLocation(
+                $this->collect($board, $requirement, $sourceInstanceId, $chooserIndex),
+                $requirement,
+                $boundLocation,
+            ),
             $chooserIndex,
             $requirement,
             $board,
@@ -401,6 +406,55 @@ final readonly class RiftboundTargetView implements AffectedObjects
         }
 
         return $candidates;
+    }
+
+    /**
+     * <a id="la-borne-dune-carte-cachee"></a>
+     * **811.1.d.2 — les candidates d'une carte jouée depuis la FACE CACHÉE sont celles du
+     * Battlefield où elle était cachée.**
+     *
+     * ```
+     * 811.1.d.   Some choices made while playing a card from Hidden are restricted to the
+     *            battlefield where it was hidden. A card cannot be played from Hidden if it is a
+     *            spell with no valid targets under these restrictions.
+     * 811.1.d.2. If a hidden spell or a play effect of a hidden permanent chooses any targets,
+     *            those targets must be chosen from among options at that battlefield, UNLESS the
+     *            ability explicitly restricts targeting in a way that makes this impossible.
+     * 811.1.d.2.a. Each target is treated separately and individually when processing this rule.
+     * ```
+     *
+     * **C'est un filtre de LOCATION posé par l'ORIGINE, jamais un champ de la contrainte** : ce qui
+     * borne ne vient pas de la carte (que `TargetRequirement` décrit) mais de l'ACTE de jeu, donc
+     * il s'applique en sortie du balayage — au même endroit et de la même façon que le « *here* »
+     * d'`atSourceLocation`, sur la chaîne de `RiftboundCardLocator`.
+     *
+     * <a id="la-clause-qui-lexclut"></a>
+     * **La clause « *unless … makes this impossible* » est STRUCTURELLE et se lit sur la
+     * contrainte** ({@see TargetRequirement::admitsALocationBound()}) : un Chain Item (355.9.a.2),
+     * une carte d'une zone hors Board (355.9.a) et un JOUEUR n'ont **aucune Location**, donc les
+     * borner ne laisserait aucune candidate à des clauses que la règle ne veut pas fermer. Les
+     * trois sont lues sur la contrainte elle-même plutôt que devinées d'un texte.
+     *
+     * **La 811.1.d.2.a est vraie par construction** : chaque rang appelle `legalFor()` séparément,
+     * donc chaque cible est bornée pour son propre compte.
+     *
+     * @param list<array{0: CardInstance, 1: string}> $candidates
+     *
+     * @return list<array{0: CardInstance, 1: string}>
+     */
+    private function boundedToOneLocation(
+        array $candidates,
+        TargetRequirement $requirement,
+        ?string $boundLocation,
+    ): array {
+        if ($boundLocation === null || !$requirement->admitsALocationBound()) {
+            return $candidates;
+        }
+
+        return array_values(array_filter(
+            $candidates,
+            static fn (array $candidate): bool => $candidate[1] === $boundLocation,
+        ));
     }
 
     /**

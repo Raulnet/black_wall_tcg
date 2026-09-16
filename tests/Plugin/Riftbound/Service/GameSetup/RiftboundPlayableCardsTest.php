@@ -719,6 +719,7 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         'ogn-137-298',
         'ogn-139-298',
         'ogn-142-298',
+        'ogn-167-298',
         'ogn-171-298',
         'ogn-174-298',
         'ogn-175-298',
@@ -790,6 +791,7 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         'sfd-113a-221',
         'sfd-115-221',
         'sfd-118-221',
+        'sfd-121-221',
         'sfd-124-221',
         'sfd-125-221',
         'sfd-126-221',
@@ -799,6 +801,7 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         'sfd-133-221',
         'sfd-134-221',
         'sfd-138-221',
+        'sfd-139-221',
         'sfd-144-221',
         'sfd-150-221',
         'sfd-152-221',
@@ -1112,6 +1115,7 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         'ogn-137-298',
         'ogn-139-298',
         'ogn-142-298',
+        'ogn-167-298',
         'ogn-168-298',
         'ogn-171-298',
         'ogn-174-298',
@@ -1191,6 +1195,7 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         'sfd-113a-221',
         'sfd-115-221',
         'sfd-118-221',
+        'sfd-121-221',
         'sfd-124-221',
         'sfd-125-221',
         'sfd-126-221',
@@ -1200,6 +1205,7 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         'sfd-133-221',
         'sfd-134-221',
         'sfd-138-221',
+        'sfd-139-221',
         'sfd-144-221',
         'sfd-150-221',
         'sfd-152-221',
@@ -2441,6 +2447,12 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
             'targeting_effect:optional:deal_damage:zone:battlefield' => 2,
             // **355.8 (task-87)** — les deux `Blade Dancer` : le cri de la 355.8 les fait
             // tomber une couche plus bas, sur le « *you may exhaust me* » qu'elles enveloppent.
+            // task-135 — `Tornado Warrior` (ven-099-166) entre dans ce recensement parce que sa
+            // déclenchée compile enfin (`origin: facedown`, 419.1.a) : son « *you may empower
+            // something here* » décrit une population par sa seule Location (355.10.b) et sans
+            // aucune classification, donc le refus tombe une couche plus bas que le `disempower`
+            // retardé que le cadrage annonçait.
+            'targeting_effect:optional:empower:filter:no_type' => 1,
             'targeting_effect:optional:exhaust:determiner:self' => 2,
             'targeting_effect:optional:kill:filter:statComparisons:energy_cost' => 1,
             // Task-101 : `Ambessa, Fated Blade` est refusée PLUS PROFOND depuis que son `kill`
@@ -2554,7 +2566,12 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         // « *another* » est désormais une exclusion lue (355.9.b). Les deux `optional:ready:
         // filter:excludes` restent dans la table et changent de NOM : ce qui les retient est une
         // population sans TYPE, un refus plus profond et donc plus juste.
-        self::assertSame(38, $counted, 'la somme est CLOSE : 41 après la task-94, 45 depuis que la Condition composée (383.2.a) fait descendre Ivern et Ornn d\'une couche (task-95), 46 depuis que le `choose` d\'un JOUEUR compile et fait descendre Kharox d\'une couche (task-97), 51 depuis que la charge utile d\'un fait (task-98) fait descendre les trois Virtuoso et les deux Sivir, 43 depuis que « *look at the top N, you may reveal one and draw it* » compile (task-99), 42 depuis que « *channel 1 rune exhausted* » compile (task-107), 43 depuis que « *you may play me to an open battlefield* » compile (task-122), 39 depuis qu\'un `move` optionnel pose ses deux questions au même rang (task-125), 40 depuis que le filtre sur un objet LIÉ fait descendre `Veiled Temple` d\'une couche (task-127), 39 depuis qu\'un « *you may return … from your trash* » compile (task-129), 38 depuis que « *another* » est une exclusion lue (task-132)');
+        // **38 → 39 le 2026-09-16 (task-135)** : `Tornado Warrior` ARRIVE dans cette table sans
+        // en sortir personne — sa déclenchée compile enfin (`origin: facedown`, 419.1.a), donc son
+        // « *you may empower something here* » devient LE premier refus de la carte. Une table qui
+        // grandit d'une carte entrée une couche plus haut est le mouvement inverse des dix lignes
+        // ci-dessus, et il est aussi mesuré qu'elles.
+        self::assertSame(39, $counted, 'la somme est CLOSE : 41 après la task-94, 45 depuis que la Condition composée (383.2.a) fait descendre Ivern et Ornn d\'une couche (task-95), 46 depuis que le `choose` d\'un JOUEUR compile et fait descendre Kharox d\'une couche (task-97), 51 depuis que la charge utile d\'un fait (task-98) fait descendre les trois Virtuoso et les deux Sivir, 43 depuis que « *look at the top N, you may reveal one and draw it* » compile (task-99), 42 depuis que « *channel 1 rune exhausted* » compile (task-107), 43 depuis que « *you may play me to an open battlefield* » compile (task-122), 39 depuis qu\'un `move` optionnel pose ses deux questions au même rang (task-125), 40 depuis que le filtre sur un objet LIÉ fait descendre `Veiled Temple` d\'une couche (task-127), 39 depuis qu\'un « *you may return … from your trash* » compile (task-129), 38 depuis que « *another* » est une exclusion lue (task-132), 39 depuis qu\'une carte cachée compile sa déclenchée (task-135)');
     }
 
     /**
@@ -3224,9 +3241,13 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
             'ENTREE' => 9,
             'trigger_subject_unknown:unrecorded/any' => 1,
             'unsupported_node:conditional:event_occurred:reveal' => 2,
+            // task-135 — les quatre `Teemo, Strategist` : leur SECONDE clause (`origin: hidden`,
+            // 419.1.a) se lit depuis la 1.51, donc le refus tombe sur ce que l'effet DEMANDE — un
+            // compte de `[Hidden]` parmi cinq cartes révélées (811.5), c'est-à-dire une population
+            // qu'aucune classification ne borne.
+            'unsupported_node:count:filter:no_type' => 4,
             'unsupported_trigger:alt:0:filter.lacksNamedConditions' => 2,
             'unsupported_trigger:alt:0:filter.tags' => 1,
-            'unsupported_trigger_restriction:alt:0:origin' => 4,
             'unsupported_trigger_restriction:participant' => 5,
         ], $tally, '383.2.a — la somme des 24 est close');
     }

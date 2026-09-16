@@ -1139,6 +1139,14 @@ final readonly class RiftboundTriggerDetector
             return 0;
         }
 
+        // 419.1.a / 811 — D'OÙ la carte est partie, posée au seul cri de `card_played`
+        // ({@see TriggerListener} `#lorigine`). Elle est ici pour la raison qui y met déjà les
+        // qualifiers : ce qui répond est l'ÉVÉNEMENT et non le plateau — l'item qui la portait a
+        // quitté la Chain dans le pas qui a crié ({@see EmittedEvent} `#lorigine-ne-se-stocke-pas`).
+        if (!$listener->admitsTheOrigin($event->playedFrom)) {
+            return 0;
+        }
+
         if (!$this->atTheRightOccurrence($board, $source, $listener, $event)) {
             return 0;
         }

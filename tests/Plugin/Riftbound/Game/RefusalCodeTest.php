@@ -212,6 +212,13 @@ final class RefusalCodeTest extends TestCase
             // retire ce que la 355.2.a donnait sans condition. Même code que les trois voisins,
             // pour la raison qui les réunit déjà — « cette Location n'est pas offerte ».
             'IllegalLocation',        // 054.1
+            // 811.1.d.1 / 811.1.d.1.a (task-135) — une carte jouée depuis sa FACE CACHÉE doit
+            // l'être au Battlefield où elle était cachée, gear compris. Même code que ses quatre
+            // voisins et pour la même raison — « cette Location n'est pas offerte » —, et il est
+            // posé APRÈS la 054.1 et AVANT la 149.2 : la règle nomme elle-même ce qu'elle
+            // **écarte** (« *overrides the normal restriction that gear have* »), donc il doit
+            // rendre avant que ce refus-là ne soit lu.
+            'IllegalLocation',        // 811.1.d.1
             'IllegalLocation',        // 149.2
             'IllegalLocation',        // 355.2.a
             // 822.3 — la Location d'Ambush relue à la finalisation. **Le même code que la 355.2.a

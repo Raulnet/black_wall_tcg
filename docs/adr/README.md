@@ -2,7 +2,7 @@
 
 Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make adr-index`). Un ADR par décision, numéroté chronologiquement par date de décision, corps mot pour mot — la forme est décrite dans [0000](0000-format-des-adr.md).
 
-**72 ADR.**
+**73 ADR.**
 
 | N° | Date | Statut | Titre |
 |---|---|---|---|
@@ -78,3 +78,4 @@ Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make ad
 | [0069](0069-schema-1-48-un-token-sans-carte-de-corpus.md) | 2026-09-15 | acceptée | Schéma 1.48 — un token SANS carte de corpus (439.2, 187) |
 | [0070](0070-schema-1-49-la-pile-de-continuations.md) | 2026-09-15 | acceptée | Schéma 1.49 — la PILE de continuations (419.3, 359.3, 340.1) |
 | [0071](0071-schema-1-50-le-tour-ou-une-carte-a-ete-cachee.md) | 2026-09-16 | acceptée | Schéma 1.50 — le TOUR où une carte a été cachée (421, 811.1.b) |
+| [0072](0072-schema-1-51-la-face-cachee-comme-origine.md) | 2026-09-16 | acceptée | Schéma 1.51 — la FACE CACHÉE comme origine d'un acte de jeu (811.1.b, 419.1.a) |

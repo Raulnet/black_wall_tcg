@@ -257,8 +257,16 @@ final readonly class PlayCard
         bool $fromTrash = false,
         bool $limited = false,
         bool $fromBanishment = false,
+        bool $fromFacedown = false,
     ): ChainItem {
-        [$card, $origin] = $this->fromOrigin($game, $seatIndex, $instanceId, $fromTrash, $fromBanishment);
+        [$card, $origin] = $this->fromOrigin(
+            $game,
+            $seatIndex,
+            $instanceId,
+            $fromTrash,
+            $fromBanishment,
+            $fromFacedown,
+        );
         // 419.3.a — « *This treats Play as a **Limited Action*** » : la 338.1.a.2 borne les
         // Discretionary Actions (353) et non celles-ci. Un effet qui joue une carte le fait
         // forcément en Closed State — la Chain porte l'item qui résout —, donc lire le timing ici
@@ -266,13 +274,39 @@ final readonly class PlayCard
         if (!$limited) {
             $this->assertTiming($game, $isReaction);
         }
-        $this->assertLocation($game, $seatIndex, $location, $ambushes, $isNonUnitGear, $card->cardId);
+        // 811.1.d.1 — le Battlefield où la carte était cachée, lu AVANT qu'elle ne quitte sa zone :
+        // c'est lui que la Location doit nommer, gear compris (811.1.d.1.a). `null` partout ailleurs.
+        $facedownAt = $fromFacedown ? $this->facedownBattlefieldOf($game, $instanceId) : null;
+        $this->assertLocation(
+            $game,
+            $seatIndex,
+            $location,
+            $ambushes,
+            $isNonUnitGear,
+            $card->cardId,
+            $facedownAt,
+        );
         $this->assertDeclaredCosts($instanceId, $declaredCosts, $offeredCosts);
 
         // 354.1 — poser l'item ferme l'état ; 328 pose le carton dans la Non-Board Zone qu'est la
         // Chain, et l'item à côté de lui (`Chain` docblock `#deux-collections`).
         // La carte est retirée de la zone où on vient de la TROUVER, jamais d'une zone nommée
         // d'avance : c'est la même lecture qui décide du refus et du retrait (`#deux-zones`).
+        // <a id="la-421-4-au-play"></a>
+        // 421.4 — « *If a facedown card **would change zones**, its owner reveals it* ». Jouer EST
+        // un changement de zone (354, la carte part pour la Chain), donc le cri part ici, **AVANT**
+        // le déplacement : la règle écrit « *would* », et la carte est encore face cachée à
+        // l'instant où elle est présentée. La forme est celle du Cleanup (`Cleanup` `#la-421-4`) et
+        // celle du Reveal de la 424 — source `null`, la carte en participant, siège du
+        // **PROPRIÉTAIRE** (127.1) —, parce que c'est le même fait.
+        //
+        // **Ce n'est PAS redondant avec la 328**, qui pose le carton face visible sur la Chain une
+        // ligne plus bas : la 328 décrit l'état APRÈS, la 421.4 est le fait du passage. C'est ce
+        // second qu'une carte peut écouter.
+        if ($fromFacedown) {
+            $game->emit(new EmittedEvent(GameEvent::Reveal, $card->ownerIndex(), null, [$instanceId]));
+        }
+
         $origin->remove($instanceId);
         $card->moveTo(ZoneId::Chain);
         $game->chain()->zone->add($card);
@@ -313,7 +347,15 @@ final readonly class PlayCard
         // `#absente`). Aucune carte du corpus ne la demande : les dix nœuds `resource_spent`
         // écrivent tous « *when you play a **spell*** ».
         if ($kind->resolvesOnFinalize()) {
-            $game->emit(new EmittedEvent(GameEvent::CardPlayed, $seatIndex, $instanceId));
+            // 419.1.a / 811 — D'OÙ elle part, porté par le fait et **jamais sérialisé**
+            // ({@see EmittedEvent} `#lorigine-ne-se-stocke-pas`) : l'item aura quitté la Chain
+            // (359.2) quand le détecteur drainera la file, donc le relire là serait toujours `null`.
+            $game->emit(new EmittedEvent(
+                GameEvent::CardPlayed,
+                $seatIndex,
+                $instanceId,
+                playedFrom: $item->origin,
+            ));
         }
 
         $this->cleanup->becomesOutstanding($game, CleanupTrigger::PendingItemAdded);
@@ -675,7 +717,7 @@ final readonly class PlayCard
             'Rule 419.1.a: chain item "%s" is a card and must name the zone it came from.',
             $instanceId,
         )));
-        $zone = $origin === null ? null : $this->originZone($game, $seatIndex, $origin);
+        $zone = $origin === null ? null : $this->originZone($game, $seatIndex, $origin, $item);
 
         foreach ([...$above, $item] as $undone) {
             $game->removeChainItem($undone);
@@ -803,6 +845,9 @@ final readonly class PlayCard
                 facts: $energy === null
                     ? EventFacts::none()
                     : EventFacts::none()->with(EventFact::EnergySpent, $energy),
+                // 419.1.a / 811 — la même origine qu'à la pose d'un permanent, lue sur l'item qui
+                // résout et qui n'aura plus de Chain au moment du drain (`#lorigine-ne-se-stocke-pas`).
+                playedFrom: $item->origin,
             ));
         }
 
@@ -2670,7 +2715,7 @@ final readonly class PlayCard
      * est écrite quand même, en `LogicException` d'une ligne, parce que le jour où quelque chose
      * l'y remettrait il vaut mieux planter que superposer deux champions.
      */
-    private function originZone(Boardgame $game, int $seatIndex, ZoneId $origin): Zone
+    private function originZone(Boardgame $game, int $seatIndex, ZoneId $origin, ChainItem $item): Zone
     {
         $player = $game->player($seatIndex);
 
@@ -2687,6 +2732,13 @@ final readonly class PlayCard
             // aucune reprise ne le défait. Elle est écrite parce que le `match` LÈVE : l'omettre
             // ferait planter le jour où un sort y passera, ce que la pile de continuations ouvrira.
             ZoneId::Banishment => $player->banishment,
+            // 811.1.b / 358.5 — la CINQUIÈME origine (`#la-cinquieme`), et la seule dont la zone
+            // dépende d'un CHOIX de l'item : la 107.3.a associe une Facedown Zone à CHAQUE
+            // Battlefield, donc « la Facedown Zone » n'existe pas — c'est celle du lieu où la
+            // 811.1.d.1 a forcé la Location (355.15). La 107.3.b (une occupation maximale d'une
+            // carte) est **vraie par construction** : la carte vient d'en sortir, et la 811.1.b
+            // interdit d'en cacher une seconde là tant que celle-ci y était.
+            ZoneId::FacedownZone => $this->facedownZoneOf($game, $seatIndex, $item),
             // La stance du `default` de `performEngineStep()`. Elle était **binaire** jusqu'à la
             // task-65 — tout ce qui n'était pas la Champion Zone revenait en MAIN —, donc une
             // troisième origine y aurait rendu une carte à une zone d'où elle n'était pas partie :
@@ -2696,6 +2748,62 @@ final readonly class PlayCard
                 $origin->value,
             )),
         };
+    }
+
+    /**
+     * **107.3.a / 811.1.d.1 — à QUEL Battlefield cette carte est cachée**, ou `null`.
+     *
+     * Lu sur le plateau et **avant** que la carte ne quitte sa zone : c'est ce lieu-là que la
+     * Location devra nommer, et l'item le portera ensuite dans ses `choices` (355.15), ce qui rend
+     * une reprise exacte (`#la-facedown-dun-item`).
+     */
+    private function facedownBattlefieldOf(Boardgame $game, string $instanceId): ?int
+    {
+        foreach ($game->battlefields() as $index => $battlefield) {
+            if ($battlefield->facedownZone->find($instanceId) !== null) {
+                return $index;
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * <a id="la-facedown-dun-item"></a>
+     * **811.1.d.1 / 107.3.a — la Facedown Zone du Battlefield que l'item NOMME.**
+     *
+     * Une Facedown Zone par Battlefield (107.3.a), donc la question « *laquelle ?* » a une réponse
+     * et une seule : celle de la Location que la 811.1.d.1 a **forcée** à l'étape 2 et que la
+     * 355.15 a figée sur l'item. La relire là plutôt que de chercher la zone vide du plateau est ce
+     * qui rend une reprise exacte quand deux lieux sont contrôlés.
+     *
+     * **La 107.3.c est revérifiée**, et ce n'est pas redondant : perdre le contrôle du lieu entre
+     * la pose et la reprise est un état que le Cleanup produit (190.4.c, 323.6), et y rendre la
+     * carte violerait la règle en silence.
+     */
+    private function facedownZoneOf(Boardgame $game, int $seatIndex, ChainItem $item): Zone
+    {
+        $location = $item->choice('location');
+        $index = is_string($location) ? PlayLocation::fromId($location)->battlefieldIndex : null;
+
+        if ($index === null) {
+            throw new \LogicException(sprintf(
+                'Rule 811.1.d.1: chain item "%s" comes from a Facedown Zone and must name its Battlefield.',
+                $item->instanceId,
+            ));
+        }
+
+        $battlefield = $game->battlefieldAt($index);
+
+        if ($battlefield->controllerIndex() !== $seatIndex) {
+            throw new \LogicException(sprintf(
+                'Rule 107.3.c: seat %d no longer controls battlefield %d, so nothing returns to its Facedown Zone.',
+                $seatIndex,
+                $index,
+            ));
+        }
+
+        return $battlefield->facedownZone;
     }
 
     /**
@@ -3000,10 +3108,26 @@ final readonly class PlayCard
         string $instanceId,
         bool $fromTrash = false,
         bool $fromBanishment = false,
+        bool $fromFacedown = false,
     ): array {
         $player = $game->player($seatIndex);
 
         $zones = [$player->hand, $player->championZone];
+
+        if ($fromFacedown) {
+            // <a id="la-cinquieme"></a>
+            // 811.1.b / 419.1.a — la CINQUIÈME origine, aussi conditionnelle que le Trash : la
+            // 419.1.a ne l'ouvre à personne « *by default* », et ce qui l'ouvre est le texte du
+            // mot-clef `[Hidden]` sur une carte que l'offre a nommée (cachée à un tour ANTÉRIEUR,
+            // 811.1.b). Les Facedown Zones des Battlefields que ce siège CONTRÔLE, et elles
+            // seules : la 107.3.c interdit d'en occuper une autre, donc y chercher serait chercher
+            // là où la carte de ce siège ne peut pas être.
+            foreach ($game->battlefields() as $battlefield) {
+                if ($battlefield->controllerIndex() === $seatIndex) {
+                    $zones[] = $battlefield->facedownZone;
+                }
+            }
+        }
 
         if ($fromTrash) {
             // 829.1.b / 419.1.a — voir `#la-troisieme`.
@@ -3440,6 +3564,7 @@ final readonly class PlayCard
         bool $ambushes,
         bool $isNonUnitGear,
         string $cardId,
+        ?int $facedownAt = null,
     ): void {
         // 054.1 / 054.2 — « *Can't beats Can* », et c'est le SEUL refus de cette méthode qui se
         // pose avant la Base : le « *only* » de `Perched Grimwyrm` retire ce que la 355.2.a donnait
@@ -3452,6 +3577,25 @@ final readonly class PlayCard
                 $cardId,
                 $location->id(),
             ), '054.1', RefusalCode::IllegalLocation);
+        }
+
+        // <a id="la-811-1-d-1"></a>
+        // 811.1.d.1 — « *A hidden permanent must be played to that battlefield* », et la
+        // 811.1.d.1.a ajoute « *This includes hidden gear, and **overrides the normal restriction**
+        // that gear have in only being allowed to be played to base* ». Les deux refus qui suivent
+        // sont donc écartés pour cette origine — le 149.2 parce que la règle le nomme, le 355.2.a
+        // parce que la 107.3.c garantissait déjà le contrôle du lieu quand la carte y a été cachée.
+        // La 054.1 ci-dessus, elle, s'applique : « *Can't beats Can* » précède tout accord.
+        if ($facedownAt !== null) {
+            if ($location->battlefieldIndex === $facedownAt) {
+                return;
+            }
+
+            throw new TurnRuleViolationException(sprintf(
+                'Rule 811.1.d.1: a card hidden at battlefield %d must be played there, not to "%s".',
+                $facedownAt,
+                $location->id(),
+            ), '811.1.d.1', RefusalCode::IllegalLocation);
         }
 
         if ($location->isBase()) {

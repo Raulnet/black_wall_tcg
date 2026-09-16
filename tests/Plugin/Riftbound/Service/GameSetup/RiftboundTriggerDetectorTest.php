@@ -68,6 +68,86 @@ final class RiftboundTriggerDetectorTest extends TestCase
         rmdir($this->dir);
     }
 
+    /**
+     * **419.1.a / 811 — « *when you play a card from face down* »** part quand le fait le dit, et
+     * jamais autrement ({@see \App\Plugin\Riftbound\Game\Trigger\TriggerOrigin}).
+     *
+     * Ce qui répond n'est ni le plateau ni le registre du tour mais l'ÉVÉNEMENT lui-même : l'item
+     * qui portait l'origine a quitté la Chain dans le pas qui a crié, donc le fait la transporte
+     * ({@see \App\Plugin\Riftbound\Game\Trigger\EmittedEvent} `#lorigine-ne-se-stocke-pas`).
+     */
+    public function test_a_facedown_origin_restriction_is_confronted_to_the_event(): void
+    {
+        $this->artifact('broker', $this->trigger(
+            'card_played',
+            $this->subject('any', 'any', null, [['kind' => 'origin', 'origin' => 'facedown']]),
+        ));
+
+        $board = $this->board();
+        $board->player(0)->base->add($this->instance('p0:broker', 'broker'));
+        $board->emit(new EmittedEvent(GameEvent::CardPlayed, 0, 'p0:other', playedFrom: ZoneId::Hand));
+
+        self::assertSame([], $this->detector()->detect($board), 'depuis la MAIN : ça ne part pas');
+
+        $board->emit(new EmittedEvent(
+            GameEvent::CardPlayed,
+            0,
+            'p0:other',
+            playedFrom: ZoneId::FacedownZone,
+        ));
+
+        self::assertCount(1, $this->detector()->detect($board), 'rule 811.1.b');
+    }
+
+    /**
+     * **811 — `facedown` et `hidden` sont DEUX IMPRESSIONS DU MÊME FAIT**, et la grammaire les garde
+     * séparées exprès ({@see \App\Plugin\Riftbound\Game\Trigger\TriggerOrigin}
+     * `#deux-mots-un-fait`). Le moteur, lui, répond à la RÈGLE : les deux admettent la même zone.
+     */
+    public function test_the_hidden_wording_reads_the_same_zone(): void
+    {
+        $this->artifact('monk', $this->trigger(
+            'card_played',
+            $this->subject('any', 'any', null, [['kind' => 'origin', 'origin' => 'hidden']]),
+        ));
+
+        $board = $this->board();
+        $board->player(0)->base->add($this->instance('p0:monk', 'monk'));
+        $board->emit(new EmittedEvent(
+            GameEvent::CardPlayed,
+            0,
+            'p0:other',
+            playedFrom: ZoneId::FacedownZone,
+        ));
+
+        self::assertCount(1, $this->detector()->detect($board), 'rule 811');
+    }
+
+    /**
+     * **419.1.a — `not_hand` n'est PAS l'union des deux autres** : le Trash (829), la Champion Zone
+     * (108.3.d) et le Bannissement (427) y répondent aussi.
+     */
+    public function test_the_not_hand_restriction_admits_every_origin_but_the_hand(): void
+    {
+        $this->artifact('tempest', $this->trigger(
+            'card_played',
+            $this->subject('any', 'any', null, [['kind' => 'origin', 'origin' => 'not_hand']]),
+        ));
+
+        $board = $this->board();
+        $board->player(0)->base->add($this->instance('p0:tempest', 'tempest'));
+
+        foreach ([ZoneId::Trash, ZoneId::ChampionZone, ZoneId::Banishment, ZoneId::FacedownZone] as $origin) {
+            $board->emit(new EmittedEvent(GameEvent::CardPlayed, 0, 'p0:other', playedFrom: $origin));
+
+            self::assertCount(1, $this->detector()->detect($board), $origin->value);
+        }
+
+        $board->emit(new EmittedEvent(GameEvent::CardPlayed, 0, 'p0:other', playedFrom: ZoneId::Hand));
+
+        self::assertSame([], $this->detector()->detect($board), 'la main, et elle seule');
+    }
+
     /** 383.4.a — « when you play me » part quand c'est bien **elle** qui a été jouée. */
     public function test_a_self_trigger_fires_when_its_own_source_is_the_event_object(): void
     {
@@ -1480,15 +1560,21 @@ final class RiftboundTriggerDetectorTest extends TestCase
      *
      * Une carte refusée pour sa seconde clause et une carte refusée pour sa première ne sont pas le
      * même chantier ; un compte qui les confondrait ferait croire qu'une mécanique en débloque deux
-     * fois plus. C'est le cas réel de Teemo au corpus : sa seconde clause porte un `origin`
-     * (419.1.a) que ce moteur ne lit pas, et le refus le dit avec son rang.
+     * fois plus.
+     *
+     * **L'exemple a CHANGÉ avec la task-135**, et c'est ce qu'un exemple mesuré doit faire : la
+     * seconde clause de Teemo portait un `origin` (419.1.a), que le moteur lit depuis la 1.51
+     * ({@see \App\Plugin\Riftbound\Game\Trigger\TriggerOrigin}). Ce qui reste illisible et que
+     * le corpus écrit sur une seconde clause est le `participant` de la 434.1.a.1 — « *When you
+     * attach an Equipment **to me*** » —, refusé parce qu'`Attach::perform()` ne crie aucun
+     * participant.
      */
     public function test_a_refusal_names_the_rank_of_the_clause_that_blocks(): void
     {
         $this->artifact('teemo', $this->withAlternative(
             $this->trigger('gains_defender_designation', $this->subject('self', 'any')),
             'card_played',
-            $this->subject('self', 'any', null, [['kind' => 'origin', 'origin' => 'hidden']]),
+            $this->subject('self', 'any', null, [['kind' => 'participant', 'role' => 'self']]),
         ));
 
         $compiler = new RiftboundEffectCompiler(
@@ -1502,7 +1588,7 @@ final class RiftboundTriggerDetectorTest extends TestCase
         $compilation = $compiler->compile('teemo');
 
         self::assertFalse($compilation->isExecutable);
-        self::assertSame('alt:0:origin', $compilation->detail);
+        self::assertSame('alt:0:participant', $compilation->detail);
     }
 
     /**

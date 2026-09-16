@@ -214,7 +214,14 @@ final readonly class RiftboundPlayableCards
             // après la main (`#deux-origines`) : la liste d'avant reste un **préfixe** de celle-ci,
             // donc `FirstPlayThenFirstMovePolicy` (« la première offerte ») garde exactement le
             // comportement qu'elle avait.
-            'plays' => [...$verdicts['plays'], ...$this->fromTrash($board, $seatIndex, $base)],
+            // 811.1.b — la face cachée vient EN DERNIER, pour la raison qui met déjà le Trash
+            // après la Champion Zone (`#deux-origines`) : la liste d'avant reste un **préfixe** de
+            // celle-ci, donc `FirstPlayThenFirstMovePolicy` garde exactement son comportement.
+            'plays' => [
+                ...$verdicts['plays'],
+                ...$this->fromTrash($board, $seatIndex, $base),
+                ...$this->fromFacedown($board, $seatIndex, $base),
+            ],
             // 419.1.a / `.agent/routing.md` — **AUCUN verdict pour le Trash**, et c'est une
             // décision et non un oubli (`#pas-de-verdict-au-trash`).
             'unplayable' => $verdicts['unplayable'],
@@ -276,6 +283,86 @@ final readonly class RiftboundPlayableCards
     }
 
     /**
+     * **811.1.b — les cartes CACHÉES que ce siège peut jouer.**
+     *
+     * ```
+     * 811.1.b. … Beginning on the next turn, this gains [Reaction] and you may play this, ignoring
+     *          its base cost.
+     * 811.1.d.1. A hidden permanent must be played to that battlefield.
+     * 811.1.d.1.a. This includes hidden gear, and overrides the normal restriction that gear have
+     *          in only being allowed to be played to base.
+     * 107.3.c. Cards can only be placed in or occupy the Facedown Zone if the controller of the
+     *          card also controls the associated Battlefield.
+     * ```
+     *
+     * <a id="cinquieme-origine"></a>
+     * ## La CINQUIÈME origine, et elle est conditionnelle comme les deux précédentes
+     *
+     * Une carte de la main ou de la Champion Zone est candidate **parce qu'elle y est** (419.1.a) ;
+     * une carte cachée ne l'est que si **deux** faits tiennent, et c'est la 811.1.b qui les écrit :
+     * le lieu est contrôlé (107.3.c, sans quoi le Cleanup l'aurait retirée — 107.3.d) et le tour
+     * d'arrivée est **antérieur** au tour courant (« *beginning on the next turn* », schéma 1.50).
+     * Une carte cachée ce tour-ci n'est donc pas offerte, et ce n'est pas un verdict — c'est
+     * l'absence de question, la stance de `#pas-de-verdict-au-trash`.
+     *
+     * <a id="la-destination-est-forcee"></a>
+     * ## La destination est FORCÉE, et c'est l'ORIGINE qui la pose
+     *
+     * `locations` vaut **exactement** `[battlefield:{n}]` — le lieu où la carte était cachée —, pour
+     * un gear (811.1.d.1.a) comme pour une unité, et **même pour un sort**. La 355.2.a n'entre pas :
+     * ce n'est ni un accord de passive (task-93) ni une permission de mot-clef (822.1.b) mais une
+     * borne que la règle pose sur l'ACTE, donc `locationsFor()` n'est pas appelée du tout.
+     *
+     * **Un sort la porte aussi, et ce n'est pas un abus** : la 811.1.d borne les choix faits en
+     * jouant depuis Hidden, et l'item doit se souvenir d'où il vient pour qu'une reprise (444.2.a)
+     * le rende à la bonne Facedown Zone — la 107.3.a en associe une à **chaque** Battlefield.
+     * `PlayCard::begin()` inscrit déjà une Location sur tout item, sort compris.
+     *
+     * **La 054.1 s'applique quand même** : « *Can't beats Can* » précède tout accord, donc une
+     * passive qui interdit ce lieu à cette carte retire la seule case et rien n'est offert.
+     *
+     * <a id="le-cout-est-derive"></a>
+     * ## Le coût n'est pas passé, il se DÉRIVE de l'origine
+     *
+     * `costOf()` lit `playedFrom` (419.1.a) et le site unique du Total Cost applique la 356.1.b sur
+     * une origine `facedown_zone` ({@see CostResolver} `#le-cout-dune-cachee`). C'est ce qui fait
+     * qu'un item resté **Pending** le temps d'une cible se relit au bon prix par `pending()`, qui
+     * rebâtit le coût depuis la CARTE — le trou que {@see \App\Plugin\Riftbound\Game\Play\LimitedPlay}
+     * `#le-perimetre` nomme pour la 419.3.b et que l'origine referme ici.
+     *
+     * @param array{runes: list<array<string, mixed>>, floating: list<array<string, mixed>>, adds: list<array<string, mixed>>} $base
+     *
+     * @return list<RiftboundPlayableCard>
+     */
+    private function fromFacedown(Boardgame $board, int $seatIndex, array $base): array
+    {
+        $cards = [];
+        $at = [];
+
+        foreach ($board->battlefields() as $index => $battlefield) {
+            // 107.3.c — une carte de ce siège n'occupe que la zone d'un lieu qu'il contrôle.
+            if ($battlefield->controllerIndex() !== $seatIndex) {
+                continue;
+            }
+
+            foreach ($battlefield->facedownZone->cards() as $card) {
+                // 811.1.b — « *beginning on the NEXT turn* ». `null` ne passe pas : une carte d'une
+                // Facedown Zone porte toujours son tour (schéma 1.50, la relecture LÈVE sinon).
+                if ($card->hiddenAtTurn() === null || $card->hiddenAtTurn() >= $board->turnNumber()) {
+                    continue;
+                }
+
+                $cards[] = $card;
+                $at[$card->instanceId] = $index;
+            }
+        }
+
+        return $cards === []
+            ? []
+            : $this->among($board, $seatIndex, $base, $cards, facedownAt: $at)['plays'];
+    }
+
+    /**
      * La carte que le **Pending Chain Item** de ce siège est en train de jouer, avec les façons de
      * payer son coût telles qu'elles sont *maintenant*.
      *
@@ -323,6 +410,8 @@ final readonly class RiftboundPlayableCards
      * @param list<CardInstance> $cards
      * @param array<string, CardCost> $alternateCosts 829.1.c.1 — par instance, le coût qui REMPLACE
      *                                                l'imprimé ; vide pour la main et la Champion Zone
+     * @param array<string, int> $facedownAt 811.1.b — par instance, le Battlefield où la carte est
+     *                                                CACHÉE ; vide pour toutes les autres origines
      *
      * @return array{plays: list<RiftboundPlayableCard>, unplayable: list<UnplayableHandCard>}
      */
@@ -332,6 +421,7 @@ final readonly class RiftboundPlayableCards
         array $base,
         array $cards,
         array $alternateCosts = [],
+        array $facedownAt = [],
     ): array {
         $player = $board->player($seatIndex);
         $sources = $this->sourcesOn($base);
@@ -404,14 +494,33 @@ final readonly class RiftboundPlayableCards
                 $player->spendablePower($payable),
             );
 
-            if (!$this->targets->satisfiable($board, $seatIndex, (string) $card['cardId'], $budget)) {
+            $hiddenAt = $facedownAt[$instanceId] ?? null;
+
+            // 811.1.d — « *A card cannot be played from Hidden if it is a spell with no valid
+            // targets under these restrictions* » : la 355.8 est lue SOUS la borne du Battlefield
+            // ({@see RiftboundTargetView} `#la-borne-dune-carte-cachee`), donc une carte cachée
+            // dont aucune cible n'est à ce lieu n'est pas offerte.
+            $bound = $hiddenAt === null ? null : RiftboundCardLocator::at(ZoneId::Battlefield, $hiddenAt);
+
+            if (!$this->targets->satisfiable($board, $seatIndex, (string) $card['cardId'], $budget, $bound)) {
                 $unplayable[] = UnplayableHandCard::because($instanceId, UnplayableReason::NoLegalTarget);
 
                 continue;
             }
 
             $types = $card['types'] ?? [];
-            $locations = $this->locationsFor($board, $seatIndex, $card);
+            // 811.1.d.1 / 811.1.d.1.a — la destination d'une carte jouée depuis la face cachée est
+            // FORCÉE au lieu où elle était cachée, et `locationsFor()` n'est pas appelée du tout
+            // (`#la-destination-est-forcee`). La 054.1 reste lue : `allowed()` filtre en sortie.
+            $locations = $hiddenAt === null
+                ? $this->locationsFor($board, $seatIndex, $card)
+                : $this->allowed(
+                    $board,
+                    $seatIndex,
+                    (string) $card['cardId'],
+                    in_array(self::UNIT_TYPE, $types, true),
+                    [PlayLocation::battlefield($hiddenAt)],
+                );
 
             // 355.2 / 054.1 — « *choose a valid Location* » : une carte qui ENTRE sur le Board et
             // dont une passive a retiré toutes les cases n'a pas de coup, et l'offrir produirait la
@@ -419,6 +528,13 @@ final readonly class RiftboundPlayableCards
             // empêcher. Un SORT n'entre nulle part (359.3.d) et sa liste vide est sa réponse
             // normale : la question ne se pose que pour une unité ou un Gear
             // (`#le-gear-a-change-de-cote`).
+            // 811.1.b — une carte CACHÉE dont la 054.1 a retiré la seule case n'est pas offerte et
+            // ne porte **aucun verdict**, la stance de `#pas-de-verdict-au-trash` : il n'existe de
+            // verdicts que pour la main, le Chosen Champion et une activation restreinte.
+            if ($locations === [] && $hiddenAt !== null) {
+                continue;
+            }
+
             if ($locations === [] && (in_array(self::UNIT_TYPE, $types, true) || in_array(self::GEAR_TYPE, $types, true))) {
                 $unplayable[] = UnplayableHandCard::because($instanceId, UnplayableReason::NoLegalLocation);
 
@@ -445,10 +561,24 @@ final readonly class RiftboundPlayableCards
                 // chaque lecteur : trois d'entre eux posent la question (l'énumération de la
                 // fenêtre, le Process of Play qui vérifie le timing, le journal), et c'est
                 // exactement le raisonnement qui fait déjà vivre `cost` et `options` ici.
-                isReaction: $this->effects->isReaction((string) $card['cardId']),
+                // 811.6 — « *A card that is Hidden gains Reaction **while facedown or played from
+                // facedown*** ». La lecture est SURCHARGÉE et jamais doublée, la stance du ⚖️ n°2
+                // de la task-28 que `wouldHaveReaction()` `#reaction-conditionnelle` annonçait pour
+                // ce cas exact : rien n'est stocké, la permission se dérive de l'ÉTAT « être dans
+                // une Facedown Zone » — et la 811.6.a la rend PRIVÉE, donc un champ posé sur
+                // l'objet serait lisible dans `state` (ADR 0012).
+                isReaction: $this->effects->wouldHaveReaction(
+                    (string) $card['cardId'],
+                    $board,
+                    $seatIndex,
+                    null,
+                    fromFacedown: $hiddenAt !== null,
+                ),
                 // 308.1.a — la même logique, pour l'autre état : un Showdown ouvre `[Action]` et
                 // `[Reaction]`, un Closed State la seconde seule.
-                isAction: $this->effects->isAction((string) $card['cardId']),
+                // 308.1.a / 813.1 — la 811.6 donne `[Reaction]`, et la 813.1 l'emboîte dans
+                // `[Action]` : une carte jouable en Closed State l'est dans un Showdown.
+                isAction: $hiddenAt !== null || $this->effects->isAction((string) $card['cardId']),
                 // 355.2 — porté par la carte offerte comme le coût, et pour la même raison :
                 // l'énumération, le Process of Play et le journal posent tous les trois la question
                 // (`RiftboundPlayableCard` `#locations`).
@@ -478,6 +608,9 @@ final readonly class RiftboundPlayableCards
                 // ce champ que `PlayCard::begin()` inscrira sur l'item pour décider de sa sortie de
                 // Chain (829.1.b.1) — jamais l'origine, que trois familles partagent.
                 alternateCost: isset($alternateCosts[$instanceId]) ? AlternatePlayCost::Flow : null,
+                // 811.1.b / 419.1.a — D'OÙ cette carte est offerte, et c'est ce champ seul que
+                // `PlayCard::begin()` lira pour ouvrir la CINQUIÈME zone (`#cinquieme-origine`).
+                fromFacedown: $hiddenAt !== null,
             );
         }
 
@@ -1196,8 +1329,27 @@ final readonly class RiftboundPlayableCards
             $player->hand->find($instanceId) !== null => ZoneId::Hand,
             $player->championZone->find($instanceId) !== null => ZoneId::ChampionZone,
             $player->trash->find($instanceId) !== null => ZoneId::Trash,
+            // 811.1.b — la CINQUIÈME origine, et la seule qu'un balayage doive chercher case par
+            // case : la 107.3.a associe une Facedown Zone à CHAQUE Battlefield. Le contrôle n'est
+            // pas revérifié ici — la 107.3.c fait qu'une carte de ce siège ne peut occuper que la
+            // zone d'un lieu qu'il contrôle, et l'offre ({@see self::fromFacedown()}) l'a déjà lu.
+            self::facedownOrigin($board, $instanceId) => ZoneId::FacedownZone,
             default => null,
         };
+    }
+
+    /**
+     * 107.3.a — cette instance est-elle dans la Facedown Zone d'un Battlefield quelconque ?
+     */
+    private static function facedownOrigin(Boardgame $board, string $instanceId): bool
+    {
+        foreach ($board->battlefields() as $battlefield) {
+            if ($battlefield->facedownZone->find($instanceId) !== null) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /**

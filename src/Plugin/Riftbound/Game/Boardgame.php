@@ -950,10 +950,30 @@ final class Boardgame implements \JsonSerializable
      * la 811.1.b ne saurait jamais dire si elle est jouable, en silence.
      *
      * **Ce qui NE monte PAS avec elle est le `[Reaction]` de la 811.6** : il se dérive d'« être
-     * dans une Facedown Zone », lu par la 135 le jour où jouer depuis la face cachée sera écrit.
-     * Un champ de plus en ferait une seconde vérité sur un fait que la zone porte déjà.
+     * dans une Facedown Zone », lu par `RiftboundEffectCompiler::wouldHaveReaction()`. Un champ de
+     * plus en ferait une seconde vérité sur un fait que la zone porte déjà.
+     *
+     * La **1.51** (task-135 T1, 2026-09-16, [ADR 0072](../../../../docs/adr/0072-schema-1-51-la-face-cachee-comme-origine.md))
+     * ajoute une **valeur** à un champ existant : `chain.items[].origin` gagne `facedown_zone`
+     * (811.1.b, « *you may play this, ignoring its base cost* »), CINQUIÈME origine après la main,
+     * la Champion Zone (419.1.a), le Trash (1.32) et le Bannissement (1.41).
+     *
+     * Un payload 1.50 se lit donc « ***aucune carte n'a été jouée depuis la face cachée*** », ce
+     * qui est la lecture **EXACTE** et non un défaut : la 134 a écrit le Hide et **rien** ne jouait
+     * depuis la zone — `PlayCard::fromOrigin()` ne l'ouvrait à personne et
+     * `RiftboundPlayableCards` ne la balayait pas.
+     *
+     * **Une valeur de plus dans un champ existant monte la version comme une clef de plus**
+     * (ADR 0023, 0027, 0029, 0033, 0060), et `ZoneId::from()` **LÈVE** sur un identifiant inconnu :
+     * un item écrit par un moteur plus récent ne se relit jamais à moitié.
+     *
+     * **Rien d'autre ne se stocke** : le `[Reaction]` de la 811.6 se dérive de la zone (811.6.a le
+     * rend privé), les cibles bornées au Battlefield (811.1.d.2) se relisent de l'item — son
+     * origine plus sa Location (355.15) —, et l'origine que le **fait** `card_played` transporte
+     * jusqu'au détecteur n'est **pas sérialisée** ({@see \App\Plugin\Riftbound\Game\Trigger\EmittedEvent}
+     * `#lorigine-ne-se-stocke-pas`).
      */
-    public const SCHEMA_VERSION = '1.50';
+    public const SCHEMA_VERSION = '1.51';
 
     /** @var list<Player> exactly 2 for the MVP (self::MIN_PLAYERS/MAX_PLAYERS) - kept as a list, not two named properties, so this class does not need a shape change when a later Mode of Play allows more (rule 483.1: modes range 2-4 players per GameStructure.json). */
     private array $players;

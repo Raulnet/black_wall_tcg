@@ -149,11 +149,34 @@ règle d'affichage ci-dessous : ce que la case montre à l'**adversaire**, qui l
 avoir droit à la carte — un dos suffit-il, ou faut-il distinguer « occupée » de « occupée et je sais
 par quoi » ?
 
+<a id="jouer-une-carte-cachee-au-navigateur"></a>
+**ET LA PORTE NAVIGATEUR D'UN `play:` DEPUIS LA CASE HIDDEN N'EXISTE PAS** (task-135, **zéro ligne
+de JS ni de CSS**). Le moteur offre `play:{instance}:battlefield:{n}` sur une carte cachée depuis un
+tour antérieur (811.1.b), en Main Phase **et** dans les deux fenêtres (811.6), et `gestures` porte
+l'entrée sur le nœud que `battlefields[].facedown.card` décrit — pour le **seul contrôleur du
+lieu** (107.3.f). Aucun module ne la lit : `drag.js` glisse une carte de la MAIN, `context-menu.js`
+ouvre le menu d'une face que l'écran dessine, et la HZ n'a **aucune face** rendue.
+
+Ce qu'une spécification doit trancher, **en plus** de la règle d'affichage ci-dessous :
+
+- **la case doit devenir un nœud CLIQUABLE** — c'est le premier geste de ce dossier posé sur une
+  carte que l'écran montre **dos visible** : on joue une carte dont on est le seul à savoir ce
+  qu'elle est, et le menu contextuel la nommerait à qui regarde par-dessus l'épaule ;
+- **le prix affiché est ZÉRO** (356.1.b) alors que la carte en imprime un. L'écran doit dire
+  *pourquoi* sans traduire un identifiant — la question de `#pourquoi-pas-jouable` à l'envers ;
+- **la destination n'est pas un choix** (811.1.d.1) : l'identifiant porte un `battlefield:{n}` que
+  le joueur ne décide pas. `#deplacer-une-unite` note qu'aucune affordance de destination n'existe ;
+  ici il n'en faut **aucune**, et c'est une différence à ne pas gommer ;
+- **elle est jouable dans une fenêtre** (811.6), donc la case doit rester atteignable quand
+  `[data-playable]` atténue le plateau (`#pourquoi-pas-jouable`, la remontée la plus coûteuse de
+  cette liste).
+
 **⚠️ AUCUN SIÈGE CPU N'Y MÈNERA**, et c'est mesuré : aucune politique ne cache
 ([ADR 0065](../docs/adr/0065-mecanique-de-jeu-et-decision-de-lia-sont-decouplees-et-balisees.md)),
 donc une partie CPU contre CPU laisse la case vide de bout en bout. Sur 30 parties d'une paire qui
 porte treize cartes `[Hidden]`, **461 `hide:` offerts et ZÉRO joué** — un parcours de navigateur ne
-verra donc jamais une HZ occupée sans un plateau monté à la main.
+verra donc jamais une HZ occupée sans un plateau monté à la main, et **jamais** un `play:` depuis
+elle.
 
 **LA RÈGLE D'AFFICHAGE EST TRANCHÉE D'AVANCE (Raulnet)** : une HZ occupée montre le **dos officiel**
 `public/images/game/riftbound/back-blue.png`, par une `<img>`. Jamais l'art — la **107.3.f** fait de

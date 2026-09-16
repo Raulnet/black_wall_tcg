@@ -476,7 +476,20 @@ final class CardInstance implements \JsonSerializable
         // pas rangée dans le bloc ci-dessus : ce n'est pas une modification temporaire (124.1) mais
         // le fait d'être *là*, et Facedown Zone → Base franchirait la même ligne sans que la
         // condition de la 124.1 soit vraie.
-        if ($this->zone === ZoneId::FacedownZone && $zone !== ZoneId::FacedownZone) {
+        //
+        // <a id="la-chain-garde-le-tour"></a>
+        // **LA CHAIN EST LA SEULE EXCEPTION, et c'est la 358.5 qui l'impose** (task-135, schéma
+        // 1.51) : une carte jouée depuis sa face cachée (811.1.b) traverse la Chain, et une REPRISE
+        // (444.2.a) doit la rendre **face cachée** — « *the actions taken in this process are
+        // undone* ». Effacer le tour en partant pour la Chain le perdrait, et rien ne le
+        // redériverait : la carte reviendrait dans une Facedown Zone sans tour d'arrivée,
+        // c'est-à-dire un état que `fromArray()` refuse de relire (`#une-carte-cachee-muette-leve`).
+        //
+        // Le test est écrit sur la zone d'ARRIVÉE et non sur celle de départ, ce qui le rend vrai
+        // dans les deux sens sans une seconde condition : la Facedown Zone et la Chain gardent, tout
+        // le reste efface — donc un permanent qui résout depuis la Chain (359.2) arrive au Board
+        // **sans** le fait, et une carte contrée (425.1.a.1) arrive au Trash sans lui.
+        if ($zone !== ZoneId::FacedownZone && $zone !== ZoneId::Chain) {
             $this->hiddenAtTurn = null;
         }
 

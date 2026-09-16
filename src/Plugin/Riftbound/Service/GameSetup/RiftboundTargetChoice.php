@@ -9,8 +9,10 @@ use App\Plugin\Riftbound\Game\Boardgame;
 use App\Plugin\Riftbound\Game\Chain\AbilitySection;
 use App\Plugin\Riftbound\Game\Chain\ChainItem;
 use App\Plugin\Riftbound\Game\Play\DeflectBudget;
+use App\Plugin\Riftbound\Game\Play\PlayLocation;
 use App\Plugin\Riftbound\Game\Play\TargetRequirement;
 use App\Plugin\Riftbound\Game\RefusalCode;
+use App\Plugin\Riftbound\Game\ZoneId;
 
 /**
  * **L'étape 2 du Process of Play, moitié « cibles »** (355.5 à 355.9) — ce qu'il reste à choisir
@@ -191,6 +193,9 @@ final readonly class RiftboundTargetChoice
                         // 355.13 / 355.11 — les objets déjà retenus à CE rang : on ne les
                         // réoffre pas, et le premier pose la Location du groupe.
                         $designated,
+                        // 811.1.d.2 — le Battlefield où la carte était cachée, ou `null`
+                        // (`#la-borne-dune-carte-cachee`).
+                        self::facedownBound($item),
                     ),
                     // 355.13 — « *including zero* » : la réponse « je m'arrête » est une entrée de
                     // la MÊME offre, en QUEUE pour que `first_legal_target` ne renonce pas par
@@ -281,6 +286,9 @@ final readonly class RiftboundTargetChoice
                 $requirement,
                 $item->instanceId,
                 $budget,
+                // 811.1.d.2 — la même borne qu'à l'offre : un minimum calculé sur des candidates
+                // que la règle exclut renchérirait une carte qui ne peut pas les viser.
+                boundLocation: self::facedownBound($item),
             ));
         }
 
@@ -345,6 +353,10 @@ final readonly class RiftboundTargetChoice
                 // 355.9.b — voir `outstanding()` : la borne d'une Might peut nommer un rang
                 // antérieur, et `resolveObviousChoices()` avance rang par rang comme lui.
                 $this->chosenOn($item),
+                // 811.1.d.2 — la borne d'une carte jouée depuis la face cachée
+                // (`#la-borne-dune-carte-cachee`). Sans elle, la 355.10.d.2 poserait « la seule
+                // cible légale » sur un objet que la règle exclut.
+                boundLocation: self::facedownBound($item),
             );
 
             // 355.13 / 355.10.d.2 — une clause « *up to N* » dont AUCUNE candidate n'est légale
@@ -488,8 +500,9 @@ final readonly class RiftboundTargetChoice
         int $seatIndex,
         string $cardId,
         ?DeflectBudget $budget = null,
+        ?string $boundLocation = null,
     ): void {
-        if ($this->satisfiable($board, $seatIndex, $cardId, $budget)) {
+        if ($this->satisfiable($board, $seatIndex, $cardId, $budget, $boundLocation)) {
             return;
         }
 
@@ -510,6 +523,7 @@ final readonly class RiftboundTargetChoice
         int $seatIndex,
         string $cardId,
         ?DeflectBudget $budget = null,
+        ?string $boundLocation = null,
     ): bool {
         $compilation = $this->effects->compile($cardId);
 
@@ -527,7 +541,7 @@ final readonly class RiftboundTargetChoice
         // branche dont la cible a disparu entre-temps retombe sur la 359.3.e.6.
         if ($compilation->mode !== null) {
             foreach (array_keys($compilation->mode->modes) as $rank) {
-                if ($this->satisfiableWithMode($board, $seatIndex, $cardId, $rank, $budget)) {
+                if ($this->satisfiableWithMode($board, $seatIndex, $cardId, $rank, $budget, $boundLocation)) {
                     return true;
                 }
             }
@@ -554,7 +568,17 @@ final readonly class RiftboundTargetChoice
                 continue;
             }
 
-            $legal = $this->targets->legalFor($board, $seatIndex, $requirement, null, $budget);
+            $legal = $this->targets->legalFor(
+                $board,
+                $seatIndex,
+                $requirement,
+                null,
+                $budget,
+                // 811.1.d — « *A card cannot be played from Hidden if it is a spell with no valid
+                // targets under these restrictions* ». La 355.8 est donc lue SOUS la borne, et
+                // c'est cette phrase-là qui rend le refus exact plutôt que trop permissif.
+                boundLocation: $boundLocation,
+            );
 
             if ($legal === []) {
                 return false;
@@ -590,6 +614,7 @@ final readonly class RiftboundTargetChoice
         string $cardId,
         int $rank,
         ?DeflectBudget $budget,
+        ?string $boundLocation = null,
     ): bool {
         $choices = [RiftboundEffectCompiler::MODE_CHOICE_KEY . RiftboundEffectCompiler::ROOT_MODE_STEP => $rank];
         $cheapest = 0;
@@ -601,7 +626,17 @@ final readonly class RiftboundTargetChoice
                 continue;
             }
 
-            $legal = $this->targets->legalFor($board, $seatIndex, $requirement, null, $budget);
+            $legal = $this->targets->legalFor(
+                $board,
+                $seatIndex,
+                $requirement,
+                null,
+                $budget,
+                // 811.1.d — « *A card cannot be played from Hidden if it is a spell with no valid
+                // targets under these restrictions* ». La 355.8 est donc lue SOUS la borne, et
+                // c'est cette phrase-là qui rend le refus exact plutôt que trop permissif.
+                boundLocation: $boundLocation,
+            );
 
             if ($legal === []) {
                 return false;
@@ -722,6 +757,38 @@ final readonly class RiftboundTargetChoice
     public static function doneKey(int $stepIndex): string
     {
         return sprintf('%s:%d:%s', self::CHOICE_PREFIX, $stepIndex, RiftboundTargetActions::DONE);
+    }
+
+    /**
+     * <a id="la-borne-dune-cachee"></a>
+     * **811.1.d.2 — la Location à laquelle cet item borne ses cibles**, ou `null`.
+     *
+     * Deux champs de l'item suffisent et **rien n'est stocké de plus** (⚖️ n°2 de la task-135) :
+     * son `origin` (419.1.a, schéma 1.51) dit qu'il vient d'une face cachée, sa Location (355.15)
+     * dit de LAQUELLE — la 811.1.d.1 l'y a forcée, donc les deux ensemble disent le Battlefield où
+     * la carte était cachée.
+     *
+     * La chaîne rendue est celle de {@see RiftboundCardLocator}, la **même** que `collect()`
+     * compose pour chaque candidate : en fabriquer une seconde forme ferait deux façons de nommer
+     * un endroit, ce que `#jamais-deux-listes` refuse d'un nom comme d'une liste.
+     */
+    private static function facedownBound(ChainItem $item): ?string
+    {
+        if ($item->origin !== ZoneId::FacedownZone) {
+            return null;
+        }
+
+        $location = $item->choice('location');
+        $index = is_string($location) ? PlayLocation::fromId($location)->battlefieldIndex : null;
+
+        if ($index === null) {
+            throw new \LogicException(sprintf(
+                'Rule 811.1.d.1: chain item "%s" comes from a Facedown Zone and must name its Battlefield.',
+                $item->instanceId,
+            ));
+        }
+
+        return RiftboundCardLocator::at(ZoneId::Battlefield, $index);
     }
 
     /**

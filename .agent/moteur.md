@@ -160,6 +160,13 @@ la carte y est désignée à l'étape 2 comme n'importe quelle cible (355.9.a, 3
 change pas d'un mot : la zone reste conditionnelle, et c'est la clause qui la nomme
 (`#le-play-en-resolution`).
 
+<a id="la-cinquieme-origine"></a>
+**ET UNE CINQUIÈME DEPUIS LA TASK-135 — la FACE CACHÉE** (811.1.b, schéma 1.51,
+[ADR 0072](../docs/adr/0072-schema-1-51-la-face-cachee-comme-origine.md)). Elle suit le régime du
+Trash mot pour mot — conditionnelle, ouverte par l'**offre** et par elle seule — et ce qui la
+distingue est ce qu'elle emporte avec elle : le coût de base tombe à zéro (356.1.b), la destination
+est forcée (811.1.d.1) et les cibles sont bornées (811.1.d.2). Voir `#jouer-depuis-la-face-cachee`.
+
 <a id="la-quatrieme-origine"></a>
 **ET IL Y EN A UNE QUATRIÈME DEPUIS LA TASK-94 — le BANNISSEMENT** (427, schéma 1.41,
 [ADR 0056](../docs/adr/0056-schema-1-41-le-bannissement-comme-origine.md)). « *Banish a friendly
@@ -302,9 +309,10 @@ retirer aucune).
 compilant (813.3, « *It is only Permission* ») et le **demande** par `isReaction()`. La lecture est
 **surchargée** plutôt que doublée pour la Reaction conditionnelle d'`[Ambush]` (822.1.b) :
 `wouldHaveReaction()` lit d'abord la forme nue, puis la circonstance. La 811.6 (une carte cachée qui
-gagne le mot-clef) s'y ajoutera de la même façon : la `FacedownZone` est peuplée depuis la task-134
-(`#cacher-une-carte`), donc ce qui manque n'est plus la zone mais le chemin qui joue **depuis**
-elle (task-135).
+gagne le mot-clef) **s'y est ajoutée de la même façon** depuis la task-135, et dans la MÊME méthode
+comme ce docblock l'annonçait depuis la task-29 : ce qu'elle lit est l'ÉTAT — être dans une Facedown
+Zone — et jamais un mot-clef imprimé, la 811.3 laissant une carte `[Hidden]` se jouer normalement
+depuis la main (`#jouer-depuis-la-face-cachee`).
 
 <a id="la-pile-de-continuations"></a>
 **Une résolution SAIT S'ARRÊTER pour demander** (419.3) : `EffectExecutor` rend le rang de
@@ -956,11 +964,77 @@ perdu** : le journal consigne chaque `hide:` en `alternatives`, donc « il n'ava
 distingue après coup de « il a choisi de ne pas ». **Mesuré : 461 `hide:` OFFERTS sur 28 des 30
 parties d'une paire qui en porte, ZÉRO joué.**
 
-**Ce qui reste dehors est la SECONDE moitié de la 811** — jouer **depuis** la face cachée (811.1.b
-seconde phrase, 811.1.d, 811.6, `origin: facedown`) —, et c'est la task-135. Aujourd'hui le moteur
-offre donc **moins** que la règle, ce qui est sûr : une carte cachée y reste. Somme close, les deux
-paires et le verdict e2e :
+Somme close, les deux paires et le verdict e2e :
 [task-134](../docs/tasks/task-134-cacher-une-carte.md#mesures).
+
+<a id="jouer-depuis-la-face-cachee"></a>
+**ET LA SECONDE MOITIÉ EST ÉCRITE : ON JOUE DEPUIS LA FACE CACHÉE** (811.1.b, task-135). La règle
+tient en une phrase — « *Beginning on the next turn, this gains [Reaction] and you may play this,
+**ignoring its base cost*** » — et elle décide de quatre choses, chacune à un site déjà écrit.
+
+**L'offre porte `play:{instance}:battlefield:{n}`**, une entrée par carte cachée dont le tour
+d'arrivée est **antérieur** au tour courant (schéma 1.50) et dont le lieu est toujours contrôlé
+(107.3.c). C'est la **CINQUIÈME origine** de la 419.1.a (`#la-troisieme-origine`), aussi
+conditionnelle que le Trash : une carte n'est jamais jouable *parce qu'*elle est face cachée, c'est
+le texte du mot-clef qui l'autorise, et `PlayCard::fromOrigin()` n'ouvre la zone que pour une carte
+que l'offre y a nommée. Une carte cachée CE tour-ci n'est pas offerte et ne porte **aucun
+verdict** — la stance de `#pas-de-verdict-au-trash`.
+
+**Le prix se DÉRIVE de l'origine au site unique du Total Cost** (356.1.b,
+{@see CostResolver} `#le-cout-dune-cachee`) plutôt que de voyager en argument : trois lecteurs
+demandent ce nombre — l'offre, la **reprise d'un item Pending** (`RiftboundPlayableCards::pending()`
+rebâtit le prix depuis la CARTE) et le paiement —, et l'origine est la seule chose que les trois
+aient sous la main. C'est le trou que `LimitedPlay` `#le-perimetre` nomme pour la 419.3.b, refermé
+ici. Zéro n'est pas « moins beaucoup » : un surcoût de la 356.3 et le `[Deflect]` de la 809.1.c
+restent dus.
+
+**La destination est FORCÉE** (811.1.d.1), gear compris — « *This includes hidden gear, and
+**overrides** the normal restriction that gear have in only being allowed to be played to base* »
+(811.1.d.1.a). Ce n'est donc ni un accord de passive (task-93) ni une permission de mot-clef
+(822.1.b) mais une borne que la règle pose sur l'**ACTE** : `locationsFor()` n'est pas appelée du
+tout, et la 054.1 filtre quand même en sortie (« *Can't beats Can* » précède tout accord). **Un
+SORT la porte aussi** : il n'entre nulle part (359.3.d), mais l'item doit se souvenir d'où il vient
+pour qu'une reprise (444.2.a) le rende à la BONNE Facedown Zone — la 107.3.a en associe une à
+**chaque** Battlefield.
+
+**Le `[Reaction]` de la 811.6 se DÉRIVE de l'état** — « *gains Reaction **while facedown or played
+from facedown*** » —, lu par `RiftboundEffectCompiler::wouldHaveReaction()`, la surcharge que son
+docblock annonçait pour ce cas depuis la task-29. Rien n'est stocké, et la 811.6.a le rend
+**privé** : un champ posé sur l'objet serait lisible dans `state`, servi brut (ADR 0012). La carte
+entre donc dans les deux fenêtres (338.1.a, 347.1) **sans une ligne de plus**, la 813.1 emboîtant
+`[Reaction]` dans `[Action]`.
+
+**La 421.4 est criée au PLAY comme au Cleanup** : jouer EST un changement de zone, donc le `reveal`
+(424) part **avant** le déplacement — la règle écrit « *would* » — au nom du PROPRIÉTAIRE (127.1).
+Ce n'est pas redondant avec la 328, qui décrit l'état APRÈS.
+
+<a id="la-borne-dune-carte-cachee"></a>
+**Les CIBLES sont bornées au Battlefield où la carte était cachée** (811.1.d.2), par cible
+(811.1.d.2.a — vrai par construction, chaque rang appelant l'énumérateur pour son compte). La borne
+est un **filtre de Location posé par l'ORIGINE** et jamais un champ de la contrainte : elle se
+dérive de l'item — son `origin` plus sa Location (355.15) —, donc **rien n'est stocké de plus** et
+elle survit à un item resté Pending le temps d'une question.
+
+**La clause « *unless … makes this impossible* » est STRUCTURELLE** ({@see TargetRequirement}
+`#une-borne-de-lieu`) : un Chain Item (355.9.a.2), une carte d'une zone hors Board (355.9.a) et un
+JOUEUR n'ont **aucune** Location, donc les borner ne laisserait aucune candidate à des clauses que
+la règle ne veut pas fermer. C'est l'**impossibilité** qui est constatée, jamais un texte lu.
+
+**⚠️ ELLE NE COUVRE PAS LA DÉCLENCHÉE DE POSE D'UN PERMANENT CACHÉ, et c'est un écart NOMMÉ.** La
+811.1.d.2 dit « *a hidden spell or **a play effect of a hidden permanent*** » ; la seconde moitié
+vit dans un `ChainItem` de **capacité**, dont l'`origin` est `null` (419.1.a n'a pas de sujet) et
+dont la source est déjà sur le Board sans son tour d'arrivée (124.1). Le porter demanderait un champ
+sur `PendingTrigger` (1.24), donc une **seconde** montée de schéma. Quatre cartes du corpus y
+tombent — `Blastcone Fae`, `Windsinger`, `Mischievous Marai`, `Edge of Night` —, dont **trois**
+bornent déjà leur cible par un « *here* » (359.3.f.1) ou par le lieu de l'attache, et c'est donc
+`Blastcone Fae` (« *give a unit -2 [M]* ») qui fait offrir **plus** que la carte. Aucun siège CPU n'y
+mène : aucune politique ne cache (ADR 0065).
+
+**Ce qui reste refusé porte son nom** : la 811.1.d.3 (« *causes you to play a unit … at that
+battlefield* ») n'a **aucun occupant exécutable** — aucun sort `[Hidden]` du corpus ne compile
+aujourd'hui —, et le `[Hidden]` **imprimé** reste ignoré à la compilation (811.3, ADR 0006). Somme
+close des onze, les deux paires et le verdict e2e :
+[task-135](../docs/tasks/task-135-jouer-depuis-la-face-cachee.md#mesures).
 
 <a id="le-banish"></a>
 **LE BANISH (427) EST ÉCRIT, ET CE N'EST NI UN KILL NI UNE DÉFAUSSE** (task-94) : la 427.2.a et la
@@ -1777,11 +1851,11 @@ plateau) et `repeat:times:until` (une boucle à condition) côté grammaire ;
   n'a aucun champ qui la dise, et l'ignorer offrirait une unité qui n'est pas au bon lieu ;
 - **`[Hidden]` est IGNORÉ À LA COMPILATION** et la carte reste jouable normalement (811.3,
   [ADR 0006](../docs/adr/0006-hidden-n-est-plus-un-motif-d-exclusion.md)) — ce qui reste vrai, la
-  811.3 disant qu'une carte à `[Hidden]` « *may be played for its cost as normal* ». **Le Hide,
-  lui, est écrit** (`#cacher-une-carte`) et la `FacedownZone` est réellement peuplée. Ce qui reste
-  dehors est la **seconde moitié** de la règle : jouer *depuis* la face cachée, donc le `[Reaction]`
-  gagné (811.6) et les restrictions de la 811.1.d. Aujourd'hui le moteur offre **moins** que la
-  règle, ce qui est sûr ; l'oublier ferait offrir une carte cachée **sans** ses restrictions ;
+  811.3 disant qu'une carte à `[Hidden]` « *may be played for its cost as normal* ». **Les DEUX
+  moitiés de la règle sont écrites** : le Hide (`#cacher-une-carte`) et le jeu depuis la face
+  cachée (`#jouer-depuis-la-face-cachee`). Ce qui reste dehors est le **Hide de la 811.1.c** comme
+  Discretionary Action d'un texte de carte autre que le mot-clef, et la borne de la 811.1.d.2 sur
+  la déclenchée de pose d'un permanent caché — nommée là-bas ;
 - **les unités qui ne portent que des mots-clefs.** Le critère est écrit et vérifié : un mot-clef
   **purement permissif** (n'ajoute que des façons ou des moments de jouer, rien à la résolution) est
   ignoré, les autres refusent la carte. `quick_draw` est le contre-exemple qui fixe le critère — la

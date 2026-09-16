@@ -69,6 +69,7 @@ use App\Plugin\Riftbound\Game\Trigger\EventProducer;
 use App\Plugin\Riftbound\Game\Trigger\EventQualifier;
 use App\Plugin\Riftbound\Game\Trigger\GameEvent;
 use App\Plugin\Riftbound\Game\Trigger\SubjectCondition;
+use App\Plugin\Riftbound\Game\Trigger\TriggerOrigin;
 use App\Plugin\Riftbound\Game\Trigger\UnemittedEvent;
 use App\Plugin\Riftbound\Game\ZoneId;
 use App\Plugin\Riftbound\Service\DeckAnalyse\RiftboundCardAstReader;
@@ -350,6 +351,9 @@ final readonly class RiftboundEffectCompiler
     private const ORDINAL_SCOPE_TURN = 'this_turn';
 
     /** Le même mot sous la clef de la 71 — voir `#deux-noms-une-question`. */
+    /** 419.1.a / 811 — la circonstance qui dit D'OÙ la carte jouée est partie ({@see TriggerOrigin}). */
+    private const ORIGIN_RESTRICTION = 'origin';
+
     private const ORDINAL_RESTRICTION = 'ordinal';
 
     /** … et sa portée à lui, que la grammaire écrit `turn` et non `this_turn`. */
@@ -1232,8 +1236,25 @@ final readonly class RiftboundEffectCompiler
         Boardgame $board,
         int $seatIndex,
         ?PlayLocation $location,
+        bool $fromFacedown = false,
     ): bool {
         if ($this->isReaction($cardId)) {
+            return true;
+        }
+
+        // <a id="la-811-6"></a>
+        // 811.6 — « *A card that is Hidden gains Reaction **while facedown or played from
+        // facedown***, and may be played any time a card with Reaction may be played as a result* ».
+        // C'est la SECONDE circonstance de cette méthode, et ce docblock l'annonçait depuis la
+        // task-29 : elle s'ajoute ici et non dans un second lecteur. Ce qu'elle lit est l'ÉTAT et
+        // non un mot-clef imprimé — une carte qui n'imprime rien l'obtient en étant cachée —, donc
+        // l'argument est un FAIT du plateau que l'appelant a déjà lu (la carte est dans une
+        // Facedown Zone), jamais une lecture de corpus.
+        //
+        // **`[Hidden]` imprimé ne suffit PAS** : la 811.3 laisse une carte à `[Hidden]` se jouer
+        // normalement depuis la main, et la 811.6 ne donne la permission que face cachée. Lire le
+        // mot-clef ici rendrait toute carte `[Hidden]` jouable en Closed State depuis la main.
+        if ($fromFacedown) {
             return true;
         }
 
@@ -3387,7 +3408,7 @@ final readonly class RiftboundEffectCompiler
             throw new EffectNotCompilable(EffectCompilationRefusal::UnsupportedTrigger, 'direction:from');
         }
 
-        [$turnOwner, $window, $restrictionOrdinal, $qualifiers] = $this->circumstances($subject);
+        [$turnOwner, $window, $restrictionOrdinal, $qualifiers, $origin] = $this->circumstances($subject);
         $ordinal = $this->reconcileOrdinals($filterOrdinal, $restrictionOrdinal);
 
         // `role: self` ne se compare qu'accolé à `object: self` — voir `#role-self`. Refusé ici et
@@ -3417,6 +3438,7 @@ final readonly class RiftboundEffectCompiler
                 window: $window,
                 ordinal: $ordinal,
                 qualifiers: $qualifiers,
+                origin: $origin,
             );
         }
 
@@ -3462,6 +3484,7 @@ final readonly class RiftboundEffectCompiler
             conditions: $conditions,
             excludesSelf: $excludesSelf,
             qualifiers: $qualifiers,
+            origin: $origin,
         );
     }
 
@@ -3558,7 +3581,7 @@ final readonly class RiftboundEffectCompiler
      * qui résout le siège, avec la source sous la main.
      *
      * @param array<string, mixed> $subject
-     * @return array{0: string|null, 1: string|null, 2: int|null, 3: list<EventQualifier>}
+     * @return array{0: string|null, 1: string|null, 2: int|null, 3: list<EventQualifier>, 4: TriggerOrigin|null}
      *
      * @throws EffectNotCompilable
      */
@@ -3568,6 +3591,7 @@ final readonly class RiftboundEffectCompiler
         $window = null;
         $ordinal = null;
         $qualifiers = [];
+        $origin = null;
 
         $restrictions = is_array($subject['restrictions'] ?? null) ? $subject['restrictions'] : [];
         foreach ($restrictions as $restriction) {
@@ -3583,6 +3607,12 @@ final readonly class RiftboundEffectCompiler
 
             if ($restriction['kind'] === self::EVENT_QUALIFIER_RESTRICTION) {
                 $qualifiers[] = $this->eventQualifier($restriction);
+
+                continue;
+            }
+
+            if ($restriction['kind'] === self::ORIGIN_RESTRICTION) {
+                $origin = $this->restrictionOrigin($restriction, $origin);
 
                 continue;
             }
@@ -3613,7 +3643,7 @@ final readonly class RiftboundEffectCompiler
             }
         }
 
-        return [$turnOwner, $window, $ordinal, $qualifiers];
+        return [$turnOwner, $window, $ordinal, $qualifiers, $origin];
     }
 
     /**
@@ -3636,6 +3666,46 @@ final readonly class RiftboundEffectCompiler
             EffectCompilationRefusal::UnsupportedTriggerRestriction,
             'event_qualifier:' . (is_string($qualifier) ? $qualifier : 'unnamed'),
         );
+    }
+
+    /**
+     * **419.1.a / 811 — D'OÙ la carte jouée devait partir**, et les DEUX mots qui disent la même
+     * zone ({@see TriggerOrigin} `#deux-mots-un-fait`).
+     *
+     * C'est la CINQUIÈME circonstance lue, et la première qui n'interroge ni le plateau, ni le
+     * registre du tour, ni la charge utile d'un fait : ce qu'elle compare est l'**origine de
+     * l'item** que le cri de `card_played` transporte (419.4.a). Le critère de `#deux-genres`
+     * s'applique tel quel — elle entre parce que `ChainItem::$origin` est déjà porté (1.51) et
+     * qu'il ne manquait qu'un chemin jusqu'au détecteur.
+     *
+     * **Deux `origin` qui se contrediraient LÈVENT**, la stance de `reconcileOrdinals()` : une
+     * carte ne part pas de deux zones, et en choisir une serait inventer la circonstance. Zéro
+     * occupant — les douze artefacts du corpus n'en écrivent qu'une par clause.
+     *
+     * @param array<mixed> $restriction
+     *
+     * @throws EffectNotCompilable
+     */
+    private function restrictionOrigin(array $restriction, ?TriggerOrigin $seen): TriggerOrigin
+    {
+        $origin = $restriction['origin'] ?? null;
+        $read = is_string($origin) ? TriggerOrigin::tryFrom($origin) : null;
+
+        if ($read === null) {
+            throw new EffectNotCompilable(
+                EffectCompilationRefusal::UnsupportedTriggerRestriction,
+                'origin:' . (is_string($origin) ? $origin : 'none'),
+            );
+        }
+
+        if ($seen !== null && $seen !== $read) {
+            throw new EffectNotCompilable(
+                EffectCompilationRefusal::UnsupportedTriggerRestriction,
+                'origin:conflict',
+            );
+        }
+
+        return $read;
     }
 
     /**

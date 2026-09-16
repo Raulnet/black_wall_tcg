@@ -339,6 +339,32 @@ final readonly class TargetRequirement
     }
 
     /**
+     * <a id="une-borne-de-lieu"></a>
+     * **811.1.d.2 — cette contrainte peut-elle être bornée à UN Battlefield ?**
+     *
+     * ```
+     * 811.1.d.2. … those targets must be chosen from among options at that battlefield, UNLESS the
+     *            ability explicitly restricts targeting in a way that makes this impossible.
+     * ```
+     *
+     * La clause « *unless* » est lue ici, et **structurellement** : les trois formes ci-dessous ne
+     * désignent rien qui ait une Location, donc les borner ne laisserait **aucune** candidate à des
+     * clauses que la règle ne veut pas fermer — un Chain Item est sur la Chain (355.9.a.2, `chain`
+     * sans index), une carte d'une zone hors Board est dans un Trash ou une main (355.9.a), et un
+     * joueur n'est nulle part (`#les-sieges`).
+     *
+     * **Ce n'est pas une lecture de TEXTE**, et c'est ce qui la garde sûre : la règle dit
+     * « *explicitly restricts targeting in a way that makes this impossible* », donc ce qu'il faut
+     * constater est l'**impossibilité**, que ces trois champs disent seuls. Une clause « *at base* »
+     * ou « *at another location* » n'a aucun champ dans ce vocabulaire aujourd'hui — elle
+     * n'existe pas au corpus —, et le jour où elle en aurait un, c'est ici qu'elle s'ajouterait.
+     */
+    public function admitsALocationBound(): bool
+    {
+        return !$this->onChain && $this->zone === null && !$this->isPlayer();
+    }
+
+    /**
      * <a id="une-main-revelee-est-publique"></a>
      * **108.7 / 424.1 — les candidates de cette contrainte sont-elles de l'Information PRIVÉE ?**
      *

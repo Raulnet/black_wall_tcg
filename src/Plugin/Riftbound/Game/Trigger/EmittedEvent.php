@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Plugin\Riftbound\Game\Trigger;
 
+use App\Plugin\Riftbound\Game\ZoneId;
+
 /**
  * **Un fait qui vient d'avoir lieu**, tel que le détecteur de déclenchements le lira (§50, 383.2.c).
  *
@@ -76,6 +78,29 @@ namespace App\Plugin\Riftbound\Game\Trigger;
  * dans l'état, ne porte que le tour courant et n'est **jamais servi** au navigateur. C'est un
  * compteur de règle, pas un flux — le `#pas-un-flux` du registre le développe. D'où les deux
  * méthodes de sérialisation ci-dessous, qui n'existent que pour lui.
+ *
+ * <a id="lorigine-ne-se-stocke-pas"></a>
+ * ## `playedFrom` est le SIXIÈME champ, et le SEUL que la sérialisation ignore (task-135)
+ *
+ * La 811 fait écouter à sept cartes du corpus « *when you play a card **from face down*** » (et ses
+ * deux autres impressions — {@see TriggerOrigin} `#deux-mots-un-fait`), donc la circonstance d'un
+ * `card_played` doit dire **d'où**. `ChainItem::$origin` le porte (419.1.a), mais l'item n'existe
+ * déjà plus quand le détecteur tourne : un permanent résout à sa finalisation (337.2) et quitte la
+ * Chain (359.2) dans le **même** pas que son cri, et `detect()` draine la file en fin de pas. Lire
+ * l'item à la détection rendrait donc `null` pour toutes les entrées de cette famille.
+ *
+ * **Il n'est ni dans `jsonSerialize()` ni dans `fromArray()`, et ce n'est pas un oubli** : son
+ * unique lecteur ({@see \App\Plugin\Riftbound\Service\GameSetup\RiftboundTriggerDetector}) vit dans
+ * le **même pas** que son unique écrivain ({@see \App\Plugin\Riftbound\Game\Play\PlayCard}), et
+ * `drainEvents()` lit ET vide, donc aucun événement ne franchit un snapshot avec cette donnée
+ * pendante (`#interne`). C'est la stance de `CardInstance` `#la-case-davant` — un souvenir dont
+ * l'écriture et la lecture tiennent dans une seule résolution —, et c'est pourquoi **aucun schéma
+ * ne monte pour lui** : ce que la 1.51 porte est l'origine sur l'ITEM, pas sur le fait.
+ *
+ * **Le REGISTRE en garde donc une copie sans l'origine, et c'est exact** : ce que le registre sert
+ * est le compte de la 383.1, qui ne lit aucune origine — et un sujet FILTRÉ y est refusé par le
+ * compilateur (`RiftboundEffectCompiler` `#ordinal-et-filtre`) pour la raison voisine, un registre
+ * portant des faits et non les objets tels qu'ils étaient.
  */
 final readonly class EmittedEvent
 {
@@ -94,6 +119,9 @@ final readonly class EmittedEvent
      *                                            Vide partout où rien n'est mesuré, ce qui est le
      *                                            cas de la plupart des cris ({@see EventFacts}
      *                                            `#absente`)
+     * @param ZoneId|null $playedFrom             419.1.a — la zone d'où la carte est partie, posée
+     *                                            au seul cri de `card_played` et **TRANSITOIRE**
+     *                                            (`#lorigine-ne-se-stocke-pas`)
      */
     public function __construct(
         public GameEvent $event,
@@ -101,6 +129,7 @@ final readonly class EmittedEvent
         public ?string $sourceInstanceId = null,
         public array $participantInstanceIds = [],
         public EventFacts $facts = new EventFacts(),
+        public ?ZoneId $playedFrom = null,
     ) {
     }
 

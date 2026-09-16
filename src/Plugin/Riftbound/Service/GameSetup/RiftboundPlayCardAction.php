@@ -629,7 +629,19 @@ final readonly class RiftboundPlayCardAction
         // `[Accelerate]` déclaré rétrécit ce qu'un Deflect laisse payable. La lire avant aurait rendu
         // ce filet plus permissif que l'offre, c'est-à-dire inutile là où il sert.
         $budget = $this->playables->budgetFor($board, $seatIndex, $base, $playable);
-        $this->targets->assertSatisfiable($board, $seatIndex, $playable->cardId, $budget);
+        // 811.1.d — le filet lit la MÊME borne que l'offre, sans quoi il serait plus permissif
+        // qu'elle, c'est-à-dire inutile là où il sert (`RiftboundTargetView`
+        // `#la-borne-dune-carte-cachee`). L'item n'existe pas encore, donc la borne se lit sur la
+        // Location que l'action vient de nommer — celle que la 811.1.d.1 a forcée.
+        $this->targets->assertSatisfiable(
+            $board,
+            $seatIndex,
+            $playable->cardId,
+            $budget,
+            $playable->fromFacedown && $location->battlefieldIndex !== null
+                ? RiftboundCardLocator::at(ZoneId::Battlefield, $location->battlefieldIndex)
+                : null,
+        );
 
         $item = $this->playCard->begin(
             $board,
@@ -664,6 +676,11 @@ final readonly class RiftboundPlayCardAction
             // celui qui l'a énumérée (`RiftboundPlayableCards` `#troisieme-origine`).
             $playable->alternateCost,
             $playable->alternateCost !== null,
+            // 811.1.b / 419.1.a — la CINQUIÈME origine, ouverte par l'offre et par elle seule : une
+            // carte n'est jamais jouable parce qu'elle est face cachée, c'est un texte de mot-clef
+            // qui l'autorise et le seul endroit qui l'ait lu est celui qui l'a énumérée
+            // ({@see RiftboundPlayableCards} `#cinquieme-origine`).
+            fromFacedown: $playable->fromFacedown,
         );
 
         // **Étape 2, moitié cibles (355.5)** — les choix qui n'en sont pas sont posés tout de

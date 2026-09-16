@@ -12,6 +12,8 @@ use App\Plugin\Riftbound\Game\Trigger\EventFacts;
 use App\Plugin\Riftbound\Game\Trigger\EventQualifier;
 use App\Plugin\Riftbound\Game\Trigger\GameEvent;
 use App\Plugin\Riftbound\Game\Trigger\SubjectCondition;
+use App\Plugin\Riftbound\Game\Trigger\TriggerOrigin;
+use App\Plugin\Riftbound\Game\ZoneId;
 
 /**
  * **Une capacité déclenchée que ce moteur sait faire partir** — l'artefact CardAst réduit à ce que
@@ -112,7 +114,31 @@ final readonly class TriggerListener
          * task-84, évalué sur la SOURCE (740.1.a pour son contrôleur, 359.3.f.1 pour son « *here* »).
          */
         public ?BoardPredicate $condition = null,
+        /**
+         * <a id="lorigine"></a>
+         * **419.1.a / 811 — D'OÙ la carte jouée devait partir**, ou `null` quand la clause n'en dit
+         * rien.
+         *
+         * La QUATRIÈME circonstance lue ({@see TriggerOrigin}), et la seule qui n'interroge ni le
+         * plateau ni le registre : ce qui répond est le fait lui-même, comme pour les `qualifiers`
+         * de la task-98 — d'où sa place à côté d'eux dans `matchesOne()` et non dans
+         * `underTheRightCircumstances()`.
+         */
+        public ?TriggerOrigin $origin = null,
     ) {
+    }
+
+    /**
+     * **419.1.a / 811 — ce fait vient-il de la zone que la clause nomme ?**
+     *
+     * `true` quand la clause n'en nomme aucune, la stance d'`admitsTheFacts()` : une circonstance
+     * absente n'exclut rien. La comparaison vit sur {@see TriggerOrigin} plutôt qu'ici, parce que
+     * « *from face down* » et « *from [Hidden]* » sont deux impressions d'une seule zone et que
+     * l'égalité est une propriété du vocabulaire (`TriggerOrigin` `#deux-mots-un-fait`).
+     */
+    public function admitsTheOrigin(?ZoneId $playedFrom): bool
+    {
+        return $this->origin === null || $this->origin->admits($playedFrom);
     }
 
     /**
@@ -193,6 +219,7 @@ final readonly class TriggerListener
             alternatives: $alternatives,
             qualifiers: $this->qualifiers,
             condition: $this->condition,
+            origin: $this->origin,
         );
     }
 
@@ -229,6 +256,7 @@ final readonly class TriggerListener
             alternatives: $this->alternatives,
             qualifiers: $this->qualifiers,
             condition: $condition,
+            origin: $this->origin,
         );
     }
 
@@ -404,6 +432,7 @@ final readonly class TriggerListener
             alternatives: $this->alternatives,
             qualifiers: $this->qualifiers,
             condition: $this->condition,
+            origin: $this->origin,
         );
     }
 
@@ -450,6 +479,7 @@ final readonly class TriggerListener
             alternatives: $this->alternatives,
             qualifiers: $this->qualifiers,
             condition: $this->condition,
+            origin: $this->origin,
         );
     }
 

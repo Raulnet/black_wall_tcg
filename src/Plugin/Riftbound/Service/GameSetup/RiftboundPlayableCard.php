@@ -96,6 +96,17 @@ final readonly class RiftboundPlayableCard
         // `PlayCard` est une fonction pure d'un plateau et ne lit aucun corpus, donc ce que la
         // CARTE est lui arrive en argument ({@see \App\Plugin\Riftbound\Game\Play\AlternatePlayCost}).
         public ?AlternatePlayCost $alternateCost = null,
+        // 811.1.b — cette carte est jouée depuis sa FACE CACHÉE. Portée ici comme `isReaction` et
+        // `carriesAmbush` le sont, et pour la même raison : `Game/` est une fonction pure d'un
+        // plateau et ne lit aucun corpus — ce que l'offre a établi (la carte est dans une Facedown
+        // Zone d'un lieu contrôlé, cachée à un tour antérieur) lui arrive en argument.
+        //
+        // **Ce n'est PAS un `AlternatePlayCost`** : celui-là dit POUR QUOI une carte est jouée
+        // (829.1.c.1) et décide de sa SORTIE de Chain (829.1.b.1) ; celui-ci dit D'OÙ, ce que
+        // `ChainItem::$origin` portera (419.1.a, schéma 1.51). Le coût, lui, se dérive de
+        // l'origine au site unique du Total Cost ({@see \App\Plugin\Riftbound\Game\Play\CostResolver}
+        // `#le-cout-dune-cachee`), donc rien n'est recopié.
+        public bool $fromFacedown = false,
     ) {
     }
 
@@ -153,6 +164,7 @@ final readonly class RiftboundPlayableCard
             declared: $declared,
             additionalWritten: $this->additionalWritten,
             alternateCost: $this->alternateCost,
+            fromFacedown: $this->fromFacedown,
         );
     }
 
@@ -260,6 +272,7 @@ final readonly class RiftboundPlayableCard
             declared: $this->declared,
             additionalWritten: $this->additionalWritten,
             alternateCost: $this->alternateCost,
+            fromFacedown: $this->fromFacedown,
         );
     }
 

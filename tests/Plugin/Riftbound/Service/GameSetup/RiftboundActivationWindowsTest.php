@@ -349,13 +349,29 @@ final class RiftboundActivationWindowsTest extends TestCase
         // et leur `move` à `[Action]` (806) atteint alors les deux fenêtres. C'est le même
         // mouvement que la troisième — la carte entière entre, pas seulement le pas qui a débloqué.
         //
+        // **SEPTIÈME et HUITIÈME depuis la task-135** : les deux faces de `Heart of the Tempest`
+        // (ven-155-166, ven-197-166) entrent parce que leur déclenchée écoute « *when you play a
+        // card from anywhere other than your hand* » (419.1.a,
+        // {@see \App\Plugin\Riftbound\Game\Trigger\TriggerOrigin} `#not-hand-nest-pas-une-union`).
+        // La carte ENTIÈRE entre, donc sa capacité à permission avec elle — le même mouvement que
+        // la troisième.
+        //
         // **SIXIÈME depuis la task-116** : `Shadow` (unl-194-219) entre parce que `is_attacker`
         // devient un état lisible ({@see \App\Plugin\Riftbound\Game\Play\TargetState}
         // `#attaquant-est-une-designation`) — le même lecteur qui sert la condition d'un
         // « *… instead* » sert un filtre de cible, donc sa capacité à permission compile et
         // atteint les deux fenêtres.
         self::assertSame(
-            ['sfd-082-221', 'sfd-082a-221', 'unl-161-219', 'unl-194-219', 'ven-147-166', 'ven-193-166'],
+            [
+                'sfd-082-221',
+                'sfd-082a-221',
+                'unl-161-219',
+                'unl-194-219',
+                'ven-147-166',
+                'ven-155-166',
+                'ven-193-166',
+                'ven-197-166',
+            ],
             array_keys($reachTheWindows),
             'rules 338.1.a / 347.1 : les capacités à permission dont l’effet n’est PAS un Add',
         );

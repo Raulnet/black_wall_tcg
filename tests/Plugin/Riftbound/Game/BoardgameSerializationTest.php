@@ -685,6 +685,55 @@ final class BoardgameSerializationTest extends TestCase
     }
 
     /**
+     * **1.51 — un payload écrit AVANT la task-135 se relit « *aucune carte n'a été jouée depuis la
+     * face cachée* »**, et c'est la lecture EXACTE
+     * ([ADR 0072](../../../../../docs/adr/0072-schema-1-51-la-face-cachee-comme-origine.md)) : la
+     * 134 avait écrit le Hide, et rien ne jouait depuis la zone — `PlayCard::fromOrigin()` ne
+     * l'ouvrait à aucun appelant.
+     *
+     * Ce que le test affirme est la relecture **et** son refus : `facedown_zone` est une valeur de
+     * `ZoneId`, donc un item la porte sans qu'aucune clef change ; un identifiant inconnu **LÈVE**
+     * (`ZoneId::from()`), donc un item écrit par un moteur plus récent ne se relit jamais à moitié.
+     */
+    public function testAChainItemCanCarryTheFacedownOrigin(): void
+    {
+        $item = new ChainItem('p0:hidden', 0, ChainItemKind::Permanent, origin: ZoneId::FacedownZone);
+
+        self::assertSame('facedown_zone', $item->jsonSerialize()['origin'], 'schéma 1.51');
+        self::assertSame(ZoneId::FacedownZone, ChainItem::fromArray($item->jsonSerialize())->origin);
+
+        $unknown = $item->jsonSerialize();
+        $unknown['origin'] = 'nowhere';
+
+        $this->expectException(\ValueError::class);
+        ChainItem::fromArray($unknown);
+    }
+
+    /**
+     * **1.51 / 358.5 — la CHAIN garde le tour d'arrivée**, et c'est la seule exception à
+     * « *ABSENTE partout ailleurs* » ({@see CardInstance} `#la-chain-garde-le-tour`).
+     *
+     * Une REPRISE (444.2.a) doit rendre la carte **face cachée** — « *the actions taken in this
+     * process are undone* » —, or rien ne redériverait le tour une fois effacé : la carte
+     * reviendrait dans une Facedown Zone sans tour d'arrivée, un état que `fromArray()` refuse de
+     * relire. Le test affirme les deux bords : la Chain le garde, le Board l'efface.
+     */
+    public function testTheHiddenTurnSurvivesTheChainAndFallsOnTheBoard(): void
+    {
+        $card = new CardInstance('p0:hidden:0', 'a-card', 0, 0, ZoneId::FacedownZone);
+        $card->markHiddenAt(3);
+
+        $card->moveTo(ZoneId::Chain);
+
+        self::assertSame(3, $card->hiddenAtTurn(), 'rule 358.5');
+        self::assertSame(3, CardInstance::fromArray($card->jsonSerialize())->hiddenAtTurn());
+
+        $card->moveTo(ZoneId::Battlefield);
+
+        self::assertNull($card->hiddenAtTurn(), '359.2 — elle est entrée, elle n’est plus cachée');
+    }
+
+    /**
      * A stored 1.25 payload carries no `empowered` key, and `false` is its EXACT reading rather
      * than a default: rule 441.3.a makes Empowering a Limited Action that only Game Effects order,
      * the `empower` effect had no handler before task-41, and nothing else in the rulebook places
