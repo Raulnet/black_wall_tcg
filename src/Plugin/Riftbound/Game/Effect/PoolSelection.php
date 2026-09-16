@@ -1,0 +1,77 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Plugin\Riftbound\Game\Effect;
+
+/**
+ * **424 / 436 / 355.3 — CHOISIR une carte dans un LOT que l'on vient de regarder**, puis faire du
+ * reste ce que la carte dit (task-136).
+ *
+ * ```
+ * 424.1.     Revealing is the act of presenting a card to all players from a zone that one or
+ *            more players do not have access to the information of.
+ * 424.1.a.2. Cards remain in the zone they are being Revealed from.
+ * 436.1.     … looks at that many cards from the top of their Main Deck …
+ * 436.1.a.   … they may Recycle any number of them …
+ * 108.2.a.   A player's Main Deck is Private Information.
+ * ```
+ *
+ * <a id="le-lot-est-un-prefixe"></a>
+ * ## Le lot est un PRÉFIXE du Main Deck, jamais une zone et jamais un champ stocké
+ *
+ * ⚖️ n°1 de la task-136, option A : les N cartes regardées **sont** les N premières du dessus, et
+ * elles se relisent à chaque question ({@see \App\Plugin\Riftbound\Service\GameSetup\RiftboundPredictChoice}
+ * `#rien-nest-stocke`). La 424.1.a.2 les laisse dans leur zone et la 340.1 interdit qu'autre chose
+ * se produise pendant la résolution, donc rien ne peut les déplacer entre le regard et la réponse.
+ *
+ * **La conséquence qui rend « *the rest* » gratuit** : ce qui sort du lot en sort par le dessus,
+ * donc ce qui reste est encore **contigu au dessus** — « le reste » vaut les `N - 1` premières
+ * cartes une fois la carte prise, et les `N` quand on n'en prend aucune. Un `lookedAt[]` sur le
+ * plateau aurait été une seconde vérité à tenir d'accord avec l'ordre du deck, et **aucun schéma ne
+ * monte**.
+ *
+ * <a id="un-seul-rang"></a>
+ * ## UN pas, et c'est ce qui rend le « *you may* » de tête honnête
+ *
+ * « *You may reveal the top 2 … You may play one. Then recycle the rest.* » (`Rek'Sai, Swarm
+ * Queen`) et « *you may exhaust me to reveal …* » (`Void Burrower`) mettent une porte devant TOUT
+ * le geste. Une suspension porte UN rang (schéma 1.15), donc décliner ne saurait pas combien de
+ * pas sauter : le regard, la prise et le reste vivent au **même rang**, et la porte est le drapeau
+ * `optional` (383.3.a.3) ou la {@see CostGatedInstruction} de ce pas-là.
+ *
+ * Deux arrêts se succèdent alors au même rang, ce que la task-88 a écrit pour un `play`
+ * ({@see \App\Plugin\Riftbound\Game\Play\LimitedPlay} `#deux-questions-un-rang`) et la task-99 pour
+ * un regard : le oui/non, puis **laquelle** (436.1), puis — quand la carte jouée est une unité que
+ * plusieurs cases accueillent — **où** (355.2.a).
+ *
+ * <a id="le-masquage-suit-le-regard"></a>
+ * ## Le masquage suit la FORME du regard, jamais l'arrêt
+ *
+ * `reveal` (424.1) présente « *to all players* », donc les candidates voyagent aux **deux** sièges —
+ * la stance de la main révélée (424.3.a, task-99). `predict`/« *Look at* » (108.2.a) ne présente
+ * rien, donc elles sont servies au **seul** siège attendu. C'est la discipline de la task-114 :
+ * l'arrêt est le même, ce qui décide est ce que la carte a fait avant lui.
+ */
+final readonly class PoolSelection
+{
+    /**
+     * @param int      $size     combien de cartes du dessus le lot contient (424.3, 436.1)
+     * @param bool     $public   424.1 — le lot a été RÉVÉLÉ (donc les candidates sont publiques) ;
+     *                           `false` quand il a seulement été REGARDÉ (108.2.a)
+     * @param bool     $optional 355.13 — « *You may play one* » : `predict:{rang}:keep` est offert,
+     *                           et zéro est une réponse (436.1.a lue pour ce geste). `false` quand
+     *                           la carte écrit « *Put 1 into your hand* » — il n'y a rien à décliner
+     * @param PoolRest $rest     ce que la carte fait des cartes NON prises
+     */
+    public function __construct(
+        public int $size,
+        public bool $public,
+        public bool $optional,
+        public PoolRest $rest,
+    ) {
+        if ($size < 1) {
+            throw new \InvalidArgumentException('Rule 436.1: a looked-at pool holds at least one card.');
+        }
+    }
+}

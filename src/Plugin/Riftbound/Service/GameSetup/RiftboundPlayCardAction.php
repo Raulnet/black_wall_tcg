@@ -1493,10 +1493,18 @@ final readonly class RiftboundPlayCardAction
         // 436.1.a — « *any number of them* » : la sortie d'une prédiction est une réponse de la MÊME
         // offre, pas un geste de plus (`RiftboundChoiceActions` `#keep`). Elle est traitée AVANT
         // `instanceFor()`, qui ne saurait rendre l'instance de personne.
+        $pool = ($this->suspendedEffect($board)->steps ?? [])[$suspended->stepIndex] ?? null;
+        $selectsFromPool = $pool?->poolSelectionStep() !== null && $suspended->stage->asksForACardOnTopOfTheDeck();
+
         if ($actionId === RiftboundChoiceActions::keepActionId($suspended->stepIndex)
             && $suspended->stage->asksForACardOnTopOfTheDeck()
         ) {
-            return $this->keepPredicted($board, $seatIndex, $suspended);
+            // 424 / 355.13 — « *You may play one* » décliné : rien n'est pris, et « *the rest* »
+            // est tout le lot (task-136). C'est la MÊME entrée d'offre que le « je garde tout »
+            // d'une prédiction, et un geste différent — le discriminant vit sur le PAS.
+            return $selectsFromPool
+                ? $this->takeNothingFromPool($board, $seatIndex, $suspended)
+                : $this->keepPredicted($board, $seatIndex, $suspended);
         }
 
         $instanceId = $this->choiceActions->instanceFor($actionId, $outstanding['actions']);
@@ -1513,6 +1521,10 @@ final readonly class RiftboundPlayCardAction
         // par le geste lui-même : une liste peut être contournée, une règle non
         // (`RiftboundTargetChoice` `#marque`, même stance).
         $card = match (true) {
+            // 424 / 436.1 — la SEPTIÈME lecture de la même question (task-136), et le geste change
+            // encore : ce qu'on désigne dans un LOT est joué (419.3) ou mis en main (124), là où un
+            // `[Predict N]` recycle et où un « *reveal one from among them* » pioche.
+            $selectsFromPool => $this->takeFromPool($board, $seatIndex, $suspended, $instanceId),
             $takes?->revealsFromAmongTheTop() === true => $this->takeRevealed(
                 $board,
                 $seatIndex,
@@ -1596,6 +1608,83 @@ final readonly class RiftboundPlayCardAction
     }
 
     /**
+     * <a id="prendre-dans-un-lot"></a>
+     * **424 / 419.3 / 124 — la carte du lot est DÉSIGNÉE**, et le geste appartient à la réponse.
+     *
+     * Un relais vers {@see \App\Plugin\Riftbound\Game\Play\PlayCard::takeFromPool()}, qui porte
+     * la règle : ce qui vit ici est ce qui vit dans cette classe pour toutes les autres réponses —
+     * l'item qui résout et la table de cibles figées.
+     */
+    private function takeFromPool(
+        Boardgame $board,
+        int $seatIndex,
+        SuspendedResolution $suspended,
+        string $instanceId,
+    ): CardInstance {
+        [$item] = $this->resolving($board);
+
+        $card = $board->player($suspended->seatIndex)->mainDeck->find($instanceId)
+            ?? throw new TurnRuleViolationException(
+                sprintf('Rule 436.1: "%s" is not among the cards being looked at.', $instanceId),
+                '436.1',
+                RefusalCode::ActionNotOffered,
+            );
+
+        $this->playCard->takeFromPool(
+            $board,
+            $seatIndex,
+            $item,
+            $this->suspendedEffect($board) ?? throw new \LogicException(
+                'Rule 340.1: the resolving effect vanished between two reads of the same board.',
+            ),
+            $this->targets->chosenOn($item),
+            $instanceId,
+        );
+
+        return $card;
+    }
+
+    /**
+     * **355.13 / 436.1.a — « aucune »**, la réponse que « *You may play one* » autorise.
+     *
+     * Le jumeau de `keepPredicted()` pour la source de la task-136, et la ligne de journal est la
+     * même : ce qu'on a renoncé à prendre est dans `alternatives`, donc « il n'avait rien à jouer »
+     * et « il a choisi de ne rien jouer » se distinguent après coup.
+     */
+    private function takeNothingFromPool(
+        Boardgame $board,
+        int $seatIndex,
+        SuspendedResolution $suspended,
+    ): TurnTaskOutcome {
+        [$item] = $this->resolving($board);
+
+        $this->playCard->takeFromPool(
+            $board,
+            $seatIndex,
+            $item,
+            $this->suspendedEffect($board) ?? throw new \LogicException(
+                'Rule 340.1: the resolving effect vanished between two reads of the same board.',
+            ),
+            $this->targets->chosenOn($item),
+            null,
+        );
+
+        return new TurnTaskOutcome(
+            actionId: RiftboundChoiceActions::keepActionId($suspended->stepIndex),
+            rule: '436.1.a',
+            seatIndex: $seatIndex,
+            phase: $board->currentPhase(),
+            step: $board->currentStep(),
+            detail: [
+                'instanceId' => $suspended->instanceId,
+                'stepIndex' => $suspended->stepIndex,
+                'kept' => 0,
+                'remaining' => 0,
+            ],
+        );
+    }
+
+    /**
      * **436.1.a — « je garde le reste »**, la seule réponse de ce moteur qui ne désigne rien.
      *
      * Un pas et une décision consignée comme n'importe quelle autre réponse : c'est ce qui rend
@@ -1655,6 +1744,30 @@ final readonly class RiftboundPlayCardAction
      * ici plutôt que d'appeler l'énumérateur, pour la raison qui met déjà `pendingModes()` et
      * `pendingLocations()` sur cette classe : un seul point de lecture.
      */
+    /**
+     * <a id="le-lot-est-il-public"></a>
+     * **424.1 / 108.2.a — les candidates d'un lot voyagent-elles aux DEUX sièges ?** (task-136)
+     *
+     * Ce qui décide n'est ni l'arrêt ni le siège mais ce que la carte a fait AVANT de demander : un
+     * lot **révélé** est présenté « *to all players* » (424.1) et ses candidates sont publiques —
+     * la stance de la main révélée (424.3.a, task-99) — ; un lot seulement **regardé** reste de
+     * l'Information Privée (108.2.a) et se masque comme une prédiction. C'est la discipline de
+     * `activationCostIsPublic()` juste en dessous : le masquage se lit sur la COMPOSANTE, jamais
+     * sur le `case`.
+     */
+    public function poolSelectionIsPublic(Boardgame $board): bool
+    {
+        $suspended = $board->suspendedResolution();
+
+        if ($suspended === null || !$suspended->stage->asksForACardOnTopOfTheDeck()) {
+            return false;
+        }
+
+        $pool = ($this->suspendedEffect($board)?->steps[$suspended->stepIndex] ?? null)?->poolSelectionStep();
+
+        return $pool?->fromPool?->public === true;
+    }
+
     public function activationCostIsPublic(Boardgame $board): bool
     {
         return $this->activationCostChoice->isPublic($board);

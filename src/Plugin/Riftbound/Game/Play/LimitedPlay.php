@@ -120,6 +120,13 @@ final readonly class LimitedPlay
         public LimitedPlayDestination $destination = LimitedPlayDestination::Anywhere,
         public bool $fromBanishment = false,
         public bool $byOwner = false,
+        /**
+         * 419.1.a / 424 — la carte vient du **dessus du Main Deck**, parce qu'un regard de la même
+         * résolution vient de l'y montrer ({@see \App\Plugin\Riftbound\Game\Effect\PoolSelection}).
+         * C'est la SIXIÈME origine, et la plus conditionnelle après le Bannissement : aucune offre
+         * ne la porte, seul le pas qui a ouvert le lot l'ouvre.
+         */
+        public bool $fromPool = false,
     ) {
     }
 }

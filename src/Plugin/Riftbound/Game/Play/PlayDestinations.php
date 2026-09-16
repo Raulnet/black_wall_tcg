@@ -70,11 +70,20 @@ final readonly class PlayDestinations
      *
      * @return list<PlayLocation>
      */
-    public function forCard(Boardgame $game, int $seatIndex, CardInstance $card, LimitedPlay $play): array
-    {
+    public function forCard(
+        Boardgame $game,
+        int $seatIndex,
+        CardInstance $card,
+        LimitedPlay $play,
+        ?string $sourceInstanceId = null,
+    ): array {
         $types = $this->printed->cardTypesOf($card);
+        // 359.2.d / ⚖️ n°2 de la task-136 — `SourceLocation` y figure parce qu'un « *play it here* »
+        // qui ne vise pas d'unité RETOMBE sur la 355.2.a : un Gear non-Unit entre à la Base et
+        // nulle part ailleurs, donc « ici » n'a rien à lui dire.
         $wantsBase = $play->destination === LimitedPlayDestination::Anywhere
-            || $play->destination === LimitedPlayDestination::ControllerBase;
+            || $play->destination === LimitedPlayDestination::ControllerBase
+            || $play->destination === LimitedPlayDestination::SourceLocation;
 
         if (!in_array(self::UNIT, $types, true)) {
             // 359.2.d — un Gear non-Unit entre à la Base et nulle part ailleurs, donc il n'y a
@@ -93,6 +102,20 @@ final readonly class PlayDestinations
         // telle quelle — le moteur offre MOINS que la carte, jamais plus (`#loffre-est-bornee`).
         if ($play->destination === LimitedPlayDestination::BoundOrigin) {
             return $this->allowed($game, $seatIndex, $card, true, $this->sameLocationAsBefore($game, $seatIndex, $card));
+        }
+
+        // 359.3.f.1 — « *you may play it HERE* » (`Rek'Sai`) : la Location de la source, relue
+        // maintenant. Une source qui n'est à aucun Battlefield n'ouvre AUCUNE case — « la Base »
+        // sans dire de qui n'est pas ce que la carte a écrit (`EffectExecutor` `#ici-est-la-case`),
+        // et la 419.3.c fait alors continuer la résolution.
+        if ($play->destination === LimitedPlayDestination::SourceLocation) {
+            $here = $sourceInstanceId === null ? null : $game->locationOf($sourceInstanceId);
+
+            if ($here === null || !str_starts_with($here, ZoneId::Battlefield->value . ':')) {
+                return [];
+            }
+
+            return $this->allowed($game, $seatIndex, $card, true, [PlayLocation::fromId($here)]);
         }
 
         // 141.1 — « *play it to base* » : la Base du contrôleur, une case et aucune question.

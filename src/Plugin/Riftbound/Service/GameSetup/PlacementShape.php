@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Plugin\Riftbound\Service\GameSetup;
 
+use App\Plugin\Riftbound\Game\Effect\CardPlacement;
 use App\Plugin\Riftbound\Game\Effect\ExecutableEffect;
 use App\Plugin\Riftbound\Game\Effect\PlacementDestination;
 use App\Plugin\Riftbound\Game\Play\TargetZone;
@@ -76,6 +77,26 @@ final readonly class PlacementShape
          */
         public ?TargetZone $origin,
     ) {
+    }
+
+    /**
+     * <a id="depuis-un-lot"></a>
+     * **124 / 424 — la destination d'un « *Put 1 into your hand* » dont la carte se DÉSIGNE dans un
+     * lot regardé** (`Stacked Deck`, ogn-183-298, task-136).
+     *
+     * Le nœud n'a ni `target` ni `fromAmong` — c'est ce que `read()` refuse sous
+     * `place_in_zone:pool_selection` —, et ce qui l'autorise ici est le **contexte** : l'idiome qui
+     * appelle a vérifié qu'un regard du même texte vient d'ouvrir un lot
+     * ({@see RiftboundEffectCompiler} `#choisir-dans-un-lot`). La zone d'arrivée, elle, se lit par
+     * le MÊME lecteur que partout.
+     *
+     * @param array<string, mixed> $node
+     *
+     * @throws EffectNotCompilable
+     */
+    public static function readFromPool(array $node, string $effectId): CardPlacement
+    {
+        return new CardPlacement(self::destinationOf($node, $effectId));
     }
 
     /**

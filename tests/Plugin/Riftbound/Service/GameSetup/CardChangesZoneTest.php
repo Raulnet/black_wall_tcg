@@ -155,19 +155,22 @@ final class CardChangesZoneTest extends KernelTestCase
     /**
      * **La somme CLOSE : ce qui entre, et ce qui reste refusé par son nom.**
      *
-     * `Stacked Deck` est le seul des onze nœuds `place_in_zone` du corpus à rester dehors, et son
-     * refus nomme le chantier : « *Put 1 into your hand* » ne désigne RIEN — ni cible, ni liaison
-     * vers le lot que le `predict` a fait regarder —, donc rien ne dit quelle carte prendre. C'est
-     * le régime de `play:pool_selection` (task-88), mesuré plutôt que supposé.
+     * **`Stacked Deck` est ENTRÉE avec la task-136**, et ce qui la faisait sortir est nommé
+     * autrement depuis : « *Put 1 into your hand* » ne désigne toujours RIEN — ni cible, ni liaison
+     * vers le lot que le `predict` a fait regarder —, mais sa PLACE dans la séquence le dit, entre
+     * le regard et « *the rest* » ({@see \App\Plugin\Riftbound\Service\GameSetup\RiftboundEffectCompiler}
+     * `#choisir-dans-un-lot`). Le refus `place_in_zone:pool_selection` reste écrit et n'a **plus
+     * aucun occupant** : un `place_in_zone` sans cible hors de cet idiome reste dehors.
      *
-     * `Shadows of the Past` est le second, et son motif est une GRAMMAIRE : son `fromZone` n'a
-     * aucun propriétaire écrit, et en inventer un dirait plus que la carte.
+     * `Shadows of the Past` est donc le SEUL des onze nœuds `place_in_zone` du corpus à rester
+     * dehors, et son motif est une GRAMMAIRE : son `fromZone` n'a aucun propriétaire écrit, et en
+     * inventer un dirait plus que la carte.
      */
     public function test_what_stays_out_names_its_workshop(): void
     {
         self::assertSame(
             [
-                'ogn-183-298' => 'place_in_zone:pool_selection',
+                'ogn-183-298' => null,
                 'ven-103-166' => 'return:from:trash:owner:none',
             ],
             [

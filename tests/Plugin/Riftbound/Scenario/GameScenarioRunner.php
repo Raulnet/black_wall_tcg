@@ -50,6 +50,7 @@ use App\Plugin\Riftbound\Game\Effect\EffectExecutor;
 use App\Plugin\Riftbound\Game\Effect\EffectStep;
 use App\Plugin\Riftbound\Game\Effect\ExecutableEffect;
 use App\Plugin\Riftbound\Game\Effect\ModifierInstruction;
+use App\Plugin\Riftbound\Game\Effect\PoolCandidates;
 use App\Plugin\Riftbound\Game\Layers\DeclaredCharacteristics;
 use App\Plugin\Riftbound\Game\Layers\EffectDuration;
 use App\Plugin\Riftbound\Game\Layers\EffectLayer;
@@ -953,6 +954,10 @@ final class GameScenarioRunner
             // 444.1 (task-134) — l'arithmétique du paiement, extraite pour la partager avec la Game
             // Action Hide (421.2), qui paie du même pool sans être un acte de jeu (811.1.c.1).
             new RunePoolPayment(),
+            // 424 / 436.1 (task-136) — la population d'un lot regardé et le geste d'un « *Put 1
+            // into your hand* » (124). Aucun scénario de ce fichier ne les exerce.
+            new PoolCandidates(new DeclaredCharacteristics()),
+            new PlaceInZone(new ZoneTransfer()),
         );
     }
 

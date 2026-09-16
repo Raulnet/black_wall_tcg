@@ -1,0 +1,109 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Plugin\Riftbound\Game\Effect;
+
+use App\Plugin\Riftbound\Game\Boardgame;
+use App\Plugin\Riftbound\Game\CardInstance;
+use App\Plugin\Riftbound\Game\Layers\PrintedCharacteristics;
+
+/**
+ * **424 / 436.1 — les cartes du lot qu'on a le droit de DÉSIGNER**, et le lecteur UNIQUE de cette
+ * population (task-136).
+ *
+ * <a id="jamais-deux-listes"></a>
+ * Trois couches la posent — l'arrêt qui décide s'il y a lieu de demander
+ * ({@see \App\Plugin\Riftbound\Game\Play\PlayCard}), l'énumérateur qui sert les candidates
+ * ({@see \App\Plugin\Riftbound\Service\GameSetup\RiftboundPredictChoice}) et la garde qui refuse une
+ * carte hors lot — et les trois passent par ici. Deux lectures auraient offert une carte que la
+ * réponse refuse, ou l'inverse.
+ *
+ * <a id="le-dessus-dabord"></a>
+ * **Le dessus du Main Deck est la FIN de la liste** (`Draw::fromMainDeck()`), donc la population est
+ * rendue à l'envers : la carte du dessus d'abord, l'ordre du **regard**. Servir l'ordre de stockage
+ * afficherait « la troisième » là où le joueur regarde la première.
+ *
+ * <a id="moins-que-la-carte"></a>
+ * ## Un `play` n'offre que les PERMANENTS, et c'est un écart NOMMÉ
+ *
+ * ```
+ * 337.2.   If, after finalizing the Chain Item, that item is a Unit, Gear … it resolves immediately.
+ * 359.3.   … a spell lingers on the Chain …
+ * ```
+ *
+ * « *You may play one* » ne filtre rien au texte : un SORT du lot serait un choix légal. Ce moteur
+ * ne sait pas jouer un sort en résolution ({@see \App\Plugin\Riftbound\Game\Play\LimitedPlay}
+ * `#le-perimetre`), donc il ne l'offre pas — il offre **moins** que la carte, jamais plus, la
+ * stance de l'ADR 0006. Le jour où `play:spell` tombera, cette ligne tombera avec lui et aucune
+ * autre ne bougera.
+ */
+final readonly class PoolCandidates
+{
+    /** 337.2 / 351 — les deux classifications qui résolvent dès leur finalisation. */
+    private const PERMANENT_TYPES = ['unit', 'gear'];
+
+    public function __construct(
+        // §7.3 — la seule porte que `Game/` ait vers le corpus, celle de `PlayDestinations`.
+        private PrintedCharacteristics $printed,
+    ) {
+    }
+
+    /**
+     * **Les cartes du lot que ce pas admet**, dans l'ordre du regard (`#le-dessus-dabord`).
+     *
+     * `[]` dit « rien à désigner » : le deck est vide, ou le lot ne porte que des cartes que le
+     * geste ne sait pas prendre. L'appelant en tire ce que la 419.3.c écrit — « *nothing happens
+     * and resolution continues* ».
+     *
+     * @return list<CardInstance>
+     */
+    public function forStep(Boardgame $game, int $seatIndex, EffectStep $step): array
+    {
+        $pool = $step->fromPool;
+
+        if ($pool === null) {
+            throw new \LogicException('Rule 436.1: this step does not select a card from a looked-at pool.');
+        }
+
+        $looked = array_reverse(array_slice(
+            $game->player($seatIndex)->mainDeck->cards(),
+            -$pool->size,
+        ));
+
+        if ($step->effect !== ExecutableEffect::Play) {
+            // 124 — « *Put 1 into your hand* » prend n'importe quelle carte : une zone d'arrivée
+            // n'a pas de classification à exiger.
+            return $looked;
+        }
+
+        return array_values(array_filter(
+            $looked,
+            fn (CardInstance $card): bool => array_intersect(
+                self::PERMANENT_TYPES,
+                $this->printed->cardTypesOf($card),
+            ) !== [],
+        ));
+    }
+
+    /**
+     * **416 / 413 — « *the rest* »** : les cartes du lot que la réponse n'a pas prises.
+     *
+     * Lues APRÈS la réponse et dans le même ordre, donc sans aucun filtre de type : ce que la carte
+     * ne prend pas, elle le rend ou le pioche tel quel.
+     *
+     * @return list<CardInstance>
+     */
+    public function rest(Boardgame $game, int $seatIndex, PoolSelection $pool, ?string $taken): array
+    {
+        $looked = array_reverse(array_slice(
+            $game->player($seatIndex)->mainDeck->cards(),
+            -$pool->size,
+        ));
+
+        return array_values(array_filter(
+            $looked,
+            static fn (CardInstance $card): bool => $card->instanceId !== $taken,
+        ));
+    }
+}

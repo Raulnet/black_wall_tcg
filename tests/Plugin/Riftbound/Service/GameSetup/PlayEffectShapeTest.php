@@ -48,12 +48,9 @@ final class PlayEffectShapeTest extends KernelTestCase
         yield 'Kai\'Sa, Evolutionary' => ['ogn-112-298', 'optional:play:spell'];
         yield 'Kai\'Sa, Evolutionary (alt)' => ['ogn-112a-298', 'optional:play:spell'];
 
-        // 424 — la carte se choisit parmi un lot qu'une révélation vient de montrer : aucun
-        // énumérateur, le régime de `#predire-au-navigateur`.
-        yield 'Rek\'Sai, Swarm Queen' => ['sfd-170-221', 'optional:play:pool_selection'];
-        yield 'Rek\'Sai, Swarm Queen (alt)' => ['sfd-170a-221', 'optional:play:pool_selection'];
-        yield 'Void Burrower (sfd-187)' => ['sfd-187-221', 'optional:play:pool_selection'];
-        yield 'Void Rush' => ['sfd-188-221', 'optional:play:pool_selection'];
+        // 424 (task-136) — les QUATRE cartes qui choisissaient « *parmi un lot que `reveal` vient
+        // de montrer* » sont ENTRÉES : l'énumérateur existe, et le refus `play:pool_selection`
+        // reste écrit sans occupant ({@see \App\Plugin\Riftbound\Game\Effect\PoolSelection}).
         // 427.4.a (task-94) — leur `banish` est lui-même un `pool_selection`, et il est niché sous
         // un `optional` : la table des liaisons n'y porte aucun rang, donc le pas lié n'est pas
         // lisible et le refus le DIT au lieu de supposer une zone d'origine.

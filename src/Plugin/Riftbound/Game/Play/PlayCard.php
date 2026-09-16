@@ -11,6 +11,7 @@ use App\Plugin\Riftbound\Game\Action\Disempower;
 use App\Plugin\Riftbound\Game\Action\Draw;
 use App\Plugin\Riftbound\Game\Action\Kill;
 use App\Plugin\Riftbound\Game\Action\LeaveChain;
+use App\Plugin\Riftbound\Game\Action\PlaceInZone;
 use App\Plugin\Riftbound\Game\Action\Recycle;
 use App\Plugin\Riftbound\Game\Boardgame;
 use App\Plugin\Riftbound\Game\CardInstance;
@@ -22,7 +23,11 @@ use App\Plugin\Riftbound\Game\Cleanup\CleanupTrigger;
 use App\Plugin\Riftbound\Game\Effect\CompiledEffect;
 use App\Plugin\Riftbound\Game\Effect\CostGatedInstruction;
 use App\Plugin\Riftbound\Game\Effect\EffectExecutor;
+use App\Plugin\Riftbound\Game\Effect\EffectStep;
 use App\Plugin\Riftbound\Game\Effect\ExecutableEffect;
+use App\Plugin\Riftbound\Game\Effect\PoolCandidates;
+use App\Plugin\Riftbound\Game\Effect\PoolRest;
+use App\Plugin\Riftbound\Game\Effect\PoolSelection;
 use App\Plugin\Riftbound\Game\Player;
 use App\Plugin\Riftbound\Game\RefusalCode;
 use App\Plugin\Riftbound\Game\Trigger\EmittedEvent;
@@ -212,6 +217,11 @@ final readonly class PlayCard
         // En QUEUE pour la raison de `Recycle` : c'est l'ordre d'arrivée, et rien ici ne se lit par
         // position.
         private RunePoolPayment $payments,
+        // 424 / 436.1 — le lecteur UNIQUE de la population d'un lot regardé (task-136) et le geste
+        // d'un « *Put 1 into your hand* » (124) : les deux entrent ensemble parce qu'ils servent la
+        // même réponse, et aucun autre chemin de cette classe ne les appelle.
+        private PoolCandidates $poolCandidates,
+        private PlaceInZone $placeInZoneAction,
     ) {
     }
 
@@ -258,6 +268,7 @@ final readonly class PlayCard
         bool $limited = false,
         bool $fromBanishment = false,
         bool $fromFacedown = false,
+        bool $fromPool = false,
     ): ChainItem {
         [$card, $origin] = $this->fromOrigin(
             $game,
@@ -266,6 +277,7 @@ final readonly class PlayCard
             $fromTrash,
             $fromBanishment,
             $fromFacedown,
+            $fromPool,
         );
         // 419.3.a — « *This treats Play as a **Limited Action*** » : la 338.1.a.2 borne les
         // Discretionary Actions (353) et non celles-ci. Un effet qui joue une carte le fait
@@ -968,6 +980,21 @@ final readonly class PlayCard
             // au rang suivant sans qu'aucun `SuspendedResolution` n'ait existé. Il ne rend `true`
             // que quand la 355.2.a offre PLUSIEURS cases, et c'est alors l'arrêt `Location` de la
             // 449.1 qui se pose — le même, avec un second énumérateur.
+            // <a id="le-lot-avant-le-play"></a>
+            // **424 / 436.1 — le SEPTIÈME arrêt, lu AVANT le `play` dont il décide la carte**
+            // (task-136). Un pas qui désigne dans un lot est un `play` ou un `place_in_zone` ;
+            // laisser `isLimitedPlay()` répondre d'abord ferait jouer une carte que personne n'a
+            // désignée, ce que la 355.9.a interdit (`#le-lot-est-une-question`).
+            if ($effect->steps[$suspendedAt]->selectsFromPool()) {
+                if ($this->openPoolSelection($game, $item, $effect->steps[$suspendedAt], $suspendedAt)) {
+                    return true;
+                }
+
+                $step = $suspendedAt + 1;
+
+                continue;
+            }
+
             if ($effect->steps[$suspendedAt]->isLimitedPlay()) {
                 if ($this->limitedPlay($game, $item, $effect, $suspendedAt, $single)) {
                     return true;
@@ -1090,6 +1117,25 @@ final readonly class PlayCard
             // ({@see LimitedPlay} `#deux-questions-un-rang`). `limitedPlay()` répond `true` quand
             // c'est le cas, et le plateau porte alors l'arrêt `Location` **à la place** de
             // celui-ci — donc rien n'est marqué répondu, sans quoi la reprise sauterait la case.
+            // <a id="accepter-ouvre-le-lot"></a>
+            // **424 — accepter un « *you may reveal the top N* » MONTRE le lot et pose la question
+            // suivante** (task-136), la QUATRIÈME fois qu'un rang porte deux arrêts à la suite.
+            // Lue avant le `play` pour la raison de `#le-lot-avant-le-play` : la carte n'est pas
+            // encore désignée.
+            if (($effect->steps[$suspended->stepIndex] ?? null)?->selectsFromPool() === true) {
+                if (!$this->openPoolSelection(
+                    $game,
+                    $item,
+                    $effect->steps[$suspended->stepIndex],
+                    $suspended->stepIndex,
+                    true,
+                )) {
+                    $game->answerSuspendedResolution();
+                }
+
+                return;
+            }
+
             if (($effect->steps[$suspended->stepIndex] ?? null)?->isLimitedPlay() === true) {
                 if (!$this->limitedPlay($game, $item, $effect, $suspended->stepIndex, $targets)) {
                     $game->answerSuspendedResolution();
@@ -1212,6 +1258,20 @@ final readonly class PlayCard
         // [Fury] to play me* »), et jouer une carte n'est pas un pas de la boucle. Le coût de la
         // 383.3.a.3 vient d'être payé du pool ; celui de la carte, s'il en reste un, se paie dans
         // le Process of Play — deux paiements, deux règles.
+        // 424 — et la même bifurcation pour un lot : « *you may EXHAUST ME to reveal the top 2* »
+        // (`Void Burrower`, sfd-187-221) paie d'abord, montre ensuite, et demande enfin laquelle
+        // (`#accepter-ouvre-le-lot`). Le pas qui désigne vit dans le `then` de la porte, d'où
+        // `poolSelectionStep()` — la forme de `limitedPlayStep()` mot pour mot.
+        $pool = ($effect->steps[$suspended->stepIndex] ?? null)?->poolSelectionStep();
+
+        if ($pool !== null) {
+            if (!$this->openPoolSelection($game, $item, $pool, $suspended->stepIndex, true)) {
+                $game->answerSuspendedResolution();
+            }
+
+            return;
+        }
+
         if (($effect->steps[$suspended->stepIndex] ?? null)?->isLimitedPlay() === true) {
             if (!$this->limitedPlay($game, $item, $effect, $suspended->stepIndex, $targets)) {
                 $game->answerSuspendedResolution();
@@ -2072,6 +2132,227 @@ final readonly class PlayCard
     }
 
     /**
+     * <a id="le-lot-est-une-question"></a>
+     * **424 / 436.1 — le pas DÉSIGNE dans un lot : ou bien il pose la question, ou bien il passe**
+     * (task-136).
+     *
+     * ```
+     * 424.1.     Revealing is the act of presenting a card to all players …
+     * 419.3.c.   If there are no eligible cards to Play when instructed to Play in this manner,
+     *            then nothing happens and resolution continues.
+     * ```
+     *
+     * **Deux sorties, et la seconde n'est pas un silence** : quand aucune carte du lot n'est
+     * désignable — le deck est vide, ou le geste est un `play` et le lot ne porte que des sorts
+     * ({@see \App\Plugin\Riftbound\Game\Effect\PoolCandidates} `#moins-que-la-carte`) —, il n'y a
+     * rien à demander, **mais « *the rest* » reste dû** : la carte écrit « *Then recycle the rest* »
+     * hors de son « *you may* ».
+     *
+     * **La révélation a lieu ICI et pas au rang d'avant** (424.1.a.2) : le regard est FOLDÉ dans ce
+     * pas ({@see \App\Plugin\Riftbound\Game\Effect\PoolSelection} `#un-seul-rang`), donc l'instant
+     * où les cartes deviennent publiques est celui où la question s'ouvre — après la porte de tête,
+     * jamais avant. Un « you may » décliné ne montre rien à personne, ce que la 424.1 exige.
+     *
+     * @return bool `true` quand la question est posée et que le plateau porte l'arrêt
+     */
+    private function openPoolSelection(
+        Boardgame $game,
+        ChainItem $item,
+        EffectStep $step,
+        int $stepIndex,
+        bool $replacesTheOpenQuestion = false,
+    ): bool {
+        $pool = $step->fromPool ?? throw new \LogicException(
+            'Rule 436.1: this step does not select a card from a looked-at pool.',
+        );
+        $seatIndex = $item->controllerIndex;
+
+        if ($pool->public) {
+            $this->revealThePool($game, $seatIndex, $pool);
+        }
+
+        if ($this->poolCandidates->forStep($game, $seatIndex, $step) === []) {
+            // 419.3.c — rien à désigner, et la résolution continue ; « *the rest* » reste dû.
+            $this->takeTheRestOfThePool($game, $seatIndex, $pool, null);
+
+            return false;
+        }
+
+        if ($replacesTheOpenQuestion) {
+            // `Boardgame::suspendResolution()` refuse d'en empiler deux : l'arrêt du « you may »
+            // vient d'être répondu et cède la place, au MÊME rang
+            // ({@see LimitedPlay} `#deux-questions-un-rang`).
+            $game->clearSuspendedResolution();
+        }
+
+        $game->suspendResolution(new SuspendedResolution(
+            $item->sourceInstanceId(),
+            $seatIndex,
+            $stepIndex,
+            // 355.13 — « *You may play ONE* » : une carte, une fois. Ce n'est pas la 422.5.
+            1,
+            SuspensionStage::Predict,
+        ));
+
+        return true;
+    }
+
+    /**
+     * **424.1 — présenter les N cartes du lot**, un cri pour toutes (la forme de
+     * `EffectExecutor::reveal()`, dont c'est la même action).
+     */
+    private function revealThePool(Boardgame $game, int $seatIndex, PoolSelection $pool): void
+    {
+        // Le dessus du deck est la FIN de la liste, lue à l'envers : le MÊME ordre de REGARD que
+        // `EffectExecutor::reveal()` et que les candidates de l'énumérateur
+        // ({@see \App\Plugin\Riftbound\Game\Effect\PoolCandidates} `#le-dessus-dabord`).
+        $revealed = array_reverse(array_slice($game->player($seatIndex)->mainDeck->cards(), -$pool->size));
+
+        if ($revealed === []) {
+            // Un deck vide ne crie pas : un événement sans participant dirait qu'une révélation a
+            // eu lieu là où rien n'a été présenté.
+            return;
+        }
+
+        $game->emit(new EmittedEvent(
+            GameEvent::Reveal,
+            $seatIndex,
+            null,
+            array_map(static fn (CardInstance $card): string => $card->instanceId, $revealed),
+        ));
+    }
+
+    /**
+     * <a id="le-reste-du-lot"></a>
+     * **416 / 413 — ce que la carte fait des cartes du lot qu'on n'a PAS prises.**
+     *
+     * ```
+     * 416.5. If 2 or more cards are Recycled to the Main Deck simultaneously, they are placed on
+     *        the bottom of that deck in a random order.
+     * ```
+     *
+     * **Il est appelé AVANT que la carte prise quitte le deck**, et c'est ce qui rend « le reste »
+     * exact : le lot est le préfixe des N cartes du dessus, donc retirer la prise d'abord ferait
+     * entrer dans le compte une (N+1)ᵉ carte que personne n'a regardée
+     * ({@see \App\Plugin\Riftbound\Game\Effect\PoolCandidates} `#jamais-deux-listes`).
+     */
+    private function takeTheRestOfThePool(
+        Boardgame $game,
+        int $seatIndex,
+        PoolSelection $pool,
+        ?string $taken,
+    ): void {
+        $player = $game->player($seatIndex);
+        $rest = $this->poolCandidates->rest($game, $seatIndex, $pool, $taken);
+
+        if ($rest === []) {
+            return;
+        }
+
+        if ($pool->rest === PoolRest::Draw) {
+            // 413.1 — « *Draw any you did not play this way* » (`Void Rush`). Une par une et par
+            // leur nom : ce ne sont pas « les N du dessus », ce sont CELLES du lot.
+            foreach ($rest as $card) {
+                $this->drawAction->named($game, $player, $card->instanceId);
+            }
+
+            return;
+        }
+
+        foreach ($rest as $card) {
+            $player->mainDeck->remove($card->instanceId);
+        }
+
+        $this->recycleAction->toMainDeck($game, $player, $rest, 'pool_selection');
+    }
+
+    /**
+     * <a id="repondre-au-lot"></a>
+     * **424 / 436.1 — la carte du lot est DÉSIGNÉE, ou aucune** (task-136).
+     *
+     * Le geste appartient à la RÉPONSE et jamais à la boucle, la stance de la 422.1.a et de la
+     * 436.1 : `execute()` s'est arrêté à ce rang, cette méthode fait ce que la carte dit, et
+     * `resumeResolution()` repart au rang **suivant**.
+     *
+     * **L'ordre est celui du texte, à une exception près qui est un fait de zone** : « *the rest* »
+     * part d'abord, parce qu'il se lit sur le lot **entier** (`#le-reste-du-lot`) et que jouer la
+     * carte l'en retire. Le résultat observable est le même — les cartes non prises vont au fond du
+     * deck ou en main, la prise part où la carte l'envoie —, et l'inverse aurait compté une carte
+     * que personne n'a regardée.
+     *
+     * @param array<int, string> $targets 355.15 — les cibles figées, telles que la boucle les lit
+     *
+     * @return bool `true` quand une question reste ouverte au même rang (la case d'un `play`,
+     *              355.2.a), `false` quand la résolution peut reprendre
+     *
+     * @throws TurnRuleViolationException
+     */
+    public function takeFromPool(
+        Boardgame $game,
+        int $seatIndex,
+        ChainItem $item,
+        CompiledEffect $effect,
+        array $targets,
+        ?string $instanceId,
+    ): bool {
+        $suspended = $this->assertPredicting($game, $seatIndex);
+        $step = ($effect->steps[$suspended->stepIndex] ?? null)?->poolSelectionStep()
+            ?? throw new \LogicException('Rule 436.1: no step of this effect selects a card from a pool.');
+        $pool = $step->fromPool ?? throw new \LogicException('Rule 436.1: a pool step carries its terms.');
+
+        if ($instanceId !== null && $game->player($seatIndex)->mainDeck->find($instanceId) === null) {
+            // La garde de ZONE, la stance de `takeRevealed()` : une liste peut être contournée,
+            // une règle non.
+            throw new TurnRuleViolationException(
+                sprintf('Rule 436.1: "%s" is not among the cards being looked at.', $instanceId),
+                '436.1',
+                RefusalCode::ActionNotOffered,
+            );
+        }
+
+        $this->takeTheRestOfThePool($game, $seatIndex, $pool, $instanceId);
+
+        if ($instanceId === null) {
+            // 436.1.a lue pour ce geste — « aucune » est une réponse, et tout le lot est parti.
+            $game->answerSuspendedResolution();
+
+            return false;
+        }
+
+        if ($step->effect === ExecutableEffect::PlaceInZone) {
+            // 124 — « *Put 1 into your hand* » : la carte change de zone, et rien d'autre.
+            $card = $game->findCard($instanceId);
+            $placement = $step->placement ?? throw new \LogicException(
+                'Rule 124: a place_in_zone step carries a destination.',
+            );
+
+            if ($card !== null) {
+                $this->placeInZoneAction->perform($game, $card, $placement->destination);
+            }
+
+            $game->answerSuspendedResolution();
+
+            return false;
+        }
+
+        // 355.15 — le rang RETIENT la carte prise, donc `cardToPlay()` et l'énumérateur de cases la
+        // trouvent sans qu'aucun champ de `Boardgame` ne bouge.
+        $item->choose(ChainItem::TARGET_CHOICE_PREFIX . ':' . $suspended->stepIndex, $instanceId);
+        $targets[$suspended->stepIndex] = $instanceId;
+
+        // 419.3 — le geste est un Process of Play entier, et il peut poser une SECONDE question au
+        // même rang (355.2.a). `limitedPlay()` rend `true` quand c'est le cas, et le plateau porte
+        // alors l'arrêt `Location` **à la place** de celui-ci.
+        if ($this->limitedPlay($game, $item, $effect, $suspended->stepIndex, $targets)) {
+            return true;
+        }
+
+        $game->answerSuspendedResolution();
+
+        return false;
+    }
+
+    /**
      * L'arrêt de prédiction ouvert pour CE siège, ou un refus.
      *
      * Le doublon volontaire de la garde de `discard()`, pour la raison qu'elle donne : une liste
@@ -2541,7 +2822,13 @@ final readonly class PlayCard
             // 419.3 / 427 — une Limited Action joue depuis le Trash, ou depuis le Bannissement
             // quand un pas LIÉ vient d'y mettre la carte (`#la-quatrieme-origine`). Ni l'une ni
             // l'autre n'est la main, ce qu'une remise de la 419.1.a interroge.
-            playedFrom: $play->fromBanishment ? ZoneId::Banishment : ZoneId::Trash,
+            playedFrom: match (true) {
+                $play->fromBanishment => ZoneId::Banishment,
+                // 424 — la SIXIÈME origine : la carte est encore sur le dessus du Main Deck, que le
+                // regard du même rang vient d'ouvrir (`#la-sixieme`).
+                $play->fromPool => ZoneId::MainDeck,
+                default => ZoneId::Trash,
+            },
         );
 
         $player = $game->player($seatIndex);
@@ -2567,6 +2854,8 @@ final readonly class PlayCard
             // les deux zones par défaut.
             fromTrash: true,
             limited: true,
+            // 424 — la SIXIÈME origine, ouverte par le REGARD du même rang et par lui seul.
+            fromPool: $play->fromPool,
             // 427 / 419.1.a — la QUATRIÈME, ouverte par le `banish` du pas lié et par lui seul
             // (`#la-quatrieme`, {@see LimitedPlay} `#la-quatrieme-origine`).
             fromBanishment: $play->fromBanishment,
@@ -2739,6 +3028,11 @@ final readonly class PlayCard
             // carte) est **vraie par construction** : la carte vient d'en sortir, et la 811.1.b
             // interdit d'en cacher une seconde là tant que celle-ci y était.
             ZoneId::FacedownZone => $this->facedownZoneOf($game, $seatIndex, $item),
+            // 424 / 358.5 — la SIXIÈME origine (`#la-sixieme`), et elle n'a **aucun occupant** pour
+            // la raison exacte du Bannissement : seul un permanent est joué depuis un lot regardé,
+            // et un permanent résout dès sa finalisation (337.2), donc son item n'est jamais Pending
+            // et aucune reprise ne le défait. Écrite parce que le `match` LÈVE.
+            ZoneId::MainDeck => $player->mainDeck,
             // La stance du `default` de `performEngineStep()`. Elle était **binaire** jusqu'à la
             // task-65 — tout ce qui n'était pas la Champion Zone revenait en MAIN —, donc une
             // troisième origine y aurait rendu une carte à une zone d'où elle n'était pas partie :
@@ -3109,10 +3403,21 @@ final readonly class PlayCard
         bool $fromTrash = false,
         bool $fromBanishment = false,
         bool $fromFacedown = false,
+        bool $fromPool = false,
     ): array {
         $player = $game->player($seatIndex);
 
         $zones = [$player->hand, $player->championZone];
+
+        if ($fromPool) {
+            // <a id="la-sixieme"></a>
+            // 419.1.a / 424 — la SIXIÈME origine, et elle n'est ouverte ni par l'offre ni par une
+            // clause de zone : c'est le REGARD du même rang qui l'ouvre, et lui seul
+            // ({@see \App\Plugin\Riftbound\Game\Effect\PoolSelection} `#le-lot-est-un-prefixe`).
+            // La carte est encore sur le dessus du Main Deck — la 424.1.a.2 l'y a laissée —, donc
+            // l'y chercher est la seule lecture exacte.
+            $zones[] = $player->mainDeck;
+        }
 
         if ($fromFacedown) {
             // <a id="la-cinquieme"></a>

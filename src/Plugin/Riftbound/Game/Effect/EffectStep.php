@@ -358,6 +358,15 @@ final readonly class EffectStep
          * personne n'exécuterait.
          */
         public ?CardPlacement $placement = null,
+        /**
+         * **424 / 436.1 — le pas DÉSIGNE une carte dans un lot du dessus du Main Deck** (task-136).
+         *
+         * Le lot est un PRÉFIXE relu à chaque question et jamais stocké
+         * ({@see PoolSelection} `#le-lot-est-un-prefixe`), et il vit sur un pas UNIQUE : le regard,
+         * la prise et « *the rest* » sont un seul rang, sans quoi le « *you may* » de tête ne
+         * saurait pas combien de pas sauter (`#un-seul-rang`).
+         */
+        public ?PoolSelection $fromPool = null,
     ) {
         $this->assertCoherent();
     }
@@ -748,6 +757,43 @@ final readonly class EffectStep
         return $inner->play === null ? null : $inner;
     }
 
+    /**
+     * <a id="choisir-dans-un-lot"></a>
+     * **424 / 436.1 — ce pas fait-il DÉSIGNER une carte dans un lot qu'on vient de regarder ?**
+     *
+     * Le prédicat de l'idiome « *Reveal the top N. You may play one. Then recycle the rest.* »
+     * ({@see \App\Plugin\Riftbound\Service\GameSetup\RiftboundEffectCompiler} `#choisir-dans-un-lot`),
+     * lu par l'arrêt, l'énumérateur et la réponse.
+     */
+    public function selectsFromPool(): bool
+    {
+        return $this->fromPool !== null;
+    }
+
+    /**
+     * **Le pas qui DÉSIGNE dans un lot, qu'il soit celui-ci ou le `then` d'une porte de coût**, ou
+     * `null`.
+     *
+     * Le jumeau exact de `limitedPlayStep()` et pour la même raison : `Void Burrower` (sfd-187-221)
+     * écrit « *you may exhaust me to reveal the top 2* », donc la grammaire en fait un `cost_gated`
+     * et le geste vit dans son `then`. Les trois lecteurs — l'arrêt, l'énumérateur et la réponse —
+     * doivent y trouver le **même** pas dans les deux formes (`#jamais-deux-listes`).
+     */
+    public function poolSelectionStep(): ?self
+    {
+        if ($this->fromPool !== null) {
+            return $this;
+        }
+
+        if (!$this->effect instanceof CostGatedInstruction || count($this->effect->then) !== 1) {
+            return null;
+        }
+
+        $inner = $this->effect->then[0];
+
+        return $inner->fromPool === null ? null : $inner;
+    }
+
     public function derivesDestinationFromSource(): bool
     {
         return $this->derivesLocationFromSource;
@@ -922,6 +968,19 @@ final readonly class EffectStep
             ));
         }
 
+        // 424 / 419.3 / 124 — un pas qui désigne dans un lot fait l'un des DEUX gestes mesurés au
+        // corpus, et il porte les termes de celui-là. Un troisième verbe serait un pas qui ment sur
+        // ce qu'il fait ({@see PoolSelection}).
+        if ($this->fromPool !== null
+            && !($this->effect === ExecutableEffect::Play && $this->play !== null)
+            && !($this->effect === ExecutableEffect::PlaceInZone && $this->placement !== null)
+        ) {
+            throw new \LogicException(sprintf(
+                'Rule 436.1: effect "%s" cannot take a card out of a looked-at pool.',
+                $this->effect->label(),
+            ));
+        }
+
         if ($this->boundToStep !== null && $this->boundToStep < 0) {
             throw new \LogicException(sprintf(
                 'Rule 359.3.e.14: effect "%s" is linked to step %d, which is not a rank.',
@@ -936,7 +995,14 @@ final readonly class EffectStep
         // — ce n'est ni une cible, ni une liaison, ni une source —, et c'est pourquoi le compte
         // attendu vaut zéro dans ce seul cas. `Draw` et `Recycle` y échappent autrement, en ne
         // ciblant pas du tout (`ExecutableEffect::needsTarget()`).
-        $expected = $this->placement !== null && $this->placement->fromTopOfMainDeck ? 0 : 1;
+        // 424 / 436.1 — la SEPTIÈME, et elle n'en nomme aucun non plus : la carte d'un lot se
+        // DÉSIGNE en pleine résolution (task-136), donc elle n'est ni une cible de l'étape 2
+        // (355.5), ni une liaison, ni une source. La question se pose à ce rang, et la réponse
+        // l'y écrit ({@see PoolSelection} `#le-lot-est-un-prefixe`).
+        $expected = $this->fromPool !== null
+            || ($this->placement !== null && $this->placement->fromTopOfMainDeck)
+            ? 0
+            : 1;
 
         if ($this->effect->needsTarget() && $named !== $expected) {
             throw new \LogicException(sprintf(

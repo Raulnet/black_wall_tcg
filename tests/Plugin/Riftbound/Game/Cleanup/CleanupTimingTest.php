@@ -40,6 +40,7 @@ use App\Plugin\Riftbound\Game\Cleanup\Cleanup;
 use App\Plugin\Riftbound\Game\Cleanup\CleanupTrigger;
 use App\Plugin\Riftbound\Game\Delayed\NoDelayedAbilities;
 use App\Plugin\Riftbound\Game\Effect\EffectExecutor;
+use App\Plugin\Riftbound\Game\Effect\PoolCandidates;
 use App\Plugin\Riftbound\Game\Layers\DeclaredCharacteristics;
 use App\Plugin\Riftbound\Game\Layers\KeywordsResolver;
 use App\Plugin\Riftbound\Game\Layers\LayersResolver;
@@ -685,6 +686,10 @@ final class CleanupTimingTest extends TestCase
             // 444.1 (task-134) — l'arithmétique du paiement, extraite pour la partager avec la Game
             // Action Hide (421.2), qui paie du même pool sans être un acte de jeu (811.1.c.1).
             new RunePoolPayment(),
+            // 424 / 436.1 (task-136) — la population d'un lot regardé et le geste d'un « *Put 1
+            // into your hand* » (124). Aucun scénario de ce fichier ne les exerce.
+            new PoolCandidates(new DeclaredCharacteristics()),
+            new PlaceInZone(new ZoneTransfer()),
         );
     }
 

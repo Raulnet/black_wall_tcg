@@ -496,7 +496,13 @@ final readonly class RiftboundSessionProjection implements GameSessionPlayInterf
                 && $this->playCard->pendingModes($board) === []
                 && $this->playCard->pendingLocations($board) === []
                 && $this->playCard->pendingResolutionCosts($board) === []
-                && ($awaited === $forSeat || $this->playCard->activationCostIsPublic($board))
+                && ($awaited === $forSeat
+                    || $this->playCard->activationCostIsPublic($board)
+                    // 424.1 — un lot RÉVÉLÉ est présenté « *to all players* », donc ses candidates
+                    // voyagent aux deux sièges (task-136) ; un lot seulement REGARDÉ (108.2.a) se
+                    // tait comme une prédiction. Le masquage se lit sur ce que la carte a fait, pas
+                    // sur l'arrêt ({@see RiftboundPlayCardAction} `#le-lot-est-il-public`).
+                    || $this->playCard->poolSelectionIsPublic($board))
                 ? ['detail' => $this->choiceDetail($board)]
                 : []),
             // **383.3.d — les capacités à ordonner**, et c'est la quatrième attente à porter un

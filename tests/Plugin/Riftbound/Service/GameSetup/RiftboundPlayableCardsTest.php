@@ -194,6 +194,11 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         'sfd-082a-221',
         'sfd-126-221',
         'sfd-128-221',
+        // 424 / 436.1 (task-136) — `Rek'Sai, Swarm Queen` : « *When I attack, you may reveal the
+        // top 2 … You may play one … If the played card is a unit, you may play it here.* » Sa
+        // case « *here* » (359.3.f.1) est la SEULE du corpus sur un `play` en résolution.
+        'sfd-170-221',
+        'sfd-170a-221',
         'sfd-215-221',
         'sfd-227-221',
         'sfd-227-star-221',
@@ -725,6 +730,10 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         'ogn-175-298',
         'ogn-176-298',
         'ogn-182-298',
+        // 424 / 436.1 (task-136) — `Stacked Deck` : « *Look at the top 3. Put 1 into your hand and
+        // recycle the rest.* » Le regard, la prise et le reste tiennent sur UN rang, et sa prise
+        // est la seule du corpus qui ne soit pas un acte de jeu.
+        'ogn-183-298',
         'ogn-184-298',
         'ogn-185-298',
         'ogn-191-298',
@@ -1122,6 +1131,10 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         'ogn-175-298',
         'ogn-176-298',
         'ogn-182-298',
+        // 424 / 436.1 (task-136) — `Stacked Deck` : « *Look at the top 3. Put 1 into your hand and
+        // recycle the rest.* » Le regard, la prise et le reste tiennent sur UN rang, et sa prise
+        // est la seule du corpus qui ne soit pas un acte de jeu.
+        'ogn-183-298',
         'ogn-184-298',
         'ogn-185-298',
         'ogn-191-298',
@@ -2485,8 +2498,12 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
             // lisent en trois lignes nommées, et cinq de plus sont entrées : ce qui reste dehors
             // est un SORT (⚖️ n°1, la pile de continuations), un lot RÉVÉLÉ (424) et une zone que
             // la grammaire n'a pas enregistrée.
+            // **−4 le 2026-09-16 (task-136)** : les QUATRE cartes du lot RÉVÉLÉ entrent —
+            // `Rek'Sai` ×2, `Void Burrower` et `Void Rush`. Le regard, la prise et « *the rest* »
+            // compilent en UN pas, parce que le « you may » de tête les enveloppe tous les trois
+            // ({@see \App\Plugin\Riftbound\Game\Effect\PoolSelection} `#un-seul-rang`). La
+            // ligne disparaît de cette somme et le refus reste écrit, sans occupant.
             'unsupported_effect:optional:play:from:unrecorded' => 1,
-            'unsupported_effect:optional:play:pool_selection' => 4,
             'unsupported_effect:optional:play:spell' => 3,
             'unsupported_effect:optional:return:to:champion_zone' => 1,
             'unsupported_effect:optional:sequence' => 1,
@@ -2571,7 +2588,11 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         // « *you may empower something here* » devient LE premier refus de la carte. Une table qui
         // grandit d'une carte entrée une couche plus haut est le mouvement inverse des dix lignes
         // ci-dessus, et il est aussi mesuré qu'elles.
-        self::assertSame(39, $counted, 'la somme est CLOSE : 41 après la task-94, 45 depuis que la Condition composée (383.2.a) fait descendre Ivern et Ornn d\'une couche (task-95), 46 depuis que le `choose` d\'un JOUEUR compile et fait descendre Kharox d\'une couche (task-97), 51 depuis que la charge utile d\'un fait (task-98) fait descendre les trois Virtuoso et les deux Sivir, 43 depuis que « *look at the top N, you may reveal one and draw it* » compile (task-99), 42 depuis que « *channel 1 rune exhausted* » compile (task-107), 43 depuis que « *you may play me to an open battlefield* » compile (task-122), 39 depuis qu\'un `move` optionnel pose ses deux questions au même rang (task-125), 40 depuis que le filtre sur un objet LIÉ fait descendre `Veiled Temple` d\'une couche (task-127), 39 depuis qu\'un « *you may return … from your trash* » compile (task-129), 38 depuis que « *another* » est une exclusion lue (task-132), 39 depuis qu\'une carte cachée compile sa déclenchée (task-135)');
+        // **39 → 35 le 2026-09-16 (task-136)** : les QUATRE cartes d'un lot RÉVÉLÉ ENTRENT —
+        // `Rek'Sai` ×2, `Void Burrower` et `Void Rush`. C'est la seconde fois qu'une ligne entière
+        // de cette table disparaît d'un coup (la première est la task-99), et pour la même raison :
+        // un idiome du règlement lu en ENTIER plutôt que nœud par nœud.
+        self::assertSame(35, $counted, 'la somme est CLOSE : 41 après la task-94, 45 depuis que la Condition composée (383.2.a) fait descendre Ivern et Ornn d\'une couche (task-95), 46 depuis que le `choose` d\'un JOUEUR compile et fait descendre Kharox d\'une couche (task-97), 51 depuis que la charge utile d\'un fait (task-98) fait descendre les trois Virtuoso et les deux Sivir, 43 depuis que « *look at the top N, you may reveal one and draw it* » compile (task-99), 42 depuis que « *channel 1 rune exhausted* » compile (task-107), 43 depuis que « *you may play me to an open battlefield* » compile (task-122), 39 depuis qu\'un `move` optionnel pose ses deux questions au même rang (task-125), 40 depuis que le filtre sur un objet LIÉ fait descendre `Veiled Temple` d\'une couche (task-127), 39 depuis qu\'un « *you may return … from your trash* » compile (task-129), 38 depuis que « *another* » est une exclusion lue (task-132), 39 depuis qu\'une carte cachée compile sa déclenchée (task-135), 35 depuis qu\'un lot regardé se choisit (task-136)');
     }
 
     /**

@@ -12,6 +12,7 @@ use App\Plugin\Riftbound\Game\Decision\Predict\KeepsTopCardPolicy;
 use App\Plugin\Riftbound\Game\Effect\CompiledEffect;
 use App\Plugin\Riftbound\Game\Effect\EffectStep;
 use App\Plugin\Riftbound\Game\Effect\ExecutableEffect;
+use App\Plugin\Riftbound\Game\Effect\PoolCandidates;
 use App\Plugin\Riftbound\Game\Layers\DeclaredCharacteristics;
 use App\Plugin\Riftbound\Game\Layers\LayersResolver;
 use App\Plugin\Riftbound\Game\Play\SuspendedResolution;
@@ -234,7 +235,16 @@ final class RiftboundPredictChoiceTest extends TestCase
         // 424.4.a (task-99) — la SECONDE source de cet arrêt filtre ce qu'on peut prendre parmi les
         // cartes regardées ; sans corpus ici, la lecture est DÉCLARÉE et aucun de ces tests ne
         // l'exerce (ils portent tous sur le `[Predict N]` de la 436.1).
-        return new RiftboundPredictChoice($this->hands(), $this->choiceActions(), $printed ?? new DeclaredCharacteristics());
+        $characteristics = $printed ?? new DeclaredCharacteristics();
+
+        return new RiftboundPredictChoice(
+            $this->hands(),
+            $this->choiceActions(),
+            $characteristics,
+            // 424 / 436.1 (task-136) — la TROISIÈME source de cet arrêt lit le MÊME corpus déclaré,
+            // sans quoi un `play` n'offrirait aucune candidate.
+            new PoolCandidates($characteristics),
+        );
     }
 
     private function discardChoice(): RiftboundDiscardChoice

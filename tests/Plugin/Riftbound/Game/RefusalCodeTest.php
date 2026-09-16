@@ -137,6 +137,11 @@ final class RefusalCodeTest extends TestCase
             // code que le `recyclePredicted()` juste au-dessus, et pour la même raison : les deux
             // répondent à la MÊME question (436.1) avec un autre geste, donc le même contournement.
             'ActionNotOffered',
+            // 436.1 (task-136) — la carte désignée n'est PAS parmi celles du LOT, c'est-à-dire
+            // plus sur le dessus du Main Deck. Troisième jumelle du `recyclePredicted()` et du
+            // `takeRevealed()` ci-dessus, et pour la même raison : les trois répondent à la MÊME
+            // question avec trois gestes, donc le même contournement.
+            'ActionNotOffered',
             // 436.1 — les deux gardes de `assertPredicting()`, jumelles de celles de la 422.1.a
             // ci-dessus : une liste peut être contournée, une règle non.
             'NobodyIsAwaited',
@@ -343,6 +348,11 @@ final class RefusalCodeTest extends TestCase
             'NobodyIsAwaited',
             'EffectNotExecutable',    // 340.1
             'NobodyIsAwaited',        // 337.1 — le paiement, plus bas dans le fichier
+            // 436.1 (task-136) — la carte désignée n'est plus sur le dessus du Main Deck. Ce site
+            // DOUBLE celui de `PlayCard::takeFromPool()` et il est là pour une raison de journal :
+            // cette couche rend la `CardInstance` que la ligne consignée nomme, donc elle doit la
+            // trouver avant que la règle s'exécute.
+            'ActionNotOffered',
         ],
         // 444 — l'appartenance à ce qu'un item **Pending** laisse à son contrôleur : les capacités
         // `[Add]` que la 444.2.c ouvre (sous-tranche 5.1.2), et elles seules depuis que la 5.1.3 a

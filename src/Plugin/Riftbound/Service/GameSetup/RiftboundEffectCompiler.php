@@ -33,6 +33,8 @@ use App\Plugin\Riftbound\Game\Effect\EffectStep;
 use App\Plugin\Riftbound\Game\Effect\ExecutableEffect;
 use App\Plugin\Riftbound\Game\Effect\ModeQuestion;
 use App\Plugin\Riftbound\Game\Effect\ModifierInstruction;
+use App\Plugin\Riftbound\Game\Effect\PoolRest;
+use App\Plugin\Riftbound\Game\Effect\PoolSelection;
 use App\Plugin\Riftbound\Game\Layers\AdditionalCostKeyword;
 use App\Plugin\Riftbound\Game\Layers\EffectDuration;
 use App\Plugin\Riftbound\Game\Layers\EffectLayer;
@@ -5257,9 +5259,23 @@ final readonly class RiftboundEffectCompiler
             // (`#regarder-et-prendre`) ; quand c'est le cas ils compilent en DEUX pas et la
             // boucle reprend après eux. Sinon `$taken` vaut zéro et rien ne change.
             $taken = $this->lookAndTakeInto($siblings, $steps);
+            $count = count($siblings);
 
-            foreach (array_slice($siblings, $taken) as $step) {
-                $this->flattenInto($step, $steps, $bindings, $looksBack);
+            while ($taken < $count) {
+                // 424 / 436.1 — « *Reveal the top N. You may play one. Then recycle the rest.* »
+                // est UN geste du règlement sur TROIS nœuds, et il peut commencer n'importe où dans
+                // la séquence (`#choisir-dans-un-lot`). Quand la forme correspond, il compile en UN
+                // pas et la boucle reprend après lui ; sinon `$read` vaut zéro et rien ne change.
+                $read = $this->poolSelectionInto($siblings, $taken, $steps, $bindings, $looksBack);
+
+                if ($read > 0) {
+                    $taken += $read;
+
+                    continue;
+                }
+
+                $this->flattenInto($siblings[$taken], $steps, $bindings, $looksBack);
+                ++$taken;
             }
 
             return;
@@ -5626,6 +5642,7 @@ final readonly class RiftboundEffectCompiler
             // envoyer sa carte, et `EffectStep` `#coherence` le refuse à la construction.
             discardsWholeHand: $step->discardsWholeHand,
             placement: $step->placement,
+            fromPool: $step->fromPool,
         );
     }
 
@@ -6304,6 +6321,332 @@ final readonly class RiftboundEffectCompiler
 
         return ($target['determiner'] ?? null) === self::EACH_DETERMINER
             && $this->referencedBinding($target['fromAmong'] ?? null, 'target_binding') === $looked;
+    }
+
+    /**
+     * <a id="choisir-dans-un-lot"></a>
+     * **424 / 436 / 355.3 — « *Reveal the top N of your Main Deck. You may play one. Then recycle
+     * the rest.* »**, un geste du règlement sur TROIS nœuds (task-136, ⚖️ n°1 option A).
+     *
+     * ```
+     * 424.1.     Revealing is the act of presenting a card to all players from a zone that one or
+     *            more players do not have access to the information of.
+     * 424.1.a.2. Cards remain in the zone they are being Revealed from.
+     * 436.1.     … looks at that many cards from the top of their Main Deck …
+     * 419.3.     Game effects may result in cards being played as part of their resolution.
+     * 124.       … a card changes zones …
+     * ```
+     *
+     * ## Pourquoi un idiome, et pourquoi il compile en UN pas
+     *
+     * Les trois nœuds ne se lisent pas séparément : le premier ouvre un lot dont la grammaire ne
+     * dit rien au moteur (une liaison, pas une zone), le deuxième cite cette liaison sous un
+     * `fromAmong` que `PlayEffectShape` et `PlacementShape` refusent tous deux par leur nom
+     * (`play:pool_selection`, `place_in_zone:pool_selection`), et le troisième dit « *the rest* »,
+     * qui n'a de sens que relativement au lot.
+     *
+     * **Ils compilent en UN seul pas parce que le « *you may* » de tête les enveloppe tous les
+     * trois** : « *You may reveal the top 2 …* » (`Rek'Sai`) et « *you may exhaust me to reveal …* »
+     * (`Void Burrower`) mettent une porte devant le geste entier, et une suspension porte UN rang
+     * (schéma 1.15) — trois rangs auraient laissé la prise et le recyclage courir après un refus
+     * ({@see \App\Plugin\Riftbound\Game\Effect\PoolSelection} `#un-seul-rang`). **Aucun schéma ne
+     * monte** : le lot est un préfixe du Main Deck relu à chaque question.
+     *
+     * ## Ce que chaque nœud décide
+     *
+     * | Nœud | Ce qu'il donne |
+     * |---|---|
+     * | le REGARD (`reveal` 424.1, ou `predict` 108.2.a) | la taille du lot, et s'il est PUBLIC — c'est lui qui décide du masquage |
+     * | la PRISE (`play` 419.3, ou `place_in_zone` 124) | le geste, ses termes (356.1.b, 356.4.a, 355.2) et si « aucune » est une réponse |
+     * | le RESTE (`recycle` 416, ou `draw` 413) | ce que deviennent les cartes non prises |
+     * | *(facultatif)* le « *if the played card is a unit, you may play it here* » | la case, 359.3.f.1 (⚖️ n°2) |
+     *
+     * **Tout ce qui n'est pas exactement cette forme rend zéro** : la boucle ordinaire reprend et
+     * chaque nœud garde le refus qu'il avait.
+     *
+     * @param list<array<string, mixed>> $siblings
+     * @param list<EffectStep>           $steps
+     * @param array<string, int>         $bindings
+     *
+     * @param-out list<EffectStep> $steps
+     *
+     * @return int le nombre de nœuds CONSOMMÉS, `0` quand la forme ne correspond pas
+     *
+     * @throws EffectNotCompilable
+     */
+    private function poolSelectionInto(
+        array $siblings,
+        int $at,
+        array &$steps,
+        array &$bindings,
+        bool $looksBack,
+    ): int {
+        if (!isset($siblings[$at], $siblings[$at + 1], $siblings[$at + 2])) {
+            return 0;
+        }
+
+        $look = $this->poolLookAt($siblings[$at]);
+
+        if ($look === null) {
+            return 0;
+        }
+
+        $take = $this->poolTakeFrom($siblings[$at + 1], $look['binding']);
+        $rest = $this->poolRestOf($siblings[$at + 2], $look['binding']);
+
+        if ($take === null || $rest === null) {
+            return 0;
+        }
+
+        // 359.3.f.1 — « *If the played card is a unit, you may play it **here*** » (`Rek'Sai`) ne
+        // rejoue pas la carte : il dit OÙ elle entre (⚖️ n°2 de la task-136). Le nœud est donc
+        // consommé par la case et jamais par un second `play`, qui poserait deux fois une carte
+        // partie une fois.
+        $here = $take['effectId'] === ExecutableEffect::Play->value
+            && isset($siblings[$at + 3])
+            && $this->poolPlaysItHere($siblings[$at + 3], $take['binding']);
+
+        $pool = new PoolSelection($look['size'], $look['public'], $take['optional'], $rest);
+        // 383.3.a.3 — « *YOU MAY reveal the top 2* » (`Rek'Sai`) : la porte de tête est un oui/non
+        // SANS coût, donc c'est le drapeau du pas et non une {@see CostGatedInstruction}. Décliner
+        // ne montre rien, ne prend rien et ne recycle rien — le geste entier tient sur ce rang.
+        $inner = $this->poolStep($take, $pool, $here, $look['optional']);
+
+        $cost = $look['cost'];
+
+        // 383.3.a.3 — la porte de tête, quand la carte en écrit une. Le `then` est construit ICI
+        // et non par `branchSteps()`, qui refuse à juste titre un pas qui s'arrête : ici l'arrêt
+        // n'est pas NICHÉ, il est le SECOND du même rang — le oui/non, puis laquelle
+        // ({@see \App\Plugin\Riftbound\Game\Play\LimitedPlay} `#deux-questions-un-rang`).
+        $steps[] = $cost === null
+            ? $inner
+            : new EffectStep(new CostGatedInstruction($this->optionalCostOf($cost, 'cost_gated:resolution'), [$inner]));
+
+        return $here ? 4 : 3;
+    }
+
+    /**
+     * **Le pas qui DÉSIGNE dans le lot**, avec les termes que son geste demande.
+     *
+     * @param array{effectId: string, node: array<string, mixed>, optional: bool, binding: ?string} $take
+     *
+     * @throws EffectNotCompilable
+     */
+    private function poolStep(array $take, PoolSelection $pool, bool $here, bool $optional): EffectStep
+    {
+        if ($take['effectId'] === ExecutableEffect::Play->value) {
+            return new EffectStep(
+                ExecutableEffect::Play,
+                play: PlayEffectShape::readFromPool($take['node'], $here),
+                optional: $optional,
+                fromPool: $pool,
+            );
+        }
+
+        return new EffectStep(
+            ExecutableEffect::PlaceInZone,
+            optional: $optional,
+            placement: PlacementShape::readFromPool($take['node'], ExecutableEffect::PlaceInZone->value),
+            fromPool: $pool,
+        );
+    }
+
+    /**
+     * **424.1 / 436.1 — le premier nœud OUVRE un lot du dessus du Main Deck**, ou `null`.
+     *
+     * Trois choses en sortent, et la deuxième est celle qui décide du masquage : la taille du lot,
+     * s'il a été **révélé** (424.1, « *to all players* ») ou seulement **regardé** (108.2.a), et le
+     * coût que la porte de tête demande quand la carte en écrit une.
+     *
+     * @param array<string, mixed> $node
+     *
+     * @return array{binding: string, size: int, public: bool, optional: bool, cost: mixed}|null
+     */
+    private function poolLookAt(array $node): ?array
+    {
+        $cost = null;
+        $optional = false;
+        $inner = $node;
+
+        if (($node['kind'] ?? null) === 'optional') {
+            $optional = true;
+            // 383.3.a.3 — « *you may reveal the top 2* » : une porte sans coût.
+            $inner = is_array($node['effect'] ?? null) ? $node['effect'] : [];
+        } elseif (($node['kind'] ?? null) === 'cost_gated') {
+            // 383.3.a.3 — « *you may EXHAUST ME to reveal the top 2* » (`Void Burrower`). Une porte
+            // NON optionnelle serait une suite d'instructions (135.2.b) et non une question.
+            if (($node['optional'] ?? null) !== true || ($node['else'] ?? null) !== null) {
+                return null;
+            }
+
+            $cost = $node['cost'] ?? null;
+            $inner = is_array($node['then'] ?? null) ? $node['then'] : [];
+        }
+
+        if (($inner['kind'] ?? null) !== 'action') {
+            return null;
+        }
+
+        $effectId = $inner['effectId'] ?? null;
+
+        if ($effectId !== ExecutableEffect::Reveal->value && $effectId !== ExecutableEffect::Predict->value) {
+            return null;
+        }
+
+        $target = is_array($inner['target'] ?? null) ? $inner['target'] : [];
+        $zone = is_array($target['zone'] ?? null) ? $target['zone'] : [];
+        $binding = $target['bindingId'] ?? null;
+        $amount = $target['quantity']['amount'] ?? null;
+
+        if (!is_string($binding)
+            || !is_int($amount)
+            || $amount < 1
+            || ($target['determiner'] ?? null) !== 'exactly'
+            || ($target['filter']['cardTypeIds'] ?? []) !== []
+            || ($zone['zoneId'] ?? null) !== ZoneId::MainDeck->value
+            || ($zone['owner']['role'] ?? null) !== self::CONTROLLER_ROLE
+            || ($zone['position'] ?? null) !== 'top'
+        ) {
+            return null;
+        }
+
+        return [
+            'binding' => $binding,
+            'size' => $amount,
+            // 383.3.a.3 — « *you may reveal* » : la porte de tête, sans coût.
+            'optional' => $optional,
+            // 424.1 contre 108.2.a — c'est ici, et nulle part ailleurs, que se décide qui verra les
+            // candidates ({@see \App\Plugin\Riftbound\Game\Effect\PoolSelection} `#le-masquage-suit-le-regard`).
+            'public' => $effectId === ExecutableEffect::Reveal->value,
+            'cost' => $cost,
+        ];
+    }
+
+    /**
+     * **419.3 / 124 — le deuxième nœud PREND une carte du lot**, ou `null`.
+     *
+     * Deux gestes, mesurés sur les cinq cartes du corpus : jouer la carte (419.3) ou la mettre en
+     * main (124). Le premier la cite par un `fromAmong` vers la liaison du regard ; le second ne
+     * cite RIEN — `Stacked Deck` n'a ni `target` ni liaison (task-129) —, et ce qui l'autorise est
+     * sa place dans la séquence, juste après le regard et juste avant « *the rest* ».
+     *
+     * @param array<string, mixed> $node
+     *
+     * @return array{effectId: string, node: array<string, mixed>, optional: bool, binding: ?string}|null
+     */
+    private function poolTakeFrom(array $node, string $looked): ?array
+    {
+        $optional = ($node['kind'] ?? null) === 'optional';
+        $inner = $optional && is_array($node['effect'] ?? null) ? $node['effect'] : $node;
+
+        if (($inner['kind'] ?? null) !== 'action') {
+            return null;
+        }
+
+        $effectId = $inner['effectId'] ?? null;
+        $target = is_array($inner['target'] ?? null) ? $inner['target'] : null;
+
+        if ($effectId === ExecutableEffect::Play->value) {
+            if ($target === null
+                || ($target['determiner'] ?? null) !== 'up_to'
+                || ($target['quantity']['amount'] ?? null) !== 1
+                || $this->referencedBinding($target['fromAmong'] ?? null, 'target_binding') !== $looked
+            ) {
+                return null;
+            }
+
+            $binding = $target['bindingId'] ?? null;
+
+            return [
+                'effectId' => $effectId,
+                'node' => $inner,
+                'optional' => $optional,
+                'binding' => is_string($binding) ? $binding : null,
+            ];
+        }
+
+        if ($effectId !== ExecutableEffect::PlaceInZone->value) {
+            return null;
+        }
+
+        // 124 — « *Put 1 into your hand* » : aucune cible, aucune liaison, un montant de UN. Tout
+        // autre montant rangerait plusieurs cartes sous un rang qui n'en retient qu'une (355.15).
+        if ($target !== null || ($inner['amount']['amount'] ?? null) !== 1) {
+            return null;
+        }
+
+        return ['effectId' => $effectId, 'node' => $inner, 'optional' => $optional, 'binding' => null];
+    }
+
+    /**
+     * **416 / 413 — le troisième nœud dit ce que deviennent les cartes NON prises**, ou `null`.
+     *
+     * @param array<string, mixed> $node
+     */
+    private function poolRestOf(array $node, string $looked): ?PoolRest
+    {
+        if (($node['kind'] ?? null) !== 'action') {
+            return null;
+        }
+
+        $target = is_array($node['target'] ?? null) ? $node['target'] : [];
+
+        if (($target['determiner'] ?? null) !== self::EACH_DETERMINER
+            || $this->referencedBinding($target['fromAmong'] ?? null, 'target_binding') !== $looked
+        ) {
+            return null;
+        }
+
+        return match ($node['effectId'] ?? null) {
+            ExecutableEffect::Recycle->value => PoolRest::Recycle,
+            ExecutableEffect::Draw->value => PoolRest::Draw,
+            default => null,
+        };
+    }
+
+    /**
+     * **359.3.f.1 — « *If the played card is a unit, you may play it here* »**, la case que la
+     * clause de queue dérive de la SOURCE (`Rek'Sai`, ⚖️ n°2 de la task-136).
+     *
+     * **Ce n'est pas un second acte de jeu** : la carte a été jouée au nœud précédent, et la
+     * rejouer poserait deux fois un objet parti une fois. La condition « *is a unit* » est
+     * **vérifiée** ici plutôt que portée jusqu'à l'exécution, parce qu'elle est vraie par la 359.2.d
+     * — seule une unité choisit une Location, un Gear non-Unit entrant à la Base quoi qu'il arrive
+     * ({@see \App\Plugin\Riftbound\Game\Play\PlayDestinations} `#pour-un-token`). La lire quand même
+     * est ce qui garde le refus honnête : une autre condition rend zéro, et la carte reste dehors.
+     *
+     * @param array<string, mixed> $node
+     */
+    private function poolPlaysItHere(array $node, ?string $taken): bool
+    {
+        if ($taken === null || ($node['kind'] ?? null) !== 'conditional' || ($node['else'] ?? null) !== null) {
+            return false;
+        }
+
+        $condition = is_array($node['condition'] ?? null) ? $node['condition'] : [];
+
+        if (($condition['kind'] ?? null) !== 'matches_filter'
+            || $this->referencedBinding($condition['of'] ?? null, 'target_binding') !== $taken
+            || ($condition['filter']['cardTypeIds'] ?? null) !== ['unit']
+        ) {
+            return false;
+        }
+
+        $then = is_array($node['then'] ?? null) ? $node['then'] : [];
+        $inner = ($then['kind'] ?? null) === 'optional' && is_array($then['effect'] ?? null)
+            ? $then['effect']
+            : $then;
+
+        if (($inner['effectId'] ?? null) !== ExecutableEffect::Play->value
+            || $this->referencedBinding($inner['target']['reference'] ?? null, 'target_binding') !== $taken
+        ) {
+            return false;
+        }
+
+        $to = is_array($inner['toZone'] ?? null) ? $inner['toZone'] : [];
+
+        return ($to['zoneId'] ?? null) === self::BATTLEFIELD_ZONE
+            && ($to['location']['reference']['role'] ?? null) === 'self';
     }
 
     /**

@@ -54,4 +54,15 @@ enum LimitedPlayDestination: string
      * n'est plus nulle part ({@see \App\Plugin\Riftbound\Game\CardInstance} `#la-case-davant`).
      */
     case BoundOrigin = 'bound_origin';
+
+    /**
+     * 359.3.f.1 — « *you may play it **here*** » (`Rek'Sai, Swarm Queen`, sfd-170-221) : la Location
+     * de la SOURCE de la capacité, relue à l'exécution comme celle d'un `move` « *to here* » ou
+     * d'un token créé « *here* » ({@see \App\Plugin\Riftbound\Game\Effect\EffectExecutor}
+     * `#ici-est-la-case`).
+     *
+     * **Elle est vérifiée contre la 355.2.a comme les autres** : une source qui n'est à aucun
+     * Battlefield n'ouvre aucune case, et la 419.3.c fait alors continuer la résolution.
+     */
+    case SourceLocation = 'source_location';
 }

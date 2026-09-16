@@ -88,6 +88,45 @@ final class PlayEffectShape
     }
 
     /**
+     * <a id="depuis-un-lot"></a>
+     * **424 / 419.3.b — les termes d'un `play` dont la carte se DÉSIGNE dans un lot regardé**
+     * (task-136).
+     *
+     * Le jumeau de `read()` pour la seule forme que celle-ci refuse par son nom
+     * (`play:pool_selection`) : la carte n'est pas cherchée dans une zone nommée par la clause
+     * (419.1.a) mais sur le **dessus du Main Deck**, où le regard du même rang vient de la montrer
+     * ({@see \App\Plugin\Riftbound\Game\Effect\PoolSelection} `#le-lot-est-un-prefixe`). Ce qui
+     * reste identique est tout le reste, et c'est voulu : le prix passe par les **mêmes** lecteurs
+     * (356.1.b, 356.4.a) et la case par le **même** vocabulaire.
+     *
+     * **La forme de la clause a déjà été vérifiée** par l'idiome qui appelle
+     * ({@see RiftboundEffectCompiler} `#choisir-dans-un-lot`) : un `fromAmong` vers la liaison du
+     * regard, `up to 1`. Ce qui reste à lire ici sont les TERMES de la 419.3.b.
+     *
+     * @param array<string, mixed> $node
+     * @param bool                 $here 359.3.f.1 — « *you may play it here* » : la clause qui suit
+     *                                   dérive la case de la SOURCE (`Rek'Sai`)
+     *
+     * @throws EffectNotCompilable
+     */
+    public static function readFromPool(array $node, bool $here): LimitedPlay
+    {
+        if (($node['fromZone'] ?? null) !== null) {
+            // 419.1.a — une zone nommée EN PLUS du lot dirait deux endroits pour une carte.
+            throw new EffectNotCompilable(
+                EffectCompilationRefusal::UnsupportedEffect,
+                self::PREFIX . ':pool_selection:from_zone',
+            );
+        }
+
+        return new LimitedPlay(
+            new LimitedPlayCost(self::waiverOf($node), self::reductionOf($node)),
+            $here ? LimitedPlayDestination::SourceLocation : self::destinationOf($node),
+            fromPool: true,
+        );
+    }
+
+    /**
      * **355.9.a / 419.3 — la ZONE où la clause cherche la carte**, ou `null` quand elle nomme la
      * source elle-même (« *play me* »).
      *

@@ -305,6 +305,15 @@ final readonly class EffectExecutor
             // ({@see \App\Plugin\Riftbound\Game\Play\LimitedPlay}). L'appeler d'ici ferait de
             // deux collaborateurs un cycle, donc la boucle rend le rang et `executeFrom()` joue —
             // exactement comme elle rend le rang d'une défausse pour que la réponse la fasse.
+            // <a id="choisir-dans-un-lot-sarrete"></a>
+            // 424 / 436.1 — le SEPTIÈME arrêt, et il se lit AVANT le `play` : ce pas désigne une
+            // carte dans un lot du dessus du Main Deck, et le geste ne se fait qu'une fois la carte
+            // nommée ({@see PoolSelection}). Laisser `isLimitedPlay()` répondre d'abord jouerait
+            // une carte que personne n'a désignée.
+            if ($step->selectsFromPool()) {
+                return $index;
+            }
+
             if ($step->isLimitedPlay()) {
                 return $index;
             }
@@ -2092,6 +2101,9 @@ final readonly class EffectExecutor
                     $play->byOwner ? $card->ownerIndex() : $seatIndex,
                     $card,
                     $play,
+                    // 359.3.f.1 — « *play it here* » lit la Location de la SOURCE, donc elle voyage
+                    // jusqu'à l'énumérateur comme elle voyage déjà jusqu'au `move` et au token.
+                    $sourceInstanceId,
                 );
         }
 

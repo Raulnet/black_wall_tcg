@@ -39,12 +39,17 @@ use App\Plugin\Riftbound\Game\Chain\ChainProcess;
 use App\Plugin\Riftbound\Game\Cleanup\Cleanup;
 use App\Plugin\Riftbound\Game\Combat\Showdown;
 use App\Plugin\Riftbound\Game\Delayed\NoDelayedAbilities;
+use App\Plugin\Riftbound\Game\Effect\CardPlacement;
 use App\Plugin\Riftbound\Game\Effect\CompiledEffect;
 use App\Plugin\Riftbound\Game\Effect\CostGatedInstruction;
 use App\Plugin\Riftbound\Game\Effect\CreatedToken;
 use App\Plugin\Riftbound\Game\Effect\EffectExecutor;
 use App\Plugin\Riftbound\Game\Effect\EffectStep;
 use App\Plugin\Riftbound\Game\Effect\ExecutableEffect;
+use App\Plugin\Riftbound\Game\Effect\PlacementDestination;
+use App\Plugin\Riftbound\Game\Effect\PoolCandidates;
+use App\Plugin\Riftbound\Game\Effect\PoolRest;
+use App\Plugin\Riftbound\Game\Effect\PoolSelection;
 use App\Plugin\Riftbound\Game\Layers\DeclaredCharacteristics;
 use App\Plugin\Riftbound\Game\Layers\EntryState;
 use App\Plugin\Riftbound\Game\Layers\FriendlyEntryState;
@@ -78,6 +83,7 @@ use App\Plugin\Riftbound\Game\Play\TargetController;
 use App\Plugin\Riftbound\Game\Play\TargetRequirement;
 use App\Plugin\Riftbound\Game\Play\TargetZone;
 use App\Plugin\Riftbound\Game\RefusalCode;
+use App\Plugin\Riftbound\Game\Trigger\EmittedEvent;
 use App\Plugin\Riftbound\Game\Trigger\GameEvent;
 use App\Plugin\Riftbound\Game\TurnState;
 use App\Plugin\Riftbound\Game\ZoneId;
@@ -1535,6 +1541,244 @@ final class PlayCardTest extends TestCase
     }
 
     /**
+     * **424 / 419.3 — « *Reveal the top 2. You may play one. Then recycle the rest.* »**, le geste
+     * entier sur UN rang (task-136).
+     *
+     * Le lot est PUBLIC (424.1), donc les deux cartes sont présentées avant que la question se
+     * pose ; la carte désignée est jouée par le Process of Play (419.3) et l'autre part au fond du
+     * deck (416).
+     */
+    public function test_a_revealed_pool_asks_which_card_then_plays_it(): void
+    {
+        $game = $this->board(runes: 0, hand: 0);
+        $this->stockDeck($game, 4);
+        $this->pushResolvingAbility($game);
+
+        $effect = new CompiledEffect([$this->poolStep(PoolRest::Recycle)]);
+        $play = $this->playCard();
+
+        self::assertNull($play->resolveTopItem($game, $effect), 'la résolution s’arrête au lot');
+
+        $suspended = $game->suspendedResolution();
+        self::assertNotNull($suspended);
+        self::assertSame(SuspensionStage::Predict, $suspended->stage, 'rule 436.1 : LAQUELLE ?');
+        self::assertSame(0, $suspended->stepIndex, 'le MÊME rang : rien n’a été exécuté');
+        self::assertSame(1, $suspended->remaining, 'rule 355.13 : une carte, une fois');
+
+        // 424.1 — présentées « *to all players* » avant la question, et pas après.
+        self::assertSame(
+            [['p0:deck:3', 'p0:deck:2']],
+            array_map(
+                static fn (EmittedEvent $event): array => $event->participantInstanceIds,
+                array_values(array_filter(
+                    $game->pendingEvents(),
+                    static fn (EmittedEvent $event): bool => $event->event === GameEvent::Reveal,
+                )),
+            ),
+            'rule 424.1 : les DEUX cartes du lot, le dessus d’abord',
+        );
+
+        $item = $game->topChainItem();
+        self::assertNotNull($item);
+        self::assertFalse($play->takeFromPool($game, 0, $item, $effect, [], 'p0:deck:3'));
+
+        self::assertTrue($game->player(0)->base->contains('p0:deck:3'), 'rule 419.3 : elle est JOUÉE');
+        self::assertSame(3, $game->player(0)->mainDeck->count(), 'une carte est sortie du deck');
+        self::assertSame(
+            'p0:deck:2',
+            $game->player(0)->mainDeck->cards()[0]->instanceId,
+            'rule 416 : « le reste » est au FOND, et c’est UNE carte et non deux',
+        );
+    }
+
+    /**
+     * **355.13 / 436.1.a — « aucune » est une réponse**, et tout le lot est alors recyclé.
+     */
+    public function test_taking_nothing_from_a_pool_recycles_all_of_it(): void
+    {
+        $game = $this->board(runes: 0, hand: 0);
+        $this->stockDeck($game, 4);
+        $this->pushResolvingAbility($game);
+
+        $effect = new CompiledEffect([$this->poolStep(PoolRest::Recycle)]);
+        $play = $this->playCard();
+        $play->resolveTopItem($game, $effect);
+
+        $item = $game->topChainItem();
+        self::assertNotNull($item);
+        self::assertFalse($play->takeFromPool($game, 0, $item, $effect, [], null));
+
+        self::assertSame(4, $game->player(0)->mainDeck->count(), 'rien n’a quitté le deck');
+        // 416.5 — deux cartes recyclées ensemble partent au fond dans un ordre ALÉATOIRE, donc ce
+        // qui se mesure est l'ensemble et jamais la suite.
+        self::assertEqualsCanonicalizing(
+            ['p0:deck:3', 'p0:deck:2'],
+            [
+                $game->player(0)->mainDeck->cards()[0]->instanceId,
+                $game->player(0)->mainDeck->cards()[1]->instanceId,
+            ],
+            'rule 416 : LES DEUX sont au fond',
+        );
+        self::assertTrue($game->suspendedResolution()?->isAnswered(), 'la question est refermée');
+    }
+
+    /**
+     * **413.1 — « *Draw any you did not play this way* »** (`Void Rush`, sfd-188-221) : le reste
+     * n'est pas recyclé, il est PIOCHÉ.
+     */
+    public function test_a_pool_whose_rest_is_drawn_puts_it_in_hand(): void
+    {
+        $game = $this->board(runes: 0, hand: 0);
+        $this->stockDeck($game, 4);
+        $this->pushResolvingAbility($game);
+
+        $effect = new CompiledEffect([$this->poolStep(PoolRest::Draw)]);
+        $play = $this->playCard();
+        $play->resolveTopItem($game, $effect);
+
+        $item = $game->topChainItem();
+        self::assertNotNull($item);
+        $play->takeFromPool($game, 0, $item, $effect, [], 'p0:deck:3');
+
+        self::assertTrue($game->player(0)->base->contains('p0:deck:3'), 'rule 419.3 : celle-là est jouée');
+        self::assertTrue($game->player(0)->hand->contains('p0:deck:2'), 'rule 413.1 : l’autre est PIOCHÉE');
+        self::assertSame(2, $game->player(0)->mainDeck->count());
+    }
+
+    /**
+     * **124 / 108.2.a — « *Look at the top 3. Put 1 into your hand and recycle the rest.* »**
+     * (`Stacked Deck`, ogn-183-298) : un regard PRIVÉ, aucune révélation, et rien à décliner.
+     */
+    public function test_a_looked_at_pool_reveals_nothing_and_puts_the_card_in_hand(): void
+    {
+        $game = $this->board(runes: 0, hand: 0);
+        $this->stockDeck($game, 5);
+        $this->pushResolvingAbility($game);
+
+        $effect = new CompiledEffect([new EffectStep(
+            ExecutableEffect::PlaceInZone,
+            placement: new CardPlacement(PlacementDestination::Hand),
+            fromPool: new PoolSelection(3, false, false, PoolRest::Recycle),
+        )]);
+
+        $play = $this->playCard();
+        $play->resolveTopItem($game, $effect);
+
+        self::assertSame([], array_values(array_filter(
+            $game->pendingEvents(),
+            static fn (EmittedEvent $event): bool => $event->event === GameEvent::Reveal,
+        )), 'rule 108.2.a : REGARDER ne présente rien');
+
+        $item = $game->topChainItem();
+        self::assertNotNull($item);
+        $play->takeFromPool($game, 0, $item, $effect, [], 'p0:deck:3');
+
+        self::assertTrue($game->player(0)->hand->contains('p0:deck:3'), 'rule 124 : elle est en MAIN');
+        self::assertSame(4, $game->player(0)->mainDeck->count());
+        self::assertEqualsCanonicalizing(
+            ['p0:deck:4', 'p0:deck:2'],
+            [
+                $game->player(0)->mainDeck->cards()[0]->instanceId,
+                $game->player(0)->mainDeck->cards()[1]->instanceId,
+            ],
+            'rule 416 : les DEUX autres cartes du lot, et pas une quatrième',
+        );
+    }
+
+    /**
+     * **359.3.f.1 — « *you may play it here* »** (`Rek'Sai`) : la case est celle de la SOURCE, donc
+     * aucune question de Location ne se pose.
+     */
+    public function test_a_pool_play_here_lands_at_the_source_location(): void
+    {
+        $game = $this->board(runes: 0, hand: 0);
+        $this->stockDeck($game, 3);
+        $game->setBattlefields([
+            new Battlefield(new CardInstance('bf:0', 'a-battlefield', 0, 0, ZoneId::Battlefield)),
+        ]);
+        $game->battlefieldAt(0)->setController(0);
+        $game->battlefieldAt(0)->units->add(
+            new CardInstance('p0:reksai', 'a-unit', 0, 0, ZoneId::Battlefield),
+        );
+        $source = new ChainItem('p0:reksai', 0, ChainItemKind::Ability, sourceAbilityIndex: 0);
+        $source->finalize();
+        $game->pushChainItem($source);
+
+        $effect = new CompiledEffect([new EffectStep(
+            ExecutableEffect::Play,
+            play: new LimitedPlay(
+                new LimitedPlayCost(BaseCostWaiver::All),
+                LimitedPlayDestination::SourceLocation,
+                fromPool: true,
+            ),
+            fromPool: new PoolSelection(2, true, true, PoolRest::Recycle),
+        )]);
+
+        $play = $this->playCard();
+        $play->resolveTopItem($game, $effect);
+
+        $item = $game->topChainItem();
+        self::assertNotNull($item);
+        self::assertFalse(
+            $play->takeFromPool($game, 0, $item, $effect, [], 'p0:deck:2'),
+            'rule 355.10.d.2 : une seule case, donc aucune question',
+        );
+
+        self::assertTrue(
+            $game->battlefieldAt(0)->units->contains('p0:deck:2'),
+            'rule 359.3.f.1 : elle entre LÀ où la source se trouve',
+        );
+    }
+
+    /**
+     * **337.2 / 359.3 — un SORT du lot n'est pas offert**, et le moteur offre moins que la carte.
+     */
+    public function test_a_spell_in_the_pool_is_never_a_candidate(): void
+    {
+        $game = $this->board(runes: 0, hand: 0);
+        $game->player(0)->mainDeck->add(new CardInstance('p0:deck:0', 'a-unit', 0, 0, ZoneId::MainDeck));
+        $game->player(0)->mainDeck->add(new CardInstance('p0:deck:1', 'a-spell', 0, 0, ZoneId::MainDeck));
+        $game->player(0)->mainDeck->add(new CardInstance('p0:deck:2', 'a-spell', 0, 0, ZoneId::MainDeck));
+
+        $candidates = new PoolCandidates($this->playedCards());
+        $step = $this->poolStep(PoolRest::Recycle);
+
+        self::assertSame(
+            [],
+            $candidates->forStep($game, 0, $step),
+            'rule 359.3 : un sort *lingers*, donc il n’est pas offert',
+        );
+
+        // 419.3.c — « *nothing happens and resolution continues* », et « *the rest* » reste dû.
+        $this->pushResolvingAbility($game);
+        $play = $this->playCard();
+        $play->resolveTopItem($game, new CompiledEffect([$step]));
+
+        self::assertNull($game->suspendedResolution(), 'aucune question ne s’ouvre');
+        self::assertEqualsCanonicalizing(
+            ['p0:deck:2', 'p0:deck:1'],
+            [
+                $game->player(0)->mainDeck->cards()[0]->instanceId,
+                $game->player(0)->mainDeck->cards()[1]->instanceId,
+            ],
+            'rule 416 : le lot ENTIER est recyclé quand même',
+        );
+    }
+
+    /**
+     * 424 / 419.3 — un pas qui désigne dans un lot de DEUX cartes révélées, joué sans payer
+     * (356.1.b) : ce que ces scénarios mesurent est la question et le geste, jamais le prix.
+     */
+    private function poolStep(PoolRest $rest): EffectStep
+    {
+        return new EffectStep(
+            ExecutableEffect::Play,
+            play: new LimitedPlay(new LimitedPlayCost(BaseCostWaiver::All), fromPool: true),
+            fromPool: new PoolSelection(2, true, true, $rest),
+        );
+    }
+
+    /**
      * L'exécuteur que ce `PlayCard` porte — le **lecteur unique** des destinations
      * ({@see EffectExecutor} `#ou-ce-pas-peut-envoyer`), interrogé ici pour vérifier ce que l'offre
      * porte sans en écrire une seconde.
@@ -2060,6 +2304,11 @@ final class PlayCardTest extends TestCase
             // 444.1 (task-134) — l'arithmétique du paiement, extraite pour la partager avec la Game
             // Action Hide (421.2), qui paie du même pool sans être un acte de jeu (811.1.c.1).
             new RunePoolPayment(),
+            // 424 / 436.1 (task-136) — la population d'un lot regardé, et le geste d'un « *Put 1
+            // into your hand* » (124). La première lit le corpus DÉCLARÉ, comme `PlayDestinations`
+            // juste au-dessus : sans classification, un `play` n'offrirait aucune candidate.
+            new PoolCandidates($this->playedCards()),
+            new PlaceInZone(new ZoneTransfer()),
         );
     }
 

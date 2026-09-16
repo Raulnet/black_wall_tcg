@@ -8,6 +8,7 @@ use App\Plugin\Riftbound\Game\Boardgame;
 use App\Plugin\Riftbound\Game\CardInstance;
 use App\Plugin\Riftbound\Game\Effect\CompiledEffect;
 use App\Plugin\Riftbound\Game\Effect\EffectStep;
+use App\Plugin\Riftbound\Game\Effect\PoolCandidates;
 use App\Plugin\Riftbound\Game\Layers\PrintedCharacteristics;
 use App\Plugin\Riftbound\Game\Play\SuspendedResolution;
 
@@ -58,6 +59,10 @@ final readonly class RiftboundPredictChoice
         // GEAR from among them* » (`#parmi-ce-quon-regarde`). C'est le corpus, et la seule porte
         // que `Game/` ait vers lui (§7.3).
         private PrintedCharacteristics $printed,
+        // 424 / 436.1 — le lecteur UNIQUE de la population d'un lot (task-136) : le MÊME que celui
+        // que l'arrêt et la réponse consultent, sans quoi l'offre et le geste pourraient diverger
+        // ({@see \App\Plugin\Riftbound\Game\Effect\PoolCandidates} `#jamais-deux-listes`).
+        private PoolCandidates $candidates,
     ) {
     }
 
@@ -93,6 +98,32 @@ final readonly class RiftboundPredictChoice
         // c'est la carte qui décide : un `[Predict N]` fait recycler, un « *you may reveal one from
         // among them* » fait prendre.
         $step = $effect?->steps[$suspended->stepIndex] ?? null;
+
+        // <a id="parmi-un-lot"></a>
+        // 424 / 436.1 — la TROISIÈME source de cet arrêt (task-136), et le SECOND énumérateur que
+        // le même `stage` porte : « *Reveal the top 2. You may play one.* » désigne dans un LOT, et
+        // ce qu'on en fait est un `play` (419.3) ou un changement de zone (124) au lieu d'un
+        // recyclage. Le discriminant vit sur le PAS et non sur l'arrêt, la discipline de la ligne
+        // du dessous : c'est la carte qui décide.
+        $pool = $step?->poolSelectionStep();
+
+        if ($pool !== null) {
+            $described = $this->cards->describe($this->candidates->forStep($board, $suspended->seatIndex, $pool));
+
+            return [
+                'suspended' => $suspended,
+                'actions' => [
+                    ...$this->actions->forHand($suspended->stepIndex, $described),
+                    // 355.13 / 436.1.a — « *You may play ONE* » : zéro est une réponse, et c'est la
+                    // MÊME entrée d'offre que celle d'une prédiction. Elle est ABSENTE quand la
+                    // carte écrit « *Put 1 into your hand* » — il n'y a rien à décliner, et offrir
+                    // un « je garde tout » ferait une réponse que la carte ne donne pas.
+                    ...($pool->fromPool?->optional === true
+                        ? [$this->actions->keepAction($suspended->stepIndex)]
+                        : []),
+                ],
+            ];
+        }
 
         if ($step?->revealsFromAmongTheTop() === true) {
             return [
