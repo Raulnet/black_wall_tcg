@@ -142,3 +142,142 @@ première :
 - **cacher depuis la Champion Zone** : si le Chosen Champion `[Hidden]` demande une lecture de plus
   (108.3.e), mesurer et nommer ;
 - **une politique CPU qui cache** — ADR 0065 ; **le rendu de la case** — remontée consignée.
+
+<a id="mesures"></a>
+## Mesures
+
+**Livrée le 2026-09-16**, deux tranches, deux commits. Les trois ⚖️ sont en **option A**, comme
+confirmés d'avance.
+
+### La couverture ne bouge pas, et c'est le RÉSULTAT attendu
+
+`make effects-coverage`, avant et après, sur les 1 180 artefacts :
+
+| | jouables | sans effet | refusées | inertes |
+|---|---|---|---|---|
+| avant (`eb716e2b`) | 106 | 541 | 533 | 4 |
+| **après** | **106** | **541** | **533** | **4** |
+
+**Zéro mouvement, et c'est la 811.1.c.1 qui le dit** : « *Hide is not a subset of Play* ». Cette
+task n'écrit aucun effet exécutable et n'en débloque aucun — elle écrit un **geste**, donc la
+question « combien de cartes le moteur sait-il JOUER ? » n'a aucune raison de changer de réponse.
+Une entrante aurait été un défaut, pas un progrès.
+
+**Le compte des déclencheurs neutralisés ne bouge pas non plus — il vaut 4 avant comme après** —
+alors que `UnemittedEvent::CardHidden` quitte la table. C'est la **quatrième** fois qu'un
+`NoProducer` est levé sans qu'un chiffre de couverture bouge (après `banish`, `reveal` et `burn`) :
+`Katarina, Reckless` (unl-023-219), **seule** écoutante du corpus, ne figurait pas dans la colonne
+des inertes — sa seconde capacité écoute un `card_played` restreint par `origin: facedown`, donc
+elle était **refusée** avant et l'est toujours. Le détail des quatre restants :
+`might_changed ×3`, `card_seen_while_looking ×1`.
+
+### Deux paires CPU contre CPU, 30 parties, graines 1..30
+
+`php -d memory_limit=4G bin/console riftbound:game:measure --runs=30`, sur une base jetable montée
+comme `db-test` **plus** `decks:import`, détruite après la mesure.
+
+| Paire | Victoires | Pas | Demi-tours (min/max/moy/σ) | Terminées | Gels |
+|---|---|---|---|---|---|
+| `Lux Proving Grounds` / `Garen Proving Grounds` (référence) | **11 / 19** | **18 369** | 17 / 33 / 21.8 / σ 4.0 | 30/30 | **0** |
+| `Teemo Turbo Tempo` / `Shen Champion Deck` | 2 / 28 | 15 742 | 17 / 27 / 21.2 / σ 3.1 | 30/30 | **0** |
+
+**La paire de référence est IDENTIQUE au chiffre près** — 11-19 et 18 369 pas, ce que le cadrage
+annonçait —, et c'est ce qu'il fallait mesurer : un geste de plus dans l'offre ne doit déplacer
+aucune partie tant que personne ne le joue. La seconde paire est **nouvelle** et n'a donc pas
+d'avant : elle est là pour porter des `[Hidden]`.
+
+<a id="laveu"></a>
+### L'aveu, chiffré : 461 offerts, ZÉRO joué
+
+`Teemo Turbo Tempo` porte **quinze** cartes `[Hidden]`, `Shen Champion Deck` quatre. Sur les
+30 parties, en interrogeant `session_decisions.alternatives` :
+
+| | |
+|---|---|
+| `hide:` **offerts** | **461** |
+| parties qui en offrent | **28 / 30** |
+| cartes distinctes offertes | **13** |
+| `hide:` **joués** (`action_id`) | **0** |
+
+et, sur la paire de **référence**, **0 offert** — aucune de ses deux listes ne porte de `[Hidden]`,
+donc l'absence y est un fait du corpus et non de la politique.
+
+Les treize cartes, par nombre d'offres : `ven-117-166` (201), `ven-034-166` (81), `ogn-121-298`
+(61), `ogn-094-298` (23), `ven-066-166` (19), `sfd-138-221` (16), `sfd-145-221` (15), `ven-135-166`
+(14), `ogn-083-298` (10), `ogn-197-298` (8), `unl-145-219` (7), `ogn-199-298` (5), `unl-139-219`
+(1).
+
+**C'est exactement ce que le point 5 du cadrage demandait de publier** : la task livre le
+**MÉCANISME** — le geste existe, s'énumère, se joue par le chemin de l'humain —, et ce qu'un siège
+**décide** est un produit du plan de jeu et des simulations
+([ADR 0065](../adr/0065-mecanique-de-jeu-et-decision-de-lia-sont-decouplees-et-balisees.md)). Deux
+gardes le tiennent, et elles ne disent pas la même chose : les trois ordres de Main Phase
+n'énumèrent que `Play`, `Activate` et `Move` ; `MainPhaseView::candidates()` retire le genre `Hide`
+de ce qu'un scoreur classe, parce qu'aucune `ActionFeature` n'en lit quoi que ce soit — le noter le
+classerait sur un vecteur **nul**, donc par l'ordre de l'offre, c'est-à-dire `first_*` déguisé.
+
+**L'offre, elle, n'a rien perdu**, et c'est ce qui rend l'aveu mesurable : les 461 lignes ci-dessus
+sont lues dans `alternatives`, donc « il n'avait rien à cacher » se distingue après coup de « il a
+choisi de ne pas ».
+
+### `make db-e2e` — vert, aucun geste de plus
+
+Les **huit** scénarios pré-montés se rejouent à graine inchangée, sans qu'une ligne ait été ajoutée
+à `StagedScenario` :
+
+| Scénario | Pas | Scénario | Pas |
+|---|---|---|---|
+| `attaque-cible` | 361 | `equipement-offert` | 126 |
+| `capacite-offerte` | 186 | `main-phase-runes` | 17 |
+| `cible-attendue` | 146 | `marchand-bouge` | 58 |
+| `defausse-attendue` | 19 | `move-et-showdown` | 140 |
+
+C'est le résultat attendu et il tient à une seule ligne : **aucune politique CPU ne cache**, donc
+un `hide:` de plus dans l'offre ne déplace aucun pas d'un plateau que des sièges CPU déroulent. Les
+tasks 85, 86, 128 et 133 avaient chacune payé un geste de plus ; celle-ci n'en paie aucun.
+
+### Ce qui a rougi, et ce que ça a appris
+
+**Le refus de la 1.50 a attrapé le seul producteur qui restait, le jour même** :
+`BoardgameSerializationTest` posait une carte dans une Facedown Zone depuis la task-06, et la
+relecture a levé — `Rule 811.1.b: a facedown card carries the turn it was hidden on (i-hidden)`.
+L'ADR a été corrigé en conséquence : « *rien ne pouvait l'y mettre* » parle des **parties**, jamais
+des payloads — un plateau **monté à la main** le peut, et c'est exactement le cas que le refus vise.
+
+**Trois helpers de test ont dû recevoir `RunePoolPayment`** (`GameScenarioRunner`, `PlayCardTest`,
+`CleanupTimingTest`) : `PlayCard` gagne un seizième collaborateur, et c'est le prix d'un
+constructeur qui monte à la main ce que le conteneur autowire.
+
+**Et l'exemple d'inertie a été remplacé pour la CINQUIÈME fois** — `card_hidden` a rejoint
+`card_discarded`, `unit_stunned`, `reveal` et `banish` du côté des faits qui se produisent, donc
+`RiftboundEffectCompilerTest` prend `card_seen_while_looking`. **Il n'en reste que DEUX à prendre**
+(`card_seen_while_looking`, `might_changed`), et le jour où le second partira il faudra écrire ce
+test autrement plutôt que de choisir un exemple.
+
+### La batterie
+
+| Geste | Résultat |
+|---|---|
+| `make db-test` puis `make test` | **3 451** tests (3 418 avant, **+33**), 60 390 assertions, OK |
+| `make stan` | No errors |
+| `make cs-check` | 0 fichier |
+| `make test-suites-check` | chaque test dans exactement une suite |
+| `make db-e2e` | 8 scénarios montés, aucun geste de plus |
+| `make rules-index GAME=riftbound` + `make rules-check` | OK (227 entrées, 45 sections, 35 060 citations) |
+| `make check-anchors` | 1 367 références, 0 cassée |
+| `make effects-coverage` | 106 / 541 / 533, inertes 4 — **identique** |
+
+### Ce qui reste hors périmètre, nommé
+
+- **jouer depuis la face cachée** — la seconde phrase de la 811.1.b, la 811.1.d et le `[Reaction]`
+  de la 811.6 (`origin: facedown`). C'est la **task-135**, et c'est ce qui fait qu'aujourd'hui le
+  moteur offre **moins** que la règle : une carte cachée y reste ;
+- **la 107.3.b.1** (une occupation maximale qui monte ou descend) — zéro occupant, refusée par son
+  nom si un nœud l'écrit ;
+- **une politique CPU qui cache** — ADR 0065, et l'aveu est chiffré ci-dessus ;
+- **le rendu de la case** — remontée consignée, `.agent/plateau.md#garnison-et-hiddingzone`, avec
+  la question que la 107.3.f ajoute : ce que l'adversaire voit d'un `count: 1` sans droit à la
+  carte ;
+- **cacher depuis la Champion Zone** est **écrit** et non écarté (421.2.a) : il n'a demandé aucune
+  lecture de plus — la liste des deux zones est celle que la règle nomme, et `Player::$championZone`
+  était déjà là.

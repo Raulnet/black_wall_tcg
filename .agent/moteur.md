@@ -49,7 +49,7 @@ ce tableau dit qui produit, qui répond et sous quelle règle.
 | `kind` | Règle | Ce qui l'ouvre | Politique CPU (un aveu, jamais une stratégie) |
 |---|---|---|---|
 | `mulligan` | 117 | le Setup, siège par siège | `keeps_for:{critère}`, ou `unplayable_first_turn` en repli |
-| `discretionary` | 410.1 | la Main Phase | `first_play_activate_move` — deux voisins nommés, `first_play_move_activate` et `first_play_then_first_move` |
+| `discretionary` | 410.1 | la Main Phase | `first_play_activate_move` — deux voisins nommés, `first_play_move_activate` et `first_play_then_first_move`. **Aucun des trois ne CACHE** (421, `#cacher-une-carte`) |
 | `pay` | 444 | un item Pending que le pool ne couvre pas ; le coût de base d'une déclenchée (383.3.b) ; son coût **optionnel** (383.3.a) | `most_runes_ready` ; `declines_optional_costs` |
 | `reaction` | 309.1.a | un **sort** finalisé qui *lingers* (359.3.c) | `pass_always` (le défaut) — deux voisins nommés, `first_reaction` et `best_score:{profil}` |
 | `showdown` | 308.1.a | un Showdown ouvert, au détenteur du Focus | `pass_focus_always` (le défaut) — un voisin nommé, `first_showdown_play` |
@@ -302,7 +302,9 @@ retirer aucune).
 compilant (813.3, « *It is only Permission* ») et le **demande** par `isReaction()`. La lecture est
 **surchargée** plutôt que doublée pour la Reaction conditionnelle d'`[Ambush]` (822.1.b) :
 `wouldHaveReaction()` lit d'abord la forme nue, puis la circonstance. La 811.6 (une carte cachée qui
-gagne le mot-clef) s'y ajoutera de la même façon le jour où la `FacedownZone` sera peuplée.
+gagne le mot-clef) s'y ajoutera de la même façon : la `FacedownZone` est peuplée depuis la task-134
+(`#cacher-une-carte`), donc ce qui manque n'est plus la zone mais le chemin qui joue **depuis**
+elle (task-135).
 
 <a id="la-pile-de-continuations"></a>
 **Une résolution SAIT S'ARRÊTER pour demander** (419.3) : `EffectExecutor` rend le rang de
@@ -893,6 +895,72 @@ lecteur ne sait exécuter (`delayed:applied:{forme}`, 5 cartes) ; un sujet nich�
 des listes portent restent toutes refusées. Somme close, refus carte par carte et remesures CPU :
 [task-90](../docs/tasks/task-90-le-declencheur-retarde.md#mesures) ; la livraison de la passive :
 [task-86](../docs/tasks/task-86-les-capacites-retardees.md#mesures).
+
+<a id="cacher-une-carte"></a>
+**CACHER UNE CARTE (421) EST ÉCRIT, ET CE N'EST NI JOUER NI DÉPLACER** (task-134) : la 811.1.c.1
+écarte la route voisine en toutes lettres — « *Hide is not a subset of Play* » — et la 811.1.c.2
+ferme la seconde — « *Hiding a card does not open a chain* ». `Game/Action/Hide` est donc une Game
+Action à elle : aucun Chain Item n'est posé, personne ne reçoit Priority, rien ne peut y réagir.
+**C'est UN pas**, le régime d'un `[Add]` (429.2) et le critère de
+l'[ADR 0008](../docs/adr/0008-le-critere-de-decoupe-d-une-tache.md) appliqué au cas le plus net
+qu'il y ait.
+
+**L'offre de la Main Phase gagne un CINQUIÈME préfixe**, `hide:{instance}:battlefield:{n}`
+({@see \App\Plugin\Riftbound\Service\GameSetup\RiftboundTurnActions} `#hide`) — une entrée par
+couple (carte, Battlefield), la forme de `move:`. La destination est **toujours** un Battlefield :
+la 107.3.a n'associe de Facedown Zone qu'à eux, donc la Base n'est jamais une réponse.
+
+**Les CINQ prérequis de la 811.1.b sont lus DEUX fois**, et ce ne sont pas les mêmes questions :
+l'offre n'ÉNUMÈRE PAS (une offre doit être vraie), la Game Action REFUSE (une liste peut être
+contournée, une règle non — la stance d'`assertSatisfiableAbility()`, 402.3). Le moment (son tour,
+un Open State de la **310** et non une phase), la zone d'origine (421.2.a — la main **ou** la
+Champion Zone), le lieu contrôlé (107.3.c), sa zone libre (107.3.b) et le coût. **Un sixième vit
+dans l'offre SEULE** : le mot-clef `[Hidden]` imprimé (811.5) se lit au corpus, que `Game/` ne
+touche pas (§7.3).
+
+**Le coût est un `[A]` que la RÈGLE écrit et qu'aucune carte n'imprime** (811.1.b, 135.2.e.5) —
+le seul de ce moteur dans ce cas —, et il traverse le site unique du Total Cost
+({@see \App\Plugin\Riftbound\Game\Play\CostResolver} `#le-cout-dun-hide`). **AUCUN modificateur
+de la 356.4 ne l'atteint**, et c'est encore la 811.1.c.1 : les remises et surcoûts du corpus
+s'écrivent tous « *… to **play*** ». Ce que `Swift Scout` écrit (« *You may pay [1] to hide a card
+with [Hidden] **instead of [A]*** », 002) est un coût **ALTERNATIF** et non une remise — deux
+composantes bougent en sens opposés, ce qu'un `CostModifier` ne sait pas porter —, et **rien n'est
+stocké** : une `Swift Scout` qui meurt entre l'offre et le geste fait **remonter** le prix (131.4).
+
+**`RunePoolPayment` est née de ce quatrième payeur** : l'ordre de dépense — le domaine demandé, les
+poches applicables (`#les-poches-flechees`), l'universel en dernier (`#luniversel-du-pool`) — est
+trois décisions de règle, et deux copies auraient divergé. `#jamais-deux-listes` posé sur un
+paiement plutôt que sur une liste. **Aucune poche bornée par une ACTION ne paie ceci** (377.2.b,
+`Payable::other()`) : une poche « *use only to play spells* » borne un **Play**.
+
+**Ce qui se STOCKE est le TOUR** (schéma 1.50,
+[ADR 0071](../docs/adr/0071-schema-1-50-le-tour-ou-une-carte-a-ete-cachee.md)) : la 811.1.b ouvre le
+jeu « *beginning on the next turn* », donc une comparaison avec le tour courant — et le second
+nombre n'est écrit nulle part, le registre du tour (1.35) n'en portant qu'UN. Le `[Reaction]` de la
+811.6 ne monte **pas** avec lui : il se dérive d'« être dans une Facedown Zone ».
+
+**`GameEvent::CardHidden` est le VINGT-SEPTIÈME émetteur**, un cri par CARTE, crié **APRÈS** le
+déplacement (la forme de la 422.1.b et non celle du Kill) ; `UnemittedEvent::CardHidden` quitte la
+table, et `Katarina, Reckless` (unl-023-219) — **seule** écoutante du corpus — a enfin un fait à
+entendre. **La 421.4 est écrite au seul site qui retirait déjà une carte cachée** (le Cleanup,
+107.3.d) : un `reveal` (424) au nom du **PROPRIÉTAIRE** (127.1), posé **avant** le déplacement parce
+que la règle écrit « *would* » ({@see \App\Plugin\Riftbound\Game\Cleanup\Cleanup} `#la-421-4`).
+
+**⚠️ AUCUNE POLITIQUE CPU NE CACHE, et c'est l'aveu publié plutôt que caché**
+([ADR 0065](../docs/adr/0065-mecanique-de-jeu-et-decision-de-lia-sont-decouplees-et-balisees.md)) :
+les trois ordres de Main Phase n'énumèrent que `Play`, `Activate` et `Move`, et
+`MainPhaseView::candidates()` **retire** le genre `Hide` — aucune `ActionFeature` n'en lit quoi que
+ce soit, donc le noter le classerait sur un vecteur **NUL**, c'est-à-dire par l'ordre de l'offre.
+Ce serait `first_*` déguisé sur un geste qu'aucune mesure ne justifie. **L'offre, elle, n'a rien
+perdu** : le journal consigne chaque `hide:` en `alternatives`, donc « il n'avait rien à cacher » se
+distingue après coup de « il a choisi de ne pas ». **Mesuré : 461 `hide:` OFFERTS sur 28 des 30
+parties d'une paire qui en porte, ZÉRO joué.**
+
+**Ce qui reste dehors est la SECONDE moitié de la 811** — jouer **depuis** la face cachée (811.1.b
+seconde phrase, 811.1.d, 811.6, `origin: facedown`) —, et c'est la task-135. Aujourd'hui le moteur
+offre donc **moins** que la règle, ce qui est sûr : une carte cachée y reste. Somme close, les deux
+paires et le verdict e2e :
+[task-134](../docs/tasks/task-134-cacher-une-carte.md#mesures).
 
 <a id="le-banish"></a>
 **LE BANISH (427) EST ÉCRIT, ET CE N'EST NI UN KILL NI UNE DÉFAUSSE** (task-94) : la 427.2.a et la
@@ -1707,13 +1775,13 @@ plateau) et `repeat:times:until` (une boucle à condition) côté grammaire ;
   1 carte). Les deux autres formes de `fromZone` se lisent en **restrictions de cible** (355.10.b,
   359.3.f.1) plutôt qu'en propriétés du Move, ce que `TargetRequirement` exprimait déjà ; celle-ci
   n'a aucun champ qui la dise, et l'ignorer offrirait une unité qui n'est pas au bon lieu ;
-- **`[Hidden]` est IGNORÉ** et la carte reste jouable normalement (811.3,
-  [ADR 0006](../docs/adr/0006-hidden-n-est-plus-un-motif-d-exclusion.md)). La mécanique elle-même
-  reste à écrire — le Hide (811.1.c), le `[Reaction]` gagné (811.6) et les restrictions de la
-  811.1.d quand la carte est jouée *depuis* la face cachée. Aujourd'hui le moteur offre **moins**
-  que la règle, ce qui est sûr ; l'oublier ferait offrir une carte cachée **sans** ses
-  restrictions, et le risque grandit à chaque sort ciblé qui devient jouable. Ne reste que la
-  `FacedownZone` comme zone réellement peuplée ;
+- **`[Hidden]` est IGNORÉ À LA COMPILATION** et la carte reste jouable normalement (811.3,
+  [ADR 0006](../docs/adr/0006-hidden-n-est-plus-un-motif-d-exclusion.md)) — ce qui reste vrai, la
+  811.3 disant qu'une carte à `[Hidden]` « *may be played for its cost as normal* ». **Le Hide,
+  lui, est écrit** (`#cacher-une-carte`) et la `FacedownZone` est réellement peuplée. Ce qui reste
+  dehors est la **seconde moitié** de la règle : jouer *depuis* la face cachée, donc le `[Reaction]`
+  gagné (811.6) et les restrictions de la 811.1.d. Aujourd'hui le moteur offre **moins** que la
+  règle, ce qui est sûr ; l'oublier ferait offrir une carte cachée **sans** ses restrictions ;
 - **les unités qui ne portent que des mots-clefs.** Le critère est écrit et vérifié : un mot-clef
   **purement permissif** (n'ajoute que des façons ou des moments de jouer, rien à la résolution) est
   ignoré, les autres refusent la carte. `quick_draw` est le contre-exemple qui fixe le critère — la

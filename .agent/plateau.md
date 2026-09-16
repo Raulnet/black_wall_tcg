@@ -130,20 +130,30 @@ Le motif est une règle et non un goût : la **107.3.a** associe à **chaque** B
 tireté, étiqueté « Hidden », d'occupation maximale **un** (107.3.b) — donc une case et jamais un
 flux, comme une pioche vide reste une case (`pile()`).
 
-**⚠️ C'EST UN HÔTE : elle est servie VIDE, et rien ne peut la remplir.** Mesuré deux fois plutôt
-qu'une, et l'une des deux suffirait :
+**⚠️ ELLE EST SERVIE, ET AUCUN PIXEL NE LA REND** (task-134) — l'hôte a son producteur, et c'est le
+sens de la case qui change, pas sa structure :
 
-- **rien ne peuple une Facedown Zone.** `Battlefield::$facedownZone` existe et se sérialise dans les
-  deux sens, et le seul appelant d'`add()` dans `src/` est sa **propre relecture** — la **811.1.c**
-  (le Hide, une Discretionary Action) n'a aucun handler. Le Cleanup sait déjà en **retirer**
-  (107.3.d) : c'est la seconde moitié d'un mécanisme dont la première n'existe pas ;
-- **la projection n'en sert AUCUN champ.** `RiftboundBattlefieldView` rend `index`, `card`,
-  `controller`, `contestedBy` et `units`, et rien d'autre.
+- **la Facedown Zone est PEUPLÉE.** La Game Action Hide (421, `.agent/moteur.md#cacher-une-carte`)
+  y pose une carte depuis la main ou la Champion Zone, et l'offre de la Main Phase porte un
+  `hide:{instance}:battlefield:{n}`. Le Cleanup savait déjà en **retirer** (107.3.d) et le fait
+  désormais en **RÉVÉLANT** (421.4) ;
+- **la projection sert `battlefields[].facedown`.** `{count}` aux **deux** sièges — la zone est
+  publique (107.3.f) et `0` est un fait —, et `card` au **seul contrôleur du lieu**, la clef étant
+  **ABSENTE** pour l'autre : la même phrase de la 107.3.f coupe en deux (« *though facedown cards
+  located there are Private* »). Elle porte `instanceId`, `cardId` et `hiddenAtTurn` (811.1.b).
 
-**La branche « occupée » n'est donc pas écrite**, et ce qu'elle fera est documenté au point exact
-où le futur champ sera lu (`board.js` `#la-hz-na-aucun-producteur`) plutôt que deviné le jour venu.
-C'est la doctrine du shell — un hôte vide précède son producteur —, et l'inverse aurait été un état
-que rien ne pilote.
+**La branche « occupée » n'est toujours pas écrite**, et c'est désormais une remontée au design
+plutôt qu'un hôte en attente : ce qu'elle fera est documenté au point exact où le champ est lu
+(`board.js` `#la-hz-na-aucun-producteur`). Ce qu'une spécification doit trancher **en plus** de la
+règle d'affichage ci-dessous : ce que la case montre à l'**adversaire**, qui lit `count: 1` sans
+avoir droit à la carte — un dos suffit-il, ou faut-il distinguer « occupée » de « occupée et je sais
+par quoi » ?
+
+**⚠️ AUCUN SIÈGE CPU N'Y MÈNERA**, et c'est mesuré : aucune politique ne cache
+([ADR 0065](../docs/adr/0065-mecanique-de-jeu-et-decision-de-lia-sont-decouplees-et-balisees.md)),
+donc une partie CPU contre CPU laisse la case vide de bout en bout. Sur 30 parties d'une paire qui
+porte treize cartes `[Hidden]`, **461 `hide:` offerts et ZÉRO joué** — un parcours de navigateur ne
+verra donc jamais une HZ occupée sans un plateau monté à la main.
 
 **LA RÈGLE D'AFFICHAGE EST TRANCHÉE D'AVANCE (Raulnet)** : une HZ occupée montre le **dos officiel**
 `public/images/game/riftbound/back-blue.png`, par une `<img>`. Jamais l'art — la **107.3.f** fait de
