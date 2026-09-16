@@ -280,11 +280,31 @@ final readonly class RiftboundEffectCompiler
      * `target_binding`), et un `default` qui l'attraperait ferait entrer en silence tout ce que la
      * grammaire inventerait demain.
      */
+    /**
+     * 383.4 — **le fait est arrivé à N'IMPORTE QUEL siège**, et rien n'est comparé.
+     *
+     * <a id="role-any-player"></a>
+     * « *When **a player** plays a spell, they may …* » (`Abandoned Hall`, `Star Spring`,
+     * `The Dreaming Tree`, `Valley of Idols` — quatre Battlefields) : la capacité part que le fait
+     * vienne de son contrôleur ou d'en face, ce qui est **gratuit** au détecteur — c'est `none`
+     * sans comparaison, la même réponse pour une autre raison.
+     *
+     * **Ce qui ne l'était pas est la SUITE**, et c'est pourquoi il a attendu le schéma 1.52 : le
+     * « *they* » qui suit est le siège du FAIT (411.1), que `PendingTrigger::$seatIndex` ne porte
+     * pas — celui-là est le CONTRÔLEUR, dont la 383.3.d a besoin pour l'ordre. Ce siège voyage
+     * désormais dans l'identité du fait ({@see \App\Plugin\Riftbound\Game\Trigger\EventIdentity}).
+     *
+     * **`self_or_teammate` et `each_player` restent dehors** : eux demandent de savoir QUI est
+     * allié, ce qu'un Mode à équipes seul dirait, et un lot par siège que rien ne produit.
+     */
+    public const ANY_PLAYER_ROLE = 'any_player';
+
     public const MATCHABLE_ROLES = [
         self::CONTROLLER_ROLE,
         self::SELF_ROLE,
         self::OPPONENT_ROLE,
         self::NONE_ROLE,
+        self::ANY_PLAYER_ROLE,
     ];
 
     /**
@@ -348,6 +368,18 @@ final readonly class RiftboundEffectCompiler
 
     /** 359.3.e.14 — le rôle d'une référence à l'objet qu'un pas ANTÉRIEUR a nommé. */
     private const TARGET_BINDING_ROLE = 'target_binding';
+
+    /**
+     * 383.4.a — la liaison que la grammaire pose sur le SUJET d'un déclencheur, et qui n'est le
+     * choix d'aucun pas (`#lobjet-du-fait-est-lantecedent`).
+     */
+    private const TRIGGER_SUBJECT_BINDING = 'trigger_subject';
+
+    /** 383.4.a — les `eventParam` qui nomment l'OBJET du fait (`#deux-ecritures-un-antecedent`). */
+    private const EVENT_OBJECT_PARAMS = ['card', 'unit'];
+
+    /** 411.1 — les `eventParam` qui nomment le SIÈGE du fait (`#le-siege-du-fait-accomplit-ce-pas`). */
+    private const EVENT_SEAT_PARAMS = ['controller', 'chooser'];
 
     /** task-98 — le genre de restriction qui porte une CIRCONSTANCE DU FAIT (famille F de la 71). */
     private const EVENT_QUALIFIER_RESTRICTION = 'event_qualifier';
@@ -1082,7 +1114,23 @@ final readonly class RiftboundEffectCompiler
      */
     private function delayedInto(array $node, string $kind, array &$steps, array &$bindings): void
     {
-        $instruction = DelayedAbilityShape::read($node, $this->delayedPayload(...));
+        // <a id="la-liaison-du-dehors"></a>
+        // 359.3.e.14 / 392 — « *Take control of an enemy unit … **Lose control of that unit** …
+        // at end of turn* » (`Hostile Takeover`) : l'effet retardé nomme l'objet que le SORT a
+        // désigné. Une capacité retardée se recompile seule, ses `bindings` partant vides, donc la
+        // liaison ne résoudrait rien plus tard — elle est résolue ICI, où la table est encore là,
+        // et l'entrée porte l'INSTANCE ({@see \App\Plugin\Riftbound\Game\Delayed\DelayedAbility}
+        // `#surveille-et-vise`).
+        $outer = $this->outerBindingOf($node, $steps, $bindings);
+
+        $instruction = DelayedAbilityShape::read(
+            $node,
+            fn (mixed $applied): CompiledEffect => $this->delayedPayload($applied, $outer === null ? null : $outer[0]),
+        );
+
+        if ($outer !== null) {
+            $instruction = $instruction->applyingTo($outer[1]);
+        }
 
         if ($instruction->bound) {
             $bindingId = $this->referencedBinding($node['boundTo'] ?? null, 'target_binding');
@@ -1117,10 +1165,138 @@ final readonly class RiftboundEffectCompiler
      *
      * @throws EffectNotCompilable
      */
-    private function delayedPayload(mixed $node): CompiledEffect
+
+    /**
+     * <a id="la-liaison-du-dehors-lue"></a>
+     * **359.3.e.14 — la liaison de l'effet ENGLOBANT que cette inscription cite**, ou `null`.
+     *
+     * Elle est cherchée dans la charge utile du nœud et jamais dans son `boundTo`, qui dit ce que
+     * le déclencheur SURVEILLE (`#la-liaison-du-dehors`). Trois refus, chacun par son nom :
+     *
+     * | Ce qui est refusé | Pourquoi |
+     * |---|---|
+     * | DEUX liaisons distinctes | une entrée porte UN objet visé, et en choisir une serait une supposition |
+     * | une liaison que la table ne résout pas | une référence en avant : `push()` ne retient un `bindingId` qu'une fois son pas poussé |
+     * | une redescription qui RESSERRE | un filtre posé sur un objet déjà figé (355.15) ne serait vérifié par personne — la stance de `redescribedBinding()` `#redit-lobjet-lie` |
+     *
+     * @param array<string, mixed> $node
+     * @param list<EffectStep>     $steps
+     * @param array<string, int>   $bindings
+     *
+     * @return array{0: string, 1: int}|null
+     *
+     * @throws EffectNotCompilable
+     */
+    private function outerBindingOf(array $node, array $steps, array $bindings): ?array
+    {
+        $cited = [];
+        self::collectOuterBindings($node['appliedEffect'] ?? $node['ability'] ?? null, $bindings, $cited);
+
+        if ($cited === []) {
+            return null;
+        }
+
+        if (count($cited) > 1) {
+            throw new EffectNotCompilable(
+                EffectCompilationRefusal::UnsupportedField,
+                'delayed:applied:binding:outer:several',
+            );
+        }
+
+        $id = (string) array_key_first($cited);
+        $rank = $bindings[$id];
+        $requirement = $steps[$rank]->requirement;
+        $outer = $requirement === null ? [] : $requirement->cardTypeIds;
+
+        foreach ($cited[$id] as $types) {
+            // 355.15 — la redescription n'a pas le droit de RESSERRER : un filtre posé sur un objet
+            // déjà figé ne serait vérifié par personne, donc il est refusé plutôt qu'ignoré.
+            if ($types !== [] && $types !== $outer) {
+                throw new EffectNotCompilable(
+                    EffectCompilationRefusal::UnsupportedField,
+                    'delayed:applied:binding:outer:narrows',
+                );
+            }
+        }
+
+        return [$id, $rank];
+    }
+
+    /**
+     * Les liaisons de l'effet ENGLOBANT que ce sous-arbre cite, avec les `cardTypeIds` que chaque
+     * clause redit — `[]` quand elle n'en redit aucun (`#la-liaison-du-dehors-lue`).
+     *
+     * @param array<string, int>                 $bindings
+     * @param array<string, list<list<string>>>  $cited
+     */
+    private static function collectOuterBindings(mixed $node, array $bindings, array &$cited): void
+    {
+        if (!is_array($node)) {
+            return;
+        }
+
+        $reference = is_array($node['reference'] ?? null) ? $node['reference'] : null;
+
+        if ($reference !== null
+            && ($reference['role'] ?? null) === self::TARGET_BINDING_ROLE
+            && is_string($reference['targetBindingId'] ?? null)
+            && isset($bindings[$reference['targetBindingId']])
+        ) {
+            $types = is_array($node['filter'] ?? null) ? ($node['filter']['cardTypeIds'] ?? []) : [];
+            $cited[$reference['targetBindingId']][] = is_array($types) ? array_values(array_map(strval(...), $types)) : [];
+        }
+
+        foreach ($node as $child) {
+            self::collectOuterBindings($child, $bindings, $cited);
+        }
+    }
+
+    /**
+     * La liaison du dehors, réécrite en `trigger_subject` — et le filtre qui la redit, effacé.
+     *
+     * Les deux gestes vont ensemble : `outerBindingOf()` a vérifié que la redescription ne
+     * resserre rien, donc la garder ferait refuser la clause sur `:determiner` ou `:reference`
+     * pour un filtre dont on sait déjà qu'il ne dit rien de plus (`#la-liaison-du-dehors`).
+     *
+     * @param array<string, mixed> $node
+     *
+     * @return array<string, mixed>
+     */
+    private static function rewriteOuterBinding(array $node, string $outerBinding): array
+    {
+        $reference = is_array($node['reference'] ?? null) ? $node['reference'] : null;
+
+        if ($reference !== null
+            && ($reference['role'] ?? null) === self::TARGET_BINDING_ROLE
+            && ($reference['targetBindingId'] ?? null) === $outerBinding
+        ) {
+            $node['reference'] = ['role' => self::TARGET_BINDING_ROLE, 'targetBindingId' => self::TRIGGER_SUBJECT_BINDING];
+            $node['determiner'] = self::SELF_DETERMINER;
+            $node['filter'] = [];
+            $node['zone'] = null;
+            $node['quantity'] = null;
+        }
+
+        foreach ($node as $key => $child) {
+            if (is_array($child)) {
+                $node[$key] = self::rewriteOuterBinding($child, $outerBinding);
+            }
+        }
+
+        return $node;
+    }
+
+    private function delayedPayload(mixed $node, ?string $outerBinding = null): CompiledEffect
     {
         $steps = [];
         $bindings = [];
+
+        // 359.3.e.14 — la liaison du DEHORS est réécrite en `trigger_subject`, c'est-à-dire en
+        // « l'objet que l'item porte » (`#lobjet-du-fait-est-lantecedent`) : `delayedInto()` a
+        // vérifié qu'elle résout et qu'elle ne resserre rien, et l'inscription en gardera
+        // l'INSTANCE. Sans la réécriture, un rang de l'effet englobant voyagerait dans une recette
+        // que la recompilation ne saurait pas relire (`#la-liaison-du-dehors`).
+        $node = $outerBinding === null ? $node : self::rewriteOuterBinding($node, $outerBinding);
 
         try {
             $this->flattenInto($node, $steps, $bindings);
@@ -5771,6 +5947,11 @@ final readonly class RiftboundEffectCompiler
             discardsWholeHand: $step->discardsWholeHand,
             placement: $step->placement,
             fromPool: $step->fromPool,
+            // schéma 1.52 — les deux coordonnées du FAIT, recopiées pour la raison que le
+            // paragraphe ci-dessus donne : un « you may » qui perdrait son antécédent viserait
+            // `null` et serait ignoré en silence (359.3.e.6).
+            onEventObject: $step->onEventObject,
+            byPlayerOfEvent: $step->byPlayerOfEvent,
         );
     }
 
@@ -7464,10 +7645,38 @@ final readonly class RiftboundEffectCompiler
             );
         }
 
-        return new EffectStep(new CostGatedInstruction(
-            $this->optionalCostOf($cost, 'cost_gated:resolution'),
-            $then,
-        ));
+        return new EffectStep(
+            new CostGatedInstruction(
+                $this->optionalCostOf($cost, 'cost_gated:resolution'),
+                $then,
+            ),
+            // 411.1 — « *When a player plays a unit here, **THEY** may pay [1] …* » : la porte
+            // appartient au siège que son `then` nomme, sans quoi la question serait posée au
+            // contrôleur du Battlefield et payée de SON pool ({@see EffectStep}
+            // `#le-siege-du-fait-accomplit`). Le drapeau REMONTE du pas débloqué plutôt que d'être
+            // relu : c'est lui qui porte le `source` que la carte écrit.
+            byPlayerOfEvent: self::anyPerformedByPlayerOfEvent($then),
+        );
+    }
+
+    /**
+     * Le `then` d'une porte de coût nomme-t-il le siège du FAIT ? (411.1)
+     *
+     * **Un seul suffit**, et c'est exact au corpus : les portes dont le `then` tient plusieurs pas
+     * ne mêlent jamais deux responsables — la 411.1 écrit « *up to ONE player* », donc deux
+     * responsables dans un même « you may » seraient une carte qui se contredit.
+     *
+     * @param list<EffectStep> $then
+     */
+    private static function anyPerformedByPlayerOfEvent(array $then): bool
+    {
+        foreach ($then as $step) {
+            if ($step->byPlayerOfEvent) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /**
@@ -8072,6 +8281,136 @@ final readonly class RiftboundEffectCompiler
      *
      * Rend `null` dès que la forme diffère, ou que la liaison n'est pas connue : l'appelant retombe
      * alors sur `requirement()`, dont le refus `…:reference` compte déjà ces cas.
+     *
+     * @param array<string, int> $bindings
+     */
+    /**
+     * <a id="lobjet-du-fait-est-lantecedent"></a>
+     * **383.4.a — ce pas vise-t-il l'OBJET que le FAIT nommait, plutôt qu'une cible à lui ?**
+     *
+     * ```
+     * 383.4.a. … the object that the event happened to …
+     * 355.12.  … all choices are considered targeted and chosen independently …
+     * ```
+     *
+     * « *When a unit you control becomes [Mighty], you may pay [Order] to ready **it*** »
+     * (`Fiora, Worthy`), « *When you buff a friendly unit, … ready **it*** » (`Mistfall`),
+     * « *When a player plays a unit here, they may pay [1] to [Buff] **it*** »
+     * (`Valley of Idols`). Le pronom n'ouvre **aucune question de la 355.8** : l'objet est celui
+     * auquel le fait est arrivé, déjà connu quand la capacité part.
+     *
+     * <a id="deux-ecritures-un-antecedent"></a>
+     * **La grammaire l'écrit de DEUX façons, et les deux disent le même objet** — mesuré sur les
+     * trois cartes : `{role: target_binding, targetBindingId: 'trigger_subject'}` redit le SUJET du
+     * déclencheur, `{role: event_param, eventParam: card|unit}` nomme l'objet du fait. Elles sont
+     * lues ensemble parce qu'elles décrivent la même chose ; les séparer aurait donné deux champs
+     * sur `EffectStep` pour un antécédent unique.
+     *
+     * **`trigger_subject` n'est PAS une liaison de pas** : {@see self::push()} ne retient que les
+     * `bindingId` d'une cible, et le sujet d'un déclencheur n'est le choix d'aucun rang — c'est
+     * pourquoi `boundToStep()` rendait `null` et l'appelant refusait sur `determiner:self`.
+     *
+     * **Tout autre `eventParam` garde son refus par son nom** : `controller`, `chooser` et
+     * `player` nomment un SIÈGE et non un objet (`#le-siege-du-fait-accomplit-ce-pas`), et
+     * `to_location` / `battlefield` nomment un LIEU, lu ailleurs (`#trois-destinations-de-plus`).
+     *
+     * @return bool `true` quand la forme correspond ; l'appelant retombe sinon sur `requirement()`
+     */
+    private function targetsTheEventObject(mixed $target): bool
+    {
+        if (!is_array($target) || !$this->isPlainAntecedent($target)) {
+            return false;
+        }
+
+        $reference = is_array($target['reference'] ?? null) ? $target['reference'] : [];
+        $role = $reference['role'] ?? null;
+
+        if ($role === self::TARGET_BINDING_ROLE) {
+            return ($reference['targetBindingId'] ?? null) === self::TRIGGER_SUBJECT_BINDING;
+        }
+
+        return $role === self::EVENT_PARAM_ROLE
+            && in_array($reference['eventParam'] ?? null, self::EVENT_OBJECT_PARAMS, true);
+    }
+
+    /**
+     * La forme d'un « *it* » : un antécédent, jamais une population.
+     *
+     * C'est le contrôle que {@see self::boundToStep()} fait déjà et dans les mêmes termes
+     * (`#deux-ecritures`) — un `determiner` qui ne compte pas, aucune `quantity`, aucune `zone`,
+     * et un filtre dont **chaque champ est vide**. Il est extrait parce que deux lecteurs le font
+     * désormais, et deux copies auraient divergé au premier champ ajouté à une clause.
+     *
+     * @param array<string, mixed> $target
+     */
+    private function isPlainAntecedent(array $target): bool
+    {
+        if (!in_array($target['determiner'] ?? null, [self::SELF_DETERMINER, self::SUPPORTED_DETERMINER], true)
+            || ($target['quantity'] ?? null) !== null
+            || ($target['zone'] ?? null) !== null
+        ) {
+            return false;
+        }
+
+        foreach (is_array($target['filter'] ?? null) ? $target['filter'] : [] as $value) {
+            if (($value ?? []) !== [] && $value !== null) {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    /**
+     * <a id="le-siege-du-fait-accomplit-ce-pas"></a>
+     * **411.1 / 411.4 — ce pas est-il accompli par le siège qui a produit le FAIT ?**
+     *
+     * La forme lue est le `source` du nœud, sous les **trois** écritures que le corpus emploie pour
+     * dire la même chose : `{role: any_player}` (`Star Spring`), `{role: event_param, eventParam:
+     * controller}` (`Valley of Idols`) et `{role: event_param, eventParam: chooser}`
+     * (`The Dreaming Tree`). Les trois nomment « *they* », c'est-à-dire le siège du fait — et c'est
+     * la RÈGLE qui les réunit, pas une commodité : la 411.4 fait d'un « *when **you** …* » un fait
+     * dont le responsable est nommé, et ces cartes disent « *when **a player** …* ».
+     *
+     * **Un effet que ce moteur ne sait pas faire accomplir par ce siège-là est refusé PAR SON NOM**
+     * ({@see ExecutableEffect} `#par-le-siege-du-fait`), la discipline d'`actingSeatStep()` : le
+     * laisser passer ferait agir le contrôleur du Battlefield, c'est-à-dire quelqu'un que la carte
+     * ne nomme pas une fois sur deux.
+     *
+     * @param array<string, mixed> $node
+     *
+     * @throws EffectNotCompilable
+     */
+    private function performedByPlayerOfEvent(array $node, string $effectId, ExecutableEffect $effect): bool
+    {
+        $source = $node['source'] ?? null;
+
+        if (!is_array($source)) {
+            return false;
+        }
+
+        $role = is_string($source['role'] ?? null) ? $source['role'] : 'malformed';
+        $names = $role === self::ANY_PLAYER_ROLE
+            || ($role === self::EVENT_PARAM_ROLE
+                && in_array($source['eventParam'] ?? null, self::EVENT_SEAT_PARAMS, true));
+
+        if (!$names) {
+            return false;
+        }
+
+        if (!$effect->performedByPlayerOfEvent()) {
+            throw new EffectNotCompilable(
+                EffectCompilationRefusal::UnsupportedField,
+                $effectId . '.source:player_of_event',
+            );
+        }
+
+        return true;
+    }
+
+    /**
+     * **359.3.e.14 — le RANG du pas antérieur que ce « *it* » désigne**, ou `null`
+     * (`#deux-ecritures`).
      *
      * @param array<string, int> $bindings
      */
@@ -8901,7 +9240,15 @@ final readonly class RiftboundEffectCompiler
         // une liaison morte et une instruction silencieusement ignorée.
         $redescribesTheRevealed = $this->redescribesTheRevealed($node, $effect, $effectId, $bindings, $steps);
 
-        $bound = !$onSource && !$redescribesTheRevealed
+        // 383.4.a — l'objet que le FAIT nommait, TROISIÈME antécédent possible d'un « *it* » après
+        // le rang lié et le rang propre (`#lobjet-du-fait-est-lantecedent`). Lu AVANT
+        // `boundToStep()`, qui rendrait `null` sur `trigger_subject` — une liaison que `push()` ne
+        // retient pas — et laisserait la clause tomber sur `:determiner:self`.
+        $onEventObject = !$onSource && !$redescribesTheRevealed
+            && ($effect->needsTarget() || $effect->choosesFromHand())
+            && $this->targetsTheEventObject($node[$effect->targetField()] ?? null);
+
+        $bound = !$onSource && !$redescribesTheRevealed && !$onEventObject
             && ($effect->needsTarget() || $effect->choosesFromHand())
             ? $this->boundToStep($node[$effect->targetField()] ?? null, $bindings)
                 // 189 — « *Lose control of **that unit*** » REDIT l'objet qu'un pas antérieur a
@@ -8913,7 +9260,7 @@ final readonly class RiftboundEffectCompiler
         // 355.10.d — « *deal 1 to each enemy unit* » décrit un ENSEMBLE et ne demande rien
         // (`#each`). La description est lue par la même méthode que celle d'une cible ; c'est le
         // CHAMP qui la reçoit qui dit ce qu'on en fait (`EffectStep` `#la-cinquieme`).
-        $onEach = !$onSource && !$redescribesTheRevealed && $bound === null && $effect->needsTarget()
+        $onEach = !$onSource && !$redescribesTheRevealed && !$onEventObject && $bound === null && $effect->needsTarget()
             && $this->namesEachObject($node, $effect->targetField());
 
         // <a id="le-each-dun-lieu"></a>
@@ -8930,7 +9277,7 @@ final readonly class RiftboundEffectCompiler
         // sont un chantier de Chain, pas de Board (`#le-controle-dun-item-de-chain`).
         $this->assertControlsABoardObject($node, $effect, $effectId);
 
-        $described = !$onSource && !$redescribesTheRevealed && $effect->needsTarget() && $bound === null
+        $described = !$onSource && !$redescribesTheRevealed && !$onEventObject && $effect->needsTarget() && $bound === null
             ? $this->requirement(
                 $node,
                 $effect->targetField(),
@@ -8965,7 +9312,7 @@ final readonly class RiftboundEffectCompiler
         // 424.3.a — la SECONDE forme n'a aucune clause à consommer : la carte est déjà désignée
         // (355.15), donc `assertPlainHandSelection()` n'a rien à lire et le pas n'a pas de nombre
         // à porter — il en défausse UNE, celle-là ({@see EffectStep} `#designee-ou-choisie`).
-        $boundDiscard = $bound !== null && $effect->choosesFromHand();
+        $boundDiscard = ($bound !== null || $onEventObject) && $effect->choosesFromHand();
         $handChoice = !$boundDiscard && $effect->choosesFromHand()
             && $this->assertPlainHandSelection($node, $effectId);
 
@@ -9041,6 +9388,12 @@ final readonly class RiftboundEffectCompiler
         // sur `gain_point.source:target_binding` un `source` que celui-ci consomme.
         $actorStep = $this->actingSeatStep($node, $bindings, $steps, $effectId, $effect);
 
+        // 411.1 / 411.4 — « *When a player plays a unit here, **THEY** may …* » : le responsable
+        // n'est ni le contrôleur ni un rang, c'est le siège du FAIT
+        // (`#le-siege-du-fait-accomplit-ce-pas`). `source` est CONSOMMÉ ici pour les trois écritures
+        // que le corpus emploie, et tout autre effet continue de le refuser.
+        $byPlayerOfEvent = $actorStep === null && $this->performedByPlayerOfEvent($node, $effectId, $effect);
+
         // 417 / 359.3.f.1 — QUI frappe, quand ce n'est pas la source de la capacité : `source` est
         // CONSOMMÉ pour ce seul effet, et ce qu'il change est le référent de « *its Might* »
         // (`#qui-frappe`). Lu APRÈS `actingSeatStep()`, qui lit le même champ pour un JOUEUR
@@ -9097,7 +9450,10 @@ final readonly class RiftboundEffectCompiler
             if ($field === 'target'
                 && ($described !== null || $bound !== null || $handChoice || $attachesSelf || $onSource
                     || $predicted !== null || $revealed !== null || $channelsRunes
-                    || $redescribesTheRevealed)
+                    || $redescribesTheRevealed
+                    // 383.4.a — la clause REDIT l'objet du fait, donc elle est consommée comme une
+                    // liaison (`#lobjet-du-fait-est-lantecedent`).
+                    || $onEventObject)
             ) {
                 continue;
             }
@@ -9126,6 +9482,12 @@ final readonly class RiftboundEffectCompiler
             // 411.1 — `actingSeatStep()` vient de lire le même champ quand il nomme un joueur
             // DÉSIGNÉ ({@see ExecutableEffect} `#par-un-autre-siege`).
             if ($field === 'source' && ($scoresController || $actorStep !== null)) {
+                continue;
+            }
+
+            // 411.1 — `performedByPlayerOfEvent()` vient de lire le même champ quand il nomme le
+            // siège du FAIT ({@see ExecutableEffect} `#par-le-siege-du-fait`).
+            if ($field === 'source' && $byPlayerOfEvent) {
                 continue;
             }
 
@@ -9228,6 +9590,11 @@ final readonly class RiftboundEffectCompiler
             // 411.1 — le RANG du pas qui a désigné le joueur accomplissant l'action, `null` quand
             // c'est le contrôleur ({@see EffectStep} `#qui-accomplit`).
             actorStep: $actorStep,
+            // 383.4.a / 411.1 — les deux coordonnées du FAIT, schéma 1.52 : l'objet qu'il nommait
+            // et le siège qui l'a produit ({@see EffectStep} `#lobjet-du-fait`,
+            // `#le-siege-du-fait-accomplit`).
+            onEventObject: $onEventObject,
+            byPlayerOfEvent: $byPlayerOfEvent,
             // 419.3.b — ce que l'instruction change au Process of Play, `null` partout ailleurs
             // ({@see EffectStep} `#le-play-est-un-pas-a-part`).
             play: $limitedPlay,

@@ -1222,14 +1222,17 @@ redescription n'a pas le droit de **RESSERRER** — un filtre posé sur un objet
 serait vérifié par personne —, d'où `:redescribes:narrows`, `:redescribes:{champ}` et
 `:redescribes:shape`.
 
-**Ce qui reste refusé porte son nom, et chacun nomme son chantier** : `gain_control:on_chain`
+**`Hostile Takeover` ENTRE DEPUIS LA TASK-138, et le CHAMP que la 130 nommait est écrit** (schéma
+1.52) : `DelayedAbility::$targetInstanceId` dit ce que l'effet retardé **VISE**, à côté de
+`$boundToInstanceId` qui dit ce que son DÉCLENCHEUR **surveille** — les confondre ferait lire
+`ending_step_started` comme « concerne cette unité », c'est-à-dire une capacité qui ne partirait
+jamais. Le rang est résolu à l'**inscription**, au seul instant où la table de la 355.15 est encore
+là (392), et voyage jusqu'à la résolution par l'identité de l'item
+(`#un-fait-de-nimporte-quel-siege`).
+
+**Ce qui reste refusé porte son nom** : `gain_control:on_chain`
 (355.9.a.2 — `Mystic Reversal` vise un Chain Item, qui a son propre contrôleur (329) et des choix
-FIGÉS ; hors périmètre nommé) et `delayed:applied:lose_control:binding:outer` (390.2 —
-`Hostile Takeover` inscrit une capacité retardée dont l'effet nomme l'objet que le **SORT** a
-désigné, et une capacité retardée se **recompile seule** : ses `bindings` partent vides. Ce qui le
-débloquerait est un CHAMP de plus sur l'inscription — `DelayedAbility::$boundToInstanceId` (1.39) dit
-ce que le DÉCLENCHEUR surveille, pas ce que son effet vise —, donc une montée de schéma, refusée par
-le cadrage). **Un gear ATTACHÉ qui changerait de contrôleur (718.5) a ZÉRO occupant**, mesuré :
+FIGÉS ; hors périmètre nommé). **Un gear ATTACHÉ qui changerait de contrôleur (718.5) a ZÉRO occupant**, mesuré :
 `Glowstone` est un gear **sans tag**, donc jamais un Equipment, et aucun chemin ne l'attache.
 
 **⚠️ AUCUNE PARTIE DU CORPUS N'EN JOUE, et c'est mesuré** : aucune des 37 listes ne porte l'une des
@@ -1263,6 +1266,14 @@ la défausse (422), le Burn (440), le point (194.1.c) et le token (439.4, dont l
 PROPRIÉTAIRE). Tout autre effet dont le `source` nomme un joueur désigné est refusé par son nom
 (`{effet}.source:player`) : laisser passer ferait agir le contrôleur, c'est-à-dire quelqu'un que la
 carte ne nomme pas.
+
+**ET LE SIÈGE DU FAIT EST LA QUATRIÈME FAÇON, celle qui ne DÉSIGNE personne** (411.1, 411.4,
+task-138) : « *When a player plays a unit here, **they** may …* » ne fige aucun choix de partie — le
+siège est une **coordonnée du fait**, portée par l'item (schéma 1.52,
+`#un-fait-de-nimporte-quel-siege`) et non par un rang. `EffectStep::$byPlayerOfEvent` entre donc dans
+le compte de « *up to ONE player* » avec les trois autres, et la liste des effets qu'il peut
+accomplir est **fermée et mesurée** sur ce que le corpus écrit après « *a player … they* » : la
+pioche (413.1), le Buff (426) et le Move (420.2.a).
 
 **LE CHANNEL EST LE CINQUIÈME, ET IL NOMME SON RESPONSABLE DEUX AUTRES FAÇONS** (430, task-107) :
 « *Its **owner** channels 1 rune exhausted* » (`Retreat`) lit le PROPRIÉTAIRE d'un objet qu'un pas
@@ -2262,7 +2273,8 @@ amie peut mourir de l'action d'un adversaire. Quatre lectures entrent, toutes pa
 | Ce que le sujet porte | Lu par | Refusé quand |
 |---|---|---|
 | **aucun rôle** (`reference` redit le sujet) | `MATCHABLE_ROLES` gagne `none` **nommément** | la référence dit **plus** que le sujet (`role:none:reference_differs`) ; une enveloppe nichée qui restreint est `role:nested` |
-| `role: opponent` | la comparaison de `controller` **inversée** | — (en Duel il n'y a qu'un adversaire ; `self_or_teammate` et `each_player` restent dehors, ils demandent QUI est allié — `any_player` a un autre motif, ci-dessous) |
+| `role: opponent` | la comparaison de `controller` **inversée** | — (en Duel il n'y a qu'un adversaire ; `self_or_teammate` et `each_player` restent dehors, ils demandent QUI est allié) |
+| `role: any_player` | **aucune comparaison** : le fait vient de n'importe quel siège, et l'ITEM dit lequel (`#un-fait-de-nimporte-quel-siege`) | — (il ne demande à savoir qui est allié de personne) |
 | `filter.controller` | `TargetController::admits()`, relativement à la source | une troisième valeur, par son nom |
 | `filter.excludes` | le participant ≠ la source (« *another* ») | toute forme autre que `{role: self}` |
 | `filters[]: matches_filter` | **comme un filtre de sujet** — c'est la même phrase écrite par une grammaire d'avant la 71 | un `of.role` autre qu'`event_param`, un `eventParam` hors `card`/`unit`, ou un filtre qui **contredit** le sujet |
@@ -2280,26 +2292,54 @@ l'est. `is_mighty` (709) et `is_at_my_battlefield` restent nommés non écrits, 
 `location`.
 
 <a id="un-fait-de-nimporte-quel-siege"></a>
-**⚠️ `role: any_player` NE DEMANDE PAS QUI EST ALLIÉ — IL DEMANDE UN CHAMP QUE L'ITEM NE PORTE PAS**
-(task-137, ⚖️ n°1 **arrêté et nommé**). « *When a player plays a spell, **they** may give a unit
-**they control here** +1 [M]* » (`Abandoned Hall`, `Star Spring`, `The Dreaming Tree`,
-`Valley of Idols` — quatre Battlefields, quatre à obstacle unique) part pour un fait de **n'importe
-quel** siège, ce qui est gratuit ; ce qui ne l'est pas est la suite — « *they* » est le siège du
-FAIT (411.1), le ciblage se lit relativement à LUI (740.1.a), et le « *may* » lui est posé
-(`SuspendedResolution::$seatIndex`).
+**`role: any_player` NE COMPARE AUCUN SIÈGE, ET L'ITEM PORTE DÉSORMAIS L'IDENTITÉ DE SON FAIT**
+(383.4, 411.1, task-138 — schéma 1.52,
+[ADR 0073](../docs/adr/0073-schema-1-52-lidentite-du-fait.md)). « *When a player plays a spell,
+**they** may …* » part pour un fait de **n'importe quel** siège : c'est `none` sans comparaison pour
+une autre raison — l'un ne nomme aucun joueur, l'autre les nomme tous.
 
-**Ce siège n'est PAS le contrôleur de la capacité** : celui d'un Battlefield est qui le tient
-(190.2), et le fait vient d'en face une fois sur deux. Or `PendingTrigger::$seatIndex` porte le
-**contrôleur** (383.3.d en a besoin pour l'ordre), `EventFacts` est un vocabulaire **fermé** dont
-une clef de plus monte la version (ADR 0059), et `Valley of Idols` demande en plus l'**INSTANCE**
-que le fait nomme (`event_param: card`) pour son `Buff`. Les deux porteurs — `PendingTrigger`
-(1.24) et `ChainItem` — sont sérialisés, donc ce serait le **schéma 1.52**.
+**Ce qui n'était pas gratuit est la SUITE**, et c'est ce que le schéma porte : « *they* » est le
+siège du FAIT (411.1), et ce siège **n'est pas le contrôleur de la capacité** — celui d'un
+Battlefield est qui le tient (190.2), et le fait vient d'en face une fois sur deux.
+`PendingTrigger::$seatIndex` porte le contrôleur (383.3.d en a besoin pour l'ordre), donc `eventSeat`
+et `eventInstanceId` voyagent **à côté**, sur les deux porteurs sérialisés
+({@see \App\Plugin\Riftbound\Game\Trigger\EventIdentity}).
 
-**Ce qui le débloquerait est donc une DÉCISION de schéma et pas une ligne de code** : un champ
-« siège du fait » et un champ « objet du fait » sur les deux porteurs, avec son ADR — exactement la
-forme que la charge utile de la 1.42 a prise pour les FAITS. Les quatre cartes gardent leur refus
-sous `role:any_player`, et ce que la mesure a lu artefact par artefact est dans
-[task-137](../docs/tasks/task-137-a-player-et-your-second-card.md#mesures).
+**Ce n'est PAS une clef de plus d'`EventFacts`** : ce vocabulaire fermé porte des NOMBRES mesurés
+(1.42) et sa relecture LÈVE sur une clef inconnue ; « qui » et « quoi » sont les deux **coordonnées**
+du fait et non des mesures.
+
+**DEUX lecteurs, deux drapeaux sur le PAS** — et chacun est exclusif de son voisin naturel :
+
+| Drapeau | Ce qu'il lit | Exclusif de |
+|---|---|---|
+| `EffectStep::$onEventObject` | l'OBJET du fait, TROISIÈME antécédent d'un « *it* » (383.4.a) | `boundToStep` — un « *it* » a **un** antécédent |
+| `EffectStep::$byPlayerOfEvent` | le SIÈGE du fait, QUATRIÈME façon de nommer un responsable (411.1) | `actorStep`, `ownerOfStep`, `byEachSeat` — « *up to ONE player* » |
+
+**La grammaire écrit l'objet de DEUX façons et les deux disent le même** : `target_binding:
+trigger_subject` (qui redit le sujet du déclencheur, et que `push()` ne retient donc pas) et
+`event_param: card|unit`. Une instance PARTIE entre le fait et la résolution fait **ignorer**
+l'instruction (359.3.e.6), par le même lecteur qu'une liaison morte.
+
+**LA QUESTION D'UN COÛT DE BASE OPTIONNEL SUIT LE RESPONSABLE DE CE QU'ELLE DÉBLOQUE** (383.3.a +
+411.1) : « *they may pay [1] to [Buff] it* » est posé au siège du fait et payé de **SON** pool
+({@see \App\Plugin\Riftbound\Service\GameSetup\RiftboundOptionalBaseCost} `#a-qui-la-question`).
+Poser la question au contrôleur du Battlefield aurait fait décider le mauvais joueur, silencieusement.
+
+**Le détecteur rend la LISTE des objets et non leur compte** : la 383.1 fait partir la capacité une
+fois par objet, donc chaque départ nomme le sien.
+
+**Ce qui reste refusé porte son nom, et ce ne sont PLUS les refus de ce chantier** :
+`optional:modifier:filter:controllerRef` (`Abandoned Hall` — « *a unit **they control** here* »
+décrit une population relativement au siège du FAIT, alors que l'énumération de cibles lit celui de
+l'item ; ce qui le débloquerait est une énumération relative à un autre siège **plus** la question
+posée à ce siège-là, 355.5 contre 411.1), `filter.lacksNamedConditions` (`Star Spring`),
+`ordinal:filtered_subject` (`The Dreaming Tree`, task-75) et `ready:determiner:self` (`Guards!` —
+« *it* » y est l'objet d'un pas antérieur qui le **CRÉE**, or un `create_token` n'inscrit rien dans
+la table de la 355.15 : ce qui le débloquerait est une liaison vers un objet créé À L'EXÉCUTION, qui
+doit de surcroît survivre à l'arrêt de la 383.3.a.3 posé au rang suivant). Somme close des huit et
+remesures CPU :
+[task-138](../docs/tasks/task-138-linstance-du-fait-portee-jusqua-la-resolution.md#mesures).
 
 **UN ÉVÉNEMENT À PLUSIEURS OBJETS FAIT PARTIR LA CAPACITÉ UNE FOIS PAR OBJET** qui satisfait le
 filtre (383.1, ⚖️ n°1 de la task-80) — trois morts sont trois faits. La population lue est celle
@@ -2401,6 +2441,12 @@ l'assignation a été exacte porte `excess_damage: 0`, un fait mesuré.
 | `energy_spent` | 356.7 / 444.1 | l'étape 4, notée sur l'item et relue au cri d'un **sort** |
 | `excess_damage` | 465.2.c.4 | le Damage Step, noté sur le Showdown |
 | `after_attack`, `open_battlefield`, `mighty_participants` | 464.2.c, 170.11.c, 708 | le site du `conquered`, dernier instant où les trois sont vraies |
+
+**L'IDENTITÉ du fait voyage À CÔTÉ de ses NOMBRES, et dans un autre champ** (schéma 1.52,
+`#un-fait-de-nimporte-quel-siege`) : ce vocabulaire-ci est **fermé** et sa relecture LÈVE sur une
+clef inconnue, ce qui est juste pour des mesures et faux pour un siège ou un identifiant d'instance.
+« Qui » et « quoi » ne sont pas des faits mesurés du même genre que les six ci-dessus — ce sont les
+deux coordonnées du fait lui-même.
 
 **Elle VOYAGE, et c'est ce que le cadrage demandait de mesurer d'abord** : `PendingTrigger` ne
 portait que l'identifiant du fait, `ChainItem` n'en portait rien, et le `event_param` de la task-80

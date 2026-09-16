@@ -69,6 +69,28 @@ final readonly class DelayedAbility implements \JsonSerializable
         public DelayedWindow $window,
         public DelayedQuantifier $quantifier,
         public ?string $boundToInstanceId = null,
+        /**
+         * <a id="surveille-et-vise"></a>
+         * **359.3.e.14 / 392 — l'objet que l'effet retardé VISE**, `null` quand il n'en vise aucun
+         * (schéma 1.52).
+         *
+         * ```
+         * 392. Delayed Abilities will execute regardless of whether the source of the Delayed
+         *      Ability is still on the board or not.
+         * ```
+         *
+         * **« Surveillé » n'est pas « visé »**, et c'est la raison d'un second champ plutôt que
+         * d'une seconde lecture de `$boundToInstanceId` : celui-là est comparé à l'objet du FAIT
+         * par {@see \App\Plugin\Riftbound\Service\GameSetup\RiftboundTriggerDetector} (« *when
+         * **it** dies* »), donc l'y ranger ferait lire `ending_step_started` comme « concerne cette
+         * unité » — un fait de phase ne concerne aucun objet, et la capacité ne partirait **jamais**.
+         *
+         * Il est recopié à l'inscription depuis la table de la 355.15 du sort qui crée l'entrée, et
+         * voyage jusqu'à la résolution par `ChainItem::$identity` ({@see \App\Plugin\Riftbound\Game\Chain\ChainItem}
+         * `#lidentite-du-fait`) : une capacité retardée n'a aucune source sur le Board, donc rien
+         * d'autre ne saurait dire sur quoi elle agit.
+         */
+        public ?string $targetInstanceId = null,
     ) {
     }
 
@@ -86,6 +108,9 @@ final readonly class DelayedAbility implements \JsonSerializable
             'window' => $this->window->value,
             'quantifier' => $this->quantifier->value,
             'boundToInstanceId' => $this->boundToInstanceId,
+            // schéma 1.52 — ABSENTE quand l'effet retardé ne vise aucun objet (`#surveille-et-vise`),
+            // jamais `null` servi : la stance des deux clefs d'identité d'un item.
+            ...($this->targetInstanceId === null ? [] : ['targetInstanceId' => $this->targetInstanceId]),
         ];
     }
 
@@ -115,6 +140,12 @@ final readonly class DelayedAbility implements \JsonSerializable
             DelayedQuantifier::from((string) ($data['quantifier'] ?? '')),
             isset($data['boundToInstanceId']) && is_string($data['boundToInstanceId'])
                 ? $data['boundToInstanceId']
+                : null,
+            // Absente d'un état 1.51, et `null` en est la lecture EXACTE : aucun effet retardé ne
+            // visait l'objet que son sort avait désigné — `Hostile Takeover` était refusée par son
+            // nom (`delayed:applied:lose_control:binding:outer`).
+            isset($data['targetInstanceId']) && is_string($data['targetInstanceId'])
+                ? $data['targetInstanceId']
                 : null,
         );
     }

@@ -139,6 +139,53 @@ final readonly class RiftboundOptionalBaseCost
     }
 
     /**
+     * <a id="a-qui-la-question"></a>
+     * **411.1 — à QUEL siège la question du « *you may* » est posée** (383.3.a).
+     *
+     * ```
+     * 411.1. Game Actions may be the responsibility of up to one player. The player that performs
+     *        the Game Action is responsible for it.
+     * ```
+     *
+     * Le contrôleur, **sauf** quand ce que le coût débloque est accompli par le siège du FAIT :
+     * « *When a player plays a unit here, **THEY** may pay [1] to [Buff] it* » (`Valley of Idols`)
+     * est une capacité d'un Battlefield, dont le contrôleur est qui le TIENT (190.2) — et le fait
+     * vient d'en face une fois sur deux. Poser la question au contrôleur ferait payer le mauvais
+     * pool et décider le mauvais joueur, silencieusement.
+     *
+     * **Ce qui décide est le pas que le coût DÉBLOQUE et jamais le coût lui-même** : la 383.3.a ne
+     * dit rien du responsable, c'est la 411.1 qui le nomme sur l'ACTION
+     * ({@see \App\Plugin\Riftbound\Game\Effect\EffectStep} `#le-siege-du-fait-accomplit`). Un item
+     * qu'aucun fait n'a fait partir retombe sur son contrôleur, la stance d'`actingSeat()`.
+     */
+    public function askedSeat(Boardgame $board, ChainItem $item): int
+    {
+        if ($item->sourceAbilityIndex === null || $item->identity->seat === null) {
+            return $item->controllerIndex;
+        }
+
+        $card = $board->findCard($item->sourceInstanceId());
+
+        if ($card === null) {
+            return $item->controllerIndex;
+        }
+
+        $effect = $this->effects->compileAbility(
+            $card->cardId,
+            $item->sourceAbilityIndex,
+            $item->sourceAbilitySection,
+        )->effect;
+
+        foreach ($effect === null ? [] : $effect->steps as $step) {
+            if ($step->byPlayerOfEvent) {
+                return $item->identity->seat;
+            }
+        }
+
+        return $item->controllerIndex;
+    }
+
+    /**
      * **358.2 — ce coût est-il payable MAINTENANT, dans ses trois colonnes ?**
      *
      * ```

@@ -2456,7 +2456,7 @@ final readonly class RiftboundPlayCardAction
             return null;
         }
 
-        $this->playCard->openOptionalBaseCost($board, $item);
+        $this->playCard->openOptionalBaseCost($board, $item, $this->optionalCosts->askedSeat($board, $item));
 
         $paidWith = $cost->paidWith();
 

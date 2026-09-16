@@ -667,7 +667,8 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
      * seul le ciblage le déplace. Les **quatre** autres entrantes de la tranche n'y sont pas, et
      * chacune pour un motif déjà nommé : `Power Nexus` (sfd-214-221) et `Emperor's Dais`
      * (sfd-207-221) sont des **Battlefields**, qu'aucune main ne tient ; `Mistfall` (ogn-152-298)
-     * reste refusée ; `Immortal Phoenix` (ogn-037-298) imprime un Power **Fury**, que douze runes
+     * restait refusée **jusqu'à la task-138**, qui fait voyager l'objet du FAIT jusqu'à la
+     * résolution (schéma 1.52) et l'ajoute aux deux listes ; `Immortal Phoenix` (ogn-037-298) imprime un Power **Fury**, que douze runes
      * Mind ne paient pas (164.2.b, `#liste-jouable-plateau`).
      */
     private const PLAYABLE = [
@@ -724,6 +725,9 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         'ogn-137-298',
         'ogn-139-298',
         'ogn-142-298',
+        // 383.4.a (task-138) — « *When you buff a friendly unit, … ready **it*** » : l'objet du
+        // FAIT voyage jusqu'à la résolution (schéma 1.52).
+        'ogn-152-298',
         'ogn-167-298',
         'ogn-171-298',
         'ogn-174-298',
@@ -821,6 +825,9 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         'sfd-159-221',
         'sfd-161-221',
         'sfd-169-221',
+        // 383.4.a (task-138) — « *When a unit you control becomes [Mighty], … ready **it*** ».
+        'sfd-180-221',
+        'sfd-180a-221',
         'sfd-225-221',
         'sfd-225-star-221',
         'sfd-227-221',
@@ -1125,6 +1132,9 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         'ogn-137-298',
         'ogn-139-298',
         'ogn-142-298',
+        // 383.4.a (task-138) — « *When you buff a friendly unit, … ready **it*** » : l'objet du
+        // FAIT voyage jusqu'à la résolution (schéma 1.52).
+        'ogn-152-298',
         'ogn-167-298',
         'ogn-168-298',
         'ogn-171-298',
@@ -1230,6 +1240,9 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         'sfd-159-221',
         'sfd-161-221',
         'sfd-169-221',
+        // 383.4.a (task-138) — « *When a unit you control becomes [Mighty], … ready **it*** ».
+        'sfd-180-221',
+        'sfd-180a-221',
         'sfd-225-221',
         'sfd-225-star-221',
         'sfd-227-221',
@@ -2047,13 +2060,13 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
 
         // 430.1 / 430.2 (task-107) — les deux `Grand Duelist` ont fini de descendre : `null` dit
         // qu'elles COMPILENT, et leur déclenchement de la 709 part pour de bon.
-        $expected = [
-            'sfd-180-221' => [EffectCompilationRefusal::TargetingEffect, 'ready:determiner:self'],
-            'sfd-180a-221' => [EffectCompilationRefusal::TargetingEffect, 'ready:determiner:self'],
-            'sfd-205-221' => null,
-            'sfd-251-221' => null,
-        ];
-
+        // **383.4.a — les QUATRE compilent depuis la task-138.** « *… you may pay [Order] to ready
+        // **it*** » visait l'objet que le FAIT nommait, et rien ne le portait jusqu'à la résolution :
+        // le schéma 1.52 le fait voyager sur l'item
+        // ({@see \App\Plugin\Riftbound\Game\Trigger\EventIdentity} `#deux-champs-deux-questions`).
+        // Le refus de `Fiora, Worthy` (`ready:determiner:self`) était le DERNIER de cette famille,
+        // donc la table de verdicts n'a plus de ligne refusée — ce qui reste est l'assertion que
+        // les quatre compilent et qu'aucun de leurs déclencheurs n'est inerte.
         foreach (self::BECAME_MIGHTY_LISTENERS as $cardId) {
             $compilation = $compiler->compile($cardId);
 
@@ -2062,17 +2075,7 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
                 $cardId,
             ));
 
-            if ($expected[$cardId] === null) {
-                self::assertTrue($compilation->isExecutable, $cardId);
-
-                continue;
-            }
-
-            [$refusal, $detail] = $expected[$cardId];
-
-            self::assertFalse($compilation->isExecutable, $cardId);
-            self::assertSame($refusal, $compilation->refusal, $cardId);
-            self::assertSame($detail, $compilation->detail, $cardId);
+            self::assertTrue($compilation->isExecutable, $cardId);
         }
     }
 
@@ -2455,7 +2458,6 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
             // donc leur refus descend d'un cran, sur la cible de l'`optional` qu'elles enveloppent.
             // **task-125** — l'enveloppe préfixe désormais le détail de TOUT effet interne, et
             // pas du seul `play` : ces lignes disent enfin quel chantier rouvrirait la carte.
-            'targeting_effect:optional:banish:determiner:self' => 3,
             'targeting_effect:optional:banish:filter:statComparisons:might:bound:binary' => 1,
             'targeting_effect:optional:choose:filter:no_type' => 1,
             'targeting_effect:optional:choose:zone:trash' => 1,
@@ -2472,6 +2474,13 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
             'targeting_effect:optional:kill:filter:statComparisons:energy_cost' => 1,
             // Task-101 : `Ambessa, Fated Blade` est refusée PLUS PROFOND depuis que son `kill`
             // borné compile — son `move` optionnel n'est plus un refus de ciblage.
+            // **383.4.a (task-138)** — « *you may give a unit **they control here** …* »
+            // (`Abandoned Hall`) : le rôle du déclencheur compile désormais, donc la carte bute une
+            // couche plus bas, sur la POPULATION que sa cible décrit relativement au siège du FAIT
+            // et non au contrôleur du Battlefield (740.1.a). Ce qui la débloquerait est une
+            // énumération de cibles relative à un autre siège, nommée dans
+            // `.agent/moteur.md#un-fait-de-nimporte-quel-siege`.
+            'targeting_effect:optional:modifier:filter:controllerRef' => 1,
             'targeting_effect:optional:move:determiner:any' => 2,
             // **355.9.b (task-132)** — « *another* » se lit désormais, et les deux lignes qui le
             // portaient n'ont pas disparu de la même façon : les deux `ready` sont refusés PLUS
@@ -2594,7 +2603,13 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         // `Rek'Sai` ×2, `Void Burrower` et `Void Rush`. C'est la seconde fois qu'une ligne entière
         // de cette table disparaît d'un coup (la première est la task-99), et pour la même raison :
         // un idiome du règlement lu en ENTIER plutôt que nœud par nœud.
-        self::assertSame(35, $counted, 'la somme est CLOSE : 41 après la task-94, 45 depuis que la Condition composée (383.2.a) fait descendre Ivern et Ornn d\'une couche (task-95), 46 depuis que le `choose` d\'un JOUEUR compile et fait descendre Kharox d\'une couche (task-97), 51 depuis que la charge utile d\'un fait (task-98) fait descendre les trois Virtuoso et les deux Sivir, 43 depuis que « *look at the top N, you may reveal one and draw it* » compile (task-99), 42 depuis que « *channel 1 rune exhausted* » compile (task-107), 43 depuis que « *you may play me to an open battlefield* » compile (task-122), 39 depuis qu\'un `move` optionnel pose ses deux questions au même rang (task-125), 40 depuis que le filtre sur un objet LIÉ fait descendre `Veiled Temple` d\'une couche (task-127), 39 depuis qu\'un « *you may return … from your trash* » compile (task-129), 38 depuis que « *another* » est une exclusion lue (task-132), 39 depuis qu\'une carte cachée compile sa déclenchée (task-135), 35 depuis qu\'un lot regardé se choisit (task-136)');
+        // **35 → 33 le 2026-09-16 (task-138)** : les TROIS `optional:banish:determiner:self`
+        // ENTRENT — « *you may banish **it*** » vise l'objet que le FAIT nommait (383.4.a), que le
+        // schéma 1.52 fait voyager jusqu'à la résolution —, et `Abandoned Hall` ARRIVE d'une
+        // couche plus haut : son `role: any_player` compile désormais, donc son premier refus est
+        // la population que sa cible décrit relativement au siège du fait
+        // (`optional:modifier:filter:controllerRef`). −3 + 1.
+        self::assertSame(33, $counted, 'la somme est CLOSE : 41 après la task-94, 45 depuis que la Condition composée (383.2.a) fait descendre Ivern et Ornn d\'une couche (task-95), 46 depuis que le `choose` d\'un JOUEUR compile et fait descendre Kharox d\'une couche (task-97), 51 depuis que la charge utile d\'un fait (task-98) fait descendre les trois Virtuoso et les deux Sivir, 43 depuis que « *look at the top N, you may reveal one and draw it* » compile (task-99), 42 depuis que « *channel 1 rune exhausted* » compile (task-107), 43 depuis que « *you may play me to an open battlefield* » compile (task-122), 39 depuis qu\'un `move` optionnel pose ses deux questions au même rang (task-125), 40 depuis que le filtre sur un objet LIÉ fait descendre `Veiled Temple` d\'une couche (task-127), 39 depuis qu\'un « *you may return … from your trash* » compile (task-129), 38 depuis que « *another* » est une exclusion lue (task-132), 39 depuis qu\'une carte cachée compile sa déclenchée (task-135), 35 depuis qu\'un lot regardé se choisit (task-136), 33 depuis que l\'objet du FAIT est un antécédent lisible (task-138)');
     }
 
     /**

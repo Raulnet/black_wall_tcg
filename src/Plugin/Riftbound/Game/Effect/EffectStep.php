@@ -7,6 +7,7 @@ namespace App\Plugin\Riftbound\Game\Effect;
 use App\Plugin\Riftbound\Game\Play\LimitedPlay;
 use App\Plugin\Riftbound\Game\Play\PlayerTarget;
 use App\Plugin\Riftbound\Game\Play\TargetRequirement;
+use App\Plugin\Riftbound\Game\Trigger\EventIdentity;
 
 /**
  * **Une instruction exécutable** : la Game Action à effectuer, et les deux seules choses que ce
@@ -293,6 +294,58 @@ final readonly class EffectStep
          */
         public bool $byEachSeat = false,
         /**
+         * <a id="lobjet-du-fait"></a>
+         * **383.4.a — ce pas vise l'OBJET que le fait nommait**, et non une cible à lui (schéma 1.52).
+         *
+         * ```
+         * 383.4.a.    … the object that the event happened to …
+         * 355.12.     … all choices are considered targeted and chosen independently …
+         * 359.3.e.6.  Instructions that can't be followed … are ignored.
+         * ```
+         *
+         * « *When a unit you control becomes [Mighty], you may pay [Order] to ready **it*** »
+         * (`Fiora, Worthy`), « *When you buff a friendly unit, … ready **it*** » (`Mistfall`),
+         * « *When a player plays a unit here, they may pay [1] to [Buff] **it*** »
+         * (`Valley of Idols`) : le pronom ne pose **aucune question de la 355.8** — l'objet est
+         * celui auquel le fait est arrivé, et il est déjà connu quand la capacité part.
+         *
+         * **C'est `$boundToStep` avec une autre source de vérité** : le premier lit la table figée
+         * de la 355.15 au rang d'un pas ANTÉRIEUR, celui-ci lit l'identité que l'item porte
+         * ({@see \App\Plugin\Riftbound\Game\Trigger\EventIdentity}). Les deux sont donc
+         * **EXCLUSIFS** : un « *it* » désigne un antécédent et un seul.
+         *
+         * **Une instance PARTIE fait ignorer l'instruction** (359.3.e.6), exactement comme une
+         * liaison morte (359.3.e.14.a) : le lecteur est le même (`EffectExecutor::chosenFor()`),
+         * donc il n'y a pas deux façons de traiter un antécédent disparu.
+         */
+        public bool $onEventObject = false,
+        /**
+         * <a id="le-siege-du-fait-accomplit"></a>
+         * **411.1 — le siège qui accomplit ce pas est celui qui a produit le FAIT** (schéma 1.52).
+         *
+         * ```
+         * 411.1. Game Actions may be the responsibility of up to one player. The player that
+         *        performs the Game Action is responsible for it.
+         * 411.4. If an ability triggers when "you" do something, it triggers when a Game Action
+         *        that you are responsible for occurs.
+         * ```
+         *
+         * « *When a player plays a unit here, **they** may pay [1] to [Buff] it* »
+         * (`Valley of Idols`), « *When a player chooses a friendly unit here with a spell …
+         * **they** draw 1* » (`The Dreaming Tree`) : le contrôleur de la capacité est qui TIENT le
+         * Battlefield (190.2), et le fait vient d'en face une fois sur deux. Le pronom nomme donc
+         * un siège que ni le contrôleur ni un rang ne disent.
+         *
+         * **C'est la QUATRIÈME façon de nommer un responsable, et elle reste exclusive des trois
+         * autres** (`$actorStep`, `$ownerOfStep`, `$byEachSeat`) : la 411.1 écrit « *up to ONE
+         * player* ». Ce qui la distingue d'`$actorStep` est qu'aucun pas n'a DÉSIGNÉ personne — le
+         * siège n'est pas un choix de partie que la 355.15 fige, c'est une coordonnée du fait.
+         *
+         * **Un item qu'aucun fait n'a fait partir retombe sur son contrôleur**, la stance
+         * d'`actingSeat()` : un aveu, jamais une exception.
+         */
+        public bool $byPlayerOfEvent = false,
+        /**
          * <a id="la-ou-lon-defend"></a>
          * **464.2.c — la destination est le Battlefield où l'on DÉFEND** (task-125).
          *
@@ -471,6 +524,9 @@ final readonly class EffectStep
             entersExhausted: $this->entersExhausted,
             ownerOfStep: $this->ownerOfStep,
             byEachSeat: $this->byEachSeat,
+            // schéma 1.52 — ni l'un ni l'autre ne porte de RANG : ils se recopient tels quels.
+            onEventObject: $this->onEventObject,
+            byPlayerOfEvent: $this->byPlayerOfEvent,
             // 464.2.c / 355.10.b / 422.1 — les trois derniers champs écrits sont recopiés NOMMÉS
             // comme les autres : la forme positionnelle s'arrête plus haut, et un pas qui perdrait
             // sa destination ou la main qu'il vide mentirait sur ce qu'il fait.
@@ -537,6 +593,9 @@ final readonly class EffectStep
             entersExhausted: $this->entersExhausted,
             ownerOfStep: $this->ownerOfStep === null ? null : $this->ownerOfStep + $by,
             byEachSeat: $this->byEachSeat,
+            // schéma 1.52 — ni l'un ni l'autre ne porte de RANG : ils se recopient tels quels.
+            onEventObject: $this->onEventObject,
+            byPlayerOfEvent: $this->byPlayerOfEvent,
             // Aucun des trois ne porte de RANG, donc ils se recopient tels quels — nommés, pour la
             // raison qui nomme les deux du dessus.
             movesToDefendedBattlefield: $this->movesToDefendedBattlefield,
@@ -577,6 +636,9 @@ final readonly class EffectStep
             // 411.1 — QUI accomplit ne dépend pas du montant : les deux rôles survivent tels quels.
             ownerOfStep: $this->ownerOfStep,
             byEachSeat: $this->byEachSeat,
+            // schéma 1.52 — ni l'un ni l'autre ne porte de RANG : ils se recopient tels quels.
+            onEventObject: $this->onEventObject,
+            byPlayerOfEvent: $this->byPlayerOfEvent,
             // 464.2.c / 355.10.b / 422.1 — les trois derniers champs écrits sont recopiés NOMMÉS
             // comme les autres : la forme positionnelle s'arrête plus haut, et un pas qui perdrait
             // sa destination ou la main qu'il vide mentirait sur ce qu'il fait.
@@ -606,8 +668,18 @@ final readonly class EffectStep
      *
      * @param array<int, string> $targets 355.15 — les cibles figées, clefées par le rang du pas
      */
-    public function actingSeat(int $controllerIndex, array $targets): int
-    {
+    public function actingSeat(
+        int $controllerIndex,
+        array $targets,
+        EventIdentity $identity = new EventIdentity(),
+    ): int {
+        // 411.1 — la QUATRIÈME façon de nommer le responsable, lue AVANT le rang parce qu'elle est
+        // exclusive de lui (`#le-siege-du-fait-accomplit`). Un item qu'aucun fait n'a fait partir
+        // retombe sur son contrôleur, comme une désignation ignorée.
+        if ($this->byPlayerOfEvent) {
+            return $identity->seatOr($controllerIndex);
+        }
+
         if ($this->actorStep === null) {
             return $controllerIndex;
         }
@@ -851,7 +923,12 @@ final readonly class EffectStep
             // désigner l'objet sur lequel l'instruction agit (`#la-quatrieme`).
             + ($this->onSource ? 1 : 0)
             // 355.10.d — la cinquième, et la seule qui en désigne PLUSIEURS (`#la-cinquieme`).
-            + ($this->eachRequirement !== null ? 1 : 0);
+            + ($this->eachRequirement !== null ? 1 : 0)
+            // 383.4.a — la HUITIÈME façon, et la troisième qui nomme un ANTÉCÉDENT après le rang
+            // lié et la source : l'objet que le FAIT nommait (`#lobjet-du-fait`). Elle compte comme
+            // les autres — c'est bien un objet désigné —, et son exclusivité avec `boundToStep` est
+            // vérifiée plus bas.
+            + ($this->onEventObject ? 1 : 0);
 
         if ($this->onSource && !$this->effect->mayNameItsSource()) {
             throw new \LogicException(sprintf(
@@ -872,12 +949,22 @@ final readonly class EffectStep
         // fois. Un pas qui en porterait deux ne dirait pas laquelle gagne.
         $responsible = ($this->actorStep !== null ? 1 : 0)
             + ($this->ownerOfStep !== null ? 1 : 0)
-            + ($this->byEachSeat ? 1 : 0);
+            + ($this->byEachSeat ? 1 : 0)
+            // schéma 1.52 — la QUATRIÈME façon (`#le-siege-du-fait-accomplit`), comptée avec les
+            // trois autres : « *up to ONE player* » ne se dit pas deux fois.
+            + ($this->byPlayerOfEvent ? 1 : 0);
 
         if ($responsible > 1) {
             throw new \LogicException(
                 'Rule 411.1: a Game Action is the responsibility of up to one player.',
             );
+        }
+
+        if ($this->onEventObject && $this->boundToStep !== null) {
+            // 359.3.e.14 / 383.4.a — « *it* » a UN antécédent : l'objet d'un pas antérieur, ou
+            // celui du fait. Deux à la fois serait du code moteur qui a perdu le fil
+            // (`#lobjet-du-fait`).
+            throw new \LogicException('Rule 359.3.e.14: a step reads one antecedent, never two.');
         }
 
         // 124 — une destination est le paramètre de `place_in_zone` et d'aucune autre instruction,

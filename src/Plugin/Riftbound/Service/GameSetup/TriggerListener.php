@@ -334,7 +334,7 @@ final readonly class TriggerListener
      * <a id="quel-siege"></a>
      * **383 — le fait doit-il être arrivé à un siège précis, et lequel ?**
      *
-     * Quatre rôles, quatre réponses, et un `match` qui **lève** sur tout autre : un rôle que le
+     * Cinq rôles, cinq réponses, et un `match` qui **lève** sur tout autre : un rôle que le
      * compilateur n'a pas retenu ne doit jamais arriver ici (`RiftboundEffectCompiler`
      * `#pourquoi-typé`), et le laisser passer par un `default` ferait entendre un déclenchement
      * sous une comparaison que personne n'a écrite.
@@ -345,6 +345,7 @@ final readonly class TriggerListener
      * | `self` | idem, et l'objet doit être moi (`#source`) | 808.1.c |
      * | `opponent` | le fait est arrivé à un AUTRE siège | 740.1.a (`#role-opponent`) |
      * | `none` | **aucune comparaison** : l'acteur est l'objet, et c'est le sujet qui le décrit | 383.4.a (`#role-none`) |
+     * | `any_player` | **aucune comparaison** non plus : le fait vient de n'importe quel siège, et c'est l'identité de l'item qui dira lequel | 383.4 ({@see RiftboundEffectCompiler} `#role-any-player`) |
      */
     public function seatMatches(int $sourceControllerIndex, int $eventSeatIndex): bool
     {
@@ -352,7 +353,11 @@ final readonly class TriggerListener
             RiftboundEffectCompiler::CONTROLLER_ROLE,
             RiftboundEffectCompiler::SELF_ROLE => $sourceControllerIndex === $eventSeatIndex,
             RiftboundEffectCompiler::OPPONENT_ROLE => $sourceControllerIndex !== $eventSeatIndex,
-            RiftboundEffectCompiler::NONE_ROLE => true,
+            RiftboundEffectCompiler::NONE_ROLE,
+            // 383.4 — « *When a player …* » : le fait est arrivé à n'importe quel siège, donc rien
+            // n'est comparé. La même réponse que `none` pour une autre raison — celle-là ne nomme
+            // aucun joueur, celle-ci les nomme tous ({@see RiftboundEffectCompiler} `#role-any-player`).
+            RiftboundEffectCompiler::ANY_PLAYER_ROLE => true,
             default => throw new \LogicException(sprintf(
                 'Rule 383: trigger role "%s" reached the detector without a comparison.',
                 $this->role,

@@ -972,8 +972,33 @@ final class Boardgame implements \JsonSerializable
      * origine plus sa Location (355.15) —, et l'origine que le **fait** `card_played` transporte
      * jusqu'au détecteur n'est **pas sérialisée** ({@see \App\Plugin\Riftbound\Game\Trigger\EmittedEvent}
      * `#lorigine-ne-se-stocke-pas`).
+     *
+     * La **1.52** (task-138 T1, 2026-09-16, [ADR 0073](../../../../docs/adr/0073-schema-1-52-lidentite-du-fait.md))
+     * ajoute l'**IDENTITÉ** du fait qui a fait partir une capacité : `PendingTrigger` et
+     * `ChainItem` gagnent `eventSeat` (411.1 — le siège qui a accompli l'action) et
+     * `eventInstanceId` (383.4.a — l'objet auquel elle est arrivée), `DelayedAbility` gagne
+     * `targetInstanceId` (359.3.e.14 — l'objet que son effet VISE, distinct de ce que son
+     * déclencheur SURVEILLE).
+     *
+     * Un payload 1.51 se lit donc « ***aucun item ne porte l'identité de son fait*** », ce qui est
+     * la lecture **EXACTE** et non un défaut : aucune capacité ne la lisait — les quatre
+     * Battlefields de la 137 étaient refusés sous `role:any_player`, les trois « *… to ready it* »
+     * sous `ready:determiner:self`, et `Hostile Takeover` sous
+     * `delayed:applied:lose_control:binding:outer`.
+     *
+     * **Les trois clefs sont ABSENTES quand rien ne les pose**, jamais `null` servi — la stance de
+     * `facts` (1.42) —, et la relecture **LÈVE** sur un `eventInstanceId` qui ne désigne rien.
+     * Ce qu'elle contrôle est la **FORME** et non l'appartenance au plateau : un objet nommé par un
+     * fait peut légitimement l'avoir quitté entre le fait et la résolution (359.3.e.14.a), donc un
+     * contrôle d'appartenance ferait lever sur un état légal
+     * ({@see \App\Plugin\Riftbound\Game\Trigger\EventIdentity} `#ce-que-la-leve-controle`).
+     *
+     * **Ce qui NE monte PAS avec elle** : `EventFacts` ne gagne aucune clef — son vocabulaire
+     * fermé porte des NOMBRES mesurés, et « qui » et « quoi » sont les deux coordonnées du fait
+     * lui-même, pas des mesures. Rien de la CIBLE ni du COÛT n'est stocké non plus : les deux se
+     * recompilent, la stance des 1.31, 1.34 et 1.37.
      */
-    public const SCHEMA_VERSION = '1.51';
+    public const SCHEMA_VERSION = '1.52';
 
     /** @var list<Player> exactly 2 for the MVP (self::MIN_PLAYERS/MAX_PLAYERS) - kept as a list, not two named properties, so this class does not need a shape change when a later Mode of Play allows more (rule 483.1: modes range 2-4 players per GameStructure.json). */
     private array $players;
@@ -1887,6 +1912,9 @@ final class Boardgame implements \JsonSerializable
         DelayedWindow $window,
         DelayedQuantifier $quantifier,
         ?string $boundToInstanceId = null,
+        // schéma 1.52 — ce que l'effet retardé VISE, distinct de ce que le déclencheur SURVEILLE
+        // ({@see DelayedAbility} `#surveille-et-vise`).
+        ?string $targetInstanceId = null,
     ): DelayedAbility {
         $entry = new DelayedAbility(
             sprintf('d:%d', $this->delayedAbilitiesPosted++),
@@ -1896,6 +1924,7 @@ final class Boardgame implements \JsonSerializable
             $window,
             $quantifier,
             $boundToInstanceId,
+            $targetInstanceId,
         );
 
         $this->delayedAbilities[] = $entry;

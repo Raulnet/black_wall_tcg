@@ -93,6 +93,29 @@ final readonly class DelayedInstruction implements CompiledInstruction
         public ?CompiledEffect $triggered = null,
         public bool $bound = false,
         public ?int $watchesStep = null,
+        /**
+         * <a id="le-rang-vise"></a>
+         * **359.3.e.14 — le rang du pas dont l'objet désigné est ce que l'effet retardé VISE.**
+         *
+         * ```
+         * 392. … regardless of whether the source of the Delayed Ability is still on the board …
+         * ```
+         *
+         * « *Take control of an enemy unit … Lose control of **that unit** and recall it at end of
+         * turn* » (`Hostile Takeover`) : ce que la capacité retardée fait porte sur l'objet que le
+         * **SORT** a désigné, et une capacité retardée se **recompile seule** depuis sa recette —
+         * ses `bindings` partent donc vides et la liaison ne résoudrait rien
+         * ({@see \App\Plugin\Riftbound\Game\Delayed\DelayedAbility} `#la-recette`).
+         *
+         * **Il est DISTINCT de `$watchesStep`**, et les confondre ferait une capacité qui ne
+         * partirait jamais : le premier dit ce que le DÉCLENCHEUR surveille (« *when **it** dies* »,
+         * comparé à l'objet du fait), celui-ci ce que l'EFFET vise. `Hostile Takeover` surveille un
+         * fait de PHASE — `ending_step_started`, qui ne concerne aucun objet — et vise une unité.
+         *
+         * **Le RANG voyage et jamais l'instance**, la stance de `$watchesStep` et de `$actorStep` :
+         * l'inscription le résout une fois, au moment où la table de la 355.15 est encore là.
+         */
+        public ?int $appliesToStep = null,
     ) {
         $payloads = ($entersReady === null ? 0 : 1) + ($costModifier === null ? 0 : 1) + ($triggered === null ? 0 : 1);
 
@@ -159,6 +182,29 @@ final readonly class DelayedInstruction implements CompiledInstruction
             $this->event,
             $this->triggered,
             $this->bound,
+            $stepIndex,
+            $this->appliesToStep,
+        );
+    }
+
+    /**
+     * **359.3.e.14 — l'inscription VISE l'objet que ce rang a désigné** (`#le-rang-vise`).
+     *
+     * Le jumeau de `watching()`, et jamais le même champ : « surveillé » et « visé » sont deux
+     * questions, et `Hostile Takeover` surveille une PHASE en visant une unité.
+     */
+    public function applyingTo(int $stepIndex): self
+    {
+        return new self(
+            $this->window,
+            $this->quantifier,
+            $this->applies,
+            $this->entersReady,
+            $this->costModifier,
+            $this->event,
+            $this->triggered,
+            $this->bound,
+            $this->watchesStep,
             $stepIndex,
         );
     }

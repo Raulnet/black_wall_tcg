@@ -927,6 +927,38 @@ enum ExecutableEffect: string implements CompiledInstruction
     }
 
     /**
+     * <a id="par-le-siege-du-fait"></a>
+     * **411.1 / 411.4 — l'effet peut-il être accompli par le siège qui a produit le FAIT ?**
+     *
+     * ```
+     * 411.1. Game Actions may be the responsibility of up to one player. The player that performs
+     *        the Game Action is responsible for it.
+     * 411.4. If an ability triggers when "you" do something, it triggers when a Game Action that
+     *        you are responsible for occurs.
+     * ```
+     *
+     * **La QUATRIÈME façon de nommer un responsable**, et la seule qui ne soit pas un choix de
+     * partie : « *When a player plays a unit here, **they** may pay [1] to [Buff] it* »
+     * (`Valley of Idols`), « *… **they** draw 1* » (`The Dreaming Tree`). Le contrôleur d'un
+     * Battlefield est qui le TIENT (190.2), et le fait vient d'en face une fois sur deux — le
+     * pronom nomme donc un siège que ni le contrôleur ni un rang ne disent
+     * ({@see EffectStep} `#le-siege-du-fait-accomplit`).
+     *
+     * **La liste est FERMÉE et MESURÉE sur ce que le corpus écrit après « *a player … they* »** :
+     * la pioche (413.1), le Buff (426) et le Move (420.2.a). Tout autre effet dont le `source`
+     * nomme le siège du fait est refusé par son nom — laisser passer ferait agir le contrôleur,
+     * c'est-à-dire quelqu'un que la carte ne nomme pas. C'est la discipline de
+     * `performedByChosenSeat()` mot pour mot.
+     */
+    public function performedByPlayerOfEvent(): bool
+    {
+        return match ($this) {
+            self::Draw, self::Buff, self::Move => true,
+            default => false,
+        };
+    }
+
+    /**
      * <a id="par-le-proprietaire"></a>
      * **411.1 / 127.1 — l'effet peut-il être accompli par le PROPRIÉTAIRE d'un objet désigné ?**
      *

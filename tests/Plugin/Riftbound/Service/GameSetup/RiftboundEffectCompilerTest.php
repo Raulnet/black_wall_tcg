@@ -1596,12 +1596,17 @@ final class RiftboundEffectCompilerTest extends TestCase
      *
      * **`opponent` n'en fait plus partie depuis la task-80** (`RiftboundEffectCompiler`
      * `#role-opponent`) : en Duel il n'y a qu'un adversaire, donc c'est la comparaison de
-     * `controller` inversée, une ligne. Les trois qui restent dehors demandent tous de savoir QUI
-     * est allié, ce qu'aucun Mode implémenté ne pose.
+     * `controller` inversée, une ligne.
+     *
+     * **`any_player` n'en fait plus partie depuis la task-138** (`#role-any-player`) : il ne
+     * demande pas QUI est allié — il ne compare rien du tout —, et ce qui lui manquait était le
+     * siège du FAIT sur l'item, que le schéma 1.52 porte
+     * ({@see \App\Plugin\Riftbound\Game\Trigger\EventIdentity}). Les DEUX qui restent dehors
+     * demandent tous deux de savoir qui est allié, ou un lot par siège que rien ne produit.
      */
     public function test_a_trigger_referencing_something_other_than_the_controller_is_refused(): void
     {
-        foreach (['self_or_teammate', 'any_player', 'each_player'] as $role) {
+        foreach (['self_or_teammate', 'each_player'] as $role) {
             $ability = $this->triggered('card_played', $this->action('draw', 1));
             $ability['trigger']['reference'] = ['role' => $role];
 
@@ -1609,6 +1614,34 @@ final class RiftboundEffectCompilerTest extends TestCase
 
             $this->assertRefused('role-' . $role, EffectCompilationRefusal::UnsupportedTrigger, 'role:' . $role);
         }
+    }
+
+    /**
+     * <a id="any-player-compile"></a>
+     * **383.4 — `any_player` COMPILE depuis la task-138, et il ne compare AUCUN siège.**
+     *
+     * « *When **a player** plays a spell …* » part que le fait vienne du contrôleur ou d'en face,
+     * ce qui est `none` sans comparaison pour une autre raison — l'un ne nomme aucun joueur, l'autre
+     * les nomme tous ({@see RiftboundEffectCompiler} `#role-any-player`). Ce qui lui manquait
+     * n'était pas la comparaison mais le **siège du fait** sur l'item, que le schéma 1.52 porte.
+     */
+    public function test_a_trigger_referencing_any_player_compiles(): void
+    {
+        $ability = $this->triggered('card_played', $this->action('draw', 1));
+        $ability['trigger']['reference'] = ['role' => 'any_player'];
+
+        $this->artifact('role-any-player-ok', [$ability]);
+
+        $compilation = $this->compiler()->compile('role-any-player-ok');
+
+        // Le rôle ne fait plus refuser : ce qui reste, s'il reste quelque chose, porte le nom d'un
+        // AUTRE chantier — jamais `role:any_player`.
+        self::assertNotSame('role:any_player', $compilation->detail, '383.4 : le rôle est comparable');
+        self::assertContains(
+            'any_player',
+            RiftboundEffectCompiler::MATCHABLE_ROLES,
+            'le détecteur doit savoir le lire, sinon `seatMatches()` lèverait',
+        );
     }
 
     /**

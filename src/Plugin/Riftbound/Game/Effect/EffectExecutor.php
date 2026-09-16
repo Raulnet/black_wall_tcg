@@ -34,6 +34,7 @@ use App\Plugin\Riftbound\Game\Play\ResourcePurpose;
 use App\Plugin\Riftbound\Game\Play\TargetRequirement;
 use App\Plugin\Riftbound\Game\Trigger\EmittedEvent;
 use App\Plugin\Riftbound\Game\Trigger\EventFacts;
+use App\Plugin\Riftbound\Game\Trigger\EventIdentity;
 use App\Plugin\Riftbound\Game\Trigger\GameEvent;
 use App\Plugin\Riftbound\Game\ZoneId;
 
@@ -256,6 +257,10 @@ final readonly class EffectExecutor
         int $fromStep = 0,
         ?string $sourceInstanceId = null,
         EventFacts $facts = new EventFacts(),
+        // schéma 1.52 — l'IDENTITÉ du fait à côté de ses NOMBRES : qui l'a produit (411.1) et à
+        // quoi il est arrivé (383.4.a). Vide sur tout effet qu'un joueur a joué lui-même
+        // ({@see \App\Plugin\Riftbound\Game\Trigger\EventIdentity} `#a-cote-des-nombres`).
+        EventIdentity $identity = new EventIdentity(),
     ): ?int {
         // <a id="un-rang-n-objets"></a>
         // 355.13 — un rang « *up to N* » porte de zéro à N objets, tous les autres exactement un.
@@ -343,7 +348,7 @@ final readonly class EffectExecutor
             // 390.4 — l'adresse de CET effet accompagne chaque pas, parce qu'un `delayed` en écrit
             // la recette ({@see EffectAddress} `#pourquoi`). Elle est portée par le `CompiledEffect`
             // et non par ce service, qui est `readonly` et réentrant.
-            $this->perform($game, $seatIndex, $step, $index, $targets, $sourceInstanceId, $effect->address, $facts, $effect->purpose, $multi);
+            $this->perform($game, $seatIndex, $step, $index, $targets, $sourceInstanceId, $effect->address, $facts, $effect->purpose, $multi, $identity);
         }
 
         return null;
@@ -395,6 +400,9 @@ final readonly class EffectExecutor
         EventFacts $facts = new EventFacts(),
         ?ResourcePurpose $purpose = null,
         array $multi = [],
+        // schéma 1.52 — une branche porte des pas comme les autres, donc elle transmet l'identité
+        // du fait que ses pas peuvent lire (411.1, 383.4.a). **Zéro occupant au corpus.**
+        EventIdentity $identity = new EventIdentity(),
     ): void {
         // 424.1.a.2 — la carte RÉVÉLÉE n'a bougé de nulle part et n'est dans aucune table de cibles
         // (355.15) : « elle » est le dessus du Main Deck, relu à cet instant
@@ -411,7 +419,7 @@ final readonly class EffectExecutor
             : $conditional->else;
 
         foreach ($taken as $step) {
-            $this->perform($game, $seatIndex, $step, $index, $targets, $sourceInstanceId, $address, $facts, $purpose, $multi);
+            $this->perform($game, $seatIndex, $step, $index, $targets, $sourceInstanceId, $address, $facts, $purpose, $multi, $identity);
         }
     }
 
@@ -426,8 +434,20 @@ final readonly class EffectExecutor
      *
      * @param array<int, string> $targets
      */
-    private function chosenFor(EffectStep $step, int $index, array $targets): ?string
-    {
+    private function chosenFor(
+        EffectStep $step,
+        int $index,
+        array $targets,
+        EventIdentity $identity = new EventIdentity(),
+    ): ?string {
+        // 383.4.a — le TROISIÈME antécédent possible d'un « *it* », après le rang lié et le rang
+        // propre : l'objet que le FAIT nommait ({@see EffectStep} `#lobjet-du-fait`). Il ne lit
+        // aucune table — rien n'a été désigné —, et une instance partie rend `null`, ce que
+        // `#ignorees` traite comme n'importe quelle cible absente (359.3.e.6).
+        if ($step->onEventObject) {
+            return $identity->instanceId;
+        }
+
         return $targets[$step->boundToStep ?? $index] ?? null;
     }
 
@@ -453,8 +473,11 @@ final readonly class EffectExecutor
         // question : aucune carte du corpus n'écrit un « *up to N* » derrière un coût, un « you
         // may » ou une branche.
         array $multi = [],
+        // schéma 1.52 — l'identité du fait, lue par `chosenFor()` (383.4.a) et par
+        // `responsibleSeats()` (411.1).
+        EventIdentity $identity = new EventIdentity(),
     ): void {
-        $chosen = $this->chosenFor($step, $index, $targets);
+        $chosen = $this->chosenFor($step, $index, $targets, $identity);
 
         // 359.3.d / 740 — un `conditional` est un pas comme un autre, et sa condition se lit ICI,
         // au rang qu'elle occupe (`#conditional`).
@@ -564,7 +587,7 @@ final readonly class EffectExecutor
             ? [$chosen]
             : ($multi[$step->boundToStep ?? $index] ?? []);
 
-        foreach ($this->responsibleSeats($game, $seatIndex, $step, $targets) as $seat) {
+        foreach ($this->responsibleSeats($game, $seatIndex, $step, $targets, $identity) as $seat) {
             foreach ($designated as $object) {
                 $this->apply($game, $seat, $step, $object, $sourceInstanceId, $purpose);
             }
@@ -597,8 +620,13 @@ final readonly class EffectExecutor
      *
      * @return list<int>
      */
-    private function responsibleSeats(Boardgame $game, int $seatIndex, EffectStep $step, array $targets): array
-    {
+    private function responsibleSeats(
+        Boardgame $game,
+        int $seatIndex,
+        EffectStep $step,
+        array $targets,
+        EventIdentity $identity = new EventIdentity(),
+    ): array {
         if ($step->byEachSeat) {
             $turnPlayer = $game->turnPlayerIndex();
 
@@ -612,7 +640,7 @@ final readonly class EffectExecutor
             return [$card?->ownerIndex() ?? $seatIndex];
         }
 
-        return [$step->actingSeat($seatIndex, $targets)];
+        return [$step->actingSeat($seatIndex, $targets, $identity)];
     }
 
     /**
@@ -647,6 +675,16 @@ final readonly class EffectExecutor
         // `#le-rang-surveille`).
         $boundTo = $instruction->watchesStep === null ? null : ($targets[$instruction->watchesStep] ?? null);
 
+        // 359.3.e.14 — et le rang que l'effet retardé VISE, résolu de la même façon et au même
+        // instant : une capacité retardée se recompile seule, donc ses `bindings` partent vides et
+        // la liaison ne résoudrait plus rien ({@see DelayedInstruction} `#le-rang-vise`).
+        // **Une cible partie rend `null` et l'entrée est inscrite quand même** : ce qu'elle vise a
+        // pu disparaître, et la 359.3.e.6 fera ignorer l'instruction au moment venu — à la
+        // différence de ce que la capacité SURVEILLE, sans quoi elle ne partirait jamais.
+        $appliesTo = $instruction->appliesToStep === null
+            ? null
+            : ($targets[$instruction->appliesToStep] ?? null);
+
         $address ??= throw new \LogicException(
             'Rule 390.4: a delayed ability cannot be inscribed without the address of the effect that initiates it.',
         );
@@ -666,6 +704,7 @@ final readonly class EffectExecutor
             $instruction->window,
             $instruction->quantifier,
             $instruction->bound ? $boundTo : null,
+            $appliesTo,
         );
     }
 
@@ -2035,6 +2074,7 @@ final readonly class EffectExecutor
         int $stepIndex,
         array $targets,
         ?string $sourceInstanceId,
+        EventIdentity $identity = new EventIdentity(),
     ): ?CardInstance {
         $step = $effect->steps[$stepIndex] ?? null;
 
@@ -2042,7 +2082,7 @@ final readonly class EffectExecutor
             return null;
         }
 
-        return $this->actedUpon($game, $step, $this->chosenFor($step, $stepIndex, $targets), $sourceInstanceId);
+        return $this->actedUpon($game, $step, $this->chosenFor($step, $stepIndex, $targets, $identity), $sourceInstanceId);
     }
 
     /**
@@ -2347,6 +2387,7 @@ final readonly class EffectExecutor
         int $stepIndex,
         array $targets,
         ?string $sourceInstanceId,
+        EventIdentity $identity = new EventIdentity(),
     ): void {
         $step = $effect->steps[$stepIndex] ?? null;
 
@@ -2371,7 +2412,7 @@ final readonly class EffectExecutor
         $designated = $step->effect->designates;
 
         if ($designated !== null) {
-            $card = $this->objectOfStep($game, $effect, $stepIndex, $targets, $sourceInstanceId);
+            $card = $this->objectOfStep($game, $effect, $stepIndex, $targets, $sourceInstanceId, $identity);
 
             if ($card === null) {
                 return;
@@ -2397,7 +2438,7 @@ final readonly class EffectExecutor
         }
 
         foreach ($step->effect->then as $paid) {
-            $this->perform($game, $seatIndex, $paid, $stepIndex, $targets, $sourceInstanceId, purpose: $effect->purpose);
+            $this->perform($game, $seatIndex, $paid, $stepIndex, $targets, $sourceInstanceId, purpose: $effect->purpose, identity: $identity);
         }
     }
 
@@ -2423,6 +2464,7 @@ final readonly class EffectExecutor
         int $stepIndex,
         array $targets,
         ?string $sourceInstanceId,
+        EventIdentity $identity = new EventIdentity(),
     ): void {
         $step = $effect->steps[$stepIndex] ?? null;
 
@@ -2435,7 +2477,7 @@ final readonly class EffectExecutor
             ));
         }
 
-        $this->perform($game, $seatIndex, $step, $stepIndex, $targets, $sourceInstanceId, $effect->address, purpose: $effect->purpose);
+        $this->perform($game, $seatIndex, $step, $stepIndex, $targets, $sourceInstanceId, $effect->address, purpose: $effect->purpose, identity: $identity);
     }
 
     /**

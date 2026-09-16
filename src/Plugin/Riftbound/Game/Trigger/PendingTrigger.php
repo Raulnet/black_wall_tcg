@@ -79,6 +79,19 @@ final readonly class PendingTrigger implements \JsonSerializable
         public ?TriggeredKeyword $keyword = null,
         public ?EffectAddress $delayedAddress = null,
         public ?int $delayedStepIndex = null,
+        /**
+         * **L'IDENTITÉ du fait qui l'a fait partir** (411.1, 383.4.a — schéma 1.52).
+         *
+         * Elle voyage ici pour la raison qui y met déjà `$facts` : le fait ne se relit plus quand
+         * la capacité résout, la file d'événements étant drainée à la détection. Ce qu'elle porte
+         * en plus des NOMBRES de la 1.42 est **qui** et **à quoi**
+         * ({@see EventIdentity} `#a-cote-des-nombres`).
+         *
+         * Vide sur tout ce qu'un mot-clef SYNTHÉTISE et sur les cinq capacités que le règlement
+         * écrit : aucune d'elles ne lit le siège ni l'objet du fait, et une identité posée sans
+         * lecteur serait un champ que personne ne saurait relire.
+         */
+        public EventIdentity $identity = new EventIdentity(),
     ) {
         if (($this->instanceId === null) !== ($this->delayedAddress !== null)) {
             // 392 — une capacité SANS source est une retardée, et rien d'autre
@@ -88,7 +101,7 @@ final readonly class PendingTrigger implements \JsonSerializable
     }
 
     /**
-     * @return array{instanceId: string|null, seatIndex: int, abilityIndex: int|null, section: string, event: string, facts: array<string, int|bool|string>, keyword: string|null, delayedCardId: string|null, delayedSection: string|null, delayedAbilityIndex: int|null, delayedChoices: array<string, mixed>|null, delayedStepIndex: int|null}
+     * @return array{instanceId: string|null, seatIndex: int, abilityIndex: int|null, section: string, event: string, facts: array<string, int|bool|string>, keyword: string|null, delayedCardId: string|null, delayedSection: string|null, delayedAbilityIndex: int|null, delayedChoices: array<string, mixed>|null, delayedStepIndex: int|null, eventSeat?: int, eventInstanceId?: string}
      */
     public function jsonSerialize(): array
     {
@@ -112,6 +125,10 @@ final readonly class PendingTrigger implements \JsonSerializable
             'delayedAbilityIndex' => $this->delayedAddress?->abilityIndex,
             'delayedChoices' => $this->delayedAddress?->choices,
             'delayedStepIndex' => $this->delayedStepIndex,
+            // schéma 1.52 — les deux clefs sont ABSENTES quand aucun fait ne les pose, à la
+            // différence de `facts` : celle-là est une table (un `{}` se relit comme une absence),
+            // celles-ci sont des valeurs, et un `null` servi affirmerait un siège qu'on aurait lu.
+            ...$this->identity->jsonSerialize(),
         ];
     }
 
@@ -149,6 +166,10 @@ final readonly class PendingTrigger implements \JsonSerializable
             keyword: isset($data['keyword']) ? TriggeredKeyword::from((string) $data['keyword']) : null,
             delayedAddress: $delayedAddress,
             delayedStepIndex: isset($data['delayedStepIndex']) ? (int) $data['delayedStepIndex'] : null,
+            // Absente d'un état 1.51, et une identité VIDE en est la lecture EXACTE : aucune
+            // capacité ne lisait le siège ni l'objet de son fait (ADR 0073). La relecture LÈVE sur
+            // un `eventInstanceId` qui ne désigne rien ({@see EventIdentity} `#ce-que-la-leve-controle`).
+            identity: EventIdentity::fromArray($data),
         );
     }
 }

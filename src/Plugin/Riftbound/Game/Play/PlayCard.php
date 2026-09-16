@@ -937,6 +937,10 @@ final readonly class PlayCard
                 // task-98 — la charge utile du fait qui a fait partir cette capacité (383),
                 // vide sur tout item qu'un joueur a joué lui-même ({@see ChainItem} `#les-faits`).
                 $item->facts,
+                // schéma 1.52 — et son IDENTITÉ : qui a accompli l'action (411.1) et à quoi elle
+                // est arrivée (383.4.a). Vide pour la même population que `facts`
+                // ({@see ChainItem} `#lidentite-du-fait`).
+                $item->identity,
             );
 
             if ($suspendedAt === null) {
@@ -962,7 +966,13 @@ final readonly class PlayCard
             ) {
                 $game->suspendResolution(new SuspendedResolution(
                     $item->sourceInstanceId(),
-                    $item->controllerIndex,
+                    // 411.1 — « *When a player plays a unit here, **THEY** may pay [1] …* » : la
+                    // question va au siège qui a produit le FAIT et non au contrôleur du
+                    // Battlefield (190.2), et le paiement vient donc de SON pool. C'est
+                    // `actingSeat()` mot pour mot, la lecture que `#choisir-un-joueur` fait déjà
+                    // d'une défausse posée à l'autre siège ({@see EffectStep}
+                    // `#le-siege-du-fait-accomplit`).
+                    $effect->steps[$suspendedAt]->actingSeat($item->controllerIndex, $single, $item->identity),
                     $suspendedAt,
                     1,
                     SuspensionStage::ResolutionCost,
@@ -1202,6 +1212,7 @@ final readonly class PlayCard
                     $suspended->stepIndex,
                     $targets,
                     $item->instanceId,
+                    $item->identity,
                 );
                 $game->answerSuspendedResolution();
 
@@ -1215,6 +1226,7 @@ final readonly class PlayCard
                 $suspended->stepIndex,
                 $targets,
                 $item->instanceId,
+                $item->identity,
             );
             $game->answerSuspendedResolution();
 
@@ -1287,6 +1299,7 @@ final readonly class PlayCard
             $suspended->stepIndex,
             $targets,
             $item->instanceId,
+            $item->identity,
         );
         $game->answerSuspendedResolution();
     }
@@ -1462,7 +1475,7 @@ final readonly class PlayCard
      * @throws \LogicException si une autre question est déjà ouverte ({@see SuspensionStage}
      *                        `#jamais-les-deux`)
      */
-    public function openOptionalBaseCost(Boardgame $game, ChainItem $item): void
+    public function openOptionalBaseCost(Boardgame $game, ChainItem $item, ?int $askedSeat = null): void
     {
         if ($game->suspendedResolution() !== null) {
             throw new \LogicException(sprintf(
@@ -1473,7 +1486,10 @@ final readonly class PlayCard
 
         $game->suspendResolution(new SuspendedResolution(
             $item->sourceInstanceId(),
-            $item->controllerIndex,
+            // 411.1 — le contrôleur, SAUF quand ce que le coût débloque est accompli par le siège
+            // du FAIT ({@see \App\Plugin\Riftbound\Service\GameSetup\RiftboundOptionalBaseCost}
+            // `#a-qui-la-question`). Le paiement suit la question, donc il vient de SON pool.
+            $askedSeat ?? $item->controllerIndex,
             0,
             1,
             SuspensionStage::OptionalCost,

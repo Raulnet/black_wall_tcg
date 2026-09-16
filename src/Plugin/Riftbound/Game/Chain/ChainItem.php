@@ -9,6 +9,7 @@ use App\Plugin\Riftbound\Game\Effect\EffectAddress;
 use App\Plugin\Riftbound\Game\Layers\TriggeredKeyword;
 use App\Plugin\Riftbound\Game\Play\AlternatePlayCost;
 use App\Plugin\Riftbound\Game\Trigger\EventFacts;
+use App\Plugin\Riftbound\Game\Trigger\EventIdentity;
 use App\Plugin\Riftbound\Game\ZoneId;
 
 /**
@@ -170,6 +171,26 @@ final class ChainItem implements \JsonSerializable
         public readonly ?EffectAddress $delayedAddress = null,
         public readonly ?int $delayedStepIndex = null,
         public readonly EventFacts $facts = new EventFacts(),
+        /**
+         * <a id="lidentite-du-fait"></a>
+         * **L'IDENTITÉ du fait qui a fait partir cette capacité** (411.1, 383.4.a — schéma 1.52).
+         *
+         * Elle est portée par l'item pour la raison qui y met déjà `$facts` (`#les-faits`) : ce que
+         * le fait ÉTAIT ne se relit plus à la résolution, la file d'événements étant drainée à la
+         * détection. Ce qu'elle ajoute aux NOMBRES de la 1.42 est **qui** a accompli l'action
+         * (411.1) et **à quoi** elle est arrivée (383.4.a) —
+         * {@see \App\Plugin\Riftbound\Game\Trigger\EventIdentity} `#a-cote-des-nombres`.
+         *
+         * **Une capacité RETARDÉE s'en sert autrement, et c'est la même clef** (390.2) : son
+         * `instanceId` porte alors ce que l'effet retardé VISE, recopié à l'inscription depuis la
+         * table de la 355.15 du sort qui l'a créée ({@see \App\Plugin\Riftbound\Game\Delayed\DelayedAbility}
+         * `#surveille-et-vise`). Un item n'a qu'un « objet venu du dehors », donc un second champ
+         * aurait été deux façons de dire la même chose à deux lecteurs.
+         *
+         * **Vide sur tout item qu'un joueur a joué lui-même** — un sort n'a été fait partir par
+         * rien, et c'est la stance de `$facts`.
+         */
+        public readonly EventIdentity $identity = new EventIdentity(),
     ) {
         if (($this->delayedAddress === null) !== ($this->delayedStepIndex === null)) {
             // Une recette à moitié écrite ne se relit pas : les deux moitiés arrivent ensemble ou
@@ -492,7 +513,7 @@ final class ChainItem implements \JsonSerializable
     }
 
     /**
-     * @return array{instanceId: string|null, controllerIndex: int, kind: string, status: string, choices: array<string, mixed>, sourceAbilityIndex: int|null, origin: string|null, awaitsController: bool, sourceAbilitySection: string, sourceKeyword: string|null, alternateCost: string|null, delayedCardId: string|null, delayedSection: string|null, delayedAbilityIndex: int|null, delayedChoices: array<string, mixed>|null, delayedStepIndex: int|null, energyPaid: int|null, facts?: array<string, int|bool|string>}
+     * @return array{instanceId: string|null, controllerIndex: int, kind: string, status: string, choices: array<string, mixed>, sourceAbilityIndex: int|null, origin: string|null, awaitsController: bool, sourceAbilitySection: string, sourceKeyword: string|null, alternateCost: string|null, delayedCardId: string|null, delayedSection: string|null, delayedAbilityIndex: int|null, delayedChoices: array<string, mixed>|null, delayedStepIndex: int|null, energyPaid: int|null, facts?: array<string, int|bool|string>, eventSeat?: int, eventInstanceId?: string}
      */
     public function jsonSerialize(): array
     {
@@ -535,6 +556,8 @@ final class ChainItem implements \JsonSerializable
             'delayedAbilityIndex' => $this->delayedAddress?->abilityIndex,
             'delayedChoices' => $this->delayedAddress?->choices,
             'delayedStepIndex' => $this->delayedStepIndex,
+            // schéma 1.52 — ABSENTES quand aucun fait ne les pose ({@see EventIdentity}).
+            ...$this->identity->jsonSerialize(),
             // 444.1 — voir `#lenergie-payee`. `null` dit « rien n'a encore été payé », ce qui est
             // le cas de tout item Pending.
             'energyPaid' => $this->energyPaid,
@@ -647,6 +670,9 @@ final class ChainItem implements \JsonSerializable
             // portait de charge utile, donc aucune capacité n'en héritait. La relecture LÈVE sur
             // une clef inconnue ({@see \App\Plugin\Riftbound\Game\Trigger\EventFacts}).
             facts: EventFacts::fromArray($data['facts'] ?? null),
+            // Absente d'un état 1.51, et une identité VIDE en est la lecture EXACTE : aucune
+            // capacité ne lisait le siège ni l'objet de son fait (ADR 0073).
+            identity: EventIdentity::fromArray($data),
         );
 
         // 444.1 — absent d'un état 1.41, et `null` en est la lecture EXACTE : rien ne notait ce
