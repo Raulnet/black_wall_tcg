@@ -1731,6 +1731,34 @@ final class PlayCardTest extends TestCase
     }
 
     /**
+     * **124 / 355.13 — « aucune » est REFUSÉE quand l'instruction n'est pas un « you may ».**
+     *
+     * `Stacked Deck` écrit « *Put 1 into your hand* » : l'offre ne porte aucun `keep`, et la garde
+     * double la liste — une liste peut être contournée, une règle non.
+     */
+    public function test_taking_nothing_is_refused_when_the_pool_is_not_optional(): void
+    {
+        $game = $this->board(runes: 0, hand: 0);
+        $this->stockDeck($game, 4);
+        $this->pushResolvingAbility($game);
+
+        $effect = new CompiledEffect([new EffectStep(
+            ExecutableEffect::PlaceInZone,
+            placement: new CardPlacement(PlacementDestination::Hand),
+            fromPool: new PoolSelection(2, false, false, PoolRest::Recycle),
+        )]);
+
+        $play = $this->playCard();
+        $play->resolveTopItem($game, $effect);
+
+        $item = $game->topChainItem();
+        self::assertNotNull($item);
+
+        $this->expectException(TurnRuleViolationException::class);
+        $play->takeFromPool($game, 0, $item, $effect, [], null);
+    }
+
+    /**
      * **337.2 / 359.3 — un SORT du lot n'est pas offert**, et le moteur offre moins que la carte.
      */
     public function test_a_spell_in_the_pool_is_never_a_candidate(): void

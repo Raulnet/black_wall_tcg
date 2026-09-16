@@ -142,6 +142,9 @@ final class RefusalCodeTest extends TestCase
             // `takeRevealed()` ci-dessus, et pour la même raison : les trois répondent à la MÊME
             // question avec trois gestes, donc le même contournement.
             'ActionNotOffered',
+            // 124 / 355.13 — « aucune » répondue à une instruction qui n'est pas un « you may ».
+            // L'offre ne porte alors aucun `keep`, et la garde double la liste.
+            'ActionNotOffered',
             // 436.1 — les deux gardes de `assertPredicting()`, jumelles de celles de la 422.1.a
             // ci-dessus : une liste peut être contournée, une règle non.
             'NobodyIsAwaited',

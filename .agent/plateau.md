@@ -265,6 +265,21 @@ réponse qui ne désigne personne. Trois questions à trancher, et elles rejoign
 `keeps_top_card` répond `keep` à 100 % des prédictions (52 sur 52, mesuré) — un parcours de
 navigateur ne verra donc jamais un recyclage sans un plateau monté à la main.
 
+**ET LA MÊME PORTE MANQUE POUR UN LOT REGARDÉ** (task-136, **zéro ligne de JS écrite**). Le moteur
+sert le **même** arrêt et la **même** forme (`.agent/moteur.md#choisir-dans-un-lot-regarde`), avec
+deux différences que l'écran devra porter :
+
+- **les candidates peuvent être PUBLIQUES.** Un lot **révélé** (424.1) est servi aux deux sièges,
+  un lot **regardé** (108.2.a) au seul siège attendu — donc la même case montre tantôt des cartes à
+  tout le monde, tantôt à un seul, et rien dans le `kind` ne le dit ;
+- **« aucune » n'est PAS toujours une réponse.** `predict:{stepIndex}:keep` est offert sur un
+  « *You may play one* » et **absent** sur un « *Put 1 into your hand* » : l'écran ne peut donc pas
+  dessiner un bouton de renoncement en dur, il doit lire l'offre.
+
+**Aucun siège CPU n'y mènera non plus** : `keeps_top_card` garde tout, donc un lot regardé se
+recycle entier sans qu'une carte en sorte jamais — et **trois des cinq cartes ne sont dans aucune
+liste du corpus** (`Rek'Sai, Swarm Queen`, `Void Burrower`, `Void Rush`).
+
 <a id="nommer-une-case-en-resolution"></a>
 **LA PORTE NAVIGATEUR D'UNE DESTINATION N'EXISTE PAS** (task-73 T1, **zéro ligne de JS écrite**).
 Le moteur sert une attente `choice` dont les candidates ne sont **ni des cartes ni des rangs** mais

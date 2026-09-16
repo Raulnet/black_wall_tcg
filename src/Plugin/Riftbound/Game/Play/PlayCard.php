@@ -2313,6 +2313,16 @@ final readonly class PlayCard
         $this->takeTheRestOfThePool($game, $seatIndex, $pool, $instanceId);
 
         if ($instanceId === null) {
+            if (!$pool->optional) {
+                // 355.13 lue à l'envers : « *Put 1 into your hand* » n'est pas un « you may », donc
+                // l'offre ne porte aucun `keep` — la garde double la liste, comme partout ici.
+                throw new TurnRuleViolationException(
+                    'Rule 124: this instruction is not optional, so no card may be left behind.',
+                    '124',
+                    RefusalCode::ActionNotOffered,
+                );
+            }
+
             // 436.1.a lue pour ce geste — « aucune » est une réponse, et tout le lot est parti.
             $game->answerSuspendedResolution();
 

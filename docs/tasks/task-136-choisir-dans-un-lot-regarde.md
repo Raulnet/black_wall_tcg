@@ -100,3 +100,121 @@ REGARDÉ (108.2.a, privé), ce qui décide du masquage.
   SUSPEND** (une case à nommer) : deux arrêts au même rang, la stance de la 88 — mesurer, nommer
   si ça bute ;
 - **une politique CPU qui choisit** — ADR 0065 ; **la porte navigateur** — remontée consignée.
+
+<a id="mesures"></a>
+## Mesures
+
+Rejouées dans le worktree `agent-task-136` (base `748fca20`), le 2026-09-16.
+
+### Couverture — `make effects-coverage`
+
+| | jouables avec effet | exécutables sans effet | refusées | déclencheurs inertes |
+|---|---|---|---|---|
+| **avant** (`748fca20`) | 106 | 547 | **527** | 4 |
+| **après** (T1) | **108** | **550** | **522** | 4 |
+
+**−5 refus, et ce sont exactement les cinq cartes du cadrage** — la somme est CLOSE :
+
+| Carte | Refus d'avant | Où elle passe |
+|---|---|---|
+| `Rek'Sai, Swarm Queen` (sfd-170-221) | `unsupported_effect:optional:play:pool_selection` | jouable avec effet |
+| `Rek'Sai, Swarm Queen` (sfd-170a-221) | idem | jouable avec effet |
+| `Void Burrower` (sfd-187-221) | idem | exécutable sans effet (une Legend ne se joue pas, 107.4.d) |
+| `Void Rush` (sfd-188-221) | idem | exécutable sans effet (sort ciblé — la 355.8 la garde hors de la liste du plateau de balayage) |
+| `Stacked Deck` (ogn-183-298) | `place_in_zone:pool_selection` | **jouable avec effet** |
+
+**LES DEUX REFUS RESTENT ÉCRITS ET N'ONT PLUS AUCUN OCCUPANT**, mesuré :
+`var/mechanics-backlog-riftbound.md` ne porte plus une seule ligne `pool_selection`. Ils gardent
+leur site — un `fromAmong` **hors** de cet idiome, ou un `place_in_zone` sans cible qui ne suive
+pas un regard, restent dehors et le disent.
+
+### Ce que le CPU en fait — `riftbound:game:measure`, 30 parties, graines 1..30
+
+**Paire de référence — `Lux Proving Grounds` / `Garen Proving Grounds` : RIEN NE BOUGE.**
+
+| | victoires | pas | par graine |
+|---|---|---|---|
+| avant (référence) | 11-19 | 18 369 | — |
+| après | **11-19** | **18 369** | identique graine par graine |
+
+C'est le résultat attendu et il vaut d'être publié : **aucune des deux listes ne porte l'une des
+cinq cartes**, donc une tranche qui aurait déplacé ce nombre aurait déplacé autre chose que ce
+qu'elle annonce.
+
+**Seconde paire — `Kennen Draft` / `Zed Lex 1`**, choisie parce que les deux listes portent
+`Stacked Deck` :
+
+| | victoires | pas | `place_in_zone:hand` | `predict` |
+|---|---|---|---|---|
+| avant (`748fca20`, src rebasculé) | 25-5 | 13 227 | **0** | 26 |
+| après | 25-5 | **13 254** | **85** | 19 |
+
+**0 gel, 30/30 terminées des deux côtés.** L'issue ne bouge pas, la trajectoire si : 85 résolutions
+de `Stacked Deck` qui n'avaient pas lieu, +27 pas, et 7 `[Predict N]` de moins — un effet de
+trajectoire et non une mécanique qui change, les deux `predict` n'ayant rien à voir avec le lot.
+
+**Questions posées et réponses, sur la seconde paire** (`session_decisions`, dernier run) :
+
+| Question | posées | `keep` | une carte prise |
+|---|---|---|---|
+| un LOT regardé (424/436, `Stacked Deck`) | **85** | **0** | **85** |
+| une prédiction (`[Predict N]`, 436.1) | 19 | 19 | 0 |
+
+**Le zéro de la première ligne est une RÈGLE et non un aveu** : « *Put 1 into your hand* » n'est pas
+un « *you may* », donc `predict:{rang}:keep` n'est **pas offert** — et c'est un défaut que la mesure
+a levé (voir plus bas).
+
+**⚠️ TROIS DES CINQ CARTES NE SONT DANS AUCUNE DES 37 LISTES**, mesuré : `Rek'Sai, Swarm Queen`
+(les deux impressions), `Void Burrower` et `Void Rush`. Aucune partie CPU ne peut donc exercer le
+`play` depuis un lot, la destination « *here* » ni la remise de `[2]` — ce sont les tests unitaires
+et les tests de forme qui les tiennent, et l'écart est nommé plutôt que promis.
+
+<a id="le-defaut-que-la-seconde-paire-a-leve"></a>
+### Le défaut que la seconde paire a levé — une politique qui répondait hors de l'offre
+
+`keeps_top_card` rendait `predict:{rang}:keep` **sans regarder l'offre** (task-61), ce qui était
+exact tant que la 436.1.a était la seule source de l'arrêt : « *any number of them* » y met
+toujours la sortie dans l'offre. Un lot NON optionnel n'en a aucune — « *Put 1 into your hand* »
+(124) ne se décline pas —, donc le siège CPU répondait un identifiant que l'offre ne portait pas,
+et `Stacked Deck` résolvait en **ne prenant rien** : moins que la carte n'ordonne, sans erreur et
+sans trace. Mesuré sur le premier passage de la seconde paire — **77 résolutions, zéro carte prise**.
+
+Deux corrections, et elles disent deux choses différentes :
+
+- **la POLITIQUE garde quand elle peut et prend la première sinon**
+  ({@see \App\Plugin\Riftbound\Game\Decision\Predict\KeepsTopCardPolicy} `#une-offre-doit-etre-vraie`) :
+  son aveu porte sur ce qu'elle **choisit** parmi les candidates, jamais sur le droit de ne rien
+  faire. Elle lit l'offre qu'elle a déjà — aucune vue ne change (ADR 0065) ;
+- **la RÈGLE refuse « aucune » sur un lot non optionnel** (`PlayCard::takeFromPool()`), avec son code
+  fermé (`ActionNotOffered`) : une liste peut être contournée, une règle non.
+
+### Batterie
+
+| Commande | Verdict |
+|---|---|
+| `make test` | **3 479** tests, OK |
+| `make stan` | OK, baseline inchangée |
+| `make cs-check` | 0 fichier à corriger |
+| `make test-suites-check` | 3 479 = 2 565 + 273 + 507 + 134 |
+| `make js-e2e` | **68 passed** — aucun geste de plus, graine inchangée |
+| `make rules-check` | OK |
+
+## Journal des .agent
+
+- `.agent/moteur.md` `#choisir-dans-un-lot-regarde` — la composition de la 99 gagne DEUX sorties
+  (jouer, mettre en main), le pas unique, le masquage par la forme du regard, et les deux ⚖️ ;
+  `#le-play-en-resolution` et la section `#une-carte-change-de-zone` notent que leurs deux refus
+  `pool_selection` n'ont plus d'occupant ;
+- `.agent/routing.md` — le genre `choice` gagne une **NEUVIÈME** source, et c'est la seule dont le
+  masquage dépende de ce que la carte a fait avant de demander ;
+- `.agent/plateau.md` `#predire-au-navigateur` — la porte navigateur manque pour un lot regardé,
+  avec les deux différences que l'écran devra porter (des candidates parfois publiques, un
+  renoncement parfois absent).
+
+## Hors périmètre — tenu
+
+- **un SORT choisi dans le lot** reste refusé (`play:spell`), et le moteur offre moins que la carte ;
+- **« *Draw any you did not play this way* » quand le `play` SUSPEND** : mesuré plutôt que nommé — le
+  `play` d'un lot pose sa seconde question (la case, 355.2.a) **après** que « *the rest* » est parti,
+  donc les deux arrêts du rang restent séquentiels et rien ne bute ;
+- **zéro ligne de JS ou de CSS**, la remontée est consignée.

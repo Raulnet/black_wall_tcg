@@ -35,8 +35,26 @@ final readonly class KeepsTopCardPolicy implements PredictPolicy
         return 'keeps_top_card';
     }
 
+    /**
+     * <a id="une-offre-doit-etre-vraie"></a>
+     * **Il garde quand il PEUT, et prend la première sinon** (task-136).
+     *
+     * `predict:{rang}:keep` n'est offert que lorsque la carte écrit un « *you may* » (436.1.a,
+     * 355.13). Un « *Put 1 into your hand* » (`Stacked Deck`, 124) ne se décline pas : l'entrée est
+     * **absente** de l'offre, et y répondre quand même ferait prendre moins que la carte n'ordonne.
+     * L'aveu de cette politique porte sur ce qu'elle **choisit** parmi les candidates — la première
+     * de l'offre —, jamais sur le droit de ne rien faire.
+     */
     public function choose(ChoiceView $view): string
     {
-        return RiftboundChoiceActions::keepActionId($view->stepIndex);
+        $keep = RiftboundChoiceActions::keepActionId($view->stepIndex);
+
+        foreach ($view->cards as $offered) {
+            if ($offered->id === $keep) {
+                return $keep;
+            }
+        }
+
+        return $view->first();
     }
 }

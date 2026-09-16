@@ -374,6 +374,47 @@ demander. Toute autre forme garde un refus par son nom.
 pioche jamais par ces huit cartes : c'est l'aveu, et la mesure le publie. Somme close des quatorze
 et remesures : [task-99](../docs/tasks/task-99-reveler-une-main-un-regard.md#mesures).
 
+<a id="choisir-dans-un-lot-regarde"></a>
+**ET LA COMPOSITION A DEUX SORTIES DE PLUS — JOUER, ou METTRE EN MAIN** (task-136, ⚖️ n°1 option A).
+« *Reveal the top 2 of your Main Deck. You may play one. Then recycle the rest.* » (`Rek'Sai, Swarm
+Queen` ×2, `Void Burrower`, `Void Rush`) et « *Look at the top 3. Put 1 into your hand and recycle
+the rest.* » (`Stacked Deck`) sont le **même** geste du règlement que la 424.4.a, à ceci près que ce
+qu'on fait de la carte prise est un **Play** (419.3) ou un changement de zone (124) au lieu d'une
+pioche.
+
+**LES TROIS NŒUDS COMPILENT EN UN SEUL PAS**, et c'est ce qui les sépare de la 99 : le « *you may* »
+de tête enveloppe le geste **entier** — « *you may reveal …* » (`Rek'Sai`), « *you may exhaust me to
+reveal …* » (`Void Burrower`) —, or une suspension porte UN rang (schéma 1.15). Trois rangs auraient
+laissé la prise et le recyclage courir après un refus. Le regard, la prise et « *the rest* » vivent
+donc au même rang ({@see \App\Plugin\Riftbound\Game\Effect\PoolSelection} `#un-seul-rang`), et
+la porte est le drapeau `optional` du pas ou sa {@see CostGatedInstruction}.
+
+**RIEN N'EST STOCKÉ et aucun schéma ne monte** : le lot est un **PRÉFIXE** du Main Deck relu à
+chaque question, et ce qui en sort en sort par le dessus — donc « le reste » vaut les `N - 1`
+premières cartes une fois la prise faite, sans qu'aucun `lookedAt[]` n'existe.
+
+**Le masquage suit la FORME du regard et jamais l'arrêt**, la discipline de la task-114 : un
+`reveal` présente « *to all players* » (424.1) et ses candidates voyagent aux **deux** sièges — la
+stance de la main révélée —, un `predict`/« *Look at* » (108.2.a) ne présente rien et les sert au
+**seul** siège attendu. `SuspensionStage::Predict` est réemployé avec un **TROISIÈME** énumérateur,
+donc l'identifiant (`predict:{rang}:keep` pour « aucune »), la politique CPU et le navigateur ne
+distinguent rien de plus.
+
+**Les termes de la 419.3.b entrent par les champs de `LimitedPlay`** (⚖️ n°2, option A) : la remise
+de la 356.4.a (« *reducing its cost by [2]* ») était déjà lue, et `LimitedPlayDestination` gagne
+`SourceLocation` pour « *you may play it here* » (359.3.f.1). La clause « *if the played card is a
+unit* » est **vérifiée à la compilation** plutôt que portée jusqu'à l'exécution : la 359.2.d la rend
+vraie — seule une unité choisit une Location, un Gear non-Unit entrant à la Base quoi qu'il arrive.
+
+**Un SORT du lot n'est jamais offert** (359.3, `#le-play-en-resolution`) : le moteur offre **moins**
+que la carte, jamais plus. Le jour où `play:spell` tombera, la ligne tombera avec lui.
+
+**La politique CPU GARDE TOUT** (`keeps_top_card`) : un siège CPU ne joue ni ne prend jamais une
+carte d'un lot, ce qui est l'aveu et non une stratégie
+([ADR 0065](../docs/adr/0065-mecanique-de-jeu-et-decision-de-lia-sont-decouplees-et-balisees.md)).
+Somme close des cinq, les deux paires CPU et le verdict e2e :
+[task-136](../docs/tasks/task-136-choisir-dans-un-lot-regarde.md#mesures).
+
 <a id="le-cout-en-resolution"></a>
 **Ce que la 383.3.a.3 ajoute au genre `choice`** : un « *you may* » écrit plus loin dans un effet se
 décide **en résolution** et non à la finalisation — `SuspensionStage::ResolutionCost` (schéma 1.37,
@@ -1123,9 +1164,10 @@ nomme « une carte a changé de zone » — `Discarded` dit une défausse, `Recy
 crier un affirmerait un fait que la carte n'écrit pas, la faute que la 427.2.a interdit au Banish.
 Un émetteur s'ajoutera avec la carte qui l'écoute.
 
-**Ce qui reste refusé porte son nom** : `place_in_zone:pool_selection` (`Stacked Deck` — « *Put 1
-into your hand* » ne désigne RIEN, ni cible ni liaison vers le lot que le `predict` a fait regarder,
-donc la composition de la 99 n'a rien à lire), `return:from:trash:owner:none` (`Shadows of the Past`,
+**Ce qui reste refusé porte son nom** : `place_in_zone:pool_selection` — **sans occupant depuis la
+task-136** (`Stacked Deck` ENTRE : « *Put 1 into your hand* » ne désigne toujours RIEN, mais sa
+PLACE dans la séquence le dit, entre le regard et « *the rest* » —
+`#choisir-dans-un-lot-regarde`) —, `return:from:trash:owner:none` (`Shadows of the Past`,
 dont la grammaire perd le propriétaire de la zone — l'inventer dirait plus que la carte),
 `{effet}:to:{zone}` (le Bannissement et la Champion Zone ne sont pas des destinations de ce
 vocabulaire), `{effet}:amount` (« *put 2 cards* », zéro occupant — la 355.15 range UNE cible par
@@ -2602,8 +2644,9 @@ la 355.2.a borne les Locations d'un Play au Board du contrôleur, donc le moteur
 la carte plutôt que davantage (la stance de l'ADR 0006).
 
 **Ce qui reste refusé porte le nom de son chantier** : `play:spell` (3 cartes),
-`play:pool_selection` (4 — une carte choisie parmi un lot que `reveal` vient de montrer, le régime
-de `#predire-au-navigateur`), `play:binding:unrecorded` (2 — un `banish` niché sous un `optional`,
+**`play:pool_selection` sans aucun occupant depuis la task-136** (`#choisir-dans-un-lot-regarde` :
+une carte choisie parmi un lot que `reveal` vient de montrer a son énumérateur, et le refus reste
+écrit pour un `fromAmong` hors de cet idiome), `play:binding:unrecorded` (2 — un `banish` niché sous un `optional`,
 dont la liaison n'a aucun rang lisible), `play:to:battlefield:self` (« *play it here* », 1),
 `play:from:unrecorded` (1) et `play:source:controller_of_binding` (1 — « *its controller may play
 this spell again* », un joueur désigné que rien ne résout). Somme close des 22, refus carte par

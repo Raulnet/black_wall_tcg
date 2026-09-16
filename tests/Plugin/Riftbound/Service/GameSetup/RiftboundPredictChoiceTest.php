@@ -136,6 +136,28 @@ final class RiftboundPredictChoiceTest extends TestCase
         );
     }
 
+    /**
+     * **Et il prend la PREMIÈRE quand « aucune » n'est pas une réponse** (124, 355.13, task-136).
+     *
+     * `Stacked Deck` écrit « *Put 1 into your hand* » : l'offre ne porte aucun `keep`, donc y
+     * répondre quand même prendrait moins que la carte n'ordonne. L'aveu porte sur ce qu'il
+     * CHOISIT, jamais sur le droit de ne rien faire
+     * ({@see KeepsTopCardPolicy} `#une-offre-doit-etre-vraie`).
+     */
+    public function test_the_cpu_policy_takes_the_first_when_keeping_is_not_offered(): void
+    {
+        $policy = new KeepsTopCardPolicy();
+
+        self::assertSame(
+            RiftboundChoiceActions::actionId(3, 'p0:deck:2'),
+            $policy->choose(new ChoiceView(0, 3, 1, [
+                new OfferedDiscard(RiftboundChoiceActions::actionId(3, 'p0:deck:2'), 3, '436.1'),
+                new OfferedDiscard(RiftboundChoiceActions::actionId(3, 'p0:deck:1'), 3, '436.1'),
+            ])),
+            'rule 124 : « *Put 1* » ne se décline pas',
+        );
+    }
+
     /** L'arrêt qu'une résolution pose quand elle atteint un `predict` (`PlayCard::executeFrom()`). */
     private function predicting(int $remaining): SuspendedResolution
     {
