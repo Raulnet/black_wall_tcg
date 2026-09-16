@@ -330,6 +330,35 @@ Ce qu'une spécification doit trancher :
 donc une partie CPU contre CPU ne montre jamais la question. Un parcours avec un siège humain la
 rencontre dès le premier `[Equip]` sur une unité que l'attache rend Mighty.
 
+<a id="sarreter-de-designer"></a>
+**LA PORTE NAVIGATEUR DE « JE N'EN DÉSIGNE PAS DAVANTAGE » N'EXISTE PAS** (task-132, **zéro ligne
+de JS écrite**). Le moteur sert une attente `target` dont le `detail` porte **`remaining`** (355.13)
+et dont l'offre porte une réponse de plus, `target:{stepIndex}:done` — elle ne désigne aucune
+carte, elle n'est **pas** une candidate, et elle referme le rang avec ce qui a déjà été retenu.
+`target.js` sait marquer des candidates et envoyer `target:{stepIndex}:{instance}` ; il n'a **aucun
+geste** pour une réponse qui ne désigne personne, exactement comme `discard.js` n'en a aucun pour
+`predict:{rang}:keep` (`#predire-au-navigateur`).
+
+Ce qu'une spécification doit trancher — et les deux premières questions sont **les mêmes** que
+celles de la prédiction, ce qui est l'argument pour les traiter ensemble :
+
+- **comment on s'arrête.** « Je n'en veux pas d'autre » est un geste **positif** que la règle
+  écrit, pas un `Échap` : le confondre avec une annulation ferait croire qu'on peut revenir en
+  arrière, alors que la 355.15 fige ce qui est déjà désigné ;
+- **ce que « jusqu'à N, une à la fois » montre.** `remaining` décroît d'une question à l'autre
+  (la forme de la 422.5), donc l'écran doit dire combien il en reste **sans** redessiner la liste
+  entière à chaque réponse — et une candidate déjà retenue a QUITTÉ l'offre, donc elle cesse d'être
+  marquée alors qu'elle est toujours sur le plateau ;
+- **ce que le GROUPE dit** (355.11). Sous « *at the same location* », la première désignation
+  **retire** de l'offre toutes les candidates des autres Locations : l'écran voit des marques
+  disparaître sans qu'aucune carte n'ait bougé, ce qu'aucune autre attente ne lui fait faire.
+
+**Un siège CPU y mène sur les deux paires de mesure**, et c'est ce qui distingue cette remontée de
+`#predire-au-navigateur` : `Singularity` est dans six listes du corpus, dont `Lux Proving Grounds`
+— la paire de référence. `first_legal_target` désigne les premières candidates jusqu'à N et ne
+répond **jamais** `done` tant qu'une candidate reste, donc ce que le parcours ne verra jamais est
+le renoncement lui-même.
+
 <a id="ce-quune-revelation-montre"></a>
 **CE QU'UNE RÉVÉLATION MONTRE N'EST SERVI NULLE PART** (task-72 T2, **zéro ligne de JS écrite**).
 Le handler `reveal` (424) présente les N cartes du dessus du Main Deck « *to all players* » et la

@@ -306,24 +306,6 @@
       "advance": 400
     },
     {
-      "act": {
-        "seat": 0,
-        "action": "move:p0:ogn-130-298:1:battlefield:0"
-      }
-    },
-    {
-      "advance": 400
-    },
-    {
-      "act": {
-        "seat": 0,
-        "action": "showdown:pass_focus"
-      }
-    },
-    {
-      "advance": 400
-    },
-    {
       "advance": 400
     },
     {
@@ -401,6 +383,15 @@
     {
       "act": {
         "seat": 0,
+        "action": "showdown:pass_focus"
+      }
+    },
+    {
+      "advance": 400
+    },
+    {
+      "act": {
+        "seat": 0,
         "action": "add:exhaust:p0:ven-r06:5"
       }
     },
@@ -437,43 +428,7 @@
     {
       "act": {
         "seat": 0,
-        "action": "move:p0:ogn-219-298:1:battlefield:0"
-      }
-    },
-    {
-      "advance": 400
-    },
-    {
-      "act": {
-        "seat": 0,
-        "action": "showdown:pass_focus"
-      }
-    },
-    {
-      "advance": 400
-    },
-    {
-      "act": {
-        "seat": 0,
-        "action": "pass"
-      }
-    },
-    {
-      "advance": 400
-    },
-    {
-      "act": {
-        "seat": 0,
-        "action": "showdown:pass_focus"
-      }
-    },
-    {
-      "advance": 400
-    },
-    {
-      "act": {
-        "seat": 0,
-        "action": "move:p0:ogn-130-298:2:battlefield:0"
+        "action": "move:p0:ogn-130-298:1:battlefield:0"
       }
     },
     {
@@ -490,29 +445,58 @@
           "awaiting.seat": 0,
           "awaiting.rule": "355.8",
           "awaiting.detail.stepIndex": 0,
-          "awaiting.detail.source.instanceId": "p0:ogn-130-298:2",
+          "awaiting.detail.source.instanceId": "p0:ogn-130-298:1",
           "awaiting.detail.source.cardId": "ogn-130-298",
           "awaiting.detail.source.name": "Crackshot Corsair",
-          "awaiting.detail.candidates.0.instanceId": "p1:ogn-088-298:1",
-          "awaiting.detail.candidates.0.cardId": "ogn-088-298",
+          "awaiting.detail.candidates.0.instanceId": "p1:ogn-087-298:0",
+          "awaiting.detail.candidates.0.cardId": "ogn-087-298",
           "awaiting.detail.candidates.0.location": "battlefield:0",
-          "awaiting.detail.candidates.1.instanceId": "p1:ogn-219-298:2",
-          "awaiting.detail.candidates.1.cardId": "ogn-219-298",
+          "awaiting.detail.candidates.1.instanceId": "p1:ogn-088-298:0",
+          "awaiting.detail.candidates.1.cardId": "ogn-088-298",
           "awaiting.detail.candidates.1.location": "battlefield:0",
-          "awaiting.detail.candidates.2.instanceId": "p1:ogn-087-298:0",
-          "awaiting.detail.candidates.2.cardId": "ogn-087-298",
+          "awaiting.detail.candidates.2.instanceId": "p1:ogn-210-298:1",
+          "awaiting.detail.candidates.2.cardId": "ogn-210-298",
           "awaiting.detail.candidates.2.location": "battlefield:0",
-          "awaiting.detail.candidates.3.instanceId": "p1:ogn-210-298:1",
-          "awaiting.detail.candidates.3.cardId": "ogn-210-298",
-          "awaiting.detail.candidates.3.location": "battlefield:0",
-          "awaiting.detail.candidates.4.instanceId": "p1:ogs-016-024:0",
-          "awaiting.detail.candidates.4.cardId": "ogs-016-024",
-          "awaiting.detail.candidates.4.location": "battlefield:0",
-          "awaiting.detail.candidates.5.instanceId": null,
+          "awaiting.detail.candidates.3.instanceId": null,
           "state.closed": true,
           "state.showdown": true
         }
       }
     }
-  ]
+  ],
+  "_cp": {
+    "checkpoint": {
+      "name": "attaque-cible",
+      "seat": 0,
+      "expect": {
+        "lifecycle": "in_progress",
+        "viewerSeat": 0,
+        "awaiting.kind": "target",
+        "awaiting.seat": 0,
+        "awaiting.rule": "355.8",
+        "awaiting.detail.stepIndex": 0,
+        "awaiting.detail.source.instanceId": "p0:ogn-130-298:2",
+        "awaiting.detail.source.cardId": "ogn-130-298",
+        "awaiting.detail.source.name": "Crackshot Corsair",
+        "awaiting.detail.candidates.0.instanceId": "p1:ogn-088-298:1",
+        "awaiting.detail.candidates.0.cardId": "ogn-088-298",
+        "awaiting.detail.candidates.0.location": "battlefield:0",
+        "awaiting.detail.candidates.1.instanceId": "p1:ogn-219-298:2",
+        "awaiting.detail.candidates.1.cardId": "ogn-219-298",
+        "awaiting.detail.candidates.1.location": "battlefield:0",
+        "awaiting.detail.candidates.2.instanceId": "p1:ogn-087-298:0",
+        "awaiting.detail.candidates.2.cardId": "ogn-087-298",
+        "awaiting.detail.candidates.2.location": "battlefield:0",
+        "awaiting.detail.candidates.3.instanceId": "p1:ogn-210-298:1",
+        "awaiting.detail.candidates.3.cardId": "ogn-210-298",
+        "awaiting.detail.candidates.3.location": "battlefield:0",
+        "awaiting.detail.candidates.4.instanceId": "p1:ogs-016-024:0",
+        "awaiting.detail.candidates.4.cardId": "ogs-016-024",
+        "awaiting.detail.candidates.4.location": "battlefield:0",
+        "awaiting.detail.candidates.5.instanceId": null,
+        "state.closed": true,
+        "state.showdown": true
+      }
+    }
+  }
 }

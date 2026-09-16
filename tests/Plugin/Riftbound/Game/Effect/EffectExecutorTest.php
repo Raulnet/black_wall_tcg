@@ -60,6 +60,7 @@ use App\Plugin\Riftbound\Game\Layers\MightKeyword;
 use App\Plugin\Riftbound\Game\Layers\ModifierOperation;
 use App\Plugin\Riftbound\Game\Layers\PermissionGrants;
 use App\Plugin\Riftbound\Game\Layers\PermissionRestrictions;
+use App\Plugin\Riftbound\Game\Layers\PrintedCharacteristics;
 use App\Plugin\Riftbound\Game\Phase;
 use App\Plugin\Riftbound\Game\Play\ActivationCosts;
 use App\Plugin\Riftbound\Game\Play\CardCost;
@@ -69,6 +70,7 @@ use App\Plugin\Riftbound\Game\Play\MightComparison;
 use App\Plugin\Riftbound\Game\Play\PlayDestinations;
 use App\Plugin\Riftbound\Game\Play\PlayerTarget;
 use App\Plugin\Riftbound\Game\Play\PlayLocation;
+use App\Plugin\Riftbound\Game\Play\PlayPermissions;
 use App\Plugin\Riftbound\Game\Play\TargetController;
 use App\Plugin\Riftbound\Game\Play\TargetPlayerRole;
 use App\Plugin\Riftbound\Game\Play\TargetRequirement;
@@ -76,9 +78,6 @@ use App\Plugin\Riftbound\Game\Play\TargetState;
 use App\Plugin\Riftbound\Game\Play\TargetZone;
 use App\Plugin\Riftbound\Game\Trigger\GameEvent;
 use App\Plugin\Riftbound\Game\ZoneId;
-use App\Tests\Plugin\Riftbound\Game\Effect\Condition\AlwaysAnswers;
-use PHPUnit\Framework\TestCase;
-
 /**
  * Ce que **l'exécution d'un effet** fait au plateau — règles 413 à 418, plus les deux règles qui
  * décident de ce qui n'arrive PAS (359.3.e.6 et 417.1.e).
@@ -88,6 +87,9 @@ use PHPUnit\Framework\TestCase;
  * existent, et les tasks 05 et 06 construiront des `EffectStep` avec cible exactement comme ces
  * tests le font.
  */
+use App\Tests\Plugin\Riftbound\Game\Effect\Condition\AlwaysAnswers;
+use PHPUnit\Framework\TestCase;
+
 final class EffectExecutorTest extends TestCase
 {
     /**
@@ -2007,7 +2009,7 @@ final class EffectExecutorTest extends TestCase
             $affected ?? new DeclaredAffectedObjects(),
             new Ready(new PermissionRestrictions(new DeclaredCharacteristics())),
             // 355.2.a (task-88) — où une carte jouée PAR UN EFFET peut entrer.
-            new PlayDestinations(new DeclaredCharacteristics()),
+            new PlayDestinations(new DeclaredCharacteristics(), self::playPermissions(new DeclaredCharacteristics())),
             // 477.3.b (task-92) — la Might COURANTE d'une cible, au moment d'appliquer
             // (`EffectExecutor` `#snapshot`). Sans corpus ici, donc DÉCLARÉE.
             new LayersResolver($might ?? new DeclaredCharacteristics()),
@@ -2981,4 +2983,16 @@ final class EffectExecutorTest extends TestCase
             ));
         }
     }
+
+    /**
+     * 054.1 — le filtre que `PlayDestinations` pose depuis la task-132 ({@see \App\Plugin\Riftbound\Game\Play\PlayDestinations}
+     * `#can-t-beats-can`). Il est monté ici comme le moteur le monte, à partir des mêmes
+     * caractéristiques déclarées : aucun plateau de ce fichier ne porte de restriction, donc il
+     * n'écarte rien — ce qu'il garantit est que les deux lectures restent les mêmes.
+     */
+    private static function playPermissions(PrintedCharacteristics $printed): PlayPermissions
+    {
+        return new PlayPermissions($printed, new PermissionGrants($printed), new PermissionRestrictions($printed));
+    }
+
 }

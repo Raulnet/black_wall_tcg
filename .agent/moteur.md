@@ -53,7 +53,7 @@ ce tableau dit qui produit, qui répond et sous quelle règle.
 | `pay` | 444 | un item Pending que le pool ne couvre pas ; le coût de base d'une déclenchée (383.3.b) ; son coût **optionnel** (383.3.a) | `most_runes_ready` ; `declines_optional_costs` |
 | `reaction` | 309.1.a | un **sort** finalisé qui *lingers* (359.3.c) | `pass_always` (le défaut) — deux voisins nommés, `first_reaction` et `best_score:{profil}` |
 | `showdown` | 308.1.a | un Showdown ouvert, au détenteur du Focus | `pass_focus_always` (le défaut) — un voisin nommé, `first_showdown_play` |
-| `target` | 355.8 | un sort qui cible (355.5) ; une capacité **déclenchée** qui cible (355.5.b) ; un **sort sur la Chain** qu'un contre vise (355.9.a.2, 425) ; une **carte dans une zone hors Board** qu'un effet fait jouer (355.9.a, 419.3 — `#le-play-en-resolution`) ; un **JOUEUR** (355.9.a — `#choisir-un-joueur`) | `first_legal_target` |
+| `target` | 355.8 | un sort qui cible (355.5) ; une capacité **déclenchée** qui cible (355.5.b) ; un **sort sur la Chain** qu'un contre vise (355.9.a.2, 425) ; une **carte dans une zone hors Board** qu'un effet fait jouer (355.9.a, 419.3 — `#le-play-en-resolution`) ; un **JOUEUR** (355.9.a — `#choisir-un-joueur`) ; **jusqu'à N objets** (355.13 — `#jusqu-a-n-objets`) | `first_legal_target` — il désigne les premières candidates jusqu'à N, **jamais `done` tant qu'une candidate reste** |
 | `choice` | 422.1.a / 383.3.b / 355.3 / 436.1 / 449.1 / **383.3.a.3** | une carte de la main à désigner ; un coût de base ; un **mode** à puces ; le dessus du Main Deck à **prédire** ; une **case** du Board où envoyer une unité ; un **coût qu'un « you may » demande en RÉSOLUTION** | `first_card_in_hand` ; `first_mode` ; `keeps_top_card` ; `first_location` ; `declines_optional_costs` |
 | `order_triggers` | 382 (383.3.d) | un lot de **plusieurs** déclenchements d'un même siège | `offer_order` |
 | `none` | — | le moteur n'attend personne | — |
@@ -70,6 +70,11 @@ pool qui couvre (444), une cible légale unique (355.10.d.2), un lot d'un seul d
 `POST /action` en vérifie l'appartenance à cette même offre, donc rien ne devient « accepté parce
 que bien formé ». L'offre a **trois lecteurs** : `unplayable` par carte, cette validation, et les
 `alternatives` du journal. [ADR 0003](../docs/adr/0003-le-retrait-de-legalactions.md).
+
+**Deux identifiants ne désignent RIEN et referment pourtant une question** — `predict:{rang}:keep`
+(436.1.a) et, depuis la task-132, **`target:{rang}:done`** (355.13, `#jusqu-a-n-objets`). Ce sont
+des réponses de la MÊME offre, posées en **QUEUE** pour qu'une politique qui prend la première ne
+renonce pas par accident.
 
 <a id="les-couts-non-standard"></a>
 **IL Y A SEPT FORMES DE COÛT NON STANDARD (357.2), ET TROIS NE SONT PAS DANS L'ÉNUMÉRATION.**
@@ -1100,6 +1105,63 @@ reveal.from:hand`, 5 cartes — `Decree of Strength`, `Mindsplitter`, `Sabotage`
 Investigator`, `Scuttle Crab`), un `play` depuis le Trash d'un AUTRE propriétaire (`Kharox`), et le
 second `choose` d'`Ashe, Focused`, seul occupant restant de `choose:filter:no_type`. Somme close des
 douze et remesures CPU : [task-97](../docs/tasks/task-97-choisir-un-joueur.md#mesures).
+
+<a id="jusqu-a-n-objets"></a>
+### « *Up to N* » est une réponse de plus dans la même offre (355.13, 355.11)
+
+```
+355.13. If a card specifies that a player chooses "any number" or "up to" some number of Game
+        Objects to be affected, they may choose any number of available targets, INCLUDING ZERO.
+        If they choose zero, the spell or ability can be played without any targets.
+```
+
+`TargetRequirement` gagne `maximum` (task-132), et le genre `target` ne gagne **aucun** arrêt : le
+rang pose jusqu'à N questions successives, `awaiting.detail` porte `remaining` (la forme de la
+422.5) et l'offre porte **`target:{rang}:done`** dès la première.
+
+**LA 355.8 NE S'APPLIQUE PAS À CETTE CLAUSE**, et c'est la dernière phrase de la règle : un sort à
+« *up to* » s'annonce sur un plateau vide, et un rang sans aucune candidate se referme **sans
+qu'un pas s'insère** (355.10.d.2 — s'arrêter est alors la seule réponse). Il ne renchérit rien non
+plus : le minimum qu'une telle clause impose au Total Cost est **zéro** (809.1.c).
+
+**Trois choses que le rang tient, et chacune est une règle** : on ne désigne pas deux fois le même
+objet ; sous une contrainte de GROUPE la **PREMIÈRE** désignée pose la Location que les suivantes
+partagent (355.11, « *at the same location* » — `Bellows Breath`, seul occupant du corpus) ; et
+l'exécution est celle d'un `each` (`#chacun`) sur une population que le contrôleur a **choisie** au
+lieu d'une que le filtre décrit, donc zéro objet fait exactement ce que le texte dit — rien, sans
+erreur.
+
+**AUCUN SCHÉMA NE MONTE** : les N désignations d'un rang vivent dans `ChainItem::$choices` sous
+`target:{rang}:{ordinal}`, une clef de plus dans une table **opaque** — la stance de `mode:{rang}`
+(schéma 1.30) —, et la fermeture explicite est une clef à elle dont la valeur n'est pas une
+chaîne, donc les deux lecteurs de désignations la sautent par construction.
+
+**Ce qui reste refusé porte son nom** : `determiner:any` (355.11) — son unique occupant
+(`Fox-Fire`) borne le groupe par une **SOMME** de Might que rien ne lit, et un `maximum` sans
+borne n'aurait aucun autre occupant ; un `up_to` dont la quantité est DÉRIVÉE du plateau (zéro
+occupant — la 355.13 demande le nombre à l'étape 2, la 359.3.f.4 le lirait à l'exécution) ; et une
+contrainte de groupe posée sur une clause qui ne désigne qu'un objet (zéro occupant).
+
+<a id="another-est-une-exclusion"></a>
+### « *Another* » est une EXCLUSION sur la contrainte, par SOURCE ou par RANG (355.9.b)
+
+`TargetRequirement::$excludes` porte un vocabulaire fermé de **deux** formes — la SOURCE de la
+capacité (740.1.a lue à l'envers, ce qu'`excludesTheSource()` lit déjà pour un SUJET depuis la
+task-80) et l'objet qu'un pas ANTÉRIEUR a désigné (359.3.e.14, un RANG et jamais une instance). Un
+`each` qui exclut est la population **moins** la source. Elle est lue par `admits()` en DERNIER des
+critères de la contrainte, avec l'état binaire et pour la même raison : ce qu'elle compare n'est
+pas une caractéristique du corpus mais un fait que la PARTIE a écrit.
+
+**Rien n'est stocké** : l'exclusion se recompile avec le reste de la contrainte, et ce qu'elle lit
+— la source de l'item, ou la table figée de la 355.15 — est déjà porté par le plateau.
+
+**Ce qui reste refusé porte son nom** : `excludes:self:on_spell` (`Piercing Light`), un
+« *another* » écrit `role: self` sur un SORT, qui n'a **aucune source sur le Board** — sa carte
+attend dans la zone de la Chain (328) — donc l'exclusion n'écarterait personne et la clause
+offrirait la MÊME unité deux fois. `Defiant Dance` démontre que la grammaire SAIT écrire la
+liaison (`compound_grant_first`) ; ici elle l'a perdue, et la deviner serait une supposition. Ce
+qui le débloque est la **GRAMMAIRE**, pas le moteur. Somme close des vingt entrantes et remesures
+CPU : [task-132](../docs/tasks/task-132-deux-formes-de-ciblage.md#mesures).
 
 <a id="letat-dun-objet"></a>
 **UN ÉTAT BINAIRE DU PLATEAU EST UN CRITÈRE, sur une cible comme sur une existence** (task-76).

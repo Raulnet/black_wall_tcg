@@ -904,7 +904,7 @@ final class GameScenarioRunner
                 new DeclaredAffectedObjects(),
                 new Ready($this->restrictions),
                 // 355.2.a (task-88) — où une carte jouée PAR UN EFFET peut entrer.
-                new PlayDestinations(new DeclaredCharacteristics()),
+                new PlayDestinations(new DeclaredCharacteristics(), $this->playPermissions),
                 // 477.3.b (task-92) — la MÊME instance de résolveur que le reste du scénario : une
                 // seconde lecture de « la Might de cette unité » aurait pu diverger de la première.
                 $this->might,
@@ -946,7 +946,7 @@ final class GameScenarioRunner
             // (`DeclaredCharacteristics::entryStateOf()`).
             new EntryStateResolver(new DeclaredCharacteristics(), new NoDelayedAbilities()),
             // 355.2.a (task-88) — où une carte jouée PAR UN EFFET peut entrer.
-            new PlayDestinations(new DeclaredCharacteristics()),
+            new PlayDestinations(new DeclaredCharacteristics(), $this->playPermissions),
             // 442 (task-102) — le statut Empowered qu'un coût non standard retire.
             new Disempower(),
         );

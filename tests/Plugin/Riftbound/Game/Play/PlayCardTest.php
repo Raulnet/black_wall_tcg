@@ -52,6 +52,7 @@ use App\Plugin\Riftbound\Game\Layers\KeywordsResolver;
 use App\Plugin\Riftbound\Game\Layers\LayersResolver;
 use App\Plugin\Riftbound\Game\Layers\PermissionGrants;
 use App\Plugin\Riftbound\Game\Layers\PermissionRestrictions;
+use App\Plugin\Riftbound\Game\Layers\PrintedCharacteristics;
 use App\Plugin\Riftbound\Game\Phase;
 use App\Plugin\Riftbound\Game\Play\ActivationCost;
 use App\Plugin\Riftbound\Game\Play\ActivationCosts;
@@ -80,8 +81,6 @@ use App\Plugin\Riftbound\Game\Trigger\GameEvent;
 use App\Plugin\Riftbound\Game\TurnState;
 use App\Plugin\Riftbound\Game\ZoneId;
 use App\Tests\Plugin\Riftbound\Game\Effect\DeclaredAffectedObjects;
-use PHPUnit\Framework\TestCase;
-
 /**
  * Le Process of Play (353) sur un plateau nu — les six étapes, et les quatre refus.
  *
@@ -91,6 +90,8 @@ use PHPUnit\Framework\TestCase;
  * pendant le processus qu'on le prouve, pas en regardant l'état final, qui serait le même si une
  * fenêtre s'était ouverte et refermée.
  */
+use PHPUnit\Framework\TestCase;
+
 final class PlayCardTest extends TestCase
 {
     private ?Cleanup $cleanup = null;
@@ -1987,7 +1988,7 @@ final class PlayCardTest extends TestCase
                 new DeclaredAffectedObjects(),
                 new Ready(new PermissionRestrictions(new DeclaredCharacteristics())),
                 // 355.2.a (task-88) — où une carte jouée PAR UN EFFET peut entrer.
-                new PlayDestinations($this->playedCards()),
+                new PlayDestinations($this->playedCards(), self::playPermissions($this->playedCards())),
                 // 477.3.b (task-92) — la Might COURANTE d'une cible, lue sur les imprimés DÉCLARÉS.
                 new LayersResolver($this->playedCards()),
                 // 427 (task-94) — le Bannissement, la seizième Game Action.
@@ -2052,7 +2053,7 @@ final class PlayCardTest extends TestCase
             // qu'elle coûte imprimé. Les deux lectures viennent du corpus, donc le scénario les
             // DÉCLARE : sans classification, `isPermanent()` répondrait `false` partout et la
             // 419.3.c ferait « nothing happens » sur tous les tests.
-            new PlayDestinations($this->playedCards()),
+            new PlayDestinations($this->playedCards(), self::playPermissions($this->playedCards())),
             // 442 (task-102) — le statut Empowered qu'un coût non standard retire.
             new Disempower(),
         );
@@ -3192,4 +3193,16 @@ final class PlayCardTest extends TestCase
 
         return $game;
     }
+
+    /**
+     * 054.1 — le filtre que `PlayDestinations` pose depuis la task-132 ({@see \App\Plugin\Riftbound\Game\Play\PlayDestinations}
+     * `#can-t-beats-can`). Il est monté ici comme le moteur le monte, à partir des mêmes
+     * caractéristiques déclarées : aucun plateau de ce fichier ne porte de restriction, donc il
+     * n'écarte rien — ce qu'il garantit est que les deux lectures restent les mêmes.
+     */
+    private static function playPermissions(PrintedCharacteristics $printed): PlayPermissions
+    {
+        return new PlayPermissions($printed, new PermissionGrants($printed), new PermissionRestrictions($printed));
+    }
+
 }

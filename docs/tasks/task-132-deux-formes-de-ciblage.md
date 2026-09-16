@@ -112,3 +112,173 @@ lue à l'envers) et une liaison antérieure (359.3.e.14, un RANG).
 - **`choose:determiner:up_to`** (un `choose` de zone hors Board, `:5936`) — même champ, autre
   énumérateur, hors périmètre sauf gratuité mesurée ;
 - **une politique CPU qui juge combien** — ADR 0065.
+
+---
+
+<a id="mesures"></a>
+## Mesures — T2 (2026-09-16, worktree `worktree-agent-task-132`, base `278ac3de`)
+
+### La couverture — 99/528/553 → **106/541/533**
+
+`make effects-coverage`, tout le corpus, avant et après, sur la MÊME génération d'artefacts :
+
+| | jouables avec effet | exécutables sans effet | refusées | inertes |
+|---|---|---|---|---|
+| avant (`278ac3de`) | 99 | 528 | **553** | 4 |
+| après | **106** | **541** | **533** | 4 |
+
+**VINGT entrantes et ZÉRO nouvelle refusée**, le diff carte par carte des deux rapports JSON. Le
+cadrage en annonçait huit : les douze autres portaient l'une des deux formes **sans** être comptées
+sous elle, parce que la couverture ne compte que le PREMIER refus de chaque carte et qu'un `each`
+ou une capacité déclenchée bute ailleurs dans la liste.
+
+| Carte | Ce qu'elle écrit | La forme qui la débloque |
+|---|---|---|
+| `Singularity` (ogn-105-298) | *Deal 6 to each of up to two units* | `up_to 2` |
+| `Bellows Breath` (sfd-080-221) | *Deal 1 to up to three units at the same location* | `up_to 3` + groupe (355.11) |
+| `Shuriken Flip` (ven-140-166) | *Deal 2 to up to one enemy unit at a battlefield, then move…* | `up_to 1` |
+| `Fae Dragon` (sfd-101-221) | *Buff up to 4 friendly units* | `up_to 4` |
+| `Kinkou Monk` (ogn-141-298) | idem | `up_to` |
+| `Clash of Giants` (unl-110-219), `Acceleration Gate` (ven-150-166), `Flash` (ogs-011-024), `Twilight Reveler` (ven-020-166), `Hextech Formula` (ven-062-166) | un `up_to` sur `ready`, `move` ou `return` | `up_to` |
+| `Ribbon Dancer` (sfd-038-221) | *give **another** friendly unit +1 [M]* | `excludes` SOURCE |
+| `Undertitan` (sfd-175-221) | *give your **other** units +2 [M]* | `excludes` SOURCE, sur un `each` |
+| `Yuumi, Magical Cat` (unl-056-219) | *give one of your **other** units here +3 [M] and [Tank]* | `excludes` SOURCE, deux pas |
+| `Defiant Dance` (sfd-196-221) | *Give a unit +2 and **another** unit −2* | `excludes` RANG (359.3.e.14) |
+| `First Mate` (ogn-132-298), `Pit Rookie` (ogn-136-298), `Windsinger` (sfd-138-221), `Lord Broadmane` (unl-012-219), `Chakram Dancer` (unl-071-219), `Zaunite Bouncer` (ogn-188-298) | un « *another* » sur `ready`, `buff`, `empower` ou `grant_keyword` | `excludes` SOURCE |
+
+**La somme close des refus par détail** — ce qui a disparu, et ce qui a **changé de motif** plutôt
+que de disparaître (un refus plus profond est un refus plus juste) :
+
+| Détail | avant | après |
+|---|---|---|
+| `deal_damage:determiner:up_to` | 4 | **0** |
+| `buff:determiner:up_to` | 2 | **0** |
+| `ready:determiner:up_to` | 2 | **0** |
+| `move:determiner:up_to` | 1 | **0** |
+| `return:determiner:up_to` | 1 | **0** |
+| `modifier:filter:excludes` | 4 | **0** |
+| `buff:filter:excludes` | 2 | **0** |
+| `ready:filter:excludes` | 2 | **0** |
+| `grant_keyword:filter:excludes` | 2 | **0** |
+| `return:filter:excludes` | 2 | **0** |
+| `optional:ready:filter:excludes` | 2 | **0** |
+| `empower:filter:excludes` | 1 | **0** |
+| `choose:filter:excludes` | 1 | **0** |
+| `optional:return:filter:excludes` | 1 | **0** |
+| **`excludes:self:on_spell`** *(le trou de GRAMMAIRE, `Piercing Light`)* | 0 | **1** |
+| `optional:ready:filter:no_type` *(les deux `ready` d'au-dessus, refusés plus profond)* | 0 | **2** |
+| `return:filter:hasKeywordIds` | 1 | **2** |
+| `conditional:then:ready` | 0 | **1** |
+| `unsupported_node: conditional:then:buff` | 0 | **1** |
+| `unsupported_effect: return:to:hand:owner:foreign_binding` | 1 | **2** |
+
+`targeting_effect` passe de **103 à 81** cartes, et le total détaillé de 553 à 533 — les deux
+colonnes se lisent ensemble : rien n'a été retiré d'une ligne sans réapparaître dans une autre ou
+dans la liste jouable.
+
+### `Piercing Light` reste dehors, et c'est la GRAMMAIRE qui la retient
+
+Le cadrage demandait de **mesurer sur l'artefact** plutôt que de supposer, et la mesure tranche :
+son premier pas ne porte **aucun `bindingId`**, là où `Defiant Dance` en pose un
+(`compound_grant_first`) pour dire exactement la liaison qui manque ici. Son « *other* » est donc un
+`{role: self}` sur un **SORT**, qui n'a aucune source sur le Board — l'exclusion n'écarterait
+personne et la clause offrirait la même unité deux fois. Refus par son nom :
+**`excludes:self:on_spell`**, une carte.
+
+### Le backlog des mécaniques
+
+`make mechanics-backlog GAME=riftbound` : `determiner:up_to` et `filter:excludes` ont **quitté la
+tête du tableau** dans toutes leurs déclinaisons. Ce qui la tient désormais est
+`choose:unrecorded_restriction` (7 cartes) et `unsupported_trigger_restriction:origin` (7).
+
+<a id="cpu-132"></a>
+### Les deux paires CPU contre CPU — 30 parties, graines 1..30, `deck_plan` des deux côtés
+
+| Paire | | victoires | pas | terminées | gels | choix de cible |
+|---|---|---|---|---|---|---|
+| `Lux Proving Grounds` / `Garen Proving Grounds` | avant *(cadrage)* | 14-16 | 17 226 | — | 0 | — |
+| | **après** | **11-19** | **18 369** | 30/30 | **0** | 263 (262 désignations + **1** arrêt) |
+| `Kai Sa Daughter Of The Void By Prohell` / `Jayce Aurora Blue 1` | avant | 29-0 *(1 partie sans gagnant)* | 19 263 | — | 0 | 367 |
+| | **après** | **30-0** | **21 393** | **30/30** | **0** | 457 (433 désignations + **24** arrêts) |
+
+**L'issue de la paire de référence BOUGE, et c'est attendu** : `Lux Proving Grounds` porte
+`Singularity`, que le moteur ne savait pas jouer. Une mesure CPU contre CPU est d'abord une mesure
+de ce que le corpus laisse jouer (`.agent/moteur.md`), donc une carte de plus dans une liste est un
+déplacement du résultat et non un défaut.
+
+**Les 25 arrêts sont l'AVEU, publié tel quel** : `first_legal_target` désigne les premières
+candidates jusqu'à N et ne répond `done` que lorsque **plus aucune candidate n'est offerte** —
+toutes les lignes `target:0:done` du journal portent `alternatives` à **une** entrée. Un siège CPU
+ne renonce donc jamais à une cible qu'il pourrait prendre, et il n'en choisit jamais *moins* que le
+maximum quand il le peut. C'est ce que l'ADR 0065 demande : le mécanisme est livré, la décision ne
+l'est pas.
+
+<a id="le-play-en-resolution-offrait-une-case-refusee"></a>
+### ⚠️ UN DÉFAUT LATENT LEVÉ PAR LA MESURE — la 054.1 et le `play` de la 419.3
+
+La seconde paire a **LEVÉ** au premier passage : `Rule 054.1: a card on the board forbids playing
+"ogn-013-298" to "battlefield:0"`. Le défaut est **antérieur** à cette task, et la mesure l'établit
+— la même paire jouée sur `278ac3de` déroule ses 30 parties sans une erreur.
+
+`RiftboundPlayableCards::allowed()` filtre les Locations d'une carte de la MAIN par
+`PlayPermissions` depuis la task-100, et `PlayCard::assertLocation()` pose le refus pour qui
+contourne la liste ; **`PlayDestinations::forCard()` ne le filtrait pas**. Une carte que la 419.3
+fait jouer (task-88) ou qu'un `banish` rend (task-94) se voyait donc offrir une case que
+l'exécution refusait — et la 419.3.c n'a aucun chemin pour un refus, elle dit « *nothing happens
+and resolution continues* », pas « une exception ».
+
+Ce qu'il fallait pour l'atteindre est exactement ce que cette task a produit : une carte portant une
+restriction de la 054 **et** un `play` en résolution sur le même plateau. Le correctif est le filtre
+manquant, par le **même** lecteur (`#jamais-deux-listes`) ;
+{@see \App\Plugin\Riftbound\Game\Play\PlayDestinations} `#can-t-beats-can` porte le raisonnement.
+**`forToken()` ne le lit pas**, et c'est nommé : un token est CRÉÉ (439) et ne traverse jamais
+`assertLocation()`, donc il n'y a aucun désaccord à empêcher.
+
+### Le plateau pré-monté `attaque-cible` a été REJOUÉ, et sa ligne a changé
+
+`make db-e2e` a rougi au premier passage — le scénario n'est pas une donnée, c'est une **partie**,
+et `Lux Proving Grounds` (siège CPU) y joue désormais `Singularity`. Deux gestes ont suffi, **graine
+inchangée (4)**, et le troisième changement est celui que la mesure imposait :
+
+1. **un `showdown:pass_focus` de plus** au rang 86 — le CPU ouvre un Showdown que la ligne d'avant
+   n'ouvrait pas ;
+2. **le Corsair `p0:ogn-130-298:1` RESTE à la Base au tour 14** au lieu d'entrer seul au
+   Battlefield 0, où l'adversaire le tuait. Les deux `showdown:pass_focus` que son entrée ouvrait
+   sont retirés avec elle ;
+3. **c'est LUI qu'on engage au tour 18**, et non `Vi` : le Battlefield 0 porte alors **trois** unités
+   adverses, donc la question de la 355.8 se pose avec trois candidates.
+
+**Ce que l'état prouve n'a pas bougé d'un mot** — `awaiting.kind: target`, `rule: 355.8`, une source
+à une Location du Board, plus d'une candidate, toutes au même Battlefield, `state.closed` et
+`state.showdown` — donc `session-attack-target.spec.js` passe sans qu'une ligne de parcours change.
+Ce qui a bougé est le **contenu mesuré** : `Crackshot Corsair` `p0:ogn-130-298:1` (et non `:2`), et
+`Lecturing Yordle` / `Mega-Mech` / `Daring Poro` au lieu des cinq candidates d'avant. Le checkpoint
+les affirme **toutes**, donc un moteur qui redéplacerait la partie fait rougir `make db-e2e` avant
+le parcours.
+
+`make js-e2e-full` : **69 parcours verts**, `@long` compris.
+
+### Ce qui reste hors périmètre, nommé
+
+- **`determiner:any`** (355.11) — son unique occupant (`Fox-Fire`) borne le groupe par une **SOMME**
+  de Might que rien ne lit, donc un `maximum` sans borne n'aurait aucun autre occupant. C'est aussi
+  pourquoi `maximum: null` veut dire « **une** cible » et non « sans borne » : l'écart au ⚖️ n°2 est
+  nommé sur le champ lui-même ({@see \App\Plugin\Riftbound\Game\Play\TargetRequirement}
+  `#le-sans-borne-na-aucun-occupant`) ;
+- **`choose:determiner:up_to`** — même champ, autre énumérateur, et **aucune gratuité mesurée** :
+  le `choose` d'une zone hors Board passe par un arrêt (`SuspensionStage`) que ce rang-ci n'ouvre
+  pas ;
+- **la porte navigateur du `done`** — zéro ligne de JS, consignée dans
+  `.agent/plateau.md#sarreter-de-designer` avec les trois questions qu'une spécification doit
+  trancher.
+
+### Le journal des `.agent`
+
+- **`.agent/routing.md`** — la ligne `target` du tableau `awaiting.detail` gagne `remaining` (absent
+  sur une clause à cible unique) et la réponse `target:{stepIndex}:done` ; la liste des identifiants
+  composés la porte ;
+- **`.agent/moteur.md`** — deux sections neuves, `#jusqu-a-n-objets` (355.13/355.11) et
+  `#another-est-une-exclusion` (355.9.b) ; la ligne `target` du tableau des attentes nomme la
+  nouvelle source et ce que la politique CPU en fait ; `#plus-de-legalactions` nomme les **deux**
+  identifiants qui referment une question sans rien désigner ;
+- **`.agent/plateau.md`** — `#sarreter-de-designer`, la porte navigateur nommée et non écrite.

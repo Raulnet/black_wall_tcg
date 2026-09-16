@@ -49,8 +49,12 @@ final readonly class PlayDestinations
     private const UNIT = 'unit';
     private const GEAR = 'gear';
 
-    public function __construct(private PrintedCharacteristics $printed)
-    {
+    public function __construct(
+        private PrintedCharacteristics $printed,
+        // 054.1 — voir `#can-t-beats-can` : ce que la 355.2.a donne, une passive du Board peut le
+        // retirer, et l'exécution le refuse déjà (`PlayCard::assertLocation()`).
+        private PlayPermissions $playPermissions,
+    ) {
     }
 
     /**
@@ -81,19 +85,19 @@ final readonly class PlayDestinations
                 return [];
             }
 
-            return $wantsBase ? [PlayLocation::base()] : [];
+            return $this->allowed($game, $seatIndex, $card, false, $wantsBase ? [PlayLocation::base()] : []);
         }
 
         // 446.1 — « *to the same location* » : une seule case, celle d'avant le Banish, et rien à
         // demander (`#la-case-davant`). Elle est vérifiée contre la 355.2.a plutôt que servie
         // telle quelle — le moteur offre MOINS que la carte, jamais plus (`#loffre-est-bornee`).
         if ($play->destination === LimitedPlayDestination::BoundOrigin) {
-            return $this->sameLocationAsBefore($game, $seatIndex, $card);
+            return $this->allowed($game, $seatIndex, $card, true, $this->sameLocationAsBefore($game, $seatIndex, $card));
         }
 
         // 141.1 — « *play it to base* » : la Base du contrôleur, une case et aucune question.
         if ($play->destination === LimitedPlayDestination::ControllerBase) {
-            return [PlayLocation::base()];
+            return $this->allowed($game, $seatIndex, $card, true, [PlayLocation::base()]);
         }
 
         // 355.2.a — la Base du contrôleur, sauf quand l'instruction la retire (« *to a battlefield
@@ -108,7 +112,56 @@ final readonly class PlayDestinations
             }
         }
 
-        return $locations;
+        return $this->allowed($game, $seatIndex, $card, true, $locations);
+    }
+
+    /**
+     * <a id="can-t-beats-can"></a>
+     * **054.1 / 054.2 — ce que la 355.2.a donne, une passive du Board peut le RETIRER.**
+     *
+     * ```
+     * 054.1. Can't beats Can.
+     * ```
+     *
+     * `RiftboundPlayableCards::allowed()` pose ce filtre depuis la task-100 sur l'offre de la MAIN,
+     * et `PlayCard::assertLocation()` pose le refus pour qui contournerait la liste. Cette
+     * énumération-ci — celle d'une carte que la 419.3 fait jouer, et de la carte qu'un `banish`
+     * vient de rendre — ne le posait pas : elle offrait donc une case que l'exécution refusait, et
+     * la 419.3 n'a **aucun** chemin pour un refus (la 419.3.c dit « *nothing happens* », pas
+     * « *une exception* »).
+     *
+     * **Le défaut était LATENT et une mesure l'a levé** (task-132) : il fallait qu'une carte
+     * portant une restriction de la 054 soit posée sur le même plateau qu'un « *play* » en
+     * résolution, ce qu'aucune paire mesurée ne produisait avant que vingt cartes de plus
+     * n'entrent. Mesuré sur `Kai Sa Daughter Of The Void By Prohell` / `Jayce Aurora Blue 1`,
+     * 30 parties : le moteur LEVAIT.
+     *
+     * **`forToken()` ne le lit PAS**, et c'est nommé plutôt qu'oublié : un token est **CRÉÉ** (439)
+     * et non joué, donc il ne traverse jamais `assertLocation()` — il n'y a aucun désaccord à
+     * empêcher. Le lire là changerait un comportement qu'aucune règle ne demande et qu'aucune carte
+     * du corpus n'exerce.
+     *
+     * @param list<PlayLocation> $locations
+     *
+     * @return list<PlayLocation>
+     */
+    private function allowed(
+        Boardgame $game,
+        int $seatIndex,
+        CardInstance $card,
+        bool $isUnit,
+        array $locations,
+    ): array {
+        return array_values(array_filter(
+            $locations,
+            fn (PlayLocation $location): bool => !$this->playPermissions->forbids(
+                $game,
+                $seatIndex,
+                $card->cardId,
+                $isUnit,
+                $location,
+            ),
+        ));
     }
 
     /**

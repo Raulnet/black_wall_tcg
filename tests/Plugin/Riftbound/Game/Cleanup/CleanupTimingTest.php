@@ -45,6 +45,7 @@ use App\Plugin\Riftbound\Game\Layers\KeywordsResolver;
 use App\Plugin\Riftbound\Game\Layers\LayersResolver;
 use App\Plugin\Riftbound\Game\Layers\PermissionGrants;
 use App\Plugin\Riftbound\Game\Layers\PermissionRestrictions;
+use App\Plugin\Riftbound\Game\Layers\PrintedCharacteristics;
 use App\Plugin\Riftbound\Game\Phase;
 use App\Plugin\Riftbound\Game\Play\AmbushPermission;
 use App\Plugin\Riftbound\Game\Play\CardCost;
@@ -58,8 +59,6 @@ use App\Plugin\Riftbound\Game\Turn\RiftboundTurnEngine;
 use App\Plugin\Riftbound\Game\Turn\TurnTaskId;
 use App\Plugin\Riftbound\Game\ZoneId;
 use App\Tests\Plugin\Riftbound\Game\Effect\DeclaredAffectedObjects;
-use PHPUnit\Framework\TestCase;
-
 /**
  * **Les timings de la 319** — un Cleanup est-il rendu Outstanding là où la règle le dit ?
  *
@@ -82,6 +81,8 @@ use PHPUnit\Framework\TestCase;
  * producteur — une promesse que rien ne tient, même discipline qu'`AwaitingKind::producers()`. Les
  * huit occasions de la 319 ont désormais chacune leur site.
  */
+use PHPUnit\Framework\TestCase;
+
 final class CleanupTimingTest extends TestCase
 {
     /**
@@ -634,7 +635,7 @@ final class CleanupTimingTest extends TestCase
                 new DeclaredAffectedObjects(),
                 new Ready(new PermissionRestrictions(new DeclaredCharacteristics())),
                 // 355.2.a (task-88) — où une carte jouée PAR UN EFFET peut entrer.
-                new PlayDestinations(new DeclaredCharacteristics()),
+                new PlayDestinations(new DeclaredCharacteristics(), self::playPermissions(new DeclaredCharacteristics())),
                 // 477.3.b (task-92) — la Might COURANTE d'une cible, au moment d'appliquer.
                 new LayersResolver(new DeclaredCharacteristics(['doomed' => 1])),
                 // 427 (task-94) — le Bannissement, la seizième Game Action.
@@ -677,7 +678,7 @@ final class CleanupTimingTest extends TestCase
             // ici, donc chaque carte entre sous le défaut de la règle.
             new EntryStateResolver(new DeclaredCharacteristics(), new NoDelayedAbilities()),
             // 355.2.a (task-88) — où une carte jouée PAR UN EFFET peut entrer.
-            new PlayDestinations(new DeclaredCharacteristics()),
+            new PlayDestinations(new DeclaredCharacteristics(), self::playPermissions(new DeclaredCharacteristics())),
             // 442 (task-102) — le statut Empowered qu'un coût non standard retire.
             new Disempower(),
         );
@@ -696,4 +697,16 @@ final class CleanupTimingTest extends TestCase
             $cleanup,
         );
     }
+
+    /**
+     * 054.1 — le filtre que `PlayDestinations` pose depuis la task-132 ({@see \App\Plugin\Riftbound\Game\Play\PlayDestinations}
+     * `#can-t-beats-can`). Il est monté ici comme le moteur le monte, à partir des mêmes
+     * caractéristiques déclarées : aucun plateau de ce fichier ne porte de restriction, donc il
+     * n'écarte rien — ce qu'il garantit est que les deux lectures restent les mêmes.
+     */
+    private static function playPermissions(PrintedCharacteristics $printed): PlayPermissions
+    {
+        return new PlayPermissions($printed, new PermissionGrants($printed), new PermissionRestrictions($printed));
+    }
+
 }
