@@ -12,6 +12,7 @@ use App\Plugin\Riftbound\Game\Cleanup\UnitMight;
 use App\Plugin\Riftbound\Game\DeclaredTokenCharacteristics;
 use App\Plugin\Riftbound\Game\Effect\CardPlacement;
 use App\Plugin\Riftbound\Game\Effect\CompiledEffect;
+use App\Plugin\Riftbound\Game\Effect\Condition\AdditionalCostWasPaid;
 use App\Plugin\Riftbound\Game\Effect\Condition\AllOf;
 use App\Plugin\Riftbound\Game\Effect\Condition\AnyOf;
 use App\Plugin\Riftbound\Game\Effect\Condition\BoardPopulation;
@@ -54,6 +55,7 @@ use App\Plugin\Riftbound\Game\Play\ActivationRecycle;
 use App\Plugin\Riftbound\Game\Play\ActivationRestriction;
 use App\Plugin\Riftbound\Game\Play\AdditionalCost;
 use App\Plugin\Riftbound\Game\Play\AmbushPermission;
+use App\Plugin\Riftbound\Game\Play\CardAdditionalCost;
 use App\Plugin\Riftbound\Game\Play\CardCost;
 use App\Plugin\Riftbound\Game\Play\MightBound;
 use App\Plugin\Riftbound\Game\Play\PlayLocation;
@@ -362,6 +364,12 @@ final readonly class RiftboundEffectCompiler
 
     /** 383.4.a — le second genre de `trigger.filters[]` que ce moteur lise (`#matches-filter`). */
     private const MATCHES_FILTER = 'matches_filter';
+
+    /**
+     * 356.4.f.1 — le `conditionId` que la grammaire écrit pour « *if you paid the additional
+     * cost* », lu par {@see AdditionalCostWasPaid} et par personne d'autre.
+     */
+    private const PAID_ADDITIONAL_COST = 'paid_additional_cost';
 
     /** Le seul `of.role` d'un `matches_filter` qui parle de ce qui a DÉCLENCHÉ (`#matches-filter`). */
     private const EVENT_PARAM_ROLE = 'event_param';
@@ -5014,6 +5022,60 @@ final readonly class RiftboundEffectCompiler
      * `additionalCost` d'un `spell_effect` en porte l'autre forme (`AdditionalCostShape`
      * `#pourquoi-une-classe`).
      */
+    /**
+     * <a id="card-additional-cost"></a>
+     * **356.2 — le coût additionnel que cette CARTE écrit**, ou `null` quand elle n'en porte pas —
+     * ou quand ce moteur ne sait pas le lire.
+     *
+     * Le jumeau de `repeatCostOf()` pour la forme SANS mot-clef (task-143) : le montant, les
+     * composantes et la conséquence sont écrits sur la carte, donc `Game/` ne peut pas aller les
+     * chercher (§7.3) et c'est ce service qui les lit pour lui. Le **même** namer que
+     * `fromAbilities()` décide ({@see AdditionalCostShape} `#un-seul-lecteur`) : une forme que le
+     * compilateur refuse n'est chiffrée nulle part.
+     */
+    public function cardAdditionalCostOf(string $cardId): ?CardAdditionalCost
+    {
+        foreach ($this->additionalCostNodesOf($cardId) as $node) {
+            $cost = AdditionalCostShape::costOf($node);
+
+            if ($cost !== null) {
+                return $cost;
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * Les nœuds de la 356.2 de cette carte, aux DEUX emplacements que le corpus emploie — une
+     * capacité de sorte `additional_cost`, et le champ `additionalCost` d'un `spell_effect`
+     * ({@see AdditionalCostShape} `#pourquoi-une-classe`).
+     *
+     * @return list<array<string, mixed>>
+     */
+    private function additionalCostNodesOf(string $cardId): array
+    {
+        $artifact = $this->ast->read($cardId);
+        $abilities = is_array($artifact['abilities'] ?? null) ? $artifact['abilities'] : [];
+        $nodes = [];
+
+        foreach ($abilities as $ability) {
+            if (!is_array($ability)) {
+                continue;
+            }
+
+            $node = ($ability['kind'] ?? null) === 'additional_cost'
+                ? $ability
+                : ($ability['additionalCost'] ?? null);
+
+            if (is_array($node)) {
+                $nodes[] = $node;
+            }
+        }
+
+        return $nodes;
+    }
+
     public function repeatCostOf(string $cardId): ?CardCost
     {
         $artifact = $this->ast->read($cardId);
@@ -7903,6 +7965,15 @@ final readonly class RiftboundEffectCompiler
         // ({@see BoundObjectMatches} `#le-quatrieme-genre`).
         if ($kind === self::MATCHES_FILTER) {
             return $this->boundFilterPredicate($condition, $bindings);
+        }
+
+        // 356.4.f.1 — « *If you paid the additional cost, …* ». Elle ne pose aucune question au
+        // plateau : ce qu'elle lit est la DÉCISION de l'étape 2, portée par le fait `card_played`
+        // (schéma 1.53, {@see AdditionalCostWasPaid} `#pourquoi-un-fait`). Son `of` ne dit rien
+        // qu'elle lise — la 356.2.b.1 nomme le joueur qui joue la carte, et c'est le contrôleur de
+        // l'item : un sujet rendu ici affirmerait un antécédent que la carte n'écrit pas.
+        if ($kind === 'named' && ($condition['conditionId'] ?? null) === self::PAID_ADDITIONAL_COST) {
+            return [new AdditionalCostWasPaid(), null];
         }
 
         // Le `named` porte son identifiant, parce que c'est LUI qui dit le travail : `is_mighty`

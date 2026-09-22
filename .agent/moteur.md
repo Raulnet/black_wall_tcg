@@ -1886,6 +1886,83 @@ plateau) et `repeat:times:until` (une boucle à condition) côté grammaire ;
 (820.3, une offre en combinaisons) côté mot-clef. **Une carte chacun.** Sommes closes et remesures :
 [task-82](../docs/tasks/task-82-executer-n-fois.md#mesures).
 
+<a id="le-cout-additionnel-dune-carte"></a>
+**UN COÛT ADDITIONNEL PEUT ÊTRE ÉCRIT PAR LA CARTE, ET IL A DEUX MOITIÉS** (356.2, task-143) :
+« *As you play me, you may discard 1 as an additional cost. If you do, reduce my cost by [2]* ».
+Ce qu'il faut **payer** (356.7, 357.2) et ce que payer **déclenche** (356.4.f.1) sont deux choses
+qui bloquent séparément, et le refus les nomme dans l'ordre du Process of Play
+({@see \App\Plugin\Riftbound\Service\GameSetup\AdditionalCostShape} `#ce-quon-nomme`).
+
+**UNE SEULE CLEF DE DÉCLARATION, `additional`** (⚖️ n°1 de la task-143, option A, Raulnet
+2026-09-22) : `play:{instance}[:{location}]:additional`, le TROISIÈME `case` d'`AdditionalCost`
+après `[Accelerate]` (805) et `[Repeat]` (820). Un `case` par verbe aurait dit ce que la carte dit
+déjà, et une carte à deux verbes aurait demandé deux clefs pour **un** choix — la 355.1.a en parle
+au singulier par carte. Ce que la clef porte est lu **sur la carte à la compilation**
+({@see CardAdditionalCost}), jamais dans l'identifiant.
+
+**Ce qu'on paie est un `ActivationCosts`**, et ce n'est pas un raccourci : la 356.7 et la 403.1.a
+décrivent le **même** vocabulaire de coût, à un MOMENT près — l'étape 2 d'un Play au lieu d'une
+activation. Un second type aurait fait deux arithmétiques à tenir d'accord et deux `paidWith` à
+servir.
+
+**LE COÛT ENTIER EST APPLIQUÉ AU SITE UNIQUE DU TOTAL COST** (`#le-total-cost`), et jamais par
+l'addition de la 356.2 : ses trois parts ne se rangent pas au même étage de la chaîne — la
+composante de base ÉCRASÉE en tête (356.1.b, « *ignore this spell's cost* »), les ressources
+AJOUTÉES (356.2), la remise RETRANCHÉE avec les autres sous le plancher de la 356.6 (356.4.f,
+« *including to 0* »). `AdditionalCost::appliedTo()` **lève** donc pour cette clef.
+
+**UN OBLIGATOIRE NE SE DÉCLARE PAS** (356.2.a.1, « *don't include the word "may"* ») : il entre
+dans le prix **offert** et n'est jamais repassé au paiement, là où un optionnel est une **seconde
+entrée d'offre** publiée seulement si le pool couvre son total, si le siège a l'XP (730.2) et si la
+main peut payer sa défausse (422.1). Une offre doit être vraie.
+
+**LE COÛT QUI DÉSIGNE PARTAGE L'ARRÊT DE LA 1.44** (`#deux-couts-qui-demandent`) : un item de
+**CARTE** ouvre `SuspensionStage::ActivationCost` comme un item de capacité, ce que
+l'[ADR 0061](../docs/adr/0061-schema-1-44-le-cout-dactivation-qui-designe.md) n'excluait pas — il
+parle d'« un item Pending ». **Aucun schéma ne monte** : l'énumérateur, `awaiting.detail`,
+l'identifiant `choice:{rang}:{instance}` et la politique `first_card_in_hand` servent tels quels,
+et ce qui change est où le coût se **lit**. Il s'ouvre APRÈS les cibles et AVANT le pool, l'ordre
+exact d'une activation, et **une fois** : c'est un pas du MOTEUR qui le referme et achève la carte
+({@see RiftboundPaymentAction::completeActivationCost()} `#une-carte-aussi`).
+
+<a id="le-fait-du-cout-declare"></a>
+**« *IF YOU PAID* » EST UN FAIT, PAS UNE RELECTURE DE L'ITEM** (356.4.f.1, schéma 1.53,
+[ADR 0075](../docs/adr/0075-schema-1-53-le-cout-additionnel-declare.md)) : la déclaration vit dans
+`ChainItem::$choices` (355.15), or **une déclenchée de POSE ne peut plus la lire** — l'item a quitté
+la Chain quand elle résout (337.2, 419.4.a). `EventFacts` gagne donc `additional_cost_paid`, posé
+par `PlayCard::begin()` sur l'item **et** sur le cri `card_played`, et lu par les deux endroits où
+le corpus écrit la phrase. **C'est un BOOLÉEN** — « *It doesn't matter how much the player actually
+paid* » —, **ABSENT** quand la carte n'écrit aucun coût optionnel et `false` quand il a été décliné.
+
+**⚠️ AUCUNE POLITIQUE CPU NE DÉCLARE**, et c'est l'aveu publié plutôt que caché
+([ADR 0065](../docs/adr/0065-mecanique-de-jeu-et-decision-de-lia-sont-decouplees-et-balisees.md)) :
+`first_play_*` prend la forme **nue**, toujours offerte en tête, exactement comme pour un
+`[Repeat]`. **Mesuré : 35 `additional` OFFERTS sur 30 parties** (`Zed Champion Deck` /
+`Garen Proving Grounds`, qui joue trois `Ruthless Strike`), **ZÉRO déclaré** — et **zéro offre**
+sur la paire de référence, qui n'en porte aucune.
+
+**Ce qui reste refusé porte son nom** : un coût qu'un **AUTRE objet** impose (`applies_to_other`,
+356.2.a.1 « *or another card* » — `Dragon Roost`), un `kill`, un `exhaust` ou un `spend_buff` qui
+**DÉSIGNE** (leur population se décrit par un filtre, donc elle demande le lecteur de cibles du
+compilateur et non le namer statique — 14 cartes), une conséquence que rien n'exécute
+(`:action`, « *If you do, draw 1* » — la 356.4.f.1 cite elle-même `Clockwork Keeper`), une remise
+**comptée** (`:cost_modifier` sous `countedBy` ou `linkedCostBinding` — `Kraken Hunter`, `Ledros`,
+`Atakhan`), et le coût additionnel qu'une **passive CONDITIONNELLE** pose (`static:additional_cost`,
+`Crescent Guardian`).
+
+**⚠️ UNE CARTE JOUÉE PENDANT UNE RÉSOLUTION (419.3) NE PASSE PAS PAR CET ARRÊT**, et l'écart est
+nommé plutôt que supposé impossible : `LimitedPlay` appelle `PlayCard::begin()`/`complete()` en
+direct, donc un coût additionnel à désignations n'y serait pas demandé. **Zéro occupant** — aucune
+des cartes que la 419.3 fait jouer n'écrit de coût additionnel lisible.
+
+**⚠️ ET UNE CARTE DONT LA FORME NUE EST IMPAYABLE N'EST PAS OFFERTE, même quand sa forme DÉCLARÉE
+l'est** : l'offre chiffre le prix nu d'abord et écarte la carte sur `CostNotPayable` avant d'énumérer
+les formes. C'est offrir **moins** que la règle, la stance de l'ADR 0006 ; ce qui le débloquerait est
+un verdict d'`unplayable` calculé sur l'ensemble des formes plutôt que sur la première.
+
+Somme close des 36, entrantes carte par carte, couverture par Set et remesures CPU :
+[task-143](../docs/tasks/task-143-le-cout-additionnel-ecrit-sur-la-carte.md#mesures).
+
 Écarté nommément, avec ce qui le débloquerait :
 
 - **une destination LIÉE reste refusée, et par famille** (task-73 T2). Une destination *choisie*
@@ -1917,11 +1994,10 @@ plateau) et `repeat:times:until` (une boucle à condition) côté grammaire ;
   avec deux domaines veut dire « l'un ou l'autre » ou « un de chaque ». `CardCost::
   isRepresentable()` répond `false` et la carte n'est pas offerte plutôt que jouée sur une
   supposition. Ce qui le débloque est une lecture du coût imprimé, pas un choix dans le code ;
-- **la 356.1 et la 356.5** (« *for [Cost]* », « *ignoring any and all costs* ») et les **coûts non
-  standard sur une CARTE** (357.2 — écrits pour une **capacité** depuis la task-29 tranche 2, jamais
-  pour une carte jouée). Le lecteur de **montant** écrit sur la carte existe depuis la task-82
-  (`#executer-n-fois`) ; ce qui reste est la **conséquence** — « *If you do, draw 1* » (356.4.f.1)
-  ajoute une instruction que rien ne pose, là où un `[Repeat]` répète ce que la carte fait déjà ;
+- **la 356.5** (« *ignoring any and all costs* ») ; la 356.1 et les **coûts non standard sur une
+  CARTE** (357.2) sont écrits depuis la task-143 (`#le-cout-additionnel-dune-carte`), et ce qui reste
+  de la 356.4.f.1 est sa **conséquence en instruction** — « *If you do, draw 1* » ajoute un pas que
+  rien ne pose, là où un `[Repeat]` répète ce que la carte fait déjà ;
 - **359.2.a/359.2.b** — « les passives deviennent actives, le texte s'exécute de haut en bas » :
   vraies par vacuité côté permanents, aucune unité jouable n'ayant de texte à exécuter. La 359.3.d,
   son équivalent pour les sorts, est écrite.

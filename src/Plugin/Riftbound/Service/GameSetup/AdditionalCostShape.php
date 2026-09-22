@@ -4,8 +4,14 @@ declare(strict_types=1);
 
 namespace App\Plugin\Riftbound\Service\GameSetup;
 
+use App\Plugin\Riftbound\Game\Play\ActivationCosts;
+use App\Plugin\Riftbound\Game\Play\ActivationDiscard;
 use App\Plugin\Riftbound\Game\Play\AdditionalCost;
+use App\Plugin\Riftbound\Game\Play\CardAdditionalCost;
 use App\Plugin\Riftbound\Game\Play\CardCost;
+use App\Plugin\Riftbound\Game\Play\TargetController;
+use App\Plugin\Riftbound\Game\Play\TargetRequirement;
+use App\Plugin\Riftbound\Game\Play\TargetZone;
 
 /**
  * **La FORME d'un coût additionnel de la 356.2, nommée** — ce que le refus dit à la place du mot
@@ -85,6 +91,63 @@ final class AdditionalCostShape
      */
     public static function nameOf(array $node): ?string
     {
+        return self::read($node)[1];
+    }
+
+    /**
+     * <a id="le-cout-ecrit-par-la-carte"></a>
+     * **356.2 — le coût que CETTE carte écrit**, ou `null` quand ce moteur ne sait pas le lire.
+     *
+     * Le jumeau de `repeatCostOf()` pour la forme sans mot-clef, et il rend **plus** qu'un
+     * `CardCost` : un coût de carte porte les mêmes composantes qu'un coût d'activation (357.2) et
+     * une **conséquence** ({@see CardAdditionalCost} `#deux-moities`).
+     *
+     * **`nameOf()` et lui descendent du MÊME lecteur** (`#un-seul-lecteur`) : une forme que le
+     * compilateur refuse n'est chiffrée nulle part, sans quoi l'offre porterait une forme que la
+     * carte ne compile pas.
+     *
+     * @param array<string, mixed> $node le nœud `additional_cost` de l'artefact
+     */
+    public static function costOf(array $node): ?CardAdditionalCost
+    {
+        return self::read($node)[0];
+    }
+
+    /**
+     * <a id="un-seul-lecteur"></a>
+     * **Le lecteur UNIQUE** — il rend le coût compilé, ou le motif qui dit pourquoi il ne le rend
+     * pas. Jamais les deux, jamais aucun des deux.
+     *
+     * @param array<string, mixed> $node
+     *
+     * @return array{0: CardAdditionalCost|null, 1: string|null}
+     */
+    private static function read(array $node): array
+    {
+        $refusal = self::refusalOf($node);
+
+        if ($refusal !== null) {
+            return [null, $refusal];
+        }
+
+        // 820 — un `[Repeat]` lisible n'est PAS un coût de carte au sens de ce type : sa conséquence
+        // est une RÉPÉTITION que le compilateur déroule (`RiftboundEffectCompiler` `#repeat-paye`),
+        // et son montant traverse `AdditionalCost::appliedTo()`. Il est lisible et n'a rien à
+        // rendre ici.
+        if (($node['keywordId'] ?? null) !== null) {
+            return [null, null];
+        }
+
+        return [self::compile($node), null];
+    }
+
+    /**
+     * Le motif de refus, ou `null` quand la forme est lisible.
+     *
+     * @param array<string, mixed> $node
+     */
+    private static function refusalOf(array $node): ?string
+    {
         // 356.2.a.1 / 356.4.a — « *on the card being played **or another card*** ». Un coût que
         // cette carte impose aux AUTRES n'est pas son coût : c'est une passive (363), et la 356.2
         // ne l'applique pas au même Chain Item.
@@ -104,15 +167,244 @@ final class AdditionalCostShape
             // verdict est celui de `repeatCostOf()` et jamais une seconde lecture du nœud : le
             // refus et le montant doivent nommer la même forme (`#jamais-deux-listes`).
             return self::repeatCostOf($node) === null
-                ? self::PREFIX.':repeat:'.self::costOf($node)
+                ? self::PREFIX.':repeat:'.self::costNameOf($node)
                 : null;
         }
 
         $obligation = ($node['optional'] ?? true) === false ? 'mandatory' : 'optional';
         $consequence = self::consequenceOf($node);
-
-        return self::PREFIX.':'.$obligation.':'.self::costOf($node)
+        $name = self::PREFIX.':'.$obligation.':'.self::costNameOf($node)
             .($consequence === null ? '' : ':'.$consequence);
+
+        // 356.7 / 357.2 puis 356.4.f — ce qu'il faut PAYER, et ce que payer déclenche. Une forme
+        // dont les DEUX moitiés se lisent n'est plus refusée ; tout le reste garde le nom qu'il
+        // portait, au caractère près, pour que la couverture reste comparable ligne à ligne.
+        return self::compile($node) === null ? $name : null;
+    }
+
+    /**
+     * <a id="compile"></a>
+     * **356.2 — le coût de carte compilé**, ou `null` quand l'une de ses deux moitiés est illisible.
+     *
+     * @param array<string, mixed> $node
+     */
+    private static function compile(array $node): ?CardAdditionalCost
+    {
+        $costs = self::componentsOf($node);
+
+        if ($costs === null) {
+            return null;
+        }
+
+        $consequence = $node['consequence'] ?? null;
+
+        // 356.2.a.1 / 356.2.b.1 — « *don't include the word "may"* » : un obligatoire ne se déclare
+        // pas, et c'est ce booléen que l'offre lit pour savoir s'il y a une seconde forme.
+        $optional = ($node['optional'] ?? true) !== false;
+
+        if ($consequence === null) {
+            return new CardAdditionalCost($optional, $costs);
+        }
+
+        if (!is_array($consequence) || !is_string($consequence['kind'] ?? null)) {
+            // 356.4.f.1 — `Atakhan` (unl-170-219) écrit DEUX remises liées au même coût. Les
+            // sommer demanderait de savoir laquelle plafonne l'autre (356.4.c.1), ce que la liste
+            // ne dit pas ({@see self::consequenceOf()} `#une-liste`).
+            return null;
+        }
+
+        return match ($consequence['kind']) {
+            // 356.4.f — « *Discounts can reduce additional costs, including to 0* », lue ici dans
+            // l'autre sens : payer le coût additionnel REMISE la carte.
+            'cost_modifier' => self::withReduction($optional, $costs, $consequence),
+            // 356.1.b — « *set the appropriate Base Cost(s) of the card to zero* ».
+            'waive_own_cost' => ($consequence['resource'] ?? null) === 'all'
+                ? new CardAdditionalCost($optional, $costs, waivesBaseCost: true)
+                : null,
+            default => null,
+        };
+    }
+
+    /**
+     * **356.4.f — la remise que payer déclenche**, ou `null` quand elle ne se lit pas.
+     *
+     * Cinq champs de la grammaire sont refusés parce qu'ils décrivent une remise que ce site ne
+     * sait pas chiffrer : une portée qui n'est pas la carte elle-même (356.4.a, « *any other card* »),
+     * un compte (`countedBy`, « *for each* » — `Kraken Hunter`, `Ledros`), un plancher (356.4.e), un
+     * choix de montant, et une liaison à l'objet désigné par le coût (359.3.e.14, `Atakhan`).
+     *
+     * @param array<string, mixed> $consequence
+     */
+    private static function withReduction(bool $optional, ActivationCosts $costs, array $consequence): ?CardAdditionalCost
+    {
+        if (($consequence['appliesTo'] ?? null) !== 'own_play_cost'
+            || ($consequence['appliesToFilter'] ?? null) !== null
+            || ($consequence['countedBy'] ?? null) !== null
+            || ($consequence['minimumCost'] ?? null) !== null
+            || ($consequence['linkedCostBinding'] ?? null) !== null
+            || ($consequence['reductionIsChoice'] ?? null) === true
+            || ($consequence['direction'] ?? 'decrease') !== 'decrease'
+        ) {
+            return null;
+        }
+
+        $reduction = self::resourceOf($consequence['reductionPerMatch'] ?? null);
+
+        return $reduction === null ? null : new CardAdditionalCost($optional, $costs, reduction: $reduction);
+    }
+
+    /**
+     * <a id="les-composantes"></a>
+     * **356.7 / 357.2 — ce qu'il faut payer**, ou `null` quand une composante n'est pas lisible.
+     *
+     * Les composantes sont celles d'{@see ActivationCosts} et rien d'autre
+     * ({@see CardAdditionalCost} `#pourquoi-activationcosts`) : la 356.7 et la 403.1.a décrivent le
+     * même vocabulaire, à un moment près.
+     *
+     * @param array<string, mixed> $node
+     */
+    private static function componentsOf(array $node): ?ActivationCosts
+    {
+        $energy = 0;
+        $power = 0;
+        $anyPower = 0;
+        $xp = 0;
+        $domains = [];
+        $discard = null;
+        $parts = self::partsOf($node);
+
+        if ($parts === []) {
+            return null;
+        }
+
+        foreach ($parts as $part) {
+            $amount = is_int($part['amount'] ?? null) ? $part['amount'] : null;
+            $domain = is_string($part['domain'] ?? null) ? $part['domain'] : null;
+            $resource = is_string($part['resource'] ?? null) ? $part['resource'] : null;
+
+            // 422 / 357.2 — la SEULE composante non standard que ce site sache lire, et la seule
+            // qu'il puisse lire **statiquement** : « *you may discard 1 as an additional cost* »
+            // n'écrit aucune clause, donc la population est la main entière et se décrit sans le
+            // lecteur de cibles du compilateur (`#la-defausse-se-lit-ici`).
+            if (($part['kind'] ?? null) === 'discard') {
+                if ($discard !== null) {
+                    return null;
+                }
+
+                $discard = self::discardOf($part);
+
+                if ($discard === null) {
+                    return null;
+                }
+
+                continue;
+            }
+
+            if (($part['kind'] ?? null) !== 'resource' || $amount === null || $amount < 0) {
+                return null;
+            }
+
+            // 163.1 — l'Energy est générique et ne porte aucun domaine.
+            if ($resource === 'energy' && $domain === null) {
+                $energy += $amount;
+
+                continue;
+            }
+
+            // 730.2 — l'XP se dépense et ne passe PAS par le Rune Pool : la 163 ne le compte pas,
+            // donc il voyage dans son propre champ ({@see ActivationCosts} `#lxp-nest-pas-un-cout-de-soi`).
+            if ($resource === 'xp' && $domain === null) {
+                $xp += $amount;
+
+                continue;
+            }
+
+            if ($resource !== 'power') {
+                return null;
+            }
+
+            // 135.2.e.5 — un Power SANS domaine est un `[A]`, que `CardCost` porte à part.
+            if ($domain === null) {
+                $anyPower += $amount;
+
+                continue;
+            }
+
+            $power += $amount;
+
+            if (!in_array($domain, $domains, true)) {
+                $domains[] = $domain;
+            }
+        }
+
+        return new ActivationCosts(new CardCost($energy, $power, $domains, $anyPower), xp: $xp, discard: $discard);
+    }
+
+    /**
+     * <a id="la-defausse-se-lit-ici"></a>
+     * **422 / 357.2 — « *you may discard 1 as an additional cost* »**, ou `null` quand la forme
+     * n'est pas celle-là.
+     *
+     * Elle se lit **ici** et non chez le compilateur, à la différence de son jumeau de la 403.1.a
+     * ({@see \App\Plugin\Riftbound\Service\GameSetup\RiftboundEffectCompiler} —
+     * `activationDiscardCost()`), et c'est une propriété MESURÉE du corpus : les cinq nœuds
+     * `discard` de la 356.2 n'écrivent **aucune clause**, donc la population est la main entière
+     * (108.7) et se décrit sans le lecteur de cibles. Un nœud qui en écrirait une est refusé par
+     * son nom — le construire ici demanderait ce lecteur, qui vit sur le compilateur.
+     *
+     * **Le montant doit être une CONSTANTE** : un montant que le plateau dérive ferait une offre
+     * dont le nombre de questions changerait entre l'annonce et le paiement.
+     *
+     * @param array<string, mixed> $part
+     */
+    private static function discardOf(array $part): ?ActivationDiscard
+    {
+        if (is_array($part['target'] ?? null)) {
+            return null;
+        }
+
+        $amount = $part['amount'] ?? null;
+
+        if (!is_array($amount) || ($amount['kind'] ?? null) !== 'constant' || !is_int($amount['amount'] ?? null)
+            || $amount['amount'] < 1
+        ) {
+            return null;
+        }
+
+        // 422.1 — « *from **their** hand* », et `zoneOwner` rend la contrainte légale là où aucun
+        // type n'est nommé : c'est la forme exacte du « *Discard 1* » nu d'une capacité activée.
+        return new ActivationDiscard(
+            $amount['amount'],
+            new TargetRequirement([], zone: TargetZone::Hand, zoneOwner: TargetController::Friendly),
+        );
+    }
+
+    /**
+     * 163.1 / 163.2 — une part de ressources lue en `CardCost`, ou `null` si elle n'en est pas une.
+     */
+    private static function resourceOf(mixed $part): ?CardCost
+    {
+        if (!is_array($part) || ($part['kind'] ?? null) !== 'resource') {
+            return null;
+        }
+
+        $amount = is_int($part['amount'] ?? null) ? $part['amount'] : null;
+        $domain = is_string($part['domain'] ?? null) ? $part['domain'] : null;
+        $resource = is_string($part['resource'] ?? null) ? $part['resource'] : null;
+
+        if ($amount === null || $amount < 0) {
+            return null;
+        }
+
+        if ($resource === 'energy' && $domain === null) {
+            return new CardCost($amount, 0, []);
+        }
+
+        if ($resource === 'power' && $domain !== null) {
+            return new CardCost(0, $amount, [$domain]);
+        }
+
+        return null;
     }
 
     /**
@@ -191,7 +483,7 @@ final class AdditionalCostShape
      *
      * @param array<string, mixed> $node
      */
-    private static function costOf(array $node): string
+    private static function costNameOf(array $node): string
     {
         $kinds = [];
 

@@ -370,6 +370,20 @@ final readonly class RiftboundPaymentAction
         $fresh = $this->baseView->of($board, $seat);
         $activation = $this->activations->pendingOn($board, $seat, $fresh);
 
+        // <a id="une-carte-aussi"></a>
+        // 356.2 / 357.2 — l'arrêt de la 1.44 sert désormais un item de CARTE (task-143) : « *you
+        // may discard 1 as an additional cost* » pose la même question que le coût d'une capacité
+        // activée, au même moment du Process of Play (étape 4). Ce qui change est ce qu'il faut
+        // ACHEVER — une carte se finit par `RiftboundPlayCardAction::pay()` —, donc la branche est
+        // ici et pas une seconde façon de refermer l'arrêt.
+        if ($activation === null) {
+            $pending = $this->playables->pending($board, $seat, $fresh);
+
+            if ($pending !== null && $this->playables->poolCoversPending($board, $seat, $pending)) {
+                return $this->playCard->pay($board, $seat, $fresh);
+            }
+        }
+
         if ($activation === null || !$activation->coveredByPool()) {
             // 444 — le pool ne couvre pas encore. Le pas est quand même un pas : l'arrêt s'est
             // refermé, donc l'état a changé et le snapshot doit le porter.

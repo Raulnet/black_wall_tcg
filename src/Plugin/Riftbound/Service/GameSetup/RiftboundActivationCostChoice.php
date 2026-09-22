@@ -7,6 +7,7 @@ namespace App\Plugin\Riftbound\Service\GameSetup;
 use App\Plugin\Riftbound\Game\Boardgame;
 use App\Plugin\Riftbound\Game\Play\ActivationCostComponent;
 use App\Plugin\Riftbound\Game\Play\ActivationCosts;
+use App\Plugin\Riftbound\Game\Play\AdditionalCost;
 use App\Plugin\Riftbound\Game\Play\SuspendedResolution;
 use App\Plugin\Riftbound\Game\Play\SuspensionStage;
 use App\Plugin\Riftbound\Game\Play\TargetRequirement;
@@ -189,7 +190,7 @@ final readonly class RiftboundActivationCostChoice
     {
         $item = $board->chain()->oldestPending();
 
-        if ($item === null || $item->sourceAbilityIndex === null) {
+        if ($item === null) {
             return null;
         }
 
@@ -197,6 +198,25 @@ final readonly class RiftboundActivationCostChoice
 
         if ($source === null) {
             return null;
+        }
+
+        // <a id="une-carte-aussi"></a>
+        // 356.2 / 357.2 — un item de CARTE porte le coût additionnel que la carte écrit (task-143),
+        // là où un item de capacité porte celui de son texte (403.1.a). Les deux posent la MÊME
+        // question au même moment, donc le même arrêt les sert — ce qui change est où le coût se
+        // lit ({@see \App\Plugin\Riftbound\Game\Play\CardAdditionalCost}).
+        if ($item->sourceAbilityIndex === null) {
+            $cost = $this->effects->cardAdditionalCostOf($source->cardId);
+
+            if ($cost === null) {
+                return null;
+            }
+
+            // 356.2.b.1 — un OPTIONNEL n'est dû que si l'étape 2 l'a déclaré (355.15) ; un
+            // obligatoire (356.2.a.1) l'est toujours.
+            $applies = !$cost->optional || $item->choice(AdditionalCost::Card->value) === true;
+
+            return $applies ? $cost->costs : null;
         }
 
         foreach ($this->effects->activations($source->cardId, $source->instanceId) as $activation) {

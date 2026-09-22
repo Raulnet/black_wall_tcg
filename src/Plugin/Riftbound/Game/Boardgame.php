@@ -997,8 +997,32 @@ final class Boardgame implements \JsonSerializable
      * fermé porte des NOMBRES mesurés, et « qui » et « quoi » sont les deux coordonnées du fait
      * lui-même, pas des mesures. Rien de la CIBLE ni du COÛT n'est stocké non plus : les deux se
      * recompilent, la stance des 1.31, 1.34 et 1.37.
+     *
+     * La **1.53** (task-143, 2026-09-22, [ADR 0075](../../../../docs/adr/0075-schema-1-53-le-cout-additionnel-declare.md))
+     * ajoute **`additional_cost_paid`** au vocabulaire fermé de la charge utile (356.4.f.1) : la
+     * DÉCISION de payer un coût additionnel optionnel, portée par le fait `card_played` jusqu'à la
+     * capacité qui la lit.
+     *
+     * Un payload 1.52 se lit donc « ***aucun fait ne dit si un coût additionnel a été payé*** », ce
+     * qui est la lecture **EXACTE** et non un défaut : le compilateur refusait les 36 nœuds de la
+     * 356.2 sans mot-clef (`additional_cost:{obligation}:{coût}`), donc aucune carte ne pouvait en
+     * déclarer un — et les onze `conditional:named:paid_additional_cost` du corpus étaient refusés
+     * par leur nom.
+     *
+     * **C'est un BOOLÉEN et jamais un montant**, et la règle l'écrit : « *It doesn't matter how
+     * much the player actually paid* » (356.4.f.1). La clef est **ABSENTE** quand la carte n'écrit
+     * aucun coût additionnel optionnel, et `false` quand le contrôleur l'a décliné — deux réponses
+     * distinctes, la stance de `facts` depuis la 1.42.
+     *
+     * **La relecture LÈVE** sur une clef inconnue comme sur une valeur du mauvais type
+     * ({@see \App\Plugin\Riftbound\Game\Trigger\EventFact::accepts()}) : un `bool` n'est pas
+     * accepté là où un entier est attendu, et réciproquement.
+     *
+     * **Ce qui NE monte PAS avec elle** : la DÉCLARATION elle-même vit dans `ChainItem::$choices`,
+     * opaque par contrat depuis la task-82, et le COÛT ne se stocke nulle part — il se recompile
+     * ({@see \App\Plugin\Riftbound\Game\Play\CardAdditionalCost}).
      */
-    public const SCHEMA_VERSION = '1.52';
+    public const SCHEMA_VERSION = '1.53';
 
     /** @var list<Player> exactly 2 for the MVP (self::MIN_PLAYERS/MAX_PLAYERS) - kept as a list, not two named properties, so this class does not need a shape change when a later Mode of Play allows more (rule 483.1: modes range 2-4 players per GameStructure.json). */
     private array $players;

@@ -12,6 +12,7 @@ use App\Plugin\Riftbound\Game\Play\ActivationCost;
 use App\Plugin\Riftbound\Game\Play\AdditionalCost;
 use App\Plugin\Riftbound\Game\Play\AlternatePlayCost;
 use App\Plugin\Riftbound\Game\Play\AmbushPermission;
+use App\Plugin\Riftbound\Game\Play\CardAdditionalCost;
 use App\Plugin\Riftbound\Game\Play\CardCost;
 use App\Plugin\Riftbound\Game\Play\CostResolver;
 use App\Plugin\Riftbound\Game\Play\DeflectBudget;
@@ -452,7 +453,17 @@ final readonly class RiftboundPlayableCards
                 continue;
             }
 
-            $cost = $this->costOf($board, $seatIndex, $card, alternate: $alternateCosts[$instanceId] ?? null);
+            // 356.2.a.1 — un coût additionnel OBLIGATOIRE entre dans le prix OFFERT : il ne se
+            // déclare pas, donc la forme nue EST la forme qui le paie.
+            $cardAdditional = $this->effects->cardAdditionalCostOf((string) $card['cardId']);
+            $mandatory = $cardAdditional !== null && !$cardAdditional->optional;
+            $cost = $this->costOf(
+                $board,
+                $seatIndex,
+                $card,
+                alternate: $alternateCosts[$instanceId] ?? null,
+                declaresAdditional: $mandatory,
+            );
 
             // 377.2.b — CE que ce paiement paie, pour que les poches fléchées du pool comptent ou
             // non ({@see Payable} `#ce-quon-paie`). Une poche « *only to play spells* » entre dans
@@ -547,6 +558,16 @@ final readonly class RiftboundPlayableCards
                 $sources,
                 $player->spendableEnergy($payable),
                 $player->spendablePower($payable),
+                // 356.2.b — le TOTAL de la forme déclarée, chiffré par le site unique du Total Cost
+                // et jamais par une seconde addition ici (`CostResolver`
+                // `#le-cout-additionnel-dune-carte`) : un coût de CARTE écrase parfois la
+                // composante de base (356.1.b) et remise parfois le reste (356.4.f).
+                $this->costOf($board, $seatIndex, $card, alternate: $alternateCosts[$instanceId] ?? null, declaresAdditional: true),
+                $player->xp(),
+                // 422.1 / 402.3 — combien de cartes la MAIN peut défausser pour payer : la carte
+                // jouée quitte la main en entrant sur la Chain (354), donc elle ne se défausse pas
+                // elle-même. Une offre doit être vraie.
+                max(0, $player->hand->count() - ($player->hand->find($instanceId) === null ? 0 : 1)),
             );
 
             $playable[] = new RiftboundPlayableCard(
@@ -604,6 +625,13 @@ final readonly class RiftboundPlayableCards
                 // le sont : `PlayCard` est une fonction pure d'un plateau et ne lit aucun corpus,
                 // donc ce que la carte dit lui arrive en argument.
                 additionalWritten: $additional['written'],
+                // 356.2 — le total chiffré par le site unique pour chaque forme déclarable
+                // ({@see RiftboundPlayableCard} `#au-plus-un`).
+                additionalTotals: $additional['totals'],
+                // 356.2 — le coût additionnel COMPILÉ de cette carte, porté ici comme `cost` et
+                // `isReaction` le sont : `PlayCard` est une fonction pure d'un plateau et ne lit
+                // aucun corpus (§7.3), donc ce que la carte écrit lui arrive en argument.
+                cardAdditional: $cardAdditional,
                 // 829.1.c.1 — POUR QUOI cette carte est offerte. `null` partout ailleurs, et c'est
                 // ce champ que `PlayCard::begin()` inscrira sur l'item pour décider de sa sortie de
                 // Chain (829.1.b.1) — jamais l'origine, que trois familles partagent.
@@ -856,7 +884,7 @@ final readonly class RiftboundPlayableCards
      * @param list<PaymentSource>   $sources
      * @param array<string, int>    $poolPower
      *
-     * @return array{options: array<string, non-empty-list<PaymentOption>>, written: array<string, CardCost>}
+     * @return array{options: array<string, non-empty-list<PaymentOption>>, written: array<string, CardCost>, totals: array<string, CardCost>}
      *         les façons de payer chaque total, et le montant que la CARTE écrit pour ceux qui en
      *         écrivent un (`AdditionalCost` `#qui-ecrit-le-montant`) — les deux clefés par
      *         l'identifiant du coût
@@ -867,11 +895,15 @@ final readonly class RiftboundPlayableCards
         array $sources,
         int $poolEnergy,
         array $poolPower,
+        ?CardCost $declaredCardTotal = null,
+        int $xp = 0,
+        int $discardable = 0,
     ): array {
         $isUnit = in_array(self::UNIT_TYPE, $card['types'] ?? [], true);
         $cardId = (string) $card['cardId'];
         $declarable = [];
         $written = [];
+        $totals = [];
 
         foreach (AdditionalCost::cases() as $cost) {
             // 805.1 — « *Accelerate is a Unit ability* », et la 820 ne dit rien de tel : la borne
@@ -892,6 +924,11 @@ final readonly class RiftboundPlayableCards
                 // l'offre traite pareil : la carte n'a pas de `[Repeat]`, ou son nœud n'est pas
                 // chiffrable (`RiftboundEffectCompiler` `#repeat-cost`).
                 AdditionalCost::Repeat => $this->effects->repeatCostOf($cardId),
+                // 356.2.b.1 — la carte écrit son coût ET sa conséquence, donc ce qui est lu n'est
+                // pas un montant mais le coût ENTIER ({@see CardAdditionalCost} `#deux-moities`).
+                // Un OBLIGATOIRE (356.2.a.1) n'est pas déclarable : il est déjà dans `$printed`,
+                // que `costOf()` a chiffré avec lui.
+                AdditionalCost::Card => $this->effects->cardAdditionalCostOf($cardId),
             };
 
             // 356.2.a.1 — un coût additionnel OBLIGATOIRE ne se déclare pas, il s'applique : il n'a
@@ -900,10 +937,36 @@ final readonly class RiftboundPlayableCards
                 continue;
             }
 
-            $total = $cost->appliedTo($printed, $amount instanceof CardCost ? $amount : null);
+            $payableNonStandard = true;
+
+            if ($amount instanceof CardAdditionalCost) {
+                // 356.2.a.1 — un obligatoire n'est pas une forme offerte : `costOf()` l'a déjà
+                // chiffré dans `$printed`, et une seconde entrée d'offre ferait croire à un choix.
+                if (!$amount->optional || $declaredCardTotal === null) {
+                    continue;
+                }
+
+                // 730.2 / 422.1 / 402.3 — une offre doit être VRAIE : un coût que le siège ne peut
+                // pas payer n'est pas offert, exactement comme une forme dont le pool ne couvre pas
+                // le total (`#accelerate`, troisième condition).
+                $payableNonStandard = $amount->costs->xp <= $xp
+                    && ($amount->costs->discard === null ? 0 : $amount->costs->discard->amount) <= $discardable;
+
+                $total = $declaredCardTotal;
+            } else {
+                $total = $cost->appliedTo($printed, $amount instanceof CardCost ? $amount : null);
+            }
+
+            // <a id="le-total-survit-a-l-offre"></a>
+            // 356 — le TOTAL est porté même quand la forme n'est plus offerte, et il le FAUT : un
+            // item Pending dont le coût additionnel vient d'être PAYÉ (422.1) est relu par
+            // `pending()`, et la main qui a payé ne peut plus le payer une seconde fois. Sans ce
+            // total, `totalCost()` n'aurait plus le prix de ce que le joueur est en train de payer.
+            $totals[$cost->value] = $total;
+
             $options = $this->solver->options($total, $sources, $poolEnergy, $poolPower);
 
-            if ($options !== []) {
+            if ($options !== [] && $payableNonStandard) {
                 $declarable[$cost->value] = $options;
 
                 if ($amount instanceof CardCost) {
@@ -912,7 +975,7 @@ final readonly class RiftboundPlayableCards
             }
         }
 
-        return ['options' => $declarable, 'written' => $written];
+        return ['options' => $declarable, 'written' => $written, 'totals' => $totals];
     }
 
     /**
@@ -1367,6 +1430,7 @@ final readonly class RiftboundPlayableCards
         array $card,
         ?ChainItem $item = null,
         ?CardCost $alternate = null,
+        bool $declaresAdditional = false,
     ): CardCost {
         // 829.1.c.1 — « *an alternative cost, **replacing** the base cost of the card* ». L'entrée
         // du calcul change, la suite ne bouge pas d'une ligne : la 356.3, la 356.4 et le plancher
@@ -1396,7 +1460,46 @@ final readonly class RiftboundPlayableCards
             // la zone qui tient l'instance, et jamais supposée : l'offre traverse la main, la
             // Champion Zone et le Trash dans le même passage (`#deux-origines`).
             playedFrom: $item->origin ?? self::originOf($board, $seatIndex, $instanceId),
+            // 356.2 — le coût additionnel que la CARTE écrit, appliqué **en entier** par le site
+            // unique (`CostResolver` `#le-cout-additionnel-dune-carte`). L'applicabilité se décide
+            // ICI parce que c'est le seul endroit qui tienne les trois faits : la carte le porte,
+            // la 356.2.a.1 le rend obligatoire, et l'item dit s'il a été déclaré (355.15).
+            cardAdditional: $this->appliedAdditionalCost((string) $card['cardId'], $item, $declaresAdditional),
         );
+    }
+
+    /**
+     * <a id="quand-un-cout-additionnel-sapplique"></a>
+     * **356.2.a.1 / 356.2.b.1 — ce coût additionnel s'applique-t-il à CE chiffrage ?**
+     *
+     * Trois réponses et une seule raison chacune : un coût **obligatoire** s'applique toujours (il
+     * ne se déclare pas), un **optionnel** s'applique quand l'item l'a déclaré à l'étape 2 (355.15),
+     * et l'offre en demande le chiffrage explicitement pour publier sa **seconde forme**
+     * (`#accelerate`). `null` partout ailleurs, y compris pour la forme NUE d'une carte qui en
+     * porte un — offrir le prix de la forme déclarée sous l'identifiant de la nue ferait payer un
+     * coût que personne n'a choisi.
+     */
+    private function appliedAdditionalCost(string $cardId, ?ChainItem $item, bool $declares): ?CardAdditionalCost
+    {
+        $cost = $this->effects->cardAdditionalCostOf($cardId);
+
+        if ($cost === null) {
+            return null;
+        }
+
+        // L'appelant CHIFFRE la forme déclarée — l'offre pour publier sa seconde entrée, ou la
+        // forme nue d'une carte à coût OBLIGATOIRE, qui n'en a qu'une.
+        if ($declares) {
+            return $cost;
+        }
+
+        // 356.2.a.1 — un obligatoire s'applique sans être déclaré, donc dès qu'un item existe.
+        if (!$cost->optional) {
+            return $item !== null ? $cost : null;
+        }
+
+        // 356.2.b.1 / 355.15 — un optionnel ne s'applique que si l'étape 2 l'a inscrit sur l'item.
+        return $item !== null && $item->choice(AdditionalCost::Card->value) === true ? $cost : null;
     }
 
     /**

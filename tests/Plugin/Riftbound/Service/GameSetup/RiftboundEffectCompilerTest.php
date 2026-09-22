@@ -3440,7 +3440,12 @@ final class RiftboundEffectCompilerTest extends TestCase
             'kind' => 'additional_cost',
             'optional' => true,
             'keywordId' => null,
-            'costChoices' => [['kind' => 'discard', 'amount' => ['kind' => 'constant', 'amount' => 1]]],
+            // 428 / 357.2 — un `kill` qui DÉSIGNE : sa population se décrit par une clause, donc
+            // elle demande le lecteur de cibles du compilateur et non le namer statique
+            // ({@see AdditionalCostShape} `#la-defausse-se-lit-ici`). La défausse, elle, se lit
+            // depuis la task-143 — c'est l'unique composante non standard de la 356.2 qui n'écrive
+            // aucune clause au corpus.
+            'costChoices' => [['kind' => 'kill', 'target' => ['determiner' => 'a', 'filter' => []]]],
             'consequence' => null,
         ];
 
@@ -3449,7 +3454,7 @@ final class RiftboundEffectCompilerTest extends TestCase
         $this->assertRefused(
             'addcost',
             EffectCompilationRefusal::UnsupportedAbility,
-            'additional_cost:optional:discard',
+            'additional_cost:optional:kill',
         );
     }
 

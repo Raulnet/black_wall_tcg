@@ -61,6 +61,22 @@ enum EventFact: string
     /** 708 — « *A Unit "is Mighty" as long as its Might is 5 or greater* ». */
     case MightyParticipants = 'mighty_participants';
 
+    /**
+     * <a id="additional-cost-paid"></a>
+     * **356.4.f.1 — « *An optional additional cost was "paid" if the player made the DECISION to
+     * pay it* »**, et c'est pourquoi c'est un booléen et non un montant.
+     *
+     * La règle écrit la phrase suivante en toutes lettres : « *It doesn't matter how much the
+     * player actually paid.* » Un nombre serait donc faux deux fois — une remise de la 356.4.f peut
+     * ramener le coût à zéro sans que la décision cesse d'avoir été prise, et un coût NON standard
+     * (357.2) ne se chiffre pas du tout.
+     *
+     * **Elle est ABSENTE quand la carte n'écrit AUCUN coût additionnel optionnel**, et `false`
+     * quand elle en écrit un que le contrôleur a décliné — deux réponses différentes, la stance
+     * d'{@see EventFacts} `#absente`.
+     */
+    case AdditionalCostPaid = 'additional_cost_paid';
+
     /** Le numéro de règle qui fonde cette clef — cité par le journal et par un refus. */
     public function rule(): string
     {
@@ -71,6 +87,7 @@ enum EventFact: string
             self::AfterAttack => '464.2.c',
             self::OpenBattlefield => '170.11.c',
             self::MightyParticipants => '708',
+            self::AdditionalCostPaid => '356.4.f.1',
         };
     }
 
@@ -86,7 +103,7 @@ enum EventFact: string
         return match ($this) {
             self::CauseKind => is_string($value) && ChainItemKind::tryFrom($value) !== null,
             self::EnergySpent, self::ExcessDamage, self::MightyParticipants => is_int($value) && $value >= 0,
-            self::AfterAttack, self::OpenBattlefield => is_bool($value),
+            self::AfterAttack, self::OpenBattlefield, self::AdditionalCostPaid => is_bool($value),
         };
     }
 }

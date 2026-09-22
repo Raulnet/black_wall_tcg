@@ -162,12 +162,41 @@ enum AdditionalCost: string
      */
     case Repeat = 'repeat';
 
+    /**
+     * <a id="card"></a>
+     * **356.2.b.1 — le coût additionnel que la CARTE écrit, sans mot-clef pour le nommer.**
+     *
+     * ```
+     * 355.1.a.   This includes the choice of whether or not to pay an Optional Additional Cost.
+     * 356.2.b.1. Some Optional Costs … are Non-Mandatory, and must be paid only if the player made
+     *            the choice to pay them in step 2. They use the phrase "as an additional cost" …
+     * 356.4.f.1. An optional additional cost was "paid" if the player made the decision to pay it.
+     * ```
+     *
+     * **Une seule clef pour toutes les formes, et c'est le ⚖️ n°1 de la task-143 (option A,
+     * Raulnet 2026-09-22)** : ce que la carte demande — une ressource, de l'XP, une défausse, un
+     * objet à épuiser, à tuer ou dont on dépense le Buff — est lu **sur la carte à la
+     * compilation** ({@see \App\Plugin\Riftbound\Service\GameSetup\AdditionalCostShape::costOf()}),
+     * donc la déclaration n'a rien à dire de plus que « oui ». Un `case` par verbe aurait dit ce
+     * que la carte dit déjà, et une carte à deux verbes aurait demandé deux clefs pour **un** choix
+     * — la 355.1.a en parle au singulier par carte.
+     *
+     * **Son montant est donc écrit sur la CARTE** (`#qui-ecrit-le-montant`), comme celui d'un
+     * `[Repeat]` : il arrive en argument, et un appelant qui ne le fournirait pas lève.
+     *
+     * **Ce n'est PAS le coût OBLIGATOIRE de la 356.2.a** : celui-là ne se déclare pas, il
+     * s'applique — il n'entre donc jamais dans cette enum, et l'offre le fond dans le coût imprimé
+     * avant de chiffrer quoi que ce soit.
+     */
+    case Card = 'additional';
+
     /** La règle qui décrit ce surcoût — celle qu'un refus cite. */
     public function rule(): string
     {
         return match ($this) {
             self::Accelerate => '805.1.a',
             self::Repeat => '820.1.c.1',
+            self::Card => '356.2.b.1',
         };
     }
 
@@ -184,7 +213,9 @@ enum AdditionalCost: string
     {
         return match ($this) {
             self::Accelerate => false,
-            self::Repeat => true,
+            // 356.2.b.1 — « *you may discard 1 as an additional cost* » : c'est la CARTE qui dit
+            // quoi payer, comme la 820.1.c le laisse à la carte pour `[Repeat]` (`#card`).
+            self::Repeat, self::Card => true,
         };
     }
 
@@ -201,7 +232,9 @@ enum AdditionalCost: string
     {
         return match ($this) {
             self::Accelerate => true,
-            self::Repeat => false,
+            // 356.2 ne réserve rien : les 36 nœuds sans mot-clef du corpus sont sur des unités
+            // comme sur des sorts, donc `play:{id}:additional` existe **sans** Location.
+            self::Repeat, self::Card => false,
         };
     }
 
@@ -226,6 +259,9 @@ enum AdditionalCost: string
             self::Accelerate => true,
             // 820.1 — « *Repeat is an **Optional** Additional Cost keyword* ».
             self::Repeat => true,
+            // 356.2.b.1 — cette clef ne sert QU'à la forme non mandatory : un coût obligatoire
+            // (356.2.a.1) ne se déclare pas, donc il n'atteint jamais cette enum (`#card`).
+            self::Card => true,
         };
     }
 
@@ -255,6 +291,11 @@ enum AdditionalCost: string
             // touche à rien de la façon dont un permanent entre. Le `false` est un fait de la
             // règle, pas un défaut : un `true` ferait entrer prête une unité que la 359.2.c épuise.
             self::Repeat => false,
+            // 356.2.b.1 — ce que payer ce coût produit est écrit sur la CARTE (une remise, une
+            // instruction, un coût de base écrasé), jamais un état d'entrée : les 36 nœuds du
+            // corpus sont mesurés, aucun n'écrit « *I enter ready* ». L'état d'entrée, lui, a ses
+            // quatre sources nommées ({@see PlayCard} `#trois-lectures`).
+            self::Card => false,
         };
     }
 
@@ -301,6 +342,14 @@ enum AdditionalCost: string
             self::Repeat => self::plus($printed, $written ?? throw new \LogicException(
                 'Rule 820.1.c: the Repeat cost is written on the card and must be passed in.',
             )),
+            // 356.2.b.1 — son coût a TROIS parts qui ne s'additionnent pas toutes (une composante
+            // de base écrasée par la 356.1.b, des ressources ajoutées par la 356.2, une remise
+            // bornée par la 356.6), donc il est appliqué **en entier** au site unique du Total Cost
+            // ({@see CostResolver::totalFor()}) et jamais par cette addition
+            // ({@see \App\Plugin\Riftbound\Game\Play\CardAdditionalCost} `#deux-moities`).
+            self::Card => throw new \LogicException(
+                'Rule 356.2.b.1: a card additional cost is applied by CostResolver, never by appliedTo().',
+            ),
         };
     }
 
@@ -340,6 +389,13 @@ enum AdditionalCost: string
         $total = $printed;
 
         foreach (self::declaredOn($item) as $cost) {
+            // 356.2.b.1 — le coût qu'une CARTE écrit est appliqué par `CostResolver::totalFor()`,
+            // qui tient ses trois parts et le plancher de la 356.6 ({@see self::Card}). L'y
+            // additionner ici le compterait **deux fois**.
+            if ($cost === self::Card) {
+                continue;
+            }
+
             $total = $cost->appliedTo($total, $cost->writtenOnTheCard() ? $written : null);
         }
 
