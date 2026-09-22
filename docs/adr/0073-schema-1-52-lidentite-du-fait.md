@@ -41,7 +41,7 @@ existe et dit ce que le DÉCLENCHEUR **surveille** ; l'y ranger ferait lire `end
 comme « concerne cette unité », c'est-à-dire une capacité qui ne partirait **jamais**.
 
 La task-137 avait mesuré et ARRÊTÉ le premier point en nommant précisément ce qu'il faudrait
-(`.agent/moteur.md#un-fait-de-nimporte-quel-siege`).
+(`src/Plugin/Riftbound/.agent/moteur/17-sujet-des-declenchements.md#un-fait-de-nimporte-quel-siege`).
 
 ## Décision
 

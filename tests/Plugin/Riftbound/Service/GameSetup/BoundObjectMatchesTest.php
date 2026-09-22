@@ -34,7 +34,7 @@ use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
  * <a id="le-camp-survit"></a>
  * **Le camp SURVIT au changement de zone** (189), et c'est ce qui rend « *If it **was** an enemy
  * unit* » lisible sur une carte que le `kill` vient d'envoyer au Trash — là où un état binaire ne
- * le serait pas (124.1 le fait tomber, `.agent/moteur.md#le-sujet-est-un-objet`).
+ * le serait pas (124.1 le fait tomber, `src/Plugin/Riftbound/.agent/moteur/17-sujet-des-declenchements.md#le-sujet-est-un-objet`).
  */
 final class BoundObjectMatchesTest extends KernelTestCase
 {
@@ -98,7 +98,7 @@ final class BoundObjectMatchesTest extends KernelTestCase
      * Deux ENTRENT — le camp d'une cible tuée (189) et le type d'une carte révélée (424.1.a.2) —
      * et les trois autres descendent d'une couche : le filtre compile, et ce qui bute est l'EFFET
      * que la branche contient. Aucune ne reste sous le motif de départ, et chacune nomme son
-     * chantier plutôt qu'une famille (`.agent/moteur.md#grain-action`).
+     * chantier plutôt qu'une famille (`src/Plugin/Riftbound/.agent/moteur/16-grain-du-refus-et-declenchements.md#grain-action`).
      */
     public function test_the_five_matches_filter_cards_are_closed(): void
     {
@@ -175,7 +175,7 @@ final class BoundObjectMatchesTest extends KernelTestCase
      * Les deux cartes nomment désormais leur chantier réel : un `detach` (435) et un
      * `place_in_zone`, deux effets **sans handler**. C'est ce que ce dossier appelle descendre d'une
      * couche — le camp ne change pas, le travail nommé oui
-     * (`.agent/moteur.md#grain-action`).
+     * (`src/Plugin/Riftbound/.agent/moteur/16-grain-du-refus-et-declenchements.md#grain-action`).
      */
     public function test_what_still_refuses_names_the_effect_and_not_the_condition(): void
     {

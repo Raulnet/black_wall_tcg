@@ -7,7 +7,7 @@
 # — ici trois dérivés et cinq gardes, ailleurs deux dérivés et trois gardes.
 #
 # Les chemins y sont relatifs à la RACINE du dépôt : `make -f` ne change pas de répertoire.
-.PHONY: rules-index rules-check rules-diff rules-impact rules-convert
+.PHONY: rules-index rules-check rules-diff rules-impact rules-convert moteur-index moteur-check
 
 ## rules-index: Regenerate the derived files of the rulebook (index + sections + citation census)
 #
@@ -197,3 +197,27 @@ rules-convert: ## Convert a rulebook PDF into this repo's Markdown shape (PDF=�
 	@echo ""
 	@echo "Forme OK. Étape suivante — le DIFF, qui a besoin des deux documents :"
 	@echo "  make rules-diff NEW=$(if $(OUT),$(OUT),$(RULES_CONVERT_OUT))"
+
+## moteur-index: Regenerate the ANCHOR index of the Riftbound engine doctrine (task-146, ADR 0076)
+#
+# La doctrine du moteur Riftbound vit sous `src/Plugin/Riftbound/.agent/moteur/`, UN FICHIER PAR
+# MÉCANIQUE, et n'est `@`-importée par personne : elle se consulte PAR ANCRE, jamais entière — le
+# mécanisme du règlement appliqué à la doctrine. `MOTEUR_INDEX.md` en est le point d'entrée, et il
+# est DÉRIVÉ comme `RULES_INDEX.md` : une ligne par ancre et par titre `###`, le fichier qui la porte,
+# ce que la section annonce et les numéros de règle cités dans son bloc — filtrés par le règlement
+# (`--numbered`), donc un compte (« 461 offerts ») n'y passe pas pour une règle.
+#
+# L'OUTIL est générique (`tools/docs/anchor_index.py`, il lit n'importe quel Markdown) ; CETTE
+# recette est Riftbound parce qu'elle nomme le répertoire, le titre et le règlement (ADR 0064).
+# Sur l'HÔTE, pour la raison des cibles du règlement : c'est un fichier, pas une donnée.
+MOTEUR_DIR ?= src/Plugin/Riftbound/.agent/moteur
+MOTEUR_INDEX ?= src/Plugin/Riftbound/.agent/MOTEUR_INDEX.md
+MOTEUR_INDEX_TITLE ?= Index du moteur Riftbound
+MOTEUR_INDEX_RUN = python3 tools/docs/anchor_index.py $(MOTEUR_DIR) --output $(MOTEUR_INDEX) \
+	--title "$(MOTEUR_INDEX_TITLE)" --numbered $(RULEBOOK)
+moteur-index: ## Regenerate src/Plugin/Riftbound/.agent/MOTEUR_INDEX.md
+	@$(MOTEUR_INDEX_RUN) --write
+
+## moteur-check: Fail when MOTEUR_INDEX.md no longer matches the files of moteur/
+moteur-check: ## Check that the engine anchor index matches its files
+	@$(MOTEUR_INDEX_RUN) --check

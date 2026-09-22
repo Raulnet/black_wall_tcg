@@ -133,7 +133,7 @@ flux, comme une pioche vide reste une case (`pile()`).
 **⚠️ ELLE EST SERVIE, ET AUCUN PIXEL NE LA REND** (task-134) — l'hôte a son producteur, et c'est le
 sens de la case qui change, pas sa structure :
 
-- **la Facedown Zone est PEUPLÉE.** La Game Action Hide (421, `.agent/moteur.md#cacher-une-carte`)
+- **la Facedown Zone est PEUPLÉE.** La Game Action Hide (421, `src/Plugin/Riftbound/.agent/moteur/08-cacher-et-face-cachee.md#cacher-une-carte`)
   y pose une carte depuis la main ou la Champion Zone, et l'offre de la Main Phase porte un
   `hide:{instance}:battlefield:{n}`. Le Cleanup savait déjà en **retirer** (107.3.d) et le fait
   désormais en **RÉVÉLANT** (421.4) ;
@@ -266,7 +266,7 @@ réponse qui ne désigne personne. Trois questions à trancher, et elles rejoign
 navigateur ne verra donc jamais un recyclage sans un plateau monté à la main.
 
 **ET LA MÊME PORTE MANQUE POUR UN LOT REGARDÉ** (task-136, **zéro ligne de JS écrite**). Le moteur
-sert le **même** arrêt et la **même** forme (`.agent/moteur.md#choisir-dans-un-lot-regarde`), avec
+sert le **même** arrêt et la **même** forme (`src/Plugin/Riftbound/.agent/moteur/03-fenetres-continuations-et-regards.md#choisir-dans-un-lot-regarde`), avec
 deux différences que l'écran devra porter :
 
 - **les candidates peuvent être PUBLIQUES.** Un lot **révélé** (424.1) est servi aux deux sièges,
@@ -308,7 +308,7 @@ choisie. `first_location` prendrait de toute façon la première case offerte, d
 navigateur ne verra jamais une destination *choisie* sans un plateau monté à la main.
 
 **⚠️ ET UN SIÈGE CPU Y MÈNE DEPUIS LA TASK-96, sur les DEUX paires de mesure** : la 439.2.b.1 fait
-NOMMER la case d'un token créé (`.agent/moteur.md#la-destination-dun-token`), et c'est la même
+NOMMER la case d'un token créé (`src/Plugin/Riftbound/.agent/moteur/05-destinations-modes-et-retrait.md#la-destination-dun-token`), et c'est la même
 attente sous la même forme — `location:{stepIndex}:{id}`, un troisième énumérateur derrière le même
 arrêt. `create_object` est résolu **220 fois** sur `Lux Proving Grounds / Garen Proving Grounds` et
 **426 fois** sur `Viktor Champion Deck / Best Of Ivern Rqutrecht`, donc la question n'est plus
@@ -456,7 +456,7 @@ et l'écart est nommé plutôt que retiré en silence (`session-read.spec.js`
 **ET LE SMART PASS A PERDU LE SIEN AU MÊME TITRE** (task-128, mesuré) : l'état que
 `move-et-showdown` nommait `showdown-smart-pass` prouvait une **absence** — une fenêtre de la 347
 que le siège tenu n'avait jamais vue —, et le Smart Pass ne tire que si l'offre de ce siège ne porte
-**que la passe** (`.agent/moteur.md#le-smart-pass`). `Lux Proving Grounds` tient deux `Stupefy`
+**que la passe** (`src/Plugin/Riftbound/.agent/moteur/03-fenetres-continuations-et-regards.md#le-smart-pass`). `Lux Proving Grounds` tient deux `Stupefy`
 jouables en Showdown (347.1), donc le siège EST interrogé : l'état s'appelle désormais
 `showdown-referme` et le parcours affirme ce qui est vrai — **deux** passes consignées, celle du CPU
 (`only_legal_action`) et celle du joueur (`decidedBy` nul). Le Smart Pass reste écrit et testé au
@@ -593,7 +593,7 @@ comptent.
 
 **ET LES POCHES FLÉCHÉES DU POOL SONT SERVIES SANS QU'AUCUN PIXEL NE LES RENDE** (task-104, **zéro
 ligne de JS ni de CSS**). `projection.seats[i].pockets` porte les parts du Rune Pool dont l'usage est
-borné par un texte de carte (377.2.b — `.agent/moteur.md#les-poches-flechees`), avec leur borne en
+borné par un texte de carte (377.2.b — `src/Plugin/Riftbound/.agent/moteur/15-rune-pool-et-total-cost.md#les-poches-flechees`), avec leur borne en
 identifiants ; la case des compteurs, elle, ne connaît qu'Energy et Power. Ce qu'une spécification
 doit trancher :
 
@@ -678,7 +678,7 @@ familles de cartes vont lui demander une SÉLECTION, et toutes désignent des ca
 |---|---|---|
 | `Vi, Destructive` (ogn-036-298) — « *Recycle 1 from your trash: give me +1 [M] this turn* » | choisir UNE carte à recycler, comme COÛT d'une activation (357.2) | **SERVI depuis la task-102** : une attente `choice` dont les candidates sont le Trash — la 3ᵉ zone après la main (422.1.a) et le dessus du deck (436, task-61) —, `remaining: 1`, et **AUCUN masquage** (108.2.d). La spécification part donc du servi, comme pour le `[Flow]` ci-dessous |
 | `Last Rites` (sfd-150-221) — « *[Equip] — [Chaos], Recycle 2 cards from your trash* » | en choisir DEUX, un coût non standard à deux désignations | **SERVI par son ACTIVATION** (`remaining: 2`, 422.5 lue pour la 416.6) et **PAS par la 821** : un Weaponmaster paie ce coût « *as though that Equip ability was being activated* » **sans l'activer** (821.1.c.6), donc aucun item Pending ne porte la question et l'Equipment reste où il est (821.1.c.5) |
-| `[Flow]` (829, **15 sorts**) — jouer un sort DEPUIS le Trash | choisir la carte à jouer, puis la payer | **SERVI depuis la task-65** : `gestures` porte un `kind: play` sur les cartes du Trash qu'un `[Flow]` autorise, `[]` sur les autres, et **aucun `unplayable`** nulle part. La spécification peut donc partir de ce qui est servi ; `Immortal Phoenix` et `Death from Below` (419.3), elles, n'ont **toujours** pas de producteur — leur refus est au-dessus du nœud `play` (`.agent/moteur.md#la-troisieme-origine`) |
+| `[Flow]` (829, **15 sorts**) — jouer un sort DEPUIS le Trash | choisir la carte à jouer, puis la payer | **SERVI depuis la task-65** : `gestures` porte un `kind: play` sur les cartes du Trash qu'un `[Flow]` autorise, `[]` sur les autres, et **aucun `unplayable`** nulle part. La spécification peut donc partir de ce qui est servi ; `Immortal Phoenix` et `Death from Below` (419.3), elles, n'ont **toujours** pas de producteur — leur refus est au-dessus du nœud `play` (`src/Plugin/Riftbound/.agent/moteur/02-couts-non-standard-et-origines.md#la-troisieme-origine`) |
 
 Ce qu'une spécification devra trancher, et que le tiroir actuel ne sait pas faire : **parcourir un
 Trash grand** (trente cartes au tour 15 est ordinaire — défilement, pagination ou filtre par type,

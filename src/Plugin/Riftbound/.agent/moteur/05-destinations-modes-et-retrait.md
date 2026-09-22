@@ -1,0 +1,147 @@
+# Moteur Riftbound — Destination d'un Move ou d'un token, modes, retrait d'une déclenchée
+
+> **Se consulte par ancre, jamais entier** : [`MOTEUR_INDEX.md`](../MOTEUR_INDEX.md) donne, pour chaque
+> ancre et chaque titre, le fichier qui la porte. Corps déménagé **mot pour mot** depuis
+> `.agent/moteur.md` (lignes 552–689 au commit `be3807e7`) par la task-146
+> ([ADR 0076](../../../../../docs/adr/0076-la-doctrine-du-moteur-riftbound-vit-dans-son-plugin.md)) :
+> seuls les chemins relatifs des liens ont été recalculés.
+
+<!-- fin de l'en-tête — le corps recopié mot pour mot commence à la ligne suivante -->
+<a id="la-destination-dun-move"></a>
+**Ce que la 449.1 ajoute au genre `choice`** : un `move` dont la carte n'écrit pas la destination
+fait NOMMER une case au contrôleur, en pleine résolution — `SuspensionStage::Location` (schéma 1.34,
+[ADR 0046](../../../../../docs/adr/0046-schema-1-34-location-en-resolution.md)), un énumérateur à lui
+(`RiftboundLocationChoice`), et l'action `location:{rang}:{id}` en vocabulaire de `PlayLocation`.
+C'est la **seule** des cinq sources du genre dont la réponse ne désigne aucun objet : `choice:`
+porte une instance, `mode:` un rang de branche, celle-ci une **case** (446.1) — et rien n'y est
+masqué, le Board étant public (107.1.d).
+
+**Ce que la 446.1 laisse viser est toute Location du Board SAUF l'origine**, Battlefield vers
+Battlefield compris et **sans** `[Ganking]` : la 144.4 borne le *Standard* Move (420.2.b, 448), pas
+un Move par effet, et la 810.1.c.1 ne parle que du premier. `destinationsByInstruction()` est donc
+écrite à côté de `destinations()` et jamais à sa place — les trois gardes du geste discrétionnaire
+(le moment 144.1, le coût 144.2, la liste 144.4) ne bornent aucun Move par effet
+(`StandardMove` `#pas-la-144-4`). **En Duel la question a toujours au moins deux réponses**, donc
+la 355.10.d.2 n'a ici aucun occupant.
+
+**Rien de la destination n'est stocké** : les cases se relisent du Board depuis l'origine
+**courante** de l'unité à chaque question, et `EffectExecutor::destinationsForStep()` en est le
+lecteur **unique** — l'arrêt, l'énumérateur et la garde d'exécution le consultent tous les trois.
+L'exécution passe par le **même** `byInstruction()` que la Base, donc Contested (450), le Showdown
+(451), le Combat (452) et le cri de la 453 sont gratuits.
+
+<a id="la-destination-derivee-dun-move"></a>
+**ET LA DESTINATION SE DÉRIVE AUSSI SOUVENT QU'ELLE SE DEMANDE** (task-125) : trois formes du corpus
+ne posent AUCUNE question, parce que la carte NOMME le lieu — « *to here* » (359.3.f.1), « *that
+battlefield* » (le lieu où la source vient d'arriver, lu comme « *here* » : les deux nœuds du corpus
+pendent sous un `move_completed` de sujet `self`, et
+{@see \App\Tests\Plugin\Riftbound\Service\GameSetup\DerivedMoveDestinationTest} le tient sur
+les artefacts) et « *there* » (le Battlefield du Showdown COURANT, 464.2.c — la désignation est
+criée dans le Showdown qu'elle décrit, encore ouvert quand la déclenchée résout). Une LECTURE, jamais
+une question : faire choisir la case là où la carte l'écrit offrirait **plus** que la carte.
+
+**Et la question, elle, se BORNE** : « *to a different battlefield* » (355.10.b) retire la Base de la
+liste de la 446.1 — l'origine en est déjà exclue —, au seul lecteur des destinations.
+
+**Ce qui reste refusé porte son nom** : `ref:location_of_event_param` (`Vex, Mocking` ×2, « *move me
+to that battlefield* » où le lieu est celui de l'unité STUNNED) demande un objet du fait que ni
+`PendingTrigger` ni `ChainItem` ne portent jusqu'à la résolution — le lire du plateau demanderait de
+désigner « l'unité stunned » quand il peut y en avoir deux, donc ce qui le débloquerait est une clef
+de plus de la charge utile (1.42) et non une branche. Somme close des quatre entrantes, l'aveu CPU et
+les deux paires : [task-125](../../../../../docs/tasks/task-125-un-move-optionnel.md#mesures).
+
+<a id="la-destination-dun-token"></a>
+**LA 439.2.b.1 EST LE TROISIÈME APPELANT DU MÊME ARRÊT** (task-96) — après le Move de la 449.1 et
+la carte que la 419.3 fait jouer —, et la règle renvoie elle-même à la liste du Play : « *Permanents
+will be Created at any location on the Board that they can be played to* », c'est-à-dire la 355.2.a.
+`PlayDestinations::forToken()` la sert donc par le **même** énumérateur que la 88, sans une seconde
+liste. **Aucun schéma ne monte** : l'arrêt existe depuis la 1.34, `SuspensionStage::Location` est
+réemployé tel quel, et l'identifiant reste `location:{rang}:{id}`.
+
+**La 439.2.c est ce qui l'autorise** — « *specified implicitly by the Game Action being performed* »,
+avec pour exemple le texte même des cartes du corpus (« *Play a 1 [M] Recruit token* ») : la liste
+vient du Play sans que le token traverse la Chain. Ce n'en reste pas moins un **Create** (439) et
+non un Play — aucun coût, aucune fenêtre, aucun Chain Item.
+
+**Ce que « *here* » fait est une LECTURE et jamais une question** (359.3.f.1, 6 nœuds) : la Location
+de la source, relue à l'exécution comme celle d'un Move « *to here* ». Une source qui n'est à aucun
+Battlefield fait **ignorer** l'instruction (359.3.e.6) plutôt que poser à la Base — « la Base » sans
+dire de qui n'est pas ce que la carte a écrit.
+
+**LA 355.10.d.2 A ICI SON PREMIER OCCUPANT HORS GEAR** : un contrôleur sans Battlefield contrôlé n'a
+que sa Base, donc les quatre tokens de `Recruit the Vanguard` sont posés **sans question** — ce qui
+distingue ce geste d'un Move, dont la question a toujours deux réponses en Duel. Et **N tokens sont
+N questions** : un `repeat` est déroulé en N pas à la compilation (`#executer-n-fois`), donc « *You
+may play them to different locations* » est gratuit.
+
+**Contested est appliqué par la 190.3.a et non par la 190.3.a.1** : la sous-règle ne parle que
+d'unités « *moving to or being played to* », or la 185.2.a distingue « created » de « played » ; la
+règle mère écrit « *or otherwise becomes present there* », ce qui est exactement ce qu'un token fait.
+
+**Ce qui reste refusé porte son nom** : `create_token:destination:battlefield:{role}` (un lieu que
+le nœud dérive au lieu de le nommer « here ») et `:battlefield:non_unit` (359.2.d, zéro occupant).
+Somme close des 14, entrantes carte par carte et remesures CPU :
+[task-96](../../../../../docs/tasks/task-96-la-destination-dun-token.md#mesures).
+
+**ET LE TOKEN N'A PAS TOUJOURS UNE CARTE POUR LE DÉCRIRE** (439.2, task-123, schéma 1.48) : cinq
+familles du corpus n'ont aucune carte token, donc leur `cardId` est **SYNTHÉTIQUE** (`token:mech:unit:3`)
+et leurs caractéristiques — types, Might, tags — voyagent sur l'objet créé, ce qui permet à
+« *Your Mechs have +1 [M]* » de compter celui qu'une autre carte a posé
+([ADR 0069](../../../../../docs/adr/0069-schema-1-48-un-token-sans-carte-de-corpus.md)).
+
+**ET LE QUATRIÈME ÉNUMÉRATEUR EST ARRIVÉ PAR LA TASK-119**, derrière le même arrêt et le même
+identifiant : un « *Deal 3 to all enemy units **at a battlefield*** » (355.10.b) ne déplace ni ne
+crée rien — ce que le contrôleur nomme est le LIEU où sa population se trouve —, et sa liste est
+**tous** les Battlefields du Board, contrôlés ou non, la carte ne restreignant rien
+([task-119](../../../../../docs/tasks/task-119-double-et-chaque-unite-a-un-battlefield.md#mesures)).
+
+<a id="un-mode-injouable-nest-pas-offert"></a>
+**UN MODE DONT LA 355.8 NE SATISFAIT AUCUNE CIBLE N'EST PAS OFFERT** (355.3, task-96), et c'est le
+défaut de la `#la-402-3-avait-un-trou` une couche plus bas : `satisfiable()` autorise l'annonce dès
+qu'**une** branche est jouable — la 355.3 fait choisir le mode APRÈS —, donc l'offre de modes doit
+ne porter que ces branches-là. Sans ça, `first_mode` prenait la première, l'item restait Pending
+sans qu'aucune cible soit demandée, et le paiement **levait**.
+
+**Le lecteur est UNIQUE** : `RiftboundTargetChoice::satisfiableWithMode()` répond à l'annonce
+(« au moins une ? ») et à l'offre (« lesquelles ? »). Quand il n'en reste **qu'une**, la 355.10.d.2
+la pose sans demander (`RiftboundModeChoice::resolveObviousMode()`), et zéro mode jouable **lève** —
+l'annonce l'aurait interdit. **Une capacité modale n'est pas filtrée** (`satisfiableAbility()` n'a
+pas de variante par branche) : zéro occupant, aucun `choice` d'artefact ne compile à la racine d'une
+capacité.
+
+<a id="le-retrait-rend-la-parole"></a>
+**UNE CAPACITÉ DÉCLENCHÉE RETIRÉE REND LA PAROLE** (383.3.a.2 + 340.2 + 346.1). Vider la Chain
+retire Priority à tout le monde ; les deux sorties par RÉSOLUTION repassent par
+`ChainProcess::returnToAnOpenState()`, le **retrait** ne le faisait pas — donc une déclenchée sans
+cible légale, retirée pendant un **Showdown**, laissait le détenteur du Focus sans Priority et
+personne ne pouvait plus faire avancer le plateau. Le Focus **ne passe pas** : la 383.3.a.2 déclare
+la capacité « *to have not triggered* ». Mesuré, et le défaut est ANTÉRIEUR à la task qui l'a
+atteint : **20 parties sur 30** gelaient sur `Kennen Draft` / `Shen Champion Deck`
+([task-95](../../../../../docs/tasks/task-95-les-conditions-composees-dun-declencheur.md#le-gel)).
+
+<a id="pas-de-drain-sous-une-resolution-ouverte"></a>
+**UNE RÉPONSE QUI LAISSE LA RÉSOLUTION OUVERTE NE DRAINE AUCUN DÉCLENCHEMENT** (321, « *A cleanup
+cannot occur during a Resolution* »). `detect()` pose les capacités déclenchées **sur la Chain**,
+donc au-dessus de l'item suspendu : `topChainItem()` cesse alors de désigner celui que la suspension
+nomme, la reprise résout le mauvais item, et la question se repose au rang 0 du premier —
+indéfiniment. **Ce n'est pas une hypothèse** : une partie a bouclé sur 3 732 résolutions d'un seul
+`Ride the Wind`, et ni les 2 548 tests ni la paire de référence ne le voyaient
+([task-73](../../../../../docs/tasks/task-73-move-vers-une-location-choisie.md#le-gel)).
+
+**Ce qui distingue la défausse, et c'est la règle qu'il faut relire avant de recopier un site** : la
+422.1.b crie **sans** rendre de Cleanup Outstanding, donc `chooseDiscard()` peut drainer ; la 453
+fait les deux. Un garde de source le tient (`CleanupTimingTest`
+`#pas-de-drain-sous-une-suspension`).
+
+**Ce que la 355.3 ajoute au genre `choice`** : le contrôleur d'un item **Pending** tranche une liste
+à puces avant tout ciblage, `SuspensionStage::Mode` se lit **avant** `Target` (un mode décide
+*quelles instructions existent*), le rang retenu vit dans `ChainItem::$choices` (355.15) et rien de
+l'effet n'est stocké — une compilation reste une fonction pure de (`cardId`, choix figés).
+L'action est `mode:{stepIndex}:{rank}` et pas `choice:`, qui porte déjà une **instance**.
+
+**Pourquoi `reaction` est arrivée avec les sorts et pas avant — à lire une fois pour ne pas le
+réimplémenter de travers.** La 337.2 fait résoudre un **Unit** ou un **Gear** *dès sa finalisation* :
+les étapes 2 (Execute) et 3 (Pass) de la FEPR sont sautées, personne ne reçoit Priority, et jouer
+une unité **est un seul pas**. La 359.2 le dit depuis l'autre bout — « *A Permanent leaves the Chain
+and becomes a Game Object* ». La fenêtre appartient aux **sorts**.
+

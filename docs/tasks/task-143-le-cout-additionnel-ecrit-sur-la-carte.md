@@ -148,7 +148,7 @@ coût de carte, un `[Repeat]` payé d'une défausse est la même composante sur 
   présence) ; `ChainItem::$choices` (opaque, 82) ;
 - `Game/Play/ActivationCosts.php:121-133` (`resources`, `nonStandard`, `xp`, `recycle`, `discard`),
   `ActivationCost.php` (exhaust, kill, spend_buff, disempower — 102), `ActivationDiscard.php` (114),
-  `ActivationCostComponent` (`componentDueAt()`, `.agent/moteur.md#deux-couts-qui-demandent`) ;
+  `ActivationCostComponent` (`componentDueAt()`, `src/Plugin/Riftbound/.agent/moteur/02-couts-non-standard-et-origines.md#deux-couts-qui-demandent`) ;
   `Game/Play/SuspensionStage.php` (`ActivationCost`, 1.44) ;
   `Service/GameSetup/RiftboundPaymentAction` (`completeActivationCost()`) ;
   `Game/Play/PlayCard.php` (`discardForCost()`, `recycleForCost()`, `assertXpPayable()`) ;
@@ -304,7 +304,7 @@ impressions tombent sur la colonne suivante au lieu d'entrer.
 chacune nomme le travail qui manque. Deux obstacles les tiennent, et une carte peut porter les deux :
 
 - **le coût qui DÉSIGNE** — `exhaust`, `kill`, `spend_buff`, optionnels comme obligatoires,
-  **14 cartes** (le compte que `.agent/moteur.md#le-cout-additionnel-dune-carte` publie) : leur
+  **14 cartes** (le compte que `src/Plugin/Riftbound/.agent/moteur/14-couts-additionnels.md#le-cout-additionnel-dune-carte` publie) : leur
   population se décrit par un **filtre**, donc elle demande le lecteur de cibles du compilateur et
   non le namer statique ;
 - **la CONSÉQUENCE de la 356.4.f.1** — un « *If you do, draw 1* » (`:action`) ajoute une INSTRUCTION

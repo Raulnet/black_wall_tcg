@@ -60,7 +60,7 @@ of the Moon : chercher une liste qui les porte, sinon le dire.
   316.3 (`:118`) ; **aucune notion d'usage** ;
 - `Game/Play/PaymentSolver.php` — `options()` (dix appelants) ; `Game/Play/CardCost.php` —
   `coveredBy()` (quatre appelants) ; `Game/Play/AddAbility.php` `#encore-la` — `stillInPool()`, la
-  garde de l'annulation (`.agent/moteur.md#lannulation-suit-la-ressource`) ;
+  garde de l'annulation (`src/Plugin/Riftbound/.agent/moteur/02-couts-non-standard-et-origines.md#lannulation-suit-la-ressource`) ;
 - `Service/GameSetup/RiftboundEffectCompiler.php` — `activationRestriction()` :3695-3743 (lit
   `purposes` et REFUSE), `add_resource` :3922-4013 (`domain: null` :3985-3995 ; le
   `spend_restriction` refusé par son nom) ;

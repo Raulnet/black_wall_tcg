@@ -1,0 +1,187 @@
+# Moteur Riftbound — État d'entrée, Replacement de mort, capacités retardées
+
+> **Se consulte par ancre, jamais entier** : [`MOTEUR_INDEX.md`](../MOTEUR_INDEX.md) donne, pour chaque
+> ancre et chaque titre, le fichier qui la porte. Corps déménagé **mot pour mot** depuis
+> `.agent/moteur.md` (lignes 770–947 au commit `be3807e7`) par la task-146
+> ([ADR 0076](../../../../../docs/adr/0076-la-doctrine-du-moteur-riftbound-vit-dans-son-plugin.md)) :
+> seuls les chemins relatifs des liens ont été recalculés.
+
+<!-- fin de l'en-tête — le corps recopié mot pour mot commence à la ligne suivante -->
+<a id="letat-dentree"></a>
+**L'ÉTAT D'ENTRÉE D'UN OBJET A TROIS SOURCES ÉCRITES, ET UNE QUATRIÈME NOMMÉE** (359.2.c/d — une
+Unit entre **épuisée**, un Non-Unit Gear entre **prêt**). Ce défaut se remplace, et ce qui le
+remplace décide au seul instant de l'entrée :
+
+| Ce qui écrit l'état | Règle | Qui décide |
+|---|---|---|
+| un **coût payé** à l'annonce — `[Accelerate]` | 805.6 | le joueur, en payant |
+| l'**instruction** qui joue l'objet — « *Play a **ready** Sprite token* » | 184.1 | l'effet, sur son descripteur |
+| le **texte de la carte qui entre**, ou une **passive amie** | 359.2.c remplacée, 363 | la carte, relue à chaque entrée |
+| une **fenêtre** — « *Units you play this turn enter ready* » | 390.4 | la capacité RETARDÉE que le plateau porte (`#une-capacite-retardee`) |
+
+**`EntryStateResolver` est le lecteur unique des deux sites**, et c'est la raison de la classe :
+une carte entre par `PlayCard::enterTheBoard()` (359.2), un token par `CreateToken::forSeat()`
+(184.1), et « *Your tokens enter ready* » (`Renata Glasc`) ne vise que le second quand « *Other
+friendly units enter ready* » (`Magma Wurm`) ne vise que le premier. Le balayage **EST** la 740.1.a
+— on ne visite que les objets du contrôleur de l'entrant — et il suit
+`LayersResolver::boardObjectsOf()` mot pour mot.
+
+**LA CONDITION D'ENTRÉE LIT DEUX POPULATIONS DE PLUS DEPUIS LA TASK-122** (⚖️ n°3, option A) — et
+par le **même** `ExistenceConditionShape` que les trois autres familles, donc « ce que le Board sait
+trancher » n'a toujours qu'une définition :
+
+- un **TAG du corpus** (150.2) — « *I enter ready if you control another **Dragon*** » (`Direwing`).
+  C'est la forme que la task-113 a écrite pour la population d'une passive, lue ici par
+  {@see \App\Plugin\Riftbound\Game\Effect\Condition\BoardPopulation} sur la couche 0 : un tag
+  dit QUOI chercher aussi bien qu'une classification, donc une population qui n'a qu'un tag est
+  **bornée** et `TargetRequirement` cesse de lever ;
+- un **Battlefield CONTRÔLÉ** (190.2) — « *If an opponent controls a battlefield, I enter ready* »
+  (`Vayne, Hunter` ×3). Un Battlefield est une **case** du Board (141.1.a.1) et non un objet posé
+  dessus, donc `BoardPopulation` ne le trouve jamais : ce qui répond est un prédicat à lui
+  ({@see \App\Plugin\Riftbound\Game\Effect\Condition\OpponentControlsABattlefield}), et
+  `null` n'y est **pas** un adversaire (190.2.b, « *Controlled by no one* »).
+
+**Ce qui reste refusé porte son nom** : une population dans une **ZONE hors Board**
+(`replacement:entered_board:condition:zone:trash`, `Shadow Assassin` — le Trash n'est pas le Board,
+et une condition lue depuis la couche 0 ne peut pas dépendre du balayage de zone de
+`RiftboundTargetView` sans en faire une seconde dérivation), un `sharesNameWithSource`, et les
+quatre conditions que la 84 nommait déjà.
+
+**RIEN N'EST STOCKÉ et aucun schéma ne monte** : la condition d'un « *I enter ready if …* » est
+relue à l'instant de l'entrée par les trois lecteurs de condition de la task-84, et une passive amie
+n'est jamais posée en `ActiveEffect` — une source qui meurt cesse d'accorder sans qu'aucun chemin
+n'ait à retirer quoi que ce soit (363, `CostModifier` `#derive-jamais-stocke`). Ce qui est écrit est
+ce qui l'était déjà, `CardInstance::$exhausted`, et `setExhausted()` est appelé **une fois** parce
+que la 805.6 dit « *does not enter exhausted **and then** become ready* ».
+
+**UN DÉSACCORD ENTRE DEUX SOURCES LÈVE** plutôt que d'être tranché : ce serait la 370.2 et l'ordre
+de la 476, où le contrôleur choisit. **Zéro occupant au corpus**, mesuré — deux tests le montent à
+la main.
+
+<a id="letat-dentree-dune-rune"></a>
+**UNE RUNE CHANNELÉE A SON PROPRE ÉTAT D'ENTRÉE, et il ne passe par AUCUN des quatre ci-dessus**
+(430.2, task-107) : « *Channel 1 rune **exhausted*** » est une stipulation du Game Effect, donc elle
+voyage sur le PAS (`EffectStep::$entersExhausted`) au lieu d'être relue sur le plateau — la 430.2.a
+fait de « prêt » le défaut, ce que la tâche de tour (316.2) channelle déjà. La clause « *a rune* »
+que l'artefact écrit à côté n'est **pas** une cible : la 430.1 nomme elle-même l'objet de l'action
+(« *Runes from the top of a player's Rune Deck* »), donc il n'y a rien à désigner. **Une seule Game
+Action `Channel`** sert la tâche de tour et le handler d'effet, donc la phase ne gagne aucun pas
+(ADR 0008) et les deux chemins ne peuvent pas diverger.
+
+**Ce qui n'est pas un état d'entrée garde son refus, sous le nom de l'ÉVÉNEMENT qu'il regarde** :
+`replacement` (32 cartes sous un mot) est devenu `replacement:{event}`, et une condition que la
+task-84 ne sait pas lire laisse la carte refusée sous **le nom de la condition** et non sous
+`replacement`. Les **vrais** Replacements de la 370 (« *would … instead* ») ont leur propre
+lecteur depuis la task-120 (`#un-replacement-de-mort`), et ce qu'il ne lit pas est dehors, nommé.
+Détail, somme close et remesures : [task-85](../../../../../docs/tasks/task-85-l-etat-d-entree.md#mesures).
+
+<a id="un-replacement-de-mort"></a>
+**UNE MORT PEUT NE PAS AVOIR LIEU (370), ET LE POINT D'INTERCEPTION EST UNIQUE** (task-120).
+`Kill::isReplaced()` `#linterception` est consulté par les **deux** causes de la 428.1.a — la Kill
+Instruction et les Lethal Damage que le Cleanup constate (323.5, avant l'inventaire de la 323.4) —
+parce qu'une unité tuée par un texte et une unité qu'un Combat emporte meurent du **même**
+événement.
+
+**Ce qu'il consulte est RELU et jamais posé** (⚖️ n°1, option A) : `DeathReplacements` balaie les
+deux Boards comme `PermissionRestrictions` `#les-deux-boards`, lit la passive par `cardId` et rend
+le **premier applicable** (370.2). Une source qui meurt cesse de remplacer sans qu'aucun chemin
+n'ait à retirer quoi que ce soit (363), donc **aucun schéma ne monte** — et c'est aussi ce qui rend
+vrai le « *The next time* » de `Zhonya's Hourglass`, dont le Replacement **tue sa propre source**.
+
+**La 370.1.a.1 décide de ce qui NE PART PAS** : « *Modifying or replacing an event is the same as
+modifying or replacing that Game Action* » — la mort n'a pas lieu, donc aucun `permanent_killed`
+n'est crié pour l'objet visé, aucun Deathknell (808.1.d) et aucun « *when a friendly unit dies* ».
+Ce qui crie est ce que le Replacement **fait**.
+
+**Les cinq verbes sont exécutés par le point d'interception et non par `EffectExecutor`**
+(`ReplacementVerb` `#pourquoi-pas-executableeffect`) : un Replacement n'a aucun Chain Item
+(330.1), deux d'entre eux — `recall` (454-458) et `spend_buff` (702.2.b) — n'ont **aucun**
+`ExecutableEffect`, et y passer aurait refermé le cycle `Kill` → `EffectExecutor` → `Kill`.
+`Recall` est d'ailleurs écrit comme Game Action pour la première fois : le geste vivait deux fois
+en ligne dans le Cleanup (323.7, 466.1.a.2) et n'avait pas de nom. **Ce n'est pas un Move** (456),
+donc aucun `move_completed`, et il n'efface aucun dégât — une unité recallée sans « *heal it* »
+meurt au passage suivant de la 322, ce que le corpus suppose.
+
+<a id="le-replacement-optionnel"></a>
+**⚠️ LE REPLACEMENT OPTIONNEL RESTE DEHORS, et la PILE N'ÉTAIT PAS CE QUI MANQUAIT** :
+« *you may pay … instead* » (371.2, `The Boss` ×3 et `Altar of Blood`) pose une question **hors de
+toute résolution**, au milieu de la 323.5. La task-120 T2 l'avait cadrée puis arrêtée en nommant la
+pile de continuations ; celle-ci est écrite depuis le schéma 1.49, et la task-124 T3 a **mesuré**
+que la frame que la 466.1 demanderait n'en est pas une — trois choses qu'aucun enregistrement unique
+ne porte : **quel** des **29** appelants synchrones du Cleanup reprendre (et « *would die* » n'est
+pas borné au Combat), **où** dans le point fixe de la 322 (l'itération plus les sept accumulateurs du
+`CleanupReport`, dont `recalled`, que la 466.3.d relit), et **où** dans l'appelant (`resolveCombat()`
+enchaîne 466.3 → 466.5 → 466.7 après la 466.1). Ce qui le débloquerait n'est donc plus « la pile »
+mais une **file de décisions demandées AVANT le Cleanup**, que le Cleanup relirait sans jamais
+s'interrompre. Les quatre cartes gardent leur refus sous `would_instead:die:optional`, qui nomme ce
+travail-là. Somme close des sept et les deux paires CPU :
+[task-120](../../../../../docs/tasks/task-120-le-replacement-would-die-instead.md#mesures) ; les trois manques
+mot pour mot : [task-124](../../../../../docs/tasks/task-124-la-pile-de-continuations.md#tranche-3).
+
+<a id="une-capacite-retardee"></a>
+**UNE CAPACITÉ RETARDÉE EST UNE CAPACITÉ SANS SOURCE, ET LE PLATEAU LA PORTE** (390, schéma 1.38,
+[ADR 0051](../../../../../docs/adr/0051-schema-1-38-les-capacites-retardees.md)). Le sort qui l'a créée a fini
+de résoudre et sa carte est au Trash, donc aucun balayage de plateau ne saurait dire qu'elle
+attend : `Boardgame::$delayedAbilities` est le **quatrième** état stocké parce que rien ne le
+redérive, après `pendingTriggers` (1.24), `activeEffects` (1.16) et `turnLedger` (1.35).
+
+**Ce qui est stocké est une RECETTE, jamais un effet compilé** — l'adresse du nœud
+(`EffectAddress`) plus le rang du pas qui l'a inscrite, l'effet se **rejouant** par
+`RiftboundEffectCompiler::delayedAt()`. Une compilation reste une fonction pure de (`cardId`,
+section, rang, choix figés), la stance des 1.31, 1.34 et 1.37.
+
+**La 390 nomme TROIS sortes, le moteur en écrit DEUX.** La **passive** retardée (390.4) a **deux**
+lecteurs et un seul porteur (⚖️ n°2 de la task-86) : l'**état d'entrée** au site de la 85
+(`EntryStateResolver` `#la-fenetre`, « *Units you play this turn enter ready* ») et la **remise** au
+site unique du Total Cost (`CostResolver` `#la-remise-dune-fenetre`, « *the next spell you play this
+turn costs [5] less* »). Un `each` sert tant que la fenêtre dure, un `first` quitte le plateau dès
+qu'il a servi — et la remise ne se consomme **que sur le chemin qui paie**, jamais dans l'offre, qui
+chiffre sans jouer.
+
+<a id="un-declencheur-retarde"></a>
+**Le DÉCLENCHEUR retardé (390.2) pose un Chain Item SANS source** (schéma 1.39,
+[ADR 0054](../../../../../docs/adr/0054-schema-1-39-un-chain-item-sans-source.md)), et c'est la 392 qui l'écrit
+en toutes lettres — « *regardless of whether the source of the Delayed Ability is still on the board
+or not* ». `ChainItem::$instanceId` et `PendingTrigger::$instanceId` sont donc **nullables pour ce
+seul cas**, et ce que l'item porte à la place est la **recette** de l'entrée, recopiée champ par
+champ : un renvoi vers `delayedAbilities` aurait cité un disparu, une entrée `first` quittant le
+plateau dès qu'elle a servi.
+
+**L'aiguillage est écrit UNE fois** — `ChainItem::effectAddress()` `#ladresse` plus
+`RiftboundEffectCompiler::compileAt()` —, là où six appelants recopiaient
+`findCard($item->instanceId)->cardId` avant de recompiler. Là où une capacité retardée **ne peut
+pas** arriver, `ChainItem::sourceInstanceId()` **lève** : ce qui l'en tient à l'écart est le refus
+`delayed:applied:suspends:{effet}`, un arrêt de résolution étant clefé par l'instance de l'item
+suspendu (419.3).
+
+**`delayed` et `delayed_ability` sont UNE forme**, tranché par la règle : la 390.2 nomme deux
+**écritures** du même fait — « *describing a specific time of the turn* » (`Targon's Peak`, une
+capacité `triggered` nichée) et « *structuring a Triggered Ability with a specific frame of time as
+a restriction* » (`Deadly Flourish`). Une écriture nichée n'a ni `scope`, ni `quantifier`, ni
+`boundTo` : la fenêtre se **dérive** de l'événement surveillé, le quantificateur est `first`, et
+rien n'est lié — ces capacités surveillent une **phase**.
+
+**Aucun genre d'attente de plus** : un item retardé se range par `order_triggers` (383.3.d) comme
+n'importe quelle déclenchée, et `RiftboundOrderTriggersActions` n'a pas bougé d'une ligne.
+
+**La fenêtre tombe au 3d (317.2.c)**, avec les effets « *this turn* » et le Stun : le règlement met
+les trois gestes au même pas et ce sont trois mécaniques distinctes. `DelayedWindow` porte une
+**seconde** valeur depuis la task-90 — `until_next_main_phase` (390.2, « *at the start of your next
+Main Phase* »), la seule fenêtre du corpus qui traverse un tour —, donc
+`Boardgame::expireDelayedAbilities()` a gagné son filtre : la tautologie qu'une énumération d'une
+seule valeur produisait a cessé exactement quand la task-86 l'annonçait.
+
+**Ce qui reste refusé porte son nom** : le **Replacement** retardé (390.3, `delayed:replacement`,
+2 cartes) demande un point d'interception AVANT l'événement (370.1.c) — la grammaire enregistre le
+« *instead* » depuis le schéma 2.158 ([ADR 0053](../../../../../docs/adr/0053-schema-2-158-le-instead-d-un-retarde.md)),
+donc `Highlander` et `Deadly Flourish` ne sont plus le même nœud ; un fait **sans émetteur**
+(`delayed:trigger:deal_damage`, 1 carte, la stance de la task-87) ; une charge utile qu'aucun
+lecteur ne sait exécuter (`delayed:applied:{forme}`, 5 cartes) ; un sujet niché
+(`delayed:nested:subject`, 1) ; une fenêtre **non dite** (`delayed:scope:none`).
+
+**⚠️ AUCUNE PARTIE DU CORPUS N'EN POSE UN**, et c'est mesuré : les deux cartes exécutables
+(`Deadly Flourish`, `Grim Resolve`) ne figurent dans aucune des 37 listes, et les six retardées que
+des listes portent restent toutes refusées. Somme close, refus carte par carte et remesures CPU :
+[task-90](../../../../../docs/tasks/task-90-le-declencheur-retarde.md#mesures) ; la livraison de la passive :
+[task-86](../../../../../docs/tasks/task-86-les-capacites-retardees.md#mesures).
+

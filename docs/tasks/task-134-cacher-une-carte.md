@@ -52,7 +52,7 @@ première :
 - `Service/GameSetup/RiftboundTurnActions.php` (l'offre de la Main Phase : `move:{id}:{location}`
   144, `activate:{id}:{index}` 377, `play:` 353 — une Discretionary Action de plus s'y range,
   `#une-action-par-forme`) ; `TurnState` (310, Open/Closed dérivé) ; `RiftboundSeatOffer` ;
-- le paiement : `CostResolver::totalFor()` (356, le site unique — `.agent/moteur.md#le-total-cost`),
+- le paiement : `CostResolver::totalFor()` (356, le site unique — `src/Plugin/Riftbound/.agent/moteur/15-rune-pool-et-total-cost.md#le-total-cost`),
   `CardCost::$anyPower` (135.2.e.5, « *[A]* » = un Power de n'importe quel domaine, lu depuis la
   102), `PaymentSolver` (l'universel en dernier, 112), les poches fléchées (104 — une poche « *use
   only to play spells* » ne paie PAS un Hide, 811.1.c.1) ; `RiftboundPaymentAction` ;

@@ -171,7 +171,7 @@ autorisait n'a pas eu lieu : il n'y avait rien à bissecter.
 <a id="la-cause-128"></a>
 ### La cause est UNE, et c'est le Smart Pass qui ne peut plus tirer
 
-Le Smart Pass (`.agent/moteur.md#le-smart-pass`) referme une fenêtre pour un siège **humain**
+Le Smart Pass (`src/Plugin/Riftbound/.agent/moteur/03-fenetres-continuations-et-regards.md#le-smart-pass`) referme une fenêtre pour un siège **humain**
 seulement quand l'offre ne porte **que la passe**. Les trois plateaux tenaient sur cette propriété :
 le script n'avait jamais vu ces fenêtres, parce qu'elles se refermaient pendant un `advance`.
 
@@ -253,7 +253,7 @@ touché — zéro ligne de JS de plateau, zéro CSS :
 C'est le seul endroit où cette task a dû faire plus que suivre un compte, et c'est une **mesure** :
 l'état prouvait une **absence** — une fenêtre de la 347 que le siège tenu n'avait jamais vue, donc
 UNE seule passe consignée. Le Smart Pass ne tire que si l'offre de ce siège **ne porte que la passe**
-(`.agent/moteur.md#le-smart-pass`), or `Lux Proving Grounds` y tient deux `Stupefy` jouables en
+(`src/Plugin/Riftbound/.agent/moteur/03-fenetres-continuations-et-regards.md#le-smart-pass`), or `Lux Proving Grounds` y tient deux `Stupefy` jouables en
 Showdown (347.1) : le siège **est** interrogé, le scénario répond, et le journal porte deux passes.
 
 Le nom est donc changé pour ce que l'état montre — un Showdown **refermé** — plutôt que laissé à

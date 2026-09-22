@@ -45,7 +45,7 @@ use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
  * Skulker` (ogn-175-298, aucune capacité) sont sur **le même plateau**, et l'essentiel du test est
  * leur différence : sans la seconde, « aucune unité ne bouge » et « cette unité-ci ne bouge pas » se
  * liraient pareil, et un défaut qui aurait supprimé le Standard Move pour tout le monde serait
- * passé (`.agent/moteur.md#grain-action`, cas 2).
+ * passé (`src/Plugin/Riftbound/.agent/moteur/16-grain-du-refus-et-declenchements.md#grain-action`, cas 2).
  *
  * **Le couple sert toujours, et il sert plus qu'avant** : il mesurait un écart entre les deux
  * unités, il mesure désormais leur **égalité**. Une retenue qui reviendrait — par le compilateur,

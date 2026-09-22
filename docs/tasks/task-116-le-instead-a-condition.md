@@ -39,7 +39,7 @@ referencing instruction* », que la task-101 a écrite pour « *equal to my Migh
 - `Service/GameSetup/RiftboundEffectCompiler.php:5774` — `conditionalStep()`, le refus ;
   `Game/Effect/DerivedAmount.php:59` — la recette d'un montant lu à l'exécution (deux formes :
   la Might de la source, un compte × facteur), résolue par `EffectExecutor::perform()`
-  (`.agent/moteur.md#un-montant-derive`) ; `Game/Effect/EffectStep.php` — `$amount: ?int` et la
+  (`src/Plugin/Riftbound/.agent/moteur/12-montants-derives.md#un-montant-derive`) ; `Game/Effect/EffectStep.php` — `$amount: ?int` et la
   recette à côté ;
 - `Game/Effect/Condition/` — les prédicats de la 84 : `CountMatches`, `UnitExists`,
   `SourceIsAtABattlefield`, `SourceIsInShowdown`, `EventFactIs`, `AllOf`/`AnyOf`/`Not`… ;
@@ -94,7 +94,7 @@ referencing instruction* », que la task-101 a écrite pour « *equal to my Migh
    (référence **14-16, 17 270 pas**) et une paire qui porte une entrante (`grep -l` sur les 37
    listes — Sudden Storm, Siphoning Strike, LeBlanc sont probables). 0 gel. Le compte de pas où la
    condition a été vraie / fausse, relu des snapshots.
-6. Documentation : ce dossier ; `.agent/moteur.md#un-montant-derive` — la table gagne sa forme
+6. Documentation : ce dossier ; `src/Plugin/Riftbound/.agent/moteur/12-montants-derives.md#un-montant-derive` — la table gagne sa forme
    (une phrase) ; `make measures-index`.
 
 ## Hors périmètre — nommé
@@ -175,7 +175,7 @@ Les quatre refus `{move,stun}:filter:namedConditions:is_attacker` (3 + 1) tomben
 peux pas la jouer et rien ne me dit pourquoi* »). Elle a porté **quatre motifs successifs**, chacun
 plus profond que le précédent — `unemitted_event`, puis `cost_gated:optional`, puis
 `cost_gated:optional:kill`, puis `move:filter:namedConditions:is_attacker` — et elle **n'en porte
-plus aucun**. C'est la fin que la direction de `.agent/moteur.md#grain-action` promettait.
+plus aucun**. C'est la fin que la direction de `src/Plugin/Riftbound/.agent/moteur/16-grain-du-refus-et-declenchements.md#grain-action` promettait.
 
 Conséquence sur deux tests qui l'exerçaient comme TÉMOIN d'un refus : ils sont re-pointés sur
 `First Mate` (ogn-132-298), qui porte le même genre — un FILTRE que le ciblage ne lit pas, ici le
@@ -231,11 +231,11 @@ des trente parties.
 
 ## Journal des .agent
 
-- **`.agent/moteur.md#un-montant-derive`** — la recette passe de deux formes à **trois**, et la
+- **`src/Plugin/Riftbound/.agent/moteur/12-montants-derives.md#un-montant-derive`** — la recette passe de deux formes à **trois**, et la
   troisième a son paragraphe (`#le-instead-est-un-montant`) : ce que le compilateur fusionne,
   pourquoi le rang ne bouge pas, les deux prédicats entrants, et l'exception `each` avec son zéro
   occupant ;
-- **`.agent/moteur.md#letat-dun-objet`** — `TargetState` passe de quatre valeurs à **six**
+- **`src/Plugin/Riftbound/.agent/moteur/10-ciblage.md#letat-dun-objet`** — `TargetState` passe de quatre valeurs à **six**
   (`is_empowered`, `is_attacker`), avec ce que la seconde a de particulier (un marqueur de la 323.2
   et non un champ nommé) et le fait qu'elle a vidé quatre refus de ciblage. `is_token` reste le seul
   voisin nommé non écrit.

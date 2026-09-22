@@ -161,7 +161,7 @@ final readonly class AddAbility
     public function stillInPool(Player $player): bool
     {
         // 377.2.b — **l'annulation suit la ressource**
-        // (`.agent/moteur.md#lannulation-suit-la-ressource`), donc une capacité qui a rempli une
+        // (`src/Plugin/Riftbound/.agent/moteur/02-couts-non-standard-et-origines.md#lannulation-suit-la-ressource`), donc une capacité qui a rempli une
         // POCHE demande à cette poche-là. Lire le pool libre répondrait « non » sur une Energy qui
         // est encore entièrement là, et ferait disparaître une annulation parfaitement légitime.
         if ($this->purpose !== null) {

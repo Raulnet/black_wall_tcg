@@ -42,7 +42,7 @@ use App\Plugin\Riftbound\Game\Trigger\EventFacts;
  * <a id="une-unite-sans-might"></a>
  * ## Un objet dont la Might est `null` ne compte pas, et il ne vaut PAS zéro
  *
- * `UnitMight::of()` rend `null` pour « ce n'est pas une Unit » (`.agent/moteur.md#pas-la-might`),
+ * `UnitMight::of()` rend `null` pour « ce n'est pas une Unit » (`src/Plugin/Riftbound/.agent/moteur/20-chain-cleanup-et-masquage.md#pas-la-might`),
  * et un `0` ajouté à une somme serait indistinguable d'une unité de 0 Might. La population est déjà
  * bornée par son `cardTypeIds` — le seul nœud du corpus dit `unit` —, donc ce cas n'a pas
  * d'occupant ; l'écrire quand même garde la somme juste le jour où un gear entrera dans un filtre.

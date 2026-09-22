@@ -227,7 +227,7 @@ deck du corpus joue (`Kennen Draft`, `Shen Champion Deck` ; `Sett` n'est dans au
 
 La première remesure de `Kennen Draft` / `Shen Champion Deck` a rendu **10 parties terminées sur
 30**, `awaiting: none`, `advance: false`, `status: in_progress` — le gel muet que
-`.agent/moteur.md#long-etait-vert-sur-un-gel` interdit de laisser passer pour une fin de partie.
+`src/Plugin/Riftbound/.agent/moteur/03-fenetres-continuations-et-regards.md#long-etait-vert-sur-un-gel` interdit de laisser passer pour une fin de partie.
 
 **La cause n'est pas cette task** : `PlayCard::withdrawPendingAbility()` (383.3.a.2) appelait
 `Boardgame::removeChainItem()` **nu**, qui retire Priority à tout le monde dès que la Chain se vide

@@ -106,7 +106,7 @@ final class FlowShape
      * **829.1.c.1 — le coût alternatif**, celui qui REMPLACE l'imprimé.
      *
      * Il entre ensuite dans `CostResolver::totalFor()` comme un imprimé le ferait : la 356.3 et la
-     * 356.4 s'appliquent **dessus** (`.agent/moteur.md#le-total-cost`), et la 356.6 le borne. Le
+     * 356.4 s'appliquent **dessus** (`src/Plugin/Riftbound/.agent/moteur/15-rune-pool-et-total-cost.md#le-total-cost`), et la 356.6 le borne. Le
      * seul site qui calcule un Total Cost reste donc le seul.
      *
      * @param array<string, mixed> $node

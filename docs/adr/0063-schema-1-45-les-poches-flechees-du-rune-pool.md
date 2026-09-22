@@ -63,7 +63,7 @@ antérieur ne pouvait porter une ressource fléchée.
   compilateur refuse par son nom (`add_resource:power_without_domain`). Le champ est écrit parce que
   c'est **là** que ces cartes arriveront — trois d'entre elles flèchent leur Power — et pas parce
   qu'un chemin l'écrit ;
-- **l'annulation suit la ressource** (`.agent/moteur.md#lannulation-suit-la-ressource`) : la garde
+- **l'annulation suit la ressource** (`src/Plugin/Riftbound/.agent/moteur/02-couts-non-standard-et-origines.md#lannulation-suit-la-ressource`) : la garde
   reste la MÊME fonction, `AddAbility::stillInPool()`, qui interroge la poche de sa capacité quand
   elle en a une. Lire le pool libre aurait répondu « non » sur une Energy encore entièrement là ;
 - **la projection sert `seats[i].pockets`** aux deux sièges (166.3, un Rune Pool est de

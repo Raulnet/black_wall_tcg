@@ -205,7 +205,7 @@ siège CPU ne contre jamais (`pass_always`), donc les 60 parties de mesure n'en 
 
 **Les six absences sont un motif de BALAYAGE et non un refus** : le balayage n'a que douze runes
 **Mind**, donc toute carte à Power d'un autre domaine reste dehors (164.2.b,
-`.agent/moteur.md#liste-jouable-plateau`) — le motif d'absence le plus fréquent de ces deux listes.
+`src/Plugin/Riftbound/.agent/moteur/06-sieges-cpu-et-offre.md#liste-jouable-plateau`) — le motif d'absence le plus fréquent de ces deux listes.
 Les deux listes datées gagnent donc exactement `ogn-016-298` et `ogn-217-298` (223 → 225 et
 248 → 250), et `TARGETED_SPELLS` ne bouge pas.
 
@@ -233,7 +233,7 @@ turn enters ready* ») et les trois `Hand of Noxus` (ogn-253-298, ogn-302-298, o
 « *:exhaust:: [Reaction], [Legion] — [Add] [1]* »). Or les **deux** lecteurs du champ n'en tirent que
 `isReaction()` et `isAction()` (813.1, 806.1) : `legion` y était **ignoré**, donc la capacité était
 offerte et exécutée sans que la 812.1.c soit jamais posée — c'est-à-dire **PLUS que la carte**, le
-silencieusement-faux que `.agent/moteur.md#grain-action` interdit.
+silencieusement-faux que `src/Plugin/Riftbound/.agent/moteur/16-grain-du-refus-et-declenchements.md#grain-action` interdit.
 
 Le refus porte donc son nom, `activated:dependent_keyword:legion`, et il est posé **au grain de la
 CARTE** : c'est le site que `assertActivatable()` emploie déjà pour une remise qu'il ne sait pas

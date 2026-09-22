@@ -124,7 +124,7 @@ final readonly class PlacementShape
         // 424.4.a / 436.1 — « *Look at the top 3. **Put 1 into your hand** and recycle the rest* »
         // (`Stacked Deck`, ogn-183-298) ne désigne RIEN : son nœud n'a ni `target` ni clause
         // `fromAmong`, donc rien ne dit que la carte vient du lot que le `predict` a fait regarder.
-        // La composition de la 99 (`.agent/moteur.md#reveler-une-main-un-regard`) lit une LIAISON ;
+        // La composition de la 99 (`src/Plugin/Riftbound/.agent/moteur/03-fenetres-continuations-et-regards.md#reveler-une-main-un-regard`) lit une LIAISON ;
         // ici il n'y en a aucune, et en inventer une ferait prendre une carte que la carte ne nomme
         // pas. C'est le régime de `play:pool_selection` (task-88), sous son propre nom.
         if (($node['target'] ?? null) === null) {
@@ -137,7 +137,7 @@ final readonly class PlacementShape
         // 124 — le dictionnaire donne un `amount` facultatif à `place_in_zone` (« *put 2 cards* »),
         // et aucune carte du corpus ne l'écrit : l'accepter ferait déplacer UNE carte en prétendant
         // avoir suivi la carte, la 355.15 rangeant UNE cible par rang. Refusé par son nom plutôt
-        // qu'ignoré (`.agent/moteur.md#grain-action`).
+        // qu'ignoré (`src/Plugin/Riftbound/.agent/moteur/16-grain-du-refus-et-declenchements.md#grain-action`).
         if (($node['amount'] ?? null) !== null) {
             throw new EffectNotCompilable(
                 EffectCompilationRefusal::UnsupportedEffect,

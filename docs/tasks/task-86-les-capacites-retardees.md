@@ -159,7 +159,7 @@ Coverage avant/après, somme close (12 + 3), schéma **+1**, listes de corpus, `
 
 ### T3 — la mesure et la documentation
 
-Ce dossier (« Mesures »), `.agent/moteur.md#une-capacite-retardee`, `.agent/database.md` (ligne
+Ce dossier (« Mesures »), `src/Plugin/Riftbound/.agent/moteur/07-etat-dentree-replacement-retardees.md#une-capacite-retardee`, `.agent/database.md` (ligne
 1.38), `.agent/plateau.md#la-pile-a-perdu-son-plateau`, l'ADR 0051, `docs/rules-citations.md`
 régénéré.
 

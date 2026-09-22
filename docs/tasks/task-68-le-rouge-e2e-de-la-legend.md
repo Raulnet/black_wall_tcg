@@ -50,7 +50,7 @@ offerte, ce qui est **exactement la règle**. Le test, lui, affirme encore l'ét
   `checkpoint`) ; `:237-253` un `act` est `{seat, action}` et passe par le **même** `apply()` que
   `POST /action` — donc un scénario ne peut rien faire qu'un joueur ne pourrait pas ;
 - `src/Plugin/Riftbound/Service/GameSetup/RiftboundTargetChoice.php:495-513` —
-  `satisfiableAbility()`, la garde d'offre de la 402.3 (`.agent/moteur.md#la-402-3-avait-un-trou`) ;
+  `satisfiableAbility()`, la garde d'offre de la 402.3 (`src/Plugin/Riftbound/.agent/moteur/19-play-en-resolution.md#la-402-3-avait-un-trou`) ;
 - `docs/tasks/task-32-plateau-activer-equiper.md:64-66` — ce que le scénario devait produire :
   « *une carte dont une capacité à coût `exhaust:self` est offerte* » ; `:240` il comptait 20 pas ;
 - `docs/tasks/task-61-hunt-quick-draw-vision.md:396-410` — le rejeu contradictoire à `05de50a`, et

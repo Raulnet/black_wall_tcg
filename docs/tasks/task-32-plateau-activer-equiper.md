@@ -564,7 +564,7 @@ chacune :
   **La clef est celle du COÛT et non un littéral** : la lecture boucle sur le vocabulaire fermé
   (`AdditionalCost`), donc un second optionnel servira **sa** clef plutôt que de se faire passer
   pour celui-là. Et la seconde entrée n'existe **que si le pool peut payer le total** (805.1.a.1) —
-  une offre doit être vraie (`.agent/moteur.md#lannulation-suit-la-ressource`), donc une forme
+  une offre doit être vraie (`src/Plugin/Riftbound/.agent/moteur/02-couts-non-standard-et-origines.md#lannulation-suit-la-ressource`), donc une forme
   impayable n'est pas grisée, elle est **absente** : ce n'est pas un verdict, c'est un coup qui
   n'existe pas ;
 - **`chain.items[].source` ne la porte PAS**, et c'est la raison qui lui a déjà retiré l'`id` : on ne

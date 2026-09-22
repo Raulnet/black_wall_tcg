@@ -39,7 +39,7 @@ Trois choses que la règle décide d'avance :
 - **un seul calcul pour tous les lecteurs**. `RiftboundPlayableCards::costOf()` `#un-seul-site` dit
   déjà que trois lecteurs veulent le même nombre — l'offre, le Process of Play qui paie, l'attente
   `pay` qui publie le reste dû. Une remise lue par l'un et pas par l'autre offrirait une carte que
-  le paiement refuserait, ou l'inverse (`#jamais-deux-listes`, `.agent/moteur.md#lannulation-suit-la-ressource`) ;
+  le paiement refuserait, ou l'inverse (`#jamais-deux-listes`, `src/Plugin/Riftbound/.agent/moteur/02-couts-non-standard-et-origines.md#lannulation-suit-la-ressource`) ;
 - **une remise qui dépend d'une CIBLE se lit APRÈS l'étape 2** — le précédent exact de Deflect
   (356.2.a.2, task-42 T2) : `Irelia, Graceful` (« *spells that choose me cost less* ») ne se
   chiffre qu'une fois la cible connue. La 355 est l'étape 2, la 356 l'étape 3 : l'ordre est déjà le
@@ -347,7 +347,7 @@ tests rouges plutôt que par un `skip`.
 L'entrée « **les modificateurs de coût** (356.1, 356.3, 356.4, 356.5) » de la liste « écarté
 nommément » disait que les quatre étapes étaient sans producteur. Deux d'entre elles en ont un, donc
 l'entrée est réécrite au présent — elle ne nomme plus que la **356.1** et la **356.5** — et une
-section neuve porte ce que le résolveur fait (`.agent/moteur.md#le-total-cost`).
+section neuve porte ce que le résolveur fait (`src/Plugin/Riftbound/.agent/moteur/15-rune-pool-et-total-cost.md#le-total-cost`).
 
 ### Le `detail` de l'attente `pay`, dans `.agent/routing.md`
 

@@ -1138,7 +1138,7 @@ la tranche, jamais une valeur recopiée :
 **Deux lectures qui ne se voient pas dans le tableau.** La colonne « refusées » **remonte** à la
 tranche 3 (1 098 → 1 100), et c'est le comportement voulu plutôt qu'une régression — un émetteur qui
 naît fait revenir au refus les cartes que sa vacuité rendait jouables, et c'est le seul chiffre de ce
-dépôt dont une hausse soit une bonne nouvelle (`.agent/moteur.md#grain-action`). Et le plus gros
+dépôt dont une hausse soit une bonne nouvelle (`src/Plugin/Riftbound/.agent/moteur/16-grain-du-refus-et-declenchements.md#grain-action`). Et le plus gros
 déplacement d'issue du chantier est celui de la tranche 1, qui n'ouvre pourtant **aucune** carte de
 la première colonne : appliquer un mot-clef imprimé ne fait rien exécuter, ça change qui **meurt**.
 

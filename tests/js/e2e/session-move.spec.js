@@ -194,7 +194,7 @@ test('347.2 — le bouton unique porte son TROISIÈME verbe, et passer le Focus 
  * portait qu'UNE passe.
  *
  * Ce n'est plus vrai, et la règle le dit : le Smart Pass ne referme une fenêtre que si l'offre du
- * siège humain **ne porte que la passe** (`.agent/moteur.md#le-smart-pass`), or `Lux Proving
+ * siège humain **ne porte que la passe** (`src/Plugin/Riftbound/.agent/moteur/03-fenetres-continuations-et-regards.md#le-smart-pass`), or `Lux Proving
  * Grounds` tient désormais deux `Stupefy` jouables en Showdown (347.1). Le siège EST interrogé, le
  * scénario répond `showdown:pass_focus`, et le journal porte **deux** passes.
  *

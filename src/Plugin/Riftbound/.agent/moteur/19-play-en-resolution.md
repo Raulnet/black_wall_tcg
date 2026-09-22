@@ -1,0 +1,136 @@
+# Moteur Riftbound — La 402.3 à l'offre, et jouer une carte pendant une résolution
+
+> **Se consulte par ancre, jamais entier** : [`MOTEUR_INDEX.md`](../MOTEUR_INDEX.md) donne, pour chaque
+> ancre et chaque titre, le fichier qui la porte. Corps déménagé **mot pour mot** depuis
+> `.agent/moteur.md` (lignes 2699–2825 au commit `be3807e7`) par la task-146
+> ([ADR 0076](../../../../../docs/adr/0076-la-doctrine-du-moteur-riftbound-vit-dans-son-plugin.md)) :
+> seuls les chemins relatifs des liens ont été recalculés.
+
+<!-- fin de l'en-tête — le corps recopié mot pour mot commence à la ligne suivante -->
+<a id="la-402-3-avait-un-trou"></a>
+### La 402.3 est lue à l'OFFRE, et doublée à l'exécution
+
+```
+402.3. If legal options are not available for an Activated Ability, it is not legal to
+       activate it.
+```
+
+`RiftboundTargetChoice::satisfiableAbility()` est le pendant exact de `satisfiable()` (355.8) — le
+**même** service, donc l'offre et l'énumération des candidates ne peuvent pas diverger
+(`#jamais-deux-listes`) —, et `RiftboundActivations` `#ciblable` la consulte après le coût et le
+moment. Ce qui la distingue de la 355.8 est la **source** : une carte en main n'a ni instance ni
+Location (108.7), donc son « *here* » n'a aucun référent ; une capacité n'a pas bougé (377.3.a.1),
+donc son `instanceId` est passé à `legalFor()` et la 359.3.f.1 est lisible.
+
+**Le refus est DOUBLÉ à l'exécution** (`assertSatisfiableAbility()`), la stance
+d'`assertSatisfiable` mot pour mot — « une liste peut être contournée, une règle non » — et posé
+**avant** que l'item ne soit placé, parce que la 358.5 dit « défaire » et que ce moteur préfère ne
+pas faire. Il cite la **402.3** et rend le code fermé `no_legal_target`.
+
+**Ce qu'il ne referme PAS** : une activation dont la cible disparaît *entre* l'offre et l'exécution
+retomberait sur le refus doublé plutôt que sur un gel — mais aucun pas ne s'insère entre les deux
+aujourd'hui, donc ce cas n'a aucun occupant et aucune ligne n'est écrite pour lui.
+
+<a id="le-play-en-resolution"></a>
+### JOUER une carte pendant une résolution (419.3) — les permanents, et eux seuls
+
+```
+419.3.   Game effects may result in cards being played as part of their resolution.
+419.3.a. This treats Play as a Limited Action.
+419.3.b. Treat all steps of Play as normal, except as noted by the game effect creating this
+         Limited Play Effect.
+419.3.c. If there are no eligible cards to Play when instructed to Play in this manner, then
+         nothing happens and resolution continues.
+```
+
+**Un PERMANENT résout dès sa finalisation (337.2), donc le `play` niché est UN pas synchrone** :
+`begin()` pose l'item au-dessus de celui qui résout (`#au-dessus`), `complete()` paie et finalise,
+`enterTheBoard()` pose la carte, et la résolution extérieure repart au rang suivant. Un **SORT**
+reste refusé sous `play:spell` : il « *lingers* » (359.3) et rend la parole à l'autre siège **au
+milieu d'un pas**.
+
+**Ce n'est PLUS la pile qui manque** (task-124) : elle est écrite (schéma 1.49) et porte la frame
+parquée qu'il faudrait. Ce qui reste est **l'étape 2 d'un sort ARBITRAIRE** (355.3, 355.5) — que
+`RiftboundTargetChoice` et `RiftboundModeChoice` répondent, dans `Service/GameSetup/`, hors de portée
+d'une classe de `Game/` — et **les termes de la 419.3.b sur le `ChainItem`** : un item resté Pending
+le temps d'un choix est reprisé par `RiftboundPlayableCards::pending()` **depuis la carte**, donc un
+« *ignoring its Energy cost* » serait repayé au tarif imprimé. **Et aucune carte n'est derrière ce
+refus**, mesuré : les trois nœuds `play` du corpus qui visent un sort butent ailleurs dès qu'il est
+levé ([task-124](../../../../../docs/tasks/task-124-la-pile-de-continuations.md#tranche-2)).
+
+**QUELLE carte est une CIBLE, choisie à la POSE** (355.9.a — « *"Recycle a unit from your trash"
+targets a unit card in your trash* » —, 355.12). `TargetRequirement` gagne deux champs et le premier
+est structurel : `zone` est le **second** qui change la zone balayée après `onChain`, `costBound` le
+plafond de coût **imprimé** qu'une clause pose (« *no more than [3] and no more than [1 Power]* »),
+lu pour cette seule famille — un objet du Board n'a plus de coût à plafonner, il est payé.
+
+**Les deux zones n'ont pas le même statut d'information, et la projection le suit** : le Trash est
+public (108.2.d) et ses candidates voyagent comme celles du Board ; une main ne l'est pas (108.7),
+donc c'est la **première attente `target` dont le `detail` se taise devant un siège** — la forme de
+la 422.1.a mot pour mot (`.agent/routing.md`).
+
+**La LOCATION est l'arrêt de la 449.1 avec un SECOND énumérateur** (⚖️ n°2, option A) :
+`SuspensionStage::Location` était déjà écrit (schéma 1.34), donc **aucun schéma ne monte** et le
+navigateur, la politique CPU (`first_location`) et le journal reçoivent la question sans une ligne
+de plus. Ce que le second énumérateur lit n'est pas la 446.1 mais la **355.2.a** — un Move part
+d'une Location et peut viser un Battlefield qu'on ne contrôle pas, un Play n'a aucune origine sur le
+Board et ne vise que la Base plus les Battlefields contrôlés. **Une seule case ne pose aucune
+question**, et la 355.10.d.2 a ici son premier occupant : un Gear non-Unit entre à la Base (359.2.d).
+
+**UN PAS PEUT POSER DEUX QUESTIONS, l'une après l'autre et jamais ensemble** : un « *you may play
+…* » demande d'abord un oui/non (383.3.a.3), puis la case. Les deux vivent au même rang et sont
+**séquentielles** — le plateau ne porte qu'une suspension à la fois, la seconde remplaçant la
+première une fois celle-ci répondue —, ce qui est exactement ce que le refus `optional:…:suspends`
+empêche pour une défausse : là, les deux seraient ouvertes en même temps.
+
+**Le PRIX passe par le site unique du Total Cost, et la 356.1 y entre** : `ignoresCost` met la
+composante de base à **zéro** (356.1.b) en TÊTE de la chaîne, `costReduction` est une remise de la
+356.4.a bornée par la 356.6. Zéro n'est pas « moins beaucoup » — un coût ignoré puis taxé (356.3)
+laisse le surcoût dû, là où une remise de la valeur imprimée rendrait zéro.
+
+**Le reste dû se paie du Rune Pool** (444.1, ⚖️ n°3 option A), la forme de `rescost:accept:` mot pour
+mot : le contrôleur a tapé ses runes avant (444.2.c), et ce moteur n'en tape aucune à sa place. **Un
+pool qui ne couvre pas ne joue RIEN et la résolution continue** (358.2 + 419.3.c) — un silence et
+jamais une exception, sans quoi le `POST /action` d'un siège échouerait sur un texte qu'il n'a pas
+écrit.
+
+**Ce que ça rend vrai sans une ligne** : `card_played` crié à la pose du permanent (419.4.a), les
+déclenchements « *when you play* » qui partent, l'état d'entrée de la 85 et la fenêtre de la 86, le
+Cleanup qui attend la fin de la résolution extérieure (321).
+
+<a id="bannir-puis-rejouer"></a>
+**LA TASK-94 EN AJOUTE QUATRE CARTES ET TROIS LECTURES**, sans un genre d'attente ni un énumérateur
+de plus : « *Banish X, then play it, ignoring its cost* » (`Portal Rescue`, `Temporal Breach`,
+`Thrill of the Hunt`, `Arcane Shift`).
+
+| Ce qui s'ajoute | Règle | Ce que ça décide |
+|---|---|---|
+| l'**ORIGINE** | 427 / 419.1.a | le Bannissement, ouvert par le pas LIÉ et par lui seul (`#la-quatrieme-origine`) |
+| **QUI** joue | 411.1 | « *its **owner** plays it* » — l'unité entre sous SON contrôle (359.2), et sur `Temporal Breach` ce peut être l'ADVERSAIRE du contrôleur de la résolution |
+| la **DESTINATION** | 355.2 | `LimitedPlayDestination`, un vocabulaire fermé à quatre valeurs — deux dérivées (la Base, la case d'avant le Banish), deux questions |
+
+**Les cases se lisent pour le siège qui JOUE**, et c'est ce que le point 2 rend obligatoire : la
+355.2.a nomme « *the CONTROLLER's base or a Battlefield the controller controls* », donc les lire
+pour le contrôleur de la résolution offrirait la Base d'en face.
+
+**La case d'avant le Banish est un souvenir TRANSITOIRE**, ni sérialisé ni relu
+(`CardInstance` `#la-case-davant`) : son unique lecteur vit dans la même résolution que son unique
+écrivain — la destination est DÉRIVÉE, donc aucun arrêt ne s'ouvre entre les deux rangs et la 340.1
+exécute « *in their entirety* ». Elle est **bornée par la 355.2.a** avant d'être offerte : une unité
+bannie d'un Battlefield que son propriétaire ne contrôle pas ne rentre nulle part, ce que la 419.3.c
+appelle « *nothing happens* ».
+
+**« *any battlefield* » est servi comme « *a battlefield you control* », et c'est un écart NOMMÉ** :
+la 355.2.a borne les Locations d'un Play au Board du contrôleur, donc le moteur offre **moins** que
+la carte plutôt que davantage (la stance de l'ADR 0006).
+
+**Ce qui reste refusé porte le nom de son chantier** : `play:spell` (3 cartes),
+**`play:pool_selection` sans aucun occupant depuis la task-136** (`#choisir-dans-un-lot-regarde` :
+une carte choisie parmi un lot que `reveal` vient de montrer a son énumérateur, et le refus reste
+écrit pour un `fromAmong` hors de cet idiome), `play:binding:unrecorded` (2 — un `banish` niché sous un `optional`,
+dont la liaison n'a aucun rang lisible), `play:to:battlefield:self` (« *play it here* », 1),
+`play:from:unrecorded` (1) et `play:source:controller_of_binding` (1 — « *its controller may play
+this spell again* », un joueur désigné que rien ne résout). Somme close des 22, refus carte par
+carte et remesures CPU : [task-88](../../../../../docs/tasks/task-88-play-en-resolution.md#mesures) et
+[task-94](../../../../../docs/tasks/task-94-banish-puis-rejouer.md#mesures).
+

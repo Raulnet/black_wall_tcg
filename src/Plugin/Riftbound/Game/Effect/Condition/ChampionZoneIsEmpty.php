@@ -40,7 +40,7 @@ use App\Plugin\Riftbound\Game\Trigger\EventFacts;
  * you may return your Chosen Champion from your trash to your Champion Zone if it is empty* » — et
  * elle reste refusée : son `optional` (« *you may* ») et son `return` n'ont aucun handler. Ce que
  * ce prédicat change pour elle est un refus **plus profond**, donc plus juste, ce que ce dépôt
- * cherche partout (`.agent/moteur.md#grain-action`).
+ * cherche partout (`src/Plugin/Riftbound/.agent/moteur/16-grain-du-refus-et-declenchements.md#grain-action`).
  *
  * Il est écrit parce que la mesure d'entrée l'a trouvé, pas parce qu'on l'espérait : c'est la seule
  * `existence` du corpus qu'un plateau puisse honorer, et la refuser aurait demandé d'inventer un

@@ -69,7 +69,7 @@ carte — et la 73 a écrit la case (`RiftboundLocationChoice`, `destinationsByI
    backlog ; **deux paires CPU**, 30 parties, graines 1..30, `php -d memory_limit=4G` : Lux/Garen
    (**14-16, 17 226 pas**) et une paire qui porte Vex Mocking, Loyal Pup ou Imposing Challenger.
    0 gel. Le compte de `rescost:decline:` sur ces cartes.
-5. Documentation : ce dossier ; `.agent/moteur.md#la-destination-dun-move` (la destination
+5. Documentation : ce dossier ; `src/Plugin/Riftbound/.agent/moteur/05-destinations-modes-et-retrait.md#la-destination-dun-move` (la destination
    dérivée, une phrase) ; `#le-cout-en-resolution` (`optional:…:suspends` perd `move`) ;
    `make measures-index`.
 
@@ -192,13 +192,13 @@ test_the_effect_executor_cannot_run_a_cleanup` compte les occurrences du mot `Cl
 
 ## Journal des .agent
 
-- **`.agent/moteur.md#la-destination-dun-move`** gagne `#la-destination-derivee-dun-move` : les
+- **`src/Plugin/Riftbound/.agent/moteur/05-destinations-modes-et-retrait.md#la-destination-dun-move`** gagne `#la-destination-derivee-dun-move` : les
   trois formes que le corpus DÉRIVE, la borne d'une destination choisie, et le seul refus qui reste
   (`ref:location_of_event_param`, avec ce qui le débloquerait) ;
 - **`.agent/moteur.md`, « Écarté nommément »** : `ref:event_param` quitte la liste des destinations
   liées refusées — ses deux formes se lisent —, et le `:chosen` qui reste dit quelle borne est lue
   (« *a different battlefield* ») et laquelle ne l'est pas (`is_open`, 170.11.c) ;
-- **`.agent/moteur.md#le-cout-en-resolution`** : `:suspends` perd la CASE, et dit pourquoi un
+- **`src/Plugin/Riftbound/.agent/moteur/04-cout-en-resolution.md#le-cout-en-resolution`** : `:suspends` perd la CASE, et dit pourquoi un
   `create_object` la garde — sa case se demande avant que l'objet existe, donc avant qu'il y ait un
   oui/non à poser. Le préfixage du détail interne y est noté comme valant pour tous les effets.
 

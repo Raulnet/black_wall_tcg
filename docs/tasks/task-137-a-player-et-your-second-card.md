@@ -55,7 +55,7 @@ réconcilier. Mesurer sur les artefacts que le rang y est bien écrit (`quantity
   (86, `CostResolver` `#la-remise-dune-fenetre` — « *the next spell you play this turn costs [5]
   less* » est écrit ; ici « *your next card* » sans type : mesurer si le filtre vide passe) ;
   `Buff` (426), `StandardMove::destinationsByInstruction()` (73, un Move vers la Base) ;
-- `.agent/moteur.md#le-sujet-est-un-objet`, `#la-nieme-fois`, `#choisir-un-joueur`.
+- `src/Plugin/Riftbound/.agent/moteur/17-sujet-des-declenchements.md#le-sujet-est-un-objet`, `#la-nieme-fois`, `#choisir-un-joueur`.
 
 ## Spécification — deux tranches, un commit chacune
 
@@ -105,7 +105,7 @@ réconcilier. Mesurer sur les artefacts que le rang y est bien écrit (`quantity
    (**14-16, 17 226 pas**) et une paire qui porte Darius, Frigid Jewel ou l'un des quatre
    Battlefields ; 0 gel ; le compte de départs par siège et de « *may* » déclinés. **`make db-e2e`
    dans la batterie.**
-7. Documentation : ce dossier ; `.agent/moteur.md#le-sujet-est-un-objet` (le tableau des rôles
+7. Documentation : ce dossier ; `src/Plugin/Riftbound/.agent/moteur/17-sujet-des-declenchements.md#le-sujet-est-un-objet` (le tableau des rôles
    gagne `any_player`), `#la-nieme-fois` (la troisième écriture), `#choisir-un-joueur` (l'acteur =
    le siège du fait) ; `make measures-index`, `make rules-index GAME=riftbound`.
 
@@ -139,7 +139,7 @@ lecture des quatre artefacts dit autre chose, et c'est ce qui l'arrête :
 dont une clef de plus monte la version ([ADR 0059](../adr/0059-schema-1-42-la-charge-utile-dun-fait.md)),
 et `PendingTrigger` (1.24) comme `ChainItem` sont sérialisés. Deux champs de plus = **schéma 1.52**,
 avec son ADR. Les quatre Battlefields gardent donc leur refus `unsupported_trigger:role:any_player`,
-inchangé. Doctrine : `.agent/moteur.md#un-fait-de-nimporte-quel-siege`.
+inchangé. Doctrine : `src/Plugin/Riftbound/.agent/moteur/17-sujet-des-declenchements.md#un-fait-de-nimporte-quel-siege`.
 
 <a id="la-troisieme-ecriture-nen-etait-pas-une"></a>
 ### ⚖️ n°2 — la mesure a corrigé sa propre prémisse
@@ -191,7 +191,7 @@ cran plus tôt, sur `delayed:scope:none` — son texte n'écrit **aucune fenêtr
 costs … less* », sans « *this turn* »), et `DelayedWindow` n'a que `this_turn` (317.2.c) et
 `until_next_main_phase`. En choisir une dirait plus ou moins que la carte ; en ajouter une troisième
 est une valeur de plus dans un champ stocké, donc une montée de schéma (ADR 0033). Le refus était
-déjà nommé par `.agent/moteur.md#une-capacite-retardee` ; il a désormais une carte derrière lui.
+déjà nommé par `src/Plugin/Riftbound/.agent/moteur/07-etat-dentree-replacement-retardees.md#une-capacite-retardee` ; il a désormais une carte derrière lui.
 
 **Les deux Darius n'entrent PAS dans la liste jouable, et le motif est un PAIEMENT** : ce sont des
 cartes **Fury**, et le balayage de `RiftboundPlayableCards` n'a que des runes Mind (164.2.b,
@@ -244,8 +244,8 @@ pas : l'écart est nommé plutôt que passé sous silence.
 
 ## Journal des .agent
 
-- `.agent/moteur.md#la-nieme-fois` gagne `#ton-nieme-objet` : ce que « *your second card each turn* »
+- `src/Plugin/Riftbound/.agent/moteur/17-sujet-des-declenchements.md#la-nieme-fois` gagne `#ton-nieme-objet` : ce que « *your second card each turn* »
   est réellement, et pourquoi `ordinal:filtered_subject` garde ses zéro occupant ;
-- `.agent/moteur.md#le-sujet-est-un-objet` gagne `#un-fait-de-nimporte-quel-siege` : `any_player` ne
+- `src/Plugin/Riftbound/.agent/moteur/17-sujet-des-declenchements.md#le-sujet-est-un-objet` gagne `#un-fait-de-nimporte-quel-siege` : `any_player` ne
   demande pas qui est allié, il demande deux champs que l'item ne porte pas — et la ligne du tableau
   des rôles cesse de le ranger avec `each_player` et `self_or_teammate`.

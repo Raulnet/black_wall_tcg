@@ -1,0 +1,444 @@
+13c13
+< > Découpage de ce fichier : [ADR 0001 — Le découpage de `.agent/moteur.md`](../docs/adr/0001-le-decoupage-de-moteur-md.md).
+---
+> > Découpage de ce fichier : [ADR 0001 — Le découpage de `.agent/moteur.md`](../../../../../docs/adr/0001-le-decoupage-de-moteur-md.md).
+24c24
+< [ADR 0002](../docs/adr/0002-winnerindex-et-conclude-ne-sont-plus-ecartes.md).
+---
+> [ADR 0002](../../../../../docs/adr/0002-winnerindex-et-conclude-ne-sont-plus-ecartes.md).
+36c36
+< et balisées ([ADR 0066](../docs/adr/0065-mecanique-de-jeu-et-decision-de-lia-sont-decouplees-et-balisees.md)) :
+---
+> et balisées ([ADR 0066](../../../../../docs/adr/0065-mecanique-de-jeu-et-decision-de-lia-sont-decouplees-et-balisees.md)) :
+72c72
+< `alternatives` du journal. [ADR 0003](../docs/adr/0003-le-retrait-de-legalactions.md).
+---
+> `alternatives` du journal. [ADR 0003](../../../../../docs/adr/0003-le-retrait-de-legalactions.md).
+93c93
+< [ADR 0061](../docs/adr/0061-schema-1-44-le-cout-dactivation-qui-designe.md)), le NEUVIÈME arrêt.
+---
+> [ADR 0061](../../../../../docs/adr/0061-schema-1-44-le-cout-dactivation-qui-designe.md)), le NEUVIÈME arrêt.
+134c134
+< [task-114](../docs/tasks/task-114-la-defausse-comme-cout-dactivation.md#mesures).
+---
+> [task-114](../../../../../docs/tasks/task-114-la-defausse-comme-cout-dactivation.md#mesures).
+148c148
+< applique la 444.2.a puis la 358.5. [ADR 0004](../docs/adr/0004-les-runes-qui-reviennent-d-une-reprise.md).
+---
+> applique la 444.2.a puis la 358.5. [ADR 0004](../../../../../docs/adr/0004-les-runes-qui-reviennent-d-une-reprise.md).
+165c165
+< [ADR 0072](../docs/adr/0072-schema-1-51-la-face-cachee-comme-origine.md)). Elle suit le régime du
+---
+> [ADR 0072](../../../../../docs/adr/0072-schema-1-51-la-face-cachee-comme-origine.md)). Elle suit le régime du
+172c172
+< [ADR 0056](../docs/adr/0056-schema-1-41-le-bannissement-comme-origine.md)). « *Banish a friendly
+---
+> [ADR 0056](../../../../../docs/adr/0056-schema-1-41-le-bannissement-comme-origine.md)). « *Banish a friendly
+193c193
+< [task-65](../docs/tasks/task-65-flow-et-le-trash-comme-origine.md).
+---
+> [task-65](../../../../../docs/tasks/task-65-flow-et-le-trash-comme-origine.md).
+265c265
+< [ADR 0005](../docs/adr/0005-le-smart-pass.md). **Écarté nommément** : le mode MANUAL du §46 et la
+---
+> [ADR 0005](../../../../../docs/adr/0005-le-smart-pass.md). **Écarté nommément** : le mode MANUAL du §46 et la
+281c281
+< [task-70](../docs/tasks/task-70-stun.md#mesures).
+---
+> [task-70](../../../../../docs/tasks/task-70-stun.md#mesures).
+290c290
+< Récit et mesure : [task-19](../docs/tasks/task-19-plateau-v2-le-js-ne-decide-rien.md#showdown-ne-se-refermait-pas).
+---
+> Récit et mesure : [task-19](../../../../../docs/tasks/task-19-plateau-v2-le-js-ne-decide-rien.md#showdown-ne-se-refermait-pas).
+299c299
+< [task-19](../docs/tasks/task-19-plateau-v2-le-js-ne-decide-rien.md#long-etait-vert-sur-un-gel).
+---
+> [task-19](../../../../../docs/tasks/task-19-plateau-v2-le-js-ne-decide-rien.md#long-etait-vert-sur-un-gel).
+326c326
+< [ADR 0070](../docs/adr/0070-schema-1-49-la-pile-de-continuations.md)) : `Boardgame::$continuations`,
+---
+> [ADR 0070](../../../../../docs/adr/0070-schema-1-49-la-pile-de-continuations.md)) : `Boardgame::$continuations`,
+339c339
+< encore la clef `suspended` ([task-124](../docs/tasks/task-124-la-pile-de-continuations.md#mesures)).
+---
+> encore la clef `suspended` ([task-124](../../../../../docs/tasks/task-124-la-pile-de-continuations.md#mesures)).
+375c375
+< et remesures : [task-99](../docs/tasks/task-99-reveler-une-main-un-regard.md#mesures).
+---
+> et remesures : [task-99](../../../../../docs/tasks/task-99-reveler-une-main-un-regard.md#mesures).
+414c414
+< ([ADR 0065](../docs/adr/0065-mecanique-de-jeu-et-decision-de-lia-sont-decouplees-et-balisees.md)).
+---
+> ([ADR 0065](../../../../../docs/adr/0065-mecanique-de-jeu-et-decision-de-lia-sont-decouplees-et-balisees.md)).
+416c416
+< [task-136](../docs/tasks/task-136-choisir-dans-un-lot-regarde.md#mesures).
+---
+> [task-136](../../../../../docs/tasks/task-136-choisir-dans-un-lot-regarde.md#mesures).
+421c421
+< [ADR 0050](../docs/adr/0050-schema-1-37-le-cout-en-resolution.md)), deux réponses composées
+---
+> [ADR 0050](../../../../../docs/adr/0050-schema-1-37-le-cout-en-resolution.md)), deux réponses composées
+472c472
+< [task-126](../docs/tasks/task-126-un-cout-optionnel-composite.md#mesures).
+---
+> [task-126](../../../../../docs/tasks/task-126-un-cout-optionnel-composite.md#mesures).
+522c522
+< [task-83](../docs/tasks/task-83-you-may-en-resolution.md#mesures).
+---
+> [task-83](../../../../../docs/tasks/task-83-you-may-en-resolution.md#mesures).
+532c532
+< [task-117](../docs/tasks/task-117-le-cout-optionnel-qui-designe.md#mesures).
+---
+> [task-117](../../../../../docs/tasks/task-117-le-cout-optionnel-qui-designe.md#mesures).
+550c550
+< [task-61](../docs/tasks/task-61-hunt-quick-draw-vision.md).
+---
+> [task-61](../../../../../docs/tasks/task-61-hunt-quick-draw-vision.md).
+555c555
+< [ADR 0046](../docs/adr/0046-schema-1-34-location-en-resolution.md)), un énumérateur à lui
+---
+> [ADR 0046](../../../../../docs/adr/0046-schema-1-34-location-en-resolution.md)), un énumérateur à lui
+593c593
+< les deux paires : [task-125](../docs/tasks/task-125-un-move-optionnel.md#mesures).
+---
+> les deux paires : [task-125](../../../../../docs/tasks/task-125-un-move-optionnel.md#mesures).
+626c626
+< [task-96](../docs/tasks/task-96-la-destination-dun-token.md#mesures).
+---
+> [task-96](../../../../../docs/tasks/task-96-la-destination-dun-token.md#mesures).
+632c632
+< ([ADR 0069](../docs/adr/0069-schema-1-48-un-token-sans-carte-de-corpus.md)).
+---
+> ([ADR 0069](../../../../../docs/adr/0069-schema-1-48-un-token-sans-carte-de-corpus.md)).
+638c638
+< ([task-119](../docs/tasks/task-119-double-et-chaque-unite-a-un-battlefield.md#mesures)).
+---
+> ([task-119](../../../../../docs/tasks/task-119-double-et-chaque-unite-a-un-battlefield.md#mesures)).
+662c662
+< ([task-95](../docs/tasks/task-95-les-conditions-composees-dun-declencheur.md#le-gel)).
+---
+> ([task-95](../../../../../docs/tasks/task-95-les-conditions-composees-dun-declencheur.md#le-gel)).
+671c671
+< ([task-73](../docs/tasks/task-73-move-vers-une-location-choisie.md#le-gel)).
+---
+> ([task-73](../../../../../docs/tasks/task-73-move-vers-une-location-choisie.md#le-gel)).
+704c704
+< la main ([ADR 0065](../docs/adr/0065-mecanique-de-jeu-et-decision-de-lia-sont-decouplees-et-balisees.md)).
+---
+> la main ([ADR 0065](../../../../../docs/adr/0065-mecanique-de-jeu-et-decision-de-lia-sont-decouplees-et-balisees.md)).
+712c712
+< mesures : [task-115](../docs/tasks/task-115-un-siege-cpu-qui-joue-dans-un-showdown.md#mesures).
+---
+> mesures : [task-115](../../../../../docs/tasks/task-115-un-siege-cpu-qui-joue-dans-un-showdown.md#mesures).
+726c726
+< [task-74](../docs/tasks/task-74-un-siege-cpu-qui-reagit.md#mesures).
+---
+> [task-74](../../../../../docs/tasks/task-74-un-siege-cpu-qui-reagit.md#mesures).
+836c836
+< Détail, somme close et remesures : [task-85](../docs/tasks/task-85-l-etat-d-entree.md#mesures).
+---
+> Détail, somme close et remesures : [task-85](../../../../../docs/tasks/task-85-l-etat-d-entree.md#mesures).
+878,879c878,879
+< [task-120](../docs/tasks/task-120-le-replacement-would-die-instead.md#mesures) ; les trois manques
+< mot pour mot : [task-124](../docs/tasks/task-124-la-pile-de-continuations.md#tranche-3).
+---
+> [task-120](../../../../../docs/tasks/task-120-le-replacement-would-die-instead.md#mesures) ; les trois manques
+> mot pour mot : [task-124](../../../../../docs/tasks/task-124-la-pile-de-continuations.md#tranche-3).
+883c883
+< [ADR 0051](../docs/adr/0051-schema-1-38-les-capacites-retardees.md)). Le sort qui l'a créée a fini
+---
+> [ADR 0051](../../../../../docs/adr/0051-schema-1-38-les-capacites-retardees.md)). Le sort qui l'a créée a fini
+903c903
+< [ADR 0054](../docs/adr/0054-schema-1-39-un-chain-item-sans-source.md)), et c'est la 392 qui l'écrit
+---
+> [ADR 0054](../../../../../docs/adr/0054-schema-1-39-un-chain-item-sans-source.md)), et c'est la 392 qui l'écrit
+936c936
+< « *instead* » depuis le schéma 2.158 ([ADR 0053](../docs/adr/0053-schema-2-158-le-instead-d-un-retarde.md)),
+---
+> « *instead* » depuis le schéma 2.158 ([ADR 0053](../../../../../docs/adr/0053-schema-2-158-le-instead-d-un-retarde.md)),
+945,946c945,946
+< [task-90](../docs/tasks/task-90-le-declencheur-retarde.md#mesures) ; la livraison de la passive :
+< [task-86](../docs/tasks/task-86-les-capacites-retardees.md#mesures).
+---
+> [task-90](../../../../../docs/tasks/task-90-le-declencheur-retarde.md#mesures) ; la livraison de la passive :
+> [task-86](../../../../../docs/tasks/task-86-les-capacites-retardees.md#mesures).
+954c954
+< l'[ADR 0008](../docs/adr/0008-le-critere-de-decoupe-d-une-tache.md) appliqué au cas le plus net
+---
+> l'[ADR 0008](../../../../../docs/adr/0008-le-critere-de-decoupe-d-une-tache.md) appliqué au cas le plus net
+986c986
+< [ADR 0071](../docs/adr/0071-schema-1-50-le-tour-ou-une-carte-a-ete-cachee.md)) : la 811.1.b ouvre le
+---
+> [ADR 0071](../../../../../docs/adr/0071-schema-1-50-le-tour-ou-une-carte-a-ete-cachee.md)) : la 811.1.b ouvre le
+999c999
+< ([ADR 0065](../docs/adr/0065-mecanique-de-jeu-et-decision-de-lia-sont-decouplees-et-balisees.md)) :
+---
+> ([ADR 0065](../../../../../docs/adr/0065-mecanique-de-jeu-et-decision-de-lia-sont-decouplees-et-balisees.md)) :
+1009c1009
+< [task-134](../docs/tasks/task-134-cacher-une-carte.md#mesures).
+---
+> [task-134](../../../../../docs/tasks/task-134-cacher-une-carte.md#mesures).
+1078c1078
+< [task-135](../docs/tasks/task-135-jouer-depuis-la-face-cachee.md#mesures).
+---
+> [task-135](../../../../../docs/tasks/task-135-jouer-depuis-la-face-cachee.md#mesures).
+1097c1097
+< ([task-94](../docs/tasks/task-94-banish-puis-rejouer.md#mesures)).
+---
+> ([task-94](../../../../../docs/tasks/task-94-banish-puis-rejouer.md#mesures)).
+1177c1177
+< [task-129](../docs/tasks/task-129-une-carte-change-de-zone-par-instruction.md#mesures).
+---
+> [task-129](../../../../../docs/tasks/task-129-une-carte-change-de-zone-par-instruction.md#mesures).
+1242c1242
+< [task-130](../docs/tasks/task-130-le-controle-qui-change.md#mesures).
+---
+> [task-130](../../../../../docs/tasks/task-130-le-controle-qui-change.md#mesures).
+1254c1254
+< ([ADR 0058](../docs/adr/0058-schema-cardast-2-160-le-role-du-joueur-choisi.md)) : « *a player* » et
+---
+> ([ADR 0058](../../../../../docs/adr/0058-schema-cardast-2-160-le-role-du-joueur-choisi.md)) : « *a player* » et
+1285c1285
+< [task-107](../docs/tasks/task-107-qui-channel-et-dans-quel-etat.md#mesures).
+---
+> [task-107](../../../../../docs/tasks/task-107-qui-channel-et-dans-quel-etat.md#mesures).
+1302c1302
+< douze et remesures CPU : [task-97](../docs/tasks/task-97-choisir-un-joueur.md#mesures).
+---
+> douze et remesures CPU : [task-97](../../../../../docs/tasks/task-97-choisir-un-joueur.md#mesures).
+1359c1359
+< CPU : [task-132](../docs/tasks/task-132-deux-formes-de-ciblage.md#mesures).
+---
+> CPU : [task-132](../../../../../docs/tasks/task-132-deux-formes-de-ciblage.md#mesures).
+1458c1458
+< [task-131](../docs/tasks/task-131-deux-conditions-de-passive.md#mesures).
+---
+> [task-131](../../../../../docs/tasks/task-131-deux-conditions-de-passive.md#mesures).
+1485c1485
+< [task-127](../docs/tasks/task-127-une-defausse-sans-cible-et-un-si-sur-la-carte-revelee.md#mesures).
+---
+> [task-127](../../../../../docs/tasks/task-127-une-defausse-sans-cible-et-un-si-sur-la-carte-revelee.md#mesures).
+1522c1522
+< [task-118](../docs/tasks/task-118-une-condition-sur-une-declenchee-et-sur-une-passive.md#mesures).
+---
+> [task-118](../../../../../docs/tasks/task-118-une-condition-sur-une-declenchee-et-sur-une-passive.md#mesures).
+1596c1596
+< [task-121](../docs/tasks/task-121-la-source-des-degats.md#mesures).
+---
+> [task-121](../../../../../docs/tasks/task-121-la-source-des-degats.md#mesures).
+1611c1611
+< [task-116](../docs/tasks/task-116-le-instead-a-condition.md#mesures).
+---
+> [task-116](../../../../../docs/tasks/task-116-le-instead-a-condition.md#mesures).
+1647c1647
+< [task-101](../docs/tasks/task-101-les-nombres-derives.md#mesures).
+---
+> [task-101](../../../../../docs/tasks/task-101-les-nombres-derives.md#mesures).
+1668c1668
+< [task-84](../docs/tasks/task-84-les-conditions-de-plateau.md#mesures).
+---
+> [task-84](../../../../../docs/tasks/task-84-les-conditions-de-plateau.md#mesures).
+1672c1672
+< [ADR 0049](../docs/adr/0049-schema-1-36-la-permission-retiree.md)) : « *They can't move it this
+---
+> [ADR 0049](../../../../../docs/adr/0049-schema-1-36-la-permission-retiree.md)) : « *They can't move it this
+1687c1687
+< [ADR 0060](../docs/adr/0060-schema-1-43-deux-droits-retires-par-un-effet.md)) : `move` (144),
+---
+> [ADR 0060](../../../../../docs/adr/0060-schema-1-43-deux-droits-retires-par-un-effet.md)) : `move` (144),
+1768,1769c1768,1769
+< [task-89](../docs/tasks/task-89-les-passives-qui-retirent-un-droit.md#mesures) et
+< [task-100](../docs/tasks/task-100-les-droits-retires-seconde-moitie.md#mesures).
+---
+> [task-89](../../../../../docs/tasks/task-89-les-passives-qui-retirent-un-droit.md#mesures) et
+> [task-100](../../../../../docs/tasks/task-100-les-droits-retires-seconde-moitie.md#mesures).
+1811c1811
+< [task-93](../docs/tasks/task-93-les-passives-qui-accordent-un-droit.md#mesures) ; les six entrantes
+---
+> [task-93](../../../../../docs/tasks/task-93-les-passives-qui-accordent-un-droit.md#mesures) ; les six entrantes
+1813c1813
+< [task-122](../docs/tasks/task-122-trois-formes-de-passive.md#mesures).
+---
+> [task-122](../../../../../docs/tasks/task-122-trois-formes-de-passive.md#mesures).
+1847c1847
+< remesures CPU : [task-113](../docs/tasks/task-113-le-tag-dune-population-de-passive.md#mesures).
+---
+> remesures CPU : [task-113](../../../../../docs/tasks/task-113-le-tag-dune-population-de-passive.md#mesures).
+1887c1887
+< [task-82](../docs/tasks/task-82-executer-n-fois.md#mesures).
+---
+> [task-82](../../../../../docs/tasks/task-82-executer-n-fois.md#mesures).
+1921c1921
+< l'[ADR 0061](../docs/adr/0061-schema-1-44-le-cout-dactivation-qui-designe.md) n'excluait pas — il
+---
+> l'[ADR 0061](../../../../../docs/adr/0061-schema-1-44-le-cout-dactivation-qui-designe.md) n'excluait pas — il
+1930c1930
+< [ADR 0075](../docs/adr/0075-schema-1-53-le-cout-additionnel-declare.md)) : la déclaration vit dans
+---
+> [ADR 0075](../../../../../docs/adr/0075-schema-1-53-le-cout-additionnel-declare.md)) : la déclaration vit dans
+1938c1938
+< ([ADR 0065](../docs/adr/0065-mecanique-de-jeu-et-decision-de-lia-sont-decouplees-et-balisees.md)) :
+---
+> ([ADR 0065](../../../../../docs/adr/0065-mecanique-de-jeu-et-decision-de-lia-sont-decouplees-et-balisees.md)) :
+1964c1964
+< [task-143](../docs/tasks/task-143-le-cout-additionnel-ecrit-sur-la-carte.md#mesures).
+---
+> [task-143](../../../../../docs/tasks/task-143-le-cout-additionnel-ecrit-sur-la-carte.md#mesures).
+1983c1983
+<   [ADR 0006](../docs/adr/0006-hidden-n-est-plus-un-motif-d-exclusion.md)) — ce qui reste vrai, la
+---
+>   [ADR 0006](../../../../../docs/adr/0006-hidden-n-est-plus-un-motif-d-exclusion.md)) — ce qui reste vrai, la
+2015c2015
+< [ADR 0063](../docs/adr/0063-schema-1-45-les-poches-flechees-du-rune-pool.md)). Le règlement n'a
+---
+> [ADR 0063](../../../../../docs/adr/0063-schema-1-45-les-poches-flechees-du-rune-pool.md)). Le règlement n'a
+2024c2024
+< 2.161, [ADR 0062](../docs/adr/0062-schema-cardast-2-161-une-representation-pour-deux-grammaires.md)) :
+---
+> 2.161, [ADR 0062](../../../../../docs/adr/0062-schema-cardast-2-161-une-representation-pour-deux-grammaires.md)) :
+2051c2051
+< [task-104](../docs/tasks/task-104-les-poches-flechees-du-rune-pool.md#mesures).
+---
+> [task-104](../../../../../docs/tasks/task-104-les-poches-flechees-du-rune-pool.md#mesures).
+2064c2064
+< ([ADR 0067](../docs/adr/0067-schema-1-47-le-power-universel-du-rune-pool.md)). **Dix cartes,
+---
+> ([ADR 0067](../../../../../docs/adr/0067-schema-1-47-le-power-universel-du-rune-pool.md)). **Dix cartes,
+2103c2103
+< [task-112](../docs/tasks/task-112-le-power-universel.md#mesures).
+---
+> [task-112](../../../../../docs/tasks/task-112-le-power-universel.md#mesures).
+2159c2159
+< [task-106](../docs/tasks/task-106-la-remise-imprimee-sur-une-activation.md#mesures).
+---
+> [task-106](../../../../../docs/tasks/task-106-la-remise-imprimee-sur-une-activation.md#mesures).
+2162c2162
+< détail : [task-59](../docs/tasks/task-59-remises-et-surcouts-statiques.md).
+---
+> détail : [task-59](../../../../../docs/tasks/task-59-remises-et-surcouts-statiques.md).
+2204c2204
+< [task-87](../docs/tasks/task-87-les-emetteurs-chosen-recycle-draw.md#mesures).
+---
+> [task-87](../../../../../docs/tasks/task-87-les-emetteurs-chosen-recycle-draw.md#mesures).
+2224c2224
+< ([task-70](../docs/tasks/task-70-stun.md#mesures)).
+---
+> ([task-70](../../../../../docs/tasks/task-70-stun.md#mesures)).
+2232c2232
+< rapports. Le récit et sa mesure : [task-04](../docs/tasks/task-04-effets-et-triggers.md).
+---
+> rapports. Le récit et sa mesure : [task-04](../../../../../docs/tasks/task-04-effets-et-triggers.md).
+2245c2245
+< [ADR 0057](../docs/adr/0057-schema-cardast-2-159-les-conditions-composees.md)). La 383.3.a.3 cite
+---
+> [ADR 0057](../../../../../docs/adr/0057-schema-cardast-2-159-les-conditions-composees.md)). La 383.3.a.3 cite
+2265c2265
+< ([task-95](../docs/tasks/task-95-les-conditions-composees-dun-declencheur.md#mesures)).
+---
+> ([task-95](../../../../../docs/tasks/task-95-les-conditions-composees-dun-declencheur.md#mesures)).
+2283c2283
+< [ADR 0066](../docs/adr/0066-schema-1-46-le-fait-de-la-finalisation-et-le-legion.md)), crié par le
+---
+> [ADR 0066](../../../../../docs/adr/0066-schema-1-46-le-fait-de-la-finalisation-et-le-legion.md)), crié par le
+2300c2300
+< [task-111](../docs/tasks/task-111-legion.md#mesures).
+---
+> [task-111](../../../../../docs/tasks/task-111-legion.md#mesures).
+2340c2340
+< cartes : [task-122](../docs/tasks/task-122-trois-formes-de-passive.md#mesures).
+---
+> cartes : [task-122](../../../../../docs/tasks/task-122-trois-formes-de-passive.md#mesures).
+2373c2373
+< [ADR 0073](../docs/adr/0073-schema-1-52-lidentite-du-fait.md)). « *When a player plays a spell,
+---
+> [ADR 0073](../../../../../docs/adr/0073-schema-1-52-lidentite-du-fait.md)). « *When a player plays a spell,
+2418c2418
+< [task-138](../docs/tasks/task-138-linstance-du-fait-portee-jusqua-la-resolution.md#mesures).
+---
+> [task-138](../../../../../docs/tasks/task-138-linstance-du-fait-portee-jusqua-la-resolution.md#mesures).
+2433c2433
+< [task-80](../docs/tasks/task-80-le-sujet-est-un-objet-filtre.md#mesures).
+---
+> [task-80](../../../../../docs/tasks/task-80-le-sujet-est-un-objet-filtre.md#mesures).
+2452c2452
+< depuis le schéma 1.35 ([ADR 0048](../docs/adr/0048-schema-1-35-le-registre-du-tour.md)) : la liste
+---
+> depuis le schéma 1.35 ([ADR 0048](../../../../../docs/adr/0048-schema-1-35-le-registre-du-tour.md)) : la liste
+2487c2487
+< [task-137](../docs/tasks/task-137-a-player-et-your-second-card.md#mesures).
+---
+> [task-137](../../../../../docs/tasks/task-137-a-player-et-your-second-card.md#mesures).
+2503c2503
+< seize et mesures : [task-75](../docs/tasks/task-75-les-compteurs-par-tour.md#couverture-75).
+---
+> seize et mesures : [task-75](../../../../../docs/tasks/task-75-les-compteurs-par-tour.md#couverture-75).
+2509c2509
+< [ADR 0059](../docs/adr/0059-schema-1-42-la-charge-utile-dun-fait.md)) — jamais `0` ni `false`, la
+---
+> [ADR 0059](../../../../../docs/adr/0059-schema-1-42-la-charge-utile-dun-fait.md)) — jamais `0` ni `false`, la
+2555c2555
+< [task-98](../docs/tasks/task-98-la-charge-utile-dun-fait.md#mesures).
+---
+> [task-98](../../../../../docs/tasks/task-98-la-charge-utile-dun-fait.md#mesures).
+2569c2569
+< [task-71](../docs/tasks/task-71-le-sujet-des-declenchements.md#mesures).
+---
+> [task-71](../../../../../docs/tasks/task-71-le-sujet-des-declenchements.md#mesures).
+2585c2585
+< ([task-72](../docs/tasks/task-72-counter-reveal-gain-point.md#cpu-72)).
+---
+> ([task-72](../../../../../docs/tasks/task-72-counter-reveal-gain-point.md#cpu-72)).
+2603c2603
+<       l'unique candidate du corpus ([task-65](../docs/tasks/task-65-flow-et-le-trash-comme-origine.md)
+---
+>       l'unique candidate du corpus ([task-65](../../../../../docs/tasks/task-65-flow-et-le-trash-comme-origine.md)
+2627c2627
+< « les effets ont lieu », donc c'est UN pas — le critère de l'[ADR 0008](../docs/adr/0008-le-critere-de-decoupe-d-une-tache.md),
+---
+> « les effets ont lieu », donc c'est UN pas — le critère de l'[ADR 0008](../../../../../docs/adr/0008-le-critere-de-decoupe-d-une-tache.md),
+2630c2630
+< ([task-60](../docs/tasks/task-60-emetteurs-de-phase.md#mesures)).
+---
+> ([task-60](../../../../../docs/tasks/task-60-emetteurs-de-phase.md#mesures)).
+2672c2672
+< [task-92](../docs/tasks/task-92-le-snapshotting-de-la-477-3-b.md#mesures).
+---
+> [task-92](../../../../../docs/tasks/task-92-le-snapshotting-de-la-477-3-b.md#mesures).
+2748c2748
+< levé ([task-124](../docs/tasks/task-124-la-pile-de-continuations.md#tranche-2)).
+---
+> levé ([task-124](../../../../../docs/tasks/task-124-la-pile-de-continuations.md#tranche-2)).
+2823,2824c2823,2824
+< carte et remesures CPU : [task-88](../docs/tasks/task-88-play-en-resolution.md#mesures) et
+< [task-94](../docs/tasks/task-94-banish-puis-rejouer.md#mesures).
+---
+> carte et remesures CPU : [task-88](../../../../../docs/tasks/task-88-play-en-resolution.md#mesures) et
+> [task-94](../../../../../docs/tasks/task-94-banish-puis-rejouer.md#mesures).
+2833c2833
+< la **source** d'une capacité ([ADR 0013](../docs/adr/0013-chain-items-source.md)) — publique, parce
+---
+> la **source** d'une capacité ([ADR 0013](../../../../../docs/adr/0013-chain-items-source.md)) — publique, parce
+2919c2919
+< suivant (321). [ADR 0007](../docs/adr/0007-la-472-n-est-pas-la-seule-fin-de-partie.md).
+---
+> suivant (321). [ADR 0007](../../../../../docs/adr/0007-la-472-n-est-pas-la-seule-fin-de-partie.md).
+2933c2933
+< - [ADR 0008](../docs/adr/0008-le-critere-de-decoupe-d-une-tache.md) — le critère de découpe d'une
+---
+> - [ADR 0008](../../../../../docs/adr/0008-le-critere-de-decoupe-d-une-tache.md) — le critère de découpe d'une
+2935c2935
+< - [ADR 0009](../docs/adr/0009-un-code-de-refus-en-vocabulaire-ferme.md) — `RefusalCode`, un code
+---
+> - [ADR 0009](../../../../../docs/adr/0009-un-code-de-refus-en-vocabulaire-ferme.md) — `RefusalCode`, un code
+2938c2938
+< - [ADR 0010](../docs/adr/0010-le-test-de-scenario-rejouable.md) — le test de scénario rejouable, le
+---
+> - [ADR 0010](../../../../../docs/adr/0010-le-test-de-scenario-rejouable.md) — le test de scénario rejouable, le
+2940c2940
+< - [ADR 0011](../docs/adr/0011-la-retention-des-snapshots.md) — ne rien élaguer.
+---
+> - [ADR 0011](../../../../../docs/adr/0011-la-retention-des-snapshots.md) — ne rien élaguer.
+2957c2957
+< `?sequence=N` et le replay en ont besoin. [ADR 0012](../docs/adr/0012-state-reste-servi-tel-quel.md)
+---
+> `?sequence=N` et le replay en ont besoin. [ADR 0012](../../../../../docs/adr/0012-state-reste-servi-tel-quel.md)

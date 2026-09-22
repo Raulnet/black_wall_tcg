@@ -42,7 +42,7 @@ use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
  * **La carte est celle du corpus, et c'est la moitié du test** : `Nocturne, Horrifying` est l'un des
  * **deux** noms de Champion que le compilateur accepte, son coût (4 Energy, 1 Power Chaos) vient de
  * l'entité, et son unique capacité écoute `card_seen_while_looking`, que rien n'émet — un
- * déclencheur inerte, donc « exécutable sans rien exécuter » (`.agent/moteur.md#grain-action`,
+ * déclencheur inerte, donc « exécutable sans rien exécuter » (`src/Plugin/Riftbound/.agent/moteur/16-grain-du-refus-et-declenchements.md#grain-action`,
  * cas 1 : la capacité est inerte et la carte redevient jouable, son `[Ganking]` étant une pure
  * permission de Move).
  *

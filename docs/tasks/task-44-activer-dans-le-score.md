@@ -142,7 +142,7 @@ and left a Pending Chain Item nothing can pay.* » La mesure d'entrée de la tra
 
 **Le vrai trou est la 402.3**, qui n'avait aucun producteur : un `[Equip]` était offert sans qu'une
 seule unité amie soit sur le Board. Le raisonnement complet, les trois nombres de la sonde et le
-correctif : `.agent/moteur.md#la-402-3-avait-un-trou`.
+correctif : `src/Plugin/Riftbound/.agent/moteur/19-play-en-resolution.md#la-402-3-avait-un-trou`.
 
 ### Ce qui est écrit
 

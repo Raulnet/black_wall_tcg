@@ -62,7 +62,7 @@ reste qu'à laisser un `cost_gated:optional` porter un `ActivationCosts` COMPLET
    backlog ; **deux paires CPU**, 30 parties, graines 1..30, `php -d memory_limit=4G` : Lux/Garen
    (**14-16, 17 226 pas**) et une paire qui porte Power Nexus, Mistfall ou Spirit Wheel (`Orn Power
    Nexus 9 Seals` en porte). 0 gel. Le compte de `rescost:` offerts / déclinés.
-5. Documentation : ce dossier ; `.agent/moteur.md#le-cout-en-resolution` (le composite entre,
+5. Documentation : ce dossier ; `src/Plugin/Riftbound/.agent/moteur/04-cout-en-resolution.md#le-cout-en-resolution` (le composite entre,
    au présent) ; `make measures-index`.
 
 ## Hors périmètre — nommé
@@ -194,7 +194,7 @@ couleur et refusés à trois, et le composite qui désigne).
   ne bouge pas** : la treizième fois que seul le ciblage le déplace. Les trois autres entrantes n'y
   sont pas et chacune pour un motif déjà nommé — `Power Nexus` et `Emperor's Dais` sont des
   **Battlefields** qu'aucune main ne tient, `Immortal Phoenix` imprime un Power **Fury** que douze
-  runes Mind ne paient pas (164.2.b, `.agent/moteur.md#liste-jouable-plateau`).
+  runes Mind ne paient pas (164.2.b, `src/Plugin/Riftbound/.agent/moteur/06-sieges-cpu-et-offre.md#liste-jouable-plateau`).
 
 ### Écarts au cadrage — nommés
 

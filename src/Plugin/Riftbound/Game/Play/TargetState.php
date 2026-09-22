@@ -79,7 +79,7 @@ enum TargetState: string
      *
      * Il entre parce qu'une carte le DEMANDE : `Sett, Kingpin` (ogn-240-298) lit « *I have +1 [M]
      * for each other friendly **buffed** unit here* », le premier occupant de ce filtre — la place
-     * exacte que `.agent/moteur.md#letat-dun-objet` lui réservait en le déclarant « refusé par son
+     * exacte que `src/Plugin/Riftbound/.agent/moteur/10-ciblage.md#letat-dun-objet` lui réservait en le déclarant « refusé par son
      * nom, faute de lecteur ».
      */
     case Buffed = 'is_buffed';

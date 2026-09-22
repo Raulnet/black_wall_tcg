@@ -1,0 +1,173 @@
+# Moteur Riftbound — Banish, Burn, changement de zone, changement de contrôle
+
+> **Se consulte par ancre, jamais entier** : [`MOTEUR_INDEX.md`](../MOTEUR_INDEX.md) donne, pour chaque
+> ancre et chaque titre, le fichier qui la porte. Corps déménagé **mot pour mot** depuis
+> `.agent/moteur.md` (lignes 1080–1243 au commit `be3807e7`) par la task-146
+> ([ADR 0076](../../../../../docs/adr/0076-la-doctrine-du-moteur-riftbound-vit-dans-son-plugin.md)) :
+> seuls les chemins relatifs des liens ont été recalculés.
+
+<!-- fin de l'en-tête — le corps recopié mot pour mot commence à la ligne suivante -->
+<a id="le-banish"></a>
+**LE BANISH (427) EST ÉCRIT, ET CE N'EST NI UN KILL NI UNE DÉFAUSSE** (task-94) : la 427.2.a et la
+427.2.b écartent les deux routes voisines en toutes lettres, donc `Game/Action/Banish` est une Game
+Action à elle — aucun `permanent_killed` n'est crié, aucun Deathknell (808.1.d) ne part, et la carte
+ne passe **pas** par le Trash (un « *when a card arrives in your trash* » ne voit rien).
+
+**Son unique écart de FORME avec le Kill est la zone d'origine** : la 428.2.a borne le Kill au Board,
+la 427.1 écrit « *from any other zone* » — d'où la **Chain** comme origine d'un « *Banish this* »
+qu'un sort écrit dans son propre texte. La sortie de la 359.3.d trouve alors un item **sans carte**
+à trasher, et ce `null` est un fait plutôt qu'un défaut (⚖️ n°2, option A ; `LeaveChain`
+`#deja-partie`) : c'est la réserve « *not instructed by its own execution* » de la 829.1.b.1 lue à
+l'endroit.
+
+**`GameEvent::Banish` est le vingt-sixième émetteur**, un cri par CARTE (la forme du Kill), et
+`UnemittedEvent::Banish` quitte la table. **Le compteur d'inertie n'a pas bougé pour autant** — il
+vaut 4 avant comme après —, ce qui est la troisième fois qu'un `NoProducer` est levé sans qu'aucun
+chiffre de couverture bouge : les deux écoutantes du corpus butaient ailleurs
+([task-94](../../../../../docs/tasks/task-94-banish-puis-rejouer.md#mesures)).
+
+<a id="le-burn"></a>
+**LE BURN (440) EST ÉCRIT, ET IL PORTE SON PROPRE BURN OUT** (task-79) : les N cartes du dessus du
+Main Deck vont au Trash de leur propriétaire (440.1, 127.1) et la 440.4 est la 431.1.b — brûler ce
+qu'on peut, `BurnOut::forPlayer()` (431.2.b recycle le Trash **entier**, y compris ce qu'on vient
+d'y mettre ; 431.2.c donne un point), puis achever depuis le deck reconstitué. Un « *Burn 3* » sur
+un deck de deux laisse donc **une** carte au Trash, et c'est le règlement qui le veut.
+
+**Sa boucle est bornée par `amount`, et cette borne est NATURELLE** — un Burn Out ne s'obtient qu'en
+devant une carte —, là où `TurnDraw` n'a aucune borne de ce genre et se donne le Victory Score plus
+un en **levant** au-delà. Un deck **et** un trash vides (431.3) atteignent simplement la borne, et
+« *as many as possible* » vaut alors zéro.
+
+**Le fait est crié UNE fois par ACTE** (440.1.a, `GameEvent::Burn` — le vingt-cinquième émetteur),
+source `null` et cartes brûlées en participants, la forme du Reveal : la 440.2 décrit **une** action
+qui déplace X cartes. Un Burn Out au milieu ne coupe pas l'acte en deux. **`burn_out` n'a toujours
+aucun `case`** — aucune carte du corpus ne l'écoute.
+
+**QUI brûle est le siège qui ACCOMPLIT l'action** (411.1) : le contrôleur de la résolution pour
+« *When **you** play me, [Burn 2]* », le joueur DÉSIGNÉ pour « *Choose a player. **They** [Burn
+1]* » (`Blade Twirler`, ven-002-166) — voir `#choisir-un-joueur`.
+
+<a id="une-carte-change-de-zone"></a>
+**UNE CARTE CHANGE DE ZONE PAR INSTRUCTION, ET AUCUNE GAME ACTION NE LE NOMME** (108, 124,
+task-129). Douze textes du corpus demandent le même geste sous **deux verbes** — « *return a spell
+from your trash to your hand* », « *put a card from your hand on the top or bottom of your Main
+Deck* », « *put it in your trash* », « *its owner places it on the top or bottom of their Main
+Deck* » — et ce n'est ni un Recycle (416, toujours au FOND et toujours au Main Deck), ni une
+défausse (422.1, « *from their hand* »), ni un Recall (455, qui va à la Base), ni un Banish (427).
+`ExecutableEffect::PlaceInZone` cite donc le **fait** (124), la stance de `Return`.
+
+**UN handler, quatre destinations, un vocabulaire FERMÉ** (⚖️ n°1, option A) :
+{@see \App\Plugin\Riftbound\Game\Effect\PlacementDestination} porte `hand` (108.7), `trash`
+(108.2), `deck_top` et `deck_bottom` — le Main Deck en vaut **deux** parce que la 108.2 en fait une
+zone **ORDONNÉE**, et le geste passe par le point de passage de la 124.1 (`ZoneTransfer`), donc la
+cessation d'un token (186.1) est gratuite. **La zone d'arrivée est TOUJOURS celle du PROPRIÉTAIRE**
+(127.1) : `Keeper's Verdict` prend une unité **ennemie** et la fait poser sur le deck de son
+propriétaire, jamais sur celui du contrôleur de la résolution.
+
+**`return … from your trash` entre par CE handler, et l'aiguillage se lit sur la FORME** : le
+règlement ne définit ni « return » ni « put », et `EffectDictionary.json` les classe tous les deux
+`MOVE_ZONE`. Un `return` **sans** origine hors Board reste le *bounce* de la 124 (task-53, un objet
+du **Board** qui repart en main) ; dès qu'un `fromZone` nomme le Trash ou une main, c'est une
+**carte** que la 355.9.a fait désigner dans une zone — la famille dont le règlement donne l'exemple
+mot pour mot (« *"Recycle a unit from your trash" targets a unit card in your trash* »), et la zone
+balayée est celle que la task-88 avait écrite ({@see \App\Plugin\Riftbound\Service\GameSetup\PlacementShape}
+`#deux-verbes-un-geste`).
+
+**« *ON THE TOP OR BOTTOM* » EST UN CHOIX DE MODE** (355.3, ⚖️ n°2 option A), et c'est un **second
+producteur** de `ModeQuestion` plutôt qu'un dixième arrêt : le compilateur SYNTHÉTISE un nœud
+`choice` à deux branches avant tout aplatissement, donc `SuspensionStage::Mode` (schéma 1.30),
+l'identifiant `mode:{rang}:{k}`, `resolveObviousMode()` et la politique `first_mode` servent tels
+quels — la stance de la task-88 pour `Location`, un arrêt et deux énumérateurs. **Le rang 0 est le
+dessus**, donc l'aveu prend le dessus. **Une destination écrite seule ne demande rien** : une
+question à réponse unique ne se pose pas.
+
+**Le LABEL d'un pas porte sa destination** ({@see \App\Plugin\Riftbound\Game\Effect\EffectStep}
+`#le-label-dun-pas`) : deux modes étiquetés `place_in_zone` seraient un choix dont rien ne dirait ce
+qu'il tranche. Ses trois lecteurs sont ceux qui PUBLIENT — l'offre de modes, la couverture, et le
+`detail.steps` d'une résolution consignée.
+
+**RIEN N'EST STOCKÉ et aucun schéma ne monte** : la destination vit sur le pas compilé, et une
+compilation reste une fonction pure de (`cardId`, choix figés).
+
+**CE GESTE NE CRIE RIEN**, et c'est mesuré plutôt qu'oublié : aucun `GameEvent` de ce moteur ne
+nomme « une carte a changé de zone » — `Discarded` dit une défausse, `Recycle` un recyclage —, et en
+crier un affirmerait un fait que la carte n'écrit pas, la faute que la 427.2.a interdit au Banish.
+Un émetteur s'ajoutera avec la carte qui l'écoute.
+
+**Ce qui reste refusé porte son nom** : `place_in_zone:pool_selection` — **sans occupant depuis la
+task-136** (`Stacked Deck` ENTRE : « *Put 1 into your hand* » ne désigne toujours RIEN, mais sa
+PLACE dans la séquence le dit, entre le regard et « *the rest* » —
+`#choisir-dans-un-lot-regarde`) —, `return:from:trash:owner:none` (`Shadows of the Past`,
+dont la grammaire perd le propriétaire de la zone — l'inventer dirait plus que la carte),
+`{effet}:to:{zone}` (le Bannissement et la Champion Zone ne sont pas des destinations de ce
+vocabulaire), `{effet}:amount` (« *put 2 cards* », zéro occupant — la 355.15 range UNE cible par
+rang) et les deux formes de position que la 355.3 ne saurait trancher (`:position:several`,
+`:position:in_mode`), zéro occupant chacune. Somme close des onze cartes, les deux paires CPU et le
+compte par destination :
+[task-129](../../../../../docs/tasks/task-129-une-carte-change-de-zone-par-instruction.md#mesures).
+
+<a id="le-controle-qui-change"></a>
+**LE CONTRÔLE D'UN OBJET CHANGE, ET TOUT LE RESTE SE RELIT** (189, 127.1, 455 — task-130).
+
+```
+189.   Control is the association between a Game Object and the player who has the ability to use
+       it or make decisions for it.
+127.1. The Owner of a card is the player whose deck it started the game in. Ownership never changes.
+455.   A Recall is when a Permanent is relocated from anywhere to its Base without it being a Move.
+```
+
+`gain_control` écrit `CardInstance::setController()` — **un champ DÉJÀ stocké**, donc **aucun schéma
+ne monte** (⚖️ n°1, option A) — et ne touche à rien d'autre : la garnison d'un Battlefield est une
+liste d'instances dont le camp se lit sur `controllerIndex()` (740.1.a), donc « friendly », les
+passives amies, le Contested (190.3.a, « *or otherwise becomes present there* »), les désignations de
+Combat (464.2.c.3.a, reposées par le ménage de la 323.2) et la perte d'un lieu sans unité (190.4.c,
+323.6) **se relisent** au passage suivant.
+
+**`lose_control` est le même verbe à l'envers, et la règle ne laisse qu'une valeur** : le contrôle
+revient au **PROPRIÉTAIRE** (127.1). Un champ « contrôleur d'origine » — l'option B — aurait redit ce
+qu'`ownerIndex()` dit déjà. Conséquence gratuite : un objet PRIS puis tué va au Trash de son
+propriétaire (428.2), jamais à celui du preneur.
+
+**LE NOUVEAU CONTRÔLEUR EST LE SIÈGE QUI ACCOMPLIT** (411.1) : le contrôleur de la résolution pour
+« *Take control of it* », le joueur DÉSIGNÉ pour « *Choose a player. **They** gain control of this* »
+(`Glowstone`) — d'où `gain_control` en SIXIÈME entrée de `performedByChosenSeat()`
+(`#choisir-un-joueur`).
+
+**`recall` (454-458) ENTRE AVEC EUX, et il le fallait** : les trois cartes écrivent « *… and recall
+it* », donc sans un mot du vocabulaire des EFFETS ce chantier n'aurait ouvert personne. Le geste
+existait depuis la task-120 et servait trois sites (323.7, 466.1.a.2, le Replacement de mort de la
+370) ; ce qui manquait était une façon pour une **carte** de le demander — la situation de `Recycle`
+avant la task-99. Il est le SEPTIÈME de la 411.1 et **son acteur ne décide de rien** : la 455 nomme
+la Base de l'OBJET, que le `gain_control` du rang précédent vient de changer, et c'est l'ordre du
+texte (359.3.d) qui rend « *their base* » vrai sans une ligne.
+
+**AUCUN FAIT N'EST CRIÉ**, et c'est mesuré plutôt qu'oublié : `GameEvent` n'en porte aucun pour la
+189, et **aucune carte du corpus n'écoute un changement de contrôle** — un émetteur sans écouteur est
+ce qu'`UnemittedEventTest` mesure dans l'autre sens. Aucun `move_completed` non plus : la 456 écrit
+qu'un Recall n'est pas un Move.
+
+**Une clause qui REDIT la liaison est lue** (359.3.e.14) : « *Lose control of **that unit*** »
+recopie la classification du pas lié, ce que `boundToStep()` refuse (une liaison ne décrit rien). La
+redescription n'a pas le droit de **RESSERRER** — un filtre posé sur un objet déjà figé (355.15) ne
+serait vérifié par personne —, d'où `:redescribes:narrows`, `:redescribes:{champ}` et
+`:redescribes:shape`.
+
+**`Hostile Takeover` ENTRE DEPUIS LA TASK-138, et le CHAMP que la 130 nommait est écrit** (schéma
+1.52) : `DelayedAbility::$targetInstanceId` dit ce que l'effet retardé **VISE**, à côté de
+`$boundToInstanceId` qui dit ce que son DÉCLENCHEUR **surveille** — les confondre ferait lire
+`ending_step_started` comme « concerne cette unité », c'est-à-dire une capacité qui ne partirait
+jamais. Le rang est résolu à l'**inscription**, au seul instant où la table de la 355.15 est encore
+là (392), et voyage jusqu'à la résolution par l'identité de l'item
+(`#un-fait-de-nimporte-quel-siege`).
+
+**Ce qui reste refusé porte son nom** : `gain_control:on_chain`
+(355.9.a.2 — `Mystic Reversal` vise un Chain Item, qui a son propre contrôleur (329) et des choix
+FIGÉS ; hors périmètre nommé). **Un gear ATTACHÉ qui changerait de contrôleur (718.5) a ZÉRO occupant**, mesuré :
+`Glowstone` est un gear **sans tag**, donc jamais un Equipment, et aucun chemin ne l'attache.
+
+**⚠️ AUCUNE PARTIE DU CORPUS N'EN JOUE, et c'est mesuré** : aucune des 37 listes ne porte l'une des
+quatre cartes, donc les deux paires CPU rendent **zéro** changement de contrôle et zéro retour au
+propriétaire — les chiffres sont identiques avant et après, graine par graine. Somme close des
+quatre, les deux paires et le verdict e2e :
+[task-130](../../../../../docs/tasks/task-130-le-controle-qui-change.md#mesures).
+

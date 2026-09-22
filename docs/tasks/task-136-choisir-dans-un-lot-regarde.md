@@ -16,7 +16,7 @@ la 99 (⚖️ n°3, option A) et de la 436.
 | `place_in_zone:pool_selection` (129) | `Stacked Deck` (ogn-183-298, sort) | *Look at the top 3 cards of your Main Deck. Put 1 into your hand and recycle the rest.* | UNE carte en main (`PlaceInZone(hand)`, 129), le reste recyclé — un regard PRIVÉ (108.2.a) et non une révélation |
 
 Le refus dit ce qui manque : « *une carte choisie parmi un lot que `reveal` vient de montrer* »
-(`.agent/moteur.md#le-play-en-resolution`, la 88 le nomme `play:pool_selection` ; la 129 a mesuré
+(`src/Plugin/Riftbound/.agent/moteur/19-play-en-resolution.md#le-play-en-resolution`, la 88 le nomme `play:pool_selection` ; la 129 a mesuré
 que le nœud de `Stacked Deck` porte `target: null` **et** aucune liaison vers le lot). La 99 a
 écrit la forme voisine — « *Look at the top N, you may reveal one from among them and draw it,
 then recycle the rest* » (424.4.a) — comme une **COMPOSITION** de deux arrêts existants : un
@@ -87,7 +87,7 @@ REGARDÉ (108.2.a, privé), ce qui décide du masquage.
    **deux paires CPU**, 30 parties, graines 1..30, `php -d memory_limit=4G` : Lux/Garen (**14-16,
    17 226 pas**) et une paire qui porte Rek'Sai, Void Burrower ou Void Rush ; 0 gel ; le compte de
    questions posées et de `keep`. **`make db-e2e` dans la batterie.**
-6. Documentation : ce dossier ; `.agent/moteur.md#reveler-une-main-un-regard` (la composition
+6. Documentation : ce dossier ; `src/Plugin/Riftbound/.agent/moteur/03-fenetres-continuations-et-regards.md#reveler-une-main-un-regard` (la composition
    gagne deux sorties : jouer, mettre en main) et `#le-play-en-resolution` (`play:pool_selection`
    tombe ou se réduit) ; `.agent/routing.md` si la forme servie change ; `.agent/plateau.md` —
    `#predire-au-navigateur` gagne une ligne (le lot révélé aux deux sièges, zéro JS) ;

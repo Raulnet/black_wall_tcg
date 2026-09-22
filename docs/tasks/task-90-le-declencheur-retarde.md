@@ -101,7 +101,7 @@ Deck`** (Iascylla) ; Rally the Troops est dans `Lux Infinite 1` et `Lux Infinite
 - `EffectExecutor.php:637` — `Burn` crié avec `sourceInstanceId: null` : le modèle d'un
   ÉVÉNEMENT sans source, pas d'un item sans source ;
 - `docs/tasks/task-86-*.md` `:253-259` et `:267-273` (l'écart mot pour mot), `docs/adr/0051-*.md`,
-  `.agent/moteur.md#une-capacite-retardee`, `.agent/database.md` (ADR 0024 : un champ posé avant
+  `src/Plugin/Riftbound/.agent/moteur/07-etat-dentree-replacement-retardees.md#une-capacite-retardee`, `.agent/database.md` (ADR 0024 : un champ posé avant
   son écrivain ne fait pas monter la version — ici l'écrivain arrive AVEC le champ, donc elle
   monte) ; `tests/…/RiftboundTriggerDetectorTest.php` (1 496 lignes, aucun scénario retardé),
   `DelayedAbilityTest.php`, `DelayedAbilityShapeTest.php`.
@@ -184,7 +184,7 @@ Deck`** (Iascylla) ; Rally the Troops est dans `Lux Infinite 1` et `Lux Infinite
    retardés ont été POSÉS, RÉSOLUS, EXPIRÉS sans partir — trois comptes, publiés tels quels ;
    un `each` qui part plusieurs fois dans un tour (Rally the Troops) est la preuve que l'entrée
    survit à sa première pose.
-9. Documentation : ce dossier ; `.agent/moteur.md#une-capacite-retardee` réécrit au présent (« *la
+9. Documentation : ce dossier ; `src/Plugin/Riftbound/.agent/moteur/07-etat-dentree-replacement-retardees.md#une-capacite-retardee` réécrit au présent (« *la
    390 nomme trois sortes, le moteur en écrit UNE* » devient DEUX ; ce qui reste : le Replacement
    retardé, avec la 370) ; `.agent/routing.md` (`chain.items[].source` d'un item retardé) ;
    `.agent/database.md` (la ligne 1.39) ; l'ADR Boardgame et l'ADR CardAst ;

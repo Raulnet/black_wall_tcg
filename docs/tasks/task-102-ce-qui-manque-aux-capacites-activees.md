@@ -229,7 +229,7 @@ paire de référence rend **le même résultat graine par graine** avant et apr�
 
 **Dix cartes quittent la colonne des refus**, et la colonne « jouables » ne bouge **pas** : les dix
 sont des unités et des gear, dont l'effet est celui d'un permanent — elles n'ont rien à exécuter à
-la résolution. C'est l'écart entre les deux mesures que `.agent/moteur.md#liste-jouable-plateau`
+la résolution. C'est l'écart entre les deux mesures que `src/Plugin/Riftbound/.agent/moteur/06-sieges-cpu-et-offre.md#liste-jouable-plateau`
 décrit, et il se lit sur l'autre liste : `RiftboundPlayableCards` gagne **+3** (`ogn-099-298`,
 `sfd-150-221`, `ven-054-166`) et n'en perd aucune.
 
@@ -319,7 +319,7 @@ bouger :
   que le corpus laisse jouer* ».
 
 **« Sans gagnant » vaut 0 sur les trois paires, avant comme après, et 30/30 parties terminées** —
-aucun gel n'a été introduit, ce que `.agent/moteur.md#long-etait-vert-sur-un-gel` demande de
+aucun gel n'a été introduit, ce que `src/Plugin/Riftbound/.agent/moteur/03-fenetres-continuations-et-regards.md#long-etait-vert-sur-un-gel` demande de
 vérifier explicitement plutôt que de lire dans un `awaiting: none`.
 
 ## Journal des .agent

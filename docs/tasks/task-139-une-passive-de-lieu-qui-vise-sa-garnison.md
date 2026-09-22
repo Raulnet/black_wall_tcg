@@ -61,7 +61,7 @@ PÉRIMÈTRE de collecte et une boucle de lecteur — deux aveux datés, pas un �
 - `Battlefield::$card` (107.2), `$units` (141.1.a.1), `controllerIndex()` (190.2) ;
   `StandardMove::destinations()` (144.4, `[Ganking]` lu par `KeywordsResolver::has()`) ;
   `CombatProcess::totalMight()` (465.2.a/b — `[Shield]` en défense, `[Assault]` en attaque, 807) ;
-- la 131 : `.agent/moteur.md#compter-comparer-exister` (« un lieu qui vise les DEUX camps »),
+- la 131 : `src/Plugin/Riftbound/.agent/moteur/11-conditions-de-plateau.md#compter-comparer-exister` (« un lieu qui vise les DEUX camps »),
   `docs/tasks/task-131-…#mesures` ; la 113 : `#le-tag-dune-population`.
 
 ## Spécification — deux tranches, un commit chacune

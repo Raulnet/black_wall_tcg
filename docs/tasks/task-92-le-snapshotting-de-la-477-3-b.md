@@ -151,7 +151,7 @@ ligne comptait 10 cartes dont 10 au plafond, et elle n'a plus aucune occupante.
 | écoutantes des **deux désignations** | — | 5 (les cinq `Ahri`) |
 
 C'est la douzième fois que seul le **ciblage** déplace l'écart entre les deux listes
-(`.agent/moteur.md#liste-jouable-plateau`), et la première où une entrée se fait par le **montant**
+(`src/Plugin/Riftbound/.agent/moteur/06-sieges-cpu-et-offre.md#liste-jouable-plateau`), et la première où une entrée se fait par le **montant**
 d'un effet plutôt que par son effet, son sujet ou sa cible.
 
 ### La remesure CPU — la paire de référence BOUGE, et beaucoup

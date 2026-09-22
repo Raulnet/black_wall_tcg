@@ -377,7 +377,7 @@ async function openWindow(page, sessionId) {
  *
  * La réponse est une **déclinaison** et ne décide de rien — `showdown:pass_focus` rend le Focus
  * sans rien jouer, exactement ce que la boucle faisait déjà dire au moteur par le Smart Pass quand
- * ce siège n'avait rien à répondre (`.agent/moteur.md#le-smart-pass`). Le montage garde donc sa
+ * ce siège n'avait rien à répondre (`src/Plugin/Riftbound/.agent/moteur/03-fenetres-continuations-et-regards.md#le-smart-pass`). Le montage garde donc sa
  * graine, ses listes et son geste ; il gagne la branche qui referme l'attente.
  *
  * **La borne est une ÉCHÉANCE et pas un compte de tours**, et ce n'est pas un détail d'écriture :

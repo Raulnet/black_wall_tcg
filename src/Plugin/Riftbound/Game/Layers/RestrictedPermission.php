@@ -41,7 +41,7 @@ namespace App\Plugin\Riftbound\Game\Layers;
  * `play_cards`, `play_spells` et `activate_this_ability` (×2) gardent leur refus nommé
  * (`modifier:permission:{id}`) : les deux premiers retirent un droit à un **JOUEUR**, or un
  * `ActiveEffect` vit sur un objet — ce qui les débloquerait est un état par siège, à cadrer avec
- * `Tianna Crownguard` (`.agent/moteur.md#la-permission-retiree`).
+ * `Tianna Crownguard` (`src/Plugin/Riftbound/.agent/moteur/13-permissions.md#la-permission-retiree`).
  *
  * <a id="une-question-deux-sources"></a>
  * ## Une question, deux sources — et un seul `forbid()`

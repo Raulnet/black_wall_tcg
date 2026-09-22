@@ -921,7 +921,7 @@ Commentaires déménagés depuis le bloc `## Commands` de `CLAUDE.md` le 2026-09
 # .agent/mesures.md#buff-sans-carte, et la remesure .agent/mesures.md#buff-remesure.
 # UN TROISIÈME TABLEAU depuis le 2026-08-16, et il ne se lit pas comme les deux autres : « les
 # déclencheurs neutralisés ». Un refus se pose désormais sur la plus petite action qui mentirait et
-# non sur la carte entière (.agent/moteur.md#grain-action), donc une capacité qui ne peut PAS
+# non sur la carte entière (src/Plugin/Riftbound/.agent/moteur/16-grain-du-refus-et-declenchements.md#grain-action), donc une capacité qui ne peut PAS
 # partir ici — rien ne stunne, rien ne change une Might — cesse de bloquer sa carte. 26 cartes
 # sont entrées par là, et 20 y restent depuis que « rien ne défausse » puis « rien ne buffe » ont
 # cessé d'être vrais. Ce

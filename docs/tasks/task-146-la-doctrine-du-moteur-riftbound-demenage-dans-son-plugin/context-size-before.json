@@ -1,0 +1,71 @@
+{
+  "rows": [
+    {
+      "file": "CLAUDE.md",
+      "bytes": 37150,
+      "tokens": 9288
+    },
+    {
+      "file": ".agent/architecture.md",
+      "bytes": 8620,
+      "tokens": 2155
+    },
+    {
+      "file": ".agent/conventions.md",
+      "bytes": 4495,
+      "tokens": 1124
+    },
+    {
+      "file": ".agent/plugin.md",
+      "bytes": 4811,
+      "tokens": 1203
+    },
+    {
+      "file": ".agent/routing.md",
+      "bytes": 59203,
+      "tokens": 14801
+    },
+    {
+      "file": ".agent/frontend.md",
+      "bytes": 5651,
+      "tokens": 1413
+    },
+    {
+      "file": ".agent/database.md",
+      "bytes": 54189,
+      "tokens": 13547
+    },
+    {
+      "file": ".agent/ai.md",
+      "bytes": 13607,
+      "tokens": 3402
+    },
+    {
+      "file": ".agent/lua.md",
+      "bytes": 2456,
+      "tokens": 614
+    },
+    {
+      "file": ".agent/roadmap.md",
+      "bytes": 14268,
+      "tokens": 3567
+    },
+    {
+      "file": ".agent/moteur.md",
+      "bytes": 221876,
+      "tokens": 55469
+    },
+    {
+      "file": ".agent/plan-de-deck.md",
+      "bytes": 16012,
+      "tokens": 4003
+    },
+    {
+      "file": ".agent/plateau.md",
+      "bytes": 62553,
+      "tokens": 15638
+    }
+  ],
+  "total_bytes": 504891,
+  "total_tokens": 126224
+}

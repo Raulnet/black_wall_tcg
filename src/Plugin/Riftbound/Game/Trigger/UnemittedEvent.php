@@ -99,7 +99,7 @@ namespace App\Plugin\Riftbound\Game\Trigger;
  * `riftbound:effects:coverage` comptait en `no_producer` ne sont plus inertes, donc leurs cartes
  * redeviennent refusées et la liste jouable raccourcit. Le compte des déclencheurs neutralisés
  * **descend**, et c'est le seul chiffre de ce dossier dont une remontée serait une bonne nouvelle
- * (`.agent/moteur.md#grain-action`).
+ * (`src/Plugin/Riftbound/.agent/moteur/16-grain-du-refus-et-declenchements.md#grain-action`).
  *
  * <a id="reveal-est-parti"></a>
  * **⚠️ Et `reveal` est parti le 2026-09-05 (task-72, tranche 2)**, le lendemain de `unit_stunned` et

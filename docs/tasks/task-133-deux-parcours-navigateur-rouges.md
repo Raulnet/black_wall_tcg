@@ -181,7 +181,7 @@ La suite entière, `@long` compris, sur la base `e2e` reconstruite (`make js-ins
 **Aucun autre parcours ne rougit**, donc la clause « un parcours qui rougit ailleurs est nommé,
 jamais corrigé » (T2 point 5) n'a aucun occupant. La partie CPU contre CPU `@long` se termine
 toujours (`#27 : 25 relances, T26, 694,8 s`), et c'est le seul contrôle de cette suite qui dise
-qu'une partie *finit* (`.agent/moteur.md#long-etait-vert-sur-un-gel`).
+qu'une partie *finit* (`src/Plugin/Riftbound/.agent/moteur/03-fenetres-continuations-et-regards.md#long-etait-vert-sur-un-gel`).
 
 **Les quatre gagnés sont les deux rouges et les deux non lancés** : `session-equip.spec.js:142`, et
 les trois tests du `describe.serial` de `session-reaction.spec.js`, dont deux ne tournaient plus

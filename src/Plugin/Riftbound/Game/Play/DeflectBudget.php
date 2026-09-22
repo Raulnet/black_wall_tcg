@@ -27,7 +27,7 @@ namespace App\Plugin\Riftbound\Game\Play;
  * Elle pose donc **la même question que le paiement**, à un `anyPower` près : `isPayable()`, sur le
  * même coût, avec les mêmes sources et le même pool. C'est `#jamais-deux-listes` appliqué à un
  * prédicat — une offre qui répondrait autrement que le paiement serait une offre fausse
- * (`.agent/moteur.md#lannulation-suit-la-ressource`).
+ * (`src/Plugin/Riftbound/.agent/moteur/02-couts-non-standard-et-origines.md#lannulation-suit-la-ressource`).
  *
  * <a id="engage"></a>
  * ## Ce que « engagé » veut dire

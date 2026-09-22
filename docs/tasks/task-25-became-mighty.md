@@ -28,7 +28,7 @@ trois fois** avec le même motif (`UnemittedEvent` `#became-mighty-relu`), dont 
 | `Fiora, Worthy` (sfd-180-221, sfd-180a-221) | Unit Champion, 3 Energy, Might 3 | « *When a unit you control becomes [Mighty], you may pay :rb_rune_order: to ready it.* » | `unsupported_node: cost_gated` (un paiement optionnel en résolution — la 419.3 de `Death from Below`) |
 | `Grand Duelist` (sfd-205-221, sfd-251-221) | Legend | « *When one of your units becomes [Mighty], you may exhaust me to channel 1 rune exhausted.* » | `unsupported_node: cost_gated` (un coût `exhaust:self`) |
 
-Les quatre sont au **cas 1** de `.agent/moteur.md#grain-action` — vacuité : aucun émetteur —, donc
+Les quatre sont au **cas 1** de `src/Plugin/Riftbound/.agent/moteur/16-grain-du-refus-et-declenchements.md#grain-action` — vacuité : aucun émetteur —, donc
 **jouables** (ou, pour la Legend, exécutables) avec une capacité inerte. Or le fait **arrive** depuis
 la task-23, par quatre sources sans point de passage commun : la désignation du Cleanup (323.2, qui
 active un `[Assault X]` — 807.1.d.1), la résolution d'un `modifier` (477.3), la pose d'un Buff
@@ -59,7 +59,7 @@ autre chantier (task-29 pour l'`exhaust`, la 419.3 pour le paiement).
   lecture ; `#point-fixe`.
 - `src/Plugin/Riftbound/Game/CardInstance.php` — `damage`, `buffed` : les deux entrées du calcul
   déjà rangées sur l'objet, et la doctrine §7.3.
-- `.agent/moteur.md#grain-action`, `#7b-remesure`, `#buff-remesure` — les deux précédents d'un
+- `src/Plugin/Riftbound/.agent/moteur/16-grain-du-refus-et-declenchements.md#grain-action`, `#7b-remesure`, `#buff-remesure` — les deux précédents d'un
   émetteur qui fait **remonter** le compte des refus.
 - `.agent/database.md` — la discipline des montées de version (1.12 → 1.18).
 

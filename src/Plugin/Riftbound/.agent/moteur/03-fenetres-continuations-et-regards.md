@@ -1,0 +1,183 @@
+# Moteur Riftbound — Smart Pass, pas du moteur, pile de continuations, regarder et révéler
+
+> **Se consulte par ancre, jamais entier** : [`MOTEUR_INDEX.md`](../MOTEUR_INDEX.md) donne, pour chaque
+> ancre et chaque titre, le fichier qui la porte. Corps déménagé **mot pour mot** depuis
+> `.agent/moteur.md` (lignes 244–417 au commit `be3807e7`) par la task-146
+> ([ADR 0076](../../../../../docs/adr/0076-la-doctrine-du-moteur-riftbound-vit-dans-son-plugin.md)) :
+> seuls les chemins relatifs des liens ont été recalculés.
+
+<!-- fin de l'en-tête — le corps recopié mot pour mot commence à la ligne suivante -->
+<a id="le-smart-pass"></a>
+**LE SMART PASS** — quand une fenêtre s'ouvre sur un siège **humain** dont l'offre ne porte que la
+passe, le moteur passe pour lui : un pas, un snapshot, **aucune ligne de `session_decisions`**
+(des alternatives vides ne sont pas une décision). Il couvre **deux** fenêtres, la 338.1 (Priority)
+et le Showdown (347.2, Focus). Quatre bornes :
+
+- **il lit « la fenêtre est ouverte » et non « l'état est Closed »** : un item **Pending** ferme
+  aussi l'état (354.1) et n'est pas une fenêtre — c'est un DEVOIR (337.1), et personne n'y détient
+  Priority (312.1.b). Une **résolution suspendue** (419.3) n'en est pas une non plus
+  (`RiftboundSeatOffer::smartPasses()` `#ni-la-419-3`) ;
+- **il lit la LISTE ENTIÈRE de la fenêtre**, pas une liste de cartes : la 338.1.a et la 347.1
+  écrivent « *Play a Card **or Activated Ability*** », donc « une seule action, la passe » se lit
+  « rien à répondre » **quel que soit le genre de la réponse** ;
+- **il ne juge aucune réponse**, et **il ne regarde pas le contrôleur du siège** — ça se lit dans
+  `game_session_seats`, pas sur un plateau. Un siège CPU garde son chemin **et sa ligne de journal**,
+  dont `alternatives` porte ce qu'il a **décliné** ;
+- **`smartPass()` porte un `match` qui LÈVE** — Chain non vide → Priority (338.1.b), Showdown →
+  Focus (347.2), et rien d'autre. Ce sont trois passes distinctes et les confondre est une faute de
+  règle. La **Chain se lit AVANT le Showdown** : un Showdown dont la Chain n'est pas vide est
+  d'abord un Closed State (310.2, 336).
+
+[ADR 0005](../../../../../docs/adr/0005-le-smart-pass.md). **Écarté nommément** : le mode MANUAL du §46 et la
+fuite d'information du §47, sans objet en solo contre un CPU, à rouvrir le jour d'un PvP.
+
+**Trois passes, trois identifiants, et les confondre est une faute de règle** : `pass` finit une
+phase (305), `chain:pass_priority` rend la parole sur la Chain (339), `showdown:pass_focus` fait
+tourner le Focus — et c'est elle seule que la 347.2.a compte pour fermer la fenêtre.
+
+<a id="un-lot-nest-pas-un-pas"></a>
+**UN LOT DE DÉCLENCHEMENTS QUI ATTEND SON ORDRE N'EST PAS UN PAS DU MOTEUR** (383.3.d).
+`engineStepIsOutstanding()` répond `false` tant que `pendingTriggers()->awaitedSeat()` nomme
+quelqu'un, parce que `advance()` pose la question du **moteur** avant celle du **siège** et que seul
+`RiftboundTurnEngine::awaitedSeat()` lisait le lot. Sans ça, un lot doublé d'une tâche de tour
+(315-317) faisait gagner la tâche, dont `RiftboundTriggerDetector::detect()` **LÈVE** — drainer la
+file d'événements par-dessus écraserait des déclenchements que rien ne pourrait reconstruire
+(`Boardgame` `#transitoire`). Le lot est la question d'un siège, que la branche des sièges dispatche
+déjà. Récit et mesure :
+[task-70](../../../../../docs/tasks/task-70-stun.md#mesures).
+
+<a id="showdown-ne-se-refermait-pas"></a>
+**IL N'EXISTE QU'UNE LISTE DE PAS DE MOTEUR**, et c'est ce qu'une fenêtre de Showdown qui ne se
+refermait pas a coûté : `RiftboundAdvanceSession::engineStepIsOutstanding()` `#un-seul-lecteur` est
+la source unique (« reste-t-il un pas que le moteur ferait seul sur ce plateau ? »),
+`performEngineStep()` dispatche la **même** liste dans l'ordre du règlement, et un désaccord entre
+les deux **lève**. La projection n'ajoute que ce qui lui est propre — la 117 d'un siège CPU et « le
+siège attendu répondra-t-il tout seul ? », deux questions de `game_session_seats` et non de plateau.
+Récit et mesure : [task-19](../../../../../docs/tasks/task-19-plateau-v2-le-js-ne-decide-rien.md#showdown-ne-se-refermait-pas).
+
+<a id="long-etait-vert-sur-un-gel"></a>
+**UNE PARTIE CPU CONTRE CPU S'ARRÊTE POUR DEUX RAISONS — elle est gagnée, ou le moteur a perdu le
+fil — et un parcours qui ne les sépare pas ne prouve pas ce que son titre annonce.** Un gel rend
+`awaiting: none` sans règle citée, exactement comme une victoire ; le seul garde est
+`lifecycle === 'finished'`, que `session-skeleton.spec.js` demande désormais. C'est le seul chiffre
+de ce dépôt à avoir été publié faux, et il l'a été parce que le parcours ne demandait jamais à la
+partie si elle était finie. Récit et mesure :
+[task-19](../../../../../docs/tasks/task-19-plateau-v2-le-js-ne-decide-rien.md#long-etait-vert-sur-un-gel).
+
+**Une capacité ACTIVÉE traverse le même Process of Play qu'une carte** (399, 401-406) et entre dans
+les **trois** fenêtres — Main Phase, 338.1.a et 347.1 — par le même énumérateur et le même
+exécuteur. La permission est lue sur la **capacité** et jamais sur la fenêtre appelante
+(`ActivationPermission`), et la vérification est un **aiguillage** : elle teste les deux fenêtres
+puis **retombe** sur les trois bornes (806.2, 813.2 — une permission *ajoute* une fenêtre sans en
+retirer aucune).
+
+**`[Reaction]` se lit DEUX fois et c'est voulu** : `RiftboundEffectCompiler` l'**ignore** en
+compilant (813.3, « *It is only Permission* ») et le **demande** par `isReaction()`. La lecture est
+**surchargée** plutôt que doublée pour la Reaction conditionnelle d'`[Ambush]` (822.1.b) :
+`wouldHaveReaction()` lit d'abord la forme nue, puis la circonstance. La 811.6 (une carte cachée qui
+gagne le mot-clef) **s'y est ajoutée de la même façon** depuis la task-135, et dans la MÊME méthode
+comme ce docblock l'annonçait depuis la task-29 : ce qu'elle lit est l'ÉTAT — être dans une Facedown
+Zone — et jamais un mot-clef imprimé, la 811.3 laissant une carte `[Hidden]` se jouer normalement
+depuis la main (`#jouer-depuis-la-face-cachee`).
+
+<a id="la-pile-de-continuations"></a>
+**Une résolution SAIT S'ARRÊTER pour demander** (419.3) : `EffectExecutor` rend le rang de
+l'instruction au lieu de l'exécuter, le plateau porte l'arrêt et `resumeResolution()` reprend au rang
+**suivant**. Le plateau porte aussi **lequel des neuf arrêts** est ouvert (`SuspensionStage`, schéma
+1.44) — neuf moments écrivent le même objet, donc rien d'autre ne le dirait, et c'est lui qui décide
+**quel énumérateur** répond quand plusieurs questions se posent sous le même genre. Ce qui reste NON
+payé de la 419.3 est le **rejeu depuis une zone**, sans occupant exécutable.
+
+**Ce que le plateau porte est une PILE depuis le schéma 1.49** (task-124,
+[ADR 0070](../../../../../docs/adr/0070-schema-1-49-la-pile-de-continuations.md)) : `Boardgame::$continuations`,
+une liste de **frames** dont la TÊTE est la question ouverte et dont les frames dessous attendent.
+L'enregistrement plat de la 1.15 tenait neuf arrêts sans jamais empiler — chacun demande quelque
+chose à celui qui exécute, il répond, la résolution repart, et 340.1 comme 321 interdisent qu'autre
+chose se produise entretemps. **Ce qui casse cette forme est la 419.3 appliquée à un SORT** : il
+« *lingers* » (359.3), la fenêtre de la 359.3.c s'ouvre à l'**autre** siège, et deux résolutions
+peuvent être ouvertes à la fois.
+
+**RIEN DU CONTRAT N'A BOUGÉ** : les neuf arrêts, leurs énumérateurs, `awaiting.detail`, les
+identifiants d'action et `advance()` (un pas, un snapshot) opèrent sur la **tête**, c'est-à-dire sur
+ce qu'ils lisaient déjà. Une frame PARQUÉE — `awaitsChainItem`, l'item dont elle attend la sortie de
+Chain — n'attend **personne** et laisse la Chain avoir le sol. **Mesuré sur 60 parties CPU contre
+CPU** (32 197 snapshots) : profondeur maximale **1**, aucune frame parquée, aucun payload portant
+encore la clef `suspended` ([task-124](../../../../../docs/tasks/task-124-la-pile-de-continuations.md#mesures)).
+
+**⚠️ ET LES DEUX FAMILLES QUE LA PILE DEVAIT DÉBLOQUER RESTENT DEHORS, chacune pour une raison
+MESURÉE et non pour l'absence de la pile** — c'est le résultat de la task-124, publié tel quel :
+`play:spell` (`#le-play-en-resolution`) et `would_instead:die:optional` (`#le-replacement-optionnel`).
+
+<a id="reveler-une-main-un-regard"></a>
+**RÉVÉLER (424) A DEUX FORMES, ET AUCUNE DES DEUX N'EST UN ARRÊT DE PLUS** (task-99).
+
+**La MAIN d'un joueur désigné** (424.3.a) se présente en entier — aucun nombre, la main courante
+(`EffectStep` `#deux-formes-un-nombre`) —, et le `choose` qui suit cherche dans **cette** main :
+`TargetRequirement::$zoneOwner` dit à qui est la zone hors Board, là où la 88 ne connaissait que
+celle du choisisseur. Le ROLE voyage et jamais le rang — la question se pose à l'étape 2 du Process
+of Play, où aucune table de cibles n'est encore lue, et la 485 ne met qu'un adversaire en face
+(`RiftboundEffectCompiler` `#le-role-plutot-que-le-rang`). **Elle ne se masque PAS** : la 424.1 la
+présente « *to all players* », donc c'est la seule main de ce moteur dont les candidates soient
+publiques (`TargetRequirement` `#une-main-revelee-est-publique`).
+
+**« *Look at the top N, you may reveal one from among them and draw it, then recycle the rest* »**
+(424.4.a) est une **COMPOSITION** de deux arrêts déjà écrits, et le genre `choice` gagne une SOURCE
+sans gagner un arrêt (⚖️ n°2 de la task-99, option A) : le regard est un `predict` qui ne pose
+aucune question — personne n'y recycle (436.1) —, le « you may » est le `ResolutionCost` NU de la
+383.3.a.3, et **accepter REMPLACE cet arrêt par celui de la 436.1 au même rang**. C'est le geste
+que la 81 avait écrit pour un `play` (`LimitedPlay` `#deux-questions-un-rang`), repris pour une
+seconde question.
+
+**RIEN N'EST STOCKÉ et aucun schéma ne monte** (⚖️ n°3, option A) : les N cartes se relisent du
+dessus du deck à chaque question, et ce que le pas de recyclage a besoin de savoir — une carte
+est-elle partie — voyage par la table de cibles de la 355.15.
+
+**`ExecutableEffect::Recycle` (416) entre pour UNE forme**, « *recycle the rest* » : le geste servait
+déjà trois sites depuis la task-87, ce qui manquait était une façon pour une **carte** de le
+demander. Toute autre forme garde un refus par son nom.
+
+**La politique CPU DÉCLINE** (`declines_optional_costs`), donc un siège CPU recycle tout et ne
+pioche jamais par ces huit cartes : c'est l'aveu, et la mesure le publie. Somme close des quatorze
+et remesures : [task-99](../../../../../docs/tasks/task-99-reveler-une-main-un-regard.md#mesures).
+
+<a id="choisir-dans-un-lot-regarde"></a>
+**ET LA COMPOSITION A DEUX SORTIES DE PLUS — JOUER, ou METTRE EN MAIN** (task-136, ⚖️ n°1 option A).
+« *Reveal the top 2 of your Main Deck. You may play one. Then recycle the rest.* » (`Rek'Sai, Swarm
+Queen` ×2, `Void Burrower`, `Void Rush`) et « *Look at the top 3. Put 1 into your hand and recycle
+the rest.* » (`Stacked Deck`) sont le **même** geste du règlement que la 424.4.a, à ceci près que ce
+qu'on fait de la carte prise est un **Play** (419.3) ou un changement de zone (124) au lieu d'une
+pioche.
+
+**LES TROIS NŒUDS COMPILENT EN UN SEUL PAS**, et c'est ce qui les sépare de la 99 : le « *you may* »
+de tête enveloppe le geste **entier** — « *you may reveal …* » (`Rek'Sai`), « *you may exhaust me to
+reveal …* » (`Void Burrower`) —, or une suspension porte UN rang (schéma 1.15). Trois rangs auraient
+laissé la prise et le recyclage courir après un refus. Le regard, la prise et « *the rest* » vivent
+donc au même rang ({@see \App\Plugin\Riftbound\Game\Effect\PoolSelection} `#un-seul-rang`), et
+la porte est le drapeau `optional` du pas ou sa {@see CostGatedInstruction}.
+
+**RIEN N'EST STOCKÉ et aucun schéma ne monte** : le lot est un **PRÉFIXE** du Main Deck relu à
+chaque question, et ce qui en sort en sort par le dessus — donc « le reste » vaut les `N - 1`
+premières cartes une fois la prise faite, sans qu'aucun `lookedAt[]` n'existe.
+
+**Le masquage suit la FORME du regard et jamais l'arrêt**, la discipline de la task-114 : un
+`reveal` présente « *to all players* » (424.1) et ses candidates voyagent aux **deux** sièges — la
+stance de la main révélée —, un `predict`/« *Look at* » (108.2.a) ne présente rien et les sert au
+**seul** siège attendu. `SuspensionStage::Predict` est réemployé avec un **TROISIÈME** énumérateur,
+donc l'identifiant (`predict:{rang}:keep` pour « aucune »), la politique CPU et le navigateur ne
+distinguent rien de plus.
+
+**Les termes de la 419.3.b entrent par les champs de `LimitedPlay`** (⚖️ n°2, option A) : la remise
+de la 356.4.a (« *reducing its cost by [2]* ») était déjà lue, et `LimitedPlayDestination` gagne
+`SourceLocation` pour « *you may play it here* » (359.3.f.1). La clause « *if the played card is a
+unit* » est **vérifiée à la compilation** plutôt que portée jusqu'à l'exécution : la 359.2.d la rend
+vraie — seule une unité choisit une Location, un Gear non-Unit entrant à la Base quoi qu'il arrive.
+
+**Un SORT du lot n'est jamais offert** (359.3, `#le-play-en-resolution`) : le moteur offre **moins**
+que la carte, jamais plus. Le jour où `play:spell` tombera, la ligne tombera avec lui.
+
+**La politique CPU GARDE TOUT** (`keeps_top_card`) : un siège CPU ne joue ni ne prend jamais une
+carte d'un lot, ce qui est l'aveu et non une stratégie
+([ADR 0065](../../../../../docs/adr/0065-mecanique-de-jeu-et-decision-de-lia-sont-decouplees-et-balisees.md)).
+Somme close des cinq, les deux paires CPU et le verdict e2e :
+[task-136](../../../../../docs/tasks/task-136-choisir-dans-un-lot-regarde.md#mesures).
+

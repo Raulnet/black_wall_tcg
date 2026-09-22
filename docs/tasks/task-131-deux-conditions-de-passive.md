@@ -17,7 +17,7 @@ schéma** : un cumul « *this turn* » se lit au registre du tour (schéma 1.35,
 | `Jhin, Meticulous Killer` (unl-089-219, -a) | *…If you've spent [4] or more to play a spell this turn, you may play me for [Mind].* | le même `comparison`, sur un `modifier` de COÛT (un coût alternatif conditionnel — 829 n'a qu'une valeur, `AlternatePlayCost`, la 122 l'a nommé pour `[Legion]`) |
 | `Sivir, Mercenary` (sfd-143-221, -a) | *…If you've spent at least [Power][Power] this turn, I have +2 [M] and [Ganking].* | `comparison ≥ 2` sur `resource_spent {power, scope this_turn, activityCardTypeIds null}` — TOUT ce qui a été payé |
 
-`.agent/moteur.md#compter-comparer-exister` nomme ce refus depuis la 98 : « *un cumul sur le tour
+`src/Plugin/Riftbound/.agent/moteur/11-conditions-de-plateau.md#compter-comparer-exister` nomme ce refus depuis la 98 : « *un cumul sur le tour
 (`resource_spent:scope:this_turn`, trois passives)* ». La 98 a posé `energy_spent` (444.1, 356.7)
 sur le fait `card_played` d'un SORT — une clef ABSENTE dit « non mesuré » —, et le registre du tour
 (1.35) porte tous les faits du tour. **La somme existe, personne ne la fait.** Le Power dépensé,
@@ -98,7 +98,7 @@ depuis la 116 (`TargetState`, `SubjectHasState`) et dont `is_defender` est le ju
    (**14-16, 17 226 pas**) et une paire qui porte Prepared Neophyte, Wielder of Water ou Wuju
    Bladesman. 0 gel. Le compte de conditions vraies / fausses par carte. **`make db-e2e` dans la
    batterie.**
-6. Documentation : ce dossier ; `.agent/moteur.md#compter-comparer-exister` (la ligne « un cumul
+6. Documentation : ce dossier ; `src/Plugin/Riftbound/.agent/moteur/11-conditions-de-plateau.md#compter-comparer-exister` (la ligne « un cumul
    sur le tour » au présent, la conjonction) ; `make measures-index` ; si `power_spent` entre, son
    ADR et la ligne de `.agent/database.md`.
 
@@ -253,11 +253,11 @@ désignée que pendant un Showdown, et elle y est rarement seule.
 
 ### Journal des `.agent`
 
-- `.agent/moteur.md#compter-comparer-exister` — une ligne de plus dans la table (« une RESSOURCE
+- `src/Plugin/Riftbound/.agent/moteur/11-conditions-de-plateau.md#compter-comparer-exister` — une ligne de plus dans la table (« une RESSOURCE
   dépensée ce tour »), et deux ancres neuves : `#une-condition-se-compose` (le `not`/`and`/`or`) et
   `#une-condition-de-passive-porte-sur-le-visite` ;
-- `.agent/moteur.md#letat-dun-objet` — `TargetState` passe de six à **sept** valeurs (`is_defender`) ;
-- `.agent/moteur.md#une-passive-a-deux-endroits-ou-ecrire-sa-condition` — les deux motifs disparus
+- `src/Plugin/Riftbound/.agent/moteur/10-ciblage.md#letat-dun-objet` — `TargetState` passe de six à **sept** valeurs (`is_defender`) ;
+- `src/Plugin/Riftbound/.agent/moteur/11-conditions-de-plateau.md#une-passive-a-deux-endroits-ou-ecrire-sa-condition` — les deux motifs disparus
   sont remplacés par les quatre noms qui les recouvrent.
 
 **`.agent/database.md` n'a pas bougé** : aucun schéma ne monte, donc il n'y a aucune ligne à écrire.

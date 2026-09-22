@@ -20,7 +20,7 @@ entièrement :
 **sans le tarifer** : les deux artefacts portaient `condition: null`, c'est-à-dire le nœud
 **identique au byte près** à celui de `Ruin Runner` (sfd-105-221), dont la restriction n'a
 réellement aucune exception. Un moteur qui lirait ces nœuds appliquerait la restriction en
-permanence — PLUS que la carte, ce que `.agent/moteur.md#grain-action` interdit — et rien dans
+permanence — PLUS que la carte, ce que `src/Plugin/Riftbound/.agent/moteur/16-grain-du-refus-et-declenchements.md#grain-action` interdit — et rien dans
 l'artefact ne dirait que la clause a été perdue. C'est le piège que `docs/CARDAST.md` § 2 décrit :
 structurellement valide, sémantiquement faux, invisible aux trois rapports.
 

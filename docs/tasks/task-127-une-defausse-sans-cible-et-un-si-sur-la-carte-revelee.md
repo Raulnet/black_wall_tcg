@@ -44,7 +44,7 @@ satisfait un filtre (`RiftboundTargetView::admits()`) — c'est ce lecteur qu'il
 - le `conditional` (35/84/116), `ConditionalAmountShape` (116) ; `RiftboundTargetView::admits()`
   (le filtre d'une cible) ; `EmittedEvent.facts` et le look-back (80 : `filter.controller` survit,
   189) ; `Reveal` (424, 72/99), `TargetTag` (113) ; `Game/Action/` `Detach` (435) — à vérifier ;
-- `.agent/moteur.md#compter-comparer-exister` ; `#reveler-une-main-un-regard` (99).
+- `src/Plugin/Riftbound/.agent/moteur/11-conditions-de-plateau.md#compter-comparer-exister` ; `#reveler-une-main-un-regard` (99).
 
 ## Spécification — deux tranches, un commit chacune
 
@@ -73,7 +73,7 @@ satisfait un filtre (`RiftboundTargetView::admits()`) — c'est ce lecteur qu'il
    backlog ; **deux paires CPU**, 30 parties, graines 1..30, `php -d memory_limit=4G` : Lux/Garen
    (**14-16, 17 226 pas**) et une paire qui porte Jinx Demolitionist, Blood Money ou Apprentice
    Smith. 0 gel. Le compte de défausses et de branches vraies/fausses.
-5. Documentation : ce dossier ; `.agent/moteur.md#compter-comparer-exister` (la ligne « un objet
+5. Documentation : ce dossier ; `src/Plugin/Riftbound/.agent/moteur/11-conditions-de-plateau.md#compter-comparer-exister` (la ligne « un objet
    lié satisfait un filtre ») ; `make measures-index`.
 
 ## Hors périmètre — nommé

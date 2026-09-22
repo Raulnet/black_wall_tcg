@@ -1,0 +1,172 @@
+# Moteur Riftbound — Le sujet d'un déclenchement, le plafond d'ordre, la Nième fois
+
+> **Se consulte par ancre, jamais entier** : [`MOTEUR_INDEX.md`](../MOTEUR_INDEX.md) donne, pour chaque
+> ancre et chaque titre, le fichier qui la porte. Corps déménagé **mot pour mot** depuis
+> `.agent/moteur.md` (lignes 2342–2504 au commit `be3807e7`) par la task-146
+> ([ADR 0076](../../../../../docs/adr/0076-la-doctrine-du-moteur-riftbound-vit-dans-son-plugin.md)) :
+> seuls les chemins relatifs des liens ont été recalculés.
+
+<!-- fin de l'en-tête — le corps recopié mot pour mot commence à la ligne suivante -->
+<a id="le-sujet-est-un-objet"></a>
+**LE SUJET EST UN OBJET FILTRÉ, ET SON CONTRÔLEUR SE LIT SUR LUI** (task-80). « *When a friendly
+unit dies* » ne nomme aucun joueur : ce qui déclenche est un **objet**, et « friendly » se lit
+relativement à la **source** (740.1.a) et non au siège dont l'action a produit le fait — une unité
+amie peut mourir de l'action d'un adversaire. Quatre lectures entrent, toutes par le prédicat d'une
+**cible** (`#jamais-deux-listes`) :
+
+| Ce que le sujet porte | Lu par | Refusé quand |
+|---|---|---|
+| **aucun rôle** (`reference` redit le sujet) | `MATCHABLE_ROLES` gagne `none` **nommément** | la référence dit **plus** que le sujet (`role:none:reference_differs`) ; une enveloppe nichée qui restreint est `role:nested` |
+| `role: opponent` | la comparaison de `controller` **inversée** | — (en Duel il n'y a qu'un adversaire ; `self_or_teammate` et `each_player` restent dehors, ils demandent QUI est allié) |
+| `role: any_player` | **aucune comparaison** : le fait vient de n'importe quel siège, et l'ITEM dit lequel (`#un-fait-de-nimporte-quel-siege`) | — (il ne demande à savoir qui est allié de personne) |
+| `filter.controller` | `TargetController::admits()`, relativement à la source | une troisième valeur, par son nom |
+| `filter.excludes` | le participant ≠ la source (« *another* ») | toute forme autre que `{role: self}` |
+| `filters[]: matches_filter` | **comme un filtre de sujet** — c'est la même phrase écrite par une grammaire d'avant la 71 | un `of.role` autre qu'`event_param`, un `eventParam` hors `card`/`unit`, ou un filtre qui **contredit** le sujet |
+
+**`filter.namedConditions` — ce que le COUPLE (prédicat, événement) décide.** `SubjectCondition`
+porte les quatre prédicats lisibles et **délègue** à `TargetState` les deux que la task-76 a écrits,
+plutôt que d'élargir le vocabulaire d'une cible. Mais un état que le **changement de zone** fait
+tomber n'est pas lisible au *look-back* : `CardInstance::moveTo()` remet `buffed` (705) et `stunned`
+(124.1) à zéro, et le détecteur regarde **après** le Cleanup, donc sur un `permanent_killed` le
+prédicat répondrait `false` par construction et la capacité ne partirait **jamais** — ce que
+`#grain-action` interdit. Le refus porte son nom (`:looks_back`), et ce qui le débloquerait est un
+**instantané des attributs dans `EmittedEvent`**, c'est-à-dire une montée de schéma. Le contrôleur,
+lui, **survit** (189), et c'est ce qui rend `filter.controller` lisible là où aucun état binaire ne
+l'est. `is_mighty` (709) et `is_at_my_battlefield` restent nommés non écrits, le second doublant
+`location`.
+
+<a id="un-fait-de-nimporte-quel-siege"></a>
+**`role: any_player` NE COMPARE AUCUN SIÈGE, ET L'ITEM PORTE DÉSORMAIS L'IDENTITÉ DE SON FAIT**
+(383.4, 411.1, task-138 — schéma 1.52,
+[ADR 0073](../../../../../docs/adr/0073-schema-1-52-lidentite-du-fait.md)). « *When a player plays a spell,
+**they** may …* » part pour un fait de **n'importe quel** siège : c'est `none` sans comparaison pour
+une autre raison — l'un ne nomme aucun joueur, l'autre les nomme tous.
+
+**Ce qui n'était pas gratuit est la SUITE**, et c'est ce que le schéma porte : « *they* » est le
+siège du FAIT (411.1), et ce siège **n'est pas le contrôleur de la capacité** — celui d'un
+Battlefield est qui le tient (190.2), et le fait vient d'en face une fois sur deux.
+`PendingTrigger::$seatIndex` porte le contrôleur (383.3.d en a besoin pour l'ordre), donc `eventSeat`
+et `eventInstanceId` voyagent **à côté**, sur les deux porteurs sérialisés
+({@see \App\Plugin\Riftbound\Game\Trigger\EventIdentity}).
+
+**Ce n'est PAS une clef de plus d'`EventFacts`** : ce vocabulaire fermé porte des NOMBRES mesurés
+(1.42) et sa relecture LÈVE sur une clef inconnue ; « qui » et « quoi » sont les deux **coordonnées**
+du fait et non des mesures.
+
+**DEUX lecteurs, deux drapeaux sur le PAS** — et chacun est exclusif de son voisin naturel :
+
+| Drapeau | Ce qu'il lit | Exclusif de |
+|---|---|---|
+| `EffectStep::$onEventObject` | l'OBJET du fait, TROISIÈME antécédent d'un « *it* » (383.4.a) | `boundToStep` — un « *it* » a **un** antécédent |
+| `EffectStep::$byPlayerOfEvent` | le SIÈGE du fait, QUATRIÈME façon de nommer un responsable (411.1) | `actorStep`, `ownerOfStep`, `byEachSeat` — « *up to ONE player* » |
+
+**La grammaire écrit l'objet de DEUX façons et les deux disent le même** : `target_binding:
+trigger_subject` (qui redit le sujet du déclencheur, et que `push()` ne retient donc pas) et
+`event_param: card|unit`. Une instance PARTIE entre le fait et la résolution fait **ignorer**
+l'instruction (359.3.e.6), par le même lecteur qu'une liaison morte.
+
+**LA QUESTION D'UN COÛT DE BASE OPTIONNEL SUIT LE RESPONSABLE DE CE QU'ELLE DÉBLOQUE** (383.3.a +
+411.1) : « *they may pay [1] to [Buff] it* » est posé au siège du fait et payé de **SON** pool
+({@see \App\Plugin\Riftbound\Service\GameSetup\RiftboundOptionalBaseCost} `#a-qui-la-question`).
+Poser la question au contrôleur du Battlefield aurait fait décider le mauvais joueur, silencieusement.
+
+**Le détecteur rend la LISTE des objets et non leur compte** : la 383.1 fait partir la capacité une
+fois par objet, donc chaque départ nomme le sien.
+
+**Ce qui reste refusé porte son nom, et ce ne sont PLUS les refus de ce chantier** :
+`optional:modifier:filter:controllerRef` (`Abandoned Hall` — « *a unit **they control** here* »
+décrit une population relativement au siège du FAIT, alors que l'énumération de cibles lit celui de
+l'item ; ce qui le débloquerait est une énumération relative à un autre siège **plus** la question
+posée à ce siège-là, 355.5 contre 411.1), `filter.lacksNamedConditions` (`Star Spring`),
+`ordinal:filtered_subject` (`The Dreaming Tree`, task-75) et `ready:determiner:self` (`Guards!` —
+« *it* » y est l'objet d'un pas antérieur qui le **CRÉE**, or un `create_token` n'inscrit rien dans
+la table de la 355.15 : ce qui le débloquerait est une liaison vers un objet créé À L'EXÉCUTION, qui
+doit de surcroît survivre à l'arrêt de la 383.3.a.3 posé au rang suivant). Somme close des huit et
+remesures CPU :
+[task-138](../../../../../docs/tasks/task-138-linstance-du-fait-portee-jusqua-la-resolution.md#mesures).
+
+**UN ÉVÉNEMENT À PLUSIEURS OBJETS FAIT PARTIR LA CAPACITÉ UNE FOIS PAR OBJET** qui satisfait le
+filtre (383.1, ⚖️ n°1 de la task-80) — trois morts sont trois faits. La population lue est celle
+qu'`EmittedEvent::concerns()` interroge déjà, source **et** participants (`#participants`), donc
+`self` et `filtered` ne répondent pas sur deux plateaux. **Zéro occupant au corpus**, mesuré : aucun
+sujet filtré n'écoute un événement à participants, et un `permanent_killed` est crié **par unité**.
+
+<a id="le-plafond-dordre"></a>
+**⚠️ ET LE PLAFOND DE LA 383.3.d A GAGNÉ UN OCCUPANT** : `Ravenbloom Student` devenant exécutable,
+`Lux Proving Grounds` en pose **trois** exemplaires et produit **quatre** déclenchements simultanés
+d'un même siège. `RiftboundOrderTriggersActions::MAX_ORDERED` passe de 3 à **4** — la 383.3.d reste
+vraie, le joueur reçoit tous les ordres. Un cinquième ne fera **pas** monter ce chiffre : 5! vaut
+120 entrées, et ce qu'il demandera est le geste **incrémental** que ce docblock nomme depuis la
+task-40. Récit, somme close des 49 cartes et remesures CPU :
+[task-80](../../../../../docs/tasks/task-80-le-sujet-est-un-objet-filtre.md#mesures).
+
+**LE REFUS EST NOMMÉ PAR FAMILLE.** `unsupported_trigger_restriction` porte le **genre** en détail,
+donc « N cartes au sujet inconnu » est devenu autant de chantiers cadrables — et chaque genre nomme
+ce qui le fermerait (`EffectCompilationRefusal` `#par-famille`). **Trois des six sont écrits** :
+`turn_owner` lit le Turn Player (304), `window` un Showdown ouvert (308.1) ou un Combat (464), et
+`ordinal` le **registre du tour** (383.1, schéma 1.35 — voir `#la-nieme-fois`). Les trois autres
+demandent un état que rien ne stocke — un `[Hidden]` pour `origin` (811, sans producteur), le compte
+des unités d'un camp à l'instant du fait pour `designation`, une charge utile d'événement plus riche
+que le siège, l'objet et les participants d'`EmittedEvent` pour `event_qualifier`.
+
+**⚠️ QUATRE DES SIX SONT ÉCRITS DEPUIS LA TASK-98** : `event_qualifier` a reçu la charge utile qu'il
+demandait (`#la-charge-utile-dun-fait`), et **quatre de ses cinq valeurs** sont lues — `with_spell`
+(355.9.a.2), `after_attack` (464.2.c), `open_battlefield` (170.11.c), `with_mighty_units` (708). La
+cinquième, `of_gear`, garde son refus **par son nom** : zéro occupant au corpus. Les DEUX derniers
+genres, `origin` et `designation`, attendent toujours ce que ce paragraphe leur nomme.
+
+<a id="la-nieme-fois"></a>
+**« *THE [Nth] TIME … EACH TURN* » (383.1) SE COMPTE AU REGISTRE DU TOUR**, que `Boardgame` porte
+depuis le schéma 1.35 ([ADR 0048](../../../../../docs/adr/0048-schema-1-35-le-registre-du-tour.md)) : la liste
+ordonnée des `EmittedEvent` du tour courant, appendue au seul site d'émission et vidée là où
+`scoredThisTurn` l'est (470). Il se **stocke** parce que rien ne le redérive — un snapshot porte
+l'état d'une partie et jamais ce qui s'y est produit —, et ce n'est **pas** l'`events[]` que §12.12
+interdit : il ne porte qu'un tour, il n'est servi à aucun navigateur, et c'est un compteur de règle.
+
+**La grammaire écrit la même question sous DEUX clefs** — `trigger.filters[]: ordinal_occurrence` et
+`subject.restrictions[]: ordinal` (la famille B de la task-71) — et le compilateur les réconcilie en
+**un** rang, deux rangs différents étant refusés par leur nom. **Le compte a deux portées, celles du
+sujet** : l'objet quand le sujet exige la source (383.4.a), le siège sinon.
+
+<a id="ton-nieme-objet"></a>
+**« *YOUR SECOND CARD EACH TURN* » N'EST PAS UNE TROISIÈME ÉCRITURE DU RANG — c'est un SUJET QUI NE
+DÉCRIT AUCUN OBJET** (task-137, ⚖️ n°2 option A), et la mesure a corrigé le cadrage : les quatre
+cartes (`Astral Heron`, `Darius, Trifarian` ×2, `Frigid Jewel`) portent leur rang dans
+`subject.restrictions[]: ordinal`, c'est-à-dire la **seconde** clef ci-dessus, lue depuis la
+task-75. Ce qui les refusait est le `determiner: each` posé sur le **filtre** du sujet.
+
+Or ce filtre ne dit que `controller: friendly`, exactement le siège que `reference.role: controller`
+nomme déjà : un sujet qui ne restreint **rien** de l'objet n'est pas un sujet filtré. Il entre donc
+par la branche `any`, le compte reste par **SIÈGE**, et `ordinal:filtered_subject` garde ses zéro
+occupant — il ne refuse plus que ce qui décrit réellement un objet.
+
+**QUATRE conditions, et la quatrième est celle qui empêche la lecture d'être fausse**
+({@see \App\Plugin\Riftbound\Service\GameSetup\RiftboundEffectCompiler} `#le-siege-redit`) :
+l'objet n'est décrit par rien, le contrôleur est `friendly`, le rôle est `controller`, et
+**l'ÉVÉNEMENT rend l'objet au siège du fait**. La dernière est une liste **FERMÉE et mesurée** —
+`card_played` (419.4.a) et `draw` (413.1) : une unité AMIE peut mourir de l'action d'un adversaire
+(`#le-sujet-est-un-objet`), donc `permanent_killed` n'y est pas et n'y sera jamais. Cinq refus
+nommés, **zéro occupant chacun**.
+
+**⚠️ `Astral Heron` N'ENTRE PAS POUR AUTANT**, et son refus DESCEND d'un cran : son texte n'écrit
+aucune fenêtre (« *your next card costs [2][A][A] less* », sans « *this turn* »), donc sa passive
+retardée bute sur `delayed:scope:none` (`#une-capacite-retardee`) — le premier occupant de ce refus.
+Somme close des huit, les deux paires CPU et le schéma que le ⚖️ n°1 demande :
+[task-137](../../../../../docs/tasks/task-137-a-player-et-your-second-card.md#mesures).
+
+**La 383.1.b est tenue par l'ORDRE et par aucune question** : le registre est rempli fait par fait,
+donc de deux morts simultanées la première ne trouve rien avant elle et part, la seconde en trouve
+une et ne part pas. Le contrôleur ne désigne donc pas l'instance que la règle lui accorde — un aveu
+nommé, parce qu'aucune carte du corpus ne fait dépendre son EFFET de l'instance retenue.
+
+**Ce qui reste refusé, et ce que chacun attend** : un rang sur un sujet **filtré**
+(`ordinal:filtered_subject`, zéro occupant — le registre porte des faits et non les objets tels
+qu'ils étaient, donc il faudrait la charge utile de la famille F), une portée de **partie**
+(`scope: this_game`, 2 cartes — un registre de partie, pas de tour), une **phase**
+(`phase: beginning`, 1 carte — c'est une circonstance de la famille C, qui ne connaît que le
+Showdown et le Combat). Les deux autres lecteurs possibles du même registre sont **nommés et non
+écrits**, faute d'occupant : `cost_modifier.appliesToOrdinal` (`CostModifierShape`
+`#ordinal-sans-occupant`) et `static.condition: ordinal_occurrence` (`PassiveAbility`
+`#ordinal-nest-pas-le-frein`), dont les trois cartes butent toutes plus haut. Récit, somme close des
+seize et mesures : [task-75](../../../../../docs/tasks/task-75-les-compteurs-par-tour.md#couverture-75).
+

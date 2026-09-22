@@ -51,7 +51,7 @@ s'y lit comme `RiftboundActivationDiscount` le fait depuis la 106 pour `Hextech 
 - la fenêtre : `Boardgame::$delayedAbilities` (1.38), `DelayedWindow::ThisTurn` (317.2.c),
   `DelayedInstruction::$applies` (« *the next spell you play this turn* »), `Boardgame::expireDelayedAbilities()` ;
   `GameEvent::Held` (469.2) ;
-- `.agent/moteur.md#le-total-cost`, `#la-remise-imprimee-sur-une-activation`, `#une-capacite-retardee`.
+- `src/Plugin/Riftbound/.agent/moteur/15-rune-pool-et-total-cost.md#le-total-cost`, `#la-remise-imprimee-sur-une-activation`, `#une-capacite-retardee`.
 
 ## Spécification — deux tranches, un commit chacune
 
@@ -96,7 +96,7 @@ s'y lit comme `RiftboundActivationDiscount` le fait depuis la 106 pour `Hextech 
    `php -d memory_limit=4G` : Lux/Garen (**11-19, 18 369 pas**) et une paire qui porte Production
    Surge, Sky Splitter ou Vaults of Helia ; 0 gel ; le compte de remises appliquées et de
    surcoûts posés. **`make db-e2e` dans la batterie.**
-5. Documentation : ce dossier ; `.agent/moteur.md#le-total-cost` (la source « card being played »
+5. Documentation : ce dossier ; `src/Plugin/Riftbound/.agent/moteur/15-rune-pool-et-total-cost.md#le-total-cost` (la source « card being played »
    gagne une condition et un montant dérivé, au présent) et `#une-capacite-retardee` (le surcoût) ;
    `CostModifierShape` `:271`, `:342` réécrits ; `make measures-index`, `make rules-index GAME=riftbound`.
 

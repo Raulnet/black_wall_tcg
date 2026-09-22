@@ -82,7 +82,7 @@ identité est **dans le nœud** — types, Might, tag —, c'est-à-dire exactem
    Scrapper, Assembly Rig ou Ferrous Forerunner (les listes Rumble en portent). 0 gel. Le compte de
    tokens créés et leur Might sous Rumble.
 6. Documentation : ce dossier ; ADR ; `.agent/database.md` (la ligne de version) ;
-   `.agent/moteur.md#la-destination-dun-token` (une phrase) ; `make adr-index` ;
+   `src/Plugin/Riftbound/.agent/moteur/05-destinations-modes-et-retrait.md#la-destination-dun-token` (une phrase) ; `make adr-index` ;
    `make measures-index`.
 
 ## Hors périmètre — nommé
@@ -186,7 +186,7 @@ plutôt que promise.
 - `.agent/database.md` — la ligne **1.48** de la table des versions de schéma, et
   « *La dernière est la 1.46* » devient « *La dernière est la 1.48* » (la 1.47 avait été livrée sans
   déplacer cette phrase) ;
-- `.agent/moteur.md#la-destination-dun-token` — une phrase : un token n'a pas toujours une carte
+- `src/Plugin/Riftbound/.agent/moteur/05-destinations-modes-et-retrait.md#la-destination-dun-token` — une phrase : un token n'a pas toujours une carte
   pour le décrire, son `cardId` peut être synthétique, et ses caractéristiques voyagent sur l'objet.
 
 ## Ce qui reste hors périmètre, nommé

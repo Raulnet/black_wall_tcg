@@ -51,7 +51,7 @@ valeur. **Dépend de la 134** (une carte doit pouvoir être cachée pour être j
   `GameEvent::CardHidden`, la projection `battlefields[].facedown` ;
 - `ChainItem::$origin` (`ZoneId`, 419.1.a — `Hand`, `ChampionZone`, `Trash` 1.32, `Banishment`
   1.41 ; `ChainItem.php:150,548`, `ZoneId::from()` LÈVE) ; `PlayCard::fromOrigin()` /
-  `originZone()` (un `match` qui lève, `.agent/moteur.md#la-troisieme-origine`) ; `ZoneId::FacedownZone`
+  `originZone()` (un `match` qui lève, `src/Plugin/Riftbound/.agent/moteur/02-couts-non-standard-et-origines.md#la-troisieme-origine`) ; `ZoneId::FacedownZone`
   existe (`:29`) ;
 - `LimitedPlay` (88 — `ignoresCost` met la composante de base à ZÉRO en tête du Total Cost,
   356.1.b, les surcoûts 356.3 restant dus ; la 355.2.a et `PlayDestinations`) ;

@@ -67,7 +67,7 @@ sort), et la 355.15 (les cibles sont dans la table de l'item, pas dans le geste)
    backlog ; **deux paires CPU**, 30 parties, graines 1..30, `php -d memory_limit=4G` : Lux/Garen
    (**14-16, 17 226 pas**) et une paire qui porte Challenge, Gentlemen's Duel, Last Breath ou
    Carnivorous Snapvine. 0 gel. Le compte de duels résolus et de morts qui en découlent.
-6. Documentation : ce dossier ; `.agent/moteur.md#un-montant-derive` — la forme de plus ;
+6. Documentation : ce dossier ; `src/Plugin/Riftbound/.agent/moteur/12-montants-derives.md#un-montant-derive` — la forme de plus ;
    `make measures-index`.
 
 ## Hors périmètre — nommé

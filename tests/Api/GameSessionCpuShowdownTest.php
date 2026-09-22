@@ -238,7 +238,7 @@ final class GameSessionCpuShowdownTest extends WebTestCase
      *
      * Le garde de `MAX_STEPS` est celui de `GameSessionCpuReactionTest` : une partie qui n'avance
      * d'aucun pas est le défaut cherché, et une qui n'avance jamais assez est un gel
-     * (`.agent/moteur.md#long-etait-vert-sur-un-gel`).
+     * (`src/Plugin/Riftbound/.agent/moteur/03-fenetres-continuations-et-regards.md#long-etait-vert-sur-un-gel`).
      *
      * @return list<array<string, mixed>>
      */

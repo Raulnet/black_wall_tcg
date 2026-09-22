@@ -151,7 +151,7 @@ final class RunePocketTest extends TestCase
     }
 
     /**
-     * **L'annulation suit la ressource** (`.agent/moteur.md#lannulation-suit-la-ressource`) : la
+     * **L'annulation suit la ressource** (`src/Plugin/Riftbound/.agent/moteur/02-couts-non-standard-et-origines.md#lannulation-suit-la-ressource`) : la
      * garde interroge la POCHE de la capacité et jamais le pool libre.
      */
     public function test_an_undo_reads_the_pocket_of_its_own_ability(): void

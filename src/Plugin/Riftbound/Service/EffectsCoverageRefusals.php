@@ -89,7 +89,7 @@ final readonly class EffectsCoverageRefusals
     /**
      * La phrase du rapport, et **le mot qui compte est « must go down »** : le nombre de refus
      * est le seul de ce dépôt dont la direction soit écrite, et un motif ne se supprime jamais
-     * pour rendre le tableau vert (`.agent/moteur.md#grain-action`).
+     * pour rendre le tableau vert (`src/Plugin/Riftbound/.agent/moteur/16-grain-du-refus-et-declenchements.md#grain-action`).
      *
      * @param array{totals: array<string, int>, refusals: array<string, array<string, int>>, measuredAt?: mixed} $journal
      */
