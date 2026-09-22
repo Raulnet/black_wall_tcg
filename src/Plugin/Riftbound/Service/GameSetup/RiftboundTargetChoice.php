@@ -202,7 +202,9 @@ final readonly class RiftboundTargetChoice
                     // accident — le précédent exact de `predict:{rang}:keep` (436.1.a,
                     // {@see RiftboundPredictChoice}). Elle n'existe que pour une clause à
                     // `maximum` : ailleurs, s'arrêter n'est pas une réponse (355.8).
-                    $requirement->maximum !== null,
+                    // 355.14 — et jamais AVANT le plancher : « *Ready 2 runes* » n'offre aucune
+                    // façon de s'arrêter à une ({@see TargetRequirement} `#le-quinzieme`).
+                    $requirement->mayStopAfter(count($designated)),
                 ),
             ];
         }
@@ -276,7 +278,12 @@ final readonly class RiftboundTargetChoice
             // zéro, puisque le contrôleur a le droit de ne désigner personne. Lui compter la
             // candidate la moins chère retirerait de l'offre une première cible que rien n'oblige
             // à payer (`#le-minimum-est-exact`).
-            if ($requirement->maximum !== null) {
+            //
+            // 355.14 — une clause à PLANCHER tombe dans le cas ordinaire et compte UNE candidate,
+            // ce qui reste un minimum vrai : elle en désignera N, mais aucune de ses occupantes
+            // (« *Ready N runes* ») ne porte de surcoût de `[Deflect]`, donc resserrer le nombre
+            // n'aurait aucun occupant à corriger.
+            if ($requirement->mayDesignateNone()) {
                 continue;
             }
 
@@ -564,7 +571,9 @@ final readonly class RiftboundTargetChoice
             // targets* » : une clause « *up to N* » ne rend JAMAIS la carte injouable, donc la
             // 355.8 ne s'applique pas à elle. Elle ne renchérit rien non plus, zéro cible étant une
             // réponse (`cheapestElsewhere()`).
-            if ($requirement->maximum !== null) {
+            // 355.14 — un PLANCHER referme la porte : « *Ready 2 runes* » exige une candidate comme
+            // n'importe quelle cible unique ({@see TargetRequirement} `#zero-est-une-reponse`).
+            if ($requirement->mayDesignateNone()) {
                 continue;
             }
 
@@ -621,8 +630,9 @@ final readonly class RiftboundTargetChoice
 
         foreach ($this->effects->compile($cardId, $choices)->effect?->targetRequirements() ?? [] as $requirement) {
             // 355.13 — voir `#jusqu-a-n-nest-jamais-injouable` : une clause « *up to N* » ne rend
-            // aucun mode injouable, la 355.8 ne s'appliquant pas à elle.
-            if ($requirement->maximum !== null) {
+            // aucun mode injouable, la 355.8 ne s'appliquant pas à elle. Un PLANCHER (355.14) en
+            // rend un injouable comme n'importe quelle cible unique.
+            if ($requirement->mayDesignateNone()) {
                 continue;
             }
 
@@ -729,8 +739,9 @@ final readonly class RiftboundTargetChoice
 
         foreach ($requirements as $requirement) {
             // 355.13 — voir `#jusqu-a-n-nest-jamais-injouable` : la 402.3 refuse une activation
-            // « *if legal options are not available* », et zéro cible EST une option légale.
-            if ($requirement->maximum !== null) {
+            // « *if legal options are not available* », et zéro cible EST une option légale. Un
+            // PLANCHER (355.14) en fait à nouveau une option qui doit exister.
+            if ($requirement->mayDesignateNone()) {
                 continue;
             }
 

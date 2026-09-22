@@ -162,8 +162,11 @@ final class ExistenceConditionShape
      *
      * @throws UnreadableExistence
      */
-    public static function read(array $condition, PrintedCharacteristics $printed): BoardPredicate
-    {
+    public static function read(
+        array $condition,
+        PrintedCharacteristics $printed,
+        bool $readsTheEventsLocation = false,
+    ): BoardPredicate {
         $target = is_array($condition['target'] ?? null) ? $condition['target'] : [];
         $filter = self::filterOf($condition);
 
@@ -181,7 +184,10 @@ final class ExistenceConditionShape
 
         // `#la-zone-nest-pas-le-board` — la ZONE avant tout le reste : elle décide de ce qui est
         // balayé, donc un balayage qui n'existe pas doit se nommer avant le contenu qu'il aurait eu.
-        $here = self::hereIn($target, $filter);
+        // 383.2.a — « *that battlefield* » n'est lisible qu'à la DÉTECTION, et son appelant le dit
+        // (`#la-location-dun-evenement`). Partout ailleurs le refus est inchangé.
+        $atEventLocation = $readsTheEventsLocation && self::zoneNamesTheEvent($target);
+        $here = $atEventLocation ? false : self::hereIn($target, $filter);
         $determiner = $target['determiner'] ?? null;
 
         // 190.2 — « *if an opponent controls a battlefield* » : une CASE et non un objet
@@ -201,6 +207,13 @@ final class ExistenceConditionShape
         $excludes = self::excludesSubjectIn($filter);
 
         if ($determiner === 'a') {
+            if ($atEventLocation) {
+                // 355.9 — une PRÉSENCE bornée au lieu du fait n'a **aucun occupant** au corpus, et
+                // l'écrire demanderait le même champ sur `UnitExists`. Refusée par son nom plutôt
+                // qu'ignorée : une population non bornée dirait PLUS que la carte.
+                throw new UnreadableExistence('zone:role:event_param:presence');
+            }
+
             return new UnitExists($requirement, $printed, $excludes);
         }
 
@@ -218,6 +231,9 @@ final class ExistenceConditionShape
             self::quantityIn($target),
             $excludes,
             new BoardPopulation($printed),
+            // 383.2.a — la population est bornée au Battlefield du FAIT, dont la Location arrive à
+            // la détection ({@see \App\Plugin\Riftbound\Game\Effect\Condition\EventLocatedPredicate}).
+            $atEventLocation,
         );
     }
 
@@ -453,6 +469,24 @@ final class ExistenceConditionShape
         }
 
         return $zoneSaysHere || $here;
+    }
+
+    /**
+     * **383.2.a — la zone nomme-t-elle le Battlefield du FAIT ?** (« *that battlefield* »)
+     *
+     * Elle ne LÈVE pas, la stance de `reads()` : c'est l'appelant qui décide s'il a le droit de la
+     * lire, et `zoneSaysHere()` garde son refus pour tous les autres.
+     *
+     * @param array<string, mixed> $target
+     */
+    private static function zoneNamesTheEvent(array $target): bool
+    {
+        $zone = $target['zone'] ?? null;
+        $location = is_array($zone) ? ($zone['location'] ?? null) : null;
+        $reference = is_array($location) ? ($location['reference'] ?? null) : null;
+
+        return is_array($zone) && ($zone['zoneId'] ?? null) === ZoneId::Battlefield->value
+            && is_array($reference) && ($reference['role'] ?? null) === 'event_param';
     }
 
     /**

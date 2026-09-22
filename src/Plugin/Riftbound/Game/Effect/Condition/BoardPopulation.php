@@ -97,10 +97,16 @@ final readonly class BoardPopulation
         ?string $subject,
         TargetRequirement $requirement,
         bool $excludesSubject = false,
+        /**
+         * 383.2.a — la Location que le FAIT a nommée, quand la clause en parle (« *at **that**
+         * battlefield* »). Elle remplace le « *here* » de la 359.3.f.1 plutôt que de s'y ajouter :
+         * une clause décrit un lieu, jamais deux ({@see EventLocatedPredicate} `#rien-nest-stocke`).
+         */
+        ?string $atLocation = null,
     ): ?array {
-        $here = null;
+        $here = $atLocation;
 
-        if ($requirement->atSourceLocation) {
+        if ($here === null && $requirement->atSourceLocation) {
             $here = $subject === null ? null : $game->locationOf($subject);
 
             if ($here === null) {

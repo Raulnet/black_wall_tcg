@@ -1010,7 +1010,7 @@ final readonly class RiftboundEffectCompiler
             // 383.3.b — le coût de base est SÉPARÉ de ce qui s'exécute, parce que les deux ne se
             // produisent ni au même moment ni sous la même règle (`#cout-de-base`). L'appelant le
             // paie à la finalisation (337.1) ; les pas rendus ici sont ceux de la résolution.
-            [$baseCost, $optionalBaseCost, $effectNode] = $this->triggeredBaseCost($ability['effect'] ?? null);
+            [$baseCost, $optionalBaseCost, $effectNode] = $this->triggeredBaseCost($this->triggeredEffectOf($ability));
 
             // <a id="cible-capacite"></a>
             // **355.5.b — LE MOMENT A UN PRODUCTEUR DEPUIS LE 2026-08-27 (task-40, tranche 3).**
@@ -1718,7 +1718,7 @@ final readonly class RiftboundEffectCompiler
                 // serait **jamais inscrite** : son `cost_gated` ferait lever `flatten()`, donc la
                 // carte serait jouable (`fromAbilities()` accepte) et son déclenchement muet — le
                 // silence exact que `#tout-ou-rien` refuse.
-                [, , $effectNode] = $this->triggeredBaseCost($node['effect'] ?? null);
+                [, , $effectNode] = $this->triggeredBaseCost($this->triggeredEffectOf($node));
                 $this->flatten($effectNode, $this->looksBack($listener));
             } catch (EffectNotCompilable) {
                 // Voir `#ecoute` : une capacité à moitié comprise n'écoute pas. Le refus est déjà
@@ -1900,7 +1900,7 @@ final readonly class RiftboundEffectCompiler
             // 383.3.b — le coût de base est retiré de ce qui s'exécute avant d'être aplati
             // (`#cout-de-base`). Le coût lui-même n'est pas gardé ici : la JOUABILITÉ de la
             // carte ne dépend que de savoir qu'il est payable un jour, ce que le refus dit.
-            [, , $effectNode] = $this->triggeredBaseCost($ability['effect'] ?? null);
+            [, , $effectNode] = $this->triggeredBaseCost($this->triggeredEffectOf($ability));
             $this->flatten($effectNode, $this->looksBack($verdict));
 
             return [];
@@ -2132,7 +2132,7 @@ final readonly class RiftboundEffectCompiler
 
                     // 383.3.b — le coût de base est retiré avant l'aplatissement, comme dans les
                     // trois autres chemins d'une capacité déclenchée (`#cout-de-base`).
-                    [, , $effectNode] = $this->triggeredBaseCost($triggered['effect'] ?? null);
+                    [, , $effectNode] = $this->triggeredBaseCost($this->triggeredEffectOf($triggered));
                     $this->flatten($effectNode, $this->looksBack($verdict));
 
                     return null;
@@ -2250,7 +2250,7 @@ final readonly class RiftboundEffectCompiler
 
         // 383.3.b — le coût de base est retiré avant l'aplatissement, comme dans les deux autres
         // chemins d'une capacité déclenchée (`#cout-de-base`).
-        [, , $effectNode] = $this->triggeredBaseCost($triggered['effect'] ?? null);
+        [, , $effectNode] = $this->triggeredBaseCost($this->triggeredEffectOf($triggered));
         $this->flatten($effectNode, $this->looksBack($verdict));
 
         return null;
@@ -2300,8 +2300,19 @@ final readonly class RiftboundEffectCompiler
         // d'un cran exprès : lire la condition plus bas ferait qu'une carte à condition illisible
         // ET à événement non émis deviendrait INERTE au lieu d'être refusée, donc une ligne de
         // couverture changerait de colonne sans qu'une mécanique ait été écrite.
+        // 383.2.a.1 — le « *if* » que la grammaire a rangé dans l'EFFET et que la règle met dans la
+        // Condition, quand il parle du Battlefield du FAIT ({@see TriggerEventConditionShape}
+        // `#pourquoi-un-relevement`). Le `then` est compilé à la place du `conditional` par
+        // `triggeredEffectOf()`, qui interroge le MÊME prédicat.
+        $hoisted = TriggerEventConditionShape::hoistable($ability);
+
         try {
-            $condition = TriggerConditionShape::read($ability['condition'] ?? null, $this->printed, $this->might);
+            $condition = TriggerConditionShape::read(
+                $hoisted['condition'] ?? $ability['condition'] ?? null,
+                $this->printed,
+                $this->might,
+                readsTheEventsLocation: $hoisted !== null,
+            );
         } catch (UnreadableExistence $refusal) {
             throw new EffectNotCompilable(
                 EffectCompilationRefusal::UnsupportedTrigger,
@@ -2707,6 +2718,22 @@ final readonly class RiftboundEffectCompiler
             EffectCompilationRefusal::UnsupportedTrigger,
             'logic:' . (is_string($logic) ? $logic : 'malformed'),
         );
+    }
+
+    /**
+     * <a id="le-if-de-la-383-2-a-1"></a>
+     * **383.2.a.1 — ce qu'une capacité déclenchée EXÉCUTE**, une fois sa Condition relevée.
+     *
+     * C'est l'effet de la carte, ou le `then` du `conditional` de tête quand celui-ci parle du
+     * Battlefield du fait : les cinq chemins d'une déclenchée passent par ici, donc la condition
+     * relevée ne peut pas rester dans ce qui s'exécute ({@see TriggerEventConditionShape}
+     * `#deux-consommateurs`).
+     *
+     * @param array<string, mixed> $ability
+     */
+    private function triggeredEffectOf(array $ability): mixed
+    {
+        return TriggerEventConditionShape::hoistable($ability)['then'] ?? $ability['effect'] ?? null;
     }
 
     /**
@@ -9289,6 +9316,11 @@ final readonly class RiftboundEffectCompiler
         // sont un chantier de Chain, pas de Board (`#le-controle-dun-item-de-chain`).
         $this->assertControlsABoardObject($node, $effect, $effectId);
 
+        // <a id="combien-de-designations"></a>
+        // 415 / 355.9.a.1 — « *Ready 2 runes* » : le nombre écrit sur un `ready` dit combien
+        // d'OBJETS le contrôleur désigne, jamais un montant d'effet (`designationCount()`).
+        $designations = $this->designationCount($node, $effect);
+
         $described = !$onSource && !$redescribesTheRevealed && !$onEventObject && $effect->needsTarget() && $bound === null
             ? $this->requirement(
                 $node,
@@ -9306,6 +9338,9 @@ final readonly class RiftboundEffectCompiler
                 bindings: $bindings,
                 mayAskALocation: $eachAsksALocation,
                 anyCardInZone: $placement?->origin !== null,
+                // 355.14 — le nombre d'objets à désigner, `null` partout sauf sur un `ready` à
+                // montant (`#combien-de-designations`).
+                exactly: $designations,
             )
             : null;
 
@@ -9571,7 +9606,10 @@ final readonly class RiftboundEffectCompiler
         // seul à décider lequel : l'écrire en ligne aurait redemandé la sorte du nœud deux fois.
         // 422.1 — « *discards their hand* » n'a PAS de nombre, la stance du `reveal` d'une main et
         // de la carte déjà désignée ({@see EffectStep} `#deux-formes-un-nombre`).
-        $noAmount = $revealsAHand || $boundDiscard || $discardsWholeHand;
+        // 415 — un `ready` dont le nombre est un COMPTE DE DÉSIGNATIONS n'a plus de montant
+        // d'effet à lire : `requirement()` vient de le consommer (`#combien-de-designations`), et
+        // le laisser arriver à `amountOf()` le referait refuser sous `ready.amount`.
+        $noAmount = $revealsAHand || $boundDiscard || $discardsWholeHand || $designations !== null;
 
         // 413.1 / 416.1 — « *draw it* » prend UNE carte, celle du dessus : le nombre est la règle
         // et non la carte (`#la-carte-revelee-est-lobjet-de-laction`). Un `place_in_zone` n'en
@@ -11332,6 +11370,7 @@ final readonly class RiftboundEffectCompiler
         array $bindings = [],
         bool $mayAskALocation = false,
         bool $anyCardInZone = false,
+        ?int $exactly = null,
     ): TargetRequirement {
         // 818.1.b.1 — la cible d'un `attach` se lit dans `attachTo` et non dans `target`
         // (`ExecutableEffect` `#deux-selecteurs`). Le champ est un PARAMÈTRE et non une question
@@ -11353,6 +11392,15 @@ final readonly class RiftboundEffectCompiler
         // programmatique (355.10.d), et « jusqu'à N » d'une population que personne ne choisit ne
         // voudrait rien dire.
         $maximum = $each ? null : $this->targetMaximum($target, $effectId, $determiner);
+
+        if ($maximum !== null && $exactly !== null) {
+            // 355.13 contre 355.14 — « *up to* » dit que zéro est une réponse, un montant dit
+            // combien il en faut : les deux ensemble se contrediraient. **Zéro occupant.**
+            throw new EffectNotCompilable(
+                EffectCompilationRefusal::TargetingEffect,
+                $effectId . ':determiner:up_to:amount',
+            );
+        }
 
         if ($maximum === null && ($determiner !== $expected || ($target['quantity'] ?? null) !== null)) {
             throw new EffectNotCompilable(
@@ -11458,10 +11506,14 @@ final readonly class RiftboundEffectCompiler
             mightBound: $mightBound,
             // 355.9.b — « *another* » ({@see TargetExclusion} `#deux-formes-un-champ`).
             excludes: $this->targetExclusion($target, $effectId, $bindings),
-            // 355.13 — « *up to N* » (`#jusqu-a-n`).
-            maximum: $maximum,
+            // 355.13 / 355.14 — « *up to N* », ou le N EXACT d'un « *Ready 2 runes* »
+            // (`#combien-de-designations`). Les deux vivent dans les mêmes champs parce que la
+            // question posée au contrôleur est la même à un plancher près.
+            maximum: $maximum ?? $exactly,
             // 355.11 — « *at the same location* », lu seulement là où un groupe existe.
             sameLocation: $this->targetGroupsByLocation($target),
+            // 355.14 — le PLANCHER, `null` partout sauf sur un `ready` à montant.
+            minimum: $exactly,
         );
     }
 
@@ -11512,6 +11564,68 @@ final readonly class RiftboundEffectCompiler
         }
 
         return $quantity['amount'];
+    }
+
+    /**
+     * <a id="combien-de-designations"></a>
+     * **415 / 355.9.a.1 — le nombre écrit sur un `ready` est un COMPTE D'OBJETS**, jamais un
+     * montant d'effet.
+     *
+     * ```
+     * 355.9.a.1. "Unit," "gear," and "rune" refer to objects on the Board unless specified otherwise.
+     * 355.10.a.  … e.g., "Ready a legend" targets a legend, because the Legend Zone is Public.
+     * 415.1.c.   If a Unit is instructed to be Readied while it is already Ready, nothing
+     *            additional happens.
+     * ```
+     *
+     * « *At the end of your turn, ready 2 runes* » (`Dark Child - Starter`) ne redresse pas « deux
+     * fois » un objet : elle en DÉSIGNE deux (355.9.a.1, dont la 355.10.a donne l'exemple pour une
+     * Legend). `ExecutableEffect::Ready` ne prend donc toujours aucun montant — ce nombre-là
+     * appartient à la contrainte de cible, et `requerement()` le range en `minimum` ET `maximum`
+     * ({@see TargetRequirement} `#le-quinzieme`).
+     *
+     * **Un `1` n'est PAS une clause de plus** : « ready 1 » est la clause à cible unique que 532
+     * cartes écrivent, donc il se lit `null` — poser `minimum = maximum = 1` aurait fait passer un
+     * rang ordinaire par la machinerie de la 132 pour exactement le même résultat.
+     *
+     * **Une rune déjà prête reste une candidate** (415.1.c, « *nothing additional happens* ») : le
+     * refus `state: is_exhausted` n'est pas posé, parce que la carte ne l'écrit pas.
+     *
+     * @param array<string, mixed> $node
+     *
+     * @throws EffectNotCompilable
+     */
+    private function designationCount(array $node, ExecutableEffect $effect): ?int
+    {
+        if ($effect !== ExecutableEffect::Ready) {
+            return null;
+        }
+
+        $amount = $node['amount'] ?? null;
+
+        if ($amount === null) {
+            return null;
+        }
+
+        $kind = is_array($amount) ? ($amount['kind'] ?? null) : null;
+
+        if ($kind !== 'constant' || !is_int($amount['amount'] ?? null)) {
+            // 355.14 — un nombre DÉRIVÉ du plateau se lirait à l'exécution (359.3.f.4) alors que
+            // la désignation se fait à l'étape 2. **Zéro occupant.**
+            throw new EffectNotCompilable(
+                EffectCompilationRefusal::TargetingEffect,
+                ExecutableEffect::Ready->value . ':amount:' . (is_string($kind) ? $kind : 'none'),
+            );
+        }
+
+        if ($amount['amount'] < 1) {
+            throw new EffectNotCompilable(
+                EffectCompilationRefusal::TargetingEffect,
+                ExecutableEffect::Ready->value . ':amount:quantity',
+            );
+        }
+
+        return $amount['amount'] === 1 ? null : $amount['amount'];
     }
 
     /**

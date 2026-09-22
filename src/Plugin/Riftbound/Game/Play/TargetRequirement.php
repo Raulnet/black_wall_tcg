@@ -248,7 +248,40 @@ final readonly class TargetRequirement
          * groupe d'un seul objet ne dit rien.
          */
         public bool $sameLocation = false,
+        /**
+         * <a id="le-quinzieme"></a>
+         * **415 / 355.14 — combien d'objets la clause fait désigner AU MOINS**, quand ce n'est pas
+         * « de zéro à N ».
+         *
+         * ```
+         * 355.9.a.1. "Unit," "gear," and "rune" refer to objects on the Board unless specified
+         *            otherwise.
+         * 355.13.    … "any number" or "up to" … INCLUDING ZERO.
+         * ```
+         *
+         * « *Ready 2 runes* » (`Dark Child - Starter`) désigne **exactement** deux objets : c'est
+         * la forme de la 132 à un mot près — la carte n'écrit pas « *up to* », donc zéro n'est PAS
+         * une réponse et la 355.13 ne s'applique pas. Le champ vient donc **à côté** de `$maximum`
+         * plutôt qu'à sa place : les deux ensemble disent « de MIN à MAX », et `minimum = maximum`
+         * est le seul couple que le corpus écrive.
+         *
+         * `null` veut dire « la 355.13 s'applique » (zéro est une réponse) et jamais « zéro » :
+         * c'est ce que 532 cartes écrivent, et c'est la distinction qui décide si `target:{rang}:
+         * done` est offert.
+         *
+         * <a id="moins-de-candidates-referme"></a>
+         * **Moins de N candidates referment le rang sur ce qu'il a**, la stance de la 422.4 (« *as
+         * many as possible* ») lue pour un Ready : la 355.8 exige qu'il y en ait **une** pour que
+         * la capacité parte (383.3.a.2), pas qu'il y en ait N.
+         */
+        public ?int $minimum = null,
     ) {
+        if ($minimum !== null && ($maximum === null || $minimum < 1 || $minimum > $maximum)) {
+            // 355.14 — un plancher sans plafond ne dit pas combien, et un plancher au-dessus du
+            // plafond ne décrit aucun coup. Le seul couple du corpus est `minimum === maximum`.
+            throw new \LogicException('Rule 355.14: a designation floor is a positive number within its ceiling.');
+        }
+
         if ($maximum !== null && $maximum < 1) {
             // 355.13 — « *up to* some number » : zéro est une RÉPONSE, jamais une borne. Une clause
             // qui ferait désigner « jusqu'à zéro objet » ne décrirait aucun coup.
@@ -283,7 +316,7 @@ final readonly class TargetRequirement
                 // critères d'OBJET comme les onze au-dessus. Le TROISIÈME (`sameLocation`) n'a pas
                 // à figurer ici — la garde de groupe ci-dessus l'a déjà refusé sans maximum, donc
                 // il ne peut pas arriver seul.
-                || $excludes !== null || $maximum !== null
+                || $excludes !== null || $maximum !== null || $minimum !== null
             ) {
                 throw new \LogicException('Rule 355.9.a: a player target carries no object criterion.');
             }
@@ -522,9 +555,35 @@ final readonly class TargetRequirement
     }
 
     /**
+     * <a id="zero-est-une-reponse"></a>
+     * **355.13 — « *including zero* » s'applique-t-il à cette clause ?**
+     *
+     * `true` pour un « *up to N* », qui ne rend jamais la carte injouable (`RiftboundTargetChoice`
+     * `#jusqu-a-n-nest-jamais-injouable`) ; `false` pour une clause à cible unique **et** pour un
+     * « *Ready 2 runes* », dont la 355.8 exige une candidate. C'est le prédicat que les quatre
+     * lecteurs de la 355.8 interrogent, à la place du `maximum !== null` qu'ils lisaient : la 132
+     * avait fait des deux la même question, et la 142 les sépare.
+     */
+    public function mayDesignateNone(): bool
+    {
+        return $this->maximum !== null && $this->minimum === null;
+    }
+
+    /**
+     * **355.13 / 355.14 — le contrôleur peut-il s'ARRÊTER après N désignations ?**
+     *
+     * `target:{rang}:done` n'est offert qu'à partir du plancher : « *Ready 2 runes* » n'en offre
+     * jamais (le rang se referme de lui-même à la seconde), « *up to 3* » l'offre dès la première.
+     */
+    public function mayStopAfter(int $designated): bool
+    {
+        return $this->maximum !== null && $designated >= ($this->minimum ?? 0);
+    }
+
+    /**
      * Ce que la contrainte demande, dans une forme qu'un journal et un écran peuvent lire.
      *
-     * @return array{cardTypeIds: list<string>, controller: string|null, atBattlefield: bool, atSourceLocation: bool, tag: string|null, onChain: bool, state: string|null, zone: string|null, costBound: array{maxEnergy: int|null, maxPower: int|null}|null, playerRole: string|null, mightBound: string|null, keyword: string|null, excludes: string|null, maximum: int|null, sameLocation: bool}
+     * @return array{cardTypeIds: list<string>, controller: string|null, atBattlefield: bool, atSourceLocation: bool, tag: string|null, onChain: bool, state: string|null, zone: string|null, costBound: array{maxEnergy: int|null, maxPower: int|null}|null, playerRole: string|null, mightBound: string|null, keyword: string|null, excludes: string|null, maximum: int|null, sameLocation: bool, minimum: int|null}
      */
     public function describe(): array
     {
@@ -544,6 +603,7 @@ final readonly class TargetRequirement
             'excludes' => $this->excludes?->describe(),
             'maximum' => $this->maximum,
             'sameLocation' => $this->sameLocation,
+            'minimum' => $this->minimum,
         ];
     }
 }

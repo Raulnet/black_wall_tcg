@@ -42,7 +42,7 @@ use App\Plugin\Riftbound\Game\Trigger\EventFacts;
  * qui n'est plus là n'est de toute façon plus dans la population, donc `excludes` sans sujet compte
  * juste. Seul « *here* » a besoin d'un référent pour que la question ait un sens.
  */
-final readonly class CountMatches implements BoardPredicate
+final readonly class CountMatches implements EventLocatedPredicate
 {
     public function __construct(
         /** Ce que les objets comptés doivent être (355.9) — type, contrôleur, état, Battlefield. */
@@ -55,7 +55,41 @@ final readonly class CountMatches implements BoardPredicate
         private bool $excludesSubject,
         /** Le balayage partagé, pour que « compter » et « exister » lisent la même population. */
         private BoardPopulation $population,
+        /**
+         * <a id="le-lieu-du-fait"></a>
+         * **383.2.a — la population est bornée au Battlefield que le FAIT a nommé** (« *4+ units at
+         * **that** battlefield* », `Might of Demacia - Starter`).
+         *
+         * C'est une propriété de la CLAUSE, posée à la compilation ; la Location elle-même arrive à
+         * la détection par {@see EventLocatedPredicate::atEventLocation()}, et rien n'en est stocké.
+         */
+        private bool $atEventLocation = false,
+        /** La Location que le détecteur a lue sur le fait, `null` tant qu'il ne l'a pas donnée. */
+        private ?string $eventLocation = null,
     ) {
+    }
+
+    /**
+     * **383.2.a — le même compte, borné au Battlefield du fait** (`#le-lieu-du-fait`).
+     *
+     * Une clause qui ne parle pas du fait se rend **elle-même** : se borner sans l'avoir demandé
+     * ferait d'un « *you control 2 gear* » une question de lieu.
+     */
+    public function atEventLocation(?string $location): BoardPredicate
+    {
+        if (!$this->atEventLocation) {
+            return $this;
+        }
+
+        return new self(
+            $this->requirement,
+            $this->comparison,
+            $this->quantity,
+            $this->excludesSubject,
+            $this->population,
+            true,
+            $location,
+        );
     }
 
     /**
@@ -80,12 +114,20 @@ final readonly class CountMatches implements BoardPredicate
      */
     public function isSatisfiedBy(Boardgame $game, int $seatIndex, ?string $subject, EventFacts $facts = new EventFacts()): bool
     {
+        if ($this->atEventLocation && $this->eventLocation === null) {
+            // 359.3.e.14.a — « *that battlefield* » sans référent : le fait ne nommait aucun
+            // Battlefield, ou personne n'a borné ce prédicat. La question n'a pas de réponse vraie,
+            // et surtout pas celle qu'un compte à zéro donnerait (`#sans-sujet`).
+            return false;
+        }
+
         $found = $this->population->matching(
             $game,
             $seatIndex,
             $subject,
             $this->requirement,
             $this->excludesSubject,
+            $this->eventLocation,
         );
 
         if ($found === null) {

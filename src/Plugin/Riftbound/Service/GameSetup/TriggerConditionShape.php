@@ -61,8 +61,12 @@ final class TriggerConditionShape
      *
      * @throws UnreadableExistence
      */
-    public static function read(mixed $condition, PrintedCharacteristics $printed, ?UnitMight $might): ?BoardPredicate
-    {
+    public static function read(
+        mixed $condition,
+        PrintedCharacteristics $printed,
+        ?UnitMight $might,
+        bool $readsTheEventsLocation = false,
+    ): ?BoardPredicate {
         if ($condition === null) {
             return null;
         }
@@ -79,7 +83,10 @@ final class TriggerConditionShape
         }
 
         if (ExistenceConditionShape::reads($node)) {
-            return ExistenceConditionShape::read($node, $printed);
+            // 383.2.a — une déclenchée est le SEUL appelant qui puisse lire « *that battlefield* » :
+            // elle est évaluée à la détection, l'instant où le fait est sous la main
+            // ({@see TriggerEventConditionShape} `#pourquoi-un-relevement`).
+            return ExistenceConditionShape::read($node, $printed, $readsTheEventsLocation);
         }
 
         if (SourceConditionShape::reads($node)) {

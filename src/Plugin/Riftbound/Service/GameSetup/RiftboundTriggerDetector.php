@@ -11,6 +11,7 @@ use App\Plugin\Riftbound\Game\Chain\ChainItem;
 use App\Plugin\Riftbound\Game\Chain\ChainItemKind;
 use App\Plugin\Riftbound\Game\Delayed\DelayedAbility;
 use App\Plugin\Riftbound\Game\Delayed\DelayedQuantifier;
+use App\Plugin\Riftbound\Game\Effect\Condition\EventLocatedPredicate;
 use App\Plugin\Riftbound\Game\Effect\DelayedInstruction;
 use App\Plugin\Riftbound\Game\Layers\KeywordsResolver;
 use App\Plugin\Riftbound\Game\Layers\PrintedCharacteristics;
@@ -927,13 +928,32 @@ final readonly class RiftboundTriggerDetector
      */
     private function atTheSameLocation(Boardgame $board, CardInstance $source, EmittedEvent $event): bool
     {
+        $where = $this->battlefieldOfEvent($board, $event);
+
+        return $where !== null && $board->locationOf($source->instanceId) === $where;
+    }
+
+    /**
+     * <a id="le-lieu-dun-fait"></a>
+     * **469.1 / 469.2 — la Location que ce fait NOMME**, ou `null`.
+     *
+     * Un Conquer et un Hold portent le **Battlefield en source** (`EmittedEvent` `#participants`),
+     * qui n'est ni à une Base ni dans une garnison : `Boardgame::locationOf()` ne cherche que les
+     * occupants, donc la carte d'un lieu se résout par son INDEX — la lecture que
+     * `PermissionRestrictions::sources()` fait déjà pour un « *here* » de Battlefield.
+     *
+     * Ses DEUX lecteurs sont l'amplificateur (383.1, task-122) et la condition d'une déclenchée
+     * (383.2.a, task-142) : `#jamais-deux-listes` posé sur une question de lieu.
+     */
+    private function battlefieldOfEvent(Boardgame $board, EmittedEvent $event): ?string
+    {
         foreach ($board->battlefields() as $index => $battlefield) {
             if ($battlefield->card->instanceId === $event->sourceInstanceId) {
-                return $board->locationOf($source->instanceId) === ZoneId::Battlefield->value.':'.$index;
+                return ZoneId::Battlefield->value.':'.$index;
             }
         }
 
-        return false;
+        return null;
     }
 
     /**
@@ -1075,7 +1095,19 @@ final readonly class RiftboundTriggerDetector
         // du fait courant. La charge utile du fait voyage avec, pour que la 383.2.a puisse un jour
         // porter ce que les `qualifiers` portent déjà (task-98) — aucune carte du corpus n'en lit
         // une ici, et la passer coûte un argument plutôt qu'une branche.
-        if ($listener->condition !== null && !$listener->condition->isSatisfiedBy(
+        //
+        // **383.2.a — et le Battlefield du FAIT y arrive ici, ou nulle part** : « *if you have 4+
+        // units at **that** battlefield* » se lit à cet instant et n'est porté par aucun
+        // `PendingTrigger` (⚖️ n°4 de la task-142, option A —
+        // {@see \App\Plugin\Riftbound\Game\Effect\Condition\EventLocatedPredicate}
+        // `#rien-nest-stocke`). Un prédicat qui n'en parle pas se rend lui-même.
+        $condition = $listener->condition;
+
+        if ($condition instanceof EventLocatedPredicate) {
+            $condition = $condition->atEventLocation($this->battlefieldOfEvent($board, $event));
+        }
+
+        if ($condition !== null && !$condition->isSatisfiedBy(
             $board,
             $source['controllerIndex'],
             $source['selfInstanceId'],
