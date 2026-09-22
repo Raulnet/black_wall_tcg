@@ -26,8 +26,9 @@ un numéro de règle.
   garde le contrat et un lien.
 - Aucune ancre ne bouge d'un caractère ; seuls les chemins des renvois changent, et
   `make check-anchors` reste le garde.
-- Le `CLAUDE.md` du plugin dit comment chercher (par ancre, jamais entier) et `make moteur-index`
-  produit l'index — un dérivé, jamais tenu à la main.
+- Le `CLAUDE.md` du plugin dit comment chercher (par ancre, jamais entier), le moteur est découpé
+  en un fichier par mécanique sous `src/Plugin/Riftbound/.agent/moteur/`, et `make moteur-index`
+  produit `MOTEUR_INDEX.md` — un dérivé, jamais tenu à la main, le `RULES_INDEX.md` du moteur.
 - Le recensement `docs/rules-citations.md` mesure la racine `.agent` : sa cible est zéro pour
   les fichiers importés.
 
@@ -86,6 +87,12 @@ moteur n'a rien de tel.
 par section en tranche facultative ensuite ; les cinq fichiers en une task, `moteur.md` en T1 pour
 que la task puisse s'arrêter là ; `database.md` et `routing.md` scindés, le Core gardant le
 contrat avec un lien vers la table Riftbound.
+
+**Précision de Raulnet, le même jour** : « *Au besoin, comme pour le document de règles, créer un
+`moteur_index.md` puis plusieurs fichiers pour différentes mécaniques, si c'est plus performant.* »
+C'est plus performant par la mesure du règlement (une section ~760 tokens contre ~87 000 pour le
+document entier), donc le premier ⚖️ est revu : la découpe **par mécanique** fait partie de la
+task, avec `MOTEUR_INDEX.md` comme point d'entrée — le `RULES_INDEX.md` du moteur.
 
 ## Origine
 

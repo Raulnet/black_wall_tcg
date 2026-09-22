@@ -49,18 +49,25 @@ mesures ; il a repris **60 Ko** depuis, une section par task, et la 143 en ajout
 
 ## Ce qui s'écrit
 
-1. **`src/Plugin/Riftbound/.agent/`** — un répertoire neuf, cinq fichiers, **non `@`-importés** :
-   `moteur.md`, `plateau.md`, `plan-de-deck.md` (le fichier entier chacun), `routing.md` et
+1. **`src/Plugin/Riftbound/.agent/`** — un répertoire neuf, **non `@`-importé** : `moteur/`, UN
+   FICHIER PAR MÉCANIQUE (précision Raulnet du 2026-09-22 : « *comme pour le document de règles,
+   un `MOTEUR_INDEX.md` puis plusieurs fichiers pour différentes mécaniques* »), découpé sur les
+   `###` et les ancres du fichier d'origine — le cycle de vie, le contrat d'état, les coûts (Total
+   Cost, poches, universel, coûts additionnels), le ciblage, les conditions de plateau, les
+   déclenchements, la charge utile d'un fait, la Chain, le play en résolution, les permissions, la
+   structure du tour et le Cleanup, le masquage — quinze à vingt fichiers de 5 à 20 Ko, le grain
+   de `document/sections/` ; puis `plateau.md`, `plan-de-deck.md` (entiers), `routing.md` et
    `database.md` (les blocs Riftbound seuls). Le corps est **recopié tel quel** : `git mv` pour les
    trois entiers, `tools/docs/move_blocks.py` (task-62) pour les blocs des deux mixtes. Seul
    l'en-tête de chaque fichier est composé (« ce fichier se consulte par ancre — voir
    `MOTEUR_INDEX.md` »). **Interdit** : résumer, reformuler, « améliorer », fusionner deux
    paragraphes, corriger un numéro de règle en passant — une entrée de ce fichier est une preuve.
 2. **`tools/docs/anchor_index.py`** et la cible `make moteur-index GAME=riftbound` — le contrat de
-   `make rules-index` : un fichier, une ligne par ancre `<a id>` et par titre `###`, avec le premier
-   membre de phrase en gras qui le suit (ce que chaque section annonce) et les numéros de règle
-   cités dans son bloc. Écrit `src/Plugin/Riftbound/.agent/MOTEUR_INDEX.md`, généré, jamais tenu à
-   la main ; `make moteur-check` régénère et compare (le `--check` de l'index du règlement).
+   `make rules-index` : un fichier, une ligne par ancre `<a id>` et par titre `###` de CHAQUE
+   fichier de `moteur/`, avec le fichier qui la porte, le premier membre de phrase en gras qui la
+   suit (ce que chaque section annonce) et les numéros de règle cités dans son bloc. Écrit
+   `src/Plugin/Riftbound/.agent/MOTEUR_INDEX.md`, généré, jamais tenu à la main — c'est le
+   `RULES_INDEX.md` du moteur, le point d'entrée que le `CLAUDE.md` du plugin nomme ; `make moteur-check` régénère et compare (le `--check` de l'index du règlement).
    L'outil est générique (il lit n'importe quel Markdown) donc il vit sous `tools/docs/`, et la
    recette qui nomme le fichier Riftbound vit sous `tools/rules/riftbound/rules.mk` (ADR 0064).
 3. **`src/Plugin/Riftbound/CLAUDE.md`** gagne une section « État du moteur » à côté de « Chercher
@@ -95,10 +102,12 @@ mesures ; il a repris **60 Ko** depuis, une section par task, et la 143 en ajout
 
 ## ⚖️ — tous CONFIRMÉS en A par Raulnet le 2026-09-22
 
-- **n°1, le grain** : A — un seul `moteur.md` sous le plugin ; la découpe par section (19 `###`,
-  comme `document/sections/`) est une tranche FACULTATIVE (T5) qu'on ne prend que si la T4 est
-  verte et le temps le permet. B — découper tout de suite (une table ancre → fichier pour les 102
-  renvois).
+- **n°1, le grain** : **REVU le même jour par Raulnet** — la découpe par mécanique est dans la
+  task, pas facultative (« *si c'est plus performant* » : oui, par la mesure du règlement — une
+  section se `Read` pour ~760 tokens, le document entier pour ~87 000, et un fichier de 216 Ko
+  sous le plugin resterait un piège pour qui le lit entier au lieu de `grep`). Le coût est nul :
+  `redirect_anchors.py` prend déjà une carte ancre → chemin, donc chaque ancre pointe son
+  fichier de mécanique dès la T1.
 - **n°2, le périmètre** : A — les cinq fichiers, `moteur.md` en T1 pour que la task puisse
   s'ARRÊTER là. B — `moteur.md` seul.
 - **n°3, les deux mixtes** : A — scindés, le Core garde le contrat et un lien. B — laissés.
@@ -119,10 +128,13 @@ mesures ; il a repris **60 Ko** depuis, une section par task, et la 143 en ajout
 
 ## Tranches
 
-- **T1 — `moteur.md`** : `git mv` vers le plugin, l'index et sa recette, la section du
-  `CLAUDE.md` du plugin, la réécriture générique de `.agent/moteur.md`, la redirection des 102
-  renvois, `check-anchors` VERT, `context-size` publié. **Commit à part** ; la task peut s'arrêter
-  ici avec un dossier qui le dit.
+- **T1 — `moteur.md` → `moteur/`** : la découpe par mécanique avec `move_blocks.py` (une SPEC
+  commitée dans le dossier, une plage de lignes par fichier, pour que le découpage soit rejouable
+  et vérifiable : la concaténation des fichiers dans l'ordre de la SPEC rend l'original moins les
+  en-têtes), la table ancre → fichier, `MOTEUR_INDEX.md` et sa recette, la section du `CLAUDE.md`
+  du plugin, la réécriture générique de `.agent/moteur.md`, la redirection des 102 renvois,
+  `check-anchors` VERT, `context-size` publié. **Commit à part** ; la task peut s'arrêter ici
+  avec un dossier qui le dit.
 - **T2 — `plateau.md` et `plan-de-deck.md`** : même geste, deux stubs génériques.
 - **T3 — `routing.md` et `database.md`** : `move_blocks.py` sur les blocs Riftbound (une SPEC par
   fichier, commitée dans le dossier de task pour que le découpage soit rejouable), le Core garde
@@ -130,8 +142,6 @@ mesures ; il a repris **60 Ko** depuis, une section par task, et la 143 en ajout
 - **T4 — la mesure** : le tableau avant/après, `rules-citations.md` régénéré, la liste des
   citations restantes sous `.agent/` (fichier, ligne), `make test` VERT, `## Journal des .agent`,
   le reporting.
-- **T5 (facultative)** — la découpe de `src/Plugin/Riftbound/.agent/moteur.md` par section, une
-  table ancre → fichier, redirection et index refaits.
 
 ## Sortie attendue
 
