@@ -734,8 +734,14 @@ ni de CSS tant que la spécification n'existe pas.**
       | Coût | Offert | Déclaré |
       |---|---|---|
       | `[Repeat]` (820) | **41 fois** | **0** |
+      | un coût écrit par la **CARTE** (356.2.b, `additional`) | **35 fois** | **0** |
       | `[Accelerate]` (805) | 0 | 0 |
       | `[Empower]` (827) | 0 | 0 |
+
+      **La troisième ligne est arrivée par la task-143**, et elle est mesurée sur une AUTRE paire —
+      `Zed Champion Deck` / `Garen Proving Grounds`, 30 parties, qui joue trois `Ruthless Strike`
+      (« *As you play me, you may discard 1 as an additional cost* »). Elle ne change rien à l'aveu :
+      la forme nue reste offerte en tête et aucune politique ne déclare.
 
       C'est la **première** fois qu'une seconde forme de `play:` apparaît dans les `alternatives`
       d'une partie réelle, donc la première fois qu'un plateau pré-monté n'est plus nécessaire pour
@@ -766,5 +772,14 @@ ni de CSS tant que la spécification n'existe pas.**
       additionnel en demande un — et le serveur ne sert **aucun libellé**, seulement l'identifiant du
       coût. Trois questions : d'où vient le mot affiché, ce que l'entrée dit du **montant** (que le
       payload ne sert pas non plus), et comment l'écran énumère une clef de coût sans en tenir une
-      liste — le moteur en a deux aujourd'hui et l'ajout d'un troisième ne doit pas demander une
-      ligne de JS.
+      liste — le moteur en a **trois** depuis la task-143 (`accelerate`, `repeat`, `additional`) et
+      l'ajout d'un quatrième ne doit pas demander une ligne de JS.
+
+      **⚠️ ET LE TROISIÈME EST ARRIVÉ SANS QUE RIEN NE LE LISE** (task-143, **zéro ligne de JS
+      écrite**) : `gestures` porte désormais la clef `additional` par présence, servie exactement
+      comme les deux autres ({@see RiftboundTurnActions} — « *la clef est le coût LUI-MÊME et jamais
+      un littéral* »), et `context-menu.js` lit toujours `gesture.accelerate` par littéral. Ce qu'il
+      ajoute à la question ci-dessus est un **libellé que la carte n'imprime pas entre crochets** :
+      `[Accelerate]` et `[Repeat]` sont des mots-clefs imprimés, un coût de la 356.2.b n'a aucun nom
+      — l'écran devra dire « en défaussant une carte », « en payant 3 XP » ou « en tuant une unité
+      amie » à partir d'un identifiant qui ne dit que « oui ».
