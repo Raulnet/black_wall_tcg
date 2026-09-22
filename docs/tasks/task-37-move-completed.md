@@ -43,7 +43,7 @@ pré-monté existant (`defausse-attendue` est monté sur `Jinx Champion Deck Ori
   `EventProducer.php` `#vacuite`, `InertTrigger`, `RiftboundTriggerDetector` (drainage en fin de pas,
   `#ordre`, `#look-back`), `RiftboundMoveView`, `RiftboundMoveAction::assertMovable()`,
   `RefusalCode::ListenerEventUnemitted`, `EffectCompilationRefusal`.
-- `.agent/moteur.md#grain-action` (le tableau des trois cas, « le cas 2 est le seul où une carte est
+- `src/Plugin/Riftbound/.agent/moteur/16-grain-du-refus-et-declenchements.md#grain-action` (le tableau des trois cas, « le cas 2 est le seul où une carte est
   jouable PARCE QU'une action lui est retirée »), `#7b-atteint` (le cycle discard → question →
   réponse → reprise de la résolution), `docs/tasks/task-25-…` et `task-26-…` (deux émetteurs
   livrés cette semaine : le format).
@@ -391,7 +391,7 @@ sa levée plutôt que par sa pose.
 ### L'écran ne rend rien de neuf, et un toast perd son motif — déménagé de `.agent/plateau.md`
 
 **La task-37 (2026-08-25) ne rend RIEN de neuf à l'écran, et elle RETIRE un toast.** L'émetteur
-`move_completed` (453) fait disparaître le **cas 2** de `.agent/moteur.md#grain-action`, donc le refus
+`move_completed` (453) fait disparaître le **cas 2** de `src/Plugin/Riftbound/.agent/moteur/16-grain-du-refus-et-declenchements.md#grain-action`, donc le refus
 `listener_event_unemitted` n'a plus de site — et c'était exactement celui dont la tranche 6 disait
 qu'il « *a enfin sa voix, un toast, ce que la 5.5 avait laissé sans porte* ». Le toast reste, son
 motif n'a plus d'occurrence. **Zéro ligne de JS, zéro ligne de CSS.**

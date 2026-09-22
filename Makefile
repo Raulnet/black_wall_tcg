@@ -1,6 +1,6 @@
 .DEFAULT_GOAL := help
 
-.PHONY: help start stop db db-reset db-diff db-update docker-logs game-create card-thumbnails rules-import rules-import-all rules-index rules-check rules-diff rules-impact rules-convert decks-import test test-suites-check db-test db-e2e e2e-stage vendor-install load-fixtures ast-report ast-gaps ast-generate deck-remeasure deck-baseline deck-position kpi-coverage effects-coverage mechanics-backlog game-measure game-simulate ai-optimize keywords-discover keywords-long-forms js js-install js-check js-test js-e2e js-e2e-full e2e-server e2e-server-stop
+.PHONY: help start stop db db-reset db-diff db-update docker-logs game-create card-thumbnails rules-import rules-import-all rules-index rules-check rules-diff rules-impact rules-convert moteur-index moteur-check decks-import test test-suites-check db-test db-e2e e2e-stage vendor-install load-fixtures ast-report ast-gaps ast-generate deck-remeasure deck-baseline deck-position kpi-coverage effects-coverage mechanics-backlog game-measure game-simulate ai-optimize keywords-discover keywords-long-forms js js-install js-check js-test js-e2e js-e2e-full e2e-server e2e-server-stop
 
 GAME ?= riftbound
 # Les quatre domaines de `phpunit.dist.xml`, listés ici parce que `test-suites-check` les
@@ -140,6 +140,18 @@ RULES_GAME_GIVEN = $(filter command line environment,$(origin GAME))
 rules-index: ## Regenerate a game's derived rulebook files (usage: make rules-index GAME=riftbound)
 	@test -f $(RULES_RECIPE) || { echo "REFUS : $(RULES_RECIPE) n'existe pas — ce jeu n'a pas d'outillage de règlement."; exit 2; }
 	@$(MAKE) --no-print-directory -f $(RULES_RECIPE) rules-index
+
+## moteur-index / moteur-check: a plugin's ENGINE doctrine index, resolved by GAME (task-146, ADR 0076)
+#
+# Le même CONTRAT que `rules-index` : la racine résout `tools/rules/$(GAME)/rules.mk` et ne nomme
+# aucun jeu. Un plugin sans doctrine de moteur découpée n'a pas la cible, et le refus le dit.
+moteur-index: ## Regenerate a game's engine anchor index (usage: make moteur-index GAME=riftbound)
+	@grep -qs '^moteur-index:' $(RULES_RECIPE) || { echo "REFUS : $(GAME) n'a pas de doctrine de moteur découpée ($(RULES_RECIPE) ne porte pas moteur-index)."; exit 2; }
+	@$(MAKE) --no-print-directory -f $(RULES_RECIPE) moteur-index
+
+moteur-check: ## Check a game's engine anchor index against its files (usage: make moteur-check GAME=riftbound)
+	@grep -qs '^moteur-check:' $(RULES_RECIPE) || { echo "REFUS : $(GAME) n'a pas de doctrine de moteur découpée ($(RULES_RECIPE) ne porte pas moteur-check)."; exit 2; }
+	@$(MAKE) --no-print-directory -f $(RULES_RECIPE) moteur-check
 
 ## rules-check: The guards of every plugin that has a rulebook tooling — the pre-merge gate
 #

@@ -100,7 +100,7 @@ Ruin Runner est dans `Ambessa Fox And Wolf` et `Renekton Draft`.
   `assertLocation()`, aucun `assertPermission()` ; `RiftboundPlayableCards::locationsFor()` ;
 - le site de la SOMME de Combat que `stunned` retire (`CombatProcess`, 465.2.a/b, task-70) ; les
   sites de score de la 469 ;
-- `.agent/moteur.md#la-permission-retiree` ; `docs/tasks/task-76-*.md` (les six éclatés
+- `src/Plugin/Riftbound/.agent/moteur/13-permissions.md#la-permission-retiree` ; `docs/tasks/task-76-*.md` (les six éclatés
   `:209-221`, hors périmètre `:170-177`) ; `docs/tasks/task-84-*.md` ⚖️ n°1 (la portée `self`).
 
 ## Spécification — trois tranches, un commit chacune
@@ -180,7 +180,7 @@ Ruin Runner est dans `Ambessa Fox And Wolf` et `Renekton Draft`.
    mesure porte sur des cases que les DEUX sièges subissent ; publier le compte de `move:` et de
    cibles refusées ; **`Ambessa Fox And Wolf` / `Garen Proving Grounds`** pour Ruin Runner (une
    cible qui sort de l'offre d'en face).
-7. Documentation : ce dossier ; `.agent/moteur.md#la-permission-retiree` réécrit au présent
+7. Documentation : ce dossier ; `src/Plugin/Riftbound/.agent/moteur/13-permissions.md#la-permission-retiree` réécrit au présent
    (« *une seule permission est lisible* » cesse d'être vrai ; les 757-758 cités sous leur numéro) ;
    `RiftboundTargetView` `#untargetable` réécrit ; `docs/rules-citations.md` ; l'ADR CardAst de T1 ;
    `make measures-index`.
@@ -201,7 +201,7 @@ carte du relevé ? à vérifier), backlog.
 - **`grant_permission`** (12 cartes, la ligne voisine) : l'autre sens, un cadrage à part ;
 - **Tianna** si `is_at_battlefield` sur `self` n'a pas de lecteur — nommé, pas contourné ;
 - tout JS/CSS (une candidate qui sort de l'offre n'est pas dessinée « intouchable » — remontée
-  `.agent/plateau.md#pourquoi-pas-jouable`).
+  `src/Plugin/Riftbound/.agent/plateau.md#pourquoi-pas-jouable`).
 
 ---
 

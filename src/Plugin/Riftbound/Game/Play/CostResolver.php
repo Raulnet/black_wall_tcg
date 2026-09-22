@@ -40,7 +40,7 @@ use App\Plugin\Riftbound\Game\ZoneId;
  * (`PlayCard::complete()`) et l'attente **`pay`** qui publie le reste dû lisent tous ce résolveur.
  * Une remise vue par l'un et pas par l'autre offrirait une carte que le paiement refuserait, ou
  * l'inverse — c'est `#jamais-deux-listes` posé sur un nombre plutôt que sur une liste, et
- * `.agent/moteur.md#lannulation-suit-la-ressource` dit ce que coûte une offre qui n'est pas vraie.
+ * `src/Plugin/Riftbound/.agent/moteur/02-couts-non-standard-et-origines.md#lannulation-suit-la-ressource` dit ce que coûte une offre qui n'est pas vraie.
  *
  * <a id="lordre-est-celui-de-la-356"></a>
  * ## L'ordre est celui du règlement, et il change le résultat
@@ -207,7 +207,7 @@ final readonly class CostResolver
      * l'activer (821.1.c.6). Ce qui les sépare est ce qui entre — un coût imprimé contre un
      * `ActivationCosts` — et rien d'autre : la 821.1.c.2 dit « *as modulated by any abilities that
      * alter Equip costs* », donc c'est la MÊME 356.4, et une seconde arithmétique aurait fait deux
-     * prix pour un seul règlement (`.agent/moteur.md#le-total-cost`).
+     * prix pour un seul règlement (`src/Plugin/Riftbound/.agent/moteur/15-rune-pool-et-total-cost.md#le-total-cost`).
      *
      * **`$source` est l'Equipment et jamais l'unité** : la 356.4 filtre sur ce qu'on paie, et
      * « *any abilities that alter **Equip** costs* » décrit la carte dont l'`[Equip]` est lu. Le

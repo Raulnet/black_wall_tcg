@@ -286,7 +286,7 @@ Le plafond monte à **4**, et le compte des lots réellement produits est mesur�
 **Le plafond de 3 était déjà saturé** (19 lots de trois), ce que personne n'avait mesuré : la
 task-80 n'a pas créé le problème, elle l'a fait franchir. **Un cinquième ne fera pas monter ce
 chiffre** — 5! vaut 120 entrées — et demandera le geste **incrémental**, qui est un chantier de
-front autant que de moteur (`.agent/plateau.md#ordonner-des-declenchements`).
+front autant que de moteur (`src/Plugin/Riftbound/.agent/plateau.md#ordonner-des-declenchements`).
 
 <a id="le-scenario-e2e"></a>
 ### Un scénario e2e a dû être RE-DÉRIVÉ, et c'est la contrepartie de « rien n'est fabriqué »

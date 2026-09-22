@@ -132,7 +132,7 @@ final class RiftboundSeatGesturesTest extends TestCase
      * le champ.
      *
      * Une liste ne dit jamais pourquoi quelque chose n'y figure pas
-     * (`.agent/plateau.md#pourquoi-pas-jouable`). Le menu, lui, peut le dire : il liste « Jouer »
+     * (`src/Plugin/Riftbound/.agent/plateau.md#pourquoi-pas-jouable`). Le menu, lui, peut le dire : il liste « Jouer »
      * inactif avec le motif du moteur à côté. Le verdict servi est celui d'`UnplayableHandCard`,
      * donc **le même vocabulaire fermé** que `unplayable` — un joueur qui lit `cost_not_payable`
      * peut le chercher.

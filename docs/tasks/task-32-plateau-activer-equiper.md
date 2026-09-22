@@ -267,7 +267,7 @@ qu'ils aient rougi est exactement ce qu'on attendait d'eux.
   avec les trois questions qu'un dropdown de navbar ne pose pas : largeur, ombre, comportement au
   bord de l'écran ;
 - **aucun raccourci nouveau** : `Menu`/`Maj+F10` et `Échap` gardent leur sens natif
-  (`.agent/plateau.md#touches`, point 3), donc aucune touche n'entre dans `#help-modal` — ses trois
+  (`src/Plugin/Riftbound/.agent/plateau.md#touches`, point 3), donc aucune touche n'entre dans `#help-modal` — ses trois
   lignes sont **réécrites** pour dire ce que le clic droit fait désormais, et le garde
   `test_every_documented_key_is_bound_by_a_board_module()` reste vert.
 
@@ -297,7 +297,7 @@ garnison seulement aurait laissé le cas le plus fréquent aveugle.
 Il porte le **nombre** là où `data-buffed` est une présence nue, et c'est la règle qui décide : la
 702.3 borne un compteur à un, la 434.1.b.1 ne borne pas le nombre d'attachés (« *one or more
 cards* »). Absent quand il n'y en a aucun, pour la raison qui vaut pour les deux. **Aucun pixel ne
-le lit** — c'est le quatrième état de `.agent/plateau.md#unite-blessee`, et le seul dont la marque
+le lit** — c'est le quatrième état de `src/Plugin/Riftbound/.agent/plateau.md#unite-blessee`, et le seul dont la marque
 soit une ou plusieurs **autres cartes** plutôt qu'un nombre posé sur celle-ci.
 
 **LA PREUVE que le cadrage demandait est écrite, et elle est PHP** : `GameSessionEquipTest`
@@ -564,7 +564,7 @@ chacune :
   **La clef est celle du COÛT et non un littéral** : la lecture boucle sur le vocabulaire fermé
   (`AdditionalCost`), donc un second optionnel servira **sa** clef plutôt que de se faire passer
   pour celui-là. Et la seconde entrée n'existe **que si le pool peut payer le total** (805.1.a.1) —
-  une offre doit être vraie (`.agent/moteur.md#lannulation-suit-la-ressource`), donc une forme
+  une offre doit être vraie (`src/Plugin/Riftbound/.agent/moteur/02-couts-non-standard-et-origines.md#lannulation-suit-la-ressource`), donc une forme
   impayable n'est pas grisée, elle est **absente** : ce n'est pas un verdict, c'est un coup qui
   n'existe pas ;
 - **`chain.items[].source` ne la porte PAS**, et c'est la raison qui lui a déjà retiré l'`id` : on ne

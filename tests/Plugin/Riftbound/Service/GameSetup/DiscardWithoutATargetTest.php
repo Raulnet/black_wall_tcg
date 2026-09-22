@@ -83,7 +83,7 @@ final class DiscardWithoutATargetTest extends KernelTestCase
      * **135.2.b — « *Discard 1, then draw 2* » est une SUITE, pas un coût.**
      *
      * La grammaire l'écrit en `cost_gated` obligatoire, que le compilateur aplatit en deux rangs
-     * (`.agent/moteur.md#un-cout-obligatoire-est-une-sequence`). Ce qui change avec cette task est
+     * (`src/Plugin/Riftbound/.agent/moteur/04-cout-en-resolution.md#un-cout-obligatoire-est-une-sequence`). Ce qui change avec cette task est
      * que le premier rang compile : sa clause absente ne le refuse plus.
      */
     public function test_a_nested_obligatory_discard_flattens_into_two_ranks(): void
@@ -129,7 +129,7 @@ final class DiscardWithoutATargetTest extends KernelTestCase
      * Deux sièges qui choisissent sont DEUX questions, et un arrêt de résolution porte un siège et
      * un rang ({@see \App\Plugin\Riftbound\Game\Play\SuspendedResolution}). La laisser passer ferait
      * défausser le seul contrôleur en prétendant avoir suivi la carte — silencieusement faux, ce
-     * que `.agent/moteur.md#grain-action` interdit.
+     * que `src/Plugin/Riftbound/.agent/moteur/16-grain-du-refus-et-declenchements.md#grain-action` interdit.
      */
     public function test_a_per_seat_discard_that_still_chooses_is_refused_by_its_name(): void
     {

@@ -110,7 +110,7 @@ final readonly class RiftboundActivatedAdds
         // 377.2.b — la BORNE d'usage que la carte écrit sur ce qu'elle ajoute (task-104). Une
         // forme que le vocabulaire fermé ne sait pas dire rend `null` ici, et la capacité n'est
         // **pas offerte** : offrir une Energy librement dépensable là où la carte la réserve
-        // donnerait PLUS que la carte, ce que `.agent/moteur.md#grain-action` interdit.
+        // donnerait PLUS que la carte, ce que `src/Plugin/Riftbound/.agent/moteur/16-grain-du-refus-et-declenchements.md#grain-action` interdit.
         $purposes = $ability['useRestriction']['purposes'] ?? null;
         $purpose = null;
 

@@ -1,0 +1,4 @@
+58c58
+< ([ADR 0003](../docs/adr/0003-le-retrait-de-legalactions.md)). Le front **compose** l'identifiant
+---
+> ([ADR 0003](../../../../docs/adr/0003-le-retrait-de-legalactions.md)). Le front **compose** l'identifiant

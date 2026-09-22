@@ -85,7 +85,7 @@ tranche 3.
 - `.agent/database.md` § « Le contrat de Riftbound est versionné » — « *on ne stocke que ce que rien
   ne redérive* » : **un compte d'événements passés n'est redérivable de rien** (un snapshot ne porte
   pas les événements, §12.12 interdit `events[]`), donc il se **stocke** ;
-- `.agent/moteur.md#un-lot-nest-pas-un-pas` — `pendingTriggers` (schéma 1.24), le précédent d'un
+- `src/Plugin/Riftbound/.agent/moteur/03-fenetres-continuations-et-regards.md#un-lot-nest-pas-un-pas` — `pendingTriggers` (schéma 1.24), le précédent d'un
   champ de plateau ajouté parce qu'un **instant** n'était porté nulle part.
 
 ## Spécification — trois tranches, un commit chacune

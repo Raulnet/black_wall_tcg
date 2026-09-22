@@ -99,7 +99,7 @@ capacités l'écoutent. Le dictionnaire se corrige avec l'émetteur, pas avant.
   question de la 422.1.a — `SuspensionStage`, schéma 1.23 : le précédent exact de la tranche 3),
   `task-16` (le producteur de la 355.8 pour une CARTE : `awaiting.kind: target`,
   `first_legal_target`, `TargetView`).
-- `.agent/moteur.md#grain-action`, `#became-mighty-remesure`, `#move-completed-remesure`,
+- `src/Plugin/Riftbound/.agent/moteur/16-grain-du-refus-et-declenchements.md#grain-action`, `#became-mighty-remesure`, `#move-completed-remesure`,
   `#trois-fois-le-meme-defaut` (« un lecteur qui suppose que l'item pendant est une carte »).
 
 ## Spécification — trois tranches
@@ -969,7 +969,7 @@ une dette.
 
 **Aucune touche nouvelle**, donc **aucune ligne de `#help-modal`** : `.rb-order__btn` sont des
 `<button>`, `Entrée` et `Espace` les activent nativement, et c'est le point 3 de
-`.agent/plateau.md#touches`. Écrire un `keydown` par-dessus ferait partir le geste **deux fois**, la
+`src/Plugin/Riftbound/.agent/plateau.md#touches`. Écrire un `keydown` par-dessus ferait partir le geste **deux fois**, la
 stance de la modale de Mulligan. **Pas d'`Échap` non plus** — la 383.3.d ne rend pas l'ordre
 facultatif, donc il n'y a rien à renoncer.
 

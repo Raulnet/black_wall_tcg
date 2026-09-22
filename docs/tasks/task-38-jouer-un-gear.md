@@ -37,7 +37,7 @@ vérifier qu'elle recalle un Gear et pas seulement une unité.
   Gear est-il une cible légale ? la 355.9.a énumère — vérifier), `RiftboundSeatGestures` (task-32 :
   les gestes d'une carte de main selon sa nature).
 - `docs/tasks/task-30-…` (les 25 Equipment, `[Equip]`), `task-32-…` tranche 2 (« le mur de la 7b
-  avant `Chemtech Enforcer` »), `.agent/moteur.md#liste-jouable-plateau`.
+  avant `Chemtech Enforcer` »), `src/Plugin/Riftbound/.agent/moteur/06-sieges-cpu-et-offre.md#liste-jouable-plateau`.
 
 ## Spécification — une tranche
 

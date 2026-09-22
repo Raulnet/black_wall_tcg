@@ -22,10 +22,22 @@ Format du SPEC : une liste d'objets.
 
   {"kind": "task", "file": "docs/tasks/task-33-offre-add-ready.md",
    "source": "moteur.md", "ranges": [[99, 105]], "heading": "### …"}
+
+  {"kind": "file", "file": "src/Plugin/Riftbound/.agent/moteur/01-….md",
+   "source": "moteur.md", "ranges": [[1, 78]], "header": "# …\n\n> …"}
+
+Le genre `file` (task-146) écrit un fichier NEUF : l'en-tête composé, une ligne marqueur
+(`MARKER`), puis la plage recopiée À L'OCTET — ni dédentation ni `strip`, pour que la
+concaténation des corps dans l'ordre du SPEC rende l'original. Sa seule transformation est le
+RECALCUL des liens Markdown relatifs (`](../docs/…)`) : un lien écrit depuis `.agent/` ne résout
+plus depuis le répertoire d'arrivée, et `check_anchors.py` ignore un chemin qui sort du dépôt au
+lieu de le signaler — un lien cassé y serait donc silencieux. Aucun texte, aucune ancre, aucun
+numéro ne bouge. `--verify` relit chaque destination et la compare à la plage (liens recalculés).
 """
 import argparse
 import json
 import os
+import re
 import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
@@ -116,11 +128,56 @@ def append_task(entry, body):
     return path
 
 
+MARKER = "<!-- fin de l'en-tête — le corps recopié mot pour mot commence à la ligne suivante -->"
+LINK_RE = re.compile(r"\]\(([^)\s]+)\)")
+
+
+def rebase_links(lines, old_dir, new_dir):
+    """Recalcule les cibles RELATIVES des liens Markdown d'un répertoire à l'autre."""
+    def fix(m):
+        target = m.group(1)
+        if target.startswith(("http://", "https://", "#", "/", "mailto:")):
+            return m.group(0)
+        path, sep, frag = target.partition("#")
+        if not path:
+            return m.group(0)
+        absolute = os.path.normpath(os.path.join(old_dir, path))
+        return "](" + os.path.relpath(absolute, new_dir) + sep + frag + ")"
+    return [LINK_RE.sub(fix, line) for line in lines]
+
+
+def file_body(entry, lines):
+    """La plage recopiée, liens recalculés, sans le moindre autre changement."""
+    block = slice_of(lines, entry["ranges"])
+    old_dir = os.path.dirname(os.path.join(".agent", entry["source"]))
+    new_dir = os.path.dirname(entry["file"])
+    return "\n".join(rebase_links(block, old_dir, new_dir)) + "\n"
+
+
+def write_file(entry, lines):
+    path = os.path.join(ROOT, entry["file"])
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    with open(path, "w", encoding="utf-8") as f:
+        f.write(entry["header"].rstrip("\n") + "\n\n" + MARKER + "\n" + file_body(entry, lines))
+    return path
+
+
+def verify_file(entry, lines):
+    path = os.path.join(ROOT, entry["file"])
+    with open(path, encoding="utf-8") as f:
+        text = f.read()
+    if MARKER + "\n" not in text:
+        return f"{entry['file']} : marqueur d'en-tête absent"
+    body = text.split(MARKER + "\n", 1)[1]
+    return None if body == file_body(entry, lines) else f"{entry['file']} : corps différent de la plage"
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("spec")
     ap.add_argument("--orig", default="var/task62-orig")
     ap.add_argument("--commit", default="2525407")
+    ap.add_argument("--verify", action="store_true", help="relit les destinations `file` sans rien écrire")
     args = ap.parse_args()
 
     with open(args.spec, encoding="utf-8") as f:
@@ -132,6 +189,15 @@ def main():
         source = entry["source"]
         if source not in cache:
             cache[source] = read_orig(args.orig, source)
+        if entry["kind"] == "file":
+            if args.verify:
+                problem = verify_file(entry, cache[source])
+                print(problem or f"OK {entry['file']}")
+                if problem:
+                    written.append(None)
+                continue
+            written.append(write_file(entry, cache[source]))
+            continue
         block = slice_of(cache[source], entry["ranges"])
         body = "\n".join(dedent(block)).strip("\n")
         if entry["kind"] == "adr":
@@ -141,6 +207,8 @@ def main():
         else:
             raise SystemExit(f"kind inconnu : {entry['kind']}")
 
+    if args.verify:
+        sys.exit(1 if written else 0)
     for p in written:
         print("écrit", os.path.relpath(p, ROOT))
     print(f"{len(written)} destination(s)")

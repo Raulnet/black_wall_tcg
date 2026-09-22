@@ -28,7 +28,7 @@ premier refus, 9 à obstacle unique, 1 partagée. Quatre textes :
 **`RunePocket::$anyPower` est écrit depuis la task-104 et « *n'a AUCUN producteur* »**
 (`RunePocket.php:26`) — cinq des dix cartes flèchent leur Power, donc la poche est prête et
 attend ce que cette task produit. La 104 l'a mesuré et nommé : « *cinq cartes, dont trois flèchent
-leur Power* » (`.agent/moteur.md#les-poches-flechees`).
+leur Power* » (`src/Plugin/Riftbound/.agent/moteur/15-rune-pool-et-total-cost.md#les-poches-flechees`).
 
 **Ce que le Power universel N'EST PAS**, et la task-102 l'a tranché : le `[A]` d'un COÛT
 (135.2.e.5, « *by Power of any Domain* ») est `CardCost::$anyPower`, lu et payé depuis la 102
@@ -99,7 +99,7 @@ leur Power* » (`.agent/moteur.md#les-poches-flechees`).
    (**14-16, 17 270 pas**) et une paire qui porte Daughter of the Void, Gold (un token : quelle
    carte le crée ?) ou Jhin — à mesurer sur les 37 listes ; le compte d'`add` universels résolus et
    payés. 0 gel.
-8. Documentation : ce dossier ; `.agent/moteur.md#les-poches-flechees` (la phrase « *[Add] [A]
+8. Documentation : ce dossier ; `src/Plugin/Riftbound/.agent/moteur/15-rune-pool-et-total-cost.md#les-poches-flechees` (la phrase « *[Add] [A]
    … garde `add_resource:power_without_domain`* » remplacée au présent) et la ligne « *le Power
    Universal (163.2.b) … Aucune carte du corpus n'en produit* » retirée ; `.agent/routing.md` si le
    pool servi gagne une clef ; `.agent/database.md` (1.46) ; ADR ; `make adr-index` ;
@@ -110,7 +110,7 @@ leur Power* » (`.agent/moteur.md#les-poches-flechees`).
 - **un Power universel FLÉCHÉ vers une fenêtre** (`window: showdown`, task-104) — aucune des cinq
   cartes ne le combine, à vérifier ;
 - **le rendu** : aucun pixel ne rend le pool universel, comme aucun ne rend les poches
-  (`.agent/plateau.md#rangee-runes`) — la remontée existe, elle gagne une ligne ;
+  (`src/Plugin/Riftbound/.agent/plateau.md#rangee-runes`) — la remontée existe, elle gagne une ligne ;
 - **`[A]` comme coût d'activation** (`:2542`) si la 102 ne l'a pas déjà ouvert : à mesurer, cadré à
   part s'il a un occupant.
 

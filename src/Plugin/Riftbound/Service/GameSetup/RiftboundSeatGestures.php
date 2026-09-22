@@ -14,7 +14,7 @@ use App\Plugin\Riftbound\Game\Play\AdditionalCost;
  * ## Pourquoi un champ de plus, alors que `legalActions` a été retiré
  *
  * Le front ne dérive aucune légalité et compose lui-même l'identifiant qu'il envoie
- * (`.agent/moteur.md#plus-de-legalactions`). Ça suffit à un **glissé** : on prend une carte, on la
+ * (`src/Plugin/Riftbound/.agent/moteur/01-cycle-de-vie-et-contrat-detat.md#plus-de-legalactions`). Ça suffit à un **glissé** : on prend une carte, on la
  * pose sur une case, et l'identifiant se compose de ce qu'on dessine déjà — une instance et une
  * Location. Ça ne suffit pas à un **menu**, qui doit *énumérer* : lister « Activer », « Jouer à la
  * Base », « Déplacer vers Battlefield 2 » sans savoir lesquels le serveur offre ferait lire un

@@ -135,7 +135,7 @@ identique graine par graine. Les trois autres ne sont dans aucune liste.
    du Board — la même forme servie (`{stepIndex, source, locations[]}`, `location:{stepIndex}:{id}`),
    et c'est exactement le second énumérateur que `create_token:destination:choice` (439.2.b.1, 8
    cartes, `.agent/moteur.md`) attend — **la 88 l'a ÉCRIT** (`Game/Play/PlayDestinations.php`, les
-   cases de la 355.2.a pour une carte que la 419.3 fait jouer, `.agent/moteur.md#le-play-en-resolution`) :
+   cases de la 355.2.a pour une carte que la 419.3 fait jouer, `src/Plugin/Riftbound/.agent/moteur/19-play-en-resolution.md#le-play-en-resolution`) :
    le RÉEMPLOYER, jamais en écrire un troisième ;
    **option B** — forcer la Base pour les deux : offre **moins** que la carte, la 355.2.b « *any
    battlefield* » comprise. La 355.10.d.2 s'applique : une seule Location légale ne pose pas la question.
@@ -271,7 +271,7 @@ la carte rend l'unité à son propriétaire à la même Location, épuisée — 
   couverture : elle demande un Power Mind/Chaos **et** une unité ENNEMIE à un Battlefield pour ses
   3 dégâts (355.9.b), là où le balayage ne pose qu'une unité amie et n'a que des runes Mind. Idem
   `Thrill of the Hunt`, qui demande un Power Fury/Body. C'est exactement l'écart que
-  `.agent/moteur.md#liste-jouable-plateau` décrit, sur deux cartes de plus ;
+  `src/Plugin/Riftbound/.agent/moteur/06-sieges-cpu-et-offre.md#liste-jouable-plateau` décrit, sur deux cartes de plus ;
 - **le corpus porte 27 nœuds `banish` et non 28** — voir la somme close ci-dessus ;
 - **`banish:event_param` n'existe pas comme refus** : les cinq nœuds de cette forme sont sur des
   cartes qui butent **plus haut** (`conditional:comparison`, `cost_gated:optional:banish`,

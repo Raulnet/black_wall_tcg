@@ -29,7 +29,7 @@
  *    ait été écrite pour lui : `gestures` est une projection de l'offre, et l'offre le contient
  *    depuis la task-30 (`.agent/mesures.md#equip-zero-ligne`) ;
  *  - **la Might servie MONTE** quand l'attache se pose (137.3), et `data-attachments` apparaît sur
- *    l'unité — le quatrième état de la remontée `.agent/plateau.md#unite-blessee`, dont c'est le
+ *    l'unité — le quatrième état de la remontée `src/Plugin/Riftbound/.agent/plateau.md#unite-blessee`, dont c'est le
  *    premier plateau porteur.
  *
  * <a id="pas-de-vrai-glisse-partout"></a>
@@ -236,7 +236,7 @@ async function poseTheSword(page, sessionId) {
  * ça n'est un défaut : `.rb-bd-hand` est à `pointer-events: none` au repos et ce sont les **cartes**
  * qui le remettent à `auto`, donc une main pleine masque bel et bien ce qu'elle recouvre.
  *
- * **F9 est la réponse écrite** (`.agent/plateau.md#touches` : « *F9 range les overlays posés sur le
+ * **F9 est la réponse écrite** (`src/Plugin/Riftbound/.agent/plateau.md#touches` : « *F9 range les overlays posés sur le
  * cadre* »), et c'est la première fois qu'un parcours s'en sert pour **atteindre un geste** plutôt
  * que pour l'éprouver — `session-skeleton.spec.js` le teste, celui-ci l'emploie. Le renseignement
  * n'est donc pas le raccourci mais ce qu'il vaut : sans lui, un joueur dont la main est pleine ne

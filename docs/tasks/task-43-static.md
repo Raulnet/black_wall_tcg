@@ -563,7 +563,7 @@ La portée `tags` (six cartes, `static:target:filter:tags`) ; les cinq mots-clef
 **Les deux listes de corpus NE BOUGENT PAS**, contrairement à ce que le point 2 annonçait —
 `Captain Farron` coûte 1 Power **Fury**, que les runes Mind du balayage ne produisent pas, le motif
 du paiement pour la **douzième** fois de ce dossier
-(`.agent/moteur.md#liste-jouable-plateau`). `RiftboundPlayableCardsTest` (26 tests) reste vert au
+(`src/Plugin/Riftbound/.agent/moteur/06-sieges-cpu-et-offre.md#liste-jouable-plateau`). `RiftboundPlayableCardsTest` (26 tests) reste vert au
 chiffre près.
 
 **Le point 3 était déjà vrai, et un test le rend vérifiable plutôt que supposé** :

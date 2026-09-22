@@ -194,13 +194,13 @@ test('347.2 — le bouton unique porte son TROISIÈME verbe, et passer le Focus 
  * portait qu'UNE passe.
  *
  * Ce n'est plus vrai, et la règle le dit : le Smart Pass ne referme une fenêtre que si l'offre du
- * siège humain **ne porte que la passe** (`.agent/moteur.md#le-smart-pass`), or `Lux Proving
+ * siège humain **ne porte que la passe** (`src/Plugin/Riftbound/.agent/moteur/03-fenetres-continuations-et-regards.md#le-smart-pass`), or `Lux Proving
  * Grounds` tient désormais deux `Stupefy` jouables en Showdown (347.1). Le siège EST interrogé, le
  * scénario répond `showdown:pass_focus`, et le journal porte **deux** passes.
  *
  * L'état a donc été renommé pour ce qu'il montre — un Showdown **refermé** —, et ce que ce parcours
  * n'éprouve plus est nommé plutôt que retiré en silence
- * (`.agent/plateau.md#la-pile-a-perdu-son-plateau`). Ce qui le rendrait est un plateau pré-monté
+ * (`src/Plugin/Riftbound/.agent/plateau.md#la-pile-a-perdu-son-plateau`). Ce qui le rendrait est un plateau pré-monté
  * dont la main du siège tenu n'a **rien** à jouer dans la fenêtre — un scénario, pas un producteur.
  */
 test('347.2.a — le Showdown s’est refermé sur DEUX passes, et le tour est rendu au joueur', async ({ page }) => {

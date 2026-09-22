@@ -75,7 +75,7 @@ n'importe laquelle des cent tasks depuis, et un pas 5 est **avant** tout Showdow
   `docs/tasks/task-86-les-capacites-retardees.md#plateaux-86` — les deux réparations précédentes, la
   recette : **graine inchangée, le script gagne la réponse que le moteur réclame, le checkpoint suit
   la mesure, les deux réponses légales essayées rendent le même état** ;
-- `.agent/plateau.md#la-pile-a-perdu-son-plateau` — les piles à deux items d'`attaque-cible`
+- `src/Plugin/Riftbound/.agent/plateau.md#la-pile-a-perdu-son-plateau` — les piles à deux items d'`attaque-cible`
   (séquences 209-213 et 229-233) que `session-read.spec.js` éprouve : si la réparation les déplace,
   la doctrine se réécrit au présent ;
 - `Makefile:423-448` (`db-e2e`, `e2e-stage`), `tests/js/` (`make js-install`, `make js-e2e-full`).
@@ -136,7 +136,7 @@ n'importe laquelle des cent tasks depuis, et un pas 5 est **avant** tout Showdow
    la 85 et la 86 l'ont fait, et non cent tasks plus tard. **Option B** — laisser `db-e2e` aux
    tasks de plateau : c'est ce qui a coûté trois scénarios et neuf jours sans parcours.
 8. Documentation : ce dossier (les trois diagnostics, les gestes insérés, les checkpoints déplacés,
-   le compte `js-e2e-full`) ; `.agent/plateau.md#la-pile-a-perdu-son-plateau` réécrit au présent si
+   le compte `js-e2e-full`) ; `src/Plugin/Riftbound/.agent/plateau.md#la-pile-a-perdu-son-plateau` réécrit au présent si
    les séquences 209-213 / 229-233 bougent ; `make measures-index`.
 
 ## Hors périmètre — nommé
@@ -171,7 +171,7 @@ autorisait n'a pas eu lieu : il n'y avait rien à bissecter.
 <a id="la-cause-128"></a>
 ### La cause est UNE, et c'est le Smart Pass qui ne peut plus tirer
 
-Le Smart Pass (`.agent/moteur.md#le-smart-pass`) referme une fenêtre pour un siège **humain**
+Le Smart Pass (`src/Plugin/Riftbound/.agent/moteur/03-fenetres-continuations-et-regards.md#le-smart-pass`) referme une fenêtre pour un siège **humain**
 seulement quand l'offre ne porte **que la passe**. Les trois plateaux tenaient sur cette propriété :
 le script n'avait jamais vu ces fenêtres, parce qu'elles se refermaient pendant un `advance`.
 
@@ -253,12 +253,12 @@ touché — zéro ligne de JS de plateau, zéro CSS :
 C'est le seul endroit où cette task a dû faire plus que suivre un compte, et c'est une **mesure** :
 l'état prouvait une **absence** — une fenêtre de la 347 que le siège tenu n'avait jamais vue, donc
 UNE seule passe consignée. Le Smart Pass ne tire que si l'offre de ce siège **ne porte que la passe**
-(`.agent/moteur.md#le-smart-pass`), or `Lux Proving Grounds` y tient deux `Stupefy` jouables en
+(`src/Plugin/Riftbound/.agent/moteur/03-fenetres-continuations-et-regards.md#le-smart-pass`), or `Lux Proving Grounds` y tient deux `Stupefy` jouables en
 Showdown (347.1) : le siège **est** interrogé, le scénario répond, et le journal porte deux passes.
 
 Le nom est donc changé pour ce que l'état montre — un Showdown **refermé** — plutôt que laissé à
 mentir, le parcours affirme ce qui est vrai, et **ce qu'aucun plateau pré-monté ne montre plus** est
-nommé à côté de la pile mixte de la task-86 (`.agent/plateau.md#la-pile-a-perdu-son-plateau`). Le
+nommé à côté de la pile mixte de la task-86 (`src/Plugin/Riftbound/.agent/plateau.md#la-pile-a-perdu-son-plateau`). Le
 Smart Pass lui-même n'a pas bougé d'une ligne et reste tenu au moteur
 (`RiftboundSeatOfferTest` `#showdown-smart-pass`).
 
@@ -290,7 +290,7 @@ corriger demande de relire ce que chacun joue, ce qui est un cadrage à part —
 
 ## Journal des .agent
 
-- `.agent/plateau.md#la-pile-a-perdu-son-plateau` — réécrit au présent : la pile à deux
+- `src/Plugin/Riftbound/.agent/plateau.md#la-pile-a-perdu-son-plateau` — réécrit au présent : la pile à deux
   d'`attaque-cible` est aux séquences **186-190** (une fenêtre et non plus deux, mesuré sur les
   snapshots), et le Smart Pass y rejoint la pile mixte comme propriété qu'aucun plateau pré-monté ne
   montre plus ;

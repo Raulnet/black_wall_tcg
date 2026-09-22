@@ -85,7 +85,7 @@ Lux/Garen 24-6, 12 645 pas.
    siège) — mesurer combien d'écoutantes existent ; si zéro, le `case` bouge quand même : un fait
    qui a lieu s'émet, c'est la doctrine d'`EventProducer`.
 6. **Ce qu'un humain en voit** : rien dans `projection` — un état temporaire pendant une
-   résolution, comme les cartes prédites (`.agent/plateau.md#predire-au-navigateur`). **Le journal
+   résolution, comme les cartes prédites (`src/Plugin/Riftbound/.agent/plateau.md#predire-au-navigateur`). **Le journal
    le porte** : `session_decisions.detail` de la résolution liste les instances révélées, sans quoi
    le fait serait muet. Remontée au design nommée dans `.agent/plateau.md`, pas de JS.
 7. Coverage : `reveal` 7 → N ; publier pour chaque carte le motif suivant — la plupart enchaînent

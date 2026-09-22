@@ -72,7 +72,7 @@ use App\Plugin\Riftbound\Game\ZoneId;
  * ## Ce qui l'écarte désormais n'est plus le mot-clef mais le POOL — ⚖️ n°2 (option A)
  *
  * Une cible dont le surcoût rendrait la carte impayable **n'est pas offerte** : l'offre doit être
- * vraie (`.agent/moteur.md#lannulation-suit-la-ressource`), donc elle pose la même question que le
+ * vraie (`src/Plugin/Riftbound/.agent/moteur/02-couts-non-standard-et-origines.md#lannulation-suit-la-ressource`), donc elle pose la même question que le
  * paiement, par le même `PaymentSolver` (`DeflectBudget` `#pourquoi`). L'autre issue — l'offrir et
  * refuser ensuite — donnerait un `422` là où l'offre aurait dû se taire, et laisserait un joueur
  * reprendre (444.2.a) une carte qu'on l'a laissé poser.

@@ -1,0 +1,188 @@
+# Moteur Riftbound — Permissions retirées et accordées, le tag d'une population
+
+> **Se consulte par ancre, jamais entier** : [`MOTEUR_INDEX.md`](../MOTEUR_INDEX.md) donne, pour chaque
+> ancre et chaque titre, le fichier qui la porte. Corps déménagé **mot pour mot** depuis
+> `.agent/moteur.md` (lignes 1670 à 1848 au commit `be3807e7`) par la task-146
+> ([ADR 0076](../../../../../docs/adr/0076-la-doctrine-du-moteur-riftbound-vit-dans-son-plugin.md)) :
+> seuls les chemins relatifs des liens ont été recalculés.
+
+<!-- fin de l'en-tête — le corps recopié mot pour mot commence à la ligne suivante -->
+<a id="la-permission-retiree"></a>
+**UN EFFET PEUT RETIRER UN DROIT, et c'est la TROISIÈME sorte d'`ActiveEffect`** (schéma 1.36,
+[ADR 0049](../../../../../docs/adr/0049-schema-1-36-la-permission-retiree.md)) : « *They can't move it this
+turn* » pose `permission: move`, à côté de l'arithmétique (477.3) et du mot-clef accordé (477.2).
+
+**Elle n'interdit que le Standard Move**, et la règle le dit depuis l'autre bout — la 810.1.c.1
+précise qu'un `[Ganking]` « *does not restrict or remove options from the Unit's Standard Move* » :
+les deux parlent de la liste de la **144**, donc les deux se lisent au même endroit
+(`StandardMove::destinations()`). Un Move par **effet** (449) reste possible, la carte disant
+« *THEY can't move it* » — le joueur (420.2.a) —, donc `destinationsByInstruction()` ne la lit pas.
+
+**Elle expire à la 317.2.c et jamais au 3d de la 423.1.a.2** : la même carte pose aussi un Stun, les
+deux durent le tour, et ce sont deux règles. **Elle n'entre dans aucune somme** — son `amount` vaut
+`0` et toute autre valeur lève, la stance d'un mot-clef redondant (810.2) — et les deux boucles de
+mot-clef du résolveur l'ignorent **par construction**, comparant un `keyword` non nul.
+
+**TROIS permissions d'EFFET sont lisibles** (schéma **1.43**,
+[ADR 0060](../../../../../docs/adr/0060-schema-1-43-deux-droits-retires-par-un-effet.md)) : `move` (144),
+`chosen_by_enemy_spells` (757, « *this turn* ») et `be_countered` (425.1). Les deux dernières
+n'ont demandé **aucune machinerie** — leur lecteur existait pour la passive qui dit la même chose,
+et il ne manquait que la valeur. Les quatre autres des 7 nœuds du corpus (`play_cards`,
+`play_spells`, `activate_this_ability` ×2) gardent leur refus **par leur nom**
+(`modifier:permission:{id}`) : les deux premières retirent un droit à un **JOUEUR**, or un
+`ActiveEffect` vit sur un objet.
+
+**UNE QUESTION, DEUX SOURCES** : `chosen_by_enemy_spells` est le premier droit que le corpus écrit
+en passive **et** en effet, et `PermissionRestrictions::forbid()` consulte les deux — donc le site
+qui refuse une cible n'a pas une ligne de plus, et un défaut de lecture ne peut pas naître d'un côté
+seulement. Les deux **vocabulaires** restent séparés : l'un est stocké et relu par un `from()` qui
+lève, l'autre se relit de l'artefact.
+
+**⚠️ La protection de `Decree of Rage` n'est OBSERVABLE dans aucune partie**, et c'est nommé plutôt
+que promis : la grammaire écrit son « *can't be countered* » comme un pas de sa **résolution**, donc
+l'effet se pose une fois le sort résolu — l'item a alors quitté la Chain (359.3.d). Ce qui le
+rendrait réel est une lecture **statique** du texte à la finalisation, qu'aucun site n'a.
+
+**`ActiveEffect::$permission` a un lecteur UNIQUE** depuis la task-100 —
+`PermissionRestrictions::forbiddenByEffect()` —, interrogé par le Move (144), le ciblage (757) et le
+contre (425). Trois `foreach` identiques auraient divergé au premier champ ajouté à `ActiveEffect`.
+
+<a id="une-passive-qui-interdit"></a>
+**ET UNE PASSIVE AUSSI, sans rien stocker** (363, 054.1, task-89) : « *I can't be chosen by enemy
+spells and abilities* » (757-758), « *Units can't move to base* » (144.4) et « *Units can't move
+from here to base* » (359.3.e.6) sont lues par {@see PassiveAbility::restrictionsIn()} et posées
+sur le plateau par `PermissionRestrictions`.
+
+**Ce n'est PAS la même famille que celle du dessus, et trois choses les séparent** :
+
+| | l'EFFET (task-76) | la PASSIVE (task-89) |
+|---|---|---|
+| ce qui la porte | un `ActiveEffect` **stocké** (schéma 1.36) | rien — l'artefact se **relit** à chaque question (363) |
+| ce qui la finit | la 317.2.c | la source qui quitte le Board |
+| le vocabulaire | `RestrictedPermission`, dont la relecture **lève** | `PassivePermission`, qu'aucun snapshot ne porte |
+
+**Le balayage porte sur les DEUX Boards** — une interdiction est écrite par l'adversaire aussi
+souvent que par soi (la stance de `#le-total-cost` et non celle de `LayersResolver` `#chaque-ami`)
+— et **la carte d'un LIEU en est une source** : `Vilemaw's Lair`, que la 359.3.e.6 cite mot pour
+mot, n'est ni à une Base ni dans une garnison, elle EST le lieu, donc son « *here* » se résout à
+son propre index là où `Boardgame::locationOf()` ne rendrait rien.
+
+<a id="le-here-dun-lieu-cible-aussi"></a>
+**ET LE CÔTÉ CIBLAGE LE LIT DEPUIS LA TASK-118**, ce qu'il ne faisait pas : la même règle (359.3.f.1)
+vaut pour la 355.9, donc `RiftboundTargetView::locationOf()` `#la-carte-dun-lieu-est-le-lieu` résout
+lui aussi le « *here* » d'une carte de Battlefield à son **propre index**. Sans lui, une capacité de
+LIEU qui cible « ici » n'avait **aucune** candidate et partait pour être retirée aussitôt
+(383.3.a.2) — mesuré sur `Dusk Rose Lab` (unl-209-219, « *you may kill a unit you control here to
+draw 1* »), dont la déclenchée partait 45 fois et était retirée 45 fois sur 30 parties.
+
+**Un Move par EFFET la lit, à la différence de la permission ci-dessus**, et c'est le règlement qui
+le veut : la 76 borne le JOUEUR (« *THEY can't move it* », 420.2.a), celle-ci borne l'objet **et sa
+destination**, donc la 359.3.e.6 fait ignorer l'instruction — l'exemple que le règlement donne.
+
+**QUATRE droits de plus sont lus depuis la task-100**, chacun sur un site déjà écrit ou un site
+unique : `deal_combat_damage` (465.2.a/b — un `continue` jumeau de celui du Stun dans
+`CombatProcess::totalMight()`), `played_here` et `play_to_battlefield_not_conquered_this_turn`
+(355.2.a et 054.2 — un **FILTRE** sur l'offre de Locations, `PlayPermissions::forbids()`), et
+`be_readied` (415 — le point de passage unique du Readying).
+
+**Un `[Level N]` peut INTERDIRE**, et c'est le miroir de `grantsIn()` : `LevelAbility::
+restrictionsIn()` rend un `PassiveRestriction` **conditionné** par le seuil d'XP, relu à chaque
+question comme un accord de niveau (824.1.c) et jamais stocké. La forme est lue par le lecteur de la
+passive, seul le nom du refus étant re-préfixé `static:level:`.
+
+**La 054.2 est une restriction écrite à l'ENVERS** — elle ne nomme pas ce qu'elle interdit mais la
+seule circonstance qu'elle permet —, et « *conquered this turn* » se lit au **registre du tour**
+(1.35) et nulle part ailleurs : le Board dit qui contrôle un lieu *maintenant*, jamais qu'on l'a
+conquis pendant CE tour. Une carte qui entre sur le Board et dont toutes les cases sont retirées
+n'est **pas offerte** : `UnplayableReason` gagne `no_legal_location` (355.2), le jumeau de
+`no_legal_target` sur l'autre choix de l'étape 2.
+
+**Les TROIS autres droits gardent leur refus par leur nom** (`static:permission:{id}`), chacun
+nommant le site qu'il faudrait écrire : `score_points` (les sites de la 469, et un droit retiré à un
+JOUEUR que rien ne porte), `multiple_buffs` (704) et `revealed_here` (le Hide, 811, sans
+producteur). **Un quatrième refus n'est pas un droit mais une PORTÉE** :
+`be_readied:target:each` — la grammaire écrit le même `permissionId` pour « *je ne peux pas être
+redressé* » (`Maduli`) et « *les sorts et capacités ne peuvent pas redresser les unités ennemies* »
+(`Mageseeker Warden`), donc le moteur n'honore que la portée `self` et applique **moins** que la
+carte plutôt que de figer un camp entier. Sommes closes, entrantes nommées et remesures CPU :
+[task-89](../../../../../docs/tasks/task-89-les-passives-qui-retirent-un-droit.md#mesures) et
+[task-100](../../../../../docs/tasks/task-100-les-droits-retires-seconde-moitie.md#mesures).
+
+<a id="la-permission-accordee"></a>
+**ET UNE PASSIVE PEUT EN ACCORDER UN, ce qui est le MIROIR de la 89 et non sa symétrie** (task-93,
+355.2.b, 144.4) : « *I can be played to a battlefield where there are enemy units* » ajoute une
+**Location** à une liste que la 355.2.a a déjà construite, là où une interdiction porte sur une
+offre entière. `GrantedPermission` est donc un vocabulaire à part de `PassivePermission` — **six**
+valeurs, chacune citant sa règle — et **rien n'est stocké** : un accord se relit de l'artefact à
+chaque question (363), donc **aucun schéma ne monte**.
+
+**LE MÊME DROIT S'ÉCRIT SOUS DEUX GRAMMAIRES, ET UN SEUL VOCABULAIRE ARRIVE AU MOTEUR** (task-122) :
+les quatre premières valeurs viennent d'un modificateur qui **nomme** son droit (`permissionId`),
+les deux dernières — `play_to_occupied_enemy_battlefield` (170.11.a + 190.2) et
+`play_to_open_battlefield` (170.11.c, « *unoccupied **and** uncontrolled* ») — d'un « *You may play
+me to …* » que la grammaire écrit en modificateur `optional` enveloppant une action `play` vers une
+Location **décrite**. `Miss Fortune, Buccaneer` imprime les deux sur la même carte, et c'est ce qui
+ferme la question : le fait imprimé est le même, donc l'enum ne se dédouble pas et `PlayPermissions`
+ne sait pas laquelle des deux portes a servi ({@see OptionalPlayShape} `#deux-grammaires-un-fait`).
+Ce qui reste dehors est le coût **ALTERNATIF** d'un `[Legion]` (`static:optional:alternate_cost:legion`,
+`Undying Legion`) : `AlternatePlayCost` n'a qu'une valeur et ne porte aucune condition.
+
+**Il a DEUX origines, et la 002 explique la première** : la carte jouée elle-même, qui est encore
+en MAIN et n'est donc pas un Game Object (400, 108.7) — « *Card text supersedes rules text* » —, et
+une passive **amie du Board** (`Arachnoid Horror`, « *Friendly units can be played…* »), lue sur
+les deux Boards parce que le camp est une **donnée** de l'accord (740.1.a). Un prédicat par droit,
+chacun citant sa règle : « occupé, un ennemi seul » (170.11.a, 740.2.a), « que tu attaques »
+(464.2.c.1), « où il y a des unités ennemies » (822.1.d, que le règlement cite mot pour mot),
+« occupé et à l'ennemi » (170.11.a + 190.2.b — `null` n'est pas un ennemi) et « ouvert » (170.11.c,
+dont les deux moitiés sont lues : la 190.4.a laisse un Battlefield contrôlé sans unité le temps
+d'un Cleanup, donc « vide » ne veut pas dire « ouvert »).
+
+**La 054.1 (« *Can't beats Can* ») est LUE, et elle a TROIS occupants depuis la task-100** : une
+unité qu'un effet interdit de bouger (144) n'obtient rien de ce qu'une Location ouvre, et sur les
+Locations de **jeu** `played_here` retire un Battlefield quand le « *only* » de la 054.2 retire tout
+le reste — **la Base comprise**. L'ordre de lecture est écrit des deux côtés : accord PUIS
+restriction, un accord n'ajoutant qu'à une liste que la restriction filtre en sortie.
+
+**Ce qui reste refusé porte son nom, et sous un nom DISTINCT de celui d'une restriction** :
+`static:granted_permission:{id}` — `multiple_buffs` (426.1.b.2) et `be_empowered_again`
+(441.1.c.1) demandent un **compteur** là où le plateau stocke un booléen,
+`hide_additional_card_here` demande le Hide (811.1.c, sans handler), et `play_units_to_base` est
+une **restriction** que la grammaire a rangée en accord. Somme close des 12 et remesures :
+[task-93](../../../../../docs/tasks/task-93-les-passives-qui-accordent-un-droit.md#mesures) ; les six entrantes
+de la seconde grammaire :
+[task-122](../../../../../docs/tasks/task-122-trois-formes-de-passive.md#mesures).
+
+<a id="le-tag-dune-population"></a>
+**ET UNE POPULATION DE PASSIVE SE BORNE PAR UN TAG** (150.2, task-113) : « *Your **Mechs** have
+[Shield]* » vise un sous-ensemble par ÉTIQUETTE, ce que le ⚖️ n°1 de la task-43 n'avait jamais
+couvert. **La liste des SOURCES du `LayersResolver` ne gagne rien** — c'est un **prédicat de plus**
+sur la sixième (`FriendlyGrant` `#le-quatrieme-predicat`), à côté du type, de l'exclusion et du
+« *here* » —, et rien n'est stocké : un tag est une caractéristique **imprimée**
+(`PrintedCharacteristics::tagsOf()`), relue à chaque calcul comme le reste d'une passive (363).
+
+**La valeur voyage en `originId` du corpus** (`mech`, `sand_soldier`) et jamais en étiquette
+imprimée : {@see \App\Plugin\Riftbound\Service\GameSetup\TagVocabulary} traduit une fois, à la
+compilation, et un tag hors du dictionnaire fermé **lève** — le slugifier quand même donnerait une
+population **vide**, sans erreur et sans trace. `TargetTag` (le ciblage) garde son vocabulaire d'un
+mot : le ciblage lit un tag pour DÉSIGNER (821.1.c), la passive pour PEUPLER.
+
+**`equipment` est le seul tag dont la population DONNE au lieu de recevoir** (⚖️ n°2, option A,
+Raulnet 2026-09-14) : « *Your Equipment each give [Assault]* » accorde à l'unité que le gear ÉQUIPE
+(719, 137.3 — le rappel imprimé dit « *while **equipped unit** is an attacker* »), un Equipment non
+attaché ne donne rien (137.3.a), et « *each* » est un **compte** — deux gears donnent deux fois
+(807.2). Le contrôleur de l'ATTACHÉ est relu (718.5.f) : un gear adverse ne donne pas. Ce qui décide
+est le TAG et non une forme de phrase, la grammaire rendant « *have* » et « *each give* » byte pour
+byte identiques.
+
+**Le point fixe de la 476 ne se relance pas** : ni un tag ni une attache n'est une Might, ce qu'un
+espion tient plutôt qu'une valeur.
+
+**Ce qui reste refusé porte son nom, et le nom a CHANGÉ DE MOTIF** : un mot-clef accordé par une
+passive amie n'est lu que par trois familles — `MightKeyword` (477.2), `AssignmentKeyword` (815.3)
+et `AdditionalCostKeyword` (809.2) —, toutes les autres passant par `KeywordsResolver::has()`, qui
+ne relit **pas** `friendlyGrants()` (`#pas-la-passive-amie`). `static:grant_keyword:{id}:
+no_continuous_reader` refuse donc `[Vision]`, `[Ganking]` et `[Weaponmaster]` accordés, et ce qui le
+retirerait est la boucle manquante de `KeywordsResolver`. Somme close des douze, la SORTANTE que ce
+refus retrouve (`Gemcraft Seer`, exécutable depuis la task-61 en promettant un mot inerte) et
+remesures CPU : [task-113](../../../../../docs/tasks/task-113-le-tag-dune-population-de-passive.md#mesures).
+

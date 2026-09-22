@@ -2290,7 +2290,7 @@ est gardé autrement, par l'attribut `draggable` lui-même, et c'est le premier 
   autrement que dans un commentaire qui dit de ne pas le lire — `git grep` le vérifie ;
 - **il ne filtre rien.** Les six cartes de la main du parcours sont saisissables alors que **cinq**
   portent un `unplayable`. Le rendu de cette raison est un autre chantier
-  (`.agent/plateau.md#pourquoi-pas-jouable`), et il n'a pas à passer par un geste qu'on retire ;
+  (`src/Plugin/Riftbound/.agent/plateau.md#pourquoi-pas-jouable`), et il n'a pas à passer par un geste qu'on retire ;
 - **il n'applique pas la 355.2.a.** Un Battlefield que personne ne contrôle s'allume comme les
   autres : « ici, un dépôt compose un identifiant » n'est pas « ici, ce dépôt est légal » ;
 - **il ne repeint pas le plateau** ; `GET /state` reste le seul chemin ;
@@ -3252,7 +3252,7 @@ font pas toutes la même chose :
 #### Ce que ça engage pour les tranches 6 et 7 — écrit maintenant pour ne pas le redécouvrir
 
 - **tranche 6 (Move)** : `move:{instance}:{location}` se compose, comme `play:` en 5.2, et le refus
-  est un toast. Le Move **retenu** (`.agent/moteur.md#grain-action`, cas 2) n'aura donc plus aucune
+  est un toast. Le Move **retenu** (`src/Plugin/Riftbound/.agent/moteur/16-grain-du-refus-et-declenchements.md#grain-action`, cas 2) n'aura donc plus aucune
   trace à l'écran *avant* le geste — `listener_event_unemitted` en toast devient sa seule voix,
   jusqu'à un `unplayable` des unités du Board que la projection ne porte pas. **Nommé, pas écrit** ;
 - **tranche 7 (Target)** : les `target:{rang}:{instance}` ne vivaient QUE dans `legalActions`, et le
@@ -3474,7 +3474,7 @@ dessine du côté du spectateur, `[data-base]` et `[data-strip]`), jamais un ver
 sait pas ce qu'est une unité (140 est une lecture de corpus), donc un Gear posé à la Base est
 saisissable lui aussi et se fait refuser.
 
-**Et c'est ici que le Move RETENU se dit enfin.** `.agent/moteur.md#grain-action` cas 2 : huit
+**Et c'est ici que le Move RETENU se dit enfin.** `src/Plugin/Riftbound/.agent/moteur/16-grain-du-refus-et-declenchements.md#grain-action` cas 2 : huit
 capacités du corpus rendent leur carte jouable **en lui retirant son Move**, et le refus
 `listener_event_unemitted` n'avait plus aucune voix depuis que `legalActions` n'est plus servi
 (5.5, coût nommé et accepté). Le toast est cette voix — code fermé, règle, et la carte nommée.
@@ -4985,7 +4985,7 @@ cible. Lui laisser en plus un rôle global la ferait faire deux choses selon ce 
 est le genre de raccourci dont on n'ose plus se servir. `guardTyping: false` suit, comme F10 — une
 touche de fonction n'est jamais imprimable.
 
-**LA RANGÉE EST LE VRAI LIVRABLE, et c'est une GUIDELINE** (`.agent/plateau.md#touches`, demande de
+**LA RANGÉE EST LE VRAI LIVRABLE, et c'est une GUIDELINE** (`src/Plugin/Riftbound/.agent/plateau.md#touches`, demande de
 Raulnet dans le même échange) : `F9` range les overlays **posés sur** le cadre, `F10` replie le
 chrome **autour**, `F11` passe en plein écran — trois crans contigus du plus petit au plus grand,
 pour un seul besoin. Le troisième n'est lié nulle part : c'est le navigateur, et c'est ce qui rend
@@ -5404,7 +5404,7 @@ moteur étant complet des deux côtés depuis la task-06, et **aucune lecture `s
 Trois choses valent d'être retenues d'ici : `move:` n'a **pas** de forme sans destination, donc
 l'aire ne s'allume pas pendant un Move et un lâcher dedans ne compose rien (la seule différence de
 grammaire avec la 5.2) ; le refus `listener_event_unemitted` du Move retenu
-(`.agent/moteur.md#grain-action` cas 2) a enfin sa **voix**, un toast, ce que la 5.5 avait laissé
+(`src/Plugin/Riftbound/.agent/moteur/16-grain-du-refus-et-declenchements.md#grain-action` cas 2) a enfin sa **voix**, un toast, ce que la 5.5 avait laissé
 sans porte ; et le chemin sans souris est un **armement** — Entrée sur l'unité, les Locations
 deviennent des commandes, Entrée sur l'une d'elles, Échap pour renoncer. C'est la première tranche à
 consommer les plateaux pré-montés de la task-22 (deux checkpoints, `move-offert` et

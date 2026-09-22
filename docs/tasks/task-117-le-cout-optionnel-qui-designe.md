@@ -32,7 +32,7 @@ task-83 a depuis tranché la même question pour le « you may » NU**, et la r�
 ```
 
 « *Un « you may kill a gear » désigne donc son gear avec les autres cibles (355.5, 355.8), et seul le
-oui/non se déplace* » (`.agent/moteur.md#le-cout-en-resolution`). Ce qui manque n'est donc pas un
+oui/non se déplace* » (`src/Plugin/Riftbound/.agent/moteur/04-cout-en-resolution.md#le-cout-en-resolution`). Ce qui manque n'est donc pas un
 second arrêt imbriqué : c'est de lire le coût d'un `cost_gated` **comme une cible de l'item**, puis
 de ne poser en résolution que la question de la 383.3.a.3 — l'arrêt `ResolutionCost` existant, avec
 son `rescost:accept:` / `rescost:decline:`.
@@ -43,7 +43,7 @@ son `rescost:accept:` / `rescost:decline:`.
   prédicat `paysWithItself()` ; `:2392-2451` — `cost_gated:optional`, `CostGatedInstruction` ;
 - `Game/Effect/CostGatedInstruction.php` — le « *you may pay X. If you do, Y* » de la 81, dont le
   `then` vit DANS le pas ; `SuspensionStage::ResolutionCost` (1.37) ; `RiftboundOptionalCost…`
-  (les actions `rescost:`) ; `.agent/moteur.md#le-cout-en-resolution` — « *la cible est choisie à la
+  (les actions `rescost:`) ; `src/Plugin/Riftbound/.agent/moteur/04-cout-en-resolution.md#le-cout-en-resolution` — « *la cible est choisie à la
   finalisation, et c'est la 355.12 qui le dit* » ;
 - `Game/Play/TargetRequirement.php` — `costBound` (88), `zone`, `cardTypeIds`, `controller` ; la
   table des cibles `ChainItem::$choices['target:{rang}']` (355.15) ; `RiftboundTargetChoice::
@@ -89,7 +89,7 @@ son `rescost:accept:` / `rescost:decline:`.
    backlog ; **deux paires CPU**, 30 parties, graines 1..30, `php -d memory_limit=4G` : Lux/Garen
    (**14-16, 17 270 pas**) et une paire qui porte Adaptatron, Pickpocket ou Dusk Rose Lab. 0 gel.
    Le compte de `rescost:decline:` sur ces cartes — **l'aveu publié** : un siège CPU ne paie jamais.
-6. Documentation : ce dossier ; `.agent/moteur.md#le-cout-en-resolution` — « *ce qui reste refusé* »
+6. Documentation : ce dossier ; `src/Plugin/Riftbound/.agent/moteur/04-cout-en-resolution.md#le-cout-en-resolution` — « *ce qui reste refusé* »
    perd `cost_gated:optional:kill:other` et gagne `:several` ; `make measures-index`.
 
 ## Hors périmètre — nommé
@@ -179,7 +179,7 @@ C'est un écart à la règle du plan 17, et il est **structurel** :
   **La cause est ANTÉRIEURE à cette tranche et vit dans le ciblage, pas dans le coût** : « *a unit
   you control **here*** » se résout par `Boardgame::locationOf()` sur la source, or la source EST le
   lieu — une carte de Battlefield n'est à aucune Location. C'est exactement le cas que
-  `.agent/moteur.md#une-passive-qui-interdit` documente pour `Vilemaw's Lair` **du côté des
+  `src/Plugin/Riftbound/.agent/moteur/13-permissions.md#une-passive-qui-interdit` documente pour `Vilemaw's Lair` **du côté des
   passives**, où il a fallu un traitement propre ; le chemin de **ciblage** n'en a aucun. Ce qui le
   débloquerait est cette lecture-là, et c'est un chantier à part.
 
@@ -208,7 +208,7 @@ php -d memory_limit=4G bin/console riftbound:game:measure \
 
 ## Journal des .agent
 
-`.agent/moteur.md#le-cout-en-resolution` — « *UNE question, DEUX formes* » devient **TROIS**, la
+`src/Plugin/Riftbound/.agent/moteur/04-cout-en-resolution.md#le-cout-en-resolution` — « *UNE question, DEUX formes* » devient **TROIS**, la
 troisième étant le coût qui DÉSIGNE (son `awaiting.detail` ne porte **aucun** `cost`). La section
 « *LA CIBLE EST CHOISIE À LA FINALISATION* » gagne ce que la 355.12 décide pour un `cost_gated` et
 nomme le déplacement de la question, de la finalisation (383.3.a) vers la résolution (383.3.a.3).

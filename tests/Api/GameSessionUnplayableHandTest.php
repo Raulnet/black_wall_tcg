@@ -60,7 +60,7 @@ use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
  * Un test qui verrouille un identifiant **servi au navigateur** doit rougir quand il bouge — sinon
  * l'écran imprimerait un mot que le moteur ne rend plus, et le joueur chercherait un motif
  * introuvable. **Trois motifs, tous plus profonds que le précédent**, ce qui est la seule direction
- * qu'une mécanique de plus puisse donner (`.agent/moteur.md#grain-action`).
+ * qu'une mécanique de plus puisse donner (`src/Plugin/Riftbound/.agent/moteur/16-grain-du-refus-et-declenchements.md#grain-action`).
  */
 final class GameSessionUnplayableHandTest extends WebTestCase
 {

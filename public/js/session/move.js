@@ -41,7 +41,7 @@
  *
  * Trois refus qu'un joueur rencontrera, et c'est **le seul endroit où ils se disent** : une unité
  * épuisée (144.2 la prive de destination), un Move hors Main Phase (144.1), et surtout
- * `listener_event_unemitted` — le Move **retenu** de `.agent/moteur.md#grain-action`, dont le toast
+ * `listener_event_unemitted` — le Move **retenu** de `src/Plugin/Riftbound/.agent/moteur/16-grain-du-refus-et-declenchements.md#grain-action`, dont le toast
  * est la seule voix depuis que `legalActions` n'est plus servi (sous-tranche 5.5). Une unité dont
  * le moteur retient le Move est dessinée, saisissable, et refusée en nommant sa carte et son
  * événement.

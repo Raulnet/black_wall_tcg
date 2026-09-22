@@ -38,7 +38,7 @@ Deux motifs du rapport : `unsupported_effect: return` (**~21** cartes en premier
 `StandardMove` (`#ganking`, `relocate()` — 719.3.a les attachés suivent, l'émetteur
 `move_completed`), `CardInstance::moveTo()` (la ligne 124.1 : dégâts, buff, statuts, attaches
 tombent), `Kill`/`Discard` (le modèle d'un handler qui traverse `ExecutableEffect`),
-`GameEvent`/`UnemittedEvent` (`#vacuite`), `.agent/moteur.md#grain-action` (le compte des
+`GameEvent`/`UnemittedEvent` (`#vacuite`), `src/Plugin/Riftbound/.agent/moteur/16-grain-du-refus-et-declenchements.md#grain-action` (le compte des
 neutralisés, « le seul chiffre dont une remontée est une bonne nouvelle »), la 359.3.e (cibles
 invalides à la résolution — le mistargeting s'applique tel quel), `flattenInto()` `#liaisons`
 (359.3.e.14 — les destinations par binding la consomment). Règles par `grep` : 449-455, 124.1,
@@ -145,7 +145,7 @@ obstacle, jamais les nœuds : 38 cartes portent un `return` et 21 seulement s'y 
 écoutante du corpus cesse d'être inerte : `Ripper's Bay` (unl-214-219) **RETOURNE au refus**, sous
 `unsupported_trigger: role:none`. C'est le mouvement de `card_discarded`, d'`unit_buffed`, de
 `became_mighty` et de `move_completed` pour la cinquième fois, et le compte des neutralisés remonte
-comme `.agent/moteur.md#grain-action` le demande — « le seul chiffre du dépôt dont une remontée soit
+comme `src/Plugin/Riftbound/.agent/moteur/16-grain-du-refus-et-declenchements.md#grain-action` le demande — « le seul chiffre du dépôt dont une remontée soit
 une bonne nouvelle ».
 
 <a id="return-na-aucune-game-action"></a>

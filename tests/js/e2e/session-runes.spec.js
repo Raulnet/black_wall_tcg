@@ -227,7 +227,7 @@ test('la 164.2 se joue au clavier, et le focus survit au geste', async ({ page }
     await settle(page);
 
     // La touche Menu contextuel est le nom que le clavier donne au clic droit — ce n'est pas une
-    // lettre choisie pour sa mnémonique (`.agent/plateau.md#touches`, point 3). Elle ouvre le MÊME
+    // lettre choisie pour sa mnémonique (`src/Plugin/Riftbound/.agent/plateau.md#touches`, point 3). Elle ouvre le MÊME
     // menu que la souris depuis la task-32 : les deux chemins atteignent un seul composant, ce qui
     // est la seule façon de garantir qu'aucun geste n'existe pour l'un et pas pour l'autre.
     await page.keyboard.press('ContextMenu');

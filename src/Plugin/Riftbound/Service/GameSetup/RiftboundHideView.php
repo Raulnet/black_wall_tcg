@@ -35,7 +35,7 @@ use App\Plugin\Riftbound\Game\Play\Payable;
  *
  * Le moment (son tour, un Open State), la zone d'origine (la main ou la Champion Zone), le mot-clef
  * imprimé (811.5), le lieu (contrôlé, zone libre) et le **coût** — parce qu'« une offre doit être
- * vraie » (`.agent/moteur.md#lannulation-suit-la-ressource`) : un `hide:` énuméré sur un pool qui ne
+ * vraie » (`src/Plugin/Riftbound/.agent/moteur/02-couts-non-standard-et-origines.md#lannulation-suit-la-ressource`) : un `hide:` énuméré sur un pool qui ne
  * couvre pas serait un `422` promis au clic. Ce qui n'est pas payable est **absent** et jamais
  * grisé, la stance d'une seconde forme de coût additionnel impayable.
  *

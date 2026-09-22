@@ -18,7 +18,7 @@ use App\Plugin\Riftbound\Game\Effect\ModeQuestion;
  * l'**offre**, la projection en tire ce que l'attente doit dire, `POST /action` vérifie
  * l'appartenance à cette même offre, et le journal la consigne en `alternatives`. Une seconde
  * énumération finirait par servir à l'écran un mode que l'action refuserait
- * (`.agent/moteur.md#plus-de-legalactions`).
+ * (`src/Plugin/Riftbound/.agent/moteur/01-cycle-de-vie-et-contrat-detat.md#plus-de-legalactions`).
  *
  * <a id="avant-la-cible"></a>
  * ## Il se lit AVANT la cible, et c'est une règle

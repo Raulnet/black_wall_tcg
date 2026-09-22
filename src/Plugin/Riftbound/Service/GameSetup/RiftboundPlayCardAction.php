@@ -949,7 +949,7 @@ final readonly class RiftboundPlayCardAction
     {
         // 809.1.c — l'offre servie doit être celle que `POST /action` vérifie : sans budget, une
         // cible à Deflect serait écartée ici et acceptée là, c'est-à-dire une offre fausse dans les
-        // deux sens à la fois (`.agent/moteur.md#lannulation-suit-la-ressource`).
+        // deux sens à la fois (`src/Plugin/Riftbound/.agent/moteur/02-couts-non-standard-et-origines.md#lannulation-suit-la-ressource`).
         return $this->targets->outstanding($board, $this->playables->pendingDeflectBudget($board))['actions'] ?? [];
     }
 

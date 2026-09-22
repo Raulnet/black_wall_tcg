@@ -64,7 +64,7 @@ d'ajouter deux prédicats que le corpus écrit : « *attached to me* » et « *w
   (113) ; `CardInstance::attachments()` (718, 719) ; `PrintedCharacteristics` (le mot-clef imprimé,
   811.5) ; `PoolCandidates` (136 — le lot révélé) ;
 - `tests/Plugin/Riftbound/Service/GameSetup/RiftboundPassiveAbilityTest.php` `#crimson-pigeons`
-  (le refus DATÉ) ; `.agent/moteur.md#un-montant-derive`, `#le-tag-dune-population`.
+  (le refus DATÉ) ; `src/Plugin/Riftbound/.agent/moteur/12-montants-derives.md#un-montant-derive`, `#le-tag-dune-population`.
 
 ## Spécification — deux tranches, un commit chacune
 
@@ -110,7 +110,7 @@ d'ajouter deux prédicats que le corpus écrit : « *attached to me* » et « *w
    Riven ; 0 gel ; le compte d'applications par carte. **`make db-e2e` dans la batterie** ;
    `riftbound:index:build` régénéré (une grammaire qui bouge fait bouger l'index).
 5. Documentation : ce dossier ; `PassiveAbility` `#pas-la-portee-self` réécrit au présent ;
-   `.agent/moteur.md#un-montant-derive` (l'attache et la caractéristique), `#le-tag-dune-population` ;
+   `src/Plugin/Riftbound/.agent/moteur/12-montants-derives.md#un-montant-derive` (l'attache et la caractéristique), `#le-tag-dune-population` ;
    `docs/CARDAST.md` si la discipline gagne une règle ; `make measures-index`,
    `make rules-index GAME=riftbound`.
 

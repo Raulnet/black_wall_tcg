@@ -1,0 +1,143 @@
+# Moteur Riftbound — Le coût d'un « you may » en résolution, composite ou obligatoire
+
+> **Se consulte par ancre, jamais entier** : [`MOTEUR_INDEX.md`](../MOTEUR_INDEX.md) donne, pour chaque
+> ancre et chaque titre, le fichier qui la porte. Corps déménagé **mot pour mot** depuis
+> `.agent/moteur.md` (lignes 418 à 551 au commit `be3807e7`) par la task-146
+> ([ADR 0076](../../../../../docs/adr/0076-la-doctrine-du-moteur-riftbound-vit-dans-son-plugin.md)) :
+> seuls les chemins relatifs des liens ont été recalculés.
+
+<!-- fin de l'en-tête — le corps recopié mot pour mot commence à la ligne suivante -->
+<a id="le-cout-en-resolution"></a>
+**Ce que la 383.3.a.3 ajoute au genre `choice`** : un « *you may* » écrit plus loin dans un effet se
+décide **en résolution** et non à la finalisation — `SuspensionStage::ResolutionCost` (schéma 1.37,
+[ADR 0050](../../../../../docs/adr/0050-schema-1-37-le-cout-en-resolution.md)), deux réponses composées
+(`rescost:accept:{instance}`, `rescost:decline:{instance}`) et **aucun énumérateur** : la réponse ne
+désigne rien.
+
+**UNE question, QUATRE formes, et ce qui les sépare est une CLEF** : le « you may » **nu**
+(« *you may kill a gear* »), celui qui demande un **coût** (« *you may pay X. If you do, Y* »), celui
+dont le coût **DÉSIGNE** (« *you may kill a gear. If you do, buff me* », task-117) et, depuis la
+task-126, celui qui fait les **deux** (« *you may pay [1] and return a unit you control here to its
+owner's hand* », `Emperor's Dais`). La règle ne
+les distingue pas, la 359.3.e.6 les referme pareil, donc ils partagent l'arrêt, le genre et la
+politique ; `awaiting.detail` porte `cost` dès qu'une part de ressources est due — un `{energy: 0}`
+serait le fait fabriqué que le ⚖️ n°1 de la task-52 refusait, et une désignation seule n'a rien à
+payer au Rune Pool, son objet ayant été choisi à l'étape 2. **Aucun dixième `AwaitingKind`**
+(⚖️ n°1 de la task-83, décision Raulnet du 2026-09-06), et `pay` est renommé **`accept`** : un pas
+gratuit ne se paie pas.
+
+<a id="un-cout-composite"></a>
+**UN COÛT OPTIONNEL EST UN `ActivationCosts` ENTIER, ET SES PARTS S'ADDITIONNENT** (356.7, 357.2,
+task-126, ⚖️ n°1 option A). « *you may pay [1] and exhaust this* » écrit son coût en **LISTE**, et
+`optionalCostOf()` la somme : Energy, Power par domaine, Power **universel** (135.2.e.5, le `[A]`),
+composantes non standard que la source paie avec elle-même (357.2), et une composante qui
+**DÉSIGNE** (355.12). Les trois motifs qui refusaient un composite sont tombés un par un — la 112 a
+donné un pool au Power universel, la 102 les composantes non standard, la 117 le coût qui désigne —,
+donc ce qui restait n'était pas une arithmétique mais l'autorisation d'en faire la somme.
+**Aucun schéma ne monte** : l'arrêt `ResolutionCost` (1.37) portait déjà un coût, et ce qui change
+est ce que ce coût peut ÊTRE.
+
+**`cost` et `designates` ne sont PLUS exclusifs** ({@see CostGatedInstruction}
+`#les-deux-colonnes-cohabitent`) : l'Energy se paie au Rune Pool (444.1) et l'objet se choisit à
+l'étape 2, sur le **même** pas. Ce qui reste interdit est « ni l'une ni l'autre » — une porte qui ne
+coûte rien ne pose aucune question.
+
+**LES DEUX LECTEURS DE COUVERTURE PASSENT PAR `CardCost::coveredBy()`** (`#un-seul-lecteur`) là où ils
+lisaient le seul domaine : sans ça, l'offre aurait porté « payer » sur un pool que le paiement
+refuse dès qu'un `[A]` est demandé — le désaccord exact que ce site existe pour empêcher. Le
+reste-à-payer sert `anyPower` par la même arithmétique que le Total Cost d'une carte.
+
+**⚠️ LE NŒUD `recall` D'UN COÛT EST UN `Return`, ET SON NOM MENT SUR SA RÈGLE.** La 455 fait d'un
+Recall un retour à la **Base** ; le seul nœud que la grammaire écrive sous ce `kind` est gardé par
+« *to its owner's hand* » et le `$comment` de `RecallCostNode` au schéma le définit ainsi. Le moteur
+exécute donc {@see \App\Plugin\Riftbound\Game\Action\ReturnToHand} et jamais
+{@see \App\Plugin\Riftbound\Game\Action\Recall}. **Le renommer est un travail de GRAMMAIRE**,
+nommé ici plutôt que corrigé en passant : tant qu'il ne l'est pas, un vrai Recall de coût arriverait
+sous le même `kind` et serait renvoyé en main.
+
+**Trois collisions de somme sont refusées par leur nom**, zéro occupant chacune : deux domaines de
+Power (`composite:two_domains` — `CardCost` `#domaine` ne dit pas la répartition), la même
+composante non standard deux fois (`composite:twice:{id}`, 414.4) et deux montants d'XP
+(`composite:twice:xp`, 730.2) ; s'y ajoutent deux désignations (`composite:two_designations`, une
+cible par rang, 355.15) et une liste vide (`composite:empty`). Somme close des cinq cartes,
+l'entrante qui change de camp pour la quatrième fois et remesures CPU :
+[task-126](../../../../../docs/tasks/task-126-un-cout-optionnel-composite.md#mesures).
+
+**Il partage sa QUESTION avec le coût optionnel de la 383.3.a et pas sa façon de se refermer**, et
+c'est ce qui interdit de réemployer l'arrêt : décliner un coût de **base** retire la capacité de la
+Chain (383.3.a.2), décliner celui-ci fait **ignorer l'instruction** (359.3.e.6) et la carte finit de
+résoudre. Le `then` d'un coût vit donc DANS le pas (`CostGatedInstruction`), sans quoi décliner
+reprendrait sur ce qu'on vient de refuser de payer ; le « you may » nu, lui, n'a **rien à
+débloquer** — c'est le pas lui-même qui est marqué (`EffectStep::$optional`), donc il garde son RANG.
+
+**LA CIBLE EST CHOISIE À LA FINALISATION, ET C'EST LA 355.12 QUI LE DIT** : « *If a spell specifies
+that a player may perform a Game Action on some number of Game Objects, then all choices are
+considered targeted and chosen **independently of the decision** to perform the Game Action* ». Un
+« *you may kill a gear* » désigne donc son gear avec les autres cibles (355.5, 355.8), et seul le
+oui/non se déplace. **Conséquence assumée** : une carte dont l'unique « you may » ne trouve aucune
+cible légale reste **injouable** (355.8) — le moteur offre moins que la règle, jamais plus.
+
+**ET C'EST VRAI DU COÛT D'UN `cost_gated` DEPUIS LA TASK-117** (⚖️ n°1, option A) : le `kill` d'un
+« *you may kill a gear. If you do, buff me* » est lu comme un `TargetRequirement` au **rang du pas**,
+donc la capacité n'a plus de coût de base du tout et `CostGatedInstruction` porte un `cost` **nul**
+à côté de son `designates`. Accepter tue (428) puis exécute le `then` ; décliner saute le pas
+(359.3.e.6) ; une cible partie entre l'étape 2 et ce rang rend l'instruction ignorée, donc le `then`
+non plus. **Une déclenchée dont ce coût n'a aucune cible légale est RETIRÉE** (383.3.a.2) — un
+« you may » sans objet aurait pu être décliné, donc le moteur offre là encore **moins** que la carte.
+
+**Et la question a CHANGÉ DE MOMENT** : la 383.3.a décide un « you may » de TÊTE à la finalisation,
+la 383.3.a.3 un « you may » plus loin en résolution ; ces coûts-là sont de tête et se décident
+désormais en résolution. Ce qui est observable est une chose et une seule — l'item RÉSOUT au lieu
+d'être retiré —, et aucune carte du corpus n'écrit quoi que ce soit après son `then`.
+
+**Le paiement se fait depuis les SOURCES, par la 444.2.c** : le pool est vide en résolution (la 444
+paie à la finalisation), donc `rescost:accept:` n'est offert que si les trois colonnes de la 356.7
+sont payables **maintenant** quand un coût est dû, et **toujours** quand il n'y en a pas. La
+politique CPU est `declines_optional_costs` pour les deux formes — même aveu, même question, même
+nom : un siège CPU ne fait jamais un « you may ».
+
+**Ce qui reste refusé porte le nom de l'EFFET INTERNE, et sa FAMILLE** : `unsupported_effect:
+optional:play` (12 cartes, un `play` en résolution — 419.3, le chantier voisin),
+`targeting_effect:optional:*`, `unsupported_field:optional:*` — et le détail de l'effet interne est
+**préfixé** plutôt que remplacé pour TOUS depuis la task-125, donc chaque ligne nomme son chantier.
+**DEUX lignes refusent l'ENVELOPPE elle-même**, toutes deux pour une raison de structure — une
+suspension porte UN rang, donc un « you may » qui produirait plusieurs pas (`:sequence`) ou dont le
+pas s'arrête déjà pour sa propre question (`:suspends`, une main) n'a nulle part où s'écrire.
+
+**`:suspends` A PERDU LA CASE** (task-125, ⚖️ n°1) : un `move` dont la destination est CHOISIE pose
+ses deux questions l'une APRÈS l'autre au même rang — le oui/non, puis la case une fois accepté —,
+donc rien n'est niché dans rien. C'est le geste que la 88 a écrit pour un `play`
+(`LimitedPlay` `#deux-questions-un-rang`), et la frame répondue se dépile **au moment de suspendre**
+et jamais avant : sans case, l'instruction est ignorée (359.3.e.6) et c'est cette frame-là qui doit
+pouvoir répondre. Un `create_object` garde son refus — sa case se demande AVANT que l'objet existe,
+donc avant qu'il y ait un oui/non à poser. Somme close et remesures :
+[task-83](../../../../../docs/tasks/task-83-you-may-en-resolution.md#mesures).
+
+**Du côté du coût qui DÉSIGNE, trois refus restent, chacun nommant son chantier** :
+`cost_gated:optional:kill:several` (355.15, une cible par rang — `Bottled Constellation` en désigne
+trois), `cost_gated:resolution:then:{effet}` (un `then` à cible NEUVE, qu'un pas de branche n'a nulle
+part où poser — les deux `Jayce, Man of Progress`) et
+`cost_gated:resolution:kill:unrecorded_restriction` (`Pickpocket`, dont la grammaire jetait
+« *with Energy cost no more than [1]* » **en silence** jusqu'à ce que la task-117 lève l'aveu). Les
+`{genre}:other` des cinq autres familles de la 357.2 sont inchangés : `kill` est le seul geste que
+l'exécuteur sache faire sur une cible du Board. Somme close, le défaut de grammaire et remesures :
+[task-117](../../../../../docs/tasks/task-117-le-cout-optionnel-qui-designe.md#mesures).
+
+<a id="un-cout-obligatoire-est-une-sequence"></a>
+**UN COÛT NICHÉ OBLIGATOIRE N'EN EST PAS UN** (135.2.b) : « *Discard 1, then draw 2* », « *Kill a
+friendly unit to give +[M]* » ont la FORME d'un coût et sont une **suite d'instructions**, exécutées
+dans l'ordre du texte (359.3.d). Le compilateur les lit en deux rangs plats, et le lien entre les
+deux moitiés est l'**ORDRE** plutôt qu'une garde — la 359.3.e.6 fait ignorer une instruction qui
+échoue et laisse la suivante courir, ce qui est aussi pourquoi « *If you do* » n'apparaît dans aucun
+de ces textes. **Les déclenchées gardent leur 383.3.b par construction** : le coût de TÊTE est lu
+avant tout aplatissement, donc rien de ce qui arrive ici n'est un coût de base.
+
+**Ce que la 436.1 ajoute au genre `choice`** : `[Vision]` (817) et les 26 nœuds `predict` du corpus
+font regarder le dessus du **Main Deck** (108.2.a) et choisir ce qu'on y recycle (416) —
+`SuspensionStage::Predict`, un énumérateur à lui (`RiftboundPredictChoice`), et **une réponse de plus
+dans la même offre** : `predict:{rang}:keep`, parce que la 436.1.a écrit que **zéro est une réponse**
+là où la 422.4 impose l'inverse. Rien des cartes regardées n'est stocké — recycler l'une d'elles
+l'envoie au fond, donc le dessus se referme tout seul. Les trois mots-clefs synthétisés de la
+task-61 (`[Hunt]` 823, `[Quick-Draw]` 819, `[Vision]` 817), leurs sujets et leurs écarts nommés :
+[task-61](../../../../../docs/tasks/task-61-hunt-quick-draw-vision.md).
+

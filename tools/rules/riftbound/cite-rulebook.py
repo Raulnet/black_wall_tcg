@@ -116,6 +116,10 @@ SOURCES = (
     'src/Plugin/Riftbound/document/RiftboundCoreRules_fr_FR.md',
     'src/Plugin/Riftbound/document/RiftboundTournamentRules_en_EN.md',
     'src/Plugin/Riftbound/document/RULES_INDEX.md',
+    # L'index d'ANCRES de la doctrine du moteur (task-146, `make moteur-index`) : ses « numéros
+    # cités » sont la projection de ceux des fichiers de `.agent/moteur/`, déjà comptés là — les
+    # compter deux fois ferait bouger le recensement à chaque régénération d'un dérivé.
+    'src/Plugin/Riftbound/.agent/MOTEUR_INDEX.md',
 )
 
 # Les rapports d'impact datés que `impact-rulebook.py` écrit — même raison que ci-dessus.

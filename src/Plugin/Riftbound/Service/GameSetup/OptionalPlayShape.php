@@ -116,7 +116,7 @@ final class OptionalPlayShape
         if ($from !== null) {
             // 419.1.a — « *By default* » : une zone d'origine autre que la main est ouverte par
             // l'offre ou par une clause, jamais par une permission de Location
-            // (`.agent/moteur.md#la-troisieme-origine`).
+            // (`src/Plugin/Riftbound/.agent/moteur/02-couts-non-standard-et-origines.md#la-troisieme-origine`).
             throw self::refuse('from:'.(is_string($from) ? $from : 'shape'));
         }
 

@@ -1,0 +1,187 @@
+# Moteur Riftbound — Le grain d'un refus, et les déclenchements
+
+> **Se consulte par ancre, jamais entier** : [`MOTEUR_INDEX.md`](../MOTEUR_INDEX.md) donne, pour chaque
+> ancre et chaque titre, le fichier qui la porte. Corps déménagé **mot pour mot** depuis
+> `.agent/moteur.md` (lignes 2164 à 2341 au commit `be3807e7`) par la task-146
+> ([ADR 0076](../../../../../docs/adr/0076-la-doctrine-du-moteur-riftbound-vit-dans-son-plugin.md)) :
+> seuls les chemins relatifs des liens ont été recalculés.
+
+<!-- fin de l'en-tête — le corps recopié mot pour mot commence à la ligne suivante -->
+<a id="grain-action"></a>
+### Le grain d'un refus est l'ACTION, jamais la carte
+
+**« Jamais silencieusement faux » est le principe** : une carte ne doit pas être jouable en
+promettant un texte qui ne s'exécutera jamais, sans erreur et sans trace. Ce qui serait faux est
+d'en tirer « donc la carte entière est refusée ». Le refus se pose sur **la plus petite action qui
+mentirait** (décision Raulnet, 2026-08-16).
+
+La classification est calculée, jamais devinée : `UnemittedEvent` est la table fermée des événements
+que le corpus écoute et que `GameEvent` n'émet pas, chacun avec son producteur (`EventProducer`) et
+sa règle. `UnemittedEventTest` la tient fermée **sur les artefacts** — pas d'événement sans verdict,
+pas de verdict sans carte qui l'écoute.
+
+| Cas | Ce que la table constate | Issue |
+|---|---|---|
+| **1 — vacuité** | aucune action ni handler ne produit le fait | la capacité est inerte, la carte redevient **jouable** |
+| **2 — auto-produit** | seul le Standard Move de l'unité **elle-même** produirait le fait | la carte est jouable et **son Move refusé** — **aucun occupant** |
+| **3 — hétéro-produit** | le fait se produit et personne ne peut décliner ce qui le produit (la sortie de Board d'un Kill, 351.1) | la carte **reste refusée** |
+
+**Le cas 2 est VIDE**, et c'est une issue possible plutôt qu'un exemple : le jour où un événement
+n'aura pour producteur qu'une action discrétionnaire de son propre objet, il se réécrira
+(`EventProducer` `#le-cas-2-est-vide`).
+
+<a id="trois-engine-facts-de-moins"></a>
+**IL RESTE DEUX `EngineFact`, et la task-87 en a retiré TROIS le même jour** — `chosen` (355.8),
+`recycle` (416) et `draw` (413). C'est le premier départ de ce verdict-là, et il ne ressemble à
+aucun des précédents : les onze événements partis avant attendaient un **geste** (un handler, une
+Game Action), ceux-ci l'avaient et ce qui manquait était le **cri**. C'est exactement ce que le cas
+3 dit — « le fait se produit, rien ne peut l'empêcher, la carte reste refusée » —, donc aucune
+capacité n'a été rendue inerte et aucun chiffre de déclencheur neutralisé n'a bougé.
+
+**Ce qu'il a fallu trancher n'était pas le producteur mais le GRAIN et le MOMENT**, ce qu'aucune
+règle n'écrit pour `chosen` : il est crié à la **finalisation** de l'item (`GameEvent::Chosen`
+`#a-la-finalisation`, la 809.1.c payant « *each time they choose* » à la 356.2), un cri par cible
+retenue ; un recyclage crie par **ACTE** (416.1, « *one or more cards* ») et une pioche par
+**CARTE** (413.1, « *a single card* »), parce que `Frigid Jewel` compte « *your second card each
+turn* » et que le registre du tour compte des **faits**.
+
+**Les deux qui restent sont `ability_activated` (399) et `left_board` (351.1)**, chacun un cadrage
+à part. Somme close des 16 écoutantes et remesures :
+[task-87](../../../../../docs/tasks/task-87-les-emetteurs-chosen-recycle-draw.md#mesures).
+
+**Le compte des déclencheurs neutralisés n'a pas à descendre, il a à être RELU.**
+`riftbound:effects:coverage` les compte dans une section à eux, et un `no_producer` est **daté du
+moteur qui le porte** : le jour où un émetteur ou un handler naît, ces cartes redeviennent refusées
+et la liste jouable raccourcit. **C'est le seul chiffre de ce dossier dont une remontée soit une
+bonne nouvelle.**
+
+**Il vaut 1 aujourd'hui** (`card_seen_while_looking`), et **deux** handlers l'ont laissé **là où il
+était** — `reveal` (424) et `burn` (440), l'inverse exact du `stun` ci-dessous. Le premier a deux
+écoutantes qui butent ailleurs (une `replacement`, et une qui écoute depuis le Main Deck) ; le
+second n'en neutralisait **aucune**, sa seule écoutante du corpus (`Forgotten Relic`, ven-108-166)
+étant une capacité **retardée** que rien ne compile. Un `NoProducer` peut donc être levé sans qu'un
+seul chiffre de la couverture bouge, et c'est ce que la task-79 a mesuré. Sa
+descente de **7 à 1** est la
+démonstration de la phrase ci-dessus plutôt qu'un progrès : le handler `stun` (423) fait exister le
+fait, donc `unit_stunned` a quitté `UnemittedEvent` et les **six** capacités qu'il neutralisait ont
+cessé d'être inertes — deux redeviennent refusées sur `trigger_subject_unknown`, quatre sur
+`unsupported_trigger: filter.controller`. Une baisse de ce compteur n'est donc **pas** une bonne
+nouvelle en soi : c'est une colonne qui se vide dans une autre, et il faut lire laquelle
+([task-70](../../../../../docs/tasks/task-70-stun.md#mesures)).
+
+### Les déclenchements
+
+**Le CardAst dit de QUOI un déclenchement parle**, et le compilateur le lit au lieu de refuser en
+bloc. Sans ce champ, deux cartes aux textes opposés produisaient des nœuds `triggered` **identiques
+au byte près**, avec zéro diagnostic : c'est la meilleure illustration du piège que
+`docs/CARDAST.md` décrit — structurellement valide, sémantiquement faux, invisible aux trois
+rapports. Le récit et sa mesure : [task-04](../../../../../docs/tasks/task-04-effets-et-triggers.md).
+
+`TriggerNode.subject` porte **quatre** questions, chacune fermée :
+
+| champ | valeurs | ce qu'il dit |
+|---|---|---|
+| `object` | `self` / `filtered` / `any` / `unrecorded` | à QUOI le fait est arrivé (383.4.a) |
+| `location` | `any` / `here` / `battlefield` / `other_battlefield` / `unrecorded` | OÙ (359.3.f.1, 141.1.a.1, 740.1.a) |
+| `direction` | `to` / `from` / `null` | le SENS du lieu, que seul `move_completed` (453) ait |
+| `restrictions[]` | **sept** genres `{kind, …}` | sous quelles CIRCONSTANCES |
+
+<a id="une-condition-n-clauses"></a>
+**ET UNE CAPACITÉ A N CONDITIONS, PAS UNE** (383.2.a, schéma CardAst 2.159,
+[ADR 0057](../../../../../docs/adr/0057-schema-cardast-2-159-les-conditions-composees.md)). La 383.3.a.3 cite
+`Ornn, Blacksmith` mot pour mot — « *When you play me **or when I hold**, …* » — comme **UNE**
+capacité dont la Condition tient deux clauses. `TriggerNode.alternatives[]` les porte, chacune avec
+SES événements, SA référence et SON sujet ; les champs de tête restent la première clause, et la
+clef est **absente** quand il n'y en a qu'une.
+
+**Le RANG d'une capacité ne bouge pas**, et c'est la raison de la forme : `sourceAbilityIndex`
+(1.22) et `delayedAbilityIndex` (1.39) sont des adresses que les snapshots portent, donc scinder en
+deux `triggered` de même effet aurait déplacé toute capacité suivante de la carte.
+
+**Une clause est un ÉCOUTEUR COMPLET** (`TriggerListener` `#alternatives`) : le détecteur lui pose
+exactement les mêmes questions qu'à la tête, et **s'arrête à la première qui répond** — la 383.1 dit
+« *once for each time its condition is met* », donc un fait fait partir la capacité une fois. Un
+refus porte le **rang** de la clause qui bute (`alt:{n}:` devant le détail), sans quoi deux
+chantiers distincts se compteraient sous un mot.
+
+**La septième circonstance est `participant`** (434.1.a.1) — « *When you attach an Equipment **to
+me*** » : le sujet est `self`, l'Equipment est ce **avec quoi** le fait arrive. Elle est **refusée
+par son nom**, et la mesure dit pourquoi : `Attach::perform()` crie l'objet ATTACHÉ en source et
+aucun participant, donc « *to me* » n'a rien à lire
+([task-95](../../../../../docs/tasks/task-95-les-conditions-composees-dun-declencheur.md#mesures)).
+
+**`unrecorded` reste l'aveu et il ne se dilue pas** : ce que la grammaire ne range dans aucun de ces
+quatre champs y reste, et reste tarifé dans `report-gaps`
+(`TriggerClauseParser::subjectRestriction`). Consommer sans représenter est pire que laisser
+visible, et la task-71 a ajouté des champs sans jamais retirer cette porte.
+
+<a id="le-legion"></a>
+**`[Legion]` (812) EST LA TROISIÈME DEPENDENT ABILITY, ET SA CONDITION SE LIT AU REGISTRE DU TOUR**
+(task-111) : « *[Legion] > When you play me, …* » n'est Active que si son contrôleur a **Finalized une
+AUTRE carte** ce tour-ci (812.1.c), donc le contrôle se pose là où celui d'`[Empowered]` se pose déjà
+— sur le `TriggerListener` (`#loreille-dune-legion`), rien n'étant stocké et tout étant relu à
+l'instant où la capacité pourrait partir. La **812.2** est vraie sans une ligne : trois Legion d'un
+même siège lisent le même registre.
+
+**⚠️ FINALISÉE N'EST PAS RÉSOLUE, et c'est ce qui a décidé du fait à lire** : `card_played` part à la
+RÉSOLUTION (419.4.a, `#419-4-a`), donc un sort **contré** (425) ne le crie jamais alors que la 812.1.c
+le compte. Le registre porte donc `card_finalized` (329.3, schéma **1.46**,
+[ADR 0066](../../../../../docs/adr/0066-schema-1-46-le-fait-de-la-finalisation-et-le-legion.md)), crié par le
+**seul** site où la 329.3 a lieu (`ChainProcess::finalize()` `#la-finalisation-est-un-fait`), un cri
+par **CARTE** — une capacité n'en crie aucun (400), et la porteuse s'exclut par son instance (« *a
+card different* »). **Aucune carte du corpus ne l'écoute**, mesuré : il n'entre dans aucun
+déclencheur.
+
+**L'item porte `legion` (812.3) EN PLUS de son rang**, et c'est ce qui distingue ce mot-clef des cinq
+autres `TriggeredKeyword` : leur capacité est au **règlement** et se fabrique, le `[Text]` d'un
+`[Legion]` est dans l'artefact et se compile par son adresse. Les trois lecteurs de `sourceKeyword`
+demandent donc `synthesizesItsAbility()` là où ils demandaient « ce champ est-il posé ? »
+({@see \App\Plugin\Riftbound\Game\Layers\TriggeredKeyword} `#ecrite-sur-la-carte`).
+
+**Ce qui reste dehors, et par son nom** : un `[Legion]` dont le `[Text]` n'est pas une déclenchée
+garde le refus que sa FORME lui donne — `static:cost_modifier:condition:named:has_played_card_this_turn`,
+`static:action`, `static:optional`, une carte chacun ; un `[Legion]` **accordé** est refusé sous
+`grant_keyword:legion:dependent` (zéro occupant) ; et la 812.3 comme **critère** d'une autre carte
+n'a aucun occupant lisible. Somme close des huit et remesures CPU :
+[task-111](../../../../../docs/tasks/task-111-legion.md#mesures).
+
+<a id="lamplificateur"></a>
+**UNE PASSIVE PEUT AJOUTER UN DÉPART, ET C'EST UN `PendingTrigger` DE PLUS** (383.1, task-122,
+⚖️ n°2 option A) : « *Your [Deathknell] effects trigger an additional time* » (`Karthus, Eternal`),
+« *Your hold / conquer effects for … **here*** » (`Blue Sentinel`, `Red Brambleback`) font partir la
+capacité **deux fois**, et la seconde est une copie posée **juste après l'original** dans le lot que
+la 383.3.d fait ordonner. L'autre lecture — résoudre l'item deux fois — est fausse par la règle : la
+383.3.d ordonne des **ITEMS**, jamais des résolutions.
+
+**Rien n'est stocké** : la copie est un item de plus dans `pendingTriggers` (schéma 1.24, déjà
+porté) et l'amplificateur se **relit** de l'artefact à chaque détection (363), donc **aucun schéma
+ne monte**.
+
+**Deux critères, chacun cité par sa règle** ({@see TriggerAmplifier} `#deux-criteres-une-regle-chacun`) :
+un `[Deathknell]` est lu comme « *this **and similar effects that trigger on their source's
+death*** » (808.1.d) — le fait doit nommer la SOURCE de la capacité amplifiée, donc « *when a
+friendly unit dies* » n'en est pas un —, et le « *here* » se compare au Battlefield que le Hold
+(469.2) ou le Conquer (469.1) porte en source. Le « *Your* » est le contrôleur de la capacité
+**amplifiée** (740.1.a) et jamais le siège du fait : un Deathknell part d'une mort que l'adversaire
+a provoquée.
+
+**⚠️ LE PLAFOND DE LA 383.3.d N'A PAS BOUGÉ, ET CE QUI EST PERMUTÉ A CHANGÉ** : `MAX_ORDERED` vaut
+toujours **4** (`#le-plafond-dordre`), et un lot doublé le dépasse — **mesuré**, pas supposé :
+`Voilbear Dragon Storm` / `Orn Power Nexus 9 Seals` lève sur **6** déclenchements simultanés au
+premier Hold que `Blue Sentinel` amplifie. Ce qui est permuté est donc le **GROUPE** et non
+l'entrée : deux `PendingTrigger` identiques champ pour champ sont deux copies d'une même capacité,
+et elles sont posées côte à côte
+({@see RiftboundOrderTriggersActions} `#deux-copies-restent-ensemble`).
+
+**C'est OFFRIR MOINS que la 383.3.d, et c'est nommé** : la règle laisse intercaler une autre
+capacité entre deux instances, et cet ordre-là n'est pas offert — la stance de l'ADR 0006, le moteur
+offre moins que la carte, jamais plus. **Rien n'est stocké** pour ça : l'identité de deux entrées
+est une fonction pure de leur payload, donc le schéma 1.24 ne bouge pas. Deux `[Deathknell]` d'un
+même permanent (808.2.a) portent deux `abilityIndex` et restent **distincts**. Le geste
+**incrémental** que le docblock nomme depuis la task-40 reste hors périmètre.
+
+**Ce qui reste refusé porte son nom** (`static:trigger_amplifier:{forme}`), zéro occupant chacun :
+un fait qu'aucun critère ne borne (`event:{id}`), une Location que la source ne nomme pas
+(`location_scope:{id}`), un montant absent, et une passive **conditionnée**. Somme close des cinq
+cartes : [task-122](../../../../../docs/tasks/task-122-trois-formes-de-passive.md#mesures).
+

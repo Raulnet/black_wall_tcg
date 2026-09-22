@@ -94,7 +94,7 @@ vérifier par un test** — sinon la 358 pour une capacité est un cas à part, 
 ### ⚖️ n°3 — le geste d'écran (hors task, à poser avec le front)
 
 Clic droit sur la carte (déjà pris par la reprise, 5.3), un bouton sur la carte, ou une lettre
-(convention `.agent/plateau.md#touches` : une lettre désigne un geste sur la carte survolée). À
+(convention `src/Plugin/Riftbound/.agent/plateau.md#touches` : une lettre désigne un geste sur la carte survolée). À
 trancher dans une task de plateau, pas ici — la tranche 1 se recette par `POST /action`.
 
 **Tranché (Raulnet, 2026-08-25) : hors task, confirmé — aucun geste d'écran ici.**

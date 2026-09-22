@@ -1,0 +1,168 @@
+# Moteur Riftbound — Choisir un joueur, « up to N », « another », l'état d'un objet
+
+> **Se consulte par ancre, jamais entier** : [`MOTEUR_INDEX.md`](../MOTEUR_INDEX.md) donne, pour chaque
+> ancre et chaque titre, le fichier qui la porte. Corps déménagé **mot pour mot** depuis
+> `.agent/moteur.md` (lignes 1244 à 1402 au commit `be3807e7`) par la task-146
+> ([ADR 0076](../../../../../docs/adr/0076-la-doctrine-du-moteur-riftbound-vit-dans-son-plugin.md)) :
+> seuls les chemins relatifs des liens ont été recalculés.
+
+<!-- fin de l'en-tête — le corps recopié mot pour mot commence à la ligne suivante -->
+<a id="choisir-un-joueur"></a>
+**UN JOUEUR EST UNE CIBLE, ET LE SIÈGE DÉSIGNÉ ACCOMPLIT L'ACTION** (355.9.a, 411.1, task-97).
+`TargetRequirement` gagne une forme **`player`** — le HUITIÈME champ et le seul EXCLUSIF : posé,
+`cardTypeIds` est vide et tout autre critère fait **lever** le constructeur, parce qu'un joueur n'a
+ni classification, ni Location, ni tag, ni état, ni coût imprimé. Les candidates sont des **SIÈGES**,
+rendues par le **même** `legalFor()` que les objets (`#jamais-deux-listes`), et le choix est figé
+dans `choices['target:{rang}']` sous `player:{siège}` — un préfixe et non une seconde clef : les deux
+se lisent au même endroit, et un entier nu serait ambigu avec un identifiant d'instance.
+
+**Le CardAst le dit en propre depuis le schéma 2.160**
+([ADR 0058](../../../../../docs/adr/0058-schema-cardast-2-160-le-role-du-joueur-choisi.md)) : « *a player* » et
+« *an opponent* » laissent tous deux un filtre VIDE, donc les douze impressions produisaient le
+même nœud byte pour byte. Les confondre laisserait le contrôleur se désigner **lui-même** là où
+onze cartes sur douze l'interdisent (740.2.a) — PLUS que la carte. **En Duel, « *an opponent* » ne
+pose donc AUCUNE question** (355.10.d.2, une réponse unique) ; « *a player* » ouvre l'attente
+`target` avec une TROISIÈME forme de `detail`, `players[{index}]` (`.agent/routing.md`).
+
+**QUI accomplit voyage par un RANG et jamais par un siège** (411.1, `EffectStep` `#qui-accomplit`) :
+la désignation est un choix de partie que la 355.15 fige, donc le pas ne peut porter que l'adresse
+de la question — la stance exacte de `boundToStep`. **Quatre effets** acceptent d'être accomplis par
+un autre, et la liste est MESURÉE sur ce que le corpus écrit après « *Choose a player. **They** …* » :
+la défausse (422), le Burn (440), le point (194.1.c) et le token (439.4, dont le désigné est
+PROPRIÉTAIRE). Tout autre effet dont le `source` nomme un joueur désigné est refusé par son nom
+(`{effet}.source:player`) : laisser passer ferait agir le contrôleur, c'est-à-dire quelqu'un que la
+carte ne nomme pas.
+
+**ET LE SIÈGE DU FAIT EST LA QUATRIÈME FAÇON, celle qui ne DÉSIGNE personne** (411.1, 411.4,
+task-138) : « *When a player plays a unit here, **they** may …* » ne fige aucun choix de partie — le
+siège est une **coordonnée du fait**, portée par l'item (schéma 1.52,
+`#un-fait-de-nimporte-quel-siege`) et non par un rang. `EffectStep::$byPlayerOfEvent` entre donc dans
+le compte de « *up to ONE player* » avec les trois autres, et la liste des effets qu'il peut
+accomplir est **fermée et mesurée** sur ce que le corpus écrit après « *a player … they* » : la
+pioche (413.1), le Buff (426) et le Move (420.2.a).
+
+**LE CHANNEL EST LE CINQUIÈME, ET IL NOMME SON RESPONSABLE DEUX AUTRES FAÇONS** (430, task-107) :
+« *Its **owner** channels 1 rune exhausted* » (`Retreat`) lit le PROPRIÉTAIRE d'un objet qu'un pas
+antérieur a visé — un RANG qui voyage, comme ci-dessus, la 127.1 rendant le propriétaire stable d'une
+zone à l'autre — et « *each player* channels » (`The Papertree`) est un rôle FIXE que rien ne
+désigne, donc le pas s'exécute une fois par siège dans l'ordre du tour (303.2.a). Les trois façons
+sont EXCLUSIVES — la 411.1 écrit « *up to ONE player* » — et tout autre rôle est refusé par son nom
+(`channel.source:{rôle}`). Somme close des onze cartes et remesures :
+[task-107](../../../../../docs/tasks/task-107-qui-channel-et-dans-quel-etat.md#mesures).
+
+**« *They discard 1* » EST LA PREMIÈRE QUESTION DE CE MOTEUR POSÉE À L'AUTRE SIÈGE EN PLEINE
+RÉSOLUTION** : la 422.1.a donne le choix des cartes à « *the player who is performing the action* »,
+qui « *may use Private Information to do so* ». `SuspendedResolution::$seatIndex` porte donc le siège
+désigné, et le bornage de la 422.4, l'énumérateur et l'attente suivent ce siège-là **sans une ligne
+de plus**.
+
+**La politique CPU est `first_legal_target` et non un nom à elle** : un profil résout une politique
+par GENRE d'attente, et désigner un joueur est une attente `target`. L'aveu est déplacé dans
+l'ORDRE de l'offre — l'adversaire en tête (`RiftboundTargetView` `#les-sieges`) —, ce qui est ce
+qu'un joueur ferait sans que rien ne l'ait mesuré.
+
+**Ce qui reste refusé porte son nom** : la **révélation d'une main** (`unsupported_field:
+reveal.from:hand`, 5 cartes — `Decree of Strength`, `Mindsplitter`, `Sabotage`, `Insightful
+Investigator`, `Scuttle Crab`), un `play` depuis le Trash d'un AUTRE propriétaire (`Kharox`), et le
+second `choose` d'`Ashe, Focused`, seul occupant restant de `choose:filter:no_type`. Somme close des
+douze et remesures CPU : [task-97](../../../../../docs/tasks/task-97-choisir-un-joueur.md#mesures).
+
+<a id="jusqu-a-n-objets"></a>
+### « *Up to N* » est une réponse de plus dans la même offre (355.13, 355.11)
+
+```
+355.13. If a card specifies that a player chooses "any number" or "up to" some number of Game
+        Objects to be affected, they may choose any number of available targets, INCLUDING ZERO.
+        If they choose zero, the spell or ability can be played without any targets.
+```
+
+`TargetRequirement` gagne `maximum` (task-132), et le genre `target` ne gagne **aucun** arrêt : le
+rang pose jusqu'à N questions successives, `awaiting.detail` porte `remaining` (la forme de la
+422.5) et l'offre porte **`target:{rang}:done`** dès la première.
+
+**LA 355.8 NE S'APPLIQUE PAS À CETTE CLAUSE**, et c'est la dernière phrase de la règle : un sort à
+« *up to* » s'annonce sur un plateau vide, et un rang sans aucune candidate se referme **sans
+qu'un pas s'insère** (355.10.d.2 — s'arrêter est alors la seule réponse). Il ne renchérit rien non
+plus : le minimum qu'une telle clause impose au Total Cost est **zéro** (809.1.c).
+
+**Trois choses que le rang tient, et chacune est une règle** : on ne désigne pas deux fois le même
+objet ; sous une contrainte de GROUPE la **PREMIÈRE** désignée pose la Location que les suivantes
+partagent (355.11, « *at the same location* » — `Bellows Breath`, seul occupant du corpus) ; et
+l'exécution est celle d'un `each` (`#chacun`) sur une population que le contrôleur a **choisie** au
+lieu d'une que le filtre décrit, donc zéro objet fait exactement ce que le texte dit — rien, sans
+erreur.
+
+**AUCUN SCHÉMA NE MONTE** : les N désignations d'un rang vivent dans `ChainItem::$choices` sous
+`target:{rang}:{ordinal}`, une clef de plus dans une table **opaque** — la stance de `mode:{rang}`
+(schéma 1.30) —, et la fermeture explicite est une clef à elle dont la valeur n'est pas une
+chaîne, donc les deux lecteurs de désignations la sautent par construction.
+
+**Ce qui reste refusé porte son nom** : `determiner:any` (355.11) — son unique occupant
+(`Fox-Fire`) borne le groupe par une **SOMME** de Might que rien ne lit, et un `maximum` sans
+borne n'aurait aucun autre occupant ; un `up_to` dont la quantité est DÉRIVÉE du plateau (zéro
+occupant — la 355.13 demande le nombre à l'étape 2, la 359.3.f.4 le lirait à l'exécution) ; et une
+contrainte de groupe posée sur une clause qui ne désigne qu'un objet (zéro occupant).
+
+<a id="another-est-une-exclusion"></a>
+### « *Another* » est une EXCLUSION sur la contrainte, par SOURCE ou par RANG (355.9.b)
+
+`TargetRequirement::$excludes` porte un vocabulaire fermé de **deux** formes — la SOURCE de la
+capacité (740.1.a lue à l'envers, ce qu'`excludesTheSource()` lit déjà pour un SUJET depuis la
+task-80) et l'objet qu'un pas ANTÉRIEUR a désigné (359.3.e.14, un RANG et jamais une instance). Un
+`each` qui exclut est la population **moins** la source. Elle est lue par `admits()` en DERNIER des
+critères de la contrainte, avec l'état binaire et pour la même raison : ce qu'elle compare n'est
+pas une caractéristique du corpus mais un fait que la PARTIE a écrit.
+
+**Rien n'est stocké** : l'exclusion se recompile avec le reste de la contrainte, et ce qu'elle lit
+— la source de l'item, ou la table figée de la 355.15 — est déjà porté par le plateau.
+
+**Ce qui reste refusé porte son nom** : `excludes:self:on_spell` (`Piercing Light`), un
+« *another* » écrit `role: self` sur un SORT, qui n'a **aucune source sur le Board** — sa carte
+attend dans la zone de la Chain (328) — donc l'exclusion n'écarterait personne et la clause
+offrirait la MÊME unité deux fois. `Defiant Dance` démontre que la grammaire SAIT écrire la
+liaison (`compound_grant_first`) ; ici elle l'a perdue, et la deviner serait une supposition. Ce
+qui le débloque est la **GRAMMAIRE**, pas le moteur. Somme close des vingt entrantes et remesures
+CPU : [task-132](../../../../../docs/tasks/task-132-deux-formes-de-ciblage.md#mesures).
+
+<a id="letat-dun-objet"></a>
+**UN ÉTAT BINAIRE DU PLATEAU EST UN CRITÈRE, sur une cible comme sur une existence** (task-76).
+`TargetRequirement` porte `state: ?TargetState` — un vocabulaire fermé à **sept** valeurs,
+`is_stunned` (423.1.a), `is_exhausted` (414.1), `is_ready` (415.2, le même champ lu à l'envers),
+`is_buffed` (704), `is_empowered` (441.2), `is_attacker` et **`is_defender`** (464.2.c.3 / 323.2, la
+task-131 — la 323.2 pose les deux marqueurs au même pas, donc le jumeau n'a coûté qu'un `case`), les seuls prédicats
+nommés que le plateau **stocke** et qu'aucune couche de la 477 ne recalcule. Les deux dernières sont
+entrées avec la task-116, et par le même dictionnaire : ce qu'une cible sait exiger est exactement
+ce qu'une condition de montant sait demander ({@see SubjectHasState}), donc une seule liste sert les
+deux — et `is_attacker` a **vidé** les quatre refus `{move,stun}:filter:namedConditions:is_attacker`
+au passage. Il est lu par **deux** sites : la candidate
+d'un ciblage (`RiftboundTargetView::admits()`, en dernier — c'est son seul critère qui interroge ce
+que la PARTIE a écrit) et une condition d'**existence** (`UnitExists`, qui balaie le Board avec le
+même `TargetRequirement`).
+
+**Une existence ne passe PAS par la vue de ciblage**, et c'est ce qui la garde juste : la vue
+vérifie le surcoût d'un `[Deflect]` (809.1.c), or une existence n'achète rien et ne désigne personne
+— en dépendre ferait répondre « *non* » à « *un adversaire contrôle-t-il une unité stunned ?* »
+faute de runes pour la cibler.
+
+**La grammaire est lue UNE fois pour trois familles de refus** (`ExistenceConditionShape`
+`#trois-appelants`) : un `conditional` d'effet, une passive et un modificateur de coût posent la
+même question et la nomment différemment, donc le lecteur rend le détail nu et chaque appelant le
+préfixe. Le dernier voisin du vocabulaire — `is_token` (179) — a un lecteur déjà écrit ailleurs,
+n'occupe aucun filtre de cible, et reste refusé **par son nom**.
+
+**Le SUJET d'un déclenchement les lit AUSSI depuis la task-80** ({@see SubjectCondition}, qui
+délègue ici plutôt que de recopier), **mais pas sur un fait de look-back** : la 124.1 fait tomber
+`stunned` au changement de zone, donc une unité tuée arrive au Trash **sans** son statut et la
+808.1.d.3 n'a rien à lire. Le refus le dit par son nom (`#le-sujet-est-un-objet`), et l'unique
+occupant du corpus (`Solari Shrine`) n'écoute que `permanent_killed`.
+
+**`is_ready` est le MÊME champ qu'`is_exhausted` lu à l'envers** (task-84) : la 414.1 et la 415.1
+décrivent les deux orientations d'une carte, donc « ready » est exactement « pas exhausted » et
+jamais un troisième état stocké. `Dune Drake` (ogn-131-298) en est le premier occupant.
+
+**`is_attacker` est le seul des six qui ne soit pas un champ nommé de `CardInstance`** : il vit dans
+`statusMarkers()`, que le Cleanup repose à chaque passage (323.2). Ce n'est pas une exception au
+critère — un marqueur est posé ou il ne l'est pas, et personne ne le dérive —, et le lire est la
+lecture que `LayersResolver` fait déjà pour `[Assault]` (807.1.d.1). **`is_token` (179) reste le
+seul voisin nommé non écrit**, faute d'occupant sur un filtre de cible.
+

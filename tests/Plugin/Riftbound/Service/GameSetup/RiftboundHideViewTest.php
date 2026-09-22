@@ -36,7 +36,7 @@ use PHPUnit\Framework\TestCase;
  * **Ce que ces tests tiennent en plus de ceux de la Game Action** : la Game Action REFUSE, l'offre
  * N'ÉNUMÈRE PAS — et ce ne sont pas les mêmes questions. Un `hide:` énuméré sur un pool qui ne
  * couvre pas serait un `422` promis au clic, ce que
- * `.agent/moteur.md#lannulation-suit-la-ressource` interdit partout ailleurs.
+ * `src/Plugin/Riftbound/.agent/moteur/02-couts-non-standard-et-origines.md#lannulation-suit-la-ressource` interdit partout ailleurs.
  *
  * <a id="le-mot-clef-est-lu-du-corpus"></a>
  * **Le mot-clef `[Hidden]` est la seule question que `Game/` ne peut pas poser** (811.5, §7.3) :

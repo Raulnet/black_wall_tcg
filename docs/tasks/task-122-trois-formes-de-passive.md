@@ -101,7 +101,7 @@ Trois familles de passive, **14 cartes**, chacune sur un lecteur qui existe à u
    (**14-16, 17 226 pas**) et une paire qui porte Karthus, Blue Sentinel, Red Brambleback ou
    Vayne. 0 gel. Le compte de déclenchements amplifiés, d'entrées prêtes par condition, de jeux
    à un lieu accordé.
-6. Documentation : ce dossier ; `.agent/moteur.md#la-permission-accordee` (six valeurs),
+6. Documentation : ce dossier ; `src/Plugin/Riftbound/.agent/moteur/13-permissions.md#la-permission-accordee` (six valeurs),
    `#letat-dentree` (la condition d'existence), une phrase sous « Les déclenchements »
    (l'amplificateur) ; `make measures-index`.
 
@@ -139,7 +139,7 @@ Trois familles de passive, **14 cartes**, chacune sur un lecteur qui existe à u
 **Deux seulement entrent dans la LISTE JOUABLE** (`RiftboundPlayableCardsTest`, 241 → 243 à plateau
 vide, 269 → 271 avec une unité) : `Sai Scout` et `Sneaky Deckhand` sont en Energy pure, les quatre
 autres impriment un Power qu'un balayage à douze runes Mind ne paie pas (164.2.b,
-`.agent/moteur.md#liste-jouable-plateau`). L'écart entre les deux listes reste à 28.
+`src/Plugin/Riftbound/.agent/moteur/06-sieges-cpu-et-offre.md#liste-jouable-plateau`). L'écart entre les deux listes reste à 28.
 
 **Trois attentes de test ont bougé, et aucune n'est un correctif** : deux refus passent d'un mot de
 FORME (`static:optional`) au chantier qu'ils nomment (`LegionAbilityTest`, `PlayEffectShapeTest`),

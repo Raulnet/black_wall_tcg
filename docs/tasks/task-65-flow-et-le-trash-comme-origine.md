@@ -4,7 +4,7 @@
 effort medium). **Les quatre ⚖️ de ce dossier sont CONFIRMÉS par Raulnet le 2026-09-04.**
 Aucun prérequis de task : ce qu'elle ouvre est une ZONE, et c'est la task que
 `.agent/moteur.md` nomme depuis la task-04 (« *une seconde zone d'origine dans `PlayCard::begin()`* »)
-et que `.agent/plateau.md#refonte-chaine-et-trash` attend comme producteur. **Discipline de
+et que `src/Plugin/Riftbound/.agent/plateau.md#refonte-chaine-et-trash` attend comme producteur. **Discipline de
 contexte** : jamais un fichier >400 lignes ni une sortie volumineuse en entier ; `grep`/`sed -n` par
 tranches ≤ 80 lignes ; coverage par `--format=json --output=fichier` + script filtré ; `make test` par
 `tail -6` ; grouper les commandes indépendantes dans UN appel. **Règle transverse** : rejoue la mesure
@@ -83,7 +83,7 @@ portent un `play` à `fromZone: trash` au total.)
 
 **Et un fait de front, tranché d'avance** : `trash.js` liste et n'envoie rien, et la décision du
 2026-09-03 est « *zéro ligne de JS ni de CSS tant que la spécification n'existe pas* »
-(`.agent/plateau.md#refonte-chaine-et-trash`). Cette task livre la RÈGLE, le chemin HTTP et le
+(`src/Plugin/Riftbound/.agent/plateau.md#refonte-chaine-et-trash`). Cette task livre la RÈGLE, le chemin HTTP et le
 siège CPU ; le geste humain à l'écran attend la spécification, et la donnée qu'elle attend
 (`gestures` sur les cartes du Trash) sera servie ici.
 
@@ -176,7 +176,7 @@ déjà `alternate_play_cost`). Règles : 829, 419.1.a, 419.3, 383.2.c.1, 108.2.d
 11. Documentation : ce dossier, `.agent/database.md` (schéma 1.32, l'ADR), `.agent/moteur.md` (« les
     zones qui écoutent » : le Trash y entre pour UNE forme ; `Death from Below` et `Immortal Phoenix`
     sortent de la colonne « ce qui le débloque »), `.agent/routing.md` (`gestures` sur le Trash ;
-    `chain.items[].origin` peut valoir `trash`), `.agent/plateau.md#refonte-chaine-et-trash` (la
+    `chain.items[].origin` peut valoir `trash`), `src/Plugin/Riftbound/.agent/plateau.md#refonte-chaine-et-trash` (la
     troisième ligne du tableau a son producteur — la spécification peut partir de ce qui est servi),
     `make measures-index`.
 

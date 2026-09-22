@@ -54,7 +54,7 @@ bien un changement de zone au sens de la 124.
   regardé) — ce que `Stacked Deck` réemploie ;
 - `EffectStep::$actorStep` / `performerRole` (97, 107 — « *its owner* » = le propriétaire d'un objet
   lié, 127.1) ;
-- `.agent/moteur.md#le-play-en-resolution` (la zone d'une cible), `#reveler-une-main-un-regard`.
+- `src/Plugin/Riftbound/.agent/moteur/19-play-en-resolution.md#le-play-en-resolution` (la zone d'une cible), `#reveler-une-main-un-regard`.
 
 ## Spécification — deux tranches, un commit chacune
 

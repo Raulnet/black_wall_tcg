@@ -35,7 +35,7 @@
  * <a id="la-marque-est-distincte"></a>
  * ## Viser n'est pas jouer — la marque est une AUTRE marque
  *
- * `.agent/plateau.md#cibler-au-clic` le demandait mot pour mot : « marquer *on peut jouer ceci* et
+ * `src/Plugin/Riftbound/.agent/plateau.md#cibler-au-clic` le demandait mot pour mot : « marquer *on peut jouer ceci* et
  * *on peut viser ceci* du même trait ferait lire une désignation comme un coup ». La marque
  * employée est `.fx-target`, **du thème** (section 30.4) — UX §94 en demande trois, « la source qui
  * demande, les candidats éligibles, celui qui est retenu », et celle-ci est la deuxième. Comme à la

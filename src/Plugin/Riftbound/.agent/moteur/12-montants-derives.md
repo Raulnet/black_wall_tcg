@@ -1,0 +1,129 @@
+# Moteur Riftbound — Montants dérivés, la Might de celui qui frappe, le « instead »
+
+> **Se consulte par ancre, jamais entier** : [`MOTEUR_INDEX.md`](../MOTEUR_INDEX.md) donne, pour chaque
+> ancre et chaque titre, le fichier qui la porte. Corps déménagé **mot pour mot** depuis
+> `.agent/moteur.md` (lignes 1550 à 1669 au commit `be3807e7`) par la task-146
+> ([ADR 0076](../../../../../docs/adr/0076-la-doctrine-du-moteur-riftbound-vit-dans-son-plugin.md)) :
+> seuls les chemins relatifs des liens ont été recalculés.
+
+<!-- fin de l'en-tête — le corps recopié mot pour mot commence à la ligne suivante -->
+<a id="un-montant-derive"></a>
+**UN MONTANT AUSSI SE COMPTE, ET IL SE LIT À L'EXÉCUTION** (359.3.f.4, task-101) : « *deal damage
+equal to my Might* » et « *draw 1 for each of your Mighty units* » ne chiffrent rien à la
+compilation. `EffectStep::$amount` reste un `?int` et le pas porte une **recette**
+({@see DerivedAmount}) de **trois** formes fermées — la Might COURANTE de la source (359.3.f.1,
+710), un COMPTE multiplié par le facteur imprimé, et depuis la task-116 une **CONDITION** qui
+choisit entre les deux nombres qu'une carte imprime (359.3.e, « *Deal 2. If it's attacking, deal 4
+**instead*** ») —, que `EffectExecutor::perform()` résout au moment qu'écrit la règle : « *checked
+on execution of the referencing instruction* ». **Rien n'est stocké et aucun schéma ne monte.**
+
+**UNE QUATRIÈME LECTURE S'Y AJOUTE, ET C'EST LA SEULE QUI SE FASSE PAR CIBLE** (432, task-119) : le
+DOUBLE lit la Might de l'objet **modifié** et non celle de la source, donc son nombre n'est pas un
+fait du pas mais un fait de chaque membre — un `each` double chaque unité de SA Might. Elle se lit
+au site du snapshot de la 477.3.b (`#le-snapshotting`) et non ici, parce que c'est le seul endroit
+qui ait la cible sous la main.
+
+<a id="la-might-de-celui-qui-frappe"></a>
+**ET LA STAT SE LIT SUR CELUI QUI FRAPPE, PAS SEULEMENT SUR LA SOURCE** (417, 359.3.f.1, task-121) :
+la règle met « *my* » et « *its* » dans la **même phrase** et leur donne **deux** référents — « *the
+source of those abilities, **or … one or more targets** of a spell or ability* ». « *Deal damage
+equal to **my** Might* » lit le premier, « ***It** deals damage equal to **its** Might* » le second,
+et ce qui dit lequel est le champ `source` du nœud, c'est-à-dire **qui inflige les dégâts**.
+`DerivedAmount::ofBoundStat()` est la forme de plus : un RANG et jamais une instance, la stance de
+`$boundToStep` et d'`$actorStep`.
+
+**UN DUEL EST DEUX PAS, ET LES DEUX MIGHT SONT CELLES D'AVANT LE PREMIER COUP** (⚖️ n°1 de la
+task-121, option A). « *They deal damage equal to their Mights to each other* » (`Challenge`) est
+**deux** instructions `deal_damage` au même rang de cibles, croisées — A frappe B avec la Might de
+A, B frappe A avec la Might de B. Que les deux nombres soient ceux d'avant le duel n'a demandé
+**aucune ligne** : la 417.1.b **MARQUE** les dégâts sans toucher à la Might (710), et la 321
+interdit un Cleanup pendant une résolution, donc B est encore sur le Board avec sa Might entière
+quand il riposte. Pré-lire les deux aurait figé ce que la 359.3.f.4 fait justement vérifier
+« *on execution of the referencing instruction* ».
+
+**La grammaire écrit « *its* » de DEUX façons et les deux disent le même objet**, mesuré sur les 17
+nœuds à `source` du corpus : 13 redisent la liaison du frappeur, 3 laissent « *its* » sous sa forme
+non marquée (`role: self`) et 1 frappe par la source elle-même. **Zéro n'en nomme deux
+différentes**, et une liaison qui contredirait le frappeur est refusée par son nom
+(`stat_ref:might:dealt_by_other`) — en choisir un serait inventer le nombre.
+
+**Ce qui reste refusé porte son nom**, zéro occupant chacun : un frappeur sous un montant IMPRIMÉ
+(`deal_damage.source:printed_amount` — il ne déciderait alors plus rien que ce moteur observe), un
+`source` qui nomme un JOUEUR (`:player`, 710 — un joueur n'a pas de Might), une référence en avant
+(`:unbound`). **`Alpha Strike` reste dehors** sous `deal_damage.distribution` (417, une RÉPARTITION,
+task-119), et tout effet autre que `deal_damage` continue de refuser `source` — `kill.source` en est
+la preuve vivante. Somme close des six, les 17 nœuds et remesures CPU :
+[task-121](../../../../../docs/tasks/task-121-la-source-des-degats.md#mesures).
+
+<a id="le-instead-est-un-montant"></a>
+**LE « *… INSTEAD* » D'UNE CARTE EST UN MONTANT, PAS UN REPLACEMENT** (task-116). La grammaire
+l'écrit en deux nœuds — l'instruction, puis un `conditional: {replacesPrevious: true}` qui la redit
+avec un autre nombre — et le compilateur les **fusionne en UN pas**
+(`RiftboundEffectCompiler` `#fusionner`) : les compiler en deux rangs appliquerait les DEUX, et le
+rang est ce que trois tables du moteur clefent (355.15, 355.3, 419.3). Ce n'est **pas** le
+Replacement de la 370 (« *would … instead* »), qui intercepte un ÉVÉNEMENT et n'a toujours aucun
+producteur. Le sujet de la condition voyage comme une cible — un RANG lié (359.3.e.14) ou la SOURCE
+(359.3.f.1) —, et deux prédicats entrent : `SubjectHasState` (l'état binaire de l'objet qu'on lui
+passe) et `PhaseIs`, **le premier de ce moteur qui interroge la structure du tour** (304, « *your*
+Beginning Phase » est deux questions). Un *look-back* ne refuse plus que ce qui parle d'un OBJET
+(`#le-look-back-de-might` vaut pour la Might ; la 124.1 n'efface pas la phase courante). Somme close
+des huit, écart au cadrage et remesures :
+[task-116](../../../../../docs/tasks/task-116-le-instead-a-condition.md#mesures).
+
+**Il est lu UNE fois par pas, jamais par membre d'un `each`** — l'inverse exact du snapshot de la
+477.3.b, qui est par CIBLE (`#le-snapshotting`). L'écart n'est pas un choix : la 477.3.b limite un
+effet *à sa cible*, la 359.3.f.4 lit une information *de l'instruction*.
+
+**Une CONDITION qui parle de la cible fait exception, et c'est la même règle lue à l'endroit** : si
+l'instruction décrit N objets (355.10.d) et que sa condition dit « *it* », le nombre n'est pas un
+fait du pas mais un fait de chaque membre, donc il se lit par membre (`EffectExecutor`
+`#lu-par-cible`). **Zéro occupant au corpus** — les six cartes fusionnées désignent une cible
+unique —, et la branche est écrite parce que la grammaire sait l'écrire : sans elle le sujet
+vaudrait `null` pour chaque membre, c'est-à-dire « la condition est fausse » sans que rien ne le
+dise.
+
+| Qui porte le montant | Ce qu'il peut lire | Qui le résout |
+|---|---|---|
+| un **pas de résolution** | la Might de la source (710), ou un compte dont la population PEUT lire une Might (708, « *Mighty* ») | `EffectExecutor`, par le **même** énumérateur que les objets d'un `each` |
+| une **passive** (477.3) | un compte SEUL, dont la population **ne lit aucune Might** | `LayersResolver` `#le-compte-dune-passive`, par `BoardPopulation` — celui qui répond sans Might |
+
+**La seconde ligne EST la borne de la 476** (⚖️ n°3 de la task-101, option A) : un montant de passive
+est relu à chaque passe du point fixe, donc y lire une Might le relancerait sur lui-même — la borne
+que `PassiveAbility` `#la-condition-est-lue` posait déjà pour une CONDITION. Elle est tenue des deux
+côtés : le compilateur refuse par son nom (`static:amount:count:filter:might`) et `BoardPopulation`
+**LÈVE** si une contrainte en portait une malgré tout.
+
+**La portée `self` d'une passive s'ouvre avec ce montant, et pas autrement** : `#pas-la-portee-self`
+refusait treize nœuds sur quatorze *parce que leur montant était dérivé*, donc le refus n'a plus
+d'objet pour eux — et il reste entier pour le quatorzième, dont le montant est une CONSTANTE et dont
+le « *while* » a été perdu par la grammaire.
+
+**Ce qui reste refusé porte son nom** : `stat_ref:energy_cost` (le coût d'une carte DÉFAUSSÉE, qu'une
+défausse ne consigne pas dans la table de la 355.15), `count:filter:type:battlefield` (un Battlefield
+est une **case** du Board et non un objet posé dessus, 141.1.a.1), `count:filter:no_type` (une
+population qui n'est qu'un tag), `binary:{op}` (`multiply` seul — les 15 nœuds du corpus l'écrivent
+tous) et `static:amount:stat_ref:passive` (la dépendance de la 478-479). Somme close des 27 cartes,
+deux critères de population entrés et remesures CPU :
+[task-101](../../../../../docs/tasks/task-101-les-nombres-derives.md#mesures).
+
+**Une passive CONDITIONNELLE vise sa propre source** (⚖️ n°1 de la task-84) : `FriendlyGrant` porte
+un `condition` et un `sourceOnly`, relus à chaque calcul comme `[Level N]` (824.1.c) et jamais posés
+en `ActiveEffect`. Une passive `self` **sans** condition reste refusée — un « *while* » perdu par la
+grammaire s'appliquerait en permanence, c'est-à-dire PLUS que la carte.
+
+**Les deux faits d'événement sont LUS depuis la task-98** — « *if you've spent [4] or more* »
+(444.1) et « *if you assigned 3 or more excess damage* » (465.2.c.4) : `EmittedEvent` porte une
+charge utile (schéma 1.42, `#la-charge-utile-dun-fait`), et {@see EventFactIs} est le premier
+prédicat de ce dossier à ne poser **aucune** question au plateau. **Le CUMUL sur le tour est lu
+depuis la task-131** (`#compter-comparer-exister`) ; ce qui reste refusé par son nom est une
+population d'assignation que la 465.2.c ne redit pas.
+
+<a id="le-look-back-de-might"></a>
+**`lastObservedMight` NE RÉPOND PAS à « *if it HAD 3 [M] or less* »**, et c'est mesuré :
+`CardInstance::moveTo()` le remet à `null` au changement de zone (124.1 / 709), c'est-à-dire sur la
+transition même qu'un `kill` provoque — le champ vaut `null` quand la condition l'interroge. Même
+sans ce reset il serait faux, la 321 interdisant un Cleanup pendant une résolution. Le refus porte
+son nom (`comparison:stat:might:target_binding`, 6 nœuds) et ce qui le débloquerait est un
+**instantané pris au moment du fait**. Récit et mesures :
+[task-84](../../../../../docs/tasks/task-84-les-conditions-de-plateau.md#mesures).
+

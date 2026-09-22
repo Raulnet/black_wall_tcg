@@ -136,7 +136,7 @@ détection). La Legend Zone écoute (383.2.c, déjà vrai).
 - `Boardgame::delayedAbilities()` (`:1894`, schéma 1.38) porte les RECETTES retardées avec
   `DelayedWindow`, `DelayedQuantifier` et `boundToInstanceId` ; deux sortes sur trois sont écrites
   (le déclencheur 390.2, la passive 390.4) et **`delayed:replacement` est le refus nommé de la
-  troisième** (`.agent/moteur.md#une-capacite-retardee`, « *demande un point d'interception AVANT
+  troisième** (`src/Plugin/Riftbound/.agent/moteur/07-etat-dentree-replacement-retardees.md#une-capacite-retardee`, « *demande un point d'interception AVANT
   l'événement (370.1.c)* »). Le point existe depuis la 120.
 
 **Ce qui s'écrit** : `DelayedAbilityShape` lit la forme « *The next time it dies this turn, X
@@ -157,7 +157,7 @@ entre deux verbes) — nommé, pas tranché.
 recall it exhausted instead* » est le Replacement OPTIONNEL de la 371.2 : la question se pose hors
 de toute résolution, au milieu de la 323.5 — le refus `would_instead:die:optional` de The Boss et
 d'Altar of Blood, dont la 124 a mesuré que la pile de continuations ne suffit pas
-(`.agent/moteur.md#le-replacement-optionnel`, une file de décisions AVANT le Cleanup).
+(`src/Plugin/Riftbound/.agent/moteur/07-etat-dentree-replacement-retardees.md#le-replacement-optionnel`, une file de décisions AVANT le Cleanup).
 - **Option A (recommandée)** : la carte compile sa partie retardée et **bute sur
   `would_instead:die:optional`**, comme The Boss — le refus DESCEND d'une couche et nomme le vrai
   chantier ; elle sera reprise avec The Boss à son rang de pile (`ogn-269`, task ~147).

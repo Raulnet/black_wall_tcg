@@ -272,7 +272,7 @@ final class SessionPlayPageTest extends WebTestCase
      * **`null` veut dire « le NAVIGATEUR la lie, pas nous »**, et il y a désormais deux lignes dans
      * ce cas — `Tab` (l'ordre de tabulation) et `F11` (le plein écran). Ce n'est pas une échappoire
      * pour les touches difficiles à confronter : c'est la moitié de la convention de
-     * `.agent/plateau.md#touches` qui dit qu'une bascule d'affichage se lit dans la rangée
+     * `src/Plugin/Riftbound/.agent/plateau.md#touches` qui dit qu'une bascule d'affichage se lit dans la rangée
      * F9 → F10 → F11, dont le dernier cran n'est pas à nous. Une touche que ce dépôt lie vraiment
      * et qu'on rangerait ici cesserait d'être confrontée, donc `null` se justifie ligne par ligne et
      * l'assertion qui le remplace est écrite en face (voir le `foreach` ci-dessus).
@@ -301,7 +301,7 @@ final class SessionPlayPageTest extends WebTestCase
      * que ce garde existe pour empêcher.
      *
      * Elles sont **deux et pas une** depuis le 2026-08-25 : `F11` a rejoint `Tab` avec la rangée
-     * F9 → F10 → F11 (`.agent/plateau.md#touches`), dont le dernier cran est le plein écran du
+     * F9 → F10 → F11 (`src/Plugin/Riftbound/.agent/plateau.md#touches`), dont le dernier cran est le plein écran du
      * navigateur. Le refus explicite est ce qui compte ici — une ligne d'aide qui annoncerait `F11`
      * pendant qu'un module la lie serait un raccourci volé au navigateur, et c'est exactement ce que
      * l'assertion cherche.

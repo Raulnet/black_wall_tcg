@@ -16,7 +16,7 @@ use App\Core\Contract\FeatureScorerInterface;
  * ⚖️ n°2 (Raulnet, 2026-08-25) fait entrer les scores de chaque alternative dans
  * `session_decisions.detail`, donc deux questions se posent au même instant : *laquelle prend-on*
  * et *pourquoi*. Les faire répondre par deux passages serait le défaut que
- * `.agent/moteur.md#showdown-ne-se-refermait-pas` a coûté une fois — deux listes recopiées qui
+ * `src/Plugin/Riftbound/.agent/moteur/03-fenetres-continuations-et-regards.md#showdown-ne-se-refermait-pas` a coûté une fois — deux listes recopiées qui
  * finissent par diverger, et un journal qui expliquerait un choix que la politique n'a pas fait.
  *
  * Ici il n'y a qu'un `rank()` : `best()` en prend la tête, `explain()` le sérialise. Un désaccord

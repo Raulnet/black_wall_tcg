@@ -34,7 +34,7 @@ use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
  * appariements gèlent **zéro** fois sur le code d'avant (30 graines chacun) et la partie gelait
  * après, à la première coïncidence — graine 25, `Vex Champion Deck` contre lui-même.
  *
- * **C'est le gel de `.agent/moteur.md#long-etait-vert-sur-un-gel`**, dans sa forme bruyante : une
+ * **C'est le gel de `src/Plugin/Riftbound/.agent/moteur/03-fenetres-continuations-et-regards.md#long-etait-vert-sur-un-gel`**, dans sa forme bruyante : une
  * `LogicException` plutôt qu'un `awaiting: none` silencieux. Le test tient les deux bords — le
  * moteur se tait, et le siège est bien celui que le lot attend.
  */
@@ -81,7 +81,7 @@ final class PendingTriggersOutrankAnEngineStepTest extends KernelTestCase
      *
      * Un `false` renvoyé vers un `awaitedSeat()` qui répondrait `null` aurait remplacé un plantage
      * par un gel silencieux, c'est-à-dire par le défaut que
-     * `.agent/moteur.md#long-etait-vert-sur-un-gel` demande de ne jamais accepter.
+     * `src/Plugin/Riftbound/.agent/moteur/03-fenetres-continuations-et-regards.md#long-etait-vert-sur-un-gel` demande de ne jamais accepter.
      */
     public function test_the_seat_the_batch_awaits_is_the_one_the_engine_hands_over_to(): void
     {

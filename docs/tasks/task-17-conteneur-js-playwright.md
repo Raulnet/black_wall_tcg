@@ -392,7 +392,7 @@ Commentaires déménagés depuis le bloc `## Commands` de `CLAUDE.md` le 2026-09
 #               les deux sens : la liste montre l'ordre de RÉSOLUTION, l'identifiant porte l'ordre de
 #               PLACEMENT, et un test vérifie que la relire rend l'ordre de départ.
 #               AUCUN parcours Playwright ne l'accompagne, et c'est MESURÉ : 210 parties sur six
-#               appariements, ZÉRO `order_triggers` — voir `.agent/plateau.md#ordonner-des-declenchements`.
+#               appariements, ZÉRO `order_triggers` — voir `src/Plugin/Riftbound/.agent/plateau.md#ordonner-des-declenchements`.
 #               ⚠️ ET UN WORKTREE FRAIS NE SAIT PAS REJOUER `js-e2e` : il ne porte que les fichiers
 #               SUIVIS, donc il lui manque `var/e2e-stage.json` (le manifeste des plateaux
 #               pré-montés) et les 611 Mo de `public/images/game/*/cards/`. Ce qui remplace la

@@ -1357,7 +1357,7 @@ final class RiftboundTriggerDetectorTest extends TestCase
     /**
      * **`Frigid Jewel` (unl-074-219) compte des PIOCHES, et la pioche de tour en est une** (413.1,
      * 315.3) : le fait est crié par CARTE depuis la task-87 — « *parce que `Frigid Jewel` compte* »
-     * (`.agent/moteur.md#trois-engine-facts-de-moins`) —, donc « *your second card each turn* » lu
+     * (`src/Plugin/Riftbound/.agent/moteur/16-grain-du-refus-et-declenchements.md#trois-engine-facts-de-moins`) —, donc « *your second card each turn* » lu
      * sur `draw` se compte exactement comme sur `card_played`.
      */
     public function test_your_second_draw_each_turn_fires_on_the_second_draw(): void

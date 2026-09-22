@@ -1242,7 +1242,7 @@ final readonly class RiftboundSessionProjection implements GameSessionPlayInterf
             // Energy universelle rangée en « fury » affirmerait une couleur que le pool n'a pas.
             // Ce n'est PAS la clef `power` d'un `pay.detail`, qui est le reste-à-PAYER et dont le
             // vocabulaire fermé est celui des domaines (`.agent/routing.md`) : ici on décrit ce
-            // qu'on TIENT. **Aucun pixel ne la rend** (`.agent/plateau.md#rangee-runes`).
+            // qu'on TIENT. **Aucun pixel ne la rend** (`src/Plugin/Riftbound/.agent/plateau.md#rangee-runes`).
             'powerPool' => $player->powerPool(),
             // 377.2.b / 166.3 — les POCHES FLÉCHÉES du pool, aux DEUX sièges : un Rune Pool est de
             // l'Information Publique, donc ce qu'il porte et ce que la carte en borne le sont
@@ -1250,7 +1250,7 @@ final readonly class RiftboundSessionProjection implements GameSessionPlayInterf
             // cardTypes}` ou `{window}` —, la stance de tout ce payload : le client IMPRIME
             // l'identifiant, il ne le traduit pas. Clef TOUJOURS présente, `[]` compris : « ce
             // siège n'a aucune poche » est une réponse. **Aucun pixel ne les rend**
-            // (`.agent/plateau.md#rangee-runes`).
+            // (`src/Plugin/Riftbound/.agent/plateau.md#rangee-runes`).
             'pockets' => array_map(
                 static fn (RunePocket $pocket): array => [
                     'purpose' => $pocket->purpose->jsonSerialize(),

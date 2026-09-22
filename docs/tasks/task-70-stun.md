@@ -274,4 +274,4 @@ Lux/Garen. La remontée « un plateau pré-monté pour `order_triggers` » reste
 - « *While there's a stunned enemy unit* » (`Kennen`) — une passive conditionnelle, la 43 T2 ;
 - les écoutantes que la task-71 débloquera ;
 - le **rendu** : zéro ligne de JS, zéro ligne de CSS. `stunned` est servi et rien ne le pose
-  (`.agent/plateau.md#unite-blessee`, sixième ligne).
+  (`src/Plugin/Riftbound/.agent/plateau.md#unite-blessee`, sixième ligne).

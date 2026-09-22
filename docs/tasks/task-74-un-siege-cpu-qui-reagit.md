@@ -260,7 +260,7 @@ siège), et la Chain n'y porte qu'un item, **contrôlé par ce même siège**. D
 
 `riftbound:game:measure --deck1="Lux Proving Grounds" --deck2="Garen Proving Grounds" --runs=30`
 sous le défaut inchangé : **24 / 6, 12 645 pas, 539 cartes jouées, 23,7 demi-tours** — la valeur que
-`.agent/moteur.md#419-4-a` publie depuis la task-72, **identique**. `deck_plan:pass_always` rend par
+`src/Plugin/Riftbound/.agent/moteur/18-charge-utile-et-structure-du-tour.md#419-4-a` publie depuis la task-72, **identique**. `deck_plan:pass_always` rend par
 ailleurs le relevé de `deck_plan` au caractère près (15/15, 10 328 pas), ce qui vérifie que le
 préfixe nommé et le défaut nu sont bien le même profil.
 

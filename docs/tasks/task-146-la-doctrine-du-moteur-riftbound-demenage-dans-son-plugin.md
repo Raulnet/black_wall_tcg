@@ -173,3 +173,170 @@ reste dans le plugin).
    de `src/` et `tests/` ont bougé) ; reporting ; retrait du worktree et de la branche. Puis la
    **140** part, sur une base où `.agent/moteur.md` est générique — son `## Journal des .agent`
    écrit donc dans `src/Plugin/Riftbound/.agent/moteur/…`, et c'est la première task à le faire.
+
+## Livrée
+
+Livrée le 2026-09-23 en quatre commits, un par tranche, sur `worktree-agent-task-146` (partie de
+`main` `be3807e7`). **Aucune ligne de code PHP/JS n'a changé** hors des docblocks réécrits par
+`redirect_anchors.py` ; aucun schéma, aucun ADR de plus que le 0076. `make test` n'est **pas**
+rejoué dans le worktree (recette « Lancement », point 2) : il se rejoue sur `main` au merge.
+
+- **T1** — `.agent/moteur.md` → `src/Plugin/Riftbound/.agent/moteur/`, **vingt** fichiers par
+  mécanique (6,8 à 15,3 Ko), par `move_blocks.py` et la SPEC `spec-moteur.json` ;
+  `tools/docs/anchor_index.py` et `MOTEUR_INDEX.md` (`make moteur-index` / `make moteur-check
+  GAME=riftbound`) ; la section « État du moteur » du `CLAUDE.md` du plugin ; `.agent/moteur.md`
+  réécrit générique ; 189 renvois redirigés dans 105 fichiers.
+- **T2** — `plateau.md` et `plan-de-deck.md` déménagent **entiers** (`git mv`, en-tête composé),
+  94 renvois vers `plateau.md` redirigés, aucun vers `plan-de-deck.md` ; deux stubs génériques.
+- **T3** — `routing.md` et `database.md` scindés par `spec-routing.json` et `spec-database.json` :
+  `projection`, `awaiting.detail` et `/api/decks/{id}/chains` d'un côté ; `deck_plan`, les valeurs
+  de `decided_by` et la table des versions de schéma 1.12 → 1.53 de l'autre. Le Core garde le
+  contrat et un lien par bloc.
+- **T4** — la mesure, ce dossier, et deux correctifs d'outillage qu'elle a trouvés (ci-dessous).
+
+**Rejouer le découpage** : `git show be3807e7:.agent/moteur.md > var/task146-orig/moteur.md`, puis
+`python3 tools/docs/move_blocks.py <dossier>/spec-moteur.json --orig var/task146-orig --verify`
+(idem pour `spec-routing.json` et `spec-database.json`, contre `.agent/{routing,database}.md` au
+commit `3e26ea6a`). La concaténation des corps dans l'ordre du SPEC rend l'original **à l'octet
+près, moins les en-têtes et hors les liens relatifs recalculés** — les `*-concat.diff` de ce
+dossier ne portent que ces lignes-là.
+
+## Mesures
+
+<a id="mesures"></a>
+
+<a id="context-size-146"></a>
+### Ce que `CLAUDE.md` importe — `make context-size`, avant (`be3807e7`) et après
+
+| Fichier | caractères avant | tokens avant | caractères après | tokens après | écart |
+|---|---|---|---|---|---|
+| `CLAUDE.md` | 37150 | 9288 | 37266 | 9316 | +28 |
+| `.agent/architecture.md` | 8620 | 2155 | 8620 | 2155 | +0 |
+| `.agent/conventions.md` | 4495 | 1124 | 4495 | 1124 | +0 |
+| `.agent/plugin.md` | 4811 | 1203 | 4811 | 1203 | +0 |
+| `.agent/routing.md` | 59203 | 14801 | 21383 | 5346 | -9455 |
+| `.agent/frontend.md` | 5651 | 1413 | 5651 | 1413 | +0 |
+| `.agent/database.md` | 54189 | 13547 | 26871 | 6718 | -6829 |
+| `.agent/ai.md` | 13607 | 3402 | 13607 | 3402 | +0 |
+| `.agent/lua.md` | 2456 | 614 | 2456 | 614 | +0 |
+| `.agent/roadmap.md` | 14268 | 3567 | 14599 | 3650 | +83 |
+| `.agent/moteur.md` | 221876 | 55469 | 8017 | 2004 | -53465 |
+| `.agent/plan-de-deck.md` | 16012 | 4003 | 1583 | 396 | -3607 |
+| `.agent/plateau.md` | 62553 | 15638 | 2210 | 552 | -15086 |
+| **TOTAL** | **504891** | **126224** | **151569** | **37893** | **-88331** |
+
+Relevés bruts : `context-size-before.json`, `context-size-after.json`. **L'avant n'est pas celui du
+cadrage** (124 243 sur `f41292dd`) : la 143 a ajouté ~2 000 tokens entre-temps, dont sa section de
+`moteur.md`. **L'après (37 893) dépasse la cible annoncée (~30 000)**, et l'écart est nommé : les
+contrats gardés dans `routing.md` et `database.md` pèsent encore ~12 000 tokens à eux deux — la
+part Core de ces fichiers (auth, session, rollback, `ai_profiles`, `optimizer_runs`,
+`session_decisions`) n'était pas dans le périmètre du déménagement.
+
+<a id="citations-146"></a>
+### Le recensement — `docs/rules-citations.md`, racine `.agent`
+
+| Racine | avant (`be3807e7`, régénéré) | après |
+|---|---|---|
+| `.agent` | 1 469 | **78** |
+| `src/Plugin/Riftbound` | 17 344 | 18 737 |
+| `CLAUDE.md` | 14 | 14 |
+| **total** | 37 043 | 37 045 |
+
+Le recensement suivi à `be3807e7` était déjà celui de ce total ; il est régénéré ici sur une copie
+de l'arbre à ce commit (`git archive be3807e7`). **+2 au total** : l'exemple `grep -n '356.4'` de la
+section « État du moteur » du `CLAUDE.md` du plugin en est un. **Ce dossier en ajoute 26 à la racine `docs`** — les numéros de la liste des restes ci-dessous —, d'où le 37 071 que le recensement suivi affiche après ce commit ; une liste de citations est elle-même un ensemble de citations. **`MOTEUR_INDEX.md` est exclu du
+recensement** comme `RULES_INDEX.md` (`cite-rulebook.py`, `SOURCES`) : ses « numéros cités » sont la
+projection de ceux des fichiers de `moteur/`, et les compter deux fois ferait bouger le compte à
+chaque régénération d'un dérivé. Les en-têtes composés écrivent leurs plages de lignes « 418 à 551 »
+et non « 418–551 », qu'une PLAGE du recensement lisait comme deux citations.
+
+**78 restent sous `.agent`, et la cible zéro ne vaut que pour les fichiers importés** : 47 sont dans
+`.agent/mesures.md`, qui n'est pas importé (un index généré). **31 restent dans des fichiers
+importés — listés, pas corrigés** :
+
+| Fichier | ligne : numéro |
+|---|---|
+| `.agent/ai.md` (11) | 64 : 142.4.b, 355.9.b, 190.3.a.1 — 65 : 414.1, 464.2.c, 163.1, 106, 137 — 66 : 338.1.b — 105 : 464.2.c — 106 : 190.3.a.1 |
+| `.agent/routing.md` (8) | 24 : 103.2.b — 44 : 103.1.b — 85 : 108.7, 128 — 127 : 103.2.b — 129 : 103.2.b — 206 : 422 — 285 : 118 |
+| `.agent/database.md` (6) | 64 : 103.2.b, 103.2.a.3, 103.2.b.1 — 292 : 117 — 310 : 422.1.a, 357.2 |
+| `.agent/roadmap.md` (6) | 203 : 473, 480 — 219 : 449, 453 — 222 : 454, 458 |
+
+`ai.md` et `roadmap.md` n'étaient pas dans le périmètre ; les restes de `routing.md` et
+`database.md` sont dans des paragraphes Core gardés (le navigateur de règlement, le bloc « session »,
+le retour arrière, `detail.scores`).
+
+<a id="renvois-146"></a>
+### Les renvois redirigés, par extension
+
+| Source | `.md` | `.php` | `.js` | `.twig` | total |
+|---|---|---|---|---|---|
+| `moteur.md` (87 ancres, 105 fichiers) | 122 | 64 | 3 | 0 | 189 |
+| `plateau.md` (22 ancres) | 57 | 14 | 21 | 2 | 94 |
+| `plan-de-deck.md` | 0 | 0 | 0 | 0 | 0 |
+| **total** | **179** | **78** | **24** | **2** | **283** |
+
+`make check-anchors` : **1 396 références, 0 cassée** avant ; **1 501, 0 cassée** après (les liens
+des fichiers déplacés comptent désormais, un lien relatif sortant du dépôt étant ignoré par le garde
+au lieu d'être signalé). **Les 87 ancres n'ont pas bougé d'un caractère** — le cadrage en comptait
+85, la 143 en a posé deux.
+
+<a id="ce-qui-reste-au-plugin-146"></a>
+### Ce que la réécriture générique a laissé au plugin
+
+Un principe qu'on ne sait pas dire sans citer une règle est un principe Riftbound ; ceux-ci sont
+restés dans `src/Plugin/Riftbound/.agent/`, et le stub générique n'en porte qu'un lien :
+
+- le **Smart Pass** et les **trois passes** distinctes d'une fenêtre (`#le-smart-pass`) ;
+- les **runes tapées avant ou après la pose**, jamais à la place du joueur, et l'ordre de dépense —
+  poches fléchées d'abord, universel en dernier (`#les-poches-flechees`, `#luniversel-du-pool`) ;
+- les **neuf arrêts** d'une résolution et l'énumérateur que chacun désigne
+  (`#la-pile-de-continuations`, `#deux-couts-qui-demandent`) ;
+- le **sujet** d'un déclenchement, ses clauses et son plafond d'ordre (`#le-sujet-est-un-objet`,
+  `#une-condition-n-clauses`, `#le-plafond-dordre`) ;
+- le vocabulaire fermé de la **charge utile** d'un fait, clef par clef (`#la-charge-utile-dun-fait`) ;
+- le **Cleanup** et ce qu'il constate, la **structure du tour**, l'**état d'entrée** ;
+- côté plateau, la **convention des touches**, l'ordre physique des Battlefields, la garnison et la
+  HiddingZone ; côté plan, les **cinq motifs** qui écartent une chaîne.
+
+<a id="ecarts-146"></a>
+### Écarts au cadrage, nommés
+
+- **Correctif d'outillage — `redirect_anchors.py` balayait `tools/` seul** : son `ROOT` remontait
+  d'un répertoire de trop peu depuis son déménagement sous `tools/docs/`. Corrigé, avec deux ajouts :
+  les worktrees d'agent sont exclus, et un renvoi RELATIF reste relatif au fichier citant (un lien
+  Markdown écrit depuis `docs/tasks/` garde son préfixe `../../` devant le nouveau chemin).
+- **`move_blocks.py` gagne un genre `file`** : l'original n'écrivait qu'un ADR ou un ajout de
+  dossier, et dédentait puis rognait les blocs — ce qui interdit une concaténation à l'octet. Le
+  genre `file` recopie la plage telle quelle et recalcule les liens relatifs, seule transformation.
+- **Le corps n'est pas identique à l'octet** : 113 lignes de `moteur/`, 4 de `plateau.md`, 4 de
+  `plan-de-deck.md`, 1 de `routing.md` et 44 de `database.md` portent un lien relatif recalculé —
+  sans quoi le lien pointait hors du dépôt, ce que `check-anchors` ignore en silence.
+- **50 lignes de docblock dépassent 120 caractères** après redirection (les chemins
+  `src/Plugin/Riftbound/.agent/moteur/NN-*.md` sont longs). Aucun outil ne l'impose, 1 561 lignes le
+  dépassaient déjà ; elles ne sont pas refondues.
+- **Les mentions SANS ancre ne sont pas réécrites** : 67 lignes de `src/`, `tests/`, `public/js/`,
+  `templates/` et `config/` nomment `.agent/moteur.md` (38), `.agent/plateau.md` (16) ou
+  `.agent/plan-de-deck.md` (13) sans ancre, le plus souvent au passé (« `.agent/moteur.md` said since
+  task-04 … »). Elles désignent désormais le stub générique, qui renvoie au plugin.
+- **Les renvois nus `#ancre` en backticks** à l'intérieur des fichiers déplacés restent mot pour
+  mot ; certains désignent désormais une ancre d'un AUTRE fichier de mécanique. Ce ne sont pas des
+  liens et aucun garde ne les lit ; `MOTEUR_INDEX.md` dit où chacun vit.
+- **`make moteur-check` n'entre dans aucun agrégat** : `rules-check` porte les gardes du
+  règlement, pas de la doctrine. À lancer avant un merge qui touche `.agent/moteur/`.
+- **`plateau.md` déménage entier (65 Ko)** : le cadrage ne demandait la découpe que pour
+  `moteur.md`.
+- **`CLAUDE.md:134`** (`@.agent/moteur.md`) reste importé et désigne le générique ; `:264` et `:516`
+  pointent le plugin ; `:291` (`.agent/plan-de-deck.md`, « Le cycle du plan ») reste juste, la
+  section existant dans le stub.
+
+## Journal des .agent
+
+- `.agent/moteur.md`, `.agent/plateau.md`, `.agent/plan-de-deck.md` : réécrits génériques, zéro
+  numéro de règle (`grep -cE '\b[0-9]{3}(\.[0-9a-z]+)+'` rend 0 sur les trois), un lien vers
+  l'instance Riftbound de chaque principe.
+- `.agent/routing.md`, `.agent/database.md` : les blocs Riftbound partis, le contrat du Core gardé
+  avec un lien par bloc.
+- `.agent/roadmap.md` § « Mis de côté » : la table pointe les trois fichiers du plugin.
+- `src/Plugin/Riftbound/.agent/` : `moteur/` (vingt fichiers), `MOTEUR_INDEX.md` (généré),
+  `plateau.md`, `plan-de-deck.md`, `routing.md`, `database.md`.
+- `src/Plugin/Riftbound/CLAUDE.md` : section « État du moteur — par ancre, jamais entier ».

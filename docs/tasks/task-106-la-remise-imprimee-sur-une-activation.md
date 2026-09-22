@@ -70,7 +70,7 @@ aucune liste n'en porte, le dire et mesurer Lux/Garen seule.
 2. **⚖️ n°1 — où la remise se calcule** : **option A (recommandée)** — dans `totalForAbility()`, à
    l'étape 3 (403), relue à CHAQUE question par le même site : l'offre (`RiftboundActivations`), le
    paiement (`RiftboundActivateAction`), l'Equip d'un Weaponmaster (821.1.c.6) et l'attente `pay`
-   qui publie le reste dû — « *trois lecteurs veulent le même nombre* » (`.agent/moteur.md#le-total-cost`), et une source qui meurt entre l'offre et le paiement fait **remonter** le prix ; plancher
+   qui publie le reste dû — « *trois lecteurs veulent le même nombre* » (`src/Plugin/Riftbound/.agent/moteur/15-rune-pool-et-total-cost.md#le-total-cost`), et une source qui meurt entre l'offre et le paiement fait **remonter** le prix ; plancher
    de la 356.6 ; **option B** — la calculer dans l'offre seulement : le paiement refuserait ce que
    l'offre a promis.
 3. Tests : Grumpy Rockbear coûte `[12] − runes` (à 8 runes, `[4]` ; à 12, `[0]` — 356.6) ; Bashful
@@ -95,7 +95,7 @@ aucune liste n'en porte, le dire et mesurer Lux/Garen seule.
 
 6. Coverage avant/après, somme close des 7 (chaque second obstacle nommé — Baccai Sandspinner et
    Grumpy Rockbear ont un `[Empowered]` `[Deflect]`, entré par la 91), la paire CPU retenue avant/
-   après, Lux/Garen identique ; ce dossier ; `.agent/moteur.md#le-total-cost` (« *il a DEUX
+   après, Lux/Garen identique ; ce dossier ; `src/Plugin/Riftbound/.agent/moteur/15-rune-pool-et-total-cost.md#le-total-cost` (« *il a DEUX
    appelants* » gagne les remises d'activation : une phrase au présent) ; `task-63` : rien (le
    récit reste) ; `make rules-index` ; `make measures-index`.
 
@@ -238,7 +238,7 @@ résolutions, et une victoire qui bascule.
 
 ## Journal des .agent
 
-`.agent/moteur.md#le-total-cost` gagne `#la-remise-imprimee-sur-une-activation` : ce que
+`src/Plugin/Riftbound/.agent/moteur/15-rune-pool-et-total-cost.md#le-total-cost` gagne `#la-remise-imprimee-sur-une-activation` : ce que
 `totalForAbility()` lit désormais, la seconde forme lue sur la cible, et le nom des refus restants.
 Rien d'autre ne bouge — aucun schéma, aucune route, aucun genre d'attente.
 

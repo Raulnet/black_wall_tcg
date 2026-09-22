@@ -240,7 +240,7 @@ export class BoardView {
 
             // Le NOM du lieu, servi par la projection et posé sur la case pour le seul lecteur
             // qui en a besoin : `move.js destinationLabel()`, qui annonçait « Battlefield 2 »
-            // faute de pouvoir le nommer (`.agent/plateau.md#deplacer-une-unite`). Il décrit la
+            // faute de pouvoir le nommer (`src/Plugin/Riftbound/.agent/plateau.md#deplacer-une-unite`). Il décrit la
             // case, il n'ouvre aucun geste — comme `data-battlefield` juste au-dessus.
             if (battlefield.card?.name) {
                 node.dataset.battlefieldName = battlefield.card.name;
@@ -572,7 +572,7 @@ function strip(side, units) {
         // 441.1.a / 441.2 — le statut Empowered, posé par PRÉSENCE pour la raison de la ligne
         // au-dessus : la règle n'en connaît que deux états, donc `data-empowered="false"` sur
         // chaque unité serait un fait écrit là où il n'y a rien. C'est le CINQUIÈME état de
-        // `.agent/plateau.md#unite-blessee`, et aucun pixel ne le dessine.
+        // `src/Plugin/Riftbound/.agent/plateau.md#unite-blessee`, et aucun pixel ne le dessine.
         if (unit.empowered === true) {
             card.dataset.empowered = '';
         }

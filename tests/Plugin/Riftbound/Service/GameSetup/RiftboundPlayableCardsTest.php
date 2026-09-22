@@ -287,7 +287,7 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
      * **Elle avait RACCOURCI le 2026-08-24, de 24 à 22, et c'était le résultat de la tranche 7b.**
      * `Flame Chompers` (ogn-006-298) et `Mask Mother` (ven-094-166) écoutent `card_discarded` : le
      * fait n'avait aucun producteur, donc leur déclencheur était inerte et la carte jouable par
-     * vacuité (cas 1 de `.agent/moteur.md#grain-action`). La 7b a écrit le handler `discard` (422)
+     * vacuité (cas 1 de `src/Plugin/Riftbound/.agent/moteur/16-grain-du-refus-et-declenchements.md#grain-action`). La 7b a écrit le handler `discard` (422)
      * et son émetteur — le déclencheur part désormais, et son effet (`cost_gated` pour l'une, un
      * `modifier` pour l'autre) n'est pas exécutable, donc les deux cartes sont **retournées au
      * refus**.
@@ -627,7 +627,7 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
      * 841 → 835) et **trois seulement entrent ICI** : `Eager Drakehound` (sfd-006-221),
      * `Vanguard Attendant` (ogs-016-024) et `Yi, Honed` (ogs-009-024) demandent un Power d'un
      * domaine que ce balayage n'a pas — le motif d'absence le plus fréquent de cette liste
-     * (`.agent/moteur.md#liste-jouable-plateau`).
+     * (`src/Plugin/Riftbound/.agent/moteur/06-sieges-cpu-et-offre.md#liste-jouable-plateau`).
      *
      * **L'ÉCART reste 13** : un état d'entrée ne cible rien, donc les trois entrent des deux
      * côtés — le mouvement d'une caractéristique imprimée, et la première fois que ce compteur
@@ -1636,7 +1636,7 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
      * coût entre (357.2, 428.1.a.1) et le refus descend d'un cran encore :
      * `targeting_effect: move:filter:namedConditions:is_attacker`, le « *move an **attacking**
      * unit* » de son effet. **Trois motifs successifs, tous plus profonds que le précédent**, ce qui
-     * est la seule direction qu'une mécanique de plus puisse donner (`.agent/moteur.md#grain-action`)
+     * est la seule direction qu'une mécanique de plus puisse donner (`src/Plugin/Riftbound/.agent/moteur/16-grain-du-refus-et-declenchements.md#grain-action`)
      * — et ce test est ce qui l'a vu à chaque fois.
      *
      * <a id="et-la-116-la-fait-sortir"></a>
@@ -1725,7 +1725,7 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
      *
      * **C'était `Jinx, Rebel` (ogn-202-298), dont le déclencheur écoutait `card_discarded`** : rien
      * ne produisait le fait, donc la capacité était inerte et la carte « exécutable sans rien
-     * exécuter » (cas 1 de `.agent/moteur.md#grain-action`). La tranche 7b a écrit le handler
+     * exécuter » (cas 1 de `src/Plugin/Riftbound/.agent/moteur/16-grain-du-refus-et-declenchements.md#grain-action`). La tranche 7b a écrit le handler
      * `discard` (422) et son émetteur ; le déclencheur part désormais, son effet n'est pas
      * exécutable, et la carte est retournée au refus (`#deux-de-moins`).
      *
@@ -1918,7 +1918,7 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
      *
      * <a id="la-forme-acceleree-nest-pas-offerte"></a>
      *
-     * C'est ce qui rend l'offre VRAIE (`.agent/moteur.md#lannulation-suit-la-ressource`) : le
+     * C'est ce qui rend l'offre VRAIE (`src/Plugin/Riftbound/.agent/moteur/02-couts-non-standard-et-origines.md#lannulation-suit-la-ressource`) : le
      * balayage de corpus tient des runes **Mind**, qui ne produisent aucun Power Fury (164.2.b),
      * donc `play:…:accelerate` n'y est jamais énuméré — et la carte reste offerte sous sa forme nue,
      * parce que la 805.2 fait du coût un **optionnel**.
@@ -2064,7 +2064,7 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
      *
      * <a id="became-mighty-referme"></a>
      * Elles étaient **inertes** jusqu'au 2026-08-25 — le fait arrivait depuis la task-23 et personne
-     * ne le criait, donc le cas 1 de `.agent/moteur.md#grain-action` rendait leurs cartes jouables
+     * ne le criait, donc le cas 1 de `src/Plugin/Riftbound/.agent/moteur/16-grain-du-refus-et-declenchements.md#grain-action` rendait leurs cartes jouables
      * par vacuité. `Cleanup::observeMight()` (task-25) est l'émetteur qui referme la porte : le
      * déclenchement part pour de bon, donc la carte doit tenir sa promesse, donc elle est refusée.
      *
@@ -2295,7 +2295,7 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
      * compilateur y bute **avant** d'avoir à juger son déclenchement.
      *
      * C'est la différence entre les trois émetteurs précédents et celui-ci : le cas 1 de
-     * `.agent/moteur.md#grain-action` ne rend jouable qu'une carte dont le déclencheur inerte est le
+     * `src/Plugin/Riftbound/.agent/moteur/16-grain-du-refus-et-declenchements.md#grain-action` ne rend jouable qu'une carte dont le déclencheur inerte est le
      * **seul** obstacle. `Fae Dragon` en a deux, donc la levée de l'inertie ne déplace rien — ni
      * cette carte, ni le compte des refus, ni les deux listes de corpus. Un émetteur peut donc
      * naître **sans qu'aucun chiffre ne bouge**, et c'est ce que ce test affirme.
@@ -2354,7 +2354,7 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
      *
      * **Et dix cartes ÉCOUTENT le cri** (828.1.d, `GameEvent::BecameEmpowered` `#dix-oreilles`),
      * ce qui n'était arrivé à aucun des trois précédents : leur déclencheur n'était même pas
-     * *inerte* au sens du cas 1 de `.agent/moteur.md#grain-action`, puisque leur carte tombait
+     * *inerte* au sens du cas 1 de `src/Plugin/Riftbound/.agent/moteur/16-grain-du-refus-et-declenchements.md#grain-action`, puisque leur carte tombait
      * avant qu'on lui pose la question. C'est le cas de `Fae Dragon` (`#buff-spent-ne-bouge-rien`)
      * répété dix fois.
      *
@@ -2528,7 +2528,7 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
             // couche plus bas, sur la POPULATION que sa cible décrit relativement au siège du FAIT
             // et non au contrôleur du Battlefield (740.1.a). Ce qui la débloquerait est une
             // énumération de cibles relative à un autre siège, nommée dans
-            // `.agent/moteur.md#un-fait-de-nimporte-quel-siege`.
+            // `src/Plugin/Riftbound/.agent/moteur/17-sujet-des-declenchements.md#un-fait-de-nimporte-quel-siege`.
             'targeting_effect:optional:modifier:filter:controllerRef' => 1,
             'targeting_effect:optional:move:determiner:any' => 2,
             // **355.9.b (task-132)** — « *another* » se lit désormais, et les deux lignes qui le

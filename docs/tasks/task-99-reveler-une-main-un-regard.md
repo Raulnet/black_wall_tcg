@@ -112,7 +112,7 @@ Champion. Fate Weaver, Rift Herald, Insightful Investigator, Scuttle Crab ne son
    Ornn décline et recycle quatre.
 7. Documentation : ce dossier ; `.agent/routing.md` (le `target` sur une main RÉVÉLÉE ne se masque
    pas, une phrase et pourquoi) ; `.agent/moteur.md` (le genre `choice` gagne une source par
-   composition, pas un arrêt) ; `.agent/plateau.md#ce-quune-revelation-montre` (une main révélée est
+   composition, pas un arrêt) ; `src/Plugin/Riftbound/.agent/plateau.md#ce-quune-revelation-montre` (une main révélée est
    un troisième cas) ; `make rules-index` ; `make measures-index`.
 
 ### Mesures de fin

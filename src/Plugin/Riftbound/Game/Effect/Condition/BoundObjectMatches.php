@@ -20,7 +20,7 @@ use App\Plugin\Riftbound\Game\Trigger\EventFacts;
  * <a id="le-quatrieme-genre"></a>
  * ## Le quatrième genre de condition, et ce qui le distingue des trois autres
  *
- * `.agent/moteur.md#compter-comparer-exister` en nommait trois : une condition COMPTE
+ * `src/Plugin/Riftbound/.agent/moteur/11-conditions-de-plateau.md#compter-comparer-exister` en nommait trois : une condition COMPTE
  * ({@see CountMatches}), COMPARE ({@see CountsCompare}, {@see StatComparison}) ou CONSTATE un état
  * ({@see SubjectHasState}). Celle-ci **qualifie un objet** : elle ne balaie rien, elle prend
  * l'objet que la résolution lui passe et lui pose les questions d'une contrainte de ciblage —
@@ -35,7 +35,7 @@ use App\Plugin\Riftbound\Game\Trigger\EventFacts;
  *
  * **Ce n'est PAS `RiftboundTargetView::admits()`, et c'est une règle** : cette vue-là vérifie le
  * surcoût d'un `[Deflect]` (809.1.c) et l'Untargetability (757-758), or une condition n'achète rien
- * et ne désigne personne — `.agent/moteur.md#letat-dun-objet` l'écrit pour une existence, et ça
+ * et ne désigne personne — `src/Plugin/Riftbound/.agent/moteur/10-ciblage.md#letat-dun-objet` l'écrit pour une existence, et ça
  * vaut mot pour mot ici. Y passer ferait répondre « *non* » à « *l'unité tuée était-elle ennemie ?* »
  * faute de runes pour la cibler.
  *

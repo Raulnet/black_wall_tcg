@@ -82,7 +82,7 @@ final readonly class RiftboundModeActions
      *
      * C'est la garde de `RiftboundChoiceActions::instanceFor()` mot pour mot : un identifiant bien
      * formé n'est pas un identifiant offert, et rien ne devient « accepté parce que bien formé »
-     * (`.agent/moteur.md#plus-de-legalactions`).
+     * (`src/Plugin/Riftbound/.agent/moteur/01-cycle-de-vie-et-contrat-detat.md#plus-de-legalactions`).
      *
      * @param list<array{id: string, rank: int, ...}> $actions
      *

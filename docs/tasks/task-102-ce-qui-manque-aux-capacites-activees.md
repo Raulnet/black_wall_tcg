@@ -12,7 +12,7 @@ Cinq natures relevées, **trois cadrées ici** (22 cartes), deux en réserve nom
 | nature | ligne | cartes | ce que la carte écrit | le site |
 |---|---|---|---|---|
 | **(a) `disempower` en COÛT** | `activated_cost:disempower` — 6 | Hextech Disc `ven-087-166`, Matriarch of War `ven-153-166`/`196`, Questionable Tome `ven-054-166`, Soul's Reflection `ven-195-166`/`151` | « *Disempower me, [A], exhaust: Ready a unit* » | `ActivationCost` a trois `case` (`Exhaust`, `Kill`, `SpendBuff`) ; `Empower` a sa classe, **`Disempower` (442) n'en a aucune** |
-| **(a′) `recycle N from your trash` en COÛT** | `activated_cost:recycle` — 5 | Assembly Rig `sfd-019-221`, Garbage Grabber `ogn-099-298`, Last Rites `sfd-150-221` (`[Equip]`), Vi Destructive `ven-167-166`/`ogn-036-298` | « *Recycle 1 from your trash: Give me +1 [M] this turn* » — la 416.3 cite Vi, la 416.5 Garbage Grabber | une DÉSIGNATION dans le Trash (416.6 : « *does not target* », mais le joueur choisit) — la troisième zone du genre `choice` que `plateau.md#refonte-chaine-et-trash` attend |
+| **(a′) `recycle N from your trash` en COÛT** | `activated_cost:recycle` — 5 | Assembly Rig `sfd-019-221`, Garbage Grabber `ogn-099-298`, Last Rites `sfd-150-221` (`[Equip]`), Vi Destructive `ven-167-166`/`ogn-036-298` | « *Recycle 1 from your trash: Give me +1 [M] this turn* » — la 416.3 cite Vi, la 416.5 Garbage Grabber | une DÉSIGNATION dans le Trash (416.6 : « *does not target* », mais le joueur choisit) — la troisième zone du genre `choice` que `src/Plugin/Riftbound/.agent/plateau.md#refonte-chaine-et-trash` attend |
 | **(b) un Power SANS DOMAINE en coût** | `activated_cost:power_without_domain` — 5 | Butcher of the Sands `ven-190-166`/`141`, Shadow `unl-194-219`, Spinning Axe `sfd-186-221` (`[Equip]`), Temporal Portal `sfd-078-221` | « *[A][A], exhaust: [Add] 2* » | `activationCost()` `:3985-3995` refuse `domain: null` — `[A]` est la 135.2.e.5, et `anyPower` existe déjà pour la 809.1.c.1 |
 | **(d) un USAGE FLÉCHÉ de la ressource ajoutée** | `use_restriction:purposes` — 6 | Daughter of the Void `ogn-299-298`/`299★`/`247` (Kai'Sa), Fire Below the Mountain `sfd-189-221`/`244` (Ornn), Lux Crownguard `ogs-014-024` (les trois Lux) | « *exhaust: [Reaction] — [Add] 2. Use only to play spells* » | `activationRestriction()` `:3703-3708` refuse `purposes` ; le pool est deux entiers, rien n'y porte un usage |
 
@@ -121,7 +121,7 @@ dans les deux Renekton, Assembly Rig dans Rumble, Shadow dans Vex, Matriarch dan
 7. Documentation : ce dossier ; l'ADR 1.44 ; `.agent/database.md` (une ligne) ; `.agent/routing.md`
    (`paidWith` gagne `disempower` et `recycle:{n}` ; `pay.detail` et les poches — une phrase) ;
    `.agent/moteur.md` (« l'XP est la QUATRIÈME forme » devient six ; `#lannulation-suit-la-ressource`
-   : une poche fléchée s'annule comme le reste) ; `.agent/plateau.md#refonte-chaine-et-trash` (Vi
+   : une poche fléchée s'annule comme le reste) ; `src/Plugin/Riftbound/.agent/plateau.md#refonte-chaine-et-trash` (Vi
    Destructive et Last Rites sont SERVIS : la spécification part du servi) ; `make rules-index` ;
    `make measures-index`.
 
@@ -229,7 +229,7 @@ paire de référence rend **le même résultat graine par graine** avant et apr�
 
 **Dix cartes quittent la colonne des refus**, et la colonne « jouables » ne bouge **pas** : les dix
 sont des unités et des gear, dont l'effet est celui d'un permanent — elles n'ont rien à exécuter à
-la résolution. C'est l'écart entre les deux mesures que `.agent/moteur.md#liste-jouable-plateau`
+la résolution. C'est l'écart entre les deux mesures que `src/Plugin/Riftbound/.agent/moteur/06-sieges-cpu-et-offre.md#liste-jouable-plateau`
 décrit, et il se lit sur l'autre liste : `RiftboundPlayableCards` gagne **+3** (`ogn-099-298`,
 `sfd-150-221`, `ven-054-166`) et n'en perd aucune.
 
@@ -319,7 +319,7 @@ bouger :
   que le corpus laisse jouer* ».
 
 **« Sans gagnant » vaut 0 sur les trois paires, avant comme après, et 30/30 parties terminées** —
-aucun gel n'a été introduit, ce que `.agent/moteur.md#long-etait-vert-sur-un-gel` demande de
+aucun gel n'a été introduit, ce que `src/Plugin/Riftbound/.agent/moteur/03-fenetres-continuations-et-regards.md#long-etait-vert-sur-un-gel` demande de
 vérifier explicitement plutôt que de lire dans un `awaiting: none`.
 
 ## Journal des .agent

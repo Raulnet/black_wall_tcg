@@ -308,7 +308,7 @@ final readonly class RiftboundAdvanceSession
         //   aucune ligne `kind = 'order_triggers'`* »).
         //
         // La partie gelait donc à la première coïncidence — graine 25, `Vex Champion Deck` contre
-        // lui-même —, et c'est le gel que `.agent/moteur.md#long-etait-vert-sur-un-gel` demande de
+        // lui-même —, et c'est le gel que `src/Plugin/Riftbound/.agent/moteur/03-fenetres-continuations-et-regards.md#long-etait-vert-sur-un-gel` demande de
         // ne jamais laisser passer pour une fin de partie.
         //
         // **`false` et non un pas de plus** : ce lot est la question d'un siège (383.3.d offre

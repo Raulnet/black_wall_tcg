@@ -540,7 +540,7 @@ final readonly class RiftboundTargetChoice
         // Tant que le rang n'est pas figé, `compile()` ne rend aucun pas ({@see ModeQuestion}
         // `#pourquoi-pas-un-pas`), donc la boucle ci-dessous ne verrait aucune cible et offrirait la
         // carte sur un plateau où **aucun** mode ne peut être joué — une offre fausse, ce que
-        // `.agent/moteur.md#lannulation-suit-la-ressource` interdit d'un mot. Le contrôleur choisit
+        // `src/Plugin/Riftbound/.agent/moteur/02-couts-non-standard-et-origines.md#lannulation-suit-la-ressource` interdit d'un mot. Le contrôleur choisit
         // son mode APRÈS avoir annoncé (étape 2), donc ce qui rend l'annonce légale est qu'**au
         // moins une** branche ait ses cibles ; c'est la 355.8 lue par mode et non un assouplissement.
         //

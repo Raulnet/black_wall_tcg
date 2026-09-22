@@ -1950,7 +1950,7 @@ moteur central du deck vainqueur de Barcelone est donc structurellement invisibl
 **Et `Patched Porobot` est l'occupant qui rend la seconde moitié mesurable** : sa condition
 « *≥ 3 autres gears amis* » est exactement la condition d'existence qui n'entre jamais en
 `requires`, et elle porte sur les 19 gears de la même liste. C'est la seule carte du corpus qui soit
-`unit` **et** `gear` ([`.agent/moteur.md#la-seule-unite-gear`](../../../../../.agent/moteur.md)), ce
+`unit` **et** `gear` ([`src/Plugin/Riftbound/.agent/moteur/14-couts-additionnels.md#la-seule-unite-gear`](../../../../../.agent/moteur.md)), ce
 que son propre `excludes: {role: self}` prend soin de retirer du compte.
 
 <a id="derivation-contre-guide-ornn-conquered"></a>
@@ -1973,7 +1973,7 @@ sont deux réponses opposées.
 
 `Ornn's Forge` a un artefact **exact** — c'est même le premier occupant réel de
 `cost_modifier.appliesToOrdinal` que
-[`.agent/moteur.md#la-nieme-fois`](../../../../../.agent/moteur.md) annonçait « nommé et non écrit,
+[`src/Plugin/Riftbound/.agent/moteur/17-sujet-des-declenchements.md#la-nieme-fois`](../../../../../.agent/moteur.md) annonçait « nommé et non écrit,
 faute d'occupant ». Et l'index en tire : `provides` **rien**, `requires` `resource:energy`. La
 remise que le guide appelle « *extrêmement fort dans le deck* » — le premier gear non-token de
 chaque tour à −1 (356.4, 383.1) — n'a pas de rôle dans les cinq colonnes de §5.2.

@@ -111,7 +111,7 @@ refusé parce que la zone Battlefield n'était pas une population lisible pour u
    (Unchecked Power) est le genre de pas qui vide un Board et fait crier N `permanent_killed` :
    le lot de déclenchements de la 383.3.d (`#le-plafond-dordre`, `MAX_ORDERED` = 4) est à
    surveiller.
-8. Documentation : ce dossier ; `.agent/moteur.md#le-snapshotting` — une phrase (« Double est
+8. Documentation : ce dossier ; `src/Plugin/Riftbound/.agent/moteur/18-charge-utile-et-structure-du-tour.md#le-snapshotting` — une phrase (« Double est
    son second occupant ») ; `#la-destination-dun-token` — le quatrième énumérateur ;
    `make measures-index`.
 
@@ -272,11 +272,11 @@ réflexion : un champ ajouté demain entre dans le test sans qu'on y pense. Vér
 
 ## Journal des .agent
 
-- `.agent/moteur.md#le-snapshotting` — le Double est le **second occupant** de la 477.3.b, et la
+- `src/Plugin/Riftbound/.agent/moteur/18-charge-utile-et-structure-du-tour.md#le-snapshotting` — le Double est le **second occupant** de la 477.3.b, et la
   432.1.a emploie les mêmes mots (« *that specific amount* ») ;
-- `.agent/moteur.md#la-destination-dun-token` — le **quatrième énumérateur** derrière l'arrêt de la
+- `src/Plugin/Riftbound/.agent/moteur/05-destinations-modes-et-retrait.md#la-destination-dun-token` — le **quatrième énumérateur** derrière l'arrêt de la
   449.1, et le premier dont la réponse ne soit pas une destination ;
-- `.agent/moteur.md#un-montant-derive` — une **quatrième lecture**, et la seule qui se fasse par
+- `src/Plugin/Riftbound/.agent/moteur/12-montants-derives.md#un-montant-derive` — une **quatrième lecture**, et la seule qui se fasse par
   CIBLE.
 
 ## Hors périmètre — ce qui reste dehors après cette task

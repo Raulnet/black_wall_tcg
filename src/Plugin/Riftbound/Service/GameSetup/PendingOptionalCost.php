@@ -16,7 +16,7 @@ use App\Plugin\Riftbound\Game\Play\ActivationCosts;
  * <a id="couvert-nest-pas-paye"></a>
  * ## `covered` décide de ce qui est OFFERT, jamais de ce qui se produit
  *
- * Une offre doit être vraie (`.agent/moteur.md#lannulation-suit-la-ressource`), donc le geste
+ * Une offre doit être vraie (`src/Plugin/Riftbound/.agent/moteur/02-couts-non-standard-et-origines.md#lannulation-suit-la-ressource`), donc le geste
  * « payer » n'est énuméré que si le coût est payable **maintenant**. Ce n'est **pas** la condition
  * de la 444 — là-bas, un pool qui couvre fait payer le moteur sans insérer de pas ; ici il rend
  * seulement un geste offrable, parce que la 383.3.a laisse le choix au contrôleur ({@see

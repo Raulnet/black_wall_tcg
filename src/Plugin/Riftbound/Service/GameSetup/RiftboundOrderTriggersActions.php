@@ -56,7 +56,7 @@ use App\Plugin\Riftbound\Game\Trigger\PendingTriggers;
  * vaut 24 entrées, 5! en vaut 120. Ce qu'un cinquième demandera est le geste **incrémental** que ce
  * docblock nomme depuis la task-40, pas une ligne de plus ici. La lisibilité de ces 24 entrées est
  * une question de FRONT, et elle rejoint la remontée ouverte du panneau d'ordonnancement
- * (`.agent/plateau.md#ordonner-des-declenchements`) — un siège CPU, lui, ne lit que la première
+ * (`src/Plugin/Riftbound/.agent/plateau.md#ordonner-des-declenchements`) — un siège CPU, lui, ne lit que la première
  * (`OfferOrderPolicy` `#aveu`).
  *
  * <a id="l-ordre-de-l-offre-est-l-aveu"></a>

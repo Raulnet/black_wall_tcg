@@ -1,0 +1,163 @@
+# Moteur Riftbound — Poches fléchées, Power universel, le Total Cost
+
+> **Se consulte par ancre, jamais entier** : [`MOTEUR_INDEX.md`](../MOTEUR_INDEX.md) donne, pour chaque
+> ancre et chaque titre, le fichier qui la porte. Corps déménagé **mot pour mot** depuis
+> `.agent/moteur.md` (lignes 2010 à 2163 au commit `be3807e7`) par la task-146
+> ([ADR 0076](../../../../../docs/adr/0076-la-doctrine-du-moteur-riftbound-vit-dans-son-plugin.md)) :
+> seuls les chemins relatifs des liens ont été recalculés.
+
+<!-- fin de l'en-tête — le corps recopié mot pour mot commence à la ligne suivante -->
+<a id="les-poches-flechees"></a>
+### Le Rune Pool porte des POCHES FLÉCHÉES (377.2.b, 429.1, 002 — schéma 1.45)
+
+« *[Add] 2. **Use only to play spells*** » met son Energy dans une **poche** dont l'usage est borné
+({@see \App\Plugin\Riftbound\Game\RunePocket} `#une-poche`, schéma 1.45,
+[ADR 0063](../../../../../docs/adr/0063-schema-1-45-les-poches-flechees-du-rune-pool.md)). Le règlement n'a
+**aucune règle numérotée** pour une ressource à usage borné — la 166 décrit un pool dont tout est
+librement dépensable —, donc la borne est du **texte de carte** (002).
+
+**Ce que la 377.2.b ne dit PAS** : elle borne l'ACTIVATION (« *must be true in order to activate* »),
+or ces phrases bornent la DÉPENSE — la ressource est déjà ajoutée quand la question se pose. Une
+poche est donc un **état du Pool** et jamais une garde de l'offre.
+
+**Le corpus écrit UN fait sous DEUX grammaires, et la grammaire les ramène à une** (schéma CardAst
+2.161, [ADR 0062](../../../../../docs/adr/0062-schema-cardast-2-161-une-representation-pour-deux-grammaires.md)) :
+`Lux, Crownguard` est imprimée « *Use only to* » (`ogs-014-024`) **et** « *Spend this Energy only
+to* » (`ven-sp6-006`) pour un même sens, donc la seconde est normalisée vers la première et le
+moteur n'a qu'un lecteur. Le vocabulaire y gagne une **troisième borne**, `window: showdown` (308).
+
+**TOUTE question de couverture porte désormais un `Payable`** (⚖️ n°3 de la task-104) — ce qu'on
+paie : jouer une carte de types T (353), activer une capacité d'une source de types T (399), ou ni
+l'un ni l'autre ({@see \App\Plugin\Riftbound\Game\Play\Payable} `#trois-formes` — le coût de
+base d'une déclenchée, 383.3.b, qu'aucune borne d'ACTION n'admet et qu'une borne de MOMENT peut
+admettre). Une poche qui n'admet pas ce paiement **n'est pas comptée**, donc le reste-à-payer servi
+dans `pay.detail` ne promet jamais une Energy que le geste ne pourra pas dépenser.
+
+**Les poches applicables paient EN PREMIER, et le joueur ne choisit pas** (054) : le libre paie
+tout, le fléché ne paie que ceci, donc dépenser le fléché d'abord ne coûte jamais rien au
+contrôleur. Une attente de plus pour cette question (l'option B du ⚖️ n°3) n'aurait eu aucun
+occupant.
+
+**La 316.3 les vide avec le reste** et **l'annulation suit la ressource**
+(`#lannulation-suit-la-ressource`) : `AddAbility::stillInPool()` interroge la poche de SA capacité,
+sans quoi elle répondrait « non » sur une Energy encore entièrement là.
+
+**Une poche peut porter un Power UNIVERSEL** (163.2.b, task-112) : son `anyPower` avait été posé ici
+sans producteur, et cinq des dix cartes qui en ajoutent le flèchent — `Daughter of the Void` ×3
+(« *only to play spells* »), `Fire Below the Mountain` ×2 (« *gear* »). Elle l'adresse par la
+**même** clef que les domaines, donc aucun de ses lecteurs ne branche dessus
+(`#luniversel-du-pool`). Somme close des sept entrantes de la 104, le défaut que la seconde paire a
+trouvé et remesures CPU :
+[task-104](../../../../../docs/tasks/task-104-les-poches-flechees-du-rune-pool.md#mesures).
+
+<a id="luniversel-du-pool"></a>
+### Le Rune Pool porte une colonne UNIVERSELLE (163.2.b, schéma 1.47)
+
+```
+163.2.a. Power has a Domain.
+163.2.b. Universal Power … may be spent as Power of any Domain.
+```
+
+« *[Add] [A]* » crédite une colonne `universal` de `Player::$powerPool` — pas un domaine (la 163.2.a
+en donne la liste fermée) mais une colonne de la même table, celle qu'`AddAbility::poolKey()` rendait
+depuis la task-33 et qu'aucun pool ne portait
+([ADR 0067](../../../../../docs/adr/0067-schema-1-47-le-power-universel-du-rune-pool.md)). **Dix cartes,
+quatre textes** : `Daughter of the Void` ×3 et `Fire Below the Mountain` ×2 (fléchés), les deux
+tokens `Gold` (libres, payés d'un `kill`), `Jhin, Murderous Artist` ×2 (une Energy **et** un
+universel, par une déclenchée) et `Honeyfruit`.
+
+**Il paie EN DERNIER, et aucune question n'est posée** (⚖️ n°2 de la task-112, décision Raulnet du
+2026-09-14) : après le Power du domaine demandé et après les poches applicables (054), parce que
+c'est la ressource la plus **libre** du pool — la dépenser avant un Power de domaine priverait le
+contrôleur d'un choix futur sans rien lui rendre. C'est `#les-poches-dabord` lu dans l'autre sens, et
+« une question à réponse unique ne se pose pas » : une attente pour ce choix n'aurait eu aucun
+occupant.
+
+**IL A UN SEUL ARBITRE POUR DEUX LECTEURS**, et c'est ce qu'une ressource fongible peut casser :
+`CardCost::coveredBy()` le compte en **renfort** de la couleur demandée (jamais à sa place) et
+`PaymentSolver` le traite en **colonne de répartition** — retiré de la table par domaine, puis
+réintroduit comme colonne pour la part sans couleur (809.1.c.1) et comme renfort de la part colorée à
+hauteur de ce que la première n'a pas pris. Un désaccord entre les deux serait une carte **offerte
+que la pose refuserait**.
+
+**Aucune SOURCE du corpus ne l'alimente, et c'est mesuré** : une source de paiement est une carte de
+la **Base** qu'on épuise (357.1.a), or deux des quatre textes sont des **Legends** (Legend Zone), les
+deux `Gold` demandent un `kill` en plus de l'épuisement — `RiftboundActivatedAdds` les écarte pour ça
+— et `Jhin` ajoute par une **déclenchée**. Ce qui atteint le solveur est donc le **pool**, jamais une
+source.
+
+**Ce n'est PAS le `[A]` d'un COÛT**, et la task-102 avait déjà corrigé la confusion : la 135.2.e.5
+est un symbole que la carte **imprime** (`CardCost::$anyPower`), la 163.2.b une propriété de la
+ressource **ajoutée**. Les deux ne se rencontrent qu'au **paiement** — le premier demande, la
+seconde répond.
+
+**Le `[A]` d'un coût OPTIONNEL se lit depuis la task-126** (135.2.e.5) : `optionalCostOf()` rend un
+`CardCost::$anyPower` là où il refusait, et les deux lecteurs de couverture passent par
+`coveredBy()`, qui compte l'universel en **renfort** de la couleur demandée. C'est un coût et non
+une ressource, et les deux ne se rencontrent toujours qu'au paiement.
+
+**Ce qui reste refusé porte son nom** : un domaine écrit **VIDE** — `add_resource:power_domain_empty`
+côté ressource, `cost_gated:{optional,resolution}:power_domain_empty` côté coût —, une couleur que
+la grammaire a perdue, **zéro occupant** de part et d'autre. Somme close des dix, ce que chaque
+non-entrante bute et remesures CPU :
+[task-112](../../../../../docs/tasks/task-112-le-power-universel.md#mesures).
+
+<a id="le-total-cost"></a>
+### Le Total Cost (356) se CALCULE en un seul endroit
+
+`CostResolver::totalFor()` est l'étape 3 du Process of Play, et il porte les quatre lignes qui ont un
+producteur, **dans l'ordre du règlement** : la 356.2 (les coûts additionnels déclarés — `[Accelerate]`
+805 — puis le surcoût lu sur la cible — `[Deflect]` 809.1.c, tous deux à montant écrit par la
+**règle**), la **356.3** (les surcoûts), la **356.4** (les remises), et le plancher de la **356.6**.
+
+**Un seul site, parce que trois lecteurs veulent le même nombre** : l'offre
+(`RiftboundPlayableCards::costOf()`), le paiement (`PlayCard::complete()`) et l'attente `pay` qui
+publie le reste dû. Une remise vue par l'un et pas par l'autre offrirait une carte que le paiement
+refuserait — `#jamais-deux-listes` posé sur un nombre plutôt que sur une liste.
+
+**RIEN N'EST STOCKÉ, TOUT EST RELU** (131.4, `CostModifier` `#derive-jamais-stocke`) : une remise
+n'a aucune durée et n'expire à aucune 317.2.c, donc ce n'est pas un `ActiveEffect` — **zéro schéma ne
+monte**, et une source qui meurt entre l'offre et le paiement fait **remonter** le prix (358.2) au
+lieu de laisser payer un tarif qui n'existe plus.
+
+**Deux sources, et le balayage porte sur les DEUX Boards.** La 356.4.a nomme « *the card being
+played* » — lue depuis la **main**, où aucun balayage de Board ne va — **et** « *any other card or
+effect* ». Le second ne filtre pas par siège, à la différence de `LayersResolver::friendlyGrants()`
+`#chaque-ami` : une **surtaxe** est écrite par l'adversaire. Ce qui borne un modificateur est son
+filtre, lu **relativement à sa source** (740.1.a).
+
+**L'ORDRE DANS LA 356.4 CHANGE LE PRIX** : les remises à **plancher** (356.4.e) s'appliquent avant
+celles qui n'en portent pas. Les deux ordres sont légaux (356.4.c.1) et ne rendent pas le même
+nombre — l'exemple de la 356.4.e le dit lui-même, 8 → 7 → 0 dans un sens et 8 → 0 → 1 dans l'autre —
+et celui retenu est le moins cher pour le joueur, donc celui que le règlement retient.
+
+**IL A DEUX APPELANTS, et le second chiffre une CAPACITÉ** : `totalForAbility()` applique la même
+chaîne 356.3 → 356.4 → 356.6 à un `ActivationCosts`, pour le coût d'`[Equip]` que la 821.1.c.2 fait
+payer sans activer la capacité (821.1.c.6). La remise de `[A]` y entre comme un `CostModifier` sans
+domaine — 135.2.e.5, « *Power of any Domain* ».
+
+<a id="la-remise-imprimee-sur-une-activation"></a>
+**ET LA CAPACITÉ REMISE SON PROPRE COÛT** (356.4.a, task-106) : « *This ability costs [1] less for
+each rune you control* » est la 356.4.a écrite sur une capacité au lieu d'une carte, donc elle entre
+par le même site et **rien n'est stocké** — quatre lecteurs redemandent le nombre au plateau
+courant, et une rune dépensée entre l'offre et le paiement fait remonter le prix (131.4, 358.2).
+`ActivationDiscountShape` la lit et refuse par son nom ; les trois formes de montant sont celles que
+la 84 et la 101 savaient déjà lire (un compte × constante, mot-clef imprimé compris ; une constante
+sous condition d'existence).
+
+**Une remise peut se lire sur la CIBLE, et c'est le `[Deflect]` à l'envers** (809.1.c) : le montant
+de `Hextech Gauntlets` n'existe qu'une fois l'unité désignée (402.2), donc `ActivationDiscount`
+porte la **recette** — la stat plus le rang de la question (355.15) — et
+`RiftboundActivationDiscount` la chiffre avant le Total Cost, `CostResolver` ne lisant ni le corpus
+ni les couches de la 476. Avant le choix, l'offre publie la remise que **toute** candidate
+garantit : le plafond que le cadrage proposait rendait l'offre fausse, et 30 parties l'ont levé
+(`#et-il-leve-encore`). La 821.1.c.2 lit la même recette sur l'unité que la règle **nomme**.
+
+**Ce qui reste refusé porte son nom** : `activated:cost_modifier:{forme}` — une seconde remise sur
+une même capacité, une portée qui n'est pas `ability_activation_cost`, un `reductionIsChoice`, une
+durée, un ordinal. **Zéro occupant chacun.** Somme close des sept et remesures CPU :
+[task-106](../../../../../docs/tasks/task-106-la-remise-imprimee-sur-une-activation.md#mesures).
+
+**Ce que le résolveur refuse est NOMMÉ** (`CostModifierShape` `#un-seul-namer`), somme close et
+détail : [task-59](../../../../../docs/tasks/task-59-remises-et-surcouts-statiques.md).
+

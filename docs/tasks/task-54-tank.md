@@ -133,7 +133,7 @@ Deflect relu à l'endroit cette fois), `Lecturing Yordle` (ogn-087-298), `Shen, 
 (ven-147-166, ven-193-166).
 
 **⚠️ DEUX de ces onze gagnent un déclencheur INERTE** (`Vex, Mocking` ×2) — cas 1 de
-`.agent/moteur.md#grain-action` sur `unit_stunned`, qui n'a toujours aucun émetteur : les
+`src/Plugin/Riftbound/.agent/moteur/16-grain-du-refus-et-declenchements.md#grain-action` sur `unit_stunned`, qui n'a toujours aucun émetteur : les
 déclencheurs neutralisés montent de **5 à 7**, ce qui n'était pas dans le cadrage et n'est pas un
 défaut — c'est la conséquence normale d'une carte qui entre avec DEUX capacités, dont une écoute un
 fait que rien ne crie.

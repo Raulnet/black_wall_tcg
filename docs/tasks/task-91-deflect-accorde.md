@@ -116,7 +116,7 @@ bouger : mesurer Vex contre Shen, 30 parties, avant/après.
    compilateur devient le lecteur de l'**imprimé** que le résolveur appelle, jamais un second
    chiffrage (`#jamais-deux-listes`) ; **option B** — deux lecteurs (imprimé ici, accordé là) sommés
    par l'appelant : deux endroits pour un nombre, et l'offre et le paiement pourraient diverger.
-6. Les trois lecteurs du Total Cost (`.agent/moteur.md#le-total-cost` — l'offre, le paiement, l'attente
+6. Les trois lecteurs du Total Cost (`src/Plugin/Riftbound/.agent/moteur/15-rune-pool-et-total-cost.md#le-total-cost` — l'offre, le paiement, l'attente
    `pay`) voient le même nombre par construction : ils passent tous par `CostResolver::totalFor()`,
    qui passe par `RiftboundDeflectCost`. **Le surcoût est payé « each time they choose »** (809.1.c) :
    un Deflect accordé entre le choix et le paiement — une source qui meurt ou arrive — fait bouger
@@ -179,7 +179,7 @@ la liste **jouable depuis la main** sont `Allay`, `Petricite Monument`, `Master 
 **La MONTÉE de 1 à 4 déclencheurs inertes est une conséquence à lire, pas un progrès** : les trois
 tirages de `Renekton, Brute` écoutent `might_changed`, un événement sans émetteur, et leur carte
 était refusée **au-dessus** jusqu'ici. Elles atteignent désormais leur déclenchement et tombent sur
-le cas 1 de `.agent/moteur.md#grain-action` (vacuité). Le compteur remontera à 1 le jour où
+le cas 1 de `src/Plugin/Riftbound/.agent/moteur/16-grain-du-refus-et-declenchements.md#grain-action` (vacuité). Le compteur remontera à 1 le jour où
 `might_changed` sera crié — et les trois redeviendront refusées.
 
 ### La somme close des 20 nœuds `grant_keyword: deflect` du corpus

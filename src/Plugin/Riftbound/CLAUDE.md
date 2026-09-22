@@ -179,6 +179,40 @@ renvois `_See_ **_rule NNN_**` sont extraits dans les deux sens, donc
 `/api/rules/riftbound/349` répond aussi « ces 20 règles dépendent de celle-ci » — la question
 qu'un PDF de règlement ne sait pas poser.
 
+## État du moteur — par ancre, jamais entier
+
+La doctrine du moteur de partie Riftbound — ce qu'il fait aujourd'hui, ce qu'il refuse et ce que
+chaque refus attend — vit dans **`.agent/moteur/`, un fichier par mécanique** (vingt fichiers de 7 à
+16 Ko), et **n'est `@`-importée par personne** ([ADR 0076](../../../docs/adr/0076-la-doctrine-du-moteur-riftbound-vit-dans-son-plugin.md)).
+`.agent/moteur.md` à la racine n'en garde que la doctrine COMMUNE à tout jeu, sans un numéro de
+règle, et renvoie ici pour chaque principe.
+
+**Le point d'entrée est `.agent/MOTEUR_INDEX.md`** : une ligne par ancre `<a id>` et par titre
+`###`, le fichier qui la porte, ce que la section annonce et les numéros de règle cités dans son
+bloc. C'est le `RULES_INDEX.md` du moteur, et il se cherche de la même façon :
+
+```
+grep -rn '<a id="le-total-cost"' .agent/moteur/        # ancre connue → fichier et ligne
+grep -n '356.4' .agent/MOTEUR_INDEX.md                 # numéro de règle → les sections qui le citent
+sed -n 'DÉBUT,FINp' .agent/moteur/15-rune-pool-et-total-cost.md   # la section seule
+```
+
+**Trois interdits, et chacun a un coût mesuré** :
+
+- **jamais un `Read` du répertoire entier** : les vingt fichiers pèsent ~59 000 tokens ensemble, un
+  fichier ~2 900 en moyenne — la section d'une ancre bien moins ;
+- **jamais un `@`-import** de `.agent/moteur/` ni de l'index, depuis ce fichier ou un autre : toute
+  task moteur travaille dans ce répertoire, donc l'importer rechargerait à chaque session ce que
+  l'ADR 0076 a sorti du contexte ;
+- **jamais une édition de `MOTEUR_INDEX.md`** : il est DÉRIVÉ. `make moteur-index GAME=riftbound`
+  le régénère, `make moteur-check GAME=riftbound` rougit quand il ne correspond plus aux fichiers.
+
+**Une section nouvelle s'écrit dans le fichier de SA mécanique**, avec son ancre, puis
+`make moteur-index GAME=riftbound`. Un renvoi se fait par ancre nommée
+(`.agent/moteur/NN-*.md#ancre`), jamais par numéro de ligne ; `make check-anchors` le vérifie. Les
+deux autres fichiers Riftbound de ce répertoire — `plateau.md`, `plan-de-deck.md` — et les blocs
+Riftbound de `routing.md` et `database.md` suivent la même règle.
+
 ## Mettre à jour le règlement
 
 Un nouveau Set apporte un nouveau PDF. Le risque n'est **pas** la conversion, c'est la

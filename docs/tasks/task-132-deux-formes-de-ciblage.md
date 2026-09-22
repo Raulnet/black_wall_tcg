@@ -269,7 +269,7 @@ le parcours.
   le `choose` d'une zone hors Board passe par un arrêt (`SuspensionStage`) que ce rang-ci n'ouvre
   pas ;
 - **la porte navigateur du `done`** — zéro ligne de JS, consignée dans
-  `.agent/plateau.md#sarreter-de-designer` avec les trois questions qu'une spécification doit
+  `src/Plugin/Riftbound/.agent/plateau.md#sarreter-de-designer` avec les trois questions qu'une spécification doit
   trancher.
 
 ### Le journal des `.agent`

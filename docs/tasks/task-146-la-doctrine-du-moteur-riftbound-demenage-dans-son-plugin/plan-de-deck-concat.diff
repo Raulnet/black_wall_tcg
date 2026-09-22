@@ -1,0 +1,16 @@
+26c26
+< [ADR 0037](../docs/adr/0037-le-cycle-du-plan.md).
+---
+> [ADR 0037](../../../../docs/adr/0037-le-cycle-du-plan.md).
+40c40
+< ([ADR 0038](../docs/adr/0038-le-critere-qui-nomme-la-chaine.md)) : les candidates sont bornées à la
+---
+> ([ADR 0038](../../../../docs/adr/0038-le-critere-qui-nomme-la-chaine.md)) : les candidates sont bornées à la
+60c60
+< ([task-110](../docs/tasks/task-110-un-lien-vivant-que-la-main-ne-tire-pas.md#mesures)).
+---
+> ([task-110](../../../../docs/tasks/task-110-un-lien-vivant-que-la-main-ne-tire-pas.md#mesures)).
+90c90
+<       ([`limits.md#derivation-contre-guide-ornn-mesure`](../src/Plugin/Riftbound/document/deck-analyse/limits.md#derivation-contre-guide-ornn-mesure)).
+---
+>       ([`limits.md#derivation-contre-guide-ornn-mesure`](../document/deck-analyse/limits.md#derivation-contre-guide-ornn-mesure)).

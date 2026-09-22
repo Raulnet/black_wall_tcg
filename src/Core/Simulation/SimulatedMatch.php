@@ -18,7 +18,7 @@ namespace App\Core\Simulation;
  *
  * `steps` est le nombre de pas qu'il a fallu, c'est-à-dire ce qui rend une mesure de débit
  * lisible ; `finished` distingue une partie **gagnée** d'une partie que le moteur a laissée en
- * plan, ce que `.agent/moteur.md#long-etait-vert-sur-un-gel` a payé une fois — un parcours qui ne
+ * plan, ce que `src/Plugin/Riftbound/.agent/moteur/03-fenetres-continuations-et-regards.md#long-etait-vert-sur-un-gel` a payé une fois — un parcours qui ne
  * séparait pas les deux a publié un chiffre faux pendant huit jours.
  *
  * <a id="pas-de-journal"></a>

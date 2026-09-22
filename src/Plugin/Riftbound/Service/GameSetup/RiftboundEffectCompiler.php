@@ -1112,7 +1112,7 @@ final readonly class RiftboundEffectCompiler
      *
      * **Une liaison morte est REFUSÉE et jamais inscrite** : une entrée qui surveillerait un objet
      * que rien ne nomme n'aurait aucune chance de partir, c'est-à-dire une capacité muette — ce que
-     * `.agent/moteur.md#grain-action` interdit exactement au même titre qu'un texte faux.
+     * `src/Plugin/Riftbound/.agent/moteur/16-grain-du-refus-et-declenchements.md#grain-action` interdit exactement au même titre qu'un texte faux.
      *
      * @param array<string, mixed> $node
      * @param list<EffectStep>     $steps
@@ -1643,7 +1643,7 @@ final readonly class RiftboundEffectCompiler
      *
      * Le refus se pose donc sur **la plus petite action qui mentirait**, et ce n'est ni la carte
      * (la poser sur le Board ne ment sur rien, 359.2.c) ni le geste d'attache en général : c'est
-     * l'**activation d'`[Equip]`**. C'est le cas 2 de `.agent/moteur.md#grain-action` transposé —
+     * l'**activation d'`[Equip]`**. C'est le cas 2 de `src/Plugin/Riftbound/.agent/moteur/16-grain-du-refus-et-declenchements.md#grain-action` transposé —
      * « la carte est jouable et son Move est refusé » devient « la carte est jouable et son
      * `[Equip]` est refusé ».
      *
@@ -4671,7 +4671,7 @@ final readonly class RiftboundEffectCompiler
      * Les deux lecteurs du champ n'en tirent que `isReaction()` et `isAction()` (813.1, 806.1),
      * donc `legion` y était **ignoré** : la capacité était offerte et exécutée sans que la 812.1.c
      * soit jamais posée — c'est-à-dire PLUS que la carte, le silencieusement-faux que
-     * `.agent/moteur.md#grain-action` interdit. Le refus porte donc son nom
+     * `src/Plugin/Riftbound/.agent/moteur/16-grain-du-refus-et-declenchements.md#grain-action` interdit. Le refus porte donc son nom
      * (`activated:dependent_keyword:legion`) et le moteur offre **moins** que la carte, ce qui est
      * sûr.
      *
@@ -5564,7 +5564,7 @@ final readonly class RiftboundEffectCompiler
      * **TOUS les modes doivent compiler, ou la carte est refusée** sous
      * `choice:mode:{rang}:{motif}`, et c'est une règle plutôt qu'une prudence : offrir « *Choose
      * one — A. B.* » avec B absent ferait appliquer MOINS que la carte, et le refus se pose sur la
-     * plus petite action qui mentirait (`.agent/moteur.md#grain-action`) — ici la carte, puisque le
+     * plus petite action qui mentirait (`src/Plugin/Riftbound/.agent/moteur/16-grain-du-refus-et-declenchements.md#grain-action`) — ici la carte, puisque le
      * mode est choisi à l'annonce et que rien de plus petit n'est offert. Le motif porte le rang et
      * le refus du mode, donc il dit **lequel** rouvrira la carte.
      *
@@ -6252,7 +6252,7 @@ final readonly class RiftboundEffectCompiler
 
         // 359.2.c / 359.2.d — la DESTINATION se lit sur le TYPE, dans l'ordre où le règlement pose
         // la question : « *Non-Unit Gear* » dit `unit` d'abord (la seule carte du corpus qui soit
-        // les deux est refusée par son texte, `.agent/moteur.md#la-seule-unite-gear`).
+        // les deux est refusée par son texte, `src/Plugin/Riftbound/.agent/moteur/14-couts-additionnels.md#la-seule-unite-gear`).
         $isUnit = in_array('unit', $types, true);
         [$choosesLocation, $fromSource] = $this->tokenDestination($node, $isUnit);
 
@@ -6394,7 +6394,7 @@ final readonly class RiftboundEffectCompiler
      *
      * **Ce qui reste refusé porte son nom** : une `location` que la grammaire écrit autrement que
      * `{determiner: self, reference: {role: self}}` (un lieu **nommé**, un lieu **lié** — la
-     * famille que `.agent/moteur.md#la-destination-dun-move` tient déjà dehors), un `zoneId` qui
+     * famille que `src/Plugin/Riftbound/.agent/moteur/05-destinations-modes-et-retrait.md#la-destination-dun-move` tient déjà dehors), un `zoneId` qui
      * n'est ni la Base ni un Battlefield, et un `owner.role` autre que `controller` (439.2.c).
      *
      * @param array<string, mixed> $node
@@ -9448,7 +9448,7 @@ final readonly class RiftboundEffectCompiler
         // questions, une par siège, et un arrêt de résolution porte UN siège et UN rang
         // ({@see \App\Plugin\Riftbound\Game\Play\SuspendedResolution}). Le laisser passer ferait
         // défausser le seul contrôleur en prétendant avoir suivi la carte — silencieusement faux,
-        // ce que `.agent/moteur.md#grain-action` interdit. « *discards their hand* » n'y tombe pas :
+        // ce que `src/Plugin/Riftbound/.agent/moteur/16-grain-du-refus-et-declenchements.md#grain-action` interdit. « *discards their hand* » n'y tombe pas :
         // il n'y a rien à choisir, donc rien à demander (`#la-main-entiere`).
         if ($byEachSeat && !$discardsWholeHand && $effect->choosesFromHand()) {
             throw new EffectNotCompilable(
@@ -10995,7 +10995,7 @@ final readonly class RiftboundEffectCompiler
      *   **joueur** ; le déduire du silence serait une invention. La carte est de toute façon
      *   refusée plus tôt, sur le `choose:filter:no_type` que la couverture compte déjà ;
      * - l'`event_param` demande une charge utile d'événement que `EmittedEvent` ne porte pas — le
-     *   même manque que `direction: from` (`.agent/moteur.md#direction-from`).
+     *   même manque que `direction: from` (`src/Plugin/Riftbound/.agent/moteur/18-charge-utile-et-structure-du-tour.md#direction-from`).
      *
      * Ce qui les débloquerait est donc une **donnée** dans les deux cas : un type sur l'objet
      * choisi, ou un joueur dans l'événement. Pas une branche de plus ici.

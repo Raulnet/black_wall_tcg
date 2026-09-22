@@ -28,7 +28,7 @@ de la 355.15 portent déjà.
 La 76 a posé le droit retiré sur un OBJET (`ActiveEffect::$permission`, 1.36 ; `move`,
 `chosen_by_enemy_spells`, `be_countered`) et a nommé le reste : « *`play_cards`, `play_spells`,
 `activate_this_ability` … retirent un droit à un **JOUEUR**, or un `ActiveEffect` vit sur un objet* »
-(`.agent/moteur.md#la-permission-retiree`). Ce qui manque est un **porteur** : le joueur.
+(`src/Plugin/Riftbound/.agent/moteur/13-permissions.md#la-permission-retiree`). Ce qui manque est un **porteur** : le joueur.
 
 **⚖️ n°1 — où vit une permission retirée à un joueur.**
 - **Option A (recommandée)** : `Player` gagne `restrictions[]` — `{permission, expiresAt}` avec le

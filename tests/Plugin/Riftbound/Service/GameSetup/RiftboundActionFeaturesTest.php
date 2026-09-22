@@ -36,7 +36,7 @@ final class RiftboundActionFeaturesTest extends KernelTestCase
      * 137 / 150.2 — un Equipment, c'est-à-dire le seul genre de carte qui imprime un Might Bonus.
      *
      * `sfd-095-221` n'est pas pris au hasard : c'est la carte que la mesure d'entrée de la task-44
-     * a trouvée en plantant (`.agent/moteur.md#la-402-3-avait-un-trou`), et son `[Equip]` est
+     * a trouvée en plantant (`src/Plugin/Riftbound/.agent/moteur/19-play-en-resolution.md#la-402-3-avait-un-trou`), et son `[Equip]` est
      * l'activation que cette tranche fait enfin distinguer d'une autre.
      */
     private const GEAR = 'sfd-095-221';

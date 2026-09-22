@@ -1,0 +1,16 @@
+18c18
+< à l'offre. [ADR 0014](../docs/adr/0014-le-js-du-plateau-est-supprime-et-repris.md).
+---
+> à l'offre. [ADR 0014](../../../../docs/adr/0014-le-js-du-plateau-est-supprime-et-repris.md).
+175c175
+< ([ADR 0065](../docs/adr/0065-mecanique-de-jeu-et-decision-de-lia-sont-decouplees-et-balisees.md)),
+---
+> ([ADR 0065](../../../../docs/adr/0065-mecanique-de-jeu-et-decision-de-lia-sont-decouplees-et-balisees.md)),
+712c712
+<       [ADR 0015](../docs/adr/0015-pas-de-mode-lecture-seule-de-sequence.md) : c'est un chantier de
+---
+>       [ADR 0015](../../../../docs/adr/0015-pas-de-mode-lecture-seule-de-sequence.md) : c'est un chantier de
+727c727
+<       ([task-69](../docs/tasks/task-69-un-siege-cpu-qui-active.md#plateaux)).
+---
+>       ([task-69](../../../../docs/tasks/task-69-un-siege-cpu-qui-active.md#plateaux)).

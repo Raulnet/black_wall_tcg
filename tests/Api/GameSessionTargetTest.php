@@ -391,7 +391,7 @@ final class GameSessionTargetTest extends WebTestCase
      * <a id="loffre-est-vraie"></a>
      * L'autre issue — l'offrir et refuser ensuite — donnerait un `422` là où l'offre aurait dû se
      * taire, et laisserait un joueur reprendre (444.2.a) une carte qu'on l'a laissé poser. C'est
-     * `.agent/moteur.md#lannulation-suit-la-ressource` appliqué à un **ciblage** : une offre doit
+     * `src/Plugin/Riftbound/.agent/moteur/02-couts-non-standard-et-origines.md#lannulation-suit-la-ressource` appliqué à un **ciblage** : une offre doit
      * être vraie, donc elle pose la même question que le paiement (`DeflectBudget` `#pourquoi`).
      *
      * <a id="pourquoi-une-base-vide"></a>
