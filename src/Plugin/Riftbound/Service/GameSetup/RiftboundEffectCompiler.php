@@ -54,6 +54,7 @@ use App\Plugin\Riftbound\Game\Play\ActivationRecycle;
 use App\Plugin\Riftbound\Game\Play\ActivationRestriction;
 use App\Plugin\Riftbound\Game\Play\AdditionalCost;
 use App\Plugin\Riftbound\Game\Play\AmbushPermission;
+use App\Plugin\Riftbound\Game\Play\CardAdditionalCost;
 use App\Plugin\Riftbound\Game\Play\CardCost;
 use App\Plugin\Riftbound\Game\Play\MightBound;
 use App\Plugin\Riftbound\Game\Play\PlayLocation;
@@ -5014,6 +5015,60 @@ final readonly class RiftboundEffectCompiler
      * `additionalCost` d'un `spell_effect` en porte l'autre forme (`AdditionalCostShape`
      * `#pourquoi-une-classe`).
      */
+    /**
+     * <a id="card-additional-cost"></a>
+     * **356.2 — le coût additionnel que cette CARTE écrit**, ou `null` quand elle n'en porte pas —
+     * ou quand ce moteur ne sait pas le lire.
+     *
+     * Le jumeau de `repeatCostOf()` pour la forme SANS mot-clef (task-143) : le montant, les
+     * composantes et la conséquence sont écrits sur la carte, donc `Game/` ne peut pas aller les
+     * chercher (§7.3) et c'est ce service qui les lit pour lui. Le **même** namer que
+     * `fromAbilities()` décide ({@see AdditionalCostShape} `#un-seul-lecteur`) : une forme que le
+     * compilateur refuse n'est chiffrée nulle part.
+     */
+    public function cardAdditionalCostOf(string $cardId): ?CardAdditionalCost
+    {
+        foreach ($this->additionalCostNodesOf($cardId) as $node) {
+            $cost = AdditionalCostShape::costOf($node);
+
+            if ($cost !== null) {
+                return $cost;
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * Les nœuds de la 356.2 de cette carte, aux DEUX emplacements que le corpus emploie — une
+     * capacité de sorte `additional_cost`, et le champ `additionalCost` d'un `spell_effect`
+     * ({@see AdditionalCostShape} `#pourquoi-une-classe`).
+     *
+     * @return list<array<string, mixed>>
+     */
+    private function additionalCostNodesOf(string $cardId): array
+    {
+        $artifact = $this->ast->read($cardId);
+        $abilities = is_array($artifact['abilities'] ?? null) ? $artifact['abilities'] : [];
+        $nodes = [];
+
+        foreach ($abilities as $ability) {
+            if (!is_array($ability)) {
+                continue;
+            }
+
+            $node = ($ability['kind'] ?? null) === 'additional_cost'
+                ? $ability
+                : ($ability['additionalCost'] ?? null);
+
+            if (is_array($node)) {
+                $nodes[] = $node;
+            }
+        }
+
+        return $nodes;
+    }
+
     public function repeatCostOf(string $cardId): ?CardCost
     {
         $artifact = $this->ast->read($cardId);

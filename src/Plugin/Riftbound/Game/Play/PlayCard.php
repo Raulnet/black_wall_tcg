@@ -567,6 +567,7 @@ final readonly class PlayCard
         ?CardCost $writtenAdditional = null,
         ?LimitedPlayCost $limitedCost = null,
         ?Payable $payable = null,
+        ?CardAdditionalCost $cardAdditional = null,
     ): ?CardInstance {
         $item = $game->chain()->oldestPending()
             ?? throw new \LogicException('Rule 337.1: there is no Pending Chain Item to finish playing.');
@@ -602,6 +603,13 @@ final readonly class PlayCard
             // (`#origin`) : c'est ce qu'une remise « *from anywhere other than your hand* »
             // interroge ({@see PlayOriginRequirement}).
             $item->origin,
+            // 356.2 — le coût additionnel que la CARTE écrit, quand l'étape 2 l'a DÉCLARÉ
+            // ({@see CardAdditionalCost}). Il arrive en argument comme la Deflect Value et le
+            // montant d'un `[Repeat]`, et pour la même raison : c'est du corpus, que `Game/` ne lit
+            // pas (§7.3). Un coût OBLIGATOIRE n'arrive jamais ici — il est déjà dans `$cost`,
+            // qu'un appelant a chiffré avec lui ({@see \App\Plugin\Riftbound\Service\GameSetup\RiftboundPlayableCard}
+            // `#le-cout-additionnel-a-payer`).
+            $cardAdditional,
         );
 
         // 358.2 avant 357 — voir `#avant` : ce moteur ne sait pas défaire un paiement à moitié fait.

@@ -2518,6 +2518,11 @@ final readonly class RiftboundPlayCardAction
             // du corpus : c'est la même frontière que `carriesAmbush` et `isNonUnitGear` juste
             // au-dessus ({@see \App\Plugin\Riftbound\Game\Play\AdditionalCost} `#qui-ecrit-le-montant`).
             writtenAdditional: $playable->writtenCostFor($playable->declared),
+            // 356.2.b.1 — le coût additionnel DÉCLARÉ, lu de l'offre et jamais du corpus
+            // ({@see RiftboundPlayableCard} `#le-cout-additionnel-a-payer`).
+            cardAdditional: $playable->declaredAdditionalCost(),
+            // 730.2 — l'XP que ce Play dépense, qui ne passe par aucun `CardCost` (163).
+            xpCost: $playable->additionalXpCost(),
             // 377.2.b — CE que ce paiement paie, pour que les poches fléchées comptent ou non. Lu
             // de l'offre comme les trois champs au-dessus, et pour la même raison : les
             // classifications sont du corpus, que `Game/` ne lit pas (§7.3).

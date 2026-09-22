@@ -113,6 +113,27 @@ final readonly class CardCost
         return new self($energy ?? 0, $power ?? 0, $domains);
     }
 
+    /**
+     * <a id="plus"></a>
+     * **356.2 — ce coût, PLUS un autre**, domaines fondus.
+     *
+     * L'unique addition de deux coûts du dossier, et elle est indépendante de l'ordre — ce que la
+     * 356.2 autorise en toutes lettres (« *in any order* »). Les deux listes de domaines sont
+     * **fondues** et jamais choisies : un coût additionnel d'un domaine que la carte ne porte pas
+     * rend un coût à **deux** domaines, que {@see self::isRepresentable()} refuse déjà — « l'un OU
+     * l'autre » n'est pas exprimable, donc `PaymentSolver::options()` rend la liste vide et la
+     * forme n'est pas offerte. C'est offrir **moins** que la règle, ce qui est sûr.
+     */
+    public function plus(self $other): self
+    {
+        return new self(
+            $this->energy + $other->energy,
+            $this->power + $other->power,
+            array_values(array_unique([...$this->domains, ...$other->domains])),
+            $this->anyPower + $other->anyPower,
+        );
+    }
+
     public function isFree(): bool
     {
         return $this->energy === 0 && $this->power === 0 && $this->anyPower === 0;

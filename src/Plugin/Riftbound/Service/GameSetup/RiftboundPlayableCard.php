@@ -8,6 +8,7 @@ use App\Plugin\Riftbound\Game\Chain\ChainItemKind;
 use App\Plugin\Riftbound\Game\Effect\CompiledEffect;
 use App\Plugin\Riftbound\Game\Play\AdditionalCost;
 use App\Plugin\Riftbound\Game\Play\AlternatePlayCost;
+use App\Plugin\Riftbound\Game\Play\CardAdditionalCost;
 use App\Plugin\Riftbound\Game\Play\CardCost;
 use App\Plugin\Riftbound\Game\Play\PaymentOption;
 use App\Plugin\Riftbound\Game\Play\PlayLocation;
@@ -68,6 +69,8 @@ final readonly class RiftboundPlayableCard
      *                                      `null` pour la forme nue
      * @param array<string, CardCost> $additionalWritten 820.1.c — le montant que la CARTE écrit,
      *                                      clefé par l'identifiant du coût
+     * @param array<string, CardCost> $additionalTotals 356.2 — le TOTAL sous chaque coût
+     *                                      déclarable, chiffré par le site unique du Total Cost
      */
     public function __construct(
         public string $instanceId,
@@ -91,6 +94,16 @@ final readonly class RiftboundPlayableCard
         // **absent** pour ceux dont la règle écrit le montant. Porté ici pour la raison qui y met
         // déjà `cost` et `isReaction` : `Game/` ne lit aucun corpus (§7.3).
         public array $additionalWritten = [],
+        // 356.2 — le TOTAL sous chaque coût déclarable, chiffré par le site unique
+        // ({@see \App\Plugin\Riftbound\Game\Play\CostResolver} `#le-cout-additionnel-dune-carte`)
+        // et clefé par l'identifiant du coût. Il est porté plutôt que recalculé parce qu'un coût de
+        // CARTE a trois parts qui ne s'additionnent pas au même étage de la chaîne : l'addition
+        // d'`appliedTo()` ne saurait en dire que la deuxième.
+        public array $additionalTotals = [],
+        // 356.2 — ce que la CARTE écrit comme coût additionnel, compilé une fois par l'offre
+        // ({@see \App\Plugin\Riftbound\Game\Play\CardAdditionalCost}). `null` quand elle n'en
+        // porte pas, ou quand ce moteur ne sait pas le lire.
+        public ?CardAdditionalCost $cardAdditional = null,
         // 829.1.c.1 — le coût ALTERNATIF pour lequel cette carte est offerte, `null` quand c'est le
         // sien. Porté ici comme `isReaction` et `carriesAmbush` le sont, et pour la même raison :
         // `PlayCard` est une fonction pure d'un plateau et ne lit aucun corpus, donc ce que la
@@ -163,6 +176,8 @@ final readonly class RiftboundPlayableCard
             additionalOptions: $this->additionalOptions,
             declared: $declared,
             additionalWritten: $this->additionalWritten,
+            additionalTotals: $this->additionalTotals,
+            cardAdditional: $this->cardAdditional,
             alternateCost: $this->alternateCost,
             fromFacedown: $this->fromFacedown,
         );
@@ -177,7 +192,15 @@ final readonly class RiftboundPlayableCard
      */
     public function totalCost(): CardCost
     {
-        return $this->declared?->appliedTo($this->cost, $this->writtenCostFor($this->declared)) ?? $this->cost;
+        if ($this->declared === null) {
+            return $this->cost;
+        }
+
+        // 356.2 — le total que l'offre a chiffré au site unique quand elle l'a publié, et l'addition
+        // de la 356.2 sinon. Les deux rendent le même nombre pour `[Accelerate]` et `[Repeat]` ;
+        // pour un coût de CARTE, seul le premier sait lire sa remise et son écrasement de base.
+        return $this->additionalTotals[$this->declared->value]
+            ?? $this->declared->appliedTo($this->cost, $this->writtenCostFor($this->declared));
     }
 
     /**
@@ -215,6 +238,37 @@ final readonly class RiftboundPlayableCard
      * le coût déclaré écrit son montant dans la RÈGLE (`[Accelerate]`), ou la carte ne porte pas
      * ce coût du tout — auquel cas `assertDeclaredCosts()` l'a déjà refusé.
      */
+    /**
+     * <a id="le-cout-additionnel-a-payer"></a>
+     * **356.2 — le coût additionnel que `complete()` doit ENCORE appliquer**, ou `null`.
+     *
+     * Il rend le coût compilé pour la seule forme **déclarée** (356.2.b.1) : un coût OBLIGATOIRE
+     * (356.2.a.1) est déjà dans `cost`, que l'offre a chiffré avec lui — le repasser ferait payer
+     * deux fois ce que la carte demande une fois.
+     */
+    public function declaredAdditionalCost(): ?CardAdditionalCost
+    {
+        return $this->declared === AdditionalCost::Card ? $this->cardAdditional : null;
+    }
+
+    /**
+     * **730.2 / 357.2 — l'XP que ce Play dépense**, `0` quand il n'en dépense pas.
+     *
+     * Il est lu séparément du reste parce que l'XP ne passe PAS par le Rune Pool (163) : il ne
+     * s'additionne à aucun `CardCost`, donc ni `cost` ni `totalCost()` ne le portent — et un coût
+     * OBLIGATOIRE en XP le doit **aussi**, là où ses ressources sont déjà dans `cost`.
+     */
+    public function additionalXpCost(): int
+    {
+        if ($this->cardAdditional === null) {
+            return 0;
+        }
+
+        $applies = !$this->cardAdditional->optional || $this->declared === AdditionalCost::Card;
+
+        return $applies ? $this->cardAdditional->costs->xp : 0;
+    }
+
     public function writtenCostFor(?AdditionalCost $declared): ?CardCost
     {
         return $declared === null ? null : ($this->additionalWritten[$declared->value] ?? null);
@@ -271,6 +325,8 @@ final readonly class RiftboundPlayableCard
             additionalOptions: $this->additionalOptions,
             declared: $this->declared,
             additionalWritten: $this->additionalWritten,
+            additionalTotals: $this->additionalTotals,
+            cardAdditional: $this->cardAdditional,
             alternateCost: $this->alternateCost,
             fromFacedown: $this->fromFacedown,
         );

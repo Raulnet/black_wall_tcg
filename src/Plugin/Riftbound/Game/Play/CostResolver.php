@@ -107,6 +107,7 @@ final readonly class CostResolver
         ?CardCost $writtenAdditional = null,
         ?LimitedPlayCost $limited = null,
         ?ZoneId $playedFrom = null,
+        ?CardAdditionalCost $cardAdditional = null,
     ): CardCost {
         // <a id="la-356-1"></a>
         // 356.1.b — **la première étape de la chaîne**, et la seule qui ÉCRASE une composante au
@@ -131,6 +132,24 @@ final readonly class CostResolver
             $base = BaseCostWaiver::All->applyTo($base);
         }
 
+        // <a id="le-cout-additionnel-dune-carte"></a>
+        // 356.1.b / 356.2 / 356.4.f — le coût additionnel que la CARTE écrit (task-143), appliqué
+        // **en entier ici** parce que ses trois parts ne se rangent pas au même étage de la chaîne :
+        // « *ignore this spell's cost* » écrase la composante de base EN TÊTE (356.1.b), ce qu'il
+        // faut payer s'AJOUTE (356.2), et la remise qu'il déclenche se retranche avec les autres
+        // (356.4.f) sous le plancher de la 356.6.
+        //
+        // **L'appelant décide de l'applicabilité et jamais ce site** : un coût OBLIGATOIRE
+        // (356.2.a.1) est toujours passé, un OPTIONNEL seulement quand l'item l'a déclaré ou quand
+        // l'offre chiffre sa forme déclarée ({@see AdditionalCost::Card}).
+        if ($cardAdditional !== null) {
+            if ($cardAdditional->waivesBaseCost) {
+                $base = BaseCostWaiver::All->applyTo($base);
+            }
+
+            $base = $base->plus($cardAdditional->costs->resources);
+        }
+
         // 356.2 — l'existant, inchangé : les coûts additionnels déclarés puis le surcoût de la
         // cible. Les deux commutent (`CardCost::withAnyPower()` `#any-power`), et ils précèdent la
         // 356.3 parce que le règlement les numérote ainsi.
@@ -149,6 +168,20 @@ final readonly class CostResolver
 
         if ($discount !== null) {
             $modifiers[] = [$discount, 1];
+        }
+
+        // 356.4.f — « *Discounts can reduce additional costs, including to 0* », lue dans l'autre
+        // sens : payer le coût additionnel REMISE la carte. Elle rejoint les autres modificateurs
+        // plutôt que d'être retranchée plus haut, pour que la 356.6 la borne comme les autres.
+        $reduction = $cardAdditional?->reduction;
+
+        if ($reduction !== null) {
+            $modifiers[] = [new CostModifier(
+                CostDirection::Decrease,
+                $reduction->energy,
+                $reduction->power,
+                $reduction->domains[0] ?? null,
+            ), 1];
         }
 
         if ($modifiers === []) {

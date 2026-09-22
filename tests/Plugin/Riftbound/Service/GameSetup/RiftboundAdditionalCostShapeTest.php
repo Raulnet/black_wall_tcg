@@ -77,24 +77,21 @@ final class RiftboundAdditionalCostShapeTest extends TestCase
         'additional_cost:optional:exhaust' => 4,
         'additional_cost:optional:kill' => 1,
         'additional_cost:optional:kill:cost_modifier' => 2,
-        'additional_cost:optional:resource' => 10,
         'additional_cost:optional:resource:action' => 1,
         'additional_cost:optional:spend_buff:cost_modifier' => 1,
         'additional_cost:optional:spend_buff:waive_own_cost' => 2,
-        'additional_cost:optional:xp' => 2,
-        'additional_cost:optional:xp:cost_modifier' => 2,
         'additional_cost:repeat:discard' => 1,
         'additional_cost:repeat:instances' => 1,
     ];
 
     /**
-     * **La mesure de la tranche** : les seize lignes, au chiffre près, sur le corpus entier.
+     * **La mesure de la tranche** : les treize lignes, au chiffre près, sur le corpus entier.
      *
      * Le motif reste `unsupported_ability` — il répond à « *quelle sorte de capacité* » et la
      * réponse n'a pas changé. Ce qui change est le **détail**, qui répond à « *quel travail
      * rouvrirait cette carte* », et c'est ce que `riftbound:effects:coverage` imprime.
      */
-    public function test_the_corpus_writes_exactly_these_sixteen_shapes(): void
+    public function test_the_corpus_writes_exactly_these_thirteen_shapes(): void
     {
         $this->skipWithoutCorpus();
 
@@ -120,7 +117,7 @@ final class RiftboundAdditionalCostShapeTest extends TestCase
 
         // La somme d'abord : c'est elle qui dit qu'aucune carte n'a été perdue en chemin, et une
         // ligne qui manquerait la ferait tomber avant que le tableau ne dise laquelle.
-        self::assertSame(37, array_sum($counts), 'rule 356.2 : la somme des lignes nommées est le compte du jour');
+        self::assertSame(23, array_sum($counts), 'rule 356.2 : la somme des lignes nommées est le compte du jour');
         self::assertSame(self::SHAPES, $counts, 'rule 356.2 : chaque forme du corpus porte son nom');
     }
 
@@ -161,7 +158,7 @@ final class RiftboundAdditionalCostShapeTest extends TestCase
      * déclaré à l'étape 2 — a **dix** occupants au corpus et **aucun** dont ce soit le seul
      * obstacle. Détail : `.agent/mesures.md#la-356-2-na-aucun-occupant`.
      */
-    public function test_not_one_of_the_thirty_seven_becomes_executable(): void
+    public function test_not_one_of_the_twenty_three_becomes_executable(): void
     {
         $this->skipWithoutCorpus();
 
@@ -182,7 +179,7 @@ final class RiftboundAdditionalCostShapeTest extends TestCase
             ++$refused;
         }
 
-        self::assertSame(37, $refused, 'les 37 qui restent refusées sous ce motif le sont toutes');
+        self::assertSame(23, $refused, 'les 23 qui restent refusées sous ce motif le sont toutes');
     }
 
     /**
@@ -191,9 +188,9 @@ final class RiftboundAdditionalCostShapeTest extends TestCase
      * Ses deux parts sont des ressources que la 163 compte, donc le travail est le même : ce serait
      * mentir sur la mesure que de compter cette forme à part.
      */
-    public function test_a_conjunction_of_resources_is_named_once(): void
+    public function test_a_conjunction_of_resources_is_read_as_one_cost(): void
     {
-        self::assertSame('additional_cost:optional:resource', AdditionalCostShape::nameOf([
+        $cost = AdditionalCostShape::costOf([
             'optional' => true,
             'keywordId' => null,
             'costChoices' => [[
@@ -201,23 +198,141 @@ final class RiftboundAdditionalCostShapeTest extends TestCase
                 ['kind' => 'resource', 'resource' => 'power', 'amount' => 1, 'domain' => 'fury'],
             ]],
             'consequence' => null,
-        ]));
+        ]);
+
+        self::assertNotNull($cost, 'rule 356.7 : une conjonction de ressources se lit');
+        self::assertSame(1, $cost->costs->resources->energy);
+        self::assertSame(1, $cost->costs->resources->power);
+        self::assertSame(['fury'], $cost->costs->resources->domains);
     }
 
     /**
-     * **728 — l'XP porte son propre nom**, parce que `CardCost` ne la compte pas du tout.
+     * **730.2 — l'XP voyage dans SON champ**, parce que `CardCost` ne la compte pas du tout.
      *
      * La ranger avec l'Energy et le Power ferait croire qu'une addition de plus suffirait ; la
-     * 163.1/163.2 ne connaît que ces deux-là, et c'est la stance d'`activated_cost:xp`.
+     * 163.1/163.2 ne connaît que ces deux-là, et c'est la stance d'`activated_cost:xp`. C'est
+     * `ActivationCosts::$xp` qui la porte, comme pour une capacité activée.
      */
-    public function test_a_resource_the_163_does_not_count_keeps_its_own_name(): void
+    public function test_a_resource_the_163_does_not_count_travels_in_its_own_field(): void
     {
-        self::assertSame('additional_cost:optional:xp', AdditionalCostShape::nameOf([
+        $cost = AdditionalCostShape::costOf([
             'optional' => true,
             'keywordId' => null,
             'costChoices' => [['kind' => 'resource', 'resource' => 'xp', 'amount' => 5, 'domain' => null]],
             'consequence' => null,
+        ]);
+
+        self::assertNotNull($cost, 'rule 730.2 : un coût en XP se lit');
+        self::assertSame(5, $cost->costs->xp);
+        self::assertTrue($cost->costs->resources->isFree(), 'rule 163 : l\'XP ne passe pas par le Rune Pool');
+    }
+
+    /**
+     * **356.4.f — la remise que payer DÉCLENCHE se lit**, et elle ne touche pas au coût.
+     *
+     * `Poppy` (unl-178-219) écrit « *you may pay 3 XP as an additional cost. If you do, I cost [3]
+     * less* » : le coût est en XP (730.2) et la conséquence en Energy (163.1), donc les deux ne
+     * s'additionnent ni ne se compensent — c'est le site unique du Total Cost qui les applique
+     * chacun à son étage ({@see \App\Plugin\Riftbound\Game\Play\CostResolver}
+     * `#le-cout-additionnel-dune-carte`).
+     */
+    public function test_a_reduction_is_read_next_to_the_cost_it_costs(): void
+    {
+        $cost = AdditionalCostShape::costOf([
+            'optional' => true,
+            'keywordId' => null,
+            'costChoices' => [['kind' => 'resource', 'resource' => 'xp', 'amount' => 3, 'domain' => null]],
+            'consequence' => [
+                'kind' => 'cost_modifier',
+                'appliesTo' => 'own_play_cost',
+                'appliesToFilter' => null,
+                'reductionPerMatch' => ['kind' => 'resource', 'resource' => 'energy', 'amount' => 3, 'domain' => null],
+                'reductionIsChoice' => false,
+                'countedBy' => null,
+                'minimumCost' => null,
+                'linkedCostBinding' => null,
+                'direction' => 'decrease',
+            ],
+        ]);
+
+        self::assertNotNull($cost);
+        self::assertSame(3, $cost->costs->xp, 'rule 730.2 : ce qu-il faut payer');
+        self::assertSame(3, $cost->reduction?->energy, 'rule 356.4.f : ce que payer rend');
+        self::assertFalse($cost->waivesBaseCost);
+    }
+
+    /**
+     * **356.4.c.1 / 359.3.e.14 — une remise que le PLATEAU chiffre reste refusée**, et par son nom.
+     *
+     * `Kraken Hunter` (ogn-150-298) réduit « *pour chaque* » buff dépensé, `Atakhan` (unl-170-219)
+     * lie sa remise à l'unité tuée : les deux demandent un nombre que la déclaration ne dit pas,
+     * donc le coût n'est pas lisible et la carte garde son refus.
+     */
+    public function test_a_counted_reduction_is_not_read(): void
+    {
+        self::assertNull(AdditionalCostShape::costOf([
+            'optional' => true,
+            'keywordId' => null,
+            'costChoices' => [['kind' => 'resource', 'resource' => 'energy', 'amount' => 1, 'domain' => null]],
+            'consequence' => [
+                'kind' => 'cost_modifier',
+                'appliesTo' => 'own_play_cost',
+                'reductionPerMatch' => ['kind' => 'resource', 'resource' => 'energy', 'amount' => 1, 'domain' => null],
+                'countedBy' => ['kind' => 'count'],
+                'direction' => 'decrease',
+            ],
         ]));
+    }
+
+    /**
+     * **`nameOf()` et `costOf()` descendent du MÊME lecteur** ({@see AdditionalCostShape}
+     * `#un-seul-lecteur`) : une forme **chiffrée** n'est jamais refusée. L'inverse n'est pas vrai et
+     * ne doit pas l'être — un `[Repeat]` lisible (820) est accepté sans rien rendre ici, sa
+     * conséquence étant une RÉPÉTITION que le compilateur déroule. Sans cette propriété, l'offre
+     * porterait une forme que la carte ne compile pas.
+     */
+    public function test_a_named_refusal_is_never_a_readable_cost(): void
+    {
+        $this->skipWithoutCorpus();
+
+        foreach ($this->corpusIds() as $cardId) {
+            foreach ($this->additionalCostNodes($cardId) as $node) {
+                if (AdditionalCostShape::costOf($node) === null) {
+                    continue;
+                }
+
+                self::assertNull(
+                    AdditionalCostShape::nameOf($node),
+                    sprintf('rule 356.2 : %s est nommée et chiffrée en même temps', $cardId),
+                );
+            }
+        }
+    }
+
+    /**
+     * Les nœuds de la 356.2 d'une carte, aux deux emplacements du corpus.
+     *
+     * @return list<array<string, mixed>>
+     */
+    private function additionalCostNodes(string $cardId): array
+    {
+        $path = \dirname(__DIR__, 5).'/src/Plugin/Riftbound/Resources/Knowledge/CardAst/'.$cardId.'.json';
+        $artifact = json_decode((string) file_get_contents($path), true);
+        $nodes = [];
+
+        foreach (is_array($artifact['abilities'] ?? null) ? $artifact['abilities'] : [] as $ability) {
+            if (!is_array($ability)) {
+                continue;
+            }
+
+            $node = ($ability['kind'] ?? null) === 'additional_cost' ? $ability : ($ability['additionalCost'] ?? null);
+
+            if (is_array($node)) {
+                $nodes[] = $node;
+            }
+        }
+
+        return $nodes;
     }
 
     /**
