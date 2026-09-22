@@ -98,6 +98,9 @@ final class DelayedAbilityShape
     /** Les champs d'un filtre que ce lecteur sait honorer ; tout autre non vide refuse par son nom. */
     private const READ_FILTERS = ['cardTypeIds', 'controller'];
 
+    /** 713 — l'attribut d'un `modifier` que cette famille sait LIRE au lieu de l'exécuter. */
+    private const BONUS_DAMAGE = 'bonus_damage';
+
     /**
      * **Le nœud `delayed` ou `delayed_ability`, lu ou refusé par son nom** (`#une-forme`).
      *
@@ -141,14 +144,27 @@ final class DelayedAbilityShape
 
             $applies = self::applies($node['filter'] ?? null);
 
-            return $kind === 'action'
-                ? new DelayedInstruction($window, $quantifier, $applies, entersReady: self::entersReady($applied))
-                : new DelayedInstruction(
+            if ($kind === 'action') {
+                return new DelayedInstruction($window, $quantifier, $applies, entersReady: self::entersReady($applied));
+            }
+
+            // 713 — la TROISIÈME charge utile qui se lit : un Bonus Damage accordé à la carte que
+            // la fenêtre nomme ({@see DelayedInstruction} `#le-bonus-dune-fenetre`).
+            if ($kind === 'modifier') {
+                return new DelayedInstruction(
                     $window,
                     $quantifier,
                     $applies,
-                    costModifier: CostModifierShape::delayedModifierOf($applied),
+                    bonusDamage: self::bonusDamage($applied),
                 );
+            }
+
+            return new DelayedInstruction(
+                $window,
+                $quantifier,
+                $applies,
+                costModifier: CostModifierShape::delayedModifierOf($applied),
+            );
         }
 
         return self::trigger($node, $window, $quantifier, $event, $applied, $compileApplied);
@@ -166,6 +182,15 @@ final class DelayedAbilityShape
     {
         if ($kind === 'cost_modifier') {
             return true;
+        }
+
+        // 713 — « *The next spell you play this turn deals 1 Bonus Damage* » (`Ravenborn Tome`) :
+        // un `modifier` d'attribut qui se LIT au moment d'un Deal et n'exécute rien
+        // ({@see \App\Plugin\Riftbound\Game\Damage\BonusDamage} `#trois-sources-une-somme`).
+        // L'attribut décide, et lui seul : un `modifier` de Might (`Rally the Troops`) s'EXÉCUTE
+        // et reste un déclencheur retardé.
+        if ($kind === 'modifier' && is_array($applied)) {
+            return ($applied['attribute'] ?? null) === self::BONUS_DAMAGE;
         }
 
         if ($kind !== 'action' || !is_array($applied)) {
@@ -390,6 +415,71 @@ final class DelayedAbilityShape
         }
 
         return true;
+    }
+
+    /**
+     * <a id="le-bonus-dune-fenetre"></a>
+     * **713 — « *deals 1 Bonus Damage* »**, et rien d'autre.
+     *
+     * Comme `entersReady()`, l'instruction doit viser l'objet de l'événement (`reference.role:
+     * event_param`) : c'est la carte qu'on vient de jouer, la seule que cette fenêtre puisse
+     * atteindre. Chaque champ du `modifier` est lu ET refusé quand il dit autre chose — un montant
+     * DÉRIVÉ se lirait à l'exécution (359.3.f.4) là où cette valeur est accordée au PLAY, un
+     * mot-clef accordé n'est pas un nombre, et une durée autre que celle du nœud ferait durer le
+     * Bonus au-delà de la fenêtre que `scope` porte déjà.
+     *
+     * @param array<string, mixed> $applied
+     *
+     * @throws EffectNotCompilable
+     */
+    private static function bonusDamage(array $applied): int
+    {
+        foreach (['layer' => 'arithmetic', 'operation' => 'increase'] as $field => $expected) {
+            $value = $applied[$field] ?? null;
+
+            if ($value !== $expected) {
+                throw self::refuse(
+                    'applied:bonus_damage:'.$field.':'.(is_string($value) ? $value : 'none'),
+                );
+            }
+        }
+
+        if (($applied['grantedKeywordId'] ?? null) !== null) {
+            throw self::refuse('applied:bonus_damage:granted_keyword');
+        }
+
+        // 390 — la fenêtre du nœud dit déjà combien de temps l'accord vaut (`scope`), donc une
+        // durée sur le modificateur en poserait une seconde à tenir d'accord avec elle.
+        $duration = $applied['duration'] ?? null;
+        $durationKind = is_array($duration) ? ($duration['kind'] ?? null) : null;
+
+        if ($durationKind !== 'permanent' || ($duration['condition'] ?? null) !== null) {
+            throw self::refuse(
+                'applied:bonus_damage:duration:'.(is_string($durationKind) ? $durationKind : 'none'),
+            );
+        }
+
+        $target = $applied['target'] ?? null;
+        $role = is_array($target) && is_array($target['reference'] ?? null)
+            ? ($target['reference']['role'] ?? null)
+            : null;
+
+        if ($role !== 'event_param') {
+            throw self::refuse('applied:bonus_damage:target:'.(is_string($role) ? $role : 'none'));
+        }
+
+        $amount = $applied['amount'] ?? null;
+        $amountKind = is_array($amount) ? ($amount['kind'] ?? null) : null;
+
+        if ($amountKind !== 'constant' || !is_int($amount['amount'] ?? null) || $amount['amount'] < 1) {
+            // 714.1 — « *can only be a positive value* », et une constante : un montant dérivé se
+            // lirait à l'exécution alors que celui-ci est accordé au PLAY.
+            throw self::refuse(
+                'applied:bonus_damage:amount:'.(is_string($amountKind) ? $amountKind : 'none'),
+            );
+        }
+
+        return $amount['amount'];
     }
 
     private static function refuse(string $detail): EffectNotCompilable

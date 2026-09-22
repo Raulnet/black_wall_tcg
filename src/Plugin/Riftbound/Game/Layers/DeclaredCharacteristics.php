@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Plugin\Riftbound\Game\Layers;
 
 use App\Plugin\Riftbound\Game\CardInstance;
+use App\Plugin\Riftbound\Game\Damage\BonusDamageModifier;
 use App\Plugin\Riftbound\Game\Play\CardCost;
 use App\Plugin\Riftbound\Game\Play\CostModifier;
 use App\Plugin\Riftbound\Game\Replacement\DeathReplacement;
@@ -211,6 +212,16 @@ final readonly class DeclaredCharacteristics implements PrintedCharacteristics
          * @var array<string, list<TriggerAmplifier>>
          */
         private array $amplifiersByCardId = [],
+        /**
+         * 713 — ce que la passive de cette carte AJOUTE à un Deal, par `cardId`. La
+         * **DIX-SEPTIÈME** map, et la cinquième qu'aucun scénario JSON ne remplisse : un plateau
+         * pré-monté n'ajoute donc aucun Bonus Damage et un Deal inflige ce que l'instruction
+         * imprime — le côté sûr, et le défaut de la 417. Elle existe pour qu'un TEST puisse monter
+         * un Bonus sans passer par le corpus.
+         *
+         * @var array<string, list<BonusDamageModifier>>
+         */
+        private array $bonusDamageByCardId = [],
     ) {
     }
 
@@ -310,6 +321,15 @@ final readonly class DeclaredCharacteristics implements PrintedCharacteristics
     public function deathReplacements(string $cardId): array
     {
         return $this->deathReplacementsByCardId[$cardId] ?? [];
+    }
+
+    /**
+     * 713 — les Bonus Damage déclarés, `[]` pour une carte que le scénario n'a pas nommée
+     * (`PrintedCharacteristics` `#ce-quelle-ajoute-a-un-deal`).
+     */
+    public function bonusDamageModifiers(string $cardId): array
+    {
+        return $this->bonusDamageByCardId[$cardId] ?? [];
     }
 
     /**

@@ -116,8 +116,24 @@ final readonly class DelayedInstruction implements CompiledInstruction
          * l'inscription le résout une fois, au moment où la table de la 355.15 est encore là.
          */
         public ?int $appliesToStep = null,
+        /**
+         * <a id="le-bonus-dune-fenetre"></a>
+         * **713 / 390.4 — le Bonus Damage qu'une fenêtre accorde à la carte qu'elle nomme.**
+         *
+         * ```
+         * 713. Bonus Damage is an intrinsic property that can be granted to Deal actions …
+         * ```
+         *
+         * La QUATRIÈME charge utile, et la troisième **passive** : « *The next spell you play this
+         * turn deals 1 Bonus Damage* » (`Ravenborn Tome`) ne s'exécute pas — elle se **lit**, au
+         * moment où le sort qu'elle a nommé blesse quelqu'un. Son lecteur est
+         * {@see \App\Plugin\Riftbound\Game\Damage\BonusDamage} `#au-play-et-non-au-deal`, qui
+         * la consomme au PLAY et la note sur le Chain Item.
+         */
+        public ?int $bonusDamage = null,
     ) {
-        $payloads = ($entersReady === null ? 0 : 1) + ($costModifier === null ? 0 : 1) + ($triggered === null ? 0 : 1);
+        $payloads = ($entersReady === null ? 0 : 1) + ($costModifier === null ? 0 : 1)
+            + ($triggered === null ? 0 : 1) + ($bonusDamage === null ? 0 : 1);
 
         if ($payloads !== 1) {
             // Du code moteur qui s'est trompé, jamais un joueur : le compilateur ne construit ce
@@ -184,6 +200,7 @@ final readonly class DelayedInstruction implements CompiledInstruction
             $this->bound,
             $stepIndex,
             $this->appliesToStep,
+            $this->bonusDamage,
         );
     }
 
@@ -206,6 +223,7 @@ final readonly class DelayedInstruction implements CompiledInstruction
             $this->bound,
             $this->watchesStep,
             $stepIndex,
+            $this->bonusDamage,
         );
     }
 

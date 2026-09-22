@@ -679,6 +679,10 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         'ogn-013-298',
         'ogn-016-298',
         'ogn-017-298',
+        // 713 / 390.4 — `Ravenborn Tome` (task-142) : « *[Exhaust]: The next spell you play this
+        // turn deals 1 Bonus Damage* ». Une PERMISSION, donc elle grandit les DEUX listes — sa
+        // capacité activée ne cible rien.
+        'ogn-032-298',
         'ogn-039-298',
         'ogn-039a-298',
         'ogn-049-298',
@@ -1077,6 +1081,10 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         'ogn-013-298',
         'ogn-016-298',
         'ogn-017-298',
+        // 713 / 390.4 — `Ravenborn Tome` (task-142) : « *[Exhaust]: The next spell you play this
+        // turn deals 1 Bonus Damage* ». Une PERMISSION, donc elle grandit les DEUX listes — sa
+        // capacité activée ne cible rien.
+        'ogn-032-298',
         'ogn-039-298',
         'ogn-039a-298',
         'ogn-046-298',

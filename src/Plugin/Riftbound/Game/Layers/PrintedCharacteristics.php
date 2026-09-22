@@ -302,6 +302,28 @@ interface PrintedCharacteristics
     public function deathReplacements(string $cardId): array;
 
     /**
+     * <a id="ce-quelle-ajoute-a-un-deal"></a>
+     * **713 — ce que la passive de cette carte AJOUTE aux actions de Deal**, et auxquelles.
+     *
+     * ```
+     * 713. Bonus Damage is an intrinsic property that can be granted to Deal actions …
+     * 714. If more than one instance … all instances are summed and applied once.
+     * ```
+     *
+     * La quatrième lecture clefée sur le `cardId` après `permissionRestrictions()`,
+     * `permissionGrants()` et `deathReplacements()`, et pour la même raison qu'elles : ce qui est
+     * imprimé appartient à la **définition de carte** (119), pas à l'instance. Le camp (740.1.a) et
+     * le lieu (359.3.f.1) sont lus relativement à la source **au moment du Deal**, par
+     * {@see \App\Plugin\Riftbound\Game\Damage\BonusDamage}.
+     *
+     * **`[]` pour une carte inconnue ou dont une passive ne se lit pas** — n'ajouter aucun Bonus
+     * est le côté sûr : le Deal inflige ce que la carte imprime, ce qui est le défaut de la 417.
+     *
+     * @return list<\App\Plugin\Riftbound\Game\Damage\BonusDamageModifier>
+     */
+    public function bonusDamageModifiers(string $cardId): array;
+
+    /**
      * <a id="ce-quelle-amplifie"></a>
      * **383.1 — ce que la passive de cette carte ajoute au COMPTE des départs**, et sur quel fait.
      *

@@ -6,6 +6,7 @@ namespace App\Plugin\Riftbound\Service\GameSetup;
 
 use App\Plugin\Riftbound\Entity\CardRiftbound;
 use App\Plugin\Riftbound\Game\CardInstance;
+use App\Plugin\Riftbound\Game\Damage\BonusDamageModifier;
 use App\Plugin\Riftbound\Game\Layers\AdditionalCostKeyword;
 use App\Plugin\Riftbound\Game\Layers\AssignmentKeyword;
 use App\Plugin\Riftbound\Game\Layers\ContinuousGrant;
@@ -134,6 +135,9 @@ final class RiftboundPrintedCharacteristics implements PrintedCharacteristics
 
     /** @var array<string, list<DeathReplacement>> 370 — ce que la passive met à la place d'une mort. */
     private array $deathReplacementCache = [];
+
+    /** @var array<string, list<BonusDamageModifier>> 713 — `#ce-quelle-ajoute-a-un-deal` */
+    private array $bonusDamageCache = [];
 
     /** @var array<string, list<TriggerAmplifier>> 383.1 — ce que la passive ajoute au compte des départs. */
     private array $amplifierCache = [];
@@ -371,6 +375,55 @@ final class RiftboundPrintedCharacteristics implements PrintedCharacteristics
     public function deathReplacements(string $cardId): array
     {
         return $this->deathReplacementCache[$cardId] ??= $this->readDeathReplacements($cardId);
+    }
+
+    /**
+     * **713 — ce que la passive de cette carte AJOUTE à un Deal**, lu dans l'artefact.
+     *
+     * Elle suit `deathReplacements()` mot pour mot — même lecteur partagé avec le compilateur
+     * ({@see BonusDamageShape} `#deux-consommateurs`), même mémoire par `cardId`, et même stance
+     * sur un refus : une carte dont **une** passive n'est pas lisible n'ajoute **rien**. C'est le
+     * côté sûr ici aussi — un Deal inflige alors ce que l'instruction imprime.
+     *
+     * @return list<BonusDamageModifier>
+     */
+    public function bonusDamageModifiers(string $cardId): array
+    {
+        return $this->bonusDamageCache[$cardId] ??= $this->readBonusDamage($cardId);
+    }
+
+    /**
+     * @return list<BonusDamageModifier>
+     */
+    private function readBonusDamage(string $cardId): array
+    {
+        $artifact = $this->cardAst->read($cardId);
+        $abilities = is_array($artifact['abilities'] ?? null) ? $artifact['abilities'] : [];
+
+        $modifiers = [];
+        foreach ($abilities as $ability) {
+            if (!is_array($ability) || ($ability['kind'] ?? null) !== 'static') {
+                continue;
+            }
+
+            // 828 / 824 — une Dependent Ability a son propre lecteur, la discipline des trois
+            // familles voisines : la lire ici appliquerait sans condition ce qu'un `[Empowered] >`
+            // ou un `[Level N]` conditionne. **Zéro occupant** sur cette famille.
+            if (EmpoweredAbility::isDependentAbility($ability)
+                || LevelAbility::isDependentAbility($ability)
+                || !BonusDamageShape::isBonusDamage($ability)
+            ) {
+                continue;
+            }
+
+            try {
+                $modifiers = [...$modifiers, ...BonusDamageShape::modifiersIn($ability)];
+            } catch (EffectNotCompilable) {
+                return [];
+            }
+        }
+
+        return $modifiers;
     }
 
     /**

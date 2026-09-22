@@ -2156,6 +2156,18 @@ final readonly class RiftboundEffectCompiler
             // chantiers distincts. Ce qui est rendu ici est jeté, comme partout dans cette méthode
             // — {@see \App\Plugin\Riftbound\Game\Replacement\DeathReplacements} relit
             // l'artefact à chaque mort (363).
+            // 713 — le BONUS DAMAGE, routé avant le Replacement de mort et pour le motif de
+            // toutes ses voisines : `ContinuousGrantShape::assertIsModifier()` le refuserait sous
+            // `static:bonus_damage_modifier`, un mot qui dit la forme du nœud et pas le travail.
+            // Ce qui est rendu ici est jeté, comme partout dans cette méthode —
+            // {@see \App\Plugin\Riftbound\Game\Damage\BonusDamage} relit l'artefact à chaque
+            // Deal (363).
+            if (BonusDamageShape::isBonusDamage($ability)) {
+                BonusDamageShape::modifiersIn($ability);
+
+                return null;
+            }
+
             if (DeathReplacementShape::isDeathReplacement($ability)) {
                 DeathReplacementShape::replacementsIn($ability);
 

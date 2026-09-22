@@ -27,6 +27,7 @@ use App\Plugin\Riftbound\Game\Action\TurnDraw;
 use App\Plugin\Riftbound\Game\Boardgame;
 use App\Plugin\Riftbound\Game\CardInstance;
 use App\Plugin\Riftbound\Game\Cleanup\UnitMight;
+use App\Plugin\Riftbound\Game\Damage\BonusDamage;
 use App\Plugin\Riftbound\Game\Layers\ActiveEffect;
 use App\Plugin\Riftbound\Game\Play\PlayDestinations;
 use App\Plugin\Riftbound\Game\Play\PlayLocation;
@@ -225,6 +226,15 @@ final readonly class EffectExecutor
         // 466.1.a.2, le Replacement de mort de la 370), et ce qui manquait était une façon pour une
         // **carte** de le demander ({@see Recall} `#pourquoi-une-classe-maintenant`).
         private Recall $recall,
+        // 713 — le Bonus Damage, et le VINGT-ET-UNIÈME collaborateur. Il entre pour la raison qui a
+        // fait entrer `UnitMight` : ce n'est ni une Game Action ni un énumérateur mais une
+        // **lecture**, et la seule que la 715.2 demande — posée par cible, au seul instant où
+        // l'action de Deal existe ({@see \App\Plugin\Riftbound\Game\Damage\BonusDamage}).
+        //
+        // **`null` est le régime d'un plateau monté à la main**, la stance de
+        // `Kill::$replacements` : un Deal inflige alors ce que l'instruction imprime, ce qui est le
+        // défaut de la 417 et le côté sûr. Un `0` ajouté est vrai partout où rien n'accorde.
+        private ?BonusDamage $bonusDamage = null,
     ) {
     }
 
@@ -895,7 +905,7 @@ final readonly class EffectExecutor
 
             ExecutableEffect::Exhaust => $this->setExhausted($game, $step, $chosen, true),
             ExecutableEffect::Ready => $this->readyTarget($game, $step, $chosen),
-            ExecutableEffect::DealDamage => $this->dealDamage($game, $step, $chosen, $sourceInstanceId),
+            ExecutableEffect::DealDamage => $this->dealDamage($game, $seatIndex, $step, $chosen, $sourceInstanceId),
             ExecutableEffect::Heal => $this->heal($game, $step, $chosen),
             ExecutableEffect::Kill => $this->kill($game, $step, $chosen, $sourceInstanceId),
             // 427.4.a — « *only … when Game Effects direct them to do so* » : ce bras EST la seule
@@ -1589,10 +1599,15 @@ final readonly class EffectExecutor
      */
     private function dealDamage(
         Boardgame $game,
+        int $seatIndex,
         EffectStep $step,
         ?string $chosen,
         ?string $sourceInstanceId,
     ): void {
+        // <a id="715-4-est-structurelle"></a>
+        // 715.4 — « *If no damage was Dealt, then Bonus Damage will not apply* » : la garde de la
+        // 417.1.e est lue AVANT le Bonus, donc un `Deal 0` ne demande rien et n'ajoute rien. La
+        // règle est tenue par l'ordre des deux lignes et pas par une seconde question.
         if ((int) $step->amount < 1) {
             return;
         }
@@ -1601,7 +1616,21 @@ final readonly class EffectExecutor
         // second, et aucun choix n'y est possible ({@see ExecutableEffect} `#frapper-sa-propre-source`).
         // `actedUpon()` est le lecteur partagé des deux formes, donc ce handler n'a pas sa propre
         // façon de résoudre une cible.
-        $this->actedUpon($game, $step, $chosen, $sourceInstanceId)?->markDamage((int) $step->amount);
+        $target = $this->actedUpon($game, $step, $chosen, $sourceInstanceId);
+
+        if ($target === null) {
+            return;
+        }
+
+        // <a id="le-bonus-est-par-cible"></a>
+        // 713 / 715.2 — « *the amount of Damage dealt to **each** target is increased by Bonus
+        // Damage individually and separately* » : la question est posée ICI, une fois par objet
+        // blessé, parce qu'un `each` et une clause « *up to N* » repassent par `apply()` par membre
+        // (`#each`). La poser une fois par pas aurait chiffré un Bonus de LIEU (`Void Gate`) sur la
+        // Location d'une seule des cibles ({@see \App\Plugin\Riftbound\Game\Damage\BonusDamage}).
+        $bonus = $this->bonusDamage?->forDeal($game, $seatIndex, $sourceInstanceId, $target) ?? 0;
+
+        $target->markDamage((int) $step->amount + $bonus);
     }
 
     /**

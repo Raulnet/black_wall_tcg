@@ -20,6 +20,7 @@ use App\Plugin\Riftbound\Game\Chain\ChainItemKind;
 use App\Plugin\Riftbound\Game\Chain\ChainProcess;
 use App\Plugin\Riftbound\Game\Cleanup\Cleanup;
 use App\Plugin\Riftbound\Game\Cleanup\CleanupTrigger;
+use App\Plugin\Riftbound\Game\Damage\BonusDamage;
 use App\Plugin\Riftbound\Game\Effect\CompiledEffect;
 use App\Plugin\Riftbound\Game\Effect\CostGatedInstruction;
 use App\Plugin\Riftbound\Game\Effect\EffectExecutor;
@@ -222,6 +223,15 @@ final readonly class PlayCard
         // même réponse, et aucun autre chemin de cette classe ne les appelle.
         private PoolCandidates $poolCandidates,
         private PlaceInZone $placeInZoneAction,
+        // 713 / 390.4 — la fenêtre qui accorde du Bonus Damage à « *the next spell you play this
+        // turn* » se consomme ICI, à côté de la remise de la 356.4 et pour la même raison : l'offre
+        // chiffre sans jouer. Le seuil de `.agent/conventions.md` était déjà dépassé avant elle, et
+        // ce que compte ce constructeur reste le vocabulaire fermé des gestes du Process of Play
+        // ({@see \App\Plugin\Riftbound\Game\Effect\EffectExecutor} `#pourquoi-deux`).
+        //
+        // **`null` est le régime d'un plateau monté à la main** : aucune fenêtre n'y est inscrite,
+        // donc il n'y a rien à consommer — la stance de `Kill::$replacements`.
+        private ?BonusDamage $bonusDamage = null,
     ) {
     }
 
@@ -614,6 +624,16 @@ final readonly class PlayCard
             $game,
             $seatIndex,
             $game->chain()->zone->find($item->sourceInstanceId()),
+        );
+        // 713 / 390.4 — et la fenêtre qui accorde du BONUS DAMAGE a servi elle aussi, au même
+        // endroit et pour la même raison : « *the **next spell you play** this turn* » se dépense
+        // en jouant une carte, pas en regardant un prix ni en blessant quelqu'un
+        // ({@see \App\Plugin\Riftbound\Game\Damage\BonusDamage} `#au-play-et-non-au-deal`).
+        $this->bonusDamage?->grantDelayedTo(
+            $game,
+            $seatIndex,
+            $game->chain()->zone->find($item->sourceInstanceId()),
+            $item,
         );
         $this->payNonStandard($game, $seatIndex, $item, $nonStandardCosts);
 
