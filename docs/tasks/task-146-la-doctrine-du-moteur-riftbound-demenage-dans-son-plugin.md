@@ -151,3 +151,25 @@ intactes ; `src/Plugin/Riftbound/.agent/MOTEUR_INDEX.md` généré. Publié dans
 tableau, le compte de renvois redirigés par extension, et ce que la réécriture générique a laissé
 dehors (un principe qu'on ne savait pas dire sans citer une règle est un principe Riftbound, et il
 reste dans le plugin).
+
+## Lancement — la recette, pour une session qui reprend après le merge de la 143
+
+1. **Préalable** : la 143 est mergée sur `main` (sa section `#le-cout-additionnel-dune-carte` de
+   `.agent/moteur.md` est donc commitée et fait partie de ce qui déménage), son worktree et sa
+   stack `t143agent` retirés. `git status` sur `main` propre hormis les fichiers de Raulnet
+   (`yi_proving_grounds.txt`, Cyberpunk `Cards/`), qu'on ne commite pas.
+2. **Worktree** : `git worktree add .claude/worktrees/agent-task-146 -b worktree-agent-task-146 main`.
+   **Pas de `.agentenv`, pas de `compose.agent.yaml`, pas de `docker compose up`** : tout tourne
+   en Python sur l'hôte. Le seul geste qui demande le conteneur est `make test` en T4 ; s'il faut
+   le rejouer, Fable le fait sur `main` après le merge plutôt que de monter une stack pour un
+   déménagement de Markdown.
+3. **Agent** : `opus-moteur`, effort medium, un seul agent, avec pour consigne CE dossier — les
+   ⚖️ sont tranchés, la découpe par mécanique est obligatoire, le corps déménage mot pour mot,
+   la seule partie éditoriale est la réécriture générique des trois fichiers `.agent/` et des
+   contrats gardés dans `routing.md` / `database.md`. Commit par tranche, chemins explicites.
+4. **Au rapport** : `make check-anchors`, `make context-size`, `make rules-check`,
+   `make adr-index`, `make moteur-check GAME=riftbound` sur le worktree ; merge `--no-ff` sur
+   `main` ; `make test` sur `main` (la batterie complète, `db-e2e` compris, puisque des docblocks
+   de `src/` et `tests/` ont bougé) ; reporting ; retrait du worktree et de la branche. Puis la
+   **140** part, sur une base où `.agent/moteur.md` est générique — son `## Journal des .agent`
+   écrit donc dans `src/Plugin/Riftbound/.agent/moteur/…`, et c'est la première task à le faire.
