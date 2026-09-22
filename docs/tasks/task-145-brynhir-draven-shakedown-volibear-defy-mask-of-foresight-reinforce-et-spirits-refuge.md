@@ -1,5 +1,7 @@
 # Task 145 — un droit retiré à un JOUEUR (Brynhir), la Might qui lit les POINTS (Draven), « *unless its controller …* » (Shakedown), le SPLIT (355.14, Volibear), deux bornes sur un contre (Defy), « *attacks or defends alone* » (Mask of Foresight), le lot puis « *play it* » (Reinforce) et une passive sur les unités BUFFED (Spirit's Refuge) — huit textes OGN et leurs compagnes
 
+> **⚖️ CONFIRMÉS d'avance par Raulnet le 2026-09-22 (« a partout », options A)** — la task s'enchaîne au merge de la précédente sans resolliciter.
+
 **Cadrée le 2026-09-22, plan 23 — affectée à OPUS** (`opus-moteur`, effort medium, en worktree, un
 seul agent, une commande à la fois). **Quatrième tranche de la pile**
 ([ADR 0074](../adr/0074-les-chantiers-se-depilent-dans-lordre-des-sets.md)) — `ogn-026` à `ogn-063`,

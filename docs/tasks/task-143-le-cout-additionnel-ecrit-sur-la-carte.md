@@ -1,5 +1,7 @@
 # Task 143 — le COÛT ADDITIONNEL écrit sur la CARTE (356.2.a, 356.2.b, 356.4.f.1, 357.2) : « *As you play me, you may discard 1 as an additional cost. If you do, …* » — sept textes OGN, et la famille entière du corpus qui vient avec
 
+> **⚖️ CONFIRMÉS d'avance par Raulnet le 2026-09-22 (« a partout », options A)** — la task s'enchaîne au merge de la précédente sans resolliciter.
+
 **Cadrée le 2026-09-22, plan 23 — affectée à OPUS** (`opus-moteur`, effort medium, en worktree, un
 seul agent, une commande à la fois). **Deuxième tranche de la pile**
 ([ADR 0074](../adr/0074-les-chantiers-se-depilent-dans-lordre-des-sets.md)) : `Brazen Buccaneer`
