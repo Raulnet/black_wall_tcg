@@ -72,8 +72,6 @@ final class RiftboundAdditionalCostShapeTest extends TestCase
         'additional_cost:applies_to_other' => 1,
         'additional_cost:mandatory:kill' => 3,
         'additional_cost:mandatory:kill:action' => 1,
-        'additional_cost:optional:discard' => 4,
-        'additional_cost:optional:discard:cost_modifier' => 1,
         'additional_cost:optional:exhaust' => 4,
         'additional_cost:optional:kill' => 1,
         'additional_cost:optional:kill:cost_modifier' => 2,
@@ -85,13 +83,13 @@ final class RiftboundAdditionalCostShapeTest extends TestCase
     ];
 
     /**
-     * **La mesure de la tranche** : les treize lignes, au chiffre près, sur le corpus entier.
+     * **La mesure de la tranche** : les onze lignes, au chiffre près, sur le corpus entier.
      *
      * Le motif reste `unsupported_ability` — il répond à « *quelle sorte de capacité* » et la
      * réponse n'a pas changé. Ce qui change est le **détail**, qui répond à « *quel travail
      * rouvrirait cette carte* », et c'est ce que `riftbound:effects:coverage` imprime.
      */
-    public function test_the_corpus_writes_exactly_these_thirteen_shapes(): void
+    public function test_the_corpus_writes_exactly_these_eleven_shapes(): void
     {
         $this->skipWithoutCorpus();
 
@@ -117,7 +115,7 @@ final class RiftboundAdditionalCostShapeTest extends TestCase
 
         // La somme d'abord : c'est elle qui dit qu'aucune carte n'a été perdue en chemin, et une
         // ligne qui manquerait la ferait tomber avant que le tableau ne dise laquelle.
-        self::assertSame(23, array_sum($counts), 'rule 356.2 : la somme des lignes nommées est le compte du jour');
+        self::assertSame(18, array_sum($counts), 'rule 356.2 : la somme des lignes nommées est le compte du jour');
         self::assertSame(self::SHAPES, $counts, 'rule 356.2 : chaque forme du corpus porte son nom');
     }
 
@@ -158,7 +156,7 @@ final class RiftboundAdditionalCostShapeTest extends TestCase
      * déclaré à l'étape 2 — a **dix** occupants au corpus et **aucun** dont ce soit le seul
      * obstacle. Détail : `.agent/mesures.md#la-356-2-na-aucun-occupant`.
      */
-    public function test_not_one_of_the_twenty_three_becomes_executable(): void
+    public function test_not_one_of_the_eighteen_becomes_executable(): void
     {
         $this->skipWithoutCorpus();
 
@@ -179,7 +177,7 @@ final class RiftboundAdditionalCostShapeTest extends TestCase
             ++$refused;
         }
 
-        self::assertSame(23, $refused, 'les 23 qui restent refusées sous ce motif le sont toutes');
+        self::assertSame(18, $refused, 'les 18 qui restent refusées sous ce motif le sont toutes');
     }
 
     /**

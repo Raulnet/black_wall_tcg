@@ -564,6 +564,10 @@ final readonly class RiftboundPlayableCards
                 // composante de base (356.1.b) et remise parfois le reste (356.4.f).
                 $this->costOf($board, $seatIndex, $card, alternate: $alternateCosts[$instanceId] ?? null, declaresAdditional: true),
                 $player->xp(),
+                // 422.1 / 402.3 — combien de cartes la MAIN peut défausser pour payer : la carte
+                // jouée quitte la main en entrant sur la Chain (354), donc elle ne se défausse pas
+                // elle-même. Une offre doit être vraie.
+                max(0, $player->hand->count() - ($player->hand->find($instanceId) === null ? 0 : 1)),
             );
 
             $playable[] = new RiftboundPlayableCard(
@@ -893,6 +897,7 @@ final readonly class RiftboundPlayableCards
         array $poolPower,
         ?CardCost $declaredCardTotal = null,
         int $xp = 0,
+        int $discardable = 0,
     ): array {
         $isUnit = in_array(self::UNIT_TYPE, $card['types'] ?? [], true);
         $cardId = (string) $card['cardId'];
@@ -932,6 +937,8 @@ final readonly class RiftboundPlayableCards
                 continue;
             }
 
+            $payableNonStandard = true;
+
             if ($amount instanceof CardAdditionalCost) {
                 // 356.2.a.1 — un obligatoire n'est pas une forme offerte : `costOf()` l'a déjà
                 // chiffré dans `$printed`, et une seconde entrée d'offre ferait croire à un choix.
@@ -939,23 +946,28 @@ final readonly class RiftboundPlayableCards
                     continue;
                 }
 
-                // 730.2 / 357.2 — une offre doit être VRAIE : un coût que le siège ne peut pas
-                // payer n'est pas offert, exactement comme une forme dont le pool ne couvre pas le
-                // total (`#accelerate`, troisième condition).
-                if ($amount->costs->xp > $xp) {
-                    continue;
-                }
+                // 730.2 / 422.1 / 402.3 — une offre doit être VRAIE : un coût que le siège ne peut
+                // pas payer n'est pas offert, exactement comme une forme dont le pool ne couvre pas
+                // le total (`#accelerate`, troisième condition).
+                $payableNonStandard = $amount->costs->xp <= $xp
+                    && ($amount->costs->discard === null ? 0 : $amount->costs->discard->amount) <= $discardable;
 
                 $total = $declaredCardTotal;
             } else {
                 $total = $cost->appliedTo($printed, $amount instanceof CardCost ? $amount : null);
             }
 
+            // <a id="le-total-survit-a-l-offre"></a>
+            // 356 — le TOTAL est porté même quand la forme n'est plus offerte, et il le FAUT : un
+            // item Pending dont le coût additionnel vient d'être PAYÉ (422.1) est relu par
+            // `pending()`, et la main qui a payé ne peut plus le payer une seconde fois. Sans ce
+            // total, `totalCost()` n'aurait plus le prix de ce que le joueur est en train de payer.
+            $totals[$cost->value] = $total;
+
             $options = $this->solver->options($total, $sources, $poolEnergy, $poolPower);
 
-            if ($options !== []) {
+            if ($options !== [] && $payableNonStandard) {
                 $declarable[$cost->value] = $options;
-                $totals[$cost->value] = $total;
 
                 if ($amount instanceof CardCost) {
                     $written[$cost->value] = $amount;

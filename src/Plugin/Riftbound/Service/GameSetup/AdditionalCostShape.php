@@ -5,9 +5,13 @@ declare(strict_types=1);
 namespace App\Plugin\Riftbound\Service\GameSetup;
 
 use App\Plugin\Riftbound\Game\Play\ActivationCosts;
+use App\Plugin\Riftbound\Game\Play\ActivationDiscard;
 use App\Plugin\Riftbound\Game\Play\AdditionalCost;
 use App\Plugin\Riftbound\Game\Play\CardAdditionalCost;
 use App\Plugin\Riftbound\Game\Play\CardCost;
+use App\Plugin\Riftbound\Game\Play\TargetController;
+use App\Plugin\Riftbound\Game\Play\TargetRequirement;
+use App\Plugin\Riftbound\Game\Play\TargetZone;
 
 /**
  * **La FORME d'un coût additionnel de la 356.2, nommée** — ce que le refus dit à la place du mot
@@ -266,6 +270,7 @@ final class AdditionalCostShape
         $anyPower = 0;
         $xp = 0;
         $domains = [];
+        $discard = null;
         $parts = self::partsOf($node);
 
         if ($parts === []) {
@@ -276,6 +281,24 @@ final class AdditionalCostShape
             $amount = is_int($part['amount'] ?? null) ? $part['amount'] : null;
             $domain = is_string($part['domain'] ?? null) ? $part['domain'] : null;
             $resource = is_string($part['resource'] ?? null) ? $part['resource'] : null;
+
+            // 422 / 357.2 — la SEULE composante non standard que ce site sache lire, et la seule
+            // qu'il puisse lire **statiquement** : « *you may discard 1 as an additional cost* »
+            // n'écrit aucune clause, donc la population est la main entière et se décrit sans le
+            // lecteur de cibles du compilateur (`#la-defausse-se-lit-ici`).
+            if (($part['kind'] ?? null) === 'discard') {
+                if ($discard !== null) {
+                    return null;
+                }
+
+                $discard = self::discardOf($part);
+
+                if ($discard === null) {
+                    return null;
+                }
+
+                continue;
+            }
 
             if (($part['kind'] ?? null) !== 'resource' || $amount === null || $amount < 0) {
                 return null;
@@ -314,7 +337,46 @@ final class AdditionalCostShape
             }
         }
 
-        return new ActivationCosts(new CardCost($energy, $power, $domains, $anyPower), xp: $xp);
+        return new ActivationCosts(new CardCost($energy, $power, $domains, $anyPower), xp: $xp, discard: $discard);
+    }
+
+    /**
+     * <a id="la-defausse-se-lit-ici"></a>
+     * **422 / 357.2 — « *you may discard 1 as an additional cost* »**, ou `null` quand la forme
+     * n'est pas celle-là.
+     *
+     * Elle se lit **ici** et non chez le compilateur, à la différence de son jumeau de la 403.1.a
+     * ({@see \App\Plugin\Riftbound\Service\GameSetup\RiftboundEffectCompiler} —
+     * `activationDiscardCost()`), et c'est une propriété MESURÉE du corpus : les cinq nœuds
+     * `discard` de la 356.2 n'écrivent **aucune clause**, donc la population est la main entière
+     * (108.7) et se décrit sans le lecteur de cibles. Un nœud qui en écrirait une est refusé par
+     * son nom — le construire ici demanderait ce lecteur, qui vit sur le compilateur.
+     *
+     * **Le montant doit être une CONSTANTE** : un montant que le plateau dérive ferait une offre
+     * dont le nombre de questions changerait entre l'annonce et le paiement.
+     *
+     * @param array<string, mixed> $part
+     */
+    private static function discardOf(array $part): ?ActivationDiscard
+    {
+        if (is_array($part['target'] ?? null)) {
+            return null;
+        }
+
+        $amount = $part['amount'] ?? null;
+
+        if (!is_array($amount) || ($amount['kind'] ?? null) !== 'constant' || !is_int($amount['amount'] ?? null)
+            || $amount['amount'] < 1
+        ) {
+            return null;
+        }
+
+        // 422.1 — « *from **their** hand* », et `zoneOwner` rend la contrainte légale là où aucun
+        // type n'est nommé : c'est la forme exacte du « *Discard 1* » nu d'une capacité activée.
+        return new ActivationDiscard(
+            $amount['amount'],
+            new TargetRequirement([], zone: TargetZone::Hand, zoneOwner: TargetController::Friendly),
+        );
     }
 
     /**

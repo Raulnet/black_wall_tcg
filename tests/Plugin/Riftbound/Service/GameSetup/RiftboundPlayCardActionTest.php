@@ -16,10 +16,11 @@ use App\Plugin\Riftbound\Game\RefusalCode;
 use App\Plugin\Riftbound\Game\Turn\TurnTaskOutcome;
 use App\Plugin\Riftbound\Game\ZoneId;
 use App\Plugin\Riftbound\Service\DeckAnalyse\RiftboundCardAstReader;
-use App\Plugin\Riftbound\Service\GameSetup\EffectCompilationRefusal;
 use App\Plugin\Riftbound\Service\GameSetup\RiftboundEffectCompiler;
+use App\Plugin\Riftbound\Service\GameSetup\RiftboundPaymentAction;
 use App\Plugin\Riftbound\Service\GameSetup\RiftboundPlayCardAction;
 use App\Plugin\Riftbound\Service\GameSetup\RiftboundSeatOffer;
+use App\Plugin\Riftbound\Service\GameSetup\RiftboundTurnActions;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 
 /**
@@ -165,40 +166,38 @@ final class RiftboundPlayCardActionTest extends KernelTestCase
      * <a id="brazen"></a>
      * « *As you play me, you may discard 1 as an additional cost. If you do, reduce my cost by
      * :rb_energy_2:* » — un `additional_cost` **optionnel** (356.2) dont la conséquence est un
-     * `cost_modifier` de −2 Energy sur son propre coût de jeu (356.1). Son reste-à-payer vaut donc
-     * **6 ou 4** selon une décision que le joueur prend à l'étape 3 du Process of Play, *avant*
-     * tout paiement : un `detail` calculé depuis le coût imprimé serait faux dès qu'il défausse.
+     * `cost_modifier` de −2 Energy sur son propre coût de jeu (356.4.f). Son reste-à-payer vaut
+     * donc **6 ou 4** selon une décision que le joueur prend à l'étape 2 du Process of Play,
+     * *avant* tout paiement.
      *
-     * **La sous-tranche 5.1.3 ne la rend pas jouable**, et ce test l'affirme plutôt que de le
-     * supposer : elle est refusée par le compilateur sous `UnsupportedAbility` / `additional_cost`
-     * (50 cartes du corpus). Ce qu'il faudra pour l'ouvrir, dans l'ordre :
+     * **⚠️ ET LE REFUS EST TOMBÉ (task-143), ce que ce test annonçait** : il disait « *le jour où
+     * le refus tombe, ce test rougit et dit où aller* », et il a rougi. Les trois points qu'il
+     * listait sont écrits, et dans son ordre :
      *
-     * 1. un producteur pour `AwaitingKind::Choice` — « défausses-tu ? » est une question posée au
-     *    joueur, et ce genre d'attente n'a aucun producteur (chantier de la tranche 7) ;
-     * 2. la décision **avant** de servir le reste-à-payer, la 356 étant l'étape 3 et la 357
-     *    l'étape 4 : `remainingCost()` doit lire un Total Cost déjà modifié, jamais le coût imprimé ;
-     * 3. la 357.2 pour poser le `discard` **dans le même `detail`**, à côté d'`energy` et de
-     *    `power` — « *any non-standard Cost … in any order* ».
-     *
-     * Le jour où le refus tombe, ce test rougit et dit où aller.
+     * 1. le producteur d'`AwaitingKind::Choice` existait depuis la task-40 et la 143 le fait servir
+     *    un item de CARTE — le MÊME arrêt que le coût d'une capacité activée (schéma 1.44) ;
+     * 2. le reste-à-payer descend du **site unique** du Total Cost, qui applique la 356.1.b, la
+     *    356.2 et la 356.4.f dans l'ordre du règlement
+     *    ({@see \App\Plugin\Riftbound\Game\Play\CostResolver} `#le-cout-additionnel-dune-carte`) ;
+     * 3. la 357.2 pose le `discard` dans le même `ActivationCosts` que le reste — « *any
+     *    non-standard Cost … in any order* ».
      */
-    public function test_an_optional_additional_cost_is_still_refused_and_says_what_it_would_take(): void
+    public function test_the_additional_cost_of_brazen_buccaneer_is_read_and_offered(): void
     {
         $this->skipWithoutArtifacts();
 
         $compilation = $this->compiler()->compile(self::ADDITIONAL_COST);
 
-        self::assertFalse($compilation->isExecutable, 'rule 356.2 : elle n’est pas jouable aujourd’hui');
-        self::assertSame(
-            EffectCompilationRefusal::UnsupportedAbility,
-            $compilation->refusal,
-            '356.2 — le motif exact, celui que `riftbound:effects:coverage` compte',
-        );
-        self::assertStringContainsString(
-            'additional_cost',
-            (string) $compilation->detail,
-            'et le détail nomme le nœud : la décision du joueur précède le reste-à-payer (`#brazen`)',
-        );
+        self::assertTrue($compilation->isExecutable, 'rule 356.2 : elle est jouable depuis la task-143');
+
+        $cost = $this->compiler()->cardAdditionalCostOf(self::ADDITIONAL_COST);
+
+        self::assertNotNull($cost, 'rule 356.2 : son coût additionnel se lit');
+        self::assertTrue($cost->optional, 'rule 356.2.b.1 : « *you may* » — il se déclare');
+        self::assertSame(1, $cost->costs->discard?->amount, 'rule 422.5 : une carte à défausser');
+        self::assertSame(1, $cost->questionCount(), 'rule 422.1.a : une question, une réponse');
+        self::assertSame(2, $cost->reduction?->energy, 'rule 356.4.f : payer remise de deux Energy');
+        self::assertFalse($cost->waivesBaseCost);
     }
 
     /**
@@ -578,6 +577,107 @@ final class RiftboundPlayCardActionTest extends KernelTestCase
         ));
 
         return $board;
+    }
+
+    /**
+     * <a id="brazen-paye"></a>
+     * **356.2.b.1 / 422 — la forme DÉCLARÉE s'annonce, DEMANDE, puis finalise à son prix réduit.**
+     *
+     * Le parcours entier d'un coût additionnel qui DÉSIGNE, en trois pas et dans l'ordre du Process
+     * of Play : l'étape 2 déclare (`play:…:additional`), l'étape 4 demande *quelle* carte défausser
+     * (422.1.a) par le MÊME arrêt qu'un coût de capacité activée (schéma 1.44), et le pas du moteur
+     * qui referme achève la carte — dont le Total Cost vaut **4** et non 6, la 356.4.f ayant retiré
+     * les deux Energy que payer déclenche.
+     *
+     * **Le pool porte SIX Energy et il en reste DEUX** : c'est ce chiffre qui rend la mesure
+     * lisible. Sans la remise de la 356.4.f au site unique du Total Cost, la carte coûterait six et
+     * le pool finirait à zéro.
+     */
+    public function test_a_declared_additional_cost_asks_for_a_card_then_finalises_at_the_reduced_price(): void
+    {
+        $this->skipWithoutArtifacts();
+
+        $board = $this->boardWithABrazenBuccaneer();
+        $offer = $this->seatOffer()->of($board, 0);
+        /** @var array{runes: list<array<string, mixed>>, floating: list<array<string, mixed>>, adds: list<array<string, mixed>>} $base */
+        $base = $offer['base'];
+
+        $this->action()->play($board, 0, 'p0:brazen', $base, 'base', 'additional');
+
+        $suspended = $board->suspendedResolution();
+
+        self::assertNotNull($suspended, 'rule 357.2 : le coût additionnel demande');
+        self::assertSame(SuspensionStage::ActivationCost, $suspended->stage, 'rule 416.3 : le MÊME arrêt');
+        self::assertSame(1, $suspended->remaining, 'rule 422.5 : une carte à désigner');
+        self::assertCount(1, $board->chain()->items(), 'rule 354.1 : l’item est Pending');
+
+        $this->action()->chooseDiscard($board, 0, 'choice:0:p0:spare');
+
+        self::assertSame('p0:spare', $board->player(0)->trash->cards()[0]->instanceId, 'rule 422.1 : elle part au Trash');
+
+        $outcome = $this->payment()->completeActivationCost($board);
+
+        self::assertNull($board->suspendedResolution(), 'rule 416.3 : l’arrêt est refermé');
+        self::assertSame([], $board->chain()->items(), 'rule 337.2 : l’unité a résolu à sa finalisation');
+        self::assertNotNull($board->player(0)->base->find('p0:brazen'), 'rule 359.2 : l’unité est posée');
+        self::assertSame(2, $board->player(0)->energy(), 'rule 356.4.f : quatre Energy payées, pas six');
+        self::assertSame(0, $outcome->seatIndex, 'le pas est celui du siège qui joue');
+    }
+
+    /**
+     * **La forme NUE reste offerte à côté**, et c'est ce qui distingue un coût OPTIONNEL d'un
+     * obligatoire : `play:{instance}:base` et `play:{instance}:base:additional` sont deux entrées
+     * de la même offre, et seule la seconde demande une défausse.
+     */
+    public function test_both_forms_are_offered_and_only_the_declared_one_is_reduced(): void
+    {
+        $this->skipWithoutArtifacts();
+
+        $board = $this->boardWithABrazenBuccaneer();
+        $offer = $this->seatOffer()->of($board, 0);
+        /** @var array{runes: list<array<string, mixed>>, floating: list<array<string, mixed>>, adds: list<array<string, mixed>>} $base */
+        $base = $offer['base'];
+        /** @var list<\App\Plugin\Riftbound\Service\GameSetup\RiftboundPlayableCard> $plays */
+        $plays = $offer['plays'];
+        $ids = array_column($this->turnActions()->forMainPhase($base, $plays), 'id');
+
+        self::assertContains('play:p0:brazen:base', $ids, 'rule 356.2.b : la forme nue reste offerte');
+        self::assertContains('play:p0:brazen:base:additional', $ids, 'rule 356.2.b.1 : et la déclarée');
+    }
+
+    /** Un plateau en Main Phase, `Brazen Buccaneer` en main, une carte à défausser, QUATRE runes. */
+    private function boardWithABrazenBuccaneer(): Boardgame
+    {
+        $board = Boardgame::newDuel('m-brazen', 'Alice', 'Bo', rngSeed: 11);
+        $board->markMulliganed(0);
+        $board->markMulliganed(1);
+        $board->setPhase(Phase::Main);
+        $board->openMainPhase();
+
+        $board->player(0)->hand->add(new CardInstance('p0:brazen', self::ADDITIONAL_COST, 0, 0, ZoneId::Hand));
+        $board->player(0)->hand->add(new CardInstance('p0:spare', self::UNIT, 0, 0, ZoneId::Hand));
+
+        // 166.3 — le pool porte SIX Energy : la forme nue en coûte six et la forme déclarée quatre,
+        // donc les deux sont offertes et l'écart de deux est exactement ce que la 356.4.f retire.
+        $board->player(0)->setEnergy(6);
+
+        return $board;
+    }
+
+    private function turnActions(): RiftboundTurnActions
+    {
+        $service = static::getContainer()->get(RiftboundTurnActions::class);
+        \assert($service instanceof RiftboundTurnActions);
+
+        return $service;
+    }
+
+    private function payment(): RiftboundPaymentAction
+    {
+        $service = static::getContainer()->get(RiftboundPaymentAction::class);
+        \assert($service instanceof RiftboundPaymentAction);
+
+        return $service;
     }
 
     private function play(Boardgame $board): TurnTaskOutcome

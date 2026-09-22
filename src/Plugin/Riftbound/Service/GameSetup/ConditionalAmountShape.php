@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Plugin\Riftbound\Service\GameSetup;
 
+use App\Plugin\Riftbound\Game\Effect\Condition\AdditionalCostWasPaid;
 use App\Plugin\Riftbound\Game\Effect\Condition\BoardPredicate;
 use App\Plugin\Riftbound\Game\Effect\Condition\PhaseIs;
 use App\Plugin\Riftbound\Game\Effect\Condition\SubjectHasState;
@@ -25,12 +26,13 @@ use App\Plugin\Riftbound\Game\Play\TargetState;
  * {@see \App\Plugin\Riftbound\Game\Effect\DerivedAmount} `#le-sujet-dune-condition` le porte.
  *
  * <a id="trois-noms"></a>
- * ## Trois noms, chacun avec son occupant MESURÉ
+ * ## Quatre noms, chacun avec son occupant MESURÉ
  *
  * | `conditionId` | Règle | Sujet | Qui l'écrit |
  * |---|---|---|---|
  * | tout état de {@see TargetState} | 423.1.a, 414.1, 415.2, 704, 441.2, 464.2.c.3 | la source, ou une cible liée | `Guttural Roar`, `Sudden Storm` |
  * | `is_beginning_phase` | 304 / 315 | **aucun** — c'est le tour qu'on interroge | `LeBlanc, Fragmented` |
+ * | `paid_additional_cost` | 356.4.f.1 | **aucun** — c'est la DÉCISION de l'étape 2 (schéma 1.53) | `Boom!`, `Ruthless Strike` |
  *
  * **Le dictionnaire des états est {@see TargetState} lui-même**, consulté et jamais recopié : ce
  * qu'une cible sait exiger est exactement ce qu'une condition sait demander, et deux listes
@@ -82,6 +84,15 @@ final class ConditionalAmountShape
             }
 
             return [new PhaseIs(Phase::Beginning), null, false];
+        }
+
+        // 356.4.f.1 — « *Deal 3. If you paid the additional cost, deal 5 instead* ». Elle ne parle
+        // d'AUCUN objet : ce qu'elle lit est la décision de l'étape 2, portée par le fait
+        // `card_played` (schéma 1.53, {@see AdditionalCostWasPaid} `#pourquoi-un-fait`). Son `of`
+        // ne nomme donc ni la source ni une liaison, et le rang rendu est `null` comme pour la
+        // phase — ce sont les deux conditions de ce lecteur qui n'ont aucun sujet.
+        if ($named === 'paid_additional_cost') {
+            return [new AdditionalCostWasPaid(), null, false];
         }
 
         // {@see TargetState} EST le dictionnaire des états binaires que ce moteur sait lire, et il

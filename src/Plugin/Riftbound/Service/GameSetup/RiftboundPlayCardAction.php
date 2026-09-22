@@ -721,6 +721,13 @@ final readonly class RiftboundPlayCardAction
             return $this->outcome($board, $seatIndex, $playable, false, '353', $offered, $item->origin);
         }
 
+        // 357.2 — un coût additionnel qui DÉSIGNE s'ouvre ici, entre l'étape 2 et le pool : il pose
+        // une question (422.1.a, « *the player … chooses which card(s)* »), donc il faut y répondre
+        // avant qu'un pas puisse payer quoi que ce soit (`#le-cout-additionnel-designe`).
+        if ($this->openAdditionalCost($board, $playable)) {
+            return $this->outcome($board, $seatIndex, $playable, false, '416.3', $offered, $item->origin);
+        }
+
         if (!$this->playables->poolCoversPending($board, $seatIndex, $playable)) {
             // 444 — le joueur paie, en tapant ses runes (444.2.c). L'item reste Pending, l'état
             // reste Closed (354.1), et `awaitedSeat()` rend ce siège-ci par la 337.1 et non par
@@ -899,9 +906,18 @@ final readonly class RiftboundPlayCardAction
         $playable = $this->playables->pending($board, $seatIndex, $base)
             ?? throw new \LogicException('Rule 337.1: the Pending Chain Item stopped being playable mid-choice.');
 
-        if ($this->targets->outstanding($board, $this->playables->pendingDeflectBudget($board)) !== null
-            || !$this->playables->poolCoversPending($board, $seatIndex, $playable)
-        ) {
+        if ($this->targets->outstanding($board, $this->playables->pendingDeflectBudget($board)) !== null) {
+            return $outcome;
+        }
+
+        // 357.2 — les cibles sont toutes choisies, donc le coût additionnel qui DÉSIGNE peut
+        // demander à son tour (`#le-cout-additionnel-designe`). Il est lu AVANT le pool pour la
+        // raison qui l'y met dans `play()` : une question se pose avant qu'un pas paie.
+        if ($this->openAdditionalCost($board, $playable)) {
+            return $outcome;
+        }
+
+        if (!$this->playables->poolCoversPending($board, $seatIndex, $playable)) {
             return $outcome;
         }
 
@@ -1063,6 +1079,54 @@ final readonly class RiftboundPlayCardAction
             );
 
         return $this->finish($board, $seatIndex, $playable);
+    }
+
+    /**
+     * <a id="le-cout-additionnel-designe"></a>
+     * **357.2 / 422 — le coût additionnel de la CARTE pose sa question**, ou rien à demander.
+     *
+     * ```
+     * 357.2.   In addition, pay any non-standard Cost summed in step 3 in any order.
+     * 422.1.a. The player performing the discard chooses which card(s) are discarded …
+     * ```
+     *
+     * **Le MÊME arrêt que celui d'une capacité activée** ({@see SuspensionStage::ActivationCost},
+     * schéma 1.44) : la question est la même, au même moment du Process of Play, et ce qui change
+     * est seulement où le coût se lit — le texte d'une capacité (403.1.a) ou la carte elle-même
+     * (356.2). L'ADR 0061 ne l'excluait pas : il parle d'« un item Pending ».
+     *
+     * **Il est ouvert APRÈS les cibles et AVANT le pool**, l'ordre exact de
+     * `RiftboundActivateAction` `#le-recyclage-sarrete` : rien ne pose deux arrêts à la fois, et la
+     * 355.8 se règle à l'étape 2 quand la 357.2 se paie à l'étape 4.
+     *
+     * **Il ne s'ouvre qu'une fois**, sans qu'aucun marqueur ne le dise : la réponse est refermée
+     * par un pas du MOTEUR ({@see RiftboundPaymentAction::completeActivationCost()}
+     * `#une-carte-aussi`), qui achève la carte dans la foulée — donc aucun chemin ne repasse ici.
+     *
+     * **⚠️ Une carte jouée PENDANT une résolution (419.3) ne passe pas par ici** et son coût
+     * additionnel n'est donc pas demandé : `LimitedPlay` appelle `PlayCard::begin()`/`complete()`
+     * en direct. **Zéro occupant** — aucune des cartes que la 419.3 fait jouer n'écrit de coût
+     * additionnel lisible —, et l'écart est nommé plutôt que supposé impossible.
+     */
+    private function openAdditionalCost(Boardgame $board, RiftboundPlayableCard $playable): bool
+    {
+        $cost = $playable->declaredAdditionalCost() ?? ($playable->cardAdditional?->optional === false
+            ? $playable->cardAdditional
+            : null);
+
+        if ($cost === null || $cost->questionCount() < 1 || $board->suspendedResolution() !== null) {
+            return false;
+        }
+
+        $item = $board->chain()->oldestPending();
+
+        if ($item === null) {
+            return false;
+        }
+
+        $this->playCard->openActivationCost($board, $item, $cost->costs);
+
+        return true;
     }
 
     /**

@@ -673,6 +673,10 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
      */
     private const PLAYABLE = [
         'ogn-001-298',
+        // **356.2 / 422 (task-143)** — `Brazen Buccaneer` : « *you may discard 1 as an additional
+        // cost. If you do, reduce my cost by [2]* ». Sa forme NUE n'a aucune cible, donc elle
+        // entre dans les deux listes ; sa forme DÉCLARÉE est une seconde entrée d'offre.
+        'ogn-002-298',
         'ogn-003-298',
         'ogn-006-298',
         'ogn-010-298',
@@ -1081,6 +1085,10 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
      */
     private const PLAYABLE_WITH_A_UNIT_ON_THE_BOARD = [
         'ogn-001-298',
+        // **356.2 / 422 (task-143)** — `Brazen Buccaneer` : « *you may discard 1 as an additional
+        // cost. If you do, reduce my cost by [2]* ». Sa forme NUE n'a aucune cible, donc elle
+        // entre dans les deux listes ; sa forme DÉCLARÉE est une seconde entrée d'offre.
+        'ogn-002-298',
         'ogn-003-298',
         'ogn-004-298',
         'ogn-006-298',
@@ -1355,6 +1363,9 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         'ven-005-166',
         'ven-006-166',
         'ven-007-166',
+        // **356.2 / 422 (task-143)** — `Boom!` : le même coût additionnel, sur un sort qui CIBLE
+        // (« *Deal 3 to a unit* »), donc elle n'entre que dans cette liste-ci.
+        'ven-008-166',
         'ven-011-166',
         'ven-014-166',
         'ven-016-166',
@@ -1511,6 +1522,9 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         // 757 (task-100) — `Twilight Shroud` : « *Give a friendly unit +1 [M]. It can't be chosen
         // by enemy spells and abilities this turn.* » Le droit retiré par un EFFET (schéma 1.43),
         // et la carte cible une unité AMIE — donc la seconde liste seule.
+        // **356.2 / 422 (task-143)** — `Boom!` : le même coût additionnel, sur un sort qui CIBLE
+        // (« *Deal 3 to a unit* »), donc elle n'entre que dans cette liste-ci.
+        'ven-008-166',
         'ven-031-166',
         'ven-052-166',   // Mesmerize — `choice` : `return` OU `modifier` -2, task-58
         // **427 + 419.3 (task-94)** — `Temporal Breach` : « *Banish a unit, then its owner plays it
@@ -1566,6 +1580,9 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         // battlefield* ». Elles rejoignent donc cette liste par leur ZONE et non par la tranche.
         'sfd-017-221', 'ven-146-166',
         'sfd-070-221',
+        // **356.2 / 355.10.b (task-143)** — `Boom!` : son coût additionnel se lit, et sa cible est
+        // écrite « *a unit at a battlefield* ». Elle rejoint donc cette liste par sa ZONE.
+        'ven-008-166',
     ];
 
     /** `Cloud Drake` — la première Play Effect jouable du corpus (383.4.a). */
