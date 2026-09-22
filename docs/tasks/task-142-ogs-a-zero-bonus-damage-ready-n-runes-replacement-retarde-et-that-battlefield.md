@@ -235,3 +235,170 @@ OGS **0 refusée** sur 24. Corpus : 514 → 506 refusées au plus (Unlicensed Ar
 couche sans entrer). Le dossier publie le tableau par Set, la paire CPU qui joue une entrante, et les
 quatre écarts nommés : le Replacement optionnel (Armory, avec The Boss), 715.4.a sans site, un Bonus
 dérivé sans occupant, l'ordre « retardé avant passive » comme convention.
+
+## Mesures
+
+**Livrée le 2026-09-22**, en quatre tranches, sur la branche `worktree-agent-task-142` (base
+`98b05dad`). Les quatre ⚖️ sont tranchés en **option A**, comme Raulnet l'avait confirmé d'avance.
+
+<a id="couverture-142"></a>
+### La couverture — `make effects-coverage`, avant et après
+
+```bash
+make effects-coverage
+```
+
+| | avant (`98b05dad`) | après | écart |
+|---|---|---|---|
+| jouables avec effet | 109 | **111** | **+2** |
+| exécutables sans effet | 557 | **564** | **+7** |
+| **refusées** | **514** | **505** | **−9** |
+| déclencheurs neutralisés | 4 | 4 | 0 |
+
+<a id="couverture-par-set-142"></a>
+### La couverture PAR SET (ADR 0074 §4) — le premier relevé de l'ordre par Set
+
+```bash
+cp ../../../var/set-coverage.php var/set-coverage.php   # script de mesure, non suivi
+docker compose exec -T php php var/set-coverage.php     # écrit var/set-coverage.json
+```
+
+| Set | Cartes | Jouables | Exécutables | Refusées avant | **Refusées après** |
+|---|---|---|---|---|---|
+| **OGS Proving Grounds** | 24 | 8 → **9** | 12 → **15** | 4 | **0** |
+| OGN Origins | 353 | 42 → 42 | 169 → **173** | 142 | **138** |
+| SFD Spiritforged | 287 | 22 → 22 | 148 → 148 | 117 | **117** |
+| UNL Unleashed | 288 | 20 → **21** | 131 → 131 | 137 | **136** |
+| VEN Vendetta | 228 | 17 → 17 | 97 → 97 | 114 | **114** |
+
+**OGS est à ZÉRO**, ce que la task promettait. SFD et VEN ne bougent d'aucune carte : les quatre
+motifs fermés n'ont aucun occupant chez elles, et c'est la mesure et non une supposition.
+
+<a id="somme-close-142"></a>
+### La somme close — NEUF entrantes, une DESCENTE, et une DIXIÈME que le cadrage ne nommait pas
+
+| Carte | Set | Avant | Après |
+|---|---|---|---|
+| `Annie, Fiery` (ogs-001-024) | OGS | `unsupported_ability: static:bonus_damage_modifier` | **ENTRANTE** |
+| `Dark Child - Starter` (ogs-017-024) | OGS | `unsupported_field: ready.amount` | **ENTRANTE** |
+| `Highlander` (ogs-020-024) | OGS | `unsupported_node: delayed:replacement` | **ENTRANTE** |
+| `Might of Demacia - Starter` (ogs-023-024) | OGS | `unsupported_node: conditional:existence:zone:role:event_param` | **ENTRANTE** |
+| `Ravenborn Tome` (ogn-032-298) | OGN | `unsupported_node: delayed:applied:modifier:attribute:bonus_damage` | **ENTRANTE** |
+| `Sona, Harmonious` (ogn-073-298) | OGN | `unsupported_field: ready.amount` | **ENTRANTE** |
+| `Void Gate` (ogn-296-298) | OGN | `unsupported_ability: static:bonus_damage_modifier` | **ENTRANTE** |
+| **`Targon's Peak` (ogn-289-298)** | OGN | `unsupported_field: delayed:applied:ready.amount` | **ENTRANTE — non nommée au cadrage** |
+| `Tactical Retreat` (unl-175-219) | UNL | `unsupported_node: delayed:replacement` | **ENTRANTE** |
+| `Unlicensed Armory` (ogn-023-298) | OGN | `unsupported_node: delayed:replacement` | refusée **une couche plus bas** — `unsupported_ability: would_instead:die:optional` |
+
+**`Targon's Peak` est un gain de la T2 que le cadrage n'avait pas vu** : « *When you conquer here,
+ready 2 runes at the end of this turn* » écrit son `ready 2 runes` dans l'écriture **NICHÉE** de la
+390.2 (`delayed_ability`), donc son refus portait le préfixe de la capacité retardée. Le compte de
+désignations étant lu par le compilateur d'effet et non par le lecteur de retardée, elle est entrée
+sans une ligne de plus — **9 entrantes pour 8 annoncées**.
+
+**Les détails de refus qui ont bougé**, et le seul qui MONTE est la descente d'`Unlicensed Armory` :
+
+| Détail | avant | après |
+|---|---|---|
+| `unsupported_ability:static:bonus_damage_modifier` | 2 | **0** |
+| `unsupported_field:ready.amount` | 2 | **0** |
+| `unsupported_field:delayed:applied:ready.amount` | 1 | **0** |
+| `unsupported_node:delayed:applied:modifier:attribute:bonus_damage` | 1 | **0** |
+| `unsupported_node:delayed:replacement` | 3 | **0** |
+| `unsupported_node:conditional:existence:zone:role:event_param` | 1 | **0** |
+| `unsupported_ability:would_instead:die:optional` | 4 | **5** |
+
+<a id="cpu-142"></a>
+### Les paires CPU contre CPU — 30 parties, graines 1..30, `APP_ENV=prod`
+
+```bash
+docker compose exec -T -e APP_ENV=prod php php -d memory_limit=3G bin/console riftbound:game:measure \
+    --deck1="Lux Proving Grounds" --deck2="Garen Proving Grounds" --runs=30
+docker compose exec -T -e APP_ENV=prod php php -d memory_limit=3G bin/console riftbound:game:measure \
+    --deck1="Annie Proving Grounds" --deck2="Garen Proving Grounds" --runs=30
+```
+
+<a id="la-reference-a-bouge"></a>
+**⚠️ LA PAIRE DE RÉFÉRENCE A BOUGÉ, et c'est attendu plutôt qu'un défaut** : le cadrage annonçait
+« *inchangé 11-19 / 18 369* », or `Lux Proving Grounds` joue **`Void Gate`** et `Garen Proving
+Grounds` joue **`Might of Demacia - Starter`** — DEUX entrantes sur la paire de référence. Le
+cadrage avait posé la question (« *à vérifier en T1 : si c'est l'OGN et non la starter…* ») : la
+réponse mesurée est que les deux Legends starter des decks Proving Grounds sont bien les
+impressions **OGS**, résolues en `ogs-017-024` et `ogs-023-024`.
+
+| | Lux / Garen avant | Lux / Garen **après** | Annie / Garen avant | Annie / Garen **après** |
+|---|---|---|---|---|
+| Victoires | 11 / 19 | **10 / 20** | 0 / 30 | **0 / 30** |
+| Pas au total | 18 369 | **18 621** | 14 249 | **17 336** |
+| Demi-tours (min/max/moy/σ) | 17 / 33 / 21.8 / 4.0 | **17 / 33 / 22.1 / 4.0** | 17 / 22 / 19.1 / 1.4 | **17 / 24 / 19.6 / 1.9** |
+| Cartes jouées | 1 061 | **1 078** | 830 | **878** |
+| Terminées | 30/30 | **30/30** | 30/30 | **30/30** |
+| Gels | 0 | **0** | 0 | **0** |
+
+**Combien de fois chaque entrante a résolu**, lu sur la table des effets :
+
+| Effet résolu | Lux/Garen avant → après | Annie/Garen avant → après | Ce que ça dit |
+|---|---|---|---|
+| `ready` | 38 → **38** | 38 → **325** | `Dark Child - Starter` (Annie) tire « *ready 2 runes* » à chaque Ending Step, **deux désignations par départ** : +287 |
+| `deal_damage` | 129 → **133** | 73 → **76** | le Bonus Damage ne change pas le NOMBRE de Deals, il change leur MONTANT — l'écart est celui d'une partie qui diverge |
+| `draw` | 329 → **337** | 71 → **71** | `Might of Demacia - Starter` pioche 2 quand la 383.2.a.1 est vraie, et **ne part plus du tout** quand elle est fausse |
+| `delayed` | 42 → **42** | 37 → **37** | aucune des deux paires n'inscrit de Replacement retardé : `Highlander` est dans `Yi Proving Grounds`, hors mesure |
+| `create_object` | 229 → **230** | 226 → **229** | dérive de partie |
+| `kill` | 50 → **52** | — | dérive de partie |
+
+**Aucune ligne de Bonus Damage n'est comptée séparément**, et c'est une limite de l'outil nommée
+plutôt que contournée : `riftbound:game:measure` compte des **effets résolus**, et un Bonus Damage
+n'est pas un effet — c'est un nombre ajouté à un Deal (713). Ce qui l'atteste est la divergence des
+deux paires, `Void Gate` étant posée au Board dès le montage.
+
+<a id="la-paire-du-cadrage-est-impossible"></a>
+**⚠️ ÉCART AU CADRAGE : `Annie Proving Grounds` / `Yi Proving Grounds` NE SE MONTE PAS**, et c'est
+**antérieur à cette task** — vérifié en rejouant la commande sur `98b05dad`, qui rend le même refus :
+
+```
+"Yi Proving Grounds" has no Champion Legend to place in the Legend Zone.
+```
+
+La cause est la **liste** (`yi_proving_grounds.txt` nomme `Master Yi, Wuju Bladesman` en Legend et
+`Master Yi, Honed` en Champion), qu'aucune ligne de cette task ne touche. La seconde paire est donc
+**`Annie Proving Grounds` / `Garen Proving Grounds`**, qui couvre QUATRE entrantes sur neuf —
+`Annie, Fiery` ×2, `Dark Child - Starter`, `Void Gate` et `Might of Demacia - Starter`. **Aucune
+paire du corpus ne joue `Highlander` ou `Tactical Retreat`** : la première n'est que dans
+`Yi Proving Grounds`, la seconde dans aucune liste.
+
+<a id="batteries-142"></a>
+### Les batteries
+
+| Commande | Résultat |
+|---|---|
+| `make test` | **3 549 tests, 60 651 assertions, OK** (3 notices PHPUnit préexistantes) |
+| `make stan` | **No errors** |
+| `make cs` | propre |
+| `make db-e2e` | **8/8 états montés** (`attaque-cible`, `capacite-offerte`, `cible-attendue`, `defausse-attendue`, `equipement-offert`, `main-phase-runes`, `marchand-bouge`, `move-et-showdown`) |
+| `make js-e2e` | **68 passed** (10,1 min) |
+
+<a id="hors-perimetre-142"></a>
+### Ce qui reste HORS PÉRIMÈTRE, nommé
+
+| Ce qui reste dehors | Refus | Ce qui le débloquerait |
+|---|---|---|
+| le Replacement **OPTIONNEL** (371.2) — `Unlicensed Armory`, `The Boss` ×3, `Altar of Blood` | `would_instead:die:optional` (5 cartes) | une **file de décisions demandées AVANT le Cleanup**, que le Cleanup relirait sans s'interrompre (task-124 T3) — le rang de pile de `The Boss` (`ogn-269`) |
+| **715.4.a** — « *replaced or reduced* » | aucun site | `prevent_damage` n'a pas de handler ; l'ordre prévention/bonus n'a rien à ordonner |
+| **715.3** — le Bonus au montant à RÉPARTIR d'un split | `deal_damage.distribution` | `Volibear, Furious` est au rang de pile de la task-145 |
+| un **Bonus Damage DÉRIVÉ** | `bonus_damage:amount:{kind}` | zéro occupant |
+| un Bonus posé sur les sorts de l'**adversaire** | `bonus_damage:sourceController:enemy` | zéro occupant |
+| une **PRÉSENCE** bornée au lieu du fait | `zone:role:event_param:presence` | le même champ sur `UnitExists` ; zéro occupant |
+| un `conditional` de **RÉSOLUTION** qui nomme le lieu du fait | `conditional:existence:zone:role:event_param` | zéro occupant depuis cette task — le refus reste écrit, parce que là le fait est loin |
+| l'ordre « **retardé avant passive** » (370.2) | — | une **CONVENTION nommée** et non une règle : la 370.2 laisse le contrôleur choisir, et aucun plateau du corpus ne cumule les deux (mesuré — une seule passive de mort compile, `Zhonya's Hourglass`, et aucune liste ne la joue avec `Highlander` ni `Tactical Retreat`) |
+| un `ready N` dont le nombre est **DÉRIVÉ** | `ready:amount:{kind}` | zéro occupant |
+| un « *up to N* » **et** un montant sur le même `ready` | `ready:determiner:up_to:amount` | zéro occupant |
+| un Replacement retardé **sans liaison**, sur un **autre événement**, ou qui vise sa **SOURCE** | `delayed:replacement:{unbound,…,{verbe}:target:self}` | zéro occupant chacun (392 pour le dernier) |
+
+<a id="journal-des-agent-142"></a>
+### Journal des `.agent`
+
+**Aucun schéma ne monte**, ce que le cadrage annonçait et que les quatre tranches ont tenu : le
+Bonus Damage se relit (363) ou vit dans `ChainItem::$choices` (opaque par contrat), les N
+désignations d'un `ready` vivent sous `target:{rang}:{ordinal}` comme en 132, un Replacement retardé
+est une RECETTE de `delayedAbilities` (1.38) et « *that battlefield* » est lu à la détection sans
+qu'aucun `PendingTrigger` ne le porte.
