@@ -1,5 +1,7 @@
 # Task 141 — la clause de queue PERDUE d'une passive sur soi (grammaire) et un compte sur une population SANS TYPE (101, 113) : « *I have [Assault] equal to the number of enemy units here* », « *for each Equipment attached to me* » — dix cartes, aucun schéma
 
+> **DIFFÉRÉE le 2026-09-22** ([ADR 0074](../adr/0074-les-chantiers-se-depilent-dans-lordre-des-sets.md)) : les chantiers se dépilent dans l'ordre des Sets, et ses occupants sont UNL et VEN (`Ancient Warmonger`, `Repair Specialist`, `Crimson Pigeons`, `Disciple of Shen`, `Riven`, `Teemo` — `Teemo, Strategist` `ogn-121` est le seul OGN, et il sera repris à son rang de pile). Le cadrage et ses deux ⚖️ confirmés restent valables tels quels.
+
 **Cadrée le 2026-09-16, plan 22 — affectée à OPUS** (`opus-moteur`, effort medium, en worktree, un
 seul agent, une commande à la fois). **Les deux ⚖️ sont CONFIRMÉS d'avance par Raulnet
 (2026-09-16, « ok cadre les 4 dossiers », les recommandations en A).** Zéro JS/CSS, **aucun schéma

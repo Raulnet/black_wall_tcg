@@ -1,5 +1,7 @@
 # Task 139 — une passive de LIEU qui vise sa GARNISON, les deux camps (363, 141.1.a.1, 740.1.a) : « *Units here have +1 [M]* », « *Units here have [Ganking]* » — cinq cartes, aucun schéma
 
+> **DIFFÉRÉE le 2026-09-22** ([ADR 0074](../adr/0074-les-chantiers-se-depilent-dans-lordre-des-sets.md)) : les chantiers se dépilent dans l'ordre des Sets, et ses cartes (`ogn-294`, `ogn-297`) sont à la fin de la pile OGN. Le cadrage et ses deux ⚖️ confirmés restent valables tels quels ; **son ⚖️ n°2 (la boucle de `KeywordsResolver::has()` sur une passive) est pris en avance par la task-144** pour `Raging Soul`, et elle le réemploiera.
+
 **Cadrée le 2026-09-16, plan 22 — affectée à OPUS** (`opus-moteur`, effort medium, en worktree, un
 seul agent, une commande à la fois). **Les deux ⚖️ sont CONFIRMÉS d'avance par Raulnet
 (2026-09-16, « ok cadre les 4 dossiers », les recommandations en A).** Zéro JS/CSS, **aucun
