@@ -36,7 +36,7 @@ Chaque famille est **comptée** plutôt que crue : c'est la seule façon de dire
 |---|---|---|
 | carte | 15 081 | un identifiant de carte (`ogn-039-298`) — son suffixe est le numéro du set |
 | tableau-de-mesure | 3 616 | une cellule d'une ligne de tableau à trois nombres nus ou plus |
-| date | 2 407 | une date `AAAA-MM-JJ` |
+| date | 2 411 | une date `AAAA-MM-JJ` |
 | millier | 1 790 | un séparateur de milliers (« 1 072 cartes ») |
 | pas-un-numero-du-reglement | 1 557 | un nombre hors de toute plage du règlement, sans preuve |
 | unite | 89 | une unité collée (`px`, `ms`, `Mo`…) |
@@ -1581,7 +1581,7 @@ Une par ligne, avec son fichier : c'est la seule section de ce rapport où le nu
 | 131.4 | historique | `docs/tasks/task-106-la-remise-imprimee-sur-une-activation.md` | 123 | \| **T1** \| `ActivationDiscountShape` lit le `cost_modifier` d'une `activated`… |
 | 417.x | historique | `docs/tasks/task-121-la-source-des-degats.md` | 25 | 417.x (la source d'un dégât : ce qui l'inflige ; 465.2 pour le combat) |
 | 131.4 | historique | `docs/tasks/task-140-un-sort-remise-son-propre-cout.md` | 41 | (131.4) ; `Service/GameSetup/CostModifierShape.php:49` (`READ_SCOPES =… |
-| 131.4 | historique | `docs/tasks/task-144-si-ca-la-tue-le-cout-de-la-defaussee-legion-en-remise-et-en-activee-hidden-here-et-la-revelation-dun-autre-deck.md` | 82 | le relit à chaque calcul (131.4, `#derive-jamais-stocke`) ; une carte en MAIN… |
+| 131.4 | historique | `docs/tasks/task-144-si-ca-la-tue-le-cout-de-la-defaussee-legion-en-remise-et-en-activee-hidden-here-et-la-revelation-dun-autre-deck.md` | 84 | le relit à chaque calcul (131.4, `#derive-jamais-stocke`) ; une carte en MAIN… |
 | 810.1.d | historique | `docs/tasks/task-28-ganking-ambush.md` | 260 | - **La 810.1.d et la 810.3 comme *référence*** : « *whether or not a unit has… |
 | 355.2.a.1 | historique | `docs/tasks/task-30-attach-equipment-might-bonus.md` | 287 | rien n'attachait : une unité peut entrer à sa Base (355.2.a.1) et y être… |
 | 355.2.a.1 | historique | `docs/tasks/task-30-attach-equipment-might-bonus.md` | 753 | entrer à sa Base (355.2.a.1) et y être équipée, donc la question s'y pose à… |
