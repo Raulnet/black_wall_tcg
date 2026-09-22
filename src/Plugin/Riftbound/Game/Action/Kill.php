@@ -135,6 +135,14 @@ final readonly class Kill
             $this->apply($game, $step, $applicable->source, $dying);
         }
 
+        // 390 — une entrée RETARDÉE a servi, et son quantificateur dit « une fois » : elle quitte
+        // le plateau. Ici et nulle part ailleurs, la stance de la remise de la task-86 — ce qui
+        // consomme une fenêtre est le chemin qui l'APPLIQUE. Le retrait est silencieux si
+        // l'identifiant a déjà disparu.
+        if ($applicable->delayedId !== null) {
+            $game->removeDelayedAbility($applicable->delayedId);
+        }
+
         return true;
     }
 
@@ -151,10 +159,19 @@ final readonly class Kill
     private function apply(
         Boardgame $game,
         ReplacementInstruction $step,
-        CardInstance $source,
+        ?CardInstance $source,
         CardInstance $dying,
     ): void {
-        $object = $step->on === ReplacementObject::Source ? $source : $dying;
+        // 392 — un Replacement RETARDÉ n'a aucune source sur le Board, et aucun de ses pas ne peut
+        // en viser une : le lecteur le refuse par son nom
+        // ({@see \App\Plugin\Riftbound\Service\GameSetup\DelayedAbilityShape}
+        // `#le-replacement-retarde`). La garde est celle du `default` de `performEngineStep()` —
+        // du code moteur qui s'est trompé, jamais un joueur.
+        $object = $step->on === ReplacementObject::Source
+            ? ($source ?? throw new \LogicException(
+                'Rule 392: a delayed replacement has no source on the board to act on.',
+            ))
+            : $dying;
 
         match ($step->verb) {
             // 428 — « *kill this instead* ». Il repasse par `byInstruction()`, donc par ce même

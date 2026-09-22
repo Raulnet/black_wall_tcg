@@ -6,6 +6,7 @@ namespace App\Plugin\Riftbound\Game\Replacement;
 
 use App\Plugin\Riftbound\Game\Boardgame;
 use App\Plugin\Riftbound\Game\CardInstance;
+use App\Plugin\Riftbound\Game\Delayed\DelayedAbilityReader;
 use App\Plugin\Riftbound\Game\Layers\PrintedCharacteristics;
 use App\Plugin\Riftbound\Game\ZoneId;
 
@@ -58,6 +59,13 @@ final readonly class DeathReplacements
 {
     public function __construct(
         private PrintedCharacteristics $printed,
+        /**
+         * <a id="le-retarde-dabord"></a>
+         * **390.3 — les Replacements RETARDÉS que le plateau porte** (schéma 1.38), rejoués depuis
+         * leur recette. `null` sur un plateau monté à la main, qui n'en inscrit aucun — la stance
+         * de {@see \App\Plugin\Riftbound\Game\Delayed\NoDelayedAbilities}.
+         */
+        private ?DelayedAbilityReader $delayed = null,
     ) {
     }
 
@@ -70,6 +78,19 @@ final readonly class DeathReplacements
      */
     public function applicableFor(Boardgame $game, CardInstance $dying): ?ApplicableDeathReplacement
     {
+        // <a id="le-retarde-dabord"></a>
+        // 390.3 — les entrées RETARDÉES sont consultées AVANT les passives, et c'est une
+        // **convention nommée** plutôt qu'une règle : la 370.2 laisse le contrôleur choisir quand
+        // plusieurs s'appliquent, et **aucun plateau du corpus ne cumule les deux** (mesuré — une
+        // seule passive de mort compile, `Zhonya's Hourglass`, et les deux entrantes de la 390.3
+        // ne sont dans aucune liste avec elle). Elles passent d'abord parce qu'elles sont les plus
+        // spécifiques : une entrée retardée NOMME son objet, une passive en décrit une population.
+        $delayed = $this->delayedFor($game, $dying);
+
+        if ($delayed !== null) {
+            return $delayed;
+        }
+
         foreach ($this->sources($game) as [$source, $sourceLocation]) {
             foreach ($this->printed->deathReplacements($source->cardId) as $replacement) {
                 if ($this->reaches($game, $replacement, $source, $sourceLocation, $dying)) {
@@ -77,6 +98,42 @@ final readonly class DeathReplacements
                     return new ApplicableDeathReplacement($source, $replacement);
                 }
             }
+        }
+
+        return null;
+    }
+
+    /**
+     * **390.3 — une entrée RETARDÉE remplace-t-elle la mort de cet objet ?** (`#le-retarde-dabord`)
+     *
+     * Elle NOMME son objet (359.3.e.14) : la comparaison est une égalité d'instance, jamais une
+     * population. Le contrôleur de l'entrée n'entre pas dans la question — « *Choose a friendly
+     * unit* » a déjà été résolu à l'étape 2, et une unité qui change de contrôleur (189) garde le
+     * Replacement que le sort a posé sur elle.
+     */
+    private function delayedFor(Boardgame $game, CardInstance $dying): ?ApplicableDeathReplacement
+    {
+        if ($this->delayed === null) {
+            return null;
+        }
+
+        foreach ($game->delayedAbilities() as $entry) {
+            if ($entry->boundToInstanceId !== $dying->instanceId) {
+                continue;
+            }
+
+            $instruction = $this->delayed->read($entry);
+
+            if ($instruction === null || $instruction->replacement === []) {
+                continue;
+            }
+
+            // 370.2 — un seul par événement, donc la première entrée trouvée gagne.
+            return new ApplicableDeathReplacement(
+                null,
+                new DeathReplacement($instruction->replacement),
+                $entry->id,
+            );
         }
 
         return null;

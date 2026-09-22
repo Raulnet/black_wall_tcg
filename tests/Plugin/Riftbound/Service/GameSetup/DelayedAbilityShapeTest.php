@@ -75,12 +75,37 @@ final class DelayedAbilityShapeTest extends TestCase
     /** @return iterable<string, array{0: array<string, mixed>, 1: string}> */
     public static function refusals(): iterable
     {
-        // 390.3 / 370 — `Highlander` (ogs-020-024) : « *… recall it exhausted **instead*** ». Le
-        // « instead » est enregistré depuis le schéma 2.158 (`DelayedAbilityShape` `#le-instead`),
-        // et ce refus arrive AVANT la fenêtre et le quantificateur.
-        yield 'un Replacement retardé' => [
+        // 390.3 / 370 — un Replacement retardé est LU depuis la task-142
+        // ({@see DelayedAbilityShape} `#le-replacement-retarde`), et ce qui reste refusé porte son
+        // nom. Sans liaison, il n'a aucun objet dont remplacer la mort (359.3.e.14) : le décrire
+        // remplacerait la mort de n'importe quelle unité amie.
+        yield 'un Replacement retardé sans liaison' => [
             self::node(['replacesEvent' => true, 'eventId' => 'permanent_killed']),
-            'delayed:replacement',
+            'delayed:replacement:unbound',
+        ];
+
+        // 428.1.a — chaque événement a son propre site d'interception, et ce moteur n'en possède
+        // qu'un (`DeathReplacementShape` `#lévénement-decide`).
+        yield 'un Replacement retardé sur un autre événement' => [
+            self::node(['replacesEvent' => true, 'eventId' => 'card_played']),
+            'delayed:replacement:card_played',
+        ];
+
+        // 392 — une capacité retardée n'a AUCUNE source sur le Board, donc « *kill this instead* »
+        // n'aurait aucun référent. **Zéro occupant.**
+        yield 'un Replacement retardé qui vise sa source' => [
+            self::node([
+                'replacesEvent' => true,
+                'eventId' => 'permanent_killed',
+                'filter' => null,
+                'boundTo' => ['role' => 'target_binding', 'targetBindingId' => 'b1'],
+                'appliedEffect' => [
+                    'kind' => 'action',
+                    'effectId' => 'kill',
+                    'target' => ['reference' => ['role' => 'self']],
+                ],
+            ]),
+            'delayed:replacement:kill:target:self',
         ];
 
         // 390.2 — cette classe NOMME, elle ne compile pas : sans de quoi compiler l'effet que le
@@ -103,9 +128,10 @@ final class DelayedAbilityShapeTest extends TestCase
 
         yield 'une fenêtre inconnue' => [self::node(['scope' => 'this_game']), 'delayed:scope:this_game'];
 
-        // `The Academy` (unl-216-219), `Ravenborn Tome` (ogn-032-298) — un mot-clef accordé, un
-        // Bonus Damage : deux couches qu'aucun lecteur de passive ne porte, donc la charge se lit
-        // en 390.2 et c'est l'effet à exécuter qui refuse (`#passive-ou-declencheur`).
+        // `The Academy` (unl-216-219) — un mot-clef accordé : une couche qu'aucun lecteur de
+        // passive ne porte, donc la charge se lit en 390.2 et c'est l'effet à exécuter qui refuse
+        // (`#passive-ou-declencheur`). Un `attribute: bonus_damage` (`Ravenborn Tome`) a quitté
+        // cette ligne avec la task-142 : il se LIT désormais.
         yield 'un modificateur appliqué' => [
             self::node(['appliedEffect' => ['kind' => 'modifier']]),
             'delayed:trigger:card_played:uncompiled',

@@ -10,6 +10,7 @@ use App\Plugin\Riftbound\Game\Effect\CompiledEffect;
 use App\Plugin\Riftbound\Game\Effect\DelayedInstruction;
 use App\Plugin\Riftbound\Game\Play\TargetController;
 use App\Plugin\Riftbound\Game\Play\TargetRequirement;
+use App\Plugin\Riftbound\Game\Replacement\ReplacementObject;
 use App\Plugin\Riftbound\Game\Trigger\GameEvent;
 
 /**
@@ -101,6 +102,9 @@ final class DelayedAbilityShape
     /** 713 — l'attribut d'un `modifier` que cette famille sait LIRE au lieu de l'exécuter. */
     private const BONUS_DAMAGE = 'bonus_damage';
 
+    /** 428.1.a — le seul événement dont ce moteur possède le point d'interception (370.1.c). */
+    private const REPLACED_EVENT = 'permanent_killed';
+
     /**
      * **Le nœud `delayed` ou `delayed_ability`, lu ou refusé par son nom** (`#une-forme`).
      *
@@ -117,19 +121,19 @@ final class DelayedAbilityShape
             return self::nested($node, $compileApplied);
         }
 
-        // 390.3 / 370 — un Replacement retardé arrive À LA PLACE de l'événement, donc il demande un
-        // point d'interception avant lui (370.1.c). Refusé AVANT la fenêtre et le quantificateur :
-        // ce n'est pas une charge utile qu'on ne sait pas lire, c'est une autre règle
-        // (`#le-instead`).
-        if (($node['replacesEvent'] ?? null) === true) {
-            throw self::refuse('replacement');
-        }
-
         $window = self::window($node['scope'] ?? null);
         $quantifier = self::quantifier($node['quantifier'] ?? null);
         $event = $node['eventId'] ?? null;
         $applied = $node['appliedEffect'] ?? null;
         $kind = is_array($applied) ? ($applied['kind'] ?? null) : null;
+
+        // 390.3 / 370 — un Replacement retardé arrive À LA PLACE de l'événement, donc il demande un
+        // point d'interception AVANT lui (370.1.c) — celui de la task-120 (`#le-instead`). Lu ici
+        // et non plus refusé en bloc : ce n'est pas une charge utile de plus, c'est une autre
+        // **règle**, et c'est pourquoi elle sort de l'aiguillage passive/déclencheur.
+        if (($node['replacesEvent'] ?? null) === true) {
+            return self::replacement($node, $window, $quantifier, $event, $applied);
+        }
 
         // <a id="laiguillage"></a>
         // 390.4 contre 390.2 — la charge utile décide, jamais l'événement (`#passive-ou-declencheur`).
@@ -198,6 +202,91 @@ final class DelayedAbilityShape
         }
 
         return ($applied['effectId'] ?? null) === 'ready';
+    }
+
+    /**
+     * <a id="le-replacement-retarde"></a>
+     * **390.3 / 370 — le Replacement RETARDÉ**, la troisième sorte de la 390.
+     *
+     * ```
+     * 390.3.     Delayed Replacements are Replacement Effects that can be recognized by specifying
+     *            the effect they are replacing at a specific time, or "the [Nth] time" …
+     * 370.1.c.   Replacement Effects are applied before any qualifying event has actually occurred.
+     * 359.3.e.14 … linked instructions …
+     * ```
+     *
+     * **Il NOMME son objet et n'en décrit aucun** : « *Choose a friendly unit. The next time it
+     * dies this turn, …* » désigne à l'étape 2 (355.5) et la liaison voyage jusqu'ici, donc
+     * `boundTo` est OBLIGATOIRE — une population ferait remplacer la mort de n'importe quelle unité
+     * amie, c'est-à-dire PLUS que la carte.
+     *
+     * **Un seul événement est intercepté**, `permanent_killed` : chaque événement a son propre site
+     * d'interception ({@see DeathReplacementShape} `#lévénement-decide`), et la 428.1.a est le seul
+     * que ce moteur possède. Tout autre garde son refus **sous le nom de l'événement**.
+     *
+     * <a id="loptionnel-descend"></a>
+     * **⚠️ `Unlicensed Armory` DESCEND d'une couche et ne monte pas** (⚖️ n°3 de la task-142,
+     * option A) : son « *you may pay [Fury] to recall it exhausted instead* » est le Replacement
+     * OPTIONNEL de la 371.2, dont la question se pose hors de toute résolution, au milieu de la
+     * 323.5. Le refus qu'elle prend est celui de `The Boss` et d'`Altar of Blood` **au caractère
+     * près** — `would_instead:die:optional` —, parce que c'est le même chantier : une file de
+     * décisions demandées AVANT le Cleanup ({@see DeathReplacementShape} `#la-pile-ne-suffit-pas`).
+     * Elle sera reprise avec elles, à leur rang de pile.
+     *
+     * @param array<string, mixed> $node
+     *
+     * @throws EffectNotCompilable
+     */
+    private static function replacement(
+        array $node,
+        DelayedWindow $window,
+        DelayedQuantifier $quantifier,
+        mixed $event,
+        mixed $applied,
+    ): DelayedInstruction {
+        if ($event !== self::REPLACED_EVENT) {
+            throw self::refuse('replacement:'.(is_string($event) ? $event : 'none'));
+        }
+
+        $boundTo = $node['boundTo'] ?? null;
+        $binding = is_array($boundTo) && ($boundTo['role'] ?? null) === 'target_binding'
+            ? ($boundTo['targetBindingId'] ?? null)
+            : null;
+
+        if (!is_string($binding)) {
+            throw self::refuse('replacement:unbound');
+        }
+
+        if (($node['filter'] ?? null) !== null) {
+            // 359.3.e.14 — un objet NOMMÉ et une population DÉCRITE sont deux sujets, et la 390.3
+            // n'en a qu'un. **Zéro occupant.**
+            throw self::refuse('replacement:filter');
+        }
+
+        try {
+            $body = ReplacementBodyShape::read($applied, [], $binding);
+        } catch (UnreadableReplacementBody $refusal) {
+            if ($refusal->detail === 'optional') {
+                // 371.2 — le refus de `The Boss`, au caractère près (`#loptionnel-descend`).
+                throw new EffectNotCompilable(
+                    EffectCompilationRefusal::UnsupportedAbility,
+                    'would_instead:die:optional',
+                );
+            }
+
+            throw self::refuse('replacement:'.$refusal->detail);
+        }
+
+        foreach ($body as $instruction) {
+            if ($instruction->on === ReplacementObject::Source) {
+                // 392 — « *regardless of whether the source … is still on the board* » : une
+                // capacité retardée n'a AUCUNE source à viser, donc « *kill this instead* » n'a pas
+                // de référent. **Zéro occupant.**
+                throw self::refuse('replacement:'.$instruction->verb->value.':target:self');
+            }
+        }
+
+        return new DelayedInstruction($window, $quantifier, null, bound: true, replacement: $body);
     }
 
     /**

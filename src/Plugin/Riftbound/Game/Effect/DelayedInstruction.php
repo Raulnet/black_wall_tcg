@@ -39,10 +39,11 @@ use App\Plugin\Riftbound\Game\Trigger\GameEvent;
  * | « *Units you play this turn enter ready* » | `$entersReady` + `$applies` | {@see \App\Plugin\Riftbound\Game\Play\EntryStateResolver} (359.2.c/d remplacée) |
  * | « *the next spell you play this turn costs 5 less* » | `$costModifier` | {@see \App\Plugin\Riftbound\Game\Play\CostResolver} (356.4) |
  * | « *When it dies this turn, play a Gold gear token* » | `$event` + `$triggered` | {@see \App\Plugin\Riftbound\Service\GameSetup\RiftboundTriggerDetector} (390.2, 392) |
+ * | « *The next time it dies this turn, recall it exhausted instead* » | `$replacement` | {@see \App\Plugin\Riftbound\Game\Replacement\DeathReplacements} (390.3, 370.1.c) |
  *
  * Les deux premières sont des **passives retardées** (390.4) ; la troisième est le **déclencheur**
- * retardé de la 390.2, écrit par la task-90. Un **Replacement** retardé (390.3) reste refusé par
- * son nom (`delayed:replacement`) : la 370.1.c demande un point d'interception AVANT l'événement.
+ * retardé de la 390.2, écrit par la task-90 ; la quatrième est le **Replacement** retardé de la
+ * 390.3, écrit par la task-142 — son point d'interception (370.1.c) existe depuis la task-120.
  *
  * <a id="pourquoi-le-declencheur-porte-son-effet"></a>
  * ## Pourquoi le déclencheur porte un `CompiledEffect` et les deux passives non
@@ -131,9 +132,31 @@ final readonly class DelayedInstruction implements CompiledInstruction
          * la consomme au PLAY et la note sur le Chain Item.
          */
         public ?int $bonusDamage = null,
+        /**
+         * <a id="le-replacement-retarde"></a>
+         * **390.3 / 370.1.b — ce qui arrive À LA PLACE de la mort de l'objet lié.**
+         *
+         * ```
+         * 390.3. Delayed Replacements are Replacement Effects that can be recognized by specifying
+         *        the effect they are replacing at a specific time, or "the [Nth] time" …
+         * ```
+         *
+         * La CINQUIÈME charge utile, et la TROISIÈME sorte de la 390 : « *The next time it dies
+         * this turn, recall it exhausted **instead*** » (`Highlander`) n'est ni une passive qui se
+         * lit ni un déclencheur qui part — c'est un Replacement, donc un point d'interception AVANT
+         * l'événement (370.1.c) que {@see \App\Plugin\Riftbound\Game\Action\Kill} `#linterception`
+         * fournit depuis la task-120.
+         *
+         * **`$applies` est `null` et `$bound` est vrai** : l'objet est NOMMÉ (359.3.e.14), jamais
+         * décrit — c'est ce que le `choose` du rang précédent a désigné.
+         *
+         * @var list<\App\Plugin\Riftbound\Game\Replacement\ReplacementInstruction>
+         */
+        public array $replacement = [],
     ) {
         $payloads = ($entersReady === null ? 0 : 1) + ($costModifier === null ? 0 : 1)
-            + ($triggered === null ? 0 : 1) + ($bonusDamage === null ? 0 : 1);
+            + ($triggered === null ? 0 : 1) + ($bonusDamage === null ? 0 : 1)
+            + ($replacement === [] ? 0 : 1);
 
         if ($payloads !== 1) {
             // Du code moteur qui s'est trompé, jamais un joueur : le compilateur ne construit ce
@@ -147,9 +170,11 @@ final readonly class DelayedInstruction implements CompiledInstruction
             throw new \LogicException('Rule 390.2: a delayed trigger carries both its event and its effect.');
         }
 
-        if ($triggered === null && $applies === null) {
+        if ($triggered === null && $replacement === [] && $applies === null) {
             // 390.4 — une passive retardée DÉCRIT la population qu'elle atteint (355.9.b) ; sans
-            // elle, ses deux lecteurs ne sauraient de quel objet ils parlent.
+            // elle, ses deux lecteurs ne sauraient de quel objet ils parlent. **Un Replacement
+            // retardé fait exception** : la 390.3 NOMME son objet (359.3.e.14), et le décrire
+            // remplacerait la mort de n'importe quelle unité amie.
             throw new \LogicException('Rule 390.4: a delayed passive ability describes what it applies to.');
         }
 
@@ -201,6 +226,7 @@ final readonly class DelayedInstruction implements CompiledInstruction
             $stepIndex,
             $this->appliesToStep,
             $this->bonusDamage,
+            $this->replacement,
         );
     }
 
@@ -224,6 +250,7 @@ final readonly class DelayedInstruction implements CompiledInstruction
             $this->watchesStep,
             $stepIndex,
             $this->bonusDamage,
+            $this->replacement,
         );
     }
 

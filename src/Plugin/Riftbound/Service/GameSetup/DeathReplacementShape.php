@@ -7,8 +7,6 @@ namespace App\Plugin\Riftbound\Service\GameSetup;
 use App\Plugin\Riftbound\Game\Play\TargetState;
 use App\Plugin\Riftbound\Game\Replacement\DeathReplacement;
 use App\Plugin\Riftbound\Game\Replacement\ReplacementInstruction;
-use App\Plugin\Riftbound\Game\Replacement\ReplacementObject;
-use App\Plugin\Riftbound\Game\Replacement\ReplacementVerb;
 
 /**
  * **Ce qu'un nœud `would_instead` du CardAst dit, et ce qu'il ne dit pas** (370) — le lecteur
@@ -274,6 +272,10 @@ final class DeathReplacementShape
     /**
      * **370.1.b — ce qui arrive à la place**, dans l'ordre du texte (`#le-corps-continue-la-phrase`).
      *
+     * La grammaire est lue par {@see ReplacementBodyShape} `#deux-appelants`, partagée avec le
+     * Replacement RETARDÉ de la 390.3 : la même phrase, deux façons de décider qu'elle s'applique.
+     * Ce qui reste ici est le NOM du refus.
+     *
      * @param array<string, mixed> $head      le nœud `would_instead`
      * @param list<mixed>          $trailing  les pas de la `sequence` qui le suivent
      *
@@ -283,98 +285,11 @@ final class DeathReplacementShape
      */
     private static function body(array $head, array $trailing, string $binding): array
     {
-        $replacement = $head['replacement'] ?? null;
-
-        if (!is_array($replacement)) {
-            throw self::refuse(self::DEATH.':replacement:none');
+        try {
+            return ReplacementBodyShape::read($head['replacement'] ?? null, $trailing, $binding);
+        } catch (UnreadableReplacementBody $refusal) {
+            throw self::refuse(self::DEATH.':'.$refusal->detail);
         }
-
-        $nodes = ($replacement['kind'] ?? null) === 'sequence'
-            ? (is_array($replacement['steps'] ?? null) ? $replacement['steps'] : [])
-            : [$replacement];
-
-        $body = [];
-
-        foreach ([...$nodes, ...$trailing] as $node) {
-            $body[] = self::instruction($node, $binding);
-        }
-
-        if ($body === []) {
-            throw self::refuse(self::DEATH.':replacement:empty');
-        }
-
-        return $body;
-    }
-
-    /**
-     * **Un pas du corps** — son verbe, puis l'objet qu'il vise.
-     *
-     * @throws EffectNotCompilable
-     */
-    private static function instruction(mixed $node, string $binding): ReplacementInstruction
-    {
-        if (!is_array($node)) {
-            throw self::refuse(self::DEATH.':replacement:shape');
-        }
-
-        $kind = $node['kind'] ?? null;
-
-        // 371.2 — « *you may pay …* » : la question que la tranche 2 a arrêtée
-        // (`#loptionnel-est-refuse`). Nommée AVANT le verbe, parce que le corps se lit très bien et
-        // que ce n'est pas lui qui manque.
-        if ($kind === 'cost_gated' || ($node['optional'] ?? null) === true) {
-            throw self::refuse(self::DEATH.':optional');
-        }
-
-        if ($kind !== 'action') {
-            throw self::refuse(self::DEATH.':replacement:'.(is_string($kind) ? $kind : 'shape'));
-        }
-
-        $effectId = $node['effectId'] ?? null;
-        $verb = is_string($effectId) ? ReplacementVerb::tryFrom($effectId) : null;
-
-        if ($verb === null) {
-            throw self::refuse(self::DEATH.':effect:'.(is_string($effectId) ? $effectId : 'none'));
-        }
-
-        // Un montant sur un de ces cinq verbes n'a aucun occupant, et le lire à moitié soignerait
-        // un nombre de dégâts au lieu de tous (418).
-        if (($node['amount'] ?? null) !== null) {
-            throw self::refuse(self::DEATH.':'.$verb->value.':amount');
-        }
-
-        return new ReplacementInstruction(
-            $verb,
-            self::object($node, $binding, $verb),
-            ($node['enterExhausted'] ?? null) === true,
-        );
-    }
-
-    /**
-     * **Sur quoi ce pas agit** — la source, ou l'objet dont la mort est remplacée
-     * ({@see ReplacementObject}).
-     *
-     * @param array<string, mixed> $node
-     *
-     * @throws EffectNotCompilable
-     */
-    private static function object(array $node, string $binding, ReplacementVerb $verb): ReplacementObject
-    {
-        $target = $node['target'] ?? null;
-        $reference = is_array($target) ? ($target['reference'] ?? null) : null;
-        $role = is_array($reference) ? ($reference['role'] ?? null) : null;
-
-        if ($role === 'self') {
-            return ReplacementObject::Source;
-        }
-
-        if ($role === 'target_binding' && ($reference['targetBindingId'] ?? null) === $binding) {
-            return ReplacementObject::DyingObject;
-        }
-
-        return throw self::refuse(
-            self::DEATH.':'.$verb->value.':target:'.(is_string($role) ? $role : 'none'),
-        );
     }
 
     /**

@@ -1171,6 +1171,10 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         'ogs-011-024',
         'ogs-014-024',
         'ogs-015-024',
+        // **390.3 (task-142)** — les DEUX Replacements RETARDÉS : `Highlander` (« *The next time
+        // it dies this turn, recall it exhausted instead* ») et `Tactical Retreat`. Les deux
+        // CIBLENT l'unité qu'elles protègent (355.8), donc elles n'entrent que dans cette liste.
+        'ogs-020-024',
         'ogs-022-024',
         'sfd-003-221',
         'sfd-007-221',
@@ -1324,6 +1328,7 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         'unl-158-219',
         'unl-161-219',
         'unl-162-219',
+        'unl-175-219',
         'unl-188-219',
         'unl-194-219',
         'unl-220-219',
@@ -1462,6 +1467,10 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         'ogn-104-298',
         'ogn-168-298',
         'ogs-003-024',   // Incinerate — `deal_damage`
+        // **390.3 (task-142)** — les DEUX Replacements RETARDÉS : `Highlander` (« *The next time
+        // it dies this turn, recall it exhausted instead* ») et `Tactical Retreat`. Les deux
+        // CIBLENT l'unité qu'elles protègent (355.8), donc elles n'entrent que dans cette liste.
+        'ogs-020-024',
         'ogs-022-024',   // Final Spark — `deal_damage`
         'sfd-003-221',   // Blood Rush — `grant_keyword` [Assault]
         // **359.3.e / 359.3.f.4 (task-116)** — les TROIS sorts dont le « *… instead* » est
@@ -1484,6 +1493,7 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         // `riftbound:effects:coverage` la compte jouable parce qu'il balaie autrement — c'est
         // exactement l'écart que `#deux-listes` décrit, sur une carte de plus.
         'unl-095-219',   // Grim Resolve — `combat_won`, lié à la cible (359.3.e.14)
+        'unl-175-219',
         // 757 (task-100) — `Twilight Shroud` : « *Give a friendly unit +1 [M]. It can't be chosen
         // by enemy spells and abilities this turn.* » Le droit retiré par un EFFET (schéma 1.43),
         // et la carte cible une unité AMIE — donc la seconde liste seule.
