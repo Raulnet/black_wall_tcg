@@ -798,6 +798,11 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         'sfd-094-221',
         'sfd-095-221',
         'sfd-096-221',
+        // **356.2 / 356.4.f.1 (task-143)** — les TROIS cartes dont le coût additionnel écrit sur
+        // la carte se lit, et dont le « *if you paid* » se lit avec lui : `Poro Snax` (sfd-098),
+        // `Trifarian Assessor` (unl-028) et son tirage. Elles n'ont **aucune cible** — leur
+        // conséquence est une pioche ou une remise —, donc elles entrent dans les DEUX listes.
+        'sfd-098-221',
         'sfd-099-221',
         'sfd-100-221',
         'sfd-102-221',
@@ -846,6 +851,8 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         'unl-018-219',
         'unl-019-219',
         'unl-021-219',
+        'unl-028-219',
+        'unl-028a-219',
         'unl-030-219',
         'unl-030a-219',
         'unl-032-219',
@@ -1221,6 +1228,11 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         'sfd-094-221',
         'sfd-095-221',
         'sfd-096-221',
+        // **356.2 / 356.4.f.1 (task-143)** — les TROIS cartes dont le coût additionnel écrit sur
+        // la carte se lit, et dont le « *if you paid* » se lit avec lui : `Poro Snax` (sfd-098),
+        // `Trifarian Assessor` (unl-028) et son tirage. Elles n'ont **aucune cible** — leur
+        // conséquence est une pioche ou une remise —, donc elles entrent dans les DEUX listes.
+        'sfd-098-221',
         'sfd-099-221',
         'sfd-100-221',
         'sfd-102-221',
@@ -1270,6 +1282,8 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         'unl-018-219',
         'unl-019-219',
         'unl-021-219',
+        'unl-028-219',
+        'unl-028a-219',
         'unl-030-219',
         'unl-030a-219',
         'unl-032-219',

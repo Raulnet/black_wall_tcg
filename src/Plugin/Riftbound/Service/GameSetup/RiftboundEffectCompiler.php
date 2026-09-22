@@ -12,6 +12,7 @@ use App\Plugin\Riftbound\Game\Cleanup\UnitMight;
 use App\Plugin\Riftbound\Game\DeclaredTokenCharacteristics;
 use App\Plugin\Riftbound\Game\Effect\CardPlacement;
 use App\Plugin\Riftbound\Game\Effect\CompiledEffect;
+use App\Plugin\Riftbound\Game\Effect\Condition\AdditionalCostWasPaid;
 use App\Plugin\Riftbound\Game\Effect\Condition\AllOf;
 use App\Plugin\Riftbound\Game\Effect\Condition\AnyOf;
 use App\Plugin\Riftbound\Game\Effect\Condition\BoardPopulation;
@@ -363,6 +364,12 @@ final readonly class RiftboundEffectCompiler
 
     /** 383.4.a — le second genre de `trigger.filters[]` que ce moteur lise (`#matches-filter`). */
     private const MATCHES_FILTER = 'matches_filter';
+
+    /**
+     * 356.4.f.1 — le `conditionId` que la grammaire écrit pour « *if you paid the additional
+     * cost* », lu par {@see AdditionalCostWasPaid} et par personne d'autre.
+     */
+    private const PAID_ADDITIONAL_COST = 'paid_additional_cost';
 
     /** Le seul `of.role` d'un `matches_filter` qui parle de ce qui a DÉCLENCHÉ (`#matches-filter`). */
     private const EVENT_PARAM_ROLE = 'event_param';
@@ -7958,6 +7965,15 @@ final readonly class RiftboundEffectCompiler
         // ({@see BoundObjectMatches} `#le-quatrieme-genre`).
         if ($kind === self::MATCHES_FILTER) {
             return $this->boundFilterPredicate($condition, $bindings);
+        }
+
+        // 356.4.f.1 — « *If you paid the additional cost, …* ». Elle ne pose aucune question au
+        // plateau : ce qu'elle lit est la DÉCISION de l'étape 2, portée par le fait `card_played`
+        // (schéma 1.53, {@see AdditionalCostWasPaid} `#pourquoi-un-fait`). Son `of` ne dit rien
+        // qu'elle lise — la 356.2.b.1 nomme le joueur qui joue la carte, et c'est le contrôleur de
+        // l'item : un sujet rendu ici affirmerait un antécédent que la carte n'écrit pas.
+        if ($kind === 'named' && ($condition['conditionId'] ?? null) === self::PAID_ADDITIONAL_COST) {
+            return [new AdditionalCostWasPaid(), null];
         }
 
         // Le `named` porte son identifiant, parce que c'est LUI qui dit le travail : `is_mighty`

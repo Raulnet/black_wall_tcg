@@ -279,6 +279,7 @@ final readonly class PlayCard
         bool $fromBanishment = false,
         bool $fromFacedown = false,
         bool $fromPool = false,
+        bool $carriesOptionalAdditionalCost = false,
     ): ChainItem {
         [$card, $origin] = $this->fromOrigin(
             $game,
@@ -336,12 +337,27 @@ final readonly class PlayCard
         // 829.1.c.1 — POUR QUOI la carte est jouée, à côté de D'OÙ elle vient : c'est ce champ
         // seul qui décidera de sa sortie de Chain (829.1.b.1), l'origine ne le disant pas
         // ({@see AlternatePlayCost} `#pourquoi-un-champ`).
+        // <a id="le-fait-du-cout-declare"></a>
+        // 356.4.f.1 — « *An optional additional cost was "paid" if the player made the DECISION to
+        // pay it* ». Le fait est posé sur l'item **et** crié avec `card_played` (schéma 1.53,
+        // {@see \App\Plugin\Riftbound\Game\Effect\Condition\AdditionalCostWasPaid}
+        // `#deux-lecteurs-un-fait`) : l'effet du sort lui-même le lit à sa résolution, une
+        // déclenchée de POSE le lit alors que l'item a déjà quitté la Chain (337.2).
+        //
+        // **La clef est ABSENTE quand la carte n'écrit aucun coût additionnel optionnel**, et
+        // `false` quand le contrôleur l'a décliné : « la question ne se posait pas » et « il a dit
+        // non » sont deux réponses, et seule la seconde se compte.
+        $facts = $carriesOptionalAdditionalCost
+            ? EventFacts::none()->with(EventFact::AdditionalCostPaid, in_array(AdditionalCost::Card, $declaredCosts, true))
+            : EventFacts::none();
+
         $item = new ChainItem(
             $instanceId,
             $seatIndex,
             $kind,
             origin: $origin->id,
             alternateCost: $alternateCost,
+            facts: $facts,
         );
         $item->choose('location', $location->id());
 
@@ -376,6 +392,10 @@ final readonly class PlayCard
                 GameEvent::CardPlayed,
                 $seatIndex,
                 $instanceId,
+                // 356.4.f.1 — la DÉCISION de l'étape 2, portée par le fait jusqu'à la déclenchée de
+                // pose qui la lit (`#le-fait-du-cout-declare`). Vide quand la carte n'écrit aucun
+                // coût additionnel optionnel.
+                facts: $facts,
                 playedFrom: $item->origin,
             ));
         }
@@ -882,9 +902,12 @@ final readonly class PlayCard
                 GameEvent::CardPlayed,
                 $item->controllerIndex,
                 $item->instanceId,
+                // 356.4.f.1 — la charge utile de l'ITEM, plus l'Energy payée : le fait du coût
+                // additionnel a été posé à la POSE (`#le-fait-du-cout-declare`) et voyage avec le
+                // reste jusqu'à la déclenchée qui le lit.
                 facts: $energy === null
-                    ? EventFacts::none()
-                    : EventFacts::none()->with(EventFact::EnergySpent, $energy),
+                    ? $item->facts
+                    : $item->facts->with(EventFact::EnergySpent, $energy),
                 // 419.1.a / 811 — la même origine qu'à la pose d'un permanent, lue sur l'item qui
                 // résout et qui n'aura plus de Chain au moment du drain (`#lorigine-ne-se-stocke-pas`).
                 playedFrom: $item->origin,

@@ -681,6 +681,10 @@ final readonly class RiftboundPlayCardAction
             // qui l'autorise et le seul endroit qui l'ait lu est celui qui l'a énumérée
             // ({@see RiftboundPlayableCards} `#cinquieme-origine`).
             fromFacedown: $playable->fromFacedown,
+            // 356.4.f.1 — cette carte écrit-elle un coût additionnel OPTIONNEL ? C'est ce qui
+            // décide si le fait `additional_cost_paid` est posé (schéma 1.53) : lu de l'offre comme
+            // `carriesAmbush` et `isNonUnitGear`, parce que `Game/` ne lit aucun corpus (§7.3).
+            carriesOptionalAdditionalCost: $playable->cardAdditional?->optional === true,
         );
 
         // **Étape 2, moitié cibles (355.5)** — les choix qui n'en sont pas sont posés tout de

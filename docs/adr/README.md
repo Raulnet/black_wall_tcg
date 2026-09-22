@@ -2,7 +2,7 @@
 
 Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make adr-index`). Un ADR par décision, numéroté chronologiquement par date de décision, corps mot pour mot — la forme est décrite dans [0000](0000-format-des-adr.md).
 
-**75 ADR.**
+**76 ADR.**
 
 | N° | Date | Statut | Titre |
 |---|---|---|---|
@@ -81,3 +81,4 @@ Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make ad
 | [0072](0072-schema-1-51-la-face-cachee-comme-origine.md) | 2026-09-16 | acceptée | Schéma 1.51 — la FACE CACHÉE comme origine d'un acte de jeu (811.1.b, 419.1.a) |
 | [0073](0073-schema-1-52-lidentite-du-fait.md) | 2026-09-16 | acceptée | Schéma 1.52 — l'IDENTITÉ d'un fait, portée jusqu'à la résolution (411.1, 383.4.a) |
 | [0074](0074-les-chantiers-se-depilent-dans-lordre-des-sets.md) | 2026-09-22 | acceptée | Les chantiers du moteur se DÉPILENT dans l'ordre des Sets, carte par carte, sans en écarter une |
+| [0075](0075-schema-1-53-le-cout-additionnel-declare.md) | 2026-09-22 | acceptée | Schéma 1.53 — la DÉCISION de payer un coût additionnel, portée jusqu'à la capacité qui la lit (356.4.f.1) |
