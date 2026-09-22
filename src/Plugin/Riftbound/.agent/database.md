@@ -1,7 +1,7 @@
 # Base de données Riftbound — `deck_plan`, les valeurs de `decided_by` et les versions de schéma
 
 > **Se consulte par ancre ou par titre, jamais entier.** Blocs Riftbound déménagés **mot pour mot**
-> depuis `.agent/database.md` (lignes 133–160, 319–377, 481–545 au commit `3e26ea6a`) par la task-146
+> depuis `.agent/database.md` (lignes 133 à 160, 319 à 377, 481 à 545 au commit `3e26ea6a`) par la task-146
 > ([ADR 0076](../../../../docs/adr/0076-la-doctrine-du-moteur-riftbound-vit-dans-son-plugin.md)) : seuls les chemins relatifs des liens ont été recalculés.
 > `.agent/database.md` garde le CONTRAT du Core et un lien vers chacun de ces blocs.
 

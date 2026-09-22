@@ -1,7 +1,7 @@
 # Routing Riftbound — `projection`, `awaiting.detail` et `/api/decks/{id}/chains`
 
 > **Se consulte par ancre ou par titre, jamais entier.** Blocs Riftbound déménagés **mot pour mot**
-> depuis `.agent/routing.md` (lignes 184–340, 432–559 au commit `3e26ea6a`) par la task-146
+> depuis `.agent/routing.md` (lignes 184 à 340, 432 à 559 au commit `3e26ea6a`) par la task-146
 > ([ADR 0076](../../../../docs/adr/0076-la-doctrine-du-moteur-riftbound-vit-dans-son-plugin.md)) : seuls les chemins relatifs des liens ont été recalculés.
 > `.agent/routing.md` garde le CONTRAT du Core et un lien vers chacun de ces blocs.
 

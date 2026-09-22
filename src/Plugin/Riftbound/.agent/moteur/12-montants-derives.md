@@ -2,7 +2,7 @@
 
 > **Se consulte par ancre, jamais entier** : [`MOTEUR_INDEX.md`](../MOTEUR_INDEX.md) donne, pour chaque
 > ancre et chaque titre, le fichier qui la porte. Corps déménagé **mot pour mot** depuis
-> `.agent/moteur.md` (lignes 1550–1669 au commit `be3807e7`) par la task-146
+> `.agent/moteur.md` (lignes 1550 à 1669 au commit `be3807e7`) par la task-146
 > ([ADR 0076](../../../../../docs/adr/0076-la-doctrine-du-moteur-riftbound-vit-dans-son-plugin.md)) :
 > seuls les chemins relatifs des liens ont été recalculés.
 

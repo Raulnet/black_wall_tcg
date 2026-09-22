@@ -9,7 +9,7 @@
     78
    ]
   ],
-  "header": "# Moteur Riftbound — Cycle de vie de partie et contrat d'état pour le front\n\n> **Se consulte par ancre, jamais entier** : [`MOTEUR_INDEX.md`](../MOTEUR_INDEX.md) donne, pour chaque\n> ancre et chaque titre, le fichier qui la porte. Corps déménagé **mot pour mot** depuis\n> `.agent/moteur.md` (lignes 1–78 au commit `be3807e7`) par la task-146\n> ([ADR 0076](../../../../../docs/adr/0076-la-doctrine-du-moteur-riftbound-vit-dans-son-plugin.md)) :\n> seuls les chemins relatifs des liens ont été recalculés."
+  "header": "# Moteur Riftbound — Cycle de vie de partie et contrat d'état pour le front\n\n> **Se consulte par ancre, jamais entier** : [`MOTEUR_INDEX.md`](../MOTEUR_INDEX.md) donne, pour chaque\n> ancre et chaque titre, le fichier qui la porte. Corps déménagé **mot pour mot** depuis\n> `.agent/moteur.md` (lignes 1 à 78 au commit `be3807e7`) par la task-146\n> ([ADR 0076](../../../../../docs/adr/0076-la-doctrine-du-moteur-riftbound-vit-dans-son-plugin.md)) :\n> seuls les chemins relatifs des liens ont été recalculés."
  },
  {
   "kind": "file",
@@ -21,7 +21,7 @@
     243
    ]
   ],
-  "header": "# Moteur Riftbound — Coûts non standard, origines d'un Play, annulation d'un ajout\n\n> **Se consulte par ancre, jamais entier** : [`MOTEUR_INDEX.md`](../MOTEUR_INDEX.md) donne, pour chaque\n> ancre et chaque titre, le fichier qui la porte. Corps déménagé **mot pour mot** depuis\n> `.agent/moteur.md` (lignes 79–243 au commit `be3807e7`) par la task-146\n> ([ADR 0076](../../../../../docs/adr/0076-la-doctrine-du-moteur-riftbound-vit-dans-son-plugin.md)) :\n> seuls les chemins relatifs des liens ont été recalculés."
+  "header": "# Moteur Riftbound — Coûts non standard, origines d'un Play, annulation d'un ajout\n\n> **Se consulte par ancre, jamais entier** : [`MOTEUR_INDEX.md`](../MOTEUR_INDEX.md) donne, pour chaque\n> ancre et chaque titre, le fichier qui la porte. Corps déménagé **mot pour mot** depuis\n> `.agent/moteur.md` (lignes 79 à 243 au commit `be3807e7`) par la task-146\n> ([ADR 0076](../../../../../docs/adr/0076-la-doctrine-du-moteur-riftbound-vit-dans-son-plugin.md)) :\n> seuls les chemins relatifs des liens ont été recalculés."
  },
  {
   "kind": "file",
@@ -33,7 +33,7 @@
     417
    ]
   ],
-  "header": "# Moteur Riftbound — Smart Pass, pas du moteur, pile de continuations, regarder et révéler\n\n> **Se consulte par ancre, jamais entier** : [`MOTEUR_INDEX.md`](../MOTEUR_INDEX.md) donne, pour chaque\n> ancre et chaque titre, le fichier qui la porte. Corps déménagé **mot pour mot** depuis\n> `.agent/moteur.md` (lignes 244–417 au commit `be3807e7`) par la task-146\n> ([ADR 0076](../../../../../docs/adr/0076-la-doctrine-du-moteur-riftbound-vit-dans-son-plugin.md)) :\n> seuls les chemins relatifs des liens ont été recalculés."
+  "header": "# Moteur Riftbound — Smart Pass, pas du moteur, pile de continuations, regarder et révéler\n\n> **Se consulte par ancre, jamais entier** : [`MOTEUR_INDEX.md`](../MOTEUR_INDEX.md) donne, pour chaque\n> ancre et chaque titre, le fichier qui la porte. Corps déménagé **mot pour mot** depuis\n> `.agent/moteur.md` (lignes 244 à 417 au commit `be3807e7`) par la task-146\n> ([ADR 0076](../../../../../docs/adr/0076-la-doctrine-du-moteur-riftbound-vit-dans-son-plugin.md)) :\n> seuls les chemins relatifs des liens ont été recalculés."
  },
  {
   "kind": "file",
@@ -45,7 +45,7 @@
     551
    ]
   ],
-  "header": "# Moteur Riftbound — Le coût d'un « you may » en résolution, composite ou obligatoire\n\n> **Se consulte par ancre, jamais entier** : [`MOTEUR_INDEX.md`](../MOTEUR_INDEX.md) donne, pour chaque\n> ancre et chaque titre, le fichier qui la porte. Corps déménagé **mot pour mot** depuis\n> `.agent/moteur.md` (lignes 418–551 au commit `be3807e7`) par la task-146\n> ([ADR 0076](../../../../../docs/adr/0076-la-doctrine-du-moteur-riftbound-vit-dans-son-plugin.md)) :\n> seuls les chemins relatifs des liens ont été recalculés."
+  "header": "# Moteur Riftbound — Le coût d'un « you may » en résolution, composite ou obligatoire\n\n> **Se consulte par ancre, jamais entier** : [`MOTEUR_INDEX.md`](../MOTEUR_INDEX.md) donne, pour chaque\n> ancre et chaque titre, le fichier qui la porte. Corps déménagé **mot pour mot** depuis\n> `.agent/moteur.md` (lignes 418 à 551 au commit `be3807e7`) par la task-146\n> ([ADR 0076](../../../../../docs/adr/0076-la-doctrine-du-moteur-riftbound-vit-dans-son-plugin.md)) :\n> seuls les chemins relatifs des liens ont été recalculés."
  },
  {
   "kind": "file",
@@ -57,7 +57,7 @@
     689
    ]
   ],
-  "header": "# Moteur Riftbound — Destination d'un Move ou d'un token, modes, retrait d'une déclenchée\n\n> **Se consulte par ancre, jamais entier** : [`MOTEUR_INDEX.md`](../MOTEUR_INDEX.md) donne, pour chaque\n> ancre et chaque titre, le fichier qui la porte. Corps déménagé **mot pour mot** depuis\n> `.agent/moteur.md` (lignes 552–689 au commit `be3807e7`) par la task-146\n> ([ADR 0076](../../../../../docs/adr/0076-la-doctrine-du-moteur-riftbound-vit-dans-son-plugin.md)) :\n> seuls les chemins relatifs des liens ont été recalculés."
+  "header": "# Moteur Riftbound — Destination d'un Move ou d'un token, modes, retrait d'une déclenchée\n\n> **Se consulte par ancre, jamais entier** : [`MOTEUR_INDEX.md`](../MOTEUR_INDEX.md) donne, pour chaque\n> ancre et chaque titre, le fichier qui la porte. Corps déménagé **mot pour mot** depuis\n> `.agent/moteur.md` (lignes 552 à 689 au commit `be3807e7`) par la task-146\n> ([ADR 0076](../../../../../docs/adr/0076-la-doctrine-du-moteur-riftbound-vit-dans-son-plugin.md)) :\n> seuls les chemins relatifs des liens ont été recalculés."
  },
  {
   "kind": "file",
@@ -69,7 +69,7 @@
     769
    ]
   ],
-  "header": "# Moteur Riftbound — Un siège CPU dans une fenêtre, et ce que l'offre porte\n\n> **Se consulte par ancre, jamais entier** : [`MOTEUR_INDEX.md`](../MOTEUR_INDEX.md) donne, pour chaque\n> ancre et chaque titre, le fichier qui la porte. Corps déménagé **mot pour mot** depuis\n> `.agent/moteur.md` (lignes 690–769 au commit `be3807e7`) par la task-146\n> ([ADR 0076](../../../../../docs/adr/0076-la-doctrine-du-moteur-riftbound-vit-dans-son-plugin.md)) :\n> seuls les chemins relatifs des liens ont été recalculés."
+  "header": "# Moteur Riftbound — Un siège CPU dans une fenêtre, et ce que l'offre porte\n\n> **Se consulte par ancre, jamais entier** : [`MOTEUR_INDEX.md`](../MOTEUR_INDEX.md) donne, pour chaque\n> ancre et chaque titre, le fichier qui la porte. Corps déménagé **mot pour mot** depuis\n> `.agent/moteur.md` (lignes 690 à 769 au commit `be3807e7`) par la task-146\n> ([ADR 0076](../../../../../docs/adr/0076-la-doctrine-du-moteur-riftbound-vit-dans-son-plugin.md)) :\n> seuls les chemins relatifs des liens ont été recalculés."
  },
  {
   "kind": "file",
@@ -81,7 +81,7 @@
     947
    ]
   ],
-  "header": "# Moteur Riftbound — État d'entrée, Replacement de mort, capacités retardées\n\n> **Se consulte par ancre, jamais entier** : [`MOTEUR_INDEX.md`](../MOTEUR_INDEX.md) donne, pour chaque\n> ancre et chaque titre, le fichier qui la porte. Corps déménagé **mot pour mot** depuis\n> `.agent/moteur.md` (lignes 770–947 au commit `be3807e7`) par la task-146\n> ([ADR 0076](../../../../../docs/adr/0076-la-doctrine-du-moteur-riftbound-vit-dans-son-plugin.md)) :\n> seuls les chemins relatifs des liens ont été recalculés."
+  "header": "# Moteur Riftbound — État d'entrée, Replacement de mort, capacités retardées\n\n> **Se consulte par ancre, jamais entier** : [`MOTEUR_INDEX.md`](../MOTEUR_INDEX.md) donne, pour chaque\n> ancre et chaque titre, le fichier qui la porte. Corps déménagé **mot pour mot** depuis\n> `.agent/moteur.md` (lignes 770 à 947 au commit `be3807e7`) par la task-146\n> ([ADR 0076](../../../../../docs/adr/0076-la-doctrine-du-moteur-riftbound-vit-dans-son-plugin.md)) :\n> seuls les chemins relatifs des liens ont été recalculés."
  },
  {
   "kind": "file",
@@ -93,7 +93,7 @@
     1079
    ]
   ],
-  "header": "# Moteur Riftbound — Cacher une carte et jouer depuis la face cachée\n\n> **Se consulte par ancre, jamais entier** : [`MOTEUR_INDEX.md`](../MOTEUR_INDEX.md) donne, pour chaque\n> ancre et chaque titre, le fichier qui la porte. Corps déménagé **mot pour mot** depuis\n> `.agent/moteur.md` (lignes 948–1079 au commit `be3807e7`) par la task-146\n> ([ADR 0076](../../../../../docs/adr/0076-la-doctrine-du-moteur-riftbound-vit-dans-son-plugin.md)) :\n> seuls les chemins relatifs des liens ont été recalculés."
+  "header": "# Moteur Riftbound — Cacher une carte et jouer depuis la face cachée\n\n> **Se consulte par ancre, jamais entier** : [`MOTEUR_INDEX.md`](../MOTEUR_INDEX.md) donne, pour chaque\n> ancre et chaque titre, le fichier qui la porte. Corps déménagé **mot pour mot** depuis\n> `.agent/moteur.md` (lignes 948 à 1079 au commit `be3807e7`) par la task-146\n> ([ADR 0076](../../../../../docs/adr/0076-la-doctrine-du-moteur-riftbound-vit-dans-son-plugin.md)) :\n> seuls les chemins relatifs des liens ont été recalculés."
  },
  {
   "kind": "file",
@@ -105,7 +105,7 @@
     1243
    ]
   ],
-  "header": "# Moteur Riftbound — Banish, Burn, changement de zone, changement de contrôle\n\n> **Se consulte par ancre, jamais entier** : [`MOTEUR_INDEX.md`](../MOTEUR_INDEX.md) donne, pour chaque\n> ancre et chaque titre, le fichier qui la porte. Corps déménagé **mot pour mot** depuis\n> `.agent/moteur.md` (lignes 1080–1243 au commit `be3807e7`) par la task-146\n> ([ADR 0076](../../../../../docs/adr/0076-la-doctrine-du-moteur-riftbound-vit-dans-son-plugin.md)) :\n> seuls les chemins relatifs des liens ont été recalculés."
+  "header": "# Moteur Riftbound — Banish, Burn, changement de zone, changement de contrôle\n\n> **Se consulte par ancre, jamais entier** : [`MOTEUR_INDEX.md`](../MOTEUR_INDEX.md) donne, pour chaque\n> ancre et chaque titre, le fichier qui la porte. Corps déménagé **mot pour mot** depuis\n> `.agent/moteur.md` (lignes 1080 à 1243 au commit `be3807e7`) par la task-146\n> ([ADR 0076](../../../../../docs/adr/0076-la-doctrine-du-moteur-riftbound-vit-dans-son-plugin.md)) :\n> seuls les chemins relatifs des liens ont été recalculés."
  },
  {
   "kind": "file",
@@ -117,7 +117,7 @@
     1402
    ]
   ],
-  "header": "# Moteur Riftbound — Choisir un joueur, « up to N », « another », l'état d'un objet\n\n> **Se consulte par ancre, jamais entier** : [`MOTEUR_INDEX.md`](../MOTEUR_INDEX.md) donne, pour chaque\n> ancre et chaque titre, le fichier qui la porte. Corps déménagé **mot pour mot** depuis\n> `.agent/moteur.md` (lignes 1244–1402 au commit `be3807e7`) par la task-146\n> ([ADR 0076](../../../../../docs/adr/0076-la-doctrine-du-moteur-riftbound-vit-dans-son-plugin.md)) :\n> seuls les chemins relatifs des liens ont été recalculés."
+  "header": "# Moteur Riftbound — Choisir un joueur, « up to N », « another », l'état d'un objet\n\n> **Se consulte par ancre, jamais entier** : [`MOTEUR_INDEX.md`](../MOTEUR_INDEX.md) donne, pour chaque\n> ancre et chaque titre, le fichier qui la porte. Corps déménagé **mot pour mot** depuis\n> `.agent/moteur.md` (lignes 1244 à 1402 au commit `be3807e7`) par la task-146\n> ([ADR 0076](../../../../../docs/adr/0076-la-doctrine-du-moteur-riftbound-vit-dans-son-plugin.md)) :\n> seuls les chemins relatifs des liens ont été recalculés."
  },
  {
   "kind": "file",
@@ -129,7 +129,7 @@
     1549
    ]
   ],
-  "header": "# Moteur Riftbound — Conditions de plateau, de déclenchée et de passive\n\n> **Se consulte par ancre, jamais entier** : [`MOTEUR_INDEX.md`](../MOTEUR_INDEX.md) donne, pour chaque\n> ancre et chaque titre, le fichier qui la porte. Corps déménagé **mot pour mot** depuis\n> `.agent/moteur.md` (lignes 1403–1549 au commit `be3807e7`) par la task-146\n> ([ADR 0076](../../../../../docs/adr/0076-la-doctrine-du-moteur-riftbound-vit-dans-son-plugin.md)) :\n> seuls les chemins relatifs des liens ont été recalculés."
+  "header": "# Moteur Riftbound — Conditions de plateau, de déclenchée et de passive\n\n> **Se consulte par ancre, jamais entier** : [`MOTEUR_INDEX.md`](../MOTEUR_INDEX.md) donne, pour chaque\n> ancre et chaque titre, le fichier qui la porte. Corps déménagé **mot pour mot** depuis\n> `.agent/moteur.md` (lignes 1403 à 1549 au commit `be3807e7`) par la task-146\n> ([ADR 0076](../../../../../docs/adr/0076-la-doctrine-du-moteur-riftbound-vit-dans-son-plugin.md)) :\n> seuls les chemins relatifs des liens ont été recalculés."
  },
  {
   "kind": "file",
@@ -141,7 +141,7 @@
     1669
    ]
   ],
-  "header": "# Moteur Riftbound — Montants dérivés, la Might de celui qui frappe, le « instead »\n\n> **Se consulte par ancre, jamais entier** : [`MOTEUR_INDEX.md`](../MOTEUR_INDEX.md) donne, pour chaque\n> ancre et chaque titre, le fichier qui la porte. Corps déménagé **mot pour mot** depuis\n> `.agent/moteur.md` (lignes 1550–1669 au commit `be3807e7`) par la task-146\n> ([ADR 0076](../../../../../docs/adr/0076-la-doctrine-du-moteur-riftbound-vit-dans-son-plugin.md)) :\n> seuls les chemins relatifs des liens ont été recalculés."
+  "header": "# Moteur Riftbound — Montants dérivés, la Might de celui qui frappe, le « instead »\n\n> **Se consulte par ancre, jamais entier** : [`MOTEUR_INDEX.md`](../MOTEUR_INDEX.md) donne, pour chaque\n> ancre et chaque titre, le fichier qui la porte. Corps déménagé **mot pour mot** depuis\n> `.agent/moteur.md` (lignes 1550 à 1669 au commit `be3807e7`) par la task-146\n> ([ADR 0076](../../../../../docs/adr/0076-la-doctrine-du-moteur-riftbound-vit-dans-son-plugin.md)) :\n> seuls les chemins relatifs des liens ont été recalculés."
  },
  {
   "kind": "file",
@@ -153,7 +153,7 @@
     1848
    ]
   ],
-  "header": "# Moteur Riftbound — Permissions retirées et accordées, le tag d'une population\n\n> **Se consulte par ancre, jamais entier** : [`MOTEUR_INDEX.md`](../MOTEUR_INDEX.md) donne, pour chaque\n> ancre et chaque titre, le fichier qui la porte. Corps déménagé **mot pour mot** depuis\n> `.agent/moteur.md` (lignes 1670–1848 au commit `be3807e7`) par la task-146\n> ([ADR 0076](../../../../../docs/adr/0076-la-doctrine-du-moteur-riftbound-vit-dans-son-plugin.md)) :\n> seuls les chemins relatifs des liens ont été recalculés."
+  "header": "# Moteur Riftbound — Permissions retirées et accordées, le tag d'une population\n\n> **Se consulte par ancre, jamais entier** : [`MOTEUR_INDEX.md`](../MOTEUR_INDEX.md) donne, pour chaque\n> ancre et chaque titre, le fichier qui la porte. Corps déménagé **mot pour mot** depuis\n> `.agent/moteur.md` (lignes 1670 à 1848 au commit `be3807e7`) par la task-146\n> ([ADR 0076](../../../../../docs/adr/0076-la-doctrine-du-moteur-riftbound-vit-dans-son-plugin.md)) :\n> seuls les chemins relatifs des liens ont été recalculés."
  },
  {
   "kind": "file",
@@ -165,7 +165,7 @@
     2009
    ]
   ],
-  "header": "# Moteur Riftbound — Exécuter N fois, coûts additionnels, ce qui est écarté\n\n> **Se consulte par ancre, jamais entier** : [`MOTEUR_INDEX.md`](../MOTEUR_INDEX.md) donne, pour chaque\n> ancre et chaque titre, le fichier qui la porte. Corps déménagé **mot pour mot** depuis\n> `.agent/moteur.md` (lignes 1849–2009 au commit `be3807e7`) par la task-146\n> ([ADR 0076](../../../../../docs/adr/0076-la-doctrine-du-moteur-riftbound-vit-dans-son-plugin.md)) :\n> seuls les chemins relatifs des liens ont été recalculés."
+  "header": "# Moteur Riftbound — Exécuter N fois, coûts additionnels, ce qui est écarté\n\n> **Se consulte par ancre, jamais entier** : [`MOTEUR_INDEX.md`](../MOTEUR_INDEX.md) donne, pour chaque\n> ancre et chaque titre, le fichier qui la porte. Corps déménagé **mot pour mot** depuis\n> `.agent/moteur.md` (lignes 1849 à 2009 au commit `be3807e7`) par la task-146\n> ([ADR 0076](../../../../../docs/adr/0076-la-doctrine-du-moteur-riftbound-vit-dans-son-plugin.md)) :\n> seuls les chemins relatifs des liens ont été recalculés."
  },
  {
   "kind": "file",
@@ -177,7 +177,7 @@
     2163
    ]
   ],
-  "header": "# Moteur Riftbound — Poches fléchées, Power universel, le Total Cost\n\n> **Se consulte par ancre, jamais entier** : [`MOTEUR_INDEX.md`](../MOTEUR_INDEX.md) donne, pour chaque\n> ancre et chaque titre, le fichier qui la porte. Corps déménagé **mot pour mot** depuis\n> `.agent/moteur.md` (lignes 2010–2163 au commit `be3807e7`) par la task-146\n> ([ADR 0076](../../../../../docs/adr/0076-la-doctrine-du-moteur-riftbound-vit-dans-son-plugin.md)) :\n> seuls les chemins relatifs des liens ont été recalculés."
+  "header": "# Moteur Riftbound — Poches fléchées, Power universel, le Total Cost\n\n> **Se consulte par ancre, jamais entier** : [`MOTEUR_INDEX.md`](../MOTEUR_INDEX.md) donne, pour chaque\n> ancre et chaque titre, le fichier qui la porte. Corps déménagé **mot pour mot** depuis\n> `.agent/moteur.md` (lignes 2010 à 2163 au commit `be3807e7`) par la task-146\n> ([ADR 0076](../../../../../docs/adr/0076-la-doctrine-du-moteur-riftbound-vit-dans-son-plugin.md)) :\n> seuls les chemins relatifs des liens ont été recalculés."
  },
  {
   "kind": "file",
@@ -189,7 +189,7 @@
     2341
    ]
   ],
-  "header": "# Moteur Riftbound — Le grain d'un refus, et les déclenchements\n\n> **Se consulte par ancre, jamais entier** : [`MOTEUR_INDEX.md`](../MOTEUR_INDEX.md) donne, pour chaque\n> ancre et chaque titre, le fichier qui la porte. Corps déménagé **mot pour mot** depuis\n> `.agent/moteur.md` (lignes 2164–2341 au commit `be3807e7`) par la task-146\n> ([ADR 0076](../../../../../docs/adr/0076-la-doctrine-du-moteur-riftbound-vit-dans-son-plugin.md)) :\n> seuls les chemins relatifs des liens ont été recalculés."
+  "header": "# Moteur Riftbound — Le grain d'un refus, et les déclenchements\n\n> **Se consulte par ancre, jamais entier** : [`MOTEUR_INDEX.md`](../MOTEUR_INDEX.md) donne, pour chaque\n> ancre et chaque titre, le fichier qui la porte. Corps déménagé **mot pour mot** depuis\n> `.agent/moteur.md` (lignes 2164 à 2341 au commit `be3807e7`) par la task-146\n> ([ADR 0076](../../../../../docs/adr/0076-la-doctrine-du-moteur-riftbound-vit-dans-son-plugin.md)) :\n> seuls les chemins relatifs des liens ont été recalculés."
  },
  {
   "kind": "file",
@@ -201,7 +201,7 @@
     2504
    ]
   ],
-  "header": "# Moteur Riftbound — Le sujet d'un déclenchement, le plafond d'ordre, la Nième fois\n\n> **Se consulte par ancre, jamais entier** : [`MOTEUR_INDEX.md`](../MOTEUR_INDEX.md) donne, pour chaque\n> ancre et chaque titre, le fichier qui la porte. Corps déménagé **mot pour mot** depuis\n> `.agent/moteur.md` (lignes 2342–2504 au commit `be3807e7`) par la task-146\n> ([ADR 0076](../../../../../docs/adr/0076-la-doctrine-du-moteur-riftbound-vit-dans-son-plugin.md)) :\n> seuls les chemins relatifs des liens ont été recalculés."
+  "header": "# Moteur Riftbound — Le sujet d'un déclenchement, le plafond d'ordre, la Nième fois\n\n> **Se consulte par ancre, jamais entier** : [`MOTEUR_INDEX.md`](../MOTEUR_INDEX.md) donne, pour chaque\n> ancre et chaque titre, le fichier qui la porte. Corps déménagé **mot pour mot** depuis\n> `.agent/moteur.md` (lignes 2342 à 2504 au commit `be3807e7`) par la task-146\n> ([ADR 0076](../../../../../docs/adr/0076-la-doctrine-du-moteur-riftbound-vit-dans-son-plugin.md)) :\n> seuls les chemins relatifs des liens ont été recalculés."
  },
  {
   "kind": "file",
@@ -213,7 +213,7 @@
     2698
    ]
   ],
-  "header": "# Moteur Riftbound — La charge utile d'un fait, et la structure du tour\n\n> **Se consulte par ancre, jamais entier** : [`MOTEUR_INDEX.md`](../MOTEUR_INDEX.md) donne, pour chaque\n> ancre et chaque titre, le fichier qui la porte. Corps déménagé **mot pour mot** depuis\n> `.agent/moteur.md` (lignes 2505–2698 au commit `be3807e7`) par la task-146\n> ([ADR 0076](../../../../../docs/adr/0076-la-doctrine-du-moteur-riftbound-vit-dans-son-plugin.md)) :\n> seuls les chemins relatifs des liens ont été recalculés."
+  "header": "# Moteur Riftbound — La charge utile d'un fait, et la structure du tour\n\n> **Se consulte par ancre, jamais entier** : [`MOTEUR_INDEX.md`](../MOTEUR_INDEX.md) donne, pour chaque\n> ancre et chaque titre, le fichier qui la porte. Corps déménagé **mot pour mot** depuis\n> `.agent/moteur.md` (lignes 2505 à 2698 au commit `be3807e7`) par la task-146\n> ([ADR 0076](../../../../../docs/adr/0076-la-doctrine-du-moteur-riftbound-vit-dans-son-plugin.md)) :\n> seuls les chemins relatifs des liens ont été recalculés."
  },
  {
   "kind": "file",
@@ -225,7 +225,7 @@
     2825
    ]
   ],
-  "header": "# Moteur Riftbound — La 402.3 à l'offre, et jouer une carte pendant une résolution\n\n> **Se consulte par ancre, jamais entier** : [`MOTEUR_INDEX.md`](../MOTEUR_INDEX.md) donne, pour chaque\n> ancre et chaque titre, le fichier qui la porte. Corps déménagé **mot pour mot** depuis\n> `.agent/moteur.md` (lignes 2699–2825 au commit `be3807e7`) par la task-146\n> ([ADR 0076](../../../../../docs/adr/0076-la-doctrine-du-moteur-riftbound-vit-dans-son-plugin.md)) :\n> seuls les chemins relatifs des liens ont été recalculés."
+  "header": "# Moteur Riftbound — La 402.3 à l'offre, et jouer une carte pendant une résolution\n\n> **Se consulte par ancre, jamais entier** : [`MOTEUR_INDEX.md`](../MOTEUR_INDEX.md) donne, pour chaque\n> ancre et chaque titre, le fichier qui la porte. Corps déménagé **mot pour mot** depuis\n> `.agent/moteur.md` (lignes 2699 à 2825 au commit `be3807e7`) par la task-146\n> ([ADR 0076](../../../../../docs/adr/0076-la-doctrine-du-moteur-riftbound-vit-dans-son-plugin.md)) :\n> seuls les chemins relatifs des liens ont été recalculés."
  },
  {
   "kind": "file",
@@ -237,6 +237,6 @@
     2967
    ]
   ],
-  "header": "# Moteur Riftbound — La Chain, le Cleanup, et le masquage\n\n> **Se consulte par ancre, jamais entier** : [`MOTEUR_INDEX.md`](../MOTEUR_INDEX.md) donne, pour chaque\n> ancre et chaque titre, le fichier qui la porte. Corps déménagé **mot pour mot** depuis\n> `.agent/moteur.md` (lignes 2826–2967 au commit `be3807e7`) par la task-146\n> ([ADR 0076](../../../../../docs/adr/0076-la-doctrine-du-moteur-riftbound-vit-dans-son-plugin.md)) :\n> seuls les chemins relatifs des liens ont été recalculés."
+  "header": "# Moteur Riftbound — La Chain, le Cleanup, et le masquage\n\n> **Se consulte par ancre, jamais entier** : [`MOTEUR_INDEX.md`](../MOTEUR_INDEX.md) donne, pour chaque\n> ancre et chaque titre, le fichier qui la porte. Corps déménagé **mot pour mot** depuis\n> `.agent/moteur.md` (lignes 2826 à 2967 au commit `be3807e7`) par la task-146\n> ([ADR 0076](../../../../../docs/adr/0076-la-doctrine-du-moteur-riftbound-vit-dans-son-plugin.md)) :\n> seuls les chemins relatifs des liens ont été recalculés."
  }
 ]
