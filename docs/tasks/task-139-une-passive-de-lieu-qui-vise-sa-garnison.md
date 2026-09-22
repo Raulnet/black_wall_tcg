@@ -125,4 +125,4 @@ PÉRIMÈTRE de collecte et une boucle de lecteur — deux aveux datés, pas un �
 
 - **`Brush`** et tout lieu dont le filtre ne se lit toujours pas — refusés par leur nom ;
 - **une passive de lieu qui INTERDIT** (89 — déjà lue par `PermissionRestrictions`) : rien à faire ;
-- **une politique CPU** — ADR 0065 ; **le rendu de la Might** — `plateau.md#unite-blessee`.
+- **une politique CPU** — ADR 0065 ; **le rendu de la Might** — `src/Plugin/Riftbound/.agent/plateau.md#unite-blessee`.

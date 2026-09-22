@@ -95,7 +95,7 @@ tué cesse d'exister), 428.
    Ability, donc l'item passe par la 383 (finalisation, fenêtre de Reactions, résolution par
    `EffectExecutor` → `Kill`). Un siège dont deux permanents portent Temporary reçoit un LOT de
    deux → l'attente `order_triggers` (383.3.d, task-40 2b) a enfin un occupant RÉEL ; le mesurer
-   (c'est le parcours que `.agent/plateau.md#ordonner-des-declenchements` attend depuis 210
+   (c'est le parcours que `src/Plugin/Riftbound/.agent/plateau.md#ordonner-des-declenchements` attend depuis 210
    parties vides). Le Kill emprunte `Game/Action/Kill` — 428.1.a.1, `permanent_killed` crié,
    Deathknell du permanent tué qui part (808), un token tué qui cesse d'exister (186.1, déjà dans
    `ZoneTransfer`).

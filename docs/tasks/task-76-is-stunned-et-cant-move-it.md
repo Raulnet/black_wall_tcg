@@ -157,7 +157,7 @@ tranche 3 : combien de `unit_stunned` émis, et Vex Apathetic est-elle jouée).
 11. Documentation : ce dossier ; `.agent/database.md` (schéma + ADR) ; `.agent/moteur.md` (§ « Ce
     que l'OFFRE porte » — les prédicats d'état ; `LayersResolver` huit sources si Kennen ; « *Les
     déclenchements* » — le filtre d'état d'un sujet) ; `.agent/routing.md` (`TargetRequirement`
-    n'est pas servi — rien) ; `.agent/plateau.md#unite-blessee` (septième état, aucun pixel) ;
+    n'est pas servi — rien) ; `src/Plugin/Riftbound/.agent/plateau.md#unite-blessee` (septième état, aucun pixel) ;
     `docs/rules-citations.md` ; `make measures-index`.
 
 ### Mesures de fin
@@ -287,7 +287,7 @@ autre qu'`existence`, et **tout le rendu** — zéro ligne de JS, zéro ligne de
   dans la liste des relectures qui LÈVENT ;
 - `.agent/moteur.md` — deux entrées sous « Ce que l'OFFRE porte » : `#letat-dun-objet` (le prédicat
   d'état et ses deux lecteurs, plus le motif du troisième) et `#la-permission-retiree` ;
-- `.agent/plateau.md#unite-blessee` — une **septième** ligne, la seule dont la donnée elle-même ne
+- `src/Plugin/Riftbound/.agent/plateau.md#unite-blessee` — une **septième** ligne, la seule dont la donnée elle-même ne
   voyage pas : ce que l'écran voit est l'absence du geste ;
 - `docs/adr/0049-schema-1-36-la-permission-retiree.md`, index régénéré (`make adr-index`, 50 ADR).
 

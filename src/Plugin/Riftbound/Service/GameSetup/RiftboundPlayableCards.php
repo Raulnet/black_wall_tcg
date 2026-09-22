@@ -252,7 +252,7 @@ final readonly class RiftboundPlayableCards
      * verdicts que pour la main, le Chosen Champion et une activation restreinte. Une carte à
      * `[Flow]` que le pool ne couvre pas a donc ses `gestures` **vides**, comme n'importe quelle
      * autre carte du Trash — ce que ça coûte à l'écran est une remontée au design
-     * (`.agent/plateau.md#refonte-chaine-et-trash`), pas un champ fabriqué ici.
+     * (`src/Plugin/Riftbound/.agent/plateau.md#refonte-chaine-et-trash`), pas un champ fabriqué ici.
      *
      * **Le coût est ALTERNATIF et non additionnel** (829.1.c.1) : il remplace l'imprimé, puis la
      * 356.3 et la 356.4 s'appliquent **dessus** — un seul site les applique (`CostResolver`

@@ -243,7 +243,7 @@ export function entriesFor(gestures, context = {}) {
             rule: gesture.rule ?? null,
             actionId: verdict === null ? actionIdFor(gesture, context.instanceId, stepIndex) : null,
             // Un verdict GRISE l'entrée au lieu de la retirer : une liste ne dit jamais pourquoi
-            // quelque chose n'y figure pas (`.agent/plateau.md#pourquoi-pas-jouable`), un menu si.
+            // quelque chose n'y figure pas (`src/Plugin/Riftbound/.agent/plateau.md#pourquoi-pas-jouable`), un menu si.
             disabled: verdict !== null,
             // Le motif est un identifiant du moteur, imprimé et jamais traduit — un joueur qui lit
             // `cost_not_payable` peut le chercher, ce qu'une phrase inventée ici lui retirerait.

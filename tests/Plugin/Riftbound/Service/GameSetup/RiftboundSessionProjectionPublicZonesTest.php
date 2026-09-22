@@ -74,7 +74,7 @@ final class RiftboundSessionProjectionPublicZonesTest extends KernelTestCase
      * **829.1.b — une carte du Trash porte un `gestures` NON VIDE quand un `[Flow]` l'autorise.**
      *
      * <a id="le-producteur-de-la-remontee"></a>
-     * C'est le producteur que `.agent/plateau.md#refonte-chaine-et-trash` attendait pour sa
+     * C'est le producteur que `src/Plugin/Riftbound/.agent/plateau.md#refonte-chaine-et-trash` attendait pour sa
      * troisième ligne : « *jouer une carte DEPUIS le Trash* » demandait « *une zone d'origine de
      * plus dans `PlayCard::begin()`, et l'offre qui l'énumère — donc `gestures` sur les cartes du
      * Trash* ». Les trois existent depuis la task-65, et **zéro ligne de projection** a été écrite

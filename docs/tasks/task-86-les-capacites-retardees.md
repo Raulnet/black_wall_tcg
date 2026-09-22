@@ -160,7 +160,7 @@ Coverage avant/après, somme close (12 + 3), schéma **+1**, listes de corpus, `
 ### T3 — la mesure et la documentation
 
 Ce dossier (« Mesures »), `src/Plugin/Riftbound/.agent/moteur/07-etat-dentree-replacement-retardees.md#une-capacite-retardee`, `.agent/database.md` (ligne
-1.38), `.agent/plateau.md#la-pile-a-perdu-son-plateau`, l'ADR 0051, `docs/rules-citations.md`
+1.38), `src/Plugin/Riftbound/.agent/plateau.md#la-pile-a-perdu-son-plateau`, l'ADR 0051, `docs/rules-citations.md`
 régénéré.
 
 ## Mesures
@@ -247,7 +247,7 @@ checkpoint et le compte du parcours `session-target.spec.js` suivent la mesure.
 **Et la pile mixte a disparu du dossier** : la déclenchée du Legend part désormais **après** que le
 sort a résolu (séquence 148) au lieu de s'empiler dessus (séquence 144), donc plus aucun état
 pré-monté ne tient un sort **et** une capacité. L'écart est nommé
-(`.agent/plateau.md#la-pile-a-perdu-son-plateau`) et ce qui le rendrait est un scénario, pas un
+(`src/Plugin/Riftbound/.agent/plateau.md#la-pile-a-perdu-son-plateau`) et ce qui le rendrait est un scénario, pas un
 producteur.
 
 ### Ce que la tranche N'A PAS fait — hors périmètre nommé

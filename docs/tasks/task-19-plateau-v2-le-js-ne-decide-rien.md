@@ -2290,7 +2290,7 @@ est gardé autrement, par l'attribut `draggable` lui-même, et c'est le premier 
   autrement que dans un commentaire qui dit de ne pas le lire — `git grep` le vérifie ;
 - **il ne filtre rien.** Les six cartes de la main du parcours sont saisissables alors que **cinq**
   portent un `unplayable`. Le rendu de cette raison est un autre chantier
-  (`.agent/plateau.md#pourquoi-pas-jouable`), et il n'a pas à passer par un geste qu'on retire ;
+  (`src/Plugin/Riftbound/.agent/plateau.md#pourquoi-pas-jouable`), et il n'a pas à passer par un geste qu'on retire ;
 - **il n'applique pas la 355.2.a.** Un Battlefield que personne ne contrôle s'allume comme les
   autres : « ici, un dépôt compose un identifiant » n'est pas « ici, ce dépôt est légal » ;
 - **il ne repeint pas le plateau** ; `GET /state` reste le seul chemin ;
@@ -4985,7 +4985,7 @@ cible. Lui laisser en plus un rôle global la ferait faire deux choses selon ce 
 est le genre de raccourci dont on n'ose plus se servir. `guardTyping: false` suit, comme F10 — une
 touche de fonction n'est jamais imprimable.
 
-**LA RANGÉE EST LE VRAI LIVRABLE, et c'est une GUIDELINE** (`.agent/plateau.md#touches`, demande de
+**LA RANGÉE EST LE VRAI LIVRABLE, et c'est une GUIDELINE** (`src/Plugin/Riftbound/.agent/plateau.md#touches`, demande de
 Raulnet dans le même échange) : `F9` range les overlays **posés sur** le cadre, `F10` replie le
 chrome **autour**, `F11` passe en plein écran — trois crans contigus du plus petit au plus grand,
 pour un seul besoin. Le troisième n'est lié nulle part : c'est le navigateur, et c'est ce qui rend

@@ -68,7 +68,7 @@ antérieur ne pouvait porter une ressource fléchée.
   elle en a une. Lire le pool libre aurait répondu « non » sur une Energy encore entièrement là ;
 - **la projection sert `seats[i].pockets`** aux deux sièges (166.3, un Rune Pool est de
   l'Information Publique), avec la borne en **identifiants** et jamais en phrase. Aucun pixel ne les
-  rend — la remontée est dans `.agent/plateau.md#rangee-runes`.
+  rend — la remontée est dans `src/Plugin/Riftbound/.agent/plateau.md#rangee-runes`.
 
 ## Origine
 

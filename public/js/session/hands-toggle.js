@@ -48,7 +48,7 @@
  * **Cette rangée est devenue une GUIDELINE le jour même** (demande de Raulnet) : les touches de
  * fonction sont réservées aux bascules d'affichage, les lettres à un geste sur la carte désignée,
  * et toute touche neuve entre dans `#help-modal` dans le même commit. Elle est écrite une fois, en
- * `.agent/plateau.md#touches`, et pas ici — un module ne pose pas la règle de tout un écran.
+ * `src/Plugin/Riftbound/.agent/plateau.md#touches`, et pas ici — un module ne pose pas la règle de tout un écran.
  *
  * <a id="aucun-etat"></a>
  * ## Aucun état gardé — mais UNE autorité

@@ -98,7 +98,7 @@
  * ## Aucune touche nouvelle, donc aucune ligne de `#help-modal`
  *
  * `.rb-order__btn` sont des `<button>` : `Entrée` et `Espace` les activent déjà, ce qui est le
- * point 3 de la convention des touches (`.agent/plateau.md#touches`) — on ne recharge pas de sens
+ * point 3 de la convention des touches (`src/Plugin/Riftbound/.agent/plateau.md#touches`) — on ne recharge pas de sens
  * une touche que le navigateur porte. C'est la stance de la modale de Mulligan, qui n'écrit aucun
  * `keydown` pour la même raison : un gestionnaire par-dessus ferait partir le geste **deux fois**
  * sur `Entrée`.

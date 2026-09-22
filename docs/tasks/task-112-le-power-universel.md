@@ -110,7 +110,7 @@ leur Power* » (`src/Plugin/Riftbound/.agent/moteur/15-rune-pool-et-total-cost.m
 - **un Power universel FLÉCHÉ vers une fenêtre** (`window: showdown`, task-104) — aucune des cinq
   cartes ne le combine, à vérifier ;
 - **le rendu** : aucun pixel ne rend le pool universel, comme aucun ne rend les poches
-  (`.agent/plateau.md#rangee-runes`) — la remontée existe, elle gagne une ligne ;
+  (`src/Plugin/Riftbound/.agent/plateau.md#rangee-runes`) — la remontée existe, elle gagne une ligne ;
 - **`[A]` comme coût d'activation** (`:2542`) si la 102 ne l'a pas déjà ouvert : à mesurer, cadré à
   part s'il a un occupant.
 

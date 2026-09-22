@@ -109,7 +109,7 @@ donc aucun plateau antérieur ne pouvait en porter un.
   connaît pas celui-ci — ils rendent donc trois `null` et un objet décrit par ses seuls
   `{damage, might}`. Le corriger demanderait de servir le nom que l'effet écrit, c'est-à-dire un
   champ de plus dont le seul lecteur serait un écran qui n'existe pas
-  (`.agent/plateau.md#unite-blessee` pour la forme de cette remontée) ;
+  (`src/Plugin/Riftbound/.agent/plateau.md#unite-blessee` pour la forme de cette remontée) ;
 - **`riftbound:playbook:derive` et l'index d'interactions ne bougent pas** : ils lisent des
   artefacts et des listes de decks, jamais un plateau.
 

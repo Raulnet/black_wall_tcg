@@ -91,7 +91,7 @@ lecteur.
 ## Conséquences
 
 - **`projection` ne sert rien de tout cela**, et c'est délibéré : la restriction est la **septième**
-  ligne du tableau `.agent/plateau.md#unite-blessee` — la donnée existe, aucun pixel ne la rend. Ce
+  ligne du tableau `src/Plugin/Riftbound/.agent/plateau.md#unite-blessee` — la donnée existe, aucun pixel ne la rend. Ce
   que l'écran voit est l'**absence** du geste : une unité interdite de Move n'a aucun `move:` dans
   son offre, absent et jamais grisé (« *un geste sans verdict est absent* », `.agent/routing.md`) ;
 - **aucune ligne de JS ni de CSS** n'a été écrite ;

@@ -162,7 +162,7 @@ export function face(card, { variant = null } = {}) {
  * `data-attachments="0"` écrirait un fait là où il n'y a rien.
  *
  * **Aucun pixel ne la lit**, comme les trois autres : c'est le quatrième état de la remontée
- * `.agent/plateau.md#unite-blessee`, et le seul dont la marque soit une ou plusieurs **autres
+ * `src/Plugin/Riftbound/.agent/plateau.md#unite-blessee`, et le seul dont la marque soit une ou plusieurs **autres
  * cartes** plutôt qu'un nombre posé sur celle-ci.
  *
  * @param {HTMLElement} node

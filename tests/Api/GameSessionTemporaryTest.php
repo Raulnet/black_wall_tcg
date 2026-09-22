@@ -134,7 +134,7 @@ final class GameSessionTemporaryTest extends WebTestCase
      * **DEUX Temporary du même siège ouvrent `order_triggers`** (383.3.d) — et c'est le premier
      * occupant RÉEL de cette attente depuis qu'elle a un producteur (task-40, tranche 2b).
      *
-     * `.agent/plateau.md#ordonner-des-declenchements` mesurait **210 parties sur six appariements,
+     * `src/Plugin/Riftbound/.agent/plateau.md#ordonner-des-declenchements` mesurait **210 parties sur six appariements,
      * ZÉRO `order_triggers`** : aucun deck du corpus n'amène deux déclenchements d'un même siège sur
      * un même fait. `[Temporary]` en amène deux dès qu'un siège contrôle deux permanents temporaires,
      * ce qui est exactement ce que la 383.3.d décrit — « *the player that controls the Abilities

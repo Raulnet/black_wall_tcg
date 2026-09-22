@@ -4,7 +4,7 @@
 medium, en worktree, **un seul agent à la fois, une commande à la fois**). **Trois ⚖️ avec
 recommandation, un quatrième tranché par la règle.** Zéro JS/CSS : la porte navigateur d'une
 Location choisie en résolution est une remontée au design, nommée hors périmètre comme celle de
-la prédiction (`.agent/plateau.md#predire-au-navigateur`).
+la prédiction (`src/Plugin/Riftbound/.agent/plateau.md#predire-au-navigateur`).
 
 **⚖️ CONFIRMÉS par Raulnet le 2026-09-05 (les recommandations, option A partout où une option est nommée).** Ordre du plan 8 validé : 73 → 74 → 75 → 76, chacune lancée au merge de la précédente, un seul agent à la fois.
 
@@ -372,4 +372,4 @@ ce que la carte ajoute est joué, pas bien joué.
 | point 9, « un `toZone.location.filter` restreint les candidates » | **refusé**, `move:to:battlefield:chosen` (2 cartes) | Il demande un prédicat de Location — `is_open`, `containsFilter`, un `controllerRef` — c'est-à-dire un second évaluateur à côté de celui des cibles. Deux cartes, et il vaut sa propre tranche |
 | point 10, « si c'est bien la même lecture, la brancher » | **oui pour deux formes sur trois** | La forme nue et le « *from here* » sont exactement `atBattlefield` et `atSourceLocation` ; une origine qui nomme un Battlefield **particulier** n'a aucun champ qui la dise |
 | ⚖️ n°3, « `resolveObviousChoices()` n'a rien à trancher » | **vérifié et écrit en test** | En Duel la question a toujours au moins deux réponses, donc la 355.10.d.2 n'a aucun occupant. La borne est éprouvée quand même, pour le jour d'un filtre de T2 |
-| `make js-test` | **aucune ligne de JS ni de CSS** | La porte navigateur est une remontée au design, `.agent/plateau.md#nommer-une-case-en-resolution` |
+| `make js-test` | **aucune ligne de JS ni de CSS** | La porte navigateur est une remontée au design, `src/Plugin/Riftbound/.agent/plateau.md#nommer-une-case-en-resolution` |

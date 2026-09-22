@@ -969,7 +969,7 @@ une dette.
 
 **Aucune touche nouvelle**, donc **aucune ligne de `#help-modal`** : `.rb-order__btn` sont des
 `<button>`, `Entrée` et `Espace` les activent nativement, et c'est le point 3 de
-`.agent/plateau.md#touches`. Écrire un `keydown` par-dessus ferait partir le geste **deux fois**, la
+`src/Plugin/Riftbound/.agent/plateau.md#touches`. Écrire un `keydown` par-dessus ferait partir le geste **deux fois**, la
 stance de la modale de Mulligan. **Pas d'`Échap` non plus** — la 383.3.d ne rend pas l'ordre
 facultatif, donc il n'y a rien à renoncer.
 

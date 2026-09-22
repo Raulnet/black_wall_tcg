@@ -1,0 +1,13 @@
+{
+ "source": "plan-de-deck.md",
+ "source_path": ".agent/plan-de-deck.md",
+ "moves": {
+  "ce-que-les-etudes-deck-categories-ont-ajoute-2026-08-15": "src/Plugin/Riftbound/.agent/plan-de-deck.md",
+  "ce-qui-reste-a-ecrire": "src/Plugin/Riftbound/.agent/plan-de-deck.md",
+  "ce-quune-etude-externe-du-playbook-a-ajoute": "src/Plugin/Riftbound/.agent/plan-de-deck.md",
+  "le-cycle-du-plan": "src/Plugin/Riftbound/.agent/plan-de-deck.md",
+  "le-plan-dun-deck": "src/Plugin/Riftbound/.agent/plan-de-deck.md",
+  "le-plan-dun-deck-deckplan-comportement-cpu-par-defaut": "src/Plugin/Riftbound/.agent/plan-de-deck.md",
+  "le-plan-dun-deck-riftbound": "src/Plugin/Riftbound/.agent/plan-de-deck.md"
+ }
+}

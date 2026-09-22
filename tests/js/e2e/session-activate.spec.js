@@ -167,7 +167,7 @@ test('377 → 444 → 309.1.a — le cycle entier, et le journal le consigne', a
     // SOUS l'éventail de la main, et le plateau de ce scénario en tient neuf depuis la task-68.
     // `.rb-bd-hand` est à `pointer-events: none` au repos et ce sont les cartes qui le remettent à
     // `auto` : une main pleine masque donc réellement la rune que le coût réclame, et F9 est la
-    // réponse écrite (`.agent/plateau.md#touches`).
+    // réponse écrite (`src/Plugin/Riftbound/.agent/plateau.md#touches`).
     await page.keyboard.press('F9');
     await expect(page.locator('[data-hand="p1"].is-hidden')).toHaveCount(1);
 
@@ -209,7 +209,7 @@ test('164.2.b — le recyclage a quitté le clic droit implicite pour devenir un
     // la seconde SANS RIEN ANNONCER, et la première n'avait que le clic gauche. Le menu les nomme
     // toutes les deux, avec leur règle.
     // La main recouvre la rangée de runes, et c'est le geste écrit pour l'atteindre — voir le
-    // parcours du cycle plus haut, et `.agent/plateau.md#touches`.
+    // parcours du cycle plus haut, et `src/Plugin/Riftbound/.agent/plateau.md#touches`.
     await page.keyboard.press('F9');
     await expect(page.locator('[data-hand="p1"].is-hidden')).toHaveCount(1);
 
@@ -242,7 +242,7 @@ test('une carte REFUSÉE garde son entrée, grisée, avec le motif du moteur', a
     const { sessionId } = await resumeStaged(page, STATE);
 
     // C'est la moitié qui justifie `gestures` : une liste ne dit jamais pourquoi quelque chose n'y
-    // figure pas (`.agent/plateau.md#pourquoi-pas-jouable`), un menu si. Le motif servi est
+    // figure pas (`src/Plugin/Riftbound/.agent/plateau.md#pourquoi-pas-jouable`), un menu si. Le motif servi est
     // l'identifiant fermé du moteur, imprimé et jamais traduit — un joueur qui le lit peut le
     // chercher, et c'est le mot exact de `riftbound:effects:coverage`.
     const projection = await projectionOf(page, sessionId);

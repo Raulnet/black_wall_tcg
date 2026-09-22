@@ -286,7 +286,7 @@ test('F10 replie le bandeau ET l’épaisseur qui l’équilibre, d’un seul ge
  *
  * Le voisin du parcours ci-dessus, et la deuxième moitié du même besoin : F10 replie le chrome
  * **autour** du cadre, F9 les overlays **posés dessus**, F11 passe en plein écran et n'est lié par
- * personne (`.agent/plateau.md#touches`). Il est ici pour la raison qui y range déjà F10 — ce n'est
+ * personne (`src/Plugin/Riftbound/.agent/plateau.md#touches`). Il est ici pour la raison qui y range déjà F10 — ce n'est
  * **aucun** geste de jeu : rien n'est envoyé, aucun état n'est lu, et la partie qu'on ouvre pourrait
  * être n'importe laquelle.
  *

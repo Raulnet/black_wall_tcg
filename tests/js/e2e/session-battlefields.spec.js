@@ -99,7 +99,7 @@ test('l’écran dessine cette garnison, et porte sa Might courante', async ({ p
     // (`cards.js` `#la-troisieme-marque`), donc son ABSENCE dit « rien n'est attaché ». Il porte le
     // NOMBRE quand il y en a — la 434.1.b.1 n'en borne pas le compte, là où la 702.3 borne un
     // compteur de Buff à un —, et **aucun pixel ne le dessine** : c'est le quatrième état de la
-    // remontée `.agent/plateau.md#unite-blessee`.
+    // remontée `src/Plugin/Riftbound/.agent/plateau.md#unite-blessee`.
     //
     // Aucun plateau pré-monté ne peut le porter aujourd'hui, et la raison est nommée plutôt que
     // subie : un Gear n'est pas jouable depuis une main (351.1). Ce qui le débloquerait est une

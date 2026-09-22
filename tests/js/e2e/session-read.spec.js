@@ -75,7 +75,7 @@ const CHAIN_STATE = 'cible-attendue';
  *
  * Le parcours garde donc tout ce que §12.13 promet sur la pile SERVIE — l'inversion, les ordinaux,
  * le compte de faces, le voile — et ce qu'il ne peut plus éprouver est **la ligne sans face**, ce
- * qui est une remontée nommée (`.agent/plateau.md#la-pile-a-perdu-son-plateau`) et non une
+ * qui est une remontée nommée (`src/Plugin/Riftbound/.agent/plateau.md#la-pile-a-perdu-son-plateau`) et non une
  * assertion retirée en silence. Ce qui la rendrait est un scénario pré-monté qui empile
  * délibérément un sort et une déclenchée.
  */
@@ -126,7 +126,7 @@ test('§12.13 — la surimpression dit ce qui résout, et dans quel sens', async
     }
 
     // **CE QUE LA CIBLE VA SUBIR** — la remontée que la tranche 7a avait laissée ouverte
-    // (`.agent/plateau.md#cibler-au-clic`). La carte résolvante est nommée dans la surimpression,
+    // (`src/Plugin/Riftbound/.agent/plateau.md#cibler-au-clic`). La carte résolvante est nommée dans la surimpression,
     // et c'est elle qui le dit ; la ligne d'attente, elle, ne porte que le rang.
     const card = served.find((item) => item.card !== null);
     await expect(chain).toContainText(card.card.name);

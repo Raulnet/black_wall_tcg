@@ -199,5 +199,5 @@ plutôt que promise.
   `RiftboundTokenIdentity` invoquait pour refuser (« *une instance sans carte serait servie vide à
   l'écran* »), et le ⚖️ n°1 l'a tranché en connaissance de cause. Le corriger demanderait de servir
   le nom que l'effet écrit — un champ de plus dont le seul lecteur serait un écran qui n'existe pas,
-  et une remontée au design plutôt qu'une ligne de moteur (`.agent/plateau.md#unite-blessee` pour la
+  et une remontée au design plutôt qu'une ligne de moteur (`src/Plugin/Riftbound/.agent/plateau.md#unite-blessee` pour la
   forme). **128 tokens sur 30 parties** sont concernés, donc l'écart est mesuré et non supposé.

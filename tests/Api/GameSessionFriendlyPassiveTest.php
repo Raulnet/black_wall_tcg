@@ -74,7 +74,7 @@ final class GameSessionFriendlyPassiveTest extends WebTestCase
      *
      * Le grant existe déjà — `abilityLayer()` l'a lu — mais `keywordIncreases()` ne le somme que
      * si `statusMarkers()` porte `Showdown::ATTACKER` (`LayersResolver` `#477-3-e-1`). C'est le
-     * quatrième état nommé dans `.agent/plateau.md#unite-blessee` : une Might qui monte
+     * quatrième état nommé dans `src/Plugin/Riftbound/.agent/plateau.md#unite-blessee` : une Might qui monte
      * *parce qu'une désignation la rend active*, et qui reste basse tant qu'elle ne l'est pas.
      */
     public function test_at_battlefield_without_the_designation_the_might_stays_printed(): void

@@ -26,7 +26,7 @@
  *    filtre pas ce que le moteur a énuméré (355.9) ;
  *  - **la marque est CELLE DU CIBLAGE et pas celle du jeu** (`.fx-target`, section 30.4 du thème) —
  *    « marquer *on peut jouer ceci* et *on peut viser ceci* du même trait ferait lire une
- *    désignation comme un coup » (`.agent/plateau.md#cibler-au-clic`) ;
+ *    désignation comme un coup » (`src/Plugin/Riftbound/.agent/plateau.md#cibler-au-clic`) ;
  *  - **la candidate reste LISIBLE** alors que l'état est Closed (354.1) et que l'atténuation de la
  *    section 29 vise tout le plateau depuis que `[data-playable]` n'a plus de producteur. C'est la
  *    seule propriété que `rb-bd-target.css` surcharge, et c'est ici qu'elle se constate ;

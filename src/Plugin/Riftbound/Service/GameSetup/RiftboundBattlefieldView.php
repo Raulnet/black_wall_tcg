@@ -83,7 +83,7 @@ use App\Plugin\Riftbound\Game\Layers\PrintedCharacteristics;
  * carte cachée. C'est le **seul** argument de siège de cette classe, et le lecteur unique en est
  * `describeFacedown()`.
  *
- * **Aucun pixel ne le rend** (`.agent/plateau.md#garnison-et-hiddingzone`) : la case Hidden du
+ * **Aucun pixel ne le rend** (`src/Plugin/Riftbound/.agent/plateau.md#garnison-et-hiddingzone`) : la case Hidden du
  * plateau est un hôte, et la branche « occupée » est une remontée au design.
  *
  * **Le côté d'une unité se lit sur `controller` et jamais sur sa position** dans la liste : c'est
@@ -228,7 +228,7 @@ final readonly class RiftboundBattlefieldView
      * **Elle ne passe PAS par `RiftboundHandView::describe()`**, à la différence de tout le reste
      * de ce champ : cette lecture-là coûte un aller en base par lot, et la servir ici l'ajouterait
      * à **chaque** requête de partie pour une carte qu'aucun pixel ne rend
-     * (`.agent/plateau.md#garnison-et-hiddingzone`). Le jour où l'écran la dessinera, la décrire
+     * (`src/Plugin/Riftbound/.agent/plateau.md#garnison-et-hiddingzone`). Le jour où l'écran la dessinera, la décrire
      * demandera de la joindre au lot que `of()` construit déjà — pas une seconde requête.
      *
      * @return array<string, mixed>

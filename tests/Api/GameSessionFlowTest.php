@@ -76,7 +76,7 @@ final class GameSessionFlowTest extends WebTestCase
     /**
      * **829.1.b — le geste est SERVI sur la carte du Trash, et sur elle seule.**
      *
-     * C'est le producteur que `.agent/plateau.md#refonte-chaine-et-trash` attendait, vu du chemin
+     * C'est le producteur que `src/Plugin/Riftbound/.agent/plateau.md#refonte-chaine-et-trash` attendait, vu du chemin
      * HTTP : `gestures` porte un `kind: play` sur le sort à `[Flow]`, et `[]` sur la carte voisine —
      * « rien » est une réponse, pas une absence. **Aucune des deux ne porte d'`unplayable`** : il
      * n'existe de verdicts que pour la main, le Chosen Champion et une activation restreinte.

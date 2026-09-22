@@ -108,7 +108,7 @@ of the Moon : chercher une liste qui les porte, sinon le dire.
    plus pour une question sans occupant.
 4. **Ce que la projection sert** : `seats[i].pool` (ou la clef existante) gagne `pockets[]` avec leur
    `purpose` en identifiants (jamais une phrase), aux DEUX sièges (166.3, le pool est public).
-   **Aucun pixel ne les rend** — une remontée dans `.agent/plateau.md#rangee-runes` (la case des
+   **Aucun pixel ne les rend** — une remontée dans `src/Plugin/Riftbound/.agent/plateau.md#rangee-runes` (la case des
    compteurs ne connaît qu'Energy et Power).
 
 ### T3 — la mesure
@@ -124,7 +124,7 @@ of the Moon : chercher une liste qui les porte, sinon le dire.
 7. Documentation : ce dossier ; l'ADR 1.45 ; `.agent/database.md` (une ligne au tableau) ;
    `.agent/routing.md` (`pay.detail` et les poches — une phrase ; `seats[i].pool.pockets`) ;
    `.agent/moteur.md` (le paragraphe « l'usage FLÉCHÉ » réécrit au présent, `#lannulation-suit-la-
-   ressource` : une poche s'annule comme le reste) ; `.agent/plateau.md#rangee-runes` (la remontée) ;
+   ressource` : une poche s'annule comme le reste) ; `src/Plugin/Riftbound/.agent/plateau.md#rangee-runes` (la remontée) ;
    `docs/CARDAST.md` si le schéma CardAst monte ; `make rules-index` ; `make measures-index` ;
    `make adr-index`.
 
@@ -252,7 +252,7 @@ seconde paire est `Renekton Draft` et non `Renekton Nexus`.
   fromArray()` / `PurposeWindow::from()` dans la liste des relectures qui LÈVENT ;
 - **`.agent/routing.md`** — `seats[i].pockets` au tableau de `projection`, et la phrase du `pay.detail`
   servi APRÈS les poches applicables ;
-- **`.agent/plateau.md#rangee-runes`** — la remontée au design : les poches sont servies, **aucun
+- **`src/Plugin/Riftbound/.agent/plateau.md#rangee-runes`** — la remontée au design : les poches sont servies, **aucun
   pixel ne les rend**, et trois questions à trancher ;
 - **`docs/CARDAST.md`** — la normalisation du schéma 2.161, à côté de celle des formes longues ;
 - **ADR** — [0062](../adr/0062-schema-cardast-2-161-une-representation-pour-deux-grammaires.md)

@@ -200,7 +200,7 @@ test('347.2 — le bouton unique porte son TROISIÈME verbe, et passer le Focus 
  *
  * L'état a donc été renommé pour ce qu'il montre — un Showdown **refermé** —, et ce que ce parcours
  * n'éprouve plus est nommé plutôt que retiré en silence
- * (`.agent/plateau.md#la-pile-a-perdu-son-plateau`). Ce qui le rendrait est un plateau pré-monté
+ * (`src/Plugin/Riftbound/.agent/plateau.md#la-pile-a-perdu-son-plateau`). Ce qui le rendrait est un plateau pré-monté
  * dont la main du siège tenu n'a **rien** à jouer dans la fenêtre — un scénario, pas un producteur.
  */
 test('347.2.a — le Showdown s’est refermé sur DEUX passes, et le tour est rendu au joueur', async ({ page }) => {

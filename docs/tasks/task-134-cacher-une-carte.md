@@ -37,7 +37,7 @@ première :
 
 | Ce qui est écrit | Où | Ce qu'il lui manque |
 |---|---|---|
-| `Battlefield::$facedownZone` (`ZoneId::FacedownZone`, non ordonnée), sérialisée dans les deux sens | `Game/Battlefield.php:56,72,202,221` | **un écrivain** : le seul appelant d'`add()` est sa propre relecture (`.agent/plateau.md#garnison-et-hiddingzone`) |
+| `Battlefield::$facedownZone` (`ZoneId::FacedownZone`, non ordonnée), sérialisée dans les deux sens | `Game/Battlefield.php:56,72,202,221` | **un écrivain** : le seul appelant d'`add()` est sa propre relecture (`src/Plugin/Riftbound/.agent/plateau.md#garnison-et-hiddingzone`) |
 | le retrait au Cleanup quand on perd le lieu (107.3.d) | `Game/Cleanup/Cleanup.php:1142-1147` | la révélation de la 421.4 au retrait |
 | `UnemittedEvent::CardHidden` (421), sans producteur | `Game/Trigger/UnemittedEvent.php:206,286` | l'émetteur — `Katarina, Reckless` (unl-023-219) écoute « *When you hide a card, ready me* » |
 | `[Hidden]` ignoré à la compilation (`IGNORED_KEYWORDS`, 811.3) | `RiftboundEffectCompiler.php:112,204` | rien à changer : la 811.3 reste vraie, cacher est une SECONDE façon de jouer |
@@ -99,7 +99,7 @@ première :
    `battlefields[].facedown` = `{count}` aux deux sièges (107.3.f, une zone publique — `0` est un
    fait), plus `card` **décrite** au seul contrôleur du lieu (la carte est privée) et la clef `card`
    **ABSENTE** pour l'autre siège (« pas ta question »). Zéro JS : `board.js`
-   `#la-hz-na-aucun-producteur` reste tel quel, et `.agent/plateau.md#garnison-et-hiddingzone` est
+   `#la-hz-na-aucun-producteur` reste tel quel, et `src/Plugin/Riftbound/.agent/plateau.md#garnison-et-hiddingzone` est
    réécrit au présent — « servie, non rendue » remplace « servie VIDE, rien ne peut la remplir ».
    **Option B** — rendre la case : c'est une task de plateau, après le moteur.
 4. Le fait : `GameEvent::CardHidden` (421) crié au Hide, source = la carte cachée, siège = celui
@@ -130,7 +130,7 @@ première :
    plateau pré-monté bouge, un geste de plus (85, 86, 128, 133).
 8. Documentation : ce dossier ; l'ADR ; `.agent/database.md` ; `.agent/moteur.md` — une entrée
    `#cacher-une-carte` (421, ce qui est stocké, ce qui ne l'est pas, l'aveu CPU) et le tableau des
-   politiques ; `.agent/plateau.md#garnison-et-hiddingzone` au présent ; `make measures-index`,
+   politiques ; `src/Plugin/Riftbound/.agent/plateau.md#garnison-et-hiddingzone` au présent ; `make measures-index`,
    `make adr-index`, `make rules-index GAME=riftbound`.
 
 ## Hors périmètre — nommé
@@ -275,7 +275,7 @@ test autrement plutôt que de choisir un exemple.
 - **la 107.3.b.1** (une occupation maximale qui monte ou descend) — zéro occupant, refusée par son
   nom si un nœud l'écrit ;
 - **une politique CPU qui cache** — ADR 0065, et l'aveu est chiffré ci-dessus ;
-- **le rendu de la case** — remontée consignée, `.agent/plateau.md#garnison-et-hiddingzone`, avec
+- **le rendu de la case** — remontée consignée, `src/Plugin/Riftbound/.agent/plateau.md#garnison-et-hiddingzone`, avec
   la question que la 107.3.f ajoute : ce que l'adversaire voit d'un `count: 1` sans droit à la
   carte ;
 - **cacher depuis la Champion Zone** est **écrit** et non écarté (421.2.a) : il n'a demandé aucune

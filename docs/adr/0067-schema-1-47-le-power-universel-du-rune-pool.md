@@ -88,7 +88,7 @@ d'en porter un, et `anyPower` valait `0` partout.
 - **la projection sert la colonne sous son nom** (166.3) — `seats[i].powerPool.universal`, et
   `pockets[].power` porte la sienne. Ce n'est **pas** la clef `power` d'un `pay.detail`, dont le
   vocabulaire fermé reste celui des domaines : là on dit ce qui reste à PAYER, ici ce qu'on TIENT.
-  **Aucun pixel ne la rend** (`.agent/plateau.md#rangee-runes`) ;
+  **Aucun pixel ne la rend** (`src/Plugin/Riftbound/.agent/plateau.md#rangee-runes`) ;
 - **l'annulation suit la ressource** : `AddAbility::stillInPool()` interroge la poche de sa capacité
   et y adresse `universal` comme un domaine — la garde de `src/Plugin/Riftbound/.agent/moteur/02-couts-non-standard-et-origines.md#lannulation-suit-la-ressource`
   n'a pas une ligne de plus ;

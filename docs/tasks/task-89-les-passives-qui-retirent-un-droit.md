@@ -201,7 +201,7 @@ carte du relevé ? à vérifier), backlog.
 - **`grant_permission`** (12 cartes, la ligne voisine) : l'autre sens, un cadrage à part ;
 - **Tianna** si `is_at_battlefield` sur `self` n'a pas de lecteur — nommé, pas contourné ;
 - tout JS/CSS (une candidate qui sort de l'offre n'est pas dessinée « intouchable » — remontée
-  `.agent/plateau.md#pourquoi-pas-jouable`).
+  `src/Plugin/Riftbound/.agent/plateau.md#pourquoi-pas-jouable`).
 
 ---
 

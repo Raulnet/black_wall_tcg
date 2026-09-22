@@ -183,8 +183,8 @@ se relit par cette table :
 | Où c'est parti | Ce qui s'y lit |
 |---|---|
 | `src/Plugin/Riftbound/.agent/moteur/` (par ancre, depuis `MOTEUR_INDEX.md` — ADR 0076 ; `.agent/moteur.md` n'en garde que la doctrine commune) | le cycle de vie de partie, le contrat d'état pour le front (`awaiting`, `legalActions`), le grain d'un refus, les déclenchements, la structure du tour, le Cleanup, les mesures CPU vs CPU, le masquage `projection`/`state` |
-| `.agent/plan-de-deck.md` | le plan d'un deck (`deck_plan`), le cycle du plan, les confrontations « dérivation contre guide », les études externes |
-| `.agent/plateau.md` | la suppression du JS du plateau, l'indicateur de tour, et toutes les remontées au design |
+| `src/Plugin/Riftbound/.agent/plan-de-deck.md` (par ancre — ADR 0076 ; `.agent/plan-de-deck.md` n'en garde que la doctrine commune) | le plan d'un deck (`deck_plan`), le cycle du plan, les confrontations « dérivation contre guide », les études externes |
+| `src/Plugin/Riftbound/.agent/plateau.md` (par ancre — ADR 0076 ; `.agent/plateau.md` n'en garde que la doctrine commune) | la suppression du JS du plateau, l'indicateur de tour, et toutes les remontées au design |
 
 **INGÉRER UN NOUVEAU SET DE CARTES — la task jumelle de l'outillage du règlement (task-45 → 47).**
 Les trois tasks du triptyque couvrent le **règlement** de bout en bout : le convertir, dire ce qui

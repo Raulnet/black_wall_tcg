@@ -284,7 +284,7 @@ test.describe('354.2 + 444.2.a — la carte Pending, et sa reprise', () => {
      * **5. Au clavier : la touche Menu contextuel ouvre le MÊME menu.**
      *
      * Ce n'est pas une lettre choisie pour sa mnémonique — le geste souris EST un clic droit, donc
-     * son nom au clavier est la touche qui ouvre un menu contextuel (`.agent/plateau.md#touches`,
+     * son nom au clavier est la touche qui ouvre un menu contextuel (`src/Plugin/Riftbound/.agent/plateau.md#touches`,
      * point 3 : `Menu` garde son sens natif). Une carte de plateau est un `<div>`, donc elle ne
      * serait pas focalisable sans le `tabindex` que la marque pose.
      *

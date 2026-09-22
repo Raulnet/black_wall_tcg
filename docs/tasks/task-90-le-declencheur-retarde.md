@@ -209,7 +209,7 @@ déplacement à tester comme la 87), `AwaitingKindProducerTest` et `SeatDecision
 - **un émetteur qui manque** (`combat_won`, « *takes damage* ») : la stance de la 87, un cadrage
   d'émetteur à part, jamais fabriqué ici ;
 - tout JS/CSS (la surimpression de la Chain montrera une source sans instance — remontée
-  `.agent/plateau.md#refonte-chaine-et-trash`).
+  `src/Plugin/Riftbound/.agent/plateau.md#refonte-chaine-et-trash`).
 
 <a id="mesures"></a>
 ## Mesures

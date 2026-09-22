@@ -139,7 +139,7 @@ graine décide, on la lit* ») :
 | `p0:ogn-065-298:1` | `Wizened Elder` | 4 | `unsupported_ability` / `static:condition:named:is_buffed` |
 
 **Les cinq sont `layer: not_executable` (340.1)**, et c'est le renseignement qui décide de la
-tranche : cette couche **ne s'ouvre pas pendant la partie** (`.agent/plateau.md#pourquoi-pas-jouable`
+tranche : cette couche **ne s'ouvre pas pendant la partie** (`src/Plugin/Riftbound/.agent/plateau.md#pourquoi-pas-jouable`
 — « *`not_executable` ne s'ouvrira pas pendant la partie* »). Il n'y avait donc pas de « taper deux
 runes et poser une unité » possible au tour 2 : il fallait **piocher**, exactement comme
 `equipement-offert.json` le fait avec ses trois tours passés.
@@ -185,7 +185,7 @@ data-hand="p1">` subtree intercepts pointer events* ». **Ce n'est pas un défau
 est à `pointer-events: none` au repos et ce sont les **cartes** qui le remettent à `auto`, donc une
 main pleine masque réellement ce qu'elle recouvre.
 
-**F9 est la réponse écrite** (`.agent/plateau.md#touches` : « *F9 sert à ATTEINDRE un geste, pas
+**F9 est la réponse écrite** (`src/Plugin/Riftbound/.agent/plateau.md#touches` : « *F9 sert à ATTEINDRE un geste, pas
 seulement à dégager la vue* … *sans elle un joueur dont la main est pleine ne peut pas recycler la
 rune que son propre coût lui demande* »), et `session-equip.spec.js`
 `#f9-sert-enfin-a-quelque-chose` l'employait **déjà** pour ce motif exact. Les deux parcours qui

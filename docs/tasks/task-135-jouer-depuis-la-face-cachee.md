@@ -320,7 +320,7 @@ un `participant` (434.1.a.1), ce qui reste illisible.
 - **le `disempower` comme effet** (442, 5 nœuds sans handler) — `Tornado Warrior` le nomme, une
   couche sous le refus qu'elle porte ;
 - **le rendu** — la porte navigateur d'un `play:` depuis la case Hidden n'existe pas, et la remontée
-  est consignée (`.agent/plateau.md#jouer-une-carte-cachee-au-navigateur`). Zéro ligne de JS ni de
+  est consignée (`src/Plugin/Riftbound/.agent/plateau.md#jouer-une-carte-cachee-au-navigateur`). Zéro ligne de JS ni de
   CSS ;
 - **une politique CPU qui cache ou qui joue depuis la face cachée** — ADR 0065, et l'aveu est
   chiffré ci-dessus.

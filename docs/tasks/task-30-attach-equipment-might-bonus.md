@@ -39,7 +39,7 @@ token* »), écouteur en **Effect Text**.
   l'objet** ; `#snapshotting`.
 - `Game/Trigger/UnemittedEvent.php` `Attach` (cas 1, ×3 écoutantes).
 - `RiftboundTriggerDetector` — l'écoute par zone ; `#ou`.
-- `.agent/plan-de-deck.md` (Azir), `.agent/plateau.md#unite-blessee` (la remontée au design).
+- `.agent/plan-de-deck.md` (Azir), `src/Plugin/Riftbound/.agent/plateau.md#unite-blessee` (la remontée au design).
 
 ## Spécification
 
@@ -325,7 +325,7 @@ Base de mesure supprimée.
   écarte toujours **exprès** (136.2.b), et son docblock le disait déjà : un `[Shield 2]` d'Effect
   Text protégerait le gear et non le porteur.
 - **Zéro ligne de CSS, zéro ligne de JS** (⚖️ n°3) : la donnée est servie, le pixel est une
-  remontée au design (`.agent/plateau.md#unite-blessee`, quatrième état).
+  remontée au design (`src/Plugin/Riftbound/.agent/plateau.md#unite-blessee`, quatrième état).
 
 ### À vérifier au merge
 

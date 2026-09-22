@@ -23,7 +23,7 @@ use App\Plugin\Riftbound\Game\Combat\Showdown;
  * ## Le voisin NOMMÉ et non ajouté
  *
  * `is_token` (179) est un état binaire du même genre, **stocké sur `CardInstance` comme les
- * autres**, et il a déjà un lecteur écrit ailleurs (`.agent/plateau.md#unite-blessee`). Il
+ * autres**, et il a déjà un lecteur écrit ailleurs (`src/Plugin/Riftbound/.agent/plateau.md#unite-blessee`). Il
  * n'occupe aucun filtre de **cible** aujourd'hui — il vit sur un filtre de passive (×1 sur
  * `Soul Shepherd`), que cette classe ne sert pas. L'ajouter ici écrirait un champ que rien ne
  * remplit ; il reste refusé **par son nom** (`filter:namedConditions:is_token`), ce qui le garde

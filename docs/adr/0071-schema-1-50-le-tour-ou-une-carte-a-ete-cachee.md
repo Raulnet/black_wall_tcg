@@ -24,7 +24,7 @@
 
 `Battlefield::$facedownZone` existe depuis la task-06 et se sérialise dans les deux sens ; le **seul
 appelant** de son `add()` était sa propre relecture — la Game Action Hide n'était pas écrite, et
-`.agent/plateau.md#garnison-et-hiddingzone` le disait en toutes lettres (« servie VIDE, rien ne peut
+`src/Plugin/Riftbound/.agent/plateau.md#garnison-et-hiddingzone` le disait en toutes lettres (« servie VIDE, rien ne peut
 la remplir »). La task-134 écrit la première moitié de la 811 : le geste qui peuple la zone.
 
 La 811.1.b ouvre le jeu « ***beginning on the next turn*** ». C'est une **comparaison** entre deux
