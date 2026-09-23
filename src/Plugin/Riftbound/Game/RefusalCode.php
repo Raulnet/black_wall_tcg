@@ -246,6 +246,13 @@ enum RefusalCode: string
     case NoLegalTarget = 'no_legal_target';
 
     /**
+     * **812.1.c** — la capacité `[Legion]` n'est pas Active : son contrôleur n'a Finalized aucune
+     * AUTRE carte ce tour-ci (task-144). Distinct de `CardAlreadyEmpowered`, qui ne s'ouvre jamais
+     * de lui-même : celui-ci s'ouvre en jouant une carte.
+     */
+    case NoOtherCardFinalized = 'no_other_card_finalized';
+
+    /**
      * 338.1.a.2 — une Chain existe, et cette carte n'a pas `[Reaction]` (813).
      *
      * **Distinct de `ChainNotEmpty`**, qui refuse de *terminer une phase* pendant qu'un item est en

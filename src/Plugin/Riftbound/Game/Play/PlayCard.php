@@ -491,7 +491,7 @@ final readonly class PlayCard
     ): ChainItem {
         $source = $this->sourceOnBoard($game, $seatIndex, $instanceId);
         $this->assertActivationTiming($game, $seatIndex, $permission);
-        $this->assertUseRestriction($source, $restriction);
+        $this->assertUseRestriction($game, $source, $restriction);
 
         // 401.1 — « *this Chain Item will not have a card representing it* », donc AUCUNE zone
         // n'est touchée : la source reste où elle est, et c'est ce qui rend l'état Closed lisible
@@ -3836,27 +3836,28 @@ final readonly class PlayCard
      *
      * @throws TurnRuleViolationException
      */
-    private function assertUseRestriction(CardInstance $source, ?ActivationRestriction $restriction): void
+    private function assertUseRestriction(Boardgame $game, CardInstance $source, ?ActivationRestriction $restriction): void
     {
-        if ($restriction === null || $restriction->satisfiedBy($source)) {
+        if ($restriction === null || $restriction->satisfiedBy($game, $source)) {
             return;
         }
 
-        throw new TurnRuleViolationException(
-            sprintf(
-                'Rule %s: "%s" does not meet the use restriction "%s" of this ability.',
-                $restriction->rule(),
-                $source->instanceId,
-                $restriction->value,
-            ),
+        $message = sprintf(
+            'Rule %s: "%s" does not meet the use restriction "%s" of this ability.',
             $restriction->rule(),
-            // Le `match` est ICI et pas sur l'enum, et il est exhaustif : le recensement des refus
-            // lit les `throw` et n'y reconnaît qu'un code **littéral**
-            // (`ActivationRestriction` `#le-code-est-au-site`).
-            match ($restriction) {
-                ActivationRestriction::NotEmpowered => RefusalCode::CardAlreadyEmpowered,
-            },
+            $source->instanceId,
+            $restriction->value,
         );
+
+        // Un `throw` PAR code et non un `match` qui en porterait deux : le recensement des refus
+        // lit les `throw` et n'y reconnaît qu'un code **littéral**, le premier de ses arguments
+        // (`ActivationRestriction` `#le-code-est-au-site`). La seconde case (812.1.c, task-144) a
+        // donc son propre site, et la première garde le sien.
+        if ($restriction === ActivationRestriction::Legion) {
+            throw new TurnRuleViolationException($message, $restriction->rule(), RefusalCode::NoOtherCardFinalized);
+        }
+
+        throw new TurnRuleViolationException($message, $restriction->rule(), RefusalCode::CardAlreadyEmpowered);
     }
 
     /**

@@ -162,7 +162,41 @@ final class TurnLedger implements \JsonSerializable
      */
     public function anotherCardFinalizedBefore(EmittedEvent $event, int $seatIndex, ?string $exceptInstanceId): bool
     {
-        foreach (array_slice($this->entries, 0, $this->positionOf($event)) as $entry) {
+        return self::findsAnotherFinalized(array_slice($this->entries, 0, $this->positionOf($event)), $seatIndex, $exceptInstanceId);
+    }
+
+    /**
+     * <a id="la-812-1-c-hors-detection"></a>
+     * **812.1.c — la même question, posée hors de toute détection** (task-144) : un modificateur
+     * de coût (`Noxus Hopeful`, « *[Legion] — I cost [2] less* ») et une activée (`Sun Disc`,
+     * `Hand of Noxus`) la posent à l'instant où l'on chiffre ou offre, donc sur le registre ENTIER
+     * — il n'y a aucun fait « en cours » dont il faudrait borner l'avant.
+     */
+    public function anotherCardFinalized(int $seatIndex, ?string $exceptInstanceId): bool
+    {
+        return self::findsAnotherFinalized($this->entries, $seatIndex, $exceptInstanceId);
+    }
+
+    /**
+     * **Ce siège a-t-il déjà fait CE fait-là ce tour ?** (383.1.b, task-144) — l'EXISTENCE d'un
+     * fait au registre, la plus simple des trois lectures (la somme de `ResourceSpentThisTurn`, le
+     * rang d'`occurrencesBefore()`). « *If you've discarded a card this turn* » (`Raging Soul`).
+     */
+    public function seatDid(GameEvent $event, int $seatIndex): bool
+    {
+        foreach ($this->entries as $entry) {
+            if ($entry->event === $event && $entry->seatIndex === $seatIndex) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /** @param list<EmittedEvent> $entries */
+    private static function findsAnotherFinalized(array $entries, int $seatIndex, ?string $exceptInstanceId): bool
+    {
+        foreach ($entries as $entry) {
             if ($entry->event !== GameEvent::CardFinalized || $entry->seatIndex !== $seatIndex) {
                 continue;
             }

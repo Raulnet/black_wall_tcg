@@ -688,9 +688,16 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         'ogn-003-298',
         'ogn-006-298',
         'ogn-010-298',
+        // **812.1.c (task-144)** — `Noxus Hopeful` : « *[Legion] — I cost [2] less* ». La remise
+        // se lit au registre du tour ; sans carte finalisée elle coûte son imprimé, que le
+        // balayage paie.
+        'ogn-012-298',
         'ogn-013-298',
         'ogn-016-298',
         'ogn-017-298',
+        // **383.1.b / 363 (task-144)** — `Raging Soul` : « *If you've discarded a card this turn, I
+        // have [Assault] and [Ganking]* », une passive de SOI que `KeywordsResolver` relit.
+        'ogn-019-298',
         // 713 / 390.4 — `Ravenborn Tome` (task-142) : « *[Exhaust]: The next spell you play this
         // turn deals 1 Bonus Damage* ». Une PERMISSION, donc elle grandit les DEUX listes — sa
         // capacité activée ne cible rien.
@@ -735,6 +742,9 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         'ogn-120-298',
         'ogn-123-298',
         'ogn-124-298',
+        // **363 (task-144)** — `Bilgewater Bully` : « *While I'm buffed, I have [Ganking]* ». La
+        // boucle que `Raging Soul` a fait écrire dans `KeywordsResolver` la lit aussi.
+        'ogn-125-298',
         'ogn-129-298',
         'ogn-130-298',
         'ogn-131-298',
@@ -1116,9 +1126,16 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         'ogn-005-298',
         'ogn-006-298',
         'ogn-010-298',
+        // **812.1.c (task-144)** — `Noxus Hopeful` : « *[Legion] — I cost [2] less* ». La remise
+        // se lit au registre du tour ; sans carte finalisée elle coûte son imprimé, que le
+        // balayage paie.
+        'ogn-012-298',
         'ogn-013-298',
         'ogn-016-298',
         'ogn-017-298',
+        // **383.1.b / 363 (task-144)** — `Raging Soul` : « *If you've discarded a card this turn, I
+        // have [Assault] and [Ganking]* », une passive de SOI que `KeywordsResolver` relit.
+        'ogn-019-298',
         // 713 / 390.4 — `Ravenborn Tome` (task-142) : « *[Exhaust]: The next spell you play this
         // turn deals 1 Bonus Damage* ». Une PERMISSION, donc elle grandit les DEUX listes — sa
         // capacité activée ne cible rien.
@@ -1172,6 +1189,9 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         'ogn-120-298',
         'ogn-123-298',
         'ogn-124-298',
+        // **363 (task-144)** — `Bilgewater Bully` : « *While I'm buffed, I have [Ganking]* ». La
+        // boucle que `Raging Soul` a fait écrire dans `KeywordsResolver` la lit aussi.
+        'ogn-125-298',
         'ogn-129-298',
         'ogn-130-298',
         'ogn-131-298',

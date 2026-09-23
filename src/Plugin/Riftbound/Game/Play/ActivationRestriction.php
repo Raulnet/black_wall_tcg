@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Plugin\Riftbound\Game\Play;
 
+use App\Plugin\Riftbound\Game\Boardgame;
 use App\Plugin\Riftbound\Game\CardInstance;
 
 /**
@@ -52,8 +53,9 @@ use App\Plugin\Riftbound\Game\CardInstance;
  *
  * La 827.1.c.1 dit « *if not Empowered* » d'un objet que la 827.1.b nomme — « *Empowers the source
  * of the ability* » —, donc la question ne porte sur rien d'autre que l'objet qui porte la capacité.
- * `satisfiedBy()` ne prend donc pas de `Boardgame` : un `CardInstance` suffit, ce qui permet aux
- * **trois** lecteurs de l'appeler sans se passer un plateau — l'offre
+ * **Elle prend le plateau depuis la task-144**, parce que la seconde case en demande un : la
+ * 812.1.c (`[Legion]`) interroge le registre du TOUR du contrôleur, pas l'objet. Les **trois**
+ * lecteurs l'avaient déjà sous la main — l'offre
  * ({@see \App\Plugin\Riftbound\Service\GameSetup\RiftboundActivations}), le refus
  * ({@see PlayCard::activate()}) et le verdict grisé de la projection.
  *
@@ -69,9 +71,9 @@ use App\Plugin\Riftbound\Game\CardInstance;
  * code que s'il y figure **littéralement**. Un site qui l'obtiendrait d'un appel se recenserait
  * `ANONYMOUS`, c'est-à-dire hors du vocabulaire fermé que ce test existe pour tenir.
  *
- * Le `match` vit donc au seul endroit qui lève ({@see PlayCard::assertUseRestriction()}), et il est
- * **exhaustif** : une seconde restriction ne compilera pas tant qu'elle n'aura pas son code — la
- * garantie qu'une méthode ici aurait donnée, obtenue sans échapper au recensement.
+ * Le code vit donc au seul endroit qui lève ({@see PlayCard::assertUseRestriction()}), **un `throw`
+ * par case** depuis la seconde (task-144) : le recensement ne lit que le PREMIER code littéral
+ * d'un `throw`, donc un `match` à deux codes en aurait caché un.
  */
 enum ActivationRestriction: string
 {
@@ -93,11 +95,25 @@ enum ActivationRestriction: string
      */
     case NotEmpowered = 'not_empowered';
 
+    /**
+     * **812.1.c** — « *[Exhaust]: [Legion] — …* » (`Sun Disc`, les trois `Hand of Noxus`,
+     * task-144) : la capacité n'est ACTIVE que si son contrôleur a Finalized une AUTRE carte ce
+     * tour-ci.
+     *
+     * La grammaire range `legion` parmi les `permissiveKeywordIds` d'une activée, et ce n'est pas
+     * une permission (812.1, « *a Dependent Keyword* ») : c'est la condition d'usage de la 377.2.b,
+     * lue par le prédicat que la task-111 a écrit pour une déclenchée
+     * ({@see \App\Plugin\Riftbound\Game\Trigger\TurnLedger} `#la-812-1-c-hors-detection`).
+     * Une Legend ne se finalise jamais, donc l'exclusion de la source ne retire rien pour elle.
+     */
+    case Legion = 'legion';
+
     /** La règle qui fonde la restriction, pour le refus et le verdict qui la citent. */
     public function rule(): string
     {
         return match ($this) {
             self::NotEmpowered => '827.1.c.1',
+            self::Legion => '812.1.c',
         };
     }
 
@@ -108,10 +124,11 @@ enum ActivationRestriction: string
      * permission (806.2 / 813.2) restent à vérifier ailleurs. Il ne dit que ce que la 377.2.b
      * demande : la condition d'usage est vraie.
      */
-    public function satisfiedBy(CardInstance $source): bool
+    public function satisfiedBy(Boardgame $game, CardInstance $source): bool
     {
         return match ($this) {
             self::NotEmpowered => !$source->isEmpowered(),
+            self::Legion => $game->turnLedger()->anotherCardFinalized($source->controllerIndex(), $source->instanceId),
         };
     }
 }

@@ -4560,10 +4560,8 @@ final readonly class RiftboundEffectCompiler
                 // confrontera au plateau (`RiftboundActivations` `#restriction`). Elle est lue ici
                 // parce que c'est un fait de la CARTE, comme le coût et les permissions
                 // (`RiftboundActivation` `#deux-temps`).
-                // 812.1 — un `[Legion]` rangé parmi les « permissive » n'en est PAS un
-                // (`#un-legion-nest-pas-permissif`) : la capacité est offerte MOINS souvent que la
-                // carte plutôt que sans sa condition.
-                $this->assertNoDependentKeyword($ability);
+                // 812.1 — un `[Legion]` rangé parmi les « permissive » n'en est PAS un : c'est la
+                // condition d'usage de la 377.2.b (`#un-legion-nest-pas-permissif`).
                 $restriction = $this->activationRestriction($ability);
                 // 377.2.b — la BORNE d'usage de ce que la capacité AJOUTE (`#la-poche-dune-activee`).
                 $purpose = $this->activationPurpose($ability);
@@ -4642,7 +4640,6 @@ final readonly class RiftboundEffectCompiler
      */
     private function assertActivatable(array $ability): void
     {
-        $this->assertNoDependentKeyword($ability);
         $this->activationRestriction($ability);
         $this->activationCost($ability);
         // 356.4.a — une remise que ce moteur ne sait pas chiffrer rend la capacité **injouable**
@@ -4670,32 +4667,21 @@ final readonly class RiftboundEffectCompiler
      * [Legion] — [Add] [1]* ». **Quatre cartes, mesurées le 2026-09-14.**
      *
      * Les deux lecteurs du champ n'en tirent que `isReaction()` et `isAction()` (813.1, 806.1),
-     * donc `legion` y était **ignoré** : la capacité était offerte et exécutée sans que la 812.1.c
-     * soit jamais posée — c'est-à-dire PLUS que la carte, le silencieusement-faux que
-     * `src/Plugin/Riftbound/.agent/moteur/16-grain-du-refus-et-declenchements.md#grain-action` interdit. Le refus porte donc son nom
-     * (`activated:dependent_keyword:legion`) et le moteur offre **moins** que la carte, ce qui est
-     * sûr.
-     *
-     * **Ce qui le débloquerait** est un porteur de condition sur `RiftboundActivation`, du même
-     * régime que `restriction` (377.2.b) : relu à l'offre contre le registre du tour, jamais
-     * stocké. `[Reaction]` reste lu à côté, et c'est la preuve que le champ porte deux natures.
+     * donc `legion` y était **ignoré** jusqu'à ce qu'un refus le nomme
+     * (`activated:dependent_keyword:legion`, task-111). **Depuis la task-144 il est LU** : c'est
+     * la condition d'usage de la 377.2.b, {@see ActivationRestriction::Legion}, relue à l'offre
+     * contre le registre du tour et jamais stockée. `[Reaction]` reste lu à côté, et c'est la
+     * preuve que le champ porte deux natures.
      *
      * @param array<string, mixed> $ability
-     *
-     * @throws EffectNotCompilable
      */
-    private function assertNoDependentKeyword(array $ability): void
+    private function carriesLegion(array $ability): bool
     {
         $permissive = is_array($ability['permissiveKeywordIds'] ?? null)
             ? array_map(strval(...), $ability['permissiveKeywordIds'])
             : [];
 
-        if (in_array(LegionAbility::KEYWORD, $permissive, true)) {
-            throw new EffectNotCompilable(
-                EffectCompilationRefusal::UnsupportedAbility,
-                'activated:dependent_keyword:'.LegionAbility::KEYWORD,
-            );
-        }
+        return in_array(LegionAbility::KEYWORD, $permissive, true);
     }
 
     /**
@@ -4737,9 +4723,11 @@ final readonly class RiftboundEffectCompiler
     private function activationRestriction(array $ability): ?ActivationRestriction
     {
         $restriction = $ability['useRestriction'] ?? null;
+        // 812.1.c — `#un-legion-nest-pas-permissif`.
+        $legion = $this->carriesLegion($ability) ? ActivationRestriction::Legion : null;
 
         if (!is_array($restriction)) {
-            return null;
+            return $legion;
         }
 
         if (($restriction['purposes'] ?? null) !== null) {
@@ -4754,7 +4742,16 @@ final readonly class RiftboundEffectCompiler
             // l'ignorer rendrait librement dépensable une ressource que la carte réserve.
             $this->activationPurpose($ability);
 
-            return null;
+            return $legion;
+        }
+
+        if ($legion !== null) {
+            // Deux conditions d'usage sur une capacité : `RiftboundActivation` n'en porte qu'une.
+            // Zéro occupant au corpus, et le refus le dit plutôt que d'en taire une.
+            throw new EffectNotCompilable(
+                EffectCompilationRefusal::UnsupportedAbility,
+                'activated:dependent_keyword:'.LegionAbility::KEYWORD.':use_restriction',
+            );
         }
 
         $frequency = $restriction['frequency'] ?? null;

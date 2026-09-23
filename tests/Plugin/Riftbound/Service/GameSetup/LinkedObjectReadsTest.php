@@ -116,6 +116,10 @@ final class LinkedObjectReadsTest extends KernelTestCase
         $this->action()->resumeResolution($board);
 
         self::assertTrue($board->player(0)->trash->contains('p0:spare'), 'rule 422.1');
+        self::assertTrue(
+            $board->turnLedger()->seatDid(\App\Plugin\Riftbound\Game\Trigger\GameEvent::CardDiscarded, 0),
+            '⚖️ n°2 — la défausse d’instruction est au registre, comme celle d’un coût',
+        );
         self::assertSame(3, $board->findCard('p1:target')?->damage(), 'rule 359.3.e.13 : son Energy imprimée');
     }
 

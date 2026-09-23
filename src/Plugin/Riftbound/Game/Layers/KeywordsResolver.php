@@ -194,6 +194,10 @@ final readonly class KeywordsResolver
             }
         }
 
+        if ($this->grantedBySelf($game, $card, $keyword)) {
+            return true;
+        }
+
         // 441.1.a — un état binaire de l'objet, relu à chaque question (`LayersResolver`
         // `#cinq-sources`). Sans lui, une unité accorderait sa permission avant de l'avoir gagnée.
         if (!$card->isEmpowered()) {
@@ -202,6 +206,45 @@ final readonly class KeywordsResolver
 
         foreach ($this->printed->empoweredGrants($card) as $grant) {
             if ($grant->layer === EffectLayer::Ability && $grant->keyword === $keyword) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /**
+     * <a id="une-passive-de-soi"></a>
+     * **363 — une passive qui ne vise que SA SOURCE** (« *I have [Assault] and [Ganking]* »,
+     * `Raging Soul`, task-144) : la CINQUIÈME origine d'une permission, et la seule moitié de
+     * `#pas-la-passive-amie` qui ait un occupant.
+     *
+     * Elle ne lit que les accords de la carte ELLE-MÊME (`FriendlyGrant::$sourceOnly`), donc aucun
+     * balayage des sources amies n'est écrit : une passive qui accorde une permission à une
+     * POPULATION reste refusée à la compilation (`PassiveAbility` `#une-passive-de-soi`). La
+     * condition est relue ici comme `LayersResolver::timesReached()` la relit — sujet et siège de
+     * la source, qui est la carte —, et une carte hors du Board n'a aucune passive active (363).
+     */
+    private function grantedBySelf(
+        Boardgame $game,
+        CardInstance $card,
+        MoveKeyword|PlayKeyword|TriggeredKeyword $keyword,
+    ): bool {
+        if ($game->locationOf($card->instanceId) === null) {
+            return false;
+        }
+
+        foreach ($this->printed->friendlyGrants($card) as $friendly) {
+            if (!$friendly->sourceOnly
+                || $friendly->grant->layer !== EffectLayer::Ability
+                || $friendly->grant->keyword !== $keyword
+            ) {
+                continue;
+            }
+
+            if ($friendly->condition === null
+                || $friendly->condition->isSatisfiedBy($game, $card->controllerIndex(), $card->instanceId, EventFacts::none())
+            ) {
                 return true;
             }
         }

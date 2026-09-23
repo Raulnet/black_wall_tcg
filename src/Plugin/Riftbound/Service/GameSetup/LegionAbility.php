@@ -60,12 +60,13 @@ namespace App\Plugin\Riftbound\Service\GameSetup;
  * ## Un `[Text]` qui n'est pas une déclenchée garde le refus qu'il a déjà
  *
  * La 812.1.b.1 dit « *[Text]* » sans le borner, et le corpus en porte **trois** hors déclenchée,
- * mesurés carte par carte : un modificateur de coût (`Trifarian Assessor`, ogn-012-298 —
- * `static:cost_modifier:condition:named:has_played_card_this_turn`), une activée
+ * mesurés carte par carte : un modificateur de coût (`Noxus Hopeful`, ogn-012-298), une activée
  * (`Darius, Decimator`, ogn-254-298 — `static:action`) et un « *you may* » (`Undying Legion`,
- * unl-025-219 — `static:optional`). Les trois restent routés par {@see PassiveAbility} et gardent
- * ces noms : chacun **dit déjà le travail** que sa forme demande, là où un `static:legion:{forme}`
- * ne dirait que le mot-clef qui l'enveloppe. C'est l'ordre des refus de `PassiveAbility`
+ * unl-025-219 — `static:optional:alternate_cost:legion`). Les trois restent routés par
+ * {@see PassiveAbility} et gardent le nom de leur FORME : chacun **dit le travail** que sa forme
+ * demande, là où un `static:legion:{forme}` ne dirait que le mot-clef qui l'enveloppe. **Le
+ * premier ENTRE depuis la task-144** — sa condition est lue au registre du tour
+ * ({@see TurnHistoryConditionShape}), et la forme `cost_modifier` était déjà écrite. C'est l'ordre des refus de `PassiveAbility`
  * `#lordre-des-refus` appliqué à cette famille — la ligne la plus fine compte la carte.
  *
  * @see EmpoweredAbility        828 — la même forme, une condition d'objet

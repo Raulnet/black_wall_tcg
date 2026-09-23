@@ -183,6 +183,11 @@ use App\Plugin\Riftbound\Game\Play\TargetState;
  * `static:grant_keyword:{id}:no_continuous_reader` (`#un-accord-sans-lecteur`) le dit au lieu de
  * laisser la carte jouable en promettant un mot inerte.
  *
+ * **Une moitié de la boucle est écrite depuis la task-144** : une passive de SOI
+ * (`FriendlyGrant::$sourceOnly`) est relue par `KeywordsResolver` `#une-passive-de-soi` —
+ * `Raging Soul` et `Bilgewater Bully` s'accordent `[Ganking]`. Ce qui reste refusé est une
+ * permission accordée à une POPULATION.
+ *
  * **Ce qui le retirerait est nommé** : la boucle manquante de `KeywordsResolver`, pas un
  * élargissement ici. Quatre cartes du corpus y tombent aujourd'hui — `Forecaster` (sfd-065-221,
  * `vision`), `Breakneck Mech` (sfd-071-221, `ganking`), `Emperor of the Sands` (sfd-197-221 et
@@ -389,7 +394,7 @@ final class PassiveAbility
             // relit pas `friendlyGrants()` (`#pas-la-passive-amie`), donc un mot-clef dont c'est le
             // seul lecteur serait accordé sans que personne l'applique. Le contrôle est posé APRÈS
             // la cible pour ne pas déplacer le refus d'une carte que sa population refuse déjà.
-            self::assertAContinuousReaderReads($friendly->grant);
+            self::assertAContinuousReaderReads($friendly);
 
             if ($replaces) {
                 // `#un-montant-conditionnel` — « *instead* » : le pas PRÉCÉDENT ne vaut plus que
@@ -505,11 +510,20 @@ final class PassiveAbility
      *
      * @throws EffectNotCompilable
      */
-    private static function assertAContinuousReaderReads(ContinuousGrant $grant): void
+    private static function assertAContinuousReaderReads(FriendlyGrant $friendly): void
     {
-        $keyword = $grant->keyword;
+        $keyword = $friendly->grant->keyword;
 
         if ($keyword === null || GrantableKeywords::isReadFromAFriendlyGrant($keyword)) {
+            return;
+        }
+
+        // <a id="une-passive-de-soi"></a>
+        // 363 (task-144) — une passive qui ne vise que SA SOURCE (« *I have [Ganking]* »,
+        // `Raging Soul`) a un lecteur : `KeywordsResolver::has()` relit les accords de la carte
+        // elle-même (`#une-passive-de-soi`), sans le balayage des sources amies que
+        // `#pas-la-passive-amie` nomme encore pour une POPULATION.
+        if ($friendly->sourceOnly && GrantableKeywords::isReadAsAPermission($keyword)) {
             return;
         }
 
@@ -1039,6 +1053,14 @@ final class PassiveAbility
         try {
             if (ExistenceConditionShape::reads($node)) {
                 return ExistenceConditionShape::read($node ?? [], $printed);
+            }
+
+            // 383.1.b (task-144) — « *If you've discarded a card this turn* » (`Raging Soul`) et
+            // la condition d'un `[Legion]` (812.1.c) : le REGISTRE du tour du contrôleur. Aucune
+            // Might n'y est lue, donc la borne de la 476 ne la concerne pas
+            // ({@see TurnHistoryConditionShape} `#deux-appelants`).
+            if (TurnHistoryConditionShape::reads($node)) {
+                return TurnHistoryConditionShape::read($node ?? []);
             }
 
             if (SourceConditionShape::reads($node)) {

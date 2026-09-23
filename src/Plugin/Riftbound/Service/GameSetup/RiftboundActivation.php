@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Plugin\Riftbound\Service\GameSetup;
 
+use App\Plugin\Riftbound\Game\Boardgame;
 use App\Plugin\Riftbound\Game\CardInstance;
 use App\Plugin\Riftbound\Game\Effect\CompiledEffect;
 use App\Plugin\Riftbound\Game\Play\ActivationCost;
@@ -129,9 +130,9 @@ final readonly class RiftboundActivation
      * (`RiftboundEffectCompiler` `#restriction-lue`). Un `null` d'aveu aurait offert un geste que la
      * règle interdit.
      */
-    public function restrictionIsMet(CardInstance $source): bool
+    public function restrictionIsMet(Boardgame $game, CardInstance $source): bool
     {
-        return $this->restriction === null || $this->restriction->satisfiedBy($source);
+        return $this->restriction === null || $this->restriction->satisfiedBy($game, $source);
     }
 
     /**
