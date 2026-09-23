@@ -258,11 +258,7 @@ final readonly class ChainProcess
 
         // 340.4 — un item de moins, et la parole revient au contrôleur du suivant. 340.3 (des
         // Pending subsistent) ne touche pas à Priority : c'est l'étape 1 qui reprend.
-        if (!$game->chainIsEmpty() && $game->chain()->oldestPending() === null) {
-            $game->grantPriorityTo($game->topChainItem()?->controllerIndex);
-        }
-
-        $this->returnToAnOpenState($game, $item);
+        $this->giveTheFloorBack($game, $item);
 
         return $item;
     }
@@ -290,11 +286,7 @@ final readonly class ChainProcess
 
         // 340.4 — comme `resolve()` : la parole revient au contrôleur du suivant, sauf s'il reste
         // quelque chose à finaliser (337.3).
-        if (!$game->chainIsEmpty() && $game->chain()->oldestPending() === null) {
-            $game->grantPriorityTo($game->topChainItem()?->controllerIndex);
-        }
-
-        $this->returnToAnOpenState($game, $removed);
+        $this->giveTheFloorBack($game, $removed);
 
         return $removed;
     }
@@ -332,7 +324,46 @@ final readonly class ChainProcess
      */
     public function withdraw(Boardgame $game, ChainItem $item): void
     {
-        $this->returnToAnOpenState($game, $game->removeChainItem($item));
+        $this->giveTheFloorBack($game, $game->removeChainItem($item));
+    }
+
+    /**
+     * <a id="la-parole-apres-un-depart"></a>
+     * **Un item a QUITTÉ la Chain — par résolution, par résolution immédiate ou par retrait — et
+     * quelqu'un doit reprendre la parole.** Les TROIS sorties passent ici, et c'est la raison
+     * d'être de cette méthode.
+     *
+     * ```
+     * 337.4.  If, after finalizing the Chain Item, there are no more items on the chain to be
+     *         Finalized, the controller of the next item on the chain gains Priority.
+     * 340.2.  If the Chain is empty, play proceeds in an Open State.
+     * 340.4.  If the Chain is not empty and there are no Pending Items, the controller of the newest
+     *         item on the chain gains Priority. Return to Step 2: Execute.
+     * ```
+     *
+     * <a id="le-quatrieme-gel"></a>
+     * ## Le QUATRIÈME gel de ce dossier, et le même que les trois premiers (task-147)
+     *
+     * Les deux sorties par RÉSOLUTION rendaient Priority au contrôleur du suivant (340.4) puis
+     * passaient par `returnToAnOpenState()` ; le **retrait** (383.3.a.2, 383.3.b.1) ne faisait que
+     * la seconde moitié, celle qui ne sert qu'une Chain VIDE (`#le-troisieme-gel`). Une capacité
+     * déclenchée retirée devant un item FINALISÉ laissait donc la Chain non vide, sans Pending, et
+     * sans personne pour y tenir Priority — `RiftboundTurnEngine::awaitedSeat()` rend `null` sur un
+     * plateau que personne ne peut plus faire avancer.
+     *
+     * **Mesuré** : `Renekton Draft` / `Zed Look At The Moves`, graine 17 — deux `Traveling
+     * Merchant` bougent ensemble, le premier paie sa défausse de base (383.3.b), le second n'a plus
+     * de main pour payer la sienne et est RETIRÉ (383.3.b.1) : le premier reste finalisé sur la
+     * Chain, `priority: null`. La 337.4 dit ce que le retrait devait faire, et c'est ce que la
+     * finalisation fait déjà quand le dernier Pending part.
+     */
+    private function giveTheFloorBack(Boardgame $game, ?ChainItem $departed): void
+    {
+        if (!$game->chainIsEmpty() && $game->chain()->oldestPending() === null) {
+            $game->grantPriorityTo($game->topChainItem()?->controllerIndex);
+        }
+
+        $this->returnToAnOpenState($game, $departed);
     }
 
     /**

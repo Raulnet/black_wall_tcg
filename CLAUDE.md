@@ -423,6 +423,7 @@ make mechanics-backlog GAME=riftbound
 php bin/console riftbound:game:measure
 php bin/console riftbound:game:measure --deck1="Lux Proving Grounds" --deck2="Garen Proving Grounds" --runs=30
 php bin/console riftbound:game:measure --behaviour1=best_score:uniform --behaviour2=deck_plan
+php bin/console riftbound:game:measure --deck1=… --deck2=… --seed=17   # UNE graine — celle qu'un gel nomme (task-147)
 make game-measure
 
 # Tests — always through `make`, which runs them INSIDE the php container.

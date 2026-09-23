@@ -11,6 +11,8 @@ use App\Plugin\Riftbound\Game\Chain\ChainItemKind;
 use App\Plugin\Riftbound\Game\Delayed\DelayedQuantifier;
 use App\Plugin\Riftbound\Game\Delayed\DelayedWindow;
 use App\Plugin\Riftbound\Game\Effect\EffectAddress;
+use App\Plugin\Riftbound\Game\Play\SuspendedResolution;
+use App\Plugin\Riftbound\Game\Play\SuspensionStage;
 use App\Plugin\Riftbound\Game\Trigger\PendingTrigger;
 use PHPUnit\Framework\TestCase;
 
@@ -148,5 +150,65 @@ final class DelayedTriggerTest extends TestCase
             array_map(static fn ($entry): string => $entry->id, $board->delayedAbilities()),
             '390.2 — « at the start of your next Main Phase » traverse le ménage de fin de tour',
         );
+    }
+
+    /**
+     * <a id="la-cible-dune-retardee"></a>
+     * **355.5.b / 392 — une retardée qui CIBLE s'arrête sans source, et le plateau le relit**
+     * (task-147, schéma 1.56).
+     *
+     * `Targon's Peak` (ogn-289-298) inscrit « *ready 2 runes at the end of this turn* » : son item
+     * n'a aucune instance, et son étape 2 demande deux runes. La frame porte un `instanceId` NUL,
+     * TOUJOURS écrit dans le payload — une clef absente ne dirait pas « la cible d'une retardée ».
+     */
+    public function test_a_delayed_ability_suspends_for_its_target_with_no_source(): void
+    {
+        $board = Boardgame::newDuel('m-delayed-target', 'Alice', 'Bo', rngSeed: 3);
+        $board->pushChainItem(new ChainItem(
+            instanceId: null,
+            controllerIndex: 0,
+            kind: ChainItemKind::Ability,
+            delayedAddress: new EffectAddress('ogn-289-298', AbilitySection::RulesText, 0, []),
+            delayedStepIndex: 0,
+        ));
+        $board->suspendResolution(new SuspendedResolution(null, 0, 0, 1, SuspensionStage::Target));
+
+        $payload = json_decode(json_encode($board, JSON_THROW_ON_ERROR), true, 512, JSON_THROW_ON_ERROR);
+        self::assertArrayHasKey('instanceId', $payload['continuations'][0], '1.56 — la clef est écrite, `null` compris');
+        self::assertNull($payload['continuations'][0]['instanceId']);
+
+        $read = Boardgame::fromArray($payload)->suspendedResolution() ?? self::fail('la frame survit à la relecture');
+        self::assertNull($read->instanceId, '392 — la retardée se retrouve par sa recette, pas par une instance');
+        self::assertSame(SuspensionStage::Target, $read->stage);
+    }
+
+    /** **Un `null` sur un autre arrêt est un moteur qui a perdu l'item** — la construction LÈVE. */
+    public function test_a_sourceless_suspension_is_only_ever_a_target(): void
+    {
+        $this->expectException(\LogicException::class);
+        $this->expectExceptionMessage('Rule 392');
+
+        new SuspendedResolution(null, 0, 0, 1, SuspensionStage::Resolution);
+    }
+
+    /** **Une frame muette devant un item QUI A une source ne se relit pas.** */
+    public function test_a_sourceless_frame_over_a_sourced_item_is_refused_on_reading(): void
+    {
+        $board = Boardgame::newDuel('m-delayed-mute', 'Alice', 'Bo', rngSeed: 3);
+        $board->pushChainItem(new ChainItem(
+            instanceId: 'p0:ogn-185-298:1',
+            controllerIndex: 0,
+            kind: ChainItemKind::Ability,
+            sourceAbilityIndex: 0,
+        ));
+        $board->suspendResolution(new SuspendedResolution('p0:ogn-185-298:1', 0, 0, 1, SuspensionStage::Target));
+
+        $payload = json_decode(json_encode($board, JSON_THROW_ON_ERROR), true, 512, JSON_THROW_ON_ERROR);
+        $payload['continuations'][0]['instanceId'] = null;
+
+        $this->expectException(\LogicException::class);
+        $this->expectExceptionMessage('Rule 392');
+
+        Boardgame::fromArray($payload);
     }
 }

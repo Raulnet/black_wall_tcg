@@ -1046,8 +1046,16 @@ final class Boardgame implements \JsonSerializable
      * **EXACTE** et non un défaut : le compilateur refusait `deal_damage:determiner:any` (le « *any
      * number* » d'un split), donc aucune carte ne pouvait en ouvrir une. La relecture **LÈVE** sur
      * une valeur inconnue (`SuspensionStage::from()`), comme aux 1.30, 1.31, 1.34, 1.37 et 1.44.
+     *
+     * La **1.56** (task-147, 2026-09-23, [ADR 0079](../../../../docs/adr/0079-schema-1-56-la-cible-dune-capacite-retardee.md))
+     * rend `continuations[].instanceId` **nullable pour un seul arrêt** : la CIBLE (355.5.b) d'une
+     * capacité RETARDÉE, qui n'a aucune source sur le Board (392) et se retrouve par sa recette
+     * (schéma 1.39). Un payload 1.55 se lit donc « ***toute frame nomme son item*** », ce qui est la
+     * lecture **EXACTE** : `openTriggeredTarget()` levait sur un item sans source, donc aucun
+     * moteur 1.55 n'a écrit de frame sans instance. La relecture **LÈVE** sur un `null` posé sur un
+     * autre arrêt, ou devant un item Pending qui a une source.
      */
-    public const SCHEMA_VERSION = '1.55';
+    public const SCHEMA_VERSION = '1.56';
 
     /** @var list<Player> exactly 2 for the MVP (self::MIN_PLAYERS/MAX_PLAYERS) - kept as a list, not two named properties, so this class does not need a shape change when a later Mode of Play allows more (rule 483.1: modes range 2-4 players per GameStructure.json). */
     private array $players;
@@ -3034,6 +3042,16 @@ final class Boardgame implements \JsonSerializable
         // 312.2.a grants Priority from the position, so a state written before this field is a
         // state where nothing had to be recorded.
         $game->priority = PriorityAndFocus::fromArray($data['priority'] ?? []);
+        // Schéma 1.56 — une frame SANS instance est la cible d'une capacité RETARDÉE, et d'elle
+        // seule ({@see SuspendedResolution} `#sans-source`). La relecture LÈVE quand l'item
+        // Pending qu'elle interroge a une source : une frame muette sur un item ordinaire est un
+        // payload que ce moteur n'a pas pu écrire.
+        $head = $game->continuations->suspendedResolution();
+        if ($head !== null && $head->instanceId === null
+            && $game->chain->oldestPending()?->delayedAddress === null
+        ) {
+            throw new \LogicException('Rule 392: a suspension with no source must ask about a delayed ability.');
+        }
 
         // Absent d'un état 1.27, et **zéro** en est la lecture EXACTE : la 186 réserve la Création
         // aux effets de jeu, l'effet `create_object` n'avait aucun handler, donc aucun plateau plus

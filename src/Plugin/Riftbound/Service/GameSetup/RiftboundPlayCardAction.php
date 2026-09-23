@@ -260,7 +260,7 @@ final readonly class RiftboundPlayCardAction
 
         $detail = [
             'stepIndex' => $suspended->stepIndex,
-            'sourceInstanceId' => $suspended->instanceId,
+            'sourceInstanceId' => $suspended->sourceInstanceId(),
         ];
 
         if ($cost !== null) {
@@ -436,7 +436,7 @@ final readonly class RiftboundPlayCardAction
 
         return [
             'stepIndex' => $outstanding['suspended']->stepIndex,
-            'sourceInstanceId' => $outstanding['suspended']->instanceId,
+            'sourceInstanceId' => $outstanding['suspended']->sourceInstanceId(),
             'locations' => $this->locations->locationsOf($outstanding['actions']),
         ];
     }
@@ -1589,7 +1589,7 @@ final readonly class RiftboundPlayCardAction
 
         return [
             'stepIndex' => $outstanding['suspended']->stepIndex,
-            'sourceInstanceId' => $outstanding['suspended']->instanceId,
+            'sourceInstanceId' => $outstanding['suspended']->sourceInstanceId(),
             'remaining' => $outstanding['suspended']->remaining,
             'candidates' => $this->choiceActions->candidatesOf($outstanding['actions']),
         ];

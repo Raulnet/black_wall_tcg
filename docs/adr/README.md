@@ -2,7 +2,7 @@
 
 Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make adr-index`). Un ADR par décision, numéroté chronologiquement par date de décision, corps mot pour mot — la forme est décrite dans [0000](0000-format-des-adr.md).
 
-**79 ADR.**
+**80 ADR.**
 
 | N° | Date | Statut | Titre |
 |---|---|---|---|
@@ -85,3 +85,4 @@ Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make ad
 | [0076](0076-la-doctrine-du-moteur-riftbound-vit-dans-son-plugin.md) | 2026-09-22 | acceptée | La doctrine du moteur Riftbound vit dans son plugin, et `.agent/` ne porte que le générique |
 | [0077](0077-schema-1-54-un-droit-retire-a-un-joueur.md) | 2026-09-23 | acceptée | Schéma 1.54 — un droit retiré à un JOUEUR, pour le tour (054.1) |
 | [0078](0078-schema-1-55-la-repartition-dun-split.md) | 2026-09-23 | acceptée | Schéma 1.55 — la répartition d'un SPLIT est un dixième arrêt (355.14.e) |
+| [0079](0079-schema-1-56-la-cible-dune-capacite-retardee.md) | 2026-09-23 | acceptée | Schéma 1.56 — la cible d'une capacité RETARDÉE s'arrête sans source (355.5.b, 392) |

@@ -244,6 +244,36 @@ final class ChainProcessTest extends TestCase
     }
 
     /**
+     * <a id="le-quatrieme-gel"></a>
+     * **383.3.b.1 / 337.4 — une déclenchée RETIRÉE devant un item FINALISÉ rend la parole à son
+     * contrôleur** (task-147).
+     *
+     * Le quatrième gel de ce dossier, et la même faute que le troisième : le retrait ne rendait la
+     * parole que sur une Chain VIDE. Deux `Traveling Merchant` d'un même siège bougent, le premier
+     * paie sa défausse de base et se finalise, le second n'a plus de main pour payer la sienne
+     * (383.3.b.1) — la Chain garde le premier, sans Pending, et personne n'y tenait Priority.
+     * Mesuré : `Renekton Draft` / `Zed Look At The Moves`, graine 17.
+     */
+    public function test_a_withdrawn_trigger_above_a_finalized_item_gives_priority_to_its_controller(): void
+    {
+        $game = Boardgame::newDuel('m-withdraw-over', 'Alice', 'Bo', rngSeed: 17, firstPlayerIndex: 1);
+        $game->setPhase(Phase::Main);
+
+        $finalized = new ChainItem('p1:ogn-185-298:2', 1, ChainItemKind::Ability, sourceAbilityIndex: 0, awaitsController: false);
+        $withdrawn = new ChainItem('p1:ogn-185-298:1', 1, ChainItemKind::Ability, sourceAbilityIndex: 0, awaitsController: false);
+        $game->pushChainItem($finalized);
+        $game->pushChainItem($withdrawn);
+        // 337.3 — le premier se finalise, le second est encore Pending : Priority ne bouge pas.
+        (new ChainProcess())->finalize($game);
+        self::assertNull($game->priorityIndex(), 'règle 337.3 — un Pending subsiste');
+
+        (new ChainProcess())->withdraw($game, $withdrawn);
+
+        self::assertSame([$finalized], $game->chain()->items(), 'règle 383.3.b.1 — seul le retiré part');
+        self::assertSame(1, $game->priorityIndex(), 'règle 337.4 / 340.4 — le contrôleur du suivant reprend la parole');
+    }
+
+    /**
      * **329.3 / 812.1.c — finaliser une CARTE est un fait, et le registre du tour le porte.**
      *
      * C'est le fait que `[Legion]` compte, et il ne pouvait pas être `card_played` : celui-là part à

@@ -158,8 +158,16 @@ final class RiftboundMeasureGameCommand extends Command
         $this->addOption('deck1', null, InputOption::VALUE_REQUIRED, 'Seat 0\'s deck, by name', self::DEFAULT_DECK_ONE);
         $this->addOption('deck2', null, InputOption::VALUE_REQUIRED, 'Seat 1\'s deck, by name', self::DEFAULT_DECK_TWO);
         // Les graines 1..N, dans cet ordre : c'est ce qui rend deux relevés comparables tête pour
-        // tête, et c'est pourquoi il n'y a pas d'option pour la première.
+        // tête, et c'est pourquoi il n'y a pas d'option pour la première — `--seed` n'en est pas
+        // une : il rejoue UNE partie d'un relevé, jamais une tranche décalée (`#une-graine`).
         $this->addOption('runs', null, InputOption::VALUE_REQUIRED, 'How many matches — seeds 1..N', (string) self::DEFAULT_RUNS);
+        // <a id="une-graine"></a>
+        // **UNE graine, et elle seule** (task-147, ⚖️ n°3) : la partie N d'un relevé est la MÊME
+        // que la seule partie de `--seed=N` — la graine décide de tout (`Boardgame::randomizerFor()`),
+        // le numéro d'ordre de rien. C'est ce qui rend une bissection lisible : rejouer la graine 17
+        // coûte une partie, là où `--runs=17` en coûtait dix-sept. Quand elle est donnée, `--runs`
+        // est ignoré — deux options qui disent combien seraient deux réponses à tenir d'accord.
+        $this->addOption('seed', null, InputOption::VALUE_REQUIRED, 'Replay ONE seed instead of seeds 1..N (overrides --runs)');
         // <a id="deux-profils"></a>
         // **Le `behaviour` de CHAQUE siège, séparément** (task-31, tranche 3) — c'est ce qui fait de
         // cette commande une comparaison plutôt qu'un relevé. Le défaut reste le profil par défaut
@@ -187,7 +195,10 @@ final class RiftboundMeasureGameCommand extends Command
 
         $deckOneName = (string) $input->getOption('deck1');
         $deckTwoName = (string) $input->getOption('deck2');
-        $runs = max(1, (int) $input->getOption('runs'));
+        $seedOption = $input->getOption('seed');
+        $seeds = $seedOption !== null
+            ? [max(1, (int) $seedOption)]
+            : range(1, max(1, (int) $input->getOption('runs')));
         $behaviours = [(string) $input->getOption('behaviour1'), (string) $input->getOption('behaviour2')];
 
         // Un profil inconnu échoue AVANT la première partie, pas au premier pas de la trentième :
@@ -217,17 +228,18 @@ final class RiftboundMeasureGameCommand extends Command
             return Command::FAILURE;
         }
 
-        $tally = $this->runMatches($io, $game, $deckOneName, $deckTwoName, $runs, $behaviours);
+        $tally = $this->runMatches($io, $game, $deckOneName, $deckTwoName, $seeds, $behaviours);
         if ($tally === null) {
             return Command::FAILURE;
         }
 
-        $this->report($io, $deckOneName, $deckTwoName, $runs, $tally, $behaviours);
+        $this->report($io, $deckOneName, $deckTwoName, $seeds, $tally, $behaviours);
 
         return Command::SUCCESS;
     }
 
     /**
+     * @param non-empty-list<int>         $seeds      les graines à jouer, dans cet ordre (`#une-graine`)
      * @param array{0: string, 1: string} $behaviours le profil de chaque siège (`#deux-profils`)
      *
      * @return array<string, mixed>|null `null` quand une partie a buté sur le plafond (`MAX_STEPS`)
@@ -237,7 +249,7 @@ final class RiftboundMeasureGameCommand extends Command
         Game $game,
         string $deckOneName,
         string $deckTwoName,
-        int $runs,
+        array $seeds,
         array $behaviours,
     ): ?array {
         $startedAt = microtime(true);
@@ -246,8 +258,9 @@ final class RiftboundMeasureGameCommand extends Command
         $counts = ['finished' => 0, 'steps' => 0, 'plays' => 0, 'taps' => 0, 'targets' => 0,
             'choices' => 0, 'resolutions' => 0, 'burnOuts' => 0];
         $byEffect = [];
+        $unfinished = [];
 
-        for ($seed = 1; $seed <= $runs; ++$seed) {
+        foreach ($seeds as $seed) {
             $deckOne = $this->deck($game, $deckOneName);
             $deckTwo = $this->deck($game, $deckTwoName);
             if ($deckOne === null || $deckTwo === null) {
@@ -268,15 +281,25 @@ final class RiftboundMeasureGameCommand extends Command
 
             // La boucle du navigateur, sans le navigateur : un pas, puis on redemande.
             $guard = 0;
-            while (($step = $this->play->advance($session)) !== null) {
-                ++$counts['steps'];
-                if (++$guard > self::MAX_STEPS) {
-                    $io->error(sprintf('Graine %d : %d pas sans fin de partie.', $seed, self::MAX_STEPS));
+            try {
+                while (($step = $this->play->advance($session)) !== null) {
+                    ++$counts['steps'];
+                    if (++$guard > self::MAX_STEPS) {
+                        $io->error(sprintf('Graine %d : %d pas sans fin de partie.', $seed, self::MAX_STEPS));
 
-                    return null;
+                        return null;
+                    }
+
+                    $this->tallyStep($step->actionId, $step->detail, $counts, $byEffect);
                 }
+            } catch (\Throwable $exception) {
+                // <a id="un-plantage-nomme-sa-graine"></a>
+                // Le plantage REMONTE — un relevé qui l'avalerait publierait une partie de moins
+                // sans le dire. Il nomme d'abord sa graine, qui est tout ce qu'il faut pour le
+                // rejouer seul (`#une-graine`).
+                $io->error(sprintf('Graine %d : %s — rejouer avec --seed=%d.', $seed, $exception->getMessage(), $seed));
 
-                $this->tallyStep($step->actionId, $step->detail, $counts, $byEffect);
+                throw $exception;
             }
 
             $this->entityManager->refresh($session);
@@ -286,6 +309,13 @@ final class RiftboundMeasureGameCommand extends Command
 
             if ($session->getStatus()->value === 'finished') {
                 ++$counts['finished'];
+            } else {
+                $unfinished[] = sprintf(
+                    'graine %d (tour %d) : %s',
+                    $seed,
+                    $last?->getTurnNumber() ?? 0,
+                    self::whyItStopped($last?->getState() ?? []),
+                );
             }
 
             $winner = $session->getWinnerIndex();
@@ -310,7 +340,39 @@ final class RiftboundMeasureGameCommand extends Command
             'wins' => $wins,
             'counts' => $counts,
             'byEffect' => $byEffect,
+            'unfinished' => $unfinished,
         ];
+    }
+
+    /**
+     * <a id="pourquoi-elle-sarrete"></a>
+     * **Ce que le dernier snapshot d'une partie NON FINIE dit de son arrêt** (task-147, ⚖️ n°3).
+     *
+     * `advance()` a rendu `null` sans que la partie se conclue : personne n'est attendu et le
+     * moteur n'a rien à faire, c'est-à-dire un GEL. La ligne dit ce que le plateau porte au point
+     * où il s'est figé — lu dans le payload que la commande a sous la main, jamais recalculé —, et
+     * c'est un point de départ pour une bissection, pas un diagnostic. Quatre lectures, dans
+     * l'ordre où `advance()` pose ses questions (`#un-seul-lecteur`) : une résolution suspendue,
+     * un lot qui attend son ordre, une Chain que personne ne tient, et le reste.
+     *
+     * @param array<string, mixed> $state
+     */
+    private static function whyItStopped(array $state): string
+    {
+        $chain = is_array($state['chain'] ?? null) && is_array($state['chain']['items'] ?? null)
+            ? $state['chain']['items']
+            : [];
+        $priority = is_array($state['priority'] ?? null) ? ($state['priority']['priority'] ?? null) : null;
+
+        return match (true) {
+            is_array($state['continuations'] ?? null) && $state['continuations'] !== []
+                => 'une résolution suspendue attend (419.3)',
+            is_array($state['pendingTriggers'] ?? null) && $state['pendingTriggers'] !== []
+                => 'un lot de déclenchements attend son ordre (383.3.d)',
+            $chain !== [] && $priority === null
+                => sprintf('Chain non vide (%d item(s)), personne n’a Priority', count($chain)),
+            default => 'personne n’est attendu et le moteur n’a rien à faire',
+        };
     }
 
     /**
@@ -350,6 +412,7 @@ final class RiftboundMeasureGameCommand extends Command
     }
 
     /**
+     * @param non-empty-list<int>         $seeds
      * @param array<string, mixed>        $tally
      * @param array{0: string, 1: string} $behaviours
      */
@@ -357,10 +420,11 @@ final class RiftboundMeasureGameCommand extends Command
         SymfonyStyle $io,
         string $deckOne,
         string $deckTwo,
-        int $runs,
+        array $seeds,
         array $tally,
         array $behaviours,
     ): void {
+        $runs = count($seeds);
         /** @var list<int> $turns */
         $turns = $tally['turns'];
         if ($turns === []) {
@@ -385,7 +449,12 @@ final class RiftboundMeasureGameCommand extends Command
             // ressemblent serait illisible à côté d'un relevé qui les nomme, et c'est justement les
             // deux qu'une comparaison rapproche.
             ['Profils' => sprintf('%s / %s', $behaviours[0], $behaviours[1])],
-            ['Parties' => sprintf('%d (graines 1..%d), %.1f s', $runs, $runs, $tally['seconds'])],
+            ['Parties' => sprintf(
+                '%d (%s), %.1f s',
+                $runs,
+                $runs === 1 ? sprintf('graine %d', $seeds[0]) : sprintf('graines %d..%d', min($seeds), max($seeds)),
+                $tally['seconds'],
+            )],
             ['Demi-tours' => sprintf('%d / %d / %.1f / σ %.1f', min($turns), max($turns), $mean, sqrt($variance))],
             ['Terminées' => sprintf('%d/%d', $counts['finished'], $runs)],
             ['Victoires' => sprintf('%d / %d (sans gagnant : %d)', $wins[0], $wins[1], $wins['none'])],
@@ -410,6 +479,14 @@ final class RiftboundMeasureGameCommand extends Command
         // décrivent la même partie — une moyenne inchangée peut cacher deux graines qui se sont
         // échangé leur longueur.
         $io->writeln('Par graine : '.implode(',', $turns));
+
+        // `#pourquoi-elle-sarrete` — une partie non finie NOMME sa graine : « sans gagnant : 1 »
+        // seul obligeait à retrouver la partie en base à la main.
+        /** @var list<string> $unfinished */
+        $unfinished = $tally['unfinished'];
+        if ($unfinished !== []) {
+            $io->warning(array_merge(['Parties non finies — rejouer une graine avec --seed=N :'], $unfinished));
+        }
     }
 
     private function deck(Game $game, string $name): ?Deck

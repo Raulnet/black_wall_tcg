@@ -88,8 +88,9 @@ namespace App\Plugin\Riftbound\Game\Play;
 final readonly class SuspendedResolution implements Continuation
 {
     /**
-     * @param string $instanceId l'item de Chain dont la résolution attend — une carte (328) ou la
-     *                           source d'une capacité (`ChainItem` `#zone`)
+     * @param string|null $instanceId l'item de Chain dont la résolution attend — une carte (328) ou
+     *                           la source d'une capacité (`ChainItem` `#zone`) ; `null` pour la
+     *                           CIBLE d'une capacité RETARDÉE et pour elle seule (`#sans-source`)
      * @param int    $seatIndex  337.1 / 422.1.a — le contrôleur de l'item, c'est-à-dire « *the
      *                           player who is performing the action* »
      * @param int    $stepIndex  le rang de l'instruction qui a posé la question ; tout ce qui
@@ -102,13 +103,39 @@ final readonly class SuspendedResolution implements Continuation
      *                                     de Chain, et `null` partout ailleurs (`#parquee`)
      */
     public function __construct(
-        public string $instanceId,
+        public ?string $instanceId,
         public int $seatIndex,
         public int $stepIndex,
         public int $remaining,
         public SuspensionStage $stage = SuspensionStage::Resolution,
         public ?string $awaitsChainItem = null,
     ) {
+        // <a id="sans-source"></a>
+        // 392 / 355.5.b — une capacité RETARDÉE n'a aucune source sur le Board (`ChainItem`
+        // `#sans-source`, schéma 1.39), et la SEULE question qu'elle puisse ouvrir est la cible de
+        // son étape 2 : un arrêt de RÉSOLUTION lui reste refusé à la compilation
+        // (`RiftboundEffectCompiler` `#une-retardee-ne-suspend-pas`), et elle n'a ni mode, ni coût
+        // de base (son `sourceAbilityIndex` est nul). Un `null` sur tout autre arrêt est un moteur
+        // qui a perdu l'item, et la construction LÈVE plutôt que de l'écrire (schéma 1.56).
+        if ($this->instanceId === null && $this->stage !== SuspensionStage::Target) {
+            throw new \LogicException(sprintf(
+                'Rule 392: only the target of a delayed ability suspends with no source (stage "%s").',
+                $this->stage->value,
+            ));
+        }
+    }
+
+    /**
+     * **L'instance SOURCE de l'item suspendu, là où la règle en garantit une** — et un plantage
+     * sinon. Le jumeau exact de `ChainItem::sourceInstanceId()` `#la-source-garantie` : dix des
+     * onze lecteurs de ce champ vivent sur un arrêt qu'une capacité retardée n'atteint jamais
+     * (`#sans-source`), et un `(string)` y écrirait la chaîne vide dans une clef.
+     */
+    public function sourceInstanceId(): string
+    {
+        return $this->instanceId ?? throw new \LogicException(
+            'Rule 392: a delayed ability has no source instance on the board.',
+        );
     }
 
     /**
@@ -198,19 +225,27 @@ final readonly class SuspendedResolution implements Continuation
      * **`awaitsChainItem` est ABSENTE quand la frame n'est pas parquée**, jamais `null` écrit : une
      * clef absente dit « la question ne se pose pas », ce que ce dépôt distingue partout d'un vide.
      *
-     * @return array{kind: string, instanceId: string, seatIndex: int, stepIndex: int, remaining: int, stage: string, awaitsChainItem?: string}
+     * **`instanceId` est TOUJOURS présente, `null` compris** (schéma 1.56) : un `null` y dit « *la
+     * cible d'une capacité retardée* » (`#sans-source`), ce qu'une clef absente ne dirait pas.
+     *
+     * @return array{kind: string, instanceId: string|null, seatIndex: int, stepIndex: int, remaining: int, stage: string, awaitsChainItem?: string}
      */
     public function jsonSerialize(): array
     {
-        return array_filter([
+        $frame = [
             'kind' => ContinuationKind::Resolution->value,
             'instanceId' => $this->instanceId,
             'seatIndex' => $this->seatIndex,
             'stepIndex' => $this->stepIndex,
             'remaining' => $this->remaining,
             'stage' => $this->stage->value,
-            'awaitsChainItem' => $this->awaitsChainItem,
-        ], static fn (mixed $value): bool => $value !== null);
+        ];
+
+        if ($this->awaitsChainItem !== null) {
+            $frame['awaitsChainItem'] = $this->awaitsChainItem;
+        }
+
+        return $frame;
     }
 
     /**
@@ -219,7 +254,12 @@ final readonly class SuspendedResolution implements Continuation
     public static function fromArray(array $data): self
     {
         return new self(
-            instanceId: (string) $data['instanceId'],
+            // 1.56 — `null` est la cible d'une capacité RETARDÉE (`#sans-source`), et le
+            // constructeur LÈVE sur tout autre arrêt. Une clef ABSENTE reste une faute : aucun
+            // moteur n'a jamais écrit une frame sans elle.
+            instanceId: array_key_exists('instanceId', $data)
+                ? ($data['instanceId'] === null ? null : (string) $data['instanceId'])
+                : throw new \LogicException('Schema 1.56: a suspended resolution names its chain item.'),
             seatIndex: (int) $data['seatIndex'],
             stepIndex: (int) $data['stepIndex'],
             remaining: (int) $data['remaining'],
