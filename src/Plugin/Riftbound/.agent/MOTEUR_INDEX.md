@@ -16,9 +16,9 @@
 | [`02-couts-non-standard-et-origines.md`](moteur/02-couts-non-standard-et-origines.md) | 13 Ko | ~3214 | 7 |
 | [`03-fenetres-continuations-et-regards.md`](moteur/03-fenetres-continuations-et-regards.md) | 15 Ko | ~3846 | 9 |
 | [`04-cout-en-resolution.md`](moteur/04-cout-en-resolution.md) | 12 Ko | ~3036 | 4 |
-| [`05-destinations-modes-et-retrait.md`](moteur/05-destinations-modes-et-retrait.md) | 11 Ko | ~2748 | 6 |
+| [`05-destinations-modes-et-retrait.md`](moteur/05-destinations-modes-et-retrait.md) | 12 Ko | ~3003 | 7 |
 | [`06-sieges-cpu-et-offre.md`](moteur/06-sieges-cpu-et-offre.md) | 7 Ko | ~1657 | 3 |
-| [`07-etat-dentree-replacement-retardees.md`](moteur/07-etat-dentree-replacement-retardees.md) | 16 Ko | ~3962 | 8 |
+| [`07-etat-dentree-replacement-retardees.md`](moteur/07-etat-dentree-replacement-retardees.md) | 17 Ko | ~4255 | 9 |
 | [`08-cacher-et-face-cachee.md`](moteur/08-cacher-et-face-cachee.md) | 12 Ko | ~2868 | 4 |
 | [`09-banish-burn-zones-controle.md`](moteur/09-banish-burn-zones-controle.md) | 12 Ko | ~3082 | 4 |
 | [`10-ciblage.md`](moteur/10-ciblage.md) | 15 Ko | ~3734 | 6 |
@@ -65,6 +65,7 @@
 | `#la-destination-dun-token` | [`05-destinations-modes-et-retrait.md`](moteur/05-destinations-modes-et-retrait.md#la-destination-dun-token) | LA 439.2.b.1 EST LE TROISIÈME APPELANT DU MÊME ARRÊT | 439.2.b.1, 449.1, 419.3, 355.2.a, 439.2.c, 439, 359.3.f, 359.3.e.6, 355.10.d.2, 190.3.a, 190.3.a.1, 185.2.a (+2) |
 | `#un-mode-injouable-nest-pas-offert` | [`05-destinations-modes-et-retrait.md`](moteur/05-destinations-modes-et-retrait.md#un-mode-injouable-nest-pas-offert) | UN MODE DONT LA 355.8 NE SATISFAIT AUCUNE CIBLE N'EST PAS OFFERT | 355.8, 355, 355.3, 355.10.d.2 |
 | `#le-retrait-rend-la-parole` | [`05-destinations-modes-et-retrait.md`](moteur/05-destinations-modes-et-retrait.md#le-retrait-rend-la-parole) | UNE CAPACITÉ DÉCLENCHÉE RETIRÉE REND LA PAROLE | 383.3.a.2, 340.2, 346.1 |
+| `#le-retrait-devant-un-item-finalise` | [`05-destinations-modes-et-retrait.md`](moteur/05-destinations-modes-et-retrait.md#le-retrait-devant-un-item-finalise) | ET UN RETRAIT DEVANT UN ITEM FINALISÉ REND LA PAROLE À SON CONTRÔLEUR | 383.3.b.1, 337.4, 340.4, 337.2 |
 | `#pas-de-drain-sous-une-resolution-ouverte` | [`05-destinations-modes-et-retrait.md`](moteur/05-destinations-modes-et-retrait.md#pas-de-drain-sous-une-resolution-ouverte) | UNE RÉPONSE QUI LAISSE LA RÉSOLUTION OUVERTE NE DRAINE AUCUN DÉCLENCHEMENT | 422.1.b, 453, 355.3, 355.15, 337.2, 359.2 |
 | `#un-siege-qui-joue-dans-un-showdown` | [`06-sieges-cpu-et-offre.md`](moteur/06-sieges-cpu-et-offre.md#un-siege-qui-joue-dans-un-showdown) | ET IL JOUE DANS UN SHOWDOWN, PAR LE MÊME CHEMIN | 338.1, 347.2, 347.1.a, 355, 355.8, 444, 347 |
 | `#un-siege-qui-repond` | [`06-sieges-cpu-et-offre.md`](moteur/06-sieges-cpu-et-offre.md#un-siege-qui-repond) | UN SIÈGE CPU RÉPOND DANS LA FENÊTRE, ET IL JOUE PAR LE CHEMIN DE L'HUMAIN. | 338.1.a.4, 355.8, 444, 813.1.c.1, 336, 310.2, 425, 355.9.a, 355.9.c, 330.1 |
@@ -77,7 +78,8 @@
 | `#le-replacement-optionnel` | [`07-etat-dentree-replacement-retardees.md`](moteur/07-etat-dentree-replacement-retardees.md#le-replacement-optionnel) | ⚠️ LE REPLACEMENT OPTIONNEL RESTE DEHORS, et la PILE N'ÉTAIT PAS CE QUI MANQUAIT | 371, 323.5, 466.1, 322, 466.3.d, 466.3, 466.5, 466.7 |
 | `#une-capacite-retardee` | [`07-etat-dentree-replacement-retardees.md`](moteur/07-etat-dentree-replacement-retardees.md#une-capacite-retardee) | UNE CAPACITÉ RETARDÉE EST UNE CAPACITÉ SANS SOURCE, ET LE PLATEAU LA PORTE | 390, 390.4 |
 | `#un-surcout-pour-le-tour` | [`07-etat-dentree-replacement-retardees.md`](moteur/07-etat-dentree-replacement-retardees.md#un-surcout-pour-le-tour) | UN SURCOÛT « *THIS TURN* » QU'UNE DÉCLENCHÉE POSE EST CETTE MÊME PASSIVE | 390, 185.2.a, 350.2 |
-| `#un-declencheur-retarde` | [`07-etat-dentree-replacement-retardees.md`](moteur/07-etat-dentree-replacement-retardees.md#un-declencheur-retarde) | Le DÉCLENCHEUR retardé (390.2) pose un Chain Item SANS source | 390.2, 392, 419.3, 383.3.d, 317.2.c, 390 |
+| `#un-declencheur-retarde` | [`07-etat-dentree-replacement-retardees.md`](moteur/07-etat-dentree-replacement-retardees.md#un-declencheur-retarde) | Le DÉCLENCHEUR retardé (390.2) pose un Chain Item SANS source | 390.2, 392, 419.3 |
+| `#la-cible-dune-retardee` | [`07-etat-dentree-replacement-retardees.md`](moteur/07-etat-dentree-replacement-retardees.md#la-cible-dune-retardee) | ET SON ÉTAPE 2 CIBLE SANS SOURCE | 355.5, 392, 390.2, 383.3.d, 317.2.c, 390 |
 | `#cacher-une-carte` | [`08-cacher-et-face-cachee.md`](moteur/08-cacher-et-face-cachee.md#cacher-une-carte) | CACHER UNE CARTE (421) EST ÉCRIT, ET CE N'EST NI JOUER NI DÉPLACER | 421, 811.1.c.1, 811.1.c.2, 429.2, 107.3.a, 811.1.b, 402.3, 310, 421.2.a, 107.3.c, 107.3.b, 811.5 (+12) |
 | `#jouer-depuis-la-face-cachee` | [`08-cacher-et-face-cachee.md`](moteur/08-cacher-et-face-cachee.md#jouer-depuis-la-face-cachee) | ET LA SECONDE MOITIÉ EST ÉCRITE : ON JOUE DEPUIS LA FACE CACHÉE | 811.1, 107.3.c, 419.1.a, 356.1, 419.3, 356.3, 809.1.c, 811.1.d.1, 811.1.d.1.a, 822.1.b, 054.1, 359.3.d (+10) |
 | `#la-borne-dune-carte-cachee` | [`08-cacher-et-face-cachee.md`](moteur/08-cacher-et-face-cachee.md#la-borne-dune-carte-cachee) | Les CIBLES sont bornées au Battlefield où la carte était cachée | 811.1.d.2, 811.1.d.2.a, 355.15, 355.9.a.2, 355.9.a |

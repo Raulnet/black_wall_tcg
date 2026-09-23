@@ -188,3 +188,137 @@ gelées — un `Targon's Peak` (graines 16 et 17) ou un `Zaun Warrens` (graine 2
 déclenchée de Conquer au siège 1, sous le `[Deathknell]` d'un `Undercover Agent` du siège 0
 (« *Discard 2, then draw 2* », un coût de base) RETIRÉ parce que la main de son contrôleur était
 vide. Même site, même faute.
+
+## Livrée
+
+<a id="livree"></a>
+**Livrée le 2026-09-23 en quatre tranches** (`0f6ae4bd` T1, `e8f6b5de` la bissection publiée,
+`59e3ce2e` T2, `9d608194` T3, T4 la mesure), **un schéma et son ADR** — **1.56**
+([ADR 0079](../adr/0079-schema-1-56-la-cible-dune-capacite-retardee.md)) —, **aucune ligne de JS
+ni de CSS**, et la grammaire **ne bouge pas** (aucun artefact à régénérer).
+
+| # | Défaut | Ce qui est écrit | ⚖️ |
+|---|---|---|---|
+| 1 | une capacité RETARDÉE qui CIBLE à son étape 2 levait la 392 (`Targon's Peak`) | `SuspendedResolution::$instanceId` nullable pour le SEUL arrêt `target` (`#sans-source`), toujours écrit, relecture qui LÈVE ailleurs ; `sourceInstanceId()` pour les dix autres lecteurs ; `openTriggeredTarget()` passe l'instance de l'item | n°1, A — **schéma 1.56** : `fromArray()` ne relisait pas un `null` |
+| 2 | un RETRAIT (383.3.b.1) devant un item FINALISÉ laissait la Chain sans Priority | `ChainProcess::giveTheFloorBack()` `#la-parole-apres-un-depart` — les TROIS sorties de la Chain (résolution, résolution immédiate, retrait) rendent la parole au contrôleur du suivant (337.4, 340.4) | n°2, A — le site, pas un garde dans `advance()` |
+| 3 | la mesure disait « sans gagnant : 1 » sans la graine, et un plantage arrêtait tout | `--seed=N`, la ligne « *graine N (tour T) : ce que porte le dernier plateau* », la graine d'un plantage nommée avant qu'il remonte | n°3, A |
+
+**Deux tests de scénario rejouable** (ADR 0010) tiennent les deux sites :
+`MeasuredSeedReplayTest` rejoue par le simulateur SANS BASE, sur les listes du corpus importées dans
+une transaction annulée, la graine 3 de `Jinx / Lee Sin` (site 1), la graine 17 de `Renekton / Zed`
+et la graine 16 de `Jinx / Lee Sin` (site 2) — et chacun des trois échoue quand son correctif est
+retiré, vérifié. Trois tests unitaires en plus : la frame sans source fait l'aller-retour
+(`DelayedTriggerTest` `#la-cible-dune-retardee`), un `null` sur un autre arrêt lève, une frame muette
+devant un item qui a une source ne se relit pas ; et `ChainProcessTest` `#le-quatrieme-gel`.
+
+## Mesures
+
+<a id="mesures"></a>
+
+<a id="couverture-147"></a>
+### La couverture — `make effects-coverage`, avant et après
+
+```bash
+make effects-coverage
+```
+
+| | avant (`b2bb380b`) | après | écart |
+|---|---|---|---|
+| jouables avec effet | 124 | **124** | 0 |
+| exécutables sans effet | 594 | **594** | 0 |
+| **refusées** | **462** | **462** | **0** |
+| déclencheurs neutralisés | 4 | 4 | 0 |
+
+**Le rapport entier est identique ligne pour ligne** (`diff` vide) : c'est un correctif de
+plomberie, et `Targon's Peak` était déjà exécutable depuis la task-142 — c'est ce qui la faisait
+lever.
+
+<a id="couverture-par-set-147"></a>
+### La couverture PAR SET (ADR 0074 §4)
+
+```bash
+docker compose exec -T -e APP_ENV=test php php var/set-coverage.php   # écrit var/set-coverage.json
+```
+
+| Set | Cartes | Jouables | Exécutables | Refusées avant | **Refusées après** |
+|---|---|---|---|---|---|
+| **OGS Proving Grounds** | 24 | 9 | 15 | 0 | **0** |
+| **OGN Origins** | 353 | 49 | 190 | 114 | **114** |
+| SFD Spiritforged | 287 | 25 | 150 | 112 | **112** |
+| UNL Unleashed | 288 | 23 | 139 | 126 | **126** |
+| VEN Vendetta | 228 | 18 | 100 | 110 | **110** |
+
+**Aucun Set ne bouge**, et c'est le résultat attendu : la task ne fait entrer aucune carte, elle
+rend mesurables deux paires qui ne l'étaient pas.
+
+<a id="cpu-147"></a>
+### Les paires CPU contre CPU — 30 parties, graines 1..30, `APP_ENV=dev`
+
+```bash
+docker compose exec -T php php -d memory_limit=4G bin/console riftbound:game:measure \
+    --deck1="Lux Proving Grounds" --deck2="Garen Proving Grounds" --runs=30
+docker compose exec -T php php -d memory_limit=4G bin/console riftbound:game:measure \
+    --deck1="Jinx Champion Deck Origin" --deck2="Lee Sin Champion Deck" --runs=30
+docker compose exec -T php php -d memory_limit=4G bin/console riftbound:game:measure \
+    --deck1="Renekton Draft" --deck2="Zed Look At The Moves" --runs=30
+```
+
+L'« avant » de la paire de référence est rejoué sur le code de `b2bb380b`
+(`git checkout b2bb380b -- src/Plugin/Riftbound/Game src/Plugin/Riftbound/Service
+src/Plugin/Riftbound/Command`, la même base, les mêmes artefacts, puis restauré). Les deux autres
+« avant » ne SE MESURAIENT PAS, et c'est le défaut lui-même : `Jinx / Lee Sin` levait à la graine 3,
+`Renekton / Zed` gelait à la graine 17 (task-145 : 29/30).
+
+| | Lux / Garen | Jinx / Lee Sin | Renekton / Zed |
+|---|---|---|---|
+| Victoires avant → après | 10 / 20 → **10 / 20** | *(lève à la graine 3)* → **7 / 23** | 22 / 7 → **22 / 8** |
+| Pas avant → après | 18 622 → **18 622** | — → **23 202** | 17 714 → **18 121** |
+| Demi-tours après (min/max/moy/σ) | 17 / 33 / 22.1 / 4.0 | 13 / 28 / 21.9 / 3.3 | 17 / 35 / 23.1 / 5.3 |
+| Cartes jouées avant → après | 1 078 → **1 078** | — → **1 131** | 792 → **806** |
+| Terminées | 30/30 | **30/30** | **30/30** (avant : 29/30) |
+| Gels / exceptions | 0 / 0 | **0 / 0** (avant : exception) | **0 / 0** (avant : 1 gel) |
+
+**LA PAIRE DE RÉFÉRENCE NE BOUGE D'AUCUN PAS**, graine par graine (« *Par graine :
+17,21,25,22,18,20,19,23,33,…* », identique au caractère près avant et après).
+
+**Le palier intermédiaire est publié, et il est ce qui a trouvé le troisième occupant** : `Jinx /
+Lee Sin` avec le T1 SEUL rendait **27/30, 6 / 21, 22 255 pas, sans gagnant : 3** — plus aucune
+exception, mais trois GELS aux graines 16, 17 et 27, tous du site 2 (`#la-bissection`). La paire
+était donc doublement non mesurable, et le T2 lève la seconde moitié.
+
+**`Renekton / Zed` bouge au-delà de la graine 17** (18 121 pas contre 17 714, 22 / 8 contre 22 / 7) :
+la graine 17 se joue désormais jusqu'au bout (30 demi-tours) au lieu de s'arrêter au tour 16, et
+les seize graines relevées sur `2c088c0e` avant elle (`--runs=17`, le relevé de la bissection :
+« *22,20,18,18,25,35,28,25,21,17,24,21,19,17,18,28,16* ») rendent la même longueur au caractère
+près, et la dix-septième passe de 16 à 30.
+
+<a id="batteries-147"></a>
+### Les batteries
+
+| Garde | Résultat |
+|---|---|
+| `make test` | **3 633 tests, 60 776 assertions, OK** — 3 notices PHPUnit préexistantes (`RulebookVersionTest`, des mocks sans attente) |
+| `make test-suites-check` | 3 633 = la somme des suites |
+| `make stan` / `make cs` | aucune erreur / 0 fichier corrigé |
+| `make rules-check` | vert (94 tests de l'outillage) |
+| `make check-anchors` | 1 537 références, 0 cassée |
+| `make moteur-check GAME=riftbound` | l'index correspond |
+| `make adr-index` | 80 ADR, aucun diff |
+| `make db-e2e` puis `make js-e2e` | **68 passed** (10,3 min) |
+
+## Journal des .agent
+
+**`.agent/moteur.md` et `.agent/database.md` racine ne reçoivent rien** (ADR 0076). Les sections
+vivent dans le plugin, au présent, une ancre par section neuve :
+
+- **`moteur/07-etat-dentree-replacement-retardees.md`** gagne `#la-cible-dune-retardee` (355.5.b,
+  392, schéma 1.56) sous `#un-declencheur-retarde` ;
+- **`moteur/05-destinations-modes-et-retrait.md`** gagne `#le-retrait-devant-un-item-finalise`
+  (383.3.b.1, 337.4, 340.4) sous `#le-retrait-rend-la-parole`.
+
+**`database.md`** (plugin) gagne la ligne **1.56**. Le `CLAUDE.md` racine gagne une ligne à son bloc
+de commandes (`--seed=17`), sans numéro de règle.
+
+`MOTEUR_INDEX.md` est **régénéré** (`make moteur-index GAME=riftbound`), jamais édité ;
+`.agent/mesures.md` aussi (`make measures-index`), `docs/adr/README.md` (`make adr-index`) et
+l'index du règlement (`make rules-index GAME=riftbound`).
