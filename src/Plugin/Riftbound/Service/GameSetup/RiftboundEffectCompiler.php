@@ -2226,6 +2226,16 @@ final readonly class RiftboundEffectCompiler
                 return null;
             }
 
+            // 477.2 (task-149) — la passive qui EMPRUNTE des capacités (`Heimerdinger`), routée ici
+            // pour le motif des précédentes : `ContinuousGrantShape` la refuserait sous
+            // `static:operation:grant_ability_pool`. Ce qui est rendu est jeté —
+            // {@see RiftboundActivations} relit l'artefact à chaque offre (363).
+            if (BorrowedAbilitiesShape::isPool($ability)) {
+                BorrowedAbilitiesShape::lendersIn($ability);
+
+                return null;
+            }
+
             // 383.1 — la passive qui AMPLIFIE un déclenchement, routée ici pour le motif des trois
             // précédentes : `ContinuousGrantShape::assertIsModifier()` la refuserait sous
             // `static:trigger_amplifier`, un mot qui recouvre 5 cartes et trois textes. Ce qui est
@@ -4621,6 +4631,33 @@ final readonly class RiftboundEffectCompiler
         if (($ability['value'] ?? null) !== null) {
             throw new EffectNotCompilable(EffectCompilationRefusal::UnsupportedKeyword, $keywordId . ':valued');
         }
+    }
+
+    /**
+     * <a id="les-preteurs"></a>
+     * **477.2 — la population dont cette carte EMPRUNTE les capacités `[Exhaust]`**, ou `null`
+     * quand elle n'en emprunte aucune (task-149, {@see BorrowedAbilitiesShape}).
+     *
+     * Une forme illisible rend `null` et jamais un refus : la carte entière l'a déjà été par son
+     * nom à la compilation, donc elle n'est jamais sur le Board d'une partie qui la demanderait.
+     */
+    public function lendersOf(string $cardId): ?TargetRequirement
+    {
+        $artifact = $this->ast->read($cardId);
+
+        foreach (is_array($artifact['abilities'] ?? null) ? $artifact['abilities'] : [] as $ability) {
+            if (!is_array($ability) || !BorrowedAbilitiesShape::isPool($ability)) {
+                continue;
+            }
+
+            try {
+                return BorrowedAbilitiesShape::lendersIn($ability);
+            } catch (EffectNotCompilable) {
+                return null;
+            }
+        }
+
+        return null;
     }
 
     /**

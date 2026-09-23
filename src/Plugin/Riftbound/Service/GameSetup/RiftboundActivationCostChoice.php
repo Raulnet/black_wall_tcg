@@ -222,7 +222,7 @@ final readonly class RiftboundActivationCostChoice
             return $applies ? $cost->costs : null;
         }
 
-        foreach ($this->effects->activations($source->cardId, $source->instanceId) as $activation) {
+        foreach ($this->effects->activations($item->borrowedCardId ?? $source->cardId, $source->instanceId) as $activation) {
             if ($activation->abilityIndex === $item->sourceAbilityIndex) {
                 return $activation->costs;
             }

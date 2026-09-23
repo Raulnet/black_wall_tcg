@@ -310,6 +310,7 @@ final readonly class RiftboundDiscretionaryAction
                 $activate['instanceId'],
                 $activate['abilityIndex'],
                 $activations,
+                $activate['borrowedCardId'],
             );
         }
 

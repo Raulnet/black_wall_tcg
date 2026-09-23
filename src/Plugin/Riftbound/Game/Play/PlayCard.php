@@ -504,6 +504,10 @@ final readonly class PlayCard
         int $abilityIndex,
         ?ActivationPermission $permission = null,
         ?ActivationRestriction $restriction = null,
+        // 477.2 (task-149) — la carte dont le TEXTE est joué quand la source l'EMPRUNTE
+        // (`ChainItem` `#la-capacite-empruntee`), `null` sinon. Elle arrive en argument comme la
+        // permission : `Game/` ne lit aucun corpus (§7.3).
+        ?string $borrowedCardId = null,
     ): ChainItem {
         $source = $this->sourceOnBoard($game, $seatIndex, $instanceId);
         $this->assertActivationTiming($game, $seatIndex, $permission);
@@ -518,6 +522,7 @@ final readonly class PlayCard
             ChainItemKind::Ability,
             sourceAbilityIndex: $abilityIndex,
             awaitsController: true,
+            borrowedCardId: $borrowedCardId,
         );
         $game->pushChainItem($item);
 

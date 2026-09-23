@@ -3260,7 +3260,7 @@
                             "type": "null"
                         }
                     ],
-                    "$comment": "Required (non-null) only when operation is grant_ability_pool. Unlike grantedAbility (ONE fixed, printed ability - a static, known-at-parse-time quote), this grants a DYNAMIC, evolving set: every qualifying Activated Ability currently printed on every object matching a filter, re-evaluated as the board changes - 'I have all [Exhaust] abilities of all friendly legends, units, and gear.' (Heimerdinger, Inventor, rule 472.2.a: 'Duplicating Rules Text from one Game Object to another'). The only corpus card with this shape; still grounded in a cited rule rather than left as a guess, unlike a purely hypothetical extension."
+                    "$comment": "Required (non-null) only when operation is grant_ability_pool. Unlike grantedAbility (ONE fixed, printed ability - a static, known-at-parse-time quote), this grants a DYNAMIC, evolving set: every qualifying Activated Ability currently printed on every object matching a filter, re-evaluated as the board changes - 'I have all [Exhaust] abilities of all friendly legends, units, and gear.' (Heimerdinger, Inventor, rule 477.2.a: 'grant, remove, or replace the abilities or rules text of Game Objects'). The only corpus card with this shape; still grounded in a cited rule rather than left as a guess, unlike a purely hypothetical extension."
                 },
                 "grantedTag": {
                     "anyOf": [
@@ -3663,7 +3663,7 @@
                     "enum": [
                         "exhaust"
                     ],
-                    "$comment": "Rule 472.2.a ('Duplicating Rules Text from one Game Object to another'). Selects which of the SOURCE objects' own Activated Abilities qualify to be duplicated - only those whose cost includes this CostNode kind. 'exhaust' is the only value evidenced (Heimerdinger, Inventor: 'I have all [Exhaust] abilities of all friendly legends, units, and gear.' - the [Exhaust] SYMBOL here marks an activated ability's self-exhaust cost, not a KeywordDictionary entry, hence a separate small enum here rather than reusing KeywordId). Kept a single-value enum rather than free text - matches DelayedEffectNode's 'scope' precedent - so a future differently-worded card is forced to extend this deliberately rather than silently drift."
+                    "$comment": "Rule 477.2.a ('grant, remove, or replace the abilities or rules text of Game Objects'). Selects which of the SOURCE objects' own Activated Abilities qualify to be duplicated - only those whose cost includes this CostNode kind. 'exhaust' is the only value evidenced (Heimerdinger, Inventor: 'I have all [Exhaust] abilities of all friendly legends, units, and gear.' - the [Exhaust] SYMBOL here marks an activated ability's self-exhaust cost, not a KeywordDictionary entry, hence a separate small enum here rather than reusing KeywordId). Kept a single-value enum rather than free text - matches DelayedEffectNode's 'scope' precedent - so a future differently-worded card is forced to extend this deliberately rather than silently drift."
                 },
                 "of": {
                     "$ref": "#/$defs/TargetNode",

@@ -1088,8 +1088,20 @@ final class Boardgame implements \JsonSerializable
      * **EXACTE** : le compilateur refusait `modifier:layer:trait`, donc rien ne pouvait en poser.
      * La relecture **LÈVE** sur une couche ou une opération inconnue (`EffectLayer::from()`,
      * `ModifierOperation::from()`).
+     *
+     * La **1.60** (task-149, 2026-09-23, [ADR 0083](../../../../docs/adr/0083-schema-1-60-les-capacites-empruntees.md))
+     * ajoute **`borrowedCardId`** aux items de la Chain (477.2) : la carte dont le TEXTE est joué
+     * quand la source l'EMPRUNTE — « *I have all [Exhaust] abilities of all friendly legends,
+     * units, and gear* » (`Heimerdinger, Inventor`). L'item a Heimerdinger pour source (il
+     * s'épuise, « *me* » le désigne) et l'autre carte pour texte ({@see \App\Plugin\Riftbound\Game\Chain\ChainItem}
+     * `#la-capacite-empruntee`).
+     *
+     * Un payload 1.59 se lit donc « ***aucune capacité n'est empruntée*** », ce qui est la lecture
+     * **EXACTE** : le compilateur refusait `static:operation:grant_ability_pool`. La clef est
+     * **ABSENTE** quand le texte est celui de la source, et la relecture **LÈVE** sur une valeur
+     * qui n'est pas un identifiant de carte.
      */
-    public const SCHEMA_VERSION = '1.59';
+    public const SCHEMA_VERSION = '1.60';
 
     /** @var list<Player> exactly 2 for the MVP (self::MIN_PLAYERS/MAX_PLAYERS) - kept as a list, not two named properties, so this class does not need a shape change when a later Mode of Play allows more (rule 483.1: modes range 2-4 players per GameStructure.json). */
     private array $players;
