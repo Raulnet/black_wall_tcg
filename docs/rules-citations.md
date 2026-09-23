@@ -8,10 +8,10 @@ Il répond à la question qu'un diff de règlement laisse ouverte : **une règle
 
 | Mesure | Valeur |
 |---|---|
-| Citations retenues | 38 945 |
+| Citations retenues | 38 946 |
 | — structurelles | 3 846 |
 | — documentaires | 26 523 |
-| — historiques | 8 576 |
+| — historiques | 8 577 |
 | Règles distinctes citées | 1 484 |
 | Fichiers citants | 1 051 |
 | Citations vers un numéro **inexistant** | 143 |
@@ -23,21 +23,21 @@ Il répond à la question qu'un diff de règlement laisse ouverte : **une règle
 |---|---|
 | .agent | 78 |
 | CLAUDE.md | 14 |
-| docs | 9 783 |
+| docs | 9 784 |
 | src/Plugin/Riftbound | 19 696 |
 | tests/Api | 1 597 |
 | tests/Plugin/Riftbound | 7 777 |
 
 ## Ce que la grammaire écarte, et sous quel nom
 
-Chaque famille est **comptée** plutôt que crue : c'est la seule façon de dire qu'un tri de 49 825 occurrences brutes en a gardé 38 945.
+Chaque famille est **comptée** plutôt que crue : c'est la seule façon de dire qu'un tri de 49 825 occurrences brutes en a gardé 38 946.
 
 | Masque ou rejet | Occurrences | Ce que c'est |
 |---|---|---|
-| carte | 16 399 | un identifiant de carte (`ogn-039-298`) — son suffixe est le numéro du set |
+| carte | 16 400 | un identifiant de carte (`ogn-039-298`) — son suffixe est le numéro du set |
 | tableau-de-mesure | 4 111 | une cellule d'une ligne de tableau à trois nombres nus ou plus |
 | date | 2 499 | une date `AAAA-MM-JJ` |
-| millier | 1 865 | un séparateur de milliers (« 1 072 cartes ») |
+| millier | 1 870 | un séparateur de milliers (« 1 072 cartes ») |
 | pas-un-numero-du-reglement | 1 615 | un nombre hors de toute plage du règlement, sans preuve |
 | unite | 94 | une unité collée (`px`, `ms`, `Mo`…) |
 | code-http | 57 | un code HTTP (`assertStatusCodeSame(422)`) — le seul faux ami à porter un numéro RÉEL du règlement |
@@ -1195,7 +1195,7 @@ Par numéro. `S` / `D` / `H` sont les trois natures ; la colonne « Fichiers » 
 | 477.1 | — | 48 | 1 | 33 | 14 | `docs/tasks/task-149-gemcraft-seer-mushroom-pouch-ava-achiever-convergent-mutation-dr-mundo-ekko-heimerdinger-et-malzahar.md`,… |
 | 477.1.a | — | 1 | 0 | 1 | 0 | `src/Plugin/Riftbound/Ast/Grammar/AstAssembler.php` |
 | 477.1.a.1 | — | 11 | 2 | 8 | 1 | `src/Plugin/Riftbound/Game/Layers/EffectLayer.php`, `src/Plugin/Riftbound/Game/Layers/ModifierOperation.php`,… |
-| 477.1.b | — | 5 | 0 | 5 | 0 | `docs/adr/0082-schema-1-59-la-couche-trait.md`, `src/Plugin/Riftbound/.agent/moteur/18-charge-utile-et-structure-du-tour.md`,… |
+| 477.1.b | — | 6 | 0 | 5 | 1 | `docs/adr/0082-schema-1-59-la-couche-trait.md`,… |
 | 477.2 | — | 195 | 15 | 144 | 36 | `src/Plugin/Riftbound/Game/Layers/LayersResolver.php`, `src/Plugin/Riftbound/Service/GameSetup/RiftboundEffectCompiler.php`,… |
 | 477.2.a | — | 7 | 0 | 5 | 2 | `docs/adr/0083-schema-1-60-les-capacites-empruntees.md`, `docs/adr/0055-schema-1-40-le-deflect-accorde.md`,… |
 | 477.2.b | — | 10 | 0 | 10 | 0 | `src/Plugin/Riftbound/Game/Layers/ModifierOperation.php`, `src/Plugin/Riftbound/.agent/moteur/13-permissions.md`,… |
@@ -1768,7 +1768,7 @@ C'est une règle du dépôt, écrite dans ce fichier même : « *le moment où l
 | 507 | 340.1 | `EffectExecutor` (task-04, rule 340.1 — it resolves a Chain Item's instructions and, since |
 | 509 | 473 | 473-480 — an object's current Might, recomputed on every read from printed characteristics, |
 | 509 | 480 | 473-480 — an object's current Might, recomputed on every read from printed characteristics, |
-| 516 | 478 | dependency (478-479) and the Trait layer (477.1) have no producer and no branch — see its |
-| 516 | 479 | dependency (478-479) and the Trait layer (477.1) have no producer and no branch — see its |
-| 516 | 477.1 | dependency (478-479) and the Trait layer (477.1) have no producer and no branch — see its |
+| 516 | 478 | dependency (478-479) has no producer and no branch — the Trait layer (477.1) is written since |
+| 516 | 479 | dependency (478-479) has no producer and no branch — the Trait layer (477.1) is written since |
+| 516 | 477.1 | dependency (478-479) has no producer and no branch — the Trait layer (477.1) is written since |
 | 518 | 477.3.b | cost. Snapshotting (477.3.b) is written since task-92 and moves no schema: what the rule remembers |
