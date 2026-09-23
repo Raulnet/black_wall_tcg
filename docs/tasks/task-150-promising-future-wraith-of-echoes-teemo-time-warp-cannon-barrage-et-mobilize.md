@@ -168,3 +168,70 @@ aucune carte n'en écoute.
 
 −6 textes OGN (8 impressions) et les Riven ; un schéma ; trois paires de mesure qui JOUENT les
 entrantes ; le refus de Promising Future renvoyé à la grammaire s'il y reste.
+
+## Mesures
+
+> **Provisoire, tenu au fil de l'eau** (consigne de la 149 : deux agents coupés en plein T4). Les
+> chiffres « avant » sont relevés sur la base `24d281f2`, dans le worktree, AVANT toute
+> modification de `src/`.
+
+<a id="couverture-150"></a>
+### La couverture — `make effects-coverage`
+
+| | Jouables avec effet | Exécutables sans effet | Refusées | Déclencheurs inertes |
+|---|---|---|---|---|
+| avant (`24d281f2`) | 127 | 615 | 438 | 4 |
+
+<a id="couverture-par-set-150"></a>
+### Par Set — `var/set-coverage.php`
+
+| Set | avant (jouables / sans effet / refusées) |
+|---|---|
+| OGS | 9 / 15 / **0** |
+| OGN | 51 / 203 / **99** |
+| SFD | 25 / 153 / **109** |
+| UNL | 23 / 142 / **123** |
+| VEN | 19 / 102 / **107** |
+
+Les refus de départ des textes de la task, relevés sur la base :
+
+| Carte | Refus avant |
+|---|---|
+| `Promising Future` (ogn-115-298) | `unsupported_field:predict.target:zone:owner:target_binding` |
+| `Wraith of Echoes` (ogn-118-298) | `unsupported_trigger:ordinal:filtered_subject` |
+| `The Dreaming Tree` (ogn-292-298) | `unsupported_trigger:ordinal:filtered_subject` |
+| `Teemo, Strategist` ×4 (ogn-121-298, -a, sfd-230-221, -star) | `unsupported_node:count:filter:no_type` |
+| `Riven, Shattered` ×2 (ven-041-166, ven-171-166) | `unsupported_node:count:filter:no_type` |
+| `Time Warp` (ogn-122-298) | `unsupported_effect:take_additional_turn` |
+| `Cannon Barrage` (ogn-127-298) | `targeting_effect:deal_damage:filter:namedConditions:is_in_combat` |
+| `Mobilize` (ogn-134-298) | `unsupported_node:shortfall` |
+| `Catalyst of Aeons` (ogn-138-298) | `unsupported_node:shortfall` |
+
+<a id="cpu-150"></a>
+### Les paires CPU — `riftbound:game:measure`, 30 parties, graines 1..30, `php -d memory_limit=4G`
+
+| Paire | avant (score / pas / gels) |
+|---|---|
+| `Lux Proving Grounds` / `Garen Proving Grounds` | 10-20 / 18 622 / 0 |
+| `Renekton Draft` / `Zed Look At The Moves` | 22-8 / 18 121 / 0 |
+| `Orn Power Nexus 9 Seals` / `Voilbear Dragon Storm` | 17-13 / 20 676 / 0 |
+| `Teemo Turbo Tempo` / `Kai Sa Daughter Of The Void By Prohell` | 1-29 / 17 190 / 0 |
+| `Lux Infinite 1` / `Jayce Aurora Blue 1` | 18-12 / 30 482 / 0 |
+
+### Relevés intermédiaires (au fil de l'eau)
+
+**Après T1** (Cannon Barrage, Mobilize, Catalyst, Teemo) — `var/set-coverage.php` : OGN 99 → **94**,
+SFD 109 → **107**, VEN 107 → **105** (UNL et OGS inchangés). Les neuf mouvements, tous vers
+l'exécutable, sans une sortante :
+
+| Carte | avant → après T1 |
+|---|---|
+| `Cannon Barrage` (ogn-127-298) | `targeting_effect:deal_damage:filter:namedConditions:is_in_combat` → **entre** |
+| `Mobilize` (ogn-134-298) | `unsupported_node:shortfall` → **entre** |
+| `Catalyst of Aeons` (ogn-138-298) | `unsupported_node:shortfall` → **entre** |
+| `Teemo, Strategist` ×4 | `unsupported_node:count:filter:no_type` → **entrent** |
+| `Riven, Shattered` ×2 (ven-041, ven-171) | `unsupported_node:count:filter:no_type` → **entrent** |
+
+Le sort témoin de `GameSessionPlaySpellTest` (`UNPLAYABLE_SPELL`, la couche `not_executable`) était
+`Catalyst of Aeons` : il devient `Bullet Time` (ogn-268-298), 1 Energy, refusé sous
+`unsupported_node:cost_gated:sequence:resource` (`#elle-a-change-150`).

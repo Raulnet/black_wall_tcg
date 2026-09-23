@@ -3438,20 +3438,34 @@ final class RiftboundEffectCompilerTest extends TestCase
     }
 
     /**
-     * La logique de carte que rien n'évalue — `shortfall`, `choose`, `optional` — est hors
-     * périmètre et refusée par son `kind`.
+     * La logique de carte que rien n'évalue — `for_each` — est hors périmètre et refusée par son
+     * `kind`.
      *
      * **`conditional` n'en fait plus partie depuis la task-35**, et c'est ce que ce test dit en
      * creux : il est refusé par sa **condition** et non par sa sorte (`#conditional-par-forme`).
+     * **`shortfall` non plus depuis la task-150** (430.5, `#un-manque-est-deux-pas`) : il est
+     * refusé par ce qu'il compare, quand ce n'est pas un Channel.
      */
     public function test_a_structural_node_out_of_scope_is_refused_by_its_kind(): void
     {
         $this->artifact('cond', [$this->spellEffect([
-            'kind' => 'shortfall',
+            'kind' => 'for_each',
             'then' => $this->action('draw', 1),
         ])]);
 
-        $this->assertRefused('cond', EffectCompilationRefusal::UnsupportedNode, 'shortfall');
+        $this->assertRefused('cond', EffectCompilationRefusal::UnsupportedNode, 'for_each');
+    }
+
+    /** **430.5 — un manque ne lit qu'un Channel** (`#un-seul-ecrivain`), toute autre action par son nom. */
+    public function test_a_shortfall_on_another_action_is_refused_by_that_action(): void
+    {
+        $this->artifact('short', [$this->spellEffect([
+            'kind' => 'shortfall',
+            'action' => $this->action('draw', 1),
+            'ifShort' => $this->action('draw', 1),
+        ])]);
+
+        $this->assertRefused('short', EffectCompilationRefusal::UnsupportedNode, 'shortfall:action:draw');
     }
 
     /**

@@ -7,6 +7,7 @@ namespace App\Plugin\Riftbound\Service\GameSetup;
 use App\Plugin\Riftbound\Game\Effect\DerivedAmount;
 use App\Plugin\Riftbound\Game\Effect\DerivedStat;
 use App\Plugin\Riftbound\Game\Effect\PlayerStat;
+use App\Plugin\Riftbound\Game\Layers\PrintedOnlyKeyword;
 use App\Plugin\Riftbound\Game\Layers\TriggeredKeyword;
 use App\Plugin\Riftbound\Game\Play\MightBound;
 use App\Plugin\Riftbound\Game\Play\TargetController;
@@ -59,6 +60,9 @@ final class DerivedAmountShape
     /** 359.3.f.1 — « *here* », le seul `namedConditions` de Location que la grammaire écrive. */
     private const HERE = 'is_at_my_battlefield';
 
+    /** 718 — « *attached to me* », une relation à la source ({@see TargetRequirement} `#attache-a-la-source`). */
+    private const ATTACHED_TO_ME = 'is_attached_to_me';
+
     /** 355.2.a — un Battlefield est une CASE du Board, jamais un objet posé dessus (141.1.a.1). */
     private const BATTLEFIELD = 'battlefield';
 
@@ -91,6 +95,13 @@ final class DerivedAmountShape
         // l'appelant qui compte par {@see \App\Plugin\Riftbound\Game\Effect\Condition\BoardPopulation}
         // — un pas de résolution compte par un autre énumérateur, qui ne balaie aucune zone.
         bool $countsAZone = false,
+        // <a id="le-compte-dun-lot"></a>
+        // 424 / 811.5 (task-150, le ⚖️ n°2 de la task-141) — la taille du LOT qu'un pas ANTÉRIEUR
+        // de la même résolution a révélé du dessus du Main Deck, `null` quand aucun ne l'a fait.
+        // « *Deal 1 for each card with [Hidden]* » (`Teemo, Strategist`) compte ce lot et pas le
+        // Board : la grammaire écrit un compte SANS type ni zone, et c'est le pas qui précède qui
+        // dit quelle population est « *card* » ({@see DerivedAmount} `#le-lot-revele`).
+        ?int $revealedLot = null,
     ): DerivedAmount {
         $kind = is_array($amount) && is_string($amount['kind'] ?? null) ? $amount['kind'] : 'malformed';
 
@@ -102,7 +113,7 @@ final class DerivedAmountShape
         }
 
         if ($kind === 'binary' && is_array($amount)) {
-            return self::countedAmount($amount, $allowsMight);
+            return self::countedAmount($amount, $allowsMight, $revealedLot);
         }
 
         if ($kind === 'stat_ref' && is_array($amount) && PlayerStat::tryFrom((string) ($amount['stat'] ?? '')) !== null) {
@@ -289,7 +300,7 @@ final class DerivedAmountShape
      *
      * @throws UnreadableDerivedAmount
      */
-    private static function countedAmount(array $amount, bool $allowsMight): DerivedAmount
+    private static function countedAmount(array $amount, bool $allowsMight, ?int $revealedLot = null): DerivedAmount
     {
         $op = is_string($amount['op'] ?? null) ? $amount['op'] : 'malformed';
 
@@ -316,8 +327,53 @@ final class DerivedAmountShape
         }
 
         $of = is_array($right['of'] ?? null) ? $right['of'] : [];
+        $lotKeyword = self::lotKeywordIn($of);
+
+        if ($lotKeyword !== null) {
+            // `#le-compte-dun-lot` — sans lot révélé devant lui, « *each card with [Hidden]* »
+            // n'a aucune population : le Board n'a pas de « *card* » à lire (une carte du Board est
+            // un objet, 108), et deviner une zone serait inventer ce que la carte ne dit pas.
+            return $revealedLot === null
+                ? throw new UnreadableDerivedAmount('count:filter:no_type:keyword:no_revealed_lot')
+                : DerivedAmount::ofRevealedCount($left['amount'], $revealedLot, $lotKeyword);
+        }
 
         return DerivedAmount::ofCount($left['amount'], self::population($of, $allowsMight));
+    }
+
+    /**
+     * **`#le-compte-dun-lot` — le mot-clef IMPRIMÉ d'un compte qui ne nomme QUE lui**, ou `null`.
+     *
+     * La forme est exacte : `each`, aucun type, aucun tag, aucune zone ni référence, et UN
+     * identifiant que {@see PrintedOnlyKeyword} connaît. Toute autre forme reste au lecteur de
+     * population, qui la refuse par son nom.
+     *
+     * @param array<string, mixed> $of
+     */
+    private static function lotKeywordIn(array $of): ?PrintedOnlyKeyword
+    {
+        $filter = is_array($of['filter'] ?? null) ? $of['filter'] : [];
+        $keywords = is_array($filter['hasKeywordIds'] ?? null) ? $filter['hasKeywordIds'] : [];
+
+        if (($of['determiner'] ?? null) !== 'each' || count($keywords) !== 1) {
+            return null;
+        }
+
+        foreach (['bindingId', 'quantity', 'zone', 'reference'] as $field) {
+            if (($of[$field] ?? null) !== null) {
+                return null;
+            }
+        }
+
+        foreach ($filter as $field => $value) {
+            if ($field !== 'hasKeywordIds' && $value !== null && $value !== []) {
+                return null;
+            }
+        }
+
+        $written = $keywords[array_key_first($keywords)];
+
+        return is_string($written) ? PrintedOnlyKeyword::tryFrom($written) : null;
     }
 
     /**
@@ -371,10 +427,11 @@ final class DerivedAmountShape
         }
 
         $filter = is_array($of['filter'] ?? null) ? $of['filter'] : [];
-        $types = self::typesIn($filter);
-        [$state, $here, $mighty] = self::namedIn($filter, $allowsMight);
+        $tags = self::tagsIn($filter);
+        $types = $tags === [] ? self::typesIn($filter) : self::optionalTypesIn($filter);
+        [$state, $here, $mighty, $attached] = self::namedIn($filter, $allowsMight);
 
-        foreach (['tags', 'lacksTags', 'lacksNamedConditions', 'statComparisons', 'excludes', 'hasNamedTag'] as $field) {
+        foreach (['lacksTags', 'lacksNamedConditions', 'statComparisons', 'excludes', 'hasNamedTag'] as $field) {
             $value = $filter[$field] ?? null;
 
             if ($value !== null && $value !== []) {
@@ -389,7 +446,56 @@ final class DerivedAmountShape
             state: $state,
             mightBound: $mighty ? MightBound::mighty() : null,
             keyword: self::keywordIn($filter),
+            tags: $tags,
+            // 718 — « *attached to me* » (`Riven, Shattered`, task-150 — {@see TargetRequirement}
+            // `#attache-a-la-source`).
+            attachedToSource: $attached,
         );
+    }
+
+    /**
+     * <a id="un-compte-par-tag"></a>
+     * **150.2 — les TAGS d'une population comptée**, en `originId` (`TagVocabulary`), ou `[]`.
+     *
+     * « *for each Equipment attached to me* » (`Riven, Shattered`, task-150, le ⚖️ n°2 de la
+     * task-141) : un tag BORNE une population comme une classification (`#le-tag-dune-population`,
+     * task-113), donc un compte sans type mais tagué est lisible. Un tag hors du dictionnaire fermé
+     * est refusé par son nom — le slugifier donnerait une population VIDE, sans erreur.
+     *
+     * @param array<string, mixed> $filter
+     *
+     * @return list<string>
+     *
+     * @throws UnreadableDerivedAmount
+     */
+    private static function tagsIn(array $filter): array
+    {
+        $tags = [];
+
+        foreach (is_array($filter['tags'] ?? null) ? $filter['tags'] : [] as $printed) {
+            $originId = is_string($printed) ? TagVocabulary::originIdOf($printed) : null;
+
+            $tags[] = $originId ?? throw new UnreadableDerivedAmount(
+                'count:filter:tag:' . (is_string($printed) ? $printed : 'malformed'),
+            );
+        }
+
+        return $tags;
+    }
+
+    /**
+     * Les types d'une population que ses TAGS bornent déjà (`#un-compte-par-tag`) — vides admis.
+     *
+     * @param array<string, mixed> $filter
+     *
+     * @return list<string>
+     */
+    private static function optionalTypesIn(array $filter): array
+    {
+        return array_values(array_map(
+            strval(...),
+            is_array($filter['cardTypeIds'] ?? null) ? $filter['cardTypeIds'] : [],
+        ));
     }
 
     /**
@@ -481,7 +587,7 @@ final class DerivedAmountShape
      *
      * @param array<string, mixed> $filter
      *
-     * @return array{0: TargetState|null, 1: bool, 2: bool}
+     * @return array{0: TargetState|null, 1: bool, 2: bool, 3: bool}
      *
      * @throws UnreadableDerivedAmount
      */
@@ -491,6 +597,7 @@ final class DerivedAmountShape
         $state = null;
         $here = false;
         $mighty = false;
+        $attached = false;
 
         foreach ($named as $condition) {
             $condition = is_string($condition) ? $condition : 'malformed';
@@ -512,6 +619,13 @@ final class DerivedAmountShape
                 continue;
             }
 
+            if ($condition === self::ATTACHED_TO_ME) {
+                // 718 — une RELATION à la source (`#un-compte-par-tag`).
+                $attached = true;
+
+                continue;
+            }
+
             if ($condition === self::MIGHTY) {
                 // 708 / 476 — la seule lecture de ce filtre qui traverse les couches
                 // (`#la-borne-de-la-476`).
@@ -525,7 +639,7 @@ final class DerivedAmountShape
             throw new UnreadableDerivedAmount('count:filter:named:' . $condition);
         }
 
-        return [$state, $here, $mighty];
+        return [$state, $here, $mighty, $attached];
     }
 
     /**

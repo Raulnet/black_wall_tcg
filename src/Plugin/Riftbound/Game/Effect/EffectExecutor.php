@@ -243,6 +243,11 @@ final readonly class EffectExecutor
         // monté à la main, la stance de `$bonusDamage` : le nombre est alors inconnaissable, et la
         // 359.3.f.2.a fait ignorer l'instruction plutôt que d'infliger un nombre inventé.
         private ?PrintedCharacteristics $printed = null,
+        // 424 / 811.5 — le lot du dessus du Main Deck, pour le COMPTE d'un lot révélé (`Teemo,
+        // Strategist`, task-150 — {@see DerivedAmount} `#le-lot-revele`), et le VINGT-TROISIÈME
+        // collaborateur : la définition unique de « le lot » ({@see PoolCandidates} `#le-lot`).
+        // `null` est le régime d'un plateau monté à la main, la stance de `$printed`.
+        private ?PoolCandidates $pool = null,
     ) {
     }
 
@@ -298,6 +303,8 @@ final readonly class EffectExecutor
         }
 
         $targets = $single;
+        /** @var array<int, int> $channeled 430.5 — rang d'un Channel → runes posées (`#le-manque-est-transitoire`) */
+        $channeled = [];
 
         foreach ($effect->steps as $index => $step) {
             if ($index < $fromStep) {
@@ -371,10 +378,38 @@ final readonly class EffectExecutor
                 return $index;
             }
 
+            // <a id="le-manque-est-transitoire"></a>
+            // 430.5 — « *If you couldn't channel N runes this way* » ({@see ShortfallInstruction}) :
+            // le nombre de runes que le Channel du rang lu a POSÉES vit dans cette boucle et nulle
+            // part ailleurs — ni sur le plateau, ni dans ce service, `readonly` et réentrant. Rien ne
+            // suspend entre l'écrivain et le lecteur (`RiftboundEffectCompiler`
+            // `#un-manque-est-deux-pas`), donc une reprise ne peut pas tomber entre eux.
+            if ($step->effect instanceof ShortfallInstruction) {
+                $placed = $channeled[$step->effect->ofStep] ?? throw new \LogicException(
+                    'Rule 430.5: a shortfall reads a Channel this resolution has not performed.',
+                );
+
+                if ($step->effect->isShort($placed)) {
+                    foreach ($step->effect->then as $then) {
+                        $this->perform($game, $seatIndex, $then, $index, $targets, $sourceInstanceId, $effect->address, $facts, $effect->purpose, $multi, $identity);
+                    }
+                }
+
+                continue;
+            }
+
+            $runesBefore = $step->effect === ExecutableEffect::Channel ? $this->runesInRuneDecks($game) : null;
+
             // 390.4 — l'adresse de CET effet accompagne chaque pas, parce qu'un `delayed` en écrit
             // la recette ({@see EffectAddress} `#pourquoi`). Elle est portée par le `CompiledEffect`
             // et non par ce service, qui est `readonly` et réentrant.
             $this->perform($game, $seatIndex, $step, $index, $targets, $sourceInstanceId, $effect->address, $facts, $effect->purpose, $multi, $identity);
+
+            if ($runesBefore !== null) {
+                // 430.3 — « *as many as possible* » : ce qui a quitté les Rune Decks est ce qui a été
+                // posé, quel que soit le siège qui a accompli l'action (411.1).
+                $channeled[$index] = $runesBefore - $this->runesInRuneDecks($game);
+            }
         }
 
         return null;
@@ -449,6 +484,18 @@ final readonly class EffectExecutor
         }
     }
 
+    /** 430.3 — combien de runes les Rune Decks portent encore, tous sièges confondus. */
+    private function runesInRuneDecks(Boardgame $game): int
+    {
+        $count = 0;
+
+        foreach ($game->players() as $player) {
+            $count += count($player->runeDeck->cards());
+        }
+
+        return $count;
+    }
+
     /**
      * **355.15 / 359.3.e.14** — la cible de ce pas : la sienne, ou celle d'un pas **antérieur**
      * auquel il est lié.
@@ -504,6 +551,11 @@ final readonly class EffectExecutor
         EventIdentity $identity = new EventIdentity(),
     ): void {
         $chosen = $this->chosenFor($step, $index, $targets, $identity);
+
+        if ($step->effect instanceof ShortfallInstruction) {
+            // 430.5 — un manque ne se lit que dans la boucle d'`execute()` (`#le-manque-est-transitoire`).
+            throw new \LogicException('Rule 430.5: a shortfall is read by the resolution loop only.');
+        }
 
         // 359.3.d / 740 — un `conditional` est un pas comme un autre, et sa condition se lit ICI,
         // au rang qu'elle occupe (`#conditional`).
@@ -1520,6 +1572,13 @@ final readonly class EffectExecutor
         if ($derived->playerStat !== null) {
             // 194 / 740.1.a — une ressource du contrôleur de la résolution (`#une-ressource-du-joueur`).
             return $game->player($seatIndex)->points();
+        }
+
+        if ($derived->lotSize !== null && $derived->lotKeyword !== null) {
+            // 424 — le lot révélé est le PRÉFIXE du Main Deck du contrôleur, relu ICI (359.3.f.4).
+            $count = $this->pool?->countWithKeyword($game, $seatIndex, $derived->lotSize, $derived->lotKeyword);
+
+            return $count === null ? null : (int) $derived->factor * $count;
         }
 
         if ($derived->population !== null) {

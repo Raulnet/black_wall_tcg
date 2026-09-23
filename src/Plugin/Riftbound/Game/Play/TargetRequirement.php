@@ -4,7 +4,10 @@ declare(strict_types=1);
 
 namespace App\Plugin\Riftbound\Game\Play;
 
+use App\Plugin\Riftbound\Game\Boardgame;
 use App\Plugin\Riftbound\Game\CardInstance;
+use App\Plugin\Riftbound\Game\Combat\Showdown;
+use App\Plugin\Riftbound\Game\Effect\Condition\SourceIsInShowdown;
 use App\Plugin\Riftbound\Game\Layers\PrintedOnlyKeyword;
 use App\Plugin\Riftbound\Game\Layers\TriggeredKeyword;
 
@@ -276,6 +279,26 @@ final readonly class TargetRequirement
          * la capacité parte (383.3.a.2), pas qu'il y en ait N.
          */
         public ?int $minimum = null,
+        /**
+         * <a id="en-combat"></a>
+         * **464.2.c.3 — « *in combat* »** (`Cannon Barrage`, task-150, ⚖️ n°5 option A) : une unité
+         * au Battlefield du Combat COURANT portant la désignation Attacker ou Defender (323.2).
+         *
+         * **Ce n'est pas un {@see TargetState}**, et la différence est celle de `#letat-dun-objet` :
+         * un état est un fait que le plateau STOCKE sur l'objet, « en combat » se DÉRIVE de la
+         * Location de l'objet et du Showdown ouvert (344.1). Il est lu par le MÊME prédicat que la
+         * condition de source `is_in_combat` ({@see \App\Plugin\Riftbound\Game\Effect\Condition\SourceIsInShowdown}
+         * `combatOnly`), appliqué à chaque candidate — hors Combat, la population est VIDE.
+         */
+        public bool $inCombat = false,
+        /**
+         * <a id="attache-a-la-source"></a>
+         * **718 / 719 — « *attached to me* »** (`Riven, Shattered`, task-150, ⚖️ n°3 option A) : la
+         * population est celle des cartes que la SOURCE porte attachées. Une RELATION et non un
+         * état : elle se lit sur `attachedToInstanceId()` de la candidate, relativement à la source
+         * de la capacité (359.3.f.1), jamais sur un champ que la candidate porterait seule.
+         */
+        public bool $attachedToSource = false,
     ) {
         if ($minimum !== null && ($maximum === null || $minimum < 1 || $minimum > $maximum)) {
             // 355.14 — un plancher sans plafond ne dit pas combien, et un plancher au-dessus du
@@ -318,6 +341,8 @@ final readonly class TargetRequirement
                 // à figurer ici — la garde de groupe ci-dessus l'a déjà refusé sans maximum, donc
                 // il ne peut pas arriver seul.
                 || $excludes !== null || $maximum !== null || $minimum !== null
+                // 464.2.c.3 / 718 — deux critères d'OBJET de plus (task-150).
+                || $inCombat || $attachedToSource
             ) {
                 throw new \LogicException('Rule 355.9.a: a player target carries no object criterion.');
             }
@@ -469,6 +494,29 @@ final readonly class TargetRequirement
     }
 
     /**
+     * **464.2.c.3 — la candidate est-elle EN COMBAT ?** (`#en-combat`) — au Battlefield du Combat
+     * courant (344.1, par le prédicat de source) ET désignée Attacker ou Defender (323.2).
+     */
+    public function admitsCombat(Boardgame $game, CardInstance $instance): bool
+    {
+        if (!$this->inCombat) {
+            return true;
+        }
+
+        $markers = $instance->statusMarkers();
+
+        return (new SourceIsInShowdown(combatOnly: true))->isSatisfiedBy($game, $instance->controllerIndex(), $instance->instanceId)
+            && (in_array(Showdown::ATTACKER, $markers, true) || in_array(Showdown::DEFENDER, $markers, true));
+    }
+
+    /** **718 — la candidate est-elle attachée à la SOURCE ?** (`#attache-a-la-source`) */
+    public function admitsAttachment(CardInstance $instance, ?string $sourceInstanceId): bool
+    {
+        return !$this->attachedToSource
+            || ($sourceInstanceId !== null && $instance->attachedToInstanceId() === $sourceInstanceId);
+    }
+
+    /**
      * <a id="le-sixieme"></a>
      * **423.1.a / 414.1** — cette candidate porte-t-elle l'état que la clause demande ?
      *
@@ -605,6 +653,8 @@ final readonly class TargetRequirement
             'maximum' => $this->maximum,
             'sameLocation' => $this->sameLocation,
             'minimum' => $this->minimum,
+            'inCombat' => $this->inCombat,
+            'attachedToSource' => $this->attachedToSource,
         ];
     }
 }
