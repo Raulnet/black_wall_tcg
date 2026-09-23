@@ -9,7 +9,7 @@ use App\Plugin\Riftbound\Game\PlayerRestriction;
 /**
  * <a id="pourquoi"></a>
  * **« *Opponents can't play cards this turn* »** (`Brynhir Thundersong`), « *Its controller can't
- * play spells this turn* » (`Shut Out`) — l'instruction qui pose un droit retiré sur un JOUEUR
+ * play spells this turn* » (`Lilting Lullaby`) — l'instruction qui pose un droit retiré sur un JOUEUR
  * (054.1, schéma 1.54, task-145).
  *
  * Ce n'est PAS un {@see ModifierInstruction} : un modificateur pose un effet de couche sur un

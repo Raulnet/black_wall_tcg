@@ -14,23 +14,23 @@
 |---|---|---|---|
 | [`01-cycle-de-vie-et-contrat-detat.md`](moteur/01-cycle-de-vie-et-contrat-detat.md) | 7 Ko | ~1785 | 1 |
 | [`02-couts-non-standard-et-origines.md`](moteur/02-couts-non-standard-et-origines.md) | 13 Ko | ~3214 | 7 |
-| [`03-fenetres-continuations-et-regards.md`](moteur/03-fenetres-continuations-et-regards.md) | 15 Ko | ~3626 | 8 |
-| [`04-cout-en-resolution.md`](moteur/04-cout-en-resolution.md) | 11 Ko | ~2792 | 3 |
+| [`03-fenetres-continuations-et-regards.md`](moteur/03-fenetres-continuations-et-regards.md) | 15 Ko | ~3846 | 9 |
+| [`04-cout-en-resolution.md`](moteur/04-cout-en-resolution.md) | 12 Ko | ~3036 | 4 |
 | [`05-destinations-modes-et-retrait.md`](moteur/05-destinations-modes-et-retrait.md) | 11 Ko | ~2748 | 6 |
 | [`06-sieges-cpu-et-offre.md`](moteur/06-sieges-cpu-et-offre.md) | 7 Ko | ~1657 | 3 |
 | [`07-etat-dentree-replacement-retardees.md`](moteur/07-etat-dentree-replacement-retardees.md) | 16 Ko | ~3962 | 8 |
 | [`08-cacher-et-face-cachee.md`](moteur/08-cacher-et-face-cachee.md) | 12 Ko | ~2868 | 4 |
 | [`09-banish-burn-zones-controle.md`](moteur/09-banish-burn-zones-controle.md) | 12 Ko | ~3082 | 4 |
-| [`10-ciblage.md`](moteur/10-ciblage.md) | 12 Ko | ~3085 | 4 |
+| [`10-ciblage.md`](moteur/10-ciblage.md) | 15 Ko | ~3734 | 6 |
 | [`11-conditions-de-plateau.md`](moteur/11-conditions-de-plateau.md) | 15 Ko | ~3794 | 8 |
-| [`12-montants-derives.md`](moteur/12-montants-derives.md) | 10 Ko | ~2619 | 5 |
-| [`13-permissions.md`](moteur/13-permissions.md) | 15 Ko | ~3711 | 6 |
+| [`12-montants-derives.md`](moteur/12-montants-derives.md) | 11 Ko | ~2816 | 6 |
+| [`13-permissions.md`](moteur/13-permissions.md) | 17 Ko | ~4331 | 8 |
 | [`14-couts-additionnels.md`](moteur/14-couts-additionnels.md) | 13 Ko | ~3260 | 4 |
 | [`15-rune-pool-et-total-cost.md`](moteur/15-rune-pool-et-total-cost.md) | 14 Ko | ~3416 | 6 |
 | [`16-grain-du-refus-et-declenchements.md`](moteur/16-grain-du-refus-et-declenchements.md) | 15 Ko | ~3655 | 6 |
-| [`17-sujet-des-declenchements.md`](moteur/17-sujet-des-declenchements.md) | 13 Ko | ~3356 | 5 |
+| [`17-sujet-des-declenchements.md`](moteur/17-sujet-des-declenchements.md) | 15 Ko | ~3621 | 6 |
 | [`18-charge-utile-et-structure-du-tour.md`](moteur/18-charge-utile-et-structure-du-tour.md) | 15 Ko | ~3717 | 5 |
-| [`19-play-en-resolution.md`](moteur/19-play-en-resolution.md) | 9 Ko | ~2358 | 3 |
+| [`19-play-en-resolution.md`](moteur/19-play-en-resolution.md) | 10 Ko | ~2372 | 3 |
 | [`20-chain-cleanup-et-masquage.md`](moteur/20-chain-cleanup-et-masquage.md) | 12 Ko | ~2872 | 1 |
 
 ## Ancres et titres
@@ -54,8 +54,10 @@
 | `#la-pile-de-continuations` | [`03-fenetres-continuations-et-regards.md`](moteur/03-fenetres-continuations-et-regards.md#la-pile-de-continuations) | Une résolution SAIT S'ARRÊTER pour demander | 419.3, 340.1, 321, 359.3, 359.3.c |
 | `#reveler-une-main-un-regard` | [`03-fenetres-continuations-et-regards.md`](moteur/03-fenetres-continuations-et-regards.md#reveler-une-main-un-regard) | RÉVÉLER (424) A DEUX FORMES, ET AUCUNE DES DEUX N'EST UN ARRÊT DE PLUS | 424, 424.3.a, 485, 424.1, 424.4.a, 436.1, 383.3.a, 355.15, 416 |
 | `#choisir-dans-un-lot-regarde` | [`03-fenetres-continuations-et-regards.md`](moteur/03-fenetres-continuations-et-regards.md#choisir-dans-un-lot-regarde) | ET LA COMPOSITION A DEUX SORTIES DE PLUS — JOUER, ou METTRE EN MAIN | 424.4, 419.3, 124, 424.1, 108.2.a, 419.3.b, 356.4.a, 359.3.f.1, 359.2.d, 359 |
+| `#bannir-dans-un-lot` | [`03-fenetres-continuations-et-regards.md`](moteur/03-fenetres-continuations-et-regards.md#bannir-dans-un-lot) | ET UNE TROISIÈME SORTIE : BANNIR, PUIS JOUER | 419.3, 356.4.a |
 | `#le-lot-dun-autre` | [`03-fenetres-continuations-et-regards.md`](moteur/03-fenetres-continuations-et-regards.md#le-lot-dun-autre) | LE LOT D'UN AUTRE JOUEUR RESTE DEHORS, ET LE TRAVAIL EST DE GRAMMAIRE | 127, 108.4 |
 | `#le-cout-en-resolution` | [`04-cout-en-resolution.md`](moteur/04-cout-en-resolution.md#le-cout-en-resolution) | Ce que la 383.3.a.3 ajoute au genre `choice` | 383.3.a.3, 359.3.e.6 |
+| `#un-unless` | [`04-cout-en-resolution.md`](moteur/04-cout-en-resolution.md#un-unless) | « *… UNLESS ITS CONTROLLER …* » EST UNE PORTE INVERSÉE, POSÉE À L'AUTRE SIÈGE | 383.3.a, 189, 444.1 |
 | `#un-cout-composite` | [`04-cout-en-resolution.md`](moteur/04-cout-en-resolution.md#un-cout-composite) | UN COÛT OPTIONNEL EST UN `ActivationCosts` ENTIER, ET SES PARTS S'ADDITIONNENT | 356, 357, 135.2.e, 357.2, 355.12, 112, 102, 117, 444.1, 455, 414.4, 730.2 (+12) |
 | `#un-cout-obligatoire-est-une-sequence` | [`04-cout-en-resolution.md`](moteur/04-cout-en-resolution.md#un-cout-obligatoire-est-une-sequence) | UN COÛT NICHÉ OBLIGATOIRE N'EN EST PAS UN | 135.2.b, 359.3.d, 359.3.e.6, 383.3.b, 436.1, 817, 108.2.a, 416, 436.1.a, 422.4 |
 | `#la-destination-dun-move` | [`05-destinations-modes-et-retrait.md`](moteur/05-destinations-modes-et-retrait.md#la-destination-dun-move) | Ce que la 449.1 ajoute au genre `choice` | 449.1, 446.1, 107.1.d, 144.4, 420.2, 448, 810.1.c.1, 144, 355.10.d.2, 450, 451, 452 (+1) |
@@ -86,8 +88,10 @@
 | `#le-controle-qui-change` | [`09-banish-burn-zones-controle.md`](moteur/09-banish-burn-zones-controle.md#le-controle-qui-change) | LE CONTRÔLE D'UN OBJET CHANGE, ET TOUT LE RESTE SE RELIT | 127, 455, 189, 127.1, 740.1.a, 190.3, 464.2.c.3, 323.2, 190.4, 323.6, 428.2, 411.1 (+14) |
 | `#choisir-un-joueur` | [`10-ciblage.md`](moteur/10-ciblage.md#choisir-un-joueur) | UN JOUEUR EST UNE CIBLE, ET LE SIÈGE DÉSIGNÉ ACCOMPLIT L'ACTION | 355.9, 411, 740.2.a, 355.10.d, 355.15, 422, 440, 194.1.c, 439, 413.1, 426, 420.2.a (+4) |
 | `#jusqu-a-n-objets` — ### « *Up to N* » est une réponse de plus dans la même offre (355.13, 355.11) | [`10-ciblage.md`](moteur/10-ciblage.md#jusqu-a-n-objets) | LA 355.8 NE S'APPLIQUE PAS À CETTE CLAUSE | 355.13, 422.5, 355.8, 355.10.d.2, 809.1.c, 355, 355.11, 359.3.f.4 |
+| `#le-split` — ### Le SPLIT : N cibles à la pose, la répartition à la résolution (355.14, schéma 1.55) | [`10-ciblage.md`](moteur/10-ciblage.md#le-split) | La 715.3 s'applique AVANT | 355.14.b, 355.14.c, 355.14.e, 355.14.g, 355.10.d.2, 715.3, 355.14.h |
+| `#le-plafond-dun-contre` | [`10-ciblage.md`](moteur/10-ciblage.md#le-plafond-dun-contre) | UN CONTRE SE BORNE PAR LE COÛT IMPRIMÉ DU SORT VISÉ | 355.9.a, 356.1, 711 |
 | `#another-est-une-exclusion` — ### « *Another* » est une EXCLUSION sur la contrainte, par SOURCE ou par RANG (355.9.b) | [`10-ciblage.md`](moteur/10-ciblage.md#another-est-une-exclusion) | Rien n'est stocké | 740.1.a, 359.3.e, 355.15, 328 |
-| `#letat-dun-objet` | [`10-ciblage.md`](moteur/10-ciblage.md#letat-dun-objet) | UN ÉTAT BINAIRE DU PLATEAU EST UN CRITÈRE, sur une cible comme sur une existence | 423.1.a, 414.1, 415, 704, 441.2, 464.2.c.3, 323, 323.2, 477, 809.1.c, 124.1, 808.1.d.3 (+3) |
+| `#letat-dun-objet` | [`10-ciblage.md`](moteur/10-ciblage.md#letat-dun-objet) | UN ÉTAT BINAIRE DU PLATEAU EST UN CRITÈRE, sur une cible comme sur une existence | 423.1.a, 414.1, 415, 704, 441.2, 464.2.c.3, 323, 323.2, 477, 809.1.c, 185.1, 124.1 (+4) |
 | `#compter-comparer-exister` — ### Une condition de plateau COMPTE, COMPARE, CONSTATE — ou QUALIFIE un objet LIÉ (task-84, task-127) | [`11-conditions-de-plateau.md`](moteur/11-conditions-de-plateau.md#compter-comparer-exister) | Une existence EST un compte `≥ 1` | 430.1, 476, 355.9, 108.7, 142.4.b, 355, 740.1.a, 444, 356.7, 419.4, 383.1.b, 812.1.c (+1) |
 | `#une-condition-se-compose` | [`11-conditions-de-plateau.md`](moteur/11-conditions-de-plateau.md#une-condition-se-compose) | ET UNE CONDITION SE COMPOSE — `not`, `and`, `or` | 364.3.a, 323.2, 740.2.a, 476 |
 | `#une-condition-de-passive-porte-sur-le-visite` | [`11-conditions-de-plateau.md`](moteur/11-conditions-de-plateau.md#une-condition-de-passive-porte-sur-le-visite) | ET LA CONDITION D'UNE PASSIVE PEUT PARLER DE L'OBJET VISÉ | — |
@@ -99,12 +103,15 @@
 | `#un-montant-derive` | [`12-montants-derives.md`](moteur/12-montants-derives.md#un-montant-derive) | UN MONTANT AUSSI SE COMPTE, ET IL SE LIT À L'EXÉCUTION | 359.3.f, 710, 359.3, 477.3.b |
 | `#la-might-de-celui-qui-frappe` | [`12-montants-derives.md`](moteur/12-montants-derives.md#la-might-de-celui-qui-frappe) | ET LA STAT SE LIT SUR CELUI QUI FRAPPE, PAS SEULEMENT SUR LA SOURCE | 359.3.f, 417.1.b, 710, 321, 359.3.f.4 |
 | `#le-instead-est-un-montant` | [`12-montants-derives.md`](moteur/12-montants-derives.md#le-instead-est-un-montant) | LE « *… INSTEAD* » D'UNE CARTE EST UN MONTANT, PAS UN REPLACEMENT | 355, 419.3, 370, 359.3.e.14, 359.3.f.1, 124.1, 477.3, 477.3.b, 359.3.f.4, 355.10.d, 710, 476 |
-| `#le-cout-de-la-defaussee` | [`12-montants-derives.md`](moteur/12-montants-derives.md#le-cout-de-la-defaussee) | LE COÛT D'UNE CARTE DÉFAUSSÉE SE LIT SUR LE RANG QUI L'A PRISE | 359.3.e, 422.1.a, 355.15, 359.3.e.13, 359.3.f.2.a, 141.1.a.1, 478, 479, 824.1.c, 444.1, 465.2.c.4, 465.2.c |
+| `#le-cout-de-la-defaussee` | [`12-montants-derives.md`](moteur/12-montants-derives.md#le-cout-de-la-defaussee) | LE COÛT D'UNE CARTE DÉFAUSSÉE SE LIT SUR LE RANG QUI L'A PRISE | 359.3.e, 422.1.a, 355.15, 359.3.e.13, 359.3.f.2.a, 141.1.a.1, 478, 479 |
+| `#les-points-du-joueur` | [`12-montants-derives.md`](moteur/12-montants-derives.md#les-points-du-joueur) | UNE PASSIVE LIT LES POINTS DE SON CONTRÔLEUR | 824.1.b, 477, 476, 824.1.c, 444.1, 465.2.c.4, 465.2.c |
 | `#le-look-back-de-might` | [`12-montants-derives.md`](moteur/12-montants-derives.md#le-look-back-de-might) | `lastObservedMight` NE RÉPOND PAS à « *if it HAD 3 [M] or less* » | 124.1, 709, 321 |
 | `#la-permission-retiree` | [`13-permissions.md`](moteur/13-permissions.md#la-permission-retiree) | UN EFFET PEUT RETIRER UN DROIT, et c'est la TROISIÈME sorte d'`ActiveEffect` | 477.3, 477.2, 810.1.c.1, 144, 449, 420.2.a, 317.2.c, 423.1.a.2, 810.2, 425.1, 359.3.d, 757 (+1) |
 | `#une-passive-qui-interdit` | [`13-permissions.md`](moteur/13-permissions.md#une-passive-qui-interdit) | ET UNE PASSIVE AUSSI, sans rien stocker | 054, 757, 758, 144.4, 359.3.e.6, 363, 317.2.c |
 | `#le-here-dun-lieu-cible-aussi` | [`13-permissions.md`](moteur/13-permissions.md#le-here-dun-lieu-cible-aussi) | ET LE CÔTÉ CIBLAGE LE LIT DEPUIS LA TASK-118 | 118, 359.3.f.1, 355, 383.3.a.2, 420.2.a, 359.3.e.6, 465.2.a, 355.2.a, 054.2, 415, 824.1.c, 355.2 (+1) |
 | `#la-permission-accordee` | [`13-permissions.md`](moteur/13-permissions.md#la-permission-accordee) | ET UNE PASSIVE PEUT EN ACCORDER UN, ce qui est le MIROIR de la 89 et non sa symétrie | 355.2, 144.4, 355.2.a, 363, 170.11.a, 190.2, 170.11, 002, 108.7, 740.1.a, 740.2.a, 464.2.c.1 (+9) |
+| `#un-droit-retire-a-un-joueur` | [`13-permissions.md`](moteur/13-permissions.md#un-droit-retire-a-un-joueur) | UN DROIT RETIRÉ À UN JOUEUR A SON PORTEUR : LE JOUEUR | 054, 317.2.c, 107.4.d, 419.3.a, 740.1.a, 189 |
+| `#une-population-bornee-par-un-etat` | [`13-permissions.md`](moteur/13-permissions.md#une-population-bornee-par-un-etat) | ET UNE POPULATION DE PASSIVE SE BORNE PAR UN ÉTAT | 185, 185.1, 476 |
 | `#le-tag-dune-population` | [`13-permissions.md`](moteur/13-permissions.md#le-tag-dune-population) | ET UNE POPULATION DE PASSIVE SE BORNE PAR UN TAG | 150, 363, 821.1.c, 137.3, 137.3.a, 807.2, 718.5.f, 476, 477.2, 815.3, 809.2 |
 | `#une-passive-de-soi` | [`13-permissions.md`](moteur/13-permissions.md#une-passive-de-soi) | UNE PASSIVE QUI NE VISE QUE SA SOURCE A UN LECTEUR | — |
 | `#la-seule-unite-gear` | [`14-couts-additionnels.md`](moteur/14-couts-additionnels.md#la-seule-unite-gear) | UNE carte du corpus est `unit` ET `gear` | 166, 359.2.d, 149.3 |
@@ -127,6 +134,7 @@
 | `#le-sujet-est-un-objet` | [`17-sujet-des-declenchements.md`](moteur/17-sujet-des-declenchements.md#le-sujet-est-un-objet) | LE SUJET EST UN OBJET FILTRÉ, ET SON CONTRÔLEUR SE LIT SUR LUI | 740.1.a, 705, 124.1, 189, 709 |
 | `#un-fait-de-nimporte-quel-siege` | [`17-sujet-des-declenchements.md`](moteur/17-sujet-des-declenchements.md#un-fait-de-nimporte-quel-siege) | `role: any_player` NE COMPARE AUCUN SIÈGE, ET L'ITEM PORTE DÉSORMAIS L'IDENTITÉ DE SON FAIT | 383, 411, 411.1, 190.2, 383.3.d, 383.4.a, 359.3.e.6, 383.3.a, 383.1, 355.5, 355.15, 383.3.a.3 |
 | `#le-plafond-dordre` | [`17-sujet-des-declenchements.md`](moteur/17-sujet-des-declenchements.md#le-plafond-dordre) | ⚠️ ET LE PLAFOND DE LA 383.3.d A GAGNÉ UN OCCUPANT | 383.3.d, 120, 304, 308.1, 464, 383, 355.9.a.2, 464.2.c, 170.11.c, 708 |
+| `#seul-a-la-detection` | [`17-sujet-des-declenchements.md`](moteur/17-sujet-des-declenchements.md#seul-a-la-detection) | « *When a friendly unit attacks or defends ALONE* » SE LIT À LA DÉTECTION | 740.2.a, 323, 323.2, 131, 740.2.b, 383.4.a |
 | `#la-nieme-fois` | [`17-sujet-des-declenchements.md`](moteur/17-sujet-des-declenchements.md#la-nieme-fois) | « *THE [Nth] TIME … EACH TURN* » (383.1) SE COMPTE AU REGISTRE DU TOUR | 383.1, 470, 383.4.a |
 | `#ton-nieme-objet` | [`17-sujet-des-declenchements.md`](moteur/17-sujet-des-declenchements.md#ton-nieme-objet) | — | 419.4.a, 413.1, 383.1.b |
 | `#la-charge-utile-dun-fait` — ### Un fait porte une CHARGE UTILE (`EmittedEvent.facts`, schéma 1.42) | [`18-charge-utile-et-structure-du-tour.md`](moteur/18-charge-utile-et-structure-du-tour.md#la-charge-utile-dun-fait) | Six clefs, un vocabulaire FERMÉ, et une clef ABSENTE dit « non mesuré » | 357.2, 469.1, 355.9.a.2, 340.1, 355.8, 356.7, 444.1, 465.2.c.4, 464.2, 170.11, 708, 359.3.e (+2) |

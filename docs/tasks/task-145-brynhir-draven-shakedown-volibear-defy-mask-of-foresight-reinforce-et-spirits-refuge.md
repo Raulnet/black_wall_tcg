@@ -171,3 +171,201 @@ sixième famille de `GrantableKeywords` (91) ; `[Tank]` la quatrième (`Assignme
 −11 refusées au corpus (OGN −9), deux schémas possibles avec leurs ADR, et les écarts nommés :
 `activate_this_ability` (un troisième porteur), `this_combat` si Fiora n'entre qu'à moitié, la
 grammaire de Reinforce si la liaison ne se lit pas.
+
+## Livrée
+
+<a id="livree"></a>
+**Livrée le 2026-09-23 en quatre tranches** (`eb3df9b5` T1, `75f3d1b6` T2, `09815a7c` T3, T4 la
+mesure), deux schémas et leurs ADR — **1.54** ([ADR 0077](../adr/0077-schema-1-54-un-droit-retire-a-un-joueur.md))
+et **1.55** ([ADR 0078](../adr/0078-schema-1-55-la-repartition-dun-split.md)) —, **aucune ligne de
+JS ni de CSS**, et la grammaire **ne bouge pas** (aucun artefact à régénérer).
+
+| # | Lecture | Ce qui est écrit | ⚖️ |
+|---|---|---|---|
+| 1 | `Draven, Showboat` — les POINTS du contrôleur (194) | `DerivedAmount::ofPlayerStat()`, `PlayerStat`, `ContinuousGrant::$playerStat`, relu au site du compte d'une passive | n°3, A — aucun schéma |
+| 2 | `Defy` — deux bornes sur un contre (425, 356.1) | le plafond de coût IMPRIMÉ de la 88 lu sur un Chain Item (`RiftboundEffectCompiler` `#le-plafond-dun-contre`) | — |
+| 3 | `Spirit's Refuge`, `Lillia` — une population d'ÉTAT (704, 185.1) | `FriendlyGrant::$state`, `TargetState::Token` (le huitième état) | — |
+| 4 | `Mask of Foresight` — « *attacks or defends alone* » (740.2) | `TriggerDesignation`, `TriggerListener::$designation`, le modificateur « *give it* » sur l'objet du fait | — |
+| 5 | `Reinforce`, `Void Burrower` — bannir puis jouer, dans un lot (427, 419.3) | `RiftboundEffectCompiler` `#bannir-puis-jouer-dans-un-lot`, `PoolSelection::$cardTypeIds`, `PlayCard` `#bannir-dans-le-lot` | — |
+| 6 | `Shakedown`, `Hard Bargain` — « *unless its controller …* » (383.3.a.3, 189) | `CostGatedInstruction` `punitive`/`price`/`payerStep`, la question au contrôleur de la cible (`PlayCard` `#la-question-a-lautre-siege`) | n°2, A — aucun arrêt, aucun schéma |
+| 7 | `Brynhir Thundersong` — un droit retiré à un JOUEUR (054.1) | `Player::$restrictions`, `PlayerRestriction`, `PlayerRestrictionInstruction`, verdict `play_forbidden`, refus doublé de `PlayCard::begin()` | n°1, A — **schéma 1.54** |
+| 8 | `Volibear, Furious` — le SPLIT (355.14) | la désignation relue en « *up to N* », `SuspensionStage::Split` (le dixième arrêt), `RiftboundSplitChoice`, `PlayCard::assignSplit()`, l'aveu `first_legal_target` (`FirstLegalTargetSplitPolicy`) | n°4, A — **schéma 1.55** |
+
+**Deux remontées au design sont consignées** (`src/Plugin/Riftbound/.agent/plateau.md`) :
+`#repartir-un-split-au-navigateur` et `#unless-a-lautre-siege`.
+
+## Mesures
+
+<a id="mesures"></a>
+
+<a id="couverture-145"></a>
+### La couverture — `make effects-coverage`, avant et après
+
+```bash
+make effects-coverage
+```
+
+| | avant (`dfcf4b30`) | après | écart |
+|---|---|---|---|
+| jouables avec effet | 119 | **124** | **+5** |
+| exécutables sans effet | 579 | **594** | **+15** |
+| **refusées** | **482** | **462** | **−20** |
+| déclencheurs neutralisés | 4 | 4 | 0 |
+
+**−20 là où le cadrage attendait −11** : quatorze impressions de la tranche (seize, moins les deux
+`Fiora`) et **six compagnes de motif** que la même lecture fait entrer (ADR 0074 §3) — nommées
+ci-dessous.
+
+<a id="couverture-par-set-145"></a>
+### La couverture PAR SET (ADR 0074 §4)
+
+```bash
+docker compose exec -T -e APP_ENV=test php php var/set-coverage.php   # écrit var/set-coverage.json
+```
+
+| Set | Cartes | Jouables | Exécutables | Refusées avant | **Refusées après** |
+|---|---|---|---|---|---|
+| **OGS Proving Grounds** | 24 | 9 | 15 | 0 | **0** |
+| **OGN Origins** | 353 | 46 → **49** | 182 → **190** | 125 | **114** |
+| SFD Spiritforged | 287 | 24 → **25** | 149 → **150** | 114 | **112** |
+| UNL Unleashed | 288 | 22 → **23** | 136 → **139** | 130 | **126** |
+| VEN Vendetta | 228 | 18 | 97 → **100** | 113 | **110** |
+
+**OGN −11** (neuf impressions de la tranche et les deux `Lee Sin, Centered`), SFD −2 (`Hard Bargain`,
+`Void Burrower`), UNL −4 (`Lillia` ×2, `Lilting Lullaby`, `Soul Shepherd`), VEN −3 (`Draven` VEN,
+`Illaoi` ×2).
+
+<a id="somme-close-145"></a>
+### La somme close — les HUIT textes du cadrage, seize impressions, et six compagnes
+
+| Carte | `cardId` | Refus avant | Après |
+|---|---|---|---|
+| `Brynhir Thundersong` | ogn-026-298 | `modifier:permission:play_cards` | **exécutable** (⚖️ n°1, schéma 1.54) |
+| `Draven, Showboat` ×2 | ogn-028-298, ven-172-166 | `static:amount:stat_ref:passive` | **exécutables** (⚖️ n°3) |
+| `Shakedown` | ogn-033-298 | `unless` | **exécutable** (⚖️ n°2) |
+| `Hard Bargain` | sfd-136-221 | `unless` | **exécutable** (⚖️ n°2) |
+| `Volibear, Furious` ×2 | ogn-041-298, ogn-041a-298 | `deal_damage:determiner:any` | **exécutables** (⚖️ n°4, schéma 1.55) |
+| `Defy` | ogn-045-298 | `counter:filter:statComparisons:multiple` | **exécutable** |
+| `Mask of Foresight` | ogn-060-298 | `designation` | **exécutable** |
+| `Fiora, Peerless` ×2 | sfd-110-221, sfd-110a-221 | `designation` | **refusées** — `double:duration:this_combat` (`#ecart-fiora`) |
+| `Reinforce` | ogn-062-298 | `play:binding:unrecorded` | **exécutable** |
+| `Void Burrower` | sfd-243-221 | `play:binding:unrecorded` | **exécutable** |
+| `Spirit's Refuge` | ogn-063-298 | `static:target:filter:namedConditions:is_buffed` | **exécutable** |
+| `Lillia, Protector of Dreams` ×2 | unl-058-219, unl-058a-219 | `…:is_token` | **exécutables** |
+| *`Lilting Lullaby`* | unl-190-219 | `modifier:permission:play_spells` | **exécutable** — compagne de `Brynhir` |
+| *`Lee Sin, Centered`* ×2 | ogn-151-298, ogn-151a-298 | `…:is_buffed+is_at_my_battlefield` | **exécutables** — compagnes de `Spirit's Refuge` |
+| *`Soul Shepherd`* | unl-077-219 | `…:is_token` | **exécutable** — compagne de `Lillia` |
+| *`Illaoi, Prophet of the Great Kraken`* ×2 | ven-109-166, ven-182-166 | `static:amount:count:filter:named:is_token` | **exécutables** — `is_token` entre dans `TargetState`, donc un COMPTE de tokens se lit |
+
+Quatorze impressions sur seize entrent, plus six compagnes : **vingt**, le compte exact de la
+couverture (−20).
+
+<a id="ecart-au-cadrage-145"></a>
+### ⚠️ Les écarts au cadrage, nommés
+
+<a id="ecart-fiora"></a>
+- **`Fiora, Peerless` n'entre pas** : sa désignation « *one on one* » (740.2.b) se lit, et c'est sa
+  DURÉE « *double my Might this combat* » qui bute (`double:duration:this_combat`) — une valeur de
+  plus d'`EffectDuration`, sérialisée dans `activeEffects[]`, donc un troisième schéma que ce
+  cadrage n'ouvre pas. C'est l'issue que le cadrage annonçait (« *Fiora entre sur la seule Mask et
+  la durée est nommée* »), et le refus voisin est `Fortified Position` (ogn-279, plus loin dans la
+  pile).
+- **Le payeur d'un « *unless* » est le CONTRÔLEUR DE LA CIBLE, lu à la résolution**, et non un
+  `opponent_of_controller` figé : c'est ce que l'artefact écrit (`payer.role: controller_of_binding`)
+  et ce que la 189 nomme. Les deux coïncident sur `Shakedown` (« *an enemy unit* ») ; sur `Hard
+  Bargain` (« *a spell* »), contrer SON propre sort pose la question au lanceur lui-même.
+- **Six compagnes entrent en plus** (tableau ci-dessus) : ce sont les mêmes motifs, lus par le même
+  code, que l'ADR 0074 §3 fait entrer avec la carte qui les ouvre.
+- **La 715.3 ne fait pas grandir N** : le Bonus Damage s'ajoute au montant RÉPARTI, jamais au nombre
+  de cibles désignables (355.14.c) — moins que la règle, jamais plus ; zéro occupant (aucun Bonus
+  Damage ne coexiste avec `Volibear` dans le corpus).
+- **Le message du commit T2 nomme `unl-190-219` « Shut Out »** : la carte est `Lilting Lullaby`, et
+  le code, l'ADR et les tests la nomment ainsi depuis la T4.
+
+<a id="cpu-145"></a>
+### Les paires CPU contre CPU — 30 parties, graines 1..30, `APP_ENV=dev`
+
+```bash
+make db
+docker compose exec -T php php -d memory_limit=4G bin/console riftbound:game:measure \
+    --deck1="Lux Proving Grounds" --deck2="Garen Proving Grounds" --runs=30
+docker compose exec -T php php -d memory_limit=4G bin/console riftbound:game:measure \
+    --deck1="Viktor Champion Deck" --deck2="Lee Sin Champion Deck" --runs=30
+docker compose exec -T php php -d memory_limit=4G bin/console riftbound:game:measure \
+    --deck1="Voilbear Dragon Storm" --deck2="Orn Power Nexus 9 Seals" --runs=30
+docker compose exec -T php php -d memory_limit=4G bin/console riftbound:game:measure \
+    --deck1="Renekton Draft" --deck2="Zed Look At The Moves" --runs=30
+```
+
+Les « avant » sont rejoués sur le code de `dfcf4b30` (`git checkout dfcf4b30 --
+src/Plugin/Riftbound/Game src/Plugin/Riftbound/Service`, la même base, les mêmes artefacts — la
+grammaire ne bouge pas —, puis restauré).
+
+| | Lux / Garen | Viktor / Lee Sin | Voilbear / Orn | Renekton / Zed |
+|---|---|---|---|---|
+| Entrantes portées | aucune | `Mask of Foresight`, `Lee Sin, Centered` (Lee Sin) | `Volibear, Furious` | `Shakedown` (Renekton), `Hard Bargain` et `Brynhir` (Zed) |
+| Victoires avant → après | 10 / 20 → **10 / 20** | 2 / 28 → **1 / 29** | 12 / 18 → **17 / 13** | 20 / 9 → **22 / 7** |
+| Pas avant → après | 18 622 → **18 622** | 16 379 → **16 758** | 18 235 → **18 762** | 18 423 → **17 714** |
+| Demi-tours après (min/max/moy/σ) | 17 / 33 / 22.1 / 4.0 | 13 / 25 / 19.6 / 2.6 | 16 / 28 / 22.5 / 2.9 | 16 / 35 / 22.6 / 5.3 |
+| Cartes jouées avant → après | 1 078 → **1 078** | 677 → **712** | 686 → **716** | 800 → **792** |
+| Terminées | 30/30 | 30/30 | 30/30 | **29/30** (avant : 29/30) |
+| Gels (exception) | 0 | 0 | 0 | 0 |
+
+**LA PAIRE DE RÉFÉRENCE NE BOUGE D'AUCUN PAS**, graine par graine (« *Par graine :
+17,21,25,22,18,…* », identique) : aucune des deux listes ne porte une entrante.
+
+**`Renekton / Zed` a une partie SANS GAGNANT, avant comme après** — antérieure, hors périmètre, et
+nommée plutôt que comblée : aucune exception n'est levée, la commande rend `exit 0`.
+
+**Ce que les entrantes ont fait** (`session_decisions`, même base) : sur `Renekton / Zed`, les
+questions `rescost:` passent de **14 à 30** — les **16** portes INVERSÉES de `Shakedown` et `Hard
+Bargain` (`cost_gated` résolu 16 fois), toutes déclinées par `declines_optional_costs` : **un siège
+CPU subit toujours**, ce que l'ADR 0065 veut d'un aveu. **Aucune répartition n'a été demandée sur
+`Voilbear / Orn`** (zéro `split:` consigné) : `Volibear` n'y a jamais attaqué face à deux unités
+ennemies ou plus au même lieu — le `deal_damage` résolu 16 fois l'a été sur une cible unique, qui
+prend tout sans question (355.10.d.2). **La 355.14 est donc mesurée sur un plateau monté à la main**
+(`SplitDamageTest` : trois cibles, répartition 2 / 1 / reste, et l'aveu 3 / 1 / 1). **Aucune liste
+ne porte `Draven, Showboat`, `Reinforce`, `Spirit's Refuge`, `Lillia` ni `Void Burrower`.**
+
+<a id="batteries-145"></a>
+### Les batteries
+
+| Commande | Verdict |
+|---|---|
+| `make test` | **3 621 tests, 60 743 assertions, OK** (3 PHPUnit notices, préexistantes — la task-144 les publiait déjà) |
+| `make test-suites-check` | somme des quatre suites = total = **3 621** |
+| `make stan` | **No errors** (niveau 8) |
+| `make cs` | **0 fichier sur 1 107** |
+| `make rules-check` | vert **après** `make rules-index GAME=riftbound` — le recensement bouge parce que ce dossier cite des numéros |
+| `make moteur-check GAME=riftbound` | `MOTEUR_INDEX.md` correspond à `moteur/`, **après** `make moteur-index GAME=riftbound` |
+| `make check-anchors` | 1 532 références, **0 cassée** |
+| `make adr-index` | **79 ADR**, aucun diff après régénération |
+| `make db-e2e` | vert — les plateaux pré-montés se rejouent |
+| `make js-e2e` | **68 passed** (9,9 min), après `make js-install` — le worktree n'avait pas son `node_modules` |
+
+## Journal des .agent
+
+**`.agent/moteur.md` et `.agent/database.md` racine ne reçoivent rien** (ADR 0076). Les sections
+vivent dans le plugin, au présent, une ancre par section neuve :
+
+- **`moteur/13-permissions.md`** gagne `#un-droit-retire-a-un-joueur` (054.1, schéma 1.54) et
+  `#une-population-bornee-par-un-etat` (704, 185.1) ; `play_cards` et `play_spells` quittent les
+  droits refusés, `activate_this_ability` y reste ;
+- **`moteur/12-montants-derives.md`** gagne `#les-points-du-joueur` (194) ; `stat_ref:passive` ne
+  nomme plus que la Might d'un objet ;
+- **`moteur/10-ciblage.md`** gagne `#le-split` (355.14, schéma 1.55) et `#le-plafond-dun-contre`
+  (425) ; `TargetState` passe à **huit** valeurs (`is_token`) ;
+- **`moteur/04-cout-en-resolution.md`** gagne `#un-unless` (la porte inversée) ;
+- **`moteur/17-sujet-des-declenchements.md`** gagne `#seul-a-la-detection` (740.2) — les six genres
+  de circonstance sont écrits ;
+- **`moteur/03-fenetres-continuations-et-regards.md`** gagne `#bannir-dans-un-lot` et compte
+  **dix** arrêts ;
+- **`moteur/19-play-en-resolution.md`** : `play:binding:unrecorded` n'a plus d'occupant.
+
+**`routing.md`** (plugin) gagne la DIXIÈME source du genre `choice` (la répartition d'un split) ;
+**`database.md`** (plugin) les lignes **1.54** et **1.55**. **`plateau.md`** (plugin) consigne
+`#repartir-un-split-au-navigateur` et `#unless-a-lautre-siege` — **zéro ligne de JS ni de CSS**.
+
+`MOTEUR_INDEX.md` est **régénéré** (`make moteur-index GAME=riftbound`), jamais édité ;
+`.agent/mesures.md` aussi (`make measures-index`), `docs/adr/README.md` (`make adr-index`) et
+l'index du règlement (`make rules-index GAME=riftbound`).

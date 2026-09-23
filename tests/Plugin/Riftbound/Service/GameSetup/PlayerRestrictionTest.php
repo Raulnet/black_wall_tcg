@@ -27,7 +27,7 @@ use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 /**
  * **054.1 — un droit retiré à un JOUEUR** (task-145, T2, ⚖️ n°1 option A, schéma 1.54,
  * ADR 0077) : `Brynhir Thundersong` (« *opponents can't play cards this turn* ») et sa compagne
- * `Shut Out` (« *its controller can't play spells this turn* »).
+ * `Lilting Lullaby` (« *its controller can't play spells this turn* »).
  *
  * Le porteur est le joueur ({@see PlayerRestriction} `#pourquoi`), le lecteur est unique
  * (`Player::forbiddenToPlay()`), et il est lu à l'offre ET au refus doublé de `PlayCard::begin()`.
@@ -36,24 +36,24 @@ final class PlayerRestrictionTest extends KernelTestCase
 {
     private const BRYNHIR = 'ogn-026-298';
 
-    private const SHUT_OUT = 'unl-190-219';
+    private const LULLABY = 'unl-190-219';
 
     /** Une unité que le balayage paie avec des runes Fury (celle de `RiftboundPlayCardActionTest`). */
     private const UNIT = 'ogn-175-298';
 
     private const FURY_RUNE = 'ogn-007-298';
 
-    public function test_brynhir_restricts_the_opponents_and_shut_out_the_controller_of_its_target(): void
+    public function test_brynhir_restricts_the_opponents_and_lullaby_the_controller_of_its_target(): void
     {
         $this->skipWithoutArtifacts();
 
         $brynhir = $this->compiler()->listeners(self::BRYNHIR);
         self::assertNotSame([], $brynhir);
 
-        $shutOut = $this->compiler()->compile(self::SHUT_OUT)->effect?->steps[1]->effect;
-        self::assertInstanceOf(PlayerRestrictionInstruction::class, $shutOut);
-        self::assertSame(PlayerRestriction::PlaySpells, $shutOut->restriction);
-        self::assertSame(0, $shutOut->ofStep, '189 — le contrôleur du sort contré au rang 0');
+        $lullaby = $this->compiler()->compile(self::LULLABY)->effect?->steps[1]->effect;
+        self::assertInstanceOf(PlayerRestrictionInstruction::class, $lullaby);
+        self::assertSame(PlayerRestriction::PlaySpells, $lullaby->restriction);
+        self::assertSame(0, $lullaby->ofStep, '189 — le contrôleur du sort contré au rang 0');
     }
 
     public function test_the_restriction_travels_in_the_snapshot_and_a_1_53_payload_reads_none(): void
@@ -124,19 +124,19 @@ final class PlayerRestrictionTest extends KernelTestCase
         self::assertSame([], $board->player(0)->restrictions(), '317.2.c — le droit revient à la fin du tour');
     }
 
-    public function test_shut_out_counters_and_restricts_the_controller_of_the_spell(): void
+    public function test_lullaby_counters_and_restricts_the_controller_of_the_spell(): void
     {
         $this->skipWithoutArtifacts();
 
-        $board = Boardgame::newDuel('m-shut-out', 'Alice', 'Bo', rngSeed: 145);
+        $board = Boardgame::newDuel('m-lullaby', 'Alice', 'Bo', rngSeed: 145);
         $target = new ChainItem('p1:spell', 1, ChainItemKind::Spell);
         $target->finalize();
         $board->pushChainItem($target);
-        $board->chain()->zone->add(new CardInstance('p1:spell', self::SHUT_OUT, 1, 1, ZoneId::Chain));
-        $board->pushChainItem(new ChainItem('p0:shut', 0, ChainItemKind::Spell));
-        $board->chain()->zone->add(new CardInstance('p0:shut', self::SHUT_OUT, 0, 0, ZoneId::Chain));
+        $board->chain()->zone->add(new CardInstance('p1:spell', self::LULLABY, 1, 1, ZoneId::Chain));
+        $board->pushChainItem(new ChainItem('p0:lullaby', 0, ChainItemKind::Spell));
+        $board->chain()->zone->add(new CardInstance('p0:lullaby', self::LULLABY, 0, 0, ZoneId::Chain));
 
-        $this->playCard()->resolveTopItem($board, $this->compiler()->compile(self::SHUT_OUT)->effect, [0 => 'p1:spell']);
+        $this->playCard()->resolveTopItem($board, $this->compiler()->compile(self::LULLABY)->effect, [0 => 'p1:spell']);
 
         self::assertSame([PlayerRestriction::PlaySpells], $board->player(1)->restrictions());
         self::assertSame([], $board->player(0)->restrictions());

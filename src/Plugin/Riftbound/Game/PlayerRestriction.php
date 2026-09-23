@@ -7,7 +7,7 @@ namespace App\Plugin\Riftbound\Game;
 /**
  * <a id="pourquoi"></a>
  * **Un droit retiré à un JOUEUR** (054.1, 353) — « *opponents can't play cards this turn* »
- * (`Brynhir Thundersong`), « *its controller can't play spells this turn* » (`Shut Out`) — le
+ * (`Brynhir Thundersong`), « *its controller can't play spells this turn* » (`Lilting Lullaby`) — le
  * vocabulaire fermé du schéma **1.54** (task-145, ⚖️ n°1 option A,
  * [ADR 0077](../../../../docs/adr/0077-schema-1-54-un-droit-retire-a-un-joueur.md)).
  *

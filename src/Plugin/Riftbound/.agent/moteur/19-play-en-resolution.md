@@ -127,8 +127,9 @@ la carte plutôt que davantage (la stance de l'ADR 0006).
 **Ce qui reste refusé porte le nom de son chantier** : `play:spell` (3 cartes),
 **`play:pool_selection` sans aucun occupant depuis la task-136** (`#choisir-dans-un-lot-regarde` :
 une carte choisie parmi un lot que `reveal` vient de montrer a son énumérateur, et le refus reste
-écrit pour un `fromAmong` hors de cet idiome), `play:binding:unrecorded` (2 — un `banish` niché sous un `optional`,
-dont la liaison n'a aucun rang lisible), `play:to:battlefield:self` (« *play it here* », 1),
+écrit pour un `fromAmong` hors de cet idiome), `play:binding:unrecorded` (**sans occupant depuis la
+task-145** : le `banish` niché de `Reinforce` et de `Void Burrower` est la PRISE d'un lot,
+`#bannir-dans-un-lot`), `play:to:battlefield:self` (« *play it here* », 1),
 `play:from:unrecorded` (1) et `play:source:controller_of_binding` (1 — « *its controller may play
 this spell again* », un joueur désigné que rien ne résout). Somme close des 22, refus carte par
 carte et remesures CPU : [task-88](../../../../../docs/tasks/task-88-play-en-resolution.md#mesures) et

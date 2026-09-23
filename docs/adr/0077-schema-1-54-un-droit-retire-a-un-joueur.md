@@ -18,7 +18,7 @@
 
 - `Brynhir Thundersong` (ogn-026-298) — « *When you play me, opponents can't play cards this
   turn.* » ;
-- `Shut Out` (unl-190-219) — « *Counter a spell. Its controller can't play spells this turn.* » ;
+- `Lilting Lullaby` (unl-190-219) — « *Counter a spell. Its controller can't play spells this turn.* » ;
 - et deux `activate_this_ability` (ogn-068-298, ven-125-166, unl-160-219, unl-026-219), qui
   retirent un droit sur UNE capacité.
 

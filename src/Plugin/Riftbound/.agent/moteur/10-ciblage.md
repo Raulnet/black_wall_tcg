@@ -103,6 +103,42 @@ borne n'aurait aucun autre occupant ; un `up_to` dont la quantité est DÉRIVÉE
 occupant — la 355.13 demande le nombre à l'étape 2, la 359.3.f.4 le lirait à l'exécution) ; et une
 contrainte de groupe posée sur une clause qui ne désigne qu'un objet (zéro occupant).
 
+<a id="le-split"></a>
+### Le SPLIT : N cibles à la pose, la répartition à la résolution (355.14, schéma 1.55)
+
+```
+355.14.b. The Targets are chosen when the spell or ability is finalized on the chain.
+355.14.c. A number of Targets can only be chosen up to … the initial amount of damage …
+355.14.e. The choice of how much damage is divided across the split is not decided until the
+          resolution of the spell or ability.
+355.14.g. Valid damage is a positive integer amount, greater than or equal to 1 damage.
+```
+
+« *Deal 5 damage split among any number of enemy units here* » (`Volibear, Furious`, task-145,
+[ADR 0078](../../../../../docs/adr/0078-schema-1-55-la-repartition-dun-split.md)) a **deux moitiés** :
+la désignation est un « *up to 5* » (`#jusqu-a-n-objets`, N le montant imprimé — le compilateur
+réécrit le `determiner: any` en `up_to`), et la **répartition** est le DIXIÈME arrêt,
+`SuspensionStage::Split`. `remaining` y compte le MONTANT restant, chaque réponse
+(`split:{rang}:{instance}:{montant}`) en retire son montant, chaque cible reçoit au moins 1, et la
+dernière prend le reste sans question (355.10.d.2) — la répartition entière est alors infligée d'un
+coup. **Une seule cible ne pose aucune question** : elle prend tout.
+
+**La 715.3 s'applique AVANT** : le Bonus Damage s'ajoute au montant réparti (`EffectExecutor`
+`#le-montant-a-repartir`), une fois, et **ne fait pas grandir N** — offrir moins que la règle, jamais
+plus. Les parts vivent dans `ChainItem::$choices` (`split:{rang}:{instance}`), opaque ; le lecteur
+unique est `RiftboundSplitChoice`. L'aveu CPU est `first_legal_target` : 1 à chaque cible, le reste
+à la première (ADR 0065). **Ce qui reste refusé porte son nom** : `Alpha Strike` (`deal_damage.
+distribution`, un montant DÉRIVÉ que la 355.14.c demanderait à la finalisation) ; la 355.14.h (plus
+de cibles que de dégâts) n'a aucun occupant. Somme close : [task-145](../../../../../docs/tasks/task-145-brynhir-draven-shakedown-volibear-defy-mask-of-foresight-reinforce-et-spirits-refuge.md#mesures).
+
+<a id="le-plafond-dun-contre"></a>
+**UN CONTRE SE BORNE PAR LE COÛT IMPRIMÉ DU SORT VISÉ** (425, 355.9.a.2, 356.1 — `Defy`,
+task-145) : « *Counter a spell that costs no more than [4] and no more than [1 Power]* ». Le plafond
+de la task-88 (`TargetCostBound`) est lu sur un Chain Item comme sur une carte en zone, parce qu'un
+item de la Chain n'a pas de Might à borner (711) : `statComparisons` y est un coût ou rien. C'est
+l'IMPRIMÉ qui est comparé (`RiftboundTargetView` `#le-cout-imprime`), jamais le Total Cost — un sort
+remisé reste contrable selon son imprimé.
+
 <a id="another-est-une-exclusion"></a>
 ### « *Another* » est une EXCLUSION sur la contrainte, par SOURCE ou par RANG (355.9.b)
 
@@ -126,7 +162,7 @@ CPU : [task-132](../../../../../docs/tasks/task-132-deux-formes-de-ciblage.md#me
 
 <a id="letat-dun-objet"></a>
 **UN ÉTAT BINAIRE DU PLATEAU EST UN CRITÈRE, sur une cible comme sur une existence** (task-76).
-`TargetRequirement` porte `state: ?TargetState` — un vocabulaire fermé à **sept** valeurs,
+`TargetRequirement` porte `state: ?TargetState` — un vocabulaire fermé à **huit** valeurs,
 `is_stunned` (423.1.a), `is_exhausted` (414.1), `is_ready` (415.2, le même champ lu à l'envers),
 `is_buffed` (704), `is_empowered` (441.2), `is_attacker` et **`is_defender`** (464.2.c.3 / 323.2, la
 task-131 — la 323.2 pose les deux marqueurs au même pas, donc le jumeau n'a coûté qu'un `case`), les seuls prédicats
@@ -147,8 +183,9 @@ faute de runes pour la cibler.
 **La grammaire est lue UNE fois pour trois familles de refus** (`ExistenceConditionShape`
 `#trois-appelants`) : un `conditional` d'effet, une passive et un modificateur de coût posent la
 même question et la nomment différemment, donc le lecteur rend le détail nu et chaque appelant le
-préfixe. Le dernier voisin du vocabulaire — `is_token` (179) — a un lecteur déjà écrit ailleurs,
-n'occupe aucun filtre de cible, et reste refusé **par son nom**.
+préfixe. Le HUITIÈME, `is_token` (185.1), est entré avec la task-145 — ce n'est pas un état mais une
+catégorie intrinsèque stockée sur l'instance (1.28) — parce qu'une population de passive le
+DEMANDE (`#une-population-bornee-par-un-etat`).
 
 **Le SUJET d'un déclenchement les lit AUSSI depuis la task-80** ({@see SubjectCondition}, qui
 délègue ici plutôt que de recopier), **mais pas sur un fait de look-back** : la 124.1 fait tomber
@@ -163,6 +200,5 @@ jamais un troisième état stocké. `Dune Drake` (ogn-131-298) en est le premier
 **`is_attacker` est le seul des six qui ne soit pas un champ nommé de `CardInstance`** : il vit dans
 `statusMarkers()`, que le Cleanup repose à chaque passage (323.2). Ce n'est pas une exception au
 critère — un marqueur est posé ou il ne l'est pas, et personne ne le dérive —, et le lire est la
-lecture que `LayersResolver` fait déjà pour `[Assault]` (807.1.d.1). **`is_token` (179) reste le
-seul voisin nommé non écrit**, faute d'occupant sur un filtre de cible.
+lecture que `LayersResolver` fait déjà pour `[Assault]` (807.1.d.1).
 
