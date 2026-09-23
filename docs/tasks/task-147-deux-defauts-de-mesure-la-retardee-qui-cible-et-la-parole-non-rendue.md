@@ -1,6 +1,8 @@
 # Task 147 — deux défauts trouvés par la MESURE et jamais par un test : une capacité RETARDÉE qui CIBLE lève la 392 (`Targon's Peak`, entrée par la 142), et un lot de déclenchements dont la résolution reprend après une défausse laisse la Chain sans Priority (`Traveling Merchant` ×2) — deux paires CPU, deux graines, zéro schéma
 
-> **⚖️ À CONFIRMER par Raulnet** — trois ⚖️, recommandations en A. La task est en TÊTE du plan 24 :
+> **⚖️ CONFIRMÉS d'avance par Raulnet le 2026-09-23 (« Ok je confirme, a partout », options A)** — la task s'enchaîne au merge de la précédente sans resolliciter.
+>
+> *(au cadrage :)* — trois ⚖️, recommandations en A. La task est en TÊTE du plan 24 :
 > un moteur qui lève ou gèle sur une paire du corpus rend chaque remesure suivante partielle (la 144 a
 > dû remplacer sa paire, la 145 a publié « 29/30 »).
 

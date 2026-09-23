@@ -1,6 +1,8 @@
 # Task 150 — un lot regardé PAR CHAQUE JOUEUR puis joué dans l'ordre du tour (Promising Future, 436, 303.2.a), « *the first time a friendly unit dies* » (Wraith of Echoes, 383.1.b), un compte par mot-clef dans un lot RÉVÉLÉ (Teemo, 811.5 — la moitié OGN de la 141), un TOUR SUPPLÉMENTAIRE (Time Warp, 735-738), « *all enemy units in combat* » (Cannon Barrage, 464) et « *if you couldn't channel N* » (Mobilize, Catalyst of Aeons, 430.3) — six textes OGN, `ogn-115` à `ogn-138`
 
-> **⚖️ À CONFIRMER par Raulnet** — six ⚖️, recommandations en A ; **un schéma possible** (n°4, la
+> **⚖️ CONFIRMÉS d'avance par Raulnet le 2026-09-23 (« Ok je confirme, a partout », options A)** — la task s'enchaîne au merge de la précédente sans resolliciter.
+>
+> *(au cadrage :)* — six ⚖️, recommandations en A ; **un schéma possible** (n°4, la
 > file de tours) qui monterait AVEC son ADR. Troisième tranche du plan 24
 > ([ADR 0074](../adr/0074-les-chantiers-se-depilent-dans-lordre-des-sets.md)).
 
