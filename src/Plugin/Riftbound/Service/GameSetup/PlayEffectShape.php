@@ -331,9 +331,18 @@ final class PlayEffectShape
             return LimitedPlayDestination::BoundOrigin;
         }
 
+        if ($role === 'self' && ($location['determiner'] ?? null) === 'self') {
+            // <a id="ici-hors-dun-lot"></a>
+            // 359.3.f.1 — « *play a card … from your hand HERE* » (`Ava Achiever`, task-149) : la
+            // Location de la SOURCE, la case que la task-136 avait écrite pour une carte d'un LOT
+            // (`Rek'Sai`). Elle ne dépend pas de l'origine de la carte, donc un `play` ordinaire
+            // l'emprunte telle quelle ({@see PlayDestinations} relit la case à l'exécution).
+            return LimitedPlayDestination::SourceLocation;
+        }
+
         if (($location['determiner'] ?? null) !== 'a' || ($filter['controller'] ?? null) !== 'friendly') {
-            // 359.3.f.1 — « *play it HERE* » (`Rek'Sai`) dérive la Location d'une source, ce que la
-            // 355.2.a ne décrit pas : la case d'entrée d'une carte n'est pas un Move.
+            // 359.3.f.1 — une Location dérivée d'autre chose que la source (un lieu lié, un
+            // paramètre de fait) n'a aucun lecteur : la case d'entrée d'une carte n'est pas un Move.
             throw new EffectNotCompilable(
                 EffectCompilationRefusal::UnsupportedEffect,
                 self::PREFIX . ':to:battlefield:' . ($role ?? 'unrecorded'),

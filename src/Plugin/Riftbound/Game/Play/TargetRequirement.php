@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Plugin\Riftbound\Game\Play;
 
 use App\Plugin\Riftbound\Game\CardInstance;
+use App\Plugin\Riftbound\Game\Layers\PrintedOnlyKeyword;
 use App\Plugin\Riftbound\Game\Layers\TriggeredKeyword;
 
 /**
@@ -179,7 +180,7 @@ final readonly class TargetRequirement
          * pose pour la Might vaut ici pour la même raison. Ce qui est lu est la couche 0
          * ({@see \App\Plugin\Riftbound\Game\Layers\PrintedCharacteristics} `hasKeyword()`).
          */
-        public ?TriggeredKeyword $keyword = null,
+        public TriggeredKeyword|PrintedOnlyKeyword|null $keyword = null,
         /**
          * <a id="le-onzieme"></a>
          * **150.2 — les TAGS du corpus qu'une POPULATION exige**, en `originId` et jamais en

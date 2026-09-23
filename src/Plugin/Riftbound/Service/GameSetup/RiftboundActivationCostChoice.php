@@ -119,7 +119,10 @@ final readonly class RiftboundActivationCostChoice
             return null;
         }
 
-        $candidates = $this->targets->legalFor($board, $suspended->seatIndex, $requirement);
+        // 428.1.a (task-149) — la SOURCE est passée : un Kill qui désigne l'exclut de sa population
+        // ({@see \App\Plugin\Riftbound\Game\Play\ActivationKill} `#pas-la-source`). Les deux autres
+        // composantes n'excluent rien, donc la lire ne change rien pour elles.
+        $candidates = $this->targets->legalFor($board, $suspended->seatIndex, $requirement, $suspended->sourceInstanceId());
 
         return [
             'suspended' => $suspended,
@@ -219,7 +222,7 @@ final readonly class RiftboundActivationCostChoice
             return $applies ? $cost->costs : null;
         }
 
-        foreach ($this->effects->activations($source->cardId, $source->instanceId) as $activation) {
+        foreach ($this->effects->activations($item->borrowedCardId ?? $source->cardId, $source->instanceId) as $activation) {
             if ($activation->abilityIndex === $item->sourceAbilityIndex) {
                 return $activation->costs;
             }

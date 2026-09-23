@@ -2,7 +2,7 @@
 
 Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make adr-index`). Un ADR par décision, numéroté chronologiquement par date de décision, corps mot pour mot — la forme est décrite dans [0000](0000-format-des-adr.md).
 
-**82 ADR.**
+**84 ADR.**
 
 | N° | Date | Statut | Titre |
 |---|---|---|---|
@@ -88,3 +88,5 @@ Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make ad
 | [0079](0079-schema-1-56-la-cible-dune-capacite-retardee.md) | 2026-09-23 | acceptée | Schéma 1.56 — la cible d'une capacité RETARDÉE s'arrête sans source (355.5.b, 392) |
 | [0080](0080-schema-1-57-letat-lu-au-moment-du-fait.md) | 2026-09-23 | acceptée | Schéma 1.57 — l'état Stunned lu au moment du fait (423.1.a, 359.3.e.13) |
 | [0081](0081-schema-1-58-plusieurs-buffs.md) | 2026-09-23 | acceptée | Schéma 1.58 — plusieurs Buffs sur une unité (426.1.b.2, 703) |
+| [0082](0082-schema-1-59-la-couche-trait.md) | 2026-09-23 | acceptée | Schéma 1.59 — la couche Trait : une Might POSÉE (477.1) |
+| [0083](0083-schema-1-60-les-capacites-empruntees.md) | 2026-09-23 | acceptée | Schéma 1.60 — les capacités EMPRUNTÉES (477.2) |

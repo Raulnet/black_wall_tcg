@@ -71,6 +71,19 @@ exécuteur. La permission est lue sur la **capacité** et jamais sur la fenêtre
 puis **retombe** sur les trois bornes (806.2, 813.2 — une permission *ajoute* une fenêtre sans en
 retirer aucune).
 
+<a id="les-capacites-empruntees"></a>
+**UNE SOURCE PEUT JOUER LE TEXTE D'UNE AUTRE CARTE** (477.2, task-149, schéma 1.60,
+[ADR 0083](../../../../../docs/adr/0083-schema-1-60-les-capacites-empruntees.md)) : « *I have all
+[Exhaust] abilities of all friendly legends, units, and gear* » (`Heimerdinger, Inventor`).
+L'offre relit à chaque question les activées `[Exhaust]` des amis du Board et de la Legend Zone, la
+source exceptée (`RiftboundActivations` `#emprunter`), et l'identifiant gagne un segment —
+`activate:{instance}:borrowed:{cardId}:{index}`. L'item garde la SOURCE pour instance (elle
+s'épuise, « *me* » la désigne, 359.3.f.1) et porte `borrowedCardId`, que `ChainItem::effectAddress()`
+lit pour recompiler le texte ; le coût, la reprise et le paiement relisent la capacité dans la liste
+de cette carte-là. **Seules les capacités IMPRIMÉES sont prêtées** : deux emprunteurs face à face ne
+se prêtent rien. Le navigateur ne compose pas encore l'identifiant emprunté — remontée consignée
+(`../plateau.md#emprunter-au-navigateur`).
+
 **`[Reaction]` se lit DEUX fois et c'est voulu** : `RiftboundEffectCompiler` l'**ignore** en
 compilant (813.3, « *It is only Permission* ») et le **demande** par `isReaction()`. La lecture est
 **surchargée** plutôt que doublée pour la Reaction conditionnelle d'`[Ambush]` (822.1.b) :

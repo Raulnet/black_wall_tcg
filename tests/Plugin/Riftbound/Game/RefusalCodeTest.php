@@ -125,6 +125,9 @@ final class RefusalCodeTest extends TestCase
             // a été construite une fois ({@see \App\Plugin\Riftbound\Service\GameSetup\RiftboundActivationCostChoice}),
             // et ce refus n'est atteignable qu'en la contournant.
             'ActionNotOffered',
+            // 428.1.a (task-149) — l'objet désigné pour un Kill de COÛT n'est pas un ami du Board
+            // (`PlayCard` `#tuer-pour-payer`) : le troisième jumeau, le même code.
+            'ActionNotOffered',
             // 416.3 — les deux gardes d'`assertRecycling()`, jumelles de celles de la 422.1.a
             // ci-dessus et de celles de la 436.1 au-dessus : une liste peut être contournée, une
             // règle non.

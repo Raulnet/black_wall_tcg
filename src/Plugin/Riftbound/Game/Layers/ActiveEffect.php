@@ -49,6 +49,16 @@ namespace App\Plugin\Riftbound\Game\Layers;
  * Ce qui les sépare est ce que le résolveur en fait, et **pas** où ils sont rangés : la couche
  * Ability produit des mots-clefs que l'Arithmetic somme ensuite (`LayersResolver` `#ability`).
  *
+ * <a id="la-quatrieme-sorte"></a>
+ * ## Et une TROISIÈME couche depuis la task-149 — la Might POSÉE (477.1, schéma 1.59)
+ *
+ * `layer: trait` avec `operation: set_trait` : « *Its Might becomes 5 this turn* » range dans
+ * `amount` le NOMBRE posé, arrêté à l'application (`EffectExecutor` `#snapshot`, qui lit la Might
+ * d'un référent au même instant). Le résolveur l'applique AVANT les deux autres couches, la
+ * dernière posée gagnant (`LayersResolver` `#la-derniere-posee-gagne`), et la même liste porte
+ * l'ordre de pose — la 480 n'en veut qu'un. **Elle n'entre dans aucune somme** : `signedAmount()`
+ * lève sur elle comme sur un mot-clef.
+ *
  * <a id="familles"></a>
  * ## Et DEUX familles de mots-clefs depuis la task-28, dans le même champ
  *

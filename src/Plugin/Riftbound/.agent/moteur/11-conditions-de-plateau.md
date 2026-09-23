@@ -32,6 +32,17 @@ qui soit une règle plutôt qu'un lecteur manquant :
 | l'**EXISTENCE d'un fait du tour** (383.1.b) | une **PASSIVE** et un modificateur de coût | « *If you've discarded a card this turn* » (`Raging Soul`) et la condition d'un `[Legion]` (812.1.c) — le registre du tour du CONTRÔLEUR, lu par {@see \App\Plugin\Riftbound\Service\GameSetup\TurnHistoryConditionShape} (task-144). Aucune Might, donc la 476 ne la borne pas ; un `conditional` d'effet ne la lit PAS, aucun occupant ne l'a demandé |
 | l'**ORIGINE d'un acte de jeu** (419.1.a) | un modificateur de coût **seul** | « *I cost [2] less to play from anywhere other than your hand* » ne pose aucune question au plateau : elle porte sur l'acte en cours, que seul le site du Total Cost connaît — donc ce n'est **pas** un `BoardPredicate` mais un champ à part de `CostModifier` ({@see \App\Plugin\Riftbound\Game\Play\PlayOriginRequirement} `#pas-un-boardpredicate`) |
 
+<a id="une-carte-face-cachee"></a>
+**ET UNE EXISTENCE PEUT PORTER SUR UNE FACEDOWN ZONE** (107.3.c, task-149) : « *if you control a
+facedown card at a battlefield* » (`Mushroom Pouch`) n'est pas une population du Board — une Facedown
+Zone n'est pas une Location (107.3.e), donc `BoardPopulation` ne la balaie pas. Ce qui répond est un
+prédicat à lui, {@see \App\Plugin\Riftbound\Game\Effect\Condition\ControlsAFacedownCard} — le troisième
+qui interroge une CASE après `OpponentControlsABattlefield` (190.2) —, et « contrôler une carte face
+cachée » se **dérive** de la 107.3.c : seul le contrôleur d'un lieu peut y cacher, donc une Facedown
+Zone non vide d'un Battlefield que tu contrôles EST une carte que tu contrôles. Rien n'est stocké.
+Toute autre forme refuse par son nom (`facedown:{champ}`), zéro occupant chacune : un camp ennemi
+demanderait de lire une carte PRIVÉE (107.3.f). Remesures : [task-149](../../../../../docs/tasks/task-149-gemcraft-seer-mushroom-pouch-ava-achiever-convergent-mutation-dr-mundo-ekko-heimerdinger-et-malzahar.md#mesures).
+
 <a id="une-condition-se-compose"></a>
 **ET UNE CONDITION SE COMPOSE — `not`, `and`, `or`** (task-131, ⚖️ n°2 option A). « *While I'm
 attacking **or** defending alone, I have +2 [M]* » (`Wielder of Water`, l'exemple que la 364.3.a

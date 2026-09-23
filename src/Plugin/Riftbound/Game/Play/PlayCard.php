@@ -504,6 +504,10 @@ final readonly class PlayCard
         int $abilityIndex,
         ?ActivationPermission $permission = null,
         ?ActivationRestriction $restriction = null,
+        // 477.2 (task-149) — la carte dont le TEXTE est joué quand la source l'EMPRUNTE
+        // (`ChainItem` `#la-capacite-empruntee`), `null` sinon. Elle arrive en argument comme la
+        // permission : `Game/` ne lit aucun corpus (§7.3).
+        ?string $borrowedCardId = null,
     ): ChainItem {
         $source = $this->sourceOnBoard($game, $seatIndex, $instanceId);
         $this->assertActivationTiming($game, $seatIndex, $permission);
@@ -518,6 +522,7 @@ final readonly class PlayCard
             ChainItemKind::Ability,
             sourceAbilityIndex: $abilityIndex,
             awaitsController: true,
+            borrowedCardId: $borrowedCardId,
         );
         $game->pushChainItem($item);
 
@@ -1630,6 +1635,44 @@ final readonly class PlayCard
     }
 
     /**
+     * <a id="recycler-la-source"></a>
+     * **383.3.b.1 / 416.3 — le coût de base « *Recycle me* »**, payé sans rien demander (task-149).
+     *
+     * ```
+     * 383.3.b.   … "recycle me" is taken as the base cost of the triggered ability.
+     * 383.3.b.1. The cost must be paid in order to finalize the Triggered Ability to the Chain.
+     * 416.3.     When Recycling is listed as a Cost, the action must be able to be completed for
+     *            the cost to be paid.
+     * ```
+     *
+     * La désignation est TRIVIALE — « *me* » est la source —, donc aucune question ne s'ouvre et
+     * le paiement se fait dans le pas de finalisation. La carte est cherchée dans le Trash de
+     * CHAQUE siège : la mort l'a posée chez son propriétaire (428.2), qui n'est pas forcément le
+     * contrôleur de la capacité. Une carte qui n'y est plus — un Replacement l'a recallée (808.1.d.1),
+     * un autre effet l'a déplacée entre-temps — ne peut pas être recyclée, et la capacité est
+     * RETIRÉE comme un coût de défausse impayable (`#impayable`).
+     *
+     * @return bool `true` quand le coût est payé et que la capacité peut être finalisée
+     */
+    public function payRecycledSourceBaseCost(Boardgame $game, ChainItem $item): bool
+    {
+        foreach ($game->players() as $owner) {
+            $card = $owner->trash->remove($item->sourceInstanceId());
+
+            if ($card !== null) {
+                // 416.1 — « *on the bottom of its OWNER's Main Deck* ».
+                $this->recycleAction->toMainDeck($game, $owner, [$card], 'base_cost');
+
+                return true;
+            }
+        }
+
+        $this->withdrawPendingAbility($game, $item);
+
+        return false;
+    }
+
+    /**
      * <a id="cout-optionnel"></a>
      * **383.3.a — le « *you may* » de tête, ouvert à son contrôleur** (task-52, tranche 1).
      *
@@ -2191,6 +2234,43 @@ final readonly class PlayCard
         // zone gratuite : `fromHand()` refuse une carte qui n'est pas dans cette main (422.1) et
         // crie la 422.1.b comme partout ailleurs, donc rien n'est recopié ici.
         $card = $this->discardAction->fromHand($game, $suspended->seatIndex, $instanceId);
+        $game->answerSuspendedResolution();
+
+        return $card;
+    }
+
+    /**
+     * <a id="tuer-pour-payer"></a>
+     * **428.1.a / 357.2 — le contrôleur désigne UN objet ami du Board, et il meurt pour payer**
+     * (task-149, `Malzahar, Fanatic`, {@see ActivationKill}).
+     *
+     * Le troisième jumeau de {@see self::recycleForCost()} : la zone est le BOARD (107.1.d,
+     * publique), et le geste est la Kill Instruction (428), donc une mort qu'un Replacement
+     * intercepterait passe par le point d'interception unique (`Kill::byInstruction()`) — un coût
+     * PAYÉ sans que l'objet meure, ce que la 370.1.a.1 rend exact.
+     *
+     * **La garde est ce que l'offre a déjà dit** — sur le Board, contrôlé par le siège qui paie
+     * (740.1.a « *friendly* ») —, doublée pour qui contournerait la liste.
+     *
+     * @throws TurnRuleViolationException 416.3 / 337.1 — rien n'attend, pas ce siège, ou pas cet objet
+     */
+    public function killForCost(Boardgame $game, int $seatIndex, string $instanceId): CardInstance
+    {
+        $suspended = $this->assertPayingActivationCost($game, $seatIndex);
+        $card = $game->findCard($instanceId);
+
+        if ($card === null
+            || $game->locationOf($instanceId) === null
+            || $card->controllerIndex() !== $suspended->seatIndex
+        ) {
+            throw new TurnRuleViolationException(
+                sprintf('Rule 428.1.a: "%s" is not a friendly object on the board.', $instanceId),
+                '428.1.a',
+                RefusalCode::ActionNotOffered,
+            );
+        }
+
+        $this->kill->byInstruction($game, $card);
         $game->answerSuspendedResolution();
 
         return $card;

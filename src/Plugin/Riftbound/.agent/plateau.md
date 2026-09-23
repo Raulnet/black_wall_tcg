@@ -486,6 +486,26 @@ le sort est Pending. Le `detail` est la forme connue des modes ; ce qui manque e
 `source_not_at_a_battlefield` ne sont pas dans la table de `public/js/session/api.js`, qui imprime
 alors son repli — la stance de `no_other_card_finalized` (task-144), dont la ligne manque aussi.
 
+<a id="emprunter-au-navigateur"></a>
+**LA PORTE NAVIGATEUR D'UNE CAPACITÉ EMPRUNTÉE N'EXISTE PAS** (task-149, **zéro ligne de JS
+écrite**). Le moteur offre `activate:{instance}:borrowed:{cardId}:{index}` sur `Heimerdinger,
+Inventor` (477.2, schéma 1.60), et `gestures` porte `borrowedCardId` à côté d'`abilityIndex`. Le menu
+contextuel compose `activate:{instance}:{index}` sans lire cette clef : il enverrait le rang d'une
+capacité que la SOURCE n'imprime pas, que `POST /action` refuse (`action_not_offered`) — un refus,
+jamais un geste faux. Ce qu'une spécification doit trancher : **comment le menu NOMME une capacité
+qu'une autre carte imprime** (le serveur ne sert aucun libellé, seulement la carte du texte), et
+**comment deux entrées de même rang se distinguent** quand deux prêteurs en portent une.
+
+**⚠️ UN SIÈGE CPU Y MÈNE** : `Viktor Champion Deck` joue `Heimerdinger`, et la politique de Main Phase
+prend l'identifiant servi par l'offre — le compte est dans la mesure de la task-149.
+
+<a id="un-kill-de-cout-au-navigateur"></a>
+**ET LE KILL QUI DÉSIGNE N'A PAS DE PORTE NON PLUS** (task-149, **zéro ligne de JS**) : le coût de
+`Malzahar, Fanatic` pose l'attente `choice` de la 1.44 avec des candidates du **Board** — publiques
+(107.1.d), servies aux deux sièges. Le module qui répond aux `choice:` d'un coût glisse une carte
+de la main ou du Trash ; une unité du plateau n'y a aucun geste, et c'est le **troisième** contexte
+de `.fx-target` pour la même question (`#refonte-chaine-et-trash`).
+
 <a id="ce-quune-revelation-montre"></a>
 **CE QU'UNE RÉVÉLATION MONTRE N'EST SERVI NULLE PART** (task-72 T2, **zéro ligne de JS écrite**).
 Le handler `reveal` (424) présente les N cartes du dessus du Main Deck « *to all players* » et la

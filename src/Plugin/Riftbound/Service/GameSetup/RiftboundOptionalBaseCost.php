@@ -132,7 +132,8 @@ final readonly class RiftboundOptionalBaseCost
         }
 
         return $this->effects->compileAbility(
-            $card->cardId,
+            // 477.2 (task-149) — le TEXTE d'une capacité empruntée (`ChainItem` `#la-capacite-empruntee`).
+            $item->borrowedCardId ?? $card->cardId,
             $item->sourceAbilityIndex,
             $item->sourceAbilitySection,
         )->optionalBaseCost;
@@ -171,7 +172,8 @@ final readonly class RiftboundOptionalBaseCost
         }
 
         $effect = $this->effects->compileAbility(
-            $card->cardId,
+            // 477.2 (task-149) — le TEXTE d'une capacité empruntée (`ChainItem` `#la-capacite-empruntee`).
+            $item->borrowedCardId ?? $card->cardId,
             $item->sourceAbilityIndex,
             $item->sourceAbilitySection,
         )->effect;

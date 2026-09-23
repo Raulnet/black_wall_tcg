@@ -624,8 +624,8 @@ final class StaticAbilityParser
 
     // "I have all [Exhaust] abilities of all friendly legends, units,
     // and gear." (Heimerdinger, Inventor) - a DYNAMIC pool grant (rule
-    // 472.2.a: "Duplicating Rules Text from one Game Object to
-    // another"), distinct from BOTH the FIXED quoted-ability colon
+    // 477.2.a: "grant, remove, or replace the abilities or rules text
+    // of Game Objects"), distinct from BOTH the FIXED quoted-ability colon
     // shape just below (no colon in this sentence at all) and the
     // ordinary keyword/stat grant further down (grantParser has no
     // notion of "abilities belonging to OTHER objects"). Checked first

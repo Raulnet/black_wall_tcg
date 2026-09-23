@@ -174,6 +174,9 @@ final readonly class RiftboundTurnActions
      */
     public const ACTIVATE = 'activate';
 
+    /** 477.2 — le segment d'une capacité EMPRUNTÉE (`#emprunte`). */
+    private const BORROWED = 'borrowed';
+
     /**
      * Le préfixe de « **cacher** cette carte » (421, 811.1.b).
      *
@@ -354,15 +357,19 @@ final readonly class RiftboundTurnActions
      *
      * @param list<RiftboundActivation> $activations
      *
-     * @return list<array{id: string, type: string, rule: string, instanceId: string, cardId: string, abilityIndex: int}>
+     * @return list<array{id: string, type: string, rule: string, instanceId: string, cardId: string, abilityIndex: int, borrowedCardId?: string}>
      */
     private function activateActions(array $activations, string $type, string $rule): array
     {
         $actions = [];
 
         foreach ($activations as $activation) {
-            $actions[] = [
-                'id' => self::activateActionId($activation->instanceId, $activation->abilityIndex),
+            $action = [
+                'id' => self::activateActionId(
+                    $activation->instanceId,
+                    $activation->abilityIndex,
+                    $activation->borrowed ? $activation->cardId : null,
+                ),
                 'type' => $type,
                 // La règle du GESTE : la 377 le définit, le moment dit quand. C'est la règle de la
                 // FENÊTRE qui est citée hors de la Main Phase, pour la raison qui fait citer
@@ -373,6 +380,13 @@ final readonly class RiftboundTurnActions
                 'cardId' => $activation->cardId,
                 'abilityIndex' => $activation->abilityIndex,
             ];
+
+            // 477.2 — le TEXTE emprunté, ABSENT sur une capacité de la source (`#emprunte`).
+            if ($activation->borrowed) {
+                $action['borrowedCardId'] = $activation->cardId;
+            }
+
+            $actions[] = $action;
         }
 
         return $actions;
@@ -993,10 +1007,20 @@ final readonly class RiftboundTurnActions
         return $index === null ? null : ['instanceId' => $instanceId, 'battlefieldIndex' => $index];
     }
 
-    /** Voir `#activate` — la source, puis le rang de sa capacité dans l'artefact. */
-    public static function activateActionId(string $instanceId, int $abilityIndex): string
+    /**
+     * Voir `#activate` — la source, puis le rang de sa capacité dans l'artefact.
+     *
+     * <a id="emprunte"></a>
+     * **477.2 — une capacité EMPRUNTÉE gagne un segment** (task-149, `Heimerdinger, Inventor`) :
+     * `activate:{instance}:borrowed:{cardId}:{index}`, le rang se lisant dans la liste de la carte
+     * du TEXTE ({@see RiftboundActivation} `#empruntee`). Un identifiant composé de plus, jamais
+     * servi tout fait.
+     */
+    public static function activateActionId(string $instanceId, int $abilityIndex, ?string $borrowedCardId = null): string
     {
-        return sprintf('%s:%s:%d', self::ACTIVATE, $instanceId, $abilityIndex);
+        return $borrowedCardId === null
+            ? sprintf('%s:%s:%d', self::ACTIVATE, $instanceId, $abilityIndex)
+            : sprintf('%s:%s:%s:%s:%d', self::ACTIVATE, $instanceId, self::BORROWED, $borrowedCardId, $abilityIndex);
     }
 
     /**
@@ -1016,7 +1040,7 @@ final readonly class RiftboundTurnActions
      * 0 ». Rendre le rang obligatoire est ce qui rend la question sans objet — il n'y a pas de
      * capacité sans rang, la 377.1 en numérotant autant qu'il y a de « : ».
      *
-     * @return array{instanceId: string, abilityIndex: int}|null
+     * @return array{instanceId: string, abilityIndex: int, borrowedCardId: string|null}|null
      */
     public static function parseActivate(string $actionId): ?array
     {
@@ -1034,9 +1058,20 @@ final readonly class RiftboundTurnActions
             return null;
         }
 
+        // `#emprunte` — `…:borrowed:{cardId}:{index}` : les deux segments avant le rang, lus par la
+        // droite comme le reste. Une instance ne contient jamais ce mot.
+        $borrowedCardId = null;
+        $count = count($segments);
+
+        if ($count >= 3 && $segments[$count - 2] === self::BORROWED) {
+            $borrowedCardId = (string) array_pop($segments);
+            array_pop($segments);
+        }
+
         return [
             'instanceId' => implode(':', $segments),
             'abilityIndex' => (int) $index,
+            'borrowedCardId' => $borrowedCardId,
         ];
     }
 

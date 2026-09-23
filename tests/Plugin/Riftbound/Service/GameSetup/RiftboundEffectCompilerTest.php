@@ -534,10 +534,7 @@ final class RiftboundEffectCompilerTest extends TestCase
             ['kind' => 'exhaust', 'target' => self::filteredTarget()],
             'activated_cost:exhaust:not_self',
         ];
-        yield 'kill d’une AUTRE unité (357.2)' => [
-            ['kind' => 'kill', 'target' => null],
-            'activated_cost:kill:not_self',
-        ];
+
         // 729 — `xp` N'EST PLUS un refus depuis la task-64 : c'est une ressource du JOUEUR que la
         // 730.2 fait dépenser, comptée dans `ActivationCosts::$xp` et jamais dans le Rune Pool.
         // Une ressource inconnue, elle, reste nommée — le refus n'a plus d'occupant au corpus, et
@@ -3715,7 +3712,8 @@ final class RiftboundEffectCompilerTest extends TestCase
         ];
 
         // 477.1 — la couche Trait : `become_copy_of`, `set_trait`, hors périmètre de la task.
-        yield 'couche trait' => [['layer' => 'trait', 'operation' => 'become_copy_of'], 'modifier:layer:trait'];
+        // 477.1 (task-149) — la couche Trait est LUE pour `set_trait` ; la copie (477.1.b) reste dehors.
+        yield 'couche trait' => [['layer' => 'trait', 'operation' => 'become_copy_of'], 'modifier:trait:operation:become_copy_of'];
 
         // 713 — le Bonus Damage est une propriété d'une action Deal, pas une caractéristique.
         yield 'attribut bonus_damage' => [['attribute' => 'bonus_damage'], 'modifier:attribute:bonus_damage'];
@@ -5230,11 +5228,30 @@ final class RiftboundEffectCompilerTest extends TestCase
     }
 
     /**
+     * <a id="recycle-me"></a>
+     * **383.3.b — « *Recycle me* » est LU** (`Ekko, Recurrent`, task-149) : le coût de base est un
+     * recyclage de la SOURCE, payé à la finalisation. Tout autre recyclage garde un refus par son
+     * nom — « *Recycle X from your trash* » laisserait CHOISIR les cartes (416.6).
+     */
+    public function test_a_recycle_me_base_cost_compiles_and_any_other_recycle_is_named(): void
+    {
+        $self = ['bindingId' => null, 'determiner' => 'self', 'quantity' => null, 'filter' => [], 'zone' => null, 'reference' => ['role' => 'self']];
+        $recycle = ['kind' => 'recycle', 'amount' => ['kind' => 'constant', 'amount' => 1], 'target' => $self];
+
+        $this->artifact('recycle-me', [$this->triggeredOn('move_completed', TriggerSubject::self(), $this->costGated($recycle, $this->action('draw', 1), optional: false))]);
+        $compilation = $this->compiler()->compile('recycle-me');
+        self::assertTrue($compilation->isExecutable, (string) $compilation->detail);
+
+        $other = ['kind' => 'recycle', 'amount' => ['kind' => 'constant', 'amount' => 3], 'target' => null];
+        $this->artifact('recycle-trois', [$this->triggeredOn('move_completed', TriggerSubject::self(), $this->costGated($other, $this->action('draw', 1), optional: false))]);
+        $this->assertRefused('recycle-trois', EffectCompilationRefusal::UnsupportedNode, 'cost_gated:recycle:not_self');
+    }
+
+    /**
      * @return iterable<string, array{string}>
      */
     public static function provideUnsupportedBaseCosts(): iterable
     {
-        yield 'recycle — Ekko, Recurrent, le seul obligatoire du corpus' => ['recycle'];
         yield 'resource — « pay [E]1 to … », 30 noeuds, tous optionnels' => ['resource'];
         yield 'exhaust — payé par ActivationCost pour une ACTIVÉE, jamais ici' => ['exhaust'];
         yield 'kill' => ['kill'];

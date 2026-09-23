@@ -23,6 +23,22 @@ fait du pas mais un fait de chaque membre — un `each` double chaque unité de 
 au site du snapshot de la 477.3.b (`#le-snapshotting`) et non ici, parce que c'est le seul endroit
 qui ait la cible sous la main.
 
+<a id="un-compte-de-zone"></a>
+**UNE PASSIVE COMPTE UNE ZONE HORS BOARD — LE TRASH DE SON CONTRÔLEUR** (416.6, 108.2.d, task-149) :
+« *My Might is increased by the number of cards in your trash* » (`Dr. Mundo, Expert`, l'exemple que
+la 416.6 cite) est un compte NU dont la population est une ZONE. `BoardPopulation` balaie le Trash du
+siège de la source quand la contrainte porte `TargetRequirement::$zone` (`#le-trash-compte`), et
+compter des cartes ne lit **aucune Might** : la borne de la 476 tient par construction et le compte
+se relit à chaque passe du point fixe, donc la Might suit chaque recyclage sans que rien soit
+stocké. Réservé à un montant de PASSIVE (`DerivedAmountShape` `#un-compte-de-zone`) — un pas de
+résolution compte par un autre énumérateur, qui ne balaie aucune zone.
+
+**⚠️ `Dr. Mundo` reste DEHORS, sur son SECOND texte** : « *At the start of your Beginning Phase,
+recycle 3 from your trash* » fait CHOISIR les cartes en pleine résolution (416.6, « *of the
+instructed player's choice* »), un énumérateur du Trash sous l'arrêt `Resolution` que ce cadrage
+n'écrit pas. Le refus est inchangé (`recycle.fromZone`), et ce qui le débloquerait est ce choix-là.
+Somme close : [task-149](../../../../../docs/tasks/task-149-gemcraft-seer-mushroom-pouch-ava-achiever-convergent-mutation-dr-mundo-ekko-heimerdinger-et-malzahar.md#mesures).
+
 <a id="la-might-de-celui-qui-frappe"></a>
 **ET LA STAT SE LIT SUR CELUI QUI FRAPPE, PAS SEULEMENT SUR LA SOURCE** (417, 359.3.f.1, task-121) :
 la règle met « *my* » et « *its* » dans la **même phrase** et leur donne **deux** référents — « *the

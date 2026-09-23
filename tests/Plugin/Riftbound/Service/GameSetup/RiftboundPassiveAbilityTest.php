@@ -475,14 +475,19 @@ final class RiftboundPassiveAbilityTest extends TestCase
      * `KeywordsResolver::has()` ne relit pas `friendlyGrants()` (`#pas-la-passive-amie`), donc
      * l'accord n'atteindrait personne. Le refus dit exactement ça.
      */
-    public function test_a_keyword_no_continuous_reader_reads_refuses_by_its_name(): void
+    /**
+     * **477.2 — un `[Vision]` accordé à une POPULATION a un lecteur depuis la task-149**
+     * (`KeywordsResolver` `#une-passive-de-soi`) : `Forecaster` rend son accord au lieu de refuser.
+     */
+    public function test_a_keyword_granted_to_a_population_is_read_by_the_keywords_resolver(): void
     {
         $this->skipWithoutCorpus();
 
-        $this->expectException(EffectNotCompilable::class);
-        $this->expectExceptionMessage('static:grant_keyword:vision:no_continuous_reader');
+        $grants = PassiveAbility::friendlyGrantsIn($this->staticAbilityAt(self::FORECASTER, 0), new DeclaredCharacteristics());
 
-        PassiveAbility::friendlyGrantsIn($this->staticAbilityAt(self::FORECASTER, 0), new DeclaredCharacteristics());
+        self::assertCount(1, $grants);
+        self::assertSame('vision', $grants[0]->grant->keyword?->value);
+        self::assertFalse($grants[0]->sourceOnly);
     }
 
     /**

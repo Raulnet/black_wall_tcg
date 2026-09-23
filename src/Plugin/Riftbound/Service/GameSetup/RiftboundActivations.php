@@ -241,7 +241,7 @@ final readonly class RiftboundActivations
         $restricted = [];
 
         foreach ($this->sourcesOnBoard($board, $seatIndex) as $card) {
-            foreach ($this->effects->activations($card->cardId, $card->instanceId) as $activation) {
+            foreach ($this->activationsOf($board, $seatIndex, $card) as $activation) {
                 // 356.4.a — le prix AVANT toute question de payabilité (`#le-cout-resolu`) :
                 // l'offre, le journal et le paiement doivent lire le même nombre.
                 $activation = $this->resolved($board, $seatIndex, $card, $activation);
@@ -339,9 +339,17 @@ final readonly class RiftboundActivations
         $player = $board->player($seatIndex);
         $sources = $this->paymentSources->on($base);
 
-        foreach ($this->effects->activations($source->cardId, $item->sourceInstanceId()) as $activation) {
+        // 477.2 (task-149) — le TEXTE emprunté se lit dans la liste de SA carte, et la source
+        // reste celle qui paie (`ChainItem` `#la-capacite-empruntee`).
+        $text = $item->borrowedCardId ?? $source->cardId;
+
+        foreach ($this->effects->activations($text, $item->sourceInstanceId()) as $activation) {
             if ($activation->abilityIndex !== $item->sourceAbilityIndex) {
                 continue;
+            }
+
+            if ($item->borrowedCardId !== null) {
+                $activation = $activation->borrowedBy($item->sourceInstanceId());
             }
 
             // 356.4.a — relu sur le plateau COURANT, donc une rune dépensée depuis la déclaration
@@ -440,6 +448,16 @@ final readonly class RiftboundActivations
             return false;
         }
 
+        // 402.3 / 428.1.a (task-149) — le TROISIÈME : un objet ami du Board à tuer, hors la source
+        // ({@see \App\Plugin\Riftbound\Game\Play\ActivationKill} `#pas-la-source`).
+        $kill = $activation->costs->kill;
+
+        if ($kill !== null
+            && !$kill->payableWith($this->zones->legalFor($board, $player->index, $kill->requirement, $source->instanceId))
+        ) {
+            return false;
+        }
+
         foreach ($activation->nonStandardCosts() as $cost) {
             $payable = match ($cost) {
                 ActivationCost::Exhaust => !$source->isExhausted(),
@@ -516,10 +534,64 @@ final readonly class RiftboundActivations
         return $this->targets->satisfiableAbility(
             $board,
             $seatIndex,
-            $card->cardId,
+            // 477.2 — la carte du TEXTE, qui n'est celle de la source que hors d'un emprunt.
+            $activation->cardId,
             $activation->abilityIndex,
             $card->instanceId,
         );
+    }
+
+    /**
+     * <a id="emprunter"></a>
+     * **Les capacités activées que cette source porte** — les siennes, puis celles qu'elle
+     * EMPRUNTE (477.2, task-149, `Heimerdinger, Inventor`).
+     *
+     * Un emprunt se RELIT à chaque offre (363) : les prêteurs sont les objets amis du Board et de la
+     * Legend Zone que la population de la passive admet ({@see BorrowedAbilitiesShape}), la
+     * source exceptée, et une capacité n'est prêtée que si son coût porte `[Exhaust]` — c'est la
+     * SOURCE qui s'épuise, « *me* » la désignant (359.3.f.1). Deux prêteurs de la même carte
+     * prêtent la même capacité une fois : l'identifiant est clefé par la carte, pas par l'objet.
+     * **Seules les capacités IMPRIMÉES sont prêtées** — un emprunteur n'en prête aucune à un
+     * autre, ce qui ferme la boucle de deux emprunteurs l'un en face de l'autre.
+     *
+     * @return list<RiftboundActivation>
+     */
+    private function activationsOf(Boardgame $board, int $seatIndex, CardInstance $card): array
+    {
+        $activations = $this->effects->activations($card->cardId, $card->instanceId);
+        $lenders = $this->effects->lendersOf($card->cardId);
+
+        if ($lenders === null) {
+            return $activations;
+        }
+
+        $lent = [];
+
+        foreach ($this->sourcesOnBoard($board, $seatIndex) as $lender) {
+            if ($lender->instanceId === $card->instanceId || isset($lent[$lender->cardId])) {
+                continue;
+            }
+
+            $admitted = false;
+
+            foreach ($this->typesOf($lender) as $type) {
+                $admitted = $admitted || $lenders->admitsType($type);
+            }
+
+            if (!$admitted || $lender->controllerIndex() !== $seatIndex) {
+                continue;
+            }
+
+            $lent[$lender->cardId] = true;
+
+            foreach ($this->effects->activations($lender->cardId, $card->instanceId) as $activation) {
+                if ($activation->costs->has(ActivationCost::Exhaust)) {
+                    $activations[] = $activation->borrowedBy($card->instanceId);
+                }
+            }
+        }
+
+        return $activations;
     }
 
     /**

@@ -17,6 +17,7 @@ use App\Plugin\Riftbound\Game\Decision\Location\LocationView;
 use App\Plugin\Riftbound\Game\Decision\Split\SplitView;
 use App\Plugin\Riftbound\Game\Decision\Target\TargetView;
 use App\Plugin\Riftbound\Game\Effect\CompiledEffect;
+use App\Plugin\Riftbound\Game\Effect\ExecutableEffect;
 use App\Plugin\Riftbound\Game\Play\ActivationCostComponent;
 use App\Plugin\Riftbound\Game\Play\ActivationCosts;
 use App\Plugin\Riftbound\Game\Play\AdditionalCost;
@@ -1574,6 +1575,7 @@ final readonly class RiftboundPlayCardAction
         return match ($this->activationCostChoice->componentFor($board, $suspended)) {
             ActivationCostComponent::Discard => $this->playCard->discardForCost($board, $seatIndex, $instanceId),
             ActivationCostComponent::Recycle => $this->playCard->recycleForCost($board, $seatIndex, $instanceId),
+            ActivationCostComponent::Kill => $this->playCard->killForCost($board, $seatIndex, $instanceId),
             null => throw new \LogicException(
                 'Rule 416.3: an activation cost is waiting, but its cost names no component to pay.',
             ),
@@ -2570,13 +2572,37 @@ final readonly class RiftboundPlayCardAction
         }
 
         $compilation = $this->effects->compileAbility(
-            $card->cardId,
+            // 477.2 (task-149) — le TEXTE d'une capacité empruntée (`ChainItem` `#la-capacite-empruntee`).
+            $item->borrowedCardId ?? $card->cardId,
             $item->sourceAbilityIndex,
             $item->sourceAbilitySection,
         );
 
         if ($compilation->baseCost === null) {
             return null;
+        }
+
+        // 383.3.b / 416.3 — « *Recycle me* » (`Ekko, Recurrent`) ne pose aucune question : payé,
+        // la capacité se finalise dans ce MÊME pas (`null`) ; impayable, elle est retirée.
+        $first = $compilation->baseCost->steps[0];
+        if ($first->effect === ExecutableEffect::Recycle) {
+            if ($this->playCard->payRecycledSourceBaseCost($board, $item)) {
+                return null;
+            }
+
+            return new TurnTaskOutcome(
+                actionId: 'chain:base_cost_unpaid',
+                rule: '416.3',
+                seatIndex: $item->controllerIndex,
+                phase: $board->currentPhase(),
+                step: $board->currentStep(),
+                detail: [
+                    'cardId' => $card->cardId,
+                    'instanceId' => $item->instanceId,
+                    'abilityIndex' => $item->sourceAbilityIndex,
+                    'due' => 1,
+                ],
+            );
         }
 
         $due = (int) $compilation->baseCost->steps[0]->amount;

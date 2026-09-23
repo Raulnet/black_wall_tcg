@@ -183,17 +183,11 @@ use App\Plugin\Riftbound\Game\Play\TargetState;
  * `static:grant_keyword:{id}:no_continuous_reader` (`#un-accord-sans-lecteur`) le dit au lieu de
  * laisser la carte jouable en promettant un mot inerte.
  *
- * **Une moitié de la boucle est écrite depuis la task-144** : une passive de SOI
- * (`FriendlyGrant::$sourceOnly`) est relue par `KeywordsResolver` `#une-passive-de-soi` —
- * `Raging Soul` et `Bilgewater Bully` s'accordent `[Ganking]`. Ce qui reste refusé est une
- * permission accordée à une POPULATION.
- *
- * **Ce qui le retirerait est nommé** : la boucle manquante de `KeywordsResolver`, pas un
- * élargissement ici. Quatre cartes du corpus y tombent aujourd'hui — `Forecaster` (sfd-065-221,
- * `vision`), `Breakneck Mech` (sfd-071-221, `ganking`), `Emperor of the Sands` (sfd-197-221 et
- * sfd-247-221, `weaponmaster`) — plus `Gemcraft Seer` (ogn-100-298, `vision`), qui **n'a pas de
- * tag** et que ce contrôle fait redevenir refusée : la task-61 l'avait rendue exécutable en
- * ajoutant `vision` au registre, sans que rien ne lise l'accord.
+ * **La boucle est écrite** — une passive de SOI depuis la task-144 (`Raging Soul`, `Bilgewater
+ * Bully`), une POPULATION depuis la task-149 (`Gemcraft Seer`, `Forecaster`, `Breakneck Mech`,
+ * `Emperor of the Sands`) : `KeywordsResolver` `#une-passive-de-soi` relit les passives du Board
+ * par la collecte du `LayersResolver`. Le refus `no_continuous_reader` ne garde donc aucun
+ * occupant de ces trois familles, et il reste écrit pour un mot-clef qu'aucune ne porte.
  *
  * Trois autres restent refusées par `GrantableKeywords::tryFrom()`, qui ne les connaît pas :
  * `Spirit's Refuge` (ogn-063-298, `deflect` — masqué, son refus réel est ailleurs),
@@ -583,11 +577,11 @@ final class PassiveAbility
         }
 
         // <a id="une-passive-de-soi"></a>
-        // 363 (task-144) — une passive qui ne vise que SA SOURCE (« *I have [Ganking]* »,
-        // `Raging Soul`) a un lecteur : `KeywordsResolver::has()` relit les accords de la carte
-        // elle-même (`#une-passive-de-soi`), sans le balayage des sources amies que
-        // `#pas-la-passive-amie` nomme encore pour une POPULATION.
-        if ($friendly->sourceOnly && GrantableKeywords::isReadAsAPermission($keyword)) {
+        // 363 (task-144, task-149) — une passive qui accorde une permission ou une capacité
+        // synthétisée a un lecteur : `KeywordsResolver::has()` relit les accords des passives du
+        // Board par la collecte du `LayersResolver` (`KeywordsResolver` `#une-passive-de-soi`),
+        // pour sa SOURCE (`Raging Soul`) comme pour une POPULATION (`Gemcraft Seer`, 477.2).
+        if (GrantableKeywords::isReadAsAPermission($keyword)) {
             return;
         }
 

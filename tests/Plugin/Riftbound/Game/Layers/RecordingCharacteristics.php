@@ -11,6 +11,7 @@ use App\Plugin\Riftbound\Game\Layers\MightKeyword;
 use App\Plugin\Riftbound\Game\Layers\MoveKeyword;
 use App\Plugin\Riftbound\Game\Layers\PlayKeyword;
 use App\Plugin\Riftbound\Game\Layers\PrintedCharacteristics;
+use App\Plugin\Riftbound\Game\Layers\PrintedOnlyKeyword;
 use App\Plugin\Riftbound\Game\Layers\TriggeredKeyword;
 
 /**
@@ -66,7 +67,7 @@ final class RecordingCharacteristics implements PrintedCharacteristics
      * l'absurde : si le résolveur se mettait à lire une seconde famille, `passes()` deviendrait
      * faux et le test du point fixe rougirait.
      */
-    public function hasKeyword(CardInstance $card, MoveKeyword|PlayKeyword|AssignmentKeyword|TriggeredKeyword $keyword): bool
+    public function hasKeyword(CardInstance $card, MoveKeyword|PlayKeyword|AssignmentKeyword|TriggeredKeyword|PrintedOnlyKeyword $keyword): bool
     {
         return $this->inner->hasKeyword($card, $keyword);
     }

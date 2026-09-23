@@ -12,6 +12,7 @@ use App\Plugin\Riftbound\Game\Play\MightBound;
 use App\Plugin\Riftbound\Game\Play\TargetController;
 use App\Plugin\Riftbound\Game\Play\TargetRequirement;
 use App\Plugin\Riftbound\Game\Play\TargetState;
+use App\Plugin\Riftbound\Game\Play\TargetZone;
 
 /**
  * <a id="pourquoi"></a>
@@ -84,8 +85,21 @@ final class DerivedAmountShape
         // 355.15 — `bindingId` → rang, pour la seule stat qui se lit sur une carte DÉFAUSSÉE
         // (`#le-cout-de-la-defaussee`) ; vide chez les appelants qui ne lisent aucun pas antérieur.
         array $bindings = [],
+        // <a id="un-compte-de-zone"></a>
+        // 416.6 / 108.2.d (task-149) — une PASSIVE peut compter une zone hors Board : « *My Might
+        // is increased by the number of cards in your trash* » (`Dr. Mundo, Expert`). Réservé à
+        // l'appelant qui compte par {@see \App\Plugin\Riftbound\Game\Effect\Condition\BoardPopulation}
+        // — un pas de résolution compte par un autre énumérateur, qui ne balaie aucune zone.
+        bool $countsAZone = false,
     ): DerivedAmount {
         $kind = is_array($amount) && is_string($amount['kind'] ?? null) ? $amount['kind'] : 'malformed';
+
+        if ($kind === 'count' && $countsAZone && is_array($amount)) {
+            // 355.10.d — « *the number of* » : un compte NU, dont le facteur est un.
+            $of = is_array($amount['of'] ?? null) ? $amount['of'] : [];
+
+            return DerivedAmount::ofCount(1, self::population($of, $allowsMight, true));
+        }
 
         if ($kind === 'binary' && is_array($amount)) {
             return self::countedAmount($amount, $allowsMight);
@@ -336,7 +350,7 @@ final class DerivedAmountShape
      *
      * @throws UnreadableDerivedAmount
      */
-    private static function population(array $of, bool $allowsMight): TargetRequirement
+    private static function population(array $of, bool $allowsMight, bool $countsAZone = false): TargetRequirement
     {
         // 355.10.d — « *for each* » décrit un ENSEMBLE que personne ne choisit ; tout autre
         // déterminant demanderait une désignation, qu'un montant ne fait pas.
@@ -344,6 +358,10 @@ final class DerivedAmountShape
 
         if ($determiner !== 'each') {
             throw new UnreadableDerivedAmount('count:determiner:' . (is_string($determiner) ? $determiner : 'none'));
+        }
+
+        if ($countsAZone && ($of['zone'] ?? null) !== null) {
+            return self::zonePopulation($of);
         }
 
         foreach (['bindingId', 'quantity', 'zone', 'reference'] as $field) {
@@ -372,6 +390,61 @@ final class DerivedAmountShape
             mightBound: $mighty ? MightBound::mighty() : null,
             keyword: self::keywordIn($filter),
         );
+    }
+
+    /**
+     * <a id="le-trash-du-controleur"></a>
+     * **108.2.d — les cartes du Trash du CONTRÔLEUR** (`#un-compte-de-zone`), la seule zone hors
+     * Board qu'une passive compte.
+     *
+     * Le Trash est public (108.2.d) et appartient au joueur que la clause nomme — « *your* », le
+     * contrôleur de la source (740.1.a). Rien de ce que la 476 calcule n'y entre : compter des
+     * cartes ne lit aucune Might, donc le point fixe n'est pas relancé (`#la-borne-de-la-476`).
+     * **Toute autre forme refuse par son nom** — une autre zone, un autre propriétaire, un filtre
+     * qu'une carte au Trash ne saurait porter (un état, un « *here* »), zéro occupant chacune.
+     *
+     * @param array<string, mixed> $of
+     *
+     * @throws UnreadableDerivedAmount
+     */
+    private static function zonePopulation(array $of): TargetRequirement
+    {
+        $zone = is_array($of['zone'] ?? null) ? $of['zone'] : [];
+
+        if (($zone['zoneId'] ?? null) !== TargetZone::Trash->value) {
+            throw new UnreadableDerivedAmount('count:zone:' . (is_string($zone['zoneId'] ?? null) ? $zone['zoneId'] : 'malformed'));
+        }
+
+        if ((($zone['owner'] ?? [])['role'] ?? null) !== 'controller') {
+            throw new UnreadableDerivedAmount('count:zone:trash:owner');
+        }
+
+        foreach (['bindingId', 'quantity', 'reference'] as $field) {
+            if (($of[$field] ?? null) !== null) {
+                throw new UnreadableDerivedAmount('count:' . $field);
+            }
+        }
+
+        $filter = is_array($of['filter'] ?? null) ? $of['filter'] : [];
+
+        foreach (['tags', 'lacksTags', 'namedConditions', 'lacksNamedConditions', 'statComparisons', 'excludes', 'hasNamedTag', 'hasKeywordIds'] as $field) {
+            $value = $filter[$field] ?? null;
+
+            if ($value !== null && $value !== []) {
+                throw new UnreadableDerivedAmount('count:zone:filter:' . $field);
+            }
+        }
+
+        if (!in_array($filter['controller'] ?? null, [null, 'friendly'], true)) {
+            throw new UnreadableDerivedAmount('count:zone:filter:controller');
+        }
+
+        $types = array_values(array_map(strval(...), is_array($filter['cardTypeIds'] ?? null) ? $filter['cardTypeIds'] : []));
+
+        // 740.1.a — « *your* » est dit par la ZONE, donc le contrôleur du filtre n'ajoute rien : une
+        // carte au Trash n'est contrôlée par personne (108.2.d), et la comparer à un siège ne dirait
+        // rien que le propriétaire de la zone ne dise déjà.
+        return new TargetRequirement($types, zone: TargetZone::Trash);
     }
 
     /**

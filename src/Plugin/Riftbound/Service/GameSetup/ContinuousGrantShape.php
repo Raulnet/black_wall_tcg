@@ -155,6 +155,10 @@ final class ContinuousGrantShape
         return match ($layer) {
             EffectLayer::Ability => self::abilityGrant($step, $operation, $prefix),
             EffectLayer::Arithmetic => self::arithmeticGrant($step, $operation, $prefix),
+            // 477.1 — une passive qui POSE une Might se relirait à chaque passe du point fixe, et
+            // la couche Trait n'est écrite que pour un effet ARRÊTÉ (task-149, `LayersResolver`
+            // `#la-couche-trait`). Zéro occupant, refusé par son nom comme avant.
+            EffectLayer::Trait => throw self::refuse($prefix, 'layer:'.$layer->value),
         };
     }
 
@@ -240,7 +244,7 @@ final class ContinuousGrantShape
         // de la 478-479 que `LayersResolver` `#snapshotting` déclare sans producteur.
         if (is_array($amount) && ($amount['kind'] ?? null) !== 'constant') {
             try {
-                $derived = DerivedAmountShape::read($amount, allowsMight: false, allowsStat: false);
+                $derived = DerivedAmountShape::read($amount, allowsMight: false, allowsStat: false, countsAZone: true);
             } catch (UnreadableDerivedAmount $refusal) {
                 throw self::refuse($prefix, 'amount:'.$refusal->detail);
             }

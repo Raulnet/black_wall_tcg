@@ -208,3 +208,234 @@ coût payé). Aucun schéma (`choices` opaque). Les deux compagnes suivent le m�
 
 −8 textes OGN (10 impressions), deux schémas, le renvoi « 472.2.a » corrigé en 477.2, et les
 compagnes relevées une à une avec leur obstacle suivant.
+
+## Livrée
+
+<a id="livree"></a>
+**Livrée le 2026-09-23 en cinq commits** (`dd626af6` T1, `2cbf6d75` T2, `a6940899` T3a, `9eea20ff`
+T3b, T4 la mesure), **deux schémas et leurs ADR** — **1.59**
+([ADR 0082](../adr/0082-schema-1-59-la-couche-trait.md)) et **1.60**
+([ADR 0083](../adr/0083-schema-1-60-les-capacites-empruntees.md)) —, **aucune ligne de JS ni de
+CSS**. La grammaire n'est touchée que par la citation corrigée (« 472.2.a » → 477.2.a, un `$comment`
+de `CardAst.schema.json` et un commentaire de `StaticAbilityParser`) : **le schéma CardAst ne monte
+pas** — un `$comment` ne valide rien et ne change aucun artefact, mesuré (les 1 180 artefacts
+régénérés sont identiques octet pour octet, même empreinte SHA-256 avant et après).
+
+| # | Texte | Ce qui est écrit | ⚖️ |
+|---|---|---|---|
+| 1 | `Gemcraft Seer` | `LayersResolver::grantsKeywordFromAPassive()` — la collecte des passives du Board, lue par `KeywordsResolver::has()` pour une POPULATION (477.2) ; le détecteur synthétise le `[Vision]` d'un entrant qui l'a par accord, sans une ligne de plus | n°1, A |
+| 2 | `Mushroom Pouch` | `ControlsAFacedownCard` (107.3.c), lu par `ExistenceConditionShape` `#une-carte-face-cachee` | n°2, A |
+| 3 | `Ava Achiever` | `PlayEffectShape::destinationOf()` lit `role: self` → `SourceLocation` ; `PrintedOnlyKeyword::Hidden` filtre la main par un mot-clef IMPRIMÉ (811.5) ; « *a card* » borné aux permanents | n°3, A |
+| 4 | `Convergent Mutation` | `EffectLayer::Trait` + `ModifierOperation::SetTrait`, `LayersResolver::traitLayer()` ; le référent « *another friendly unit* » devient une seconde désignation — **schéma 1.59** | n°4, A |
+| 5 | `Dr. Mundo, Expert` | `BoardPopulation` compte le Trash du siège (`TargetRequirement::$zone`), `DerivedAmountShape` lit un `count` nu pour une passive — **la carte reste refusée sur son second texte** (`#mundo`) | n°5, A |
+| 6 | `Ekko, Recurrent` | « *Recycle me* » compilé en coût de base (383.3.b), payé par `PlayCard::payRecycledSourceBaseCost()` sans question, retiré si la carte a quitté le Trash (416.3) | n°6, A |
+| 7 | `Heimerdinger, Inventor` | `BorrowedAbilitiesShape`, `RiftboundEffectCompiler::lendersOf()`, `RiftboundActivations` `#emprunter`, `activate:{i}:borrowed:{cardId}:{n}`, `ChainItem::$borrowedCardId` — **schéma 1.60** | n°7, A |
+| 8 | `Malzahar, Fanatic` | `ActivationKill` — la troisième composante qui désigne, sous l'arrêt de la 1.44, payée par `Kill::byInstruction()` | n°8, A |
+
+<a id="ecarts"></a>
+### Les écarts au cadrage, nommés
+
+- <a id="au-dela-du-plafond"></a>**⚠️ HORS CADRAGE ET HORS ⚖️ — le plafond de la 383.3.d ne lève plus,
+  À SOUMETTRE À RAULNET AU MERGE.** `Ekko, Recurrent` a donné au plafond (`MAX_ORDERED = 4`) son
+  premier occupant au-delà : sur `Lux Infinite 1` / `Leblanc Tempo Primer`, graine 6, un sort qui
+  balaie le Board fait partir **six** `[Deathknell]` d'un même siège, et la mesure LEVAIT
+  (« *6 simultaneous triggers cannot be offered as an enumerated order* »). La mesure « avant » a
+  montré que cette paire levait DÉJÀ sur la base, à la graine 5 et sur cinq déclenchements, `Ekko`
+  n'y étant pas exécutable (`#cpu-149`) : le correctif ne sert pas qu'à lui. Au-delà de quatre groupes,
+  l'offre porte désormais **N entrées** — l'identité en tête, puis chaque groupe placé en premier, le
+  reste dans l'ordre de pose (`RiftboundOrderTriggersActions` `#au-dela-du-plafond`). C'est une
+  décision prise **sans ⚖️** et elle **OFFRE MOINS** que la 383.3.d : N ordres et non N! (720 pour
+  six). **L'alternative, nommée depuis la task-40 (`#une-seule-action`), est le geste INCRÉMENTAL** —
+  une question par rang, qui rendrait tous les ordres sans énumérer — et c'est ce que Raulnet
+  tranchera : garder la réduction, ou la remplacer par ce geste ;
+- <a id="mundo"></a>**`Dr. Mundo, Expert` N'ENTRE PAS.** Le cadrage lisait sa seconde capacité
+  (« *At the start of your Beginning Phase, recycle 3 from your trash* ») comme déjà compilée ; elle
+  ne l'est pas — `recycle.fromZone` — parce que la 416.6 fait CHOISIR les cartes (« *of the
+  instructed player's choice* »), c'est-à-dire un énumérateur du Trash en pleine résolution que
+  l'arrêt `Resolution` ne connaît pas. La consigne de la task (« *un arrêt de plus : arrête-la,
+  nomme-la* ») s'applique : la PREMIÈRE capacité est écrite (le compte du Trash, ⚖️ n°5), la carte
+  garde son refus, et ce qui la débloquerait est ce choix-là ;
+- **Ekko ne passe PAS par `optionalNonStandardCost()`** : le cadrage l'y rangeait, or le nœud est
+  `optional: false` et la 383.3.b cite Ekko comme l'exemple même d'un COÛT DE BASE. Le recyclage est
+  donc lu par `triggeredBaseCost()` et payé au pas de finalisation, sans question
+  (`#recycler-la-source`) ;
+- **`RiftboundActivatedAdds` exclut TOUJOURS `ogn-113-298`**, contrairement à la lettre du ⚖️ n°8 :
+  cette classe liste les SOURCES DE PAIEMENT que le solveur tape à la 444.2.c, et un tap ne sait pas
+  poser la question du Kill — l'y admettre donnerait deux Power gratuits. Malzahar s'active par
+  l'offre d'activation (`activate:`), où son `[Add]` résout à sa finalisation (429.2) une fois le
+  coût payé ;
+- **la source est HORS de la population du Kill** (`ActivationKill` `#pas-la-source`) : la 357.2
+  laisse payer « *in any order* », et ce moteur paie l'`[Exhaust]` de soi à l'achèvement — offrir
+  la source ferait désigner un coût que l'achèvement ne pourrait plus payer. Le moteur offre MOINS ;
+- **« *a card with [Hidden]* » est borné aux PERMANENTS** (Ava) : un sort caché resterait refusé sous
+  `play:spell`. `[Hidden]` n'entre PAS au registre accordable — `PrintedOnlyKeyword` est un
+  vocabulaire à lui, lu à la couche 0 ;
+- **« *increase … TO* » est une POSE** (Convergent Mutation) : un référent plus faible fait baisser
+  la Might ; et **« *another* » exclut l'objet MODIFIÉ**, la grammaire ayant écrit `excludes: {role:
+  self}` qu'un sort sans source ne sait pas lire — l'exclusion est réécrite vers la liaison du pas ;
+- **la 817.2 reste offerte à moins** : un `[Vision]` imprimé ET accordé prédit une fois ;
+- **deux compagnes entrent sans que le cadrage les nomme** : `Breakneck Mech` (`[Ganking]` accordé à
+  une population, n°1) et `Blade of the Ruined King` (Kill désignant, n°8, lisible mais impayable
+  par la 821) ; `Guerilla Warfare` (ogn-264) voit son refus descendre de
+  `return:filter:hasKeywordIds` à `modifier:operation:grant_permission` ;
+- **le `CLAUDE.md` racine est désormais en retard d'une phrase** : il dit encore que la couche Trait
+  (477.1) « *has no producer and no branch* ». La consigne ne l'ouvre pas à cette task ; le fichier
+  du plugin est à jour (`src/Plugin/Riftbound/.agent/moteur/18-charge-utile-et-structure-du-tour.md#la-couche-trait`).
+
+## Mesures
+
+<a id="mesures"></a>
+
+<a id="couverture-149"></a>
+### La couverture — `make effects-coverage`, avant et après
+
+```bash
+docker compose exec -T php php -d memory_limit=4G bin/console riftbound:ast:generate
+docker compose exec -T php php -d memory_limit=4G bin/console riftbound:index:build
+make effects-coverage
+```
+
+Les artefacts régénérés sont identiques à ceux du dépôt (aucun diff après `ast:generate`).
+
+| | avant (`21b89b45`) | après | écart |
+|---|---|---|---|
+| jouables avec effet | 125 | **127** | +2 |
+| exécutables sans effet | 604 | **615** | +11 |
+| **refusées** | **451** | **438** | **−13** |
+| déclencheurs neutralisés | 4 | 4 | 0 |
+
+<a id="couverture-par-set-149"></a>
+### La couverture PAR SET (ADR 0074 §4)
+
+```bash
+docker compose exec -T -e APP_ENV=test php php var/set-coverage.php   # écrit var/set-coverage.json
+```
+
+| Set | Cartes | Jouables après | Exécutables après | Refusées avant | **Refusées après** |
+|---|---|---|---|---|---|
+| **OGS Proving Grounds** | 24 | 9 | 15 | 0 | **0** |
+| **OGN Origins** | 353 | 51 | 203 | 106 | **99** (−7) |
+| SFD Spiritforged | 287 | 25 | 153 | 112 | **109** (−3) |
+| UNL Unleashed | 288 | 23 | 142 | 123 | **123** |
+| VEN Vendetta | 228 | 19 | 102 | 110 | **107** (−3) |
+
+<a id="somme-close-149"></a>
+### La somme close — les huit textes et leurs compagnes, carte par carte
+
+| Carte | Avant | Après |
+|---|---|---|
+| `Gemcraft Seer` (ogn-100) | `static:grant_keyword:vision:no_continuous_reader` | **entre** |
+| `Mushroom Pouch` (ogn-101) | `conditional:existence:zone:role:none` | **entre** |
+| `Ava Achiever` (ogn-107) | `play:to:battlefield:self` | **entre** |
+| `Convergent Mutation` (ogn-108) | `modifier:layer:trait` | **entre** |
+| `Dr. Mundo, Expert` (ogn-109) | `static:amount:count` | `unsupported_field:recycle.fromZone` — **reste** (`#mundo`) |
+| `Ekko, Recurrent` (ogn-110) | `cost_gated:recycle` | **entre** |
+| `Heimerdinger, Inventor` (ogn-111) | `static:operation:grant_ability_pool` | **entre** |
+| `Malzahar, Fanatic` (ogn-113) | `activated_cost:kill:not_self` | **entre** |
+| `Forecaster` (sfd-065) | `static:grant_keyword:vision:no_continuous_reader` | **entre** (compagne du n°1) |
+| `Breakneck Mech` (sfd-071) | `static:grant_keyword:ganking:no_continuous_reader` | **entre** (hors cadrage, n°1) |
+| `Blade of the Ruined King` (sfd-178) | `activated_cost:kill:not_self` | **entre** (hors cadrage, n°8 — lisible, impayable par la 821) |
+| `Dame the Despoiler` (ven-079) | `modifier:layer:trait` | **entre** (compagne du n°4) |
+| `Dragon Form` (ven-116) | `modifier:layer:trait` | **entre** (compagne du n°4) |
+| `Escaped Grayback` (ven-124) | `activated_cost:kill:not_self` | **entre** (compagne du n°8) |
+| `Emperor of the Sands` ×2 (sfd-197, sfd-247) | `static:grant_keyword:weaponmaster:no_continuous_reader` | `activated:use_restriction:event_occurred` — **restent**, obstacle suivant |
+| `Guerilla Warfare` (ogn-264) | `targeting_effect:return:filter:hasKeywordIds` | `modifier:operation:grant_permission` — **reste**, obstacle suivant |
+
+**Treize impressions entrent** (7 OGN, 3 SFD, 3 VEN) : sept des huit textes cadrés et six compagnes.
+`Dr. Mundo, Expert` reste avec son second texte nommé, et trois compagnes tombent sur leur obstacle
+suivant. Aucune carte ne SORT.
+
+<a id="cpu-149"></a>
+### Les paires CPU contre CPU — 30 parties, graines 1..30, `APP_ENV=dev`
+
+```bash
+docker compose exec -T php php -d memory_limit=4G bin/console riftbound:game:measure \
+    --deck1="Lux Proving Grounds" --deck2="Garen Proving Grounds" --runs=30
+docker compose exec -T php php -d memory_limit=4G bin/console riftbound:game:measure \
+    --deck1="Lux Infinite 1" --deck2="Leblanc Tempo Primer" --runs=30
+docker compose exec -T php php -d memory_limit=4G bin/console riftbound:game:measure \
+    --deck1="Viktor Champion Deck" --deck2="Lee Sin Champion Deck" --runs=30
+docker compose exec -T php php -d memory_limit=4G bin/console riftbound:game:measure \
+    --deck1="Kennen Draft" --deck2="Shen Champion Deck" --runs=30
+```
+
+Les « avant » sont rejoués sur le code de `21b89b45` (`git checkout 21b89b45 -- src/…`, les mêmes
+artefacts, puis restauré). Ce que les listes portent des entrantes : `Ekko, Recurrent` ×3 dans
+`Lux Infinite 1` **et** `Leblanc Tempo Primer` ; `Mushroom Pouch` ×2 et `Heimerdinger, Inventor` ×1
+dans `Viktor Champion Deck` ; `Dragon Form` ×2 dans `Kennen Draft` et ×1 dans `Shen Champion Deck`.
+La quatrième paire est hors cadrage : c'est la seule du corpus qui fasse jouer la couche Trait.
+
+| | Lux / Garen | Lux Infinite 1 / LeBlanc | Viktor / Lee Sin | Kennen / Shen |
+|---|---|---|---|---|
+| Victoires avant → après | 10 / 20 → **10 / 20** | **exception graine 5** → **1 / 29** | 1 / 29 → **1 / 29** | 14 / 16 → **15 / 15** |
+| Pas avant → après | 18 622 → **18 622** | — → **20 543** | 16 758 → **17 310** | 16 154 → **16 688** |
+| Cartes jouées avant → après | 1 078 → **1 078** | — → **1 290** | 712 → **742** | 665 → **731** |
+| Demi-tours après (min/max/moy/σ) | 17 / 33 / 22.1 / 4.0 | 19 / 30 / 23.9 / 3.0 | 13 / 25 / 19.3 / 2.6 | 15 / 24 / 19.7 / 2.5 |
+| Terminées / gels / exceptions après | 30/30 · 0 · 0 | 30/30 · 0 · 0 | 30/30 · 0 · 0 | 30/30 · 0 · 0 |
+
+**LA PAIRE DE RÉFÉRENCE NE BOUGE D'AUCUN PAS**, graine par graine (« *Par graine : 17,21,25,22,18,20,
+19,23,33,…* » identique) — aucune de ses cartes jouées n'est touchée.
+
+**`Lux Infinite 1` / `Leblanc Tempo Primer` N'AVAIT AUCUNE MESURE « AVANT »** : sur `21b89b45` la
+graine 5 LÈVE déjà — « *Rule 383.3.d: 5 simultaneous triggers cannot be offered as an enumerated
+order* » —, quatre parties achevées sur trente. Le plafond était donc déjà franchi sur cette paire
+**sans** `Ekko`, qui n'y était pas exécutable ; avec lui, le premier passage « après » levait à la
+graine 6 sur **six** déclenchements. C'est ce que le correctif `#au-dela-du-plafond` referme : la
+paire va au bout, 30/30, zéro exception. **133 recyclages d'`Ekko`** (Trash → Main Deck) sur les
+trente parties.
+
+**`Viktor / Lee Sin` garde son score et trois graines changent de longueur** (22 : 24 → 20, 25 :
+19 → 17, 26 : 19 → 17) : `Mushroom Pouch` résout sa condition **118 fois**
+(`conditional:you control a facedown card at a battlefield`) et `Heimerdinger, Inventor` fait
+**activer 22 capacités empruntées**, offertes dans **59** décisions (`activate:…:borrowed:…`).
+
+**`Kennen / Shen` gagne une victoire et six graines changent** (8 : 22 → 15, 10 : 29 → 20, 13 :
+18 → 23, 22 : 20 → 18, 25 : 19 → 21, 27 : 19 → 21) : `Dragon Form` résout
+`modifier:might:set_trait:this_turn` **76 fois**, et **58** effets de couche Trait distincts
+apparaissent dans les snapshots — un compte par snapshot, donc une borne basse : il ne voit un effet
+que s'il est encore actif à la fin d'un pas. La paire, rejouée deux fois après, rend deux relevés
+identiques au caractère près.
+
+Les comptes (recyclages, effets Trait, emprunts) sont lus dans les snapshots et dans
+`session_decisions` des sessions du run « après », par un script jetable non suivi.
+
+<a id="batteries-149"></a>
+### Les batteries
+
+| Garde | Résultat |
+|---|---|
+| `make test` | **3 679 tests, 60 815 assertions, OK** — 3 notices PHPUnit préexistantes |
+| `make test-suites-check` | 3 679 = la somme des suites |
+| `make stan` / `make cs` | aucune erreur / 0 fichier corrigé sur 1 122 |
+| `make rules-check` | vert (94 tests) |
+| `make check-anchors` | 1 571 références, 0 cassée |
+| `make moteur-check GAME=riftbound` | l'index correspond (`MOTEUR_INDEX.md` régénéré : `#au-dela-du-plafond`, 477.1.b) |
+| `make adr-index` | 84 ADR, aucun diff |
+| `make db-e2e` puis `make js-e2e` | **68 passed** (10,5 min) |
+
+## Journal des .agent
+
+**`.agent/moteur.md` et `.agent/database.md` racine ne reçoivent rien** (ADR 0076). Les sections
+vivent dans le plugin, au présent, une ancre par section neuve :
+
+- **`moteur/13-permissions.md`** gagne `#un-mot-clef-accorde-a-une-population` (477.2, 363) ; la phrase
+  de `#le-tag-dune-population` sur `no_continuous_reader` est réécrite au présent ;
+- **`moteur/11-conditions-de-plateau.md`** gagne `#une-carte-face-cachee` (107.3.c) ;
+- **`moteur/19-play-en-resolution.md`** gagne `#ici-hors-dun-lot` (359.3.f.1, 811.5) ;
+- **`moteur/18-charge-utile-et-structure-du-tour.md`** gagne `#la-couche-trait` (477.1, schéma 1.59)
+  avant `#le-snapshotting`, et la phrase « *la couche Trait n'a aucun producteur* » est réécrite ;
+  `moteur/05-destinations-modes-et-retrait.md` suit pour `Ivern` ;
+- **`moteur/12-montants-derives.md`** gagne `#un-compte-de-zone` (416.6, 108.2.d), qui nomme le refus
+  restant de `Dr. Mundo` ;
+- **`moteur/02-couts-non-standard-et-origines.md`** gagne `#un-kill-qui-designe` (357.2, 428.1.a) et
+  `#recycler-la-source` (383.3.b, 416.3) ;
+- **`moteur/03-fenetres-continuations-et-regards.md`** gagne `#les-capacites-empruntees` (477.2,
+  schéma 1.60).
+
+**`database.md`** (plugin) gagne les lignes **1.59** et **1.60**. **`plateau.md`** consigne deux
+remontées, zéro ligne de JS : la capacité empruntée (`#emprunter-au-navigateur`) et le Kill de coût
+sur le Board (`#un-kill-de-cout-au-navigateur`).
+
+`MOTEUR_INDEX.md` est **régénéré** (`make moteur-index GAME=riftbound`), jamais édité ;
+`.agent/mesures.md` aussi (`make measures-index`), `docs/adr/README.md` (`make adr-index`) et
+l'index du règlement (`make rules-index GAME=riftbound`).

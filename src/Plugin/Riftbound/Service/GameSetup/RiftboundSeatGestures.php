@@ -249,6 +249,13 @@ final readonly class RiftboundSeatGestures
             $gesture['abilityIndex'] = $action['abilityIndex'];
         }
 
+        // 477.2 (task-149) — la carte du TEXTE d'une capacité EMPRUNTÉE, recopiée de l'offre pour
+        // composer `activate:{i}:borrowed:{cardId}:{n}` (`RiftboundTurnActions` `#emprunte`). Le
+        // navigateur ne la lit pas encore : une remontée consignée (`plateau.md`).
+        if (is_string($action['borrowedCardId'] ?? null)) {
+            $gesture['borrowedCardId'] = $action['borrowedCardId'];
+        }
+
         if (is_int($action['stepIndex'] ?? null)) {
             // 355.8 — le rang de l'instruction qui demande. Il n'est pas composable depuis ce que
             // l'écran dessine (`.agent/moteur.md`, le coût nommé de la 5.5), donc il est SERVI.

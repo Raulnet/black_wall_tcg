@@ -83,7 +83,33 @@ final readonly class RiftboundActivation
         public array $options = [],
         public ?ActivationRestriction $restriction = null,
         public ?ActivationDiscount $discount = null,
+        /**
+         * <a id="empruntee"></a>
+         * **477.2 — `true` quand la source JOUE le texte d'une autre carte** (task-149,
+         * `Heimerdinger, Inventor`) : `$cardId` est alors la carte du TEXTE, `$instanceId` la
+         * source qui s'épuise. L'identifiant d'offre gagne un segment
+         * (`activate:{instance}:borrowed:{cardId}:{index}`, `RiftboundTurnActions` `#emprunte`).
+         */
+        public bool $borrowed = false,
     ) {
+    }
+
+    /** 477.2 — la même capacité, jouée par une AUTRE source qui l'emprunte (`#empruntee`). */
+    public function borrowedBy(string $sourceInstanceId): self
+    {
+        return new self(
+            $sourceInstanceId,
+            $this->cardId,
+            $this->abilityIndex,
+            $this->costs,
+            $this->effect,
+            $this->isReaction,
+            $this->isAction,
+            $this->options,
+            $this->restriction,
+            $this->discount,
+            true,
+        );
     }
 
     /**
@@ -105,13 +131,23 @@ final readonly class RiftboundActivation
             $this->instanceId,
             $this->cardId,
             $this->abilityIndex,
-            new ActivationCosts($resolved, $this->costs->nonStandard, $this->costs->xp, $this->costs->recycle),
+            // Les composantes qui DÉSIGNENT voyagent toutes : en perdre une ici rendrait une
+            // capacité remisée gratuite de ce qu'elle demandait (416.6, 422, 428.1.a).
+            new ActivationCosts(
+                $resolved,
+                $this->costs->nonStandard,
+                $this->costs->xp,
+                $this->costs->recycle,
+                $this->costs->discard,
+                $this->costs->kill,
+            ),
             $this->effect,
             $this->isReaction,
             $this->isAction,
             $this->options,
             $this->restriction,
             $this->discount,
+            $this->borrowed,
         );
     }
 
@@ -161,6 +197,7 @@ final readonly class RiftboundActivation
             $options,
             $this->restriction,
             $this->discount,
+            $this->borrowed,
         );
     }
 

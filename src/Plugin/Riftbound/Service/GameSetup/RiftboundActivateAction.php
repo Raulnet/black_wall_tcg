@@ -90,6 +90,7 @@ final readonly class RiftboundActivateAction
             $activate['instanceId'],
             $activate['abilityIndex'],
             $activations,
+            $activate['borrowedCardId'],
         );
     }
 
@@ -104,8 +105,11 @@ final readonly class RiftboundActivateAction
         string $instanceId,
         int $abilityIndex,
         array $activations,
+        // 477.2 (task-149) — la carte du TEXTE quand la source l'emprunte (`RiftboundTurnActions`
+        // `#emprunte`), `null` pour une capacité de la source.
+        ?string $borrowedCardId = null,
     ): TurnTaskOutcome {
-        $activation = $this->among($activations, $instanceId, $abilityIndex);
+        $activation = $this->among($activations, $instanceId, $abilityIndex, $borrowedCardId);
 
         // 402.3 — AVANT de poser l'item, et c'est ce qui distingue ce refus du précédent : `among()`
         // dit que l'offre ne portait pas ce geste, celui-ci dit que la RÈGLE ne l'autorise pas.
@@ -137,6 +141,7 @@ final readonly class RiftboundActivateAction
             $abilityIndex,
             $activation->permission(),
             $activation->restriction,
+            $activation->borrowed ? $activation->cardId : null,
         );
 
         // 402.2 — les choix de l'étape 2, et la 355.10.d.2 pour celles qui n'ont qu'une candidate :
@@ -252,10 +257,19 @@ final readonly class RiftboundActivateAction
      *
      * @throws TurnRuleViolationException
      */
-    private function among(array $activations, string $instanceId, int $abilityIndex): RiftboundActivation
-    {
+    private function among(
+        array $activations,
+        string $instanceId,
+        int $abilityIndex,
+        ?string $borrowedCardId = null,
+    ): RiftboundActivation {
         foreach ($activations as $activation) {
-            if ($activation->instanceId === $instanceId && $activation->abilityIndex === $abilityIndex) {
+            if ($activation->instanceId === $instanceId
+                && $activation->abilityIndex === $abilityIndex
+                // 477.2 — une capacité empruntée ne répond qu'à SON identifiant, et une capacité de
+                // la source qu'au sien : deux rangs égaux sur deux cartes sont deux capacités.
+                && ($activation->borrowed ? $activation->cardId : null) === $borrowedCardId
+            ) {
                 return $activation;
             }
         }
@@ -298,7 +312,11 @@ final readonly class RiftboundActivateAction
         $player = $board->player($seatIndex);
 
         return new TurnTaskOutcome(
-            actionId: RiftboundTurnActions::activateActionId($activation->instanceId, $activation->abilityIndex),
+            actionId: RiftboundTurnActions::activateActionId(
+                $activation->instanceId,
+                $activation->abilityIndex,
+                $activation->borrowed ? $activation->cardId : null,
+            ),
             rule: $rule,
             seatIndex: $seatIndex,
             phase: $board->currentPhase(),

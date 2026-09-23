@@ -9,6 +9,7 @@ use App\Plugin\Riftbound\Game\CardInstance;
 use App\Plugin\Riftbound\Game\Cleanup\UnitMight;
 use App\Plugin\Riftbound\Game\Layers\PrintedCharacteristics;
 use App\Plugin\Riftbound\Game\Play\TargetRequirement;
+use App\Plugin\Riftbound\Game\Play\TargetZone;
 
 /**
  * **Les objets du Board qu'une contrainte atteint** (355.9, 107.1) — le balayage, une seule fois.
@@ -118,7 +119,7 @@ final readonly class BoardPopulation
 
         $found = [];
 
-        foreach ($this->candidates($game, $requirement) as $candidate) {
+        foreach ($this->candidates($game, $requirement, $seatIndex) as $candidate) {
             if ($excludesSubject && $candidate->instanceId === $subject) {
                 continue;
             }
@@ -141,8 +142,21 @@ final readonly class BoardPopulation
      *
      * @return list<CardInstance>
      */
-    private function candidates(Boardgame $game, TargetRequirement $requirement): array
+    private function candidates(Boardgame $game, TargetRequirement $requirement, int $seatIndex): array
     {
+        // <a id="le-trash-compte"></a>
+        // 108.2.d / 416.6 (task-149) — une population de ZONE hors Board : le Trash du siège qui
+        // pose la question (740.1.a, « *your trash* »). La seule zone qu'un compte de passive lise
+        // (`DerivedAmountShape` `#le-trash-du-controleur`) ; toute autre LÈVE plutôt que de rendre
+        // un balayage du Board sous un nom de zone.
+        if ($requirement->zone !== null) {
+            if ($requirement->zone !== TargetZone::Trash || $requirement->zoneOwner !== null) {
+                throw new \LogicException('Rule 355.9.a: a counted population reads the chooser\'s trash only.');
+            }
+
+            return $game->player($seatIndex)->trash->cards();
+        }
+
         $candidates = [];
 
         if (!$requirement->atBattlefield) {
@@ -203,7 +217,9 @@ final readonly class BoardPopulation
             $matches = $matches || $requirement->admitsType($type);
         }
 
-        if (!$matches) {
+        // Une population sans classification (« *cards in your trash* ») admet toute carte, y
+        // compris une carte que le corpus ne classe pas — `admitsType()` le dit déjà par type.
+        if (!$matches && $requirement->cardTypeIds !== []) {
             return false;
         }
 

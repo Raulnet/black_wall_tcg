@@ -311,6 +311,9 @@ final class RiftboundActivationWindowsTest extends TestCase
                 'ogn-040-298',
                 'ogn-081-298',
                 'ogn-098-298',
+                // 428.1.a (task-149) — `Malzahar, Fanatic` : « *Kill a friendly unit or gear,
+                // [Exhaust]: [Add] [A][A]* », un coût qui DÉSIGNE puis un `[Add]` (429.2).
+                'ogn-113-298',
                 'ogn-120-298',
                 'ogn-163-298',
                 'ogn-204-298',

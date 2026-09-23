@@ -34,6 +34,9 @@ enum ActivationCostComponent: string
     /** 416.6 — une carte du TRASH, désignée puis recyclée. Information PUBLIQUE (108.2.d). */
     case Recycle = 'recycle';
 
+    /** 428.1.a — un objet du BOARD, désigné puis tué (task-149). Information PUBLIQUE (107.1.d). */
+    case Kill = 'kill';
+
     /**
      * **108.2.d / 108.7 — le `detail` de cette question voyage-t-il aux DEUX sièges ?**
      *
@@ -44,7 +47,7 @@ enum ActivationCostComponent: string
     public function isPublicInformation(): bool
     {
         return match ($this) {
-            self::Recycle => true,
+            self::Recycle, self::Kill => true,
             self::Discard => false,
         };
     }

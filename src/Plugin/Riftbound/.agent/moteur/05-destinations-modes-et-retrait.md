@@ -129,7 +129,7 @@ tels quels, et `SuspendedResolution::$seatIndex` porte un autre siège depuis la
 RÉSOLUTION, le mode se tranche à l'étape 2 — l'adversaire décide avant la fenêtre de la 359.3.c.
 Aucune carte du corpus ne réagit à ce choix. **Ce qui reste refusé porte son nom** :
 `choose_option:chosen_option:grant_tag` (`Ivern, Friend to All` ×2 — le tag choisi nourrit un pas de
-la couche Trait, 477.1, sans producteur), `choose_option:chooser:{rôle}`,
+la couche Trait, 477.1, que la task-149 n'écrit que pour une Might — `#la-couche-trait`), `choose_option:chooser:{rôle}`,
 `choose_option:chosen_player:{effet}` (un pas du joueur choisi sans jumeau du contrôleur) et
 `choose_option:sequence`, zéro occupant chacun. Somme close : [task-148](../../../../../docs/tasks/task-148-backline-warden-party-favors-solari-shrine-lee-sin-ascetic-leona-et-mystic-reversal.md#mesures).
 

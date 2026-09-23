@@ -47,12 +47,14 @@ use App\Plugin\Riftbound\Game\Layers\MightKeyword;
 use App\Plugin\Riftbound\Game\Layers\ModifierOperation;
 use App\Plugin\Riftbound\Game\Layers\PlayKeyword;
 use App\Plugin\Riftbound\Game\Layers\PrintedCharacteristics;
+use App\Plugin\Riftbound\Game\Layers\PrintedOnlyKeyword;
 use App\Plugin\Riftbound\Game\Layers\RestrictedPermission;
 use App\Plugin\Riftbound\Game\Layers\TriggeredKeyword;
 use App\Plugin\Riftbound\Game\Play\ActivationCost;
 use App\Plugin\Riftbound\Game\Play\ActivationCosts;
 use App\Plugin\Riftbound\Game\Play\ActivationDiscard;
 use App\Plugin\Riftbound\Game\Play\ActivationDiscount;
+use App\Plugin\Riftbound\Game\Play\ActivationKill;
 use App\Plugin\Riftbound\Game\Play\ActivationRecycle;
 use App\Plugin\Riftbound\Game\Play\ActivationRestriction;
 use App\Plugin\Riftbound\Game\Play\AdditionalCost;
@@ -2224,6 +2226,16 @@ final readonly class RiftboundEffectCompiler
                 return null;
             }
 
+            // 477.2 (task-149) — la passive qui EMPRUNTE des capacités (`Heimerdinger`), routée ici
+            // pour le motif des précédentes : `ContinuousGrantShape` la refuserait sous
+            // `static:operation:grant_ability_pool`. Ce qui est rendu est jeté —
+            // {@see RiftboundActivations} relit l'artefact à chaque offre (363).
+            if (BorrowedAbilitiesShape::isPool($ability)) {
+                BorrowedAbilitiesShape::lendersIn($ability);
+
+                return null;
+            }
+
             // 383.1 — la passive qui AMPLIFIE un déclenchement, routée ici pour le motif des trois
             // précédentes : `ContinuousGrantShape::assertIsModifier()` la refuserait sous
             // `static:trigger_amplifier`, un mot qui recouvre 5 cartes et trois textes. Ce qui est
@@ -2877,6 +2889,14 @@ final readonly class RiftboundEffectCompiler
             throw new EffectNotCompilable(EffectCompilationRefusal::UnsupportedNode, 'cost_gated:composite');
         }
 
+        if ($cost['kind'] === ExecutableEffect::Recycle->value) {
+            // <a id="recycle-me"></a>
+            // 383.3.b / 416.3 — « *[Deathknell] — Recycle me to ready your runes* » (`Ekko,
+            // Recurrent`, l'exemple que la 383.3.b cite mot pour mot) : le coût de base est un
+            // RECYCLAGE DE SOI, payé depuis le Trash où la mort vient de poser la carte (808.1.d).
+            return [new CompiledEffect([$this->recycleSelfCostStep($cost)]), null, $node['then'] ?? null];
+        }
+
         if ($cost['kind'] !== ExecutableEffect::Discard->value) {
             throw new EffectNotCompilable(
                 EffectCompilationRefusal::UnsupportedNode,
@@ -3430,6 +3450,40 @@ final readonly class RiftboundEffectCompiler
         // 355.9 — un coût de défausse ne vise personne : `EffectStep` le vérifie lui-même
         // (`#coherence`), `discard` ne demandant pas de cible mais une désignation en main.
         return new EffectStep(ExecutableEffect::Discard, amount: $value);
+    }
+
+    /**
+     * **383.3.b / 416.3 — le coût de base « *Recycle me* »** (`#recycle-me`, task-149).
+     *
+     * Payé à la finalisation par {@see \App\Plugin\Riftbound\Game\Play\PlayCard::payRecycledSourceBaseCost()} :
+     * la carte source quitte le Trash pour le dessous du Main Deck de son propriétaire (416.1), et
+     * une carte qui n'y est plus RETIRE la capacité (416.3, « *must be able to be completed* »).
+     *
+     * @param array<string, mixed> $cost
+     *
+     * @throws EffectNotCompilable
+     */
+    private function recycleSelfCostStep(array $cost): EffectStep
+    {
+        $target = is_array($cost['target'] ?? null) ? $cost['target'] : [];
+        $amount = is_array($cost['amount'] ?? null) ? $cost['amount'] : [];
+
+        // 416.6 — « *Recycle X from your trash* » laisse CHOISIR les cartes, et une question de
+        // plus au coût de base d'une déclenchée n'a aucun occupant : seule la forme « *me* » est
+        // lue, dont la désignation est TRIVIALE (la source, 383.3.b).
+        if (($target['determiner'] ?? null) !== self::SELF_DETERMINER
+            || (($target['reference'] ?? [])['role'] ?? null) !== 'self'
+        ) {
+            throw new EffectNotCompilable(EffectCompilationRefusal::UnsupportedNode, 'cost_gated:recycle:not_self');
+        }
+
+        if (($amount['kind'] ?? null) !== 'constant' || ($amount['amount'] ?? null) !== 1) {
+            throw new EffectNotCompilable(EffectCompilationRefusal::UnsupportedNode, 'cost_gated:recycle:amount');
+        }
+
+        // Aucun `onSource` : un coût de base n'est jamais exécuté par `EffectExecutor`, et la seule
+        // forme de recyclage qu'il puisse porter est celle-ci — l'effet SUFFIT à la dire au payeur.
+        return new EffectStep(ExecutableEffect::Recycle, amount: 1);
     }
 
     /**
@@ -4580,6 +4634,33 @@ final readonly class RiftboundEffectCompiler
     }
 
     /**
+     * <a id="les-preteurs"></a>
+     * **477.2 — la population dont cette carte EMPRUNTE les capacités `[Exhaust]`**, ou `null`
+     * quand elle n'en emprunte aucune (task-149, {@see BorrowedAbilitiesShape}).
+     *
+     * Une forme illisible rend `null` et jamais un refus : la carte entière l'a déjà été par son
+     * nom à la compilation, donc elle n'est jamais sur le Board d'une partie qui la demanderait.
+     */
+    public function lendersOf(string $cardId): ?TargetRequirement
+    {
+        $artifact = $this->ast->read($cardId);
+
+        foreach (is_array($artifact['abilities'] ?? null) ? $artifact['abilities'] : [] as $ability) {
+            if (!is_array($ability) || !BorrowedAbilitiesShape::isPool($ability)) {
+                continue;
+            }
+
+            try {
+                return BorrowedAbilitiesShape::lendersIn($ability);
+            } catch (EffectNotCompilable) {
+                return null;
+            }
+        }
+
+        return null;
+    }
+
+    /**
      * **376-381 / 401-406 — les capacités activées que ce moteur sait DÉCLARER**, source par source.
      *
      * <a id="activations"></a>
@@ -5286,6 +5367,7 @@ final readonly class RiftboundEffectCompiler
         $nonStandard = [];
         $recycle = null;
         $discard = null;
+        $kill = null;
 
         foreach (is_array($ability['costs'] ?? null) ? $ability['costs'] : [] as $cost) {
             $kind = is_array($cost) ? ($cost['kind'] ?? 'malformed') : 'malformed';
@@ -5321,6 +5403,18 @@ final readonly class RiftboundEffectCompiler
                 }
 
                 $recycle = $this->activationRecycleCost(is_array($cost) ? $cost : []);
+
+                continue;
+            }
+
+            if ($kind === ActivationCost::Kill->value && is_array($cost) && !$this->paysWithItself($cost)) {
+                if ($kill !== null) {
+                    // 355.15 lu pour un coût — une seconde désignation demanderait de dire laquelle
+                    // une réponse paie. Zéro occupant, la stance de `activated_cost:recycle:twice`.
+                    throw new EffectNotCompilable(EffectCompilationRefusal::UnsupportedAbility, 'activated_cost:kill:twice');
+                }
+
+                $kill = $this->activationKillCost($cost);
 
                 continue;
             }
@@ -5410,7 +5504,41 @@ final readonly class RiftboundEffectCompiler
             $xp,
             $recycle,
             $discard,
+            $kill,
         );
+    }
+
+    /**
+     * <a id="tuer-est-un-cout"></a>
+     * **357.2 / 428.1.a — « *Kill a friendly unit or gear* » listé comme COÛT** (task-149), ou le
+     * refus qui nomme ce que la carte demande de plus.
+     *
+     * Le jumeau d'{@see self::activationRecycleCost()} sur le Board : la population est lue par
+     * `requirement()` — un seul objet (« *a* »), des types, le camp — et la SOURCE en est exclue
+     * ({@see ActivationKill} `#pas-la-source`). Le corpus n'écrit que « *friendly* » : un Kill
+     * payé sur un objet adverse serait un geste que la 357.2 ne décrit pas, refusé par son nom.
+     *
+     * @param array<string, mixed> $cost
+     *
+     * @throws EffectNotCompilable
+     */
+    private function activationKillCost(array $cost): ActivationKill
+    {
+        $requirement = $this->requirement($cost, 'target', 'activated_cost:kill');
+
+        if ($requirement->controller !== TargetController::Friendly || $requirement->maximum !== null) {
+            throw new EffectNotCompilable(EffectCompilationRefusal::UnsupportedAbility, 'activated_cost:kill:population');
+        }
+
+        return new ActivationKill(new TargetRequirement(
+            $requirement->cardTypeIds,
+            $requirement->controller,
+            $requirement->atBattlefield,
+            $requirement->atSourceLocation,
+            state: $requirement->state,
+            tags: $requirement->tags,
+            excludes: TargetExclusion::source(),
+        ));
     }
 
     /**
@@ -5945,6 +6073,9 @@ final readonly class RiftboundEffectCompiler
         // seconde porte à ce niveau plutôt qu'un `effectId` de plus, que le vocabulaire fermé des
         // effets ne porte pas (`CompiledInstruction` `#pourquoi-deux`).
         if ($kind === 'modifier') {
+            // 477.1 / 355.5 — un référent de Trait non lié est une SECONDE désignation, posée avant
+            // (`#le-referent-est-une-designation`). Sans effet sur tout autre modificateur.
+            $node = $this->designateTheTraitReferent($node, $steps, $bindings);
             $this->push($steps, $bindings, $this->modifierStep($node, $bindings), $node);
 
             return;
@@ -9285,9 +9416,159 @@ final readonly class RiftboundEffectCompiler
             );
 
         return match ($layer) {
+            EffectLayer::Trait => $this->traitModifier($node, $bindings),
             EffectLayer::Arithmetic => $this->arithmeticModifier($node, $bindings),
             EffectLayer::Ability => $this->abilityModifier($node, $bindings),
         };
+    }
+
+    /**
+     * <a id="la-couche-trait"></a>
+     * **477.1.a.1 — « *Its Might becomes 5 this turn* », « *increase its Might TO the Might of
+     * another friendly unit* »** (task-149, schéma 1.59).
+     *
+     * Le nombre POSÉ est une constante imprimée (`Dragon Form`) ou la Might COURANTE d'un objet
+     * qu'un pas antérieur a désigné ({@see DerivedAmount::ofBoundStat()}), lue à l'application
+     * (359.3.f.4) : ce qui se stocke est un NOMBRE, jamais la recette (`LayersResolver`
+     * `#la-derniere-posee-gagne`).
+     *
+     * <a id="increase-to"></a>
+     * **« *increase … TO* » est lu comme une POSE**, la lecture que la grammaire écrit
+     * (`set_trait`) et que le cadrage retient : un référent plus faible fait donc BAISSER la Might,
+     * là où le verbe laisserait attendre un plancher. Écart nommé, zéro occupant mesuré — le CPU
+     * ne choisit pas le référent par sa Might.
+     *
+     * @param array<string, mixed> $node
+     * @param array<string, int>   $bindings
+     *
+     * @throws EffectNotCompilable
+     */
+    private function traitModifier(array $node, array $bindings): EffectStep
+    {
+        if (($node['attribute'] ?? null) !== self::MIGHT_ATTRIBUTE) {
+            throw new EffectNotCompilable(
+                EffectCompilationRefusal::UnsupportedNode,
+                'modifier:trait:attribute:' . (is_string($node['attribute'] ?? null) ? $node['attribute'] : 'none'),
+            );
+        }
+
+        if (($node['operation'] ?? null) !== ModifierOperation::SetTrait->value) {
+            // 477.1.b — `become_copy_of` : une copie de caractéristiques entières, sans lecteur.
+            throw new EffectNotCompilable(
+                EffectCompilationRefusal::UnsupportedNode,
+                'modifier:trait:operation:' . (is_string($node['operation'] ?? null) ? $node['operation'] : 'none'),
+            );
+        }
+
+        $instruction = new ModifierInstruction(
+            EffectLayer::Trait,
+            ModifierOperation::SetTrait,
+            $this->modifierDuration($node),
+        );
+
+        $this->assertModifierIsRepresentable($node, self::ARITHMETIC_UNREPRESENTED_FIELDS);
+
+        $amount = is_array($node['amount'] ?? null) ? $node['amount'] : [];
+
+        if (($amount['kind'] ?? null) !== 'stat_ref') {
+            return $this->modifierOn($node, $bindings, $instruction, $this->modifierAmount($node), 'modifier');
+        }
+
+        return $this->modifierOn($node, $bindings, $instruction, null, 'modifier', $this->traitReferent($amount, $bindings));
+    }
+
+    /**
+     * **359.3.e.14 / 359.3.f.1 — l'objet dont la Might est POSÉE**, lu sur un rang lié ou sur la
+     * source (« *my Might* »). Toute autre forme refuse par son nom.
+     *
+     * @param array<string, mixed> $amount
+     * @param array<string, int>   $bindings
+     *
+     * @throws EffectNotCompilable
+     */
+    private function traitReferent(array $amount, array $bindings): DerivedAmount
+    {
+        if (($amount['stat'] ?? null) !== DerivedStat::Might->value || ($amount['aggregation'] ?? null) !== null) {
+            throw new EffectNotCompilable(EffectCompilationRefusal::UnsupportedNode, 'modifier:trait:amount:stat');
+        }
+
+        $of = is_array($amount['of'] ?? null) ? $amount['of'] : [];
+        $reference = is_array($of['reference'] ?? null) ? $of['reference'] : [];
+
+        if (($reference['role'] ?? null) === self::SELF_ROLE) {
+            return DerivedAmount::ofSourceStat(DerivedStat::Might);
+        }
+
+        $binding = $this->referencedBinding($reference, self::TARGET_BINDING_ROLE);
+        $rank = $binding === null ? null : ($bindings[$binding] ?? null);
+
+        if ($rank === null) {
+            throw new EffectNotCompilable(EffectCompilationRefusal::UnsupportedNode, 'modifier:trait:amount:unbound');
+        }
+
+        return DerivedAmount::ofBoundStat($rank, DerivedStat::Might);
+    }
+
+    /**
+     * <a id="le-referent-est-une-designation"></a>
+     * **355.5 — « *the Might of ANOTHER friendly unit* » désigne un SECOND objet** (task-149,
+     * `Convergent Mutation`) : la grammaire l'écrit comme un sélecteur nu sous le montant, sans
+     * liaison. Il devient un pas de DÉSIGNATION posé AVANT le modificateur, lié à un identifiant
+     * synthétique que le montant lit alors comme un rang (`#la-couche-trait`) — la forme de
+     * « *Choose a friendly unit* » écrite une seconde fois.
+     *
+     * **« *another* » est l'objet MODIFIÉ et non la source** : la grammaire écrit `excludes: {role:
+     * self}`, qu'un sort sans source sur le Board ne saurait lire (`excludes:self:on_spell`) ; la
+     * phrase parle de la cible du pas, donc l'exclusion est réécrite vers SA liaison (355.9.b).
+     *
+     * @param array<string, mixed> $node
+     * @param list<EffectStep>     $steps
+     * @param array<string, int>   $bindings
+     *
+     * @return array<string, mixed> le nœud dont le montant lit désormais le rang désigné
+     *
+     * @throws EffectNotCompilable
+     */
+    private function designateTheTraitReferent(array $node, array &$steps, array &$bindings): array
+    {
+        $amount = $node['amount'] ?? null;
+        $of = is_array($amount) && ($amount['kind'] ?? null) === 'stat_ref' && is_array($amount['of'] ?? null)
+            ? $amount['of']
+            : null;
+
+        if (($node['layer'] ?? null) !== EffectLayer::Trait->value || $of === null
+            || ($of['determiner'] ?? null) !== 'a' || ($of['reference'] ?? null) !== null
+        ) {
+            return $node;
+        }
+
+        $synthetic = '__trait_referent_' . count($steps);
+        $modified = $this->referencedBinding(
+            is_array($node['target']['reference'] ?? null) ? $node['target']['reference'] : null,
+            self::TARGET_BINDING_ROLE,
+        );
+
+        if (is_array($of['filter']['excludes'] ?? null) && ($of['filter']['excludes']['role'] ?? null) === self::SELF_ROLE) {
+            if ($modified === null) {
+                throw new EffectNotCompilable(EffectCompilationRefusal::UnsupportedNode, 'modifier:trait:another:unbound');
+            }
+
+            $of['filter']['excludes'] = ['role' => self::TARGET_BINDING_ROLE, 'targetBindingId' => $modified];
+        }
+
+        $of['bindingId'] = $synthetic;
+        $this->push($steps, $bindings, $this->designationStep(['kind' => 'choose', 'target' => $of], $bindings, $steps), ['target' => $of]);
+
+        $node['amount']['of'] = [
+            'bindingId' => null,
+            'determiner' => self::SELF_DETERMINER,
+            'quantity' => null,
+            'filter' => [],
+            'zone' => null,
+            'reference' => ['role' => self::TARGET_BINDING_ROLE, 'targetBindingId' => $synthetic],
+        ];
+
+        return $node;
     }
 
     /**
@@ -12213,6 +12494,17 @@ final readonly class RiftboundEffectCompiler
             );
         }
 
+        // <a id="un-mot-clef-imprime-en-zone"></a>
+        // 811.5 / 355.9.a — « *a card with [Hidden] from your hand* » (`Ava Achiever`, task-149) :
+        // une population de ZONE hors Board filtrée par un mot-clef IMPRIMÉ
+        // ({@see \App\Plugin\Riftbound\Game\Layers\PrintedOnlyKeyword} `#pas-un-grantable`).
+        // Lu AVANT `targetTypes()`, qui refuserait `hasKeywordIds` sans savoir qu'il est consommé.
+        $printedKeyword = $this->targetPrintedKeyword($target, $zone);
+
+        if ($printedKeyword !== null) {
+            unset($target['filter']['hasKeywordIds']);
+        }
+
         $types = $this->targetTypes(
             $target,
             $effectId,
@@ -12224,8 +12516,17 @@ final readonly class RiftboundEffectCompiler
             // top or bottom* » (`Altar of Memories`, task-129). Partout ailleurs — sur le Board, et
             // sur une zone dont l'appelant n'a pas dit que la zone bornait — une absence de type
             // reste un trou de grammaire, refusé par son nom.
-            $zoneOwner !== null || $anyCardInZone,
+            $zoneOwner !== null || $anyCardInZone || $printedKeyword !== null,
         );
+
+        if ($types === [] && $printedKeyword !== null && $effectId === ExecutableEffect::Play->value) {
+            // <a id="un-sort-cache-nest-pas-offert"></a>
+            // 359.3 — « *a card* » couvre un SORT à `[Hidden]`, qu'un `play` en résolution ne sait
+            // pas jouer (`play:spell`, `#le-play-en-resolution`). La population est bornée aux
+            // PERMANENTS : le moteur offre MOINS que la carte, jamais plus (ADR 0006).
+            $types = ['unit', 'gear'];
+        }
+
         $controller = $this->targetController($target, $effectId);
         // 355.9.a.1 — « *at a battlefield* » borne une population du **Board**, et une cible en zone
         // hors Board n'en a aucune : la zone a déjà été lue et CONSOMMÉE par l'appelant
@@ -12255,6 +12556,7 @@ final readonly class RiftboundEffectCompiler
             $atBattlefield,
             $this->targetIsHere($target),
             onChain: $onChain,
+            keyword: $printedKeyword,
             state: $this->targetState($target, $effectId),
             zone: $zone,
             costBound: $boundsItsPrintedCost ? $this->targetCostBound($target, $effectId) : null,
@@ -12272,6 +12574,28 @@ final readonly class RiftboundEffectCompiler
             // 355.14 — le PLANCHER, `null` partout sauf sur un `ready` à montant.
             minimum: $exactly,
         );
+    }
+
+    /**
+     * **811.5 — le mot-clef IMPRIMÉ qu'une population de zone hors Board exige**, ou `null`
+     * (`#un-mot-clef-imprime-en-zone`).
+     *
+     * Une seule forme, celle du corpus : UN identifiant que {@see PrintedOnlyKeyword} connaît, sur
+     * une clause qui cherche dans une zone hors Board. Sur le Board, un mot-clef peut être ACCORDÉ
+     * (477.2) et la couche 0 ne suffirait pas — la clause garde alors son refus
+     * (`{effet}:filter:hasKeywordIds`).
+     *
+     * @param array<string, mixed> $target
+     */
+    private function targetPrintedKeyword(array $target, ?TargetZone $zone): ?PrintedOnlyKeyword
+    {
+        $ids = $target['filter']['hasKeywordIds'] ?? null;
+
+        if ($zone === null || !is_array($ids) || count($ids) !== 1 || !is_string($ids[0] ?? null)) {
+            return null;
+        }
+
+        return PrintedOnlyKeyword::tryFrom($ids[0]);
     }
 
     /**

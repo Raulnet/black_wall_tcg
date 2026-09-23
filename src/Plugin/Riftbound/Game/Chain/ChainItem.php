@@ -191,11 +191,30 @@ final class ChainItem implements \JsonSerializable
          * rien, et c'est la stance de `$facts`.
          */
         public readonly EventIdentity $identity = new EventIdentity(),
+        /**
+         * <a id="la-capacite-empruntee"></a>
+         * **477.2 — la carte dont le TEXTE est joué, quand ce n'est pas celle de la source**
+         * (task-149, schéma 1.60, `Heimerdinger, Inventor`).
+         *
+         * « *I have all [Exhaust] abilities of all friendly legends, units, and gear* » accorde à
+         * la source les capacités d'AUTRES cartes : l'item a Heimerdinger pour SOURCE (c'est lui qui
+         * s'épuise, et « *me* » le désigne, 359.3.f.1) et la capacité d'une autre carte pour
+         * TEXTE. `null` dit « le texte est celui de la source », ce qui est le cas de tout autre
+         * item — la clef est alors ABSENTE du payload. Le rang `sourceAbilityIndex` se lit dans la
+         * liste de CETTE carte-ci ({@see self::effectAddress()} `#ladresse`).
+         */
+        public readonly ?string $borrowedCardId = null,
     ) {
         if (($this->delayedAddress === null) !== ($this->delayedStepIndex === null)) {
             // Une recette à moitié écrite ne se relit pas : les deux moitiés arrivent ensemble ou
             // l'item n'a pas d'effet du tout (`DelayedAbility` `#la-recette`).
             throw new \LogicException('Rule 390.2: a delayed chain item carries both halves of its recipe.');
+        }
+
+        if ($this->borrowedCardId !== null && ($this->kind !== ChainItemKind::Ability || $this->sourceAbilityIndex === null)) {
+            // 477.2 — un texte emprunté est celui d'une CAPACITÉ, à un rang : un item-carte n'en a
+            // aucun (`#la-capacite-empruntee`).
+            throw new \LogicException('Rule 477.2: only an activated ability item borrows the text of another card.');
         }
 
         if (($this->instanceId === null) !== ($this->delayedAddress !== null)) {
@@ -263,7 +282,9 @@ final class ChainItem implements \JsonSerializable
         }
 
         return new EffectAddress(
-            $card->cardId,
+            // 477.2 — le TEXTE emprunté, quand la source joue la capacité d'une autre carte
+            // (`#la-capacite-empruntee`) ; la carte de la source sinon.
+            $this->borrowedCardId ?? $card->cardId,
             $this->sourceAbilitySection,
             // 355.15 — les choix DÉJÀ figés voyagent avec l'item : sans eux, une capacité modale
             // recompilerait sans son mode et n'aurait aucune cible à demander.
@@ -518,7 +539,7 @@ final class ChainItem implements \JsonSerializable
     }
 
     /**
-     * @return array{instanceId: string|null, controllerIndex: int, kind: string, status: string, choices: array<string, mixed>, sourceAbilityIndex: int|null, origin: string|null, awaitsController: bool, sourceAbilitySection: string, sourceKeyword: string|null, alternateCost: string|null, delayedCardId: string|null, delayedSection: string|null, delayedAbilityIndex: int|null, delayedChoices: array<string, mixed>|null, delayedStepIndex: int|null, energyPaid: int|null, facts?: array<string, int|bool|string>, eventSeat?: int, eventInstanceId?: string}
+     * @return array{instanceId: string|null, controllerIndex: int, kind: string, status: string, choices: array<string, mixed>, sourceAbilityIndex: int|null, origin: string|null, awaitsController: bool, sourceAbilitySection: string, sourceKeyword: string|null, alternateCost: string|null, delayedCardId: string|null, delayedSection: string|null, delayedAbilityIndex: int|null, delayedChoices: array<string, mixed>|null, delayedStepIndex: int|null, energyPaid: int|null, facts?: array<string, int|bool|string>, eventSeat?: int, eventInstanceId?: string, borrowedCardId?: string}
      */
     public function jsonSerialize(): array
     {
@@ -572,6 +593,11 @@ final class ChainItem implements \JsonSerializable
         // très grande majorité des items n'a été faite partir par rien.
         if (!$this->facts->isEmpty()) {
             $payload['facts'] = $this->facts->jsonSerialize();
+        }
+
+        // schéma 1.60 — ABSENTE quand le texte est celui de la source (`#la-capacite-empruntee`).
+        if ($this->borrowedCardId !== null) {
+            $payload['borrowedCardId'] = $this->borrowedCardId;
         }
 
         return $payload;
@@ -678,6 +704,10 @@ final class ChainItem implements \JsonSerializable
             // Absente d'un état 1.51, et une identité VIDE en est la lecture EXACTE : aucune
             // capacité ne lisait le siège ni l'objet de son fait (ADR 0073).
             identity: EventIdentity::fromArray($data),
+            // Absente d'un état 1.59, et `null` en est la lecture EXACTE : le compilateur refusait
+            // `static:operation:grant_ability_pool`, donc aucune capacité n'était empruntée (ADR
+            // 0083). La relecture LÈVE sur une valeur qui n'est pas un identifiant de carte.
+            borrowedCardId: self::borrowedCardIdIn($data),
         );
 
         // 444.1 — absent d'un état 1.41, et `null` en est la lecture EXACTE : rien ne notait ce
@@ -687,5 +717,28 @@ final class ChainItem implements \JsonSerializable
         }
 
         return $item;
+    }
+
+    /**
+     * La carte empruntée d'un payload, ou `null` quand la clef est absente (`#la-capacite-empruntee`).
+     *
+     * Elle LÈVE sur une valeur qui n'est pas une chaîne non vide — la FORME, jamais l'appartenance
+     * au corpus, que `Game/` ne lit pas (§7.3) : c'est la recompilation qui la refuserait.
+     *
+     * @param array<string, mixed> $data
+     */
+    private static function borrowedCardIdIn(array $data): ?string
+    {
+        if (!array_key_exists('borrowedCardId', $data)) {
+            return null;
+        }
+
+        $cardId = $data['borrowedCardId'];
+
+        if (!is_string($cardId) || $cardId === '') {
+            throw new \UnexpectedValueException('Rule 477.2: "borrowedCardId" must name a card.');
+        }
+
+        return $cardId;
     }
 }

@@ -505,13 +505,16 @@ final readonly class LayersResolver implements UnitMight
         array $effects,
         array $grants,
     ): int {
+        // 477.1 — la couche Trait POSE la base, que les deux suivantes modifient (`#la-couche-trait`).
+        $base = $this->traitLayer($effects) ?? $printed;
+
         // 477.2
         $keywords = $this->abilityLayer($card, $effects, $grants);
 
         // 477.3.e — les hausses en entier, puis les baisses. Le calcul n'est PAS borné entre les
         // deux : c'est la 143.2.b.1, et le bornage a lieu une seule fois, à la sortie
         // (`#jamais-negative`).
-        $might = $printed
+        $might = $base
             + $this->keywordIncreases($card, $keywords)
             + $this->buffIncrease($card)
             + $this->mightBonus($game, $card, ModifierOperation::Increase)
@@ -522,6 +525,41 @@ final readonly class LayersResolver implements UnitMight
             + $this->continuous($grants, ModifierOperation::Decrease);
 
         return $this->bounded($grants, $might);
+    }
+
+    /**
+     * <a id="la-couche-trait"></a>
+     * **477.1 — la Might POSÉE par un effet actif**, ou `null` quand aucun n'en pose (task-149).
+     *
+     * ```
+     * 477.1.a.1. … Example: A spell reads "A unit's Might becomes 4 this turn." The unit's Might
+     *            is set to 4 in this layer.
+     * 478.1.     … dependency …
+     * ```
+     *
+     * **La couche vient en PREMIER** (477) : elle remplace l'imprimée, puis la couche Ability et
+     * l'Arithmetic s'appliquent sur ce qu'elle a posé — « *4* » puis « *+1 [M]* » donnent 5.
+     *
+     * <a id="la-derniere-posee-gagne"></a>
+     * **Deux effets qui posent la Might : la DERNIÈRE posée gagne** (480, le timestamp) — c'est le
+     * seul ordre que le plateau porte, `activeEffects` étant rangé dans l'ordre de pose, et aucune
+     * dépendance de la 478-479 n'a d'occupant qui le contredirait. Le nombre posé est un fait
+     * ARRÊTÉ à l'application (la 477.3.b lue pour un sort, `EffectExecutor` `#snapshot`) : rien ne
+     * se relit ici, donc le point fixe de la 476 n'est pas relancé.
+     *
+     * @param list<ActiveEffect> $effects
+     */
+    private function traitLayer(array $effects): ?int
+    {
+        $set = null;
+
+        foreach ($effects as $effect) {
+            if ($effect->layer === EffectLayer::Trait && $effect->operation === ModifierOperation::SetTrait) {
+                $set = $effect->amount;
+            }
+        }
+
+        return $set;
     }
 
     /**
@@ -691,6 +729,35 @@ final readonly class LayersResolver implements UnitMight
             // c'est-à-dire un accord qui n'ajoute rien plutôt qu'un nombre inventé.
             $grant->amount * count($found ?? []),
         );
+    }
+
+    /**
+     * <a id="un-mot-clef-accorde-a-une-population"></a>
+     * **477.2 / 363 — cet objet reçoit-il ce mot-clef d'une passive du Board ?** (task-149)
+     *
+     * ```
+     * 477.2. … Example: A permanent has the ability "Other friendly units have [Vision]."
+     * ```
+     *
+     * La question de `KeywordsResolver::has()` pour une permission (810, 822) ou une capacité
+     * synthétisée (816, 817, 821), posée à la **même** collecte que la couche Ability : les
+     * sources, leur camp et les sept clauses de `timesReached()` ne s'écrivent qu'ici. Deux
+     * lectures de « qui reçoit cette passive » auraient divergé au premier champ ajouté à
+     * `FriendlyGrant` (`KeywordsResolver` `#pas-la-passive-amie`).
+     *
+     * **Un booléen et jamais un compte** (810.2, 816.2) — la 817.2 dirait l'inverse pour
+     * `[Vision]`, et l'écart est nommé chez son lecteur (`RiftboundTriggerDetector`
+     * `#817-2-na-pas-doccupant`). Aucune Might n'est lue : la 476 n'est pas relancée.
+     */
+    public function grantsKeywordFromAPassive(Boardgame $game, CardInstance $card, GrantableKeyword $keyword): bool
+    {
+        foreach ($this->friendlyGrants($game, $card) as $grant) {
+            if ($grant->layer === EffectLayer::Ability && $grant->keyword === $keyword) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /**
@@ -1066,6 +1133,9 @@ final readonly class LayersResolver implements UnitMight
                 // 477.2 — un mot-clef accordé a déjà été lu par `abilityLayer()`, et son montant
                 // est un X : le sommer ici l'appliquerait une seconde fois, sans désignation.
                 EffectLayer::Ability => false,
+                // 477.1 — aucune passive ne POSE une Might (`ContinuousGrantShape` le refuse), et
+                // une Might posée n'est pas une somme (`#la-couche-trait`).
+                EffectLayer::Trait => false,
             };
 
             // `#le-plancher-dune-passive` — une baisse bornée se lit à part, en dernier.
@@ -1158,7 +1228,7 @@ final readonly class LayersResolver implements UnitMight
                 // non plus lu par la couche Ability. Un `match` exhaustif plutôt qu'un `default`
                 // pour la raison d'`arithmetic()` : le jour où `ModifierOperation` gagne un `case`,
                 // c'est ici que l'analyse statique le dit — et elle l'a fait, à la task-76.
-                ModifierOperation::GrantKeyword, ModifierOperation::RestrictPermission => false,
+                ModifierOperation::GrantKeyword, ModifierOperation::RestrictPermission, ModifierOperation::SetTrait => false,
             };
 
             if ($applies) {
@@ -1225,7 +1295,7 @@ final readonly class LayersResolver implements UnitMight
                 // statique le dira (`#arithmetique` tient la même discipline).
                 $applies = match ($effect->layer) {
                     EffectLayer::Ability => $effect->keyword === $keyword,
-                    EffectLayer::Arithmetic => false,
+                    EffectLayer::Arithmetic, EffectLayer::Trait => false,
                 };
 
                 if ($applies) {
@@ -1299,6 +1369,9 @@ final readonly class LayersResolver implements UnitMight
             // rangeant silencieusement du mauvais côté.
             $applies = match ($effect->layer) {
                 EffectLayer::Arithmetic => $effect->operation === $operation,
+                // 477.1 — la couche Trait a déjà POSÉ la base (`#la-couche-trait`) : la sommer
+                // ajouterait la Might posée à elle-même.
+                EffectLayer::Trait => false,
                 // 477.2 — la couche Ability a déjà été lue par `abilityLayer()`, et son montant
                 // est le X d'un mot-clef : le sommer ici l'appliquerait une seconde fois, sans
                 // désignation et hors de sa règle.
