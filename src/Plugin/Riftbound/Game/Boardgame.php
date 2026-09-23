@@ -1021,8 +1021,22 @@ final class Boardgame implements \JsonSerializable
      * **Ce qui NE monte PAS avec elle** : la DÉCLARATION elle-même vit dans `ChainItem::$choices`,
      * opaque par contrat depuis la task-82, et le COÛT ne se stocke nulle part — il se recompile
      * ({@see \App\Plugin\Riftbound\Game\Play\CardAdditionalCost}).
+     *
+     * La **1.54** (task-145, 2026-09-23, [ADR 0077](../../../../docs/adr/0077-schema-1-54-un-droit-retire-a-un-joueur.md))
+     * donne au JOUEUR la liste des droits qu'un effet lui retire pour le tour — `Player::$restrictions`,
+     * vocabulaire fermé {@see PlayerRestriction} (`play_cards`, `play_spells`, 054.1), vidée à la
+     * 317.2.c avec les autres effets « *this turn* ».
+     *
+     * Un payload 1.53 se lit donc « ***aucun joueur n'est interdit de rien*** », ce qui est la
+     * lecture **EXACTE** et non un défaut : le compilateur refusait `modifier:permission:play_cards`
+     * et `modifier:permission:play_spells` par leur nom, parce qu'un `ActiveEffect` vit sur un OBJET
+     * (1.36) et que rien ne portait un droit retiré à un joueur.
+     *
+     * **La clef est ABSENTE quand la liste est vide**, et la relecture **LÈVE** sur un droit ou une
+     * durée inconnus. **Ce qui NE monte PAS avec elle** : `activate_this_ability` (un droit retiré sur
+     * UNE capacité, un troisième porteur) garde son refus par son nom.
      */
-    public const SCHEMA_VERSION = '1.53';
+    public const SCHEMA_VERSION = '1.54';
 
     /** @var list<Player> exactly 2 for the MVP (self::MIN_PLAYERS/MAX_PLAYERS) - kept as a list, not two named properties, so this class does not need a shape change when a later Mode of Play allows more (rule 483.1: modes range 2-4 players per GameStructure.json). */
     private array $players;

@@ -63,6 +63,16 @@ final class Player implements \JsonSerializable
      */
     private array $pockets = [];
 
+    /**
+     * <a id="les-droits-retires"></a>
+     * **Schéma 1.54 — les droits retirés à ce JOUEUR pour le tour** ({@see PlayerRestriction},
+     * task-145). Une liste sans doublon, vidée à la 317.2.c ; ABSENTE du payload quand elle est
+     * vide, ce qui garde un snapshot sans `Brynhir` byte pour byte identique à un payload 1.53.
+     *
+     * @var list<PlayerRestriction>
+     */
+    private array $restrictions = [];
+
     public function __construct(
         public readonly int $index,
         public readonly string $displayName,
@@ -399,6 +409,44 @@ final class Player implements \JsonSerializable
         $this->xp -= $amount;
     }
 
+    /** 054.1 — retirer ce droit jusqu'à la fin du tour (317.2.c). Deux fois le même n'en fait qu'un. */
+    public function restrict(PlayerRestriction $restriction): void
+    {
+        if (!in_array($restriction, $this->restrictions, true)) {
+            $this->restrictions[] = $restriction;
+        }
+    }
+
+    /** @return list<PlayerRestriction> */
+    public function restrictions(): array
+    {
+        return $this->restrictions;
+    }
+
+    /**
+     * <a id="peut-jouer"></a>
+     * **054.1 / 353 — ce joueur peut-il JOUER une carte de ces classifications ?** Le lecteur unique
+     * ({@see PlayerRestriction} `#un-lecteur`), et il rend le droit qui refuse, ou `null`.
+     *
+     * @param list<string> $cardTypeIds
+     */
+    public function forbiddenToPlay(array $cardTypeIds): ?PlayerRestriction
+    {
+        foreach ($this->restrictions as $restriction) {
+            if ($restriction->forbids($cardTypeIds)) {
+                return $restriction;
+            }
+        }
+
+        return null;
+    }
+
+    /** 317.2.c — « *All "this turn" effects expire simultaneously* ». */
+    public function clearRestrictions(): void
+    {
+        $this->restrictions = [];
+    }
+
     public function jsonSerialize(): array
     {
         return [
@@ -409,6 +457,14 @@ final class Player implements \JsonSerializable
             // Schéma 1.45 — `#les-poches`. ABSENTE quand il n'y en a aucune, ce qui garde tout
             // snapshot d'une partie sans `[Add]` fléché byte pour byte identique à un payload 1.44.
             ...($this->pockets === [] ? [] : ['pockets' => array_values($this->pockets)]),
+            // Schéma 1.54 — `#les-droits-retires`, ABSENTE quand aucun droit n'est retiré.
+            ...($this->restrictions === [] ? [] : ['restrictions' => array_map(
+                static fn (PlayerRestriction $restriction): array => [
+                    'permission' => $restriction->value,
+                    'duration' => 'this_turn',
+                ],
+                $this->restrictions,
+            )]),
             'points' => $this->points,
             'xp' => $this->xp,
             'hand' => $this->hand,
@@ -443,6 +499,16 @@ final class Player implements \JsonSerializable
         foreach (is_array($data['pockets'] ?? null) ? $data['pockets'] : [] as $pocket) {
             $read = RunePocket::fromArray(is_array($pocket) ? $pocket : []);
             $player->pockets[$read->purpose->key()] = $read;
+        }
+        // Schéma 1.54 — un payload 1.53 n'a pas la clef et se relit « aucun joueur n'est interdit
+        // de rien », la lecture EXACTE : le compilateur refusait `play_cards` et `play_spells` par
+        // leur nom. Une valeur ou une durée inconnue LÈVE, jamais un droit lu à moitié.
+        foreach (is_array($data['restrictions'] ?? null) ? $data['restrictions'] : [] as $restriction) {
+            if (!is_array($restriction) || ($restriction['duration'] ?? null) !== 'this_turn') {
+                throw new \InvalidArgumentException('Rule 317.2.c: a player restriction lasts this turn, and nothing else.');
+            }
+
+            $player->restrict(PlayerRestriction::from((string) ($restriction['permission'] ?? '')));
         }
         foreach (['hand', 'mainDeck', 'runeDeck', 'trash', 'base', 'legendZone', 'championZone', 'banishment'] as $zoneName) {
             foreach (Zone::fromArray($data[$zoneName])->cards() as $card) {

@@ -219,7 +219,15 @@ final readonly class RiftboundPlayCardAction
             );
 
         if ($verb === 'decline') {
-            $this->playCard->declineResolutionCost($board, $seatIndex);
+            [$declined, , $declinedCompilation] = $this->resolving($board);
+            // task-145 — un « *unless* » décliné fait SUBIR son instruction, qui lit les cibles
+            // figées de l'item (`PlayCard` `#refuser-le-prix`).
+            $this->playCard->declineResolutionCost(
+                $board,
+                $seatIndex,
+                $declinedCompilation->effect,
+                $this->targets->chosenOn($declined),
+            );
 
             return new TurnTaskOutcome(
                 actionId: $actionId,

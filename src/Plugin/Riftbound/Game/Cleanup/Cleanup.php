@@ -763,6 +763,12 @@ final class Cleanup
         // borne est une capacité, jamais une couche de la 473-480.
         $game->expireDelayedAbilities();
 
+        // 054.1 / 317.2.c — la QUATRIÈME chose que ce pas fait tomber (schéma 1.54) : un droit
+        // retiré à un JOUEUR « *this turn* » ({@see \App\Plugin\Riftbound\Game\PlayerRestriction}).
+        foreach ($game->players() as $player) {
+            $player->clearRestrictions();
+        }
+
         // 423.1.a.2 — voir `#le-3d-a-deux-regles`. Aucun événement n'accompagne le retrait : la 423
         // n'en nomme que pour la pose (`CardInstance::clearStun()`).
         foreach ($this->onBoard($game) as $card) {

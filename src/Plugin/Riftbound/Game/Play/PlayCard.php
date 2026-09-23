@@ -297,6 +297,22 @@ final readonly class PlayCard
         if (!$limited) {
             $this->assertTiming($game, $isReaction);
         }
+
+        // <a id="un-droit-retire-a-un-joueur"></a>
+        // 054.1 (schéma 1.54, task-145) — le refus DOUBLÉ du droit retiré à ce joueur : l'offre ne
+        // porte pas la carte (`RiftboundPlayableCards` `#un-droit-retire`), mais une liste peut être
+        // contournée, une règle non. Il vaut aussi pour une Limited Action (419.3.a) : « *can't
+        // play cards* » ne distingue pas la façon dont on joue. `Game/` ne lit pas le corpus, donc
+        // la classification qui compte — « est-ce un sort ? » — vient de la SORTE de Chain Item.
+        $forbidden = $game->player($seatIndex)->forbiddenToPlay($kind === ChainItemKind::Spell ? ['spell'] : []);
+
+        if ($forbidden !== null) {
+            throw new TurnRuleViolationException(
+                sprintf('Rule 054.1: seat %d may not play this card this turn (%s).', $seatIndex, $forbidden->value),
+                '054.1',
+                RefusalCode::ActionNotOffered,
+            );
+        }
         // 811.1.d.1 — le Battlefield où la carte était cachée, lu AVANT qu'elle ne quitte sa zone :
         // c'est lui que la Location doit nommer, gear compris (811.1.d.1.a). `null` partout ailleurs.
         $facedownAt = $fromFacedown ? $this->facedownBattlefieldOf($game, $instanceId) : null;
@@ -1015,6 +1031,33 @@ final readonly class PlayCard
                 // est qu'aucun coût n'est servi.
                 || $effect->steps[$suspendedAt]->isOptional()
             ) {
+                $gate = $effect->steps[$suspendedAt]->effect;
+
+                if ($gate instanceof CostGatedInstruction && $gate->punitive) {
+                    // <a id="la-question-a-lautre-siege"></a>
+                    // **« *unless ITS CONTROLLER …* »** (task-145, ⚖️ n°2) : la question va au
+                    // contrôleur de l'objet que le rang payeur a désigné (189), lu MAINTENANT. Un
+                    // objet parti ne demande rien — ce qui aurait été subi porte sur lui, et la
+                    // 359.3.e.6 l'ignore ({@see CostGatedInstruction} `#un-unless-est-une-porte-inversee`).
+                    $payer = $this->effects->controllerOfTargetAt($game, $gate->payerStep, $single);
+
+                    if ($payer === null) {
+                        $step = $suspendedAt + 1;
+
+                        continue;
+                    }
+
+                    $game->suspendResolution(new SuspendedResolution(
+                        $item->sourceInstanceId(),
+                        $payer,
+                        $suspendedAt,
+                        1,
+                        SuspensionStage::ResolutionCost,
+                    ));
+
+                    return true;
+                }
+
                 $game->suspendResolution(new SuspendedResolution(
                     $item->sourceInstanceId(),
                     // 411.1 — « *When a player plays a unit here, **THEY** may pay [1] …* » : la
@@ -1168,6 +1211,15 @@ final readonly class PlayCard
         ?ActivationCosts $cost,
     ): void {
         [$item, $suspended] = $this->assertResolutionCostIsOpen($game, $seatIndex);
+
+        $gate = ($effect->steps[$suspended->stepIndex] ?? null)?->effect;
+
+        if ($gate instanceof CostGatedInstruction && $gate->punitive) {
+            $this->payTheUnlessPrice($game, $seatIndex, $item, $effect, $suspended->stepIndex, $targets, $gate);
+            $game->answerSuspendedResolution();
+
+            return;
+        }
 
         // 383.3.a.3 — le « *you may* » NU : rien à payer, donc le pas MARQUÉ s'exécute tel quel
         // ({@see \App\Plugin\Riftbound\Game\Effect\EffectExecutor::performOptionalStep()}). Un coût
@@ -1377,16 +1429,86 @@ final readonly class PlayCard
      * tapées, leur produit reste au pool jusqu'à la 316.3. Les rendre serait la reprise de la
      * 444.2.a, qui ne concerne pas ce geste.
      *
+     * @param array<int, string> $targets 355.15 — les cibles figées, lues par l'instruction SUBIE
+     *                                    d'un « *unless* » (`#refuser-le-prix`)
+     *
      * @throws TurnRuleViolationException
      */
-    public function declineResolutionCost(Boardgame $game, int $seatIndex): void
-    {
-        $this->assertResolutionCostIsOpen($game, $seatIndex);
+    public function declineResolutionCost(
+        Boardgame $game,
+        int $seatIndex,
+        ?CompiledEffect $effect = null,
+        array $targets = [],
+    ): void {
+        [$item, $suspended] = $this->assertResolutionCostIsOpen($game, $seatIndex);
+        $gate = ($effect?->steps[$suspended->stepIndex] ?? null)?->effect;
+
+        if ($gate instanceof CostGatedInstruction && $gate->punitive && $effect !== null) {
+            // <a id="refuser-le-prix"></a>
+            // **« *unless* » décliné : l'instruction est SUBIE** (task-145) — la porte inversée
+            // exécute son `then` au nom du CONTRÔLEUR de la résolution, jamais du payeur qui vient
+            // de refuser ({@see CostGatedInstruction} `#un-unless-est-une-porte-inversee`).
+            $this->effects->performGatedEffect(
+                $game,
+                $item->controllerIndex,
+                $effect,
+                $suspended->stepIndex,
+                $targets,
+                $item->instanceId,
+                $item->identity,
+            );
+        }
 
         // **Rien d'autre**, et c'est le contrat : la 359.3.e.6 fait ignorer l'instruction, donc le
         // `then` ne s'exécute pas et `resumeResolution()` repart au rang SUIVANT — le même chemin
         // que toute autre réponse de résolution.
         $game->answerSuspendedResolution();
+    }
+
+    /**
+     * <a id="payer-le-prix"></a>
+     * **« *unless its controller pays [2]* » ACCEPTÉ : le payeur paie, et l'instruction est
+     * SAUTÉE** (task-145, ⚖️ n°2). Les ressources viennent du pool du PAYEUR (444.1) — le siège qui
+     * répond —, les instructions du prix (« *has you draw 2* ») sont faites par le CONTRÔLEUR de la
+     * résolution, que la carte nomme « *you* ».
+     *
+     * @param array<int, string> $targets
+     *
+     * @throws TurnRuleViolationException
+     */
+    private function payTheUnlessPrice(
+        Boardgame $game,
+        int $seatIndex,
+        ChainItem $item,
+        CompiledEffect $effect,
+        int $stepIndex,
+        array $targets,
+        CostGatedInstruction $gate,
+    ): void {
+        if ($gate->cost !== null) {
+            $player = $game->player($seatIndex);
+            $for = Payable::other($game->showdown() !== null);
+
+            if (!$gate->cost->resources->coveredBy($player->spendableEnergy($for), $player->spendablePower($for))) {
+                throw new TurnRuleViolationException(
+                    'Rule 444.1: the Rune Pool does not hold this cost.',
+                    '444.1',
+                    RefusalCode::CostNotPayable,
+                );
+            }
+
+            $this->pay($game, $seatIndex, $gate->cost->resources, $for);
+        }
+
+        $this->effects->performGatedPrice(
+            $game,
+            $item->controllerIndex,
+            $effect,
+            $stepIndex,
+            $targets,
+            $item->instanceId,
+            $item->identity,
+        );
     }
 
     /**

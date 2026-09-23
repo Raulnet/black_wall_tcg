@@ -703,6 +703,9 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         // **383.1.b / 363 (task-144)** — `Raging Soul` : « *If you've discarded a card this turn, I
         // have [Assault] and [Ganking]* », une passive de SOI que `KeywordsResolver` relit.
         'ogn-019-298',
+        // **054.1 (task-145, schéma 1.54)** — `Brynhir Thundersong` : « *opponents can't play cards
+        // this turn* », un droit retiré à un JOUEUR.
+        'ogn-026-298',
         // 713 / 390.4 — `Ravenborn Tome` (task-142) : « *[Exhaust]: The next spell you play this
         // turn deals 1 Bonus Damage* ». Une PERMISSION, donc elle grandit les DEUX listes — sa
         // capacité activée ne cible rien.
@@ -1160,6 +1163,9 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         // **383.1.b / 363 (task-144)** — `Raging Soul` : « *If you've discarded a card this turn, I
         // have [Assault] and [Ganking]* », une passive de SOI que `KeywordsResolver` relit.
         'ogn-019-298',
+        // **054.1 (task-145, schéma 1.54)** — `Brynhir Thundersong` : « *opponents can't play cards
+        // this turn* », un droit retiré à un JOUEUR.
+        'ogn-026-298',
         // 713 / 390.4 — `Ravenborn Tome` (task-142) : « *[Exhaust]: The next spell you play this
         // turn deals 1 Bonus Damage* ». Une PERMISSION, donc elle grandit les DEUX listes — sa
         // capacité activée ne cible rien.

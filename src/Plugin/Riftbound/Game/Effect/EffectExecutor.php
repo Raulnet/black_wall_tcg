@@ -513,6 +513,14 @@ final readonly class EffectExecutor
             return;
         }
 
+        // 054.1 — un droit retiré à un JOUEUR (schéma 1.54) : traité par son TYPE, comme la
+        // désignation au-dessus ({@see PlayerRestrictionInstruction} `#pourquoi`).
+        if ($step->effect instanceof PlayerRestrictionInstruction) {
+            $this->restrictPlayers($game, $seatIndex, $step->effect, $targets);
+
+            return;
+        }
+
         // <a id="inscrire"></a>
         // 390.4 — le pas n'agit sur RIEN : il inscrit une capacité que le plateau portera, et que
         // deux autres moments liront. Traité par son TYPE comme le `conditional` et la désignation
@@ -2503,6 +2511,103 @@ final readonly class EffectExecutor
         foreach ($step->effect->then as $paid) {
             $this->perform($game, $seatIndex, $paid, $stepIndex, $targets, $sourceInstanceId, purpose: $effect->purpose, identity: $identity);
         }
+    }
+
+    /**
+     * <a id="lunless-subi"></a>
+     * **« *… unless its controller …* » décliné** (task-145) : ce que la porte inversée fait SUBIR,
+     * exécuté au nom du contrôleur de la résolution ({@see CostGatedInstruction}
+     * `#un-unless-est-une-porte-inversee`).
+     *
+     * @param array<int, string> $targets
+     */
+    public function performGatedEffect(
+        Boardgame $game,
+        int $seatIndex,
+        CompiledEffect $effect,
+        int $stepIndex,
+        array $targets,
+        ?string $sourceInstanceId,
+        EventIdentity $identity = new EventIdentity(),
+    ): void {
+        foreach ($this->punitiveGate($effect, $stepIndex)->then as $suffered) {
+            $this->perform($game, $seatIndex, $suffered, $stepIndex, $targets, $sourceInstanceId, purpose: $effect->purpose, identity: $identity);
+        }
+    }
+
+    /**
+     * **« *… unless its controller HAS YOU DRAW 2* » accepté** (task-145) : les instructions du
+     * prix, faites par le contrôleur de la résolution (« *you* »).
+     *
+     * @param array<int, string> $targets
+     */
+    public function performGatedPrice(
+        Boardgame $game,
+        int $seatIndex,
+        CompiledEffect $effect,
+        int $stepIndex,
+        array $targets,
+        ?string $sourceInstanceId,
+        EventIdentity $identity = new EventIdentity(),
+    ): void {
+        foreach ($this->punitiveGate($effect, $stepIndex)->price as $paid) {
+            $this->perform($game, $seatIndex, $paid, $stepIndex, $targets, $sourceInstanceId, purpose: $effect->purpose, identity: $identity);
+        }
+    }
+
+    /**
+     * 189 — le CONTRÔLEUR de l'objet que ce rang a désigné (« *its controller* »), ou `null` quand
+     * il a quitté le jeu.
+     *
+     * @param array<int, string> $targets
+     */
+    public function controllerOfTargetAt(Boardgame $game, ?int $stepIndex, array $targets): ?int
+    {
+        $instanceId = $stepIndex === null ? null : ($targets[$stepIndex] ?? null);
+        $card = $instanceId === null ? null : $game->findCard($instanceId);
+
+        return $card?->controllerIndex();
+    }
+
+    /**
+     * **054.1 — poser le droit retiré sur les joueurs que l'instruction nomme**
+     * ({@see PlayerRestrictionInstruction} `#qui`). Un objet parti rend son contrôleur illisible,
+     * et l'instruction est alors ignorée (359.3.e.6).
+     *
+     * @param array<int, string> $targets
+     */
+    private function restrictPlayers(
+        Boardgame $game,
+        int $seatIndex,
+        PlayerRestrictionInstruction $instruction,
+        array $targets,
+    ): void {
+        if ($instruction->opponents) {
+            foreach ($game->players() as $index => $player) {
+                if ($index !== $seatIndex) {
+                    $player->restrict($instruction->restriction);
+                }
+            }
+
+            return;
+        }
+
+        $controller = $this->controllerOfTargetAt($game, $instruction->ofStep, $targets);
+
+        if ($controller !== null) {
+            $game->player($controller)->restrict($instruction->restriction);
+        }
+    }
+
+    private function punitiveGate(CompiledEffect $effect, int $stepIndex): CostGatedInstruction
+    {
+        $gate = ($effect->steps[$stepIndex] ?? null)?->effect;
+
+        if (!$gate instanceof CostGatedInstruction || !$gate->punitive) {
+            throw new \LogicException(sprintf('Rule 383.3.a.3: step %d is not an "unless".', $stepIndex));
+        }
+
+        return $gate;
     }
 
     /**

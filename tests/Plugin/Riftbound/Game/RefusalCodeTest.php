@@ -88,6 +88,13 @@ final class RefusalCodeTest extends TestCase
             'NoPriority',             // 312.1
         ],
         'src/Plugin/Riftbound/Game/Play/PlayCard.php' => [
+            // 054.1 (task-145, schéma 1.54) — le refus DOUBLÉ du droit retiré à un JOUEUR
+            // (`#un-droit-retire-a-un-joueur`) : l'offre ne porte pas la carte, donc ce refus n'est
+            // atteignable qu'en la contournant — le code des énumérateurs.
+            'ActionNotOffered',
+            // 444.1 (task-145) — le prix d'un « *unless its controller pays [2]* », payé du pool du
+            // PAYEUR (`#payer-le-prix`) : le même code que les autres paiements.
+            'CostNotPayable',
             // 383.3.a (task-52) — payer le coût OPTIONNEL d'une capacité déclenchée. Le même code
             // que la 358.2 plus bas, et pour la raison qui l'y met déjà : le `rule` dit QUI refuse
             // (la 444.1 ici), le code dit CE QUI n'allait pas.

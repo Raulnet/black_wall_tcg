@@ -35,6 +35,7 @@ use App\Plugin\Riftbound\Game\Effect\EffectStep;
 use App\Plugin\Riftbound\Game\Effect\ExecutableEffect;
 use App\Plugin\Riftbound\Game\Effect\ModeQuestion;
 use App\Plugin\Riftbound\Game\Effect\ModifierInstruction;
+use App\Plugin\Riftbound\Game\Effect\PlayerRestrictionInstruction;
 use App\Plugin\Riftbound\Game\Effect\PoolRest;
 use App\Plugin\Riftbound\Game\Effect\PoolSelection;
 use App\Plugin\Riftbound\Game\Layers\AdditionalCostKeyword;
@@ -70,6 +71,7 @@ use App\Plugin\Riftbound\Game\Play\TargetRequirement;
 use App\Plugin\Riftbound\Game\Play\TargetState;
 use App\Plugin\Riftbound\Game\Play\TargetTag;
 use App\Plugin\Riftbound\Game\Play\TargetZone;
+use App\Plugin\Riftbound\Game\PlayerRestriction;
 use App\Plugin\Riftbound\Game\Trigger\EventProducer;
 use App\Plugin\Riftbound\Game\Trigger\EventQualifier;
 use App\Plugin\Riftbound\Game\Trigger\GameEvent;
@@ -5892,6 +5894,14 @@ final readonly class RiftboundEffectCompiler
             return;
         }
 
+        // 383.3.a.3 lue à l'envers — « *… UNLESS its controller pays [2]* » : une porte dont la
+        // question va à l'AUTRE siège et dont le oui SAUTE l'instruction (`#un-unless`).
+        if ($kind === 'unless') {
+            $steps[] = $this->unlessStep($node, $steps, $bindings, $looksBack);
+
+            return;
+        }
+
         // 135.2.b — « *Play four 1 [M] Recruit unit tokens* » est QUATRE instructions, et le
         // compilateur les écrit (`#repeat-se-deroule`). L'exécuteur ne gagne aucune boucle.
         if ($kind === 'repeat') {
@@ -8014,6 +8024,134 @@ final readonly class RiftboundEffectCompiler
     }
 
     /**
+     * <a id="un-unless"></a>
+     * **« *Deal 6 to it UNLESS its controller has you draw 2* », « *Counter a spell UNLESS its
+     * controller pays [2]* »** (`Shakedown`, `Hard Bargain`, task-145, ⚖️ n°2 option A).
+     *
+     * ```
+     * 383.3.a.3. … the controller of the ability makes the decision … on resolution.
+     * 189.       Control is the association between a Game Object and the player who has the
+     *            ability to use it or make decisions for it.
+     * 359.3.e.6. Instructions that can't be followed … are ignored.
+     * ```
+     *
+     * C'est un {@see CostGatedInstruction} INVERSÉ ({@see CostGatedInstruction}
+     * `#un-unless-est-une-porte-inversee`) : la question va au **contrôleur de l'objet** que
+     * `payer.targetBindingId` nomme, accepter paie son prix et SAUTE l'instruction, décliner la
+     * laisse s'exécuter. **Aucun arrêt de plus, aucun schéma** : c'est l'arrêt `ResolutionCost`,
+     * dont le siège attendu est porté par la suspension (la défausse de la 97 en est le précédent).
+     *
+     * **Le payeur est lu comme la carte l'écrit — le contrôleur de la cible, à la RÉSOLUTION** :
+     * « *an enemy unit* » (`Shakedown`) rend toujours l'adversaire, « *a spell* » (`Hard Bargain`)
+     * rend le contrôleur du sort, qui peut être celui de la résolution.
+     *
+     * **Deux formes de prix** : une instruction (« *has you draw 2* », exécutée par le contrôleur
+     * de la résolution) ou des ressources du pool du PAYEUR (« *pays [2]* », 444.1 — la grammaire
+     * l'écrit en `cost_gated` à `then: no_effect`). **Deux formes de cible** : déclarée par un pas
+     * antérieur (`Shakedown`, un `choose`) ou par l'instruction elle-même (`Hard Bargain`), et
+     * alors la porte la porte à son rang (355.5) et l'instruction la relit par liaison.
+     *
+     * @param array<string, mixed> $node
+     * @param list<EffectStep>     $steps
+     * @param array<string, int>   $bindings
+     *
+     * @throws EffectNotCompilable
+     */
+    private function unlessStep(array $node, array $steps, array &$bindings, bool $looksBack): EffectStep
+    {
+        $payer = is_array($node['payer'] ?? null) ? $node['payer'] : [];
+        $role = $payer['role'] ?? null;
+        $binding = $payer['targetBindingId'] ?? null;
+
+        if ($role !== 'controller_of_binding' || !is_string($binding)) {
+            throw new EffectNotCompilable(
+                EffectCompilationRefusal::UnsupportedNode,
+                'unless:payer:' . (is_string($role) ? $role : 'none'),
+            );
+        }
+
+        $effect = is_array($node['effect'] ?? null) ? $node['effect'] : [];
+        $rank = count($steps);
+        $requirement = null;
+        $target = $effect['target'] ?? null;
+
+        // 355.5 — « *Counter a spell unless …* » : l'instruction DÉCLARE sa cible, donc la porte la
+        // porte à son rang et l'instruction la relit par liaison (359.3.e.14).
+        if (is_array($target) && ($target['bindingId'] ?? null) === $binding) {
+            $effectId = is_string($effect['effectId'] ?? null) ? $effect['effectId'] : 'none';
+            $executable = ExecutableEffect::tryFrom($effectId)
+                ?? throw new EffectNotCompilable(EffectCompilationRefusal::UnsupportedNode, 'unless:effect:' . $effectId);
+            $requirement = $this->requirement($effect, 'target', $effectId, onChain: $executable->targetsTheChain(), bindings: $bindings);
+            $effect['target'] = [
+                'bindingId' => null,
+                'determiner' => self::SELF_DETERMINER,
+                'quantity' => null,
+                'filter' => [],
+                'zone' => null,
+                'reference' => ['role' => self::TARGET_BINDING_ROLE, 'targetBindingId' => $binding],
+            ];
+            $bindings[$binding] = $rank;
+        }
+
+        $payerStep = $bindings[$binding]
+            ?? throw new EffectNotCompilable(EffectCompilationRefusal::UnsupportedNode, 'unless:payer:unbound');
+
+        $then = $this->branchSteps($effect, $bindings, 'effect', $looksBack, 'unless', $steps);
+
+        if ($then === []) {
+            throw new EffectNotCompilable(EffectCompilationRefusal::UnsupportedNode, 'unless:effect:empty');
+        }
+
+        [$cost, $price] = $this->unlessPrice($node['price'] ?? null, $bindings, $looksBack, $steps);
+
+        return new EffectStep(
+            new CostGatedInstruction(
+                $cost,
+                $then,
+                punitive: true,
+                price: $price,
+                payerStep: $payerStep,
+                declaresTarget: $requirement !== null,
+            ),
+            requirement: $requirement,
+        );
+    }
+
+    /**
+     * Le PRIX d'un `unless` : des ressources du pool du payeur, ou des instructions (`#un-unless`).
+     *
+     * @param array<string, int> $bindings
+     * @param list<EffectStep>   $steps
+     *
+     * @return array{0: ActivationCosts|null, 1: list<EffectStep>}
+     *
+     * @throws EffectNotCompilable
+     */
+    private function unlessPrice(mixed $price, array $bindings, bool $looksBack, array $steps): array
+    {
+        if (!is_array($price)) {
+            throw new EffectNotCompilable(EffectCompilationRefusal::UnsupportedNode, 'unless:price:none');
+        }
+
+        // 444.1 — « *pays [2]* » : la grammaire l'écrit en `cost_gated` dont le `then` ne fait rien.
+        if (($price['kind'] ?? null) === 'cost_gated') {
+            if (($price['then']['kind'] ?? null) !== 'no_effect') {
+                throw new EffectNotCompilable(EffectCompilationRefusal::UnsupportedNode, 'unless:price:then');
+            }
+
+            return [$this->optionalCostOf($price['cost'] ?? null, 'unless:price'), []];
+        }
+
+        $instructions = $this->branchSteps($price, $bindings, 'price', $looksBack, 'unless', $steps);
+
+        if ($instructions === []) {
+            throw new EffectNotCompilable(EffectCompilationRefusal::UnsupportedNode, 'unless:price:empty');
+        }
+
+        return [null, $instructions];
+    }
+
+    /**
      * Le `then` d'une porte de coût nomme-t-il le siège du FAIT ? (411.1)
      *
      * **Un seul suffit**, et c'est exact au corpus : les portes dont le `then` tient plusieurs pas
@@ -9186,6 +9324,16 @@ final readonly class RiftboundEffectCompiler
         ModifierOperation $operation,
     ): EffectStep {
         $named = is_string($node['permissionId'] ?? null) ? $node['permissionId'] : 'none';
+
+        // <a id="un-droit-retire-a-un-joueur"></a>
+        // **054.1 — le droit retiré à un JOUEUR** (schéma 1.54, task-145) : « *opponents can't play
+        // cards this turn* » vise un siège, jamais un objet ({@see PlayerRestriction}).
+        $forPlayer = PlayerRestriction::tryFrom($named);
+
+        if ($forPlayer !== null) {
+            return $this->playerRestrictionStep($node, $bindings, $forPlayer);
+        }
+
         $permission = RestrictedPermission::tryFrom($named)
             ?? throw new EffectNotCompilable(
                 EffectCompilationRefusal::UnsupportedNode,
@@ -9220,6 +9368,48 @@ final readonly class RiftboundEffectCompiler
         // `ActiveEffect` `#coherence` refuse toute autre valeur — la stance d'un mot-clef
         // redondant (810.2), pour la même raison.
         return $this->modifierOn($node, $bindings, $instruction, 0, 'restrict_permission');
+    }
+
+    /**
+     * **054.1 / 317.2.c — « *Opponents can't play cards this turn* »** (`Brynhir`, task-145) : un
+     * droit retiré à un JOUEUR, qui dure le tour et rien d'autre ({@see PlayerRestriction}).
+     *
+     * Deux façons de nommer le joueur sont lues ({@see PlayerRestrictionInstruction} `#qui`) —
+     * `all_opponents` et `controller_of_binding` — et toute autre est refusée par son nom, comme
+     * toute durée autre que « *this turn* », un montant, un attribut ou un mot-clef.
+     *
+     * @param array<string, mixed> $node
+     * @param array<string, int>   $bindings
+     *
+     * @throws EffectNotCompilable
+     */
+    private function playerRestrictionStep(array $node, array $bindings, PlayerRestriction $restriction): EffectStep
+    {
+        foreach (['attribute', 'grantedKeywordId', 'amount'] as $field) {
+            if (($node[$field] ?? null) !== null) {
+                throw new EffectNotCompilable(EffectCompilationRefusal::UnsupportedNode, 'restrict_player:' . $field);
+            }
+        }
+
+        if ($this->modifierDuration($node, 'restrict_player') !== EffectDuration::ThisTurn) {
+            throw new EffectNotCompilable(EffectCompilationRefusal::UnsupportedNode, 'restrict_player:duration');
+        }
+
+        $target = is_array($node['target'] ?? null) ? $node['target'] : [];
+        $reference = is_array($target['reference'] ?? null) ? $target['reference'] : [];
+        $role = is_string($reference['role'] ?? null) ? $reference['role'] : 'none';
+
+        $instruction = match ($role) {
+            'all_opponents' => new PlayerRestrictionInstruction($restriction, opponents: true),
+            'controller_of_binding' => new PlayerRestrictionInstruction(
+                $restriction,
+                ofStep: $bindings[(string) ($reference['targetBindingId'] ?? '')]
+                    ?? throw new EffectNotCompilable(EffectCompilationRefusal::UnsupportedNode, 'restrict_player:target:unbound'),
+            ),
+            default => throw new EffectNotCompilable(EffectCompilationRefusal::UnsupportedNode, 'restrict_player:target:' . $role),
+        };
+
+        return new EffectStep($instruction);
     }
 
     /**

@@ -77,7 +77,47 @@ final readonly class CostGatedInstruction implements CompiledInstruction
         public ?ActivationCosts $cost,
         public array $then,
         public ?ExecutableEffect $designates = null,
+        /**
+         * <a id="un-unless-est-une-porte-inversee"></a>
+         * **« *Deal 6 to it UNLESS its controller has you draw 2* »** (`Shakedown`, `Hard Bargain`,
+         * task-145, ⚖️ n°2 option A) — la porte INVERSÉE : la question va au contrôleur de l'objet
+         * que le rang `$payerStep` a désigné, **accepter paie le prix et SAUTE l'instruction**,
+         * décliner la laisse s'exécuter. `$then` porte donc ce qui est SUBI, et `$price` ce qui est
+         * fait quand le payeur accepte (« *has you draw 2* », exécuté par le contrôleur de la
+         * résolution). Aucun arrêt de plus : c'est l'arrêt `ResolutionCost` de la 383.3.a.3, posé
+         * à un autre siège ({@see \App\Plugin\Riftbound\Game\Play\SuspendedResolution}
+         * `$seatIndex`, la stance de la défausse de la 97).
+         */
+        public bool $punitive = false,
+        /**
+         * Ce que le payeur fait faire quand il accepte (`#un-unless-est-une-porte-inversee`) — des
+         * instructions, là où `$cost` porte des ressources de SON pool (444.1).
+         *
+         * @var list<EffectStep>
+         */
+        public array $price = [],
+        /** 355.15 — le rang dont la cible nomme le PAYEUR (« *its controller* », 189). */
+        public ?int $payerStep = null,
+        /**
+         * 355.5 — la porte porte elle-même la cible de ce qui est subi (`Hard Bargain` : « *Counter
+         * a spell unless …* » désigne son sort à l'étape 2, au rang de la porte).
+         */
+        public bool $declaresTarget = false,
     ) {
+        if ($punitive) {
+            if ($payerStep === null || $designates !== null || ($cost === null && $price === [])) {
+                throw new \LogicException(
+                    'Rule 383.3.a.3: an "unless" names its payer and asks a price, and designates nothing.',
+                );
+            }
+
+            return;
+        }
+
+        if ($price !== [] || $payerStep !== null || $declaresTarget) {
+            throw new \LogicException('Rule 383.3.a.3: only an "unless" carries a price and a payer.');
+        }
+
         // <a id="les-deux-colonnes-cohabitent"></a>
         // **Les deux colonnes ne sont PLUS exclusives depuis la task-126**, et c'est la 356.7 qui
         // les réunit : « *you may pay [1] and return a unit you control here to its owner's hand* »
@@ -127,7 +167,7 @@ final readonly class CostGatedInstruction implements CompiledInstruction
      */
     public function needsTarget(): bool
     {
-        return $this->designates !== null;
+        return $this->designates !== null || $this->declaresTarget;
     }
 
     /** `false` — voir `#ce-que-le-then-ne-peut-pas` : aucun pas niché ne suspend. */

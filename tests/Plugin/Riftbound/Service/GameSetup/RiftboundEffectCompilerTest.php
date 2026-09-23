@@ -4220,15 +4220,14 @@ final class RiftboundEffectCompilerTest extends TestCase
     /**
      * Les quatre autres, relevées une par une sur les 1 180 artefacts. Elles étaient six avant la
      * task-100, qui a écrit `be_countered` (425.1) et `chosen_by_enemy_spells` (757) — les deux
-     * dont le lecteur existait déjà pour la passive qui dit la même chose. Ce qui reste retire un
-     * droit à un **JOUEUR** (`play_cards`, `play_spells`) ou demande un lecteur d'activation.
+     * dont le lecteur existait déjà pour la passive qui dit la même chose. Les deux droits retirés
+     * à un **JOUEUR** (`play_cards`, `play_spells`) sont entrés avec la task-145 (schéma 1.54,
+     * `PlayerRestrictionTest`) ; ce qui reste demande un lecteur d'activation.
      *
      * @return iterable<string, array{string}>
      */
     public static function unreadablePermissions(): iterable
     {
-        yield 'play cards' => ['play_cards'];          // `Brynhir Thundersong` (ogn-026-298)
-        yield 'play spells' => ['play_spells'];        // `Lilting Lullaby` (unl-190-219)
         yield 'activate' => ['activate_this_ability']; // `Hungry Wolf`, `Xerath, Freed`
         yield 'unknown' => ['none'];                   // un identifiant qu'aucune carte n’écrit
     }
