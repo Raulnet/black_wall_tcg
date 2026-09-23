@@ -2490,6 +2490,19 @@ final readonly class EffectExecutor
         array $targets,
         ?string $sourceInstanceId,
     ): ?CardInstance {
+        if ($step->byEachSeat && $step->boundToStep !== null && !isset($targets[$step->boundToStep])) {
+            // 419.3 / 303.2.a — « *each player plays THOSE cards* » (`Promising Future`, task-150) :
+            // la carte est celle que le siège ATTENDU a gardée (`PlayCard` `#chaque-siege-joue`),
+            // relue dans les choix de l'item qui résout — l'énumérateur de cases et la politique
+            // CPU la trouvent ainsi sans une ligne de plus.
+            $suspended = $game->suspendedResolution();
+            $held = $suspended === null
+                ? null
+                : $game->topChainItem()?->choice(PoolSelection::heldKey($step->boundToStep, $suspended->seatIndex));
+
+            return is_string($held) && $held !== '' ? $game->findCard($held) : null;
+        }
+
         $instanceId = $step->onSource
             ? $sourceInstanceId
             : ($step->targetInstanceId ?? $this->chosenFor($step, $stepIndex, $targets));

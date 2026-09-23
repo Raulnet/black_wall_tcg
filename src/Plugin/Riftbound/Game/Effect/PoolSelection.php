@@ -79,9 +79,34 @@ final readonly class PoolSelection
          * forme des quatre cartes de la task-136.
          */
         public array $cardTypeIds = [],
+        /**
+         * <a id="garder-pour-plus-tard"></a>
+         * **436.1 / 419.3 — « *chooses one, then recycles the rest* », joué PLUS TARD** (`Promising
+         * Future`, task-150, ⚖️ n°1 option A) : la carte désignée n'est ni jouée ni déplacée à ce
+         * rang, elle RESTE au dessus du Main Deck — le reste parti au fond, c'est elle qui l'est — et
+         * sa désignation est figée par siège dans les choix de l'item (`predict:{rang}:{siège}`,
+         * 355.15). Le `play` d'un rang suivant la relit.
+         */
+        public bool $holdsForLater = false,
     ) {
         if ($size < 1) {
             throw new \InvalidArgumentException('Rule 436.1: a looked-at pool holds at least one card.');
         }
+    }
+
+    /**
+     * **355.15 — la clef sous laquelle un siège a désigné sa carte GARDÉE** (`#garder-pour-plus-tard`).
+     * Une chaîne vide dit « rien n'a pu être désigné » (419.3.c) : le siège a répondu, et il n'y a
+     * rien à jouer pour lui.
+     */
+    public static function heldKey(int $rank, int $seatIndex): string
+    {
+        return sprintf('predict:%d:%d', $rank, $seatIndex);
+    }
+
+    /** **La clef qui dit que ce siège a DÉJÀ joué sa carte gardée**, au rang du `play` (303.2.a). */
+    public static function playedKey(int $rank, int $seatIndex): string
+    {
+        return sprintf('played:%d:%d', $rank, $seatIndex);
     }
 }

@@ -235,3 +235,13 @@ l'exécutable, sans une sortante :
 Le sort témoin de `GameSessionPlaySpellTest` (`UNPLAYABLE_SPELL`, la couche `not_executable`) était
 `Catalyst of Aeons` : il devient `Bullet Time` (ogn-268-298), 1 Energy, refusé sous
 `unsupported_node:cost_gated:sequence:resource` (`#elle-a-change-150`).
+
+**Après T2** (Wraith of Echoes, Promising Future) — OGN 94 → **92**, les autres Sets inchangés :
+
+| Carte | avant → après T2 |
+|---|---|
+| `Wraith of Echoes` (ogn-118-298) | `unsupported_trigger:ordinal:filtered_subject` → **entre** |
+| `Promising Future` (ogn-115-298) | `unsupported_field:predict.target:zone:owner:target_binding` → **entre** — la référence avant de la grammaire est LUE (`RiftboundEffectCompiler` `#chaque-joueur-regarde-puis-joue`), **aucune ligne de `Ast/`** |
+| `The Dreaming Tree` (ogn-292-298) | `unsupported_trigger:ordinal:filtered_subject` → `…:filtered_subject:location` — le refus nomme désormais ce qui manque, un LIEU passé que rien ne relit |
+
+Fumée CPU, `Lux Infinite 1` / `Jayce Aurora Blue 1`, graines 1..4 : 4/4 terminées, aucune exception.

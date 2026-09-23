@@ -22,7 +22,7 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 
 /**
- * **Task-150, tranche 1 — trois lectures sans schéma.**
+ * **Task-150, tranches 1 et 2 — cinq lectures sans schéma.**
  *
  * | Carte | Ce qui l'ouvre |
  * |---|---|
@@ -30,6 +30,8 @@ use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
  * | `Mobilize`, `Catalyst of Aeons` | `ShortfallInstruction` (430.3, 430.5) |
  * | `Teemo, Strategist` ×4 | un compte sur le LOT révélé (`DerivedAmount` `#le-lot-revele`, 811.5) |
  * | `Riven, Shattered` ×2 | un compte par TAG et par ATTACHE (`TargetRequirement` `#attache-a-la-source`, 718) |
+ * | `Wraith of Echoes` | un rang sur un sujet FILTRÉ (`RiftboundTriggerDetector` `#le-nieme-objet-filtre`, 383.1.b) |
+ * | `Promising Future` | le lot de CHAQUE joueur puis un `play` par siège (`PlayCard` `#chaque-siege-regarde`, `#chaque-siege-joue`) |
  */
 final class OgnCannonMobilizeTeemoTest extends KernelTestCase
 {
@@ -46,6 +48,9 @@ final class OgnCannonMobilizeTeemoTest extends KernelTestCase
             'Teemo, Strategist (SFD star)' => 'sfd-230-star-221',
             'Riven, Shattered' => 'ven-041-166',
             'Riven, Shattered (171)' => 'ven-171-166',
+            // T2 — un rang sur un sujet filtré (383.1.b) et le lot de CHAQUE joueur (436.1, 303.2.a).
+            'Wraith of Echoes' => 'ogn-118-298',
+            'Promising Future' => 'ogn-115-298',
         ] as $name => $cardId) {
             yield $name => [$cardId];
         }
@@ -59,6 +64,21 @@ final class OgnCannonMobilizeTeemoTest extends KernelTestCase
         $compiled = $this->compiler()->compile($cardId);
 
         self::assertTrue($compiled->isExecutable, $cardId . ' : ' . $compiled->refusal?->value . ' ' . $compiled->detail);
+    }
+
+    /**
+     * **383.1 — `The Dreaming Tree` reste dehors, sous le nom de son LIEU** : « *a friendly unit
+     * here* » passée peut avoir bougé depuis, donc le rang ne se relit pas sans supposer
+     * (`RiftboundEffectCompiler` `#ordinal-et-filtre`).
+     */
+    public function test_the_dreaming_tree_is_refused_by_its_location(): void
+    {
+        $this->skipWithoutArtifacts();
+
+        $compiled = $this->compiler()->compile('ogn-292-298');
+
+        self::assertFalse($compiled->isExecutable);
+        self::assertSame('ordinal:filtered_subject:location', $compiled->detail);
     }
 
     /**

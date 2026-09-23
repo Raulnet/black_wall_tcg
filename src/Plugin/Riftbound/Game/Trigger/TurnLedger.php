@@ -90,6 +90,22 @@ final class TurnLedger implements \JsonSerializable
     }
 
     /**
+     * **Les faits du même genre qui ont précédé celui-ci ce tour**, dans l'ordre — voir
+     * `#avant-celui-ci`. Le lecteur d'un rang posé sur un sujet FILTRÉ (task-150,
+     * `RiftboundTriggerDetector` `#le-nieme-objet-filtre`) : le registre porte des faits, et c'est
+     * le détecteur qui redécrit leur objet par le même prédicat que pour le fait courant.
+     *
+     * @return list<EmittedEvent>
+     */
+    public function sameEventsBefore(EmittedEvent $event): array
+    {
+        return array_values(array_filter(
+            array_slice($this->entries, 0, $this->positionOf($event)),
+            static fn (EmittedEvent $entry): bool => $entry->event === $event->event,
+        ));
+    }
+
+    /**
      * **Combien de fois le même fait s'est-il produit ce tour AVANT celui-ci ?** — voir
      * `#avant-celui-ci`.
      *

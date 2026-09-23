@@ -1277,6 +1277,37 @@ final class RiftboundTriggerDetectorTest extends TestCase
     }
 
     /**
+     * <a id="wraith-of-echoes"></a>
+     * **383.1.b — « *The first time a friendly unit dies each turn* » (`Wraith of Echoes`, task-150)** :
+     * un rang sur un sujet FILTRÉ. Une mort ENNEMIE n'avance pas le rang ; la première AMIE part ; la
+     * seconde ne part plus — le registre est relu et chaque objet passé refiltré, Trash compris.
+     */
+    public function test_the_first_friendly_death_fires_once_and_an_enemy_death_does_not_count(): void
+    {
+        $this->artifact('wraith', $this->trigger('permanent_killed', $this->byController(['unit'], 'friendly'), 1, null));
+
+        $board = $this->board();
+        $board->player(0)->base->add($this->instance('p0:wraith', 'wraith'));
+        $board->player(1)->trash->add(new CardInstance('ennemie', 'unite', 1, 1, ZoneId::Trash));
+        $board->player(0)->trash->add(new CardInstance('amie-1', 'unite', 0, 0, ZoneId::Trash));
+        $board->player(0)->trash->add(new CardInstance('amie-2', 'unite', 0, 0, ZoneId::Trash));
+        $detector = $this->detector(['unite' => ['unit', 1]]);
+
+        $board->emit(new EmittedEvent(GameEvent::PermanentKilled, 0, 'ennemie'));
+        self::assertSame([], $detector->detect($board), '740.1.a — une mort ennemie ne compte pas');
+
+        $board->emit(new EmittedEvent(GameEvent::PermanentKilled, 1, 'amie-1'));
+        self::assertCount(1, $detector->detect($board), 'la première amie, tuée par l’adversaire');
+
+        $board->emit(new EmittedEvent(GameEvent::PermanentKilled, 0, 'amie-2'));
+        self::assertSame([], $detector->detect($board), 'la seconde : plus la première fois');
+
+        $board->advanceToNextTurn();
+        $board->emit(new EmittedEvent(GameEvent::PermanentKilled, 0, 'amie-2'));
+        self::assertCount(1, $detector->detect($board), '« *each turn* » — le tour suivant rouvre');
+    }
+
+    /**
      * **« *each turn* » veut dire que le tour suivant rouvre la question** (383.1) — le registre se
      * vide là où `$scoredThisTurn` se vide (470).
      */

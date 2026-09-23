@@ -2035,11 +2035,11 @@ final class RiftboundEffectCompilerTest extends TestCase
     }
 
     /**
-     * **Un rang posé sur un sujet FILTRÉ est refusé** — voir `RiftboundEffectCompiler`
-     * `#ordinal-et-filtre`. Zéro occupant au corpus, et ce n'est PAS le sujet ci-dessus : celui-là
-     * ne décrit aucun objet et n'atteint jamais ce garde.
+     * **Un rang posé sur un sujet FILTRÉ est ADMIS depuis la task-150 — sauf sur un LIEU** (voir
+     * `RiftboundEffectCompiler` `#ordinal-et-filtre`) : une unité « *here* » passée peut avoir bougé
+     * depuis, donc le rang ne se relit pas sans supposer. `The Dreaming Tree` en est l'occupant.
      */
-    public function test_a_rank_on_a_filtered_subject_is_refused(): void
+    public function test_a_rank_on_a_filtered_subject_is_refused_at_a_location(): void
     {
         $ability = $this->triggered('card_played', $this->action('draw', 1));
         $ability['trigger']['subject'] = [
@@ -2049,7 +2049,7 @@ final class RiftboundEffectCompilerTest extends TestCase
                 'filter' => ['cardTypeIds' => ['unit'], 'statComparisons' => []],
                 'zone' => null, 'reference' => null,
             ],
-            'location' => 'any', 'direction' => null, 'restrictions' => [],
+            'location' => 'here', 'direction' => null, 'restrictions' => [],
         ];
         $ability['trigger']['filters'] = [[
             'kind' => 'ordinal_occurrence', 'ordinal' => 1, 'scope' => 'this_turn', 'eventId' => null, 'phase' => null,
@@ -2057,7 +2057,7 @@ final class RiftboundEffectCompilerTest extends TestCase
 
         $this->artifact('wraith', [$ability]);
 
-        $this->assertRefused('wraith', EffectCompilationRefusal::UnsupportedTrigger, 'ordinal:filtered_subject');
+        $this->assertRefused('wraith', EffectCompilationRefusal::UnsupportedTrigger, 'ordinal:filtered_subject:location');
     }
 
     /** La portée d'une restriction `ordinal` est le TOUR, et toute autre est refusée par son nom. */

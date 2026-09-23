@@ -158,7 +158,7 @@ final class TheIdentityOfAFactTest extends KernelTestCase
             'unl-215-219' => [EffectCompilationRefusal::UnsupportedTrigger, 'filter.lacksNamedConditions'],
             // 383.1 — un ordinal sur un sujet FILTRÉ : le registre du tour porte des faits, pas les
             // objets tels qu'ils étaient (task-75, `#la-nieme-fois`).
-            'ogn-292-298' => [EffectCompilationRefusal::UnsupportedTrigger, 'ordinal:filtered_subject'],
+            'ogn-292-298' => [EffectCompilationRefusal::UnsupportedTrigger, 'ordinal:filtered_subject:location'],
             // 439.2 + 359.3.e.14 — « *Play a token. You may pay [Order] to ready **it*** » : « it »
             // est l'objet d'un pas antérieur qui le **CRÉE**, et un `create_token` n'inscrit rien
             // dans la table de la 355.15 — il n'a désigné personne. Ce qui le débloquerait est une
