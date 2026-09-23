@@ -1437,16 +1437,14 @@ final class InEffectConditionParser
             }
         }
 
-        if ($canon === ['this', 'kill', 'it'] || $canon === ['it', 'would', 'die', 'this turn']) {
-            // "If this kills it, draw 1." (Disintegrate) / "If it would die
-            // this turn, banish it instead." (Smite) - the SAME underlying
-            // check (is the just-dealt damage lethal), just RETROSPECTIVE
-            // phrasing in the first ("this" = the damage already dealt) vs
-            // PROSPECTIVE in the second ("would die" = about to happen,
-            // gating what replaces it) - both reduce to "it" no longer
-            // existing. Reuses ExistenceConditionNode(negated) rather than a
-            // new outcome-check ConditionNode kind for what is still only 2
-            // corpus cards combined.
+        if ($canon === ['this', 'kill', 'it']) {
+            // "If this kills it, draw 1." (Disintegrate) - "it" no longer
+            // existing once the just-dealt damage is lethal. Reuses
+            // ExistenceConditionNode(negated) rather than a new outcome-check
+            // ConditionNode kind. "If it would die this turn, banish it
+            // instead." (Smite) used to land here too, and is NOT the same
+            // check: it is a rule-390.3 Delayed Replacement, built by
+            // SequenceEffectParser::splitIfItWouldDieThisTurn() since task-144.
             return [
                 'kind' => 'existence',
                 'negated' => true,

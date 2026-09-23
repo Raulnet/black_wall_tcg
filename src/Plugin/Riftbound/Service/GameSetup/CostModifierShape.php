@@ -524,7 +524,8 @@ final class CostModifierShape
         $written = is_string($amount['stat'] ?? null) ? $amount['stat'] : 'shape';
         $stat = DerivedStat::tryFrom($written);
 
-        if ($stat === null) {
+        // {@see DerivedStat} `#une-seule-valeur` — `energy_cost` ne se lit qu'en résolution.
+        if ($stat !== DerivedStat::Might) {
             throw self::refuse('amount:stat_ref:'.$written);
         }
 

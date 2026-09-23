@@ -122,7 +122,7 @@ final class ReplacementBodyShape
             throw new UnreadableReplacementBody('effect:'.(is_string($effectId) ? $effectId : 'none'));
         }
 
-        // Un montant sur un de ces cinq verbes n'a aucun occupant, et le lire à moitié soignerait
+        // Un montant sur un de ces six verbes n'a aucun occupant, et le lire à moitié soignerait
         // un nombre de dégâts au lieu de tous (418).
         if (($node['amount'] ?? null) !== null) {
             throw new UnreadableReplacementBody($verb->value.':amount');

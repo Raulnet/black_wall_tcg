@@ -186,6 +186,9 @@ final readonly class Kill
             // 702.2.b — « *spend its buff* » : le compteur part, et le rendu est jeté (une unité
             // sans compteur ne peut pas en dépenser, ce que la 359.3.e.6 fait ignorer).
             ReplacementVerb::SpendBuff => $object->spendBuff(),
+            // 427 — « *banish it instead* » (`Smite`, task-144) : le Bannissement a son point de
+            // passage à lui ({@see Banish} `#pas-un-kill`), construit sur le même transfert de zone.
+            ReplacementVerb::Banish => (new Banish($this->zones))->byInstruction($game, $object),
         };
     }
 

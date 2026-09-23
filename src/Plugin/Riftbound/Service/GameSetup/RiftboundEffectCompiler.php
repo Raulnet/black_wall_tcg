@@ -17,6 +17,7 @@ use App\Plugin\Riftbound\Game\Effect\Condition\AllOf;
 use App\Plugin\Riftbound\Game\Effect\Condition\AnyOf;
 use App\Plugin\Riftbound\Game\Effect\Condition\BoardPopulation;
 use App\Plugin\Riftbound\Game\Effect\Condition\BoardPredicate;
+use App\Plugin\Riftbound\Game\Effect\Condition\BoundObjectHasLethalDamage;
 use App\Plugin\Riftbound\Game\Effect\Condition\BoundObjectMatches;
 use App\Plugin\Riftbound\Game\Effect\Condition\ChampionZoneIsEmpty;
 use App\Plugin\Riftbound\Game\Effect\Condition\OpponentIsNearVictory;
@@ -8253,6 +8254,50 @@ final readonly class RiftboundEffectCompiler
     }
 
     /**
+     * <a id="si-ca-la-tue"></a>
+     * **« *If this kills it* » — les Lethal Damage de l'objet LIÉ** (323.5, 359.3.e.14, task-144).
+     *
+     * La grammaire écrit la phrase en existence NIÉE de l'objet qu'un pas antérieur a frappé
+     * (`InEffectConditionParser`, « *it no longer exists* ») ; la 321 interdit le Cleanup pendant la
+     * résolution, donc ce qui se lit est la condition de la 323.5 et non la mort
+     * ({@see BoundObjectHasLethalDamage} `#la-mort-na-pas-encore-eu-lieu`).
+     *
+     * **La forme est vérifiée champ par champ**, parce qu'une existence d'objet lié qui dirait autre
+     * chose — non niée, filtrée, ou à une zone — n'a aucun occupant et ne veut pas dire « tué » :
+     * elle garde le refus `conditional:existence:reference`. `Smite` ne passe plus par ici depuis
+     * que sa grammaire écrit le Replacement retardé qu'elle imprime (390.3, `SequenceEffectParser`
+     * `splitIfItWouldDieThisTurn()`).
+     *
+     * @param array<string, mixed> $condition
+     * @param array<string, mixed> $target
+     * @param array<string, int>   $bindings
+     *
+     * @return array{BoardPredicate, int|null}
+     *
+     * @throws EffectNotCompilable
+     */
+    private function killedBoundObject(array $condition, array $target, array $bindings): array
+    {
+        $binding = $this->referencedBinding($target, self::TARGET_BINDING_ROLE, nested: true);
+        $filter = $target['filter'] ?? [];
+
+        if (($condition['negated'] ?? null) !== true || $binding === null
+            || ($filter !== [] && $filter !== (object) []) || ($target['zone'] ?? null) !== null
+        ) {
+            throw $this->existenceRefusal('reference');
+        }
+
+        $rank = $bindings[$binding] ?? null;
+
+        if ($rank === null) {
+            // 359.3.e.14 — la table ne regarde jamais en avant.
+            throw $this->existenceRefusal('reference:unbound');
+        }
+
+        return [new BoundObjectHasLethalDamage($this->might), $rank];
+    }
+
+    /**
      * **740.2.a — « *alone* »**, la seule `existence` que ce moteur sache évaluer aujourd'hui.
      *
      * <a id="alone"></a>
@@ -8301,7 +8346,7 @@ final readonly class RiftboundEffectCompiler
         // 359.3.e.14.b — « *if this kills it* » ne parle pas d'une population mais du **geste** qui
         // vient d'avoir lieu, et la règle distingue les deux en toutes lettres.
         if (($target['reference'] ?? null) !== null) {
-            throw $this->existenceRefusal('reference');
+            return $this->killedBoundObject($condition, $target, $bindings);
         }
 
         // 423.1.a / 414.1 / 415.2 — un ÉTAT binaire, et depuis la task-84 un COMPTE (`at_least`,
@@ -9776,7 +9821,7 @@ final readonly class RiftboundEffectCompiler
 
         [$printed, $derived] = $noAmount || $revealed !== null || $predicted !== null || $one !== null
             ? [$noAmount ? null : ($revealed ?? $predicted ?? $one), null]
-            : $this->amountOf($node, $effect, $dealtBy);
+            : $this->amountOf($node, $effect, $dealtBy, $bindings);
 
         return new EffectStep(
             $effect,
@@ -12445,13 +12490,18 @@ final readonly class RiftboundEffectCompiler
      * @param array<string, mixed> $node
      * @param DamageSource|null    $dealtBy 417 — l'objet DÉSIGNÉ qui frappe, sur lequel « *its* »
      *                                      se lit alors (`#qui-frappe`)
+     * @param array<string, int>   $bindings 355.15 — pour le coût d'une carte défaussée (359.3.e.13)
      *
      * @return array{0: int|null, 1: \App\Plugin\Riftbound\Game\Effect\DerivedAmount|null}
      *
      * @throws EffectNotCompilable
      */
-    private function amountOf(array $node, ExecutableEffect $effect, ?DamageSource $dealtBy = null): array
-    {
+    private function amountOf(
+        array $node,
+        ExecutableEffect $effect,
+        ?DamageSource $dealtBy = null,
+        array $bindings = [],
+    ): array {
         $raw = $node['amount'] ?? null;
         $kind = is_array($raw) && is_string($raw['kind'] ?? null) ? $raw['kind'] : null;
 
@@ -12479,7 +12529,9 @@ final readonly class RiftboundEffectCompiler
             // fois, hors de toute couche ({@see DerivedAmountShape} `#la-borne-de-la-476`).
             // 359.3.f.1 — et « *its* » se lit sur celui qui frappe, quand la carte en désigne un
             // ({@see DerivedAmountShape} `#deux-ecritures-un-referent`).
-            return [null, DerivedAmountShape::read($raw, allowsMight: true, dealtBy: $dealtBy)];
+            // 359.3.e.13 — et le coût d'une carte DÉFAUSSÉE se lit sur le rang qui l'a prise
+            // ({@see DerivedAmountShape} `#le-cout-de-la-defaussee`).
+            return [null, DerivedAmountShape::read($raw, allowsMight: true, dealtBy: $dealtBy, bindings: $bindings)];
         } catch (UnreadableDerivedAmount $refusal) {
             throw new EffectNotCompilable(EffectCompilationRefusal::UnsupportedNode, $refusal->detail);
         }

@@ -71,6 +71,7 @@ final class DerivedAmountShape
      *                                   sur lequel « *its* » se lit alors ({@see DamageSource}
      *                                   `#qui-frappe`). `null` renvoie « *my* » à la source de la
      *                                   capacité, qui est le défaut de la règle
+     * @param array<string, int> $bindings 355.15 — `bindingId` → rang, pour la carte DÉFAUSSÉE
      *
      * @throws UnreadableDerivedAmount
      */
@@ -79,6 +80,9 @@ final class DerivedAmountShape
         bool $allowsMight,
         bool $allowsStat = true,
         ?DamageSource $dealtBy = null,
+        // 355.15 — `bindingId` → rang, pour la seule stat qui se lit sur une carte DÉFAUSSÉE
+        // (`#le-cout-de-la-defaussee`) ; vide chez les appelants qui ne lisent aucun pas antérieur.
+        array $bindings = [],
     ): DerivedAmount {
         $kind = is_array($amount) && is_string($amount['kind'] ?? null) ? $amount['kind'] : 'malformed';
 
@@ -88,7 +92,7 @@ final class DerivedAmountShape
 
         if ($kind === 'stat_ref' && is_array($amount)) {
             return $allowsStat
-                ? self::statAmount($amount, $dealtBy)
+                ? self::statAmount($amount, $dealtBy, $bindings)
                 : throw new UnreadableDerivedAmount('stat_ref:passive');
         }
 
@@ -121,16 +125,21 @@ final class DerivedAmountShape
      * Zéro occupant au corpus, et c'est la garde qui le tient fermé.
      *
      * @param array<string, mixed> $amount
+     * @param array<string, int>   $bindings
      *
      * @throws UnreadableDerivedAmount
      */
-    private static function statAmount(array $amount, ?DamageSource $dealtBy = null): DerivedAmount
+    private static function statAmount(array $amount, ?DamageSource $dealtBy = null, array $bindings = []): DerivedAmount
     {
         $written = is_string($amount['stat'] ?? null) ? $amount['stat'] : 'malformed';
         $stat = DerivedStat::tryFrom($written);
 
         if ($stat === null) {
             throw new UnreadableDerivedAmount('stat_ref:' . $written);
+        }
+
+        if ($stat === DerivedStat::EnergyCost) {
+            return self::lookedBackCost($amount, $dealtBy, $bindings);
         }
 
         if (($amount['aggregation'] ?? null) !== null) {
@@ -174,6 +183,47 @@ final class DerivedAmountShape
         }
 
         return DerivedAmount::ofBoundStat($dealtBy->step, $stat);
+    }
+
+    /**
+     * <a id="le-cout-de-la-defaussee"></a>
+     * **359.3.e.13 — « *Discard 1. Deal its Energy cost as damage* »** (`Get Excited!`, task-144).
+     *
+     * Le coût IMPRIMÉ d'une carte qu'un pas antérieur a déplacée — la carte DÉFAUSSÉE, que la
+     * réponse de la 422.1.a fige désormais dans la table de la 355.15. Trois formes n'ont aucun
+     * occupant et gardent un refus par leur nom : un frappeur désigné sous ce montant
+     * (`:dealt_by`, 417 — il ne déciderait rien), la source elle-même (`:self`) et une liaison en
+     * avant (`:unbound`).
+     *
+     * @param array<string, mixed> $amount
+     * @param array<string, int>   $bindings
+     *
+     * @throws UnreadableDerivedAmount
+     */
+    private static function lookedBackCost(array $amount, ?DamageSource $dealtBy, array $bindings): DerivedAmount
+    {
+        $written = DerivedStat::EnergyCost->value;
+
+        if ($dealtBy !== null) {
+            throw new UnreadableDerivedAmount('stat_ref:' . $written . ':dealt_by');
+        }
+
+        $of = is_array($amount['of'] ?? null) ? $amount['of'] : [];
+        $reference = is_array($of['reference'] ?? null) ? $of['reference'] : [];
+        $role = is_string($reference['role'] ?? null) ? $reference['role'] : 'none';
+
+        if ($role !== 'target_binding') {
+            throw new UnreadableDerivedAmount('stat_ref:' . $written . ':' . $role);
+        }
+
+        $binding = is_string($reference['targetBindingId'] ?? null) ? $reference['targetBindingId'] : null;
+        $rank = $binding === null ? null : ($bindings[$binding] ?? null);
+
+        if ($rank === null) {
+            throw new UnreadableDerivedAmount('stat_ref:' . $written . ':unbound');
+        }
+
+        return DerivedAmount::ofBoundStat($rank, DerivedStat::EnergyCost);
     }
 
     /**

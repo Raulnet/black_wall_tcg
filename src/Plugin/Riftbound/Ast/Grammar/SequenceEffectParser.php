@@ -6670,6 +6670,18 @@ final class SequenceEffectParser
         $words = array_values(array_filter($sentence, static fn (LexicalToken $t): bool => $t->type !== LexicalTokenType::Punctuation));
         $canon = array_map(static fn (LexicalToken $t): string => mb_strtolower($t->canonical ?? $t->raw), $words);
 
+        // "IF IT WOULD DIE THIS TURN, banish it instead." (Smite unl-007-219) - rule 390.3's
+        // replacement written with "if" rather than "the next time": "specifying the effect they
+        // are replacing at a specific time" is what the modal + "this turn" + the trailing
+        // "instead" say together. It used to reach InEffectConditionParser as the SAME negated
+        // existence as Disintegrate's "If this kills it, draw 1." - byte for byte, one a 390.3
+        // replacement and the other a check read at execution (323.5), which is the collision
+        // schema 2.158 was introduced to end for Highlander / Deadly Flourish. All three markers
+        // are required, so a bare "if it would die" stays where it was.
+        if (array_slice($canon, 0, 5) === ['if', 'it', 'would', 'die', 'this turn']) {
+            return $this->splitIfItWouldDieThisTurn($sentence);
+        }
+
         // "Kill it THE NEXT TIME IT TAKES DAMAGE THIS TURN." (Noxian Guillotine ogn-254-298) -
         // the same window clause, written after the effect instead of before it and with no
         // comma to split on. Located by scanning for the phrase rather than by testing
@@ -6751,6 +6763,53 @@ final class SequenceEffectParser
             'quantifier' => 'first',
             'eventId' => $eventId,
             'replacesEvent' => $replacesEvent,
+            'appliedEffect' => null,
+        ]];
+    }
+
+    /**
+     * "If it would die this turn, <effect> instead." (Smite unl-007-219) - see the caller.
+     *
+     * The window is `this_turn` and the quantifier `first`: a replaced death that banishes the
+     * unit leaves nothing to die a second time, so `first` and `each` cannot be told apart and
+     * `first` is the reading that retires the entry once it has served (`Kill::isReplaced()`).
+     * Without the trailing "instead" the sentence is not a replacement and is returned untouched.
+     *
+     * @param list<LexicalToken> $sentence
+     *
+     * @return array{0: list<LexicalToken>, 1: array<string, mixed>|null}
+     */
+    private function splitIfItWouldDieThisTurn(array $sentence): array
+    {
+        $commaIndex = null;
+        foreach ($sentence as $i => $token) {
+            if ($token->type === LexicalTokenType::Punctuation && $token->raw === ',') {
+                $commaIndex = $i;
+                break;
+            }
+        }
+        if ($commaIndex === null) {
+            return [$sentence, null];
+        }
+
+        $effectTokens = array_values(array_filter(
+            array_slice($sentence, $commaIndex + 1),
+            static fn (LexicalToken $t): bool => !($t->type === LexicalTokenType::Punctuation && $t->raw === '.'),
+        ));
+        $last = $effectTokens === [] ? null : $effectTokens[array_key_last($effectTokens)];
+        if ($last === null || mb_strtolower($last->canonical ?? $last->raw) !== 'instead') {
+            return [$sentence, null];
+        }
+        array_pop($effectTokens);
+
+        return [$effectTokens, [
+            'kind' => 'delayed',
+            'filter' => null,
+            'boundTo' => ['role' => 'target_binding', 'targetBindingId' => null],
+            'scope' => 'this_turn',
+            'quantifier' => 'first',
+            'eventId' => 'permanent_killed',
+            'replacesEvent' => true,
             'appliedEffect' => null,
         ]];
     }

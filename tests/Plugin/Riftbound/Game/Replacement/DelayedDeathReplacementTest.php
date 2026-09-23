@@ -137,6 +137,30 @@ final class DelayedDeathReplacementTest extends TestCase
         self::assertTrue($kill->byInstruction($game, $unit));
     }
 
+    /**
+     * **427 — « *banish it instead* »** (`Smite`, task-144) : l'unité va au Bannissement et non au
+     * Trash, et **aucun** `permanent_killed` n'est crié (370.1.a.1, 427.2.a).
+     */
+    public function test_a_delayed_replacement_can_banish_instead_of_killing(): void
+    {
+        $game = $this->board();
+        $unit = $this->unitAtBattlefield($game, 0);
+        $this->inscribe($game, 0, $unit->instanceId);
+
+        $zones = new ZoneTransfer();
+        $kill = new Kill(
+            $zones,
+            new DeathReplacements($this->characteristics(), new SmiteWindow()),
+            new Recall($zones),
+        );
+
+        self::assertFalse($kill->byInstruction($game, $unit), 'rule 370.1.c');
+        self::assertTrue($game->player(0)->banishment->contains($unit->instanceId), 'rule 427');
+        self::assertFalse($game->player(0)->trash->contains($unit->instanceId), 'rule 427.2.a');
+        self::assertSame([], $this->killsCriedFor($game), 'rule 370.1.a.1');
+        self::assertSame([], $game->delayedAbilities(), '« *first* » : l’entrée a servi');
+    }
+
     /** 390.3 — l'entrée que `Highlander` inscrit, rejouée sans le compilateur. */
     private function inscribe(Boardgame $game, int $seat, string $instanceId): void
     {
@@ -224,6 +248,21 @@ final readonly class HighlanderWindow implements DelayedAbilityReader
                 ReplacementObject::DyingObject,
                 exhausted: true,
             )],
+        );
+    }
+}
+
+/** Le lecteur de la recette de `Smite` — « *If it would die this turn, banish it instead* ». */
+final readonly class SmiteWindow implements DelayedAbilityReader
+{
+    public function read(DelayedAbility $entry): DelayedInstruction
+    {
+        return new DelayedInstruction(
+            $entry->window,
+            $entry->quantifier,
+            null,
+            bound: true,
+            replacement: [new ReplacementInstruction(ReplacementVerb::Banish, ReplacementObject::DyingObject)],
         );
     }
 }

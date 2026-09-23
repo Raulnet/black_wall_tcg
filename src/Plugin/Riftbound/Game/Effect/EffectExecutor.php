@@ -29,6 +29,7 @@ use App\Plugin\Riftbound\Game\CardInstance;
 use App\Plugin\Riftbound\Game\Cleanup\UnitMight;
 use App\Plugin\Riftbound\Game\Damage\BonusDamage;
 use App\Plugin\Riftbound\Game\Layers\ActiveEffect;
+use App\Plugin\Riftbound\Game\Layers\PrintedCharacteristics;
 use App\Plugin\Riftbound\Game\Play\PlayDestinations;
 use App\Plugin\Riftbound\Game\Play\PlayLocation;
 use App\Plugin\Riftbound\Game\Play\ResourcePurpose;
@@ -235,6 +236,12 @@ final readonly class EffectExecutor
         // `Kill::$replacements` : un Deal inflige alors ce que l'instruction imprime, ce qui est le
         // défaut de la 417 et le côté sûr. Un `0` ajouté est vrai partout où rien n'accorde.
         private ?BonusDamage $bonusDamage = null,
+        // 359.3.e.13 — le coût IMPRIMÉ d'une carte qu'un pas antérieur a déplacée (task-144,
+        // `Get Excited!`), et le VINGT-DEUXIÈME collaborateur : une **lecture** de plus, par la
+        // seule porte que `Game/` ait vers le corpus (§7.3). `null` est le régime d'un plateau
+        // monté à la main, la stance de `$bonusDamage` : le nombre est alors inconnaissable, et la
+        // 359.3.f.2.a fait ignorer l'instruction plutôt que d'infliger un nombre inventé.
+        private ?PrintedCharacteristics $printed = null,
     ) {
     }
 
@@ -1510,6 +1517,13 @@ final readonly class EffectExecutor
         // alors ignorer l'instruction plutôt que d'infliger un nombre inventé. C'est ce qui rend
         // « le frappeur est mort entre la désignation et la résolution » silencieux et juste.
         $object = $referent === null ? null : $game->findCard($referent);
+
+        if ($object !== null && $derived->stat === DerivedStat::EnergyCost) {
+            // <a id="le-cout-de-la-defaussee"></a>
+            // 359.3.e.13 — la carte a CHANGÉ de zone (une défausse, 422.1), et la règle permet de
+            // lire ce qu'elle imprimait avant : son Energy, « *Ignore its Power cost* ».
+            return $this->printed?->printedCostOf($object)->energy;
+        }
 
         return $object === null ? null : $this->might->of($game, $object);
     }

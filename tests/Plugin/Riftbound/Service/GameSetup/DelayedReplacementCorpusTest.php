@@ -17,7 +17,7 @@ use App\Plugin\Riftbound\Service\GameSetup\RiftboundTokenIdentity;
 use PHPUnit\Framework\TestCase;
 
 /**
- * **390.3 — la somme close des TROIS Replacements retardés du corpus**, lue sur les artefacts
+ * **390.3 — la somme close des QUATRE Replacements retardés du corpus**, lue sur les artefacts
  * RÉELS (la stance de {@see DeathReplacementShapeTest}).
  *
  * | Carte | `cardId` | Verdict |
@@ -25,6 +25,7 @@ use PHPUnit\Framework\TestCase;
  * | `Highlander` | ogs-020-024 | **lu** — `[recall exhausted]` |
  * | `Tactical Retreat` | unl-175-219 | **lu** — `[heal, exhaust, recall]` |
  * | `Unlicensed Armory` | ogn-023-298 | `would_instead:die:optional` — le refus de `The Boss`, au caractère près |
+ * | `Smite` | unl-007-219 | **lu** — `[banish]` (task-144, ⚖️ n°1 option A) |
  *
  * ⚖️ n°3 de la task-142 (option A) : la troisième **descend d'une couche** au lieu d'entrer. Son
  * « *you may pay [Fury]* » est le Replacement OPTIONNEL de la 371.2, dont la question se pose hors
@@ -43,6 +44,30 @@ final class DelayedReplacementCorpusTest extends TestCase
 
     /** « *… you may pay [Fury] to recall it exhausted instead.* » */
     private const ARMORY = 'ogn-023-298';
+
+    /** « *Deal 3 to a unit at a battlefield. If it would die this turn, banish it instead.* » */
+    private const SMITE = 'unl-007-219';
+
+    /**
+     * **427 — `Smite` est un Replacement RETARDÉ, et sa grammaire l'écrit ainsi** (task-144, ⚖️ n°1).
+     *
+     * Elle arrivait jusque-là en existence NIÉE, byte pour byte celle de `Disintegrate` (« *If this
+     * kills it* ») : deux textes que la règle sépare — un Replacement (390.3) et une lecture à
+     * l'exécution (323.5) — sous un même nœud.
+     */
+    public function test_smite_reads_a_single_banish_bound_to_the_struck_unit(): void
+    {
+        $node = $this->delayedNodeOf(self::SMITE);
+        self::assertSame('this_turn', $node['scope'], 'rule 390.3 : « *this turn* »');
+        self::assertSame('permanent_killed', $node['eventId']);
+
+        $instruction = DelayedAbilityShape::read($node);
+
+        self::assertTrue($instruction->bound, 'rule 359.3.e.14 : « *it* » est la cible du Deal');
+        self::assertCount(1, $instruction->replacement);
+        self::assertSame(ReplacementVerb::Banish, $instruction->replacement[0]->verb, 'rule 427');
+        self::assertSame(ReplacementObject::DyingObject, $instruction->replacement[0]->on);
+    }
 
     /** **455 + 414 — un seul verbe, et l'état d'arrivée voyage avec lui.** */
     public function test_highlander_reads_a_single_recall(): void
@@ -80,10 +105,10 @@ final class DelayedReplacementCorpusTest extends TestCase
         self::assertSame('would_instead:die:optional', $compiled->detail, '⚖️ n°3, option A');
     }
 
-    /** **Les deux autres COMPILENT**, et c'est ce que la couverture mesure. */
-    public function test_the_two_others_compile(): void
+    /** **Les trois autres COMPILENT**, et c'est ce que la couverture mesure. */
+    public function test_the_three_others_compile(): void
     {
-        foreach ([self::HIGHLANDER, self::TACTICAL_RETREAT] as $cardId) {
+        foreach ([self::HIGHLANDER, self::TACTICAL_RETREAT, self::SMITE] as $cardId) {
             $compiled = $this->compiler()->compile($cardId);
 
             self::assertTrue($compiled->isExecutable, sprintf('%s : %s', $cardId, (string) $compiled->detail));

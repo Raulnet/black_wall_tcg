@@ -159,10 +159,9 @@ use App\Plugin\Riftbound\Game\Play\TargetRequirement;
  * Pré-lire les deux nombres aurait figé ce que la 359.3.f.4 fait justement vérifier « *on execution
  * of the referencing instruction* ».
  *
- * **Le refus qui reste** : une stat lue sur un objet que la table de la 355.15 ne porte pas — la
- * carte DÉFAUSSÉE de `Get Excited!`, qu'une défausse ne consigne nulle part
- * (`RiftboundPlayCardAction::chooseDiscard()`). Le refus porte le nom de la référence, et ce qui le
- * débloquerait est que le geste de la 422.1.a fige son choix comme la 355.15 fige une cible.
+ * **La carte DÉFAUSSÉE est lue depuis la task-144** : le geste de la 422.1.a fige son choix comme
+ * la 355.15 fige une cible (`RiftboundPlayCardAction` `#la-defausse-est-figee`), et la 359.3.e.13
+ * autorise à relire au Trash le coût qu'elle imprimait ({@see DerivedStat::EnergyCost}).
  */
 final readonly class DerivedAmount
 {

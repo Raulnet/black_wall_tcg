@@ -492,9 +492,9 @@ final class Cleanup
         $lethal = [];
 
         foreach ($this->onBoard($game) as $card) {
-            $might = $this->might->of($game, $card);
-
-            if ($might !== null && $card->damage() >= 1 && $card->damage() >= $might) {
+            // {@see LethalDamage} `#un-seul-lecteur` — la même définition que « *If this kills
+            // it* » lit à l'exécution (task-144).
+            if (LethalDamage::isMarkedOn($this->might, $game, $card)) {
                 $lethal[] = $card;
             }
         }
