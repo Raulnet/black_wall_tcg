@@ -43,6 +43,9 @@ final class OgnBacklineWardenLeonaTest extends KernelTestCase
         yield 'Ultrasoft Poro' => ['unl-160-219'];
         // Tranche 3 — l'état Stunned lu au moment du fait (schéma 1.57).
         yield 'Solari Shrine' => ['ogn-072-298'];
+        // Tranche 3 — plusieurs Buffs (schéma 1.58).
+        yield 'Lee Sin, Ascetic' => ['ogn-078-298'];
+        yield 'Lee Sin, Ascetic (alt)' => ['ogn-078a-298'];
     }
 
     #[\PHPUnit\Framework\Attributes\DataProvider('entering')]

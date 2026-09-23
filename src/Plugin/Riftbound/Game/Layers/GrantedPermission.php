@@ -60,12 +60,13 @@ namespace App\Plugin\Riftbound\Game\Layers;
  * `#ce-quun-lecteur-promet`, recopiée : une permission listée ici promet qu'un site du moteur la
  * lit réellement — les **cinq** premières dans `RiftboundPlayableCards::locationsFor()` et
  * `PlayCard::assertLocation()` (355.2.b), la sixième dans `StandardMove::destinations()`
- * (144.4). Les **quatre** autres `permissionId` que le corpus accorde gardent leur refus nommé
+ * (144.4), la septième dans `Buff::place()` (426.1.b.2, task-148). Les **deux** autres
+ * `permissionId` que le corpus accorde gardent leur refus nommé
  * (`static:granted_permission:{id}`), chacun disant le chantier qui l'ouvrirait :
- * `multiple_buffs` (426.1.b.2 — `CardInstance::isBuffed()` est un booléen, il n'y a pas de
- * compteur où poser un second buff), `be_empowered_again` (441.1.c.1, le même compteur),
- * `hide_additional_card_here` (811.1.c — le Hide n'a aucun handler) et `play_units_to_base`
- * (une RESTRICTION que la grammaire a rangée en accord, `Mageseeker Warden`).
+ * `be_empowered_again` (441.1.c.1 — `CardInstance::$empowered` est un booléen) et
+ * `hide_additional_card_here` (811.1.c). `play_units_to_base` n'en est plus un : c'est une
+ * RESTRICTION que la grammaire range en accord, lue comme telle depuis la task-148
+ * ({@see PassivePermission} `#play-units-only-to-base`).
  */
 enum GrantedPermission: string
 {
@@ -114,6 +115,15 @@ enum GrantedPermission: string
      */
     case MoveHereFromAnywhere = 'move_here_from_anywhere';
 
+    /**
+     * <a id="multiple-buffs"></a>
+     * 426.1.b.2 — « *I can have any number of buffs* » (`Lee Sin, Ascetic`, ogn-078-298,
+     * task-148) : la permission d'être Buffé plusieurs fois, lue par la Game Action
+     * ({@see \App\Plugin\Riftbound\Game\Action\Buff} `#plusieurs`) sur un compteur devenu
+     * entier (schéma 1.58).
+     */
+    case MultipleBuffs = 'multiple_buffs';
+
     /** La règle dont le droit est accordé — celle qu'une offre ou un refus cite. */
     public function rule(): string
     {
@@ -122,6 +132,7 @@ enum GrantedPermission: string
             self::PlayToBattlefieldWithEnemies, self::PlayToOccupiedEnemyBattlefield,
             self::PlayToOpenBattlefield => '355.2.b',
             self::MoveHereFromAnywhere => '144.4',
+            self::MultipleBuffs => '426.1.b.2',
         };
     }
 

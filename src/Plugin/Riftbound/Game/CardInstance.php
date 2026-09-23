@@ -57,15 +57,18 @@ final class CardInstance implements \JsonSerializable
      * ```
      *
      * <a id="un-booleen"></a>
-     * ## Un booléen et non un entier, parce que la règle en donne un
+     * <a id="un-compteur"></a>
+     * ## Un COMPTE depuis le schéma 1.58, que la règle borne à un sauf permission
      *
      * La 702.3 borne le compte à un, et la 426.1.b.1 en fait une propriété du geste plutôt qu'une
-     * conséquence arithmétique — « *it does not get another one* ». Un entier autoriserait donc un
-     * état que la règle ne connaît pas, et la 703 (« *Each Buff individually* ») cesserait d'être
-     * la même phrase. **La 426.1.b.2 nomme l'exception** (« *Some effects may grant a Game Object
-     * permission to be Buffed multiple times* ») ; aucune carte exécutable du corpus n'accorde
-     * cette permission, et le jour où l'une le fera, c'est ce champ qui deviendra un compteur — un
-     * élargissement, pas une reprise.
+     * conséquence arithmétique — « *it does not get another one* ». **La 426.1.b.2 nomme
+     * l'exception** (« *Some effects may grant a Game Object permission to be Buffed multiple
+     * times* »), et `Lee Sin, Ascetic` (ogn-078-298, « *I can have any number of buffs* ») l'a
+     * rendue exécutable (task-148, [ADR 0081](../../../../docs/adr/0081-schema-1-58-plusieurs-buffs.md)) :
+     * le champ est devenu le compteur que ce docblock annonçait — un élargissement, pas une
+     * reprise. La borne reste celle de la règle : `placeBuff()` ne pose un SECOND compteur que si
+     * l'appelant dit que la permission est accordée, et la 703 (« *Each Buff individually* ») est
+     * la même phrase qu'avant.
      *
      * <a id="frontiere-7-3"></a>
      * ## Pourquoi il a le droit d'être ici, là où une Might ne l'a pas
@@ -83,7 +86,7 @@ final class CardInstance implements \JsonSerializable
      * attaché à celui-ci, que la 705 retire quand l'unité quitte le jeu et que la 317.2.c ne
      * regarde pas.
      */
-    private bool $buffed = false;
+    private int $buffs = 0;
 
     /**
      * **441.1.a — l'objet est-il Empowered ?**, un état binaire du Board.
@@ -460,7 +463,7 @@ final class CardInstance implements \JsonSerializable
         if (!$this->zone->isOnBoard() || !$zone->isOnBoard()) {
             $this->damage = 0;
             // 705 — voir `#705-ici`.
-            $this->buffed = false;
+            $this->buffs = 0;
             // 441.2 — voir `#441-2-ici`.
             $this->empowered = false;
             // 124.1 / 124.2 — voir `$stunned` `#stun-tombe`.
@@ -578,10 +581,16 @@ final class CardInstance implements \JsonSerializable
         $this->damage = $amount === null ? 0 : max(0, $this->damage - $amount);
     }
 
-    /** 702.2.a — cette unité porte-t-elle un compteur de Buff ? (`#un-booleen`) */
+    /** 702.2.a — cette unité porte-t-elle un compteur de Buff ? (`#un-compteur`) */
     public function isBuffed(): bool
     {
-        return $this->buffed;
+        return $this->buffs > 0;
+    }
+
+    /** 703 / 704 — combien de compteurs de Buff cette unité porte (`#un-compteur`). */
+    public function buffCount(): int
+    {
+        return $this->buffs;
     }
 
     /**
@@ -602,14 +611,18 @@ final class CardInstance implements \JsonSerializable
      * deux issues que la règle distingue par ce que le second déclenche, d'où un retour plutôt
      * qu'un `void` : c'est `Buff::place()` qui en tire l'annonce ou son absence.
      */
-    public function placeBuff(): bool
+    public function placeBuff(bool $mayHaveSeveral = false): bool
     {
-        if ($this->buffed) {
+        // 426.1.b.2 — « *Such an effect ignores this restriction* » : la permission est lue par la
+        // Game Action (`Buff` `#plusieurs`), jamais ici, qui ne connaît que l'objet.
+        if ($this->buffs > 0 && !$mayHaveSeveral) {
             // 426.1.b.1 — « *it does not get another one* ». 702.3.a le redit du côté du compteur.
             return false;
         }
 
-        return $this->buffed = true;
+        ++$this->buffs;
+
+        return true;
     }
 
     /**
@@ -636,14 +649,33 @@ final class CardInstance implements \JsonSerializable
      */
     public function spendBuff(): bool
     {
-        if (!$this->buffed) {
+        if ($this->buffs === 0) {
             // 702.2.b.1 — « *cannot be spent from a Unit that does not have a buff* ».
             return false;
         }
 
-        $this->buffed = false;
+        // 702.2.b — « *removes a SINGLE Buff counter* ».
+        --$this->buffs;
 
         return true;
+    }
+
+    /**
+     * Le compte de Buffs d'un payload, 1.58 (`buffs`) ou antérieur (`buffed`) — `#un-compteur`.
+     *
+     * @param array<string, mixed> $data
+     */
+    private static function buffsFrom(array $data): int
+    {
+        if (array_key_exists('buffs', $data)) {
+            if (!is_int($data['buffs']) || $data['buffs'] < 0) {
+                throw new \InvalidArgumentException('Rule 703: a Buff count is a non-negative integer.');
+            }
+
+            return $data['buffs'];
+        }
+
+        return ($data['buffed'] ?? false) === true ? 1 : 0;
     }
 
     /** 441.1.a / 441.2 — cet objet porte-t-il le statut Empowered ? (`#binaire-par-la-regle`) */
@@ -880,8 +912,8 @@ final class CardInstance implements \JsonSerializable
             'isToken' => $this->isToken,
             'statusMarkers' => $this->statusMarkers,
             'damage' => $this->damage,
-            // 702 — le compteur de la 426, un booléen parce que la 702.3 en borne le compte à un.
-            'buffed' => $this->buffed,
+            // 702 / 426.1.b.2 — le compteur de la 426, un ENTIER depuis le schéma 1.58 (`#un-compteur`).
+            'buffs' => $this->buffs,
             // 441.1.a — l'état que la 441 pose, un booléen parce que la règle écrit « *binary
             // state* » (`$empowered` `#binaire-par-la-regle`).
             'empowered' => $this->empowered,
@@ -940,7 +972,12 @@ final class CardInstance implements \JsonSerializable
         // relire un snapshot n'est pas Buffer une unité, et la 426.1.b.1 ferait rendre `false` là
         // où l'état stocké dit `true`. Un payload 1.16 n'a pas la clef et se lit « aucun compteur »,
         // ce qui est la lecture EXACTE — rien ne posait de Buff avant la tranche 3 de la task-23.
-        $instance->buffed = (bool) ($data['buffed'] ?? false);
+        //
+        // **Schéma 1.58 (ADR 0081)** — la clef `buffed` (un booléen) devient `buffs` (un entier). Un
+        // payload 1.57 porte encore `buffed`, et sa lecture est EXACTE : `true` vaut UN compteur,
+        // la 702.3 n'en laissant poser qu'un sans la permission que rien n'accordait. Une valeur qui
+        // n'est pas un entier positif LÈVE plutôt que d'être lue à moitié.
+        $instance->buffs = self::buffsFrom($data);
 
         // Écrit directement plutôt que par `empower()`, pour la raison de la ligne au-dessus :
         // relire un snapshot n'est pas Empowerer un objet, et la 441.1.b ferait rendre `false` là

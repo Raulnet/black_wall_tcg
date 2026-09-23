@@ -143,9 +143,8 @@ final class RiftboundPassiveGrantTest extends TestCase
      */
     public static function namedRefusals(): iterable
     {
-        yield 'Lee Sin — un compteur de Buff (426.1.b.2)' => [
-            'ogn-078-298', 'static:granted_permission:multiple_buffs',
-        ];
+        // **Task-148** — `Lee Sin, Ascetic` (ogn-078-298) a quitté cette liste : `multiple_buffs`
+        // est LU par `Buff::place()` sur un compteur devenu entier (schéma 1.58).
         yield 'Bandle Tree — le Hide (811.1.c)' => [
             'ogn-278-298', 'static:granted_permission:hide_additional_card_here',
         ];

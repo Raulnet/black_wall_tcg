@@ -1268,13 +1268,14 @@ final readonly class LayersResolver implements UnitMight
      * être tenue, une liste acceptant deux entrées identiques là où la 702.3 en interdit une
      * seconde. Le compteur vit sur l'objet (`CardInstance::$buffed`) et cette méthode le lit.
      *
-     * **Un booléen et non un compte** parce que la 702.3 le borne à un ; le jour où la 426.1.b.2
-     * accordera la permission d'en poser plusieurs, c'est le champ qui deviendra un entier et cette
-     * multiplication qui prendra son nombre — la 703 est déjà écrite pour ça (« *individually* »).
+     * **Un compte depuis la task-148** (schéma 1.58) : la 426.1.b.2 accorde la permission d'en
+     * poser plusieurs (`Lee Sin, Ascetic`), et la 703 était déjà écrite pour ça (« *individually* »).
      */
     private function buffIncrease(CardInstance $card): int
     {
-        return $card->isBuffed() ? 1 : 0;
+        // 703 — « *Each Buff individually contributes +1 Might* » : un compte depuis le schéma
+        // 1.58 (`CardInstance` `#un-compteur`), que la 702.3 borne à un sauf permission (426.1.b.2).
+        return $card->buffCount();
     }
 
     /**

@@ -565,7 +565,7 @@ final class BoardgameSerializationTest extends TestCase
     {
         $payload = $this->payloadOf($this->populatedGame());
         foreach (array_keys($payload['players'][0]['base']['cards']) as $position) {
-            unset($payload['players'][0]['base']['cards'][$position]['buffed']);
+            unset($payload['players'][0]['base']['cards'][$position]['buffed'], $payload['players'][0]['base']['cards'][$position]['buffs']);
         }
 
         $unit = Boardgame::fromArray($payload)->findCard('i-unit');

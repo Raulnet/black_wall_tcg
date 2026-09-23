@@ -7,6 +7,8 @@ namespace App\Plugin\Riftbound\Game\Action;
 use App\Plugin\Riftbound\Exception\TurnRuleViolationException;
 use App\Plugin\Riftbound\Game\Boardgame;
 use App\Plugin\Riftbound\Game\CardInstance;
+use App\Plugin\Riftbound\Game\Layers\GrantedPermission;
+use App\Plugin\Riftbound\Game\Layers\PermissionGrants;
 use App\Plugin\Riftbound\Game\RefusalCode;
 use App\Plugin\Riftbound\Game\Trigger\EmittedEvent;
 use App\Plugin\Riftbound\Game\Trigger\GameEvent;
@@ -69,6 +71,17 @@ use App\Plugin\Riftbound\Game\Trigger\GameEvent;
  */
 final readonly class Buff
 {
+    public function __construct(
+        /**
+         * <a id="plusieurs"></a>
+         * **426.1.b.2 — la permission d'être Buffé plusieurs fois** (`Lee Sin, Ascetic`, task-148),
+         * relue à chaque pose (363) sur les passives du Board. `null` est une DÉCLARATION — « ce
+         * plateau n'accorde rien » —, la stance de `Kill::$replacements` : la borne de la 702.3.
+         */
+        private ?PermissionGrants $grants = null,
+    ) {
+    }
+
     /**
      * **426.1.b** — poser le compteur, puis crier **si** on l'a posé (`#rien-est-un-fait`).
      *
@@ -84,7 +97,9 @@ final readonly class Buff
      */
     public function place(Boardgame $game, int $seatIndex, CardInstance $unit): bool
     {
-        if (!$unit->placeBuff()) {
+        $mayHaveSeveral = $this->grants?->grants($game, $unit, GrantedPermission::MultipleBuffs) === true;
+
+        if (!$unit->placeBuff($mayHaveSeveral)) {
             return false;
         }
 

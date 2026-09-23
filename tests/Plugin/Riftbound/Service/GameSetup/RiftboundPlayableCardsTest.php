@@ -733,6 +733,7 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         'ogn-062-298',
         'ogn-065-298',
         'ogn-071-298', // task-148
+        'ogn-072-298', // task-148
         'ogn-075-298',
         'ogn-077-298',
         'ogn-083-298',
@@ -1199,6 +1200,7 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         'ogn-062-298',
         'ogn-065-298',
         'ogn-071-298', // task-148
+        'ogn-072-298', // task-148
         'ogn-075-298',
         'ogn-077-298',
         'ogn-083-298',

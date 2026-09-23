@@ -1056,7 +1056,9 @@ final class RiftboundEffectCompilerTest extends TestCase
      */
     public function test_a_state_that_falls_with_the_zone_is_refused_on_a_look_back_event(): void
     {
-        foreach (['is_stunned', 'is_buffed'] as $named) {
+        // `is_stunned` a quitté cette liste avec la task-148 : le Kill NOTE l'état avant le
+        // déplacement (schéma 1.57, `SubjectCondition` `#note-par-le-fait`) — voir le test suivant.
+        foreach (['is_buffed'] as $named) {
             $subject = $this->filteredSubject(['unit'], []);
             $subject['filter']['filter']['namedConditions'] = [$named];
 
@@ -1079,6 +1081,22 @@ final class RiftboundEffectCompilerTest extends TestCase
             self::assertCount(1, $listeners, $named);
             self::assertSame([SubjectCondition::from($named)], $listeners[0]->conditions, $named);
         }
+    }
+
+    /**
+     * **423.1.a / 359.3.e.13 — `is_stunned` sur une mort COMPILE** (schéma 1.57, task-148) : le
+     * fait note l'état avant que le changement de zone ne le fasse tomber.
+     */
+    public function test_a_state_the_kill_records_compiles_on_a_look_back_event(): void
+    {
+        $subject = $this->filteredSubject(['unit'], []);
+        $subject['filter']['filter']['namedConditions'] = ['is_stunned'];
+
+        $this->artifact('mort-stunned', [$this->triggeredOn('permanent_killed', $subject, $this->action('draw', 1))]);
+        $listeners = $this->compiler()->listeners('mort-stunned');
+
+        self::assertCount(1, $listeners);
+        self::assertSame([SubjectCondition::Stunned], $listeners[0]->conditions);
     }
 
     /**
