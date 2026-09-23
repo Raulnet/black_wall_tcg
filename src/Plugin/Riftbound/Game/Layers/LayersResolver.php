@@ -694,6 +694,35 @@ final readonly class LayersResolver implements UnitMight
     }
 
     /**
+     * <a id="un-mot-clef-accorde-a-une-population"></a>
+     * **477.2 / 363 — cet objet reçoit-il ce mot-clef d'une passive du Board ?** (task-149)
+     *
+     * ```
+     * 477.2. … Example: A permanent has the ability "Other friendly units have [Vision]."
+     * ```
+     *
+     * La question de `KeywordsResolver::has()` pour une permission (810, 822) ou une capacité
+     * synthétisée (816, 817, 821), posée à la **même** collecte que la couche Ability : les
+     * sources, leur camp et les sept clauses de `timesReached()` ne s'écrivent qu'ici. Deux
+     * lectures de « qui reçoit cette passive » auraient divergé au premier champ ajouté à
+     * `FriendlyGrant` (`KeywordsResolver` `#pas-la-passive-amie`).
+     *
+     * **Un booléen et jamais un compte** (810.2, 816.2) — la 817.2 dirait l'inverse pour
+     * `[Vision]`, et l'écart est nommé chez son lecteur (`RiftboundTriggerDetector`
+     * `#817-2-na-pas-doccupant`). Aucune Might n'est lue : la 476 n'est pas relancée.
+     */
+    public function grantsKeywordFromAPassive(Boardgame $game, CardInstance $card, GrantableKeyword $keyword): bool
+    {
+        foreach ($this->friendlyGrants($game, $card) as $grant) {
+            if ($grant->layer === EffectLayer::Ability && $grant->keyword === $keyword) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /**
      * <a id="sept-sources"></a>
      * **824.1.c — la SEPTIÈME source, et la seconde Dependent Ability.**
      *

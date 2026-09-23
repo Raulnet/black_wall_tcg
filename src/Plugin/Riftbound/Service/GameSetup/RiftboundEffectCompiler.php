@@ -47,6 +47,7 @@ use App\Plugin\Riftbound\Game\Layers\MightKeyword;
 use App\Plugin\Riftbound\Game\Layers\ModifierOperation;
 use App\Plugin\Riftbound\Game\Layers\PlayKeyword;
 use App\Plugin\Riftbound\Game\Layers\PrintedCharacteristics;
+use App\Plugin\Riftbound\Game\Layers\PrintedOnlyKeyword;
 use App\Plugin\Riftbound\Game\Layers\RestrictedPermission;
 use App\Plugin\Riftbound\Game\Layers\TriggeredKeyword;
 use App\Plugin\Riftbound\Game\Play\ActivationCost;
@@ -2877,6 +2878,14 @@ final readonly class RiftboundEffectCompiler
             throw new EffectNotCompilable(EffectCompilationRefusal::UnsupportedNode, 'cost_gated:composite');
         }
 
+        if ($cost['kind'] === ExecutableEffect::Recycle->value) {
+            // <a id="recycle-me"></a>
+            // 383.3.b / 416.3 — « *[Deathknell] — Recycle me to ready your runes* » (`Ekko,
+            // Recurrent`, l'exemple que la 383.3.b cite mot pour mot) : le coût de base est un
+            // RECYCLAGE DE SOI, payé depuis le Trash où la mort vient de poser la carte (808.1.d).
+            return [new CompiledEffect([$this->recycleSelfCostStep($cost)]), null, $node['then'] ?? null];
+        }
+
         if ($cost['kind'] !== ExecutableEffect::Discard->value) {
             throw new EffectNotCompilable(
                 EffectCompilationRefusal::UnsupportedNode,
@@ -3430,6 +3439,40 @@ final readonly class RiftboundEffectCompiler
         // 355.9 — un coût de défausse ne vise personne : `EffectStep` le vérifie lui-même
         // (`#coherence`), `discard` ne demandant pas de cible mais une désignation en main.
         return new EffectStep(ExecutableEffect::Discard, amount: $value);
+    }
+
+    /**
+     * **383.3.b / 416.3 — le coût de base « *Recycle me* »** (`#recycle-me`, task-149).
+     *
+     * Payé à la finalisation par {@see \App\Plugin\Riftbound\Game\Play\PlayCard::payRecycledSourceBaseCost()} :
+     * la carte source quitte le Trash pour le dessous du Main Deck de son propriétaire (416.1), et
+     * une carte qui n'y est plus RETIRE la capacité (416.3, « *must be able to be completed* »).
+     *
+     * @param array<string, mixed> $cost
+     *
+     * @throws EffectNotCompilable
+     */
+    private function recycleSelfCostStep(array $cost): EffectStep
+    {
+        $target = is_array($cost['target'] ?? null) ? $cost['target'] : [];
+        $amount = is_array($cost['amount'] ?? null) ? $cost['amount'] : [];
+
+        // 416.6 — « *Recycle X from your trash* » laisse CHOISIR les cartes, et une question de
+        // plus au coût de base d'une déclenchée n'a aucun occupant : seule la forme « *me* » est
+        // lue, dont la désignation est TRIVIALE (la source, 383.3.b).
+        if (($target['determiner'] ?? null) !== self::SELF_DETERMINER
+            || (($target['reference'] ?? [])['role'] ?? null) !== 'self'
+        ) {
+            throw new EffectNotCompilable(EffectCompilationRefusal::UnsupportedNode, 'cost_gated:recycle:not_self');
+        }
+
+        if (($amount['kind'] ?? null) !== 'constant' || ($amount['amount'] ?? null) !== 1) {
+            throw new EffectNotCompilable(EffectCompilationRefusal::UnsupportedNode, 'cost_gated:recycle:amount');
+        }
+
+        // Aucun `onSource` : un coût de base n'est jamais exécuté par `EffectExecutor`, et la seule
+        // forme de recyclage qu'il puisse porter est celle-ci — l'effet SUFFIT à la dire au payeur.
+        return new EffectStep(ExecutableEffect::Recycle, amount: 1);
     }
 
     /**
@@ -12213,6 +12256,17 @@ final readonly class RiftboundEffectCompiler
             );
         }
 
+        // <a id="un-mot-clef-imprime-en-zone"></a>
+        // 811.5 / 355.9.a — « *a card with [Hidden] from your hand* » (`Ava Achiever`, task-149) :
+        // une population de ZONE hors Board filtrée par un mot-clef IMPRIMÉ
+        // ({@see \App\Plugin\Riftbound\Game\Layers\PrintedOnlyKeyword} `#pas-un-grantable`).
+        // Lu AVANT `targetTypes()`, qui refuserait `hasKeywordIds` sans savoir qu'il est consommé.
+        $printedKeyword = $this->targetPrintedKeyword($target, $zone);
+
+        if ($printedKeyword !== null) {
+            unset($target['filter']['hasKeywordIds']);
+        }
+
         $types = $this->targetTypes(
             $target,
             $effectId,
@@ -12224,8 +12278,17 @@ final readonly class RiftboundEffectCompiler
             // top or bottom* » (`Altar of Memories`, task-129). Partout ailleurs — sur le Board, et
             // sur une zone dont l'appelant n'a pas dit que la zone bornait — une absence de type
             // reste un trou de grammaire, refusé par son nom.
-            $zoneOwner !== null || $anyCardInZone,
+            $zoneOwner !== null || $anyCardInZone || $printedKeyword !== null,
         );
+
+        if ($types === [] && $printedKeyword !== null && $effectId === ExecutableEffect::Play->value) {
+            // <a id="un-sort-cache-nest-pas-offert"></a>
+            // 359.3 — « *a card* » couvre un SORT à `[Hidden]`, qu'un `play` en résolution ne sait
+            // pas jouer (`play:spell`, `#le-play-en-resolution`). La population est bornée aux
+            // PERMANENTS : le moteur offre MOINS que la carte, jamais plus (ADR 0006).
+            $types = ['unit', 'gear'];
+        }
+
         $controller = $this->targetController($target, $effectId);
         // 355.9.a.1 — « *at a battlefield* » borne une population du **Board**, et une cible en zone
         // hors Board n'en a aucune : la zone a déjà été lue et CONSOMMÉE par l'appelant
@@ -12255,6 +12318,7 @@ final readonly class RiftboundEffectCompiler
             $atBattlefield,
             $this->targetIsHere($target),
             onChain: $onChain,
+            keyword: $printedKeyword,
             state: $this->targetState($target, $effectId),
             zone: $zone,
             costBound: $boundsItsPrintedCost ? $this->targetCostBound($target, $effectId) : null,
@@ -12272,6 +12336,28 @@ final readonly class RiftboundEffectCompiler
             // 355.14 — le PLANCHER, `null` partout sauf sur un `ready` à montant.
             minimum: $exactly,
         );
+    }
+
+    /**
+     * **811.5 — le mot-clef IMPRIMÉ qu'une population de zone hors Board exige**, ou `null`
+     * (`#un-mot-clef-imprime-en-zone`).
+     *
+     * Une seule forme, celle du corpus : UN identifiant que {@see PrintedOnlyKeyword} connaît, sur
+     * une clause qui cherche dans une zone hors Board. Sur le Board, un mot-clef peut être ACCORDÉ
+     * (477.2) et la couche 0 ne suffirait pas — la clause garde alors son refus
+     * (`{effet}:filter:hasKeywordIds`).
+     *
+     * @param array<string, mixed> $target
+     */
+    private function targetPrintedKeyword(array $target, ?TargetZone $zone): ?PrintedOnlyKeyword
+    {
+        $ids = $target['filter']['hasKeywordIds'] ?? null;
+
+        if ($zone === null || !is_array($ids) || count($ids) !== 1 || !is_string($ids[0] ?? null)) {
+            return null;
+        }
+
+        return PrintedOnlyKeyword::tryFrom($ids[0]);
     }
 
     /**

@@ -1630,6 +1630,44 @@ final readonly class PlayCard
     }
 
     /**
+     * <a id="recycler-la-source"></a>
+     * **383.3.b.1 / 416.3 — le coût de base « *Recycle me* »**, payé sans rien demander (task-149).
+     *
+     * ```
+     * 383.3.b.   … "recycle me" is taken as the base cost of the triggered ability.
+     * 383.3.b.1. The cost must be paid in order to finalize the Triggered Ability to the Chain.
+     * 416.3.     When Recycling is listed as a Cost, the action must be able to be completed for
+     *            the cost to be paid.
+     * ```
+     *
+     * La désignation est TRIVIALE — « *me* » est la source —, donc aucune question ne s'ouvre et
+     * le paiement se fait dans le pas de finalisation. La carte est cherchée dans le Trash de
+     * CHAQUE siège : la mort l'a posée chez son propriétaire (428.2), qui n'est pas forcément le
+     * contrôleur de la capacité. Une carte qui n'y est plus — un Replacement l'a recallée (808.1.d.1),
+     * un autre effet l'a déplacée entre-temps — ne peut pas être recyclée, et la capacité est
+     * RETIRÉE comme un coût de défausse impayable (`#impayable`).
+     *
+     * @return bool `true` quand le coût est payé et que la capacité peut être finalisée
+     */
+    public function payRecycledSourceBaseCost(Boardgame $game, ChainItem $item): bool
+    {
+        foreach ($game->players() as $owner) {
+            $card = $owner->trash->remove($item->sourceInstanceId());
+
+            if ($card !== null) {
+                // 416.1 — « *on the bottom of its OWNER's Main Deck* ».
+                $this->recycleAction->toMainDeck($game, $owner, [$card], 'base_cost');
+
+                return true;
+            }
+        }
+
+        $this->withdrawPendingAbility($game, $item);
+
+        return false;
+    }
+
+    /**
      * <a id="cout-optionnel"></a>
      * **383.3.a — le « *you may* » de tête, ouvert à son contrôleur** (task-52, tranche 1).
      *

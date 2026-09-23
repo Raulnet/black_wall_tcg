@@ -6,6 +6,7 @@ namespace App\Plugin\Riftbound\Service\GameSetup;
 
 use App\Plugin\Riftbound\Game\Effect\Condition\BoardPopulation;
 use App\Plugin\Riftbound\Game\Effect\Condition\BoardPredicate;
+use App\Plugin\Riftbound\Game\Effect\Condition\ControlsAFacedownCard;
 use App\Plugin\Riftbound\Game\Effect\Condition\CountComparison;
 use App\Plugin\Riftbound\Game\Effect\Condition\CountMatches;
 use App\Plugin\Riftbound\Game\Effect\Condition\OpponentControlsABattlefield;
@@ -104,6 +105,9 @@ final class ExistenceConditionShape
     /** 141.1.a.1 — une **case** du Board, et non un objet posé dessus (`#un-battlefield-nest-pas-un-objet`). */
     private const BATTLEFIELD = 'battlefield';
 
+    /** 107.3.c — une carte dans une Facedown Zone (`#une-carte-face-cachee`). */
+    private const FACEDOWN = 'is_hidden_facedown';
+
     /**
      * Ce lecteur a-t-il quelque chose à dire de cette condition ? — sinon, l'appelant garde son
      * refus habituel.
@@ -182,6 +186,13 @@ final class ExistenceConditionShape
             throw new UnreadableExistence('reference');
         }
 
+        // 107.3.c — « *if you control a facedown card at a battlefield* » : une Facedown Zone n'est
+        // pas une Location (107.3.e), donc elle se lit AVANT `hereIn()`, qui refuserait sa zone
+        // (`#une-carte-face-cachee`).
+        if (in_array(self::FACEDOWN, self::namedConditionsIn($filter), true)) {
+            return self::facedownCard($target, $filter);
+        }
+
         // `#la-zone-nest-pas-le-board` — la ZONE avant tout le reste : elle décide de ce qui est
         // balayé, donc un balayage qui n'existe pas doit se nommer avant le contenu qu'il aurait eu.
         // 383.2.a — « *that battlefield* » n'est lisible qu'à la DÉTECTION, et son appelant le dit
@@ -235,6 +246,56 @@ final class ExistenceConditionShape
             // la détection ({@see \App\Plugin\Riftbound\Game\Effect\Condition\EventLocatedPredicate}).
             $atEventLocation,
         );
+    }
+
+    /**
+     * <a id="une-carte-face-cachee"></a>
+     * **107.3.c — « *if you control a facedown card at a battlefield* »** (`Mushroom Pouch`,
+     * task-149), lu par {@see ControlsAFacedownCard} : une Facedown Zone n'est pas une Location
+     * (107.3.e), donc {@see BoardPopulation} ne la balaie pas.
+     *
+     * **La seule forme lue est celle que le corpus écrit** — « *a* », le camp AMI, la zone
+     * `battlefield` sans lieu nommé, et rien d'autre dans le filtre. Tout le reste refuse par son
+     * nom (`facedown:{champ}`), zéro occupant chacun : un camp ennemi demanderait de lire une carte
+     * PRIVÉE de l'adversaire (107.3.f), un compte ou un type une caractéristique d'une carte que
+     * seul son contrôleur connaît.
+     *
+     * @param array<string, mixed> $target
+     * @param array<string, mixed> $filter
+     *
+     * @throws UnreadableExistence
+     */
+    private static function facedownCard(array $target, array $filter): BoardPredicate
+    {
+        if (($target['determiner'] ?? null) !== 'a') {
+            throw new UnreadableExistence('facedown:determiner');
+        }
+
+        if (self::controllerIn($filter) !== TargetController::Friendly) {
+            throw new UnreadableExistence('facedown:controller');
+        }
+
+        $zone = $target['zone'] ?? null;
+
+        if (!is_array($zone) || ($zone['zoneId'] ?? null) !== ZoneId::Battlefield->value || ($zone['location'] ?? null) !== null) {
+            throw new UnreadableExistence('facedown:zone');
+        }
+
+        if (self::namedConditionsIn($filter) !== [self::FACEDOWN] || ($filter['cardTypeIds'] ?? []) !== []
+            || self::printedTagsIn($filter) !== []
+        ) {
+            throw new UnreadableExistence('facedown:filter');
+        }
+
+        foreach (['lacksTags', 'lacksNamedConditions', 'hasKeywordIds', 'statComparisons'] as $f) {
+            $value = $filter[$f] ?? null;
+
+            if ($value !== null && $value !== [] && $value !== false) {
+                throw new UnreadableExistence('facedown:filter');
+            }
+        }
+
+        return new ControlsAFacedownCard();
     }
 
     /**

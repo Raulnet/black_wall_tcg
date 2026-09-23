@@ -5230,11 +5230,30 @@ final class RiftboundEffectCompilerTest extends TestCase
     }
 
     /**
+     * <a id="recycle-me"></a>
+     * **383.3.b — « *Recycle me* » est LU** (`Ekko, Recurrent`, task-149) : le coût de base est un
+     * recyclage de la SOURCE, payé à la finalisation. Tout autre recyclage garde un refus par son
+     * nom — « *Recycle X from your trash* » laisserait CHOISIR les cartes (416.6).
+     */
+    public function test_a_recycle_me_base_cost_compiles_and_any_other_recycle_is_named(): void
+    {
+        $self = ['bindingId' => null, 'determiner' => 'self', 'quantity' => null, 'filter' => [], 'zone' => null, 'reference' => ['role' => 'self']];
+        $recycle = ['kind' => 'recycle', 'amount' => ['kind' => 'constant', 'amount' => 1], 'target' => $self];
+
+        $this->artifact('recycle-me', [$this->triggeredOn('move_completed', TriggerSubject::self(), $this->costGated($recycle, $this->action('draw', 1), optional: false))]);
+        $compilation = $this->compiler()->compile('recycle-me');
+        self::assertTrue($compilation->isExecutable, (string) $compilation->detail);
+
+        $other = ['kind' => 'recycle', 'amount' => ['kind' => 'constant', 'amount' => 3], 'target' => null];
+        $this->artifact('recycle-trois', [$this->triggeredOn('move_completed', TriggerSubject::self(), $this->costGated($other, $this->action('draw', 1), optional: false))]);
+        $this->assertRefused('recycle-trois', EffectCompilationRefusal::UnsupportedNode, 'cost_gated:recycle:not_self');
+    }
+
+    /**
      * @return iterable<string, array{string}>
      */
     public static function provideUnsupportedBaseCosts(): iterable
     {
-        yield 'recycle — Ekko, Recurrent, le seul obligatoire du corpus' => ['recycle'];
         yield 'resource — « pay [E]1 to … », 30 noeuds, tous optionnels' => ['resource'];
         yield 'exhaust — payé par ActivationCost pour une ACTIVÉE, jamais ici' => ['exhaust'];
         yield 'kill' => ['kill'];

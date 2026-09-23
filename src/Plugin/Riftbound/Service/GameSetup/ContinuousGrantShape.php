@@ -240,7 +240,7 @@ final class ContinuousGrantShape
         // de la 478-479 que `LayersResolver` `#snapshotting` déclare sans producteur.
         if (is_array($amount) && ($amount['kind'] ?? null) !== 'constant') {
             try {
-                $derived = DerivedAmountShape::read($amount, allowsMight: false, allowsStat: false);
+                $derived = DerivedAmountShape::read($amount, allowsMight: false, allowsStat: false, countsAZone: true);
             } catch (UnreadableDerivedAmount $refusal) {
                 throw self::refuse($prefix, 'amount:'.$refusal->detail);
             }

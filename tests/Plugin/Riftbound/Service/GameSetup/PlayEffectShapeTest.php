@@ -55,11 +55,6 @@ final class PlayEffectShapeTest extends KernelTestCase
         // PRISE du lot, sont ENTRÉES : lue dans l'idiome, la liaison a le rang du lot
         // (`RiftboundEffectCompiler` `#bannir-puis-jouer-dans-un-lot`).
 
-        // 355.2.a — « *play it HERE* » dérive sa case d'une source, ce que la règle d'entrée ne
-        // décrit pas. Le refus tombe une question AVANT `[Hidden]`, qui n'est plus un motif
-        // d'exclusion depuis l'ADR 0006.
-        yield 'Ava Achiever' => ['ogn-107-298', 'play:to:battlefield:self'];
-
         // 419.1.a — la grammaire n'a enregistré aucune zone et la clause décrit un FILTRE : rien
         // ne dit où chercher, donc rien ne peut ouvrir la zone.
         yield 'Rell, Magnetic' => ['sfd-024-221', 'optional:play:from:unrecorded'];
@@ -116,6 +111,11 @@ final class PlayEffectShapeTest extends KernelTestCase
         yield 'Temporal Breach' => ['ven-066-166'];     // `location_of_binding` — dérivée
         yield 'Thrill of the Hunt' => ['unl-184-219'];  // « *any battlefield* » — une question
         yield 'Arcane Shift' => ['sfd-200-221'];        // `toZone: null` — la 355.2 entière
+
+        // 359.3.f.1 / 811.5 (task-149) — « *play a card with [Hidden] from your hand HERE, ignoring
+        // its cost* » : la case de la SOURCE, hors d'un lot (`PlayEffectShape` `#ici-hors-dun-lot`),
+        // et une population de main filtrée par un mot-clef IMPRIMÉ.
+        yield 'Ava Achiever' => ['ogn-107-298'];
     }
 
     #[DataProvider('playsAPermanent')]

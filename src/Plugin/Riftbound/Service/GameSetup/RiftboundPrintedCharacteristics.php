@@ -21,6 +21,7 @@ use App\Plugin\Riftbound\Game\Layers\PassiveGrant;
 use App\Plugin\Riftbound\Game\Layers\PassiveRestriction;
 use App\Plugin\Riftbound\Game\Layers\PlayKeyword;
 use App\Plugin\Riftbound\Game\Layers\PrintedCharacteristics;
+use App\Plugin\Riftbound\Game\Layers\PrintedOnlyKeyword;
 use App\Plugin\Riftbound\Game\Layers\ReadsDeclaredCharacteristics;
 use App\Plugin\Riftbound\Game\Layers\TriggeredKeyword;
 use App\Plugin\Riftbound\Game\Play\CardCost;
@@ -214,7 +215,7 @@ final class RiftboundPrintedCharacteristics implements PrintedCharacteristics
      * diverger : un `[Ganking]` que `readKeywords()` retiendrait sans que celle-ci le voie serait
      * une permission perdue en silence.
      */
-    public function hasKeyword(CardInstance $card, MoveKeyword|PlayKeyword|AssignmentKeyword|TriggeredKeyword $keyword): bool
+    public function hasKeyword(CardInstance $card, MoveKeyword|PlayKeyword|AssignmentKeyword|TriggeredKeyword|PrintedOnlyKeyword $keyword): bool
     {
         return array_key_exists(
             $keyword->value,
@@ -980,9 +981,10 @@ final class RiftboundPrintedCharacteristics implements PrintedCharacteristics
             // clef ; `keywordValue()` n'est appelée qu'avec une famille à X — `MightKeyword`
             // (807.2) ou `AdditionalCostKeyword` (809.2, depuis la task-91) —, donc la valeur
             // rangée pour une famille redondante n'a aucun lecteur.
-            $keyword = GrantableKeywords::tryFrom(
-                is_string($ability['keywordId'] ?? null) ? $ability['keywordId'] : '',
-            );
+            $id = is_string($ability['keywordId'] ?? null) ? $ability['keywordId'] : '';
+            // 811.5 (task-149) — un mot-clef lu IMPRIMÉ et jamais accordé (`PrintedOnlyKeyword`
+            // `#pas-un-grantable`) : rangé dans la même table, sa valeur n'a aucun lecteur.
+            $keyword = GrantableKeywords::tryFrom($id) ?? PrintedOnlyKeyword::tryFrom($id);
             if ($keyword === null) {
                 continue;
             }

@@ -72,9 +72,15 @@ use App\Plugin\Riftbound\Game\Trigger\EventFacts;
  */
 final readonly class KeywordsResolver
 {
+    /** 363 — la collecte des passives du Board, écrite une fois (`#une-passive-de-soi`). */
+    private LayersResolver $layers;
+
     public function __construct(
         private PrintedCharacteristics $printed,
     ) {
+        // Construit ici plutôt qu'injecté, la stance de `BoardPopulation` chez `LayersResolver` :
+        // il ne lit que la couche 0 et le plateau, et ne connaît pas cette classe.
+        $this->layers = new LayersResolver($printed);
     }
 
     /**
@@ -131,7 +137,12 @@ final readonly class KeywordsResolver
      * cher, et le premier `true` court-circuite.
      *
      * <a id="pas-la-passive-amie"></a>
-     * ## ⚠️ ELLE NE LIT PAS `friendlyGrants()`, et c'est un aveu MESURÉ plutôt qu'un oubli
+     * ## `friendlyGrants()` EST LU depuis la task-149 — et ce qui suit est l'aveu qu'elle a refermé
+     *
+     * La boucle manquante est écrite (`#une-passive-de-soi`, `#la-meme-collecte`) : une passive
+     * du Board qui accorde une permission ou une capacité synthétisée à une POPULATION atteint
+     * `has()` par la collecte du `LayersResolver`. Le récit de l'aveu est gardé tel quel parce
+     * qu'il dit pourquoi la collecte n'est pas recopiée ici.
      *
      * La 363 (`PassiveAbility`) sait depuis la task-43 accorder un `MoveKeyword`/`PlayKeyword` tout
      * autant qu'un `MightKeyword` — `GrantableKeywords::tryFrom()` ne distingue pas la famille —,
@@ -215,15 +226,20 @@ final readonly class KeywordsResolver
 
     /**
      * <a id="une-passive-de-soi"></a>
-     * **363 — une passive qui ne vise que SA SOURCE** (« *I have [Assault] and [Ganking]* »,
-     * `Raging Soul`, task-144) : la CINQUIÈME origine d'une permission, et la seule moitié de
-     * `#pas-la-passive-amie` qui ait un occupant.
+     * **363 — une passive du Board qui accorde ce mot-clef** : la CINQUIÈME origine d'une
+     * permission. Elle a été écrite pour une passive de SOI (« *I have [Assault] and [Ganking]* »,
+     * `Raging Soul`, task-144) et lit depuis la task-149 une **POPULATION** (« *Other friendly
+     * units have [Vision]* », `Gemcraft Seer` — l'exemple de la 477.2), ce qui referme
+     * `#pas-la-passive-amie`.
      *
-     * Elle ne lit que les accords de la carte ELLE-MÊME (`FriendlyGrant::$sourceOnly`), donc aucun
-     * balayage des sources amies n'est écrit : une passive qui accorde une permission à une
-     * POPULATION reste refusée à la compilation (`PassiveAbility` `#une-passive-de-soi`). La
-     * condition est relue ici comme `LayersResolver::timesReached()` la relit — sujet et siège de
-     * la source, qui est la carte —, et une carte hors du Board n'a aucune passive active (363).
+     * <a id="la-meme-collecte"></a>
+     * **La collecte est celle du `LayersResolver`** ({@see LayersResolver::grantsKeywordFromAPassive()}
+     * `#un-mot-clef-accorde-a-une-population`) : sources des deux Boards, camp, exclusion de la
+     * source, condition, tags, attache — une seule définition de « qui reçoit cette passive ».
+     *
+     * **Un objet hors du Board ne reçoit rien** (363) : une carte en MAIN n'est pas un Game Object
+     * (108.7), donc une passive « *friendly units have …* » ne l'atteint pas — la stance que la
+     * portée `self` tenait déjà.
      */
     private function grantedBySelf(
         Boardgame $game,
@@ -234,21 +250,6 @@ final readonly class KeywordsResolver
             return false;
         }
 
-        foreach ($this->printed->friendlyGrants($card) as $friendly) {
-            if (!$friendly->sourceOnly
-                || $friendly->grant->layer !== EffectLayer::Ability
-                || $friendly->grant->keyword !== $keyword
-            ) {
-                continue;
-            }
-
-            if ($friendly->condition === null
-                || $friendly->condition->isSatisfiedBy($game, $card->controllerIndex(), $card->instanceId, EventFacts::none())
-            ) {
-                return true;
-            }
-        }
-
-        return false;
+        return $this->layers->grantsKeywordFromAPassive($game, $card, $keyword);
     }
 }

@@ -17,6 +17,7 @@ use App\Plugin\Riftbound\Game\Decision\Location\LocationView;
 use App\Plugin\Riftbound\Game\Decision\Split\SplitView;
 use App\Plugin\Riftbound\Game\Decision\Target\TargetView;
 use App\Plugin\Riftbound\Game\Effect\CompiledEffect;
+use App\Plugin\Riftbound\Game\Effect\ExecutableEffect;
 use App\Plugin\Riftbound\Game\Play\ActivationCostComponent;
 use App\Plugin\Riftbound\Game\Play\ActivationCosts;
 use App\Plugin\Riftbound\Game\Play\AdditionalCost;
@@ -2577,6 +2578,29 @@ final readonly class RiftboundPlayCardAction
 
         if ($compilation->baseCost === null) {
             return null;
+        }
+
+        // 383.3.b / 416.3 — « *Recycle me* » (`Ekko, Recurrent`) ne pose aucune question : payé,
+        // la capacité se finalise dans ce MÊME pas (`null`) ; impayable, elle est retirée.
+        $first = $compilation->baseCost->steps[0];
+        if ($first->effect === ExecutableEffect::Recycle) {
+            if ($this->playCard->payRecycledSourceBaseCost($board, $item)) {
+                return null;
+            }
+
+            return new TurnTaskOutcome(
+                actionId: 'chain:base_cost_unpaid',
+                rule: '416.3',
+                seatIndex: $item->controllerIndex,
+                phase: $board->currentPhase(),
+                step: $board->currentStep(),
+                detail: [
+                    'cardId' => $card->cardId,
+                    'instanceId' => $item->instanceId,
+                    'abilityIndex' => $item->sourceAbilityIndex,
+                    'due' => 1,
+                ],
+            );
         }
 
         $due = (int) $compilation->baseCost->steps[0]->amount;
