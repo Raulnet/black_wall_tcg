@@ -14,6 +14,15 @@ namespace App\Plugin\Riftbound\Game\Layers;
  * 477.3.     3. Arithmetic
  * ```
  *
+ * <a id="trois-depuis-la-149"></a>
+ * ## TROIS `case` depuis la task-149 — la couche Trait a son producteur
+ *
+ * « *Increase its Might to the Might of another friendly unit* » (`Convergent Mutation`) et
+ * « *Its Might becomes 5 this turn* » (`Dragon Form`) POSENT une Might (477.1.a.1), ce que le
+ * schéma 1.59 porte ([ADR 0082](../../../../../docs/adr/0082-schema-1-59-la-couche-trait.md)).
+ * Le paragraphe qui suit dit pourquoi elle manquait jusque-là, et il reste vrai de ce qui reste
+ * dehors : `become_copy_of` (477.1.a.2) n'a toujours aucun lecteur.
+ *
  * <a id="deux-et-pas-trois"></a>
  * ## Deux `case` et pas trois, et c'est la doctrine du dépôt et non une paresse
  *
@@ -42,6 +51,12 @@ namespace App\Plugin\Riftbound\Game\Layers;
  */
 enum EffectLayer: string
 {
+    /**
+     * **477.1** — « *Trait-Altering Effects* » : la Might POSÉE à un nombre (477.1.a.1), appliquée
+     * AVANT les deux autres couches (`LayersResolver` `#la-couche-trait`, task-149).
+     */
+    case Trait = 'trait';
+
     /**
      * **477.2** — « *This layer deals with effects that grant, remove, or replace the abilities of
      * Game Objects.* »
@@ -73,6 +88,7 @@ enum EffectLayer: string
     public function rule(): string
     {
         return match ($this) {
+            self::Trait => '477.1',
             self::Ability => '477.2',
             self::Arithmetic => '477.3',
         };

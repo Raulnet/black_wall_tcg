@@ -6036,6 +6036,9 @@ final readonly class RiftboundEffectCompiler
         // seconde porte à ce niveau plutôt qu'un `effectId` de plus, que le vocabulaire fermé des
         // effets ne porte pas (`CompiledInstruction` `#pourquoi-deux`).
         if ($kind === 'modifier') {
+            // 477.1 / 355.5 — un référent de Trait non lié est une SECONDE désignation, posée avant
+            // (`#le-referent-est-une-designation`). Sans effet sur tout autre modificateur.
+            $node = $this->designateTheTraitReferent($node, $steps, $bindings);
             $this->push($steps, $bindings, $this->modifierStep($node, $bindings), $node);
 
             return;
@@ -9376,9 +9379,159 @@ final readonly class RiftboundEffectCompiler
             );
 
         return match ($layer) {
+            EffectLayer::Trait => $this->traitModifier($node, $bindings),
             EffectLayer::Arithmetic => $this->arithmeticModifier($node, $bindings),
             EffectLayer::Ability => $this->abilityModifier($node, $bindings),
         };
+    }
+
+    /**
+     * <a id="la-couche-trait"></a>
+     * **477.1.a.1 — « *Its Might becomes 5 this turn* », « *increase its Might TO the Might of
+     * another friendly unit* »** (task-149, schéma 1.59).
+     *
+     * Le nombre POSÉ est une constante imprimée (`Dragon Form`) ou la Might COURANTE d'un objet
+     * qu'un pas antérieur a désigné ({@see DerivedAmount::ofBoundStat()}), lue à l'application
+     * (359.3.f.4) : ce qui se stocke est un NOMBRE, jamais la recette (`LayersResolver`
+     * `#la-derniere-posee-gagne`).
+     *
+     * <a id="increase-to"></a>
+     * **« *increase … TO* » est lu comme une POSE**, la lecture que la grammaire écrit
+     * (`set_trait`) et que le cadrage retient : un référent plus faible fait donc BAISSER la Might,
+     * là où le verbe laisserait attendre un plancher. Écart nommé, zéro occupant mesuré — le CPU
+     * ne choisit pas le référent par sa Might.
+     *
+     * @param array<string, mixed> $node
+     * @param array<string, int>   $bindings
+     *
+     * @throws EffectNotCompilable
+     */
+    private function traitModifier(array $node, array $bindings): EffectStep
+    {
+        if (($node['attribute'] ?? null) !== self::MIGHT_ATTRIBUTE) {
+            throw new EffectNotCompilable(
+                EffectCompilationRefusal::UnsupportedNode,
+                'modifier:trait:attribute:' . (is_string($node['attribute'] ?? null) ? $node['attribute'] : 'none'),
+            );
+        }
+
+        if (($node['operation'] ?? null) !== ModifierOperation::SetTrait->value) {
+            // 477.1.a.2 — `become_copy_of` : une copie de caractéristiques entières, sans lecteur.
+            throw new EffectNotCompilable(
+                EffectCompilationRefusal::UnsupportedNode,
+                'modifier:trait:operation:' . (is_string($node['operation'] ?? null) ? $node['operation'] : 'none'),
+            );
+        }
+
+        $instruction = new ModifierInstruction(
+            EffectLayer::Trait,
+            ModifierOperation::SetTrait,
+            $this->modifierDuration($node),
+        );
+
+        $this->assertModifierIsRepresentable($node, self::ARITHMETIC_UNREPRESENTED_FIELDS);
+
+        $amount = is_array($node['amount'] ?? null) ? $node['amount'] : [];
+
+        if (($amount['kind'] ?? null) !== 'stat_ref') {
+            return $this->modifierOn($node, $bindings, $instruction, $this->modifierAmount($node), 'modifier');
+        }
+
+        return $this->modifierOn($node, $bindings, $instruction, null, 'modifier', $this->traitReferent($amount, $bindings));
+    }
+
+    /**
+     * **359.3.e.14 / 359.3.f.1 — l'objet dont la Might est POSÉE**, lu sur un rang lié ou sur la
+     * source (« *my Might* »). Toute autre forme refuse par son nom.
+     *
+     * @param array<string, mixed> $amount
+     * @param array<string, int>   $bindings
+     *
+     * @throws EffectNotCompilable
+     */
+    private function traitReferent(array $amount, array $bindings): DerivedAmount
+    {
+        if (($amount['stat'] ?? null) !== DerivedStat::Might->value || ($amount['aggregation'] ?? null) !== null) {
+            throw new EffectNotCompilable(EffectCompilationRefusal::UnsupportedNode, 'modifier:trait:amount:stat');
+        }
+
+        $of = is_array($amount['of'] ?? null) ? $amount['of'] : [];
+        $reference = is_array($of['reference'] ?? null) ? $of['reference'] : [];
+
+        if (($reference['role'] ?? null) === self::SELF_ROLE) {
+            return DerivedAmount::ofSourceStat(DerivedStat::Might);
+        }
+
+        $binding = $this->referencedBinding($reference, self::TARGET_BINDING_ROLE);
+        $rank = $binding === null ? null : ($bindings[$binding] ?? null);
+
+        if ($rank === null) {
+            throw new EffectNotCompilable(EffectCompilationRefusal::UnsupportedNode, 'modifier:trait:amount:unbound');
+        }
+
+        return DerivedAmount::ofBoundStat($rank, DerivedStat::Might);
+    }
+
+    /**
+     * <a id="le-referent-est-une-designation"></a>
+     * **355.5 — « *the Might of ANOTHER friendly unit* » désigne un SECOND objet** (task-149,
+     * `Convergent Mutation`) : la grammaire l'écrit comme un sélecteur nu sous le montant, sans
+     * liaison. Il devient un pas de DÉSIGNATION posé AVANT le modificateur, lié à un identifiant
+     * synthétique que le montant lit alors comme un rang (`#la-couche-trait`) — la forme de
+     * « *Choose a friendly unit* » écrite une seconde fois.
+     *
+     * **« *another* » est l'objet MODIFIÉ et non la source** : la grammaire écrit `excludes: {role:
+     * self}`, qu'un sort sans source sur le Board ne saurait lire (`excludes:self:on_spell`) ; la
+     * phrase parle de la cible du pas, donc l'exclusion est réécrite vers SA liaison (355.9.b).
+     *
+     * @param array<string, mixed> $node
+     * @param list<EffectStep>     $steps
+     * @param array<string, int>   $bindings
+     *
+     * @return array<string, mixed> le nœud dont le montant lit désormais le rang désigné
+     *
+     * @throws EffectNotCompilable
+     */
+    private function designateTheTraitReferent(array $node, array &$steps, array &$bindings): array
+    {
+        $amount = $node['amount'] ?? null;
+        $of = is_array($amount) && ($amount['kind'] ?? null) === 'stat_ref' && is_array($amount['of'] ?? null)
+            ? $amount['of']
+            : null;
+
+        if (($node['layer'] ?? null) !== EffectLayer::Trait->value || $of === null
+            || ($of['determiner'] ?? null) !== 'a' || ($of['reference'] ?? null) !== null
+        ) {
+            return $node;
+        }
+
+        $synthetic = '__trait_referent_' . count($steps);
+        $modified = $this->referencedBinding(
+            is_array($node['target']['reference'] ?? null) ? $node['target']['reference'] : null,
+            self::TARGET_BINDING_ROLE,
+        );
+
+        if (is_array($of['filter']['excludes'] ?? null) && ($of['filter']['excludes']['role'] ?? null) === self::SELF_ROLE) {
+            if ($modified === null) {
+                throw new EffectNotCompilable(EffectCompilationRefusal::UnsupportedNode, 'modifier:trait:another:unbound');
+            }
+
+            $of['filter']['excludes'] = ['role' => self::TARGET_BINDING_ROLE, 'targetBindingId' => $modified];
+        }
+
+        $of['bindingId'] = $synthetic;
+        $this->push($steps, $bindings, $this->designationStep(['kind' => 'choose', 'target' => $of], $bindings, $steps), ['target' => $of]);
+
+        $node['amount']['of'] = [
+            'bindingId' => null,
+            'determiner' => self::SELF_DETERMINER,
+            'quantity' => null,
+            'filter' => [],
+            'zone' => null,
+            'reference' => ['role' => self::TARGET_BINDING_ROLE, 'targetBindingId' => $synthetic],
+        ];
+
+        return $node;
     }
 
     /**

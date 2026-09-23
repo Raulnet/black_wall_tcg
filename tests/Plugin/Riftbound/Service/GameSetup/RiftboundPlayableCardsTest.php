@@ -223,6 +223,8 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         'ven-019-166',
         'ven-019a-166',
         'ven-020-166',
+        // 477.1 (task-149) — `Dame the Despoiler` : « *set my Might to the Might of a unit at my battlefield* ».
+        'ven-079-166',
         'ven-135-166',
         'ven-135a-166',
         'ven-136-166',
@@ -1016,6 +1018,7 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         'ven-071-166',
         'ven-073-166',
         'ven-078-166',
+        'ven-079-166',
         'ven-084-166',
         'ven-084a-166',
         'ven-092-166',
@@ -1237,6 +1240,7 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         'ogn-105-298',
         'ogn-106-298',
         'ogn-107-298',
+        'ogn-108-298',
         'ogn-110-298',
         'ogn-113-298',
         'ogn-114-298',
@@ -1517,6 +1521,7 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         'ven-072-166',
         'ven-073-166',
         'ven-078-166',
+        'ven-079-166',
         'ven-081-166',
         'ven-084-166',
         'ven-084a-166',
@@ -1528,6 +1533,7 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         'ven-109-166',
         'ven-110-166',
         'ven-110a-166',
+        'ven-116-166',
         'ven-118-166',
         'ven-122-166',
         'ven-123-166',
@@ -1613,6 +1619,7 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         // **411.1 (task-107)** — `Retreat` : « *Its owner channels 1 rune exhausted* ». Elle cible
         // l'unité qu'elle rend, donc elle est la VINGT-CINQUIÈME de cet écart.
         'ogn-104-298',
+        'ogn-108-298',
         'ogn-168-298',
         'ogs-003-024',   // Incinerate — `deal_damage`
         // **390.3 (task-142)** — les DEUX Replacements RETARDÉS : `Highlander` (« *The next time
@@ -1657,6 +1664,7 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         'ven-066-166',
         'ven-072-166',
         'ven-081-166',
+        'ven-116-166',
         // 820 (task-82 T2) — les QUATRE sorts à `[Repeat]` qui ciblent (`sfd-003-221`,
         // `sfd-034-221`, `sfd-066-221`, `unl-009-219`). Leur mot-clef ne les faisait pas refuser
         // pour ce qu'elles EXÉCUTENT mais pour ce qu'elles COÛTENT, donc elles entrent avec leur

@@ -1076,8 +1076,20 @@ final class Boardgame implements \JsonSerializable
      * clef absente zéro — la 702.3 bornait le compte à un et rien n'accordait la permission. La
      * relecture **LÈVE** sur un `buffs` qui n'est pas un entier positif
      * ({@see CardInstance} `#un-compteur`).
+     *
+     * La **1.59** (task-149, 2026-09-23, [ADR 0082](../../../../docs/adr/0082-schema-1-59-la-couche-trait.md))
+     * ajoute la couche **Trait** (477.1) aux effets actifs : `activeEffects[].layer` gagne `trait`
+     * et `.operation` gagne `set_trait` — une Might POSÉE à un nombre (477.1.a.1), appliquée avant
+     * les couches 2 et 3, la dernière posée gagnant (`LayersResolver` `#la-couche-trait`). C'est la
+     * QUATRIÈME sorte d'`ActiveEffect` après l'arithmétique, le mot-clef accordé (1.18) et la
+     * permission retirée (1.36).
+     *
+     * Un payload 1.58 se lit donc « ***aucune Might n'est posée*** », ce qui est la lecture
+     * **EXACTE** : le compilateur refusait `modifier:layer:trait`, donc rien ne pouvait en poser.
+     * La relecture **LÈVE** sur une couche ou une opération inconnue (`EffectLayer::from()`,
+     * `ModifierOperation::from()`).
      */
-    public const SCHEMA_VERSION = '1.58';
+    public const SCHEMA_VERSION = '1.59';
 
     /** @var list<Player> exactly 2 for the MVP (self::MIN_PLAYERS/MAX_PLAYERS) - kept as a list, not two named properties, so this class does not need a shape change when a later Mode of Play allows more (rule 483.1: modes range 2-4 players per GameStructure.json). */
     private array $players;

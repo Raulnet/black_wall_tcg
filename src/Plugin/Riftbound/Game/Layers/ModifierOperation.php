@@ -80,6 +80,13 @@ enum ModifierOperation: string
      */
     case RestrictPermission = 'restrict_permission';
 
+    /**
+     * **477.1.a.1** — « *A unit's Might becomes 4 this turn* » : la Might est POSÉE à ce nombre dans
+     * la couche Trait, puis les couches 2 et 3 la modifient (task-149, schéma 1.59). L'identifiant
+     * est celui que la grammaire écrit (`set_trait`).
+     */
+    case SetTrait = 'set_trait';
+
     /** La sous-couche de la 477.3.e qui la porte, ou la couche elle-même quand il n'y en a pas. */
     public function rule(): string
     {
@@ -91,6 +98,7 @@ enum ModifierOperation: string
             // la 477 : elle est portée par un `ActiveEffect` pour sa DURÉE (317.2.c), et lue là où
             // la liste se construit.
             self::RestrictPermission => '144',
+            self::SetTrait => '477.1.a.1',
         };
     }
 
@@ -100,6 +108,7 @@ enum ModifierOperation: string
         return match ($this) {
             self::Increase, self::Decrease => EffectLayer::Arithmetic,
             self::GrantKeyword, self::RestrictPermission => EffectLayer::Ability,
+            self::SetTrait => EffectLayer::Trait,
         };
     }
 
@@ -114,8 +123,8 @@ enum ModifierOperation: string
         return match ($this) {
             self::Increase => $amount,
             self::Decrease => -$amount,
-            self::GrantKeyword, self::RestrictPermission => throw new \LogicException(
-                'Rule 477.2: granting or restricting is not arithmetic — it has no signed amount.',
+            self::GrantKeyword, self::RestrictPermission, self::SetTrait => throw new \LogicException(
+                'Rule 477.2: granting, restricting or setting is not arithmetic — it has no signed amount.',
             ),
         };
     }

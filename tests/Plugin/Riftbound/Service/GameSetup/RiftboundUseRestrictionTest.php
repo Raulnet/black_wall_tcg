@@ -274,6 +274,9 @@ final class RiftboundUseRestrictionTest extends TestCase
             // la retenait ; la 430.1 nomme l'objet de l'action, donc il n'y avait rien à désigner.
             // Seule entrante de cette task ici.
             'ven-078-166',
+            // 477.1 (task-149) — `Dame the Despoiler` : son Empowered Ability POSE sa Might (la
+            // couche Trait, schéma 1.59).
+            'ven-079-166',
             'ven-084-166',
             'ven-084a-166',
             // 439.2 (task-123) — `Hextech Disc` : son `[Empowered]` joue un « *3 [M] Mech unit
