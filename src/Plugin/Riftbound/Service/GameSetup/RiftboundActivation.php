@@ -105,7 +105,16 @@ final readonly class RiftboundActivation
             $this->instanceId,
             $this->cardId,
             $this->abilityIndex,
-            new ActivationCosts($resolved, $this->costs->nonStandard, $this->costs->xp, $this->costs->recycle),
+            // Les composantes qui DÉSIGNENT voyagent toutes : en perdre une ici rendrait une
+            // capacité remisée gratuite de ce qu'elle demandait (416.6, 422, 428.1.a).
+            new ActivationCosts(
+                $resolved,
+                $this->costs->nonStandard,
+                $this->costs->xp,
+                $this->costs->recycle,
+                $this->costs->discard,
+                $this->costs->kill,
+            ),
             $this->effect,
             $this->isReaction,
             $this->isAction,

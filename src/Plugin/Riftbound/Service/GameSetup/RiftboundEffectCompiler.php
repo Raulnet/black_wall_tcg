@@ -54,6 +54,7 @@ use App\Plugin\Riftbound\Game\Play\ActivationCost;
 use App\Plugin\Riftbound\Game\Play\ActivationCosts;
 use App\Plugin\Riftbound\Game\Play\ActivationDiscard;
 use App\Plugin\Riftbound\Game\Play\ActivationDiscount;
+use App\Plugin\Riftbound\Game\Play\ActivationKill;
 use App\Plugin\Riftbound\Game\Play\ActivationRecycle;
 use App\Plugin\Riftbound\Game\Play\ActivationRestriction;
 use App\Plugin\Riftbound\Game\Play\AdditionalCost;
@@ -5329,6 +5330,7 @@ final readonly class RiftboundEffectCompiler
         $nonStandard = [];
         $recycle = null;
         $discard = null;
+        $kill = null;
 
         foreach (is_array($ability['costs'] ?? null) ? $ability['costs'] : [] as $cost) {
             $kind = is_array($cost) ? ($cost['kind'] ?? 'malformed') : 'malformed';
@@ -5364,6 +5366,18 @@ final readonly class RiftboundEffectCompiler
                 }
 
                 $recycle = $this->activationRecycleCost(is_array($cost) ? $cost : []);
+
+                continue;
+            }
+
+            if ($kind === ActivationCost::Kill->value && is_array($cost) && !$this->paysWithItself($cost)) {
+                if ($kill !== null) {
+                    // 355.15 lu pour un coût — une seconde désignation demanderait de dire laquelle
+                    // une réponse paie. Zéro occupant, la stance de `activated_cost:recycle:twice`.
+                    throw new EffectNotCompilable(EffectCompilationRefusal::UnsupportedAbility, 'activated_cost:kill:twice');
+                }
+
+                $kill = $this->activationKillCost($cost);
 
                 continue;
             }
@@ -5453,7 +5467,41 @@ final readonly class RiftboundEffectCompiler
             $xp,
             $recycle,
             $discard,
+            $kill,
         );
+    }
+
+    /**
+     * <a id="tuer-est-un-cout"></a>
+     * **357.2 / 428.1.a — « *Kill a friendly unit or gear* » listé comme COÛT** (task-149), ou le
+     * refus qui nomme ce que la carte demande de plus.
+     *
+     * Le jumeau d'{@see self::activationRecycleCost()} sur le Board : la population est lue par
+     * `requirement()` — un seul objet (« *a* »), des types, le camp — et la SOURCE en est exclue
+     * ({@see ActivationKill} `#pas-la-source`). Le corpus n'écrit que « *friendly* » : un Kill
+     * payé sur un objet adverse serait un geste que la 357.2 ne décrit pas, refusé par son nom.
+     *
+     * @param array<string, mixed> $cost
+     *
+     * @throws EffectNotCompilable
+     */
+    private function activationKillCost(array $cost): ActivationKill
+    {
+        $requirement = $this->requirement($cost, 'target', 'activated_cost:kill');
+
+        if ($requirement->controller !== TargetController::Friendly || $requirement->maximum !== null) {
+            throw new EffectNotCompilable(EffectCompilationRefusal::UnsupportedAbility, 'activated_cost:kill:population');
+        }
+
+        return new ActivationKill(new TargetRequirement(
+            $requirement->cardTypeIds,
+            $requirement->controller,
+            $requirement->atBattlefield,
+            $requirement->atSourceLocation,
+            state: $requirement->state,
+            tags: $requirement->tags,
+            excludes: TargetExclusion::source(),
+        ));
     }
 
     /**

@@ -221,7 +221,9 @@ final class RiftboundUseRestrictionTest extends TestCase
         // entrantes l'étaient par une remise imprimée (356.4.a). Un compte daté se **remesure**, il
         // ne se supprime pas — et les DEUX qui restent dehors sont celles dont le coût demande
         // encore autre chose.
-        self::assertSame(48, $offerable, 'rule 827.1.c.2 : les deux autres sont refusées par leur coût');
+        // **49 depuis la task-149** — `Escaped Grayback` (ven-124-166) paie son `[Empower]` en TUANT
+        // une unité amie désignée (428.1.a, {@see \App\Plugin\Riftbound\Game\Play\ActivationKill}).
+        self::assertSame(49, $offerable, 'rule 827.1.c.2 : les deux autres sont refusées par leur coût');
         self::assertSame([
             // 356.4.a (task-106) — les TROIS entrantes de cette task, et elles entrent par leur
             // COÛT : « *cette capacité coûte [N] de moins …* » est une remise imprimée sur une
@@ -282,6 +284,9 @@ final class RiftboundUseRestrictionTest extends TestCase
             'ven-110-166',
             'ven-110a-166',
             'ven-122-166',
+            // 428.1.a (task-149) — `Escaped Grayback` : son `[Empower]` se paie en TUANT une unité
+            // amie désignée ({@see \App\Plugin\Riftbound\Game\Play\ActivationKill}).
+            'ven-124-166',
             // 135.2.b (task-82 T1) — `Noxian Emissary` : son Empowered Ability crée DEUX Recruits,
             // c'est-à-dire un `repeat` autour d'un `create_token`. Le déroulé à la compilation la
             // fait entrer, et le motif `unsupported_node: repeat` a disparu de la liste ci-dessus.

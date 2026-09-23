@@ -1575,6 +1575,7 @@ final readonly class RiftboundPlayCardAction
         return match ($this->activationCostChoice->componentFor($board, $suspended)) {
             ActivationCostComponent::Discard => $this->playCard->discardForCost($board, $seatIndex, $instanceId),
             ActivationCostComponent::Recycle => $this->playCard->recycleForCost($board, $seatIndex, $instanceId),
+            ActivationCostComponent::Kill => $this->playCard->killForCost($board, $seatIndex, $instanceId),
             null => throw new \LogicException(
                 'Rule 416.3: an activation cost is waiting, but its cost names no component to pay.',
             ),

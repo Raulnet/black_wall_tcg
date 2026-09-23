@@ -440,6 +440,16 @@ final readonly class RiftboundActivations
             return false;
         }
 
+        // 402.3 / 428.1.a (task-149) — le TROISIÈME : un objet ami du Board à tuer, hors la source
+        // ({@see \App\Plugin\Riftbound\Game\Play\ActivationKill} `#pas-la-source`).
+        $kill = $activation->costs->kill;
+
+        if ($kill !== null
+            && !$kill->payableWith($this->zones->legalFor($board, $player->index, $kill->requirement, $source->instanceId))
+        ) {
+            return false;
+        }
+
         foreach ($activation->nonStandardCosts() as $cost) {
             $payable = match ($cost) {
                 ActivationCost::Exhaust => !$source->isExhausted(),

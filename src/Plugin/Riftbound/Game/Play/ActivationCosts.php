@@ -131,6 +131,12 @@ final readonly class ActivationCosts
          * (`#la-defausse-non-plus`). `null` quand la capacité n'en demande pas.
          */
         public ?ActivationDiscard $discard = null,
+        /**
+         * 357.2 / 428.1.a — l'objet du Board que le CONTRÔLEUR tue pour payer (task-149,
+         * {@see ActivationKill} `#le-troisieme-qui-designe`). `null` quand la capacité n'en demande
+         * pas — et « *Kill this* » n'en est pas un : c'est `ActivationCost::Kill`.
+         */
+        public ?ActivationKill $kill = null,
     ) {
     }
 
@@ -150,6 +156,7 @@ final readonly class ActivationCosts
     public function questionCount(): int
     {
         return ($this->discard === null ? 0 : $this->discard->amount)
+            + ($this->kill === null ? 0 : 1)
             + ($this->recycle === null ? 0 : $this->recycle->amount);
     }
 
@@ -184,9 +191,16 @@ final readonly class ActivationCosts
         }
 
         $recycled = $this->recycle === null ? 0 : $this->recycle->amount;
+        // 428.1.a (task-149) — le Kill qui désigne se range ENTRE les deux : défausse, Kill,
+        // recyclage. La même convention nommée que ci-dessus — zéro carte n'en écrit deux.
+        $killed = $this->kill === null ? 0 : 1;
 
-        if ($this->discard !== null && $remaining > $recycled) {
+        if ($this->discard !== null && $remaining > $recycled + $killed) {
             return ActivationCostComponent::Discard;
+        }
+
+        if ($this->kill !== null && $remaining > $recycled) {
+            return ActivationCostComponent::Kill;
         }
 
         return $this->recycle === null ? null : ActivationCostComponent::Recycle;
@@ -204,6 +218,7 @@ final readonly class ActivationCosts
         return match ($component) {
             ActivationCostComponent::Discard => $this->discard?->requirement,
             ActivationCostComponent::Recycle => $this->recycle?->requirement,
+            ActivationCostComponent::Kill => $this->kill?->requirement,
         };
     }
 
@@ -253,6 +268,12 @@ final readonly class ActivationCosts
             // » ne coûtent pas la même chose, et qu'un journal doit pouvoir dire laquelle des deux
             // a été payée. La forme est celle d'`xp:{n}`, à un mot près.
             $identifiers[] = 'recycle:' . $this->recycle->amount;
+        }
+
+        if ($this->kill !== null) {
+            // 428.1.a (task-149) — un objet DÉSIGNÉ et tué, jamais la source (`kill`, sans montant,
+            // est « *Kill this* ») : le montant dit « un objet choisi », la forme de `recycle:{n}`.
+            $identifiers[] = 'kill:1';
         }
 
         if ($this->discard !== null) {

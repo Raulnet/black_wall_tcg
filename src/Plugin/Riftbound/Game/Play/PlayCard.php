@@ -2235,6 +2235,43 @@ final readonly class PlayCard
     }
 
     /**
+     * <a id="tuer-pour-payer"></a>
+     * **428.1.a / 357.2 — le contrôleur désigne UN objet ami du Board, et il meurt pour payer**
+     * (task-149, `Malzahar, Fanatic`, {@see ActivationKill}).
+     *
+     * Le troisième jumeau de {@see self::recycleForCost()} : la zone est le BOARD (107.1.d,
+     * publique), et le geste est la Kill Instruction (428), donc une mort qu'un Replacement
+     * intercepterait passe par le point d'interception unique (`Kill::byInstruction()`) — un coût
+     * PAYÉ sans que l'objet meure, ce que la 370.1.a.1 rend exact.
+     *
+     * **La garde est ce que l'offre a déjà dit** — sur le Board, contrôlé par le siège qui paie
+     * (740.1.a « *friendly* ») —, doublée pour qui contournerait la liste.
+     *
+     * @throws TurnRuleViolationException 416.3 / 337.1 — rien n'attend, pas ce siège, ou pas cet objet
+     */
+    public function killForCost(Boardgame $game, int $seatIndex, string $instanceId): CardInstance
+    {
+        $suspended = $this->assertPayingActivationCost($game, $seatIndex);
+        $card = $game->findCard($instanceId);
+
+        if ($card === null
+            || $game->locationOf($instanceId) === null
+            || $card->controllerIndex() !== $suspended->seatIndex
+        ) {
+            throw new TurnRuleViolationException(
+                sprintf('Rule 428.1.a: "%s" is not a friendly object on the board.', $instanceId),
+                '428.1.a',
+                RefusalCode::ActionNotOffered,
+            );
+        }
+
+        $this->kill->byInstruction($game, $card);
+        $game->answerSuspendedResolution();
+
+        return $card;
+    }
+
+    /**
      * **416.3 / 337.1** — un coût d'activation attend-il bien ce siège ?
      *
      * La copie d'{@see self::assertPredicting()}, avec sa règle, et le garde des DEUX composantes :

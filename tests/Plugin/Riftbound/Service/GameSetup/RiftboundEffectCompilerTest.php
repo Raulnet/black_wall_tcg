@@ -534,10 +534,7 @@ final class RiftboundEffectCompilerTest extends TestCase
             ['kind' => 'exhaust', 'target' => self::filteredTarget()],
             'activated_cost:exhaust:not_self',
         ];
-        yield 'kill d’une AUTRE unité (357.2)' => [
-            ['kind' => 'kill', 'target' => null],
-            'activated_cost:kill:not_self',
-        ];
+
         // 729 — `xp` N'EST PLUS un refus depuis la task-64 : c'est une ressource du JOUEUR que la
         // 730.2 fait dépenser, comptée dans `ActivationCosts::$xp` et jamais dans le Rune Pool.
         // Une ressource inconnue, elle, reste nommée — le refus n'a plus d'occupant au corpus, et
