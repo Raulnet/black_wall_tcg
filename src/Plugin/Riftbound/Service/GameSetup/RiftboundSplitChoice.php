@@ -141,7 +141,7 @@ final readonly class RiftboundSplitChoice
 
         return [
             'stepIndex' => $outstanding['suspended']->stepIndex,
-            'sourceInstanceId' => $outstanding['suspended']->instanceId,
+            'sourceInstanceId' => $outstanding['suspended']->sourceInstanceId(),
             'remaining' => $outstanding['suspended']->remaining,
             'candidates' => $candidates,
         ];

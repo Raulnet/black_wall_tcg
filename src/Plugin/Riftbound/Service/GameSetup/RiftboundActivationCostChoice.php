@@ -194,7 +194,7 @@ final readonly class RiftboundActivationCostChoice
             return null;
         }
 
-        $source = $board->findCard($suspended->instanceId);
+        $source = $board->findCard($suspended->sourceInstanceId());
 
         if ($source === null) {
             return null;

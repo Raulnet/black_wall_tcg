@@ -166,7 +166,7 @@ final readonly class RiftboundResolutionCost
             || ($item !== null && $this->costs->payable($board, $suspended->seatIndex, $item, $cost)))
         ) {
             $actions[] = [
-                'id' => self::acceptActionId($suspended->instanceId),
+                'id' => self::acceptActionId($suspended->sourceInstanceId()),
                 'type' => AwaitingKind::Choice->value,
                 // La règle du GESTE, comme pour `basecost:` : la 383.3.a.3 met la décision en
                 // résolution, la 359.3.e.6 dit ce que devient l'instruction déclinée.
@@ -176,7 +176,7 @@ final readonly class RiftboundResolutionCost
         }
 
         $actions[] = [
-            'id' => self::declineActionId($suspended->instanceId),
+            'id' => self::declineActionId($suspended->sourceInstanceId()),
             'type' => AwaitingKind::Choice->value,
             'rule' => '359.3.e.6',
             'stepIndex' => $suspended->stepIndex,

@@ -178,6 +178,20 @@ pas** arriver, `ChainItem::sourceInstanceId()` **lève** : ce qui l'en tient à 
 `delayed:applied:suspends:{effet}`, un arrêt de résolution étant clefé par l'instance de l'item
 suspendu (419.3).
 
+<a id="la-cible-dune-retardee"></a>
+**ET SON ÉTAPE 2 CIBLE SANS SOURCE** (355.5.b, 392, schéma 1.56,
+[ADR 0079](../../../../../docs/adr/0079-schema-1-56-la-cible-dune-capacite-retardee.md)). Le refus
+ci-dessus parle d'un arrêt de **résolution** ; une retardée qui DÉSIGNE pose sa question plus tôt,
+à la finalisation — `Targon's Peak` (« *ready 2 runes at the end of this turn* ») demande ses deux
+runes à l'étape 2. La frame de cet arrêt-là, et d'aucun autre, porte un `instanceId` **NUL** : l'item
+se retrouve par sa recette, `Chain::oldestPending()` le rend sans instance, et l'énumérateur lit la
+contrainte par `ChainItem::effectAddress()` `#ladresse`. La clef est **toujours écrite**, `null`
+compris, et la relecture **lève** sur un `null` posé sur un autre arrêt ou devant un item Pending
+qui a une source. Les dix autres lecteurs de la frame passent par
+`SuspendedResolution::sourceInstanceId()`, le jumeau de `ChainItem` `#la-source-garantie`. Mesuré :
+`Jinx Champion Deck Origin` / `Lee Sin Champion Deck` levait la 392 à la graine 3
+([task-147](../../../../../docs/tasks/task-147-deux-defauts-de-mesure-la-retardee-qui-cible-et-la-parole-non-rendue.md#mesures)).
+
 **`delayed` et `delayed_ability` sont UNE forme**, tranché par la règle : la 390.2 nomme deux
 **écritures** du même fait — « *describing a specific time of the turn* » (`Targon's Peak`, une
 capacité `triggered` nichée) et « *structuring a Triggered Ability with a specific frame of time as

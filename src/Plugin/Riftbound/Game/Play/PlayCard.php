@@ -1878,7 +1878,11 @@ final readonly class PlayCard
         }
 
         $game->suspendResolution(new SuspendedResolution(
-            $item->sourceInstanceId(),
+            // 392 / 355.5.b — `null` sur une capacité RETARDÉE, qui n'a aucune source et CIBLE
+            // quand même à son étape 2 (`Targon's Peak`, « *ready 2 runes* ») : l'item se retrouve
+            // par sa RECETTE, et `oldestPending()` le rend sans elle ({@see SuspendedResolution}
+            // `#sans-source`, schéma 1.56).
+            $item->instanceId,
             $item->controllerIndex,
             $stepIndex,
             1,

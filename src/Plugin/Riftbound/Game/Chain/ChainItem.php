@@ -219,6 +219,11 @@ final class ChainItem implements \JsonSerializable
      * ni porter un coût — un arrêt de résolution est clefé par l'instance de l'item suspendu
      * ({@see \App\Plugin\Riftbound\Service\GameSetup\RiftboundEffectCompiler}
      * `#une-retardee-ne-suspend-pas`).
+     *
+     * **Ce refus ne couvre PAS l'étape 2** (task-147) : une retardée qui CIBLE (355.5.b — `Targon's
+     * Peak`, « *ready 2 runes* ») pose sa question AVANT d'être finalisée, et sa frame porte alors
+     * un `instanceId` NUL ({@see \App\Plugin\Riftbound\Game\Play\SuspendedResolution}
+     * `#sans-source`, schéma 1.56). `PlayCard::openTriggeredTarget()` ne passe donc plus par ici.
      */
     public function sourceInstanceId(): string
     {
