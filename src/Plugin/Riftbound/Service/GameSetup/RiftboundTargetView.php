@@ -394,6 +394,14 @@ final readonly class RiftboundTargetView implements AffectedObjects
             }
         }
 
+        if ($requirement->attachedToSource) {
+            // 718 — « *attached to me* » ({@see TargetRequirement} `#attache-a-la-source`).
+            $candidates = array_values(array_filter(
+                $candidates,
+                static fn (array $candidate): bool => $requirement->admitsAttachment($candidate[0], $sourceInstanceId),
+            ));
+        }
+
         if ($requirement->atSourceLocation) {
             $here = $this->locationOf($board, $sourceInstanceId);
 
@@ -844,6 +852,12 @@ final readonly class RiftboundTargetView implements AffectedObjects
         // que la PARTIE a écrit. Il vient en dernier pour la raison qui met le tag derrière son
         // test : les trois au-dessus écartent plus large et coûtent moins.
         if (!$requirement->admitsState($instance)) {
+            return false;
+        }
+
+        // 464.2.c.3 — « *in combat* » ({@see TargetRequirement} `#en-combat`), le même prédicat que
+        // la condition de source `is_in_combat`, appliqué à la candidate.
+        if (!$requirement->admitsCombat($board, $instance)) {
             return false;
         }
 

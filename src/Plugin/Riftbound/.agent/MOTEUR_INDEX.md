@@ -14,22 +14,22 @@
 |---|---|---|---|
 | [`01-cycle-de-vie-et-contrat-detat.md`](moteur/01-cycle-de-vie-et-contrat-detat.md) | 7 Ko | ~1785 | 1 |
 | [`02-couts-non-standard-et-origines.md`](moteur/02-couts-non-standard-et-origines.md) | 15 Ko | ~3778 | 9 |
-| [`03-fenetres-continuations-et-regards.md`](moteur/03-fenetres-continuations-et-regards.md) | 16 Ko | ~4106 | 10 |
+| [`03-fenetres-continuations-et-regards.md`](moteur/03-fenetres-continuations-et-regards.md) | 18 Ko | ~4567 | 11 |
 | [`04-cout-en-resolution.md`](moteur/04-cout-en-resolution.md) | 12 Ko | ~3036 | 4 |
 | [`05-destinations-modes-et-retrait.md`](moteur/05-destinations-modes-et-retrait.md) | 14 Ko | ~3524 | 8 |
 | [`06-sieges-cpu-et-offre.md`](moteur/06-sieges-cpu-et-offre.md) | 7 Ko | ~1657 | 3 |
-| [`07-etat-dentree-replacement-retardees.md`](moteur/07-etat-dentree-replacement-retardees.md) | 17 Ko | ~4255 | 9 |
+| [`07-etat-dentree-replacement-retardees.md`](moteur/07-etat-dentree-replacement-retardees.md) | 18 Ko | ~4508 | 10 |
 | [`08-cacher-et-face-cachee.md`](moteur/08-cacher-et-face-cachee.md) | 12 Ko | ~2868 | 4 |
 | [`09-banish-burn-zones-controle.md`](moteur/09-banish-burn-zones-controle.md) | 12 Ko | ~3082 | 4 |
-| [`10-ciblage.md`](moteur/10-ciblage.md) | 15 Ko | ~3734 | 6 |
+| [`10-ciblage.md`](moteur/10-ciblage.md) | 16 Ko | ~3966 | 7 |
 | [`11-conditions-de-plateau.md`](moteur/11-conditions-de-plateau.md) | 16 Ko | ~4059 | 9 |
-| [`12-montants-derives.md`](moteur/12-montants-derives.md) | 13 Ko | ~3155 | 7 |
+| [`12-montants-derives.md`](moteur/12-montants-derives.md) | 14 Ko | ~3506 | 8 |
 | [`13-permissions.md`](moteur/13-permissions.md) | 22 Ko | ~5394 | 11 |
 | [`14-couts-additionnels.md`](moteur/14-couts-additionnels.md) | 13 Ko | ~3260 | 4 |
 | [`15-rune-pool-et-total-cost.md`](moteur/15-rune-pool-et-total-cost.md) | 14 Ko | ~3416 | 6 |
 | [`16-grain-du-refus-et-declenchements.md`](moteur/16-grain-du-refus-et-declenchements.md) | 17 Ko | ~4131 | 8 |
-| [`17-sujet-des-declenchements.md`](moteur/17-sujet-des-declenchements.md) | 16 Ko | ~3894 | 7 |
-| [`18-charge-utile-et-structure-du-tour.md`](moteur/18-charge-utile-et-structure-du-tour.md) | 19 Ko | ~4650 | 8 |
+| [`17-sujet-des-declenchements.md`](moteur/17-sujet-des-declenchements.md) | 17 Ko | ~4256 | 8 |
+| [`18-charge-utile-et-structure-du-tour.md`](moteur/18-charge-utile-et-structure-du-tour.md) | 20 Ko | ~4879 | 9 |
 | [`19-play-en-resolution.md`](moteur/19-play-en-resolution.md) | 11 Ko | ~2709 | 4 |
 | [`20-chain-cleanup-et-masquage.md`](moteur/20-chain-cleanup-et-masquage.md) | 12 Ko | ~2872 | 1 |
 
@@ -57,6 +57,7 @@
 | `#la-pile-de-continuations` | [`03-fenetres-continuations-et-regards.md`](moteur/03-fenetres-continuations-et-regards.md#la-pile-de-continuations) | Une résolution SAIT S'ARRÊTER pour demander | 419.3, 340.1, 321, 359.3, 359.3.c |
 | `#reveler-une-main-un-regard` | [`03-fenetres-continuations-et-regards.md`](moteur/03-fenetres-continuations-et-regards.md#reveler-une-main-un-regard) | RÉVÉLER (424) A DEUX FORMES, ET AUCUNE DES DEUX N'EST UN ARRÊT DE PLUS | 424, 424.3.a, 485, 424.1, 424.4.a, 436.1, 383.3.a, 355.15, 416 |
 | `#choisir-dans-un-lot-regarde` | [`03-fenetres-continuations-et-regards.md`](moteur/03-fenetres-continuations-et-regards.md#choisir-dans-un-lot-regarde) | ET LA COMPOSITION A DEUX SORTIES DE PLUS — JOUER, ou METTRE EN MAIN | 424.4, 419.3, 124, 424.1, 108.2.a, 419.3.b, 356.4.a, 359.3.f.1, 359.2.d, 359 |
+| `#chaque-joueur-regarde` | [`03-fenetres-continuations-et-regards.md`](moteur/03-fenetres-continuations-et-regards.md#chaque-joueur-regarde) | — | 136, 436, 419, 303.2, 355.15, 303.2.a, 356.1.b, 738 |
 | `#bannir-dans-un-lot` | [`03-fenetres-continuations-et-regards.md`](moteur/03-fenetres-continuations-et-regards.md#bannir-dans-un-lot) | ET UNE TROISIÈME SORTIE : BANNIR, PUIS JOUER | 419.3, 356.4.a |
 | `#le-lot-dun-autre` | [`03-fenetres-continuations-et-regards.md`](moteur/03-fenetres-continuations-et-regards.md#le-lot-dun-autre) | LE LOT D'UN AUTRE JOUEUR RESTE DEHORS, ET LE TRAVAIL EST DE GRAMMAIRE | 127, 108.4 |
 | `#le-cout-en-resolution` | [`04-cout-en-resolution.md`](moteur/04-cout-en-resolution.md#le-cout-en-resolution) | Ce que la 383.3.a.3 ajoute au genre `choice` | 383.3.a.3, 359.3.e.6 |
@@ -77,6 +78,7 @@
 | `#liste-jouable-plateau` | [`06-sieges-cpu-et-offre.md`](moteur/06-sieges-cpu-et-offre.md#liste-jouable-plateau) | « La liste jouable » N'EST PAS une fonction du seul corpus. | 355.8, 164.2.b, 107.4.d |
 | `#letat-dentree` | [`07-etat-dentree-replacement-retardees.md`](moteur/07-etat-dentree-replacement-retardees.md#letat-dentree) | L'ÉTAT D'ENTRÉE D'UN OBJET A TROIS SOURCES ÉCRITES, ET UNE QUATRIÈME NOMMÉE | 359.2.c, 805.6, 184.1, 363, 390.4, 359.2, 740.1.a, 122, 150.2, 190.2, 141.1.a.1, 370.2 |
 | `#letat-dentree-dune-rune` | [`07-etat-dentree-replacement-retardees.md`](moteur/07-etat-dentree-replacement-retardees.md#letat-dentree-dune-rune) | UNE RUNE CHANNELÉE A SON PROPRE ÉTAT D'ENTRÉE, et il ne passe par AUCUN des quatre ci-dessus | 430, 430.2.a, 316.2, 430.1, 370 |
+| `#le-manque-dun-channel` | [`07-etat-dentree-replacement-retardees.md`](moteur/07-etat-dentree-replacement-retardees.md#le-manque-dun-channel) | « *IF YOU COULDN'T CHANNEL N RUNES THIS WAY, DRAW 1* » COMPARE LE DEMANDÉ AU FAIT | 430, 430.3 |
 | `#un-replacement-de-mort` | [`07-etat-dentree-replacement-retardees.md`](moteur/07-etat-dentree-replacement-retardees.md#un-replacement-de-mort) | UNE MORT PEUT NE PAS AVOIR LIEU (370), ET LE POINT D'INTERCEPTION EST UNIQUE | 370, 428.1.a, 323, 323.4, 370.2, 363, 370.1.a.1, 808.1.d, 330.1, 454, 458, 702.2.b (+2) |
 | `#le-replacement-retarde` | [`07-etat-dentree-replacement-retardees.md`](moteur/07-etat-dentree-replacement-retardees.md#le-replacement-retarde) | UN REPLACEMENT PEUT ÊTRE RETARDÉ (390.3), ET IL PASSE PAR LE MÊME POINT D'INTERCEPTION | 390.3, 359.3.e.14, 427.2.a |
 | `#le-replacement-optionnel` | [`07-etat-dentree-replacement-retardees.md`](moteur/07-etat-dentree-replacement-retardees.md#le-replacement-optionnel) | ⚠️ LE REPLACEMENT OPTIONNEL RESTE DEHORS, et la PILE N'ÉTAIT PAS CE QUI MANQUAIT | 371, 323.5, 466.1, 322, 466.3.d, 466.3, 466.5, 466.7 |
@@ -98,6 +100,7 @@
 | `#le-plafond-dun-contre` | [`10-ciblage.md`](moteur/10-ciblage.md#le-plafond-dun-contre) | UN CONTRE SE BORNE PAR LE COÛT IMPRIMÉ DU SORT VISÉ | 355.9.a, 356.1, 711 |
 | `#another-est-une-exclusion` — ### « *Another* » est une EXCLUSION sur la contrainte, par SOURCE ou par RANG (355.9.b) | [`10-ciblage.md`](moteur/10-ciblage.md#another-est-une-exclusion) | Rien n'est stocké | 740.1.a, 359.3.e, 355.15, 328 |
 | `#letat-dun-objet` | [`10-ciblage.md`](moteur/10-ciblage.md#letat-dun-objet) | UN ÉTAT BINAIRE DU PLATEAU EST UN CRITÈRE, sur une cible comme sur une existence | 423.1.a, 414.1, 415, 704, 441.2, 464.2.c.3, 323, 323.2, 477, 809.1.c, 185.1, 124.1 (+4) |
+| `#en-combat` | [`10-ciblage.md`](moteur/10-ciblage.md#en-combat) | « *IN COMBAT* » EST UN CRITÈRE DE POPULATION, PAS UN ÉTAT | 464.2.c, 344.1, 323.2, 359.3.e.6 |
 | `#compter-comparer-exister` — ### Une condition de plateau COMPTE, COMPARE, CONSTATE — ou QUALIFIE un objet LIÉ (task-84, task-127) | [`11-conditions-de-plateau.md`](moteur/11-conditions-de-plateau.md#compter-comparer-exister) | Une existence EST un compte `≥ 1` | 430.1, 476, 355.9, 108.7, 142.4.b, 355, 740.1.a, 444, 356.7, 419.4, 383.1.b, 812.1.c (+1) |
 | `#une-carte-face-cachee` | [`11-conditions-de-plateau.md`](moteur/11-conditions-de-plateau.md#une-carte-face-cachee) | ET UNE EXISTENCE PEUT PORTER SUR UNE FACEDOWN ZONE | 107.3, 107.3.e, 190.2, 107.3.c, 107.3.f |
 | `#une-condition-se-compose` | [`11-conditions-de-plateau.md`](moteur/11-conditions-de-plateau.md#une-condition-se-compose) | ET UNE CONDITION SE COMPOSE — `not`, `and`, `or` | 364.3.a, 323.2, 740.2.a, 476 |
@@ -109,6 +112,7 @@
 | `#une-passive-a-deux-endroits-ou-ecrire-sa-condition` | [`11-conditions-de-plateau.md`](moteur/11-conditions-de-plateau.md#une-passive-a-deux-endroits-ou-ecrire-sa-condition) | ET UNE PASSIVE ÉCRIT SA CONDITION À DEUX ENDROITS | 476, 740.3.a, 829 |
 | `#un-montant-derive` | [`12-montants-derives.md`](moteur/12-montants-derives.md#un-montant-derive) | UN MONTANT AUSSI SE COMPTE, ET IL SE LIT À L'EXÉCUTION | 359.3.f, 710, 359.3, 477.3.b |
 | `#un-compte-de-zone` | [`12-montants-derives.md`](moteur/12-montants-derives.md#un-compte-de-zone) | UNE PASSIVE COMPTE UNE ZONE HORS BOARD — LE TRASH DE SON CONTRÔLEUR | 416, 108.2, 416.6, 476 |
+| `#le-compte-dun-lot` | [`12-montants-derives.md`](moteur/12-montants-derives.md#le-compte-dun-lot) | UN COMPTE PEUT PORTER SUR LE LOT RÉVÉLÉ, ET SUR CE QUE LA SOURCE PORTE ATTACHÉ | 811, 811.5, 359.3.f.4, 150.2, 718, 424.1.a.2, 416 |
 | `#la-might-de-celui-qui-frappe` | [`12-montants-derives.md`](moteur/12-montants-derives.md#la-might-de-celui-qui-frappe) | ET LA STAT SE LIT SUR CELUI QUI FRAPPE, PAS SEULEMENT SUR LA SOURCE | 359.3.f, 417.1.b, 710, 321, 359.3.f.4 |
 | `#le-instead-est-un-montant` | [`12-montants-derives.md`](moteur/12-montants-derives.md#le-instead-est-un-montant) | LE « *… INSTEAD* » D'UNE CARTE EST UN MONTANT, PAS UN REPLACEMENT | 355, 419.3, 370, 359.3.e.14, 359.3.f.1, 124.1, 477.3, 477.3.b, 359.3.f.4, 355.10.d, 710, 476 |
 | `#le-cout-de-la-defaussee` | [`12-montants-derives.md`](moteur/12-montants-derives.md#le-cout-de-la-defaussee) | LE COÛT D'UNE CARTE DÉFAUSSÉE SE LIT SUR LE RANG QUI L'A PRISE | 359.3.e, 422.1.a, 355.15, 359.3.e.13, 359.3.f.2.a, 141.1.a.1, 478, 479 |
@@ -146,11 +150,12 @@
 | `#au-dela-du-plafond` | [`16-grain-du-refus-et-declenchements.md`](moteur/16-grain-du-refus-et-declenchements.md#au-dela-du-plafond) | AU-DELÀ DU PLAFOND, L'OFFRE SE RÉDUIT ET NE LÈVE PLUS | 383.3.d |
 | `#le-sujet-est-un-objet` | [`17-sujet-des-declenchements.md`](moteur/17-sujet-des-declenchements.md#le-sujet-est-un-objet) | LE SUJET EST UN OBJET FILTRÉ, ET SON CONTRÔLEUR SE LIT SUR LUI | 740.1.a, 705, 124.1, 189, 709 |
 | `#un-etat-note-par-le-fait` | [`17-sujet-des-declenchements.md`](moteur/17-sujet-des-declenchements.md#un-etat-note-par-le-fait) | UN ÉTAT QUI TOMBE AVEC LA ZONE PEUT ÊTRE NOTÉ PAR LE FAIT | 423.1, 359.3.e, 124.1, 428.1.a |
-| `#un-fait-de-nimporte-quel-siege` | [`17-sujet-des-declenchements.md`](moteur/17-sujet-des-declenchements.md#un-fait-de-nimporte-quel-siege) | `role: any_player` NE COMPARE AUCUN SIÈGE, ET L'ITEM PORTE DÉSORMAIS L'IDENTITÉ DE SON FAIT | 383, 411, 411.1, 190.2, 383.3.d, 383.4.a, 359.3.e.6, 383.3.a, 383.1, 355.5, 355.15, 383.3.a.3 |
+| `#un-fait-de-nimporte-quel-siege` | [`17-sujet-des-declenchements.md`](moteur/17-sujet-des-declenchements.md#un-fait-de-nimporte-quel-siege) | `role: any_player` NE COMPARE AUCUN SIÈGE, ET L'ITEM PORTE DÉSORMAIS L'IDENTITÉ DE SON FAIT | 383, 411, 411.1, 190.2, 383.3.d, 383.4.a, 359.3.e.6, 383.3.a, 383.1, 355.5, 150, 355.15 (+1) |
 | `#le-plafond-dordre` | [`17-sujet-des-declenchements.md`](moteur/17-sujet-des-declenchements.md#le-plafond-dordre) | ⚠️ ET LE PLAFOND DE LA 383.3.d A GAGNÉ UN OCCUPANT | 383.3.d, 120, 304, 308.1, 464, 383, 355.9.a.2, 464.2.c, 170.11.c, 708 |
 | `#seul-a-la-detection` | [`17-sujet-des-declenchements.md`](moteur/17-sujet-des-declenchements.md#seul-a-la-detection) | « *When a friendly unit attacks or defends ALONE* » SE LIT À LA DÉTECTION | 740.2.a, 323, 323.2, 131, 740.2.b, 383.4.a |
 | `#la-nieme-fois` | [`17-sujet-des-declenchements.md`](moteur/17-sujet-des-declenchements.md#la-nieme-fois) | « *THE [Nth] TIME … EACH TURN* » (383.1) SE COMPTE AU REGISTRE DU TOUR | 383.1, 470, 383.4.a |
 | `#ton-nieme-objet` | [`17-sujet-des-declenchements.md`](moteur/17-sujet-des-declenchements.md#ton-nieme-objet) | — | 419.4.a, 413.1, 383.1.b |
+| `#le-nieme-objet-filtre` | [`17-sujet-des-declenchements.md`](moteur/17-sujet-des-declenchements.md#le-nieme-objet-filtre) | « *THE FIRST TIME A FRIENDLY UNIT DIES EACH TURN* » EST UN RANG SUR UN SUJET FILTRÉ, ET IL SE COMPTE | 383.1, 808.1.d.3, 189, 383.1.b, 124.1, 186.1 |
 | `#la-charge-utile-dun-fait` — ### Un fait porte une CHARGE UTILE (`EmittedEvent.facts`, schéma 1.42) | [`18-charge-utile-et-structure-du-tour.md`](moteur/18-charge-utile-et-structure-du-tour.md#la-charge-utile-dun-fait) | Six clefs, un vocabulaire FERMÉ, et une clef ABSENTE dit « non mesuré » | 357.2, 469.1, 355.9.a.2, 340.1, 355.8, 356.7, 444.1, 465.2.c.4, 464.2, 170.11, 708, 359.3.e (+2) |
 | `#une-branche-ne-suspend-pas` | [`18-charge-utile-et-structure-du-tour.md`](moteur/18-charge-utile-et-structure-du-tour.md#une-branche-ne-suspend-pas) | UN PAS DE BRANCHE QUI CHOISIRAIT UNE CASE EST REFUSÉ | 439.2.b.1, 449.1 |
 | `#direction-from` | [`18-charge-utile-et-structure-du-tour.md`](moteur/18-charge-utile-et-structure-du-tour.md#direction-from) | `direction: from` N'A AUCUN PRODUCTEUR, et le manque est dans l'ÉVÉNEMENT | — |
@@ -159,6 +164,7 @@
 | `#backline` | [`18-charge-utile-et-structure-du-tour.md`](moteur/18-charge-utile-et-structure-du-tour.md#backline) | `[Backline]` (826) EST LE JUMEAU INVERSÉ DE `[Tank]` | 826, 465.2.c, 465.2.c.8 |
 | `#un-camp-ennemi-et-un-plancher` | [`18-charge-utile-et-structure-du-tour.md`](moteur/18-charge-utile-et-structure-du-tour.md#un-camp-ennemi-et-un-plancher) | UNE PASSIVE PEUT DESCENDRE DANS LE CAMP D'EN FACE, ET BORNER SA BAISSE | 740.1, 477.3.b, 476 |
 | `#la-couche-trait` | [`18-charge-utile-et-structure-du-tour.md`](moteur/18-charge-utile-et-structure-du-tour.md#la-couche-trait) | LA COUCHE TRAIT (477.1) POSE UNE MIGHT | 477.1, 480, 476, 317.2.c, 477.1.b |
+| `#la-file-des-tours` | [`18-charge-utile-et-structure-du-tour.md`](moteur/18-charge-utile-et-structure-du-tour.md#la-file-des-tours) | « *TAKE A TURN AFTER THIS ONE* » DÉFORME UNE FILE QUE LE PLATEAU PORTE | 735, 736, 738, 737, 485.7 |
 | `#le-snapshotting` | [`18-charge-utile-et-structure-du-tour.md`](moteur/18-charge-utile-et-structure-du-tour.md#le-snapshotting) | LE *SNAPSHOTTING* (477.3.b) EST ÉCRIT DEPUIS LA TASK-92, et il ne monte AUCUN schéma | 477.3.b, 477.3.c, 363, 432, 432.1.a, 477.3.e.1, 477.3, 815.3, 809.2, 476, 824, 828 (+4) |
 | `#la-402-3-avait-un-trou` — ### La 402.3 est lue à l'OFFRE, et doublée à l'exécution | [`19-play-en-resolution.md`](moteur/19-play-en-resolution.md#la-402-3-avait-un-trou) | même | 402.3, 355.8, 108.7, 377.3.a.1, 359.3.f.1, 358.5 |
 | `#le-play-en-resolution` — ### JOUER une carte pendant une résolution (419.3) — les permanents, et eux seuls | [`19-play-en-resolution.md`](moteur/19-play-en-resolution.md#le-play-en-resolution) | Un PERMANENT résout dès sa finalisation (337.2), donc le `play` niché est UN pas synchrone | 419.3, 419.3.a, 419.3.b, 419.3.c, 337.2, 359.3, 355, 355.5, 355.9.a, 355.12, 108.2.d, 108.7 (+17) |

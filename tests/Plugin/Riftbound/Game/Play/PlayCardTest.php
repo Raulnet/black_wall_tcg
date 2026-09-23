@@ -1592,6 +1592,66 @@ final class PlayCardTest extends TestCase
     }
 
     /**
+     * <a id="promising-future"></a>
+     * **436.1 / 419.3 / 303.2.a — « *Each player looks at the top N, chooses one, then recycles the
+     * rest. Starting with the next player, each player plays those cards, ignoring Energy costs.* »**
+     * (`Promising Future`, task-150, ⚖️ n°1 option A).
+     *
+     * Deux questions au MÊME rang — le Turn Player d'abord, puis l'autre siège, chacun sur SON deck —,
+     * puis deux jeux au rang suivant, en partant du joueur SUIVANT : le siège 1 pose sa carte avant
+     * le siège 0. L'Energy est ignorée (356.1.b.1), le Power reste dû et chacun le paie de SON pool.
+     */
+    public function test_each_player_keeps_a_card_then_plays_it_starting_with_the_next_player(): void
+    {
+        $game = $this->board(runes: 0, hand: 0);
+        $this->stockDeck($game, 4);
+        for ($i = 0; $i < 4; $i++) {
+            $game->player(1)->mainDeck->add(new CardInstance(sprintf('p1:deck:%d', $i), 'a-unit', 1, 1, ZoneId::MainDeck));
+        }
+        $game->player(0)->addPower('fury');
+        $game->player(1)->addPower('fury');
+        $this->pushResolvingAbility($game);
+
+        $limited = new LimitedPlay(new LimitedPlayCost(BaseCostWaiver::Energy), byOwner: true, fromPool: true);
+        $effect = new CompiledEffect([
+            new EffectStep(
+                ExecutableEffect::Play,
+                play: $limited,
+                byEachSeat: true,
+                fromPool: new PoolSelection(2, false, false, PoolRest::Recycle, holdsForLater: true),
+            ),
+            new EffectStep(ExecutableEffect::Play, boundToStep: 0, play: $limited, byEachSeat: true, startsWithNextPlayer: true),
+        ]);
+        $play = $this->playCard();
+
+        self::assertNull($play->resolveTopItem($game, $effect));
+        self::assertSame(0, $game->suspendedResolution()?->seatIndex, '303.2.a — le Turn Player regarde d’abord');
+
+        $item = $game->topChainItem();
+        self::assertNotNull($item);
+        self::assertTrue($play->takeFromPool($game, 0, $item, $effect, [], 'p0:deck:2'), 'la question passe à l’autre siège');
+        self::assertSame(1, $game->suspendedResolution()->seatIndex, 'le même rang, l’autre siège, SON deck');
+        self::assertSame('p0:deck:2', $game->player(0)->mainDeck->cards()[3]->instanceId, 'la carte gardée reste au dessus');
+        self::assertSame('p0:deck:3', $game->player(0)->mainDeck->cards()[0]->instanceId, '416 — le reste au fond');
+
+        self::assertFalse($play->takeFromPool($game, 1, $item, $effect, [], 'p1:deck:3'));
+        $play->resumeResolution($game, $effect);
+
+        self::assertTrue($game->player(0)->base->contains('p0:deck:2'), '419.3 — le siège 0 a joué SA carte');
+        self::assertTrue($game->player(1)->base->contains('p1:deck:3'), '419.3 — le siège 1 a joué SA carte');
+        self::assertSame(0, $game->player(0)->powerAvailable('fury'), '356.1.b.1 — l’Energy est ignorée, le Power est payé');
+        self::assertSame(0, $game->player(1)->powerAvailable('fury'));
+        self::assertSame(
+            ['p1:deck:3', 'p0:deck:2'],
+            array_values(array_map(
+                static fn (EmittedEvent $event): ?string => $event->sourceInstanceId,
+                array_filter($game->pendingEvents(), static fn (EmittedEvent $event): bool => $event->event === GameEvent::CardPlayed),
+            )),
+            '« *Starting with the next player* » — le siège 1 joue avant le contrôleur',
+        );
+    }
+
+    /**
      * **355.13 / 436.1.a — « aucune » est une réponse**, et tout le lot est alors recyclé.
      */
     public function test_taking_nothing_from_a_pool_recycles_all_of_it(): void

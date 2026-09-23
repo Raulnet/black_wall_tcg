@@ -2454,6 +2454,11 @@ final readonly class PlayCard
         $pool = $step->fromPool ?? throw new \LogicException(
             'Rule 436.1: this step does not select a card from a looked-at pool.',
         );
+
+        if ($pool->holdsForLater) {
+            return $this->openHeldPoolSelection($game, $item, $step, $pool, $stepIndex, $replacesTheOpenQuestion);
+        }
+
         $seatIndex = $item->controllerIndex;
 
         if ($pool->public) {
@@ -2484,6 +2489,126 @@ final readonly class PlayCard
         ));
 
         return true;
+    }
+
+    /**
+     * <a id="chaque-siege-regarde"></a>
+     * **436.1 / 303.2.a — « *EACH player looks at the top 5 of their Main Deck, chooses one* »**
+     * (`Promising Future`, task-150, ⚖️ n°1 option A) : la question est posée à CHAQUE siège, sur
+     * SON deck, dans l'ordre du tour à partir du Turn Player, un siège à la fois et au MÊME rang
+     * ({@see LimitedPlay} `#deux-questions-un-rang` — une frame à la fois, jamais deux).
+     *
+     * Un siège qui a déjà répondu porte sa clef ({@see PoolSelection::heldKey()}) ; un siège dont
+     * le lot n'a rien de désignable recycle tout et répond « rien » (419.3.c). `false` quand plus
+     * personne n'a de question.
+     */
+    private function openHeldPoolSelection(
+        Boardgame $game,
+        ChainItem $item,
+        EffectStep $step,
+        PoolSelection $pool,
+        int $stepIndex,
+        bool $replacesTheOpenQuestion,
+    ): bool {
+        foreach ($this->seatsInTurnOrder($game, $game->turnPlayerIndex()) as $seatIndex) {
+            if (array_key_exists(PoolSelection::heldKey($stepIndex, $seatIndex), $item->choices())) {
+                continue;
+            }
+
+            if ($this->poolCandidates->forStep($game, $seatIndex, $step) === []) {
+                // 419.3.c — rien à désigner pour ce siège : le lot part au fond, et il n'a rien à
+                // jouer au rang suivant.
+                $this->takeTheRestOfThePool($game, $seatIndex, $pool, null);
+                $item->choose(PoolSelection::heldKey($stepIndex, $seatIndex), '');
+
+                continue;
+            }
+
+            if ($replacesTheOpenQuestion) {
+                $game->clearSuspendedResolution();
+            }
+
+            // 108.2.a — la question est posée au siège qui REGARDE, et c'est son siège qui la porte
+            // (`SuspendedResolution::$seatIndex`, task-97) : le masquage et la politique CPU suivent.
+            $game->suspendResolution(new SuspendedResolution(
+                $item->sourceInstanceId(),
+                $seatIndex,
+                $stepIndex,
+                1,
+                SuspensionStage::Predict,
+            ));
+
+            return true;
+        }
+
+        return false;
+    }
+
+    /**
+     * **436.1 — la carte GARDÉE est désignée, le reste part au fond** (`#chaque-siege-regarde`), puis
+     * la question passe au siège suivant.
+     *
+     * @return bool `true` quand un autre siège a désormais la question
+     */
+    private function holdFromPool(
+        Boardgame $game,
+        int $seatIndex,
+        ChainItem $item,
+        EffectStep $step,
+        PoolSelection $pool,
+        int $stepIndex,
+        ?string $instanceId,
+    ): bool {
+        if ($instanceId === null) {
+            // « *chooses one* » n'est pas un « you may » : l'offre ne porte aucun `keep`, et la
+            // garde double la liste.
+            throw new TurnRuleViolationException(
+                'Rule 436.1: this instruction is not optional, so a card must be chosen.',
+                '436.1',
+                RefusalCode::ActionNotOffered,
+            );
+        }
+
+        $admitted = array_map(
+            static fn (CardInstance $card): string => $card->instanceId,
+            $this->poolCandidates->forStep($game, $seatIndex, $step),
+        );
+
+        if (!in_array($instanceId, $admitted, true)) {
+            throw new TurnRuleViolationException(
+                sprintf('Rule 436.1: "%s" is not among the cards being looked at.', $instanceId),
+                '436.1',
+                RefusalCode::ActionNotOffered,
+            );
+        }
+
+        $this->takeTheRestOfThePool($game, $seatIndex, $pool, $instanceId);
+        $item->choose(PoolSelection::heldKey($stepIndex, $seatIndex), $instanceId);
+
+        if ($this->openHeldPoolSelection($game, $item, $step, $pool, $stepIndex, true)) {
+            return true;
+        }
+
+        $game->answerSuspendedResolution();
+
+        return false;
+    }
+
+    /**
+     * **303.2.a — les sièges dans l'ordre du tour, en partant de `$first`.**
+     *
+     * @return list<int>
+     */
+    private function seatsInTurnOrder(Boardgame $game, int $first): array
+    {
+        $count = count($game->players());
+        $seats = [];
+
+        for ($i = 0; $i < $count; ++$i) {
+            $seats[] = ($first + $i) % $count;
+        }
+
+        return $seats;
     }
 
     /**
@@ -2770,6 +2895,10 @@ final readonly class PlayCard
             ?? throw new \LogicException('Rule 436.1: no step of this effect selects a card from a pool.');
         $pool = $step->fromPool ?? throw new \LogicException('Rule 436.1: a pool step carries its terms.');
 
+        if ($pool->holdsForLater) {
+            return $this->holdFromPool($game, $seatIndex, $item, $step, $pool, $suspended->stepIndex, $instanceId);
+        }
+
         if ($instanceId !== null && $game->player($seatIndex)->mainDeck->find($instanceId) === null) {
             // La garde de ZONE, la stance de `takeRevealed()` : une liste peut être contournée,
             // une règle non.
@@ -2971,6 +3100,12 @@ final readonly class PlayCard
         $suspended = $this->assertNamingALocation($game, $seatIndex);
         $item = $game->topChainItem()
             ?? throw new \LogicException('Rule 340.1: there is no Chain Item to resolve.');
+        $played = $effect->steps[$suspended->stepIndex] ?? null;
+
+        if ($played !== null && $played->isLimitedPlay() && $played->byEachSeat && $played->boundToStep !== null) {
+            // `#chaque-siege-joue` — la carte dont la case est demandée est celle que CE siège a gardée.
+            $targets[$played->boundToStep] = (string) $item->choice(PoolSelection::heldKey($played->boundToStep, $seatIndex));
+        }
 
         $legal = array_map(
             static fn (PlayLocation $location): string => $location->id(),
@@ -3001,6 +3136,17 @@ final readonly class PlayCard
         $step = $effect->steps[$suspended->stepIndex] ?? null;
 
         if ($step !== null && $step->isLimitedPlay()) {
+            if ($step->byEachSeat && $step->boundToStep !== null) {
+                // `#chaque-siege-joue` — la question passe ensuite au siège suivant, au même rang.
+                $this->playByEffect($game, $item, $effect, $suspended->stepIndex, $targets, $destination);
+
+                if (!$this->limitedPlayByEachSeat($game, $item, $effect, $suspended->stepIndex, $targets)) {
+                    $game->answerSuspendedResolution();
+                }
+
+                return;
+            }
+
             $this->playByEffect($game, $item, $effect, $suspended->stepIndex, $targets, $destination);
             $game->answerSuspendedResolution();
 
@@ -3087,6 +3233,75 @@ final readonly class PlayCard
     }
 
     /**
+     * <a id="chaque-siege-joue"></a>
+     * **419.3 / 303.2.a — « *Starting with the next player, each player plays those cards* »**
+     * (`Promising Future`, task-150, ⚖️ n°1 option A) : chaque siège joue la carte QU'IL a gardée
+     * au rang lié ({@see \App\Plugin\Riftbound\Game\Effect\PoolSelection} `#garder-pour-plus-tard`),
+     * dans l'ordre du tour à partir du joueur qui SUIT le contrôleur
+     * ({@see EffectStep} `#en-partant-du-suivant`).
+     *
+     * **Un siège à la fois, au MÊME rang** : le siège est marqué joué ({@see PoolSelection::playedKey()})
+     * AVANT que sa case soit demandée, donc la reprise après la réponse passe au suivant — la stance de
+     * `#deux-questions-un-rang`. La case est demandée au siège qui JOUE (355.2.a, « *the
+     * controller's base* »), qui est le propriétaire de la carte.
+     *
+     * @param array<int, string> $targets
+     *
+     * @return bool `true` quand un siège a une case à nommer
+     */
+    private function limitedPlayByEachSeat(
+        Boardgame $game,
+        ChainItem $item,
+        CompiledEffect $effect,
+        int $stepIndex,
+        array $targets,
+    ): bool {
+        $step = $effect->steps[$stepIndex];
+        $held = $step->boundToStep ?? throw new \LogicException('Rule 419.3: each player plays the card THEY kept.');
+        $first = $step->startsWithNextPlayer ? $item->controllerIndex + 1 : $game->turnPlayerIndex();
+
+        foreach ($this->seatsInTurnOrder($game, $first % count($game->players())) as $seatIndex) {
+            if (array_key_exists(PoolSelection::playedKey($stepIndex, $seatIndex), $item->choices())) {
+                continue;
+            }
+
+            $item->choose(PoolSelection::playedKey($stepIndex, $seatIndex), true);
+            $card = $item->choice(PoolSelection::heldKey($held, $seatIndex));
+
+            if (!is_string($card) || $card === '') {
+                // 419.3.c — ce siège n'a rien gardé : rien à jouer, la résolution continue.
+                continue;
+            }
+
+            $targets[$held] = $card;
+            $destinations = $this->effects->destinationsForStep($game, $effect, $stepIndex, $targets, $item->instanceId, $seatIndex);
+
+            if ($destinations === []) {
+                continue;
+            }
+
+            if (count($destinations) === 1) {
+                $this->playByEffect($game, $item, $effect, $stepIndex, $targets, $destinations[0]);
+
+                continue;
+            }
+
+            $game->clearSuspendedResolution();
+            $game->suspendResolution(new SuspendedResolution(
+                $item->sourceInstanceId(),
+                $seatIndex,
+                $stepIndex,
+                1,
+                SuspensionStage::Location,
+            ));
+
+            return true;
+        }
+
+        return false;
+    }
+
+    /**
      * <a id="la-limited-action"></a>
      * **419.3 — le pas JOUE une carte : ou bien il le fait, ou bien il demande la case.**
      *
@@ -3127,6 +3342,10 @@ final readonly class PlayCard
         int $stepIndex,
         array $targets,
     ): bool {
+        if (($effect->steps[$stepIndex] ?? null)?->byEachSeat === true) {
+            return $this->limitedPlayByEachSeat($game, $item, $effect, $stepIndex, $targets);
+        }
+
         $destinations = $this->effects->destinationsForStep(
             $game,
             $effect,

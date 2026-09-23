@@ -1216,6 +1216,10 @@ final readonly class RiftboundTriggerDetector
             return [];
         }
 
+        if ($listener->filtersTheObject() && $listener->countsOccurrences()) {
+            return $this->theNthMatchingObject($board, $source, $listener, $event);
+        }
+
         if (!$this->atTheRightOccurrence($board, $source, $listener, $event)) {
             return [];
         }
@@ -1267,6 +1271,54 @@ final readonly class RiftboundTriggerDetector
         );
 
         return $seen === $listener->ordinal - 1;
+    }
+
+    /**
+     * <a id="le-nieme-objet-filtre"></a>
+     * **383.1 — « *The first time a friendly unit dies each turn* »** (`Wraith of Echoes`, task-150,
+     * ⚖️ n°2 option A) : un rang posé sur un sujet FILTRÉ.
+     *
+     * ```
+     * 383.1.b. … Example: Wraith of Echoes reads "The first time another friendly unit dies each
+     *          turn, draw 1." …
+     * ```
+     *
+     * **Le compte relit le registre du tour et REFILTRE chaque objet passé** par le MÊME prédicat que
+     * l'objet courant (`passesFilter()`, `#jamais-deux-listes`) : l'instance que le fait nomme se
+     * retrouve où qu'elle soit — Trash compris, le *look-back* de la 808.1.d.3 — et le compilateur
+     * n'admet ce compte que sur des critères qui SURVIVENT au changement de zone (le contrôleur,
+     * 189 ; les types, les coûts imprimés, « *another* »), jamais sur un état qui tombe
+     * (`RiftboundEffectCompiler` `#ordinal-et-filtre`).
+     *
+     * **Un objet qu'on ne retrouve plus ne compte pas, et c'est la lecture de l'objet COURANT** : un
+     * token qui a cessé d'exister (186.1) échoue à `passesFilter()` pour son propre fait comme pour
+     * un fait passé, donc le sujet filtré ignore les tokens de la même façon dans les deux sens —
+     * un écart NOMMÉ (le fait ne décrit pas son objet, la famille F de la task-71), jamais deux
+     * réponses pour une même question.
+     *
+     * **La 383.1.b est tenue par l'ORDRE**, comme au registre : de deux objets satisfaisants dans un
+     * même fait, le Nième au total part, et lui seul.
+     *
+     * @param array{selfInstanceId: string, controllerIndex: int, ...} $source
+     *
+     * @return list<string|null>
+     */
+    private function theNthMatchingObject(
+        Boardgame $board,
+        array $source,
+        TriggerListener $listener,
+        EmittedEvent $event,
+    ): array {
+        $seen = 0;
+
+        foreach ($board->turnLedger()->sameEventsBefore($event) as $earlier) {
+            $seen += count($this->matchingObjects($board, $source, $listener, $earlier));
+        }
+
+        $position = (int) $listener->ordinal - 1 - $seen;
+        $matching = $this->matchingObjects($board, $source, $listener, $event);
+
+        return $position >= 0 && isset($matching[$position]) ? [$matching[$position]] : [];
     }
 
     /**

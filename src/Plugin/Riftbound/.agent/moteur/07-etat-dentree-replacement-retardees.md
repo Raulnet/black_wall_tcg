@@ -75,6 +75,17 @@ task-84 ne sait pas lire laisse la carte refusée sous **le nom de la condition*
 lecteur depuis la task-120 (`#un-replacement-de-mort`), et ce qu'il ne lit pas est dehors, nommé.
 Détail, somme close et remesures : [task-85](../../../../../docs/tasks/task-85-l-etat-d-entree.md#mesures).
 
+<a id="le-manque-dun-channel"></a>
+**« *IF YOU COULDN'T CHANNEL N RUNES THIS WAY, DRAW 1* » COMPARE LE DEMANDÉ AU FAIT** (430.3, 430.5,
+task-150, ⚖️ n°6 option A — `Mobilize`, `Catalyst of Aeons`). Le nœud `shortfall` compile en DEUX
+pas : le Channel, puis une `ShortfallInstruction` qui cite son rang et s'exécute si le Channel a
+posé MOINS qu'il ne demandait (« *as many as possible* », 430.3). **Le nombre posé est TRANSITOIRE** :
+il vit dans la boucle d'`EffectExecutor::execute()` (`#le-manque-est-transitoire`), mesuré à ce qui a
+quitté les Rune Decks — rien ne suspend entre l'écrivain et le lecteur, le compilateur refusant qu'un
+pas du `ifShort` pose une question, donc aucune reprise ne tombe entre eux et **aucun schéma ne
+monte**. Un `shortfall` sur une autre action que le Channel est refusé par son nom
+(`shortfall:action:{effet}`), zéro occupant. Somme close : [task-150](../../../../../docs/tasks/task-150-promising-future-wraith-of-echoes-teemo-time-warp-cannon-barrage-et-mobilize.md#mesures).
+
 <a id="un-replacement-de-mort"></a>
 **UNE MORT PEUT NE PAS AVOIR LIEU (370), ET LE POINT D'INTERCEPTION EST UNIQUE** (task-120).
 `Kill::isReplaced()` `#linterception` est consulté par les **deux** causes de la 428.1.a — la Kill

@@ -38,6 +38,7 @@ use App\Plugin\Riftbound\Game\Effect\ModifierInstruction;
 use App\Plugin\Riftbound\Game\Effect\PlayerRestrictionInstruction;
 use App\Plugin\Riftbound\Game\Effect\PoolRest;
 use App\Plugin\Riftbound\Game\Effect\PoolSelection;
+use App\Plugin\Riftbound\Game\Effect\ShortfallInstruction;
 use App\Plugin\Riftbound\Game\Layers\AdditionalCostKeyword;
 use App\Plugin\Riftbound\Game\Layers\EffectDuration;
 use App\Plugin\Riftbound\Game\Layers\EffectLayer;
@@ -61,6 +62,7 @@ use App\Plugin\Riftbound\Game\Play\AdditionalCost;
 use App\Plugin\Riftbound\Game\Play\AmbushPermission;
 use App\Plugin\Riftbound\Game\Play\CardAdditionalCost;
 use App\Plugin\Riftbound\Game\Play\CardCost;
+use App\Plugin\Riftbound\Game\Play\LimitedPlay;
 use App\Plugin\Riftbound\Game\Play\MightBound;
 use App\Plugin\Riftbound\Game\Play\PlayLocation;
 use App\Plugin\Riftbound\Game\Play\PurposeClause;
@@ -549,6 +551,9 @@ final readonly class RiftboundEffectCompiler
      * `#le-quatorzieme`). Un seul occupant au corpus, `Bellows Breath`.
      */
     private const TARGET_SAME_LOCATION = 'is_at_same_location';
+
+    /** 464.2.c.3 — « *in combat* », une dérivation et non un état ({@see TargetRequirement} `#en-combat`). */
+    private const TARGET_IN_COMBAT = 'is_in_combat';
 
     /** 355.13 — le `determiner` d'une clause qui fait désigner de zéro à N objets (`#jusqu-a-n`). */
     private const UP_TO_DETERMINER = 'up_to';
@@ -3786,11 +3791,26 @@ final readonly class RiftboundEffectCompiler
         // aucun objet et entre par la branche `any` (`#ton-nieme-objet`, task-137), donc il
         // n'atteint jamais cette ligne. Ce qui est refusé ici est un rang posé sur un sujet qui
         // décrit RÉELLEMENT un objet.
-        if ($ordinal !== null) {
-            throw new EffectNotCompilable(
-                EffectCompilationRefusal::UnsupportedTrigger,
-                'ordinal:filtered_subject',
-            );
+        //
+        // **Depuis la task-150 (⚖️ n°2, option A), le rang est ADMIS quand le filtre ne porte que des
+        // critères qui SURVIVENT au changement de zone** (`Wraith of Echoes`, que la 383.1.b cite) :
+        // le contrôleur (189), les types et les coûts imprimés, « *another* » (l'identité de
+        // l'instance). Le registre porte l'instance de chaque fait passé, et le détecteur la
+        // redécrit par le même prédicat que l'objet courant
+        // (`RiftboundTriggerDetector` `#le-nieme-objet-filtre`). Trois formes gardent leur refus,
+        // chacune sous son nom : un ÉTAT qui tombe (124.1 — seul `stunned` a un instantané, et au
+        // fait COURANT seulement), un LIEU (une unité « *here* » passée peut avoir bougé depuis), une
+        // CIRCONSTANCE du fait (la charge utile d'un fait passé n'est pas relue).
+        if ($ordinal !== null && $conditions !== []) {
+            throw new EffectNotCompilable(EffectCompilationRefusal::UnsupportedTrigger, 'ordinal:filtered_subject:state');
+        }
+
+        if ($ordinal !== null && $location !== TriggerSubject::LOCATION_ANY) {
+            throw new EffectNotCompilable(EffectCompilationRefusal::UnsupportedTrigger, 'ordinal:filtered_subject:location');
+        }
+
+        if ($ordinal !== null && $qualifiers !== []) {
+            throw new EffectNotCompilable(EffectCompilationRefusal::UnsupportedTrigger, 'ordinal:filtered_subject:qualifier');
         }
 
         return new TriggerListener(
@@ -3803,6 +3823,7 @@ final readonly class RiftboundEffectCompiler
             $statFloors,
             turnOwner: $turnOwner,
             window: $window,
+            ordinal: $ordinal,
             controller: $controller,
             conditions: $conditions,
             excludesSelf: $excludesSelf,
@@ -5538,6 +5559,7 @@ final readonly class RiftboundEffectCompiler
             state: $requirement->state,
             tags: $requirement->tags,
             excludes: TargetExclusion::source(),
+            inCombat: $requirement->inCombat,
         ));
     }
 
@@ -6024,7 +6046,11 @@ final readonly class RiftboundEffectCompiler
                 // est UN geste du règlement sur TROIS nœuds, et il peut commencer n'importe où dans
                 // la séquence (`#choisir-dans-un-lot`). Quand la forme correspond, il compile en UN
                 // pas et la boucle reprend après lui ; sinon `$read` vaut zéro et rien ne change.
-                $read = $this->poolSelectionInto($siblings, $taken, $steps, $bindings, $looksBack);
+                // 436.1 / 303.2.a — « *EACH player looks at …, chooses one, … each player plays
+                // those cards* » (`Promising Future`, task-150) : lu avant le lot d'un seul siège,
+                // qui refuserait sa zone d'un AUTRE propriétaire que le contrôleur.
+                $read = $this->eachPlayerPoolInto($siblings, $taken, $steps);
+                $read = $read > 0 ? $read : $this->poolSelectionInto($siblings, $taken, $steps, $bindings, $looksBack);
 
                 if ($read > 0) {
                     $taken += $read;
@@ -6133,6 +6159,12 @@ final readonly class RiftboundEffectCompiler
             return;
         }
 
+        if ($kind === 'shortfall') {
+            $this->shortfallInto($node, $steps, $bindings, $looksBack);
+
+            return;
+        }
+
         // 135.2.b — « *Play four 1 [M] Recruit unit tokens* » est QUATRE instructions, et le
         // compilateur les écrit (`#repeat-se-deroule`). L'exécuteur ne gagne aucune boucle.
         if ($kind === 'repeat') {
@@ -6176,6 +6208,58 @@ final readonly class RiftboundEffectCompiler
         }
 
         $this->push($steps, $bindings, $this->step($node, $bindings, $steps), $node);
+    }
+
+    /**
+     * <a id="un-manque-est-deux-pas"></a>
+     * **430.3 / 430.5 — « *Channel N runes exhausted. If you couldn't channel N runes this way, draw
+     * 1* »** (`Mobilize`, `Catalyst of Aeons`, task-150, ⚖️ n°6 option A) : DEUX pas — l'action, puis
+     * un pas qui compare ce qu'elle a FAIT à ce qu'elle demandait
+     * ({@see ShortfallInstruction} `#le-resultat-dun-pas`).
+     *
+     * **Un seul écrivain est admis, le Channel** (`#un-seul-ecrivain`) : c'est la seule Game Action
+     * que la 430.3 fasse s'exécuter « *as many as possible* » sous un manque que le corpus teste.
+     * Toute autre action est refusée par son nom (`shortfall:action:{effet}`), et un Channel dont le
+     * nombre est dérivé aussi (`shortfall:action:amount`) — comparer à une recette demanderait de la
+     * relire au moment du manque.
+     *
+     * **Le `ifShort` ne s'arrête jamais** : `branchSteps()` refuse un pas qui pose une question, ce
+     * qui garantit qu'aucune reprise ne tombe entre l'écrivain et le lecteur — le nombre ne vit que
+     * le temps de la boucle d'{@see EffectExecutor::execute()}.
+     *
+     * @param array<string, mixed> $node
+     * @param list<EffectStep>     $steps
+     * @param array<string, int>   $bindings
+     *
+     * @throws EffectNotCompilable
+     */
+    private function shortfallInto(array $node, array &$steps, array &$bindings, bool $looksBack): void
+    {
+        $action = is_array($node['action'] ?? null) ? $node['action'] : [];
+        $effectId = is_string($action['effectId'] ?? null) ? $action['effectId'] : 'malformed';
+
+        if (($action['kind'] ?? null) !== 'action' || $effectId !== ExecutableEffect::Channel->value) {
+            throw new EffectNotCompilable(EffectCompilationRefusal::UnsupportedNode, 'shortfall:action:' . $effectId);
+        }
+
+        $rank = count($steps);
+        $this->flattenInto($action, $steps, $bindings, $looksBack);
+
+        $channel = $steps[$rank] ?? null;
+
+        if (count($steps) !== $rank + 1 || $channel === null || $channel->effect !== ExecutableEffect::Channel
+            || $channel->amount === null || $channel->amount < 1 || $channel->byEachSeat || $channel->ownerOfStep !== null
+        ) {
+            throw new EffectNotCompilable(EffectCompilationRefusal::UnsupportedNode, 'shortfall:action:amount');
+        }
+
+        $then = $this->branchSteps($node['ifShort'] ?? null, $bindings, 'if_short', $looksBack, 'shortfall', $steps);
+
+        if ($then === []) {
+            throw new EffectNotCompilable(EffectCompilationRefusal::UnsupportedNode, 'shortfall:if_short:empty');
+        }
+
+        $steps[] = new EffectStep(new ShortfallInstruction($rank, $channel->amount, $then));
     }
 
     /**
@@ -6459,6 +6543,7 @@ final readonly class RiftboundEffectCompiler
             entersExhausted: $step->entersExhausted,
             ownerOfStep: $step->ownerOfStep,
             byEachSeat: $step->byEachSeat,
+            startsWithNextPlayer: $step->startsWithNextPlayer,
             movesToDefendedBattlefield: $step->movesToDefendedBattlefield,
             destinationIsBattlefield: $step->destinationIsBattlefield,
             // 422.1 / 124 — les deux derniers écrits depuis, recopiés pour la raison que le
@@ -7255,6 +7340,99 @@ final readonly class RiftboundEffectCompiler
     }
 
     /**
+     * <a id="chaque-joueur-regarde-puis-joue"></a>
+     * **436.1 / 419.3 / 303.2.a — « *Each player looks at the top 5 cards of their Main Deck,
+     * chooses one, then recycles the rest. Starting with the next player, each player plays those
+     * cards, ignoring Energy costs.* »** (`Promising Future`, task-150, ⚖️ n°1 option A).
+     *
+     * Quatre nœuds, DEUX pas :
+     *
+     * | Rang | Ce que le pas fait | Qui |
+     * |---|---|---|
+     * | k | le lot de la 136, dont la carte désignée est GARDÉE au dessus ({@see PoolSelection} `#garder-pour-plus-tard`) et le reste recyclé | chaque siège sur SON deck, dans l'ordre du tour (303.2.a) |
+     * | k+1 | un `play` de la 419.3 lié au rang k, Energy ignorée (356.1.b.1), joué par le propriétaire | chaque siège, en partant du joueur SUIVANT (`EffectStep` `#en-partant-du-suivant`) |
+     *
+     * **La référence AVANT de la grammaire est lue, et c'est une lecture sans supposition** : le
+     * propriétaire de la zone regardée est écrit `target_binding` vers le `choose` qui SUIT, alors
+     * que le `source: each_player` du nœud dit déjà « *their* Main Deck ». La forme est vérifiée
+     * nœud par nœud — le `choose` lie exactement ce binding et prend `fromAmong` le lot, le
+     * recyclage et le `play` sont tous deux `each_player` et visent ce lot et ce choix —, et toute
+     * autre forme rend 0 : le lecteur ordinaire la refuse ensuite sous son nom.
+     *
+     * **Un sort désigné n'est pas offert** ({@see \App\Plugin\Riftbound\Game\Effect\PoolCandidates}
+     * `#moins-que-la-carte`) : le `play` de la 419.3 ne sait pas jouer un sort en résolution, donc la
+     * désignation est bornée aux permanents — le moteur offre MOINS que la carte, et la 738 (deux
+     * `Time Warp` joués ainsi) reste hors de portée tant que `play:spell` tient.
+     *
+     * @param list<mixed>      $siblings
+     * @param list<EffectStep> $steps
+     *
+     * @throws EffectNotCompilable
+     */
+    private function eachPlayerPoolInto(array $siblings, int $at, array &$steps): int
+    {
+        if (!isset($siblings[$at], $siblings[$at + 1], $siblings[$at + 2], $siblings[$at + 3])) {
+            return 0;
+        }
+
+        [$look, $choose, $recycle, $play] = array_slice($siblings, $at, 4);
+
+        if (!is_array($look) || !is_array($choose) || !is_array($recycle) || !is_array($play)
+            || ($look['kind'] ?? null) !== 'action'
+            || ($look['effectId'] ?? null) !== ExecutableEffect::Predict->value
+            || ($look['source']['role'] ?? null) !== self::EACH_PLAYER_ROLE
+        ) {
+            return 0;
+        }
+
+        $target = is_array($look['target'] ?? null) ? $look['target'] : [];
+        $zone = is_array($target['zone'] ?? null) ? $target['zone'] : [];
+        $looked = $target['bindingId'] ?? null;
+        $size = $target['quantity']['amount'] ?? null;
+        $chooseTarget = is_array($choose['target'] ?? null) ? $choose['target'] : [];
+        $chosen = $chooseTarget['bindingId'] ?? null;
+
+        if (!is_string($looked) || !is_string($chosen) || !is_int($size) || $size < 1
+            || ($target['determiner'] ?? null) !== 'exactly'
+            || ($zone['zoneId'] ?? null) !== ZoneId::MainDeck->value
+            || ($zone['position'] ?? null) !== 'top'
+            || ($zone['owner']['role'] ?? null) !== self::TARGET_BINDING_ROLE
+            || ($zone['owner']['targetBindingId'] ?? null) !== $chosen
+            || ($choose['kind'] ?? null) !== 'choose'
+            || ($chooseTarget['determiner'] ?? null) !== self::SUPPORTED_DETERMINER
+            || $this->referencedBinding($chooseTarget['fromAmong'] ?? null, 'target_binding') !== $looked
+            || !$this->recyclesTheRest($recycle, $looked)
+            || ($recycle['source']['role'] ?? null) !== self::EACH_PLAYER_ROLE
+            || ($play['kind'] ?? null) !== 'action'
+            || ($play['effectId'] ?? null) !== ExecutableEffect::Play->value
+            || ($play['source']['role'] ?? null) !== self::EACH_PLAYER_ROLE
+            || $this->referencedBinding($play['target']['reference'] ?? null, self::TARGET_BINDING_ROLE) !== $chosen
+        ) {
+            return 0;
+        }
+
+        $read = PlayEffectShape::readFromPool($play, false);
+        $limited = new LimitedPlay($read->cost, $read->destination, byOwner: true, fromPool: true);
+        $rank = count($steps);
+
+        $steps[] = new EffectStep(
+            ExecutableEffect::Play,
+            play: $limited,
+            byEachSeat: true,
+            fromPool: new PoolSelection($size, false, false, PoolRest::Recycle, holdsForLater: true),
+        );
+        $steps[] = new EffectStep(
+            ExecutableEffect::Play,
+            boundToStep: $rank,
+            play: $limited,
+            byEachSeat: true,
+            startsWithNextPlayer: true,
+        );
+
+        return 4;
+    }
+
+    /**
      * **Le pas qui DÉSIGNE dans le lot**, avec les termes que son geste demande.
      *
      * @param array{effectId: string, node: array<string, mixed>, optional: bool, binding: ?string, banishes: bool, types: list<string>} $take
@@ -7944,6 +8122,7 @@ final readonly class RiftboundEffectCompiler
             'entersExhausted' => $step->entersExhausted,
             'ownerOfStep' => $step->ownerOfStep,
             'byEachSeat' => $step->byEachSeat,
+            'startsWithNextPlayer' => $step->startsWithNextPlayer,
         ];
     }
 
@@ -8023,9 +8202,47 @@ final readonly class RiftboundEffectCompiler
      * d'une carte au singulier. Un `reveal 2` suivi d'un « *if it's* » nommerait un objet parmi
      * deux, ce qu'aucune carte du corpus n'écrit et que ce prédicat ne prétend pas trancher.
      */
-    private function revealsTheTopOfTheDeck(?EffectStep $step): bool
+    private function revealsTheTopOfTheDeck(?EffectStep $step, bool $aLot = false): bool
     {
-        return $step !== null && $step->effect === ExecutableEffect::Reveal && $step->amount === 1;
+        // 416 (task-150) — un recyclage peut redire un LOT (« *recycle them* ») ; « *draw it* » et
+        // « *put it* » ne redisent qu'UNE carte.
+        return $step !== null && $step->effect === ExecutableEffect::Reveal
+            && ($aLot ? $step->amount !== null && $step->amount >= 1 : $step->amount === 1);
+    }
+
+    /**
+     * **424 — la taille du lot que le pas lié a révélé**, ou `null` (`#le-compte-dun-lot`).
+     *
+     * @param array<string, mixed> $node
+     * @param array<string, int>   $bindings
+     * @param list<EffectStep>     $steps
+     */
+    private function referencedRevealSize(array $node, array $bindings, array $steps): ?int
+    {
+        $target = is_array($node['target'] ?? null) ? $node['target'] : [];
+        $binding = $this->referencedBinding($target['reference'] ?? null, self::TARGET_BINDING_ROLE);
+        $step = $binding === null ? null : ($steps[$bindings[$binding] ?? -1] ?? null);
+
+        return $step !== null && $this->revealsTheTopOfTheDeck($step, true) ? $step->amount : null;
+    }
+
+    /**
+     * <a id="le-lot-du-dernier-reveal"></a>
+     * **424 — le lot qu'un pas ANTÉRIEUR de cette résolution a révélé du dessus du Main Deck**, ou
+     * `null` (`DerivedAmountShape` `#le-compte-dun-lot`). Le DERNIER : un compte parle du lot qui
+     * vient d'être présenté, et le corpus n'en écrit jamais deux dans un même effet.
+     *
+     * @param list<EffectStep> $steps
+     */
+    private function revealedLotSize(array $steps): ?int
+    {
+        foreach (array_reverse($steps) as $step) {
+            if ($step->fromPool === null && $this->revealsTheTopOfTheDeck($step, true)) {
+                return $step->amount;
+            }
+        }
+
+        return null;
     }
 
     /**
@@ -8475,6 +8692,8 @@ final readonly class RiftboundEffectCompiler
                 || $step->effect->looksAtTheTopOfTheDeck()
                 || $step->choosesLocation
                 || $step->effect instanceof DelayedInstruction
+                // 430.5 — un manque lit la boucle d'`execute()`, qu'une branche ne traverse pas.
+                || $step->effect instanceof ShortfallInstruction
             ) {
                 throw new EffectNotCompilable(
                     EffectCompilationRefusal::UnsupportedNode,
@@ -10423,6 +10642,7 @@ final readonly class RiftboundEffectCompiler
                 // 423.1.a / 414.1 — l'état voyage avec le reste : une origine resserrée ne dit
                 // rien de l'état, donc l'oublier ici l'effacerait en silence.
                 $requirement->state,
+                inCombat: $requirement->inCombat,
             );
         }
 
@@ -10548,11 +10768,16 @@ final readonly class RiftboundEffectCompiler
         // et non la carte (`#la-carte-revelee-est-lobjet-de-laction`). Un `place_in_zone` n'en
         // prend AUCUN — son paramètre est la destination (`ExecutableEffect` `#place-in-zone`) —,
         // donc la question est posée à l'effet plutôt qu'au seul drapeau.
-        $one = $redescribesTheRevealed && $effect->takesAmount() ? 1 : null;
+        //
+        // 416 / 424 (task-150) — « *then recycle **them*** » (`Teemo, Strategist`) redit un LOT de N
+        // cartes révélées et non une seule : le recyclage en prend N, toutes encore au dessus.
+        $one = $redescribesTheRevealed && $effect->takesAmount()
+            ? ($effect === ExecutableEffect::Recycle ? ($this->referencedRevealSize($node, $bindings, $steps) ?? 1) : 1)
+            : null;
 
         [$printed, $derived] = $noAmount || $revealed !== null || $predicted !== null || $one !== null
             ? [$noAmount ? null : ($revealed ?? $predicted ?? $one), null]
-            : $this->amountOf($node, $effect, $dealtBy, $bindings);
+            : $this->amountOf($node, $effect, $dealtBy, $bindings, $this->revealedLotSize($steps));
 
         return new EffectStep(
             $effect,
@@ -10825,7 +11050,7 @@ final readonly class RiftboundEffectCompiler
         $binding = $this->referencedBinding($target['reference'] ?? null, self::TARGET_BINDING_ROLE);
         $rank = $binding === null ? null : ($bindings[$binding] ?? null);
 
-        if ($rank === null || !$this->revealsTheTopOfTheDeck($steps[$rank] ?? null)) {
+        if ($rank === null || !$this->revealsTheTopOfTheDeck($steps[$rank] ?? null, $effect === ExecutableEffect::Recycle)) {
             return false;
         }
 
@@ -12573,6 +12798,12 @@ final readonly class RiftboundEffectCompiler
             sameLocation: $this->targetGroupsByLocation($target),
             // 355.14 — le PLANCHER, `null` partout sauf sur un `ready` à montant.
             minimum: $exactly,
+            // 464.2.c.3 — « *all enemy units in combat* » (`Cannon Barrage`, task-150).
+            inCombat: in_array(
+                self::TARGET_IN_COMBAT,
+                is_array($target['filter']['namedConditions'] ?? null) ? $target['filter']['namedConditions'] : [],
+                true,
+            ),
         );
     }
 
@@ -12895,7 +13126,9 @@ final readonly class RiftboundEffectCompiler
     private function assertOnlyHere(array $conditions, string $effectId): void
     {
         foreach ($conditions as $condition) {
-            if ($condition === self::TARGET_HERE || $condition === self::TARGET_SAME_LOCATION) {
+            if ($condition === self::TARGET_HERE || $condition === self::TARGET_SAME_LOCATION
+                || $condition === self::TARGET_IN_COMBAT
+            ) {
                 continue;
             }
 
@@ -13380,6 +13613,8 @@ final readonly class RiftboundEffectCompiler
         ExecutableEffect $effect,
         ?DamageSource $dealtBy = null,
         array $bindings = [],
+        // 424 — `#le-lot-du-dernier-reveal`, `null` quand aucun pas n'a révélé de lot.
+        ?int $revealedLot = null,
     ): array {
         $raw = $node['amount'] ?? null;
         $kind = is_array($raw) && is_string($raw['kind'] ?? null) ? $raw['kind'] : null;
@@ -13410,7 +13645,7 @@ final readonly class RiftboundEffectCompiler
             // ({@see DerivedAmountShape} `#deux-ecritures-un-referent`).
             // 359.3.e.13 — et le coût d'une carte DÉFAUSSÉE se lit sur le rang qui l'a prise
             // ({@see DerivedAmountShape} `#le-cout-de-la-defaussee`).
-            return [null, DerivedAmountShape::read($raw, allowsMight: true, dealtBy: $dealtBy, bindings: $bindings)];
+            return [null, DerivedAmountShape::read($raw, allowsMight: true, dealtBy: $dealtBy, bindings: $bindings, revealedLot: $revealedLot)];
         } catch (UnreadableDerivedAmount $refusal) {
             throw new EffectNotCompilable(EffectCompilationRefusal::UnsupportedNode, $refusal->detail);
         }

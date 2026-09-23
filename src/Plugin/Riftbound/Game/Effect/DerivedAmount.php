@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Plugin\Riftbound\Game\Effect;
 
 use App\Plugin\Riftbound\Game\Effect\Condition\BoardPredicate;
+use App\Plugin\Riftbound\Game\Layers\PrintedOnlyKeyword;
 use App\Plugin\Riftbound\Game\Play\TargetRequirement;
 
 /**
@@ -192,7 +193,22 @@ final readonly class DerivedAmount
         public bool $aggregatesHighest = false,
         /** 194 — une ressource du CONTRÔLEUR, lue sur le joueur et jamais sur un objet (`#une-ressource-du-joueur`). */
         public ?PlayerStat $playerStat = null,
+        /**
+         * <a id="le-lot-revele"></a>
+         * **424 / 811.5 — la taille du LOT qu'un pas antérieur a révélé**, quand le compte porte sur
+         * lui et non sur le Board (`Teemo, Strategist`, « *for each card with [Hidden]* », task-150,
+         * ⚖️ n°3 option A — le ⚖️ n°2 de la task-141). Le lot est le PRÉFIXE du Main Deck relu à
+         * l'exécution ({@see PoolCandidates::lookedAt()}) : rien n'est stocké, la stance de
+         * `#choisir-dans-un-lot-regarde`.
+         */
+        public ?int $lotSize = null,
+        /** 811.5 — le mot-clef IMPRIMÉ que le compte d'un lot exige (`#le-lot-revele`). */
+        public ?PrintedOnlyKeyword $lotKeyword = null,
     ) {
+        if (($lotSize === null) !== ($lotKeyword === null)) {
+            throw new \LogicException('Rule 424: a counted lot names its size and the keyword it counts, together.');
+        }
+
         if ($aggregatesHighest) {
             if ($stat === null || $population === null || $factor !== null || $condition !== null
                 || $subjectStep !== null || $readsSource || $readsModifiedObject
@@ -204,7 +220,7 @@ final readonly class DerivedAmount
         }
 
         $forms = ($stat !== null ? 1 : 0) + ($population !== null ? 1 : 0) + ($condition !== null ? 1 : 0)
-            + ($playerStat !== null ? 1 : 0);
+            + ($playerStat !== null ? 1 : 0) + ($lotSize !== null ? 1 : 0);
 
         if ($forms !== 1) {
             throw new \LogicException(
@@ -212,7 +228,7 @@ final readonly class DerivedAmount
             );
         }
 
-        if (($factor === null) !== ($population === null)) {
+        if (($factor === null) !== ($population === null && $lotSize === null)) {
             throw new \LogicException('Rule 359.3.f.4: a counted population carries its factor, the other forms carry none.');
         }
 
@@ -306,6 +322,16 @@ final readonly class DerivedAmount
         return new self(null, $factor, $population);
     }
 
+    /** 424 / 811.5 — « *for each card with [Hidden]* » parmi les N cartes révélées (`#le-lot-revele`). */
+    public static function ofRevealedCount(int $factor, int $lotSize, PrintedOnlyKeyword $keyword): self
+    {
+        if ($lotSize < 1) {
+            throw new \LogicException('Rule 424: a revealed lot holds at least one card.');
+        }
+
+        return new self(null, $factor, null, lotSize: $lotSize, lotKeyword: $keyword);
+    }
+
     /**
      * 359.3.e — « *Deal 2. If …, deal 4 instead.* » : les DEUX nombres de la carte, et ce qui
      * choisit entre eux (`#le-instead-nest-pas-un-replacement`).
@@ -373,6 +399,9 @@ final readonly class DerivedAmount
             $this->readsSource,
             $this->readsModifiedObject,
             $this->aggregatesHighest,
+            $this->playerStat,
+            $this->lotSize,
+            $this->lotKeyword,
         );
     }
 
@@ -398,6 +427,10 @@ final readonly class DerivedAmount
 
         if ($this->condition !== null) {
             return 'conditional:' . $this->condition->label() . ':' . $this->ifTrue . '/' . $this->ifFalse;
+        }
+
+        if ($this->lotSize !== null) {
+            return 'count:lot:' . $this->lotSize . ':' . $this->factor . 'x';
         }
 
         return 'count:' . $this->factor . 'x';

@@ -71,9 +71,13 @@ final class GameSessionPlaySpellTest extends WebTestCase
     private const SPELL = 'ogn-083-298';
 
     /**
-     * `Catalyst of Aeons` — un sort que ce moteur ne sait PAS exécuter : « *Channel 2 runes
-     * exhausted. If you couldn't channel 2 runes this way, draw 1.* » compile en un nœud
-     * `shortfall`, que `RiftboundEffectCompiler` refuse (`unsupported_node`).
+     * `Bullet Time` — un sort que ce moteur ne sait PAS exécuter : son coût en résolution est une
+     * SUITE qui porte une ressource (`unsupported_node:cost_gated:sequence:resource`), 1 Energy et
+     * aucun Power.
+     *
+     * <a id="elle-a-change-150"></a>
+     * **Il a remplacé `Catalyst of Aeons` (ogn-138-298) le 2026-09-24** (task-150) : le nœud
+     * `shortfall` a un exécuteur (430.5, `ShortfallInstruction`), donc Catalyst compile et se joue.
      *
      * <a id="elle-a-change"></a>
      * **Elle a remplacé `Abandon` (unl-131-219) le 2026-09-05** (task-72) : ce sort-là *contrait et
@@ -87,7 +91,7 @@ final class GameSessionPlaySpellTest extends WebTestCase
      * Celle-ci ne CIBLE rien, donc elle ne peut jamais glisser vers `no_legal_choice` : le seul
      * chemin par lequel elle changerait de couche est un exécuteur pour `shortfall`.
      */
-    private const UNPLAYABLE_SPELL = 'ogn-138-298';
+    private const UNPLAYABLE_SPELL = 'ogn-268-298';
 
     /**
      * `Progress Day` — 6 Energy + 1 Power Mind, « Draw 4 », et **aucun mot-clef**.

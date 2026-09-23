@@ -194,6 +194,28 @@ carte d'un lot, ce qui est l'aveu et non une stratégie
 Somme close des cinq, les deux paires CPU et le verdict e2e :
 [task-136](../../../../../docs/tasks/task-136-choisir-dans-un-lot-regarde.md#mesures).
 
+<a id="chaque-joueur-regarde"></a>
+**« *EACH PLAYER LOOKS AT THE TOP 5, CHOOSES ONE … STARTING WITH THE NEXT PLAYER, EACH PLAYER PLAYS
+THOSE CARDS* » EST LE LOT DE LA 136 POSÉ À CHAQUE SIÈGE** (436.1, 419.3, 303.2.a, task-150, ⚖️ n°1
+option A — `Promising Future`). Quatre nœuds, deux pas :
+
+| Rang | Ce qui s'y passe | Ordre |
+|---|---|---|
+| k | chaque siège désigne une carte de SON lot (`PoolSelection::$holdsForLater`), figée dans les choix de l'item (`predict:{rang}:{siège}`, 355.15), le reste recyclé | le Turn Player d'abord (303.2.a), un siège à la fois au MÊME rang |
+| k+1 | chaque siège joue la carte qu'il a gardée (419.3, Energy ignorée — 356.1.b.1, le Power dû de SON pool) | en partant du joueur SUIVANT (`EffectStep::$startsWithNextPlayer`) |
+
+**Une frame à la fois, jamais deux** (`PlayCard` `#chaque-siege-regarde`, `#chaque-siege-joue`) : la
+question passe au siège suivant en REMPLAÇANT la frame répondue au même rang, la stance de
+`#deux-questions-un-rang`, et un siège est marqué joué AVANT que sa case soit demandée. La case est
+demandée au siège qui JOUE. **Aucun schéma ne monte** — les choix sont opaques depuis la task-82.
+
+**La référence AVANT de la grammaire est LUE** (le propriétaire de la zone est écrit vers le `choose`
+qui suit, alors que `source: each_player` dit déjà « *their* Main Deck ») : la forme est vérifiée
+nœud par nœud, **aucune ligne de `Ast/`**. **Un sort n'est pas désignable** — le moteur ne joue pas
+de sort en résolution (`#le-play-en-resolution`) — donc un lot sans permanent est recyclé en entier :
+c'est offrir MOINS que la carte, et la seconde illustration de la 738 (deux `Time Warp` joués ainsi)
+reste hors de portée. Somme close et remesures : [task-150](../../../../../docs/tasks/task-150-promising-future-wraith-of-echoes-teemo-time-warp-cannon-barrage-et-mobilize.md#mesures).
+
 <a id="bannir-dans-un-lot"></a>
 **ET UNE TROISIÈME SORTIE : BANNIR, PUIS JOUER** (427, 419.3 — task-145). « *Look at the top 5. You
 may banish a unit from among them, then play it, reducing its cost by [5]. Recycle the remaining.* »

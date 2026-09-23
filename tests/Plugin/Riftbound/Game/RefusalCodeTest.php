@@ -147,6 +147,10 @@ final class RefusalCodeTest extends TestCase
             // code que le `recyclePredicted()` juste au-dessus, et pour la même raison : les deux
             // répondent à la MÊME question (436.1) avec un autre geste, donc le même contournement.
             'ActionNotOffered',
+            // 436.1 (task-150) — la carte GARDÉE d'un lot que CHAQUE joueur regarde (`PlayCard`
+            // `#chaque-siege-regarde`) : « aucune » n'est pas une réponse, et une carte hors lot non plus.
+            'ActionNotOffered',
+            'ActionNotOffered',
             // 355.14.e / 355.14.f (task-145) — `assignSplit()` : rien n'attend de répartition,
             // pas ce siège-là, ou une part que l'offre ne porte pas (une liste peut être contournée).
             'NobodyIsAwaited',

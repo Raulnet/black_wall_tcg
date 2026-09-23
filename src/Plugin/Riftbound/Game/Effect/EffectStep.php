@@ -428,8 +428,21 @@ final readonly class EffectStep
          * Posé seulement sur un `deal_damage` qui désigne jusqu'à N objets.
          */
         public bool $splitsItsAmount = false,
+        /**
+         * <a id="en-partant-du-suivant"></a>
+         * **303.2.a lu avec « *starting with the next player* »** (`Promising Future`, task-150,
+         * ⚖️ n°1 option A) : l'ordre du tour d'un pas {@see $byEachSeat} part du joueur QUI SUIT le
+         * contrôleur de la résolution, au lieu du Turn Player. Le 738 le décrit — « *the Second and
+         * Fourth Player choose, banish, and play one Time Warp each* » : le Second joue avant le
+         * Fourth, et le First, contrôleur, en dernier.
+         */
+        public bool $startsWithNextPlayer = false,
     ) {
         $this->assertCoherent();
+
+        if ($startsWithNextPlayer && !$byEachSeat) {
+            throw new \LogicException('Rule 303.2.a: only a step each player performs has an order to start from.');
+        }
 
         if ($splitsItsAmount && ($effect !== ExecutableEffect::DealDamage || $requirement?->maximum === null)) {
             throw new \LogicException('Rule 355.14: only a deal_damage that designates up to N objects splits its amount.');
@@ -536,6 +549,7 @@ final readonly class EffectStep
             entersExhausted: $this->entersExhausted,
             ownerOfStep: $this->ownerOfStep,
             byEachSeat: $this->byEachSeat,
+            startsWithNextPlayer: $this->startsWithNextPlayer,
             // schéma 1.52 — ni l'un ni l'autre ne porte de RANG : ils se recopient tels quels.
             onEventObject: $this->onEventObject,
             byPlayerOfEvent: $this->byPlayerOfEvent,
@@ -606,6 +620,7 @@ final readonly class EffectStep
             entersExhausted: $this->entersExhausted,
             ownerOfStep: $this->ownerOfStep === null ? null : $this->ownerOfStep + $by,
             byEachSeat: $this->byEachSeat,
+            startsWithNextPlayer: $this->startsWithNextPlayer,
             // schéma 1.52 — ni l'un ni l'autre ne porte de RANG : ils se recopient tels quels.
             onEventObject: $this->onEventObject,
             byPlayerOfEvent: $this->byPlayerOfEvent,
@@ -650,6 +665,7 @@ final readonly class EffectStep
             // 411.1 — QUI accomplit ne dépend pas du montant : les deux rôles survivent tels quels.
             ownerOfStep: $this->ownerOfStep,
             byEachSeat: $this->byEachSeat,
+            startsWithNextPlayer: $this->startsWithNextPlayer,
             // schéma 1.52 — ni l'un ni l'autre ne porte de RANG : ils se recopient tels quels.
             onEventObject: $this->onEventObject,
             byPlayerOfEvent: $this->byPlayerOfEvent,

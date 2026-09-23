@@ -7,6 +7,7 @@ namespace App\Plugin\Riftbound\Game\Effect;
 use App\Plugin\Riftbound\Game\Boardgame;
 use App\Plugin\Riftbound\Game\CardInstance;
 use App\Plugin\Riftbound\Game\Layers\PrintedCharacteristics;
+use App\Plugin\Riftbound\Game\Layers\PrintedOnlyKeyword;
 
 /**
  * **424 / 436.1 — les cartes du lot qu'on a le droit de DÉSIGNER**, et le lecteur UNIQUE de cette
@@ -66,10 +67,7 @@ final readonly class PoolCandidates
             throw new \LogicException('Rule 436.1: this step does not select a card from a looked-at pool.');
         }
 
-        $looked = array_reverse(array_slice(
-            $game->player($seatIndex)->mainDeck->cards(),
-            -$pool->size,
-        ));
+        $looked = $this->lookedAt($game, $seatIndex, $pool->size);
 
         if ($step->effect !== ExecutableEffect::Play) {
             // 124 — « *Put 1 into your hand* » prend n'importe quelle carte : une zone d'arrivée
@@ -99,14 +97,37 @@ final readonly class PoolCandidates
      */
     public function rest(Boardgame $game, int $seatIndex, PoolSelection $pool, ?string $taken): array
     {
-        $looked = array_reverse(array_slice(
-            $game->player($seatIndex)->mainDeck->cards(),
-            -$pool->size,
-        ));
+        $looked = $this->lookedAt($game, $seatIndex, $pool->size);
 
         return array_values(array_filter(
             $looked,
             static fn (CardInstance $card): bool => $card->instanceId !== $taken,
+        ));
+    }
+
+    /**
+     * <a id="le-lot"></a>
+     * **Les N cartes du dessus du Main Deck, dans l'ordre du regard** — la définition UNIQUE de
+     * « le lot » (`#le-dessus-dabord`), lue par la désignation, par « *the rest* » et, depuis la
+     * task-150, par le COMPTE d'un lot révélé (« *for each card with [Hidden]* », `Teemo,
+     * Strategist` — {@see DerivedAmount} `#le-lot-revele`).
+     *
+     * @return list<CardInstance>
+     */
+    public function lookedAt(Boardgame $game, int $seatIndex, int $size): array
+    {
+        return array_reverse(array_slice($game->player($seatIndex)->mainDeck->cards(), -$size));
+    }
+
+    /**
+     * **811.5 — combien de cartes du lot portent ce mot-clef IMPRIMÉ** (`#le-lot`). Lu sur la couche
+     * 0 : une carte du Main Deck n'est pas un Game Object, aucune couche ne l'atteint (477).
+     */
+    public function countWithKeyword(Boardgame $game, int $seatIndex, int $size, PrintedOnlyKeyword $keyword): int
+    {
+        return count(array_filter(
+            $this->lookedAt($game, $seatIndex, $size),
+            fn (CardInstance $card): bool => $this->printed->hasKeyword($card, $keyword),
         ));
     }
 }

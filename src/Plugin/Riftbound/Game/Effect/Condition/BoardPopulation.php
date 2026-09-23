@@ -128,6 +128,12 @@ final readonly class BoardPopulation
                 continue;
             }
 
+            // 718 — « *attached to me* » : une RELATION à la source, lue ici parce que c'est le
+            // seul endroit du balayage qui la connaisse ({@see TargetRequirement} `#attache-a-la-source`).
+            if (!$requirement->admitsAttachment($candidate, $subject)) {
+                continue;
+            }
+
             if ($this->admits($game, $candidate, $requirement, $seatIndex)) {
                 $found[] = $candidate;
             }
@@ -229,6 +235,11 @@ final readonly class BoardPopulation
         }
 
         if (!$requirement->admitsState($candidate)) {
+            return false;
+        }
+
+        // 464.2.c.3 — « *in combat* » se DÉRIVE du plateau ({@see TargetRequirement} `#en-combat`).
+        if (!$requirement->admitsCombat($game, $candidate)) {
             return false;
         }
 
