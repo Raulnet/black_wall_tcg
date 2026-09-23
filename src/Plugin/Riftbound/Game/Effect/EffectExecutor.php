@@ -33,6 +33,7 @@ use App\Plugin\Riftbound\Game\Layers\PrintedCharacteristics;
 use App\Plugin\Riftbound\Game\Play\PlayDestinations;
 use App\Plugin\Riftbound\Game\Play\PlayLocation;
 use App\Plugin\Riftbound\Game\Play\ResourcePurpose;
+use App\Plugin\Riftbound\Game\Play\SuspensionStage;
 use App\Plugin\Riftbound\Game\Play\TargetRequirement;
 use App\Plugin\Riftbound\Game\Trigger\EmittedEvent;
 use App\Plugin\Riftbound\Game\Trigger\EventFacts;
@@ -333,6 +334,14 @@ final readonly class EffectExecutor
             // nommée ({@see PoolSelection}). Laisser `isLimitedPlay()` répondre d'abord jouerait
             // une carte que personne n'a désignée.
             if ($step->selectsFromPool()) {
+                return $index;
+            }
+
+            // <a id="le-split-sarrete"></a>
+            // 355.14.e — le DIXIÈME arrêt : plusieurs cibles se partagent le montant, et la
+            // répartition se décide en résolution ({@see SuspensionStage::Split}). Une cible seule
+            // n'arrête rien — elle prend tout (355.10.d.2), et `perform()` le fait.
+            if ($step->splitsItsAmount && count($multi[$index] ?? []) > 1) {
                 return $index;
             }
 
@@ -2355,6 +2364,36 @@ final readonly class EffectExecutor
         return $step->token ?? throw new \LogicException(
             'Rule 439.3: a Create instruction reached execution without a described object.',
         );
+    }
+
+    /**
+     * <a id="le-montant-a-repartir"></a>
+     * **715.3 — le montant à RÉPARTIR** : l'imprimé plus le Bonus Damage, appliqué UNE fois au
+     * total et jamais par cible (« *the Bonus Damage applies to the amount of Damage that will be
+     * Split* »). Le Bonus se chiffre relativement à la première cible, qui dit la Location d'un
+     * Bonus de lieu : toutes celles d'un « *here* » la partagent.
+     */
+    public function splitTotal(Boardgame $game, int $seatIndex, EffectStep $step, ?string $sourceInstanceId, CardInstance $first): int
+    {
+        return (int) $step->amount + ($this->bonusDamage?->forDeal($game, $seatIndex, $sourceInstanceId, $first) ?? 0);
+    }
+
+    /**
+     * **355.14.e / 417 — infliger une répartition figée**, cible par cible, sans rajouter de Bonus :
+     * la 715.3 l'a déjà mis dans le total (`#le-montant-a-repartir`).
+     *
+     * @param array<string, int> $amounts instance → montant
+     */
+    public function dealSplit(Boardgame $game, array $amounts): void
+    {
+        foreach ($amounts as $instanceId => $amount) {
+            $target = $game->findCard($instanceId);
+
+            // 359.3.e.6 — une cible partie est ignorée ; 417.1.e — zéro n'inflige rien.
+            if ($target !== null && $target->zone()->isOnBoard() && $amount > 0) {
+                $target->markDamage($amount);
+            }
+        }
     }
 
     /**

@@ -177,6 +177,10 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
      * besoin d'une cible pour entrer — il lui suffisait de ne plus en demander une qui n'existe pas.
      */
     private const DESIGNATION_LISTENERS_THAT_COMPILE = [
+        // 355.14 (task-145) — `Volibear, Furious` : « *deal 5 damage split among any number of
+        // enemy units here* », la répartition est le dixième arrêt.
+        'ogn-041-298',
+        'ogn-041a-298',
         // 740.2.a (task-145) — `Mask of Foresight` : « *attacks or defends ALONE* ».
         'ogn-060-298',
         'ogn-076-298',

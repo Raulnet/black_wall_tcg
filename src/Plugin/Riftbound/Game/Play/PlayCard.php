@@ -1089,6 +1089,19 @@ final readonly class PlayCard
             // (task-136). Un pas qui désigne dans un lot est un `play` ou un `place_in_zone` ;
             // laisser `isLimitedPlay()` répondre d'abord ferait jouer une carte que personne n'a
             // désignée, ce que la 355.9.a interdit (`#le-lot-est-une-question`).
+            // <a id="ouvrir-le-split"></a>
+            // 355.14.e — le DIXIÈME arrêt ({@see SuspensionStage::Split}) : la répartition se décide
+            // ici, en résolution, entre les cibles figées à la finalisation (355.14.b).
+            if ($effect->steps[$suspendedAt]->splitsItsAmount) {
+                if ($this->openSplit($game, $item, $effect->steps[$suspendedAt], $suspendedAt, $targets[$suspendedAt] ?? [])) {
+                    return true;
+                }
+
+                $step = $suspendedAt + 1;
+
+                continue;
+            }
+
             if ($effect->steps[$suspendedAt]->selectsFromPool()) {
                 if ($this->openPoolSelection($game, $item, $effect->steps[$suspendedAt], $suspendedAt)) {
                     return true;
@@ -2384,6 +2397,187 @@ final readonly class PlayCard
         ));
 
         return true;
+    }
+
+    /**
+     * **355.14.e — ouvrir la répartition, ou la trancher quand elle n'a qu'une réponse.**
+     *
+     * Les cibles sont celles de la 355.14.b, relues vivantes : une cible partie cesse d'en être une
+     * (359.3.e.6). Une seule cible prend TOUT (355.10.d.2), aucune n'en prend rien ; plusieurs
+     * ouvrent l'arrêt avec `remaining` = le montant à répartir, Bonus de la 715.3 compris
+     * ({@see EffectExecutor::splitTotal()}).
+     *
+     * **⚠️ Plus de cibles que de dégâts (355.14.h) n'a AUCUN occupant** — un montant constant de
+     * N fait désigner au plus N cibles (355.14.c), et rien ne réduit le montant. Le geste de la
+     * 355.14.h (le contrôleur choisit lesquelles cessent d'être des cibles) n'est donc pas écrit :
+     * les premières désignées sont gardées, un aveu nommé plutôt qu'une question sans occupant.
+     *
+     * @param string|list<string> $designated
+     *
+     * @return bool `true` quand la question est posée et que le plateau porte l'arrêt
+     */
+    private function openSplit(Boardgame $game, ChainItem $item, EffectStep $step, int $stepIndex, string|array $designated): bool
+    {
+        $alive = $this->aliveSplitTargets($game, is_string($designated) ? [$designated] : $designated);
+
+        if ($alive === []) {
+            return false;
+        }
+
+        $total = $this->effects->splitTotal($game, $item->controllerIndex, $step, $item->instanceId, $alive[0]);
+        $alive = array_slice($alive, 0, max(1, $total));
+
+        if (count($alive) === 1) {
+            $this->effects->dealSplit($game, [$alive[0]->instanceId => $total]);
+
+            return false;
+        }
+
+        $game->suspendResolution(new SuspendedResolution(
+            $item->sourceInstanceId(),
+            $item->controllerIndex,
+            $stepIndex,
+            $total,
+            SuspensionStage::Split,
+        ));
+
+        return true;
+    }
+
+    /**
+     * <a id="repartir"></a>
+     * **355.14.e / 355.14.f — une cible reçoit son montant**, et la dernière prend le reste.
+     *
+     * Le montant est FIGÉ dans la table de l'item (`split:{rang}:{instance}`, 355.15), et
+     * `remaining` décroît de ce montant. Chaque cible encore sans montant doit pouvoir en recevoir
+     * au moins 1 (355.14.g), donc un montant qui en priverait une est refusé. Quand il n'en reste
+     * qu'une, elle reçoit le reste sans question, et TOUTE la répartition est infligée d'un coup —
+     * la 340.1 n'ouvre aucune fenêtre entre deux réponses.
+     *
+     * @param array<int, string|list<string>> $targets les désignations figées, rang par rang
+     *
+     * @throws TurnRuleViolationException
+     */
+    public function assignSplit(
+        Boardgame $game,
+        int $seatIndex,
+        ChainItem $item,
+        CompiledEffect $effect,
+        array $targets,
+        string $instanceId,
+        int $amount,
+    ): void {
+        $suspended = $game->suspendedResolution();
+
+        if ($suspended === null || $suspended->isAnswered() || !$suspended->stage->asksForASplit()) {
+            throw new TurnRuleViolationException(
+                'Rule 355.14.e: no resolution is waiting for damage to be split.',
+                '355.14.e',
+                RefusalCode::NobodyIsAwaited,
+            );
+        }
+
+        if ($suspended->seatIndex !== $seatIndex) {
+            throw new TurnRuleViolationException(sprintf(
+                'Rule 355.14.e: seat %d controls this split, not seat %d.',
+                $suspended->seatIndex,
+                $seatIndex,
+            ), '355.14.e', RefusalCode::NotYourSeat);
+        }
+
+        $rank = $suspended->stepIndex;
+        $unassigned = $this->unassignedSplitTargets($game, $item, $rank, $targets[$rank] ?? []);
+        $ceiling = $suspended->remaining - (count($unassigned) - 1);
+
+        if (!in_array($instanceId, array_map(static fn (CardInstance $card): string => $card->instanceId, $unassigned), true)
+            || $amount < 1
+            || $amount > $ceiling
+        ) {
+            throw new TurnRuleViolationException(
+                sprintf('Rule 355.14.f: %d damage to "%s" is not a valid part of this split.', $amount, $instanceId),
+                '355.14.f',
+                RefusalCode::ActionNotOffered,
+            );
+        }
+
+        $item->choose(self::splitKey($rank, $instanceId), $amount);
+        $left = $suspended->remaining - $amount;
+        $rest = array_values(array_filter(
+            $unassigned,
+            static fn (CardInstance $card): bool => $card->instanceId !== $instanceId,
+        ));
+
+        $game->clearSuspendedResolution();
+
+        if (count($rest) === 1) {
+            // 355.10.d.2 — la dernière n'a qu'une réponse : le reste.
+            $item->choose(self::splitKey($rank, $rest[0]->instanceId), $left);
+            $this->effects->dealSplit($game, $this->splitAmountsOf($item, $rank));
+            $left = 0;
+        }
+
+        $game->suspendResolution(new SuspendedResolution(
+            $suspended->instanceId,
+            $seatIndex,
+            $rank,
+            $left,
+            SuspensionStage::Split,
+        ));
+    }
+
+    /**
+     * Les cibles de ce rang encore SANS montant, vivantes, dans l'ordre de leur désignation.
+     *
+     * @param string|list<string> $designated
+     *
+     * @return list<CardInstance>
+     */
+    public function unassignedSplitTargets(Boardgame $game, ChainItem $item, int $rank, string|array $designated): array
+    {
+        return array_values(array_filter(
+            $this->aliveSplitTargets($game, is_string($designated) ? [$designated] : $designated),
+            static fn (CardInstance $card): bool => $item->choice(self::splitKey($rank, $card->instanceId)) === null,
+        ));
+    }
+
+    public static function splitKey(int $rank, string $instanceId): string
+    {
+        return sprintf('split:%d:%s', $rank, $instanceId);
+    }
+
+    /**
+     * @param list<string> $designated
+     *
+     * @return list<CardInstance>
+     */
+    private function aliveSplitTargets(Boardgame $game, array $designated): array
+    {
+        $alive = [];
+
+        foreach ($designated as $instanceId) {
+            $card = $game->findCard($instanceId);
+
+            if ($card !== null && $card->zone()->isOnBoard()) {
+                $alive[] = $card;
+            }
+        }
+
+        return $alive;
+    }
+
+    /** @return array<string, int> */
+    private function splitAmountsOf(ChainItem $item, int $rank): array
+    {
+        $prefix = sprintf('split:%d:', $rank);
+        $amounts = [];
+
+        foreach ($item->choices() as $key => $value) {
+            if (str_starts_with((string) $key, $prefix) && is_int($value)) {
+                $amounts[substr((string) $key, strlen($prefix))] = $value;
+            }
+        }
+
+        return $amounts;
     }
 
     /**

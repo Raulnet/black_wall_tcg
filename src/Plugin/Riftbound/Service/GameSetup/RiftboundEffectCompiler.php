@@ -9780,6 +9780,14 @@ final readonly class RiftboundEffectCompiler
             throw new EffectNotCompilable(EffectCompilationRefusal::UnsupportedEffect, $effectId);
         }
 
+        // 355.14 — « *deal 5 damage SPLIT among any number of enemy units here* » (`#le-split`) :
+        // relu comme un « *up to 5* » (355.14.c) dont la répartition se demandera en résolution.
+        $splits = $this->readsASplit($node, $effect);
+
+        if ($splits) {
+            $node = $this->splitAsUpTo($node);
+        }
+
         // <a id="changer-de-zone"></a>
         // 108 / 124 — la FORME d'un changement de zone par instruction, lue avant tout le reste
         // parce qu'elle peut changer le HANDLER : « *return a spell from your trash to your hand* »
@@ -10216,7 +10224,66 @@ final readonly class RiftboundEffectCompiler
             placement: $placement === null
                 ? null
                 : new CardPlacement($placement->destination, $redescribesTheRevealed),
+            // 355.14.e — les cibles se PARTAGENT le montant (`#le-split`).
+            splitsItsAmount: $splits,
         );
+    }
+
+    /**
+     * <a id="le-split"></a>
+     * **355.14 — le SPLIT** (`Volibear, Furious`, task-145, ⚖️ n°4 option A).
+     *
+     * ```
+     * 355.14.a. If a card specifies that an amount of damage may be split among some number of
+     *           Units, then each Unit chosen is Targeted.
+     * 355.14.c. A number of Targets can only be chosen up to … the initial amount of damage …
+     * 355.14.e. The choice of how much damage is divided … is not decided until the resolution.
+     * ```
+     *
+     * **Deux moitiés, et la première est déjà écrite** : la désignation est un « *up to N* »
+     * (355.13, task-132) dont N est le montant imprimé (355.14.c) ; la répartition est l'arrêt
+     * `SuspensionStage::Split` (schéma 1.55). La grammaire écrit « *any number* » en
+     * `determiner: any` et le partage en `distribution: split` : le nœud est RÉÉCRIT en `up_to`
+     * pour que la contrainte de ciblage se lise par le lecteur de la 132, sans une seconde forme.
+     *
+     * **Ce qui reste refusé porte son nom** : un montant DÉRIVÉ (`Alpha Strike`, « *equal to its
+     * Might* », que la grammaire écrit sur un `each`) garde `deal_damage.distribution` — son N ne
+     * se connaît qu'en résolution, quand la 355.14.c le demande à la finalisation. **La 715.3 ne
+     * fait pas grandir N** : le Bonus Damage s'ajoute au montant RÉPARTI, jamais au nombre de cibles
+     * désignables — le moteur offre moins que la règle, jamais plus.
+     *
+     * @param array<string, mixed> $node
+     */
+    private function readsASplit(array $node, ExecutableEffect $effect): bool
+    {
+        $target = is_array($node['target'] ?? null) ? $node['target'] : [];
+        $amount = is_array($node['amount'] ?? null) ? $node['amount'] : [];
+
+        return ($node['distribution'] ?? null) === 'split'
+            && $effect === ExecutableEffect::DealDamage
+            && ($target['determiner'] ?? null) === 'any'
+            && ($target['quantity'] ?? null) === null
+            && ($amount['kind'] ?? null) === 'constant'
+            && is_int($amount['amount'] ?? null)
+            && $amount['amount'] >= 1
+            && ($node['source'] ?? null) === null;
+    }
+
+    /**
+     * @param array<string, mixed> $node
+     *
+     * @return array<string, mixed>
+     */
+    private function splitAsUpTo(array $node): array
+    {
+        /** @var array<string, mixed> $target */
+        $target = $node['target'];
+        $target['determiner'] = self::UP_TO_DETERMINER;
+        $target['quantity'] = ['kind' => 'constant', 'amount' => $node['amount']['amount']];
+        $node['target'] = $target;
+        unset($node['distribution']);
+
+        return $node;
     }
 
     /**

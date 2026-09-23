@@ -17,6 +17,8 @@ use App\Plugin\Riftbound\Game\Decision\Payment\PaymentPolicy;
 use App\Plugin\Riftbound\Game\Decision\Predict\PredictPolicy;
 use App\Plugin\Riftbound\Game\Decision\Reaction\ReactionPolicy;
 use App\Plugin\Riftbound\Game\Decision\Showdown\ShowdownPolicy;
+use App\Plugin\Riftbound\Game\Decision\Split\FirstLegalTargetSplitPolicy;
+use App\Plugin\Riftbound\Game\Decision\Split\SplitPolicy;
 use App\Plugin\Riftbound\Game\Decision\Target\TargetPolicy;
 
 /**
@@ -98,6 +100,11 @@ final readonly class ResolvedSeatProfile
         public LocationPolicy $location,
         public ?string $planSlug = null,
         public ?string $planVersion = null,
+        // 355.14.e — **la CINQUIÈME hors de `policyFor()`** (task-145), sous le même genre que les
+        // quatre précédentes : combien de dégâts à chaque cible d'un split ({@see SplitPolicy}).
+        // Un défaut plutôt qu'un argument de plus à chaque construction : l'aveu est le seul
+        // répondeur écrit, et aucun `behaviour` ne le nomme ([ADR 0065](../../../../../docs/adr/0065-mecanique-de-jeu-et-decision-de-lia-sont-decouplees-et-balisees.md)).
+        public SplitPolicy $split = new FirstLegalTargetSplitPolicy(),
     ) {
     }
 

@@ -330,6 +330,30 @@ enum SuspensionStage: string
      */
     case ActivationCost = 'activation_cost';
 
+    /**
+     * <a id="split"></a>
+     * **355.14.e — « *deal 5 damage SPLIT among any number of enemy units here* »** (`Volibear,
+     * Furious`, task-145, ⚖️ n°4 option A, schéma 1.55,
+     * [ADR 0078](../../../../../docs/adr/0078-schema-1-55-la-repartition-dun-split.md)).
+     *
+     * ```
+     * 355.14.b. The Targets are chosen when the spell or ability is finalized on the chain.
+     * 355.14.e. The choice of how much damage is divided across the split is not decided until the
+     *           resolution of the spell or ability.
+     * 355.14.f. Each Target must receive a valid amount of damage.
+     * 355.14.g. Valid damage is a positive integer amount, greater than or equal to 1 damage.
+     * ```
+     *
+     * Le DIXIÈME arrêt, et le troisième qui suspende une résolution après la destination (449.1)
+     * et le coût (383.3.a.3). La désignation est un « *up to N* » déjà écrit (355.13, task-132) ;
+     * ce qui est neuf est la **répartition**, une question que la règle met en RÉSOLUTION. Ce qui
+     * la distingue des neuf autres : `remaining` n'y compte pas des désignations mais le **montant
+     * restant à répartir**, et chaque réponse (`split:{rang}:{instance}:{montant}`) en retire son
+     * montant. Une cible à la fois ; la DERNIÈRE prend le reste sans qu'on le lui demande
+     * (355.10.d.2), et chaque cible reçoit au moins 1 (355.14.f/g).
+     */
+    case Split = 'split';
+
     /** La règle qui fonde cet arrêt, pour le pas et le refus qui la citent. */
     public function rule(): string
     {
@@ -343,6 +367,7 @@ enum SuspensionStage: string
             self::Location => '449.1',
             self::ResolutionCost => '383.3.a.3',
             self::ActivationCost => '416.3',
+            self::Split => '355.14.e',
         };
     }
 
@@ -365,7 +390,8 @@ enum SuspensionStage: string
             // 383.3.a.3 — comme les trois autres : c'est une RÉSOLUTION arrêtée, donc c'est
             // `resumeResolution()` qui repart au rang suivant. C'est la ligne qui la distingue
             // d'`OptionalCost`, avec laquelle elle partage la question (`#pourquoi-pas-optionalcost`).
-            self::Resolution, self::Predict, self::Location, self::ResolutionCost => false,
+            // 355.14.e — la répartition se décide en RÉSOLUTION, comme les quatre au-dessus.
+            self::Resolution, self::Predict, self::Location, self::ResolutionCost, self::Split => false,
             // 416.3 — comme le `BaseCost` : l'item est Pending, personne n'a résolu, et la réponse
             // rend la capacité finalisable plutôt qu'elle ne reprend une exécution
             // (`#pourquoi-pas-basecost`).
@@ -400,7 +426,7 @@ enum SuspensionStage: string
             // (422.1.a, l'arrêt de la 7b) et jamais celle d'un coût : les deux désignent dans une
             // main et ne se referment pas au même endroit (`#pourquoi-pas-basecost`).
             self::Target, self::OptionalCost, self::Mode, self::Predict, self::Location,
-            self::ResolutionCost, self::ActivationCost => false,
+            self::ResolutionCost, self::ActivationCost, self::Split => false,
         };
     }
 
@@ -466,5 +492,11 @@ enum SuspensionStage: string
     public function asksForACost(): bool
     {
         return $this === self::ResolutionCost;
+    }
+
+    /** 355.14.e — la question est une RÉPARTITION de dégâts entre des cibles figées (`#split`). */
+    public function asksForASplit(): bool
+    {
+        return $this === self::Split;
     }
 }

@@ -428,6 +428,46 @@ celles de la prédiction, ce qui est l'argument pour les traiter ensemble :
 répond **jamais** `done` tant qu'une candidate reste, donc ce que le parcours ne verra jamais est
 le renoncement lui-même.
 
+<a id="repartir-un-split-au-navigateur"></a>
+**LA PORTE NAVIGATEUR D'UNE RÉPARTITION N'EXISTE PAS** (task-145, **zéro ligne de JS écrite**). Le
+moteur sert une attente `choice` d'une SIXIÈME forme — `{stepIndex, source, remaining,
+candidates[{instanceId, cardId, name, min, max}]}`, `remaining` étant le MONTANT de dégâts restant à
+répartir (355.14.e) — et l'identifiant à composer est `split:{stepIndex}:{instance}:{montant}`.
+Aucun module ne sait y répondre : `target.js` désigne une carte sans nombre, et aucune réponse de ce
+dossier ne porte un MONTANT choisi.
+
+Ce qu'une spécification doit trancher :
+
+- **où se dit le montant.** C'est la première question de l'écran dont la réponse est une carte ET
+  un nombre ; un clic sur la cible ne suffit plus, et `min`/`max` sont servis par candidate pour
+  que l'écran n'ait rien à calculer (355.14.g — chaque cible au moins 1) ;
+- **une cible à la fois, et la dernière prend le reste** sans qu'on le lui demande : l'écran voit
+  donc une candidate disparaître à chaque réponse, puis la question se refermer sur la dernière ;
+- **l'entrée d'offre ne porte PAS `instanceId`** (`splitInstanceId`, `RiftboundSplitChoice`
+  `#pas-dinstanceid`) : aucun menu contextuel ne s'y pose, faute de geste de carte pour un montant.
+
+**Un siège CPU y mène sans plateau pré-monté** dès qu'une liste porte `Volibear, Furious` et qu'il
+attaque face à deux unités ennemies ou plus : l'aveu (`first_legal_target`) donne un dégât à chaque
+cible et le reste à la première.
+
+<a id="unless-a-lautre-siege"></a>
+**« *… UNLESS ITS CONTROLLER …* » POSE LA QUESTION À L'AUTRE SIÈGE, ET L'ÉCRAN NE LE DIT PAS**
+(task-145, **zéro ligne de JS écrite**). `Shakedown` et `Hard Bargain` ouvrent l'arrêt de la
+383.3.a.3 (`rescost:accept:` / `rescost:decline:`) au CONTRÔLEUR de la cible — l'adversaire du
+lanceur, le plus souvent —, et le sens des deux réponses est INVERSÉ : accepter paie le prix
+(« *has you draw 2* », « *pays [2]* ») et SAUTE l'instruction, décliner la laisse s'exécuter. Ce
+qu'une spécification doit trancher, en plus de `#un-cout-de-base-optionnel-au-navigateur` dont la
+porte manque déjà :
+
+- **le libellé des deux gestes s'inverse** — « payer » n'y débloque rien, il évite ; l'écran imprime
+  le verbe servi (`accept`, `decline`) et doit dire ce qu'il empêche, pas ce qu'il débloque ;
+- **la question s'adresse au siège qui n'a PAS joué la carte**, pendant la résolution d'un sort
+  adverse : c'est la première fois qu'un joueur humain est interrogé au milieu d'une résolution
+  qu'il ne contrôle pas, hors d'une défausse (422.1.a).
+
+**Un siège CPU subit toujours** (`declines_optional_costs`), donc une partie CPU contre CPU ne montre
+jamais le cas « payé ».
+
 <a id="ce-quune-revelation-montre"></a>
 **CE QU'UNE RÉVÉLATION MONTRE N'EST SERVI NULLE PART** (task-72 T2, **zéro ligne de JS écrite**).
 Le handler `reveal` (424) présente les N cartes du dessus du Main Deck « *to all players* » et la

@@ -144,6 +144,11 @@ final class RefusalCodeTest extends TestCase
             // code que le `recyclePredicted()` juste au-dessus, et pour la même raison : les deux
             // répondent à la MÊME question (436.1) avec un autre geste, donc le même contournement.
             'ActionNotOffered',
+            // 355.14.e / 355.14.f (task-145) — `assignSplit()` : rien n'attend de répartition,
+            // pas ce siège-là, ou une part que l'offre ne porte pas (une liste peut être contournée).
+            'NobodyIsAwaited',
+            'NotYourSeat',
+            'ActionNotOffered',
             // 436.1 (task-136) — la carte désignée n'est PAS parmi celles du LOT, c'est-à-dire
             // plus sur le dessus du Main Deck. Troisième jumelle du `recyclePredicted()` et du
             // `takeRevealed()` ci-dessus, et pour la même raison : les trois répondent à la MÊME
@@ -328,6 +333,8 @@ final class RefusalCodeTest extends TestCase
             'ActionNotOffered',       // 383.3.d
         ],
         'src/Plugin/Riftbound/Service/GameSetup/RiftboundPlayCardAction.php' => [
+            // 355.14.e (task-145) — `chooseSplit()` : plus aucune répartition attendue.
+            'NobodyIsAwaited',
             // 383.3.a.3 (task-81 T2) — plus aucun coût à décider, alors qu'on répond à une attente
             // `choice`. Un client en retard d'un pas, pas une règle en tort — le jumeau exact des
             // trois `NobodyIsAwaited` qui suivent, sous une quatrième règle.
@@ -374,6 +381,10 @@ final class RefusalCodeTest extends TestCase
         // est toujours la même : « cet identifiant y était-il ».
         'src/Plugin/Riftbound/Service/GameSetup/RiftboundSeatOffer.php' => [
             'ActionNotOffered',       // 444
+        ],
+        // 355.14.e (task-145) — une part de répartition que l'offre ne porte pas.
+        'src/Plugin/Riftbound/Service/GameSetup/RiftboundSplitChoice.php' => [
+            'ActionNotOffered',
         ],
         // 355.8 — l'appartenance à la liste des cibles offertes, quatrième énumération et même code
         // que les trois autres : la question est toujours « cet identifiant était-il dans la

@@ -319,6 +319,9 @@ final readonly class RiftboundApplySessionAction
                         => $this->locationChoice($board, $bySeat, $actionId, $offer),
                     str_starts_with($actionId, RiftboundResolutionCost::RESOLUTION_COST . ':')
                         => $this->playCard->decideResolutionCost($board, $bySeat, $actionId),
+                    // 355.14.e (task-145) — CINQ préfixes : une part d'une répartition (`split:`).
+                    str_starts_with($actionId, RiftboundSplitChoice::SPLIT . ':')
+                        => $this->playCard->chooseSplit($board, $bySeat, $actionId),
                     default => $this->playCard->chooseDiscard($board, $bySeat, $actionId),
                 },
                 // 383.3.d — le siège dit dans quel ORDRE ses capacités gagnent la Chain, et le
@@ -408,6 +411,8 @@ final readonly class RiftboundApplySessionAction
             // lecture est celle de la projection, sans quoi l'écran et le routeur ne diraient pas
             // la même chose du même plateau.
             $this->playCard->pendingResolutionCosts($board) !== [] => AwaitingKind::Choice,
+            // 355.14.e (task-145) — la MÊME profondeur : une résolution arrêtée sur une répartition.
+            $this->playCard->pendingSplits($board) !== [] => AwaitingKind::Choice,
             // 383.3.d — après la suspension et AVANT la Chain : ces capacités n'y sont pas encore
             // (`RiftboundTurnEngine` `#ordre-des-declenchements`).
             $board->pendingTriggers()->awaitedSeat() !== null => AwaitingKind::OrderTriggers,
@@ -485,6 +490,7 @@ final readonly class RiftboundApplySessionAction
                 $this->playCard->pendingLocations($board) !== [] => $this->playCard->pendingLocations($board),
                 $this->playCard->pendingResolutionCosts($board) !== []
                     => $this->playCard->pendingResolutionCosts($board),
+                $this->playCard->pendingSplits($board) !== [] => $this->playCard->pendingSplits($board),
                 default => $this->playCard->pendingChoices($board),
             },
             // 383.3.d — les ordres qu'il n'a PAS pris, ce qui est ce qui rend l'aveu mesurable :

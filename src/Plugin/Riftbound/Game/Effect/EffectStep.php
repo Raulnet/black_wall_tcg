@@ -420,8 +420,20 @@ final readonly class EffectStep
          * saurait pas combien de pas sauter (`#un-seul-rang`).
          */
         public ?PoolSelection $fromPool = null,
+        /**
+         * <a id="le-split"></a>
+         * **355.14 — « *deal 5 damage split among any number of enemy units here* »** (`Volibear`,
+         * task-145) : les cibles de ce rang (un « *up to N* », 355.14.c) se PARTAGENT le montant, et
+         * la répartition est une question de RÉSOLUTION (355.14.e, `SuspensionStage::Split`).
+         * Posé seulement sur un `deal_damage` qui désigne jusqu'à N objets.
+         */
+        public bool $splitsItsAmount = false,
     ) {
         $this->assertCoherent();
+
+        if ($splitsItsAmount && ($effect !== ExecutableEffect::DealDamage || $requirement?->maximum === null)) {
+            throw new \LogicException('Rule 355.14: only a deal_damage that designates up to N objects splits its amount.');
+        }
     }
 
     /**
@@ -537,6 +549,7 @@ final readonly class EffectStep
             // recopie telle quelle, et un pas qui la perdrait ne saurait plus où envoyer sa carte
             // (`#ou-la-carte-va`).
             placement: $this->placement,
+            splitsItsAmount: $this->splitsItsAmount,
         );
     }
 
@@ -605,6 +618,7 @@ final readonly class EffectStep
             // recopie telle quelle, et un pas qui la perdrait ne saurait plus où envoyer sa carte
             // (`#ou-la-carte-va`).
             placement: $this->placement,
+            splitsItsAmount: $this->splitsItsAmount,
         );
     }
 
@@ -649,6 +663,7 @@ final readonly class EffectStep
             // recopie telle quelle, et un pas qui la perdrait ne saurait plus où envoyer sa carte
             // (`#ou-la-carte-va`).
             placement: $this->placement,
+            splitsItsAmount: $this->splitsItsAmount,
         );
     }
 
