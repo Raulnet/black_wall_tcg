@@ -29,7 +29,8 @@ use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
  * | Paire | Graine | Ce qui se passait | Site |
  * |---|---|---|---|
  * | `Jinx Champion Deck Origin` / `Lee Sin Champion Deck` | 3 | `LogicException: Rule 392` | une capacité RETARDÉE qui CIBLE à son étape 2 (`Targon's Peak`) — `SuspendedResolution` `#sans-source` |
- * | `Renekton Draft` / `Zed Look At The Moves` | 17 | un GEL au tour 16 : un item finalisé sur la Chain, personne n'a Priority | un RETRAIT (383.3.b.1) qui laisse la Chain non vide — `ChainProcess` `#le-retrait-rend-la-parole` |
+ * | `Renekton Draft` / `Zed Look At The Moves` | 17 | un GEL au tour 16 : un item finalisé sur la Chain, personne n'a Priority | un RETRAIT (383.3.b.1) qui laisse la Chain non vide — `ChainProcess` `#la-parole-apres-un-depart` |
+ * | `Jinx Champion Deck Origin` / `Lee Sin Champion Deck` | 16 | le même GEL, une fois la graine 3 réparée : `Targon's Peak` finalisé sous un `[Deathknell]` retiré | le même site |
  *
  * **Les decks sont importés depuis `Resources/Decks/` dans une transaction qu'on annule** : la base
  * de test ne porte aucune liste du corpus, et l'importeur est celui de `make db`, donc l'ordre des
@@ -43,6 +44,8 @@ final class MeasuredSeedReplayTest extends KernelTestCase
     public static function measuredSeeds(): iterable
     {
         yield 'la retardée qui cible (392, 355.5.b)' => ['jinx_champion_deck_origin', 'lee_sin_champion_deck', 3];
+        yield 'le retrait qui rend la parole (383.3.b.1, 337.4)' => ['renekton_draft', 'zed_look_at_the_moves', 17];
+        yield 'le même retrait, sous un Conquer adverse' => ['jinx_champion_deck_origin', 'lee_sin_champion_deck', 16];
     }
 
     #[DataProvider('measuredSeeds')]

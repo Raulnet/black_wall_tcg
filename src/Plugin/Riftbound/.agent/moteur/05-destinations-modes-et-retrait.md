@@ -119,6 +119,18 @@ la capacité « *to have not triggered* ». Mesuré, et le défaut est ANTÉRIEU
 atteint : **20 parties sur 30** gelaient sur `Kennen Draft` / `Shen Champion Deck`
 ([task-95](../../../../../docs/tasks/task-95-les-conditions-composees-dun-declencheur.md#le-gel)).
 
+<a id="le-retrait-devant-un-item-finalise"></a>
+**ET UN RETRAIT DEVANT UN ITEM FINALISÉ REND LA PAROLE À SON CONTRÔLEUR** (383.3.b.1 + 337.4 +
+340.4). Les TROIS sorties de la Chain — résolution, résolution immédiate (337.2), retrait —
+passent par un seul site, `ChainProcess::giveTheFloorBack()` `#la-parole-apres-un-depart` : si la
+Chain garde des items et aucun Pending, le contrôleur du plus récent gagne Priority, puis
+`returnToAnOpenState()` sert la Chain vide. Le retrait ne faisait que la seconde moitié : deux
+`Traveling Merchant` d'un même siège bougent, le premier paie sa défausse de base et se finalise,
+le second n'a plus de main (383.3.b.1) et est retiré — le premier restait finalisé sur la Chain,
+`priority: null`. Mesuré : **1 partie sur 30** gelait sur `Renekton Draft` / `Zed Look At The
+Moves` (graine 17), et le défaut est ANTÉRIEUR à la task qui l'a atteint
+([task-147](../../../../../docs/tasks/task-147-deux-defauts-de-mesure-la-retardee-qui-cible-et-la-parole-non-rendue.md#la-bissection)).
+
 <a id="pas-de-drain-sous-une-resolution-ouverte"></a>
 **UNE RÉPONSE QUI LAISSE LA RÉSOLUTION OUVERTE NE DRAINE AUCUN DÉCLENCHEMENT** (321, « *A cleanup
 cannot occur during a Resolution* »). `detect()` pose les capacités déclenchées **sur la Chain**,

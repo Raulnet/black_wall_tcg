@@ -183,5 +183,7 @@ retrait écrit** (task-39, `fdb1ec1f`, 2026-08-26), et la 144 T2 n'a fait que l'
 
 **Il a TROIS occupants mesurés, pas un** : la même paire à la graine 17, et **trois** parties de
 `Jinx Champion Deck Origin` / `Lee Sin Champion Deck` que le correctif du T1 avait laissées
-gelées — un `Targon's Peak` ou un `Lux, Crownguard` finalisé sous une déclenchée du siège adverse
-retirée faute de cible.
+gelées — un `Targon's Peak` (graines 16 et 17) ou un `Zaun Warrens` (graine 27) finalisé, sa
+déclenchée de Conquer au siège 1, sous le `[Deathknell]` d'un `Undercover Agent` du siège 0
+(« *Discard 2, then draw 2* », un coût de base) RETIRÉ parce que la main de son contrôleur était
+vide. Même site, même faute.
