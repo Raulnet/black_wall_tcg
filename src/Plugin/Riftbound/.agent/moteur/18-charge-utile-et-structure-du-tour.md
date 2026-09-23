@@ -193,6 +193,16 @@ faible fait BAISSER la Might — écart nommé (`#increase-to`). Une passive qui
 `become_copy_of` (477.1.b) gardent leur refus par leur nom. Remesures :
 [task-149](../../../../../docs/tasks/task-149-gemcraft-seer-mushroom-pouch-ava-achiever-convergent-mutation-dr-mundo-ekko-heimerdinger-et-malzahar.md#mesures).
 
+<a id="la-file-des-tours"></a>
+**« *TAKE A TURN AFTER THIS ONE* » DÉFORME UNE FILE QUE LE PLATEAU PORTE** (735-738, task-150, ⚖️ n°4
+option A, schéma **1.61**, [ADR 0084](../../../../../docs/adr/0084-schema-1-61-la-file-des-tours.md) — `Time
+Warp`). `Boardgame::$turnQueue` est VIDE la quasi-totalité du temps, et vide veut dire « la boucle de
+la 736 » : `advanceToNextTurn()` alterne. Un tour inséré (`ExecutableEffect::TakeAdditionalTurn`)
+passe EN TÊTE — la 738 le montre sur son second exemple — et une file vide reçoit aussi le tour
+RÉGULIER qu'il repousse (737), sans quoi un tour inséré pour l'AUTRE siège ferait repartir
+l'alternance de travers. **La 485.7 ne se rejoue pas** : la rune du second joueur se lit sur
+`hasChannelled()`, jamais sur le numéro du tour. Remesure : [task-150](../../../../../docs/tasks/task-150-promising-future-wraith-of-echoes-teemo-time-warp-cannon-barrage-et-mobilize.md#cpu-150).
+
 <a id="le-snapshotting"></a>
 **LE *SNAPSHOTTING* (477.3.b) EST ÉCRIT DEPUIS LA TASK-92, et il ne monte AUCUN schéma** : ce que la
 règle demande de « *remember* » est un **montant**, et `ActiveEffect::$amount` le porte déjà. Un

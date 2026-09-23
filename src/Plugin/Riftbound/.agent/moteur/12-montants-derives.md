@@ -39,6 +39,21 @@ instructed player's choice* »), un énumérateur du Trash sous l'arrêt `Resolu
 n'écrit pas. Le refus est inchangé (`recycle.fromZone`), et ce qui le débloquerait est ce choix-là.
 Somme close : [task-149](../../../../../docs/tasks/task-149-gemcraft-seer-mushroom-pouch-ava-achiever-convergent-mutation-dr-mundo-ekko-heimerdinger-et-malzahar.md#mesures).
 
+<a id="le-compte-dun-lot"></a>
+**UN COMPTE PEUT PORTER SUR LE LOT RÉVÉLÉ, ET SUR CE QUE LA SOURCE PORTE ATTACHÉ** (424, 811.5, 718,
+task-150, ⚖️ n°3 option A — le ⚖️ n°2 de la task-141). Deux populations sans type, chacune bornée
+par autre chose qu'une classification :
+
+| Ce que la carte écrit | Ce qui borne | Qui compte |
+|---|---|---|
+| « *Deal 1 … for each card with [Hidden]* » (`Teemo, Strategist` ×4) | un mot-clef IMPRIMÉ (811.5) sur les N cartes qu'un pas antérieur a RÉVÉLÉES | `PoolCandidates::countWithKeyword()`, la définition unique de « le lot » (`#le-lot`), relue à l'exécution (359.3.f.4) |
+| « *Deal 2 to it for each Equipment attached to me* » (`Riven, Shattered` ×2) | un TAG du corpus (150.2) et la RELATION « attaché à la source » (718) | le même énumérateur que tout compte, par `TargetRequirement` `#attache-a-la-source` |
+
+**Le lot n'est stocké nulle part** : c'est le préfixe du Main Deck, que la révélation laisse en place
+(424.1.a.2), et « *then recycle them* » le recycle en entier (416). **Aucun schéma ne monte.** Un
+compte par mot-clef sans lot devant lui garde son refus par son nom — deviner une zone serait
+inventer ce que la carte ne dit pas. Somme close : [task-150](../../../../../docs/tasks/task-150-promising-future-wraith-of-echoes-teemo-time-warp-cannon-barrage-et-mobilize.md#mesures).
+
 <a id="la-might-de-celui-qui-frappe"></a>
 **ET LA STAT SE LIT SUR CELUI QUI FRAPPE, PAS SEULEMENT SUR LA SOURCE** (417, 359.3.f.1, task-121) :
 la règle met « *my* » et « *its* » dans la **même phrase** et leur donne **deux** référents — « *the
@@ -125,8 +140,8 @@ lue qu'en RÉSOLUTION : une remise d'activation, une remise de coût et la stat 
 refusent par son nom.
 
 **Ce qui reste refusé porte son nom** : `count:filter:type:battlefield` (un Battlefield
-est une **case** du Board et non un objet posé dessus, 141.1.a.1), `count:filter:no_type` (une
-population qui n'est qu'un tag), `binary:{op}` (`multiply` seul — les 15 nœuds du corpus l'écrivent
+est une **case** du Board et non un objet posé dessus, 141.1.a.1), `count:filter:no_type:keyword:no_revealed_lot` (un compte par
+mot-clef imprimé qu'aucun lot révélé ne précède, `#le-compte-dun-lot`), `binary:{op}` (`multiply` seul — les 15 nœuds du corpus l'écrivent
 tous) et `static:amount:stat_ref:passive` (la dépendance de la 478-479 — un montant qui lirait la
 Might d'un OBJET ; les points du joueur en sortent, `#les-points-du-joueur`). Somme close des 27 cartes,
 deux critères de population entrés et remesures CPU :

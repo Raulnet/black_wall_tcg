@@ -169,6 +169,42 @@ aucune carte n'en écoute.
 −6 textes OGN (8 impressions) et les Riven ; un schéma ; trois paires de mesure qui JOUENT les
 entrantes ; le refus de Promising Future renvoyé à la grammaire s'il y reste.
 
+## Livrée
+
+**2026-09-24, par `opus-moteur` en worktree — quatre commits (T1 `f5c29c15`, T2 `cf77d6fc`, T3
+`ba7ffa46`, T4), un schéma (**1.61**, [ADR 0084](../adr/0084-schema-1-61-la-file-des-tours.md)),
+aucune ligne de `Ast/`, aucune ligne de JS ni de CSS.** Les six ⚖️ en option A, tels que confirmés.
+
+| ⚖️ | Carte(s) | Ce qui est écrit |
+|---|---|---|
+| n°1 | `Promising Future` | `PoolSelection::$holdsForLater`, `EffectStep::$startsWithNextPlayer`, `PlayCard` `#chaque-siege-regarde` / `#chaque-siege-joue`, `RiftboundEffectCompiler` `#chaque-joueur-regarde-puis-joue` — la référence avant de la grammaire est LUE |
+| n°2 | `Wraith of Echoes` | `RiftboundTriggerDetector` `#le-nieme-objet-filtre`, `TurnLedger::sameEventsBefore()` ; `The Dreaming Tree` nommée `ordinal:filtered_subject:location` |
+| n°3 | `Teemo, Strategist` ×4, `Riven, Shattered` ×2 | `DerivedAmount` `#le-lot-revele`, `PoolCandidates::countWithKeyword()`, `DerivedAmountShape` `#le-compte-dun-lot` / `#un-compte-par-tag`, `TargetRequirement::$attachedToSource` |
+| n°4 | `Time Warp` | `Boardgame::$turnQueue` (schéma 1.61), `ExecutableEffect::TakeAdditionalTurn` (735) |
+| n°5 | `Cannon Barrage` | `TargetRequirement::$inCombat` (`#en-combat`), lu par `SourceIsInShowdown(combatOnly)` et la désignation 323.2 |
+| n°6 | `Mobilize`, `Catalyst of Aeons` | `ShortfallInstruction` (430.5), le compte de runes posées TRANSITOIRE dans `EffectExecutor::execute()` |
+
+**Écarts au cadrage, nommés** :
+
+- **n°4 — le champ s'appelle `turnQueue` et porte AUSSI le tour régulier repoussé.** Une liste des
+  seuls tours insérés ne dit pas qui joue après eux : un tour inséré pour l'AUTRE siège ferait repartir
+  l'alternance de travers (737). L'ADR 0084 le dit en entier.
+- **n°1 — la case d'un `play` par siège est demandée au siège qui JOUE**, et non au contrôleur de la
+  résolution comme le `play` de la 94 (« *its owner plays it* ») le fait encore. Ce qui l'a imposé est
+  la 355.2.a (« *the controller's base* ») ; le chemin de la 94 n'a pas bougé.
+- **n°1 — un sort n'est pas désignable** dans le lot de `Promising Future` : le moteur ne joue pas de
+  sort en résolution (`play:spell`), donc un lot sans permanent est recyclé en entier — offrir MOINS
+  que la carte. La seconde illustration de la 738 (deux `Time Warp` joués par `Promising Future`) reste
+  hors de portée.
+- **n°2 — un token mort n'est pas compté** par un rang sur sujet filtré : il a cessé d'exister (186.1)
+  et échoue au même prédicat pour son propre fait, donc les deux lectures restent d'accord.
+- **Le sort témoin de `GameSessionPlaySpellTest`** était `Catalyst of Aeons` : il devient `Bullet Time`
+  (`#elle-a-change-150`).
+
+**Hors périmètre, resté dehors** : la PREMIÈRE moitié de la task-141 (la clause de queue perdue,
+grammaire) — la 141 est amputée de Teemo et des deux Riven, note datée en tête ; toute politique CPU
+(ADR 0065) — aucune ne choisit mieux que la première carte du lot.
+
 ## Mesures
 
 > **Provisoire, tenu au fil de l'eau** (consigne de la 149 : deux agents coupés en plein T4). Les
@@ -181,17 +217,21 @@ entrantes ; le refus de Promising Future renvoyé à la grammaire s'il y reste.
 | | Jouables avec effet | Exécutables sans effet | Refusées | Déclencheurs inertes |
 |---|---|---|---|---|
 | avant (`24d281f2`) | 127 | 615 | 438 | 4 |
+| **après** (T3, `ba7ffa46`) | **132** | **622** | **426** (−12) | 4 |
+
+Au vocabulaire des effets, une ligne bouge : `take_additional_turn` passe de « sans handler » à
+« exécutable (735) ».
 
 <a id="couverture-par-set-150"></a>
 ### Par Set — `var/set-coverage.php`
 
-| Set | avant (jouables / sans effet / refusées) |
-|---|---|
-| OGS | 9 / 15 / **0** |
-| OGN | 51 / 203 / **99** |
-| SFD | 25 / 153 / **109** |
-| UNL | 23 / 142 / **123** |
-| VEN | 19 / 102 / **107** |
+| Set | avant (jouables / sans effet / refusées) | après |
+|---|---|---|
+| OGS | 9 / 15 / **0** | 9 / 15 / **0** |
+| OGN | 51 / 203 / **99** | 56 / 206 / **91** (−8) |
+| SFD | 25 / 153 / **109** | 25 / 155 / **107** (−2 : `Teemo` ×2) |
+| UNL | 23 / 142 / **123** | 23 / 142 / **123** |
+| VEN | 19 / 102 / **107** | 19 / 104 / **105** (−2 : `Riven` ×2) |
 
 Les refus de départ des textes de la task, relevés sur la base :
 
@@ -217,6 +257,45 @@ Les refus de départ des textes de la task, relevés sur la base :
 | `Orn Power Nexus 9 Seals` / `Voilbear Dragon Storm` | 17-13 / 20 676 / 0 |
 | `Teemo Turbo Tempo` / `Kai Sa Daughter Of The Void By Prohell` | 1-29 / 17 190 / 0 |
 | `Lux Infinite 1` / `Jayce Aurora Blue 1` | 18-12 / 30 482 / 0 |
+
+| Paire | après (score / pas / gels) | Ce que les entrantes y font (effets résolus, 30 parties) |
+|---|---|---|
+| `Lux Proving Grounds` / `Garen Proving Grounds` | **10-20 / 18 622 / 0** — identique | aucune entrante dans ces listes ; la table des effets résolus est identique ligne à ligne |
+| `Renekton Draft` / `Zed Look At The Moves` | **22-8 / 17 557 / 0** (−564 pas) | `deal_damage` 18 → **35** : `Cannon Barrage` frappe en Combat ; `modifier:might:increase:this_turn` 540 → 380 (des unités meurent avant de se renforcer) |
+| `Orn Power Nexus 9 Seals` / `Voilbear Dragon Storm` | **13-17 / 20 791 / 0** (17-13 → 13-17) | `shortfall:channel` **116**, `channel` 44 → 164, **4** tours supplémentaires pris (`take_additional_turn` 4, `banish` 4 — « *Banish this* ») |
+| `Teemo Turbo Tempo` / `Kai Sa Daughter Of The Void By Prohell` | **1-29 / 17 638 / 0** (+448 pas) | `reveal` **15** et `recycle` 15 : `Teemo, Strategist` révèle ses cinq et recycle le lot ; **17** tours supplémentaires pris par `Kai'Sa` (`Time Warp`) |
+| `Lux Infinite 1` / `Jayce Aurora Blue 1` | **19-11 / 30 930 / 0** (18-12 → 19-11) | `play` 32 → **250** (les deux pas de `Promising Future`, joué par les deux listes), `shortfall:channel` **148** (`Mobilize`, `Catalyst`), **82** tours supplémentaires pris (`Time Warp` ×3 dans `Lux Infinite 1`) |
+
+**0 gel sur 150 parties** : les cinq paires terminent 30/30. **`Yi Proving Grounds` ne se monte pas**
+(consigne), donc `Cannon Barrage` n'est mesurée que par `Renekton Draft`.
+
+<a id="somme-close-150"></a>
+### La somme close — les six textes et leurs compagnes, carte par carte
+
+| Carte | avant | après |
+|---|---|---|
+| `Promising Future` (ogn-115-298) | `unsupported_field:predict.target:zone:owner:target_binding` | **entre** — aucune ligne de `Ast/` |
+| `Wraith of Echoes` (ogn-118-298) | `unsupported_trigger:ordinal:filtered_subject` | **entre** |
+| `The Dreaming Tree` (ogn-292-298), compagne | `unsupported_trigger:ordinal:filtered_subject` | **refusée** sous `unsupported_trigger:ordinal:filtered_subject:location` |
+| `Teemo, Strategist` (ogn-121-298, ogn-121a-298, sfd-230-221, sfd-230-star-221) | `unsupported_node:count:filter:no_type` | **entrent** (×4) |
+| `Riven, Shattered` (ven-041-166, ven-171-166), compagnes | `unsupported_node:count:filter:no_type` | **entrent** (×2) |
+| `Time Warp` (ogn-122-298) | `unsupported_effect:take_additional_turn` | **entre** |
+| `Cannon Barrage` (ogn-127-298) | `targeting_effect:deal_damage:filter:namedConditions:is_in_combat` | **entre** |
+| `Mobilize` (ogn-134-298) | `unsupported_node:shortfall` | **entre** |
+| `Catalyst of Aeons` (ogn-138-298) | `unsupported_node:shortfall` | **entre** |
+
+**12 entrantes, 1 compagne renommée, 0 sortante** : 438 → 426, exactement les douze.
+
+<a id="batteries-150"></a>
+### Les batteries
+
+| Garde | Résultat |
+|---|---|
+| `make test` | vert à chaque commit (3 694 → 3 705 tests), 3 notices PHPUnit préexistantes |
+| `make stan` | `[OK] No errors` |
+| `make cs` | appliqué |
+| `make test-suites-check`, `make rules-check`, `make check-anchors`, `make moteur-check GAME=riftbound`, `make adr-index` (sans diff) | voir `#batteries-150-fin` |
+| `make db-e2e`, `make js-e2e` | voir `#batteries-150-fin` |
 
 ### Relevés intermédiaires (au fil de l'eau)
 
@@ -251,3 +330,26 @@ OGN 92 → **91** : `Time Warp` (ogn-122-298) `unsupported_effect:take_additiona
 **Écart au cadrage** : le champ s'appelle `turnQueue` et non `additionalTurns[]` — il porte aussi le
 tour RÉGULIER que l'insertion repousse, sans quoi un tour inséré pour l'AUTRE siège ferait repartir
 l'alternance de travers (737, voir l'ADR).
+
+<a id="batteries-150-fin"></a>
+### Les gardes d'avant de rendre
+
+| Garde | Résultat |
+|---|---|
+| `make db-e2e` puis `make js-e2e` | **68 passed** (10,5 min) |
+| `make test-suites-check` | OK — 3 705 = la somme des suites |
+| `make rules-check`, `make check-anchors`, `make moteur-check GAME=riftbound` | verts |
+| `make adr-index`, `make measures-index`, `make rules-index GAME=riftbound`, `make moteur-index GAME=riftbound` | régénérés |
+
+## Journal des .agent
+
+- `src/Plugin/Riftbound/.agent/moteur/03-fenetres-continuations-et-regards.md` — `#chaque-joueur-regarde` (neuve) ;
+- `…/07-etat-dentree-replacement-retardees.md` — `#le-manque-dun-channel` (neuve) ;
+- `…/10-ciblage.md` — `#en-combat` (neuve) ;
+- `…/12-montants-derives.md` — `#le-compte-dun-lot` (neuve), le refus `count:filter:no_type` renommé ;
+- `…/17-sujet-des-declenchements.md` — `#le-nieme-objet-filtre` (neuve), trois phrases qui disaient « zéro occupant » réécrites au présent ;
+- `…/18-charge-utile-et-structure-du-tour.md` — `#la-file-des-tours` (neuve) ;
+- `src/Plugin/Riftbound/.agent/database.md` — la ligne **1.61** de la table des versions ;
+- `src/Plugin/Riftbound/.agent/plateau.md` — deux remontées consignées : `#un-tour-supplementaire`, `#chaque-joueur-regarde-au-navigateur` ;
+- `.agent/moteur.md` et `.agent/database.md` racine : **rien**.
+

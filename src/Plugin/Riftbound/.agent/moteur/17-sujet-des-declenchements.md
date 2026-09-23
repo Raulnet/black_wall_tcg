@@ -90,7 +90,7 @@ fois par objet, donc chaque départ nomme le sien.
 décrit une population relativement au siège du FAIT, alors que l'énumération de cibles lit celui de
 l'item ; ce qui le débloquerait est une énumération relative à un autre siège **plus** la question
 posée à ce siège-là, 355.5 contre 411.1), `filter.lacksNamedConditions` (`Star Spring`),
-`ordinal:filtered_subject` (`The Dreaming Tree`, task-75) et `ready:determiner:self` (`Guards!` —
+`ordinal:filtered_subject:location` (`The Dreaming Tree`, task-75 puis 150) et `ready:determiner:self` (`Guards!` —
 « *it* » y est l'objet d'un pas antérieur qui le **CRÉE**, or un `create_token` n'inscrit rien dans
 la table de la 355.15 : ce qui le débloquerait est une liaison vers un objet créé À L'EXÉCUTION, qui
 doit de surcroît survivre à l'arrêt de la 383.3.a.3 posé au rang suivant). Somme close des huit et
@@ -163,7 +163,7 @@ task-75. Ce qui les refusait est le `determiner: each` posé sur le **filtre** d
 
 Or ce filtre ne dit que `controller: friendly`, exactement le siège que `reference.role: controller`
 nomme déjà : un sujet qui ne restreint **rien** de l'objet n'est pas un sujet filtré. Il entre donc
-par la branche `any`, le compte reste par **SIÈGE**, et `ordinal:filtered_subject` garde ses zéro
+par la branche `any`, le compte reste par **SIÈGE**, et `ordinal:filtered_subject` gardait ses zéro
 occupant — il ne refuse plus que ce qui décrit réellement un objet.
 
 **QUATRE conditions, et la quatrième est celle qui empêche la lecture d'être fausse**
@@ -185,9 +185,8 @@ donc de deux morts simultanées la première ne trouve rien avant elle et part, 
 une et ne part pas. Le contrôleur ne désigne donc pas l'instance que la règle lui accorde — un aveu
 nommé, parce qu'aucune carte du corpus ne fait dépendre son EFFET de l'instance retenue.
 
-**Ce qui reste refusé, et ce que chacun attend** : un rang sur un sujet **filtré**
-(`ordinal:filtered_subject`, zéro occupant — le registre porte des faits et non les objets tels
-qu'ils étaient, donc il faudrait la charge utile de la famille F), une portée de **partie**
+**Ce qui reste refusé, et ce que chacun attend** : un rang sur un sujet filtré dont le filtre lit
+ce qui NE SURVIT PAS (`#le-nieme-objet-filtre`), une portée de **partie**
 (`scope: this_game`, 2 cartes — un registre de partie, pas de tour), une **phase**
 (`phase: beginning`, 1 carte — c'est une circonstance de la famille C, qui ne connaît que le
 Showdown et le Combat). Les deux autres lecteurs possibles du même registre sont **nommés et non
@@ -195,4 +194,23 @@ Showdown et le Combat). Les deux autres lecteurs possibles du même registre son
 `#ordinal-sans-occupant`) et `static.condition: ordinal_occurrence` (`PassiveAbility`
 `#ordinal-nest-pas-le-frein`), dont les trois cartes butent toutes plus haut. Récit, somme close des
 seize et mesures : [task-75](../../../../../docs/tasks/task-75-les-compteurs-par-tour.md#couverture-75).
+
+<a id="le-nieme-objet-filtre"></a>
+**« *THE FIRST TIME A FRIENDLY UNIT DIES EACH TURN* » EST UN RANG SUR UN SUJET FILTRÉ, ET IL SE COMPTE**
+(383.1.b, task-150, ⚖️ n°2 option A — `Wraith of Echoes`, que la règle cite). Le registre porte
+l'INSTANCE de chaque fait (1.52), et le détecteur redécrit chaque objet passé par le MÊME prédicat
+que l'objet courant ({@see \App\Plugin\Riftbound\Service\GameSetup\RiftboundTriggerDetector}
+`#le-nieme-objet-filtre`) : une unité morte se retrouve au Trash (808.1.d.3), et son contrôleur a
+survécu au changement de zone (189). Une mort ENNEMIE n'avance donc pas le rang d'une capacité qui
+écoute une mort AMIE, et la 383.1.b reste tenue par l'ORDRE.
+
+**Le rang n'est admis que sur des critères qui SURVIVENT** — le contrôleur, les types, les coûts
+imprimés, « *another* » (l'identité de l'instance). Trois formes gardent leur refus, chacune sous
+son nom : un ÉTAT qui tombe (`ordinal:filtered_subject:state`, 124.1), un LIEU
+(`ordinal:filtered_subject:location` — `The Dreaming Tree`, dont l'unité « *here* » passée peut avoir
+bougé depuis) et une CIRCONSTANCE du fait (`ordinal:filtered_subject:qualifier`).
+
+**Un token qui a cessé d'exister (186.1) n'est retrouvé ni pour son propre fait ni pour un fait
+passé** : le sujet filtré l'ignore dans les deux sens, un écart NOMMÉ plutôt que deux réponses pour
+une même question. Somme close et remesures : [task-150](../../../../../docs/tasks/task-150-promising-future-wraith-of-echoes-teemo-time-warp-cannon-barrage-et-mobilize.md#mesures).
 

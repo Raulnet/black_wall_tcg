@@ -1,6 +1,8 @@
 # Task 141 — la clause de queue PERDUE d'une passive sur soi (grammaire) et un compte sur une population SANS TYPE (101, 113) : « *I have [Assault] equal to the number of enemy units here* », « *for each Equipment attached to me* » — dix cartes, aucun schéma
 
 > **DIFFÉRÉE le 2026-09-22** ([ADR 0074](../adr/0074-les-chantiers-se-depilent-dans-lordre-des-sets.md)) : les chantiers se dépilent dans l'ordre des Sets, et ses occupants sont UNL et VEN (`Ancient Warmonger`, `Repair Specialist`, `Crimson Pigeons`, `Disciple of Shen`, `Riven`, `Teemo` — `Teemo, Strategist` `ogn-121` est le seul OGN, et il sera repris à son rang de pile). Le cadrage et ses deux ⚖️ confirmés restent valables tels quels.
+>
+> **AMPUTÉE le 2026-09-24 (task-150)** : `Teemo, Strategist` ×4 **et** les deux `Riven, Shattered` sont entrés par la task-150, à leur rang de pile, avec la lecture que le ⚖️ n°2 ci-dessous confirmait (`DerivedAmountShape` `#le-compte-dun-lot` — un compte sur le LOT révélé par mot-clef imprimé, et un compte par tag + attache). La famille `count:filter:no_type` n'a plus d'occupant ; ce qui reste à cette task est sa PREMIÈRE moitié — la clause de queue perdue (grammaire) : `Ancient Warmonger`, `Repair Specialist`, `Crimson Pigeons`, `Disciple of Shen`. Voir [task-150](task-150-promising-future-wraith-of-echoes-teemo-time-warp-cannon-barrage-et-mobilize.md#somme-close-150).
 
 **Cadrée le 2026-09-16, plan 22 — affectée à OPUS** (`opus-moteur`, effort medium, en worktree, un
 seul agent, une commande à la fois). **Les deux ⚖️ sont CONFIRMÉS d'avance par Raulnet

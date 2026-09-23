@@ -202,3 +202,13 @@ jamais un troisième état stocké. `Dune Drake` (ogn-131-298) en est le premier
 critère — un marqueur est posé ou il ne l'est pas, et personne ne le dérive —, et le lire est la
 lecture que `LayersResolver` fait déjà pour `[Assault]` (807.1.d.1).
 
+<a id="en-combat"></a>
+**« *IN COMBAT* » EST UN CRITÈRE DE POPULATION, PAS UN ÉTAT** (464.2.c.3, task-150, ⚖️ n°5 option A —
+`Cannon Barrage`, « *Deal 2 to all enemy units in combat* »). `TargetRequirement::$inCombat` n'entre
+pas dans `TargetState` : un état est un fait que le plateau STOCKE sur l'objet, « en combat » se
+DÉRIVE de sa Location et du Showdown ouvert (344.1). Il est lu par le MÊME prédicat que la condition
+de source `is_in_combat` (`SourceIsInShowdown` `combatOnly`) appliqué à chaque candidate, plus la
+désignation Attacker ou Defender que la 323.2 pose — dans `RiftboundTargetView::admits()` comme dans
+`BoardPopulation`. **Hors Combat la population est VIDE** et le sort fait « rien » (359.3.e.6) : le
+cas d'usage est la `[Reaction]` jouée pendant un Combat. Remesure : [task-150](../../../../../docs/tasks/task-150-promising-future-wraith-of-echoes-teemo-time-warp-cannon-barrage-et-mobilize.md#cpu-150).
+
