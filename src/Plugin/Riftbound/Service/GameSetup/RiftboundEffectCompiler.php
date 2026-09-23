@@ -9453,7 +9453,7 @@ final readonly class RiftboundEffectCompiler
         }
 
         if (($node['operation'] ?? null) !== ModifierOperation::SetTrait->value) {
-            // 477.1.a.2 — `become_copy_of` : une copie de caractéristiques entières, sans lecteur.
+            // 477.1.b — `become_copy_of` : une copie de caractéristiques entières, sans lecteur.
             throw new EffectNotCompilable(
                 EffectCompilationRefusal::UnsupportedNode,
                 'modifier:trait:operation:' . (is_string($node['operation'] ?? null) ? $node['operation'] : 'none'),

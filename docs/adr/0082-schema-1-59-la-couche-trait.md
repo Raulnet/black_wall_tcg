@@ -55,7 +55,7 @@ relecture **LÈVE** sur une couche ou une opération inconnue (`EffectLayer::fro
 - `Convergent Mutation`, `Dragon Form` et `Dame the Despoiler` entrent ;
 - « *increase … TO* » est lu comme une POSE : un référent plus faible fait BAISSER la Might — écart
   nommé (`#increase-to`), zéro occupant mesuré ;
-- `become_copy_of` (477.1.a.2) garde son refus par son nom (`modifier:trait:operation:become_copy_of`).
+- `become_copy_of` (477.1.b) garde son refus par son nom (`modifier:trait:operation:become_copy_of`).
 
 ## Origine
 

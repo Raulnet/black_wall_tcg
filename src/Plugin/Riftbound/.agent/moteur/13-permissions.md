@@ -243,12 +243,29 @@ byte identiques.
 **Le point fixe de la 476 ne se relance pas** : ni un tag ni une attache n'est une Might, ce qu'un
 espion tient plutôt qu'une valeur.
 
-**Ce qui reste refusé porte son nom, et le nom a CHANGÉ DE MOTIF** : un mot-clef accordé par une
-passive amie n'est lu que par trois familles — `MightKeyword` (477.2), `AssignmentKeyword` (815.3)
-et `AdditionalCostKeyword` (809.2) —, toutes les autres passant par `KeywordsResolver::has()`, qui
-ne relit **pas** `friendlyGrants()` (`#pas-la-passive-amie`). `static:grant_keyword:{id}:
-no_continuous_reader` refuse donc `[Vision]`, `[Ganking]` et `[Weaponmaster]` accordés **à une
-POPULATION**, et ce qui le retirerait est la boucle manquante de `KeywordsResolver`.
+**Un mot-clef de permission ou de capacité synthétisée accordé à la population est LU** depuis la
+task-149 (`#un-mot-clef-accorde-a-une-population`) : `KeywordsResolver::has()` relit les passives du
+Board par la collecte du `LayersResolver`, donc `static:grant_keyword:{id}:no_continuous_reader` ne
+garde aucun occupant parmi les trois familles lues par `has()`.
+
+<a id="un-mot-clef-accorde-a-une-population"></a>
+**UN MOT-CLEF ACCORDÉ À UNE POPULATION A UN LECTEUR** (477.2, 363, task-149) : « *Other friendly
+units have [Vision]* » (`Gemcraft Seer`, l'exemple que la 477.2.b cite mot pour mot) accorde une
+capacité synthétisée (817) à chaque AUTRE ami du Board, et `KeywordsResolver::has()` la trouve par
+**la même collecte** que la couche Ability — sources des deux Boards, camp, exclusion de la source,
+condition, tags, attache ({@see \App\Plugin\Riftbound\Game\Layers\LayersResolver::grantsKeywordFromAPassive()}
+`#un-mot-clef-accorde-a-une-population`). Une seule définition de « qui reçoit cette passive », donc
+l'offre de Move (810), la permission de pose (822) et le détecteur qui synthétise un `[Vision]` à
+l'entrée (`RiftboundTriggerDetector` `#vision-synthetise`) lisent tous la même réponse. **Une carte
+en MAIN ne reçoit rien** (363, 108.7) : la question n'est posée qu'à un objet du Board. Rien n'est
+stocké, et la 476 n'est pas relancée — aucune Might n'est lue.
+
+**La 817.2 reste offerte à MOINS** : « *Multiple instances of Vision trigger separately* » demanderait
+un COMPTE, et `has()` rend un booléen ; une unité qui imprime `[Vision]` ET le reçoit de `Gemcraft
+Seer` prédit donc une fois. Écart nommé, `#817-2-na-pas-doccupant` chez le détecteur. Entrent
+`Gemcraft Seer`, `Forecaster` et `Breakneck Mech` (`[Ganking]`) ; `Emperor of the Sands` ×2 tombe sur
+son obstacle suivant (`activated:use_restriction:event_occurred`). Somme close et remesures :
+[task-149](../../../../../docs/tasks/task-149-gemcraft-seer-mushroom-pouch-ava-achiever-convergent-mutation-dr-mundo-ekko-heimerdinger-et-malzahar.md#mesures).
 
 <a id="une-passive-de-soi"></a>
 **UNE PASSIVE QUI NE VISE QUE SA SOURCE A UN LECTEUR** (363, task-144) : « *If you've discarded a

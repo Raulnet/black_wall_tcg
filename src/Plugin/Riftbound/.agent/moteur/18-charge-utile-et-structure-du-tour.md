@@ -146,9 +146,9 @@ c'est `ending_step_started` qu'elles écoutent.
       322**, qui répète le **Cleanup** et qui est écrit.
 
 **Ce que le résolveur de couches ne fait PAS** est nommé où le code est : la dépendance (478-479)
-et la couche Trait (477.1) n'ont **aucun producteur** et aucune branche (`LayersResolver`
-`#snapshotting`). Ses **sept** sources écrites, et ce que chacune a coûté, sont dans les dossiers
-des tasks 23, 28, 30, 41, 43 et 64.
+n'a **aucun producteur** et aucune branche (`LayersResolver` `#snapshotting`). La couche Trait
+(477.1) est écrite depuis la task-149 (`#la-couche-trait`). Ses **sept** sources continues, et ce
+que chacune a coûté, sont dans les dossiers des tasks 23, 28, 30, 41, 43 et 64.
 
 <a id="backline"></a>
 **`[Backline]` (826) EST LE JUMEAU INVERSÉ DE `[Tank]`** (465.2.c.6, task-148, ⚖️ n°1 option A) :
@@ -172,6 +172,26 @@ ni le plancher ne lisent une Might d'un autre objet, donc la 476 tient. **« Les
 que la collecte ne balaie pas (`#pas-le-carton-du-lieu`). La première clause de Leona (« *If an
 opponent's score is within 3 points …, I enter ready* ») est le troisième appelant de
 `NearVictoryShape` (`#letat-dentree`). Somme close : [task-148](../../../../../docs/tasks/task-148-backline-warden-party-favors-solari-shrine-lee-sin-ascetic-leona-et-mystic-reversal.md#mesures).
+
+<a id="la-couche-trait"></a>
+**LA COUCHE TRAIT (477.1) POSE UNE MIGHT** (task-149, schéma 1.59,
+[ADR 0082](../../../../../docs/adr/0082-schema-1-59-la-couche-trait.md)) : « *Its Might becomes 5
+this turn* » (`Dragon Form`), « *increase its Might to the Might of another friendly unit* »
+(`Convergent Mutation`), « *set my Might to the Might of a unit at my battlefield* » (`Dame the
+Despoiler`). `ActiveEffect` porte une QUATRIÈME sorte — `layer: trait`, `operation: set_trait` —, et
+`LayersResolver` l'applique **avant** les couches 2 et 3 : la Might posée remplace l'imprimée, puis
+les mots-clefs et l'arithmétique la modifient. **Deux poses : la DERNIÈRE gagne** (480), l'ordre de
+la liste étant l'ordre de pose. Le nombre est ARRÊTÉ à l'application — une constante, ou la Might
+COURANTE d'un référent désigné lue comme un snapshot (`#le-snapshotting`) —, donc la 476 n'est pas
+relancée. Il expire à la 317.2.c comme tout « *this turn* ».
+
+**« *the Might of ANOTHER friendly unit* » est une SECONDE désignation** : la grammaire l'écrit comme un
+sélecteur nu sous le montant, le compilateur en fait un pas de désignation posé AVANT la pose, et
+« *another* » exclut l'objet MODIFIÉ et non la source (`RiftboundEffectCompiler`
+`#le-referent-est-une-designation`). **« *increase … TO* » est lu comme une pose** : un référent plus
+faible fait BAISSER la Might — écart nommé (`#increase-to`). Une passive qui poserait une Might et
+`become_copy_of` (477.1.b) gardent leur refus par leur nom. Remesures :
+[task-149](../../../../../docs/tasks/task-149-gemcraft-seer-mushroom-pouch-ava-achiever-convergent-mutation-dr-mundo-ekko-heimerdinger-et-malzahar.md#mesures).
 
 <a id="le-snapshotting"></a>
 **LE *SNAPSHOTTING* (477.3.b) EST ÉCRIT DEPUIS LA TASK-92, et il ne monte AUCUN schéma** : ce que la

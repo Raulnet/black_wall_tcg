@@ -64,6 +64,32 @@ DÉRIVE (`activated_cost:discard:amount:{forme}`) et une seconde défausse sur l
 retient et remesures CPU :
 [task-114](../../../../../docs/tasks/task-114-la-defausse-comme-cout-dactivation.md#mesures).
 
+<a id="un-kill-qui-designe"></a>
+**UNE TROISIÈME COMPOSANTE DEMANDE DEPUIS LA TASK-149 — un KILL qui DÉSIGNE sur le Board** (357.2,
+428.1.a) : « *Kill a friendly unit or gear, [Exhaust]: [Add] [A][A]* » (`Malzahar, Fanatic`).
+{@see \App\Plugin\Riftbound\Game\Play\ActivationKill} porte la population amie, choisie sous le même
+arrêt (1.44) par un énumérateur de BOARD — une zone publique, donc la question voyage aux deux
+sièges comme celle du recyclage — et payée par `Kill::byInstruction()`, donc un Replacement de mort
+intercepte un coût comme il intercepte une instruction (370.1.a.1). L'ordre des composantes est
+**défausse, Kill, recyclage** ; zéro carte n'en écrit deux. **La source est hors de la population** :
+la tuer puis l'épuiser serait illégal (414.4), et ce moteur paie les coûts de soi à l'achèvement —
+le moteur offre MOINS que la carte. Ce n'est pas `ActivationCost::Kill` (« *Kill this* »), qui ne
+demande rien. Un `[Add]` qui l'écrit reste un `[Add]` (429.2) une fois le coût payé ; il n'est **pas**
+une source de paiement de la 444.2.c (`RiftboundActivatedAdds` écarte toujours `ogn-113-298` : un
+tap ne sait pas poser de question). Entrent `Malzahar`, `Escaped Grayback` et `Blade of the Ruined
+King` — dont la 821 ne paie pas l'`[Equip]`, qui demande. Remesures :
+[task-149](../../../../../docs/tasks/task-149-gemcraft-seer-mushroom-pouch-ava-achiever-convergent-mutation-dr-mundo-ekko-heimerdinger-et-malzahar.md#mesures).
+
+<a id="recycler-la-source"></a>
+**« *RECYCLE ME* » EST UN COÛT DE BASE QUI NE DEMANDE RIEN** (383.3.b, 416.3, task-149) : la 383.3.b
+cite `Ekko, Recurrent` mot pour mot — « *[Deathknell] — Recycle me to ready your runes* » — et fait
+du recyclage le coût de base de la déclenchée. La désignation est TRIVIALE, donc aucun arrêt ne
+s'ouvre : au pas de finalisation, `PlayCard::payRecycledSourceBaseCost()` cherche la carte dans le
+Trash de son propriétaire (la mort l'y a posée, 808.1.d, 428.2) et la recycle sous son Main Deck
+(416.1), puis la capacité se finalise dans le MÊME pas. Une carte qui n'y est plus RETIRE la capacité
+(416.3, 383.3.b.1). Le `then` redresse chaque rune du contrôleur (415). Tout autre recyclage de coût
+de base garde un refus par son nom (`cost_gated:recycle:not_self`, `:amount`).
+
 **L'XP se DÉPENSE (730.2)** — à côté des quatre ci-dessus, mais **pas dans la même énumération** : ces trois-là sont
 fermées par « *la source paie avec elle-même* », or l'XP est marqué sur le **joueur** (729.1) et
 n'est pas un Game Object (731). Il voyage donc dans un champ à lui, avec son **montant**, et se sert

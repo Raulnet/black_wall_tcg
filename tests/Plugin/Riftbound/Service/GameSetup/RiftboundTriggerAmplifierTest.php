@@ -325,6 +325,22 @@ final class RiftboundTriggerAmplifierTest extends TestCase
         self::assertCount(2, (new RiftboundOrderTriggersActions())->forBatch($batch), '2! ordres');
     }
 
+    /**
+     * **Au-delà du plafond, N entrées et jamais une levée** (task-149, `RiftboundOrderTriggersActions`
+     * `#au-dela-du-plafond`) : six `[Deathknell]` d'un siège — mesuré sur `Lux Infinite 1` /
+     * `Leblanc Tempo Primer` — donnent l'identité puis chacun placé en premier.
+     */
+    public function test_beyond_the_ceiling_each_one_first_is_offered(): void
+    {
+        $batch = new PendingTriggers(array_map(fn (string $id): PendingTrigger => $this->pending($id, 0), ['p0:a', 'p0:b', 'p0:c', 'p0:d', 'p0:e', 'p0:f']));
+
+        $orders = (new RiftboundOrderTriggersActions())->forBatch($batch);
+
+        self::assertCount(6, $orders, 'N entrées et non 6!');
+        self::assertSame([0, 1, 2, 3, 4, 5], $orders[0]['ranks'], 'l’identité en tête');
+        self::assertSame([3, 0, 1, 2, 4, 5], $orders[3]['ranks'], 'le quatrième d’abord, le reste dans l’ordre de pose');
+    }
+
     private function pending(string $instanceId, int $abilityIndex): PendingTrigger
     {
         return new PendingTrigger(

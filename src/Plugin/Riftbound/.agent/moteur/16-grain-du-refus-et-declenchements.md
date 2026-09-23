@@ -209,6 +209,16 @@ est une fonction pure de leur payload, donc le schéma 1.24 ne bouge pas. Deux `
 même permanent (808.2.a) portent deux `abilityIndex` et restent **distincts**. Le geste
 **incrémental** que le docblock nomme depuis la task-40 reste hors périmètre.
 
+<a id="au-dela-du-plafond"></a>
+**AU-DELÀ DU PLAFOND, L'OFFRE SE RÉDUIT ET NE LÈVE PLUS** (task-149) : `Ekko, Recurrent` fait partir
+un `[Deathknell]` de plus, et un sort qui balaie le Board en fait partir **six** d'un même siège
+(mesuré, `Lux Infinite 1` / `Leblanc Tempo Primer`, graine 6 — la partie levait). Au-delà de quatre
+GROUPES, l'offre porte N entrées : l'identité en tête, puis chaque groupe placé EN PREMIER, les autres
+dans l'ordre de pose ({@see RiftboundOrderTriggersActions} `#au-dela-du-plafond`). C'est OFFRIR MOINS
+que la 383.3.d — N ordres et non N! —, et c'est une décision prise **HORS ⚖️**, soumise à Raulnet
+([task-149](../../../../../docs/tasks/task-149-gemcraft-seer-mushroom-pouch-ava-achiever-convergent-mutation-dr-mundo-ekko-heimerdinger-et-malzahar.md#au-dela-du-plafond)) :
+l'alternative nommée depuis la task-40 est le geste INCRÉMENTAL, qui rendrait tous les ordres.
+
 **Ce qui reste refusé porte son nom** (`static:trigger_amplifier:{forme}`), zéro occupant chacun :
 un fait qu'aucun critère ne borne (`event:{id}`), une Location que la source ne nomme pas
 (`location_scope:{id}`), un montant absent, et une passive **conditionnée**. Somme close des cinq

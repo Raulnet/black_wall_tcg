@@ -3712,7 +3712,7 @@ final class RiftboundEffectCompilerTest extends TestCase
         ];
 
         // 477.1 — la couche Trait : `become_copy_of`, `set_trait`, hors périmètre de la task.
-        // 477.1 (task-149) — la couche Trait est LUE pour `set_trait` ; la copie (477.1.a.2) reste dehors.
+        // 477.1 (task-149) — la couche Trait est LUE pour `set_trait` ; la copie (477.1.b) reste dehors.
         yield 'couche trait' => [['layer' => 'trait', 'operation' => 'become_copy_of'], 'modifier:trait:operation:become_copy_of'];
 
         // 713 — le Bonus Damage est une propriété d'une action Deal, pas une caractéristique.

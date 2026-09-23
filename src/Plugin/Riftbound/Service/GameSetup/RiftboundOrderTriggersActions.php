@@ -80,7 +80,8 @@ final readonly class RiftboundOrderTriggersActions
      *
      * **Vingt-quatre ordres pour quatre capacités**, ce que le corpus produit depuis la task-80
      * (`#le-plafond-a-gagne-un-occupant`) : c'est un plafond de FORME et non un seuil de jeu, donc
-     * il ne décide d'aucun coup. Le franchir lève, plutôt que de rendre 120 entrées à un écran.
+     * il ne décide d'aucun coup. Le franchir réduit l'offre à « laquelle d'abord »
+     * (`#au-dela-du-plafond`, task-149), plutôt que de rendre 120 entrées à un écran.
      */
     public const MAX_ORDERED = 4;
 
@@ -156,7 +157,7 @@ final readonly class RiftboundOrderTriggersActions
         $keys = array_keys($groups);
         $orders = [];
 
-        foreach ($this->permutations(array_keys($keys)) as $permutation) {
+        foreach ($this->enumerated(array_keys($keys)) as $permutation) {
             $ranks = [];
             foreach ($permutation as $position) {
                 foreach ($groups[$keys[$position]] as $rank) {
@@ -207,6 +208,47 @@ final readonly class RiftboundOrderTriggersActions
     public static function actionId(array $ranks): string
     {
         return self::ORDER . ':' . implode(',', $ranks);
+    }
+
+    /**
+     * <a id="au-dela-du-plafond"></a>
+     * **Au-delà du plafond, « laquelle d'abord » et le reste dans l'ordre de pose** (task-149).
+     *
+     * `Ekko, Recurrent` a donné au plafond son premier occupant au-delà de quatre : un sort qui
+     * balaie le Board fait partir SIX `[Deathknell]` d'un même siège (mesuré, `Lux Infinite 1` /
+     * `Leblanc Tempo Primer`, graine 6). Plutôt que de lever — une partie gelée — ou d'énumérer 720
+     * ordres, l'offre porte N entrées : l'identité en tête (`#l-ordre-de-l-offre-est-l-aveu`),
+     * puis chaque groupe placé EN PREMIER, les autres gardant leur ordre de pose.
+     *
+     * **⚠️ C'EST UNE DÉCISION PRISE HORS ⚖️**, écrite pendant la mesure de la task-149 pour
+     * débloquer une paire qui levait, et SOUMISE à Raulnet au merge. Elle OFFRE MOINS que la
+     * 383.3.d — N ordres et non N! — (ADR 0006). L'alternative, nommée depuis la task-40 par
+     * `#une-seule-action`, est le geste INCRÉMENTAL (« laquelle ensuite ? », une question par
+     * rang), seul à rendre tous les ordres.
+     *
+     * @param list<int> $ranks
+     *
+     * @return list<list<int>>
+     */
+    private function enumerated(array $ranks): array
+    {
+        if (count($ranks) <= self::MAX_ORDERED) {
+            return $this->permutations($ranks);
+        }
+
+        $orders = [$ranks];
+
+        foreach ($ranks as $position => $first) {
+            if ($position === 0) {
+                continue;
+            }
+
+            $rest = $ranks;
+            unset($rest[$position]);
+            $orders[] = [$first, ...array_values($rest)];
+        }
+
+        return $orders;
     }
 
     /**

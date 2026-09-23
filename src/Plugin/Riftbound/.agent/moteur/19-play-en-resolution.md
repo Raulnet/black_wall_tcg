@@ -98,6 +98,22 @@ jamais une exception, sans quoi le `POST /action` d'un siège échouerait sur un
 déclenchements « *when you play* » qui partent, l'état d'entrée de la 85 et la fenêtre de la 86, le
 Cleanup qui attend la fin de la résolution extérieure (321).
 
+<a id="ici-hors-dun-lot"></a>
+**« *PLAY IT HERE* » N'EST PLUS RÉSERVÉ À UN LOT** (359.3.f.1, 419.3, 811.5, task-149) : « *When I
+attack, you may pay [Mind rune] to play a card with [Hidden] from your hand here, ignoring its
+cost* » (`Ava Achiever`) emprunte `LimitedPlayDestination::SourceLocation`, que la task-136 avait
+écrite pour une carte d'un lot — la case se relit sur la source à l'exécution (`PlayDestinations`),
+et une source qui n'est à aucun Battlefield n'ouvre rien (419.3.c). La carte est cherchée dans la
+MAIN (355.9.a) et filtrée par un mot-clef **IMPRIMÉ** : `[Hidden]` n'est pas une famille du registre
+accordable ({@see \App\Plugin\Riftbound\Game\Layers\PrintedOnlyKeyword} `#pas-un-grantable`), il se lit à la
+couche 0 par le même critère que `[Temporary]` (`TargetRequirement` `#le-dixieme`).
+
+**« *a card* » est borné aux PERMANENTS**, et c'est un écart nommé : un SORT à `[Hidden]` resterait
+refusé sous `play:spell`, donc le moteur offre MOINS que la carte (ADR 0006,
+`RiftboundEffectCompiler` `#un-sort-cache-nest-pas-offert`). Le « *you may pay* » est le coût en
+résolution de la task-83 et « *ignoring its cost* » la 356.1.b ; rien n'est stocké.
+Remesures : [task-149](../../../../../docs/tasks/task-149-gemcraft-seer-mushroom-pouch-ava-achiever-convergent-mutation-dr-mundo-ekko-heimerdinger-et-malzahar.md#mesures).
+
 <a id="bannir-puis-rejouer"></a>
 **LA TASK-94 EN AJOUTE QUATRE CARTES ET TROIS LECTURES**, sans un genre d'attente ni un énumérateur
 de plus : « *Banish X, then play it, ignoring its cost* » (`Portal Rescue`, `Temporal Breach`,

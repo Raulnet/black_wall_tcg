@@ -21,7 +21,7 @@ namespace App\Plugin\Riftbound\Game\Layers;
  * « *Its Might becomes 5 this turn* » (`Dragon Form`) POSENT une Might (477.1.a.1), ce que le
  * schéma 1.59 porte ([ADR 0082](../../../../../docs/adr/0082-schema-1-59-la-couche-trait.md)).
  * Le paragraphe qui suit dit pourquoi elle manquait jusque-là, et il reste vrai de ce qui reste
- * dehors : `become_copy_of` (477.1.a.2) n'a toujours aucun lecteur.
+ * dehors : `become_copy_of` (477.1.b) n'a toujours aucun lecteur.
  *
  * <a id="deux-et-pas-trois"></a>
  * ## Deux `case` et pas trois, et c'est la doctrine du dépôt et non une paresse
