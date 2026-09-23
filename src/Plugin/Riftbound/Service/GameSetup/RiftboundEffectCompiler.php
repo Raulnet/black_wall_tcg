@@ -5749,6 +5749,11 @@ final readonly class RiftboundEffectCompiler
         // comme n'importe quel autre ({@see PlacementShape} `#le-dessus-ou-le-dessous-est-un-mode`).
         $node = PlacementShape::splitEnds($node);
 
+        // 355.3 / 355.10.d.2 — « *Each other player chooses Cards or Runes* » : une option nommée
+        // est un MODE, SYNTHÉTISÉ en nœud `choice` que la ligne d'en dessous lit comme les autres
+        // ({@see OptionChoiceShape} `#un-mode-a-un-autre-siege`, task-148).
+        $node = OptionChoiceShape::synthesize($node);
+
         // 355.3 — les modes se lisent AVANT tout aplatissement, parce que ce qu'ils choisissent est
         // l'effet ENTIER et non un pas de plus (`ModeQuestion` `#pourquoi-pas-un-pas`).
         $node = $this->retainedMode($node, $looksBack, $choices, $mode);
@@ -5835,7 +5840,12 @@ final readonly class RiftboundEffectCompiler
             return $modes[$chosen];
         }
 
-        $mode = new ModeQuestion(self::ROOT_MODE_STEP, $labels);
+        // 355.3 / 485 — à QUI la question se pose (`OptionChoiceShape` `#un-mode-a-un-autre-siege`).
+        $mode = new ModeQuestion(
+            self::ROOT_MODE_STEP,
+            $labels,
+            askedToAnOpponent: ($node[OptionChoiceShape::ASKED_TO] ?? null) === OptionChoiceShape::OPPONENT,
+        );
 
         return null;
     }

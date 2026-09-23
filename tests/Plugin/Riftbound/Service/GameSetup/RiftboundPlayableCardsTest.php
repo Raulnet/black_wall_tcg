@@ -732,6 +732,7 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         // **427 / 419.3 (task-145)** — `Reinforce` : la prise du lot bannit, puis joue.
         'ogn-062-298',
         'ogn-065-298',
+        'ogn-071-298', // task-148
         'ogn-075-298',
         'ogn-077-298',
         'ogn-083-298',
@@ -1197,6 +1198,7 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         'ogn-060-298',
         'ogn-062-298',
         'ogn-065-298',
+        'ogn-071-298', // task-148
         'ogn-075-298',
         'ogn-077-298',
         'ogn-083-298',

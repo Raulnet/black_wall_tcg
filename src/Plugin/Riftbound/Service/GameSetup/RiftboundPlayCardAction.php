@@ -614,12 +614,12 @@ final readonly class RiftboundPlayCardAction
 
         $item = $outstanding['item'];
 
-        if ($item->controllerIndex !== $seatIndex) {
+        if ($outstanding['seat'] !== $seatIndex) {
             // 355.3 — « *make the appropriate choices* » s'adresse au contrôleur de l'item (337.1),
-            // et une liste peut être contournée alors qu'une règle non (la stance
-            // d'`assertSatisfiable`).
+            // ou au siège que le texte nomme (task-148), et une liste peut être contournée alors
+            // qu'une règle non (la stance d'`assertSatisfiable`).
             throw new TurnRuleViolationException(
-                sprintf('Rule 355.3: seat %d does not control this chain item.', $seatIndex),
+                sprintf('Rule 355.3: seat %d is not asked for this mode.', $seatIndex),
                 '355.3',
                 RefusalCode::NotYourSeat,
             );
@@ -801,7 +801,15 @@ final readonly class RiftboundPlayCardAction
         // pas s'arrête ici sans qu'aucun arrêt ne soit posé : un item Pending attend déjà son
         // contrôleur par la 337.1, donc rien ne le finaliserait tout seul
         // (`#modes-sans-arret`).
-        if ($this->modes->outstanding($board) !== null) {
+        $mode = $this->modes->outstanding($board);
+
+        if ($mode !== null) {
+            // 355.3 — une question posée à un AUTRE siège que le contrôleur ouvre un arrêt, parce
+            // que la 337.1 ne fait attendre QUE le contrôleur (`#un-mode-a-un-autre-siege`).
+            if ($mode['seat'] !== $item->controllerIndex) {
+                $this->playCard->openMode($board, $item, $mode['stepIndex'], $mode['seat']);
+            }
+
             return $this->outcome($board, $seatIndex, $playable, false, '353', $offered, $item->origin);
         }
 
@@ -930,6 +938,34 @@ final readonly class RiftboundPlayCardAction
     }
 
     /**
+     * **La suite du Process of Play d'un sort, pour son CONTRÔLEUR**, après qu'un autre siège a
+     * répondu (`#un-mode-a-un-autre-siege`) : les cibles, le coût qui désigne, puis le pool.
+     */
+    private function continueForTheController(Boardgame $board, int $controller, TurnTaskOutcome $outcome): TurnTaskOutcome
+    {
+        $playable = $this->playables->pendingForItsController($board);
+
+        if ($playable === null
+            || $this->targets->outstanding($board, $this->playables->pendingDeflectBudget($board)) !== null
+            || $this->openAdditionalCost($board, $playable)
+            || !$this->playables->poolCoversPending($board, $controller, $playable)
+        ) {
+            return $outcome;
+        }
+
+        $played = $this->finish($board, $controller, $playable);
+
+        return new TurnTaskOutcome(
+            actionId: $outcome->actionId,
+            rule: $outcome->rule,
+            seatIndex: $outcome->seatIndex,
+            phase: $played->phase,
+            step: $played->step,
+            detail: [...$outcome->detail, 'played' => $played->detail],
+        );
+    }
+
+    /**
      * <a id="apres-une-reponse"></a>
      * **Ce que le Process of Play fait APRÈS qu'un choix de l'étape 2 a été posé** — un mode
      * (355.3) ou une cible (355.5), et le même chemin pour les deux.
@@ -960,6 +996,18 @@ final readonly class RiftboundPlayCardAction
         // (« *stopped being playable mid-choice* »), le défaut que `#trois-fois-le-meme-defaut`
         // décrit et qui se présente pour la quatrième fois sur ce chemin.
         if ($board->suspendedResolution()?->stage === $answered) {
+            // <a id="un-mode-a-un-autre-siege"></a>
+            // 355.3 / 337.1 — un SORT dont l'adversaire vient de trancher le mode (task-148) :
+            // l'arrêt n'existait que pour lui donner la parole, donc il se REFERME, et le Process
+            // of Play reprend chez le CONTRÔLEUR là où la 337.1 l'attend.
+            $pending = $board->chain()->oldestPending();
+
+            if ($answered === SuspensionStage::Mode && $pending !== null && $pending->awaitsItsController()) {
+                $board->clearSuspendedResolution();
+
+                return $this->continueForTheController($board, $pending->controllerIndex, $outcome);
+            }
+
             $board->answerSuspendedResolution();
 
             return $outcome;
@@ -2416,7 +2464,7 @@ final readonly class RiftboundPlayCardAction
             return null;
         }
 
-        $this->playCard->openMode($board, $item, $outstanding['stepIndex']);
+        $this->playCard->openMode($board, $item, $outstanding['stepIndex'], $outstanding['seat']);
 
         return $this->abilityOutcome($board, $item, 'chain:await_mode', '355.3', $outstanding['stepIndex']);
     }
