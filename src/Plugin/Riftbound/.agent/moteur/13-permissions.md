@@ -97,10 +97,10 @@ conquis pendant CE tour. Une carte qui entre sur le Board et dont toutes les cas
 n'est **pas offerte** : `UnplayableReason` gagne `no_legal_location` (355.2), le jumeau de
 `no_legal_target` sur l'autre choix de l'étape 2.
 
-**Les TROIS autres droits gardent leur refus par leur nom** (`static:permission:{id}`), chacun
+**Les DEUX autres droits gardent leur refus par leur nom** (`static:permission:{id}`), chacun
 nommant le site qu'il faudrait écrire : `score_points` (les sites de la 469, et un droit retiré à un
-JOUEUR que rien ne porte), `multiple_buffs` (704) et `revealed_here` (le Hide, 811, sans
-producteur). **Un quatrième refus n'est pas un droit mais une PORTÉE** :
+JOUEUR que rien ne porte) et `multiple_buffs` (704). **`revealed_here` est LU depuis la task-144**,
+comme le retrait du jeu depuis la face cachée (`08-cacher-et-face-cachee.md#le-saboteur`). **Un quatrième refus n'est pas un droit mais une PORTÉE** :
 `be_readied:target:each` — la grammaire écrit le même `permissionId` pour « *je ne peux pas être
 redressé* » (`Maduli`) et « *les sorts et capacités ne peuvent pas redresser les unités ennemies* »
 (`Mageseeker Warden`), donc le moteur n'honore que la portée `self` et applique **moins** que la
@@ -181,8 +181,16 @@ espion tient plutôt qu'une valeur.
 passive amie n'est lu que par trois familles — `MightKeyword` (477.2), `AssignmentKeyword` (815.3)
 et `AdditionalCostKeyword` (809.2) —, toutes les autres passant par `KeywordsResolver::has()`, qui
 ne relit **pas** `friendlyGrants()` (`#pas-la-passive-amie`). `static:grant_keyword:{id}:
-no_continuous_reader` refuse donc `[Vision]`, `[Ganking]` et `[Weaponmaster]` accordés, et ce qui le
-retirerait est la boucle manquante de `KeywordsResolver`. Somme close des douze, la SORTANTE que ce
+no_continuous_reader` refuse donc `[Vision]`, `[Ganking]` et `[Weaponmaster]` accordés **à une
+POPULATION**, et ce qui le retirerait est la boucle manquante de `KeywordsResolver`.
+
+<a id="une-passive-de-soi"></a>
+**UNE PASSIVE QUI NE VISE QUE SA SOURCE A UN LECTEUR** (363, task-144) : « *If you've discarded a
+card this turn, I have [Assault] and [Ganking]* » (`Raging Soul`) s'accorde une permission de Move,
+et `KeywordsResolver::has()` relit les accords `sourceOnly` de la carte ELLE-MÊME
+(`#une-passive-de-soi`), sous leur condition et seulement sur le Board — sans le balayage des
+sources amies qu'une population demanderait. **`Bilgewater Bully`** (« *While I'm buffed, I have
+[Ganking]* ») butait sur ce refus et entre avec elle, sans que le cadrage l'ait annoncée. Somme close des douze, la SORTANTE que ce
 refus retrouve (`Gemcraft Seer`, exécutable depuis la task-61 en promettant un mot inerte) et
 remesures CPU : [task-113](../../../../../docs/tasks/task-113-le-tag-dune-population-de-passive.md#mesures).
 

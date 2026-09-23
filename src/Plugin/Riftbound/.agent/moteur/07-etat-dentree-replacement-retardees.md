@@ -93,7 +93,7 @@ modifying or replacing that Game Action* » — la mort n'a pas lieu, donc aucun
 n'est crié pour l'objet visé, aucun Deathknell (808.1.d) et aucun « *when a friendly unit dies* ».
 Ce qui crie est ce que le Replacement **fait**.
 
-**Les cinq verbes sont exécutés par le point d'interception et non par `EffectExecutor`**
+**Les six verbes sont exécutés par le point d'interception et non par `EffectExecutor`**
 (`ReplacementVerb` `#pourquoi-pas-executableeffect`) : un Replacement n'a aucun Chain Item
 (330.1), deux d'entre eux — `recall` (454-458) et `spend_buff` (702.2.b) — n'ont **aucun**
 `ExecutableEffect`, et y passer aurait refermé le cycle `Kill` → `EffectExecutor` → `Kill`.
@@ -101,6 +101,19 @@ Ce qui crie est ce que le Replacement **fait**.
 en ligne dans le Cleanup (323.7, 466.1.a.2) et n'avait pas de nom. **Ce n'est pas un Move** (456),
 donc aucun `move_completed`, et il n'efface aucun dégât — une unité recallée sans « *heal it* »
 meurt au passage suivant de la 322, ce que le corpus suppose.
+
+<a id="le-replacement-retarde"></a>
+**UN REPLACEMENT PEUT ÊTRE RETARDÉ (390.3), ET IL PASSE PAR LE MÊME POINT D'INTERCEPTION** : une entrée
+de `delayedAbilities` que le sort a inscrite (« *The next time it dies this turn, recall it exhausted
+instead* », `Highlander`, task-142) remplace la mort de l'objet qu'elle NOMME (359.3.e.14), `first`
+quittant le plateau dès qu'elle a servi. **`Smite` en est le troisième occupant** (task-144, ⚖️ n°1
+option A) : « *If it would die this turn, banish it instead* » arrivait en existence NIÉE, le même
+nœud byte pour byte que le « *If this kills it* » de `Disintegrate`, et sa grammaire l'écrit
+désormais en Replacement retardé (`SequenceEffectParser::splitIfItWouldDieThisTurn()`). Son verbe est
+le **sixième** de `ReplacementVerb` — `banish` (427, la Game Action de la task-94) : ce n'est ni un
+Kill ni une défausse (427.2.a), donc la mort remplacée ne crie aucun `permanent_killed` et la carte
+ne passe pas par le Trash. `Unlicensed Armory` reste dehors sous `would_instead:die:optional`
+(`#le-replacement-optionnel`).
 
 <a id="le-replacement-optionnel"></a>
 **⚠️ LE REPLACEMENT OPTIONNEL RESTE DEHORS, et la PILE N'ÉTAIT PAS CE QUI MANQUAIT** :
@@ -182,10 +195,10 @@ Main Phase* »), la seule fenêtre du corpus qui traverse un tour —, donc
 `Boardgame::expireDelayedAbilities()` a gagné son filtre : la tautologie qu'une énumération d'une
 seule valeur produisait a cessé exactement quand la task-86 l'annonçait.
 
-**Ce qui reste refusé porte son nom** : le **Replacement** retardé (390.3, `delayed:replacement`,
-2 cartes) demande un point d'interception AVANT l'événement (370.1.c) — la grammaire enregistre le
-« *instead* » depuis le schéma 2.158 ([ADR 0053](../../../../../docs/adr/0053-schema-2-158-le-instead-d-un-retarde.md)),
-donc `Highlander` et `Deadly Flourish` ne sont plus le même nœud ; un fait **sans émetteur**
+**Ce qui reste refusé porte son nom** : le **Replacement** retardé n'en fait plus partie — la
+grammaire enregistre le « *instead* » depuis le schéma 2.158
+([ADR 0053](../../../../../docs/adr/0053-schema-2-158-le-instead-d-un-retarde.md)) et le point
+d'interception le lit (`#le-replacement-retarde`) ; un fait **sans émetteur**
 (`delayed:trigger:deal_damage`, 1 carte, la stance de la task-87) ; une charge utile qu'aucun
 lecteur ne sait exécuter (`delayed:applied:{forme}`, 5 cartes) ; un sujet niché
 (`delayed:nested:subject`, 1) ; une fenêtre **non dite** (`delayed:scope:none`).

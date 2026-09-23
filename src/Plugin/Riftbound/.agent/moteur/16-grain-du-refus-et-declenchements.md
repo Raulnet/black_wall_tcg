@@ -138,9 +138,27 @@ autres `TriggeredKeyword` : leur capacité est au **règlement** et se fabrique,
 demandent donc `synthesizesItsAbility()` là où ils demandaient « ce champ est-il posé ? »
 ({@see \App\Plugin\Riftbound\Game\Layers\TriggeredKeyword} `#ecrite-sur-la-carte`).
 
-**Ce qui reste dehors, et par son nom** : un `[Legion]` dont le `[Text]` n'est pas une déclenchée
-garde le refus que sa FORME lui donne — `static:cost_modifier:condition:named:has_played_card_this_turn`,
-`static:action`, `static:optional`, une carte chacun ; un `[Legion]` **accordé** est refusé sous
+<a id="le-legion-hors-dune-declenchee"></a>
+**LE MÊME PRÉDICAT SERT UNE REMISE ET UNE ACTIVÉE** (812.1.c, task-144) : la question « *ce siège
+a-t-il Finalized une AUTRE carte ce tour ?* » se pose hors de toute détection sur le registre ENTIER
+(`TurnLedger` `#la-812-1-c-hors-detection`), et deux lecteurs la posent :
+
+| Forme | Carte | Lecteur |
+|---|---|---|
+| un modificateur de coût (356.4.a) | `Noxus Hopeful` (« *[Legion] — I cost [2] less* ») | {@see \App\Plugin\Riftbound\Game\Effect\Condition\AnotherCardFinalizedThisTurn}, relu au site du Total Cost comme toute remise (131.4) |
+| une condition d'USAGE (377.2.b) | `Sun Disc`, les trois `Hand of Noxus` | `ActivationRestriction::Legion` — la grammaire range `legion` parmi les `permissiveKeywordIds`, et ce n'est pas une permission (812.1) |
+
+**Une activée `[Legion]` inactive est ÉCARTÉE et grisée**, la stance de l'`[Empower]` déjà Empowered :
+`UnplayableReason::NoOtherCardPlayed` sous la couche `restricted`, `RefusalCode::NoOtherCardFinalized`
+pour qui contourne l'offre. `Sun Disc` est le **troisième écrivain** de `delayedAbilities` après un
+sort et une déclenchée — une passive retardée (390.4) posée par une ACTIVÉE, lue par
+`EntryStateResolver` `#la-fenetre` sans une ligne.
+
+**Ce qui reste dehors, et par son nom** : un `[Legion]` dont le `[Text]` n'est ni une déclenchée ni
+une remise garde le refus que sa FORME lui donne — `static:action`,
+`static:optional:alternate_cost:legion`, une carte chacun ; une activée qui porterait `[Legion]` ET
+une autre condition d'usage est refusée sous `activated:dependent_keyword:legion:use_restriction`
+(zéro occupant) ; un `[Legion]` **accordé** est refusé sous
 `grant_keyword:legion:dependent` (zéro occupant) ; et la 812.3 comme **critère** d'une autre carte
 n'a aucun occupant lisible. Somme close des huit et remesures CPU :
 [task-111](../../../../../docs/tasks/task-111-legion.md#mesures).

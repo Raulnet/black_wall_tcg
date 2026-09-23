@@ -98,8 +98,17 @@ refusait treize nœuds sur quatorze *parce que leur montant était dérivé*, do
 d'objet pour eux — et il reste entier pour le quatorzième, dont le montant est une CONSTANTE et dont
 le « *while* » a été perdu par la grammaire.
 
-**Ce qui reste refusé porte son nom** : `stat_ref:energy_cost` (le coût d'une carte DÉFAUSSÉE, qu'une
-défausse ne consigne pas dans la table de la 355.15), `count:filter:type:battlefield` (un Battlefield
+<a id="le-cout-de-la-defaussee"></a>
+**LE COÛT D'UNE CARTE DÉFAUSSÉE SE LIT SUR LE RANG QUI L'A PRISE** (359.3.e.13, task-144) : « *Discard
+1. Deal its Energy cost as damage* » (`Get Excited!`). La réponse de la 422.1.a **fige** désormais la
+carte qu'elle prend dans la table de la 355.15 (`RiftboundPlayCardAction` `#la-defausse-est-figee`),
+et `DerivedStat::EnergyCost` la relit au Trash par ses caractéristiques IMPRIMÉES — la 359.3.e.13
+autorise ce regard en arrière, et « *Ignore its Power cost* » est ce que la stat dit. Une main vide ne
+défausse rien et le montant, sans référent, fait ignorer l'instruction (359.3.f.2.a). La stat n'est
+lue qu'en RÉSOLUTION : une remise d'activation, une remise de coût et la stat de la source la
+refusent par son nom.
+
+**Ce qui reste refusé porte son nom** : `count:filter:type:battlefield` (un Battlefield
 est une **case** du Board et non un objet posé dessus, 141.1.a.1), `count:filter:no_type` (une
 population qui n'est qu'un tag), `binary:{op}` (`multiply` seul — les 15 nœuds du corpus l'écrivent
 tous) et `static:amount:stat_ref:passive` (la dépendance de la 478-479). Somme close des 27 cartes,

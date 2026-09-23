@@ -186,3 +186,213 @@ choisi). Trois lectures neuves pour une carte.
 
 514 → ~504 (après la 143 : ~480 → ~470) ; OGN 142 → −8. Publié : le tableau par Set, les trois
 écarts nommés (Smite selon sa grammaire, Twisted Fate, la portée de « *revealed* »).
+
+## Livrée
+
+<a id="livree"></a>
+
+**Livrée le 2026-09-23**, en quatre tranches, sur la branche `worktree-agent-task-144` (base
+`98e2e401`, la task-140 mergée). Les quatre ⚖️ sont tranchés en **option A**, confirmés d'avance par
+Raulnet. Un premier agent a été interrompu par une limite de session au milieu de T1 ; son travail
+non commité (la grammaire de `Smite`, le lecteur des Lethal Damage, le coût de la défaussée) a été
+relu, gardé, corrigé sur un point (la défausse figée recompilait l'item qui résout, ce qui levait sur
+une carte que le corpus ne compile plus — `GameSessionChoiceTest`), testé et commité par le second.
+
+| Tranche | Ce qui est écrit | Règle |
+|---|---|---|
+| **T1** | « *If this kills it* » lit les Lethal Damage de l'objet LIÉ — `BoundObjectHasLethalDamage`, par la définition UNIQUE que le Cleanup inventorie aussi (`LethalDamage` `#un-seul-lecteur`) | 321, 323.5, 142.4.b, 359.3.e.14 |
+| **T1** | le coût d'une carte DÉFAUSSÉE — la réponse de la 422.1.a fige la carte prise dans la table de la 355.15, `DerivedStat::EnergyCost` la relit au Trash | 359.3.e.13 |
+| **T1** | `Smite` relue par sa GRAMMAIRE en Replacement retardé (`splitIfItWouldDieThisTurn()`), son verbe `ReplacementVerb::Banish` au point d'interception de la 370 | 390.3, 427, 370.1.a.1 |
+| **T2** | `[Legion]` hors d'une déclenchée — un prédicat (`AnotherCardFinalizedThisTurn`), deux lecteurs : une remise (`Noxus Hopeful`) et une condition d'usage d'activée (`ActivationRestriction::Legion` — `Sun Disc`, `Hand of Noxus` ×3) | 812.1.c, 377.2.b, 356.4.a |
+| **T2** | « *If you've discarded a card this turn* » — `CardDiscardedThisTurn`, l'existence d'un fait au registre du tour ; une défausse de COÛT en est une (⚖️ n°2) | 383.1.b, 422.1.b |
+| **T2** | `KeywordsResolver::has()` relit les accords d'une passive de SOI (`#une-passive-de-soi`) — `[Ganking]` de `Raging Soul`, et de `Bilgewater Bully` que le cadrage n'annonçait pas | 363, 810 |
+| **T3** | `Noxus Saboteur` retire le jeu depuis la face cachée à son lieu (`PassivePermission::RevealedHere`, ⚖️ n°3) | 054.1, 811.1.b |
+| **T3** | `Blind Fury` et `Twisted Fate` nommés par leur ZONE — et la prise de `Blind Fury` que la grammaire perd, datée | 424, 127.1, 108.4 |
+
+**Aucun schéma ne monte** : la carte défaussée vit dans `ChainItem::$choices` (opaque depuis la
+task-82), le registre du tour porte déjà `card_finalized` (1.46) et `card_discarded` (1.35), le
+Replacement retardé réemploie `delayedAbilities` (1.38), et une passive se relit de l'artefact.
+
+**⚠️ `EffectExecutor` a un VINGT-DEUXIÈME collaborateur** (`PrintedCharacteristics`, pour le coût
+imprimé de la défaussée), au-delà du seuil de dix dépendances de `.agent/conventions.md` — le seuil
+était déjà dépassé de onze, et la porte vers le corpus est celle que `Game/` a déjà (§7.3).
+
+## Mesures
+
+<a id="mesures"></a>
+
+<a id="couverture-144"></a>
+### La couverture — `make effects-coverage`, avant et après
+
+```bash
+make effects-coverage
+```
+
+| | avant (`98e2e401`) | après | écart |
+|---|---|---|---|
+| jouables avec effet | 116 | **119** | **+3** |
+| exécutables sans effet | 571 | **579** | **+8** |
+| **refusées** | **493** | **482** | **−11** |
+| déclencheurs neutralisés | 4 | 4 | 0 |
+
+<a id="couverture-par-set-144"></a>
+### La couverture PAR SET (ADR 0074 §4)
+
+```bash
+docker compose exec -T -e APP_ENV=test php php var/set-coverage.php   # écrit var/set-coverage.json
+```
+
+| Set | Cartes | Jouables | Exécutables | Refusées avant | **Refusées après** |
+|---|---|---|---|---|---|
+| **OGS Proving Grounds** | 24 | 9 | 15 | 0 | **0** |
+| **OGN Origins** | 353 | 44 → **46** | 174 → **182** | 135 | **125** |
+| SFD Spiritforged | 287 | 24 | 149 | 114 | **114** |
+| UNL Unleashed | 288 | 21 → **22** | 136 | 131 | **130** |
+| VEN Vendetta | 228 | 18 | 97 | 113 | **113** |
+
+**OGN porte dix des onze** — neuf impressions de la tranche et `Bilgewater Bully` —, UNL la
+onzième (`Smite`).
+
+<a id="somme-close-144"></a>
+### La somme close — les DIX cartes du cadrage, douze impressions, et une de plus
+
+| Carte | `cardId` | Refus avant | Après |
+|---|---|---|---|
+| `Disintegrate` | ogn-005-298 | `conditional:existence:reference` | **exécutable** — `conditional:lethal_damage` résolu 39 fois sur `Annie Proving Grounds` / `Garen Proving Grounds` |
+| `Smite` | unl-007-219 | `conditional:existence:reference` | **exécutable** — Replacement retardé au verbe `banish` (⚖️ n°1) |
+| `Get Excited!` | ogn-008-298 | `stat_ref:energy_cost` | **exécutable** |
+| `Noxus Hopeful` | ogn-012-298 | `static:cost_modifier:condition:named:has_played_card_this_turn` | **exécutable** |
+| `Sun Disc` | ogn-021-298 | `activated:dependent_keyword:legion` | **exécutable** |
+| `Hand of Noxus` ×3 | ogn-253-298, ogn-302-298, ogn-302-star-298 | `activated:dependent_keyword:legion` | **exécutables** (trois impressions) |
+| `Raging Soul` | ogn-019-298 | `static:condition:named:has_discarded_card_this_turn` | **exécutable** |
+| `Noxus Saboteur` | ogn-018-298 | `static:permission:revealed_here` | **exécutable** (⚖️ n°3) |
+| `Blind Fury` | ogn-025-298 | `reveal.target:zone` | **refusée** — `reveal.target:zone:owner:target_binding` (`#ecart-blind-fury`) |
+| `Twisted Fate, Gambler` | ogn-200-298 | `reveal.target:zone` | **refusée** — `reveal.target:zone:rune_deck` (⚖️ n°4) |
+| *`Bilgewater Bully`* | ogn-125-298 | `static:grant_keyword:ganking:no_continuous_reader` | **exécutable** — hors cadrage (`#ecart-bully`) |
+
+Huit cartes sur dix entrent, soit **dix impressions**, plus `Bilgewater Bully` : **onze**, le compte
+exact de la couverture (−11). Les deux qui restent dehors portent désormais un refus qui nomme leur
+ZONE au lieu d'un `reveal.target:zone` commun.
+
+<a id="ecart-au-cadrage-144"></a>
+### ⚠️ Les écarts au cadrage, nommés
+
+<a id="ecart-blind-fury"></a>
+**1 — `Blind Fury` N'ENTRE PAS, et le travail est de GRAMMAIRE.** Le cadrage la décrivait comme « *le
+lot de la 136 avec `zoneOwner: opponent`* » dont « *le pas LIÉ ouvre la zone* ». Mesuré sur
+l'artefact : « *Choose one and banish it, then play it, ignoring its cost.* » devient un `choose`
+**VIDE**, sans `banish` ni `play`, et « *their Main Deck* » est lié à la liaison de ce `choose` —
+avec **zéro diagnostic** (`riftbound:ast:generate --card-id ogn-025-298` rend « *fully resolved* »).
+Le moteur ne peut pas lire une prise que l'artefact ne porte pas ; la réécrire est une task de
+grammaire, puis une task de moteur (le lot de la 136 lu sur le deck d'un autre, un `banish` puis un
+`play` depuis le Bannissement par un joueur qui n'est pas le propriétaire). La carte garde un refus
+qui nomme sa zone, et `RevealAnotherDeckTest` `#blind-fury-perd-sa-prise` est **daté** : il rougira
+le jour où la grammaire écrira la prise.
+
+<a id="ecart-bully"></a>
+**2 — `Bilgewater Bully` ENTRE sans avoir été annoncée.** « *While I'm buffed, I have [Ganking]* »
+butait sur `static:grant_keyword:ganking:no_continuous_reader` — la boucle de `KeywordsResolver` que
+`Raging Soul` a fait écrire. C'est la même forme (une passive de SOI, sous une condition relue), donc
+elle la lit sans une ligne ; un test la tient (`LegionAndTurnHistoryTest`).
+
+**3 — le nom de `Noxus Hopeful`.** La task-111 l'appelait « *Trifarian Assessor* » dans
+`LegionAbility` et son test ; le corpus dit `Noxus Hopeful`. Les deux sont corrigés.
+
+**4 — la sortie attendue.** « *514 → ~504 (après la 143 : ~480 → ~470) ; OGN 142 → −8* » : la base
+réelle était **493** (la 140 et la 143 étaient passées), et la mesure rend **493 → 482**, OGN
+**135 → 125** (−10).
+
+<a id="cpu-144"></a>
+### Les paires CPU contre CPU — 30 parties, graines 1..30, `APP_ENV=prod`
+
+```bash
+make db
+docker compose exec -T -e APP_ENV=prod php php -d memory_limit=4G bin/console riftbound:game:measure \
+    --deck1="Lux Proving Grounds" --deck2="Garen Proving Grounds" --runs=30
+docker compose exec -T -e APP_ENV=prod php php -d memory_limit=4G bin/console riftbound:game:measure \
+    --deck1="Jinx Champion Deck Origin" --deck2="Lee Sin Champion Deck" --runs=30
+docker compose exec -T -e APP_ENV=prod php php -d memory_limit=4G bin/console riftbound:game:measure \
+    --deck1="Annie Proving Grounds" --deck2="Garen Proving Grounds" --runs=30
+docker compose exec -T -e APP_ENV=prod php php -d memory_limit=4G bin/console riftbound:game:measure \
+    --deck1="Endless Jinx" --deck2="Garen Proving Grounds" --runs=30
+```
+
+| | Lux / Garen avant (140) | Lux / Garen **après** | Annie / Garen | Endless Jinx / Garen |
+|---|---|---|---|---|
+| Entrantes portées | — | aucune | `Disintegrate` ×3 | `Noxus Hopeful` ×3 |
+| Victoires | 10 / 20 | **10 / 20** | 0 / 30 | 8 / 22 |
+| Pas au total | 18 622 | **18 622** | 18 012 | 17 510 |
+| Demi-tours (min/max/moy/σ) | 17 / 33 / 22.1 / 4.0 | **17 / 33 / 22.1 / 4.0** | 17 / 24 / 19.7 / 1.9 | 17 / 35 / 20.1 / 3.1 |
+| Cartes jouées | 1 078 | **1 078** | 944 | 763 |
+| Terminées | 30/30 | **30/30** | 30/30 | 30/30 |
+| Gels | 0 | **0** | 0 | 0 |
+
+**LA PAIRE DE RÉFÉRENCE NE BOUGE D'AUCUN PAS**, graine par graine (« *Par graine : 17,21,25,…* »,
+identique) : aucune des deux listes ne porte une entrante, donc l'écart devait être nul et il l'est.
+
+**`Annie / Garen` et `Endless Jinx / Garen` n'ont AUCUN avant rejoué**, et c'est dit plutôt que
+comblé : ce sont les paires de REMPLACEMENT (ci-dessous) ; leurs chiffres se refont par les
+commandes, ils ne se comparent à rien. `Disintegrate` y est exercée : **39** résolutions de
+`conditional:lethal_damage`.
+
+<a id="larret-392-144"></a>
+**⚠️ `Jinx Champion Deck Origin` / `Lee Sin Champion Deck` — la paire du cadrage — LÈVE À LA GRAINE
+3**, le défaut antérieur que la task-143 a nommé (`#larret-392`) :
+
+```
+LogicException: Rule 392: a delayed ability has no source instance on the board.
+  src/Plugin/Riftbound/Game/Chain/ChainItem.php:225
+```
+
+Les graines **1 et 2 passent** (`--runs=2` : 0 / 2, **1 373 pas**, 17 et 24 demi-tours) ; la
+commande n'a aucune option de graine, donc les 28 autres ne se mesurent pas sans elle. **La base
+levait déjà** : le premier agent de cette task l'a rejouée sur `98e2e401` avant toute modification
+(même exception, `exit=1`). Aucune lecture de cette task ne la fait tomber par construction — elle
+n'écrit aucune capacité retardée qui CIBLE. Cette paire porte trois entrantes (`Raging Soul` ×3,
+`Get Excited!` ×2 chez Jinx, `Bilgewater Bully` ×2 chez Lee Sin), et c'est pourquoi deux paires de
+remplacement la doublent.
+
+<a id="batteries-144"></a>
+### Les batteries
+
+| Commande | Verdict |
+|---|---|
+| `make test` | **3 595 tests, 60 781 assertions, OK** (3 PHPUnit notices, préexistantes — la task-143 les publiait déjà) |
+| `make test-suites-check` | somme des quatre suites = total = **3 595** |
+| `make stan` | **No errors** (niveau 8) |
+| `make cs` | **0 fichier sur 1 094** |
+| `make rules-check` | vert **après** `make rules-index GAME=riftbound` — le recensement bouge parce que ce dossier cite des numéros |
+| `make moteur-check GAME=riftbound` | `MOTEUR_INDEX.md` correspond à `moteur/`, **après** `make moteur-index GAME=riftbound` |
+| `make check-anchors` | 1 517 références, **0 cassée** |
+| `make db-e2e` | vert — les plateaux pré-montés se rejouent |
+| `make js-e2e` | **68 passed** (9,9 min), après `make js-install` — le worktree n’avait pas son `node_modules` |
+
+## Journal des .agent
+
+**`.agent/moteur.md` racine ne reçoit rien** (ADR 0076). Les sections vivent dans le plugin, au
+présent, une ancre par section neuve :
+
+- **`moteur/11-conditions-de-plateau.md`** gagne `#si-ca-la-tue` (« *If this kills it* », 323.5 lue
+  à l'exécution par le lecteur unique des Lethal Damage) et une ligne au tableau de
+  `#compter-comparer-exister` : l'EXISTENCE d'un fait du tour (383.1.b), lisible sur une passive ;
+- **`moteur/12-montants-derives.md`** gagne `#le-cout-de-la-defaussee` (359.3.e.13), et
+  `stat_ref:energy_cost` quitte la liste de ce qui reste refusé ;
+- **`moteur/07-etat-dentree-replacement-retardees.md`** gagne `#le-replacement-retarde` — la 390.3
+  que la task-142 avait écrite sans que la section le dise (elle annonçait encore
+  `delayed:replacement` refusé), `Smite` en troisième occupant et `banish` en sixième verbe ;
+- **`moteur/16-grain-du-refus-et-declenchements.md`** gagne `#le-legion-hors-dune-declenchee` (le
+  prédicat de la 812.1.c, une remise et une condition d'usage) ;
+- **`moteur/13-permissions.md`** gagne `#une-passive-de-soi` (la moitié de la boucle de
+  `KeywordsResolver` qui a un occupant) et `revealed_here` quitte les droits refusés ;
+- **`moteur/08-cacher-et-face-cachee.md`** gagne `#le-saboteur` (054.1 sur le jeu depuis la face
+  cachée, ⚖️ n°3) ;
+- **`moteur/03-fenetres-continuations-et-regards.md`** gagne `#le-lot-dun-autre` (Blind Fury et
+  Twisted Fate, et pourquoi le premier est un travail de grammaire).
+
+**`plateau.md`** (plugin) consigne la remontée `#la-case-hidden-fermee-par-un-saboteur` — **zéro
+ligne de JS ni de CSS** : une case Hidden que le Saboteur ferme ne dit rien, et rien ne la distingue
+d'une carte cachée ce tour-ci.
+
+`MOTEUR_INDEX.md` est **régénéré** (`make moteur-index GAME=riftbound`), jamais édité ;
+`.agent/mesures.md` aussi (`make measures-index`), et l'index du règlement (`make rules-index
+GAME=riftbound`).
