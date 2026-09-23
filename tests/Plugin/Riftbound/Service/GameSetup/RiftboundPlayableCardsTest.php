@@ -688,9 +688,19 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         'ogn-003-298',
         'ogn-006-298',
         'ogn-010-298',
+        // **812.1.c (task-144)** — `Noxus Hopeful` : « *[Legion] — I cost [2] less* ». La remise
+        // se lit au registre du tour ; sans carte finalisée elle coûte son imprimé, que le
+        // balayage paie.
+        'ogn-012-298',
         'ogn-013-298',
         'ogn-016-298',
         'ogn-017-298',
+        // **054.1 / 811.1.b (task-144)** — `Noxus Saboteur` : « *Your opponents' [Hidden] cards
+        // can't be revealed here* », lu comme le retrait du jeu depuis la face cachée (⚖️ n°3).
+        'ogn-018-298',
+        // **383.1.b / 363 (task-144)** — `Raging Soul` : « *If you've discarded a card this turn, I
+        // have [Assault] and [Ganking]* », une passive de SOI que `KeywordsResolver` relit.
+        'ogn-019-298',
         // 713 / 390.4 — `Ravenborn Tome` (task-142) : « *[Exhaust]: The next spell you play this
         // turn deals 1 Bonus Damage* ». Une PERMISSION, donc elle grandit les DEUX listes — sa
         // capacité activée ne cible rien.
@@ -735,6 +745,9 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         'ogn-120-298',
         'ogn-123-298',
         'ogn-124-298',
+        // **363 (task-144)** — `Bilgewater Bully` : « *While I'm buffed, I have [Ganking]* ». La
+        // boucle que `Raging Soul` a fait écrire dans `KeywordsResolver` la lit aussi.
+        'ogn-125-298',
         'ogn-129-298',
         'ogn-130-298',
         'ogn-131-298',
@@ -1111,11 +1124,24 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         'ogn-002-298',
         'ogn-003-298',
         'ogn-004-298',
+        // **323.5 / 359.3.e.14 (task-144)** — `Disintegrate` : « *Deal 3 to a unit at a battlefield.
+        // If this kills it, draw 1.* ». Elle CIBLE, donc elle n'entre que dans cette liste.
+        'ogn-005-298',
         'ogn-006-298',
         'ogn-010-298',
+        // **812.1.c (task-144)** — `Noxus Hopeful` : « *[Legion] — I cost [2] less* ». La remise
+        // se lit au registre du tour ; sans carte finalisée elle coûte son imprimé, que le
+        // balayage paie.
+        'ogn-012-298',
         'ogn-013-298',
         'ogn-016-298',
         'ogn-017-298',
+        // **054.1 / 811.1.b (task-144)** — `Noxus Saboteur` : « *Your opponents' [Hidden] cards
+        // can't be revealed here* », lu comme le retrait du jeu depuis la face cachée (⚖️ n°3).
+        'ogn-018-298',
+        // **383.1.b / 363 (task-144)** — `Raging Soul` : « *If you've discarded a card this turn, I
+        // have [Assault] and [Ganking]* », une passive de SOI que `KeywordsResolver` relit.
+        'ogn-019-298',
         // 713 / 390.4 — `Ravenborn Tome` (task-142) : « *[Exhaust]: The next spell you play this
         // turn deals 1 Bonus Damage* ». Une PERMISSION, donc elle grandit les DEUX listes — sa
         // capacité activée ne cible rien.
@@ -1169,6 +1195,9 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         'ogn-120-298',
         'ogn-123-298',
         'ogn-124-298',
+        // **363 (task-144)** — `Bilgewater Bully` : « *While I'm buffed, I have [Ganking]* ». La
+        // boucle que `Raging Soul` a fait écrire dans `KeywordsResolver` la lit aussi.
+        'ogn-125-298',
         'ogn-129-298',
         'ogn-130-298',
         'ogn-131-298',
@@ -1495,6 +1524,7 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
      */
     private const TARGETED_SPELLS = [
         'ogn-004-298',   // Cleave — `grant_keyword` [Assault 3], task-23 tranche 4
+        'ogn-005-298',   // Disintegrate — `deal_damage` puis « *If this kills it* » (323.5), task-144
         'ogn-046-298',   // En Garde — `modifier` +1, puis +1 de plus si elle est seule (740.2.a)
         // **704 (task-101)** — `Stand United` : son `each` sur les unités **buffées** compile, et
         // son premier pas cible une unité amie. Elle est la VINGT-QUATRIÈME de cet écart.
@@ -1610,6 +1640,8 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         // **356.2 / 355.10.b (task-143)** — `Boom!` : son coût additionnel se lit, et sa cible est
         // écrite « *a unit at a battlefield* ». Elle rejoint donc cette liste par sa ZONE.
         'ven-008-166',
+        // **355.10.b (task-144)** — `Disintegrate` : « *Deal 3 to a unit at a battlefield* ».
+        'ogn-005-298',
     ];
 
     /** `Cloud Drake` — la première Play Effect jouable du corpus (383.4.a). */

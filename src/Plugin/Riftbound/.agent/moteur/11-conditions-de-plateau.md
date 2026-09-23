@@ -29,6 +29,7 @@ qui soit une règle plutôt qu'un lecteur manquant :
 | la **Might sommée** (142.4.b) | un `conditional` et une **déclenchée** | `LayersResolver::friendlyGrants()` ne demande AUCUNE Might résolue, exprès : une condition de passive qui en lirait une relancerait le point fixe de la **476** sur lui-même |
 | **DEUX comptes confrontés** (355.9, 740.1.a) | les quatre | « *fewer runes than an opponent* » — deux populations décrites par le même `TargetRequirement`, balayées par le même `BoardPopulation`, lues relativement au **même** siège ({@see \App\Plugin\Riftbound\Game\Effect\Condition\CountsCompare} `#un-seul-siege`) |
 | une **RESSOURCE dépensée ce tour** (444.1, 356.7) | un `conditional`, une **DÉCLENCHÉE** et une **PASSIVE** | « *if you've spent [4] or more to play a spell this turn* » — une SOMME sur le registre du tour (1.35) des faits `card_played` du siège, jamais un compteur de plus ({@see \App\Plugin\Riftbound\Game\Effect\Condition\ResourceSpentThisTurn}, task-131). Elle ne lit **aucune Might**, donc elle ne relance pas le point fixe de la 476 — c'est ce qui l'autorise sur une passive, là où `hand_size` et la Might sommée restent dehors. Seul le cri d'un **SORT** porte l'Energy payée (419.4.a, un permanent crie à la POSE), donc « *to play a spell* » est tenu par la règle et non par une lecture de type ; un `activityCardTypeIds` autre refuse par son nom |
+| l'**EXISTENCE d'un fait du tour** (383.1.b) | une **PASSIVE** et un modificateur de coût | « *If you've discarded a card this turn* » (`Raging Soul`) et la condition d'un `[Legion]` (812.1.c) — le registre du tour du CONTRÔLEUR, lu par {@see \App\Plugin\Riftbound\Service\GameSetup\TurnHistoryConditionShape} (task-144). Aucune Might, donc la 476 ne la borne pas ; un `conditional` d'effet ne la lit PAS, aucun occupant ne l'a demandé |
 | l'**ORIGINE d'un acte de jeu** (419.1.a) | un modificateur de coût **seul** | « *I cost [2] less to play from anywhere other than your hand* » ne pose aucune question au plateau : elle porte sur l'acte en cours, que seul le site du Total Cost connaît — donc ce n'est **pas** un `BoardPredicate` mais un champ à part de `CostModifier` ({@see \App\Plugin\Riftbound\Game\Play\PlayOriginRequirement} `#pas-un-boardpredicate`) |
 
 <a id="une-condition-se-compose"></a>
@@ -90,6 +91,27 @@ AVANT (`matches_filter:unbound` — la 359.3.e.14 dit « *earlier* »), un filtr
 qu'un objet déjà nommé ne peut pas porter (une NÉGATION, un mot-clef imprimé, une Might au moment du
 fait, une RELATION à un second objet). Somme close des dix et remesures :
 [task-127](../../../../../docs/tasks/task-127-une-defausse-sans-cible-et-un-si-sur-la-carte-revelee.md#mesures).
+
+<a id="si-ca-la-tue"></a>
+**« *IF THIS KILLS IT* » LIT LES LETHAL DAMAGE DE L'OBJET LIÉ, PAS SA MORT** (323.5, 359.3.e.14,
+task-144). La 321 interdit le Cleanup pendant la résolution : au rang qui suit « *Deal 3 to a unit* »
+(`Disintegrate`), l'unité est encore sur le Board avec ses dégâts marqués. Ce qui se lit est donc la
+**condition** de la 323.5 — des dégâts non nuls qui atteignent la Might COURANTE (142.4.b) —, par
+{@see \App\Plugin\Riftbound\Game\Effect\Condition\BoundObjectHasLethalDamage} sur le RANG du pas
+qui a frappé.
+
+**UN SEUL LECTEUR POUR « TUÉ »** : {@see \App\Plugin\Riftbound\Game\Cleanup\LethalDamage}
+`#un-seul-lecteur` est la définition que le Cleanup inventorie aussi (323.3) — deux copies auraient
+fait deux définitions. **Un Replacement de mort ne change rien à la lecture** (359.3.e.14.b) : ce que
+le Cleanup fera de l'unité arrive après la résolution entière.
+
+**La grammaire écrit la phrase en existence NIÉE de l'objet lié** et le compilateur la lit ainsi
+champ par champ (`RiftboundEffectCompiler` `#si-ca-la-tue`) ; une existence d'objet lié qui dirait
+autre chose — non niée, filtrée, à une zone — garde le refus `conditional:existence:reference`, zéro
+occupant. **`Smite` ne passait par là que par une collision de grammaire** : « *If it would die this
+turn, banish it instead* » produisait le MÊME nœud byte pour byte ; elle est désormais le Replacement
+retardé qu'elle imprime (`07-etat-dentree-replacement-retardees.md#le-replacement-retarde`). Somme
+close et remesures : [task-144](../../../../../docs/tasks/task-144-si-ca-la-tue-le-cout-de-la-defaussee-legion-en-remise-et-en-activee-hidden-here-et-la-revelation-dun-autre-deck.md#mesures).
 
 <a id="une-defausse-sans-cible"></a>
 **ET UNE DÉFAUSSE SANS CLAUSE EST CELLE DU CONTRÔLEUR** (422.1, 411.1, task-127) : « *Discard 2* »

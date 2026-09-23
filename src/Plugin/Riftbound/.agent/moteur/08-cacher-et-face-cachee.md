@@ -123,6 +123,18 @@ elle survit à un item resté Pending le temps d'une question.
 JOUEUR n'ont **aucune** Location, donc les borner ne laisserait aucune candidate à des clauses que
 la règle ne veut pas fermer. C'est l'**impossibilité** qui est constatée, jamais un texte lu.
 
+<a id="le-saboteur"></a>
+**UNE PASSIVE PEUT RETIRER CE GESTE À SON LIEU** (054.1, 811.1.b, task-144) : « *Your opponents'
+[Hidden] cards can't be revealed here* » (`Noxus Saboteur`). La règle n'écrit « *reveal* » que pour
+la 421.4 ; ce qu'un JOUEUR fait qui révèle une carte cachée à un lieu est la JOUER depuis sa Facedown
+Zone, et c'est ce geste-là, lui seul, que la passive retire (⚖️ n°3, option A) — la 421.4 reste
+obligatoire, le Cleanup devant révéler une carte dont le lieu a changé de contrôle (107.3.d).
+`PassivePermission::RevealedHere` est lu par un FILTRE de l'offre (`PlayPermissions`
+`#jouer-depuis-la-face-cachee-ici`) par le même balayage des deux Boards que « *Units can't be played
+here* » : le camp relativement au siège qui JOUE (740.1.a), le « *here* » à la Location de la source.
+Un geste retiré n'est pas offert et n'a **aucun verdict**. **Aucun siège CPU n'y mène** — aucune
+politique ne cache (ADR 0065) —, donc la mesure est un plateau monté à la main.
+
 **⚠️ ELLE NE COUVRE PAS LA DÉCLENCHÉE DE POSE D'UN PERMANENT CACHÉ, et c'est un écart NOMMÉ.** La
 811.1.d.2 dit « *a hidden spell or **a play effect of a hidden permanent*** » ; la seconde moitié
 vit dans un `ChainItem` de **capacité**, dont l'`origin` est `null` (419.1.a n'a pas de sujet) et

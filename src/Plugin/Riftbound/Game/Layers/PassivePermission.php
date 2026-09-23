@@ -41,9 +41,9 @@ namespace App\Plugin\Riftbound\Game\Layers;
  * les deux droits de jeu, et la Game Action de la 415
  * ({@see \App\Plugin\Riftbound\Game\Action\Ready}).
  *
- * Les **trois** autres `permissionId` que le corpus écrit sur une passive gardent leur refus nommé
- * (`static:permission:{id}`) : `score_points` (469), `multiple_buffs` (704) et `revealed_here`
- * (le Hide, 811, sans producteur).
+ * Les **deux** autres `permissionId` que le corpus écrit sur une passive gardent leur refus nommé
+ * (`static:permission:{id}`) : `score_points` (469) et `multiple_buffs` (704). `revealed_here`
+ * est LU depuis la task-144 ({@see self::RevealedHere}).
  */
 enum PassivePermission: string
 {
@@ -87,6 +87,23 @@ enum PassivePermission: string
      */
     case PlayToBattlefieldNotConqueredThisTurn = 'play_to_battlefield_not_conquered_this_turn';
 
+    /**
+     * <a id="revealed-here"></a>
+     * **811.1.b — « *Your opponents' [Hidden] cards can't be revealed here* »** (`Noxus Saboteur`,
+     * ogn-018-298, task-144).
+     *
+     * La règle n'écrit « *reveal* » que pour la 421.4 (le changement de zone d'une carte cachée) ;
+     * ce qu'un JOUEUR fait qui révèle une carte cachée à un lieu est la JOUER depuis sa Facedown
+     * Zone (811.1.b, task-135). **⚖️ n°3 de la task-144, option A** : c'est ce geste-là, et lui
+     * seul, que la passive retire — la 421.4 reste obligatoire (le Cleanup révèle une carte dont
+     * le lieu a changé de contrôle, 107.3.d), et l'interdire laisserait une carte cachée hors de
+     * toute règle. Le « *here* » est dans l'identifiant, comme pour `played_here`.
+     *
+     * Lu par un FILTRE de l'offre (`RiftboundPlayableCards::fromFacedown()`), jamais par une couche :
+     * la 054.1 précède l'accord de la 811.1.b.
+     */
+    case RevealedHere = 'revealed_here';
+
     /** La règle dont le droit est retiré — celle qu'un refus ou une offre cite. */
     public function rule(): string
     {
@@ -98,6 +115,7 @@ enum PassivePermission: string
             self::PlayedHere => '355.2.a',
             self::BeReadied => '415.1',
             self::PlayToBattlefieldNotConqueredThisTurn => '054.2',
+            self::RevealedHere => '811.1.b',
         };
     }
 
@@ -174,6 +192,6 @@ enum PassivePermission: string
      */
     public function impliesSourceLocation(): bool
     {
-        return $this === self::MoveFromHereToBase || $this === self::PlayedHere;
+        return $this === self::MoveFromHereToBase || $this === self::PlayedHere || $this === self::RevealedHere;
     }
 }

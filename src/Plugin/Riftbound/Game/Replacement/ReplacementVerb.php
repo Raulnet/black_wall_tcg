@@ -13,7 +13,7 @@ namespace App\Plugin\Riftbound\Game\Replacement;
  * ```
  *
  * <a id="pourquoi-pas-executableeffect"></a>
- * ## Pourquoi ce n'est PAS `ExecutableEffect`, et pourquoi c'est une liste de cinq
+ * ## Pourquoi ce n'est PAS `ExecutableEffect`, et pourquoi c'est une liste de six
  *
  * Un Replacement ne résout pas : il n'a ni Chain Item, ni cible désignée à l'étape 2, ni rang de
  * pas qu'un arrêt pourrait citer. Le faire passer par {@see
@@ -21,8 +21,9 @@ namespace App\Plugin\Riftbound\Game\Replacement;
  * 330.1 ne lui donne pas — et aurait refermé le cycle `Kill` → `EffectExecutor` → `Kill`, puisque
  * le premier verbe de cette liste EST un Kill (`Zhonya's Hourglass`, « *kill this instead* »).
  *
- * **Les cinq sont MESURÉS et non choisis** : ce sont exactement les verbes que les sept
- * Replacements de mort du corpus écrivent après leur « *instead* ». Tout autre verbe est refusé
+ * **Les six sont MESURÉS et non choisis** : les cinq premiers sont exactement les verbes que les sept
+ * Replacements de mort du corpus écrivent après leur « *instead* », le sixième (`banish`) celui du
+ * Replacement RETARDÉ de `Smite` (390.3, task-144). Tout autre verbe est refusé
  * **par son nom** au lecteur ({@see \App\Plugin\Riftbound\Service\GameSetup\DeathReplacementShape}),
  * donc un huitième ne peut pas entrer en silence.
  *
@@ -54,6 +55,15 @@ enum ReplacementVerb: string
     /** **702.2.b** — « *spend its buff* » (`The Boss`). */
     case SpendBuff = 'spend_buff';
 
+    /**
+     * **427** — « *If it would die this turn, banish it instead* » (`Smite`, task-144), le seul
+     * verbe de cette liste qu'un Replacement RETARDÉ (390.3) écrive sans les sept passives. Le
+     * geste existe depuis la task-94 ({@see \App\Plugin\Riftbound\Game\Action\Banish}) : ce n'est
+     * ni un Kill (427.2.a) ni une défausse, donc la mort remplacée ne crie aucun `permanent_killed`
+     * et la carte ne passe pas par le Trash.
+     */
+    case Banish = 'banish';
+
     /** La règle qui décrit ce geste — celle du FAIT, jamais celle du Replacement qui l'ordonne. */
     public function rule(): string
     {
@@ -63,6 +73,7 @@ enum ReplacementVerb: string
             self::Heal => '418',
             self::Exhaust => '414',
             self::SpendBuff => '702.2.b',
+            self::Banish => '427',
         };
     }
 }

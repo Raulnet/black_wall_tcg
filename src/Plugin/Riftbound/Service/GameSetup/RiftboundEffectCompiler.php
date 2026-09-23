@@ -17,6 +17,7 @@ use App\Plugin\Riftbound\Game\Effect\Condition\AllOf;
 use App\Plugin\Riftbound\Game\Effect\Condition\AnyOf;
 use App\Plugin\Riftbound\Game\Effect\Condition\BoardPopulation;
 use App\Plugin\Riftbound\Game\Effect\Condition\BoardPredicate;
+use App\Plugin\Riftbound\Game\Effect\Condition\BoundObjectHasLethalDamage;
 use App\Plugin\Riftbound\Game\Effect\Condition\BoundObjectMatches;
 use App\Plugin\Riftbound\Game\Effect\Condition\ChampionZoneIsEmpty;
 use App\Plugin\Riftbound\Game\Effect\Condition\OpponentIsNearVictory;
@@ -4559,10 +4560,8 @@ final readonly class RiftboundEffectCompiler
                 // confrontera au plateau (`RiftboundActivations` `#restriction`). Elle est lue ici
                 // parce que c'est un fait de la CARTE, comme le coût et les permissions
                 // (`RiftboundActivation` `#deux-temps`).
-                // 812.1 — un `[Legion]` rangé parmi les « permissive » n'en est PAS un
-                // (`#un-legion-nest-pas-permissif`) : la capacité est offerte MOINS souvent que la
-                // carte plutôt que sans sa condition.
-                $this->assertNoDependentKeyword($ability);
+                // 812.1 — un `[Legion]` rangé parmi les « permissive » n'en est PAS un : c'est la
+                // condition d'usage de la 377.2.b (`#un-legion-nest-pas-permissif`).
                 $restriction = $this->activationRestriction($ability);
                 // 377.2.b — la BORNE d'usage de ce que la capacité AJOUTE (`#la-poche-dune-activee`).
                 $purpose = $this->activationPurpose($ability);
@@ -4641,7 +4640,6 @@ final readonly class RiftboundEffectCompiler
      */
     private function assertActivatable(array $ability): void
     {
-        $this->assertNoDependentKeyword($ability);
         $this->activationRestriction($ability);
         $this->activationCost($ability);
         // 356.4.a — une remise que ce moteur ne sait pas chiffrer rend la capacité **injouable**
@@ -4669,32 +4667,21 @@ final readonly class RiftboundEffectCompiler
      * [Legion] — [Add] [1]* ». **Quatre cartes, mesurées le 2026-09-14.**
      *
      * Les deux lecteurs du champ n'en tirent que `isReaction()` et `isAction()` (813.1, 806.1),
-     * donc `legion` y était **ignoré** : la capacité était offerte et exécutée sans que la 812.1.c
-     * soit jamais posée — c'est-à-dire PLUS que la carte, le silencieusement-faux que
-     * `src/Plugin/Riftbound/.agent/moteur/16-grain-du-refus-et-declenchements.md#grain-action` interdit. Le refus porte donc son nom
-     * (`activated:dependent_keyword:legion`) et le moteur offre **moins** que la carte, ce qui est
-     * sûr.
-     *
-     * **Ce qui le débloquerait** est un porteur de condition sur `RiftboundActivation`, du même
-     * régime que `restriction` (377.2.b) : relu à l'offre contre le registre du tour, jamais
-     * stocké. `[Reaction]` reste lu à côté, et c'est la preuve que le champ porte deux natures.
+     * donc `legion` y était **ignoré** jusqu'à ce qu'un refus le nomme
+     * (`activated:dependent_keyword:legion`, task-111). **Depuis la task-144 il est LU** : c'est
+     * la condition d'usage de la 377.2.b, {@see ActivationRestriction::Legion}, relue à l'offre
+     * contre le registre du tour et jamais stockée. `[Reaction]` reste lu à côté, et c'est la
+     * preuve que le champ porte deux natures.
      *
      * @param array<string, mixed> $ability
-     *
-     * @throws EffectNotCompilable
      */
-    private function assertNoDependentKeyword(array $ability): void
+    private function carriesLegion(array $ability): bool
     {
         $permissive = is_array($ability['permissiveKeywordIds'] ?? null)
             ? array_map(strval(...), $ability['permissiveKeywordIds'])
             : [];
 
-        if (in_array(LegionAbility::KEYWORD, $permissive, true)) {
-            throw new EffectNotCompilable(
-                EffectCompilationRefusal::UnsupportedAbility,
-                'activated:dependent_keyword:'.LegionAbility::KEYWORD,
-            );
-        }
+        return in_array(LegionAbility::KEYWORD, $permissive, true);
     }
 
     /**
@@ -4736,9 +4723,11 @@ final readonly class RiftboundEffectCompiler
     private function activationRestriction(array $ability): ?ActivationRestriction
     {
         $restriction = $ability['useRestriction'] ?? null;
+        // 812.1.c — `#un-legion-nest-pas-permissif`.
+        $legion = $this->carriesLegion($ability) ? ActivationRestriction::Legion : null;
 
         if (!is_array($restriction)) {
-            return null;
+            return $legion;
         }
 
         if (($restriction['purposes'] ?? null) !== null) {
@@ -4753,7 +4742,16 @@ final readonly class RiftboundEffectCompiler
             // l'ignorer rendrait librement dépensable une ressource que la carte réserve.
             $this->activationPurpose($ability);
 
-            return null;
+            return $legion;
+        }
+
+        if ($legion !== null) {
+            // Deux conditions d'usage sur une capacité : `RiftboundActivation` n'en porte qu'une.
+            // Zéro occupant au corpus, et le refus le dit plutôt que d'en taire une.
+            throw new EffectNotCompilable(
+                EffectCompilationRefusal::UnsupportedAbility,
+                'activated:dependent_keyword:'.LegionAbility::KEYWORD.':use_restriction',
+            );
         }
 
         $frequency = $restriction['frequency'] ?? null;
@@ -8253,6 +8251,50 @@ final readonly class RiftboundEffectCompiler
     }
 
     /**
+     * <a id="si-ca-la-tue"></a>
+     * **« *If this kills it* » — les Lethal Damage de l'objet LIÉ** (323.5, 359.3.e.14, task-144).
+     *
+     * La grammaire écrit la phrase en existence NIÉE de l'objet qu'un pas antérieur a frappé
+     * (`InEffectConditionParser`, « *it no longer exists* ») ; la 321 interdit le Cleanup pendant la
+     * résolution, donc ce qui se lit est la condition de la 323.5 et non la mort
+     * ({@see BoundObjectHasLethalDamage} `#la-mort-na-pas-encore-eu-lieu`).
+     *
+     * **La forme est vérifiée champ par champ**, parce qu'une existence d'objet lié qui dirait autre
+     * chose — non niée, filtrée, ou à une zone — n'a aucun occupant et ne veut pas dire « tué » :
+     * elle garde le refus `conditional:existence:reference`. `Smite` ne passe plus par ici depuis
+     * que sa grammaire écrit le Replacement retardé qu'elle imprime (390.3, `SequenceEffectParser`
+     * `splitIfItWouldDieThisTurn()`).
+     *
+     * @param array<string, mixed> $condition
+     * @param array<string, mixed> $target
+     * @param array<string, int>   $bindings
+     *
+     * @return array{BoardPredicate, int|null}
+     *
+     * @throws EffectNotCompilable
+     */
+    private function killedBoundObject(array $condition, array $target, array $bindings): array
+    {
+        $binding = $this->referencedBinding($target, self::TARGET_BINDING_ROLE, nested: true);
+        $filter = $target['filter'] ?? [];
+
+        if (($condition['negated'] ?? null) !== true || $binding === null
+            || ($filter !== [] && $filter !== (object) []) || ($target['zone'] ?? null) !== null
+        ) {
+            throw $this->existenceRefusal('reference');
+        }
+
+        $rank = $bindings[$binding] ?? null;
+
+        if ($rank === null) {
+            // 359.3.e.14 — la table ne regarde jamais en avant.
+            throw $this->existenceRefusal('reference:unbound');
+        }
+
+        return [new BoundObjectHasLethalDamage($this->might), $rank];
+    }
+
+    /**
      * **740.2.a — « *alone* »**, la seule `existence` que ce moteur sache évaluer aujourd'hui.
      *
      * <a id="alone"></a>
@@ -8301,7 +8343,7 @@ final readonly class RiftboundEffectCompiler
         // 359.3.e.14.b — « *if this kills it* » ne parle pas d'une population mais du **geste** qui
         // vient d'avoir lieu, et la règle distingue les deux en toutes lettres.
         if (($target['reference'] ?? null) !== null) {
-            throw $this->existenceRefusal('reference');
+            return $this->killedBoundObject($condition, $target, $bindings);
         }
 
         // 423.1.a / 414.1 / 415.2 — un ÉTAT binaire, et depuis la task-84 un COMPTE (`at_least`,
@@ -9776,7 +9818,7 @@ final readonly class RiftboundEffectCompiler
 
         [$printed, $derived] = $noAmount || $revealed !== null || $predicted !== null || $one !== null
             ? [$noAmount ? null : ($revealed ?? $predicted ?? $one), null]
-            : $this->amountOf($node, $effect, $dealtBy);
+            : $this->amountOf($node, $effect, $dealtBy, $bindings);
 
         return new EffectStep(
             $effect,
@@ -10205,11 +10247,30 @@ final readonly class RiftboundEffectCompiler
         $zone = is_array($target['zone'] ?? null) ? $target['zone'] : [];
         $owner = is_array($zone['owner'] ?? null) ? $zone['owner'] : [];
 
-        if (($zone['zoneId'] ?? null) !== self::PREDICT_ZONE
-            || ($zone['position'] ?? null) !== self::PREDICT_POSITION
-            || ($owner['role'] ?? null) !== self::CONTROLLER_ROLE
-        ) {
-            throw new EffectNotCompilable(EffectCompilationRefusal::UnsupportedField, $effectId . '.target:zone');
+        // <a id="le-deck-dun-autre"></a>
+        // 108.4 / 127.1 (task-144) — deux formes ont chacune leur nom, parce que ce qu'elles
+        // demandent n'est pas le même travail : la RUNE DECK (`Twisted Fate, Gambler`, ⚖️ n°4 —
+        // une zone que `TargetZone` n'a pas, un recyclage de rune et un mode DÉRIVÉ de la carte
+        // révélée) et le Main Deck d'un AUTRE joueur (`Blind Fury`, dont la grammaire lie « *their*
+        // » à la liaison d'un `choose` vide et PERD la prise « *banish it, then play it, ignoring
+        // its cost* » sans un diagnostic — le travail est de GRAMMAIRE avant d'être de moteur).
+        if (($zone['zoneId'] ?? null) !== self::PREDICT_ZONE) {
+            $zoneId = is_string($zone['zoneId'] ?? null) ? $zone['zoneId'] : 'none';
+
+            throw new EffectNotCompilable(EffectCompilationRefusal::UnsupportedField, $effectId . '.target:zone:' . $zoneId);
+        }
+
+        if (($owner['role'] ?? null) !== self::CONTROLLER_ROLE) {
+            $role = is_string($owner['role'] ?? null) ? $owner['role'] : 'none';
+
+            throw new EffectNotCompilable(
+                EffectCompilationRefusal::UnsupportedField,
+                $effectId . '.target:zone:owner:' . $role,
+            );
+        }
+
+        if (($zone['position'] ?? null) !== self::PREDICT_POSITION) {
+            throw new EffectNotCompilable(EffectCompilationRefusal::UnsupportedField, $effectId . '.target:zone:position');
         }
 
         if (($target['determiner'] ?? null) !== self::HAND_SELECTION_DETERMINER) {
@@ -10260,8 +10321,8 @@ final readonly class RiftboundEffectCompiler
      * | `determiner: exactly`, `quantity` constante, filtre vide, `zone: main_deck / controller / top` | **15** | accepté |
      * | `fromAmong: reveal_target_1` — « *reveal a gear from among them* » | 8 | `reveal.target:from_among` |
      * | `fromZone: hand` d'un adversaire désigné | 7 | `reveal.from:hand` |
-     * | `zone: rune_deck` | 1 | `reveal.target:zone` |
-     * | `zone.owner: target_binding` (le deck d'en face) | 1 | `reveal.target:zone` |
+     * | `zone: rune_deck` | 1 | `reveal.target:zone:rune_deck` (task-144, ⚖️ n°4) |
+     * | `zone.owner: target_binding` (le deck d'en face) | 1 | `reveal.target:zone:owner:target_binding` (task-144, `#le-deck-dun-autre`) |
      * | `reference: predicted_card` — re-révéler ce qu'on vient de prédire | 1 | `reveal.target:reference` |
      *
      * <a id="rien-ne-lie"></a>
@@ -10314,11 +10375,30 @@ final readonly class RiftboundEffectCompiler
         $zone = is_array($target['zone'] ?? null) ? $target['zone'] : [];
         $owner = is_array($zone['owner'] ?? null) ? $zone['owner'] : [];
 
-        if (($zone['zoneId'] ?? null) !== self::PREDICT_ZONE
-            || ($zone['position'] ?? null) !== self::PREDICT_POSITION
-            || ($owner['role'] ?? null) !== self::CONTROLLER_ROLE
-        ) {
-            throw new EffectNotCompilable(EffectCompilationRefusal::UnsupportedField, $effectId . '.target:zone');
+        // <a id="le-deck-dun-autre"></a>
+        // 108.4 / 127.1 (task-144) — deux formes ont chacune leur nom, parce que ce qu'elles
+        // demandent n'est pas le même travail : la RUNE DECK (`Twisted Fate, Gambler`, ⚖️ n°4 —
+        // une zone que `TargetZone` n'a pas, un recyclage de rune et un mode DÉRIVÉ de la carte
+        // révélée) et le Main Deck d'un AUTRE joueur (`Blind Fury`, dont la grammaire lie « *their*
+        // » à la liaison d'un `choose` vide et PERD la prise « *banish it, then play it, ignoring
+        // its cost* » sans un diagnostic — le travail est de GRAMMAIRE avant d'être de moteur).
+        if (($zone['zoneId'] ?? null) !== self::PREDICT_ZONE) {
+            $zoneId = is_string($zone['zoneId'] ?? null) ? $zone['zoneId'] : 'none';
+
+            throw new EffectNotCompilable(EffectCompilationRefusal::UnsupportedField, $effectId . '.target:zone:' . $zoneId);
+        }
+
+        if (($owner['role'] ?? null) !== self::CONTROLLER_ROLE) {
+            $role = is_string($owner['role'] ?? null) ? $owner['role'] : 'none';
+
+            throw new EffectNotCompilable(
+                EffectCompilationRefusal::UnsupportedField,
+                $effectId . '.target:zone:owner:' . $role,
+            );
+        }
+
+        if (($zone['position'] ?? null) !== self::PREDICT_POSITION) {
+            throw new EffectNotCompilable(EffectCompilationRefusal::UnsupportedField, $effectId . '.target:zone:position');
         }
 
         if (($target['determiner'] ?? null) !== self::HAND_SELECTION_DETERMINER) {
@@ -12445,13 +12525,18 @@ final readonly class RiftboundEffectCompiler
      * @param array<string, mixed> $node
      * @param DamageSource|null    $dealtBy 417 — l'objet DÉSIGNÉ qui frappe, sur lequel « *its* »
      *                                      se lit alors (`#qui-frappe`)
+     * @param array<string, int>   $bindings 355.15 — pour le coût d'une carte défaussée (359.3.e.13)
      *
      * @return array{0: int|null, 1: \App\Plugin\Riftbound\Game\Effect\DerivedAmount|null}
      *
      * @throws EffectNotCompilable
      */
-    private function amountOf(array $node, ExecutableEffect $effect, ?DamageSource $dealtBy = null): array
-    {
+    private function amountOf(
+        array $node,
+        ExecutableEffect $effect,
+        ?DamageSource $dealtBy = null,
+        array $bindings = [],
+    ): array {
         $raw = $node['amount'] ?? null;
         $kind = is_array($raw) && is_string($raw['kind'] ?? null) ? $raw['kind'] : null;
 
@@ -12479,7 +12564,9 @@ final readonly class RiftboundEffectCompiler
             // fois, hors de toute couche ({@see DerivedAmountShape} `#la-borne-de-la-476`).
             // 359.3.f.1 — et « *its* » se lit sur celui qui frappe, quand la carte en désigne un
             // ({@see DerivedAmountShape} `#deux-ecritures-un-referent`).
-            return [null, DerivedAmountShape::read($raw, allowsMight: true, dealtBy: $dealtBy)];
+            // 359.3.e.13 — et le coût d'une carte DÉFAUSSÉE se lit sur le rang qui l'a prise
+            // ({@see DerivedAmountShape} `#le-cout-de-la-defaussee`).
+            return [null, DerivedAmountShape::read($raw, allowsMight: true, dealtBy: $dealtBy, bindings: $bindings)];
         } catch (UnreadableDerivedAmount $refusal) {
             throw new EffectNotCompilable(EffectCompilationRefusal::UnsupportedNode, $refusal->detail);
         }

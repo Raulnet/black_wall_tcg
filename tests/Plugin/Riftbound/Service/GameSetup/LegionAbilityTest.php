@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Tests\Plugin\Riftbound\Service\GameSetup;
 
 use App\Plugin\Riftbound\Game\Layers\TriggeredKeyword;
+use App\Plugin\Riftbound\Game\Play\ActivationRestriction;
 use App\Plugin\Riftbound\Service\DeckAnalyse\RiftboundCardAstReader;
 use App\Plugin\Riftbound\Service\GameSetup\LegionAbility;
 use App\Plugin\Riftbound\Service\GameSetup\RiftboundEffectCompiler;
@@ -66,7 +67,10 @@ final class LegionAbilityTest extends KernelTestCase
      */
     public static function otherLegions(): iterable
     {
-        yield 'Trifarian Assessor' => ['ogn-012-298', 0, 'static:cost_modifier:condition:named:has_played_card_this_turn'];
+        // **Task-144** : `Noxus Hopeful` (ogn-012-298 — la task-111 l'avait nommée « Trifarian
+        // Assessor ») ENTRE — sa remise lit la 812.1.c au registre du tour
+        // ({@see \App\Plugin\Riftbound\Service\GameSetup\TurnHistoryConditionShape}) — et
+        // quitte cette liste pour {@see self::test_noxus_hopeful_reads_its_legion_on_its_cost()}.
         yield 'Darius, Decimator' => ['ogn-254-298', 1, 'static:action'];
         // **Task-122** : la SECONDE grammaire d'une permission accordée se lit désormais
         // ({@see \App\Plugin\Riftbound\Service\GameSetup\OptionalPlayShape}), donc ce refus
@@ -186,13 +190,13 @@ final class LegionAbilityTest extends KernelTestCase
     /**
      * <a id="les-quatre-permissifs"></a>
      * **812.1 — les QUATRE `[Legion]` que la grammaire range dans `permissiveKeywordIds`**, et qui
-     * sont refusés par leur nom.
+     * sont LUS depuis la task-144 comme une condition d'usage (377.2.b).
      *
-     * C'est un occupant que le cadrage de la task-111 attendait à **zéro** : la grammaire écrit tout
-     * mot-clef d'après le « : » d'une activée dans ce champ, `[Legion]` compris, et ses deux lecteurs
-     * n'en tiraient que `[Reaction]`/`[Action]` (813.1, 806.1). La condition de la 812.1.c n'était
-     * donc jamais posée — la capacité était offerte et exécutée sans elle, c'est-à-dire PLUS que la
-     * carte ({@see RiftboundEffectCompiler} `#un-legion-nest-pas-permissif`).
+     * La task-111 les avait refusés par leur nom (`activated:dependent_keyword:legion`) : la
+     * grammaire écrit tout mot-clef d'après le « : » d'une activée dans ce champ, `[Legion]`
+     * compris, et ses deux lecteurs n'en tiraient que `[Reaction]`/`[Action]` (813.1, 806.1). La
+     * condition se lit désormais ({@see ActivationRestriction::Legion}), donc la capacité est
+     * offerte exactement quand la carte le dit.
      *
      * @return iterable<string, array{string, int}>
      */
@@ -205,14 +209,26 @@ final class LegionAbilityTest extends KernelTestCase
     }
 
     #[DataProvider('permissiveLegions')]
-    public function test_a_legion_on_an_activated_ability_is_refused_by_its_name(
+    public function test_a_legion_on_an_activated_ability_is_its_use_restriction(
         string $cardId,
         int $abilityIndex,
     ): void {
         $compilation = $this->compiler()->inspectAbility($cardId, $abilityIndex);
 
-        self::assertNotNull($compilation->refusal, $cardId);
-        self::assertSame('activated:dependent_keyword:legion', $compilation->detail, $cardId . ' : rule 812.1');
+        self::assertNull($compilation->refusal, $cardId . ' : ' . (string) $compilation->detail);
+
+        $activations = array_values(array_filter(
+            $this->compiler()->activations($cardId, 'p0:source'),
+            static fn (object $a): bool => $a->abilityIndex === $abilityIndex,
+        ));
+        self::assertCount(1, $activations, $cardId);
+        self::assertSame(ActivationRestriction::Legion, $activations[0]->restriction, $cardId . ' : rule 812.1.c');
+    }
+
+    /** **812.1.c sur un coût** — la remise de `Noxus Hopeful` compile, sous la condition `[Legion]`. */
+    public function test_noxus_hopeful_reads_its_legion_on_its_cost(): void
+    {
+        self::assertNull($this->compiler()->inspectAbility('ogn-012-298', 0)->refusal, 'rule 812.1.c');
     }
 
     /**

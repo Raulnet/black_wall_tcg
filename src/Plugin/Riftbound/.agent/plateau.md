@@ -194,6 +194,18 @@ la zone un espace **public** dont la carte est **privée** —, et jamais le dos
 cachée à un lieu. `face()` ne convient pas non plus — il décide du dos par l'**absence** de `cardId`
 (`cards.js` `#cardid-decide`) et rendrait le dos de deck principal.
 
+<a id="la-case-hidden-fermee-par-un-saboteur"></a>
+**ET UNE CASE HIDDEN PEUT ÊTRE FERMÉE PAR UNE CARTE D'EN FACE** (task-144, **zéro ligne de JS ni de
+CSS**). `Noxus Saboteur` (« *Your opponents' [Hidden] cards can't be revealed here* ») retire de
+l'offre le `play:` depuis la Facedown Zone de SON lieu (054.1, `.agent/moteur/08-cacher-et-face-cachee.md#le-saboteur`)
+— le geste est **absent**, jamais grisé, et `gestures` n'en dit rien de plus. Ce qu'une
+spécification doit trancher **en plus** de la porte ci-dessus : si la case doit **dire** qu'elle est
+fermée — le joueur voit sa carte cachée depuis un tour antérieur, qu'il avait le droit de jouer, et
+elle ne répond plus parce qu'une unité ENNEMIE se tient au même lieu. Sans marque, rien ne distingue
+« fermée par le Saboteur » de « cachée ce tour-ci » (811.1.b), deux causes qui ne s'ouvrent pas de la
+même façon — l'une au tour suivant, l'autre quand le Saboteur quitte le lieu. **Aucun siège CPU n'y
+mène** — aucune politique ne cache (ADR 0065) —, donc seul un plateau monté à la main le montre.
+
 ### Les remontées au design encore ouvertes
 
 Ce que le thème n'a pas, il ne l'a toujours pas. **Chaque entrée nomme ce qu'une spécification doit

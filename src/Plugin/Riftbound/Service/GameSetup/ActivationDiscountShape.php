@@ -194,9 +194,10 @@ final class ActivationDiscountShape
         $written = is_string($amount['stat'] ?? null) ? $amount['stat'] : 'malformed';
         $stat = DerivedStat::tryFrom($written);
 
-        if ($stat === null) {
-            // `energy_cost` est le seul voisin du vocabulaire, et il nomme une carte DÉFAUSSÉE que
-            // la table de la 355.15 ne porte pas ({@see DerivedStat} `#une-seule-valeur`).
+        // {@see DerivedStat} `#une-seule-valeur` — `energy_cost` ne se lit qu'en résolution.
+        if ($stat !== DerivedStat::Might) {
+            // `energy_cost` nomme une carte DÉFAUSSÉE, lue sur le rang d'une RÉSOLUTION et jamais
+            // sur une remise d'activation ({@see DerivedStat} `#une-seule-valeur`).
             throw self::refuse('amount:stat_ref:' . $written);
         }
 

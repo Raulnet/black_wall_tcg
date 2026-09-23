@@ -524,7 +524,8 @@ final class CostModifierShape
         $written = is_string($amount['stat'] ?? null) ? $amount['stat'] : 'shape';
         $stat = DerivedStat::tryFrom($written);
 
-        if ($stat === null) {
+        // {@see DerivedStat} `#une-seule-valeur` — `energy_cost` ne se lit qu'en résolution.
+        if ($stat !== DerivedStat::Might) {
             throw self::refuse('amount:stat_ref:'.$written);
         }
 
@@ -725,6 +726,18 @@ final class CostModifierShape
             $kind = is_array($condition) ? ($condition['kind'] ?? null) : null;
 
             throw self::refuse('condition:'.(is_string($kind) ? $kind : 'shape'));
+        }
+
+        // 812.1.c — « *[Legion] — I cost [2] less* » (`Noxus Hopeful`, task-144). La condition
+        // interroge le REGISTRE du tour du contrôleur, ni la source ni le Board
+        // ({@see TurnHistoryConditionShape} `#deux-appelants`), et elle est relue au calcul du
+        // coût comme toute remise (131.4, `#derive-jamais-stocke`).
+        if (TurnHistoryConditionShape::reads($condition)) {
+            try {
+                return TurnHistoryConditionShape::read($condition);
+            } catch (UnreadableExistence $refusal) {
+                throw self::refuse('condition:'.$refusal->detail);
+            }
         }
 
         // 131.4 / 359.3.f.1 — le dictionnaire des conditions qui interrogent la SOURCE vivait ici ;

@@ -203,7 +203,10 @@ final class RiftboundPassiveRestrictionTest extends TestCase
         // quel site du moteur ouvrirait la carte, la population ne dirait que la forme du nœud.
         yield 'Tianna — les sites de la 469' => ['sfd-060-221', 'static:permission:score_points'];
         yield 'le token Buff — la 704' => ['unl-t04', 'static:permission:multiple_buffs'];
-        yield 'Noxus Saboteur — le Hide (811)' => ['ogn-018-298', 'static:permission:revealed_here'];
+        // **Task-144** — `Noxus Saboteur` (ogn-018-298) a quitté cette liste : `revealed_here` est
+        // LU comme le retrait du jeu depuis la face cachée (811.1.b, ⚖️ n°3), par le filtre d'offre
+        // de la 135 ({@see \App\Tests\Plugin\Riftbound\Service\GameSetup\PlayingFromFacedownTest}
+        // `#revealed-here`).
         yield 'Mageseeker Warden — une POPULATION que la 415 ne sait pas lire' => [
             'ogn-070-298',
             'static:permission:be_readied:target:each',

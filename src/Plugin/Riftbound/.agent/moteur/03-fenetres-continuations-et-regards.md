@@ -181,3 +181,14 @@ carte d'un lot, ce qui est l'aveu et non une stratégie
 Somme close des cinq, les deux paires CPU et le verdict e2e :
 [task-136](../../../../../docs/tasks/task-136-choisir-dans-un-lot-regarde.md#mesures).
 
+<a id="le-lot-dun-autre"></a>
+**LE LOT D'UN AUTRE JOUEUR RESTE DEHORS, ET LE TRAVAIL EST DE GRAMMAIRE** (424, 127.1, task-144) :
+`Blind Fury` (« *Each opponent reveals the top card of their Main Deck. Choose one and banish it,
+then play it, ignoring its cost. Then recycle the rest.* ») serait ce lot chez l'adversaire, mais son
+artefact **PERD la prise** — « *Choose one and banish it, then play it* » devient un `choose` VIDE,
+sans `banish` ni `play`, et « *their* » est lié à la liaison de ce `choose` —, sans un diagnostic.
+Elle garde un refus qui nomme sa ZONE (`reveal.target:zone:owner:target_binding`), et
+`RevealAnotherDeckTest` `#blind-fury-perd-sa-prise` rougira le jour où la grammaire écrira la prise.
+`Twisted Fate, Gambler` (la **Rune Deck**, 108.4) est nommé `reveal.target:zone:rune_deck` et non
+écrit (⚖️ n°4, option A) : une zone, un recyclage de rune et un mode DÉRIVÉ de la carte révélée.
+

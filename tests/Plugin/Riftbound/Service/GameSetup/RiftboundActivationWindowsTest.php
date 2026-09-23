@@ -297,6 +297,12 @@ final class RiftboundActivationWindowsTest extends TestCase
         // ouvrir ni la 338.1.a ni la 347.1 — et cinq d'entre elles flèchent ce Power (377.2.b), ce
         // qui ne change rien au MOMENT de la résolution.
         //
+        // **TROIS de plus depuis la task-144** — les trois `Hand of Noxus` (`ogn-253-298`,
+        // `ogn-302-298`, `ogn-302-star-298`) : leur `[Legion]` est LU comme la condition d'usage de
+        // la 377.2.b ({@see \App\Plugin\Riftbound\Game\Play\ActivationRestriction::Legion}),
+        // donc la capacité compile, et ce qu'elle ajoute est une Energy — la 429.2 la fait résoudre
+        // hors des deux fenêtres comme les vingt-quatre autres.
+        //
         // Une carte de plus ICI doit n'ADDer que des ressources,
         // jamais une carte qui atteint réellement l'une des deux fenêtres — celle-là appartient à
         // la seconde liste.
@@ -310,8 +316,11 @@ final class RiftboundActivationWindowsTest extends TestCase
                 'ogn-204-298',
                 'ogn-245-298',
                 'ogn-247-298',
+                'ogn-253-298',
                 'ogn-299-298',
                 'ogn-299-star-298',
+                'ogn-302-298',
+                'ogn-302-star-298',
                 'ogs-014-024',
                 'sfd-189-221',
                 'sfd-222-221',

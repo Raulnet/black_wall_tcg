@@ -302,10 +302,9 @@ final class RiftboundUseRestrictionTest extends TestCase
     /**
      * **La MÊME fonction répond aux trois lecteurs** (`#trois-lecteurs-un-predicat`).
      *
-     * Le prédicat ne prend pas de `Boardgame` — la 827.1.b nomme la **source** et rien d'autre —,
-     * ce qui est exactement ce qui permet à l'offre, au refus et au verdict grisé de l'appeler sans
-     * se passer un plateau. C'est `AddAbility::stillInPool()` `#encore-la` appliqué une seconde
-     * fois (task-33).
+     * La 827.1.b nomme la **source** et rien d'autre : le plateau que le prédicat reçoit depuis la
+     * task-144 (pour la 812.1.c) n'y est pas lu. C'est `AddAbility::stillInPool()` `#encore-la`
+     * appliqué une seconde fois (task-33).
      */
     public function test_the_predicate_reads_the_source_and_nothing_else(): void
     {
@@ -313,8 +312,8 @@ final class RiftboundUseRestrictionTest extends TestCase
         $empowered = $this->unit();
         $empowered->empower();
 
-        self::assertTrue(ActivationRestriction::NotEmpowered->satisfiedBy($fresh), 'rule 441.1.a');
-        self::assertFalse(ActivationRestriction::NotEmpowered->satisfiedBy($empowered), 'rule 827.1.c.1');
+        self::assertTrue(ActivationRestriction::NotEmpowered->satisfiedBy($this->emptyBoard(), $fresh), 'rule 441.1.a');
+        self::assertFalse(ActivationRestriction::NotEmpowered->satisfiedBy($this->emptyBoard(), $empowered), 'rule 827.1.c.1');
         // La règle est rendue par l'enum, le CODE ne l'est pas (`#le-code-est-au-site`) : le
         // recensement des refus n'en reconnaît qu'un littéral, donc le `match` vit au `throw`.
         self::assertSame('827.1.c.1', ActivationRestriction::NotEmpowered->rule());
@@ -383,8 +382,8 @@ final class RiftboundUseRestrictionTest extends TestCase
         $source = $this->unit();
         $source->empower();
 
-        self::assertTrue($unrestricted->restrictionIsMet($source), 'aucune condition à satisfaire');
-        self::assertFalse($this->restrictedActivation()->restrictionIsMet($source), 'rule 827.1.c.1');
+        self::assertTrue($unrestricted->restrictionIsMet($this->emptyBoard(), $source), 'aucune condition à satisfaire');
+        self::assertFalse($this->restrictedActivation()->restrictionIsMet($this->emptyBoard(), $source), 'rule 827.1.c.1');
     }
 
     private function restrictedActivation(): RiftboundActivation
@@ -482,5 +481,10 @@ final class RiftboundUseRestrictionTest extends TestCase
         if (!is_dir(self::CORPUS) || glob(self::CORPUS.'/*.json') === []) {
             self::markTestSkipped('Artefacts CardAst absents — `riftbound:ast:generate` d’abord.');
         }
+    }
+
+    private function emptyBoard(): \App\Plugin\Riftbound\Game\Boardgame
+    {
+        return \App\Plugin\Riftbound\Game\Boardgame::newDuel('m-use-restriction', 'Alice', 'Bo', rngSeed: 41);
     }
 }

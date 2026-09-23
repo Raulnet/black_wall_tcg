@@ -122,6 +122,14 @@ enum UnplayableReason: string
     case AlreadyEmpowered = 'already_empowered';
 
     /**
+     * **812.1.c / 377.2.b** — la capacité `[Legion]` de cette source n'est pas Active : aucune AUTRE
+     * carte n'a été Finalized par son contrôleur ce tour-ci (task-144). La couche est
+     * `restricted` comme pour `already_empowered`, et ce qui l'ouvre est un geste du même joueur
+     * — jouer une carte —, jamais le pas suivant.
+     */
+    case NoOtherCardPlayed = 'no_other_card_played';
+
+    /**
      * **Le motif que porte une condition d'usage non satisfaite** (377.2.b).
      *
      * La traduction vit ici et non sur {@see ActivationRestriction}, pour la raison qui garde
@@ -134,6 +142,7 @@ enum UnplayableReason: string
     {
         return match ($restriction) {
             ActivationRestriction::NotEmpowered => self::AlreadyEmpowered,
+            ActivationRestriction::Legion => self::NoOtherCardPlayed,
         };
     }
 
@@ -147,7 +156,7 @@ enum UnplayableReason: string
             self::NotPlayableFromHand => UnplayableLayer::NotFromHand,
             self::CostNotRepresentable, self::CostNotPayable => UnplayableLayer::NotPayable,
             self::NoLegalTarget, self::NoLegalLocation => UnplayableLayer::NoLegalChoice,
-            self::AlreadyEmpowered => UnplayableLayer::Restricted,
+            self::AlreadyEmpowered, self::NoOtherCardPlayed => UnplayableLayer::Restricted,
             default => UnplayableLayer::NotNow,
         };
     }
@@ -174,6 +183,7 @@ enum UnplayableReason: string
             // 827.1.c.1 et non 377.2.b : la 377.2.b dit qu'une condition d'usage doit être vraie,
             // celle-ci dit LAQUELLE — et c'est celle que le joueur doit pouvoir chercher.
             self::AlreadyEmpowered => '827.1.c.1',
+            self::NoOtherCardPlayed => '812.1.c',
         };
     }
 }

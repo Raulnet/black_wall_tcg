@@ -53,20 +53,28 @@ final class RiftboundDerivedAmountTest extends TestCase
     }
 
     /**
-     * **Un `target_binding` est refusé par le NOM de sa référence** ({@see
-     * \App\Plugin\Riftbound\Game\Effect\DerivedAmount} `#le-referent-doit-etre-designe`).
+     * **359.3.e.13 — le coût d'une carte DÉFAUSSÉE se lit sur le rang qui l'a prise** (task-144,
+     * {@see DerivedAmountShape} `#le-cout-de-la-defaussee`).
      *
      * `Get Excited!` (ogn-008-298) est l'unique occupant du corpus : « *Discard 1, then deal its
-     * Energy cost as damage* ». Ce qu'il nomme est une carte **défaussée**, et une défausse ne
-     * consigne rien dans la table de la 355.15 — donc le rang ne rendrait rien à l'exécution.
+     * Energy cost as damage* ». La réponse de la 422.1.a fige la carte au rang de la défausse,
+     * donc la liaison se résout comme une cible ; sans table de liaisons, elle est refusée par son
+     * nom (`:unbound`, 359.3.e.14 ne regarde jamais en avant).
      */
-    public function test_a_stat_reference_to_a_binding_is_refused_by_its_role(): void
+    public function test_a_stat_reference_to_a_discarded_card_reads_the_rank_that_took_it(): void
     {
         $node = self::sourceMight();
         $node['stat'] = 'energy_cost';
         $node['of']['reference'] = ['role' => 'target_binding', 'targetBindingId' => 'discarded_card_1'];
 
-        $this->assertRefusal('stat_ref:energy_cost', $node, allowsMight: true);
+        self::assertEquals(
+            \App\Plugin\Riftbound\Game\Effect\DerivedAmount::ofBoundStat(0, DerivedStat::EnergyCost),
+            DerivedAmountShape::read($node, allowsMight: true, bindings: ['discarded_card_1' => 0]),
+        );
+        $this->assertRefusal('stat_ref:energy_cost:unbound', $node, allowsMight: true);
+
+        $node['of']['reference'] = ['role' => 'self'];
+        $this->assertRefusal('stat_ref:energy_cost:self', $node, allowsMight: true);
     }
 
     /**

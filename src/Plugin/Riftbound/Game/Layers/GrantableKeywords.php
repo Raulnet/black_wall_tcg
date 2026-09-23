@@ -177,6 +177,19 @@ final class GrantableKeywords
     }
 
     /**
+     * **Ce mot-clef est-il lu par `KeywordsResolver::has()` ?** (810.2, 822.2, 816 — un booléen)
+     *
+     * Les trois familles que cette méthode accepte sont exactement le type de son argument ; le
+     * lecteur d'une passive de SOI s'y fie (`PassiveAbility` `#une-passive-de-soi`, task-144).
+     */
+    public static function isReadAsAPermission(GrantableKeyword $keyword): bool
+    {
+        return $keyword instanceof MoveKeyword
+            || $keyword instanceof PlayKeyword
+            || $keyword instanceof TriggeredKeyword;
+    }
+
+    /**
      * Tous les mots-clefs accordables, familles confondues — la liste qu'un test balaie.
      *
      * @return list<GrantableKeyword>

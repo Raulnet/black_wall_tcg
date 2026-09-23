@@ -1613,7 +1613,7 @@ final readonly class RiftboundPlayCardAction
                 $suspended,
                 $instanceId,
             ),
-            default => $this->playCard->discard($board, $seatIndex, $instanceId),
+            default => $this->discardInResolution($board, $seatIndex, $suspended->stepIndex, $instanceId),
         };
 
         // 422.5 — ce qu'il reste à désigner APRÈS ce pas. Lu dans une variable plutôt qu'en ligne :
@@ -1642,6 +1642,43 @@ final readonly class RiftboundPlayCardAction
                 'remaining' => $stillDue === null ? 0 : $stillDue->remaining,
             ],
         );
+    }
+
+    /**
+     * <a id="la-defausse-est-figee"></a>
+     * **422.1.a / 355.15 — la carte défaussée est PRISE, et le rang la retient** (task-144).
+     *
+     * ```
+     * 359.3.e.13. A spell or ability that moves something to a different zone as a cost or effect
+     *             can "look back" at its characteristics before it changes zones.
+     * ```
+     *
+     * « *Discard 1. Deal **its** Energy cost as damage* » (`Get Excited!`) nomme la carte que la
+     * réponse vient de prendre : sans qu'elle soit figée quelque part, le pas lié n'aurait aucun
+     * objet à relire. Elle l'est au rang de la question, par le même `record()` que la carte
+     * révélée de `#reveler-puis-prendre` — la table de la 355.15 est la seule mémoire qu'une
+     * instruction liée ait (359.3.e.14). « *Discard X* » en fige X, un ordinal chacune.
+     *
+     * **Aucun `chosen` n'est crié** (355.8) : la finalisation est passée, et la 422.1.a nomme un
+     * joueur qui « *chooses* », jamais une cible.
+     */
+    private function discardInResolution(
+        Boardgame $board,
+        int $seatIndex,
+        int $stepIndex,
+        string $instanceId,
+    ): CardInstance {
+        // L'item est lu sur la Chain et non RECOMPILÉ (`resolving()`) : ce geste ne relit aucun
+        // texte, et une défausse demandée par une carte que le corpus a cessé de compiler doit
+        // pouvoir se faire — c'est ce qu'elle faisait avant de retenir son choix.
+        $item = $board->topChainItem()
+            ?? throw new \LogicException('Rule 422.1.a: a discard in resolution has no Chain item to record on.');
+
+        $card = $this->playCard->discard($board, $seatIndex, $instanceId);
+
+        $this->targets->record($item, $stepIndex, $card->instanceId);
+
+        return $card;
     }
 
     /**
