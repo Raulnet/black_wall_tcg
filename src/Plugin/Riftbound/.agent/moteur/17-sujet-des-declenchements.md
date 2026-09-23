@@ -29,11 +29,23 @@ plutôt que d'élargir le vocabulaire d'une cible. Mais un état que le **change
 tomber n'est pas lisible au *look-back* : `CardInstance::moveTo()` remet `buffed` (705) et `stunned`
 (124.1) à zéro, et le détecteur regarde **après** le Cleanup, donc sur un `permanent_killed` le
 prédicat répondrait `false` par construction et la capacité ne partirait **jamais** — ce que
-`#grain-action` interdit. Le refus porte son nom (`:looks_back`), et ce qui le débloquerait est un
-**instantané des attributs dans `EmittedEvent`**, c'est-à-dire une montée de schéma. Le contrôleur,
+`#grain-action` interdit. Le refus porte son nom (`:looks_back`) pour `is_buffed`, et l'état Stunned
+en est sorti par un **instantané dans `EmittedEvent`** (`#un-etat-note-par-le-fait`, schéma 1.57). Le contrôleur,
 lui, **survit** (189), et c'est ce qui rend `filter.controller` lisible là où aucun état binaire ne
 l'est. `is_mighty` (709) et `is_at_my_battlefield` restent nommés non écrits, le second doublant
 `location`.
+
+<a id="un-etat-note-par-le-fait"></a>
+**UN ÉTAT QUI TOMBE AVEC LA ZONE PEUT ÊTRE NOTÉ PAR LE FAIT** (423.1.a, 359.3.e.13, schéma 1.57,
+[ADR 0080](../../../../../docs/adr/0080-schema-1-57-letat-lu-au-moment-du-fait.md)). « *When you kill
+a stunned enemy unit* » (`Solari Shrine`) lit un état que `moveTo()` fait tomber (124.1) : le site
+unique du Kill (`Kill::announce()`, les deux causes de la 428.1.a) pose donc `stunned: true` dans la
+charge utile de `permanent_killed` AVANT le déplacement, et `SubjectCondition::admits()` le relit
+quand l'objet a quitté le Board (`#note-par-le-fait`). La charge utile décrit la SOURCE du fait :
+le détecteur ne la passe au prédicat que pour cette instance-là. **`is_buffed` garde son refus**
+(`:looks_back`, zéro occupant), et un état qu'aucun fait ne note n'y entre pas par ricochet :
+`isRecordedByTheFact()` ne répond vrai que pour `Stunned` sur `permanent_killed`. Somme close et
+mesures : [task-148](../../../../../docs/tasks/task-148-backline-warden-party-favors-solari-shrine-lee-sin-ascetic-leona-et-mystic-reversal.md#mesures).
 
 <a id="un-fait-de-nimporte-quel-siege"></a>
 **`role: any_player` NE COMPARE AUCUN SIÈGE, ET L'ITEM PORTE DÉSORMAIS L'IDENTITÉ DE SON FAIT**

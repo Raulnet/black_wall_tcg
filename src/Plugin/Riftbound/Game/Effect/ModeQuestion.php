@@ -56,6 +56,13 @@ final readonly class ModeQuestion
     public function __construct(
         public int $stepIndex,
         public array $modes,
+        /**
+         * <a id="a-un-autre-siege"></a>
+         * **355.3 posée à l'ADVERSAIRE** — « *Each other player chooses Cards or Runes* » (`Party
+         * Favors`, task-148) : la 485 ne met qu'un adversaire en face, donc la question va à lui
+         * et non au contrôleur (337.1). `false` est le cas normal.
+         */
+        public bool $askedToAnOpponent = false,
     ) {
         if (count($modes) < 2) {
             // Le schéma CardAst exige `minItems: 2`, et un « choix » d'un seul mode n'en est pas un

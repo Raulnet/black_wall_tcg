@@ -80,22 +80,24 @@ final class Ready
      * continue de signifier « *ce que ceci a réellement changé* ». Ce sont deux règles distinctes
      * qui produisent la même réponse, et elles sont écrites l'une sous l'autre plutôt que fondues.
      *
-     * **Ce droit ne se lit que sur sa propre source** ({@see PassivePermission}
-     * `#seulement-sur-soi`) : la grammaire n'écrit pas ce qui distinguerait « *je ne peux pas être
-     * redressé* » de « *les sorts et capacités ne peuvent pas redresser…* », donc une restriction
-     * qui viserait une population est refusée à la compilation plutôt qu'appliquée trop large.
+     * <a id="un-readying-sans-effet"></a>
+     * **Une POPULATION ne se lit que sous un EFFET** ({@see PassivePermission} `#seulement-sur-soi`,
+     * task-148) : « *spells and abilities can't ready enemy units and gear* » (`Mageseeker Warden`)
+     * n'interdit que ce qu'un sort ou une capacité redresse — l'Awakening Phase (415.3.a) n'est ni
+     * l'un ni l'autre. `$byAnEffect` vaut donc `true` pour le seul handler d'effet `ready`, et une
+     * restriction de source (« *I can't be readied* », `Maduli`) est lue dans les deux cas.
      *
      * @return bool `true` si l'objet a changé d'état — c'est-à-dire si un `unit_readied` est parti
      */
-    public function apply(Boardgame $game, CardInstance $card, int $controllerIndex): bool
+    public function apply(Boardgame $game, CardInstance $card, int $controllerIndex, bool $byAnEffect = false): bool
     {
         // 415.1.c — « *nothing additional happens* » : pas de changement, pas de cri.
         if (!$card->isExhausted()) {
             return false;
         }
 
-        // 054.1 / 415 — voir `#je-ne-me-redresse-pas`.
-        if ($this->restrictions->forbid($game, $card, PassivePermission::BeReadied)) {
+        // 054.1 / 415 — voir `#je-ne-me-redresse-pas` et `#un-readying-sans-effet`.
+        if ($this->restrictions->forbid($game, $card, PassivePermission::BeReadied, onlyWhatItSaysOfItself: !$byAnEffect)) {
             return false;
         }
 

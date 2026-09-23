@@ -224,3 +224,190 @@ nommée, et son chantier est cadré.
 −6 textes OGN au moins (Caitlyn, Warden, Party Favors, Solari Shrine, Lee Sin ×2, Leona ×2 = 8
 impressions), plus ce que Backline et Ivern emmènent ; deux schémas ; Mystic Reversal nommé avec son
 chantier ; les écarts publiés (les compagnes de Backline et leur obstacle suivant, Forbidding Waste).
+
+## Livrée
+
+<a id="livree"></a>
+**Livrée le 2026-09-23 en quatre tranches** (`931e9f10` T1, `528cf56b` T2, `eb5d0570` T3a,
+`c715a3eb` T3b, T4 la mesure), **deux schémas et leurs ADR** — **1.57**
+([ADR 0080](../adr/0080-schema-1-57-letat-lu-au-moment-du-fait.md)) et **1.58**
+([ADR 0081](../adr/0081-schema-1-58-plusieurs-buffs.md)) —, **aucune ligne de JS ni de CSS**, et la
+grammaire **ne bouge pas** : `choose_option` est SYNTHÉTISÉ par le compilateur, aucun artefact à
+régénérer. Les numéros de schéma sont ceux de `main` au lancement : la 147 avait pris la 1.56.
+
+| # | Texte | Ce qui est écrit | ⚖️ |
+|---|---|---|---|
+| 1 | `[Backline]` (826) | `AssignmentKeyword::Backline`, `LayersResolver::hasBackline()` (les trois sources de `hasTank()`), `CombatProcess::inAssignmentOrder()` : Tank, les autres, Backline (465.2.c.6) ; Tank + Backline se range sous Tank (465.2.c.8, convention nommée) | n°1, A |
+| 2 | `Mageseeker Warden` | `PassivePermission::PlayUnitsOnlyToBase` — la restriction que la grammaire range en accord, lue par `PlayPermissions::forbids()` (et le jeu depuis la face cachée) ; `be_readied` sur une POPULATION (`PassiveRestriction::$cardTypes`, « *units and gear* »), lue par `Ready` **sous un effet seulement** ; les deux sous « *While I'm at a battlefield* » | n°2, A |
+| 3 | `Party Favors` | `OptionChoiceShape` synthétise `choose_option` en `choice` à N modes ; `ModeQuestion::$askedToAnOpponent` ; l'arrêt `Mode` s'ouvre au siège d'en face puis se referme, le Process of Play reprend chez le contrôleur ; « *you and that player each* » = `each_player` en Duel | n°3, A |
+| 4 | `Solari Shrine` | `EventFacts::stunned` posé par `Kill::announce()` avant `moveTo()`, relu au look-back — **schéma 1.57** | n°4, A |
+| 5 | `Lee Sin, Ascetic` ×2 | `buffed: bool` → `buffs: int`, `GrantedPermission::MultipleBuffs` relue par `Buff::place()` — **schéma 1.58** | n°5, A |
+| 6 | `Leona, Zealot` ×2 | `EntryStateShape` gagne `NearVictoryShape` ; `FriendlyGrant::$enemyOnly` (la collecte visite l'autre Board) et `FriendlyGrant::$minimum` (relu à chaque passe) | n°6, A |
+| 7 | `Mystic Reversal` | **NOMMÉ, non écrit** (`#mystic-reversal`) | n°7, A |
+
+<a id="ecarts"></a>
+### Les écarts au cadrage, nommés
+
+- **`Caitlyn, Patrolling` ne passait PAS par son seul mot-clef** : le cadrage lisait sa borne
+  d'usage (« *Use this ability only while I'm at a battlefield* ») comme déjà servie par l'offre.
+  Elle ne l'était pas — la grammaire l'écrit en QUEUE d'effet (`restrict_permission:
+  activate_this_ability`), refusée sous `modifier:permission:activate_this_ability`. La T1 la lit en
+  `ActivationRestriction::AtABattlefield` (377.2.b), avec son verdict (`not_at_a_battlefield`) et son
+  refus doublé (`source_not_at_a_battlefield`) ; **`Xerath, Freed` et `Ultrasoft Poro`, qui butaient
+  sur la même forme, entrent avec elle**. `Hungry Wolf` (une condition de tour) garde le refus ;
+- **Party Favors se tranche à l'étape 2 et non en résolution** (`OptionChoiceShape` `#le-moment`) :
+  le ⚖️ n°3 a retenu le mode, et ce qui change est un MOMENT — l'adversaire décide avant la fenêtre de
+  la 359.3.c. Aucune carte du corpus ne réagit à ce choix ;
+- **Party Favors n'est jouée dans AUCUNE partie CPU** : ses deux exemplaires sont au **Sideboard**
+  d'`Ornn Poro Attack Force`, donc la paire mesurée ne peut pas la tirer ;
+- **la population de `be_readied` n'est lue que sous un EFFET** : la grammaire n'écrit pas « *spells
+  and abilities* », et c'est la PORTÉE qui porte la distinction (`PassivePermission`
+  `#seulement-sur-soi`) — l'Awakening Phase redresse toujours les unités d'en face ;
+- **aucun `RefusalCode` d'assignation** : le cadrage prévoyait qu'une assignation qui saute un rang
+  soit refusée par sa règle ; l'assignation est un pas du MOTEUR, personne ne l'envoie ;
+- **`Forbidding Waste` reste dehors** : ses deux camps (`controller: null`) visent un périmètre que la
+  collecte ne balaie pas (la carte d'un LIEU), et son premier refus reste
+  `condition:alone:controller:any`.
+
+<a id="mystic-reversal"></a>
+### Mystic Reversal — nommé, pas écrit (⚖️ n°7)
+
+« *Gain control of a spell. You may make new choices for it.* » garde son refus
+`gain_control:on_chain`. Ce qui le débloquerait est un chantier de Chain à lui : `ChainItem::
+transferControl()` (329 — l'item a son propre contrôleur) **plus** la réouverture de l'étape 2 d'un
+item FINALISÉ — cibles, modes, coûts additionnels déclarés, tous figés par la 355.15 — au nom du
+nouveau contrôleur, par les énumérateurs existants (`RiftboundTargetChoice`, `RiftboundModeChoice`),
+puis sa re-finalisation. C'est un arrêt qui n'existe pas (on ne revient jamais d'un item Finalized
+vers l'étape 2), sur une carte qu'aucune des 37 listes ne porte.
+
+## Mesures
+
+<a id="mesures"></a>
+
+<a id="couverture-148"></a>
+### La couverture — `make effects-coverage`, avant et après
+
+```bash
+make effects-coverage
+```
+
+| | avant (`0be3e916`) | après | écart |
+|---|---|---|---|
+| jouables avec effet | 124 | **125** | +1 |
+| exécutables sans effet | 594 | **604** | +10 |
+| **refusées** | **462** | **451** | **−11** |
+| déclencheurs neutralisés | 4 | 4 | 0 |
+
+<a id="couverture-par-set-148"></a>
+### La couverture PAR SET (ADR 0074 §4)
+
+```bash
+docker compose exec -T -e APP_ENV=test php php var/set-coverage.php   # écrit var/set-coverage.json
+```
+
+| Set | Cartes | Jouables | Exécutables | Refusées avant | **Refusées après** |
+|---|---|---|---|---|---|
+| **OGS Proving Grounds** | 24 | 9 | 15 | 0 | **0** |
+| **OGN Origins** | 353 | 50 | 197 | 114 | **106** (−8) |
+| SFD Spiritforged | 287 | 25 | 150 | 112 | **112** |
+| UNL Unleashed | 288 | 23 | 142 | 126 | **123** (−3) |
+| VEN Vendetta | 228 | 18 | 100 | 110 | **110** |
+
+<a id="somme-close-148"></a>
+### La somme close — les sept textes et leurs compagnes, carte par carte
+
+| Carte | Avant | Après |
+|---|---|---|
+| `Caitlyn, Patrolling` (ogn-068) | `unsupported_keyword:backline` | **entre** (la borne d'usage de queue, `#ecarts`) |
+| `Mageseeker Warden` (ogn-070) | `static:granted_permission:play_units_to_base` | **entre** |
+| `Party Favors` (ogn-071) | `unsupported_node:choose_option` | **entre** |
+| `Solari Shrine` (ogn-072) | `filter.namedConditions:is_stunned:looks_back` | **entre** |
+| `Lee Sin, Ascetic` ×2 (ogn-078, 078a) | `static:granted_permission:multiple_buffs` | **entrent** |
+| `Leona, Zealot` ×2 (ogn-079, 079a) | `replacement:entered_board:condition:within_range` | **entrent** |
+| `Mystic Reversal` (ogn-080) | `gain_control:on_chain` | **inchangé — nommé** (`#mystic-reversal`) |
+| `Enthusiastic Promoter` (unl-043) | `unsupported_keyword:backline` | **entre** |
+| `Soraka, Wanderer` ×3 (sfd-173, sfd-239, -star) | `unsupported_keyword:backline` | `unsupported_ability:would_instead:die:condition` |
+| `LeBlanc, Everywhere at Once` ×2 (unl-090, 090a) | `unsupported_keyword:backline` | `unsupported_ability:static:trigger_suppressor` |
+| `Evelynn, Entrancing` (unl-141) | `unsupported_keyword:backline` | `targeting_effect:optional:move:filter:namedConditions:is_different_location` |
+| `Pyke, Returned` ×2 (unl-145, 145a) | `unsupported_keyword:backline` | `trigger_subject_unknown:filtered/unrecorded` |
+| `Ivern, Friend to All` ×2 (unl-177, 177a) | `unsupported_node:choose_option` | `unsupported_node:choose_option:chosen_option:grant_tag` |
+| `Xerath, Freed` (unl-026) | `modifier:permission:activate_this_ability` | **entre** (hors cadrage, la même forme que Caitlyn) |
+| `Ultrasoft Poro` (unl-160) | `modifier:permission:activate_this_ability` | **entre** (idem) |
+
+**Onze impressions entrent** (8 OGN, 3 UNL), **huit compagnes de Backline sur neuf** tombent sur leur
+obstacle suivant — une seule entre, `Enthusiastic Promoter` —, et `Mystic Reversal` reste à son rang
+avec son chantier écrit.
+
+<a id="cpu-148"></a>
+### Les paires CPU contre CPU — 30 parties, graines 1..30, `APP_ENV=dev`
+
+```bash
+docker compose exec -T php php -d memory_limit=4G bin/console riftbound:game:measure \
+    --deck1="Lux Proving Grounds" --deck2="Garen Proving Grounds" --runs=30
+docker compose exec -T php php -d memory_limit=4G bin/console riftbound:game:measure \
+    --deck1="Ornn Poro Attack Force" --deck2="Lux Proving Grounds" --runs=30
+docker compose exec -T php php -d memory_limit=4G bin/console riftbound:game:measure \
+    --deck1="Vi Champion Deck" --deck2="Best Of Ivern Rqutrecht" --runs=30
+docker compose exec -T php php -d memory_limit=4G bin/console riftbound:game:measure \
+    --deck1="Vex Champion Deck" --deck2="Lux Proving Grounds" --runs=30
+```
+
+Les « avant » sont rejoués sur le code de `0be3e916` (`git checkout 0be3e916 --
+src/Plugin/Riftbound/Game src/Plugin/Riftbound/Service src/Plugin/Riftbound/Command`, la même base,
+les mêmes artefacts, puis restauré). **Aucune des sept cartes cadrées n'est au main deck d'une
+liste** : `Party Favors` ×2 est au **Sideboard** d'`Ornn Poro Attack Force`. Les deux paires de plus
+portent trois ENTRANTES de ce chantier — `Xerath, Freed` (`Vi Champion Deck`), `Ultrasoft Poro`
+(`Best Of Ivern Rqutrecht`), `Enthusiastic Promoter` (`Vex Champion Deck`).
+
+| | Lux / Garen | Ornn Poro / Lux | Vi / Ivern | Vex / Lux |
+|---|---|---|---|---|
+| Victoires avant → après | 10 / 20 → **10 / 20** | 7 / 23 → **7 / 23** | 17 / 13 → **16 / 14** | 0 / 30 → **0 / 30** |
+| Pas avant → après | 18 622 → **18 622** | 22 654 → **22 654** | 14 190 → **14 214** | 13 876 → **13 933** |
+| Cartes jouées avant → après | 1 078 → **1 078** | 1 142 → **1 142** | 592 → **607** | 745 → **751** |
+| Demi-tours après (min/max/moy/σ) | 17 / 33 / 22.1 / 4.0 | 17 / 38 / 24.3 / 4.5 | 17 / 29 / 21.7 / 2.9 | 17 / 27 / 20.7 / 2.9 |
+| Terminées / gels / exceptions | 30/30 · 0 · 0 | 30/30 · 0 · 0 | 30/30 · 0 · 0 | 30/30 · 0 · 0 |
+
+**LA PAIRE DE RÉFÉRENCE ET ORNN NE BOUGENT D'AUCUN PAS**, graine par graine (Lux / Garen : « *Par
+graine : 17,21,25,22,18,20,19,23,33,…* » identique ; Ornn : « *17,28,31,25,32,…* » identique) — le
+résultat attendu, aucune de leurs cartes jouées n'étant touchée. **`Vi / Ivern` bouge** : `Xerath,
+Freed` et `Ultrasoft Poro` s'activent désormais (+15 cartes jouées), et cinq graines changent de
+longueur (1 : 27 → 19, 6 : 24 → 22, 8 : 23 → 21, 10 : 22 → 26, 29 : 22 → 21). **`Vex / Lux` ne change
+aucune longueur** (« *17,22,23,21,18,…* » identique) et joue 6 cartes de plus : `Enthusiastic
+Promoter` est posé.
+
+<a id="batteries-148"></a>
+### Les batteries
+
+| Garde | Résultat |
+|---|---|
+| `make test` | **3 656 tests, 60 856 assertions, OK** — 3 notices PHPUnit préexistantes |
+| `make test-suites-check` | 3 656 = la somme des suites |
+| `make stan` / `make cs` | aucune erreur / 0 fichier corrigé |
+| `make rules-check` | vert |
+| `make check-anchors` | 0 référence cassée |
+| `make moteur-check GAME=riftbound` | l'index correspond |
+| `make adr-index` | 82 ADR, aucun diff |
+| `make db-e2e` puis `make js-e2e` | **68 passed** (10,5 min) |
+
+## Journal des .agent
+
+**`.agent/moteur.md` et `.agent/database.md` racine ne reçoivent rien** (ADR 0076). Les sections
+vivent dans le plugin, au présent, une ancre par section neuve :
+
+- **`moteur/18-charge-utile-et-structure-du-tour.md`** gagne `#backline` (826, 465.2.c.6) et
+  `#un-camp-ennemi-et-un-plancher` (740.1.a, 477.3.b) avant `#le-snapshotting`, dont la phrase sur une
+  passive limitée est réécrite au présent ;
+- **`moteur/13-permissions.md`** gagne `#le-only-dun-adversaire` (054.2, 415) et `#plusieurs-buffs`
+  (426.1.b.2, schéma 1.58) ; la phrase sur `activate_this_ability` renvoie à la borne d'usage ;
+- **`moteur/16-grain-du-refus-et-declenchements.md`** gagne `#la-borne-en-queue-deffet` (377.2.b) ;
+- **`moteur/05-destinations-modes-et-retrait.md`** gagne `#un-mode-pose-a-ladversaire` (355.3, 485) ;
+- **`moteur/17-sujet-des-declenchements.md`** gagne `#un-etat-note-par-le-fait` (423.1.a, schéma
+  1.57) ; `#le-sujet-est-un-objet` dit au présent ce qui en est sorti.
+
+**`database.md`** (plugin) gagne les lignes **1.57** et **1.58**. **`plateau.md`** consigne trois
+remontées, zéro ligne de JS : le compte de Buffs non servi (`#unite-blessee`), le mode posé à
+l'adversaire et les deux identifiants sans phrase (`#un-mode-a-lautre-siege`).
+
+`MOTEUR_INDEX.md` est **régénéré** (`make moteur-index GAME=riftbound`), jamais édité ;
+`.agent/mesures.md` aussi (`make measures-index`), `docs/adr/README.md` (`make adr-index`) et
+l'index du règlement (`make rules-index GAME=riftbound`).

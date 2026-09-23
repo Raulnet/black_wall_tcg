@@ -372,7 +372,22 @@ final readonly class LayersResolver implements UnitMight
      */
     public function hasTank(Boardgame $game, CardInstance $card): bool
     {
-        if ($this->printed->hasKeyword($card, AssignmentKeyword::Tank)) {
+        return $this->hasAssignmentKeyword($game, $card, AssignmentKeyword::Tank);
+    }
+
+    /**
+     * **826 / 826.6 — cet objet a-t-il Backline ?** (task-148), la même question que `hasTank()`
+     * posée sur le jumeau inversé, par les mêmes trois sources (`#hasTank`).
+     */
+    public function hasBackline(Boardgame $game, CardInstance $card): bool
+    {
+        return $this->hasAssignmentKeyword($game, $card, AssignmentKeyword::Backline);
+    }
+
+    /** L'imprimé, un effet à durée de la couche Ability, puis un accord continu (`#hasTank`). */
+    private function hasAssignmentKeyword(Boardgame $game, CardInstance $card, AssignmentKeyword $keyword): bool
+    {
+        if ($this->printed->hasKeyword($card, $keyword)) {
             return true;
         }
 
@@ -381,13 +396,13 @@ final readonly class LayersResolver implements UnitMight
         }
 
         foreach ($game->activeEffectsOn($card->instanceId) as $effect) {
-            if ($effect->layer === EffectLayer::Ability && $effect->keyword === AssignmentKeyword::Tank) {
+            if ($effect->layer === EffectLayer::Ability && $effect->keyword === $keyword) {
                 return true;
             }
         }
 
         foreach ($this->continuousGrants($game, $card) as $grant) {
-            if ($grant->layer === EffectLayer::Ability && $grant->keyword === AssignmentKeyword::Tank) {
+            if ($grant->layer === EffectLayer::Ability && $grant->keyword === $keyword) {
                 return true;
             }
         }
@@ -496,7 +511,7 @@ final readonly class LayersResolver implements UnitMight
         // 477.3.e — les hausses en entier, puis les baisses. Le calcul n'est PAS borné entre les
         // deux : c'est la 143.2.b.1, et le bornage a lieu une seule fois, à la sortie
         // (`#jamais-negative`).
-        return $printed
+        $might = $printed
             + $this->keywordIncreases($card, $keywords)
             + $this->buffIncrease($card)
             + $this->mightBonus($game, $card, ModifierOperation::Increase)
@@ -505,6 +520,38 @@ final readonly class LayersResolver implements UnitMight
             + $this->mightBonus($game, $card, ModifierOperation::Decrease)
             + $this->arithmetic($effects, ModifierOperation::Decrease)
             + $this->continuous($grants, ModifierOperation::Decrease);
+
+        return $this->bounded($grants, $might);
+    }
+
+    /**
+     * <a id="le-plancher-dune-passive"></a>
+     * **477.3.b lue à l'envers — la baisse d'une PASSIVE bornée par un plancher**, appliquée en
+     * DERNIER et relue à chaque passe du point fixe (`FriendlyGrant` `#un-plancher`, task-148).
+     *
+     * ```
+     * 477.3.b. When an arithmetic effect from a source that is not a passive ability has a
+     *          limitation that applies, it is limited at the time of its application …
+     * ```
+     *
+     * La règle ne SNAPSHOTTE que ce qui n'est pas une passive (`EffectExecutor` `#snapshot`) ; une
+     * passive se relit, donc sa limitation aussi : la baisse vaut `min(X, Might − minimum)` sur la
+     * Might d'avant elle, recalculée à chaque passe. Elle se lit APRÈS toutes les autres baisses,
+     * parce qu'un plancher dit « *pas en dessous de 1* » de ce que l'objet vaut, et c'est la seule
+     * lecture qui ne dépende pas d'un ordre que la 480 ne fixe pas entre deux sommes. Une Might
+     * déjà sous le plancher ne baisse pas de ce fait (la 477.3.c écrit « *by 0 instead* »).
+     *
+     * @param list<ContinuousGrant> $grants
+     */
+    private function bounded(array $grants, int $might): int
+    {
+        foreach ($grants as $grant) {
+            if ($grant->minimum !== null) {
+                $might -= max(0, min($grant->amount, $might - $grant->minimum));
+            }
+        }
+
+        return $might;
     }
 
     /**
@@ -743,8 +790,16 @@ final readonly class LayersResolver implements UnitMight
         $seatIndex = $card->controllerIndex();
         $grants = [];
 
-        foreach ($this->boardObjectsOf($game, $seatIndex) as $source) {
+        foreach ($this->grantSourcesFor($game, $seatIndex) as [$source, $enemy]) {
             foreach ($this->printed->friendlyGrants($source) as $friendly) {
+                // <a id="les-deux-boards-dun-accord"></a>
+                // 740.1.a — une passive ne descend que dans le camp qu'elle nomme : « *friendly* »
+                // depuis le Board du visité, « *enemy* » depuis l'AUTRE (`FriendlyGrant`
+                // `#un-camp-ennemi`, task-148). Les deux lectures restent la même collecte.
+                if ($friendly->enemyOnly !== $enemy) {
+                    continue;
+                }
+
                 // <a id="combien-de-fois"></a>
                 // **COMBIEN de fois, et pas « est-ce que »** (807.2, 719) : un « *Your Equipment
                 // each give [Assault]* » donne une fois par Equipment attaché au visité, donc la
@@ -755,12 +810,49 @@ final readonly class LayersResolver implements UnitMight
                 for ($i = 0; $i < $times; $i++) {
                     // 477.3 — un montant COMPTÉ se lit relativement à la SOURCE de la passive, et
                     // jamais à l'objet visé (`#le-compte-dune-passive`).
-                    $grants[] = $this->counted($game, $friendly->grant, $source);
+                    $grants[] = $this->floored($this->counted($game, $friendly->grant, $source), $friendly->minimum);
                 }
             }
         }
 
         return $grants;
+    }
+
+    /**
+     * **Les objets dont les passives peuvent atteindre un objet de ce siège**, chacun avec son camp
+     * relatif — `false` pour les siens (740.1.a), `true` pour ceux d'en face (`#les-deux-boards-dun-accord`).
+     *
+     * @return list<array{0: CardInstance, 1: bool}>
+     */
+    private function grantSourcesFor(Boardgame $game, int $seatIndex): array
+    {
+        $sources = [];
+
+        foreach ($game->players() as $index => $player) {
+            foreach ($this->boardObjectsOf($game, $index) as $object) {
+                $sources[] = [$object, $index !== $seatIndex];
+            }
+        }
+
+        return $sources;
+    }
+
+    /** Le plancher de la passive recopié sur l'accord qu'elle rend (`#le-plancher-dune-passive`). */
+    private function floored(ContinuousGrant $grant, ?int $minimum): ContinuousGrant
+    {
+        if ($minimum === null) {
+            return $grant;
+        }
+
+        return new ContinuousGrant(
+            $grant->layer,
+            $grant->operation,
+            $grant->keyword,
+            $grant->amount,
+            $grant->population,
+            $grant->playerStat,
+            $minimum,
+        );
     }
 
     /**
@@ -976,7 +1068,8 @@ final readonly class LayersResolver implements UnitMight
                 EffectLayer::Ability => false,
             };
 
-            if ($applies) {
+            // `#le-plancher-dune-passive` — une baisse bornée se lit à part, en dernier.
+            if ($applies && $grant->minimum === null) {
                 $total += $grant->amount;
             }
         }
@@ -1175,13 +1268,14 @@ final readonly class LayersResolver implements UnitMight
      * être tenue, une liste acceptant deux entrées identiques là où la 702.3 en interdit une
      * seconde. Le compteur vit sur l'objet (`CardInstance::$buffed`) et cette méthode le lit.
      *
-     * **Un booléen et non un compte** parce que la 702.3 le borne à un ; le jour où la 426.1.b.2
-     * accordera la permission d'en poser plusieurs, c'est le champ qui deviendra un entier et cette
-     * multiplication qui prendra son nombre — la 703 est déjà écrite pour ça (« *individually* »).
+     * **Un compte depuis la task-148** (schéma 1.58) : la 426.1.b.2 accorde la permission d'en
+     * poser plusieurs (`Lee Sin, Ascetic`), et la 703 était déjà écrite pour ça (« *individually* »).
      */
     private function buffIncrease(CardInstance $card): int
     {
-        return $card->isBuffed() ? 1 : 0;
+        // 703 — « *Each Buff individually contributes +1 Might* » : un compte depuis le schéma
+        // 1.58 (`CardInstance` `#un-compteur`), que la 702.3 borne à un sauf permission (426.1.b.2).
+        return $card->buffCount();
     }
 
     /**

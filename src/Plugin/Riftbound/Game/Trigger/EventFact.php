@@ -77,6 +77,22 @@ enum EventFact: string
      */
     case AdditionalCostPaid = 'additional_cost_paid';
 
+    /**
+     * <a id="stunned"></a>
+     * **423.1.a / 359.3.e.13 — l'objet tué était-il Stunned ?** (schéma 1.57, task-148,
+     * [ADR 0080](../../../../../docs/adr/0080-schema-1-57-letat-lu-au-moment-du-fait.md))
+     *
+     * `CardInstance::moveTo()` remet `stunned` à zéro au changement de zone (124.1), et le
+     * détecteur regarde APRÈS le Cleanup : « *When you kill a stunned enemy unit* » (`Solari
+     * Shrine`) répondait donc `false` par construction. Le site unique du Kill la pose AVANT le
+     * déplacement, la stance du « *would* » de la 421.4 — un instantané de l'état au moment du fait.
+     *
+     * **Posée `true` quand l'objet était Stunned, ABSENTE sinon** : un `false` écrit sur chaque mort
+     * serait une mesure que personne ne lit, et l'absence dit exactement « pas Stunned » ici parce
+     * que le seul écrivain est le Kill, qui regarde toujours.
+     */
+    case Stunned = 'stunned';
+
     /** Le numéro de règle qui fonde cette clef — cité par le journal et par un refus. */
     public function rule(): string
     {
@@ -88,6 +104,7 @@ enum EventFact: string
             self::OpenBattlefield => '170.11.c',
             self::MightyParticipants => '708',
             self::AdditionalCostPaid => '356.4.f.1',
+            self::Stunned => '423.1.a',
         };
     }
 
@@ -103,7 +120,7 @@ enum EventFact: string
         return match ($this) {
             self::CauseKind => is_string($value) && ChainItemKind::tryFrom($value) !== null,
             self::EnergySpent, self::ExcessDamage, self::MightyParticipants => is_int($value) && $value >= 0,
-            self::AfterAttack, self::OpenBattlefield, self::AdditionalCostPaid => is_bool($value),
+            self::AfterAttack, self::OpenBattlefield, self::AdditionalCostPaid, self::Stunned => is_bool($value),
         };
     }
 }

@@ -109,6 +109,30 @@ l'annonce l'aurait interdit. **Une capacité modale n'est pas filtrée** (`satis
 pas de variante par branche) : zéro occupant, aucun `choice` d'artefact ne compile à la racine d'une
 capacité.
 
+<a id="un-mode-pose-a-ladversaire"></a>
+**UN MODE PEUT SE POSER À L'ADVERSAIRE** (355.3, 485, task-148, ⚖️ n°3 option A) : « *Each other
+player chooses Cards or Runes* » (`Party Favors`) est une liste de branches que quelqu'un tranche,
+donc `OptionChoiceShape` SYNTHÉTISE le nœud `choose_option` en `choice` à N modes — la stance de
+« *top or bottom* » (`PlacementShape`) — et `ModeQuestion::$askedToAnOpponent` dit à qui la question
+va. La 485 ne met qu'un adversaire en face, donc « *each other player* » est UN siège (355.10.d.2),
+« *for each player that chooses X* » est LA branche retenue, et « *you and that player each draw 1* »
+est un pas accompli par CHAQUE joueur (`byEachSeat`, 303.2.a).
+
+**Le Process of Play d'un sort ne fait attendre que son contrôleur** (337.1) : la question posée à
+un autre siège ouvre donc l'arrêt `SuspensionStage::Mode` (schéma 1.30) au siège d'en face, que
+`awaitedSeat()` rend. Sa réponse REFERME l'arrêt et le Process of Play reprend chez le contrôleur —
+cibles, coût qui désigne, puis pool (`RiftboundPlayCardAction` `#un-mode-a-un-autre-siege`). **Aucun
+schéma ne monte** : l'arrêt, l'identifiant `mode:{rang}:{k}` et la politique `first_mode` servent
+tels quels, et `SuspendedResolution::$seatIndex` porte un autre siège depuis la task-97.
+
+**⚠️ L'ÉCART NOMMÉ est un MOMENT** (`OptionChoiceShape` `#le-moment`) : la carte fait choisir en
+RÉSOLUTION, le mode se tranche à l'étape 2 — l'adversaire décide avant la fenêtre de la 359.3.c.
+Aucune carte du corpus ne réagit à ce choix. **Ce qui reste refusé porte son nom** :
+`choose_option:chosen_option:grant_tag` (`Ivern, Friend to All` ×2 — le tag choisi nourrit un pas de
+la couche Trait, 477.1, sans producteur), `choose_option:chooser:{rôle}`,
+`choose_option:chosen_player:{effet}` (un pas du joueur choisi sans jumeau du contrôleur) et
+`choose_option:sequence`, zéro occupant chacun. Somme close : [task-148](../../../../../docs/tasks/task-148-backline-warden-party-favors-solari-shrine-lee-sin-ascetic-leona-et-mystic-reversal.md#mesures).
+
 <a id="le-retrait-rend-la-parole"></a>
 **UNE CAPACITÉ DÉCLENCHÉE RETIRÉE REND LA PAROLE** (383.3.a.2 + 340.2 + 346.1). Vider la Chain
 retire Priority à tout le monde ; les deux sorties par RÉSOLUTION repassent par

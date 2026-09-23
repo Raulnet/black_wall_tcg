@@ -1904,7 +1904,7 @@ final readonly class PlayCard
      * quelque chose à décider. Un `choice` à un seul mode n'existe pas et
      * {@see \App\Plugin\Riftbound\Game\Effect\ModeQuestion} le refuse à la construction.
      */
-    public function openMode(Boardgame $game, ChainItem $item, int $stepIndex): void
+    public function openMode(Boardgame $game, ChainItem $item, int $stepIndex, ?int $seatIndex = null): void
     {
         if ($game->suspendedResolution() !== null) {
             throw new \LogicException(sprintf(
@@ -1913,9 +1913,12 @@ final readonly class PlayCard
             ));
         }
 
+        // 355.3 / 485 — `$seatIndex` nomme l'ADVERSAIRE quand le texte lui pose la question
+        // (« *Each other player chooses* », task-148, `ModeQuestion` `#a-un-autre-siege`) : la 97 a
+        // ouvert l'arrêt à un autre siège que le contrôleur, et c'est lui qu'`awaitedSeat()` rend.
         $game->suspendResolution(new SuspendedResolution(
             $item->sourceInstanceId(),
-            $item->controllerIndex,
+            $seatIndex ?? $item->controllerIndex,
             $stepIndex,
             1,
             SuspensionStage::Mode,
@@ -4186,6 +4189,10 @@ final readonly class PlayCard
         // donc son propre site, et la première garde le sien.
         if ($restriction === ActivationRestriction::Legion) {
             throw new TurnRuleViolationException($message, $restriction->rule(), RefusalCode::NoOtherCardFinalized);
+        }
+
+        if ($restriction === ActivationRestriction::AtABattlefield) {
+            throw new TurnRuleViolationException($message, $restriction->rule(), RefusalCode::SourceNotAtABattlefield);
         }
 
         throw new TurnRuleViolationException($message, $restriction->rule(), RefusalCode::CardAlreadyEmpowered);

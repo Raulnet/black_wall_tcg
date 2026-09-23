@@ -84,8 +84,12 @@ final readonly class PermissionRestrictions
      * `true` dès la PREMIÈRE qui l'interdit : « *Can't beats Can* » ne compte pas les sources, et
      * une seconde interdiction ne dirait rien de plus.
      */
-    public function forbid(Boardgame $game, CardInstance $object, PassivePermission $permission): bool
-    {
+    public function forbid(
+        Boardgame $game,
+        CardInstance $object,
+        PassivePermission $permission,
+        bool $onlyWhatItSaysOfItself = false,
+    ): bool {
         // 054.1 — la SECONDE source du même droit : un effet à durée (schéma 1.36 puis 1.43,
         // `RestrictedPermission` `#une-question-deux-sources`). Elle est lue en premier parce
         // qu'elle ne balaie rien — un filtre sur les effets de cet objet — là où la passive
@@ -99,6 +103,12 @@ final readonly class PermissionRestrictions
         foreach ($this->sources($game) as [$source, $sourceLocation]) {
             foreach ($this->printed->permissionRestrictions($source->cardId) as $restriction) {
                 if ($restriction->permission !== $permission) {
+                    continue;
+                }
+
+                // 415 — `#un-readying-sans-effet` : une restriction de POPULATION n'est lue que
+                // quand l'appelant la demande ; ce qu'une carte dit d'ELLE-MÊME l'est toujours.
+                if ($onlyWhatItSaysOfItself && !$restriction->sourceOnly) {
                     continue;
                 }
 
@@ -250,6 +260,13 @@ final readonly class PermissionRestrictions
 
         // 141.1 — « *Units* », lu à la couche 0 : `null` veut dire « ce n'est pas une Unit ».
         if ($restriction->unitsOnly && $this->printed->mightOf($object) === null) {
+            return false;
+        }
+
+        // 141.1 / 415.1 — « *units and gear* » (`PassiveRestriction` `#des-types`), à la couche 0.
+        if ($restriction->cardTypes !== []
+            && array_intersect($restriction->cardTypes, $this->printed->cardTypesOf($object)) === []
+        ) {
             return false;
         }
 

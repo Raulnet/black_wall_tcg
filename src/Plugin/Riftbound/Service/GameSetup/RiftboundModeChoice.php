@@ -58,7 +58,10 @@ final readonly class RiftboundModeChoice
     /**
      * La question ouverte sur l'item Pending, ou `null`.
      *
-     * @return array{item: ChainItem, stepIndex: int, actions: list<array{id: string, type: string, rule: string, stepIndex: int, rank: int, steps: list<string>}>}|null
+     * `seat` est le siège à qui la question se pose : le contrôleur de l'item (337.1), ou son
+     * adversaire quand le texte le nomme (`ModeQuestion` `#a-un-autre-siege`, task-148).
+     *
+     * @return array{item: ChainItem, stepIndex: int, seat: int, actions: list<array{id: string, type: string, rule: string, stepIndex: int, rank: int, steps: list<string>}>}|null
      */
     public function outstanding(Boardgame $board): ?array
     {
@@ -77,6 +80,10 @@ final readonly class RiftboundModeChoice
         return [
             'item' => $item,
             'stepIndex' => $question->stepIndex,
+            // 485 — le Duel met UN adversaire en face : le siège qui n'est pas le contrôleur.
+            'seat' => $question->askedToAnOpponent
+                ? ($item->controllerIndex + 1) % count($board->players())
+                : $item->controllerIndex,
             'actions' => $this->actions->forModes(
                 $question->stepIndex,
                 $this->playableModes($board, $item, $question),

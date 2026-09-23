@@ -7,15 +7,16 @@ namespace App\Plugin\Riftbound\Service\GameSetup;
 use App\Plugin\Riftbound\Game\Effect\Condition\OpponentIsNearVictory;
 
 /**
- * **469.1 — « *within N points of the Victory Score* »**, lu UNE fois pour deux appelants.
+ * **469.1 — « *within N points of the Victory Score* »**, lu UNE fois pour trois appelants.
  *
  * <a id="deux-appelants"></a>
- * ## Un `conditional` d'effet et une remise de coût posent la même question
+ * ## Un `conditional` d'effet, une remise de coût et une condition d'ENTRÉE posent la même question
  *
  * | Appelant | Refus | Occupant |
  * |---|---|---|
  * | `RiftboundEffectCompiler::nearVictoryPredicate()` | `unsupported_node: conditional:within_range:…` | les `conditional` d'effet |
  * | {@see CostModifierShape} `#la-carte-jouee` | `unsupported_node: cost_modifier:condition:within_range:…` | `Find Your Center` (ogn-047-298, task-140) |
+ * | {@see EntryStateShape} (359.2.c remplacée) | `unsupported_ability: replacement:entered_board:condition:{détail}` | `Leona, Zealot` ×2 (ogn-079-298, task-148) |
  *
  * Le lecteur vivait en privé dans le compilateur ; la task-140 l'en a extrait parce qu'une remise
  * de coût se lit aussi dans {@see \App\Plugin\Riftbound\Service\GameSetup\RiftboundPrintedCharacteristics},

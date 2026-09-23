@@ -143,15 +143,13 @@ final class RiftboundPassiveGrantTest extends TestCase
      */
     public static function namedRefusals(): iterable
     {
-        yield 'Lee Sin — un compteur de Buff (426.1.b.2)' => [
-            'ogn-078-298', 'static:granted_permission:multiple_buffs',
-        ];
+        // **Task-148** — `Lee Sin, Ascetic` (ogn-078-298) a quitté cette liste : `multiple_buffs`
+        // est LU par `Buff::place()` sur un compteur devenu entier (schéma 1.58).
         yield 'Bandle Tree — le Hide (811.1.c)' => [
             'ogn-278-298', 'static:granted_permission:hide_additional_card_here',
         ];
-        yield 'Mageseeker Warden — une restriction rangée en accord' => [
-            'ogn-070-298', 'static:granted_permission:play_units_to_base',
-        ];
+        // **Task-148** — `Mageseeker Warden` (ogn-070-298) a quitté cette liste : la restriction que
+        // la grammaire range en accord est LUE comme telle (`PassiveAbility` `#un-only-range-en-accord`).
         yield 'Kayle — le compteur d’Empowered (441.1.c.1)' => [
             'ven-134-166', 'static:granted_permission:be_empowered_again',
         ];

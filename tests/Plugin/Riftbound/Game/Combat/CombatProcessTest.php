@@ -40,7 +40,7 @@ use PHPUnit\Framework\TestCase;
 final class CombatProcessTest extends TestCase
 {
     /** 143.2 — le Might déclaré, comme partout où ce chemin n'a pas de base de données. */
-    private const MIGHT = ['strong' => 3, 'weak' => 1, 'harmless' => 0, 'weak_tank' => 1];
+    private const MIGHT = ['strong' => 3, 'weak' => 1, 'harmless' => 0, 'weak_tank' => 1, 'weak_backline' => 1];
 
     /**
      * La file **vidée une seule fois** par test, parce que `drainEvents()` lit ET vide
@@ -142,7 +142,7 @@ final class CombatProcessTest extends TestCase
      * task-54, au chiffre près.**
      *
      * Aucune des cartes déclarées ici ne porte `tank` (`combat()` sans troisième argument), donc
-     * `CombatProcess::tankFirst()` `#pourquoi-une-partition` rend `$targets` dans l'ordre où il les
+     * `CombatProcess::inAssignmentOrder()` `#pourquoi-une-partition` rend `$targets` dans l'ordre où il les
      * a reçus — la partition est un `[...$tanks, ...$others]` où `$tanks` est vide. C'est le test de
      * NON-RÉGRESSION de la 815 : `dealCombatDamage()` est au cœur de toutes les parties, et rien de
      * ce qu'il assignait ne doit bouger tant qu'aucune unité ne porte le mot-clef.
@@ -268,7 +268,7 @@ final class CombatProcessTest extends TestCase
 
     /**
      * **815.1.b / 815.1.c.2 — le porteur de Tank reçoit les dégâts EN PREMIER**, même posé en
-     * DERNIER sur le plateau — la preuve que l'ordre vient de `tankFirst()` et non d'un hasard
+     * DERNIER sur le plateau — la preuve que l'ordre vient de `inAssignmentOrder()` et non d'un hasard
      * d'insertion.
      *
      * Le siège 0 aligne trois défenseurs à 1 Might : deux sans mot-clef, **posés en tête**, et un
@@ -307,6 +307,40 @@ final class CombatProcessTest extends TestCase
                 'rule 815.1.c.2: invalide tant que le porteur de Tank n’a pas son létal',
             );
         }
+    }
+
+    /**
+     * **826.3 / 826.4.b / 465.2.c.6 — le porteur de Backline reçoit les dégâts EN DERNIER**, même
+     * posé en TÊTE du plateau (task-148, `CombatProcess` `#lordre-dassignation`).
+     *
+     * Le siège 0 aligne `weak_backline` **en tête** puis deux `weak`. L'attaquant porte 1 Might :
+     * sans Backline, le point irait à la première unité de la liste ; avec lui, il va à un `weak`,
+     * et la Backline reste intacte — « *Units with Backline are invalid assignments until all units
+     * without Backline have lethal damage assigned to them* ».
+     */
+    public function test_a_backline_unit_is_assigned_lethal_damage_after_the_others(): void
+    {
+        $game = $this->contestedBoard();
+        $battlefield = $game->battlefieldAt(0);
+        $defenders = $battlefield->unitsOf(0);
+        foreach ($defenders as $defender) {
+            $battlefield->units->remove($defender->instanceId);
+        }
+        $backline = $this->unit(0, 'weak_backline', 2);
+        $battlefield->units->add($backline);
+        $battlefield->units->add($this->unit(0, 'weak', 3));
+        $battlefield->units->add($this->unit(0, 'weak', 4));
+
+        $battlefield->units->remove($battlefield->unitsOf(1)[0]->instanceId);
+        $battlefield->units->add($this->unit(1, 'weak', 0));
+
+        $combat = $this->combat(['weak_backline' => ['backline' => 1]]);
+        $combat->perform($game, CombatTaskId::Open);
+        $combat->passFocus($game, 1);
+        $combat->passFocus($game, 0);
+        $combat->perform($game, CombatTaskId::Damage);
+
+        self::assertSame(0, $backline->damage(), 'rule 826.4.b: la Backline est frappée en dernier');
     }
 
     /**

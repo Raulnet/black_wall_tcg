@@ -5,8 +5,9 @@ declare(strict_types=1);
 namespace App\Plugin\Riftbound\Game\Layers;
 
 /**
- * **Le mot-clef qui contraint l'ORDRE d'assignation des dégâts de Combat** — Tank (815), le seul
- * du règlement pour cette famille, et le vocabulaire fermé que `CombatProcess::assign()` applique.
+ * **Le mot-clef qui contraint l'ORDRE d'assignation des dégâts de Combat** — Tank (815) et, depuis
+ * la task-148, Backline (826) : les deux du règlement pour cette famille, et le vocabulaire fermé
+ * que `CombatProcess::assign()` applique.
  *
  * ```
  * 815.1.     Tank is a Passive Ability keyword.
@@ -78,10 +79,19 @@ enum AssignmentKeyword: string implements GrantableKeyword
     /** 815 — « *I must be assigned lethal damage before any other unit … without [Tank]* ». */
     case Tank = 'tank';
 
+    /**
+     * <a id="backline"></a>
+     * 826 — « *I must be assigned lethal damage AFTER any other unit … without [Backline]* »
+     * (task-148) : le jumeau inversé de Tank, même famille, même lecteur, même site
+     * (`CombatProcess` `#lordre-dassignation`). 826.5 le dit redondant, comme la 815.2.
+     */
+    case Backline = 'backline';
+
     public function rule(): string
     {
         return match ($this) {
             self::Tank => '815',
+            self::Backline => '826',
         };
     }
 }

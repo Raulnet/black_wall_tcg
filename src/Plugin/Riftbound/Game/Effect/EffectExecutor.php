@@ -1627,7 +1627,8 @@ final readonly class EffectExecutor
         $card = $this->onBoard($game, $step, $chosen);
 
         if ($card !== null) {
-            $this->ready->apply($game, $card, $card->controllerIndex());
+            // 415 — un redressement par EFFET (`Ready` `#un-readying-sans-effet`).
+            $this->ready->apply($game, $card, $card->controllerIndex(), byAnEffect: true);
         }
     }
 

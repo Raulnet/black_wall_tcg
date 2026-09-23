@@ -372,6 +372,21 @@ final readonly class RiftboundPlayableCards
     }
 
     /**
+     * `pending()` lu pour le CONTRÔLEUR de l'item, avec SA Base — ce qu'un appelant qui répond pour
+     * un autre siège n'a pas sous la main (`RiftboundPlayCardAction` `#un-mode-a-un-autre-siege`).
+     */
+    public function pendingForItsController(Boardgame $board): ?RiftboundPlayableCard
+    {
+        $item = $board->chain()->oldestPending();
+
+        if ($item === null) {
+            return null;
+        }
+
+        return $this->pending($board, $item->controllerIndex, $this->baseView->of($board, $item->controllerIndex));
+    }
+
+    /**
      * La carte que le **Pending Chain Item** de ce siège est en train de jouer, avec les façons de
      * payer son coût telles qu'elles sont *maintenant*.
      *

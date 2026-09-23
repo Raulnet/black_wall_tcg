@@ -61,10 +61,9 @@ use App\Plugin\Riftbound\Game\TurnState;
  * - **465.2.c.2 — l'ordre ENTRE unités qui ne portent aucune contrainte** reste libre et suit celui
  *   des unités du plateau — déterministe et arbitraire, exactement comme l'ordre intra-siège des
  *   déclenchements (383.3.d). Ce que Tank contraint est écrit, lui, depuis la task-54 (`#assign`) ;
- * - **465.2.c.5 à 465.2.c.10 — le RESTE de l'ordre.** Cinq sous-règles qui décrivent les
- *   contraintes que `Backline` et les replacement effects posent, en plus de Tank. Aucun des deux
- *   n'est compilé, donc elles restent hors périmètre — ce qui les débloquera est leur propre
- *   lecteur, sur le modèle de `hasTank()` ;
+ * - **465.2.c.5 et 465.2.c.10 — les replacement effects dans l'assignation.** Aucun n'est
+ *   compilé, donc elles restent hors périmètre. `Backline` (465.2.c.6 à c.9) est écrit depuis la
+ *   task-148 (`#lordre-dassignation`) ;
  * - **466.1.a.2 (3d) — le Recall des Attackers si des Defenders restent.** Écrit, lui : c'est ce
  *   qui distingue un assaut repoussé d'un assaut victorieux, et la 466.3.d en fait la condition du
  *   « No Result » ;
@@ -988,7 +987,7 @@ final class CombatProcess
      * Les deux ensemble décrivent un algorithme et pas une préférence : on remplit une unité
      * jusqu'au létal, puis on passe à la suivante, et le reliquat va sur la dernière quand il n'y a
      * plus personne. L'**ordre** entre unités qui ne portent aucune contrainte, lui, reste libre ici
-     * (`#ecarte`, 465.2.c.2) ; celui que Tank impose est posé par `tankFirst()` avant la boucle.
+     * (`#ecarte`, 465.2.c.2) ; celui que Tank et Backline imposent est posé par `inAssignmentOrder()` avant la boucle.
      *
      * <a id="lexcedent-est-rendu"></a>
      * **Le RELIQUAT est rendu au lieu d'être jeté** (task-98, ⚖️ n°3) : `465.2.c.4` borne
@@ -1006,7 +1005,7 @@ final class CombatProcess
      */
     private function assign(Boardgame $game, int $amount, array $targets): array
     {
-        $targets = $this->tankFirst($game, $targets);
+        $targets = $this->inAssignmentOrder($game, $targets);
         $assigned = [];
 
         foreach ($targets as $position => $target) {
@@ -1030,7 +1029,26 @@ final class CombatProcess
     }
 
     /**
-     * **815.1.b / 815.1.c.2 — les porteurs de Tank d'ABORD**, dans un ordre stable sinon.
+     * **815.1.b / 826.3 / 465.2.c.6 — Tank d'ABORD, Backline en DERNIER**, dans un ordre stable sinon.
+     *
+     * ```
+     * 826.4.b.  … Units with Backline are invalid assignments until all units without Backline
+     *           have lethal damage assigned to them.
+     * 465.2.c.6. … That player must assign combat damage first to the unit with Tank, then to the
+     *           unit with no abilities, then to the unit with Backline.
+     * 465.2.c.8. … the assigning player chooses only one of those abilities to apply …
+     * ```
+     *
+     * <a id="lordre-dassignation"></a>
+     * ## Trois rangs, et une unité qui porte les DEUX mots-clefs se range sous Tank
+     *
+     * Backline (826, task-148) est le jumeau inversé de Tank : la même partition, un troisième
+     * groupe en queue. Une unité à Tank ET Backline ne peut pas satisfaire les deux (465.2.c.8) et
+     * le joueur qui assigne CHOISIT lequel s'applique ; ce moteur n'a aucune question
+     * d'assignation — l'assignation est un pas du moteur, jamais un geste —, donc le choix est une
+     * CONVENTION nommée : Tank, le premier rang. Zéro occupant au corpus (aucune carte n'accorde
+     * Tank à une Backline qui s'y trouve). Aucun `RefusalCode` n'existe pour une assignation qui
+     * sauterait un rang, et pour la même raison : personne ne l'envoie.
      *
      * ```
      * 815.1.b.   [Tank] is functionally short for "I must be assigned lethal damage before any
@@ -1062,19 +1080,22 @@ final class CombatProcess
      *
      * @return list<CardInstance>
      */
-    private function tankFirst(Boardgame $game, array $targets): array
+    private function inAssignmentOrder(Boardgame $game, array $targets): array
     {
         $tanks = [];
         $others = [];
+        $backline = [];
 
         foreach ($targets as $target) {
             if ($this->might->hasTank($game, $target)) {
                 $tanks[] = $target;
+            } elseif ($this->might->hasBackline($game, $target)) {
+                $backline[] = $target;
             } else {
                 $others[] = $target;
             }
         }
 
-        return [...$tanks, ...$others];
+        return [...$tanks, ...$others, ...$backline];
     }
 }
