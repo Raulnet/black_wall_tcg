@@ -18,6 +18,7 @@ use App\Plugin\Riftbound\Game\Layers\PrintedCharacteristics;
 use App\Plugin\Riftbound\Game\Layers\TriggeredKeyword;
 use App\Plugin\Riftbound\Game\Play\TargetRequirement;
 use App\Plugin\Riftbound\Game\Trigger\EmittedEvent;
+use App\Plugin\Riftbound\Game\Trigger\EventFacts;
 use App\Plugin\Riftbound\Game\Trigger\EventIdentity;
 use App\Plugin\Riftbound\Game\Trigger\GameEvent;
 use App\Plugin\Riftbound\Game\Trigger\PendingTrigger;
@@ -1376,7 +1377,11 @@ final readonly class RiftboundTriggerDetector
         $matching = [];
 
         foreach ($this->objectsOf($event) as $instanceId) {
-            if ($this->passesFilter($board, $source, $listener, $instanceId)) {
+            // 423.1.a — la charge utile décrit la SOURCE du fait (`EventFact` `#stunned`) : elle ne
+            // parle d'un participant que s'il EST cette source.
+            $facts = $instanceId === $event->sourceInstanceId ? $event->facts : null;
+
+            if ($this->passesFilter($board, $source, $listener, $instanceId, $facts)) {
                 // 383.4.a — l'objet RETENU, et non un compteur : c'est lui que l'item portera
                 // jusqu'à sa résolution (`#un-objet-par-depart`).
                 $matching[] = $instanceId;
@@ -1423,6 +1428,7 @@ final readonly class RiftboundTriggerDetector
         array $source,
         TriggerListener $listener,
         string $instanceId,
+        ?EventFacts $facts = null,
     ): bool {
         $instance = $board->findCard($instanceId);
         if ($instance === null) {
@@ -1452,7 +1458,7 @@ final readonly class RiftboundTriggerDetector
         // contrôleur survit au changement de zone, donc le *look-back* de la 808.1.d.3 le lit
         // encore sur une unité déjà au Trash — ce qui n'est vrai d'aucun état binaire (124.1).
         return $listener->admitsController($source['controllerIndex'], $instance->controllerIndex())
-            && $listener->admitsConditions($instance)
+            && $listener->admitsConditions($instance, $facts)
             && $listener->admitsObject($source['selfInstanceId'], $instanceId);
     }
 

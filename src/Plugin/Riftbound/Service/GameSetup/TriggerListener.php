@@ -298,10 +298,12 @@ final readonly class TriggerListener
      * `#un-etat-qui-tombe`), donc aucun prédicat qui arrive ici ne peut répondre `false` par
      * construction.
      */
-    public function admitsConditions(CardInstance $instance): bool
+    public function admitsConditions(CardInstance $instance, ?EventFacts $facts = null): bool
     {
         foreach ($this->conditions as $condition) {
-            if (!$condition->admits($instance)) {
+            // 124.1 / 423.1.a — un état que le fait a NOTÉ se relit dans sa charge utile
+            // (`SubjectCondition` `#note-par-le-fait`, schéma 1.57).
+            if (!$condition->admits($instance, $facts)) {
                 return false;
             }
         }

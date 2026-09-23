@@ -218,13 +218,22 @@ final readonly class Kill
      */
     public function announce(Boardgame $game, CardInstance $card, ?ChainItemKind $cause = null): void
     {
+        $facts = $cause === null
+            ? EventFacts::none()
+            : EventFacts::none()->with(EventFact::CauseKind, $cause->value);
+
+        // 423.1.a / 359.3.e.13 — l'état au moment du fait, noté AVANT que `moveTo()` ne le fasse
+        // tomber (124.1) : c'est ce que le look-back d'un « *kill a stunned enemy unit* » relit
+        // (`EventFact` `#stunned`, schéma 1.57).
+        if ($card->isStunned()) {
+            $facts = $facts->with(EventFact::Stunned, true);
+        }
+
         $game->emit(new EmittedEvent(
             GameEvent::PermanentKilled,
             $card->controllerIndex(),
             $card->instanceId,
-            facts: $cause === null
-                ? EventFacts::none()
-                : EventFacts::none()->with(EventFact::CauseKind, $cause->value),
+            facts: $facts,
         ));
     }
 

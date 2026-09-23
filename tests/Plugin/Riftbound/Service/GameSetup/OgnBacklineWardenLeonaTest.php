@@ -41,6 +41,8 @@ final class OgnBacklineWardenLeonaTest extends KernelTestCase
         yield 'Enthusiastic Promoter' => ['unl-043-219'];
         yield 'Xerath, Freed' => ['unl-026-219'];
         yield 'Ultrasoft Poro' => ['unl-160-219'];
+        // Tranche 3 — l'état Stunned lu au moment du fait (schéma 1.57).
+        yield 'Solari Shrine' => ['ogn-072-298'];
     }
 
     #[\PHPUnit\Framework\Attributes\DataProvider('entering')]

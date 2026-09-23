@@ -1054,8 +1054,19 @@ final class Boardgame implements \JsonSerializable
      * lecture **EXACTE** : `openTriggeredTarget()` levait sur un item sans source, donc aucun
      * moteur 1.55 n'a écrit de frame sans instance. La relecture **LÈVE** sur un `null` posé sur un
      * autre arrêt, ou devant un item Pending qui a une source.
+     *
+     * La **1.57** (task-148, 2026-09-23, [ADR 0080](../../../../docs/adr/0080-schema-1-57-letat-lu-au-moment-du-fait.md))
+     * ajoute **`stunned`** au vocabulaire fermé de la charge utile (423.1.a, 359.3.e.13) : l'état
+     * Stunned d'un objet TUÉ, noté par le Kill AVANT que `moveTo()` ne le fasse tomber (124.1), et
+     * relu par le look-back d'un « *When you kill a stunned enemy unit* » (`Solari Shrine`).
+     *
+     * Un payload 1.56 se lit donc « ***aucune mort n'a été notée Stunned*** », ce qui est la
+     * lecture **EXACTE** : le compilateur refusait `filter.namedConditions:is_stunned:looks_back`,
+     * donc aucune capacité ne lisait cet état après coup. La clef est **ABSENTE** quand l'objet
+     * n'était pas Stunned, et la relecture **LÈVE** sur une valeur qui n'est pas un booléen
+     * ({@see \App\Plugin\Riftbound\Game\Trigger\EventFact::accepts()}).
      */
-    public const SCHEMA_VERSION = '1.56';
+    public const SCHEMA_VERSION = '1.57';
 
     /** @var list<Player> exactly 2 for the MVP (self::MIN_PLAYERS/MAX_PLAYERS) - kept as a list, not two named properties, so this class does not need a shape change when a later Mode of Play allows more (rule 483.1: modes range 2-4 players per GameStructure.json). */
     private array $players;

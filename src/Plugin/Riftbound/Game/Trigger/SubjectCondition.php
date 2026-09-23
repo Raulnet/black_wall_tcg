@@ -78,9 +78,41 @@ enum SubjectCondition: string
         };
     }
 
-    /** L'objet du fait satisfait-il ce prédicat, lu sur le plateau à l'instant de la détection ? */
-    public function admits(CardInstance $instance): bool
+    /**
+     * <a id="note-par-le-fait"></a>
+     * **Ce prédicat est-il NOTÉ par le fait quand l'objet quitte le Board ?** — `Stunned` sur
+     * `permanent_killed` depuis le schéma 1.57 (task-148, `EventFact` `#stunned`) : le Kill pose
+     * l'état AVANT le déplacement, donc le look-back le relit dans la charge utile.
+     *
+     * @param list<GameEvent> $events
+     */
+    public function isRecordedByTheFact(array $events): bool
     {
+        if ($this !== self::Stunned) {
+            return false;
+        }
+
+        foreach ($events as $event) {
+            if ($event->looksBack() && $event !== GameEvent::PermanentKilled) {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    /**
+     * L'objet du fait satisfait-il ce prédicat, lu sur le plateau à l'instant de la détection ?
+     *
+     * Un objet qui a QUITTÉ le Board se lit dans la charge utile du fait pour un état que le fait
+     * note (`#note-par-le-fait`) : son instance l'a perdu (124.1).
+     */
+    public function admits(CardInstance $instance, ?EventFacts $facts = null): bool
+    {
+        if ($this === self::Stunned && $facts !== null && !$instance->zone()->isOnBoard()) {
+            return $facts->flag(EventFact::Stunned) === true;
+        }
+
         return match ($this) {
             self::Stunned, self::Exhausted => $this->asTargetState()->admits($instance),
             self::Buffed => $instance->isBuffed(),

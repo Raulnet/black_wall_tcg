@@ -4356,7 +4356,9 @@ final readonly class RiftboundEffectCompiler
 
             // `#un-etat-qui-tombe` — l'état a disparu avec la zone, donc le lire répondrait `false`
             // par construction et la capacité ne partirait jamais.
-            if ($looksBack && !$condition->survivesAZoneChange()) {
+            // 423.1.a — sauf l'état que le fait NOTE avant le déplacement (`SubjectCondition`
+            // `#note-par-le-fait`, schéma 1.57, task-148).
+            if ($looksBack && !$condition->survivesAZoneChange() && !$condition->isRecordedByTheFact($events)) {
                 throw new EffectNotCompilable(
                     EffectCompilationRefusal::UnsupportedTrigger,
                     'filter.namedConditions:' . $condition->value . ':looks_back',
