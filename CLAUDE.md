@@ -513,8 +513,8 @@ and `SnapshotStore` do not; `src/Plugin/Riftbound/Game/` (`Boardgame`, `Player`,
 2-player 1v1 Duel only (no Bo3 Match mode, no Team mode).
 
 What `LayersResolver` deliberately does NOT do is named where the code is, never here:
-dependency (478-479) and the Trait layer (477.1) have no producer and no branch — see its
-`#snapshotting` docblock, and `src/Plugin/Riftbound/.agent/MOTEUR_INDEX.md` for what each would
+dependency (478-479) has no producer and no branch — the Trait layer (477.1) is written since
+task-149 (schema 1.59, ADR 0082) — see its `#snapshotting` docblock, and `src/Plugin/Riftbound/.agent/MOTEUR_INDEX.md` for what each would
 cost. Snapshotting (477.3.b) is written since task-92 and moves no schema: what the rule remembers
 is an amount, and `ActiveEffect::$amount` already carries it.
 
