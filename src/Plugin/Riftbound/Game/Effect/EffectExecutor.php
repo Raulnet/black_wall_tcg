@@ -1488,6 +1488,11 @@ final readonly class EffectExecutor
                 : $derived->ifFalse;
         }
 
+        if ($derived->aggregatesHighest) {
+            // {@see DerivedAmount} `#la-plus-haute` — une forme que seul le site du COÛT lit.
+            throw new \LogicException('Rule 356.4.a: the highest stat of a population is read at the cost site only.');
+        }
+
         if ($derived->population !== null) {
             return (int) $derived->factor * count(
                 $this->affected->matching($game, $seatIndex, $derived->population, $sourceInstanceId),

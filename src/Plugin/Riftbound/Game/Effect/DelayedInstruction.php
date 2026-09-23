@@ -153,7 +153,20 @@ final readonly class DelayedInstruction implements CompiledInstruction
          * @var list<\App\Plugin\Riftbound\Game\Replacement\ReplacementInstruction>
          */
         public array $replacement = [],
+        /**
+         * <a id="sans-les-tokens"></a>
+         * **185.2.a / 179 — la carte jouée ne doit PAS être un token** (« *your **non-token** units
+         * cost [1] more* », `Vaults of Helia`, task-140). Un token se joue comme la carte de son type
+         * (350.2), donc une fenêtre qui l'écarte doit le dire. Lu par le seul site du coût, et
+         * seulement sur une charge utile de coût.
+         */
+        public bool $excludesTokens = false,
     ) {
+        if ($excludesTokens && $costModifier === null) {
+            // `#sans-les-tokens` — seul le site du coût lit ce champ.
+            throw new \LogicException('Rule 185.2.a: only a delayed cost modifier sets tokens aside.');
+        }
+
         $payloads = ($entersReady === null ? 0 : 1) + ($costModifier === null ? 0 : 1)
             + ($triggered === null ? 0 : 1) + ($bonusDamage === null ? 0 : 1)
             + ($replacement === [] ? 0 : 1);
@@ -227,6 +240,7 @@ final readonly class DelayedInstruction implements CompiledInstruction
             $this->appliesToStep,
             $this->bonusDamage,
             $this->replacement,
+            $this->excludesTokens,
         );
     }
 
@@ -251,6 +265,7 @@ final readonly class DelayedInstruction implements CompiledInstruction
             $stepIndex,
             $this->bonusDamage,
             $this->replacement,
+            $this->excludesTokens,
         );
     }
 

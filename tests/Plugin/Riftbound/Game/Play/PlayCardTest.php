@@ -2293,7 +2293,7 @@ final class PlayCardTest extends TestCase
             // 356 (task-59) — l'étape 3 en entier. Rien n'est DÉCLARÉ ici, donc le résolveur ne
             // trouve aucun modificateur et rend l'imprimé plus les coûts additionnels : le Total
             // Cost que ce chemin calculait déjà (`CostResolver` `#un-seul-site`).
-            new CostResolver(new DeclaredCharacteristics(), new DeclaredAffectedObjects(), new NoDelayedAbilities()),
+            new CostResolver(new DeclaredCharacteristics(), new DeclaredAffectedObjects(), new NoDelayedAbilities(), new LayersResolver(new DeclaredCharacteristics())),
             // 416 / 436.1 (task-61) — le geste d'une prédiction, jamais atteint ici : aucun
             // scénario ne suspend sur un `predict`.
             new Recycle(new ZoneTransfer()),

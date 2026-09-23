@@ -639,6 +639,9 @@ final readonly class RiftboundPlayableCards
                 // 811.1.b / 419.1.a — D'OÙ cette carte est offerte, et c'est ce champ seul que
                 // `PlayCard::begin()` lira pour ouvrir la CINQUIÈME zone (`#cinquieme-origine`).
                 fromFacedown: $hiddenAt !== null,
+                // 356 — l'ENTRÉE du calcul, que `PlayCard::complete()` rechiffrera au site unique
+                // ({@see RiftboundPlayableCard} `#lentree-du-calcul`).
+                baseCost: $this->baseCostOf($card, $alternateCosts[$instanceId] ?? null),
             );
         }
 
@@ -1416,6 +1419,20 @@ final readonly class RiftboundPlayableCards
     }
 
     /**
+     * 356 / 829.1.c.1 — l'ENTRÉE du Total Cost : l'imprimé, ou le coût alternatif qui le remplace.
+     *
+     * @param array<string, mixed> $card
+     */
+    private function baseCostOf(array $card, ?CardCost $alternate): CardCost
+    {
+        return $alternate ?? CardCost::printed(
+            is_int($card['energy'] ?? null) ? $card['energy'] : null,
+            is_int($card['power'] ?? null) ? $card['power'] : null,
+            array_values(array_map(strval(...), $card['domains'] ?? [])),
+        );
+    }
+
+    /**
      * 356 — le Total Cost imprimé, lu du corpus et de nulle part ailleurs (`CardCost` `#source`).
      *
      * <a id="un-seul-site"></a>
@@ -1435,11 +1452,7 @@ final readonly class RiftboundPlayableCards
         // 829.1.c.1 — « *an alternative cost, **replacing** the base cost of the card* ». L'entrée
         // du calcul change, la suite ne bouge pas d'une ligne : la 356.3, la 356.4 et le plancher
         // de la 356.6 s'appliquent sur ce montant-là, par le même site que sur un imprimé.
-        $printed = $alternate ?? CardCost::printed(
-            is_int($card['energy'] ?? null) ? $card['energy'] : null,
-            is_int($card['power'] ?? null) ? $card['power'] : null,
-            array_values(array_map(strval(...), $card['domains'] ?? [])),
-        );
+        $printed = $this->baseCostOf($card, $alternate);
 
         $instanceId = $card['instanceId'] ?? null;
 

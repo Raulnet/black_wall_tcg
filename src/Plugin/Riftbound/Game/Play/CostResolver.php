@@ -7,10 +7,12 @@ namespace App\Plugin\Riftbound\Game\Play;
 use App\Plugin\Riftbound\Game\Boardgame;
 use App\Plugin\Riftbound\Game\CardInstance;
 use App\Plugin\Riftbound\Game\Chain\ChainItem;
+use App\Plugin\Riftbound\Game\Cleanup\UnitMight;
 use App\Plugin\Riftbound\Game\Delayed\DelayedAbility;
 use App\Plugin\Riftbound\Game\Delayed\DelayedAbilityReader;
 use App\Plugin\Riftbound\Game\Delayed\DelayedQuantifier;
 use App\Plugin\Riftbound\Game\Effect\AffectedObjects;
+use App\Plugin\Riftbound\Game\Effect\DerivedAmount;
 use App\Plugin\Riftbound\Game\Layers\PrintedCharacteristics;
 use App\Plugin\Riftbound\Game\Trigger\EventFacts;
 use App\Plugin\Riftbound\Game\ZoneId;
@@ -71,6 +73,8 @@ final readonly class CostResolver
         // 390.4 — la TROISIÈME source de la 356.4, et la seule qui ne se lise sur aucune carte du
         // Board : une FENÊTRE (`#la-remise-dune-fenetre`).
         private DelayedAbilityReader $delayed,
+        // 359.3.f.4 — la Might COURANTE qu'un montant dérivé lit (`#la-plus-haute-might`).
+        private UnitMight $might,
     ) {
     }
 
@@ -494,6 +498,12 @@ final readonly class CostResolver
                 continue;
             }
 
+            // 185.2.a / 179 — « *your **non-token** units* » (`Vaults of Helia`) : un token se joue
+            // comme la carte de son type, donc la fenêtre doit le distinguer quand elle l'écarte.
+            if ($instruction->excludesTokens && $played->isToken) {
+                continue;
+            }
+
             foreach ($this->printed->cardTypesOf($played) as $type) {
                 if ($instruction->applies->admitsType($type)) {
                     $found[] = [$entry, $modifier];
@@ -563,6 +573,23 @@ final readonly class CostResolver
             return null;
         }
 
+        // <a id="la-plus-haute-might"></a>
+        // 359.3.f.4 / 356.4.a — « *reduced by the highest Might among units you control* » (`Sky
+        // Splitter`, task-140) : le montant se lit ICI, à chaque calcul, sur la population que la
+        // carte décrit relativement à sa source (740.1.a). **La 478 ne s'y applique pas** — un coût
+        // se calcule à l'annonce (356), hors du point fixe de la 476, donc la Might COURANTE s'y
+        // lit comme la 106 la lit sur une cible ({@see DerivedAmount} `#la-plus-haute`). Une
+        // population vide rend zéro, et une remise nulle ne s'applique pas.
+        if ($modifier->derivedEnergy !== null) {
+            $amount = $this->highestOf($game, $modifier->derivedEnergy, $source);
+
+            if ($amount === 0) {
+                return null;
+            }
+
+            $modifier = $modifier->resolvedTo($amount);
+        }
+
         $times = $modifier->countedBy === null
             ? 1
             // 355.10.d — le MÊME évaluateur que les candidates d'un ciblage : « *pour chaque unité
@@ -570,6 +597,28 @@ final readonly class CostResolver
             : count($this->affected->matching($game, $source->controllerIndex(), $modifier->countedBy, $source->instanceId));
 
         return $times === 0 ? null : [$modifier, $times];
+    }
+
+    /**
+     * `#la-plus-haute-might` — la plus haute Might COURANTE (142.4.b) des membres de la population.
+     */
+    private function highestOf(Boardgame $game, DerivedAmount $derived, CardInstance $source): int
+    {
+        if ($derived->population === null) {
+            throw new \LogicException('Rule 356.4.a: the highest stat reads a population.');
+        }
+
+        $highest = 0;
+
+        foreach ($this->affected->matching($game, $source->controllerIndex(), $derived->population, $source->instanceId) as $member) {
+            $might = $this->might->of($game, $member);
+
+            if ($might !== null && $might > $highest) {
+                $highest = $might;
+            }
+        }
+
+        return $highest;
     }
 
     /**

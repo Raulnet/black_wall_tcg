@@ -15,6 +15,7 @@ use App\Plugin\Riftbound\Game\Delayed\NoDelayedAbilities;
 use App\Plugin\Riftbound\Game\Effect\DelayedInstruction;
 use App\Plugin\Riftbound\Game\Effect\EffectAddress;
 use App\Plugin\Riftbound\Game\Layers\DeclaredCharacteristics;
+use App\Plugin\Riftbound\Game\Layers\LayersResolver;
 use App\Plugin\Riftbound\Game\Play\CardCost;
 use App\Plugin\Riftbound\Game\Play\CostDirection;
 use App\Plugin\Riftbound\Game\Play\CostModifier;
@@ -250,6 +251,7 @@ final class DelayedAbilityTest extends TestCase
             $this->characteristics(),
             new DeclaredAffectedObjects(),
             new DeclaredDelayedAbilities($declared),
+            new LayersResolver(new DeclaredCharacteristics()),
         );
     }
 

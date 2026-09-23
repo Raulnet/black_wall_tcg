@@ -132,6 +132,23 @@ use App\Plugin\Riftbound\Game\Play\TargetRequirement;
  * `#deux-cibles` : une compilation est une fonction pure d'un `cardId`, une instance est un fait de
  * partie. Un `null` dit « la source de la capacité », qui est le défaut de la 359.3.f.1.
  *
+ * <a id="la-plus-haute"></a>
+ * ## La plus HAUTE Might d'une population — la forme qu'un COÛT lit, et lui seul (task-140)
+ *
+ * « *This spell's Energy cost is reduced by the highest Might among units you control* » (`Sky
+ * Splitter`) lit une STAT **et** une POPULATION : la Might courante (142.4.b) de chaque membre, dont
+ * on garde la plus haute. C'est la seule forme qui porte les deux champs à la fois, et
+ * `$aggregatesHighest` le dit plutôt que de laisser un lecteur déduire une forme de leur présence
+ * conjointe. Une population vide rend **zéro** — il n'y a aucune Might à retenir, et la remise ne
+ * s'applique pas.
+ *
+ * **Son unique lecteur est le site du Total Cost** ({@see \App\Plugin\Riftbound\Game\Play\CostResolver}
+ * `#la-plus-haute-might`), hors du point fixe de la 476 : un coût se calcule à l'annonce (356),
+ * jamais pendant qu'une couche se résout, donc lire la Might courante n'y relance rien — le régime
+ * de la remise que la 106 lit sur une CIBLE. `EffectExecutor` la **refuse** en levant : aucun pas
+ * de résolution ne la porte, et `DerivedAmountShape` refuse l'agrégation par son nom
+ * (`stat_ref:aggregation`).
+ *
  * <a id="lu-une-fois-pour-un-duel"></a>
  * **Un DUEL lit les deux Might AVANT le premier coup, et rien n'a été écrit pour ça.** « *They deal
  * damage equal to their Mights to each other* » (`Challenge`) est **deux** instructions au même rang
@@ -172,7 +189,19 @@ final readonly class DerivedAmount
         public bool $readsSource = false,
         /** 432.1 — la stat se lit sur l'objet MODIFIÉ et non sur la source (`#la-might-de-lobjet-modifie`). */
         public bool $readsModifiedObject = false,
+        /** 356.4.a — la plus HAUTE stat d'une population, lue au site du coût (`#la-plus-haute`). */
+        public bool $aggregatesHighest = false,
     ) {
+        if ($aggregatesHighest) {
+            if ($stat === null || $population === null || $factor !== null || $condition !== null
+                || $subjectStep !== null || $readsSource || $readsModifiedObject
+            ) {
+                throw new \LogicException('Rule 356.4.a: the highest stat reads a stat over a population, and nothing else.');
+            }
+
+            return;
+        }
+
         $forms = ($stat !== null ? 1 : 0) + ($population !== null ? 1 : 0) + ($condition !== null ? 1 : 0);
 
         if ($forms !== 1) {
@@ -241,6 +270,14 @@ final readonly class DerivedAmount
     public static function ofModifiedStat(DerivedStat $stat): self
     {
         return new self($stat, null, null, readsModifiedObject: true);
+    }
+
+    /**
+     * 356.4.a — « *reduced by the highest Might among units you control* » (`#la-plus-haute`).
+     */
+    public static function ofHighestStat(DerivedStat $stat, TargetRequirement $population): self
+    {
+        return new self($stat, null, $population, aggregatesHighest: true);
     }
 
     /** 355.9 — « *for each …* », multiplié par ce que la carte imprime. */
@@ -315,12 +352,17 @@ final readonly class DerivedAmount
             $this->subjectStep + $by,
             $this->readsSource,
             $this->readsModifiedObject,
+            $this->aggregatesHighest,
         );
     }
 
     /** Ce que la recette demande, dans une forme qu'un journal et un test peuvent lire. */
     public function describe(): string
     {
+        if ($this->aggregatesHighest && $this->stat !== null) {
+            return 'highest:' . $this->stat->value;
+        }
+
         if ($this->stat !== null) {
             if ($this->subjectStep !== null) {
                 // 417 — la Might de CELUI QUI FRAPPE, nommé par le rang qui l'a désigné.

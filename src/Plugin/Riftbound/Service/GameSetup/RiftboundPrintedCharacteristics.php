@@ -831,6 +831,19 @@ final class RiftboundPrintedCharacteristics implements PrintedCharacteristics
 
         $modifiers = [];
         foreach ($abilities as $ability) {
+            // 356.4.a — « *the card being played* » écrit dans le TEXTE d'un sort (task-140,
+            // {@see CostModifierShape} `#la-carte-jouee`) : le même lecteur que le compilateur, qui
+            // retire ce pas de ce qui résout — donc les deux ne peuvent pas diverger.
+            if (is_array($ability) && ($ability['kind'] ?? null) === 'spell_effect') {
+                try {
+                    $modifiers = [...$modifiers, ...$this->ownCostsInSpell($ability['effect'] ?? null)];
+                } catch (EffectNotCompilable) {
+                    return [];
+                }
+
+                continue;
+            }
+
             if (!is_array($ability) || ($ability['kind'] ?? null) !== 'static') {
                 continue;
             }
@@ -845,6 +858,33 @@ final class RiftboundPrintedCharacteristics implements PrintedCharacteristics
                 $modifiers = [...$modifiers, ...CostModifierShape::modifiersIn($ability, $this)];
             } catch (EffectNotCompilable) {
                 return [];
+            }
+        }
+
+        return $modifiers;
+    }
+
+    /**
+     * `CostModifierShape` `#la-carte-jouee` — les remises qu'un sort écrit sur lui-même, à sa racine.
+     *
+     * @return list<CostModifier>
+     *
+     * @throws EffectNotCompilable
+     */
+    private function ownCostsInSpell(mixed $effect): array
+    {
+        if (!is_array($effect)) {
+            return [];
+        }
+
+        $steps = ($effect['kind'] ?? null) === 'sequence' && is_array($effect['steps'] ?? null)
+            ? $effect['steps']
+            : [$effect];
+        $modifiers = [];
+
+        foreach ($steps as $step) {
+            if (is_array($step) && CostModifierShape::isOwnCostStep($step)) {
+                $modifiers[] = CostModifierShape::ownCostOf($step, $this);
             }
         }
 

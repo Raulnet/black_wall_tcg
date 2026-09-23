@@ -2578,7 +2578,9 @@ final readonly class RiftboundPlayCardAction
         $this->playCard->complete(
             $board,
             $seatIndex,
-            $playable->cost,
+            // 356 — l'ENTRÉE du calcul et jamais sa sortie ({@see RiftboundPlayableCard}
+            // `#lentree-du-calcul`) : `complete()` rechiffre le Total Cost au site unique.
+            $playable->costToRecompute(),
             $playable->carriesAmbush,
             isNonUnitGear: $playable->isNonUnitGear(),
             deflectSurcharge: $deflect,
@@ -2588,7 +2590,7 @@ final readonly class RiftboundPlayCardAction
             writtenAdditional: $playable->writtenCostFor($playable->declared),
             // 356.2.b.1 — le coût additionnel DÉCLARÉ, lu de l'offre et jamais du corpus
             // ({@see RiftboundPlayableCard} `#le-cout-additionnel-a-payer`).
-            cardAdditional: $playable->declaredAdditionalCost(),
+            cardAdditional: $playable->additionalCostToRecompute(),
             // 730.2 — l'XP que ce Play dépense, qui ne passe par aucun `CardCost` (163).
             xpCost: $playable->additionalXpCost(),
             // 377.2.b — CE que ce paiement paie, pour que les poches fléchées comptent ou non. Lu

@@ -120,7 +120,39 @@ final readonly class RiftboundPlayableCard
         // l'origine au site unique du Total Cost ({@see \App\Plugin\Riftbound\Game\Play\CostResolver}
         // `#le-cout-dune-cachee`), donc rien n'est recopié.
         public bool $fromFacedown = false,
+        // <a id="lentree-du-calcul"></a>
+        // 356 — l'ENTRÉE du Total Cost : l'imprimé, ou le coût alternatif qui le REMPLACE
+        // (829.1.c.1), avant la 356.2, la 356.3, la 356.4 et la 356.6. `cost` porte la SORTIE, et
+        // c'est elle que l'offre publie ; `PlayCard::complete()` recalcule le total depuis
+        // celle-ci, au site unique, sur le plateau COURANT (358.2). Lui passer `cost` appliquait
+        // deux fois chaque remise et chaque surcoût — le défaut que la task-140 a mesuré en
+        // payant `Production Surge` (2 Energy offertes, 0 payée). `null` pour une carte que rien
+        // n'a chiffrée (un double de test) : l'appelant retombe alors sur `cost`.
+        public ?CardCost $baseCost = null,
     ) {
+    }
+
+    /**
+     * `#lentree-du-calcul` — ce que `PlayCard::complete()` reçoit : l'entrée du calcul, jamais sa
+     * sortie.
+     */
+    public function costToRecompute(): CardCost
+    {
+        return $this->baseCost ?? $this->cost;
+    }
+
+    /**
+     * `#lentree-du-calcul` — le coût additionnel de CARTE que le recalcul doit appliquer : le
+     * DÉCLARÉ (356.2.b.1) ou l'OBLIGATOIRE (356.2.a.1), que l'entrée du calcul ne porte pas.
+     */
+    public function additionalCostToRecompute(): ?CardAdditionalCost
+    {
+        if ($this->baseCost === null) {
+            return $this->declaredAdditionalCost();
+        }
+
+        return $this->declaredAdditionalCost()
+            ?? ($this->cardAdditional?->optional === false ? $this->cardAdditional : null);
     }
 
     /**
@@ -180,6 +212,7 @@ final readonly class RiftboundPlayableCard
             cardAdditional: $this->cardAdditional,
             alternateCost: $this->alternateCost,
             fromFacedown: $this->fromFacedown,
+            baseCost: $this->baseCost,
         );
     }
 
@@ -329,6 +362,7 @@ final readonly class RiftboundPlayableCard
             cardAdditional: $this->cardAdditional,
             alternateCost: $this->alternateCost,
             fromFacedown: $this->fromFacedown,
+            baseCost: $this->baseCost,
         );
     }
 
