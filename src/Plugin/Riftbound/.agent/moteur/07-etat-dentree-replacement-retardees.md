@@ -138,6 +138,17 @@ turn costs [5] less* »). Un `each` sert tant que la fenêtre dure, un `first` q
 qu'il a servi — et la remise ne se consomme **que sur le chemin qui paie**, jamais dans l'offre, qui
 chiffre sans jouer.
 
+<a id="un-surcout-pour-le-tour"></a>
+**UN SURCOÛT « *THIS TURN* » QU'UNE DÉCLENCHÉE POSE EST CETTE MÊME PASSIVE** (390.4, task-140) :
+« *When you hold here, your non-token units cost [1] more to play this turn* » (`Vaults of Helia`)
+écrit un `cost_modifier {matching_play_cost, duration: this_turn}` dans l'effet d'une déclenchée, et
+le compilateur le **réécrit** en l'inscription qu'il décrit — `each`, la fenêtre du tour, la
+population de son filtre (`RiftboundEffectCompiler` `#un-surcout-pour-le-tour`). La recette est
+l'adresse de ce nœud, donc **aucun schéma ne monte**, et le surcoût entre au site unique par
+`#la-remise-dune-fenetre` comme une remise. « *non-token* » y est la seule négation lue (185.2.a —
+un token se joue comme la carte de son type, 350.2), portée par `DelayedInstruction::$excludesTokens`.
+Une durée écrite sur une PASSIVE reste refusée par son nom (`static:cost_modifier:duration`).
+
 <a id="un-declencheur-retarde"></a>
 **Le DÉCLENCHEUR retardé (390.2) pose un Chain Item SANS source** (schéma 1.39,
 [ADR 0054](../../../../../docs/adr/0054-schema-1-39-un-chain-item-sans-source.md)), et c'est la 392 qui l'écrit

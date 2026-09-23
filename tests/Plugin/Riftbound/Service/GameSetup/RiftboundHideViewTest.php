@@ -11,6 +11,7 @@ use App\Plugin\Riftbound\Game\Chain\ChainItem;
 use App\Plugin\Riftbound\Game\Chain\ChainItemKind;
 use App\Plugin\Riftbound\Game\Delayed\NoDelayedAbilities;
 use App\Plugin\Riftbound\Game\Layers\DeclaredCharacteristics;
+use App\Plugin\Riftbound\Game\Layers\LayersResolver;
 use App\Plugin\Riftbound\Game\Phase;
 use App\Plugin\Riftbound\Game\Play\CostResolver;
 use App\Plugin\Riftbound\Game\ZoneId;
@@ -201,7 +202,7 @@ final class RiftboundHideViewTest extends TestCase
             // », donc aucun modificateur de la 356.4 ne l'atteint
             // ({@see CostResolver} `#aucun-modificateur-natteint-un-hide`). Ils sont donc montés au
             // plus simple, comme `GameScenarioRunner` le fait déjà.
-            new CostResolver(new DeclaredCharacteristics(), new DeclaredAffectedObjects(), new NoDelayedAbilities()),
+            new CostResolver(new DeclaredCharacteristics(), new DeclaredAffectedObjects(), new NoDelayedAbilities(), new LayersResolver(new DeclaredCharacteristics())),
         );
     }
 

@@ -5463,11 +5463,61 @@ final readonly class RiftboundEffectCompiler
             );
         }
 
-        $steps = $this->flatten($ability['effect'] ?? null, false, $choices, $mode);
+        $steps = $this->flatten($this->withoutOwnCost($ability['effect'] ?? null), false, $choices, $mode);
 
         $this->assertNoSelfExclusion($steps);
 
         return $steps;
+    }
+
+    /**
+     * <a id="la-remise-de-la-carte-jouee"></a>
+     * **356.4.a — la remise que le sort écrit sur lui-même n'est PAS une instruction** (task-140).
+     *
+     * « *This costs [2] less if you control a Mech* » change ce que la carte coûte à l'étape 3 du
+     * Process of Play (356), avant qu'elle n'existe sur la Chain ; il n'y a rien à exécuter à la
+     * résolution (359.3). Le pas est donc **retiré** de ce qui résout, après avoir été **lu** par le
+     * lecteur que le site du Total Cost emploie ({@see CostModifierShape} `#la-carte-jouee`) — une
+     * remise illisible refuse la carte sous son nom, jamais en silence : la jouer au tarif imprimé
+     * serait offrir MOINS que la carte, la jouer remisée à tort serait offrir PLUS.
+     *
+     * Seule la racine d'un sort est concernée : une remise « *the card being played* » écrite dans
+     * une capacité déclenchée n'aurait pas de carte jouée, et reste refusée sous `cost_modifier`.
+     *
+     * @throws EffectNotCompilable
+     */
+    private function withoutOwnCost(mixed $effect): mixed
+    {
+        if (!is_array($effect)) {
+            return $effect;
+        }
+
+        if (CostModifierShape::isOwnCostStep($effect)) {
+            CostModifierShape::ownCostOf($effect, $this->printed);
+
+            return ['kind' => 'sequence', 'steps' => []];
+        }
+
+        if (($effect['kind'] ?? null) !== 'sequence' || !is_array($effect['steps'] ?? null)) {
+            return $effect;
+        }
+
+        $kept = [];
+
+        foreach ($effect['steps'] as $step) {
+            if (CostModifierShape::isOwnCostStep($step)) {
+                /** @var array<string, mixed> $step */
+                CostModifierShape::ownCostOf($step, $this->printed);
+
+                continue;
+            }
+
+            $kept[] = $step;
+        }
+
+        $effect['steps'] = $kept;
+
+        return $effect;
     }
 
     /**
@@ -5793,11 +5843,66 @@ final readonly class RiftboundEffectCompiler
             throw new EffectNotCompilable(EffectCompilationRefusal::UnsupportedNode, 'choice:nested');
         }
 
+        // <a id="un-surcout-pour-le-tour"></a>
+        // 390.4 — « *When you hold here, your non-token units cost [1] more to play this turn* »
+        // (`Vaults of Helia`, task-140) : un modificateur de coût qu'une résolution POSE pour une
+        // fenêtre est une passive RETARDÉE (task-86), et la 390.4 l'écrit en toutes lettres. Le nœud
+        // est RÉÉCRIT en l'inscription qu'il décrit — `each`, la fenêtre du tour, la population de
+        // son filtre — et traverse le même chemin que « *the next spell you play this turn costs
+        // [5] less* ». Aucun schéma ne monte : l'entrée existe depuis la 1.38, et sa recette est
+        // l'adresse de ce nœud, recompilé à chaque lecture.
+        if ($kind === 'cost_modifier' && $this->isThisTurnCostModifier($node)) {
+            $this->delayedInto($this->asDelayedCostModifier($node), 'delayed', $steps, $bindings);
+
+            return;
+        }
+
         if ($kind !== 'action') {
             throw new EffectNotCompilable(EffectCompilationRefusal::UnsupportedNode, $kind);
         }
 
         $this->push($steps, $bindings, $this->step($node, $bindings, $steps), $node);
+    }
+
+    /**
+     * `#un-surcout-pour-le-tour` — un modificateur de coût borné au tour, qui vise d'autres cartes.
+     *
+     * @param array<string, mixed> $node
+     */
+    private function isThisTurnCostModifier(array $node): bool
+    {
+        $duration = is_array($node['duration'] ?? null) ? $node['duration'] : [];
+
+        return ($duration['kind'] ?? null) === 'this_turn' && ($duration['condition'] ?? null) === null
+            && ($node['appliesTo'] ?? null) === 'matching_play_cost';
+    }
+
+    /**
+     * `#un-surcout-pour-le-tour` — le nœud `delayed` que ce modificateur décrit : la population de
+     * son filtre devient celle de la fenêtre (355.9.b), et le modificateur porte sur la carte
+     * jouée, sans durée — la fenêtre la porte.
+     *
+     * @param array<string, mixed> $node
+     *
+     * @return array<string, mixed>
+     */
+    private function asDelayedCostModifier(array $node): array
+    {
+        $applied = $node;
+        unset($applied['duration']);
+        $applied['appliesTo'] = 'own_play_cost';
+        $applied['appliesToFilter'] = null;
+
+        return [
+            'kind' => 'delayed',
+            'filter' => $node['appliesToFilter'] ?? null,
+            'boundTo' => null,
+            'scope' => 'this_turn',
+            'quantifier' => 'each',
+            'eventId' => 'card_played',
+            'replacesEvent' => false,
+            'appliedEffect' => $applied,
+        ];
     }
 
     /**
@@ -8082,34 +8187,15 @@ final readonly class RiftboundEffectCompiler
      */
     private function nearVictoryPredicate(array $condition): BoardPredicate
     {
-        $value = is_array($condition['value'] ?? null) ? $condition['value'] : [];
-        $of = is_array($value['of'] ?? null) ? $value['of'] : [];
-        $role = is_array($of['reference'] ?? null) ? ($of['reference']['role'] ?? null) : null;
-
-        if (($value['stat'] ?? null) !== 'points' || $role !== 'all_opponents') {
+        // {@see NearVictoryShape} `#deux-appelants` — le lecteur est partagé avec la remise de coût.
+        try {
+            return NearVictoryShape::read($condition);
+        } catch (UnreadableExistence $refusal) {
             throw new EffectNotCompilable(
                 EffectCompilationRefusal::UnsupportedNode,
-                'conditional:within_range:' . (is_string($value['stat'] ?? null) ? $value['stat'] : 'shape'),
+                'conditional:within_range:' . $refusal->detail,
             );
         }
-
-        if ((is_array($condition['of'] ?? null) ? ($condition['of']['kind'] ?? null) : null) !== 'victory_score') {
-            throw new EffectNotCompilable(
-                EffectCompilationRefusal::UnsupportedNode,
-                'conditional:within_range:of',
-            );
-        }
-
-        $range = is_array($condition['range'] ?? null) ? $condition['range'] : [];
-
-        if (($range['kind'] ?? null) !== 'constant' || !is_int($range['amount'] ?? null)) {
-            throw new EffectNotCompilable(
-                EffectCompilationRefusal::UnsupportedNode,
-                'conditional:within_range:range',
-            );
-        }
-
-        return new OpponentIsNearVictory($range['amount']);
     }
 
     /**

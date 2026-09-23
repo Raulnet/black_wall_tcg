@@ -18,7 +18,7 @@
 | [`04-cout-en-resolution.md`](moteur/04-cout-en-resolution.md) | 11 Ko | ~2792 | 3 |
 | [`05-destinations-modes-et-retrait.md`](moteur/05-destinations-modes-et-retrait.md) | 11 Ko | ~2748 | 6 |
 | [`06-sieges-cpu-et-offre.md`](moteur/06-sieges-cpu-et-offre.md) | 7 Ko | ~1657 | 3 |
-| [`07-etat-dentree-replacement-retardees.md`](moteur/07-etat-dentree-replacement-retardees.md) | 14 Ko | ~3489 | 6 |
+| [`07-etat-dentree-replacement-retardees.md`](moteur/07-etat-dentree-replacement-retardees.md) | 15 Ko | ~3717 | 7 |
 | [`08-cacher-et-face-cachee.md`](moteur/08-cacher-et-face-cachee.md) | 11 Ko | ~2622 | 3 |
 | [`09-banish-burn-zones-controle.md`](moteur/09-banish-burn-zones-controle.md) | 12 Ko | ~3082 | 4 |
 | [`10-ciblage.md`](moteur/10-ciblage.md) | 12 Ko | ~3085 | 4 |
@@ -26,7 +26,7 @@
 | [`12-montants-derives.md`](moteur/12-montants-derives.md) | 10 Ko | ~2458 | 4 |
 | [`13-permissions.md`](moteur/13-permissions.md) | 14 Ko | ~3535 | 5 |
 | [`14-couts-additionnels.md`](moteur/14-couts-additionnels.md) | 13 Ko | ~3260 | 4 |
-| [`15-rune-pool-et-total-cost.md`](moteur/15-rune-pool-et-total-cost.md) | 11 Ko | ~2794 | 4 |
+| [`15-rune-pool-et-total-cost.md`](moteur/15-rune-pool-et-total-cost.md) | 14 Ko | ~3416 | 6 |
 | [`16-grain-du-refus-et-declenchements.md`](moteur/16-grain-du-refus-et-declenchements.md) | 13 Ko | ~3312 | 5 |
 | [`17-sujet-des-declenchements.md`](moteur/17-sujet-des-declenchements.md) | 13 Ko | ~3356 | 5 |
 | [`18-charge-utile-et-structure-du-tour.md`](moteur/18-charge-utile-et-structure-du-tour.md) | 15 Ko | ~3717 | 5 |
@@ -72,6 +72,7 @@
 | `#un-replacement-de-mort` | [`07-etat-dentree-replacement-retardees.md`](moteur/07-etat-dentree-replacement-retardees.md#un-replacement-de-mort) | UNE MORT PEUT NE PAS AVOIR LIEU (370), ET LE POINT D'INTERCEPTION EST UNIQUE | 370, 428.1.a, 323, 323.4, 370.2, 363, 370.1.a.1, 808.1.d, 330.1, 454, 458, 702.2.b (+2) |
 | `#le-replacement-optionnel` | [`07-etat-dentree-replacement-retardees.md`](moteur/07-etat-dentree-replacement-retardees.md#le-replacement-optionnel) | ⚠️ LE REPLACEMENT OPTIONNEL RESTE DEHORS, et la PILE N'ÉTAIT PAS CE QUI MANQUAIT | 371, 323.5, 466.1, 322, 466.3.d, 466.3, 466.5, 466.7 |
 | `#une-capacite-retardee` | [`07-etat-dentree-replacement-retardees.md`](moteur/07-etat-dentree-replacement-retardees.md#une-capacite-retardee) | UNE CAPACITÉ RETARDÉE EST UNE CAPACITÉ SANS SOURCE, ET LE PLATEAU LA PORTE | 390, 390.4 |
+| `#un-surcout-pour-le-tour` | [`07-etat-dentree-replacement-retardees.md`](moteur/07-etat-dentree-replacement-retardees.md#un-surcout-pour-le-tour) | UN SURCOÛT « *THIS TURN* » QU'UNE DÉCLENCHÉE POSE EST CETTE MÊME PASSIVE | 390, 185.2.a, 350.2 |
 | `#un-declencheur-retarde` | [`07-etat-dentree-replacement-retardees.md`](moteur/07-etat-dentree-replacement-retardees.md#un-declencheur-retarde) | Le DÉCLENCHEUR retardé (390.2) pose un Chain Item SANS source | 390.2, 392, 419.3, 383.3.d, 317.2.c, 390, 370.1.c |
 | `#cacher-une-carte` | [`08-cacher-et-face-cachee.md`](moteur/08-cacher-et-face-cachee.md#cacher-une-carte) | CACHER UNE CARTE (421) EST ÉCRIT, ET CE N'EST NI JOUER NI DÉPLACER | 421, 811.1.c.1, 811.1.c.2, 429.2, 107.3.a, 811.1.b, 402.3, 310, 421.2.a, 107.3.c, 107.3.b, 811.5 (+12) |
 | `#jouer-depuis-la-face-cachee` | [`08-cacher-et-face-cachee.md`](moteur/08-cacher-et-face-cachee.md#jouer-depuis-la-face-cachee) | ET LA SECONDE MOITIÉ EST ÉCRITE : ON JOUE DEPUIS LA FACE CACHÉE | 811.1, 107.3.c, 419.1.a, 356.1, 419.3, 356.3, 809.1.c, 811.1.d.1, 811.1.d.1.a, 822.1.b, 054.1, 359.3.d (+10) |
@@ -106,7 +107,9 @@
 | `#le-fait-du-cout-declare` | [`14-couts-additionnels.md`](moteur/14-couts-additionnels.md#le-fait-du-cout-declare) | « *IF YOU PAID* » EST UN FAIT, PAS UNE RELECTURE DE L'ITEM | 356.4.f, 355.15, 337, 419.4.a, 356.2.a.1, 356.4.f.1, 419.3, 449.1, 170.11.c, 355.10, 359.3.f.1, 811 (+10) |
 | `#les-poches-flechees` — ### Le Rune Pool porte des POCHES FLÉCHÉES (377.2.b, 429.1, 002 — schéma 1.45) | [`15-rune-pool-et-total-cost.md`](moteur/15-rune-pool-et-total-cost.md#les-poches-flechees) | aucune règle numérotée | 166, 002, 377.2.b, 308, 353, 399, 383.3, 054, 316.3, 163.2 |
 | `#luniversel-du-pool` — ### Le Rune Pool porte une colonne UNIVERSELLE (163.2.b, schéma 1.47) | [`15-rune-pool-et-total-cost.md`](moteur/15-rune-pool-et-total-cost.md#luniversel-du-pool) | Il paie EN DERNIER, et aucune question n'est posée | 163.2.a, 163.2.b, 054, 809.1.c.1, 357.1.a, 135.2.e.5 |
-| `#le-total-cost` — ### Le Total Cost (356) se CALCULE en un seul endroit | [`15-rune-pool-et-total-cost.md`](moteur/15-rune-pool-et-total-cost.md#le-total-cost) | règle | 356.2, 805, 809.1, 356.3, 356.4, 356.6, 131, 317.2, 358.2, 356.4.a, 740.1.a, 356.4.e (+4) |
+| `#le-total-cost` — ### Le Total Cost (356) se CALCULE en un seul endroit | [`15-rune-pool-et-total-cost.md`](moteur/15-rune-pool-et-total-cost.md#le-total-cost) | règle | 356.2, 805, 809.1, 356.3, 356.4, 356.6, 131, 317.2, 358.2, 356.4.a, 740.1.a |
+| `#la-remise-du-sort-sur-lui-meme` | [`15-rune-pool-et-total-cost.md`](moteur/15-rune-pool-et-total-cost.md#la-remise-du-sort-sur-lui-meme) | « *THE CARD BEING PLAYED* » EST AUSSI UN SORT QUI SE REMISE LUI-MÊME | 356.4, 359.3, 150, 439.2, 469, 419.1.a, 478, 476, 106, 355.5, 356 |
+| `#lentree-et-la-sortie` | [`15-rune-pool-et-total-cost.md`](moteur/15-rune-pool-et-total-cost.md#lentree-et-la-sortie) | LE PAIEMENT RECHIFFRE DEPUIS L'ENTRÉE DU CALCUL, JAMAIS DEPUIS LA SORTIE | 829.1.c.1, 356.4, 356.4.e, 356.4.c.1, 356.3, 356.6, 821.1.c.2, 821.1.c.6, 135.2.e |
 | `#la-remise-imprimee-sur-une-activation` | [`15-rune-pool-et-total-cost.md`](moteur/15-rune-pool-et-total-cost.md#la-remise-imprimee-sur-une-activation) | ET LA CAPACITÉ REMISE SON PROPRE COÛT | 356.4, 356.4.a, 131, 358.2, 809.1.c, 402.2, 355.15, 476, 821.1.c.2 |
 | `#grain-action` — ### Le grain d'un refus est l'ACTION, jamais la carte | [`16-grain-du-refus-et-declenchements.md`](moteur/16-grain-du-refus-et-declenchements.md#grain-action) | « Jamais silencieusement faux » est le principe | 351.1 |
 | `#trois-engine-facts-de-moins` | [`16-grain-du-refus-et-declenchements.md`](moteur/16-grain-du-refus-et-declenchements.md#trois-engine-facts-de-moins) | IL RESTE DEUX `EngineFact`, et la task-87 en a retiré TROIS le même jour | 355.8, 416, 413, 809.1.c, 356.2, 399, 351.1, 424, 440, 108, 166, 423 |

@@ -6,6 +6,8 @@ namespace App\Plugin\Riftbound\Service\GameSetup;
 
 use App\Plugin\Riftbound\Game\Effect\Condition\BoardPredicate;
 use App\Plugin\Riftbound\Game\Effect\Condition\SourceIsAtABattlefield;
+use App\Plugin\Riftbound\Game\Effect\DerivedAmount;
+use App\Plugin\Riftbound\Game\Effect\DerivedStat;
 use App\Plugin\Riftbound\Game\Layers\PrintedCharacteristics;
 use App\Plugin\Riftbound\Game\Play\CostDirection;
 use App\Plugin\Riftbound\Game\Play\CostModifier;
@@ -42,6 +44,12 @@ use App\Plugin\Riftbound\Game\Play\TargetRequirement;
 final class CostModifierShape
 {
     public const PREFIX = 'static:cost_modifier';
+
+    /** `#la-carte-jouee` — la famille de refus d'une remise écrite dans le TEXTE d'un sort. */
+    public const SPELL_PREFIX = 'cost_modifier';
+
+    /** 356.4.a — la portée qui désigne la carte jouée elle-même. */
+    private const OWN_SCOPE = 'own_play_cost';
 
     private const KIND = 'cost_modifier';
 
@@ -134,6 +142,102 @@ final class CostModifierShape
         }
 
         return $modifiers;
+    }
+
+    /**
+     * <a id="la-carte-jouee"></a>
+     * **356.4.a — « *the card being played* » écrit dans le TEXTE d'un sort** (task-140).
+     *
+     * ```
+     * 356.4.a. Discounts may be applied by the card being played or by any other card or effect.
+     * ```
+     *
+     * « *This costs [2] less if you control a Mech* » (`Production Surge`), « *If an opponent's score
+     * is within 3 points of the Victory Score, this costs [2] less* » (`Find Your Center`), « *This
+     * spell's Energy cost is reduced by the highest Might among units you control* » (`Sky
+     * Splitter`) : la grammaire les écrit comme un PAS du sort — nu ou sous un `conditional` —, et
+     * non comme une passive. Ce n'est pourtant pas une instruction : rien ne s'exécute à la
+     * résolution (359.3), la phrase change ce que la carte **coûte** à l'étape 3 du Process of Play
+     * (356), avant que le sort n'existe sur la Chain. Elle se lit donc par le **même** code qu'une
+     * passive de coût `own_play_cost` et entre au site unique du Total Cost par la source « *the
+     * card being played* » ({@see \App\Plugin\Riftbound\Game\Play\CostResolver} `#deux-sources`).
+     *
+     * **Le refus change de famille, pas de lecteur** : un sort n'a pas de capacité `static`, donc
+     * `static:cost_modifier:*` y mentirait — la ligne devient `unsupported_node: cost_modifier:*`,
+     * le détail restant celui que le lecteur partagé nomme.
+     *
+     * <a id="la-condition-perdue"></a>
+     * **Une remise de la carte jouée SANS condition et à montant ÉCRIT est une condition PERDUE** :
+     * une carte qui se remiserait toujours imprimerait un coût plus bas. Le seul occupant du corpus
+     * est `Undying Loyalty` (unl-168-219, « *This costs [2] less **if you choose a Bird, Cat, Dog,
+     * or Poro*** ») dont la grammaire a laissé tomber la clause sans diagnostic — et la lire
+     * remiserait la carte à chaque fois, c'est-à-dire PLUS que la carte. Le refus nomme ce que
+     * l'artefact montre (`condition:unrecorded`) ; la condition elle-même, un CHOIX de cible que la
+     * 355.5 fait après la 356, resterait refusée le jour où la grammaire l'écrirait.
+     */
+    public static function isOwnCostStep(mixed $node): bool
+    {
+        if (!is_array($node)) {
+            return false;
+        }
+
+        if (($node['kind'] ?? null) === 'conditional' && ($node['else'] ?? null) === null
+            && ($node['replacesPrevious'] ?? null) !== true
+        ) {
+            $node = is_array($node['then'] ?? null) ? $node['then'] : [];
+        }
+
+        return ($node['kind'] ?? null) === self::KIND && ($node['appliesTo'] ?? null) === self::OWN_SCOPE
+            && ($node['duration'] ?? null) === null;
+    }
+
+    /**
+     * `#la-carte-jouee` — le modificateur qu'un pas de sort écrit sur la carte elle-même, ou un
+     * refus `unsupported_node: cost_modifier:*`.
+     *
+     * @param array<string, mixed> $node un pas pour lequel `isOwnCostStep()` répond vrai
+     *
+     * @throws EffectNotCompilable
+     */
+    public static function ownCostOf(array $node, PrintedCharacteristics $printed): CostModifier
+    {
+        try {
+            $condition = null;
+            $origin = null;
+            $step = $node;
+
+            if (($node['kind'] ?? null) === 'conditional') {
+                $raw = is_array($node['condition'] ?? null) ? $node['condition'] : [];
+                $step = is_array($node['then'] ?? null) ? $node['then'] : [];
+                $origin = self::originIn($raw);
+                $condition = $origin === null ? self::predicateFor($raw, $printed) : null;
+            }
+
+            if ($condition === null && $origin === null && self::writtenAmount($step)) {
+                throw self::refuse('condition:unrecorded');
+            }
+
+            return self::modifierOf($step, $condition, $origin);
+        } catch (EffectNotCompilable $refusal) {
+            $detail = str_starts_with($refusal->detail, self::PREFIX)
+                ? self::SPELL_PREFIX . substr($refusal->detail, strlen(self::PREFIX))
+                : self::SPELL_PREFIX . ':' . $refusal->detail;
+
+            throw new EffectNotCompilable(EffectCompilationRefusal::UnsupportedNode, $detail);
+        }
+    }
+
+    /**
+     * `#la-condition-perdue` — le montant est-il un nombre imprimé plutôt qu'une recette ?
+     *
+     * @param array<string, mixed> $step
+     */
+    private static function writtenAmount(array $step): bool
+    {
+        $amount = $step['reductionPerMatch'] ?? null;
+
+        return is_array($amount) && ($amount['kind'] ?? null) === 'resource' && is_int($amount['amount'] ?? null)
+            && ($step['countedBy'] ?? null) === null;
     }
 
     /**
@@ -269,8 +373,13 @@ final class CostModifierShape
         }
 
         if (($step['duration'] ?? null) !== null) {
-            // 473-480 — un surcoût `this turn` est un ActiveEffect de coût, une NATURE de plus que
-            // rien ne stocke aujourd'hui (`Vaults of Helia`).
+            // <a id="la-duree"></a>
+            // 390.4 — un surcoût « *this turn* » qu'une DÉCLENCHÉE pose (`Vaults of Helia`) est la
+            // passive RETARDÉE de la task-86 : le compilateur l'inscrit en `delayedAbilities`
+            // (`each`, `ThisTurn`) et ce lecteur la relit par `delayedModifierOf()`, qui reçoit le
+            // nœud SANS sa durée — la fenêtre la porte (task-140). Ce refus ne vaut plus que pour une
+            // durée écrite sur une PASSIVE, que rien ne borne : une passive dure tant que sa source
+            // est sur le Board (363), et une seconde durée n'a aucun occupant au corpus.
             throw self::refuse('duration');
         }
 
@@ -306,7 +415,14 @@ final class CostModifierShape
             throw self::refuse('direction:'.(is_string($step['direction'] ?? null) ? $step['direction'] : 'none'));
         }
 
-        [$energy, $power, $domain] = self::amountOf($step['reductionPerMatch'] ?? null);
+        [$energy, $power, $domain, $derived] = self::amountOf($step['reductionPerMatch'] ?? null);
+
+        if ($derived !== null && ($scope !== self::OWN_SCOPE || ($step['countedBy'] ?? null) !== null)) {
+            // `#le-montant-derive` — la seule remise dérivée du corpus porte sur la carte jouée, et
+            // un compte par-dessus la multiplierait par une population qu'elle n'écrit pas. Zéro
+            // occupant chacune.
+            throw self::refuse('amount:stat_ref:'.(($step['countedBy'] ?? null) !== null ? 'counted' : $scope));
+        }
 
         return new CostModifier(
             $direction,
@@ -314,22 +430,24 @@ final class CostModifierShape
             $power,
             $domain,
             self::minimumOf($step['minimumCost'] ?? null, $direction),
-            $scope === 'own_play_cost' ? null : self::appliesTo($step['appliesToFilter'] ?? null),
+            $scope === self::OWN_SCOPE ? null : self::appliesTo($step['appliesToFilter'] ?? null),
             self::countedBy($step['countedBy'] ?? null),
             $condition,
             $origin,
+            $derived,
         );
     }
 
     /**
      * Le montant par occurrence, en composantes.
      *
-     * @return array{0: int, 1: int, 2: string|null}
+     * @return array{0: int, 1: int, 2: string|null, 3: DerivedAmount|null}
      *
      * @throws EffectNotCompilable
      */
     private static function amountOf(mixed $amount): array
     {
+        $derived = null;
         $parts = is_array($amount) && ($amount['kind'] ?? null) === null ? array_values($amount) : [$amount];
         $energy = 0;
         $power = 0;
@@ -339,17 +457,35 @@ final class CostModifierShape
             if (!is_array($part) || ($part['kind'] ?? null) !== 'resource') {
                 $kind = is_array($part) ? ($part['kind'] ?? null) : null;
 
-                // Un montant DÉRIVÉ d'une caractéristique (`stat_ref`) demanderait au résolveur de
-                // coût de lire le résolveur de couches pendant un calcul de coût — la dépendance
-                // de la 478 n'a aucun producteur (`LayersResolver` `#snapshotting`).
                 throw self::refuse('amount:'.(is_string($kind) ? $kind : 'shape'));
             }
 
-            $value = is_int($part['amount'] ?? null) ? $part['amount'] : 0;
             $resource = $part['resource'] ?? null;
             $partDomain = is_string($part['domain'] ?? null) ? $part['domain'] : null;
 
+            if (is_array($part['amount'] ?? null)) {
+                // <a id="le-montant-derive"></a>
+                // 359.3.f.4 — « *reduced by the highest Might among units you control* » (`Sky
+                // Splitter`). La recette se lit au site du COÛT, à l'annonce (356) et donc HORS du
+                // point fixe de la 476 : la dépendance de la 478 borne une PASSIVE qui se relit
+                // pendant que les couches se résolvent, jamais un coût — c'est ce qui laisse la 106
+                // lire la Might d'une cible au même site ({@see DerivedAmount} `#la-plus-haute`).
+                if ($resource !== 'energy' || $derived !== null || $energy !== 0) {
+                    throw self::refuse('amount:stat_ref:resource:'.(is_string($resource) ? $resource : 'none'));
+                }
+
+                $derived = self::highestStatOf($part['amount']);
+
+                continue;
+            }
+
+            $value = is_int($part['amount'] ?? null) ? $part['amount'] : 0;
+
             if ($resource === 'energy') {
+                if ($derived !== null) {
+                    throw self::refuse('amount:stat_ref:resource:energy');
+                }
+
                 $energy += $value;
 
                 continue;
@@ -369,7 +505,49 @@ final class CostModifierShape
             $domain = $partDomain;
         }
 
-        return [$energy, $power, $domain];
+        return [$energy, $power, $domain, $derived];
+    }
+
+    /**
+     * `#le-montant-derive` — la plus haute stat d'une population, ou un refus qui nomme la forme.
+     *
+     * @param array<string, mixed> $amount
+     *
+     * @throws EffectNotCompilable
+     */
+    private static function highestStatOf(array $amount): DerivedAmount
+    {
+        if (($amount['kind'] ?? null) !== 'stat_ref') {
+            throw self::refuse('amount:'.(is_string($amount['kind'] ?? null) ? $amount['kind'] : 'shape'));
+        }
+
+        $written = is_string($amount['stat'] ?? null) ? $amount['stat'] : 'shape';
+        $stat = DerivedStat::tryFrom($written);
+
+        if ($stat === null) {
+            throw self::refuse('amount:stat_ref:'.$written);
+        }
+
+        // 355.13 — une AGRÉGATION parle d'une sélection ; « la plus haute » est la seule que le
+        // corpus écrit sur un coût, et « le total » serait une somme que rien ne borne ici.
+        if (($amount['aggregation'] ?? null) !== 'highest') {
+            $aggregation = $amount['aggregation'] ?? null;
+
+            throw self::refuse('amount:stat_ref:aggregation:'.(is_string($aggregation) ? $aggregation : 'none'));
+        }
+
+        $of = is_array($amount['of'] ?? null) ? $amount['of'] : [];
+
+        if (($of['determiner'] ?? null) !== 'each' || ($of['reference'] ?? null) !== null || ($of['zone'] ?? null) !== null) {
+            throw self::refuse('amount:stat_ref:determiner');
+        }
+
+        try {
+            // 708 / 476 — la population ne lit AUCUNE Might : le montant en lit déjà une.
+            return DerivedAmount::ofHighestStat($stat, DerivedAmountShape::populationIn($of, false));
+        } catch (UnreadableDerivedAmount $refusal) {
+            throw self::refuse('amount:stat_ref:'.$refusal->detail);
+        }
     }
 
     /**
@@ -529,6 +707,17 @@ final class CostModifierShape
                 return ExistenceConditionShape::read(is_array($condition) ? $condition : [], $printed);
             } catch (UnreadableExistence $refusal) {
                 throw self::refuse('condition:existence:'.$refusal->detail);
+            }
+        }
+
+        // 469.1 — « *If an opponent's score is within 3 points of the Victory Score* » (`Find Your
+        // Center`, task-140). Le lecteur est celui du `conditional` d'effet
+        // ({@see NearVictoryShape} `#deux-appelants`) : une question du plateau, relue au calcul.
+        if (is_array($condition) && ($condition['kind'] ?? null) === NearVictoryShape::KIND) {
+            try {
+                return NearVictoryShape::read($condition);
+            } catch (UnreadableExistence $refusal) {
+                throw self::refuse('condition:within_range:'.$refusal->detail);
             }
         }
 

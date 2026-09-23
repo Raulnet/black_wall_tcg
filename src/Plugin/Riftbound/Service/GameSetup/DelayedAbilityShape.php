@@ -84,6 +84,9 @@ final class DelayedAbilityShape
     /** L'événement d'une passive retardée — voir `#passive-ou-declencheur`. */
     private const PASSIVE_EVENT = 'card_played';
 
+    /** 179 — la condition nommée « est un token », la seule négation lue (`#sans-les-tokens`). */
+    private const IS_TOKEN = 'is_token';
+
     /**
      * 390.2 / 317.2.c — la fenêtre qu'une écriture NICHÉE dérive de l'événement qu'elle surveille
      * (`#une-forme`). Un événement absent de cette table est refusé par son nom : inventer une
@@ -146,7 +149,19 @@ final class DelayedAbilityShape
                 throw self::refuse('bound');
             }
 
-            $applies = self::applies($node['filter'] ?? null);
+            // 185.2.a / 179 — « *your **non-token** units* » (`Vaults of Helia`, task-140) : la
+            // seule négation qu'une fenêtre de COÛT sache lire, portée à côté de la population
+            // ({@see DelayedInstruction} `#sans-les-tokens`). Ailleurs le champ reste refusé par
+            // `applies()`, sous son nom.
+            $filter = $node['filter'] ?? null;
+            $excludesTokens = $kind === 'cost_modifier' && is_array($filter)
+                && ($filter['lacksNamedConditions'] ?? null) === [self::IS_TOKEN];
+
+            if ($excludesTokens) {
+                $filter['lacksNamedConditions'] = [];
+            }
+
+            $applies = self::applies($filter);
 
             if ($kind === 'action') {
                 return new DelayedInstruction($window, $quantifier, $applies, entersReady: self::entersReady($applied));
@@ -168,6 +183,7 @@ final class DelayedAbilityShape
                 $quantifier,
                 $applies,
                 costModifier: CostModifierShape::delayedModifierOf($applied),
+                excludesTokens: $excludesTokens,
             );
         }
 

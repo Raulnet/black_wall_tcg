@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Plugin\Riftbound\Game\Play;
 
 use App\Plugin\Riftbound\Game\Effect\Condition\BoardPredicate;
+use App\Plugin\Riftbound\Game\Effect\DerivedAmount;
 
 /**
  * **356.3 / 356.4 — un modificateur de coût, compilé depuis une passive et RELU à chaque calcul.**
@@ -49,6 +50,16 @@ use App\Plugin\Riftbound\Game\Effect\Condition\BoardPredicate;
  * `$minimumEnergy` est la 356.4.e : un plancher **propre à cette remise**, que la remise suivante
  * a le droit de franchir. Il est en Energy parce que c'est la seule composante que le corpus
  * plafonne ; un plancher sur une autre composante est refusé par son nom à la compilation.
+ *
+ * <a id="le-montant-derive"></a>
+ * ## Un montant peut être une RECETTE, relue au calcul (359.3.f.4, task-140)
+ *
+ * « *This spell's Energy cost is reduced by the highest Might among units you control* » (`Sky
+ * Splitter`) n'a aucun nombre à la compilation : `$derivedEnergy` porte la recette
+ * ({@see DerivedAmount} `#la-plus-haute`) et `$energy` vaut alors zéro. Le site du Total Cost la
+ * chiffre à chaque calcul et rend un modificateur **résolu** (`resolvedTo()`), donc l'arithmétique
+ * de la 356.4 ne voit jamais qu'un nombre — et une unité qui meurt entre l'offre et le paiement fait
+ * remonter le prix (358.2), comme toute remise relue.
  */
 final readonly class CostModifier
 {
@@ -67,6 +78,8 @@ final readonly class CostModifier
      *                                             que la remise s'applique ({@see PlayOriginRequirement}
      *                                             `#pas-un-boardpredicate`), `null` quand la carte
      *                                             n'en dit rien
+     * @param DerivedAmount|null    $derivedEnergy 359.3.f.4 — la part d'Energy DÉRIVÉE du plateau
+     *                                             (`#le-montant-derive`), `null` quand elle est écrite
      */
     public function __construct(
         public CostDirection $direction,
@@ -78,7 +91,15 @@ final readonly class CostModifier
         public ?TargetRequirement $countedBy = null,
         public ?BoardPredicate $condition = null,
         public ?PlayOriginRequirement $origin = null,
+        public ?DerivedAmount $derivedEnergy = null,
     ) {
+        if ($derivedEnergy !== null && ($energy !== 0 || !$derivedEnergy->aggregatesHighest || $countedBy !== null)) {
+            // `#le-montant-derive` — la recette EST la part d'Energy, et la seule qu'un coût lise
+            // est la plus haute stat d'une population. Un compte par-dessus la multiplierait par
+            // une population que la carte n'écrit pas.
+            throw new \LogicException('Rule 359.3.f.4: a derived cost amount is the whole Energy part, read as a highest stat.');
+        }
+
         if ($energy < 0 || $power < 0) {
             throw new \InvalidArgumentException('Rule 356: a cost modifier carries a magnitude, never a sign.');
         }
@@ -100,6 +121,24 @@ final readonly class CostModifier
     /** Rien à retrancher ni à ajouter : la compilation l'a lu, il ne pèse sur aucune composante. */
     public function isNeutral(): bool
     {
-        return $this->energy === 0 && $this->power === 0;
+        return $this->energy === 0 && $this->power === 0 && $this->derivedEnergy === null;
+    }
+
+    /**
+     * `#le-montant-derive` — ce modificateur, sa recette chiffrée sur le plateau courant.
+     */
+    public function resolvedTo(int $energy): self
+    {
+        return new self(
+            $this->direction,
+            $energy,
+            $this->power,
+            $this->powerDomain,
+            $this->minimumEnergy,
+            $this->appliesTo,
+            $this->countedBy,
+            $this->condition,
+            $this->origin,
+        );
     }
 }

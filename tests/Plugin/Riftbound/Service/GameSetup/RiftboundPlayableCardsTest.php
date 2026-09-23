@@ -670,6 +670,14 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
      * restait refusée **jusqu'à la task-138**, qui fait voyager l'objet du FAIT jusqu'à la
      * résolution (schéma 1.52) et l'ajoute aux deux listes ; `Immortal Phoenix` (ogn-037-298) imprime un Power **Fury**, que douze runes
      * Mind ne paient pas (164.2.b, `#liste-jouable-plateau`).
+     *
+     * <a id="deux-remises-de-la-carte-jouee"></a>
+     * **ET DEUX LIGNES À LA TASK-140 — un sort qui remise son PROPRE coût** (356.4.a) :
+     * `Find Your Center` (ogn-047-298) et `Production Surge` (sfd-076-221). Toutes deux entrent dans
+     * les **deux** listes — la remise ne cible rien —, donc l'écart ne bouge pas. Les trois autres
+     * entrantes de la task n'y sont pas, chacune pour un motif déjà nommé : `Sky Splitter`
+     * (ogn-014-298) imprime un Power **Fury** et CIBLE, `Drag Under` (sfd-164-221) imprime un Power
+     * **Order**, et `Vaults of Helia` (unl-219-219) est un **Battlefield**, qu'aucune main ne tient.
      */
     private const PLAYABLE = [
         'ogn-001-298',
@@ -689,6 +697,10 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         'ogn-032-298',
         'ogn-039-298',
         'ogn-039a-298',
+        // **356.4.a / 469.1 (task-140)** — `Find Your Center` : « *this costs [2] less* » quand un
+        // adversaire approche du Victory Score. La remise se lit au site du coût et ne cible rien,
+        // donc elle entre dans les DEUX listes — au prix imprimé, sur ce plateau.
+        'ogn-047-298',
         'ogn-049-298',
         'ogn-051-298',
         'ogn-052-298',
@@ -789,6 +801,9 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         'sfd-069-221',
         'sfd-072-221',
         'sfd-073-221',
+        // **356.4.a / 150.2 (task-140)** — `Production Surge` : « *[2] less if you control a Mech* ».
+        // Le Mech n'est pas là, donc elle est offerte au prix imprimé ; elle ne cible rien.
+        'sfd-076-221',
         'sfd-080-221',
         'sfd-082-221',
         'sfd-082a-221',
@@ -1082,6 +1097,11 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
      * (`PLAYABLE` `#sept-tokens-sans-carte`), donc l'écart ne bouge pas. Le raisonnement de
      * `#les-memes-huit` tient au mot près : un token créé n'est la cible de personne, donc rien
      * de ce que ces cartes apportent ne dépend d'une unité au plateau.
+     *
+     * <a id="les-memes-deux-140"></a>
+     * **ET DEUX DE PLUS À LA TASK-140 — exactement les MÊMES deux cartes** (`PLAYABLE`
+     * `#deux-remises-de-la-carte-jouee`), donc l'écart ne bouge pas : une remise que le sort écrit
+     * sur lui-même se lit au site du COÛT et ne cible personne.
      */
     private const PLAYABLE_WITH_A_UNIT_ON_THE_BOARD = [
         'ogn-001-298',
@@ -1103,6 +1123,10 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         'ogn-039-298',
         'ogn-039a-298',
         'ogn-046-298',
+        // **356.4.a / 469.1 (task-140)** — `Find Your Center` : « *this costs [2] less* » quand un
+        // adversaire approche du Victory Score. La remise se lit au site du coût et ne cible rien,
+        // donc elle entre dans les DEUX listes — au prix imprimé, sur ce plateau.
+        'ogn-047-298',
         'ogn-049-298',
         'ogn-051-298',
         'ogn-052-298',
@@ -1223,6 +1247,9 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         'sfd-070-221',
         'sfd-072-221',
         'sfd-073-221',
+        // **356.4.a / 150.2 (task-140)** — `Production Surge` : « *[2] less if you control a Mech* ».
+        // Le Mech n'est pas là, donc elle est offerte au prix imprimé ; elle ne cible rien.
+        'sfd-076-221',
         'sfd-080-221',
         'sfd-082-221',
         'sfd-082a-221',
