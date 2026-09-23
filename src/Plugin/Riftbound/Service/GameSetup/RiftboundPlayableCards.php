@@ -353,6 +353,14 @@ final readonly class RiftboundPlayableCards
                     continue;
                 }
 
+                // 054.1 — « *Your opponents' [Hidden] cards can't be revealed here* » (`Noxus
+                // Saboteur`, task-144) : un geste retiré n'est pas offert, et il n'a aucun verdict —
+                // la stance d'une carte cachée ce tour-ci (`PlayPermissions`
+                // `#jouer-depuis-la-face-cachee-ici`).
+                if ($this->playPermissions->forbidsFromFacedown($board, $seatIndex, $card, $index)) {
+                    continue;
+                }
+
                 $cards[] = $card;
                 $at[$card->instanceId] = $index;
             }

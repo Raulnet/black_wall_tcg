@@ -695,6 +695,9 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         'ogn-013-298',
         'ogn-016-298',
         'ogn-017-298',
+        // **054.1 / 811.1.b (task-144)** — `Noxus Saboteur` : « *Your opponents' [Hidden] cards
+        // can't be revealed here* », lu comme le retrait du jeu depuis la face cachée (⚖️ n°3).
+        'ogn-018-298',
         // **383.1.b / 363 (task-144)** — `Raging Soul` : « *If you've discarded a card this turn, I
         // have [Assault] and [Ganking]* », une passive de SOI que `KeywordsResolver` relit.
         'ogn-019-298',
@@ -1133,6 +1136,9 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         'ogn-013-298',
         'ogn-016-298',
         'ogn-017-298',
+        // **054.1 / 811.1.b (task-144)** — `Noxus Saboteur` : « *Your opponents' [Hidden] cards
+        // can't be revealed here* », lu comme le retrait du jeu depuis la face cachée (⚖️ n°3).
+        'ogn-018-298',
         // **383.1.b / 363 (task-144)** — `Raging Soul` : « *If you've discarded a card this turn, I
         // have [Assault] and [Ganking]* », une passive de SOI que `KeywordsResolver` relit.
         'ogn-019-298',

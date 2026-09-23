@@ -942,7 +942,16 @@ final class PassiveAbility
             // discipline de `targetTypes()`, ce qui est CONSOMMÉ ailleurs n'est pas refusé ici.
             $mightBound = MightBoundShape::read($filter);
 
-            self::assertNothingElseIsFiltered($filter, $mightBound === null ? [] : ['statComparisons']);
+            $consumed = $mightBound === null ? [] : ['statComparisons'];
+
+            // 811.5 / `PassivePermission` `#revealed-here` — « *[Hidden] cards* » : seul un
+            // `[Hidden]` peut être caché, donc sur ce droit le filtre ne restreint rien de plus que
+            // la Facedown Zone elle-même. Ailleurs il garde son refus sous son nom.
+            if ($permission === PassivePermission::RevealedHere && ($filter['hasKeywordIds'] ?? null) === ['hidden']) {
+                $consumed[] = 'hasKeywordIds';
+            }
+
+            self::assertNothingElseIsFiltered($filter, $consumed);
 
             return new PassiveRestriction(
                 $permission,

@@ -6,6 +6,7 @@ namespace App\Plugin\Riftbound\Game\Play;
 
 use App\Plugin\Riftbound\Game\Battlefield;
 use App\Plugin\Riftbound\Game\Boardgame;
+use App\Plugin\Riftbound\Game\CardInstance;
 use App\Plugin\Riftbound\Game\Layers\GrantedPermission;
 use App\Plugin\Riftbound\Game\Layers\PassivePermission;
 use App\Plugin\Riftbound\Game\Layers\PermissionGrants;
@@ -200,6 +201,26 @@ final readonly class PlayPermissions
             $isUnit,
             PassivePermission::PlayedHere,
             $location->id(),
+        );
+    }
+
+    /**
+     * <a id="jouer-depuis-la-face-cachee-ici"></a>
+     * **054.1 / 811.1.b — jouer CETTE carte cachée depuis la Facedown Zone de ce lieu est-il
+     * INTERDIT ?** (`Noxus Saboteur`, task-144, {@see PassivePermission} `#revealed-here`)
+     *
+     * Le même balayage des deux Boards que « *Units can't be played here* », sur un autre droit :
+     * le camp est lu relativement au siège qui JOUE (740.1.a — « *your opponents'* »), et le
+     * « *here* » est la Location de la source.
+     */
+    public function forbidsFromFacedown(Boardgame $game, int $seatIndex, CardInstance $card, int $battlefieldIndex): bool
+    {
+        return $this->restrictions->forbidsPlayedCard(
+            $game,
+            $seatIndex,
+            in_array('unit', $this->printed->cardTypesOf($card), true),
+            PassivePermission::RevealedHere,
+            PlayLocation::battlefield($battlefieldIndex)->id(),
         );
     }
 

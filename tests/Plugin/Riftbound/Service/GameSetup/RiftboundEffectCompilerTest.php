@@ -3327,13 +3327,24 @@ final class RiftboundEffectCompilerTest extends TestCase
         $again['target']['reference'] = ['role' => 'target_binding', 'targetBindingId' => 'predicted_card'];
         $this->artifact('again', [$this->spellEffect($again)]);
 
+        // 127.1 (task-144) — le Main Deck d'un AUTRE joueur (`Blind Fury`), sous le rôle écrit.
+        $theirs = $this->revealAction(1);
+        $theirs['target']['zone']['owner'] = ['role' => 'target_binding', 'targetBindingId' => 'binding_32'];
+        $this->artifact('theirs', [$this->spellEffect($theirs)]);
+
         $this->assertRefused(
             'peek',
             EffectCompilationRefusal::UnsupportedField,
             'reveal.from:hand:owner:chosen_opponent',
         );
         $this->assertRefused('among', EffectCompilationRefusal::UnsupportedField, 'reveal.target:from_among');
-        $this->assertRefused('runes', EffectCompilationRefusal::UnsupportedField, 'reveal.target:zone');
+        // 108.4 (task-144, ⚖️ n°4) — la Rune Deck garde son refus, sous le nom de SA zone.
+        $this->assertRefused('runes', EffectCompilationRefusal::UnsupportedField, 'reveal.target:zone:rune_deck');
+        $this->assertRefused(
+            'theirs',
+            EffectCompilationRefusal::UnsupportedField,
+            'reveal.target:zone:owner:target_binding',
+        );
         $this->assertRefused('again', EffectCompilationRefusal::UnsupportedField, 'reveal.target:reference');
     }
 

@@ -10247,11 +10247,30 @@ final readonly class RiftboundEffectCompiler
         $zone = is_array($target['zone'] ?? null) ? $target['zone'] : [];
         $owner = is_array($zone['owner'] ?? null) ? $zone['owner'] : [];
 
-        if (($zone['zoneId'] ?? null) !== self::PREDICT_ZONE
-            || ($zone['position'] ?? null) !== self::PREDICT_POSITION
-            || ($owner['role'] ?? null) !== self::CONTROLLER_ROLE
-        ) {
-            throw new EffectNotCompilable(EffectCompilationRefusal::UnsupportedField, $effectId . '.target:zone');
+        // <a id="le-deck-dun-autre"></a>
+        // 108.4 / 127.1 (task-144) — deux formes ont chacune leur nom, parce que ce qu'elles
+        // demandent n'est pas le même travail : la RUNE DECK (`Twisted Fate, Gambler`, ⚖️ n°4 —
+        // une zone que `TargetZone` n'a pas, un recyclage de rune et un mode DÉRIVÉ de la carte
+        // révélée) et le Main Deck d'un AUTRE joueur (`Blind Fury`, dont la grammaire lie « *their*
+        // » à la liaison d'un `choose` vide et PERD la prise « *banish it, then play it, ignoring
+        // its cost* » sans un diagnostic — le travail est de GRAMMAIRE avant d'être de moteur).
+        if (($zone['zoneId'] ?? null) !== self::PREDICT_ZONE) {
+            $zoneId = is_string($zone['zoneId'] ?? null) ? $zone['zoneId'] : 'none';
+
+            throw new EffectNotCompilable(EffectCompilationRefusal::UnsupportedField, $effectId . '.target:zone:' . $zoneId);
+        }
+
+        if (($owner['role'] ?? null) !== self::CONTROLLER_ROLE) {
+            $role = is_string($owner['role'] ?? null) ? $owner['role'] : 'none';
+
+            throw new EffectNotCompilable(
+                EffectCompilationRefusal::UnsupportedField,
+                $effectId . '.target:zone:owner:' . $role,
+            );
+        }
+
+        if (($zone['position'] ?? null) !== self::PREDICT_POSITION) {
+            throw new EffectNotCompilable(EffectCompilationRefusal::UnsupportedField, $effectId . '.target:zone:position');
         }
 
         if (($target['determiner'] ?? null) !== self::HAND_SELECTION_DETERMINER) {
@@ -10302,8 +10321,8 @@ final readonly class RiftboundEffectCompiler
      * | `determiner: exactly`, `quantity` constante, filtre vide, `zone: main_deck / controller / top` | **15** | accepté |
      * | `fromAmong: reveal_target_1` — « *reveal a gear from among them* » | 8 | `reveal.target:from_among` |
      * | `fromZone: hand` d'un adversaire désigné | 7 | `reveal.from:hand` |
-     * | `zone: rune_deck` | 1 | `reveal.target:zone` |
-     * | `zone.owner: target_binding` (le deck d'en face) | 1 | `reveal.target:zone` |
+     * | `zone: rune_deck` | 1 | `reveal.target:zone:rune_deck` (task-144, ⚖️ n°4) |
+     * | `zone.owner: target_binding` (le deck d'en face) | 1 | `reveal.target:zone:owner:target_binding` (task-144, `#le-deck-dun-autre`) |
      * | `reference: predicted_card` — re-révéler ce qu'on vient de prédire | 1 | `reveal.target:reference` |
      *
      * <a id="rien-ne-lie"></a>
@@ -10356,11 +10375,30 @@ final readonly class RiftboundEffectCompiler
         $zone = is_array($target['zone'] ?? null) ? $target['zone'] : [];
         $owner = is_array($zone['owner'] ?? null) ? $zone['owner'] : [];
 
-        if (($zone['zoneId'] ?? null) !== self::PREDICT_ZONE
-            || ($zone['position'] ?? null) !== self::PREDICT_POSITION
-            || ($owner['role'] ?? null) !== self::CONTROLLER_ROLE
-        ) {
-            throw new EffectNotCompilable(EffectCompilationRefusal::UnsupportedField, $effectId . '.target:zone');
+        // <a id="le-deck-dun-autre"></a>
+        // 108.4 / 127.1 (task-144) — deux formes ont chacune leur nom, parce que ce qu'elles
+        // demandent n'est pas le même travail : la RUNE DECK (`Twisted Fate, Gambler`, ⚖️ n°4 —
+        // une zone que `TargetZone` n'a pas, un recyclage de rune et un mode DÉRIVÉ de la carte
+        // révélée) et le Main Deck d'un AUTRE joueur (`Blind Fury`, dont la grammaire lie « *their*
+        // » à la liaison d'un `choose` vide et PERD la prise « *banish it, then play it, ignoring
+        // its cost* » sans un diagnostic — le travail est de GRAMMAIRE avant d'être de moteur).
+        if (($zone['zoneId'] ?? null) !== self::PREDICT_ZONE) {
+            $zoneId = is_string($zone['zoneId'] ?? null) ? $zone['zoneId'] : 'none';
+
+            throw new EffectNotCompilable(EffectCompilationRefusal::UnsupportedField, $effectId . '.target:zone:' . $zoneId);
+        }
+
+        if (($owner['role'] ?? null) !== self::CONTROLLER_ROLE) {
+            $role = is_string($owner['role'] ?? null) ? $owner['role'] : 'none';
+
+            throw new EffectNotCompilable(
+                EffectCompilationRefusal::UnsupportedField,
+                $effectId . '.target:zone:owner:' . $role,
+            );
+        }
+
+        if (($zone['position'] ?? null) !== self::PREDICT_POSITION) {
+            throw new EffectNotCompilable(EffectCompilationRefusal::UnsupportedField, $effectId . '.target:zone:position');
         }
 
         if (($target['determiner'] ?? null) !== self::HAND_SELECTION_DETERMINER) {

@@ -311,6 +311,46 @@ final class PlayingFromFacedownTest extends KernelTestCase
         self::assertSame([], $this->playsFromFacedown($board), 'rule 107.3.c');
     }
 
+    /** « *Your opponents' [Hidden] cards can't be revealed here.* » (task-144) */
+    private const NOXUS_SABOTEUR = 'ogn-018-298';
+
+    /**
+     * <a id="revealed-here"></a>
+     * **054.1 / 811.1.b — `Noxus Saboteur` d'en face retire le jeu depuis la face cachée À SON
+     * LIEU** (task-144, ⚖️ n°3 option A : jouer depuis la face cachée, et rien d'autre).
+     */
+    public function test_an_enemy_saboteur_here_removes_the_play_from_facedown(): void
+    {
+        $board = $this->boardWithAHiddenCard(self::HIDDEN_UNIT);
+        $board->battlefieldAt(0)->units->add(
+            new CardInstance('p1:saboteur', self::NOXUS_SABOTEUR, 1, 1, ZoneId::Battlefield),
+        );
+
+        self::assertSame([], $this->playsFromFacedown($board), 'rule 054.1 : « *Can\'t beats Can* »');
+    }
+
+    /** **359.3.f.1 — « *here* »** : le Saboteur d'un AUTRE lieu ne retire rien. */
+    public function test_a_saboteur_elsewhere_removes_nothing(): void
+    {
+        $board = $this->boardWithAHiddenCard(self::HIDDEN_UNIT);
+        $board->battlefieldAt(1)->units->add(
+            new CardInstance('p1:saboteur', self::NOXUS_SABOTEUR, 1, 1, ZoneId::Battlefield),
+        );
+
+        self::assertCount(1, $this->playsFromFacedown($board), 'rule 359.3.f.1');
+    }
+
+    /** **740.1.a — « *your opponents'* »** : un Saboteur AMI ne retire rien à son contrôleur. */
+    public function test_a_friendly_saboteur_removes_nothing(): void
+    {
+        $board = $this->boardWithAHiddenCard(self::HIDDEN_UNIT);
+        $board->battlefieldAt(0)->units->add(
+            new CardInstance('p0:saboteur', self::NOXUS_SABOTEUR, 0, 0, ZoneId::Battlefield),
+        );
+
+        self::assertCount(1, $this->playsFromFacedown($board), 'rule 740.1.a');
+    }
+
     /**
      * Le plateau : deux Battlefields contrôlés par le siège 0, une carte face cachée au
      * Battlefield nommé, et de quoi payer un surcoût s'il y en avait un.
