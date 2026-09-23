@@ -150,6 +150,29 @@ et la couche Trait (477.1) n'ont **aucun producteur** et aucune branche (`Layers
 `#snapshotting`). Ses **sept** sources écrites, et ce que chacune a coûté, sont dans les dossiers
 des tasks 23, 28, 30, 41, 43 et 64.
 
+<a id="backline"></a>
+**`[Backline]` (826) EST LE JUMEAU INVERSÉ DE `[Tank]`** (465.2.c.6, task-148, ⚖️ n°1 option A) :
+`AssignmentKeyword::Backline`, lu par `LayersResolver::hasBackline()` sur les mêmes trois sources
+que `hasTank()`, et appliqué au site unique de l'assignation (`CombatProcess` `#lordre-dassignation`)
+— Tank d'abord, les unités sans contrainte, Backline en dernier. Une unité qui porte les DEUX
+(465.2.c.8) se range sous Tank, une CONVENTION nommée : l'assignation est un pas du moteur et jamais
+un geste, donc aucun `RefusalCode` ne refuse une assignation qui sauterait un rang, faute de
+quiconque pour l'envoyer. **Aucun schéma** : zéro carte du corpus n'accorde `[Backline]`, donc
+aucun producteur n'écrit la valeur dans un `activeEffects[]`.
+
+<a id="un-camp-ennemi-et-un-plancher"></a>
+**UNE PASSIVE PEUT DESCENDRE DANS LE CAMP D'EN FACE, ET BORNER SA BAISSE** (740.1.a, 477.3.b lue à
+l'envers, task-148, ⚖️ n°6 option A) — `Leona, Zealot` : « *Stunned enemy units here have -8 [M], to
+a minimum of 1 [M]* ». `FriendlyGrant::$enemyOnly` fait visiter à `LayersResolver`, pour l'objet
+calculé, les passives des objets de l'AUTRE siège (`#les-deux-boards-dun-accord`), et
+`FriendlyGrant::$minimum` borne la baisse, appliquée en DERNIER et relue à chaque passe du point fixe
+(`#le-plancher-dune-passive`) : la 477.3.b ne snapshotte que ce qui n'est pas une passive. Ni le camp
+ni le plancher ne lisent une Might d'un autre objet, donc la 476 tient. **« Les deux camps »
+(`controller: null`) reste refusé** : son seul occupant, `Trifarian War Camp`, est une carte de LIEU
+que la collecte ne balaie pas (`#pas-le-carton-du-lieu`). La première clause de Leona (« *If an
+opponent's score is within 3 points …, I enter ready* ») est le troisième appelant de
+`NearVictoryShape` (`#letat-dentree`). Somme close : [task-148](../../../../../docs/tasks/task-148-backline-warden-party-favors-solari-shrine-lee-sin-ascetic-leona-et-mystic-reversal.md#mesures).
+
 <a id="le-snapshotting"></a>
 **LE *SNAPSHOTTING* (477.3.b) EST ÉCRIT DEPUIS LA TASK-92, et il ne monte AUCUN schéma** : ce que la
 règle demande de « *remember* » est un **montant**, et `ActiveEffect::$amount` le porte déjà. Un
@@ -163,8 +186,9 @@ exactement ce que le snapshot garantit, et ce qu'une re-limitation à chaque lec
 **Trois conséquences, chacune tranchée** : une cible déjà au plancher reçoit un effet à **`0`** et
 non rien — le fait a eu lieu, et la 477.3.c écrit « *by 0 instead* » pour le cas voisin ; un `each`
 snapshotte **une fois par unité**, chacune lue à sa propre Might, sans une ligne écrite pour lui ; et
-une **passive** limitée reste refusée (`static:amount:range`), la 477.3.b disant « *not a passive
-ability* » — c'est la couche où le montant se **relit** (363), zéro occupant au corpus.
+une **passive** limitée n'est PAS snapshottée, la 477.3.b disant « *not a passive ability* » —
+c'est la couche où le montant se **relit** (363) : son plancher est relu à chaque passe
+(`#un-camp-ennemi-et-un-plancher`, `Leona, Zealot`).
 
 **LE DOUBLE (432) EN EST LE SECOND OCCUPANT** (task-119) : la 432.1.a fait « *modulate that
 attribute by that specific amount* », donc un `+X [M]` dont le X est la Might COURANTE de l'objet

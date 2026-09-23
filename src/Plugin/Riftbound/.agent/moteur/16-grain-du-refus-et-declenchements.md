@@ -148,6 +148,17 @@ a-t-il Finalized une AUTRE carte ce tour ?* » se pose hors de toute détection 
 | un modificateur de coût (356.4.a) | `Noxus Hopeful` (« *[Legion] — I cost [2] less* ») | {@see \App\Plugin\Riftbound\Game\Effect\Condition\AnotherCardFinalizedThisTurn}, relu au site du Total Cost comme toute remise (131.4) |
 | une condition d'USAGE (377.2.b) | `Sun Disc`, les trois `Hand of Noxus` | `ActivationRestriction::Legion` — la grammaire range `legion` parmi les `permissiveKeywordIds`, et ce n'est pas une permission (812.1) |
 
+<a id="la-borne-en-queue-deffet"></a>
+**« *USE THIS ABILITY ONLY WHILE I'M AT A BATTLEFIELD* » EST UNE TROISIÈME CONDITION D'USAGE**
+(377.2.b, task-148) : la grammaire l'écrit en DERNIER pas de l'effet de l'activée — un
+`restrict_permission: activate_this_ability` sur la source sous `while_condition: is_at_battlefield`
+— et le compilateur l'en retire pour la lire en `ActivationRestriction::AtABattlefield`, par les trois
+sites qui recompilent l'effet d'une activée (`RiftboundEffectCompiler` `#la-borne-en-queue-deffet`).
+`Caitlyn, Patrolling`, `Xerath, Freed` et `Ultrasoft Poro` en sont les occupants ; le verdict grisé
+est `UnplayableReason::NotAtABattlefield`, le refus doublé `RefusalCode::SourceNotAtABattlefield`. Deux
+conditions d'usage sur une capacité sont refusées par leur nom (`activated:use_restriction:twice`,
+zéro occupant). Somme close : [task-148](../../../../../docs/tasks/task-148-backline-warden-party-favors-solari-shrine-lee-sin-ascetic-leona-et-mystic-reversal.md#mesures).
+
 **Une activée `[Legion]` inactive est ÉCARTÉE et grisée**, la stance de l'`[Empower]` déjà Empowered :
 `UnplayableReason::NoOtherCardPlayed` sous la couche `restricted`, `RefusalCode::NoOtherCardFinalized`
 pour qui contourne l'offre. `Sun Disc` est le **troisième écrivain** de `delayedAbilities` après un

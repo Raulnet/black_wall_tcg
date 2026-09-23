@@ -16,7 +16,7 @@
 | [`02-couts-non-standard-et-origines.md`](moteur/02-couts-non-standard-et-origines.md) | 13 Ko | ~3214 | 7 |
 | [`03-fenetres-continuations-et-regards.md`](moteur/03-fenetres-continuations-et-regards.md) | 15 Ko | ~3846 | 9 |
 | [`04-cout-en-resolution.md`](moteur/04-cout-en-resolution.md) | 12 Ko | ~3036 | 4 |
-| [`05-destinations-modes-et-retrait.md`](moteur/05-destinations-modes-et-retrait.md) | 12 Ko | ~3003 | 7 |
+| [`05-destinations-modes-et-retrait.md`](moteur/05-destinations-modes-et-retrait.md) | 14 Ko | ~3512 | 8 |
 | [`06-sieges-cpu-et-offre.md`](moteur/06-sieges-cpu-et-offre.md) | 7 Ko | ~1657 | 3 |
 | [`07-etat-dentree-replacement-retardees.md`](moteur/07-etat-dentree-replacement-retardees.md) | 17 Ko | ~4255 | 9 |
 | [`08-cacher-et-face-cachee.md`](moteur/08-cacher-et-face-cachee.md) | 12 Ko | ~2868 | 4 |
@@ -24,12 +24,12 @@
 | [`10-ciblage.md`](moteur/10-ciblage.md) | 15 Ko | ~3734 | 6 |
 | [`11-conditions-de-plateau.md`](moteur/11-conditions-de-plateau.md) | 15 Ko | ~3794 | 8 |
 | [`12-montants-derives.md`](moteur/12-montants-derives.md) | 11 Ko | ~2816 | 6 |
-| [`13-permissions.md`](moteur/13-permissions.md) | 17 Ko | ~4331 | 8 |
+| [`13-permissions.md`](moteur/13-permissions.md) | 20 Ko | ~5027 | 10 |
 | [`14-couts-additionnels.md`](moteur/14-couts-additionnels.md) | 13 Ko | ~3260 | 4 |
 | [`15-rune-pool-et-total-cost.md`](moteur/15-rune-pool-et-total-cost.md) | 14 Ko | ~3416 | 6 |
-| [`16-grain-du-refus-et-declenchements.md`](moteur/16-grain-du-refus-et-declenchements.md) | 15 Ko | ~3655 | 6 |
-| [`17-sujet-des-declenchements.md`](moteur/17-sujet-des-declenchements.md) | 15 Ko | ~3621 | 6 |
-| [`18-charge-utile-et-structure-du-tour.md`](moteur/18-charge-utile-et-structure-du-tour.md) | 15 Ko | ~3717 | 5 |
+| [`16-grain-du-refus-et-declenchements.md`](moteur/16-grain-du-refus-et-declenchements.md) | 16 Ko | ~3905 | 7 |
+| [`17-sujet-des-declenchements.md`](moteur/17-sujet-des-declenchements.md) | 16 Ko | ~3894 | 7 |
+| [`18-charge-utile-et-structure-du-tour.md`](moteur/18-charge-utile-et-structure-du-tour.md) | 17 Ko | ~4222 | 7 |
 | [`19-play-en-resolution.md`](moteur/19-play-en-resolution.md) | 10 Ko | ~2372 | 3 |
 | [`20-chain-cleanup-et-masquage.md`](moteur/20-chain-cleanup-et-masquage.md) | 12 Ko | ~2872 | 1 |
 
@@ -64,6 +64,7 @@
 | `#la-destination-derivee-dun-move` | [`05-destinations-modes-et-retrait.md`](moteur/05-destinations-modes-et-retrait.md#la-destination-derivee-dun-move) | ET LA DESTINATION SE DÉRIVE AUSSI SOUVENT QU'ELLE SE DEMANDE | 359.3.f.1, 464.2.c, 355.10.b, 446.1 |
 | `#la-destination-dun-token` | [`05-destinations-modes-et-retrait.md`](moteur/05-destinations-modes-et-retrait.md#la-destination-dun-token) | LA 439.2.b.1 EST LE TROISIÈME APPELANT DU MÊME ARRÊT | 439.2.b.1, 449.1, 419.3, 355.2.a, 439.2.c, 439, 359.3.f, 359.3.e.6, 355.10.d.2, 190.3.a, 190.3.a.1, 185.2.a (+2) |
 | `#un-mode-injouable-nest-pas-offert` | [`05-destinations-modes-et-retrait.md`](moteur/05-destinations-modes-et-retrait.md#un-mode-injouable-nest-pas-offert) | UN MODE DONT LA 355.8 NE SATISFAIT AUCUNE CIBLE N'EST PAS OFFERT | 355.8, 355, 355.3, 355.10.d.2 |
+| `#un-mode-pose-a-ladversaire` | [`05-destinations-modes-et-retrait.md`](moteur/05-destinations-modes-et-retrait.md#un-mode-pose-a-ladversaire) | UN MODE PEUT SE POSER À L'ADVERSAIRE | 355, 485, 355.10.d.2, 303.2.a, 337.1, 359.3.c, 477 |
 | `#le-retrait-rend-la-parole` | [`05-destinations-modes-et-retrait.md`](moteur/05-destinations-modes-et-retrait.md#le-retrait-rend-la-parole) | UNE CAPACITÉ DÉCLENCHÉE RETIRÉE REND LA PAROLE | 383.3.a.2, 340.2, 346.1 |
 | `#le-retrait-devant-un-item-finalise` | [`05-destinations-modes-et-retrait.md`](moteur/05-destinations-modes-et-retrait.md#le-retrait-devant-un-item-finalise) | ET UN RETRAIT DEVANT UN ITEM FINALISÉ REND LA PAROLE À SON CONTRÔLEUR | 383.3.b.1, 337.4, 340.4, 337.2 |
 | `#pas-de-drain-sous-une-resolution-ouverte` | [`05-destinations-modes-et-retrait.md`](moteur/05-destinations-modes-et-retrait.md#pas-de-drain-sous-une-resolution-ouverte) | UNE RÉPONSE QUI LAISSE LA RÉSOLUTION OUVERTE NE DRAINE AUCUN DÉCLENCHEMENT | 422.1.b, 453, 355.3, 355.15, 337.2, 359.2 |
@@ -108,10 +109,12 @@
 | `#le-cout-de-la-defaussee` | [`12-montants-derives.md`](moteur/12-montants-derives.md#le-cout-de-la-defaussee) | LE COÛT D'UNE CARTE DÉFAUSSÉE SE LIT SUR LE RANG QUI L'A PRISE | 359.3.e, 422.1.a, 355.15, 359.3.e.13, 359.3.f.2.a, 141.1.a.1, 478, 479 |
 | `#les-points-du-joueur` | [`12-montants-derives.md`](moteur/12-montants-derives.md#les-points-du-joueur) | UNE PASSIVE LIT LES POINTS DE SON CONTRÔLEUR | 824.1.b, 477, 476, 824.1.c, 444.1, 465.2.c.4, 465.2.c |
 | `#le-look-back-de-might` | [`12-montants-derives.md`](moteur/12-montants-derives.md#le-look-back-de-might) | `lastObservedMight` NE RÉPOND PAS à « *if it HAD 3 [M] or less* » | 124.1, 709, 321 |
-| `#la-permission-retiree` | [`13-permissions.md`](moteur/13-permissions.md#la-permission-retiree) | UN EFFET PEUT RETIRER UN DROIT, et c'est la TROISIÈME sorte d'`ActiveEffect` | 477.3, 477.2, 810.1.c.1, 144, 449, 420.2.a, 317.2.c, 423.1.a.2, 810.2, 425.1, 359.3.d, 757 (+1) |
+| `#la-permission-retiree` | [`13-permissions.md`](moteur/13-permissions.md#la-permission-retiree) | UN EFFET PEUT RETIRER UN DROIT, et c'est la TROISIÈME sorte d'`ActiveEffect` | 477.3, 477.2, 810.1.c.1, 144, 449, 420.2.a, 317.2.c, 423.1.a.2, 810.2, 425.1, 377.2, 359.3.d (+2) |
 | `#une-passive-qui-interdit` | [`13-permissions.md`](moteur/13-permissions.md#une-passive-qui-interdit) | ET UNE PASSIVE AUSSI, sans rien stocker | 054, 757, 758, 144.4, 359.3.e.6, 363, 317.2.c |
 | `#le-here-dun-lieu-cible-aussi` | [`13-permissions.md`](moteur/13-permissions.md#le-here-dun-lieu-cible-aussi) | ET LE CÔTÉ CIBLAGE LE LIT DEPUIS LA TASK-118 | 118, 359.3.f.1, 355, 383.3.a.2, 420.2.a, 359.3.e.6, 465.2.a, 355.2.a, 054.2, 415, 824.1.c, 355.2 (+1) |
+| `#le-only-dun-adversaire` | [`13-permissions.md`](moteur/13-permissions.md#le-only-dun-adversaire) | UN « *ONLY* » PEUT VISER L'ADVERSAIRE, ET UNE POPULATION NE SE REDRESSE PLUS SOUS UN EFFET | 054, 355.2, 740.1.a, 054.1, 811.1.d.1, 415.3.a, 363 |
 | `#la-permission-accordee` | [`13-permissions.md`](moteur/13-permissions.md#la-permission-accordee) | ET UNE PASSIVE PEUT EN ACCORDER UN, ce qui est le MIROIR de la 89 et non sa symétrie | 355.2, 144.4, 355.2.a, 363, 170.11.a, 190.2, 170.11, 002, 108.7, 740.1.a, 740.2.a, 464.2.c.1 (+9) |
+| `#plusieurs-buffs` | [`13-permissions.md`](moteur/13-permissions.md#plusieurs-buffs) | UNE PASSIVE PEUT ACCORDER PLUSIEURS BUFFS | 426.1.b, 702.3, 703, 702.2.b, 145, 441.1.c.1 |
 | `#un-droit-retire-a-un-joueur` | [`13-permissions.md`](moteur/13-permissions.md#un-droit-retire-a-un-joueur) | UN DROIT RETIRÉ À UN JOUEUR A SON PORTEUR : LE JOUEUR | 054, 317.2.c, 107.4.d, 419.3.a, 740.1.a, 189 |
 | `#une-population-bornee-par-un-etat` | [`13-permissions.md`](moteur/13-permissions.md#une-population-bornee-par-un-etat) | ET UNE POPULATION DE PASSIVE SE BORNE PAR UN ÉTAT | 185, 185.1, 476 |
 | `#le-tag-dune-population` | [`13-permissions.md`](moteur/13-permissions.md#le-tag-dune-population) | ET UNE POPULATION DE PASSIVE SE BORNE PAR UN TAG | 150, 363, 821.1.c, 137.3, 137.3.a, 807.2, 718.5.f, 476, 477.2, 815.3, 809.2 |
@@ -131,9 +134,11 @@
 | ### Les déclenchements | [`16-grain-du-refus-et-declenchements.md`](moteur/16-grain-du-refus-et-declenchements.md) | Le CardAst dit de QUOI un déclenchement parle | 383.4.a, 359.3.f, 141.1.a, 740.1.a, 453 |
 | `#une-condition-n-clauses` | [`16-grain-du-refus-et-declenchements.md`](moteur/16-grain-du-refus-et-declenchements.md#une-condition-n-clauses) | ET UNE CAPACITÉ A N CONDITIONS, PAS UNE | 383.2, 383.3.a.3, 383.1, 434.1.a.1 |
 | `#le-legion` | [`16-grain-du-refus-et-declenchements.md`](moteur/16-grain-du-refus-et-declenchements.md#le-legion) | `[Legion]` (812) EST LA TROISIÈME DEPENDENT ABILITY, ET SA CONDITION SE LIT AU REGISTRE DU TOUR | 812, 812.1.c, 812.2, 419.4, 425, 329, 329.3, 400, 812.3 |
-| `#le-legion-hors-dune-declenchee` | [`16-grain-du-refus-et-declenchements.md`](moteur/16-grain-du-refus-et-declenchements.md#le-legion-hors-dune-declenchee) | LE MÊME PRÉDICAT SERT UNE REMISE ET UNE ACTIVÉE | 812.1, 356.4.a, 377.2.b, 390.4, 812.3 |
+| `#le-legion-hors-dune-declenchee` | [`16-grain-du-refus-et-declenchements.md`](moteur/16-grain-du-refus-et-declenchements.md#le-legion-hors-dune-declenchee) | LE MÊME PRÉDICAT SERT UNE REMISE ET UNE ACTIVÉE | 812.1, 356.4.a, 377.2.b |
+| `#la-borne-en-queue-deffet` | [`16-grain-du-refus-et-declenchements.md`](moteur/16-grain-du-refus-et-declenchements.md#la-borne-en-queue-deffet) | « *USE THIS ABILITY ONLY WHILE I'M AT A BATTLEFIELD* » EST UNE TROISIÈME CONDITION D'USAGE | 377.2, 390.4, 812.3 |
 | `#lamplificateur` | [`16-grain-du-refus-et-declenchements.md`](moteur/16-grain-du-refus-et-declenchements.md#lamplificateur) | UNE PASSIVE PEUT AJOUTER UN DÉPART, ET C'EST UN `PendingTrigger` DE PLUS | 383, 383.3.d, 363, 808.1.d, 469.2, 469.1, 740.1.a, 383.3, 808.2.a |
 | `#le-sujet-est-un-objet` | [`17-sujet-des-declenchements.md`](moteur/17-sujet-des-declenchements.md#le-sujet-est-un-objet) | LE SUJET EST UN OBJET FILTRÉ, ET SON CONTRÔLEUR SE LIT SUR LUI | 740.1.a, 705, 124.1, 189, 709 |
+| `#un-etat-note-par-le-fait` | [`17-sujet-des-declenchements.md`](moteur/17-sujet-des-declenchements.md#un-etat-note-par-le-fait) | UN ÉTAT QUI TOMBE AVEC LA ZONE PEUT ÊTRE NOTÉ PAR LE FAIT | 423.1, 359.3.e, 124.1, 428.1.a |
 | `#un-fait-de-nimporte-quel-siege` | [`17-sujet-des-declenchements.md`](moteur/17-sujet-des-declenchements.md#un-fait-de-nimporte-quel-siege) | `role: any_player` NE COMPARE AUCUN SIÈGE, ET L'ITEM PORTE DÉSORMAIS L'IDENTITÉ DE SON FAIT | 383, 411, 411.1, 190.2, 383.3.d, 383.4.a, 359.3.e.6, 383.3.a, 383.1, 355.5, 355.15, 383.3.a.3 |
 | `#le-plafond-dordre` | [`17-sujet-des-declenchements.md`](moteur/17-sujet-des-declenchements.md#le-plafond-dordre) | ⚠️ ET LE PLAFOND DE LA 383.3.d A GAGNÉ UN OCCUPANT | 383.3.d, 120, 304, 308.1, 464, 383, 355.9.a.2, 464.2.c, 170.11.c, 708 |
 | `#seul-a-la-detection` | [`17-sujet-des-declenchements.md`](moteur/17-sujet-des-declenchements.md#seul-a-la-detection) | « *When a friendly unit attacks or defends ALONE* » SE LIT À LA DÉTECTION | 740.2.a, 323, 323.2, 131, 740.2.b, 383.4.a |
@@ -144,6 +149,8 @@
 | `#direction-from` | [`18-charge-utile-et-structure-du-tour.md`](moteur/18-charge-utile-et-structure-du-tour.md#direction-from) | `direction: from` N'A AUCUN PRODUCTEUR, et le manque est dans l'ÉVÉNEMENT | — |
 | `#419-4-a` | [`18-charge-utile-et-structure-du-tour.md`](moteur/18-charge-utile-et-structure-du-tour.md#419-4-a) | UN SORT CRIE `card_played` À SA RÉSOLUTION, ET UN PERMANENT À SA POSE | 419.4.a, 337.2, 419.4.a.1, 425.1.b, 419.4.b, 383.3.d, 383.2.c.1, 808.1.d, 383.4.a |
 | ### Structure du tour | [`18-charge-utile-et-structure-du-tour.md`](moteur/18-charge-utile-et-structure-du-tour.md) | AUCUNE tâche du tour n'est vide | 315.2.a.1, 317.1.a, 316.4, 316.2, 319, 317.2.f, 322, 478, 479, 477.1 |
+| `#backline` | [`18-charge-utile-et-structure-du-tour.md`](moteur/18-charge-utile-et-structure-du-tour.md#backline) | `[Backline]` (826) EST LE JUMEAU INVERSÉ DE `[Tank]` | 826, 465.2.c, 465.2.c.8 |
+| `#un-camp-ennemi-et-un-plancher` | [`18-charge-utile-et-structure-du-tour.md`](moteur/18-charge-utile-et-structure-du-tour.md#un-camp-ennemi-et-un-plancher) | UNE PASSIVE PEUT DESCENDRE DANS LE CAMP D'EN FACE, ET BORNER SA BAISSE | 740.1, 477.3.b, 476 |
 | `#le-snapshotting` | [`18-charge-utile-et-structure-du-tour.md`](moteur/18-charge-utile-et-structure-du-tour.md#le-snapshotting) | LE *SNAPSHOTTING* (477.3.b) EST ÉCRIT DEPUIS LA TASK-92, et il ne monte AUCUN schéma | 477.3.b, 477.3.c, 363, 432, 432.1.a, 477.3.e.1, 477.3, 815.3, 809.2, 476, 824, 828 (+4) |
 | `#la-402-3-avait-un-trou` — ### La 402.3 est lue à l'OFFRE, et doublée à l'exécution | [`19-play-en-resolution.md`](moteur/19-play-en-resolution.md#la-402-3-avait-un-trou) | même | 402.3, 355.8, 108.7, 377.3.a.1, 359.3.f.1, 358.5 |
 | `#le-play-en-resolution` — ### JOUER une carte pendant une résolution (419.3) — les permanents, et eux seuls | [`19-play-en-resolution.md`](moteur/19-play-en-resolution.md#le-play-en-resolution) | Un PERMANENT résout dès sa finalisation (337.2), donc le `play` niché est UN pas synchrone | 419.3, 419.3.a, 419.3.b, 419.3.c, 337.2, 359.3, 355, 355.5, 355.9.a, 355.12, 108.2.d, 108.7 (+17) |

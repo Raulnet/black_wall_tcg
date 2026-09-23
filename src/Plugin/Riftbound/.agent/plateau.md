@@ -223,7 +223,7 @@ et **même pas posé** — la task-70 n'a écrit aucune ligne de JS :
 |---|---|---|---|
 | **blessée** | `damage` (143.1) + `might` (142.4.b) | `data-damage` / `data-might` | un **couple** et pas un chiffre : 2 dégâts sur 3 de Might et 2 sur 5 ne sont pas le même état, donc servir le numérateur sans le dénominateur serait pire que rien |
 | **renforcée** | `might` seule | `data-might` | la Might bouge **sans** qu'aucun dégât soit marqué — et sous un mot-clef accordé elle ne monte que **pendant un Combat** (807.1.d.1), donc la même unité affiche 3 tout le tour puis 6 le temps d'un Showdown. **Depuis la task-64 elle monte aussi avec l'XP du contrôleur** (`[Level N]`, 824.1.c) : une unité inchangée gagne sa Might quand son joueur franchit un seuil, et la reperd s'il dépense (730.2) — la seule des causes de ce tableau qui ne soit **écrite nulle part sur la carte rendue** |
-| **porteuse d'un compteur** | `buffed` (426, 704) | `data-buffed`, par **présence** | un compteur est un **objet** posé sur la carte, pas un nombre : la 702.2.b le dépense, la 705 l'emporte, un déclenchement l'écoute |
+| **porteuse d'un compteur** | `buffed` (426, 704) | `data-buffed`, par **présence** | un compteur est un **objet** posé sur la carte, pas un nombre : la 702.2.b le dépense, la 705 l'emporte, un déclenchement l'écoute. **Depuis la task-148 il peut y en avoir PLUSIEURS** (426.1.b.2, schéma 1.58, `Lee Sin, Ascetic`) et le **compte n'est servi nulle part** : `buffed` reste un booléen, donc deux unités à un et à trois compteurs se lisent pareil — une spécification doit trancher si le compte voyage (`buffs`) et ce que la carte en montre |
 | **équipée** | `attachments[]` (718, 719) avec `mightBonus` | `data-attachments="{n}"` | une ou plusieurs **autres cartes** posées dessous — la 434.1.b décrit un **empilement** dont seuls les Effect Texts et les Might Bonuses dépassent, pas une pastille ; la 434.1.b.1 ajoute qu'il peut y en avoir plusieurs et que leur ordre ne veut rien dire |
 | **Empowered** | `empowered` (441.1.a) | `data-empowered`, par **présence** | il ne pèse sur **aucun nombre servi** : ce qu'il change est ce que la carte **fait** (828.1.b.1), donc deux unités identiques sur toutes les colonnes ne jouent pas pareil — sauf quand une Empowered Ability fait monter la `might`, et alors les deux marques bougent **ensemble**, pour la même cause |
 | **Stunned** | `stunned` (423.1.a) | **aucun** — rien ne le pose | le seul dont le rendu devra dire **le contraire** du nombre servi à côté : la 423.1.b retire sa Might de la **somme** de Combat (465.2.a/b) et la 423.1.c la garde ENTIÈRE pour mourir, donc une unité Stunned de 5 Might affiche 5, ne frappe pas, et meurt toujours à 5 dégâts. Il tombe au 3d du ménage de fin de TOUR (423.1.a.2), donc il dure un tour entier et pas un Combat |
@@ -467,6 +467,24 @@ porte manque déjà :
 
 **Un siège CPU subit toujours** (`declines_optional_costs`), donc une partie CPU contre CPU ne montre
 jamais le cas « payé ».
+
+<a id="un-mode-a-lautre-siege"></a>
+**UN MODE POSÉ À L'ADVERSAIRE N'A PAS DE PORTE NAVIGATEUR QUI LE DISE** (task-148, **zéro ligne de
+JS écrite**). « *Each other player chooses Cards or Runes* » (`Party Favors`) ouvre l'attente
+`choice` des modes (355.3, `mode:{stepIndex}:{rank}`) au siège qui n'a PAS joué la carte, pendant que
+le sort est Pending. Le `detail` est la forme connue des modes ; ce qui manque est ce que l'écran dit :
+
+- **la question s'adresse au siège d'en face, sur une carte qu'il n'a pas jouée** — la même rupture
+  que `#unless-a-lautre-siege`, à l'étape 2 plutôt qu'en résolution ;
+- **les deux branches changent AUSSI le camp de celui qui choisit** (« *you and that player each
+  draw 1* ») : le libellé d'un mode (`draw`, `channel`) ne dit pas que tout le monde en profite.
+
+**Un siège CPU répond `first_mode`** (Cards), donc une partie CPU contre CPU ne montre jamais Runes.
+
+**ET DEUX IDENTIFIANTS NEUFS N'ONT AUCUNE PHRASE À L'ÉCRAN** (task-148) : le verdict grisé
+`not_at_a_battlefield` (377.2.b, « *Use this ability only while I'm at a battlefield* ») et le refus
+`source_not_at_a_battlefield` ne sont pas dans la table de `public/js/session/api.js`, qui imprime
+alors son repli — la stance de `no_other_card_finalized` (task-144), dont la ligne manque aussi.
 
 <a id="ce-quune-revelation-montre"></a>
 **CE QU'UNE RÉVÉLATION MONTRE N'EST SERVI NULLE PART** (task-72 T2, **zéro ligne de JS écrite**).

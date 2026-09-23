@@ -29,8 +29,10 @@ mot-clef du résolveur l'ignorent **par construction**, comparant un `keyword` n
 n'ont demandé **aucune machinerie** — leur lecteur existait pour la passive qui dit la même chose,
 et il ne manquait que la valeur. `play_cards` et `play_spells` retirent un droit à un **JOUEUR** et
 ont leur porteur depuis le schéma 1.54 (`#un-droit-retire-a-un-joueur`) ; `activate_this_ability`
-(×4) garde son refus **par son nom** (`modifier:permission:activate_this_ability`) — un droit sur
-UNE capacité, un troisième porteur.
+n'en est pas un quand il BORNE son activée (« *Use this ability only while I'm at a battlefield* »,
+une condition d'USAGE de la 377.2.b, `16-grain-du-refus-et-declenchements.md#la-borne-en-queue-deffet`),
+et garde son refus **par son nom** (`modifier:permission:activate_this_ability`) pour la seule autre
+forme du corpus (`Hungry Wolf`, une condition de tour).
 
 **UNE QUESTION, DEUX SOURCES** : `chosen_by_enemy_spells` est le premier droit que le corpus écrit
 en passive **et** en effet, et `PermissionRestrictions::forbid()` consulte les deux — donc le site
@@ -108,6 +110,26 @@ carte plutôt que de figer un camp entier. Sommes closes, entrantes nommées et 
 [task-89](../../../../../docs/tasks/task-89-les-passives-qui-retirent-un-droit.md#mesures) et
 [task-100](../../../../../docs/tasks/task-100-les-droits-retires-seconde-moitie.md#mesures).
 
+<a id="le-only-dun-adversaire"></a>
+**UN « *ONLY* » PEUT VISER L'ADVERSAIRE, ET UNE POPULATION NE SE REDRESSE PLUS SOUS UN EFFET**
+(054.2, 355.2.a, 415, task-148, ⚖️ n°2 option A) — `Mageseeker Warden` : « *While I'm at a
+battlefield, opponents can only play units to their base. While I'm at a battlefield, spells and
+abilities can't ready enemy units and gear* ».
+
+- **La première clause est une RESTRICTION que la grammaire range en accord**
+  (`grant_permission: play_units_to_base`) : `PassiveAbility` `#un-only-range-en-accord` la ramène à
+  `PassivePermission::PlayUnitsOnlyToBase`, et les DEUX aiguillages (`isRestriction()`,
+  `isPermissionGrant()`) la lisent par le même prédicat. `PlayPermissions::forbids()` retire toute
+  Location d'Unit sauf la Base aux ADVERSAIRES du contrôleur de la source (740.1.a), y compris le jeu
+  depuis la face cachée (054.1 sur la 811.1.d.1) ;
+- **la seconde est `be_readied` sur une POPULATION** (« *enemy units and gear* »,
+  `PassiveRestriction::$cardTypes`) : le Readying ne la lit **que sous un effet**
+  (`Ready` `#un-readying-sans-effet`) — l'Awakening Phase (415.3.a) n'est ni un sort ni une capacité,
+  et la grammaire n'écrit pas « *spells and abilities* ». Une restriction de SOURCE (« *I can't be
+  readied* », `Maduli`) est lue à tout Readying ;
+- **les deux sous « *While I'm at a battlefield* »**, relue à chaque question (363). Rien n'est
+  stocké, aucun schéma ne monte. Somme close : [task-148](../../../../../docs/tasks/task-148-backline-warden-party-favors-solari-shrine-lee-sin-ascetic-leona-et-mystic-reversal.md#mesures).
+
 <a id="la-permission-accordee"></a>
 **ET UNE PASSIVE PEUT EN ACCORDER UN, ce qui est le MIROIR de la 89 et non sa symétrie** (task-93,
 355.2.b, 144.4) : « *I can be played to a battlefield where there are enemy units* » ajoute une
@@ -151,6 +173,18 @@ une **restriction** que la grammaire a rangée en accord. Somme close des 12 et 
 [task-93](../../../../../docs/tasks/task-93-les-passives-qui-accordent-un-droit.md#mesures) ; les six entrantes
 de la seconde grammaire :
 [task-122](../../../../../docs/tasks/task-122-trois-formes-de-passive.md#mesures).
+
+<a id="plusieurs-buffs"></a>
+**UNE PASSIVE PEUT ACCORDER PLUSIEURS BUFFS** (426.1.b.2, 703, schéma 1.58,
+[ADR 0081](../../../../../docs/adr/0081-schema-1-58-plusieurs-buffs.md)) — `Lee Sin, Ascetic`, « *I can
+have any number of buffs* ». Le compteur de la 702.3 est un ENTIER (`CardInstance` `#un-compteur`),
+`GrantedPermission::MultipleBuffs` est relue par `Buff::place()` à chaque pose (`#plusieurs`), et
+sans elle la borne reste un : `placeBuff()` ne pose un second compteur que si l'appelant le dit. La
+couche 703 compte `+1 [M]` par compteur, `spendBuff()` en retire UN (702.2.b), et `is_buffed` (76)
+comme `FriendlyGrant::$state` (145) lisent `isBuffed()` sans changer. La projection sert toujours
+`buffed` (un booléen) : le compte n'y est pas, remontée consignée (`../plateau.md#unite-blessee`).
+Le token Buff (`unl-t04`) écrit `multiple_buffs` en RESTRICTION et garde son refus ;
+`be_empowered_again` (441.1.c.1) demanderait la même montée sur `$empowered`.
 
 <a id="un-droit-retire-a-un-joueur"></a>
 **UN DROIT RETIRÉ À UN JOUEUR A SON PORTEUR : LE JOUEUR** (054.1, schéma 1.54, task-145,
