@@ -27,7 +27,7 @@
 | [`13-permissions.md`](moteur/13-permissions.md) | 22 Ko | ~5394 | 11 |
 | [`14-couts-additionnels.md`](moteur/14-couts-additionnels.md) | 13 Ko | ~3260 | 4 |
 | [`15-rune-pool-et-total-cost.md`](moteur/15-rune-pool-et-total-cost.md) | 14 Ko | ~3416 | 6 |
-| [`16-grain-du-refus-et-declenchements.md`](moteur/16-grain-du-refus-et-declenchements.md) | 16 Ko | ~3905 | 7 |
+| [`16-grain-du-refus-et-declenchements.md`](moteur/16-grain-du-refus-et-declenchements.md) | 17 Ko | ~4131 | 8 |
 | [`17-sujet-des-declenchements.md`](moteur/17-sujet-des-declenchements.md) | 16 Ko | ~3894 | 7 |
 | [`18-charge-utile-et-structure-du-tour.md`](moteur/18-charge-utile-et-structure-du-tour.md) | 19 Ko | ~4650 | 8 |
 | [`19-play-en-resolution.md`](moteur/19-play-en-resolution.md) | 11 Ko | ~2709 | 4 |
@@ -143,6 +143,7 @@
 | `#le-legion-hors-dune-declenchee` | [`16-grain-du-refus-et-declenchements.md`](moteur/16-grain-du-refus-et-declenchements.md#le-legion-hors-dune-declenchee) | LE MÊME PRÉDICAT SERT UNE REMISE ET UNE ACTIVÉE | 812.1, 356.4.a, 377.2.b |
 | `#la-borne-en-queue-deffet` | [`16-grain-du-refus-et-declenchements.md`](moteur/16-grain-du-refus-et-declenchements.md#la-borne-en-queue-deffet) | « *USE THIS ABILITY ONLY WHILE I'M AT A BATTLEFIELD* » EST UNE TROISIÈME CONDITION D'USAGE | 377.2, 390.4, 812.3 |
 | `#lamplificateur` | [`16-grain-du-refus-et-declenchements.md`](moteur/16-grain-du-refus-et-declenchements.md#lamplificateur) | UNE PASSIVE PEUT AJOUTER UN DÉPART, ET C'EST UN `PendingTrigger` DE PLUS | 383, 383.3.d, 363, 808.1.d, 469.2, 469.1, 740.1.a, 383.3, 808.2.a |
+| `#au-dela-du-plafond` | [`16-grain-du-refus-et-declenchements.md`](moteur/16-grain-du-refus-et-declenchements.md#au-dela-du-plafond) | AU-DELÀ DU PLAFOND, L'OFFRE SE RÉDUIT ET NE LÈVE PLUS | 383.3.d |
 | `#le-sujet-est-un-objet` | [`17-sujet-des-declenchements.md`](moteur/17-sujet-des-declenchements.md#le-sujet-est-un-objet) | LE SUJET EST UN OBJET FILTRÉ, ET SON CONTRÔLEUR SE LIT SUR LUI | 740.1.a, 705, 124.1, 189, 709 |
 | `#un-etat-note-par-le-fait` | [`17-sujet-des-declenchements.md`](moteur/17-sujet-des-declenchements.md#un-etat-note-par-le-fait) | UN ÉTAT QUI TOMBE AVEC LA ZONE PEUT ÊTRE NOTÉ PAR LE FAIT | 423.1, 359.3.e, 124.1, 428.1.a |
 | `#un-fait-de-nimporte-quel-siege` | [`17-sujet-des-declenchements.md`](moteur/17-sujet-des-declenchements.md#un-fait-de-nimporte-quel-siege) | `role: any_player` NE COMPARE AUCUN SIÈGE, ET L'ITEM PORTE DÉSORMAIS L'IDENTITÉ DE SON FAIT | 383, 411, 411.1, 190.2, 383.3.d, 383.4.a, 359.3.e.6, 383.3.a, 383.1, 355.5, 355.15, 383.3.a.3 |
@@ -157,7 +158,7 @@
 | ### Structure du tour | [`18-charge-utile-et-structure-du-tour.md`](moteur/18-charge-utile-et-structure-du-tour.md) | AUCUNE tâche du tour n'est vide | 315.2.a.1, 317.1.a, 316.4, 316.2, 319, 317.2.f, 322, 478, 479, 477.1 |
 | `#backline` | [`18-charge-utile-et-structure-du-tour.md`](moteur/18-charge-utile-et-structure-du-tour.md#backline) | `[Backline]` (826) EST LE JUMEAU INVERSÉ DE `[Tank]` | 826, 465.2.c, 465.2.c.8 |
 | `#un-camp-ennemi-et-un-plancher` | [`18-charge-utile-et-structure-du-tour.md`](moteur/18-charge-utile-et-structure-du-tour.md#un-camp-ennemi-et-un-plancher) | UNE PASSIVE PEUT DESCENDRE DANS LE CAMP D'EN FACE, ET BORNER SA BAISSE | 740.1, 477.3.b, 476 |
-| `#la-couche-trait` | [`18-charge-utile-et-structure-du-tour.md`](moteur/18-charge-utile-et-structure-du-tour.md#la-couche-trait) | LA COUCHE TRAIT (477.1) POSE UNE MIGHT | 477.1, 480, 476, 317.2.c |
+| `#la-couche-trait` | [`18-charge-utile-et-structure-du-tour.md`](moteur/18-charge-utile-et-structure-du-tour.md#la-couche-trait) | LA COUCHE TRAIT (477.1) POSE UNE MIGHT | 477.1, 480, 476, 317.2.c, 477.1.b |
 | `#le-snapshotting` | [`18-charge-utile-et-structure-du-tour.md`](moteur/18-charge-utile-et-structure-du-tour.md#le-snapshotting) | LE *SNAPSHOTTING* (477.3.b) EST ÉCRIT DEPUIS LA TASK-92, et il ne monte AUCUN schéma | 477.3.b, 477.3.c, 363, 432, 432.1.a, 477.3.e.1, 477.3, 815.3, 809.2, 476, 824, 828 (+4) |
 | `#la-402-3-avait-un-trou` — ### La 402.3 est lue à l'OFFRE, et doublée à l'exécution | [`19-play-en-resolution.md`](moteur/19-play-en-resolution.md#la-402-3-avait-un-trou) | même | 402.3, 355.8, 108.7, 377.3.a.1, 359.3.f.1, 358.5 |
 | `#le-play-en-resolution` — ### JOUER une carte pendant une résolution (419.3) — les permanents, et eux seuls | [`19-play-en-resolution.md`](moteur/19-play-en-resolution.md#le-play-en-resolution) | Un PERMANENT résout dès sa finalisation (337.2), donc le `play` niché est UN pas synchrone | 419.3, 419.3.a, 419.3.b, 419.3.c, 337.2, 359.3, 355, 355.5, 355.9.a, 355.12, 108.2.d, 108.7 (+17) |
