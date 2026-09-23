@@ -347,7 +347,8 @@ final class EntryStateShape
     }
 
     /**
-     * **Le « *if …* » de la carte**, lu par les TROIS lecteurs de condition de la task-84 — les
+     * **Le « *if …* » de la carte**, lu par les TROIS lecteurs de condition de la task-84 — plus
+     * celui de la 469.1 ({@see NearVictoryShape}, task-148) — les
      * mêmes qu'une passive et qu'un modificateur de coût interrogent
      * ({@see ExistenceConditionShape} `#trois-appelants`), donc « ce que le Board sait trancher »
      * n'a pas deux définitions.
@@ -391,6 +392,14 @@ final class EntryStateShape
 
             if (SourceConditionShape::reads($node)) {
                 return SourceConditionShape::read($node ?? []);
+            }
+
+            // 469.1 — « *If an opponent's score is within 3 points of the Victory Score, I enter
+            // ready* » (`Leona, Zealot`, task-148). Le TROISIÈME appelant du même lecteur
+            // ({@see NearVictoryShape} `#deux-appelants`) : une question du plateau, relue à
+            // l'instant de l'entrée comme les trois autres.
+            if (($node['kind'] ?? null) === NearVictoryShape::KIND) {
+                return NearVictoryShape::read($node);
             }
         } catch (UnreadableExistence $refusal) {
             throw self::refuse('condition:'.$refusal->detail);

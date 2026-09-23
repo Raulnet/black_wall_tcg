@@ -79,6 +79,16 @@ final readonly class PassiveRestriction
          * est une lecture de sortie et non une couche de plus.
          */
         public ?MightBound $mightBound = null,
+        /**
+         * <a id="des-types"></a>
+         * **141.1 / 415.1 — « *enemy units AND gear* »** (`Mageseeker Warden`, task-148) : les
+         * classifications que la restriction vise quand elles sont plusieurs, lues à la couche 0 —
+         * `[]` veut dire « la carte n'en nomme aucune » ou « seulement *units* », que `$unitsOnly`
+         * porte déjà. Un Readying vise aussi des runes (415.1), qu'une telle liste écarte.
+         *
+         * @var list<string>
+         */
+        public array $cardTypes = [],
     ) {
     }
 }

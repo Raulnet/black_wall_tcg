@@ -234,6 +234,12 @@ final class CleanupTest extends TestCase
             {
                 return false;
             }
+
+            // 826, idem (task-148).
+            public function hasBackline(Boardgame $game, CardInstance $card): bool
+            {
+                return false;
+            }
         };
 
         $reentrant->cleanup = new Cleanup($reentrant, new Kill(new ZoneTransfer()));

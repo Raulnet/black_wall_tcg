@@ -222,6 +222,7 @@ final class RefusalCodeTest extends TestCase
             // 812.1.c (task-144) — la seconde condition d'usage, `[Legion]` : un `throw` à elle,
             // posé avant celui de la 827.1.c.1 (`PlayCard::assertUseRestriction()`).
             'NoOtherCardFinalized',   // 377.2.b / 812.1.c
+            'SourceNotAtABattlefield', // 377.2.b — « only while I'm at a battlefield » (task-148)
             'CardAlreadyEmpowered',   // 377.2.b / 827.1.c.1
             'NotYourSeat',            // 381 — « *on the Controlling Player's Turn* »
             'NotDuringShowdown',      // 145.2 / 151.2 — « *and not during a Showdown* »

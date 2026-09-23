@@ -222,6 +222,58 @@ final readonly class FriendlyGrant
          * la relecture à chaque passe du point fixe ne relance pas la 476.
          */
         public ?TargetState $state = null,
+        /**
+         * <a id="un-camp-ennemi"></a>
+         * **740.1.a lue à l'ENVERS — « *Stunned **enemy** units here have -8 [M]* »** (`Leona,
+         * Zealot`, ogn-079-298, task-148) : la population est dans le camp d'EN FACE.
+         *
+         * `false` est le cas normal — « *friendly* », que la collecte tient toute seule en ne
+         * balayant que le Board du contrôleur du visité ({@see LayersResolver} `#chaque-ami`).
+         * `true` demande l'AUTRE Board : le résolveur visite, pour l'objet calculé, les passives des
+         * objets que l'ADVERSAIRE de son contrôleur contrôle (`#les-deux-boards-dun-accord`). Rien
+         * n'est stocké, et aucun schéma ne monte : c'est le même accord, relu à chaque passe.
+         *
+         * **« Les deux camps » (`controller: null`) reste refusé** : son seul occupant
+         * (`Trifarian War Camp`) est une carte de LIEU, que la collecte ne balaie pas
+         * (`LayersResolver` `#pas-le-carton-du-lieu`) — l'accepter ferait promettre un accord que
+         * personne n'appliquerait.
+         */
+        public bool $enemyOnly = false,
+        /**
+         * <a id="un-plancher"></a>
+         * **477.3.b lue à l'envers — « *…, to a minimum of 1 [M]* » sur une PASSIVE** (`Leona,
+         * Zealot`, task-148), `null` quand la carte n'en écrit aucun.
+         *
+         * ```
+         * 477.3.b. When an arithmetic effect from a source that is not a passive ability has a
+         *          limitation that applies, it is limited at the time of its application …
+         * ```
+         *
+         * La règle ne snapshotte QUE ce qui n'est pas une passive : ici la limitation se **relit à
+         * chaque passe du point fixe** (476), `min(X, Might − minimum)` recalculé sur la Might
+         * d'avant cette baisse — ce qu'une condition et un état de population font déjà. Seule une
+         * BAISSE en porte un ; le lecteur de la grammaire refuse le reste par son nom.
+         */
+        public ?int $minimum = null,
     ) {
+    }
+
+    /** La même passive, bornée par un plancher (`#un-plancher`) — les autres champs ne bougent pas. */
+    public function withMinimum(int $minimum): self
+    {
+        return new self(
+            $this->grant,
+            $this->unitsOnly,
+            $this->excludesSource,
+            $this->atSourceLocation,
+            $this->condition,
+            $this->sourceOnly,
+            $this->tags,
+            $this->givenByAttachment,
+            $this->conditionOnTarget,
+            $this->state,
+            $this->enemyOnly,
+            $minimum,
+        );
     }
 }

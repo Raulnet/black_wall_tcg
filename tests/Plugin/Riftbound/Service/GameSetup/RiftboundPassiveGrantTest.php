@@ -149,9 +149,8 @@ final class RiftboundPassiveGrantTest extends TestCase
         yield 'Bandle Tree — le Hide (811.1.c)' => [
             'ogn-278-298', 'static:granted_permission:hide_additional_card_here',
         ];
-        yield 'Mageseeker Warden — une restriction rangée en accord' => [
-            'ogn-070-298', 'static:granted_permission:play_units_to_base',
-        ];
+        // **Task-148** — `Mageseeker Warden` (ogn-070-298) a quitté cette liste : la restriction que
+        // la grammaire range en accord est LUE comme telle (`PassiveAbility` `#un-only-range-en-accord`).
         yield 'Kayle — le compteur d’Empowered (441.1.c.1)' => [
             'ven-134-166', 'static:granted_permission:be_empowered_again',
         ];

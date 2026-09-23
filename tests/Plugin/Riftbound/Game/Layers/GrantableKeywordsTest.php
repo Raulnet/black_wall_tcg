@@ -50,6 +50,7 @@ final class GrantableKeywordsTest extends TestCase
         self::assertSame(MightKeyword::Assault, GrantableKeywords::tryFrom('assault'));
         self::assertSame(MoveKeyword::Ganking, GrantableKeywords::tryFrom('ganking'));
         self::assertSame(AssignmentKeyword::Tank, GrantableKeywords::tryFrom('tank'), '815 — task-54');
+        self::assertSame(AssignmentKeyword::Backline, GrantableKeywords::tryFrom('backline'), '826 — task-148');
     }
 
     /**
@@ -57,13 +58,14 @@ final class GrantableKeywordsTest extends TestCase
      * porte vingt-cinq mots-clefs (800-829) et chacun de ceux qui manquent ici est refusé sous son
      * propre nom, avec la task qui l'ouvrira.
      *
-     * `backline` (465.2.c.6 — la sœur de Tank dans l'ordre d'assignation, `CombatProcess` `#ecarte`)
-     * remplace `tank` comme exemple depuis la task-54 : ce dernier a désormais sa famille, et
-     * `test_each_identifier_resolves_to_its_own_family` en tient l'assertion positive.
+     * `hidden` (811 — une permission de CACHER, que la 811.3 fait ignorer à la compilation) remplace
+     * `backline` comme exemple depuis la task-148 : ce dernier a rejoint la famille de Tank
+     * (`AssignmentKeyword` `#backline`), et `test_each_identifier_resolves_to_its_own_family` en tient
+     * l'assertion positive.
      */
     public function test_an_unknown_identifier_is_null(): void
     {
-        self::assertNull(GrantableKeywords::tryFrom('backline'), '465.2.c.6 — hors périmètre, task-54');
+        self::assertNull(GrantableKeywords::tryFrom('hidden'), '811 — aucune famille ne l’accorde');
         self::assertNull(GrantableKeywords::tryFrom(''));
     }
 
@@ -77,7 +79,7 @@ final class GrantableKeywordsTest extends TestCase
         $this->expectException(\ValueError::class);
         $this->expectExceptionMessage('477.2');
 
-        GrantableKeywords::from('backline');
+        GrantableKeywords::from('hidden');
     }
 
     /** Toute famille implémente le contrat, et chaque valeur cite sa règle. */

@@ -102,6 +102,9 @@ final class EntryStateShapeTest extends KernelTestCase
         // **Task-122** — « *If an opponent controls a battlefield* » : une CASE et non un objet
         // (190.2), donc un prédicat à part (`ExistenceConditionShape` `#un-battlefield-nest-pas-un-objet`).
         yield 'Vayne, Hunter' => ['ogn-035-298'];
+        // 469.1 (task-148) — « *If an opponent's score is within 3 points of the Victory Score, I
+        // enter ready* » : le TROISIÈME appelant de `NearVictoryShape`.
+        yield 'Leona, Zealot' => ['ogn-079-298'];
     }
 
     /**

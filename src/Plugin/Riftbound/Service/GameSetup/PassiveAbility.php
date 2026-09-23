@@ -266,6 +266,9 @@ final class PassiveAbility
     /** 740.1.a — « *a "friendly" object is an object controlled by the same player* ». */
     private const FRIENDLY = 'friendly';
 
+    /** 740.1.a lue à l'envers — le camp d'en face (`FriendlyGrant` `#un-camp-ennemi`, task-148). */
+    private const ENEMY = 'enemy';
+
     /** « *Other friendly units…* » — la portée que cette tranche sert, et la seule. */
     private const EACH = 'each';
 
@@ -293,6 +296,9 @@ final class PassiveAbility
 
     /** 355.2.b / 144.4 — l'opération d'une passive qui ACCORDE (`#une-passive-qui-accorde`). */
     private const GRANT = 'grant_permission';
+
+    /** 054.2 — l'identifiant que la grammaire range en accord (`#un-only-range-en-accord`). */
+    private const PLAY_UNITS_TO_BASE = 'play_units_to_base';
 
     /** 359.3.f.1 / 141.1.a.1 — « *here* » : la MÊME Location que la source de la capacité. */
     private const HERE = 'is_at_my_battlefield';
@@ -381,6 +387,10 @@ final class PassiveAbility
             // 477.3) depuis la task-41, donc ce garde ne protégeait plus rien qu'un refus de forme
             // — la cible (`targetOf()`) et le mot-clef (`GrantableKeywords::tryFrom()`) referment
             // le même travail, chacun sous son propre nom.
+            // `FriendlyGrant` `#un-plancher` — « *…, to a minimum of 1 [M]* » est lu AVANT le
+            // montant, qui ne voit plus que la constante que le plancher borne.
+            [$step, $minimum] = self::floorOf($step);
+
             $friendly = self::targetOf(
                 $step,
                 ContinuousGrantShape::grantOf($step, self::PREFIX),
@@ -388,6 +398,10 @@ final class PassiveAbility
                 $binding,
                 $ability['condition'] ?? null,
             );
+
+            if ($minimum !== null) {
+                $friendly = $friendly->withMinimum($minimum);
+            }
 
             // <a id="un-accord-sans-lecteur"></a>
             // 363 — un accord ami n'atteint QUE le `LayersResolver` : `KeywordsResolver::has()` ne
@@ -408,6 +422,53 @@ final class PassiveAbility
         }
 
         return $grants;
+    }
+
+    /**
+     * <a id="un-plancher-de-passive"></a>
+     * **477.3.b lue à l'envers — « *-8 [M], to a minimum of 1 [M]* » sur une passive** (`Leona,
+     * Zealot`, task-148) : le montant `range` de la grammaire, rendu en une CONSTANTE et un
+     * plancher ({@see FriendlyGrant} `#un-plancher`), ou le pas tel quel.
+     *
+     * Ce qui reste refusé porte son nom, zéro occupant chacun : un `maximum` (477.3.e.1.b, une
+     * hausse plafonnée), un plancher sur autre chose qu'une BAISSE, une borne ou un montant
+     * DÉRIVÉ. Ce n'est plus `static:amount:range` qui refuse la carte — la 92 l'avait nommé
+     * « *zéro occupant* », Leona en est le premier.
+     *
+     * @param array<string, mixed> $step
+     *
+     * @return array{0: array<string, mixed>, 1: int|null}
+     *
+     * @throws EffectNotCompilable
+     */
+    private static function floorOf(array $step): array
+    {
+        $amount = $step['amount'] ?? null;
+
+        if (!is_array($amount) || ($amount['kind'] ?? null) !== 'range') {
+            return [$step, null];
+        }
+
+        if (($amount['maximum'] ?? null) !== null) {
+            throw self::refuse('amount:range:maximum');
+        }
+
+        if (($step['operation'] ?? null) !== 'decrease') {
+            throw self::refuse('amount:range:operation');
+        }
+
+        $inner = is_array($amount['amount'] ?? null) ? $amount['amount'] : [];
+        $minimum = is_array($amount['minimum'] ?? null) ? $amount['minimum'] : [];
+
+        if (($inner['kind'] ?? null) !== 'constant' || !is_int($inner['amount'] ?? null)
+            || ($minimum['kind'] ?? null) !== 'constant' || !is_int($minimum['amount'] ?? null)
+        ) {
+            throw self::refuse('amount:range:derived');
+        }
+
+        $step['amount'] = $inner;
+
+        return [$step, $minimum['amount']];
     }
 
     /**
@@ -563,7 +624,28 @@ final class PassiveAbility
             ? (is_array($modifier['steps'] ?? null) ? ($modifier['steps'][0] ?? null) : null)
             : $modifier;
 
-        return is_array($first) && ($first['operation'] ?? null) === self::GRANT;
+        return is_array($first) && ($first['operation'] ?? null) === self::GRANT
+            && !self::isAnOnlyRestriction($first);
+    }
+
+    /**
+     * <a id="un-only-range-en-accord"></a>
+     * **054.2 lue sur l'ADVERSAIRE — « *opponents can only play units to their base* »**
+     * (`Mageseeker Warden`, ogn-070-298, task-148) : une RESTRICTION que la grammaire a rangée en
+     * accord (`grant_permission: play_units_to_base`).
+     *
+     * Le « *only* » de la 054.2 retire tout sauf la Base, donc ce pas se lit comme une restriction
+     * ({@see PassivePermission::PlayUnitsOnlyToBase}) — la stance d'{@see OptionalPlayShape}, qui
+     * a ramené deux grammaires d'un même fait à un seul vocabulaire (task-122). La traduction est
+     * ICI et une seule fois : les deux aiguillages (`isPermissionGrant()`, `isRestriction()`) la
+     * demandent, donc le compilateur et la couche 0 ne peuvent pas lire le pas de deux façons.
+     *
+     * @param array<string, mixed> $step
+     */
+    private static function isAnOnlyRestriction(array $step): bool
+    {
+        return ($step['operation'] ?? null) === self::GRANT
+            && ($step['permissionId'] ?? null) === self::PLAY_UNITS_TO_BASE;
     }
 
     /**
@@ -768,7 +850,8 @@ final class PassiveAbility
             ? (is_array($modifier['steps'] ?? null) ? ($modifier['steps'][0] ?? null) : null)
             : $modifier;
 
-        return is_array($first) && ($first['operation'] ?? null) === self::RESTRICT;
+        return is_array($first)
+            && (($first['operation'] ?? null) === self::RESTRICT || self::isAnOnlyRestriction($first));
     }
 
     /**
@@ -850,7 +933,9 @@ final class PassiveAbility
         }
 
         $id = $step['permissionId'] ?? null;
-        $permission = is_string($id) ? PassivePermission::tryFrom($id) : null;
+        $permission = self::isAnOnlyRestriction($step)
+            ? PassivePermission::PlayUnitsOnlyToBase
+            : (is_string($id) ? PassivePermission::tryFrom($id) : null);
 
         // Les sept droits que le corpus écrit sans lecteur gardent leur refus SOUS LEUR NOM
         // ({@see PassivePermission} `#ce-quun-lecteur-promet`) : c'est la ligne de backlog qui dit
@@ -897,6 +982,10 @@ final class PassiveAbility
             }
         }
 
+        if ($permission === PassivePermission::PlayUnitsOnlyToBase) {
+            return self::onlyToBase($target, $filter, $condition);
+        }
+
         if ($determiner === self::SELF) {
             // Un `determiner: self` dont la référence n'est pas la source désigne quelqu'un
             // d'autre — `all_opponents` sur `Tianna Crownguard`, un JOUEUR que rien ne porte
@@ -927,11 +1016,15 @@ final class PassiveAbility
             throw self::refuse('permission:target:'.(is_string($determiner) ? $determiner : 'none'));
         }
 
-        // 415 — un droit que son lecteur ne sait lire que sur sa propre source refuse une
-        // POPULATION par son nom, plutôt que d'appliquer à tout un camp ce qu'une carte dit d'elle
-        // ({@see PassivePermission} `#seulement-sur-soi`).
-        if ($permission->readOnlyOnItsSource()) {
-            throw self::refuse('permission:'.$permission->value.':target:each');
+        // 415 — « *spells and abilities can't ready enemy units and gear* » (`Mageseeker Warden`,
+        // task-148) : une POPULATION de `be_readied`, que le Readying ne lit QUE sous un effet
+        // ({@see PassivePermission} `#seulement-sur-soi`). « *units and gear* » est la seule paire
+        // de types lue, et seulement ici : un Readying vise aussi des runes (415.1), qu'elle écarte.
+        $types = [];
+
+        if ($permission === PassivePermission::BeReadied && self::isUnitsAndGear($filter)) {
+            $types = [self::UNIT, 'gear'];
+            unset($filter['cardTypeIds']);
         }
 
         // Les quatre lecteurs de filtre sont ceux d'un ACCORD, partagés plutôt que recopiés
@@ -965,12 +1058,67 @@ final class PassiveAbility
                 sourceOnly: false,
                 condition: $condition,
                 mightBound: $mightBound,
+                cardTypes: $types,
             );
         } catch (UnreadableMightBound $refusal) {
             throw self::refuse('permission:target:filter:'.$refusal->detail);
         } catch (EffectNotCompilable $refusal) {
             throw self::refuse('permission:'.substr($refusal->detail, \strlen(self::PREFIX)));
         }
+    }
+
+    /**
+     * **« *opponents can only play units to their base* »** — la restriction vise les UNITÉS que
+     * les ADVERSAIRES du contrôleur de la source jouent (`#un-only-range-en-accord`).
+     *
+     * La grammaire écrit le camp sur la référence d'un JOUEUR (`determiner: self`,
+     * `reference.role: all_opponents`) ; c'est la seule forme lue, et tout autre rôle ou filtre
+     * refuse par son nom. Le camp est relatif au SIÈGE qui joue (740.1.a), la stance de
+     * {@see PermissionRestrictions} `#une-carte-en-main` pour « *Units can't be played here* ».
+     *
+     * @param array<string, mixed> $target
+     * @param array<string, mixed> $filter
+     *
+     * @throws EffectNotCompilable
+     */
+    private static function onlyToBase(array $target, array $filter, ?BoardPredicate $condition): PassiveRestriction
+    {
+        $role = is_array($target['reference'] ?? null) ? ($target['reference']['role'] ?? null) : null;
+
+        if (($target['determiner'] ?? null) !== self::SELF || $role !== 'all_opponents') {
+            throw self::refuse('permission:'.PassivePermission::PlayUnitsOnlyToBase->value.':target:'
+                .(is_string($role) ? $role : 'shape'));
+        }
+
+        foreach ($filter as $field => $value) {
+            if ($value !== null && $value !== []) {
+                throw self::refuse('permission:'.PassivePermission::PlayUnitsOnlyToBase->value.':target:filter:'
+                    .$field);
+            }
+        }
+
+        return new PassiveRestriction(
+            PassivePermission::PlayUnitsOnlyToBase,
+            unitsOnly: true,
+            friendlyOnly: false,
+            atSourceLocation: false,
+            excludesSource: false,
+            sourceOnly: false,
+            condition: $condition,
+        );
+    }
+
+    /**
+     * « *units and gear* » — les deux classifications, dans n'importe quel ordre, et rien d'autre.
+     *
+     * @param array<string, mixed> $filter
+     */
+    private static function isUnitsAndGear(array $filter): bool
+    {
+        $types = is_array($filter['cardTypeIds'] ?? null) ? $filter['cardTypeIds'] : [];
+        sort($types);
+
+        return $types === ['gear', self::UNIT];
     }
 
     /**
@@ -1367,11 +1515,12 @@ final class PassiveAbility
         $filter = is_array($target['filter'] ?? null) ? $target['filter'] : [];
         $controller = $filter['controller'] ?? null;
 
-        // 740.1.a — « *friendly* » est la seule portée que le résolveur sache collecter : il balaie
-        // le Board du CONTRÔLEUR de l'objet visé (`LayersResolver` `#chaque-ami`). `null` veut dire
-        // « les deux sièges » (`Trifarian War Camp`) et `enemy` vise d'en face — deux périmètres de
-        // collecte que cette tranche n'écrit pas.
-        if ($controller !== self::FRIENDLY) {
+        // 740.1.a — « *friendly* » balaie le Board du CONTRÔLEUR de l'objet visé (`LayersResolver`
+        // `#chaque-ami`), « *enemy* » l'AUTRE Board depuis la task-148 (`FriendlyGrant`
+        // `#un-camp-ennemi`, `Leona, Zealot`). `null` veut dire « les deux sièges », et son seul
+        // occupant (`Trifarian War Camp`) est une carte de LIEU que la collecte ne balaie pas
+        // (`#pas-le-carton-du-lieu`) : il garde son refus.
+        if ($controller !== self::FRIENDLY && $controller !== self::ENEMY) {
             throw self::refuse('target:each:'.(is_string($controller) ? $controller : 'any'));
         }
 
@@ -1399,6 +1548,7 @@ final class PassiveAbility
             tags: $tags,
             givenByAttachment: $tags === [self::EQUIPMENT],
             state: self::populationState($filter),
+            enemyOnly: $controller === self::ENEMY,
         );
     }
 

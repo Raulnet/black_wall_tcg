@@ -127,4 +127,12 @@ interface UnitMight
      * @param Boardgame $game l'état d'où sortent les accords continus (`#hasTank`)
      */
     public function hasTank(Boardgame $game, CardInstance $card): bool;
+
+    /**
+     * 826 — cet objet a-t-il Backline ? Le jumeau inversé de `hasTank()` (task-148), un booléen
+     * jamais un compte (826.5).
+     *
+     * @param Boardgame $game l'état d'où sortent les accords continus (`#hasTank`)
+     */
+    public function hasBackline(Boardgame $game, CardInstance $card): bool;
 }

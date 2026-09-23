@@ -253,6 +253,12 @@ enum RefusalCode: string
     case NoOtherCardFinalized = 'no_other_card_finalized';
 
     /**
+     * **377.2.b** — « *Use this ability only while I'm at a battlefield* » : la source n'est à aucun
+     * Battlefield (task-148, `ActivationRestriction::AtABattlefield`).
+     */
+    case SourceNotAtABattlefield = 'source_not_at_a_battlefield';
+
+    /**
      * 338.1.a.2 — une Chain existe, et cette carte n'a pas `[Reaction]` (813).
      *
      * **Distinct de `ChainNotEmpty`**, qui refuse de *terminer une phase* pendant qu'un item est en

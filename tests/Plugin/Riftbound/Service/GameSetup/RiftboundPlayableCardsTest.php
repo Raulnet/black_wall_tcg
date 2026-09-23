@@ -900,6 +900,7 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         'unl-018-219',
         'unl-019-219',
         'unl-021-219',
+        'unl-026-219', // task-148
         'unl-028-219',
         'unl-028a-219',
         'unl-030-219',
@@ -910,6 +911,7 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         'unl-036-219',
         'unl-039-219',
         'unl-041-219',
+        'unl-043-219', // task-148
         'unl-048-219',
         // **185.1 (task-145)** — `Lillia` : « *Your token units have [Tank]* », `is_token` lu comme état.
         'unl-058-219',
@@ -960,6 +962,7 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         'unl-153-219',
         'unl-157-219',
         'unl-158-219',
+        'unl-160-219', // task-148
         'unl-161-219',
         'unl-162-219',
         'unl-188-219',
@@ -1379,6 +1382,7 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         'unl-018-219',
         'unl-019-219',
         'unl-021-219',
+        'unl-026-219', // task-148
         'unl-028-219',
         'unl-028a-219',
         'unl-030-219',
@@ -1389,6 +1393,7 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         'unl-036-219',
         'unl-039-219',
         'unl-041-219',
+        'unl-043-219', // task-148
         'unl-048-219',
         'unl-058-219',
         'unl-058a-219',
@@ -1440,6 +1445,7 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         'unl-153-219',
         'unl-157-219',
         'unl-158-219',
+        'unl-160-219', // task-148
         'unl-161-219',
         'unl-162-219',
         'unl-175-219',
@@ -2628,6 +2634,10 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
             // `src/Plugin/Riftbound/.agent/moteur/17-sujet-des-declenchements.md#un-fait-de-nimporte-quel-siege`.
             'targeting_effect:optional:modifier:filter:controllerRef' => 1,
             'targeting_effect:optional:move:determiner:any' => 2,
+            // **+1 le 2026-09-23 (task-148)** : `Evelynn, Entrancing` (unl-141-219) butait sur
+            // `[Backline]` (826), lu depuis ; son « *you may move* » bute sur une destination
+            // « *to a different location* » qu'aucun filtre de cible ne sait lire.
+            'targeting_effect:optional:move:filter:namedConditions:is_different_location' => 1,
             // **355.9.b (task-132)** — « *another* » se lit désormais, et les deux lignes qui le
             // portaient n'ont pas disparu de la même façon : les deux `ready` sont refusés PLUS
             // PROFOND (une population sans TYPE), et `Ocean Drake` — dont la task-122 avait fait
@@ -2755,7 +2765,10 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         // couche plus haut : son `role: any_player` compile désormais, donc son premier refus est
         // la population que sa cible décrit relativement au siège du fait
         // (`optional:modifier:filter:controllerRef`). −3 + 1.
-        self::assertSame(33, $counted, 'la somme est CLOSE : 41 après la task-94, 45 depuis que la Condition composée (383.2.a) fait descendre Ivern et Ornn d\'une couche (task-95), 46 depuis que le `choose` d\'un JOUEUR compile et fait descendre Kharox d\'une couche (task-97), 51 depuis que la charge utile d\'un fait (task-98) fait descendre les trois Virtuoso et les deux Sivir, 43 depuis que « *look at the top N, you may reveal one and draw it* » compile (task-99), 42 depuis que « *channel 1 rune exhausted* » compile (task-107), 43 depuis que « *you may play me to an open battlefield* » compile (task-122), 39 depuis qu\'un `move` optionnel pose ses deux questions au même rang (task-125), 40 depuis que le filtre sur un objet LIÉ fait descendre `Veiled Temple` d\'une couche (task-127), 39 depuis qu\'un « *you may return … from your trash* » compile (task-129), 38 depuis que « *another* » est une exclusion lue (task-132), 39 depuis qu\'une carte cachée compile sa déclenchée (task-135), 35 depuis qu\'un lot regardé se choisit (task-136), 33 depuis que l\'objet du FAIT est un antécédent lisible (task-138)');
+        // **33 → 34 le 2026-09-23 (task-148)** : `Evelynn, Entrancing` ARRIVE d'une couche plus
+        // haut — son `[Backline]` (826) se lit, donc son premier refus est la destination « *to a
+        // different location* » de son « *you may move* ».
+        self::assertSame(34, $counted, 'la somme est CLOSE : 41 après la task-94, 45 depuis que la Condition composée (383.2.a) fait descendre Ivern et Ornn d\'une couche (task-95), 46 depuis que le `choose` d\'un JOUEUR compile et fait descendre Kharox d\'une couche (task-97), 51 depuis que la charge utile d\'un fait (task-98) fait descendre les trois Virtuoso et les deux Sivir, 43 depuis que « *look at the top N, you may reveal one and draw it* » compile (task-99), 42 depuis que « *channel 1 rune exhausted* » compile (task-107), 43 depuis que « *you may play me to an open battlefield* » compile (task-122), 39 depuis qu\'un `move` optionnel pose ses deux questions au même rang (task-125), 40 depuis que le filtre sur un objet LIÉ fait descendre `Veiled Temple` d\'une couche (task-127), 39 depuis qu\'un « *you may return … from your trash* » compile (task-129), 38 depuis que « *another* » est une exclusion lue (task-132), 39 depuis qu\'une carte cachée compile sa déclenchée (task-135), 35 depuis qu\'un lot regardé se choisit (task-136), 33 depuis que l\'objet du FAIT est un antécédent lisible (task-138), 34 depuis que `[Backline]` se lit et fait descendre Evelynn d\'une couche (task-148)');
     }
 
     /**

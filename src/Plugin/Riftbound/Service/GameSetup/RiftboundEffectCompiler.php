@@ -993,7 +993,7 @@ final readonly class RiftboundEffectCompiler
                 // borne lue à l'offre et oubliée à la résolution ferait tomber la ressource dans
                 // le pool libre au moment où elle compte.
                 $purpose = $this->activationPurpose($ability);
-                $steps = $this->flatten($ability['effect'] ?? null, false, $choices, $mode);
+                $steps = $this->flatten($this->withoutUseRestrictionStep($ability['effect'] ?? null), false, $choices, $mode);
             } catch (EffectNotCompilable $refusal) {
                 return EffectCompilation::refused($refusal->refusal, $refusal->detail);
             }
@@ -4648,7 +4648,7 @@ final readonly class RiftboundEffectCompiler
                 // `#deux-temps`) ; le nombre, lui, se calcule sur le plateau
                 // ({@see CostResolver} `#la-remise-imprimee`).
                 $discount = ActivationDiscountShape::discountIn($ability, $this->printed);
-                $steps = $this->flatten($ability['effect'] ?? null);
+                $steps = $this->flatten($this->withoutUseRestrictionStep($ability['effect'] ?? null));
             } catch (EffectNotCompilable) {
                 continue;
             }
@@ -4723,7 +4723,84 @@ final readonly class RiftboundEffectCompiler
         // plutôt que jouable à son prix imprimé : offrir un `[12]` là où la carte demande un `[4]`
         // serait le silencieusement-faux que `#grain-action` interdit.
         ActivationDiscountShape::discountIn($ability, $this->printed);
-        $this->flatten($ability['effect'] ?? null);
+        $this->flatten($this->withoutUseRestrictionStep($ability['effect'] ?? null));
+    }
+
+    /**
+     * <a id="la-borne-en-queue-deffet"></a>
+     * **377.2.b — « *Use this ability only while I'm at a battlefield* » écrit en QUEUE d'effet**
+     * (`Caitlyn, Patrolling`, `Xerath, Freed`, `Ultrasoft Poro` — task-148).
+     *
+     * La grammaire range cette phrase en DERNIER pas de l'effet — un `restrict_permission:
+     * activate_this_ability` sur la source, `while_condition: is_at_battlefield` — et non dans
+     * `useRestriction`. Ce n'est pas un pas de résolution : la 377.2.b la fait « *true in order to
+     * activate* », donc c'est une condition d'USAGE ({@see ActivationRestriction::AtABattlefield}),
+     * lue par l'offre et doublée à l'exécution comme les deux autres.
+     *
+     * **Une seule forme est lue** : toute autre condition (`Hungry Wolf`, « *if an enemy unit was
+     * chosen this turn* ») laisse le pas en place, et `restrictionModifier()` le refuse par son nom
+     * (`modifier:permission:activate_this_ability`).
+     *
+     * @param array<string, mixed> $ability
+     */
+    private function trailingUseRestriction(array $ability): ?ActivationRestriction
+    {
+        $effect = $ability['effect'] ?? null;
+        $steps = is_array($effect) && ($effect['kind'] ?? null) === 'sequence' && is_array($effect['steps'] ?? null)
+            ? $effect['steps']
+            : [];
+        $last = $steps === [] ? null : $steps[count($steps) - 1];
+
+        return is_array($last) && $this->isAtABattlefieldRestriction($last) ? ActivationRestriction::AtABattlefield : null;
+    }
+
+    /**
+     * L'effet sans la borne d'usage de queue (`#la-borne-en-queue-deffet`), ou tel quel.
+     */
+    private function withoutUseRestrictionStep(mixed $effect): mixed
+    {
+        if (!is_array($effect) || ($effect['kind'] ?? null) !== 'sequence' || !is_array($effect['steps'] ?? null)
+            || $effect['steps'] === []
+        ) {
+            return $effect;
+        }
+
+        $steps = $effect['steps'];
+        $last = $steps[count($steps) - 1];
+
+        if (!is_array($last) || !$this->isAtABattlefieldRestriction($last)) {
+            return $effect;
+        }
+
+        array_pop($steps);
+        $effect['steps'] = $steps;
+
+        return $effect;
+    }
+
+    /**
+     * Le pas exact que la grammaire écrit pour « *Use this ability only while I'm at a battlefield* ».
+     *
+     * @param array<string, mixed> $step
+     */
+    private function isAtABattlefieldRestriction(array $step): bool
+    {
+        $target = is_array($step['target'] ?? null) ? $step['target'] : [];
+        $duration = is_array($step['duration'] ?? null) ? $step['duration'] : [];
+        $condition = is_array($duration['condition'] ?? null) ? $duration['condition'] : [];
+        $of = is_array($condition['of'] ?? null) ? $condition['of'] : [];
+
+        return ($step['kind'] ?? null) === 'modifier'
+            && ($step['operation'] ?? null) === 'restrict_permission'
+            && ($step['permissionId'] ?? null) === 'activate_this_ability'
+            && ($step['amount'] ?? null) === null
+            && ($target['determiner'] ?? null) === 'self'
+            && (is_array($target['reference'] ?? null) ? ($target['reference']['role'] ?? null) : null) === 'self'
+            && ($duration['kind'] ?? null) === 'while_condition'
+            && ($condition['kind'] ?? null) === 'named'
+            && ($condition['conditionId'] ?? null) === 'is_at_battlefield'
+            && ($of['determiner'] ?? null) === 'self'
+            && (is_array($of['reference'] ?? null) ? ($of['reference']['role'] ?? null) : null) === 'self';
     }
 
     /**
@@ -4802,9 +4879,20 @@ final readonly class RiftboundEffectCompiler
         $restriction = $ability['useRestriction'] ?? null;
         // 812.1.c — `#un-legion-nest-pas-permissif`.
         $legion = $this->carriesLegion($ability) ? ActivationRestriction::Legion : null;
+        // 377.2.b — `#la-borne-en-queue-deffet`.
+        $trailing = $this->trailingUseRestriction($ability);
+
+        if ($trailing !== null && ($legion !== null || is_array($restriction))) {
+            // Deux conditions d'usage sur une capacité : `RiftboundActivation` n'en porte qu'une.
+            // Zéro occupant au corpus.
+            throw new EffectNotCompilable(
+                EffectCompilationRefusal::UnsupportedAbility,
+                'activated:use_restriction:twice',
+            );
+        }
 
         if (!is_array($restriction)) {
-            return $legion;
+            return $legion ?? $trailing;
         }
 
         if (($restriction['purposes'] ?? null) !== null) {

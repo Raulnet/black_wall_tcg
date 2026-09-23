@@ -811,12 +811,8 @@ final class RiftboundPassiveAbilityTest extends TestCase
             'static:amount:stat_ref',
         ];
 
-        // 740.1.a — `enemy` et `null` (les deux sièges) sont deux périmètres de collecte que le
-        // résolveur n'écrit pas : il balaie le Board du CONTRÔLEUR de l'objet visé.
-        yield 'each:enemy' => [
-            self::passive([], ['target' => self::target(['controller' => 'enemy'])]),
-            'static:target:each:enemy',
-        ];
+        // 740.1.a — `null` (les deux sièges) est un périmètre de collecte que le résolveur n'écrit
+        // pas. `enemy` est lu depuis la task-148 (`FriendlyGrant` `#un-camp-ennemi`).
         yield 'each sans contrôleur' => [
             self::passive([], ['target' => self::target(['controller' => null])]),
             'static:target:each:any',

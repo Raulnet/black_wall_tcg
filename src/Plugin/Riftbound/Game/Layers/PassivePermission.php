@@ -104,6 +104,20 @@ enum PassivePermission: string
      */
     case RevealedHere = 'revealed_here';
 
+    /**
+     * <a id="play-units-only-to-base"></a>
+     * **054.2 / 355.2.a — « *While I'm at a battlefield, opponents can only play units to their
+     * base* »** (`Mageseeker Warden`, ogn-070-298, task-148) : le « *only* » retire aux
+     * ADVERSAIRES du contrôleur de la source toute Location d'Unit sauf leur Base.
+     *
+     * La grammaire l'écrit en ACCORD (`grant_permission: play_units_to_base`), et c'est
+     * {@see \App\Plugin\Riftbound\Service\GameSetup\PassiveAbility} `#un-only-range-en-accord`
+     * qui le ramène ici. Lu par le FILTRE des Locations de jeu
+     * ({@see \App\Plugin\Riftbound\Game\Play\PlayPermissions::forbids()}), jamais par une
+     * couche : la 054.1 précède tout accord.
+     */
+    case PlayUnitsOnlyToBase = 'play_units_only_to_base';
+
     /** La règle dont le droit est retiré — celle qu'un refus ou une offre cite. */
     public function rule(): string
     {
@@ -116,6 +130,7 @@ enum PassivePermission: string
             self::BeReadied => '415.1',
             self::PlayToBattlefieldNotConqueredThisTurn => '054.2',
             self::RevealedHere => '811.1.b',
+            self::PlayUnitsOnlyToBase => '054.2',
         };
     }
 
@@ -143,28 +158,19 @@ enum PassivePermission: string
 
     /**
      * <a id="seulement-sur-soi"></a>
-     * **Ce droit ne se lit-il que sur sa PROPRE source ?** — vrai pour `be_readied` seul, et c'est
-     * un écart NOMMÉ au ⚖️ n°3 de la task-100 plutôt qu'un rangement.
+     * **Une POPULATION de `be_readied` ne se lit que sous un EFFET** — task-148, qui lève l'écart
+     * que la task-100 avait nommé (⚖️ n°2 de la 148, option A).
      *
-     * Le cadrage voulait que le lecteur reçoive la **source** du ready (une tâche de tour, 315, ou
-     * un effet) pour que `Maduli the Gatekeeper` refuse tout et que `Mageseeker Warden`
-     * (ogn-070-298, « *spells and abilities can't ready enemy units and gear* ») ne refuse que le
-     * second. **La grammaire n'écrit pas cette distinction** : les deux cartes produisent le même
-     * `permissionId: be_readied`, et rien dans l'artefact ne dit « *spells and abilities* ». Un
-     * paramètre de source serait donc un champ qu'aucune donnée ne remplit.
-     *
-     * Ce qui porte la décision à sa place est la **portée** : « *I can't be readied* » (la source
-     * elle-même) est honoré, une population (`each`) est refusée par son nom
-     * (`static:permission:be_readied:target:each`). Le moteur applique donc **moins** que la carte
-     * et jamais plus — l'inverse aurait figé les unités ennemies pour toute la partie, qui est
-     * exactement le dommage pour lequel l'option B avait été écartée. `Mageseeker Warden` est de
-     * toute façon refusée par son autre passive (`granted_permission:target:self:all_opponents`),
-     * donc ce refus n'a **aucun occupant** de plus.
+     * La grammaire écrit le même `permissionId` pour « *I can't be readied* » (`Maduli the
+     * Gatekeeper`) et « *spells and abilities can't ready enemy units and gear* » (`Mageseeker
+     * Warden`), et rien dans l'artefact ne dit « *spells and abilities* ». Ce qui porte la
+     * distinction est la PORTÉE, et c'est ce que les deux cartes du corpus écrivent : une
+     * restriction de SOURCE est lue à tout Readying, une POPULATION au seul Readying par un effet
+     * ({@see \App\Plugin\Riftbound\Game\Action\Ready} `#un-readying-sans-effet`) — l'Awakening
+     * Phase (415.3.a) redresse toujours les unités d'en face. Le jour où une carte écrira une
+     * population de `be_readied` SANS « *spells and abilities* », elle sera appliquée MOINS que
+     * la carte (au seul effet), jamais plus.
      */
-    public function readOnlyOnItsSource(): bool
-    {
-        return $this === self::BeReadied;
-    }
 
     /**
      * <a id="lue-depuis-la-main"></a>

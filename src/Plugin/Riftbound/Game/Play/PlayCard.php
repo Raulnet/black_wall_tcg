@@ -4188,6 +4188,10 @@ final readonly class PlayCard
             throw new TurnRuleViolationException($message, $restriction->rule(), RefusalCode::NoOtherCardFinalized);
         }
 
+        if ($restriction === ActivationRestriction::AtABattlefield) {
+            throw new TurnRuleViolationException($message, $restriction->rule(), RefusalCode::SourceNotAtABattlefield);
+        }
+
         throw new TurnRuleViolationException($message, $restriction->rule(), RefusalCode::CardAlreadyEmpowered);
     }
 

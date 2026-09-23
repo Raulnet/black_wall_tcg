@@ -108,6 +108,14 @@ final readonly class ContinuousGrant
          * (824.1.b), jamais la dépendance de la 478-479.
          */
         public ?PlayerStat $playerStat = null,
+        /**
+         * <a id="un-plancher"></a>
+         * **« *…, to a minimum of 1 [M]* »** — le plancher d'une BAISSE de passive, recopié de
+         * {@see FriendlyGrant} `#un-plancher` par la collecte et relu à chaque passe (476) : la
+         * baisse vaut `min(amount, Might − minimum)` sur la Might d'avant elle
+         * ({@see LayersResolver} `#le-plancher-dune-passive`). `null` partout ailleurs.
+         */
+        public ?int $minimum = null,
     ) {
         $this->assertIsCoherent();
     }
@@ -162,6 +170,12 @@ final readonly class ContinuousGrant
                 $this->keyword->value,
                 $this->amount,
             ));
+        }
+
+        if ($this->minimum !== null
+            && ($this->layer !== EffectLayer::Arithmetic || $this->operation !== ModifierOperation::Decrease)
+        ) {
+            throw new \LogicException('Rule 477.3.b: only an arithmetic decrease carries a minimum.');
         }
 
         if ($this->amount < 0) {

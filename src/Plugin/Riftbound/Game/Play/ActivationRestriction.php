@@ -6,6 +6,7 @@ namespace App\Plugin\Riftbound\Game\Play;
 
 use App\Plugin\Riftbound\Game\Boardgame;
 use App\Plugin\Riftbound\Game\CardInstance;
+use App\Plugin\Riftbound\Game\ZoneId;
 
 /**
  * **377.2.b — les conditions d'USAGE qu'une capacité activée porte**, et que ce moteur sait tenir.
@@ -108,12 +109,22 @@ enum ActivationRestriction: string
      */
     case Legion = 'legion';
 
+    /**
+     * <a id="a-un-battlefield"></a>
+     * **377.2.b — « *Use this ability only while I'm at a battlefield* »** (`Caitlyn,
+     * Patrolling`, `Xerath, Freed`, `Ultrasoft Poro` — task-148) : la source doit être à un
+     * Battlefield (141.1.a.1), relu sur le plateau au moment de l'offre et de l'exécution. La
+     * grammaire l'écrit en QUEUE d'effet (`RiftboundEffectCompiler` `#la-borne-en-queue-deffet`).
+     */
+    case AtABattlefield = 'at_a_battlefield';
+
     /** La règle qui fonde la restriction, pour le refus et le verdict qui la citent. */
     public function rule(): string
     {
         return match ($this) {
             self::NotEmpowered => '827.1.c.1',
             self::Legion => '812.1.c',
+            self::AtABattlefield => '377.2.b',
         };
     }
 
@@ -129,6 +140,7 @@ enum ActivationRestriction: string
         return match ($this) {
             self::NotEmpowered => !$source->isEmpowered(),
             self::Legion => $game->turnLedger()->anotherCardFinalized($source->controllerIndex(), $source->instanceId),
+            self::AtABattlefield => str_starts_with((string) $game->locationOf($source->instanceId), ZoneId::Battlefield->value.':'),
         };
     }
 }

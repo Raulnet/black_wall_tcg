@@ -194,6 +194,20 @@ final readonly class PlayPermissions
             }
         }
 
+        // 054.2 — « *opponents can only play units to their base* » (`Mageseeker Warden`,
+        // task-148, {@see PassivePermission} `#play-units-only-to-base`) : le « *only* » retire
+        // toute Location sauf la Base, au siège d'EN FACE de la source. La Base n'est jamais
+        // interrogée, et c'est ce qui fait de la restriction un « *only* ».
+        if (!$location->isBase() && $this->restrictions->forbidsPlayedCard(
+            $game,
+            $seatIndex,
+            $isUnit,
+            PassivePermission::PlayUnitsOnlyToBase,
+            $location->id(),
+        )) {
+            return true;
+        }
+
         // 355.2.a / 054.1 — « *Units can't be played here* », écrit par la carte d'un LIEU.
         return $this->restrictions->forbidsPlayedCard(
             $game,
@@ -215,12 +229,25 @@ final readonly class PlayPermissions
      */
     public function forbidsFromFacedown(Boardgame $game, int $seatIndex, CardInstance $card, int $battlefieldIndex): bool
     {
+        $isUnit = in_array('unit', $this->printed->cardTypesOf($card), true);
+        $location = PlayLocation::battlefield($battlefieldIndex)->id();
+
+        // 054.1 / 054.2 — la 811.1.d.1 FORCE la Location d'une carte cachée ; « *Can't beats
+        // Can* » la retire quand même à une Unit qu'un `Mageseeker Warden` d'en face borne à la
+        // Base (task-148) — la carte n'est alors jouable nulle part, ce que la 811.1.d.1 dit
+        // « *unless … makes this impossible* ».
         return $this->restrictions->forbidsPlayedCard(
             $game,
             $seatIndex,
-            in_array('unit', $this->printed->cardTypesOf($card), true),
+            $isUnit,
+            PassivePermission::PlayUnitsOnlyToBase,
+            $location,
+        ) || $this->restrictions->forbidsPlayedCard(
+            $game,
+            $seatIndex,
+            $isUnit,
             PassivePermission::RevealedHere,
-            PlayLocation::battlefield($battlefieldIndex)->id(),
+            $location,
         );
     }
 

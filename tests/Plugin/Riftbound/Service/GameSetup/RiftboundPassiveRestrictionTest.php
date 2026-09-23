@@ -207,10 +207,8 @@ final class RiftboundPassiveRestrictionTest extends TestCase
         // LU comme le retrait du jeu depuis la face cachée (811.1.b, ⚖️ n°3), par le filtre d'offre
         // de la 135 ({@see \App\Tests\Plugin\Riftbound\Service\GameSetup\PlayingFromFacedownTest}
         // `#revealed-here`).
-        yield 'Mageseeker Warden — une POPULATION que la 415 ne sait pas lire' => [
-            'ogn-070-298',
-            'static:permission:be_readied:target:each',
-        ];
+        // **Task-148** — `Mageseeker Warden` (ogn-070-298) a quitté cette liste : une population de
+        // `be_readied` est LUE sous un effet ({@see PassivePermission} `#seulement-sur-soi`).
     }
 
     #[DataProvider('namedRefusals')]
@@ -532,6 +530,92 @@ final class RiftboundPassiveRestrictionTest extends TestCase
     }
 
     /**
+     * **054.2 / 415 — `Mageseeker Warden` compile ses DEUX interdits** (task-148) : le « *only* »
+     * rangé en accord par la grammaire devient une restriction (`#un-only-range-en-accord`), et la
+     * population de `be_readied` est lue — les deux sous « *While I'm at a battlefield* ».
+     */
+    public function test_mageseeker_warden_compiles_its_two_restrictions(): void
+    {
+        $restrictions = $this->wardenRestrictions();
+
+        self::assertCount(2, $restrictions);
+        [$onlyToBase, $noReady] = $restrictions;
+
+        self::assertSame(PassivePermission::PlayUnitsOnlyToBase, $onlyToBase->permission);
+        self::assertTrue($onlyToBase->unitsOnly);
+        self::assertFalse($onlyToBase->friendlyOnly, '740.1.a — les ADVERSAIRES du contrôleur de la source');
+        self::assertNotNull($onlyToBase->condition, '363 — « While I\'m at a battlefield »');
+
+        self::assertSame(PassivePermission::BeReadied, $noReady->permission);
+        self::assertFalse($noReady->sourceOnly);
+        self::assertFalse($noReady->friendlyOnly);
+        self::assertSame(['unit', 'gear'], $noReady->cardTypes);
+        self::assertNotNull($noReady->condition);
+    }
+
+    /**
+     * **054.2 — un adversaire ne joue plus d'unité qu'à sa Base, tant que la Warden est à un
+     * Battlefield** : son contrôleur n'est pas touché, et la Base n'est jamais retirée.
+     */
+    public function test_the_opponent_of_a_warden_can_only_play_units_to_base(): void
+    {
+        $game = $this->board();
+        $warden = $this->unitAt($game, 0, 'warden');
+        $play = $this->play(['warden' => $this->wardenRestrictions()]);
+
+        self::assertTrue($play->forbids($game, 1, 'plain', true, PlayLocation::battlefield(1)), '054.2');
+        self::assertFalse($play->forbids($game, 1, 'plain', true, PlayLocation::base()), '054.2 — la Base reste');
+        self::assertFalse($play->forbids($game, 1, 'plain', false, PlayLocation::battlefield(1)), '« units »');
+        self::assertFalse($play->forbids($game, 0, 'plain', true, PlayLocation::battlefield(0)), '740.1.a');
+
+        // 363 — la Warden rentre à sa Base : la condition tombe, et le droit revient.
+        $game->battlefieldAt(0)->units->remove($warden->instanceId);
+        $warden->moveTo(ZoneId::Base);
+        $game->player(0)->base->add($warden);
+
+        self::assertFalse($play->forbids($game, 1, 'plain', true, PlayLocation::battlefield(1)), '363');
+    }
+
+    /**
+     * **415 — « *spells and abilities can't ready enemy units and gear* »** : un EFFET ne redresse
+     * pas une unité ennemie, l'Awakening Phase (415.3.a) si, et une unité du contrôleur de la
+     * Warden n'est pas touchée (`Ready` `#un-readying-sans-effet`).
+     */
+    public function test_a_warden_forbids_only_an_effect_to_ready_an_enemy_unit(): void
+    {
+        $game = $this->board();
+        $this->unitAt($game, 0, 'warden');
+        $enemy = $this->unitAt($game, 1, 'plain');
+        $friend = $this->unitAt($game, 0, 'plain');
+        $enemy->setExhausted(true);
+        $friend->setExhausted(true);
+
+        $ready = new Ready($this->restrictions(['warden' => $this->wardenRestrictions()]));
+
+        self::assertFalse($ready->apply($game, $enemy, 1, byAnEffect: true), '415 — un sort ne la redresse pas');
+        self::assertTrue($enemy->isExhausted());
+        self::assertTrue($ready->apply($game, $friend, 0, byAnEffect: true), '740.1.a — le camp de la Warden');
+        self::assertTrue($ready->apply($game, $enemy, 1), '415.3.a — l’Awakening Phase n’est ni un sort ni une capacité');
+    }
+
+    /**
+     * @return list<PassiveRestriction>
+     */
+    private function wardenRestrictions(): array
+    {
+        $raw = json_decode((string) file_get_contents(self::CORPUS . '/ogn-070-298.json'), true);
+        $restrictions = [];
+
+        foreach (is_array($raw) && is_array($raw['abilities'] ?? null) ? $raw['abilities'] : [] as $ability) {
+            self::assertTrue(is_array($ability) && PassiveAbility::isRestriction($ability), '054.1');
+            self::assertFalse(PassiveAbility::isPermissionGrant($ability), '#un-only-range-en-accord');
+            $restrictions = [...$restrictions, ...PassiveAbility::restrictionsIn($ability, $this->printed())];
+        }
+
+        return $restrictions;
+    }
+
+    /**
      * @param array<string, list<PassiveRestriction>> $declared
      */
     private function play(array $declared): PlayPermissions
@@ -597,7 +681,8 @@ final class RiftboundPassiveRestrictionTest extends TestCase
         // Une Might déclarée pour chaque `cardId` d'unité : `unitsOnly` la lit à la couche 0, et
         // une carte sans Might n'est pas une Unit (`PrintedCharacteristics` `#couche-zero`).
         return new DeclaredCharacteristics(
-            ['plain' => 2, 'akali' => 3, 'minotaur' => 4, 'ruin-runner' => 3, 'maduli' => 3, 'grimwyrm' => 2],
+            ['plain' => 2, 'akali' => 3, 'minotaur' => 4, 'ruin-runner' => 3, 'maduli' => 3, 'grimwyrm' => 2, 'warden' => 5],
+            typesByCardId: ['plain' => ['unit'], 'warden' => ['unit']],
             restrictionsByCardId: $declared,
         );
     }
