@@ -5,9 +5,11 @@ declare(strict_types=1);
 namespace App\Tests\Plugin\Riftbound\Command;
 
 use App\Core\Game\Entity\Game;
+use App\Plugin\Riftbound\Command\RiftboundMeasureGameCommand;
 use App\Plugin\Riftbound\Game\Decision\Scoring\SeatWeights;
 use App\Plugin\Riftbound\Service\GameSetup\RiftboundSeatPolicyResolver;
 use Doctrine\ORM\EntityManagerInterface;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Bundle\FrameworkBundle\Console\Application;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\Console\Command\Command;
@@ -79,6 +81,49 @@ final class RiftboundMeasureGameCommandTest extends KernelTestCase
         // Il échoue sur le DECK et non sur le profil : la preuve que le profil est passé.
         self::assertStringNotContainsString(SeatWeights::UNIFORM . ' » inconnu', $tester->getDisplay());
         self::assertStringContainsString('Deck introuvable', $tester->getDisplay());
+    }
+
+    /**
+     * <a id="une-graine"></a>
+     * **`--seed=N` rejoue UNE partie d'un relevé** (task-147, ⚖️ n°3) — sans défaut, parce que son
+     * absence EST la réponse « les graines 1..N de `--runs` ».
+     */
+    public function test_a_single_seed_can_be_replayed(): void
+    {
+        $definition = $this->command()->getDefinition();
+
+        self::assertTrue($definition->hasOption('seed'));
+        self::assertNull($definition->getOption('seed')->getDefault());
+        self::assertTrue($definition->getOption('seed')->isValueRequired());
+    }
+
+    /**
+     * <a id="pourquoi-elle-sarrete"></a>
+     * **Une partie non finie dit ce que son dernier plateau porte** — lu dans le payload, jamais
+     * recalculé, dans l'ordre où `advance()` pose ses questions.
+     *
+     * @param array<string, mixed> $state
+     */
+    #[DataProvider('frozenStates')]
+    public function test_an_unfinished_match_names_what_its_board_holds(array $state, string $expected): void
+    {
+        $why = new \ReflectionMethod(RiftboundMeasureGameCommand::class, 'whyItStopped');
+
+        self::assertStringContainsString($expected, (string) $why->invoke(null, $state));
+    }
+
+    /** @return iterable<string, array{array<string, mixed>, string}> */
+    public static function frozenStates(): iterable
+    {
+        $item = ['instanceId' => 'p1:ogn-185-298:2', 'status' => 'finalized'];
+
+        yield 'le gel de la graine 17' => [
+            ['chain' => ['items' => [$item]], 'priority' => ['priority' => null, 'focus' => null]],
+            'Chain non vide (1 item(s)), personne n’a Priority',
+        ];
+        yield 'une résolution suspendue' => [['continuations' => [['kind' => 'resolution']]], '419.3'];
+        yield 'un lot à ordonner' => [['pendingTriggers' => [['event' => 'move_completed']]], '383.3.d'];
+        yield 'rien du tout' => [['chain' => ['items' => []]], 'personne n’est attendu'];
     }
 
     private function command(): Command

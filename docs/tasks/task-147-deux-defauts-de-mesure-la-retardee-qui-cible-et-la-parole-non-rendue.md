@@ -162,6 +162,7 @@ n'est pas conclue), **OK** (17/17 terminées), **ERREUR** (la commande lève) �
 | `98e2e401` | task-140 mergée, **avant** la 144 | OK | 13 / 4 |
 | `105e3e65` | task-144 T1 | OK | 13 / 4 |
 | **`b76d7a13`** | **task-144 T2** — `[Legion]` en remise (`Noxus Hopeful`), « *discarded a card this turn* », la passive de soi | **GEL** | 11 / 5, sans gagnant : 1 |
+| `3de453bd` | task-144 T3 | **GEL** | 11 / 5, sans gagnant : 1 |
 
 **Le commit qui REND le gel atteignable est `b76d7a13`, et il ne l'ÉCRIT pas.** Il fait entrer
 `Noxus Hopeful` — une carte de la paire — dans ce que le moteur sait jouer, donc la partie de la
