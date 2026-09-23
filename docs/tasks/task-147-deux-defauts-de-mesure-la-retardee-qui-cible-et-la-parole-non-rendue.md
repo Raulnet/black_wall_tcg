@@ -1,0 +1,146 @@
+# Task 147 — deux défauts trouvés par la MESURE et jamais par un test : une capacité RETARDÉE qui CIBLE lève la 392 (`Targon's Peak`, entrée par la 142), et un lot de déclenchements dont la résolution reprend après une défausse laisse la Chain sans Priority (`Traveling Merchant` ×2) — deux paires CPU, deux graines, zéro schéma
+
+> **⚖️ À CONFIRMER par Raulnet** — trois ⚖️, recommandations en A. La task est en TÊTE du plan 24 :
+> un moteur qui lève ou gèle sur une paire du corpus rend chaque remesure suivante partielle (la 144 a
+> dû remplacer sa paire, la 145 a publié « 29/30 »).
+
+**Cadrée le 2026-09-23, plan 24 — affectée à OPUS** (`opus-moteur`, effort medium, en worktree, un
+seul agent, une commande à la fois). **Zéro JS/CSS, aucun schéma annoncé** : les deux défauts sont
+des pas de moteur qui se trompent sur un état que le plateau porte déjà. Les deux se REPRODUISENT
+sur `main` `2c088c0e`, et c'est la première chose que la task rejoue avant d'écrire une ligne.
+
+## Le fait — MESURÉ sur `main` `2c088c0e` (2026-09-23)
+
+| # | Paire | Graine | Ce qui se passe | Où |
+|---|---|---|---|---|
+| 1 | `Jinx Champion Deck Origin` / `Lee Sin Champion Deck` | **3** | `LogicException: Rule 392: a delayed ability has no source instance on the board.` — la commande s'arrête, les 27 graines suivantes ne se mesurent pas | `ChainItem::sourceInstanceId()` (`Game/Chain/ChainItem.php:225`) ← `PlayCard::openTriggeredTarget()` (`:1881`) ← `RiftboundPlayCardAction::targetStep()` (`:2479`) ← `pendingAbility()` (`:2175`) ← `RiftboundAdvanceSession::performEngineStep()` (`:370`) |
+| 2 | `Renekton Draft` / `Zed Look At The Moves` | **17** (session 124 du run) | `advance()` rend `null` au tour 16 : la partie n'est pas finie, personne n'est attendu — un GEL. La mesure le compte « sans gagnant : 1 », « Terminées 29/30 » | le dernier snapshot : **un item de capacité FINALISÉ** sur la Chain (`p1:ogn-185-298:2`, `Traveling Merchant`), `priority: null`, `focus: null`, aucun Showdown, aucune continuation, aucun `pendingTrigger` |
+
+**Le premier est ANTÉRIEUR à la 143 et POSTÉRIEUR à la 142**, et le second n'a pas de borne
+connue : `Targon's Peak` (ogn-289, « *When you conquer here, ready 2 runes at the end of this
+turn* ») est une ENTRANTE de la 142 — « *son "ready 2 runes" niché dans une retardée* » — donc la
+carte était refusée avant elle et lève depuis. La 144 l'a rencontré (« *reproduit sur main avant la
+143* »), la 145 l'a évité ; le gel de Renekton/Zed a été vu par la 145 « *avant comme après* », sur
+une base qui contient déjà la 144.
+
+## 1. Une capacité RETARDÉE qui CIBLE à l'étape 2 (390, 392, 355.5.b, 355.14)
+
+```
+392.    … the effect is executed regardless of whether the source of the Delayed Ability is still
+        on the board or not.
+355.5.b Abilities that target choose their targets when they are added to the chain …
+```
+
+Le plateau porte la retardée SANS source depuis le schéma 1.39
+([ADR 0054](../adr/0054-schema-1-39-un-chain-item-sans-source.md)) : `ChainItem::$instanceId` est
+`null` pour elle seule, et `ChainItem::sourceInstanceId()` **lève** « *aux endroits où elle ne peut
+pas arriver* » (`#la-source-garantie`). Ce qui la tenait hors de ces chemins était un REFUS de
+compilation, `delayed:applied:suspends:{effet}` — un arrêt de RÉSOLUTION est clefé par l'instance de
+l'item suspendu. **La 142 a ouvert un chemin que ce refus ne couvre pas** : « *ready 2 runes* » est
+une DÉSIGNATION (415 lue avec la 355.14 — deux runes à choisir), donc l'item retardé demande une
+cible à l'**étape 2** (355.5.b), par `openTriggeredTarget()`, qui construit une
+`SuspendedResolution` clefée par `sourceInstanceId()`. Le refus de la 1.39 parlait d'un arrêt de
+résolution ; celui-ci est un arrêt de **finalisation**, et personne ne l'avait nommé.
+
+**⚖️ n°1 — ce que fait le moteur d'une retardée qui cible.**
+- **Option A (recommandée)** : la lire. `SuspendedResolution` porte l'instance de l'item pour le
+  RETROUVER sur la Chain (`topChainItem()` le retrouve déjà sans elle — la 144 l'a montré pour la
+  défausse, `#la-defausse-est-figee`) ; un item retardé se retrouve par sa RECETTE (`delayedCardId`,
+  `delayedSection`, `delayedAbilityIndex`, 1.39). `openTriggeredTarget()` reçoit donc ce que la 1.39
+  porte, et l'énumérateur de cibles (`RiftboundTargetChoice`) lit la contrainte par
+  `ChainItem::effectAddress()` `#ladresse`, déjà écrit pour la compilation. Le champ
+  `SuspendedResolution::$instanceId` devient **nullable POUR CE SEUL CAS**, la stance exacte de
+  `ChainItem::$instanceId` (1.39) — la relecture LÈVE si un `null` arrive sur un item qui n'est pas
+  retardé. **Aucun schéma** : le payload de `continuations[]` porte déjà une clef `instanceId`, et
+  `null` y est une VALEUR de plus dans un champ existant… — **à vérifier en T1** : si
+  `SuspendedResolution::fromArray()` refuse `null`, c'est une montée (ADR 0023 : une valeur de plus
+  monte comme une clef de plus), et la task le dit AVANT d'écrire.
+- Option B : refuser à la compilation (`delayed:trigger:targets`), ce qui RETIRE `Targon's Peak`
+  (et le « ready N runes » de la 142 sur une retardée). Offrir moins que la carte est la stance de
+  l'ADR 0006 — mais ici le moteur SAIT désigner deux runes (la 142 l'a écrit) et ne sait pas
+  retrouver l'item : c'est un défaut de plomberie, pas une lecture manquante.
+
+**Le test qui manquait** : `DelayedAbilityTest` (task-90) pose une retardée dont l'effet ne cible
+pas. Le T1 en pose une qui cible, à partir de l'artefact de `Targon's Peak`, et rejoue le pas
+`pendingAbility()` jusqu'à la finalisation.
+
+## 2. Un lot ORDONNÉ dont l'un des items reprend après une défausse (383.3.d, 340.2, 422.1.a)
+
+```
+340.2.  After a Chain Item resolves, the Chain returns to an Open State if the Chain is empty …
+383.3.d … the controller puts them on the chain in the order of their choice.
+```
+
+Ce qu'a fait la partie (session 124, séquences 436 → 445) : deux `Traveling Merchant` (« *When I
+move, discard 1, then draw 1* ») bougent ensemble, deux cibles désignées (436, 437), deux passes de
+Priority (438, 439), un lot ordonné `order:0,1` (441), une défausse répondue par `choice:` (443,
+`first_card_in_hand`) — puis deux pas de moteur (444, 445) et plus rien : **un item FINALISÉ reste
+sur la Chain, aucun siège ne tient Priority ni Focus**. La 340.2 dit qu'après la résolution du
+premier item la Chain n'est PAS vide, donc l'état reste Closed et le contrôleur du prochain item
+doit recevoir Priority (340.4) ; quelqu'un ne l'a pas rendue.
+
+**Trois suspects, un seul coupable, et c'est une BISSECTION** — le T2 commence par elle, dans un
+worktree jetable, avec `ast:generate` PUIS `index:build` à chaque pas
+([[project_rouges_du_worktree_artefacts]] — la première bissection sans index était fausse) :
+- la 144 (`discardInResolution()` lit `topChainItem()` : sur une Chain à DEUX items, le dessus
+  est-il celui qui résout ?) ;
+- la 138 (`#un-fait-de-nimporte-quel-siege` — l'identité du fait sur le `PendingTrigger`) ;
+- la 124 (la pile de continuations : une frame répondue puis dépilée, et ce qui rend la parole).
+
+**⚖️ n°2 — ce qu'on corrige.** **Option A (recommandée)** : le SITE qui rend la parole après une
+résolution REPRISE (`resumeResolution()` → `ChainProcess::returnToAnOpenState()`), qui doit passer
+par le même chemin que les deux sorties par résolution (`#le-retrait-rend-la-parole` a payé ce
+défaut une fois pour le retrait, task-95). Option B : un garde dans `advance()` qui rend Priority
+quand la Chain n'est pas vide et que personne ne la tient — un pansement qui cacherait le prochain
+site oublié.
+
+**Le test qui manquait** : un scénario rejouable ([ADR 0010](../adr/0010-le-test-de-scenario-rejouable.md))
+avec deux déclenchées d'un même siège dont la PREMIÈRE suspend sa résolution (une défausse), et
+l'assertion que la seconde résout puis que la Chain se vide et que l'état redevient Open.
+
+## 3. Ce que la mesure doit DIRE, et qu'elle ne dit pas
+
+`riftbound:game:measure` affiche « sans gagnant : 1 » sans la graine, et un plantage arrête tout.
+**⚖️ n°3 — Option A (recommandée)** : la commande nomme la graine d'une partie non finie sur sa
+ligne (« *graine 17 : Chain non vide, personne n'a Priority* » — le dernier snapshot est sous la
+main), et gagne `--seed=N` pour rejouer UNE graine — ce qui rend `--runs=30` inutile pour une
+bissection. Option B : rien, et chaque défaut se retrouve en base à la main comme aujourd'hui.
+
+## Ce qui existe, `fichier:ligne`
+
+- `Game/Chain/ChainItem.php:205-228` (`#la-source-garantie`, 1.39), `:38-40` (`$choices`),
+  `effectAddress()` `#ladresse` ; `Game/Play/PlayCard.php:1855-1885` (`openTriggeredTarget()`),
+  `Game/Play/SuspendedResolution.php` (`$instanceId`, `$seatIndex`, `fromArray()`) ;
+  `Service/GameSetup/RiftboundPlayCardAction.php:2175` (`pendingAbility()`), `:2479` (`targetStep()`),
+  `discardInResolution()` (task-144, `#la-defausse-est-figee`) ; `RiftboundTargetChoice` ;
+  `Service/GameSetup/RiftboundEffectCompiler` `#une-retardee-ne-suspend-pas` (le refus qui ne
+  couvre pas l'étape 2) ; `Boardgame::$delayedAbilities` (1.38), `DelayedAbility::$targetInstanceId`
+  (1.52, la 138 — « ce que l'effet VISE ») ;
+- `Game/Chain/ChainProcess.php` (`finalize()`, `returnToAnOpenState()` `#346`), `PriorityAndFocus`
+  (313.2-313.5), `RiftboundAdvanceSession::engineStepIsOutstanding()` `#un-seul-lecteur` ;
+- `Command/RiftboundMeasureGameCommand.php:262-300` (la boucle, `finished`, `wins['none']`, sans
+  graine sur la ligne) ;
+- les artefacts : `Resources/Knowledge/CardAst/ogn-289-298.json` (Targon's Peak),
+  `ogn-185-298.json` (Traveling Merchant).
+
+## Tranches
+
+- **T1 — la retardée qui cible** (⚖️ n°1) : le test à partir de `Targon's Peak`, la lecture, et
+  Jinx / Lee Sin 30 parties SANS exception. Commit à part.
+- **T2 — la parole non rendue** (⚖️ n°2) : la bissection publiée (quel commit, quel site), le
+  scénario rejouable, le correctif, Renekton / Zed 30 parties **30/30 terminées**.
+- **T3 — la mesure qui nomme** (⚖️ n°3) : la graine sur la ligne, `--seed=N`.
+- **T4 — la mesure** : `make effects-coverage` avant/après (**124/594/462**, aucun chiffre ne doit
+  bouger — c'est un correctif de plomberie), la couverture par Set inchangée (OGS 0 / OGN 114 /
+  SFD 112 / UNL 126 / VEN 110), Lux/Garen (**10-20 / 18 622**), Jinx/Lee Sin et Renekton/Zed
+  30 parties chacune, 0 gel, 0 exception, `make db-e2e`, `make js-e2e`. Documentation : ce
+  dossier ; les sections du plugin — `#la-pile-de-continuations` ou `#un-declencheur-retarde`
+  (l'arrêt d'étape 2 d'une retardée), `#le-retrait-rend-la-parole` (la reprise rend la parole) —
+  puis `make moteur-index GAME=riftbound`, `make measures-index`, `make rules-index GAME=riftbound`.
+
+## Sortie attendue
+
+Deux paires du corpus redeviennent mesurables de bout en bout ; la couverture ne bouge pas ; la
+commande de mesure nomme la graine d'un gel ; deux tests de scénario tiennent les deux sites. Un
+schéma n'est attendu QUE si `SuspendedResolution::fromArray()` refuse un `instanceId` nul — et il
+monterait alors AVEC son ADR (1.56).
