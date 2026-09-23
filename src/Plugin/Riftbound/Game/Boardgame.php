@@ -1100,8 +1100,18 @@ final class Boardgame implements \JsonSerializable
      * **EXACTE** : le compilateur refusait `static:operation:grant_ability_pool`. La clef est
      * **ABSENTE** quand le texte est celui de la source, et la relecture **LÈVE** sur une valeur
      * qui n'est pas un identifiant de carte.
+     *
+     * La **1.61** (task-150, 2026-09-24, [ADR 0084](../../../../docs/adr/0084-schema-1-61-la-file-des-tours.md))
+     * ajoute **`turnQueue`** (735-738) : la file des tours à venir quand un tour supplémentaire l'a
+     * déformée — « *Take a turn after this one* » (`Time Warp`). Vide, elle est la boucle de la 736 et
+     * `advanceToNextTurn()` alterne ; non vide, elle porte les sièges des tours insérés puis du tour
+     * régulier qu'ils repoussent (`#la-file-des-tours`).
+     *
+     * Un payload 1.60 se lit donc « ***aucun tour n'a été inséré*** », ce qui est la lecture
+     * **EXACTE** : le compilateur refusait `take_additional_turn`. La relecture **LÈVE** sur une
+     * entrée qui n'est pas un siège de la partie.
      */
-    public const SCHEMA_VERSION = '1.60';
+    public const SCHEMA_VERSION = '1.61';
 
     /** @var list<Player> exactly 2 for the MVP (self::MIN_PLAYERS/MAX_PLAYERS) - kept as a list, not two named properties, so this class does not need a shape change when a later Mode of Play allows more (rule 483.1: modes range 2-4 players per GameStructure.json). */
     private array $players;
@@ -1445,6 +1455,33 @@ final class Boardgame implements \JsonSerializable
      * @var list<int>
      */
     private array $scoredThisTurn = [];
+
+    /**
+     * <a id="la-file-des-tours"></a>
+     * **735-738 — la FILE des tours à venir, quand un tour supplémentaire l'a déformée** (task-150,
+     * schéma 1.61, [ADR 0084](../../../../docs/adr/0084-schema-1-61-la-file-des-tours.md)).
+     *
+     * ```
+     * 736. Turn order is established when the game begins as a repeating set of players. This
+     *      populates a looping queue of turns …
+     * 737. When an Additional Turn is inserted into this queue, it does not change the Turn Order of
+     *      the game. The owner of the Additional Turn just has the next queued turn. After that turn
+     *      is completed, it will be removed and the queue will proceed with its previously queued
+     *      turns.
+     * ```
+     *
+     * **VIDE la quasi-totalité du temps**, et vide veut dire « la file est la boucle de la 736 » :
+     * `advanceToNextTurn()` alterne. Non vide, elle porte les SIÈGES des tours à venir, dans
+     * l'ordre, jusqu'au premier tour RÉGULIER que l'insertion a repoussé — c'est lui qui rend
+     * l'alternance juste après coup : un `Time Warp` du siège 1 joué pendant le tour du siège 0
+     * (par `Promising Future`) donne [1*, 1], et l'alternance repart du siège 1, pas du 0.
+     *
+     * **Un tour inséré va EN TÊTE** (735, « *after the current turn* ») : la 738 le montre sur son
+     * second exemple — la seconde insertion (B*) passe devant la première (D*).
+     *
+     * @var list<int>
+     */
+    private array $turnQueue = [];
 
     /**
      * @param list<Player> $players
@@ -2525,7 +2562,11 @@ final class Boardgame implements \JsonSerializable
      */
     public function advanceToNextTurn(): void
     {
-        $this->turnPlayerIndex = 1 - $this->turnPlayerIndex;
+        // 737 — un tour inséré passe devant l'alternance ; la file épuisée, la boucle de la 736
+        // reprend depuis le dernier tour pris (`#la-file-des-tours`).
+        $this->turnPlayerIndex = $this->turnQueue === []
+            ? 1 - $this->turnPlayerIndex
+            : array_shift($this->turnQueue);
         $this->turnNumber++;
         $this->setPhase(Phase::Awaken);
         // 470 — « once per Battlefield **per turn** », donc l'ardoise se remet à zéro ici et
@@ -2536,6 +2577,39 @@ final class Boardgame implements \JsonSerializable
         // endroit et pour la MÊME raison. Les deux ardoises ont le même cycle de vie, donc les
         // séparer ferait deux endroits à tenir d'accord (`TurnLedger` `#pourquoi-stocke`).
         $this->turnLedger->clear();
+    }
+
+    /**
+     * **735 — insérer un tour supplémentaire pour ce siège, juste après le tour courant.**
+     *
+     * Une file vide reçoit le tour inséré PUIS le tour régulier qu'il repousse (`#la-file-des-tours`) :
+     * sans ce second, l'alternance repartirait du propriétaire du tour inséré. Une file non vide
+     * reçoit le tour EN TÊTE (738). La 485.7 ne se rejoue pas : la rune du second joueur est lue
+     * par `hasChannelled()`, pas par le numéro de tour.
+     */
+    public function insertAdditionalTurn(int $seatIndex): void
+    {
+        if (!isset($this->players[$seatIndex])) {
+            throw new \LogicException(sprintf('Rule 735: seat %d takes no turn in this game.', $seatIndex));
+        }
+
+        if ($this->turnQueue === []) {
+            $this->turnQueue = [$seatIndex, 1 - $this->turnPlayerIndex];
+
+            return;
+        }
+
+        array_unshift($this->turnQueue, $seatIndex);
+    }
+
+    /**
+     * **736 — les sièges des tours à venir quand la file est déformée**, `[]` quand elle est la boucle.
+     *
+     * @return list<int>
+     */
+    public function turnQueue(): array
+    {
+        return $this->turnQueue;
     }
 
     /**
@@ -2947,6 +3021,9 @@ final class Boardgame implements \JsonSerializable
             'pendingTriggers' => $this->pendingTriggers,
             // 470 — les Battlefields déjà scorés CE tour. Voir la propriété `#470`.
             'scoredThisTurn' => $this->scoredThisTurn,
+            // 735-738 — la file des tours à venir, VIDE la quasi-totalité du temps. Voir la
+            // propriété `#la-file-des-tours`.
+            'turnQueue' => $this->turnQueue,
             // 383.1.b — les faits de CE tour, dans l'ordre. Voir la propriété
             // `#registre-du-tour` : la file d'événements, elle, n'est jamais sérialisée.
             'turnLedger' => $this->turnLedger,
@@ -3012,6 +3089,10 @@ final class Boardgame implements \JsonSerializable
             ? Showdown::fromArray($data['showdown'])
             : null;
         $game->scoredThisTurn = array_values(array_map(intval(...), $data['scoredThisTurn'] ?? []));
+        // Absente d'un état 1.60, et « aucun tour n'a été inséré » en est la lecture EXACTE : le
+        // compilateur refusait `take_additional_turn`, donc rien ne pouvait déformer la file. La
+        // relecture LÈVE sur un siège qui n'en est pas un (`#la-file-des-tours`).
+        $game->turnQueue = self::turnQueueFrom($data['turnQueue'] ?? [], count($game->players));
         // Absent d'un état 1.34, et « aucun événement ce tour » en est la lecture EXACTE plutôt
         // qu'un défaut : rien ne comptait avant cette tranche, donc aucun plateau antérieur ne
         // pouvait porter un ordinal. La relecture LÈVE sur un événement inconnu
@@ -3120,5 +3201,29 @@ final class Boardgame implements \JsonSerializable
         );
 
         return $game;
+    }
+
+    /**
+     * `#la-file-des-tours` — relue, ou un refus : un siège qui n'est pas un entier de la partie.
+     *
+     * @return list<int>
+     */
+    private static function turnQueueFrom(mixed $raw, int $seats): array
+    {
+        if (!is_array($raw)) {
+            throw new \InvalidArgumentException('Rule 736: a turn queue is a list of seats.');
+        }
+
+        $queue = [];
+
+        foreach ($raw as $seat) {
+            if (!is_int($seat) || $seat < 0 || $seat >= $seats) {
+                throw new \InvalidArgumentException(sprintf('Rule 736: "%s" is not a seat of this game.', json_encode($seat)));
+            }
+
+            $queue[] = $seat;
+        }
+
+        return $queue;
     }
 }

@@ -245,3 +245,9 @@ Le sort témoin de `GameSessionPlaySpellTest` (`UNPLAYABLE_SPELL`, la couche `no
 | `The Dreaming Tree` (ogn-292-298) | `unsupported_trigger:ordinal:filtered_subject` → `…:filtered_subject:location` — le refus nomme désormais ce qui manque, un LIEU passé que rien ne relit |
 
 Fumée CPU, `Lux Infinite 1` / `Jayce Aurora Blue 1`, graines 1..4 : 4/4 terminées, aucune exception.
+
+**Après T3** (Time Warp, schéma **1.61**, [ADR 0084](../adr/0084-schema-1-61-la-file-des-tours.md)) —
+OGN 92 → **91** : `Time Warp` (ogn-122-298) `unsupported_effect:take_additional_turn` → **entre**.
+**Écart au cadrage** : le champ s'appelle `turnQueue` et non `additionalTurns[]` — il porte aussi le
+tour RÉGULIER que l'insertion repousse, sans quoi un tour inséré pour l'AUTRE siège ferait repartir
+l'alternance de travers (737, voir l'ADR).

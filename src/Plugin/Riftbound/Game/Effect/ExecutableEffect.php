@@ -768,6 +768,23 @@ enum ExecutableEffect: string implements CompiledInstruction
     case Recall = 'recall';
 
     /**
+     * <a id="un-tour-apres-celui-ci"></a>
+     * **735 — « *Take a turn after this one* »** (`Time Warp`, task-150, ⚖️ n°4 option A, schéma 1.61).
+     *
+     * ```
+     * 735. Certain Game Effects will instruct a player to "take a turn after this." These effects
+     *      create a temporary Additional Turn owned by that player that is inserted into the turn
+     *      queue after the current turn.
+     * ```
+     *
+     * Un JOUEUR et aucun objet : rien à désigner (355.8), aucun nombre (le corpus n'écrit jamais
+     * « deux tours » — deux `Time Warp` font deux tours, 738). Le tour est inséré pour le siège qui
+     * ACCOMPLIT (411.1), le contrôleur de la résolution, dans la file que `Boardgame` porte
+     * (`Boardgame` `#la-file-des-tours`).
+     */
+    case TakeAdditionalTurn = 'take_additional_turn';
+
+    /**
      * **`CompiledInstruction::label()`** — et c'est l'`effectId` lui-même, jamais autre chose.
      *
      * Le nom d'une Game Action est le mot du vocabulaire fermé qui la désigne ; le journal, la
@@ -811,6 +828,7 @@ enum ExecutableEffect: string implements CompiledInstruction
             self::Predict => '436.1',
             // 194.1.c — le point se gagne dans les Game Concepts, hors du bloc 4xx (`#gain-point`).
             self::GainPoint => '194.1.c',
+            self::TakeAdditionalTurn => '735',
             // 424 — la Game Action que ce handler effectue, et son seul geste est un cri.
             self::Reveal => '424',
             self::Counter => '425',
@@ -853,6 +871,8 @@ enum ExecutableEffect: string implements CompiledInstruction
             // 416 — « *recycle the rest* » ne désigne personne : les cartes sont celles qu'un
             // `predict` a fait regarder, et rien n'est choisi (`#recycle-une-seule-forme`).
             self::GainXp, self::Predict, self::GainPoint, self::Reveal, self::Recycle => false,
+            // 735 — un joueur prend un tour : rien à désigner (`#un-tour-apres-celui-ci`).
+            self::TakeAdditionalTurn => false,
             // 426.3 — « *Buff [one or more units]* » : le dictionnaire dit `targeting.required:
             // true`, et le compilateur n'accepte que la forme à cible unique (355.9).
             // 818.1.b.1 — « *Equip's choice is a Target.* » La cible d'un `attach` est le PORTEUR
@@ -1027,7 +1047,7 @@ enum ExecutableEffect: string implements CompiledInstruction
             self::AddResource, self::Return, self::Move, self::CreateObject, self::GainXp,
             self::Predict, self::GainPoint, self::Reveal, self::Counter, self::Stun,
             self::Burn, self::Play, self::Banish, self::Recycle, self::PlaceInZone,
-            self::GainControl, self::LoseControl, self::Recall => 'target',
+            self::GainControl, self::LoseControl, self::Recall, self::TakeAdditionalTurn => 'target',
         };
     }
 
@@ -1217,7 +1237,8 @@ enum ExecutableEffect: string implements CompiledInstruction
             // pris ou renvoyés sont deux CIBLES, jamais une quantité.
             self::GainControl, self::LoseControl, self::Recall,
             self::Return, self::Move, self::CreateObject, self::Stun, self::Counter,
-            self::Play, self::Banish => false,
+            // 735 — « *take a turn* » n'a pas de quantité : deux tours sont deux instructions (738).
+            self::Play, self::Banish, self::TakeAdditionalTurn => false,
             // 422.5 — « *This action is formatted as "Discard X."* » : le nombre EST le paramètre.
             // 429.5 — « *Add [2]* » veut dire 2 Energy : le nombre est le montant crédité.
             // 823.1.c.1 / 730.1 — « *gains X XP* » : le nombre EST le paramètre.
@@ -1263,7 +1284,9 @@ enum ExecutableEffect: string implements CompiledInstruction
             self::Exhaust, self::Ready, self::Heal, self::Kill, self::Buff, self::Attach,
             self::Empower, self::Return, self::Move, self::CreateObject, self::Stun,
             self::GainControl, self::LoseControl, self::Recall,
-            self::Counter, self::Play, self::Banish, self::PlaceInZone => false,
+            self::Counter, self::Play, self::Banish, self::PlaceInZone,
+            // 735 — aucun nombre (`#un-tour-apres-celui-ci`).
+            self::TakeAdditionalTurn => false,
         };
     }
 

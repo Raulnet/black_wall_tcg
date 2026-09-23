@@ -188,6 +188,14 @@ final class ExecutableEffectTest extends TestCase
                 continue;
             }
 
+            // 735 — HUITIÈME exception nommée (task-150) : un tour supplémentaire n'est pas une Game
+            // Action. Le règlement le range dans les règles de TOUR (733-738), pas dans le bloc 4xx.
+            if ($case === ExecutableEffect::TakeAdditionalTurn) {
+                self::assertSame('735', $case->rule(), 'le tour supplémentaire cite la 735');
+
+                continue;
+            }
+
             self::assertMatchesRegularExpression('/^4\d\d$/', $case->rule(), $case->value);
         }
     }

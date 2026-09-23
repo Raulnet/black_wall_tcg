@@ -779,6 +779,7 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         'ogn-120-298',
         'ogn-121-298',
         'ogn-121a-298',
+        'ogn-122-298',
         'ogn-123-298',
         'ogn-124-298',
         // **363 (task-144)** — `Bilgewater Bully` : « *While I'm buffed, I have [Ganking]* ». La
@@ -1270,6 +1271,7 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         'ogn-120-298',
         'ogn-121-298',
         'ogn-121a-298',
+        'ogn-122-298',
         'ogn-123-298',
         'ogn-124-298',
         // **363 (task-144)** — `Bilgewater Bully` : « *While I'm buffed, I have [Ganking]* ». La

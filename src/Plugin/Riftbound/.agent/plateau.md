@@ -506,6 +506,21 @@ prend l'identifiant servi par l'offre — le compte est dans la mesure de la tas
 de la main ou du Trash ; une unité du plateau n'y a aucun geste, et c'est le **troisième** contexte
 de `.fx-target` pour la même question (`#refonte-chaine-et-trash`).
 
+<a id="un-tour-supplementaire"></a>
+**UN TOUR SUPPLÉMENTAIRE NE SE VOIT NULLE PART** (task-150, schéma 1.61, **zéro ligne de JS**). `Time
+Warp` insère un tour dans la file (735-738, `Boardgame` `#la-file-des-tours`), et l'écran de tour
+dessine le Turn Player et la phase — rien ne dit que ce tour-ci est un tour **inséré** ni qui joue
+après lui. `state.turnQueue` est servi brut (ADR 0012) et la projection n'en porte rien. Ce qu'une
+spécification doit trancher : où se lit « *tour supplémentaire* » (le marqueur « \* » de la 738), et
+si l'écran montre la file entière ou seulement le prochain siège.
+
+<a id="chaque-joueur-regarde-au-navigateur"></a>
+**ET LE LOT DE L'ADVERSAIRE ARRIVE SANS PORTE PROPRE** (task-150, `Promising Future`) : la question
+de la 436.1 est posée à CHAQUE siège, l'un après l'autre, au même rang — donc un joueur humain reçoit
+une attente `choice` au milieu de la résolution d'un sort ADVERSE, sur le dessus de SON deck (108.2.a,
+masquée pour l'autre siège). C'est la forme de `#predire-au-navigateur` sans le « *keep* » (« *chooses
+one* » n'est pas un « you may »), et la même porte manque.
+
 <a id="ce-quune-revelation-montre"></a>
 **CE QU'UNE RÉVÉLATION MONTRE N'EST SERVI NULLE PART** (task-72 T2, **zéro ligne de JS écrite**).
 Le handler `reveal` (424) présente les N cartes du dessus du Main Deck « *to all players* » et la

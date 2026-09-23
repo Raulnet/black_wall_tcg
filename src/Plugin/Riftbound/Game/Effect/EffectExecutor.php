@@ -933,6 +933,10 @@ final readonly class EffectExecutor
             // 413 — 413.4 avec son Burn Out, que `TurnDraw` séquence pour n'importe quel siège.
             ExecutableEffect::Draw => $this->draw->forSeat($game, $seatIndex, (int) $step->amount),
 
+            // 735 — un tour de plus, pour le siège qui ACCOMPLIT (411.1), inséré dans la file que le
+            // plateau porte ({@see Boardgame::insertAdditionalTurn()}, schéma 1.61).
+            ExecutableEffect::TakeAdditionalTurn => $game->insertAdditionalTurn($seatIndex),
+
             // 430 — 430.4.b : « Players may also Channel runes when Game Effects direct them to do
             // so ». 430.2.a fait entrer les runes prêtes, la 430.2 laisse la carte stipuler
             // l'inverse ({@see EffectStep} `#letat-dentree-dune-rune`), et la 430.3 borne à ce que

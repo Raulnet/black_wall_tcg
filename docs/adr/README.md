@@ -2,7 +2,7 @@
 
 Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make adr-index`). Un ADR par décision, numéroté chronologiquement par date de décision, corps mot pour mot — la forme est décrite dans [0000](0000-format-des-adr.md).
 
-**84 ADR.**
+**85 ADR.**
 
 | N° | Date | Statut | Titre |
 |---|---|---|---|
@@ -90,3 +90,4 @@ Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make ad
 | [0081](0081-schema-1-58-plusieurs-buffs.md) | 2026-09-23 | acceptée | Schéma 1.58 — plusieurs Buffs sur une unité (426.1.b.2, 703) |
 | [0082](0082-schema-1-59-la-couche-trait.md) | 2026-09-23 | acceptée | Schéma 1.59 — la couche Trait : une Might POSÉE (477.1) |
 | [0083](0083-schema-1-60-les-capacites-empruntees.md) | 2026-09-23 | acceptée | Schéma 1.60 — les capacités EMPRUNTÉES (477.2) |
+| [0084](0084-schema-1-61-la-file-des-tours.md) | 2026-09-24 | acceptée | Schéma 1.61 — la file des tours (735-738) |
