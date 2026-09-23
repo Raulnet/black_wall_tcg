@@ -130,6 +130,14 @@ enum UnplayableReason: string
     case NoOtherCardPlayed = 'no_other_card_played';
 
     /**
+     * **054.1 — ce JOUEUR s'est vu retirer le droit de jouer cette carte** (schéma 1.54, task-145) :
+     * « *opponents can't play cards this turn* » (`Brynhir Thundersong`). Couche `restricted` —
+     * ce qui l'ouvre n'est pas le pas suivant mais la fin du tour (317.2.c) —, et le détail porte
+     * le droit retiré ({@see \App\Plugin\Riftbound\Game\PlayerRestriction}).
+     */
+    case PlayForbidden = 'play_forbidden';
+
+    /**
      * **Le motif que porte une condition d'usage non satisfaite** (377.2.b).
      *
      * La traduction vit ici et non sur {@see ActivationRestriction}, pour la raison qui garde
@@ -156,7 +164,7 @@ enum UnplayableReason: string
             self::NotPlayableFromHand => UnplayableLayer::NotFromHand,
             self::CostNotRepresentable, self::CostNotPayable => UnplayableLayer::NotPayable,
             self::NoLegalTarget, self::NoLegalLocation => UnplayableLayer::NoLegalChoice,
-            self::AlreadyEmpowered, self::NoOtherCardPlayed => UnplayableLayer::Restricted,
+            self::AlreadyEmpowered, self::NoOtherCardPlayed, self::PlayForbidden => UnplayableLayer::Restricted,
             default => UnplayableLayer::NotNow,
         };
     }
@@ -184,6 +192,7 @@ enum UnplayableReason: string
             // celle-ci dit LAQUELLE — et c'est celle que le joueur doit pouvoir chercher.
             self::AlreadyEmpowered => '827.1.c.1',
             self::NoOtherCardPlayed => '812.1.c',
+            self::PlayForbidden => '054.1',
         };
     }
 }

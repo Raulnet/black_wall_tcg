@@ -63,12 +63,22 @@ final readonly class PoolSelection
      *                           et zéro est une réponse (436.1.a lue pour ce geste). `false` quand
      *                           la carte écrit « *Put 1 into your hand* » — il n'y a rien à décliner
      * @param PoolRest $rest     ce que la carte fait des cartes NON prises
+     * @param list<string> $cardTypeIds 355.9 — les classifications que la prise admet, `[]` quand la
+     *                                  carte n'en nomme aucune (`#une-prise-typee`)
      */
     public function __construct(
         public int $size,
         public bool $public,
         public bool $optional,
         public PoolRest $rest,
+        /**
+         * <a id="une-prise-typee"></a>
+         * **355.9 — « *You may banish a UNIT from among them* »** (`Reinforce`, task-145) : la prise
+         * est bornée par une classification, lue par le lecteur unique de la population
+         * ({@see PoolCandidates::forStep()}). `[]` veut dire « la carte n'en nomme aucune » — la
+         * forme des quatre cartes de la task-136.
+         */
+        public array $cardTypeIds = [],
     ) {
         if ($size < 1) {
             throw new \InvalidArgumentException('Rule 436.1: a looked-at pool holds at least one card.');

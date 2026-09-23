@@ -297,6 +297,22 @@ final readonly class PlayCard
         if (!$limited) {
             $this->assertTiming($game, $isReaction);
         }
+
+        // <a id="un-droit-retire-a-un-joueur"></a>
+        // 054.1 (schéma 1.54, task-145) — le refus DOUBLÉ du droit retiré à ce joueur : l'offre ne
+        // porte pas la carte (`RiftboundPlayableCards` `#un-droit-retire`), mais une liste peut être
+        // contournée, une règle non. Il vaut aussi pour une Limited Action (419.3.a) : « *can't
+        // play cards* » ne distingue pas la façon dont on joue. `Game/` ne lit pas le corpus, donc
+        // la classification qui compte — « est-ce un sort ? » — vient de la SORTE de Chain Item.
+        $forbidden = $game->player($seatIndex)->forbiddenToPlay($kind === ChainItemKind::Spell ? ['spell'] : []);
+
+        if ($forbidden !== null) {
+            throw new TurnRuleViolationException(
+                sprintf('Rule 054.1: seat %d may not play this card this turn (%s).', $seatIndex, $forbidden->value),
+                '054.1',
+                RefusalCode::ActionNotOffered,
+            );
+        }
         // 811.1.d.1 — le Battlefield où la carte était cachée, lu AVANT qu'elle ne quitte sa zone :
         // c'est lui que la Location doit nommer, gear compris (811.1.d.1.a). `null` partout ailleurs.
         $facedownAt = $fromFacedown ? $this->facedownBattlefieldOf($game, $instanceId) : null;
@@ -1015,6 +1031,33 @@ final readonly class PlayCard
                 // est qu'aucun coût n'est servi.
                 || $effect->steps[$suspendedAt]->isOptional()
             ) {
+                $gate = $effect->steps[$suspendedAt]->effect;
+
+                if ($gate instanceof CostGatedInstruction && $gate->punitive) {
+                    // <a id="la-question-a-lautre-siege"></a>
+                    // **« *unless ITS CONTROLLER …* »** (task-145, ⚖️ n°2) : la question va au
+                    // contrôleur de l'objet que le rang payeur a désigné (189), lu MAINTENANT. Un
+                    // objet parti ne demande rien — ce qui aurait été subi porte sur lui, et la
+                    // 359.3.e.6 l'ignore ({@see CostGatedInstruction} `#un-unless-est-une-porte-inversee`).
+                    $payer = $this->effects->controllerOfTargetAt($game, $gate->payerStep, $single);
+
+                    if ($payer === null) {
+                        $step = $suspendedAt + 1;
+
+                        continue;
+                    }
+
+                    $game->suspendResolution(new SuspendedResolution(
+                        $item->sourceInstanceId(),
+                        $payer,
+                        $suspendedAt,
+                        1,
+                        SuspensionStage::ResolutionCost,
+                    ));
+
+                    return true;
+                }
+
                 $game->suspendResolution(new SuspendedResolution(
                     $item->sourceInstanceId(),
                     // 411.1 — « *When a player plays a unit here, **THEY** may pay [1] …* » : la
@@ -1046,6 +1089,19 @@ final readonly class PlayCard
             // (task-136). Un pas qui désigne dans un lot est un `play` ou un `place_in_zone` ;
             // laisser `isLimitedPlay()` répondre d'abord ferait jouer une carte que personne n'a
             // désignée, ce que la 355.9.a interdit (`#le-lot-est-une-question`).
+            // <a id="ouvrir-le-split"></a>
+            // 355.14.e — le DIXIÈME arrêt ({@see SuspensionStage::Split}) : la répartition se décide
+            // ici, en résolution, entre les cibles figées à la finalisation (355.14.b).
+            if ($effect->steps[$suspendedAt]->splitsItsAmount) {
+                if ($this->openSplit($game, $item, $effect->steps[$suspendedAt], $suspendedAt, $targets[$suspendedAt] ?? [])) {
+                    return true;
+                }
+
+                $step = $suspendedAt + 1;
+
+                continue;
+            }
+
             if ($effect->steps[$suspendedAt]->selectsFromPool()) {
                 if ($this->openPoolSelection($game, $item, $effect->steps[$suspendedAt], $suspendedAt)) {
                     return true;
@@ -1168,6 +1224,15 @@ final readonly class PlayCard
         ?ActivationCosts $cost,
     ): void {
         [$item, $suspended] = $this->assertResolutionCostIsOpen($game, $seatIndex);
+
+        $gate = ($effect->steps[$suspended->stepIndex] ?? null)?->effect;
+
+        if ($gate instanceof CostGatedInstruction && $gate->punitive) {
+            $this->payTheUnlessPrice($game, $seatIndex, $item, $effect, $suspended->stepIndex, $targets, $gate);
+            $game->answerSuspendedResolution();
+
+            return;
+        }
 
         // 383.3.a.3 — le « *you may* » NU : rien à payer, donc le pas MARQUÉ s'exécute tel quel
         // ({@see \App\Plugin\Riftbound\Game\Effect\EffectExecutor::performOptionalStep()}). Un coût
@@ -1377,16 +1442,86 @@ final readonly class PlayCard
      * tapées, leur produit reste au pool jusqu'à la 316.3. Les rendre serait la reprise de la
      * 444.2.a, qui ne concerne pas ce geste.
      *
+     * @param array<int, string> $targets 355.15 — les cibles figées, lues par l'instruction SUBIE
+     *                                    d'un « *unless* » (`#refuser-le-prix`)
+     *
      * @throws TurnRuleViolationException
      */
-    public function declineResolutionCost(Boardgame $game, int $seatIndex): void
-    {
-        $this->assertResolutionCostIsOpen($game, $seatIndex);
+    public function declineResolutionCost(
+        Boardgame $game,
+        int $seatIndex,
+        ?CompiledEffect $effect = null,
+        array $targets = [],
+    ): void {
+        [$item, $suspended] = $this->assertResolutionCostIsOpen($game, $seatIndex);
+        $gate = ($effect?->steps[$suspended->stepIndex] ?? null)?->effect;
+
+        if ($gate instanceof CostGatedInstruction && $gate->punitive && $effect !== null) {
+            // <a id="refuser-le-prix"></a>
+            // **« *unless* » décliné : l'instruction est SUBIE** (task-145) — la porte inversée
+            // exécute son `then` au nom du CONTRÔLEUR de la résolution, jamais du payeur qui vient
+            // de refuser ({@see CostGatedInstruction} `#un-unless-est-une-porte-inversee`).
+            $this->effects->performGatedEffect(
+                $game,
+                $item->controllerIndex,
+                $effect,
+                $suspended->stepIndex,
+                $targets,
+                $item->instanceId,
+                $item->identity,
+            );
+        }
 
         // **Rien d'autre**, et c'est le contrat : la 359.3.e.6 fait ignorer l'instruction, donc le
         // `then` ne s'exécute pas et `resumeResolution()` repart au rang SUIVANT — le même chemin
         // que toute autre réponse de résolution.
         $game->answerSuspendedResolution();
+    }
+
+    /**
+     * <a id="payer-le-prix"></a>
+     * **« *unless its controller pays [2]* » ACCEPTÉ : le payeur paie, et l'instruction est
+     * SAUTÉE** (task-145, ⚖️ n°2). Les ressources viennent du pool du PAYEUR (444.1) — le siège qui
+     * répond —, les instructions du prix (« *has you draw 2* ») sont faites par le CONTRÔLEUR de la
+     * résolution, que la carte nomme « *you* ».
+     *
+     * @param array<int, string> $targets
+     *
+     * @throws TurnRuleViolationException
+     */
+    private function payTheUnlessPrice(
+        Boardgame $game,
+        int $seatIndex,
+        ChainItem $item,
+        CompiledEffect $effect,
+        int $stepIndex,
+        array $targets,
+        CostGatedInstruction $gate,
+    ): void {
+        if ($gate->cost !== null) {
+            $player = $game->player($seatIndex);
+            $for = Payable::other($game->showdown() !== null);
+
+            if (!$gate->cost->resources->coveredBy($player->spendableEnergy($for), $player->spendablePower($for))) {
+                throw new TurnRuleViolationException(
+                    'Rule 444.1: the Rune Pool does not hold this cost.',
+                    '444.1',
+                    RefusalCode::CostNotPayable,
+                );
+            }
+
+            $this->pay($game, $seatIndex, $gate->cost->resources, $for);
+        }
+
+        $this->effects->performGatedPrice(
+            $game,
+            $item->controllerIndex,
+            $effect,
+            $stepIndex,
+            $targets,
+            $item->instanceId,
+            $item->identity,
+        );
     }
 
     /**
@@ -2265,6 +2400,187 @@ final readonly class PlayCard
     }
 
     /**
+     * **355.14.e — ouvrir la répartition, ou la trancher quand elle n'a qu'une réponse.**
+     *
+     * Les cibles sont celles de la 355.14.b, relues vivantes : une cible partie cesse d'en être une
+     * (359.3.e.6). Une seule cible prend TOUT (355.10.d.2), aucune n'en prend rien ; plusieurs
+     * ouvrent l'arrêt avec `remaining` = le montant à répartir, Bonus de la 715.3 compris
+     * ({@see EffectExecutor::splitTotal()}).
+     *
+     * **⚠️ Plus de cibles que de dégâts (355.14.h) n'a AUCUN occupant** — un montant constant de
+     * N fait désigner au plus N cibles (355.14.c), et rien ne réduit le montant. Le geste de la
+     * 355.14.h (le contrôleur choisit lesquelles cessent d'être des cibles) n'est donc pas écrit :
+     * les premières désignées sont gardées, un aveu nommé plutôt qu'une question sans occupant.
+     *
+     * @param string|list<string> $designated
+     *
+     * @return bool `true` quand la question est posée et que le plateau porte l'arrêt
+     */
+    private function openSplit(Boardgame $game, ChainItem $item, EffectStep $step, int $stepIndex, string|array $designated): bool
+    {
+        $alive = $this->aliveSplitTargets($game, is_string($designated) ? [$designated] : $designated);
+
+        if ($alive === []) {
+            return false;
+        }
+
+        $total = $this->effects->splitTotal($game, $item->controllerIndex, $step, $item->instanceId, $alive[0]);
+        $alive = array_slice($alive, 0, max(1, $total));
+
+        if (count($alive) === 1) {
+            $this->effects->dealSplit($game, [$alive[0]->instanceId => $total]);
+
+            return false;
+        }
+
+        $game->suspendResolution(new SuspendedResolution(
+            $item->sourceInstanceId(),
+            $item->controllerIndex,
+            $stepIndex,
+            $total,
+            SuspensionStage::Split,
+        ));
+
+        return true;
+    }
+
+    /**
+     * <a id="repartir"></a>
+     * **355.14.e / 355.14.f — une cible reçoit son montant**, et la dernière prend le reste.
+     *
+     * Le montant est FIGÉ dans la table de l'item (`split:{rang}:{instance}`, 355.15), et
+     * `remaining` décroît de ce montant. Chaque cible encore sans montant doit pouvoir en recevoir
+     * au moins 1 (355.14.g), donc un montant qui en priverait une est refusé. Quand il n'en reste
+     * qu'une, elle reçoit le reste sans question, et TOUTE la répartition est infligée d'un coup —
+     * la 340.1 n'ouvre aucune fenêtre entre deux réponses.
+     *
+     * @param array<int, string|list<string>> $targets les désignations figées, rang par rang
+     *
+     * @throws TurnRuleViolationException
+     */
+    public function assignSplit(
+        Boardgame $game,
+        int $seatIndex,
+        ChainItem $item,
+        CompiledEffect $effect,
+        array $targets,
+        string $instanceId,
+        int $amount,
+    ): void {
+        $suspended = $game->suspendedResolution();
+
+        if ($suspended === null || $suspended->isAnswered() || !$suspended->stage->asksForASplit()) {
+            throw new TurnRuleViolationException(
+                'Rule 355.14.e: no resolution is waiting for damage to be split.',
+                '355.14.e',
+                RefusalCode::NobodyIsAwaited,
+            );
+        }
+
+        if ($suspended->seatIndex !== $seatIndex) {
+            throw new TurnRuleViolationException(sprintf(
+                'Rule 355.14.e: seat %d controls this split, not seat %d.',
+                $suspended->seatIndex,
+                $seatIndex,
+            ), '355.14.e', RefusalCode::NotYourSeat);
+        }
+
+        $rank = $suspended->stepIndex;
+        $unassigned = $this->unassignedSplitTargets($game, $item, $rank, $targets[$rank] ?? []);
+        $ceiling = $suspended->remaining - (count($unassigned) - 1);
+
+        if (!in_array($instanceId, array_map(static fn (CardInstance $card): string => $card->instanceId, $unassigned), true)
+            || $amount < 1
+            || $amount > $ceiling
+        ) {
+            throw new TurnRuleViolationException(
+                sprintf('Rule 355.14.f: %d damage to "%s" is not a valid part of this split.', $amount, $instanceId),
+                '355.14.f',
+                RefusalCode::ActionNotOffered,
+            );
+        }
+
+        $item->choose(self::splitKey($rank, $instanceId), $amount);
+        $left = $suspended->remaining - $amount;
+        $rest = array_values(array_filter(
+            $unassigned,
+            static fn (CardInstance $card): bool => $card->instanceId !== $instanceId,
+        ));
+
+        $game->clearSuspendedResolution();
+
+        if (count($rest) === 1) {
+            // 355.10.d.2 — la dernière n'a qu'une réponse : le reste.
+            $item->choose(self::splitKey($rank, $rest[0]->instanceId), $left);
+            $this->effects->dealSplit($game, $this->splitAmountsOf($item, $rank));
+            $left = 0;
+        }
+
+        $game->suspendResolution(new SuspendedResolution(
+            $suspended->instanceId,
+            $seatIndex,
+            $rank,
+            $left,
+            SuspensionStage::Split,
+        ));
+    }
+
+    /**
+     * Les cibles de ce rang encore SANS montant, vivantes, dans l'ordre de leur désignation.
+     *
+     * @param string|list<string> $designated
+     *
+     * @return list<CardInstance>
+     */
+    public function unassignedSplitTargets(Boardgame $game, ChainItem $item, int $rank, string|array $designated): array
+    {
+        return array_values(array_filter(
+            $this->aliveSplitTargets($game, is_string($designated) ? [$designated] : $designated),
+            static fn (CardInstance $card): bool => $item->choice(self::splitKey($rank, $card->instanceId)) === null,
+        ));
+    }
+
+    public static function splitKey(int $rank, string $instanceId): string
+    {
+        return sprintf('split:%d:%s', $rank, $instanceId);
+    }
+
+    /**
+     * @param list<string> $designated
+     *
+     * @return list<CardInstance>
+     */
+    private function aliveSplitTargets(Boardgame $game, array $designated): array
+    {
+        $alive = [];
+
+        foreach ($designated as $instanceId) {
+            $card = $game->findCard($instanceId);
+
+            if ($card !== null && $card->zone()->isOnBoard()) {
+                $alive[] = $card;
+            }
+        }
+
+        return $alive;
+    }
+
+    /** @return array<string, int> */
+    private function splitAmountsOf(ChainItem $item, int $rank): array
+    {
+        $prefix = sprintf('split:%d:', $rank);
+        $amounts = [];
+
+        foreach ($item->choices() as $key => $value) {
+            if (str_starts_with((string) $key, $prefix) && is_int($value)) {
+                $amounts[substr((string) $key, strlen($prefix))] = $value;
+            }
+        }
+
+        return $amounts;
+    }
+
+    /**
      * **424.1 — présenter les N cartes du lot**, un cri pour toutes (la forme de
      * `EffectExecutor::reveal()`, dont c'est la même action).
      */
@@ -2416,6 +2732,17 @@ final readonly class PlayCard
         // trouvent sans qu'aucun champ de `Boardgame` ne bouge.
         $item->choose(ChainItem::TARGET_CHOICE_PREFIX . ':' . $suspended->stepIndex, $instanceId);
         $targets[$suspended->stepIndex] = $instanceId;
+
+        // <a id="bannir-dans-le-lot"></a>
+        // 427 / 419.1.a — « *banish a unit from among them, THEN play it* » (`Reinforce`, task-145) :
+        // la carte quitte le dessus du Main Deck pour le Bannissement de son propriétaire (427.2),
+        // par la MÊME Game Action que le pas lié de la task-94, et c'est de là que `limitedPlay()`
+        // la jouera — la quatrième origine ({@see LimitedPlay} `#la-quatrieme-origine`).
+        $card = $game->findCard($instanceId);
+
+        if ($step->play?->fromBanishment === true && $card !== null) {
+            $this->effects->banishForPlay($game, $card);
+        }
 
         // 419.3 — le geste est un Process of Play entier, et il peut poser une SECONDE question au
         // même rang (355.2.a). `limitedPlay()` rend `true` quand c'est le cas, et le plateau porte

@@ -27,10 +27,10 @@ mot-clef du résolveur l'ignorent **par construction**, comparant un `keyword` n
 [ADR 0060](../../../../../docs/adr/0060-schema-1-43-deux-droits-retires-par-un-effet.md)) : `move` (144),
 `chosen_by_enemy_spells` (757, « *this turn* ») et `be_countered` (425.1). Les deux dernières
 n'ont demandé **aucune machinerie** — leur lecteur existait pour la passive qui dit la même chose,
-et il ne manquait que la valeur. Les quatre autres des 7 nœuds du corpus (`play_cards`,
-`play_spells`, `activate_this_ability` ×2) gardent leur refus **par leur nom**
-(`modifier:permission:{id}`) : les deux premières retirent un droit à un **JOUEUR**, or un
-`ActiveEffect` vit sur un objet.
+et il ne manquait que la valeur. `play_cards` et `play_spells` retirent un droit à un **JOUEUR** et
+ont leur porteur depuis le schéma 1.54 (`#un-droit-retire-a-un-joueur`) ; `activate_this_ability`
+(×4) garde son refus **par son nom** (`modifier:permission:activate_this_ability`) — un droit sur
+UNE capacité, un troisième porteur.
 
 **UNE QUESTION, DEUX SOURCES** : `chosen_by_enemy_spells` est le premier droit que le corpus écrit
 en passive **et** en effet, et `PermissionRestrictions::forbid()` consulte les deux — donc le site
@@ -151,6 +151,38 @@ une **restriction** que la grammaire a rangée en accord. Somme close des 12 et 
 [task-93](../../../../../docs/tasks/task-93-les-passives-qui-accordent-un-droit.md#mesures) ; les six entrantes
 de la seconde grammaire :
 [task-122](../../../../../docs/tasks/task-122-trois-formes-de-passive.md#mesures).
+
+<a id="un-droit-retire-a-un-joueur"></a>
+**UN DROIT RETIRÉ À UN JOUEUR A SON PORTEUR : LE JOUEUR** (054.1, schéma 1.54, task-145,
+[ADR 0077](../../../../../docs/adr/0077-schema-1-54-un-droit-retire-a-un-joueur.md)). « *Opponents
+can't play cards this turn* » (`Brynhir Thundersong`) et « *Its controller can't play spells this
+turn* » (`Lilting Lullaby`) posent une entrée dans `Player::$restrictions` — vocabulaire fermé
+`PlayerRestriction` (`play_cards`, `play_spells`), vidée à la **317.2.c** avec les autres effets
+« *this turn* ». Ce n'est pas un `ActiveEffect` : celui-ci vit sur un objet, et poser le droit sur la
+Legend ferait d'elle le joueur (107.4.d).
+
+**Le lecteur est UNIQUE** (`Player::forbiddenToPlay()`) et deux sites le consultent : la cascade de
+l'offre (`RiftboundPlayableCards` `#un-droit-retire`, commune à la main, à la Champion Zone, au Trash
+et à la face cachée — verdict `play_forbidden`, couche `restricted`) et le refus doublé de
+`PlayCard::begin()` (`#un-droit-retire-a-un-joueur`, code `action_not_offered`), qui vaut aussi pour
+une Limited Action (419.3.a). `Game/` ne lisant pas le corpus, « est-ce un sort ? » s'y lit sur la
+sorte de Chain Item.
+
+**Deux façons de nommer le joueur** (`PlayerRestrictionInstruction` `#qui`) : les ADVERSAIRES du
+contrôleur de la résolution (`all_opponents`, 740.1.a) et le CONTRÔLEUR de l'objet qu'un pas
+antérieur a désigné (`controller_of_binding`, 189). Tout autre rôle, une autre durée, un montant ou
+un attribut sont refusés par leur nom (`restrict_player:*`). Somme close et remesures :
+[task-145](../../../../../docs/tasks/task-145-brynhir-draven-shakedown-volibear-defy-mask-of-foresight-reinforce-et-spirits-refuge.md#mesures).
+
+<a id="une-population-bornee-par-un-etat"></a>
+**ET UNE POPULATION DE PASSIVE SE BORNE PAR UN ÉTAT** (704, 185.1, task-145) : « *Friendly
+**buffed** units have [Deflect]* » (`Spirit's Refuge`), « *Your **token** units have [Tank]* »
+(`Lillia`) — `FriendlyGrant::$state`, le CINQUIÈME prédicat de population après le type,
+l'exclusion, le « *here* » et le tag, lu par le **même** dictionnaire qu'une cible (`TargetState`,
+qui gagne `is_token`, 185.1). Un compteur de Buff (1.17) et la nature de token (1.28) sont stockés
+sur l'instance et ne sont **pas** des Might, donc la relecture à chaque passe du point fixe ne relance
+pas la 476. Deux états sur un filtre sont refusés par leur nom
+(`static:target:filter:namedConditions:states:*`).
 
 <a id="le-tag-dune-population"></a>
 **ET UNE POPULATION DE PASSIVE SE BORNE PAR UN TAG** (150.2, task-113) : « *Your **Mechs** have

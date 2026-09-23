@@ -444,6 +444,7 @@ final class PassiveAbility
             $previous->sourceOnly,
             $previous->tags,
             $previous->givenByAttachment,
+            state: $previous->state,
         );
     }
 
@@ -460,10 +461,12 @@ final class PassiveAbility
             && $a->conditionOnTarget === $b->conditionOnTarget
             && $a->givenByAttachment === $b->givenByAttachment
             && $a->tags === $b->tags
+            && $a->state === $b->state
             && $a->grant->layer === $b->grant->layer
             && $a->grant->operation === $b->grant->operation
             && $a->grant->keyword === $b->grant->keyword
-            && $a->grant->population?->describe() === $b->grant->population?->describe();
+            && $a->grant->population?->describe() === $b->grant->population?->describe()
+            && $a->grant->playerStat === $b->grant->playerStat;
     }
 
     /**
@@ -1350,7 +1353,7 @@ final class PassiveAbility
         // désormais lu, le refus n'a plus d'objet pour eux — et il reste entier pour le
         // quatorzième, `Crimson Pigeons`, dont le montant est une CONSTANTE et dont le « *while* »
         // a été perdu par la grammaire.
-        if ($determiner === self::SELF && ($condition !== null || $grant->population !== null)) {
+        if ($determiner === self::SELF && ($condition !== null || $grant->isDerived())) {
             return self::sourceOnlyGrant($target, $grant, $condition);
         }
 
@@ -1391,10 +1394,11 @@ final class PassiveAbility
             $grant,
             self::unitsOnly($filter),
             self::excludesSource($filter),
-            self::atSourceLocation($filter),
+            self::atSourceLocation($filter, readsState: true),
             $condition,
             tags: $tags,
             givenByAttachment: $tags === [self::EQUIPMENT],
+            state: self::populationState($filter),
         );
     }
 
@@ -1705,9 +1709,18 @@ final class PassiveAbility
      *
      * @throws EffectNotCompilable
      */
-    private static function atSourceLocation(array $filter): bool
+    private static function atSourceLocation(array $filter, bool $readsState = false): bool
     {
         $named = is_array($filter['namedConditions'] ?? null) ? $filter['namedConditions'] : [];
+
+        if ($readsState) {
+            // `#un-etat-de-population` — l'état a été CONSOMMÉ par `populationState()`, qui refuse
+            // lui-même ce qu'il ne sait pas lire.
+            $named = array_values(array_filter(
+                $named,
+                static fn (mixed $name): bool => !is_string($name) || TargetState::tryFrom($name) === null,
+            ));
+        }
 
         if ($named === []) {
             return false;
@@ -1718,6 +1731,45 @@ final class PassiveAbility
         }
 
         throw self::refuse('target:filter:namedConditions:'.implode('+', array_map(strval(...), $named)));
+    }
+
+    /**
+     * <a id="un-etat-de-population"></a>
+     * **704 / 185.1 — « *Friendly **buffed** units have [Deflect]* », « *Your **token** units have
+     * [Tank]* »** : la population d'une passive bornée par un ÉTAT de l'objet (task-145).
+     *
+     * C'est le cinquième prédicat de population, après le type, l'exclusion, le « *here* » et le
+     * tag (113) — et le dictionnaire est {@see TargetState}, consulté et jamais recopié : ce qu'une
+     * population sait exiger est ce qu'une cible sait exiger. **Aucun des huit ne lit une Might**
+     * (un compteur de Buff n'en est pas une, 704), donc la relecture à chaque passe du point fixe
+     * ne relance pas la 476. Deux états sur un même filtre sont refusés par leur nom : aucune carte
+     * n'en écrit deux, et un ET sans occupant serait un choix sans mesure.
+     *
+     * @param array<string, mixed> $filter
+     *
+     * @throws EffectNotCompilable
+     */
+    private static function populationState(array $filter): ?TargetState
+    {
+        $named = is_array($filter['namedConditions'] ?? null) ? $filter['namedConditions'] : [];
+        $states = [];
+
+        foreach ($named as $name) {
+            $state = is_string($name) ? TargetState::tryFrom($name) : null;
+
+            if ($state !== null) {
+                $states[] = $state;
+            }
+        }
+
+        if (count($states) > 1) {
+            throw self::refuse('target:filter:namedConditions:states:'.implode('+', array_map(
+                static fn (TargetState $state): string => $state->value,
+                $states,
+            )));
+        }
+
+        return $states[0] ?? null;
     }
 
     /**

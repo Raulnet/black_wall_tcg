@@ -1021,8 +1021,33 @@ final class Boardgame implements \JsonSerializable
      * **Ce qui NE monte PAS avec elle** : la DÉCLARATION elle-même vit dans `ChainItem::$choices`,
      * opaque par contrat depuis la task-82, et le COÛT ne se stocke nulle part — il se recompile
      * ({@see \App\Plugin\Riftbound\Game\Play\CardAdditionalCost}).
+     *
+     * La **1.54** (task-145, 2026-09-23, [ADR 0077](../../../../docs/adr/0077-schema-1-54-un-droit-retire-a-un-joueur.md))
+     * donne au JOUEUR la liste des droits qu'un effet lui retire pour le tour — `Player::$restrictions`,
+     * vocabulaire fermé {@see PlayerRestriction} (`play_cards`, `play_spells`, 054.1), vidée à la
+     * 317.2.c avec les autres effets « *this turn* ».
+     *
+     * Un payload 1.53 se lit donc « ***aucun joueur n'est interdit de rien*** », ce qui est la
+     * lecture **EXACTE** et non un défaut : le compilateur refusait `modifier:permission:play_cards`
+     * et `modifier:permission:play_spells` par leur nom, parce qu'un `ActiveEffect` vit sur un OBJET
+     * (1.36) et que rien ne portait un droit retiré à un joueur.
+     *
+     * **La clef est ABSENTE quand la liste est vide**, et la relecture **LÈVE** sur un droit ou une
+     * durée inconnus. **Ce qui NE monte PAS avec elle** : `activate_this_ability` (un droit retiré sur
+     * UNE capacité, un troisième porteur) garde son refus par son nom.
+     *
+     * La **1.55** (task-145, 2026-09-23, [ADR 0078](../../../../docs/adr/0078-schema-1-55-la-repartition-dun-split.md))
+     * donne à `suspended.stage` une DIXIÈME valeur, **`split`** (355.14.e) : la répartition des
+     * dégâts d'un split entre les cibles que la finalisation a figées (355.14.b), une question de
+     * RÉSOLUTION. `remaining` y compte le MONTANT restant à répartir, et les parts déjà données
+     * vivent dans `ChainItem::$choices` (`split:{rang}:{instance}`), opaque par contrat.
+     *
+     * Un payload 1.54 se lit donc « ***aucune répartition n'est en cours*** », ce qui est la lecture
+     * **EXACTE** et non un défaut : le compilateur refusait `deal_damage:determiner:any` (le « *any
+     * number* » d'un split), donc aucune carte ne pouvait en ouvrir une. La relecture **LÈVE** sur
+     * une valeur inconnue (`SuspensionStage::from()`), comme aux 1.30, 1.31, 1.34, 1.37 et 1.44.
      */
-    public const SCHEMA_VERSION = '1.53';
+    public const SCHEMA_VERSION = '1.55';
 
     /** @var list<Player> exactly 2 for the MVP (self::MIN_PLAYERS/MAX_PLAYERS) - kept as a list, not two named properties, so this class does not need a shape change when a later Mode of Play allows more (rule 483.1: modes range 2-4 players per GameStructure.json). */
     private array $players;

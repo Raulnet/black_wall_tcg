@@ -82,7 +82,10 @@ final readonly class PoolCandidates
             fn (CardInstance $card): bool => array_intersect(
                 self::PERMANENT_TYPES,
                 $this->printed->cardTypesOf($card),
-            ) !== [],
+            ) !== []
+                // 355.9 — « *banish a UNIT from among them* » ({@see PoolSelection} `#une-prise-typee`).
+                && ($pool->cardTypeIds === []
+                    || array_intersect($pool->cardTypeIds, $this->printed->cardTypesOf($card)) !== []),
         ));
     }
 

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Plugin\Riftbound\Game\Layers;
 
 use App\Plugin\Riftbound\Game\Effect\Condition\BoardPredicate;
+use App\Plugin\Riftbound\Game\Play\TargetState;
 
 /**
  * **Ce qu'une capacité continue accorde aux AUTRES objets amis** (363, 477.3, 740.1.a) — la
@@ -208,6 +209,19 @@ final readonly class FriendlyGrant
          * celle d'une passive de source, et aucun schéma ne monte.
          */
         public bool $conditionOnTarget = false,
+        /**
+         * <a id="un-etat"></a>
+         * **704 / 185.1 — « *Friendly **buffed** units have [Deflect]* »** (`Spirit's Refuge`,
+         * task-145) : la population bornée par un ÉTAT de l'objet, `null` quand la carte n'en nomme
+         * aucun.
+         *
+         * Le CINQUIÈME prédicat de population, lu comme les quatre autres dans la collecte du
+         * résolveur ({@see LayersResolver} `#chaque-ami`), et par le **même** dictionnaire qu'une
+         * cible ({@see TargetState}) : un compteur de Buff (704, schéma 1.17) et la nature de
+         * token (185.1, schéma 1.28) sont stockés sur l'instance et ne sont **pas** des Might, donc
+         * la relecture à chaque passe du point fixe ne relance pas la 476.
+         */
+        public ?TargetState $state = null,
     ) {
     }
 }

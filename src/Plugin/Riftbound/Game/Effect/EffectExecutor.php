@@ -33,6 +33,7 @@ use App\Plugin\Riftbound\Game\Layers\PrintedCharacteristics;
 use App\Plugin\Riftbound\Game\Play\PlayDestinations;
 use App\Plugin\Riftbound\Game\Play\PlayLocation;
 use App\Plugin\Riftbound\Game\Play\ResourcePurpose;
+use App\Plugin\Riftbound\Game\Play\SuspensionStage;
 use App\Plugin\Riftbound\Game\Play\TargetRequirement;
 use App\Plugin\Riftbound\Game\Trigger\EmittedEvent;
 use App\Plugin\Riftbound\Game\Trigger\EventFacts;
@@ -336,6 +337,14 @@ final readonly class EffectExecutor
                 return $index;
             }
 
+            // <a id="le-split-sarrete"></a>
+            // 355.14.e — le DIXIÈME arrêt : plusieurs cibles se partagent le montant, et la
+            // répartition se décide en résolution ({@see SuspensionStage::Split}). Une cible seule
+            // n'arrête rien — elle prend tout (355.10.d.2), et `perform()` le fait.
+            if ($step->splitsItsAmount && count($multi[$index] ?? []) > 1) {
+                return $index;
+            }
+
             if ($step->isLimitedPlay()) {
                 return $index;
             }
@@ -510,6 +519,14 @@ final readonly class EffectExecutor
         // TYPE comme le `conditional` juste au-dessus est ce qui évite un `effectId` fantôme dans le
         // `match` des Game Actions (`DesignationInstruction` `#rien-a-faire-au-rang`).
         if ($step->effect instanceof DesignationInstruction) {
+            return;
+        }
+
+        // 054.1 — un droit retiré à un JOUEUR (schéma 1.54) : traité par son TYPE, comme la
+        // désignation au-dessus ({@see PlayerRestrictionInstruction} `#pourquoi`).
+        if ($step->effect instanceof PlayerRestrictionInstruction) {
+            $this->restrictPlayers($game, $seatIndex, $step->effect, $targets);
+
             return;
         }
 
@@ -1500,6 +1517,11 @@ final readonly class EffectExecutor
             throw new \LogicException('Rule 356.4.a: the highest stat of a population is read at the cost site only.');
         }
 
+        if ($derived->playerStat !== null) {
+            // 194 / 740.1.a — une ressource du contrôleur de la résolution (`#une-ressource-du-joueur`).
+            return $game->player($seatIndex)->points();
+        }
+
         if ($derived->population !== null) {
             return (int) $derived->factor * count(
                 $this->affected->matching($game, $seatIndex, $derived->population, $sourceInstanceId),
@@ -2345,6 +2367,46 @@ final readonly class EffectExecutor
     }
 
     /**
+     * <a id="le-montant-a-repartir"></a>
+     * **715.3 — le montant à RÉPARTIR** : l'imprimé plus le Bonus Damage, appliqué UNE fois au
+     * total et jamais par cible (« *the Bonus Damage applies to the amount of Damage that will be
+     * Split* »). Le Bonus se chiffre relativement à la première cible, qui dit la Location d'un
+     * Bonus de lieu : toutes celles d'un « *here* » la partagent.
+     */
+    public function splitTotal(Boardgame $game, int $seatIndex, EffectStep $step, ?string $sourceInstanceId, CardInstance $first): int
+    {
+        return (int) $step->amount + ($this->bonusDamage?->forDeal($game, $seatIndex, $sourceInstanceId, $first) ?? 0);
+    }
+
+    /**
+     * **355.14.e / 417 — infliger une répartition figée**, cible par cible, sans rajouter de Bonus :
+     * la 715.3 l'a déjà mis dans le total (`#le-montant-a-repartir`).
+     *
+     * @param array<string, int> $amounts instance → montant
+     */
+    public function dealSplit(Boardgame $game, array $amounts): void
+    {
+        foreach ($amounts as $instanceId => $amount) {
+            $target = $game->findCard($instanceId);
+
+            // 359.3.e.6 — une cible partie est ignorée ; 417.1.e — zéro n'inflige rien.
+            if ($target !== null && $target->zone()->isOnBoard() && $amount > 0) {
+                $target->markDamage($amount);
+            }
+        }
+    }
+
+    /**
+     * **427.4.a — bannir une carte qu'une prise de lot va jouer** (`Reinforce`, task-145,
+     * {@see \App\Plugin\Riftbound\Game\Play\PlayCard} `#bannir-dans-le-lot`) : la même Game
+     * Action que le pas `banish`, annonce comprise, pour qu'un seul site crie la 427.5.
+     */
+    public function banishForPlay(Boardgame $game, CardInstance $card): bool
+    {
+        return $this->banish->byInstruction($game, $card);
+    }
+
+    /**
      * <a id="la-carte-a-jouer"></a>
      * **419.3 — la carte que ce pas fait jouer**, ou `null` quand il n'y en a plus.
      *
@@ -2488,6 +2550,103 @@ final readonly class EffectExecutor
         foreach ($step->effect->then as $paid) {
             $this->perform($game, $seatIndex, $paid, $stepIndex, $targets, $sourceInstanceId, purpose: $effect->purpose, identity: $identity);
         }
+    }
+
+    /**
+     * <a id="lunless-subi"></a>
+     * **« *… unless its controller …* » décliné** (task-145) : ce que la porte inversée fait SUBIR,
+     * exécuté au nom du contrôleur de la résolution ({@see CostGatedInstruction}
+     * `#un-unless-est-une-porte-inversee`).
+     *
+     * @param array<int, string> $targets
+     */
+    public function performGatedEffect(
+        Boardgame $game,
+        int $seatIndex,
+        CompiledEffect $effect,
+        int $stepIndex,
+        array $targets,
+        ?string $sourceInstanceId,
+        EventIdentity $identity = new EventIdentity(),
+    ): void {
+        foreach ($this->punitiveGate($effect, $stepIndex)->then as $suffered) {
+            $this->perform($game, $seatIndex, $suffered, $stepIndex, $targets, $sourceInstanceId, purpose: $effect->purpose, identity: $identity);
+        }
+    }
+
+    /**
+     * **« *… unless its controller HAS YOU DRAW 2* » accepté** (task-145) : les instructions du
+     * prix, faites par le contrôleur de la résolution (« *you* »).
+     *
+     * @param array<int, string> $targets
+     */
+    public function performGatedPrice(
+        Boardgame $game,
+        int $seatIndex,
+        CompiledEffect $effect,
+        int $stepIndex,
+        array $targets,
+        ?string $sourceInstanceId,
+        EventIdentity $identity = new EventIdentity(),
+    ): void {
+        foreach ($this->punitiveGate($effect, $stepIndex)->price as $paid) {
+            $this->perform($game, $seatIndex, $paid, $stepIndex, $targets, $sourceInstanceId, purpose: $effect->purpose, identity: $identity);
+        }
+    }
+
+    /**
+     * 189 — le CONTRÔLEUR de l'objet que ce rang a désigné (« *its controller* »), ou `null` quand
+     * il a quitté le jeu.
+     *
+     * @param array<int, string> $targets
+     */
+    public function controllerOfTargetAt(Boardgame $game, ?int $stepIndex, array $targets): ?int
+    {
+        $instanceId = $stepIndex === null ? null : ($targets[$stepIndex] ?? null);
+        $card = $instanceId === null ? null : $game->findCard($instanceId);
+
+        return $card?->controllerIndex();
+    }
+
+    /**
+     * **054.1 — poser le droit retiré sur les joueurs que l'instruction nomme**
+     * ({@see PlayerRestrictionInstruction} `#qui`). Un objet parti rend son contrôleur illisible,
+     * et l'instruction est alors ignorée (359.3.e.6).
+     *
+     * @param array<int, string> $targets
+     */
+    private function restrictPlayers(
+        Boardgame $game,
+        int $seatIndex,
+        PlayerRestrictionInstruction $instruction,
+        array $targets,
+    ): void {
+        if ($instruction->opponents) {
+            foreach ($game->players() as $index => $player) {
+                if ($index !== $seatIndex) {
+                    $player->restrict($instruction->restriction);
+                }
+            }
+
+            return;
+        }
+
+        $controller = $this->controllerOfTargetAt($game, $instruction->ofStep, $targets);
+
+        if ($controller !== null) {
+            $game->player($controller)->restrict($instruction->restriction);
+        }
+    }
+
+    private function punitiveGate(CompiledEffect $effect, int $stepIndex): CostGatedInstruction
+    {
+        $gate = ($effect->steps[$stepIndex] ?? null)?->effect;
+
+        if (!$gate instanceof CostGatedInstruction || !$gate->punitive) {
+            throw new \LogicException(sprintf('Rule 383.3.a.3: step %d is not an "unless".', $stepIndex));
+        }
+
+        return $gate;
     }
 
     /**

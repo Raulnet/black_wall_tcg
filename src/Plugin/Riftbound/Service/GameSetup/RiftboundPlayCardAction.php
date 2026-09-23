@@ -14,6 +14,7 @@ use App\Plugin\Riftbound\Game\Chain\ChainItemKind;
 use App\Plugin\Riftbound\Game\Chain\ChainProcess;
 use App\Plugin\Riftbound\Game\Decision\Choice\ChoiceView;
 use App\Plugin\Riftbound\Game\Decision\Location\LocationView;
+use App\Plugin\Riftbound\Game\Decision\Split\SplitView;
 use App\Plugin\Riftbound\Game\Decision\Target\TargetView;
 use App\Plugin\Riftbound\Game\Effect\CompiledEffect;
 use App\Plugin\Riftbound\Game\Play\ActivationCostComponent;
@@ -131,7 +132,86 @@ final readonly class RiftboundPlayCardAction
         // 383.3.a.3 — le HUITIÈME arrêt, et le seul dont la question n'énumère RIEN : payer ou
         // renoncer, deux gestes composés ({@see RiftboundResolutionCost}).
         private RiftboundResolutionCost $resolutionCosts,
+        // 355.14.e (task-145) — le DIXIÈME arrêt, et le raisonnement de `#onze-dependances` vaut
+        // encore : un arrêt de plus qu'une résolution peut porter, lu par un lecteur UNIQUE
+        // ({@see RiftboundSplitChoice} `#pourquoi`).
+        private RiftboundSplitChoice $splits,
     ) {
+    }
+
+    /**
+     * <a id="offre-de-split"></a>
+     * **355.14.e — les parts offertes d'une répartition ouverte**, `[]` quand aucune n'est attendue.
+     *
+     * @return list<array{id: string, type: string, rule: string, stepIndex: int, splitInstanceId: string, amount: int}>
+     */
+    public function pendingSplits(Boardgame $board): array
+    {
+        return $this->splits->outstanding($board)['actions'] ?? [];
+    }
+
+    /**
+     * La question servie par `awaiting.detail` ({@see RiftboundSplitChoice::detail()}).
+     *
+     * @return array{stepIndex: int, sourceInstanceId: string, remaining: int, candidates: list<array{instanceId: string, cardId: string, name: string|null, min: int, max: int}>}|null
+     */
+    public function pendingSplitDetail(Boardgame $board): ?array
+    {
+        return $this->splits->detail($board);
+    }
+
+    /** Les mêmes parts, dans la forme qu'une politique CPU consulte (`SplitView`). */
+    public function splitViewFor(Boardgame $board): ?SplitView
+    {
+        $outstanding = $this->splits->outstanding($board);
+
+        return $outstanding === null ? null : $this->splits->viewFor($outstanding);
+    }
+
+    /**
+     * **355.14.e — le siège donne sa part à UNE cible**, et la dernière reçoit le reste
+     * (`PlayCard` `#repartir`). Un pas et une décision consignée ; la reprise est le pas suivant du
+     * moteur.
+     *
+     * @throws TurnRuleViolationException|SessionActionRefusedException
+     */
+    public function chooseSplit(Boardgame $board, int $seatIndex, string $actionId): TurnTaskOutcome
+    {
+        $outstanding = $this->splits->outstanding($board)
+            ?? throw new TurnRuleViolationException(
+                'Rule 355.14.e: no resolution is waiting for damage to be split.',
+                '355.14.e',
+                RefusalCode::NobodyIsAwaited,
+            );
+
+        [$instanceId, $amount] = $this->splits->assignmentFor($actionId, $outstanding['actions']);
+        [$item, , $compilation] = $this->resolving($board);
+
+        $this->playCard->assignSplit(
+            $board,
+            $seatIndex,
+            $item,
+            $compilation->effect ?? throw new \LogicException(
+                'Rule 355.14.e: a suspended resolution has no compiled effect to resume.',
+            ),
+            $this->targets->designationsOn($item),
+            $instanceId,
+            $amount,
+        );
+
+        return new TurnTaskOutcome(
+            actionId: $actionId,
+            rule: '355.14.e',
+            seatIndex: $seatIndex,
+            phase: $board->currentPhase(),
+            step: $board->currentStep(),
+            detail: [
+                'instanceId' => $outstanding['suspended']->instanceId,
+                'stepIndex' => $outstanding['suspended']->stepIndex,
+                'target' => $instanceId,
+                'amount' => $amount,
+            ],
+        );
     }
 
     /**
@@ -219,7 +299,15 @@ final readonly class RiftboundPlayCardAction
             );
 
         if ($verb === 'decline') {
-            $this->playCard->declineResolutionCost($board, $seatIndex);
+            [$declined, , $declinedCompilation] = $this->resolving($board);
+            // task-145 — un « *unless* » décliné fait SUBIR son instruction, qui lit les cibles
+            // figées de l'item (`PlayCard` `#refuser-le-prix`).
+            $this->playCard->declineResolutionCost(
+                $board,
+                $seatIndex,
+                $declinedCompilation->effect,
+                $this->targets->chosenOn($declined),
+            );
 
             return new TurnTaskOutcome(
                 actionId: $actionId,

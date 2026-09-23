@@ -112,8 +112,22 @@ que le siège, l'objet et les participants d'`EmittedEvent` pour `event_qualifie
 **⚠️ QUATRE DES SIX SONT ÉCRITS DEPUIS LA TASK-98** : `event_qualifier` a reçu la charge utile qu'il
 demandait (`#la-charge-utile-dun-fait`), et **quatre de ses cinq valeurs** sont lues — `with_spell`
 (355.9.a.2), `after_attack` (464.2.c), `open_battlefield` (170.11.c), `with_mighty_units` (708). La
-cinquième, `of_gear`, garde son refus **par son nom** : zéro occupant au corpus. Les DEUX derniers
-genres, `origin` et `designation`, attendent toujours ce que ce paragraphe leur nomme.
+cinquième, `of_gear`, garde son refus **par son nom** : zéro occupant au corpus. `origin` est lu
+depuis la task-135 et `designation` depuis la task-145 (`#seul-a-la-detection`) : les six genres
+sont écrits.
+
+<a id="seul-a-la-detection"></a>
+**« *When a friendly unit attacks or defends ALONE* » SE LIT À LA DÉTECTION** (740.2.a/b, 323.2,
+task-145 — `Mask of Foresight`). Le genre `designation` attendait « *le compte des unités d'un camp à
+l'instant du fait* » : c'est le Board de la détection, la 323.2 posant les désignations pendant le
+Cleanup que le détecteur suit immédiatement. `TriggerListener::$designation` (`TriggerDesignation`,
+`alone` / `one_on_one`) est interrogé sur la SOURCE du cri `gains_*_designation` — l'unité désignée —
+par `UnitIsAlone` (131), « *one on one* » étant deux `alone` (740.2.b). Le compilateur ne l'accepte
+que sous ces deux événements. « *give **it** +1 [M] this turn* » lit l'objet du fait
+(`EffectStep::$onEventObject`, 383.4.a), lu désormais pour un modificateur comme pour une action.
+**`Fiora, Peerless` reste dehors** : sa désignation se lit, et c'est la durée « *this combat* »
+(`double:duration:this_combat`) qui bute — une valeur de plus d'`EffectDuration`, donc un schéma que
+ce chantier ne monte pas.
 
 <a id="la-nieme-fois"></a>
 **« *THE [Nth] TIME … EACH TURN* » (383.1) SE COMPTE AU REGISTRE DU TOUR**, que `Boardgame` porte

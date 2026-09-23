@@ -249,8 +249,10 @@ final class ContinuousGrantShape
                 EffectLayer::Arithmetic,
                 $operation,
                 null,
-                (int) $derived->factor,
+                // 194 — une ressource du joueur a un facteur implicite de 1 (`#une-ressource-du-joueur`).
+                $derived->playerStat !== null ? 1 : (int) $derived->factor,
                 $derived->population,
+                $derived->playerStat,
             );
         }
 

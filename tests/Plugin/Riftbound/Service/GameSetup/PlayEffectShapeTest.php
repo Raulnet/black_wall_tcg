@@ -32,7 +32,7 @@ use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 final class PlayEffectShapeTest extends KernelTestCase
 {
     /**
-     * **Les DOUZE cartes que le compilateur refuse sur un nœud `play`, et le chantier de chacune.**
+     * **Les DIX cartes que le compilateur refuse sur un nœud `play`, et le chantier de chacune.**
      *
      * Le détail est celui que `riftbound:effects:coverage` compte, enveloppe comprise : un « *you
      * may* » **préfixe** le refus intérieur au lieu de le remplacer
@@ -51,11 +51,9 @@ final class PlayEffectShapeTest extends KernelTestCase
         // 424 (task-136) — les QUATRE cartes qui choisissaient « *parmi un lot que `reveal` vient
         // de montrer* » sont ENTRÉES : l'énumérateur existe, et le refus `play:pool_selection`
         // reste écrit sans occupant ({@see \App\Plugin\Riftbound\Game\Effect\PoolSelection}).
-        // 427.4.a (task-94) — leur `banish` est lui-même un `pool_selection`, et il est niché sous
-        // un `optional` : la table des liaisons n'y porte aucun rang, donc le pas lié n'est pas
-        // lisible et le refus le DIT au lieu de supposer une zone d'origine.
-        yield 'Reinforce' => ['ogn-062-298', 'play:binding:unrecorded'];
-        yield 'Void Burrower (sfd-243)' => ['sfd-243-221', 'play:binding:unrecorded'];
+        // 427.4.a (task-145) — `Reinforce` et `Void Burrower` (sfd-243), dont le `banish` est la
+        // PRISE du lot, sont ENTRÉES : lue dans l'idiome, la liaison a le rang du lot
+        // (`RiftboundEffectCompiler` `#bannir-puis-jouer-dans-un-lot`).
 
         // 355.2.a — « *play it HERE* » dérive sa case d'une source, ce que la règle d'entrée ne
         // décrit pas. Le refus tombe une question AVANT `[Hidden]`, qui n'est plus un motif

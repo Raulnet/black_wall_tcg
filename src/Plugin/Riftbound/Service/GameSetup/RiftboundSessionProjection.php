@@ -403,6 +403,8 @@ final readonly class RiftboundSessionProjection implements GameSessionPlayInterf
             // (`SuspensionStage` `#jamais-les-deux`), donc l'ordre entre ces trois lignes ne décide
             // de rien — elles sont écrites ensemble pour que la profondeur se lise.
             $this->playCard->pendingResolutionCosts($board) !== [] => AwaitingKind::Choice,
+            // 355.14.e (task-145) — la MÊME profondeur : une résolution arrêtée sur une répartition.
+            $this->playCard->pendingSplits($board) !== [] => AwaitingKind::Choice,
             // 383.3.d — plusieurs capacités d'un même siège sont parties et attendent leur ORDRE.
             // Lu APRÈS la suspension (321 interdit un Cleanup pendant une résolution, donc les deux
             // ne peuvent pas être ouverts ensemble) et AVANT la Chain, parce que ces capacités n'y
@@ -492,10 +494,17 @@ final readonly class RiftboundSessionProjection implements GameSessionPlayInterf
             // dans la MAIN, donc la question est posée à la COMPOSITION du coût
             // ({@see RiftboundActivationCostChoice} `#le-masquage-suit-la-zone`). Le masquage
             // n'est donc ni une question de siège seul, ni une propriété d'un `case`.
+            // **355.14.e — la SIXIÈME source de ce genre, servie aux DEUX sièges** (task-145) : une
+            // répartition de dégâts entre des objets du Board (107.1.d). Elle change de FORME —
+            // `remaining` y est le MONTANT restant, et chaque candidate porte ses bornes `min`/`max`.
+            ...($kind === AwaitingKind::Choice && $this->playCard->pendingSplits($board) !== []
+                ? ['detail' => $this->splitDetail($board)]
+                : []),
             ...($kind === AwaitingKind::Choice
                 && $this->playCard->pendingModes($board) === []
                 && $this->playCard->pendingLocations($board) === []
                 && $this->playCard->pendingResolutionCosts($board) === []
+                && $this->playCard->pendingSplits($board) === []
                 && ($awaited === $forSeat
                     || $this->playCard->activationCostIsPublic($board)
                     // 424.1 — un lot RÉVÉLÉ est présenté « *to all players* », donc ses candidates
@@ -623,6 +632,26 @@ final readonly class RiftboundSessionProjection implements GameSessionPlayInterf
                 'name' => (string) $described['name'],
             ],
             'modes' => $detail['modes'],
+        ];
+    }
+
+    /**
+     * <a id="detail-de-split"></a>
+     * **355.14.e — le `detail` d'une répartition** : le rang, la source, le montant restant et les
+     * cibles avec leurs bornes ({@see RiftboundSplitChoice::detail()}).
+     *
+     * @return array{stepIndex: int, source: array{instanceId: string, cardId: string, name: string}, remaining: int, candidates: list<array{instanceId: string, cardId: string, name: string|null, min: int, max: int}>}
+     */
+    private function splitDetail(Boardgame $board): array
+    {
+        $detail = $this->playCard->pendingSplitDetail($board)
+            ?? throw new \LogicException('Rule 355.14.e: the split decision vanished between two reads of the same board.');
+
+        return [
+            'stepIndex' => $detail['stepIndex'],
+            'source' => $this->describeResolvingItem($board, $detail['sourceInstanceId']),
+            'remaining' => $detail['remaining'],
+            'candidates' => $detail['candidates'],
         ];
     }
 

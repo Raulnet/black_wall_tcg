@@ -111,9 +111,19 @@ refusent par son nom.
 **Ce qui reste refusé porte son nom** : `count:filter:type:battlefield` (un Battlefield
 est une **case** du Board et non un objet posé dessus, 141.1.a.1), `count:filter:no_type` (une
 population qui n'est qu'un tag), `binary:{op}` (`multiply` seul — les 15 nœuds du corpus l'écrivent
-tous) et `static:amount:stat_ref:passive` (la dépendance de la 478-479). Somme close des 27 cartes,
+tous) et `static:amount:stat_ref:passive` (la dépendance de la 478-479 — un montant qui lirait la
+Might d'un OBJET ; les points du joueur en sortent, `#les-points-du-joueur`). Somme close des 27 cartes,
 deux critères de population entrés et remesures CPU :
 [task-101](../../../../../docs/tasks/task-101-les-nombres-derives.md#mesures).
+
+<a id="les-points-du-joueur"></a>
+**UNE PASSIVE LIT LES POINTS DE SON CONTRÔLEUR** (194, task-145) : « *My Might is increased by your
+points* » (`Draven, Showboat` ×2). Les points sont une ressource du JOUEUR, comme l'XP que
+`[Level N]` lit (824.1.b), et aucune couche de la 477 ne les calcule : `DerivedAmount::
+ofPlayerStat(PlayerStat::Points)` est la cinquième forme d'un montant, portée par
+`ContinuousGrant::$playerStat` sur une passive `sourceOnly` et résolue au même site que le compte
+d'une passive (`LayersResolver` `#le-compte-dune-passive`). Rien n'est posé en `ActiveEffect`,
+**aucun schéma ne monte**, et le point fixe de la 476 ne se relance pas : ce n'est pas une Might.
 
 **Une passive CONDITIONNELLE vise sa propre source** (⚖️ n°1 de la task-84) : `FriendlyGrant` porte
 un `condition` et un `sourceOnly`, relus à chaque calcul comme `[Level N]` (824.1.c) et jamais posés

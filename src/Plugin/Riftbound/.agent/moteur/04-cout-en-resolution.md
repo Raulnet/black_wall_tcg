@@ -26,6 +26,18 @@ payer au Rune Pool, son objet ayant été choisi à l'étape 2. **Aucun dixième
 (⚖️ n°1 de la task-83, décision Raulnet du 2026-09-06), et `pay` est renommé **`accept`** : un pas
 gratuit ne se paie pas.
 
+<a id="un-unless"></a>
+**« *… UNLESS ITS CONTROLLER …* » EST UNE PORTE INVERSÉE, POSÉE À L'AUTRE SIÈGE** (383.3.a.3, 189 —
+task-145, ⚖️ n°2 option A). « *Deal 6 to it unless its controller has you draw 2* » (`Shakedown`) et
+« *Counter a spell unless its controller pays [2]* » (`Hard Bargain`) ouvrent l'arrêt `ResolutionCost`
+au CONTRÔLEUR de la cible, lu à la résolution — le précédent est la défausse de la 97, une question
+posée à l'autre siège en pleine résolution. `CostGatedInstruction` y est **`punitive`** : `accept`
+paie le prix et **SAUTE** l'instruction, `decline` la laisse s'exécuter au nom du contrôleur de la
+résolution. Le prix est des ressources du pool du PAYEUR (444.1) ou des instructions faites par le
+lanceur (« *has you draw 2* »). Une cible partie ne demande rien. **Aucun arrêt ni schéma de plus.**
+La politique CPU reste `declines_optional_costs` : un siège CPU subit toujours. La porte navigateur
+est consignée (`plateau.md#unless-a-lautre-siege`).
+
 <a id="un-cout-composite"></a>
 **UN COÛT OPTIONNEL EST UN `ActivationCosts` ENTIER, ET SES PARTS S'ADDITIONNENT** (356.7, 357.2,
 task-126, ⚖️ n°1 option A). « *you may pay [1] and exhaust this* » écrit son coût en **LISTE**, et

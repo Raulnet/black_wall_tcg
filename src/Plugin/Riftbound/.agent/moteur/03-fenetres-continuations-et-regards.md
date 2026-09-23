@@ -83,8 +83,8 @@ depuis la main (`#jouer-depuis-la-face-cachee`).
 <a id="la-pile-de-continuations"></a>
 **Une résolution SAIT S'ARRÊTER pour demander** (419.3) : `EffectExecutor` rend le rang de
 l'instruction au lieu de l'exécuter, le plateau porte l'arrêt et `resumeResolution()` reprend au rang
-**suivant**. Le plateau porte aussi **lequel des neuf arrêts** est ouvert (`SuspensionStage`, schéma
-1.44) — neuf moments écrivent le même objet, donc rien d'autre ne le dirait, et c'est lui qui décide
+**suivant**. Le plateau porte aussi **lequel des dix arrêts** est ouvert (`SuspensionStage`, schéma
+1.55 — le dixième est la répartition d'un split, `10-ciblage.md#le-split`) — dix moments écrivent le même objet, donc rien d'autre ne le dirait, et c'est lui qui décide
 **quel énumérateur** répond quand plusieurs questions se posent sous le même genre. Ce qui reste NON
 payé de la 419.3 est le **rejeu depuis une zone**, sans occupant exécutable.
 
@@ -97,7 +97,7 @@ chose se produise entretemps. **Ce qui casse cette forme est la 419.3 appliquée
 « *lingers* » (359.3), la fenêtre de la 359.3.c s'ouvre à l'**autre** siège, et deux résolutions
 peuvent être ouvertes à la fois.
 
-**RIEN DU CONTRAT N'A BOUGÉ** : les neuf arrêts, leurs énumérateurs, `awaiting.detail`, les
+**RIEN DU CONTRAT N'A BOUGÉ** : les dix arrêts, leurs énumérateurs, `awaiting.detail`, les
 identifiants d'action et `advance()` (un pas, un snapshot) opèrent sur la **tête**, c'est-à-dire sur
 ce qu'ils lisaient déjà. Une frame PARQUÉE — `awaitsChainItem`, l'item dont elle attend la sortie de
 Chain — n'attend **personne** et laisse la Chain avoir le sol. **Mesuré sur 60 parties CPU contre
@@ -180,6 +180,16 @@ carte d'un lot, ce qui est l'aveu et non une stratégie
 ([ADR 0065](../../../../../docs/adr/0065-mecanique-de-jeu-et-decision-de-lia-sont-decouplees-et-balisees.md)).
 Somme close des cinq, les deux paires CPU et le verdict e2e :
 [task-136](../../../../../docs/tasks/task-136-choisir-dans-un-lot-regarde.md#mesures).
+
+<a id="bannir-dans-un-lot"></a>
+**ET UNE TROISIÈME SORTIE : BANNIR, PUIS JOUER** (427, 419.3 — task-145). « *Look at the top 5. You
+may banish a unit from among them, then play it, reducing its cost by [5]. Recycle the remaining.* »
+(`Reinforce`) et « *You may banish one, then play it. Recycle the rest.* » (`Void Burrower`) écrivent
+la prise en `cost_gated` — le `banish` en coût, le `play` en `then` — que `play:binding:unrecorded`
+refusait faute de rang. **Lue dans l'idiome, la liaison a celui du lot** : la prise désigne dans le
+lot (bornée par « *a unit* », `PoolSelection::$cardTypeIds`), la carte est bannie de son deck par la
+Game Action de la task-94, puis jouée depuis le Bannissement (`LimitedPlay::$fromBanishment`, la
+quatrième origine) avec la remise de la 356.4.a. **La grammaire ne bouge pas.**
 
 <a id="le-lot-dun-autre"></a>
 **LE LOT D'UN AUTRE JOUEUR RESTE DEHORS, ET LE TRAVAIL EST DE GRAMMAIRE** (424, 127.1, task-144) :

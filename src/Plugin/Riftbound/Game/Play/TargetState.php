@@ -135,6 +135,22 @@ enum TargetState: string
      */
     case Defender = 'is_defender';
 
+    /**
+     * **185.1 — « *Your **token** units have [Tank]* »** (`Lillia, Protector of Dreams`, task-145).
+     *
+     * ```
+     * 185.1.   "Token" is an intrinsic category of Game Objects, in the same way "card" is.
+     * 185.1.a. Token Game Objects cannot lose their token nature …
+     * ```
+     *
+     * Le HUITIÈME, et le seul qui ne soit pas un ÉTAT : c'est une catégorie intrinsèque, stockée
+     * sur l'instance depuis le schéma 1.28 (`CardInstance::$isToken`, `readonly` par la 185.1.a).
+     * Il entre ici plutôt que dans un vocabulaire à lui pour la raison qui y a fait entrer
+     * `is_attacker` : ce qu'une population sait exiger est ce qu'une cible sait exiger, et une
+     * seule liste sert les deux. Il n'est lu que sur un objet du Board et ne relance aucune couche.
+     */
+    case Token = 'is_token';
+
     /** La règle qui fonde cet état comme critère de désignation. */
     public function rule(): string
     {
@@ -145,6 +161,7 @@ enum TargetState: string
             self::Buffed => '704',
             self::Empowered => '441.2',
             self::Attacker, self::Defender => '464.2.c.3',
+            self::Token => '185.1',
         };
     }
 
@@ -174,6 +191,7 @@ enum TargetState: string
             self::Attacker => in_array(Showdown::ATTACKER, $instance->statusMarkers(), true),
             // 323.2 — le jumeau du dessus, posé par le même pas (`#defenseur-est-le-jumeau`).
             self::Defender => in_array(Showdown::DEFENDER, $instance->statusMarkers(), true),
+            self::Token => $instance->isToken,
         };
     }
 }

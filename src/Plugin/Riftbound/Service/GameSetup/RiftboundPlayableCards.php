@@ -452,6 +452,18 @@ final readonly class RiftboundPlayableCards
                 continue;
             }
 
+            // <a id="un-droit-retire"></a>
+            // 054.1 (schéma 1.54, task-145) — ce JOUEUR s'est vu retirer le droit de jouer cette
+            // carte ce tour-ci (`Player::forbiddenToPlay()`, le lecteur unique). Lu ici, dans la
+            // cascade commune à la main, à la Champion Zone, au Trash et à la face cachée : « *can't
+            // play cards* » ne distingue aucune zone.
+            $forbidden = $player->forbiddenToPlay(array_values(array_map(strval(...), $card['types'] ?? [])));
+            if ($forbidden !== null) {
+                $unplayable[] = UnplayableHandCard::because($instanceId, UnplayableReason::PlayForbidden, $forbidden->value);
+
+                continue;
+            }
+
             // 340.1 — tout le texte doit être exécutable, sinon la carte n'est pas offerte du tout
             // (`RefusalCode::EffectNotExecutable` `#tout-ou-rien`).
             $compilation = $this->effects->compile((string) $card['cardId']);

@@ -212,6 +212,9 @@ final readonly class RiftboundAdvanceSession
             // même ordre que la projection et que le routeur d'actions.
             $this->playCard->pendingResolutionCosts($board) !== []
                 => $this->decideResolutionCost($session, $board, $awaited, $profile),
+            // 355.14.e (task-145) — la MÊME profondeur encore : une répartition à trancher.
+            $this->playCard->pendingSplits($board) !== []
+                => $this->chooseSplit($session, $board, $awaited, $profile),
             // 383.3.d — après la suspension et AVANT la Chain, parce que ces capacités n'y sont pas
             // encore (`RiftboundTurnEngine` `#ordre-des-declenchements`). L'ordre de lecture est le
             // même que celui de la projection et que celui d'`awaitedSeat()`, sans quoi l'écran et
@@ -1030,6 +1033,50 @@ final readonly class RiftboundAdvanceSession
             detail: $triggered === []
                 ? [...$outcome->detail, ...$scores]
                 : [...$outcome->detail, ...$scores, 'triggered' => $triggered],
+        );
+    }
+
+    /**
+     * <a id="repartir"></a>
+     * **355.14.e — un siège CPU répartit les dégâts d'un split** (task-145) : la politique du profil
+     * (`first_legal_target`, l'aveu — 1 à chaque cible, le reste à la première) répond, et la
+     * décision est consignée comme une destination l'est. Aucun score : aucune `ActionFeature` ne
+     * lit un montant. **Aucun drain ici**, pour la raison de `#ne-pas-drainer-ici` (321).
+     */
+    private function chooseSplit(
+        GameSession $session,
+        Boardgame $board,
+        int $seat,
+        ResolvedSeatProfile $profile,
+    ): AdvancedStep {
+        $policy = $profile->split;
+        $alternatives = $this->playCard->pendingSplits($board);
+        $view = $this->playCard->splitViewFor($board)
+            ?? throw new \LogicException('Rule 355.14.e: a split step was entered with nothing to assign.');
+
+        $outcome = $this->playCard->chooseSplit($board, $seat, $policy->choose($view));
+        $snapshot = $this->writer->write($session, $board);
+
+        $this->decisions->record($session, $snapshot, new RecordedDecision(
+            seatIndex: $seat,
+            controller: SeatController::Cpu,
+            kind: AwaitingKind::Choice->value,
+            rule: $outcome->rule,
+            actionId: $outcome->actionId,
+            decidedBy: $policy->name(),
+            alternatives: $alternatives,
+            detail: $outcome->detail,
+        ));
+        $this->writer->commit($session, $board);
+
+        return new AdvancedStep(
+            snapshot: $snapshot,
+            actionId: $outcome->actionId,
+            kind: AwaitingKind::Choice->value,
+            rule: $outcome->rule,
+            seatIndex: $seat,
+            decidedBy: $policy->name(),
+            detail: $outcome->detail,
         );
     }
 

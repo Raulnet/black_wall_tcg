@@ -190,6 +190,8 @@ final readonly class DerivedAmount
         public bool $readsModifiedObject = false,
         /** 356.4.a — la plus HAUTE stat d'une population, lue au site du coût (`#la-plus-haute`). */
         public bool $aggregatesHighest = false,
+        /** 194 — une ressource du CONTRÔLEUR, lue sur le joueur et jamais sur un objet (`#une-ressource-du-joueur`). */
+        public ?PlayerStat $playerStat = null,
     ) {
         if ($aggregatesHighest) {
             if ($stat === null || $population === null || $factor !== null || $condition !== null
@@ -201,11 +203,12 @@ final readonly class DerivedAmount
             return;
         }
 
-        $forms = ($stat !== null ? 1 : 0) + ($population !== null ? 1 : 0) + ($condition !== null ? 1 : 0);
+        $forms = ($stat !== null ? 1 : 0) + ($population !== null ? 1 : 0) + ($condition !== null ? 1 : 0)
+            + ($playerStat !== null ? 1 : 0);
 
         if ($forms !== 1) {
             throw new \LogicException(
-                'Rule 359.3.f.4: a derived amount is a stat read, a counted population or a condition — exactly one.',
+                'Rule 359.3.f.4: a derived amount is a stat read, a counted population, a condition or a player stat — exactly one.',
             );
         }
 
@@ -221,6 +224,11 @@ final readonly class DerivedAmount
             // 355.9 — un compte décrit une POPULATION que le Board balaie ; il n'interroge aucun
             // objet désigné, donc un rang posé là ne serait lu par personne.
             throw new \LogicException('Rule 355.9: a counted population reads no designated object.');
+        }
+
+        if ($playerStat !== null && ($subjectStep !== null || $readsSource || $readsModifiedObject)) {
+            // 740.1.a — « *your points* » : le joueur lu est le CONTRÔLEUR, jamais un objet désigné.
+            throw new \LogicException('Rule 194: a player stat is read on the controller, never on an object.');
         }
 
         if ($condition !== null && ($ifTrue === null || $ifFalse === null)) {
@@ -277,6 +285,19 @@ final readonly class DerivedAmount
     public static function ofHighestStat(DerivedStat $stat, TargetRequirement $population): self
     {
         return new self($stat, null, $population, aggregatesHighest: true);
+    }
+
+    /**
+     * <a id="une-ressource-du-joueur"></a>
+     * **194 / 740.1.a — « *My Might is increased by your points* »** (`Draven, Showboat`) : une
+     * ressource du CONTRÔLEUR de la source, la cinquième forme ({@see PlayerStat}).
+     *
+     * Elle se lit comme `[Level N]` lit l'XP (824.1.b) — sur le joueur, jamais sur un objet —, donc
+     * une PASSIVE peut la porter sans relancer le point fixe de la 476 : ce n'est pas une Might.
+     */
+    public static function ofPlayerStat(PlayerStat $stat): self
+    {
+        return new self(null, null, null, playerStat: $stat);
     }
 
     /** 355.9 — « *for each …* », multiplié par ce que la carte imprime. */
@@ -369,6 +390,10 @@ final readonly class DerivedAmount
             }
 
             return 'stat:' . $this->stat->value . ':' . ($this->readsModifiedObject ? 'modified' : 'source');
+        }
+
+        if ($this->playerStat !== null) {
+            return 'player:' . $this->playerStat->value;
         }
 
         if ($this->condition !== null) {

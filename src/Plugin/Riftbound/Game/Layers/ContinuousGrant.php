@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Plugin\Riftbound\Game\Layers;
 
+use App\Plugin\Riftbound\Game\Effect\PlayerStat;
 use App\Plugin\Riftbound\Game\Play\TargetRequirement;
 
 /**
@@ -96,6 +97,17 @@ final readonly class ContinuousGrant
          * C'est la borne de `PassiveAbility` `#la-condition-est-lue`, posée sur un montant.
          */
         public ?TargetRequirement $population = null,
+        /**
+         * <a id="une-ressource-du-joueur"></a>
+         * **194 — « *My Might is increased by your points* »** (`Draven, Showboat`, task-145) : une
+         * ressource du CONTRÔLEUR de la source dont la valeur multiplie `$amount`, ou `null`.
+         *
+         * Elle suit le régime de `$population` mot pour mot — `$amount` devient le facteur, le
+         * résolveur rend un accord ORDINAIRE ({@see LayersResolver} `#le-compte-dune-passive`) — et
+         * elle ne lit aucune Might, donc la borne de la 476 tient : c'est `[Level N]` lisant l'XP
+         * (824.1.b), jamais la dépendance de la 478-479.
+         */
+        public ?PlayerStat $playerStat = null,
     ) {
         $this->assertIsCoherent();
     }
@@ -103,9 +115,19 @@ final readonly class ContinuousGrant
     /**
      * 477 — la couche, l'opération et le mot-clef doivent dire la même chose (`#coherence`).
      */
+    /** 477.3 / 476 — le montant se relit-il au plateau à chaque passe (`#le-montant-compte`) ? */
+    public function isDerived(): bool
+    {
+        return $this->population !== null || $this->playerStat !== null;
+    }
+
     private function assertIsCoherent(): void
     {
-        if ($this->population !== null && $this->layer !== EffectLayer::Arithmetic) {
+        if ($this->population !== null && $this->playerStat !== null) {
+            throw new \LogicException('Rule 477.3: a derived grant counts a population OR reads a player stat, never both.');
+        }
+
+        if (($this->population !== null || $this->playerStat !== null) && $this->layer !== EffectLayer::Arithmetic) {
             // 477.2 — un mot-clef accordé porte un X que la 807.1 écrit sur la carte : aucune
             // famille n'en dérive un du plateau, et un compte y serait un nombre que rien ne lit.
             throw new \LogicException(
