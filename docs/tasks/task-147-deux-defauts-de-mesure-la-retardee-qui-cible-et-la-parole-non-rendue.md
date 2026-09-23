@@ -146,3 +146,42 @@ Deux paires du corpus redeviennent mesurables de bout en bout ; la couverture ne
 commande de mesure nomme la graine d'un gel ; deux tests de scénario tiennent les deux sites. Un
 schéma n'est attendu QUE si `SuspendedResolution::fromArray()` refuse un `instanceId` nul — et il
 monterait alors AVEC son ADR (1.56).
+
+<a id="la-bissection"></a>
+## La bissection du gel — publiée AVANT le correctif (T2, ⚖️ n°2)
+
+Un worktree jetable (`.claude/worktrees/bisect-147`, retiré à la fin), `riftbound:ast:generate`
+PUIS `riftbound:index:build` à chaque pas, et un script à trois verdicts — **GEL** (la graine 17
+n'est pas conclue), **OK** (17/17 terminées), **ERREUR** (la commande lève) — sur
+`Renekton Draft` / `Zed Look At The Moves`, `--runs=17`, base de dev :
+
+| Commit | Ce qu'il est | Verdict | Victoires |
+|---|---|---|---|
+| `2c088c0e` | `main` au cadrage (task-145 mergée) | **GEL** | 12 / 4, sans gagnant : 1 |
+| `dfcf4b30` | task-144 mergée | **GEL** | 11 / 5, sans gagnant : 1 |
+| `98e2e401` | task-140 mergée, **avant** la 144 | OK | 13 / 4 |
+| `105e3e65` | task-144 T1 | OK | 13 / 4 |
+| **`b76d7a13`** | **task-144 T2** — `[Legion]` en remise (`Noxus Hopeful`), « *discarded a card this turn* », la passive de soi | **GEL** | 11 / 5, sans gagnant : 1 |
+
+**Le commit qui REND le gel atteignable est `b76d7a13`, et il ne l'ÉCRIT pas.** Il fait entrer
+`Noxus Hopeful` — une carte de la paire — dans ce que le moteur sait jouer, donc la partie de la
+graine 17 prend un autre cours : au tour 16, deux `Traveling Merchant` du siège 1 bougent ensemble
+avec **une** carte en main. Les deux autres suspects du cadrage — la 138 (l'identité du fait) et la
+124 (la pile de continuations) — sont **hors de cause** : la 144 T1 est encore OK, et aucun des deux
+n'est sur le chemin.
+
+**Le SITE est plus ancien, et ce n'est pas une résolution REPRISE** — l'écart au cadrage, nommé.
+La séquence réelle (session 124 du cadrage, séquences 441 → 445) : les deux déclenchées sont
+posées Pending ; la première ouvre son **coût de base** « *discard 1* » (383.3.b), le siège le paie
+(`choice:`), elle est **finalisée** — la 337.3 garde Priority à personne tant qu'un Pending
+subsiste ; la seconde n'a plus de main pour payer le sien et est **RETIRÉE** (383.3.b.1). La Chain
+garde alors la première, finalisée, sans Pending — et **personne ne reçoit Priority**.
+`ChainProcess::withdraw()` ne faisait que `returnToAnOpenState()`, qui ne sert qu'une Chain VIDE
+(le gel de la task-95) ; la 337.4 / 340.4 — « *the controller of the newest item on the chain gains
+Priority* » — n'était écrite que sur les deux sorties par résolution. **Le trou date du premier
+retrait écrit** (task-39, `fdb1ec1f`, 2026-08-26), et la 144 T2 n'a fait que l'atteindre.
+
+**Il a TROIS occupants mesurés, pas un** : la même paire à la graine 17, et **trois** parties de
+`Jinx Champion Deck Origin` / `Lee Sin Champion Deck` que le correctif du T1 avait laissées
+gelées — un `Targon's Peak` ou un `Lux, Crownguard` finalisé sous une déclenchée du siège adverse
+retirée faute de cible.
