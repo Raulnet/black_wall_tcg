@@ -1500,6 +1500,11 @@ final readonly class EffectExecutor
             throw new \LogicException('Rule 356.4.a: the highest stat of a population is read at the cost site only.');
         }
 
+        if ($derived->playerStat !== null) {
+            // 194 / 740.1.a — une ressource du contrôleur de la résolution (`#une-ressource-du-joueur`).
+            return $game->player($seatIndex)->points();
+        }
+
         if ($derived->population !== null) {
             return (int) $derived->factor * count(
                 $this->affected->matching($game, $seatIndex, $derived->population, $sourceInstanceId),
@@ -2342,6 +2347,16 @@ final readonly class EffectExecutor
         return $step->token ?? throw new \LogicException(
             'Rule 439.3: a Create instruction reached execution without a described object.',
         );
+    }
+
+    /**
+     * **427.4.a — bannir une carte qu'une prise de lot va jouer** (`Reinforce`, task-145,
+     * {@see \App\Plugin\Riftbound\Game\Play\PlayCard} `#bannir-dans-le-lot`) : la même Game
+     * Action que le pas `banish`, annonce comprise, pour qu'un seul site crie la 427.5.
+     */
+    public function banishForPlay(Boardgame $game, CardInstance $card): bool
+    {
+        return $this->banish->byInstruction($game, $card);
     }
 
     /**

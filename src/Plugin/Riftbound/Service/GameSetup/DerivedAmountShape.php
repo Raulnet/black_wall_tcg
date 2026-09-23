@@ -6,6 +6,7 @@ namespace App\Plugin\Riftbound\Service\GameSetup;
 
 use App\Plugin\Riftbound\Game\Effect\DerivedAmount;
 use App\Plugin\Riftbound\Game\Effect\DerivedStat;
+use App\Plugin\Riftbound\Game\Effect\PlayerStat;
 use App\Plugin\Riftbound\Game\Layers\TriggeredKeyword;
 use App\Plugin\Riftbound\Game\Play\MightBound;
 use App\Plugin\Riftbound\Game\Play\TargetController;
@@ -90,6 +91,12 @@ final class DerivedAmountShape
             return self::countedAmount($amount, $allowsMight);
         }
 
+        if ($kind === 'stat_ref' && is_array($amount) && PlayerStat::tryFrom((string) ($amount['stat'] ?? '')) !== null) {
+            // `#une-ressource-du-joueur` — les points ne sont PAS une caractéristique d'objet :
+            // aucune couche ne les calcule, donc une passive les lit sans la 478-479.
+            return self::playerStatAmount($amount);
+        }
+
         if ($kind === 'stat_ref' && is_array($amount)) {
             return $allowsStat
                 ? self::statAmount($amount, $dealtBy, $bindings)
@@ -97,6 +104,41 @@ final class DerivedAmountShape
         }
 
         throw new UnreadableDerivedAmount($kind);
+    }
+
+    /**
+     * <a id="une-ressource-du-joueur"></a>
+     * **194 / 740.1.a — « *My Might is increased by your points* »** (`Draven, Showboat`, task-145).
+     *
+     * Les points sont une ressource du JOUEUR, comme l'XP que `[Level N]` lit (824.1.b) : aucune
+     * couche de la 477 ne les calcule, donc la lecture est ouverte à une PASSIVE sans relancer le
+     * point fixe de la 476 — ce qui reste sous le nom de la 478-479 (`stat_ref:passive`) est un
+     * montant qui lirait la Might d'un objet. Le joueur lu est le **contrôleur** (« *your* »),
+     * et c'est la seule forme du corpus ; tout autre rôle, une agrégation ou une liaison sont
+     * refusés par leur nom, zéro occupant chacun.
+     *
+     * @param array<string, mixed> $amount
+     *
+     * @throws UnreadableDerivedAmount
+     */
+    private static function playerStatAmount(array $amount): DerivedAmount
+    {
+        $stat = PlayerStat::from((string) $amount['stat']);
+
+        if (($amount['aggregation'] ?? null) !== null) {
+            throw new UnreadableDerivedAmount('stat_ref:' . $stat->value . ':aggregation');
+        }
+
+        $of = is_array($amount['of'] ?? null) ? $amount['of'] : [];
+        $role = is_array($of['reference'] ?? null) && is_string($of['reference']['role'] ?? null)
+            ? $of['reference']['role']
+            : 'none';
+
+        if ($role !== 'controller' || ($of['bindingId'] ?? null) !== null) {
+            throw new UnreadableDerivedAmount('stat_ref:' . $stat->value . ':' . $role);
+        }
+
+        return DerivedAmount::ofPlayerStat($stat);
     }
 
     /**

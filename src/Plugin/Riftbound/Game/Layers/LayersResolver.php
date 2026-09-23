@@ -614,6 +614,17 @@ final readonly class LayersResolver implements UnitMight
      */
     private function counted(Boardgame $game, ContinuousGrant $grant, CardInstance $source): ContinuousGrant
     {
+        if ($grant->playerStat !== null) {
+            // 194 / 740.1.a — « *your points* » : le CONTRÔLEUR de la source, lu maintenant, comme
+            // l'XP d'un `[Level N]` (824.1.c.1) — un changement de contrôleur est vrai sans une ligne.
+            return new ContinuousGrant(
+                $grant->layer,
+                $grant->operation,
+                $grant->keyword,
+                $grant->amount * $game->player($source->controllerIndex())->points(),
+            );
+        }
+
         if ($grant->population === null) {
             return $grant;
         }
@@ -816,6 +827,12 @@ final readonly class LayersResolver implements UnitMight
         // (`PrintedCharacteristics`), et un Gear attaché tombe ici sans qu'une garde d'attache soit
         // écrite.
         if ($friendly->unitsOnly && $this->printed->mightOf($card) === null) {
+            return 0;
+        }
+
+        // 704 / 185.1 — « *Friendly **buffed** units* » (`FriendlyGrant` `#un-etat`) : un compteur ou
+        // une nature de token, stockés sur l'instance — aucune Might n'est lue, donc la 476 tient.
+        if ($friendly->state !== null && !$friendly->state->admits($card)) {
             return 0;
         }
 

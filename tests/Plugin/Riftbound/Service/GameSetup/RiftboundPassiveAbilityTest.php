@@ -12,6 +12,7 @@ use App\Plugin\Riftbound\Game\Layers\LayersResolver;
 use App\Plugin\Riftbound\Game\Layers\MightKeyword;
 use App\Plugin\Riftbound\Game\Layers\ModifierOperation;
 use App\Plugin\Riftbound\Game\Play\AmbushPermission;
+use App\Plugin\Riftbound\Game\Play\TargetState;
 use App\Plugin\Riftbound\Game\ZoneId;
 use App\Plugin\Riftbound\Service\DeckAnalyse\RiftboundCardAstReader;
 use App\Plugin\Riftbound\Service\GameSetup\ComparisonConditionShape;
@@ -359,8 +360,9 @@ final class RiftboundPassiveAbilityTest extends TestCase
     }
 
     /**
-     * **809.2 / 809.3 — le `[Deflect]` de `Spirit's Refuge` ne refuse PLUS le mot-clef**, et ce qui
-     * l'arrête est son FILTRE (task-91).
+     * **809.2 / 809.3 — le `[Deflect]` de `Spirit's Refuge` ne refuse PLUS le mot-clef** (task-91),
+     * **et son FILTRE est lu depuis la task-145** (`FriendlyGrant` `#un-etat`). Le récit d'avant est
+     * gardé ci-dessous : il dit ce qui l'arrêtait.
      *
      * La carte écrit « *Friendly buffed units have [Deflect] if they didn't already* », et deux
      * choses la tiennent dehors, mesurées plutôt que supposées : le filtre `is_buffed`, qu'aucune
@@ -370,14 +372,17 @@ final class RiftboundPassiveAbilityTest extends TestCase
      * C'est la mesure du ⚖️ n°3 de la task-91 : l'exception à la 809.2 que la carte écrit n'a
      * aucun occupant lisible, donc rien n'est écrit pour elle.
      */
-    public function test_spirits_refuge_is_refused_by_its_filter_and_no_longer_by_its_keyword(): void
+    public function test_spirits_refuge_is_read_by_its_population_state(): void
     {
         $this->skipWithoutCorpus();
 
-        $this->expectException(EffectNotCompilable::class);
-        $this->expectExceptionMessage('static:target:filter:namedConditions:is_buffed');
+        // 704 (task-145) — la population bornée par un ÉTAT est lue (`FriendlyGrant` `#un-etat`) :
+        // ni le mot-clef (task-91) ni le filtre ne refusent plus.
+        $grants = PassiveAbility::friendlyGrantsIn($this->staticAbilityAt(self::SPIRITS_REFUGE, 0), new DeclaredCharacteristics());
 
-        PassiveAbility::friendlyGrantsIn($this->staticAbilityAt(self::SPIRITS_REFUGE, 0), new DeclaredCharacteristics());
+        self::assertCount(1, $grants);
+        self::assertSame(TargetState::Buffed, $grants[0]->state);
+        self::assertTrue($grants[0]->unitsOnly);
     }
 
     /**
@@ -831,8 +836,8 @@ final class RiftboundPassiveAbilityTest extends TestCase
 
         // 359.3.f.1 — « *here* » est la seule `namedCondition` que ce moteur relise.
         yield 'filter:namedConditions' => [
-            self::passive([], ['target' => self::target(['namedConditions' => ['is_exhausted']])]),
-            'static:target:filter:namedConditions:is_exhausted',
+            self::passive([], ['target' => self::target(['namedConditions' => ['is_attached']])]),
+            'static:target:filter:namedConditions:is_attached',
         ];
     }
 

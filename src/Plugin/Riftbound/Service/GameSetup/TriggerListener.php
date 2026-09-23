@@ -12,6 +12,7 @@ use App\Plugin\Riftbound\Game\Trigger\EventFacts;
 use App\Plugin\Riftbound\Game\Trigger\EventQualifier;
 use App\Plugin\Riftbound\Game\Trigger\GameEvent;
 use App\Plugin\Riftbound\Game\Trigger\SubjectCondition;
+use App\Plugin\Riftbound\Game\Trigger\TriggerDesignation;
 use App\Plugin\Riftbound\Game\Trigger\TriggerOrigin;
 use App\Plugin\Riftbound\Game\ZoneId;
 
@@ -125,6 +126,16 @@ final readonly class TriggerListener
          * `underTheRightCircumstances()`.
          */
         public ?TriggerOrigin $origin = null,
+        /**
+         * <a id="la-designation"></a>
+         * **740.2.a / 740.2.b — « *attacks or defends ALONE* », « *one on one* »** (task-145), ou
+         * `null` quand la clause n'en dit rien.
+         *
+         * La CINQUIÈME circonstance lue ({@see TriggerDesignation}), et la seule qui interroge
+         * l'OBJET du fait sur le plateau : l'unité que la 323.2 vient de désigner, lue à la
+         * détection — le Board du fait (`TriggerDesignation` `#lu-a-la-detection`).
+         */
+        public ?TriggerDesignation $designation = null,
     ) {
     }
 
@@ -220,6 +231,7 @@ final readonly class TriggerListener
             qualifiers: $this->qualifiers,
             condition: $this->condition,
             origin: $this->origin,
+            designation: $this->designation,
         );
     }
 
@@ -257,6 +269,7 @@ final readonly class TriggerListener
             qualifiers: $this->qualifiers,
             condition: $condition,
             origin: $this->origin,
+            designation: $this->designation,
         );
     }
 
@@ -438,6 +451,7 @@ final readonly class TriggerListener
             qualifiers: $this->qualifiers,
             condition: $this->condition,
             origin: $this->origin,
+            designation: $this->designation,
         );
     }
 
@@ -485,6 +499,7 @@ final readonly class TriggerListener
             qualifiers: $this->qualifiers,
             condition: $this->condition,
             origin: $this->origin,
+            designation: $this->designation,
         );
     }
 

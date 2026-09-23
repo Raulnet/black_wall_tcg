@@ -2417,6 +2417,17 @@ final readonly class PlayCard
         $item->choose(ChainItem::TARGET_CHOICE_PREFIX . ':' . $suspended->stepIndex, $instanceId);
         $targets[$suspended->stepIndex] = $instanceId;
 
+        // <a id="bannir-dans-le-lot"></a>
+        // 427 / 419.1.a — « *banish a unit from among them, THEN play it* » (`Reinforce`, task-145) :
+        // la carte quitte le dessus du Main Deck pour le Bannissement de son propriétaire (427.2),
+        // par la MÊME Game Action que le pas lié de la task-94, et c'est de là que `limitedPlay()`
+        // la jouera — la quatrième origine ({@see LimitedPlay} `#la-quatrieme-origine`).
+        $card = $game->findCard($instanceId);
+
+        if ($step->play?->fromBanishment === true && $card !== null) {
+            $this->effects->banishForPlay($game, $card);
+        }
+
         // 419.3 — le geste est un Process of Play entier, et il peut poser une SECONDE question au
         // même rang (355.2.a). `limitedPlay()` rend `true` quand c'est le cas, et le plateau porte
         // alors l'arrêt `Location` **à la place** de celui-ci.

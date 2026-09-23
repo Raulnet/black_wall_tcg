@@ -177,6 +177,8 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
      * besoin d'une cible pour entrer — il lui suffisait de ne plus en demander une qui n'existe pas.
      */
     private const DESIGNATION_LISTENERS_THAT_COMPILE = [
+        // 740.2.a (task-145) — `Mask of Foresight` : « *attacks or defends ALONE* ».
+        'ogn-060-298',
         'ogn-076-298',
         'ogn-076a-298',
         'ogn-119-298',
@@ -717,6 +719,11 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         'ogn-054-298',
         'ogn-055-298',
         'ogn-056-298',
+        // **740.2.a (task-145)** — `Mask of Foresight` : sa circonstance « *alone* » se lit à la
+        // détection (`TriggerDesignation`).
+        'ogn-060-298',
+        // **427 / 419.3 (task-145)** — `Reinforce` : la prise du lot bannit, puis joue.
+        'ogn-062-298',
         'ogn-065-298',
         'ogn-075-298',
         'ogn-077-298',
@@ -758,6 +765,9 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         'ogn-137-298',
         'ogn-139-298',
         'ogn-142-298',
+        // **704 (task-145)** — une population de passive bornée par un ÉTAT (`FriendlyGrant` `#un-etat`).
+        'ogn-151-298',
+        'ogn-151a-298',
         // 383.4.a (task-138) — « *When you buff a friendly unit, … ready **it*** » : l'objet du
         // FAIT voyage jusqu'à la résolution (schéma 1.52).
         'ogn-152-298',
@@ -894,6 +904,9 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         'unl-039-219',
         'unl-041-219',
         'unl-048-219',
+        // **185.1 (task-145)** — `Lillia` : « *Your token units have [Tank]* », `is_token` lu comme état.
+        'unl-058-219',
+        'unl-058a-219',
         'unl-061-219',
         'unl-062-219',
         'unl-065-219',
@@ -904,6 +917,8 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         'unl-074-219',
         'unl-075-219',
         'unl-076-219',
+        // **185.1 (task-145)** — la compagne de `Lillia`, même population.
+        'unl-077-219',
         'unl-084-219',
         'unl-085-219',
         'unl-087-219',
@@ -987,6 +1002,8 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         'ven-093-166',
         'ven-094-166',
         'ven-100-166',
+        // **185.1 (task-145)** — `is_token` entre dans `TargetState` : deux entrantes par ricochet.
+        'ven-109-166',
         'ven-110-166',
         'ven-110a-166',
         'ven-118-166',
@@ -1001,6 +1018,7 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         'ven-174-166',
         'ven-176-166',
         'ven-177-166',
+        'ven-182-166',
         'ven-187-166',
         'ven-188-166',
         'ven-sp1-006',
@@ -1162,6 +1180,9 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         'ogn-056-298',
         'ogn-057-298',
         'ogn-058-298',
+        // task-145 — les neuf entrantes de la liste nue, aucune ne cible.
+        'ogn-060-298',
+        'ogn-062-298',
         'ogn-065-298',
         'ogn-075-298',
         'ogn-077-298',
@@ -1208,6 +1229,8 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         'ogn-137-298',
         'ogn-139-298',
         'ogn-142-298',
+        'ogn-151-298',
+        'ogn-151a-298',
         // 383.4.a (task-138) — « *When you buff a friendly unit, … ready **it*** » : l'objet du
         // FAIT voyage jusqu'à la résolution (schéma 1.52).
         'ogn-152-298',
@@ -1357,6 +1380,8 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         'unl-039-219',
         'unl-041-219',
         'unl-048-219',
+        'unl-058-219',
+        'unl-058a-219',
         'unl-061-219',
         'unl-062-219',
         'unl-063-219',
@@ -1369,6 +1394,7 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         'unl-074-219',
         'unl-075-219',
         'unl-076-219',
+        'unl-077-219',
         'unl-084-219',
         'unl-085-219',
         'unl-087-219',
@@ -1462,6 +1488,7 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         'ven-093-166',
         'ven-094-166',
         'ven-100-166',
+        'ven-109-166',
         'ven-110-166',
         'ven-110a-166',
         'ven-118-166',
@@ -1477,6 +1504,7 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         'ven-174-166',
         'ven-176-166',
         'ven-177-166',
+        'ven-182-166',
         'ven-187-166',
         'ven-188-166',
         'ven-sp1-006',

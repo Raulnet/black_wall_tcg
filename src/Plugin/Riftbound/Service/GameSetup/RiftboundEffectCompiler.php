@@ -74,6 +74,7 @@ use App\Plugin\Riftbound\Game\Trigger\EventProducer;
 use App\Plugin\Riftbound\Game\Trigger\EventQualifier;
 use App\Plugin\Riftbound\Game\Trigger\GameEvent;
 use App\Plugin\Riftbound\Game\Trigger\SubjectCondition;
+use App\Plugin\Riftbound\Game\Trigger\TriggerDesignation;
 use App\Plugin\Riftbound\Game\Trigger\TriggerOrigin;
 use App\Plugin\Riftbound\Game\Trigger\UnemittedEvent;
 use App\Plugin\Riftbound\Game\ZoneId;
@@ -413,6 +414,9 @@ final readonly class RiftboundEffectCompiler
     /** Le même mot sous la clef de la 71 — voir `#deux-noms-une-question`. */
     /** 419.1.a / 811 — la circonstance qui dit D'OÙ la carte jouée est partie ({@see TriggerOrigin}). */
     private const ORIGIN_RESTRICTION = 'origin';
+
+    /** 740.2 — « *attacks or defends alone* », la circonstance lue sur l'unité désignée (task-145). */
+    private const DESIGNATION_RESTRICTION = 'designation';
 
     private const ORDINAL_RESTRICTION = 'ordinal';
 
@@ -3651,7 +3655,8 @@ final readonly class RiftboundEffectCompiler
             throw new EffectNotCompilable(EffectCompilationRefusal::UnsupportedTrigger, 'direction:from');
         }
 
-        [$turnOwner, $window, $restrictionOrdinal, $qualifiers, $origin] = $this->circumstances($subject);
+        [$turnOwner, $window, $restrictionOrdinal, $qualifiers, $origin, $designation] = $this->circumstances($subject);
+        $this->assertDesignationIsOnADesignation($designation, $events);
         $ordinal = $this->reconcileOrdinals($filterOrdinal, $restrictionOrdinal);
 
         // `role: self` ne se compare qu'accolé à `object: self` — voir `#role-self`. Refusé ici et
@@ -3697,6 +3702,7 @@ final readonly class RiftboundEffectCompiler
                 ordinal: $ordinal,
                 qualifiers: $qualifiers,
                 origin: $origin,
+                designation: $designation,
             );
         }
 
@@ -3746,6 +3752,7 @@ final readonly class RiftboundEffectCompiler
             excludesSelf: $excludesSelf,
             qualifiers: $qualifiers,
             origin: $origin,
+            designation: $designation,
         );
     }
 
@@ -3842,7 +3849,7 @@ final readonly class RiftboundEffectCompiler
      * qui résout le siège, avec la source sous la main.
      *
      * @param array<string, mixed> $subject
-     * @return array{0: string|null, 1: string|null, 2: int|null, 3: list<EventQualifier>, 4: TriggerOrigin|null}
+     * @return array{0: string|null, 1: string|null, 2: int|null, 3: list<EventQualifier>, 4: TriggerOrigin|null, 5: TriggerDesignation|null}
      *
      * @throws EffectNotCompilable
      */
@@ -3853,6 +3860,7 @@ final readonly class RiftboundEffectCompiler
         $ordinal = null;
         $qualifiers = [];
         $origin = null;
+        $designation = null;
 
         $restrictions = is_array($subject['restrictions'] ?? null) ? $subject['restrictions'] : [];
         foreach ($restrictions as $restriction) {
@@ -3874,6 +3882,12 @@ final readonly class RiftboundEffectCompiler
 
             if ($restriction['kind'] === self::ORIGIN_RESTRICTION) {
                 $origin = $this->restrictionOrigin($restriction, $origin);
+
+                continue;
+            }
+
+            if ($restriction['kind'] === self::DESIGNATION_RESTRICTION) {
+                $designation = $this->restrictionDesignation($restriction, $designation);
 
                 continue;
             }
@@ -3904,7 +3918,7 @@ final readonly class RiftboundEffectCompiler
             }
         }
 
-        return [$turnOwner, $window, $ordinal, $qualifiers, $origin];
+        return [$turnOwner, $window, $ordinal, $qualifiers, $origin, $designation];
     }
 
     /**
@@ -3967,6 +3981,67 @@ final readonly class RiftboundEffectCompiler
         }
 
         return $read;
+    }
+
+    /**
+     * <a id="la-designation"></a>
+     * **740.2.a / 740.2.b — « *attacks or defends ALONE* »** (`Mask of Foresight`, `Fiora,
+     * Peerless`, task-145), la SIXIÈME circonstance lue ({@see TriggerDesignation}).
+     *
+     * Le genre attendait « *le compte des unités d'un camp à l'instant du fait* » ; il se lit sur
+     * le Board de la détection, qui EST celui du fait — la 323.2 pose la désignation pendant le
+     * Cleanup et le détecteur regarde juste après ({@see TriggerDesignation} `#lu-a-la-detection`).
+     * Deux valeurs contradictoires sur une même clause LÈVENT, la stance de `restrictionOrigin()`.
+     *
+     * @param array<mixed> $restriction
+     *
+     * @throws EffectNotCompilable
+     */
+    private function restrictionDesignation(array $restriction, ?TriggerDesignation $seen): TriggerDesignation
+    {
+        $written = $restriction['designation'] ?? null;
+        $read = is_string($written) ? TriggerDesignation::tryFrom($written) : null;
+
+        if ($read === null) {
+            throw new EffectNotCompilable(
+                EffectCompilationRefusal::UnsupportedTriggerRestriction,
+                'designation:' . (is_string($written) ? $written : 'none'),
+            );
+        }
+
+        if ($seen !== null && $seen !== $read) {
+            throw new EffectNotCompilable(
+                EffectCompilationRefusal::UnsupportedTriggerRestriction,
+                'designation:conflict',
+            );
+        }
+
+        return $read;
+    }
+
+    /**
+     * **L'objet d'une désignation est l'unité que la 323.2 désigne**, et seuls les deux cris de la
+     * 464.2.c le portent en source : sur un autre fait, « *alone* » ne dirait pas de QUELLE unité
+     * il parle. Refusé par son nom, zéro occupant au corpus.
+     *
+     * @param list<GameEvent> $events
+     *
+     * @throws EffectNotCompilable
+     */
+    private function assertDesignationIsOnADesignation(?TriggerDesignation $designation, array $events): void
+    {
+        if ($designation === null) {
+            return;
+        }
+
+        foreach ($events as $event) {
+            if ($event !== GameEvent::GainsAttackerDesignation && $event !== GameEvent::GainsDefenderDesignation) {
+                throw new EffectNotCompilable(
+                    EffectCompilationRefusal::UnsupportedTriggerRestriction,
+                    'designation:' . $designation->value . ':event:' . $event->value,
+                );
+            }
+        }
     }
 
     /**
@@ -6919,7 +6994,7 @@ final readonly class RiftboundEffectCompiler
             && isset($siblings[$at + 3])
             && $this->poolPlaysItHere($siblings[$at + 3], $take['binding']);
 
-        $pool = new PoolSelection($look['size'], $look['public'], $take['optional'], $rest);
+        $pool = new PoolSelection($look['size'], $look['public'], $take['optional'], $rest, $take['types']);
         // 383.3.a.3 — « *YOU MAY reveal the top 2* » (`Rek'Sai`) : la porte de tête est un oui/non
         // SANS coût, donc c'est le drapeau du pas et non une {@see CostGatedInstruction}. Décliner
         // ne montre rien, ne prend rien et ne recycle rien — le geste entier tient sur ce rang.
@@ -6941,7 +7016,7 @@ final readonly class RiftboundEffectCompiler
     /**
      * **Le pas qui DÉSIGNE dans le lot**, avec les termes que son geste demande.
      *
-     * @param array{effectId: string, node: array<string, mixed>, optional: bool, binding: ?string} $take
+     * @param array{effectId: string, node: array<string, mixed>, optional: bool, binding: ?string, banishes: bool, types: list<string>} $take
      *
      * @throws EffectNotCompilable
      */
@@ -6950,7 +7025,7 @@ final readonly class RiftboundEffectCompiler
         if ($take['effectId'] === ExecutableEffect::Play->value) {
             return new EffectStep(
                 ExecutableEffect::Play,
-                play: PlayEffectShape::readFromPool($take['node'], $here),
+                play: PlayEffectShape::readFromPool($take['node'], $here, $take['banishes']),
                 optional: $optional,
                 fromPool: $pool,
             );
@@ -7045,10 +7120,14 @@ final readonly class RiftboundEffectCompiler
      *
      * @param array<string, mixed> $node
      *
-     * @return array{effectId: string, node: array<string, mixed>, optional: bool, binding: ?string}|null
+     * @return array{effectId: string, node: array<string, mixed>, optional: bool, binding: ?string, banishes: bool, types: list<string>}|null
      */
     private function poolTakeFrom(array $node, string $looked): ?array
     {
+        if (($node['kind'] ?? null) === 'cost_gated') {
+            return $this->poolBanishThenPlay($node, $looked);
+        }
+
         $optional = ($node['kind'] ?? null) === 'optional';
         $inner = $optional && is_array($node['effect'] ?? null) ? $node['effect'] : $node;
 
@@ -7075,6 +7154,8 @@ final readonly class RiftboundEffectCompiler
                 'node' => $inner,
                 'optional' => $optional,
                 'binding' => is_string($binding) ? $binding : null,
+                'banishes' => false,
+                'types' => [],
             ];
         }
 
@@ -7088,7 +7169,76 @@ final readonly class RiftboundEffectCompiler
             return null;
         }
 
-        return ['effectId' => $effectId, 'node' => $inner, 'optional' => $optional, 'binding' => null];
+        return [
+            'effectId' => $effectId,
+            'node' => $inner,
+            'optional' => $optional,
+            'binding' => null,
+            'banishes' => false,
+            'types' => [],
+        ];
+    }
+
+    /**
+     * <a id="bannir-puis-jouer-dans-un-lot"></a>
+     * **427 / 419.3 — « *You may banish a unit from among them, then play it, reducing its cost by
+     * [5]* »** (`Reinforce`, `Void Burrower`, task-145) : la prise du lot est un BANISH suivi d'un
+     * PLAY LIÉ, le geste de `#bannir-puis-rejouer` (task-94) posé sur une carte du lot.
+     *
+     * La grammaire l'écrit en `cost_gated` — le `banish` en coût, le `play` en `then`, liés par la
+     * liaison de la prise (`pool_selection_N`) — et c'est ce qui la faisait refuser sous
+     * `play:binding:unrecorded` : lue seule, la liaison nichée sous la porte n'avait aucun rang.
+     * **Lue dans l'idiome, elle en a un** — le rang du lot, où la carte désignée est figée
+     * (`#un-seul-rang`) —, donc la grammaire ne bouge pas.
+     *
+     * **Ce qui est lu** : la porte optionnelle (« *You may* »), le `banish` qui désigne dans le lot
+     * « *a unit* » ou « *one* » (355.9 — le type, s'il y en a un, borne la population), et un `play`
+     * qui renvoie à cette liaison. Tout autre forme rend `null` et la carte garde son refus.
+     *
+     * @param array<string, mixed> $node
+     *
+     * @return array{effectId: string, node: array<string, mixed>, optional: bool, binding: ?string, banishes: bool, types: list<string>}|null
+     */
+    private function poolBanishThenPlay(array $node, string $looked): ?array
+    {
+        $cost = is_array($node['cost'] ?? null) ? $node['cost'] : [];
+        $then = is_array($node['then'] ?? null) ? $node['then'] : [];
+        $target = is_array($cost['target'] ?? null) ? $cost['target'] : [];
+        $binding = $target['bindingId'] ?? null;
+        $determiner = $target['determiner'] ?? null;
+        $filter = is_array($target['filter'] ?? null) ? $target['filter'] : [];
+        $types = is_array($filter['cardTypeIds'] ?? null) ? array_values(array_map(strval(...), $filter['cardTypeIds'])) : [];
+
+        if (($node['optional'] ?? null) !== true
+            || ($node['else'] ?? null) !== null
+            || ($cost['kind'] ?? null) !== ExecutableEffect::Banish->value
+            || !is_string($binding)
+            || $this->referencedBinding($target['fromAmong'] ?? null, 'target_binding') !== $looked
+            || !($determiner === 'a' || ($determiner === 'up_to' && ($target['quantity']['amount'] ?? null) === 1))
+            || array_diff($types, ['unit', 'gear']) !== []
+            || ($then['kind'] ?? null) !== 'action'
+            || ($then['effectId'] ?? null) !== ExecutableEffect::Play->value
+            || $this->referencedBinding($then['target']['reference'] ?? null, 'target_binding') !== $binding
+        ) {
+            return null;
+        }
+
+        // 355.9 — le filtre de la prise ne porte QUE sa classification : un tag, un état ou un coût
+        // en plus seraient une population que `PoolCandidates` ne lit pas.
+        foreach ($filter as $field => $value) {
+            if ($field !== 'cardTypeIds' && $value !== null && $value !== []) {
+                return null;
+            }
+        }
+
+        return [
+            'effectId' => ExecutableEffect::Play->value,
+            'node' => $then,
+            'optional' => true,
+            'binding' => $binding,
+            'banishes' => true,
+            'types' => $types,
+        ];
     }
 
     /**
@@ -8979,10 +9129,14 @@ final readonly class RiftboundEffectCompiler
         ?DerivedAmount $derived = null,
     ): EffectStep {
         $onSource = $this->namesItsSource($node, 'target');
-        $bound = $onSource ? null : $this->boundToStep($node['target'] ?? null, $bindings);
-        $onEach = !$onSource && $bound === null && $this->namesEachObject($node, 'target');
+        // 383.4.a — « *give **it** +1 [M] this turn* », où « *it* » est l'objet du FAIT (`Mask of
+        // Foresight`, task-145) : le troisième antécédent que `#lobjet-du-fait-est-lantecedent`
+        // lit pour une action, lu ici pour un modificateur par le MÊME prédicat.
+        $onEventObject = !$onSource && $this->targetsTheEventObject($node['target'] ?? null);
+        $bound = $onSource || $onEventObject ? null : $this->boundToStep($node['target'] ?? null, $bindings);
+        $onEach = !$onSource && !$onEventObject && $bound === null && $this->namesEachObject($node, 'target');
 
-        $described = !$onSource && $bound === null
+        $described = !$onSource && !$onEventObject && $bound === null
             ? $this->requirement($node, 'target', $effectId, $onEach, bindings: $bindings)
             : null;
 
@@ -8993,6 +9147,7 @@ final readonly class RiftboundEffectCompiler
             boundToStep: $bound,
             onSource: $onSource,
             eachRequirement: $onEach ? $described : null,
+            onEventObject: $onEventObject,
             // 432.1 — la RECETTE d'un Double, quand la carte ne chiffre rien
             // ({@see DerivedAmount} `#la-might-de-lobjet-modifie`). `EffectStep` `#coherence`
             // refuse déjà qu'un pas porte les deux.
@@ -11680,7 +11835,15 @@ final readonly class RiftboundEffectCompiler
         // consomme pour une cible en zone (`#le-plafond-de-cout`). Les deux ne se rencontrent
         // jamais — un coût imprimé se lit sur une carte hors du Board, une Might courante sur un
         // objet qui y est (711).
-        $mightBound = $zone === null ? $this->targetMightBound($target, $effectId, $bindings) : null;
+        //
+        // <a id="le-plafond-dun-contre"></a>
+        // **425 / 355.9.a.2 — un Chain Item se borne par son coût IMPRIMÉ, comme une carte en zone**
+        // (`Defy`, task-145) : « *Counter a spell that costs no more than [4] and no more than [1
+        // Power]* » plafonne ce que le sort IMPRIME (356.1) et jamais son Total Cost — un sort
+        // remisé reste contrable selon son imprimé. Un item de la Chain n'a pas de Might à borner
+        // (il n'est pas un objet du Board, 711), donc `statComparisons` y est un coût ou rien.
+        $boundsItsPrintedCost = $zone !== null || $onChain;
+        $mightBound = $boundsItsPrintedCost ? null : $this->targetMightBound($target, $effectId, $bindings);
 
         // 355.11 — un groupe suppose plusieurs désignations. `assertOnlyHere()` admet le prédicat
         // pour tous les nœuds de cible, donc c'est ici qu'un `each` ou une cible unique qui le
@@ -11696,7 +11859,7 @@ final readonly class RiftboundEffectCompiler
         $types = $this->targetTypes(
             $target,
             $effectId,
-            $zone !== null || $mightBound !== null,
+            $boundsItsPrintedCost || $mightBound !== null,
             // 355.9.a — « *a card in a zone other than the Board* » : la ZONE est la population, et
             // « *a card* » n'a aucune classification à nommer ({@see TargetRequirement}
             // `#une-main-est-une-population`). Deux occupants, et ils ne se ressemblent pas : la
@@ -11737,7 +11900,7 @@ final readonly class RiftboundEffectCompiler
             onChain: $onChain,
             state: $this->targetState($target, $effectId),
             zone: $zone,
-            costBound: $zone === null ? null : $this->targetCostBound($target, $effectId),
+            costBound: $boundsItsPrintedCost ? $this->targetCostBound($target, $effectId) : null,
             // 424.3.a — à QUI est la zone, quand ce n'est pas au choisisseur (`#la-main-revelee`).
             zoneOwner: $zoneOwner,
             mightBound: $mightBound,

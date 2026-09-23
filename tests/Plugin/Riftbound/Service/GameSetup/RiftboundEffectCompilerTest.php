@@ -2732,13 +2732,13 @@ final class RiftboundEffectCompilerTest extends TestCase
      */
     public function test_a_set_whose_filter_is_unreadable_is_refused_on_its_filter(): void
     {
-        // 179 — `is_token` est le dernier voisin nommé du vocabulaire d'état qui n'ait aucun
-        // lecteur de ciblage. Ce test portait `excludes` jusqu'au 2026-09-16 (task-132), qui l'a
-        // rendu LISIBLE : la propriété affirmée n'a pas changé, seule la forme illisible a dû
-        // l'être.
+        // 718 — `is_attached` n'a aucun lecteur de ciblage. Ce test portait `excludes` jusqu'au
+        // 2026-09-16 (task-132), puis `is_token` jusqu'à la task-145, qui l'a fait entrer dans
+        // `TargetState` (185.1) : la propriété affirmée n'a pas changé, seule la forme illisible a
+        // dû l'être.
         $target = array_merge($this->targetNode(), [
             'determiner' => 'each',
-            'filter' => [...self::plainFilter(), 'namedConditions' => ['is_token']],
+            'filter' => [...self::plainFilter(), 'namedConditions' => ['is_attached']],
         ]);
         $this->artifact('sweeper-but-me', [$this->spellEffect(
             array_merge($this->action('deal_damage', 1), ['target' => $target]),
@@ -2747,7 +2747,7 @@ final class RiftboundEffectCompilerTest extends TestCase
         $this->assertRefused(
             'sweeper-but-me',
             EffectCompilationRefusal::TargetingEffect,
-            'deal_damage:filter:namedConditions:is_token',
+            'deal_damage:filter:namedConditions:is_attached',
         );
     }
 
@@ -2838,19 +2838,24 @@ final class RiftboundEffectCompilerTest extends TestCase
      * le plateau l'écrit (schéma 1.17), donc aucune couche de la 477 ne le recalcule. Il entre parce
      * qu'une population le DEMANDE (`Sett, Kingpin`), et le témoin passe à `is_token`, qui demande
      * le corpus.
+     *
+     * **⚠️ ET `is_token` A CESSÉ DE L'ÊTRE AVEC LA TASK-145** (185.1) : la nature de token est
+     * stockée sur l'instance (schéma 1.28), et `TargetState` la porte depuis qu'une population de
+     * passive la DEMANDE (`Lillia`). Le témoin passe à `is_attached`, une relation que ce prédicat
+     * ne sait pas lire.
      */
     public function test_the_other_named_conditions_are_refused_by_their_own_name(): void
     {
         $this->artifact('token', [$this->spellEffect(array_merge($this->action('deal_damage', 1), [
             'target' => array_merge($this->targetNode(), [
-                'filter' => [...self::plainFilter(), 'namedConditions' => ['is_token']],
+                'filter' => [...self::plainFilter(), 'namedConditions' => ['is_attached']],
             ]),
         ]))]);
 
         $this->assertRefused(
             'token',
             EffectCompilationRefusal::TargetingEffect,
-            'deal_damage:filter:namedConditions:is_token',
+            'deal_damage:filter:namedConditions:is_attached',
         );
     }
 

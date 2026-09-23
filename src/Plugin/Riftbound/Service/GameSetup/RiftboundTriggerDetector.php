@@ -22,6 +22,7 @@ use App\Plugin\Riftbound\Game\Trigger\EventIdentity;
 use App\Plugin\Riftbound\Game\Trigger\GameEvent;
 use App\Plugin\Riftbound\Game\Trigger\PendingTrigger;
 use App\Plugin\Riftbound\Game\Trigger\PendingTriggers;
+use App\Plugin\Riftbound\Game\Trigger\TriggerDesignation;
 use App\Plugin\Riftbound\Game\ZoneId;
 
 /**
@@ -1203,6 +1204,14 @@ final readonly class RiftboundTriggerDetector
         // qualifiers : ce qui répond est l'ÉVÉNEMENT et non le plateau — l'item qui la portait a
         // quitté la Chain dans le pas qui a crié ({@see EmittedEvent} `#lorigine-ne-se-stocke-pas`).
         if (!$listener->admitsTheOrigin($event->playedFrom)) {
+            return [];
+        }
+
+        // 740.2.a / 740.2.b — « *attacks or defends ALONE* », lu sur l'unité DÉSIGNÉE et sur le
+        // Board de l'instant ({@see TriggerDesignation} `#lu-a-la-detection`).
+        if ($listener->designation !== null
+            && !$listener->designation->holdsFor($board, $event->sourceInstanceId, $this->printed)
+        ) {
             return [];
         }
 

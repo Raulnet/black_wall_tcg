@@ -130,8 +130,15 @@ final class ExistenceConditionShapeTest extends TestCase
 
         // Un prédicat que le Board ne sait pas lire — il garde son refus par son nom.
         yield 'another predicate' => [
+            ['target' => ['filter' => ['namedConditions' => ['is_stunned', 'is_hidden']]]],
+            'named:is_hidden',
+        ];
+
+        // 185.1 (task-145) — `is_token` est un ÉTAT du dictionnaire depuis que `TargetState` le
+        // porte, donc à côté d'un second état il est refusé comme tel.
+        yield 'a token and a state' => [
             ['target' => ['filter' => ['namedConditions' => ['is_stunned', 'is_token']]]],
-            'named:is_token',
+            'state:is_token',
         ];
 
         // Un tag demande le corpus (150.2).

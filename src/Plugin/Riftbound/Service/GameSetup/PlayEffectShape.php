@@ -106,10 +106,11 @@ final class PlayEffectShape
      * @param array<string, mixed> $node
      * @param bool                 $here 359.3.f.1 — « *you may play it here* » : la clause qui suit
      *                                   dérive la case de la SOURCE (`Rek'Sai`)
+     * @param bool                 $banishesFirst 427 — la prise BANNIT la carte avant de la jouer
      *
      * @throws EffectNotCompilable
      */
-    public static function readFromPool(array $node, bool $here): LimitedPlay
+    public static function readFromPool(array $node, bool $here, bool $banishesFirst = false): LimitedPlay
     {
         if (($node['fromZone'] ?? null) !== null) {
             // 419.1.a — une zone nommée EN PLUS du lot dirait deux endroits pour une carte.
@@ -122,6 +123,11 @@ final class PlayEffectShape
         return new LimitedPlay(
             new LimitedPlayCost(self::waiverOf($node), self::reductionOf($node)),
             $here ? LimitedPlayDestination::SourceLocation : self::destinationOf($node),
+            // 427 / 419.1.a — « *banish a unit from among them, THEN play it* » (`Reinforce`,
+            // task-145) : la carte quitte le lot pour le Bannissement, et c'est de LÀ qu'elle est
+            // jouée — la QUATRIÈME origine, ouverte par le banish du même rang
+            // ({@see \App\Plugin\Riftbound\Game\Play\LimitedPlay} `#la-quatrieme-origine`).
+            fromBanishment: $banishesFirst,
             fromPool: true,
         );
     }
