@@ -8,7 +8,7 @@ use App\Plugin\Riftbound\Game\Boardgame;
 use App\Plugin\Riftbound\Game\Trigger\EventFacts;
 
 /**
- * **« *if an opponent is within 3 points of the Victory Score* »** (`Vengeful Spirit`, ogn-047-298)
+ * **« *if an opponent is within 3 points of the Victory Score* »** (`Find Your Center`, ogn-047-298)
  * — les points d'en face, lus contre le seuil de victoire.
  *
  * ```

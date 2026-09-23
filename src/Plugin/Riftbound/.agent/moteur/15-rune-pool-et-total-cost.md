@@ -126,6 +126,35 @@ effect* ». Le second ne filtre pas par siège, à la différence de `LayersReso
 `#chaque-ami` : une **surtaxe** est écrite par l'adversaire. Ce qui borne un modificateur est son
 filtre, lu **relativement à sa source** (740.1.a).
 
+<a id="la-remise-du-sort-sur-lui-meme"></a>
+**« *THE CARD BEING PLAYED* » EST AUSSI UN SORT QUI SE REMISE LUI-MÊME** (356.4.a, task-140) :
+« *This costs [2] less if you control a Mech* », « *reduced by the highest Might among units you
+control* ». La grammaire l'écrit comme un PAS du sort — nu ou sous un `conditional` —, et ce n'est pas
+une instruction : rien ne s'exécute à la résolution (359.3), la phrase change ce que la carte coûte à
+l'étape 3. Le compilateur la **lit** puis la **retire** de ce qui résout, et
+`PrintedCharacteristics::costModifiers()` la rend au site unique par le **même** lecteur que les
+passives de coût (`CostModifierShape` `#la-carte-jouee`). Sa condition se lit par les lecteurs du
+plateau — une existence par tag, token synthétique compris (150.2, 439.2), les points d'en face
+contre le Victory Score (469.1, `NearVictoryShape`, un lecteur pour le `conditional` d'effet et
+pour le coût) ou l'origine (419.1.a) —, et son montant peut être une **recette** : la plus haute
+Might amie (`DerivedAmount` `#la-plus-haute`), lue par `UnitMight` au site du coût. **La 478 ne s'y
+applique pas** : un coût se calcule à l'annonce, hors du point fixe de la 476 — le régime de la
+remise que la 106 lit sur une cible.
+
+**UNE REMISE DE LA CARTE JOUÉE SANS CONDITION ET À MONTANT ÉCRIT EST UNE CONDITION PERDUE** — une
+carte qui se remiserait toujours imprimerait un coût plus bas. Son seul occupant (`Undying Loyalty`,
+« *if you choose a Bird, Cat, Dog, or Poro* ») est refusé sous `cost_modifier:condition:unrecorded` :
+la grammaire a laissé tomber la clause sans diagnostic, et la condition elle-même — un CHOIX de cible
+que la 355.5 fait après la 356 — resterait refusée le jour où elle l'écrirait.
+
+<a id="lentree-et-la-sortie"></a>
+**LE PAIEMENT RECHIFFRE DEPUIS L'ENTRÉE DU CALCUL, JAMAIS DEPUIS LA SORTIE** : l'offre publie le
+Total Cost (`RiftboundPlayableCard::$cost`) et porte à côté l'imprimé — ou le coût alternatif qui le
+remplace, 829.1.c.1 — qui l'a produit (`$baseCost`). `PlayCard::complete()` reçoit le second et
+rechiffre sur le plateau COURANT, coût additionnel obligatoire compris ; lui passer le premier
+appliquait chaque remise et chaque surcoût **deux fois**. C'est ce qui rend vrai, au paiement comme
+à l'offre, « *une source qui meurt entre les deux fait remonter le prix* ».
+
 **L'ORDRE DANS LA 356.4 CHANGE LE PRIX** : les remises à **plancher** (356.4.e) s'appliquent avant
 celles qui n'en portent pas. Les deux ordres sont légaux (356.4.c.1) et ne rendent pas le même
 nombre — l'exemple de la 356.4.e le dit lui-même, 8 → 7 → 0 dans un sens et 8 → 0 → 1 dans l'autre —
@@ -159,5 +188,7 @@ durée, un ordinal. **Zéro occupant chacun.** Somme close des sept et remesures
 [task-106](../../../../../docs/tasks/task-106-la-remise-imprimee-sur-une-activation.md#mesures).
 
 **Ce que le résolveur refuse est NOMMÉ** (`CostModifierShape` `#un-seul-namer`), somme close et
-détail : [task-59](../../../../../docs/tasks/task-59-remises-et-surcouts-statiques.md).
+détail : [task-59](../../../../../docs/tasks/task-59-remises-et-surcouts-statiques.md) ; les remises
+qu'un SORT écrit sur lui-même, entrantes, refus et remesures :
+[task-140](../../../../../docs/tasks/task-140-un-sort-remise-son-propre-cout.md#mesures).
 

@@ -122,7 +122,7 @@ final class SpellOwnCostTest extends KernelTestCase
         self::assertSame(2, $this->totalOf($board, $spell)->energy);
     }
 
-    /** **131.4 / 358.2 — le prix REMONTE si le Mech meurt entre l'offre et le paiement.** */
+    /** **358.2 — le prix REMONTE si le Mech meurt entre l'offre et le paiement.** */
     public function test_the_price_rises_again_when_the_mech_dies_between_offer_and_payment(): void
     {
         $this->skipWithoutArtifacts();
@@ -149,7 +149,7 @@ final class SpellOwnCostTest extends KernelTestCase
         self::assertSame(
             ['energy' => 4, 'power' => ['mind' => 1]],
             $this->remaining($board),
-            'rules 131.4 / 358.2 : jamais figé — le paiement lit le prix COURANT',
+            'rule 358.2 : jamais figé — le paiement lit le prix COURANT',
         );
     }
 
