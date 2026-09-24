@@ -131,10 +131,87 @@ fichier que la task n'a pas ouvert (`src/Plugin/CyberpunkTCG/Cards/*`,
 
 ## Mesures
 
-_(à remplir par la task)_
+<a id="context-size-152"></a>
+### `make context-size`, avant (`d008d422`) et après
+
+La colonne « octets » de l'outil compte des **caractères** (`len(texte)`), pas des octets : l'arbre de
+`architecture.md` porte des caractères de boîte multi-octets (8 221 caractères, 10 334 octets). Le
+tableau publie la colonne de l'outil telle quelle.
+
+| Fichier | Avant | Après | Écart |
+|---|---|---|---|
+| `CLAUDE.md` | 37 432 | 22 994 | −14 438 |
+| `.agent/database.md` | 26 871 | 20 209 | −6 662 |
+| `.agent/routing.md` | 21 383 | 16 432 | −4 951 |
+| `.agent/roadmap.md` | 14 599 | 7 409 | −7 190 |
+| `.agent/ai.md` | 13 607 | 8 819 | −4 788 |
+| `.agent/architecture.md` | 8 620 | 8 221 | −399 |
+| `.agent/moteur.md` | 8 017 | 8 017 | 0 |
+| `.agent/frontend.md` | 5 651 | 5 651 | 0 |
+| `.agent/plugin.md` | 4 811 | 4 811 | 0 |
+| `.agent/conventions.md` | 4 495 | 4 495 | 0 |
+| `.agent/lua.md` | 2 456 | 2 456 | 0 |
+| `.agent/plateau.md` | 2 210 | 2 210 | 0 |
+| `.agent/plan-de-deck.md` | 1 583 | 1 583 | 0 |
+| **Total** | **151 735** | **113 307** | **−38 428** |
+
+Tokens (approx., `len/4`) : 37 935 → 28 326. Cible du cadrage (≤ 120 000) atteinte avec une marge de
+6 693 ; les sept petits fichiers n'ont pas été touchés, n'y ayant trouvé aucun récit daté manifeste.
+
+<a id="mot-pour-mot-152"></a>
+### Mot pour mot, vérifié
+
+Sur `git diff -U0 d008d422..HEAD`, **670 lignes** retirées des treize fichiers importés ; **657**
+se retrouvent à l'identique (au préfixe d'indentation près) dans une ligne ajoutée d'un ADR ou d'un
+dossier de task. Les 13 autres sont nommées : les 8 lignes du doublon de `architecture.md` (la copie
+conservée est dans le fichier), les 4 lignes du paragraphe amputé de `routing.md` (réparé et
+reflué au présent), et la ligne `**14 today**` du `CLAUDE.md` racine (devenue `**7 today**`).
+
+<a id="recensement-152"></a>
+### Recensement des citations (`cite-rulebook.py`, dérivé, `docs/rules-citations.md` NON régénéré)
+
+`make rules-check` était **déjà rouge** sur `d008d422` (le cadrage de cette task ajoutait 2
+citations ; 39 198 suivies contre 39 200 dérivées). Dérivé avant → après :
+
+| Racine / total | `d008d422` | Après |
+|---|---|---|
+| `CLAUDE.md` | 14 | 7 |
+| `.agent` | 78 | 64 |
+| `docs` | 9 808 | 9 844 |
+| Citations retenues | 39 200 | 39 215 |
+| Fichiers citants | 1 056 | 1 060 |
+
+Le total monte de 15 : les en-têtes composés des ADR et les phrases de contrat réécrites citent des
+codes que la grammaire compte (`422`, `404`, `409`), et un dossier de task commité en parallèle par
+Raulnet (task-153) entre dans l'intervalle. Le recensement suivi reste à régénérer par
+`make rules-index GAME=riftbound` — hors de cette task, sur consigne.
 
 ## Journal des .agent
 
+**ADR créés** (numérotés à la suite, datés de la décision d'origine) :
+
+| ADR | Date | Titre | Source |
+|---|---|---|---|
+| [0085](../adr/0085-la-revision-du-reglement-est-sur-game.md) | 2026-08-26 | La révision du règlement servie est sur `game`, pas sur `game_rules` | `database.md` |
+| [0086](../adr/0086-cyberpunk-tcg-n-est-plus-importe.md) | 2026-09-04 | Cyberpunk TCG n'est plus importé en base | `database.md` |
+| [0087](../adr/0087-un-behaviour-designe-un-profil-complet.md) | 2026-08-15 | Un `behaviour` désigne un PROFIL COMPLET | `database.md` |
+| [0088](../adr/0088-rolled-back-from-est-une-provenance-d-etat.md) | 2026-08-15 | `rolled_back_from` : la provenance d'un état | `database.md` |
+| [0089](../adr/0089-advance-fait-un-seul-pas.md) | 2026-08-11 | `/advance` fait UN seul pas | `routing.md` |
+| [0090](../adr/0090-le-defaut-ne-nomme-pas-un-profil-measured.md) | 2026-08-30 | Le défaut du plugin ne nomme pas un profil `measured` | `roadmap.md` |
+| [0091](../adr/0091-l-optimiseur-est-synchrone-et-joue-contre-le-defaut.md) | 2026-08-26 | L'optimiseur est synchrone, joue contre le défaut, trie au taux seul | `ai.md` |
+
+**Dossiers qui ont reçu un journal** (section `## Journal des .agent`, créée pour 46, 47, 78) :
+task-07, task-08, task-14, task-19, task-31, task-36, task-45, task-46, task-47, task-67, task-77,
+task-78, task-103, et ce dossier-ci pour ce qui ne cite aucune task (six commentaires du bloc
+`## Commands`, les deux paragraphes d'outils statiques, les listes jamais cochées des phases 1 à 4).
+
+**Hors déménagement** : le paragraphe amputé de `POST /api/sessions/{id}/action` dans `routing.md`
+est réparé au présent (sa tête, perdue depuis la suppression de `legalActions`, est réécrite contre
+l'ADR 0003 ; « la lecture est ouverte » devenu faux par l'ADR 0036 est retiré) ; le doublon de titre
+et de principe de `architecture.md` est retiré ; le compte de citations du racine passe à 7.
+
+Les blocs qui suivent sont recopiés **mot pour mot** depuis les fichiers `@`-importés ; un commentaire
+du bloc `## Commands` garde sa forme de commentaire bash, dans un bloc ```` ```bash ````.
 
 ### Depuis `CLAUDE.md` § Commands — un commentaire qui ne cite aucune task (task-152, 2026-09-24) — `deck-analyse:remeasure`
 
