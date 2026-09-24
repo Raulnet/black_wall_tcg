@@ -2,7 +2,7 @@
 
 Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make adr-index`). Un ADR par décision, numéroté chronologiquement par date de décision, corps mot pour mot — la forme est décrite dans [0000](0000-format-des-adr.md).
 
-**85 ADR.**
+**89 ADR.**
 
 | N° | Date | Statut | Titre |
 |---|---|---|---|
@@ -91,3 +91,7 @@ Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make ad
 | [0082](0082-schema-1-59-la-couche-trait.md) | 2026-09-23 | acceptée | Schéma 1.59 — la couche Trait : une Might POSÉE (477.1) |
 | [0083](0083-schema-1-60-les-capacites-empruntees.md) | 2026-09-23 | acceptée | Schéma 1.60 — les capacités EMPRUNTÉES (477.2) |
 | [0084](0084-schema-1-61-la-file-des-tours.md) | 2026-09-24 | acceptée | Schéma 1.61 — la file des tours (735-738) |
+| [0085](0085-la-revision-du-reglement-est-sur-game.md) | 2026-08-26 | acceptée | La révision du règlement servie est sur `game`, pas sur `game_rules` |
+| [0086](0086-cyberpunk-tcg-n-est-plus-importe.md) | 2026-09-04 | acceptée | Cyberpunk TCG n'est plus importé en base |
+| [0087](0087-un-behaviour-designe-un-profil-complet.md) | 2026-08-15 | acceptée | Un `behaviour` désigne un PROFIL COMPLET, pas la politique d'une seule décision |
+| [0088](0088-rolled-back-from-est-une-provenance-d-etat.md) | 2026-08-15 | acceptée | `rolled_back_from` : un retour arrière est la provenance d'un état, pas une décision ni un fait du jeu |

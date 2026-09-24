@@ -470,3 +470,47 @@ Commentaires déménagés depuis le bloc `## Commands` de `CLAUDE.md` le 2026-09
 # générations mais un PAS TROP COURT.
 # LE RÉSULTAT MESURÉ EST PUBLIÉ TEL QUEL : .agent/mesures.md#duree-cpu-36.
 ```
+
+### Depuis `.agent/database.md` (task-152, 2026-09-24) — la provenance sur une base fraîche
+
+**UN ZÉRO `measured` SUR UNE BASE FRAÎCHE DIT « aucun run n'a été gardé ici », et jamais « cette
+colonne n'a pas de producteur »** : `make db` ne rejoue aucun run, parce qu'un run est une **mesure**
+et qu'une mesure ne se reconstruit pas. Ce qu'un test garde est l'autre bord, et il vaut autant —
+**l'import ne peut jamais forger un `measured`** : cette étiquette ne s'obtient que par un run, avec
+sa graine, ses réglages et sa paire de decks.
+
+**Le compte `neutral` SUIT LE VOCABULAIRE et montera encore**, ce qui est une propriété de `uniform`
+et non un accident : ce profil est exhaustif par **construction**, donc une lecture de plus n'y est
+pas une opinion de plus — c'est toujours l'absence de choix, sur une lecture de plus. Les quatre
+profils de **conception**, eux, ne bougent pas : ils ne pondèrent que les deux lectures dont
+`.agent/ai.md` publie un nombre, donc une lecture de plus leur est **absente** de plus.
+
+### Depuis `.agent/database.md` (task-152, 2026-09-24) — `optimizer_runs` et `heuristic_snapshots`
+
+Écrites par la task-36 (2026-08-26), et ce sont les deux seules tables de ce schéma qui **ne sont
+pas dérivées d'un fichier de code**. La distinction décide de leur cycle de vie : `game_rules`,
+`ai_profiles` et `heuristic_weights` se reconstruisent à chaque `make db` depuis leur source ; un run
+est une **mesure**, donc il ne se reconstruit pas — il se **refait**, en rejouant
+`{jeu}:ai:optimize` avec la même graine.
+
+**Elles existent pour que `provenance: measured` ne soit pas une affirmation en l'air.** La colonne
+promet « réglée contre un taux de victoire » ; sans ces deux tables, la promesse serait
+invérifiable — un nombre étiqueté, et rien pour dire par quoi, sur combien de parties ni contre qui.
+C'est l'exigence que `.playbook.json` `derivedFrom` tient déjà pour un plan de deck.
+
+**La PAIRE de decks est un champ du run, et c'est le plus important après le taux.**
+`.agent/moteur.md` répète depuis la task-07 qu'« *une mesure CPU vs CPU est d'abord une mesure de ce
+que le corpus laisse jouer* », et treize remesures l'ont vérifié : un vecteur réglé contre une liste
+n'est **pas** un verdict sur le jeu. Les deux références sont `ON DELETE SET NULL` — la stance de
+`game_session_seats.deck_id`, un `{jeu}:decks:import` réécrivant les listes à chaque `make db` — et
+les deux **noms** sont recopiés à côté, ce qui survit à la remise à zéro.
+
+**`heuristic_snapshots` porte un JSON de poids là où `heuristic_weights` porte une ligne par
+lecture**, et ce n'est pas une incohérence. La seconde doit répondre à « combien de poids de ce dépôt
+sont réellement mesurés », donc porter une provenance par poids ; une génération intermédiaire n'a
+aucune provenance à porter — elle n'a jamais été retenue, aucun siège ne l'a jouée. C'est une
+**trace**, pas un profil.
+
+**Les graines de chaque génération y sont recopiées**, et il le fallait : deux générations ne jouent
+pas les mêmes parties, donc deux taux de ce tableau **ne se comparent pas** directement. Un taux qui
+baisse d'une ligne à la suivante peut être le même vecteur sur des parties plus dures.

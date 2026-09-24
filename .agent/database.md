@@ -69,15 +69,9 @@ Les deux sont **entièrement dérivées** : `{jeu}:rules:import` les reconstruit
 document, aucune donnée n'y est saisie à la main. C'est ce qui rend les rétroliens sûrs à
 dénormaliser en JSON — rien d'autre que l'import ne les écrit.
 
-**Et depuis la task-46 (2026-08-26), `game.rules_version` dit QUELLE RÉVISION la base sert** — la
-date que le document déclare (`Last Updated`), recopiée telle quelle et jamais convertie en date,
-les trois règlements chargés l'écrivant dans trois formats. Elle est sur `game` et non sur
-`game_rules` (⚖️ n°1, option A) parce que c'est **une** information par jeu : la poser par règle
-la recopierait 2 332 fois et laisserait un import interrompu porter deux révisions à la fois.
-Écrite par la locale de **référence** et par elle seule — une traduction rapporte sa révision sans
-l'établir, sans quoi le français de Riftbound (`30/03/2026`) répondrait pour une hiérarchie de
-numéros anglaise. `null` est une réponse : ce jeu n'a pas importé son règlement, ou son document
-n'en déclare aucune (le règlement de tournoi est ce cas).
+**`game.rules_version` dit QUELLE RÉVISION la base sert** — la date que le document déclare, recopiée telle quelle,
+une fois par jeu et par la seule locale de référence ; `null` est une réponse
+([ADR 0085](../docs/adr/0085-la-revision-du-reglement-est-sur-game.md)).
 
 Deux règlements sont chargés par `make db` :
 
@@ -86,13 +80,8 @@ Deux règlements sont chargés par `make db` :
 | Riftbound | 4 | 45 | 2 332 | 201 | `en_EN` |
 | Magic | 9 | 147 | 3 153 | 1 033 | `en_EN` |
 
-**Cyberpunk TCG n'est plus importé** (décision Raulnet, 2026-09-04) : son document est les
-Comprehensive Rules officielles, dont la numérotation n'est pas celle que le parseur lit, et le
-plugin est « Règlement seul » — de la documentation, aucune règle implémentée. La raison d'être
-des deux tables reste mesurable sur ce qui est chargé : le français de Riftbound porte 346
-numéros que l'anglais n'a pas, ce que la colonne `locale` unique aurait rendu indistinguable
-(l'ancien Cyberpunk, dont les deux langues étaient identiques numéro pour numéro, était l'issue
-opposée du même modèle).
+**Cyberpunk TCG n'est pas importé** : sa numérotation officielle n'est pas celle que le parseur lit, et le plugin
+est « Règlement seul » ([ADR 0086](../docs/adr/0086-cyberpunk-tcg-n-est-plus-importe.md)).
 
 ## Un siège dit qui décide, et le Core ne sait pas comment
 
@@ -107,18 +96,8 @@ décide. La colonne `behaviour` est une chaîne opaque, même contrat que `GameS
 `DeckCard::$section` — le plugin possède la liste fermée des valeurs, et un enum côté Core devrait
 énumérer les comportements de tous les jeux.
 
-**Un `behaviour` désigne un PROFIL COMPLET, et pas la politique d'une seule décision** (⚖️ task-07,
-Raulnet 2026-08-15). Le contrat en base ne bouge pas d'un caractère : c'est toujours une chaîne, et
-le Core ne la lit toujours pas. Ce qui est tranché est ce qu'elle *désigne* côté plugin — un profil
-dont le résolveur tire **une politique par genre d'attente** (`ResolvedSeatProfile::policyFor()`),
-au lieu de la seule `MulliganPolicy` qu'elle nommait jusque-là. L'alternative — une colonne par
-genre, ou une chaîne composite — ferait porter au Core la liste des genres d'un jeu, et rendrait deux
-parties incomparables dès qu'un genre gagnerait un producteur. Un siège mesuré se nomme d'un mot.
-
-Conséquence à ne pas lire de travers : les `behaviour` de mesure (`keep`, `unplayable_first_turn`)
-n'ont pas changé de sens. Ce sont des profils dont seul le **mulligan** est nommé, les quatre autres
-genres prenant le défaut — ce qui est exactement ce qu'une mesure demande, faire varier une chose à
-la fois.
+**Un `behaviour` désigne un PROFIL COMPLET** — le plugin en tire une politique par genre d'attente — et pas la
+politique d'une seule décision ([ADR 0087](../docs/adr/0087-un-behaviour-designe-un-profil-complet.md)).
 
 Un siège CPU sans `behaviour` est refusé : une partie mesurée doit pouvoir nommer la stratégie
 qui l'a jouée. Un siège humain a toujours `behaviour = NULL`, ce qui n'est pas un défaut manquant
@@ -217,17 +196,9 @@ valeurs, et une seule autorise un verdict :
 | `design` | une valeur de **conception**, reprise de `.agent/ai.md`, jamais confrontée à un taux de victoire | l'import |
 | `measured` | réglée contre un taux de victoire | `WeightUpdater`, depuis la task-36 (2026-08-26) |
 
-**UN ZÉRO `measured` SUR UNE BASE FRAÎCHE DIT « aucun run n'a été gardé ici », et jamais « cette
-colonne n'a pas de producteur »** : `make db` ne rejoue aucun run, parce qu'un run est une **mesure**
-et qu'une mesure ne se reconstruit pas. Ce qu'un test garde est l'autre bord, et il vaut autant —
-**l'import ne peut jamais forger un `measured`** : cette étiquette ne s'obtient que par un run, avec
-sa graine, ses réglages et sa paire de decks.
-
-**Le compte `neutral` SUIT LE VOCABULAIRE et montera encore**, ce qui est une propriété de `uniform`
-et non un accident : ce profil est exhaustif par **construction**, donc une lecture de plus n'y est
-pas une opinion de plus — c'est toujours l'absence de choix, sur une lecture de plus. Les quatre
-profils de **conception**, eux, ne bougent pas : ils ne pondèrent que les deux lectures dont
-`.agent/ai.md` publie un nombre, donc une lecture de plus leur est **absente** de plus.
+**Un zéro `measured` sur une base fraîche dit « aucun run n'a été gardé ici »** : `make db` ne rejoue aucun run, et
+l'import ne peut jamais forger un `measured`. Le compte `neutral` suit le vocabulaire (`uniform` est exhaustif par
+construction) — [task-36](../docs/tasks/task-36-poids-mesures-optimiseur.md#journal-des-agent).
 
 **Une ligne par lecture, jamais un JSON de poids** : un blob se relirait aussi bien et ne saurait pas
 répondre à la question ci-dessus. La provenance est par **poids** et non par profil, parce qu'un
@@ -249,33 +220,11 @@ les lectures dont ils nomment la posture.
 
 ## `optimizer_runs` et `heuristic_snapshots` — ce qui FONDE un poids mesuré
 
-Écrites par la task-36 (2026-08-26), et ce sont les deux seules tables de ce schéma qui **ne sont
-pas dérivées d'un fichier de code**. La distinction décide de leur cycle de vie : `game_rules`,
-`ai_profiles` et `heuristic_weights` se reconstruisent à chaque `make db` depuis leur source ; un run
-est une **mesure**, donc il ne se reconstruit pas — il se **refait**, en rejouant
-`{jeu}:ai:optimize` avec la même graine.
-
-**Elles existent pour que `provenance: measured` ne soit pas une affirmation en l'air.** La colonne
-promet « réglée contre un taux de victoire » ; sans ces deux tables, la promesse serait
-invérifiable — un nombre étiqueté, et rien pour dire par quoi, sur combien de parties ni contre qui.
-C'est l'exigence que `.playbook.json` `derivedFrom` tient déjà pour un plan de deck.
-
-**La PAIRE de decks est un champ du run, et c'est le plus important après le taux.**
-`.agent/moteur.md` répète depuis la task-07 qu'« *une mesure CPU vs CPU est d'abord une mesure de ce
-que le corpus laisse jouer* », et treize remesures l'ont vérifié : un vecteur réglé contre une liste
-n'est **pas** un verdict sur le jeu. Les deux références sont `ON DELETE SET NULL` — la stance de
-`game_session_seats.deck_id`, un `{jeu}:decks:import` réécrivant les listes à chaque `make db` — et
-les deux **noms** sont recopiés à côté, ce qui survit à la remise à zéro.
-
-**`heuristic_snapshots` porte un JSON de poids là où `heuristic_weights` porte une ligne par
-lecture**, et ce n'est pas une incohérence. La seconde doit répondre à « combien de poids de ce dépôt
-sont réellement mesurés », donc porter une provenance par poids ; une génération intermédiaire n'a
-aucune provenance à porter — elle n'a jamais été retenue, aucun siège ne l'a jouée. C'est une
-**trace**, pas un profil.
-
-**Les graines de chaque génération y sont recopiées**, et il le fallait : deux générations ne jouent
-pas les mêmes parties, donc deux taux de ce tableau **ne se comparent pas** directement. Un taux qui
-baisse d'une ligne à la suivante peut être le même vecteur sur des parties plus dures.
+Les deux seules tables de ce schéma **non dérivées d'un fichier de code** : un run est une MESURE, il ne se reconstruit
+pas, il se **refait** avec la même graine. Elles fondent `provenance: measured` — graine, réglages, PAIRE de decks
+(références `ON DELETE SET NULL`, noms recopiés) et graines de chaque génération, deux taux de générations
+différentes ne se comparant pas ; `heuristic_snapshots` est une trace, pas un profil
+([task-36](../docs/tasks/task-36-poids-mesures-optimiseur.md#journal-des-agent)).
 
 ## `session_decisions` — qui a décidé quoi, et parmi quoi
 
@@ -300,27 +249,9 @@ partie mesurée doit pouvoir nommer ce qui a répondu, et une valeur dit si une 
 Riftbound — une par genre d'attente, les aveux, la lecture du paiement et le plan suivi — sont dans
 [`src/Plugin/Riftbound/.agent/database.md`](../src/Plugin/Riftbound/.agent/database.md).
 
-**`detail.scores` porte UNE ENTRÉE PAR ALTERNATIVE**, clefée par identifiant d'action, de la forme
-`{score: float, decisive: string|null}`. Le Core continue de **stocker sans lire** — les noms de
-features y sont des identifiants du plugin, comme `kind`, `rule` et `decided_by`. Quatre choses, et
-un test tient chacune :
-
-- **la clef est ABSENTE quand la politique ne note pas**, jamais `{}` : un tableau vide se lirait
-  « on a évalué et tout valait zéro », ce qui est une réponse, et une réponse fausse. C'est la stance
-  du `detail` de la 422.1.a et du `paidWith` de la 357.2 (`.agent/routing.md`) ;
-- **`decisive` est nullable, et son `null` est un aveu** : aucune lecture n'a pesé — l'option n'en
-  porte aucune (un `pass`, 305), ou le profil n'en pondère aucune. Un nom rendu là affirmerait une
-  raison que le calcul n'a pas ;
-- **le geste consigné EST celui de meilleur score**, parce que `choose()` et `explain()` sont deux
-  appels de la même fonction pure sur les mêmes candidates. Un journal qui expliquerait un coup que
-  la politique n'a pas joué serait faux exactement là où on regarde ;
-- **les features ne sont PAS recopiées à côté des scores.** Elles vivent déjà dans `alternatives` du
-  même journal, et les porter deux fois ferait deux vérités à tenir d'accord pour aucune question de
-  plus.
-
-**Et `decided_by` porte le couple politique × profil** — `best_score:uniform` et jamais `uniform`
-seul : deux parties jouées sous deux jeux de poids ne doivent pas se confondre après coup, ce qui est
-la raison même pour laquelle un siège CPU n'a pas le droit d'avoir cette colonne vide.
+**`detail.scores` porte une entrée par alternative** (`{score, decisive}`) : clef ABSENTE quand la politique ne note
+pas, `decisive: null` comme aveu, geste consigné = meilleur score, et `decided_by` porte le couple politique × profil
+(`best_score:uniform`) — [task-31](../docs/tasks/task-31-card-scorer.md#journal-des-agent).
 
 **Un refus est une ligne comme une autre**, distingué par `outcome` (`accepted` / `refused`) et
 accompagné de `refused_reason`, le message de la règle mot pour mot. Une action illégale ne
@@ -378,30 +309,9 @@ l'immuabilité d'un snapshot n'y a pas cédé d'un pouce : « revenir au début 
 rang recopié. Rien n'est supprimé — c'est la décision task-08 (« ne rien élaguer ») appliquée au geste
 qui la mettait le plus en tension.
 
-**La colonne est ici et pas dans `session_decisions`**, et ce n'est pas un choix de rangement. Un
-retour arrière n'est la décision d'aucun **siège** : `alternatives` serait vide, `seat_index`
-désignerait quelqu'un qui n'a rien choisi, et `controller` mentirait dans une partie CPU contre CPU —
-exactement les trois raisons pour lesquelles cette table refuse déjà les tâches imposées. Ce n'est
-pas non plus un fait du **jeu** : aucune règle ne le produit, donc il n'a rien à faire dans `state`,
-que le Core ne doit ni lire ni écrire. Reste ce qu'il est réellement — la **provenance** d'un état, de
-la même nature que `sequence`, `turn_number` et `schema_version` : une colonne que le Core possède
-sans ouvrir le payload.
-
-Et ça garde vraie la phrase dont tout le reste dépend, « la suite des snapshots EST le flux » : le
-retour est un état de plus dans la même suite, et la colonne en est l'étiquette plutôt qu'une seconde
-structure posée à côté.
-
-**Un entier et non une clef étrangère**, comme `session_decisions.sequence` : c'est le **rang** que
-`?sequence=N` manipule, et un retour doit rester lisible même si l'état qu'il cite disparaissait un
-jour. Nullable et rétroactivement nulle — aucun état écrit avant n'en recopie un autre, rien ne
-pouvait le faire.
-
-**Ce qui vit hors du snapshot doit suivre**, et c'est la seule vraie difficulté du geste : le
-`status` de la session et son `winner_index` ne sont pas dans le payload. Deux transitions de retour
-(`rewind_to_setup`, `rewind_to_play`) les réalignent sur l'état repris, gardées par les mêmes
-questions que `begin_play` et `conclude` lues à l'envers ; `winner_index` s'efface avec le statut.
-Sans ça, une partie ramenée avant son Mulligan resterait `finished` sur un plateau qui attend la
-117 — et `canBeginPlay()` répondrait non pour toujours.
+La colonne est une **provenance** d'état (ni une décision de siège, ni un fait du jeu), un entier nullable et non une
+clef étrangère ; `status` et `winner_index` suivent l'état repris par deux transitions de retour
+([ADR 0088](../docs/adr/0088-rolled-back-from-est-une-provenance-d-etat.md)).
 
 ### Le contrat d'état d'un plugin est versionné, et sa version se lit dans le payload
 

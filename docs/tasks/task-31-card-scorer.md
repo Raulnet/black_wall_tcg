@@ -743,3 +743,27 @@ leur est **absente** de plus. `design` reste à 8.
 et le modificateur déterminant supposent `CardScorer` et `HeuristicWeight`, qui n'existent pas.
 `alternatives` porte donc les actions offertes sans leur score, ce qui est déjà ce qui manquait
 pour lire une décision (« il a gardé sa main » ne dit pas s'il pouvait faire autrement).
+
+### Depuis `.agent/database.md` (task-152, 2026-09-24) — `detail.scores`
+
+**`detail.scores` porte UNE ENTRÉE PAR ALTERNATIVE**, clefée par identifiant d'action, de la forme
+`{score: float, decisive: string|null}`. Le Core continue de **stocker sans lire** — les noms de
+features y sont des identifiants du plugin, comme `kind`, `rule` et `decided_by`. Quatre choses, et
+un test tient chacune :
+
+- **la clef est ABSENTE quand la politique ne note pas**, jamais `{}` : un tableau vide se lirait
+  « on a évalué et tout valait zéro », ce qui est une réponse, et une réponse fausse. C'est la stance
+  du `detail` de la 422.1.a et du `paidWith` de la 357.2 (`.agent/routing.md`) ;
+- **`decisive` est nullable, et son `null` est un aveu** : aucune lecture n'a pesé — l'option n'en
+  porte aucune (un `pass`, 305), ou le profil n'en pondère aucune. Un nom rendu là affirmerait une
+  raison que le calcul n'a pas ;
+- **le geste consigné EST celui de meilleur score**, parce que `choose()` et `explain()` sont deux
+  appels de la même fonction pure sur les mêmes candidates. Un journal qui expliquerait un coup que
+  la politique n'a pas joué serait faux exactement là où on regarde ;
+- **les features ne sont PAS recopiées à côté des scores.** Elles vivent déjà dans `alternatives` du
+  même journal, et les porter deux fois ferait deux vérités à tenir d'accord pour aucune question de
+  plus.
+
+**Et `decided_by` porte le couple politique × profil** — `best_score:uniform` et jamais `uniform`
+seul : deux parties jouées sous deux jeux de poids ne doivent pas se confondre après coup, ce qui est
+la raison même pour laquelle un siège CPU n'a pas le droit d'avoir cette colonne vide.
