@@ -253,3 +253,93 @@ the array-shape annotations that are the only written record of a payload's shap
 docblocks, a formatter must not edit documentation. The retained set is whitespace, imports and
 dead-annotation removal — 42 files, no docblock rule. `.php-cs-fixer.dist.php` carries this
 reasoning next to the config, including why `php_unit_method_casing` stays off.
+
+### Depuis `.agent/roadmap.md` — la liste d'origine, jamais cochée (task-152, 2026-09-24) — phase 1
+
+### 1.1 Initialisation du projet
+- [ ] Installation Symfony 8, Doctrine, Messenger, Twig
+- [ ] Configuration base de données MySQL 8
+- [ ] Structure des répertoires `src/Core/`, `src/Plugin/`, `resources/lua/`
+- [ ] Fichiers `.agent/` et `CLAUDE.md` en place
+
+### 1.2 Domaine Game et Card
+- [ ] Entité `Game` + migration
+- [ ] Entité `CardSet` + migration
+- [ ] Entité abstraite `Card` (CTI Doctrine, discriminateur `game_type`)
+- [ ] Entité `CardRiftbound extends Card` avec ses attributs spécifiques
+- [ ] Entité `CardEffect`
+- [ ] Entité `CardCombo`
+- [ ] Fixtures : une ligne `games` pour Riftbound, un premier set, quelques cartes
+
+### 1.3 Domaine Deck
+- [ ] Entité `Deck`, `DeckCard`, `DeckProfile`
+- [ ] Interface `DeckAnalyzerInterface`
+- [ ] Implémentation `RiftboundDeckAnalyzer` (archétype, vitesse, courbe de mana, combos détectées)
+- [ ] Déclenchement automatique du `DeckAnalyzer` à la création/modification du deck (event Symfony)
+- [ ] Controller Twig + shell deck builder
+- [ ] API `GET /api/deck/{id}/profile`
+
+### 1.5 Browser de cartes
+- [ ] `CardController` (Twig) — shell du browser
+- [ ] API `GET /api/cards/{gameSlug}` — liste paginée et filtrée
+- [ ] API `GET /api/cards/{gameSlug}/filters` — filtres disponibles par jeu (générés par le plugin)
+- [ ] Ajout d'une méthode `getFilterableAttributes(): array` dans `GameRulesInterface` (ou une interface dédiée `CardBrowserInterface`)
+- [ ] Implémentation `RiftboundCardBrowser` — retourne les filtres Riftbound
+- [ ] JS : construction dynamique des filtres, appels async, pagination
+
+### 1.4 Domaine User
+- [ ] Entité `User`, authentification Symfony Security
+- [ ] Pages login/register
+
+### Depuis `.agent/roadmap.md` — la liste d'origine, jamais cochée (task-152, 2026-09-24) — phase 2
+
+### 2.1 Contrats et plugin
+- [ ] Interfaces `GameRulesInterface`, `AiStrategyInterface`, `CardScorerInterface`, `StateSerializerInterface`
+- [ ] Implémentation `RiftboundRules` (règles de base, actions valides, fin de partie)
+- [ ] `RiftboundPlugin` comme point d'entrée
+
+### 2.2 Session et snapshots
+- [ ] Entité `GameSession`, `GameSnapshot`, `AiDecisionLog`
+- [ ] Service `StateSerializer` — sérialisation/désérialisation complète de l'état
+- [ ] Prise de snapshot à chaque tour
+- [ ] Controller Twig + shell de partie
+- [ ] API `POST /api/session`, `GET /api/session/{id}/state`
+
+### 2.3 Actions joueur
+- [ ] API `POST /api/session/{id}/action`
+- [ ] Validation des actions via `RiftboundRules`
+- [ ] Résolution des effets PHP de base (dégâts, soin, pioche...)
+- [ ] JS : chargement async de l'état, soumission des actions
+
+### Depuis `.agent/roadmap.md` — la liste d'origine, jamais cochée (task-152, 2026-09-24) — phase 3
+
+### 3.1 Heuristiques et profils
+- [ ] Entité `AiProfile`, `HeuristicWeight`
+- [ ] Fixtures : profils agressif, défensif, midrange, combo
+- [ ] Fixtures : poids heuristiques initiaux pour les cartes Riftbound
+
+### 3.2 BehaviorTree
+- [ ] `NodeInterface`, `SelectorNode`, `SequenceNode`, `ConditionNode`, `ActionNode`
+- [ ] `BehaviorTreeRunner`
+- [ ] Arbre de comportement Riftbound (coup létal → défense critique → combo → archétype → défaut)
+
+### 3.3 Scoring et décision
+- [ ] `CardScorer` — calcul de valeur contextuelle (phase × board × combo × profil)
+- [ ] `ActionEvaluator` — évaluation de toutes les actions possibles
+- [ ] `RiftboundCardScorer` — implémentation spécifique
+- [ ] `DecisionLogger` — production des `AiDecisionLog`
+- [ ] `AiEngine` — point d'entrée, orchestre BehaviorTree + Scorer + Logger
+
+### 3.4 Scripting Lua
+- [ ] `LuaSanitizer` — validation liste noire
+- [ ] `LuaScriptLoader` — chargement et cache des scripts
+- [ ] `GameContext` — fonctions exposées aux scripts Lua
+- [ ] Premiers scripts Lua pour les cartes Riftbound à effets custom
+
+### Depuis `.agent/roadmap.md` — la liste d'origine, jamais cochée (task-152, 2026-09-24) — phase 4
+
+- [ ] `ReplayEngine` — rechargement d'un snapshot
+- [ ] API `GET /api/replay/{snapshotId}`, `POST /api/replay/{snapshotId}/what-if`
+- [ ] Controller Twig + shell d'analyse de partie
+- [ ] API `GET /api/session/{id}/decisions` — logs décisionnels IA
+- [ ] Interface joueur : visualisation tour par tour, comparaison décisions IA vs joueur

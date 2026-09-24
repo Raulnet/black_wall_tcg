@@ -356,3 +356,38 @@ poussée hors du tableau tronqué** par 417 décalages. Elle ne porte plus que l
   **historiques** avec leur démenti daté, pas des fautes ;
 - **`.agent/moteur.md`, `routing.md` et `database.md` ne sont pas édités** — un autre agent y
   travaillait ; le recenseur les **lit**, c'est tout.
+
+## Journal des .agent
+
+Blocs déménagés depuis les fichiers `@`-importés par `CLAUDE.md`, **mot pour mot** (task-152, 2026-09-24).
+
+### Depuis `.agent/roadmap.md` (task-152, 2026-09-24) — les citations vers un numéro absent
+
+**LES 94 CITATIONS VERS UN NUMÉRO QUE LE RÈGLEMENT NE PORTE PAS — mesurées, listées, non
+corrigées** (task-47, ⚖️ n°2 : au-delà de vingt, on liste et on ouvre). Elles portent sur **33
+numéros distincts** et se lisent en une phrase : une **révision antérieure** du règlement
+numérotait autrement, et les docblocks de `Ast/Grammar/` l'ont gardée — `472.x` pour les couches
+(20 occurrences, elles sont en 473-480 aujourd'hui), `741.x` pour « *alone* » et « *in combat* »
+(12), `181.1`/`182.1.d`/`184.5` pour l'état d'entrée d'un token (14), une famille Combat en
+`459`-`466` (19). Cinq sont **légitimes** : leur propre texte les dément (« *ces numéros
+n'existent pas* »), ou ce sont des notations. Le détail file par file est dans
+`docs/rules-citations.md` § « Citations vers un numéro que le règlement ne porte pas ». Ce qui le
+débloque n'est pas une commande : c'est de **relire le règlement citation par citation** pour
+chacune, ce qu'aucun garde ne peut faire — `document/deck-analyse/roadmap.md#etape-12-citations`
+l'a déjà démontré sur six autres.
+
+**⚠️ DIX DES 94 SONT CETTE DOCUMENTATION**, et c'est nommé plutôt que caché : nommer un numéro
+périmé pour le décrire **est** une citation de ce numéro, donc le recensement compte les cinq
+familles listées ci-dessus (**+5**) et les cinq que le dossier de la task-47 reprend (**+5**). Le
+compte valait **84** avant que cette entrée soit écrite. Les soustraire
+demanderait au recenseur de savoir qu'un texte parle *d'*une citation au lieu d'en faire une —
+c'est-à-dire de lire, ce que la grammaire ne fait pas et ne doit pas prétendre faire.
+
+**Et SEPT citations de plus sont fausses SANS être détectables** : `449-453` est cité pour Recall
+dans `Lexicon.json` (×2), `EffectDictionary.json`, `CardAst.schema.json` (×2),
+`ActionEffectParser.php`, `TriggerVerbMap.php` et `EffectVerbMap.php`, alors que Recall est en
+**454-458** — `#etape-12-citations` avait corrigé les entrées `returned` et `recall`, et ces
+sept-là ont survécu à la même passe. Le numéro **existe**, donc aucune vérification d'existence ne
+les verra jamais. Elles ne sont pas corrigées ici pour la raison qui vaut pour les 84 : deux
+d'entre elles vivent dans un `$comment` de `CardAst.schema.json`, dont toute modification demande
+de décider si le schéma monte de version.

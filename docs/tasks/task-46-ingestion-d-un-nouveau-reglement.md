@@ -561,3 +561,15 @@ Blocs déménagés depuis les fichiers `@`-importés par `CLAUDE.md`, **mot pour
 # says which document its rules came from. Written by the reference locale only: a translation
 # reports its own revision without establishing it.
 ```
+
+### Depuis `.agent/roadmap.md` (task-152, 2026-09-24) — ingérer un nouveau Set de cartes
+
+**INGÉRER UN NOUVEAU SET DE CARTES — la task jumelle de l'outillage du règlement (task-45 → 47).**
+Les trois tasks du triptyque couvrent le **règlement** de bout en bout : le convertir, dire ce qui
+a changé, dire ce que ça touche. Un Set est d'abord un problème de **cartes**, et rien de tout ça
+ne l'aide : `cards.json`, la normalisation, la génération des artefacts, les trois rapports
+CardAst, les dictionnaires que le corpus fait bouger. La discipline existe déjà
+(`docs/CARDAST.md`), le runbook non — il n'y a aucun équivalent des sept étapes de
+`src/Plugin/Riftbound/CLAUDE.md` § « Mettre à jour le règlement » pour un corpus qui grandit.
+Ce qui le débloque est un **Set réel** : un runbook de cartes écrit sans corpus neuf serait une
+suite de gestes que personne n'a rejoués, exactement ce que la task-46 a payé une fois.

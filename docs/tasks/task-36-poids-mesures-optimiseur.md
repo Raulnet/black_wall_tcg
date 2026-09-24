@@ -514,3 +514,11 @@ aucune provenance à porter — elle n'a jamais été retenue, aucun siège ne l
 **Les graines de chaque génération y sont recopiées**, et il le fallait : deux générations ne jouent
 pas les mêmes parties, donc deux taux de ce tableau **ne se comparent pas** directement. Un taux qui
 baisse d'une ligne à la suivante peut être le même vecteur sur des parties plus dures.
+
+### Depuis `.agent/roadmap.md` (task-152, 2026-09-24) — le résultat de la phase 5
+
+**Ce que la phase 5 a produit comme RÉSULTAT, et il est publié tel quel** : le vecteur mesuré
+**égale** la politique d'aveu sur des graines vierges (20-10 et 21-9, deux paires) et ne la bat pas,
+donc **le défaut ne change pas**. Il referme en revanche tout l'écart que le score avait creusé
+(3-27 → 20-10) en retrouvant par la mesure une connaissance qu'un humain avait codée en dur.
+`.agent/mesures.md#duree-cpu-36`.

@@ -2,7 +2,7 @@
 
 Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make adr-index`). Un ADR par décision, numéroté chronologiquement par date de décision, corps mot pour mot — la forme est décrite dans [0000](0000-format-des-adr.md).
 
-**90 ADR.**
+**91 ADR.**
 
 | N° | Date | Statut | Titre |
 |---|---|---|---|
@@ -96,3 +96,4 @@ Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make ad
 | [0087](0087-un-behaviour-designe-un-profil-complet.md) | 2026-08-15 | acceptée | Un `behaviour` désigne un PROFIL COMPLET, pas la politique d'une seule décision |
 | [0088](0088-rolled-back-from-est-une-provenance-d-etat.md) | 2026-08-15 | acceptée | `rolled_back_from` : un retour arrière est la provenance d'un état, pas une décision ni un fait du jeu |
 | [0089](0089-advance-fait-un-seul-pas.md) | 2026-08-11 | acceptée | `/advance` fait UN seul pas : le navigateur donne le rythme, jamais la décision |
+| [0090](0090-le-defaut-ne-nomme-pas-un-profil-measured.md) | 2026-08-30 | acceptée | Le défaut du plugin ne nomme pas un profil `measured`, même quand il bat l'aveu |
