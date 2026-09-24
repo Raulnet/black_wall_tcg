@@ -501,6 +501,17 @@ final readonly class EffectStep
          * plus que le nombre ; sinon il recycle tout (416.4, « *as many as possible* »), sans question.
          */
         public bool $recyclesFromTrash = false,
+        /**
+         * <a id="vers-ou-depuis-sa-base"></a>
+         * **144.4.a / 144.4.b / 420.1 — « *Move a friendly unit to OR FROM its base* »** (`Unforgiven`,
+         * task-160) : la direction découle de la POSITION de l'objet désigné, relue à l'exécution —
+         * à sa Base, il va à un Battlefield que son contrôleur nomme (la question de la 449.1 bornée
+         * aux Battlefields, `$choosesLocation` + `$destinationIsBattlefield`) ; à un Battlefield, il
+         * rentre à sa Base sans question. Un seul choix de siège, l'unité (355.5) ; la grammaire
+         * écrit deux modes dont les deux branches désignent la même liaison, et le compilateur les
+         * fond ({@see \App\Plugin\Riftbound\Service\GameSetup\ToOrFromBaseShape}).
+         */
+        public bool $movesToOrFromBase = false,
     ) {
         $this->assertCoherent();
 
@@ -655,6 +666,7 @@ final readonly class EffectStep
             // sa destination ou la main qu'il vide mentirait sur ce qu'il fait.
             movesToDefendedBattlefield: $this->movesToDefendedBattlefield,
             destinationIsBattlefield: $this->destinationIsBattlefield,
+            movesToOrFromBase: $this->movesToOrFromBase,
             discardsWholeHand: $this->discardsWholeHand,
             // 124 — la destination ne porte aucun RANG et ne dépend d'aucun montant : elle se
             // recopie telle quelle, et un pas qui la perdrait ne saurait plus où envoyer sa carte
@@ -732,6 +744,7 @@ final readonly class EffectStep
             // raison qui nomme les deux du dessus.
             movesToDefendedBattlefield: $this->movesToDefendedBattlefield,
             destinationIsBattlefield: $this->destinationIsBattlefield,
+            movesToOrFromBase: $this->movesToOrFromBase,
             discardsWholeHand: $this->discardsWholeHand,
             // 124 — la destination ne porte aucun RANG et ne dépend d'aucun montant : elle se
             // recopie telle quelle, et un pas qui la perdrait ne saurait plus où envoyer sa carte
@@ -785,6 +798,7 @@ final readonly class EffectStep
             // sa destination ou la main qu'il vide mentirait sur ce qu'il fait.
             movesToDefendedBattlefield: $this->movesToDefendedBattlefield,
             destinationIsBattlefield: $this->destinationIsBattlefield,
+            movesToOrFromBase: $this->movesToOrFromBase,
             discardsWholeHand: $this->discardsWholeHand,
             // 124 — la destination ne porte aucun RANG et ne dépend d'aucun montant : elle se
             // recopie telle quelle, et un pas qui la perdrait ne saurait plus où envoyer sa carte

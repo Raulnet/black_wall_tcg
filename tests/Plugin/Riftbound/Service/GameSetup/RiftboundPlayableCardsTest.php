@@ -199,9 +199,14 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         'ogn-159-298',
         'ogn-238-298',
         'ogn-238a-298',
+        // 190.2.b (task-160) — `Nine-Tailed Fox` ×3 : « *When an enemy unit attacks a battlefield you
+        // control* », le lieu contrôlé se lit (`TriggerListener` `#un-battlefield-que-tu-controles`).
+        'ogn-255-298',
         // 466.7.c (task-159) — `Fortified Position` : « *When you defend here, … this combat* ».
         'ogn-279-298',
         'ogn-285-298',
+        'ogn-303-298',
+        'ogn-303-star-298',
         'sfd-016-221',
         'sfd-020-221',
         'sfd-020a-221',

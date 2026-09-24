@@ -451,7 +451,7 @@ final readonly class EffectExecutor
             // ({@see EffectStep} `#designee-ou-choisie`).
             if ($step->choosesFromHand()
                 || $step->effect->looksAtTheTopOfTheDeck()
-                || $step->choosesLocation
+                || ($step->choosesLocation && !$this->goesBackToItsBase($game, $step, $targets[$index] ?? null))
             ) {
                 return $index;
             }
@@ -1195,6 +1195,9 @@ final readonly class EffectExecutor
             // ne dit pas où (`#suspendre`), et c'est `moveToChosenLocation()` que la réponse
             // appelle. Le refus est bruyant plutôt que muet, la stance du `Predict` ci-dessus.
             ExecutableEffect::Move => match (true) {
+                // 144.4.b (task-160) — « *to or from its base* » depuis un Battlefield : la Base, sans
+                // question (`#vers-ou-depuis-sa-base`).
+                $step->movesToOrFromBase => $this->moveToBase($game, $step, $chosen, $sourceInstanceId),
                 $step->choosesLocation => throw new \LogicException(
                     'Rule 449.1: a Move with no written Destination suspends, it is never performed by the loop.',
                 ),
@@ -2397,6 +2400,28 @@ final readonly class EffectExecutor
      * **Le booléen de `byInstruction()` est ignoré**, comme partout ici : un objet qui n'est plus
      * sur une Location du Board (446.1) est une instruction que la 359.3.e.5 laisse tomber.
      */
+    /**
+     * <a id="vers-ou-depuis-sa-base"></a>
+     * **144.4.a / 144.4.b — « *Move a friendly unit to or from its base* » rentre-t-il SANS question ?**
+     * (task-160, `Unforgiven`, {@see EffectStep} `#vers-ou-depuis-sa-base`). Oui quand l'unité
+     * désignée n'est PAS à sa Base : elle y rentre. À sa Base, la question de la 449.1 se pose,
+     * bornée aux Battlefields. Une cible partie (359.3.e.6) ne pose rien non plus : le pas s'ignore.
+     *
+     * @param string|list<string>|null $chosen
+     */
+    private function goesBackToItsBase(Boardgame $game, EffectStep $step, string|array|null $chosen): bool
+    {
+        if (!$step->movesToOrFromBase) {
+            return false;
+        }
+
+        $instanceId = is_array($chosen) ? ($chosen[0] ?? null) : $chosen;
+        $card = is_string($instanceId) ? $game->findCard($instanceId) : null;
+        $where = $card === null ? null : $game->locationOf($card->instanceId);
+
+        return $where === null || $where !== ZoneId::Base->value . ':' . $card?->controllerIndex();
+    }
+
     private function moveToBase(
         Boardgame $game,
         EffectStep $step,

@@ -90,6 +90,14 @@ final readonly class CardAdditionalCost
          * ({@see \App\Plugin\Riftbound\Game\Chain\ChainItem} `#tues-pour-payer`). `false` : une fois.
          */
         public bool $reducesPerKill = false,
+        /**
+         * **356.4.f — la remise vaut PAR BUFF dépensé** (« *for each buff you spend* », task-160,
+         * `Kraken Hunter`) : le jumeau de `$reducesPerKill`, multiplié par le compte des buffs que
+         * l'item a dépensés pour payer ({@see \App\Plugin\Riftbound\Game\Chain\ChainItem}
+         * `#buffs-depenses-pour-payer`). Les deux ne sont jamais vrais ensemble : un coût « *any
+         * number* » est la seule part de son coût.
+         */
+        public bool $reducesPerSpentBuff = false,
     ) {
     }
 

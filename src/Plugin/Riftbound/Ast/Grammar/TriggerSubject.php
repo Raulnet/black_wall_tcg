@@ -152,6 +152,14 @@ final class TriggerSubject
      */
     public const LOCATION_OTHER_BATTLEFIELD = 'other_battlefield';
 
+    /**
+     * "a battlefield YOU CONTROL" (Nine-Tailed Fox ogn-255-298) - a Battlefield controlled (190.2.b)
+     * by the controller of the ability, read relatively to the source per 740.1.a like
+     * `other_battlefield`. Schema 2.165. A separate value for the reason `other_battlefield` is one:
+     * it selects a set of occurrences `battlefield` does not, and an engine must not confuse the two.
+     */
+    public const LOCATION_CONTROLLED_BATTLEFIELD = 'controlled_battlefield';
+
     /** The place is the move's DESTINATION - "move TO a battlefield". */
     public const DIRECTION_TO = 'to';
 

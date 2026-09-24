@@ -269,6 +269,31 @@ final class RiftboundTriggerDetectorTest extends TestCase
     }
 
     /**
+     * **190.2.b / 740.1.a / 464.2.c.3 — « *When an enemy unit attacks a battlefield YOU CONTROL* »**
+     * (`Nine-Tailed Fox`, task-160, CardAst 2.165 `controlled_battlefield`). Le contrôle du
+     * Battlefield où l'unité gagne la désignation Attacker est comparé au contrôleur de la SOURCE :
+     * contrôlé par lui, ça part ; par l'adversaire ou par personne, non.
+     */
+    public function test_a_controlled_battlefield_is_read_relatively_to_the_source(): void
+    {
+        $this->artifact('fox', $this->trigger('gains_attacker_designation', $this->subject('any', 'controlled_battlefield'), null, 'any_player'));
+
+        foreach ([[0, 1], [1, 0], [null, 0]] as [$controller, $expected]) {
+            $board = $this->board();
+            $board->setBattlefields([new Battlefield($this->instance('bf:0', 'lieu', ZoneId::Battlefield))]);
+            $board->battlefieldAt(0)->setController($controller);
+            $board->player(0)->legendZone->add($this->instance('p0:fox', 'fox', ZoneId::LegendZone));
+            $board->battlefieldAt(0)->units->add(new CardInstance('p1:atk', 'qui', 1, 1, ZoneId::Battlefield));
+            $board->emit(new EmittedEvent(GameEvent::GainsAttackerDesignation, 1, 'p1:atk'));
+
+            self::assertCount($expected, $this->detector()->detect($board), sprintf(
+                'rule 190.2.b : Battlefield contrôlé par %s',
+                $controller === null ? 'personne' : 'le siège ' . $controller,
+            ));
+        }
+    }
+
+    /**
      * **304 — de qui est le tour** (task-71, schéma 2.156, genre `turn_owner`).
      *
      * `Ionian Nightblade` (« *When you play a card ON AN OPPONENT'S TURN…* »). La circonstance est

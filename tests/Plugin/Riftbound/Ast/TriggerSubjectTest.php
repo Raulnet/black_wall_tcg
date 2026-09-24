@@ -585,7 +585,7 @@ final class TriggerSubjectTest extends TestCase
         }
 
         self::assertSame(
-            ['any', 'battlefield', 'here', 'other_battlefield', 'unrecorded'],
+            ['any', 'battlefield', 'controlled_battlefield', 'here', 'other_battlefield', 'unrecorded'],
             $this->sortedUnique($places),
         );
         self::assertSame(['from', 'to'], $this->sortedUnique(array_filter($senses)));

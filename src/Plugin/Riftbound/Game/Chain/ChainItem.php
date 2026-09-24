@@ -152,6 +152,17 @@ final class ChainItem implements \JsonSerializable
     public const ADDITIONAL_KILL_PREFIX = 'additional_kill';
 
     /**
+     * <a id="buffs-depenses-pour-payer"></a>
+     * **356.2.b / 356.4.f / 702.2.b — le préfixe des unités dont un buff a été DÉPENSÉ pour payer un
+     * coût additionnel « *any number* »** (task-160, schéma 1.67, `Kraken Hunter`) : « *Reduce my
+     * cost by [Body] for each buff you spend* ». Une clef par buff (`additional_spend_buff:{rang}` →
+     * `instanceId` de l'unité), écrite par `PlayCard::spendBuffForCost()` et comptée par le site
+     * unique du Total Cost ({@see self::buffsSpentForAdditionalCost()}) — le jumeau de
+     * `#tues-pour-payer`, et pour la même raison : l'arrêt se referme avant que le prix se rechiffre.
+     */
+    public const ADDITIONAL_SPEND_BUFF_PREFIX = 'additional_spend_buff';
+
+    /**
      * 444.1 — voir `#lenergie-payee`. Hors du constructeur parce que ce n'est pas un fait de
      * l'étape 2 : l'item existe **avant** que quoi que ce soit soit payé (337.1).
      */
@@ -543,6 +554,26 @@ final class ChainItem implements \JsonSerializable
         $this->choose(self::ADDITIONAL_KILL_PREFIX . ':' . $this->killedForAdditionalCost(), $instanceId);
     }
 
+    /**
+     * **356.4.f / 702.2.b — combien de buffs cet item a dépensés pour payer son coût additionnel**
+     * (`#buffs-depenses-pour-payer`). `0` pour tout item qui n'écrit pas ce coût.
+     */
+    public function buffsSpentForAdditionalCost(): int
+    {
+        $prefix = self::ADDITIONAL_SPEND_BUFF_PREFIX . ':';
+
+        return count(array_filter(
+            array_keys($this->choices),
+            static fn (int|string $key): bool => str_starts_with((string) $key, $prefix),
+        ));
+    }
+
+    /** 702.2.b — `#buffs-depenses-pour-payer` : l'unité dont un buff est parti, sous le rang suivant. */
+    public function recordBuffSpentForAdditionalCost(string $instanceId): void
+    {
+        $this->choose(self::ADDITIONAL_SPEND_BUFF_PREFIX . ':' . $this->buffsSpentForAdditionalCost(), $instanceId);
+    }
+
     public function status(): ChainItemStatus
     {
         return $this->status;
@@ -663,6 +694,12 @@ final class ChainItem implements \JsonSerializable
         foreach (is_array($data['choices'] ?? null) ? $data['choices'] : [] as $key => $value) {
             if (str_starts_with((string) $key, self::ADDITIONAL_KILL_PREFIX . ':') && !is_string($value)) {
                 throw new \UnexpectedValueException(sprintf('Rule 356.4.f: "%s" does not name a killed object.', $key));
+            }
+
+            // 702.2.b (schéma 1.67) — `#buffs-depenses-pour-payer`. Absente d'un état 1.66, et zéro en
+            // est la lecture EXACTE : le compilateur refusait `additional_cost:optional:spend_buff:cost_modifier`.
+            if (str_starts_with((string) $key, self::ADDITIONAL_SPEND_BUFF_PREFIX . ':') && !is_string($value)) {
+                throw new \UnexpectedValueException(sprintf('Rule 702.2.b: "%s" does not name a unit.', $key));
             }
         }
 

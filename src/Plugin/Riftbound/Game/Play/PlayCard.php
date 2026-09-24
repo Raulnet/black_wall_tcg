@@ -2451,7 +2451,7 @@ final readonly class PlayCard
      *
      * @throws TurnRuleViolationException 416.3 / 702.2.b — rien n'attend, pas ce siège, ou pas cette unité
      */
-    public function spendBuffForCost(Boardgame $game, int $seatIndex, string $instanceId): CardInstance
+    public function spendBuffForCost(Boardgame $game, int $seatIndex, string $instanceId, bool $countsTowardDiscount = false): CardInstance
     {
         $suspended = $this->assertPayingActivationCost($game, $seatIndex);
         $card = $game->findCard($instanceId);
@@ -2466,6 +2466,12 @@ final readonly class PlayCard
                 '702.2.b',
                 RefusalCode::ActionNotOffered,
             );
+        }
+
+        // 356.4.f / 702.2.b (task-160) — « *for each buff you spend* » : le buff dépensé est inscrit
+        // sur l'item de CARTE, que le Total Cost relira (`ChainItem` `#buffs-depenses-pour-payer`).
+        if ($countsTowardDiscount) {
+            $game->chain()->oldestPending()?->recordBuffSpentForAdditionalCost($instanceId);
         }
 
         $this->buff->spend($game, $suspended->seatIndex, $card);

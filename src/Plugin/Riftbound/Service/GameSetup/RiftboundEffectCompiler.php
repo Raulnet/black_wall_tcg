@@ -353,6 +353,9 @@ final readonly class RiftboundEffectCompiler
         TriggerSubject::LOCATION_HERE,
         TriggerSubject::LOCATION_BATTLEFIELD,
         TriggerSubject::LOCATION_OTHER_BATTLEFIELD,
+        // 190.2.b / 740.1.a (task-160) — « *a battlefield you control* » (`Nine-Tailed Fox`) : le même
+        // balayage, plus le contrôleur du Battlefield comparé à celui de la source.
+        TriggerSubject::LOCATION_CONTROLLED_BATTLEFIELD,
     ];
 
     /**
@@ -6588,6 +6591,10 @@ final readonly class RiftboundEffectCompiler
      */
     private function retainedMode(mixed $node, bool $looksBack, array $choices, ?ModeQuestion &$mode): mixed
     {
+        // 144.4.a / 144.4.b (task-160) — « *to or from its base* » n'est pas une question de la 355.3 :
+        // la direction découle de la position de l'unité (`ToOrFromBaseShape`).
+        $node = ToOrFromBaseShape::merge($node);
+
         if (!is_array($node) || ($node['kind'] ?? null) !== 'choice') {
             return $node;
         }
@@ -12258,6 +12265,8 @@ final readonly class RiftboundEffectCompiler
             // 446.1 / 355.15 — « *at its destination* » ({@see EffectStep} `#la-ou-est-lobjet-designe`).
             movesToLocationOfStep: $zones->toLocationOfStep,
             destinationIsBattlefield: $zones->battlefieldsOnly,
+            // 144.4.a / 144.4.b (task-160) — `EffectStep` `#vers-ou-depuis-sa-base`.
+            movesToOrFromBase: $zones->toOrFromBase,
             // 422.1 — « *discards their hand* » : rien à choisir, donc rien à demander
             // ({@see EffectStep} `#la-main-entiere`).
             discardsWholeHand: $discardsWholeHand,
@@ -13217,6 +13226,12 @@ final readonly class RiftboundEffectCompiler
         bool $onSource,
         array $bindings = [],
     ): MoveZoneShape {
+        // 144.4.a / 144.4.b (task-160) — « *to or from its base* », fondu par `ToOrFromBaseShape` : la
+        // question de la 449.1 bornée aux Battlefields, posée seulement quand l'unité est à sa Base.
+        if ($effect === ExecutableEffect::Move && ($node[ToOrFromBaseShape::MARKER] ?? null) === true) {
+            return new MoveZoneShape(true, battlefieldsOnly: true, toOrFromBase: true);
+        }
+
         $origin = $this->assertOriginShape($node, $effect, $effectId);
 
         $to = $node['toZone'] ?? null;

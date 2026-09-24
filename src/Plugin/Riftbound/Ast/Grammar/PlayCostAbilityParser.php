@@ -572,8 +572,23 @@ final class PlayCostAbilityParser
         $countedBy = null;
         if (array_slice($canon, 5, 2) === ['for', 'each']) {
             $rest = array_slice($canon, 7);
-            $targetMatch = $this->targetParser->parse($rest);
-            if ($targetMatch !== null) {
+            // "for each buff you spend" (Kraken Hunter, ogn-150-298) - the SAME back-reference as
+            // "for each killed this way" below, written with its noun: 702.2.b makes a spent buff
+            // one counter removed from one unit, so the buffs spent ARE the units this additional
+            // cost designated. Tested BEFORE the target parser, which reads "buff you" as "each
+            // friendly" and would count every friendly object (a valid node, and a false one -
+            // docs/CARDAST.md §2). "spend" canonicalises to `lose`, hence the raw word check.
+            $restRaw = array_map(static fn (LexicalToken $t): string => mb_strtolower($t->raw), array_slice($words, 7));
+            $spendsTheCostsBuffs = ($costChoice['kind'] ?? null) === 'spend_buff'
+                && $restRaw === ['buff', 'you', 'spend']
+                && isset($costChoice['target']['bindingId']);
+            $targetMatch = $spendsTheCostsBuffs ? null : $this->targetParser->parse($rest);
+            if ($spendsTheCostsBuffs) {
+                $countedBy = ['kind' => 'count', 'of' => [
+                    'bindingId' => null, 'determiner' => 'self', 'quantity' => null, 'filter' => (object) [], 'zone' => null,
+                    'reference' => ['role' => 'target_binding', 'targetBindingId' => $costChoice['target']['bindingId']],
+                ]];
+            } elseif ($targetMatch !== null) {
                 $countedBy = ['kind' => 'count', 'of' => $targetMatch['target']];
             } elseif (($rest[0] ?? null) === ($costChoice['kind'] ?? null) && array_slice($rest, 1) === ['this', 'way']
                 && isset($costChoice['target']['bindingId'])

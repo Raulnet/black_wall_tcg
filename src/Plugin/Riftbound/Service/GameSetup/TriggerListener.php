@@ -655,7 +655,20 @@ final readonly class TriggerListener
     public function requiresABattlefield(): bool
     {
         return $this->location === TriggerSubject::LOCATION_BATTLEFIELD
-            || $this->location === TriggerSubject::LOCATION_OTHER_BATTLEFIELD;
+            || $this->location === TriggerSubject::LOCATION_OTHER_BATTLEFIELD
+            || $this->location === TriggerSubject::LOCATION_CONTROLLED_BATTLEFIELD;
+    }
+
+    /**
+     * <a id="un-battlefield-que-tu-controles"></a>
+     * Et ce Battlefield doit-il être CONTRÔLÉ par le contrôleur de la source (190.2.b, 740.1.a) ?
+     * « *When an enemy unit attacks a battlefield you control* » (`Nine-Tailed Fox`, task-160) : le
+     * contrôle se lit au moment où l'unité gagne la désignation Attacker (464.2.c.3) — la 190.4.b
+     * le gèle pendant le Combat, donc c'est encore celui du Defender.
+     */
+    public function requiresAControlledBattlefield(): bool
+    {
+        return $this->location === TriggerSubject::LOCATION_CONTROLLED_BATTLEFIELD;
     }
 
     /** Et ce Battlefield doit-il être AUTRE que celui de la source (740.1.a) ? */

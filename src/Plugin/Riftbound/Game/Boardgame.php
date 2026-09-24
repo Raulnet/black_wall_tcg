@@ -1168,8 +1168,17 @@ final class Boardgame implements \JsonSerializable
      * l'est au sens du registre (`ordinal:filtered_subject:location` était refusé). La relecture
      * **LÈVE** sur une durée inconnue (`EffectDuration::from()`), sur un `chosenChampion` qui n'est pas
      * `true` et sur un `chosen_at` qui n'est pas une Location (`EventFact::accepts()`).
+     *
+     * La **1.67** (task-160, 2026-09-25, [ADR 0098](../../../../docs/adr/0098-schema-1-67-le-remplacement-optionnel-et-les-buffs-depenses-pour-payer.md))
+     * ajoute les clefs **`additional_spend_buff:{rang}`** aux `choices` d'un item de la Chain (356.4.f /
+     * 702.2.b : les unités dont un buff a été dépensé pour payer « *spend any number of buffs as an
+     * additional cost* », que le Total Cost compte pour « *Reduce my cost by [Body] for each buff you
+     * spend* » — `Kraken Hunter`, `ChainItem` `#buffs-depenses-pour-payer`). Un payload 1.66 se lit
+     * « ***aucun buff n'a été dépensé pour payer*** », ce qui est la lecture **EXACTE** : le
+     * compilateur refusait `additional_cost:optional:spend_buff:cost_modifier`. La relecture **LÈVE**
+     * sur une valeur qui ne nomme pas une instance (`ChainItem::fromArray()`).
      */
-    public const SCHEMA_VERSION = '1.66';
+    public const SCHEMA_VERSION = '1.67';
 
     /** @var list<Player> exactly 2 for the MVP (self::MIN_PLAYERS/MAX_PLAYERS) - kept as a list, not two named properties, so this class does not need a shape change when a later Mode of Play allows more (rule 483.1: modes range 2-4 players per GameStructure.json). */
     private array $players;

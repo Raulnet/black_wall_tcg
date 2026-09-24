@@ -210,6 +210,11 @@ final readonly class ActivationCosts
             return ActivationCostComponent::Kill;
         }
 
+        // 355.13 (task-160) — la même règle pour un buff dépensé « *any number* » (`Kraken Hunter`).
+        if ($this->spendBuff?->anyNumber === true) {
+            return ActivationCostComponent::SpendBuff;
+        }
+
         $recycled = $this->recycle === null ? 0 : $this->recycle->amount;
         // 428.1.a (task-149) — le Kill qui désigne se range ENTRE les deux : défausse, Kill,
         // recyclage. La même convention nommée que ci-dessus — zéro carte n'en écrit deux.

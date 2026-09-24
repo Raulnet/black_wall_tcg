@@ -247,10 +247,11 @@ final class AdditionalCostShape
     private static function withReduction(bool $optional, ActivationCosts $costs, array $consequence): ?CardAdditionalCost
     {
         $perKill = self::countsTheKilled($costs, $consequence['countedBy'] ?? null);
+        $perSpentBuff = self::countsTheSpent($costs, $consequence['countedBy'] ?? null);
 
         if (($consequence['appliesTo'] ?? null) !== 'own_play_cost'
             || ($consequence['appliesToFilter'] ?? null) !== null
-            || (($consequence['countedBy'] ?? null) !== null && !$perKill)
+            || (($consequence['countedBy'] ?? null) !== null && !$perKill && !$perSpentBuff)
             || ($consequence['minimumCost'] ?? null) !== null
             || ($consequence['linkedCostBinding'] ?? null) !== null
             || ($consequence['reductionIsChoice'] ?? null) === true
@@ -263,7 +264,13 @@ final class AdditionalCostShape
 
         return $reduction === null
             ? null
-            : new CardAdditionalCost($optional, $costs, reduction: $reduction, reducesPerKill: $perKill);
+            : new CardAdditionalCost(
+                $optional,
+                $costs,
+                reduction: $reduction,
+                reducesPerKill: $perKill,
+                reducesPerSpentBuff: $perSpentBuff,
+            );
     }
 
     /**
@@ -271,14 +278,31 @@ final class AdditionalCostShape
      * **356.4.f — « *for each killed THIS WAY* »** (task-156, `Commander Ledros`) : le compte de la
      * remise renvoie à la liaison du Kill « *any number* » que ce même coût fait désigner — la
      * grammaire l'écrit `count(reference: target_binding → cost_binding_N)`. Toute autre forme de
-     * compte (« *for each buff you spend* » écrit comme « *for each friendly* », `Kraken Hunter`)
-     * reste refusée : la lire comme « désignés » réinterpréterait l'artefact.
+     * compte reste refusée : la lire comme « désignés » réinterpréterait l'artefact.
      *
      * @param ActivationCosts $costs
      */
     private static function countsTheKilled(ActivationCosts $costs, mixed $countedBy): bool
     {
-        if ($costs->kill?->anyNumber !== true || !is_array($countedBy) || ($countedBy['kind'] ?? null) !== 'count') {
+        return $costs->kill?->anyNumber === true && self::countsTheDesignated($countedBy);
+    }
+
+    /**
+     * <a id="pour-chaque-buff-depense"></a>
+     * **356.4.f / 702.2.b — « *for each buff you spend* »** (task-160, `Kraken Hunter`) : le jumeau
+     * de `#pour-chaque-tue`, et la grammaire l'écrit de la même façon depuis la task-160 — un
+     * compte de la liaison du coût (`PlayCostAbilityParser`). Un buff dépensé est un compteur retiré
+     * d'une unité (702.2.b, 702.3), donc compter les buffs est compter les unités désignées.
+     */
+    private static function countsTheSpent(ActivationCosts $costs, mixed $countedBy): bool
+    {
+        return $costs->spendBuff?->anyNumber === true && self::countsTheDesignated($countedBy);
+    }
+
+    /** 359.3.e.14 — le compte renvoie-t-il à la liaison que le coût fait désigner ? */
+    private static function countsTheDesignated(mixed $countedBy): bool
+    {
+        if (!is_array($countedBy) || ($countedBy['kind'] ?? null) !== 'count') {
             return false;
         }
 
@@ -413,7 +437,7 @@ final class AdditionalCostShape
 
         // 355.13 — un Kill « *any number* » est la SEULE part de son coût : l'arrêt qui le demande
         // s'ouvre sur un nombre de candidates, et une seconde composante n'aurait plus de rang.
-        if ($kill?->anyNumber === true && count($parts) > 1) {
+        if (($kill?->anyNumber === true || $spendBuff?->anyNumber === true) && count($parts) > 1) {
             return null;
         }
 
@@ -495,7 +519,11 @@ final class AdditionalCostShape
     {
         $target = $part['target'] ?? null;
 
-        if (!is_array($target) || ($target['determiner'] ?? null) !== 'a' || ($target['quantity'] ?? null) !== null
+        // 355.13 (task-160) — « *spend ANY NUMBER of buffs* » (`Kraken Hunter`) : `any` est le
+        // déterminant de la forme sans borne ({@see ActivationSpendBuff} `#any-number`).
+        $anyNumber = is_array($target) && ($target['determiner'] ?? null) === 'any';
+
+        if (!is_array($target) || (!$anyNumber && ($target['determiner'] ?? null) !== 'a') || ($target['quantity'] ?? null) !== null
             || ($target['zone'] ?? null) !== null || ($target['reference'] ?? null) !== null
         ) {
             return null;
@@ -509,6 +537,7 @@ final class AdditionalCostShape
 
         return new ActivationSpendBuff(
             new TargetRequirement(['unit'], TargetController::Friendly, state: TargetState::Buffed),
+            $anyNumber,
         );
     }
 

@@ -94,6 +94,8 @@ final readonly class MoveZoneShape
         public bool $toEventObjectLocation = false,
         /** 446.1 / 355.15 — « *at its destination* » : la Location de l'objet désigné à ce rang (`#la-ou-est-le-designe`). */
         public ?int $toLocationOfStep = null,
+        // 144.4.a / 144.4.b (task-160) — « *to or from its base* » (`EffectStep` `#vers-ou-depuis-sa-base`).
+        public bool $toOrFromBase = false,
     ) {
     }
 

@@ -148,8 +148,16 @@ final readonly class RiftboundActivationCostChoice
     {
         $costs = $this->costsOf($board, $suspended);
 
-        return $costs?->componentDueAt($suspended->remaining) === ActivationCostComponent::Kill
-            && $costs->kill?->anyNumber === true;
+        if ($costs === null) {
+            return false;
+        }
+
+        $due = $costs->componentDueAt($suspended->remaining);
+
+        // 355.13 (task-160) — le buff dépensé « *any number* » (`Kraken Hunter`) pose la même question,
+        // avec la même entrée `keep` et la même inscription sur l'item.
+        return ($due === ActivationCostComponent::Kill && $costs->kill?->anyNumber === true)
+            || ($due === ActivationCostComponent::SpendBuff && $costs->spendBuff?->anyNumber === true);
     }
 
     /**
@@ -159,6 +167,11 @@ final readonly class RiftboundActivationCostChoice
      */
     public function openingQuestions(Boardgame $board, int $seatIndex, ActivationCosts $costs, ?string $sourceInstanceId): ?int
     {
+        // 355.13 / 702.3 (task-160) — un buff par unité : autant de questions que d'unités buffées amies.
+        if ($costs->spendBuff?->anyNumber === true) {
+            return count($this->targets->legalFor($board, $seatIndex, $costs->spendBuff->requirement, $sourceInstanceId));
+        }
+
         if ($costs->kill?->anyNumber !== true) {
             return null;
         }

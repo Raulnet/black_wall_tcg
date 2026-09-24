@@ -1483,6 +1483,13 @@ final readonly class RiftboundTriggerDetector
             return false;
         }
 
+        // 190.2.b / 740.1.a (task-160) — « *a battlefield you control* » : le Battlefield de l'événement
+        // est contrôlé par le contrôleur de la source (`TriggerListener` `#un-battlefield-que-tu-controles`).
+        if ($listener->requiresAControlledBattlefield()) {
+            return $board->battlefieldAt((int) substr($where, strlen($prefix)))->controllerIndex()
+                === $source['controllerIndex'];
+        }
+
         if (!$listener->excludesTheSourcesBattlefield()) {
             return true;
         }

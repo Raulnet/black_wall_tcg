@@ -16,7 +16,7 @@
         "schemaVersion": {
             "type": "string",
             "enum": [
-                "2.164"
+                "2.165"
             ]
         },
         "cardId": {
@@ -3931,9 +3931,10 @@
                         "here",
                         "battlefield",
                         "other_battlefield",
+                        "controlled_battlefield",
                         "unrecorded"
                     ],
-                    "$comment": "'here' is rule 359.3.f.1's: 'here' is named there among the words by which 'information used by abilities is referenced FROM THE SOURCE of those abilities'. It is a separate question from `object`, and a load-bearing one - Grove of the God-Willow (ogn-280-298, 'When you hold here') fired once per battlefield held instead of once, because the node carried no locality at all. 'any' means no place was stated. 'battlefield' (141.1.a.1) is ANY Battlefield and 'other_battlefield' one that is not the source's, read relatively to the source per 740.1.a - both added in schema 2.155 out of the corpus census of the discard site TriggerClauseParser::subjectRestriction, where 'to a battlefield' alone was 16 cards. 'unrecorded' still means a place was stated and this grammar does not represent it ('from a location', 'a battlefield you control', 'the play area'), journaled at the same site as an unrecorded object. There is NO 'base' value and its absence is measured, not forgotten: no trigger clause of the corpus names a Base - every corpus line printing 'base' beside a trigger puts it in the EFFECT, which this node never reads."
+                    "$comment": "Schema 2.165 adds 'controlled_battlefield' - 'a battlefield YOU CONTROL' (Nine-Tailed Fox, ogn-255-298 and its two reprints): a Battlefield controlled (rule 190.2.b) by the controller of the ability, read relatively to the source per 740.1.a like 'other_battlefield'; the event's place is the attacked Battlefield (464.2.c.1). 'here' is rule 359.3.f.1's: 'here' is named there among the words by which 'information used by abilities is referenced FROM THE SOURCE of those abilities'. It is a separate question from `object`, and a load-bearing one - Grove of the God-Willow (ogn-280-298, 'When you hold here') fired once per battlefield held instead of once, because the node carried no locality at all. 'any' means no place was stated. 'battlefield' (141.1.a.1) is ANY Battlefield and 'other_battlefield' one that is not the source's, read relatively to the source per 740.1.a - both added in schema 2.155 out of the corpus census of the discard site TriggerClauseParser::subjectRestriction, where 'to a battlefield' alone was 16 cards. 'unrecorded' still means a place was stated and this grammar does not represent it ('from a location', 'the play area'), journaled at the same site as an unrecorded object. There is NO 'base' value and its absence is measured, not forgotten: no trigger clause of the corpus names a Base - every corpus line printing 'base' beside a trigger puts it in the EFFECT, which this node never reads."
                 },
                 "direction": {
                     "type": [

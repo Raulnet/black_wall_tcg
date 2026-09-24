@@ -181,7 +181,13 @@ final readonly class CostResolver
         // 356.4.f (task-156) — « *for each killed this way* » : autant de fois que l'item a tué pour
         // payer (`ChainItem` `#tues-pour-payer`). Sans item — l'offre chiffre une carte en main —,
         // personne n'est encore mort : la forme déclarée se chiffre alors au prix de la forme nue.
-        $times = $cardAdditional?->reducesPerKill === true ? ($item?->killedForAdditionalCost() ?? 0) : 1;
+        // 356.4.f / 702.2.b (task-160) — « *for each buff you spend* » : la même multiplication, sur
+        // les buffs que l'item a dépensés (`ChainItem` `#buffs-depenses-pour-payer`).
+        $times = match (true) {
+            $cardAdditional?->reducesPerKill === true => $item?->killedForAdditionalCost() ?? 0,
+            $cardAdditional?->reducesPerSpentBuff === true => $item?->buffsSpentForAdditionalCost() ?? 0,
+            default => 1,
+        };
 
         if ($reduction !== null && $times > 0) {
             $modifiers[] = [new CostModifier(

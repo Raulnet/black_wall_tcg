@@ -86,8 +86,9 @@ final class TriggerSubjectClassifier
      * battlefield that is NOT its own).
      *
      * WHAT IS NOT HERE IS AS MEASURED AS WHAT IS. `from a location` (Lillia unl-082-219),
-     * `a battlefield you control` (Nine-Tailed Fox ×3), `the play area` (Treasure Trove) and
-     * `to a player's` (Ripper's Bay) each name a place this vocabulary cannot say, so they stay
+     * `the play area` (Treasure Trove) and `to a player's` (Ripper's Bay) each name a place this
+     * vocabulary cannot say (`a battlefield you control`, Nine-Tailed Fox ×3, is read since schema
+     * 2.165 as `controlled_battlefield`), so they stay
      * `unrecorded` and stay journaled - §2's "consuming without representing is worse than
      * leaving it visible" is the whole reason this table is short.
      *
@@ -96,6 +97,9 @@ final class TriggerSubjectClassifier
     private const PLACE_PHRASES = [
         [['to', 'a', 'battlefield zone', 'other', 'than', 'mine'],
             TriggerSubject::LOCATION_OTHER_BATTLEFIELD, TriggerSubject::DIRECTION_TO],
+        // "attacks a battlefield you control" (Nine-Tailed Fox ×3) - the attacked Battlefield is the
+        // event's place (464.2.c.1: the Attacker applied Contested there), no preposition in front.
+        [['a', 'battlefield zone', 'you', 'control'], TriggerSubject::LOCATION_CONTROLLED_BATTLEFIELD, null],
         [['to', 'a', 'battlefield zone'], TriggerSubject::LOCATION_BATTLEFIELD, TriggerSubject::DIRECTION_TO],
         [['from', 'a', 'battlefield zone'], TriggerSubject::LOCATION_BATTLEFIELD, TriggerSubject::DIRECTION_FROM],
         [['at', 'a', 'battlefield zone'], TriggerSubject::LOCATION_BATTLEFIELD, null],

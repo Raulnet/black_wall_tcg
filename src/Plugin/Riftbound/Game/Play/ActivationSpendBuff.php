@@ -31,6 +31,16 @@ final readonly class ActivationSpendBuff
 {
     public function __construct(
         public TargetRequirement $requirement,
+        /**
+         * <a id="any-number"></a>
+         * **355.13 — « *spend ANY NUMBER of buffs* »** (task-160, `Kraken Hunter`) : la forme
+         * d'{@see ActivationKill} `#any-number` avec la Game Action de la 702.2.b — de zéro à toutes
+         * les unités buffées amies, une désignation à la fois (702.3 : un buff par unité), l'entrée
+         * `keep` de l'arrêt pour s'arrêter, et chaque buff dépensé inscrit sur l'item
+         * ({@see \App\Plugin\Riftbound\Game\Chain\ChainItem} `#buffs-depenses-pour-payer`). `false` :
+         * UN buff.
+         */
+        public bool $anyNumber = false,
     ) {
         if ($requirement->zone !== null || $requirement->state !== TargetState::Buffed) {
             throw new \LogicException('Rule 702.2.b: a buff is spent from a buffed unit on the board.');

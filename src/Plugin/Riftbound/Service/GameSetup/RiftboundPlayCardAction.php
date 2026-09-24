@@ -1632,7 +1632,13 @@ final readonly class RiftboundPlayCardAction
                 // 356.4.f (task-156) — « *for each killed this way* » : la mort compte pour la remise.
                 countsTowardDiscount: $this->activationCostChoice->killsAnyNumber($board, $suspended),
             ),
-            ActivationCostComponent::SpendBuff => $this->playCard->spendBuffForCost($board, $seatIndex, $instanceId),
+            ActivationCostComponent::SpendBuff => $this->playCard->spendBuffForCost(
+                $board,
+                $seatIndex,
+                $instanceId,
+                // 356.4.f / 702.2.b (task-160) — « *for each buff you spend* » : le buff compte.
+                countsTowardDiscount: $this->activationCostChoice->killsAnyNumber($board, $suspended),
+            ),
             ActivationCostComponent::Exhaust => $this->playCard->exhaustForCost($board, $seatIndex, $instanceId),
             null => throw new \LogicException(
                 'Rule 416.3: an activation cost is waiting, but its cost names no component to pay.',
@@ -1889,6 +1895,8 @@ final readonly class RiftboundPlayCardAction
                 'instanceId' => $suspended->instanceId,
                 'stepIndex' => $suspended->stepIndex,
                 'killed' => $board->chain()->oldestPending()?->killedForAdditionalCost() ?? 0,
+                // 702.2.b (task-160) — les buffs dépensés pour payer, le jumeau de `killed`.
+                'spent' => $board->chain()->oldestPending()?->buffsSpentForAdditionalCost() ?? 0,
             ],
         );
     }
