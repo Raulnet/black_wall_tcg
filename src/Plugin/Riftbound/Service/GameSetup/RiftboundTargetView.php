@@ -209,6 +209,8 @@ final readonly class RiftboundTargetView implements AffectedObjects
      *                                           du groupe (`#le-groupe-dune-designation-multiple`) ;
      *                                           `[]` est le cas de toute clause à cible unique
      *
+     * @param list<string>|null  $eventLocations 420.1 — les Locations du fait (`#au-lieu-dun-designe`)
+     *
      * @return list<array<string, mixed>> la carte décrite, avec son `instanceId` et son `location`
      */
     public function legalFor(
@@ -221,6 +223,9 @@ final readonly class RiftboundTargetView implements AffectedObjects
         array $chosen = [],
         array $designated = [],
         ?string $boundLocation = null,
+        // 420.1 / 383.4.a — les Locations que le FAIT nomme, lues sur l'item par l'appelant
+        // (`TargetRequirement` `#la-ou-le-fait-a-eu-lieu`) ; `null` partout où l'item n'en a pas.
+        ?array $eventLocations = null,
     ): array {
         // 355.9.a — une cible de JOUEUR n'a aucune candidate du Board : ce que la contrainte
         // remplace n'est pas un filtre mais la population entière (`#les-sieges`).
@@ -228,11 +233,17 @@ final readonly class RiftboundTargetView implements AffectedObjects
             return $this->seats($board, $chooserIndex, $requirement);
         }
 
-        return $this->admitted(
-            $this->boundedToOneLocation(
-                $this->collect($board, $requirement, $sourceInstanceId, $chooserIndex),
+        $legal = $this->admitted(
+            $this->boundedToTheirLocations(
+                $this->boundedToOneLocation(
+                    $this->collect($board, $requirement, $sourceInstanceId, $chooserIndex),
+                    $requirement,
+                    $boundLocation,
+                ),
                 $requirement,
-                $boundLocation,
+                $board,
+                $chosen,
+                $eventLocations,
             ),
             $chooserIndex,
             $requirement,
@@ -243,6 +254,77 @@ final readonly class RiftboundTargetView implements AffectedObjects
             $chosen,
             $designated,
         );
+
+        $later = $requirement->colocated;
+
+        if ($later === null || $later->atLocationOfStep === null) {
+            return $legal;
+        }
+
+        // <a id="la-suite-doit-pouvoir-repondre"></a>
+        // 355.16 — une candidate n'est offerte que si la clause qui se bornera à SA Location y a
+        // encore une réponse ({@see TargetRequirement} `#le-lieu-que-la-suite-exige`). La question
+        // est posée au MÊME énumérateur, la désignée supposée figée à son rang : ce qui est promis
+        // ici est ce que le rang suivant offrira.
+        $rank = $later->atLocationOfStep;
+
+        return array_values(array_filter(
+            $legal,
+            fn (array $candidate): bool => $this->legalFor(
+                $board,
+                $chooserIndex,
+                $later,
+                $sourceInstanceId,
+                $budget,
+                $committed,
+                array_replace($chosen, [$rank => (string) $candidate['instanceId']]),
+                boundLocation: $boundLocation,
+                eventLocations: $eventLocations,
+            ) !== [],
+        ));
+    }
+
+    /**
+     * <a id="au-lieu-dun-designe"></a>
+     * **198.2 / 420.1 — les candidates bornées aux Locations que la clause NOMME par un autre objet**
+     * (task-157) : celle de l'objet désigné à un rang antérieur (`#au-lieu-dun-designe` de
+     * {@see TargetRequirement}, 199.1 pour un Battlefield désigné), ou celles du fait qui a fait
+     * partir la capacité (`#la-ou-le-fait-a-eu-lieu`).
+     *
+     * **Un rang pas encore désigné ne borne rien** : c'est l'offre d'une carte en main, et la 355.16
+     * est tenue par la clause du rang cité (`#la-suite-doit-pouvoir-repondre`). **Un désigné qui a
+     * quitté le Board ne laisse aucune candidate** — sa Location est `null` (359.3.e.12), et rien
+     * n'est « au même endroit » que rien.
+     *
+     * @param list<array{0: CardInstance, 1: string}> $candidates
+     * @param array<int, string>                      $chosen
+     * @param list<string>|null                       $eventLocations
+     *
+     * @return list<array{0: CardInstance, 1: string}>
+     */
+    private function boundedToTheirLocations(
+        array $candidates,
+        TargetRequirement $requirement,
+        Boardgame $board,
+        array $chosen,
+        ?array $eventLocations,
+    ): array {
+        $bounds = null;
+        $rank = $requirement->atLocationOfStep;
+
+        if ($rank !== null && isset($chosen[$rank])) {
+            $location = $board->locationOfDesignated($chosen[$rank]);
+            $bounds = $location === null ? [] : [$location];
+        }
+
+        if ($requirement->atEventLocations) {
+            $bounds = $eventLocations ?? [];
+        }
+
+        return array_values(array_filter(
+            $candidates,
+            static fn (array $candidate): bool => $requirement->admitsLocation($candidate[1], $bounds),
+        ));
     }
 
     /**
@@ -387,17 +469,35 @@ final readonly class RiftboundTargetView implements AffectedObjects
             return $this->inTheZone($board, $requirement->zone, $chooserIndex, $requirement->zoneOwner);
         }
 
+        // <a id="un-battlefield-designe"></a>
+        // 355.9.a / 199.1 — « *Choose a battlefield* » (task-157) : une zone est une cible possible,
+        // et un Battlefield est « *both a location and also a Game Object at that location* ». Il
+        // est balayé seulement quand la clause admet cette classification, donc aucune population
+        // d'unités ne s'en trouve élargie.
+        if (in_array('battlefield', $requirement->cardTypeIds, true) && !$requirement->atBase) {
+            foreach ($board->battlefields() as $index => $battlefield) {
+                $candidates[] = [$battlefield->card, RiftboundCardLocator::at(ZoneId::Battlefield, $index)];
+            }
+        }
+
         if (!$requirement->atBattlefield) {
             // 141.1.a.1 — l'autre Location d'une unité sur le Board. Les deux Bases, pour la raison
             // que `#ou` donne : « enemy » est une restriction, pas un périmètre de recherche.
             foreach ($board->players() as $seatIndex => $player) {
+                // 198.1 — « *in YOUR base* » (`TargetRequirement` `#dans-une-base`) : la Base du
+                // siège que la clause nomme, relatif au choisisseur (740.1.a).
+                if ($requirement->baseOwner?->admits($chooserIndex, $seatIndex) === false) {
+                    continue;
+                }
+
                 foreach ($player->base->cards() as $card) {
                     $candidates[] = [$card, RiftboundCardLocator::at(ZoneId::Base, $seatIndex)];
                 }
             }
         }
 
-        foreach ($board->battlefields() as $index => $battlefield) {
+        // 198.1 — « *in a base* » ne balaie aucun Battlefield (`#dans-une-base`).
+        foreach ($requirement->atBase ? [] : $board->battlefields() as $index => $battlefield) {
             foreach ($battlefield->units->cards() as $card) {
                 $candidates[] = [$card, RiftboundCardLocator::at(ZoneId::Battlefield, $index)];
             }

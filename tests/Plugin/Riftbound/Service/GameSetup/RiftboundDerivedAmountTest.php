@@ -236,13 +236,16 @@ final class RiftboundDerivedAmountTest extends TestCase
     }
 
     /**
-     * **Sans frappeur, un `target_binding` garde le refus qu'il avait** : rien ne confirme que
-     * l'objet lié soit celui dont on lit la Might, et le seul du corpus qui l'écrive hors d'un
-     * `deal_damage` est une carte DÉFAUSSÉE, que la table de la 355.15 ne porte pas.
+     * **Sans frappeur, un `target_binding` se lit sur le rang qui l'a désigné — s'il en a un**
+     * (task-157, `Stormbringer`, `DerivedAmountShape` `#la-might-dun-designe`) : une liaison
+     * qu'aucun rang ne résout garde son refus, sous le nom qui dit ce qui manque.
      */
     public function test_a_binding_without_a_striker_is_still_refused_by_its_role(): void
     {
-        $this->assertRefusal('stat_ref:might:target_binding', self::boundMight('binding_50'), allowsMight: true);
+        $this->assertRefusal('stat_ref:might:target_binding:unbound', self::boundMight('binding_50'), allowsMight: true);
+
+        $read = DerivedAmountShape::read(self::boundMight('binding_50'), allowsMight: true, bindings: ['binding_50' => 0]);
+        self::assertSame(0, $read->subjectStep, 'rule 359.3.e.14');
     }
 
     /** @return array<string, mixed> */

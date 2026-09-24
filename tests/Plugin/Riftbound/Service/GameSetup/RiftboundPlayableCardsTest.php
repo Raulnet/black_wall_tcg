@@ -1036,6 +1036,9 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         'ven-019-166',
         'ven-019a-166',
         'ven-020-166',
+        // 420.1 (task-157) — `Akali, Deadly Weapon` : « *a unit at a battlefield I moved to or from* ».
+        'ven-021-166',
+        'ven-021a-166',
         'ven-026-166',
         'ven-027-166',
         'ven-028-166',
@@ -1571,6 +1574,9 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         'ven-019-166',
         'ven-019a-166',
         'ven-020-166',
+        // 420.1 (task-157) — `Akali, Deadly Weapon` : « *a unit at a battlefield I moved to or from* ».
+        'ven-021-166',
+        'ven-021a-166',
         'ven-026-166',
         'ven-027-166',
         'ven-028-166',
@@ -2722,7 +2728,6 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
             'targeting_effect:optional:banish:filter:statComparisons:might:bound:binary' => 1,
             'targeting_effect:optional:choose:filter:no_type' => 1,
             'targeting_effect:optional:choose:zone:trash' => 1,
-            'targeting_effect:optional:deal_damage:zone:battlefield' => 2,
             // **355.8 (task-87)** — les deux `Blade Dancer` : le cri de la 355.8 les fait
             // tomber une couche plus bas, sur le « *you may exhaust me* » qu'elles enveloppent.
             // task-135 — `Tornado Warrior` (ven-099-166) entre dans ce recensement parce que sa
@@ -2881,7 +2886,10 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         // **34 → 32 le 2026-09-24 (task-154 T1)** : les DEUX `Miss Fortune, Captain` ENTRENT —
         // « *ready something else that's exhausted* » se borne par l'ÉTAT (415.1, 355.9.a), donc
         // `optional:ready:filter:no_type` n'a plus d'occupant.
-        self::assertSame(29, $counted, 'la somme est CLOSE : 41 après la task-94, 45 depuis que la Condition composée (383.2.a) fait descendre Ivern et Ornn d\'une couche (task-95), 46 depuis que le `choose` d\'un JOUEUR compile et fait descendre Kharox d\'une couche (task-97), 51 depuis que la charge utile d\'un fait (task-98) fait descendre les trois Virtuoso et les deux Sivir, 43 depuis que « *look at the top N, you may reveal one and draw it* » compile (task-99), 42 depuis que « *channel 1 rune exhausted* » compile (task-107), 43 depuis que « *you may play me to an open battlefield* » compile (task-122), 39 depuis qu\'un `move` optionnel pose ses deux questions au même rang (task-125), 40 depuis que le filtre sur un objet LIÉ fait descendre `Veiled Temple` d\'une couche (task-127), 39 depuis qu\'un « *you may return … from your trash* » compile (task-129), 38 depuis que « *another* » est une exclusion lue (task-132), 39 depuis qu\'une carte cachée compile sa déclenchée (task-135), 35 depuis qu\'un lot regardé se choisit (task-136), 33 depuis que l\'objet du FAIT est un antécédent lisible (task-138), 34 depuis que `[Backline]` se lit et fait descendre Evelynn d\'une couche (task-148), 32 depuis que « *something … exhausted* » se borne par l\'état (task-154), 31 depuis que chaque siège peut rendre une unité, 29 depuis qu\'un « *you may* » couvre une séquence (task-155)');
+        // **29 → 27 le 2026-09-24 (task-157)** : les DEUX `Akali, Deadly Weapon` ENTRENT — « *a unit
+        // at a battlefield I moved to or from* » se borne aux Locations du FAIT (420.1), donc
+        // `optional:deal_damage:zone:battlefield` n'a plus d'occupant.
+        self::assertSame(27, $counted, 'la somme est CLOSE : 41 après la task-94, 45 depuis que la Condition composée (383.2.a) fait descendre Ivern et Ornn d\'une couche (task-95), 46 depuis que le `choose` d\'un JOUEUR compile et fait descendre Kharox d\'une couche (task-97), 51 depuis que la charge utile d\'un fait (task-98) fait descendre les trois Virtuoso et les deux Sivir, 43 depuis que « *look at the top N, you may reveal one and draw it* » compile (task-99), 42 depuis que « *channel 1 rune exhausted* » compile (task-107), 43 depuis que « *you may play me to an open battlefield* » compile (task-122), 39 depuis qu\'un `move` optionnel pose ses deux questions au même rang (task-125), 40 depuis que le filtre sur un objet LIÉ fait descendre `Veiled Temple` d\'une couche (task-127), 39 depuis qu\'un « *you may return … from your trash* » compile (task-129), 38 depuis que « *another* » est une exclusion lue (task-132), 39 depuis qu\'une carte cachée compile sa déclenchée (task-135), 35 depuis qu\'un lot regardé se choisit (task-136), 33 depuis que l\'objet du FAIT est un antécédent lisible (task-138), 34 depuis que `[Backline]` se lit et fait descendre Evelynn d\'une couche (task-148), 32 depuis que « *something … exhausted* » se borne par l\'état (task-154), 31 depuis que chaque siège peut rendre une unité, 29 depuis qu\'un « *you may* » couvre une séquence (task-155), 27 depuis qu\'une cible se borne aux Locations du fait (task-157)');
     }
 
     /**

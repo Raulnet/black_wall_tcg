@@ -250,7 +250,7 @@ final class ActionEffectParser
                     $pos++;
                 }
             }
-        } elseif (($equalTo = $this->matchEqualToAmount($canonicalWords, $words, $pos)) !== null) {
+        } elseif (($equalTo = $this->matchEqualToAmount($canonicalWords, $words, $pos, $effectId === 'deal_damage' && mb_strtolower($words[0]->raw) === 'deal')) !== null) {
             $amount = $equalTo['amount'];
             $pos = $equalTo['pos'];
         }
@@ -484,6 +484,15 @@ final class ActionEffectParser
         if ($target === null && in_array($remaining[0] ?? null, ['to', 'of'], true)) {
             $remaining = array_slice($remaining, 1);
             $pos++;
+        }
+        // "then move YOUR UNIT there." (Stormbringer ogn-250-298, task-157) - the singular "your
+        // unit" after "Choose a friendly unit" names THAT unit, not every friendly unit, and
+        // "there" is its destination. Read as a generic phrase it became "move each friendly unit
+        // at that battlefield" with no destination: the antecedent pass fills the dangling object
+        // and the pronoun branch below reads "there" as the move's toZone.
+        if ($target === null && $effectId === 'move' && array_slice($remaining, 0, 3) === ['your', 'unit', 'there']) {
+            $target = TargetNodeFactory::forReference(['role' => 'target_binding', 'targetBindingId' => null]);
+            $pos += 2;
         }
         $targetMatch = $target === null ? $this->targetParser->parse($remaining) : null;
         if ($targetMatch !== null) {
@@ -2733,7 +2742,7 @@ final class ActionEffectParser
      *
      * @return array{amount: array<string, mixed>, pos: int}|null
      */
-    private function matchEqualToAmount(array $canonicalWords, array $words, int $pos): ?array
+    private function matchEqualToAmount(array $canonicalWords, array $words, int $pos, bool $itsIsAnaphoric = false): ?array
     {
         if (array_slice($canonicalWords, $pos, 2) !== ['equal', 'to']) {
             return null;
@@ -2741,6 +2750,18 @@ final class ActionEffectParser
 
         $possessive = $canonicalWords[$pos + 2] ?? null;
         $possessiveRef = ['my' => ['role' => 'self'], 'its' => ['role' => 'self'], 'their' => ['role' => 'self'], 'your' => ['role' => 'controller']];
+
+        // "Choose a friendly unit in your base. Deal damage equal to ITS Might to all enemy units
+        // at a battlefield" (Stormbringer ogn-250-298, task-157) - an imperative "deal" has no
+        // dealer of its own, so "its" cannot be the ability's source (a spell has no Might, rule
+        // 141): it is the object an earlier step named, left dangling for the antecedent pass
+        // exactly like "Deal ITS ENERGY COST as damage" above. The subject form "It deals damage
+        // equal to its Might" (Last Breath, Strike Down, Alpha Strike) reads "its" on the DEALER
+        // and keeps `self`: the caller tells the two apart by the verb's surface form, "Deal" in
+        // the imperative against "deals" after a subject.
+        if ($itsIsAnaphoric && $possessive === 'its') {
+            $possessiveRef['its'] = ['role' => 'target_binding', 'targetBindingId' => null];
+        }
         $stat = $canonicalWords[$pos + 3] ?? null;
         $stats = ['might', 'xp', 'hand_size', 'energy_cost', 'power_cost'];
 

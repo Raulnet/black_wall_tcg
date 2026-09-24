@@ -220,6 +220,8 @@ final readonly class RiftboundTargetChoice
                         // 811.1.d.2 — le Battlefield où la carte était cachée, ou `null`
                         // (`#la-borne-dune-carte-cachee`).
                         self::facedownBound($item),
+                        // 420.1 — les Locations du fait (`#la-ou-le-fait-a-eu-lieu`).
+                        self::eventLocations($board, $item),
                     ),
                     // 355.13 — « *including zero* » : la réponse « je m'arrête » est une entrée de
                     // la MÊME offre, en QUEUE pour que `first_legal_target` ne renonce pas par
@@ -320,6 +322,7 @@ final readonly class RiftboundTargetChoice
                 // 811.1.d.2 — la même borne qu'à l'offre : un minimum calculé sur des candidates
                 // que la règle exclut renchérirait une carte qui ne peut pas les viser.
                 boundLocation: self::facedownBound($item),
+                eventLocations: self::eventLocations($board, $item),
             ));
         }
 
@@ -388,6 +391,7 @@ final readonly class RiftboundTargetChoice
                 // (`#la-borne-dune-carte-cachee`). Sans elle, la 355.10.d.2 poserait « la seule
                 // cible légale » sur un objet que la règle exclut.
                 boundLocation: self::facedownBound($item),
+                eventLocations: self::eventLocations($board, $item),
             );
 
             // 355.13 / 355.10.d.2 — une clause « *up to N* » dont AUCUNE candidate n'est légale
@@ -863,6 +867,30 @@ final readonly class RiftboundTargetChoice
      * compose pour chaque candidate : en fabriquer une seconde forme ferait deux façons de nommer
      * un endroit, ce que `#jamais-deux-listes` refuse d'un nom comme d'une liste.
      */
+    /**
+     * <a id="la-ou-le-fait-a-eu-lieu"></a>
+     * **420.1 / 383.4.a — les Locations que le FAIT nomme** (task-157, `Akali, Deadly Weapon`) :
+     * l'origine du Move (`moved_from`, schéma 1.63) et la Location où l'objet du fait se trouve
+     * maintenant, qui est sa destination. `null` quand le fait n'est pas un Move — la clause
+     * `atEventLocations` n'a alors aucune candidate, ce que {@see RiftboundTargetView}
+     * `#au-lieu-dun-designe` rend par une liste vide.
+     *
+     * @return list<string>|null
+     */
+    private static function eventLocations(Boardgame $board, ChainItem $item): ?array
+    {
+        $from = $item->facts->movedFrom();
+
+        if ($from === null) {
+            return null;
+        }
+
+        $object = $item->identity->instanceId ?? $item->instanceId;
+        $to = $object === null ? null : $board->locationOf($object);
+
+        return array_values(array_unique(array_filter([$from, $to], static fn (?string $l): bool => $l !== null)));
+    }
+
     private static function facedownBound(ChainItem $item): ?string
     {
         if ($item->origin !== ZoneId::FacedownZone) {

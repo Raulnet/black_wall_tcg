@@ -236,11 +236,18 @@ final class DerivedAmountShape
         $binding = is_string($reference['targetBindingId'] ?? null) ? $reference['targetBindingId'] : null;
 
         if ($dealtBy === null) {
-            // {@see DerivedAmount} `#la-might-de-celui-qui-frappe` — un `target_binding` nomme un
-            // objet qu'un pas antérieur a désigné ; sans frappeur pour le confirmer, le seul du
-            // corpus est une carte DÉFAUSSÉE (`Get Excited!`), que la table de la 355.15 ne porte
-            // pas.
-            throw new UnreadableDerivedAmount('stat_ref:' . $written . ':' . $role);
+            // <a id="la-might-dun-designe"></a>
+            // 359.3.e.14 / 359.3.f.4 (task-157) — « *Choose a friendly unit in your base. Deal damage
+            // equal to ITS Might …* » (`Stormbringer`) : aucun frappeur, et « *its* » nomme l'objet
+            // qu'un pas ANTÉRIEUR a désigné (355.15), relu à l'exécution. Une liaison qu'aucun rang
+            // ne résout garde son refus (`:unbound`), comme le coût d'une carte défaussée.
+            $rank = $binding === null ? null : ($bindings[$binding] ?? null);
+
+            if ($rank === null) {
+                throw new UnreadableDerivedAmount('stat_ref:' . $written . ':' . $role . ':unbound');
+            }
+
+            return DerivedAmount::ofBoundStat($rank, $stat);
         }
 
         if ($binding !== $dealtBy->bindingId) {

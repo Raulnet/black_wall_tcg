@@ -2447,11 +2447,33 @@ final class RiftboundEffectCompilerTest extends TestCase
         // `Pit Rookie` (ogn-136-298) a QUITTÉ cette table au même commit : « *another friendly
         // unit* » est une EXCLUSION de la source (355.9.b, 740.1.a lue à l'envers).
 
-        // `Showstopper` (ogn-270-298) — « in your base » : une seconde source de candidats.
-        yield 'in a named zone' => [
-            ['zone' => ['zoneId' => 'base', 'owner' => ['role' => 'controller'], 'location' => null]],
+        // `Showstopper` (ogn-270-298) a QUITTÉ cette table le 2026-09-24 (task-157) : « *in your
+        // base* » borne la population à la Base du choisisseur (198.1, `TargetRequirement`
+        // `#dans-une-base`), et sa vérification opposée est
+        // {@see RiftboundEffectCompilerTest::test_a_buff_in_your_base_is_bounded_to_that_base()}.
+        // Ce qui reste est une Base dont le propriétaire n'est ni « *your* » ni personne — aucune
+        // carte du corpus, et le lecteur la refuse par son nom.
+        yield 'in a base owned by a bound object' => [
+            ['zone' => ['zoneId' => 'base', 'owner' => ['role' => 'owner_of_binding', 'targetBindingId' => 'x'], 'location' => null]],
             'buff:zone:base',
         ];
+    }
+
+    /** 198.1 (task-157) — « *Buff a friendly unit in your base* » : la Base du choisisseur. */
+    public function test_a_buff_in_your_base_is_bounded_to_that_base(): void
+    {
+        $this->artifact('showstopper', [$this->spellEffect(array_merge($this->action('buff', null), [
+            'target' => array_merge($this->targetNode(), [
+                'zone' => ['zoneId' => 'base', 'owner' => ['role' => 'controller'], 'location' => null],
+            ]),
+        ]))]);
+
+        $requirement = $this->compiler()->compile('showstopper')->effect?->targetRequirements()[0] ?? null;
+
+        self::assertNotNull($requirement);
+        self::assertTrue($requirement->atBase, 'rule 198.1');
+        self::assertSame(TargetController::Friendly, $requirement->baseOwner, 'rule 740.1.a');
+        self::assertFalse($requirement->atBattlefield);
     }
 
     /**

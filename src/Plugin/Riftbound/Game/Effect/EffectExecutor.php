@@ -673,6 +673,23 @@ final readonly class EffectExecutor
             return;
         }
 
+        // <a id="lensemble-du-lieu-designe"></a>
+        // 198.2 / 199.1 (task-157) — « *Give friendly units THERE +1 [M]* » : l'ensemble est borné à
+        // la Location de l'objet qu'un rang antérieur a désigné (`TargetRequirement`
+        // `#au-lieu-dun-designe`), relue ICI. Un désigné qui a quitté le Board n'a plus de Location
+        // (359.3.e.12) : le pas lié est ignoré, la 359.3.e.14.a.
+        $eachLocation = null;
+        $eachRank = $step->eachRequirement?->atLocationOfStep;
+
+        if ($eachRank !== null) {
+            $designatedThere = $targets[$eachRank] ?? null;
+            $eachLocation = $designatedThere === null ? null : $game->locationOfDesignated($designatedThere);
+
+            if ($eachLocation === null) {
+                return;
+            }
+        }
+
         // <a id="le-montant-derive"></a>
         // 359.3.f.4 — le montant que la carte fait LIRE, résolu ICI et une seule fois : la règle
         // écrit « *checked on execution of the referencing instruction* », donc ni à la pose ni à
@@ -695,7 +712,7 @@ final readonly class EffectExecutor
             // « *deal damage equal to its Might to each enemy unit* » lirait la Might de chaque
             // victime au lieu de celle du frappeur ({@see DerivedAmount} `#par-membre`).
             if ($step->eachRequirement !== null && $step->derivedAmount->readsEachAffectedObject()) {
-                $this->eachOf($game, $seatIndex, $step, $step->eachRequirement, $sourceInstanceId, $purpose, $facts);
+                $this->eachOf($game, $seatIndex, $step, $step->eachRequirement, $sourceInstanceId, $purpose, $facts, $eachLocation);
 
                 return;
             }
@@ -722,7 +739,7 @@ final readonly class EffectExecutor
         // 355.10.d — l'instruction décrit un ENSEMBLE, donc elle s'applique à chacun de ses membres
         // (`#chacun`). Le reste du chemin est celui d'un pas ordinaire, une fois par objet.
         if ($step->eachRequirement !== null) {
-            $this->eachOf($game, $seatIndex, $step, $step->eachRequirement, $sourceInstanceId, $purpose);
+            $this->eachOf($game, $seatIndex, $step, $step->eachRequirement, $sourceInstanceId, $purpose, atLocation: $eachLocation);
 
             return;
         }
@@ -2423,7 +2440,7 @@ final readonly class EffectExecutor
         ?string $designated,
     ): void {
         $card = $this->actedUpon($game, $step, $chosen, $sourceInstanceId);
-        $there = $designated === null ? null : $game->locationOf($designated);
+        $there = $designated === null ? null : $game->locationOfDesignated($designated);
 
         if ($card === null || $there === null || $game->locationOf($card->instanceId) === $there) {
             return;

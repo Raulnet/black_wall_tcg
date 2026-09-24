@@ -6684,7 +6684,68 @@ final readonly class RiftboundEffectCompiler
             throw new EffectNotCompilable(EffectCompilationRefusal::UnsupportedNode, $kind);
         }
 
+        $node = $this->designateTheBattlefield($node, $steps, $bindings);
         $this->push($steps, $bindings, $this->step($node, $bindings, $steps), $node);
+    }
+
+    /**
+     * <a id="le-battlefield-cible"></a>
+     * **355.10.b / 199.1 — « *Deal damage … to ALL enemy units at A battlefield, then move your unit
+     * THERE* »** (`Stormbringer`, task-157).
+     *
+     * ```
+     * 355.10.b. … "Kill all units at a battlefield" targets a battlefield, but not any units.
+     * ```
+     *
+     * Le Battlefield d'un `each` est une CIBLE, choisie à l'étape 2 (355.5) ; la grammaire l'écrit
+     * comme le lieu de la population, avec sa propre liaison parce qu'une instruction suivante le
+     * cite (« *there* »). Il devient donc un pas de désignation à part, poussé AVANT l'instruction —
+     * la forme de `designateTheTraitReferent()` —, et la population se borne à sa Location
+     * (`#la-zone-comme-perimetre`, 199.1). Une seule forme : un `each`, un lieu lié, filtré sur la
+     * seule classification `battlefield` ; toute autre rend le nœud intact et garde son refus.
+     *
+     * @param array<string, mixed> $node
+     * @param list<EffectStep>     $steps
+     * @param array<string, int>   $bindings
+     *
+     * @param-out list<EffectStep> $steps
+     *
+     * @return array<string, mixed>
+     *
+     * @throws EffectNotCompilable
+     */
+    private function designateTheBattlefield(array $node, array &$steps, array &$bindings): array
+    {
+        $target = is_array($node['target'] ?? null) ? $node['target'] : [];
+        $zone = is_array($target['zone'] ?? null) ? $target['zone'] : [];
+        $location = is_array($zone['location'] ?? null) ? $zone['location'] : [];
+        $filter = is_array($location['filter'] ?? null) ? $location['filter'] : [];
+        $bindingId = $location['bindingId'] ?? null;
+        $rest = array_filter($filter, static fn (mixed $value, string $key): bool => $key !== 'cardTypeIds'
+            && $value !== null && $value !== [], \ARRAY_FILTER_USE_BOTH);
+
+        if (($target['determiner'] ?? null) !== self::EACH_DETERMINER
+            || ($zone['zoneId'] ?? null) !== self::BATTLEFIELD_ZONE
+            || !is_string($bindingId) || ($location['determiner'] ?? null) !== 'a'
+            || ($location['reference'] ?? null) !== null || ($location['quantity'] ?? null) !== null
+            || ($filter['cardTypeIds'] ?? null) !== [self::BATTLEFIELD_ZONE] || $rest !== []
+        ) {
+            return $node;
+        }
+
+        $designated = ['bindingId' => $bindingId, 'determiner' => 'a', 'quantity' => null, 'filter' => ['cardTypeIds' => [self::BATTLEFIELD_ZONE]], 'zone' => null, 'reference' => null];
+        $this->push($steps, $bindings, $this->designationStep(['kind' => 'choose', 'target' => $designated], $bindings, $steps), ['target' => $designated]);
+
+        $node['target']['zone']['location'] = [
+            'bindingId' => null,
+            'determiner' => self::SELF_DETERMINER,
+            'quantity' => null,
+            'filter' => [],
+            'zone' => null,
+            'reference' => ['role' => self::TARGET_BINDING_ROLE, 'targetBindingId' => $bindingId],
+        ];
+
+        return $node;
     }
 
     /**
@@ -8569,9 +8630,10 @@ final readonly class RiftboundEffectCompiler
         $zoneId = is_string($zone['zoneId'] ?? null) ? $zone['zoneId'] : 'malformed';
 
         if ($zoneId !== ZoneId::Hand->value) {
-            // 355.9.a — une zone que ce lecteur ne connaît pas. `targetIsAtABattlefield()` lit la
-            // sienne, donc un `battlefield` continue de passer par là et n'arrive jamais ici.
-            if ($zoneId === self::BATTLEFIELD_ZONE) {
+            // 355.9.a — une zone que ce lecteur ne connaît pas. `targetLocationBound()` lit la
+            // sienne, donc un `battlefield` continue de passer par là et n'arrive jamais ici — une
+            // `base` non plus depuis la task-157 (198.1, `#la-zone-comme-perimetre`).
+            if ($zoneId === self::BATTLEFIELD_ZONE || $zoneId === 'base') {
                 return [null, null];
             }
 
@@ -8709,23 +8771,34 @@ final readonly class RiftboundEffectCompiler
 
         [$predicate, $subjectStep, $readsSource] = $this->replacementCondition($node, $bindings, $looksBack);
 
-        $branch = [];
-        $branchBindings = $bindings;
-        $this->flattenInto($node['then'] ?? null, $branch, $branchBindings, $looksBack);
+        // <a id="le-nombre-seul"></a>
+        // 359.3.f.4 (task-157) — « *If I'm [Empowered], deal 2 instead* » (`Akali, Deadly Weapon`) :
+        // la branche ne redit QUE le nombre, sans cible ni rien d'autre — l'ellipse est ce que
+        // « *instead* » veut dire. Elle est donc le pas d'avant à ce nombre près, par construction,
+        // et la compiler seule demanderait une cible que la carte ne nomme pas une seconde fois.
+        $restated = $this->restatedAmount($node['then'] ?? null, $previous);
 
-        if (count($branch) !== 1) {
-            // Une suite d'instructions n'est pas un nombre de rechange (`#tout-doit-coincider`).
-            throw $this->replacementRefusal('then:sequence');
+        if ($restated !== null) {
+            $then = $previous->withResolvedAmount($restated);
+        } else {
+            $branch = [];
+            $branchBindings = $bindings;
+            $this->flattenInto($node['then'] ?? null, $branch, $branchBindings, $looksBack);
+
+            if (count($branch) !== 1) {
+                // Une suite d'instructions n'est pas un nombre de rechange (`#tout-doit-coincider`).
+                throw $this->replacementRefusal('then:sequence');
+            }
+
+            $then = $branch[0];
+
+            // L'ordre des deux contrôles dit ce que la ligne du backlog NOMME : une branche qui
+            // fait autre chose est un travail (« exécuter cette instruction-là »), une branche
+            // identique sans nombre en est un autre (« il n'y a rien à remplacer »). Vérifier le
+            // nombre d'abord aurait rangé `Existential Dread` — « *Stun a unit. If it's stunned,
+            // RETURN it instead* » — sous « pas de montant », ce qui est vrai et ne dit rien.
+            $this->assertReplacesTheSameStep($previous, $then, $rank);
         }
-
-        $then = $branch[0];
-
-        // L'ordre des deux contrôles dit ce que la ligne du backlog NOMME : une branche qui fait
-        // autre chose est un travail (« exécuter cette instruction-là »), une branche identique
-        // sans nombre en est un autre (« il n'y a rien à remplacer »). Vérifier le nombre d'abord
-        // aurait rangé `Existential Dread` — « *Stun a unit. If it's stunned, RETURN it instead* »
-        // — sous « pas de montant », ce qui est vrai et ne dit rien.
-        $this->assertReplacesTheSameStep($previous, $then, $rank);
 
         if ($previous->amount === null || $then->amount === null) {
             // 359.3.f.4 — les deux nombres doivent être IMPRIMÉS : un montant lui-même dérivé
@@ -8747,6 +8820,33 @@ final readonly class RiftboundEffectCompiler
         // reconstruite parce que c'en est une : `$steps` est indexé par le RANG, que trois tables du
         // moteur clefent ({@see \App\Plugin\Riftbound\Game\Effect\CompiledEffect} `#par-rang`).
         $steps = array_values(array_replace($steps, [$rank => $fused]));
+    }
+
+    /**
+     * **`#le-nombre-seul` — le nombre IMPRIMÉ d'une branche qui ne redit que lui**, ou `null`.
+     *
+     * Une action du MÊME effet, un montant constant, et aucun autre champ posé — ni cible, ni
+     * source, ni zone : tout écart rend `null`, et la branche retombe sur la comparaison complète
+     * (`#tout-doit-coincider`), qui la refuse par son nom.
+     */
+    private function restatedAmount(mixed $then, EffectStep $previous): ?int
+    {
+        if (!is_array($then) || ($then['kind'] ?? null) !== 'action'
+            || !$previous->effect instanceof ExecutableEffect
+            || ($then['effectId'] ?? null) !== $previous->effect->value
+            || !is_array($then['amount'] ?? null) || ($then['amount']['kind'] ?? null) !== 'constant'
+            || !is_int($then['amount']['amount'] ?? null)
+        ) {
+            return null;
+        }
+
+        foreach ($then as $field => $value) {
+            if (!in_array($field, ['kind', 'effectId', 'amount', '_unparsedContext'], true) && $value !== null && $value !== []) {
+                return null;
+            }
+        }
+
+        return $then['amount']['amount'];
     }
 
     /**
@@ -12805,6 +12905,20 @@ final readonly class RiftboundEffectCompiler
     {
         $location = $to['location'] ?? null;
 
+        // <a id="vers-un-battlefield"></a>
+        // 449.1 / 355.10.b (task-157) — « *then move it to A battlefield* » (`Showstopper`) : la
+        // destination n'est ni décrite ni liée, donc c'est la question de la 449.1, bornée aux
+        // Battlefields que la carte nomme — la forme de « *to a different battlefield* » sans la
+        // restriction que la 446.1 porte déjà.
+        if ($location === null && ($to['owner'] ?? null) === null) {
+            return new MoveZoneShape(
+                true,
+                $origin->fromBattlefield,
+                $origin->fromSourceLocation,
+                battlefieldsOnly: true,
+            );
+        }
+
         if (!is_array($location) || ($location['bindingId'] ?? null) !== null) {
             return null;
         }
@@ -13720,7 +13834,11 @@ final readonly class RiftboundEffectCompiler
         // hors Board n'en a aucune : la zone a déjà été lue et CONSOMMÉE par l'appelant
         // (`#la-main-revelee`), donc la relire ici refuserait sur `:zone:hand` ce qui vient d'être
         // accepté. Aucun nœud à zone hors Board du corpus n'écrit de battlefield.
-        $atBattlefield = $zone === null && $this->targetIsAtABattlefield($target, $effectId);
+        // 198 (task-157) — la zone comme PÉRIMÈTRE : « *there* », « *at the same battlefield* »,
+        // « *in your base* », « *at a battlefield I moved to or from* » (`#la-zone-comme-perimetre`).
+        $bound = ($zone === null ? $this->targetLocationBound($target, $effectId, $bindings) : null)
+            ?? ['atBattlefield' => false, 'atLocationOfStep' => null, 'atBase' => false, 'baseOwner' => null, 'atEventLocations' => false];
+        $atBattlefield = $bound['atBattlefield'];
 
         // 355.10.b contre 355.10.d — voir `#each-sans-zone`. Lu APRÈS le filtre, pour que la carte
         // dont la description est illisible ET le lieu ambigu soit refusée sur le motif le plus
@@ -13731,7 +13849,9 @@ final readonly class RiftboundEffectCompiler
         // `RiftboundTargetView` et `BoardPopulation`. La 355.10.b (« *at **a** battlefield* »)
         // passe SI l'appelant sait poser la question de la 449.1 — sinon elle reste refusée, parce
         // que l'appliquer partout viserait le plateau entier, c'est-à-dire PLUS que la carte.
-        if ($each && $atBattlefield && !$this->coversEveryLocation($target) && !$mayAskALocation) {
+        if ($each && $atBattlefield && !$this->coversEveryLocation($target) && !$mayAskALocation
+            && $bound['atLocationOfStep'] === null && !$bound['atEventLocations']
+        ) {
             throw new EffectNotCompilable(
                 EffectCompilationRefusal::TargetingEffect,
                 $effectId . ':each:zone:' . self::BATTLEFIELD_ZONE,
@@ -13776,6 +13896,11 @@ final readonly class RiftboundEffectCompiler
                 is_array($target['filter']['namedConditions'] ?? null) ? $target['filter']['namedConditions'] : [],
                 true,
             ),
+            // 198.2 / 199.1 / 198.1 / 420.1 (task-157) — `#la-zone-comme-perimetre`.
+            atLocationOfStep: $bound['atLocationOfStep'],
+            atBase: $bound['atBase'],
+            baseOwner: $bound['baseOwner'],
+            atEventLocations: $bound['atEventLocations'],
         );
     }
 
@@ -14568,30 +14693,103 @@ final readonly class RiftboundEffectCompiler
     }
 
     /**
-     * 355.10.b — « at a battlefield » restreint la cible sans être une cible.
+     * <a id="la-zone-comme-perimetre"></a>
+     * **198 / 355.10.b — la ZONE qui borne une population, et les cinq formes qu'elle prend**
+     * (task-157).
      *
-     * Une zone absente veut dire « sur le Board » (355.9.a.1) et non « n'importe où » : c'est la
-     * règle qui borne la recherche, pas une tolérance.
+     * ```
+     * 198.1.    Locations include the Battlefields and the Bases.
+     * 198.2.    A permanent's Location is a characteristic of that permanent that may be referenced
+     *           by Game Effects.
+     * 199.1.    A Battlefield is both a location and also a Game Object at that location.
+     * 355.10.b. … "Kill a unit at a battlefield" targets a unit, but not a battlefield, because the
+     *           units are targets and "at a battlefield" is a restriction.
+     * ```
+     *
+     * Une zone absente veut dire « sur le Board » (355.9.a.1) et non « n'importe où ». Posée, elle
+     * restreint la population sans être une cible, et l'artefact en écrit cinq formes :
+     *
+     * | `zone` | La carte | Le champ |
+     * |---|---|---|
+     * | `battlefield`, rien d'autre | « *a unit at a battlefield* » | `atBattlefield` |
+     * | `battlefield`, `location.reference` → une liaison antérieure | « *units THERE* » (`Siphon Power`), « *at the same battlefield* » (`Facebreaker`) | `atLocationOfStep` (199.1 pour un Battlefield désigné) |
+     * | `battlefield`, `location.reference.role: event_param` (`to_location`, `from_location`) | « *at a battlefield I moved to or from* » (`Akali, Deadly Weapon`) | `atEventLocations` |
+     * | `base`, `owner: controller` | « *a friendly unit in your base* » (`Showstopper`) | `atBase`, `baseOwner: friendly` |
+     * | `base`, sans propriétaire | « *an enemy unit in a base* » (`Yone, Blademaster`) | `atBase` |
+     *
+     * Toute autre forme garde son refus nommé (`{effet}:zone:{zoneId}`) : un lieu que ce lecteur ne
+     * sait pas lire, honoré quand même, offrirait une candidate qui n'est pas au bon endroit — PLUS
+     * que la carte.
      *
      * @param array<string, mixed> $target
+     * @param array<string, int>   $bindings 359.3.e.14 — les liaisons connues
+     *
+     * @return array{atBattlefield: bool, atLocationOfStep: int|null, atBase: bool, baseOwner: TargetController|null, atEventLocations: bool}|null
      *
      * @throws EffectNotCompilable
      */
-    private function targetIsAtABattlefield(array $target, string $effectId): bool
+    private function targetLocationBound(array $target, string $effectId, array $bindings): ?array
     {
         $zone = $target['zone'] ?? null;
 
         if ($zone === null) {
-            return false;
+            return null;
         }
 
         $zoneId = is_array($zone) && is_string($zone['zoneId'] ?? null) ? $zone['zoneId'] : 'malformed';
+        $refusal = new EffectNotCompilable(EffectCompilationRefusal::TargetingEffect, $effectId . ':zone:' . $zoneId);
+        $bound = ['atBattlefield' => false, 'atLocationOfStep' => null, 'atBase' => false, 'baseOwner' => null, 'atEventLocations' => false];
+        $location = is_array($zone) ? ($zone['location'] ?? null) : null;
 
-        if ($zoneId !== self::BATTLEFIELD_ZONE || ($zone['owner'] ?? null) !== null || ($zone['location'] ?? null) !== null) {
-            throw new EffectNotCompilable(EffectCompilationRefusal::TargetingEffect, $effectId . ':zone:' . $zoneId);
+        if ($zoneId === 'base') {
+            $owner = is_array($zone) ? ($zone['owner'] ?? null) : null;
+
+            if ($location !== null || ($owner !== null && ($owner['role'] ?? null) !== 'controller')) {
+                throw $refusal;
+            }
+
+            return ['atBase' => true, 'baseOwner' => $owner === null ? null : TargetController::Friendly] + $bound;
         }
 
-        return true;
+        if ($zoneId !== self::BATTLEFIELD_ZONE || ($zone['owner'] ?? null) !== null) {
+            throw $refusal;
+        }
+
+        $bound['atBattlefield'] = true;
+
+        if ($location === null) {
+            return $bound;
+        }
+
+        $reference = is_array($location) && is_array($location['reference'] ?? null) ? $location['reference'] : null;
+
+        if ($reference === null || ($location['bindingId'] ?? null) !== null || ($location['filter'] ?? []) !== []) {
+            throw $refusal;
+        }
+
+        $role = $reference['role'] ?? null;
+
+        if ($role === self::EVENT_PARAM_ROLE) {
+            $params = is_array($reference['eventParams'] ?? null) ? $reference['eventParams'] : [];
+            sort($params);
+
+            // 420.1 — « *to OR from* » : les deux Locations du Move, et elles seules.
+            if ($params !== ['from_location', 'to_location']) {
+                throw $refusal;
+            }
+
+            return ['atEventLocations' => true] + $bound;
+        }
+
+        $rank = in_array($role, [self::TARGET_BINDING_ROLE, 'location_of_binding'], true)
+            ? ($bindings[(string) ($reference['targetBindingId'] ?? '')] ?? null)
+            : null;
+
+        if (!is_int($rank)) {
+            throw $refusal;
+        }
+
+        return ['atLocationOfStep' => $rank] + $bound;
     }
 
     /**

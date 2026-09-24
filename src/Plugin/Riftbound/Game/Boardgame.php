@@ -1684,6 +1684,30 @@ final class Boardgame implements \JsonSerializable
     }
 
     /**
+     * <a id="le-lieu-dun-designe"></a>
+     * **198.2 / 199.1 — la Location d'un objet DÉSIGNÉ, Battlefield compris** (task-157).
+     *
+     * ```
+     * 199.1. A Battlefield is both a location and also a Game Object at that location.
+     * ```
+     *
+     * {@see locationOf()} répond pour ce qui est À une Location ; un Battlefield désigné (« *Choose a
+     * battlefield* », 355.9.a) EST la sienne, et c'est la seule différence. Elle est à part plutôt
+     * que fondue dans `locationOf()` parce que les lecteurs de celle-ci demandent où une SOURCE se
+     * trouve (« *here* », 359.3.f.1), et qu'une capacité de Battlefield n'y a jamais été lue ainsi.
+     */
+    public function locationOfDesignated(string $instanceId): ?string
+    {
+        foreach ($this->battlefields as $index => $battlefield) {
+            if ($battlefield->card->instanceId === $instanceId) {
+                return ZoneId::Battlefield->value.':'.$index;
+            }
+        }
+
+        return $this->locationOf($instanceId);
+    }
+
+    /**
      * Every zone in the game, across both players and the shared ones
      * (Battlefield facedown zones + the Chain) - the single place a card
      * lookup by instanceId alone (no known owner) should search, e.g. for

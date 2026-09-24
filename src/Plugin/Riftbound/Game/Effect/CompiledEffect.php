@@ -89,6 +89,19 @@ final readonly class CompiledEffect
             }
         }
 
+        // <a id="le-lieu-que-la-suite-exige"></a>
+        // 355.16 (task-157) — une clause bornée à la Location d'un rang ANTÉRIEUR contraint ce que
+        // ce rang peut désigner (`TargetRequirement` `#le-lieu-que-la-suite-exige`). Dérivé ici, le
+        // seul endroit où les deux rangs se voient, plutôt qu'écrit par le compilateur : un second
+        // écrivain finirait par ne plus coïncider avec la borne qu'il double.
+        foreach ($required as $index => $requirement) {
+            $rank = $requirement->atLocationOfStep;
+
+            if ($rank !== null && $rank < $index && isset($required[$rank]) && $required[$rank]->colocated === null) {
+                $required[$rank] = $required[$rank]->withColocated($requirement);
+            }
+        }
+
         return $required;
     }
 

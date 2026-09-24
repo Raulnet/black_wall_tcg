@@ -242,6 +242,10 @@ final class RiftboundUseRestrictionTest extends TestCase
             // I'm [Empowered], they have +2 instead* », lue depuis en deux accords que rien ne peut
             // satisfaire ensemble ({@see \App\Plugin\Riftbound\Service\GameSetup\ConditionalPassiveShape}).
             'ven-018-166',
+            // 420.1 (task-157) — `Akali, Deadly Weapon` : son `[Empower]` était offrable, et c'est sa
+            // déclenchée qui la retenait — « *a unit at a battlefield I moved to or from* ».
+            'ven-021-166',
+            'ven-021a-166',
             // 809.2 / 809.3 (task-91) — `Serene Ascetic` : « *[Empowered] I have [Deflect] and
             // [Shield 3]* ». Le second pas compilait déjà (`MightKeyword`) ; le premier attendait
             // que `[Deflect]` ait une famille, et l'a eue.

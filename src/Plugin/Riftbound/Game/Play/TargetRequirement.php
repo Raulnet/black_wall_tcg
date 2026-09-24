@@ -326,7 +326,58 @@ final readonly class TargetRequirement
          * `false` partout ailleurs.
          */
         public bool $everyOwner = false,
+        /**
+         * <a id="au-lieu-dun-designe"></a>
+         * **198.2 / 359.3.e.14 — « *an enemy unit AT THE SAME battlefield* », « *units THERE* »**
+         * (task-157) : la population est bornée à la Location de l'objet que le pas de ce RANG a
+         * désigné, figé par la 355.15. Un Battlefield désigné est lui-même cette Location — la 199.1
+         * en fait « *both a location and also a Game Object at that location* »
+         * ({@see \App\Plugin\Riftbound\Game\Boardgame::locationOfDesignated()}). Un rang et jamais
+         * une instance, la stance de {@see TargetExclusion} `#un-rang-jamais-une-instance`. Tant que
+         * le rang n'a rien désigné (l'offre d'une carte en main), la borne ne restreint rien : c'est
+         * `$colocated`, posé sur le rang cité, qui garantit que la suite aura une candidate.
+         */
+        public ?int $atLocationOfStep = null,
+        /**
+         * <a id="le-lieu-que-la-suite-exige"></a>
+         * **355.16 — la clause d'un rang SUIVANT bornée à la Location de celle-ci** (task-157) :
+         * « *A player may not make choices during this step that will deterministically result in
+         * illegal choices … later in this process* ». `Facebreaker` ne peut pas désigner une unité
+         * amie à un Battlefield où aucune unité ennemie ne l'attend, sans quoi le rang suivant
+         * n'aurait aucune réponse et l'item resterait Pending — un gel. Jamais écrit par le
+         * compilateur : {@see \App\Plugin\Riftbound\Game\Effect\CompiledEffect::targetRequirements()}
+         * le DÉRIVE des `$atLocationOfStep` de la suite, donc les deux ne peuvent pas diverger.
+         */
+        public ?TargetRequirement $colocated = null,
+        /**
+         * <a id="dans-une-base"></a>
+         * **198.1 / 141.1.a.1 — « *a friendly unit IN YOUR BASE* », « *an enemy unit in A base* »**
+         * (task-157) : la population est bornée aux Bases, la seconde Location d'une unité, là où
+         * `$atBattlefield` la borne aux Battlefields. `$baseOwner` dit À QUI est la Base
+         * (740.1.a, relatif au choisisseur) — `null` pour « *a base* », n'importe laquelle.
+         */
+        public bool $atBase = false,
+        public ?TargetController $baseOwner = null,
+        /**
+         * <a id="la-ou-le-fait-a-eu-lieu"></a>
+         * **420.1 / 383.4.a — « *a unit at a battlefield I moved TO OR FROM* »** (`Akali, Deadly
+         * Weapon`, task-157) : la population est bornée aux Locations que le FAIT nomme — l'origine
+         * que `move_completed` porte (`moved_from`, schéma 1.63) et la Location de la source qui vient
+         * d'y arriver. Le choisisseur les reçoit de l'item ({@see \App\Plugin\Riftbound\Game\Chain\ChainItem}
+         * `$facts`), jamais d'un état stocké ici.
+         */
+        public bool $atEventLocations = false,
     ) {
+        if ($baseOwner !== null && !$atBase) {
+            throw new \LogicException('Rule 198.1: a base owner names a base, and this clause names none.');
+        }
+
+        if ($atBase && $atBattlefield) {
+            // 141.1.a.1 — une unité est à UNE Location, Battlefield ou Base : les deux bornes ensemble
+            // ne décriraient aucune population.
+            throw new \LogicException('Rule 141.1.a.1: a target is sought at a battlefield or in a base, never both.');
+        }
+
         if ($everyOwner && ($zone === null || $zoneOwner !== null)) {
             throw new \LogicException('Rule 108.2: every owner\'s zone is a zone, and nobody\'s in particular.');
         }
@@ -689,9 +740,29 @@ final readonly class TargetRequirement
     }
 
     /**
+     * **355.16 — la même contrainte, sachant qu'un rang suivant se bornera à la Location de la
+     * désignée** (`#le-lieu-que-la-suite-exige`). Le seul écrivain est `CompiledEffect`.
+     */
+    public function withColocated(self $later): self
+    {
+        return new self(...array_merge(get_object_vars($this), ['colocated' => $later]));
+    }
+
+    /**
+     * **198.2 — cette candidate est-elle à la Location où la clause la borne ?** `$bound` est la
+     * Location lue par l'appelant (celle du désigné, ou du fait) ; `null` ne borne rien.
+     *
+     * @param list<string>|null $bounds les Locations admises, `null` quand la clause n'en borne aucune
+     */
+    public function admitsLocation(?string $location, ?array $bounds): bool
+    {
+        return $bounds === null || ($location !== null && in_array($location, $bounds, true));
+    }
+
+    /**
      * Ce que la contrainte demande, dans une forme qu'un journal et un écran peuvent lire.
      *
-     * @return array{cardTypeIds: list<string>, controller: string|null, atBattlefield: bool, atSourceLocation: bool, tag: string|null, onChain: bool, state: string|null, zone: string|null, costBound: array{maxEnergy: int|null, maxPower: int|null}|null, playerRole: string|null, mightBound: string|null, keyword: string|null, excludes: string|null, maximum: int|null, sameLocation: bool, minimum: int|null, inCombat: bool, attachedToSource: bool, lacksCardTypeIds: list<string>, alternativeKeyword: string|null, everyOwner?: true}
+     * @return array{cardTypeIds: list<string>, controller: string|null, atBattlefield: bool, atSourceLocation: bool, tag: string|null, onChain: bool, state: string|null, zone: string|null, costBound: array{maxEnergy: int|null, maxPower: int|null}|null, playerRole: string|null, mightBound: string|null, keyword: string|null, excludes: string|null, maximum: int|null, sameLocation: bool, minimum: int|null, inCombat: bool, attachedToSource: bool, lacksCardTypeIds: list<string>, alternativeKeyword: string|null, everyOwner?: true, atLocationOfStep?: int, colocated?: array<string, mixed>, atBase?: string, atEventLocations?: true}
      */
     public function describe(): array
     {
@@ -722,6 +793,23 @@ final readonly class TargetRequirement
         // leur contrat caractère pour caractère.
         if ($this->everyOwner) {
             $shape['everyOwner'] = true;
+        }
+
+        // 198.2 / 355.16 / 198.1 / 420.1 (task-157) — la même stance : absentes sauf posées.
+        if ($this->atLocationOfStep !== null) {
+            $shape['atLocationOfStep'] = $this->atLocationOfStep;
+        }
+
+        if ($this->colocated !== null) {
+            $shape['colocated'] = $this->colocated->describe();
+        }
+
+        if ($this->atBase) {
+            $shape['atBase'] = $this->baseOwner === null ? 'any' : $this->baseOwner->value;
+        }
+
+        if ($this->atEventLocations) {
+            $shape['atEventLocations'] = true;
         }
 
         return $shape;
