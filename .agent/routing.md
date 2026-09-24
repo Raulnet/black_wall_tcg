@@ -35,22 +35,13 @@ dédié (`CardListFilter`, `DeckListFilter`) qui **valide contre ses propres lis
 blanches** — c'est ce même objet qui fournit les `<option>` du formulaire, donc une clé de
 tri inconnue ne peut jamais atteindre le query builder.
 
-**`domain` accepte un TABLEAU sur `/cards`** (`domain[]=4&domain[]=6`, la forme scalaire
-`domain=4` restant lue) : plusieurs domaines cochés sont une **union** — au moins un des
-domaines —, une puce supprimable chacun, et le contrôle est une **liste déroulante à cases à
-cocher** (task-67, un revirement daté de `getdesign.md` §10.2). Les domaines y sont listés dans
-l'ordre que le jeu **énumère** et non dans l'alphabet, porté par `domain.position` que
-l'importeur du plugin écrit et sur lequel `DomainRepository::findAllOrdered()` trie — donc tout
-écran qui liste les domaines en hérite. L'autre lecture, l'**identité de deck** (103.1.b,
-« toutes les cartes d'une paire »), est un critère dérivé d'une Legend et vit ailleurs
-(`RiftboundCatalogFilter::$identityDomainIds`).
+**`domain` accepte un TABLEAU sur `/cards`** (`domain[]=4&domain[]=6`, la forme scalaire restant lue) : une **union**,
+une puce par domaine, listés dans l'ordre que le jeu énumère (`domain.position`) —
+[task-67](../docs/tasks/task-67-selecteur-de-domaines-et-leur-ordre.md#journal-des-agent).
 
-**`deck` sur `/cards` est un critère d'identifiant qui IMPLIQUE SON JEU**, comme `set` : il rend
-les cartes d'une liste, **toutes sections comprises** — Legend, Champion, main deck,
-Battlefields, runes et sideboard (la population qui les écarte est celle d'une *pioche*, une
-question de KPI), une carte présente dans deux sections sortant **une** fois. Le contrôle est un
-`<select>` à un `<optgroup>` par jeu, et la fiche d'un deck y envoie
-(`path('app_card_index', { game: …, deck: … })`).
+**`deck` sur `/cards` est un critère d'identifiant qui IMPLIQUE SON JEU**, comme `set` : les cartes d'une liste,
+toutes sections comprises, une fois chacune —
+[task-103](../docs/tasks/task-103-filtrer-les-cartes-par-deck.md#journal-des-agent).
 
 ### Le jeu courant est en session, tout le reste est dans l'URL
 
@@ -77,25 +68,11 @@ contexte ». Un bouton « tout effacer » et la croix d'une puce doivent passer 
 
 ### Tout le bloc « session » demande un compte — lectures comprises
 
-**Décision Raulnet du 2026-08-16**, et c'est un revirement daté :
-[ADR 0036](../docs/adr/0036-tout-le-bloc-session-demande-un-compte.md). Ce qu'elle ne touche pas —
-et c'est ce qui la garde petite :
-
-- **le masquage par siège est inchangé.** Un compte connecté qui ne tient aucun siège voit
-  exactement ce qu'un spectateur voyait — le siège seul donne une main (108.7, 128) ;
-- **`state` reste servi brut à côté de `projection`**
-  ([ADR 0012](../docs/adr/0012-state-reste-servi-tel-quel.md)) ;
-- **`/sessions` liste TOUT**, y compris les parties des autres comptes et celles de
-  `{jeu}:game:init` qui n'ont pas de joueur. Le filtre `?user=` est un **critère**, jamais une
-  garde — les cacher ferait de la liste une vue partielle sans le dire ;
-- **les règles de siège des écritures ne bougent pas.** La frontière entre lire et écrire a changé
-  de place : elle n'est plus dans l'authentification, elle est dans le **siège** ;
-- **`/rules`, `/decks`, `/cards` et `/api/rules/…` restent publics.**
-
-**La création demandait déjà un compte, et sa raison n'a jamais été la protection d'une écriture** :
-un siège humain *est* un compte (`game_session_seats.user_id`), donc une partie créée par un anonyme
-aurait un joueur que rien ne nomme. Elle a maintenant de la compagnie, et le refus garde ses **deux
-formes** — c'est la seule chose à retenir en ajoutant une route ici :
+Toutes ces routes demandent un compte, lectures comprises
+([ADR 0036](../docs/adr/0036-tout-le-bloc-session-demande-un-compte.md)). Ce que la décision ne touche pas : le masquage par siège, `state` servi brut à côté de `projection`
+([ADR 0012](../docs/adr/0012-state-reste-servi-tel-quel.md)), `/sessions` qui liste TOUT (`?user=` est un critère,
+jamais une garde), les règles de siège des écritures, et `/rules`, `/decks`, `/cards`, `/api/rules/…` qui restent
+publics. Un siège humain *est* un compte, d'où la création déjà gardée. Le refus garde **deux formes** :
 
 | Route | Refus | Pourquoi cette forme |
 |---|---|---|
@@ -201,36 +178,21 @@ il tient en quatre phrases :
 Riftbound, donc dans son plugin** : [`src/Plugin/Riftbound/.agent/routing.md`](../src/Plugin/Riftbound/.agent/routing.md), qui
 se consulte par titre, jamais entier.
 
-
-double-clic et l'arrivée désordonnée sans une ligne de JS ; ce contrôle est du HTTP et vit dans le
-contrôleur, là où le refus de règle (`422`, avec son numéro) vient du plugin. Comme la création,
-la lecture est ouverte et l'action demande un compte, avec le `401` écrit à la main pour la même
-raison.
+`POST /api/sessions/{id}/action` prend `{seq, actionId}` et **rien d'autre** : le siège se déduit
+de l'utilisateur authentifié — un siège que le client nommerait serait un siège dont il pourrait
+mentir — et l'action est un identifiant que le client compose et que le serveur vérifie contre
+l'offre du moteur ([ADR 0003](../docs/adr/0003-le-retrait-de-legalactions.md)). `seq` périmé →
+`409`, ce qui tue le double-clic et l'arrivée désordonnée sans une ligne de JS ; ce contrôle est du
+HTTP et vit dans le contrôleur, là où le refus de règle (`422`, avec son numéro) vient du plugin.
+L'action demande un compte et un siège, avec le `401` écrit à la main pour la même raison.
 
 `POST /api/sessions/{id}/advance` fait avancer la partie **d'un seul pas** — un pas étant tout ce
 qui se produit sans qu'on le demande à personne : la décision d'un siège CPU, ou une tâche que les
 règles imposent (readier, channeler, piocher). Le client rappelle tant qu'un pas revient.
 
-C'est la répartition de §12.12 poussée jusqu'au bout : **le navigateur donne le rythme, jamais la
-décision**. Il ne choisit pas ce qui se passe, seulement quand le montrer. La méthode bouclait
-autrefois côté serveur jusqu'à ce que la partie attende un humain, si bien qu'une réponse portait
-plusieurs choses déjà faites et que l'écran ne pouvait animer que leur résultat cumulé.
-
-Trois conséquences, toutes vérifiées par un test :
-
-- **la création et l'action n'avancent plus rien.** Il n'y a qu'une façon de jouer un pas, sinon
-  un `201` rendrait un état qui n'est ni celui du montage ni celui de la partie ;
-- **chaque pas écrit son propre snapshot**, donc la suite des états *est* le flux que le replay
-  rejouera. C'est ce qui permet de ne pas écrire d'`events[]` à côté, et donc de ne pas produire
-  les deux structures que §12.12 interdit ;
-- **`step: null` n'est pas une erreur** : le moteur n'a plus rien à faire seul. Le client lit alors
-  `projection.awaiting` (qui attend-on ?) et `projection.advance` (reste-t-il un pas ?) — deux
-  questions distinctes, `none` couvrant aussi bien « une tâche attend le moteur » que « la partie
-  est finie ».
-
-Tout ce bloc exige un compte, lectures comprises ; ce que celle-ci exige **en plus** est un
-siège — sauf dans une partie qui n'en a aucun d'humain, la partie de mesure que personne ne
-pourrait dérouler autrement.
+**Le navigateur donne le rythme, jamais la décision** : la création et l'action n'avancent rien, chaque pas écrit
+son snapshot, `step: null` n'est pas une erreur, et la route exige un siège sauf dans une partie sans humain
+([ADR 0089](../docs/adr/0089-advance-fait-un-seul-pas.md)).
 
 La projection et l'action passent par `GameSessionPlayInterface`, troisième contrat de siège après
 `GameSessionSetupInterface` (monter) et `GameSessionLifecycleInterface` (franchir) — même
@@ -241,48 +203,12 @@ contrepartie écrite du `?sequence=N` ci-dessus : « reprendre depuis un état �
 en lire un, et cette route est la suite. C'est un outil de **mise au point** — repasser au même
 endroit avec la même main pour observer un déclenchement — assumé comme tel plutôt que caché.
 
-**Il n'efface rien, il ajoute**, et c'est la seule chose à retenir si on n'en retient qu'une.
-L'immuabilité d'un snapshot est absolue (`.agent/database.md`, décision task-08 « ne rien
-élaguer »), donc « revenir au début du tour 4 » n'est pas une suppression des états 5 à 27 : c'est un
-**28e état** dont le contenu est la copie du quatrième, et `game_snapshots.rolled_back_from` en est
-l'étiquette. Trois conséquences, toutes vérifiées par un test :
-
-- les pas « annulés » restent lisibles par `?sequence=N`, et le journal des décisions qui les cite
-  continue de pointer sur des états qui existent ;
-- le retour est **dans le flux**, donc un replay le rejouera comme il rejoue le reste — il n'y a pas
-  une histoire officielle et une histoire réelle, ce qui est exactement ce que §12.12 refuse ;
-- rejouer les mêmes gestes après un retour redonne **les mêmes tirages** : `randomizerFor()` dérive
-  son flux de `(graine, opération, occurrence)` et le compteur d'occurrences voyage *dans* le
-  payload, donc un état recopié reprend son hasard là où il l'avait laissé. C'est ce qui rend l'outil
-  utile plutôt que curieux — un retour qui redistribuerait les cartes ne servirait qu'à observer un
-  autre défaut.
-
-**Deux verbes sur une route, deux questions du même geste.** Le `GET` rend les points de reprise —
-le premier état de chaque tour, dérivé d'un `GROUP BY` sur `turn_number`, l'état courant exclu — et
-il demande **un compte et aucun siège**, comme toute lecture de partie : des rangs et des numéros
-de tour, jamais une carte.
-Le `POST` prend `{seq, target}` et écrit, donc il exige un compte et un siège, avec l'exception de
-`/advance` mot pour mot — une partie sans siège humain reste manipulable, et c'est justement celle
-qu'on met au point. `seq` périmé → `409`, cible inexistante → `404 NO_SNAPSHOT` (le même code que
-`?sequence=N`, parce que c'est le même refus), cible qui n'est pas antérieure → `409
-ALREADY_AT_TARGET` plutôt qu'un jumeau du dernier état écrit pour rien.
-
-**Elle ne traverse aucun plugin — sauf pour la projection qu'elle rend**, et ce n'est pas une
-économie mais un fait qui vaut d'être lu : recopier un état ne demande **aucune règle de jeu**,
-puisqu'un snapshot est complet par contrat. C'est la première fois que cette propriété est
-réellement éprouvée. Décider du statut qui en découle n'en demande pas davantage : le workflow pose
-déjà les deux questions au plugin, et `GameSessionLifecycle::rewind()` obtient la réponse sans
-qu'aucune méthode d'interface soit ajoutée. **Un second jeu aura le retour arrière sans écrire une
-ligne.**
-
-**Le statut suit l'état repris, et il ne pouvait pas ne pas le suivre.** Deux transitions de retour
-ont été ajoutées à `config/packages/workflow.yaml` (`rewind_to_setup`, `rewind_to_play`), gardées par
-les **mêmes** questions que `begin_play` et `conclude` lues à l'envers. Sans elles, revenir avant le
-Mulligan laisserait une session `in_progress` — ou `finished` — par-dessus un plateau qui attend la
-117 : `canBeginPlay()` répondrait non pour toujours et la partie serait morte debout. `winnerIndex`
-tombe avec le statut, sinon une partie rouverte afficherait un gagnant sur un plateau où personne n'a
-gagné. Elles ne vont **que** vers l'arrière : `begin_play` et `conclude` gardent le monopole des
-règles 118 et 472, ce qui évite une seconde façon de gagner.
+**Il n'efface rien, il AJOUTE** un état, copie de la cible, étiqueté `rolled_back_from`
+([ADR 0088](../docs/adr/0088-rolled-back-from-est-une-provenance-d-etat.md)), et rejouer les mêmes gestes redonne les
+mêmes tirages. Le `GET` rend les points de reprise (compte, aucun siège) ; le `POST {seq, target}` exige un siège sauf
+partie sans humain (`409` périmé, `404 NO_SNAPSHOT`, `409 ALREADY_AT_TARGET`). Aucun plugin n'est traversé hors
+projection, et le statut suit l'état repris par `rewind_to_setup` / `rewind_to_play`, qui ne vont que vers l'arrière
+— [task-08](../docs/tasks/task-08-historique-replay-whatif.md#journal-des-agent).
 
 `GET /api/sessions/{id}/journal` est l'exception qui confirme la règle : il **ne traverse aucun
 plugin**. Une décision consignée n'est que des identifiants opaques et du JSON (`session_decisions`,

@@ -227,3 +227,15 @@ Ce que la spécification doit trancher, et que ce dossier ne tranche pas :
 groupe de badges-bascules de `getdesign.md` §10.2 » pour `/cards`. La phrase est **remplacée au
 présent** — une liste déroulante à cases, et l'ordre que le jeu énumère plutôt que l'alphabet.
 Aucun autre `.agent/` n'a bougé.
+
+### Depuis `.agent/routing.md` (task-152, 2026-09-24) — `domain[]` sur `/cards`
+
+**`domain` accepte un TABLEAU sur `/cards`** (`domain[]=4&domain[]=6`, la forme scalaire
+`domain=4` restant lue) : plusieurs domaines cochés sont une **union** — au moins un des
+domaines —, une puce supprimable chacun, et le contrôle est une **liste déroulante à cases à
+cocher** (task-67, un revirement daté de `getdesign.md` §10.2). Les domaines y sont listés dans
+l'ordre que le jeu **énumère** et non dans l'alphabet, porté par `domain.position` que
+l'importeur du plugin écrit et sur lequel `DomainRepository::findAllOrdered()` trie — donc tout
+écran qui liste les domaines en hérite. L'autre lecture, l'**identité de deck** (103.1.b,
+« toutes les cartes d'une paire »), est un critère dérivé d'une Legend et vit ailleurs
+(`RiftboundCatalogFilter::$identityDomainIds`).

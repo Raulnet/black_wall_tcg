@@ -6036,3 +6036,24 @@ qui regarde sans détenir Priority, à qui c'est l'information exacte de la 309.
 - **`unplayable`** par carte de la main — `null` quand le moteur l'offre, sinon `{layer, reason,
   rule, detail}` : voir la section qui suit, qui n'est plus une contrepartie mais **l'autre
   moitié** de la réponse.
+
+### Depuis `.agent/routing.md` (task-152, 2026-09-24) — ce que l'ADR 0036 ne touche pas
+
+**Décision Raulnet du 2026-08-16**, et c'est un revirement daté :
+[ADR 0036](../docs/adr/0036-tout-le-bloc-session-demande-un-compte.md). Ce qu'elle ne touche pas —
+et c'est ce qui la garde petite :
+- **le masquage par siège est inchangé.** Un compte connecté qui ne tient aucun siège voit
+  exactement ce qu'un spectateur voyait — le siège seul donne une main (108.7, 128) ;
+- **`state` reste servi brut à côté de `projection`**
+  ([ADR 0012](../docs/adr/0012-state-reste-servi-tel-quel.md)) ;
+- **`/sessions` liste TOUT**, y compris les parties des autres comptes et celles de
+  `{jeu}:game:init` qui n'ont pas de joueur. Le filtre `?user=` est un **critère**, jamais une
+  garde — les cacher ferait de la liste une vue partielle sans le dire ;
+- **les règles de siège des écritures ne bougent pas.** La frontière entre lire et écrire a changé
+  de place : elle n'est plus dans l'authentification, elle est dans le **siège** ;
+- **`/rules`, `/decks`, `/cards` et `/api/rules/…` restent publics.**
+
+**La création demandait déjà un compte, et sa raison n'a jamais été la protection d'une écriture** :
+un siège humain *est* un compte (`game_session_seats.user_id`), donc une partie créée par un anonyme
+aurait un joueur que rien ne nomme. Elle a maintenant de la compagnie, et le refus garde ses **deux
+formes** — c'est la seule chose à retenir en ajoutant une route ici :

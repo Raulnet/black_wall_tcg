@@ -122,3 +122,48 @@ Blocs déménagés depuis les fichiers `@`-importés par `CLAUDE.md` le 2026-09-
 > l'envers : « ce qui bloque la 118 » *est* la définition d'un état de montage. Le retour arrière
 > n'ajoute donc **aucune** méthode à `GameSessionLifecycleInterface`, et un second jeu l'aura sans
 > écrire une ligne — ce qui est le premier geste de partie dont on puisse le dire.
+
+### Depuis `.agent/routing.md` (task-152, 2026-09-24) — `/api/sessions/{id}/rollback`
+
+**Il n'efface rien, il ajoute**, et c'est la seule chose à retenir si on n'en retient qu'une.
+L'immuabilité d'un snapshot est absolue (`.agent/database.md`, décision task-08 « ne rien
+élaguer »), donc « revenir au début du tour 4 » n'est pas une suppression des états 5 à 27 : c'est un
+**28e état** dont le contenu est la copie du quatrième, et `game_snapshots.rolled_back_from` en est
+l'étiquette. Trois conséquences, toutes vérifiées par un test :
+
+- les pas « annulés » restent lisibles par `?sequence=N`, et le journal des décisions qui les cite
+  continue de pointer sur des états qui existent ;
+- le retour est **dans le flux**, donc un replay le rejouera comme il rejoue le reste — il n'y a pas
+  une histoire officielle et une histoire réelle, ce qui est exactement ce que §12.12 refuse ;
+- rejouer les mêmes gestes après un retour redonne **les mêmes tirages** : `randomizerFor()` dérive
+  son flux de `(graine, opération, occurrence)` et le compteur d'occurrences voyage *dans* le
+  payload, donc un état recopié reprend son hasard là où il l'avait laissé. C'est ce qui rend l'outil
+  utile plutôt que curieux — un retour qui redistribuerait les cartes ne servirait qu'à observer un
+  autre défaut.
+
+**Deux verbes sur une route, deux questions du même geste.** Le `GET` rend les points de reprise —
+le premier état de chaque tour, dérivé d'un `GROUP BY` sur `turn_number`, l'état courant exclu — et
+il demande **un compte et aucun siège**, comme toute lecture de partie : des rangs et des numéros
+de tour, jamais une carte.
+Le `POST` prend `{seq, target}` et écrit, donc il exige un compte et un siège, avec l'exception de
+`/advance` mot pour mot — une partie sans siège humain reste manipulable, et c'est justement celle
+qu'on met au point. `seq` périmé → `409`, cible inexistante → `404 NO_SNAPSHOT` (le même code que
+`?sequence=N`, parce que c'est le même refus), cible qui n'est pas antérieure → `409
+ALREADY_AT_TARGET` plutôt qu'un jumeau du dernier état écrit pour rien.
+
+**Elle ne traverse aucun plugin — sauf pour la projection qu'elle rend**, et ce n'est pas une
+économie mais un fait qui vaut d'être lu : recopier un état ne demande **aucune règle de jeu**,
+puisqu'un snapshot est complet par contrat. C'est la première fois que cette propriété est
+réellement éprouvée. Décider du statut qui en découle n'en demande pas davantage : le workflow pose
+déjà les deux questions au plugin, et `GameSessionLifecycle::rewind()` obtient la réponse sans
+qu'aucune méthode d'interface soit ajoutée. **Un second jeu aura le retour arrière sans écrire une
+ligne.**
+
+**Le statut suit l'état repris, et il ne pouvait pas ne pas le suivre.** Deux transitions de retour
+ont été ajoutées à `config/packages/workflow.yaml` (`rewind_to_setup`, `rewind_to_play`), gardées par
+les **mêmes** questions que `begin_play` et `conclude` lues à l'envers. Sans elles, revenir avant le
+Mulligan laisserait une session `in_progress` — ou `finished` — par-dessus un plateau qui attend la
+117 : `canBeginPlay()` répondrait non pour toujours et la partie serait morte debout. `winnerIndex`
+tombe avec le statut, sinon une partie rouverte afficherait un gagnant sur un plateau où personne n'a
+gagné. Elles ne vont **que** vers l'arrière : `begin_play` et `conclude` gardent le monopole des
+règles 118 et 472, ce qui évite une seconde façon de gagner.

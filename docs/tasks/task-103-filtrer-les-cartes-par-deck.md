@@ -259,3 +259,12 @@ présent après le paragraphe de `domain` : `deck` est un critère d'identifiant
 jeu comme `set`, toutes sections comprises, une carte de deux sections sortant une fois, et la
 fiche d'un deck y envoie. **Rien d'autre dans `.agent/`, et aucune ligne dans
 `getdesign.md`** — livrable resynchronisé hors dépôt.
+
+### Depuis `.agent/routing.md` (task-152, 2026-09-24) — `deck` sur `/cards`
+
+**`deck` sur `/cards` est un critère d'identifiant qui IMPLIQUE SON JEU**, comme `set` : il rend
+les cartes d'une liste, **toutes sections comprises** — Legend, Champion, main deck,
+Battlefields, runes et sideboard (la population qui les écarte est celle d'une *pioche*, une
+question de KPI), une carte présente dans deux sections sortant **une** fois. Le contrôle est un
+`<select>` à un `<optgroup>` par jeu, et la fiche d'un deck y envoie
+(`path('app_card_index', { game: …, deck: … })`).
