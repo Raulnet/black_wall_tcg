@@ -394,6 +394,21 @@ final readonly class RiftboundTargetView implements AffectedObjects
             }
         }
 
+        // 355.9.a.4 / 107.4 — « *"Legend" refers to a legend in the Legend Zone* », et la Legend
+        // Zone est du Board (107.4.c : la Champion Legend y est un Game Object). Balayée seulement
+        // quand la clause admet une légende — « *something … exhausted* », task-154
+        // (`RiftboundEffectCompiler` `#quelque-chose-dexhausted`) — et jamais « *at a
+        // battlefield* » ni « *here* » : la 107.4.b en fait une zone qui n'est pas une Location.
+        if (!$requirement->atBattlefield && !$requirement->atSourceLocation
+            && in_array('legend', $requirement->cardTypeIds, true)
+        ) {
+            foreach ($board->players() as $seatIndex => $player) {
+                foreach ($player->legendZone->cards() as $card) {
+                    $candidates[] = [$card, RiftboundCardLocator::at(ZoneId::LegendZone, $seatIndex)];
+                }
+            }
+        }
+
         if ($requirement->attachedToSource) {
             // 718 — « *attached to me* » ({@see TargetRequirement} `#attache-a-la-source`).
             $candidates = array_values(array_filter(

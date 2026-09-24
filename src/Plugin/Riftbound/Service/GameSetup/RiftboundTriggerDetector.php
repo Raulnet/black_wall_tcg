@@ -959,6 +959,35 @@ final readonly class RiftboundTriggerDetector
     }
 
     /**
+     * <a id="parti-dici"></a>
+     * **420.1 / 359.3.f.1 — le Move a-t-il quitté la Location de la source ?**
+     *
+     * La Location quittée est celle que le cri porte (`EventFact` `#dou-part-le-move`), et celle de
+     * la source se lit au plateau de la détection : un Battlefield est sa propre Location
+     * (`#le-lieu-dun-fait`, résolu par son rang), une unité est là où `locationOf()` la trouve.
+     * `false` quand l'un des deux manque — un « *here* » sans lieu n'a aucun référent.
+     *
+     * @param array{selfInstanceId: string, controllerIndex: int, ...} $source
+     */
+    private function departedFromTheSource(Boardgame $board, array $source, EmittedEvent $event): bool
+    {
+        $from = $event->facts->movedFrom();
+
+        if ($from === null) {
+            return false;
+        }
+
+        $here = null;
+        foreach ($board->battlefields() as $index => $battlefield) {
+            if ($battlefield->card->instanceId === $source['selfInstanceId']) {
+                $here = ZoneId::Battlefield->value . ':' . $index;
+            }
+        }
+
+        return ($here ?? $board->locationOf($source['selfInstanceId'])) === $from;
+    }
+
+    /**
      * **740.1.a — les objets du Board que ce siège contrôle**, le balayage d'une passive amie
      * (`LayersResolver::boardObjectsOf()`, recopié pour la raison qui le recopie déjà dans
      * {@see \App\Plugin\Riftbound\Game\Play\EntryStateResolver} : le résolveur de couches ne
@@ -1185,6 +1214,12 @@ final readonly class RiftboundTriggerDetector
         }
 
         if ($listener->requiresABattlefield() && !$this->atABattlefield($board, $source, $listener, $event)) {
+            return [];
+        }
+
+        // 420.1 — « *moves FROM here* » : la Location QUITTÉE est celle de la source
+        // ({@see TriggerListener} `#depuis-ici`).
+        if ($listener->departsFromHere && !$this->departedFromTheSource($board, $source, $event)) {
             return [];
         }
 

@@ -21,6 +21,8 @@ use App\Plugin\Riftbound\Game\Layers\ModifierOperation;
 use App\Plugin\Riftbound\Game\Layers\TriggeredKeyword;
 use App\Plugin\Riftbound\Game\Play\AmbushPermission;
 use App\Plugin\Riftbound\Game\Trigger\EmittedEvent;
+use App\Plugin\Riftbound\Game\Trigger\EventFact;
+use App\Plugin\Riftbound\Game\Trigger\EventFacts;
 use App\Plugin\Riftbound\Game\Trigger\GameEvent;
 use App\Plugin\Riftbound\Game\Trigger\PendingTrigger;
 use App\Plugin\Riftbound\Game\ZoneId;
@@ -199,6 +201,43 @@ final class RiftboundTriggerDetectorTest extends TestCase
         $atBase->emit(new EmittedEvent(GameEvent::MoveCompleted, 0, 'p0:drummer'));
 
         self::assertSame([], $this->detector()->detect($atBase));
+    }
+
+    /**
+     * **420.1 — « *When a unit moves FROM here* »** (task-154, `Back-Alley Bar` / `Stealthy
+     * Pursuer`) : la Location QUITTÉE, portée par le cri (`EventFact` `#dou-part-le-move`), comparée
+     * à celle de la source — et jamais à l'objet du fait, qui n'est plus là.
+     */
+    public function test_a_departure_trigger_compares_the_location_left_to_the_sources(): void
+    {
+        $this->artifact('pursuer', $this->trigger('move_completed', $this->subject('any', 'here', 'from')));
+
+        $left = function (string $from): Boardgame {
+            $board = $this->board();
+            $board->setBattlefields([
+                new Battlefield($this->instance('bf:0', 'lieu', ZoneId::Battlefield)),
+                new Battlefield($this->instance('bf:1', 'lieu', ZoneId::Battlefield)),
+            ]);
+            $board->battlefieldAt(0)->units->add($this->instance('p0:pursuer', 'pursuer', ZoneId::Battlefield));
+            $board->player(0)->base->add($this->instance('p0:u', 'u'));
+            $board->emit(new EmittedEvent(
+                GameEvent::MoveCompleted,
+                0,
+                'p0:u',
+                facts: EventFacts::none()->with(EventFact::MovedFrom, $from),
+            ));
+
+            return $board;
+        };
+
+        self::assertCount(1, $this->detector()->detect($left('battlefield:0')), 'parti de CHEZ MOI : ça part');
+        self::assertSame([], $this->detector()->detect($left('battlefield:1')), 'parti d’ailleurs : non');
+
+        $silent = $this->board();
+        $silent->player(0)->base->add($this->instance('p0:pursuer', 'pursuer'));
+        $silent->player(0)->base->add($this->instance('p0:u', 'u'));
+        $silent->emit(new EmittedEvent(GameEvent::MoveCompleted, 0, 'p0:u'));
+        self::assertSame([], $this->detector()->detect($silent), 'aucune origine portée : aucun référent');
     }
 
     /**

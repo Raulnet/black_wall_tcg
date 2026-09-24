@@ -151,6 +151,24 @@ enum TargetState: string
      */
     case Token = 'is_token';
 
+    /**
+     * <a id="blessee-est-un-etat-lu"></a>
+     * **142.2 / 143.3.a — « *kill all **damaged** enemy units here* »** (`Warwick, Hunter`,
+     * task-154).
+     * ```
+     * 142.2.   Damage is a value tracked per-Unit.
+     * 143.3.a. When spells, abilities, or other game effects deal damage, Units mark that damage on
+     *          them temporarily.
+     * ```
+     * Le NEUVIÈME, et il tient le `#binaire-des-deux-cotes` par une lecture et non par un champ de
+     * plus : le plateau STOCKE déjà les dégâts marqués (`CardInstance::damage()`), et « *damaged* »
+     * est exactement « en porte-t-il au moins un ? ». Ce n'est PAS l'historique du tour
+     * (`has_been_dealt_damage_this_turn`, la question d'`Affectionate Poro`) : une unité soignée
+     * (418) après avoir été touchée n'est plus « damaged », et c'est ce que la carte lit. Aucune
+     * couche de la 477 ne recalcule des dégâts, donc la lecture ne relance pas la 476.
+     */
+    case Damaged = 'is_damaged';
+
     /** La règle qui fonde cet état comme critère de désignation. */
     public function rule(): string
     {
@@ -162,6 +180,7 @@ enum TargetState: string
             self::Empowered => '441.2',
             self::Attacker, self::Defender => '464.2.c.3',
             self::Token => '185.1',
+            self::Damaged => '142.2',
         };
     }
 
@@ -192,6 +211,8 @@ enum TargetState: string
             // 323.2 — le jumeau du dessus, posé par le même pas (`#defenseur-est-le-jumeau`).
             self::Defender => in_array(Showdown::DEFENDER, $instance->statusMarkers(), true),
             self::Token => $instance->isToken,
+            // 142.2 / 143.3.a — des dégâts MARQUÉS, lus tels que le plateau les porte.
+            self::Damaged => $instance->damage() > 0,
         };
     }
 }

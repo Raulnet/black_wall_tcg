@@ -554,6 +554,9 @@ final readonly class RiftboundEffectCompiler
      */
     private const TARGET_HERE = 'is_at_my_battlefield';
 
+    /** 415.1 / 355.9.a / 355.9.a.4 — « *something* » sur le Board (`#quelque-chose-dexhausted`). */
+    private const BOARD_OBJECT_TYPES = ['unit', 'gear', 'rune', 'legend'];
+
     /**
      * 355.11 — le `namedConditions` de GROUPE qu'un nœud de cible puisse porter : « *at the same
      * location* », lu relativement à la PREMIÈRE désignation ({@see TargetRequirement}
@@ -3884,15 +3887,22 @@ final readonly class RiftboundEffectCompiler
         }
 
         // <a id="direction-from"></a>
-        // 453 — **`direction: from` N'A AUCUN PRODUCTEUR, et le manque est dans l'ÉVÉNEMENT.**
-        // `StandardMove` crie `move_completed` avec le seul `instanceId` de l'unité, et
-        // `EmittedEvent` ne porte qu'un siège, un objet et des participants : ni origine, ni
-        // destination. « *When I move TO a battlefield* » se lit donc après coup sur le plateau
-        // (l'unité y EST), et « *When I move FROM a battlefield* » ne se lit nulle part — elle n'y
-        // est plus, et rien n'a noté d'où elle venait. Refusé nommément plutôt que rendu inerte :
-        // une capacité qui ne part jamais sans que rien ne le dise est ce que `#grain` interdit.
-        if (($subject['direction'] ?? null) === TriggerSubject::DIRECTION_FROM) {
-            throw new EffectNotCompilable(EffectCompilationRefusal::UnsupportedTrigger, 'direction:from');
+        // 420.1 — **`direction: from` se lit depuis la task-154, et sur la Location QUITTÉE.**
+        // `StandardMove` crie `move_completed` avec l'unité en source et, depuis le schéma 1.63,
+        // la Location qu'elle a quittée en charge utile (`EventFact` `#dou-part-le-move`) : c'est
+        // la seule chose qu'un « *moves FROM here* » demande, et le plateau ne la dit plus une
+        // fois l'unité arrivée. Deux bornes, chacune refusée par son nom plutôt que devinée :
+        // le lieu doit être « *here* » (la seule Location que ce moteur rapporte à la source,
+        // 359.3.f.1 — `Back-Alley Bar`, et `Stealthy Pursuer` dont « *my location* » s'écrit
+        // pareil), et le fait doit être un Move (le seul qui porte une origine).
+        $departsFromHere = ($subject['direction'] ?? null) === TriggerSubject::DIRECTION_FROM;
+
+        if ($departsFromHere && $location !== TriggerSubject::LOCATION_HERE) {
+            throw new EffectNotCompilable(EffectCompilationRefusal::UnsupportedTrigger, 'direction:from:location:' . $location);
+        }
+
+        if ($departsFromHere && $events !== [GameEvent::MoveCompleted]) {
+            throw new EffectNotCompilable(EffectCompilationRefusal::UnsupportedTrigger, 'direction:from:event');
         }
 
         [$turnOwner, $window, $restrictionOrdinal, $qualifiers, $origin, $designation] = $this->circumstances($subject);
@@ -3943,6 +3953,7 @@ final readonly class RiftboundEffectCompiler
                 qualifiers: $qualifiers,
                 origin: $origin,
                 designation: $designation,
+                departsFromHere: $departsFromHere,
             );
         }
 
@@ -4009,6 +4020,7 @@ final readonly class RiftboundEffectCompiler
             qualifiers: $qualifiers,
             origin: $origin,
             designation: $designation,
+            departsFromHere: $departsFromHere,
         );
     }
 
@@ -6731,6 +6743,7 @@ final readonly class RiftboundEffectCompiler
             ownerOfStep: $step->ownerOfStep,
             byEachSeat: $step->byEachSeat,
             startsWithNextPlayer: $step->startsWithNextPlayer,
+            movesWithEventObject: $step->movesWithEventObject,
             movesToDefendedBattlefield: $step->movesToDefendedBattlefield,
             destinationIsBattlefield: $step->destinationIsBattlefield,
             // 422.1 / 124 — les deux derniers écrits depuis, recopiés pour la raison que le
@@ -10924,6 +10937,15 @@ final readonly class RiftboundEffectCompiler
                 continue;
             }
 
+            // 420.1 — « *I may BE MOVED with it* » (`Stealthy Pursuer`, task-154) : le passif écrit
+            // `source: {role: self}` sur un Move dont l'objet est déjà la source (`onSource`). Rien
+            // n'est dit de plus que la cible : c'est le seul rôle consommé, tout autre refuse.
+            if ($field === 'source' && $effect === ExecutableEffect::Move && $onSource
+                && ($node['source']['role'] ?? null) === 'self'
+            ) {
+                continue;
+            }
+
             // 127.1 — « *its owner places it* » : `source` est CONSOMMÉ ici pour ce seul effet, la
             // discipline du `channel` juste au-dessus (`#changer-de-zone`).
             if ($field === 'source' && $placement !== null) {
@@ -11024,6 +11046,8 @@ final readonly class RiftboundEffectCompiler
             // (le Battlefield du Showdown, relu à l'exécution) et la borne d'une destination
             // CHOISIE (`#trois-destinations-de-plus`).
             movesToDefendedBattlefield: $zones->toDefendedBattlefield,
+            // 420.1 — « *moved WITH IT* » ({@see EffectStep} `#avec-lobjet-du-fait`).
+            movesWithEventObject: $zones->toEventObjectLocation,
             destinationIsBattlefield: $zones->battlefieldsOnly,
             // 422.1 — « *discards their hand* » : rien à choisir, donc rien à demander
             // ({@see EffectStep} `#la-main-entiere`).
@@ -12168,6 +12192,24 @@ final readonly class RiftboundEffectCompiler
             };
         }
 
+        // <a id="avec-lui"></a>
+        // 420.1 / 383.4.a — « *I may be moved WITH IT* » (`Stealthy Pursuer`, task-154) : la
+        // destination est la Location de l'objet du FAIT (`trigger_subject`), que l'item porte
+        // depuis le schéma 1.52 (`EventIdentity`) — relue à l'exécution, là où l'unité suivie
+        // vient d'arriver, Base comprise : la carte suit l'unité, le `zoneId` que la grammaire
+        // écrit par défaut n'y ajoute rien.
+        if (($reference['role'] ?? null) === 'target_binding'
+            && ($reference['targetBindingId'] ?? null) === 'trigger_subject'
+            && $filter === []
+        ) {
+            return new MoveZoneShape(
+                false,
+                $origin->fromBattlefield,
+                $origin->fromSourceLocation,
+                toEventObjectLocation: true,
+            );
+        }
+
         if ($reference !== []) {
             return null;
         }
@@ -12933,6 +12975,19 @@ final readonly class RiftboundEffectCompiler
             unset($target['filter']['hasKeywordIds']);
         }
 
+        // <a id="quelque-chose-dexhausted"></a>
+        // 415.1 / 355.9.a — « *ready SOMETHING ELSE that's exhausted* » (`Miss Fortune, Captain`,
+        // task-154) : la clause ne nomme aucune classification, et ce n'est pas un trou de
+        // grammaire — c'est l'ÉTAT qui dit quoi chercher, comme la zone le dit pour une main
+        // révélée. La population est celle que la règle de l'action borne : « *a non-spell Game
+        // Object on the board* » (415.1), soit les familles de la 355.9.a (« *a permanent or rune
+        // on the board* ») et la légende de la 355.9.a.4 (la Legend Zone est du Board, 107.4).
+        // Bornée à un état sur le Board, jamais ailleurs : sans état ni zone, une absence de type
+        // reste le refus nommé `{effet}:filter:no_type`.
+        $anyBoardObject = $zone === null && !$onChain && $zoneOwner === null
+            && ($target['filter']['cardTypeIds'] ?? []) === []
+            && $this->targetState($target, $effectId) !== null;
+
         $types = $this->targetTypes(
             $target,
             $effectId,
@@ -12944,8 +12999,12 @@ final readonly class RiftboundEffectCompiler
             // top or bottom* » (`Altar of Memories`, task-129). Partout ailleurs — sur le Board, et
             // sur une zone dont l'appelant n'a pas dit que la zone bornait — une absence de type
             // reste un trou de grammaire, refusé par son nom.
-            $zoneOwner !== null || $anyCardInZone || $printedKeyword !== null,
+            $zoneOwner !== null || $anyCardInZone || $printedKeyword !== null || $anyBoardObject,
         );
+
+        if ($types === [] && $anyBoardObject) {
+            $types = self::BOARD_OBJECT_TYPES;
+        }
 
         if ($types === [] && $printedKeyword !== null && $effectId === ExecutableEffect::Play->value) {
             // <a id="un-sort-cache-nest-pas-offert"></a>

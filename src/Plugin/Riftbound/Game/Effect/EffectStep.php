@@ -437,8 +437,22 @@ final readonly class EffectStep
          * Fourth, et le First, contrôleur, en dernier.
          */
         public bool $startsWithNextPlayer = false,
+        /**
+         * <a id="avec-lobjet-du-fait"></a>
+         * **420.1 / 383.4.a — « *I may be moved WITH IT* »** (`Stealthy Pursuer`, task-154) : la
+         * QUATRIÈME destination dérivée d'un Move, la Location où se trouve l'objet que le FAIT
+         * nommait ({@see $onEventObject}), relue à l'exécution — là où l'unité suivie vient
+         * d'arriver. Exclusif des trois autres formes, comme elles le sont entre elles.
+         */
+        public bool $movesWithEventObject = false,
     ) {
         $this->assertCoherent();
+
+        if ($movesWithEventObject && ($effect !== ExecutableEffect::Move || $choosesLocation
+            || $derivesLocationFromSource || $movesToDefendedBattlefield)
+        ) {
+            throw new \LogicException('Rule 449.1: a Move says where it goes in exactly one way.');
+        }
 
         if ($startsWithNextPlayer && !$byEachSeat) {
             throw new \LogicException('Rule 303.2.a: only a step each player performs has an order to start from.');
@@ -550,6 +564,7 @@ final readonly class EffectStep
             ownerOfStep: $this->ownerOfStep,
             byEachSeat: $this->byEachSeat,
             startsWithNextPlayer: $this->startsWithNextPlayer,
+            movesWithEventObject: $this->movesWithEventObject,
             // schéma 1.52 — ni l'un ni l'autre ne porte de RANG : ils se recopient tels quels.
             onEventObject: $this->onEventObject,
             byPlayerOfEvent: $this->byPlayerOfEvent,
@@ -621,6 +636,7 @@ final readonly class EffectStep
             ownerOfStep: $this->ownerOfStep === null ? null : $this->ownerOfStep + $by,
             byEachSeat: $this->byEachSeat,
             startsWithNextPlayer: $this->startsWithNextPlayer,
+            movesWithEventObject: $this->movesWithEventObject,
             // schéma 1.52 — ni l'un ni l'autre ne porte de RANG : ils se recopient tels quels.
             onEventObject: $this->onEventObject,
             byPlayerOfEvent: $this->byPlayerOfEvent,
@@ -666,6 +682,7 @@ final readonly class EffectStep
             ownerOfStep: $this->ownerOfStep,
             byEachSeat: $this->byEachSeat,
             startsWithNextPlayer: $this->startsWithNextPlayer,
+            movesWithEventObject: $this->movesWithEventObject,
             // schéma 1.52 — ni l'un ni l'autre ne porte de RANG : ils se recopient tels quels.
             onEventObject: $this->onEventObject,
             byPlayerOfEvent: $this->byPlayerOfEvent,

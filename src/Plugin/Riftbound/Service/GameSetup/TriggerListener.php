@@ -136,6 +136,15 @@ final readonly class TriggerListener
          * détection — le Board du fait (`TriggerDesignation` `#lu-a-la-detection`).
          */
         public ?TriggerDesignation $designation = null,
+        /**
+         * <a id="depuis-ici"></a>
+         * **420.1 — « *When a unit moves FROM here* »** (task-154) : le fait n'est pas arrivé LÀ
+         * où est la source mais en est PARTI. Il ne se compare donc pas à l'objet du fait
+         * (`requiresTheSource()` ne le demande plus) mais à la Location qu'il a quittée, que le
+         * cri porte (`EventFact` `#dou-part-le-move`). Deux occupants au corpus : `Back-Alley Bar`
+         * (un Battlefield, « *here* ») et `Stealthy Pursuer` (une unité, « *my location* »).
+         */
+        public bool $departsFromHere = false,
     ) {
     }
 
@@ -232,6 +241,7 @@ final readonly class TriggerListener
             condition: $this->condition,
             origin: $this->origin,
             designation: $this->designation,
+            departsFromHere: $this->departsFromHere,
         );
     }
 
@@ -270,6 +280,7 @@ final readonly class TriggerListener
             condition: $condition,
             origin: $this->origin,
             designation: $this->designation,
+            departsFromHere: $this->departsFromHere,
         );
     }
 
@@ -454,6 +465,7 @@ final readonly class TriggerListener
             condition: $this->condition,
             origin: $this->origin,
             designation: $this->designation,
+            departsFromHere: $this->departsFromHere,
         );
     }
 
@@ -502,6 +514,7 @@ final readonly class TriggerListener
             condition: $this->condition,
             origin: $this->origin,
             designation: $this->designation,
+            departsFromHere: $this->departsFromHere,
         );
     }
 
@@ -528,7 +541,7 @@ final readonly class TriggerListener
     public function requiresTheSource(): bool
     {
         return $this->object === TriggerSubject::OBJECT_SELF
-            || $this->location === TriggerSubject::LOCATION_HERE;
+            || ($this->location === TriggerSubject::LOCATION_HERE && !$this->departsFromHere);
     }
 
     /**

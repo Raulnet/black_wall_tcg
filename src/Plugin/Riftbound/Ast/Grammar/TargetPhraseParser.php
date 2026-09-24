@@ -81,7 +81,16 @@ final class TargetPhraseParser
     // is the sort of thing this file's own history says to check rather than assume:
     // "attacking" has no entry and arrives as the raw word, while "defending" canonicalises
     // to the Event token 'defend'. Verified at the tokenizer, not inferred from the pair.
-    private const ADJECTIVE_CONDITIONS = ['exhaust' => 'is_exhausted', 'buff' => 'is_buffed', 'ready' => 'is_ready', 'token' => 'is_token', 'stun' => 'is_stunned', 'mighty' => 'is_mighty', 'facedown zone' => 'is_hidden_facedown', 'empowered' => 'is_empowered', 'attacking' => 'is_attacker', 'defend' => 'is_defender', 'attach' => 'is_attached', 'damage' => 'has_been_dealt_damage_this_turn'];
+    //
+    // Schema 2.163: "damaged" is a STATE read on the object, never a fact of the turn. Rule 142.2
+    // makes Damage "a value tracked per-Unit" (143.3.a: marked on the unit), so "kill all DAMAGED
+    // enemy units here" (Warwick, Hunter) asks "does it carry damage NOW?" - and a unit dealt
+    // damage this turn then healed (418, a Combat Cleanup per 143.3.b.2) answers no, where the
+    // history predicate answers yes. The adjective used to write
+    // `has_been_dealt_damage_this_turn`, the per-turn HISTORY predicate Affectionate Poro's
+    // "if I haven't been dealt damage this turn" needs (InEffectConditionParser, unchanged): two
+    // different questions under one id. Warwick was its only occupant through this map.
+    private const ADJECTIVE_CONDITIONS = ['exhaust' => 'is_exhausted', 'buff' => 'is_buffed', 'ready' => 'is_ready', 'token' => 'is_token', 'stun' => 'is_stunned', 'mighty' => 'is_mighty', 'facedown zone' => 'is_hidden_facedown', 'empowered' => 'is_empowered', 'attacking' => 'is_attacker', 'defend' => 'is_defender', 'attach' => 'is_attached', 'damage' => 'is_damaged'];
     private const PRONOUNS = ['it' => 'target_binding', 'them' => 'target_binding', 'me' => 'self', 'this' => 'self', 'i' => 'self'];
     private const NUMBER_WORDS = ['two' => 2, 'three' => 3, 'four' => 4, 'five' => 5, 'six' => 6];
     private const EXCLUDING_DETERMINERS = ['another', 'other'];

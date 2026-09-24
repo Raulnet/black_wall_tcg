@@ -688,6 +688,14 @@ final readonly class EffectExecutor
             ? [$chosen]
             : ($multi[$step->boundToStep ?? $index] ?? []);
 
+        // 420.1 / 383.4.a — « *moved WITH IT* » : la destination est une coordonnée du FAIT, que
+        // seul ce rang connaît ({@see EffectStep} `#avec-lobjet-du-fait`).
+        if ($step->movesWithEventObject) {
+            $this->moveWithEventObject($game, $step, $chosen, $sourceInstanceId, $identity);
+
+            return;
+        }
+
         foreach ($this->responsibleSeats($game, $seatIndex, $step, $targets, $identity) as $seat) {
             foreach ($designated as $object) {
                 $this->apply($game, $seat, $step, $object, $sourceInstanceId, $purpose);
@@ -2201,6 +2209,39 @@ final readonly class EffectExecutor
         }
 
         $this->standardMove->byInstruction($game, $card, PlayLocation::fromId($here));
+    }
+
+    /**
+     * <a id="avec-lobjet-du-fait"></a>
+     * **420.1 / 383.4.a — « *When a friendly unit moves from my location, I may be moved WITH IT* »**
+     * (`Stealthy Pursuer`, task-154) : la destination est la Location où se trouve l'objet du fait,
+     * relue à l'exécution par le même `byInstruction()` que les trois autres destinations dérivées.
+     *
+     * **Deux façons de n'avoir rien à faire, et les deux sont la 359.3.e.6** : l'objet du fait n'est
+     * plus à aucune Location (il est mort entre-temps), ou l'objet déplacé y est DÉJÀ — la 446.1
+     * demande un changement de position.
+     */
+    private function moveWithEventObject(
+        Boardgame $game,
+        EffectStep $step,
+        ?string $chosen,
+        ?string $sourceInstanceId,
+        EventIdentity $identity,
+    ): void {
+        $card = $this->actedUpon($game, $step, $chosen, $sourceInstanceId);
+        $there = $identity->instanceId === null ? null : $game->locationOf($identity->instanceId);
+
+        if ($card === null || $there === null || $game->locationOf($card->instanceId) === $there) {
+            return;
+        }
+
+        // 107.1.a — `locationOf()` nomme une Base par son siège, `PlayLocation` par « la sienne » :
+        // une unité AMIE (le seul occupant) rentre dans la Base de son contrôleur, qui est celle-là.
+        $this->standardMove->byInstruction(
+            $game,
+            $card,
+            str_starts_with($there, ZoneId::Base->value . ':') ? PlayLocation::base() : PlayLocation::fromId($there),
+        );
     }
 
     /**

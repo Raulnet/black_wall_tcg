@@ -93,6 +93,17 @@ enum EventFact: string
      */
     case Stunned = 'stunned';
 
+    /**
+     * <a id="dou-part-le-move"></a>
+     * **420.1 — « *Moving is the act of a Game Object moving between TWO Locations* »**, la
+     * première des deux : la Location QUITTÉE, `base:{siège}` ou `battlefield:{rang}` (task-154,
+     * schéma 1.63). Posée par `StandardMove::complete()` AVANT le déplacement — une fois l'unité
+     * arrivée, rien sur le plateau ne dit plus d'où elle venait — et relue par un « *When a unit
+     * moves FROM here* » (`Back-Alley Bar`) ou « *from my location* » (`Stealthy Pursuer`).
+     * La destination n'y est pas : elle se lit sur le plateau, où l'unité EST.
+     */
+    case MovedFrom = 'moved_from';
+
     /** Le numéro de règle qui fonde cette clef — cité par le journal et par un refus. */
     public function rule(): string
     {
@@ -105,6 +116,7 @@ enum EventFact: string
             self::MightyParticipants => '708',
             self::AdditionalCostPaid => '356.4.f.1',
             self::Stunned => '423.1.a',
+            self::MovedFrom => '420.1',
         };
     }
 
@@ -121,6 +133,8 @@ enum EventFact: string
             self::CauseKind => is_string($value) && ChainItemKind::tryFrom($value) !== null,
             self::EnergySpent, self::ExcessDamage, self::MightyParticipants => is_int($value) && $value >= 0,
             self::AfterAttack, self::OpenBattlefield, self::AdditionalCostPaid, self::Stunned => is_bool($value),
+            // 197 — une Location : une Base (107.1.b) ou un Battlefield (107.2.b), par son rang.
+            self::MovedFrom => is_string($value) && preg_match('/^(base|battlefield):\d+$/', $value) === 1,
         };
     }
 }

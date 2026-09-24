@@ -1118,8 +1118,17 @@ final class Boardgame implements \JsonSerializable
      * donc « ***aucun dégât n'est prévenu*** », ce qui est la lecture **EXACTE** : le compilateur
      * refusait `prevent_damage`. La relecture **LÈVE** sur une opération inconnue
      * (`ModifierOperation::from()`).
+     *
+     * La **1.63** (task-154, 2026-09-24, [ADR 0094](../../../../docs/adr/0094-schema-1-63-dou-part-un-move-et-les-modes-deja-choisis.md))
+     * ajoute la clef **`moved_from`** aux `facts` d'un `move_completed` du registre du tour (420.1 :
+     * la Location QUITTÉE, `EventFact` `#dou-part-le-move`) et **`turnLedger.chosenModes`** (355.3 :
+     * les modes qu'une capacité a déjà pris ce tour, `TurnLedger` `#les-modes-deja-choisis`). Un
+     * payload 1.62 se lit donc « ***aucun Move ne dit d'où il part, aucun mode n'a été retenu*** »,
+     * ce qui est la lecture **EXACTE** : le compilateur refusait `direction:from` et
+     * `choice:restriction:unrecorded`. La relecture **LÈVE** sur une Location mal formée
+     * (`EventFact::accepts()`).
      */
-    public const SCHEMA_VERSION = '1.62';
+    public const SCHEMA_VERSION = '1.63';
 
     /** @var list<Player> exactly 2 for the MVP (self::MIN_PLAYERS/MAX_PLAYERS) - kept as a list, not two named properties, so this class does not need a shape change when a later Mode of Play allows more (rule 483.1: modes range 2-4 players per GameStructure.json). */
     private array $players;

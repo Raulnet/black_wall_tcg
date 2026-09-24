@@ -21,6 +21,8 @@ use App\Plugin\Riftbound\Game\Phase;
 use App\Plugin\Riftbound\Game\Play\PlayLocation;
 use App\Plugin\Riftbound\Game\RefusalCode;
 use App\Plugin\Riftbound\Game\Trigger\EmittedEvent;
+use App\Plugin\Riftbound\Game\Trigger\EventFact;
+use App\Plugin\Riftbound\Game\Trigger\EventFacts;
 use App\Plugin\Riftbound\Game\Trigger\GameEvent;
 use App\Plugin\Riftbound\Game\Zone;
 use App\Plugin\Riftbound\Game\ZoneId;
@@ -522,6 +524,10 @@ final class StandardMove
         CardInstance $unit,
         PlayLocation $destination,
     ): array {
+        // 420.1 — la Location QUITTÉE, lue avant que `relocate()` ne l'efface du plateau
+        // (`EventFact` `#dou-part-le-move`). `null` pour une unité qui n'était à aucune Location,
+        // ce que `origin()` a déjà refusé en amont : le fait reste alors sans charge utile.
+        $from = $game->locationOf($unit->instanceId);
         $this->relocate($game, $unit, $destination);
 
         // 450 — « *The Destination becomes Contested if it is an Uncontested Battlefield not
@@ -541,7 +547,12 @@ final class StandardMove
         // Le siège porté est le **contrôleur** de l'unité (189) et le sujet est l'unité elle-même :
         // « *when I move* » a besoin de savoir laquelle (383.4.a). Un gear emporté par la 719.3.a
         // n'y figure pas — voir le `@return` ci-dessus.
-        $game->emit(new EmittedEvent(GameEvent::MoveCompleted, $seatIndex, $unit->instanceId));
+        $game->emit(new EmittedEvent(
+            GameEvent::MoveCompleted,
+            $seatIndex,
+            $unit->instanceId,
+            facts: $from === null ? EventFacts::none() : EventFacts::none()->with(EventFact::MovedFrom, $from),
+        ));
 
         // 453 / 319.8 — et c'est lui qui fait tout le reste (`#tout-arrive-au-cleanup`).
         $this->cleanup->becomesOutstanding($game, CleanupTrigger::MoveCompleted);

@@ -90,6 +90,8 @@ final readonly class MoveZoneShape
          * **plus** que la carte : le sens non sûr que ce dossier refuse partout.
          */
         public bool $battlefieldsOnly = false,
+        /** 420.1 — « *moved with it* » : la Location de l'objet du fait (`#avec-lui`). */
+        public bool $toEventObjectLocation = false,
     ) {
     }
 

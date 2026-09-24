@@ -194,6 +194,9 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         'ogn-130-298',
         'ogn-131-298',
         'ogn-148-298',
+        // task-154 T1 — `Warwick, Hunter` (« *When I attack, kill all damaged enemy units here* ») :
+        // le filtre `is_damaged` (142.2) se lit, donc la carte entre.
+        'ogn-159-298',
         'ogn-238-298',
         'ogn-238a-298',
         'ogn-285-298',
@@ -2717,7 +2720,6 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
             // PROFOND (une population sans TYPE), et `Ocean Drake` — dont la task-122 avait fait
             // descendre le refus d'un cran sur son « *you may return* » — n'a plus de motif du
             // tout, sa carte étant entrée.
-            'targeting_effect:optional:ready:filter:no_type' => 2,
             'targeting_effect:optional:return:filter:lacksTags' => 1,
                     'targeting_effect:optional:sequence' => 2,
             // **−2 le 2026-09-06 (task-83 T2)** : les deux destinations DÉRIVÉES que la task-73
@@ -2842,7 +2844,10 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         // **33 → 34 le 2026-09-23 (task-148)** : `Evelynn, Entrancing` ARRIVE d'une couche plus
         // haut — son `[Backline]` (826) se lit, donc son premier refus est la destination « *to a
         // different location* » de son « *you may move* ».
-        self::assertSame(34, $counted, 'la somme est CLOSE : 41 après la task-94, 45 depuis que la Condition composée (383.2.a) fait descendre Ivern et Ornn d\'une couche (task-95), 46 depuis que le `choose` d\'un JOUEUR compile et fait descendre Kharox d\'une couche (task-97), 51 depuis que la charge utile d\'un fait (task-98) fait descendre les trois Virtuoso et les deux Sivir, 43 depuis que « *look at the top N, you may reveal one and draw it* » compile (task-99), 42 depuis que « *channel 1 rune exhausted* » compile (task-107), 43 depuis que « *you may play me to an open battlefield* » compile (task-122), 39 depuis qu\'un `move` optionnel pose ses deux questions au même rang (task-125), 40 depuis que le filtre sur un objet LIÉ fait descendre `Veiled Temple` d\'une couche (task-127), 39 depuis qu\'un « *you may return … from your trash* » compile (task-129), 38 depuis que « *another* » est une exclusion lue (task-132), 39 depuis qu\'une carte cachée compile sa déclenchée (task-135), 35 depuis qu\'un lot regardé se choisit (task-136), 33 depuis que l\'objet du FAIT est un antécédent lisible (task-138), 34 depuis que `[Backline]` se lit et fait descendre Evelynn d\'une couche (task-148)');
+        // **34 → 32 le 2026-09-24 (task-154 T1)** : les DEUX `Miss Fortune, Captain` ENTRENT —
+        // « *ready something else that's exhausted* » se borne par l'ÉTAT (415.1, 355.9.a), donc
+        // `optional:ready:filter:no_type` n'a plus d'occupant.
+        self::assertSame(32, $counted, 'la somme est CLOSE : 41 après la task-94, 45 depuis que la Condition composée (383.2.a) fait descendre Ivern et Ornn d\'une couche (task-95), 46 depuis que le `choose` d\'un JOUEUR compile et fait descendre Kharox d\'une couche (task-97), 51 depuis que la charge utile d\'un fait (task-98) fait descendre les trois Virtuoso et les deux Sivir, 43 depuis que « *look at the top N, you may reveal one and draw it* » compile (task-99), 42 depuis que « *channel 1 rune exhausted* » compile (task-107), 43 depuis que « *you may play me to an open battlefield* » compile (task-122), 39 depuis qu\'un `move` optionnel pose ses deux questions au même rang (task-125), 40 depuis que le filtre sur un objet LIÉ fait descendre `Veiled Temple` d\'une couche (task-127), 39 depuis qu\'un « *you may return … from your trash* » compile (task-129), 38 depuis que « *another* » est une exclusion lue (task-132), 39 depuis qu\'une carte cachée compile sa déclenchée (task-135), 35 depuis qu\'un lot regardé se choisit (task-136), 33 depuis que l\'objet du FAIT est un antécédent lisible (task-138), 34 depuis que `[Backline]` se lit et fait descendre Evelynn d\'une couche (task-148), 32 depuis que « *something … exhausted* » se borne par l\'état (task-154)');
     }
 
     /**
