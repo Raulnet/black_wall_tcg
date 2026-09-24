@@ -52,6 +52,9 @@ import { ERROR_TOAST, journalOf, projectionOf, resumeStaged, settle } from './_g
 /** L'état que `tests/js/e2e/scenarios/capacite-offerte.json` nomme. */
 const STATE = 'capacite-offerte';
 
+/** Un plateau dont la main porte une carte REFUSÉE par le moteur (`#pourquoi-pas-jouable`). */
+const REFUSED_STATE = 'equipement-offert';
+
 /** `Lee Sin, Blind Monk` — le Champion Legend du siège 0, et sa capacité au rang 0. */
 const LEGEND = 'p0:ogn-257-298:0';
 
@@ -239,7 +242,10 @@ test('164.2.b — le recyclage a quitté le clic droit implicite pour devenir un
 });
 
 test('une carte REFUSÉE garde son entrée, grisée, avec le motif du moteur', async ({ page }) => {
-    const { sessionId } = await resumeStaged(page, STATE);
+    // task-151 — `capacite-offerte` tenait sa carte refusée par `Wildclaw Shaman`, qui est entrée :
+    // toute sa main est jouable. `equipement-offert` porte quatre cartes que le moteur refuse
+    // encore (SFD), sur la même attente `discretionary` du siège 0.
+    const { sessionId } = await resumeStaged(page, REFUSED_STATE);
 
     // C'est la moitié qui justifie `gestures` : une liste ne dit jamais pourquoi quelque chose n'y
     // figure pas (`src/Plugin/Riftbound/.agent/plateau.md#pourquoi-pas-jouable`), un menu si. Le motif servi est

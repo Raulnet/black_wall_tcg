@@ -192,3 +192,12 @@ détail : [task-59](../../../../../docs/tasks/task-59-remises-et-surcouts-statiq
 qu'un SORT écrit sur lui-même, entrantes, refus et remesures :
 [task-140](../../../../../docs/tasks/task-140-un-sort-remise-son-propre-cout.md#mesures).
 
+<a id="une-remise-par-tag"></a>
+**UNE REMISE PAR TAG, ET UNE REMISE SOUS UN FAIT DU TOUR** (150.2, 356.4.e, 383.1.b, task-151,
+⚖️ n°1 et n°3 option A). « *Your Dragons' Energy costs are reduced by [2], to a minimum of [1]* »
+(`Herald of Scales`) : `CostModifierShape` `#le-tag` lit `tags` par `TagVocabulary` dans le
+`TargetRequirement` rendu, et `CostResolver::admits()` compare les tags imprimés de la carte jouée.
+« *If an enemy unit has died this turn, this costs [2] less* » (`Spoils of War`) : un fait
+`permanent_killed` du registre dont l'objet, retrouvé au Trash, satisfait un filtre qui SURVIT au
+changement de zone (`EventOccurredThisTurn`, `EventOccurredConditionShape` `#une-valeur-par-occupant`).
+Somme close : [task-151](../../../../../docs/tasks/task-151-herald-of-scales-pirates-haven-spoils-of-war-unyielding-spirit-wallop-wildclaw-shaman-kraken-hunter-et-overt-operation.md#mesures).

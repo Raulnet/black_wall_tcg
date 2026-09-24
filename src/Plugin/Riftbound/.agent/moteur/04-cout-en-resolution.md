@@ -153,3 +153,22 @@ l'envoie au fond, donc le dessus se referme tout seul. Les trois mots-clefs synt
 task-61 (`[Hunt]` 823, `[Quick-Draw]` 819, `[Vision]` 817), leurs sujets et leurs écarts nommés :
 [task-61](../../../../../docs/tasks/task-61-hunt-quick-draw-vision.md).
 
+<a id="pour-chaque-membre"></a>
+**« *FOR EACH FRIENDLY UNIT, YOU MAY SPEND ITS BUFF TO READY IT* » : N QUESTIONS À UN RANG**
+(355.10.d, 383.3.a.3, task-151, ⚖️ n°7 option A — `Overt Operation`). `ForEachInstruction` porte la
+population et le `then` ; la boucle d'`execute()` s'arrête sur son rang et `PlayCard` pose l'arrêt
+`ResolutionCost` pour le PREMIER membre qui n'a pas répondu (`#une-question-par-membre`) — les
+identifiants `rescost:accept|decline:{membre}` portent l'instance du membre, la réponse est figée dans
+les choix de l'item (`foreach:{rang}:{instance}`, 355.15) et la reprise revient au même rang tant qu'un
+membre reste. **Aucun schéma** ; la population est RELUE à chaque question, et `accept` n'est offert
+que sur un membre buffé (702.2.b.1). Les quatre autres `for_each` du corpus sont des populations de
+JOUEURS, refusées sous `for_each:reference:{rôle}`. Somme close : [task-151](../../../../../docs/tasks/task-151-herald-of-scales-pirates-haven-spoils-of-war-unyielding-spirit-wallop-wildclaw-shaman-kraken-hunter-et-overt-operation.md#mesures).
+
+<a id="depenser-un-buff-en-resolution"></a>
+**« *YOU MAY SPEND A BUFF TO BUFF ME AND READY ME* » : LA TROISIÈME FAMILLE QUI DÉSIGNE** (702.2.b,
+355.12, task-151, ⚖️ n°6 option A — `Wildclaw Shaman`, et `Monastery of Hirana` que le cadrage
+n'annonçait pas). `designatedFamily()` gagne `spend_buff` → `ExecutableEffect::SpendBuff`, qui n'existe
+qu'en coût qui désigne : l'unité buffée amie est une cible de l'étape 2, accepter la dépense
+(`Buff::spend()`) puis exécute le `then` ; un pas `spend_buff` NU garde son refus. La grammaire a
+perdu « *and ready me* » hors de la porte tant que `spend` se lisait sur sa forme canonique (`lose`) :
+corrigé sur le mot brut, un artefact. Détail : [task-151](../../../../../docs/tasks/task-151-herald-of-scales-pirates-haven-spoils-of-war-unyielding-spirit-wallop-wildclaw-shaman-kraken-hunter-et-overt-operation.md#journal-des-agent).

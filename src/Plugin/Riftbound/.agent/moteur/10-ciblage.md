@@ -212,3 +212,9 @@ désignation Attacker ou Defender que la 323.2 pose — dans `RiftboundTargetVie
 `BoardPopulation`. **Hors Combat la population est VIDE** et le sort fait « rien » (359.3.e.6) : le
 cas d'usage est la `[Reaction]` jouée pendant un Combat. Remesure : [task-150](../../../../../docs/tasks/task-150-promising-future-wraith-of-echoes-teemo-time-warp-cannon-barrage-et-mobilize.md#cpu-150).
 
+<a id="ready-me-lit-la-source"></a>
+**« *READY ME* » ET « *BUFF ME* » LISENT LA SOURCE** (355.10.d, task-151). Les deux handlers lisaient
+la table des cibles seule (`onBoard()`), donc un pas `onSource` résolvait sans rien faire, en silence
+— le défaut que la task-119 avait trouvé sur `modify()`, trouvé ici sur `Wildclaw Shaman` et vérifié
+sur `Eclipse Herald`. Ils passent par `actedUpon()` (`EffectExecutor` `#ready-me-et-buff-me`), et tout
+« *ready me* » / « *buff me* » du corpus en hérite. Remesure : [task-151](../../../../../docs/tasks/task-151-herald-of-scales-pirates-haven-spoils-of-war-unyielding-spirit-wallop-wildclaw-shaman-kraken-hunter-et-overt-operation.md#mesures).

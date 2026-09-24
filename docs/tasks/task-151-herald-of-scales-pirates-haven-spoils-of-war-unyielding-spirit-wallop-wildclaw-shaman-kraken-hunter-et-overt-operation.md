@@ -152,3 +152,149 @@ prend que celles qui sont ce nœud ; les autres restent nommées.
 
 −8 textes OGN (8 impressions) et Ki Barrier, Call to Glory ; un schéma ; l'écart « *and ability
 damage* » nommé à la grammaire ; les compagnes de `for_each` triées à l'artefact.
+
+## Livrée
+
+Worktree `agent-task-151`, quatre commits (`Task-151 T1` → `T4`), **opus-moteur**, 2026-09-24.
+
+- **T1** — Herald of Scales (⚖️ n°1 : `CostModifierShape` `#le-tag`, `CostResolver::admits()` lit les
+  tags imprimés, un tag inconnu lève), Pirate's Haven (⚖️ n°2 : `object` entre dans
+  `EVENT_OBJECT_PARAMS`), Spoils of War (⚖️ n°3 : `EventOccurredThisTurn` +
+  `EventOccurredConditionShape`, `permanent_killed` seul, filtre borné à ce qui survit). **Entrante
+  non annoncée** : `Blast Cone` (unl-133-219, « *… stun it* ») — la même troisième écriture.
+- **T2** — Wallop, Call to Glory (⚖️ n°5 : `ActivationSpendBuff`, `ActivationCostComponent::SpendBuff`,
+  `PlayCard::spendBuffForCost()` ; une carte payable DÉCLARÉE seule est offerte, sa forme nue non —
+  `RiftboundPlayableCards` `#la-forme-declaree-seule`), Wildclaw Shaman (⚖️ n°6 :
+  `ExecutableEffect::SpendBuff` en troisième famille de `designatedFamily()`). **Entrante non
+  annoncée** : `Monastery of Hirana` (ogn-282-298, « *you may spend a buff to draw 1* »).
+- **T3** — Overt Operation (⚖️ n°7 : `ForEachInstruction`, `PlayCard` `#une-question-par-membre`,
+  `RiftboundResolutionCost` `#un-membre-a-la-fois`) ; Ki Barrier et Unyielding Spirit (⚖️ n°4 :
+  schéma **1.62**, [ADR 0093](../adr/0093-schema-1-62-le-prevent-value.md), `ModifierOperation::Prevent`,
+  `Game/Damage/DamagePrevention` aux trois sites de dégâts, `DelayedInstruction::$preventsSpellAndAbilityDamage`).
+- **T4** — la mesure, ci-dessous, et la documentation.
+
+### Écarts au cadrage, nommés
+
+1. **Kraken Hunter reste refusé** (`additional_cost:optional:spend_buff:cost_modifier`), contre le
+   ⚖️ n°5 qui l'annonçait levé. Deux obstacles, aucun d'eux lisible sans une décision : « *any number* »
+   (355.13) n'a pas de valeur — `TargetRequirement` `#le-sans-borne-na-aucun-occupant` —, et la
+   grammaire écrit « *for each buff you spend* » comme `countedBy: count(each friendly)`, un compte
+   d'objets amis qui ne dit pas « désignés » : le lire comme tel serait réinterpréter l'artefact.
+2. **« *and ability damage* » n'est PAS perdu** : l'artefact d'`Unyielding Spirit` porte
+   `includesAbilities: true` (grammaire 2.130) ; la carte entre pour les sorts ET les capacités, et
+   l'écart que le cadrage anticipait n'existe pas.
+3. **Une ligne de grammaire, mais pour Wildclaw et non pour Herald** : Herald n'en demandait aucune ;
+   Wildclaw coupait « *buff me and ready me* » hors de la porte parce que `spend` se canonicalise en
+   `lose` (docs/CARDAST.md §2) et que le garde « coût composé » ne lisait que la forme canonique. Lu
+   aussi sur le mot brut (`SequenceEffectParser::tryParseTwoClausesJoinedByAnd()`). **Diff de corpus :
+   un seul artefact** (ogn-147-298), liaisons canonisées.
+4. **Un défaut préexistant trouvé et corrigé** : « *ready me* » et « *buff me* » (`onSource`) ne
+   faisaient RIEN — les deux handlers lisaient la table des cibles seule (`onBoard()`), la forme du
+   défaut que la task-119 a trouvé sur `modify()`. Vérifié sur `Eclipse Herald` (« *ready me and give
+   me +1 [M]* » : le modificateur posait, pas le Ready). Ils passent par `actedUpon()`
+   (`EffectExecutor` `#ready-me-et-buff-me`), et **tout** « *ready me* » / « *buff me* » du corpus en
+   hérite — c'est ce qui fait bouger les paires CPU qui ne portent aucune entrante.
+5. **437.5.a écrit en passant** : le létal d'une assignation de combat compte la Prevent Value de la
+   cible — trois lignes, et la règle l'exige dès qu'un Prevent Value existe.
+6. **La couverture du vocabulaire dit `spend_buff` « écrit, en coût seulement (702.2.b) »** et non
+   « exécutable » : un pas nu reste refusé (`Albus Ferros`).
+7. **Le siège CPU composait `rescost:*:{source}`** (`RiftboundAdvanceSession::decideResolutionCost()`) :
+   il lit désormais `memberInstanceId` quand la question en porte un. Aucune liste mesurée ne joue
+   `Overt Operation`.
+
+### Hors périmètre, et qui le reste
+
+- les quatre `for_each` de JOUEURS (`Cataclysmic Duel`, `Divine Judgment`, `King's Edict`,
+  `Safety Inspector`) — nommés `for_each:reference:{rôle}` au lieu du mot nu ;
+- `Counter Strike` (`would_instead`), `Esteemed Hierophant` (`static:action`, `damageSource`),
+  « *All* » comme Prevent Value (zéro occupant) ;
+- deux remontées plateau consignées, zéro JS : `plateau.md#une-valeur-de-prevent`,
+  `plateau.md#un-membre-demande`.
+
+## Mesures
+
+<a id="couverture-151"></a>
+### La couverture — `make effects-coverage`
+
+| | Jouables avec effet | Exécutables sans effet | Refusées | Déclencheurs inertes |
+|---|---|---|---|---|
+| avant (`988cb29d`) | 132 | 622 | 426 | 4 |
+| **après** | **138** | **627** | **415** (−11) | 4 |
+
+Au vocabulaire des effets : `prevent_damage` passe de « sans handler » à « écrit, inatteignable
+(355.8) » (437), `spend_buff` à « écrit, en coût seulement (702.2.b) ».
+
+<a id="couverture-par-set-151"></a>
+### Par Set — `var/set-coverage.php`
+
+| Set | avant (jouables / sans effet / refusées) | après |
+|---|---|---|
+| OGS | 9 / 15 / **0** | 9 / 15 / **0** |
+| OGN | 56 / 206 / **91** | 61 / 210 / **82** (−9) |
+| SFD | 25 / 155 / **107** | 25 / 155 / **107** |
+| UNL | 23 / 142 / **123** | 23 / 143 / **122** (−1 : `Blast Cone`) |
+| VEN | 19 / 104 / **105** | 20 / 104 / **104** (−1 : `Ki Barrier`) |
+
+<a id="somme-close-151"></a>
+### La somme close — les refus de départ, et ce que chacun devient
+
+| Carte | Refus avant | Après |
+|---|---|---|
+| `Herald of Scales` (ogn-140-298) | `static:cost_modifier:filter:tags` | **entre** (T1) |
+| `Pirate's Haven` (ogn-143-298) | `targeting_effect:modifier:determiner:self` | **entre** (T1) |
+| `Blast Cone` (unl-133-219) | `targeting_effect:stun:determiner:self` | **entre** (T1, non annoncée) |
+| `Spoils of War` (ogn-144-298) | `cost_modifier:condition:event_occurred` | **entre** (T1) |
+| `Wallop` (ogn-146-298) | `additional_cost:optional:spend_buff:waive_own_cost` | **entre** (T2) |
+| `Call to Glory` (ogn-207-298) | idem | **entre** (T2) |
+| `Wildclaw Shaman` (ogn-147-298) | `cost_gated:resolution:spend_buff:other` | **entre** (T2, une ligne de grammaire) |
+| `Monastery of Hirana` (ogn-282-298) | `cost_gated:optional:spend_buff:other` | **entre** (T2, non annoncée) |
+| `Kraken Hunter` (ogn-150-298) | `additional_cost:optional:spend_buff:cost_modifier` | **reste**, écart n°1 |
+| `Overt Operation` (ogn-153-298) | `unsupported_node:for_each` | **entre** (T3) |
+| `Cataclysmic Duel`, `Divine Judgment`, `Safety Inspector` | `unsupported_node:for_each` | restent, `for_each:reference:each_player` |
+| `King's Edict` | `unsupported_node:for_each` | reste, `for_each:reference:all_opponents` |
+| `Unyielding Spirit` (ogn-145-298) | `unsupported_effect:prevent_damage` | **entre** (T3, 1.62) |
+| `Ki Barrier` (ven-126-166) | `unsupported_effect:prevent_damage` | **entre** (T3, 1.62) |
+
+**11 entrées pour 10 annoncées** : −8 textes OGN du cadrage moins `Kraken Hunter`, plus `Ki Barrier`,
+`Call to Glory`, et les deux non annoncées (`Blast Cone`, `Monastery of Hirana`).
+
+<a id="cpu-151"></a>
+### Les paires CPU — `riftbound:game:measure`, 30 parties, graines 1..30, `php -d memory_limit=4G`
+
+« Avant » : `main` `988cb29d` — les deux premières lignes sont l'« après » de la task-150 ; les deux
+dernières sont rejouées ici sur le code de `988cb29d` (artefact `ogn-147-298` d'avant la grammaire).
+
+| Paire | avant (score / pas / gels) | après (score / pas / gels) | Ce que les entrantes y font |
+|---|---|---|---|
+| `Lux Proving Grounds` / `Garen Proving Grounds` | 10-20 / 18 622 / 0 | **10-20 / 18 622 / 0** — identique | aucune entrante ; même table d'effets résolus |
+| `Orn Power Nexus 9 Seals` / `Voilbear Dragon Storm` | 13-17 / 20 791 / 0 | **12-18 / 19 275 / 0** (−1 516 pas) | `Herald of Scales` remise les Dragons de `Voilbear` ; « *ready me* » agit désormais (écart n°4) |
+| `Lee Sin Champion Deck` / `Best Of Ivern Rqutrecht` | 28-2 / 14 951 / 0 | **28-2 / 15 799 / 0** (+848 pas) | `cost_gated` **33** questions (`Wildclaw` 21, `Monastery` 12), toutes DÉCLINÉES par l'aveu `declines_optional_costs` ; `Call to Glory` jouée **10** fois, sa forme déclarée jamais offerte (aucune unité buffée à ce moment) |
+| `Shen Champion Deck` / `Baron Do Mf Things` | 23-7 / 15 821 / 0 | **22-8 / 16 185 / 0** (+364 pas) | `Ki Barrier` jouée **17** fois : 17 Prevent Values de 7 posées, aucune réduction partielle, 16 expirent au tour (317.2.c) sans avoir servi, une disparaît dans le tour (7 absorbés au plus) ; `Unyielding Spirit` jamais jouée par `Baron` |
+
+**0 gel sur 120 parties.** **Buffs dépensés en coût : ZÉRO**, et c'est l'aveu qui le dit, pas le
+mécanisme : le profil par défaut (`deck_plan`) répond à toute question de coût optionnel par
+`declines_optional_costs` (`RiftboundAdvanceSession` `#le-meme-aveu-a-un-autre-moment`) — le
+mécanisme est livré, la décision vient du plan de jeu (ADR 0065). **Dégâts prévenus : au plus 7.**
+
+<a id="batteries-151-fin"></a>
+### Les gardes d'avant de rendre
+
+| Garde | Résultat |
+|---|---|
+| `make test` | **3 725 tests, 60 817 assertions, OK** (3 notices PHPUnit préexistantes) — 3 705 avant |
+| `make test-suites-check` | OK — 3 725 = la somme des suites |
+| `make stan`, `make cs` | verts |
+| `make db-e2e` puis `make js-e2e` | **67 passed, 1 failed**, puis le rouge corrigé : `session-activate.spec.js` « *une carte REFUSÉE garde son entrée* » lisait sa carte refusée sur `capacite-offerte`, dont elle était `Wildclaw Shaman` — entrée ; toute la main y est jouable. Le test lit désormais `equipement-offert` (quatre cartes SFD refusées) : **6 passed** sur le fichier. Les 67 autres passent sans retouche |
+| `make docs-check`, `make moteur-index GAME=riftbound`, `make adr-index`, `make measures-index`, `make rules-index GAME=riftbound` | verts / régénérés |
+
+## Journal des .agent
+
+- `src/Plugin/Riftbound/.agent/moteur/04-cout-en-resolution.md` — `#pour-chaque-membre`, `#depenser-un-buff-en-resolution` (neuves) ;
+- `…/07-etat-dentree-replacement-retardees.md` — `#prevenir` (neuve) ;
+- `…/10-ciblage.md` — `#ready-me-lit-la-source` (neuve) ;
+- `…/14-couts-additionnels.md` — `#le-buff-designe` (neuve) ;
+- `…/15-rune-pool-et-total-cost.md` — `#une-remise-par-tag` (neuve) ;
+- `…/17-sujet-des-declenchements.md` — `#la-troisieme-ecriture` (neuve) ;
+- `src/Plugin/Riftbound/.agent/database.md` — la ligne **1.62** de la table des versions ;
+- `src/Plugin/Riftbound/.agent/plateau.md` — deux remontées consignées : `#une-valeur-de-prevent`, `#un-membre-demande` ;
+- `.agent/*.md` racine (`@`-importés) : **rien**.

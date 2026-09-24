@@ -168,3 +168,13 @@ un seul, et chaque pas écrit son propre snapshot : la suite des états d'une pa
 l'écran anime et que le replay rejouera. Le client redemande un pas tant qu'il en revient un — il
 donne le rythme, jamais la décision.
 
+<a id="le-buff-designe"></a>
+**« *YOU MAY SPEND A BUFF AS AN ADDITIONAL COST* » : LE QUATRIÈME COÛT QUI DÉSIGNE** (356.2.b,
+702.2.b, 356.1.b, task-151, ⚖️ n°5 option A — `Wallop`, `Call to Glory`). `AdditionalCostShape`
+lit `spend_buff` en `ActivationSpendBuff` (une unité buffée amie, la population de la 702.2.b) ; la
+question est l'arrêt de la 1.44 et la réponse `PlayCard::spendBuffForCost()`. **Une carte payable
+DÉCLARÉE seule est offerte** (`RiftboundPlayableCards` `#la-forme-declaree-seule`) : « *ignore this
+spell's cost* » rend jouable à 0 une carte que la forme nue ne permet pas, et la forme nue n'est alors
+pas énumérée. `Kraken Hunter` (« *any number* », 355.13) reste refusé : aucune valeur ne dit « sans
+borne » et la grammaire écrit « *for each buff you spend* » comme « *for each friendly* ». Somme close :
+[task-151](../../../../../docs/tasks/task-151-herald-of-scales-pirates-haven-spoils-of-war-unyielding-spirit-wallop-wildclaw-shaman-kraken-hunter-et-overt-operation.md#mesures).

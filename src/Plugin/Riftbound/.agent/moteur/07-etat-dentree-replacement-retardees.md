@@ -234,3 +234,12 @@ des listes portent restent toutes refusées. Somme close, refus carte par carte 
 [task-90](../../../../../docs/tasks/task-90-le-declencheur-retarde.md#mesures) ; la livraison de la passive :
 [task-86](../../../../../docs/tasks/task-86-les-capacites-retardees.md#mesures).
 
+<a id="prevenir"></a>
+**PRÉVENIR DES DÉGÂTS : UN PREVENT VALUE QUI SE CONSOMME, ET UNE FENÊTRE PAR CATÉGORIE** (437, task-151,
+⚖️ n°4 option A, schéma **1.62**, [ADR 0093](../../../../../docs/adr/0093-schema-1-62-le-prevent-value.md)).
+`Ki Barrier` pose un `ActiveEffect` `prevent` (la valeur RESTANTE) ; `Game/Damage/DamagePrevention` le
+consomme aux trois sites qui marquent des dégâts — un Deal, une répartition, le combat (437.5) —, Bonus
+compris (437.1.a.1), et le létal d'une assignation de combat le compte (437.5.a). `Unyielding Spirit`
+(« *all spell and ability damage this turn* ») est une passive RETARDÉE `each` / `ThisTurn`, lue au même
+site pour les seuls dégâts de sort ou de capacité (417.6) — aucun schéma. Somme close et remesures :
+[task-151](../../../../../docs/tasks/task-151-herald-of-scales-pirates-haven-spoils-of-war-unyielding-spirit-wallop-wildclaw-shaman-kraken-hunter-et-overt-operation.md#mesures).

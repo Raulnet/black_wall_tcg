@@ -521,6 +521,21 @@ une attente `choice` au milieu de la résolution d'un sort ADVERSE, sur le dessu
 masquée pour l'autre siège). C'est la forme de `#predire-au-navigateur` sans le « *keep* » (« *chooses
 one* » n'est pas un « you may »), et la même porte manque.
 
+<a id="une-valeur-de-prevent"></a>
+**UNE VALEUR DE PREVENT NE SE VOIT NULLE PART** (task-151, schéma 1.62, **zéro ligne de JS**).
+`Ki Barrier` pose un `ActiveEffect` `prevent` qui décroît à chaque dégât absorbé (437.3), et
+`Unyielding Spirit` une fenêtre retardée pour le tour : l'écran ne dessine ni la valeur restante sur
+l'unité ni la fenêtre. `state.activeEffects` est servi brut (ADR 0012) et la projection n'en porte rien.
+Ce qu'une spécification doit trancher : où se lit « *prévient encore N* » sur une carte, et si la
+fenêtre « *tous les dégâts de sorts et capacités* » se montre au niveau de la partie.
+
+<a id="un-membre-demande"></a>
+**UNE QUESTION « *FOR EACH … YOU MAY* » NOMME SON MEMBRE, ET L'ÉCRAN NE LE MONTRE PAS** (task-151,
+`Overt Operation`). L'attente `rescost` porte désormais `detail.memberInstanceId` — l'unité dont on
+demande de dépenser le buff —, et les identifiants de réponse portent son instance : un écran qui
+compose `rescost:accept:{source}` ne répondra pas. Ce qu'une spécification doit trancher : comment la
+carte demandée se distingue sur le plateau pendant les N questions successives.
+
 <a id="ce-quune-revelation-montre"></a>
 **CE QU'UNE RÉVÉLATION MONTRE N'EST SERVI NULLE PART** (task-72 T2, **zéro ligne de JS écrite**).
 Le handler `reveal` (424) présente les N cartes du dessus du Main Deck « *to all players* » et la

@@ -214,3 +214,8 @@ bougé depuis) et une CIRCONSTANCE du fait (`ordinal:filtered_subject:qualifier`
 passé** : le sujet filtré l'ignore dans les deux sens, un écart NOMMÉ plutôt que deux réponses pour
 une même question. Somme close et remesures : [task-150](../../../../../docs/tasks/task-150-promising-future-wraith-of-echoes-teemo-time-warp-cannon-barrage-et-mobilize.md#mesures).
 
+<a id="la-troisieme-ecriture"></a>
+**`event_param: object` EST LA TROISIÈME ÉCRITURE DE L'OBJET DU FAIT** (383.4.a, task-151, ⚖️ n°2
+option A — `Pirate's Haven`, « *When you ready a friendly unit, give it +1 [M]* », et `Blast Cone` que
+le cadrage n'annonçait pas). `EVENT_OBJECT_PARAMS` la lit avec `card` et `unit`, et un test tient que
+les trois produisent le même pas. Somme close : [task-151](../../../../../docs/tasks/task-151-herald-of-scales-pirates-haven-spoils-of-war-unyielding-spirit-wallop-wildclaw-shaman-kraken-hunter-et-overt-operation.md#mesures).
