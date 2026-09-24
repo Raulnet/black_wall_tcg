@@ -42,7 +42,8 @@ rien aux unités, donc `play:{instance}:repeat` existe **sans** Location.
 une compilation reste une fonction pure de (`cardId`, choix).
 
 **Ce qui reste refusé porte son nom**, mesuré carte par carte : `repeat:times:for_each` (un N lu au
-plateau) et `repeat:times:until` (une boucle à condition) côté grammaire ;
+plateau) côté grammaire — `repeat:times:until` garde son refus hors de la seule forme lue, le lot
+« *reveal until* » (`03-fenetres-continuations-et-regards.md#reveler-jusqua`) ;
 `additional_cost:repeat:discard` (un coût non standard, 357.2) et `additional_cost:repeat:instances`
 (820.3, une offre en combinaisons) côté mot-clef. **Une carte chacun.** Sommes closes et remesures :
 [task-82](../../../../../docs/tasks/task-82-executer-n-fois.md#mesures).

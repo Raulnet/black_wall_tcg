@@ -82,8 +82,8 @@ différentes**, et une liaison qui contredirait le frappeur est refusée par son
 (`deal_damage.source:printed_amount` — il ne déciderait alors plus rien que ce moteur observe), un
 `source` qui nomme un JOUEUR (`:player`, 710 — un joueur n'a pas de Might), une référence en avant
 (`:unbound`). **`Alpha Strike` reste dehors** sous `deal_damage.distribution` (417, une RÉPARTITION,
-task-119), et tout effet autre que `deal_damage` continue de refuser `source` — `kill.source` en est
-la preuve vivante. Somme close des six, les 17 nœuds et remesures CPU :
+task-119), et tout effet autre que `deal_damage` continue de refuser `source`, hors des lectures
+nommées (`kill` par chaque siège, `03-fenetres-continuations-et-regards.md#chaque-siege-designe`). Somme close des six, les 17 nœuds et remesures CPU :
 [task-121](../../../../../docs/tasks/task-121-la-source-des-degats.md#mesures).
 
 <a id="le-instead-est-un-montant"></a>

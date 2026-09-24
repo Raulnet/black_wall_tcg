@@ -536,6 +536,15 @@ demande de dépenser le buff —, et les identifiants de réponse portent son in
 compose `rescost:accept:{source}` ne répondra pas. Ce qu'une spécification doit trancher : comment la
 carte demandée se distingue sur le plateau pendant les N questions successives.
 
+<a id="chaque-siege-designe-au-navigateur"></a>
+**« *EACH PLAYER KILLS ONE OF THEIR UNITS* » POSE UNE ATTENTE `choice` SUR LE BOARD, ET À L'ADVERSAIRE**
+(task-154, schéma 1.63, **zéro ligne de JS**). `Cull the Weak` et `Acceptable Losses` posent l'arrêt
+`each_seat_choice` à chaque siège tour à tour : un joueur humain reçoit une attente `choice` au milieu
+de la résolution d'un sort ADVERSE, avec des candidates du **Board** (ses propres unités ou gear,
+publiques). C'est le contexte de `#un-kill-de-cout-au-navigateur` — une unité du plateau n'a aucun
+geste de `choice:` — posé à l'autre siège. Ce qu'une spécification doit trancher : comment l'écran dit
+« *désigne une de tes unités à tuer* » quand le sort n'est pas le tien.
+
 <a id="ce-quune-revelation-montre"></a>
 **CE QU'UNE RÉVÉLATION MONTRE N'EST SERVI NULLE PART** (task-72 T2, **zéro ligne de JS écrite**).
 Le handler `reveal` (424) présente les N cartes du dessus du Main Deck « *to all players* » et la

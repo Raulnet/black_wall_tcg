@@ -218,3 +218,12 @@ la table des cibles seule (`onBoard()`), donc un pas `onSource` résolvait sans 
 — le défaut que la task-119 avait trouvé sur `modify()`, trouvé ici sur `Wildclaw Shaman` et vérifié
 sur `Eclipse Herald`. Ils passent par `actedUpon()` (`EffectExecutor` `#ready-me-et-buff-me`), et tout
 « *ready me* » / « *buff me* » du corpus en hérite. Remesure : [task-151](../../../../../docs/tasks/task-151-herald-of-scales-pirates-haven-spoils-of-war-unyielding-spirit-wallop-wildclaw-shaman-kraken-hunter-et-overt-operation.md#mesures).
+
+<a id="trois-lectures-de-plus"></a>
+**TROIS LECTURES DE CIBLE DE PLUS** (task-154, CardAst 2.163) : « *damaged* » est un ÉTAT lu,
+`TargetState::Damaged` (142.2 — `Warwick, Hunter`), et non l'historique du tour ; « *something else
+that's exhausted* » borne une population SANS classification par l'état (415.1, 355.9.a, 355.9.a.4 — la
+Legend Zone est balayée, `RiftboundEffectCompiler` `#quelque-chose-dexhausted`, `Miss Fortune,
+Captain`) ; « *a non-unit card* » est `lacksCardTypeIds`, le jumeau nié de `cardTypeIds`
+(`TargetRequirement` `#le-type-exclu`, `Sabotage`). Mesure : [task-154](../../../../docs/tasks/task-154-sabotage-dragons-rage-udyr-warwick-dazzling-aurora-miss-fortune-stealthy-pursuer-et-cull-the-weak.md#mesures).
+

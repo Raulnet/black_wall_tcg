@@ -120,3 +120,157 @@ fait rien (359.3.e.11).
 
 −8 textes OGN (10 impressions), aucun schéma attendu (⚖️ n°1 en A) ; le filtre `is_damaged` nommé à
 la grammaire ; `moved.from` porté par l'événement.
+
+## Livrée
+
+Worktree `agent-task-154`, cinq commits (`Task-154 T1` → `T5`), **opus-moteur**, 2026-09-24.
+
+- **T1** — `Warwick, Hunter` : « *damaged* » s'écrit `is_damaged` à la grammaire (CardAst **2.163**) et se
+  lit comme un ÉTAT (`TargetState::Damaged`, 142.2 / 143.3.a) ; `Miss Fortune, Captain` ×2 : « *something
+  else that's exhausted* » est une population sans classification bornée par l'état (415.1, 355.9.a,
+  355.9.a.4 — la Legend Zone est balayée, `RiftboundEffectCompiler` `#quelque-chose-dexhausted`) ;
+  `Stealthy Pursuer` et `Back-Alley Bar` : `move_completed` porte `facts.moved_from` (420.1, schéma
+  **1.63**), le détecteur compare la Location QUITTÉE à celle de la source (`#parti-dici`), et « *I may be
+  moved with it* » est une quatrième destination dérivée (`EffectStep` `#avec-lobjet-du-fait`).
+- **T2** — `Acceptable Losses` / `Cull the Weak` : un ONZIÈME arrêt, `SuspensionStage::EachSeatChoice`
+  (411.1, 355.10.e), chaque siège désigne en résolution un objet qu'il contrôle, dans l'ordre du tour,
+  et les objets meurent ensemble (`EachSeatDesignation`, lecteur unique ; `RiftboundEachSeatChoice`) ;
+  `Dazzling Aurora` : « *reveal until you reveal a unit* » est un lot dont la taille se lit au deck
+  (431.1.c, `PoolSelection::$untilCardTypeIds`, `PoolCandidates::sizeOf()`), la prise sans question.
+- **T3** — `Udyr, Wildman` (⚖️ n°1 en A) : `modeRestriction: not_chosen_this_turn` à la grammaire, les
+  modes retenus au registre du tour (`TurnLedger` `#les-modes-deja-choisis`), une capacité MODALE filtrée
+  mode par mode (355.8, 402.3 — `RiftboundTargetChoice::abilityModeIsOpen()`) ; `Sabotage` :
+  `lacksCardTypeIds` (le jumeau nié de `cardTypeIds`) et « *recycle that card* » lié au rang désigné ;
+  `Dragon's Rage` : `atDestinationOf` à la grammaire, la destination du Move découle de la seconde
+  désignation (`#a-sa-destination`). Schéma **1.63** complété et
+  [ADR 0094](../adr/0094-schema-1-63-dou-part-un-move-et-les-modes-deja-choisis.md).
+- **T4** — la mesure, ci-dessous. **T5** — la documentation.
+
+### Écarts au cadrage, nommés
+
+1. **Un schéma est monté, et il le fallait** : le cadrage disait `moved.from` « *émis, jamais stocké* »,
+   or le registre du tour (1.35) SÉRIALISE les `EmittedEvent` et leurs `facts` (1.42) — une clef de
+   faits de plus est une valeur de plus du payload. **1.63** porte les trois ajouts ensemble
+   (`moved_from`, `turnLedger.chosenModes`, l'arrêt `each_seat_choice`), ADR 0094. Le registre garde la
+   forme LISTE de 1.62 tant qu'aucun mode n'est retenu (`TurnLedger` `#deux-formes`).
+2. **Le schéma CardAst monte aussi, 2.162 → 2.163** : `is_damaged`, `not_chosen_this_turn`,
+   `lacksCardTypeIds`, `atDestinationOf`. **7 artefacts changent**, et seulement eux (Warwick, Udyr,
+   Sabotage, Dragon's Rage, Aphelios ×3), sans aucune renumérotation de liaison.
+3. **Numéros de règle corrigés** (relus au `grep`) : **387.1.b** (cité pour Udyr) parle des
+   déclenchements réflexifs « *Do one of the following* » — remplacé par **355.3 / 355.16 / 402.3** ;
+   **383.3.e.1** (aussi cité pour Udyr) borne une DÉCLENCHÉE « *N times each turn* », pas un mode — non
+   repris ; **142.3** (cité pour « *damaged* ») dit QUI marque les dégâts — remplacé par **142.2 /
+   143.3.a** ; **445** est le titre de la section Movement, sans texte — remplacé par **420.1 / 446.1** ;
+   **144.4** n'a servi à rien.
+4. **Le compte de la sortie attendue** : « −8 textes OGN (10 impressions) » — mesuré **−10 textes,
+   −11 impressions** (les huit lignes du cadrage groupent `Stealthy Pursuer`/`Back-Alley Bar` et
+   `Acceptable Losses`/`Cull the Weak` ; `Miss Fortune, Captain` a deux impressions).
+5. **Miss Fortune** : « *the first time I move each turn* » était DÉJÀ honoré (le rang de la 383.1 sur
+   `move_completed`) ; le seul refus était la cible sans type.
+6. **Warwick** : le cadrage nommait `MatchesFilterShape` ; le `kill` d'un ensemble passe par
+   `TargetRequirement::admitsState()`, donc le prédicat est un `TargetState` de plus.
+7. **Sabotage demandait une seconde écriture** : `recycle.target` attendait derrière le `choose` (le
+   recyclage d'une carte DÉSIGNÉE, `EffectExecutor` `#recycler-la-carte-designee`).
+8. **Dragon's Rage — une lecture et son aveu** : les deux unités sont désignées à l'étape 2 et la
+   destination du Move EN DÉCOULE (plutôt qu'une case nommée en résolution, 449.1, qui laisserait « *at
+   its destination* » désigner dans un lieu que personne n'a nommé). Une seconde unité déjà à la
+   Location de la première laisse le Move ignoré (446.1) et les dégâts échangés — moins que la carte.
+9. **Udyr est le premier occupant d'une capacité MODALE** : `RiftboundModeChoice`
+   `#un-mode-de-capacite-nest-pas-filtre` disait « zéro occupant » ; sans le filtre par mode, un mode sans
+   cible gèlerait l'item (le défaut de la task-96). **Udyr n'est activé dans AUCUNE des 30 parties** de
+   `Lee Sin Champion Deck` : le mécanisme est livré, la décision vient du plan (ADR 0065).
+10. **Deux cartes de plus sont touchées sans entrer** : `Aphelios, Exalted` ×3 écrit le même idiome du
+    tour et reste refusée plus tôt (`unsupported_trigger_restriction:participant`) ; `Harpoon Squad` passe
+    de `direction:from` à `direction:from:location:battlefield` (un lieu autre que « *here* »).
+11. **`PlayCard` gagne une dépendance optionnelle** (`?EachSeatDesignation`, `null` dans les trois
+    montages à la main des tests, qui ne jouent aucune de ces cartes).
+
+### Hors périmètre, et qui le reste
+
+- ce qu'un siège CPU DÉCIDE de l'activation d'Udyr (ADR 0065 : un plan de jeu, pas une task de mécanique) ;
+- le rendu de l'attente `each_seat_choice` pour un humain (remontée consignée,
+  `src/Plugin/Riftbound/.agent/plateau.md#chaque-siege-designe-au-navigateur`) ;
+- l'idiome [Repeat] de `Curtain Call` (« *you haven't already chosen* »), la restriction `participant`
+  d'`Aphelios`, le « *from a battlefield* » d'`Harpoon Squad`.
+
+## Mesures
+
+<a id="couverture-154"></a>
+### La couverture — `make effects-coverage`
+
+| | Jouables avec effet | Exécutables sans effet | Refusées | Déclencheurs inertes |
+|---|---|---|---|---|
+| avant (`9590140a`) | 138 | 627 | 415 | 4 |
+| **après** | **142** | **634** | **404** (−11) | 4 |
+
+Aux familles : `choose:unrecorded_restriction` 7 → 5, `kill.source` 2 → 0, `direction:from` 3 → 0
+(`Harpoon Squad` renommé `direction:from:location:battlefield`), `repeat:times:until` 1 → 0,
+`choice:restriction:unrecorded` 1 → 0.
+
+<a id="couverture-par-set-154"></a>
+### Par Set — `var/set-coverage.php`
+
+| Set | avant (jouables / sans effet / refusées) | après |
+|---|---|---|
+| OGS | 9 / 15 / **0** | 9 / 15 / **0** |
+| OGN | 61 / 210 / **82** | 65 / 217 / **71** (−11) |
+| SFD | 25 / 155 / **107** | 25 / 155 / **107** |
+| UNL | 23 / 143 / **122** | 23 / 143 / **122** |
+| VEN | 20 / 104 / **104** | 20 / 104 / **104** |
+
+<a id="somme-close-154"></a>
+### La somme close — chaque verdict qui a bougé
+
+| Carte | Refus avant | Après |
+|---|---|---|
+| `Sabotage` (ogn-156-298) | `targeting_effect:choose:unrecorded_restriction` | **entre** (T3) |
+| `Udyr, Wildman` (ogn-157-298) | `unsupported_node:choice:restriction:unrecorded` | **entre** (T3) |
+| `Warwick, Hunter` (ogn-159-298) | `targeting_effect:kill:filter:namedConditions:has_been_dealt_damage_this_turn` | **entre** (T1) |
+| `Dazzling Aurora` (ogn-160-298) | `unsupported_node:repeat:times:until` | **entre** (T2) |
+| `Miss Fortune, Captain` (ogn-162-298, ogn-162a-298) | `targeting_effect:optional:ready:filter:no_type` | **entrent** (T1) |
+| `Stealthy Pursuer` (ogn-177-298) | `unsupported_trigger:direction:from` | **entre** (T1) |
+| `Acceptable Losses` (ogn-179-298) | `unsupported_field:kill.source` | **entre** (T2) |
+| `Cull the Weak` (ogn-209-298) | `unsupported_field:kill.source` | **entre** (T2) |
+| `Dragon's Rage` (ogn-258-298) | `targeting_effect:choose:unrecorded_restriction` | **entre** (T3) |
+| `Back-Alley Bar` (ogn-277-298) | `unsupported_trigger:direction:from` | **entre** (T1) |
+| `Harpoon Squad` (sfd-137-221) | `unsupported_trigger:direction:from` | reste, `direction:from:location:battlefield` |
+
+Onze impressions entrent, une seule autre carte change de nom de refus.
+
+<a id="cpu-154"></a>
+### Les paires CPU — `riftbound:game:measure`, 30 parties, graines 1..30, `php -d memory_limit=4G`
+
+« Avant » : les trois paires rejouées sur le code de `9590140a` dans ce worktree.
+
+| Paire | avant (score / pas / gels) | après (score / pas / gels) | Ce que les entrantes y font |
+|---|---|---|---|
+| `Lux Proving Grounds` / `Garen Proving Grounds` | 10-20 / 18 622 / 0 | **10-20 / 18 622 / 0** — identique | aucune entrante ; même table d'effets résolus |
+| `Baron Do Mf Things` / `Renekton Nexus` | 17-13 / 18 772 / 0 | **29-1 / 20 609 / 0** (+1 837 pas) | `Baron` porte `Miss Fortune, Captain`, `Dazzling Aurora` ×3 et `Sabotage` ×2 : `ready` 51 → **174**, `play` **183** résolus (0 avant), `reveal` 43 → 39 ; `Renekton` porte `Warwick, Hunter` ×3 (`kill` **5**, 0 avant) |
+| `Lee Sin Champion Deck` / `Viktor Champion Deck` | 30-0 / 20 938 / 0 | **29-1 / 20 927 / 0** (−11 pas) | `Viktor` porte `Cull the Weak` ×3 : `kill` 1 → **56**, **85** désignations par siège (Lee Sin 42, Viktor 43) ; `Udyr, Wildman` (Lee Sin) n'est **jamais activé** — zéro question de mode (355.3) |
+
+**0 gel sur 90 parties.** Le basculement `Baron` / `Renekton` est le résultat et pas un défaut : trois
+cartes de `Baron` sur quatre entrées jouent ici pour la première fois, dont `Dazzling Aurora` qui joue
+une unité gratuite à chaque fin de tour.
+
+<a id="batteries-154-fin"></a>
+### Les gardes d'avant de rendre
+
+| Garde | Résultat |
+|---|---|
+| `make test` | **3 742 tests, 60 838 assertions, OK** (3 notices PHPUnit préexistantes) — 3 725 avant |
+| `make test-suites-check` | OK — 3 742 = la somme des suites |
+| `make stan`, `make cs` | verts ; `phpstan-baseline.neon` régénéré à **taille égale** (trois messages d'une dette gelée de `TargetPhraseParser` réécrits par le nouvel état `is_damaged`, 640 entrées avant et après) |
+| `make db-e2e` puis `make js-e2e` | **68 passed**, sans retouche |
+| `make docs-check`, `make rules-check`, `make moteur-check GAME=riftbound`, `make moteur-index GAME=riftbound`, `make adr-index`, `make measures-index`, `make rules-index GAME=riftbound` | verts / régénérés |
+
+## Journal des .agent
+
+- `src/Plugin/Riftbound/.agent/moteur/03-fenetres-continuations-et-regards.md` — `#reveler-jusqua`, `#chaque-siege-designe` (neuves) ;
+- `…/05-destinations-modes-et-retrait.md` — `#deux-destinations-de-plus`, `#un-mode-deja-choisi-ce-tour` (neuves) ;
+- `…/10-ciblage.md` — `#trois-lectures-de-plus` (neuve) ;
+- `…/12-montants-derives.md` — la phrase sur `kill.source`, réécrite au présent ;
+- `…/14-couts-additionnels.md` — `repeat:times:until`, réécrit au présent ;
+- `…/18-charge-utile-et-structure-du-tour.md` — `#direction-from`, remplacée ;
+- `src/Plugin/Riftbound/.agent/database.md` — la ligne **1.63** de la table des versions ;
+- `src/Plugin/Riftbound/.agent/plateau.md` — une remontée consignée : `#chaque-siege-designe-au-navigateur` ;
+- `.agent/*.md` racine (`@`-importés) : **rien**.

@@ -60,12 +60,13 @@ a fait planter trente parties `Vi / Fiora` au premier Conquer. Le refus rejoint 
 [task-98](../../../../../docs/tasks/task-98-la-charge-utile-dun-fait.md#mesures).
 
 <a id="direction-from"></a>
-**`direction: from` N'A AUCUN PRODUCTEUR, et le manque est dans l'ÉVÉNEMENT** : `StandardMove` crie
-`move_completed` avec le seul `instanceId` de l'unité, donc « *move TO a battlefield* » se lit après
-coup sur le plateau (`Boardgame::locationOf()`) et « *move FROM a battlefield* » ne se lit nulle
-part. Refusé nommément plutôt que rendu inerte. Ce qui le débloque est une **origine dans
-`EmittedEvent`** — c'est-à-dire **une clef de plus du vocabulaire de la 1.42**, cadrée quand un
-occupant la demandera.
+**`direction: from` SE LIT SUR LA LOCATION QUITTÉE** (420.1, schéma 1.63) : `StandardMove::complete()`
+pose `facts.moved_from` (`base:{siège}` / `battlefield:{rang}`) AVANT le déplacement, et le détecteur
+compare cette Location à celle de la source — un Battlefield par son rang, une unité par
+`locationOf()` (`RiftboundTriggerDetector` `#parti-dici`, `TriggerListener` `#depuis-ici`). Deux bornes
+gardent leur refus nommé : un lieu autre que « *here* » (`direction:from:location:*`, `Harpoon
+Squad`) et un autre fait qu'un Move (`direction:from:event`). Occupants et mesure :
+[task-154](../../../../docs/tasks/task-154-sabotage-dragons-rage-udyr-warwick-dazzling-aurora-miss-fortune-stealthy-pursuer-et-cull-the-weak.md#mesures).
 
 **Une grammaire qui dit PLUS ne fait pas jouer le moteur davantage**, et c'est l'invariant que la
 task-71 a payé : une restriction lue rend le sujet **lisible**, donc sans refus le compilateur

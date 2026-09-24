@@ -237,3 +237,21 @@ Elle garde un refus qui nomme sa ZONE (`reveal.target:zone:owner:target_binding`
 `Twisted Fate, Gambler` (la **Rune Deck**, 108.4) est nommé `reveal.target:zone:rune_deck` et non
 écrit (⚖️ n°4, option A) : une zone, un recyclage de rune et un mode DÉRIVÉ de la carte révélée.
 
+<a id="reveler-jusqua"></a>
+**« *REVEAL UNTIL YOU REVEAL A UNIT* » EST UN LOT DONT LA TAILLE SE LIT AU DECK** (431.1.c, task-154,
+`Dazzling Aurora`). Le `repeat` borné par un prédicat compile en UN pas du lot de la task-136 :
+`PoolSelection::$untilCardTypeIds` et un lecteur unique de la taille (`PoolCandidates::sizeOf()`),
+jusqu'à la première carte de la classification comprise, tout le deck quand aucune ne l'est (431.1.c,
+sans Burn Out). La prise n'est PAS une question — la seule candidate est la dernière carte révélée —,
+le reste part au fond (416.5) et la carte est jouée par la 419.3, coût ignoré (356.1.b.1)
+(`PlayCard` `#reveler-jusqua`). Mesure : [task-154](../../../../docs/tasks/task-154-sabotage-dragons-rage-udyr-warwick-dazzling-aurora-miss-fortune-stealthy-pursuer-et-cull-the-weak.md#mesures).
+
+<a id="chaque-siege-designe"></a>
+**« *EACH PLAYER KILLS ONE OF THEIR UNITS* » N'EST PAS UNE CIBLE, C'EST UN ARRÊT PAR SIÈGE** (411.1,
+355.10.e, task-154, schéma 1.63). Chaque siège désigne en RÉSOLUTION un objet qu'il contrôle, dans
+l'ordre du tour à partir du Turn Player (303.2.a) : le ONZIÈME arrêt (`SuspensionStage::EachSeatChoice`),
+servi sous l'attente `choice` avec des candidates du Board, publiques (107.1.d). Un siège sans objet
+éligible n'est pas interrogé (359.3.e.11), et les objets désignés meurent ENSEMBLE une fois le dernier
+passé. Un lecteur unique de la population (`EachSeatDesignation`) sert la boucle, l'offre et la garde
+(`PlayCard` `#chaque-siege-designe`). Mesure : [task-154](../../../../docs/tasks/task-154-sabotage-dragons-rage-udyr-warwick-dazzling-aurora-miss-fortune-stealthy-pursuer-et-cull-the-weak.md#mesures).
+

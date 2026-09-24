@@ -181,3 +181,23 @@ les étapes 2 (Execute) et 3 (Pass) de la FEPR sont sautées, personne ne reçoi
 une unité **est un seul pas**. La 359.2 le dit depuis l'autre bout — « *A Permanent leaves the Chain
 and becomes a Game Object* ». La fenêtre appartient aux **sorts**.
 
+<a id="deux-destinations-de-plus"></a>
+**DEUX DESTINATIONS DÉRIVÉES DE PLUS** (446.1, task-154), relues à l'exécution comme les trois autres :
+la Location de l'objet du FAIT (« *I may be moved WITH IT* », `Stealthy Pursuer` —
+`EffectStep` `#avec-lobjet-du-fait`) et celle d'un objet DÉSIGNÉ à un autre rang (« *Move an enemy
+unit. Then choose another enemy unit AT ITS DESTINATION* », `Dragon's Rage` —
+`RiftboundEffectCompiler` `#a-sa-destination`). Pour la seconde, les deux objets sont désignés à
+l'étape 2 et la destination en découle ; une seconde unité déjà à la Location de la première laisse le
+Move ignoré (446.1, 359.3.e.6) — moins que la carte, jamais plus. Mesure :
+[task-154](../../../../docs/tasks/task-154-sabotage-dragons-rage-udyr-warwick-dazzling-aurora-miss-fortune-stealthy-pursuer-et-cull-the-weak.md#mesures).
+
+<a id="un-mode-deja-choisi-ce-tour"></a>
+**UN MODE DÉJÀ PRIS CE TOUR N'EST PAS OFFERT, ET UNE CAPACITÉ MODALE EST FILTRÉE MODE PAR MODE**
+(355.3, 355.8, 402.3, task-154, ⚖️ n°1 en A, schéma 1.63). « *Choose one you've not chosen this turn* »
+(`Udyr, Wildman`) s'écrit `modeRestriction: not_chosen_this_turn` (CardAst 2.163) ; le mode retenu entre
+au registre du tour (`TurnLedger` `#les-modes-deja-choisis`) et tombe avec lui. Un lecteur unique
+(`RiftboundTargetChoice::abilityModeIsOpen()`) sert l'offre d'activation et l'offre de modes : un mode
+sans cible ou déjà pris n'est pas offert, et l'activation ne l'est plus quand aucun ne l'est. L'idiome
+[Repeat] (« *you haven't already chosen* », `Curtain Call`) garde son aveu. Mesure :
+[task-154](../../../../docs/tasks/task-154-sabotage-dragons-rage-udyr-warwick-dazzling-aurora-miss-fortune-stealthy-pursuer-et-cull-the-weak.md#mesures).
+
