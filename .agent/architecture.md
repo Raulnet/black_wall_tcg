@@ -15,20 +15,6 @@ décrites dans `.agent/conventions.md` (méthodes < 50 lignes, lignes < 120 cara
 < 10 méthodes par classe, ≤ 10 dépendances par constructeur). Si une classe de ce schéma
 dépasse ces seuils en pratique, la découper plutôt que l'étendre.
 
-## Structure src/
-
-# Architecture générale
-
-## Principe fondamental
-
-Le projet est séparé en deux couches :
-
-- `src/Core/` — moteur générique indépendant de tout jeu
-- `src/Plugin/{GameName}/` — implémentations spécifiques à chaque jeu
-
-Le moteur central ne connaît jamais les classes concrètes des plugins.
-Il ne communique avec eux qu'à travers les interfaces définies dans `src/Core/Contract/`.
-
 ## Structure project
 
 ```
