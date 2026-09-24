@@ -365,6 +365,16 @@ enum SuspensionStage: string
      */
     case EachSeatChoice = 'each_seat_choice';
 
+    /**
+     * <a id="dans-son-trash"></a>
+     * **416.6 — « *recycle 3 from your trash* »** (`Dr. Mundo, Expert`, task-156, schéma 1.64) : le
+     * contrôleur désigne en RÉSOLUTION les cartes de son Trash qu'il recycle, une à une, et ce ne
+     * sont pas des cibles (« *does not target the recycled cards* »). La zone est PUBLIQUE (108.2.d),
+     * à la différence de la main de la 422.1.a ; l'arrêt ne s'ouvre que quand le Trash en porte plus
+     * que le nombre (416.4, `EffectStep` `#recycler-depuis-le-trash`).
+     */
+    case TrashChoice = 'trash_choice';
+
     /** La règle qui fonde cet arrêt, pour le pas et le refus qui la citent. */
     public function rule(): string
     {
@@ -380,6 +390,7 @@ enum SuspensionStage: string
             self::ActivationCost => '416.3',
             self::Split => '355.14.e',
             self::EachSeatChoice => '411.1',
+            self::TrashChoice => '416.6',
         };
     }
 
@@ -406,6 +417,8 @@ enum SuspensionStage: string
             self::Resolution, self::Predict, self::Location, self::ResolutionCost, self::Split => false,
             // 355.10.e — « *chooses a unit to kill AS THE SPELL RESOLVES* ».
             self::EachSeatChoice => false,
+            // 416.6 — « *As that ability resolves* » : une RÉSOLUTION arrêtée.
+            self::TrashChoice => false,
             // 416.3 — comme le `BaseCost` : l'item est Pending, personne n'a résolu, et la réponse
             // rend la capacité finalisable plutôt qu'elle ne reprend une exécution
             // (`#pourquoi-pas-basecost`).
@@ -442,7 +455,8 @@ enum SuspensionStage: string
             self::Target, self::OptionalCost, self::Mode, self::Predict, self::Location,
             self::ResolutionCost, self::ActivationCost, self::Split => false,
             // 411.1 — un objet du BOARD que le siège contrôle, jamais une main.
-            self::EachSeatChoice => false,
+            // 416.6 — et le TRASH, jamais une main (`#dans-son-trash`).
+            self::EachSeatChoice, self::TrashChoice => false,
         };
     }
 
@@ -517,6 +531,12 @@ enum SuspensionStage: string
     }
 
     /** 355.14.e — la question est une RÉPARTITION de dégâts entre des cibles figées (`#split`). */
+    /** 416.6 — `#dans-son-trash`. */
+    public function asksForACardInTrash(): bool
+    {
+        return $this === self::TrashChoice;
+    }
+
     public function asksForASplit(): bool
     {
         return $this === self::Split;

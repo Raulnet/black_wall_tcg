@@ -101,4 +101,4 @@ Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make ad
 | [0092](0092-le-contexte-se-charge-par-domaine-de-travail.md) | 2026-09-24 | acceptée | Le contexte auto-chargé se découpe par domaine de travail : le socle à la racine, le reste où il sert |
 | [0093](0093-schema-1-62-le-prevent-value.md) | 2026-09-24 | acceptée | Schéma 1.62 — le Prevent Value (437) |
 | [0094](0094-schema-1-63-dou-part-un-move-et-les-modes-deja-choisis.md) | 2026-09-24 | acceptée | Schéma 1.63 — d'où part un Move, les modes déjà choisis, et la désignation par siège |
-| [0095](0095-schema-1-64-les-objets-tues-pour-payer.md) | 2026-09-24 | acceptée | Schéma 1.64 — les objets tués pour payer un coût additionnel « any number » |
+| [0095](0095-schema-1-64-les-objets-tues-pour-payer.md) | 2026-09-24 | acceptée | Schéma 1.64 — les objets tués pour payer un coût additionnel « any number », et le Trash qu'on désigne en résolution |

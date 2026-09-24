@@ -5812,6 +5812,128 @@ final readonly class RiftboundEffectCompiler
     }
 
     /**
+     * **359.3.e.14 — le rang dont le CONTRÔLEUR de l'objet accomplit ce pas**, ou `null` quand la
+     * forme n'est pas celle-là (task-156, `Hidden Blade`, `Detonate`).
+     *
+     * `source: {role: controller_of_binding}` sur une liaison posée par le rang PRÉCÉDENT, un Kill
+     * qui désigne : rien ne suspend entre les deux, donc le contrôleur lu juste avant la mort est
+     * encore dans la boucle quand ce pas arrive ({@see EffectStep} `#le-controleur-de-lobjet-tue`).
+     *
+     * @param array<string, mixed> $node
+     * @param array<string, int>   $bindings
+     * @param list<EffectStep>     $steps
+     */
+    private function killedObjectController(array $node, array $bindings, array $steps): ?int
+    {
+        $source = $node['source'] ?? null;
+
+        if (!is_array($source) || ($source['role'] ?? null) !== 'controller_of_binding'
+            || !is_string($source['targetBindingId'] ?? null)
+        ) {
+            return null;
+        }
+
+        $rank = $bindings[$source['targetBindingId']] ?? null;
+
+        if ($rank === null || $rank !== count($steps) - 1 || $steps[$rank]->effect !== ExecutableEffect::Kill
+            || $steps[$rank]->requirement === null
+        ) {
+            return null;
+        }
+
+        return $rank;
+    }
+
+    /**
+     * <a id="recycler-depuis-une-zone"></a>
+     * **416.1 / 355.9.a — un recyclage qui DÉSIGNE ce qu'il recycle**, ou `null` quand la forme n'est
+     * pas celle-là (task-156).
+     *
+     * ```
+     * 355.9.a.  … e.g. "Recycle a unit from your trash" targets a unit card in your trash.
+     * 416.1.b.  Runes are Recycled to the Rune Deck.
+     * 416.1.c.  Each player Recycles cards to their own Main Deck and Rune Deck …
+     * ```
+     *
+     * Deux formes, et chacune garde un refus nommé pour ce qui en déborde :
+     *
+     * - **une rune AMIE du Board** (« *recycle one of your runes* », `Sigil of the Storm`) — elle
+     *   retourne sous le Rune Deck de son propriétaire (161.2.b). Tout autre objet du Board refuse
+     *   `recycle.target:board` ;
+     * - **des cartes d'un Trash** (« *up to 4 cards from trashes* », `Forge of the Future`) — celui du
+     *   contrôleur, ou de CHAQUE joueur quand la zone n'a pas de propriétaire (`#toutes-les-zones`).
+     *
+     * @param array<string, mixed> $node
+     * @param array<string, int>   $bindings
+     *
+     * @throws EffectNotCompilable
+     */
+    private function recycledTargets(array $node, string $effectId, array $bindings): ?TargetRequirement
+    {
+        $target = $node['target'] ?? null;
+
+        if (!is_array($target) || !in_array($target['determiner'] ?? null, [self::SUPPORTED_DETERMINER, self::UP_TO_DETERMINER], true)
+            || ($target['reference'] ?? null) !== null
+        ) {
+            return null;
+        }
+
+        $from = $node['fromZone'] ?? null;
+
+        if ($from === null) {
+            $requirement = $this->requirement($node, 'target', $effectId, bindings: $bindings);
+
+            if ($requirement->cardTypeIds !== ['rune'] || $requirement->controller !== TargetController::Friendly
+                || $requirement->maximum !== null
+            ) {
+                throw new EffectNotCompilable(EffectCompilationRefusal::UnsupportedField, $effectId . '.target:board');
+            }
+
+            return $requirement;
+        }
+
+        if (!is_array($from) || ($from['zoneId'] ?? null) !== 'trash') {
+            return null;
+        }
+
+        $owner = is_array($from['owner'] ?? null) ? ($from['owner']['role'] ?? null) : null;
+
+        if ($owner !== null && $owner !== 'controller') {
+            return null;
+        }
+
+        return $this->requirement(
+            $node,
+            'target',
+            $effectId,
+            zone: TargetZone::Trash,
+            zoneOwner: $owner === null ? null : TargetController::Friendly,
+            bindings: $bindings,
+            anyCardInZone: true,
+            everyOwner: $owner === null,
+        );
+    }
+
+    /**
+     * **416.6 — « *recycle 3 from your trash* »** (`Dr. Mundo, Expert`, task-156) : un nombre, SON
+     * Trash, et aucune clause de cible — le contrôleur choisit en résolution
+     * ({@see EffectStep} `#recycler-depuis-le-trash`).
+     *
+     * @param array<string, mixed> $node
+     */
+    private function recyclesFromOwnTrash(array $node): bool
+    {
+        $from = $node['fromZone'] ?? null;
+        $amount = $node['amount'] ?? null;
+
+        return ($node['target'] ?? null) === null
+            && is_array($from) && ($from['zoneId'] ?? null) === 'trash'
+            && is_array($from['owner'] ?? null) && ($from['owner']['role'] ?? null) === 'controller'
+            && is_array($amount) && ($amount['kind'] ?? null) === 'constant' && is_int($amount['amount'] ?? null)
+            && $amount['amount'] >= 1;
+    }
+
+    /**
      * <a id="les-lecteurs-du-cout-additionnel"></a>
      * **356.2 — les deux lecteurs que le namer du coût additionnel emprunte** (task-156,
      * {@see AdditionalCostReaders} `#pourquoi-emprunter`).
@@ -6924,6 +7046,8 @@ final readonly class RiftboundEffectCompiler
             movesToLocationOfStep: $step->movesToLocationOfStep,
             eachSeatMay: $step->eachSeatMay,
             exchangesWithSource: $step->exchangesWithSource,
+            controllerOfStep: $step->controllerOfStep,
+            recyclesFromTrash: $step->recyclesFromTrash,
             movesToDefendedBattlefield: $step->movesToDefendedBattlefield,
             destinationIsBattlefield: $step->destinationIsBattlefield,
             // 422.1 / 124 — les deux derniers écrits depuis, recopiés pour la raison que le
@@ -11267,6 +11391,26 @@ final readonly class RiftboundEffectCompiler
             ? $this->channelPerformer($node, $bindings, $steps, $effectId, $effect)
             : [null, false];
 
+        // 359.3.e.14 / 355.10.d (task-156) — « *Kill a unit at a battlefield. ITS CONTROLLER draws
+        // 2* » (`Hidden Blade`) : le responsable est le contrôleur de l'objet que le rang PRÉCÉDENT
+        // tue, lu avant qu'il meure (`#le-controleur-de-lobjet-tue`). `source` est consommé pour
+        // cette seule forme ; toute autre garde son refus `draw.source`.
+        $controllerOfStep = $effect === ExecutableEffect::Draw ? $this->killedObjectController($node, $bindings, $steps) : null;
+
+        // 416 / 355.9.a (task-156) — un recyclage qui DÉSIGNE (« *recycle one of your runes* »,
+        // « *up to 4 cards from trashes* ») ou qui fait CHOISIR dans son Trash (« *recycle 3 from
+        // your trash* », 416.6) : `#recycler-depuis-une-zone`.
+        $recycledTargets = $effect === ExecutableEffect::Recycle && !$recyclesADesignatedCard && $bound === null
+            && !$redescribesTheRevealed
+            ? $this->recycledTargets($node, $effectId, $bindings)
+            : null;
+        $recyclesFromTrash = $effect === ExecutableEffect::Recycle && $recycledTargets === null
+            && !$recyclesADesignatedCard && !$redescribesTheRevealed && $this->recyclesFromOwnTrash($node);
+
+        if ($recycledTargets !== null) {
+            $requirement = $recycledTargets;
+        }
+
         // 194.1.c — `source` est CONSOMMÉ pour ce seul effet, la même discipline que `attachTo`,
         // `resource` ou `toZone` : un effet qui ne fait gagner aucun point ne le porte pas, et le
         // contrôle de représentabilité continue de le refuser pour tous les autres
@@ -11426,6 +11570,15 @@ final readonly class RiftboundEffectCompiler
                 continue;
             }
 
+            // 359.3.e.14 / 416 (task-156) — `killedObjectController()`, `recycledTargets()` et
+            // `recyclesFromOwnTrash()` viennent de lire ces champs (`#recycler-depuis-une-zone`).
+            if (($field === 'source' && $controllerOfStep !== null)
+                || (($field === 'target' || $field === 'fromZone') && $recycledTargets !== null)
+                || ($field === 'fromZone' && $recyclesFromTrash)
+            ) {
+                continue;
+            }
+
             // 424.3.a — `revealsAHand()` vient de lire `fromZone` ET `source` pour ce seul effet
             // (`#une-main-revelee`) : la même discipline que `toZone`/`fromZone` pour un Move.
             if (($field === 'fromZone' || $field === 'source') && $revealsAHand) {
@@ -11464,7 +11617,9 @@ final readonly class RiftboundEffectCompiler
         // 416 — « *recycle THAT card* » (`Sabotage`) : une carte, celle que le rang lié a désignée ;
         // le nombre est la liaison, pas un montant.
         $noAmount = $revealsAHand || $boundDiscard || $discardsWholeHand || $designations !== null
-            || ($recyclesADesignatedCard && $bound !== null);
+            || ($recyclesADesignatedCard && $bound !== null)
+            // 416 (task-156) — un recyclage qui désigne n'a pas de montant : ce sont ses cibles.
+            || $recycledTargets !== null;
 
         // 413.1 / 416.1 — « *draw it* » prend UNE carte, celle du dessus : le nombre est la règle
         // et non la carte (`#la-carte-revelee-est-lobjet-de-laction`). Un `place_in_zone` n'en
@@ -11531,6 +11686,9 @@ final readonly class RiftboundEffectCompiler
             // 422.1 — « *discards their hand* » : rien à choisir, donc rien à demander
             // ({@see EffectStep} `#la-main-entiere`).
             discardsWholeHand: $discardsWholeHand,
+            // 359.3.e.14 / 416.6 (task-156) — `#le-controleur-de-lobjet-tue`, `#recycler-depuis-le-trash`.
+            controllerOfStep: $controllerOfStep,
+            recyclesFromTrash: $recyclesFromTrash,
             // 108 / 124 — OÙ la carte va, et d'où elle se relit quand aucune cible ne la nomme
             // ({@see CardPlacement} `#deux-facons-de-nommer-la-carte`).
             placement: $placement === null
@@ -13382,6 +13540,7 @@ final readonly class RiftboundEffectCompiler
         bool $anyCardInZone = false,
         ?int $exactly = null,
         bool $readsExactly = false,
+        bool $everyOwner = false,
     ): TargetRequirement {
         // 818.1.b.1 — la cible d'un `attach` se lit dans `attachTo` et non dans `target`
         // (`ExecutableEffect` `#deux-selecteurs`). Le champ est un PARAMÈTRE et non une question
@@ -13607,6 +13766,8 @@ final readonly class RiftboundEffectCompiler
                 strval(...),
                 is_array($target['filter']['lacksCardTypeIds'] ?? null) ? $target['filter']['lacksCardTypeIds'] : [],
             )),
+            // 108.2 / 416.1.c (task-156) — « *from trashes* » (`TargetRequirement` `#toutes-les-zones`).
+            everyOwner: $everyOwner,
             // 811.5 / 107.3 — « *or [Hidden] card* » (`#ou-une-carte-cachee`).
             alternativeKeyword: $alternativeKeyword,
             // 464.2.c.3 — « *all enemy units in combat* » (`Cannon Barrage`, task-150).

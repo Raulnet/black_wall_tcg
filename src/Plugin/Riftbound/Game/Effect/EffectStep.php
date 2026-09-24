@@ -482,6 +482,25 @@ final readonly class EffectStep
          * numériques. Posé seulement sur un `move` qui désigne.
          */
         public bool $exchangesWithSource = false,
+        /**
+         * <a id="le-controleur-de-lobjet-tue"></a>
+         * **359.3.e.14 / 355.10.d — « *Kill a unit at a battlefield. ITS CONTROLLER draws 2* »**
+         * (`Hidden Blade`, task-156) : le siège qui accomplit est le CONTRÔLEUR de l'objet que le
+         * rang nommé vient d'agir, lu juste AVANT que ce rang s'exécute — l'objet a quitté le Board
+         * quand ce pas-ci arrive. Des instructions LIÉES : si le rang nommé est ignoré (sa cible n'est
+         * plus sur le Board), ce pas l'est aussi (359.3.e.14.a). Le rang est le PRÉCÉDENT, et rien ne
+         * suspend entre les deux (`EffectExecutor` `#le-controleur-lu-avant`) ; la 355.10.d dit que
+         * ce joueur n'est pas une cible. Exclusif des autres façons de nommer le responsable (411.1).
+         */
+        public ?int $controllerOfStep = null,
+        /**
+         * <a id="recycler-depuis-le-trash"></a>
+         * **416.6 — « *recycle 3 from your trash* »** (`Dr. Mundo, Expert`, task-156) : le contrôleur
+         * CHOISIT les cartes en résolution, et ce ne sont pas des cibles (416.6 : « *does not target
+         * the recycled cards* »). Le pas s'arrête sur l'arrêt `trash_choice` quand le Trash en porte
+         * plus que le nombre ; sinon il recycle tout (416.4, « *as many as possible* »), sans question.
+         */
+        public bool $recyclesFromTrash = false,
     ) {
         $this->assertCoherent();
 
@@ -626,6 +645,8 @@ final readonly class EffectStep
             movesToLocationOfStep: $this->movesToLocationOfStep,
             eachSeatMay: $this->eachSeatMay,
             exchangesWithSource: $this->exchangesWithSource,
+            controllerOfStep: $this->controllerOfStep,
+            recyclesFromTrash: $this->recyclesFromTrash,
             // schéma 1.52 — ni l'un ni l'autre ne porte de RANG : ils se recopient tels quels.
             onEventObject: $this->onEventObject,
             byPlayerOfEvent: $this->byPlayerOfEvent,
@@ -702,6 +723,8 @@ final readonly class EffectStep
             movesToLocationOfStep: $this->movesToLocationOfStep === null ? null : $this->movesToLocationOfStep + $by,
             eachSeatMay: $this->eachSeatMay,
             exchangesWithSource: $this->exchangesWithSource,
+            controllerOfStep: $this->controllerOfStep === null ? null : $this->controllerOfStep + $by,
+            recyclesFromTrash: $this->recyclesFromTrash,
             // schéma 1.52 — ni l'un ni l'autre ne porte de RANG : ils se recopient tels quels.
             onEventObject: $this->onEventObject,
             byPlayerOfEvent: $this->byPlayerOfEvent,
@@ -752,6 +775,8 @@ final readonly class EffectStep
             movesToLocationOfStep: $this->movesToLocationOfStep,
             eachSeatMay: $this->eachSeatMay,
             exchangesWithSource: $this->exchangesWithSource,
+            controllerOfStep: $this->controllerOfStep,
+            recyclesFromTrash: $this->recyclesFromTrash,
             // schéma 1.52 — ni l'un ni l'autre ne porte de RANG : ils se recopient tels quels.
             onEventObject: $this->onEventObject,
             byPlayerOfEvent: $this->byPlayerOfEvent,
@@ -879,6 +904,8 @@ final readonly class EffectStep
             $this->effect === ExecutableEffect::Discard && $this->boundToStep !== null => false,
             // 416 (task-154) — « *recycle that card* » : la liaison EST le nombre (une carte).
             $this->effect === ExecutableEffect::Recycle && $this->boundToStep !== null => false,
+            // 416.1 (task-156) — un recyclage qui DÉSIGNE : ses cibles sont le nombre.
+            $this->effect === ExecutableEffect::Recycle && $this->requirement !== null => false,
             // 422.1 — « *discards their hand* » : la TROISIÈME forme, et le nombre y serait un fait
             // fabriqué de la même façon que dans les deux du dessus (`#la-main-entiere`).
             $this->effect === ExecutableEffect::Discard && $this->discardsWholeHand => false,
@@ -1071,7 +1098,9 @@ final readonly class EffectStep
             + ($this->byEachSeat ? 1 : 0)
             // schéma 1.52 — la QUATRIÈME façon (`#le-siege-du-fait-accomplit`), comptée avec les
             // trois autres : « *up to ONE player* » ne se dit pas deux fois.
-            + ($this->byPlayerOfEvent ? 1 : 0);
+            + ($this->byPlayerOfEvent ? 1 : 0)
+            // 359.3.e.14 (task-156) — la CINQUIÈME (`#le-controleur-de-lobjet-tue`).
+            + ($this->controllerOfStep !== null ? 1 : 0);
 
         if ($responsible > 1) {
             throw new \LogicException(
@@ -1233,6 +1262,10 @@ final readonly class EffectStep
             && ($this->effect->choosesFromHand() || $this->effect === ExecutableEffect::Recycle)
             && $named === 1
             && $this->boundToStep !== null;
+        // 416.1 / 355.9.a (task-156) — un recyclage qui DÉSIGNE (« *recycle one of your runes* ») :
+        // une vraie cible de la 355.9.a, portée par sa contrainte.
+        $namesAnAntecedent = $namesAnAntecedent
+            || ($this->effect === ExecutableEffect::Recycle && $named === 1 && $this->requirement !== null);
 
         if (!$this->effect->needsTarget() && $named !== 0 && !$namesAnAntecedent) {
             throw new \LogicException(sprintf(

@@ -375,6 +375,15 @@ final readonly class RiftboundTargetView implements AffectedObjects
         // ({@see TargetZone} `#pourquoi-ici`). La zone est celle du CHOISISSEUR (740.1.a), et
         // c'est la seule raison pour laquelle cette méthode reçoit son siège.
         if ($requirement->zone !== null) {
+            // 108.2 / 416.1.c (task-156) — « *from trashes* » : la zone de CHAQUE joueur
+            // ({@see TargetRequirement} `#toutes-les-zones`), dans l'ordre des sièges.
+            if ($requirement->everyOwner) {
+                return [
+                    ...$this->inTheZone($board, $requirement->zone, $chooserIndex),
+                    ...$this->inTheZone($board, $requirement->zone, $chooserIndex, TargetController::Enemy),
+                ];
+            }
+
             return $this->inTheZone($board, $requirement->zone, $chooserIndex, $requirement->zoneOwner);
         }
 

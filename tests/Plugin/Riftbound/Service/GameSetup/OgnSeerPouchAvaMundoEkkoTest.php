@@ -23,7 +23,6 @@ use App\Plugin\Riftbound\Game\Play\TargetRequirement;
 use App\Plugin\Riftbound\Game\Play\TargetZone;
 use App\Plugin\Riftbound\Game\ZoneId;
 use App\Plugin\Riftbound\Service\DeckAnalyse\RiftboundCardAstReader;
-use App\Plugin\Riftbound\Service\GameSetup\EffectCompilationRefusal;
 use App\Plugin\Riftbound\Service\GameSetup\RiftboundEffectCompiler;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
@@ -67,9 +66,9 @@ final class OgnSeerPouchAvaMundoEkkoTest extends KernelTestCase
     }
 
     /**
-     * **416.6 — `Dr. Mundo` reste dehors sur « *recycle 3 from your trash* »** : le recyclage
-     * laisse CHOISIR les cartes en pleine résolution, un énumérateur que ce cadrage n'a pas écrit.
-     * Sa PREMIÈRE capacité, elle, se lit — le refus a descendu d'une capacité.
+     * **416.6 — `Dr. Mundo` entre avec la task-156** : « *recycle 3 from your trash* » laisse CHOISIR
+     * les cartes en pleine résolution, sur l'arrêt `trash_choice` (`SuspensionStage`
+     * `#dans-son-trash`). Il était refusé ici par `recycle.fromZone` ; ses deux capacités se lisent.
      */
     public function test_mundo_is_refused_on_his_second_text(): void
     {
@@ -77,8 +76,7 @@ final class OgnSeerPouchAvaMundoEkkoTest extends KernelTestCase
 
         $compiled = $this->compiler()->compile('ogn-109-298');
 
-        self::assertSame(EffectCompilationRefusal::UnsupportedField, $compiled->refusal);
-        self::assertSame('recycle.fromZone', $compiled->detail);
+        self::assertTrue($compiled->isExecutable, 'rule 416.6 (task-156)');
     }
 
     /**

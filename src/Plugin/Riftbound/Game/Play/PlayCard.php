@@ -1223,6 +1223,20 @@ final readonly class PlayCard
                 return true;
             }
 
+            // 416.6 (task-156) — « *recycle 3 from your trash* » : l'exécuteur ne s'arrête ici que
+            // quand le Trash en porte PLUS que le nombre (416.4), donc tout le nombre est dû.
+            if ($effect->steps[$suspendedAt]->recyclesFromTrash) {
+                $game->suspendResolution(new SuspendedResolution(
+                    $item->sourceInstanceId(),
+                    $item->controllerIndex,
+                    $suspendedAt,
+                    (int) $effect->steps[$suspendedAt]->amount,
+                    SuspensionStage::TrashChoice,
+                ));
+
+                return true;
+            }
+
             // 436.1 — le SECOND arrêt de zone privée, et il ne se borne pas sur la même zone :
             // la 436.4 dit « *as many as possible* » du **Main Deck** là où la 422.4 le dit de la
             // main, et la 436.4.a interdit que regarder provoque un Burn Out. Le `stage` posé est
@@ -2444,6 +2458,52 @@ final readonly class PlayCard
 
         $card->setExhausted(true);
         $this->cleanup->becomesOutstanding($game, CleanupTrigger::StatusChanged);
+        $game->answerSuspendedResolution();
+
+        return $card;
+    }
+
+    /**
+     * <a id="recycler-du-trash"></a>
+     * **416.6 — le contrôleur désigne UNE carte de son Trash, et elle est recyclée** (task-156,
+     * `Dr. Mundo, Expert`, {@see SuspensionStage::TrashChoice}).
+     *
+     * Le jumeau de {@see self::recycleForCost()} en RÉSOLUTION : même zone publique (108.2.d), même
+     * Game Action (`Recycle::toMainDeck()`), et la garde est ce que l'offre a déjà dit. Une carte à
+     * la fois (422.5 lue pour la 416.6) ; la 416.5 mélangerait les trois — ici chacune arrive sous la
+     * précédente, l'écart de `EffectExecutor` `#recycler-une-cible`.
+     *
+     * @throws TurnRuleViolationException 416.6 / 337.1 — rien n'attend, pas ce siège, ou pas cette carte
+     */
+    public function recycleFromTrash(Boardgame $game, int $seatIndex, string $instanceId): CardInstance
+    {
+        $suspended = $game->suspendedResolution();
+
+        if ($suspended === null || $suspended->isAnswered() || !$suspended->stage->asksForACardInTrash()) {
+            throw new TurnRuleViolationException(
+                'Rule 416.6: no resolution is waiting for a card of a trash to be recycled.',
+                '416.6',
+                RefusalCode::NobodyIsAwaited,
+            );
+        }
+
+        if ($suspended->seatIndex !== $seatIndex) {
+            throw new TurnRuleViolationException(
+                sprintf('Rule 416.6: seat %d is not the one recycling from its trash.', $seatIndex),
+                '416.6',
+                RefusalCode::NotYourSeat,
+            );
+        }
+
+        $player = $game->player($seatIndex);
+        $card = $player->trash->remove($instanceId)
+            ?? throw new TurnRuleViolationException(
+                sprintf('Rule 416.6: "%s" is not in the trash of seat %d.', $instanceId, $seatIndex),
+                '416.6',
+                RefusalCode::ActionNotOffered,
+            );
+
+        $this->recycleAction->toMainDeck($game, $game->player($card->ownerIndex()), [$card], 'from_trash');
         $game->answerSuspendedResolution();
 
         return $card;

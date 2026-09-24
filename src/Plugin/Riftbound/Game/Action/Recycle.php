@@ -44,6 +44,27 @@ final class Recycle
     }
 
     /**
+     * <a id="une-rune-sous-son-deck"></a>
+     * **416.1.b / 161.2.b — UNE rune du Board sous le Rune Deck de son propriétaire** (task-156,
+     * `Sigil of the Storm`, « *recycle one of your runes* »).
+     *
+     * **Une et une seule**, et c'est la borne de la 416.5.a : deux runes recyclées ensemble le sont
+     * « *in the order of their owner's choosing* », une décision que ce moteur ne prend pas — le
+     * pluriel reste absent plutôt que deviné, la stance de `AddAbilities::recycle()` (164.2.b), qui
+     * recycle une rune pour du Power et passe par le même geste. Celle-ci n'ajoute rien au pool :
+     * c'est un effet, pas la capacité de la rune. La rune doit déjà avoir quitté le Board.
+     */
+    public function runeToRuneDeck(Boardgame $game, Player $owner, CardInstance $rune): void
+    {
+        // Une rune dans un deck n'a pas d'état épuisé (416.1.b) — elle en ressortirait prête ou non
+        // selon la façon dont elle est partie.
+        $rune->setExhausted(false);
+        $this->zones->underneath($game, $rune, ZoneId::RuneDeck, $owner->runeDeck);
+
+        $game->emit(new EmittedEvent(GameEvent::Recycle, $owner->index, null, [$rune->instanceId]));
+    }
+
+    /**
      * Rule 416.5 — "If 2 or more cards are Recycled to the Main Deck simultaneously, they are
      * placed on the bottom of that deck in a random order."
      *

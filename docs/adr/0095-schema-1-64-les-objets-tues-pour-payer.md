@@ -1,4 +1,4 @@
-# ADR 0095 — Schéma 1.64 — les objets tués pour payer un coût additionnel « any number »
+# ADR 0095 — Schéma 1.64 — les objets tués pour payer un coût additionnel « any number », et le Trash qu'on désigne en résolution
 
 **Date** : 2026-09-24
 **Statut** : acceptée
@@ -37,11 +37,28 @@ s'y appliquent, et la table des cibles ne doit pas les voir.
 (`additional:{n}`)** : l'⚖️ n°1 de la task-143 a posé UNE clef de déclaration, `additional`, et un
 nombre dans l'identifiant en ferait autant qu'il y a de candidates ; il faudrait aussi le stocker.
 
+### Et une seconde valeur, `trash_choice` (task-156 T3)
+
+```
+416.6. This action, when instructed, is sometimes formatted as "Recycle X from [Zone]." That means
+       to take X cards of the instructed player's choice from the relevant zone and recycle them.
+       Such an instruction does not target the recycled cards.
+```
+
+`Dr. Mundo, Expert` (« *At the start of your Beginning Phase, recycle 3 from your trash* ») fait
+CHOISIR les cartes en résolution, dans une zone PUBLIQUE (108.2.d) : aucun arrêt ne demandait une
+carte d'un Trash en résolution — la défausse de la 422.1.a demande dans une main privée, le recyclage
+de coût de la 1.44 porte sur un item Pending. `suspendedResolution.stage` gagne donc la valeur
+**`trash_choice`** (`SuspensionStage::TrashChoice`, règle 416.6), ouverte seulement quand le Trash en
+porte plus que le nombre (416.4 : sinon tout le Trash, sans question). Les deux ajouts vont dans la
+même version parce qu'ils sont livrés par la même task.
+
 ## Ce qu'un payload 1.63 signifie
 
-**« *Aucun objet n'a été tué pour payer.* »** C'est la lecture **EXACTE** : le compilateur refusait
-`additional_cost:optional:kill:cost_modifier`, donc rien ne pouvait écrire ces clefs. La relecture
-**LÈVE** sur une valeur qui ne nomme pas une instance (`ChainItem::fromArray()`).
+**« *Aucun objet n'a été tué pour payer, aucun Trash n'est demandé.* »** C'est la lecture **EXACTE** :
+le compilateur refusait `additional_cost:optional:kill:cost_modifier` et `recycle.fromZone`, donc rien
+ne pouvait écrire ces clefs ni cet arrêt. La relecture **LÈVE** sur une valeur qui ne nomme pas une
+instance (`ChainItem::fromArray()`) et sur un arrêt inconnu (`SuspensionStage::from()`).
 
 ## Conséquences
 
@@ -49,5 +66,7 @@ nombre dans l'identifiant en ferait autant qu'il y a de candidates ; il faudrait
   436.1.a (réemployée, règle 355.13) permet de s'arrêter à tout moment, zéro compris ;
 - la forme déclarée se chiffre, à l'offre, au prix de la forme nue (personne n'est encore mort) : une
   carte payable SEULEMENT en tuant n'est pas offerte — le moteur offre moins que la carte (ADR 0006) ;
+- `Dr. Mundo, Expert` entre ; les cartes choisies arrivent une à une sous le Main Deck, et non dans
+  l'ordre aléatoire de la 416.5 — un écart nommé, qu'aucune carte ne relit ;
 - `Kraken Hunter` (« *for each buff you spend* », que la grammaire écrit « *for each friendly* ») et
   `Atakhan` (deux remises liées) restent refusés par leur nom.

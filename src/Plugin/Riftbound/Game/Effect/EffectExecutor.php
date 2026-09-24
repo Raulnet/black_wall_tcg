@@ -313,9 +313,56 @@ final readonly class EffectExecutor
         $targets = $single;
         /** @var array<int, int> $channeled 430.5 — rang d'un Channel → runes posées (`#le-manque-est-transitoire`) */
         $channeled = [];
+        // <a id="le-controleur-lu-avant"></a>
+        // 359.3.e.14 (task-156) — rang d'un Kill → le contrôleur de son objet, lu AVANT qu'il meure,
+        // ou `null` quand le Kill est ignoré (sa cible n'est plus sur le Board) : « *Its controller
+        // draws 2* » lit ce nombre au rang suivant, et la 359.3.e.14.a ignore la pioche quand le Kill
+        // l'a été. Transitoire comme `$channeled` : rien ne suspend entre les deux rangs
+        // (`RiftboundEffectCompiler::killedObjectController()`).
+        /** @var array<int, int|null> $controllers */
+        $controllers = [];
+        $readControllers = array_filter(array_map(
+            static fn (EffectStep $step): ?int => $step->controllerOfStep,
+            $effect->steps,
+        ), static fn (?int $rank): bool => $rank !== null);
 
         foreach ($effect->steps as $index => $step) {
             if ($index < $fromStep) {
+                continue;
+            }
+
+            if (in_array($index, $readControllers, true)) {
+                $controllers[$index] = $this->onBoard($game, $step, $targets[$index] ?? null)?->controllerIndex();
+            }
+
+            if ($step->controllerOfStep !== null) {
+                $controller = $controllers[$step->controllerOfStep] ?? null;
+
+                if ($controller !== null) {
+                    $this->perform($game, $controller, $step, $index, $targets, $sourceInstanceId, $effect->address, $facts, $effect->purpose, $multi, $identity);
+                }
+
+                continue;
+            }
+
+            // 416.6 / 416.4 (task-156) — « *recycle 3 from your trash* » : une question quand le
+            // Trash en porte plus que le nombre, et tout le Trash sans question sinon
+            // ({@see EffectStep} `#recycler-depuis-le-trash`). La réponse est faite par `PlayCard`.
+            if ($step->recyclesFromTrash) {
+                $trash = $game->player($seatIndex)->trash;
+
+                if ($trash->count() > (int) $step->amount) {
+                    return $index;
+                }
+
+                $cards = $trash->cards();
+
+                foreach ($cards as $card) {
+                    $trash->remove($card->instanceId);
+                }
+
+                $this->recycle->toMainDeck($game, $game->player($seatIndex), $cards, 'from_trash');
+
                 continue;
             }
 
@@ -1142,9 +1189,12 @@ final readonly class EffectExecutor
             // (`#recycler-le-reste`).
             // 416 / 424.3.a (task-154) — « *recycle THAT card* » : la carte que le rang lié a
             // désignée dans une main révélée (`#recycler-la-carte-designee`).
-            ExecutableEffect::Recycle => $step->boundToStep !== null
-                ? $this->recycleDesignated($game, $chosen)
-                : $this->recycleTheRest($game, $seatIndex, $step, $chosen),
+            ExecutableEffect::Recycle => match (true) {
+                $step->boundToStep !== null => $this->recycleDesignated($game, $chosen),
+                // 416.1 (task-156) — une carte DÉSIGNÉE à l'étape 2 (`#recycler-une-cible`).
+                $step->requirement !== null => $this->recycleTarget($game, $chosen),
+                default => $this->recycleTheRest($game, $seatIndex, $step, $chosen),
+            },
 
             // 108 / 124 — la carte change de zone (`#changer-de-zone`).
             ExecutableEffect::PlaceInZone => $this->placeInZone($game, $seatIndex, $step, $chosen, $sourceInstanceId),
@@ -1395,6 +1445,46 @@ final readonly class EffectExecutor
             if ($card !== null) {
                 $player->hand->remove($card->instanceId);
                 $this->recycle->toMainDeck($game, $player, [$card], 'designated');
+
+                return;
+            }
+        }
+    }
+
+    /**
+     * <a id="recycler-une-cible"></a>
+     * **416.1 — la carte désignée retourne sous le deck de son PROPRIÉTAIRE** (task-156, `Sigil of
+     * the Storm`, `Forge of the Future`).
+     *
+     * ```
+     * 416.1.b. Runes are Recycled to the Rune Deck.
+     * 416.1.c. Each player Recycles cards to their own Main Deck and Rune Deck, regardless of which
+     *          player is instructed to perform the Recycle action.
+     * ```
+     *
+     * Une rune du Board part sous le Rune Deck (161.2.b) ; une carte d'un Trash sous le Main Deck,
+     * par la Game Action unique (`Recycle::toMainDeck()`). Une carte qui n'est plus où elle a été
+     * désignée est ignorée (359.3.e.6). **Un par un, et c'est un écart nommé** : « *up to 4* » en
+     * recycle plusieurs d'un coup, et la 416.5 les place dans un ordre aléatoire ; ici chacun arrive
+     * sous le précédent dans l'ordre des désignations. Aucune carte du corpus ne relit cet ordre.
+     */
+    private function recycleTarget(Boardgame $game, ?string $chosen): void
+    {
+        foreach ($game->players() as $player) {
+            $rune = $chosen === null ? null : $player->base->find($chosen);
+
+            if ($rune !== null) {
+                $player->base->remove($rune->instanceId);
+                $this->recycle->runeToRuneDeck($game, $game->player($rune->ownerIndex()), $rune);
+
+                return;
+            }
+
+            $card = $chosen === null ? null : $player->trash->find($chosen);
+
+            if ($card !== null) {
+                $player->trash->remove($card->instanceId);
+                $this->recycle->toMainDeck($game, $game->player($card->ownerIndex()), [$card], 'designated');
 
                 return;
             }

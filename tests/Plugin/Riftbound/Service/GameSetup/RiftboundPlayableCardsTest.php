@@ -773,6 +773,8 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         'ogn-105-298',
         'ogn-106-298',
         'ogn-107-298',
+        // **416.6 (task-156)** — `Dr. Mundo, Expert` : « *recycle 3 from your trash* », l'arrêt `trash_choice`.
+        'ogn-109-298',
         'ogn-110-298',
         'ogn-111-298',
         'ogn-113-298',
@@ -840,6 +842,8 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         'ogn-199-298',
         'ogn-210-298',
         'ogn-211-298',
+        // **416.1.c / 108.2 (task-156)** — `Forge of the Future` : « *up to 4 cards from trashes* ».
+        'ogn-212-298',
         'ogn-215-298',
         'ogn-216-298',
         'ogn-217-298',
@@ -1280,6 +1284,8 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         'ogn-106-298',
         'ogn-107-298',
         'ogn-108-298',
+        // **416.6 (task-156)** — `Dr. Mundo, Expert` : « *recycle 3 from your trash* », l'arrêt `trash_choice`.
+        'ogn-109-298',
         'ogn-110-298',
         'ogn-111-298',
         'ogn-113-298',
@@ -1354,6 +1360,8 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         'ogn-208-298',
         'ogn-210-298',
         'ogn-211-298',
+        // **416.1.c / 108.2 (task-156)** — `Forge of the Future` : « *up to 4 cards from trashes* ».
+        'ogn-212-298',
         'ogn-215-298',
         'ogn-216-298',
         'ogn-217-298',

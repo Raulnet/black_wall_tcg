@@ -1799,6 +1799,8 @@ final readonly class RiftboundPlayCardAction
             // 411.1 — la CINQUIÈME lecture de la même question (task-154) : ce que le siège désigne
             // parmi SES objets meurt avec ceux des autres une fois le dernier passé.
             $suspended->stage->asksEachSeatToChoose() => $this->designateForEachSeat($board, $seatIndex, $suspended, $instanceId),
+            // 416.6 (task-156) — « *recycle 3 from your trash* » (`PlayCard` `#recycler-du-trash`).
+            $suspended->stage->asksForACardInTrash() => $this->playCard->recycleFromTrash($board, $seatIndex, $instanceId),
             // 416.6 / 422 — la QUATRIÈME lecture de la même question : ce qu'on désigne paie un
             // COÛT (416.3), donc avant que l'item soit finalisé et non pendant une résolution. Le
             // geste dépend de la ZONE, et la zone se dérive de la composante impayée
@@ -2111,7 +2113,9 @@ final readonly class RiftboundPlayCardAction
         return $this->activationCostChoice->isPublic($board)
             // 107.1.d — « *each player kills one of their units* » désigne sur le Board, public
             // ({@see RiftboundEachSeatChoice} `#publique`).
-            || $board->suspendedResolution()?->stage->asksEachSeatToChoose() === true;
+            || $board->suspendedResolution()?->stage->asksEachSeatToChoose() === true
+            // 108.2.d (task-156) — le Trash est public ({@see SuspensionStage} `#dans-son-trash`).
+            || $board->suspendedResolution()?->stage->asksForACardInTrash() === true;
     }
 
     /**

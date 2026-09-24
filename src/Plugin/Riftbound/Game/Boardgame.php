@@ -1138,7 +1138,10 @@ final class Boardgame implements \JsonSerializable
      * `ChainItem` `#tues-pour-payer`). Un payload 1.63 se lit donc « ***aucun objet n'a été tué pour
      * payer*** », ce qui est la lecture **EXACTE** : le compilateur refusait
      * `additional_cost:optional:kill:cost_modifier`. La relecture **LÈVE** sur une valeur qui ne nomme
-     * pas une instance (`ChainItem::fromArray()`).
+     * pas une instance (`ChainItem::fromArray()`). Elle ajoute AUSSI la valeur **`trash_choice`** à
+     * `suspendedResolution.stage` (416.6 : « *recycle 3 from your trash* », le contrôleur désigne en
+     * résolution, `SuspensionStage` `#dans-son-trash`) : un payload 1.63 se lit « ***aucun Trash
+     * n'est demandé*** », lecture exacte — le compilateur refusait `recycle.fromZone`.
      */
     public const SCHEMA_VERSION = '1.64';
 

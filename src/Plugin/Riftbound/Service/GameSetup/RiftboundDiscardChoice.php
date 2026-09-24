@@ -78,6 +78,18 @@ final readonly class RiftboundDiscardChoice
         // `POST /action` refuserait, et le refus se lirait comme une règle du jeu — le silence que
         // `#jamais-deux-listes` refuse. Le discriminant vit sur l'arrêt et pas ici
         // ({@see SuspensionStage} `#deux-axes`), parce que c'est lui qui sait ce qu'il a demandé.
+        // 416.6 (task-156) — le Trash du siège attendu, zone PUBLIQUE (108.2.d) : le même énumérateur
+        // et la même forme d'offre que la main, une autre zone (`SuspensionStage` `#dans-son-trash`).
+        if ($suspended->stage->asksForACardInTrash()) {
+            return [
+                'suspended' => $suspended,
+                'actions' => $this->actions->forHand(
+                    $suspended->stepIndex,
+                    $this->hands->describe($board->player($suspended->seatIndex)->trash->cards()),
+                ),
+            ];
+        }
+
         if (!$suspended->stage->asksForACardInHand()) {
             return null;
         }

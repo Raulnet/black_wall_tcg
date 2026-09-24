@@ -318,7 +318,19 @@ final readonly class TargetRequirement
          * carte posée dans une Facedown Zone la porte. `null` partout ailleurs.
          */
         public ?PrintedOnlyKeyword $alternativeKeyword = null,
+        /**
+         * <a id="toutes-les-zones"></a>
+         * **108.2 / 416.1.c — « *Recycle up to 4 cards from TRASHES* »** (`Forge of the Future`,
+         * task-156) : la zone hors Board de CHAQUE joueur, et pas celle du choisisseur. Chaque carte
+         * désignée retourne au deck de son PROPRIÉTAIRE (416.1.c). N'a de sens qu'avec `$zone` ;
+         * `false` partout ailleurs.
+         */
+        public bool $everyOwner = false,
     ) {
+        if ($everyOwner && ($zone === null || $zoneOwner !== null)) {
+            throw new \LogicException('Rule 108.2: every owner\'s zone is a zone, and nobody\'s in particular.');
+        }
+
         if ($minimum !== null && ($maximum === null || $minimum < 1 || $minimum > $maximum)) {
             // 355.14 — un plancher sans plafond ne dit pas combien, et un plancher au-dessus du
             // plafond ne décrit aucun coup. Le seul couple du corpus est `minimum === maximum`.
@@ -679,11 +691,11 @@ final readonly class TargetRequirement
     /**
      * Ce que la contrainte demande, dans une forme qu'un journal et un écran peuvent lire.
      *
-     * @return array{cardTypeIds: list<string>, controller: string|null, atBattlefield: bool, atSourceLocation: bool, tag: string|null, onChain: bool, state: string|null, zone: string|null, costBound: array{maxEnergy: int|null, maxPower: int|null}|null, playerRole: string|null, mightBound: string|null, keyword: string|null, excludes: string|null, maximum: int|null, sameLocation: bool, minimum: int|null, inCombat: bool, attachedToSource: bool, lacksCardTypeIds: list<string>, alternativeKeyword: string|null}
+     * @return array{cardTypeIds: list<string>, controller: string|null, atBattlefield: bool, atSourceLocation: bool, tag: string|null, onChain: bool, state: string|null, zone: string|null, costBound: array{maxEnergy: int|null, maxPower: int|null}|null, playerRole: string|null, mightBound: string|null, keyword: string|null, excludes: string|null, maximum: int|null, sameLocation: bool, minimum: int|null, inCombat: bool, attachedToSource: bool, lacksCardTypeIds: list<string>, alternativeKeyword: string|null, everyOwner?: true}
      */
     public function describe(): array
     {
-        return [
+        $shape = [
             'cardTypeIds' => $this->cardTypeIds,
             'controller' => $this->controller?->value,
             'atBattlefield' => $this->atBattlefield,
@@ -705,5 +717,13 @@ final readonly class TargetRequirement
             'lacksCardTypeIds' => $this->lacksCardTypeIds,
             'alternativeKeyword' => $this->alternativeKeyword?->value,
         ];
+
+        // 108.2 (task-156) — ABSENTE sauf quand elle est vraie : les formes publiées avant gardent
+        // leur contrat caractère pour caractère.
+        if ($this->everyOwner) {
+            $shape['everyOwner'] = true;
+        }
+
+        return $shape;
     }
 }
