@@ -122,6 +122,7 @@ final readonly class EmittedEvent
      * @param ZoneId|null $playedFrom             419.1.a — la zone d'où la carte est partie, posée
      *                                            au seul cri de `card_played` et **TRANSITOIRE**
      *                                            (`#lorigine-ne-se-stocke-pas`)
+     * @param list<string> $activatedFor          383.4.g.1 — `#une-activation`
      */
     public function __construct(
         public GameEvent $event,
@@ -130,6 +131,14 @@ final readonly class EmittedEvent
         public array $participantInstanceIds = [],
         public EventFacts $facts = new EventFacts(),
         public ?ZoneId $playedFrom = null,
+        /**
+         * <a id="une-activation"></a>
+         * **383.4.g.1 — les seules sources qui ENTENDENT ce fait**, `[]` pour tout fait réel
+         * (task-159, `Reckoner's Arena`, {@see \App\Plugin\Riftbound\Game\Effect\ActivatedTriggersInstruction}).
+         * Un fait d'activation n'entre jamais au registre du tour (`Boardgame::emitActivation()`),
+         * donc ce champ n'est jamais sérialisé.
+         */
+        public array $activatedFor = [],
     ) {
     }
 

@@ -12,6 +12,7 @@ use App\Plugin\Riftbound\Game\Cleanup\UnitMight;
 use App\Plugin\Riftbound\Game\DeclaredTokenCharacteristics;
 use App\Plugin\Riftbound\Game\Delayed\DelayedQuantifier;
 use App\Plugin\Riftbound\Game\Delayed\DelayedWindow;
+use App\Plugin\Riftbound\Game\Effect\ActivatedTriggersInstruction;
 use App\Plugin\Riftbound\Game\Effect\CardPlacement;
 use App\Plugin\Riftbound\Game\Effect\CompiledEffect;
 use App\Plugin\Riftbound\Game\Effect\Condition\AdditionalCostWasPaid;
@@ -4200,13 +4201,18 @@ final readonly class RiftboundEffectCompiler
             throw new EffectNotCompilable(EffectCompilationRefusal::UnsupportedTrigger, 'ordinal:filtered_subject:state');
         }
 
-        if ($ordinal !== null && $location !== TriggerSubject::LOCATION_ANY) {
+        // 355.8 / 383.1 (task-159) — « *here* » sur un `chosen` SEUL se relit sur un fait passé : le
+        // choix note la Location de l'objet (`EventFact` `#le-lieu-du-choix`, `The Dreaming Tree`).
+        // Tout autre lieu garde son refus.
+        if ($ordinal !== null && $location !== TriggerSubject::LOCATION_ANY
+            && !($location === TriggerSubject::LOCATION_HERE && $events === [GameEvent::Chosen])
+        ) {
             throw new EffectNotCompilable(EffectCompilationRefusal::UnsupportedTrigger, 'ordinal:filtered_subject:location');
         }
 
-        if ($ordinal !== null && $qualifiers !== []) {
-            throw new EffectNotCompilable(EffectCompilationRefusal::UnsupportedTrigger, 'ordinal:filtered_subject:qualifier');
-        }
+        // 383.1 (task-159) — une CIRCONSTANCE du fait se relit sur un fait passé : les quatre
+        // qualificatifs lisent la charge utile (`EventQualifier::isSatisfiedBy()`), et le registre du
+        // tour la garde ({@see \App\Plugin\Riftbound\Game\Trigger\TurnLedger}).
 
         return new TriggerListener(
             $abilityIndex,
@@ -6812,6 +6818,14 @@ final readonly class RiftboundEffectCompiler
             return;
         }
 
+        // 383.4.g.1 (task-159) — « *activate the conquer effects of units here* » (`Reckoner's Arena`) :
+        // une émission synthétique et non une suite d'instructions (`#activer-les-conquer`).
+        if ($kind === 'activate_triggers') {
+            $steps[] = $this->activatedTriggersStep($node);
+
+            return;
+        }
+
         // 355.10.d / 383.3.a.3 (task-151) — « *For each friendly unit, you may spend its buff to
         // ready it* » : N questions à UN rang (`#pour-chaque-membre`).
         if ($kind === 'for_each') {
@@ -9352,6 +9366,44 @@ final readonly class RiftboundEffectCompiler
         );
 
         return $hoisted ? new EffectStep($instruction, optional: true) : new EffectStep($instruction);
+    }
+
+    /**
+     * <a id="activer-les-conquer"></a>
+     * **383.4.g.1 — « *activate the conquer effects of units HERE* »**, seule forme lue : l'événement
+     * est `conquered` et la population est toute unité à la Location de la source
+     * ({@see ActivatedTriggersInstruction} `#une-emission-synthetique`). « *Repeat this gear's play
+     * effect* » (`Sprite Fountain`, `card_played`) garde un refus nommé.
+     *
+     * @param array<string, mixed> $node
+     *
+     * @throws EffectNotCompilable
+     */
+    private function activatedTriggersStep(array $node): EffectStep
+    {
+        $eventId = is_string($node['eventId'] ?? null) ? $node['eventId'] : 'malformed';
+
+        if ($eventId !== GameEvent::Conquered->value) {
+            throw new EffectNotCompilable(EffectCompilationRefusal::UnsupportedNode, 'activate_triggers:' . $eventId);
+        }
+
+        $of = is_array($node['of'] ?? null) ? $node['of'] : [];
+        $filter = is_array($of['filter'] ?? null) ? $of['filter'] : [];
+        $rest = array_filter(
+            $filter,
+            static fn (mixed $value, string $key): bool => !in_array($key, ['cardTypeIds', 'namedConditions'], true)
+                && $value !== null && $value !== [],
+            \ARRAY_FILTER_USE_BOTH,
+        );
+
+        if (($of['determiner'] ?? null) !== self::EACH_DETERMINER || ($filter['cardTypeIds'] ?? null) !== ['unit']
+            || ($filter['namedConditions'] ?? null) !== [self::TARGET_HERE] || $rest !== []
+            || ($of['zone'] ?? null) !== null || ($of['reference'] ?? null) !== null
+        ) {
+            throw new EffectNotCompilable(EffectCompilationRefusal::UnsupportedNode, 'activate_triggers:of');
+        }
+
+        return new EffectStep(new ActivatedTriggersInstruction(GameEvent::Conquered));
     }
 
     /** 359.3.f.1 — la condition est-elle un prédicat de SOURCE portant sur la source (`self`) ? */

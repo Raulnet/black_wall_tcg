@@ -117,6 +117,16 @@ enum EventFact: string
      */
     case Buffed = 'buffed';
 
+    /**
+     * <a id="le-lieu-du-choix"></a>
+     * **355.8 / 383.1 — la Location de l'objet CHOISI au moment du choix** (schéma 1.66, task-159,
+     * `The Dreaming Tree`), `base:{siège}` ou `battlefield:{rang}`, ABSENTE pour un objet hors du
+     * Board. Posée par `ChainProcess::finalize()` sur chaque `chosen`, et c'est elle qui rend
+     * lisible « *a friendly unit HERE … for the first time each turn* » sur un fait PASSÉ : l'unité
+     * a pu bouger depuis, le registre garde où elle était quand on l'a choisie.
+     */
+    case ChosenAt = 'chosen_at';
+
     /** Le numéro de règle qui fonde cette clef — cité par le journal et par un refus. */
     public function rule(): string
     {
@@ -131,6 +141,7 @@ enum EventFact: string
             self::Stunned => '423.1.a',
             self::MovedFrom => '420.1',
             self::Buffed => '705',
+            self::ChosenAt => '355.8',
         };
     }
 
@@ -148,7 +159,7 @@ enum EventFact: string
             self::EnergySpent, self::ExcessDamage, self::MightyParticipants => is_int($value) && $value >= 0,
             self::AfterAttack, self::OpenBattlefield, self::AdditionalCostPaid, self::Stunned, self::Buffed => is_bool($value),
             // 197 — une Location : une Base (107.1.b) ou un Battlefield (107.2.b), par son rang.
-            self::MovedFrom => is_string($value) && preg_match('/^(base|battlefield):\d+$/', $value) === 1,
+            self::MovedFrom, self::ChosenAt => is_string($value) && preg_match('/^(base|battlefield):\d+$/', $value) === 1,
         };
     }
 }

@@ -67,18 +67,15 @@ final class OgnCannonMobilizeTeemoTest extends KernelTestCase
     }
 
     /**
-     * **383.1 — `The Dreaming Tree` reste dehors, sous le nom de son LIEU** : « *a friendly unit
-     * here* » passée peut avoir bougé depuis, donc le rang ne se relit pas sans supposer
-     * (`RiftboundEffectCompiler` `#ordinal-et-filtre`).
+     * **383.1 — `The Dreaming Tree` ENTRE depuis la task-159** : le choix note la Location de
+     * l'objet (`EventFact` `#le-lieu-du-choix`), donc « *a friendly unit here* » passée se relit
+     * sans supposer (`BattlefieldActivationsTest`).
      */
-    public function test_the_dreaming_tree_is_refused_by_its_location(): void
+    public function test_the_dreaming_tree_compiles_on_the_noted_location(): void
     {
         $this->skipWithoutArtifacts();
 
-        $compiled = $this->compiler()->compile('ogn-292-298');
-
-        self::assertFalse($compiled->isExecutable);
-        self::assertSame('ordinal:filtered_subject:location', $compiled->detail);
+        self::assertTrue($this->compiler()->compile('ogn-292-298')->isExecutable);
     }
 
     /**

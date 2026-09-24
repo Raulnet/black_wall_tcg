@@ -2486,6 +2486,20 @@ final class Boardgame implements \JsonSerializable
      *
      * The queue is transient: see `$events` `#transitoire` for why it is never serialized.
      */
+    /**
+     * **383.4.g.1 — une activation, crié au détecteur et JAMAIS au registre du tour** (task-159) :
+     * « *as if they had fulfilled the named part of the condition* » ne fait pas qu'un Conquer ait eu
+     * lieu, donc aucun compte de la 383.1 ne doit le voir (`EmittedEvent` `#une-activation`).
+     */
+    public function emitActivation(EmittedEvent $event): void
+    {
+        if ($event->activatedFor === []) {
+            throw new \LogicException('Rule 383.4.g.1: an activation names the sources it activates.');
+        }
+
+        $this->events[] = $event;
+    }
+
     public function emit(EmittedEvent $event): void
     {
         $this->events[] = $event;

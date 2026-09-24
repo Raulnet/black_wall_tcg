@@ -634,7 +634,10 @@ final class EffectWrapperParser
                     'bindingId' => null, 'determiner' => 'each', 'quantity' => null,
                     'filter' => [
                         'cardTypeIds' => ['unit'], 'tags' => [], 'lacksTags' => [],
-                        'controller' => null, 'namedConditions' => [], 'lacksNamedConditions' => [],
+                        // 359.3.f.1 (task-159) — « *here* » RECORDED, the predicate every other
+                        // postnominal "here" writes: dropped, the activation reached every unit
+                        // on the board instead of the units at this battlefield (383.4.g.1).
+                        'controller' => null, 'namedConditions' => ['is_at_my_battlefield'], 'lacksNamedConditions' => [],
                         'hasKeywordIds' => [], 'excludes' => null,
                     ],
                     'zone' => null, 'reference' => null,

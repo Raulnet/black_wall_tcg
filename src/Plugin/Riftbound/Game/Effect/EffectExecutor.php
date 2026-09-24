@@ -582,6 +582,37 @@ final readonly class EffectExecutor
         return $conditional->condition->isSatisfiedBy($game, $seatIndex, $subject, $facts);
     }
 
+    /**
+     * **383.4.g.1 — un `conquered` par siège qui a des unités à la Location de la source**, entendu
+     * par elles seules (`EmittedEvent` `#une-activation`). Une source sans Location n'active rien
+     * (359.3.f.2.a).
+     */
+    private function activate(Boardgame $game, ?string $sourceInstanceId): void
+    {
+        foreach ($game->battlefields() as $battlefield) {
+            if ($battlefield->card->instanceId !== $sourceInstanceId) {
+                continue;
+            }
+
+            foreach ($game->players() as $player) {
+                $units = array_map(
+                    static fn (CardInstance $unit): string => $unit->instanceId,
+                    $battlefield->unitsOf($player->index),
+                );
+
+                if ($units !== []) {
+                    $game->emitActivation(new EmittedEvent(
+                        GameEvent::Conquered,
+                        $player->index,
+                        $battlefield->card->instanceId,
+                        $units,
+                        activatedFor: $units,
+                    ));
+                }
+            }
+        }
+    }
+
     /** 430.3 — combien de runes les Rune Decks portent encore, tous sièges confondus. */
     private function runesInRuneDecks(Boardgame $game): int
     {
@@ -657,6 +688,14 @@ final readonly class EffectExecutor
 
         // 359.3.d / 740 — un `conditional` est un pas comme un autre, et sa condition se lit ICI,
         // au rang qu'elle occupe (`#conditional`).
+        // 383.4.g.1 (task-159) — une activation crie au détecteur, elle n'agit sur rien
+        // ({@see ActivatedTriggersInstruction} `#une-emission-synthetique`).
+        if ($step->effect instanceof ActivatedTriggersInstruction) {
+            $this->activate($game, $sourceInstanceId);
+
+            return;
+        }
+
         if ($step->effect instanceof ConditionalInstruction) {
             $this->branch($game, $seatIndex, $step->effect, $index, $targets, $sourceInstanceId, $address, $facts, $purpose, $multi);
 

@@ -162,13 +162,13 @@ final class TheIdentityOfAFactTest extends KernelTestCase
     }
 
     /**
-     * **La somme close des QUATRE qui restent dehors, chacune sous un nom qui dit son chantier.**
+     * **La somme close des TROIS qui restent dehors (quatre avant la task-159), chacune sous un nom qui dit son chantier.**
      *
-     * Aucune des quatre ne porte plus `role:any_player` : ce rôle COMPILE
+     * Aucune des trois ne porte plus `role:any_player` : ce rôle COMPILE
      * ({@see RiftboundEffectCompiler} `#role-any-player`), donc les refus qui restent sont ceux
      * d'autres chantiers — c'est un refus plus PROFOND, donc un refus plus juste.
      */
-    public function test_the_four_that_stay_out_are_refused_by_their_own_name(): void
+    public function test_the_three_that_stay_out_are_refused_by_their_own_name(): void
     {
         $this->skipWithoutArtifacts();
 
@@ -181,9 +181,8 @@ final class TheIdentityOfAFactTest extends KernelTestCase
             // 383.4.a — le `matches_filter` porte `lacksNamedConditions: [is_token]`, qu'aucun
             // prédicat de sujet ne lit (task-80, `#etats-nommes`).
             'unl-215-219' => [EffectCompilationRefusal::UnsupportedTrigger, 'filter.lacksNamedConditions'],
-            // 383.1 — un ordinal sur un sujet FILTRÉ : le registre du tour porte des faits, pas les
-            // objets tels qu'ils étaient (task-75, `#la-nieme-fois`).
-            'ogn-292-298' => [EffectCompilationRefusal::UnsupportedTrigger, 'ordinal:filtered_subject:location'],
+            // **Task-159** — `The Dreaming Tree` (ogn-292-298) a quitté cette liste et ENTRE : le choix
+            // note la Location de l'objet (`EventFact` `#le-lieu-du-choix`, schéma 1.66).
             // 439.2 + 359.3.e.14 — « *Play a token. You may pay [Order] to ready **it*** » : « it »
             // est l'objet d'un pas antérieur qui le **CRÉE**, et un `create_token` n'inscrit rien
             // dans la table de la 355.15 — il n'a désigné personne. Ce qui le débloquerait est une

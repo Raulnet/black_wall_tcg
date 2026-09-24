@@ -119,6 +119,14 @@ final readonly class EventFacts implements \JsonSerializable
         return is_string($value) ? $value : null;
     }
 
+    /** 355.8 (task-159) — la Location de l'objet choisi au moment du choix (`EventFact` `#le-lieu-du-choix`). */
+    public function chosenAt(): ?string
+    {
+        $value = $this->values[EventFact::ChosenAt->value] ?? null;
+
+        return is_string($value) ? $value : null;
+    }
+
     /** 355.9.a.2 — la sorte de l'item qui a causé le fait, ou `null` quand rien ne l'a causé. */
     public function causeKind(): ?ChainItemKind
     {

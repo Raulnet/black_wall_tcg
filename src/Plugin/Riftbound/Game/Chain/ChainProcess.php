@@ -132,7 +132,15 @@ final readonly class ChainProcess
         }
 
         foreach ($item->chosenTargets() as $chosen) {
-            $game->emit(new EmittedEvent(GameEvent::Chosen, $item->controllerIndex, $chosen, facts: $facts));
+            // 355.8 / 383.1 (task-159) — OÙ l'objet était quand on l'a choisi (`EventFact`
+            // `#le-lieu-du-choix`), absent hors du Board.
+            $where = $game->locationOf($chosen);
+            $game->emit(new EmittedEvent(
+                GameEvent::Chosen,
+                $item->controllerIndex,
+                $chosen,
+                facts: $where === null ? $facts : $facts->with(EventFact::ChosenAt, $where),
+            ));
         }
 
         // <a id="la-finalisation-est-un-fait"></a>

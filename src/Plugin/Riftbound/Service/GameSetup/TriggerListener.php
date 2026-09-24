@@ -631,7 +631,21 @@ final readonly class TriggerListener
     public function requiresTheSource(): bool
     {
         return $this->object === TriggerSubject::OBJECT_SELF
-            || ($this->location === TriggerSubject::LOCATION_HERE && !$this->departsFromHere);
+            || ($this->location === TriggerSubject::LOCATION_HERE && !$this->departsFromHere && !$this->hearsAChoiceHere());
+    }
+
+    /**
+     * <a id="un-choix-ici"></a>
+     * **355.8 / 359.3.f.1 — « *When a player chooses a friendly unit HERE* »** (`The Dreaming Tree`,
+     * task-159) : le fait arrive à l'objet CHOISI, jamais au Battlefield, donc « *here* » se compare
+     * à la Location que le choix a notée (`EventFact` `#le-lieu-du-choix`) et non par
+     * `requiresTheSource()`. Vrai pour un sujet filtré qui n'écoute QUE `chosen`.
+     */
+    public function hearsAChoiceHere(): bool
+    {
+        return $this->location === TriggerSubject::LOCATION_HERE
+            && $this->object === TriggerSubject::OBJECT_FILTERED
+            && $this->allEvents() === [GameEvent::Chosen];
     }
 
     /**

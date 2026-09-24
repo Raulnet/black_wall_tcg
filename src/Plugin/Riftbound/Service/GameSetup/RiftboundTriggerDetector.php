@@ -284,6 +284,12 @@ final readonly class RiftboundTriggerDetector
                 }
 
                 foreach ($events as $event) {
+                    // 383.4.g.1 (task-159) — une activation n'est entendue que des sources qu'elle
+                    // nomme (`EmittedEvent` `#une-activation`).
+                    if ($event->activatedFor !== [] && !in_array($source['instanceId'], $event->activatedFor, true)) {
+                        continue;
+                    }
+
                     // 383.1 — **une fois par OBJET qui satisfait le sujet** (⚖️ n°1 de la task-80,
                     // option A) : « *when X happens* » compte des faits, et trois unités qui
                     // meurent d'un même Combat sont trois morts. `matches()` rend donc un COMPTE
@@ -334,8 +340,11 @@ final readonly class RiftboundTriggerDetector
         }
 
         // 383.3.d.1 — **après** les sources du Board, parce que l'ordre de cette file EST l'ordre de
-        // pose et qu'une capacité retardée n'a pas de place antérieure à revendiquer.
-        foreach ($this->delayed($board, $events) as $trigger) {
+        // pose et qu'une capacité retardée n'a pas de place antérieure à revendiquer. Une activation
+        // (383.4.g.1) n'atteint aucune retardée : ce ne sont pas des capacités des unités d'ici.
+        $real = array_values(array_filter($events, static fn (EmittedEvent $event): bool => $event->activatedFor === []));
+
+        foreach ($this->delayed($board, $real) as $trigger) {
             $triggered[] = $trigger;
         }
 
@@ -1242,6 +1251,12 @@ final readonly class RiftboundTriggerDetector
             return [];
         }
 
+        // 355.8 / 359.3.f.1 (task-159) — « *chooses a friendly unit HERE* » : la Location notée par
+        // le choix (`TriggerListener` `#un-choix-ici`).
+        if ($listener->hearsAChoiceHere() && !$this->chosenHere($board, $source, $event)) {
+            return [];
+        }
+
         if ($listener->requiresABattlefield() && !$this->atABattlefield($board, $source, $listener, $event)) {
             return [];
         }
@@ -1382,6 +1397,10 @@ final readonly class RiftboundTriggerDetector
         $seen = 0;
 
         foreach ($board->turnLedger()->sameEventsBefore($event) as $earlier) {
+            if ($listener->hearsAChoiceHere() && !$this->anEarlierChoiceHere($board, $source, $listener, $earlier, $event)) {
+                continue;
+            }
+
             $seen += count($this->matchingObjects($board, $source, $listener, $earlier));
         }
 
@@ -1389,6 +1408,41 @@ final readonly class RiftboundTriggerDetector
         $matching = $this->matchingObjects($board, $source, $listener, $event);
 
         return $position >= 0 && isset($matching[$position]) ? [$matching[$position]] : [];
+    }
+
+    /**
+     * 355.8 / 359.3.f.1 (task-159) — l'objet choisi était-il à la Location de la source au moment du
+     * choix ? Un Battlefield est sa propre Location (199.1) ; un fait sans lieu noté ne répond pas.
+     *
+     * @param array{selfInstanceId: string, controllerIndex: int, ...} $source
+     */
+    private function chosenHere(Boardgame $board, array $source, EmittedEvent $event): bool
+    {
+        $where = $event->facts->chosenAt();
+
+        return $where !== null && $where === $board->locationOfDesignated($source['selfInstanceId']);
+    }
+
+    /**
+     * <a id="le-premier-choix-du-joueur"></a>
+     * **383.1 — un choix PASSÉ compte-t-il pour « *for the first time each turn* » ?** (`The Dreaming
+     * Tree`, task-159) : s'il remplit la même Condition — ici, avec une circonstance relue sur sa
+     * charge utile (355.9.a.2), et par le MÊME joueur, « *a player … for the first time* » se comptant
+     * par joueur (le « *they* » qui pioche est celui qui a choisi). Le lieu d'un fait passé est celui
+     * que le choix a noté (`EventFact` `#le-lieu-du-choix`), jamais celui d'aujourd'hui.
+     *
+     * @param array{selfInstanceId: string, controllerIndex: int, ...} $source
+     */
+    private function anEarlierChoiceHere(
+        Boardgame $board,
+        array $source,
+        TriggerListener $listener,
+        EmittedEvent $earlier,
+        EmittedEvent $event,
+    ): bool {
+        return $earlier->seatIndex === $event->seatIndex
+            && $listener->admitsTheFacts($earlier->facts)
+            && $this->chosenHere($board, $source, $earlier);
     }
 
     /**
