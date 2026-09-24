@@ -252,3 +252,33 @@ propriétaire (416.1.c). **Un par un, écart nommé** : la 416.5 mélangerait le
 (`EffectExecutor` `#recycler-une-cible`). Tout autre objet du Board refuse `recycle.target:board`.
 Mesure : [task-156](../../../../../docs/tasks/task-156-back-to-back-cruel-patron-ledros-meditation-clockwork-keeper-forge-sigil-dr-mundo-et-hidden-blade.md#mesures).
 
+<a id="la-zone-comme-perimetre"></a>
+**LA ZONE COMME PÉRIMÈTRE : « *THERE* », « *AT THE SAME BATTLEFIELD* », « *IN YOUR BASE* »** (198, 355.10.b,
+task-157 — `Facebreaker`, `Siphon Power`, `Showstopper`, `Stormbringer`, `Yone, Blademaster`, `Akali,
+Deadly Weapon`, `Heroic Charge`, `Stare Down`, `Rocket Barrage`). Une zone posée sur une cible restreint sa
+population sans être une cible, et l'artefact en écrit cinq formes, lues par un seul lecteur
+(`RiftboundEffectCompiler` `#la-zone-comme-perimetre`) : `atBattlefield`, `atLocationOfStep` (la Location
+de l'objet d'un rang antérieur — un Battlefield désigné est sa propre Location, 199.1,
+`Boardgame::locationOfDesignated()`), `atEventLocations` (« *a battlefield I moved to or from* », les deux
+Locations du fait, 420.1), `atBase` et `baseOwner` (198.1). Un `each` borné à un rang désigné est filtré
+à l'exécution (`EffectExecutor` `#lensemble-du-lieu-designe`) ; une cible unique l'est à l'offre
+(`RiftboundTargetView` `#au-lieu-dun-designe`). Toute autre forme garde `{effet}:zone:{zoneId}`.
+
+<a id="un-battlefield-designe"></a>
+**UN BATTLEFIELD EST UNE CANDIDATE** (355.9.a, 199.1, task-157). « *Choose a battlefield* » balaie le carton
+de chaque Battlefield quand la clause admet la classification `battlefield`, et seulement alors
+(`RiftboundTargetView` `#un-battlefield-designe`) ; le Battlefield d'un `each` (« *all enemy units at a
+battlefield, then move your unit there* ») est une cible de l'étape 2, poussée en pas de désignation avant
+l'instruction (355.10.b, `RiftboundEffectCompiler` `#le-battlefield-cible`).
+
+<a id="le-lieu-que-la-suite-exige"></a>
+**355.16 — UNE DÉSIGNATION QUI LAISSERAIT LA SUIVANTE SANS RÉPONSE N'EST PAS OFFERTE** (task-157). Quand
+un rang se borne à la Location d'un rang antérieur, `CompiledEffect::targetRequirements()` pose sur ce
+dernier la clause qui le suit (`TargetRequirement` `#le-lieu-que-la-suite-exige`), et l'énumérateur ne
+garde que les candidates où elle a une réponse : `Facebreaker` n'offre pas une unité amie de la Base, et
+n'est pas offerte quand aucun Battlefield ne porte les deux camps.
+
+<a id="une-borne-sur-un-ensemble"></a>
+**UNE BORNE DE MIGHT SUR UN ENSEMBLE SE LIT SUR LA TABLE FIGÉE** (355.9.b, 355.15, task-157 — `Stare Down` :
+« *with less Might than the chosen unit* »). `AffectedObjects::matching()` reçoit les cibles de l'item ;
+sans elles, la borne n'avait aucun référent et l'ensemble était vide. Mesure : [task-157](../../../../../docs/tasks/task-157-facebreaker-siphon-power-showstopper-stormbringer-imperial-decree-peak-guardian-solari-chief-symbol-of-the-solari-et-vanguard-helm.md#mesures).

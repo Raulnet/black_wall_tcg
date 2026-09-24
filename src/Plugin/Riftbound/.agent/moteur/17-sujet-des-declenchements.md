@@ -232,3 +232,10 @@ les trois produisent le même pas. Somme close : [task-151](../../../../../docs/
 règle est `The Arena's Greatest` : ses capacités partent, le Turn Player en étant le contrôleur, mais
 seul un rôle qui ne nomme pas « *you* » y répond (190.6.d — `RiftboundTriggerDetector`
 `#personne-na-dit-you`). `Frozen Fortress` entre par la même porte. Mesure : [task-155](../../../../../docs/tasks/task-155-pack-of-wonders-treasure-trove-whirlwind-kayn-obelisk-rhasa-tideturner-zenith-blade-et-twisted-fate.md#mesures).
+
+<a id="buffed-au-moment-du-fait"></a>
+**L'ÉTAT BUFFED NOTÉ AU MOMENT DE LA MORT** (705, 359.3.f.3, task-157 — `Vanguard Helm` : « *When a
+buffed friendly unit dies* »). Le jumeau de l'état Stunned : le Kill pose `buffed` dans les `facts` AVANT
+que la sortie ne retire le Buff (`EventFact` `#buffed`, schéma 1.65, ADR 0096), et `SubjectCondition`
+le relit au look-back. Une sortie du Board sans mort (`left_board`) ne note rien et garde le refus
+`is_buffed:looks_back`. Mesure : [task-157](../../../../../docs/tasks/task-157-facebreaker-siphon-power-showstopper-stormbringer-imperial-decree-peak-guardian-solari-chief-symbol-of-the-solari-et-vanguard-helm.md#mesures).

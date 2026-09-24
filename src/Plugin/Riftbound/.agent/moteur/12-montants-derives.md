@@ -177,3 +177,14 @@ son nom (`comparison:stat:might:target_binding`, 6 nœuds) et ce qui le débloqu
 **instantané pris au moment du fait**. Récit et mesures :
 [task-84](../../../../../docs/tasks/task-84-les-conditions-de-plateau.md#mesures).
 
+<a id="la-might-dun-designe"></a>
+**« *ITS MIGHT* » SANS FRAPPEUR SE LIT SUR LE RANG DÉSIGNÉ** (359.3.e.14, 359.3.f.4, task-157 —
+`Stormbringer`). La grammaire rend l'« *its* » d'un « *Deal* » impératif pendant (un sort n'a pas de
+Might), l'antécédent le lie au `choose`, et `DerivedAmountShape` `#la-might-dun-designe` le lit ; une
+liaison sans rang garde `stat_ref:might:target_binding:unbound`. « *It deals damage equal to its Might* »
+garde `self`, lu sur le frappeur.
+
+<a id="le-nombre-seul"></a>
+**« *DEAL 2 INSTEAD* » NE REDIT QUE LE NOMBRE** (359.3.f.4, task-157 — `Akali, Deadly Weapon`). Une
+branche `replacesPrevious` qui porte le même effet et un montant constant, sans cible, est le pas d'avant
+à ce nombre près (`RiftboundEffectCompiler` `#le-nombre-seul`). Mesure : [task-157](../../../../../docs/tasks/task-157-facebreaker-siphon-power-showstopper-stormbringer-imperial-decree-peak-guardian-solari-chief-symbol-of-the-solari-et-vanguard-helm.md#mesures).

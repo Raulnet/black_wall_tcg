@@ -187,3 +187,14 @@ désignation porte sur un JOUEUR avant même que la 740.3.a et son Replacement d
 soient atteints) et `static:cost_gated` (`Jhin, Meticulous Killer` ×2, un coût alternatif
 CONDITIONNEL — 829 n'a qu'une valeur et aucune condition).
 
+<a id="letat-dune-cible"></a>
+**L'ÉTAT D'UNE CIBLE, LU À LA RÉSOLUTION** (423, 359.3.e.14, task-157 — `Solari Chief` : « *If it is
+stunned, kill it. Otherwise, stun it* »). Un état binaire nommé sur un rang désigné compile en
+`SubjectHasState` + `subjectStep` (`RiftboundEffectCompiler` `#letat-dune-cible`) ; une cible partie ne
+porte plus d'état (359.3.e.12) et la branche `else` vise un objet absent, donc elle est ignorée.
+
+<a id="le-sujet-est-la-source"></a>
+**UN PRÉDICAT DE SOURCE DANS UNE BRANCHE REÇOIT LA SOURCE** (359.3.f.1, task-157 — `Peak Guardian` :
+« *Then, if I am at a battlefield, buff all other friendly units there* »). `ConditionalInstruction`
+`#le-sujet-est-la-source` : sans ce champ, la condition répondait non par construction. « *there* » est
+déjà borné par `is_at_my_battlefield`, donc l'ensemble ne pose aucune question de lieu. Mesure : [task-157](../../../../../docs/tasks/task-157-facebreaker-siphon-power-showstopper-stormbringer-imperial-decree-peak-guardian-solari-chief-symbol-of-the-solari-et-vanguard-helm.md#mesures).

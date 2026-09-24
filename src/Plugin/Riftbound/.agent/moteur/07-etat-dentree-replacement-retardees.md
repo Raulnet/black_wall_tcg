@@ -243,3 +243,17 @@ compris (437.1.a.1), et le létal d'une assignation de combat le compte (437.5.a
 (« *all spell and ability damage this turn* ») est une passive RETARDÉE `each` / `ThisTurn`, lue au même
 site pour les seuls dégâts de sort ou de capacité (417.6) — aucun schéma. Somme close et remesures :
 [task-151](../../../../../docs/tasks/task-151-herald-of-scales-pirates-haven-spoils-of-war-unyielding-spirit-wallop-wildclaw-shaman-kraken-hunter-et-overt-operation.md#mesures).
+
+<a id="une-retardee-qui-ecoute-les-degats"></a>
+**UNE RETARDÉE QUI ÉCOUTE LES DÉGÂTS** (417, 390.2, task-157 — `Imperial Decree` : « *When any unit takes
+damage this turn, kill it* »). `deal_damage` est crié aux trois sites où un dégât se marque, après le
+marquage et pour un dégât non nul (417.1.e.1 — `GameEvent` `#des-degats-infliges`, schéma 1.65) ; une
+retardée qui décrit une population sans viser d'objet porte l'objet qui l'a fait partir, et « *it* » le
+nomme (`RiftboundTriggerDetector::delayedFirings()`, 383.4.a).
+
+<a id="legalite-remplacee"></a>
+**L'ÉGALITÉ D'UN COMBAT, REMPLACÉE** (740.3.a, 466.1.a.2, 370.1.b, task-157 — `Symbol of the Solari`).
+Une égalité est la présence des deux camps au 3d du Combat Cleanup, donc « *recall ALL units instead* »
+remplace le rappel des Attackers par celui de toutes les unités de ce Battlefield, chacune à sa Base
+(455) — lu par `CombatTieReplacementShape`, appliqué par `Cleanup` `#legalite-remplacee`, aucun état
+stocké. « *ALL units* » est lu comme celles du Battlefield du Combat (écart nommé). Mesure : [task-157](../../../../../docs/tasks/task-157-facebreaker-siphon-power-showstopper-stormbringer-imperial-decree-peak-guardian-solari-chief-symbol-of-the-solari-et-vanguard-helm.md#mesures).

@@ -566,6 +566,13 @@ sont dans le Trash du siège, zone publique (108.2.d) : l'écran les dessine auj
 Ce qu'une spécification doit trancher est où les montrer — le Trash ouvert, ou une liste — et comment
 dire qu'il en reste N à désigner.
 
+<a id="designer-un-battlefield-au-navigateur"></a>
+**« *CHOOSE A BATTLEFIELD* » SERT UN BATTLEFIELD COMME CANDIDATE** (task-157, **zéro ligne de JS**). Une
+attente `target` peut désormais offrir le carton d'un Battlefield (`target:{rang}:{instance}`, `location:
+battlefield:N` — `Siphon Power`, `Stormbringer`, `Stare Down`) : l'écran les dessine comme des unités,
+qu'il n'y a pas. Ce qu'une spécification doit trancher est comment désigner le Battlefield lui-même sur
+le plateau.
+
 <a id="ce-quune-revelation-montre"></a>
 **CE QU'UNE RÉVÉLATION MONTRE N'EST SERVI NULLE PART** (task-72 T2, **zéro ligne de JS écrite**).
 Le handler `reveal` (424) présente les N cartes du dessus du Main Deck « *to all players* » et la
