@@ -19,6 +19,11 @@ Discipline du dépôt, non négociable :
   `make stan` et `make cs` avant de rendre ;
 - toute mesure se REJOUE et se publie telle quelle : `make effects-coverage` avant/après, la remesure
   CPU contre CPU quand le cadrage la demande, l'écart nommé même quand il est nul ;
+- **la documentation d'une task va dans SON dossier** (`docs/tasks/task-NN-*.md`, sections
+  `## Mesures` et `## Journal des .agent`) et dans les `.agent/` **du plugin** consultés par ancre ;
+  un fichier `@`-importé par un `CLAUDE.md` (racine ou scoped) ne reçoit **au plus qu'une phrase au
+  présent et un lien**, jamais un récit, un chiffre daté ni un `⚠️ … LE 2026-…` ; `make docs-check`
+  avant de rendre, et un rouge dessus est un défaut de la task, pas du garde.
 - un refus ne se supprime jamais pour rendre un rapport vert ; un chiffre qui bouge est le résultat,
   pas un défaut ;
 - `git add` avec des chemins explicites, jamais `-A`, et `add` + `commit` dans un seul appel ;

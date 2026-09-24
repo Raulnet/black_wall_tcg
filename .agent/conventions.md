@@ -88,4 +88,6 @@ périmée (« ce paragraphe décrit un moteur qui n'existe plus », « a cessé 
 raison du changement vont dans un ADR, et ce qui reste est réécrit au présent, en une ou
 deux phrases, avec un lien. Un compteur ou un tableau daté ne reste que s'il est celui
 d'**aujourd'hui** ; un chiffre qui a bougé est une mesure, pas une doctrine.
+**`make docs-check` le tient au commit** : un répertoire de travail dont la chaîne de `CLAUDE.md`
+et ses imports dépassent la limite de l'outil fait rougir `make rules-check`.
 
