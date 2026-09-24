@@ -371,3 +371,30 @@ Blocs déménagés depuis les fichiers `@`-importés par `CLAUDE.md` le 2026-09-
       qui nomme un critère de combo se replie en silence aujourd'hui ; seul le critère de chaîne
       est câblé, parce que `DerivedChain` est le seul endroit qui produise le critère *et* la
       politique depuis une dérivation unique.
+
+### Depuis `CLAUDE.md` § Commands (task-152, 2026-09-24)
+
+```bash
+# Le plan d'un deck, DÉRIVÉ de son étude puis confronté (`.agent/plan-de-deck.md`, « Le cycle du plan »).
+# Produit `Resources/Decks/{slug}.playbook.json` — la chaîne nommée par l'inventaire de chaînes, le
+# critère au point `d0` de sa courbe, et un bloc `derivedFrom` qui cite la mesure de CHAQUE valeur.
+# Fichiers SUIVIS dans git, même raisonnement que `resources/deck-baseline/` : ce qui compte est
+# qu'ils bougent quand l'étude bouge. Deux passages ne produisent aucun diff — `derivedAt` date le
+# CONTENU et non le passage, sans quoi un fichier suivi bougerait tous les jours pour rien.
+# QUELLE chaîne un deck joue est MESURÉ, jamais choisi : les candidates sont bornées à la nature
+# `trigger_enabling` (ce que l'étude appelle une chaîne — les clefs de zone/ressource sont des
+# appariements de COÛT), la retenue est celle au plus haut plafond, et l'égalité se départage par la
+# probabilité d'assemblage. 25 decks sur 37 ont un playbook ; les 12 autres n'ont aucune chaîne
+# retenue et n'en obtiennent pas — un aveu, pas un plan par défaut. Un ex æquo sur les DEUX mesures
+# reste un refus bruyant (aucun deck n'y tombe). `--candidates` publie la comparaison sans classer
+# de colonne.
+# Cinq motifs écartent une chaîne, tous mesurés : une nature qui n'est pas un déclenchement, un
+# lien que l'étape 14.1 démontre INERTE (tous ses couples nominaux — les deux bouts partagent un
+# événement sans jamais se déclencher ; les liens indéterminés, eux, restent éligibles : un trou de
+# grammaire ne décide pas d'un plan), un lien qui vit par des cartes qu'AUCUNE MAIN ne tire (toutes
+# les cartes comptées d'une extrémité sont nominales, ses seuls couples vivants étant au sideboard),
+# une extrémité qu'aucune main ne peut tirer (le critère mulliganerait à l'infini après elle), et
+# deux extrémités qui sont la même carte (le KPI refuse de la chiffrer).
+# IL RETIRE AUSSI CE QU'IL NE DÉRIVE PLUS : un playbook qui survit à sa dérivation se lit comme un
+# plan courant, et le loader ne saurait pas faire la différence.
+```

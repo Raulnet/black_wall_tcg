@@ -291,3 +291,56 @@ Showdown (347). Deux valeurs de cette colonne ne sont **pas** des noms de politi
 être comptées comme telles par une mesure : `only_legal_action`, écrit quand la phase n'offrait
 qu'une action — donc quand rien n'a été décidé —, et `null`, qui dit qu'un humain a répondu
 lui-même. L'aveu `never_plays_a_card` a disparu avec la task-07, qui lui a donné une politique.
+
+### Depuis `CLAUDE.md` § Commands (task-152, 2026-09-24) — `riftbound:game:init`
+
+```bash
+# The Setup Process run on two imported deck lists, stored as snapshot 0 of a new
+# `GameSession`. The first thing in this project to produce a *game* rather than an analysis,
+# and the first caller `src/Plugin/Riftbound/Game/` ever had.
+# A SESSION ALWAYS STOPS AT RULE 116, whatever its seats hold. The Mulligan is a player decision
+# and a session that took it for a human seat would not be that player's game, so rule 117 is a
+# STEP of the match, applied seat by seat on a Boardgame reread from a snapshot. Rule 118 stays
+# out, and `SessionStatus::Setup` is a finished state for what it claims to be.
+# `--seat1/2` say WHO plays: `human` (the default) waits to be asked, `cpu:BEHAVIOUR` names the
+# strategy that will answer for it — a policy name or hand positions, resolved at creation so a
+# typo fails while you are still reading the command line. Bare `cpu` takes the plugin's default
+# (`deck_plan`), same as the creation screen, which no longer asks: a mulligan policy is an engine
+# decision, not a player preference. The `cpu:NAME` form stays because THIS command measures, and
+# a measurement names the strategy it compares.
+# The one-shot 110 → 117 path is untouched and is `RiftboundGameSetup`'s own: both seats or
+# neither, no session, 7 000 matches/s — what `riftbound:mulligan:measure` calls.
+# Not idempotent, unlike every other command here: two runs of one seed are two matches that
+# start alike, not one match imported twice.
+# Determinism is per named operation, not per game: `Boardgame::randomizerFor('shuffle:…')`
+# derives its own stream from the seed, so a snapshot resumes without anyone counting how
+# much randomness a shuffle consumed — which is exactly what the previous mechanism could
+# not do, and why no snapshot written before it would have been replayable. Rule 416.5's random
+# recycle order is one of those streams, so a two-card mulligan shifts nothing else.
+```
+
+### Depuis `CLAUDE.md` § Commands (task-152, 2026-09-24) — `POST /api/sessions` et `/advance`
+
+```bash
+# The same thing over HTTP: `POST /api/sessions` with {seats: [{deck, controller?, behaviour?,
+# name?}, …], seed?, matchId?} — decks by id there, by name on the command line. `seats` is
+# ORDERED: a seat's index in the array is its position in the game state. Neither one mounts the round
+# itself: both call `RiftboundStartGameSession`, which is the whole point. The project's strategy
+# (analysis → simulation → real games) only holds if the three paths cross the SAME service, so a
+# second way to start a match would make them incomparable. `--dry-run` is the one path that skips
+# it, calling `RiftboundGameSetup` alone — the game rule with no session, which is exactly what the
+# simulator calls.
+#
+# WHAT COMES AFTER 118 IS ASKED FOR ONE STEP AT A TIME. `POST /api/sessions/{id}/advance` performs
+# exactly ONE thing that happens without anyone being asked — a CPU seat's decision, or a task the
+# rules make Outstanding (ready, score, channel, draw, expire) — and returns it with the state it
+# produced. The client calls again while a step comes back, which gives the browser the RHYTHM
+# without giving it the DECISION. Neither creation nor `POST /action` advances anything any more:
+# one way to play a step, or a `201` would return a state that is neither the setup's nor the
+# game's. Every step writes its own snapshot, so the sequence of states IS the stream a replay will
+# play back — which is why there is no `events[]` beside it (`docs/getdesign.md` §12.12 forbids the
+# two structures). The turn engine itself (`Game/Turn/`) is a pure function of a `Boardgame`: eight
+# positions derived from `Phase::cases()`, seven carrying a task and one — the Main Phase — waiting
+# on a player, whose only legal action is rule 305. What each position does NOT do yet, and why, is
+# in the plugin: `src/Plugin/Riftbound/.agent/moteur/18-charge-utile-et-structure-du-tour.md#structure-du-tour`.
+```

@@ -544,3 +544,20 @@ rejoués** : aucune ligne de PHP, aucune ligne de `public/js/`, aucune ligne de 
 grammaire ne bouge. `tools/rules/package.json` est un **nouveau** point npm que `make js-install`
 n'atteint pas (`tests/js/` est inchangé), donc `make js-check` et `make js-test` ne sont pas
 concernés — une prédiction, pas une mesure.
+
+## Journal des .agent
+
+Blocs déménagés depuis les fichiers `@`-importés par `CLAUDE.md`, **mot pour mot** (task-152, 2026-09-24).
+
+### Depuis `CLAUDE.md` § Commands (task-152, 2026-09-24)
+
+```bash
+# Load a game's rulebook into the database — one row per numbered entry, so that every rule
+# the project cites by number is something the UI and the API can link to.
+# Wired into `make db` after `riftbound:game:create`. Idempotent.
+# `--dry-run` parses and reports without writing: how many rules, how many cross-references
+# resolved and dangling, and the REVISION the document declares — which the import now stores on
+# the game (`rules_version`) and `/rules` and `GET /api/rules/{game}` both serve, so that a screen
+# says which document its rules came from. Written by the reference locale only: a translation
+# reports its own revision without establishing it.
+```

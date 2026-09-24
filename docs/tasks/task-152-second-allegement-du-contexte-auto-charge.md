@@ -135,4 +135,121 @@ _(à remplir par la task)_
 
 ## Journal des .agent
 
-_(à remplir par la task)_
+
+### Depuis `CLAUDE.md` § Commands — un commentaire qui ne cite aucune task (task-152, 2026-09-24) — `deck-analyse:remeasure`
+
+```bash
+# Re-measure the deck-analysis numbers the documentation publishes, against the corpus as it
+# stands now. The unit tests run on fixtures on purpose, so nothing else checks those numbers:
+# a CardAst grammar fix has already moved a published value with no test going red. Needs the
+# corpus in the database and the CardAst artifacts on disk.
+```
+
+### Depuis `CLAUDE.md` § Commands — un commentaire qui ne cite aucune task (task-152, 2026-09-24) — `app:deck:baseline`
+
+```bash
+# The corpus baseline — the only kind of threshold this project allows, because it is
+# measured rather than chosen. `app:deck:baseline` distributes every comparable KPI field
+# across a game's whole deck corpus into a TRACKED file (`resources/deck-baseline/{slug}.json`),
+# and `app:deck:position` situates one deck in it. The file is tracked on purpose: a
+# distribution that moves without a deck being added means a KPI answer moved, and the diff
+# is the only thing that says so. Both commands are generic — no game is named in either.
+# A position is a rank and its denominator, never a grade: there is no `severity`, no colour
+# and no score anywhere in the payload, and a test asserts that absence.
+```
+
+### Depuis `CLAUDE.md` § Commands — un commentaire qui ne cite aucune task (task-152, 2026-09-24) — `riftbound:mulligan:measure`
+
+```bash
+# What a Mulligan policy actually does over N matches, against the closed form — a SIMULATED
+# value, on its own axis, never written into a KPI field. KPI 3 and KPI 11 answer `after[0..2]`,
+# three probabilities under a mulligan IMPOSED from outside and exact given that; a player
+# decides m by looking at their hand, so this reports one number plus **the distribution of m**,
+# which no hypergeometric produces. Every match is a real `RiftboundGameSetup` run, ~7000/s.
+# It prints its own throughput so the next `--runs` is an argument rather than a guess.
+# FOUR blocks: two seats x two sides of the turn order. The side keys a measurement rather than
+# being averaged inside one, because 485.7 gives the seat going second an extra rune and the
+# policy READS that number — so the same deck faces two different decisions. Measured: one rune
+# is worth +0.25 keepable on one corpus deck, and the same list mulligans 1.44 cards instead of
+# 1.83 when it has it. `onThePlay` therefore cannot be true for both seats of one match; the
+# whole finding is in `document/deck-analyse/limits.md#on-the-play-deux-decks`.
+```
+
+### Depuis `CLAUDE.md` § Commands — un commentaire qui ne cite aucune task (task-152, 2026-09-24) — `riftbound:mulligan:oracle`
+
+```bash
+# Replays EVERY mulligan a hand allowed on the same shuffled deck — eleven branches, since
+# setting one card aside means choosing which and two means choosing which two — and reports how
+# far a policy fell short of the best of them. The oracle picks by looking at the deck: it is a
+# CEILING, never a strategy, and the command warns so on every run. Only the gap means anything.
+# Measured: `keep` costs +0.1404 turn-1 playability on one corpus deck, while
+# `unplayable_first_turn` is optimal in hindsight on 100% of hands — and the criterion saturates
+# by turn 2, which is the strongest argument for roadmap étape 10 (a criterion per deck plan).
+```
+
+### Depuis `CLAUDE.md` § Commands — un commentaire qui ne cite aucune task (task-152, 2026-09-24) — `riftbound:keywords:discover`
+
+```bash
+# The vocabulary's entry guard: every `[Term]` the corpus prints, and the ones no dictionary
+# declares. A set arrives with new keywords and nothing announces them — `Empower` and
+# `Empowered` came with Vendetta and were added by hand. Consults ALL THREE mechanic
+# dictionaries (Keyword/Effect/Event), because `[Burn 1]` is a game action (rule 440) and
+# reporting it as a missing keyword would create a duplicate under the wrong category.
+# `--write` APPENDS the unknown ones as `defined: false` / `category: UNRESOLVED` and never
+# rewrites an existing entry — a generated pass may add, never erase a human decision.
+```
+
+### Depuis `CLAUDE.md` § Commands — un commentaire qui ne cite aucune task (task-152, 2026-09-24) — `riftbound:kpi:coverage`
+
+```bash
+# And the exit guard, its counterpart: which of those mechanics any KPI payload ever mentions.
+# 115 entries across the three vocabularies, 86 set aside today. Setting one aside is allowed;
+# setting it aside in silence is not — see document/deck-analyse/limits.md#mecaniques-ecartees.
+# EVERY run also writes `var/kpi-coverage-run.json` — counts and set-aside ids, nothing else —
+# and that journal is what the home console displays. Same contract as `var/cardast-run.json`:
+# the screen reads a measurement, it never recomputes one (this command analyses all 37 decks
+# and scans all 1 180 artifacts). `--output` stays yours and writes elsewhere; the two paths
+# are distinct on purpose, since `--output=var/kpi-coverage.json` is a documented line above.
+```
+
+### Depuis `CLAUDE.md` § Commands — un commentaire qui ne cite aucune task (task-152, 2026-09-24) — `make test`
+
+```bash
+# Tests — always through `make`, which runs them INSIDE the php container.
+# The host PHP has no `pdo_pgsql`: `php bin/phpunit` from here reports
+# `596 tests, 19089 assertions, 38 errors` — every one of them a `could not find driver`
+# that reads exactly like a real failure. In the container: `596 tests, 19350 assertions, OK`.
+# Those 261 assertions are the DB-backed tests, and on the host they never run at all, so a
+# host run is not a weaker signal — it is a permanent red that would hide a real one.
+# `make test` also passes APP_ENV=test explicitly; see the comment on the target for why
+# the container's own APP_ENV=dev otherwise wins and kills every functional test.
+#
+# `SUITE=` ne lance QU'UN DOMAINE — quatre suites découpées par répertoire dans
+# `phpunit.dist.xml` : `engine` (le moteur de partie, les sessions, `/api/sessions`),
+# `cardast` (la grammaire, l'import de cartes, les commandes), `deck` (KPI, analyse,
+# playbooks, légalité), `core` (cartes, règlement, Twig, Magic). Mesuré : `core` 0,9 s,
+# `cardast` 2,0 s, `deck` 6,4 s, `engine` 54,9 s, contre 44,5 s pour tout (63 s à 1 824 tests).
+# `make test` seul lance TOUTES les suites et reste le signal avant tout merge — `SUITE=`
+# ne sert qu'à reboucler pendant une tranche. Le piège du découpage est un fichier rangé
+# dans zéro suite (il ne rougit plus qu'au passage complet) ou dans deux (le total ment) :
+# `make test-suites-check` compare la somme des suites au total et échoue dans les deux cas.
+```
+
+### Depuis `CLAUDE.md` § outils statiques — `phpstan-baseline.neon` (task-152, 2026-09-24)
+
+**`phpstan-baseline.neon` is tracked on purpose**, the same reasoning as
+`resources/deck-baseline/`: what matters is not its contents but that it moves. A baseline that
+**grows** in a diff is a defect being introduced; one that shrinks is debt repaid. It froze 772
+pre-existing findings at level 8 so that new code could be held to that level from day one —
+and the code written since passes level 8 with nothing frozen.
+
+### Depuis `CLAUDE.md` § outils statiques — PHP-CS-Fixer sans `@Symfony` (task-152, 2026-09-24)
+
+**PHP-CS-Fixer deliberately does not use `@Symfony`.** That ruleset was measured first: it
+rewrites 226 of the 286 PHP files, mostly opinion (`yoda_style` 165 files, `concat_space` 70),
+and three of its rules actively damage this repository — `no_superfluous_phpdoc_tags` deletes
+the array-shape annotations that are the only written record of a payload's shape, and
+`phpdoc_to_comment` demotes docblocks to comments. In a project whose design reasoning lives in
+docblocks, a formatter must not edit documentation. The retained set is whitespace, imports and
+dead-annotation removal — 42 files, no docblock rule. `.php-cs-fixer.dist.php` carries this
+reasoning next to the config, including why `php_unit_method_casing` stays off.

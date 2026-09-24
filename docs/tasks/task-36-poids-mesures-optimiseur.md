@@ -446,3 +446,27 @@ Commentaires déménagés depuis le bloc `## Commands` de `CLAUDE.md` le 2026-09
 > de l'attendu — le vecteur réglé sur une paire bat, **sur l'autre paire**, celui qui y avait été
 > réglé. Une aptitude sur huit graines ne distingue donc pas deux vecteurs, ce que
 > `#le-taux-du-run-est-optimiste` annonçait d'un run isolé et qui vaut aussi entre deux.
+
+### Depuis `CLAUDE.md` § Commands (task-152, 2026-09-24)
+
+```bash
+# L'OPTIMISEUR GÉNÉTIQUE (phase 5) — le premier écrivain de `provenance: measured` du dépôt.
+# N individus (un vecteur de poids chacun), G générations, sélection par TAUX DE VICTOIRE SEUL
+# (⚖️ n°3 — la longueur est mesurée et publiée à côté, jamais pesée), croisement uniforme, mutation
+# gaussienne signée. SYNCHRONE (⚖️ n°2) : un run par défaut coûte 576 parties, ~3,5 min.
+# DÉTERMINISTE : tout le hasard vient d'un `Randomizer` dérivé de la graine du run par opération
+# NOMMÉE, donc deux runs de même graine sont le même run — sans quoi un poids `measured` serait un
+# nombre que personne ne sait refaire. Un test le tient dans les deux sens.
+# IL ÉCRIT `optimizer_runs`, `heuristic_snapshots` (la courbe, une ligne par génération) et un
+# `AiProfile` jouable dans la foulée par `--behaviour1=best_score:{nom}`, chez `game:measure` comme
+# sur `POST /api/sessions`. Un nom inconnu reste refusé en `422` à la création.
+# LES CINQ RÉGLAGES SONT EXPOSÉS et étiquetés `design` : ce ne sont ni des rangs dans une
+# distribution ni des affirmations sur le jeu, mais les réglages d'un algorithme de RECHERCHE — ils
+# ne décident d'aucun coup. Le coût est publié AVANT le run, ce qui permet de dire non.
+# ⚠️ `--mutation` DÉCIDE DE CE QUE LA RECHERCHE PEUT ATTEINDRE, et le premier run réel l'a montré :
+# la population part d'`uniform` (poids à +1), donc à σ 0,35 un poids NÉGATIF — le seul qui exprime
+# « poser avant bouger » — n'est atteint qu'à ~3σ. Huit générations à 0,35 rendent `uniform`
+# inchangé, courbe plate ; à σ 1,2 la courbe monte de 0,25 à 0,875. Ce n'était pas un manque de
+# générations mais un PAS TROP COURT.
+# LE RÉSULTAT MESURÉ EST PUBLIÉ TEL QUEL : .agent/mesures.md#duree-cpu-36.
+```
