@@ -277,3 +277,9 @@ sources amies qu'une population demanderait. **`Bilgewater Bully`** (« *While I
 refus retrouve (`Gemcraft Seer`, exécutable depuis la task-61 en promettant un mot inerte) et
 remesures CPU : [task-113](../../../../../docs/tasks/task-113-le-tag-dune-population-de-passive.md#mesures).
 
+<a id="ne-pas-subir-de-degats"></a>
+**« *I DON'T TAKE DAMAGE* » EST UN PREVENT « *ALL* » TENU PAR UNE PASSIVE** (437.1.b.1.b, 363, task-155).
+`Kayn, Unleashed` : `PassivePermission::TakeDamage`, lue par `DamagePrevention` (`#ne-pas-subir`) à tout
+Deal et à toute assignation de combat — le létal de la 437.5.a devient hors d'atteinte. Sa condition,
+« *if I have moved twice this turn* », est le compte des Moves de la source au registre du tour
+(`SourceMovedThisTurn` `#au-moins`, `of: self` CardAst 2.164), un plancher. Mesure : [task-155](../../../../../docs/tasks/task-155-pack-of-wonders-treasure-trove-whirlwind-kayn-obelisk-rhasa-tideturner-zenith-blade-et-twisted-fate.md#mesures).

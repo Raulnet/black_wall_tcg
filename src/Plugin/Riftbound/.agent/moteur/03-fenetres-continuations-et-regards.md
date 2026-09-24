@@ -255,3 +255,12 @@ servi sous l'attente `choice` avec des candidates du Board, publiques (107.1.d).
 passé. Un lecteur unique de la population (`EachSeatDesignation`) sert la boucle, l'offre et la garde
 (`PlayCard` `#chaque-siege-designe`). Mesure : [task-154](../../../../docs/tasks/task-154-sabotage-dragons-rage-udyr-warwick-dazzling-aurora-miss-fortune-stealthy-pursuer-et-cull-the-weak.md#mesures).
 
+<a id="chaque-siege-peut-rendre"></a>
+**« *EACH PLAYER MAY RETURN A UNIT* » EST LE MÊME ARRÊT, AVEC UN REFUS OFFERT** (411.1, 355.10.e,
+task-155, aucun schéma). `Whirlwind` réemploie `each_seat_choice` pour un `return` : la population n'a
+pas de contrôleur (« *a unit* », 740.1.a — `EachSeatDesignation` lit le contrôleur du `TargetRequirement`),
+l'ordre part du joueur qui SUIT le contrôleur (`EffectStep` `#en-partant-du-suivant`), et chaque siège
+qui a des candidates peut décliner par l'entrée sans instance de la même offre
+(`RiftboundEachSeatChoice` `#decliner`, `EffectStep` `#chaque-siege-peut`). Les unités désignées
+retournent ensemble à la main de leur propriétaire. Mesure : [task-155](../../../../../docs/tasks/task-155-pack-of-wonders-treasure-trove-whirlwind-kayn-obelisk-rhasa-tideturner-zenith-blade-et-twisted-fate.md#mesures).
+

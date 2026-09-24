@@ -545,6 +545,13 @@ publiques). C'est le contexte de `#un-kill-de-cout-au-navigateur` — une unité
 geste de `choice:` — posé à l'autre siège. Ce qu'une spécification doit trancher : comment l'écran dit
 « *désigne une de tes unités à tuer* » quand le sort n'est pas le tien.
 
+<a id="decliner-au-navigateur"></a>
+**« *EACH PLAYER MAY RETURN A UNIT* » AJOUTE UNE ENTRÉE SANS INSTANCE À CETTE ATTENTE** (task-155,
+**zéro ligne de JS**). `Whirlwind` sert, à côté des `choice:` du Board, l'entrée `predict:{rang}:keep`
+(règle `411.1`) : décliner. L'écran la dessine aujourd'hui pour la seule prédiction et le lot ; ce
+qu'une spécification doit trancher est son libellé quand la question porte sur le Board d'un sort
+éventuellement adverse.
+
 <a id="ce-quune-revelation-montre"></a>
 **CE QU'UNE RÉVÉLATION MONTRE N'EST SERVI NULLE PART** (task-72 T2, **zéro ligne de JS écrite**).
 Le handler `reveal` (424) présente les N cartes du dessus du Main Deck « *to all players* » et la

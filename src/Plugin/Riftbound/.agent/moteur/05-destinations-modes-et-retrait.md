@@ -191,6 +191,16 @@ l'étape 2 et la destination en découle ; une seconde unité déjà à la Locat
 Move ignoré (446.1, 359.3.e.6) — moins que la carte, jamais plus. Mesure :
 [task-154](../../../../docs/tasks/task-154-sabotage-dragons-rage-udyr-warwick-dazzling-aurora-miss-fortune-stealthy-pursuer-et-cull-the-weak.md#mesures).
 
+<a id="echanger-deux-places"></a>
+**« *MOVE ME TO ITS LOCATION AND IT TO MY ORIGINAL LOCATION* » EST DEUX MOVES EN UN PAS** (420.1,
+task-155). `Tideturner` s'exécute par `exchangesWithSource` (`EffectStep` `#echanger-avec-la-source`) :
+les deux Locations sont lues avant le premier Move, donc « *my original location* » n'est stockée nulle
+part, et chacun des deux Moves crie son `move_completed` (453). C'est la Game Action Move et non le Swap
+de la 433, qui échange deux valeurs numériques (`Switcheroo`) ; l'exemple de la 383.3.a est ce texte.
+« *to THAT enemy unit's battlefield* » (`Zenith Blade`) est la destination d'un objet désigné à un autre
+rang : `location_of_binding` se lit comme la cinquième destination dérivée (CardAst 2.164,
+`RiftboundEffectCompiler` `#la-ou-est-le-designe`). Mesure : [task-155](../../../../../docs/tasks/task-155-pack-of-wonders-treasure-trove-whirlwind-kayn-obelisk-rhasa-tideturner-zenith-blade-et-twisted-fate.md#mesures).
+
 <a id="un-mode-deja-choisi-ce-tour"></a>
 **UN MODE DÉJÀ PRIS CE TOUR N'EST PAS OFFERT, ET UNE CAPACITÉ MODALE EST FILTRÉE MODE PAR MODE**
 (355.3, 355.8, 402.3, task-154, ⚖️ n°1 en A, schéma 1.63). « *Choose one you've not chosen this turn* »

@@ -201,3 +201,10 @@ qu'un SORT écrit sur lui-même, entrantes, refus et remesures :
 `permanent_killed` du registre dont l'objet, retrouvé au Trash, satisfait un filtre qui SURVIT au
 changement de zone (`EventOccurredThisTurn`, `EventOccurredConditionShape` `#une-valeur-par-occupant`).
 Somme close : [task-151](../../../../../docs/tasks/task-151-herald-of-scales-pirates-haven-spoils-of-war-unyielding-spirit-wallop-wildclaw-shaman-kraken-hunter-et-overt-operation.md#mesures).
+
+<a id="compter-le-trash"></a>
+**UNE REMISE PEUT COMPTER LE TRASH DU CONTRÔLEUR** (356.4, 108.2.d, task-155). « *I cost [1] less for
+each card in your trash* » (`Rhasa the Sunderer`) : le `countedBy` d'une remise lit la zone par la
+lecture de `DerivedAmountShape` `#le-trash-du-controleur`, relue à chaque calcul (358.2). Les filtres
+d'un compte de zone sont une LISTE BLANCHE (type, contrôleur) : `sharesNameWithSource` (`Shadowblade
+Lurker`) est refusé par son nom au lieu d'être ignoré. Mesure : [task-155](../../../../../docs/tasks/task-155-pack-of-wonders-treasure-trove-whirlwind-kayn-obelisk-rhasa-tideturner-zenith-blade-et-twisted-fate.md#mesures).

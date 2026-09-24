@@ -227,3 +227,11 @@ Legend Zone est balayée, `RiftboundEffectCompiler` `#quelque-chose-dexhausted`,
 Captain`) ; « *a non-unit card* » est `lacksCardTypeIds`, le jumeau nié de `cardTypeIds`
 (`TargetRequirement` `#le-type-exclu`, `Sabotage`). Mesure : [task-154](../../../../docs/tasks/task-154-sabotage-dragons-rage-udyr-warwick-dazzling-aurora-miss-fortune-stealthy-pursuer-et-cull-the-weak.md#mesures).
 
+<a id="une-carte-face-cachee-ciblee"></a>
+**UNE CARTE FACE CACHÉE SE DÉSIGNE PAR SON MOT-CLEF IMPRIMÉ** (811.5, 107.3, task-155, CardAst 2.164).
+« *Return another friendly gear, unit, or [Hidden] card* » (`Pack of Wonders`) porte une population en
+UNION, `alternativeKeywordIds` → `TargetRequirement::$alternativeKeyword` (`#la-population-alternative`) :
+la seule qui visite les Facedown Zones (`RiftboundTargetView` `#la-carte-face-cachee`). Bornée à un
+`return` à cible unique ; la carte rendue est révélée en changeant de zone (421.4, `ReturnToHand`
+`#depuis-une-facedown-zone`). Mesure : [task-155](../../../../../docs/tasks/task-155-pack-of-wonders-treasure-trove-whirlwind-kayn-obelisk-rhasa-tideturner-zenith-blade-et-twisted-fate.md#mesures).
+

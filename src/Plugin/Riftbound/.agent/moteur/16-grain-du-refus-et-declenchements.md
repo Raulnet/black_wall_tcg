@@ -45,8 +45,10 @@ retenue ; un recyclage crie par **ACTE** (416.1, « *one or more cards* ») et u
 **CARTE** (413.1, « *a single card* »), parce que `Frigid Jewel` compte « *your second card each
 turn* » et que le registre du tour compte des **faits**.
 
-**Les deux qui restent sont `ability_activated` (399) et `left_board` (351.1)**, chacun un cadrage
-à part. Somme close des 16 écoutantes et remesures :
+**Il en reste un, `ability_activated` (399).** `left_board` est crié au point commun des changements
+de zone (`ZoneTransfer` `#quitter-le-board`, 319.6 / 124.1), après le déplacement, et il regarde en
+arrière comme la mort (`GameEvent::LeftBoard` `#quitter-regarde-en-arriere`) — une carte face cachée
+qui quitte sa Facedown Zone ne crie rien (421.3, 107.3.e). Mesure : [task-155](../../../../../docs/tasks/task-155-pack-of-wonders-treasure-trove-whirlwind-kayn-obelisk-rhasa-tideturner-zenith-blade-et-twisted-fate.md#mesures). Somme close des 16 écoutantes et remesures :
 [task-87](../../../../../docs/tasks/task-87-les-emetteurs-chosen-recycle-draw.md#mesures).
 
 **Le compte des déclencheurs neutralisés n'a pas à descendre, il a à être RELU.**

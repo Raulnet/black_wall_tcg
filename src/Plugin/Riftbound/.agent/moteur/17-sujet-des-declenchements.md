@@ -219,3 +219,16 @@ une même question. Somme close et remesures : [task-150](../../../../../docs/ta
 option A — `Pirate's Haven`, « *When you ready a friendly unit, give it +1 [M]* », et `Blast Cone` que
 le cadrage n'annonçait pas). `EVENT_OBJECT_PARAMS` la lit avec `card` et `unit`, et un test tient que
 les trois produisent le même pas. Somme close : [task-151](../../../../../docs/tasks/task-151-herald-of-scales-pirates-haven-spoils-of-war-unyielding-spirit-wallop-wildclaw-shaman-kraken-hunter-et-overt-operation.md#mesures).
+
+<a id="la-premiere-de-la-partie"></a>
+**« *EACH PLAYER'S FIRST BEGINNING PHASE* » SE LIT SANS REGISTRE** (115.2, 483.7, task-155). Le seul
+`scope: this_game` lu : à l'instant où sa Beginning Phase commence, un siège qui n'a jamais channelé
+(`Boardgame::hasChannelled()`, le fait de la 485.7) en est à sa première, tour supplémentaire compris
+(`RiftboundEffectCompiler` `#la-premiere-de-la-partie`). « *each player's* » d'une phase est `any_player`
+(315.2, `#each-player-dune-phase`) et « *that player* » le siège du fait (411.1).
+
+<a id="un-battlefield-sans-controleur"></a>
+**UN BATTLEFIELD SANS CONTRÔLEUR ÉCOUTE, POUR LE TURN PLAYER** (190.6.b, task-155). L'exemple de la
+règle est `The Arena's Greatest` : ses capacités partent, le Turn Player en étant le contrôleur, mais
+seul un rôle qui ne nomme pas « *you* » y répond (190.6.d — `RiftboundTriggerDetector`
+`#personne-na-dit-you`). `Frozen Fortress` entre par la même porte. Mesure : [task-155](../../../../../docs/tasks/task-155-pack-of-wonders-treasure-trove-whirlwind-kayn-obelisk-rhasa-tideturner-zenith-blade-et-twisted-fate.md#mesures).
