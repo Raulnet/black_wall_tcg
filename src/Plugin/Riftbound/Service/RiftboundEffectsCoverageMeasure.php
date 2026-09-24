@@ -233,6 +233,10 @@ final readonly class RiftboundEffectsCoverageMeasure
                 'id' => $effectId,
                 'status' => match (true) {
                     $handler === null => 'sans handler',
+                    // 702.2.b (task-151) — un buff ne se dépense qu'en COÛT qui désigne ; un pas nu
+                    // reste refusé (`RiftboundEffectCompiler` `#spend-buff-nest-pas-une-instruction`),
+                    // et « exécutable » le dirait jouable partout.
+                    $handler === ExecutableEffect::SpendBuff => 'écrit, en coût seulement (702.2.b)',
                     $handler->needsTarget() => 'écrit, inatteignable (355.8)',
                     default => 'exécutable',
                 },

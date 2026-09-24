@@ -1186,7 +1186,9 @@ final readonly class RiftboundAdvanceSession
         $detail = $this->playCard->pendingResolutionCostDetail($board)
             ?? throw new \LogicException('Rule 383.3.a.3: a cost step was entered with nothing to decide.');
 
-        $instanceId = $detail['sourceInstanceId'];
+        // task-151 — un « *for each … you may* » demande pour un MEMBRE, et ses identifiants portent
+        // son instance (`RiftboundResolutionCost` `#un-membre-a-la-fois`) ; partout ailleurs, la source.
+        $instanceId = $detail['memberInstanceId'] ?? $detail['sourceInstanceId'];
         $acceptId = RiftboundResolutionCost::acceptActionId($instanceId);
         $offered = false;
         foreach ($alternatives as $alternative) {
