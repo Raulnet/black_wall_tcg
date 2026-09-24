@@ -767,3 +767,62 @@ un test tient chacune :
 **Et `decided_by` porte le couple politique × profil** — `best_score:uniform` et jamais `uniform`
 seul : deux parties jouées sous deux jeux de poids ne doivent pas se confondre après coup, ce qui est
 la raison même pour laquelle un siège CPU n'a pas le droit d'avoir cette colonne vide.
+
+### Depuis `.agent/ai.md` (task-152, 2026-09-24) — l'état de la couche de scoring
+
+**ÉTAT — la couche EXISTE, sous un autre nom et sous une autre forme, et les deux écarts sont
+nommés plutôt que corrigés en silence** (`docs/tasks/task-31-card-scorer.md`).
+
+**Le NOM** : ce qui est écrit est `Core/Contract/FeatureScorerInterface`, parce que ce moteur note
+une **action** et pas une carte. Une carte en main n'a pas de valeur tant qu'on n'a pas dit ce qu'on
+en fait, et deux des trois genres notés (une cible désignée, une carte défaussée) ne sont pas des
+coups de carte du tout.
+
+**La FORME : une SOMME et non un produit**, et le motif est mesurable plutôt qu'esthétique. Sous des
+poids **uniformes** — le seul jeu de poids qu'on ait le droit d'écrire sans mesure — un produit rend
+la **même** valeur pour toutes les actions : la politique dégénérerait en « la première de la
+liste », c'est-à-dire en l'aveu qu'elle est censée pouvoir concurrencer.
+
+### Depuis `.agent/ai.md` (task-152, 2026-09-24) — ce que le vocabulaire sert à exprimer
+
+**Trois entrées récentes disent ce que le vocabulaire sert à EXPRIMER** : `on_board` porte ce que
+`ORDER = [Play, Move]` codait en dur — un poids négatif dit « poser avant bouger », un poids positif
+le contraire, et aucune politique n'avait jamais pu dire ni l'un ni l'autre —, `might_bonus` rend
+distinguables deux actions du **même** genre portées par la même carte, qui présentaient jusque-là un
+vecteur identique, et `answers_opponent` est la seule qui décrive la **fenêtre** au lieu de l'objet :
+sans elle, une Reaction notait exactement comme en Main Phase. Elle ne départage aucune réponse entre
+elles — il n'y a qu'un item au dessus de la Chain —, elle déplace le rang de la **passe**, qui vaut
+zéro. **La polarité d'une lecture n'est jamais choisie pour son effet** : nommer
+`on_board` « `in_hand` » aurait amélioré la mesure sous des poids uniformes en cachant une opinion
+dans le nom d'une lecture.
+
+### Depuis `.agent/ai.md` (task-152, 2026-09-24) — l'état du DecisionLogger
+
+**ÉTAT — la table existe sous un autre nom, et elle est complète.** `session_decisions`
+(`src/Core/Session/`) consigne chaque décision — l'action retenue, les alternatives offertes, la
+stratégie qui a répondu, et depuis la task-31 le **score** de chaque alternative avec sa lecture
+déterminante (`detail.scores`). Elle porte les sièges **CPU comme humains**, d'où son nom : une
+table nommée `ai_decision_logs` dont un rang sur deux vient d'un humain serait un nom faux. Le
+contrat complet est dans `.agent/database.md`.
+
+### Depuis `.agent/ai.md` (task-152, 2026-09-24) — l'état des quatre profils
+
+**ÉTAT — ces quatre profils sont en BASE, étiquetés `design`, et ils ne pondèrent que DEUX des neuf
+lectures.** Ce tableau publie trois valeurs par profil dont **deux seulement sont des nombres** :
+`attack_threshold` est posé sur `in_combat` (464.2.c, « à quel point ce profil engage »),
+`risk_tolerance` sur `contested_battlefield` (190.3.a.1, le seul lieu où un coup puisse être puni),
+et `preferred_phase` sur **rien** — « early » n'est pas un nombre, et en fabriquer un serait le seuil
+choisi que ce fichier interdit deux sections plus bas.
+
+**Les SEPT autres lectures leur sont ABSENTES, et l'absence est la réponse** : ce tableau n'en dit
+rien, donc elles ne contribuent pas. En dériver sept par une formule aurait été de l'invention
+habillée en dérivation — et c'est ce qui fait qu'une lecture de PLUS au vocabulaire ne les touche
+pas. **La conséquence est assumée** : ces profils jugent peu et produiront beaucoup d'ex æquo, donc
+beaucoup de départages par l'ordre de l'offre — c'est-à-dire beaucoup de `first_*` déguisé. C'est ce
+que « de conception » veut dire, et c'est pourquoi **seul `uniform` est comparable**.
+
+**Les trois colonnes ci-dessus n'existent PAS en base**, et c'est une décision : elles règlent le
+`BehaviorTree`, qui n'a aucune implémentation, donc personne ne les lirait. `risk_tolerance` est la
+plus tentante — `.agent/plan-de-deck.md` lui confie « jusqu'où creuser » au mulligan — et reste
+dehors pour la même raison ; ce qui la débloquerait est un `--criterion` sur
+`riftbound:mulligan:oracle`. Détail : `src/Core/AI/Entity/AiProfile.php` `#ce-qu-elle-ne-porte-pas`.

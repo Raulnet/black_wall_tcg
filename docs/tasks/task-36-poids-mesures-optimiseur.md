@@ -522,3 +522,14 @@ baisse d'une ligne à la suivante peut être le même vecteur sur des parties pl
 donc **le défaut ne change pas**. Il referme en revanche tout l'écart que le score avait creusé
 (3-27 → 20-10) en retrouvant par la mesure une connaissance qu'un humain avait codée en dur.
 `.agent/mesures.md#duree-cpu-36`.
+
+### Depuis `.agent/ai.md` (task-152, 2026-09-24) — le résultat publié tel quel
+
+**Le résultat est publié tel quel, et le DÉFAUT ne change pas** : un vecteur mesuré a battu la
+politique d'aveu sur les deux paires, et le défaut du plugin reste `deck_plan` — pour une raison
+**structurelle** et non une mesure. Un défaut ne peut pas nommer un profil `measured`, qu'aucune base
+fraîche ne porte : `make db` ne rejoue aucun run, et un `behaviour` dont le profil n'existe pas est
+refusé en `422` à la création. **Ce qui débloquerait le changement est un chemin par lequel un
+`measured` existe dans une base fraîche**, et les deux formes possibles se contredisent chacune avec
+une doctrine de ce dépôt — c'est donc un ⚖️ à part, pas une ligne de code
+(`.agent/roadmap.md`, phase 5).
