@@ -10,6 +10,7 @@ use App\Plugin\Riftbound\Game\CardInstance;
 use App\Plugin\Riftbound\Game\Combat\Showdown;
 use App\Plugin\Riftbound\Game\Layers\EffectDuration;
 use App\Plugin\Riftbound\Game\Layers\PrintedCharacteristics;
+use App\Plugin\Riftbound\Game\Layers\VictoryScore;
 use App\Plugin\Riftbound\Game\Trigger\EmittedEvent;
 use App\Plugin\Riftbound\Game\Trigger\GameEvent;
 use App\Plugin\Riftbound\Game\TurnState;
@@ -355,9 +356,19 @@ final class Cleanup
             return false;
         }
 
-        $game->checkVictoryCondition();
+        $game->checkVictoryCondition($this->victoryScore($game));
 
         return $game->isGameOver();
+    }
+
+    /**
+     * **194.3.a — le Victory Score COURANT** (task-159, {@see VictoryScore} `#le-score-courant`), que
+     * la 323.1 compare et que le Final Point d'un Conquer (471.1.b, `CombatProcess`) relit par ici.
+     * Celui du Mode quand le Cleanup est monté sans corpus.
+     */
+    public function victoryScore(Boardgame $game): int
+    {
+        return $this->printed === null ? $game->victoryScore : (new VictoryScore($this->printed))->of($game);
     }
 
     /**

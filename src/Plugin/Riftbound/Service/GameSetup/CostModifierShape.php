@@ -773,7 +773,7 @@ final class CostModifierShape
         // ({@see NearVictoryShape} `#deux-appelants`) : une question du plateau, relue au calcul.
         if (is_array($condition) && ($condition['kind'] ?? null) === NearVictoryShape::KIND) {
             try {
-                return NearVictoryShape::read($condition);
+                return NearVictoryShape::read($condition, $printed);
             } catch (UnreadableExistence $refusal) {
                 throw self::refuse('condition:within_range:'.$refusal->detail);
             }

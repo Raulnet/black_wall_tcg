@@ -814,12 +814,8 @@ final class RiftboundPassiveAbilityTest extends TestCase
             'static:amount:stat_ref',
         ];
 
-        // 740.1.a — `null` (les deux sièges) est un périmètre de collecte que le résolveur n'écrit
-        // pas. `enemy` est lu depuis la task-148 (`FriendlyGrant` `#un-camp-ennemi`).
-        yield 'each sans contrôleur' => [
-            self::passive([], ['target' => self::target(['controller' => null])]),
-            'static:target:each:any',
-        ];
+        // 740.1.a — `enemy` est lu depuis la task-148 (`FriendlyGrant` `#un-camp-ennemi`), `null` (les
+        // deux sièges) depuis la task-159 (`FriendlyGrant` `#les-deux-camps`, `BattlefieldPassivesTest`).
 
         // 355.9 — une zone sur le `target` d'une passive dirait qu'elle DÉSIGNE.
         yield 'target:zone' => [

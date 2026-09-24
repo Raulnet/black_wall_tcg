@@ -137,6 +137,12 @@ final class RecordingCharacteristics implements PrintedCharacteristics
         return $this->inner->deathReplacements($cardId);
     }
 
+    /** 194.3.a — délégué et non compté (task-159). */
+    public function victoryScoreIncrease(string $cardId): int
+    {
+        return $this->inner->victoryScoreIncrease($cardId);
+    }
+
     /** 740.3.a — délégué et non compté, pour la même raison (task-157). */
     public function recallsAllUnitsOnATie(string $cardId): bool
     {

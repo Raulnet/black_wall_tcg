@@ -311,6 +311,15 @@ interface PrintedCharacteristics
     public function recallsAllUnitsOnATie(string $cardId): bool;
 
     /**
+     * <a id="ce-quelle-ajoute-au-victory-score"></a>
+     * **194.3.a — de combien la passive de cette carte augmente le Victory Score** (`Aspirant's
+     * Climb`, task-159, {@see \App\Plugin\Riftbound\Service\GameSetup\VictoryScoreShape}). `0`
+     * quand elle n'en écrit aucune, ou quand sa forme n'est pas lisible — le côté sûr : le Victory
+     * Score reste celui du Mode. Lue par {@see VictoryScore}.
+     */
+    public function victoryScoreIncrease(string $cardId): int;
+
+    /**
      * <a id="ce-quelle-ajoute-a-un-deal"></a>
      * **713 — ce que la passive de cette carte AJOUTE aux actions de Deal**, et auxquelles.
      *

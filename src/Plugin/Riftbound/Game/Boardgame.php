@@ -2982,11 +2982,14 @@ final class Boardgame implements \JsonSerializable
      * EffectExecutor, not here - this method only performs the actual
      * cleanup-time win determination, rule 472 itself).
      */
-    public function checkVictoryCondition(): void
+    public function checkVictoryCondition(?int $victoryScore = null): void
     {
         if ($this->gameOver) {
             return;
         }
+        // 194.3.a (task-159) — le Victory Score COURANT, que `VictoryScore` dérive des passives du
+        // Board ; `null` : celui du Mode, pour un appelant qui n'a pas le corpus.
+        $victoryScore ??= $this->victoryScore;
         foreach ($this->players as $player) {
             $hasMorePointsThanEveryOpponent = true;
             foreach ($this->players as $other) {
@@ -2995,7 +2998,7 @@ final class Boardgame implements \JsonSerializable
                     break;
                 }
             }
-            if ($player->points() >= $this->victoryScore && $hasMorePointsThanEveryOpponent) {
+            if ($player->points() >= $victoryScore && $hasMorePointsThanEveryOpponent) {
                 $this->gameOver = true;
                 $this->winnerIndex = $player->index;
 

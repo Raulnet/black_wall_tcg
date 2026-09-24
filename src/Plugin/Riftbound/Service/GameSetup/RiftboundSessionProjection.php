@@ -281,7 +281,8 @@ final readonly class RiftboundSessionProjection implements GameSessionPlayInterf
             // projection sait répondre (`.agent/roadmap.md`, « le masquage s'arrête à projection »).
             // Il est **altérable** (194.3.a) : l'écrire en dur dans le navigateur ferait mentir la
             // piste d'un mode qui le change.
-            'victoryScore' => $board->victoryScore,
+            // 194.3.a (task-159) — le score COURANT, dérivé des passives du Board.
+            'victoryScore' => $this->battlefields->victoryScoreOf($board),
             'state' => $this->turnState($board),
             // 327-331 — la Chain, servie depuis qu'elle a un producteur (task-02 renvoyait ce
             // champ à la tranche qui pose enfin quelque chose dessus). Elle est publique : voir

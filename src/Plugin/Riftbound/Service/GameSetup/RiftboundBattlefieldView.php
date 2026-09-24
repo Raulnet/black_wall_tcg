@@ -9,6 +9,7 @@ use App\Plugin\Riftbound\Game\Boardgame;
 use App\Plugin\Riftbound\Game\CardInstance;
 use App\Plugin\Riftbound\Game\Cleanup\UnitMight;
 use App\Plugin\Riftbound\Game\Layers\PrintedCharacteristics;
+use App\Plugin\Riftbound\Game\Layers\VictoryScore;
 
 /**
  * Les Battlefields tels qu'un siège les voit — le champ, son contrôleur, qui le conteste, et la
@@ -168,6 +169,16 @@ final readonly class RiftboundBattlefieldView
         private UnitMight $might,
         private PrintedCharacteristics $printed,
     ) {
+    }
+
+    /**
+     * 194.3.a (task-159) — le Victory Score COURANT, servi par la projection : une passive de
+     * Battlefield l'altère (`Aspirant's Climb`, {@see VictoryScore} `#le-score-courant`), donc la
+     * piste de score se lit ici et jamais sur le nombre du Mode seul.
+     */
+    public function victoryScoreOf(Boardgame $board): int
+    {
+        return (new VictoryScore($this->printed))->of($board);
     }
 
     /**

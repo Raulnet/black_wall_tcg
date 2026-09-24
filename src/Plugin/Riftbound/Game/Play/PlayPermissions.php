@@ -323,7 +323,8 @@ final readonly class PlayPermissions
                 GrantedPermission::PlayToBattlefieldWithEnemies => $this->holdsEnemyUnits($battlefield, $seatIndex),
                 GrantedPermission::PlayToOccupiedEnemyBattlefield => $this->isAnOccupiedEnemyBattlefield($battlefield, $seatIndex),
                 GrantedPermission::PlayToOpenBattlefield => $this->isOpen($battlefield),
-                GrantedPermission::MoveHereFromAnywhere, GrantedPermission::MultipleBuffs => throw new \LogicException(sprintf(
+                GrantedPermission::MoveHereFromAnywhere, GrantedPermission::MultipleBuffs,
+                GrantedPermission::HideAdditionalCardHere => throw new \LogicException(sprintf(
                     'Rule %s: "%s" is not a play permission and is not read by the play offer.',
                     $permission->rule(),
                     $permission->value,

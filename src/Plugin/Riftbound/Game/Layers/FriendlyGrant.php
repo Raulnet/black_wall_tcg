@@ -233,10 +233,7 @@ final readonly class FriendlyGrant
          * objets que l'ADVERSAIRE de son contrôleur contrôle (`#les-deux-boards-dun-accord`). Rien
          * n'est stocké, et aucun schéma ne monte : c'est le même accord, relu à chaque passe.
          *
-         * **« Les deux camps » (`controller: null`) reste refusé** : son seul occupant
-         * (`Trifarian War Camp`) est une carte de LIEU, que la collecte ne balaie pas
-         * (`LayersResolver` `#pas-le-carton-du-lieu`) — l'accepter ferait promettre un accord que
-         * personne n'appliquerait.
+         * **« Les deux camps » (`controller: null`) est `#les-deux-camps`** depuis la task-159.
          */
         public bool $enemyOnly = false,
         /**
@@ -269,6 +266,20 @@ final readonly class FriendlyGrant
          * condition : ce champ parle de la source, et seulement d'elle.
          */
         public bool $whileSourceMighty = false,
+        /**
+         * <a id="les-deux-camps"></a>
+         * **199.1 / 359.3.f.1 — « *Units here have +1 [M]* »** (`Trifarian War Camp`, `Windswept
+         * Hillock`, task-159) : une population sans camp, `controller: null` à l'artefact — toute
+         * unité à la Location de la source, quel que soit son contrôleur.
+         *
+         * `false` est le cas des deux autres camps (`friendly`, `#un-camp-ennemi`). `true` fait
+         * accepter la passive depuis les objets des DEUX sièges et depuis le carton d'un
+         * Battlefield, contrôlé ou non ({@see LayersResolver} `#le-carton-du-lieu`) : la 190.6
+         * ne parle que des capacités qui choisissent ou qui disent « *you* », et une passive qui
+         * ne dit ni l'un ni l'autre s'applique aussi sous un Battlefield sans contrôleur. Rien
+         * n'est stocké, aucun schéma ne monte.
+         */
+        public bool $anySide = false,
     ) {
     }
 
@@ -289,6 +300,7 @@ final readonly class FriendlyGrant
             $this->enemyOnly,
             $this->minimum,
             true,
+            $this->anySide,
         );
     }
 
@@ -309,6 +321,7 @@ final readonly class FriendlyGrant
             $this->enemyOnly,
             $minimum,
             $this->whileSourceMighty,
+            $this->anySide,
         );
     }
 }

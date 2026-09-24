@@ -752,7 +752,8 @@ final class CombatProcess
         $battlefield = $game->battlefieldAt($battlefieldIndex);
 
         // 471.1.b — le Final Point d'un Conquer exige d'avoir scoré TOUS les battlefields ce tour.
-        $finalPointRefused = $player->points() + 1 >= $game->victoryScore
+        // 194.3.a — contre le Victory Score COURANT (`Cleanup::victoryScore()`, task-159).
+        $finalPointRefused = $player->points() + 1 >= $this->cleanup->victoryScore($game)
             && !$this->hasScoredEveryBattlefield($game);
 
         if (!$finalPointRefused) {

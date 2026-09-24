@@ -233,6 +233,12 @@ final readonly class DeclaredCharacteristics implements PrintedCharacteristics
     ) {
     }
 
+    /** 194.3.a (task-159) — aucun scénario JSON ne pose une telle passive : le score du Mode. */
+    public function victoryScoreIncrease(string $cardId): int
+    {
+        return 0;
+    }
+
     /** 740.3.a — `PrintedCharacteristics` `#ce-quelle-remplace-sur-une-egalite`. */
     public function recallsAllUnitsOnATie(string $cardId): bool
     {

@@ -457,6 +457,30 @@ final class RiftboundPrintedCharacteristics implements PrintedCharacteristics
     }
 
     /**
+     * 194.3.a (task-159) — `PrintedCharacteristics` `#ce-quelle-ajoute-au-victory-score`, lu par le
+     * MÊME lecteur que le compilateur ({@see VictoryScoreShape}) : une forme refusée n'ajoute rien.
+     */
+    public function victoryScoreIncrease(string $cardId): int
+    {
+        $artifact = $this->cardAst->read($cardId);
+        $increase = 0;
+
+        foreach (is_array($artifact['abilities'] ?? null) ? $artifact['abilities'] : [] as $ability) {
+            if (!is_array($ability) || !VictoryScoreShape::isVictoryScoreModifier($ability)) {
+                continue;
+            }
+
+            try {
+                $increase += VictoryScoreShape::increaseIn($ability);
+            } catch (EffectNotCompilable) {
+                return 0;
+            }
+        }
+
+        return $increase;
+    }
+
+    /**
      * @return list<DeathReplacement>
      */
     private function readDeathReplacements(string $cardId): array

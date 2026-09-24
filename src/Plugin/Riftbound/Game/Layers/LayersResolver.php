@@ -898,12 +898,9 @@ final readonly class LayersResolver implements UnitMight
      * donc une passive qui y dormirait ne s'appliquerait pas (363).
      *
      * <a id="pas-le-carton-du-lieu"></a>
-     * **Le carton d'un Battlefield (107.2) n'est PAS balayé**, et ça ne coûte rien aujourd'hui :
-     * les trois cartes du corpus qui portent un accord de Might depuis un Battlefield
-     * (`Trifarian War Camp`, `Kinkou Temple`, `Brush`) sont refusées par leur **filtre** — la
-     * première vise les unités des deux sièges (`controller: null`), les deux autres visent une
-     * famille de tags ou un mot-clef. Aucune n'accorde donc quoi que ce soit à qui que ce soit, et
-     * les balayer produirait exactement la même liste vide.
+     * **Le carton d'un Battlefield (199.1) EST balayé depuis la task-159** (`#le-carton-du-lieu`) :
+     * « *Units here have +1 [M]* » (`Trifarian War Camp`) accorde à toute unité de sa Location, des
+     * deux camps (`FriendlyGrant` `#les-deux-camps`).
      *
      * **L'ORDRE est celui du plateau** — la Base, la Legend Zone, puis les Battlefields dans
      * l'ordre de la 190 —, et c'est le timestamp de la 480 comme partout ici : il ne change rien à
@@ -928,7 +925,10 @@ final readonly class LayersResolver implements UnitMight
                 // 740.1.a — une passive ne descend que dans le camp qu'elle nomme : « *friendly* »
                 // depuis le Board du visité, « *enemy* » depuis l'AUTRE (`FriendlyGrant`
                 // `#un-camp-ennemi`, task-148). Les deux lectures restent la même collecte.
-                if ($friendly->enemyOnly !== $enemy) {
+                // `FriendlyGrant` `#les-deux-camps` — « *Units here* » ne nomme aucun camp, donc il
+                // descend depuis les deux Boards ET depuis un Battlefield sans contrôleur
+                // (`$enemy === null`), que les deux autres camps ne voient jamais.
+                if (!$friendly->anySide && ($enemy === null || $friendly->enemyOnly !== $enemy)) {
                     continue;
                 }
 
@@ -954,7 +954,13 @@ final readonly class LayersResolver implements UnitMight
      * **Les objets dont les passives peuvent atteindre un objet de ce siège**, chacun avec son camp
      * relatif — `false` pour les siens (740.1.a), `true` pour ceux d'en face (`#les-deux-boards-dun-accord`).
      *
-     * @return list<array{0: CardInstance, 1: bool}>
+     * <a id="le-carton-du-lieu"></a>
+     * **199.1 — le carton d'un Battlefield est un Game Object à sa propre Location** (task-159), et
+     * il est balayé en DERNIER, après les objets des deux sièges. Son camp est `null` quand il n'a
+     * pas de contrôleur (190.2.b) : seule une passive sans camp (`FriendlyGrant` `#les-deux-camps`)
+     * en descend alors, « *friendly* » et « *enemy* » n'ayant aucun référent (190.6.d).
+     *
+     * @return list<array{0: CardInstance, 1: bool|null}>
      */
     private function grantSourcesFor(Boardgame $game, int $seatIndex): array
     {
@@ -964,6 +970,11 @@ final readonly class LayersResolver implements UnitMight
             foreach ($this->boardObjectsOf($game, $index) as $object) {
                 $sources[] = [$object, $index !== $seatIndex];
             }
+        }
+
+        foreach ($game->battlefields() as $battlefield) {
+            $controller = $battlefield->controllerIndex();
+            $sources[] = [$battlefield->card, $controller === null ? null : $controller !== $seatIndex];
         }
 
         return $sources;
@@ -1066,7 +1077,8 @@ final readonly class LayersResolver implements UnitMight
         }
 
         if ($friendly->atSourceLocation) {
-            $here = $game->locationOf($source->instanceId);
+            // 199.1 — un Battlefield est sa propre Location (`#le-carton-du-lieu`).
+            $here = $game->locationOfDesignated($source->instanceId);
 
             if ($here === null || $here !== $game->locationOf($card->instanceId)) {
                 return 0;

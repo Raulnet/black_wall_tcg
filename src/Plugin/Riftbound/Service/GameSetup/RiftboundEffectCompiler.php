@@ -2252,6 +2252,15 @@ final readonly class RiftboundEffectCompiler
                 return null;
             }
 
+            // 194.3.a (task-159) — « *Increase the points needed to win the game by 1* »
+            // ({@see VictoryScoreShape}) : ce qui est rendu est jeté, `VictoryScore` relit l'artefact
+            // à chaque question (363).
+            if (VictoryScoreShape::isVictoryScoreModifier($ability)) {
+                VictoryScoreShape::increaseIn($ability);
+
+                return null;
+            }
+
             // 054.1 / 363 — la passive qui INTERDIT, routée avant la passive amie parce qu'elle
             // n'accorde rien : `ContinuousGrantShape::grantOf()` la refuserait sous
             // `static:operation:restrict_permission`, un mot qui recouvrait 19 cartes et treize
@@ -10188,7 +10197,7 @@ final readonly class RiftboundEffectCompiler
     {
         // {@see NearVictoryShape} `#deux-appelants` — le lecteur est partagé avec la remise de coût.
         try {
-            return NearVictoryShape::read($condition);
+            return NearVictoryShape::read($condition, $this->printed);
         } catch (UnreadableExistence $refusal) {
             throw new EffectNotCompilable(
                 EffectCompilationRefusal::UnsupportedNode,

@@ -399,7 +399,7 @@ final class EntryStateShape
             // ({@see NearVictoryShape} `#deux-appelants`) : une question du plateau, relue à
             // l'instant de l'entrée comme les trois autres.
             if (($node['kind'] ?? null) === NearVictoryShape::KIND) {
-                return NearVictoryShape::read($node);
+                return NearVictoryShape::read($node, $printed);
             }
         } catch (UnreadableExistence $refusal) {
             throw self::refuse('condition:'.$refusal->detail);

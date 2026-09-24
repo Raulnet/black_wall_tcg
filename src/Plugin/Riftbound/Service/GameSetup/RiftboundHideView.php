@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Plugin\Riftbound\Service\GameSetup;
 
 use App\Plugin\Riftbound\Game\Boardgame;
+use App\Plugin\Riftbound\Game\Layers\PermissionGrants;
 use App\Plugin\Riftbound\Game\Play\CardCost;
 use App\Plugin\Riftbound\Game\Play\CostResolver;
 use App\Plugin\Riftbound\Game\Play\Payable;
@@ -58,6 +59,8 @@ final readonly class RiftboundHideView
         // raison qui l'injecte déjà dans `PlayCard` : l'offre et l'exécution doivent lire le même
         // nombre.
         private CostResolver $costs,
+        // 107.3.b.1 (task-159) — le même plafond que l'exécution (`Hide`), au même site.
+        private ?PermissionGrants $grants = null,
     ) {
     }
 
@@ -153,7 +156,8 @@ final readonly class RiftboundHideView
                 continue;
             }
 
-            if ($battlefield->facedownZone->count() === 0) {
+            // 107.3.b / 107.3.b.1 — l'occupation maximale DÉRIVÉE (`PermissionGrants::maximumOccupancy()`).
+            if ($battlefield->facedownZone->count() < ($this->grants?->maximumOccupancy($board, $index) ?? 1)) {
                 $free[] = $index;
             }
         }

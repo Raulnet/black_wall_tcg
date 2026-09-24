@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace App\Plugin\Riftbound\Game\Action;
 
 use App\Plugin\Riftbound\Game\Boardgame;
+use App\Plugin\Riftbound\Game\Layers\PrintedCharacteristics;
+use App\Plugin\Riftbound\Game\Layers\VictoryScore;
 
 /**
  * Rule 431.2 — what a player does when their Main Deck cannot answer a Draw.
@@ -37,7 +39,16 @@ final class BurnOut
 
     public function __construct(
         private readonly Recycle $recycle,
+        // 194.3.a (task-159) — le Victory Score COURANT que la 431.3.c.1 compare. `null` chez les
+        // montages à la main : celui du Mode.
+        private readonly ?PrintedCharacteristics $printed = null,
     ) {
+    }
+
+    /** 194.3.a — {@see VictoryScore} `#le-score-courant`, ou celui du Mode sans corpus. */
+    public function victoryScore(Boardgame $game): int
+    {
+        return $this->printed === null ? $game->victoryScore : (new VictoryScore($this->printed))->of($game);
     }
 
     /**
@@ -75,7 +86,7 @@ final class BurnOut
         // counter on the board that nothing else would ever read.
         $opponent = $game->opponentOf($playerIndex);
         $opponent->addPoints(1);
-        $game->checkVictoryCondition();
+        $game->checkVictoryCondition($this->victoryScore($game));
 
         return ['recycled' => count($trashed), 'pointTo' => $opponent->index];
     }

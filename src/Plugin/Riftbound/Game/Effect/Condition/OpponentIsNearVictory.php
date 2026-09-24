@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Plugin\Riftbound\Game\Effect\Condition;
 
 use App\Plugin\Riftbound\Game\Boardgame;
+use App\Plugin\Riftbound\Game\Layers\VictoryScore;
 use App\Plugin\Riftbound\Game\Trigger\EventFacts;
 
 /**
@@ -42,6 +43,8 @@ final readonly class OpponentIsNearVictory implements BoardPredicate
     public function __construct(
         /** La distance que la carte imprime — jamais le seuil lui-même. */
         private int $range,
+        /** 194.3.a (task-159) — le Victory Score courant ; `null` : celui du Mode (un plateau monté à la main). */
+        private ?VictoryScore $victoryScore = null,
     ) {
     }
 
@@ -59,6 +62,8 @@ final readonly class OpponentIsNearVictory implements BoardPredicate
     /** Le sujet n'est jamais lu : des points appartiennent à un JOUEUR et non à un objet. */
     public function isSatisfiedBy(Boardgame $game, int $seatIndex, ?string $subject, EventFacts $facts = new EventFacts()): bool
     {
-        return $game->opponentOf($seatIndex)->points() >= $game->victoryScore - $this->range;
+        $score = $this->victoryScore?->of($game) ?? $game->victoryScore;
+
+        return $game->opponentOf($seatIndex)->points() >= $score - $this->range;
     }
 }

@@ -63,8 +63,9 @@ namespace App\Plugin\Riftbound\Game\Layers;
  * (144.4), la septième dans `Buff::place()` (426.1.b.2, task-148). Les **deux** autres
  * `permissionId` que le corpus accorde gardent leur refus nommé
  * (`static:granted_permission:{id}`), chacun disant le chantier qui l'ouvrirait :
- * `be_empowered_again` (441.1.c.1 — `CardInstance::$empowered` est un booléen) et
- * `hide_additional_card_here` (811.1.c). `play_units_to_base` n'en est plus un : c'est une
+ * `be_empowered_again` (441.1.c.1 — `CardInstance::$empowered` est un booléen) ; la huitième,
+ * `hide_additional_card_here`, est lue depuis la task-159 (107.3.b.1, `#une-carte-cachee-de-plus`).
+ * `play_units_to_base` n'en est plus un : c'est une
  * RESTRICTION que la grammaire range en accord, lue comme telle depuis la task-148
  * ({@see PassivePermission} `#play-units-only-to-base`).
  */
@@ -124,6 +125,16 @@ enum GrantedPermission: string
      */
     case MultipleBuffs = 'multiple_buffs';
 
+    /**
+     * <a id="une-carte-cachee-de-plus"></a>
+     * 107.3.b.1 — « *You may hide an additional card here* » (`Bandle Tree`, ogn-278-298, task-159) :
+     * l'occupation maximale de la Facedown Zone de CE Battlefield monte d'une carte, lue par
+     * {@see PermissionGrants::maximumOccupancy()} — l'offre (`RiftboundHideView`) et l'exécution
+     * (`Hide`) posent la même question à ce même site. Le « *you* » est le contrôleur du Battlefield
+     * (190.6.d), et c'est déjà le seul siège qui puisse y cacher quoi que ce soit (107.3.c).
+     */
+    case HideAdditionalCardHere = 'hide_additional_card_here';
+
     /** La règle dont le droit est accordé — celle qu'une offre ou un refus cite. */
     public function rule(): string
     {
@@ -133,6 +144,7 @@ enum GrantedPermission: string
             self::PlayToOpenBattlefield => '355.2.b',
             self::MoveHereFromAnywhere => '144.4',
             self::MultipleBuffs => '426.1.b.2',
+            self::HideAdditionalCardHere => '107.3.b.1',
         };
     }
 
@@ -145,7 +157,7 @@ enum GrantedPermission: string
      */
     public function impliesSourceLocation(): bool
     {
-        return $this === self::MoveHereFromAnywhere;
+        return $this === self::MoveHereFromAnywhere || $this === self::HideAdditionalCardHere;
     }
 
     /**

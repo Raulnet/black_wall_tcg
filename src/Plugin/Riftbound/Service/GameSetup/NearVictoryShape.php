@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace App\Plugin\Riftbound\Service\GameSetup;
 
 use App\Plugin\Riftbound\Game\Effect\Condition\OpponentIsNearVictory;
+use App\Plugin\Riftbound\Game\Layers\PrintedCharacteristics;
+use App\Plugin\Riftbound\Game\Layers\VictoryScore;
 
 /**
  * **469.1 — « *within N points of the Victory Score* »**, lu UNE fois pour trois appelants.
@@ -38,7 +40,7 @@ final class NearVictoryShape
      *
      * @throws UnreadableExistence
      */
-    public static function read(array $condition): OpponentIsNearVictory
+    public static function read(array $condition, ?PrintedCharacteristics $printed = null): OpponentIsNearVictory
     {
         $value = is_array($condition['value'] ?? null) ? $condition['value'] : [];
         $of = is_array($value['of'] ?? null) ? $value['of'] : [];
@@ -58,6 +60,8 @@ final class NearVictoryShape
             throw new UnreadableExistence('range');
         }
 
-        return new OpponentIsNearVictory($range['amount']);
+        // 194.3.a (task-159) — la distance se lit contre le Victory Score COURANT
+        // ({@see VictoryScore} `#le-score-courant`), jamais contre celui du Mode seul.
+        return new OpponentIsNearVictory($range['amount'], $printed === null ? null : new VictoryScore($printed));
     }
 }

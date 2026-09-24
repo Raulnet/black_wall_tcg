@@ -8,6 +8,7 @@ use App\Plugin\Riftbound\Exception\TurnRuleViolationException;
 use App\Plugin\Riftbound\Game\Battlefield;
 use App\Plugin\Riftbound\Game\Boardgame;
 use App\Plugin\Riftbound\Game\CardInstance;
+use App\Plugin\Riftbound\Game\Layers\PermissionGrants;
 use App\Plugin\Riftbound\Game\Play\CardCost;
 use App\Plugin\Riftbound\Game\Play\Payable;
 use App\Plugin\Riftbound\Game\Play\RunePoolPayment;
@@ -91,6 +92,9 @@ final readonly class Hide
         // 444.1 — la MÊME arithmétique que le Process of Play
         // ({@see RunePoolPayment} `#un-seul-payeur`).
         private RunePoolPayment $payments,
+        // 107.3.b.1 (task-159) — l'occupation maximale DÉRIVÉE (`PermissionGrants::maximumOccupancy()`).
+        // `null` chez les montages à la main : la 107.3.b, une carte.
+        private ?PermissionGrants $grants = null,
     ) {
     }
 
@@ -227,13 +231,15 @@ final readonly class Hide
             ), '107.3.c', RefusalCode::IllegalLocation);
         }
 
-        // 107.3.b — « *a maximum occupancy of one card* ». La 107.3.b.1 (une occupation maximale
-        // qui monte ou descend) n'a **aucun occupant** au corpus et reste dehors, nommée : lire un
-        // plafond variable demanderait un champ que rien n'écrit.
-        if ($battlefield->facedownZone->count() > 0) {
+        // 107.3.b — « *a maximum occupancy of one card* », que la 107.3.b.1 laisse monter
+        // (`Bandle Tree`, task-159) : le plafond est DÉRIVÉ, jamais stocké.
+        $maximum = $this->grants?->maximumOccupancy($game, $battlefieldIndex) ?? 1;
+
+        if ($battlefield->facedownZone->count() >= $maximum) {
             throw new TurnRuleViolationException(sprintf(
-                'Rule 107.3.b: battlefield %d already has a facedown card hidden there.',
+                'Rule 107.3.b: battlefield %d already holds its maximum of %d facedown card(s).',
                 $battlefieldIndex,
+                $maximum,
             ), '107.3.b', RefusalCode::IllegalLocation);
         }
 

@@ -745,6 +745,14 @@ final class PassiveAbility
             // source désigne quelqu'un d'autre — `all_opponents` sur `Mageseeker Warden`, un
             // JOUEUR que rien ne porte.
             $role = $target['reference']['role'] ?? null;
+
+            // 107.3.b.1 / 190.6.d — « *YOU may hide an additional card here* » (`Bandle Tree`,
+            // task-159) : la grammaire nomme le JOUEUR (`controller`), et le droit porte sur la
+            // Location de la source ({@see GrantedPermission} `#une-carte-cachee-de-plus`).
+            if ($permission === GrantedPermission::HideAdditionalCardHere && $role === 'controller') {
+                $role = self::SELF;
+            }
+
             if ($role !== self::SELF) {
                 throw self::refuse(
                     'granted_permission:target:self:'.(is_string($role) ? $role : 'none'),
@@ -1518,11 +1526,11 @@ final class PassiveAbility
 
         // 740.1.a — « *friendly* » balaie le Board du CONTRÔLEUR de l'objet visé (`LayersResolver`
         // `#chaque-ami`), « *enemy* » l'AUTRE Board depuis la task-148 (`FriendlyGrant`
-        // `#un-camp-ennemi`, `Leona, Zealot`). `null` veut dire « les deux sièges », et son seul
-        // occupant (`Trifarian War Camp`) est une carte de LIEU que la collecte ne balaie pas
-        // (`#pas-le-carton-du-lieu`) : il garde son refus.
-        if ($controller !== self::FRIENDLY && $controller !== self::ENEMY) {
-            throw self::refuse('target:each:'.(is_string($controller) ? $controller : 'any'));
+        // `#un-camp-ennemi`, `Leona, Zealot`). `null` veut dire « les deux sièges » depuis la
+        // task-159 (`FriendlyGrant` `#les-deux-camps`, `Trifarian War Camp`) : la collecte balaie
+        // désormais le carton d'un Battlefield (`LayersResolver` `#le-carton-du-lieu`).
+        if ($controller !== null && $controller !== self::FRIENDLY && $controller !== self::ENEMY) {
+            throw self::refuse('target:each:'.(is_string($controller) ? $controller : 'shape'));
         }
 
         // 355.9 — une zone, une référence ou une quantité sur le `target` d'une passive dirait
@@ -1550,6 +1558,7 @@ final class PassiveAbility
             givenByAttachment: $tags === [self::EQUIPMENT],
             state: self::populationState($filter),
             enemyOnly: $controller === self::ENEMY,
+            anySide: $controller === null,
         );
     }
 

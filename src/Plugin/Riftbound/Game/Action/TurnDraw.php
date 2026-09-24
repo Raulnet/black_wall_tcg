@@ -66,7 +66,7 @@ final class TurnDraw
 
         // 431.3.c: the last Burn Out of a losing sequence is the one that hands over the Victory
         // Score, so "one more than the score" is the largest number of them a legal game can need.
-        $limit = $game->victoryScore + 1;
+        $limit = $this->burnOut->victoryScore($game) + 1;
 
         while (count($drawn) < $count) {
             $drawn = [...$drawn, ...array_map(

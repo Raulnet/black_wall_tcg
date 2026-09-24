@@ -145,9 +145,8 @@ final class RiftboundPassiveGrantTest extends TestCase
     {
         // **Task-148** — `Lee Sin, Ascetic` (ogn-078-298) a quitté cette liste : `multiple_buffs`
         // est LU par `Buff::place()` sur un compteur devenu entier (schéma 1.58).
-        yield 'Bandle Tree — le Hide (811.1.c)' => [
-            'ogn-278-298', 'static:granted_permission:hide_additional_card_here',
-        ];
+        // **Task-159** — `Bandle Tree` (ogn-278-298) a quitté cette liste : `hide_additional_card_here`
+        // est LU par `PermissionGrants::maximumOccupancy()` (107.3.b.1).
         // **Task-148** — `Mageseeker Warden` (ogn-070-298) a quitté cette liste : la restriction que
         // la grammaire range en accord est LUE comme telle (`PassiveAbility` `#un-only-range-en-accord`).
         yield 'Kayle — le compteur d’Empowered (441.1.c.1)' => [

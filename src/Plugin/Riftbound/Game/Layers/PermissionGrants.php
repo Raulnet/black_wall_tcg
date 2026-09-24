@@ -133,6 +133,48 @@ final readonly class PermissionGrants
     }
 
     /**
+     * **107.3.b / 107.3.b.1 — l'occupation maximale de la Facedown Zone de ce Battlefield**
+     * (task-159), DÉRIVÉE à chaque question : une carte, plus une par passive vivante qui accorde
+     * `hide_additional_card_here` depuis cette Location (`Bandle Tree`, {@see GrantedPermission}
+     * `#une-carte-cachee-de-plus`). Rien n'est stocké — une source qui quitte le Board cesse
+     * d'ajouter sans qu'aucun chemin ait à la retirer.
+     *
+     * 190.6.d — le « *you* » est le contrôleur de la SOURCE : un Battlefield sans contrôleur
+     * n'accorde rien, ce qui ne change aucune issue puisque personne n'y cache (107.3.c).
+     */
+    public function maximumOccupancy(Boardgame $game, int $battlefieldIndex): int
+    {
+        $location = ZoneId::Battlefield->value.':'.$battlefieldIndex;
+        $occupancy = 1;
+
+        foreach ($this->sources($game) as [$source, $sourceLocation]) {
+            if ($sourceLocation !== $location || $this->controllerOf($game, $source) === null) {
+                continue;
+            }
+
+            foreach ($this->printed->permissionGrants($source->cardId) as $grant) {
+                if ($grant->permission === GrantedPermission::HideAdditionalCardHere) {
+                    ++$occupancy;
+                }
+            }
+        }
+
+        return $occupancy;
+    }
+
+    /** 190.2 — le contrôleur d'un objet du Board, celui d'un Battlefield se lisant sur le lieu. */
+    private function controllerOf(Boardgame $game, CardInstance $source): ?int
+    {
+        foreach ($game->battlefields() as $battlefield) {
+            if ($battlefield->card->instanceId === $source->instanceId) {
+                return $battlefield->controllerIndex();
+            }
+        }
+
+        return $source->controllerIndex();
+    }
+
+    /**
      * **Cet accord-là atteint-il cet objet-ci ?** — les clauses de `PassiveGrant`, évaluées sur le
      * plateau, dans l'ordre de {@see PermissionRestrictions::reaches()} mot pour mot.
      */
