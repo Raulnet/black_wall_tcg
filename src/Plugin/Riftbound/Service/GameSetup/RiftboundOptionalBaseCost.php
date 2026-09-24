@@ -205,7 +205,29 @@ final readonly class RiftboundOptionalBaseCost
             && $this->sourceCanPay($board, $item, $cost->nonStandard)
             // 730.2 — l'XP est marqué sur le JOUEUR (729.1), donc c'est lui qu'on interroge et
             // jamais la source. `0` ne demande rien et passe.
-            && $board->player($seatIndex)->xp() >= $cost->xp;
+            && $board->player($seatIndex)->xp() >= $cost->xp
+            // 383.3.a + 383.3.b — « *you may discard 1 to …* » (`RiftboundEffectCompiler`
+            // `#you-may-discard`) : dire oui promet la défausse qui suit, donc une main trop petite
+            // ne se voit pas offrir « payer » — une offre doit être vraie.
+            && $board->player($seatIndex)->hand->count() >= $this->discardDue($board, $item);
+    }
+
+    /** Les cartes qu'un oui fera défausser (`#you-may-discard`), `0` pour tout autre coût optionnel. */
+    private function discardDue(Boardgame $board, ChainItem $item): int
+    {
+        $card = $item->sourceAbilityIndex === null ? null : $board->findCard($item->sourceInstanceId());
+
+        if ($card === null) {
+            return 0;
+        }
+
+        $baseCost = $this->effects->compileAbility(
+            $item->borrowedCardId ?? $card->cardId,
+            (int) $item->sourceAbilityIndex,
+            $item->sourceAbilitySection,
+        )->baseCost;
+
+        return $baseCost === null ? 0 : (int) $baseCost->steps[0]->amount;
     }
 
     /**

@@ -165,6 +165,16 @@ final readonly class TriggerListener
          * @var list<string>
          */
         public array $lacksTags = [],
+        /**
+         * <a id="depuis-le-trash"></a>
+         * **385.2 — une déclenchée qui écoute DEPUIS LE TRASH, et seulement de là** (task-158) :
+         * « *When you conquer, you may discard 1 to return this from your trash to your hand* »
+         * (`Super Mega Death Rocket!`, l'exemple même de la 385.2). La capacité « *self-describe[s]
+         * its context* » : son effet agit sur « *this* » depuis le Trash, et c'est ce qui la fait
+         * écouter là — le compilateur le lit sur l'effet (`RiftboundEffectCompiler`
+         * `#le-trash-se-decrit`), le détecteur balaie les Trashes pour elle seule.
+         */
+        public bool $listensFromTrash = false,
     ) {
     }
 
@@ -264,6 +274,7 @@ final readonly class TriggerListener
             departsFromHere: $this->departsFromHere,
             firstOfTheGame: $this->firstOfTheGame,
             lacksTags: $this->lacksTags,
+            listensFromTrash: $this->listensFromTrash,
         );
     }
 
@@ -305,6 +316,7 @@ final readonly class TriggerListener
             departsFromHere: $this->departsFromHere,
             firstOfTheGame: $this->firstOfTheGame,
             lacksTags: $this->lacksTags,
+            listensFromTrash: $this->listensFromTrash,
         );
     }
 
@@ -509,6 +521,38 @@ final readonly class TriggerListener
             departsFromHere: $this->departsFromHere,
             firstOfTheGame: $this->firstOfTheGame,
             lacksTags: $this->lacksTags,
+            listensFromTrash: $this->listensFromTrash,
+        );
+    }
+
+    /** La même capacité, écoutée depuis le Trash (`#depuis-le-trash`). */
+    public function fromTheTrash(): self
+    {
+        return new self(
+            $this->abilityIndex,
+            $this->events,
+            $this->role,
+            $this->object,
+            $this->location,
+            $this->cardTypeIds,
+            $this->statFloors,
+            requiresEmpowered: $this->requiresEmpowered,
+            requiresLegion: $this->requiresLegion,
+            turnOwner: $this->turnOwner,
+            window: $this->window,
+            ordinal: $this->ordinal,
+            controller: $this->controller,
+            conditions: $this->conditions,
+            excludesSelf: $this->excludesSelf,
+            alternatives: $this->alternatives,
+            qualifiers: $this->qualifiers,
+            condition: $this->condition,
+            origin: $this->origin,
+            designation: $this->designation,
+            departsFromHere: $this->departsFromHere,
+            firstOfTheGame: $this->firstOfTheGame,
+            lacksTags: $this->lacksTags,
+            listensFromTrash: true,
         );
     }
 
@@ -560,6 +604,7 @@ final readonly class TriggerListener
             departsFromHere: $this->departsFromHere,
             firstOfTheGame: $this->firstOfTheGame,
             lacksTags: $this->lacksTags,
+            listensFromTrash: $this->listensFromTrash,
         );
     }
 

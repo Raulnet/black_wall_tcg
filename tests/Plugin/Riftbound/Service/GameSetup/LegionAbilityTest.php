@@ -71,7 +71,10 @@ final class LegionAbilityTest extends KernelTestCase
         // Assessor ») ENTRE — sa remise lit la 812.1.c au registre du tour
         // ({@see \App\Plugin\Riftbound\Service\GameSetup\TurnHistoryConditionShape}) — et
         // quitte cette liste pour {@see self::test_noxus_hopeful_reads_its_legion_on_its_cost()}.
-        yield 'Darius, Decimator' => ['ogn-254-298', 1, 'static:action'];
+        // **Task-158** : `Noxian Guillotine` (ogn-254-298 — nommée ici « Darius, Decimator » jusque-là)
+        // ENTRE — « *[Legion] — Kill it now instead* » est le `[Text]` de l'effet du sort
+        // ({@see \App\Plugin\Riftbound\Service\GameSetup\LegionAbility} `#kill-it-now-instead`) —
+        // et quitte cette liste pour {@see TrashTriggerAndLegionInsteadTest}.
         // **Task-122** : la SECONDE grammaire d'une permission accordée se lit désormais
         // ({@see \App\Plugin\Riftbound\Service\GameSetup\OptionalPlayShape}), donc ce refus
         // est passé d'un mot de forme (`static:optional`) au CHANTIER qu'il demande : un coût

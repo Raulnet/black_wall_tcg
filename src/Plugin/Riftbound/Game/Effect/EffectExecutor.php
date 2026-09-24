@@ -39,6 +39,7 @@ use App\Plugin\Riftbound\Game\Play\PlayLocation;
 use App\Plugin\Riftbound\Game\Play\ResourcePurpose;
 use App\Plugin\Riftbound\Game\Play\SuspensionStage;
 use App\Plugin\Riftbound\Game\Play\TargetRequirement;
+use App\Plugin\Riftbound\Game\Play\TargetZone;
 use App\Plugin\Riftbound\Game\Trigger\EmittedEvent;
 use App\Plugin\Riftbound\Game\Trigger\EventFacts;
 use App\Plugin\Riftbound\Game\Trigger\EventIdentity;
@@ -661,6 +662,11 @@ final readonly class EffectExecutor
             // 359.3.e.14 — « *when **it** dies* » : l'objet lié est la cible d'un pas ANTÉRIEUR,
             // que `chosenFor()` vient de résoudre. Il est passé RÉSOLU en instance plutôt que par
             // son rang : le pas qui l'a désigné n'existera plus quand l'entrée partira (392).
+            // 812.1.b.1 (task-158) — `DelayedInstruction` `#sauf-si` : le `[Text]` l'a remplacée.
+            if ($step->effect->unless?->isSatisfiedBy($game, $seatIndex, $sourceInstanceId, $facts) === true) {
+                return;
+            }
+
             $this->inscribe($game, $seatIndex, $step->effect, $index, $address, $targets);
 
             return;
@@ -1389,7 +1395,13 @@ final readonly class EffectExecutor
             // zone est le plus souvent AILLEURS — au Trash (108.2.d), en main (108.7) ou sur le
             // dessus du Main Deck. La garde qui reste est la seule qui ait un sens pour elle :
             // **exister encore**, ce que `findCard()` répond.
-            $card = $game->findCard((string) ($step->targetInstanceId ?? $chosen));
+            $card = $game->findCard((string) ($step->targetInstanceId ?? ($step->onSource ? $sourceInstanceId : $chosen)));
+        }
+
+        // 385.2 / 359.3.f.2.a — « *return THIS from your trash* » : une source qui n'est plus dans la
+        // zone que la phrase nomme n'est pas trouvée ({@see CardPlacement} `#la-source-depuis-sa-zone`).
+        if ($card !== null && $placement->sourceOrigin === TargetZone::Trash && $card->zone() !== ZoneId::Trash) {
+            $card = null;
         }
 
         if ($card !== null) {

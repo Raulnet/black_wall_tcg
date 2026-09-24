@@ -2378,13 +2378,16 @@ final readonly class RiftboundPlayCardAction
         if ($answered !== SuspensionStage::BaseCost) {
             // Rend un pas quand la 383.3.b.1 a quelque chose à dire — la question ouverte, ou la
             // capacité retirée faute de pouvoir payer —, `null` quand la capacité n'a pas de coût.
-            $baseCost = $this->baseCostStep($board, $item);
+            $baseCost = $this->baseCostStep($board, $item, $answered);
             if ($baseCost !== null) {
                 return $baseCost;
             }
         }
 
-        if ($answered !== SuspensionStage::OptionalCost) {
+        // 383.3.a + 383.3.b — « *you may discard 1 to …* » (`RiftboundEffectCompiler`
+        // `#you-may-discard`) : la défausse n'est ouverte qu'APRÈS le oui, donc une défausse
+        // répondue dit que le oui a déjà été donné — on ne le redemande pas.
+        if ($answered !== SuspensionStage::OptionalCost && $answered !== SuspensionStage::BaseCost) {
             // 383.3.a — le « *you may* » de tête. Il vient APRÈS le coût obligatoire, et l'ordre
             // n'arbitre jamais rien : un nœud `cost_gated` est optionnel **ou** obligatoire, donc
             // le compilateur n'en rend qu'un des deux ({@see EffectCompilation} `#cout-optionnel`).
@@ -2708,7 +2711,7 @@ final readonly class RiftboundPlayCardAction
         );
     }
 
-    private function baseCostStep(Boardgame $board, ChainItem $item): ?TurnTaskOutcome
+    private function baseCostStep(Boardgame $board, ChainItem $item, ?SuspensionStage $answered = null): ?TurnTaskOutcome
     {
         if ($item->sourceAbilityIndex === null) {
             return null;
@@ -2727,6 +2730,12 @@ final readonly class RiftboundPlayCardAction
         );
 
         if ($compilation->baseCost === null) {
+            return null;
+        }
+
+        // 383.3.a — `RiftboundEffectCompiler` `#you-may-discard` : le oui/non d'abord, la défausse
+        // ensuite. Tant que le contrôleur n'a pas dit oui, le coût de base attend.
+        if ($compilation->optionalBaseCost !== null && $answered !== SuspensionStage::OptionalCost) {
             return null;
         }
 

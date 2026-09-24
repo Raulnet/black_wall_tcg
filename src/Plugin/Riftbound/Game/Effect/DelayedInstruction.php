@@ -6,6 +6,7 @@ namespace App\Plugin\Riftbound\Game\Effect;
 
 use App\Plugin\Riftbound\Game\Delayed\DelayedQuantifier;
 use App\Plugin\Riftbound\Game\Delayed\DelayedWindow;
+use App\Plugin\Riftbound\Game\Effect\Condition\BoardPredicate;
 use App\Plugin\Riftbound\Game\Play\CostModifier;
 use App\Plugin\Riftbound\Game\Play\TargetRequirement;
 use App\Plugin\Riftbound\Game\Trigger\GameEvent;
@@ -169,6 +170,15 @@ final readonly class DelayedInstruction implements CompiledInstruction
          * stocké de plus qu'une entrée retardée `each` / `ThisTurn` : la fenêtre EST la durée.
          */
         public bool $preventsSpellAndAbilityDamage = false,
+        /**
+         * <a id="sauf-si"></a>
+         * **812.1.b.1 — « *[Legion] — Kill it now INSTEAD* »** (`Noxian Guillotine`, task-158) : la
+         * condition sous laquelle l'inscription n'a PAS lieu, parce que le `[Text]` d'une Dependent
+         * Ability l'a remplacée ({@see \App\Plugin\Riftbound\Service\GameSetup\LegionAbility}
+         * `#kill-it-now-instead`). Lue à la résolution, au rang de l'inscription ; `null` pour toute
+         * autre capacité retardée. Recompilée, jamais stockée.
+         */
+        public ?BoardPredicate $unless = null,
     ) {
         if ($excludesTokens && $costModifier === null) {
             // `#sans-les-tokens` — seul le site du coût lit ce champ.
@@ -221,6 +231,28 @@ final readonly class DelayedInstruction implements CompiledInstruction
     public function label(): string
     {
         return 'delayed';
+    }
+
+    /** L'inscription, sauf sous cette condition (`#sauf-si`). */
+    public function unlessThat(BoardPredicate $condition): self
+    {
+        return new self(
+            $this->window,
+            $this->quantifier,
+            $this->applies,
+            $this->entersReady,
+            $this->costModifier,
+            $this->event,
+            $this->triggered,
+            $this->bound,
+            $this->watchesStep,
+            $this->appliesToStep,
+            $this->bonusDamage,
+            $this->replacement,
+            $this->excludesTokens,
+            $this->preventsSpellAndAbilityDamage,
+            $condition,
+        );
     }
 
     /**

@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Plugin\Riftbound\Game\Effect;
 
+use App\Plugin\Riftbound\Game\Play\TargetZone;
+
 /**
  * **Ce qu'un pas qui CHANGE UNE CARTE DE ZONE porte en plus d'une cible** (108, 124, task-129) :
  * où elle va, et — pour deux cartes du corpus — d'où elle part quand aucune cible ne la nomme.
@@ -45,6 +47,14 @@ final readonly class CardPlacement
          * (`#deux-facons-de-nommer-la-carte`).
          */
         public bool $fromTopOfMainDeck = false,
+        /**
+         * <a id="la-source-depuis-sa-zone"></a>
+         * **385.2 — « *return THIS from your trash to your hand* »** (`Super Mega Death Rocket!`,
+         * task-158) : la carte est la SOURCE (355.10.d), et elle doit encore être dans la zone que
+         * la phrase nomme. Une source qui a quitté le Trash depuis la détection n'y est plus, et
+         * l'instruction ne trouve rien (359.3.f.2.a). `null` pour toute autre forme.
+         */
+        public ?TargetZone $sourceOrigin = null,
     ) {
     }
 

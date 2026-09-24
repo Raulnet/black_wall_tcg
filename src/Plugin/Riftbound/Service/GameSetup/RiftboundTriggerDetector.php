@@ -277,6 +277,12 @@ final readonly class RiftboundTriggerDetector
                 : $this->effects->listeners($source['cardId']);
 
             foreach ($listeners as $listener) {
+                // 385.2 — une capacité qui se décrit depuis le Trash n'écoute que là, et les autres
+                // jamais de là (`TriggerListener` `#depuis-le-trash`).
+                if ($listener->listensFromTrash !== ($source['fromTrash'] ?? false)) {
+                    continue;
+                }
+
                 foreach ($events as $event) {
                     // 383.1 — **une fois par OBJET qui satisfait le sujet** (⚖️ n°1 de la task-80,
                     // option A) : « *when X happens* » compte des faits, et trois unités qui
@@ -1076,7 +1082,7 @@ final readonly class RiftboundTriggerDetector
      *
      * @return list<string|null> un élément par DÉPART (383.1), vide quand la capacité ne part pas
      *
-     * @param array{instanceId: string, cardId: string, controllerIndex: int, selfInstanceId: string, section: AbilitySection} $source
+     * @param array{instanceId: string, cardId: string, controllerIndex: int, selfInstanceId: string, section: AbilitySection, fromTrash?: bool} $source
      */
     private function matches(
         Boardgame $board,
@@ -1189,7 +1195,7 @@ final readonly class RiftboundTriggerDetector
     /**
      * **UNE clause de la Condition** — la question de `matches()`, posée à un seul écouteur.
      *
-     * @param array{instanceId: string, cardId: string, controllerIndex: int, selfInstanceId: string, section: AbilitySection} $source
+     * @param array{instanceId: string, cardId: string, controllerIndex: int, selfInstanceId: string, section: AbilitySection, fromTrash?: bool} $source
      *
      * @return list<string|null> voir `#un-objet-par-depart`
      */
@@ -1611,7 +1617,7 @@ final readonly class RiftboundTriggerDetector
      *
      * @param list<EmittedEvent> $events
      *
-     * @return list<array{instanceId: string, cardId: string, controllerIndex: int, selfInstanceId: string, section: AbilitySection}>
+     * @return list<array{instanceId: string, cardId: string, controllerIndex: int, selfInstanceId: string, section: AbilitySection, fromTrash?: bool}>
      */
     private function sources(Boardgame $board, array $events): array
     {
@@ -1646,6 +1652,12 @@ final readonly class RiftboundTriggerDetector
 
                     $sources[] = $this->source($card, $seat);
                 }
+            }
+
+            // 385.1 / 385.2 (task-158) — le Trash de ce siège, zone PUBLIQUE (108.2.d) : seules y
+            // écoutent les capacités qui s'y décrivent (`TriggerListener` `#depuis-le-trash`).
+            foreach ($player->trash->cards() as $card) {
+                $sources[] = [...$this->source($card, $seat), 'fromTrash' => true];
             }
 
             // 718.3 / 136.2.b — les oreilles que l'ATTACHE réveille (`#lecoute-dun-attache`).
@@ -1724,7 +1736,7 @@ final readonly class RiftboundTriggerDetector
      *
      * @param list<EmittedEvent> $events
      *
-     * @return list<array{instanceId: string, cardId: string, controllerIndex: int, selfInstanceId: string, section: AbilitySection}>
+     * @return list<array{instanceId: string, cardId: string, controllerIndex: int, selfInstanceId: string, section: AbilitySection, fromTrash?: bool}>
      */
     private function departed(Boardgame $board, array $events): array
     {
@@ -1772,7 +1784,7 @@ final readonly class RiftboundTriggerDetector
      * objet que `findCard()` ne rend plus est un état que le Cleanup coupera (719.5), et faire
      * écouter « dans le doute » affirmerait un porteur que rien ne décrit.
      *
-     * @return list<array{instanceId: string, cardId: string, controllerIndex: int, selfInstanceId: string, section: AbilitySection}>
+     * @return list<array{instanceId: string, cardId: string, controllerIndex: int, selfInstanceId: string, section: AbilitySection, fromTrash?: bool}>
      */
     private function attachedEars(Boardgame $board, int $seat): array
     {
@@ -1817,7 +1829,7 @@ final readonly class RiftboundTriggerDetector
     /**
      * Une oreille du Rules Text — la carte écoute pour elle-même.
      *
-     * @return array{instanceId: string, cardId: string, controllerIndex: int, selfInstanceId: string, section: AbilitySection}
+     * @return array{instanceId: string, cardId: string, controllerIndex: int, selfInstanceId: string, section: AbilitySection, fromTrash?: bool}
      */
     private function source(CardInstance $card, int $controllerIndex): array
     {
@@ -1859,7 +1871,7 @@ final readonly class RiftboundTriggerDetector
      *   du contrôleur de la **capacité**, et la 718.3 vient de la donner au porteur. La 718.5.e
      *   autorise justement les deux contrôleurs à différer, donc le choix est observable.
      *
-     * @return array{instanceId: string, cardId: string, controllerIndex: int, selfInstanceId: string, section: AbilitySection}
+     * @return array{instanceId: string, cardId: string, controllerIndex: int, selfInstanceId: string, section: AbilitySection, fromTrash?: bool}
      */
     private function attachedSource(CardInstance $attached, CardInstance $topMost): array
     {

@@ -5007,10 +5007,12 @@ final class RiftboundEffectCompilerTest extends TestCase
      */
     public static function provideRefusedOptionalCosts(): iterable
     {
-        yield 'la défausse de Grand Duelist' => [
+        // 383.3.a + 383.3.b — « *you may discard 1 to …* » est LU depuis la task-158
+        // (`RiftboundEffectCompiler` `#you-may-discard`) : ce qui reste refusé est un montant DÉRIVÉ.
+        yield 'une défausse dont le montant n’est pas écrit' => [
             'grand-duelist',
-            ['kind' => 'discard', 'amount' => ['kind' => 'constant', 'amount' => 1]],
-            'cost_gated:optional:discard',
+            ['kind' => 'discard', 'amount' => ['kind' => 'chosen_amount']],
+            'cost_gated:discard:amount:chosen_amount',
         ];
 
         yield "un exhaust NU, qui ne dit pas SUR QUOI il porte" => [

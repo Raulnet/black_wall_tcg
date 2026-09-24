@@ -782,8 +782,19 @@ final readonly class RiftboundEffectCompiler
         $mode = null;
         $inert = [];
 
+        // 812.1.b.1 (task-158) — un `[Legion] — … instead` de sort est le `[Text]` de l'effet du sort
+        // ({@see LegionAbility} `#kill-it-now-instead`) : son verdict est celui de l'effet qu'il
+        // rejoint.
+        $rewritten = LegionAbility::insteadOnASpell($abilities);
+        if (!array_key_exists($abilityIndex, $rewritten)) {
+            $abilityIndex = (int) array_search('spell_effect', array_map(
+                static fn (mixed $ability): mixed => is_array($ability) ? ($ability['kind'] ?? null) : null,
+                $rewritten,
+            ), true);
+        }
+
         try {
-            $steps = $this->assertOneAbility($abilities[$abilityIndex], $abilityIndex, [], $mode, $inert);
+            $steps = $this->assertOneAbility($rewritten[$abilityIndex], $abilityIndex, [], $mode, $inert);
         } catch (EffectNotCompilable $refusal) {
             return EffectCompilation::refused($refusal->refusal, $refusal->detail);
         }
@@ -1188,6 +1199,11 @@ final readonly class RiftboundEffectCompiler
             }
 
             $instruction = $instruction->watching($watched);
+        }
+
+        // 812.1.b.1 (task-158) — `DelayedInstruction` `#sauf-si` : le `[Legion]` qui la remplace.
+        if (is_array($node['unless'] ?? null)) {
+            $instruction = $instruction->unlessThat($this->predicate($node['unless'], $bindings)[0]);
         }
 
         $this->push($steps, $bindings, new EffectStep($instruction), $node);
@@ -1770,6 +1786,11 @@ final readonly class RiftboundEffectCompiler
                 continue;
             }
 
+            // 385.2 — `#le-trash-se-decrit` : la capacité dit elle-même qu'elle agit depuis le Trash.
+            if (self::selfDescribesTheTrash($this->triggeredEffectOf($node))) {
+                $listener = $listener->fromTheTrash();
+            }
+
             $listeners[] = match (true) {
                 $dependent => $listener->underEmpoweredStatus(),
                 $legion => $listener->underLegionCondition(),
@@ -1792,6 +1813,10 @@ final readonly class RiftboundEffectCompiler
     {
         $steps = [];
         $inert = [];
+
+        // 812.1.b.1 (task-158) — « *[Legion] — Kill it now instead* » sur un sort
+        // ({@see LegionAbility} `#kill-it-now-instead`) : le `[Text]` remplace la dernière instruction.
+        $abilities = LegionAbility::insteadOnASpell($abilities);
 
         foreach ($abilities as $index => $ability) {
             $steps = [...$steps, ...$this->assertOneAbility($ability, (int) $index, $choices, $mode, $inert)];
@@ -2964,6 +2989,21 @@ final readonly class RiftboundEffectCompiler
                 return [null, null, $node];
             }
 
+            // <a id="you-may-discard"></a>
+            // 383.3.a + 383.3.b (task-158) — « *you may DISCARD 1 to …* » (`Super Mega Death Rocket!`) :
+            // le coût qui suit le « *you may* » est le coût de BASE (383.3.b), et le contrôleur décide
+            // à la finalisation s'il accomplit la capacité (383.3.a). Les deux champs sont donc posés
+            // ENSEMBLE, la seule forme qui le fasse : un oui/non sans prix d'abord
+            // ({@see EffectCompilation} `#cout-optionnel`), puis la défausse de la 422.1.a qu'un oui
+            // ouvre — exactement l'ordre de la règle.
+            if (is_array($cost) && ($cost['kind'] ?? null) === ExecutableEffect::Discard->value) {
+                return [
+                    new CompiledEffect([$this->discardCostStep($cost)]),
+                    new ActivationCosts(new CardCost(0, 0)),
+                    $node['then'] ?? null,
+                ];
+            }
+
             return [null, $this->optionalBaseCost($cost), $node['then'] ?? null];
         }
 
@@ -3731,6 +3771,29 @@ final readonly class RiftboundEffectCompiler
                 $prefix . ':' . ExecutableEffect::Kill->value . ':several',
             );
         }
+    }
+
+    /**
+     * <a id="le-trash-se-decrit"></a>
+     * **385.2 — « *Triggered Abilities outside of the Board will self-describe their context* »**
+     * (task-158) : l'exemple de la règle est `Super Mega Death Rocket!` — « *… to return this FROM
+     * YOUR TRASH to your hand* » —, et c'est cette phrase qui dit d'où la capacité écoute. Lu sur
+     * l'effet (la tête, ou la conséquence d'un `cost_gated`) : une action sur la SOURCE dont la zone
+     * d'origine est le Trash. Un seul occupant au corpus ; toute autre forme écoute du Board.
+     */
+    private static function selfDescribesTheTrash(mixed $node): bool
+    {
+        if (!is_array($node)) {
+            return false;
+        }
+
+        if (($node['kind'] ?? null) === 'cost_gated') {
+            return self::selfDescribesTheTrash($node['then'] ?? null);
+        }
+
+        return ($node['kind'] ?? null) === 'action'
+            && ($node['target']['reference']['role'] ?? null) === self::SELF_ROLE
+            && ($node['fromZone']['zoneId'] ?? null) === 'trash';
     }
 
     /**
@@ -9850,6 +9913,17 @@ final readonly class RiftboundEffectCompiler
             return [new AdditionalCostWasPaid(), null];
         }
 
+        // 812.1.c (task-158) — la condition d'un `[Legion]` posée sur une instruction
+        // ({@see LegionAbility} `#kill-it-now-instead`) : le registre du tour du contrôleur, le MÊME
+        // lecteur que celui d'une passive ({@see TurnHistoryConditionShape}).
+        if ($kind === 'named' && ($condition['conditionId'] ?? null) === LegionAbility::CONDITION) {
+            try {
+                return [TurnHistoryConditionShape::read($condition), null];
+            } catch (UnreadableExistence $refusal) {
+                throw new EffectNotCompilable(EffectCompilationRefusal::UnsupportedNode, 'conditional:' . $refusal->detail);
+            }
+        }
+
         // Le `named` porte son identifiant, parce que c'est LUI qui dit le travail : `is_mighty`
         // demande le résolveur (708), `is_empowered` un compteur que rien ne pose (830).
         $detail = $kind === 'named' && is_string($condition['conditionId'] ?? null)
@@ -11939,7 +12013,12 @@ final readonly class RiftboundEffectCompiler
             // ({@see CardPlacement} `#deux-facons-de-nommer-la-carte`).
             placement: $placement === null
                 ? null
-                : new CardPlacement($placement->destination, $redescribesTheRevealed),
+                : new CardPlacement(
+                    $placement->destination,
+                    $redescribesTheRevealed,
+                    // 385.2 — `CardPlacement` `#la-source-depuis-sa-zone`.
+                    $onSource ? $placement->origin : null,
+                ),
             // 355.14.e — les cibles se PARTAGENT le montant (`#le-split`).
             splitsItsAmount: $splits,
         );

@@ -1174,6 +1174,10 @@ enum ExecutableEffect: string implements CompiledInstruction
             // étendue : celle-là est une clause du mot-clef `[Empower]`, celle-ci une exception
             // générale de la 355.10.
             || $this === self::Return
+            // 385.2 / 355.10.d (task-158) — « *return THIS from your trash to your hand* » (`Super Mega
+            // Death Rocket!`) : un `return` depuis une zone hors Board est un `place_in_zone`
+            // (`PlacementShape` `#deux-verbes-un-geste`), et « *this* » n'y offre aucun choix non plus.
+            || $this === self::PlaceInZone
             || $this === self::Move
             // 355.10.d encore, et c'est la task-56 : « *ready me* » et « *buff me* » n'offrent
             // aucun choix non plus. Ils entrent parce que le corpus les ÉCRIT — 55 nœuds `ready` et

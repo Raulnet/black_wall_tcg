@@ -154,4 +154,88 @@ final class LegionAbility
 
         return $modifier;
     }
+
+    /**
+     * <a id="kill-it-now-instead"></a>
+     * **812.1.b.1 / 727.1 — « *[Legion] — Kill it now INSTEAD.* »** sur un SORT (`Noxian Guillotine`,
+     * task-158) : la Legion Ability n'est pas une passive mais le `[Text]` d'une Dependent Ability
+     * qui REMPLACE la dernière instruction de l'effet du sort (« *this card gains [Text]* »).
+     *
+     * ```
+     * 812.1.b.1. Legion is functionally short for "If you have played another card this turn, this
+     *            card gains [Text]."
+     * 727.1.b.2. The Dependent Ability is Active exactly as written while the Condition is true.
+     * ```
+     *
+     * La grammaire écrit le `[Text]` en `modifier: {kind: action, replacesPrevious: true}` sous un
+     * `static`. Il est RÉÉCRIT ici en ce qu'il dit : la dernière instruction du `spell_effect` devient
+     * un `conditional` dont la condition est celle du `[Legion]` (812.1.c), le `then` le `[Text]` et le
+     * `else` l'instruction qu'il remplace. La capacité `static` est retirée, les rangs des autres ne
+     * bougent pas. Toute autre forme rend les capacités telles quelles, et leurs refus avec.
+     *
+     * @param array<int|string, mixed> $abilities
+     *
+     * @return array<int|string, mixed>
+     */
+    public static function insteadOnASpell(array $abilities): array
+    {
+        $legion = null;
+        $spell = null;
+
+        foreach ($abilities as $index => $ability) {
+            if (!is_array($ability)) {
+                continue;
+            }
+
+            if (($ability['kind'] ?? null) === 'spell_effect') {
+                $spell = $spell === null ? $index : false;
+            }
+
+            if (self::isDependentAbility($ability)
+                && ($ability['modifier']['kind'] ?? null) === 'action'
+                && ($ability['modifier']['replacesPrevious'] ?? false) === true
+            ) {
+                $legion = $legion === null ? $index : false;
+            }
+        }
+
+        if ($legion === null || $legion === false || $spell === null || $spell === false) {
+            return $abilities;
+        }
+
+        $effect = $abilities[$spell]['effect'] ?? null;
+        $steps = is_array($effect) && ($effect['kind'] ?? null) === 'sequence' && is_array($effect['steps'] ?? null)
+            ? $effect['steps']
+            : null;
+
+        if ($steps === null || $steps === []) {
+            return $abilities;
+        }
+
+        $text = $abilities[$legion]['modifier'];
+        unset($text['replacesPrevious']);
+        $last = array_key_last($steps);
+        $replaced = $steps[$last];
+
+        // Une inscription RETARDÉE ne vit pas dans une branche (son rang est son adresse,
+        // `RiftboundEffectCompiler` `#les-rangs-dune-branche`) : le `[Text]` devient une instruction
+        // conditionnelle À CÔTÉ d'elle, et elle porte la même condition comme « *sauf si* »
+        // (`DelayedInstruction` `#sauf-si`). Toute autre instruction est l'`else` du `[Text]`.
+        if (is_array($replaced) && ($replaced['kind'] ?? null) === 'delayed') {
+            $steps[$last] = ['kind' => 'conditional', 'condition' => $abilities[$legion]['condition'], 'then' => $text, 'else' => null];
+            $steps[] = [...$replaced, 'unless' => $abilities[$legion]['condition']];
+        } else {
+            $steps[$last] = [
+                'kind' => 'conditional',
+                'condition' => $abilities[$legion]['condition'],
+                'then' => $text,
+                'else' => $replaced,
+            ];
+        }
+
+        $abilities[$spell]['effect']['steps'] = array_values($steps);
+        unset($abilities[$legion]);
+
+        return $abilities;
+    }
 }
