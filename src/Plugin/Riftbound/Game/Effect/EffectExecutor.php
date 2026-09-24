@@ -714,7 +714,7 @@ final readonly class EffectExecutor
             // « *deal damage equal to its Might to each enemy unit* » lirait la Might de chaque
             // victime au lieu de celle du frappeur ({@see DerivedAmount} `#par-membre`).
             if ($step->eachRequirement !== null && $step->derivedAmount->readsEachAffectedObject()) {
-                $this->eachOf($game, $seatIndex, $step, $step->eachRequirement, $sourceInstanceId, $purpose, $facts, $eachLocation);
+                $this->eachOf($game, $seatIndex, $step, $step->eachRequirement, $sourceInstanceId, $purpose, $facts, $eachLocation, $targets);
 
                 return;
             }
@@ -741,7 +741,7 @@ final readonly class EffectExecutor
         // 355.10.d — l'instruction décrit un ENSEMBLE, donc elle s'applique à chacun de ses membres
         // (`#chacun`). Le reste du chemin est celui d'un pas ordinaire, une fois par objet.
         if ($step->eachRequirement !== null) {
-            $this->eachOf($game, $seatIndex, $step, $step->eachRequirement, $sourceInstanceId, $purpose, atLocation: $eachLocation);
+            $this->eachOf($game, $seatIndex, $step, $step->eachRequirement, $sourceInstanceId, $purpose, atLocation: $eachLocation, chosen: $targets);
 
             return;
         }
@@ -928,6 +928,8 @@ final readonly class EffectExecutor
      *
      * **`$seatIndex` est le contrôleur de l'item**, jamais le joueur du tour : c'est lui que
      * « friendly » et « enemy » désignent (355.9.b, `TargetController` `#relatif`).
+     *
+     * @param array<int, string> $chosen 355.15 — les cibles figées de l'item
      */
     private function eachOf(
         Boardgame $game,
@@ -938,8 +940,10 @@ final readonly class EffectExecutor
         ?ResourcePurpose $purpose = null,
         EventFacts $facts = new EventFacts(),
         ?string $atLocation = null,
+        // 355.15 (task-157) — la table figée, pour une borne qui compare à un objet désigné.
+        array $chosen = [],
     ): void {
-        $affected = $this->affected->matching($game, $seatIndex, $requirement, $sourceInstanceId);
+        $affected = $this->affected->matching($game, $seatIndex, $requirement, $sourceInstanceId, $chosen);
 
         // 355.10.b — l'ensemble est borné au Battlefield que le contrôleur vient de nommer
         // (`#lensemble-dun-lieu`). Le filtre est posé APRÈS le balayage et non dedans : la

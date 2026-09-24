@@ -411,6 +411,7 @@ final readonly class RiftboundTargetView implements AffectedObjects
         int $seatIndex,
         TargetRequirement $requirement,
         ?string $sourceInstanceId = null,
+        array $chosen = [],
     ): array {
         $candidates = $this->collect($board, $requirement, $sourceInstanceId, $seatIndex);
         $positions = $this->admittedPositions(
@@ -420,6 +421,9 @@ final readonly class RiftboundTargetView implements AffectedObjects
             $requirement,
             $board,
             $sourceInstanceId,
+            // 355.9.b / 355.15 (task-157) — la borne qui compare à un objet DÉSIGNÉ se lit sur la
+            // table figée, comme pour une cible (`#le-referent-dune-borne`).
+            $chosen,
         );
 
         return array_map(

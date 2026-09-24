@@ -48,6 +48,7 @@ final readonly class DeclaredAffectedObjects implements AffectedObjects
         int $seatIndex,
         TargetRequirement $requirement,
         ?string $sourceInstanceId = null,
+        array $chosen = [],
     ): array {
         return $this->affected;
     }

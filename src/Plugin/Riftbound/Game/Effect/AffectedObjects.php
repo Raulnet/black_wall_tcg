@@ -77,6 +77,10 @@ interface AffectedObjects
      * @param string|null $sourceInstanceId l'objet dont « *here* » parle (359.3.f.1), `null` quand
      *                                      l'appelant n'en a pas
      *
+     * @param array<int, string> $chosen 355.15 (task-157) — les cibles figées de l'item, pour une
+     *                                  borne qui compare à un objet désigné (« *with less Might than
+     *                                  the chosen unit* », `Stare Down`) ; `[]` chez les autres
+     *
      * @return list<CardInstance>
      */
     public function matching(
@@ -84,5 +88,6 @@ interface AffectedObjects
         int $seatIndex,
         TargetRequirement $requirement,
         ?string $sourceInstanceId = null,
+        array $chosen = [],
     ): array;
 }

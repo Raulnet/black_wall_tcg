@@ -44,6 +44,9 @@ final class ZoneAsPerimeterTest extends KernelTestCase
 
     private const AKALI = 'ven-021-166';
 
+    /** « *Choose a friendly unit and a battlefield. Move all enemy units at that battlefield with less Might than the chosen unit to their base.* » */
+    private const STARE_DOWN = 'unl-107-219';
+
     /** `Shipyard Skulker` — une unité sans texte, 3 [M]. */
     private const VANILLA = 'ogn-175-298';
 
@@ -177,6 +180,28 @@ final class ZoneAsPerimeterTest extends KernelTestCase
         self::assertNotNull($board->player(1)->trash->find('p1:target'), 'rule 417 : sa Might, 3 dégâts à 3 [M]');
         self::assertSame(0, $board->battlefieldAt(0)->units->find('p1:away')?->damage(), 'un autre Battlefield');
         self::assertSame('battlefield:1', $board->locationOf('p0:home'), 'rule 446.1');
+    }
+
+    /** 355.9.a / 198.2 — `Stare Down` (UNL), entrée non annoncée : offerte, puis bornée au Battlefield désigné. */
+    public function test_stare_down_is_offered_and_moves_only_the_weaker_enemies_there(): void
+    {
+        $this->skipWithoutArtifacts();
+
+        $board = $this->board();
+        $board->player(0)->hand->add(new CardInstance('p0:sd', self::STARE_DOWN, 0, 0, ZoneId::Hand));
+        $board->player(0)->setEnergy(2);
+        $board->player(0)->base->add(new CardInstance('p0:big', self::YONE, 0, 0, ZoneId::Base));
+        $board->battlefieldAt(0)->units->add(new CardInstance('p1:weak', self::VANILLA, 1, 1, ZoneId::Battlefield));
+        $board->battlefieldAt(1)->units->add(new CardInstance('p1:away', self::VANILLA, 1, 1, ZoneId::Battlefield));
+
+        self::assertTrue($this->isOffered($board, 'p0:sd'), 'rule 355.9.a : un Battlefield est une candidate');
+
+        $effect = $this->compiler()->compile(self::STARE_DOWN)->effect;
+        self::assertNotNull($effect);
+        $this->executor()->execute($board, 0, $effect, [0 => 'p0:big', 1 => 'bf:0']);
+
+        self::assertNotNull($board->player(1)->base->find('p1:weak'), 'rule 198.2 : « at that battlefield »');
+        self::assertNotNull($board->battlefieldAt(1)->units->find('p1:away'), 'un autre Battlefield');
     }
 
     public function test_yone_reads_an_enemy_unit_in_any_base(): void
