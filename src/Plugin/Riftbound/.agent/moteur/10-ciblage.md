@@ -235,3 +235,20 @@ la seule qui visite les Facedown Zones (`RiftboundTargetView` `#la-carte-face-ca
 `return` à cible unique ; la carte rendue est révélée en changeant de zone (421.4, `ReturnToHand`
 `#depuis-une-facedown-zone`). Mesure : [task-155](../../../../../docs/tasks/task-155-pack-of-wonders-treasure-trove-whirlwind-kayn-obelisk-rhasa-tideturner-zenith-blade-et-twisted-fate.md#mesures).
 
+<a id="exactement-n"></a>
+**« *GIVE TWO FRIENDLY UNITS EACH +2 [M]* » : N DÉSIGNATIONS DISTINCTES ET OBLIGATOIRES** (355.8,
+task-156 — `Back to Back`, `Bonds of Strength`). La grammaire écrit `determiner: exactly` et un nombre ;
+le compilateur le lit pour un modificateur en plancher ET plafond (`TargetRequirement` `#le-quinzieme`,
+`RiftboundEffectCompiler` `#exactement-n`) : aucun `done` avant N, et **une carte à moins de N
+candidates n'est pas offerte** (`RiftboundTargetChoice::satisfiable()`), la 355.8 exigeant un choix
+valide par cible. Mesure : [task-156](../../../../../docs/tasks/task-156-back-to-back-cruel-patron-ledros-meditation-clockwork-keeper-forge-sigil-dr-mundo-et-hidden-blade.md#mesures).
+
+<a id="recycler-une-cible"></a>
+**UN RECYCLAGE QUI DÉSIGNE** (355.9.a, 416.1, task-156 — `Sigil of the Storm`, `Forge of the Future`).
+« *recycle one of your runes* » désigne une rune AMIE du Board, qui retourne sous le Rune Deck de son
+propriétaire (416.1.b, 161.2.b, `Recycle` `#une-rune-sous-son-deck`) ; « *up to 4 cards from trashes* »
+désigne dans le Trash de CHAQUE joueur (`TargetRequirement` `#toutes-les-zones`), chaque carte chez son
+propriétaire (416.1.c). **Un par un, écart nommé** : la 416.5 mélangerait les cartes recyclées ensemble
+(`EffectExecutor` `#recycler-une-cible`). Tout autre objet du Board refuse `recycle.target:board`.
+Mesure : [task-156](../../../../../docs/tasks/task-156-back-to-back-cruel-patron-ledros-meditation-clockwork-keeper-forge-sigil-dr-mundo-et-hidden-blade.md#mesures).
+

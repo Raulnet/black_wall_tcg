@@ -226,3 +226,11 @@ un fait qu'aucun critère ne borne (`event:{id}`), une Location que la source ne
 (`location_scope:{id}`), un montant absent, et une passive **conditionnée**. Somme close des cinq
 cartes : [task-122](../../../../../docs/tasks/task-122-trois-formes-de-passive.md#mesures).
 
+<a id="le-controleur-de-lobjet-tue"></a>
+**« *KILL A UNIT AT A BATTLEFIELD. ITS CONTROLLER DRAWS 2* » : DEUX INSTRUCTIONS LIÉES** (359.3.e.14,
+359.3.e.14.a, 355.10.d, task-156 — `Hidden Blade`, `Detonate`). Le responsable de la pioche est le
+contrôleur de l'objet que le rang PRÉCÉDENT tue, lu juste avant la mort (`EffectStep::$controllerOfStep`,
+`EffectExecutor` `#le-controleur-lu-avant`) ; si le Kill est ignoré, la pioche l'est aussi. Ce joueur
+n'est pas une cible (355.10.d). Seul le rang immédiatement précédent est lu : rien ne suspend entre les
+deux. Mesure : [task-156](../../../../../docs/tasks/task-156-back-to-back-cruel-patron-ledros-meditation-clockwork-keeper-forge-sigil-dr-mundo-et-hidden-blade.md#mesures).
+

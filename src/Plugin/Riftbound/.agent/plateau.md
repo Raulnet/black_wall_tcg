@@ -552,6 +552,20 @@ geste de `choice:` — posé à l'autre siège. Ce qu'une spécification doit tr
 qu'une spécification doit trancher est son libellé quand la question porte sur le Board d'un sort
 éventuellement adverse.
 
+<a id="arreter-de-tuer-au-navigateur"></a>
+**« *KILL ANY NUMBER OF FRIENDLY UNITS* » AJOUTE L'ENTRÉE `keep` À L'ATTENTE D'UN COÛT** (task-156,
+**zéro ligne de JS**). `Commander Ledros` sert, à côté des `choice:{rang}:{instance}` des unités amies,
+l'entrée `choice:{rang}:keep` (règle `355.13`) : s'arrêter de tuer. L'écran la dessine pour la seule
+prédiction ; ce qu'une spécification doit trancher est son libellé sous un coût, et s'il faut montrer la
+remise déjà acquise (`detail.killed` du journal).
+
+<a id="designer-dans-son-trash-au-navigateur"></a>
+**« *RECYCLE 3 FROM YOUR TRASH* » OUVRE UNE ATTENTE `choice` SUR LE TRASH** (task-156, **zéro ligne de
+JS**). L'arrêt `trash_choice` (`Dr. Mundo, Expert`) sert des `choice:{rang}:{instance}` dont les cartes
+sont dans le Trash du siège, zone publique (108.2.d) : l'écran les dessine aujourd'hui comme une main.
+Ce qu'une spécification doit trancher est où les montrer — le Trash ouvert, ou une liste — et comment
+dire qu'il en reste N à désigner.
+
 <a id="ce-quune-revelation-montre"></a>
 **CE QU'UNE RÉVÉLATION MONTRE N'EST SERVI NULLE PART** (task-72 T2, **zéro ligne de JS écrite**).
 Le handler `reveal` (424) présente les N cartes du dessus du Main Deck « *to all players* » et la

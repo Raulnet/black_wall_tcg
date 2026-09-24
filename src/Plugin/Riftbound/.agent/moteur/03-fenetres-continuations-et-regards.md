@@ -264,3 +264,12 @@ qui a des candidates peut décliner par l'entrée sans instance de la même offr
 (`RiftboundEachSeatChoice` `#decliner`, `EffectStep` `#chaque-siege-peut`). Les unités désignées
 retournent ensemble à la main de leur propriétaire. Mesure : [task-155](../../../../../docs/tasks/task-155-pack-of-wonders-treasure-trove-whirlwind-kayn-obelisk-rhasa-tideturner-zenith-blade-et-twisted-fate.md#mesures).
 
+<a id="dans-son-trash"></a>
+**« *RECYCLE 3 FROM YOUR TRASH* » : L'ARRÊT `trash_choice`** (416.6, schéma 1.64,
+[ADR 0095](../../../../../docs/adr/0095-schema-1-64-les-objets-tues-pour-payer.md), task-156 — `Dr. Mundo,
+Expert`). Le contrôleur désigne en résolution, une carte à la fois, dans SA zone publique (108.2.d) ; ce
+ne sont pas des cibles. Le pas ne s'arrête que quand le Trash en porte plus que le nombre — sinon tout
+le Trash part sans question (416.4, `EffectStep` `#recycler-depuis-le-trash`). Le même énumérateur et la
+même forme d'offre que la défausse de la 422.1.a (`RiftboundDiscardChoice`), la réponse
+`PlayCard::recycleFromTrash()`. Mesure : [task-156](../../../../../docs/tasks/task-156-back-to-back-cruel-patron-ledros-meditation-clockwork-keeper-forge-sigil-dr-mundo-et-hidden-blade.md#mesures).
+

@@ -104,12 +104,12 @@ paid* » —, **ABSENT** quand la carte n'écrit aucun coût optionnel et `false
 sur la paire de référence, qui n'en porte aucune.
 
 **Ce qui reste refusé porte son nom** : un coût qu'un **AUTRE objet** impose (`applies_to_other`,
-356.2.a.1 « *or another card* » — `Dragon Roost`), un `kill`, un `exhaust` ou un `spend_buff` qui
-**DÉSIGNE** (leur population se décrit par un filtre, donc elle demande le lecteur de cibles du
-compilateur et non le namer statique — 14 cartes), une conséquence que rien n'exécute
-(`:action`, « *If you do, draw 1* » — la 356.4.f.1 cite elle-même `Clockwork Keeper`), une remise
-**comptée** (`:cost_modifier` sous `countedBy` ou `linkedCostBinding` — `Kraken Hunter`, `Ledros`,
-`Atakhan`), et le coût additionnel qu'une **passive CONDITIONNELLE** pose (`static:additional_cost`,
+356.2.a.1 « *or another card* » — `Dragon Roost`), un `kill` ou un `exhaust` dont le lecteur de cibles
+ne lit pas la population (« *a friendly [Mighty] unit* » — `Sacrifice` ; « *your legend* », un `each` —
+les trois `Bard, Mercurial`), une conséquence d'OBLIGATOIRE (`Stalking Wolf`, `:mandatory:kill:action`),
+une remise comptée autrement que par les morts du coût (`Kraken Hunter`, « *for each buff you spend* »
+que la grammaire écrit « *for each friendly* » ; `Atakhan`, deux remises liées), et le coût
+additionnel qu'une **passive CONDITIONNELLE** pose (`static:additional_cost`,
 `Crescent Guardian`).
 
 **⚠️ UNE CARTE JOUÉE PENDANT UNE RÉSOLUTION (419.3) NE PASSE PAS PAR CET ARRÊT**, et l'écart est
@@ -179,3 +179,33 @@ spell's cost* » rend jouable à 0 une carte que la forme nue ne permet pas, et 
 pas énumérée. `Kraken Hunter` (« *any number* », 355.13) reste refusé : aucune valeur ne dit « sans
 borne » et la grammaire écrit « *for each buff you spend* » comme « *for each friendly* ». Somme close :
 [task-151](../../../../../docs/tasks/task-151-herald-of-scales-pirates-haven-spoils-of-war-unyielding-spirit-wallop-wildclaw-shaman-kraken-hunter-et-overt-operation.md#mesures).
+
+<a id="tuer-ou-epuiser"></a>
+**« *KILL A FRIENDLY UNIT* », « *EXHAUST A FRIENDLY UNIT* » : LE KILL ET L'ÉPUISEMENT QUI DÉSIGNENT**
+(356.2, 428.1.a, 414.4, task-156 — `Cruel Patron`, `Meditation`). Leur population est un FILTRE, lu par
+le lecteur de cibles du compilateur que le namer EMPRUNTE (`AdditionalCostReaders` `#pourquoi-emprunter`)
+: un namer, un lecteur. Le Kill réemploie `ActivationKill` et `PlayCard::killForCost()` (task-149) ;
+l'épuisement est `ActivationExhaust` (un objet ami PRÊT — l'exemple de la 414.4 est le texte de
+`Meditation`) et `PlayCard::exhaustForCost()`. **Un OBLIGATOIRE sans candidate rend la carte
+injouable** (204.2.a, 402.3 — `RiftboundTargetChoice` `#un-cout-qui-designe-a-de-quoi`), un optionnel
+sans candidate n'offre pas sa forme déclarée. La 355.10.c dit qu'un coût ne cible pas : ni la 809 ni un
+« *can't be chosen* » ne s'y appliquent. Mesure : [task-156](../../../../../docs/tasks/task-156-back-to-back-cruel-patron-ledros-meditation-clockwork-keeper-forge-sigil-dr-mundo-et-hidden-blade.md#mesures).
+
+<a id="la-consequence-dun-permanent"></a>
+**« *IF YOU DO, DRAW 1* » S'EXÉCUTE QUAND LE PERMANENT RÉSOUT** (359.2.b, 356.4.f.1, task-156 —
+`Clockwork Keeper`). La conséquence est une ligne du texte de la carte et non une déclenchée : compilée
+avec le coût (`CardAdditionalCost::$consequence`, par le `flatten()` du compilateur), exécutée par
+`PlayCard::complete()` après l'entrée sur le Board, seulement quand le coût lui arrive dû. Elle ne peut
+rien désigner (un arrêt ici n'aurait aucun item à reprendre) ; celle d'un SORT est dans son effet, gardée
+par `additional_cost_paid`. Mesure : [task-156](../../../../../docs/tasks/task-156-back-to-back-cruel-patron-ledros-meditation-clockwork-keeper-forge-sigil-dr-mundo-et-hidden-blade.md#mesures).
+
+<a id="tuer-autant-quon-veut"></a>
+**« *KILL ANY NUMBER OF FRIENDLY UNITS … REDUCE MY COST BY [ORDER] FOR EACH KILLED THIS WAY* »** (355.13,
+356.4.f, schéma 1.64, [ADR 0095](../../../../../docs/adr/0095-schema-1-64-les-objets-tues-pour-payer.md),
+task-156 — `Commander Ledros`). `ActivationKill::$anyNumber` : l'arrêt de la 1.44 s'ouvre sur une
+question par candidate et l'entrée `keep` de la 436.1.a (règle 355.13) arrête à tout moment, zéro
+compris ; chaque mort est inscrite sur l'item (`ChainItem` `#tues-pour-payer`) et le site unique du Total
+Cost multiplie la remise (`CostResolver`, `CardAdditionalCost::$reducesPerKill`). **La forme déclarée se
+chiffre à l'offre au prix de la forme nue** — personne n'est encore mort —, donc une carte payable
+SEULEMENT en tuant n'est pas offerte (ADR 0006). Mesure : [task-156](../../../../../docs/tasks/task-156-back-to-back-cruel-patron-ledros-meditation-clockwork-keeper-forge-sigil-dr-mundo-et-hidden-blade.md#mesures).
+
