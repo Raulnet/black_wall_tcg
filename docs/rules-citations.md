@@ -8,14 +8,14 @@ Il répond à la question qu'un diff de règlement laisse ouverte : **une règle
 
 | Mesure | Valeur |
 |---|---|
-| Citations retenues | 39 418 |
+| Citations retenues | 39 421 |
 | — structurelles | 3 876 |
 | — documentaires | 26 722 |
-| — historiques | 8 820 |
+| — historiques | 8 823 |
 | Règles distinctes citées | 1 502 |
 | Fichiers citants | 1 065 |
 | Citations vers un numéro **inexistant** | 143 |
-| Candidats que la grammaire ne classe pas | 5 675 |
+| Candidats que la grammaire ne classe pas | 5 701 |
 
 ## Par racine
 
@@ -23,21 +23,21 @@ Il répond à la question qu'un diff de règlement laisse ouverte : **une règle
 |---|---|
 | .agent | 64 |
 | CLAUDE.md | 7 |
-| docs | 10 047 |
+| docs | 10 050 |
 | src/Plugin/Riftbound | 19 878 |
 | tests/Api | 1 598 |
 | tests/Plugin/Riftbound | 7 824 |
 
 ## Ce que la grammaire écarte, et sous quel nom
 
-Chaque famille est **comptée** plutôt que crue : c'est la seule façon de dire qu'un tri de 49 825 occurrences brutes en a gardé 39 418.
+Chaque famille est **comptée** plutôt que crue : c'est la seule façon de dire qu'un tri de 49 825 occurrences brutes en a gardé 39 421.
 
 | Masque ou rejet | Occurrences | Ce que c'est |
 |---|---|---|
-| carte | 16 716 | un identifiant de carte (`ogn-039-298`) — son suffixe est le numéro du set |
-| tableau-de-mesure | 4 139 | une cellule d'une ligne de tableau à trois nombres nus ou plus |
-| date | 2 586 | une date `AAAA-MM-JJ` |
-| millier | 1 960 | un séparateur de milliers (« 1 072 cartes ») |
+| carte | 16 773 | un identifiant de carte (`ogn-039-298`) — son suffixe est le numéro du set |
+| tableau-de-mesure | 4 148 | une cellule d'une ligne de tableau à trois nombres nus ou plus |
+| date | 2 588 | une date `AAAA-MM-JJ` |
+| millier | 2 021 | un séparateur de milliers (« 1 072 cartes ») |
 | pas-un-numero-du-reglement | 1 660 | un nombre hors de toute plage du règlement, sans preuve |
 | unite | 94 | une unité collée (`px`, `ms`, `Mo`…) |
 | code-http | 57 | un code HTTP (`assertStatusCodeSame(422)`) — le seul faux ami à porter un numéro RÉEL du règlement |
@@ -282,7 +282,7 @@ Par numéro. `S` / `D` / `H` sont les trois natures ; la colonne « Fichiers » 
 | 150.4 | Equipment | 16 | 2 | 12 | 2 | `tests/Plugin/Riftbound/Game/Layers/LayersResolverTest.php`, `tests/Api/GameSessionBattlefieldsTest.php`,… |
 | 151 | Gear | 9 | 0 | 1 | 8 | `docs/tasks/task-155-pack-of-wonders-treasure-trove-whirlwind-kayn-obelisk-rhasa-tideturner-zenith-blade-et-twisted-fate.md`,… |
 | 151.2 | — | 21 | 2 | 14 | 5 | `docs/tasks/task-29-capacites-activees.md`, `src/Plugin/Riftbound/Game/Play/PlayCard.php`,… |
-| 152 | Gear | 6 | 0 | 0 | 6 | `docs/tasks/task-153-le-contexte-se-charge-par-domaine-de-travail.md` |
+| 152 | Gear | 9 | 0 | 0 | 9 | `docs/tasks/task-153-le-contexte-se-charge-par-domaine-de-travail.md` |
 | 152.1 | — | 2 | 0 | 2 | 0 | `src/Plugin/Riftbound/Ast/Grammar/ActionEffectParser.php`, `src/Plugin/Riftbound/Ast/Grammar/TargetPhraseParser.php` |
 | 152.2 | Non-Unit Gear | 3 | 1 | 2 | 0 | `docs/CARDAST.md`, `src/Plugin/Riftbound/Ast/Grammar/TargetPhraseParser.php`, `src/Plugin/Riftbound/Resources/Knowledge/KeywordDictionary.json` |
 | 153 | Spells | 2 | 0 | 0 | 2 | `docs/tasks/task-153-le-contexte-se-charge-par-domaine-de-travail.md`,… |
@@ -1766,7 +1766,7 @@ Un nombre de trois chiffres qui **tombe dans la plage du règlement** mais qu'au
 | 710 | 43 | `docs/tasks/task-158-albus-ferros-fiora-relentless-storm-baited-hook-viktor-super-mega-death-rocket-monastery-… |
 | 125 | 40 | `.agent/mesures.md` — <a id="static-ability-remesure"></a>**`#static-ability-remesure`** (2026-08-30) →… |
 | 429 | 40 | `docs/tasks/task-105-le-determinant-dune-cible-dans-chainlink.md` — son suivi existe précisément pour… |
-| 142 | 39 | `docs/adr/0069-schema-1-48-un-token-sans-carte-de-corpus.md` — 142. (une Unit a une Might) |
+| 106 | 39 | `docs/CLAUDE_CODE_HANDOFF.md` — une dans l'ordre. **9 sur 10 faites.** 131 → **117 diagnostics**, 106 → **94… |
 
 ## Le `CLAUDE.md` racine ne doit citer aucun numéro
 
@@ -1776,10 +1776,10 @@ C'est une règle du dépôt, écrite dans ce fichier même : « *le moment où l
 
 | Ligne | Règle | Contexte |
 |---|---|---|
-| 340 | 340.1 | `EffectExecutor` (task-04, rule 340.1 — it resolves a Chain Item's instructions and, since |
-| 342 | 473 | 473-480 — an object's current Might, recomputed on every read from printed characteristics, |
-| 342 | 480 | 473-480 — an object's current Might, recomputed on every read from printed characteristics, |
-| 349 | 478 | dependency (478-479) has no producer and no branch — the Trait layer (477.1) is written since |
-| 349 | 479 | dependency (478-479) has no producer and no branch — the Trait layer (477.1) is written since |
-| 349 | 477.1 | dependency (478-479) has no producer and no branch — the Trait layer (477.1) is written since |
-| 351 | 477.3.b | cost. Snapshotting (477.3.b) is written since task-92 and moves no schema: what the rule remembers |
+| 334 | 340.1 | `EffectExecutor` (task-04, rule 340.1 — it resolves a Chain Item's instructions and, since |
+| 336 | 473 | 473-480 — an object's current Might, recomputed on every read from printed characteristics, |
+| 336 | 480 | 473-480 — an object's current Might, recomputed on every read from printed characteristics, |
+| 343 | 478 | dependency (478-479) has no producer and no branch — the Trait layer (477.1) is written since |
+| 343 | 479 | dependency (478-479) has no producer and no branch — the Trait layer (477.1) is written since |
+| 343 | 477.1 | dependency (478-479) has no producer and no branch — the Trait layer (477.1) is written since |
+| 345 | 477.3.b | cost. Snapshotting (477.3.b) is written since task-92 and moves no schema: what the rule remembers |

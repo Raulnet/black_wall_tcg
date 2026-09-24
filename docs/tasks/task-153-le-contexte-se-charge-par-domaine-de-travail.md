@@ -150,8 +150,83 @@ Et `.agent/conventions.md` § « Où va l'historique » gagne **une phrase** qui
 
 ## Mesures
 
-_(à remplir par la task)_
+<a id="context-size-153"></a>
+### Par répertoire de travail, avant (mesuré sur `7c0b7df3`, l'état 152) et après
+
+Mesuré par `tools/docs/context_size.py --cwd …` (la même règle des deux côtés : la chaîne des
+`CLAUDE.md` de la racine au répertoire, plus leurs `@`-imports, chaque fichier compté une fois).
+La colonne « avant » est prise après le commit de l'outil (`7c0b7df3`) et avant celui des
+`CLAUDE.md` scoped : à cet instant aucun répertoire nouveau ne portait de `CLAUDE.md`, donc une
+session y chargeait la racine seule, ou la racine plus le `CLAUDE.md` du plugin. Caractères, pas
+octets (la convention de l'outil depuis la task-62, et celle de la limite du harness).
+
+| Répertoire de travail | Avant (chaîne + imports, fichiers) | Après (fichiers) | Écart | `.agent/` chargés après |
+|---|---|---|---|---|
+| `.` | 113 307 (13) | 61 432 (5) | −51 875 | architecture, conventions, plugin, database |
+| `src/Plugin/CyberpunkTCG` | 122 830 (14) | 70 955 (6) | −51 875 | architecture, conventions, plugin, database |
+| `src/Plugin/Riftbound` | 141 133 (14) | 89 258 (6) | −51 875 | architecture, conventions, plugin, database |
+| `src/Api` | 113 307 (13) | 86 062 (8) | −27 245 | architecture, conventions, plugin, database, routing, moteur |
+| `src/Controller` | 113 307 (13) | 77 972 (7) | −35 335 | architecture, conventions, plugin, database, routing |
+| `templates` | 113 307 (13) | 85 917 (9) | −27 390 | architecture, conventions, plugin, database, routing, frontend, plateau |
+| `public` | 113 307 (13) | 85 917 (9) | −27 390 | architecture, conventions, plugin, database, routing, frontend, plateau |
+| `src/Core/Session` | 113 307 (13) | 86 035 (8) | −27 272 | architecture, conventions, plugin, database, routing, moteur |
+| `src/Core/AI` | 113 307 (13) | 70 348 (7) | −42 959 | architecture, conventions, plugin, database, ai |
+| `src/Core/Optimizer` | 113 307 (13) | 70 348 (7) | −42 959 | architecture, conventions, plugin, database, ai |
+| `src/Core/Deck` | 113 307 (13) | 63 126 (7) | −50 181 | architecture, conventions, plugin, database, plan-de-deck |
+| `src/Plugin/Riftbound/Game` | 141 133 (14) | 97 373 (8) | −43 760 | architecture, conventions, plugin, database, moteur |
+| **`src/Plugin/Riftbound/Game/Decision`** | 141 133 (14) | **106 333** (10) | −34 800 | architecture, conventions, plugin, database, moteur, ai |
+| `src/Plugin/Riftbound/Kpi` | 141 133 (14) | 90 955 (8) | −50 178 | architecture, conventions, plugin, database, plan-de-deck |
+| `src/Plugin/Riftbound/Resources/Decks` | 141 133 (14) | 90 958 (8) | −50 175 | architecture, conventions, plugin, database, plan-de-deck |
+| `docs/tasks` | 113 307 (13) | 68 960 (7) | −44 347 | architecture, conventions, plugin, database, roadmap |
+
+Pire répertoire après : `src/Plugin/Riftbound/Game/Decision`, **106 333 / 150 000** (marge 43 667).
+Avant, le pire était tout répertoire sous `src/Plugin/Riftbound/` à **141 133** — sous la limite
+en caractères, parce que la 152 avait déjà retiré 38 428 caractères de la racine ; les 180 226
+**octets** du fait du cadrage étaient mesurés avant la 152, et en octets.
+
+<a id="context-size-racine-153"></a>
+### `make context-size`, la racine seule
+
+| Fichier | Avant (152) | Après | Écart |
+|---|---|---|---|
+| `CLAUDE.md` | 22 994 | 23 520 | +526 |
+| `.agent/conventions.md` | 4 495 | 4 671 | +176 |
+| `.agent/architecture.md`, `plugin.md`, `database.md` | 33 241 | 33 241 | 0 |
+| huit `.agent/` désormais scoped | 52 577 | — | −52 577 |
+| **Total racine** | **113 307** | **61 432** | **−51 875** |
+
+`CLAUDE.md` gagne la phrase qui dit où les huit se chargent (et perd huit lignes `@`) ;
+`conventions.md` gagne la phrase qui nomme `make docs-check`.
+
+<a id="docs-check-153"></a>
+### Les gardes
+
+- `make context-check` : vert, 16 répertoires porteurs découverts par défaut (racine, deux plugins,
+  treize scoped ; `tools/rules/riftbound/fixtures/repo/` exclu), pire 106 333 / 150 000.
+- `make docs-check` (context-check + check-anchors) : vert.
+- `make rules-check` (appelle docs-check) : vert.
+- Recensement des citations régénéré (`cite-rulebook.py --write`, sur un arbre HEAD + les fichiers de
+  la task, sans les éditions parallèles de Raulnet — dérivé identique à l'arbre vivant) : citations
+  retenues 39 418 → 39 421 (+3, `docs` 10 047 → 10 050 — le tableau ci-dessus cite « 152 », pris pour
+  un numéro de règle Gear), candidats non classés 5 675 → 5 701 ; `CLAUDE.md` racine reste à 7
+  citations, seules leurs lignes bougent (−8 : le bloc `@` raccourci).
 
 ## Journal des .agent
 
-_(à remplir par la task)_
+- **`CLAUDE.md` racine** : le bloc `@` passe de douze lignes à quatre (`architecture`, `conventions`,
+  `plugin`, `database`) et gagne une phrase qui dit où se chargent les huit autres, avec le lien vers
+  l'ADR 0092. Aucun autre paragraphe touché.
+- **Treize `CLAUDE.md` scoped créés** (une phrase, puis les `@` relatifs) : `src/Api/` (routing,
+  moteur), `src/Controller/` (routing), `templates/` et `public/` (routing, frontend, plateau),
+  `src/Core/Session/` (routing, moteur), `src/Core/AI/` et `src/Core/Optimizer/` (ai),
+  `src/Core/Deck/` (plan-de-deck), `src/Plugin/Riftbound/Game/` (moteur),
+  `src/Plugin/Riftbound/Game/Decision/` (ai), `src/Plugin/Riftbound/Kpi/` et
+  `src/Plugin/Riftbound/Resources/Decks/` (plan-de-deck), `docs/tasks/` (roadmap).
+- **`.agent/lua.md`** n'est plus importé nulle part ; il reste en place, cité par `architecture.md`.
+- **`.agent/conventions.md`** § « Où va l'historique » : une phrase qui nomme `make docs-check`.
+- **`.claude/agents/opus-moteur.md`** : le point de discipline de la garde n°2, mot pour mot.
+- **Outillage** : `tools/docs/context_size.py` gagne `--cwd` et `--limit` ; `Makefile` gagne
+  `context-check` (`CONTEXT_LIMIT ?= 150000`, la limite du harness) et `docs-check`, que
+  `rules-check` appelle en premier.
+- **ADR** : [0092](../adr/0092-le-contexte-se-charge-par-domaine-de-travail.md), index régénéré.
+- Aucun fichier `.agent/` ne change de chemin ; `src/Plugin/Riftbound/CLAUDE.md` n'est pas touché.
