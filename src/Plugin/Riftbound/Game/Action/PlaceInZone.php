@@ -89,13 +89,21 @@ final readonly class PlaceInZone
             return false;
         }
 
+        $owner = $game->player($card->ownerIndex());
+
+        // 108.3.c.1 (task-159) — « *it can only do so if there is not a card already in this zone* » :
+        // la carte reste où elle est, et l'instruction n'a rien fait pour elle.
+        if ($destination === PlacementDestination::ChampionZone && $owner->championZone->count() > 0) {
+            return false;
+        }
+
         $origin->remove($card->instanceId);
 
-        $owner = $game->player($card->ownerIndex());
         $arrival = match ($destination) {
             PlacementDestination::Hand => $owner->hand,
             PlacementDestination::Trash => $owner->trash,
             PlacementDestination::DeckTop, PlacementDestination::DeckBottom => $owner->mainDeck,
+            PlacementDestination::ChampionZone => $owner->championZone,
         };
 
         // 108.2 — le Main Deck est ORDONNÉ, donc le dessus et le dessous sont deux insertions et

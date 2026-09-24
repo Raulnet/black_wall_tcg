@@ -389,6 +389,15 @@ final readonly class EffectExecutor
             // ({@see EffectStep} `#le-you-may-est-un-drapeau`). `performOptionalStep()` l'exécute
             // quand le contrôleur accepte, exactement comme `payCostGate()` exécute un `then`.
             if ($step->isOptional()) {
+                // 383.3.a.3 (task-159) — un « *you may* » qui est la seule issue d'une condition
+                // fausse n'a rien à offrir : aucune question (`RiftboundEffectCompiler`
+                // `#le-you-may-dune-branche`).
+                if ($step->effect instanceof ConditionalInstruction
+                    && !$this->branchIsTaken($game, $seatIndex, $step->effect, $targets, $sourceInstanceId, $facts)
+                ) {
+                    continue;
+                }
+
                 return $index;
             }
 
@@ -534,6 +543,30 @@ final readonly class EffectExecutor
         // du fait que ses pas peuvent lire (411.1, 383.4.a). **Zéro occupant au corpus.**
         EventIdentity $identity = new EventIdentity(),
     ): void {
+        $taken = $this->branchIsTaken($game, $seatIndex, $conditional, $targets, $sourceInstanceId, $facts)
+            ? $conditional->then
+            : $conditional->else;
+
+        foreach ($taken as $step) {
+            $this->perform($game, $seatIndex, $step, $index, $targets, $sourceInstanceId, $address, $facts, $purpose, $multi, $identity);
+        }
+    }
+
+    /**
+     * **359.3.d — la condition du `conditional` tient-elle ?** Le sujet se relit comme le pas l'a
+     * compilé ; lue par `branch()` et par l'arrêt d'un « *you may* » hissé
+     * (`RiftboundEffectCompiler` `#le-you-may-dune-branche`).
+     *
+     * @param array<int, string> $targets
+     */
+    private function branchIsTaken(
+        Boardgame $game,
+        int $seatIndex,
+        ConditionalInstruction $conditional,
+        array $targets,
+        ?string $sourceInstanceId,
+        EventFacts $facts,
+    ): bool {
         // 424.1.a.2 — la carte RÉVÉLÉE n'a bougé de nulle part et n'est dans aucune table de cibles
         // (355.15) : « elle » est le dessus du Main Deck, relu à cet instant
         // ({@see ConditionalInstruction} `#le-sujet-est-le-dessus-du-deck`). Tout autre sujet a été
@@ -546,13 +579,7 @@ final readonly class EffectExecutor
             default => $targets[$conditional->subjectStep] ?? null,
         };
 
-        $taken = $conditional->condition->isSatisfiedBy($game, $seatIndex, $subject, $facts)
-            ? $conditional->then
-            : $conditional->else;
-
-        foreach ($taken as $step) {
-            $this->perform($game, $seatIndex, $step, $index, $targets, $sourceInstanceId, $address, $facts, $purpose, $multi, $identity);
-        }
+        return $conditional->condition->isSatisfiedBy($game, $seatIndex, $subject, $facts);
     }
 
     /** 430.3 — combien de runes les Rune Decks portent encore, tous sièges confondus. */
@@ -1090,6 +1117,9 @@ final readonly class EffectExecutor
             // et il n'appelle rien de la 318 — la même frontière que la 321, qu'un test tient sur
             // le fichier lui-même.
             ExecutableEffect::GainPoint => $game->player($seatIndex)->addPoints((int) $step->amount),
+            // 195 — la partie se termine sur le plateau, et `conclude` la constate
+            // (`ExecutableEffect` `#par-conclude`).
+            ExecutableEffect::WinGame => $game->winGame($seatIndex),
 
             // 424 — le seul handler de ce `match` dont la RÈGLE dise qu'il ne fait rien d'autre que
             // rendre une information publique (424.1.b) : rien ne bouge de zone (424.1.a.2), rien

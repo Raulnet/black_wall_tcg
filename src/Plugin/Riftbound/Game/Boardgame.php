@@ -1155,8 +1155,21 @@ final class Boardgame implements \JsonSerializable
      * subi de dégâts ce tour*** » — lecture exacte au sens du registre, qu'aucun lecteur ne
      * consultait pour ce fait (`delayed:trigger:deal_damage` était refusé), et la relecture LÈVE sur
      * un événement inconnu (`GameEvent::from()`).
+     *
+     * La **1.66** (task-159, 2026-09-25, [ADR 0097](../../../../docs/adr/0097-schema-1-66-ce-combat-le-chosen-champion-et-le-lieu-dun-choix.md))
+     * ajoute trois valeurs qu'un payload peut PORTER : la durée **`this_combat`** d'un `ActiveEffect`
+     * (466.7.c, `Fortified Position` — `EffectDuration` `#this-combat`, retirée à la fin du Combat),
+     * la clef **`chosenChampion`** d'une carte (103.2.a.3, `Hallowed Tomb` — `CardInstance`
+     * `#chosen-champion`, posée au montage) et la clef **`chosen_at`** des `facts` d'un `chosen` du
+     * registre du tour (355.8 / 383.1, `The Dreaming Tree` — `EventFact` `#le-lieu-du-choix`). Un
+     * payload 1.65 se lit « ***aucun effet ne dure le temps d'un Combat, aucune carte n'est le
+     * Chosen Champion, aucun choix ne note son lieu*** » : les deux premières lectures sont EXACTES
+     * (le compilateur refusait `modifier:duration:this_combat` et `is_chosen_champion`), la troisième
+     * l'est au sens du registre (`ordinal:filtered_subject:location` était refusé). La relecture
+     * **LÈVE** sur une durée inconnue (`EffectDuration::from()`), sur un `chosenChampion` qui n'est pas
+     * `true` et sur un `chosen_at` qui n'est pas une Location (`EventFact::accepts()`).
      */
-    public const SCHEMA_VERSION = '1.65';
+    public const SCHEMA_VERSION = '1.66';
 
     /** @var list<Player> exactly 2 for the MVP (self::MIN_PLAYERS/MAX_PLAYERS) - kept as a list, not two named properties, so this class does not need a shape change when a later Mode of Play allows more (rule 483.1: modes range 2-4 players per GameStructure.json). */
     private array $players;
@@ -3008,6 +3021,22 @@ final class Boardgame implements \JsonSerializable
     }
 
     /** Rule 649 (Conceding): removes a player and awards the win to whoever remains, per GameStructure.json's lossConditions. */
+    /**
+     * **195 — « *A player also wins the game if an effect instructs them to do so* »** (task-159,
+     * `The Grand Plaza`) : la fin de partie écrite par le même geste que la 472 et que la 195 d'un
+     * abandon, et constatée ensuite par `conclude` (`ExecutableEffect` `#par-conclude`). Une partie
+     * déjà finie ne change pas de gagnant.
+     */
+    public function winGame(int $playerIndex): void
+    {
+        if ($this->gameOver) {
+            return;
+        }
+
+        $this->gameOver = true;
+        $this->winnerIndex = $playerIndex;
+    }
+
     public function concede(int $playerIndex): void
     {
         $this->gameOver = true;

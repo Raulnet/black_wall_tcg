@@ -537,6 +537,26 @@ enum ExecutableEffect: string implements CompiledInstruction
     case GainPoint = 'gain_point';
 
     /**
+     * <a id="win-game"></a>
+     * **195 — « *A player also wins the game if an effect instructs them to do so* »** (`The Grand
+     * Plaza`, ogn-293-298, task-159).
+     * ```
+     * 195.   A player also wins the game if an effect instructs them to do so, or if they are the
+     *        only player remaining in the game.
+     * 472.   … they Win the Game.
+     * ```
+     * <a id="par-conclude"></a>
+     * ## Une seule façon de gagner
+     * L'exécution écrit la fin de partie sur le plateau par le MÊME geste que le Victory Check
+     * (`Boardgame::winGame()`, le jumeau de `checkVictoryCondition()`), et c'est `conclude` qui la
+     * constate ensuite — le monopole que la transition du workflow garde (`.agent/routing.md`).
+     * Aucune écriture de statut n'a lieu ici : une seconde façon de gagner rendrait les mesures
+     * incomparables. Comme le point, un JOUEUR gagne : rien à désigner (355.8), et `source` se lit
+     * comme celui de `gain_point` (`#qui-gagne`).
+     */
+    case WinGame = 'win_game';
+
+    /**
      * <a id="reveal"></a>
      * **424 — présenter à TOUS les joueurs des cartes d'une zone qu'ils ne voient pas.**
      *
@@ -861,6 +881,8 @@ enum ExecutableEffect: string implements CompiledInstruction
             self::Predict => '436.1',
             // 194.1.c — le point se gagne dans les Game Concepts, hors du bloc 4xx (`#gain-point`).
             self::GainPoint => '194.1.c',
+            // 195 — gagner par une instruction, hors du bloc 4xx comme le point (`#win-game`).
+            self::WinGame => '195',
             self::TakeAdditionalTurn => '735',
             // 424 — la Game Action que ce handler effectue, et son seul geste est un cri.
             self::Reveal => '424',
@@ -908,6 +930,8 @@ enum ExecutableEffect: string implements CompiledInstruction
             // 416 — « *recycle the rest* » ne désigne personne : les cartes sont celles qu'un
             // `predict` a fait regarder, et rien n'est choisi (`#recycle-une-seule-forme`).
             self::GainXp, self::Predict, self::GainPoint, self::Reveal, self::Recycle => false,
+            // 195 — un joueur, pas un objet : rien à désigner (`#win-game`).
+            self::WinGame => false,
             // 735 — un joueur prend un tour : rien à désigner (`#un-tour-apres-celui-ci`).
             self::TakeAdditionalTurn => false,
             // 704.1 — les buffs sont des compteurs que rien ne cible (`#spend-buff`).
@@ -1089,7 +1113,7 @@ enum ExecutableEffect: string implements CompiledInstruction
             self::Draw, self::Channel, self::Discard, self::Exhaust, self::Ready,
             self::DealDamage, self::Heal, self::Kill, self::Buff, self::Empower,
             self::AddResource, self::Return, self::Move, self::CreateObject, self::GainXp,
-            self::Predict, self::GainPoint, self::Reveal, self::Counter, self::Stun,
+            self::Predict, self::GainPoint, self::WinGame, self::Reveal, self::Counter, self::Stun,
             self::Burn, self::Play, self::Banish, self::Recycle, self::PlaceInZone,
             self::GainControl, self::LoseControl, self::Recall, self::TakeAdditionalTurn,
             self::SpendBuff, self::PreventDamage => 'target',
@@ -1288,6 +1312,8 @@ enum ExecutableEffect: string implements CompiledInstruction
             self::Return, self::Move, self::CreateObject, self::Stun, self::Counter,
             // 735 — « *take a turn* » n'a pas de quantité : deux tours sont deux instructions (738).
             self::Play, self::Banish, self::TakeAdditionalTurn => false,
+            // 195 — gagner n'a pas de quantité (`#win-game`).
+            self::WinGame => false,
             // 702.2.b — le dictionnaire donne un `amount` facultatif (« *spend buffs* »).
             // 437.1.b.1.a — « *The X is referred to as the Prevent Value* » : le nombre EST le paramètre.
             self::SpendBuff, self::PreventDamage => true,
@@ -1333,6 +1359,7 @@ enum ExecutableEffect: string implements CompiledInstruction
             // `amount()` seul refuserait les vingt-deux nœuds du corpus qui l'omettent
             // (`RiftboundEffectCompiler` `#combien-de-cartes`).
             self::Predict => false,
+            self::WinGame => false,
             self::Exhaust, self::Ready, self::Heal, self::Kill, self::Buff, self::Attach,
             self::Empower, self::Return, self::Move, self::CreateObject, self::Stun,
             self::GainControl, self::LoseControl, self::Recall,

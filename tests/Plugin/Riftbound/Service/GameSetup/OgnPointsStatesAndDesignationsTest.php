@@ -21,7 +21,6 @@ use App\Plugin\Riftbound\Game\Play\TargetState;
 use App\Plugin\Riftbound\Game\Trigger\TriggerDesignation;
 use App\Plugin\Riftbound\Game\ZoneId;
 use App\Plugin\Riftbound\Service\DeckAnalyse\RiftboundCardAstReader;
-use App\Plugin\Riftbound\Service\GameSetup\EffectCompilationRefusal;
 use App\Plugin\Riftbound\Service\GameSetup\RiftboundEffectCompiler;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
@@ -70,18 +69,15 @@ final class OgnPointsStatesAndDesignationsTest extends KernelTestCase
     }
 
     /**
-     * **`Fiora, Peerless` reste dehors, et son refus a DESCENDU d'un cran** : sa désignation
-     * « *one on one* » (740.2.b) se lit, et c'est la DURÉE « *this combat* » qui bloque — un
-     * compteur que `EffectDuration` ne porte pas (un schéma que ce cadrage ne monte pas).
+     * **`Fiora, Peerless` ENTRE depuis la task-159** : sa durée « *this combat* » est une valeur
+     * d'`EffectDuration` (466.7.c, schéma 1.66), retirée à la fin du Combat.
      */
-    public function test_fiora_is_refused_on_its_combat_duration(): void
+    public function test_fiora_compiles_on_its_combat_duration(): void
     {
         $this->skipWithoutArtifacts();
 
         foreach (['sfd-110-221', 'sfd-110a-221'] as $cardId) {
-            $compiled = $this->compiler()->compile($cardId);
-            self::assertSame(EffectCompilationRefusal::UnsupportedNode, $compiled->refusal);
-            self::assertSame('double:duration:this_combat', $compiled->detail);
+            self::assertTrue($this->compiler()->compile($cardId)->isExecutable, $cardId);
         }
     }
 

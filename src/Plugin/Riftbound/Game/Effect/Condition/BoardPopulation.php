@@ -108,7 +108,8 @@ final readonly class BoardPopulation
         $here = $atLocation;
 
         if ($here === null && $requirement->atSourceLocation) {
-            $here = $subject === null ? null : $game->locationOf($subject);
+            // 199.1 (task-159) — un Battlefield est sa propre Location (`Boardgame::locationOfDesignated()`).
+            $here = $subject === null ? null : $game->locationOfDesignated($subject);
 
             if ($here === null) {
                 // 141.1.a.1 — un objet hors du Board n'a aucune Location, donc « au même endroit

@@ -231,6 +231,8 @@ final readonly class PlacementShape
         return match ($zoneId) {
             'hand' => PlacementDestination::Hand,
             'trash' => PlacementDestination::Trash,
+            // 108.3.c.1 (task-159) — `Hallowed Tomb`, la zone vérifiée vide à l'exécution.
+            'champion_zone' => PlacementDestination::ChampionZone,
             default => throw new EffectNotCompilable(
                 EffectCompilationRefusal::UnsupportedEffect,
                 $effectId . ':to:' . $zoneId,

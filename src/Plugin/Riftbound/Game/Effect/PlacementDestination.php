@@ -56,6 +56,13 @@ enum PlacementDestination: string
     /** 108.2.a / 416.1 — le FOND, la même place qu'un recyclage atteint. */
     case DeckBottom = 'deck_bottom';
 
+    /**
+     * 108.3.c.1 — la Champion Zone de son PROPRIÉTAIRE (`Hallowed Tomb`, task-159), où un Chosen
+     * Champion ne revient que si la zone est vide : l'exécution le vérifie à chaque carte, donc une
+     * seconde copie reste où elle est.
+     */
+    case ChampionZone = 'champion_zone';
+
     /** La zone d'arrivée, dans le vocabulaire que le plateau porte (`#ce-nest-pas-zoneid`). */
     public function zone(): ZoneId
     {
@@ -63,6 +70,7 @@ enum PlacementDestination: string
             self::Hand => ZoneId::Hand,
             self::Trash => ZoneId::Trash,
             self::DeckTop, self::DeckBottom => ZoneId::MainDeck,
+            self::ChampionZone => ZoneId::ChampionZone,
         };
     }
 

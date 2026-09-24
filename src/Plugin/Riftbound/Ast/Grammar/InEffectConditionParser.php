@@ -1315,9 +1315,11 @@ final class InEffectConditionParser
     // second ELLIPTICALLY sharing "you have" from the first ("exactly 4
     // units at battlefields" has no verb of its own - "battlefields"
     // canonicalizes to the OBJECT/cardTypeId token 'battlefield', not a
-    // ZONE, confirmed against real tokenizer output; "at battlefields"
-    // here is the same silently-dropped LocationQualifier convention as
-    // "units here" elsewhere, since no SPECIFIC battlefield is named).
+    // ZONE, confirmed against real tokenizer output). "at battlefields" is
+    // RECORDED as the bare plural `TargetPhraseParser` writes (schema 2.162,
+    // `zone.allLocations`) since task-159: dropped, the count read the whole
+    // Board - Base included - the day `win_game` became executable, i.e. a
+    // strictly WIDER condition than the card prints.
     // "exactly" canonicalizes to its own OPERATOR token 'equal' -
     // distinct from the "N or fewer/more" branch just above, which only
     // ever sees a bare digit/number-word in that position. Represented
@@ -1357,7 +1359,8 @@ final class InEffectConditionParser
                     'target' => [
                         'bindingId' => null, 'determiner' => 'exactly', 'quantity' => ['kind' => 'constant', 'amount' => $unitCount],
                         'filter' => ['cardTypeIds' => ['unit'], 'tags' => [], 'lacksTags' => [], 'controller' => 'friendly', 'namedConditions' => [], 'lacksNamedConditions' => [], 'hasKeywordIds' => [], 'excludes' => null, 'statComparisons' => []],
-                        'zone' => null, 'reference' => null,
+                        'zone' => ['zoneId' => 'battlefield', 'owner' => null, 'location' => null, 'allLocations' => true],
+                        'reference' => null,
                     ],
                 ],
             ]];

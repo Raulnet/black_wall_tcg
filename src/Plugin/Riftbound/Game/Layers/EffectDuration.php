@@ -46,12 +46,22 @@ enum EffectDuration: string
      */
     case Permanent = 'permanent';
 
+    /**
+     * <a id="this-combat"></a>
+     * **466.7.c** — « *All "this combat" effects expire simultaneously.* » (task-159, schéma 1.66,
+     * `Fortified Position`). Retirés en un geste à la fin du Combat, après que les désignations sont
+     * tombées (`CombatProcess::resolveCombat()`), par le même `expireActiveEffects()` que la 3d du
+     * Cleanup de fin de tour. Un snapshot pris en plein Combat les porte, d'où la version.
+     */
+    case ThisCombat = 'this_combat';
+
     /** La règle qui la termine, ou `null` quand rien ne la termine. */
     public function expiryRule(): ?string
     {
         return match ($this) {
             self::ThisTurn => '317.2.c',
             self::Permanent => null,
+            self::ThisCombat => '466.7.c',
         };
     }
 }

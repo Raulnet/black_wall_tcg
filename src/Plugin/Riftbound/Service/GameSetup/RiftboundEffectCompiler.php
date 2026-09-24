@@ -9315,13 +9315,33 @@ final readonly class RiftboundEffectCompiler
         }
 
         [$predicate, $subjectStep] = $this->predicate($node['condition'] ?? null, $bindings, $looksBack);
+        $then = $this->branchSteps($node['then'] ?? null, $bindings, 'then', $looksBack, outer: $steps);
+        $else = ($node['else'] ?? null) === null
+            ? []
+            : $this->branchSteps($node['else'], $bindings, 'else', $looksBack, outer: $steps);
 
-        return new EffectStep(new ConditionalInstruction(
+        // <a id="le-you-may-dune-branche"></a>
+        // 383.3.a.3 (task-159) — « *When you hold here, you may return … if it is empty* » (`Hallowed
+        // Tomb`) : une branche qui n'est QU'UN « *you may* » pose sa question au rang du `conditional`
+        // lui-même, qui devient le pas optionnel ; `EffectExecutor` ne la pose que si la condition
+        // tient (une question sans issue ne se pose pas). Tout autre arrêt niché dans une branche est
+        // refusé par son nom — `branch()` ne s'arrête devant rien, et une porte de coût y LEVAIT
+        // (`Protective Sands`, trouvé par la paire `Renekton Nexus` / `Garen Proving Grounds`).
+        $hoisted = $else === [] && count($then) === 1 && $then[0]->isOptional();
+
+        foreach ($hoisted ? [] : [...$then, ...$else] as $nested) {
+            if ($nested->isOptional() || $nested->effect instanceof CostGatedInstruction) {
+                throw new EffectNotCompilable(
+                    EffectCompilationRefusal::UnsupportedNode,
+                    'conditional:branch:' . $nested->effect->label() . ':suspends',
+                );
+            }
+        }
+
+        $instruction = new ConditionalInstruction(
             $predicate,
-            $this->branchSteps($node['then'] ?? null, $bindings, 'then', $looksBack, outer: $steps),
-            ($node['else'] ?? null) === null
-                ? []
-                : $this->branchSteps($node['else'], $bindings, 'else', $looksBack, outer: $steps),
+            $then,
+            $else,
             $subjectStep,
             // 424.1.a.2 — la carte RÉVÉLÉE n'a bougé de nulle part, donc « elle » se RELIT au
             // dessus du Main Deck plutôt que dans une table de cibles ({@see ConditionalInstruction}
@@ -9329,13 +9349,29 @@ final readonly class RiftboundEffectCompiler
             $subjectStep !== null && $this->revealsTheTopOfTheDeck($steps[$subjectStep] ?? null),
             // 359.3.f.1 (task-157) — `ConditionalInstruction` `#le-sujet-est-la-source`.
             $subjectStep === null && $this->asksTheSource($node['condition'] ?? null),
-        ));
+        );
+
+        return $hoisted ? new EffectStep($instruction, optional: true) : new EffectStep($instruction);
     }
 
     /** 359.3.f.1 — la condition est-elle un prédicat de SOURCE portant sur la source (`self`) ? */
     private function asksTheSource(mixed $condition): bool
     {
-        return is_array($condition) && SourceConditionShape::reads($condition)
+        if (!is_array($condition)) {
+            return false;
+        }
+
+        // <a id="un-compte-ici"></a>
+        // 359.3.f.1 / 199.1 (task-159) — « *if you have 7+ units HERE* » (`The Grand Plaza`) : un
+        // compte borné à la Location de la source se pose À la source, qu'aucun rang n'a désignée.
+        // Un Battlefield est sa propre Location (`BoardPopulation::matching()`).
+        if (($condition['kind'] ?? null) === 'existence') {
+            $named = $condition['target']['filter']['namedConditions'] ?? [];
+
+            return is_array($named) && in_array(self::TARGET_HERE, $named, true);
+        }
+
+        return SourceConditionShape::reads($condition)
             && ($condition['of']['reference']['role'] ?? null) === self::SELF_ROLE;
     }
 
@@ -10750,7 +10786,7 @@ final readonly class RiftboundEffectCompiler
      * | `modifier:amount:stat_ref` | `unsupported_node` | une Might dérivée d'un autre objet, donc une lecture pendant la résolution |
      * | `modifier:amount:binary` / `:count` | `unsupported_node` | un montant dérivé du plateau, refusé comme celui d'un `draw` |
      * | `modifier:duration:while_condition` | `unsupported_node` | une durée qui se **réévalue**, donc le point fixe de la 476 avec un producteur |
-     * | `modifier:duration:until_turn` / `:this_combat` | `unsupported_node` | un tour ou un Combat nommé, donc un compteur que rien ne porte |
+     * | `modifier:duration:until_turn` | `unsupported_node` | un tour nommé, donc un compteur que rien ne porte (`this_combat` est lu depuis la task-159, 466.7.c) |
      * | `modifier:duration:while_attached` | `unsupported_node` | le handler `attach` (task à part) |
      * | `grant_keyword:ganking` / `:deflect` / `:tank` / `:temporary` / `:repeat` / `:flow` | `unsupported_keyword` | une permission de Move, un surcoût (356.2.a.2), une assignation (465.2.c), un Kill de fin de tour (816)… une task chacun |
      * | `grant_keyword:determiner:each` etc. | `targeting_effect` | comptés avec les autres cibles |
@@ -10884,7 +10920,7 @@ final readonly class RiftboundEffectCompiler
      * | `modifier:amount:stat_ref` | `unsupported_node` | une Might dérivée d'un autre objet, donc une lecture pendant la résolution |
      * | `modifier:amount:binary` / `:count` | `unsupported_node` | un montant dérivé du plateau, refusé comme celui d'un `draw` |
      * | `modifier:duration:while_condition` | `unsupported_node` | une durée qui se **réévalue**, donc le point fixe de la 476 avec un producteur |
-     * | `modifier:duration:until_turn` / `:this_combat` | `unsupported_node` | un tour ou un Combat nommé, donc un compteur que rien ne porte |
+     * | `modifier:duration:until_turn` | `unsupported_node` | un tour nommé, donc un compteur que rien ne porte (`this_combat` est lu depuis la task-159, 466.7.c) |
      * | `modifier:duration:while_attached` | `unsupported_node` | le handler `attach` (task à part) |
      * | `grant_keyword:ganking` / `:deflect` / `:tank` / `:temporary` / `:repeat` / `:flow` | `unsupported_keyword` | une permission de Move, un surcoût (356.2.a.2), une assignation (465.2.c), un Kill de fin de tour (816)… une task chacun |
      * | `grant_keyword:determiner:each` etc. | `targeting_effect` | comptés avec les autres cibles |
@@ -11920,7 +11956,9 @@ final readonly class RiftboundEffectCompiler
             ? $this->damageSourceStep($node, $bindings, $steps, $effectId)
             : null;
 
-        $scoresController = $effect === ExecutableEffect::GainPoint
+        // 195 (task-159) — « *you win the game* » : le même `source` que le point, lu par la même
+        // garde (`ExecutableEffect` `#win-game`).
+        $scoresController = ($effect === ExecutableEffect::GainPoint || $effect === ExecutableEffect::WinGame)
             && $actorStep === null
             && !$byPlayerOfEvent
             && $this->assertGainedByController($node, $effectId);

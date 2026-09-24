@@ -337,6 +337,21 @@ final class CardInstance implements \JsonSerializable
          * CRÉATION. Ce qu'un effet change ensuite est une **couche** de la 477, jamais l'imprimé.
          */
         public readonly ?DeclaredTokenCharacteristics $declared = null,
+        /**
+         * <a id="chosen-champion"></a>
+         * **103.2.a.3 — « *A player's Chosen Champion is both the specific card chosen for this
+         * slot during Deck Building and also any Champion Unit with the same name* »** (task-159,
+         * schéma 1.66, `Hallowed Tomb`).
+         *
+         * Un STATUT de la carte posé au montage (`RiftboundGameSetup`) sur l'exemplaire de la
+         * Champion Zone et sur chaque copie du même nom dans le Main Deck, jamais redérivable
+         * ensuite : le plateau ne sait plus quelle carte occupait la zone une fois qu'elle l'a
+         * quittée. `readonly` parce que la règle le fixe au Deck Building ; il survit à tout
+         * changement de zone, la 124.1 ne retirant que des modifications temporaires. ABSENT du
+         * payload quand il vaut `false`, donc un payload 1.65 se lit « *aucune carte n'est le
+         * Chosen Champion* », ce qui est la lecture sûre : `Hallowed Tomb` n'y trouve rien.
+         */
+        public readonly bool $isChosenChampion = false,
     ) {
         // 185.1 / 439.2 — seul un objet CRÉÉ tient ses caractéristiques d'un effet. Une carte qui
         // en porterait aurait deux sources pour la même question, et rien ne dirait laquelle gagne.
@@ -932,7 +947,28 @@ final class CardInstance implements \JsonSerializable
             // personne n'a caché reste byte pour byte celui d'un moteur 1.49
             // (`#le-tour-ou-elle-a-ete-cachee`).
             ...($this->hiddenAtTurn === null ? [] : ['hiddenAtTurn' => $this->hiddenAtTurn]),
+            // 103.2.a.3 (schéma 1.66) — ABSENT quand faux (`#chosen-champion`).
+            ...($this->isChosenChampion ? ['chosenChampion' => true] : []),
         ];
+    }
+
+    /**
+     * 103.2.a.3 (schéma 1.66) — `true` seul est écrit ; toute autre valeur LÈVE plutôt que d'être
+     * lue à moitié (`#chosen-champion`).
+     *
+     * @param array<string, mixed> $data
+     */
+    private static function chosenChampionIn(array $data): bool
+    {
+        if (!array_key_exists('chosenChampion', $data)) {
+            return false;
+        }
+
+        if ($data['chosenChampion'] !== true) {
+            throw new \InvalidArgumentException('Schema 1.66: "chosenChampion" is written only as true.');
+        }
+
+        return true;
     }
 
     /**
@@ -959,6 +995,7 @@ final class CardInstance implements \JsonSerializable
             // refusait ces cinq familles par leur nom (`create_token:no_corpus_card:{nom}`), donc
             // aucun plateau antérieur ne pouvait en porter un (`Boardgame::SCHEMA_VERSION`, la 1.48).
             declared: self::declaredIn($data),
+            isChosenChampion: self::chosenChampionIn($data),
         );
         foreach ($data['statusMarkers'] ?? [] as $marker) {
             $instance->addStatusMarker($marker);

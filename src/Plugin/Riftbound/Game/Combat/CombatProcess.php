@@ -12,6 +12,7 @@ use App\Plugin\Riftbound\Game\Cleanup\CleanupTrigger;
 use App\Plugin\Riftbound\Game\Cleanup\SpecialCleanup;
 use App\Plugin\Riftbound\Game\Cleanup\UnitMight;
 use App\Plugin\Riftbound\Game\Damage\DamagePrevention;
+use App\Plugin\Riftbound\Game\Layers\EffectDuration;
 use App\Plugin\Riftbound\Game\Layers\PassivePermission;
 use App\Plugin\Riftbound\Game\Layers\PermissionRestrictions;
 use App\Plugin\Riftbound\Game\Trigger\EmittedEvent;
@@ -534,6 +535,9 @@ final class CombatProcess
 
         // 466.7.a — les désignations tombent.
         $this->clearDesignations($game);
+        // 466.7.c (task-159) — « *All "this combat" effects expire simultaneously* »
+        // (`EffectDuration` `#this-combat`).
+        $game->expireActiveEffects(EffectDuration::ThisCombat);
         $game->endShowdown();
         $this->cleanup->becomesOutstanding($game, CleanupTrigger::StateChanged);
 

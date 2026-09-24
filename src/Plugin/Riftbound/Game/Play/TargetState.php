@@ -169,6 +169,15 @@ enum TargetState: string
      */
     case Damaged = 'is_damaged';
 
+    /**
+     * <a id="chosen-champion"></a>
+     * **103.2.a.3 — « *your Chosen Champion* »** (`Hallowed Tomb`, task-159) : un STATUT posé au
+     * montage (`CardInstance` `#chosen-champion`, schéma 1.66) et non un état du plateau, lu ici
+     * parce que la question est la même — « cette candidate le porte-t-elle ? » — et qu'il survit au
+     * changement de zone, ce qu'une désignation dans le Trash demande.
+     */
+    case ChosenChampion = 'is_chosen_champion';
+
     /** La règle qui fonde cet état comme critère de désignation. */
     public function rule(): string
     {
@@ -181,6 +190,7 @@ enum TargetState: string
             self::Attacker, self::Defender => '464.2.c.3',
             self::Token => '185.1',
             self::Damaged => '142.2',
+            self::ChosenChampion => '103.2.a.3',
         };
     }
 
@@ -213,6 +223,7 @@ enum TargetState: string
             self::Token => $instance->isToken,
             // 142.2 / 143.3.a — des dégâts MARQUÉS, lus tels que le plateau les porte.
             self::Damaged => $instance->damage() > 0,
+            self::ChosenChampion => $instance->isChosenChampion,
         };
     }
 }

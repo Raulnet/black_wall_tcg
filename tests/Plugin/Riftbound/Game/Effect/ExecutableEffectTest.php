@@ -205,6 +205,15 @@ final class ExecutableEffectTest extends TestCase
                 continue;
             }
 
+            // 195 — DIXIÈME exception nommée (task-159) : gagner par une instruction n'est pas une
+            // Game Action. Le règlement le range dans les Game Concepts (194-195), la stance de
+            // `gain_point`.
+            if ($case === ExecutableEffect::WinGame) {
+                self::assertSame('195', $case->rule(), 'gagner cite la 195');
+
+                continue;
+            }
+
             self::assertMatchesRegularExpression('/^4\d\d$/', $case->rule(), $case->value);
         }
     }

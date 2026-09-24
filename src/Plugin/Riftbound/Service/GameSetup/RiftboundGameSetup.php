@@ -251,6 +251,9 @@ final class RiftboundGameSetup
             $player->index,
             $player->index,
             ZoneId::ChampionZone,
+            // 103.2.a.3 (task-159) — le Chosen Champion est un statut posé au montage
+            // (`CardInstance` `#chosen-champion`).
+            isChosenChampion: $championId !== '',
         ));
     }
 
@@ -267,7 +270,9 @@ final class RiftboundGameSetup
         RiftboundDeckComposition $composition,
         array &$copies,
     ): void {
-        foreach ($this->expand($composition->mainCards, $player->index, ZoneId::MainDeck, $copies) as $card) {
+        $championId = $composition->chosenChampion?->getOriginId();
+
+        foreach ($this->expand($composition->mainCards, $player->index, ZoneId::MainDeck, $copies, $championId) as $card) {
             $player->mainDeck->add($card);
         }
         foreach ($this->expand($composition->runeCards, $player->index, ZoneId::RuneDeck, $copies) as $card) {
@@ -311,7 +316,7 @@ final class RiftboundGameSetup
      *
      * @return list<CardInstance>
      */
-    private function expand(array $cards, int $playerIndex, ZoneId $zone, array &$copies): array
+    private function expand(array $cards, int $playerIndex, ZoneId $zone, array &$copies, ?string $championId = null): array
     {
         $instances = [];
         foreach ($cards as $originId => $entry) {
@@ -322,6 +327,8 @@ final class RiftboundGameSetup
                     $playerIndex,
                     $playerIndex,
                     $zone,
+                    // 103.2.a.3 — « *any additional copies … in their Main Deck* » (`#chosen-champion`).
+                    isChosenChampion: $championId !== null && (string) $originId === $championId,
                 );
             }
         }
