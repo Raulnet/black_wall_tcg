@@ -125,15 +125,9 @@ importés ici pour être chargés à chaque session :
 @.agent/architecture.md
 @.agent/conventions.md
 @.agent/plugin.md
-@.agent/routing.md
-@.agent/frontend.md
 @.agent/database.md
-@.agent/ai.md
-@.agent/lua.md
-@.agent/roadmap.md
-@.agent/moteur.md
-@.agent/plan-de-deck.md
-@.agent/plateau.md
+
+Les huit autres se chargent là où ils servent, par le `CLAUDE.md` de trois lignes du répertoire de travail ([ADR 0092](docs/adr/0092-le-contexte-se-charge-par-domaine-de-travail.md)) : `routing` (`src/Api/`, `src/Controller/`, `templates/`, `public/`, `src/Core/Session/`), `frontend` et `plateau` (`templates/`, `public/`), `ai` (`src/Core/AI/`, `src/Core/Optimizer/`, `src/Plugin/Riftbound/Game/Decision/`), `moteur` (`src/Plugin/Riftbound/Game/`, `src/Core/Session/`, `src/Api/`), `plan-de-deck` (`src/Core/Deck/`, `src/Plugin/Riftbound/Kpi/`, `src/Plugin/Riftbound/Resources/Decks/`), `roadmap` (`docs/tasks/`) — et `lua.md` nulle part tant que sa couche n'existe pas.
 
 **Ces douze fichiers ne portent que la DOCTRINE COURANTE et des liens** — c'est la règle de
 `.agent/conventions.md` § « Où va l'historique », et elle a trois destinations, jamais d'autre :
