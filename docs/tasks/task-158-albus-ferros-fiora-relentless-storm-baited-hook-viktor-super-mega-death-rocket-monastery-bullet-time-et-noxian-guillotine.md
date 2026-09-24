@@ -14,7 +14,7 @@ battlefields et les restes) se cadre à son merge.
 | Baited Hook | 242 | `targeting_effect` | `optional:banish:filter:statComparisons:might:bound:binary` |
 | Viktor, Leader (×2) | 246 | `unsupported_trigger` | `filter.lacksTags` |
 | Super Mega Death Rocket! | 252 | `unsupported_node` | `cost_gated:optional:discard` |
-| Monastery of Hirana | 282 | `unsupported_node` | `cost_gated:optional:spend_buff:other` |
+| ~~Monastery of Hirana~~ | 282 | — | **entrée avec la 151** (même coût `spend_buff` que Wildclaw Shaman) : plus rien à écrire ici |
 | Bullet Time | 268 | `unsupported_node` | `cost_gated:sequence:resource` |
 | Noxian Guillotine | 254 | `unsupported_ability` | `static:action` |
 
@@ -51,7 +51,9 @@ Le filtre `lacksTags` existe pour d'autres formes (22 fichiers) ; le refus dit q
 le lit pas. L'effet crée un token Recruit à la base (187.1, `CreatedToken` écrit). Sans ce filtre, Viktor
 bouclerait sur ses propres Recruits — le filtre est la correction, pas un détail.
 
-## 5. Super Mega Death Rocket! et Monastery of Hirana — `cost_gated` avec `discard` / `spend_buff` d'un AUTRE (204.3.a, 422, 701)
+## 5. Super Mega Death Rocket! — `cost_gated` avec `discard`, depuis la TRASH (204.3.a, 422, 385.2)
+
+> *Monastery of Hirana* (« *you may spend a buff to draw 1* ») est **entrée avec la 151** : le `spend_buff` cost_gated d'une unité autre que la source est écrit. Ne reste ici que SMDR.
 
 *SMDR* : « *When you conquer, you may discard 1 to return this from your trash to your hand* » — une
 déclenchée qui vit **dans la trash** (385.2 : elle se décrit elle-même), coût dans l'instruction
