@@ -96,7 +96,7 @@ compilateur lit la ligne `[Legion] — …` comme une passive : c'est une **dép
 - **T1** — Viktor (n°4), Fiora / Relentless Storm (n°2), Albus Ferros (n°1).
 - **T2** — SMDR / Monastery (n°5), Noxian Guillotine (n°7).
 - **T3** — Baited Hook (n°3), Bullet Time (n°6, ⚖️ n°1 en A).
-- **T4 — la mesure** : couverture globale ET par Set, Lux/Garen, `Voilbear Dragon Storm` / `Orn Power
+- **T4 — la mesure** : couverture globale ET par Set, Lux/Garen (**14-16 / 20 309** depuis la 156 : Back to Back est dans les deux listes), `Voilbear Dragon Storm` / `Orn Power
   Nexus 9 Seals` (Relentless Storm, Stormbringer), `Endless Jinx` / `Endless Riches Jinx` (SMDR),
   `Lee Sin Champion Deck` / `Best Of Ivern Rqutrecht` (Monastery, Udyr), 30 parties chacune, 0 gel,
   le compte de retours depuis la trash et de X payés ; les cinq autres textes : tests de moteur,

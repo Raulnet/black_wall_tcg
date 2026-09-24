@@ -84,7 +84,7 @@ filtres (la 43) ; `is_buffed` s'y ajoute. L'effet `buff another friendly unit` e
 - **T2** — Solari Chief (n°4), Peak Guardian (n°3), Vanguard Helm (n°6), Imperial Decree (n°2).
 - **T3** — Symbol of the Solari (n°5) ; si la fin de combat doit porter un état de plus dans le
   snapshot, schéma + ADR (le numéro se lit sur `main`).
-- **T4 — la mesure** : couverture globale ET par Set, Lux/Garen, `Voilbear Dragon Storm` / `Orn Power
+- **T4 — la mesure** : couverture globale ET par Set, Lux/Garen (**14-16 / 20 309** depuis la 156 : Back to Back est dans les deux listes), `Voilbear Dragon Storm` / `Orn Power
   Nexus 9 Seals` (Stormbringer, Relentless Storm en attente de la 158), 30 parties, 0 gel ; les huit
   autres textes n'ont aucune liste au corpus : tests de moteur, plateau pré-monté pour Facebreaker,
   Siphon Power, Showstopper (gestes joueur) ; `make db-e2e`, `make js-e2e`, indices régénérés.
