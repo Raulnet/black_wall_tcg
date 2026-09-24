@@ -90,7 +90,8 @@ nom, avec son propre `tools/rules/magic/` —, pas une extension de cette sectio
 
 Two consequences worth stating, because both have been got wrong before:
 
-- **No rulebook is auto-loaded.** Only the twelve `.agent/*.md` below are. A 2 484-line
+- **No rulebook is auto-loaded.** Only the four `.agent/*.md` imported below are, plus the ones a
+  directory's own `CLAUDE.md` imports when you work there ([ADR 0092](docs/adr/0092-le-contexte-se-charge-par-domaine-de-travail.md)). A 2 484-line
   rulebook is consulted by `grep`, never read whole — its index exists to make that one jump
   instead of an exploratory search. **By number and never by line**: an index anchored on line
   numbers goes stale in silence the day the document gains a line, and slicing by line is what
