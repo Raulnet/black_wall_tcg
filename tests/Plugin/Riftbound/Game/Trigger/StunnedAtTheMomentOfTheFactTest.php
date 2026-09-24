@@ -57,7 +57,9 @@ final class StunnedAtTheMomentOfTheFactTest extends TestCase
     public function test_only_a_kill_records_the_state(): void
     {
         self::assertTrue(SubjectCondition::Stunned->isRecordedByTheFact([GameEvent::PermanentKilled]));
-        self::assertFalse(SubjectCondition::Buffed->isRecordedByTheFact([GameEvent::PermanentKilled]), '705 — nommé, non écrit');
+        // 705 (task-157, schéma 1.65) — le Buff est noté par le Kill comme l'état Stunned.
+        self::assertTrue(SubjectCondition::Buffed->isRecordedByTheFact([GameEvent::PermanentKilled]), '705');
+        self::assertFalse(SubjectCondition::Buffed->isRecordedByTheFact([GameEvent::LeftBoard]), '319.6 — pas noté');
     }
 
     public function test_the_fact_is_a_boolean(): void

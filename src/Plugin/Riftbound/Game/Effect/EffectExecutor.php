@@ -539,6 +539,8 @@ final readonly class EffectExecutor
         // désigné à l'étape 2 et vit dans `$targets`.
         $subject = match (true) {
             $conditional->subjectIsTopOfMainDeck => $this->topOfMainDeck($game, $seatIndex),
+            // 359.3.f.1 — `ConditionalInstruction` `#le-sujet-est-la-source`.
+            $conditional->subjectIsSource => $sourceInstanceId,
             $conditional->subjectStep === null => null,
             default => $targets[$conditional->subjectStep] ?? null,
         };
@@ -1935,6 +1937,8 @@ final readonly class EffectExecutor
 
         if ($dealt > 0) {
             $target->markDamage($dealt);
+            // 417 (task-157) — `GameEvent` `#des-degats-infliges`.
+            $game->emit(new EmittedEvent(GameEvent::DamageDealt, $seatIndex, $target->instanceId));
         }
     }
 
@@ -2762,7 +2766,7 @@ final readonly class EffectExecutor
      *
      * @param array<string, int> $amounts instance → montant
      */
-    public function dealSplit(Boardgame $game, array $amounts): void
+    public function dealSplit(Boardgame $game, array $amounts, int $seatIndex = 0): void
     {
         foreach ($amounts as $instanceId => $amount) {
             $target = $game->findCard($instanceId);
@@ -2774,6 +2778,8 @@ final readonly class EffectExecutor
 
                 if ($dealt > 0) {
                     $target->markDamage($dealt);
+                    // 417 (task-157) — `GameEvent` `#des-degats-infliges`.
+                    $game->emit(new EmittedEvent(GameEvent::DamageDealt, $seatIndex, $target->instanceId));
                 }
             }
         }

@@ -2297,11 +2297,15 @@ final class EffectWrapperParser
         // ability's only sentence); here "it" means the object that fired
         // this delayed trigger, i.e. event_param, the same convention the
         // "enter ready" appliedEffect above uses directly.
+        //
+        // Named since task-157: EventDictionary's `deal_damage` declares exactly one object
+        // parameter, `target` (the unit that takes the damage), so "it" is that parameter - the
+        // same explicit name every other event-object pronoun carries (`card`, `unit`, `object`).
         if (
             ($appliedEffect['target']['reference']['role'] ?? null) === 'target_binding'
             && ($appliedEffect['target']['reference']['targetBindingId'] ?? null) === null
         ) {
-            $appliedEffect['target']['reference'] = ['role' => 'event_param'];
+            $appliedEffect['target']['reference'] = ['role' => 'event_param', 'eventParam' => 'target'];
         }
 
         return ['kind' => 'delayed', 'filter' => $filter, 'boundTo' => null, 'scope' => 'this_turn', 'quantifier' => 'each', 'eventId' => 'deal_damage', 'replacesEvent' => false, 'appliedEffect' => $appliedEffect];

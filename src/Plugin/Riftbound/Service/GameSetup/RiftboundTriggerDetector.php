@@ -386,7 +386,7 @@ final readonly class RiftboundTriggerDetector
                 // 383.1 — **une fois par OBJET qui satisfait le sujet** (⚖️ n°1 de la task-80) :
                 // trois morts sont trois faits. Un événement qui ne nomme aucun objet — une phase —
                 // est un fait unique, ce que rend le `1` de la troisième branche.
-                for ($firing = $this->delayedFirings($board, $entry, $instruction, $event); $firing > 0; --$firing) {
+                foreach ($this->delayedFirings($board, $entry, $instruction, $event) as $matched) {
                     $triggered[] = new PendingTrigger(
                         instanceId: null,
                         seatIndex: $entry->controllerIndex,
@@ -400,7 +400,10 @@ final readonly class RiftboundTriggerDetector
                         // donc l'objet que son effet vise ne se relit nulle part : il a été résolu à
                         // l'inscription et voyage sur l'entrée ({@see DelayedAbility}
                         // `#surveille-et-vise`). Le siège, lui, est celui du fait comme partout.
-                        identity: new EventIdentity($event->seatIndex, $entry->targetInstanceId),
+                        // 383.4.a (task-157) — une entrée qui DÉCRIT une population et ne vise rien
+                        // (« *When any unit takes damage this turn, kill IT* », `Imperial Decree`)
+                        // porte l'objet qui l'a fait partir : c'est lui que « *it* » nomme.
+                        identity: new EventIdentity($event->seatIndex, $entry->targetInstanceId ?? $matched),
                     );
                     ++$fired;
                 }
@@ -421,28 +424,33 @@ final readonly class RiftboundTriggerDetector
      * (359.3.e.14, « *when **it** dies* ») — le fait le concerne ou non ; une population DÉCRITE
      * (355.9.b) — une fois par objet qu'elle admet ; **aucun objet** — le fait est une phase, et
      * c'est un fait unique.
+     *
+     * Une entrée par départ, portant l'objet admis quand la population en décrit un (`null`
+     * sinon) — c'est lui que l'effet d'une entrée sans cible nomme (task-157).
+     *
+     * @return list<string|null>
      */
     private function delayedFirings(
         Boardgame $board,
         DelayedAbility $entry,
         DelayedInstruction $instruction,
         EmittedEvent $event,
-    ): int {
+    ): array {
         if ($instruction->bound) {
-            return $event->concerns($entry->boundToInstanceId) ? 1 : 0;
+            return $event->concerns($entry->boundToInstanceId) ? [null] : [];
         }
 
         if ($instruction->applies === null) {
-            return 1;
+            return [null];
         }
 
-        $firings = 0;
+        $firings = [];
 
         foreach ([$event->sourceInstanceId, ...$event->participantInstanceIds] as $instanceId) {
             $card = $instanceId === null ? null : $board->findCard($instanceId);
 
             if ($card !== null && $this->admitsDelayed($entry, $instruction->applies, $card)) {
-                ++$firings;
+                $firings[] = $card->instanceId;
             }
         }
 

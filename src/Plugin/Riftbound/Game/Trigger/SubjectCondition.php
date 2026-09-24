@@ -88,7 +88,8 @@ enum SubjectCondition: string
      */
     public function isRecordedByTheFact(array $events): bool
     {
-        if ($this !== self::Stunned) {
+        // 705 (task-157) — `Buffed` est noté par le Kill comme `Stunned` (`EventFact` `#buffed`).
+        if ($this !== self::Stunned && $this !== self::Buffed) {
             return false;
         }
 
@@ -111,6 +112,10 @@ enum SubjectCondition: string
     {
         if ($this === self::Stunned && $facts !== null && !$instance->zone()->isOnBoard()) {
             return $facts->flag(EventFact::Stunned) === true;
+        }
+
+        if ($this === self::Buffed && $facts !== null && !$instance->zone()->isOnBoard()) {
+            return $facts->flag(EventFact::Buffed) === true;
         }
 
         return match ($this) {

@@ -2904,7 +2904,7 @@ final readonly class PlayCard
         $alive = array_slice($alive, 0, max(1, $total));
 
         if (count($alive) === 1) {
-            $this->effects->dealSplit($game, [$alive[0]->instanceId => $total]);
+            $this->effects->dealSplit($game, [$alive[0]->instanceId => $total], $item->controllerIndex);
 
             return false;
         }
@@ -2988,7 +2988,7 @@ final readonly class PlayCard
         if (count($rest) === 1) {
             // 355.10.d.2 — la dernière n'a qu'une réponse : le reste.
             $item->choose(self::splitKey($rank, $rest[0]->instanceId), $left);
-            $this->effects->dealSplit($game, $this->splitAmountsOf($item, $rank));
+            $this->effects->dealSplit($game, $this->splitAmountsOf($item, $rank), $item->controllerIndex);
             $left = 0;
         }
 

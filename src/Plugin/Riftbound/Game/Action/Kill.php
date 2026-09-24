@@ -229,6 +229,12 @@ final readonly class Kill
             $facts = $facts->with(EventFact::Stunned, true);
         }
 
+        // 705 / 359.3.f.3 (task-157) — le Buff tombe avec la sortie du jeu, donc il se note ici,
+        // comme l'état Stunned (`EventFact` `#buffed`, schéma 1.65).
+        if ($card->isBuffed()) {
+            $facts = $facts->with(EventFact::Buffed, true);
+        }
+
         $game->emit(new EmittedEvent(
             GameEvent::PermanentKilled,
             $card->controllerIndex(),

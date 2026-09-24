@@ -630,6 +630,9 @@ final class CombatProcessTest extends TestCase
                 'combat_opened',
                 'gains_defender_designation',
                 'gains_attacker_designation',
+                // 465.2.d / 417 (task-157) — un dégât infligé à chaque unité blessée, après le marquage.
+                'deal_damage',
+                'deal_damage',
                 'permanent_killed',
                 // 319.6 (task-155) — la sortie du Board, après le déplacement de la morte.
                 'left_board',

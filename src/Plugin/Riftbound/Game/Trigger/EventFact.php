@@ -104,6 +104,19 @@ enum EventFact: string
      */
     case MovedFrom = 'moved_from';
 
+    /**
+     * <a id="buffed"></a>
+     * **702.2.a / 705 / 359.3.f.3 — l'objet tué était-il Buffed ?** (schéma 1.65, task-157,
+     * [ADR 0096](../../../../../docs/adr/0096-schema-1-65-letat-buffe-lu-au-moment-du-fait.md))
+     *
+     * La 705 retire tous les Buffs d'une unité qui quitte le jeu, et le détecteur regarde APRÈS le
+     * Cleanup : « *When a buffed friendly unit dies* » (`Vanguard Helm`) répondait donc `false` par
+     * construction. La 359.3.f.3 dit que l'information d'une déclenchée se lit « *when the trigger
+     * condition is fulfilled* » — au moment de la mort. Le jumeau exact de `#stunned` : posée `true`
+     * par le site unique du Kill AVANT le déplacement, ABSENTE sinon.
+     */
+    case Buffed = 'buffed';
+
     /** Le numéro de règle qui fonde cette clef — cité par le journal et par un refus. */
     public function rule(): string
     {
@@ -117,6 +130,7 @@ enum EventFact: string
             self::AdditionalCostPaid => '356.4.f.1',
             self::Stunned => '423.1.a',
             self::MovedFrom => '420.1',
+            self::Buffed => '705',
         };
     }
 
@@ -132,7 +146,7 @@ enum EventFact: string
         return match ($this) {
             self::CauseKind => is_string($value) && ChainItemKind::tryFrom($value) !== null,
             self::EnergySpent, self::ExcessDamage, self::MightyParticipants => is_int($value) && $value >= 0,
-            self::AfterAttack, self::OpenBattlefield, self::AdditionalCostPaid, self::Stunned => is_bool($value),
+            self::AfterAttack, self::OpenBattlefield, self::AdditionalCostPaid, self::Stunned, self::Buffed => is_bool($value),
             // 197 — une Location : une Base (107.1.b) ou un Battlefield (107.2.b), par son rang.
             self::MovedFrom => is_string($value) && preg_match('/^(base|battlefield):\d+$/', $value) === 1,
         };

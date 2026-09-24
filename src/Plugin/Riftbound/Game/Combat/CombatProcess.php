@@ -450,13 +450,18 @@ final class CombatProcess
             $this->recordExcess($showdown, $showdown->defenderIndex(), $byDefender);
 
             // 465.2.d — et seulement maintenant (`#apres`).
-            foreach ($assigned as [$unit, $amount]) {
-                // 437.5 — un Prevent Value de l'unité s'applique ; une fenêtre « *spell and ability
-                // damage* » non (417.6 : c'est un dégât de COMBAT). Zéro n'est pas un dégât (437.4).
-                $dealt = $this->prevention?->passing($game, $unit, $amount, false) ?? $amount;
+            foreach ([[$byAttacker, $showdown->attackerIndex()], [$byDefender, $showdown->defenderIndex()]] as [$pairs, $dealer]) {
+                foreach ($pairs as [$unit, $amount]) {
+                    // 437.5 — un Prevent Value de l'unité s'applique ; une fenêtre « *spell and
+                    // ability damage* » non (417.6 : c'est un dégât de COMBAT). Zéro n'est pas un
+                    // dégât (437.4).
+                    $dealt = $this->prevention?->passing($game, $unit, $amount, false) ?? $amount;
 
-                if ($dealt > 0) {
-                    $unit->markDamage($dealt);
+                    if ($dealt > 0) {
+                        $unit->markDamage($dealt);
+                        // 417 (task-157) — `GameEvent` `#des-degats-infliges`, le siège qui assigne.
+                        $game->emit(new EmittedEvent(GameEvent::DamageDealt, $dealer ?? $unit->controllerIndex(), $unit->instanceId));
+                    }
                 }
             }
         }

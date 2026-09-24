@@ -119,8 +119,9 @@ final class DelayedAbilityShapeTest extends TestCase
         // 383 — un fait qu'aucun émetteur ne crie : `Imperial Decree` (ogn-221-298) écoute
         // « *takes damage* », que `GameEvent` ne porte pas.
         yield 'un fait sans émetteur' => [
-            self::node(['eventId' => 'deal_damage', 'boundTo' => ['role' => 'target_binding']]),
-            'delayed:trigger:deal_damage',
+            // `deal_damage` a un émetteur depuis la task-157 (417, `GameEvent` `#des-degats-infliges`).
+            self::node(['eventId' => 'control_changed', 'boundTo' => ['role' => 'target_binding']]),
+            'delayed:trigger:control_changed',
         ];
 
         // `Fizz, Trickster` (sfd-140-221) — une fenêtre que la carte ne borne nulle part.

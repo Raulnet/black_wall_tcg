@@ -88,6 +88,14 @@ final readonly class ConditionalInstruction implements CompiledInstruction
          * (`RiftboundEffectCompiler` `#le-sujet-revele`).
          */
         public bool $subjectIsTopOfMainDeck = false,
+        /**
+         * <a id="le-sujet-est-la-source"></a>
+         * **359.3.f.1 — le sujet est la SOURCE de la capacité** (task-157, `Peak Guardian` : « *Then,
+         * if I am at a battlefield, …* »). Un prédicat de source (`SourceConditionShape`) interroge
+         * l'objet qu'on lui nomme ; sans ce champ, une branche n'en nommait aucun et la condition
+         * répondait non par construction. `false` partout ailleurs.
+         */
+        public bool $subjectIsSource = false,
     ) {
         if ($then === [] && $else === []) {
             // Un `conditional` sans aucune branche n'est pas une instruction : il se lirait comme un

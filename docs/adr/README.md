@@ -2,7 +2,7 @@
 
 Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make adr-index`). Un ADR par décision, numéroté chronologiquement par date de décision, corps mot pour mot — la forme est décrite dans [0000](0000-format-des-adr.md).
 
-**96 ADR.**
+**97 ADR.**
 
 | N° | Date | Statut | Titre |
 |---|---|---|---|
@@ -102,3 +102,4 @@ Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make ad
 | [0093](0093-schema-1-62-le-prevent-value.md) | 2026-09-24 | acceptée | Schéma 1.62 — le Prevent Value (437) |
 | [0094](0094-schema-1-63-dou-part-un-move-et-les-modes-deja-choisis.md) | 2026-09-24 | acceptée | Schéma 1.63 — d'où part un Move, les modes déjà choisis, et la désignation par siège |
 | [0095](0095-schema-1-64-les-objets-tues-pour-payer.md) | 2026-09-24 | acceptée | Schéma 1.64 — les objets tués pour payer un coût additionnel « any number », et le Trash qu'on désigne en résolution |
+| [0096](0096-schema-1-65-letat-buffe-lu-au-moment-du-fait.md) | 2026-09-24 | acceptée | Schéma 1.65 — l'état Buffed noté au moment de la mort, et les dégâts infligés comme fait du tour |

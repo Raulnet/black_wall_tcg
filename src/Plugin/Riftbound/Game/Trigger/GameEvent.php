@@ -1281,6 +1281,24 @@ enum GameEvent: string
     case LeftBoard = 'left_board';
 
     /** Le numéro de règle qui fait arriver cet événement. */
+    /**
+     * <a id="des-degats-infliges"></a>
+     * **417 — une unité SUBIT des dégâts** (task-157, `Imperial Decree` : « *When any unit takes
+     * damage this turn, kill it* »).
+     *
+     * ```
+     * 417.1.e.1. Only Valid Damage is Dealt.
+     * ```
+     *
+     * Crié par les TROIS sites où un dégât se marque — un sort ou une capacité
+     * (`EffectExecutor::dealDamage()`), une répartition (`dealSplit()`) et le Combat Damage Step
+     * (`CombatProcess`, 465.2.d) —, APRÈS le marquage et seulement pour un dégât non nul : un
+     * dégât entièrement prévenu n'est pas infligé (417.1.e.1, 437.4). L'objet du fait est l'unité
+     * blessée ; le siège est celui qui inflige (417.6.b.4). Il ne regarde pas en arrière : l'unité
+     * est encore sur le Board quand le détecteur la lit — la mort éventuelle vient au Cleanup.
+     */
+    case DamageDealt = 'deal_damage';
+
     public function rule(): string
     {
         return match ($this) {
@@ -1319,6 +1337,7 @@ enum GameEvent: string
             self::CombatEnded => '466.7',
             self::Banish => '427',
             self::LeftBoard => '319.6',
+            self::DamageDealt => '417',
         };
     }
 

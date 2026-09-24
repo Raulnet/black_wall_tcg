@@ -1055,13 +1055,15 @@ final class RiftboundEffectCompilerTest extends TestCase
     {
         // `is_stunned` a quitté cette liste avec la task-148 : le Kill NOTE l'état avant le
         // déplacement (schéma 1.57, `SubjectCondition` `#note-par-le-fait`) — voir le test suivant.
-        foreach (['is_buffed'] as $named) {
+        // `is_buffed` le suit sur une MORT depuis la task-157 (705, schéma 1.65) ; le fait de
+        // look-back qui ne note rien reste la sortie du Board (319.6, `left_board`).
+        foreach (['is_buffed', 'is_stunned'] as $named) {
             $subject = $this->filteredSubject(['unit'], []);
             $subject['filter']['filter']['namedConditions'] = [$named];
 
             // Un fait de look-back (428, `GameEvent::looksBack()`) : refusé, en nommant le prédicat.
             $this->artifact('mort-' . $named, [
-                $this->triggeredOn('permanent_killed', $subject, $this->action('draw', 1)),
+                $this->triggeredOn('left_board', $subject, $this->action('draw', 1)),
             ]);
             $this->assertRefused(
                 'mort-' . $named,

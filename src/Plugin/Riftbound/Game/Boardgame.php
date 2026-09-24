@@ -1142,8 +1142,21 @@ final class Boardgame implements \JsonSerializable
      * `suspendedResolution.stage` (416.6 : « *recycle 3 from your trash* », le contrôleur désigne en
      * résolution, `SuspensionStage` `#dans-son-trash`) : un payload 1.63 se lit « ***aucun Trash
      * n'est demandé*** », lecture exacte — le compilateur refusait `recycle.fromZone`.
+     *
+     * La **1.65** (task-157, 2026-09-24, [ADR 0096](../../../../docs/adr/0096-schema-1-65-letat-buffe-lu-au-moment-du-fait.md))
+     * ajoute la clef **`buffed`** aux `facts` d'un `permanent_killed` du registre du tour (705 /
+     * 359.3.f.3 : l'unité tuée portait un Buff, noté AVANT que sa sortie ne le fasse tomber,
+     * `EventFact` `#buffed`). Un payload 1.64 se lit donc « ***aucune unité tuée n'était Buffed*** »,
+     * ce qui est la lecture **EXACTE** : le compilateur refusait
+     * `filter.namedConditions:is_buffed:looks_back`, donc rien ne lisait ni n'écrivait la clef. La
+     * relecture **LÈVE** sur une valeur qui n'est pas un booléen (`EventFact::accepts()`). Elle
+     * ajoute AUSSI la valeur **`deal_damage`** à `turnLedger[].event` (417 : une unité subit des
+     * dégâts, `GameEvent` `#des-degats-infliges`) : un payload 1.64 se lit « ***aucune unité n'a
+     * subi de dégâts ce tour*** » — lecture exacte au sens du registre, qu'aucun lecteur ne
+     * consultait pour ce fait (`delayed:trigger:deal_damage` était refusé), et la relecture LÈVE sur
+     * un événement inconnu (`GameEvent::from()`).
      */
-    public const SCHEMA_VERSION = '1.64';
+    public const SCHEMA_VERSION = '1.65';
 
     /** @var list<Player> exactly 2 for the MVP (self::MIN_PLAYERS/MAX_PLAYERS) - kept as a list, not two named properties, so this class does not need a shape change when a later Mode of Play allows more (rule 483.1: modes range 2-4 players per GameStructure.json). */
     private array $players;

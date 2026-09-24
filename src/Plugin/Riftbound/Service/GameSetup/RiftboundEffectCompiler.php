@@ -23,6 +23,7 @@ use App\Plugin\Riftbound\Game\Effect\Condition\BoundObjectHasLethalDamage;
 use App\Plugin\Riftbound\Game\Effect\Condition\BoundObjectMatches;
 use App\Plugin\Riftbound\Game\Effect\Condition\ChampionZoneIsEmpty;
 use App\Plugin\Riftbound\Game\Effect\Condition\OpponentIsNearVictory;
+use App\Plugin\Riftbound\Game\Effect\Condition\SubjectHasState;
 use App\Plugin\Riftbound\Game\Effect\Condition\UnitExists;
 use App\Plugin\Riftbound\Game\Effect\Condition\UnitIsAlone;
 use App\Plugin\Riftbound\Game\Effect\ConditionalInstruction;
@@ -401,7 +402,8 @@ final readonly class RiftboundEffectCompiler
      * friendly unit, give **it** +1 [M]* » (`Pirate's Haven`, 415) — la grammaire nomme l'objet du
      * fait par sa fonction plutôt que par son type, et c'est le même objet que `card` et `unit`.
      */
-    private const EVENT_OBJECT_PARAMS = ['card', 'unit', 'object'];
+    // `target` (task-157) — l'unité qui SUBIT les dégâts d'un `deal_damage` (417, `Imperial Decree`).
+    private const EVENT_OBJECT_PARAMS = ['card', 'unit', 'object', 'target'];
 
     /** 411.1 — les `eventParam` qui nomment le SIÈGE du fait (`#le-siege-du-fait-accomplit-ce-pas`). */
     // `player` (task-155) — « *At the start of each player's first Beginning Phase, THAT PLAYER
@@ -9070,7 +9072,16 @@ final readonly class RiftboundEffectCompiler
             // dessus du Main Deck plutôt que dans une table de cibles ({@see ConditionalInstruction}
             // `#le-sujet-est-le-dessus-du-deck`).
             $subjectStep !== null && $this->revealsTheTopOfTheDeck($steps[$subjectStep] ?? null),
+            // 359.3.f.1 (task-157) — `ConditionalInstruction` `#le-sujet-est-la-source`.
+            $subjectStep === null && $this->asksTheSource($node['condition'] ?? null),
         ));
+    }
+
+    /** 359.3.f.1 — la condition est-elle un prédicat de SOURCE portant sur la source (`self`) ? */
+    private function asksTheSource(mixed $condition): bool
+    {
+        return is_array($condition) && SourceConditionShape::reads($condition)
+            && ($condition['of']['reference']['role'] ?? null) === self::SELF_ROLE;
     }
 
     /**
@@ -9593,6 +9604,24 @@ final readonly class RiftboundEffectCompiler
     }
 
     /**
+     * **`#letat-dune-cible` — un état binaire (423, 414) lu sur un rang désigné**, ou `null`.
+     *
+     * @param array<string, mixed> $condition
+     * @param array<string, int>   $bindings
+     *
+     * @return array{BoardPredicate, int}|null
+     */
+    private function boundStatePredicate(array $condition, array $bindings): ?array
+    {
+        $named = $condition['conditionId'] ?? null;
+        $state = ($condition['kind'] ?? null) === 'named' && is_string($named) ? TargetState::tryFrom($named) : null;
+        $binding = $this->referencedBinding($condition['of']['reference'] ?? null, self::TARGET_BINDING_ROLE);
+        $rank = $binding === null ? null : ($bindings[$binding] ?? null);
+
+        return $state === null || $rank === null ? null : [new SubjectHasState($state), $rank];
+    }
+
+    /**
      * **740** — la condition d'un `conditional`, lue comme un prédicat de plateau.
      *
      * Rend le prédicat **et le rang** dont il parle (359.3.e.14), ou refuse en nommant la forme.
@@ -9651,6 +9680,19 @@ final readonly class RiftboundEffectCompiler
         // les trois noms que ce lecteur connaît étaient déjà écrits pour un modificateur de coût
         // ({@see SourceConditionShape} `#deux-sujets`). Le prédicat ne dépend d'aucune liaison : son
         // sujet est celui de la capacité, que `EffectExecutor` passe déjà.
+        // <a id="letat-dune-cible"></a>
+        // 423 / 359.3.e.14 (task-157) — « *choose an enemy unit. If IT is stunned, kill it.
+        // Otherwise, stun it* » (`Solari Chief`) : l'état binaire se lit sur l'objet qu'un pas
+        // ANTÉRIEUR a désigné (355.15), au moment de la résolution — le même prédicat que pour la
+        // source ({@see SubjectHasState}), posé sur le rang lié. Une cible qui n'est plus sur le
+        // Board ne porte plus d'état (359.3.e.12) : le prédicat répond non, et la branche `else`
+        // vise un objet absent, donc elle est ignorée à son tour (359.3.e.6).
+        $boundState = $this->boundStatePredicate($condition, $bindings);
+
+        if ($boundState !== null) {
+            return $boundState;
+        }
+
         if (SourceConditionShape::reads($condition)) {
             try {
                 return [SourceConditionShape::read($condition), null];
@@ -13850,7 +13892,7 @@ final readonly class RiftboundEffectCompiler
         // passe SI l'appelant sait poser la question de la 449.1 — sinon elle reste refusée, parce
         // que l'appliquer partout viserait le plateau entier, c'est-à-dire PLUS que la carte.
         if ($each && $atBattlefield && !$this->coversEveryLocation($target) && !$mayAskALocation
-            && $bound['atLocationOfStep'] === null && !$bound['atEventLocations']
+            && $bound['atLocationOfStep'] === null && !$bound['atEventLocations'] && !$this->targetIsHere($target)
         ) {
             throw new EffectNotCompilable(
                 EffectCompilationRefusal::TargetingEffect,
@@ -14685,11 +14727,14 @@ final readonly class RiftboundEffectCompiler
 
         $zone = $target['zone'] ?? null;
 
+        // 359.3.f.1 (task-157) — « *buff all other friendly units THERE* » (`Peak Guardian`) : le
+        // lieu est celui de la SOURCE (`is_at_my_battlefield`), déjà borné, donc rien à nommer.
         return is_array($zone)
             && ($zone['zoneId'] ?? null) === self::BATTLEFIELD_ZONE
             && ($zone['owner'] ?? null) === null
             && ($zone['location'] ?? null) === null
-            && ($zone['allLocations'] ?? null) !== true;
+            && ($zone['allLocations'] ?? null) !== true
+            && !$this->targetIsHere($target);
     }
 
     /**
