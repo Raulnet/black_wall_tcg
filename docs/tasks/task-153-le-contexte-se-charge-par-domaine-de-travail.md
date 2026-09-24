@@ -208,7 +208,7 @@ en caractères, parce que la 152 avait déjà retiré 38 428 caractères de la r
 - Recensement des citations régénéré (`cite-rulebook.py --write`, sur un arbre HEAD + les fichiers de
   la task, sans les éditions parallèles de Raulnet — dérivé identique à l'arbre vivant) : citations
   retenues 39 418 → 39 421 (+3, `docs` 10 047 → 10 050 — le tableau ci-dessus cite « 152 », pris pour
-  un numéro de règle Gear), candidats non classés 5 675 → 5 701 ; `CLAUDE.md` racine reste à 7
+  un numéro de règle Gear), candidats non classés 5 675 → 5 702 ; `CLAUDE.md` racine reste à 7
   citations, seules leurs lignes bougent (−8 : le bloc `@` raccourci).
 
 ## Journal des .agent
