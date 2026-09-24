@@ -67,7 +67,7 @@ final readonly class PoolCandidates
             throw new \LogicException('Rule 436.1: this step does not select a card from a looked-at pool.');
         }
 
-        $looked = $this->lookedAt($game, $seatIndex, $pool->size);
+        $looked = $this->lookedAt($game, $seatIndex, $this->sizeOf($game, $seatIndex, $pool));
 
         if ($step->effect !== ExecutableEffect::Play) {
             // 124 — « *Put 1 into your hand* » prend n'importe quelle carte : une zone d'arrivée
@@ -97,12 +97,38 @@ final readonly class PoolCandidates
      */
     public function rest(Boardgame $game, int $seatIndex, PoolSelection $pool, ?string $taken): array
     {
-        $looked = $this->lookedAt($game, $seatIndex, $pool->size);
+        $looked = $this->lookedAt($game, $seatIndex, $this->sizeOf($game, $seatIndex, $pool));
 
         return array_values(array_filter(
             $looked,
             static fn (CardInstance $card): bool => $card->instanceId !== $taken,
         ));
+    }
+
+    /**
+     * <a id="la-taille-du-lot"></a>
+     * **424 / 431.1.c — combien de cartes le lot contient**, le lecteur UNIQUE de cette taille : le
+     * nombre imprimé, ou — pour un « *reveal UNTIL you reveal a unit* » ({@see PoolSelection}
+     * `#jusqua-un-type`) — le rang de la première carte du dessus qui porte l'une des
+     * classifications, elle comprise, et tout le deck quand aucune ne la porte (431.1.c). Les cartes
+     * restent dans leur zone (424.1.a.2) et rien ne résout entre deux lectures (340.1), donc la
+     * même question rend la même taille à la révélation, à la prise et au reste.
+     */
+    public function sizeOf(Boardgame $game, int $seatIndex, PoolSelection $pool): int
+    {
+        if (!$pool->revealsUntil()) {
+            return $pool->size;
+        }
+
+        $fromTheTop = array_reverse($game->player($seatIndex)->mainDeck->cards());
+
+        foreach ($fromTheTop as $rank => $card) {
+            if (array_intersect($pool->untilCardTypeIds, $this->printed->cardTypesOf($card)) !== []) {
+                return $rank + 1;
+            }
+        }
+
+        return count($fromTheTop);
     }
 
     /**

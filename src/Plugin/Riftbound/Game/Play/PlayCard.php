@@ -233,6 +233,10 @@ final readonly class PlayCard
         // **`null` est le régime d'un plateau monté à la main** : aucune fenêtre n'y est inscrite,
         // donc il n'y a rien à consommer — la stance de `Kill::$replacements`.
         private ?BonusDamage $bonusDamage = null,
+        // 411.1 / 355.10.e (task-154) — la population que chaque siège désigne en résolution
+        // ({@see EachSeatDesignation}). `null` dans un montage à la main : aucune carte n'y demande
+        // « *each player kills one of their units* », et y arriver sans lui LÈVE.
+        private ?EachSeatDesignation $eachSeat = null,
     ) {
     }
 
@@ -1123,6 +1127,30 @@ final readonly class PlayCard
             // ici, en résolution, entre les cibles figées à la finalisation (355.14.b).
             if ($effect->steps[$suspendedAt]->splitsItsAmount) {
                 if ($this->openSplit($game, $item, $effect->steps[$suspendedAt], $suspendedAt, $targets[$suspendedAt] ?? [])) {
+                    return true;
+                }
+
+                $step = $suspendedAt + 1;
+
+                continue;
+            }
+
+            // 411.1 / 355.10.e — « *Each player kills one of their units* » : le ONZIÈME arrêt,
+            // posé à chaque siège tour à tour (`#chaque-siege-designe`).
+            if ($effect->steps[$suspendedAt]->eachSeatDesignates !== null) {
+                if ($this->openEachSeatDesignation($game, $item, $effect->steps[$suspendedAt], $suspendedAt, false)) {
+                    return true;
+                }
+
+                $step = $suspendedAt + 1;
+
+                continue;
+            }
+
+            // 431.1.c — « *reveal UNTIL you reveal a unit. Play it* » : le lot n'est pas une
+            // question, sa prise est déterminée (`#reveler-jusqua`).
+            if ($effect->steps[$suspendedAt]->fromPool?->revealsUntil() === true) {
+                if ($this->revealUntil($game, $item, $effect, $suspendedAt, $single)) {
                     return true;
                 }
 
@@ -2881,6 +2909,172 @@ final readonly class PlayCard
     }
 
     /**
+     * <a id="chaque-siege-designe"></a>
+     * **411.1 / 355.10.e / 303.2.a — « *Each player kills one of their units* »** (`Cull the Weak`,
+     * task-154) : la question est posée à CHAQUE siège, dans l'ordre du tour à partir du Turn
+     * Player, un siège à la fois et au MÊME rang (la forme de `#chaque-siege-regarde`).
+     *
+     * Un siège qui a répondu porte sa clef ({@see EachSeatDesignation::key()}) ; un siège qui ne
+     * contrôle rien d'éligible répond « rien » sans qu'on lui demande (359.3.e.11). Quand plus
+     * personne n'a de question, les objets désignés meurent ENSEMBLE (428) et `false` est rendu.
+     *
+     * @return bool `true` quand un siège a la question et que le plateau porte l'arrêt
+     */
+    private function openEachSeatDesignation(
+        Boardgame $game,
+        ChainItem $item,
+        EffectStep $step,
+        int $stepIndex,
+        bool $replacesTheOpenQuestion,
+    ): bool {
+        $requirement = $step->eachSeatDesignates
+            ?? throw new \LogicException('Rule 411.1: this step is not designated by each player.');
+        $eachSeat = $this->eachSeat
+            ?? throw new \LogicException('Rule 411.1: no reader of what each player may designate.');
+
+        foreach ($this->seatsInTurnOrder($game, $game->turnPlayerIndex()) as $seatIndex) {
+            if (array_key_exists(EachSeatDesignation::key($stepIndex, $seatIndex), $item->choices())) {
+                continue;
+            }
+
+            if ($eachSeat->candidates($game, $seatIndex, $requirement) === []) {
+                $item->choose(EachSeatDesignation::key($stepIndex, $seatIndex), '');
+
+                continue;
+            }
+
+            if ($replacesTheOpenQuestion) {
+                $game->clearSuspendedResolution();
+            }
+
+            $game->suspendResolution(new SuspendedResolution(
+                $item->sourceInstanceId(),
+                $seatIndex,
+                $stepIndex,
+                1,
+                SuspensionStage::EachSeatChoice,
+            ));
+
+            return true;
+        }
+
+        // 428 — une instruction, un instant : les objets désignés meurent ensemble, dans l'ordre
+        // des sièges, une fois le dernier passé. Un objet parti entre-temps est ignoré (359.3.e.6).
+        foreach ($this->seatsInTurnOrder($game, $game->turnPlayerIndex()) as $seatIndex) {
+            $designated = $item->choice(EachSeatDesignation::key($stepIndex, $seatIndex));
+            $card = is_string($designated) && $designated !== '' ? $game->findCard($designated) : null;
+
+            if ($card !== null && $game->locationOf($card->instanceId) !== null) {
+                $this->kill->byInstruction($game, $card);
+            }
+        }
+
+        return false;
+    }
+
+    /**
+     * **411.1 — le siège attendu désigne l'objet qu'il tue** (`#chaque-siege-designe`), puis la
+     * question passe au siège suivant ; le dernier fait mourir l'ensemble.
+     *
+     * @return bool `true` quand un autre siège a désormais la question
+     *
+     * @throws TurnRuleViolationException 411.1 — rien n'attend, pas ce siège, ou pas cet objet
+     */
+    public function designateForEachSeat(
+        Boardgame $game,
+        int $seatIndex,
+        EffectStep $step,
+        string $instanceId,
+    ): bool {
+        $suspended = $game->suspendedResolution();
+
+        if ($suspended === null || $suspended->isAnswered() || !$suspended->stage->asksEachSeatToChoose()) {
+            throw new TurnRuleViolationException(
+                'Rule 411.1: no resolution is waiting for each player to designate.',
+                '411.1',
+                RefusalCode::NobodyIsAwaited,
+            );
+        }
+
+        if ($suspended->seatIndex !== $seatIndex) {
+            throw new TurnRuleViolationException(sprintf(
+                'Rule 411.1: seat %d is designating, not seat %d.',
+                $suspended->seatIndex,
+                $seatIndex,
+            ), '411.1', RefusalCode::NotYourSeat);
+        }
+
+        $requirement = $step->eachSeatDesignates
+            ?? throw new \LogicException('Rule 411.1: this step is not designated by each player.');
+        $eachSeat = $this->eachSeat
+            ?? throw new \LogicException('Rule 411.1: no reader of what each player may designate.');
+        $admitted = array_map(
+            static fn (CardInstance $card): string => $card->instanceId,
+            $eachSeat->candidates($game, $seatIndex, $requirement),
+        );
+
+        if (!in_array($instanceId, $admitted, true)) {
+            throw new TurnRuleViolationException(
+                sprintf('Rule 411.1: "%s" is not an object this player controls and may designate.', $instanceId),
+                '411.1',
+                RefusalCode::ActionNotOffered,
+            );
+        }
+
+        $item = $game->topChainItem()
+            ?? throw new \LogicException('Rule 340.1: there is no Chain Item to resolve.');
+        $item->choose(EachSeatDesignation::key($suspended->stepIndex, $seatIndex), $instanceId);
+
+        if ($this->openEachSeatDesignation($game, $item, $step, $suspended->stepIndex, true)) {
+            return true;
+        }
+
+        $game->answerSuspendedResolution();
+
+        return false;
+    }
+
+    /**
+     * <a id="reveler-jusqua"></a>
+     * **431.1.c / 424 / 419.3 — « *Reveal cards from the top of your Main Deck until you reveal a
+     * unit. Play it, ignoring its cost, and recycle the rest.* »** (`Dazzling Aurora`, task-154).
+     *
+     * Le lot est présenté (424.1), le reste part au fond (416.5, AVANT la prise pour la raison de
+     * `#le-reste-du-lot`), puis la carte qui a arrêté la révélation est jouée par le Process of Play
+     * de la 419.3. **Aucune question n'est posée** : la seule candidate du lot est la dernière
+     * carte révélée, et une question à réponse unique ne se pose pas. Un deck sans unité est révélé
+     * en entier puis recyclé, et le `play` est ignoré (431.1.c.1).
+     *
+     * @param array<int, string> $targets 355.15 — les cibles figées, telles que la boucle les lit
+     *
+     * @return bool `true` quand la carte jouée demande une case (355.2.a) et que le plateau porte l'arrêt
+     */
+    private function revealUntil(
+        Boardgame $game,
+        ChainItem $item,
+        CompiledEffect $effect,
+        int $stepIndex,
+        array $targets,
+    ): bool {
+        $step = $effect->steps[$stepIndex];
+        $pool = $step->fromPool ?? throw new \LogicException('Rule 431.1.c: this step reveals no pool.');
+        $seatIndex = $item->controllerIndex;
+
+        $this->revealThePool($game, $seatIndex, $pool);
+        $taken = $this->poolCandidates->forStep($game, $seatIndex, $step)[0] ?? null;
+        $this->takeTheRestOfThePool($game, $seatIndex, $pool, $taken?->instanceId);
+
+        if ($taken === null) {
+            return false;
+        }
+
+        $item->choose(ChainItem::TARGET_CHOICE_PREFIX . ':' . $stepIndex, $taken->instanceId);
+        $targets[$stepIndex] = $taken->instanceId;
+
+        return $this->limitedPlay($game, $item, $effect, $stepIndex, $targets);
+    }
+
+    /**
      * **424.1 — présenter les N cartes du lot**, un cri pour toutes (la forme de
      * `EffectExecutor::reveal()`, dont c'est la même action).
      */
@@ -2889,7 +3083,7 @@ final readonly class PlayCard
         // Le dessus du deck est la FIN de la liste, lue à l'envers : le MÊME ordre de REGARD que
         // `EffectExecutor::reveal()` et que les candidates de l'énumérateur
         // ({@see \App\Plugin\Riftbound\Game\Effect\PoolCandidates} `#le-dessus-dabord`).
-        $revealed = array_reverse(array_slice($game->player($seatIndex)->mainDeck->cards(), -$pool->size));
+        $revealed = $this->poolCandidates->lookedAt($game, $seatIndex, $this->poolCandidates->sizeOf($game, $seatIndex, $pool));
 
         if ($revealed === []) {
             // Un deck vide ne crie pas : un événement sans participant dirait qu'une révélation a

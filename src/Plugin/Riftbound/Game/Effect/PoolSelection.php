@@ -65,6 +65,8 @@ final readonly class PoolSelection
      * @param PoolRest $rest     ce que la carte fait des cartes NON prises
      * @param list<string> $cardTypeIds 355.9 — les classifications que la prise admet, `[]` quand la
      *                                  carte n'en nomme aucune (`#une-prise-typee`)
+     * @param list<string> $untilCardTypeIds 431.1.c — les classifications qui ARRÊTENT la révélation
+     *                                       (`#jusqua-un-type`), `[]` pour un lot de taille imprimée
      */
     public function __construct(
         public int $size,
@@ -88,10 +90,26 @@ final readonly class PoolSelection
          * 355.15). Le `play` d'un rang suivant la relit.
          */
         public bool $holdsForLater = false,
+        /**
+         * <a id="jusqua-un-type"></a>
+         * **431.1.c — « *reveal cards from the top … UNTIL you reveal a unit* »** (`Dazzling
+         * Aurora`, task-154) : la taille du lot n'est pas imprimée, elle se LIT au deck à
+         * l'exécution — jusqu'à la première carte de l'une de ces classifications comprise, tout le
+         * deck quand aucune ne l'est (431.1.c : « *as many as possible* », sans Burn Out). `$size`
+         * n'est alors qu'un plancher, et le lecteur unique de la taille est
+         * {@see PoolCandidates::sizeOf()}. `[]` partout ailleurs : un lot de taille imprimée.
+         */
+        public array $untilCardTypeIds = [],
     ) {
         if ($size < 1) {
             throw new \InvalidArgumentException('Rule 436.1: a looked-at pool holds at least one card.');
         }
+    }
+
+    /** 431.1.c — la taille de ce lot se lit-elle au deck (`#jusqua-un-type`) ? */
+    public function revealsUntil(): bool
+    {
+        return $this->untilCardTypeIds !== [];
     }
 
     /**

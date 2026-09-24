@@ -445,8 +445,20 @@ final readonly class EffectStep
          * d'arriver. Exclusif des trois autres formes, comme elles le sont entre elles.
          */
         public bool $movesWithEventObject = false,
+        /**
+         * <a id="chaque-siege-designe"></a>
+         * **411.1 / 355.10.e — « *Each player kills one of their units* »** (task-154) : la
+         * population que CHAQUE siège désigne en résolution, parmi les objets qu'il contrôle
+         * ({@see \App\Plugin\Riftbound\Game\Play\EachSeatDesignation}). Ce n'est pas une cible
+         * (355.10.e), donc pas un `$requirement` : rien n'est demandé à l'étape 2.
+         */
+        public ?TargetRequirement $eachSeatDesignates = null,
     ) {
         $this->assertCoherent();
+
+        if ($eachSeatDesignates !== null && ($effect !== ExecutableEffect::Kill || $requirement !== null)) {
+            throw new \LogicException('Rule 355.10.e: only a kill that each player performs is designated at resolution.');
+        }
 
         if ($movesWithEventObject && ($effect !== ExecutableEffect::Move || $choosesLocation
             || $derivesLocationFromSource || $movesToDefendedBattlefield)
@@ -565,6 +577,7 @@ final readonly class EffectStep
             byEachSeat: $this->byEachSeat,
             startsWithNextPlayer: $this->startsWithNextPlayer,
             movesWithEventObject: $this->movesWithEventObject,
+            eachSeatDesignates: $this->eachSeatDesignates,
             // schéma 1.52 — ni l'un ni l'autre ne porte de RANG : ils se recopient tels quels.
             onEventObject: $this->onEventObject,
             byPlayerOfEvent: $this->byPlayerOfEvent,
@@ -637,6 +650,7 @@ final readonly class EffectStep
             byEachSeat: $this->byEachSeat,
             startsWithNextPlayer: $this->startsWithNextPlayer,
             movesWithEventObject: $this->movesWithEventObject,
+            eachSeatDesignates: $this->eachSeatDesignates,
             // schéma 1.52 — ni l'un ni l'autre ne porte de RANG : ils se recopient tels quels.
             onEventObject: $this->onEventObject,
             byPlayerOfEvent: $this->byPlayerOfEvent,
@@ -683,6 +697,7 @@ final readonly class EffectStep
             byEachSeat: $this->byEachSeat,
             startsWithNextPlayer: $this->startsWithNextPlayer,
             movesWithEventObject: $this->movesWithEventObject,
+            eachSeatDesignates: $this->eachSeatDesignates,
             // schéma 1.52 — ni l'un ni l'autre ne porte de RANG : ils se recopient tels quels.
             onEventObject: $this->onEventObject,
             byPlayerOfEvent: $this->byPlayerOfEvent,
@@ -1134,8 +1149,11 @@ final readonly class EffectStep
         // DÉSIGNE en pleine résolution (task-136), donc elle n'est ni une cible de l'étape 2
         // (355.5), ni une liaison, ni une source. La question se pose à ce rang, et la réponse
         // l'y écrit ({@see PoolSelection} `#le-lot-est-un-prefixe`).
+        // 411.1 / 355.10.e — la HUITIÈME : chaque siège désigne en résolution (task-154), donc rien
+        // n'est nommé à la compilation (`#chaque-siege-designe`).
         $expected = $this->fromPool !== null
             || ($this->placement !== null && $this->placement->fromTopOfMainDeck)
+            || $this->eachSeatDesignates !== null
             ? 0
             : 1;
 

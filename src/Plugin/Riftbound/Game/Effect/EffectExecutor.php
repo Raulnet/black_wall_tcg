@@ -344,6 +344,12 @@ final readonly class EffectExecutor
                 return $index;
             }
 
+            // 411.1 / 355.10.e — chaque siège désigne en résolution : `PlayCard` pose les questions
+            // et fait mourir l'ensemble ({@see EffectStep} `#chaque-siege-designe`).
+            if ($step->eachSeatDesignates !== null) {
+                return $index;
+            }
+
             // <a id="jouer-sarrete-aussi"></a>
             // 419.3 — le CINQUIÈME arrêt, et le premier dont la raison ne soit PAS une question :
             // le geste est un Process of Play entier (354-359), que seul `PlayCard` sait dérouler

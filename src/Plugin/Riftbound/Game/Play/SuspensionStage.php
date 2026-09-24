@@ -354,6 +354,17 @@ enum SuspensionStage: string
      */
     case Split = 'split';
 
+    /**
+     * <a id="chaque-siege-choisit"></a>
+     * **411.1 / 355.10.e — « *Each player kills one of their units* »** (`Cull the Weak`, task-154,
+     * schéma 1.63, [ADR 0094](../../../../../docs/adr/0094-schema-1-63-dou-part-un-move-et-les-modes-deja-choisis.md)).
+     * Le ONZIÈME arrêt, et le seul dont le siège attendu ne soit pas le contrôleur de l'item : chaque
+     * joueur désigne un objet qu'il contrôle, en RÉSOLUTION et dans l'ordre du tour
+     * ({@see EachSeatDesignation} `#pas-une-cible`). La réponse est un `choice:{rang}:{instance}`
+     * sur le Board — de l'Information Publique (107.1.d), donc servie aux deux sièges.
+     */
+    case EachSeatChoice = 'each_seat_choice';
+
     /** La règle qui fonde cet arrêt, pour le pas et le refus qui la citent. */
     public function rule(): string
     {
@@ -368,6 +379,7 @@ enum SuspensionStage: string
             self::ResolutionCost => '383.3.a.3',
             self::ActivationCost => '416.3',
             self::Split => '355.14.e',
+            self::EachSeatChoice => '411.1',
         };
     }
 
@@ -392,6 +404,8 @@ enum SuspensionStage: string
             // d'`OptionalCost`, avec laquelle elle partage la question (`#pourquoi-pas-optionalcost`).
             // 355.14.e — la répartition se décide en RÉSOLUTION, comme les quatre au-dessus.
             self::Resolution, self::Predict, self::Location, self::ResolutionCost, self::Split => false,
+            // 355.10.e — « *chooses a unit to kill AS THE SPELL RESOLVES* ».
+            self::EachSeatChoice => false,
             // 416.3 — comme le `BaseCost` : l'item est Pending, personne n'a résolu, et la réponse
             // rend la capacité finalisable plutôt qu'elle ne reprend une exécution
             // (`#pourquoi-pas-basecost`).
@@ -427,6 +441,8 @@ enum SuspensionStage: string
             // main et ne se referment pas au même endroit (`#pourquoi-pas-basecost`).
             self::Target, self::OptionalCost, self::Mode, self::Predict, self::Location,
             self::ResolutionCost, self::ActivationCost, self::Split => false,
+            // 411.1 — un objet du BOARD que le siège contrôle, jamais une main.
+            self::EachSeatChoice => false,
         };
     }
 
@@ -492,6 +508,12 @@ enum SuspensionStage: string
     public function asksForACost(): bool
     {
         return $this === self::ResolutionCost;
+    }
+
+    /** 411.1 — chaque siège désigne un objet qu'il contrôle, en résolution (`#chaque-siege-choisit`). */
+    public function asksEachSeatToChoose(): bool
+    {
+        return $this === self::EachSeatChoice;
     }
 
     /** 355.14.e — la question est une RÉPARTITION de dégâts entre des cibles figées (`#split`). */

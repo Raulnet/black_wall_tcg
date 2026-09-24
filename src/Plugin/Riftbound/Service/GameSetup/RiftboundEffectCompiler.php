@@ -6241,6 +6241,9 @@ final readonly class RiftboundEffectCompiler
                 // those cards* » (`Promising Future`, task-150) : lu avant le lot d'un seul siège,
                 // qui refuserait sa zone d'un AUTRE propriétaire que le contrôleur.
                 $read = $this->eachPlayerPoolInto($siblings, $taken, $steps);
+                // 431.1.c / 424 — « *reveal … UNTIL you reveal a unit. Play it … and recycle the
+                // rest* » (`Dazzling Aurora`, task-154) : un lot dont la TAILLE se lit au deck.
+                $read = $read > 0 ? $read : $this->revealUntilInto($siblings, $taken, $steps);
                 $read = $read > 0 ? $read : $this->poolSelectionInto($siblings, $taken, $steps, $bindings, $looksBack);
 
                 if ($read > 0) {
@@ -6744,6 +6747,7 @@ final readonly class RiftboundEffectCompiler
             byEachSeat: $step->byEachSeat,
             startsWithNextPlayer: $step->startsWithNextPlayer,
             movesWithEventObject: $step->movesWithEventObject,
+            eachSeatDesignates: $step->eachSeatDesignates,
             movesToDefendedBattlefield: $step->movesToDefendedBattlefield,
             destinationIsBattlefield: $step->destinationIsBattlefield,
             // 422.1 / 124 — les deux derniers écrits depuis, recopiés pour la raison que le
@@ -7630,6 +7634,137 @@ final readonly class RiftboundEffectCompiler
         );
 
         return 4;
+    }
+
+    /**
+     * <a id="chaque-joueur-tue"></a>
+     * **411.1 / 355.10.e — « *Each player kills one of their units* »** (`Cull the Weak`,
+     * `Acceptable Losses`, task-154).
+     *
+     * Le `source: each_player` dit QUI accomplit, et la cible décrit ce que chacun désigne parmi SES
+     * objets — « *their* » est le siège qui choisit, donc le contrôleur de la population est
+     * relatif au choisisseur (`TargetController::Friendly`, 740.1.a). Ce n'est pas une cible
+     * (355.10.e) : la population part sur `eachSeatDesignates` et aucune question n'est posée à
+     * l'étape 2. Une seule forme est lue — un déterminant singulier et une classification seule —,
+     * toute autre garde son refus nommé (`kill.source:each_player:*`).
+     *
+     * @param array<string, mixed> $node
+     *
+     * @throws EffectNotCompilable
+     */
+    private function killedByEachSeat(array $node, string $effectId): EffectStep
+    {
+        $target = is_array($node['target'] ?? null) ? $node['target'] : [];
+        $filter = is_array($target['filter'] ?? null) ? $target['filter'] : [];
+        $types = is_array($filter['cardTypeIds'] ?? null) ? array_values(array_map(strval(...), $filter['cardTypeIds'])) : [];
+        unset($filter['cardTypeIds']);
+
+        if ($types === []
+            || ($target['determiner'] ?? null) !== self::SUPPORTED_DETERMINER
+            || ($target['quantity'] ?? null) !== null
+            || ($target['zone'] ?? null) !== null
+            || ($target['reference'] ?? null) !== null
+            || array_filter($filter, static fn (mixed $value): bool => $value !== null && $value !== []) !== []
+        ) {
+            throw new EffectNotCompilable(EffectCompilationRefusal::UnsupportedField, $effectId . '.source:each_player:target');
+        }
+
+        foreach ($node as $field => $value) {
+            if (!in_array($field, ['kind', 'effectId', 'target', 'source', '_unparsedContext'], true) && $value !== null) {
+                throw new EffectNotCompilable(EffectCompilationRefusal::UnsupportedField, $effectId . '.' . $field);
+            }
+        }
+
+        if (($node['_unparsedContext'] ?? []) !== []) {
+            throw new EffectNotCompilable(EffectCompilationRefusal::UnparsedContext, $effectId);
+        }
+
+        return new EffectStep(
+            ExecutableEffect::Kill,
+            eachSeatDesignates: new TargetRequirement($types, TargetController::Friendly),
+        );
+    }
+
+    /**
+     * <a id="reveler-jusqua"></a>
+     * **431.1.c / 424 / 419.3 / 356.1.b.1 — « *Reveal cards from the top of your Main Deck UNTIL
+     * you reveal a unit. Play it, ignoring its cost, and recycle the rest.* »** (`Dazzling Aurora`,
+     * task-154).
+     *
+     * ```
+     * 431.1.c.   If an instruction directs a player to look at or reveal cards in excess to the
+     *            number of cards in a player's Main Deck, that player looks at or Reveals as many as
+     *            possible, but does not Burn Out, then proceeds with the rest of the instruction.
+     * 431.1.c.1. If there are insufficient cards among the looked at or revealed cards to perform
+     *            subsequent actions …, any further instructions are ignored.
+     * ```
+     *
+     * Trois nœuds — un `repeat` borné par un PRÉDICAT (`until: matches_filter`), le `play` lié à la
+     * carte révélée, le recyclage du reste —, et UN pas : le lot de la task-136 dont la taille se lit
+     * au deck à l'exécution ({@see PoolSelection} `#jusqua-un-type`) et dont la prise n'est pas une
+     * question — la seule carte du lot qui satisfasse le prédicat est la dernière. Toute autre forme
+     * rend 0, et le `repeat` garde son refus nommé (`repeat:times:until`).
+     *
+     * @param list<mixed>      $siblings
+     * @param list<EffectStep> $steps
+     *
+     * @throws EffectNotCompilable
+     */
+    private function revealUntilInto(array $siblings, int $at, array &$steps): int
+    {
+        if (!isset($siblings[$at], $siblings[$at + 1], $siblings[$at + 2])) {
+            return 0;
+        }
+
+        [$repeat, $play, $recycle] = array_slice($siblings, $at, 3);
+
+        if (!is_array($repeat) || !is_array($play) || !is_array($recycle)
+            || ($repeat['kind'] ?? null) !== 'repeat'
+            || ($repeat['times'] ?? null) !== null
+            || !is_array($repeat['until'] ?? null)
+            || !is_array($repeat['effect'] ?? null)
+        ) {
+            return 0;
+        }
+
+        $reveal = $repeat['effect'];
+        $until = $repeat['until'];
+        $target = is_array($reveal['target'] ?? null) ? $reveal['target'] : [];
+        $zone = is_array($target['zone'] ?? null) ? $target['zone'] : [];
+        $revealed = $target['bindingId'] ?? null;
+        $types = $until['filter']['cardTypeIds'] ?? null;
+        $untilFilter = is_array($until['filter'] ?? null) ? $until['filter'] : [];
+        unset($untilFilter['cardTypeIds']);
+
+        if (!is_string($revealed) || !is_array($types) || $types === []
+            || ($reveal['effectId'] ?? null) !== ExecutableEffect::Reveal->value
+            || ($target['determiner'] ?? null) !== 'exactly'
+            || ($target['quantity']['amount'] ?? null) !== 1
+            || ($zone['zoneId'] ?? null) !== ZoneId::MainDeck->value
+            || ($zone['position'] ?? null) !== 'top'
+            || ($zone['owner']['role'] ?? null) !== self::CONTROLLER_ROLE
+            || ($until['kind'] ?? null) !== 'matches_filter'
+            || $this->referencedBinding($until['of'] ?? null, 'target_binding') !== $revealed
+            || array_filter($untilFilter, static fn (mixed $value): bool => $value !== null && $value !== []) !== []
+            || ($play['kind'] ?? null) !== 'action'
+            || ($play['effectId'] ?? null) !== ExecutableEffect::Play->value
+            || ($play['source'] ?? null) !== null
+            || $this->referencedBinding($play['target']['reference'] ?? null, self::TARGET_BINDING_ROLE) !== $revealed
+            || !$this->recyclesTheRest($recycle, $revealed)
+            || ($recycle['source'] ?? null) !== null
+        ) {
+            return 0;
+        }
+
+        $types = array_values(array_map(strval(...), $types));
+
+        $steps[] = new EffectStep(
+            ExecutableEffect::Play,
+            play: PlayEffectShape::readFromPool($play, false),
+            fromPool: new PoolSelection(1, true, false, PoolRest::Recycle, $types, untilCardTypeIds: $types),
+        );
+
+        return 3;
     }
 
     /**
@@ -10584,6 +10719,11 @@ final readonly class RiftboundEffectCompiler
         // il garde son refus au caractère près (`Albus Ferros`).
         if ($effect === null || $effect === ExecutableEffect::SpendBuff) {
             throw new EffectNotCompilable(EffectCompilationRefusal::UnsupportedEffect, $effectId);
+        }
+
+        // 411.1 / 355.10.e — « *Each player kills one of their units* » (`#chaque-joueur-tue`).
+        if ($effect === ExecutableEffect::Kill && ($node['source']['role'] ?? null) === self::EACH_PLAYER_ROLE) {
+            return $this->killedByEachSeat($node, $effectId);
         }
 
         // 437 (task-151) — un Prevent se lit en deux formes (`#prevenir`) ; ce qui passe ce garde est

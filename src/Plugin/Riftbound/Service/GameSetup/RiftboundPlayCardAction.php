@@ -137,6 +137,10 @@ final readonly class RiftboundPlayCardAction
         // encore : un arrêt de plus qu'une résolution peut porter, lu par un lecteur UNIQUE
         // ({@see RiftboundSplitChoice} `#pourquoi`).
         private RiftboundSplitChoice $splits,
+        // 411.1 / 355.10.e (task-154) — le ONZIÈME arrêt, lu par un lecteur UNIQUE
+        // ({@see RiftboundEachSeatChoice} `#un-seul-lecteur`), le raisonnement de
+        // `#onze-dependances` mot pour mot.
+        private RiftboundEachSeatChoice $eachSeatChoice,
     ) {
     }
 
@@ -1556,7 +1560,24 @@ final readonly class RiftboundPlayCardAction
             // descendre du même appel (`#jamais-deux-listes`). Le nom de la méthode ment donc d'un
             // cran depuis la task-102, et le mot juste est « la zone dont on désigne un
             // occupant » — renommer aurait touché quatre appelants pour un mot.
-            ?? $this->activationCostChoice->outstanding($board);
+            ?? $this->activationCostChoice->outstanding($board)
+            // 411.1 — le QUATRIÈME : un objet du Board que le siège attendu contrôle (task-154).
+            ?? $this->eachSeatChoice->outstanding($board, $this->eachSeatEffect($board));
+    }
+
+    /**
+     * **411.1 — l'effet dont la résolution attend que chaque siège désigne**, ou `null` — la garde
+     * de `suspendedEffect()` : recompiler n'a lieu que sous cet arrêt-là.
+     */
+    private function eachSeatEffect(Boardgame $board): ?CompiledEffect
+    {
+        if ($board->suspendedResolution()?->stage->asksEachSeatToChoose() !== true) {
+            return null;
+        }
+
+        [, , $compilation] = $this->resolving($board);
+
+        return $compilation->effect;
     }
 
     /**
@@ -1746,6 +1767,9 @@ final readonly class RiftboundPlayCardAction
                 $instanceId,
             ),
             $suspended->stage->asksForACardOnTopOfTheDeck() => $this->playCard->recyclePredicted($board, $seatIndex, $instanceId),
+            // 411.1 — la CINQUIÈME lecture de la même question (task-154) : ce que le siège désigne
+            // parmi SES objets meurt avec ceux des autres une fois le dernier passé.
+            $suspended->stage->asksEachSeatToChoose() => $this->designateForEachSeat($board, $seatIndex, $suspended, $instanceId),
             // 416.6 / 422 — la QUATRIÈME lecture de la même question : ce qu'on désigne paie un
             // COÛT (416.3), donc avant que l'item soit finalisé et non pendant une résolution. Le
             // geste dépend de la ZONE, et la zone se dérive de la composante impayée
@@ -2021,7 +2045,30 @@ final readonly class RiftboundPlayCardAction
 
     public function activationCostIsPublic(Boardgame $board): bool
     {
-        return $this->activationCostChoice->isPublic($board);
+        return $this->activationCostChoice->isPublic($board)
+            // 107.1.d — « *each player kills one of their units* » désigne sur le Board, public
+            // ({@see RiftboundEachSeatChoice} `#publique`).
+            || $board->suspendedResolution()?->stage->asksEachSeatToChoose() === true;
+    }
+
+    /**
+     * **411.1 — la réponse d'un siège sous « *each player kills one of their units* »**, rendue
+     * sous la forme d'une carte désignée comme les autres lectures de `chooseDiscard()`.
+     */
+    private function designateForEachSeat(
+        Boardgame $board,
+        int $seatIndex,
+        SuspendedResolution $suspended,
+        string $instanceId,
+    ): CardInstance {
+        $step = $this->eachSeatChoice->stepOf($this->eachSeatEffect($board), $suspended)
+            ?? throw new \LogicException('Rule 411.1: the step each player designates for vanished.');
+        $card = $board->findCard($instanceId)
+            ?? throw new \LogicException('Rule 411.1: an offered object is nowhere to be found.');
+
+        $this->playCard->designateForEachSeat($board, $seatIndex, $step, $instanceId);
+
+        return $card;
     }
 
     /**

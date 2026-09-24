@@ -159,6 +159,11 @@ final class RefusalCodeTest extends TestCase
             'NobodyIsAwaited',
             'NotYourSeat',
             'ActionNotOffered',
+            // 411.1 (task-154) — `designateForEachSeat()` : rien n'attend que chaque siège désigne,
+            // pas ce siège-là, ou un objet qu'il ne contrôle pas (une liste peut être contournée).
+            'NobodyIsAwaited',
+            'NotYourSeat',
+            'ActionNotOffered',
             // 436.1 (task-136) — la carte désignée n'est PAS parmi celles du LOT, c'est-à-dire
             // plus sur le dessus du Main Deck. Troisième jumelle du `recyclePredicted()` et du
             // `takeRevealed()` ci-dessus, et pour la même raison : les trois répondent à la MÊME
