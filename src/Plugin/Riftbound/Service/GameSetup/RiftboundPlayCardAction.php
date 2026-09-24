@@ -341,15 +341,29 @@ final readonly class RiftboundPlayCardAction
 
         [$item, , $compilation] = $this->resolving($board);
 
-        $this->playCard->acceptResolutionCost(
-            $board,
-            $seatIndex,
-            $compilation->effect ?? throw new \LogicException(
-                'Rule 383.3.a.3: a suspended resolution has no compiled effect to resume.',
-            ),
-            $this->targets->chosenOn($item),
-            $outstanding['cost'],
-        );
+        // 204.3.b (task-158) — « *Pay any amount of [A]* » : la réponse nomme X
+        // (`RiftboundResolutionCost` `#un-montant-choisi`).
+        if ($verb === 'amount') {
+            $this->playCard->payChosenAmount(
+                $board,
+                $seatIndex,
+                $compilation->effect ?? throw new \LogicException(
+                    'Rule 204.3.b: a suspended resolution has no compiled effect to resume.',
+                ),
+                $this->targets->chosenOn($item),
+                (int) RiftboundResolutionCost::amountOf($actionId),
+            );
+        } else {
+            $this->playCard->acceptResolutionCost(
+                $board,
+                $seatIndex,
+                $compilation->effect ?? throw new \LogicException(
+                    'Rule 383.3.a.3: a suspended resolution has no compiled effect to resume.',
+                ),
+                $this->targets->chosenOn($item),
+                $outstanding['cost'],
+            );
+        }
 
         $player = $board->player($seatIndex);
 

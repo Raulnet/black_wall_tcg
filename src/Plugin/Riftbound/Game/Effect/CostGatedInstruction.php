@@ -103,6 +103,17 @@ final readonly class CostGatedInstruction implements CompiledInstruction
          * a spell unless …* » désigne son sort à l'étape 2, au rang de la porte).
          */
         public bool $declaresTarget = false,
+        /**
+         * <a id="un-montant-choisi"></a>
+         * **204.3.b / 444.2 — « *Pay ANY AMOUNT of [A] to deal THAT MUCH damage …* »** (`Bullet
+         * Time`, task-158, ⚖️ n°1 en A) : le contrôleur choisit X en résolution — une réponse
+         * `rescost:amount:{source}:{X}` par X que son Rune Pool couvre en Power de n'importe quel
+         * domaine (135.2.e.5) —, paie X, et chaque pas du `$then` s'exécute avec X pour montant
+         * ({@see EffectStep::withResolvedAmount()}). Décliner est l'instruction ignorée de la 444.2.
+         * `$cost` est alors `null` : le prix n'est pas écrit, il est la réponse. Rien n'est stocké,
+         * le `$then` s'exécute dans le geste de la réponse.
+         */
+        public bool $chosenAmount = false,
     ) {
         if ($punitive) {
             if ($payerStep === null || $designates !== null || ($cost === null && $price === [])) {
@@ -124,7 +135,8 @@ final readonly class CostGatedInstruction implements CompiledInstruction
         // (`Emperor's Dais`) paie une Energy au Rune Pool ET désigne un objet choisi à l'étape 2
         // (355.12). Ce qui reste interdit est **ni l'une ni l'autre** : une porte qui ne coûte rien
         // ne pose pas de question, et les deux réponses de la 383.3.a.3 y seraient la même.
-        if ($cost === null && $designates === null) {
+        // `#un-montant-choisi` — le prix est la réponse elle-même, donc aucune colonne n'est écrite.
+        if ($cost === null && $designates === null && !$chosenAmount) {
             throw new \LogicException(
                 'Rule 383.3.a.3: a cost gate is paid with resources, by designating, or both — never neither.',
             );

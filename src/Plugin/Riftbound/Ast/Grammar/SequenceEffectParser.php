@@ -964,6 +964,10 @@ final class SequenceEffectParser
         // and let "it" fall back to naming all five cards. The shape test is what makes the
         // wider scan safe; nothing else in the schema looks like a bound, quantified target
         // drawn from the top of a main deck.
+        // "Kill a friendly unit. ... a unit that has Might up to 1 more than THE KILLED UNIT"
+        // (Baited Hook, task-158) - resolved before any pool or antecedent pass can claim it.
+        $steps = $this->resolveKilledUnitReferences($steps);
+
         $poolAntecedentBindingId = null;
         foreach ($steps as $step) {
             $poolAntecedentBindingId = $this->findPoolBindingId($step);
@@ -7029,6 +7033,69 @@ final class SequenceEffectParser
         $words = $this->canonicalWords($sentence);
 
         return ($words[0] ?? null) === 'if';
+    }
+
+    /**
+     * "THE KILLED UNIT" (359.3.e.14, linked instructions) - the object the previous `kill` step
+     * acted on. The marker TargetPhraseParser::KILLED_UNIT is replaced by that step's binding
+     * (minted when the step has none); without a kill step before it, it falls back to a plain
+     * dangling reference, visible to report-gaps like any other.
+     *
+     * @param array<array<string, mixed>> $steps
+     *
+     * @return array<array<string, mixed>>
+     */
+    private function resolveKilledUnitReferences(array $steps): array
+    {
+        if (!str_contains(json_encode($steps) ?: '', TargetPhraseParser::KILLED_UNIT)) {
+            return $steps;
+        }
+
+        $killed = null;
+
+        foreach ($steps as $at => $step) {
+            if (($step['kind'] ?? null) === 'action' && ($step['effectId'] ?? null) === 'kill'
+                && is_array($step['target'] ?? null) && ($step['target']['reference'] ?? null) === null
+            ) {
+                if (!is_string($step['target']['bindingId'] ?? null)) {
+                    $steps[$at]['target']['bindingId'] = 'binding_' . $this->nextBindingId++;
+                }
+                $killed = $steps[$at]['target']['bindingId'];
+
+                continue;
+            }
+
+            $replaced = $this->replaceKilledUnitMarker($step, $killed);
+            if (is_array($replaced)) {
+                $steps[$at] = $replaced;
+            }
+        }
+
+        return $steps;
+    }
+
+    /**
+     * @param mixed $node
+     *
+     * @return mixed
+     */
+    private function replaceKilledUnitMarker($node, ?string $killed)
+    {
+        if (!is_array($node)) {
+            return $node;
+        }
+
+        if (($node['targetBindingId'] ?? null) === TargetPhraseParser::KILLED_UNIT) {
+            $node['targetBindingId'] = $killed;
+
+            return $node;
+        }
+
+        foreach ($node as $key => $value) {
+            $node[$key] = $this->replaceKilledUnitMarker($value, $killed);
+        }
+
+        return $node;
     }
 
     /**

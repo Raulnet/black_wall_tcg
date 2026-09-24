@@ -2889,6 +2889,33 @@ final readonly class EffectExecutor
     }
 
     /**
+     * `CostGatedInstruction` `#un-montant-choisi` — le `then` d'une porte au montant CHOISI, chaque
+     * pas avec X pour montant (204.3.b : « *deal THAT MUCH damage* »). X vient d'être payé.
+     *
+     * @param array<int, string> $targets
+     */
+    public function performWithAmount(
+        Boardgame $game,
+        int $seatIndex,
+        CompiledEffect $effect,
+        int $stepIndex,
+        array $targets,
+        ?string $sourceInstanceId,
+        int $amount,
+        EventIdentity $identity = new EventIdentity(),
+    ): void {
+        $step = $effect->steps[$stepIndex] ?? null;
+
+        if ($step === null || !$step->effect instanceof CostGatedInstruction || !$step->effect->chosenAmount) {
+            throw new \LogicException(sprintf('Rule 204.3.b: step %d does not buy with a chosen amount.', $stepIndex));
+        }
+
+        foreach ($step->effect->then as $paid) {
+            $this->perform($game, $seatIndex, $paid->withResolvedAmount($amount), $stepIndex, $targets, $sourceInstanceId, purpose: $effect->purpose, identity: $identity);
+        }
+    }
+
+    /**
      * **383.3.a.3 — ce que le paiement DÉBLOQUE**, exécuté au rang du `cost_gated` lui-même.
      *
      * <a id="le-then-dun-cout"></a>

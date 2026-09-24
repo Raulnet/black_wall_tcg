@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Plugin\Riftbound\Game\Effect;
 
+use App\Plugin\Riftbound\Game\Play\MightBound;
+
 /**
  * **424 / 436 / 355.3 — CHOISIR une carte dans un LOT que l'on vient de regarder**, puis faire du
  * reste ce que la carte dit (task-136).
@@ -100,6 +102,15 @@ final readonly class PoolSelection
          * {@see PoolCandidates::sizeOf()}. `[]` partout ailleurs : un lot de taille imprimée.
          */
         public array $untilCardTypeIds = [],
+        /**
+         * <a id="une-borne-de-might"></a>
+         * **« *a unit … that has Might up to 1 more than the killed unit* »** (`Baited Hook`,
+         * task-158) : la prise est bornée par la Might d'un objet qu'un rang ANTÉRIEUR a désigné,
+         * plus une marge ({@see MightBound} `#une-marge`). Le lot est dans le Main Deck et le tué
+         * au Trash : deux zones hors du Board, donc deux Might IMPRIMÉES (711), lues par
+         * {@see PoolCandidates::forStep()}. `null` partout ailleurs.
+         */
+        public ?MightBound $mightBound = null,
     ) {
         if ($size < 1) {
             throw new \InvalidArgumentException('Rule 436.1: a looked-at pool holds at least one card.');

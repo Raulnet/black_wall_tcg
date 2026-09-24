@@ -857,6 +857,8 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         'ogn-230-298',
         // 476.3 (task-158) — `Fiora, Victorious` : « *While I'm [Mighty], I have …* ».
         'ogn-232-298',
+        // 427 / 711 (task-158) — `Baited Hook` : « *Might up to 1 more than the killed unit* ».
+        'ogn-242-298',
         'ogs-006-024',
         'ogs-011-024',
         'ogs-014-024',
@@ -896,6 +898,8 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         'sfd-080-221',
         'sfd-082-221',
         'sfd-082a-221',
+        // 204.3.b (task-158) — `Hextech Anomaly` : « *Pay any amount of [A] to [Add] that much* ».
+        'sfd-083-221',
         'sfd-085-221',
         'sfd-085a-221',
         'sfd-086-221',
@@ -1386,6 +1390,8 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         'ogn-230-298',
         // 476.3 (task-158) — `Fiora, Victorious` : « *While I'm [Mighty], I have …* ».
         'ogn-232-298',
+        // 427 / 711 (task-158) — `Baited Hook` : « *Might up to 1 more than the killed unit* ».
+        'ogn-242-298',
         'ogs-003-024',
         'ogs-006-024',
         'ogs-011-024',
@@ -1436,6 +1442,8 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         'sfd-080-221',
         'sfd-082-221',
         'sfd-082a-221',
+        // 204.3.b (task-158) — `Hextech Anomaly` : « *Pay any amount of [A] to [Add] that much* ».
+        'sfd-083-221',
         'sfd-085-221',
         'sfd-085a-221',
         'sfd-086-221',
@@ -2741,9 +2749,11 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
             // donc leur refus descend d'un cran, sur la cible de l'`optional` qu'elles enveloppent.
             // **task-125** — l'enveloppe préfixe désormais le détail de TOUT effet interne, et
             // pas du seul `play` : ces lignes disent enfin quel chantier rouvrirait la carte.
-            'targeting_effect:optional:banish:filter:statComparisons:might:bound:binary' => 1,
+            // **task-158** — `Baited Hook` entre (`PoolSelection` `#une-borne-de-might`) ; `Wild Claw`
+            // descend d'un cran, sur l'`[Empower]` de sa source.
             'targeting_effect:optional:choose:filter:no_type' => 1,
             'targeting_effect:optional:choose:zone:trash' => 1,
+            'targeting_effect:optional:empower:determiner:self' => 1,
             // **355.8 (task-87)** — les deux `Blade Dancer` : le cri de la 355.8 les fait
             // tomber une couche plus bas, sur le « *you may exhaust me* » qu'elles enveloppent.
             // task-135 — `Tornado Warrior` (ven-099-166) entre dans ce recensement parce que sa

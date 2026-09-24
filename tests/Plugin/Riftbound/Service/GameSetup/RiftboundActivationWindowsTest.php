@@ -373,10 +373,16 @@ final class RiftboundActivationWindowsTest extends TestCase
         // `#attaquant-est-une-designation`) — le même lecteur qui sert la condition d'un
         // « *… instead* » sert un filtre de cible, donc sa capacité à permission compile et
         // atteint les deux fenêtres.
+        //
+        // **NEUVIÈME depuis la task-158** : `Hextech Anomaly` (sfd-083-221) — « *[Reaction] — Pay
+        // any amount of [A] to [Add] that much Energy* », l'autre exemple de la 204.3.b — entre avec
+        // la porte au montant choisi de `Bullet Time` (`CostGatedInstruction` `#un-montant-choisi`) :
+        // son effet est une porte et non un Add, donc son item attend la fenêtre comme les autres.
         self::assertSame(
             [
                 'sfd-082-221',
                 'sfd-082a-221',
+                'sfd-083-221',
                 'unl-161-219',
                 'unl-194-219',
                 'ven-147-166',

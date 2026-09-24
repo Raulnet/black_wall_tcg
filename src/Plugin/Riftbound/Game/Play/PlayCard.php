@@ -1276,6 +1276,53 @@ final readonly class PlayCard
     }
 
     /**
+     * **204.3.b / 444.1 — « *Pay any amount of [A]* » : X est payé, puis ce qu'il achète s'exécute
+     * avec X pour montant** (`Bullet Time`, task-158 — {@see CostGatedInstruction} `#un-montant-choisi`).
+     *
+     * @param array<int, string> $targets
+     *
+     * @throws TurnRuleViolationException
+     */
+    public function payChosenAmount(Boardgame $game, int $seatIndex, CompiledEffect $effect, array $targets, int $amount): void
+    {
+        [$item, $suspended] = $this->assertResolutionCostIsOpen($game, $seatIndex);
+        $gate = ($effect->steps[$suspended->stepIndex] ?? null)?->effect;
+
+        if (!$gate instanceof CostGatedInstruction || !$gate->chosenAmount || $amount < 1) {
+            throw new TurnRuleViolationException(
+                'Rule 204.3.b: this instruction does not ask for an amount.',
+                '204.3.b',
+                RefusalCode::ActionNotOffered,
+            );
+        }
+
+        $cost = new CardCost(0, 0, anyPower: $amount);
+        $player = $game->player($seatIndex);
+        $for = Payable::other($game->showdown() !== null);
+
+        if (!$cost->coveredBy($player->spendableEnergy($for), $player->spendablePower($for))) {
+            throw new TurnRuleViolationException(
+                'Rule 444.1: the Rune Pool does not hold this amount.',
+                '444.1',
+                RefusalCode::CostNotPayable,
+            );
+        }
+
+        $this->pay($game, $seatIndex, $cost, $for);
+        $this->effects->performWithAmount(
+            $game,
+            $seatIndex,
+            $effect,
+            $suspended->stepIndex,
+            $targets,
+            $item->instanceId,
+            $amount,
+            $item->identity,
+        );
+        $game->answerSuspendedResolution();
+    }
+
+    /**
      * <a id="rescost-oui"></a>
      * **383.3.a.3 — le contrôleur ACCEPTE, donc le « *you may* » s'exécute** (task-81, task-83).
      *
@@ -2729,7 +2776,7 @@ final readonly class PlayCard
             $this->revealThePool($game, $seatIndex, $pool);
         }
 
-        if ($this->poolCandidates->forStep($game, $seatIndex, $step) === []) {
+        if ($this->poolCandidates->forStep($game, $seatIndex, $step, $item) === []) {
             // 419.3.c — rien à désigner, et la résolution continue ; « *the rest* » reste dû.
             $this->takeTheRestOfThePool($game, $seatIndex, $pool, null);
 
@@ -2779,7 +2826,7 @@ final readonly class PlayCard
                 continue;
             }
 
-            if ($this->poolCandidates->forStep($game, $seatIndex, $step) === []) {
+            if ($this->poolCandidates->forStep($game, $seatIndex, $step, $item) === []) {
                 // 419.3.c — rien à désigner pour ce siège : le lot part au fond, et il n'a rien à
                 // jouer au rang suivant.
                 $this->takeTheRestOfThePool($game, $seatIndex, $pool, null);
@@ -2835,7 +2882,7 @@ final readonly class PlayCard
 
         $admitted = array_map(
             static fn (CardInstance $card): string => $card->instanceId,
-            $this->poolCandidates->forStep($game, $seatIndex, $step),
+            $this->poolCandidates->forStep($game, $seatIndex, $step, $item),
         );
 
         if (!in_array($instanceId, $admitted, true)) {
@@ -3233,7 +3280,7 @@ final readonly class PlayCard
         $seatIndex = $item->controllerIndex;
 
         $this->revealThePool($game, $seatIndex, $pool);
-        $taken = $this->poolCandidates->forStep($game, $seatIndex, $step)[0] ?? null;
+        $taken = $this->poolCandidates->forStep($game, $seatIndex, $step, $item)[0] ?? null;
         $this->takeTheRestOfThePool($game, $seatIndex, $pool, $taken?->instanceId);
 
         if ($taken === null) {
@@ -3359,6 +3406,20 @@ final readonly class PlayCard
             throw new TurnRuleViolationException(
                 sprintf('Rule 436.1: "%s" is not among the cards being looked at.', $instanceId),
                 '436.1',
+                RefusalCode::ActionNotOffered,
+            );
+        }
+
+        // `PoolSelection` `#une-borne-de-might` (task-158) — la garde double la liste : une carte hors
+        // de la borne n'est pas prenable, même désignée à la main.
+        if ($instanceId !== null && $pool->mightBound !== null && !in_array(
+            $instanceId,
+            array_map(static fn (CardInstance $card): string => $card->instanceId, $this->poolCandidates->forStep($game, $seatIndex, $step, $item)),
+            true,
+        )) {
+            throw new TurnRuleViolationException(
+                sprintf('Rule 355.9: "%s" is beyond the Might this instruction allows.', $instanceId),
+                '355.9',
                 RefusalCode::ActionNotOffered,
             );
         }

@@ -6,6 +6,7 @@ namespace App\Plugin\Riftbound\Game\Effect;
 
 use App\Plugin\Riftbound\Game\Boardgame;
 use App\Plugin\Riftbound\Game\CardInstance;
+use App\Plugin\Riftbound\Game\Chain\ChainItem;
 use App\Plugin\Riftbound\Game\Layers\PrintedCharacteristics;
 use App\Plugin\Riftbound\Game\Layers\PrintedOnlyKeyword;
 
@@ -59,7 +60,7 @@ final readonly class PoolCandidates
      *
      * @return list<CardInstance>
      */
-    public function forStep(Boardgame $game, int $seatIndex, EffectStep $step): array
+    public function forStep(Boardgame $game, int $seatIndex, EffectStep $step, ?ChainItem $item = null): array
     {
         $pool = $step->fromPool;
 
@@ -83,8 +84,36 @@ final readonly class PoolCandidates
             ) !== []
                 // 355.9 — « *banish a UNIT from among them* » ({@see PoolSelection} `#une-prise-typee`).
                 && ($pool->cardTypeIds === []
-                    || array_intersect($pool->cardTypeIds, $this->printed->cardTypesOf($card)) !== []),
+                    || array_intersect($pool->cardTypeIds, $this->printed->cardTypesOf($card)) !== [])
+                // 711 — `PoolSelection` `#une-borne-de-might`.
+                && $this->withinTheMightBound($game, $pool, $card, $item),
         ));
+    }
+
+    /**
+     * `PoolSelection` `#une-borne-de-might` — la Might IMPRIMÉE de la candidate (711, elle est dans
+     * le Main Deck) contre celle du référent qu'un rang antérieur a désigné, lue sur l'item (355.15).
+     * Un référent introuvable ne borne rien d'admissible (359.3.f.2.a) : la candidate est écartée.
+     */
+    private function withinTheMightBound(Boardgame $game, PoolSelection $pool, CardInstance $card, ?ChainItem $item): bool
+    {
+        $bound = $pool->mightBound;
+
+        if ($bound === null) {
+            return true;
+        }
+
+        $referent = null;
+
+        if ($bound->ofStep !== null && $item !== null) {
+            $chosen = $item->choice(ChainItem::TARGET_CHOICE_PREFIX . ':' . $bound->ofStep);
+            $referent = is_string($chosen) ? $game->findCard($chosen) : null;
+        }
+
+        // 711 — hors du Board, la Might imprimée ; le tué est au Trash quand le lot est regardé.
+        $bounded = $referent === null ? null : $this->printed->mightOf($referent);
+
+        return $bound->admits($this->printed->mightOf($card), $bounded);
     }
 
     /**

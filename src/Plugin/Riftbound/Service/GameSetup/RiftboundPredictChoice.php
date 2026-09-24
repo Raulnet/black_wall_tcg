@@ -108,7 +108,14 @@ final readonly class RiftboundPredictChoice
         $pool = $step?->poolSelectionStep();
 
         if ($pool !== null) {
-            $described = $this->cards->describe($this->candidates->forStep($board, $suspended->seatIndex, $pool));
+            // 355.15 — l'item qui résout porte les cibles figées qu'une borne de Might relit
+            // (`PoolSelection` `#une-borne-de-might`).
+            $top = $board->chain()->top();
+            $item = $top !== null
+                && ($top->instanceId === $suspended->instanceId || $top->sourceInstanceId() === $suspended->instanceId)
+                ? $top
+                : null;
+            $described = $this->cards->describe($this->candidates->forStep($board, $suspended->seatIndex, $pool, $item));
 
             return [
                 'suspended' => $suspended,

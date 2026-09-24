@@ -30,6 +30,9 @@ use App\Plugin\Riftbound\Ast\Diagnostics\AstDiscardJournal;
  */
 final class TargetPhraseParser
 {
+    /** "the killed unit" - a marker the sequence resolves to the previous kill step's binding. */
+    public const KILLED_UNIT = '__killed_unit';
+
     /**
      * The zone nouns a "in your/the <zone>" trailer may name. Hoisted to a constant when the
      * trailer gained a second call site; the list itself is unchanged, and being named once is
@@ -2208,7 +2211,12 @@ final class TargetPhraseParser
                     'kind' => 'binary', 'op' => 'add',
                     'left' => [
                         'kind' => 'stat_ref', 'stat' => 'might',
-                        'of' => TargetNodeFactory::forReference(['role' => 'target_binding', 'targetBindingId' => null]),
+                        // "the KILLED unit" names the object a previous KILL step acted on, and no
+                        // other: the sequence resolves this marker to that step's binding
+                        // (SequenceEffectParser::resolveKilledUnitReferences). Left to the
+                        // generic antecedent pass, it bound to the banished card itself - the
+                        // selection this very filter describes (task-158).
+                        'of' => TargetNodeFactory::forReference(['role' => 'target_binding', 'targetBindingId' => self::KILLED_UNIT]),
                         'aggregation' => null,
                     ],
                     'right' => ['kind' => 'constant', 'amount' => (int) $canonicalWords[$pos + 4]],

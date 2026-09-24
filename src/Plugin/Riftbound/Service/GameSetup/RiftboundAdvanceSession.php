@@ -109,6 +109,9 @@ use App\Plugin\Riftbound\Game\Turn\TurnTaskOutcome;
  */
 final readonly class RiftboundAdvanceSession
 {
+    /** 204.3.b — l'aveu d'un montant choisi (`#payer-tout-ce-quil-peut`). */
+    public const PAYS_ALL_IT_CAN = 'pays_all_it_can';
+
     /**
      * La nature d'un pas que les règles imposent, par opposition aux valeurs d'`AwaitingKind` qui
      * nomment ce qu'on attend de **quelqu'un**. Aucune attente ne lui correspond, justement : rien
@@ -1203,6 +1206,22 @@ final readonly class RiftboundAdvanceSession
         $actionId = $offered && $accepts
             ? $acceptId
             : RiftboundResolutionCost::declineActionId($instanceId);
+        $decidedBy = $policy->name();
+
+        // <a id="payer-tout-ce-quil-peut"></a>
+        // 204.3.b (task-158, ⚖️ n°1 en A) — « *Pay any amount of [A]* » : le siège CPU paie le
+        // PLUS GRAND X offert. C'est un AVEU et non une stratégie (ADR 0065) : aucun plan ne dit
+        // encore combien garder, donc le journal nomme ce qui a répondu.
+        $largest = null;
+        foreach ($alternatives as $alternative) {
+            $amount = RiftboundResolutionCost::amountOf($alternative['id']);
+            $largest = $amount !== null && ($largest === null || $amount > $largest[0]) ? [$amount, $alternative['id']] : $largest;
+        }
+
+        if ($largest !== null) {
+            $actionId = $largest[1];
+            $decidedBy = self::PAYS_ALL_IT_CAN;
+        }
 
         $outcome = $this->playCard->decideResolutionCost($board, $seat, $actionId);
 
@@ -1217,7 +1236,7 @@ final readonly class RiftboundAdvanceSession
             kind: AwaitingKind::Choice->value,
             rule: $outcome->rule,
             actionId: $outcome->actionId,
-            decidedBy: $policy->name(),
+            decidedBy: $decidedBy,
             alternatives: $alternatives,
             detail: $outcome->detail,
         ));
@@ -1229,7 +1248,7 @@ final readonly class RiftboundAdvanceSession
             kind: AwaitingKind::Choice->value,
             rule: $outcome->rule,
             seatIndex: $seat,
-            decidedBy: $policy->name(),
+            decidedBy: $decidedBy,
             detail: $outcome->detail,
         );
     }

@@ -60,6 +60,13 @@ final readonly class MightBound
         public bool $ofSource = false,
         /** 359.3.e.14 — « *than it* » : la Might courante de l'objet désigné à ce rang. */
         public ?int $ofStep = null,
+        /**
+         * <a id="une-marge"></a>
+         * « *Might up to 1 MORE than the killed unit* » (`Baited Hook`, task-158) : la marge ajoutée
+         * à la Might du référent. `0` partout ailleurs ; jamais posée sur une constante, que la carte
+         * écrit déjà en chiffres.
+         */
+        public int $offset = 0,
     ) {
         $posed = ($constant !== null ? 1 : 0) + ($ofSource ? 1 : 0) + ($ofStep !== null ? 1 : 0);
 
@@ -92,7 +99,7 @@ final readonly class MightBound
             return false;
         }
 
-        $bound = $this->constant ?? $bounded;
+        $bound = $this->constant ?? ($bounded === null ? null : $bounded + $this->offset);
 
         if ($bound === null) {
             // 359.3.f.2.a — le référent n'a rien rendu : la clause est ignorée plutôt que devinée.
@@ -109,7 +116,7 @@ final readonly class MightBound
             $this->constant !== null => (string) $this->constant,
             $this->ofSource => 'source',
             default => 'step:' . $this->ofStep,
-        };
+        } . ($this->offset === 0 ? '' : '+' . $this->offset);
 
         return $this->operator->value . ':' . $bound;
     }

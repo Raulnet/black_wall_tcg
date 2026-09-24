@@ -8040,7 +8040,17 @@ final readonly class RiftboundEffectCompiler
         }
 
         $take = $this->poolTakeFrom($siblings[$at + 1], $look['binding']);
-        $rest = $this->poolRestOf($siblings[$at + 2], $look['binding']);
+        $restAt = $at + 2;
+
+        // 427 / 419.1.a (task-158) — « *You may banish a unit from among them … and play it,
+        // ignoring its cost. Then recycle the rest.* » (`Baited Hook`) : le banish et le `play` sont
+        // DEUX nœuds frères (`#banir-puis-jouer-en-deux-noeuds`), donc le reste est un rang plus loin.
+        if ($take === null && isset($siblings[$at + 3])) {
+            $take = $this->poolBanishThenPlaySiblings($siblings[$at + 1], $siblings[$at + 2], $look['binding'], $bindings);
+            $restAt = $take === null ? $restAt : $at + 3;
+        }
+
+        $rest = $this->poolRestOf($siblings[$restAt], $look['binding']);
 
         if ($take === null || $rest === null) {
             return 0;
@@ -8054,7 +8064,14 @@ final readonly class RiftboundEffectCompiler
             && isset($siblings[$at + 3])
             && $this->poolPlaysItHere($siblings[$at + 3], $take['binding']);
 
-        $pool = new PoolSelection($look['size'], $look['public'], $take['optional'], $rest, $take['types']);
+        $pool = new PoolSelection(
+            $look['size'],
+            $look['public'],
+            $take['optional'],
+            $rest,
+            $take['types'],
+            mightBound: $take['mightBound'] ?? null,
+        );
         // 383.3.a.3 — « *YOU MAY reveal the top 2* » (`Rek'Sai`) : la porte de tête est un oui/non
         // SANS coût, donc c'est le drapeau du pas et non une {@see CostGatedInstruction}. Décliner
         // ne montre rien, ne prend rien et ne recycle rien — le geste entier tient sur ce rang.
@@ -8070,7 +8087,7 @@ final readonly class RiftboundEffectCompiler
             ? $inner
             : new EffectStep(new CostGatedInstruction($this->optionalCostOf($cost, 'cost_gated:resolution'), [$inner]));
 
-        return $here ? 4 : 3;
+        return ($here ? 4 : 3) + ($restAt - $at - 2);
     }
 
     /**
@@ -8610,6 +8627,68 @@ final readonly class RiftboundEffectCompiler
             'binding' => null,
             'banishes' => false,
             'types' => [],
+        ];
+    }
+
+    /**
+     * <a id="banir-puis-jouer-en-deux-noeuds"></a>
+     * **427 / 419.1.a / 356.1.b.1 — « *You may banish a unit from among them that has Might up to 1
+     * more than the killed unit and play it, ignoring its cost* »** (`Baited Hook`, task-158) : la
+     * forme de `poolBanishThenPlay()` écrite en DEUX nœuds frères — un `optional` qui banit depuis
+     * le lot, puis un `play` de la carte banie. Le filtre de la prise porte sa classification et,
+     * au plus, une borne de Might relative ({@see PoolSelection} `#une-borne-de-might`, lue par
+     * {@see MightBoundShape} `#une-marge`) ; tout autre champ rend `null` et les nœuds gardent
+     * leur chemin et leurs refus.
+     *
+     * @param array<string, int> $bindings
+     *
+     * @return array{effectId: string, node: array<string, mixed>, optional: bool, binding: string, banishes: bool, types: list<string>, mightBound: MightBound|null}|null
+     */
+    private function poolBanishThenPlaySiblings(mixed $take, mixed $play, string $looked, array $bindings): ?array
+    {
+        if (!is_array($take) || !is_array($play) || ($take['kind'] ?? null) !== 'optional') {
+            return null;
+        }
+
+        $banish = is_array($take['effect'] ?? null) ? $take['effect'] : [];
+        $target = is_array($banish['target'] ?? null) ? $banish['target'] : [];
+        $binding = $target['bindingId'] ?? null;
+        $filter = is_array($target['filter'] ?? null) ? $target['filter'] : [];
+        $types = is_array($filter['cardTypeIds'] ?? null) ? array_values(array_map(strval(...), $filter['cardTypeIds'])) : [];
+
+        if (($banish['kind'] ?? null) !== 'action'
+            || ($banish['effectId'] ?? null) !== ExecutableEffect::Banish->value
+            || !is_string($binding)
+            || ($target['determiner'] ?? null) !== 'a'
+            || $this->referencedBinding($target['fromAmong'] ?? null, 'target_binding') !== $looked
+            || array_diff($types, ['unit', 'gear']) !== []
+            || ($play['kind'] ?? null) !== 'action'
+            || ($play['effectId'] ?? null) !== ExecutableEffect::Play->value
+            || $this->referencedBinding($play['target']['reference'] ?? null, 'target_binding') !== $binding
+        ) {
+            return null;
+        }
+
+        foreach ($filter as $field => $value) {
+            if (!in_array($field, ['cardTypeIds', 'statComparisons'], true) && $value !== null && $value !== []) {
+                return null;
+            }
+        }
+
+        try {
+            $bound = MightBoundShape::read($filter, $bindings);
+        } catch (UnreadableMightBound) {
+            return null;
+        }
+
+        return [
+            'effectId' => ExecutableEffect::Play->value,
+            'node' => $play,
+            'optional' => true,
+            'binding' => $binding,
+            'banishes' => true,
+            'types' => $types,
+            'mightBound' => $bound,
         ];
     }
 
@@ -9421,8 +9500,85 @@ final readonly class RiftboundEffectCompiler
         array &$bindings,
         bool $looksBack = false,
     ): void {
+        // 204.3.b (task-158) — `#pay-any-amount` : le seul coût en ressource d'une instruction, et
+        // il pose une question plutôt qu'une suite d'instructions.
+        if ($this->paysAnyAmount($node)) {
+            $this->payAnyAmountInto($node, $steps, $bindings, $looksBack);
+
+            return;
+        }
+
         $this->flattenInto($this->costAsInstruction($node['cost'] ?? null), $steps, $bindings, $looksBack);
         $this->flattenInto($node['then'] ?? null, $steps, $bindings, $looksBack);
+    }
+
+    /**
+     * <a id="pay-any-amount"></a>
+     * **204.3.b / 444.2 — « *Pay any amount of [A] to deal that much damage to all enemy units at a
+     * battlefield* »** (`Bullet Time`, task-158, ⚖️ n°1 en A) — l'exemple même de la 204.3.b.
+     *
+     * ```
+     * 204.3.b. … Bullet Time … As the spell resolves, its controller pays any amount of [A] as a
+     *          cost, and deals that much damage to all units at a battlefield as the effect.
+     * 444.2.   When a player is instructed to Pay a resource, that player may remove that resource
+     *          from their Rune Pool if it exists there. If they choose not to, the instruction is
+     *          ignored.
+     * ```
+     *
+     * La forme lue est exacte : un coût `resource: power` SANS domaine (le `[A]` de la 135.2.e.5) au
+     * montant `chosen_amount`, et un `then` dont le montant est `chosen_amount` lui aussi. Le `then`
+     * est compilé avec un montant d'attente (1) que la réponse remplace
+     * ({@see CostGatedInstruction} `#un-montant-choisi`). « *at a battlefield* » est un lieu que la
+     * 355.10.b fait CIBLER : il est désigné à l'étape 2, au rang d'avant la porte
+     * (`#le-battlefield-cible`), parce qu'une branche ne pose aucune question de case
+     * (`#une-branche-ne-choisit-pas-de-case`).
+     *
+     * @param array<string, mixed> $node
+     */
+    private function paysAnyAmount(array $node): bool
+    {
+        $cost = is_array($node['cost'] ?? null) ? $node['cost'] : [];
+        $then = is_array($node['then'] ?? null) ? $node['then'] : [];
+
+        return ($cost['kind'] ?? null) === 'resource'
+            && ($cost['resource'] ?? null) === 'power'
+            && ($cost['domain'] ?? null) === null
+            && ($cost['amount']['kind'] ?? null) === 'chosen_amount'
+            && ($then['kind'] ?? null) === 'action'
+            && ($then['amount']['kind'] ?? null) === 'chosen_amount';
+    }
+
+    /**
+     * `#pay-any-amount` — le lieu désigné d'abord, puis la porte au montant choisi.
+     *
+     * @param array<string, mixed> $node
+     * @param list<EffectStep>     $steps
+     * @param array<string, int>   $bindings
+     *
+     * @throws EffectNotCompilable
+     */
+    private function payAnyAmountInto(array $node, array &$steps, array &$bindings, bool $looksBack): void
+    {
+        $then = $node['then'];
+        $then['amount'] = ['kind' => 'constant', 'amount' => 1];
+
+        $zone = is_array($then['target']['zone'] ?? null) ? $then['target']['zone'] : null;
+
+        if ($zone !== null && ($zone['zoneId'] ?? null) === self::BATTLEFIELD_ZONE && ($zone['location'] ?? null) === null) {
+            $then['target']['zone']['location'] = [
+                'bindingId' => 'chosen_battlefield',
+                'determiner' => 'a',
+                'quantity' => null,
+                'filter' => ['cardTypeIds' => [self::BATTLEFIELD_ZONE]],
+                'zone' => null,
+                'reference' => null,
+            ];
+            $then = $this->designateTheBattlefield($then, $steps, $bindings);
+        }
+
+        $paid = $this->branchSteps($then, $bindings, 'then', $looksBack, 'cost_gated:any_amount', $steps);
+
+        $steps[] = new EffectStep(new CostGatedInstruction(null, $paid, chosenAmount: true));
     }
 
     /**

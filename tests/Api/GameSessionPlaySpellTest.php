@@ -71,9 +71,13 @@ final class GameSessionPlaySpellTest extends WebTestCase
     private const SPELL = 'ogn-083-298';
 
     /**
-     * `Bullet Time` — un sort que ce moteur ne sait PAS exécuter : son coût en résolution est une
-     * SUITE qui porte une ressource (`unsupported_node:cost_gated:sequence:resource`), 1 Energy et
-     * aucun Power.
+     * `Decree of Insight` — un sort que ce moteur ne sait PAS exécuter : il retire un mot-clef
+     * (`unsupported_node:modifier:operation:ignore_keyword`), 1 Energy et aucun Power.
+     *
+     * <a id="elle-a-change-158"></a>
+     * **Il a remplacé `Bullet Time` (ogn-268-298) le 2026-09-24** (task-158) : « *Pay any amount of
+     * [A]* » est une porte au montant choisi (`CostGatedInstruction` `#un-montant-choisi`), donc
+     * Bullet Time compile, et son Battlefield désigné le range sous `no_legal_choice`.
      *
      * <a id="elle-a-change-150"></a>
      * **Il a remplacé `Catalyst of Aeons` (ogn-138-298) le 2026-09-24** (task-150) : le nœud
@@ -91,7 +95,7 @@ final class GameSessionPlaySpellTest extends WebTestCase
      * Celle-ci ne CIBLE rien, donc elle ne peut jamais glisser vers `no_legal_choice` : le seul
      * chemin par lequel elle changerait de couche est un exécuteur pour `shortfall`.
      */
-    private const UNPLAYABLE_SPELL = 'ogn-268-298';
+    private const UNPLAYABLE_SPELL = 'ven-061-166';
 
     /**
      * `Progress Day` — 6 Energy + 1 Power Mind, « Draw 4 », et **aucun mot-clef**.

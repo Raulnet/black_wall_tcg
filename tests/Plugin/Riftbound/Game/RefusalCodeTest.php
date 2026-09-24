@@ -92,6 +92,10 @@ final class RefusalCodeTest extends TestCase
             // (`#un-droit-retire-a-un-joueur`) : l'offre ne porte pas la carte, donc ce refus n'est
             // atteignable qu'en la contournant — le code des énumérateurs.
             'ActionNotOffered',
+            // 204.3.b / 444.1 (task-158) — `payChosenAmount()` : l'instruction ne demande aucun montant,
+            // ou le pool ne couvre pas le X nommé (`CostGatedInstruction` `#un-montant-choisi`).
+            'ActionNotOffered',
+            'CostNotPayable',
             // 444.1 (task-145) — le prix d'un « *unless its controller pays [2]* », payé du pool du
             // PAYEUR (`#payer-le-prix`) : le même code que les autres paiements.
             'CostNotPayable',
@@ -176,6 +180,9 @@ final class RefusalCodeTest extends TestCase
             // plus sur le dessus du Main Deck. Troisième jumelle du `recyclePredicted()` et du
             // `takeRevealed()` ci-dessus, et pour la même raison : les trois répondent à la MÊME
             // question avec trois gestes, donc le même contournement.
+            'ActionNotOffered',
+            // 355.9 (task-158) — la carte désignée dépasse la borne de Might de la prise
+            // (`PoolSelection` `#une-borne-de-might`) : la garde double la liste.
             'ActionNotOffered',
             // 124 / 355.13 — « aucune » répondue à une instruction qui n'est pas un « you may ».
             // L'offre ne porte alors aucun `keep`, et la garde double la liste.

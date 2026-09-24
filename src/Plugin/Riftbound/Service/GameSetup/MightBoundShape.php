@@ -143,7 +143,7 @@ final class MightBoundShape
      * @param array<string, mixed> $comparison
      * @param array<string, int>   $bindings
      *
-     * @return array{constant?: int, ofSource?: bool, ofStep?: int}
+     * @return array{constant?: int, ofSource?: bool, ofStep?: int, offset?: int}
      *
      * @throws UnreadableMightBound
      */
@@ -154,6 +154,22 @@ final class MightBoundShape
 
         if ($kind === 'constant' && is_int($right['amount'] ?? null)) {
             return ['constant' => $right['amount']];
+        }
+
+        // <a id="une-marge"></a>
+        // « *Might up to 1 more than the killed unit* » (`Baited Hook`, task-158) : la Might d'un
+        // référent PLUS une constante positive — {@see MightBound} `#une-marge`. Toute autre
+        // arithmétique garde son refus (`bound:binary`).
+        if ($kind === 'binary' && ($right['op'] ?? null) === 'add'
+            && ($right['right']['kind'] ?? null) === 'constant'
+            && is_int($right['right']['amount'] ?? null) && $right['right']['amount'] > 0
+            && is_array($right['left'] ?? null) && ($right['left']['kind'] ?? null) === 'stat_ref'
+        ) {
+            $bound = self::boundOf(['right' => $right['left']], $bindings, $relative);
+
+            if (!isset($bound['constant'])) {
+                return [...$bound, 'offset' => $right['right']['amount']];
+            }
         }
 
         if (!$relative) {

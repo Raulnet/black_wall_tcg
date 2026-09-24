@@ -10,6 +10,7 @@ use App\Plugin\Riftbound\Game\Effect\CompiledEffect;
 use App\Plugin\Riftbound\Game\Effect\CostGatedInstruction;
 use App\Plugin\Riftbound\Game\Effect\ForEachInstruction;
 use App\Plugin\Riftbound\Game\Play\ActivationCosts;
+use App\Plugin\Riftbound\Game\Play\CardCost;
 use App\Plugin\Riftbound\Game\Play\PlayCard;
 use App\Plugin\Riftbound\Game\Play\SuspendedResolution;
 
@@ -108,6 +109,23 @@ final readonly class RiftboundResolutionCost
     }
 
     /**
+     * <a id="un-montant-choisi"></a>
+     * 204.3.b — « *Pay any amount of [A]* » : la réponse NOMME le montant (`CostGatedInstruction`
+     * `#un-montant-choisi`). Le montant est en queue pour que l'instance, qui porte des deux-points,
+     * se lise sans découpe ambiguë.
+     */
+    public static function amountActionId(string $instanceId, int $amount): string
+    {
+        return sprintf('%s:amount:%d:%s', self::RESOLUTION_COST, $amount, $instanceId);
+    }
+
+    /** Le montant qu'une réponse `amount` nomme, ou `null` si ce n'en est pas une. */
+    public static function amountOf(string $actionId): ?int
+    {
+        return preg_match('/^' . self::RESOLUTION_COST . ':amount:(\d+):/', $actionId, $m) === 1 ? (int) $m[1] : null;
+    }
+
+    /**
      * **383.3.a.3** — les deux gestes offerts au siège attendu, ou `null` quand aucun coût n'attend.
      *
      * L'effet est **passé** plutôt que recompilé ici, la stance de `RiftboundLocationChoice` : la
@@ -158,6 +176,10 @@ final readonly class RiftboundResolutionCost
 
         $cost = $gate?->cost;
         $item = $board->topChainItem();
+
+        if ($gate !== null && $gate->chosenAmount) {
+            return ['suspended' => $suspended, 'cost' => null, 'actions' => $this->amountActions($board, $suspended)];
+        }
 
         $actions = [];
 
@@ -233,6 +255,36 @@ final readonly class RiftboundResolutionCost
     }
 
     /**
+     * `#un-montant-choisi` — une réponse par X que le Rune Pool couvre en Power de n'importe quel
+     * domaine (135.2.e.5, `CardCost::$anyPower`), du plus petit au plus grand, puis le refus de payer
+     * (444.2 : l'instruction est ignorée). Une offre doit être vraie : aucun X au-delà du pool.
+     *
+     * @return list<array{id: string, type: string, rule: string, stepIndex: int}>
+     */
+    private function amountActions(Boardgame $board, SuspendedResolution $suspended): array
+    {
+        $actions = [];
+
+        for ($amount = 1; $this->costs->poolCovers($board, $suspended->seatIndex, new CardCost(0, 0, anyPower: $amount)); ++$amount) {
+            $actions[] = [
+                'id' => self::amountActionId($suspended->sourceInstanceId(), $amount),
+                'type' => AwaitingKind::Choice->value,
+                'rule' => '204.3.b',
+                'stepIndex' => $suspended->stepIndex,
+            ];
+        }
+
+        $actions[] = [
+            'id' => self::declineActionId($suspended->sourceInstanceId()),
+            'type' => AwaitingKind::Choice->value,
+            'rule' => '444.2',
+            'stepIndex' => $suspended->stepIndex,
+        ];
+
+        return $actions;
+    }
+
+    /**
      * Le verbe que cet identifiant d'action porte, **vérifié contre l'offre**.
      *
      * La stance de `RiftboundLocationChoice::locationFor()` : ce qui est rendu vient de la liste et
@@ -241,7 +293,7 @@ final readonly class RiftboundResolutionCost
      *
      * @param list<array{id: string, type: string, rule: string, stepIndex: int}> $actions
      *
-     * @return 'accept'|'decline'|null
+     * @return 'accept'|'amount'|'decline'|null
      */
     public function verbFor(string $actionId, array $actions): ?string
     {
@@ -250,7 +302,12 @@ final readonly class RiftboundResolutionCost
                 continue;
             }
 
-            return str_starts_with($actionId, self::RESOLUTION_COST . ':accept:') ? 'accept' : 'decline';
+            return match (true) {
+                str_starts_with($actionId, self::RESOLUTION_COST . ':accept:') => 'accept',
+                // `#un-montant-choisi`
+                str_starts_with($actionId, self::RESOLUTION_COST . ':amount:') => 'amount',
+                default => 'decline',
+            };
         }
 
         return null;
