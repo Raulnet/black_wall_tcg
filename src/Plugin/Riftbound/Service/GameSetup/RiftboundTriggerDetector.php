@@ -14,6 +14,7 @@ use App\Plugin\Riftbound\Game\Delayed\DelayedQuantifier;
 use App\Plugin\Riftbound\Game\Effect\Condition\EventLocatedPredicate;
 use App\Plugin\Riftbound\Game\Effect\DelayedInstruction;
 use App\Plugin\Riftbound\Game\Layers\KeywordsResolver;
+use App\Plugin\Riftbound\Game\Layers\LayersResolver;
 use App\Plugin\Riftbound\Game\Layers\PrintedCharacteristics;
 use App\Plugin\Riftbound\Game\Layers\TriggeredKeyword;
 use App\Plugin\Riftbound\Game\Play\TargetRequirement;
@@ -110,12 +111,16 @@ use App\Plugin\Riftbound\Game\ZoneId;
  */
 final readonly class RiftboundTriggerDetector
 {
+    /** 710 / 711 — « *Mighty* » (`SubjectCondition` `#mighty`) : la couche 0 suffit à le construire. */
+    private LayersResolver $layers;
+
     public function __construct(
         private RiftboundEffectCompiler $effects,
         private RiftboundHandView $cards,
         private KeywordsResolver $keywords,
         private PrintedCharacteristics $printed,
     ) {
+        $this->layers = new LayersResolver($printed);
     }
 
     /**
@@ -1568,8 +1573,18 @@ final readonly class RiftboundTriggerDetector
         // jamais au siège de l'événement (`TriggerListener` `#le-controleur-de-lobjet`). Le
         // contrôleur survit au changement de zone, donc le *look-back* de la 808.1.d.3 le lit
         // encore sur une unité déjà au Trash — ce qui n'est vrai d'aucun état binaire (124.1).
+        // 150.2 / 187.1 — « *non-Recruit* » (`TriggerListener` `#sans-ce-tag`) : un tag imprimé ou
+        // déclaré survit au changement de zone, donc il se relit sur un objet déjà au Trash.
+        if ($listener->lacksTags !== [] && !$listener->admitsTags($this->printed->tagsOf($instance))) {
+            return false;
+        }
+
         return $listener->admitsController($source['controllerIndex'], $instance->controllerIndex())
-            && $listener->admitsConditions($instance, $facts)
+            && $listener->admitsConditions(
+                $instance,
+                $facts,
+                $listener->readsAMight() ? $this->layers->of($board, $instance) : null,
+            )
             && $listener->admitsObject($source['selfInstanceId'], $instanceId);
     }
 

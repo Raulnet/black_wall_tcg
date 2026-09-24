@@ -853,6 +853,10 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         'ogn-227-298',
         // 705 / 359.3.f.3 (task-157) — `Vanguard Helm` : « *When a buffed friendly unit dies* ».
         'ogn-228-298',
+        // 702.2.b / 702.3 / 355.13 (task-158) — `Albus Ferros` : « *spend any number of buffs* ».
+        'ogn-230-298',
+        // 476.3 (task-158) — `Fiora, Victorious` : « *While I'm [Mighty], I have …* ».
+        'ogn-232-298',
         'ogs-006-024',
         'ogs-011-024',
         'ogs-014-024',
@@ -1378,6 +1382,10 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         'ogn-227-298',
         // 705 / 359.3.f.3 (task-157) — `Vanguard Helm` : « *When a buffed friendly unit dies* ».
         'ogn-228-298',
+        // 702.2.b / 702.3 / 355.13 (task-158) — `Albus Ferros` : « *spend any number of buffs* ».
+        'ogn-230-298',
+        // 476.3 (task-158) — `Fiora, Victorious` : « *While I'm [Mighty], I have …* ».
+        'ogn-232-298',
         'ogs-003-024',
         'ogs-006-024',
         'ogs-011-024',

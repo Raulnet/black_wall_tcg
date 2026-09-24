@@ -591,6 +591,8 @@ final readonly class RiftboundEffectCompiler
         'controller',
         'namedConditions',
         'excludes',
+        // 150.2 / 187.1 (task-158) — « *non-Recruit* » (`TriggerListener` `#sans-ce-tag`).
+        'lacksTags',
     ];
 
     /**
@@ -3533,6 +3535,70 @@ final readonly class RiftboundEffectCompiler
     }
 
     /**
+     * <a id="des-buffs-depenses"></a>
+     * **702.2.b / 702.3 / 355.13 — « *Spend any number of buffs. For each buff spent, channel 1 rune
+     * exhausted* »** (`Albus Ferros`, task-158) — deux nœuds, compilés en UN pas {@see ForEachInstruction}.
+     *
+     * ```
+     * 702.2.b.2. A player can only spend buffs on units they control.
+     * 702.3.     There can only be one Buff on a Unit at a time.
+     * 704.1.     Buffs are counters, and thus are not targeted by spells and abilities.
+     * 355.13.    … "any number" … including zero.
+     * ```
+     *
+     * Une unité porte au plus UN buff (702.3) et on ne dépense que sur les siennes (702.2.b.2) :
+     * « *any number of buffs* » est donc exactement un oui/non par unité amie buffée, et « *for each
+     * buff spent* » la conséquence de chaque oui — la forme d'`Overt Operation` (`#pour-chaque-membre`),
+     * dont le coût par membre EST « *spend its buff* ». Rien n'est désigné (704.1) : la population
+     * se relit à la résolution, une question par membre. La grammaire lie le `for_each` au pas du
+     * `spend_buff` par sa liaison (359.3.e.14) ; sans ce lien — ou avec un filtre sur les buffs —
+     * les deux nœuds gardent leur chemin et leurs refus.
+     *
+     * @param list<mixed>        $siblings
+     * @param list<EffectStep>   $steps
+     * @param array<string, int> $bindings
+     *
+     * @throws EffectNotCompilable
+     */
+    private function spentBuffsInto(array $siblings, int $at, array &$steps, array &$bindings, bool $looksBack): int
+    {
+        $spend = $siblings[$at] ?? null;
+        $each = $siblings[$at + 1] ?? null;
+
+        if (!is_array($spend) || !is_array($each)
+            || ($spend['effectId'] ?? null) !== ExecutableEffect::SpendBuff->value
+            || ($spend['target']['determiner'] ?? null) !== 'any'
+            || ($each['kind'] ?? null) !== 'for_each'
+        ) {
+            return 0;
+        }
+
+        $binding = $spend['target']['bindingId'] ?? null;
+        $reference = $each['each']['reference'] ?? null;
+
+        if (!is_string($binding) || !is_array($reference)
+            || ($reference['role'] ?? null) !== 'target_binding'
+            || ($reference['targetBindingId'] ?? null) !== $binding
+        ) {
+            return 0;
+        }
+
+        foreach (is_array($spend['target']['filter'] ?? null) ? $spend['target']['filter'] : [] as $field => $value) {
+            if ($value !== null && $value !== []) {
+                throw new EffectNotCompilable(EffectCompilationRefusal::UnsupportedNode, 'spend_buff:any:filter:' . $field);
+            }
+        }
+
+        $then = $this->branchSteps($each['effect'] ?? null, $bindings, 'then', $looksBack, 'for_each', $steps);
+        $steps[] = new EffectStep(new ForEachInstruction(
+            new TargetRequirement(['unit'], TargetController::Friendly, state: TargetState::Buffed),
+            $then,
+        ));
+
+        return 2;
+    }
+
+    /**
      * **702.2.b — la population d'un « *spend a buff* » qui désigne** : une unité que ce siège
      * contrôle et qui porte un buff, ce que la règle dit et que la clause n'écrit pas (`a`, filtre
      * vide). La forme est celle d'`AdditionalCostShape` `#le-buff-se-lit-ici` ; une clause qui
@@ -4029,7 +4095,7 @@ final readonly class RiftboundEffectCompiler
         }
 
         $filterNode = $this->reconcileSubjectFilter($subject['filter'] ?? null, $matchesFilter);
-        [$cardTypeIds, $statFloors, $controller, $conditions, $excludesSelf] = $this->filter($filterNode, $events);
+        [$cardTypeIds, $statFloors, $controller, $conditions, $excludesSelf, $lacksTags] = $this->filter($filterNode, $events);
 
         // <a id="ordinal-et-filtre"></a>
         // 383.1 — **un rang ne se compte pas sur un sujet FILTRÉ**, et c'est un refus et non un
@@ -4089,6 +4155,7 @@ final readonly class RiftboundEffectCompiler
             designation: $designation,
             departsFromHere: $departsFromHere,
             firstOfTheGame: $firstOfTheGame,
+            lacksTags: $lacksTags,
         );
     }
 
@@ -4579,7 +4646,7 @@ final readonly class RiftboundEffectCompiler
      * | `is_token` | 2 | `card_played` | **évalué** — {@see CardInstance::$isToken} (179, schéma 1.28), une identité que rien ne fait tomber |
      * | `is_stunned` | 1 | `permanent_killed` | lu par {@see TargetState} (423.1.a), et **refusé sur cet événement-là** |
      * | `is_buffed` | 1 | `permanent_killed` | idem par {@see CardInstance::isBuffed()} (704) |
-     * | `is_mighty` | 3 | `card_played` | **nommé non écrit** : la 709 est une Might COURANTE, que la task-25 a bornée au Cleanup |
+     * | `is_mighty` | 3 | `card_played` | **évalué depuis la task-158** — la Might courante sur le Board (710), l'imprimée hors du Board (711), par `LayersResolver::of()` ({@see SubjectCondition} `#mighty`) |
      * | `is_at_my_battlefield` | 3 | `permanent_killed` | **nommé non écrit** : c'est le « *here* » de la 359.3.f.1 écrit en prédicat, et le lire ici doublerait `location` |
      *
      * <a id="un-etat-qui-tombe"></a>
@@ -4609,7 +4676,7 @@ final readonly class RiftboundEffectCompiler
      *
      * @param list<GameEvent> $events les faits écoutés — lus pour le seul refus de `#un-etat-qui-tombe`
      *
-     * @return array{list<string>, array<string, int>, TargetController|null, list<SubjectCondition>, bool}
+     * @return array{list<string>, array<string, int>, TargetController|null, list<SubjectCondition>, bool, list<string>}
      *
      * @throws EffectNotCompilable
      */
@@ -4657,7 +4724,32 @@ final readonly class RiftboundEffectCompiler
             $this->subjectController($inner['controller'] ?? null),
             $this->subjectConditions($inner['namedConditions'] ?? null, $events),
             $this->excludesTheSource($inner['excludes'] ?? null),
+            $this->lackedTags($inner['lacksTags'] ?? null),
         ];
+    }
+
+    /**
+     * `filter.lacksTags` → les `originId` que l'objet du fait ne doit pas porter
+     * (`TriggerListener` `#sans-ce-tag`), ou un refus qui nomme le tag inconnu.
+     *
+     * @return list<string>
+     *
+     * @throws EffectNotCompilable
+     */
+    private function lackedTags(mixed $labels): array
+    {
+        $tags = [];
+
+        foreach (is_array($labels) ? $labels : [] as $label) {
+            $originId = is_string($label) ? TagVocabulary::originIdOf($label) : null;
+
+            $tags[] = $originId ?? throw new EffectNotCompilable(
+                EffectCompilationRefusal::UnsupportedTrigger,
+                'filter.lacksTags:' . (is_string($label) ? $label : 'malformed'),
+            );
+        }
+
+        return $tags;
     }
 
     /**
@@ -6531,6 +6623,9 @@ final readonly class RiftboundEffectCompiler
                 // destination* » (`Dragon's Rage`, task-154, `#a-sa-destination`).
                 $read = $read > 0 ? $read : $this->moveToTheChosenInto($siblings, $taken, $steps, $bindings);
                 $read = $read > 0 ? $read : $this->poolSelectionInto($siblings, $taken, $steps, $bindings, $looksBack);
+                // 702.2.b / 702.3 / 355.13 — « *spend any number of buffs. For each buff spent, …* »
+                // (`Albus Ferros`, task-158, `#des-buffs-depenses`) : deux nœuds, un geste.
+                $read = $read > 0 ? $read : $this->spentBuffsInto($siblings, $taken, $steps, $bindings, $looksBack);
 
                 if ($read > 0) {
                     $taken += $read;

@@ -1006,14 +1006,16 @@ final class RiftboundEffectCompilerTest extends TestCase
     public function test_a_filter_field_this_engine_does_not_evaluate_refuses_the_card(): void
     {
         $subject = $this->filteredSubject(['unit'], []);
-        $subject['filter']['filter']['namedConditions'] = ['is_mighty'];
+        // `is_mighty` est ÉVALUÉ depuis la task-158 (`SubjectCondition` `#mighty`) : `is_at_my_battlefield`
+        // reste le prédicat nommé non écrit (`RiftboundEffectCompiler` `#etats-nommes`).
+        $subject['filter']['filter']['namedConditions'] = ['is_at_my_battlefield'];
 
-        $this->artifact('mighty', [$this->triggeredOn('card_played', $subject, $this->action('draw', 1))]);
+        $this->artifact('here', [$this->triggeredOn('card_played', $subject, $this->action('draw', 1))]);
 
         $this->assertRefused(
-            'mighty',
+            'here',
             EffectCompilationRefusal::UnsupportedTrigger,
-            'filter.namedConditions:is_mighty',
+            'filter.namedConditions:is_at_my_battlefield',
         );
     }
 

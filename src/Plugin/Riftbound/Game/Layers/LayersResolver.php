@@ -8,6 +8,7 @@ use App\Plugin\Riftbound\Game\Boardgame;
 use App\Plugin\Riftbound\Game\CardInstance;
 use App\Plugin\Riftbound\Game\Cleanup\UnitMight;
 use App\Plugin\Riftbound\Game\Effect\Condition\BoardPopulation;
+use App\Plugin\Riftbound\Game\Play\MightBound;
 use App\Plugin\Riftbound\Game\Trigger\EventFacts;
 
 /**
@@ -322,12 +323,22 @@ final readonly class LayersResolver implements UnitMight
         // la lecture du corpus (`#six-sources`). Le statut et le plateau sont relus à chaque appel
         // de `of()`, jamais mémorisés.
         $grants = $this->continuousGrants($game, $card);
+        $mighty = $this->mightyGrants($game, $card);
         $might = $printed;
 
         // 476 — le point fixe (`#point-fixe`). Il part de l'imprimée, donc une unité que rien ne
         // modifie sort au premier passage sans rien recalculer.
         for ($pass = 1; $pass <= self::MAX_PASSES; ++$pass) {
-            $next = $this->applyLayers($game, $card, $printed, $effects, $grants);
+            // <a id="la-might-de-la-passe"></a>
+            // 476.2 / 476.3 — « *While I'm [Mighty]* » (`FriendlyGrant` `#tant-que-je-suis-mighty`) :
+            // la couche Ability est re-vérifiée sur la Might de la passe PRÉCÉDENTE. Un buff qui
+            // porte Fiora à 5 lui donne ses mots-clefs à la passe suivante, Shield s'y ajoute ensuite,
+            // et un accord qui ne se rendrait vrai que par lui-même ne part jamais — l'exemple de la
+            // règle, mot pour mot.
+            $applied = $mighty !== [] && MightBound::mighty()->admits($might, null)
+                ? [...$grants, ...$mighty]
+                : $grants;
+            $next = $this->applyLayers($game, $card, $printed, $effects, $applied);
 
             if ($next === $might) {
                 return max(0, $next);
@@ -401,7 +412,7 @@ final readonly class LayersResolver implements UnitMight
             }
         }
 
-        foreach ($this->continuousGrants($game, $card) as $grant) {
+        foreach ($this->settledGrants($game, $card) as $grant) {
             if ($grant->layer === EffectLayer::Ability && $grant->keyword === $keyword) {
                 return true;
             }
@@ -478,7 +489,7 @@ final readonly class LayersResolver implements UnitMight
         }
 
         // 363 / 824 / 828 — les trois lecteurs continus, dans la même liste que la Might et Tank.
-        foreach ($this->continuousGrants($game, $card) as $grant) {
+        foreach ($this->settledGrants($game, $card) as $grant) {
             if ($grant->layer === EffectLayer::Ability && $grant->keyword === AdditionalCostKeyword::Deflect) {
                 $total += $grant->amount;
             }
@@ -590,6 +601,49 @@ final readonly class LayersResolver implements UnitMight
         }
 
         return $might;
+    }
+
+    /**
+     * `FriendlyGrant` `#tant-que-je-suis-mighty` — les accords à SOI que « *While I'm [Mighty]* »
+     * conditionne, que la collecte ordinaire écarte (`timesReached()`) et que `of()` n'ajoute que sur
+     * une Might de 5 ou plus (`#la-might-de-la-passe`). `[]` hors du Board (363).
+     *
+     * @return list<ContinuousGrant>
+     */
+    private function mightyGrants(Boardgame $game, CardInstance $card): array
+    {
+        if (!$card->zone()->isOnBoard()) {
+            return [];
+        }
+
+        $grants = [];
+
+        foreach ($this->printed->friendlyGrants($card) as $friendly) {
+            if ($friendly->whileSourceMighty) {
+                $grants[] = $this->counted($game, $friendly->grant, $card);
+            }
+        }
+
+        return $grants;
+    }
+
+    /**
+     * Les accords continus TELS QU'ILS S'APPLIQUENT une fois la Might arrêtée — ceux de
+     * `continuousGrants()`, plus ceux de « *While I'm [Mighty]* » quand la Might finale l'est.
+     * Les lecteurs d'un mot-clef (Tank, Backline, Deflect, une permission) passent par là.
+     *
+     * @return list<ContinuousGrant>
+     */
+    private function settledGrants(Boardgame $game, CardInstance $card): array
+    {
+        $grants = $this->continuousGrants($game, $card);
+        $mighty = $this->mightyGrants($game, $card);
+
+        if ($mighty !== [] && MightBound::mighty()->admits($this->of($game, $card), null)) {
+            return [...$grants, ...$mighty];
+        }
+
+        return $grants;
     }
 
     /**
@@ -754,6 +808,17 @@ final readonly class LayersResolver implements UnitMight
         foreach ($this->friendlyGrants($game, $card) as $grant) {
             if ($grant->layer === EffectLayer::Ability && $grant->keyword === $keyword) {
                 return true;
+            }
+        }
+
+        // `#tant-que-je-suis-mighty` — « *While I'm [Mighty], I have [Ganking]* », sur la Might finale.
+        $mighty = $this->mightyGrants($game, $card);
+
+        if ($mighty !== [] && MightBound::mighty()->admits($this->of($game, $card), null)) {
+            foreach ($mighty as $grant) {
+                if ($grant->layer === EffectLayer::Ability && $grant->keyword === $keyword) {
+                    return true;
+                }
             }
         }
 
@@ -946,6 +1011,11 @@ final readonly class LayersResolver implements UnitMight
     ): int {
         // « *Other* » — la source est hors de sa propre passive.
         if ($friendly->excludesSource && $source->instanceId === $card->instanceId) {
+            return 0;
+        }
+
+        // `FriendlyGrant` `#tant-que-je-suis-mighty` — relu par `of()` sur la Might de la passe, jamais ici.
+        if ($friendly->whileSourceMighty) {
             return 0;
         }
 

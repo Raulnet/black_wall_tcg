@@ -357,7 +357,10 @@ final class PassiveAbility
         // ({@see FriendlyGrant} `#la-condition-porte-sur-le-visite`).
         $binding = self::boundSubjectIn($steps);
 
-        $condition = self::conditionOf($ability['condition'] ?? null, $printed, $binding);
+        // `FriendlyGrant` `#tant-que-je-suis-mighty` (task-158) — « *While I'm [Mighty]* » lit la
+        // Might que le point fixe calcule : elle ne devient pas un `BoardPredicate` (476.3).
+        $whileMighty = $binding === null && self::isSourceMighty($ability['condition'] ?? null);
+        $condition = $whileMighty ? null : self::conditionOf($ability['condition'] ?? null, $printed, $binding);
 
         if ($binding !== null && $condition === null) {
             // Un modificateur qui vise un objet lié sans condition qui le décrive ne dit pas QUI
@@ -385,13 +388,15 @@ final class PassiveAbility
             // montant, qui ne voit plus que la constante que le plancher borne.
             [$step, $minimum] = self::floorOf($step);
 
-            $friendly = self::targetOf(
-                $step,
-                ContinuousGrantShape::grantOf($step, self::PREFIX),
-                $own ?? $condition,
-                $binding,
-                $ability['condition'] ?? null,
-            );
+            $friendly = $whileMighty
+                ? self::mightySelfGrant($step, $own)
+                : self::targetOf(
+                    $step,
+                    ContinuousGrantShape::grantOf($step, self::PREFIX),
+                    $own ?? $condition,
+                    $binding,
+                    $ability['condition'] ?? null,
+                );
 
             if ($minimum !== null) {
                 $friendly = $friendly->withMinimum($minimum);
@@ -1157,8 +1162,10 @@ final class PassiveAbility
      *   *pendant* le calcul d'une Might, et demander une Might résolue à ce moment relancerait le
      *   point fixe de la 476 sur lui-même (`LayersResolver` `#chaque-ami` : « *elle ne demande
      *   AUCUNE Might résolue* »). C'est une borne de **règle**, pas un manque de lecteur ;
-     * - `condition:named:*` hors des trois noms de source — `is_buffed` (704), `is_mighty` (708),
-     *   `is_attached` (718) sont des états d'objet qu'aucun de ces deux lecteurs ne porte.
+     * - `condition:named:*` hors des trois noms de source — `is_buffed` (704), `is_attached` (718)
+     *   sont des états d'objet qu'aucun de ces deux lecteurs ne porte. « *While I'm [Mighty]* » (708)
+     *   n'arrive pas ici : il lit la Might que le point fixe calcule et se pose sur l'accord
+     *   ({@see FriendlyGrant} `#tant-que-je-suis-mighty`, task-158).
      *
      * @param mixed $condition le nœud brut de l'artefact — `null`, un tableau, ou une forme que
      *                         `conditionName()` nommera pour le refus
@@ -1736,6 +1743,44 @@ final class PassiveAbility
         }
 
         return $tags;
+    }
+
+    /**
+     * `FriendlyGrant` `#tant-que-je-suis-mighty` — la condition de la capacité est-elle « *I'm
+     * [Mighty]* » sur la SOURCE (708, 359.3.f.1) ?
+     */
+    private static function isSourceMighty(mixed $condition): bool
+    {
+        return is_array($condition)
+            && ($condition['kind'] ?? null) === 'named'
+            && ($condition['conditionId'] ?? null) === MightBoundShape::MIGHTY
+            && ($condition['of']['reference']['role'] ?? null) === self::SELF;
+    }
+
+    /**
+     * Un accord à SOI sous « *While I'm [Mighty]* » : la portée doit être la source et rien ne doit
+     * porter une seconde condition — sinon le refus nomme la forme (zéro occupant chacun).
+     *
+     * @param array<string, mixed> $step
+     *
+     * @throws EffectNotCompilable
+     */
+    private static function mightySelfGrant(array $step, ?BoardPredicate $own): FriendlyGrant
+    {
+        $target = is_array($step['target'] ?? null) ? $step['target'] : [];
+
+        if ($own !== null) {
+            throw self::refuse('conditional:condition:doubled');
+        }
+
+        if (($target['determiner'] ?? null) !== self::SELF) {
+            $determiner = is_string($target['determiner'] ?? null) ? $target['determiner'] : 'shape';
+
+            throw self::refuse('condition:named:is_mighty:target:'.$determiner);
+        }
+
+        return self::sourceOnlyGrant($target, ContinuousGrantShape::grantOf($step, self::PREFIX), null)
+            ->whileSourceIsMighty();
     }
 
     /**

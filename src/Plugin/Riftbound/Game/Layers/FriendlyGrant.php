@@ -255,7 +255,41 @@ final readonly class FriendlyGrant
          * BAISSE en porte un ; le lecteur de la grammaire refuse le reste par son nom.
          */
         public ?int $minimum = null,
+        /**
+         * <a id="tant-que-je-suis-mighty"></a>
+         * **708 / 476.3 — « *While I'm [Mighty], I have [Deflect], [Ganking], and [Shield]* »**
+         * (`Fiora, Victorious`, task-158) : un accord à SOI dont la condition est la Might de sa
+         * source — l'exemple même de la 476.3.
+         *
+         * La condition ne se pose PAS en {@see \App\Plugin\Riftbound\Game\Effect\Condition\BoardPredicate},
+         * parce qu'elle lit la valeur que le point fixe est en train de calculer : le résolveur relit
+         * la couche Ability à chaque passe sur la Might de la passe PRÉCÉDENTE (476.2), donc un buff
+         * qui porte Fiora à 5 lui donne ses trois mots-clefs au passage suivant, et Shield l'y ajoute
+         * ensuite (`LayersResolver` `#la-might-de-la-passe`). Toujours `sourceOnly`, sans autre
+         * condition : ce champ parle de la source, et seulement d'elle.
+         */
+        public bool $whileSourceMighty = false,
     ) {
+    }
+
+    /** La même passive, sous « *While I'm [Mighty]* » (`#tant-que-je-suis-mighty`). */
+    public function whileSourceIsMighty(): self
+    {
+        return new self(
+            $this->grant,
+            $this->unitsOnly,
+            $this->excludesSource,
+            $this->atSourceLocation,
+            $this->condition,
+            $this->sourceOnly,
+            $this->tags,
+            $this->givenByAttachment,
+            $this->conditionOnTarget,
+            $this->state,
+            $this->enemyOnly,
+            $this->minimum,
+            true,
+        );
     }
 
     /** La même passive, bornée par un plancher (`#un-plancher`) — les autres champs ne bougent pas. */
@@ -274,6 +308,7 @@ final readonly class FriendlyGrant
             $this->state,
             $this->enemyOnly,
             $minimum,
+            $this->whileSourceMighty,
         );
     }
 }

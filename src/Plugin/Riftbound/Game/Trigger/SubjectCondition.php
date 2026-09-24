@@ -5,11 +5,12 @@ declare(strict_types=1);
 namespace App\Plugin\Riftbound\Game\Trigger;
 
 use App\Plugin\Riftbound\Game\CardInstance;
+use App\Plugin\Riftbound\Game\Play\MightBound;
 use App\Plugin\Riftbound\Game\Play\TargetState;
 
 /**
  * **Les prédicats NOMMÉS qu'un sujet de déclenchement puisse porter** (383.4.a,
- * `filter.namedConditions`) — vocabulaire fermé, QUATRE valeurs, chacune citant sa règle.
+ * `filter.namedConditions`) — vocabulaire fermé, CINQ valeurs, chacune citant sa règle.
  *
  * <a id="pourquoi-pas-targetstate"></a>
  * ## Pourquoi un enum de plus, et où il DÉLÈGUE
@@ -50,6 +51,16 @@ enum SubjectCondition: string
     /** 179 / 185.1 — être un token est une catégorie intrinsèque, jamais un état (schéma 1.28). */
     case Token = 'is_token';
 
+    /**
+     * <a id="mighty"></a>
+     * 708 / 710 / 711 — « *When you play a [Mighty] unit* » (`Relentless Storm`, task-158) : Might
+     * 5 ou plus, lue sur la Might COURANTE sur le Board (710) et sur l'IMPRIMÉE hors du Board (711)
+     * — une unité jouée est sur la Chain quand elle part, donc son imprimée. Les deux lectures sont
+     * celles de `LayersResolver::of()` (`#hors-board`) ; ce prédicat reçoit le nombre et ne le
+     * calcule pas, parce qu'un enum ne lit pas un plateau.
+     */
+    case Mighty = 'is_mighty';
+
     /** La règle qui fonde ce prédicat comme critère de sujet. */
     public function rule(): string
     {
@@ -57,6 +68,7 @@ enum SubjectCondition: string
             self::Stunned, self::Exhausted => $this->asTargetState()->rule(),
             self::Buffed => '704',
             self::Token => '185.1',
+            self::Mighty => '708',
         };
     }
 
@@ -71,6 +83,8 @@ enum SubjectCondition: string
     {
         return match ($this) {
             self::Token => true,
+            // 711 — hors du Board, « *Mighty* » se lit sur l'imprimée, que rien ne fait tomber.
+            self::Mighty => true,
             // 414.1 — `exhausted` n'est PAS remis à zéro par `moveTo()`, mais aucune carte du
             // corpus ne l'écoute sur un fait de look-back : la réponse est écrite pour la règle.
             self::Exhausted => true,
@@ -108,8 +122,13 @@ enum SubjectCondition: string
      * Un objet qui a QUITTÉ le Board se lit dans la charge utile du fait pour un état que le fait
      * note (`#note-par-le-fait`) : son instance l'a perdu (124.1).
      */
-    public function admits(CardInstance $instance, ?EventFacts $facts = null): bool
+    public function admits(CardInstance $instance, ?EventFacts $facts = null, ?int $might = null): bool
     {
+        // `#mighty` — la Might que l'appelant a lue (710 / 711) ; `null` n'est pas une Unit.
+        if ($this === self::Mighty) {
+            return $might !== null && MightBound::mighty()->admits($might, null);
+        }
+
         if ($this === self::Stunned && $facts !== null && !$instance->zone()->isOnBoard()) {
             return $facts->flag(EventFact::Stunned) === true;
         }
@@ -134,7 +153,7 @@ enum SubjectCondition: string
         return match ($this) {
             self::Stunned => TargetState::Stunned,
             self::Exhausted => TargetState::Exhausted,
-            self::Buffed, self::Token => throw new \LogicException(sprintf(
+            self::Buffed, self::Token, self::Mighty => throw new \LogicException(sprintf(
                 'Rule 355.9: "%s" is not a target state; it has no TargetState counterpart.',
                 $this->value,
             )),

@@ -153,6 +153,18 @@ final readonly class TriggerListener
          * `Obelisk of Power` et `The Arena's Greatest`.
          */
         public bool $firstOfTheGame = false,
+        /**
+         * <a id="sans-ce-tag"></a>
+         * **150.2 / 187.1 — « *another NON-Recruit unit you control* »** (task-158) : les tags que
+         * l'objet du fait ne doit PAS porter, en `originId` (`TagVocabulary`). Lus sur ses tags
+         * IMPRIMÉS ou déclarés (un token porte ceux que sa 187 écrit), une caractéristique que le
+         * changement de zone ne fait pas tomber — donc lisible au look-back d'une mort. `[]` quand
+         * le sujet n'en nie aucun. Occupant : `Viktor, Leader` ×2, sans qui la capacité bouclerait
+         * sur ses propres Recruits.
+         *
+         * @var list<string>
+         */
+        public array $lacksTags = [],
     ) {
     }
 
@@ -251,6 +263,7 @@ final readonly class TriggerListener
             designation: $this->designation,
             departsFromHere: $this->departsFromHere,
             firstOfTheGame: $this->firstOfTheGame,
+            lacksTags: $this->lacksTags,
         );
     }
 
@@ -291,7 +304,14 @@ final readonly class TriggerListener
             designation: $this->designation,
             departsFromHere: $this->departsFromHere,
             firstOfTheGame: $this->firstOfTheGame,
+            lacksTags: $this->lacksTags,
         );
+    }
+
+    /** `SubjectCondition` `#mighty` — la question demande-t-elle une Might ? */
+    public function readsAMight(): bool
+    {
+        return in_array(SubjectCondition::Mighty, $this->conditions, true);
     }
 
     /**
@@ -319,17 +339,28 @@ final readonly class TriggerListener
      * `#un-etat-qui-tombe`), donc aucun prédicat qui arrive ici ne peut répondre `false` par
      * construction.
      */
-    public function admitsConditions(CardInstance $instance, ?EventFacts $facts = null): bool
+    public function admitsConditions(CardInstance $instance, ?EventFacts $facts = null, ?int $might = null): bool
     {
         foreach ($this->conditions as $condition) {
             // 124.1 / 423.1.a — un état que le fait a NOTÉ se relit dans sa charge utile
-            // (`SubjectCondition` `#note-par-le-fait`, schéma 1.57).
-            if (!$condition->admits($instance, $facts)) {
+            // (`SubjectCondition` `#note-par-le-fait`, schéma 1.57). 710 / 711 — « *Mighty* » lit la
+            // Might que le détecteur a résolue (`SubjectCondition` `#mighty`).
+            if (!$condition->admits($instance, $facts, $might)) {
                 return false;
             }
         }
 
         return true;
+    }
+
+    /**
+     * `#sans-ce-tag` — l'objet du fait ne porte-t-il AUCUN des tags que le sujet nie ?
+     *
+     * @param list<string> $carried les `originId` des tags de l'objet
+     */
+    public function admitsTags(array $carried): bool
+    {
+        return array_intersect($this->lacksTags, $carried) === [];
     }
 
     /**
@@ -477,6 +508,7 @@ final readonly class TriggerListener
             designation: $this->designation,
             departsFromHere: $this->departsFromHere,
             firstOfTheGame: $this->firstOfTheGame,
+            lacksTags: $this->lacksTags,
         );
     }
 
@@ -527,6 +559,7 @@ final readonly class TriggerListener
             designation: $this->designation,
             departsFromHere: $this->departsFromHere,
             firstOfTheGame: $this->firstOfTheGame,
+            lacksTags: $this->lacksTags,
         );
     }
 

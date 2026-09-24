@@ -623,6 +623,12 @@ final class SequenceEffectParser
                 if ($eachMatch !== null) {
                     $eachTarget = $eachMatch['target'];
                     $eachTarget['bindingId'] ??= 'each_item';
+                    // "Spend any number of buffs. For each buff SPENT, channel 1 rune exhausted."
+                    // (Albus Ferros, task-158) - the participle names the objects the PREVIOUS
+                    // instruction acted upon (359.3.e.14, linked instructions), so the population
+                    // is a reference to that step's binding rather than every object: without it
+                    // the node read "for each [anything]" and lost what was counted.
+                    $eachTarget = $this->linkedToThePreviousStep($eachWords, $eachTarget, $steps);
                     $thenEffect = $this->parseWithPossiblePronounSubject($thenTokens);
                     $steps[] = ['kind' => 'for_each', 'each' => $eachTarget, 'effect' => $thenEffect];
                     $i++;
@@ -7025,6 +7031,45 @@ final class SequenceEffectParser
         return ($words[0] ?? null) === 'if';
     }
 
+    /**
+     * "For each buff SPENT" - a participle that names what the previous instruction did (359.3.e.14).
+     *
+     * The closed map is measured: one card of the corpus writes it (Albus Ferros, "spend any number
+     * of buffs. For each buff spent, ..."). Any other participle, or a previous step without a
+     * binding, leaves the population as the target parser read it.
+     *
+     * @param list<LexicalToken>        $eachWords
+     * @param array<string, mixed>      $eachTarget
+     * @param list<array<string, mixed>> $steps
+     *
+     * @return array<string, mixed>
+     */
+    private function linkedToThePreviousStep(array $eachWords, array $eachTarget, array &$steps): array
+    {
+        $last = $eachWords === [] ? null : mb_strtolower(end($eachWords)->raw);
+        $at = $steps === [] ? null : array_key_last($steps);
+        $previous = $at === null ? null : $steps[$at];
+
+        if ($last !== 'spent'
+            || !is_array($previous)
+            || ($previous['effectId'] ?? null) !== 'spend_buff'
+            || !is_array($previous['target'] ?? null)
+        ) {
+            return $eachTarget;
+        }
+
+        // The spent objects are named by the previous step's binding, minted here when that step
+        // did not already carry one - the counter every binding of a run shares.
+        $binding = $previous['target']['bindingId'] ?? null;
+        if (!is_string($binding)) {
+            $binding = 'binding_' . $this->nextBindingId++;
+            $steps[$at]['target']['bindingId'] = $binding;
+        }
+
+        $eachTarget['reference'] = ['role' => 'target_binding', 'targetBindingId' => $binding];
+
+        return $eachTarget;
+    }
     /**
      * @param list<LexicalToken> $sentence
      */
