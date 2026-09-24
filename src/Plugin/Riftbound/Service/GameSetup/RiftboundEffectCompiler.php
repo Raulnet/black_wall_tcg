@@ -2036,7 +2036,7 @@ final readonly class RiftboundEffectCompiler
             // ne change RIEN à ce que la carte exécute et tout à ce que sa résolution répète
             // (`#repeat-paye`) —, et refusée par son nom sinon ({@see AdditionalCostShape}
             // `#ce-quon-nomme`). La stance d'`alternate_play_cost` juste au-dessus.
-            $name = AdditionalCostShape::nameOf($ability);
+            $name = AdditionalCostShape::nameOf($ability, $this->additionalCostReaders());
 
             if ($name !== null) {
                 throw new EffectNotCompilable(EffectCompilationRefusal::UnsupportedAbility, $name);
@@ -5551,7 +5551,7 @@ final readonly class RiftboundEffectCompiler
     public function cardAdditionalCostOf(string $cardId): ?CardAdditionalCost
     {
         foreach ($this->additionalCostNodesOf($cardId) as $node) {
-            $cost = AdditionalCostShape::costOf($node);
+            $cost = AdditionalCostShape::costOf($node, $this->additionalCostReaders());
 
             if ($cost !== null) {
                 return $cost;
@@ -5605,7 +5605,7 @@ final readonly class RiftboundEffectCompiler
                 ? $ability
                 : ($ability['additionalCost'] ?? null);
 
-            if (!is_array($node) || AdditionalCostShape::nameOf($node) !== null) {
+            if (!is_array($node) || AdditionalCostShape::nameOf($node, $this->additionalCostReaders()) !== null) {
                 continue;
             }
 
@@ -5812,6 +5812,85 @@ final readonly class RiftboundEffectCompiler
     }
 
     /**
+     * <a id="les-lecteurs-du-cout-additionnel"></a>
+     * **356.2 — les deux lecteurs que le namer du coût additionnel emprunte** (task-156,
+     * {@see AdditionalCostReaders} `#pourquoi-emprunter`).
+     */
+    private function additionalCostReaders(): AdditionalCostReaders
+    {
+        return new AdditionalCostReaders(
+            fn (array $part, string $verb): ?TargetRequirement => $this->additionalCostDesignation($part, $verb),
+            fn (array $consequence): ?CompiledEffect => $this->additionalCostConsequence($consequence),
+        );
+    }
+
+    /**
+     * **428.1.a / 414.4 — la population d'un coût additionnel qui désigne**, ou `null` quand elle ne
+     * se lit pas (task-156).
+     *
+     * La forme de `activationKillCost()` : un seul objet (« *a* »), des types, le camp. Le corpus
+     * n'écrit que « *friendly* » (740.1.a) ; un coût payé sur un objet adverse serait un geste que la
+     * 357.2 ne décrit pas. L'épuisement ajoute l'état PRÊT, que l'exemple de la 414.4 exige : un objet
+     * déjà épuisé ne paierait rien (414.1.b).
+     *
+     * @param array<string, mixed> $part
+     */
+    private function additionalCostDesignation(array $part, string $verb): ?TargetRequirement
+    {
+        try {
+            $requirement = $this->requirement($part, 'target', 'additional_cost:' . $verb);
+        } catch (EffectNotCompilable) {
+            return null;
+        }
+
+        if ($requirement->controller !== TargetController::Friendly || $requirement->maximum !== null
+            || $requirement->zone !== null || ($verb === 'exhaust' && $requirement->state !== null)
+        ) {
+            return null;
+        }
+
+        return new TargetRequirement(
+            $requirement->cardTypeIds,
+            $requirement->controller,
+            $requirement->atBattlefield,
+            $requirement->atSourceLocation,
+            state: $verb === 'exhaust' ? TargetState::Ready : $requirement->state,
+            tags: $requirement->tags,
+            excludes: TargetExclusion::source(),
+            inCombat: $requirement->inCombat,
+        );
+    }
+
+    /**
+     * **356.4.f.1 / 359.2.b — la conséquence d'un coût additionnel**, compilée, ou `null` quand elle
+     * ne se lit pas (task-156, `Clockwork Keeper`).
+     *
+     * Elle s'exécute quand le permanent résout, sans item à reprendre
+     * ({@see CardAdditionalCost} `#la-consequence-dun-permanent`) : un pas qui DÉSIGNE, choisit une
+     * Location, demande un « *you may* » ou joue une carte s'arrêterait, et il est refusé ici.
+     *
+     * @param array<string, mixed> $consequence
+     */
+    private function additionalCostConsequence(array $consequence): ?CompiledEffect
+    {
+        try {
+            $steps = $this->flatten($consequence);
+        } catch (EffectNotCompilable) {
+            return null;
+        }
+
+        foreach ($steps as $step) {
+            if ($step->requirement !== null || $step->eachRequirement !== null || $step->amongRequirement !== null
+                || $step->choosesLocation || $step->optional || $step->play !== null
+            ) {
+                return null;
+            }
+        }
+
+        return $steps === [] ? null : new CompiledEffect($steps);
+    }
+
+    /**
      * **357.2 / 422 — « *Discard a spell* », « *Discard 1* » listé comme COÛT**, ou le refus qui
      * nomme ce que la carte demande de plus.
      *
@@ -6008,7 +6087,7 @@ final readonly class RiftboundEffectCompiler
         $additional = $ability['additionalCost'] ?? null;
 
         if (is_array($additional)) {
-            $name = AdditionalCostShape::nameOf($additional);
+            $name = AdditionalCostShape::nameOf($additional, $this->additionalCostReaders());
 
             if ($name !== null) {
                 throw new EffectNotCompilable(EffectCompilationRefusal::UnsupportedAbility, $name);
@@ -10451,7 +10530,7 @@ final readonly class RiftboundEffectCompiler
         $onEach = !$onSource && !$onEventObject && $bound === null && $this->namesEachObject($node, 'target');
 
         $described = !$onSource && !$onEventObject && $bound === null
-            ? $this->requirement($node, 'target', $effectId, $onEach, bindings: $bindings)
+            ? $this->requirement($node, 'target', $effectId, $onEach, bindings: $bindings, readsExactly: true)
             : null;
 
         return new EffectStep(
@@ -13294,6 +13373,7 @@ final readonly class RiftboundEffectCompiler
         bool $mayAskALocation = false,
         bool $anyCardInZone = false,
         ?int $exactly = null,
+        bool $readsExactly = false,
     ): TargetRequirement {
         // 818.1.b.1 — la cible d'un `attach` se lit dans `attachTo` et non dans `target`
         // (`ExecutableEffect` `#deux-selecteurs`). Le champ est un PARAMÈTRE et non une question
@@ -13316,6 +13396,27 @@ final readonly class RiftboundEffectCompiler
         // voudrait rien dire.
         $maximum = $each ? null : $this->targetMaximum($target, $effectId, $determiner);
 
+        // <a id="exactement-n"></a>
+        // 355.8 / 355.9 (task-156) — « *Give **two** friendly units each +2 [M]* » (`Back to Back`) :
+        // la grammaire écrit `determiner: exactly` et un nombre constant. Ce sont N désignations
+        // DISTINCTES et toutes obligatoires — la 355.8 exige un choix valide pour chaque cible —,
+        // donc le plancher ET le plafond de la 355.14 (`TargetRequirement` `#le-quinzieme`). Lu
+        // pour le seul appelant qui le demande : un modificateur.
+        $readExact = $readsExactly && !$each && $exactly === null && $determiner === 'exactly';
+
+        if ($readExact) {
+            $quantity = $target['quantity'] ?? null;
+            $exactly = is_array($quantity) && ($quantity['kind'] ?? null) === 'constant'
+                && is_int($quantity['amount'] ?? null) && $quantity['amount'] >= 2 ? $quantity['amount'] : null;
+
+            if ($exactly === null) {
+                throw new EffectNotCompilable(
+                    EffectCompilationRefusal::TargetingEffect,
+                    $effectId . ':determiner:exactly:quantity',
+                );
+            }
+        }
+
         if ($maximum !== null && $exactly !== null) {
             // 355.13 contre 355.14 — « *up to* » dit que zéro est une réponse, un montant dit
             // combien il en faut : les deux ensemble se contrediraient. **Zéro occupant.**
@@ -13325,7 +13426,7 @@ final readonly class RiftboundEffectCompiler
             );
         }
 
-        if ($maximum === null && ($determiner !== $expected || ($target['quantity'] ?? null) !== null)) {
+        if ($maximum === null && !$readExact && ($determiner !== $expected || ($target['quantity'] ?? null) !== null)) {
             throw new EffectNotCompilable(
                 EffectCompilationRefusal::TargetingEffect,
                 $effectId . ':determiner:' . $determiner,

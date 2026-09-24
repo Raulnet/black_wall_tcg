@@ -492,6 +492,19 @@ final readonly class RiftboundPlayableCards
             // déclare pas, donc la forme nue EST la forme qui le paie.
             $cardAdditional = $this->effects->cardAdditionalCostOf((string) $card['cardId']);
             $mandatory = $cardAdditional !== null && !$cardAdditional->optional;
+
+            // 204.2.a / 402.3 (task-156) — « *must be paid to finalize* » : un coût OBLIGATOIRE dont
+            // la désignation n'a aucune candidate (`Cruel Patron` sans unité amie) rend la carte
+            // injouable, exactement comme un pool qui ne couvre pas. Une carte déjà sur la Chain a
+            // PAYÉ sa désignation (`pending()` la relit ici) : l'objet tué n'est plus là, et la
+            // question ne se repose pas.
+            if ($mandatory && $board->chain()->zone->find($instanceId) === null
+                && !$this->targets->costDesignations($board, $seatIndex, $cardAdditional->costs)
+            ) {
+                $unplayable[] = UnplayableHandCard::because($instanceId, UnplayableReason::CostNotPayable);
+
+                continue;
+            }
             $cost = $this->costOf(
                 $board,
                 $seatIndex,
@@ -620,6 +633,9 @@ final readonly class RiftboundPlayableCards
                 max(0, $player->hand->count() - ($player->hand->find($instanceId) === null ? 0 : 1)),
                 // 702.2.b — combien d'unités amies portent un buff à dépenser.
                 $this->buffedUnitsOf($board, $seatIndex),
+                // 428.1.a / 414.4 (task-156) — les désignations du coût de CARTE ont-elles une
+                // candidate (`RiftboundTargetChoice` `#un-cout-qui-designe-a-de-quoi`).
+                $cardAdditional === null || $this->targets->costDesignations($board, $seatIndex, $cardAdditional->costs),
             );
 
             $playable[] = new RiftboundPlayableCard(
@@ -954,6 +970,7 @@ final readonly class RiftboundPlayableCards
         int $xp = 0,
         int $discardable = 0,
         int $buffed = 0,
+        bool $designatable = true,
     ): array {
         $isUnit = in_array(self::UNIT_TYPE, $card['types'] ?? [], true);
         $cardId = (string) $card['cardId'];
@@ -1009,7 +1026,11 @@ final readonly class RiftboundPlayableCards
                     && ($amount->costs->discard === null ? 0 : $amount->costs->discard->amount) <= $discardable
                     // 702.2.b / 402.3 (task-151) — un buff ne se dépense que d'une unité amie
                     // buffée : sans elle, la forme déclarée n'est pas offerte.
-                    && ($amount->costs->spendBuff === null || $buffed > 0);
+                    && ($amount->costs->spendBuff === null || $buffed > 0)
+                    // 428.1.a / 414.4 (task-156) — un Kill ou un épuisement désigné demande une
+                    // candidate, la stance du buff juste au-dessus ({@see RiftboundTargetChoice}
+                    // `#un-cout-qui-designe-a-de-quoi`).
+                    && $designatable;
 
                 $total = $declaredCardTotal;
             } else {
@@ -1068,6 +1089,7 @@ final readonly class RiftboundPlayableCards
         if ($additional->costs->xp > $player->xp()
             || ($additional->costs->discard === null ? 0 : $additional->costs->discard->amount) > $discardable
             || ($additional->costs->spendBuff !== null && $this->buffedUnitsOf($board, $seatIndex) === 0)
+            || !$this->targets->costDesignations($board, $seatIndex, $additional->costs)
         ) {
             return null;
         }

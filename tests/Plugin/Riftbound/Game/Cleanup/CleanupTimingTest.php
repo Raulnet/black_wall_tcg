@@ -159,6 +159,9 @@ final class CleanupTimingTest extends TestCase
             // qui n'a pas eu lieu.
             'ItemRemoved',        // 319.5 — 383.3.b.1, la capacité quitte la Chain sans finaliser
             'StateChanged',       // 319.1 — 310.1, l'état a peut-être rouvert
+            // 414.4 (task-156) — un objet ami DÉSIGNÉ épuisé pour payer un coût additionnel de carte
+            // (`PlayCard` `#epuiser-pour-payer`) : un statut a changé.
+            'StatusChanged',      // 319.7 — 414.1
             // 357.2 (task-29, tranche 2) — un coût NON STANDARD payé. Deux déclencheurs et pas un :
             // un `exhaust` ou un `spend_buff` change un STATUT (319.7), un `kill` retire l'objet du
             // Board (319.6). Ils sont posés ensemble parce que la liste est payée d'un bloc, et

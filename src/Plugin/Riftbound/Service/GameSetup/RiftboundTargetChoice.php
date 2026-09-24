@@ -9,6 +9,7 @@ use App\Plugin\Riftbound\Game\Boardgame;
 use App\Plugin\Riftbound\Game\Chain\AbilitySection;
 use App\Plugin\Riftbound\Game\Chain\ChainItem;
 use App\Plugin\Riftbound\Game\Effect\ModeQuestion;
+use App\Plugin\Riftbound\Game\Play\ActivationCosts;
 use App\Plugin\Riftbound\Game\Play\DeflectBudget;
 use App\Plugin\Riftbound\Game\Play\PlayLocation;
 use App\Plugin\Riftbound\Game\Play\TargetRequirement;
@@ -96,6 +97,28 @@ final readonly class RiftboundTargetChoice
         // minimum (`#le-surcout-court`).
         private RiftboundDeflectCost $deflect,
     ) {
+    }
+
+    /**
+     * <a id="un-cout-qui-designe-a-de-quoi"></a>
+     * **402.3 / 357.2 — chaque composante qui DÉSIGNE un objet du Board a-t-elle une candidate ?**
+     * (task-156, `Cruel Patron`, `Meditation`).
+     *
+     * Le Kill (428.1.a), le buff dépensé (702.2.b) et l'objet épuisé (414.4) d'un coût additionnel de
+     * carte : une offre doit être vraie, donc une forme dont une désignation n'aurait aucune candidate
+     * n'est pas offerte — et une carte à coût OBLIGATOIRE (356.2.a.1) ne l'est pas du tout. Le MÊME
+     * lecteur que l'énumérateur de l'arrêt ({@see RiftboundActivationCostChoice}), donc ce qui est
+     * promis ici est ce qui sera demandé.
+     */
+    public function costDesignations(Boardgame $board, int $seatIndex, ActivationCosts $costs): bool
+    {
+        foreach ([$costs->kill?->requirement, $costs->spendBuff?->requirement, $costs->exhaust?->requirement] as $requirement) {
+            if ($requirement !== null && $this->targets->legalFor($board, $seatIndex, $requirement) === []) {
+                return false;
+            }
+        }
+
+        return true;
     }
 
     /**
@@ -590,7 +613,10 @@ final readonly class RiftboundTargetChoice
                 boundLocation: $boundLocation,
             );
 
-            if ($legal === []) {
+            // 355.8 / 355.14 (task-156) — un PLANCHER de N exige N candidates DISTINCTES : « *two
+            // friendly units each* » ne se joue pas sur une seule (`#exactement-n` chez le
+            // compilateur). Une clause à cible unique en exige une, ce que `[]` disait seul.
+            if ($legal === [] || count($legal) < ($requirement->minimum ?? 1)) {
                 return false;
             }
 

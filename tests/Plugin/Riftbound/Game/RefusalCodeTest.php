@@ -131,6 +131,9 @@ final class RefusalCodeTest extends TestCase
             // 702.2.b (task-151) — l'unité désignée pour dépenser un buff de COÛT n'est pas une amie
             // buffée du Board (`PlayCard::spendBuffForCost()`) : le jumeau du Kill juste au-dessus.
             'ActionNotOffered',
+            // 414.4 (task-156) — l'objet désigné pour un épuisement de COÛT n'est pas un ami prêt du
+            // Board (`PlayCard` `#epuiser-pour-payer`) : le jumeau du buff juste au-dessus.
+            'ActionNotOffered',
             // 416.3 — les deux gardes d'`assertRecycling()`, jumelles de celles de la 422.1.a
             // ci-dessus et de celles de la 436.1 au-dessus : une liste peut être contournée, une
             // règle non.

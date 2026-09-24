@@ -707,6 +707,14 @@ final readonly class PlayCard
         $this->cleanup->becomesOutstanding($game, CleanupTrigger::ItemFinalized);
 
         if (!$item->kind->resolvesOnFinalize() && $immediateAbilityEffect === null) {
+            // 359.2.b (task-156) — la conséquence d'un coût additionnel ne voyage qu'avec un PERMANENT
+            // ({@see CardAdditionalCost} `#la-consequence-dun-permanent`) : celle d'un sort est dans
+            // son effet, gardée par le fait `additional_cost_paid`. Une autre forme serait un pas
+            // que personne n'exécuterait.
+            if ($cardAdditional?->consequence !== null) {
+                throw new \LogicException('Rule 359.3.d: a spell carries its consequence in its own effect.');
+            }
+
             // 359.3 / 359.3.c — le sort reste sur la Chain et l'étape 2 s'ouvre : `finalize()` a
             // déjà accordé Priority (337.4). Le pas s'arrête ici, parce que c'est exactement là
             // qu'une fenêtre d'opportunité s'ouvre.
@@ -736,6 +744,7 @@ final readonly class PlayCard
             $card = null;
         } else {
             $card = $this->enterTheBoard($game, $seatIndex, $item, $isNonUnitGear);
+            $this->executeAdditionalConsequence($game, $seatIndex, $card, $cardAdditional);
         }
 
         $this->cleanup->becomesOutstanding($game, CleanupTrigger::BoardChanged);
@@ -2392,6 +2401,73 @@ final readonly class PlayCard
         $game->answerSuspendedResolution();
 
         return $card;
+    }
+
+    /**
+     * <a id="epuiser-pour-payer"></a>
+     * **414.4 — le contrôleur désigne UN objet ami PRÊT, et il est épuisé pour payer** (task-156,
+     * `Meditation`, {@see ActivationExhaust}).
+     *
+     * Le jumeau de {@see self::spendBuffForCost()} : même arrêt, même garde de siège. Un objet déjà
+     * épuisé ne paie rien (414.1.b), donc il est refusé plutôt qu'« épuisé » pour rien — l'exemple
+     * de la 414.4 est ce texte mot pour mot. Le geste est celui de `payNonStandard()` sur la source :
+     * la 414 ne nomme aucun événement.
+     *
+     * @throws TurnRuleViolationException 416.3 / 414.4 — rien n'attend, pas ce siège, ou pas cet objet
+     */
+    public function exhaustForCost(Boardgame $game, int $seatIndex, string $instanceId): CardInstance
+    {
+        $suspended = $this->assertPayingActivationCost($game, $seatIndex);
+        $card = $game->findCard($instanceId);
+
+        if ($card === null
+            || $game->locationOf($instanceId) === null
+            || $card->controllerIndex() !== $suspended->seatIndex
+            || $card->isExhausted()
+        ) {
+            throw new TurnRuleViolationException(
+                sprintf('Rule 414.4: "%s" is not a ready friendly object on the board.', $instanceId),
+                '414.4',
+                RefusalCode::ActionNotOffered,
+            );
+        }
+
+        $card->setExhausted(true);
+        $this->cleanup->becomesOutstanding($game, CleanupTrigger::StatusChanged);
+        $game->answerSuspendedResolution();
+
+        return $card;
+    }
+
+    /**
+     * **359.2.b / 356.4.f.1 — « *If you do, draw 1* », exécuté quand le permanent résout** (task-156,
+     * {@see CardAdditionalCost} `#la-consequence-dun-permanent`).
+     *
+     * `$cardAdditional` n'arrive ici que DÛ — déclaré à l'étape 2 (355.15) ou obligatoire —, donc sa
+     * présence EST la réponse à « *if you do* » ; aucun fait n'est relu. Le compilateur ne laisse
+     * passer qu'une conséquence qui ne désigne rien, donc elle ne peut pas s'arrêter : un arrêt ici
+     * serait une résolution sans item à reprendre, d'où la `LogicException`.
+     */
+    private function executeAdditionalConsequence(
+        Boardgame $game,
+        int $seatIndex,
+        CardInstance $card,
+        ?CardAdditionalCost $cardAdditional,
+    ): void {
+        if ($cardAdditional?->consequence === null) {
+            return;
+        }
+
+        $suspendedAt = $this->effects->execute(
+            $game,
+            $seatIndex,
+            $cardAdditional->consequence,
+            sourceInstanceId: $card->instanceId,
+        );
+
+        if ($suspendedAt !== null) {
+            throw new \LogicException('Rule 359.2.b: an additional cost consequence cannot suspend.');
+        }
     }
 
     /**

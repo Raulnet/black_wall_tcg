@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Plugin\Riftbound\Game\Play;
 
+use App\Plugin\Riftbound\Game\Effect\CompiledEffect;
+
 /**
  * **356.2 — le coût additionnel que la CARTE écrit, et ce que le payer déclenche** (task-143).
  *
@@ -44,6 +46,23 @@ namespace App\Plugin\Riftbound\Game\Play;
  * rien à inscrire sur l'item (355.15) et rien à offrir en seconde forme. Il entre dans le Total Cost
  * **dès l'offre**, et une carte dont la composante n'est pas payable n'est simplement pas offerte —
  * la 416.3 lue pour une carte, la stance de la 402.3.
+ *
+ * <a id="la-consequence-dun-permanent"></a>
+ * ## « *If you do, draw 1* » s'exécute quand le PERMANENT résout (task-156, `Clockwork Keeper`)
+ *
+ * ```
+ * 359.2.b. Execute all rules text on the card, from top to bottom.
+ * 356.4.f.1. … Clockwork Keeper … "As you play me, you may pay [C] as an additional cost. If you
+ *            do, draw 1." … They will draw a card, even though the optional additional cost was
+ *            reduced to 0.
+ * ```
+ *
+ * La conséquence d'un coût additionnel n'est pas une capacité déclenchée : c'est une ligne du texte
+ * de la carte, exécutée quand l'item résout (359.2.b) — pour une unité, dès sa finalisation (337.2).
+ * Elle voyage donc COMPILÉE avec le coût, et `PlayCard::complete()` l'exécute après l'entrée sur le
+ * Board, **seulement** quand ce coût lui arrive — déclaré, ou obligatoire. **Seul un permanent la
+ * porte** : la grammaire range celle d'un sort dans l'effet du sort lui-même, gardée par
+ * « *paid_additional_cost* » (`PlayCostAbilityParser`), et `complete()` lève sur l'autre cas.
  */
 final readonly class CardAdditionalCost
 {
@@ -55,15 +74,16 @@ final readonly class CardAdditionalCost
      *                                       site unique du Total Cost et bornée par la 356.6
      * @param bool            $waivesBaseCost 356.1.b — « *ignore this spell's cost* » : la composante
      *                                       de base tombe à zéro EN TÊTE de la chaîne
-     * @param bool            $gatesAnEffect 356.4.f.1 — « *If you do, draw 1* » : payer ajoute une
-     *                                       instruction, lue à la résolution par le pas qu'elle garde
+     * @param CompiledEffect|null $consequence 356.4.f.1 / 359.2.b — « *If you do, draw 1* » : payer
+     *                                       ajoute une instruction, exécutée quand le PERMANENT résout
+     *                                       (`#la-consequence-dun-permanent`)
      */
     public function __construct(
         public bool $optional,
         public ActivationCosts $costs,
         public ?CardCost $reduction = null,
         public bool $waivesBaseCost = false,
-        public bool $gatesAnEffect = false,
+        public ?CompiledEffect $consequence = null,
     ) {
     }
 

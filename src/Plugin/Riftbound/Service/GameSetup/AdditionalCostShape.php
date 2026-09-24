@@ -6,6 +6,8 @@ namespace App\Plugin\Riftbound\Service\GameSetup;
 
 use App\Plugin\Riftbound\Game\Play\ActivationCosts;
 use App\Plugin\Riftbound\Game\Play\ActivationDiscard;
+use App\Plugin\Riftbound\Game\Play\ActivationExhaust;
+use App\Plugin\Riftbound\Game\Play\ActivationKill;
 use App\Plugin\Riftbound\Game\Play\ActivationSpendBuff;
 use App\Plugin\Riftbound\Game\Play\AdditionalCost;
 use App\Plugin\Riftbound\Game\Play\CardAdditionalCost;
@@ -90,10 +92,12 @@ final class AdditionalCostShape
      * quand la forme est **lisible** (`#repeat-se-lit`).
      *
      * @param array<string, mixed> $node le nœud `additional_cost` de l'artefact
+     * @param AdditionalCostReaders|null $readers les lecteurs du compilateur
+     *                                            ({@see AdditionalCostReaders} `#pourquoi-emprunter`)
      */
-    public static function nameOf(array $node): ?string
+    public static function nameOf(array $node, ?AdditionalCostReaders $readers = null): ?string
     {
-        return self::read($node)[1];
+        return self::read($node, $readers)[1];
     }
 
     /**
@@ -110,9 +114,9 @@ final class AdditionalCostShape
      *
      * @param array<string, mixed> $node le nœud `additional_cost` de l'artefact
      */
-    public static function costOf(array $node): ?CardAdditionalCost
+    public static function costOf(array $node, ?AdditionalCostReaders $readers = null): ?CardAdditionalCost
     {
-        return self::read($node)[0];
+        return self::read($node, $readers)[0];
     }
 
     /**
@@ -124,9 +128,9 @@ final class AdditionalCostShape
      *
      * @return array{0: CardAdditionalCost|null, 1: string|null}
      */
-    private static function read(array $node): array
+    private static function read(array $node, ?AdditionalCostReaders $readers): array
     {
-        $refusal = self::refusalOf($node);
+        $refusal = self::refusalOf($node, $readers);
 
         if ($refusal !== null) {
             return [null, $refusal];
@@ -140,7 +144,7 @@ final class AdditionalCostShape
             return [null, null];
         }
 
-        return [self::compile($node), null];
+        return [self::compile($node, $readers), null];
     }
 
     /**
@@ -148,7 +152,7 @@ final class AdditionalCostShape
      *
      * @param array<string, mixed> $node
      */
-    private static function refusalOf(array $node): ?string
+    private static function refusalOf(array $node, ?AdditionalCostReaders $readers): ?string
     {
         // 356.2.a.1 / 356.4.a — « *on the card being played **or another card*** ». Un coût que
         // cette carte impose aux AUTRES n'est pas son coût : c'est une passive (363), et la 356.2
@@ -181,7 +185,7 @@ final class AdditionalCostShape
         // 356.7 / 357.2 puis 356.4.f — ce qu'il faut PAYER, et ce que payer déclenche. Une forme
         // dont les DEUX moitiés se lisent n'est plus refusée ; tout le reste garde le nom qu'il
         // portait, au caractère près, pour que la couverture reste comparable ligne à ligne.
-        return self::compile($node) === null ? $name : null;
+        return self::compile($node, $readers) === null ? $name : null;
     }
 
     /**
@@ -190,9 +194,9 @@ final class AdditionalCostShape
      *
      * @param array<string, mixed> $node
      */
-    private static function compile(array $node): ?CardAdditionalCost
+    private static function compile(array $node, ?AdditionalCostReaders $readers): ?CardAdditionalCost
     {
-        $costs = self::componentsOf($node);
+        $costs = self::componentsOf($node, $readers);
 
         if ($costs === null) {
             return null;
@@ -223,6 +227,9 @@ final class AdditionalCostShape
             'waive_own_cost' => ($consequence['resource'] ?? null) === 'all'
                 ? new CardAdditionalCost($optional, $costs, waivesBaseCost: true)
                 : null,
+            // 356.4.f.1 / 359.2.b (task-156) — « *If you do, draw 1* » : une INSTRUCTION, compilée
+            // par le lecteur du compilateur ({@see CardAdditionalCost} `#la-consequence-dun-permanent`).
+            'action' => self::withConsequence($optional, $costs, $consequence, $readers),
             default => null,
         };
     }
@@ -265,7 +272,7 @@ final class AdditionalCostShape
      *
      * @param array<string, mixed> $node
      */
-    private static function componentsOf(array $node): ?ActivationCosts
+    private static function componentsOf(array $node, ?AdditionalCostReaders $readers): ?ActivationCosts
     {
         $energy = 0;
         $power = 0;
@@ -274,6 +281,8 @@ final class AdditionalCostShape
         $domains = [];
         $discard = null;
         $spendBuff = null;
+        $kill = null;
+        $exhaust = null;
         $parts = self::partsOf($node);
 
         if ($parts === []) {
@@ -314,6 +323,26 @@ final class AdditionalCostShape
 
                 if ($spendBuff === null) {
                     return null;
+                }
+
+                continue;
+            }
+
+            // 428.1.a / 414.4 (task-156) — `#tuer-ou-epuiser` : les deux composantes qui désignent un
+            // objet du Board par un FILTRE, lu par le lecteur de cibles du compilateur.
+            if (in_array($part['kind'] ?? null, ['kill', 'exhaust'], true)) {
+                $designated = self::designationOf($part, $readers);
+
+                if ($designated === null
+                    || ($designated instanceof ActivationKill ? $kill : $exhaust) !== null
+                ) {
+                    return null;
+                }
+
+                if ($designated instanceof ActivationKill) {
+                    $kill = $designated;
+                } else {
+                    $exhaust = $designated;
                 }
 
                 continue;
@@ -360,8 +389,52 @@ final class AdditionalCostShape
             new CardCost($energy, $power, $domains, $anyPower),
             xp: $xp,
             discard: $discard,
+            kill: $kill,
             spendBuff: $spendBuff,
+            exhaust: $exhaust,
         );
+    }
+
+    /**
+     * <a id="tuer-ou-epuiser"></a>
+     * **428.1.a / 414.4 — « *kill a friendly unit* », « *exhaust a friendly unit* » en coût
+     * additionnel** (task-156, `Cruel Patron`, `Meditation`), ou `null` quand la forme ne se lit pas.
+     *
+     * La population est un FILTRE, donc elle se lit par le lecteur de cibles du compilateur
+     * ({@see AdditionalCostReaders} `#pourquoi-emprunter`) ; sans lui, la forme reste refusée par son
+     * nom. La 355.10.c dit qu'un coût ne CIBLE pas (« *As an additional cost to play me, kill a
+     * friendly unit* doesn't target anything* »), donc ni la 809 ni un « *can't be chosen* » ne
+     * s'appliquent à cette désignation.
+     *
+     * @param array<string, mixed> $part
+     */
+    private static function designationOf(array $part, ?AdditionalCostReaders $readers): ActivationKill|ActivationExhaust|null
+    {
+        $verb = $part['kind'] ?? null;
+        $requirement = $readers === null || !is_string($verb) ? null : ($readers->designation)($part, $verb);
+
+        if ($requirement === null) {
+            return null;
+        }
+
+        return $verb === 'kill' ? new ActivationKill($requirement) : new ActivationExhaust($requirement);
+    }
+
+    /**
+     * **356.4.f.1 — « *If you do, draw 1* »**, la conséquence compilée, ou `null` quand elle ne se lit
+     * pas. Un OBLIGATOIRE n'a pas de « *if you do* » à garder (356.2.a.1) : zéro occupant, refusé.
+     *
+     * @param array<string, mixed> $consequence
+     */
+    private static function withConsequence(
+        bool $optional,
+        ActivationCosts $costs,
+        array $consequence,
+        ?AdditionalCostReaders $readers,
+    ): ?CardAdditionalCost {
+        $compiled = $readers === null || !$optional ? null : ($readers->instruction)($consequence);
+
+        return $compiled === null ? null : new CardAdditionalCost($optional, $costs, consequence: $compiled);
     }
 
     /**

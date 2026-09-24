@@ -729,10 +729,15 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         'ogn-032-298',
         'ogn-039-298',
         'ogn-039a-298',
+        // **356.4.f.1 / 359.2.b (task-156)** — `Clockwork Keeper` : un coût optionnel en ressource
+        // dont la conséquence s'exécute quand l'unité résout.
+        'ogn-044-298',
         // **356.4.a / 469.1 (task-140)** — `Find Your Center` : « *this costs [2] less* » quand un
         // adversaire approche du Victory Score. La remise se lit au site du coût et ne cible rien,
         // donc elle entre dans les DEUX listes — au prix imprimé, sur ce plateau.
         'ogn-047-298',
+        // **414.4 (task-156)** — `Meditation` : sa forme nue se joue, sa forme déclarée désigne.
+        'ogn-048-298',
         'ogn-049-298',
         'ogn-051-298',
         'ogn-052-298',
@@ -1225,11 +1230,14 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         'ogn-032-298',
         'ogn-039-298',
         'ogn-039a-298',
+        'ogn-044-298',
         'ogn-046-298',
         // **356.4.a / 469.1 (task-140)** — `Find Your Center` : « *this costs [2] less* » quand un
         // adversaire approche du Victory Score. La remise se lit au site du coût et ne cible rien,
         // donc elle entre dans les DEUX listes — au prix imprimé, sur ce plateau.
         'ogn-047-298',
+        // **414.4 (task-156)** — `Meditation` : sa forme nue se joue, sa forme déclarée désigne.
+        'ogn-048-298',
         'ogn-049-298',
         'ogn-051-298',
         'ogn-052-298',
@@ -1341,6 +1349,9 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         'ogn-199-298',
         // task-151 — `Call to Glory` : même forme que `Wallop`, « *+3 [M]* ».
         'ogn-207-298',
+        // **204.2.a / 428.1.a (task-156)** — `Cruel Patron` : son Kill OBLIGATOIRE demande une unité
+        // amie, donc il n'entre que dans la liste où une unité est posée.
+        'ogn-208-298',
         'ogn-210-298',
         'ogn-211-298',
         'ogn-215-298',
@@ -1680,6 +1691,7 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         'ogn-146-298',   // Wallop — `ready`, task-151
         'ogn-168-298',
         'ogn-207-298',   // Call to Glory — `modifier` +3, task-151
+        'ogn-208-298',   // Cruel Patron — un Kill de coût OBLIGATOIRE, task-156 (pas un sort : son coût désigne)
         'ogs-003-024',   // Incinerate — `deal_damage`
         // **390.3 (task-142)** — les DEUX Replacements RETARDÉS : `Highlander` (« *The next time
         // it dies this turn, recall it exhausted instead* ») et `Tactical Retreat`. Les deux

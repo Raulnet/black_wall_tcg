@@ -40,6 +40,9 @@ enum ActivationCostComponent: string
     /** 702.2.b — une unité buffée amie, dont le buff est dépensé (task-151). */
     case SpendBuff = 'spend_buff';
 
+    /** 414.4 (task-156) — un objet ami PRÊT, désigné puis épuisé ({@see ActivationExhaust}). */
+    case Exhaust = 'exhaust';
+
     /**
      * **108.2.d / 108.7 — le `detail` de cette question voyage-t-il aux DEUX sièges ?**
      *
@@ -50,7 +53,7 @@ enum ActivationCostComponent: string
     public function isPublicInformation(): bool
     {
         return match ($this) {
-            self::Recycle, self::Kill, self::SpendBuff => true,
+            self::Recycle, self::Kill, self::SpendBuff, self::Exhaust => true,
             self::Discard => false,
         };
     }

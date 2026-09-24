@@ -143,6 +143,12 @@ final readonly class ActivationCosts
          * n'en demande pas — et « *Spend my buff* » n'en est pas un : c'est `ActivationCost::SpendBuff`.
          */
         public ?ActivationSpendBuff $spendBuff = null,
+        /**
+         * **356.2.b / 414.4 — l'objet ami PRÊT qu'un coût additionnel de carte fait épuiser**
+         * (task-156, {@see ActivationExhaust} `#le-cinquieme-qui-designe`). `null` quand le coût n'en
+         * demande pas — et « *[Exhaust]:* » n'en est pas un : c'est `ActivationCost::Exhaust`.
+         */
+        public ?ActivationExhaust $exhaust = null,
     ) {
     }
 
@@ -164,6 +170,7 @@ final readonly class ActivationCosts
         return ($this->discard === null ? 0 : $this->discard->amount)
             + ($this->kill === null ? 0 : 1)
             + ($this->spendBuff === null ? 0 : 1)
+            + ($this->exhaust === null ? 0 : 1)
             + ($this->recycle === null ? 0 : $this->recycle->amount);
     }
 
@@ -204,17 +211,24 @@ final readonly class ActivationCosts
         // 702.2.b (task-151) — le buff désigné se range après le Kill et avant le recyclage : la
         // même convention nommée, et aucune carte n'écrit les deux.
         $spent = $this->spendBuff === null ? 0 : 1;
+        // 414.4 (task-156) — l'objet épuisé se range après le buff et avant le recyclage : la même
+        // convention nommée, et aucune carte n'écrit les deux.
+        $exhausted = $this->exhaust === null ? 0 : 1;
 
-        if ($this->discard !== null && $remaining > $recycled + $killed + $spent) {
+        if ($this->discard !== null && $remaining > $recycled + $killed + $spent + $exhausted) {
             return ActivationCostComponent::Discard;
         }
 
-        if ($this->kill !== null && $remaining > $recycled + $spent) {
+        if ($this->kill !== null && $remaining > $recycled + $spent + $exhausted) {
             return ActivationCostComponent::Kill;
         }
 
-        if ($this->spendBuff !== null && $remaining > $recycled) {
+        if ($this->spendBuff !== null && $remaining > $recycled + $exhausted) {
             return ActivationCostComponent::SpendBuff;
+        }
+
+        if ($this->exhaust !== null && $remaining > $recycled) {
+            return ActivationCostComponent::Exhaust;
         }
 
         return $this->recycle === null ? null : ActivationCostComponent::Recycle;
@@ -234,6 +248,7 @@ final readonly class ActivationCosts
             ActivationCostComponent::Recycle => $this->recycle?->requirement,
             ActivationCostComponent::Kill => $this->kill?->requirement,
             ActivationCostComponent::SpendBuff => $this->spendBuff?->requirement,
+            ActivationCostComponent::Exhaust => $this->exhaust?->requirement,
         };
     }
 
@@ -295,6 +310,12 @@ final readonly class ActivationCosts
             // 702.2.b (task-151) — un buff DÉSIGNÉ, jamais celui de la source (`spend_buff`, sans
             // montant) : la forme de `kill:1`.
             $identifiers[] = 'spend_buff:1';
+        }
+
+        if ($this->exhaust !== null) {
+            // 414.4 (task-156) — un objet DÉSIGNÉ et épuisé, jamais la source (`exhaust`, sans
+            // montant, est « *[Exhaust]:* ») : la forme de `kill:1`.
+            $identifiers[] = 'exhaust:1';
         }
 
         if ($this->discard !== null) {
