@@ -141,7 +141,7 @@ final readonly class Hide
         $this->payments->spend($player, $cost, $for);
 
         $origin->remove($instanceId);
-        $this->zones->into($card, ZoneId::FacedownZone, $battlefield->facedownZone);
+        $this->zones->into($game, $card, ZoneId::FacedownZone, $battlefield->facedownZone);
         // 811.1.b — « *Beginning on the next turn* » : le tour d'arrivée, noté APRÈS le transfert
         // (`#le-tour-est-note`).
         $card->markHiddenAt($game->turnNumber());

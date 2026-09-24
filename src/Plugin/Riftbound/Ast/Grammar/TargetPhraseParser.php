@@ -1072,6 +1072,8 @@ final class TargetPhraseParser
         $cardTypeIds = [];
         $hasKeywordIds = [];
         $lacksKeywordIds = [];
+        /** Schema 2.164 — a keyword-defined population in UNION with the type list (`or [Hidden] card`). */
+        $alternativeKeywordIds = [];
         /** Keyword words spliced out of the working list mid-loop; added back to `consumed`. */
         $keywordAfterConnectorWords = 0;
         // "[Hidden] cards" - a keyword NAME used adjectivally before a noun,
@@ -1161,7 +1163,11 @@ final class TargetPhraseParser
                     && (in_array($afterKeyword, self::OBJECT_TYPE_WORDS, true)
                         || in_array($afterKeyword, self::GENERIC_OBJECT_WORDS, true))
                 ) {
-                    $hasKeywordIds[] = $secondKeyword;
+                    // Schema 2.164: the keyword qualifies the SECOND member of an inclusive-or
+                    // list, never the first. Storing it in hasKeywordIds made the filter read
+                    // "(gear or unit) WITH [Hidden]" - narrower than the card, and wrong on every
+                    // face-down [Hidden] card it names. It is an ALTERNATIVE population instead.
+                    $alternativeKeywordIds[] = $secondKeyword;
                     array_splice($canonicalWords, $pos + 1, 1);
                     $count--;
                     $keywordAfterConnectorWords++;
@@ -2239,6 +2245,10 @@ final class TargetPhraseParser
         // and the reason the corpus diff of this repair is one line on one artifact.
         if ($lacksKeywordIds !== []) {
             $filter['lacksKeywordIds'] = $lacksKeywordIds;
+        }
+        // Schema 2.164 - one corpus card (Pack of Wonders), so the key stays off every other selector.
+        if ($alternativeKeywordIds !== []) {
+            $filter['alternativeKeywordIds'] = $alternativeKeywordIds;
         }
         // Schema 2.163 - one corpus card (Sabotage), so the key stays off every other selector.
         if ($lacksCardTypeIds !== []) {

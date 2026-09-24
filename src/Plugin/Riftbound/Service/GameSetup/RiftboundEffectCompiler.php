@@ -2335,7 +2335,7 @@ final readonly class RiftboundEffectCompiler
         // porte désormais (`ordinalFilter()`). Tout le reste est refusé **par son genre**, et
         // AVANT le `logic` (`assertEventLogic()`) — cet ordre décide de ce qui est vrai là-bas :
         // un `or` qui l'atteint ne relie que la clef `events`.
-        [$filterOrdinal, $matchesFilter] = $this->triggerFilters(
+        [$filterOrdinal, $matchesFilter, $firstOfTheGame] = $this->triggerFilters(
             $trigger['filters'] ?? null,
             $trigger['events'] ?? null,
         );
@@ -2410,6 +2410,7 @@ final readonly class RiftboundEffectCompiler
             $filterOrdinal,
             $trigger['reference'] ?? null,
             $matchesFilter,
+            $firstOfTheGame,
         );
 
         $alternatives = is_array($trigger['alternatives'] ?? null) ? array_values($trigger['alternatives']) : [];
@@ -2531,7 +2532,7 @@ final readonly class RiftboundEffectCompiler
      * | Ce que porte le filtre | Ici |
      * |---|---|
      * | `scope: this_turn` | accepté — c'est ce que le registre porte |
-     * | `scope: this_game` (2 cartes) | refusé : un registre de PARTIE n'existe pas, et le tour se vide |
+     * | `scope: this_game` | accepté pour la seule « *first Beginning Phase* » (`#la-premiere-de-la-partie`), refusé ailleurs |
      * | `phase` non nul (1 carte) | refusé : « *during your Beginning Phase* » est une circonstance de la famille C (`window`), qui ne connaît que le Showdown et le Combat |
      * | `eventId` qui ne nomme pas l'événement écouté | refusé : le compte porterait sur un autre fait que celui qui déclenche |
      * | tout autre `kind` | refusé **par son genre** |
@@ -2564,19 +2565,22 @@ final readonly class RiftboundEffectCompiler
      *
      * @param list<mixed>|null $events les identifiants d'événements écoutés, tels que l'artefact les porte
      *
-     * @return array{int|null, array<string, mixed>|null} le rang de la 383.1, et le `SelectorFilterNode` d'un `matches_filter`
+     * @return array{int|null, array<string, mixed>|null, bool} le rang de la 383.1, le `SelectorFilterNode` d'un
+     *                                                        `matches_filter`, et la première Beginning Phase de la
+     *                                                        partie (`#la-premiere-de-la-partie`)
      *
      * @throws EffectNotCompilable
      */
     private function triggerFilters(mixed $filters, mixed $events): array
     {
         if (!is_array($filters) || $filters === []) {
-            return [null, null];
+            return [null, null, false];
         }
 
         $listened = is_array($events) ? $events : [];
         $ordinal = null;
         $matches = null;
+        $firstOfTheGame = false;
 
         foreach ($filters as $filter) {
             $kind = is_array($filter) ? ($filter['kind'] ?? null) : null;
@@ -2594,11 +2598,44 @@ final readonly class RiftboundEffectCompiler
                 );
             }
 
+            if ($this->isTheFirstBeginningPhaseOfTheGame($filter, $listened)) {
+                $firstOfTheGame = true;
+
+                continue;
+            }
+
             $this->assertOrdinalScope($filter, $listened);
             $ordinal = $this->readOrdinal($filter, $ordinal);
         }
 
-        return [$ordinal, $matches];
+        return [$ordinal, $matches, $firstOfTheGame];
+    }
+
+    /**
+     * <a id="la-premiere-de-la-partie"></a>
+     * **115.2 / 483.7 — « *At the start of each player's FIRST Beginning Phase* »** (`Obelisk of
+     * Power`, `The Arena's Greatest`, task-155) : l'unique `scope: this_game` que ce moteur lit.
+     *
+     * Aucun registre de PARTIE n'est écrit pour elle, parce qu'un fait stocké la dit déjà : la
+     * Channel Phase suit la Beginning Phase dans chaque tour (315.2, 315.3), et `channelledSeats`
+     * note qu'un siège en a eu une (le fait que la 485.7 lit — `Boardgame::hasChannelled()`). À
+     * l'instant où SA Beginning Phase commence, un siège qui n'a jamais channelé en est donc à sa
+     * PREMIÈRE, quel que soit le numéro de tour et même si un tour supplémentaire s'est inséré
+     * (735-738) — la dérivation par `turnNumber` que ce champ existe pour ne pas écrire.
+     *
+     * **Une seule forme** : le rang 1, l'événement `beginning_phase_started` et lui seul, aucune
+     * phase. Tout autre `this_game` garde son refus par son nom (`assertOrdinalScope()`).
+     *
+     * @param array<mixed> $filter
+     * @param list<mixed>  $events
+     */
+    private function isTheFirstBeginningPhaseOfTheGame(array $filter, array $events): bool
+    {
+        return ($filter['scope'] ?? null) === 'this_game'
+            && ($filter['ordinal'] ?? $filter['n'] ?? null) === 1
+            && ($filter['phase'] ?? null) === null
+            && in_array($filter['eventId'] ?? null, [null, GameEvent::BeginningPhaseStarted->value], true)
+            && $events === [GameEvent::BeginningPhaseStarted->value];
     }
 
     /**
@@ -3862,6 +3899,7 @@ final readonly class RiftboundEffectCompiler
         ?int $filterOrdinal = null,
         mixed $reference = null,
         ?array $matchesFilter = null,
+        bool $firstOfTheGame = false,
     ): TriggerListener {
         if (!is_array($subject)) {
             // Un artefact d'avant le schéma 2.150. `null` et « aucune restriction » s'y écrivaient
@@ -3957,6 +3995,7 @@ final readonly class RiftboundEffectCompiler
                 origin: $origin,
                 designation: $designation,
                 departsFromHere: $departsFromHere,
+                firstOfTheGame: $firstOfTheGame,
             );
         }
 
@@ -4024,6 +4063,7 @@ final readonly class RiftboundEffectCompiler
             origin: $origin,
             designation: $designation,
             departsFromHere: $departsFromHere,
+            firstOfTheGame: $firstOfTheGame,
         );
     }
 
@@ -13224,6 +13264,16 @@ final readonly class RiftboundEffectCompiler
             unset($target['filter']['hasKeywordIds']);
         }
 
+        // <a id="ou-une-carte-cachee"></a>
+        // 811.5 / 107.3 (CardAst 2.164) — « *gear, unit, OR [Hidden] card* » (`Pack of Wonders`,
+        // task-155) : une population en UNION, lue AVANT `targetTypes()` qui la refuserait sans
+        // savoir qu'elle est consommée ({@see TargetRequirement} `#la-population-alternative`).
+        $alternativeKeyword = $this->targetAlternativeKeyword($target, $zone, $effectId, $each);
+
+        if ($alternativeKeyword !== null) {
+            unset($target['filter']['alternativeKeywordIds']);
+        }
+
         // <a id="quelque-chose-dexhausted"></a>
         // 415.1 / 355.9.a — « *ready SOMETHING ELSE that's exhausted* » (`Miss Fortune, Captain`,
         // task-154) : la clause ne nomme aucune classification, et ce n'est pas un trou de
@@ -13314,6 +13364,8 @@ final readonly class RiftboundEffectCompiler
                 strval(...),
                 is_array($target['filter']['lacksCardTypeIds'] ?? null) ? $target['filter']['lacksCardTypeIds'] : [],
             )),
+            // 811.5 / 107.3 — « *or [Hidden] card* » (`#ou-une-carte-cachee`).
+            alternativeKeyword: $alternativeKeyword,
             // 464.2.c.3 — « *all enemy units in combat* » (`Cannon Barrage`, task-150).
             inCombat: in_array(
                 self::TARGET_IN_COMBAT,
@@ -13339,6 +13391,31 @@ final readonly class RiftboundEffectCompiler
         $ids = $target['filter']['hasKeywordIds'] ?? null;
 
         if ($zone === null || !is_array($ids) || count($ids) !== 1 || !is_string($ids[0] ?? null)) {
+            return null;
+        }
+
+        return PrintedOnlyKeyword::tryFrom($ids[0]);
+    }
+
+    /**
+     * **811.5 / 107.3 — le mot-clef IMPRIMÉ d'une population ALTERNATIVE**, ou `null`
+     * (`#ou-une-carte-cachee`).
+     *
+     * Une seule forme, celle du corpus : UN identifiant que {@see PrintedOnlyKeyword} connaît, sur
+     * une cible UNIQUE du Board d'un `return` — la seule action qui sache sortir une carte d'une
+     * Facedown Zone (`ReturnToHand` `#depuis-une-facedown-zone`). Toute autre forme garde son refus
+     * par son nom (`{effet}:filter:alternativeKeywordIds`) : un `each` compterait par un balayage
+     * qui ne visite pas les Facedown Zones, donc MOINS que la carte sans le dire.
+     *
+     * @param array<string, mixed> $target
+     */
+    private function targetAlternativeKeyword(array $target, ?TargetZone $zone, string $effectId, bool $each): ?PrintedOnlyKeyword
+    {
+        $ids = $target['filter']['alternativeKeywordIds'] ?? null;
+
+        if ($zone !== null || $each || $effectId !== ExecutableEffect::Return->value
+            || !is_array($ids) || count($ids) !== 1 || !is_string($ids[0] ?? null)
+        ) {
             return null;
         }
 

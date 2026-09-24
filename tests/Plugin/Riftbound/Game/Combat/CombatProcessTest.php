@@ -631,6 +631,8 @@ final class CombatProcessTest extends TestCase
                 'gains_defender_designation',
                 'gains_attacker_designation',
                 'permanent_killed',
+                // 319.6 (task-155) — la sortie du Board, après le déplacement de la morte.
+                'left_board',
                 'combat_won',
                 'conquered',
                 'combat_ended',

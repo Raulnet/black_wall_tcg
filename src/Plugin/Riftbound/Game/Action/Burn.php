@@ -147,7 +147,7 @@ final readonly class Burn
 
             $top = $cards[count($cards) - 1];
             $player->mainDeck->remove($top->instanceId);
-            $this->zones->into($top, ZoneId::Trash, $game->player($top->ownerIndex())->trash);
+            $this->zones->into($game, $top, ZoneId::Trash, $game->player($top->ownerIndex())->trash);
             $burned[] = $top;
         }
 

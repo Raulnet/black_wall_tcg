@@ -533,11 +533,12 @@ final class DerivedAmountShape
 
         $filter = is_array($of['filter'] ?? null) ? $of['filter'] : [];
 
-        foreach (['tags', 'lacksTags', 'namedConditions', 'lacksNamedConditions', 'statComparisons', 'excludes', 'hasNamedTag', 'hasKeywordIds'] as $field) {
-            $value = $filter[$field] ?? null;
-
-            if ($value !== null && $value !== []) {
-                throw new UnreadableDerivedAmount('count:zone:filter:' . $field);
+        // Une LISTE BLANCHE et non une liste noire (task-155) : `sharesNameWithSource` (« *each card
+        // with my name in your trash* », `Shadowblade Lurker`) n'était dans aucune des deux, donc
+        // il passait sans être lu — un compte de tout le Trash, PLUS que la carte, sans une erreur.
+        foreach ($filter as $field => $value) {
+            if (!in_array($field, ['cardTypeIds', 'controller'], true) && $value !== null && $value !== []) {
+                throw new UnreadableDerivedAmount('count:zone:filter:' . (is_string($field) ? $field : 'malformed'));
             }
         }
 

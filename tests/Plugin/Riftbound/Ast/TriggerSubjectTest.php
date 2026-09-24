@@ -201,13 +201,15 @@ final class TriggerSubjectTest extends TestCase
     }
 
     /**
-     * The value that keeps the field honest. `Treasure Trove` (ogn-186-298) reads "When this
-     * leaves THE BOARD" - a place this vocabulary cannot say (the tokenizer's `the play area`),
-     * which is neither an object nor one of the seven circumstances. Reporting `any` there would claim
-     * the trigger fires on every play, which is the class of wrong answer the whole change exists
-     * to stop; `unrecorded` says so instead, and the loss stays priced in `AstDiscardJournal`.
+     * The value that keeps the field honest. `Prize of Progress` (sfd-075-221) reads "an activated
+     * ability OF A GEAR", whose object this grammar cannot say. Reporting `any` there would claim
+     * the trigger fires on every activation, which is the class of wrong answer the whole change
+     * exists to stop; `unrecorded` says so instead, and the loss stays priced in `AstDiscardJournal`.
      *
-     * THIS TEST HAS NAMED THREE CARDS AND THE MOVES ARE THE POINT. `Heart of the Tempest`
+     * THIS TEST HAS NAMED FOUR CARDS AND THE MOVES ARE THE POINT. `Treasure Trove` (ogn-186-298)
+     * stood here until task-155: "When this leaves THE BOARD" read "the board" (the tokenizer's
+     * `the play area`) as a place, where it is the object of the verb (319.6) -
+     * `TriggerVerbMap` now reads "leave the play area" as one verb and the subject is `self`. `Heart of the Tempest`
      * (ven-155-166) left at schema 2.156 - "from anywhere other than your hand" became an `origin`
      * restriction - and `Aphelios, Exalted` (sfd-049-221) left at 2.159: "attach an Equipment TO
      * ME" is now a `participant` circumstance on a `self` subject (434.1.a.1). The docblock of
@@ -217,7 +219,8 @@ final class TriggerSubjectTest extends TestCase
      */
     public function test_a_restriction_this_grammar_cannot_read_says_so(): void
     {
-        self::assertSame('unrecorded', $this->subjectOf('ogn-186-298')['object']);
+        self::assertSame('unrecorded', $this->subjectOf('sfd-075-221')['object']);
+        self::assertSame('self', $this->subjectOf('ogn-186-298')['object'], '« leave the board » est un verbe (319.6)');
 
         // And the two cards that used to stand here, asserted from the other side: both are read
         // now, so the trio states every half of the moves rather than only the newest.

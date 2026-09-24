@@ -1331,15 +1331,14 @@ final class RiftboundEffectCompilerTest extends TestCase
      * chose — **un test qui garde un exemple périmé mesure la mauvaise chose sans le dire**.
      * **ET `draw` A CÉDÉ À SON TOUR le 2026-09-06** (task-87, tranche 2), qui lui a donné son cri
      * (413.1) : troisième remplacement de cette famille, même raison à chaque fois.
-     * `left_board` (351.1) prend la place parce qu'il est le dernier `EngineFact` du cas 3 dont le
-     * fait se produise à chaque Kill sans que personne puisse le décliner — la nature exacte que
-     * ce test mesure.
+     * `ability_activated` (399) prend la place depuis la task-155, qui a donné son cri à
+     * `left_board` : c'est le dernier `EngineFact` de la table.
      */
     public function test_a_trigger_on_an_event_this_engine_never_emits_is_refused(): void
     {
-        $this->artifact('sortie', [$this->triggered('left_board', $this->action('draw', 1))]);
+        $this->artifact('sortie', [$this->triggered('ability_activated', $this->action('draw', 1))]);
 
-        $this->assertRefused('sortie', EffectCompilationRefusal::UnemittedEvent, 'left_board');
+        $this->assertRefused('sortie', EffectCompilationRefusal::UnemittedEvent, 'ability_activated');
     }
 
     /**
@@ -2178,19 +2177,20 @@ final class RiftboundEffectCompilerTest extends TestCase
      * nommer **le muet**, jamais celui qui parle.
      *
      * **Le muet était `draw` jusqu'au 2026-09-06** (task-87, tranche 2), qui lui a donné son cri
-     * (413.1) : `left_board` (351.1) le remplace, pour la troisième fois et pour la même raison.
+     * (413.1) : `left_board` l'a remplacé, puis `ability_activated` (399) quand la task-155 a donné
+     * son cri à `left_board`.
      * Ce couple-là est par ailleurs celui des cinq `Irelia, Fervent`, que la tranche 1 a fait
      * entrer en donnant un émetteur aux DEUX moitiés d'un `or`.
      */
     public function test_an_or_with_one_unemitted_event_is_refused_on_that_event(): void
     {
         $ability = $this->triggered('card_played', $this->action('draw', 1));
-        $ability['trigger']['events'] = ['left_board', 'card_played'];
+        $ability['trigger']['events'] = ['ability_activated', 'card_played'];
         $ability['trigger']['logic'] = 'or';
 
         $this->artifact('ou-muet', [$ability]);
 
-        $this->assertRefused('ou-muet', EffectCompilationRefusal::UnemittedEvent, 'left_board');
+        $this->assertRefused('ou-muet', EffectCompilationRefusal::UnemittedEvent, 'ability_activated');
     }
 
     /**

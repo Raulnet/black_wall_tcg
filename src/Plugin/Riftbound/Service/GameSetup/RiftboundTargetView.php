@@ -394,6 +394,20 @@ final readonly class RiftboundTargetView implements AffectedObjects
             }
         }
 
+        // <a id="la-carte-face-cachee"></a>
+        // 107.3 / 811.5 — « *or [Hidden] card* » (`Pack of Wonders`, task-155) : la population
+        // alternative atteint les Facedown Zones, que le balayage du Board ne regarde pas
+        // ({@see TargetRequirement} `#la-population-alternative`). La carte cachée est contrôlée par
+        // le contrôleur du Battlefield (107.3.c), donc la restriction « *friendly* » s'y lit comme
+        // ailleurs ; son identité reste celle que la projection masque à l'autre siège (128.6).
+        if ($requirement->alternativeKeyword !== null && !$requirement->atSourceLocation) {
+            foreach ($board->battlefields() as $index => $battlefield) {
+                foreach ($battlefield->facedownZone->cards() as $card) {
+                    $candidates[] = [$card, RiftboundCardLocator::at(ZoneId::FacedownZone, $index)];
+                }
+            }
+        }
+
         // 355.9.a.4 / 107.4 — « *"Legend" refers to a legend in the Legend Zone* », et la Legend
         // Zone est du Board (107.4.c : la Champion Legend y est un Game Object). Balayée seulement
         // quand la clause admet une légende — « *something … exhausted* », task-154
@@ -831,8 +845,12 @@ final readonly class RiftboundTargetView implements AffectedObjects
         ?int $bounded = null,
         ?string $excluded = null,
     ): bool {
-        // 355.9 — une classification admise et aucune niée (`TargetRequirement` `#le-type-exclu`).
-        if (!$requirement->admitsTypes(array_values(array_map(strval(...), $card['types'] ?? [])))) {
+        // 355.9 — une classification admise et aucune niée (`TargetRequirement` `#le-type-exclu`),
+        // OU la population alternative d'un mot-clef imprimé (`#la-carte-face-cachee`).
+        if (!$requirement->admitsTypes(array_values(array_map(strval(...), $card['types'] ?? [])))
+            && ($requirement->alternativeKeyword === null
+                || !$this->printed->hasKeyword($instance, $requirement->alternativeKeyword))
+        ) {
             return false;
         }
 

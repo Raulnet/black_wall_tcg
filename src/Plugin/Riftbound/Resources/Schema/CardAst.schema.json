@@ -16,7 +16,7 @@
         "schemaVersion": {
             "type": "string",
             "enum": [
-                "2.163"
+                "2.164"
             ]
         },
         "cardId": {
@@ -512,6 +512,13 @@
                     "items": {
                         "$ref": "#/$defs/KeywordId"
                     }
+                },
+                "alternativeKeywordIds": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/$defs/KeywordId"
+                    },
+                    "$comment": "Schema 2.164. A keyword-defined population in UNION with cardTypeIds, never an extra restriction on it: 'Return another friendly gear, unit, OR [HIDDEN] CARD to its owner's hand' (Pack of Wonders, ogn-181-298) names three populations, the third being any card carrying the keyword - a face-down card included (rule 811.5: Hidden is a characteristic independent of being facedown; rule 107.3). Until 2.164 the keyword went to hasKeywordIds, which reads '(gear or unit) with [Hidden]'. Emitted only when non-empty - one corpus card."
                 },
                 "lacksCardTypeIds": {
                     "type": "array",

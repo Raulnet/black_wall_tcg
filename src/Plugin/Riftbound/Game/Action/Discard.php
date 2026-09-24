@@ -92,7 +92,7 @@ final readonly class Discard
         }
 
         $hand->remove($instanceId);
-        $this->zones->into($card, ZoneId::Trash, $game->player($card->ownerIndex())->trash);
+        $this->zones->into($game, $card, ZoneId::Trash, $game->player($card->ownerIndex())->trash);
 
         // 422.1.b — **après**, et c'est la règle qui le dit (`#apres`). L'événement porte l'objet
         // défaussé pour la même raison que celui d'un Kill : un déclenchement qui dit « quand JE

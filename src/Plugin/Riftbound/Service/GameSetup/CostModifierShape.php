@@ -668,16 +668,43 @@ final class CostModifierShape
 
         $of = is_array($counted['of'] ?? null) ? $counted['of'] : [];
 
-        if (($of['zone'] ?? null) !== null) {
-            // Compter au Trash ou au Deck : `AffectedObjects` n'énumère que le Board (107.1.d).
-            throw self::refuse('countedBy:zone');
-        }
-
         if (($of['determiner'] ?? null) !== 'each' || ($of['reference'] ?? null) !== null) {
             throw self::refuse('countedBy:determiner');
         }
 
+        if (($of['zone'] ?? null) !== null) {
+            return self::countedInTrash($of);
+        }
+
         return self::appliesTo($of['filter'] ?? null);
+    }
+
+    /**
+     * <a id="compter-le-trash"></a>
+     * **356.4 / 108.2.d — « *I cost [1] less for each card in your trash* »** (`Rhasa the Sunderer`,
+     * task-155).
+     *
+     * La population est le Trash du CONTRÔLEUR (« *your* », 740.1.a), public (108.2.d) et compté au
+     * calcul du coût comme n'importe quelle remise relue (358.2). La lecture est celle de
+     * `DerivedAmountShape` `#le-trash-du-controleur` — la seule zone hors Board qu'un compte lise —,
+     * donc toute autre zone, un autre propriétaire ou un filtre qu'une carte au Trash ne porte pas
+     * refusent par leur nom.
+     *
+     * @param array<string, mixed> $of
+     *
+     * @throws EffectNotCompilable
+     */
+    private static function countedInTrash(array $of): TargetRequirement
+    {
+        try {
+            return DerivedAmountShape::read(
+                ['kind' => 'count', 'of' => $of],
+                allowsMight: false,
+                countsAZone: true,
+            )->population ?? throw self::refuse('countedBy:zone');
+        } catch (UnreadableDerivedAmount $refusal) {
+            throw self::refuse('countedBy:' . $refusal->detail);
+        }
     }
 
     /**

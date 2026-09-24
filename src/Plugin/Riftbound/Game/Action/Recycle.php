@@ -79,7 +79,7 @@ final class Recycle
         // Inserted back to front so the list's own order survives: each insertAt(0) pushes the
         // previous one up, so walking it in reverse leaves $cards[0] as the very bottom card.
         foreach (array_reverse($cards) as $card) {
-            $this->zones->underneath($card, ZoneId::MainDeck, $owner->mainDeck);
+            $this->zones->underneath($game, $card, ZoneId::MainDeck, $owner->mainDeck);
         }
 
         // 416.1 — le fait est crié **après** que le recyclage a eu lieu, la forme de la 440.1.a :

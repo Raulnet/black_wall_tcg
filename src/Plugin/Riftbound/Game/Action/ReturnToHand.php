@@ -85,12 +85,21 @@ final readonly class ReturnToHand
             return false;
         }
 
+        // <a id="depuis-une-facedown-zone"></a>
+        // 421.4 — « *If a facedown card would change zones … its owner reveals it to all
+        // players* » (`Pack of Wonders`, task-155) : le cri de la révélation est posé AVANT le
+        // déplacement, la forme de `Cleanup` `#la-421-4` — la carte est encore face cachée à
+        // l'instant où elle est présentée (424.1). Le retour libère l'occupation (107.3.b).
+        if ($zone->id === ZoneId::FacedownZone) {
+            $game->emit(new EmittedEvent(GameEvent::Reveal, $card->ownerIndex(), null, [$card->instanceId]));
+        }
+
         $zone->remove($card->instanceId);
         // 124.1 — dégâts, compteur, statut, Might observée et attache tombent ici
         // (`#la-124-1-est-gratuite`) ; 186.1 — un TOKEN cesse d'y exister, et c'est le point de
         // passage qui le porte plutôt que cette ligne ({@see ZoneTransfer}).
         // 108.7 / 127.1 — la main du PROPRIÉTAIRE (`#le-proprietaire`).
-        $this->zones->into($card, ZoneId::Hand, $game->player($card->ownerIndex())->hand);
+        $this->zones->into($game, $card, ZoneId::Hand, $game->player($card->ownerIndex())->hand);
 
         $game->emit(new EmittedEvent(
             GameEvent::Returned,

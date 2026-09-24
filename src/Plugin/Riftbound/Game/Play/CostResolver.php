@@ -590,13 +590,33 @@ final readonly class CostResolver
             $modifier = $modifier->resolvedTo($amount);
         }
 
-        $times = $modifier->countedBy === null
-            ? 1
+        $times = match (true) {
+            $modifier->countedBy === null => 1,
+            // `CostModifierShape` `#compter-le-trash` — 108.2.d, le Trash du contrôleur de la source.
+            $modifier->countedBy->zone === TargetZone::Trash => $this->countedInTrash($game, $modifier->countedBy, $source),
             // 355.10.d — le MÊME évaluateur que les candidates d'un ciblage : « *pour chaque unité
             // amie à un battlefield* » est la même description, comptée au lieu d'être offerte.
-            : count($this->affected->matching($game, $source->controllerIndex(), $modifier->countedBy, $source->instanceId));
+            default => count($this->affected->matching($game, $source->controllerIndex(), $modifier->countedBy, $source->instanceId)),
+        };
 
         return $times === 0 ? null : [$modifier, $times];
+    }
+
+    /**
+     * **356.4 / 108.2.d — « *for each card in your trash* »** (`Rhasa the Sunderer`) : les cartes du
+     * Trash du contrôleur de la source que la classification admet, relues à chaque calcul (358.2).
+     */
+    private function countedInTrash(Boardgame $game, TargetRequirement $counted, CardInstance $source): int
+    {
+        $count = 0;
+
+        foreach ($game->player($source->controllerIndex())->trash->cards() as $card) {
+            if ($counted->admitsTypes($this->printed->cardTypesOf($card))) {
+                ++$count;
+            }
+        }
+
+        return $count;
     }
 
     /**

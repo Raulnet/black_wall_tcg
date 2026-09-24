@@ -1223,6 +1223,12 @@ final readonly class RiftboundTriggerDetector
             return [];
         }
 
+        // 115.2 / 483.7 — la PREMIÈRE Beginning Phase de ce siège : il n'a encore jamais channelé
+        // (315.3 suit 315.2 dans chaque tour — {@see TriggerListener} `#la-premiere-de-la-partie`).
+        if ($listener->firstOfTheGame && $board->hasChannelled($event->seatIndex)) {
+            return [];
+        }
+
         if (!$this->underTheRightCircumstances($board, $source, $listener)) {
             return [];
         }

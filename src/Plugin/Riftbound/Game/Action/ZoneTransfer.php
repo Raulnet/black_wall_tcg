@@ -4,7 +4,10 @@ declare(strict_types=1);
 
 namespace App\Plugin\Riftbound\Game\Action;
 
+use App\Plugin\Riftbound\Game\Boardgame;
 use App\Plugin\Riftbound\Game\CardInstance;
+use App\Plugin\Riftbound\Game\Trigger\EmittedEvent;
+use App\Plugin\Riftbound\Game\Trigger\GameEvent;
 use App\Plugin\Riftbound\Game\Zone;
 use App\Plugin\Riftbound\Game\ZoneId;
 
@@ -56,6 +59,27 @@ use App\Plugin\Riftbound\Game\ZoneId;
  * y attend légitimement sa résolution (186 l'y autorise en toutes lettres). Le prédicat s'écrit
  * donc en une ligne à partir de la règle, plutôt qu'en énumérant Trash, Main Deck, Rune Deck,
  * Champion Zone, Banishment et la main — six cases dont on oublierait la sixième.
+ *
+ * <a id="quitter-le-board"></a>
+ * ## Le cri de la sortie du Board est posé ICI, une fois pour toutes les actions (task-155)
+ *
+ * ```
+ * 319.6. [A Cleanup becomes Outstanding] After any number of Game Objects enter or leave the Board
+ * 124.1. Whenever a Game Object changes zones to or from a Non-Board Zone, all Temporary
+ *        Modifications of all kinds cease to be tracked on it in all capacities.
+ * ```
+ *
+ * Le Kill (428), le Bannissement (427), le retour en main (124.1), le Recall vers une zone hors
+ * Board, le recyclage et le placement dans une zone passent tous par ce point : `left_board` y est
+ * crié une fois, et aucune action n'a à s'en souvenir — la stance de la 186.1 ci-dessus. Il part
+ * **APRÈS** le déplacement (le fait est la sortie accomplie) et il regarde en arrière
+ * (`GameEvent::LeftBoard` `#quitter-regarde-en-arriere`), le siège étant le contrôleur d'AVANT.
+ *
+ * **Une carte FACE CACHÉE n'est pas un Game Object qui quitte le Board** (421.3 : ses propriétés
+ * sont celles que l'effet qui l'a posée définit, 107.3.e : une Facedown Zone n'est pas une
+ * Location), donc la quitter ne crie rien. **Les deux chemins de rune** — le recyclage de la 164.2
+ * et le Rune Deck de `AddAbilities` — ne passent pas ici et ne crient pas : l'unique écoutante du
+ * corpus (`Treasure Trove`, « *When this leaves the board* ») n'écoute qu'elle-même, un gear.
  */
 final readonly class ZoneTransfer
 {
@@ -67,14 +91,16 @@ final readonly class ZoneTransfer
      *                      propriétaire, 108.7 : la main du propriétaire) et que ce choix-là
      *                      appartient à la règle qu'applique l'appelant
      */
-    public function into(CardInstance $card, ZoneId $to, Zone $arrival): void
+    public function into(Boardgame $game, CardInstance $card, ZoneId $to, Zone $arrival): void
     {
+        $seat = $this->leavesTheBoard($card, $to) ? $card->controllerIndex() : null;
         // 124.1 — dégâts, compteur de Buff, statut Empowered, Might observée et attache tombent
         // ici, quand la ligne Board / Non-Board est franchie.
         $card->moveTo($to);
         $arrival->add($card);
 
         $this->applyTokenCessation($card, $to, $arrival);
+        $this->announceDeparture($game, $card, $seat);
     }
 
     /**
@@ -85,12 +111,36 @@ final readonly class ZoneTransfer
      * spells will be recycled to the Main Deck* ») — donc il y passe par la 186.1 et cesse
      * d'exister, ce qui est ce que cette méthode existe pour ne pas oublier.
      */
-    public function underneath(CardInstance $card, ZoneId $to, Zone $arrival): void
+    public function underneath(Boardgame $game, CardInstance $card, ZoneId $to, Zone $arrival): void
     {
+        $seat = $this->leavesTheBoard($card, $to) ? $card->controllerIndex() : null;
         $card->moveTo($to);
         $arrival->insertAt(0, $card);
 
         $this->applyTokenCessation($card, $to, $arrival);
+        $this->announceDeparture($game, $card, $seat);
+    }
+
+    /**
+     * **319.6 / 124.1 — ce transfert fait-il quitter le Board à un Game Object ?** (`#quitter-le-board`)
+     *
+     * La zone de départ est lue sur la carte AVANT `moveTo()`, qui la remplace.
+     */
+    private function leavesTheBoard(CardInstance $card, ZoneId $to): bool
+    {
+        $from = $card->zone();
+
+        return $from->isOnBoard() && $from !== ZoneId::FacedownZone && !$to->isOnBoard();
+    }
+
+    /** Le cri `left_board`, après le déplacement, au siège du contrôleur d'avant. */
+    private function announceDeparture(Boardgame $game, CardInstance $card, ?int $seat): void
+    {
+        if ($seat === null) {
+            return;
+        }
+
+        $game->emit(new EmittedEvent(GameEvent::LeftBoard, $seat, $card->instanceId));
     }
 
     /**

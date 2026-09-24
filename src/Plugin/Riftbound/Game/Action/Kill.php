@@ -264,7 +264,7 @@ final readonly class Kill
         $zone->remove($card->instanceId);
         // 124.1 (les dégâts tombent ici) et 186.1 (un token cesse d'exister au Trash), les deux
         // portées par le point de passage unique ({@see ZoneTransfer}).
-        $this->zones->into($card, ZoneId::Trash, $game->player($card->ownerIndex())->trash);
+        $this->zones->into($game, $card, ZoneId::Trash, $game->player($card->ownerIndex())->trash);
 
         return true;
     }

@@ -938,8 +938,10 @@ final class EffectExecutorTest extends TestCase
 
         $events = $game->drainEvents();
 
-        self::assertCount(1, $events);
+        // 319.6 — puis la sortie du Board, APRÈS le déplacement (task-155).
+        self::assertCount(2, $events);
         self::assertSame(GameEvent::PermanentKilled, $events[0]->event);
+        self::assertSame(GameEvent::LeftBoard, $events[1]->event);
         self::assertSame($victim->instanceId, $events[0]->sourceInstanceId, 'rule 808.1.d.3');
         self::assertSame(1, $events[0]->seatIndex, 'le contrôleur de l’unité morte');
     }
@@ -995,8 +997,10 @@ final class EffectExecutorTest extends TestCase
 
         $events = $game->drainEvents();
 
-        self::assertCount(1, $events);
+        // 319.6 — puis la sortie du Board, APRÈS le déplacement (task-155).
+        self::assertCount(2, $events);
         self::assertSame(GameEvent::Banish, $events[0]->event, 'rule 427 — et surtout PAS permanent_killed');
+        self::assertSame(GameEvent::LeftBoard, $events[1]->event);
         self::assertSame($victim->instanceId, $events[0]->sourceInstanceId);
         self::assertSame(1, $events[0]->seatIndex, 'le contrôleur de la carte bannie');
     }
@@ -2395,7 +2399,13 @@ final class EffectExecutorTest extends TestCase
 
         self::assertSame(
             [$second->instanceId, $first->instanceId],
-            array_map(static fn (object $e): ?string => $e->sourceInstanceId, $game->drainEvents()),
+            array_map(
+                static fn (object $e): ?string => $e->sourceInstanceId,
+                array_values(array_filter(
+                    $game->drainEvents(),
+                    static fn (object $e): bool => $e->event === GameEvent::PermanentKilled,
+                )),
+            ),
             '808.1.d.3 — les morts sont annoncées dans l’ordre de l’ensemble',
         );
     }

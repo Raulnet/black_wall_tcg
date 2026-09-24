@@ -106,7 +106,7 @@ final readonly class Banish
         $location = $game->locationOf($card->instanceId);
 
         $zone->remove($card->instanceId);
-        $this->zones->into($card, ZoneId::Banishment, $game->player($card->ownerIndex())->banishment);
+        $this->zones->into($game, $card, ZoneId::Banishment, $game->player($card->ownerIndex())->banishment);
         $card->rememberBoardLocation($location);
 
         return true;

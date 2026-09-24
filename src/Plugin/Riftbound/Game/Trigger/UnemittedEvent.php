@@ -147,8 +147,8 @@ namespace App\Plugin\Riftbound\Game\Trigger;
  * card each turn* », ce qu'un cri par acte ne saurait pas dire. Les deux raisonnements sont sur
  * `GameEvent::Recycle` `#un-cri-par-acte` et `GameEvent::Draw` `#un-cri-par-carte`.
  *
- * **Il reste DEUX `EngineFact`** — `ability_activated` (399) et `left_board` (351.1) —, chacun un
- * cadrage à part.
+ * **Il reste UN `EngineFact`** — `ability_activated` (399). `left_board` a son cri au point commun des
+ * changements de zone depuis la task-155 (`GameEvent::LeftBoard` `#un-seul-point`).
  *
  * <a id="date"></a>
  * ## Chaque verdict est daté du moteur qui le porte
@@ -206,14 +206,6 @@ enum UnemittedEvent: string
     case CardSeenWhileLooking = 'card_seen_while_looking';
 
     /**
-     * 351.1 — le pendant symétrique : un Game Object cesse d'en être un.
-     *
-     * Se produit à chaque Kill (`Game/Action/Kill`), qui envoie le permanent au Trash à la
-     * sous-étape 323.5.
-     */
-    case LeftBoard = 'left_board';
-
-    /**
      * 710 — la Might d'un objet **change**, quel que soit le sens et quelle que soit la valeur.
      *
      * <a id="might-changed-relu"></a>
@@ -264,8 +256,7 @@ enum UnemittedEvent: string
             self::CardSeenWhileLooking,
             self::MightChanged => EventProducer::NoProducer,
 
-            self::AbilityActivated,
-            self::LeftBoard => EventProducer::EngineFact,
+            self::AbilityActivated => EventProducer::EngineFact,
         };
     }
 
@@ -275,7 +266,6 @@ enum UnemittedEvent: string
         return match ($this) {
             self::AbilityActivated => '399',
             self::CardSeenWhileLooking => '—',
-            self::LeftBoard => '351.1',
             self::MightChanged => '710',
         };
     }

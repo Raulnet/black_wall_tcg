@@ -167,9 +167,12 @@ final class CleanupTest extends TestCase
         self::assertSame([$sentry->instanceId], $report->deathTriggers, 'rule 323.4');
         self::assertSame([$sentry->instanceId], $report->killed, 'rule 323.5');
 
+        // 319.6 — la sortie du Board est un second fait, crié APRÈS le déplacement
+        // (`ZoneTransfer` `#quitter-le-board`, task-155) : l'annonce de la mort vient d'abord.
         $events = $game->drainEvents();
-        self::assertCount(1, $events);
+        self::assertCount(2, $events);
         self::assertSame(GameEvent::PermanentKilled, $events[0]->event);
+        self::assertSame(GameEvent::LeftBoard, $events[1]->event);
         self::assertSame($sentry->instanceId, $events[0]->sourceInstanceId);
         self::assertSame(1, $events[0]->seatIndex, 'le contrôleur de l’unité morte');
 

@@ -100,7 +100,7 @@ final readonly class Recall
         }
 
         $zone->remove($card->instanceId);
-        $this->zones->into($card, ZoneId::Base, $game->player($card->controllerIndex())->base);
+        $this->zones->into($game, $card, ZoneId::Base, $game->player($card->controllerIndex())->base);
 
         return true;
     }

@@ -309,6 +309,15 @@ final readonly class TargetRequirement
          * @var list<string>
          */
         public array $lacksCardTypeIds = [],
+        /**
+         * <a id="la-population-alternative"></a>
+         * **811.5 / 107.3 — « *gear, unit, OR [Hidden] card* »** (`Pack of Wonders`, task-155,
+         * CardAst 2.164) : une population en UNION avec `$cardTypeIds`, décrite par un mot-clef
+         * IMPRIMÉ — et c'est la seule qui atteigne une carte FACE CACHÉE : la 811.5.a fait de
+         * `[Hidden]` une caractéristique « *independent of the state of being facedown* », donc la
+         * carte posée dans une Facedown Zone la porte. `null` partout ailleurs.
+         */
+        public ?PrintedOnlyKeyword $alternativeKeyword = null,
     ) {
         if ($minimum !== null && ($maximum === null || $minimum < 1 || $minimum > $maximum)) {
             // 355.14 — un plancher sans plafond ne dit pas combien, et un plancher au-dessus du
@@ -670,7 +679,7 @@ final readonly class TargetRequirement
     /**
      * Ce que la contrainte demande, dans une forme qu'un journal et un écran peuvent lire.
      *
-     * @return array{cardTypeIds: list<string>, controller: string|null, atBattlefield: bool, atSourceLocation: bool, tag: string|null, onChain: bool, state: string|null, zone: string|null, costBound: array{maxEnergy: int|null, maxPower: int|null}|null, playerRole: string|null, mightBound: string|null, keyword: string|null, excludes: string|null, maximum: int|null, sameLocation: bool, minimum: int|null, inCombat: bool, attachedToSource: bool, lacksCardTypeIds: list<string>}
+     * @return array{cardTypeIds: list<string>, controller: string|null, atBattlefield: bool, atSourceLocation: bool, tag: string|null, onChain: bool, state: string|null, zone: string|null, costBound: array{maxEnergy: int|null, maxPower: int|null}|null, playerRole: string|null, mightBound: string|null, keyword: string|null, excludes: string|null, maximum: int|null, sameLocation: bool, minimum: int|null, inCombat: bool, attachedToSource: bool, lacksCardTypeIds: list<string>, alternativeKeyword: string|null}
      */
     public function describe(): array
     {
@@ -694,6 +703,7 @@ final readonly class TargetRequirement
             'inCombat' => $this->inCombat,
             'attachedToSource' => $this->attachedToSource,
             'lacksCardTypeIds' => $this->lacksCardTypeIds,
+            'alternativeKeyword' => $this->alternativeKeyword?->value,
         ];
     }
 }

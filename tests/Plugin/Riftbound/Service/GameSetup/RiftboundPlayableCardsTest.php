@@ -820,6 +820,7 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         // 411.1 / 355.10.e (task-154) — `Acceptable Losses` : « *Each player kills one of their
         // gear* », une désignation par siège en résolution et jamais une cible.
         'ogn-179-298',
+        'ogn-181-298',
         'ogn-182-298',
         // 424 / 436.1 (task-136) — `Stacked Deck` : « *Look at the top 3. Put 1 into your hand and
         // recycle the rest.* » Le regard, la prise et le reste tiennent sur UN rang, et sa prise
@@ -827,6 +828,7 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         'ogn-183-298',
         'ogn-184-298',
         'ogn-185-298',
+        'ogn-186-298',
         'ogn-191-298',
         'ogn-197-298',
         'ogn-197a-298',
@@ -1323,6 +1325,7 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         // 411.1 / 355.10.e (task-154) — `Acceptable Losses` : « *Each player kills one of their
         // gear* », une désignation par siège en résolution et jamais une cible.
         'ogn-179-298',
+        'ogn-181-298',
         'ogn-182-298',
         // 424 / 436.1 (task-136) — `Stacked Deck` : « *Look at the top 3. Put 1 into your hand and
         // recycle the rest.* » Le regard, la prise et le reste tiennent sur UN rang, et sa prise
@@ -1330,6 +1333,7 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         'ogn-183-298',
         'ogn-184-298',
         'ogn-185-298',
+        'ogn-186-298',
         'ogn-191-298',
         'ogn-197-298',
         'ogn-197a-298',

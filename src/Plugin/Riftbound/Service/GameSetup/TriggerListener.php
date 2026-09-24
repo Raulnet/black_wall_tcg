@@ -145,6 +145,14 @@ final readonly class TriggerListener
          * (un Battlefield, « *here* ») et `Stealthy Pursuer` (une unité, « *my location* »).
          */
         public bool $departsFromHere = false,
+        /**
+         * <a id="la-premiere-de-la-partie"></a>
+         * **115.2 / 483.7 — « *each player's FIRST Beginning Phase* »** (task-155) : le fait ne
+         * part que si le siège dont la phase commence n'a encore jamais channelé
+         * (`RiftboundEffectCompiler` `#la-premiere-de-la-partie`). Deux occupants au corpus :
+         * `Obelisk of Power` et `The Arena's Greatest`.
+         */
+        public bool $firstOfTheGame = false,
     ) {
     }
 
@@ -242,6 +250,7 @@ final readonly class TriggerListener
             origin: $this->origin,
             designation: $this->designation,
             departsFromHere: $this->departsFromHere,
+            firstOfTheGame: $this->firstOfTheGame,
         );
     }
 
@@ -281,6 +290,7 @@ final readonly class TriggerListener
             origin: $this->origin,
             designation: $this->designation,
             departsFromHere: $this->departsFromHere,
+            firstOfTheGame: $this->firstOfTheGame,
         );
     }
 
@@ -466,6 +476,7 @@ final readonly class TriggerListener
             origin: $this->origin,
             designation: $this->designation,
             departsFromHere: $this->departsFromHere,
+            firstOfTheGame: $this->firstOfTheGame,
         );
     }
 
@@ -515,6 +526,7 @@ final readonly class TriggerListener
             origin: $this->origin,
             designation: $this->designation,
             departsFromHere: $this->departsFromHere,
+            firstOfTheGame: $this->firstOfTheGame,
         );
     }
 

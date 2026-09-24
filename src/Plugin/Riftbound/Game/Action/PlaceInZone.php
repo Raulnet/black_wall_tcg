@@ -103,12 +103,12 @@ final readonly class PlaceInZone
         // pose au bout de la liste, c'est-à-dire au DESSUS — la place que la pioche lit (413.1) —
         // et `underneath()` pose dessous, celle que le recyclage atteint (416.1).
         if ($destination->underneath()) {
-            $this->zones->underneath($card, $destination->zone(), $arrival);
+            $this->zones->underneath($game, $card, $destination->zone(), $arrival);
 
             return true;
         }
 
-        $this->zones->into($card, $destination->zone(), $arrival);
+        $this->zones->into($game, $card, $destination->zone(), $arrival);
 
         return true;
     }

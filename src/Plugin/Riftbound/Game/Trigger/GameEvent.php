@@ -1253,6 +1253,33 @@ enum GameEvent: string
      */
     case CardHidden = 'card_hidden';
 
+    /**
+     * **319.6 / 124.1 — un Game Object QUITTE le Board** pour une zone hors Board (task-155).
+     *
+     * ```
+     * 319.6. [A Cleanup becomes Outstanding] After any number of Game Objects enter or leave the Board
+     * 124.1. Whenever a Game Object changes zones to or from a Non-Board Zone, all Temporary
+     *        Modifications of all kinds cease to be tracked on it in all capacities.
+     * ```
+     *
+     * <a id="un-seul-point"></a>
+     * **Il est crié au POINT COMMUN des changements de zone** (`ZoneTransfer` `#quitter-le-board`) et
+     * non par action : le Kill, le Bannissement, le retour en main, le recyclage et le placement en
+     * sortent tous, et une écoutante (`Treasure Trove`, « *When this leaves the board* ») doit les
+     * entendre tous sans qu'aucune action ait à s'en souvenir. Il **double** donc `permanent_killed`,
+     * `banish` ou `returned` à chaque sortie, et c'est exact : ce sont deux faits distincts d'un même
+     * geste — la mort et la sortie —, que deux capacités différentes écoutent.
+     *
+     * <a id="quitter-regarde-en-arriere"></a>
+     * **Il regarde en arrière** (`looksBack()` rend `true`), le second après la mort : il part APRÈS
+     * le déplacement, donc l'objet n'est plus dans une zone qui écoute quand le détecteur le lit. La
+     * 359.3.f.3 fixe ce qu'une telle capacité lit — l'information de la condition de déclenchement,
+     * relevée **quand elle est remplie** — et le siège de l'événement porte le contrôleur d'avant.
+     * Le numéro retenu est la 319.6, qui nomme le fait ; le dictionnaire citait la 351.1 (« *Permanents
+     * become Game Objects when Played* »), qui ne parle que de l'entrée.
+     */
+    case LeftBoard = 'left_board';
+
     /** Le numéro de règle qui fait arriver cet événement. */
     public function rule(): string
     {
@@ -1291,6 +1318,7 @@ enum GameEvent: string
             self::CombatOpened => '464.1',
             self::CombatEnded => '466.7',
             self::Banish => '427',
+            self::LeftBoard => '319.6',
         };
     }
 
@@ -1307,7 +1335,7 @@ enum GameEvent: string
      */
     public function looksBack(): bool
     {
-        return $this === self::PermanentKilled;
+        return $this === self::PermanentKilled || $this === self::LeftBoard;
     }
 
     /**

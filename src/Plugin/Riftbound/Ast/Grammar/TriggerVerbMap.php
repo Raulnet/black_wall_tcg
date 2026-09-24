@@ -57,6 +57,12 @@ final class TriggerVerbMap
         // as the action done TO the unit. Needed as a phrase because
         // "become" is its own MODIFIER token, so the bare-verb table below
         // never sees "ready" at the subject-adjacent position.
+        'leave the play area' => ['left_board'],
+        // ^ "When this LEAVES THE BOARD" (Treasure Trove ogn-186-298, the only corpus listener).
+        // "the board" canonicalizes to "the play area"; read as the single verb 'leave' below,
+        // the two words stayed in the leftover and the subject came out `unrecorded` although
+        // "this" names the source. The object of "leave" is the Board itself (rule 319.6), never
+        // a restriction on what left.
         'become empowered' => ['became_empowered'],
         // ^ "When I become [Empowered], ..." - 13 Vendetta cards. Rule
         // 441.2.a states outright that this transition IS a referenceable
