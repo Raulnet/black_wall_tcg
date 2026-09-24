@@ -78,7 +78,9 @@ final class RiftboundAdditionalCostShapeTest extends TestCase
         'additional_cost:mandatory:kill' => 1,
         'additional_cost:mandatory:kill:action' => 1,
         'additional_cost:optional:exhaust' => 3,
-        'additional_cost:optional:kill:cost_modifier' => 2,
+        // task-156 T2 — `Commander Ledros` est sorti (« *any number* » + « *for each killed this
+        // way* », `AdditionalCostShape` `#pour-chaque-tue`) ; reste `Atakhan` (deux remises).
+        'additional_cost:optional:kill:cost_modifier' => 1,
         'additional_cost:optional:spend_buff:cost_modifier' => 1,
         // task-151 — `Wallop` et `Call to Glory` sont sortis (`AdditionalCostShape`
         // `#le-buff-se-lit-ici`) ; `Kraken Hunter` reste (« *any number* », 355.13).
@@ -119,7 +121,7 @@ final class RiftboundAdditionalCostShapeTest extends TestCase
 
         // La somme d'abord : c'est elle qui dit qu'aucune carte n'a été perdue en chemin, et une
         // ligne qui manquerait la ferait tomber avant que le tableau ne dise laquelle.
-        self::assertSame(11, array_sum($counts), 'rule 356.2 : la somme des lignes nommées est le compte du jour');
+        self::assertSame(10, array_sum($counts), 'rule 356.2 : la somme des lignes nommées est le compte du jour');
         self::assertSame(self::SHAPES, $counts, 'rule 356.2 : chaque forme du corpus porte son nom');
     }
 
@@ -181,7 +183,7 @@ final class RiftboundAdditionalCostShapeTest extends TestCase
             ++$refused;
         }
 
-        self::assertSame(11, $refused, 'les 11 qui restent refusées sous ce motif le sont toutes');
+        self::assertSame(10, $refused, 'les 10 qui restent refusées sous ce motif le sont toutes');
     }
 
     /**

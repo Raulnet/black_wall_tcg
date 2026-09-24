@@ -5837,6 +5837,14 @@ final readonly class RiftboundEffectCompiler
      */
     private function additionalCostDesignation(array $part, string $verb): ?TargetRequirement
     {
+        // 355.13 (task-156) — « *any number* » se lit par le même lecteur que « *a* » : le nombre est
+        // la question de l'arrêt ({@see ActivationKill} `#any-number`), la population celle d'un seul.
+        if (is_array($part['target'] ?? null) && ($part['target']['determiner'] ?? null) === 'any'
+            && ($part['target']['quantity'] ?? null) === null
+        ) {
+            $part['target']['determiner'] = 'a';
+        }
+
         try {
             $requirement = $this->requirement($part, 'target', 'additional_cost:' . $verb);
         } catch (EffectNotCompilable) {

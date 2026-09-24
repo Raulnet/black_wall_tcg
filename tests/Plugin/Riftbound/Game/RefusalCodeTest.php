@@ -387,6 +387,9 @@ final class RefusalCodeTest extends TestCase
             'NobodyIsAwaited',
             'EffectNotExecutable',    // 340.1
             'NobodyIsAwaited',        // 337.1 — le paiement, plus bas dans le fichier
+            // 355.13 (task-156) — `stopKillingForCost()` : s'arrêter de tuer pour payer est un
+            // DEVOIR du siège qui paie, le même code que les choix de la 355.
+            'NotYourSeat',
             // 436.1 (task-136) — la carte désignée n'est plus sur le dessus du Main Deck. Ce site
             // DOUBLE celui de `PlayCard::takeFromPool()` et il est là pour une raison de journal :
             // cette couche rend la `CardInstance` que la ligne consignée nomme, donc elle doit la

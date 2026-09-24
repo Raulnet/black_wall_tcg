@@ -1272,7 +1272,15 @@ final readonly class RiftboundPlayCardAction
             return false;
         }
 
-        $this->playCard->openActivationCost($board, $item, $cost->costs);
+        // 355.13 (task-156) — un Kill « *any number* » pose une question par candidate du moment ;
+        // sans candidate, il n'y a rien à demander et le coût est payé à zéro mort.
+        $questions = $this->activationCostChoice->openingQuestions($board, $item->controllerIndex, $cost->costs, $item->sourceInstanceId());
+
+        if ($questions === 0) {
+            return false;
+        }
+
+        $this->playCard->openActivationCost($board, $item, $cost->costs, $questions);
 
         return true;
     }
@@ -1603,7 +1611,13 @@ final readonly class RiftboundPlayCardAction
         return match ($this->activationCostChoice->componentFor($board, $suspended)) {
             ActivationCostComponent::Discard => $this->playCard->discardForCost($board, $seatIndex, $instanceId),
             ActivationCostComponent::Recycle => $this->playCard->recycleForCost($board, $seatIndex, $instanceId),
-            ActivationCostComponent::Kill => $this->playCard->killForCost($board, $seatIndex, $instanceId),
+            ActivationCostComponent::Kill => $this->playCard->killForCost(
+                $board,
+                $seatIndex,
+                $instanceId,
+                // 356.4.f (task-156) — « *for each killed this way* » : la mort compte pour la remise.
+                countsTowardDiscount: $this->activationCostChoice->killsAnyNumber($board, $suspended),
+            ),
             ActivationCostComponent::SpendBuff => $this->playCard->spendBuffForCost($board, $seatIndex, $instanceId),
             ActivationCostComponent::Exhaust => $this->playCard->exhaustForCost($board, $seatIndex, $instanceId),
             null => throw new \LogicException(
@@ -1751,6 +1765,12 @@ final readonly class RiftboundPlayCardAction
             return $this->declineForEachSeat($board, $seatIndex, $suspended);
         }
 
+        if ($actionId === RiftboundChoiceActions::keepActionId($suspended->stepIndex)
+            && $this->activationCostChoice->killsAnyNumber($board, $suspended)
+        ) {
+            return $this->stopKillingForCost($board, $seatIndex, $suspended);
+        }
+
         $instanceId = $this->choiceActions->instanceFor($actionId, $outstanding['actions']);
 
         // <a id="la-meme-question-trois-gestes"></a>
@@ -1819,6 +1839,40 @@ final readonly class RiftboundPlayCardAction
                 // Ce qu'il reste à désigner APRÈS ce pas : « Discard 2 » pose deux questions, et
                 // une ligne qui ne le dirait pas les rendrait indiscernables.
                 'remaining' => $stillDue === null ? 0 : $stillDue->remaining,
+            ],
+        );
+    }
+
+    /**
+     * <a id="assez-de-morts"></a>
+     * **355.13 — « *any number* » : le contrôleur s'arrête, et l'arrêt se referme** (task-156,
+     * `Commander Ledros`). L'entrée `keep` de la 436.1.a, sur l'arrêt de la 1.44 : rien n'est désigné,
+     * les morts déjà inscrites sur l'item restent comptées (`ChainItem` `#tues-pour-payer`).
+     *
+     * @throws TurnRuleViolationException 337.1 — ce n'est pas ce siège qu'on attend
+     */
+    private function stopKillingForCost(Boardgame $board, int $seatIndex, SuspendedResolution $suspended): TurnTaskOutcome
+    {
+        if ($suspended->seatIndex !== $seatIndex) {
+            throw new TurnRuleViolationException(
+                sprintf('Rule 337.1: seat %d is not the one paying this cost.', $seatIndex),
+                '337.1',
+                RefusalCode::NotYourSeat,
+            );
+        }
+
+        $board->keepTheRestOfTheSuspendedResolution();
+
+        return new TurnTaskOutcome(
+            actionId: RiftboundChoiceActions::keepActionId($suspended->stepIndex),
+            rule: '355.13',
+            seatIndex: $seatIndex,
+            phase: $board->currentPhase(),
+            step: $board->currentStep(),
+            detail: [
+                'instanceId' => $suspended->instanceId,
+                'stepIndex' => $suspended->stepIndex,
+                'killed' => $board->chain()->oldestPending()?->killedForAdditionalCost() ?? 0,
             ],
         );
     }

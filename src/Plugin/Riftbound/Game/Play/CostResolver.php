@@ -178,14 +178,18 @@ final readonly class CostResolver
         // sens : payer le coût additionnel REMISE la carte. Elle rejoint les autres modificateurs
         // plutôt que d'être retranchée plus haut, pour que la 356.6 la borne comme les autres.
         $reduction = $cardAdditional?->reduction;
+        // 356.4.f (task-156) — « *for each killed this way* » : autant de fois que l'item a tué pour
+        // payer (`ChainItem` `#tues-pour-payer`). Sans item — l'offre chiffre une carte en main —,
+        // personne n'est encore mort : la forme déclarée se chiffre alors au prix de la forme nue.
+        $times = $cardAdditional?->reducesPerKill === true ? ($item?->killedForAdditionalCost() ?? 0) : 1;
 
-        if ($reduction !== null) {
+        if ($reduction !== null && $times > 0) {
             $modifiers[] = [new CostModifier(
                 CostDirection::Decrease,
                 $reduction->energy,
                 $reduction->power,
                 $reduction->domains[0] ?? null,
-            ), 1];
+            ), $times];
         }
 
         if ($modifiers === []) {

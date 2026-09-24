@@ -84,6 +84,12 @@ final readonly class CardAdditionalCost
         public ?CardCost $reduction = null,
         public bool $waivesBaseCost = false,
         public ?CompiledEffect $consequence = null,
+        /**
+         * **356.4.f — la remise vaut PAR OBJET tué** (« *for each killed this way* », task-156,
+         * `Commander Ledros`) : le site du Total Cost la multiplie par le compte que l'item porte
+         * ({@see \App\Plugin\Riftbound\Game\Chain\ChainItem} `#tues-pour-payer`). `false` : une fois.
+         */
+        public bool $reducesPerKill = false,
     ) {
     }
 

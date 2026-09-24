@@ -1130,8 +1130,17 @@ final class Boardgame implements \JsonSerializable
      * `direction:from`, `choice:restriction:unrecorded` et `kill.source`. La relecture **LÈVE** sur
      * une Location mal formée (`EventFact::accepts()`), un mode retenu qui n'est pas un rang
      * (`TurnLedger::fromArray()`) et un arrêt inconnu (`SuspensionStage::from()`).
+     *
+     * La **1.64** (task-156, 2026-09-24, [ADR 0095](../../../../docs/adr/0095-schema-1-64-les-objets-tues-pour-payer.md))
+     * ajoute les clefs **`additional_kill:{rang}`** aux `choices` d'un item de la Chain (356.4.f) :
+     * les objets qu'un coût additionnel « *kill any number of friendly units* » a tués, que le Total
+     * Cost compte pour « *Reduce my cost by [Order] for each killed this way* » (`Commander Ledros`,
+     * `ChainItem` `#tues-pour-payer`). Un payload 1.63 se lit donc « ***aucun objet n'a été tué pour
+     * payer*** », ce qui est la lecture **EXACTE** : le compilateur refusait
+     * `additional_cost:optional:kill:cost_modifier`. La relecture **LÈVE** sur une valeur qui ne nomme
+     * pas une instance (`ChainItem::fromArray()`).
      */
-    public const SCHEMA_VERSION = '1.63';
+    public const SCHEMA_VERSION = '1.64';
 
     /** @var list<Player> exactly 2 for the MVP (self::MIN_PLAYERS/MAX_PLAYERS) - kept as a list, not two named properties, so this class does not need a shape change when a later Mode of Play allows more (rule 483.1: modes range 2-4 players per GameStructure.json). */
     private array $players;

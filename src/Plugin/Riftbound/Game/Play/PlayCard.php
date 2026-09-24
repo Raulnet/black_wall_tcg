@@ -2219,7 +2219,7 @@ final readonly class PlayCard
      *
      * @throws \LogicException si une autre question est déjà ouverte (321 / 337.1)
      */
-    public function openActivationCost(Boardgame $game, ChainItem $item, ActivationCosts $costs): void
+    public function openActivationCost(Boardgame $game, ChainItem $item, ActivationCosts $costs, ?int $questions = null): void
     {
         if ($game->suspendedResolution() !== null) {
             throw new \LogicException(sprintf(
@@ -2228,7 +2228,10 @@ final readonly class PlayCard
             ));
         }
 
-        $questions = $costs->questionCount();
+        // 355.13 (task-156) — un Kill « *any number* » demande autant de fois qu'il y a de
+        // candidates au moment d'ouvrir ({@see ActivationKill} `#any-number`) : c'est l'appelant, qui
+        // voit le plateau par le lecteur de cibles, qui les compte.
+        $questions ??= $costs->questionCount();
 
         if ($questions < 1) {
             throw new \LogicException(sprintf(
@@ -2346,7 +2349,7 @@ final readonly class PlayCard
      *
      * @throws TurnRuleViolationException 416.3 / 337.1 — rien n'attend, pas ce siège, ou pas cet objet
      */
-    public function killForCost(Boardgame $game, int $seatIndex, string $instanceId): CardInstance
+    public function killForCost(Boardgame $game, int $seatIndex, string $instanceId, bool $countsTowardDiscount = false): CardInstance
     {
         $suspended = $this->assertPayingActivationCost($game, $seatIndex);
         $card = $game->findCard($instanceId);
@@ -2360,6 +2363,13 @@ final readonly class PlayCard
                 '428.1.a',
                 RefusalCode::ActionNotOffered,
             );
+        }
+
+        // 356.4.f (task-156) — « *for each killed this way* » : la mort est inscrite sur l'item de
+        // CARTE, que le Total Cost relira (`ChainItem` `#tues-pour-payer`). Inscrite AVANT le Kill,
+        // qui peut être remplacé (357.2.a : un coût remplacé reste payé).
+        if ($countsTowardDiscount) {
+            $game->chain()->oldestPending()?->recordKilledForAdditionalCost($instanceId);
         }
 
         $this->kill->byInstruction($game, $card);

@@ -137,6 +137,21 @@ final class ChainItem implements \JsonSerializable
     public const TARGET_CHOICE_PREFIX = 'target';
 
     /**
+     * <a id="tues-pour-payer"></a>
+     * **356.2.b / 356.4.f — le préfixe des objets TUÉS pour payer un coût additionnel « *any number* »**
+     * (task-156, schéma 1.64, `Commander Ledros`) : « *Reduce my cost by [Order] for each killed this
+     * way* ». Une clef par objet (`additional_kill:{rang}` → `instanceId`), écrite par
+     * `PlayCard::killForCost()` au moment où l'objet meurt, et comptée par le site unique du Total
+     * Cost ({@see self::killedForAdditionalCost()}).
+     *
+     * **Pourquoi l'item et pas l'arrêt** : l'arrêt de la 1.44 se referme AVANT le paiement du pool
+     * (`closeActivationCost()`), et le prix se rechiffre APRÈS — rien d'autre ne dirait combien
+     * d'objets sont morts. Ce n'est pas une cible (355.10.c : un coût ne cible pas), donc pas une
+     * clef `target:`.
+     */
+    public const ADDITIONAL_KILL_PREFIX = 'additional_kill';
+
+    /**
      * 444.1 — voir `#lenergie-payee`. Hors du constructeur parce que ce n'est pas un fait de
      * l'étape 2 : l'item existe **avant** que quoi que ce soit soit payé (337.1).
      */
@@ -508,6 +523,26 @@ final class ChainItem implements \JsonSerializable
         $this->choices[$key] = $value;
     }
 
+    /**
+     * **356.4.f — combien d'objets cet item a tués pour payer son coût additionnel** (`#tues-pour-payer`).
+     * `0` quand il n'en a tué aucun — la réponse de tout item qui n'écrit pas ce coût.
+     */
+    public function killedForAdditionalCost(): int
+    {
+        $prefix = self::ADDITIONAL_KILL_PREFIX . ':';
+
+        return count(array_filter(
+            array_keys($this->choices),
+            static fn (int|string $key): bool => str_starts_with((string) $key, $prefix),
+        ));
+    }
+
+    /** 356.4.f — `#tues-pour-payer` : l'objet tué, inscrit sous le rang suivant. */
+    public function recordKilledForAdditionalCost(string $instanceId): void
+    {
+        $this->choose(self::ADDITIONAL_KILL_PREFIX . ':' . $this->killedForAdditionalCost(), $instanceId);
+    }
+
     public function status(): ChainItemStatus
     {
         return $this->status;
@@ -621,6 +656,15 @@ final class ChainItem implements \JsonSerializable
                 is_array($data['delayedChoices'] ?? null) ? $data['delayedChoices'] : [],
             )
             : null;
+
+        // 356.4.f (schéma 1.64) — `#tues-pour-payer` : un objet tué se nomme par son instance, et
+        // rien d'autre ne se lit sous ce préfixe. Absente d'un état 1.63, et zéro en est la lecture
+        // EXACTE : le compilateur refusait `additional_cost:optional:kill:cost_modifier`.
+        foreach (is_array($data['choices'] ?? null) ? $data['choices'] : [] as $key => $value) {
+            if (str_starts_with((string) $key, self::ADDITIONAL_KILL_PREFIX . ':') && !is_string($value)) {
+                throw new \UnexpectedValueException(sprintf('Rule 356.4.f: "%s" does not name a killed object.', $key));
+            }
+        }
 
         $item = new self(
             instanceId: isset($data['instanceId']) && is_string($data['instanceId']) ? $data['instanceId'] : null,

@@ -246,9 +246,11 @@ final class AdditionalCostShape
      */
     private static function withReduction(bool $optional, ActivationCosts $costs, array $consequence): ?CardAdditionalCost
     {
+        $perKill = self::countsTheKilled($costs, $consequence['countedBy'] ?? null);
+
         if (($consequence['appliesTo'] ?? null) !== 'own_play_cost'
             || ($consequence['appliesToFilter'] ?? null) !== null
-            || ($consequence['countedBy'] ?? null) !== null
+            || (($consequence['countedBy'] ?? null) !== null && !$perKill)
             || ($consequence['minimumCost'] ?? null) !== null
             || ($consequence['linkedCostBinding'] ?? null) !== null
             || ($consequence['reductionIsChoice'] ?? null) === true
@@ -259,7 +261,31 @@ final class AdditionalCostShape
 
         $reduction = self::resourceOf($consequence['reductionPerMatch'] ?? null);
 
-        return $reduction === null ? null : new CardAdditionalCost($optional, $costs, reduction: $reduction);
+        return $reduction === null
+            ? null
+            : new CardAdditionalCost($optional, $costs, reduction: $reduction, reducesPerKill: $perKill);
+    }
+
+    /**
+     * <a id="pour-chaque-tue"></a>
+     * **356.4.f — « *for each killed THIS WAY* »** (task-156, `Commander Ledros`) : le compte de la
+     * remise renvoie à la liaison du Kill « *any number* » que ce même coût fait désigner — la
+     * grammaire l'écrit `count(reference: target_binding → cost_binding_N)`. Toute autre forme de
+     * compte (« *for each buff you spend* » écrit comme « *for each friendly* », `Kraken Hunter`)
+     * reste refusée : la lire comme « désignés » réinterpréterait l'artefact.
+     *
+     * @param ActivationCosts $costs
+     */
+    private static function countsTheKilled(ActivationCosts $costs, mixed $countedBy): bool
+    {
+        if ($costs->kill?->anyNumber !== true || !is_array($countedBy) || ($countedBy['kind'] ?? null) !== 'count') {
+            return false;
+        }
+
+        $reference = is_array($countedBy['of'] ?? null) ? ($countedBy['of']['reference'] ?? null) : null;
+
+        return is_array($reference) && ($reference['role'] ?? null) === 'target_binding'
+            && is_string($reference['targetBindingId'] ?? null);
     }
 
     /**
@@ -385,6 +411,12 @@ final class AdditionalCostShape
             }
         }
 
+        // 355.13 — un Kill « *any number* » est la SEULE part de son coût : l'arrêt qui le demande
+        // s'ouvre sur un nombre de candidates, et une seconde composante n'aurait plus de rang.
+        if ($kill?->anyNumber === true && count($parts) > 1) {
+            return null;
+        }
+
         return new ActivationCosts(
             new CardCost($energy, $power, $domains, $anyPower),
             xp: $xp,
@@ -417,7 +449,15 @@ final class AdditionalCostShape
             return null;
         }
 
-        return $verb === 'kill' ? new ActivationKill($requirement) : new ActivationExhaust($requirement);
+        // 355.13 (task-156) — « *kill ANY NUMBER of friendly units* » (`Commander Ledros`) : le lecteur
+        // a lu la population, le déterminant dit combien ({@see ActivationKill} `#any-number`).
+        $anyNumber = is_array($part['target'] ?? null) && ($part['target']['determiner'] ?? null) === 'any';
+
+        if ($anyNumber && $verb !== 'kill') {
+            return null;
+        }
+
+        return $verb === 'kill' ? new ActivationKill($requirement, $anyNumber) : new ActivationExhaust($requirement);
     }
 
     /**

@@ -204,6 +204,12 @@ final readonly class ActivationCosts
             return null;
         }
 
+        // 355.13 (task-156) — un Kill « *any number* » est la SEULE composante de son coût
+        // (`AdditionalCostShape` le refuse autrement) : tant qu'il reste une question, c'est lui.
+        if ($this->kill?->anyNumber === true) {
+            return ActivationCostComponent::Kill;
+        }
+
         $recycled = $this->recycle === null ? 0 : $this->recycle->amount;
         // 428.1.a (task-149) — le Kill qui désigne se range ENTRE les deux : défausse, Kill,
         // recyclage. La même convention nommée que ci-dessus — zéro carte n'en écrit deux.

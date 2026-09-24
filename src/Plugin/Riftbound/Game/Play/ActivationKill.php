@@ -38,6 +38,15 @@ final readonly class ActivationKill
 {
     public function __construct(
         public TargetRequirement $requirement,
+        /**
+         * <a id="any-number"></a>
+         * **355.13 — « *kill ANY NUMBER of friendly units* »** (task-156, `Commander Ledros`) : de zéro
+         * à toutes les candidates, une désignation à la fois, et le contrôleur s'arrête quand il veut
+         * (l'entrée `keep` de l'arrêt). L'arrêt s'ouvre sur le nombre de candidates du moment
+         * (`PlayCard::openActivationCost()`), et chaque mort est inscrite sur l'item
+         * ({@see \App\Plugin\Riftbound\Game\Chain\ChainItem} `#tues-pour-payer`). `false` : UN objet.
+         */
+        public bool $anyNumber = false,
     ) {
         if ($requirement->zone !== null) {
             throw new \LogicException('Rule 428.2.a: a Kill cost designates a Game Object on the board.');

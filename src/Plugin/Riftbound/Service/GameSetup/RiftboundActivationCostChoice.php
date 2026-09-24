@@ -124,10 +124,46 @@ final readonly class RiftboundActivationCostChoice
         // composantes n'excluent rien, donc la lire ne change rien pour elles.
         $candidates = $this->targets->legalFor($board, $suspended->seatIndex, $requirement, $suspended->sourceInstanceId());
 
+        $actions = $this->actions->forHand($suspended->stepIndex, $candidates);
+
+        // 355.13 (task-156) — « *any number* » : s'arrêter est une réponse, l'entrée `keep` de la
+        // 436.1.a réemployée telle quelle ({@see RiftboundChoiceActions} `#keep`). Offerte dès la
+        // première question — zéro mort est permis — et jamais pour un coût à nombre fixe.
+        if ($this->killsAnyNumber($board, $suspended)) {
+            $actions[] = $this->actions->keepAction($suspended->stepIndex, '355.13');
+        }
+
         return [
             'suspended' => $suspended,
-            'actions' => $this->actions->forHand($suspended->stepIndex, $candidates),
+            'actions' => $actions,
         ];
+    }
+
+    /**
+     * **355.13 — la composante due est-elle un Kill « *any number* »** ? (task-156,
+     * {@see \App\Plugin\Riftbound\Game\Play\ActivationKill} `#any-number`). C'est ce qui décide de
+     * l'entrée `keep` et de l'inscription de chaque mort sur l'item.
+     */
+    public function killsAnyNumber(Boardgame $board, SuspendedResolution $suspended): bool
+    {
+        $costs = $this->costsOf($board, $suspended);
+
+        return $costs?->componentDueAt($suspended->remaining) === ActivationCostComponent::Kill
+            && $costs->kill?->anyNumber === true;
+    }
+
+    /**
+     * **355.13 — combien de questions un Kill « *any number* » pose en s'ouvrant** : une par candidate
+     * du moment, `null` pour tout autre coût (le nombre est alors celui du coût,
+     * `ActivationCosts::questionCount()`). Le MÊME lecteur que l'énumérateur.
+     */
+    public function openingQuestions(Boardgame $board, int $seatIndex, ActivationCosts $costs, ?string $sourceInstanceId): ?int
+    {
+        if ($costs->kill?->anyNumber !== true) {
+            return null;
+        }
+
+        return count($this->targets->legalFor($board, $seatIndex, $costs->kill->requirement, $sourceInstanceId));
     }
 
     /**
