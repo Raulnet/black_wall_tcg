@@ -151,3 +151,11 @@ aujourd'hui —, et le `[Hidden]` **imprimé** reste ignoré à la compilation (
 close des onze, les deux paires et le verdict e2e :
 [task-135](../../../../../docs/tasks/task-135-jouer-depuis-la-face-cachee.md#mesures).
 
+<a id="une-carte-cachee-de-plus"></a>
+**L'OCCUPATION D'UNE FACEDOWN ZONE EST DÉRIVÉE** (107.3.b, 107.3.b.1, 190.6.d, task-159 — `Bandle Tree` :
+« *You may hide an additional card here* »). `PermissionGrants::maximumOccupancy()` rend 1 plus une par
+passive vivante qui accorde `hide_additional_card_here` depuis ce Battlefield contrôlé ; l'offre
+(`RiftboundHideView`) et l'exécution (`Hide`) posent la question au même site, et rien n'est stocké.
+La 107.3.b.2 (une occupation qui redescend sous le nombre de cartes) n'a **aucun producteur** : aucun
+Battlefield ne quitte le Board dans ce moteur, et une perte de contrôle met déjà toute la zone au Trash.
+Mesure : [task-159](../../../../../docs/tasks/task-159-les-neuf-battlefields-dogn.md#mesures).

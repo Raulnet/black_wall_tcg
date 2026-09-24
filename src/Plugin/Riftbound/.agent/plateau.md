@@ -573,6 +573,12 @@ battlefield:N` — `Siphon Power`, `Stormbringer`, `Stare Down`) : l'écran les 
 qu'il n'y a pas. Ce qu'une spécification doit trancher est comment désigner le Battlefield lui-même sur
 le plateau.
 
+<a id="deux-cartes-cachees-au-navigateur"></a>
+**UNE FACEDOWN ZONE PEUT PORTER DEUX CARTES** (task-159, **zéro ligne de JS**). `Bandle Tree` porte
+l'occupation maximale à deux (107.3.b.1) : l'offre `hide:` reste ouverte sur ce Battlefield avec une carte
+déjà cachée, et le `facedown.count` d'un Battlefield servi par la projection peut valoir deux. Ce qu'une spécification doit trancher est
+comment l'écran montre deux cartes face cachées au même lieu, et le plafond que le lieu porte.
+
 <a id="un-montant-au-navigateur"></a>
 **« *PAY ANY AMOUNT OF [A]* » OFFRE UNE RÉPONSE PAR MONTANT** (task-158, **zéro ligne de JS**). L'attente
 `resolution_cost` d'une porte au montant choisi (`Bullet Time`, `Hextech Anomaly`) sert

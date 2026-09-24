@@ -196,3 +196,11 @@ n'est pas un `BoardPredicate` (il lirait la valeur en cours de calcul) ; `Layers
 à la couche Ability d'une passe quand la Might de la passe précédente est 5 ou plus
 (`#la-might-de-la-passe`), et les lecteurs d'un mot-clef (Deflect, Ganking, Tank) le lisent sur la Might
 finale. Un accord qui ne se rendrait vrai que par lui-même ne part jamais. Mesure : [task-158](../../../../../docs/tasks/task-158-albus-ferros-fiora-relentless-storm-baited-hook-viktor-super-mega-death-rocket-monastery-bullet-time-et-noxian-guillotine.md#mesures).
+
+<a id="le-victory-score-courant"></a>
+**LE VICTORY SCORE EST DÉRIVÉ À CHAQUE LECTURE** (194.3, 194.3.a, 194.2, task-159 — `Aspirant's Climb` :
+« *Increase the points needed to win the game by 1* »). `VictoryScore::of()` rend le nombre du Mode plus
+ce que les passives des Battlefields ajoutent (`VictoryScoreShape`) ; le Victory Check (472, via
+`Cleanup::victoryScore()`), le Final Point (471.1.b), la 431.3.c.1 (`BurnOut`), le « *near victory* »
+(469.1) et la projection le lisent tous ici. `Boardgame::$victoryScore` reste le seul nombre stocké, celui
+du Mode. Mesure : [task-159](../../../../../docs/tasks/task-159-les-neuf-battlefields-dogn.md#mesures).

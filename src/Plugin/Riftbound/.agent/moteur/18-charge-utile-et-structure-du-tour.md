@@ -168,9 +168,8 @@ a minimum of 1 [M]* ». `FriendlyGrant::$enemyOnly` fait visiter à `LayersResol
 calculé, les passives des objets de l'AUTRE siège (`#les-deux-boards-dun-accord`), et
 `FriendlyGrant::$minimum` borne la baisse, appliquée en DERNIER et relue à chaque passe du point fixe
 (`#le-plancher-dune-passive`) : la 477.3.b ne snapshotte que ce qui n'est pas une passive. Ni le camp
-ni le plancher ne lisent une Might d'un autre objet, donc la 476 tient. **« Les deux camps »
-(`controller: null`) reste refusé** : son seul occupant, `Trifarian War Camp`, est une carte de LIEU
-que la collecte ne balaie pas (`#pas-le-carton-du-lieu`). La première clause de Leona (« *If an
+ni le plancher ne lisent une Might d'un autre objet, donc la 476 tient. « Les deux camps »
+(`controller: null`) est `#les-deux-camps`, ci-dessous. La première clause de Leona (« *If an
 opponent's score is within 3 points …, I enter ready* ») est le troisième appelant de
 `NearVictoryShape` (`#letat-dentree`). Somme close : [task-148](../../../../../docs/tasks/task-148-backline-warden-party-favors-solari-shrine-lee-sin-ascetic-leona-et-mystic-reversal.md#mesures).
 
@@ -256,3 +255,10 @@ composés par `AllOf`) : le `seatIndex` qu'il recevait déjà EST le contrôleur
 une partie CPU du corpus, et c'est **mesuré** : aucun deck ne porte l'une des trois cartes qui
 compilent (`docs/tasks/task-64-level-et-xp-depense.md#lxp-en-partie`).
 
+<a id="les-deux-camps"></a>
+**« *UNITS HERE* » DESCEND DANS LES DEUX CAMPS, DEPUIS LE CARTON D'UN BATTLEFIELD** (199.1, 477.3, 477.2,
+190.6, task-159 — `Trifarian War Camp` : « *Units here have +1 [M]* », `Windswept Hillock` : « *Units here
+have [Ganking]* »). `FriendlyGrant::$anySide` accepte la passive depuis les objets des deux sièges et
+depuis le carton d'un Battlefield, que `LayersResolver` balaie désormais (`#le-carton-du-lieu`) — contrôlé
+ou non : la 190.6 ne parle que des capacités qui choisissent ou disent « *you* ». « *Here* » est la
+Location du Battlefield lui-même. Rien n'est stocké. Mesure : [task-159](../../../../../docs/tasks/task-159-les-neuf-battlefields-dogn.md#mesures).

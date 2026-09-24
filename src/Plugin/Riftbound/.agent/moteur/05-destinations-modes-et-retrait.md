@@ -211,3 +211,9 @@ sans cible ou déjà pris n'est pas offert, et l'activation ne l'est plus quand 
 [Repeat] (« *you haven't already chosen* », `Curtain Call`) garde son aveu. Mesure :
 [task-154](../../../../docs/tasks/task-154-sabotage-dragons-rage-udyr-warwick-dazzling-aurora-miss-fortune-stealthy-pursuer-et-cull-the-weak.md#mesures).
 
+<a id="la-champion-zone"></a>
+**LA CHAMPION ZONE EST UNE DESTINATION, VÉRIFIÉE VIDE À CHAQUE CARTE** (108.3.c.1, 103.2.a.3, task-159 —
+`Hallowed Tomb`). `PlacementDestination::ChampionZone` ; `PlaceInZone` ne déplace rien quand la zone du
+propriétaire est occupée, donc une seconde copie reste au Trash. Le Chosen Champion est un STATUT posé au
+montage sur la carte et sur ses copies du même nom (`CardInstance` `#chosen-champion`, schéma 1.66,
+ADR 0097), lu comme critère de cible (`TargetState::ChosenChampion`). Mesure : [task-159](../../../../../docs/tasks/task-159-les-neuf-battlefields-dogn.md#mesures).

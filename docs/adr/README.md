@@ -2,7 +2,7 @@
 
 Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make adr-index`). Un ADR par décision, numéroté chronologiquement par date de décision, corps mot pour mot — la forme est décrite dans [0000](0000-format-des-adr.md).
 
-**97 ADR.**
+**98 ADR.**
 
 | N° | Date | Statut | Titre |
 |---|---|---|---|
@@ -103,3 +103,4 @@ Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make ad
 | [0094](0094-schema-1-63-dou-part-un-move-et-les-modes-deja-choisis.md) | 2026-09-24 | acceptée | Schéma 1.63 — d'où part un Move, les modes déjà choisis, et la désignation par siège |
 | [0095](0095-schema-1-64-les-objets-tues-pour-payer.md) | 2026-09-24 | acceptée | Schéma 1.64 — les objets tués pour payer un coût additionnel « any number », et le Trash qu'on désigne en résolution |
 | [0096](0096-schema-1-65-letat-buffe-lu-au-moment-du-fait.md) | 2026-09-24 | acceptée | Schéma 1.65 — l'état Buffed noté au moment de la mort, et les dégâts infligés comme fait du tour |
+| [0097](0097-schema-1-66-ce-combat-le-chosen-champion-et-le-lieu-dun-choix.md) | 2026-09-25 | acceptée | Schéma 1.66 — les effets « ce Combat », le Chosen Champion, et le lieu d'un choix |

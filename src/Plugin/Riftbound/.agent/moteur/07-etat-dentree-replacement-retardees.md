@@ -266,3 +266,10 @@ dans aucune branche, le `[Text]` devient une instruction conditionnelle à côt�
 même condition en « *sauf si* » (`DelayedInstruction::$unless`). Sans Legion, « *the next time it takes
 damage this turn* » part une fois (`quantifier: first`, `GameEvent::DamageDealt`). Mesure :
 [task-158](../../../../../docs/tasks/task-158-albus-ferros-fiora-relentless-storm-baited-hook-viktor-super-mega-death-rocket-monastery-bullet-time-et-noxian-guillotine.md#mesures).
+
+<a id="ce-combat"></a>
+**UN EFFET « *THIS COMBAT* » EXPIRE À LA FIN DU COMBAT** (466.7.c, 814.2, task-159 — `Fortified Position` :
+« *It gains [Shield 2] this combat* », et `Fiora, Peerless`). `EffectDuration::ThisCombat` (schéma 1.66,
+ADR 0097) est retirée en un geste par `CombatProcess::resolveCombat()` après que les désignations
+tombent, par le même `expireActiveEffects()` que la 3d du Cleanup de fin de tour. Le Shield accordé se
+somme à celui de l'unité (814.2). Mesure : [task-159](../../../../../docs/tasks/task-159-les-neuf-battlefields-dogn.md#mesures).

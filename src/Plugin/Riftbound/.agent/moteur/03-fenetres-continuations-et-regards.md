@@ -273,3 +273,10 @@ le Trash part sans question (416.4, `EffectStep` `#recycler-depuis-le-trash`). L
 même forme d'offre que la défausse de la 422.1.a (`RiftboundDiscardChoice`), la réponse
 `PlayCard::recycleFromTrash()`. Mesure : [task-156](../../../../../docs/tasks/task-156-back-to-back-cruel-patron-ledros-meditation-clockwork-keeper-forge-sigil-dr-mundo-et-hidden-blade.md#mesures).
 
+<a id="le-you-may-dune-branche"></a>
+**UN « *YOU MAY* » QUI EST TOUTE UNE BRANCHE SE POSE AU RANG DU CONDITIONAL** (383.3.a.3, task-159 —
+`Hallowed Tomb` : « *you may return your Chosen Champion … if it is empty* »). `branch()` ne s'arrête
+devant rien : le compilateur hisse le drapeau optionnel sur le pas du `conditional` quand sa branche
+n'est qu'un « *you may* » (`RiftboundEffectCompiler` `#le-you-may-dune-branche`), et l'exécuteur ne pose
+la question que si la condition tient — une question sans issue ne se pose pas. Tout autre arrêt niché
+dans une branche est refusé par son nom (`conditional:branch:{effet}:suspends`). Mesure : [task-159](../../../../../docs/tasks/task-159-les-neuf-battlefields-dogn.md#mesures).

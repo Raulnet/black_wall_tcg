@@ -189,3 +189,11 @@ Power de n'importe quel domaine (135.2.e.5), plus `decline` (444.2 — l'instruc
 et le `then` s'exécute avec X dans le geste même, donc rien n'est stocké. Le siège CPU paie le plus grand
 X offert : l'aveu `pays_all_it_can` (`RiftboundAdvanceSession` `#payer-tout-ce-quil-peut`, ADR 0065).
 Mesure : [task-158](../../../../../docs/tasks/task-158-albus-ferros-fiora-relentless-storm-baited-hook-viktor-super-mega-death-rocket-monastery-bullet-time-et-noxian-guillotine.md#mesures).
+
+<a id="une-porte-dans-une-branche"></a>
+**UNE PORTE DE COÛT DANS UNE BRANCHE EST REFUSÉE PAR SON NOM** (383.3.a.3, task-159). `Protective Sands`
+(ven-162-166) compilait une porte de coût dans le `then` d'un `conditional`, que `branch()` n'arrête pas :
+l'exécuteur LEVAIT (`Rule 340.1: instruction "cost_gated" is neither a Game Action nor a layered
+effect`) — trouvé par la paire `Renekton Nexus` / `Garen Proving Grounds`, qui plantait à la première
+graine. Elle garde désormais `conditional:branch:cost_gated:suspends` ; ce qui la rouvrirait est une
+continuation qui reprenne DANS une branche. Mesure : [task-159](../../../../../docs/tasks/task-159-les-neuf-battlefields-dogn.md#mesures).

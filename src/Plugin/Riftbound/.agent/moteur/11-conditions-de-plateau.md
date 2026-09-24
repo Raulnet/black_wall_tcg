@@ -70,8 +70,8 @@ monte**.
 
 **Ce qui reste refusé porte son nom** : un camp qui n'est pas AMI (`condition:alone:controller:any`
 — `Forbidding Waste`, un LIEU qui vise les deux camps, demanderait un second périmètre de collecte
-*et* le balayage du carton d'un Battlefield que `LayersResolver` `#pas-le-carton-du-lieu` ne fait
-pas), et le POWER dépensé (`condition:resource_spent:power` — la charge utile de la 1.42 ne le porte
+— le carton d'un Battlefield est balayé depuis la task-159, `LayersResolver` `#le-carton-du-lieu`, mais une
+condition « *alone* » des deux camps reste à écrire), et le POWER dépensé (`condition:resource_spent:power` — la charge utile de la 1.42 ne le porte
 pas, et une clef de plus ne suffirait PAS : `Sivir, Mercenary` compte TOUT ce qui a été payé,
 permanents compris, dont le cri ne porte rien). Somme close des neuf et remesures :
 [task-131](../../../../../docs/tasks/task-131-deux-conditions-de-passive.md#mesures).

@@ -85,3 +85,10 @@ que bien formé ». L'offre a **trois lecteurs** : `unplayable` par carte, cette
 des réponses de la MÊME offre, posées en **QUEUE** pour qu'une politique qui prend la première ne
 renonce pas par accident.
 
+<a id="gagner-par-une-instruction"></a>
+**UNE INSTRUCTION FAIT GAGNER PAR LE CHEMIN DE LA 472** (195, task-159 — `The Grand Plaza` : « *When you
+hold here, if you have 7+ units here, you win the game* »). `ExecutableEffect::WinGame` écrit la fin de
+partie sur le plateau par `Boardgame::winGame()`, le jumeau de `checkVictoryCondition()`, et c'est
+`conclude` qui la constate ensuite (`ExecutableEffect` `#par-conclude`) : aucune écriture de statut à
+part, donc une seule façon de gagner et des mesures comparables. « *7+ units here* » se compte à la
+Location de la source (199.1, `RiftboundEffectCompiler` `#un-compte-ici`). Mesure : [task-159](../../../../../docs/tasks/task-159-les-neuf-battlefields-dogn.md#mesures).

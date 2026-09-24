@@ -258,3 +258,20 @@ Chain. Il survit au changement de zone (711). Mesure : [task-158](../../../../..
 sur l'effet (`RiftboundEffectCompiler` `#le-trash-se-decrit`), `TriggerListener::$listensFromTrash` le
 porte, et le détecteur balaie les Trashes (zone publique, 108.2.d) pour ces capacités seules — les autres
 n'y écoutent jamais. Mesure : [task-158](../../../../../docs/tasks/task-158-albus-ferros-fiora-relentless-storm-baited-hook-viktor-super-mega-death-rocket-monastery-bullet-time-et-noxian-guillotine.md#mesures).
+
+<a id="activer-les-conquer"></a>
+**« *ACTIVATE THE CONQUER EFFECTS OF UNITS HERE* » EST UNE ÉMISSION SYNTHÉTIQUE** (383.4.g, 383.4.g.1,
+383.4.c, task-159 — `Reckoner's Arena`). L'exécution crie un `conquered` par siège qui a des unités à la
+Location de la source, entendu de ces unités SEULES (`EmittedEvent` `#une-activation`) et jamais inscrit
+au registre du tour (`Boardgame::emitActivation()`) : aucun Conquer n'a eu lieu. Le reste de chaque
+Condition s'évalue normalement — un Conquer Effect qui lit l'excédent de dégâts ne part pas, faute de
+Combat. `Hunt` en fait partie, par ses participants. Mesure : [task-159](../../../../../docs/tasks/task-159-les-neuf-battlefields-dogn.md#mesures).
+
+<a id="un-choix-ici"></a>
+**« *WHEN A PLAYER CHOOSES A FRIENDLY UNIT HERE WITH A SPELL FOR THE FIRST TIME EACH TURN* »** (355.8,
+383.1, 355.9.a.2, task-159 — `The Dreaming Tree`). Le fait arrive à l'objet CHOISI et non au Battlefield,
+donc « *here* » se compare au lieu que le choix a noté (`EventFact` `#le-lieu-du-choix`, schéma 1.66,
+ADR 0097 — `TriggerListener::hearsAChoiceHere()`). Le rang se compte **par joueur** sur le registre, un
+choix passé comptant s'il remplit la même Condition, charge utile comprise
+(`RiftboundTriggerDetector` `#le-premier-choix-du-joueur`) ; « *they draw 1* » est le joueur du fait.
+Mesure : [task-159](../../../../../docs/tasks/task-159-les-neuf-battlefields-dogn.md#mesures).
