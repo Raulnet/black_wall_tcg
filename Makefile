@@ -1,6 +1,6 @@
 .DEFAULT_GOAL := help
 
-.PHONY: help start stop db db-reset db-diff db-update docker-logs game-create card-thumbnails rules-import rules-import-all rules-index rules-check rules-diff rules-impact rules-convert moteur-index moteur-check decks-import test test-suites-check db-test db-e2e e2e-stage vendor-install load-fixtures ast-report ast-gaps ast-generate deck-remeasure deck-baseline deck-position kpi-coverage effects-coverage mechanics-backlog game-measure game-simulate ai-optimize keywords-discover keywords-long-forms js js-install js-check js-test js-e2e js-e2e-full e2e-server e2e-server-stop
+.PHONY: help start stop db db-reset db-diff db-update docker-logs game-create card-thumbnails rules-import rules-import-all rules-index rules-check docs-check context-size context-check check-anchors rules-diff rules-impact rules-convert moteur-index moteur-check decks-import test test-suites-check db-test db-e2e e2e-stage vendor-install load-fixtures ast-report ast-gaps ast-generate deck-remeasure deck-baseline deck-position kpi-coverage effects-coverage mechanics-backlog game-measure game-simulate ai-optimize keywords-discover keywords-long-forms js js-install js-check js-test js-e2e js-e2e-full e2e-server e2e-server-stop
 
 GAME ?= riftbound
 # Les quatre domaines de `phpunit.dist.xml`, listés ici parce que `test-suites-check` les
@@ -97,8 +97,17 @@ rules-import-all: ## Import the Magic rulebook (the one rulebook-only plugin sti
 	docker compose exec php php bin/console magic:rules:import
 
 
-context-size: ## Measure tokens per file @-imported by CLAUDE.md (task-62) — a measure, never a threshold
+context-size: ## Measure the auto-loaded context, at the root and per working directory (task-62/153) — no verdict
 	@python3 tools/docs/context_size.py
+
+# CONTEXT_LIMIT is NOT a threshold chosen here: it is the harness's own limit, the number its
+# warning prints ("over the 150.0k-char total limit") — the stance of `--fail-on-drift` on
+# `deck-remeasure`. The guard sums the whole CLAUDE.md chain of each directory (the worst case,
+# see the script's docblock). Task-153.
+CONTEXT_LIMIT ?= 150000
+
+context-check: ## Fail if a working directory's CLAUDE.md chain + @-imports exceeds the harness limit (task-153)
+	@python3 tools/docs/context_size.py --limit $(CONTEXT_LIMIT)
 
 check-anchors: ## Verify every chemin.md#ancre reference in the repo resolves (task-62)
 	@python3 tools/docs/check_anchors.py
@@ -108,6 +117,10 @@ adr-index: ## Regenerate docs/adr/README.md from the ADR files (task-62, never h
 
 measures-index: ## Regenerate .agent/mesures.md as an index (task-62, never hand-edited)
 	@python3 tools/docs/measures_index.py
+
+docs-check: ## The documentation gate: context-check + check-anchors (task-153), called by rules-check
+	@$(MAKE) --no-print-directory context-check
+	@$(MAKE) --no-print-directory check-anchors
 
 ## rules-index / rules-check: the rulebook tooling, resolved by GAME — the root carries the CONTRACT
 #
@@ -172,6 +185,7 @@ moteur-check: ## Check a game's engine anchor index against its files (usage: ma
 # l'agrégat gratuit d'un domaine, à lancer avant un merge qui touche `document/` — ou, depuis
 # la task-47, avant un merge qui ajoute une citation de règle, c'est-à-dire presque tous.
 rules-check: ## Check every plugin's rulebook derivatives, or one (usage: make rules-check [GAME=…])
+	@$(MAKE) --no-print-directory docs-check
 	@python3 $(RULES_TOOLS)/test_boundary.py
 	@for plugin in $(if $(RULES_GAME_GIVEN),$(GAME),$(RULES_PLUGINS)); do \
 		echo "--- $$plugin"; \
