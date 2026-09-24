@@ -2277,6 +2277,41 @@ final readonly class PlayCard
     }
 
     /**
+     * <a id="depenser-pour-payer"></a>
+     * **702.2.b — le contrôleur désigne UNE unité buffée amie, et son buff est dépensé pour payer**
+     * (task-151, {@see ActivationSpendBuff}).
+     *
+     * Le jumeau de {@see self::killForCost()} : même arrêt, même garde de siège, et la Game Action
+     * est le point de passage unique de la 702.2.b (`Buff::spend()`), qui crie `buff_spent`. Une
+     * unité sans buff ne paie rien (702.2.b.1), donc elle est refusée plutôt que « dépensée » pour
+     * rien.
+     *
+     * @throws TurnRuleViolationException 416.3 / 702.2.b — rien n'attend, pas ce siège, ou pas cette unité
+     */
+    public function spendBuffForCost(Boardgame $game, int $seatIndex, string $instanceId): CardInstance
+    {
+        $suspended = $this->assertPayingActivationCost($game, $seatIndex);
+        $card = $game->findCard($instanceId);
+
+        if ($card === null
+            || $game->locationOf($instanceId) === null
+            || $card->controllerIndex() !== $suspended->seatIndex
+            || !$card->isBuffed()
+        ) {
+            throw new TurnRuleViolationException(
+                sprintf('Rule 702.2.b: "%s" is not a buffed friendly unit on the board.', $instanceId),
+                '702.2.b',
+                RefusalCode::ActionNotOffered,
+            );
+        }
+
+        $this->buff->spend($game, $suspended->seatIndex, $card);
+        $game->answerSuspendedResolution();
+
+        return $card;
+    }
+
+    /**
      * **416.3 / 337.1** — un coût d'activation attend-il bien ce siège ?
      *
      * La copie d'{@see self::assertPredicting()}, avec sa règle, et le garde des DEUX composantes :

@@ -3315,8 +3315,39 @@ final readonly class RiftboundEffectCompiler
         return match ($cost['kind'] ?? null) {
             ExecutableEffect::Kill->value => ExecutableEffect::Kill,
             'recall' => ExecutableEffect::Return,
+            // 702.2.b (task-151, ⚖️ n°6) — « *you may spend a buff to …* » : la TROISIÈME famille,
+            // un objet du Board désigné puis dépossédé de son buff (`Wildclaw Shaman`).
+            ExecutableEffect::SpendBuff->value => ExecutableEffect::SpendBuff,
             default => null,
         };
+    }
+
+    /**
+     * **702.2.b — la population d'un « *spend a buff* » qui désigne** : une unité que ce siège
+     * contrôle et qui porte un buff, ce que la règle dit et que la clause n'écrit pas (`a`, filtre
+     * vide). La forme est celle d'`AdditionalCostShape` `#le-buff-se-lit-ici` ; une clause qui
+     * écrirait un filtre, un autre déterminant ou une quantité est refusée par son nom.
+     *
+     * @param array<string, mixed> $cost
+     *
+     * @throws EffectNotCompilable
+     */
+    private function spentBuffRequirement(array $cost, string $prefix): TargetRequirement
+    {
+        $target = is_array($cost['target'] ?? null) ? $cost['target'] : [];
+        $determiner = is_string($target['determiner'] ?? null) ? $target['determiner'] : 'none';
+
+        if ($determiner !== 'a' || ($target['quantity'] ?? null) !== null || ($target['zone'] ?? null) !== null) {
+            throw new EffectNotCompilable(EffectCompilationRefusal::UnsupportedNode, $prefix . ':determiner:' . $determiner);
+        }
+
+        foreach (is_array($target['filter'] ?? null) ? $target['filter'] : [] as $field => $value) {
+            if ($value !== null && $value !== []) {
+                throw new EffectNotCompilable(EffectCompilationRefusal::UnsupportedNode, $prefix . ':filter:' . $field);
+            }
+        }
+
+        return new TargetRequirement(['unit'], TargetController::Friendly, state: TargetState::Buffed);
     }
 
     /**
@@ -8454,12 +8485,14 @@ final readonly class RiftboundEffectCompiler
                     $then,
                     $designated,
                 ),
-                requirement: $this->requirement(
-                    $designation,
-                    'target',
-                    'cost_gated:resolution:' . $designated->value,
-                    bindings: $bindings,
-                ),
+                requirement: $designated === ExecutableEffect::SpendBuff
+                    ? $this->spentBuffRequirement($designation, 'cost_gated:resolution:spend_buff')
+                    : $this->requirement(
+                        $designation,
+                        'target',
+                        'cost_gated:resolution:' . $designated->value,
+                        bindings: $bindings,
+                    ),
             );
         }
 
@@ -10382,7 +10415,11 @@ final readonly class RiftboundEffectCompiler
 
         $effect = ExecutableEffect::handlerFor($effectId);
 
-        if ($effect === null) {
+        // <a id="spend-buff-nest-pas-une-instruction"></a>
+        // 702.2.b / 704.1 — `spend_buff` n'a de handler que comme COÛT qui désigne
+        // ({@see ExecutableEffect} `#spend-buff`) : un pas nu ne dit pas sur quelle unité agir, donc
+        // il garde son refus au caractère près (`Albus Ferros`).
+        if ($effect === null || $effect === ExecutableEffect::SpendBuff) {
             throw new EffectNotCompilable(EffectCompilationRefusal::UnsupportedEffect, $effectId);
         }
 

@@ -5924,8 +5924,15 @@ final class SequenceEffectParser
         // method; a cost verb anywhere before the "and" is the reliable tell
         // (the sentence still carries its "you may" prefix here, so checking
         // only the first word would miss it).
+        //
+        // "you may SPEND a buff to buff me AND READY ME." (Wildclaw Shaman ogn-147-298, task-151) -
+        // the tell is read on the RAW word too: "spend" canonicalises to `lose` (docs/CARDAST.md
+        // §2), so the canonical test never saw it and the sentence split into a cost gate whose
+        // `then` had lost its second half - "ready me" came out UNGATED, more than the card.
         foreach (array_slice($words, 0, $andIndex) as $token) {
-            if (in_array(mb_strtolower($token->canonical ?? $token->raw), ['pay', 'spend'], true)) {
+            if (in_array(mb_strtolower($token->canonical ?? $token->raw), ['pay', 'spend'], true)
+                || mb_strtolower($token->raw) === 'spend'
+            ) {
                 return null;
             }
         }

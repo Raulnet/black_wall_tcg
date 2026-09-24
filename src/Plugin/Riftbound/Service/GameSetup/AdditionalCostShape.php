@@ -6,11 +6,13 @@ namespace App\Plugin\Riftbound\Service\GameSetup;
 
 use App\Plugin\Riftbound\Game\Play\ActivationCosts;
 use App\Plugin\Riftbound\Game\Play\ActivationDiscard;
+use App\Plugin\Riftbound\Game\Play\ActivationSpendBuff;
 use App\Plugin\Riftbound\Game\Play\AdditionalCost;
 use App\Plugin\Riftbound\Game\Play\CardAdditionalCost;
 use App\Plugin\Riftbound\Game\Play\CardCost;
 use App\Plugin\Riftbound\Game\Play\TargetController;
 use App\Plugin\Riftbound\Game\Play\TargetRequirement;
+use App\Plugin\Riftbound\Game\Play\TargetState;
 use App\Plugin\Riftbound\Game\Play\TargetZone;
 
 /**
@@ -271,6 +273,7 @@ final class AdditionalCostShape
         $xp = 0;
         $domains = [];
         $discard = null;
+        $spendBuff = null;
         $parts = self::partsOf($node);
 
         if ($parts === []) {
@@ -294,6 +297,22 @@ final class AdditionalCostShape
                 $discard = self::discardOf($part);
 
                 if ($discard === null) {
+                    return null;
+                }
+
+                continue;
+            }
+
+            // 702.2.b — `#le-buff-se-lit-ici` : la seconde composante non standard, et la première
+            // qui DÉSIGNE un objet du Board.
+            if (($part['kind'] ?? null) === 'spend_buff') {
+                if ($spendBuff !== null) {
+                    return null;
+                }
+
+                $spendBuff = self::spendBuffOf($part);
+
+                if ($spendBuff === null) {
                     return null;
                 }
 
@@ -337,7 +356,47 @@ final class AdditionalCostShape
             }
         }
 
-        return new ActivationCosts(new CardCost($energy, $power, $domains, $anyPower), xp: $xp, discard: $discard);
+        return new ActivationCosts(
+            new CardCost($energy, $power, $domains, $anyPower),
+            xp: $xp,
+            discard: $discard,
+            spendBuff: $spendBuff,
+        );
+    }
+
+    /**
+     * <a id="le-buff-se-lit-ici"></a>
+     * **356.2.b / 702.2.b — « *you may spend a buff as an additional cost* »** (`Wallop`, `Call to
+     * Glory`, task-151 ⚖️ n°5), ou `null` quand la forme n'est pas celle-là.
+     *
+     * La clause n'écrit **rien** que la 702.2.b ne dise déjà — un `determiner: a`, un filtre vide :
+     * la population est celle de la règle, une unité que ce siège contrôle et qui porte un buff
+     * (« *A player can only spend buffs on units they control* »). Elle se décrit donc ici, sans le
+     * lecteur de cibles du compilateur, la stance de `#la-defausse-se-lit-ici`. Un filtre écrit, un
+     * autre déterminant — « *any number* » (`Kraken Hunter`, 355.13) — ou une quantité sont refusés :
+     * le premier demanderait ce lecteur, le second un nombre de questions que le joueur choisit.
+     *
+     * @param array<string, mixed> $part
+     */
+    private static function spendBuffOf(array $part): ?ActivationSpendBuff
+    {
+        $target = $part['target'] ?? null;
+
+        if (!is_array($target) || ($target['determiner'] ?? null) !== 'a' || ($target['quantity'] ?? null) !== null
+            || ($target['zone'] ?? null) !== null || ($target['reference'] ?? null) !== null
+        ) {
+            return null;
+        }
+
+        foreach (is_array($target['filter'] ?? null) ? $target['filter'] : [] as $value) {
+            if ($value !== null && $value !== []) {
+                return null;
+            }
+        }
+
+        return new ActivationSpendBuff(
+            new TargetRequirement(['unit'], TargetController::Friendly, state: TargetState::Buffed),
+        );
     }
 
     /**

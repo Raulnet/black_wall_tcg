@@ -511,7 +511,22 @@ final readonly class RiftboundPlayableCards
                 $player->spendableEnergy($payable),
                 $player->spendablePower($payable),
             );
-            if ($options === []) {
+            // <a id="la-forme-declaree-seule"></a>
+            // 356.1.b / 356.4.f (task-151) — une carte dont SEULE la forme déclarée est payable :
+            // « *spend a buff … If you do, ignore this spell's cost* » (`Wallop`) coûte 0 quand la
+            // forme nue en coûte 2. La carte reste offerte, sa forme nue non (`options` vide,
+            // {@see RiftboundTurnActions} ne l'énumère pas), et le budget de ciblage lit le total
+            // de la forme qu'on peut réellement payer.
+            $budgetCost = $cost;
+            $declaredOnly = $options === []
+                ? $this->declaredOnlyTotal($board, $seatIndex, $card, $cardAdditional, $alternateCosts[$instanceId] ?? null, $payable, $sources)
+                : null;
+
+            if ($declaredOnly !== null) {
+                $budgetCost = $declaredOnly;
+            }
+
+            if ($options === [] && $declaredOnly === null) {
                 // Le solveur rend la liste vide dans DEUX cas que rien ne distinguait, et le joueur
                 // n'en tire pas la même conséquence : un coût illisible (163.2, `CardCost`
                 // `#domaine`) ne s'ouvrira jamais de la partie, un coût simplement impayé s'ouvre
@@ -534,7 +549,7 @@ final readonly class RiftboundPlayableCards
             // c'est la 358.2 qui la refuse, mais c'est le ciblage qui n'a plus de réponse.
             $budget = new DeflectBudget(
                 $this->solver,
-                $cost,
+                $budgetCost,
                 $sources,
                 $player->spendableEnergy($payable),
                 $player->spendablePower($payable),
@@ -603,6 +618,8 @@ final readonly class RiftboundPlayableCards
                 // jouée quitte la main en entrant sur la Chain (354), donc elle ne se défausse pas
                 // elle-même. Une offre doit être vraie.
                 max(0, $player->hand->count() - ($player->hand->find($instanceId) === null ? 0 : 1)),
+                // 702.2.b — combien d'unités amies portent un buff à dépenser.
+                $this->buffedUnitsOf($board, $seatIndex),
             );
 
             $playable[] = new RiftboundPlayableCard(
@@ -936,6 +953,7 @@ final readonly class RiftboundPlayableCards
         ?CardCost $declaredCardTotal = null,
         int $xp = 0,
         int $discardable = 0,
+        int $buffed = 0,
     ): array {
         $isUnit = in_array(self::UNIT_TYPE, $card['types'] ?? [], true);
         $cardId = (string) $card['cardId'];
@@ -988,7 +1006,10 @@ final readonly class RiftboundPlayableCards
                 // pas payer n'est pas offert, exactement comme une forme dont le pool ne couvre pas
                 // le total (`#accelerate`, troisième condition).
                 $payableNonStandard = $amount->costs->xp <= $xp
-                    && ($amount->costs->discard === null ? 0 : $amount->costs->discard->amount) <= $discardable;
+                    && ($amount->costs->discard === null ? 0 : $amount->costs->discard->amount) <= $discardable
+                    // 702.2.b / 402.3 (task-151) — un buff ne se dépense que d'une unité amie
+                    // buffée : sans elle, la forme déclarée n'est pas offerte.
+                    && ($amount->costs->spendBuff === null || $buffed > 0);
 
                 $total = $declaredCardTotal;
             } else {
@@ -1014,6 +1035,65 @@ final readonly class RiftboundPlayableCards
         }
 
         return ['options' => $declarable, 'written' => $written, 'totals' => $totals];
+    }
+
+    /**
+     * `#la-forme-declaree-seule` — le Total Cost de la forme DÉCLARÉE d'un coût additionnel de
+     * carte, quand elle est payable maintenant et la forme nue non ; `null` sinon.
+     *
+     * Les mêmes trois conditions que `declarableAdditionalCosts()` pose à la forme déclarée — le
+     * pool couvre, l'XP suffit, la défausse et le buff ont de quoi désigner —, lues par le même site
+     * de chiffrage : une carte qui passerait ici sans y passer serait offerte sans forme.
+     *
+     * @param array<string, mixed> $card
+     * @param list<PaymentSource>  $sources
+     */
+    private function declaredOnlyTotal(
+        Boardgame $board,
+        int $seatIndex,
+        array $card,
+        ?CardAdditionalCost $additional,
+        ?CardCost $alternate,
+        Payable $payable,
+        array $sources,
+    ): ?CardCost {
+        if ($additional === null || !$additional->optional) {
+            return null;
+        }
+
+        $player = $board->player($seatIndex);
+        $instanceId = (string) $card['instanceId'];
+        $discardable = max(0, $player->hand->count() - ($player->hand->find($instanceId) === null ? 0 : 1));
+
+        if ($additional->costs->xp > $player->xp()
+            || ($additional->costs->discard === null ? 0 : $additional->costs->discard->amount) > $discardable
+            || ($additional->costs->spendBuff !== null && $this->buffedUnitsOf($board, $seatIndex) === 0)
+        ) {
+            return null;
+        }
+
+        $total = $this->costOf($board, $seatIndex, $card, alternate: $alternate, declaresAdditional: true);
+        $options = $this->solver->options($total, $sources, $player->spendableEnergy($payable), $player->spendablePower($payable));
+
+        return $options === [] ? null : $total;
+    }
+
+    /**
+     * **702.2.b — les unités amies qui portent un buff**, sur le Board (la Base et les Battlefields,
+     * 107.1.d) : ce qu'un coût additionnel « *spend a buff* » peut désigner (task-151).
+     */
+    private function buffedUnitsOf(Boardgame $board, int $seatIndex): int
+    {
+        $units = $board->player($seatIndex)->base->cards();
+
+        foreach ($board->battlefields() as $battlefield) {
+            $units = [...$units, ...$battlefield->unitsOf($seatIndex)];
+        }
+
+        return count(array_filter(
+            $units,
+            static fn (CardInstance $unit): bool => $unit->controllerIndex() === $seatIndex && $unit->isBuffed(),
+        ));
     }
 
     /**

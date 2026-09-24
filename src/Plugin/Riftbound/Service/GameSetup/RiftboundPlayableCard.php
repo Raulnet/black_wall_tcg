@@ -30,7 +30,9 @@ final readonly class RiftboundPlayableCard
 {
     /**
      * @param array<string, mixed>          $card    la carte décrite, telle que `RiftboundHandView` la rend
-     * @param non-empty-list<PaymentOption> $options 444/357 — les façons distinctes de payer ce coût
+     * @param list<PaymentOption> $options 444/357 — les façons distinctes de payer ce coût (vide
+     *                                     seulement pour une carte payable DÉCLARÉE seule,
+     *                                     `RiftboundPlayableCards` `#la-forme-declaree-seule`)
      * @param CompiledEffect|null           $effect  ce que la carte exécutera en résolvant (340.1),
      *                                               ou `null` quand elle n'a rien à exécuter — une
      *                                               unité sans capacité, dont la « résolution » est
@@ -243,8 +245,9 @@ final readonly class RiftboundPlayableCard
      * <a id="vide-est-atteignable"></a>
      * ## Le vide n'est pas une erreur ici, à la différence de `options`
      *
-     * `options` (la forme nue) n'est jamais vide : `among()` n'offre pas une carte impayable, donc
-     * une carte qui arrive jusqu'ici en a au moins une. La forme **déclarée**, elle, peut cesser
+     * `options` (la forme nue) n'est vide que dans un cas : la carte n'est payable que DÉCLARÉE
+     * (`RiftboundPlayableCards` `#la-forme-declaree-seule`, `Wallop`), et sa forme nue n'est alors
+     * pas énumérée du tout. La forme **déclarée**, elle, peut cesser
      * d'être payable pendant que le joueur paie : la 444.2.c le laisse taper ses runes dans
      * n'importe quel ordre, et recycler pour un domaine qui ne sert pas peut rendre le surcoût hors
      * d'atteinte.

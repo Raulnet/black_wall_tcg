@@ -873,7 +873,13 @@ final readonly class RiftboundTurnActions
             foreach ($locations as $location) {
                 // 356.2.b — la forme nue, puis une par coût additionnel déclarable. `null` en tête
                 // parce que ne rien déclarer est toujours légal (805.2 : « *Optional* »).
-                foreach ([null, ...$play->declarableCosts()] as $declared) {
+                // `RiftboundPlayableCards` `#la-forme-declaree-seule` — une forme nue impayable
+                // n'est pas énumérée (`options` vide) ; seules ses formes déclarées le sont.
+                $forms = $play->optionsFor(null) === []
+                    ? $play->declarableCosts()
+                    : [null, ...$play->declarableCosts()];
+
+                foreach ($forms as $declared) {
                     $action = [
                         'id' => self::playActionId($play->instanceId, $location?->id(), $declared?->value),
                         'type' => $type,

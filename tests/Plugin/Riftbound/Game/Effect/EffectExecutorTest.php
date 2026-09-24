@@ -1767,6 +1767,32 @@ final class EffectExecutorTest extends TestCase
      * ANTÉRIEUR au Double — celui-ci l'a seulement rendu comptable, en mettant un `onSource` sur le
      * chemin d'une paire CPU qui le joue 145 fois.
      */
+    /**
+     * **355.10.d — « *ready me* » et « *buff me* » agissent sur leur SOURCE** (task-151,
+     * `EffectExecutor` `#ready-me-et-buff-me`). Les deux handlers lisaient la table des cibles seule,
+     * donc un pas `onSource` résolvait sans rien faire — trouvé sur `Wildclaw Shaman` et vérifié sur
+     * `Eclipse Herald` (« *ready me and give me +1 [M]* ») : le modificateur posait, pas le Ready.
+     */
+    public function test_ready_me_and_buff_me_act_on_their_own_source(): void
+    {
+        $game = $this->board();
+        $unit = $this->onBoard($game, 0);
+        $unit->setExhausted(true);
+
+        $this->executor()->execute(
+            $game,
+            0,
+            new CompiledEffect([
+                new EffectStep(ExecutableEffect::Ready, onSource: true),
+                new EffectStep(ExecutableEffect::Buff, onSource: true),
+            ]),
+            sourceInstanceId: $unit->instanceId,
+        );
+
+        self::assertFalse($unit->isExhausted(), 'rule 415 : « ready me »');
+        self::assertTrue($unit->isBuffed(), 'rule 426 : « buff me »');
+    }
+
     public function test_a_modifier_on_its_own_source_posts_its_effect(): void
     {
         $printed = new DeclaredCharacteristics(['ogn-175-298' => 3]);

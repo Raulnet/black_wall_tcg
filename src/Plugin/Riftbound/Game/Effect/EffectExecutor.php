@@ -984,14 +984,14 @@ final readonly class EffectExecutor
             ),
 
             ExecutableEffect::Exhaust => $this->setExhausted($game, $step, $chosen, true),
-            ExecutableEffect::Ready => $this->readyTarget($game, $step, $chosen),
+            ExecutableEffect::Ready => $this->readyTarget($game, $step, $chosen, $sourceInstanceId),
             ExecutableEffect::DealDamage => $this->dealDamage($game, $seatIndex, $step, $chosen, $sourceInstanceId),
             ExecutableEffect::Heal => $this->heal($game, $step, $chosen),
             ExecutableEffect::Kill => $this->kill($game, $step, $chosen, $sourceInstanceId),
             // 427.4.a — « *only … when Game Effects direct them to do so* » : ce bras EST la seule
             // direction que ce moteur connaisse.
             ExecutableEffect::Banish => $this->banish($game, $step, $chosen, $sourceInstanceId),
-            ExecutableEffect::Buff => $this->buff($game, $seatIndex, $step, $chosen),
+            ExecutableEffect::Buff => $this->buff($game, $seatIndex, $step, $chosen, $sourceInstanceId),
             ExecutableEffect::Attach => $this->attach($game, $seatIndex, $step, $chosen, $sourceInstanceId),
             ExecutableEffect::Empower => $this->empower($game, $seatIndex, $step, $chosen, $sourceInstanceId),
             ExecutableEffect::Stun => $this->stun($game, $seatIndex, $step, $chosen),
@@ -1117,6 +1117,13 @@ final readonly class EffectExecutor
             // `move_completed`, et aucune des lectures d'après-déplacement
             // ({@see \App\Plugin\Riftbound\Game\Action\Recall} `#ce-nest-pas-un-move`).
             ExecutableEffect::Recall => $this->recallTarget($game, $step, $chosen, $sourceInstanceId),
+
+            // 702.2.b — `ExecutableEffect` `#spend-buff` : il n'existe qu'en coût qui DÉSIGNE, payé
+            // par `payCostGate()`. Une instruction nue est refusée à la compilation, donc y arriver
+            // serait du code moteur qui a perdu le fil.
+            ExecutableEffect::SpendBuff => throw new \LogicException(
+                'Rule 702.2.b: a buff is spent as a designating cost, never as a bare instruction.',
+            ),
         };
     }
 
@@ -1685,9 +1692,15 @@ final readonly class EffectExecutor
      * `#le-siege-est-le-controleur`) et jamais celui qui a joué l'effet — une carte peut redresser
      * une unité qu'elle ne contrôle pas, et c'est à son contrôleur que le fait arrive.
      */
-    private function readyTarget(Boardgame $game, EffectStep $step, ?string $chosen): void
+    private function readyTarget(Boardgame $game, EffectStep $step, ?string $chosen, ?string $sourceInstanceId): void
     {
-        $card = $this->onBoard($game, $step, $chosen);
+        // <a id="ready-me-et-buff-me"></a>
+        // 355.10.d — « *ready me* » (`onSource`, task-56) se lit sur la SOURCE, par le lecteur partagé
+        // `actedUpon()`. **Il lisait `onBoard()` seul, donc la table des cibles** : aucune ne l'est pour
+        // un pas qui ne demande rien, et la capacité résolvait sans rien redresser, en silence — le
+        // défaut que la task-119 a trouvé sur `modify()`, trouvé ici par la task-151 (`Wildclaw
+        // Shaman`, « *buff me and ready me* »), et qui touchait tout `ready me` / `buff me` du corpus.
+        $card = $this->actedUpon($game, $step, $chosen, $sourceInstanceId);
 
         if ($card !== null) {
             // 415 — un redressement par EFFET (`Ready` `#un-readying-sans-effet`).
@@ -1891,9 +1904,10 @@ final readonly class EffectExecutor
      * ici : un compteur posé sur une carte qui n'est plus là serait un compteur que la 705 vient
      * d'emporter.
      */
-    private function buff(Boardgame $game, int $seatIndex, EffectStep $step, ?string $chosen): void
+    private function buff(Boardgame $game, int $seatIndex, EffectStep $step, ?string $chosen, ?string $sourceInstanceId): void
     {
-        $card = $this->onBoard($game, $step, $chosen);
+        // 355.10.d — « *buff me* » : la source, `#ready-me-et-buff-me`.
+        $card = $this->actedUpon($game, $step, $chosen, $sourceInstanceId);
 
         if ($card !== null) {
             $this->buff->place($game, $seatIndex, $card);
@@ -2605,7 +2619,20 @@ final readonly class EffectExecutor
                 return;
             }
 
+            // 702.2.b — « *you may spend a buff to …* » (`Wildclaw Shaman`, task-151) : le MÊME geste
+            // que le coût additionnel de carte (`PlayCard::spendBuffForCost()`). Une unité qui a
+            // perdu son buff depuis l'étape 2 ne paie rien (702.2.b.1), et le `then` ne s'exécute
+            // pas : « *If you do* » serait faux.
+            if ($designated === ExecutableEffect::SpendBuff) {
+                if (!$this->buff->spend($game, $seatIndex, $card)) {
+                    return;
+                }
+
+                $designated = null;
+            }
+
             match ($designated) {
+                null => null,
                 // 428.1.a.1 — l'Active Kill, le MÊME geste que `kill()` : deux appels de `Kill`
                 // divergeraient sur la carte qui les départage.
                 ExecutableEffect::Kill => $this->kill->byInstruction($game, $card),

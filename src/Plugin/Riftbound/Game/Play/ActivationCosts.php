@@ -137,6 +137,12 @@ final readonly class ActivationCosts
          * pas — et « *Kill this* » n'en est pas un : c'est `ActivationCost::Kill`.
          */
         public ?ActivationKill $kill = null,
+        /**
+         * **356.2.b / 702.2.b — le buff DÉSIGNÉ qu'un coût additionnel de carte fait dépenser**
+         * (task-151, {@see ActivationSpendBuff} `#le-quatrieme-qui-designe`). `null` quand le coût
+         * n'en demande pas — et « *Spend my buff* » n'en est pas un : c'est `ActivationCost::SpendBuff`.
+         */
+        public ?ActivationSpendBuff $spendBuff = null,
     ) {
     }
 
@@ -157,6 +163,7 @@ final readonly class ActivationCosts
     {
         return ($this->discard === null ? 0 : $this->discard->amount)
             + ($this->kill === null ? 0 : 1)
+            + ($this->spendBuff === null ? 0 : 1)
             + ($this->recycle === null ? 0 : $this->recycle->amount);
     }
 
@@ -194,13 +201,20 @@ final readonly class ActivationCosts
         // 428.1.a (task-149) — le Kill qui désigne se range ENTRE les deux : défausse, Kill,
         // recyclage. La même convention nommée que ci-dessus — zéro carte n'en écrit deux.
         $killed = $this->kill === null ? 0 : 1;
+        // 702.2.b (task-151) — le buff désigné se range après le Kill et avant le recyclage : la
+        // même convention nommée, et aucune carte n'écrit les deux.
+        $spent = $this->spendBuff === null ? 0 : 1;
 
-        if ($this->discard !== null && $remaining > $recycled + $killed) {
+        if ($this->discard !== null && $remaining > $recycled + $killed + $spent) {
             return ActivationCostComponent::Discard;
         }
 
-        if ($this->kill !== null && $remaining > $recycled) {
+        if ($this->kill !== null && $remaining > $recycled + $spent) {
             return ActivationCostComponent::Kill;
+        }
+
+        if ($this->spendBuff !== null && $remaining > $recycled) {
+            return ActivationCostComponent::SpendBuff;
         }
 
         return $this->recycle === null ? null : ActivationCostComponent::Recycle;
@@ -219,6 +233,7 @@ final readonly class ActivationCosts
             ActivationCostComponent::Discard => $this->discard?->requirement,
             ActivationCostComponent::Recycle => $this->recycle?->requirement,
             ActivationCostComponent::Kill => $this->kill?->requirement,
+            ActivationCostComponent::SpendBuff => $this->spendBuff?->requirement,
         };
     }
 
@@ -274,6 +289,12 @@ final readonly class ActivationCosts
             // 428.1.a (task-149) — un objet DÉSIGNÉ et tué, jamais la source (`kill`, sans montant,
             // est « *Kill this* ») : le montant dit « un objet choisi », la forme de `recycle:{n}`.
             $identifiers[] = 'kill:1';
+        }
+
+        if ($this->spendBuff !== null) {
+            // 702.2.b (task-151) — un buff DÉSIGNÉ, jamais celui de la source (`spend_buff`, sans
+            // montant) : la forme de `kill:1`.
+            $identifiers[] = 'spend_buff:1';
         }
 
         if ($this->discard !== null) {

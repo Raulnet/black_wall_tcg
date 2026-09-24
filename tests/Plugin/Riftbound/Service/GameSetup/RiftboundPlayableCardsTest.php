@@ -796,7 +796,13 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         'ogn-137-298',
         'ogn-138-298',
         'ogn-139-298',
+        // task-151 — `Herald of Scales` : une remise par TAG (150.2), sans cible.
+        'ogn-140-298',
         'ogn-142-298',
+        // task-151 — `Pirate's Haven` : « *it* » = l'objet du fait (`event_param: object`, 383.4.a).
+        'ogn-143-298',
+        // task-151 — `Wildclaw Shaman` : « *you may spend a buff to buff me and ready me* » (702.2.b).
+        'ogn-147-298',
         // **704 (task-145)** — une population de passive bornée par un ÉTAT (`FriendlyGrant` `#un-etat`).
         'ogn-151-298',
         'ogn-151a-298',
@@ -1288,7 +1294,15 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         'ogn-137-298',
         'ogn-138-298',
         'ogn-139-298',
+        // task-151 — `Herald of Scales` : une remise par TAG (150.2), sans cible.
+        'ogn-140-298',
         'ogn-142-298',
+        // task-151 — `Pirate's Haven` : « *it* » = l'objet du fait (`event_param: object`, 383.4.a).
+        'ogn-143-298',
+        // task-151 — `Wallop` : « *Ready a unit* », coût additionnel « *spend a buff* » (356.2.b).
+        'ogn-146-298',
+        // task-151 — `Wildclaw Shaman` : « *you may spend a buff to buff me and ready me* » (702.2.b).
+        'ogn-147-298',
         'ogn-151-298',
         'ogn-151a-298',
         // 383.4.a (task-138) — « *When you buff a friendly unit, … ready **it*** » : l'objet du
@@ -1310,6 +1324,8 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         'ogn-191-298',
         'ogn-197-298',
         'ogn-197a-298',
+        // task-151 — `Call to Glory` : même forme que `Wallop`, « *+3 [M]* ».
+        'ogn-207-298',
         'ogn-210-298',
         'ogn-211-298',
         'ogn-215-298',
@@ -1646,7 +1662,9 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         // l'unité qu'elle rend, donc elle est la VINGT-CINQUIÈME de cet écart.
         'ogn-104-298',
         'ogn-108-298',
+        'ogn-146-298',   // Wallop — `ready`, task-151
         'ogn-168-298',
+        'ogn-207-298',   // Call to Glory — `modifier` +3, task-151
         'ogs-003-024',   // Incinerate — `deal_damage`
         // **390.3 (task-142)** — les DEUX Replacements RETARDÉS : `Highlander` (« *The next time
         // it dies this turn, recall it exhausted instead* ») et `Tactical Retreat`. Les deux

@@ -196,6 +196,15 @@ final class ExecutableEffectTest extends TestCase
                 continue;
             }
 
+            // 702.2.b — NEUVIÈME exception nommée (task-151) : dépenser un buff n'est pas une Game
+            // Action. Le règlement le range dans les règles de CONCEPT (les buffs, 702), pas dans
+            // le bloc 4xx — la stance de `gain_point` et du contrôle.
+            if ($case === ExecutableEffect::SpendBuff) {
+                self::assertSame('702.2.b', $case->rule(), 'dépenser un buff cite la 702.2.b');
+
+                continue;
+            }
+
             self::assertMatchesRegularExpression('/^4\d\d$/', $case->rule(), $case->value);
         }
     }

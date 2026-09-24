@@ -785,6 +785,28 @@ enum ExecutableEffect: string implements CompiledInstruction
     case TakeAdditionalTurn = 'take_additional_turn';
 
     /**
+     * <a id="spend-buff"></a>
+     * **702.2.b — « *Spend a buff* »** (task-151, ⚖️ n°6 option A) : retirer le compteur de Buff
+     * d'une unité que ce siège contrôle, par `Buff::spend()`.
+     *
+     * ```
+     * 702.2.b.   A player can spend a buff … A player can only spend buffs on units they control.
+     * 702.2.b.1. If a player spends a buff from a unit that has none, nothing happens.
+     * ```
+     *
+     * **Il n'existe qu'en COÛT qui désigne** (`CostGatedInstruction::$designates`, 355.12) : « *you
+     * may spend a buff to buff me and ready me* » (`Wildclaw Shaman`) désigne l'unité à l'étape 2 et
+     * la dépense à l'acceptation. **Une INSTRUCTION nue reste refusée par son nom** à la compilation
+     * (`RiftboundEffectCompiler` `#spend-buff-nest-pas-une-instruction`) : la 704.1 fait des buffs
+     * des compteurs que rien ne cible, donc le dictionnaire ne donne à l'effet aucune cible
+     * (`targeting.required: false`) et un pas nu ne saurait sur QUELLE unité agir.
+     *
+     * **Ce n'est pas une Game Action du bloc 4xx** : la 702 est une règle de CONCEPT (les buffs), la
+     * stance de `gain_point` (194.1.c) et du contrôle (189).
+     */
+    case SpendBuff = 'spend_buff';
+
+    /**
      * **`CompiledInstruction::label()`** — et c'est l'`effectId` lui-même, jamais autre chose.
      *
      * Le nom d'une Game Action est le mot du vocabulaire fermé qui la désigne ; le journal, la
@@ -843,6 +865,8 @@ enum ExecutableEffect: string implements CompiledInstruction
             self::GainControl, self::LoseControl => '189',
             // 455 — « *relocated from anywhere to its Base without it being a Move* ».
             self::Recall => '454',
+            // 702.2.b — un concept (les buffs), hors du bloc 4xx (`#spend-buff`).
+            self::SpendBuff => '702.2.b',
         };
     }
 
@@ -873,6 +897,8 @@ enum ExecutableEffect: string implements CompiledInstruction
             self::GainXp, self::Predict, self::GainPoint, self::Reveal, self::Recycle => false,
             // 735 — un joueur prend un tour : rien à désigner (`#un-tour-apres-celui-ci`).
             self::TakeAdditionalTurn => false,
+            // 704.1 — les buffs sont des compteurs que rien ne cible (`#spend-buff`).
+            self::SpendBuff => false,
             // 426.3 — « *Buff [one or more units]* » : le dictionnaire dit `targeting.required:
             // true`, et le compilateur n'accepte que la forme à cible unique (355.9).
             // 818.1.b.1 — « *Equip's choice is a Target.* » La cible d'un `attach` est le PORTEUR
@@ -1047,7 +1073,8 @@ enum ExecutableEffect: string implements CompiledInstruction
             self::AddResource, self::Return, self::Move, self::CreateObject, self::GainXp,
             self::Predict, self::GainPoint, self::Reveal, self::Counter, self::Stun,
             self::Burn, self::Play, self::Banish, self::Recycle, self::PlaceInZone,
-            self::GainControl, self::LoseControl, self::Recall, self::TakeAdditionalTurn => 'target',
+            self::GainControl, self::LoseControl, self::Recall, self::TakeAdditionalTurn,
+            self::SpendBuff => 'target',
         };
     }
 
@@ -1239,6 +1266,8 @@ enum ExecutableEffect: string implements CompiledInstruction
             self::Return, self::Move, self::CreateObject, self::Stun, self::Counter,
             // 735 — « *take a turn* » n'a pas de quantité : deux tours sont deux instructions (738).
             self::Play, self::Banish, self::TakeAdditionalTurn => false,
+            // 702.2.b — le dictionnaire donne un `amount` facultatif (« *spend buffs* »).
+            self::SpendBuff => true,
             // 422.5 — « *This action is formatted as "Discard X."* » : le nombre EST le paramètre.
             // 429.5 — « *Add [2]* » veut dire 2 Energy : le nombre est le montant crédité.
             // 823.1.c.1 / 730.1 — « *gains X XP* » : le nombre EST le paramètre.
@@ -1286,7 +1315,7 @@ enum ExecutableEffect: string implements CompiledInstruction
             self::GainControl, self::LoseControl, self::Recall,
             self::Counter, self::Play, self::Banish, self::PlaceInZone,
             // 735 — aucun nombre (`#un-tour-apres-celui-ci`).
-            self::TakeAdditionalTurn => false,
+            self::TakeAdditionalTurn, self::SpendBuff => false,
         };
     }
 

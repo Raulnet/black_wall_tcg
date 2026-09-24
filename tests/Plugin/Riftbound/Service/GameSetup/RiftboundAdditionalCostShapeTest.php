@@ -77,7 +77,8 @@ final class RiftboundAdditionalCostShapeTest extends TestCase
         'additional_cost:optional:kill:cost_modifier' => 2,
         'additional_cost:optional:resource:action' => 1,
         'additional_cost:optional:spend_buff:cost_modifier' => 1,
-        'additional_cost:optional:spend_buff:waive_own_cost' => 2,
+        // task-151 — `Wallop` et `Call to Glory` sont sortis (`AdditionalCostShape`
+        // `#le-buff-se-lit-ici`) ; `Kraken Hunter` reste (« *any number* », 355.13).
         'additional_cost:repeat:discard' => 1,
         'additional_cost:repeat:instances' => 1,
     ];
@@ -115,7 +116,7 @@ final class RiftboundAdditionalCostShapeTest extends TestCase
 
         // La somme d'abord : c'est elle qui dit qu'aucune carte n'a été perdue en chemin, et une
         // ligne qui manquerait la ferait tomber avant que le tableau ne dise laquelle.
-        self::assertSame(18, array_sum($counts), 'rule 356.2 : la somme des lignes nommées est le compte du jour');
+        self::assertSame(16, array_sum($counts), 'rule 356.2 : la somme des lignes nommées est le compte du jour');
         self::assertSame(self::SHAPES, $counts, 'rule 356.2 : chaque forme du corpus porte son nom');
     }
 
@@ -177,7 +178,7 @@ final class RiftboundAdditionalCostShapeTest extends TestCase
             ++$refused;
         }
 
-        self::assertSame(18, $refused, 'les 18 qui restent refusées sous ce motif le sont toutes');
+        self::assertSame(16, $refused, 'les 16 qui restent refusées sous ce motif le sont toutes');
     }
 
     /**

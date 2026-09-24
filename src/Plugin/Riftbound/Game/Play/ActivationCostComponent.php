@@ -37,6 +37,9 @@ enum ActivationCostComponent: string
     /** 428.1.a — un objet du BOARD, désigné puis tué (task-149). Information PUBLIQUE (107.1.d). */
     case Kill = 'kill';
 
+    /** 702.2.b — une unité buffée amie, dont le buff est dépensé (task-151). */
+    case SpendBuff = 'spend_buff';
+
     /**
      * **108.2.d / 108.7 — le `detail` de cette question voyage-t-il aux DEUX sièges ?**
      *
@@ -47,7 +50,7 @@ enum ActivationCostComponent: string
     public function isPublicInformation(): bool
     {
         return match ($this) {
-            self::Recycle, self::Kill => true,
+            self::Recycle, self::Kill, self::SpendBuff => true,
             self::Discard => false,
         };
     }

@@ -4701,11 +4701,11 @@ final class RiftboundEffectCompilerTest extends TestCase
     }
 
     /**
-     * **357.2 — un coût qui désigne AILLEURS qu'un `kill` garde son refus** : c'est `kill` seul que
-     * {@see \App\Plugin\Riftbound\Game\Effect\EffectExecutor} sache faire sur une cible du Board,
-     * et le prédicat de « la source paie avec elle-même » n'a pas bougé.
+     * **702.2.b — un `spend_buff` qui désigne se lit depuis la task-151** (la troisième famille de
+     * `designatedFamily()`), et sa population est celle de la RÈGLE : une clause qui écrit un
+     * filtre de plus est refusée par son champ plutôt que lue à moitié.
      */
-    public function test_a_designating_spend_buff_is_still_refused_by_its_name(): void
+    public function test_a_designating_spend_buff_with_a_written_filter_is_refused_by_the_field(): void
     {
         $this->artifact('buffeur', [$this->triggeredOn(
             'became_mighty',
@@ -4727,7 +4727,7 @@ final class RiftboundEffectCompilerTest extends TestCase
         $this->assertRefused(
             'buffeur',
             EffectCompilationRefusal::UnsupportedNode,
-            'cost_gated:optional:spend_buff:other',
+            'cost_gated:resolution:spend_buff:filter:cardTypeIds',
         );
     }
 
@@ -5195,11 +5195,14 @@ final class RiftboundEffectCompilerTest extends TestCase
             ),
         ]))]);
 
-        $this->assertRefused(
-            'wildclaw',
-            EffectCompilationRefusal::UnsupportedNode,
-            'cost_gated:resolution:spend_buff:other',
-        );
+        // task-151 — le coût niché qui désigne un buff SE LIT (702.2.b) : la porte porte la cible
+        // à son rang (355.12), au préfixe `cost_gated:resolution` de ses refus éventuels.
+        $compilation = $this->compiler()->compile('wildclaw');
+        self::assertTrue($compilation->isExecutable, (string) $compilation->detail);
+        self::assertNotNull($compilation->effect);
+        $gate = $compilation->effect->steps[1]->effect;
+        self::assertInstanceOf(\App\Plugin\Riftbound\Game\Effect\CostGatedInstruction::class, $gate);
+        self::assertSame(ExecutableEffect::SpendBuff, $gate->designates);
     }
 
     /**
