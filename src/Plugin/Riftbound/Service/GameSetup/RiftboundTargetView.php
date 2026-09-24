@@ -470,7 +470,11 @@ final readonly class RiftboundTargetView implements AffectedObjects
                 ];
             }
 
-            return $this->inTheZone($board, $requirement->zone, $chooserIndex, $requirement->zoneOwner);
+            $inTheZone = $this->inTheZone($board, $requirement->zone, $chooserIndex, $requirement->zoneOwner);
+
+            // 108.3.e / 107.1.d (task-160) — « *from your Champion Zone or the board* » : l'union avec
+            // le Board, deux zones publiques ({@see TargetRequirement} `#la-zone-ou-le-board`).
+            return $requirement->alsoOnBoard ? [...$inTheZone, ...$this->unitsOnTheBoard($board)] : $inTheZone;
         }
 
         // <a id="un-battlefield-designe"></a>
@@ -646,12 +650,14 @@ final readonly class RiftboundTargetView implements AffectedObjects
         $cards = match ($zone) {
             TargetZone::Trash => $player->trash->cards(),
             TargetZone::Hand => $player->hand->cards(),
+            TargetZone::ChampionZone => $player->championZone->cards(),
         };
 
         $location = RiftboundCardLocator::at(
             match ($zone) {
                 TargetZone::Trash => ZoneId::Trash,
                 TargetZone::Hand => ZoneId::Hand,
+                TargetZone::ChampionZone => ZoneId::ChampionZone,
             },
             $ownerIndex,
         );
@@ -659,6 +665,31 @@ final readonly class RiftboundTargetView implements AffectedObjects
         $candidates = [];
         foreach ($cards as $card) {
             $candidates[] = [$card, $location];
+        }
+
+        return $candidates;
+    }
+
+    /**
+     * **107.1.d — les objets des deux Bases et des Battlefields**, sans aucune borne de lieu : la
+     * moitié Board de `#la-zone-ou-le-board` (task-160), que le filtre ordinaire traverse ensuite.
+     *
+     * @return list<array{0: CardInstance, 1: string}>
+     */
+    private function unitsOnTheBoard(Boardgame $board): array
+    {
+        $candidates = [];
+
+        foreach ($board->players() as $seatIndex => $player) {
+            foreach ($player->base->cards() as $card) {
+                $candidates[] = [$card, RiftboundCardLocator::at(ZoneId::Base, $seatIndex)];
+            }
+        }
+
+        foreach ($board->battlefields() as $index => $battlefield) {
+            foreach ($battlefield->units->cards() as $card) {
+                $candidates[] = [$card, RiftboundCardLocator::at(ZoneId::Battlefield, $index)];
+            }
         }
 
         return $candidates;
@@ -983,6 +1014,12 @@ final readonly class RiftboundTargetView implements AffectedObjects
 
         // 355.9.b — la restriction de contrôleur, relative au siège qui choisit.
         if ($requirement->controller?->admits($chooserIndex, $instance->controllerIndex()) === false) {
+            return false;
+        }
+
+        // 127.1 (task-160) — « *you own* » : le PROPRIÉTAIRE, jamais le contrôleur
+        // ({@see TargetRequirement} `#que-tu-possedes`).
+        if ($requirement->ownedByChooser && $instance->ownerIndex() !== $chooserIndex) {
             return false;
         }
 

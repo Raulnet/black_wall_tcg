@@ -72,7 +72,9 @@ final class GameSessionUnplayableHandTest extends WebTestCase
      * dernier motif était `move:filter:namedConditions:is_attacker`, et le ⚖️ n°2 fait entrer
      * `is_attacker` dans `TargetState`. Un test qui verrouille un motif servi au navigateur doit
      * continuer d'en verrouiller un ; celui-ci est du même genre — un FILTRE que le ciblage ne lit
-     * pas, ici un TAG du corpus (150.2) : `targeting_effect: ready:filter:tags`.
+     * pas, ici un TAG du corpus (150.2) : `targeting_effect: ready:filter:tags`. **Depuis la task-160**
+     * une cible lit un tag imprimé (133.8.a), donc le motif descend d'une couche : « *another friendly
+     * Mech* » ne nomme aucun TYPE, et la carte garde `ready:filter:no_type` — toujours un filtre.
      *
      * **La TROISIÈME carte à tenir ce rôle** : `Overzealous Fan` jusqu'à la task-116, `First Mate`
      * (ogn-132-298) jusqu'au 2026-09-16 — son « *ready **another** unit* » est une exclusion que la
@@ -117,7 +119,7 @@ final class GameSessionUnplayableHandTest extends WebTestCase
             'layer' => 'not_executable',
             'reason' => 'targeting_effect',
             'rule' => '340.1',
-            'detail' => 'ready:filter:tags',
+            'detail' => 'ready:filter:no_type',
         ], $card['unplayable']);
     }
 

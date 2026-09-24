@@ -3275,12 +3275,12 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         }
 
         self::assertSame([
-            // 150.2 — un TAG du corpus sur une clause de CIBLAGE : la population d'une passive
-            // sait le lire depuis la task-113, une cible non (`#la-troisieme-porteuse`).
+            // 133.8.a — un TAG du corpus sur une clause de CIBLAGE se lit depuis la task-160 ; « *another
+            // friendly Mech* » ne nomme aucun TYPE, et c'est ce qui la retient (`#la-troisieme-porteuse`).
             'p0:'.self::BUBBLE_BOT.':1' => [
                 'not_executable',
                 'targeting_effect',
-                'ready:filter:tags',
+                'ready:filter:no_type',
             ],
             'p0:ogn-142-298:2' => ['not_payable', 'cost_not_payable', null],
             // 148.2 — le `detail` porte TOUTES les classifications, `RiftboundHandView::typeIds()`

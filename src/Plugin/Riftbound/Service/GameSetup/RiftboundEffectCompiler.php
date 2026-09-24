@@ -11886,6 +11886,8 @@ final readonly class RiftboundEffectCompiler
                 // 355.14 — le nombre d'objets à désigner, `null` partout sauf sur un `ready` à
                 // montant (`#combien-de-designations`).
                 exactly: $designations,
+                // 108.3.e (task-160) — « *from your Champion Zone or the board* » (`Swift Scout`).
+                alsoOnBoard: $placement !== null && $placement->originAlsoOnBoard,
             )
             : null;
 
@@ -14150,6 +14152,7 @@ final readonly class RiftboundEffectCompiler
         ?int $exactly = null,
         bool $readsExactly = false,
         bool $everyOwner = false,
+        bool $alsoOnBoard = false,
     ): TargetRequirement {
         // 818.1.b.1 — la cible d'un `attach` se lit dans `attachTo` et non dans `target`
         // (`ExecutableEffect` `#deux-selecteurs`). Le champ est un PARAMÈTRE et non une question
@@ -14396,7 +14399,68 @@ final readonly class RiftboundEffectCompiler
             atBase: $bound['atBase'],
             baseOwner: $bound['baseOwner'],
             atEventLocations: $bound['atEventLocations'],
+            // 133.8.a (task-160) — « *a TEEMO unit* » : les tags imprimés qu'une cible exige
+            // (`TargetRequirement` `#le-onzieme`), lus par le prédicat de la vue.
+            tags: $this->targetTags($target, $effectId),
+            // 108.3.e / 127.1 (task-160) — `TargetRequirement` `#la-zone-ou-le-board`, `#que-tu-possedes`.
+            alsoOnBoard: $alsoOnBoard,
+            ownedByChooser: $this->targetOwnedByChooser($target, $effectId),
         );
+    }
+
+    /**
+     * **133.8.a — les tags qu'une cible exige**, en `originId` (`TargetRequirement` `#le-onzieme`) ;
+     * un tag que le vocabulaire ne connaît pas est refusé par son nom plutôt qu'ignoré (task-160).
+     *
+     * @param array<string, mixed> $target
+     *
+     * @return list<string>
+     *
+     * @throws EffectNotCompilable
+     */
+    private function targetTags(array $target, string $effectId): array
+    {
+        $tags = [];
+        $printed = is_array($target['filter']['tags'] ?? null) ? $target['filter']['tags'] : [];
+
+        // « *a Bird, Cat, Dog, or Poro* » (`Starhound`, unl-219) écrit une DISJONCTION dans la même
+        // liste, là où `TargetRequirement::$tags` les exige TOUS : plusieurs tags gardent le refus
+        // d'avant, par son nom, plutôt qu'une conjonction qui n'admettrait personne.
+        if (count($printed) > 1) {
+            throw new EffectNotCompilable(EffectCompilationRefusal::TargetingEffect, $effectId . ':filter:tags');
+        }
+
+        foreach ($printed as $label) {
+            $tags[] = (is_string($label) ? TagVocabulary::originIdOf($label) : null) ?? throw new EffectNotCompilable(
+                EffectCompilationRefusal::TargetingEffect,
+                $effectId . ':filter:tag:' . (is_string($label) ? $label : 'malformed'),
+            );
+        }
+
+        return $tags;
+    }
+
+    /**
+     * **127.1 — « *you own* »** (task-160, `TargetRequirement` `#que-tu-possedes`) : le seul rôle
+     * lisible est le contrôleur de la capacité ; tout autre est refusé par son nom.
+     *
+     * @param array<string, mixed> $target
+     *
+     * @throws EffectNotCompilable
+     */
+    private function targetOwnedByChooser(array $target, string $effectId): bool
+    {
+        $owned = $target['filter']['ownedBy'] ?? null;
+
+        if ($owned === null) {
+            return false;
+        }
+
+        if (!is_array($owned) || ($owned['role'] ?? null) !== 'controller') {
+            throw new EffectNotCompilable(EffectCompilationRefusal::TargetingEffect, $effectId . ':filter:ownedBy');
+        }
+
+        return true;
     }
 
     /**
@@ -15080,6 +15144,12 @@ final readonly class RiftboundEffectCompiler
             // contrainte (`TargetRequirement` `#le-type-exclu`), seulement dans une ZONE — la seule
             // forme du corpus (`Sabotage`). Sur le Board, une absence de type resterait un trou.
             if ($field === 'lacksCardTypeIds' && $allowAnyCard) {
+                continue;
+            }
+
+            // 133.8.a / 127.1 (task-160) — `targetTags()` et `targetOwnedByChooser()` lisent ces deux
+            // champs : ce qui est CONSOMMÉ ailleurs n'est pas refusé ici.
+            if ($field === 'tags' || $field === 'ownedBy') {
                 continue;
             }
 

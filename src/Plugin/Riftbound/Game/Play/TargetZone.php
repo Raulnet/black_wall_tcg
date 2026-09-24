@@ -49,6 +49,12 @@ enum TargetZone: string
     /** 108.7 — la main du contrôleur, une zone PRIVÉE. */
     case Hand = 'hand';
 
+    /**
+     * 108.3.e — la Champion Zone du contrôleur, une zone PUBLIQUE (task-160, `Swift Scout` :
+     * « *Put a Teemo unit you own into your hand from your Champion Zone or the board* »).
+     */
+    case ChampionZone = 'champion_zone';
+
     /** 108.7 — les candidates de cette zone sont-elles de l'Information Privée ? */
     public function isPrivate(): bool
     {

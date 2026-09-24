@@ -252,7 +252,9 @@ final class PlayEffectShape
         $zoneId = is_array($fromZone) && is_string($fromZone['zoneId'] ?? null) ? $fromZone['zoneId'] : null;
         $zone = $zoneId === null ? null : TargetZone::tryFrom($zoneId);
 
-        if ($zone === null) {
+        // 108.3.d (task-160) — la Champion Zone est une origine de DÉSIGNATION (`Swift Scout`), pas
+        // une origine de jeu par effet que ce lecteur ait mesurée : elle garde son refus par son nom.
+        if ($zone === null || $zone === TargetZone::ChampionZone) {
             throw new EffectNotCompilable(
                 EffectCompilationRefusal::UnsupportedEffect,
                 self::PREFIX . ':from:' . ($zoneId ?? 'unrecorded'),

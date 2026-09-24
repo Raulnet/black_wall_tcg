@@ -367,7 +367,26 @@ final readonly class TargetRequirement
          * `$facts`), jamais d'un état stocké ici.
          */
         public bool $atEventLocations = false,
+        /**
+         * <a id="la-zone-ou-le-board"></a>
+         * **108.3.e / 355.9.a — « *from your Champion Zone OR THE BOARD* »** (`Swift Scout`, task-160) :
+         * la population de `$zone` en UNION avec les unités du Board, les deux zones publiques
+         * (108.3.e, 107.1.d). N'a de sens qu'avec une `$zone` : seule une origine hors Board peut
+         * s'élargir au Board.
+         */
+        public bool $alsoOnBoard = false,
+        /**
+         * <a id="que-tu-possedes"></a>
+         * **127.1 — « *a Teemo unit YOU OWN* »** (`Swift Scout`, task-160) : le PROPRIÉTAIRE de la
+         * candidate est le choisisseur, et non son contrôleur (189 : un contrôle peut changer, la
+         * propriété jamais). La restriction de la 355.9.b sur le contrôleur reste `$controller`.
+         */
+        public bool $ownedByChooser = false,
     ) {
+        if ($alsoOnBoard && $zone === null) {
+            throw new \LogicException('Rule 355.9.a: only a zone other than the Board widens to the Board.');
+        }
+
         if ($baseOwner !== null && !$atBase) {
             throw new \LogicException('Rule 198.1: a base owner names a base, and this clause names none.');
         }

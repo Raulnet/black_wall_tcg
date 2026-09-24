@@ -76,6 +76,11 @@ final readonly class PlacementShape
          * Board ou d'un pas antérieur. Elle voyage jusqu'à `TargetRequirement::$zone` (task-88).
          */
         public ?TargetZone $origin,
+        /**
+         * 108.3.e / 355.9.a (task-160) — « *from your Champion Zone OR THE BOARD* » (`Swift Scout`) :
+         * l'origine s'élargit au Board ({@see TargetRequirement} `#la-zone-ou-le-board`).
+         */
+        public bool $originAlsoOnBoard = false,
     ) {
     }
 
@@ -145,7 +150,7 @@ final readonly class PlacementShape
             );
         }
 
-        return new self(self::destinationOf($node, $effectId), $origin);
+        return new self(self::destinationOf($node, $effectId), $origin, self::alsoOnBoard($node, $effectId, $origin));
     }
 
     /**
@@ -271,6 +276,36 @@ final readonly class PlacementShape
         self::assertOwner($from, $effectId, 'from:' . $zoneId);
 
         return $zone;
+    }
+
+    /**
+     * **108.3.e / 107.1.d — « *from your Champion Zone OR THE BOARD* »** (task-160, `Swift Scout`) :
+     * la grammaire écrit la seconde origine en `alsoZoneIds`. Seul `board` derrière la Champion
+     * Zone se lit — deux zones publiques d'où une unité peut partir vers la main ; toute autre union
+     * est refusée par son nom plutôt qu'ignorée (une origine perdue offrirait moins que la carte en
+     * se taisant).
+     *
+     * @param array<string, mixed> $node
+     *
+     * @throws EffectNotCompilable
+     */
+    private static function alsoOnBoard(array $node, string $effectId, ?TargetZone $origin): bool
+    {
+        $also = is_array($node['fromZone'] ?? null) ? ($node['fromZone']['alsoZoneIds'] ?? null) : null;
+
+        if ($also === null || $also === []) {
+            return false;
+        }
+
+        if ($also !== ['board'] || $origin !== TargetZone::ChampionZone) {
+            throw new EffectNotCompilable(
+                EffectCompilationRefusal::UnsupportedEffect,
+                $effectId . ':from:' . ($origin === null ? 'none' : $origin->value) . ':also:'
+                    . implode('+', array_map(strval(...), (array) $also)),
+            );
+        }
+
+        return true;
     }
 
     /**
