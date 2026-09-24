@@ -1623,8 +1623,9 @@ final class PassiveAbility
      * ne balaie que les sources du contrôleur de l'objet visité, donc une passive qui viserait les
      * deux camps (`Forbidding Waste`, unl-210-219, « *While a unit here is defending alone…* »)
      * n'atteindrait jamais l'autre côté — et l'accepter appliquerait **moins** que la carte sans le
-     * dire. Ce qui l'ouvrirait est un second périmètre de collecte, plus le balayage du carton d'un
-     * Battlefield que `LayersResolver` `#pas-le-carton-du-lieu` ne fait pas non plus.
+     * dire. Le carton d'un Battlefield est balayé depuis la task-159 (`LayersResolver`
+     * `#le-carton-du-lieu`, `FriendlyGrant` `#les-deux-camps`) ; ce qui manque encore est une
+     * condition « *alone* » posée sur une population des deux camps.
      *
      * @throws EffectNotCompilable
      */
