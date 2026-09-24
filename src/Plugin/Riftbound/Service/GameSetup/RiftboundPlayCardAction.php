@@ -639,7 +639,7 @@ final readonly class RiftboundPlayCardAction
 
         $rank = $this->modeActions->rankFor($actionId, $outstanding['actions']);
 
-        $this->modes->record($item, $outstanding['stepIndex'], $rank);
+        $this->modes->record($board, $item, $outstanding['stepIndex'], $rank);
 
         // 355.5 — le mode figé, les cibles de la BRANCHE deviennent lisibles, et celles qui n'ont
         // qu'une candidate sont posées sans qu'on demande (355.10.d.2).

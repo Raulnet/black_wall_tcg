@@ -64,11 +64,34 @@ namespace App\Plugin\Riftbound\Game\Trigger;
 final class TurnLedger implements \JsonSerializable
 {
     /**
-     * @param list<EmittedEvent> $entries les faits du tour courant, dans l'ordre d'émission
+     * @param list<EmittedEvent>        $entries     les faits du tour courant, dans l'ordre d'émission
+     * @param array<string, list<int>>  $chosenModes `#les-modes-deja-choisis`
      */
     public function __construct(
         private array $entries = [],
+        /*
+         * <a id="les-modes-deja-choisis"></a>
+         * 355.3 — les modes qu'une capacité a déjà pris CE tour (task-154, ⚖️ n°1 option A, schéma
+         * 1.63) : « {instance source}#{rang de capacité} » => liste des rangs de mode. « Choose one
+         * you've not chosen this turn » (Udyr, Wildman) ne se relit sur rien d'autre — le Chain Item
+         * qui portait le choix a quitté la Chain —, et c'est un fait du TOUR : il vit ici et tombe
+         * avec le registre au Cleanup de fin de tour (`clear()`), jamais sur l'objet.
+         */
+        private array $chosenModes = [],
     ) {
+    }
+
+    /** 355.3 — CETTE capacité a retenu ce mode (`#les-modes-deja-choisis`). */
+    public function recordChosenMode(string $sourceInstanceId, int $abilityIndex, int $mode): void
+    {
+        $key = $sourceInstanceId . '#' . $abilityIndex;
+        $this->chosenModes[$key] = [...($this->chosenModes[$key] ?? []), $mode];
+    }
+
+    /** 355.3 — CETTE capacité a-t-elle déjà retenu ce mode ce tour-ci ? */
+    public function modeChosen(string $sourceInstanceId, int $abilityIndex, int $mode): bool
+    {
+        return in_array($mode, $this->chosenModes[$sourceInstanceId . '#' . $abilityIndex] ?? [], true);
     }
 
     /** Un fait vient d'être crié — voir `#a-lemission`. */
@@ -81,6 +104,7 @@ final class TurnLedger implements \JsonSerializable
     public function clear(): void
     {
         $this->entries = [];
+        $this->chosenModes = [];
     }
 
     /** @return list<EmittedEvent> */
@@ -241,11 +265,18 @@ final class TurnLedger implements \JsonSerializable
     }
 
     /**
-     * @return list<array{event: string, seatIndex: int, sourceInstanceId: string|null, participantInstanceIds: list<string>}>
+     * <a id="deux-formes"></a>
+     * **1.63 — une LISTE tant qu'aucun mode n'a été retenu**, soit le payload 1.62 au caractère
+     * près, et `{entries, chosenModes}` sinon : la clef est ABSENTE quand rien n'a été choisi, et
+     * la relecture accepte les deux formes.
+     *
+     * @return list<array<string, mixed>>|array{entries: list<array<string, mixed>>, chosenModes: array<string, list<int>>}
      */
     public function jsonSerialize(): array
     {
-        return array_map(static fn (EmittedEvent $e): array => $e->jsonSerialize(), $this->entries);
+        $entries = array_map(static fn (EmittedEvent $e): array => $e->jsonSerialize(), $this->entries);
+
+        return $this->chosenModes === [] ? $entries : ['entries' => $entries, 'chosenModes' => $this->chosenModes];
     }
 
     /**
@@ -255,13 +286,36 @@ final class TurnLedger implements \JsonSerializable
      */
     public static function fromArray(array $data): self
     {
+        $isList = array_is_list($data);
+        $list = $isList ? $data : (is_array($data['entries'] ?? null) ? $data['entries'] : []);
         $entries = [];
-        foreach ($data as $entry) {
+        foreach ($list as $entry) {
             if (is_array($entry)) {
                 $entries[] = EmittedEvent::fromArray($entry);
             }
         }
 
-        return new self($entries);
+        return new self($entries, $isList ? [] : self::chosenModesFrom($data['chosenModes'] ?? []));
+    }
+
+    /**
+     * La stance de `GameEvent::from()` : une valeur mal formée LÈVE plutôt que de se relire à moitié
+     * — un mode perdu serait un mode offert deux fois dans le tour.
+     *
+     * @return array<string, list<int>>
+     */
+    private static function chosenModesFrom(mixed $data): array
+    {
+        $chosen = [];
+
+        foreach (is_array($data) ? $data : [] as $key => $modes) {
+            if (!is_string($key) || !is_array($modes) || array_filter($modes, 'is_int') !== $modes) {
+                throw new \InvalidArgumentException('Rule 355.3: a chosen-mode entry is malformed.');
+            }
+
+            $chosen[$key] = array_values($modes);
+        }
+
+        return $chosen;
     }
 }

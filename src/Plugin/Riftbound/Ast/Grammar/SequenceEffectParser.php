@@ -1883,6 +1883,30 @@ final class SequenceEffectParser
             return;
         }
 
+        // Schema 2.163: "Move an enemy unit. Then choose ANOTHER enemy unit AT ITS DESTINATION"
+        // (Dragon's Rage) - "its" is the object of the Move just before, and so is the antecedent of
+        // "another": the choose is bounded by where that Move sends its object (446.1) and excludes
+        // it. Recorded rather than avowed, on that exact residue and that exact neighbour only.
+        $moved = $lastChoose > 0 ? $steps[$lastChoose - 1] : null;
+        if ($residue === ['at', 'its', 'destination'] && is_array($moved)
+            && ($moved['kind'] ?? null) === 'action' && ($moved['effectId'] ?? null) === 'move'
+            && is_array($moved['target'] ?? null)
+        ) {
+            // The id the mutual-damage sentence that follows would have drawn for this same Move
+            // (resolveMutualParticipants() case 2, which now reuses it): drawn EARLIER in the same
+            // card, never once more, so no other artifact is renumbered (docs/CARDAST.md#discipline-schema).
+            $movedBinding = $moved['target']['bindingId'] ?? null;
+            if (!is_string($movedBinding)) {
+                $movedBinding = 'binding_' . $this->nextBindingId++;
+                $steps[$lastChoose - 1]['target']['bindingId'] = $movedBinding;
+            }
+            $reference = ['role' => 'target_binding', 'targetBindingId' => $movedBinding];
+            $steps[$lastChoose]['target']['atDestinationOf'] = $reference;
+            $steps[$lastChoose]['target']['filter']['excludes'] = $reference;
+
+            return;
+        }
+
         $steps[$lastChoose]['target']['unrecordedRestriction'] = true;
 
         $this->discardJournal?->record(
@@ -3776,7 +3800,15 @@ final class SequenceEffectParser
         }
 
         $choice = ['kind' => 'choice', 'modes' => $modes];
-        if ($restrictionWords !== []) {
+        if ($restrictionWords !== [] && $this->restrictsToModesNotChosenThisTurn($restrictionWords)) {
+            // Schema 2.163: the TURN idiom is recorded, and it is the one both of its wordings
+            // share - "one you've NOT chosen THIS TURN" (Udyr, ogn-157-298) and "one that HASN'T
+            // been chosen THIS TURN" (Aphelios, Exalted). Rule 355.3 makes the choice; the card
+            // bounds it by what this same ability already chose in the current turn, a fact the
+            // engine keeps in its turn ledger. The [Repeat] idiom ("you haven't already chosen",
+            // Curtain Call) has no "this turn" and keeps its avowal below.
+            $choice['modeRestriction'] = 'not_chosen_this_turn';
+        } elseif ($restrictionWords !== []) {
             $choice['modeRestriction'] = 'unrecorded';
             $this->discardJournal?->record(
                 'SequenceEffectParser::choiceModeRestriction',
@@ -4362,6 +4394,17 @@ final class SequenceEffectParser
         if ($lastIndex - 1 >= 0) {
             $prior = &$steps[$lastIndex - 1];
             $priorTarget = $prior['target'] ?? $prior['effect']['target'] ?? null;
+            // Schema 2.163 — Dragon's Rage's Move already has its id: the "at its destination"
+            // Choose drew it (priceChooseObjectResidue()), so it is reused, never drawn twice.
+            if (is_array($priorTarget) && is_string($priorTarget['bindingId'] ?? null)
+                && ($lastTarget = $steps[$lastIndex]['target'] ?? null) !== null
+                && ($lastTarget['atDestinationOf']['targetBindingId'] ?? null) === $priorTarget['bindingId']
+            ) {
+                return [
+                    ['role' => 'target_binding', 'targetBindingId' => $priorTarget['bindingId']],
+                    ['role' => 'target_binding', 'targetBindingId' => $lastId],
+                ];
+            }
             if (is_array($priorTarget) && ($priorTarget['bindingId'] ?? null) === null) {
                 $freshId = 'binding_' . $this->nextBindingId++;
                 if (isset($prior['target'])) {
@@ -7149,5 +7192,32 @@ final class SequenceEffectParser
             static fn (LexicalToken $t): string => mb_strtolower($t->canonical ?? $t->raw),
             array_filter($tokens, static fn (LexicalToken $t): bool => $t->type !== LexicalTokenType::Punctuation),
         ));
+    }
+
+    /**
+     * Schema 2.163 - does the clause between "Choose one" and the dash bound the choice to the modes
+     * NOT chosen THIS TURN? Read on the RAW words (the Lexer canonicalises "chosen" and "turn"
+     * differently across the two wordings), and only on the whole idiom: a negation, then
+     * "chosen" and the DURATION token "this turn" (one token, verified at the tokenizer) as the
+     * clause's last two.
+     *
+     * @param list<LexicalToken> $restrictionWords
+     */
+    private function restrictsToModesNotChosenThisTurn(array $restrictionWords): bool
+    {
+        $raw = array_map(static fn (LexicalToken $t): string => strtolower($t->raw), $restrictionWords);
+        $count = count($raw);
+
+        if ($count < 3 || array_slice($raw, -2) !== ['chosen', 'this turn']) {
+            return false;
+        }
+
+        foreach (array_slice($raw, 0, -2) as $word) {
+            if ($word === 'not' || str_ends_with($word, "n't") || str_ends_with($word, "n’t")) {
+                return true;
+            }
+        }
+
+        return false;
     }
 }

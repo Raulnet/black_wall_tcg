@@ -8,6 +8,7 @@ use App\Plugin\Riftbound\Exception\TurnRuleViolationException;
 use App\Plugin\Riftbound\Game\Boardgame;
 use App\Plugin\Riftbound\Game\Chain\AbilitySection;
 use App\Plugin\Riftbound\Game\Chain\ChainItem;
+use App\Plugin\Riftbound\Game\Effect\ModeQuestion;
 use App\Plugin\Riftbound\Game\Play\DeflectBudget;
 use App\Plugin\Riftbound\Game\Play\PlayLocation;
 use App\Plugin\Riftbound\Game\Play\TargetRequirement;
@@ -726,6 +727,11 @@ final readonly class RiftboundTargetChoice
         ), '402.3', RefusalCode::NoLegalTarget);
     }
 
+    /**
+     * **402.3** — cette capacité a-t-elle de quoi être activée ?
+     *
+     * @param array<string, mixed> $choices 355.15 — un mode figé (`#une-capacite-modale`)
+     */
     public function satisfiableAbility(
         Boardgame $board,
         int $seatIndex,
@@ -733,9 +739,26 @@ final readonly class RiftboundTargetChoice
         int $abilityIndex,
         string $sourceInstanceId,
         AbilitySection $section = AbilitySection::RulesText,
+        array $choices = [],
     ): bool {
-        $requirements = $this->effects->compileAbility($cardId, $abilityIndex, $section)
-            ->effect?->targetRequirements() ?? [];
+        $compilation = $this->effects->compileAbility($cardId, $abilityIndex, $section, $choices);
+
+        // <a id="une-capacite-modale"></a>
+        // 355.3 avant 402.3 — une capacité MODALE s'active si l'UN de ses modes le peut (`#par-mode`
+        // lu pour une capacité, task-154 — `Udyr, Wildman`). Un mode qu'elle a déjà pris CE tour
+        // n'en est pas un quand la carte l'écrit (`ModeQuestion` `#pas-deux-fois-par-tour`) : les
+        // quatre pris, l'activation n'est plus offerte (355.16).
+        if ($compilation->mode !== null) {
+            foreach (array_keys($compilation->mode->modes) as $rank) {
+                if ($this->abilityModeIsOpen($board, $seatIndex, $cardId, $abilityIndex, $sourceInstanceId, $section, $compilation->mode, $rank)) {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
+        $requirements = $compilation->effect?->targetRequirements() ?? [];
 
         foreach ($requirements as $requirement) {
             // 355.13 — voir `#jusqu-a-n-nest-jamais-injouable` : la 402.3 refuse une activation
@@ -751,6 +774,37 @@ final readonly class RiftboundTargetChoice
         }
 
         return true;
+    }
+
+    /**
+     * **355.3 / 402.3 — ce mode d'une capacité modale est-il offrable ?** Pas déjà pris ce tour quand
+     * la carte le borne ainsi, et ses cibles existent (355.8) — le lecteur UNIQUE que l'offre
+     * d'activation et l'offre de modes consultent (`RiftboundModeChoice`
+     * `#un-mode-de-capacite-est-filtre`).
+     */
+    public function abilityModeIsOpen(
+        Boardgame $board,
+        int $seatIndex,
+        string $cardId,
+        int $abilityIndex,
+        string $sourceInstanceId,
+        AbilitySection $section,
+        ModeQuestion $question,
+        int $rank,
+    ): bool {
+        if ($question->notChosenThisTurn && $board->turnLedger()->modeChosen($sourceInstanceId, $abilityIndex, $rank)) {
+            return false;
+        }
+
+        return $this->satisfiableAbility(
+            $board,
+            $seatIndex,
+            $cardId,
+            $abilityIndex,
+            $sourceInstanceId,
+            $section,
+            [RiftboundEffectCompiler::MODE_CHOICE_KEY . RiftboundEffectCompiler::ROOT_MODE_STEP => $rank],
+        );
     }
 
     public static function choiceKey(int $stepIndex): string

@@ -299,6 +299,16 @@ final readonly class TargetRequirement
          * de la capacité (359.3.f.1), jamais sur un champ que la candidate porterait seule.
          */
         public bool $attachedToSource = false,
+        /**
+         * <a id="le-type-exclu"></a>
+         * **355.9 — « *Choose a NON-UNIT card from it* »** (`Sabotage`, task-154, CardAst 2.163) :
+         * les classifications que la candidate ne doit PAS porter, le jumeau nié de
+         * `$cardTypeIds`. `[]` partout ailleurs. Il ne décrit aucune population à lui seul — la zone
+         * la décrit (`#une-main-est-une-population`) —, il la restreint.
+         *
+         * @var list<string>
+         */
+        public array $lacksCardTypeIds = [],
     ) {
         if ($minimum !== null && ($maximum === null || $minimum < 1 || $minimum > $maximum)) {
             // 355.14 — un plancher sans plafond ne dit pas combien, et un plancher au-dessus du
@@ -451,6 +461,12 @@ final readonly class TargetRequirement
     /** Cette classification est-elle l'une de celles que la clause accepte ? */
     public function admitsType(string $cardTypeId): bool
     {
+        // 355.9 — « *a non-unit card* » (`#le-type-exclu`) : une classification niée écarte la
+        // candidate qui la porte, quelle que soit la liste positive.
+        if (in_array($cardTypeId, $this->lacksCardTypeIds, true)) {
+            return false;
+        }
+
         // 424.3.a — une liste vide n'existe qu'avec un `zoneOwner`, et elle dit « n'importe quelle
         // carte de cette zone » (`#une-main-est-une-population`). Le constructeur est seul à
         // garantir que les deux voyagent ensemble, donc ce `true` n'est jamais rendu ailleurs.
@@ -459,6 +475,28 @@ final readonly class TargetRequirement
         }
 
         return in_array($cardTypeId, $this->cardTypeIds, true);
+    }
+
+    /**
+     * **355.9 — ces classifications (celles d'UNE carte) satisfont-elles la clause ?** L'une doit
+     * être admise, et aucune ne doit être niée (`#le-type-exclu`) : une unité-gear n'est pas une
+     * « *non-unit card* ».
+     *
+     * @param list<string> $cardTypeIds
+     */
+    public function admitsTypes(array $cardTypeIds): bool
+    {
+        if (array_intersect($cardTypeIds, $this->lacksCardTypeIds) !== []) {
+            return false;
+        }
+
+        foreach ($cardTypeIds as $type) {
+            if ($this->admitsType($type)) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /**
@@ -632,7 +670,7 @@ final readonly class TargetRequirement
     /**
      * Ce que la contrainte demande, dans une forme qu'un journal et un écran peuvent lire.
      *
-     * @return array{cardTypeIds: list<string>, controller: string|null, atBattlefield: bool, atSourceLocation: bool, tag: string|null, onChain: bool, state: string|null, zone: string|null, costBound: array{maxEnergy: int|null, maxPower: int|null}|null, playerRole: string|null, mightBound: string|null, keyword: string|null, excludes: string|null, maximum: int|null, sameLocation: bool, minimum: int|null}
+     * @return array{cardTypeIds: list<string>, controller: string|null, atBattlefield: bool, atSourceLocation: bool, tag: string|null, onChain: bool, state: string|null, zone: string|null, costBound: array{maxEnergy: int|null, maxPower: int|null}|null, playerRole: string|null, mightBound: string|null, keyword: string|null, excludes: string|null, maximum: int|null, sameLocation: bool, minimum: int|null, inCombat: bool, attachedToSource: bool, lacksCardTypeIds: list<string>}
      */
     public function describe(): array
     {
@@ -655,6 +693,7 @@ final readonly class TargetRequirement
             'minimum' => $this->minimum,
             'inCombat' => $this->inCombat,
             'attachedToSource' => $this->attachedToSource,
+            'lacksCardTypeIds' => $this->lacksCardTypeIds,
         ];
     }
 }

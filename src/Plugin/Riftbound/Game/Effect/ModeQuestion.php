@@ -63,6 +63,14 @@ final readonly class ModeQuestion
          * et non au contrôleur (337.1). `false` est le cas normal.
          */
         public bool $askedToAnOpponent = false,
+        /**
+         * <a id="pas-deux-fois-par-tour"></a>
+         * **355.3 — « *Choose one you've not chosen this turn* »** (`Udyr, Wildman`, task-154,
+         * CardAst 2.163) : un mode que CETTE capacité a déjà pris ce tour n'est pas offert, et ce
+         * qu'elle a pris se lit au registre du tour
+         * ({@see \App\Plugin\Riftbound\Game\Trigger\TurnLedger} `#les-modes-deja-choisis`).
+         */
+        public bool $notChosenThisTurn = false,
     ) {
         if (count($modes) < 2) {
             // Le schéma CardAst exige `minItems: 2`, et un « choix » d'un seul mode n'en est pas un

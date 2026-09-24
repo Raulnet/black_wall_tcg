@@ -513,6 +513,13 @@
                         "$ref": "#/$defs/KeywordId"
                     }
                 },
+                "lacksCardTypeIds": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/$defs/CardTypeId"
+                    },
+                    "$comment": "Schema 2.163. The negated twin of cardTypeIds: 'Choose a NON-UNIT card from it' (Sabotage, ogn-156-298). Emitted only when non-empty - one corpus card - like lacksKeywordIds. Until 2.163 the clause was avowed as TargetNode.unrecordedRestriction."
+                },
                 "lacksKeywordIds": {
                     "type": "array",
                     "items": {
@@ -732,6 +739,10 @@
                         }
                     ],
                     "$comment": "Set when this 'target' is not a fresh filtered selection at all but a pronoun referring back to something already established - 'it'/'them' (role=target_binding), 'me'/'this' (role=self), 'its controller' (role=controller_of_binding). When non-null, determiner/filter/quantity/zone are placeholder defaults (determiner='self', filter={}, quantity=null, zone=null) and carry no real meaning - 'reference' is the actual content. Added after realizing every ActionEffectNode/ModifierEffectNode/cost target that resolved to a pronoun had nowhere valid to put that fact: 'target' is typed as TargetNode only (not ReferenceNode), so a bare ReferenceNode could never have been used directly without widening every 'target' field across the schema. Adding one field to TargetNode itself was the narrower fix."
+                },
+                "atDestinationOf": {
+                    "$ref": "#/$defs/ReferenceNode",
+                    "$comment": "Schema 2.163. 'Move an enemy unit. Then choose another enemy unit AT ITS DESTINATION' (Dragon's Rage, ogn-258-298): the object chosen must be at the Location the referenced Move sends its object to (rule 420.1: a Move is between two Locations; the second is the Destination, 446.1). Emitted only on that idiom - one corpus card; 'another' there excludes the moved object, so the node's excludes names the same binding. Until 2.163 the clause was avowed as unrecordedRestriction."
                 },
                 "unrecordedRestriction": {
                     "const": true,
@@ -2889,8 +2900,11 @@
                     }
                 },
                 "modeRestriction": {
-                    "const": "unrecorded",
-                    "$comment": "Schema 2.153. An AVEU: the card restricts WHICH mode may be taken (rule 355.3 makes the choice, the restriction is a text of the card) and the grammar has not recorded it, so this node offers every mode where the card offers a subset. Five corpus cards under TWO idioms whose scope differs - 'you've not chosen this turn' (Udyr, ogn-157-298) and 'that hasn't been chosen this turn' (Aphelios, Exalted, sfd-049-221/sfd-224-221/sfd-224-star-221) bound the choice to a TURN, while 'you haven't already chosen' (Curtain Call, unl-182-219) bounds it to the repeats of one spell ([Repeat], rule 820). A key named after either idiom would state the other one falsely, which is why this is an admission rather than a named restriction, on the model of TriggerNode.subject: unrecorded. Key omitted entirely when the card restricts nothing, which is the other fifteen choice nodes; the loss is also priced at the `SequenceEffectParser::choiceModeRestriction` site of the run journal."
+                    "enum": [
+                        "unrecorded",
+                        "not_chosen_this_turn"
+                    ],
+                    "$comment": "Schema 2.163 adds 'not_chosen_this_turn': the TURN idiom, which both of its wordings share - 'one you've not chosen this turn' (Udyr, Wildman, ogn-157-298) and 'one that hasn't been chosen this turn' (Aphelios, Exalted) - a mode this same ability already took in the current turn is not offered (rule 355.3 makes the choice; the engine reads what was chosen from its turn ledger). 'unrecorded' keeps the [Repeat] idiom (Curtain Call). Schema 2.153. An AVEU: the card restricts WHICH mode may be taken (rule 355.3 makes the choice, the restriction is a text of the card) and the grammar has not recorded it, so this node offers every mode where the card offers a subset. Five corpus cards under TWO idioms whose scope differs - 'you've not chosen this turn' (Udyr, ogn-157-298) and 'that hasn't been chosen this turn' (Aphelios, Exalted, sfd-049-221/sfd-224-221/sfd-224-star-221) bound the choice to a TURN, while 'you haven't already chosen' (Curtain Call, unl-182-219) bounds it to the repeats of one spell ([Repeat], rule 820). A key named after either idiom would state the other one falsely, which is why this is an admission rather than a named restriction, on the model of TriggerNode.subject: unrecorded. Key omitted entirely when the card restricts nothing, which is the other fifteen choice nodes; the loss is also priced at the `SequenceEffectParser::choiceModeRestriction` site of the run journal."
                 }
             }
         },

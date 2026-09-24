@@ -830,9 +830,17 @@ final class TargetPhraseParser
         // not also be read as a positive one.
         $lacksNamedConditions = [];
         $lacksTags = [];
+        $lacksCardTypeIds = [];
         if ($pos + 1 < $count && $canonicalWords[$pos] === 'non') {
             $negatedWord = $canonicalWords[$pos + 1];
-            if (isset(self::ADJECTIVE_CONDITIONS[$negatedWord])) {
+            if (in_array($negatedWord, self::OBJECT_TYPE_WORDS, true)) {
+                // Schema 2.163: "a NON-UNIT card" (Sabotage) - the negated twin of cardTypeIds that
+                // SequenceEffectParser's Choose-from-a-revealed-hand branch avowed as missing. Rule
+                // 355.9 lets a clause bound what may be chosen by classification; this one bounds
+                // it by the classification the card must NOT have.
+                $lacksCardTypeIds[] = $negatedWord;
+                $pos += 2;
+            } elseif (isset(self::ADJECTIVE_CONDITIONS[$negatedWord])) {
                 $lacksNamedConditions[] = self::ADJECTIVE_CONDITIONS[$negatedWord];
                 $pos += 2;
             } elseif ($this->tagLookup !== null && ($negatedTag = $this->tagLookup->lookupTag(rtrim($negatedWord, 's'))) !== null) {
@@ -2231,6 +2239,10 @@ final class TargetPhraseParser
         // and the reason the corpus diff of this repair is one line on one artifact.
         if ($lacksKeywordIds !== []) {
             $filter['lacksKeywordIds'] = $lacksKeywordIds;
+        }
+        // Schema 2.163 - one corpus card (Sabotage), so the key stays off every other selector.
+        if ($lacksCardTypeIds !== []) {
+            $filter['lacksCardTypeIds'] = $lacksCardTypeIds;
         }
         if ($includesAbilities) {
             $filter['includesAbilities'] = true;

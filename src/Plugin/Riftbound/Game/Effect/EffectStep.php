@@ -453,8 +453,24 @@ final readonly class EffectStep
          * (355.10.e), donc pas un `$requirement` : rien n'est demandé à l'étape 2.
          */
         public ?TargetRequirement $eachSeatDesignates = null,
+        /**
+         * <a id="la-ou-est-lobjet-designe"></a>
+         * **446.1 / 355.15 — « *Move an enemy unit. Then choose another enemy unit AT ITS
+         * DESTINATION* »** (`Dragon's Rage`, task-154, CardAst 2.163) : la CINQUIÈME destination
+         * dérivée d'un Move, la Location de l'objet qu'un AUTRE rang a désigné à l'étape 2. Les deux
+         * cibles sont figées à l'annonce (355.15) ; la destination du Move est celle où la seconde
+         * se trouve, donc « *at its destination* » est vrai par construction. Un rang, que
+         * `withShiftedRanks()` décale comme les autres.
+         */
+        public ?int $movesToLocationOfStep = null,
     ) {
         $this->assertCoherent();
+
+        if ($movesToLocationOfStep !== null && ($effect !== ExecutableEffect::Move || $choosesLocation
+            || $derivesLocationFromSource || $movesToDefendedBattlefield || $movesWithEventObject)
+        ) {
+            throw new \LogicException('Rule 449.1: a Move says where it goes in exactly one way.');
+        }
 
         if ($eachSeatDesignates !== null && ($effect !== ExecutableEffect::Kill || $requirement !== null)) {
             throw new \LogicException('Rule 355.10.e: only a kill that each player performs is designated at resolution.');
@@ -578,6 +594,7 @@ final readonly class EffectStep
             startsWithNextPlayer: $this->startsWithNextPlayer,
             movesWithEventObject: $this->movesWithEventObject,
             eachSeatDesignates: $this->eachSeatDesignates,
+            movesToLocationOfStep: $this->movesToLocationOfStep,
             // schéma 1.52 — ni l'un ni l'autre ne porte de RANG : ils se recopient tels quels.
             onEventObject: $this->onEventObject,
             byPlayerOfEvent: $this->byPlayerOfEvent,
@@ -651,6 +668,7 @@ final readonly class EffectStep
             startsWithNextPlayer: $this->startsWithNextPlayer,
             movesWithEventObject: $this->movesWithEventObject,
             eachSeatDesignates: $this->eachSeatDesignates,
+            movesToLocationOfStep: $this->movesToLocationOfStep === null ? null : $this->movesToLocationOfStep + $by,
             // schéma 1.52 — ni l'un ni l'autre ne porte de RANG : ils se recopient tels quels.
             onEventObject: $this->onEventObject,
             byPlayerOfEvent: $this->byPlayerOfEvent,
@@ -698,6 +716,7 @@ final readonly class EffectStep
             startsWithNextPlayer: $this->startsWithNextPlayer,
             movesWithEventObject: $this->movesWithEventObject,
             eachSeatDesignates: $this->eachSeatDesignates,
+            movesToLocationOfStep: $this->movesToLocationOfStep,
             // schéma 1.52 — ni l'un ni l'autre ne porte de RANG : ils se recopient tels quels.
             onEventObject: $this->onEventObject,
             byPlayerOfEvent: $this->byPlayerOfEvent,
@@ -823,6 +842,8 @@ final readonly class EffectStep
         return match (true) {
             $this->effect === ExecutableEffect::Reveal && $this->actorStep !== null => false,
             $this->effect === ExecutableEffect::Discard && $this->boundToStep !== null => false,
+            // 416 (task-154) — « *recycle that card* » : la liaison EST le nombre (une carte).
+            $this->effect === ExecutableEffect::Recycle && $this->boundToStep !== null => false,
             // 422.1 — « *discards their hand* » : la TROISIÈME forme, et le nombre y serait un fait
             // fabriqué de la même façon que dans les deux du dessus (`#la-main-entiere`).
             $this->effect === ExecutableEffect::Discard && $this->discardsWholeHand => false,
@@ -1171,8 +1192,10 @@ final readonly class EffectStep
         // « *they discard that card* » nomme quand même l'objet — celui qu'un pas antérieur a
         // désigné (355.15). C'est une LIAISON et jamais une cible, donc elle n'ouvre aucune
         // question de la 355.8 ({@see EffectStep} `#designee-ou-choisie`).
+        // 416 (task-154) — et le recyclage de la même carte (« *recycle that card* », `Sabotage`) :
+        // l'autre Game Action que la 424.3.a laisse faire à la carte désignée.
         $namesAnAntecedent = $this->effect instanceof ExecutableEffect
-            && $this->effect->choosesFromHand()
+            && ($this->effect->choosesFromHand() || $this->effect === ExecutableEffect::Recycle)
             && $named === 1
             && $this->boundToStep !== null;
 

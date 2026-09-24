@@ -831,13 +831,8 @@ final readonly class RiftboundTargetView implements AffectedObjects
         ?int $bounded = null,
         ?string $excluded = null,
     ): bool {
-        $types = array_map(strval(...), $card['types'] ?? []);
-        $matches = false;
-        foreach ($types as $type) {
-            $matches = $matches || $requirement->admitsType($type);
-        }
-
-        if (!$matches) {
+        // 355.9 — une classification admise et aucune niée (`TargetRequirement` `#le-type-exclu`).
+        if (!$requirement->admitsTypes(array_values(array_map(strval(...), $card['types'] ?? [])))) {
             return false;
         }
 

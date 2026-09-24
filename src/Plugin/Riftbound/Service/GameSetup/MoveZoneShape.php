@@ -92,6 +92,8 @@ final readonly class MoveZoneShape
         public bool $battlefieldsOnly = false,
         /** 420.1 — « *moved with it* » : la Location de l'objet du fait (`#avec-lui`). */
         public bool $toEventObjectLocation = false,
+        /** 446.1 / 355.15 — « *at its destination* » : la Location de l'objet désigné à ce rang (`#la-ou-est-le-designe`). */
+        public ?int $toLocationOfStep = null,
     ) {
     }
 

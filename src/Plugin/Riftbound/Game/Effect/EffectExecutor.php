@@ -702,6 +702,14 @@ final readonly class EffectExecutor
             return;
         }
 
+        // 446.1 / 355.15 — « *at its destination* » : la Location de l'objet qu'un AUTRE rang a
+        // désigné ({@see EffectStep} `#la-ou-est-lobjet-designe`).
+        if ($step->movesToLocationOfStep !== null) {
+            $this->moveToWhereTheDesignatedIs($game, $step, $chosen, $sourceInstanceId, $targets[$step->movesToLocationOfStep] ?? null);
+
+            return;
+        }
+
         foreach ($this->responsibleSeats($game, $seatIndex, $step, $targets, $identity) as $seat) {
             foreach ($designated as $object) {
                 $this->apply($game, $seat, $step, $object, $sourceInstanceId, $purpose);
@@ -1124,7 +1132,11 @@ final readonly class EffectExecutor
 
             // 416 — « *Then recycle the rest* » : ce qui reste des N cartes regardées
             // (`#recycler-le-reste`).
-            ExecutableEffect::Recycle => $this->recycleTheRest($game, $seatIndex, $step, $chosen),
+            // 416 / 424.3.a (task-154) — « *recycle THAT card* » : la carte que le rang lié a
+            // désignée dans une main révélée (`#recycler-la-carte-designee`).
+            ExecutableEffect::Recycle => $step->boundToStep !== null
+                ? $this->recycleDesignated($game, $chosen)
+                : $this->recycleTheRest($game, $seatIndex, $step, $chosen),
 
             // 108 / 124 — la carte change de zone (`#changer-de-zone`).
             ExecutableEffect::PlaceInZone => $this->placeInZone($game, $seatIndex, $step, $chosen, $sourceInstanceId),
@@ -1358,6 +1370,27 @@ final readonly class EffectExecutor
         }
 
         $this->recycle->toMainDeck($game, $player, $rest, 'look_and_take');
+    }
+
+    /**
+     * <a id="recycler-la-carte-designee"></a>
+     * **416.1 / 424.3.a — « *Choose a non-unit card from it, and recycle that card* »** (`Sabotage`,
+     * task-154) : la carte désignée quitte la main de son PROPRIÉTAIRE pour le fond de son Main Deck
+     * (416.1 : « *the bottom of the corresponding deck* »), par la Game Action unique du recyclage.
+     * Une carte qui n'est plus dans une main est ignorée (359.3.e.6).
+     */
+    private function recycleDesignated(Boardgame $game, ?string $chosen): void
+    {
+        foreach ($game->players() as $player) {
+            $card = $chosen === null ? null : $player->hand->find($chosen);
+
+            if ($card !== null) {
+                $player->hand->remove($card->instanceId);
+                $this->recycle->toMainDeck($game, $player, [$card], 'designated');
+
+                return;
+            }
+        }
     }
 
     /**
@@ -2243,6 +2276,36 @@ final readonly class EffectExecutor
 
         // 107.1.a — `locationOf()` nomme une Base par son siège, `PlayLocation` par « la sienne » :
         // une unité AMIE (le seul occupant) rentre dans la Base de son contrôleur, qui est celle-là.
+        $this->standardMove->byInstruction(
+            $game,
+            $card,
+            str_starts_with($there, ZoneId::Base->value . ':') ? PlayLocation::base() : PlayLocation::fromId($there),
+        );
+    }
+
+    /**
+     * <a id="la-ou-est-lobjet-designe"></a>
+     * **446.1 — « *Move an enemy unit. Then choose another enemy unit at its destination* »**
+     * (`Dragon's Rage`, task-154) : la destination est la Location de l'objet désigné au rang
+     * cité, relue à l'exécution. Rien à faire quand l'un des deux n'est plus sur le Board, ou quand
+     * l'objet déplacé y est DÉJÀ (359.3.e.6, 446.1).
+     */
+    private function moveToWhereTheDesignatedIs(
+        Boardgame $game,
+        EffectStep $step,
+        ?string $chosen,
+        ?string $sourceInstanceId,
+        ?string $designated,
+    ): void {
+        $card = $this->actedUpon($game, $step, $chosen, $sourceInstanceId);
+        $there = $designated === null ? null : $game->locationOf($designated);
+
+        if ($card === null || $there === null || $game->locationOf($card->instanceId) === $there) {
+            return;
+        }
+
+        // 107.1.a — une Base se nomme « la sienne » : l'objet déplacé et l'objet désigné sont tous
+        // deux ennemis, donc ils partagent le contrôleur dont cette Base est la sienne (485, Duel).
         $this->standardMove->byInstruction(
             $game,
             $card,

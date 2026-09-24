@@ -124,16 +124,19 @@ final readonly class RiftboundModeChoice
      * même fait — la stance de `#jamais-deux-listes`.
      *
      * <a id="un-mode-de-capacite-nest-pas-filtre"></a>
-     * **Une capacité MODALE n'est pas filtrée, et c'est nommé** : la 402.3 se demande par
-     * `satisfiableAbility()`, qui n'a pas de variante par branche — l'écrire demanderait de
-     * recompiler une capacité avec un rang figé, ce que `compileAt()` sait faire mais que rien
-     * n'appelle. **Zéro occupant** : aucune capacité du corpus ne compile un `choice` à la racine
-     * de son effet, donc ce chemin n'a jamais été pris.
+     * **Une capacité MODALE est filtrée depuis la task-154** (`Udyr, Wildman`, son premier
+     * occupant) — voir `#un-mode-de-capacite-est-filtre`.
      *
      * @return array<int, list<string>> les modes offerts, clefés par leur rang IMPRIMÉ
      */
     private function playableModes(Boardgame $board, ChainItem $item, ModeQuestion $question): array
     {
+        $ability = $this->abilityOf($board, $item);
+
+        if ($ability !== null) {
+            return $this->playableAbilityModes($board, $item, $question, $ability);
+        }
+
         $card = $item->sourceAbilityIndex === null && $item->instanceId !== null
             ? $board->findCard($item->instanceId)
             : null;
@@ -159,6 +162,64 @@ final readonly class RiftboundModeChoice
         }
 
         return $playable;
+    }
+
+    /**
+     * <a id="un-mode-de-capacite-est-filtre"></a>
+     * **355.3 + 355.8 + 402.3, pour une CAPACITÉ modale** (task-154, `Udyr, Wildman` — le premier
+     * occupant de ce chemin) : un mode dont les cibles manquent, ou que la capacité a déjà pris ce
+     * tour quand la carte l'écrit, n'est pas offert — par le MÊME lecteur que l'offre d'activation
+     * ({@see RiftboundTargetChoice::abilityModeIsOpen()}), donc l'activation n'est offerte que si
+     * cette liste ne sera pas vide.
+     *
+     * @param array{cardId: string, index: int, source: string, section: \App\Plugin\Riftbound\Game\Chain\AbilitySection} $ability
+     *
+     * @return array<int, list<string>>
+     */
+    private function playableAbilityModes(Boardgame $board, ChainItem $item, ModeQuestion $question, array $ability): array
+    {
+        $playable = [];
+
+        foreach ($question->modes as $rank => $steps) {
+            if ($this->targets->abilityModeIsOpen($board, $item->controllerIndex, $ability['cardId'], $ability['index'], $ability['source'], $ability['section'], $question, $rank)) {
+                $playable[$rank] = $steps;
+            }
+        }
+
+        if ($playable === []) {
+            throw new \LogicException(sprintf(
+                'Rule 402.3: no mode of ability #%d of "%s" is open, so it should never have been activated.',
+                $ability['index'],
+                $ability['cardId'],
+            ));
+        }
+
+        return $playable;
+    }
+
+    /**
+     * La capacité IMPRIMÉE d'une source vivante que cet item porte, ou `null` — une capacité
+     * retardée, empruntée ou écrite par un mot-clef n'a aucune capacité modale au corpus, et reste
+     * donc hors de ce filtre.
+     *
+     * @return array{cardId: string, index: int, source: string, section: \App\Plugin\Riftbound\Game\Chain\AbilitySection}|null
+     */
+    private function abilityOf(Boardgame $board, ChainItem $item): ?array
+    {
+        if ($item->sourceAbilityIndex === null || $item->delayedAddress !== null
+            || $item->borrowedCardId !== null || $item->sourceKeyword !== null
+        ) {
+            return null;
+        }
+
+        $source = $board->findCard($item->sourceInstanceId());
+
+        return $source === null ? null : [
+            'cardId' => $source->cardId,
+            'index' => $item->sourceAbilityIndex,
+            'source' => $source->instanceId,
+            'section' => $item->sourceAbilitySection,
+        ];
     }
 
     /**
@@ -197,7 +258,7 @@ final readonly class RiftboundModeChoice
             return false;
         }
 
-        $this->record($item, $question->stepIndex, (int) array_key_first($playable));
+        $this->record($board, $item, $question->stepIndex, (int) array_key_first($playable));
 
         return true;
     }
@@ -208,9 +269,18 @@ final readonly class RiftboundModeChoice
      * `ChainItem::choose()` refuse d'écraser une clef déjà posée, donc c'est la règle qui garde
      * l'immuabilité et non un contrôle écrit ici.
      */
-    public function record(ChainItem $item, int $stepIndex, int $rank): void
+    public function record(Boardgame $board, ChainItem $item, int $stepIndex, int $rank): void
     {
         $item->choose(RiftboundEffectCompiler::MODE_CHOICE_KEY . $stepIndex, $rank);
+
+        // 355.3 — « *one you've not chosen this turn* » : le mode retenu entre au registre du tour
+        // (`TurnLedger` `#les-modes-deja-choisis`), le seul endroit qui s'en souviendra une fois
+        // l'item parti de la Chain.
+        $ability = $this->abilityOf($board, $item);
+
+        if ($ability !== null && $this->questionOn($board, $item)?->notChosenThisTurn === true) {
+            $board->turnLedger()->recordChosenMode($ability['source'], $ability['index'], $rank);
+        }
     }
 
     /**

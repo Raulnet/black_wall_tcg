@@ -2,7 +2,7 @@
 
 Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make adr-index`). Un ADR par décision, numéroté chronologiquement par date de décision, corps mot pour mot — la forme est décrite dans [0000](0000-format-des-adr.md).
 
-**94 ADR.**
+**95 ADR.**
 
 | N° | Date | Statut | Titre |
 |---|---|---|---|
@@ -100,3 +100,4 @@ Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make ad
 | [0091](0091-l-optimiseur-est-synchrone-et-joue-contre-le-defaut.md) | 2026-08-26 | acceptée | L'optimiseur est synchrone, joue contre le défaut du plugin, trie au taux de victoire seul |
 | [0092](0092-le-contexte-se-charge-par-domaine-de-travail.md) | 2026-09-24 | acceptée | Le contexte auto-chargé se découpe par domaine de travail : le socle à la racine, le reste où il sert |
 | [0093](0093-schema-1-62-le-prevent-value.md) | 2026-09-24 | acceptée | Schéma 1.62 — le Prevent Value (437) |
+| [0094](0094-schema-1-63-dou-part-un-move-et-les-modes-deja-choisis.md) | 2026-09-24 | acceptée | Schéma 1.63 — d'où part un Move, les modes déjà choisis, et la désignation par siège |

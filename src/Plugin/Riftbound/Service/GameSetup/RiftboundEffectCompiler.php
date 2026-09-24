@@ -554,6 +554,9 @@ final readonly class RiftboundEffectCompiler
      */
     private const TARGET_HERE = 'is_at_my_battlefield';
 
+    /** 355.3 — « *one you've not chosen this turn* » (CardAst 2.163, `ModeQuestion` `#pas-deux-fois-par-tour`). */
+    private const NOT_CHOSEN_THIS_TURN = 'not_chosen_this_turn';
+
     /** 415.1 / 355.9.a / 355.9.a.4 — « *something* » sur le Board (`#quelque-chose-dexhausted`). */
     private const BOARD_OBJECT_TYPES = ['unit', 'gear', 'rune', 'legend'];
 
@@ -6150,7 +6153,12 @@ final readonly class RiftboundEffectCompiler
         // CardAst 2.153 — l'AVEU de la T1 : la carte restreint QUEL mode peut être pris (« *choose
         // one you've not chosen this turn* ») et la grammaire ne l'a pas enregistré. Offrir les
         // quatre modes d'`Udyr` à chaque activation appliquerait PLUS que la carte.
-        if (($node['modeRestriction'] ?? null) !== null) {
+        // CardAst 2.163 — l'idiome du TOUR est enregistré, et le moteur sait le lire : ce que la
+        // capacité a déjà pris ce tour est au registre (`ModeQuestion` `#pas-deux-fois-par-tour`).
+        // L'autre idiome (« *you haven't already chosen* », [Repeat]) garde son aveu.
+        $notChosenThisTurn = ($node['modeRestriction'] ?? null) === self::NOT_CHOSEN_THIS_TURN;
+
+        if (($node['modeRestriction'] ?? null) !== null && !$notChosenThisTurn) {
             throw new EffectNotCompilable(
                 EffectCompilationRefusal::UnsupportedNode,
                 'choice:restriction:' . (is_string($node['modeRestriction']) ? $node['modeRestriction'] : 'malformed'),
@@ -6188,6 +6196,7 @@ final readonly class RiftboundEffectCompiler
             self::ROOT_MODE_STEP,
             $labels,
             askedToAnOpponent: ($node[OptionChoiceShape::ASKED_TO] ?? null) === OptionChoiceShape::OPPONENT,
+            notChosenThisTurn: $notChosenThisTurn,
         );
 
         return null;
@@ -6244,6 +6253,9 @@ final readonly class RiftboundEffectCompiler
                 // 431.1.c / 424 — « *reveal … UNTIL you reveal a unit. Play it … and recycle the
                 // rest* » (`Dazzling Aurora`, task-154) : un lot dont la TAILLE se lit au deck.
                 $read = $read > 0 ? $read : $this->revealUntilInto($siblings, $taken, $steps);
+                // 446.1 / 355.15 — « *Move an enemy unit. Then choose another enemy unit at its
+                // destination* » (`Dragon's Rage`, task-154, `#a-sa-destination`).
+                $read = $read > 0 ? $read : $this->moveToTheChosenInto($siblings, $taken, $steps, $bindings);
                 $read = $read > 0 ? $read : $this->poolSelectionInto($siblings, $taken, $steps, $bindings, $looksBack);
 
                 if ($read > 0) {
@@ -6748,6 +6760,7 @@ final readonly class RiftboundEffectCompiler
             startsWithNextPlayer: $step->startsWithNextPlayer,
             movesWithEventObject: $step->movesWithEventObject,
             eachSeatDesignates: $step->eachSeatDesignates,
+            movesToLocationOfStep: $step->movesToLocationOfStep,
             movesToDefendedBattlefield: $step->movesToDefendedBattlefield,
             destinationIsBattlefield: $step->destinationIsBattlefield,
             // 422.1 / 124 — les deux derniers écrits depuis, recopiés pour la raison que le
@@ -7634,6 +7647,68 @@ final readonly class RiftboundEffectCompiler
         );
 
         return 4;
+    }
+
+    /**
+     * <a id="a-sa-destination"></a>
+     * **446.1 / 355.5 / 355.15 — « *Move an enemy unit. Then choose another enemy unit AT ITS
+     * DESTINATION.* »** (`Dragon's Rage`, ogn-258-298, task-154, CardAst 2.163).
+     *
+     * Les deux objets sont désignés à l'étape 2 (355.5) et la destination du Move en DÉCOULE : un
+     * Move sans destination écrite ferait nommer sa case en résolution (449.1), et « *at its
+     * destination* » désignerait alors un objet d'un lieu que personne n'a encore nommé. Choisir
+     * la seconde unité, c'est choisir ce lieu — celui où elle se trouve —, donc le Move part vers
+     * la Location de l'objet du rang suivant ({@see EffectStep} `#la-ou-est-lobjet-designe`) et
+     * la seconde exclut la première (« *another* », 355.9.b). Deux nœuds, deux pas ; toute autre
+     * forme rend 0 et le `choose` garde son refus nommé.
+     *
+     * **L'écart est nommé** : une seconde unité DÉJÀ à la Location de la première n'y laisse aucun
+     * Move possible (446.1), et la carte réelle ne la désignerait pas (355.16) ; le moteur l'admet,
+     * le Move est ignoré (359.3.e.6) et les dégâts sont échangés — moins que la carte, jamais plus.
+     *
+     * @param list<mixed>        $siblings
+     * @param list<EffectStep>   $steps
+     * @param array<string, int> $bindings
+     *
+     * @throws EffectNotCompilable
+     */
+    private function moveToTheChosenInto(array $siblings, int $at, array &$steps, array &$bindings): int
+    {
+        if (!isset($siblings[$at], $siblings[$at + 1])) {
+            return 0;
+        }
+
+        [$move, $choose] = array_slice($siblings, $at, 2);
+        $moved = is_array($move) ? ($move['target']['bindingId'] ?? null) : null;
+        $chosen = is_array($choose) ? ($choose['target']['bindingId'] ?? null) : null;
+
+        if (!is_array($move) || !is_array($choose) || !is_string($moved) || !is_string($chosen)
+            || ($move['kind'] ?? null) !== 'action'
+            || ($move['effectId'] ?? null) !== ExecutableEffect::Move->value
+            || ($move['toZone'] ?? null) !== null
+            || ($choose['kind'] ?? null) !== 'choose'
+            || $this->referencedBinding($choose['target']['atDestinationOf'] ?? null, self::TARGET_BINDING_ROLE) !== $moved
+        ) {
+            return 0;
+        }
+
+        $rank = count($steps);
+        $withDestination = $move;
+        $withDestination['toZone'] = [
+            'zoneId' => self::BATTLEFIELD_ZONE,
+            'owner' => null,
+            'location' => ['bindingId' => null, 'filter' => [], 'reference' => ['role' => self::TARGET_BINDING_ROLE, 'targetBindingId' => $chosen]],
+        ];
+        // La liaison de la SECONDE unité est inscrite au rang qu'elle occupera, avant que le Move
+        // la lise : les deux sont figées à l'annonce (355.15), donc rien n'est lu en avant.
+        $bindings[$chosen] = $rank + 1;
+        $this->push($steps, $bindings, $this->step($withDestination, $bindings, $steps), $move);
+
+        $designation = $choose;
+        unset($designation['target']['atDestinationOf']);
+        $this->push($steps, $bindings, $this->designationStep($designation, $bindings, $steps), $designation);
+
+        return 2;
     }
 
     /**
@@ -10795,8 +10870,15 @@ final readonly class RiftboundEffectCompiler
             && ($effect->needsTarget() || $effect->choosesFromHand())
             && $this->targetsTheEventObject($node[$effect->targetField()] ?? null);
 
+        // 416 / 424.3.a (task-154) — « *Choose a non-unit card from it, and recycle THAT CARD* »
+        // (`Sabotage`) : un `recycle` qui ne cible pas (`#recycle-une-seule-forme`) et nomme
+        // pourtant un ANTÉCÉDENT, la carte désignée dans la main révélée — la forme exacte de la
+        // défausse liée de `Mindsplitter`, pour l'autre Game Action de la 424.3.a.
+        $recyclesADesignatedCard = $effect === ExecutableEffect::Recycle
+            && ($node['target']['reference']['role'] ?? null) === self::TARGET_BINDING_ROLE;
+
         $bound = !$onSource && !$redescribesTheRevealed && !$onEventObject
-            && ($effect->needsTarget() || $effect->choosesFromHand())
+            && ($effect->needsTarget() || $effect->choosesFromHand() || $recyclesADesignatedCard)
             ? $this->boundToStep($node[$effect->targetField()] ?? null, $bindings)
                 // 189 — « *Lose control of **that unit*** » REDIT l'objet qu'un pas antérieur a
                 // désigné, avec sa classification (`#redit-lobjet-lie`). `boundToStep()` refuse un
@@ -10974,7 +11056,7 @@ final readonly class RiftboundEffectCompiler
         // la destination est une QUESTION (449.1) et ce que l'ORIGINE restreint (355.10.b,
         // 359.3.f.1). La première voyage jusqu'au pas, les deux autres jusqu'à la cible.
         $zones = $movesZone
-            ? $this->assertZoneShape($node, $effect, $effectId, $onSource)
+            ? $this->assertZoneShape($node, $effect, $effectId, $onSource, $bindings)
             : new MoveZoneShape();
 
         // 355.10.b — un `fromZone` ne crée aucune cible : il RESSERRE celle que le nœud décrit
@@ -11127,7 +11209,10 @@ final readonly class RiftboundEffectCompiler
         // 415 — un `ready` dont le nombre est un COMPTE DE DÉSIGNATIONS n'a plus de montant
         // d'effet à lire : `requirement()` vient de le consommer (`#combien-de-designations`), et
         // le laisser arriver à `amountOf()` le referait refuser sous `ready.amount`.
-        $noAmount = $revealsAHand || $boundDiscard || $discardsWholeHand || $designations !== null;
+        // 416 — « *recycle THAT card* » (`Sabotage`) : une carte, celle que le rang lié a désignée ;
+        // le nombre est la liaison, pas un montant.
+        $noAmount = $revealsAHand || $boundDiscard || $discardsWholeHand || $designations !== null
+            || ($recyclesADesignatedCard && $bound !== null);
 
         // 413.1 / 416.1 — « *draw it* » prend UNE carte, celle du dessus : le nombre est la règle
         // et non la carte (`#la-carte-revelee-est-lobjet-de-laction`). Un `place_in_zone` n'en
@@ -11188,6 +11273,8 @@ final readonly class RiftboundEffectCompiler
             movesToDefendedBattlefield: $zones->toDefendedBattlefield,
             // 420.1 — « *moved WITH IT* » ({@see EffectStep} `#avec-lobjet-du-fait`).
             movesWithEventObject: $zones->toEventObjectLocation,
+            // 446.1 / 355.15 — « *at its destination* » ({@see EffectStep} `#la-ou-est-lobjet-designe`).
+            movesToLocationOfStep: $zones->toLocationOfStep,
             destinationIsBattlefield: $zones->battlefieldsOnly,
             // 422.1 — « *discards their hand* » : rien à choisir, donc rien à demander
             // ({@see EffectStep} `#la-main-entiere`).
@@ -12129,6 +12216,8 @@ final readonly class RiftboundEffectCompiler
      *
      * @param array<string, mixed> $node
      *
+     * @param array<string, int> $bindings 359.3.e.14 — les liaisons connues (`#la-ou-est-le-designe`)
+     *
      * @throws EffectNotCompilable
      */
     private function assertZoneShape(
@@ -12136,6 +12225,7 @@ final readonly class RiftboundEffectCompiler
         ExecutableEffect $effect,
         string $effectId,
         bool $onSource,
+        array $bindings = [],
     ): MoveZoneShape {
         $origin = $this->assertOriginShape($node, $effect, $effectId);
 
@@ -12173,7 +12263,7 @@ final readonly class RiftboundEffectCompiler
         // et jamais un refus ; ce qui n'est aucune des trois retombe sur la ligne d'après, qui
         // nomme ce qui a bloqué.
         if ($effect === ExecutableEffect::Move && $zoneId === self::BATTLEFIELD_ZONE) {
-            $derived = $this->derivedBattlefield($to, $origin);
+            $derived = $this->derivedBattlefield($to, $origin, $bindings);
 
             if ($derived !== null) {
                 return $derived;
@@ -12299,8 +12389,9 @@ final readonly class RiftboundEffectCompiler
      * débloquerait est une charge utile d'événement de plus, donc une montée de schéma.
      *
      * @param array<string, mixed> $to
+     * @param array<string, int>   $bindings 359.3.e.14 — les liaisons connues (`#la-ou-est-le-designe`)
      */
-    private function derivedBattlefield(array $to, MoveZoneShape $origin): ?MoveZoneShape
+    private function derivedBattlefield(array $to, MoveZoneShape $origin, array $bindings = []): ?MoveZoneShape
     {
         $location = $to['location'] ?? null;
 
@@ -12330,6 +12421,24 @@ final readonly class RiftboundEffectCompiler
                 ),
                 default => null,
             };
+        }
+
+        // <a id="la-ou-est-le-designe"></a>
+        // 446.1 / 355.15 — « *Move an enemy unit. Then choose another enemy unit AT ITS DESTINATION* »
+        // (`Dragon's Rage`, task-154) : la destination est la Location d'un objet DÉSIGNÉ à un autre
+        // rang, relue à l'exécution. Seul `moveToTheChosenInto()` écrit cette forme, la liaison
+        // déjà inscrite (`#a-sa-destination`).
+        $bound = ($reference['role'] ?? null) === self::TARGET_BINDING_ROLE && $filter === []
+            ? ($bindings[(string) ($reference['targetBindingId'] ?? '')] ?? null)
+            : null;
+
+        if (is_int($bound)) {
+            return new MoveZoneShape(
+                false,
+                $origin->fromBattlefield,
+                $origin->fromSourceLocation,
+                toLocationOfStep: $bound,
+            );
         }
 
         // <a id="avec-lui"></a>
@@ -13200,6 +13309,11 @@ final readonly class RiftboundEffectCompiler
             sameLocation: $this->targetGroupsByLocation($target),
             // 355.14 — le PLANCHER, `null` partout sauf sur un `ready` à montant.
             minimum: $exactly,
+            // 355.9 — « *a non-unit card* » (`TargetRequirement` `#le-type-exclu`).
+            lacksCardTypeIds: array_values(array_map(
+                strval(...),
+                is_array($target['filter']['lacksCardTypeIds'] ?? null) ? $target['filter']['lacksCardTypeIds'] : [],
+            )),
             // 464.2.c.3 — « *all enemy units in combat* » (`Cannon Barrage`, task-150).
             inCombat: in_array(
                 self::TARGET_IN_COMBAT,
@@ -13858,6 +13972,13 @@ final readonly class RiftboundEffectCompiler
             // `statComparisons` et de `namedConditions` : ce qui est CONSOMMÉ ailleurs n'est pas
             // refusé ici.
             if ($field === 'excludes') {
+                continue;
+            }
+
+            // 355.9 (CardAst 2.163) — « *a NON-UNIT card* » : `requirement()` le porte sur la
+            // contrainte (`TargetRequirement` `#le-type-exclu`), seulement dans une ZONE — la seule
+            // forme du corpus (`Sabotage`). Sur le Board, une absence de type resterait un trou.
+            if ($field === 'lacksCardTypeIds' && $allowAnyCard) {
                 continue;
             }
 

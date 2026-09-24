@@ -695,12 +695,12 @@ final class SemanticCompletenessTest extends TestCase
     /**
      * `Sabotage` — "Choose A NON-UNIT CARD from it, and recycle that card."
      *
-     * The instruction is recovered like `Mindsplitter`'s, and "non-unit" is **avowed** rather
-     * than dropped: no field of `SelectorFilterNode` negates a card type, so an artifact without
-     * the qualifier would admit a unit card the card refuses. The avowal is what makes the engine
-     * refuse it by name instead of guessing.
+     * The instruction is recovered like `Mindsplitter`'s, and "non-unit" is **recorded** since
+     * schema 2.163 (task-154): `lacksCardTypeIds`, the negated twin of `cardTypeIds`. It was an
+     * avowal (`unrecordedRestriction`) while no field of `SelectorFilterNode` could negate a card
+     * type — an artifact without the qualifier would have admitted a unit card the card refuses.
      */
-    public function test_a_card_type_the_filter_cannot_negate_stays_an_avowal(): void
+    public function test_a_negated_card_type_is_recorded_on_the_filter(): void
     {
         $abilities = $this->assemble('ogn-156-298')['abilities'];
         $choose = $this->collect($abilities, static fn (array $n): bool => ($n['kind'] ?? null) === 'choose');
@@ -708,7 +708,8 @@ final class SemanticCompletenessTest extends TestCase
 
         self::assertCount(2, $choose);
         self::assertSame('hand', $choose[1]['target']['zone']['zoneId'] ?? null);
-        self::assertTrue($choose[1]['target']['unrecordedRestriction'] ?? null);
+        self::assertArrayNotHasKey('unrecordedRestriction', $choose[1]['target']);
+        self::assertSame(['unit'], $choose[1]['target']['filter']['lacksCardTypeIds'] ?? null);
         // 411.1 — nobody else is named, so the controller recycles.
         self::assertNull($recycle['source'] ?? null);
         self::assertSame(

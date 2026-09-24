@@ -1121,12 +1121,15 @@ final class Boardgame implements \JsonSerializable
      *
      * La **1.63** (task-154, 2026-09-24, [ADR 0094](../../../../docs/adr/0094-schema-1-63-dou-part-un-move-et-les-modes-deja-choisis.md))
      * ajoute la clef **`moved_from`** aux `facts` d'un `move_completed` du registre du tour (420.1 :
-     * la Location QUITTÉE, `EventFact` `#dou-part-le-move`) et **`turnLedger.chosenModes`** (355.3 :
-     * les modes qu'une capacité a déjà pris ce tour, `TurnLedger` `#les-modes-deja-choisis`). Un
-     * payload 1.62 se lit donc « ***aucun Move ne dit d'où il part, aucun mode n'a été retenu*** »,
-     * ce qui est la lecture **EXACTE** : le compilateur refusait `direction:from` et
-     * `choice:restriction:unrecorded`. La relecture **LÈVE** sur une Location mal formée
-     * (`EventFact::accepts()`).
+     * la Location QUITTÉE, `EventFact` `#dou-part-le-move`), **`turnLedger.chosenModes`** (355.3 :
+     * les modes qu'une capacité a déjà pris ce tour, `TurnLedger` `#les-modes-deja-choisis`) et la
+     * valeur **`each_seat_choice`** à `suspendedResolution.stage` (411.1 / 355.10.e : chaque siège
+     * désigne un objet qu'il contrôle, `SuspensionStage` `#chaque-siege-choisit`). Un payload 1.62
+     * se lit donc « ***aucun Move ne dit d'où il part, aucun mode n'a été retenu, aucun siège ne
+     * désigne pour tous*** », ce qui est la lecture **EXACTE** : le compilateur refusait
+     * `direction:from`, `choice:restriction:unrecorded` et `kill.source`. La relecture **LÈVE** sur
+     * une Location mal formée (`EventFact::accepts()`), un mode retenu qui n'est pas un rang
+     * (`TurnLedger::fromArray()`) et un arrêt inconnu (`SuspensionStage::from()`).
      */
     public const SCHEMA_VERSION = '1.63';
 
