@@ -245,6 +245,15 @@
     {
       "act": {
         "seat": 0,
+        "action": "chain:pass_priority"
+      }
+    },
+    {
+      "advance": 400
+    },
+    {
+      "act": {
+        "seat": 0,
         "action": "add:exhaust:p0:ven-r06:5"
       }
     },
@@ -304,6 +313,15 @@
     },
     {
       "advance": 400
+    },
+    {
+      "advance": 400
+    },
+    {
+      "act": {
+        "seat": 0,
+        "action": "chain:pass_priority"
+      }
     },
     {
       "advance": 400
@@ -383,6 +401,33 @@
     {
       "act": {
         "seat": 0,
+        "action": "chain:pass_priority"
+      }
+    },
+    {
+      "advance": 400
+    },
+    {
+      "act": {
+        "seat": 0,
+        "action": "chain:pass_priority"
+      }
+    },
+    {
+      "advance": 400
+    },
+    {
+      "act": {
+        "seat": 0,
+        "action": "chain:pass_priority"
+      }
+    },
+    {
+      "advance": 400
+    },
+    {
+      "act": {
+        "seat": 0,
         "action": "showdown:pass_focus"
       }
     },
@@ -451,13 +496,10 @@
           "awaiting.detail.candidates.0.instanceId": "p1:ogn-087-298:0",
           "awaiting.detail.candidates.0.cardId": "ogn-087-298",
           "awaiting.detail.candidates.0.location": "battlefield:0",
-          "awaiting.detail.candidates.1.instanceId": "p1:ogn-088-298:0",
-          "awaiting.detail.candidates.1.cardId": "ogn-088-298",
+          "awaiting.detail.candidates.1.instanceId": "p1:ogn-210-298:1",
+          "awaiting.detail.candidates.1.cardId": "ogn-210-298",
           "awaiting.detail.candidates.1.location": "battlefield:0",
-          "awaiting.detail.candidates.2.instanceId": "p1:ogn-210-298:1",
-          "awaiting.detail.candidates.2.cardId": "ogn-210-298",
-          "awaiting.detail.candidates.2.location": "battlefield:0",
-          "awaiting.detail.candidates.3.instanceId": null,
+          "awaiting.detail.candidates.2.instanceId": null,
           "state.closed": true,
           "state.showdown": true
         }

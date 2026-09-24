@@ -21,7 +21,7 @@
  * L'état dont ce geste a besoin coûte une partie de vingt tours : un Mulligan, un `Crackshot
  * Corsair` posé puis mené à un Battlefield que l'adversaire occupe avec DEUX unités, un Showdown
  * qui devient un Combat (323.14), et le Cleanup qui désigne l'Attacker (464.2.c.3). `make db-e2e`
- * le joue **une fois pour tout le monde** (`tests/js/e2e/scenarios/attaque-cible.json`, 431 pas), et
+ * le joue **une fois pour tout le monde** (`tests/js/e2e/scenarios/attaque-cible.json`, 371 pas), et
  * chaque test d'ici le **reprend** par `resumeStaged()`.
  *
  * **Le scénario a été RE-DÉRIVÉ deux fois, et la seconde le dit mieux que la première.** La
