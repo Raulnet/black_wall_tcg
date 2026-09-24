@@ -201,6 +201,12 @@ final readonly class ActiveEffect implements \JsonSerializable
             ));
         }
 
+        // 437.3.a — un Prevent Value à zéro « *is no longer being tracked* » : l'effet est retiré, jamais
+        // stocké vide (`ModifierOperation` `#prevent`).
+        if ($this->operation === ModifierOperation::Prevent && $this->amount < 1) {
+            throw new \LogicException(sprintf('Rule 437.3.a: a tracked Prevent Value is positive, not %d.', $this->amount));
+        }
+
         // 144 — une restriction n'a aucune grandeur, exactement comme un mot-clef redondant
         // (810.2) : `0` le dit, et toute autre valeur serait un X qu'un lecteur pourrait sommer.
         if ($this->permission instanceof RestrictedPermission && $this->amount !== 0) {

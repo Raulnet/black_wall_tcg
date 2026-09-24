@@ -26,6 +26,7 @@ use App\Plugin\Riftbound\Game\Effect\CostGatedInstruction;
 use App\Plugin\Riftbound\Game\Effect\EffectExecutor;
 use App\Plugin\Riftbound\Game\Effect\EffectStep;
 use App\Plugin\Riftbound\Game\Effect\ExecutableEffect;
+use App\Plugin\Riftbound\Game\Effect\ForEachInstruction;
 use App\Plugin\Riftbound\Game\Effect\PoolCandidates;
 use App\Plugin\Riftbound\Game\Effect\PoolRest;
 use App\Plugin\Riftbound\Game\Effect\PoolSelection;
@@ -1030,6 +1031,29 @@ final readonly class PlayCard
             // déciderait *oui* à la place du contrôleur. Il s'ouvre même quand le coût n'est PAS
             // payable — décliner reste une réponse, et le contrôleur n'a rien d'autre à faire d'un
             // pool vide en pleine résolution (⚖️ n°3 : il tape par la 444.2.c).
+            // <a id="une-question-par-membre"></a>
+            // **383.3.a.3 (task-151) — « *For each friendly unit, you may …* »** : la question du
+            // PREMIER membre qui n'a pas répondu, au même `stage` qu'une porte de coût
+            // ({@see ForEachInstruction} `#n-questions-a-un-rang`). Plus aucun membre : le rang est
+            // fait, et la boucle repart au suivant sans qu'aucun arrêt n'ait existé.
+            if ($effect->steps[$suspendedAt]->effect instanceof ForEachInstruction) {
+                if ($this->nextForEachMember($game, $item, $effect, $suspendedAt) === null) {
+                    $step = $suspendedAt + 1;
+
+                    continue;
+                }
+
+                $game->suspendResolution(new SuspendedResolution(
+                    $item->sourceInstanceId(),
+                    $item->controllerIndex,
+                    $suspendedAt,
+                    1,
+                    SuspensionStage::ResolutionCost,
+                ));
+
+                return true;
+            }
+
             if ($effect->steps[$suspendedAt]->effect instanceof CostGatedInstruction
                 // 383.3.a.3 — le « *you may* » NU s'arrête au MÊME `stage` et pose la MÊME
                 // question (`RiftboundResolutionCost` `#une-question-deux-formes`) ; ce qui change
@@ -1231,6 +1255,27 @@ final readonly class PlayCard
         [$item, $suspended] = $this->assertResolutionCostIsOpen($game, $seatIndex);
 
         $gate = ($effect->steps[$suspended->stepIndex] ?? null)?->effect;
+
+        // `#une-question-par-membre` — accepter dépense le buff DU membre demandé et exécute ce
+        // qu'il débloque ; la réponse est figée (355.15) et la reprise revient à ce rang.
+        if ($gate instanceof ForEachInstruction) {
+            $member = $this->nextForEachMember($game, $item, $effect, $suspended->stepIndex)
+                ?? throw new \LogicException('Rule 383.3.a.3: a "for each" is open with no member to ask.');
+            $item->choose(ForEachInstruction::choiceKey($suspended->stepIndex, $member->instanceId), 'accepted');
+            $this->effects->performForEach(
+                $game,
+                $item->controllerIndex,
+                $effect,
+                $suspended->stepIndex,
+                $member,
+                $targets,
+                $item->instanceId,
+                $item->identity,
+            );
+            $game->answerSuspendedResolution();
+
+            return;
+        }
 
         if ($gate instanceof CostGatedInstruction && $gate->punitive) {
             $this->payTheUnlessPrice($game, $seatIndex, $item, $effect, $suspended->stepIndex, $targets, $gate);
@@ -1460,6 +1505,14 @@ final readonly class PlayCard
     ): void {
         [$item, $suspended] = $this->assertResolutionCostIsOpen($game, $seatIndex);
         $gate = ($effect?->steps[$suspended->stepIndex] ?? null)?->effect;
+
+        // `#une-question-par-membre` — décliner fige la réponse de CE membre ; les suivants seront
+        // demandés à la reprise.
+        if ($gate instanceof ForEachInstruction && $effect !== null) {
+            $member = $this->nextForEachMember($game, $item, $effect, $suspended->stepIndex)
+                ?? throw new \LogicException('Rule 383.3.a.3: a "for each" is open with no member to ask.');
+            $item->choose(ForEachInstruction::choiceKey($suspended->stepIndex, $member->instanceId), 'declined');
+        }
 
         if ($gate instanceof CostGatedInstruction && $gate->punitive && $effect !== null) {
             // <a id="refuser-le-prix"></a>
@@ -3657,7 +3710,24 @@ final readonly class PlayCard
         // `Boardgame::suspendResolution()` refuse d'en empiler deux.
         $game->clearSuspendedResolution();
 
-        return $this->resolveTopItem($game, $effect, $targets, $suspended->stepIndex + 1);
+        // `#une-question-par-membre` — un « *for each* » reprend à SON rang : la boucle s'y arrête
+        // et demande le membre suivant, ou repart au rang d'après quand tous ont répondu.
+        $again = ($effect?->steps[$suspended->stepIndex] ?? null)?->effect instanceof ForEachInstruction;
+
+        return $this->resolveTopItem($game, $effect, $targets, $suspended->stepIndex + ($again ? 0 : 1));
+    }
+
+    /**
+     * `#une-question-par-membre` — le membre à demander maintenant, ou `null` quand tous ont répondu
+     * (ou qu'aucun n'existe). La population est relue à chaque appel ({@see ForEachInstruction}).
+     */
+    public function nextForEachMember(Boardgame $game, ChainItem $item, CompiledEffect $effect, int $stepIndex): ?CardInstance
+    {
+        return ForEachInstruction::nextMember(
+            $this->effects->forEachMembers($game, $item->controllerIndex, $effect, $stepIndex, $item->instanceId),
+            $item,
+            $stepIndex,
+        );
     }
 
     /**

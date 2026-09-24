@@ -10,6 +10,8 @@ use App\Plugin\Riftbound\Game\Boardgame;
 use App\Plugin\Riftbound\Game\Chain\AbilitySection;
 use App\Plugin\Riftbound\Game\Cleanup\UnitMight;
 use App\Plugin\Riftbound\Game\DeclaredTokenCharacteristics;
+use App\Plugin\Riftbound\Game\Delayed\DelayedQuantifier;
+use App\Plugin\Riftbound\Game\Delayed\DelayedWindow;
 use App\Plugin\Riftbound\Game\Effect\CardPlacement;
 use App\Plugin\Riftbound\Game\Effect\CompiledEffect;
 use App\Plugin\Riftbound\Game\Effect\Condition\AdditionalCostWasPaid;
@@ -33,6 +35,7 @@ use App\Plugin\Riftbound\Game\Effect\DesignationInstruction;
 use App\Plugin\Riftbound\Game\Effect\EffectAddress;
 use App\Plugin\Riftbound\Game\Effect\EffectStep;
 use App\Plugin\Riftbound\Game\Effect\ExecutableEffect;
+use App\Plugin\Riftbound\Game\Effect\ForEachInstruction;
 use App\Plugin\Riftbound\Game\Effect\ModeQuestion;
 use App\Plugin\Riftbound\Game\Effect\ModifierInstruction;
 use App\Plugin\Riftbound\Game\Effect\PlayerRestrictionInstruction;
@@ -3323,6 +3326,145 @@ final readonly class RiftboundEffectCompiler
     }
 
     /**
+     * <a id="prevenir"></a>
+     * **437 — les deux formes d'un Prevent** (task-151, ⚖️ n°4 option A,
+     * {@see \App\Plugin\Riftbound\Game\Damage\DamagePrevention} `#deux-formes`).
+     *
+     * - **« *Prevent all spell and ability damage this turn* »** (`Unyielding Spirit`) : la grammaire
+     *   range la CATÉGORIE de la source dans `target` (`cardTypeIds: [spell]`, `includesAbilities`) —
+     *   le détournement que le `$comment` de `damageSource` au schéma documente. Lue telle quelle, une
+     *   PASSIVE RETARDÉE `each` / `ThisTurn` (390.4) qui protège toute unité ; rendue ici.
+     * - **« *Prevent the next X damage that would be dealt to it this turn* »** (`Ki Barrier`) : `null`
+     *   rendu, et le chemin commun compile la cible et le montant — un Prevent Value (1.62).
+     *
+     * Trois gardes communs, chacun nommé : une `damageSource` écrite (`Esteemed Hierophant`, une
+     * catégorie par contrôleur que rien ne lit), une durée qui n'est pas « *this turn* », et — pour le
+     * Prevent Value — un montant qui n'est pas un nombre imprimé (« *All* », 437.1.b.1.b, zéro occupant).
+     *
+     * @param array<string, mixed> $node
+     *
+     * @throws EffectNotCompilable
+     */
+    private function preventionWindow(array $node): ?EffectStep
+    {
+        if (($node['damageSource'] ?? null) !== null) {
+            throw new EffectNotCompilable(EffectCompilationRefusal::UnsupportedNode, 'prevent_damage:damage_source');
+        }
+
+        $duration = is_array($node['duration'] ?? null) ? ($node['duration']['kind'] ?? 'shape') : 'none';
+
+        if ($duration !== 'this_turn') {
+            throw new EffectNotCompilable(
+                EffectCompilationRefusal::UnsupportedNode,
+                'prevent_damage:duration:' . (is_string($duration) ? $duration : 'shape'),
+            );
+        }
+
+        $target = is_array($node['target'] ?? null) ? $node['target'] : [];
+        $filter = is_array($target['filter'] ?? null) ? $target['filter'] : [];
+
+        if (($target['determiner'] ?? null) !== self::EACH_DETERMINER || ($filter['includesAbilities'] ?? null) !== true) {
+            $amount = is_array($node['amount'] ?? null) ? $node['amount'] : [];
+
+            if (($amount['kind'] ?? null) !== 'constant') {
+                $kind = $amount['kind'] ?? null;
+
+                throw new EffectNotCompilable(
+                    EffectCompilationRefusal::UnsupportedNode,
+                    'prevent_damage:amount:' . (is_string($kind) ? $kind : 'none'),
+                );
+            }
+
+            return null;
+        }
+
+        if (($filter['cardTypeIds'] ?? null) !== ['spell'] || ($node['amount'] ?? null) !== null) {
+            throw new EffectNotCompilable(EffectCompilationRefusal::UnsupportedNode, 'prevent_damage:category');
+        }
+
+        return new EffectStep(new DelayedInstruction(
+            DelayedWindow::ThisTurn,
+            DelayedQuantifier::Each,
+            new TargetRequirement(['unit']),
+            preventsSpellAndAbilityDamage: true,
+        ));
+    }
+
+    /**
+     * <a id="pour-chaque-membre"></a>
+     * **355.10.d / 383.3.a.3 / 702.2.b — « *For each friendly unit, you may spend its buff to ready
+     * it* »** (`Overt Operation`, task-151, ⚖️ n°7 option A), lu en {@see ForEachInstruction}.
+     *
+     * **Une seule forme est lue, et elle est celle du corpus** : une population d'OBJETS
+     * (`determiner: each`, sans référence de joueur) et un corps `cost_gated` optionnel dont le coût
+     * est le buff DU membre (« *its* », `determiner: self` sans référence) ; le `then` lit le membre
+     * par la liaison que la grammaire pose (`each_item`), donc par le rang de ce pas. **Les quatre
+     * autres `for_each` du corpus portent un autre geste** — « *each player chooses* »
+     * (`Cataclysmic Duel`, `Divine Judgment`, `Safety Inspector`) et « *each other player* »
+     * (`King's Edict`) : une population de JOUEURS, refusée par son nom (`for_each:reference:{rôle}`).
+     *
+     * @param array<string, mixed> $node
+     * @param list<EffectStep>     $steps
+     * @param array<string, int>   $bindings
+     *
+     * @throws EffectNotCompilable
+     */
+    private function forEachStep(array $node, array $steps, array $bindings, bool $looksBack): EffectStep
+    {
+        if (!is_array($node['each'] ?? null)) {
+            throw new EffectNotCompilable(EffectCompilationRefusal::UnsupportedNode, 'for_each:each:none');
+        }
+
+        $each = $node['each'];
+        $role = is_array($each['reference'] ?? null) ? ($each['reference']['role'] ?? 'shape') : null;
+
+        if ($role !== null) {
+            throw new EffectNotCompilable(
+                EffectCompilationRefusal::UnsupportedNode,
+                'for_each:reference:' . (is_string($role) ? $role : 'shape'),
+            );
+        }
+
+        $population = $this->requirement(['target' => $each], 'target', 'for_each', true, bindings: $bindings);
+        $body = is_array($node['effect'] ?? null) ? $node['effect'] : [];
+        $cost = is_array($body['cost'] ?? null) ? $body['cost'] : [];
+        $member = is_array($cost['target'] ?? null) ? $cost['target'] : [];
+
+        if (($body['kind'] ?? null) !== 'cost_gated' || ($body['optional'] ?? null) !== true) {
+            $kind = $body['kind'] ?? null;
+
+            throw new EffectNotCompilable(
+                EffectCompilationRefusal::UnsupportedNode,
+                'for_each:effect:' . (is_string($kind) ? $kind : 'shape') . (($body['optional'] ?? null) === false ? ':mandatory' : ''),
+            );
+        }
+
+        // 702.2.b — « *spend ITS buff* » : le membre lui-même, jamais un objet désigné.
+        if (($cost['kind'] ?? null) !== ExecutableEffect::SpendBuff->value
+            || ($member['determiner'] ?? null) !== self::SELF_DETERMINER
+            || ($member['reference'] ?? null) !== null
+        ) {
+            $costKind = $cost['kind'] ?? null;
+
+            throw new EffectNotCompilable(
+                EffectCompilationRefusal::UnsupportedNode,
+                'for_each:cost:' . (is_string($costKind) ? $costKind : 'shape'),
+            );
+        }
+
+        $binding = $each['bindingId'] ?? null;
+
+        if (is_string($binding)) {
+            // 359.3.e.14 — « *ready IT* » : le membre, que l'exécuteur pose au rang de ce pas.
+            $bindings[$binding] = count($steps);
+        }
+
+        $then = $this->branchSteps($body['then'] ?? null, $bindings, 'then', $looksBack, 'for_each', $steps);
+
+        return new EffectStep(new ForEachInstruction($population, $then));
+    }
+
+    /**
      * **702.2.b — la population d'un « *spend a buff* » qui désigne** : une unité que ce siège
      * contrôle et qui porte un buff, ce que la règle dit et que la clause n'écrit pas (`a`, filtre
      * vide). La forme est celle d'`AdditionalCostShape` `#le-buff-se-lit-ici` ; une clause qui
@@ -6198,6 +6340,14 @@ final readonly class RiftboundEffectCompiler
 
         if ($kind === 'shortfall') {
             $this->shortfallInto($node, $steps, $bindings, $looksBack);
+
+            return;
+        }
+
+        // 355.10.d / 383.3.a.3 (task-151) — « *For each friendly unit, you may spend its buff to
+        // ready it* » : N questions à UN rang (`#pour-chaque-membre`).
+        if ($kind === 'for_each') {
+            $steps[] = $this->forEachStep($node, $steps, $bindings, $looksBack);
 
             return;
         }
@@ -10421,6 +10571,16 @@ final readonly class RiftboundEffectCompiler
         // il garde son refus au caractère près (`Albus Ferros`).
         if ($effect === null || $effect === ExecutableEffect::SpendBuff) {
             throw new EffectNotCompilable(EffectCompilationRefusal::UnsupportedEffect, $effectId);
+        }
+
+        // 437 (task-151) — un Prevent se lit en deux formes (`#prevenir`) ; ce qui passe ce garde est
+        // le Prevent Value d'UNE unité, compilé par le chemin commun (cible, liaison, montant).
+        if ($effect === ExecutableEffect::PreventDamage) {
+            $window = $this->preventionWindow($node);
+
+            if ($window !== null) {
+                return $window;
+            }
         }
 
         // 355.14 — « *deal 5 damage SPLIT among any number of enemy units here* » (`#le-split`) :

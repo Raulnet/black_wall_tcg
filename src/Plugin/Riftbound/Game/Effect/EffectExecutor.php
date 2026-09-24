@@ -28,7 +28,11 @@ use App\Plugin\Riftbound\Game\Boardgame;
 use App\Plugin\Riftbound\Game\CardInstance;
 use App\Plugin\Riftbound\Game\Cleanup\UnitMight;
 use App\Plugin\Riftbound\Game\Damage\BonusDamage;
+use App\Plugin\Riftbound\Game\Damage\DamagePrevention;
 use App\Plugin\Riftbound\Game\Layers\ActiveEffect;
+use App\Plugin\Riftbound\Game\Layers\EffectDuration;
+use App\Plugin\Riftbound\Game\Layers\EffectLayer;
+use App\Plugin\Riftbound\Game\Layers\ModifierOperation;
 use App\Plugin\Riftbound\Game\Layers\PrintedCharacteristics;
 use App\Plugin\Riftbound\Game\Play\PlayDestinations;
 use App\Plugin\Riftbound\Game\Play\PlayLocation;
@@ -248,6 +252,10 @@ final readonly class EffectExecutor
         // collaborateur : la définition unique de « le lot » ({@see PoolCandidates} `#le-lot`).
         // `null` est le régime d'un plateau monté à la main, la stance de `$printed`.
         private ?PoolCandidates $pool = null,
+        // 437 — ce qu'un Prevent laisse passer (task-151, {@see DamagePrevention} `#deux-formes`), le
+        // VINGT-QUATRIÈME collaborateur. `null` est le régime d'un plateau monté à la main : rien
+        // n'est prévenu, la stance de `$bonusDamage`.
+        private ?DamagePrevention $prevention = null,
     ) {
     }
 
@@ -318,6 +326,13 @@ final readonly class EffectExecutor
             // `moveToChosenLocation()` exécute celui de la 449.1. Cette boucle ne fait que
             // s'arrêter.
             if ($step->effect instanceof CostGatedInstruction) {
+                return $index;
+            }
+
+            // 383.3.a.3 (task-151) — « *For each friendly unit, you may …* » : N questions à ce rang,
+            // posées une par une par `PlayCard` ({@see ForEachInstruction} `#n-questions-a-un-rang`).
+            // La boucle s'y arrête toujours ; c'est l'appelant qui sait quels membres ont répondu.
+            if ($step->effect instanceof ForEachInstruction) {
                 return $index;
             }
 
@@ -1124,6 +1139,9 @@ final readonly class EffectExecutor
             ExecutableEffect::SpendBuff => throw new \LogicException(
                 'Rule 702.2.b: a buff is spent as a designating cost, never as a bare instruction.',
             ),
+
+            // 437.1.b.1 — un Prevent Value posé sur l'unité, pour le tour (`ExecutableEffect` `#prevent`).
+            ExecutableEffect::PreventDamage => $this->preventOn($game, $step, $chosen, $sourceInstanceId),
         };
     }
 
@@ -1748,7 +1766,37 @@ final readonly class EffectExecutor
         // Location d'une seule des cibles ({@see \App\Plugin\Riftbound\Game\Damage\BonusDamage}).
         $bonus = $this->bonusDamage?->forDeal($game, $seatIndex, $sourceInstanceId, $target) ?? 0;
 
-        $target->markDamage((int) $step->amount + $bonus);
+        // 437.1.a.1 / 417.6 — le Prevent s'applique au TOTAL, Bonus compris, et ces dégâts viennent
+        // d'un sort ou d'une capacité. Zéro n'est pas un dégât (437.4).
+        $dealt = $this->prevention?->passing($game, $target, (int) $step->amount + $bonus, true)
+            ?? (int) $step->amount + $bonus;
+
+        if ($dealt > 0) {
+            $target->markDamage($dealt);
+        }
+    }
+
+    /**
+     * **437.1.b.1 — « *Prevent the next X damage that would be dealt to it this turn* »** : un
+     * `ActiveEffect` de sorte `prevent` sur l'unité (`ModifierOperation` `#prevent`), qui expire à la
+     * 317.2.c. Une cible partie est ignorée (359.3.e.6).
+     */
+    private function preventOn(Boardgame $game, EffectStep $step, ?string $chosen, ?string $sourceInstanceId): void
+    {
+        $target = $this->actedUpon($game, $step, $chosen, $sourceInstanceId);
+
+        if ($target === null || (int) $step->amount < 1) {
+            return;
+        }
+
+        $game->addActiveEffect(new ActiveEffect(
+            $sourceInstanceId,
+            $target->instanceId,
+            EffectLayer::Ability,
+            ModifierOperation::Prevent,
+            (int) $step->amount,
+            EffectDuration::ThisTurn,
+        ));
     }
 
     /**
@@ -2469,7 +2517,12 @@ final readonly class EffectExecutor
 
             // 359.3.e.6 — une cible partie est ignorée ; 417.1.e — zéro n'inflige rien.
             if ($target !== null && $target->zone()->isOnBoard() && $amount > 0) {
-                $target->markDamage($amount);
+                // 437 — une répartition est un dégât de sort ou de capacité comme un autre (417.6).
+                $dealt = $this->prevention?->passing($game, $target, $amount, true) ?? $amount;
+
+                if ($dealt > 0) {
+                    $target->markDamage($dealt);
+                }
             }
         }
     }
@@ -2650,6 +2703,62 @@ final readonly class EffectExecutor
                 )),
             };
         }
+
+        foreach ($step->effect->then as $paid) {
+            $this->perform($game, $seatIndex, $paid, $stepIndex, $targets, $sourceInstanceId, purpose: $effect->purpose, identity: $identity);
+        }
+    }
+
+    /**
+     * `ForEachInstruction` `#n-questions-a-un-rang` — les membres de la population de ce rang, relus
+     * MAINTENANT, relativement au contrôleur de la résolution (740.1.a), dans l'ordre du balayage.
+     *
+     * @return list<CardInstance>
+     */
+    public function forEachMembers(
+        Boardgame $game,
+        int $seatIndex,
+        CompiledEffect $effect,
+        int $stepIndex,
+        ?string $sourceInstanceId,
+    ): array {
+        $step = $effect->steps[$stepIndex] ?? null;
+
+        if ($step === null || !$step->effect instanceof ForEachInstruction) {
+            throw new \LogicException(sprintf('Rule 355.10.d: step %d is not a "for each".', $stepIndex));
+        }
+
+        return $this->affected->matching($game, $seatIndex, $step->effect->population, $sourceInstanceId);
+    }
+
+    /**
+     * **702.2.b puis le `then` — un membre de « *for each … you may spend its buff to …* » accepté**
+     * (task-151). Le buff est dépensé SUR le membre ; sans buff, rien n'est payé (702.2.b.1) et rien
+     * n'est débloqué. Le `then` lit le membre à ce rang (`boundToStep`), la liaison de la grammaire.
+     *
+     * @param array<int, string> $targets
+     */
+    public function performForEach(
+        Boardgame $game,
+        int $seatIndex,
+        CompiledEffect $effect,
+        int $stepIndex,
+        CardInstance $member,
+        array $targets,
+        ?string $sourceInstanceId,
+        EventIdentity $identity = new EventIdentity(),
+    ): void {
+        $step = $effect->steps[$stepIndex] ?? null;
+
+        if ($step === null || !$step->effect instanceof ForEachInstruction) {
+            throw new \LogicException(sprintf('Rule 355.10.d: step %d is not a "for each".', $stepIndex));
+        }
+
+        if (!$this->buff->spend($game, $seatIndex, $member)) {
+            return;
+        }
+
+        $targets[$stepIndex] = $member->instanceId;
 
         foreach ($step->effect->then as $paid) {
             $this->perform($game, $seatIndex, $paid, $stepIndex, $targets, $sourceInstanceId, purpose: $effect->purpose, identity: $identity);

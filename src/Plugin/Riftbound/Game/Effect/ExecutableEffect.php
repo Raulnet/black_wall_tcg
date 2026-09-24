@@ -807,6 +807,17 @@ enum ExecutableEffect: string implements CompiledInstruction
     case SpendBuff = 'spend_buff';
 
     /**
+     * <a id="prevent"></a>
+     * **437 — « *Prevent the next 7 damage that would be dealt to it this turn* »** (`Ki Barrier`,
+     * task-151, ⚖️ n°4 option A, schéma 1.62) : poser un Prevent Value sur l'unité désignée, pour le
+     * tour. Le handler écrit un `ActiveEffect` de sorte `prevent` (`ModifierOperation` `#prevent`),
+     * que le site des dégâts consomme ({@see \App\Plugin\Riftbound\Game\Damage\DamagePrevention}).
+     * « *All spell and ability damage* » (`Unyielding Spirit`) n'est PAS ce handler : c'est une passive
+     * retardée ({@see DelayedInstruction} `#prevenir-une-categorie`).
+     */
+    case PreventDamage = 'prevent_damage';
+
+    /**
      * **`CompiledInstruction::label()`** — et c'est l'`effectId` lui-même, jamais autre chose.
      *
      * Le nom d'une Game Action est le mot du vocabulaire fermé qui la désigne ; le journal, la
@@ -867,6 +878,8 @@ enum ExecutableEffect: string implements CompiledInstruction
             self::Recall => '454',
             // 702.2.b — un concept (les buffs), hors du bloc 4xx (`#spend-buff`).
             self::SpendBuff => '702.2.b',
+            // 437.1 — « *Preventing damage is the act of reducing the Damage … * ».
+            self::PreventDamage => '437',
         };
     }
 
@@ -899,6 +912,8 @@ enum ExecutableEffect: string implements CompiledInstruction
             self::TakeAdditionalTurn => false,
             // 704.1 — les buffs sont des compteurs que rien ne cible (`#spend-buff`).
             self::SpendBuff => false,
+            // 437.1.b.1 — « *… dealt to a [unit]* » : le dictionnaire dit `targeting.required: true`.
+            self::PreventDamage => true,
             // 426.3 — « *Buff [one or more units]* » : le dictionnaire dit `targeting.required:
             // true`, et le compilateur n'accepte que la forme à cible unique (355.9).
             // 818.1.b.1 — « *Equip's choice is a Target.* » La cible d'un `attach` est le PORTEUR
@@ -1074,7 +1089,7 @@ enum ExecutableEffect: string implements CompiledInstruction
             self::Predict, self::GainPoint, self::Reveal, self::Counter, self::Stun,
             self::Burn, self::Play, self::Banish, self::Recycle, self::PlaceInZone,
             self::GainControl, self::LoseControl, self::Recall, self::TakeAdditionalTurn,
-            self::SpendBuff => 'target',
+            self::SpendBuff, self::PreventDamage => 'target',
         };
     }
 
@@ -1267,7 +1282,8 @@ enum ExecutableEffect: string implements CompiledInstruction
             // 735 — « *take a turn* » n'a pas de quantité : deux tours sont deux instructions (738).
             self::Play, self::Banish, self::TakeAdditionalTurn => false,
             // 702.2.b — le dictionnaire donne un `amount` facultatif (« *spend buffs* »).
-            self::SpendBuff => true,
+            // 437.1.b.1.a — « *The X is referred to as the Prevent Value* » : le nombre EST le paramètre.
+            self::SpendBuff, self::PreventDamage => true,
             // 422.5 — « *This action is formatted as "Discard X."* » : le nombre EST le paramètre.
             // 429.5 — « *Add [2]* » veut dire 2 Energy : le nombre est le montant crédité.
             // 823.1.c.1 / 730.1 — « *gains X XP* » : le nombre EST le paramètre.
@@ -1316,6 +1332,8 @@ enum ExecutableEffect: string implements CompiledInstruction
             self::Counter, self::Play, self::Banish, self::PlaceInZone,
             // 735 — aucun nombre (`#un-tour-apres-celui-ci`).
             self::TakeAdditionalTurn, self::SpendBuff => false,
+            // 437.1.b.1.a — le dictionnaire l'exige : un Prevent sans valeur n'absorbe rien.
+            self::PreventDamage => true,
         };
     }
 

@@ -246,7 +246,7 @@ final readonly class RiftboundPlayCardAction
      * un fait fabriqué (`.agent/routing.md`, « *une ABSENCE et un VIDE ne disent pas la même
      * chose* »). C'est la seule clef que cette forme change ; le `stepIndex` et la source restent.
      *
-     * @return array{stepIndex: int, sourceInstanceId: string, cost?: array{energy: int, power: array<string, int>, paidWith?: list<string>}}|null
+     * @return array{stepIndex: int, sourceInstanceId: string, cost?: array{energy: int, power: array<string, int>, paidWith?: list<string>}, memberInstanceId?: string}|null
      */
     public function pendingResolutionCostDetail(Boardgame $board): ?array
     {
@@ -266,6 +266,13 @@ final readonly class RiftboundPlayCardAction
 
         if ($cost !== null) {
             $detail['cost'] = $this->remainingOptionalCost($board, $suspended->seatIndex, $cost);
+        }
+
+        // task-151 — le MEMBRE qu'un « *for each … you may* » demande (`RiftboundResolutionCost`
+        // `#un-membre-a-la-fois`) : ABSENT partout ailleurs, parce que la question n'y porte sur
+        // aucun objet de plus que la source.
+        if (isset($outstanding['member'])) {
+            $detail['memberInstanceId'] = $outstanding['member'];
         }
 
         return $detail;
@@ -378,7 +385,7 @@ final readonly class RiftboundPlayCardAction
      * **La question de coût en résolution ouverte**, ou `null` — le point de lecture UNIQUE des
      * trois méthodes ci-dessus, la stance de `locationChoice()` `#une-seule-lecture-des-cases`.
      *
-     * @return array{suspended: SuspendedResolution, cost: ActivationCosts|null, actions: list<array{id: string, type: string, rule: string, stepIndex: int}>}|null
+     * @return array{suspended: SuspendedResolution, cost: ActivationCosts|null, member?: string, actions: list<array{id: string, type: string, rule: string, stepIndex: int}>}|null
      */
     private function resolutionCostChoice(Boardgame $board): ?array
     {

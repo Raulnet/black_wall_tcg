@@ -11,6 +11,7 @@ use App\Plugin\Riftbound\Game\Cleanup\Cleanup;
 use App\Plugin\Riftbound\Game\Cleanup\CleanupTrigger;
 use App\Plugin\Riftbound\Game\Cleanup\SpecialCleanup;
 use App\Plugin\Riftbound\Game\Cleanup\UnitMight;
+use App\Plugin\Riftbound\Game\Damage\DamagePrevention;
 use App\Plugin\Riftbound\Game\Layers\PassivePermission;
 use App\Plugin\Riftbound\Game\Layers\PermissionRestrictions;
 use App\Plugin\Riftbound\Game\Trigger\EmittedEvent;
@@ -85,6 +86,9 @@ final class CombatProcess
         // stocké, donc une source qui meurt rend sa contribution à l'unité sans qu'aucun chemin
         // n'ait à défaire quoi que ce soit.
         private readonly PermissionRestrictions $restrictions,
+        // 437.5 — « *The damage dealt as a result of that assignment will be affected by the Prevent
+        // action* » (task-151). `null` : rien n'est prévenu, un plateau monté à la main.
+        private readonly ?DamagePrevention $prevention = null,
     ) {
     }
 
@@ -447,7 +451,13 @@ final class CombatProcess
 
             // 465.2.d — et seulement maintenant (`#apres`).
             foreach ($assigned as [$unit, $amount]) {
-                $unit->markDamage($amount);
+                // 437.5 — un Prevent Value de l'unité s'applique ; une fenêtre « *spell and ability
+                // damage* » non (417.6 : c'est un dégât de COMBAT). Zéro n'est pas un dégât (437.4).
+                $dealt = $this->prevention?->passing($game, $unit, $amount, false) ?? $amount;
+
+                if ($dealt > 0) {
+                    $unit->markDamage($dealt);
+                }
             }
         }
 
@@ -1015,7 +1025,9 @@ final class CombatProcess
 
             // 142.4.b — le létal est « non-zero and >= Might », donc il en faut au moins 1 même
             // face à une unité à 0 Might, et il en faut d'autant moins qu'elle est déjà blessée.
-            $needed = max(1, ($this->might->of($game, $target) ?? 0) - $target->damage());
+            // 437.5.a (task-151) — et la Prevent Value suivie sur elle s'y ajoute.
+            $needed = max(1, ($this->might->of($game, $target) ?? 0) - $target->damage())
+                + ($this->prevention?->valueOn($game, $target) ?? 0);
             $last = $position === count($targets) - 1;
 
             // 465.2.c.4 — pas plus que le minimum létal… « *unless no further units remain* ».

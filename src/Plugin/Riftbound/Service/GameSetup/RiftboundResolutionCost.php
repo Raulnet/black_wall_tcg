@@ -8,7 +8,9 @@ use App\Plugin\Riftbound\Game\AwaitingKind;
 use App\Plugin\Riftbound\Game\Boardgame;
 use App\Plugin\Riftbound\Game\Effect\CompiledEffect;
 use App\Plugin\Riftbound\Game\Effect\CostGatedInstruction;
+use App\Plugin\Riftbound\Game\Effect\ForEachInstruction;
 use App\Plugin\Riftbound\Game\Play\ActivationCosts;
+use App\Plugin\Riftbound\Game\Play\PlayCard;
 use App\Plugin\Riftbound\Game\Play\SuspendedResolution;
 
 /**
@@ -89,6 +91,9 @@ final readonly class RiftboundResolutionCost
         // (`#une-offre-doit-etre-vraie`). C'est le MÊME lecteur que celui des candidates, jamais un
         // second balayage du dessus du deck.
         private RiftboundPredictChoice $revealable,
+        // task-151 — le membre qu'un « *for each … you may* » demande, par la MÊME lecture que la
+        // boucle qui a posé la question (`PlayCard` `#une-question-par-membre`).
+        private PlayCard $playCard,
     ) {
     }
 
@@ -122,7 +127,7 @@ final readonly class RiftboundResolutionCost
      * l'instruction **ignorée** (359.3.e.6) plutôt qu'irrecevable : accepter ne fait alors rien, ce
      * qui est ce que décliner aurait fait.
      *
-     * @return array{suspended: SuspendedResolution, cost: ActivationCosts|null, actions: list<array{id: string, type: string, rule: string, stepIndex: int}>}|null
+     * @return array{suspended: SuspendedResolution, cost: ActivationCosts|null, member?: string, actions: list<array{id: string, type: string, rule: string, stepIndex: int}>}|null
      */
     public function outstanding(Boardgame $board, CompiledEffect $effect): ?array
     {
@@ -133,6 +138,11 @@ final readonly class RiftboundResolutionCost
         }
 
         $step = $effect->steps[$suspended->stepIndex] ?? null;
+
+        if ($step?->effect instanceof ForEachInstruction) {
+            return $this->forEachOutstanding($board, $effect, $suspended);
+        }
+
         $gate = $step?->effect instanceof CostGatedInstruction ? $step->effect : null;
 
         if ($step === null || ($gate === null && !$step->isOptional())) {
@@ -183,6 +193,43 @@ final readonly class RiftboundResolutionCost
         ];
 
         return ['suspended' => $suspended, 'cost' => $cost, 'actions' => $actions];
+    }
+
+    /**
+     * <a id="un-membre-a-la-fois"></a>
+     * **383.3.a.3 / 702.2.b — la question d'UN membre d'un « *for each … you may spend its buff* »**
+     * (task-151, {@see ForEachInstruction} `#n-questions-a-un-rang`). Les identifiants portent
+     * l'instance du MEMBRE et non celle de la source : c'est lui que la réponse décide. Aucun coût
+     * de ressources n'est servi (`cost` nul) ; `accept` n'est offert que sur un membre BUFFÉ, sans
+     * quoi accepter ne paierait rien (702.2.b.1) — une offre doit être vraie.
+     *
+     * @return array{suspended: SuspendedResolution, cost: null, member: string, actions: list<array{id: string, type: string, rule: string, stepIndex: int}>}
+     */
+    private function forEachOutstanding(Boardgame $board, CompiledEffect $effect, SuspendedResolution $suspended): array
+    {
+        $item = $board->topChainItem() ?? throw new \LogicException('Rule 383.3.a.3: no chain item is resolving.');
+        $member = $this->playCard->nextForEachMember($board, $item, $effect, $suspended->stepIndex)
+            ?? throw new \LogicException('Rule 383.3.a.3: a "for each" is open with no member to ask.');
+
+        $actions = [];
+
+        if ($member->isBuffed()) {
+            $actions[] = [
+                'id' => self::acceptActionId($member->instanceId),
+                'type' => AwaitingKind::Choice->value,
+                'rule' => '702.2.b',
+                'stepIndex' => $suspended->stepIndex,
+            ];
+        }
+
+        $actions[] = [
+            'id' => self::declineActionId($member->instanceId),
+            'type' => AwaitingKind::Choice->value,
+            'rule' => '359.3.e.6',
+            'stepIndex' => $suspended->stepIndex,
+        ];
+
+        return ['suspended' => $suspended, 'cost' => null, 'member' => $member->instanceId, 'actions' => $actions];
     }
 
     /**

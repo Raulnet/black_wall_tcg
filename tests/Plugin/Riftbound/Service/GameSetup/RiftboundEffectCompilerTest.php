@@ -3453,7 +3453,9 @@ final class RiftboundEffectCompilerTest extends TestCase
             'then' => $this->action('draw', 1),
         ])]);
 
-        $this->assertRefused('cond', EffectCompilationRefusal::UnsupportedNode, 'for_each');
+        // task-151 — `for_each` se lit sous une forme (`#pour-chaque-membre`) ; un nœud sans
+        // population garde son refus, au nom de ce qui manque.
+        $this->assertRefused('cond', EffectCompilationRefusal::UnsupportedNode, 'for_each:each:none');
     }
 
     /** **430.5 — un manque ne lit qu'un Channel** (`#un-seul-ecrivain`), toute autre action par son nom. */

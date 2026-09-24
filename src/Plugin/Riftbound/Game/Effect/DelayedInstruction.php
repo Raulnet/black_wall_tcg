@@ -161,6 +161,14 @@ final readonly class DelayedInstruction implements CompiledInstruction
          * seulement sur une charge utile de coût.
          */
         public bool $excludesTokens = false,
+        /**
+         * <a id="prevenir-une-categorie"></a>
+         * **437 / 417.6 — « *Prevent all spell and ability damage this turn* »** (`Unyielding Spirit`,
+         * task-151) : la SIXIÈME charge utile, lue au site des dégâts par
+         * {@see \App\Plugin\Riftbound\Game\Damage\DamagePrevention} `#deux-formes`. Rien n'est
+         * stocké de plus qu'une entrée retardée `each` / `ThisTurn` : la fenêtre EST la durée.
+         */
+        public bool $preventsSpellAndAbilityDamage = false,
     ) {
         if ($excludesTokens && $costModifier === null) {
             // `#sans-les-tokens` — seul le site du coût lit ce champ.
@@ -169,7 +177,7 @@ final readonly class DelayedInstruction implements CompiledInstruction
 
         $payloads = ($entersReady === null ? 0 : 1) + ($costModifier === null ? 0 : 1)
             + ($triggered === null ? 0 : 1) + ($bonusDamage === null ? 0 : 1)
-            + ($replacement === [] ? 0 : 1);
+            + ($replacement === [] ? 0 : 1) + ($preventsSpellAndAbilityDamage ? 1 : 0);
 
         if ($payloads !== 1) {
             // Du code moteur qui s'est trompé, jamais un joueur : le compilateur ne construit ce

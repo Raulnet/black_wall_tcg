@@ -1110,8 +1110,16 @@ final class Boardgame implements \JsonSerializable
      * Un payload 1.60 se lit donc « ***aucun tour n'a été inséré*** », ce qui est la lecture
      * **EXACTE** : le compilateur refusait `take_additional_turn`. La relecture **LÈVE** sur une
      * entrée qui n'est pas un siège de la partie.
+     *
+     * La **1.62** (task-151, 2026-09-24, [ADR 0093](../../../../docs/adr/0093-schema-1-62-le-prevent-value.md))
+     * ajoute la valeur **`prevent`** à `activeEffects[].operation` (437.2-437.3) : un Prevent Value
+     * suivi sur une unité, décrémenté par les dégâts qu'il absorbe et retiré à zéro — « *Prevent the
+     * next 7 damage that would be dealt to it this turn* » (`Ki Barrier`). Un payload 1.61 se lit
+     * donc « ***aucun dégât n'est prévenu*** », ce qui est la lecture **EXACTE** : le compilateur
+     * refusait `prevent_damage`. La relecture **LÈVE** sur une opération inconnue
+     * (`ModifierOperation::from()`).
      */
-    public const SCHEMA_VERSION = '1.61';
+    public const SCHEMA_VERSION = '1.62';
 
     /** @var list<Player> exactly 2 for the MVP (self::MIN_PLAYERS/MAX_PLAYERS) - kept as a list, not two named properties, so this class does not need a shape change when a later Mode of Play allows more (rule 483.1: modes range 2-4 players per GameStructure.json). */
     private array $players;
@@ -1939,6 +1947,31 @@ final class Boardgame implements \JsonSerializable
     public function addActiveEffect(ActiveEffect $effect): void
     {
         $this->activeEffects[] = $effect;
+    }
+
+    /**
+     * **437.3 — remplacer un effet actif par sa valeur réduite, ou le retirer** (`null`, 437.3.a),
+     * à sa place dans la liste : l'ordre de pose est l'ordre de la 480, et un Prevent décrémenté ne
+     * change pas de rang (`ModifierOperation` `#prevent`). Comparé par IDENTITÉ — deux effets de
+     * même contenu posés par deux sorts sont deux effets.
+     */
+    public function replaceActiveEffect(ActiveEffect $old, ?ActiveEffect $new): void
+    {
+        foreach ($this->activeEffects as $index => $effect) {
+            if ($effect !== $old) {
+                continue;
+            }
+
+            if ($new === null) {
+                array_splice($this->activeEffects, $index, 1);
+            } else {
+                $this->activeEffects[$index] = $new;
+            }
+
+            return;
+        }
+
+        throw new \LogicException('Rule 437.3: the active effect to replace is not on the board.');
     }
 
     /**

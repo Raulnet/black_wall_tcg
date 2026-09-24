@@ -87,6 +87,16 @@ enum ModifierOperation: string
      */
     case SetTrait = 'set_trait';
 
+    /**
+     * <a id="prevent"></a>
+     * **437.2 / 437.3 — un Prevent Value suivi sur une unité** (task-151, schéma 1.62, ADR 0093) :
+     * `amount` est la valeur RESTANTE, décrémentée par les dégâts qu'elle absorbe
+     * ({@see \App\Plugin\Riftbound\Game\Damage\DamagePrevention}) ; à zéro l'effet est retiré
+     * (437.3.a). Ce n'est pas une couche de la 477 : comme la restriction (144), l'effet est porté
+     * par un `ActiveEffect` pour sa DURÉE (317.2.c) et lu là où les dégâts se marquent.
+     */
+    case Prevent = 'prevent';
+
     /** La sous-couche de la 477.3.e qui la porte, ou la couche elle-même quand il n'y en a pas. */
     public function rule(): string
     {
@@ -99,6 +109,7 @@ enum ModifierOperation: string
             // la liste se construit.
             self::RestrictPermission => '144',
             self::SetTrait => '477.1.a.1',
+            self::Prevent => '437.3',
         };
     }
 
@@ -107,7 +118,8 @@ enum ModifierOperation: string
     {
         return match ($this) {
             self::Increase, self::Decrease => EffectLayer::Arithmetic,
-            self::GrantKeyword, self::RestrictPermission => EffectLayer::Ability,
+            // 437 — `#prevent` : rangé avec la restriction, hors des couches qui calculent.
+            self::GrantKeyword, self::RestrictPermission, self::Prevent => EffectLayer::Ability,
             self::SetTrait => EffectLayer::Trait,
         };
     }
@@ -123,7 +135,7 @@ enum ModifierOperation: string
         return match ($this) {
             self::Increase => $amount,
             self::Decrease => -$amount,
-            self::GrantKeyword, self::RestrictPermission, self::SetTrait => throw new \LogicException(
+            self::GrantKeyword, self::RestrictPermission, self::SetTrait, self::Prevent => throw new \LogicException(
                 'Rule 477.2: granting, restricting or setting is not arithmetic — it has no signed amount.',
             ),
         };

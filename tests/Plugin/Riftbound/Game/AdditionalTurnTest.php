@@ -83,7 +83,7 @@ final class AdditionalTurnTest extends KernelTestCase
         $game->insertAdditionalTurn(1);
         $payload = json_decode((string) json_encode($game), true, flags: JSON_THROW_ON_ERROR);
 
-        self::assertSame('1.61', $payload['schemaVersion']);
+        self::assertSame(Boardgame::SCHEMA_VERSION, $payload['schemaVersion'], '1.61 et au-delà');
         self::assertSame([1, 1], Boardgame::fromArray($payload)->turnQueue());
 
         unset($payload['turnQueue']);
