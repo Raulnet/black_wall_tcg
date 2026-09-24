@@ -73,6 +73,31 @@ final class TheIdentityOfAFactTest extends KernelTestCase
     }
 
     /**
+     * **383.4.a — la TROISIÈME écriture, `event_param: object`** (task-151, ⚖️ n°2) : `Pirate's
+     * Haven` (« *When you ready a friendly unit, give **it** +1 [M] this turn* », 415) et `Blast
+     * Cone` (« *… stun **it*** », l'entrante que le cadrage n'annonçait pas) nomment l'objet du fait
+     * par sa fonction, et produisent le même pas que les deux autres écritures.
+     */
+    public function test_the_third_writing_of_the_events_object_produces_the_same_step(): void
+    {
+        $this->skipWithoutArtifacts();
+
+        $haven = $this->compiler()->compileAt($this->firstAbilityOf('ogn-143-298'));
+        self::assertTrue($haven->isExecutable, 'ogn-143-298');
+        self::assertNotNull($haven->effect);
+        self::assertTrue($haven->effect->steps[0]->onEventObject, '383.4.a : « it » est l’unité readiée');
+        self::assertNull($haven->effect->steps[0]->requirement, 'aucune question de la 355.8');
+
+        $cone = $this->compiler()->compileAt(new EffectAddress('unl-133-219', AbilitySection::RulesText, 1, []));
+        self::assertTrue($cone->isExecutable, 'unl-133-219');
+        self::assertNotNull($cone->effect);
+        $steps = $cone->effect->steps;
+        $stun = end($steps);
+        self::assertNotFalse($stun);
+        self::assertTrue($stun->onEventObject, '383.4.a : « it » est l’unité qui a bougé');
+    }
+
+    /**
      * **411.1 — « *When a player plays a unit here, **THEY** may pay [1] to [Buff] it* ».**
      *
      * Deux coordonnées d'un même fait sur un seul texte : le siège qui accomplit (sur la porte de

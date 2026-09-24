@@ -391,8 +391,14 @@ final readonly class RiftboundEffectCompiler
      */
     private const TRIGGER_SUBJECT_BINDING = 'trigger_subject';
 
-    /** 383.4.a — les `eventParam` qui nomment l'OBJET du fait (`#deux-ecritures-un-antecedent`). */
-    private const EVENT_OBJECT_PARAMS = ['card', 'unit'];
+    /**
+     * 383.4.a — les `eventParam` qui nomment l'OBJET du fait (`#deux-ecritures-un-antecedent`).
+     *
+     * `object` est la TROISIÈME écriture du même antécédent (task-151, ⚖️ n°2) : « *When you ready a
+     * friendly unit, give **it** +1 [M]* » (`Pirate's Haven`, 415) — la grammaire nomme l'objet du
+     * fait par sa fonction plutôt que par son type, et c'est le même objet que `card` et `unit`.
+     */
+    private const EVENT_OBJECT_PARAMS = ['card', 'unit', 'object'];
 
     /** 411.1 — les `eventParam` qui nomment le SIÈGE du fait (`#le-siege-du-fait-accomplit-ce-pas`). */
     private const EVENT_SEAT_PARAMS = ['controller', 'chooser'];

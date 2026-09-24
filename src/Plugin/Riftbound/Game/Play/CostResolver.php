@@ -644,7 +644,9 @@ final readonly class CostResolver
             }
         }
 
-        if (!$matchesType) {
+        // 150.2 — `CostModifierShape` `#le-tag` : « *Your Dragons' …* » lit les tags IMPRIMÉS de la
+        // carte jouée, par le prédicat que le ciblage emploie déjà.
+        if (!$matchesType || !$requirement->admitsTags($this->printed->tagsOf($played))) {
             return false;
         }
 

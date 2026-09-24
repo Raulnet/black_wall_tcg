@@ -1,0 +1,109 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Plugin\Riftbound\Service\GameSetup;
+
+use App\Plugin\Riftbound\Game\Effect\Condition\BoardPredicate;
+use App\Plugin\Riftbound\Game\Effect\Condition\EventOccurredThisTurn;
+use App\Plugin\Riftbound\Game\Layers\PrintedCharacteristics;
+use App\Plugin\Riftbound\Game\Play\TargetController;
+use App\Plugin\Riftbound\Game\Play\TargetRequirement;
+use App\Plugin\Riftbound\Game\Trigger\GameEvent;
+
+/**
+ * **Une condition `event_occurred` — « *If an enemy unit has died this turn* »** (`Spoils of War`,
+ * task-151, ⚖️ n°3), lue en {@see EventOccurredThisTurn} ou refusée par son nom.
+ *
+ * <a id="une-valeur-par-occupant"></a>
+ * ## Un événement, et les critères qui survivent
+ *
+ * **Seul `permanent_killed` est lu**, parce qu'il est le seul qu'un occupant écrive ici : un autre
+ * événement garde son refus `event_occurred:{eventId}`, la ligne qui dira quel lecteur écrire. La
+ * portée est le tour (`this_turn`, 383.1.b) ; un compte, une phase ou un type de SOURCE sont trois
+ * questions de plus, chacune refusée par son nom.
+ *
+ * **Le filtre ne lit que ce qui SURVIT au changement de zone** — le contrôleur (189), les types et
+ * les tags imprimés (150.2) —, la borne de la 150 (`RiftboundTriggerDetector`
+ * `#le-nieme-objet-filtre`). Un état (`namedConditions`), un mot-clef ou une comparaison de stat
+ * tombent avec la zone (124.1) : ils sont refusés par leur champ plutôt que lus sur un objet qui ne
+ * les porte plus.
+ */
+final class EventOccurredConditionShape
+{
+    public const KIND = 'event_occurred';
+
+    private const READ_EVENTS = [GameEvent::PermanentKilled];
+
+    private const SURVIVING_FILTERS = ['cardTypeIds', 'controller', 'tags'];
+
+    /** @param array<string, mixed>|null $condition */
+    public static function reads(?array $condition): bool
+    {
+        return is_array($condition) && ($condition['kind'] ?? null) === self::KIND;
+    }
+
+    /**
+     * @param array<string, mixed> $condition
+     *
+     * @throws UnreadableExistence
+     */
+    public static function read(array $condition, PrintedCharacteristics $printed): BoardPredicate
+    {
+        $eventId = is_string($condition['eventId'] ?? null) ? $condition['eventId'] : 'none';
+        $event = GameEvent::emitted($eventId);
+
+        if ($event === null || !in_array($event, self::READ_EVENTS, true)) {
+            throw new UnreadableExistence('event_occurred:' . $eventId);
+        }
+
+        if (($condition['scope'] ?? null) !== 'this_turn') {
+            throw new UnreadableExistence('event_occurred:scope');
+        }
+
+        foreach (['count', 'sourceCardTypeIds', 'phase'] as $field) {
+            if (($condition[$field] ?? null) !== null) {
+                throw new UnreadableExistence('event_occurred:' . $field);
+            }
+        }
+
+        return new EventOccurredThisTurn($event, self::filterOf($condition['filter'] ?? null), $printed);
+    }
+
+    /**
+     * @throws UnreadableExistence
+     */
+    private static function filterOf(mixed $filter): TargetRequirement
+    {
+        if (!is_array($filter)) {
+            throw new UnreadableExistence('event_occurred:filter:none');
+        }
+
+        foreach ($filter as $field => $value) {
+            if (!in_array($field, self::SURVIVING_FILTERS, true) && $value !== null && $value !== []) {
+                throw new UnreadableExistence('event_occurred:filter:' . $field);
+            }
+        }
+
+        $types = array_values(array_map(strval(...), is_array($filter['cardTypeIds'] ?? null) ? $filter['cardTypeIds'] : []));
+        $tags = [];
+
+        foreach (is_array($filter['tags'] ?? null) ? $filter['tags'] : [] as $label) {
+            $tags[] = (is_string($label) ? TagVocabulary::originIdOf($label) : null)
+                ?? throw new UnreadableExistence('event_occurred:filter:tag:' . (is_string($label) ? $label : 'shape'));
+        }
+
+        if ($types === [] && $tags === []) {
+            throw new UnreadableExistence('event_occurred:filter:no_type');
+        }
+
+        $controller = $filter['controller'] ?? null;
+        $side = is_string($controller) ? TargetController::tryFrom($controller) : null;
+
+        if ($controller !== null && $side === null) {
+            throw new UnreadableExistence('event_occurred:filter:controller');
+        }
+
+        return new TargetRequirement($types, $side, tags: $tags);
+    }
+}

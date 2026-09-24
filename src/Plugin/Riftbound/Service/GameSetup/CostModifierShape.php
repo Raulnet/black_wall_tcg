@@ -60,7 +60,7 @@ final class CostModifierShape
     private const FROM_HAND = 'was_played_from_hand';
 
     /** Les seuls champs de filtre que la cible d'un modificateur peut porter (`#le-filtre`). */
-    private const READ_FILTERS = ['cardTypeIds', 'controller'];
+    private const READ_FILTERS = ['cardTypeIds', 'controller', 'tags'];
 
     /**
      * Cette capacité `static` est-elle une passive de COÛT ?
@@ -579,10 +579,18 @@ final class CostModifierShape
      * <a id="le-filtre"></a>
      * 356.4.a — quelles cartes ce modificateur touche.
      *
-     * **Deux champs lus et pas trois**, la stance de `RiftboundEffectCompiler::targetTypes()` : un
-     * `tags`, un `hasKeywordIds` ou un `namedConditions` qu'on ignorerait ferait remiser des cartes
-     * que la passive ne nomme pas — donc **plus** que ce que la carte dit, le sens qui n'est jamais
-     * sûr.
+     * **Trois champs lus et pas davantage**, la stance de `RiftboundEffectCompiler::targetTypes()` :
+     * un `hasKeywordIds` ou un `namedConditions` qu'on ignorerait ferait remiser des cartes que la
+     * passive ne nomme pas — donc **plus** que ce que la carte dit, le sens qui n'est jamais sûr.
+     *
+     * <a id="le-tag"></a>
+     * **150.2 — le TAG est le troisième** (task-151, ⚖️ n°1) : « *Your **Dragons'** Energy costs are
+     * reduced by [2], to a minimum of [1]* » (`Herald of Scales`). Il est lu par `TagVocabulary`, en
+     * `originId`, dans le champ `tags` du `TargetRequirement` rendu ({@see TargetRequirement}
+     * `#le-onzieme`) — celui que le ciblage lit déjà —, et un tag BORNE la population aussi bien
+     * qu'un type : la liste de types peut donc être vide quand un tag est écrit. **Un tag hors du
+     * dictionnaire fermé LÈVE** (`filter:tag:{étiquette}`) : le slugifier ferait une population vide,
+     * donc une remise qui ne s'appliquerait jamais, sans erreur.
      *
      * @throws EffectNotCompilable
      */
@@ -599,8 +607,9 @@ final class CostModifierShape
         }
 
         $types = array_values(array_map(strval(...), is_array($filter['cardTypeIds'] ?? null) ? $filter['cardTypeIds'] : []));
+        $tags = self::tagsOf($filter['tags'] ?? null);
 
-        if ($types === []) {
+        if ($types === [] && $tags === []) {
             throw self::refuse('filter:no_type');
         }
 
@@ -613,7 +622,28 @@ final class CostModifierShape
         return new TargetRequirement(
             $types,
             is_string($controller) ? TargetController::from($controller) : null,
+            tags: $tags,
         );
+    }
+
+    /**
+     * `#le-tag` — les tags d'un filtre en `originId`, ou un refus qui nomme l'étiquette inconnue.
+     *
+     * @return list<string>
+     *
+     * @throws EffectNotCompilable
+     */
+    private static function tagsOf(mixed $printed): array
+    {
+        $tags = [];
+
+        foreach (is_array($printed) ? $printed : [] as $label) {
+            $originId = is_string($label) ? TagVocabulary::originIdOf($label) : null;
+
+            $tags[] = $originId ?? throw self::refuse('filter:tag:'.(is_string($label) ? $label : 'shape'));
+        }
+
+        return $tags;
     }
 
     /**
@@ -719,6 +749,17 @@ final class CostModifierShape
                 return NearVictoryShape::read($condition);
             } catch (UnreadableExistence $refusal) {
                 throw self::refuse('condition:within_range:'.$refusal->detail);
+            }
+        }
+
+        // 383.1.b — « *If an enemy unit has died this turn, this costs [2] less* » (`Spoils of War`,
+        // task-151) : un fait du REGISTRE du tour, filtré sur son objet
+        // ({@see EventOccurredConditionShape} `#une-valeur-par-occupant`), relu au calcul du coût.
+        if (is_array($condition) && EventOccurredConditionShape::reads($condition)) {
+            try {
+                return EventOccurredConditionShape::read($condition, $printed);
+            } catch (UnreadableExistence $refusal) {
+                throw self::refuse('condition:'.$refusal->detail);
             }
         }
 
