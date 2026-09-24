@@ -151,3 +151,12 @@ this spell again* », un joueur désigné que rien ne résout). Somme close des 
 carte et remesures CPU : [task-88](../../../../../docs/tasks/task-88-play-en-resolution.md#mesures) et
 [task-94](../../../../../docs/tasks/task-94-banish-puis-rejouer.md#mesures).
 
+
+<a id="banir-puis-jouer-en-deux-noeuds"></a>
+**« *BANISH A UNIT FROM AMONG THEM THAT HAS MIGHT UP TO 1 MORE THAN THE KILLED UNIT AND PLAY IT* »**
+(427, 431.1.c, 711, 356.1.b.1, task-158 — `Baited Hook`). Le banish et le `play` écrits en deux nœuds
+frères sont la forme de `#bannir-puis-rejouer` (`RiftboundEffectCompiler` `#banir-puis-jouer-en-deux-noeuds`) ;
+la borne est `PoolSelection::$mightBound` (`MightBound::$offset` pour « *1 more* »), lue par `PoolCandidates`
+sur les Might IMPRIMÉES du lot (Main Deck) et du tué (Trash). La grammaire liait « *the killed unit* » à
+la carte banie elle-même : il vise désormais le pas du `kill`. `Wild Claw` passe par la même porte et
+bute plus loin (`[Empower]`). Mesure : [task-158](../../../../../docs/tasks/task-158-albus-ferros-fiora-relentless-storm-baited-hook-viktor-super-mega-death-rocket-monastery-bullet-time-et-noxian-guillotine.md#mesures).

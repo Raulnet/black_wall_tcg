@@ -573,6 +573,19 @@ battlefield:N` — `Siphon Power`, `Stormbringer`, `Stare Down`) : l'écran les 
 qu'il n'y a pas. Ce qu'une spécification doit trancher est comment désigner le Battlefield lui-même sur
 le plateau.
 
+<a id="un-montant-au-navigateur"></a>
+**« *PAY ANY AMOUNT OF [A]* » OFFRE UNE RÉPONSE PAR MONTANT** (task-158, **zéro ligne de JS**). L'attente
+`resolution_cost` d'une porte au montant choisi (`Bullet Time`, `Hextech Anomaly`) sert
+`rescost:amount:{X}:{source}` pour X = 1 … ce que le pool couvre, plus `rescost:decline:{source}`, et
+aucun `accept` : l'écran ne dessine que l'acceptation et le refus. Ce qu'une spécification doit trancher
+est comment choisir un nombre sur le plateau.
+
+<a id="decliner-une-defausse-de-base-au-navigateur"></a>
+**« *YOU MAY DISCARD 1 TO …* » POSE DEUX QUESTIONS À LA SUITE** (task-158, **zéro ligne de JS**).
+`Super Mega Death Rocket!` ouvre d'abord l'attente du coût optionnel (payer / décliner, sans prix), puis
+celle de la défausse de base : l'écran dessine la seconde comme une défausse ordinaire, et rien ne dit au
+joueur qu'elle suit un oui. Ce qu'une spécification doit trancher est si les deux se montrent ensemble.
+
 <a id="ce-quune-revelation-montre"></a>
 **CE QU'UNE RÉVÉLATION MONTRE N'EST SERVI NULLE PART** (task-72 T2, **zéro ligne de JS écrite**).
 Le handler `reveal` (424) présente les N cartes du dessus du Main Deck « *to all players* » et la

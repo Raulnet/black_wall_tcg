@@ -591,7 +591,7 @@ final readonly class RiftboundEffectCompiler
         'controller',
         'namedConditions',
         'excludes',
-        // 150.2 / 187.1 (task-158) — « *non-Recruit* » (`TriggerListener` `#sans-ce-tag`).
+        // 133.8.a / 187.1 (task-158) — « *non-Recruit* » (`TriggerListener` `#sans-ce-tag`).
         'lacksTags',
     ];
 

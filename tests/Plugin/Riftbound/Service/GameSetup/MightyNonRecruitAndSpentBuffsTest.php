@@ -25,7 +25,7 @@ use App\Plugin\Riftbound\Service\GameSetup\RiftboundTriggerDetector;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 
 /**
- * **Task-158, T1** — « *another non-Recruit unit* » (`Viktor, Leader`, 150.2 / 187.1), « *[Mighty]* »
+ * **Task-158, T1** — « *another non-Recruit unit* » (`Viktor, Leader`, 133.8.a / 187.1), « *[Mighty]* »
  * lu sur la Might courante ou imprimée (`Relentless Storm`, 708 / 710 / 711), une passive à soi sous
  * « *While I'm [Mighty]* » (`Fiora, Victorious`, l'exemple de la 476.3) et « *spend any number of
  * buffs. For each buff spent, …* » (`Albus Ferros`, 702.2.b / 702.3 / 355.13).
@@ -48,7 +48,7 @@ final class MightyNonRecruitAndSpentBuffsTest extends KernelTestCase
 
     private const RUNE = 'ogn-126-298';
 
-    /** 150.2 / 187.1 — une unité amie meurt : un Recruit ; le Recruit meurt : rien. */
+    /** 133.8.a / 187.1 — une unité amie meurt : un Recruit ; le Recruit meurt : rien. */
     public function test_viktor_answers_every_death_but_a_recruits(): void
     {
         $this->skipWithoutArtifacts();
@@ -70,7 +70,7 @@ final class MightyNonRecruitAndSpentBuffsTest extends KernelTestCase
 
         $this->kill()->byInstruction($board, $recruits[0]);
         $this->detector()->detect($board);
-        self::assertSame([], $board->chain()->items(), 'rule 150.2 : « non-Recruit » — il ne boucle pas sur les siens');
+        self::assertSame([], $board->chain()->items(), 'rule 133.8.a : « non-Recruit » — il ne boucle pas sur les siens');
     }
 
     /** 711 — une unité jouée est sur la Chain : son imprimée ; 710 — sur le Board, la courante. */

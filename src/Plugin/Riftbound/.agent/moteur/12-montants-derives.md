@@ -188,3 +188,11 @@ garde `self`, lu sur le frappeur.
 **« *DEAL 2 INSTEAD* » NE REDIT QUE LE NOMBRE** (359.3.f.4, task-157 — `Akali, Deadly Weapon`). Une
 branche `replacesPrevious` qui porte le même effet et un montant constant, sans cible, est le pas d'avant
 à ce nombre près (`RiftboundEffectCompiler` `#le-nombre-seul`). Mesure : [task-157](../../../../../docs/tasks/task-157-facebreaker-siphon-power-showstopper-stormbringer-imperial-decree-peak-guardian-solari-chief-symbol-of-the-solari-et-vanguard-helm.md#mesures).
+
+<a id="tant-que-je-suis-mighty"></a>
+**« *WHILE I'M [MIGHTY], I HAVE …* » SE RELIT SUR LA MIGHT DE LA PASSE PRÉCÉDENTE** (476.2, 476.3,
+task-158 — `Fiora, Victorious`, l'exemple de la 476.3). `FriendlyGrant::$whileSourceMighty` : l'accord
+n'est pas un `BoardPredicate` (il lirait la valeur en cours de calcul) ; `LayersResolver::of()` l'ajoute
+à la couche Ability d'une passe quand la Might de la passe précédente est 5 ou plus
+(`#la-might-de-la-passe`), et les lecteurs d'un mot-clef (Deflect, Ganking, Tank) le lisent sur la Might
+finale. Un accord qui ne se rendrait vrai que par lui-même ne part jamais. Mesure : [task-158](../../../../../docs/tasks/task-158-albus-ferros-fiora-relentless-storm-baited-hook-viktor-super-mega-death-rocket-monastery-bullet-time-et-noxian-guillotine.md#mesures).

@@ -155,7 +155,7 @@ final readonly class TriggerListener
         public bool $firstOfTheGame = false,
         /**
          * <a id="sans-ce-tag"></a>
-         * **150.2 / 187.1 — « *another NON-Recruit unit you control* »** (task-158) : les tags que
+         * **133.8.a / 187.1 — « *another NON-Recruit unit you control* »** (task-158) : les tags que
          * l'objet du fait ne doit PAS porter, en `originId` (`TagVocabulary`). Lus sur ses tags
          * IMPRIMÉS ou déclarés (un token porte ceux que sa 187 écrit), une caractéristique que le
          * changement de zone ne fait pas tomber — donc lisible au look-back d'une mort. `[]` quand

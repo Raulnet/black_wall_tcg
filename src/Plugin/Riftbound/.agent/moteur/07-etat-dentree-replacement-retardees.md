@@ -257,3 +257,12 @@ Une égalité est la présence des deux camps au 3d du Combat Cleanup, donc « *
 remplace le rappel des Attackers par celui de toutes les unités de ce Battlefield, chacune à sa Base
 (455) — lu par `CombatTieReplacementShape`, appliqué par `Cleanup` `#legalite-remplacee`, aucun état
 stocké. « *ALL units* » est lu comme celles du Battlefield du Combat (écart nommé). Mesure : [task-157](../../../../../docs/tasks/task-157-facebreaker-siphon-power-showstopper-stormbringer-imperial-decree-peak-guardian-solari-chief-symbol-of-the-solari-et-vanguard-helm.md#mesures).
+
+<a id="sauf-si"></a>
+**« *[LEGION] — KILL IT NOW INSTEAD* » : LA RETARDÉE PORTE LA CONDITION QUI LA REMPLACE** (812.1.b.1,
+727.1.b.2, 390.2, task-158 — `Noxian Guillotine`). Le `[Text]` d'une Dependent Ability de sort remplace
+la dernière instruction (`LegionAbility` `#kill-it-now-instead`) ; une inscription retardée ne vivant
+dans aucune branche, le `[Text]` devient une instruction conditionnelle à côté d'elle, et elle porte la
+même condition en « *sauf si* » (`DelayedInstruction::$unless`). Sans Legion, « *the next time it takes
+damage this turn* » part une fois (`quantifier: first`, `GameEvent::DamageDealt`). Mesure :
+[task-158](../../../../../docs/tasks/task-158-albus-ferros-fiora-relentless-storm-baited-hook-viktor-super-mega-death-rocket-monastery-bullet-time-et-noxian-guillotine.md#mesures).

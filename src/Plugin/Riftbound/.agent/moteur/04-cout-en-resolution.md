@@ -172,3 +172,20 @@ qu'en coût qui désigne : l'unité buffée amie est une cible de l'étape 2, ac
 (`Buff::spend()`) puis exécute le `then` ; un pas `spend_buff` NU garde son refus. La grammaire a
 perdu « *and ready me* » hors de la porte tant que `spend` se lisait sur sa forme canonique (`lose`) :
 corrigé sur le mot brut, un artefact. Détail : [task-151](../../../../../docs/tasks/task-151-herald-of-scales-pirates-haven-spoils-of-war-unyielding-spirit-wallop-wildclaw-shaman-kraken-hunter-et-overt-operation.md#journal-des-agent).
+
+<a id="des-buffs-depenses"></a>
+**« *SPEND ANY NUMBER OF BUFFS. FOR EACH BUFF SPENT, …* » EST UN « *FOR EACH* » SUR LES UNITÉS AMIES
+BUFFÉES** (702.2.b.2, 702.3, 355.13, task-158 — `Albus Ferros`). Un buff par unité, dépensé seulement
+sur les siennes : n'importe quel nombre de buffs est un oui/non par unité, donc le compilateur fait des
+deux nœuds le `ForEachInstruction` d'`Overt Operation` (`RiftboundEffectCompiler` `#des-buffs-depenses`).
+La grammaire lie le `for_each` au `spend_buff` par sa liaison ; sans ce lien, les deux nœuds gardent
+leurs refus. Mesure : [task-158](../../../../../docs/tasks/task-158-albus-ferros-fiora-relentless-storm-baited-hook-viktor-super-mega-death-rocket-monastery-bullet-time-et-noxian-guillotine.md#mesures).
+
+<a id="un-montant-choisi"></a>
+**« *PAY ANY AMOUNT OF [A] TO DEAL THAT MUCH* » EST UNE PORTE AU MONTANT CHOISI** (204.3.b, 444.1,
+444.2, task-158, ⚖️ n°1 en A — `Bullet Time`, `Hextech Anomaly`). `CostGatedInstruction::$chosenAmount` :
+l'arrêt `resolution_cost` offre une réponse `rescost:amount:{X}:{source}` par X que le Rune Pool couvre en
+Power de n'importe quel domaine (135.2.e.5), plus `decline` (444.2 — l'instruction ignorée) ; X est payé
+et le `then` s'exécute avec X dans le geste même, donc rien n'est stocké. Le siège CPU paie le plus grand
+X offert : l'aveu `pays_all_it_can` (`RiftboundAdvanceSession` `#payer-tout-ce-quil-peut`, ADR 0065).
+Mesure : [task-158](../../../../../docs/tasks/task-158-albus-ferros-fiora-relentless-storm-baited-hook-viktor-super-mega-death-rocket-monastery-bullet-time-et-noxian-guillotine.md#mesures).

@@ -239,3 +239,22 @@ buffed friendly unit dies* »). Le jumeau de l'état Stunned : le Kill pose `buf
 que la sortie ne retire le Buff (`EventFact` `#buffed`, schéma 1.65, ADR 0096), et `SubjectCondition`
 le relit au look-back. Une sortie du Board sans mort (`left_board`) ne note rien et garde le refus
 `is_buffed:looks_back`. Mesure : [task-157](../../../../../docs/tasks/task-157-facebreaker-siphon-power-showstopper-stormbringer-imperial-decree-peak-guardian-solari-chief-symbol-of-the-solari-et-vanguard-helm.md#mesures).
+
+<a id="sans-ce-tag"></a>
+**« *ANOTHER NON-RECRUIT UNIT* » : UN TAG NIÉ SE LIT AU LOOK-BACK** (133.8.a, 187.1, task-158 — `Viktor,
+Leader`). `TriggerListener::$lacksTags` porte les `originId` que l'objet du fait ne doit pas porter ; les
+tags imprimés ou déclarés d'un token survivent au changement de zone, donc se relisent sur une unité déjà
+au Trash. Sans ce filtre, Viktor bouclerait sur ses propres Recruits. Mesure : [task-158](../../../../../docs/tasks/task-158-albus-ferros-fiora-relentless-storm-baited-hook-viktor-super-mega-death-rocket-monastery-bullet-time-et-noxian-guillotine.md#mesures).
+
+<a id="mighty"></a>
+**« *WHEN YOU PLAY A [MIGHTY] UNIT* » LIT L'IMPRIMÉE SUR LA CHAIN** (708, 710, 711, task-158 —
+`Relentless Storm`). `SubjectCondition::Mighty` reçoit la Might que le détecteur résout par
+`LayersResolver::of()` — la courante sur le Board, l'imprimée hors du Board, et une unité jouée est sur la
+Chain. Il survit au changement de zone (711). Mesure : [task-158](../../../../../docs/tasks/task-158-albus-ferros-fiora-relentless-storm-baited-hook-viktor-super-mega-death-rocket-monastery-bullet-time-et-noxian-guillotine.md#mesures).
+
+<a id="depuis-le-trash"></a>
+**UNE DÉCLENCHÉE QUI SE DÉCRIT DEPUIS LE TRASH Y ÉCOUTE, ET SEULEMENT LÀ** (385.1, 385.2, task-158 —
+`Super Mega Death Rocket!`, l'exemple même de la 385.2). Le compilateur lit « *return THIS from your trash* »
+sur l'effet (`RiftboundEffectCompiler` `#le-trash-se-decrit`), `TriggerListener::$listensFromTrash` le
+porte, et le détecteur balaie les Trashes (zone publique, 108.2.d) pour ces capacités seules — les autres
+n'y écoutent jamais. Mesure : [task-158](../../../../../docs/tasks/task-158-albus-ferros-fiora-relentless-storm-baited-hook-viktor-super-mega-death-rocket-monastery-bullet-time-et-noxian-guillotine.md#mesures).
