@@ -45,22 +45,28 @@ final readonly class EachSeatDesignation
     }
 
     /**
-     * **Les objets du Board que ce siège CONTRÔLE et que la clause admet** (107.1.c, 189), la Base
-     * d'abord puis les Battlefields dans leur ordre.
+     * **Les objets du Board que ce siège peut désigner** (107.1.c, 189) — ceux qu'il CONTRÔLE quand la
+     * clause le dit —, les Bases d'abord puis les Battlefields dans leur ordre.
      *
      * @return list<CardInstance>
      */
     public function candidates(Boardgame $game, int $seatIndex, TargetRequirement $requirement): array
     {
-        $board = [...$game->player($seatIndex)->base->cards()];
+        $board = [];
+
+        foreach ($game->players() as $player) {
+            $board = [...$board, ...$player->base->cards()];
+        }
 
         foreach ($game->battlefields() as $battlefield) {
             $board = [...$board, ...$battlefield->units->cards()];
         }
 
+        // 740.1.a — « *one of THEIR units* » borne aux siens, « *a unit* » (`Whirlwind`, task-155) ne
+        // borne rien : le contrôleur se lit relativement au siège qui désigne.
         return array_values(array_filter(
             $board,
-            fn (CardInstance $card): bool => $card->controllerIndex() === $seatIndex
+            fn (CardInstance $card): bool => ($requirement->controller?->admits($seatIndex, $card->controllerIndex()) ?? true)
                 && array_filter(
                     $this->printed->cardTypesOf($card),
                     static fn (string $type): bool => $requirement->admitsType($type),

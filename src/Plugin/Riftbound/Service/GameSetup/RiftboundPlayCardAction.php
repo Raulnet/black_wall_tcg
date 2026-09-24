@@ -1742,6 +1742,14 @@ final readonly class RiftboundPlayCardAction
                 : $this->keepPredicted($board, $seatIndex, $suspended);
         }
 
+        // 411.1 — « *each player MAY return a unit* » décliné (`RiftboundEachSeatChoice` `#decliner`) :
+        // la MÊME sortie sans instance, le discriminant vit sur l'arrêt.
+        if ($actionId === RiftboundChoiceActions::keepActionId($suspended->stepIndex)
+            && $suspended->stage->asksEachSeatToChoose()
+        ) {
+            return $this->declineForEachSeat($board, $seatIndex, $suspended);
+        }
+
         $instanceId = $this->choiceActions->instanceFor($actionId, $outstanding['actions']);
 
         // <a id="la-meme-question-trois-gestes"></a>
@@ -2069,6 +2077,32 @@ final readonly class RiftboundPlayCardAction
         $this->playCard->designateForEachSeat($board, $seatIndex, $step, $instanceId);
 
         return $card;
+    }
+
+    /**
+     * **411.1 — un siège décline sous « *each player MAY return a unit* »** (`Whirlwind`, task-155) :
+     * une décision consignée comme les autres, les candidates restant dans `alternatives` — « il
+     * n'avait rien à rendre » et « il a choisi de ne rien rendre » se distinguent après coup.
+     */
+    private function declineForEachSeat(Boardgame $board, int $seatIndex, SuspendedResolution $suspended): TurnTaskOutcome
+    {
+        $step = $this->eachSeatChoice->stepOf($this->eachSeatEffect($board), $suspended)
+            ?? throw new \LogicException('Rule 411.1: the step each player designates for vanished.');
+
+        $this->playCard->designateForEachSeat($board, $seatIndex, $step, '');
+
+        return new TurnTaskOutcome(
+            actionId: RiftboundChoiceActions::keepActionId($suspended->stepIndex),
+            rule: '411.1',
+            seatIndex: $seatIndex,
+            phase: $board->currentPhase(),
+            step: $board->currentStep(),
+            detail: [
+                'instanceId' => $suspended->instanceId,
+                'stepIndex' => $suspended->stepIndex,
+                'remaining' => 0,
+            ],
+        );
     }
 
     /**

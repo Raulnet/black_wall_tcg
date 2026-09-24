@@ -2762,10 +2762,9 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
             'unsupported_effect:optional:sequence' => 1,
             'unsupported_field:optional:attach' => 1,
             // **−1 le 2026-09-12 (task-107)** : `Startipped Peak` (« *you may channel 1 rune
-            // exhausted* ») quitte cette somme et ENTRE. Elle n'était pas dans les dix cartes du
-            // cadrage — son premier refus était l'enveloppe, pas la clause — et c'est le même
-            // champ qui la débloque (430.1, 430.2).
-            'unsupported_field:optional:return' => 1,
+            // exhausted* ») quitte cette somme et ENTRE. **−1 le 2026-09-24 (task-155)** :
+            // `Whirlwind` (« *each player may return a unit* ») aussi — le « *may* » est celui de
+            // chaque siège (`EffectStep` `#chaque-siege-peut`), et la ligne disparaît.
             // **−8 le 2026-09-07 (task-99 T2)** : les HUIT cartes de « *look at the top N, you may
             // reveal one from among them and draw it, then recycle the rest* » compilent en DEUX
             // pas, par une COMPOSITION des arrêts de la 383.3.a.3 et de la 436.1
@@ -2857,7 +2856,7 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         // **34 → 32 le 2026-09-24 (task-154 T1)** : les DEUX `Miss Fortune, Captain` ENTRENT —
         // « *ready something else that's exhausted* » se borne par l'ÉTAT (415.1, 355.9.a), donc
         // `optional:ready:filter:no_type` n'a plus d'occupant.
-        self::assertSame(32, $counted, 'la somme est CLOSE : 41 après la task-94, 45 depuis que la Condition composée (383.2.a) fait descendre Ivern et Ornn d\'une couche (task-95), 46 depuis que le `choose` d\'un JOUEUR compile et fait descendre Kharox d\'une couche (task-97), 51 depuis que la charge utile d\'un fait (task-98) fait descendre les trois Virtuoso et les deux Sivir, 43 depuis que « *look at the top N, you may reveal one and draw it* » compile (task-99), 42 depuis que « *channel 1 rune exhausted* » compile (task-107), 43 depuis que « *you may play me to an open battlefield* » compile (task-122), 39 depuis qu\'un `move` optionnel pose ses deux questions au même rang (task-125), 40 depuis que le filtre sur un objet LIÉ fait descendre `Veiled Temple` d\'une couche (task-127), 39 depuis qu\'un « *you may return … from your trash* » compile (task-129), 38 depuis que « *another* » est une exclusion lue (task-132), 39 depuis qu\'une carte cachée compile sa déclenchée (task-135), 35 depuis qu\'un lot regardé se choisit (task-136), 33 depuis que l\'objet du FAIT est un antécédent lisible (task-138), 34 depuis que `[Backline]` se lit et fait descendre Evelynn d\'une couche (task-148), 32 depuis que « *something … exhausted* » se borne par l\'état (task-154)');
+        self::assertSame(31, $counted, 'la somme est CLOSE : 41 après la task-94, 45 depuis que la Condition composée (383.2.a) fait descendre Ivern et Ornn d\'une couche (task-95), 46 depuis que le `choose` d\'un JOUEUR compile et fait descendre Kharox d\'une couche (task-97), 51 depuis que la charge utile d\'un fait (task-98) fait descendre les trois Virtuoso et les deux Sivir, 43 depuis que « *look at the top N, you may reveal one and draw it* » compile (task-99), 42 depuis que « *channel 1 rune exhausted* » compile (task-107), 43 depuis que « *you may play me to an open battlefield* » compile (task-122), 39 depuis qu\'un `move` optionnel pose ses deux questions au même rang (task-125), 40 depuis que le filtre sur un objet LIÉ fait descendre `Veiled Temple` d\'une couche (task-127), 39 depuis qu\'un « *you may return … from your trash* » compile (task-129), 38 depuis que « *another* » est une exclusion lue (task-132), 39 depuis qu\'une carte cachée compile sa déclenchée (task-135), 35 depuis qu\'un lot regardé se choisit (task-136), 33 depuis que l\'objet du FAIT est un antécédent lisible (task-138), 34 depuis que `[Backline]` se lit et fait descendre Evelynn d\'une couche (task-148), 32 depuis que « *something … exhausted* » se borne par l\'état (task-154), 31 depuis que chaque siège peut rendre une unité (task-155)');
     }
 
     /**

@@ -7,6 +7,8 @@ namespace App\Plugin\Riftbound\Service\GameSetup;
 use App\Plugin\Riftbound\Game\Effect\Condition\AnotherCardFinalizedThisTurn;
 use App\Plugin\Riftbound\Game\Effect\Condition\BoardPredicate;
 use App\Plugin\Riftbound\Game\Effect\Condition\CardDiscardedThisTurn;
+use App\Plugin\Riftbound\Game\Effect\Condition\SourceMovedThisTurn;
+use App\Plugin\Riftbound\Game\Trigger\GameEvent;
 
 /**
  * **Une condition NOMMÉE qui interroge le registre du TOUR du contrôleur** (383.1.b, schéma 1.35,
@@ -39,6 +41,10 @@ final class TurnHistoryConditionShape
     /** @param array<string, mixed>|null $condition */
     public static function reads(?array $condition): bool
     {
+        if (self::countsTheSourcesMoves($condition)) {
+            return true;
+        }
+
         return is_array($condition)
             && ($condition['kind'] ?? null) === 'named'
             && is_string($condition['conditionId'] ?? null)
@@ -52,6 +58,11 @@ final class TurnHistoryConditionShape
      */
     public static function read(array $condition): BoardPredicate
     {
+        // `SourceMovedThisTurn` `#au-moins` — « *If I have moved twice this turn* » (`Kayn`).
+        if (self::countsTheSourcesMoves($condition)) {
+            return new SourceMovedThisTurn((int) $condition['ordinal']);
+        }
+
         $named = is_string($condition['conditionId'] ?? null) ? $condition['conditionId'] : 'none';
         $class = self::PREDICATES[$named] ?? throw new UnreadableExistence('named:'.$named);
 
@@ -63,5 +74,25 @@ final class TurnHistoryConditionShape
         }
 
         return new $class();
+    }
+
+    /**
+     * <a id="les-moves-de-la-source"></a>
+     * **420.1 — « *If I have moved N times this turn* »** (CardAst 2.164, task-155) : un
+     * `ordinal_occurrence` AUTONOME sur `move_completed`, dont le sujet est la source (`of: self`).
+     * Toute autre forme — une autre portée, un autre fait, un autre sujet — garde son refus
+     * `condition:ordinal_occurrence`.
+     *
+     * @param array<string, mixed>|null $condition
+     */
+    private static function countsTheSourcesMoves(?array $condition): bool
+    {
+        return is_array($condition)
+            && ($condition['kind'] ?? null) === 'ordinal_occurrence'
+            && ($condition['scope'] ?? null) === 'this_turn'
+            && ($condition['eventId'] ?? null) === GameEvent::MoveCompleted->value
+            && ($condition['phase'] ?? null) === null
+            && is_int($condition['ordinal'] ?? null) && $condition['ordinal'] >= 1
+            && (($condition['of'] ?? [])['role'] ?? null) === 'self';
     }
 }

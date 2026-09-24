@@ -1198,6 +1198,16 @@ final readonly class RiftboundTriggerDetector
             return [];
         }
 
+        // <a id="personne-na-dit-you"></a>
+        // 190.6.d — « *If the battlefield has no Controller, "you" refers to no one* » : sur un
+        // Battlefield sans contrôleur (`#un-battlefield-sans-controleur`), seul `any_player` —
+        // « *a player* », « *each player's* » — part.
+        if ($listener->role !== RiftboundEffectCompiler::ANY_PLAYER_ROLE
+            && $this->isAnUncontrolledBattlefield($board, $source['instanceId'])
+        ) {
+            return [];
+        }
+
         // 383.4.a / 359.3.f.1 — « me » et « here » se comparent tous deux à l'objet auquel le fait
         // est arrivé (`TriggerListener` `#source`). C'est LE contrôle qui empêche `Cloud Drake` de
         // repartir à chaque carte jouée, et `Grove of the God-Willow` de partir deux fois.
@@ -1624,7 +1634,16 @@ final readonly class RiftboundTriggerDetector
             // état ne peut satisfaire aucun `role: controller` : la boucle par siège l'exclut
             // d'elle-même, ce qui est voulu et non un effet de bord.
             foreach ($board->battlefields() as $battlefield) {
-                if ($battlefield->controllerIndex() === $seat) {
+                // <a id="un-battlefield-sans-controleur"></a>
+                // 190.6.b (task-155) — un Battlefield SANS contrôleur écoute aussi, et le Turn Player
+                // est « *treated as their Controller* » : l'exemple de la règle est `The Arena's
+                // Greatest`, qui « *will usually trigger while the battlefield has no controller* ».
+                // Seul un rôle qui ne nomme PERSONNE y répond (`#personne-na-dit-you`) : la 190.6.d
+                // fait de « *you* » un joueur absent, donc « *your* », « *you conquer* » ou
+                // « *an opponent* » ne se comparent à rien.
+                if ($battlefield->controllerIndex() === $seat
+                    || ($battlefield->controllerIndex() === null && $seat === $board->turnPlayerIndex())
+                ) {
                     $sources[] = $this->source($battlefield->card, $seat);
                 }
 
@@ -1765,6 +1784,18 @@ final readonly class RiftboundTriggerDetector
      *
      * @return array{instanceId: string, cardId: string, controllerIndex: int, selfInstanceId: string, section: AbilitySection}
      */
+    /** 190.6.b — cette source est-elle le carton d'un Battlefield que personne ne contrôle ? */
+    private function isAnUncontrolledBattlefield(Boardgame $board, string $instanceId): bool
+    {
+        foreach ($board->battlefields() as $battlefield) {
+            if ($battlefield->card->instanceId === $instanceId) {
+                return $battlefield->controllerIndex() === null;
+            }
+        }
+
+        return false;
+    }
+
     private function source(CardInstance $card, int $controllerIndex): array
     {
         return [

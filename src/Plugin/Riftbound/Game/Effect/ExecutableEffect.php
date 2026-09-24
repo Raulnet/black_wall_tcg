@@ -1015,6 +1015,9 @@ enum ExecutableEffect: string implements CompiledInstruction
     {
         return match ($this) {
             self::Draw, self::Buff, self::Move => true,
+            // 430 / 194.1.c (task-155) — « *THAT PLAYER channels 1 rune* », « *… gains 1 point* »
+            // (`Obelisk of Power`, `The Arena's Greatest`) : le joueur dont la phase commence.
+            self::Channel, self::GainPoint => true,
             default => false,
         };
     }

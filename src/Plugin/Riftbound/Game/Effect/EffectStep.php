@@ -463,6 +463,15 @@ final readonly class EffectStep
          * `withShiftedRanks()` décale comme les autres.
          */
         public ?int $movesToLocationOfStep = null,
+        /**
+         * <a id="chaque-siege-peut"></a>
+         * **411.1 — « *each player MAY return a unit* »** (`Whirlwind`, task-155) : le « *may* » est
+         * celui de CHAQUE siège, pas un oui/non du contrôleur (383.3.a.3 ne s'y applique pas — c'est
+         * l'instruction qui est optionnelle, siège par siège). Un siège qui a des candidates peut
+         * répondre « rien » ({@see \App\Plugin\Riftbound\Game\Play\EachSeatDesignation}). Posé
+         * seulement avec {@see $eachSeatDesignates}.
+         */
+        public bool $eachSeatMay = false,
     ) {
         $this->assertCoherent();
 
@@ -472,8 +481,14 @@ final readonly class EffectStep
             throw new \LogicException('Rule 449.1: a Move says where it goes in exactly one way.');
         }
 
-        if ($eachSeatDesignates !== null && ($effect !== ExecutableEffect::Kill || $requirement !== null)) {
-            throw new \LogicException('Rule 355.10.e: only a kill that each player performs is designated at resolution.');
+        if ($eachSeatDesignates !== null
+            && (!in_array($effect, [ExecutableEffect::Kill, ExecutableEffect::Return], true) || $requirement !== null)
+        ) {
+            throw new \LogicException('Rule 355.10.e: only a kill or a return that each player performs is designated at resolution.');
+        }
+
+        if ($eachSeatMay && $eachSeatDesignates === null) {
+            throw new \LogicException('Rule 411.1: only a step each player designates lets each player decline.');
         }
 
         if ($movesWithEventObject && ($effect !== ExecutableEffect::Move || $choosesLocation
@@ -482,7 +497,7 @@ final readonly class EffectStep
             throw new \LogicException('Rule 449.1: a Move says where it goes in exactly one way.');
         }
 
-        if ($startsWithNextPlayer && !$byEachSeat) {
+        if ($startsWithNextPlayer && !$byEachSeat && $eachSeatDesignates === null) {
             throw new \LogicException('Rule 303.2.a: only a step each player performs has an order to start from.');
         }
 
@@ -595,6 +610,7 @@ final readonly class EffectStep
             movesWithEventObject: $this->movesWithEventObject,
             eachSeatDesignates: $this->eachSeatDesignates,
             movesToLocationOfStep: $this->movesToLocationOfStep,
+            eachSeatMay: $this->eachSeatMay,
             // schéma 1.52 — ni l'un ni l'autre ne porte de RANG : ils se recopient tels quels.
             onEventObject: $this->onEventObject,
             byPlayerOfEvent: $this->byPlayerOfEvent,
@@ -669,6 +685,7 @@ final readonly class EffectStep
             movesWithEventObject: $this->movesWithEventObject,
             eachSeatDesignates: $this->eachSeatDesignates,
             movesToLocationOfStep: $this->movesToLocationOfStep === null ? null : $this->movesToLocationOfStep + $by,
+            eachSeatMay: $this->eachSeatMay,
             // schéma 1.52 — ni l'un ni l'autre ne porte de RANG : ils se recopient tels quels.
             onEventObject: $this->onEventObject,
             byPlayerOfEvent: $this->byPlayerOfEvent,
@@ -717,6 +734,7 @@ final readonly class EffectStep
             movesWithEventObject: $this->movesWithEventObject,
             eachSeatDesignates: $this->eachSeatDesignates,
             movesToLocationOfStep: $this->movesToLocationOfStep,
+            eachSeatMay: $this->eachSeatMay,
             // schéma 1.52 — ni l'un ni l'autre ne porte de RANG : ils se recopient tels quels.
             onEventObject: $this->onEventObject,
             byPlayerOfEvent: $this->byPlayerOfEvent,

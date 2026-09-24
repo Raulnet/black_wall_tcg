@@ -3297,7 +3297,10 @@ final class RiftboundEffectCompilerTest extends TestCase
         ))]);
 
         $this->assertRefused('draven', EffectCompilationRefusal::UnsupportedField, 'gain_point.source:target_binding');
-        $this->assertRefused('arena', EffectCompilationRefusal::UnsupportedField, 'gain_point.source:event_param');
+        // task-155 — « *that player gains 1 point* » (`The Arena's Greatest`) se lit : le siège du
+        // FAIT (`#le-siege-du-fait-accomplit-ce-pas`), le contrôleur quand aucun fait n'a fait
+        // partir l'item (`EffectStep::actingSeat()`).
+        self::assertTrue($this->compiler()->compile('arena')->isExecutable);
     }
 
     /**

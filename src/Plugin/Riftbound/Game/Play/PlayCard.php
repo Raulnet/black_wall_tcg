@@ -13,6 +13,8 @@ use App\Plugin\Riftbound\Game\Action\Kill;
 use App\Plugin\Riftbound\Game\Action\LeaveChain;
 use App\Plugin\Riftbound\Game\Action\PlaceInZone;
 use App\Plugin\Riftbound\Game\Action\Recycle;
+use App\Plugin\Riftbound\Game\Action\ReturnToHand;
+use App\Plugin\Riftbound\Game\Action\ZoneTransfer;
 use App\Plugin\Riftbound\Game\Boardgame;
 use App\Plugin\Riftbound\Game\CardInstance;
 use App\Plugin\Riftbound\Game\Chain\ChainItem;
@@ -2931,8 +2933,9 @@ final readonly class PlayCard
             ?? throw new \LogicException('Rule 411.1: this step is not designated by each player.');
         $eachSeat = $this->eachSeat
             ?? throw new \LogicException('Rule 411.1: no reader of what each player may designate.');
+        $order = $this->seatsInTurnOrder($game, $this->firstOfEachSeat($game, $item, $step));
 
-        foreach ($this->seatsInTurnOrder($game, $game->turnPlayerIndex()) as $seatIndex) {
+        foreach ($order as $seatIndex) {
             if (array_key_exists(EachSeatDesignation::key($stepIndex, $seatIndex), $item->choices())) {
                 continue;
             }
@@ -2960,16 +2963,33 @@ final readonly class PlayCard
 
         // 428 — une instruction, un instant : les objets désignés meurent ensemble, dans l'ordre
         // des sièges, une fois le dernier passé. Un objet parti entre-temps est ignoré (359.3.e.6).
-        foreach ($this->seatsInTurnOrder($game, $game->turnPlayerIndex()) as $seatIndex) {
+        // 124.1 — ou retournent ensemble à la main de leur propriétaire (`Whirlwind`, task-155).
+        foreach ($order as $seatIndex) {
             $designated = $item->choice(EachSeatDesignation::key($stepIndex, $seatIndex));
             $card = is_string($designated) && $designated !== '' ? $game->findCard($designated) : null;
 
-            if ($card !== null && $game->locationOf($card->instanceId) !== null) {
-                $this->kill->byInstruction($game, $card);
+            if ($card === null || $game->locationOf($card->instanceId) === null) {
+                continue;
             }
+
+            $step->effect === ExecutableEffect::Return
+                ? (new ReturnToHand(new ZoneTransfer()))->perform($game, $card)
+                : $this->kill->byInstruction($game, $card);
         }
 
         return false;
+    }
+
+    /**
+     * **303.2.a — le premier siège à désigner** : le Turn Player, sauf « *Starting with the next
+     * player* » (`Whirlwind`), qui part du joueur qui SUIT le contrôleur (`EffectStep`
+     * `#en-partant-du-suivant`).
+     */
+    private function firstOfEachSeat(Boardgame $game, ChainItem $item, EffectStep $step): int
+    {
+        return $step->startsWithNextPlayer
+            ? ($item->controllerIndex + 1) % count($game->players())
+            : $game->turnPlayerIndex();
     }
 
     /**
@@ -3012,6 +3032,12 @@ final readonly class PlayCard
             static fn (CardInstance $card): string => $card->instanceId,
             $eachSeat->candidates($game, $seatIndex, $requirement),
         );
+
+        // 411.1 — « *each player MAY* » : répondre « rien » est une réponse (`EffectStep`
+        // `#chaque-siege-peut`), la clef vide que la 359.3.e.11 écrit déjà pour un siège sans objet.
+        if ($step->eachSeatMay) {
+            $admitted[] = '';
+        }
 
         if (!in_array($instanceId, $admitted, true)) {
             throw new TurnRuleViolationException(

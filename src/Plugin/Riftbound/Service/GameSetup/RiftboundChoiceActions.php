@@ -221,12 +221,12 @@ final readonly class RiftboundChoiceActions
      *
      * @return array{id: string, type: string, rule: string, stepIndex: int, instanceId: string, cardId: string, name: string}
      */
-    public function keepAction(int $stepIndex): array
+    public function keepAction(int $stepIndex, string $rule = '436.1.a'): array
     {
         return [
             'id' => self::keepActionId($stepIndex),
             'type' => self::TYPE,
-            'rule' => '436.1.a',
+            'rule' => $rule,
             'stepIndex' => $stepIndex,
             'instanceId' => '',
             'cardId' => '',

@@ -1384,6 +1384,10 @@
                 "eventId"
             ],
             "properties": {
+                "of": {
+                    "$ref": "#/$defs/ReferenceNode",
+                    "$comment": "Schema 2.164. WHOSE occurrences are counted, when the node is a standalone condition: 'If I HAVE MOVED twice this turn, I don't take damage.' (Kayn, Unleashed ogn-189-298) counts the source's own Moves (rule 420.1). Emitted only by that shape; absent inside TriggerNode.filters, where the enclosing trigger's subject already says it."
+                },
                 "kind": {
                     "const": "ordinal_occurrence"
                 },

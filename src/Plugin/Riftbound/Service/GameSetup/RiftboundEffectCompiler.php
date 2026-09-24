@@ -404,7 +404,10 @@ final readonly class RiftboundEffectCompiler
     private const EVENT_OBJECT_PARAMS = ['card', 'unit', 'object'];
 
     /** 411.1 — les `eventParam` qui nomment le SIÈGE du fait (`#le-siege-du-fait-accomplit-ce-pas`). */
-    private const EVENT_SEAT_PARAMS = ['controller', 'chooser'];
+    // `player` (task-155) — « *At the start of each player's first Beginning Phase, THAT PLAYER
+    // channels 1 rune* » (`Obelisk of Power`, `The Arena's Greatest`) : le joueur dont la phase
+    // commence, c'est-à-dire le siège du fait (315.2, 411.1).
+    private const EVENT_SEAT_PARAMS = ['controller', 'chooser', 'player'];
 
     /** task-98 — le genre de restriction qui porte une CIRCONSTANCE DU FAIT (famille F de la 71). */
     private const EVENT_QUALIFIER_RESTRICTION = 'event_qualifier';
@@ -2395,6 +2398,17 @@ final readonly class RiftboundEffectCompiler
         }
 
         $role = $this->triggerRole($trigger['reference'] ?? null);
+
+        // <a id="each-player-dune-phase"></a>
+        // 315.2 — « *At the start of EACH PLAYER's Beginning Phase* » (task-155) : une seule phase
+        // commence, celle du joueur du tour, donc « *each player's* » dit « peu importe de qui »
+        // (`GameEvent::BeginningPhaseStarted` `#le-siege-est-celui-du-TOUR`) — la réponse
+        // d'`any_player`. Bornée à ce seul événement : ailleurs, `each_player` demanderait un lot par
+        // siège que rien ne produit (`#role-any-player`).
+        if ($role === self::EACH_PLAYER_ROLE && $listened === [GameEvent::BeginningPhaseStarted]) {
+            $role = self::ANY_PLAYER_ROLE;
+        }
+
         if (!in_array($role, self::MATCHABLE_ROLES, true)) {
             throw new EffectNotCompilable(
                 EffectCompilationRefusal::UnsupportedTrigger,
@@ -6710,6 +6724,24 @@ final readonly class RiftboundEffectCompiler
     private function optionalInto(array $node, array &$steps, array &$bindings, bool $looksBack): void
     {
         $inner = $node['effect'] ?? null;
+
+        // <a id="chaque-siege-peut-rendre"></a>
+        // 411.1 / 355.10.e — « *Starting with the next player, each player MAY return a unit to its
+        // owner's hand* » (`Whirlwind`, task-155) : le « *may* » est celui de chaque siège, donc ce
+        // n'est pas le oui/non du contrôleur que ce `optional` pose d'ordinaire (`EffectStep`
+        // `#chaque-siege-peut`). L'ordre part du joueur qui SUIT le contrôleur, la lecture de
+        // `Promising Future` (`EffectStep` `#en-partant-du-suivant`) : la grammaire retire le
+        // marqueur (`SequenceEffectParser::stripStartingWithNextPlayer()`), et cette forme n'a
+        // qu'un occupant au corpus.
+        if (is_array($inner) && ($inner['kind'] ?? null) === 'action'
+            && ($inner['effectId'] ?? null) === ExecutableEffect::Return->value
+            && ($inner['source']['role'] ?? null) === self::EACH_PLAYER_ROLE
+        ) {
+            $steps[] = $this->designatedByEachSeat($inner, ExecutableEffect::Return->value, ExecutableEffect::Return, true);
+
+            return;
+        }
+
         $name = 'optional:' . $this->optionalInnerName($inner);
         $before = count($steps);
 
@@ -6801,6 +6833,7 @@ final readonly class RiftboundEffectCompiler
             movesWithEventObject: $step->movesWithEventObject,
             eachSeatDesignates: $step->eachSeatDesignates,
             movesToLocationOfStep: $step->movesToLocationOfStep,
+            eachSeatMay: $step->eachSeatMay,
             movesToDefendedBattlefield: $step->movesToDefendedBattlefield,
             destinationIsBattlefield: $step->destinationIsBattlefield,
             // 422.1 / 124 — les deux derniers écrits depuis, recopiés pour la raison que le
@@ -7769,6 +7802,20 @@ final readonly class RiftboundEffectCompiler
      */
     private function killedByEachSeat(array $node, string $effectId): EffectStep
     {
+        return $this->designatedByEachSeat($node, $effectId, ExecutableEffect::Kill, false);
+    }
+
+    /**
+     * **411.1 / 355.10.e — le pas que chaque siège désigne en résolution**, tué (`Cull the Weak`,
+     * « *one of THEIR units* » : les siens) ou rendu (`Whirlwind`, « *a unit* » : n'importe
+     * laquelle, chaque siège pouvant décliner — `EffectStep` `#chaque-siege-peut`).
+     *
+     * @param array<string, mixed> $node
+     *
+     * @throws EffectNotCompilable
+     */
+    private function designatedByEachSeat(array $node, string $effectId, ExecutableEffect $effect, bool $may): EffectStep
+    {
         $target = is_array($node['target'] ?? null) ? $node['target'] : [];
         $filter = is_array($target['filter'] ?? null) ? $target['filter'] : [];
         $types = is_array($filter['cardTypeIds'] ?? null) ? array_values(array_map(strval(...), $filter['cardTypeIds'])) : [];
@@ -7784,7 +7831,18 @@ final readonly class RiftboundEffectCompiler
             throw new EffectNotCompilable(EffectCompilationRefusal::UnsupportedField, $effectId . '.source:each_player:target');
         }
 
+        // 108.7 / 127.1 — un `return` va à la main du PROPRIÉTAIRE de l'objet désigné, et c'est la
+        // seule destination que `ReturnToHand` connaisse : `toZone` est consommé quand il le dit.
+        $returnsToOwnersHand = $effect === ExecutableEffect::Return
+            && ($node['toZone']['zoneId'] ?? null) === 'hand'
+            && ($node['toZone']['owner']['role'] ?? null) === self::OWNER_OF_BINDING_ROLE
+            && ($node['toZone']['owner']['targetBindingId'] ?? null) === ($target['bindingId'] ?? false);
+
         foreach ($node as $field => $value) {
+            if ($field === 'toZone' && $returnsToOwnersHand) {
+                continue;
+            }
+
             if (!in_array($field, ['kind', 'effectId', 'target', 'source', '_unparsedContext'], true) && $value !== null) {
                 throw new EffectNotCompilable(EffectCompilationRefusal::UnsupportedField, $effectId . '.' . $field);
             }
@@ -7795,8 +7853,12 @@ final readonly class RiftboundEffectCompiler
         }
 
         return new EffectStep(
-            ExecutableEffect::Kill,
-            eachSeatDesignates: new TargetRequirement($types, TargetController::Friendly),
+            $effect,
+            // « *one of their units* » borne aux siens (`Cull the Weak`) ; « *a unit* » à n'importe
+            // laquelle (`Whirlwind`) — le contrôleur relatif au siège qui désigne (740.1.a).
+            eachSeatDesignates: new TargetRequirement($types, $may ? null : TargetController::Friendly),
+            startsWithNextPlayer: $may,
+            eachSeatMay: $may,
         );
     }
 
@@ -11082,6 +11144,7 @@ final readonly class RiftboundEffectCompiler
 
         $scoresController = $effect === ExecutableEffect::GainPoint
             && $actorStep === null
+            && !$byPlayerOfEvent
             && $this->assertGainedByController($node, $effectId);
 
         // 124.1 / 449 — `toZone` et `fromZone` sont CONSOMMÉS pour ces deux seuls effets, la même
@@ -12855,6 +12918,12 @@ final readonly class RiftboundEffectCompiler
 
         if ($role === self::EACH_PLAYER_ROLE && $effect->performedByEachSeat()) {
             return [null, true];
+        }
+
+        // 411.1 — le siège du FAIT (« *that player channels* », task-155) : `performedByPlayerOfEvent()`
+        // consomme ce champ un pas plus bas (`#le-siege-du-fait-accomplit-ce-pas`).
+        if ($role === self::EVENT_PARAM_ROLE && in_array($source['eventParam'] ?? null, self::EVENT_SEAT_PARAMS, true)) {
+            return [null, false];
         }
 
         $binding = $this->referencedBinding($source, self::OWNER_OF_BINDING_ROLE);

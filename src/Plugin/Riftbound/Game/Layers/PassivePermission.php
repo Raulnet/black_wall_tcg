@@ -118,6 +118,16 @@ enum PassivePermission: string
      */
     case PlayUnitsOnlyToBase = 'play_units_only_to_base';
 
+    /**
+     * <a id="ne-pas-subir-de-degats"></a>
+     * **437.1.b.1.b — « *I don't take damage* »** (`Kayn, Unleashed`, task-155) : un Prevent dont la
+     * valeur est « *All* » (« *an infinite amount of damage* »), tenu par une passive tant que sa
+     * condition l'est (363) — et non un `ActiveEffect` `prevent`, qui se CONSOMME (437.3) et se
+     * stocke. Son lecteur est {@see \App\Plugin\Riftbound\Game\Damage\DamagePrevention}
+     * (`#ne-pas-subir`), le site de tout Deal (417) et de toute assignation de combat (437.5).
+     */
+    case TakeDamage = 'take_damage';
+
     /** La règle dont le droit est retiré — celle qu'un refus ou une offre cite. */
     public function rule(): string
     {
@@ -131,6 +141,7 @@ enum PassivePermission: string
             self::PlayToBattlefieldNotConqueredThisTurn => '054.2',
             self::RevealedHere => '811.1.b',
             self::PlayUnitsOnlyToBase => '054.2',
+            self::TakeDamage => '437.1.b.1.b',
         };
     }
 

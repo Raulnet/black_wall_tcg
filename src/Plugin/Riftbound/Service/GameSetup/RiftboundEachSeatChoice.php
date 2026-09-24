@@ -43,19 +43,27 @@ final readonly class RiftboundEachSeatChoice
             return null;
         }
 
-        $requirement = $this->stepOf($effect, $suspended)?->eachSeatDesignates;
+        $step = $this->stepOf($effect, $suspended);
+        $requirement = $step?->eachSeatDesignates;
 
-        if ($requirement === null) {
+        if ($step === null || $requirement === null) {
             return null;
         }
 
-        return [
-            'suspended' => $suspended,
-            'actions' => $this->actions->forHand(
-                $suspended->stepIndex,
-                $this->cards->describe($this->designation->candidates($board, $suspended->seatIndex, $requirement)),
-            ),
-        ];
+        $actions = $this->actions->forHand(
+            $suspended->stepIndex,
+            $this->cards->describe($this->designation->candidates($board, $suspended->seatIndex, $requirement)),
+        );
+
+        // <a id="decliner"></a>
+        // 411.1 — « *each player MAY return a unit* » (`Whirlwind`, task-155) : décliner est une entrée
+        // de la MÊME offre, sans instance — la sortie « je ne prends rien » que `keepAction()` sert
+        // déjà à la 436.1.a et au « *you may play one* » d'un lot (`RiftboundChoiceActions` `#keep`).
+        if ($step->eachSeatMay) {
+            $actions[] = $this->actions->keepAction($suspended->stepIndex, '411.1');
+        }
+
+        return ['suspended' => $suspended, 'actions' => $actions];
     }
 
     /** Le pas qui attend, ou `null` quand l'effet recompilé n'en porte plus (le corpus a bougé). */

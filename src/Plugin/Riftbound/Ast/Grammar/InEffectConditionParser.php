@@ -1132,7 +1132,13 @@ final class InEffectConditionParser
                 $timesConsumed = 1;
             }
             if ($ordinal !== null && array_slice($canon, 3 + $timesConsumed, 1) === ['this turn']) {
-                return ['kind' => 'ordinal_occurrence', 'ordinal' => $ordinal, 'scope' => 'this_turn', 'eventId' => 'move_completed', 'phase' => null];
+                // Schema 2.164 - `of` names WHO moved: this shape only ever reads "I have moved",
+                // and the node said nothing of it, so a reader had to know the parser to know the
+                // count was the source's own (Kayn, Unleashed ogn-189-298).
+                return [
+                    'kind' => 'ordinal_occurrence', 'ordinal' => $ordinal, 'scope' => 'this_turn',
+                    'eventId' => 'move_completed', 'phase' => null, 'of' => ['role' => 'self'],
+                ];
             }
         }
 
