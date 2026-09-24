@@ -873,18 +873,32 @@ final class ActionEffectParser
                         // the parser, so its own consumed count is the end.
                         $ownerPhraseEnd ??= $pos + 4 + $ownerMatch['consumed'];
                         $occupant = $ownerMatch['target'];
-                        $occupant['bindingId'] ??= 'location_owner_1';
+                        // Schema 2.164 - "to THAT enemy unit's battlefield" (Zenith Blade
+                        // ogn-262-298): an anaphoric possessor names an object an EARLIER clause
+                        // selected, not a new selection. Minting a `choose` for it produced a step
+                        // whose reference pointed at its own binding. The location is left dangling
+                        // (`location_of_binding` with no id) for the sequence's antecedent pass,
+                        // which already fills that role from an ordinary object antecedent.
+                        // Only the demonstrative "that": "the unit you exhausted to pay for this
+                        // ability" (Forgotten Signpost unl-045-219) names a COST's object, which no
+                        // antecedent pass of the effect can reach.
+                        $anaphoric = ($ownerPhraseWords[0] ?? null) === 'that'
+                            && ($occupant['reference']['role'] ?? null) === 'target_binding'
+                            && ($occupant['reference']['targetBindingId'] ?? null) === null;
+                        if (!$anaphoric) {
+                            $occupant['bindingId'] ??= 'location_owner_1';
+                        }
                         $toZone = [
                             'zoneId' => 'battlefield',
                             'owner' => null,
                             'location' => TargetNodeFactory::forReference(
-                                ['role' => 'location_of_binding', 'targetBindingId' => $occupant['bindingId']],
+                                ['role' => 'location_of_binding', 'targetBindingId' => $anaphoric ? null : $occupant['bindingId']],
                             ),
                         ];
                         // The object whose location is meant is itself a selection the card
                         // makes, so it is kept as a step of its own rather than discarded once
                         // its binding has been read off.
-                        $locationOccupant = $occupant;
+                        $locationOccupant = $anaphoric ? null : $occupant;
                         $pos = $ownerPhraseEnd;
                     }
                 }

@@ -150,7 +150,7 @@ final class TreasureTroveRhasaPackOfWondersTest extends KernelTestCase
 
         self::assertSame(['p0:hidden', 'p0:unit'], $candidates, 'la carte cachée amie ; ni moi, ni celle d’en face');
 
-        $rank = array_key_first(array_filter($effect->steps, static fn ($step): bool => $step->requirement !== null));
+        $rank = (int) array_key_first(array_filter($effect->steps, static fn ($step): bool => $step->requirement !== null));
         $this->service(EffectExecutor::class)->execute($board, 0, $effect, [$rank => 'p0:hidden'], sourceInstanceId: 'p0:pack');
 
         self::assertNotNull($board->player(0)->hand->find('p0:hidden'), 'rule 108.7 : dans la main de son propriétaire');

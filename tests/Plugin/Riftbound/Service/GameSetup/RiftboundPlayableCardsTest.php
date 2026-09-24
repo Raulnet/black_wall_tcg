@@ -832,6 +832,7 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         'ogn-191-298',
         'ogn-197-298',
         'ogn-197a-298',
+        'ogn-199-298',
         'ogn-210-298',
         'ogn-211-298',
         'ogn-215-298',
@@ -1337,6 +1338,7 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         'ogn-191-298',
         'ogn-197-298',
         'ogn-197a-298',
+        'ogn-199-298',
         // task-151 — `Call to Glory` : même forme que `Wallop`, « *+3 [M]* ».
         'ogn-207-298',
         'ogn-210-298',
@@ -2731,7 +2733,9 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
             // descendre le refus d'un cran sur son « *you may return* » — n'a plus de motif du
             // tout, sa carte étant entrée.
             'targeting_effect:optional:return:filter:lacksTags' => 1,
-                    'targeting_effect:optional:sequence' => 2,
+                    // −1 le 2026-09-24 (task-155) : `Zenith Blade` entre — « *that enemy unit's
+                    // battlefield* » désigne la cible du stun (CardAst 2.164, 446.1).
+                    'targeting_effect:optional:sequence' => 1,
             // **−2 le 2026-09-06 (task-83 T2)** : les deux destinations DÉRIVÉES que la task-73
             // avait nommées non écrites compilent — « *to here* » (359.3.f.1, la Location de la
             // source) et « *to base* » sur une cible AMIE (740.1.a) —, donc `Blitzcrank` et
@@ -2759,7 +2763,8 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
             'unsupported_effect:optional:play:from:unrecorded' => 1,
             'unsupported_effect:optional:play:spell' => 3,
             'unsupported_effect:optional:return:to:champion_zone' => 1,
-            'unsupported_effect:optional:sequence' => 1,
+            // `unsupported_effect:optional:sequence` a disparu le 2026-09-24 (task-155) : `Tideturner`
+            // échange deux places en un pas (`EffectStep` `#echanger-avec-la-source`, 420.1).
             'unsupported_field:optional:attach' => 1,
             // **−1 le 2026-09-12 (task-107)** : `Startipped Peak` (« *you may channel 1 rune
             // exhausted* ») quitte cette somme et ENTRE. **−1 le 2026-09-24 (task-155)** :
@@ -2856,7 +2861,7 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         // **34 → 32 le 2026-09-24 (task-154 T1)** : les DEUX `Miss Fortune, Captain` ENTRENT —
         // « *ready something else that's exhausted* » se borne par l'ÉTAT (415.1, 355.9.a), donc
         // `optional:ready:filter:no_type` n'a plus d'occupant.
-        self::assertSame(31, $counted, 'la somme est CLOSE : 41 après la task-94, 45 depuis que la Condition composée (383.2.a) fait descendre Ivern et Ornn d\'une couche (task-95), 46 depuis que le `choose` d\'un JOUEUR compile et fait descendre Kharox d\'une couche (task-97), 51 depuis que la charge utile d\'un fait (task-98) fait descendre les trois Virtuoso et les deux Sivir, 43 depuis que « *look at the top N, you may reveal one and draw it* » compile (task-99), 42 depuis que « *channel 1 rune exhausted* » compile (task-107), 43 depuis que « *you may play me to an open battlefield* » compile (task-122), 39 depuis qu\'un `move` optionnel pose ses deux questions au même rang (task-125), 40 depuis que le filtre sur un objet LIÉ fait descendre `Veiled Temple` d\'une couche (task-127), 39 depuis qu\'un « *you may return … from your trash* » compile (task-129), 38 depuis que « *another* » est une exclusion lue (task-132), 39 depuis qu\'une carte cachée compile sa déclenchée (task-135), 35 depuis qu\'un lot regardé se choisit (task-136), 33 depuis que l\'objet du FAIT est un antécédent lisible (task-138), 34 depuis que `[Backline]` se lit et fait descendre Evelynn d\'une couche (task-148), 32 depuis que « *something … exhausted* » se borne par l\'état (task-154), 31 depuis que chaque siège peut rendre une unité (task-155)');
+        self::assertSame(29, $counted, 'la somme est CLOSE : 41 après la task-94, 45 depuis que la Condition composée (383.2.a) fait descendre Ivern et Ornn d\'une couche (task-95), 46 depuis que le `choose` d\'un JOUEUR compile et fait descendre Kharox d\'une couche (task-97), 51 depuis que la charge utile d\'un fait (task-98) fait descendre les trois Virtuoso et les deux Sivir, 43 depuis que « *look at the top N, you may reveal one and draw it* » compile (task-99), 42 depuis que « *channel 1 rune exhausted* » compile (task-107), 43 depuis que « *you may play me to an open battlefield* » compile (task-122), 39 depuis qu\'un `move` optionnel pose ses deux questions au même rang (task-125), 40 depuis que le filtre sur un objet LIÉ fait descendre `Veiled Temple` d\'une couche (task-127), 39 depuis qu\'un « *you may return … from your trash* » compile (task-129), 38 depuis que « *another* » est une exclusion lue (task-132), 39 depuis qu\'une carte cachée compile sa déclenchée (task-135), 35 depuis qu\'un lot regardé se choisit (task-136), 33 depuis que l\'objet du FAIT est un antécédent lisible (task-138), 34 depuis que `[Backline]` se lit et fait descendre Evelynn d\'une couche (task-148), 32 depuis que « *something … exhausted* » se borne par l\'état (task-154), 31 depuis que chaque siège peut rendre une unité, 29 depuis qu\'un « *you may* » couvre une séquence (task-155)');
     }
 
     /**

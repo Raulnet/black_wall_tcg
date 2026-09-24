@@ -137,19 +137,26 @@ final class ObeliskKaynWhirlwindTest extends KernelTestCase
 
         // « Starting with the next player » : le siège 1 d'abord, et il peut viser l'unité d'en face.
         self::assertSame(SuspensionStage::EachSeatChoice, $board->suspendedResolution()?->stage);
-        self::assertSame(1, $board->suspendedResolution()?->seatIndex);
+        self::assertSame(1, $this->awaited($board));
         $offered = array_column($this->action()->pendingChoices($board), 'id');
         self::assertContains(RiftboundChoiceActions::actionId(0, 'p0:u'), $offered, 'rule 740.1.a : « a unit », n’importe laquelle');
         self::assertContains(RiftboundChoiceActions::keepActionId(0), $offered, 'rule 411.1 : « may » — décliner est offert');
         $this->action()->chooseDiscard($board, 1, RiftboundChoiceActions::actionId(0, 'p0:u'));
 
         // Puis le contrôleur, qui décline.
-        self::assertSame(0, $board->suspendedResolution()?->seatIndex);
+        self::assertSame(0, $this->awaited($board));
         $this->action()->chooseDiscard($board, 0, RiftboundChoiceActions::keepActionId(0));
         $this->action()->resumeResolution($board);
 
         self::assertNotNull($board->player(0)->hand->find('p0:u'), 'rule 108.7 : à la main de son propriétaire');
         self::assertSame('base:1', $board->locationOf('p1:u'), 'le siège qui décline ne rend rien');
+    }
+
+    private function awaited(Boardgame $board): ?int
+    {
+        $suspended = $board->suspendedResolution();
+
+        return $suspended === null ? null : $suspended->seatIndex;
     }
 
     private function board(string $battlefield): Boardgame

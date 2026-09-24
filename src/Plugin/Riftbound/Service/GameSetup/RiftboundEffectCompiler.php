@@ -6746,7 +6746,9 @@ final readonly class RiftboundEffectCompiler
         $before = count($steps);
 
         try {
-            $this->flattenInto($inner, $steps, $bindings, $looksBack);
+            if (!$this->exchangeInto($inner, $steps, $bindings)) {
+                $this->flattenInto($inner, $steps, $bindings, $looksBack);
+            }
         } catch (EffectNotCompilable $refusal) {
             // <a id="le-detail-de-linterieur"></a>
             // 419.3 — le refus d'un `play` porte DÉJÀ la forme qui a bloqué
@@ -6834,6 +6836,7 @@ final readonly class RiftboundEffectCompiler
             eachSeatDesignates: $step->eachSeatDesignates,
             movesToLocationOfStep: $step->movesToLocationOfStep,
             eachSeatMay: $step->eachSeatMay,
+            exchangesWithSource: $step->exchangesWithSource,
             movesToDefendedBattlefield: $step->movesToDefendedBattlefield,
             destinationIsBattlefield: $step->destinationIsBattlefield,
             // 422.1 / 124 — les deux derniers écrits depuis, recopiés pour la raison que le
@@ -7782,6 +7785,65 @@ final readonly class RiftboundEffectCompiler
         $this->push($steps, $bindings, $this->designationStep($designation, $bindings, $steps), $designation);
 
         return 2;
+    }
+
+    /**
+     * <a id="echanger-deux-places"></a>
+     * **420.1 / 383.3.a — « *you may choose a friendly unit. Move me to its location and it to my
+     * original location* »** (`Tideturner`, task-155, ⚖️ n°1) : trois nœuds — le `choose`, le Move de
+     * la source vers la Location du désigné, le Move du désigné vers `self_before_move` — et UN pas
+     * ({@see EffectStep} `#echanger-avec-la-source`), que l'enveloppe marque optionnel comme tout
+     * « *you may* » à un pas. La règle elle-même l'écrit en deux Moves : l'exemple de la 383.3.a
+     * est ce texte, mot pour mot. Toute autre forme rend `false` et garde le chemin commun.
+     *
+     * @param list<EffectStep>   $steps
+     * @param array<string, int> $bindings
+     *
+     * @throws EffectNotCompilable
+     */
+    private function exchangeInto(mixed $inner, array &$steps, array &$bindings): bool
+    {
+        $nodes = is_array($inner) && ($inner['kind'] ?? null) === 'sequence' ? ($inner['steps'] ?? []) : [];
+
+        if (!is_array($nodes) || count($nodes) !== 3) {
+            return false;
+        }
+
+        [$choose, $mine, $theirs] = array_values($nodes);
+        $chosen = is_array($choose) ? ($choose['target']['bindingId'] ?? null) : null;
+
+        if (!is_string($chosen) || ($choose['kind'] ?? null) !== 'choose'
+            || !$this->movesSelfTo($mine, 'target_binding', $chosen)
+            || !is_array($theirs) || ($theirs['effectId'] ?? null) !== ExecutableEffect::Move->value
+            || $this->referencedBinding($theirs['target']['reference'] ?? null, self::TARGET_BINDING_ROLE) !== $chosen
+            || ($theirs['toZone']['location']['reference']['role'] ?? null) !== 'self_before_move'
+        ) {
+            return false;
+        }
+
+        $bindings[$chosen] = count($steps);
+        $steps[] = new EffectStep(
+            ExecutableEffect::Move,
+            requirement: $this->requirement($choose, 'target', ExecutableEffect::Move->value),
+            exchangesWithSource: true,
+        );
+
+        return true;
+    }
+
+    /**
+     * « *Move ME to ITS location* » — un `move` de la source vers la Location de l'objet lié.
+     *
+     * @param mixed $node
+     */
+    private function movesSelfTo(mixed $node, string $role, string $binding): bool
+    {
+        return is_array($node)
+            && ($node['kind'] ?? null) === 'action'
+            && ($node['effectId'] ?? null) === ExecutableEffect::Move->value
+            && ($node['target']['reference']['role'] ?? null) === 'self'
+            && ($node['toZone']['location']['reference']['role'] ?? null) === $role
+            && ($node['toZone']['location']['reference']['targetBindingId'] ?? null) === $binding;
     }
 
     /**
@@ -12531,7 +12593,10 @@ final readonly class RiftboundEffectCompiler
         // (`Dragon's Rage`, task-154) : la destination est la Location d'un objet DÉSIGNÉ à un autre
         // rang, relue à l'exécution. Seul `moveToTheChosenInto()` écrit cette forme, la liaison
         // déjà inscrite (`#a-sa-destination`).
-        $bound = ($reference['role'] ?? null) === self::TARGET_BINDING_ROLE && $filter === []
+        // `location_of_binding` (CardAst 2.164, task-155) — « *You may move a friendly unit to THAT
+        // enemy unit's battlefield* » (`Zenith Blade`) : le même lieu, écrit par le possessif.
+        $bound = in_array($reference['role'] ?? null, [self::TARGET_BINDING_ROLE, 'location_of_binding'], true)
+            && $filter === []
             ? ($bindings[(string) ($reference['targetBindingId'] ?? '')] ?? null)
             : null;
 

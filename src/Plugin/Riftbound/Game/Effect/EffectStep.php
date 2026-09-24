@@ -472,6 +472,16 @@ final readonly class EffectStep
          * seulement avec {@see $eachSeatDesignates}.
          */
         public bool $eachSeatMay = false,
+        /**
+         * <a id="echanger-avec-la-source"></a>
+         * **420.1 — « *Move me to its location and it to my original location* »** (`Tideturner`,
+         * task-155) : DEUX Moves, la source vers la Location de l'objet désigné puis celui-ci vers
+         * la Location que la source vient de QUITTER — lue avant le premier Move, donc rien n'est
+         * stocké. Un seul pas, parce que « *my original location* » n'existe qu'entre les deux ;
+         * c'est la Game Action Move (420), jamais le Swap de la 433, qui échange deux VALEURS
+         * numériques. Posé seulement sur un `move` qui désigne.
+         */
+        public bool $exchangesWithSource = false,
     ) {
         $this->assertCoherent();
 
@@ -485,6 +495,10 @@ final readonly class EffectStep
             && (!in_array($effect, [ExecutableEffect::Kill, ExecutableEffect::Return], true) || $requirement !== null)
         ) {
             throw new \LogicException('Rule 355.10.e: only a kill or a return that each player performs is designated at resolution.');
+        }
+
+        if ($exchangesWithSource && ($effect !== ExecutableEffect::Move || $requirement === null)) {
+            throw new \LogicException('Rule 420.1: only a Move that designates an object exchanges it with its source.');
         }
 
         if ($eachSeatMay && $eachSeatDesignates === null) {
@@ -611,6 +625,7 @@ final readonly class EffectStep
             eachSeatDesignates: $this->eachSeatDesignates,
             movesToLocationOfStep: $this->movesToLocationOfStep,
             eachSeatMay: $this->eachSeatMay,
+            exchangesWithSource: $this->exchangesWithSource,
             // schéma 1.52 — ni l'un ni l'autre ne porte de RANG : ils se recopient tels quels.
             onEventObject: $this->onEventObject,
             byPlayerOfEvent: $this->byPlayerOfEvent,
@@ -686,6 +701,7 @@ final readonly class EffectStep
             eachSeatDesignates: $this->eachSeatDesignates,
             movesToLocationOfStep: $this->movesToLocationOfStep === null ? null : $this->movesToLocationOfStep + $by,
             eachSeatMay: $this->eachSeatMay,
+            exchangesWithSource: $this->exchangesWithSource,
             // schéma 1.52 — ni l'un ni l'autre ne porte de RANG : ils se recopient tels quels.
             onEventObject: $this->onEventObject,
             byPlayerOfEvent: $this->byPlayerOfEvent,
@@ -735,6 +751,7 @@ final readonly class EffectStep
             eachSeatDesignates: $this->eachSeatDesignates,
             movesToLocationOfStep: $this->movesToLocationOfStep,
             eachSeatMay: $this->eachSeatMay,
+            exchangesWithSource: $this->exchangesWithSource,
             // schéma 1.52 — ni l'un ni l'autre ne porte de RANG : ils se recopient tels quels.
             onEventObject: $this->onEventObject,
             byPlayerOfEvent: $this->byPlayerOfEvent,

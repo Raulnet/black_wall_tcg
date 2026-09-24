@@ -702,6 +702,14 @@ final readonly class EffectExecutor
             return;
         }
 
+        // 420.1 — « *Move me to its location and it to my original location* » ({@see EffectStep}
+        // `#echanger-avec-la-source`).
+        if ($step->exchangesWithSource) {
+            $this->exchangeWithSource($game, $chosen, $sourceInstanceId);
+
+            return;
+        }
+
         // 446.1 / 355.15 — « *at its destination* » : la Location de l'objet qu'un AUTRE rang a
         // désigné ({@see EffectStep} `#la-ou-est-lobjet-designe`).
         if ($step->movesToLocationOfStep !== null) {
@@ -2281,6 +2289,33 @@ final readonly class EffectExecutor
             $card,
             str_starts_with($there, ZoneId::Base->value . ':') ? PlayLocation::base() : PlayLocation::fromId($there),
         );
+    }
+
+    /**
+     * **420.1 — deux Moves, la source puis le désigné** (`Tideturner`, `EffectStep`
+     * `#echanger-avec-la-source`). Les deux Locations sont lues AVANT le premier Move ; rien ne
+     * bouge quand l'un des deux a quitté le Board ou qu'ils partagent déjà la même (359.3.e.6,
+     * 446.1). Chaque Move passe par `byInstruction()`, donc chacun crie son `move_completed` (453).
+     */
+    private function exchangeWithSource(Boardgame $game, ?string $chosen, ?string $sourceInstanceId): void
+    {
+        $me = $sourceInstanceId === null ? null : $game->findCard($sourceInstanceId);
+        $it = $chosen === null ? null : $game->findCard($chosen);
+        $mine = $me === null ? null : $game->locationOf($me->instanceId);
+        $theirs = $it === null ? null : $game->locationOf($it->instanceId);
+
+        if ($me === null || $it === null || $mine === null || $theirs === null || $mine === $theirs) {
+            return;
+        }
+
+        $this->standardMove->byInstruction($game, $me, self::playLocationOf($theirs));
+        $this->standardMove->byInstruction($game, $it, self::playLocationOf($mine));
+    }
+
+    /** 107.1.a — une Base se nomme « la sienne » : les deux objets sont amis, donc c'est la même. */
+    private static function playLocationOf(string $location): PlayLocation
+    {
+        return str_starts_with($location, ZoneId::Base->value . ':') ? PlayLocation::base() : PlayLocation::fromId($location);
     }
 
     /**

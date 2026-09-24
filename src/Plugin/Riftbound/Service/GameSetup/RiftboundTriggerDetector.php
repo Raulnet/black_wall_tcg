@@ -1779,11 +1779,6 @@ final readonly class RiftboundTriggerDetector
         return $ears;
     }
 
-    /**
-     * Une oreille du Rules Text — la carte écoute pour elle-même.
-     *
-     * @return array{instanceId: string, cardId: string, controllerIndex: int, selfInstanceId: string, section: AbilitySection}
-     */
     /** 190.6.b — cette source est-elle le carton d'un Battlefield que personne ne contrôle ? */
     private function isAnUncontrolledBattlefield(Boardgame $board, string $instanceId): bool
     {
@@ -1796,6 +1791,11 @@ final readonly class RiftboundTriggerDetector
         return false;
     }
 
+    /**
+     * Une oreille du Rules Text — la carte écoute pour elle-même.
+     *
+     * @return array{instanceId: string, cardId: string, controllerIndex: int, selfInstanceId: string, section: AbilitySection}
+     */
     private function source(CardInstance $card, int $controllerIndex): array
     {
         return [
