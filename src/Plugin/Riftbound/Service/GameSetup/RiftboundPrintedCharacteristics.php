@@ -428,6 +428,35 @@ final class RiftboundPrintedCharacteristics implements PrintedCharacteristics
     }
 
     /**
+     * 740.3.a / 466.1.a.2 (task-157) — `PrintedCharacteristics` `#ce-quelle-remplace-sur-une-egalite`,
+     * lu par le MÊME lecteur que le compilateur ({@see CombatTieReplacementShape}) : une forme qui
+     * compile est une forme que le 3d applique, et un refus n'applique rien (le côté sûr — la 466.1.a.2).
+     */
+    public function recallsAllUnitsOnATie(string $cardId): bool
+    {
+        $artifact = $this->cardAst->read($cardId);
+
+        foreach (is_array($artifact['abilities'] ?? null) ? $artifact['abilities'] : [] as $ability) {
+            if (!is_array($ability) || EmpoweredAbility::isDependentAbility($ability)
+                || LevelAbility::isDependentAbility($ability)
+                || !CombatTieReplacementShape::isTieReplacement($ability)
+            ) {
+                continue;
+            }
+
+            try {
+                CombatTieReplacementShape::assertReadable($ability);
+            } catch (EffectNotCompilable) {
+                return false;
+            }
+
+            return true;
+        }
+
+        return false;
+    }
+
+    /**
      * @return list<DeathReplacement>
      */
     private function readDeathReplacements(string $cardId): array

@@ -696,7 +696,6 @@ final class RiftboundPassiveAbilityTest extends TestCase
      * |---|---|---|
      * | `Sivir, Mercenary` ×2 | `condition:resource_spent:power` | une clef `power_spent` de la 1.42 **et** une charge utile sur le cri d'un permanent (419.4.a) |
      * | `Forbidding Waste` | `condition:alone:controller:any` | un second périmètre de collecte (les deux camps) et le balayage du carton d'un Battlefield |
-     * | `Symbol of the Solari` | `condition:named:is_attacker:subject` | la 464.2.c sur un JOUEUR, plus le `combat_tied` de la 740.3.a et le Replacement de fin de Combat (466) |
      *
      * **`Jhin, Meticulous Killer` ×2 n'est pas dans cette table** : sa condition est lue, et ce qui
      * la refuse est sa FORME — un coût alternatif conditionnel (829, dont `AlternatePlayCost` n'a
@@ -737,10 +736,9 @@ final class RiftboundPassiveAbilityTest extends TestCase
             ['unl-210-219'],
             'static:condition:alone:controller:any',
         ];
-        yield 'la désignation d’un JOUEUR, puis une égalité de Combat' => [
-            ['ogn-227-298'],
-            'static:condition:named:is_attacker:subject',
-        ];
+        // `Symbol of the Solari` a QUITTÉ cette table le 2026-09-24 (task-157) : son égalité de
+        // Combat est un remplacement du 3d (740.3.a, 466.1.a.2), lu par `CombatTieReplacementShape`
+        // et vérifié par `tests/Plugin/Riftbound/Game/Cleanup/CombatTieReplacementTest.php`.
         yield 'un coût alternatif CONDITIONNEL' => [
             ['unl-089-219', 'unl-089a-219'],
             'static:cost_gated',

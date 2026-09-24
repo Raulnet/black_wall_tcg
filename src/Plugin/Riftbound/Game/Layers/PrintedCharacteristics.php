@@ -302,6 +302,15 @@ interface PrintedCharacteristics
     public function deathReplacements(string $cardId): array;
 
     /**
+     * <a id="ce-quelle-remplace-sur-une-egalite"></a>
+     * **740.3.a / 466.1.a.2 — la passive de cette carte rappelle-t-elle TOUTES les unités d'un
+     * Combat à égalité où son contrôleur attaque ?** (`Symbol of the Solari`, task-157,
+     * {@see \App\Plugin\Riftbound\Service\GameSetup\CombatTieReplacementShape}). Clefée sur le
+     * `cardId` comme les Replacements de mort : c'est la définition de carte (119).
+     */
+    public function recallsAllUnitsOnATie(string $cardId): bool;
+
+    /**
      * <a id="ce-quelle-ajoute-a-un-deal"></a>
      * **713 — ce que la passive de cette carte AJOUTE aux actions de Deal**, et auxquelles.
      *

@@ -18,6 +18,7 @@ use App\Plugin\Riftbound\Game\ZoneId;
 use App\Plugin\Riftbound\Service\DeckAnalyse\RiftboundCardAstReader;
 use App\Plugin\Riftbound\Service\GameSetup\RiftboundEffectCompiler;
 use App\Plugin\Riftbound\Service\GameSetup\RiftboundPlayCardAction;
+use App\Plugin\Riftbound\Service\GameSetup\RiftboundPrintedCharacteristics;
 use App\Plugin\Riftbound\Service\GameSetup\RiftboundTriggerDetector;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 
@@ -158,6 +159,18 @@ final class StateConditionsAndDamageTriggerTest extends KernelTestCase
         self::assertNotNull($board->player(1)->trash->find('p1:hit'), 'rule 428 : « kill it »');
         self::assertNotNull($board->player(1)->base->find('p1:spared'));
         self::assertCount(1, $board->delayedAbilities(), 'rule 390.2 : « each » — elle reste pour le tour');
+    }
+
+    /** 740.3.a (T3) — le corpus porte la forme, et le 3d la lit par le MÊME lecteur que le compilateur. */
+    public function test_symbol_of_the_solari_is_read_from_the_corpus(): void
+    {
+        $this->skipWithoutArtifacts();
+
+        $printed = static::getContainer()->get(RiftboundPrintedCharacteristics::class);
+        \assert($printed instanceof RiftboundPrintedCharacteristics);
+
+        self::assertTrue($printed->recallsAllUnitsOnATie('ogn-227-298'), 'rule 740.3.a');
+        self::assertFalse($printed->recallsAllUnitsOnATie(self::VANILLA));
     }
 
     private function board(): Boardgame

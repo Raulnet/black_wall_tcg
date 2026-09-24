@@ -2216,6 +2216,15 @@ final readonly class RiftboundEffectCompiler
                 return null;
             }
 
+            // 740.3.a / 466.1.a.2 (task-157) — « *If a combat where you are the attacker ends in a
+            // tie, recall ALL units instead* » ({@see CombatTieReplacementShape}), appliqué par le 3d
+            // du Combat Cleanup.
+            if (CombatTieReplacementShape::isTieReplacement($ability)) {
+                CombatTieReplacementShape::assertReadable($ability);
+
+                return null;
+            }
+
             // 054.1 / 363 — la passive qui INTERDIT, routée avant la passive amie parce qu'elle
             // n'accorde rien : `ContinuousGrantShape::grantOf()` la refuserait sous
             // `static:operation:restrict_permission`, un mot qui recouvrait 19 cartes et treize

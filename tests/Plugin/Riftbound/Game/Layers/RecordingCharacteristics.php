@@ -137,6 +137,12 @@ final class RecordingCharacteristics implements PrintedCharacteristics
         return $this->inner->deathReplacements($cardId);
     }
 
+    /** 740.3.a — délégué et non compté, pour la même raison (task-157). */
+    public function recallsAllUnitsOnATie(string $cardId): bool
+    {
+        return $this->inner->recallsAllUnitsOnATie($cardId);
+    }
+
     /**
      * 383.1 — les amplificateurs de déclenchement, DÉLÉGUÉS et non comptés, pour la raison qui vaut
      * pour les deux familles de permissions : ils ne pèsent sur aucune couche de la 477 et ne

@@ -222,7 +222,21 @@ final readonly class DeclaredCharacteristics implements PrintedCharacteristics
          * @var array<string, list<BonusDamageModifier>>
          */
         private array $bonusDamageByCardId = [],
+        /**
+         * 740.3.a (task-157) — les cartes dont la passive rappelle toutes les unités d'un Combat à
+         * égalité. La **DIX-HUITIÈME** map, qu'aucun scénario JSON ne remplit : un plateau pré-monté
+         * rappelle les seuls Attackers au 3d, le défaut de la 466.1.a.2.
+         *
+         * @var list<string>
+         */
+        private array $tieReplacementCardIds = [],
     ) {
+    }
+
+    /** 740.3.a — `PrintedCharacteristics` `#ce-quelle-remplace-sur-une-egalite`. */
+    public function recallsAllUnitsOnATie(string $cardId): bool
+    {
+        return in_array($cardId, $this->tieReplacementCardIds, true);
     }
 
     protected function printedMightOf(CardInstance $card): ?int

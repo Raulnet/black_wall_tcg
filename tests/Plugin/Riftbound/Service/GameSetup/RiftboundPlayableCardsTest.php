@@ -849,6 +849,8 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         'ogn-217-298',
         'ogn-219-298',
         'ogn-222-298',
+        // 740.3.a / 466.1.a.2 (task-157) — `Symbol of the Solari` : « *ends in a tie, recall ALL units instead* ».
+        'ogn-227-298',
         // 705 / 359.3.f.3 (task-157) — `Vanguard Helm` : « *When a buffed friendly unit dies* ».
         'ogn-228-298',
         'ogs-006-024',
@@ -1372,6 +1374,8 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         'ogn-217-298',
         'ogn-219-298',
         'ogn-222-298',
+        // 740.3.a / 466.1.a.2 (task-157) — `Symbol of the Solari` : « *ends in a tie, recall ALL units instead* ».
+        'ogn-227-298',
         // 705 / 359.3.f.3 (task-157) — `Vanguard Helm` : « *When a buffed friendly unit dies* ».
         'ogn-228-298',
         'ogs-003-024',

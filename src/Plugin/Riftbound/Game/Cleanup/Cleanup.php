@@ -9,6 +9,7 @@ use App\Plugin\Riftbound\Game\Boardgame;
 use App\Plugin\Riftbound\Game\CardInstance;
 use App\Plugin\Riftbound\Game\Combat\Showdown;
 use App\Plugin\Riftbound\Game\Layers\EffectDuration;
+use App\Plugin\Riftbound\Game\Layers\PrintedCharacteristics;
 use App\Plugin\Riftbound\Game\Trigger\EmittedEvent;
 use App\Plugin\Riftbound\Game\Trigger\GameEvent;
 use App\Plugin\Riftbound\Game\TurnState;
@@ -152,6 +153,10 @@ final class Cleanup
     public function __construct(
         private readonly UnitMight $might,
         private readonly Kill $kill,
+        // 740.3.a (task-157) — qui rappelle TOUTES les unités d'un Combat à égalité
+        // (`#legalite-remplacee`). `null` chez les montages à la main des tests : le 3d rappelle
+        // alors les seuls Attackers, le défaut de la 466.1.a.2.
+        private readonly ?PrintedCharacteristics $printed = null,
     ) {
     }
 
@@ -965,15 +970,51 @@ final class Cleanup
             return [];
         }
 
+        // <a id="legalite-remplacee"></a>
+        // 740.3.a / 370.1.b — des Defenders restent : c'est une ÉGALITÉ, et une passive de
+        // l'attaquant peut remplacer ce rappel par celui de TOUTES les unités de ce Battlefield
+        // (`Symbol of the Solari`, {@see \App\Plugin\Riftbound\Service\GameSetup\CombatTieReplacementShape}).
+        // Appliquée une fois, sur l'unique événement du 3d (370.2).
+        $recalledSeats = $this->recallsAll($game, $attacker) ? [$attacker, $defender] : [$attacker];
+
         $recalled = [];
-        foreach ($battlefield->unitsOf($attacker) as $unit) {
-            $battlefield->units->remove($unit->instanceId);
-            $unit->moveTo(ZoneId::Base);
-            $game->player($attacker)->base->add($unit);
-            $recalled[] = $unit->instanceId;
+        foreach ($recalledSeats as $seat) {
+            foreach ($battlefield->unitsOf($seat) as $unit) {
+                $battlefield->units->remove($unit->instanceId);
+                $unit->moveTo(ZoneId::Base);
+                $game->player($seat)->base->add($unit);
+                $recalled[] = $unit->instanceId;
+            }
         }
 
         return $recalled;
+    }
+
+    /**
+     * **740.3.a — l'attaquant contrôle-t-il un objet dont la passive rappelle toutes les unités ?**
+     * Lu sur le Board — Bases et Battlefields —, la définition de carte répondant (119).
+     */
+    private function recallsAll(Boardgame $game, int $attacker): bool
+    {
+        if ($this->printed === null) {
+            return false;
+        }
+
+        $cards = [];
+        foreach ($game->players() as $player) {
+            $cards = [...$cards, ...$player->base->cards()];
+        }
+        foreach ($game->battlefields() as $battlefield) {
+            $cards = [...$cards, ...$battlefield->units->cards()];
+        }
+
+        foreach ($cards as $card) {
+            if ($card->controllerIndex() === $attacker && $this->printed->recallsAllUnitsOnATie($card->cardId)) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /**
