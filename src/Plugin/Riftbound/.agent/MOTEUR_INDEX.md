@@ -18,17 +18,17 @@
 | [`04-cout-en-resolution.md`](moteur/04-cout-en-resolution.md) | 14 Ko | ~3522 | 6 |
 | [`05-destinations-modes-et-retrait.md`](moteur/05-destinations-modes-et-retrait.md) | 17 Ko | ~4196 | 11 |
 | [`06-sieges-cpu-et-offre.md`](moteur/06-sieges-cpu-et-offre.md) | 7 Ko | ~1657 | 3 |
-| [`07-etat-dentree-replacement-retardees.md`](moteur/07-etat-dentree-replacement-retardees.md) | 19 Ko | ~4741 | 11 |
+| [`07-etat-dentree-replacement-retardees.md`](moteur/07-etat-dentree-replacement-retardees.md) | 20 Ko | ~5054 | 13 |
 | [`08-cacher-et-face-cachee.md`](moteur/08-cacher-et-face-cachee.md) | 12 Ko | ~2868 | 4 |
 | [`09-banish-burn-zones-controle.md`](moteur/09-banish-burn-zones-controle.md) | 12 Ko | ~3082 | 4 |
-| [`10-ciblage.md`](moteur/10-ciblage.md) | 20 Ko | ~4890 | 12 |
-| [`11-conditions-de-plateau.md`](moteur/11-conditions-de-plateau.md) | 16 Ko | ~4059 | 9 |
-| [`12-montants-derives.md`](moteur/12-montants-derives.md) | 14 Ko | ~3525 | 8 |
+| [`10-ciblage.md`](moteur/10-ciblage.md) | 22 Ko | ~5547 | 16 |
+| [`11-conditions-de-plateau.md`](moteur/11-conditions-de-plateau.md) | 17 Ko | ~4323 | 11 |
+| [`12-montants-derives.md`](moteur/12-montants-derives.md) | 15 Ko | ~3768 | 10 |
 | [`13-permissions.md`](moteur/13-permissions.md) | 22 Ko | ~5566 | 12 |
 | [`14-couts-additionnels.md`](moteur/14-couts-additionnels.md) | 17 Ko | ~4229 | 8 |
 | [`15-rune-pool-et-total-cost.md`](moteur/15-rune-pool-et-total-cost.md) | 15 Ko | ~3806 | 8 |
 | [`16-grain-du-refus-et-declenchements.md`](moteur/16-grain-du-refus-et-declenchements.md) | 18 Ko | ~4418 | 9 |
-| [`17-sujet-des-declenchements.md`](moteur/17-sujet-des-declenchements.md) | 19 Ko | ~4672 | 11 |
+| [`17-sujet-des-declenchements.md`](moteur/17-sujet-des-declenchements.md) | 19 Ko | ~4839 | 12 |
 | [`18-charge-utile-et-structure-du-tour.md`](moteur/18-charge-utile-et-structure-du-tour.md) | 20 Ko | ~4935 | 9 |
 | [`19-play-en-resolution.md`](moteur/19-play-en-resolution.md) | 11 Ko | ~2709 | 4 |
 | [`20-chain-cleanup-et-masquage.md`](moteur/20-chain-cleanup-et-masquage.md) | 12 Ko | ~2872 | 1 |
@@ -96,6 +96,8 @@
 | `#un-declencheur-retarde` | [`07-etat-dentree-replacement-retardees.md`](moteur/07-etat-dentree-replacement-retardees.md#un-declencheur-retarde) | Le DÉCLENCHEUR retardé (390.2) pose un Chain Item SANS source | 390.2, 392, 419.3 |
 | `#la-cible-dune-retardee` | [`07-etat-dentree-replacement-retardees.md`](moteur/07-etat-dentree-replacement-retardees.md#la-cible-dune-retardee) | ET SON ÉTAPE 2 CIBLE SANS SOURCE | 355.5, 392, 390.2, 383.3.d, 317.2.c, 390 |
 | `#prevenir` | [`07-etat-dentree-replacement-retardees.md`](moteur/07-etat-dentree-replacement-retardees.md#prevenir) | PRÉVENIR DES DÉGÂTS : UN PREVENT VALUE QUI SE CONSOMME, ET UNE FENÊTRE PAR CATÉGORIE | 437.5, 437.1.a.1, 437.5.a, 417.6 |
+| `#une-retardee-qui-ecoute-les-degats` | [`07-etat-dentree-replacement-retardees.md`](moteur/07-etat-dentree-replacement-retardees.md#une-retardee-qui-ecoute-les-degats) | UNE RETARDÉE QUI ÉCOUTE LES DÉGÂTS | 390, 417.1.e.1, 383.4.a |
+| `#legalite-remplacee` | [`07-etat-dentree-replacement-retardees.md`](moteur/07-etat-dentree-replacement-retardees.md#legalite-remplacee) | L'ÉGALITÉ D'UN COMBAT, REMPLACÉE | 740.3, 466.1.a, 370.1, 455 |
 | `#cacher-une-carte` | [`08-cacher-et-face-cachee.md`](moteur/08-cacher-et-face-cachee.md#cacher-une-carte) | CACHER UNE CARTE (421) EST ÉCRIT, ET CE N'EST NI JOUER NI DÉPLACER | 421, 811.1.c.1, 811.1.c.2, 429.2, 107.3.a, 811.1.b, 402.3, 310, 421.2.a, 107.3.c, 107.3.b, 811.5 (+12) |
 | `#jouer-depuis-la-face-cachee` | [`08-cacher-et-face-cachee.md`](moteur/08-cacher-et-face-cachee.md#jouer-depuis-la-face-cachee) | ET LA SECONDE MOITIÉ EST ÉCRITE : ON JOUE DEPUIS LA FACE CACHÉE | 811.1, 107.3.c, 419.1.a, 356.1, 419.3, 356.3, 809.1.c, 811.1.d.1, 811.1.d.1.a, 822.1.b, 054.1, 359.3.d (+10) |
 | `#la-borne-dune-carte-cachee` | [`08-cacher-et-face-cachee.md`](moteur/08-cacher-et-face-cachee.md#la-borne-dune-carte-cachee) | Les CIBLES sont bornées au Battlefield où la carte était cachée | 811.1.d.2, 811.1.d.2.a, 355.15, 355.9.a.2, 355.9.a |
@@ -116,6 +118,10 @@
 | `#une-carte-face-cachee-ciblee` | [`10-ciblage.md`](moteur/10-ciblage.md#une-carte-face-cachee-ciblee) | UNE CARTE FACE CACHÉE SE DÉSIGNE PAR SON MOT-CLEF IMPRIMÉ | 811, 107, 421 |
 | `#exactement-n` | [`10-ciblage.md`](moteur/10-ciblage.md#exactement-n) | « *GIVE TWO FRIENDLY UNITS EACH +2 [M]* » : N DÉSIGNATIONS DISTINCTES ET OBLIGATOIRES | 355, 355.8 |
 | `#recycler-une-cible` | [`10-ciblage.md`](moteur/10-ciblage.md#recycler-une-cible) | UN RECYCLAGE QUI DÉSIGNE | 355.9, 416, 416.1, 161.2, 416.1.c, 416.5 |
+| `#la-zone-comme-perimetre` | [`10-ciblage.md`](moteur/10-ciblage.md#la-zone-comme-perimetre) | LA ZONE COMME PÉRIMÈTRE : « *THERE* », « *AT THE SAME BATTLEFIELD* », « *IN YOUR BASE* » | 355.10, 199, 420.1, 198.1 |
+| `#un-battlefield-designe` | [`10-ciblage.md`](moteur/10-ciblage.md#un-battlefield-designe) | UN BATTLEFIELD EST UNE CANDIDATE | 355.9, 199, 355.10 |
+| `#le-lieu-que-la-suite-exige` | [`10-ciblage.md`](moteur/10-ciblage.md#le-lieu-que-la-suite-exige) | 355.16 — UNE DÉSIGNATION QUI LAISSERAIT LA SUIVANTE SANS RÉPONSE N'EST PAS OFFERTE | 355.16 |
+| `#une-borne-sur-un-ensemble` | [`10-ciblage.md`](moteur/10-ciblage.md#une-borne-sur-un-ensemble) | UNE BORNE DE MIGHT SUR UN ENSEMBLE SE LIT SUR LA TABLE FIGÉE | 355.9, 355 |
 | `#compter-comparer-exister` — ### Une condition de plateau COMPTE, COMPARE, CONSTATE — ou QUALIFIE un objet LIÉ (task-84, task-127) | [`11-conditions-de-plateau.md`](moteur/11-conditions-de-plateau.md#compter-comparer-exister) | Une existence EST un compte `≥ 1` | 430.1, 476, 355.9, 108.7, 142.4.b, 355, 740.1.a, 444, 356.7, 419.4, 383.1.b, 812.1.c (+1) |
 | `#une-carte-face-cachee` | [`11-conditions-de-plateau.md`](moteur/11-conditions-de-plateau.md#une-carte-face-cachee) | ET UNE EXISTENCE PEUT PORTER SUR UNE FACEDOWN ZONE | 107.3, 107.3.e, 190.2, 107.3.c, 107.3.f |
 | `#une-condition-se-compose` | [`11-conditions-de-plateau.md`](moteur/11-conditions-de-plateau.md#une-condition-se-compose) | ET UNE CONDITION SE COMPOSE — `not`, `and`, `or` | 364.3.a, 323.2, 740.2.a, 476 |
@@ -125,6 +131,8 @@
 | `#une-defausse-sans-cible` | [`11-conditions-de-plateau.md`](moteur/11-conditions-de-plateau.md#une-defausse-sans-cible) | ET UNE DÉFAUSSE SANS CLAUSE EST CELLE DU CONTRÔLEUR | 422, 411, 422.1, 411.1, 422.5, 424.3.a, 422.1.a |
 | `#la-condition-dune-declenchee` | [`11-conditions-de-plateau.md`](moteur/11-conditions-de-plateau.md#la-condition-dune-declenchee) | LA CONDITION D'UNE DÉCLENCHÉE SE LIT À LA DÉTECTION | 383.2, 383.3.a.2, 828.1.c, 812.1.c, 476 |
 | `#une-passive-a-deux-endroits-ou-ecrire-sa-condition` | [`11-conditions-de-plateau.md`](moteur/11-conditions-de-plateau.md#une-passive-a-deux-endroits-ou-ecrire-sa-condition) | ET UNE PASSIVE ÉCRIT SA CONDITION À DEUX ENDROITS | 476, 740.3.a, 829 |
+| `#letat-dune-cible` | [`11-conditions-de-plateau.md`](moteur/11-conditions-de-plateau.md#letat-dune-cible) | L'ÉTAT D'UNE CIBLE, LU À LA RÉSOLUTION | 359.3.e, 359.3.e.12 |
+| `#le-sujet-est-la-source` | [`11-conditions-de-plateau.md`](moteur/11-conditions-de-plateau.md#le-sujet-est-la-source) | UN PRÉDICAT DE SOURCE DANS UNE BRANCHE REÇOIT LA SOURCE | 359.3.f |
 | `#un-montant-derive` | [`12-montants-derives.md`](moteur/12-montants-derives.md#un-montant-derive) | UN MONTANT AUSSI SE COMPTE, ET IL SE LIT À L'EXÉCUTION | 359.3.f, 710, 359.3, 477.3.b |
 | `#un-compte-de-zone` | [`12-montants-derives.md`](moteur/12-montants-derives.md#un-compte-de-zone) | UNE PASSIVE COMPTE UNE ZONE HORS BOARD — LE TRASH DE SON CONTRÔLEUR | 416, 108.2, 416.6, 476 |
 | `#le-compte-dun-lot` | [`12-montants-derives.md`](moteur/12-montants-derives.md#le-compte-dun-lot) | UN COMPTE PEUT PORTER SUR LE LOT RÉVÉLÉ, ET SUR CE QUE LA SOURCE PORTE ATTACHÉ | 811, 811.5, 359.3.f.4, 150.2, 718, 424.1.a.2, 416 |
@@ -133,6 +141,8 @@
 | `#le-cout-de-la-defaussee` | [`12-montants-derives.md`](moteur/12-montants-derives.md#le-cout-de-la-defaussee) | LE COÛT D'UNE CARTE DÉFAUSSÉE SE LIT SUR LE RANG QUI L'A PRISE | 359.3.e, 422.1.a, 355.15, 359.3.e.13, 359.3.f.2.a, 141.1.a.1, 478, 479 |
 | `#les-points-du-joueur` | [`12-montants-derives.md`](moteur/12-montants-derives.md#les-points-du-joueur) | UNE PASSIVE LIT LES POINTS DE SON CONTRÔLEUR | 824.1.b, 477, 476, 824.1.c, 444.1, 465.2.c.4, 465.2.c |
 | `#le-look-back-de-might` | [`12-montants-derives.md`](moteur/12-montants-derives.md#le-look-back-de-might) | `lastObservedMight` NE RÉPOND PAS à « *if it HAD 3 [M] or less* » | 124.1, 709, 321 |
+| `#la-might-dun-designe` | [`12-montants-derives.md`](moteur/12-montants-derives.md#la-might-dun-designe) | « *ITS MIGHT* » SANS FRAPPEUR SE LIT SUR LE RANG DÉSIGNÉ | 359.3.e, 359.3.f |
+| `#le-nombre-seul` | [`12-montants-derives.md`](moteur/12-montants-derives.md#le-nombre-seul) | « *DEAL 2 INSTEAD* » NE REDIT QUE LE NOMBRE | 359.3.f |
 | `#la-permission-retiree` | [`13-permissions.md`](moteur/13-permissions.md#la-permission-retiree) | UN EFFET PEUT RETIRER UN DROIT, et c'est la TROISIÈME sorte d'`ActiveEffect` | 477.3, 477.2, 810.1.c.1, 144, 449, 420.2.a, 317.2.c, 423.1.a.2, 810.2, 425.1, 377.2, 359.3.d (+2) |
 | `#une-passive-qui-interdit` | [`13-permissions.md`](moteur/13-permissions.md#une-passive-qui-interdit) | ET UNE PASSIVE AUSSI, sans rien stocker | 054, 757, 758, 144.4, 359.3.e.6, 363, 317.2.c |
 | `#le-here-dun-lieu-cible-aussi` | [`13-permissions.md`](moteur/13-permissions.md#le-here-dun-lieu-cible-aussi) | ET LE CÔTÉ CIBLAGE LE LIT DEPUIS LA TASK-118 | 118, 359.3.f.1, 355, 383.3.a.2, 420.2.a, 359.3.e.6, 465.2.a, 355.2.a, 054.2, 415, 824.1.c, 355.2 (+1) |
@@ -182,6 +192,7 @@
 | `#la-troisieme-ecriture` | [`17-sujet-des-declenchements.md`](moteur/17-sujet-des-declenchements.md#la-troisieme-ecriture) | `event_param: object` EST LA TROISIÈME ÉCRITURE DE L'OBJET DU FAIT | 383.4 |
 | `#la-premiere-de-la-partie` | [`17-sujet-des-declenchements.md`](moteur/17-sujet-des-declenchements.md#la-premiere-de-la-partie) | « *EACH PLAYER'S FIRST BEGINNING PHASE* » SE LIT SANS REGISTRE | 115, 483, 485.7, 315, 411.1 |
 | `#un-battlefield-sans-controleur` | [`17-sujet-des-declenchements.md`](moteur/17-sujet-des-declenchements.md#un-battlefield-sans-controleur) | UN BATTLEFIELD SANS CONTRÔLEUR ÉCOUTE, POUR LE TURN PLAYER | 190.6, 190.6.d |
+| `#buffed-au-moment-du-fait` | [`17-sujet-des-declenchements.md`](moteur/17-sujet-des-declenchements.md#buffed-au-moment-du-fait) | L'ÉTAT BUFFED NOTÉ AU MOMENT DE LA MORT | 359.3.f |
 | `#la-charge-utile-dun-fait` — ### Un fait porte une CHARGE UTILE (`EmittedEvent.facts`, schéma 1.42) | [`18-charge-utile-et-structure-du-tour.md`](moteur/18-charge-utile-et-structure-du-tour.md#la-charge-utile-dun-fait) | Six clefs, un vocabulaire FERMÉ, et une clef ABSENTE dit « non mesuré » | 357.2, 469.1, 355.9.a.2, 340.1, 355.8, 356.7, 444.1, 465.2.c.4, 464.2, 170.11, 708, 359.3.e (+2) |
 | `#une-branche-ne-suspend-pas` | [`18-charge-utile-et-structure-du-tour.md`](moteur/18-charge-utile-et-structure-du-tour.md#une-branche-ne-suspend-pas) | UN PAS DE BRANCHE QUI CHOISIRAIT UNE CASE EST REFUSÉ | 439.2.b.1, 449.1 |
 | `#direction-from` | [`18-charge-utile-et-structure-du-tour.md`](moteur/18-charge-utile-et-structure-du-tour.md#direction-from) | `direction: from` SE LIT SUR LA LOCATION QUITTÉE | 420 |
