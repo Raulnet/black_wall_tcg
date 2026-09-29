@@ -109,7 +109,8 @@ final class GameSessionWeaponmasterTest extends WebTestCase
         $awaiting = $this->projection($client, $sessionId)['awaiting'];
         self::assertSame(AwaitingKind::Pay->value, $awaiting['kind'], 'rule 383.3.a');
         self::assertSame(
-            ['energy' => 1, 'power' => []],
+            // task-172 — `answers` : le pool ne couvre pas encore, seul `decline` est offert (383.3.a.2).
+            ['energy' => 1, 'power' => [], 'answers' => ['decline']],
             $awaiting['detail'],
             'rule 821.1.c : l’[Equip] coûte 1 Energy + 1 Power Body, et [A] retire le Power',
         );

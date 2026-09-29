@@ -2,7 +2,7 @@
 
 Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make adr-index`). Un ADR par décision, numéroté chronologiquement par date de décision, corps mot pour mot — la forme est décrite dans [0000](0000-format-des-adr.md).
 
-**101 ADR.**
+**102 ADR.**
 
 | N° | Date | Statut | Titre |
 |---|---|---|---|
@@ -107,3 +107,4 @@ Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make ad
 | [0098](0098-schema-1-67-le-remplacement-optionnel-et-les-buffs-depenses-pour-payer.md) | 2026-09-25 | acceptée | Schéma 1.67 — le Replacement optionnel, et les buffs dépensés pour payer |
 | [0099](0099-schema-1-68-la-branche-reflexe-et-le-controle-d-un-sort.md) | 2026-09-29 | acceptée | Schéma 1.68 — la branche réflexe, le contrôle d'un sort et ses nouveaux choix |
 | [0100](0100-schema-1-69-la-note-prise-au-depart.md) | 2026-09-29 | acceptée | Schéma 1.69 — la note prise au départ, et les capacités utilisées une fois par tour |
+| [0101](0101-awaiting-detail-sert-les-reponses-sans-objet.md) | 2026-09-30 | acceptée | `awaiting.detail` sert les réponses sans objet, jamais leur identifiant |

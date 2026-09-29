@@ -27,6 +27,8 @@ use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
  */
 final class AnyNumberAndExactlyNTest extends KernelTestCase
 {
+    use ServedAnswers;
+
     /** 6 Energy, 4 [Order]. */
     private const LEDROS = 'ogn-231-298';
 
@@ -73,6 +75,7 @@ final class AnyNumberAndExactlyNTest extends KernelTestCase
         self::assertSame(3, $board->suspendedResolution()?->remaining, 'rule 355.13 : une question par candidate');
         $ids = array_column($outstanding['actions'], 'id');
         self::assertContains(RiftboundChoiceActions::keepActionId(0), $ids, 'rule 355.13 : s’arrêter est une réponse');
+        self::assertSame(['answers' => ['keep']], $this->servedAnswers($board, 0), 'task-172 — le verbe servi');
 
         $this->action()->chooseDiscard($board, 0, $outstanding['actions'][0]['id']);
         $again = $this->costChoice()->outstanding($board);

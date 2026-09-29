@@ -63,6 +63,9 @@ final class GameSessionOptionalReplacementTest extends WebTestCase
         self::assertSame(self::DOOMED, $awaiting['detail']['replacement']['instanceId']);
         self::assertTrue($awaiting['detail']['replacement']['cost']['exhaustsSource'], 'rule 414');
         self::assertSame(1, $awaiting['detail']['replacement']['cost']['anyPower'], 'rule 135.2.e.5');
+        // task-172 — le pool est vide au Combat : `accept` n'est pas offert (une offre doit être vraie),
+        // `decline` l'est toujours, et `answers` le dit sans servir aucun identifiant (ADR 0101).
+        self::assertSame(['decline'], $awaiting['detail']['answers']);
         self::assertTrue(
             $this->onTheBattlefield($client, $sessionId, self::DOOMED),
             'rule 370.1.c : le pas a été abandonné, rien n’est mort',
@@ -87,6 +90,11 @@ final class GameSessionOptionalReplacementTest extends WebTestCase
 
         // 444.2.c — le pool est vide au Combat : le contrôleur tape une rune pendant l'attente.
         $this->act($client, $sessionId, RiftboundTurnActions::actionId('recycle', 'p0:' . self::RUNE . ':0'));
+        self::assertSame(
+            ['accept', 'decline'],
+            $this->projection($client, $sessionId)['awaiting']['detail']['answers'],
+            'task-172 — la rune tapée couvre : `accept` entre dans l’offre, donc dans `answers`',
+        );
         $this->act($client, $sessionId, RiftboundReplacementChoice::acceptActionId(self::DOOMED));
         $this->advanceUntilGone($client, $sessionId);
 

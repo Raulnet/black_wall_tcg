@@ -34,6 +34,8 @@ use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
  */
 final class UnlessItsControllerTest extends KernelTestCase
 {
+    use ServedAnswers;
+
     private const SHAKEDOWN = 'ogn-033-298';
 
     private const HARD_BARGAIN = 'sfd-136-221';
@@ -108,6 +110,9 @@ final class UnlessItsControllerTest extends KernelTestCase
 
             $this->playCard()->resolveTopItem($game, $effect, [0 => 'p1:spell']);
             self::assertSame(1, $game->suspendedResolution()?->seatIndex, $answer . ' — le contrôleur du sort visé');
+            // task-172 — la question est posée au siège qui n'a PAS joué la carte, et ses deux verbes
+            // lui sont servis (`plateau.md#unless-a-lautre-siege`) : 2 Energy couvrent « *pays [2]* ».
+            self::assertSame(['answers' => ['accept', 'decline']], $this->servedAnswers($game, 1));
 
             if ($pays) {
                 $this->playCard()->acceptResolutionCost($game, 1, $effect, [0 => 'p1:spell'], null);

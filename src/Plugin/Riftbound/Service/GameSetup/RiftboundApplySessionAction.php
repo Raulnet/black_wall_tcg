@@ -557,6 +557,32 @@ final readonly class RiftboundApplySessionAction
     }
 
     /**
+     * <a id="les-reponses-sans-objet"></a>
+     * **Les réponses SANS OBJET que cette attente peut entendre** — `awaiting.detail.answers`
+     * (task-172, {@see AnswerVerb} `#le-contrat`).
+     *
+     * **Le même site que la validation, et c'est tout le contrat** : la liste lue est celle
+     * qu'`alternatives()` consigne au journal et contre laquelle chaque exécuteur de ce genre
+     * vérifie l'appartenance — le routeur de la 371.2.a, `decideResolutionCost()`, `chooseTarget()`,
+     * `chooseDiscard()`, `assertLegalPayment()`. Recalculer à côté ferait servir un verbe que
+     * `POST /action` refuserait. Seuls trois genres portent une telle réponse (`choice`, `target`,
+     * `pay`) ; les autres rendent `[]` sans rien énumérer.
+     *
+     * @param array{base: array<string, mixed>, plays: list<RiftboundPlayableCard>} $offer l'offre du
+     *        siège ATTENDU, que la projection tient déjà
+     *
+     * @return array{}|array{answers: non-empty-list<string>, amount?: array{min: int, max: int}}
+     */
+    public function answers(Boardgame $board, int $seat, array $offer, AwaitingKind $kind): array
+    {
+        if (!in_array($kind, [AwaitingKind::Choice, AwaitingKind::Target, AwaitingKind::Pay], true)) {
+            return [];
+        }
+
+        return AnswerVerb::project($this->alternatives($board, $seat, $offer, $kind));
+    }
+
+    /**
      * Ce qui était ouvert au moment de la décision — le champ `alternatives` du journal.
      *
      * @param array{base: array<string, mixed>, plays: list<RiftboundPlayableCard>} $offer
@@ -582,10 +608,13 @@ final readonly class RiftboundApplySessionAction
             // 383.3.a.3 — et le geste qu'il n'a PAS pris, quatrième lecture du même genre : « il
             // pouvait payer et a renoncé » se distingue de « rien ne pouvait payer », parce que
             // l'offre ne porte `rescost:accept:` que si les trois colonnes sont payables.
+            // 371.2.a en TÊTE, l'ordre du routeur ci-dessus (task-172) : cette liste est aussi celle
+            // dont l'écran tire ses réponses sans objet (`#les-reponses-sans-objet`), donc elle doit
+            // être celle que `replacementAnswer()` valide.
             AwaitingKind::Choice => match (true) {
-                $this->playCard->pendingModes($board) !== [] => $this->playCard->pendingModes($board),
                 $board->replacementChoices()->question() !== null
                     => $this->replacementChoice->outstanding($board)['actions'] ?? [],
+                $this->playCard->pendingModes($board) !== [] => $this->playCard->pendingModes($board),
                 $this->playCard->pendingLocations($board) !== [] => $this->playCard->pendingLocations($board),
                 $this->playCard->pendingResolutionCosts($board) !== []
                     => $this->playCard->pendingResolutionCosts($board),

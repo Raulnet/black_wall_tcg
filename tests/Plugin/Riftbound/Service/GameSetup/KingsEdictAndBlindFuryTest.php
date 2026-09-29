@@ -26,6 +26,8 @@ use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
  */
 final class KingsEdictAndBlindFuryTest extends KernelTestCase
 {
+    use ServedAnswers;
+
     private const KINGS_EDICT = 'ogn-237-298';
 
     private const BLIND_FURY = 'ogn-025-298';
@@ -110,6 +112,7 @@ final class KingsEdictAndBlindFuryTest extends KernelTestCase
         $ids = array_column($this->action()->pendingChoices($board), 'id');
         self::assertContains(RiftboundChoiceActions::actionId(0, 'p1:top'), $ids, 'rule 424.1 : le dessus du deck d’en face');
         self::assertNotContains(RiftboundChoiceActions::keepActionId(0), $ids, 'rule 355.5 : « Choose one » ne se décline pas');
+        self::assertSame([], $this->servedAnswers($board, 0), 'task-172 — aucune réponse sans objet : la clef est ABSENTE');
 
         $this->action()->chooseDiscard($board, 0, RiftboundChoiceActions::actionId(0, 'p1:top'));
 

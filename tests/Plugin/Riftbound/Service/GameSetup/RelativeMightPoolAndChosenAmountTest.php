@@ -31,6 +31,8 @@ use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
  */
 final class RelativeMightPoolAndChosenAmountTest extends KernelTestCase
 {
+    use ServedAnswers;
+
     private const BAITED_HOOK = 'ogn-242-298';
 
     private const BULLET_TIME = 'ogn-268-298';
@@ -104,6 +106,12 @@ final class RelativeMightPoolAndChosenAmountTest extends KernelTestCase
             ],
             array_column($this->action()->pendingResolutionCosts($board), 'id'),
             'rule 444.1 : jusqu’à ce que le pool couvre, et le refus de payer (444.2)',
+        );
+
+        self::assertSame(
+            ['answers' => ['amount', 'decline'], 'amount' => ['min' => 1, 'max' => 3]],
+            $this->servedAnswers($board, 0),
+            'task-172 — rule 204.3.b : un montant est une borne, pas trois verbes',
         );
 
         $this->action()->decideResolutionCost($board, 0, RiftboundResolutionCost::amountActionId('p0:bt', 2));

@@ -110,7 +110,9 @@ final class GameSessionOptionalCostTest extends WebTestCase
         self::assertSame(AwaitingKind::Pay->value, $projection['awaiting']['kind'], 'aucun dixième genre');
         self::assertSame(0, $projection['awaiting']['seat'], '337.1 — le contrôleur de la capacité');
         self::assertSame(
-            ['energy' => 1, 'power' => []],
+            // task-172 — `answers` : le pool ne couvre pas, donc `pay` n'est pas offert (383.3.a,
+            // une offre doit être vraie) et `decline` l'est toujours (383.3.a.2).
+            ['energy' => 1, 'power' => [], 'answers' => ['decline']],
             $projection['awaiting']['detail'],
             '163.1 — le reste-à-payer, dans la forme que la 5.1.3 a installée',
         );
@@ -161,7 +163,8 @@ final class GameSessionOptionalCostTest extends WebTestCase
         $this->act($client, $sessionId, 'add:exhaust:p0:' . self::RUNE . ':0');
 
         self::assertSame(
-            ['energy' => 0, 'power' => []],
+            // task-172 — la rune tapée couvre : `pay` entre dans l'offre, donc dans `answers`.
+            ['energy' => 0, 'power' => [], 'answers' => ['pay', 'decline']],
             $this->projection($client, $sessionId)['awaiting']['detail'],
             'le reste-à-payer est descendu à zéro',
         );

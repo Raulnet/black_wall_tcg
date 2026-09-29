@@ -151,6 +151,7 @@ final readonly class RiftboundSessionProjection implements GameSessionPlayInterf
         // n'ont aucune raison de continuer à le faire. Un spectateur (`$forSeat` nul) n'en paie
         // aucun : il n'a ni main décrite ni action ouverte.
         $offer = $forSeat === null ? null : $this->seatOffer->of($board, $forSeat);
+        $awaiting = $this->withAnswers($board, $awaiting, $forSeat, $offer);
         $offered = $this->offeredActions($board, $mulliganSeat, $forSeat, $offer);
         $blocks = $offer === null ? [] : $this->handBlocks($offer, $awaiting, $offered, $forSeat);
 
@@ -176,6 +177,43 @@ final readonly class RiftboundSessionProjection implements GameSessionPlayInterf
         }
 
         return $payload;
+    }
+
+    /**
+     * <a id="les-reponses-sans-objet"></a>
+     * **`awaiting.detail.answers` — les réponses sans objet offertes au siège QUI REGARDE** (task-172,
+     * {@see AnswerVerb} `#le-contrat`).
+     *
+     * Posées pour le seul siège attendu : c'est son offre, et une clef absente dit « pas ta
+     * question » — la stance d'`unplayable`. Rien n'est recalculé ici : la liste vient du routeur
+     * d'actions, qui la valide (`RiftboundApplySessionAction` `#les-reponses-sans-objet`). La clef
+     * est ABSENTE quand l'offre ne porte aucune réponse sans objet, jamais `[]`.
+     *
+     * @param array<string, mixed>      $awaiting
+     * @param array<string, mixed>|null $offer
+     *
+     * @return array<string, mixed>
+     */
+    private function withAnswers(Boardgame $board, array $awaiting, ?int $forSeat, ?array $offer): array
+    {
+        $kind = AwaitingKind::tryFrom((string) ($awaiting['kind'] ?? ''));
+
+        if ($forSeat === null || $offer === null || $kind === null || ($awaiting['seat'] ?? null) !== $forSeat) {
+            return $awaiting;
+        }
+
+        /** @var array{base: array<string, mixed>, plays: list<RiftboundPlayableCard>} $offer */
+        $answers = $this->actions->answers($board, $forSeat, $offer, $kind);
+
+        if ($answers === []) {
+            return $awaiting;
+        }
+
+        /** @var array<string, mixed> $detail */
+        $detail = $awaiting['detail'] ?? [];
+        $awaiting['detail'] = [...$detail, ...$answers];
+
+        return $awaiting;
     }
 
     /**

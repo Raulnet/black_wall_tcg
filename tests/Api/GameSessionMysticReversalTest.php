@@ -65,6 +65,7 @@ final class GameSessionMysticReversalTest extends WebTestCase
     private function playUntilTheChainIsEmpty(KernelBrowser $client, int $sessionId, array $wanted): array
     {
         $offered = [];
+        $answered = false;
 
         for ($i = 0; $i < 40; ++$i) {
             $state = $this->state($client, $sessionId);
@@ -83,9 +84,17 @@ final class GameSessionMysticReversalTest extends WebTestCase
             $action = static::getContainer()->get(RiftboundPlayCardAction::class);
             \assert($action instanceof RiftboundPlayCardAction);
             $targets = $action->pendingTargets(Boardgame::fromArray($state));
+            // task-172 — la réponse sans objet de l'offre est SERVIE en verbe, et seulement quand
+            // l'offre la porte (ADR 0101) : l'écran ne la dessine pas en dur.
+            $ids = array_map(static fn (array $t): string => (string) $t['id'], $targets);
+            $served = array_filter($ids, static fn (string $id): bool => str_ends_with($id, ':keep')) !== [];
+            self::assertSame($served, in_array('keep', $awaiting['detail']['answers'] ?? [], true), 'rule 753');
+            $answered = $answered || $served;
             $offered = [...$offered, ...array_column($targets, 'instanceId')];
             $this->act($client, $sessionId, $this->nextTarget($targets, $wanted) ?? 'chain:pass_priority');
         }
+
+        self::assertTrue($answered, 'task-172 — `keep` a été servi au moins une fois');
 
         return array_values(array_unique($offered));
     }

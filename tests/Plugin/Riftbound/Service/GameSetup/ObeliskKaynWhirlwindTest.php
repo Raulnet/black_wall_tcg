@@ -37,6 +37,8 @@ use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
  */
 final class ObeliskKaynWhirlwindTest extends KernelTestCase
 {
+    use ServedAnswers;
+
     private const OBELISK = 'ogn-284-298';
 
     private const ARENA = 'ogn-290-298';
@@ -141,6 +143,7 @@ final class ObeliskKaynWhirlwindTest extends KernelTestCase
         $offered = array_column($this->action()->pendingChoices($board), 'id');
         self::assertContains(RiftboundChoiceActions::actionId(0, 'p0:u'), $offered, 'rule 740.1.a : « a unit », n’importe laquelle');
         self::assertContains(RiftboundChoiceActions::keepActionId(0), $offered, 'rule 411.1 : « may » — décliner est offert');
+        self::assertSame(['answers' => ['keep']], $this->servedAnswers($board, 1), 'task-172 — au siège qui n’a pas joué');
         $this->action()->chooseDiscard($board, 1, RiftboundChoiceActions::actionId(0, 'p0:u'));
 
         // Puis le contrôleur, qui décline.

@@ -28,6 +28,8 @@ use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
  */
 final class OvertOperationForEachTest extends KernelTestCase
 {
+    use ServedAnswers;
+
     private const OVERT = 'ogn-153-298';
 
     /** `Shipyard Skulker` — une unité sans texte. */
@@ -73,6 +75,7 @@ final class OvertOperationForEachTest extends KernelTestCase
             array_column($this->action()->pendingResolutionCosts($board), 'id'),
         );
         self::assertSame('p0:a', $this->action()->pendingResolutionCostDetail($board)['memberInstanceId'] ?? null);
+        self::assertSame(['answers' => ['accept', 'decline']], $this->servedAnswers($board, 0), 'task-172');
         $this->action()->decideResolutionCost($board, 0, RiftboundResolutionCost::acceptActionId('p0:a'));
         self::assertFalse($first->isExhausted(), 'rule 415 : « ready it »');
         self::assertFalse($first->isBuffed(), 'rule 702.2.b : son buff est dépensé');
@@ -88,6 +91,7 @@ final class OvertOperationForEachTest extends KernelTestCase
             [RiftboundResolutionCost::declineActionId('p0:c')],
             array_column($this->action()->pendingResolutionCosts($board), 'id'),
         );
+        self::assertSame(['answers' => ['decline']], $this->servedAnswers($board, 0), 'task-172 — une offre doit être vraie');
         $this->action()->decideResolutionCost($board, 0, RiftboundResolutionCost::declineActionId('p0:c'));
         $this->action()->resumeResolution($board);
 
