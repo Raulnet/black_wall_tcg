@@ -660,6 +660,16 @@ empile délibérément un sort Pending et une déclenchée pour la première, et
 siège tenu n'a **rien** à jouer dans une fenêtre pour la seconde. `app:e2e:stage` ne fabrique aucun
 état (`StagedScenario` `#rien-nest-fabrique`), donc il faut les jouer.
 
+<a id="un-sort-joue-en-resolution-au-navigateur"></a>
+**UN SORT JOUÉ EN RÉSOLUTION N'A JAMAIS ÉTÉ VU À L'ÉCRAN** (task-161, consigné) : `Kai'Sa, Evolutionary` pose
+un sort Pending au-dessus d'une résolution PARQUÉE (`moteur/19-play-en-resolution.md#un-sort-joue-en-resolution`)
+— la Chain porte alors deux items, dont l'un « résout » sans rien attendre, et l'item Pending pose ses
+questions de cible et de paiement comme une carte de la main. Le chemin est tenu par le moteur et par
+`POST /action` (`GameSessionSpellPlayedInResolutionTest`), jamais par le navigateur : aucune liste ne porte
+la carte, donc aucun plateau pré-monté. Ce qui reste à regarder est ce que la surimpression de la Chain dit
+de l'item parqué, et si « *any number* » (`awaiting.detail`, `anyNumber`, sans `remaining`) se lit
+comme une question qu'on peut fermer à tout moment (`Fox-Fire`, `GameSessionFoxFireTest`).
+
 <a id="le-bannissement-na-aucune-case"></a>
 **LE BANNISSEMENT N'A AUCUNE CASE SUR LE PLATEAU** (task-94, **zéro ligne de JS écrite**). La 108.6
 en fait une zone **publique** — au même titre que le Trash (108.2.d), qui a son tiroir depuis la

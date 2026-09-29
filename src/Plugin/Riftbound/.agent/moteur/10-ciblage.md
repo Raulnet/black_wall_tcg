@@ -97,9 +97,17 @@ erreur.
 (schéma 1.30) —, et la fermeture explicite est une clef à elle dont la valeur n'est pas une
 chaîne, donc les deux lecteurs de désignations la sautent par construction.
 
-**Ce qui reste refusé porte son nom** : `determiner:any` (355.11) — son unique occupant
-(`Fox-Fire`) borne le groupe par une **SOMME** de Might que rien ne lit, et un `maximum` sans
-borne n'aurait aucun autre occupant ; un `up_to` dont la quantité est DÉRIVÉE du plateau (zéro
+<a id="nimporte-quel-nombre"></a>
+**« *ANY NUMBER* » (355.13) VAUT `TargetRequirement::ANY_NUMBER`** (task-161) : les lecteurs de la 355.13
+le traitent comme un « *up to N* » qu'aucun N ne referme. **« *with TOTAL Might 4 or less* »** (`Fox-Fire`)
+borne le GROUPE et non la candidate (`TargetRequirement::$totalMightAtMost`, 710) : l'offre n'admet jamais
+une candidate qui ferait dépasser la somme (355.11.a, 355.16), et « *any number of units at a battlefield* »
+lie le groupe au Battlefield de la première désignée (355.11.b). La somme est RELUE à la résolution
+(`EffectExecutor` `#la-somme-relue`) ; **un groupe qui ne la tient plus est ignoré en entier** — le
+sous-ensemble que la 355.11.b fait choisir n'est pas demandé, un écart nommé qui applique moins que la
+carte. `Emperor's Divide` et `Azir, Sovereign` entrent par la même lecture. Mesure : [task-161](../../../../../docs/tasks/task-161-fox-fire-guerilla-warfare-kaisa-blind-fury-et-kings-edict.md#mesures).
+
+**Ce qui reste refusé porte son nom** : un `determiner:any` qui porterait un nombre ; un `up_to` dont la quantité est DÉRIVÉE du plateau (zéro
 occupant — la 355.13 demande le nombre à l'étape 2, la 359.3.f.4 le lirait à l'exécution) ; et une
 contrainte de groupe posée sur une clause qui ne désigne qu'un objet (zéro occupant).
 

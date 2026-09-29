@@ -14,14 +14,14 @@
 |---|---|---|---|
 | [`01-cycle-de-vie-et-contrat-detat.md`](moteur/01-cycle-de-vie-et-contrat-detat.md) | 8 Ko | ~1965 | 2 |
 | [`02-couts-non-standard-et-origines.md`](moteur/02-couts-non-standard-et-origines.md) | 15 Ko | ~3778 | 9 |
-| [`03-fenetres-continuations-et-regards.md`](moteur/03-fenetres-continuations-et-regards.md) | 23 Ko | ~5800 | 17 |
+| [`03-fenetres-continuations-et-regards.md`](moteur/03-fenetres-continuations-et-regards.md) | 24 Ko | ~6094 | 18 |
 | [`04-cout-en-resolution.md`](moteur/04-cout-en-resolution.md) | 16 Ko | ~4095 | 9 |
 | [`05-destinations-modes-et-retrait.md`](moteur/05-destinations-modes-et-retrait.md) | 18 Ko | ~4483 | 13 |
 | [`06-sieges-cpu-et-offre.md`](moteur/06-sieges-cpu-et-offre.md) | 7 Ko | ~1788 | 4 |
 | [`07-etat-dentree-replacement-retardees.md`](moteur/07-etat-dentree-replacement-retardees.md) | 21 Ko | ~5341 | 15 |
-| [`08-cacher-et-face-cachee.md`](moteur/08-cacher-et-face-cachee.md) | 12 Ko | ~3055 | 5 |
+| [`08-cacher-et-face-cachee.md`](moteur/08-cacher-et-face-cachee.md) | 13 Ko | ~3230 | 6 |
 | [`09-banish-burn-zones-controle.md`](moteur/09-banish-burn-zones-controle.md) | 12 Ko | ~3082 | 4 |
-| [`10-ciblage.md`](moteur/10-ciblage.md) | 23 Ko | ~5706 | 17 |
+| [`10-ciblage.md`](moteur/10-ciblage.md) | 24 Ko | ~5914 | 18 |
 | [`11-conditions-de-plateau.md`](moteur/11-conditions-de-plateau.md) | 17 Ko | ~4338 | 11 |
 | [`12-montants-derives.md`](moteur/12-montants-derives.md) | 17 Ko | ~4132 | 12 |
 | [`13-permissions.md`](moteur/13-permissions.md) | 22 Ko | ~5566 | 12 |
@@ -30,7 +30,7 @@
 | [`16-grain-du-refus-et-declenchements.md`](moteur/16-grain-du-refus-et-declenchements.md) | 18 Ko | ~4418 | 9 |
 | [`17-sujet-des-declenchements.md`](moteur/17-sujet-des-declenchements.md) | 23 Ko | ~5775 | 18 |
 | [`18-charge-utile-et-structure-du-tour.md`](moteur/18-charge-utile-et-structure-du-tour.md) | 20 Ko | ~5084 | 10 |
-| [`19-play-en-resolution.md`](moteur/19-play-en-resolution.md) | 12 Ko | ~2934 | 5 |
+| [`19-play-en-resolution.md`](moteur/19-play-en-resolution.md) | 12 Ko | ~3075 | 6 |
 | [`20-chain-cleanup-et-masquage.md`](moteur/20-chain-cleanup-et-masquage.md) | 12 Ko | ~2872 | 1 |
 
 ## Ancres et titres
@@ -57,12 +57,13 @@
 | `#les-capacites-empruntees` | [`03-fenetres-continuations-et-regards.md`](moteur/03-fenetres-continuations-et-regards.md#les-capacites-empruntees) | UNE SOURCE PEUT JOUER LE TEXTE D'UNE AUTRE CARTE | 477, 359.3.f.1, 813, 822.1.b, 811.6, 811.3 |
 | `#la-pile-de-continuations` | [`03-fenetres-continuations-et-regards.md`](moteur/03-fenetres-continuations-et-regards.md#la-pile-de-continuations) | Une résolution SAIT S'ARRÊTER pour demander | 419.3, 340.1, 321, 359.3, 359.3.c |
 | `#reveler-une-main-un-regard` | [`03-fenetres-continuations-et-regards.md`](moteur/03-fenetres-continuations-et-regards.md#reveler-une-main-un-regard) | RÉVÉLER (424) A DEUX FORMES, ET AUCUNE DES DEUX N'EST UN ARRÊT DE PLUS | 424, 424.3.a, 485, 424.1, 424.4.a, 436.1, 383.3.a, 355.15, 416 |
-| `#choisir-dans-un-lot-regarde` | [`03-fenetres-continuations-et-regards.md`](moteur/03-fenetres-continuations-et-regards.md#choisir-dans-un-lot-regarde) | ET LA COMPOSITION A DEUX SORTIES DE PLUS — JOUER, ou METTRE EN MAIN | 424.4, 419.3, 124, 424.1, 108.2.a, 419.3.b, 356.4.a, 359.3.f.1, 359.2.d, 359 |
+| `#choisir-dans-un-lot-regarde` | [`03-fenetres-continuations-et-regards.md`](moteur/03-fenetres-continuations-et-regards.md#choisir-dans-un-lot-regarde) | ET LA COMPOSITION A DEUX SORTIES DE PLUS — JOUER, ou METTRE EN MAIN | 424.4, 419.3, 124, 424.1, 108.2.a, 419.3.b, 356.4.a, 359.3.f.1, 359.2.d, 359.3 |
 | `#chaque-joueur-regarde` | [`03-fenetres-continuations-et-regards.md`](moteur/03-fenetres-continuations-et-regards.md#chaque-joueur-regarde) | — | 136, 436, 419, 303.2, 355.15, 303.2.a, 356.1.b, 738 |
 | `#bannir-dans-un-lot` | [`03-fenetres-continuations-et-regards.md`](moteur/03-fenetres-continuations-et-regards.md#bannir-dans-un-lot) | ET UNE TROISIÈME SORTIE : BANNIR, PUIS JOUER | 419.3, 356.4.a |
-| `#le-lot-dun-autre` | [`03-fenetres-continuations-et-regards.md`](moteur/03-fenetres-continuations-et-regards.md#le-lot-dun-autre) | LE LOT D'UN AUTRE JOUEUR RESTE DEHORS, ET LE TRAVAIL EST DE GRAMMAIRE | 127, 108.4 |
+| `#le-lot-dun-autre` | [`03-fenetres-continuations-et-regards.md`](moteur/03-fenetres-continuations-et-regards.md#le-lot-dun-autre) | LE LOT D'UN AUTRE JOUEUR EST LE LOT DE LA 136, AU DESSUS DU DECK ADVERSE | 424, 424.1.a, 427, 108.6, 355, 356.1.b.1, 191, 416.1.c, 108.4 |
 | `#reveler-jusqua` | [`03-fenetres-continuations-et-regards.md`](moteur/03-fenetres-continuations-et-regards.md#reveler-jusqua) | « *REVEAL UNTIL YOU REVEAL A UNIT* » EST UN LOT DONT LA TAILLE SE LIT AU DECK | 431.1, 416.5, 419, 356.1.b.1 |
 | `#chaque-siege-designe` | [`03-fenetres-continuations-et-regards.md`](moteur/03-fenetres-continuations-et-regards.md#chaque-siege-designe) | « *EACH PLAYER KILLS ONE OF THEIR UNITS* » N'EST PAS UNE CIBLE, C'EST UN ARRÊT PAR SIÈGE | 411, 355.10, 303.2.a, 107.1.d, 359.3.e.11 |
+| `#les-autres-choisissent` | [`03-fenetres-continuations-et-regards.md`](moteur/03-fenetres-continuations-et-regards.md#les-autres-choisissent) | — | 411, 355.10, 303.2, 740.1 |
 | `#chaque-siege-peut-rendre` | [`03-fenetres-continuations-et-regards.md`](moteur/03-fenetres-continuations-et-regards.md#chaque-siege-peut-rendre) | « *EACH PLAYER MAY RETURN A UNIT* » EST LE MÊME ARRÊT, AVEC UN REFUS OFFERT | 411, 355.10, 740.1.a |
 | `#dans-son-trash` | [`03-fenetres-continuations-et-regards.md`](moteur/03-fenetres-continuations-et-regards.md#dans-son-trash) | « *RECYCLE 3 FROM YOUR TRASH* » : L'ARRÊT `trash_choice` | 416, 108.2.d, 422.1.a |
 | `#le-you-may-dune-branche` | [`03-fenetres-continuations-et-regards.md`](moteur/03-fenetres-continuations-et-regards.md#le-you-may-dune-branche) | UN « *YOU MAY* » QUI EST TOUTE UNE BRANCHE SE POSE AU RANG DU CONDITIONAL | 383.3.a |
@@ -113,13 +114,15 @@
 | `#jouer-depuis-la-face-cachee` | [`08-cacher-et-face-cachee.md`](moteur/08-cacher-et-face-cachee.md#jouer-depuis-la-face-cachee) | ET LA SECONDE MOITIÉ EST ÉCRITE : ON JOUE DEPUIS LA FACE CACHÉE | 811.1, 107.3.c, 419.1.a, 356.1, 419.3, 356.3, 809.1.c, 811.1.d.1, 811.1.d.1.a, 822.1.b, 054.1, 359.3.d (+10) |
 | `#la-borne-dune-carte-cachee` | [`08-cacher-et-face-cachee.md`](moteur/08-cacher-et-face-cachee.md#la-borne-dune-carte-cachee) | Les CIBLES sont bornées au Battlefield où la carte était cachée | 811.1.d.2, 811.1.d.2.a, 355.15, 355.9.a.2, 355.9.a |
 | `#le-saboteur` | [`08-cacher-et-face-cachee.md`](moteur/08-cacher-et-face-cachee.md#le-saboteur) | UNE PASSIVE PEUT RETIRER CE GESTE À SON LIEU | 054, 811.1, 421.4, 107.3.d, 740.1.a, 811.1.d.2, 419.1.a, 124.1, 359.3.f.1, 811.1.d.3, 811 |
+| `#cacher-sans-payer` | [`08-cacher-et-face-cachee.md`](moteur/08-cacher-et-face-cachee.md#cacher-sans-payer) | « *YOU CAN HIDE CARDS IGNORING COSTS THIS TURN* » EST UNE PASSIVE RETARDÉE DU TOUR | 421.2, 356.1, 390, 317.2 |
 | `#une-carte-cachee-de-plus` | [`08-cacher-et-face-cachee.md`](moteur/08-cacher-et-face-cachee.md#une-carte-cachee-de-plus) | L'OCCUPATION D'UNE FACEDOWN ZONE EST DÉRIVÉE | 107.3, 107.3.b, 190.6, 107.3.b.2 |
 | `#le-banish` | [`09-banish-burn-zones-controle.md`](moteur/09-banish-burn-zones-controle.md#le-banish) | LE BANISH (427) EST ÉCRIT, ET CE N'EST NI UN KILL NI UNE DÉFAUSSE | 427, 427.2.a, 427.2.b, 808.1.d, 428.2.a, 427.1, 359.3.d, 829.1.b.1 |
 | `#le-burn` | [`09-banish-burn-zones-controle.md`](moteur/09-banish-burn-zones-controle.md#le-burn) | LE BURN (440) EST ÉCRIT, ET IL PORTE SON PROPRE BURN OUT | 440, 127.1, 440.4, 431.1.b, 431.2.b, 431.2.c, 431.3, 440.1, 440.2, 411.1, 002, 166 |
 | `#une-carte-change-de-zone` | [`09-banish-burn-zones-controle.md`](moteur/09-banish-burn-zones-controle.md#une-carte-change-de-zone) | UNE CARTE CHANGE DE ZONE PAR INSTRUCTION, ET AUCUNE GAME ACTION NE LE NOMME | 422, 427, 124, 108.7, 108.2, 124.1, 186.1, 127.1, 355.9.a, 355, 427.2.a, 355.15 (+1) |
 | `#le-controle-qui-change` | [`09-banish-burn-zones-controle.md`](moteur/09-banish-burn-zones-controle.md#le-controle-qui-change) | LE CONTRÔLE D'UN OBJET CHANGE, ET TOUT LE RESTE SE RELIT | 127, 455, 189, 127.1, 740.1.a, 190.3, 464.2.c.3, 323.2, 190.4, 323.6, 428.2, 411.1 (+14) |
 | `#choisir-un-joueur` | [`10-ciblage.md`](moteur/10-ciblage.md#choisir-un-joueur) | UN JOUEUR EST UNE CIBLE, ET LE SIÈGE DÉSIGNÉ ACCOMPLIT L'ACTION | 355.9, 411, 740.2.a, 355.10.d, 355.15, 422, 440, 194.1.c, 439, 413.1, 426, 420.2.a (+4) |
-| `#jusqu-a-n-objets` — ### « *Up to N* » est une réponse de plus dans la même offre (355.13, 355.11) | [`10-ciblage.md`](moteur/10-ciblage.md#jusqu-a-n-objets) | LA 355.8 NE S'APPLIQUE PAS À CETTE CLAUSE | 355.13, 422.5, 355.8, 355.10.d.2, 809.1.c, 355, 355.11, 359.3.f.4 |
+| `#jusqu-a-n-objets` — ### « *Up to N* » est une réponse de plus dans la même offre (355.13, 355.11) | [`10-ciblage.md`](moteur/10-ciblage.md#jusqu-a-n-objets) | LA 355.8 NE S'APPLIQUE PAS À CETTE CLAUSE | 355.13, 422.5, 355.8, 355.10.d.2, 809.1.c, 355 |
+| `#nimporte-quel-nombre` | [`10-ciblage.md`](moteur/10-ciblage.md#nimporte-quel-nombre) | « *ANY NUMBER* » (355.13) VAUT `TargetRequirement::ANY_NUMBER` | 355.13, 710, 355.11, 355.16, 355.11.b, 359.3.f.4 |
 | `#le-split` — ### Le SPLIT : N cibles à la pose, la répartition à la résolution (355.14, schéma 1.55) | [`10-ciblage.md`](moteur/10-ciblage.md#le-split) | La 715.3 s'applique AVANT | 355.14.b, 355.14.c, 355.14.e, 355.14.g, 355.10.d.2, 715.3, 355.14.h |
 | `#le-plafond-dun-contre` | [`10-ciblage.md`](moteur/10-ciblage.md#le-plafond-dun-contre) | UN CONTRE SE BORNE PAR LE COÛT IMPRIMÉ DU SORT VISÉ | 355.9.a, 356.1, 711 |
 | `#another-est-une-exclusion` — ### « *Another* » est une EXCLUSION sur la contrainte, par SOURCE ou par RANG (355.9.b) | [`10-ciblage.md`](moteur/10-ciblage.md#another-est-une-exclusion) | Rien n'est stocké | 740.1.a, 359.3.e, 355.15, 328 |
@@ -227,7 +230,8 @@
 | `#le-snapshotting` | [`18-charge-utile-et-structure-du-tour.md`](moteur/18-charge-utile-et-structure-du-tour.md#le-snapshotting) | LE *SNAPSHOTTING* (477.3.b) EST ÉCRIT DEPUIS LA TASK-92, et il ne monte AUCUN schéma | 477.3.b, 477.3.c, 363, 432, 432.1.a, 477.3.e.1, 477.3, 815.3, 809.2, 476, 824, 828 (+4) |
 | `#les-deux-camps` | [`18-charge-utile-et-structure-du-tour.md`](moteur/18-charge-utile-et-structure-du-tour.md#les-deux-camps) | « *UNITS HERE* » DESCEND DANS LES DEUX CAMPS, DEPUIS LE CARTON D'UN BATTLEFIELD | 199, 477, 190, 190.6 |
 | `#la-402-3-avait-un-trou` — ### La 402.3 est lue à l'OFFRE, et doublée à l'exécution | [`19-play-en-resolution.md`](moteur/19-play-en-resolution.md#la-402-3-avait-un-trou) | même | 402.3, 355.8, 108.7, 377.3.a.1, 359.3.f.1, 358.5 |
-| `#le-play-en-resolution` — ### JOUER une carte pendant une résolution (419.3) — les permanents, et eux seuls | [`19-play-en-resolution.md`](moteur/19-play-en-resolution.md#le-play-en-resolution) | Un PERMANENT résout dès sa finalisation (337.2), donc le `play` niché est UN pas synchrone | 419.3, 419.3.a, 419.3.b, 419.3.c, 337.2, 359.3, 355, 355.5, 355.9.a, 355.12, 108.2.d, 108.7 (+17) |
+| `#le-play-en-resolution` — ### JOUER une carte pendant une résolution (419.3) — les permanents, et eux seuls | [`19-play-en-resolution.md`](moteur/19-play-en-resolution.md#le-play-en-resolution) | Un PERMANENT résout dès sa finalisation (337.2), donc le `play` niché est UN pas synchrone | 419.3, 419.3.a, 419.3.b, 419.3.c, 337.2, 359.3 |
+| `#un-sort-joue-en-resolution` | [`19-play-en-resolution.md`](moteur/19-play-en-resolution.md#un-sort-joue-en-resolution) | UN SORT JOUÉ EN RÉSOLUTION EST POSÉ, ET LA RÉSOLUTION EXTÉRIEURE PARQUE | 419, 419.3, 359, 356.1.b, 355, 355.5, 419.3.c, 419.3.b, 355.9.a, 355.12, 108.2.d, 108.7 (+16) |
 | `#ici-hors-dun-lot` | [`19-play-en-resolution.md`](moteur/19-play-en-resolution.md#ici-hors-dun-lot) | « *PLAY IT HERE* » N'EST PLUS RÉSERVÉ À UN LOT | 359.3.f, 419, 811, 419.3.c, 355.9.a, 356.1.b |
 | `#bannir-puis-rejouer` | [`19-play-en-resolution.md`](moteur/19-play-en-resolution.md#bannir-puis-rejouer) | LA TASK-94 EN AJOUTE QUATRE CARTES ET TROIS LECTURES | 427, 419.1.a, 411.1, 359.2, 355.2, 355.2.a, 340.1, 419.3.c |
 | `#banir-puis-jouer-en-deux-noeuds` | [`19-play-en-resolution.md`](moteur/19-play-en-resolution.md#banir-puis-jouer-en-deux-noeuds) | « *BANISH A UNIT FROM AMONG THEM THAT HAS MIGHT UP TO 1 MORE THAN THE KILLED UNIT AND PLAY IT* » | 431.1, 356.1.b |

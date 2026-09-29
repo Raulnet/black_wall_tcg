@@ -151,6 +151,14 @@ aujourd'hui —, et le `[Hidden]` **imprimé** reste ignoré à la compilation (
 close des onze, les deux paires et le verdict e2e :
 [task-135](../../../../../docs/tasks/task-135-jouer-depuis-la-face-cachee.md#mesures).
 
+<a id="cacher-sans-payer"></a>
+**« *YOU CAN HIDE CARDS IGNORING COSTS THIS TURN* » EST UNE PASSIVE RETARDÉE DU TOUR** (421.2.a, 356.1.b,
+390.4, 317.2.c, task-161 — `Guerilla Warfare`). Le compilateur inscrit une entrée `DelayedInstruction::
+$hidesIgnoringCosts` au siège du contrôleur ; le site unique du coût d'un Hide la lit et met la composante
+de base à ZÉRO avant tout coût alternatif (`CostResolver` `#cacher-sans-payer`) ; l'entrée tombe au 3d.
+La carte elle-même n'est pas offerte depuis la main : son coût bi-domaine n'est pas représentable
+(`CardCost` `#domaine`). Mesure : [task-161](../../../../../docs/tasks/task-161-fox-fire-guerilla-warfare-kaisa-blind-fury-et-kings-edict.md#mesures).
+
 <a id="une-carte-cachee-de-plus"></a>
 **L'OCCUPATION D'UNE FACEDOWN ZONE EST DÉRIVÉE** (107.3.b, 107.3.b.1, 190.6.d, task-159 — `Bandle Tree` :
 « *You may hide an additional card here* »). `PermissionGrants::maximumOccupancy()` rend 1 plus une par

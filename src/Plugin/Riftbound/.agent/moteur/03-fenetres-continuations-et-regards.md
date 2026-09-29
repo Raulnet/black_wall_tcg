@@ -117,7 +117,8 @@ Chain — n'attend **personne** et laisse la Chain avoir le sol. **Mesuré sur 6
 CPU** (32 197 snapshots) : profondeur maximale **1**, aucune frame parquée, aucun payload portant
 encore la clef `suspended` ([task-124](../../../../../docs/tasks/task-124-la-pile-de-continuations.md#mesures)).
 
-**Deux familles ne passent pas par la pile** : `play:spell` reste dehors (`#le-play-en-resolution`), et le
+**La frame PARQUÉE a un producteur** : un sort joué en résolution (`19-play-en-resolution.md#un-sort-joue-en-resolution`) ; une
+frame parquée n'est pas une question ouverte (`Boardgame::hasOpenQuestion()`). **Une famille ne passe pas par la pile** : le
 Replacement optionnel de la mort se pose par un pas REJOUÉ et non par une frame (`#un-pas-rejoue`).
 
 <a id="reveler-une-main-un-regard"></a>
@@ -184,8 +185,9 @@ de la 356.4.a (« *reducing its cost by [2]* ») était déjà lue, et `LimitedP
 unit* » est **vérifiée à la compilation** plutôt que portée jusqu'à l'exécution : la 359.2.d la rend
 vraie — seule une unité choisit une Location, un Gear non-Unit entrant à la Base quoi qu'il arrive.
 
-**Un SORT du lot n'est jamais offert** (359.3, `#le-play-en-resolution`) : le moteur offre **moins**
-que la carte, jamais plus. Le jour où `play:spell` tombera, la ligne tombera avec lui.
+**Un SORT du lot n'est jamais offert** (359.3) : un sort se joue en résolution depuis le Trash ou le
+Bannissement, pas depuis un lot (`PoolCandidates` `#moins-que-la-carte`) — le moteur offre **moins** que la
+carte, jamais plus.
 
 **La politique CPU GARDE TOUT** (`keeps_top_card`) : un siège CPU ne joue ni ne prend jamais une
 carte d'un lot, ce qui est l'aveu et non une stratégie
@@ -226,13 +228,14 @@ Game Action de la task-94, puis jouée depuis le Bannissement (`LimitedPlay::$fr
 quatrième origine) avec la remise de la 356.4.a. **La grammaire ne bouge pas.**
 
 <a id="le-lot-dun-autre"></a>
-**LE LOT D'UN AUTRE JOUEUR RESTE DEHORS, ET LE TRAVAIL EST DE GRAMMAIRE** (424, 127.1, task-144) :
-`Blind Fury` (« *Each opponent reveals the top card of their Main Deck. Choose one and banish it,
-then play it, ignoring its cost. Then recycle the rest.* ») serait ce lot chez l'adversaire, mais son
-artefact **PERD la prise** — « *Choose one and banish it, then play it* » devient un `choose` VIDE,
-sans `banish` ni `play`, et « *their* » est lié à la liaison de ce `choose` —, sans un diagnostic.
-Elle garde un refus qui nomme sa ZONE (`reveal.target:zone:owner:target_binding`), et
-`RevealAnotherDeckTest` `#blind-fury-perd-sa-prise` rougira le jour où la grammaire écrira la prise.
+**LE LOT D'UN AUTRE JOUEUR EST LE LOT DE LA 136, AU DESSUS DU DECK ADVERSE** (424.1, 424.1.a.2, 427.1,
+108.6.a, task-161 — `Blind Fury`). « *Choose one and banish it, then play it* » est normalisé par la
+grammaire en « *Banish one, then play it* » avec une prise OBLIGATOIRE (355.5,
+`SequenceEffectParser::chooseOneAndActOnIt()`) ; `PoolSelection::$fromOpponent` fait regarder le deck
+d'en face (`deckOf()`, le lecteur unique), le choix reste au contrôleur, la carte part au Bannissement de
+son propriétaire et le contrôleur la joue depuis là, coût ignoré (356.1.b.1) — il en devient le
+contrôleur (191.1, `PlayCard` `#qui-joue-controle`) ; le reste retourne sous le deck adverse (416.1.c).
+Un sort révélé n'est pas offert (`PoolCandidates` `#moins-que-la-carte`) : il est recyclé. Mesure : [task-161](../../../../../docs/tasks/task-161-fox-fire-guerilla-warfare-kaisa-blind-fury-et-kings-edict.md#mesures).
 `Twisted Fate, Gambler` (la **Rune Deck**, 108.4) est nommé `reveal.target:zone:rune_deck` et non
 écrit (⚖️ n°4, option A) : une zone, un recyclage de rune et un mode DÉRIVÉ de la carte révélée.
 
@@ -253,6 +256,15 @@ servi sous l'attente `choice` avec des candidates du Board, publiques (107.1.d).
 éligible n'est pas interrogé (359.3.e.11), et les objets désignés meurent ENSEMBLE une fois le dernier
 passé. Un lecteur unique de la population (`EachSeatDesignation`) sert la boucle, l'offre et la garde
 (`PlayCard` `#chaque-siege-designe`). Mesure : [task-154](../../../../docs/tasks/task-154-sabotage-dragons-rage-udyr-warwick-dazzling-aurora-miss-fortune-stealthy-pursuer-et-cull-the-weak.md#mesures).
+
+<a id="les-autres-choisissent"></a>
+**« *EACH OTHER PLAYER CHOOSES A UNIT YOU DON'T CONTROL … KILL THOSE UNITS* » EST LE MÊME ARRÊT, VU DU
+LANCEUR** (411.1, 355.10.e, 303.2.a, 740.1.a, task-161 — `King's Edict`, aucun schéma). Le `for_each` sur
+les adversaires et le `kill` qui le suit compilent en UN pas `each_seat_choice` : les AUTRES sièges
+désignent en partant du suivant, la population se lit du point de vue du contrôleur du sort, et un objet
+déjà désigné à ce rang n'est plus offert (« *hasn't been chosen for this spell* »,
+`EachSeatDesignation::chosenAt()`, `EffectStep` `#les-autres-choisissent`). Le lanceur ne choisit rien.
+Mesure : [task-161](../../../../../docs/tasks/task-161-fox-fire-guerilla-warfare-kaisa-blind-fury-et-kings-edict.md#mesures).
 
 <a id="chaque-siege-peut-rendre"></a>
 **« *EACH PLAYER MAY RETURN A UNIT* » EST LE MÊME ARRÊT, AVEC UN REFUS OFFERT** (411.1, 355.10.e,

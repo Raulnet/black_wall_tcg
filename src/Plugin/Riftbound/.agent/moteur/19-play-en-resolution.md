@@ -46,17 +46,21 @@ aujourd'hui, donc ce cas n'a aucun occupant et aucune ligne n'est écrite pour l
 **Un PERMANENT résout dès sa finalisation (337.2), donc le `play` niché est UN pas synchrone** :
 `begin()` pose l'item au-dessus de celui qui résout (`#au-dessus`), `complete()` paie et finalise,
 `enterTheBoard()` pose la carte, et la résolution extérieure repart au rang suivant. Un **SORT**
-reste refusé sous `play:spell` : il « *lingers* » (359.3) et rend la parole à l'autre siège **au
-milieu d'un pas**.
+« *lingers* » (359.3) : il se joue par une résolution PARQUÉE (`#un-sort-joue-en-resolution`).
 
-**Ce n'est PLUS la pile qui manque** (task-124) : elle est écrite (schéma 1.49) et porte la frame
-parquée qu'il faudrait. Ce qui reste est **l'étape 2 d'un sort ARBITRAIRE** (355.3, 355.5) — que
-`RiftboundTargetChoice` et `RiftboundModeChoice` répondent, dans `Service/GameSetup/`, hors de portée
-d'une classe de `Game/` — et **les termes de la 419.3.b sur le `ChainItem`** : un item resté Pending
-le temps d'un choix est reprisé par `RiftboundPlayableCards::pending()` **depuis la carte**, donc un
-« *ignoring its Energy cost* » serait repayé au tarif imprimé. **Et aucune carte n'est derrière ce
-refus**, mesuré : les trois nœuds `play` du corpus qui visent un sort butent ailleurs dès qu'il est
-levé ([task-124](../../../../../docs/tasks/task-124-la-pile-de-continuations.md#tranche-2)).
+<a id="un-sort-joue-en-resolution"></a>
+**UN SORT JOUÉ EN RÉSOLUTION EST POSÉ, ET LA RÉSOLUTION EXTÉRIEURE PARQUE** (419.3, 419.3.b, 419.3.c,
+359.3, 356.1.b.2, task-161 — `Kai'Sa, Evolutionary`, aucun schéma). Le sort est posé Pending par le
+siège qui joue et la frame de l'ADR 0070 (`SuspendedResolution::awaitingSpell()`) attend sa SORTIE de
+Chain ; une frame parquée n'est pas une question ouverte (`Boardgame::hasOpenQuestion()`), donc l'item
+Pending a le sol : son étape 2 (355.3, 355.5) passe par les énumérateurs d'une carte de la main, son
+paiement par le Process of Play ordinaire, puis il résout et la résolution extérieure reprend au rang
+suivant (`Boardgame::parkedResolutionIsReleased()`). **Rien n'est posé quand rien ne peut l'être**
+(419.3.c) : un texte inexécutable, un sort sans cible légale (`LimitedSpellReader`) ou un pool qui ne
+couvre pas le Power dû. **Les termes de la 419.3.b se redérivent** de la frame qui attend le sort
+(`RiftboundPlayableCards` `#les-termes-dune-frame`) — rien sur le `ChainItem`. « *Then recycle it* »
+recycle la carte depuis le Trash où sa résolution l'a mise (`EffectExecutor` `#recycler-le-sort-joue`).
+Un siège CPU décline le « *you may* » (`declines_optional_costs`, ADR 0065). Mesure : [task-161](../../../../../docs/tasks/task-161-fox-fire-guerilla-warfare-kaisa-blind-fury-et-kings-edict.md#mesures).
 
 **QUELLE carte est une CIBLE, choisie à la POSE** (355.9.a — « *"Recycle a unit from your trash"
 targets a unit card in your trash* » —, 355.12). `TargetRequirement` gagne deux champs et le premier
@@ -108,8 +112,8 @@ MAIN (355.9.a) et filtrée par un mot-clef **IMPRIMÉ** : `[Hidden]` n'est pas u
 accordable ({@see \App\Plugin\Riftbound\Game\Layers\PrintedOnlyKeyword} `#pas-un-grantable`), il se lit à la
 couche 0 par le même critère que `[Temporary]` (`TargetRequirement` `#le-dixieme`).
 
-**« *a card* » est borné aux PERMANENTS**, et c'est un écart nommé : un SORT à `[Hidden]` resterait
-refusé sous `play:spell`, donc le moteur offre MOINS que la carte (ADR 0006,
+**« *a card* » est borné aux PERMANENTS**, et c'est un écart nommé : un SORT à `[Hidden]` joué depuis la
+MAIN n'est pas écrit (seuls le Trash et le Bannissement le sont), donc le moteur offre MOINS que la carte (ADR 0006,
 `RiftboundEffectCompiler` `#un-sort-cache-nest-pas-offert`). Le « *you may pay* » est le coût en
 résolution de la task-83 et « *ignoring its cost* » la 356.1.b ; rien n'est stocké.
 Remesures : [task-149](../../../../../docs/tasks/task-149-gemcraft-seer-mushroom-pouch-ava-achiever-convergent-mutation-dr-mundo-ekko-heimerdinger-et-malzahar.md#mesures).
@@ -140,8 +144,7 @@ appelle « *nothing happens* ».
 la 355.2.a borne les Locations d'un Play au Board du contrôleur, donc le moteur offre **moins** que
 la carte plutôt que davantage (la stance de l'ADR 0006).
 
-**Ce qui reste refusé porte le nom de son chantier** : `play:spell` (3 cartes),
-**`play:pool_selection` sans aucun occupant depuis la task-136** (`#choisir-dans-un-lot-regarde` :
+**Ce qui reste refusé porte le nom de son chantier** : **`play:pool_selection` sans aucun occupant depuis la task-136** (`#choisir-dans-un-lot-regarde` :
 une carte choisie parmi un lot que `reveal` vient de montrer a son énumérateur, et le refus reste
 écrit pour un `fromAmong` hors de cet idiome), `play:binding:unrecorded` (**sans occupant depuis la
 task-145** : le `banish` niché de `Reinforce` et de `Void Burrower` est la PRISE d'un lot,
