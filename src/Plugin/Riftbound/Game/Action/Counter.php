@@ -71,13 +71,23 @@ final readonly class Counter
     ) {
     }
 
-    /** Rend `false` quand plus rien de contrable ne porte cet identifiant (359.3.e.6). */
-    public function perform(Boardgame $game, string $instanceId): bool
+    /**
+     * Rend `false` quand plus rien de contrable ne porte cet identifiant (359.3.e.6).
+     *
+     * <a id="une-capacite"></a>
+     * **425.1.a — « *A card or ability that is Countered does nothing and is cleared from the
+     * chain* »** (task-165, `Not So Fast`) : `$includesAbilities` ouvre les CAPACITÉS, que la clause
+     * désigne par leur SOURCE (`TargetRequirement` `#un-sort-ou-une-capacite`). Aucune carte ne va au
+     * Trash (425.1.a.1 ne parle que des cartes) — `LeaveChain` ne trouve rien sur la Chain à déplacer.
+     * **Deux capacités d'une même source sur la Chain** se désignent par le même identifiant : la
+     * plus haute est contrée, un écart nommé (zéro occupant mesuré).
+     */
+    public function perform(Boardgame $game, string $instanceId, bool $includesAbilities = false): bool
     {
-        foreach ($game->chain()->items() as $item) {
+        foreach (array_reverse($game->chain()->items()) as $item) {
             if ($item->instanceId !== $instanceId
                 || $item->status() !== ChainItemStatus::Finalized
-                || $item->kind === ChainItemKind::Ability
+                || ($item->kind === ChainItemKind::Ability && !$includesAbilities)
             ) {
                 continue;
             }

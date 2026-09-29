@@ -24,6 +24,7 @@ use App\Plugin\Riftbound\Service\GameSetup\RiftboundEffectCompiler;
 use App\Plugin\Riftbound\Service\GameSetup\RiftboundPaymentAction;
 use App\Plugin\Riftbound\Service\GameSetup\RiftboundPlayCardAction;
 use App\Plugin\Riftbound\Service\GameSetup\RiftboundSeatOffer;
+use App\Plugin\Riftbound\Service\GameSetup\RiftboundTargetView;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 
 /**
@@ -39,6 +40,13 @@ final class SpiritforgedRanksThirtySixToFiftyNineTest extends KernelTestCase
     private const LEGION_QUARTERMASTER = 'sfd-044-221';
 
     private const RUMBLE = 'sfd-026-221';
+
+    private const ROYAL_ENTOURAGE = 'sfd-039-221';
+
+    private const NOT_SO_FAST = 'sfd-045-221';
+
+    /** `Blind Monk` — une légende. */
+    private const LEGEND = 'ogn-257-298';
 
     /** `B.F. Sword` — un Equipment, donc un gear. */
     private const EQUIPMENT = 'sfd-161-221';
@@ -139,6 +147,62 @@ final class SpiritforgedRanksThirtySixToFiftyNineTest extends KernelTestCase
         self::assertSame('cost_gated:resolution:then:play', $compilation->detail, 'écart nommé');
     }
 
+    /** 355.9.a.4 / 414 / 415 — « *ready or exhaust a legend* » : les DEUX modes visent n'importe quelle légende. */
+    public function test_royal_entourage_readies_or_exhausts_any_legend(): void
+    {
+        $this->skipWithoutArtifacts();
+
+        $board = $this->board();
+        $board->player(0)->legendZone->add(new CardInstance('p0:legend', self::LEGEND, 0, 0, ZoneId::LegendZone));
+        $theirs = new CardInstance('p1:legend', self::LEGEND, 1, 1, ZoneId::LegendZone);
+        $board->player(1)->legendZone->add($theirs);
+
+        foreach ([0 => false, 1 => true] as $mode => $exhausted) {
+            $effect = $this->compiler()->compileAbility(self::ROYAL_ENTOURAGE, 0, choices: ['mode:0' => $mode])->effect;
+            self::assertNotNull($effect, 'mode ' . $mode);
+            $requirement = $effect->steps[0]->requirement;
+            self::assertNotNull($requirement, 'rule 355.10.a : la Legend Zone est publique, la légende est ciblée');
+            self::assertSame(
+                ['p0:legend', 'p1:legend'],
+                array_column($this->view()->legalFor($board, 0, $requirement), 'instanceId'),
+                'rule 355.9.a.4 : la sienne ou celle d’en face',
+            );
+
+            $theirs->setExhausted(!$exhausted);
+            $this->executor()->execute($board, 0, $effect, [0 => 'p1:legend']);
+            self::assertSame($exhausted, $theirs->isExhausted(), $exhausted ? 'rule 414' : 'rule 415');
+        }
+    }
+
+    /** 425 / 355.9.a.2 / 383.4.b.3 — un sort OU une capacité ennemi qui a choisi un objet ami. */
+    public function test_not_so_fast_counters_an_enemy_spell_or_ability_that_chose_a_friendly_object(): void
+    {
+        $this->skipWithoutArtifacts();
+
+        $board = $this->board();
+        $board->player(0)->base->add(new CardInstance('p0:unit', self::VANILLA, 0, 0, ZoneId::Base));
+        $board->player(1)->base->add(new CardInstance('p1:unit', self::VANILLA, 1, 1, ZoneId::Base));
+        $board->player(1)->base->add(new CardInstance('p1:source', self::VANILLA, 1, 1, ZoneId::Base));
+        $this->onChain($board, 'p1:spell-mine', ChainItemKind::Spell, 'p0:unit');
+        $this->onChain($board, 'p1:spell-theirs', ChainItemKind::Spell, 'p1:unit');
+        $this->onChain($board, 'p1:source', ChainItemKind::Ability, 'p0:unit');
+
+        $effect = $this->compiler()->compile(self::NOT_SO_FAST)->effect;
+        self::assertNotNull($effect);
+        $requirement = $effect->steps[0]->requirement;
+        self::assertNotNull($requirement);
+        self::assertTrue($requirement->includesAbilities, 'rule 355.9.a.2');
+        self::assertSame(
+            ['p1:spell-mine', 'p1:source'],
+            array_column($this->view()->legalFor($board, 0, $requirement, 'p0:nsf'), 'instanceId'),
+            'rule 383.4.b.3 : seuls ceux qui ont CHOISI un objet ami',
+        );
+
+        $this->executor()->execute($board, 0, $effect, [0 => 'p1:source'], sourceInstanceId: 'p0:nsf');
+        self::assertCount(2, $board->chain()->items(), 'rule 425.1.a : la capacité quitte la Chain');
+        self::assertNotNull($board->player(1)->base->find('p1:source'), 'rule 425.1.a.1 : sa source ne bouge pas');
+    }
+
     /** 808.1.d.3 — la Might notée voyage sur l'item et devient la remise du jeu en résolution. */
     public function test_a_noted_might_travels_on_the_item_and_becomes_the_reduction(): void
     {
@@ -152,6 +216,24 @@ final class SpiritforgedRanksThirtySixToFiftyNineTest extends KernelTestCase
         self::assertSame(4, $terms->withNotedMight($read->notedMight(0))->reduction, 'rule 356.4.a');
         self::assertSame(0, $terms->withNotedMight(null)->reduction, 'rule 359.3.e.6 : rien de noté');
         self::assertSame(0, $terms->withNotedMight(-2)->reduction, 'rule 356.4 : un montant');
+    }
+
+    private function onChain(Boardgame $board, string $instanceId, ChainItemKind $kind, string $chose): void
+    {
+        if ($kind === ChainItemKind::Spell) {
+            $board->chain()->zone->add(new CardInstance($instanceId, self::NOT_SO_FAST, 1, 1, ZoneId::Chain));
+        }
+
+        $item = new ChainItem(
+            $instanceId,
+            1,
+            $kind,
+            choices: [ChainItem::TARGET_CHOICE_PREFIX . ':0' => $chose],
+            sourceAbilityIndex: $kind === ChainItemKind::Ability ? 0 : null,
+            origin: $kind === ChainItemKind::Spell ? ZoneId::Hand : null,
+        );
+        $item->finalize();
+        $board->pushChainItem($item);
     }
 
     private function announcedDeath(Boardgame $board, CardInstance $card): EventFacts
@@ -227,6 +309,14 @@ final class SpiritforgedRanksThirtySixToFiftyNineTest extends KernelTestCase
     {
         $service = static::getContainer()->get(RiftboundEffectCompiler::class);
         \assert($service instanceof RiftboundEffectCompiler);
+
+        return $service;
+    }
+
+    private function view(): RiftboundTargetView
+    {
+        $service = static::getContainer()->get(RiftboundTargetView::class);
+        \assert($service instanceof RiftboundTargetView);
 
         return $service;
     }

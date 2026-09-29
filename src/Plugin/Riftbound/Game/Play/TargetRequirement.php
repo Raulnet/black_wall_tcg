@@ -411,7 +411,27 @@ final readonly class TargetRequirement
          * Equipment à offrir ensuite.
          */
         public ?int $controllerOfStep = null,
+        /**
+         * <a id="un-sort-ou-une-capacite"></a>
+         * **355.9.a.2 / 425.1.a — « *Counter an enemy spell OR ABILITY …* »** (`Not So Fast`,
+         * task-165) : la population de la Chain comprend aussi les CAPACITÉS, dont aucune carte n'est
+         * sur la Chain (377.3.a.1) — la candidate est alors leur SOURCE, où qu'elle soit. N'a de sens
+         * que sur la Chain, ce que le constructeur vérifie.
+         */
+        public bool $includesAbilities = false,
+        /**
+         * <a id="ce-que-litem-a-choisi"></a>
+         * **383.4.b.3 / 355.6 — « *… that CHOOSES a friendly unit or gear* »** (`Not So Fast`,
+         * task-165) : l'item visé doit avoir désigné AU MOINS un objet que cette seconde contrainte
+         * admet, lue relativement au choisisseur (740.1.a). « *Chooses* » veut dire cible (355.6).
+         * N'a de sens que sur la Chain.
+         */
+        public ?TargetRequirement $chooses = null,
     ) {
+        if (($includesAbilities || $chooses !== null) && !$onChain) {
+            throw new \LogicException('Rule 355.9.a.2: only an item on the Chain is a spell or an ability that chooses.');
+        }
+
         if ($totalMightAtMost !== null && ($maximum === null || $totalMightAtMost < 0)) {
             // 355.11 — une borne de groupe suppose un groupe, et une somme de Might est positive ou
             // nulle (une Might est un nombre du plateau, 710).
@@ -853,7 +873,7 @@ final readonly class TargetRequirement
     /**
      * Ce que la contrainte demande, dans une forme qu'un journal et un écran peuvent lire.
      *
-     * @return array{cardTypeIds: list<string>, controller: string|null, atBattlefield: bool, atSourceLocation: bool, tag: string|null, onChain: bool, state: string|null, zone: string|null, costBound: array{maxEnergy: int|null, maxPower: int|null, energyBelowChooserPoints?: true}|null, playerRole: string|null, mightBound: string|null, keyword: string|null, excludes: string|null, maximum: int|null, sameLocation: bool, minimum: int|null, inCombat: bool, attachedToSource: bool, lacksCardTypeIds: list<string>, alternativeKeyword: string|null, everyOwner?: true, atLocationOfStep?: int, colocated?: array<string, mixed>, atBase?: string, atEventLocations?: true, anyNumber?: true, totalMightAtMost?: int, controllerOfStep?: int}
+     * @return array{cardTypeIds: list<string>, controller: string|null, atBattlefield: bool, atSourceLocation: bool, tag: string|null, onChain: bool, state: string|null, zone: string|null, costBound: array{maxEnergy: int|null, maxPower: int|null, energyBelowChooserPoints?: true}|null, playerRole: string|null, mightBound: string|null, keyword: string|null, excludes: string|null, maximum: int|null, sameLocation: bool, minimum: int|null, inCombat: bool, attachedToSource: bool, lacksCardTypeIds: list<string>, alternativeKeyword: string|null, everyOwner?: true, atLocationOfStep?: int, colocated?: array<string, mixed>, atBase?: string, atEventLocations?: true, anyNumber?: true, totalMightAtMost?: int, controllerOfStep?: int, includesAbilities?: true, chooses?: array<string, mixed>}
      */
     public function describe(): array
     {
@@ -901,6 +921,15 @@ final readonly class TargetRequirement
 
         if ($this->atEventLocations) {
             $shape['atEventLocations'] = true;
+        }
+
+        // 355.9.a.2 / 383.4.b.3 (task-165) — absentes sauf posées.
+        if ($this->includesAbilities) {
+            $shape['includesAbilities'] = true;
+        }
+
+        if ($this->chooses !== null) {
+            $shape['chooses'] = $this->chooses->describe();
         }
 
         // 355.13 / 355.11 (task-161) — la même stance : absentes sauf posées.

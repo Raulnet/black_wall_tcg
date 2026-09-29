@@ -6,6 +6,7 @@ namespace App\Plugin\Riftbound\Service\GameSetup;
 
 use App\Plugin\Riftbound\Game\Boardgame;
 use App\Plugin\Riftbound\Game\CardInstance;
+use App\Plugin\Riftbound\Game\Chain\ChainItem;
 use App\Plugin\Riftbound\Game\Chain\ChainItemKind;
 use App\Plugin\Riftbound\Game\Chain\ChainItemStatus;
 use App\Plugin\Riftbound\Game\Cleanup\UnitMight;
@@ -464,7 +465,7 @@ final readonly class RiftboundTargetView implements AffectedObjects
         // du Board dans ce cas : ce n'est pas un filtre de plus, c'est une autre zone
         // (`TargetRequirement` `#sur-la-chain`).
         if ($requirement->onChain) {
-            return $this->onTheChain($board, $sourceInstanceId);
+            return $this->onTheChain($board, $sourceInstanceId, $requirement, $chooserIndex);
         }
 
         // <a id="dans-une-zone"></a>
@@ -737,12 +738,18 @@ final readonly class RiftboundTargetView implements AffectedObjects
      *
      * @return list<array{0: CardInstance, 1: string}>
      */
-    private function onTheChain(Boardgame $board, ?string $sourceInstanceId): array
-    {
+    private function onTheChain(
+        Boardgame $board,
+        ?string $sourceInstanceId,
+        TargetRequirement $requirement,
+        int $chooserIndex,
+    ): array {
         $candidates = [];
 
         foreach ($board->chain()->items() as $item) {
-            if ($item->status() !== ChainItemStatus::Finalized || $item->kind === ChainItemKind::Ability) {
+            $isAbility = $item->kind === ChainItemKind::Ability;
+
+            if ($item->status() !== ChainItemStatus::Finalized || ($isAbility && !$requirement->includesAbilities)) {
                 continue;
             }
 
@@ -751,7 +758,17 @@ final readonly class RiftboundTargetView implements AffectedObjects
                 continue;
             }
 
-            $card = $board->chain()->zone->find($item->sourceInstanceId());
+            // 383.4.b.3 (task-165) — « *… that chooses a friendly unit or gear* »
+            // ({@see TargetRequirement} `#ce-que-litem-a-choisi`).
+            if ($requirement->chooses !== null && !$this->choseAmong($board, $item, $requirement->chooses, $chooserIndex)) {
+                continue;
+            }
+
+            // 377.3.a.1 (task-165) — une CAPACITÉ n'a aucune carte sur la Chain : la candidate est sa
+            // SOURCE, là où elle est ({@see TargetRequirement} `#un-sort-ou-une-capacite`).
+            $card = $isAbility
+                ? ($item->instanceId === null ? null : $board->findCard($item->instanceId))
+                : $board->chain()->zone->find($item->sourceInstanceId());
 
             if ($card !== null) {
                 $candidates[] = [$card, RiftboundCardLocator::at(ZoneId::Chain)];
@@ -759,6 +776,32 @@ final readonly class RiftboundTargetView implements AffectedObjects
         }
 
         return $candidates;
+    }
+
+    /**
+     * **383.4.b.3 / 355.6 — cet item a-t-il désigné un objet que la contrainte admet ?** Les cibles
+     * figées (355.15), lues sur le plateau de l'instant : un objet parti n'est plus « *a friendly
+     * unit* » (359.3.e.12).
+     */
+    private function choseAmong(Boardgame $board, ChainItem $item, TargetRequirement $chooses, int $chooserIndex): bool
+    {
+        foreach ($item->chosenTargets() as $instanceId) {
+            $card = $board->findCard($instanceId);
+
+            if ($card === null || !$card->zone()->isOnBoard()) {
+                continue;
+            }
+
+            $types = array_values(array_map(strval(...), $this->cards->describe([$card])[0]['types'] ?? []));
+
+            if ($chooses->admitsTypes($types)
+                && $chooses->controller?->admits($chooserIndex, $card->controllerIndex()) !== false
+            ) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /**
@@ -842,7 +885,11 @@ final readonly class RiftboundTargetView implements AffectedObjects
         foreach ($positions as $position) {
             [$instance, $location] = $candidates[$position];
 
-            if (!$this->affordable($board, $chooserIndex, $instance, $budget, $committed)) {
+            // 809.1.c / 355.9.a.2 (task-165) — viser une CAPACITÉ n'est pas choisir sa source : le
+            // `[Deflect]` de celle-ci ne renchérit rien (`TargetRequirement` `#un-sort-ou-une-capacite`).
+            $choosesTheObject = !($requirement->onChain && $instance->zone() !== ZoneId::Chain);
+
+            if ($choosesTheObject && !$this->affordable($board, $chooserIndex, $instance, $budget, $committed)) {
                 continue;
             }
 
@@ -1033,9 +1080,13 @@ final readonly class RiftboundTargetView implements AffectedObjects
         ?int $bounded = null,
         ?string $excluded = null,
     ): bool {
+        // 355.9.a.2 (task-165) — la SOURCE d'une capacité sur la Chain n'est pas un sort : sa
+        // classification ne dit rien de l'item visé ({@see TargetRequirement} `#un-sort-ou-une-capacite`).
+        $isAnAbilitySource = $requirement->includesAbilities && $instance->zone() !== ZoneId::Chain;
+
         // 355.9 — une classification admise et aucune niée (`TargetRequirement` `#le-type-exclu`),
         // OU la population alternative d'un mot-clef imprimé (`#la-carte-face-cachee`).
-        if (!$requirement->admitsTypes(array_values(array_map(strval(...), $card['types'] ?? [])))
+        if (!$isAnAbilitySource && !$requirement->admitsTypes(array_values(array_map(strval(...), $card['types'] ?? [])))
             && ($requirement->alternativeKeyword === null
                 || !$this->printed->hasKeyword($instance, $requirement->alternativeKeyword))
         ) {

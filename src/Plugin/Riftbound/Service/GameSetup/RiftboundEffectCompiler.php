@@ -14791,6 +14791,7 @@ final readonly class RiftboundEffectCompiler
             // (« *play an EQUIPMENT …* », `Rell, Magnetic`).
             $zoneOwner !== null || $anyCardInZone || $printedKeyword !== null || $anyBoardObject
                 || ($zone !== null && ($target['filter']['tags'] ?? []) !== []),
+            readsTheChain: $onChain,
         );
 
         if ($types === [] && $anyBoardObject) {
@@ -14893,7 +14894,48 @@ final readonly class RiftboundEffectCompiler
             totalMightAtMost: $totalMight,
             // 740.1 (task-164) — `TargetRequirement` `#le-meme-controleur`.
             controllerOfStep: $this->targetControllerOfStep($target, $effectId, $bindings),
+            // 355.9.a.2 / 383.4.b.3 (task-165) — `TargetRequirement` `#un-sort-ou-une-capacite`.
+            includesAbilities: $onChain && ($target['filter']['includesAbilities'] ?? null) === true,
+            chooses: $onChain ? $this->chainItemChooses($target, $effectId) : null,
         );
+    }
+
+    /**
+     * <a id="ce-que-litem-a-choisi"></a>
+     * **383.4.b.3 / 355.6 — « *… that chooses a friendly unit or gear* »** (`Not So Fast`, task-165) :
+     * la population des objets que l'item VISÉ doit avoir désignés, ou `null` quand la clause n'en
+     * écrit aucune. Une seule forme : des types et un camp, lu relativement au choisisseur (740.1.a) ;
+     * tout autre champ refuse par son nom (`{effet}:filter:targetsFilter:{champ}`).
+     *
+     * @param array<string, mixed> $target
+     *
+     * @throws EffectNotCompilable
+     */
+    private function chainItemChooses(array $target, string $effectId): ?TargetRequirement
+    {
+        $filter = $target['filter']['targetsFilter'] ?? null;
+
+        if (!is_array($filter)) {
+            return null;
+        }
+
+        foreach ($filter as $field => $value) {
+            if (!in_array($field, ['cardTypeIds', 'controller'], true) && $value !== null && $value !== []) {
+                throw new EffectNotCompilable(
+                    EffectCompilationRefusal::TargetingEffect,
+                    $effectId . ':filter:targetsFilter:' . (is_string($field) ? $field : 'malformed'),
+                );
+            }
+        }
+
+        $types = array_values(array_map(strval(...), is_array($filter['cardTypeIds'] ?? null) ? $filter['cardTypeIds'] : []));
+        $controller = is_string($filter['controller'] ?? null) ? TargetController::tryFrom($filter['controller']) : null;
+
+        if ($types === [] || (($filter['controller'] ?? null) !== null && $controller === null)) {
+            throw new EffectNotCompilable(EffectCompilationRefusal::TargetingEffect, $effectId . ':filter:targetsFilter:shape');
+        }
+
+        return new TargetRequirement($types, $controller);
     }
 
     /**
@@ -15755,10 +15797,17 @@ final readonly class RiftboundEffectCompiler
         string $effectId,
         bool $allowCostBound = false,
         bool $allowAnyCard = false,
+        bool $readsTheChain = false,
     ): array {
         $filter = is_array($target['filter'] ?? null) ? $target['filter'] : [];
 
         foreach ($filter as $field => $value) {
+            // 355.9.a.2 / 383.4.b.3 (task-165) — sur la Chain, `requirement()` lit ces deux champs
+            // (`TargetRequirement` `#un-sort-ou-une-capacite`, `#ce-que-litem-a-choisi`).
+            if ($readsTheChain && ($field === 'includesAbilities' || $field === 'targetsFilter')) {
+                continue;
+            }
+
             // 355.9 — `targetCostBound()` lit ce champ pour une cible en zone hors Board, et lui
             // seul (`#le-plafond-de-cout`). La même discipline que `namedConditions` juste en
             // dessous : ce qui est CONSOMMÉ ailleurs n'est pas refusé ici.

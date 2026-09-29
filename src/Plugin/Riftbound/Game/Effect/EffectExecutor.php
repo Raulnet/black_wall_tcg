@@ -1231,7 +1231,11 @@ final readonly class EffectExecutor
             // 425.1 — l'item ciblé quitte la Chain et sa carte va au Trash (425.1.a.1), ou au
             // Bannissement s'il avait été joué pour son `[Flow]` (829.1.b.1). Une cible disparue
             // est ignorée (359.3.e.6), donc le booléen rendu n'est pas lu.
-            ExecutableEffect::Counter => $this->counter->perform($game, (string) ($step->targetInstanceId ?? $chosen)),
+            ExecutableEffect::Counter => $this->counter->perform(
+                $game,
+                (string) ($step->targetInstanceId ?? $chosen),
+                $step->requirement?->includesAbilities === true,
+            ),
             ExecutableEffect::Return => $this->returnToHand($game, $step, $chosen, $sourceInstanceId),
             // 449 — la forme DÉRIVÉE seulement : `execute()` s'arrête avant ce pas quand la carte
             // ne dit pas où (`#suspendre`), et c'est `moveToChosenLocation()` que la réponse
