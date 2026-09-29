@@ -46,6 +46,16 @@
  *    inversion que la case du plateau, qui affiche cette carte-là (`board.js topOf()`) ;
  *  - **il n'ouvre rien d'autre.** Les deux pioches sont Secret Information (108.4.d, 108.5.d) et le
  *    gabarit ne leur donne ni `role` ni `tabindex` : la porte est dans le HTML, pas dans un `if`.
+ *
+ * <a id="on-y-designe"></a>
+ * ## On y DÉSIGNE depuis la task-173 — et ce module n'envoie toujours rien
+ *
+ * Une ligne porte l'instance qu'elle décrit (`data-instance-id`, `data-card-id`, `data-card-name`),
+ * comme toute face de `cards.js` : c'est ce qui permet à `designate.js` de marquer une candidate du
+ * Trash là où elle est dessinée, et à la touche `I` de l'aperçu de la lire. Le tiroir OUVERT se
+ * redessine à chaque état — une carte recyclée par la désignation précédente en sort sous les yeux
+ * du joueur — et `designate.js` l'ouvre quand la question le demande (`#le-tiroir-souvre`). Le
+ * geste reste celui de la désignation : ce module ne compose ni n'envoie aucun identifiant.
  */
 
 import { seatName } from './translate.js';
@@ -81,8 +91,9 @@ export class TrashDrawer {
         this.host = host ?? null;
         this.body = this.host?.querySelector('[data-trash]') ?? null;
         this.title = this.host?.querySelector('[data-trash-title]') ?? null;
-        /* Les sièges du dernier état — la seule chose que ce module retienne. */
+        /* Les sièges du dernier état, et le siège que le tiroir montre (`#on-y-designe`). */
         this.seats = [];
+        this.shown = null;
     }
 
     /** Les deux écoutes, déléguées depuis `#board` : les cases sont reconstruites à chaque état. */
@@ -106,6 +117,11 @@ export class TrashDrawer {
      */
     render(data) {
         this.seats = data?.projection?.seats ?? [];
+
+        // Le tiroir ouvert suit l'état : sa liste est celle du Trash SERVI, pas celle de l'ouverture.
+        if (this.shown !== null && this.host?.classList.contains('show')) {
+            this.fill(this.shown);
+        }
     }
 
     /** Le clic (ou Entrée/Espace) sur une case de défausse — et le refus de la 7b. */
@@ -130,16 +146,30 @@ export class TrashDrawer {
             return;
         }
 
+        this.fill(seatIndex);
+
+        globalThis.bootstrap?.Offcanvas?.getOrCreateInstance(this.host)?.show();
+    }
+
+    /** Refermer le tiroir — la question qui l'avait ouvert est tranchée (`designate.js`). */
+    close() {
+        if (this.host !== null) {
+            globalThis.bootstrap?.Offcanvas?.getOrCreateInstance(this.host)?.hide();
+        }
+    }
+
+    /** Poser le Trash servi d'un siège dans le tiroir, sans l'ouvrir. */
+    fill(seatIndex) {
         const seat = this.seats.find((row) => row?.index === seatIndex) ?? null;
         const cards = Array.isArray(seat?.trash) ? seat.trash : [];
+
+        this.shown = seatIndex;
 
         if (this.title !== null) {
             this.title.textContent = `Trash — ${seatName(this.seats, seatIndex)}`;
         }
 
-        this.body.replaceChildren(cards.length === 0 ? empty() : list(cards));
-
-        globalThis.bootstrap?.Offcanvas?.getOrCreateInstance(this.host)?.show();
+        this.body?.replaceChildren(cards.length === 0 ? empty() : list(cards));
     }
 }
 
@@ -157,6 +187,16 @@ function list(cards) {
     node.append(...[...cards].reverse().map((card) => {
         const item = document.createElement('li');
         item.className = 'rb-trash__item';
+        // L'instance décrite, comme sur toute face (`cards.js`) — `#on-y-designe`.
+        if (typeof card?.instanceId === 'string') {
+            item.dataset.instanceId = card.instanceId;
+        }
+        if (typeof card?.cardId === 'string') {
+            item.dataset.cardId = card.cardId;
+        }
+        if (typeof card?.name === 'string') {
+            item.dataset.cardName = card.name;
+        }
         item.append(
             text('rb-trash__name', card?.name ?? card?.cardId ?? '—'),
             text('rb-trash__id', card?.cardId ?? ''),

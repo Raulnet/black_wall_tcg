@@ -364,6 +364,7 @@ function start(board, turnHost) {
         actionUrl: turnHost.dataset.actionUrl,
         resume: () => drive(),
         notice,
+        trash,
     });
     target.bind();
 
