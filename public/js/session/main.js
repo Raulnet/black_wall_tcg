@@ -118,6 +118,7 @@ import { ContextMenu } from './context-menu.js';
 import { Chrome } from './chrome.js';
 import { CardDrag } from './drag.js';
 import { HelpDialog } from './help.js';
+import { HiddenPlay } from './hidden.js';
 import { bindChromeToggle } from './chrome-toggle.js';
 import { bindHandsToggle } from './hands-toggle.js';
 import { StepLoop } from './loop.js';
@@ -269,6 +270,19 @@ function start(board, turnHost) {
      * propre marque, et ils **partagent** le vocabulaire des cibles plutôt que de le recopier
      * (`move.js` `#deux-glisses`).
      */
+    /**
+     * Jouer une carte CACHÉE depuis sa Facedown Zone (811.1.b) — la case du contrôleur devient un
+     * bouton quand `gestures` porte le `play:`, en Main Phase et dans les deux fenêtres (811.6).
+     * Le **même** canal, comme tous les gestes de plateau (`hidden.js` `#jouer-depuis-la-case`).
+     */
+    const hidden = new HiddenPlay(board, {
+        channel,
+        actionUrl: turnHost.dataset.actionUrl,
+        resume: () => drive(),
+        notice,
+    });
+    hidden.bind();
+
     const move = new UnitMove(board, {
         channel,
         actionUrl: turnHost.dataset.actionUrl,
@@ -442,6 +456,9 @@ function start(board, turnHost) {
         // `#deux-glisses`). Après le plateau aussi, évidemment — les unités à marquer sont celles
         // qu'il vient de dessiner.
         move.render(result.data);
+        // La case Hidden APRÈS le plateau, qui vient de la reconstruire, et AVANT la désignation,
+        // qui lui retire sa porte quand une question prend la carte (`designate.js`).
+        hidden.render(result.data);
         // La carte Pending APRÈS le plateau elle aussi, et pour une raison qui lui est propre : ce
         // n'est pas lui qui dessine l'hôte Chain (il n'y touche pas), c'est lui qui vient d'écrire
         // le `data-state` du plateau dont dépend l'atténuation Closed de la face qu'on y pose

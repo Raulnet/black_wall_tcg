@@ -70,7 +70,7 @@ const GESTURE = 'designation';
 const SUBJECT = 'designationSubject';
 
 /** Les portes que d'autres modules se donnent sur le même nœud (`#la-question-ouverte-gagne-le-noeud`). */
-const OTHER_GESTURES = ['moveGesture', 'playGesture', 'discardGesture'];
+const OTHER_GESTURES = ['moveGesture', 'playGesture', 'discardGesture', 'hiddenGesture'];
 
 /**
  * La question que le spectateur doit trancher en désignant, ou `null`.
@@ -330,6 +330,9 @@ export class Designation {
 
         delete node.dataset.moveGesture;
         delete node.dataset.playGesture;
+        // Une carte cachée qu'une question désigne (`Pack of Wonders`) cesse d'être jouable au
+        // clic le temps de la question : le clic RÉPOND (`hidden.js` `#jouer-depuis-la-case`).
+        delete node.dataset.hiddenGesture;
         node.classList.add('fx-target');
         node.dataset[GESTURE] = '';
         node.tabIndex = 0;

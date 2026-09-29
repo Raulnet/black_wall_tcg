@@ -16,6 +16,7 @@ import {
     facedownFaces,
     hideActionId,
     hideDestinations,
+    offeredPlay,
 } from '../../../public/js/session/hidden.js';
 
 const HIDDEN = { instanceId: 'p0:ogn-094-298:2', cardId: 'ogn-094-298', hiddenAtTurn: 3, gestures: [] };
@@ -60,3 +61,19 @@ test('le glissé ne cache que vers les lieux que `gestures` nomme', () => {
     assert.equal(hideDestinations(undefined).size, 0);
 });
 
+test('la case ne devient un bouton que sur un `play` OFFERT, et dans sa forme nue', () => {
+    assert.equal(offeredPlay([]), null, 'cachée ce tour-ci ou fermée par un Saboteur : le geste est absent');
+    assert.equal(
+        offeredPlay([{ kind: 'play', rule: '353', unavailable: { reason: 'awaiting_payment', rule: '444' } }]),
+        null,
+        'un geste grisé ne se promet pas',
+    );
+    assert.deepEqual(
+        offeredPlay([
+            { kind: 'play', rule: '347.1', unavailable: null, destination: 'battlefield:0', accelerate: true },
+            { kind: 'play', rule: '347.1', unavailable: null, destination: 'battlefield:0' },
+        ]),
+        { destination: 'battlefield:0', rule: '347.1' },
+        '811.1.d.1 — la destination servie, et la forme nue ; la forme déclarée reste au menu',
+    );
+});

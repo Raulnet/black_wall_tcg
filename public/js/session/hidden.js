@@ -27,9 +27,24 @@
  * Le dos reste le dos, et l'art se montre **au survol ou au focus** (une seconde `<img>` que la case
  * découvre), et par `I` (`preview.js`, UX §14) : la face porte `data-card-id` pour cette seule
  * raison. Rien de cela n'est posé chez l'adversaire, puisque rien ne le lui est servi.
-
+ *
+ * <a id="jouer-depuis-la-case"></a>
+ * ## Jouer depuis la case — une destination qui n'est PAS un choix (811.1.d.1)
+ *
+ * La face devient un bouton **seulement** quand ses `gestures` portent un `play` offert
+ * (`unavailable: null`), c'est-à-dire à partir du tour qui suit la cache (811.1.b), en Main Phase
+ * et dans les deux fenêtres (811.6), et jamais quand un Saboteur ennemi ferme la case (⚖️ n°2 de la
+ * task-174, A : aucune marque — le geste est absent). L'identifiant recopie la `destination` servie
+ * : le joueur ne la choisit pas, donc l'écran n'en propose aucune. Le coût de base est ignoré
+ * (811.1.b, 356.1.b) : l'écran le DIT dans la bulle, par la règle, et n'imprime aucun montant que le
+ * serveur ne sert pas — ce qui resterait dû se lit dans le paiement, comme pour toute carte.
+ *
+ * `data-playable` est posé sur la face pour la même raison et par le même fait : c'est ce qui la
+ * garde lisible quand un Showdown ou un état Closed atténue le plateau (`theme-neon-rift.css`,
+ * `:not([data-playable])`). La marque suit l'offre, jamais une déduction de l'écran.
  */
 
+import { Outcome } from './api.js';
 import { image } from './cards.js';
 
 /** Le dos officiel — la règle d'affichage de Raulnet (`#le-dos-officiel`). */
@@ -41,7 +56,11 @@ export const BACK_ALT = 'Carte face cachée';
 /** Le préfixe du moteur (`RiftboundTurnActions::HIDE`). */
 const HIDE = 'hide';
 
+/** La marque de ce module sur une face jouable — lue par `designate.js`, qui la retire au besoin. */
+const GESTURE = 'hiddenGesture';
 
+/** La bulle d'une face jouable : le POURQUOI du prix, par la règle et sans montant inventé. */
+export const PLAY_HINT = 'Jouer la carte cachée, sans son coût de base (811.1.b)';
 
 /**
  * `hide:{instance}:{destination}` — la grammaire du moteur, mot pour mot
@@ -78,6 +97,30 @@ export function facedownFaces(facedown) {
             ? { instanceId: card.instanceId, cardId: card.cardId }
             : null;
     });
+}
+
+/**
+ * Le `play` OFFERT d'une carte cachée, dans sa forme nue, ou `null`.
+ *
+ * Nue : une seconde forme qui déclarerait un coût additionnel est une entrée du menu contextuel
+ * (`context-menu.js` `#les-couts-declares`), jamais ce qu'un clic sur la case envoie.
+ *
+ * @param   {?Array<object>} gestures
+ * @returns {?{destination: string, rule: ?string}}
+ */
+export function offeredPlay(gestures) {
+    for (const gesture of Array.isArray(gestures) ? gestures : []) {
+        if (gesture?.kind !== 'play' || gesture.unavailable !== null || typeof gesture.destination !== 'string') {
+            continue;
+        }
+        if (Object.values(gesture).includes(true)) {
+            continue;
+        }
+
+        return { destination: gesture.destination, rule: typeof gesture.rule === 'string' ? gesture.rule : null };
+    }
+
+    return null;
 }
 
 /**
@@ -133,4 +176,115 @@ export function hiddenFace(card) {
     node.append(peek);
 
     return node;
+}
+
+/**
+ * Le geste : jouer une carte cachée depuis sa case (`#jouer-depuis-la-case`).
+ */
+export class HiddenPlay {
+    /**
+     * @param {HTMLElement} board `#board`
+     * @param {{channel: object, actionUrl: string, resume: Function, notice: Function}} deps
+     */
+    constructor(board, { channel, actionUrl, resume, notice }) {
+        this.board = board;
+        this.channel = channel;
+        this.actionUrl = actionUrl;
+        this.resume = resume;
+        this.notify = notice;
+        this.seq = null;
+        /** @type {Map<string, {destination: string, rule: ?string}>} instance → `play` offert */
+        this.plays = new Map();
+    }
+
+    bind() {
+        this.board.addEventListener('click', (event) => this.onClick(event));
+        this.board.addEventListener('keydown', (event) => this.onKeyDown(event));
+    }
+
+    /**
+     * Poser la porte d'après le dernier état. APRÈS `board.js`, qui vient de reconstruire les cases,
+     * et AVANT `designate.js`, qui la retire quand une question prend le nœud.
+     *
+     * @param {?{projection?: object}} data
+     */
+    render(data) {
+        const projection = data?.projection ?? null;
+        this.seq = projection?.seq ?? null;
+        this.plays = new Map();
+        for (const field of Array.isArray(projection?.battlefields) ? projection.battlefields : []) {
+            for (const card of Array.isArray(field?.facedown?.cards) ? field.facedown.cards : []) {
+                const play = typeof card?.instanceId === 'string' ? offeredPlay(card.gestures) : null;
+                if (play !== null) {
+                    this.plays.set(card.instanceId, play);
+                }
+            }
+        }
+
+        for (const node of this.board.querySelectorAll('.rb-bd__hz [data-instance-id]')) {
+            if (this.plays.has(node.dataset.instanceId ?? '')) {
+                claim(node);
+            } else {
+                release(node);
+            }
+        }
+    }
+
+    onClick(event) {
+        const node = event.target?.closest?.('[data-hidden-gesture]') ?? null;
+
+        return node === null ? undefined : this.send(node.dataset.instanceId ?? null);
+    }
+
+    /** Entrée ou Espace sur la face focalisée — le chemin sans souris. */
+    onKeyDown(event) {
+        const activation = event.key === 'Enter' || event.key === ' ' || event.key === 'Spacebar';
+        const node = activation ? event.target?.closest?.('[data-hidden-gesture]') ?? null : null;
+        if (node === null) {
+            return undefined;
+        }
+        event.preventDefault();
+
+        return this.send(node.dataset.instanceId ?? null);
+    }
+
+    /** `POST /action` — `play:{instance}:{destination servie}`. */
+    async send(instanceId) {
+        const play = this.plays.get(instanceId ?? '') ?? null;
+        if (play === null || this.seq === null) {
+            return undefined;
+        }
+        const result = await this.channel.action(this.actionUrl, this.seq, `play:${instanceId}:${play.destination}`);
+        if (result.outcome === Outcome.Accepted || result.outcome === Outcome.Stale) {
+            return this.resume();
+        }
+        if (result.outcome !== Outcome.Dropped) {
+            this.notify(result);
+        }
+
+        return undefined;
+    }
+}
+
+/** La promesse et le gestionnaire arrivent ensemble : `role` (la face est déjà focalisable) et l'écoute de `bind()`. */
+function claim(node) {
+    node.dataset[GESTURE] = '';
+    node.dataset.playable = '';
+    node.setAttribute('role', 'button');
+    node.title = PLAY_HINT;
+    node.setAttribute('aria-label', PLAY_HINT);
+}
+
+function release(node) {
+    if (node.dataset[GESTURE] === undefined) {
+        return;
+    }
+    delete node.dataset[GESTURE];
+    delete node.dataset.playable;
+    if (node.dataset.designation !== undefined) {
+        return;
+    }
+    node.removeAttribute('role');
+    node.removeAttribute('title');
+    node.removeAttribute('aria-label');
 }
