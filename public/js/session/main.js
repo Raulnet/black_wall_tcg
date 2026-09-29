@@ -62,6 +62,11 @@
  *    l'autre siège, la main étant une zone privée (108.7, 422.1.a) — voir `discard.js`
  *    `#la-question-est-servie`.
  *
+ *    **Depuis la task-173, 10 et 11 sont UNE désignation** (`designate.js`) : une candidate servie se
+ *    marque là où elle est dessinée — le plateau, la main, un Battlefield, la Legend Zone, le tiroir
+ *    du Trash —, et ce qu'aucune case ne dessine passe au panneau des réponses, en faces
+ *    (`answers.js` `#les-faces-sans-case`). `discard.js` n'y garde que le glissé vers la défausse.
+ *
  * 12. **Lire la partie, et y revenir** (tranche 8) — les trois derniers hôtes du gabarit cessent
  *    d'être inertes, et le quatrième (la Chain) s'ouvre en entier :
  *
@@ -121,11 +126,11 @@ import { OrderTriggers } from './order-triggers.js';
 import { UnitMove } from './move.js';
 import { CardPreview } from './preview.js';
 import { DiscardChoice } from './discard.js';
+import { Designation } from './designate.js';
 import { JournalDrawer } from './journal.js';
 import { Rollback } from './rollback.js';
 import { TrashDrawer } from './trash.js';
 import { RuneGestures } from './runes.js';
-import { TargetChoice } from './target.js';
 import { Toasts } from './toast.js';
 import { TurnControl } from './turn.js';
 
@@ -266,24 +271,6 @@ function start(board, turnHost) {
     });
     move.bind();
 
-    /**
-     * Choisir une cible (355.8) — tranche 7a, et le premier geste dont la QUESTION est servie.
-     *
-     * Le **même** canal encore, pour la raison des autres gestes de plateau : une candidate n'a
-     * aucun bouton à éteindre, donc le garde du double envoi vit là où tout passe.
-     *
-     * Il n'énumère rien : les candidates viennent d'`awaiting.detail`, et l'identifiant se
-     * **compose** depuis le `stepIndex` qui les accompagne (`target.js` `#la-question-est-servie`).
-     * C'est le seul geste de ce dossier dont le front ne pouvait pas fabriquer l'identifiant tout
-     * seul — un rang n'est pas devinable sans connaître l'instruction pendante.
-     */
-    const target = new TargetChoice(board, {
-        channel,
-        actionUrl: turnHost.dataset.actionUrl,
-        resume: () => drive(),
-        notice,
-    });
-    target.bind();
 
     /**
      * Défausser une carte (422.1.a) — tranche 7b, et le premier geste posé DANS une résolution.
@@ -365,6 +352,22 @@ function start(board, turnHost) {
     trash.bind();
 
     /**
+     * DÉSIGNER (task-173) — la seule désignation de l'écran, sous `target` (355.8) comme sous
+     * `choice` (422.1.a et ses énumérateurs), où que la candidate soit dessinée : le plateau, la
+     * main, le tiroir du Trash qu'elle ouvre quand la question le demande (`designate.js`
+     * `#une-seule-designation`).
+     *
+     * Le **même** canal que tous les gestes de plateau : une candidate n'a aucun bouton à éteindre.
+     */
+    const target = new Designation(board, {
+        channel,
+        actionUrl: turnHost.dataset.actionUrl,
+        resume: () => drive(),
+        notice,
+    });
+    target.bind();
+
+    /**
      * Le retour arrière (tranche 8) — le seul geste d'écriture qui ne soit pas un geste de JEU.
      *
      * Le **même** canal que tout le reste, pour la raison qui n'a jamais changé : un seul chemin
@@ -432,18 +435,6 @@ function start(board, turnHost) {
         // `#deux-glisses`). Après le plateau aussi, évidemment — les unités à marquer sont celles
         // qu'il vient de dessiner.
         move.render(result.data);
-        // Le ciblage APRÈS le Move, et l'ordre est PORTEUR ici aussi : une unité amie peut être à
-        // la fois déplaçable et visable, et les deux modules promettraient une activation sur le
-        // même nœud. Celui-ci passe en dernier et RETIRE la porte du Move sur ce qu'il claime —
-        // la question ouverte gagne le nœud (`target.js` `#deux-gestes-un-noeud`), et `move.js` la
-        // repose à l'état suivant puisqu'il rend avant.
-        target.render(result.data);
-        // La défausse APRÈS le glissé de la main, et l'ordre est PORTEUR pour la même raison que
-        // celui du ciblage : une candidate EST une carte de main, donc les deux modules
-        // promettraient une saisie sur le même nœud. Celui-ci passe après et RETIRE la porte du
-        // PLAY sur ce qu'il claime — la question ouverte gagne le nœud (`discard.js`
-        // `#deux-gestes-une-carte`), et `drag.js` la repose à l'état suivant.
-        discard.render(result.data);
         // La carte Pending APRÈS le plateau elle aussi, et pour une raison qui lui est propre : ce
         // n'est pas lui qui dessine l'hôte Chain (il n'y touche pas), c'est lui qui vient d'écrire
         // le `data-state` du plateau dont dépend l'atténuation Closed de la face qu'on y pose
@@ -457,6 +448,15 @@ function start(board, turnHost) {
         // (`journal.js` `#a-louverture`, `rollback.js` `#la-liste-a-louverture`), sauf le sondage
         // qui allume le bouton de reprise et s'arrête au premier point trouvé.
         trash.render(result.data);
+        // La désignation APRÈS le plateau, la main, la Chain et le tiroir — ce sont eux qui dessinent
+        // les nœuds qu'elle marque — et APRÈS le Move et le glissé de la main : une candidate peut
+        // être à la fois déplaçable, jouable et désignable, et la question ouverte gagne le nœud
+        // (`designate.js` `#la-question-ouverte-gagne-le-noeud`) ; `move.js` et `drag.js` reposent
+        // leurs portes à l'état suivant puisqu'ils rendent avant.
+        target.render(result.data);
+        // Le glissé de défausse APRÈS la désignation : il ne rend saisissable que ce qu'elle vient de
+        // marquer dans la main (`discard.js` `#deux-gestes-une-carte`).
+        discard.render(result.data);
         rollback.render(result.data);
         journal.render(result.data);
         chrome.render(result.data, result.meta);

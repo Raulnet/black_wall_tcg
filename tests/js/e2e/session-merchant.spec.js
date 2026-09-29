@@ -209,7 +209,7 @@ async function awaitTheQuestion(page, sessionId) {
     // **Et l'ÉCRAN doit avoir suivi**, ce que la ligne ci-dessus ne dit pas : elle interroge le
     // serveur directement, donc elle est verte avant que `GET /state` de la vue n'ait repeint. Le
     // menu contextuel construit ses entrées depuis l'état RENDU (`context-menu.js`
-    // `claimDiscards()`), donc un clic droit posé trop tôt ouvrirait un menu sans « Défausser ».
+    // `claimDiscards()`), donc un clic droit posé trop tôt ouvrirait un menu sans « Désigner ».
     await expect(page.locator('[data-discard-gesture]').first()).toBeVisible({ timeout: 30_000 });
 }
 

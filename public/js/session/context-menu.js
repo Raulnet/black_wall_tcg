@@ -80,7 +80,9 @@ export const LABELS = {
     ready: 'Redresser',
     recycle: 'Recycler',
     target: 'Viser',
-    discard: 'Défausser',
+    // Une candidate de `choice` n'est pas toujours défaussée (un coût qui tue, un lot regardé, un
+    // Trash recyclé) : le menu dit le GESTE de la question, désigner, comme `designate.js`.
+    discard: 'Désigner',
     info: 'Détail de la carte',
 };
 
@@ -364,7 +366,7 @@ export class ContextMenu {
             const existing = this.gestures.get(candidate.instanceId) ?? [];
             this.gestures.set(candidate.instanceId, [
                 ...existing,
-                { kind: 'discard', rule: RULES.discard, unavailable: null },
+                { kind: 'discard', rule: awaiting?.rule ?? RULES.discard, unavailable: null },
             ]);
         }
     }

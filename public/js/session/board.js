@@ -250,6 +250,16 @@ export class BoardView {
             card.className = 'rb-bd__bfcard';
             if (battlefield.card?.cardId) {
                 card.append(image(battlefield.card.cardId));
+                card.dataset.cardId = battlefield.card.cardId;
+            }
+            // L'INSTANCE du carton, servie par la projection : un Battlefield est aussi un Game
+            // Object (la 355.9 le laisse désigner), et c'est par elle que `designate.js` trouve la
+            // candidate — comme sur toute face de `cards.js`. Elle décrit l'objet, elle n'ouvre rien.
+            if (typeof battlefield.card?.instanceId === 'string') {
+                card.dataset.instanceId = battlefield.card.instanceId;
+            }
+            if (battlefield.card?.name) {
+                card.dataset.cardName = battlefield.card.name;
             }
 
             // Le bloc « BF + HiddingZone » (`#garnison-et-colonne`) : la carte du lieu, et la

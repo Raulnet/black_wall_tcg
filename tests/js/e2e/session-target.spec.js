@@ -64,7 +64,7 @@ test('355.8 — les candidates SERVIES sont marquées, et elles seules', async (
     // rien d'autre du plateau ne la porte, ce qu'un compte global vérifie mieux qu'une carte à la
     // fois.
     await expect(page.locator('#board .fx-target')).toHaveCount(CANDIDATES);
-    await expect(page.locator('#board [data-target-gesture]')).toHaveCount(CANDIDATES);
+    await expect(page.locator('#board [data-designation]')).toHaveCount(CANDIDATES);
 
     for (const candidate of detail.candidates) {
         const card = cardFor(page, candidate.instanceId);

@@ -1,6 +1,12 @@
 /*
  * DÉFAUSSER UNE CARTE (422.1.a) — le geste de la tranche 7b de la task-19, et le TROISIÈME glissé.
  *
+ * **Depuis la task-173, ce module ne porte plus que le GLISSÉ** : marquer une candidate, la
+ * désigner au clic ou à `Entrée` est le travail de `designate.js`, qui le fait pour toute candidate
+ * servie, où qu'elle soit (`#une-seule-designation`). Ce qui reste ici est l'alternative qu'une
+ * défausse a toujours eue — prendre la carte marquée de la main et la poser sur sa défausse — et
+ * la grammaire `choice:` que le menu contextuel et la désignation composent.
+ *
  * Principe de la reprise (décision Raulnet, 2026-08-16) : **le JS rend et envoie un geste, il ne
  * décide rien.** Celui-ci répond à une question posée **au milieu d'une résolution**, ce qu'aucun
  * autre geste de ce dossier ne fait.
@@ -30,7 +36,7 @@
  * | `stepIndex` | à quelle instruction on répond | il entre dans l'identifiant composé |
  * | `remaining` | combien de cartes restent à désigner (422.5) | il le DIT, en texte (`chrome.js`) |
  * | `source` | quelle carte demande | il la NOMME, en texte |
- * | `candidates` | parmi quelles cartes on choisit | il marque celles que la main dessine |
+ * | `candidates` | parmi quelles cartes on choisit | `designate.js` les marque ; celles de la main se glissent ici |
  *
  * **Le `detail` est ABSENT pour l'autre siège**, et c'est unique dans ce payload : les candidates
  * sont une main (108.7, 128) et la 422.1.a dit « *may use **Private Information*** ». Ce module n'a
@@ -48,8 +54,9 @@
  * l'autre aussi —, donc sans arbitrage un même glissé composerait un `play:` **et** un `choice:`.
  *
  * La règle appliquée est celle que la tranche 7a a posée : **la question ouverte gagne le nœud**. En
- * marquant une candidate, ce module RETIRE `data-play-gesture`, la porte que `drag.js` s'est donnée,
- * et `drag.js` la repose à l'état suivant (son rendu passe avant, `main.js`). Rien n'est décidé pour
+ * marquant une candidate, `designate.js` RETIRE `data-play-gesture`, la porte que `drag.js` s'est
+ * donnée, et `drag.js` la repose à l'état suivant (son rendu passe avant, `main.js`) ; ce module ne
+ * rend saisissable que ce que la désignation a marqué dans la main. Rien n'est décidé pour
  * autant : ce n'est pas une légalité calculée, c'est `awaiting` rendu sous forme d'affordance.
  *
  * **Et la cible du glissé n'est pas la même** : `drag.js` n'écoute que `[data-drop]` (les trois
@@ -86,14 +93,11 @@ const GESTURE = 'discardGesture';
 /** La marque de la case qui reçoit — la défausse du spectateur, et elle seule. */
 const DROP = 'discardDrop';
 
-/** La porte que `drag.js` se donne, et que ce module retire à ce qu'il claime — `#deux-gestes-une-carte`. */
+/** La porte que `drag.js` se donne — `#deux-gestes-une-carte`. */
 const PLAY_GESTURE = 'playGesture';
 
 /** Le type MIME du transfert — voir `drag.js` : rien n'y transite, il est là parce que Firefox l'exige. */
 const MIME = 'application/x-riftbound-discard';
-
-/** Ce que le survol dit d'une candidate. */
-const HINT = 'Glisser vers la défausse pour la défausser (422.1.a) — Entrée : la désigner';
 
 /**
  * `choice:{stepIndex}:{instance}` — la grammaire du moteur, mot pour mot
@@ -154,8 +158,7 @@ export class DiscardChoice {
     /**
      * @param {HTMLElement} board   `#board`, d'où la case Trash est atteinte par `data-*`
      * @param {object}   options
-     * @param {object}   options.channel   le canal de Commands d'`api.js` — **le seul chemin HTTP**
-     *                                     de cet écran, donc le seul garde du double envoi
+     * @param {object}   options.channel   le canal de Commands d'`api.js` — le seul garde du double envoi
      * @param {string}   options.actionUrl `POST /action`, lue dans le `data-*` du gabarit
      * @param {Function} options.resume    ce que l'écran fait d'un geste accepté — relire l'état
      * @param {Function} options.notice    ce qu'il fait d'un refus : la pile de toasts (§14.2)
@@ -168,42 +171,31 @@ export class DiscardChoice {
         this.notify = notice;
         /* Le côté du plateau que le SPECTATEUR tient, ou `null`. */
         this.side = null;
-        /* Le rang de l'état qu'on a sous les yeux : il part avec la Command, et c'est lui qui rend
-           un `409` possible. */
         this.seq = null;
-        /* `awaiting.detail` du dernier état, ou `null` hors d'une attente `choice` du spectateur.
-           C'est la SEULE source de ce module. */
+        /* `awaiting.detail` du dernier état, ou `null` hors d'une attente `choice` du spectateur. */
         this.detail = null;
         /* La carte en vol pendant un glissé, ou `null` hors d'un glissé. */
         this.dragged = null;
     }
 
     /**
-     * Les écoutes, posées une seule fois.
-     *
-     * **La saisie s'écoute depuis `document`, le dépôt depuis `#board`** — la même dissymétrie que
-     * `drag.js`, et pour la même raison de mise en page : les deux mains sont des overlays
-     * `position: fixed` **hors** du cadre 16/9 (`rb-bd-hand.css`).
+     * Les écoutes, posées une seule fois. **La saisie s'écoute depuis `document`, le dépôt depuis
+     * `#board`** : les deux mains sont des overlays `position: fixed` hors du cadre 16/9.
      */
     bind() {
         document.addEventListener('dragstart', (event) => this.onDragStart(event));
         // `dragend` et non `drop` : il part MÊME quand la carte est lâchée hors de la défausse, ce
         // qui est le geste raté de UX §14 — la carte revient, rien n'est envoyé ni signalé.
         document.addEventListener('dragend', () => this.release());
-        document.addEventListener('keydown', (event) => this.onKeyDown(event));
 
         this.board.addEventListener('dragover', (event) => this.onDragOver(event));
         this.board.addEventListener('dragleave', (event) => this.onDragLeave(event));
         this.board.addEventListener('drop', (event) => this.onDrop(event));
-        this.board.addEventListener('click', (event) => this.onClick(event));
     }
 
     /**
-     * Poser les marques d'après le dernier état — et rien d'autre.
-     *
-     * Appelée à **chaque** état et **après** `drag.render()` : c'est ce qui permet à ce module de
-     * reprendre le nœud d'une carte de main que les deux revendiquent (`#deux-gestes-une-carte`),
-     * et à `drag.js` de le retrouver au tour suivant.
+     * Poser les marques du glissé d'après le dernier état. Appelée APRÈS `designate.js` : ce module
+     * ne rend saisissable que ce que la désignation vient de marquer dans la main.
      *
      * @param {?{projection?: object}} data la charge utile de `GET /state`
      */
@@ -214,9 +206,6 @@ export class DiscardChoice {
 
         this.seq = projection?.seq ?? null;
         this.side = viewer === null ? null : sideOf(viewer);
-        // Le genre ET le siège : la question est celle du moteur, et elle est posée à quelqu'un. Le
-        // `detail` est de toute façon absent pour l'autre siège (⚖️ n°1), donc ce contrôle est une
-        // seconde barrière et non la première.
         this.detail = awaiting?.kind === CHOICE && awaiting.seat === viewer && viewer !== null
             ? awaiting.detail ?? null
             : null;
@@ -224,12 +213,12 @@ export class DiscardChoice {
         this.mark();
     }
 
-    /** Les candidates deviennent saisissables et désignables ; la défausse devient une cible. */
+    /** Les candidates de la main que la désignation a marquées deviennent saisissables. */
     mark() {
         const wanted = candidateIds(this.detail);
         const marked = new Set();
         const cards = this.side === null ? [] : document.querySelectorAll(
-            `[data-hand="${this.side}"] [data-instance-id]`,
+            `[data-hand="${this.side}"] [data-designation]`,
         );
 
         for (const card of cards) {
@@ -237,13 +226,11 @@ export class DiscardChoice {
                 continue;
             }
 
-            this.claim(card);
+            card.dataset[GESTURE] = '';
+            card.draggable = true;
             marked.add(card);
         }
 
-        // Une marque qui ne serait jamais retirée survivrait à la raison qui l'a posée : la main est
-        // réconciliée d'un état à l'autre, donc un nœud gardé traverserait la fin de la question
-        // avec son affordance.
         for (const node of document.querySelectorAll('[data-discard-gesture]')) {
             if (!marked.has(node)) {
                 release(node);
@@ -254,12 +241,8 @@ export class DiscardChoice {
     }
 
     /**
-     * La case Trash du spectateur — marquée **seulement** quand une question est ouverte.
-     *
-     * C'est la différence avec les trois cibles de `drag.js`, qui sont posées à chaque état : celles-
-     * là sont un fait de la vue (« voici les cases qui composent un identifiant »), celle-ci n'existe
-     * que le temps d'une Decision Request. Une défausse ne se fait pas à volonté — la 422.2.a la
-     * réserve aux Game Effects et aux coûts.
+     * La défausse du spectateur devient une cible de dépôt (`.fx-drop`, RFT-UX-004) — tant qu'une
+     * carte de SA main peut y être glissée, et seulement alors.
      */
     markTrash(wanted) {
         for (const node of this.board.querySelectorAll('[data-discard-drop]')) {
@@ -274,32 +257,8 @@ export class DiscardChoice {
         const trash = this.board.querySelector(`[data-pile="trash"][data-side="${this.side}"]`);
         if (trash) {
             trash.dataset[DROP] = '';
-            // `.fx-drop` est du thème (« emplacement valide », RFT-UX-004) et il s'allume dès que la
-            // question est posée, pas au survol : sans ça, il faut promener la carte au hasard pour
-            // découvrir où elle peut aller.
             trash.classList.add('fx-drop');
         }
-    }
-
-    /**
-     * Marquer une candidate — et lui retirer la porte du PLAY (`#deux-gestes-une-carte`).
-     *
-     * `role="button"` PROMET une activation, et ce module l'honore au clavier comme au clic : la
-     * même prudence que les runes, le Move et la cible, où la promesse et le gestionnaire arrivent
-     * ensemble ou pas du tout.
-     */
-    claim(card) {
-        const name = card.dataset.cardName ?? card.dataset.cardId ?? 'cette carte';
-        const hint = `Défausser ${name} (422.1.a)`;
-
-        delete card.dataset[PLAY_GESTURE];
-        card.classList.add('fx-target');
-        card.dataset[GESTURE] = '';
-        card.draggable = true;
-        card.tabIndex = 0;
-        card.setAttribute('role', 'button');
-        card.title = hint;
-        card.setAttribute('aria-label', hint);
     }
 
     /* ---- Le geste ------------------------------------------------------------ */
@@ -314,9 +273,8 @@ export class DiscardChoice {
         event.dataTransfer.effectAllowed = 'move';
         event.dataTransfer.setData(MIME, this.dragged ?? '');
 
-        // Une frame plus tard, pour la raison que `drag.js` `#marques-differees` a payée en
-        // navigateur : Chromium annule le glissé si la source cesse d'être atteignable sous le
-        // pointeur pendant `dragstart`, et `is-dragging` pose `pointer-events: none`.
+        // `is-dragging` au cadre SUIVANT : posé pendant `dragstart`, il serait photographié dans
+        // l'image fantôme que le navigateur prend de la carte.
         const dragged = this.dragged;
         requestAnimationFrame(() => {
             if (this.dragged !== dragged || dragged === null) {
@@ -333,8 +291,6 @@ export class DiscardChoice {
             return;
         }
 
-        // Sans ce refus du défaut, le navigateur n'autorise aucun dépôt : c'est l'API HTML5 telle
-        // qu'elle est, et pas une précaution.
         event.preventDefault();
         event.dataTransfer.dropEffect = 'move';
         host.classList.add('is-over');
@@ -351,51 +307,15 @@ export class DiscardChoice {
         const instanceId = this.dragged;
 
         if (host === null || instanceId === null) {
-            // Lâcher ailleurs n'est pas une erreur (UX §14) : la carte revient, et `drag.js` a déjà
-            // refusé le défaut du navigateur pour les cases qui lui appartiennent.
             return undefined;
         }
 
-        // Avant tout le reste : un `drop` non refusé laisse le navigateur ouvrir l'illustration.
         event.preventDefault();
         this.release();
 
         return this.send(instanceId);
     }
 
-    /** Le clic sur une candidate — le second chemin de souris, celui qui n'a pas à viser. */
-    onClick(event) {
-        const card = event.target.closest?.('[data-discard-gesture]') ?? null;
-
-        return card === null ? undefined : this.send(card.dataset.instanceId ?? null);
-    }
-
-    /**
-     * Entrée ou Espace sur une candidate — le chemin sans souris.
-     *
-     * Il n'a **pas d'armement**, à la différence du Move : la défausse est la seule destination
-     * (422.1, « *into their trash* »), donc il n'y a pas de seconde question à poser une fois la
-     * carte désignée. C'est la même forme que le ciblage, et pour la même raison de règle.
-     *
-     * Écouté depuis `document` et non depuis `#board` : une carte de main est un overlay **hors** du
-     * cadre (`rb-bd-hand.css`), donc une délégation depuis le plateau laisserait muet exactement ce
-     * qu'on désigne.
-     */
-    onKeyDown(event) {
-        const activation = event.key === 'Enter' || event.key === ' ' || event.key === 'Spacebar';
-        const card = activation ? event.target.closest?.('[data-discard-gesture]') ?? null : null;
-        if (card === null) {
-            return undefined;
-        }
-
-        // Espace fait défiler la page par défaut : sur un élément qui se dit bouton, c'est
-        // l'activation qui doit gagner.
-        event.preventDefault();
-
-        return this.send(card.dataset.instanceId ?? null);
-    }
-
-    /** La case survolée, et elle seule : `null` efface la marque forte partout. */
     hover(host) {
         for (const node of this.board.querySelectorAll('[data-discard-drop].is-over')) {
             node.classList.remove('is-over');
@@ -404,7 +324,6 @@ export class DiscardChoice {
         host?.classList.add('is-over');
     }
 
-    /** Fin du glissé, réussi ou non — aucune marque ne survit au geste qui l'a posée. */
     release() {
         this.dragged = null;
         this.hover(null);
@@ -414,13 +333,7 @@ export class DiscardChoice {
         }
     }
 
-    /**
-     * `POST /api/sessions/{id}/action` avec `{seq, actionId}`, et les quatre conduites d'`api.js`.
-     *
-     * Rigoureusement celui de la cible : un geste de main n'a pas de bouton à éteindre, donc le
-     * garde qui compte est celui du canal, et un `Dropped` reste **muet** — un geste sans effet
-     * n'est pas une erreur du joueur (UX §22).
-     */
+    /** `POST /action` avec `{seq, actionId}` — le même identifiant que la désignation au clic. */
     async send(instanceId) {
         const actionId = choiceAction(this.detail, instanceId);
 
@@ -431,12 +344,10 @@ export class DiscardChoice {
         const result = await this.channel.action(this.actionUrl, this.seq, actionId);
 
         if (result.outcome === Outcome.Accepted || result.outcome === Outcome.Stale) {
-            // `409` — l'écran était en retard d'un état. Silencieux, comme partout dans ce dossier.
             return this.resume();
         }
 
         if (result.outcome !== Outcome.Dropped) {
-            // `422` ou panne : la pile de toasts l'affiche, avec le code fermé et la règle.
             this.notify(result);
         }
 
@@ -446,25 +357,12 @@ export class DiscardChoice {
 
 /* ---- Utilitaires ------------------------------------------------------------- */
 
-/**
- * Rendre une carte à ce qu'elle était — **sans effacer la promesse d'un autre module**.
- *
- * `drag.js` repose `data-play-gesture` à l'état suivant (son rendu passe avant), donc ce qui est
- * retiré ici est ce que CE module avait posé, et rien de plus. Retirer `draggable` sans regarder
- * ferait perdre la saisissabilité d'une carte de main qui vient de cesser d'être une candidate, et
- * le défaut ne se verrait qu'au glissé suivant — le genre de silence que ce dossier refuse.
- */
+/** Rendre une carte non saisissable — sauf si `drag.js` la revendique (`#deux-gestes-une-carte`). */
 function release(node) {
-    node.classList.remove('fx-target', 'is-dragging');
+    node.classList.remove('is-dragging');
     delete node.dataset[GESTURE];
 
-    if (node.dataset[PLAY_GESTURE] !== undefined) {
-        return;
+    if (node.dataset[PLAY_GESTURE] === undefined) {
+        node.draggable = false;
     }
-
-    node.draggable = false;
-    node.removeAttribute('tabindex');
-    node.removeAttribute('role');
-    node.removeAttribute('title');
-    node.removeAttribute('aria-label');
 }

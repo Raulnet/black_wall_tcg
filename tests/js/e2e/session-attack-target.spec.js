@@ -116,7 +116,7 @@ test('359.3.f.1 — « here » borne les candidates à la Location de la SOURCE'
     // pas marquées. C'est la moitié qu'un compte global vérifie mieux qu'une carte à la fois.
     const marked = detail.candidates.length;
     await expect(page.locator('#board .fx-target')).toHaveCount(marked);
-    await expect(page.locator('#board [data-target-gesture]')).toHaveCount(marked);
+    await expect(page.locator('#board [data-designation]')).toHaveCount(marked);
 
     const enemiesElsewhere = enemyUnits(projection).filter((unit) => unit.location !== location);
     for (const unit of enemiesElsewhere) {
