@@ -6,10 +6,12 @@ namespace App\Plugin\Riftbound\Service\GameSetup;
 
 use App\Plugin\Riftbound\Game\Boardgame;
 use App\Plugin\Riftbound\Game\Effect\CompiledEffect;
+use App\Plugin\Riftbound\Game\Effect\EachSeatKeepsInstruction;
 use App\Plugin\Riftbound\Game\Effect\EffectStep;
 use App\Plugin\Riftbound\Game\Play\EachSeatDesignation;
 use App\Plugin\Riftbound\Game\Play\PlayCard;
 use App\Plugin\Riftbound\Game\Play\SuspendedResolution;
+use App\Plugin\Riftbound\Game\Play\TargetZone;
 
 /**
  * **411.1 / 355.10.e — ce que le siège attendu peut désigner** sous « *Each player kills one of
@@ -45,6 +47,17 @@ final readonly class RiftboundEachSeatChoice
         }
 
         $step = $this->stepOf($effect, $suspended);
+
+        // `PlayCard` `#chaque-siege-garde` (task-162) — ce que le siège attendu peut encore GARDER.
+        if ($step?->effect instanceof EachSeatKeepsInstruction) {
+            $question = $this->keepingQuestion($board, $step->effect, $suspended);
+
+            return $question === null ? null : [
+                'suspended' => $suspended,
+                'actions' => $this->actions->forHand($suspended->stepIndex, $this->cards->describe($question['candidates'])),
+            ];
+        }
+
         $requirement = $step?->eachSeatDesignates;
 
         if ($step === null || $requirement === null) {
@@ -69,6 +82,38 @@ final readonly class RiftboundEachSeatChoice
         }
 
         return ['suspended' => $suspended, 'actions' => $actions];
+    }
+
+    /**
+     * <a id="une-main-gardee"></a>
+     * **107.1.d / 108.7 — la question est-elle publique ?** Le Board l'est (`#publique`) ; « *2 cards in
+     * THEIR hands* » (`Divine Judgment`) fait choisir dans une main, zone privée : son `detail` ne
+     * voyage qu'au siège qui choisit, comme une défausse.
+     */
+    public function isPublic(Boardgame $board, ?CompiledEffect $effect): bool
+    {
+        $suspended = $board->suspendedResolution();
+        $step = $suspended === null ? null : $this->stepOf($effect, $suspended);
+
+        if ($suspended === null || !$step?->effect instanceof EachSeatKeepsInstruction) {
+            return true;
+        }
+
+        $question = $this->keepingQuestion($board, $step->effect, $suspended);
+
+        return $question === null
+            || $step->effect->populations[$question['population']]['requirement']->zone !== TargetZone::Hand;
+    }
+
+    /**
+     * @return array{seatIndex: int, population: int, remaining: int, candidates: list<\App\Plugin\Riftbound\Game\CardInstance>}|null
+     */
+    private function keepingQuestion(Boardgame $board, EachSeatKeepsInstruction $keeps, SuspendedResolution $suspended): ?array
+    {
+        $item = $board->topChainItem();
+        $question = $item === null ? null : $this->designation->keepingQuestion($board, $item, $keeps, $suspended->stepIndex);
+
+        return $question !== null && $question['seatIndex'] === $suspended->seatIndex ? $question : null;
     }
 
     /** Le pas qui attend, ou `null` quand l'effet recompilé n'en porte plus (le corpus a bougé). */

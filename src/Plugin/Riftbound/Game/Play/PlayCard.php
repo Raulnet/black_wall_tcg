@@ -25,6 +25,7 @@ use App\Plugin\Riftbound\Game\Cleanup\CleanupTrigger;
 use App\Plugin\Riftbound\Game\Damage\BonusDamage;
 use App\Plugin\Riftbound\Game\Effect\CompiledEffect;
 use App\Plugin\Riftbound\Game\Effect\CostGatedInstruction;
+use App\Plugin\Riftbound\Game\Effect\EachSeatKeepsInstruction;
 use App\Plugin\Riftbound\Game\Effect\EffectExecutor;
 use App\Plugin\Riftbound\Game\Effect\EffectStep;
 use App\Plugin\Riftbound\Game\Effect\ExecutableEffect;
@@ -1158,7 +1159,7 @@ final readonly class PlayCard
 
             // 411.1 / 355.10.e — « *Each player kills one of their units* » : le ONZIÈME arrêt,
             // posé à chaque siège tour à tour (`#chaque-siege-designe`).
-            if ($effect->steps[$suspendedAt]->eachSeatDesignates !== null) {
+            if ($effect->steps[$suspendedAt]->asksEachSeat()) {
                 if ($this->openEachSeatDesignation($game, $item, $effect->steps[$suspendedAt], $suspendedAt, false)) {
                     return true;
                 }
@@ -3138,6 +3139,11 @@ final readonly class PlayCard
         int $stepIndex,
         bool $replacesTheOpenQuestion,
     ): bool {
+        // `EachSeatKeepsInstruction` `#garder-le-reste` (task-162) — chaque siège GARDE, le reste subit.
+        if ($step->effect instanceof EachSeatKeepsInstruction) {
+            return $this->openEachSeatKeeping($game, $item, $step->effect, $stepIndex, $replacesTheOpenQuestion);
+        }
+
         $requirement = $step->eachSeatDesignates
             ?? throw new \LogicException('Rule 411.1: this step is not designated by each player.');
         $eachSeat = $this->eachSeat
@@ -3201,6 +3207,111 @@ final readonly class PlayCard
     }
 
     /**
+     * <a id="chaque-siege-garde"></a>
+     * **411.1 / 355.10.e / 303.2.a — « *Each player chooses 2 units, … Recycle the rest* »**
+     * (`Divine Judgment`, `Cataclysmic Duel`, task-162) : la question de CHAQUE siège, dans l'ordre du
+     * tour à partir du Turn Player, une population puis l'autre, un objet à la fois
+     * ({@see EachSeatDesignation::keepingQuestion()}). Quand plus personne n'a de question, le
+     * complément subit l'action du pas, ENSEMBLE (`#le-reste-ensemble`) et `false` est rendu.
+     *
+     * @return bool `true` quand un siège a la question et que le plateau porte l'arrêt
+     */
+    private function openEachSeatKeeping(
+        Boardgame $game,
+        ChainItem $item,
+        EachSeatKeepsInstruction $keeps,
+        int $stepIndex,
+        bool $replacesTheOpenQuestion,
+    ): bool {
+        $eachSeat = $this->eachSeat
+            ?? throw new \LogicException('Rule 411.1: no reader of what each player may designate.');
+        $question = $eachSeat->keepingQuestion($game, $item, $keeps, $stepIndex);
+
+        if ($question !== null) {
+            if ($replacesTheOpenQuestion) {
+                $game->clearSuspendedResolution();
+            }
+
+            $game->suspendResolution(new SuspendedResolution(
+                $item->sourceInstanceId(),
+                $question['seatIndex'],
+                $stepIndex,
+                $question['remaining'],
+                SuspensionStage::EachSeatChoice,
+            ));
+
+            return true;
+        }
+
+        $this->performOnTheRest($game, $keeps->rest, $eachSeat->theRest($game, $item, $keeps, $stepIndex));
+
+        return false;
+    }
+
+    /**
+     * <a id="le-reste-ensemble"></a>
+     * **428 / 416 — le complément subit l'action, en UNE instruction** (`#chaque-siege-garde`).
+     *
+     * Un `kill` passe par la mort par instruction, objet après objet dans l'ordre des sièges (la forme
+     * de `#chaque-siege-designe`). Un `recycle` rend chaque carte sous le deck de son PROPRIÉTAIRE
+     * (416.1.c) : les runes sous le Rune Deck (416.1.b, 161.2.b), le reste — le Board et la main —
+     * sous le Main Deck, EN UNE FOIS par propriétaire (416.5, l'ordre aléatoire d'un seul acte).
+     * **Les runes vont une par une, et c'est un écart nommé** : la 416.5.a laisse à leur propriétaire
+     * l'ordre de plusieurs runes recyclées ensemble, une décision que ce moteur ne pose pas
+     * (`Recycle` `#une-rune-sous-son-deck`) — elles arrivent dans l'ordre de la Base.
+     *
+     * @param list<CardInstance> $rest
+     */
+    private function performOnTheRest(Boardgame $game, ExecutableEffect $action, array $rest): void
+    {
+        $eachSeat = $this->eachSeat
+            ?? throw new \LogicException('Rule 411.1: no reader of what each player may designate.');
+
+        if ($action === ExecutableEffect::Kill) {
+            foreach ($rest as $card) {
+                if ($game->locationOf($card->instanceId) !== null) {
+                    $this->kill->byInstruction($game, $card);
+                }
+            }
+
+            return;
+        }
+
+        $toMainDeck = [];
+
+        foreach ($rest as $card) {
+            $zone = null;
+
+            foreach ($game->allZones() as $candidate) {
+                if ($candidate->contains($card->instanceId)) {
+                    $zone = $candidate;
+
+                    break;
+                }
+            }
+
+            if ($zone === null) {
+                continue;
+            }
+
+            $zone->remove($card->instanceId);
+            $owner = $game->player($card->ownerIndex());
+
+            if ($eachSeat->isRune($card)) {
+                $this->recycleAction->runeToRuneDeck($game, $owner, $card);
+
+                continue;
+            }
+
+            $toMainDeck[$card->ownerIndex()][] = $card;
+        }
+
+        foreach ($toMainDeck as $ownerIndex => $cards) {
+            $this->recycleAction->toMainDeck($game, $game->player($ownerIndex), $cards, 'each_seat_keeps');
+        }
+    }
+
+    /**
      * `EffectStep` `#les-autres-choisissent` — d'où se lit la population d'un siège qui désigne : son
      * propre point de vue, ou celui du contrôleur du sort sans les objets déjà désignés à ce rang.
      *
@@ -3260,6 +3371,11 @@ final readonly class PlayCard
             ), '411.1', RefusalCode::NotYourSeat);
         }
 
+        // `#chaque-siege-garde` (task-162) — la réponse d'un siège qui GARDE.
+        if ($step->effect instanceof EachSeatKeepsInstruction) {
+            return $this->keepForEachSeat($game, $seatIndex, $step->effect, $suspended->stepIndex, $instanceId);
+        }
+
         $requirement = $step->eachSeatDesignates
             ?? throw new \LogicException('Rule 411.1: this step is not designated by each player.');
         $eachSeat = $this->eachSeat
@@ -3293,6 +3409,52 @@ final readonly class PlayCard
         $item->choose(EachSeatDesignation::key($suspended->stepIndex, $seatIndex), $instanceId);
 
         if ($this->openEachSeatDesignation($game, $item, $step, $suspended->stepIndex, true)) {
+            return true;
+        }
+
+        $game->answerSuspendedResolution();
+
+        return false;
+    }
+
+    /**
+     * **411.1 — le siège attendu garde un objet** (`#chaque-siege-garde`) ; la question passe à la
+     * suivante, et la dernière fait subir le reste.
+     *
+     * @throws TurnRuleViolationException 411.1 — pas un objet que ce siège peut garder ici
+     */
+    private function keepForEachSeat(
+        Boardgame $game,
+        int $seatIndex,
+        EachSeatKeepsInstruction $keeps,
+        int $stepIndex,
+        string $instanceId,
+    ): bool {
+        $eachSeat = $this->eachSeat
+            ?? throw new \LogicException('Rule 411.1: no reader of what each player may designate.');
+        $item = $game->topChainItem()
+            ?? throw new \LogicException('Rule 340.1: there is no Chain Item to resolve.');
+        $question = $eachSeat->keepingQuestion($game, $item, $keeps, $stepIndex);
+        $admitted = array_map(
+            static fn (CardInstance $card): string => $card->instanceId,
+            $question['candidates'] ?? [],
+        );
+
+        if ($question === null || $question['seatIndex'] !== $seatIndex || !in_array($instanceId, $admitted, true)) {
+            throw new TurnRuleViolationException(
+                sprintf('Rule 411.1: "%s" is not an object this player may keep here.', $instanceId),
+                '411.1',
+                RefusalCode::ActionNotOffered,
+            );
+        }
+
+        $kept = EachSeatKeepsInstruction::keptAt($item->choices(), $stepIndex, $seatIndex, $question['population']);
+        $item->choose(
+            EachSeatKeepsInstruction::keptKey($stepIndex, $seatIndex, $question['population'], count($kept)),
+            $instanceId,
+        );
+
+        if ($this->openEachSeatKeeping($game, $item, $keeps, $stepIndex, true)) {
             return true;
         }
 

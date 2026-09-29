@@ -2140,7 +2140,8 @@ final readonly class RiftboundPlayCardAction
         return $this->activationCostChoice->isPublic($board)
             // 107.1.d — « *each player kills one of their units* » désigne sur le Board, public
             // ({@see RiftboundEachSeatChoice} `#publique`).
-            || $board->suspendedResolution()?->stage->asksEachSeatToChoose() === true
+            || ($board->suspendedResolution()?->stage->asksEachSeatToChoose() === true
+                && $this->eachSeatChoice->isPublic($board, $this->eachSeatEffect($board)))
             // 108.2.d (task-156) — le Trash est public ({@see SuspensionStage} `#dans-son-trash`).
             || $board->suspendedResolution()?->stage->asksForACardInTrash() === true;
     }

@@ -3655,6 +3655,27 @@ final readonly class RiftboundEffectCompiler
     }
 
     /**
+     * **411.1 / 355.10.e — chaque siège garde, le reste subit** ({@see EachSeatKeepsShape}).
+     *
+     * @param list<mixed>      $siblings
+     * @param list<EffectStep> $steps
+     *
+     * @throws EffectNotCompilable
+     */
+    private function keptByEachSeatInto(array $siblings, int $at, array &$steps): int
+    {
+        $read = EachSeatKeepsShape::read($siblings, $at);
+
+        if ($read === null) {
+            return 0;
+        }
+
+        $steps[] = new EffectStep($read['instruction']);
+
+        return $read['consumed'];
+    }
+
+    /**
      * <a id="les-autres-choisissent"></a>
      * **411.1 / 355.10.e / 303.2.a — « *Starting with the next player, each other player chooses a
      * unit you don't control that hasn't been chosen for this spell. Kill those units.* »**
@@ -6782,6 +6803,9 @@ final readonly class RiftboundEffectCompiler
                 // 411.1 / 355.10.e — « *each other player chooses a unit you don't control …. Kill
                 // those units* » (`King's Edict`, task-161, `#les-autres-choisissent`) : deux nœuds, un geste.
                 $read = $read > 0 ? $read : $this->chosenByTheOthersInto($siblings, $taken, $steps);
+                // 411.1 / 355.10.e — « *each player chooses 2 units, … Recycle the rest* » (`Divine
+                // Judgment`, task-162, `EachSeatKeepsShape`) : 1 + N nœuds, un geste.
+                $read = $read > 0 ? $read : $this->keptByEachSeatInto($siblings, $taken, $steps);
 
                 if ($read > 0) {
                     $taken += $read;

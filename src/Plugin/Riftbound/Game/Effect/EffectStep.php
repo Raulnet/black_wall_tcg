@@ -1082,6 +1082,16 @@ final readonly class EffectStep
     }
 
     /**
+     * **411.1 / 355.10.e — chaque siège choisit-il en résolution à ce rang ?** Qu'il désigne ce qui
+     * subit (`#chaque-siege-designe`) ou ce qu'il GARDE (`EachSeatKeepsInstruction`
+     * `#garder-le-reste`, task-162) : le même arrêt, `each_seat_choice`.
+     */
+    public function asksEachSeat(): bool
+    {
+        return $this->eachSeatDesignates !== null || $this->effect instanceof EachSeatKeepsInstruction;
+    }
+
+    /**
      * Voir `#coherence`.
      */
     private function assertCoherent(): void

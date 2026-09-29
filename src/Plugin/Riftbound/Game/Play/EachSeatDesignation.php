@@ -6,6 +6,8 @@ namespace App\Plugin\Riftbound\Game\Play;
 
 use App\Plugin\Riftbound\Game\Boardgame;
 use App\Plugin\Riftbound\Game\CardInstance;
+use App\Plugin\Riftbound\Game\Chain\ChainItem;
+use App\Plugin\Riftbound\Game\Effect\EachSeatKeepsInstruction;
 use App\Plugin\Riftbound\Game\Layers\PrintedCharacteristics;
 
 /**
@@ -67,6 +69,18 @@ final readonly class EachSeatDesignation
     ): array {
         $viewpoint = $describedFor ?? $seatIndex;
 
+        // 411.1 — « *2 cards in THEIR hands* » (`Divine Judgment`, task-162, `#une-main-gardee`) : la
+        // main du siège qui désigne, zone privée (108.7) — la seule population hors du Board.
+        if ($requirement->zone === TargetZone::Hand) {
+            return array_values(array_filter(
+                $game->player($seatIndex)->hand->cards(),
+                fn (CardInstance $card): bool => array_filter(
+                    $this->printed->cardTypesOf($card),
+                    static fn (string $type): bool => $requirement->admitsType($type),
+                ) !== [] || $requirement->cardTypeIds === [],
+            ));
+        }
+
         $board = [];
 
         foreach ($game->players() as $player) {
@@ -91,6 +105,112 @@ final readonly class EachSeatDesignation
                     static fn (string $type): bool => $requirement->admitsType($type),
                 ) !== [],
         ));
+    }
+
+    /**
+     * <a id="la-question-de-garder"></a>
+     * **411.1 / 359.3.e.11 — la prochaine question de « *each player chooses N … Recycle the rest* »**
+     * (`EachSeatKeepsInstruction` `#garder-le-reste`) : le premier siège, dans l'ordre reçu, dont une
+     * population n'est pas encore gardée en entier, avec ce qu'il peut encore garder.
+     *
+     * Une population dont le siège a autant d'objets que le nombre, ou moins, est gardée ENTIÈRE sans
+     * question — une question à réponse unique ne se pose pas —, donc rien n'y est écrit : c'est une
+     * fonction pure de l'item et du plateau, que la boucle, l'offre et la garde lisent identiquement
+     * (`#jamais-deux-listes`).
+     *
+     * @return array{seatIndex: int, population: int, remaining: int, candidates: list<CardInstance>}|null
+     */
+    public function keepingQuestion(
+        Boardgame $game,
+        ChainItem $item,
+        EachSeatKeepsInstruction $keeps,
+        int $rank,
+    ): ?array {
+        foreach (self::turnOrder($game) as $seatIndex) {
+            foreach ($keeps->populations as $index => $population) {
+                $all = $this->candidates($game, $seatIndex, $population['requirement']);
+
+                if (count($all) <= $population['count']) {
+                    continue;
+                }
+
+                $kept = EachSeatKeepsInstruction::keptAt($item->choices(), $rank, $seatIndex, $index);
+
+                if (count($kept) >= $population['count']) {
+                    continue;
+                }
+
+                return [
+                    'seatIndex' => $seatIndex,
+                    'population' => $index,
+                    'remaining' => $population['count'] - count($kept),
+                    'candidates' => array_values(array_filter(
+                        $all,
+                        static fn (CardInstance $card): bool => !in_array($card->instanceId, $kept, true),
+                    )),
+                ];
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * **« *the rest* »** — ce que personne n'a gardé : pour chaque siège et chaque population, ses
+     * objets moins ceux qu'il a gardés (une population sous son nombre est gardée entière).
+     *
+     * @return list<CardInstance>
+     */
+    public function theRest(
+        Boardgame $game,
+        ChainItem $item,
+        EachSeatKeepsInstruction $keeps,
+        int $rank,
+    ): array {
+        $rest = [];
+
+        foreach (self::turnOrder($game) as $seatIndex) {
+            foreach ($keeps->populations as $index => $population) {
+                $all = $this->candidates($game, $seatIndex, $population['requirement']);
+
+                if (count($all) <= $population['count']) {
+                    continue;
+                }
+
+                $kept = EachSeatKeepsInstruction::keptAt($item->choices(), $rank, $seatIndex, $index);
+
+                foreach ($all as $card) {
+                    if (!in_array($card->instanceId, $kept, true)) {
+                        $rest[] = $card;
+                    }
+                }
+            }
+        }
+
+        return $rest;
+    }
+
+    /**
+     * 303.2.a — les sièges dans l'ordre du tour, à partir du Turn Player.
+     *
+     * @return list<int>
+     */
+    private static function turnOrder(Boardgame $game): array
+    {
+        $count = count($game->players());
+        $seats = [];
+
+        for ($offset = 0; $offset < $count; ++$offset) {
+            $seats[] = ($game->turnPlayerIndex() + $offset) % $count;
+        }
+
+        return $seats;
+    }
+
+    /** 416.1.b / 161.2.b — une rune se recycle sous le RUNE Deck, pas sous le Main Deck. */
+    public function isRune(CardInstance $card): bool
+    {
+        return in_array('rune', $this->printed->cardTypesOf($card), true);
     }
 
     /**

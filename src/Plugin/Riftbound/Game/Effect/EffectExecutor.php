@@ -403,7 +403,7 @@ final readonly class EffectExecutor
 
             // 411.1 / 355.10.e — chaque siège désigne en résolution : `PlayCard` pose les questions
             // et fait mourir l'ensemble ({@see EffectStep} `#chaque-siege-designe`).
-            if ($step->eachSeatDesignates !== null) {
+            if ($step->asksEachSeat()) {
                 return $index;
             }
 

@@ -176,6 +176,9 @@ final class RefusalCodeTest extends TestCase
             'NobodyIsAwaited',
             'NotYourSeat',
             'ActionNotOffered',
+            // 411.1 (task-162) — `keepForEachSeat()` : un objet que ce siège ne peut pas GARDER à cette
+            // question (`PlayCard` `#chaque-siege-garde`) ; une liste peut être contournée.
+            'ActionNotOffered',
             // 436.1 (task-136) — la carte désignée n'est PAS parmi celles du LOT, c'est-à-dire
             // plus sur le dessus du Main Deck. Troisième jumelle du `recyclePredicted()` et du
             // `takeRevealed()` ci-dessus, et pour la même raison : les trois répondent à la MÊME
