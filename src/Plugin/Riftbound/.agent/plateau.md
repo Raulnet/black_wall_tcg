@@ -681,6 +681,14 @@ questions `choice` par siège, dont deux sur la MAIN, masquées au spectateur. L
 moteur et par `POST /action` (`GameSessionMysticReversalTest`), jamais par le navigateur : aucune liste ne
 porte les cartes.
 
+<a id="le-power-bi-domaine-au-navigateur"></a>
+**LE POWER D'UNE CARTE BI-DOMAINE N'A JAMAIS ÉTÉ VU À L'ÉCRAN** (task-163, consigné, zéro ligne de JS). Le
+reste-à-payer de l'attente `pay` porte une clef `powerOneOf: {domains, amount}` quand la carte demande un `[C]`
+payable dans l'un OU l'autre de ses domaines (135.2.e.6.c, `routing.md`) ; `power` reste vide dans ce cas.
+L'écran ne lit que `energy` et `power` : il affichera un reste dû sans Power alors qu'un Power est dû. Le geste,
+lui, ne change pas — le joueur tape la rune qu'il veut, et le chemin est tenu par `POST /action`
+(`GameSessionBiDomainPowerTest`), jamais par le navigateur.
+
 <a id="le-bannissement-na-aucune-case"></a>
 **LE BANNISSEMENT N'A AUCUNE CASE SUR LE PLATEAU** (task-94, **zéro ligne de JS écrite**). La 108.6
 en fait une zone **publique** — au même titre que le Trash (108.2.d), qui a son tiroir depuis la

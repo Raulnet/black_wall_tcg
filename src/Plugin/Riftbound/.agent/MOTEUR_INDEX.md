@@ -26,7 +26,7 @@
 | [`12-montants-derives.md`](moteur/12-montants-derives.md) | 17 Ko | ~4132 | 12 |
 | [`13-permissions.md`](moteur/13-permissions.md) | 22 Ko | ~5566 | 12 |
 | [`14-couts-additionnels.md`](moteur/14-couts-additionnels.md) | 18 Ko | ~4379 | 9 |
-| [`15-rune-pool-et-total-cost.md`](moteur/15-rune-pool-et-total-cost.md) | 15 Ko | ~3806 | 8 |
+| [`15-rune-pool-et-total-cost.md`](moteur/15-rune-pool-et-total-cost.md) | 17 Ko | ~4246 | 9 |
 | [`16-grain-du-refus-et-declenchements.md`](moteur/16-grain-du-refus-et-declenchements.md) | 18 Ko | ~4418 | 9 |
 | [`17-sujet-des-declenchements.md`](moteur/17-sujet-des-declenchements.md) | 23 Ko | ~5775 | 18 |
 | [`18-charge-utile-et-structure-du-tour.md`](moteur/18-charge-utile-et-structure-du-tour.md) | 20 Ko | ~5084 | 10 |
@@ -187,6 +187,7 @@
 | `#des-buffs-depenses-pour-payer` | [`14-couts-additionnels.md`](moteur/14-couts-additionnels.md#des-buffs-depenses-pour-payer) | « *SPEND ANY NUMBER OF BUFFS* » MULTIPLIE LA REMISE PAR LES BUFFS INSCRITS SUR L'ITEM | 356.4, 355, 702.2 |
 | `#les-poches-flechees` — ### Le Rune Pool porte des POCHES FLÉCHÉES (377.2.b, 429.1, 002 — schéma 1.45) | [`15-rune-pool-et-total-cost.md`](moteur/15-rune-pool-et-total-cost.md#les-poches-flechees) | aucune règle numérotée | 166, 002, 377.2.b, 308, 353, 399, 383.3, 054, 316.3, 163.2 |
 | `#luniversel-du-pool` — ### Le Rune Pool porte une colonne UNIVERSELLE (163.2.b, schéma 1.47) | [`15-rune-pool-et-total-cost.md`](moteur/15-rune-pool-et-total-cost.md#luniversel-du-pool) | Il paie EN DERNIER, et aucune question n'est posée | 163.2.a, 163.2.b, 054, 809.1.c.1, 357.1.a, 135.2.e.5 |
+| `#le-power-bi-domaine` — ### Le Power d'une carte BI-DOMAINE se paie dans l'un OU l'autre (135.2.e.6.c, 103.1.b.4, 357.1.a) | [`15-rune-pool-et-total-cost.md`](moteur/15-rune-pool-et-total-cost.md#le-power-bi-domaine) | Les trois lecteurs du Total Cost suivent | 135.2.e.6.c, 103.1.b.4, 357.1.a |
 | `#le-total-cost` — ### Le Total Cost (356) se CALCULE en un seul endroit | [`15-rune-pool-et-total-cost.md`](moteur/15-rune-pool-et-total-cost.md#le-total-cost) | règle | 356.2, 805, 809.1, 356.3, 356.4, 356.6, 131, 317.2, 358.2, 356.4.a, 740.1.a |
 | `#la-remise-du-sort-sur-lui-meme` | [`15-rune-pool-et-total-cost.md`](moteur/15-rune-pool-et-total-cost.md#la-remise-du-sort-sur-lui-meme) | « *THE CARD BEING PLAYED* » EST AUSSI UN SORT QUI SE REMISE LUI-MÊME | 356.4, 359.3, 150, 439.2, 469, 419.1.a, 478, 476, 106, 355.5, 356 |
 | `#lentree-et-la-sortie` | [`15-rune-pool-et-total-cost.md`](moteur/15-rune-pool-et-total-cost.md#lentree-et-la-sortie) | LE PAIEMENT RECHIFFRE DEPUIS L'ENTRÉE DU CALCUL, JAMAIS DEPUIS LA SORTIE | 829.1.c.1, 356.4, 356.4.e, 356.4.c.1, 356.3, 356.6, 821.1.c.2, 821.1.c.6, 135.2.e |

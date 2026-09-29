@@ -102,6 +102,27 @@ la grammaire a perdue, **zéro occupant** de part et d'autre. Somme close des di
 non-entrante bute et remesures CPU :
 [task-112](../../../../../docs/tasks/task-112-le-power-universel.md#mesures).
 
+<a id="le-power-bi-domaine"></a>
+### Le Power d'une carte BI-DOMAINE se paie dans l'un OU l'autre (135.2.e.6.c, 103.1.b.4, 357.1.a)
+
+La 135.2.e.6.c lit le `[C]` d'une carte à plusieurs domaines « *any power of that card's Domains* » : le coût
+imprimé de `Siphon Power` (Mind / Order, `[2][C]`) se paie avec 1 Power Mind **ou** 1 Power Order, celui de
+`Stormbringer` (`[6][C][C]`) avec n'importe quel mélange de Fury et de Body. La 103.1.b.4 garantit que le deck
+porte des runes des deux. **Un seul site le sait** : `CardCost::$anyOfDomains` (`CardCost` `#lun-ou-lautre`),
+posé par `CardCost::printed()` et par lui seul ; tout ce qui rechiffre un coût (remise, dispense, `[Accelerate]`)
+passe par `withAmounts()` et garde la lecture, et une addition qui mêle deux ensembles de domaines la perd — un
+Power « un de chaque » reste **non représentable** et n'est pas offert.
+
+**Les trois lecteurs du Total Cost suivent** : la couverture (`CardCost::coveredBy()`, la somme des colonnes
+acceptées, l'universel en renfort), les façons de payer (`PaymentSolver` `#lun-ou-lautre` : le pool d'abord, puis
+une répartition du reste dû sur les domaines acceptés) et le paiement (`RunePoolPayment` `#lun-ou-lautre` :
+colonnes triées, puis l'universel). **Le choix de la rune est celui du siège** (357.1.a) : deux runes qui
+conviennent font deux options — un humain tape celle qu'il veut, une machine laisse `most_runes_ready` trancher,
+l'égalité tombant sur l'ordre du solveur — ; une seule qui couvre en fait une, et rien n'est demandé. Quelle
+colonne du POOL paie quand il porte les deux n'est pas une question (`RunePoolPayment` `#un-choix-non-offert`).
+Le reste-à-payer publie `powerOneOf` (`routing.md`, attente `pay`). Aucun schéma : un coût est imprimé, jamais
+stocké.
+
 <a id="le-total-cost"></a>
 ### Le Total Cost (356) se CALCULE en un seul endroit
 
