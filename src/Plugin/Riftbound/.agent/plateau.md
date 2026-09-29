@@ -30,8 +30,8 @@ qu'il dessine déjà (une instance, une case, un rang servi) ; `POST /action` v�
 
 - **la question OUVERTE gagne le nœud.** Quand deux modules promettent un geste sur la même carte,
   celui qui répond à l'attente en cours retire la marque de l'autre, qui la repose à l'état suivant
-  (`target.js` contre `move.js`, `discard.js` contre `drag.js`, le tiroir du Trash contre le glissé
-  de défausse). Posée une fois, appliquée trois, c'est une règle et non un cas ;
+  (`designate.js` contre `move.js` et `drag.js`, le tiroir du Trash contre le glissé de défausse).
+  Posée une fois, appliquée trois, c'est une règle et non un cas ;
 - **l'écran n'affiche et ne compare que ce que le serveur NOMME.** Décrire une capacité, un
   Battlefield ou une carte demande le corpus, que le navigateur n'a pas ; comparer deux versions de
   plan est une **égalité de deux chaînes servies**, jamais une dérivation ;
@@ -39,7 +39,7 @@ qu'il dessine déjà (une instance, une case, un rang servi) ; `POST /action` v�
   position d'affichage, `rank` est une position de règle, et les confondre enverrait un ordre que
   personne n'a donné dès le premier réordonnancement. Le cas n'est pas théorique — deux entrées
   peuvent porter la même carte, et même la même instance (808.2.a) ;
-- **la promesse et le gestionnaire arrivent ensemble ou pas du tout** (`target.js claim()`). Un
+- **la promesse et le gestionnaire arrivent ensemble ou pas du tout** (`designate.js claim()`). Un
   `role="button"` ou un `cursor: grab` dessiné sans écouteur promet un geste que personne n'entend ;
 - **un geste au glissé a toujours une alternative** (RFT-UX-006) — clavier ou menu contextuel. Le
   menu est une **seconde porte**, jamais un remplacement : un parcours vérifie que les deux chemins
@@ -270,7 +270,8 @@ fait de l'Information Publique. Ce qu'une spécification doit trancher :
 dans `[data-turn-actions]`, devant le contrôle principal, un bouton par verbe que `awaiting.detail.answers` sert
 (`keep`, `done`, `pay`, `accept`, `decline`, `amount`) et par entrée que le `detail` énumère (modes, cases, joueurs,
 parts d'une répartition) ; il nomme la source et son contrôleur quand la carte est adverse. Il ne prend une question
-que si aucun module ne la prend : les candidates qui sont des cartes dessinées restent à `target.js` et `discard.js`.
+que si aucun module ne la prend : une candidate qu'une case dessine reste à la désignation, une candidate sans case y
+devient une face (`#designer-partout`).
 Aucun bouton n'est pré-choisi ni focalisé ; les réponses se parcourent au `Tab` et s'activent à `Entrée` / `Espace`,
 sans touche nouvelle. **Remontée au design** : le thème n'a aucun composant pour une rangée de réponses — le panneau
 emploie le bouton du bandeau (`btn-outline-light btn-sm`) et les utilitaires de Bootstrap (`d-flex flex-wrap gap-2`),
@@ -278,21 +279,37 @@ et une borne de montant ou une répartition longue étire le bandeau (`.rb-bd-tu
 spécification doit trancher : une surface de réponses — sur l'item de la Chain, sous la ligne d'attente ou en panneau
 contextuel (UX §55) — et un contrôle de nombre.
 
+<a id="designer-partout"></a>
+**UNE CANDIDATE SERVIE SE DÉSIGNE OÙ QU'ELLE SOIT** (task-173). `public/js/session/designate.js` est la seule
+désignation de l'écran, sous `target` (355.8) comme sous `choice` (422.1.a et ses énumérateurs) : il cherche le nœud
+qui porte l'`instanceId` servi — une unité, un gear, le carton d'un Battlefield (`.rb-bd__bfcard`), la Legend Zone,
+la Chain, la main, une ligne du tiroir du Trash — et le marque `.fx-target`, au clic et à `Entrée` / `Espace`. Le
+tiroir s'ouvre sur le premier Trash qui porte une candidate, une fois par question, et se referme quand elle est
+tranchée. Ce qu'aucune case ne dessine — le dessus d'un deck, un lot regardé ou révélé, la main d'en face — devient
+une FACE du panneau des réponses, dans l'ordre servi (⚖️ n°1 de la task-173, tranché en A). L'objet d'une question
+qui n'est pas une candidate (l'unité en suspens d'un Replacement, le membre d'un « *for each* ») prend `.fx-select`.
+Le glissé de la main vers la défausse reste l'alternative d'une candidate de la main (`discard.js`). **Remontées au
+design** : une face hors d'une case n'a aucun composant (une hauteur posée dans `rb-bd-target.css`, et le bandeau
+s'étire) ; `.fx-target` est employé sur une ligne de tiroir et sur un carton de lieu, deux contextes que le thème n'a
+pas dessinés ; `.fx-select` y dit « l'objet de la question », un sens que la section 30.4 ne lui donne pas ; et un item
+de la Chain désigné par sa SOURCE (`Not So Fast`) marque la carte du plateau sans rien qui la relie à l'item — la
+surimpression de B (`#refonte-chaine-et-trash`) reste la cible.
+
 <a id="predire-au-navigateur"></a>
-**UNE PRÉDICTION SE CLÔT AU PANNEAU, SES CARTES NE SE MONTRENT PAS.** « *Je garde le reste* »
+**UNE PRÉDICTION SE RÉPOND AU PANNEAU, SES CARTES Y SONT DES FACES.** « *Je garde le reste* »
 (`predict:{rang}:keep`, 436.1.a) est un bouton du panneau des réponses (`#le-panneau-des-reponses`), dessiné
 **seulement** quand l'attente sert le verbe `keep` — il l'est sur un « *You may play one* » et pas sur un « *Put 1
-into your hand* » (lot regardé, task-136), et c'est `answers` qui le dit. Ce qui reste ouvert est **où l'on montre
-les candidates** : le dessus d'un deck n'est pas une case (108.2.a — face visible pour le seul siège attendu, ou pour
-les deux après un `reveal`, 424.1), et `discard.js` ne marque que la main — la task-173 (`désigner partout`).
+into your hand* » (lot regardé, task-136), et c'est `answers` qui le dit. Les candidates, le dessus d'un deck, n'ont
+aucune case (128.4 — servies au seul siège attendu, ou aux deux après un `reveal`, 424.1) : elles sont des faces du
+même panneau, dans l'ordre du regard (`#designer-partout`).
 **Aucun siège CPU n'y mène** : `keeps_top_card` garde tout.
 
 <a id="nommer-une-case-en-resolution"></a>
 **UNE DESTINATION SE NOMME AU PANNEAU** (449.1). L'attente `choice` qui sert `locations[{id, index, name}]` se répond
 par un bouton par case (`location:{rang}:{id}`, `#le-panneau-des-reponses`) : le `name` servi d'un Battlefield, et
 « Base » pour la Base, qui n'en imprime aucun (141.1) — l'étiquette est une décision d'écran. Ce qui reste ouvert est le
-geste **direct** sur la case (`.rb-bd__bf`, la Base), un quatrième contexte de `.fx-target` et le premier sans carte —
-la task-173. Un siège CPU y mène sur les deux paires de mesure (la 439.2.b.1 fait nommer la case d'un token,
+geste **direct** sur la case (`.rb-bd__bf`, la Base), un contexte de `.fx-target` sans carte : une case n'est pas une
+candidate, et la désignation ne marque que des objets. Un siège CPU y mène sur les deux paires de mesure (la 439.2.b.1 fait nommer la case d'un token,
 `first_location` prend la Base).
 
 <a id="designer-un-joueur"></a>
@@ -324,7 +341,7 @@ le dit. Un siège CPU y mène sur les deux paires de mesure (`Singularity`, `Lux
 max}]` et `remaining` (le MONTANT restant) se répond par un bouton par candidate et par montant de SA borne servie
 (`split:{rang}:{instance}:{montant}`, `#le-panneau-des-reponses`) — l'écran ne calcule rien, la 355.14.g est déjà dans
 `min`. L'entrée d'offre porte `splitInstanceId` et pas `instanceId` : aucun menu contextuel ne s'y pose. Ce qui reste
-ouvert est le geste sur la carte elle-même (un nombre posé sur la cible) — la task-173. Un siège CPU y mène dès qu'une
+ouvert est le geste sur la carte elle-même (un nombre posé sur la cible). Un siège CPU y mène dès qu'une
 liste porte `Volibear, Furious`.
 
 <a id="unless-a-lautre-siege"></a>
@@ -357,11 +374,10 @@ qu'une autre carte imprime** (le serveur ne sert aucun libellé, seulement la ca
 prend l'identifiant servi par l'offre — le compte est dans la mesure de la task-149.
 
 <a id="un-kill-de-cout-au-navigateur"></a>
-**ET LE KILL QUI DÉSIGNE N'A PAS DE PORTE NON PLUS** (task-149, **zéro ligne de JS**) : le coût de
-`Malzahar, Fanatic` pose l'attente `choice` de la 1.44 avec des candidates du **Board** — publiques
-(107.1.d), servies aux deux sièges. Le module qui répond aux `choice:` d'un coût glisse une carte
-de la main ou du Trash ; une unité du plateau n'y a aucun geste, et c'est le **troisième** contexte
-de `.fx-target` pour la même question (`#refonte-chaine-et-trash`).
+**LE KILL QUI DÉSIGNE SE DÉSIGNE SUR LE PLATEAU** : le coût de `Malzahar, Fanatic` pose l'attente
+`choice` avec des candidates du **Board** — publiques (107.1.d), servies aux deux sièges —, et la
+désignation les marque là où elles sont (`#designer-partout`). Aucune liste ne porte la carte ; le
+geste est celui que `Cull the Weak` fait jouer à un humain (`tuer-une-unite`).
 
 <a id="un-tour-supplementaire"></a>
 **UN TOUR SUPPLÉMENTAIRE NE SE VOIT NULLE PART** (task-150, schéma 1.61, **zéro ligne de JS**). `Time
@@ -372,11 +388,11 @@ spécification doit trancher : où se lit « *tour supplémentaire* » (le marqu
 si l'écran montre la file entière ou seulement le prochain siège.
 
 <a id="chaque-joueur-regarde-au-navigateur"></a>
-**ET LE LOT DE L'ADVERSAIRE ARRIVE SANS PORTE PROPRE** (task-150, `Promising Future`) : la question
-de la 436.1 est posée à CHAQUE siège, l'un après l'autre, au même rang — donc un joueur humain reçoit
-une attente `choice` au milieu de la résolution d'un sort ADVERSE, sur le dessus de SON deck (108.2.a,
-masquée pour l'autre siège). C'est la forme de `#predire-au-navigateur` sans le « *keep* » (« *chooses
-one* » n'est pas un « you may »), et la même porte manque.
+**LE LOT DE L'ADVERSAIRE SE RÉPOND AU PANNEAU** (task-150, `Promising Future`) : la question de la
+436.1 est posée à CHAQUE siège, l'un après l'autre, au même rang — donc un joueur humain reçoit une
+attente `choice` au milieu de la résolution d'un sort qui peut être ADVERSE, sur le dessus de SON deck
+(128.4, masqué pour l'autre siège). Ses candidates sont des faces du panneau, sans « *keep* »
+(« *chooses one* » n'est pas un « you may ») ; le plateau `lot-regarde` y mène un humain sur sa carte.
 
 <a id="une-valeur-de-prevent"></a>
 **UNE VALEUR DE PREVENT NE SE VOIT NULLE PART** (task-151, schéma 1.62, **zéro ligne de JS**).
@@ -388,42 +404,41 @@ fenêtre « *tous les dégâts de sorts et capacités* » se montre au niveau de
 
 <a id="un-membre-demande"></a>
 **UNE QUESTION « *FOR EACH … YOU MAY* » SE RÉPOND AU PANNEAU, SUR SON MEMBRE** (702.2.b, `Overt Operation`). Le
-panneau compose `rescost:{verbe}:{memberInstanceId}` et non l'instance de la source. Ce qui reste ouvert est de
-**montrer** l'unité demandée sur le plateau pendant les N questions successives — la task-173.
+panneau compose `rescost:{verbe}:{memberInstanceId}` et non l'instance de la source, et l'unité demandée est marquée
+`.fx-select` sur le plateau pendant chacune des N questions (`#designer-partout`).
 
 <a id="chaque-siege-designe-au-navigateur"></a>
-**« *EACH PLAYER KILLS ONE OF THEIR UNITS* » POSE UNE ATTENTE `choice` SUR LE BOARD, ET À L'ADVERSAIRE**
-(task-154, schéma 1.63, **zéro ligne de JS**). `Cull the Weak` et `Acceptable Losses` posent l'arrêt
-`each_seat_choice` à chaque siège tour à tour : un joueur humain reçoit une attente `choice` au milieu
-de la résolution d'un sort ADVERSE, avec des candidates du **Board** (ses propres unités ou gear,
-publiques). C'est le contexte de `#un-kill-de-cout-au-navigateur` — une unité du plateau n'a aucun
-geste de `choice:` — posé à l'autre siège. Ce qu'une spécification doit trancher : comment l'écran dit
-« *désigne une de tes unités à tuer* » quand le sort n'est pas le tien.
+**« *EACH PLAYER KILLS ONE OF THEIR UNITS* » SE DÉSIGNE SUR LE PLATEAU** (task-154, `Cull the Weak`,
+`Acceptable Losses`) : l'arrêt `each_seat_choice` pose à chaque siège tour à tour une attente `choice`
+dont les candidates sont ses unités ou gear du **Board** ; la désignation les marque là où elles sont,
+et le panneau nomme la source et son contrôleur quand le sort est adverse (`#designer-partout`, plateau
+`tuer-une-unite`). Ce qui reste ouvert : dire « *désigne une de tes unités à TUER* » — le verbe de
+l'instruction n'est pas servi, et la marque dit « Désigner ».
 
 <a id="decliner-au-navigateur"></a>
 **« *EACH PLAYER MAY RETURN A UNIT* » SE DÉCLINE AU PANNEAU** (411.1, `Whirlwind`) : le verbe `keep` y est servi et le
 panneau compose `predict:{rang}:keep`, libellé « Garder » — un libellé par verbe, pas par question. Les candidates
-du Board de cette attente n'ont pas de geste de carte — `#chaque-siege-designe-au-navigateur`, la task-173.
+du Board de cette attente se désignent sur le plateau (`#designer-partout`).
 
 <a id="arreter-de-tuer-au-navigateur"></a>
 **« *KILL ANY NUMBER OF FRIENDLY UNITS* » S'ARRÊTE AU PANNEAU** (355.13, `Commander Ledros`) : le verbe `keep` est
 servi sous l'attente du coût et le panneau compose `predict:{rang}:keep` — l'identifiant du moteur, qui n'est **pas**
-un `choice:{rang}:keep`. Restent ouverts la remise déjà acquise (`detail.killed` du journal, non servie) et le geste
-sur les unités du Board — `#un-kill-de-cout-au-navigateur`, la task-173.
+un `choice:{rang}:keep`. Les unités du Board se désignent sur le plateau (`#designer-partout`) ; reste ouverte la
+remise déjà acquise (`detail.killed` du journal, non servie).
 
 <a id="designer-dans-son-trash-au-navigateur"></a>
-**« *RECYCLE 3 FROM YOUR TRASH* » OUVRE UNE ATTENTE `choice` SUR LE TRASH** (task-156, **zéro ligne de
-JS**). L'arrêt `trash_choice` (`Dr. Mundo, Expert`) sert des `choice:{rang}:{instance}` dont les cartes
-sont dans le Trash du siège, zone publique (108.2.d) : l'écran les dessine aujourd'hui comme une main.
-Ce qu'une spécification doit trancher est où les montrer — le Trash ouvert, ou une liste — et comment
-dire qu'il en reste N à désigner.
+**« *RECYCLE 3 FROM YOUR TRASH* » SE DÉSIGNE DANS LE TIROIR** (task-156, `Dr. Mundo, Expert`). L'arrêt
+`trash_choice` sert des `choice:{rang}:{instance}` dont les cartes sont dans le Trash du siège (108.2.d) :
+la question ouvre le tiroir, ses lignes se marquent, il se redessine d'une question à l'autre et se
+referme quand la dernière est tranchée ; `remaining` est imprimé par la ligne d'attente
+(`#designer-partout`, plateau `recycler-du-trash`). Ce qui reste ouvert est la vue qu'on PARCOURT
+(`#refonte-chaine-et-trash`).
 
 <a id="designer-un-battlefield-au-navigateur"></a>
-**« *CHOOSE A BATTLEFIELD* » SERT UN BATTLEFIELD COMME CANDIDATE** (task-157, **zéro ligne de JS**). Une
-attente `target` peut désormais offrir le carton d'un Battlefield (`target:{rang}:{instance}`, `location:
-battlefield:N` — `Siphon Power`, `Stormbringer`, `Stare Down`) : l'écran les dessine comme des unités,
-qu'il n'y a pas. Ce qu'une spécification doit trancher est comment désigner le Battlefield lui-même sur
-le plateau.
+**« *CHOOSE A BATTLEFIELD* » SE DÉSIGNE SUR LE CARTON DU LIEU** (task-157). Une attente `target` peut
+offrir le carton d'un Battlefield (`target:{rang}:{instance}`, `location: battlefield:N` — `Stormbringer`,
+`Siphon Power`, `Stare Down`) : `.rb-bd__bfcard` porte l'instance servie et se marque, au clic comme au
+clavier (`#designer-partout`, plateau `designer-un-battlefield`).
 
 <a id="deux-cartes-cachees-au-navigateur"></a>
 **UNE FACEDOWN ZONE PEUT PORTER DEUX CARTES** (task-159, **zéro ligne de JS**). `Bandle Tree` porte
@@ -434,8 +449,9 @@ comment l'écran montre deux cartes face cachées au même lieu, et le plafond q
 <a id="un-remplacement-optionnel-au-navigateur"></a>
 **UN REPLACEMENT OPTIONNEL SE RÉPOND AU PANNEAU** (371.2.a, `The Boss`, `Unlicensed Armory`) : `answers` sert
 `accept` seulement si le pool couvre et que la source est prête, `decline` toujours, et le panneau compose
-`replace:{verbe}:{replacement.instanceId}` ; les taps de la 444.2.c se font sur les runes, comme pour tout paiement. Ce
-qui reste ouvert est de montrer l'unité EN SUSPENS — elle n'est pas morte (370.1.c) et rien ne la marque.
+`replace:{verbe}:{replacement.instanceId}` ; les taps de la 444.2.c se font sur les runes, comme pour tout paiement.
+L'unité EN SUSPENS — elle n'est pas morte (370.1.c) — est marquée `.fx-select` pendant la question
+(`#designer-partout`).
 
 <a id="un-montant-au-navigateur"></a>
 **« *PAY ANY AMOUNT OF [A]* » SE PAIE AU PANNEAU** (204.3.b, `Bullet Time`, `Hextech Anomaly`) : l'attente sert le verbe
@@ -468,17 +484,16 @@ décision (`.agent/database.md`). **Aucun siège CPU n'y mènera** — les 15 n�
 des cartes qu'aucune liste du corpus ne joue.
 
 **ET IL Y A UN TROISIÈME CAS DEPUIS LA TASK-99, le seul dont une PARTIE de la donnée soit servie** :
-la 424.3.a fait présenter la **main d'un autre joueur**, puis y désigner une carte. Ce qui atteint
-l'écran est l'attente `target` et ses candidates — publiques, sans masquage, parce que la 424.1 les
-a présentées « *to all players* » (`.agent/routing.md`) ; ce qui ne l'atteint pas est **le reste de
-la main**, que la révélation a rendu connu tout autant. L'écran montrerait donc trois cartes à
-désigner là où le joueur en a vu sept, sans rien qui dise que les quatre autres ont été vues.
+la 424.3.a fait présenter la **main d'un autre joueur**, puis y désigner une carte. L'attente `target`
+et ses candidates — publiques, parce que la 424.1 les a présentées « *to all players* »
+(`.agent/routing.md`) — atteignent l'écran, et les candidates sont des faces du panneau des réponses
+(`#designer-partout`, plateau `main-adverse-revelee`, `Mindsplitter` dans `Baron Do Mf Things`) ; ce
+qui ne l'atteint pas est **le reste de la main**, que la révélation a rendu connu tout autant.
 
 Ce qu'une spécification doit trancher **en plus** des deux questions ci-dessus : une main d'en face
 n'a **aucune case** sur ce plateau — l'overlay de main est celui du spectateur (`#touches`, `F9`) —,
-donc montrer celle de l'adversaire demande un contenant qui n'existe pas, et le distinguer de sa
-propre main est la moitié du travail. **Aucun siège CPU n'y mènera non plus** : `first_legal_target`
-prend la première candidate, et `Mindsplitter` n'est dans aucune liste du corpus.
+donc la montrer ENTIÈRE, distincte de sa propre main, demande un contenant qui n'existe pas (le B du
+⚖️ n°1 de la task-173).
 
 <a id="la-pile-a-perdu-son-plateau"></a>
 **LA PILE MIXTE N'A PLUS DE PLATEAU PRÉ-MONTÉ** (task-86, mesuré). §12.13 promet que la
@@ -519,7 +534,8 @@ regarder est ce que la surimpression de la Chain dit de l'item parqué.
 **LES NOUVEAUX CHOIX SE GARDENT AU PANNEAU** (753, `Mystic Reversal`) : l'arrêt `new_choices` sert le verbe `keep`
 sous l'attente `target`, et le panneau compose `target:{rang}:keep`. `Twisted Fate, Gambler` (un item Pending
 au-dessus de celui qui résout) et `Divine Judgment` (jusqu'à huit questions `choice` par siège, dont deux sur la MAIN)
-n'ont jamais été vus à l'écran : aucune liste ne porte ces cartes.
+n'ont jamais été vus à l'écran : aucune liste ne porte ces cartes. Leurs candidates se marquent là où elles sont
+dessinées — le Board, la main — par la désignation (`#designer-partout`).
 
 <a id="le-power-bi-domaine-au-navigateur"></a>
 **LE POWER D'UNE CARTE BI-DOMAINE SE LIT « L'UN OU L'AUTRE »** (135.2.e.6.c) : la ligne d'attente écrit `powerOneOf`
@@ -528,16 +544,17 @@ en toutes lettres — « 1 Mind ou Order » —, sans symbole de domaine, à cô
 
 <a id="une-fois-par-tour-au-navigateur"></a>
 **CE QUE LA TASK-165 SERT SANS L'AVOIR JAMAIS MONTRÉ** : une CAPACITÉ visée par un contre (`Not So Fast`) se désigne
-par sa SOURCE, donc l'écran marque la candidate sur le plateau et non sur la pile ; un Equipment offert en
+par sa SOURCE, donc l'écran marque la candidate sur le plateau et non sur la pile (`#designer-partout`), sans rien qui
+la relie à l'item ; un Equipment offert en
 `[Reaction]` par `Jax, Unmatched` se joue comme toute Reaction. Le refus `ability_already_used_this_turn` a sa phrase
 (`api.js`) ; le motif grisé `already_used_this_turn` est un `UnplayableReason`, imprimé tel quel par le menu
 contextuel (`UnplayableReason` `#ferme`). Les chemins sont tenus par le moteur
 (`SpiritforgedRanksThirtySixToFiftyNineTest`).
 
 <a id="deux-fenetres-du-tour-au-navigateur"></a>
-**CE QUE LA TASK-166 SERT SANS L'AVOIR JAMAIS MONTRÉ** (task-166, consigné, zéro ligne de JS). Trois formes : la carte
-du Trash que `Rumble, Hotheaded` désigne à l'étape 2 (`#la-seconde-designation`) est une candidate en zone publique,
-servie comme les autres cibles en zone, mais aucune bulle ne dit « *le Mech que vous jouerez si vous recyclez* » ; les
+**CE QUE LA TASK-166 SERT SANS L'AVOIR JAMAIS MONTRÉ** (task-166). Trois formes : la carte du Trash que `Rumble,
+Hotheaded` désigne à l'étape 2 (`#la-seconde-designation`) se désigne dans le tiroir comme toute candidate du Trash
+(`#designer-partout`), mais aucune bulle ne dit « *le Mech que vous jouerez si vous recyclez* » ; les
 deux fenêtres du tour — l'Énergie ignorée de `Jayce, Man of Progress` et le `[Repeat]` accordé par `Temporal Portal` —
 ne se voient qu'à travers le prix et la forme `repeat` que l'offre sert, sans marqueur de la fenêtre elle-même ; et un
 Score que `Tianna Crownguard` interdit n'est signalé nulle part (le Battlefield passe au contrôleur, le compteur de
@@ -747,7 +764,7 @@ produire, avec les données que `projection.chain` sert déjà (`items[].card/so
 suspended/choices`) et rien d'autre.
 
 **2. Le Trash doit devenir une vue où l'on PARCOURT et où l'on CHOISIT.** Aujourd'hui le tiroir
-(`trash.js`, tranche 8) **liste et n'envoie rien** — il ouvre sur `seats[i].trash` et referme. Trois
+(`trash.js`) **liste**, et ses lignes se marquent quand une question y désigne (`#designer-partout`). Trois
 familles de cartes vont lui demander une SÉLECTION, et toutes désignent des cartes d'une zone
 **publique** (108.2.d), donc servies aux deux sièges sans le masquage de la main :
 
@@ -760,20 +777,20 @@ familles de cartes vont lui demander une SÉLECTION, et toutes désignent des ca
 Ce qu'une spécification devra trancher, et que le tiroir actuel ne sait pas faire : **parcourir un
 Trash grand** (trente cartes au tour 15 est ordinaire — défilement, pagination ou filtre par type,
 et la 108.2.d ne borne rien) ; **marquer les candidates** dans une liste où toutes ne le sont pas
-(`.fx-target` a été écrite pour une carte du plateau, la 7b l'emploie déjà hors cadre sur une main —
-troisième contexte) ; **choisir PLUSIEURS** avec un compte servi (`remaining`) et confirmer ; et
-**distinguer** « je regarde le Trash » (le tiroir d'aujourd'hui, les deux sièges) de « je choisis
-dans le Trash » (une question posée au seul siège attendu) — la discipline « la question ouverte
-gagne le nœud » vaut ici une troisième fois, la case Trash portant déjà deux gestes (`#deux-gestes-
-une-case`).
+(le tiroir d'aujourd'hui pose `.fx-target` sur une ligne, un contexte que le thème n'a pas dessiné —
+`#designer-partout`) ; **choisir PLUSIEURS** d'un geste, là où le tiroir répond une question à la fois
+et laisse la ligne d'attente imprimer `remaining` ; et **distinguer** « je regarde le Trash » de « je
+choisis dans le Trash » (une question posée au seul siège attendu), que le tiroir ne distingue que par
+ses marques.
 
 **Ce que la remontée ne demande PAS au moteur** : rien de neuf côté données pour les deux premières
 lignes (une attente `choice` avec des candidates servies, la forme de la 7b), et la troisième a son
 producteur depuis la task-65 — le `gestures` d'une carte du Trash est servi, et **aucune ligne de
 projection n'a été écrite pour ça** (`pose()` le pose sur tout nœud à `instanceId`). Une question de
 plus lui est **propre** : une carte du Trash n'a **aucun** `unplayable`, donc l'écran ne peut pas
-dire pourquoi un `[Flow]` impayable n'est pas offert — il est absent, pas grisé. **Zéro ligne de JS
-ni de CSS tant que la spécification n'existe pas.**
+dire pourquoi un `[Flow]` impayable n'est pas offert — il est absent, pas grisé. Le tiroir désigne
+une carte par question depuis la task-173 (`#designer-partout`) ; la vue qu'on parcourt attend la
+spécification.
 
 ### Ce que l'écran ne sait pas encore faire
 

@@ -175,7 +175,7 @@ test('une candidate sans case devient une FACE du panneau, dans l’ordre servi'
     };
     const faces = faceButtons('choice', unseen, '422.1.a');
 
-    // Jamais réordonnées : l'ordre du dessus d'un deck est celui du regard (424.4.a).
+    // Jamais réordonnées : l'ordre du dessus d'un deck est celui du regard, jamais un tri de l'écran.
     assert.deepEqual(faces.map((face) => face.label), ['Second', 'Premier']);
     assert.deepEqual(faces.map((face) => face.actionId), ['choice:2:p0:ogn-300:4', 'choice:2:p0:ogn-100:1']);
     assert.deepEqual(faces.map((face) => face.cardId), ['ogn-300-298', 'ogn-100-298']);

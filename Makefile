@@ -474,7 +474,11 @@ db-e2e: ## Rebuild the e2e database (schema + fixtures + cards + rules + DECK LI
 # **`--no-debug`, et c'est une mesure de la task-172** : le mode debug garde chaque requête et chaque
 # ligne de journal en mémoire (`riftbound:game:measure` `#memoire`), et onze scénarios — dont un de 316
 # pas — ont épuisé les 512 Mo du conteneur au dixième. Sans debug, la même base se monte entière.
-	docker compose exec -e DATABASE_URL="$(E2E_DATABASE_URL)" php php bin/console app:e2e:stage --no-debug
+#
+# **`memory_limit=1G`, et c'est une mesure de la task-173** : seize scénarios, même sans debug, ont
+# épuisé les 512 Mo de PHP au quinzième — la mémoire croît avec le nombre de parties montées dans le
+# même processus. La borne est celle du processus, jamais un scénario raccourci.
+	docker compose exec -e DATABASE_URL="$(E2E_DATABASE_URL)" php php -d memory_limit=1G bin/console app:e2e:stage --no-debug
 
 ## e2e-stage: Play the pre-staged boards again, without rebuilding the database
 # Pour AJOUTER un scénario sans repayer les 7,6 s de `db-e2e` : la commande saute ceux qui sont
@@ -484,7 +488,7 @@ db-e2e: ## Rebuild the e2e database (schema + fixtures + cards + rules + DECK LI
 #
 # `ARGS=--scenario=main-phase-runes` pour n'en viser qu'un.
 e2e-stage: ## Stage the e2e scenarios into the e2e database (skips those already played)
-	docker compose exec -e DATABASE_URL="$(E2E_DATABASE_URL)" php php bin/console app:e2e:stage --no-debug $(ARGS)
+	docker compose exec -e DATABASE_URL="$(E2E_DATABASE_URL)" php php -d memory_limit=1G bin/console app:e2e:stage --no-debug $(ARGS)
 
 ## test: Run the PHPUnit suite
 # `APP_ENV=test` est passé explicitement et ce n'est pas redondant : le conteneur php

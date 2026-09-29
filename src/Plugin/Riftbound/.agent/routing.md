@@ -57,6 +57,14 @@ et pour l'autre siège, jamais `[]`. Aucun identifiant n'est servi : le navigate
 (`public/js/session/answers.js`). Les modes, les cases, les joueurs et les parts d'une répartition n'ont pas de verbe :
 leur `detail` les énumère déjà.
 
+<a id="une-candidate-se-trouve-par-son-instance"></a>
+**UNE CANDIDATE SE TROUVE PAR SON INSTANCE, ET AUCUN CHAMP NE DIT SA ZONE.** Sous `target` comme sous `choice`, le
+navigateur cherche le nœud qui porte l'`instanceId` servi (`public/js/session/designate.js`) ; chaque surface décrite
+le sert déjà — les unités et gear, le carton d'un Battlefield (`battlefields[].card`), la Legend Zone
+(`seats[].legend`), la Chain, la main du siège, le Trash (`seats[].trash`) —, donc aucune projection n'a été ajoutée
+(`RiftboundSessionProjectionDesignationTest`). Une candidate qu'aucune surface ne décrit (le dessus d'un deck, un lot,
+la main d'en face) se rend en face au panneau des réponses, avec le `cardId` et le `name` qu'elle porte.
+
 **UNE QUESTION À RÉPONSE UNIQUE NE SE POSE PAS** — le pool qui couvre (444), une cible légale unique
 (355.10.d.2), un lot d'un seul déclenchement (383.3.d). La seule exception est le coût **optionnel**
 de la 383.3.a : payer sans demander déciderait *oui* à la place du contrôleur. Ses deux réponses

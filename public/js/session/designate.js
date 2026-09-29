@@ -53,7 +53,7 @@
  *    `chrome.js`, jamais recompté ici ;
  *  - **il ne réordonne rien** : l'ordre des candidates non dessinées est celui du serveur ;
  *  - **il ne déduit aucun masquage** : une candidate absente du `detail` n'existe pas pour lui, et
- *    le `detail` d'une question privée n'est servi qu'au siège qui a le droit de la voir (108.2.a).
+ *    le `detail` d'une question privée n'est servi qu'au siège qui a le droit de la voir (128.4).
  */
 
 import { Outcome } from './api.js';
@@ -76,7 +76,7 @@ const OTHER_GESTURES = ['moveGesture', 'playGesture', 'discardGesture'];
  * La question que le spectateur doit trancher en désignant, ou `null`.
  *
  * Le genre ET le siège : marquer les candidates d'une question posée à l'autre siège promettrait un
- * geste que la 337.1 refuse. Un `detail` sans rang ne se répond pas — rien ne se compose sans lui.
+ * geste que le serveur refuserait. Un `detail` sans rang ne se répond pas — rien ne se compose sans lui.
  *
  * @param   {?object} projection la projection de `GET /state`
  * @returns {?{kind: string, step: number, rule: ?string, detail: object}}

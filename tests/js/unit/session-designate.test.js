@@ -45,7 +45,7 @@ test('la question est celle du SPECTATEUR, et elle porte un rang', () => {
     const asked = question(projection({ kind: 'choice', seat: 0, rule: '422.1.a', detail: CULL }));
 
     assert.deepEqual(asked, { kind: 'choice', step: 1, rule: '422.1.a', detail: CULL });
-    // 337.1 — une question posée à l'autre siège ne se marque pas ici.
+    // Une question posée à l'autre siège ne se marque pas ici.
     assert.equal(question(projection({ kind: 'choice', seat: 1, rule: '422.1.a', detail: CULL })), null);
     // Le `detail` masqué (108.7) : l'autre siège ne reçoit rien, donc rien ne se compose.
     assert.equal(question(projection({ kind: 'choice', seat: 0, rule: '422.1.a' })), null);

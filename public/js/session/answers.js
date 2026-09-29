@@ -32,7 +32,7 @@
  * n'a pas trouvées, et le panneau les rend en FACES — l'illustration et le nom servis, dans l'ordre
  * SERVI, un bouton chacune. Il ne sait pas pourquoi une candidate n'a pas de case et ne le demande
  * pas : le masquage est fait par le serveur, qui ne sert le `detail` qu'au siège qui a le droit de
- * le voir (108.2.a) ou aux deux quand un `reveal` l'a rendu public (424.1).
+ * le voir (128.4) ou aux deux quand un `reveal` l'a rendu public (424.1).
  *
  * **Aucun identifiant n'est servi** (ADR 0003, ADR 0101) : le verbe dit ce que l'attente peut
  * entendre, et l'instance vient de ce que le `detail` porte déjà — `replacement.instanceId`,
