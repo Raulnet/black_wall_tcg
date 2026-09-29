@@ -9,7 +9,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 
-import { answerPanel, sourceLine, verbAction } from '../../../public/js/session/answers.js';
+import { answerPanel, faceButtons, sourceLine, verbAction } from '../../../public/js/session/answers.js';
 import { ANSWER_LABELS, answerLabel, remainingCostLine } from '../../../public/js/session/translate.js';
 
 const SEATS = [{ index: 0, name: 'Moi' }, { index: 1, name: 'Elle' }];
@@ -141,4 +141,48 @@ test('135.2.e.6.c — le reste-à-payer d’un Power bi-domaine se lit « l’un
 
     assert.equal(line.text, 'reste à payer : 1 Energy · 1 Mind ou Order');
     assert.equal(line.parts[1].domain, null, 'aucun symbole : ce n’est pas un domaine');
+});
+
+test('173 — les candidates SANS CASE ouvrent le panneau, faces d’abord, verbes ensuite', () => {
+    // 436.1.a — le dessus d'un deck prédit : deux faces servies, et « Garder ».
+    const detail = {
+        stepIndex: 0,
+        remaining: 1,
+        answers: ['keep'],
+        candidates: [
+            { instanceId: 'p0:ogn-010-298:3', cardId: 'ogn-010-298', name: 'Top' },
+        ],
+    };
+    const awaiting = { kind: 'choice', seat: 0, rule: '422.1.a', detail };
+    const unseen = { kind: 'choice', step: 0, cards: detail.candidates };
+    const panel = answerPanel(projection(awaiting), { unseen });
+
+    assert.deepEqual(ids(panel), ['choice:0:p0:ogn-010-298:3', 'predict:0:keep']);
+    assert.equal(panel.buttons[0].cardId, 'ogn-010-298');
+
+    // Toutes dessinées : les candidates restent aux cartes, le panneau ne porte que le verbe.
+    assert.deepEqual(ids(answerPanel(projection(awaiting), { unseen: { ...unseen, cards: [] } })), ['predict:0:keep']);
+});
+
+test('une candidate sans case devient une FACE du panneau, dans l’ordre servi', () => {
+    const unseen = {
+        kind: 'choice',
+        step: 2,
+        cards: [
+            { instanceId: 'p0:ogn-300:4', cardId: 'ogn-300-298', name: 'Second' },
+            { instanceId: 'p0:ogn-100:1', cardId: 'ogn-100-298', name: 'Premier' },
+        ],
+    };
+    const faces = faceButtons('choice', unseen, '422.1.a');
+
+    // Jamais réordonnées : l'ordre du dessus d'un deck est celui du regard (424.4.a).
+    assert.deepEqual(faces.map((face) => face.label), ['Second', 'Premier']);
+    assert.deepEqual(faces.map((face) => face.actionId), ['choice:2:p0:ogn-300:4', 'choice:2:p0:ogn-100:1']);
+    assert.deepEqual(faces.map((face) => face.cardId), ['ogn-300-298', 'ogn-100-298']);
+    assert.equal(faces[0].title, 'Désigner Second (422.1.a)');
+
+    // Une désynchronisation (la désignation a lu une autre question) ne dessine rien.
+    assert.deepEqual(faceButtons('target', unseen, '355.8'), []);
+    assert.deepEqual(faceButtons('choice', null, '422.1.a'), []);
+    assert.deepEqual(faceButtons('choice', { kind: 'choice', step: 0, cards: [] }, '422.1.a'), []);
 });

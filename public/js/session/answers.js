@@ -24,6 +24,15 @@
  * | `detail.locations` | `location:{rang}:{id}` | 449.1 |
  * | `detail.players` | `target:{rang}:player:{siège}` | 355.9.a |
  * | `detail.candidates[].min`/`max` (une répartition) | `split:{rang}:{instance}:{montant}` | 355.14.e |
+ * | une candidate qu'AUCUN nœud ne dessine (`designate.js` `#ce-qui-na-pas-de-case`) | `target:{rang}:{instance}` / `choice:{rang}:{instance}` | 355.8, 422.1.a |
+ *
+ * <a id="les-faces-sans-case"></a>
+ * **Les faces sans case** (task-173, ⚖️ n°1 tranché en A) : le dessus d'un deck, un lot regardé ou
+ * révélé, la main d'en face n'ont aucune case sur le plateau. La désignation dit lesquelles elle
+ * n'a pas trouvées, et le panneau les rend en FACES — l'illustration et le nom servis, dans l'ordre
+ * SERVI, un bouton chacune. Il ne sait pas pourquoi une candidate n'a pas de case et ne le demande
+ * pas : le masquage est fait par le serveur, qui ne sert le `detail` qu'au siège qui a le droit de
+ * le voir (108.2.a) ou aux deux quand un `reveal` l'a rendu public (424.1).
  *
  * **Aucun identifiant n'est servi** (ADR 0003, ADR 0101) : le verbe dit ce que l'attente peut
  * entendre, et l'instance vient de ce que le `detail` porte déjà — `replacement.instanceId`,
@@ -44,6 +53,8 @@
  */
 
 import { Outcome } from './api.js';
+import { image } from './cards.js';
+import { designationAction, hintOf } from './designate.js';
 import { answerLabel, seatName } from './translate.js';
 
 /** Les trois attentes dont une réponse peut ne désigner aucune carte (`AnswerVerb`). */
@@ -59,7 +70,7 @@ const KINDS = new Set(['target', 'choice', 'pay']);
  * @param   {{warn?: (message: string) => void}} hooks
  * @returns {?{source: ?string, buttons: Array<{actionId: ?string, label: string, title: string}>}}
  */
-export function answerPanel(projection, { warn = defaultWarn } = {}) {
+export function answerPanel(projection, { warn = defaultWarn, unseen = null } = {}) {
     const awaiting = projection?.awaiting ?? null;
     const viewer = typeof projection?.viewerSeat === 'number' ? projection.viewerSeat : null;
     const detail = awaiting?.detail ?? null;
@@ -70,11 +81,32 @@ export function answerPanel(projection, { warn = defaultWarn } = {}) {
 
     const rule = typeof awaiting.rule === 'string' ? awaiting.rule : null;
     const buttons = [
+        ...faceButtons(awaiting.kind, unseen, rule),
         ...verbButtons(awaiting.kind, detail, projection, rule, warn),
         ...enumeratedButtons(detail, projection, viewer, rule),
     ];
 
     return buttons.length === 0 ? null : { source: sourceLine(detail, projection, viewer), buttons };
+}
+
+/**
+ * `#les-faces-sans-case` — une face par candidate que la désignation n'a trouvée nulle part, dans
+ * l'ordre qu'elle a reçu du serveur. `unseen` est ce que `designate.js` rend pour CETTE question ;
+ * un `kind` qui ne correspond pas est une désynchronisation, et rien n'est dessiné.
+ *
+ * @param {?{kind: string, step: number, cards: Array<{instanceId: string, cardId?: ?string, name?: ?string}>}} unseen
+ */
+export function faceButtons(kind, unseen, rule) {
+    if (unseen === null || unseen?.kind !== kind || !Array.isArray(unseen.cards)) {
+        return [];
+    }
+
+    return unseen.cards.map((card) => {
+        const name = typeof card.name === 'string' && card.name !== '' ? card.name : card.cardId ?? card.instanceId;
+        const spec = button(designationAction(kind, unseen.step, card.instanceId), name, rule);
+
+        return { ...spec, title: hintOf(kind, name, rule), cardId: typeof card.cardId === 'string' ? card.cardId : null };
+    });
 }
 
 /**
@@ -264,11 +296,13 @@ export class AnswerPanel {
      * @param {Function} options.resume  ce que l'écran fait d'une réponse acceptée — relire l'état
      * @param {Function} options.notice  ce qu'il fait d'un refus : la pile de toasts (§14.2)
      */
-    constructor(host, { channel, resume, notice }) {
+    constructor(host, { channel, resume, notice, unseen = () => null }) {
         this.host = host;
         this.channel = channel;
         this.resume = resume;
         this.notify = notice;
+        /* Les candidates sans case de la question en cours — `designate.js` les rend (`#les-faces-sans-case`). */
+        this.unseen = unseen;
         this.seq = null;
         this.group = null;
     }
@@ -282,7 +316,7 @@ export class AnswerPanel {
      */
     render(data) {
         const projection = data?.projection ?? null;
-        const panel = answerPanel(projection);
+        const panel = answerPanel(projection, { unseen: this.unseen() });
 
         this.seq = projection?.seq ?? null;
 
@@ -331,6 +365,14 @@ export class AnswerPanel {
             node.className = 'btn btn-outline-light btn-sm';
             node.dataset.answer = spec.actionId ?? '';
             node.textContent = spec.label;
+            if (spec.cardId) {
+                // Une face : l'illustration servie, puis le nom — `data-card-id` sur l'image donne
+                // l'aperçu de la touche `I` (`preview.js`) comme sur toute carte du plateau.
+                const art = image(spec.cardId);
+                art.alt = '';
+                node.dataset.answerFace = '';
+                node.prepend(art);
+            }
             node.title = spec.actionId === null ? `${spec.title} — cet écran ne sait pas la composer` : spec.title;
             node.disabled = spec.actionId === null;
             node.addEventListener('click', () => this.send(spec.actionId));

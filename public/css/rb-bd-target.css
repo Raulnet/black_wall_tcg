@@ -41,3 +41,16 @@
 .rb-bd[data-state] .rb-bd__face.fx-target {
     opacity: 1;
 }
+
+/*
+ * UNE FACE DANS LE PANNEAU DES RÉPONSES (task-173, `answers.js` `#les-faces-sans-case`) — une
+ * candidate qu'aucune case ne dessine (le dessus d'un deck, un lot regardé, la main d'en face) est un
+ * bouton du bandeau qui porte son illustration. Le thème n'a AUCUNE vignette de carte hors d'une
+ * case du plateau (`.rb-bd__img` y remplit sa face), donc la hauteur est posée ici et rien d'autre :
+ * une seule propriété de taille et le ratio que l'image porte déjà. Remontée au design :
+ * `src/Plugin/Riftbound/.agent/plateau.md#designer-partout`.
+ */
+[data-answers] [data-answer-face] .rb-bd__img {
+    height: 4.5rem;
+    width: auto;
+}

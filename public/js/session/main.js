@@ -214,7 +214,13 @@ function start(board, turnHost) {
      * déjà `turn.render()` après `chrome.awaiting()` : ce dernier remplace les enfants du bandeau
      * (`answers.js` `#ce-quil-prend`).
      */
-    const answers = new AnswerPanel(turnHost, { channel, resume: () => drive(), notice });
+    // `unseen` lit la désignation, construite plus bas : la fermeture n'est appelée qu'au rendu.
+    const answers = new AnswerPanel(turnHost, {
+        channel,
+        resume: () => drive(),
+        notice,
+        unseen: () => target.unseen(),
+    });
 
     /**
      * Taper une rune (164.2) — le premier geste de cet écran qui produise une RESSOURCE.
@@ -355,7 +361,7 @@ function start(board, turnHost) {
      * DÉSIGNER (task-173) — la seule désignation de l'écran, sous `target` (355.8) comme sous
      * `choice` (422.1.a et ses énumérateurs), où que la candidate soit dessinée : le plateau, la
      * main, le tiroir du Trash qu'elle ouvre quand la question le demande (`designate.js`
-     * `#une-seule-designation`).
+     * `#une-seule-designation`). Ce qu'aucun nœud ne dessine, elle le passe au panneau des réponses.
      *
      * Le **même** canal que tous les gestes de plateau : une candidate n'a aucun bouton à éteindre.
      */
