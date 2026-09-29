@@ -19,13 +19,13 @@
 | [`05-destinations-modes-et-retrait.md`](moteur/05-destinations-modes-et-retrait.md) | 18 Ko | ~4483 | 13 |
 | [`06-sieges-cpu-et-offre.md`](moteur/06-sieges-cpu-et-offre.md) | 7 Ko | ~1788 | 4 |
 | [`07-etat-dentree-replacement-retardees.md`](moteur/07-etat-dentree-replacement-retardees.md) | 21 Ko | ~5341 | 15 |
-| [`08-cacher-et-face-cachee.md`](moteur/08-cacher-et-face-cachee.md) | 13 Ko | ~3230 | 6 |
+| [`08-cacher-et-face-cachee.md`](moteur/08-cacher-et-face-cachee.md) | 13 Ko | ~3252 | 6 |
 | [`09-banish-burn-zones-controle.md`](moteur/09-banish-burn-zones-controle.md) | 13 Ko | ~3317 | 5 |
 | [`10-ciblage.md`](moteur/10-ciblage.md) | 24 Ko | ~5914 | 18 |
 | [`11-conditions-de-plateau.md`](moteur/11-conditions-de-plateau.md) | 17 Ko | ~4338 | 11 |
 | [`12-montants-derives.md`](moteur/12-montants-derives.md) | 17 Ko | ~4132 | 12 |
 | [`13-permissions.md`](moteur/13-permissions.md) | 22 Ko | ~5566 | 12 |
-| [`14-couts-additionnels.md`](moteur/14-couts-additionnels.md) | 18 Ko | ~4379 | 9 |
+| [`14-couts-additionnels.md`](moteur/14-couts-additionnels.md) | 18 Ko | ~4378 | 9 |
 | [`15-rune-pool-et-total-cost.md`](moteur/15-rune-pool-et-total-cost.md) | 17 Ko | ~4246 | 9 |
 | [`16-grain-du-refus-et-declenchements.md`](moteur/16-grain-du-refus-et-declenchements.md) | 18 Ko | ~4418 | 9 |
 | [`17-sujet-des-declenchements.md`](moteur/17-sujet-des-declenchements.md) | 23 Ko | ~5775 | 18 |
@@ -116,7 +116,7 @@
 | `#jouer-depuis-la-face-cachee` | [`08-cacher-et-face-cachee.md`](moteur/08-cacher-et-face-cachee.md#jouer-depuis-la-face-cachee) | ET LA SECONDE MOITIÉ EST ÉCRITE : ON JOUE DEPUIS LA FACE CACHÉE | 811.1, 107.3.c, 419.1.a, 356.1, 419.3, 356.3, 809.1.c, 811.1.d.1, 811.1.d.1.a, 822.1.b, 054.1, 359.3.d (+10) |
 | `#la-borne-dune-carte-cachee` | [`08-cacher-et-face-cachee.md`](moteur/08-cacher-et-face-cachee.md#la-borne-dune-carte-cachee) | Les CIBLES sont bornées au Battlefield où la carte était cachée | 811.1.d.2, 811.1.d.2.a, 355.15, 355.9.a.2, 355.9.a |
 | `#le-saboteur` | [`08-cacher-et-face-cachee.md`](moteur/08-cacher-et-face-cachee.md#le-saboteur) | UNE PASSIVE PEUT RETIRER CE GESTE À SON LIEU | 054, 811.1, 421.4, 107.3.d, 740.1.a, 811.1.d.2, 419.1.a, 124.1, 359.3.f.1, 811.1.d.3, 811 |
-| `#cacher-sans-payer` | [`08-cacher-et-face-cachee.md`](moteur/08-cacher-et-face-cachee.md#cacher-sans-payer) | « *YOU CAN HIDE CARDS IGNORING COSTS THIS TURN* » EST UNE PASSIVE RETARDÉE DU TOUR | 421.2, 356.1, 390, 317.2 |
+| `#cacher-sans-payer` | [`08-cacher-et-face-cachee.md`](moteur/08-cacher-et-face-cachee.md#cacher-sans-payer) | « *YOU CAN HIDE CARDS IGNORING COSTS THIS TURN* » EST UNE PASSIVE RETARDÉE DU TOUR | 421.2, 356.1, 390, 317.2, 135.2.e.6 |
 | `#une-carte-cachee-de-plus` | [`08-cacher-et-face-cachee.md`](moteur/08-cacher-et-face-cachee.md#une-carte-cachee-de-plus) | L'OCCUPATION D'UNE FACEDOWN ZONE EST DÉRIVÉE | 107.3, 107.3.b, 190.6, 107.3.b.2 |
 | `#le-banish` | [`09-banish-burn-zones-controle.md`](moteur/09-banish-burn-zones-controle.md#le-banish) | LE BANISH (427) EST ÉCRIT, ET CE N'EST NI UN KILL NI UNE DÉFAUSSE | 427, 427.2.a, 427.2.b, 808.1.d, 428.2.a, 427.1, 359.3.d, 829.1.b.1 |
 | `#le-burn` | [`09-banish-burn-zones-controle.md`](moteur/09-banish-burn-zones-controle.md#le-burn) | LE BURN (440) EST ÉCRIT, ET IL PORTE SON PROPRE BURN OUT | 440, 127.1, 440.4, 431.1.b, 431.2.b, 431.2.c, 431.3, 440.1, 440.2, 411.1, 002, 166 |

@@ -59,6 +59,91 @@ Zéro carte de plus à la couverture, N cartes de plus **offertes** (N relevé e
 attendu (un coût est imprimé, jamais stocké) ; le plan 26 fermé, OGN fini en couverture **et** en
 partie ; le plan 27 (SFD) cadré au merge sur le relevé de la 162.
 
+## Livrée
+
+Worktree `agent-task-163`, commits `Task-163 T1` → `T4`, **opus-moteur**, 2026-09-29. **Aucune carte de plus à la
+couverture, 26 de plus OFFERTES** (0 → 24 sur un plateau générique, plus 2 qui n'attendent que leur cible).
+
+- **T1** — le relevé d'abord ([`#releve-bi-domaine-163`](#releve-bi-domaine-163)), puis le coût.
+  `CardCost::$anyOfDomains` (`#lun-ou-lautre`) dit que chaque `[C]` se paie dans l'un OU l'autre des domaines
+  (135.2.e.6.c) ; **seul `CardCost::printed()` le pose**. `powerDomains()` rend l'ensemble accepté ;
+  `coveredBy()` somme ses colonnes, l'universel en renfort (163.2.b) ; `plus()` (`#plus`) le garde tant que la
+  part colorée tient dans un même ensemble et le perd sur un Power « un de chaque », qui reste non représentable ;
+  `withAmounts()` rechiffre sans perdre la lecture — les remises (`CostResolver`), la dispense 356.1.b
+  (`BaseCostWaiver`), `[Accelerate]` (805.1.a.1, l'exemple `Tibbers` que la règle cite). `PaymentSolver`
+  `#lun-ou-lautre` : le pool d'abord, puis une répartition du reste dû sur les domaines acceptés ; la branche
+  mono-domaine est intacte. `RunePoolPayment` `#lun-ou-lautre` : colonnes triées, puis l'universel. Le
+  reste-à-payer gagne la clef `powerOneOf`. Tests : `BiDomainPowerTest` (les trois lecteurs, les cinq cartes du
+  cadrage et `Tibbers`), `BiDomainOfferTest` (`Siphon Power`, `Showstopper`, `Stormbringer`, `Guerilla Warfare`
+  et `Acceleration Gate` de VEN offertes par l'un et par l'autre domaine, refusées par un troisième) ; les deux
+  listes jouables du corpus gagnent `Guerilla Warfare` et `Acceleration Gate`, la seconde aussi `Icathian Rain`
+  (elle cible).
+- **T2** — le paiement en partie, par les deux portes (`GameSessionBiDomainPowerTest`) : un humain pose, l'attente
+  `pay` sert `powerOneOf: {domains: [chaos, mind], amount: 1}`, il tape la rune qu'il veut et le journal porte
+  celle-ci (`actionId`) et l'autre (`alternatives`) ; une machine joue la même carte par `/advance`, le recyclage
+  décidé par `most_runes_ready`. Une seule rune qui convient fait une seule option, et rien n'est demandé.
+- **T3** — la mesure ([`#couverture-163`](#couverture-163), [`#offertes-163`](#offertes-163),
+  [`#cpu-163`](#cpu-163)).
+- **T4** — la documentation, dont le bilan du plan 26.
+
+### Écarts au cadrage, nommés
+
+1. **Numéros corrigés** : le choix de la rune n'est pas la **357.2** (les coûts NON STANDARD payés « *in any
+   order* ») mais la **357.1.a** (« *the card's controller can use activated abilities … that Add resources* ») et
+   la **444.2.c** — c'est en activant une rune que le siège choisit son domaine. La **166.2** dit qu'on AJOUTE au
+   pool pour dépenser ; que le Power ait un domaine est la **163.2.a** / **163.2.a.1**.
+2. **Le choix n'est pas une question nouvelle** : il existait déjà, c'est le tap. Un humain choisit en tapant, une
+   machine par la politique de paiement NOMMÉE qu'elle avait déjà (`most_runes_ready`, inchangée) ; deux runes
+   de domaines différents font deux options de même rang, et l'égalité tombe sur l'ordre de l'énumération du
+   solveur (domaines triés). Aucune attente, aucune politique ajoutée — une politique qui garderait la couleur
+   utile au coup suivant serait une décision (ADR 0065), hors de cette task.
+3. **Quelle colonne du POOL paie** quand il porte les deux domaines n'est pas une question (`RunePoolPayment`
+   `#un-choix-non-offert`) : ordre alphabétique, puis l'universel. Le domaine se choisit au tap.
+4. **« Le journal dit avec quoi » ne passe pas par `paidWith`** : cette clef porte les coûts NON STANDARD
+   (357.2) en identifiants. La rune choisie est l'`actionId` du tap (`add:recycle:{instance}`), l'autre est dans
+   ses `alternatives`, et le jeu achevé est dans `detail.played` — tous existants.
+5. **Une clef de payload de plus, `powerOneOf`**, que le cadrage ne nommait pas : `{mind: 1, order: 1}` dans
+   `power` se lirait « un de chaque ». L'écran ne la lit pas : écart consigné
+   (`plateau.md#le-power-bi-domaine-au-navigateur`), zéro ligne de JS.
+6. **« Un de chaque » reste refusé** (`CardCost` `#plus`) : un coût additionnel d'une autre couleur ajouté à une
+   carte, sans occupant au corpus. **135.2.e.6.b** (un `[C]` sur une carte sans domaine lu `[A]`) n'est pas
+   écrite : aucun occupant.
+7. **La branche mono-domaine du solveur n'est pas réécrite** : elle étale un surcoût `[Deflect]` sur les colonnes
+   AVANT de servir la couleur (plus d'options) ; l'unifier aurait changé le paiement de parties déjà mesurées.
+   La branche bi-domaine sert le pool d'abord.
+8. **Le périmètre réel dépasse les trois témoins** : 26 cartes de cinq Sets deviennent offertes, pas quatre, et
+   **deux références CPU bougent** par une carte d'OGS que le cadrage n'attendait pas — `Decisive Strike` dans
+   `Garen Proving Grounds` : Lux/Garen 14-16 / 21 111 → **12-18 / 21 614**, Endless Jinx/Garen 11-19 / 20 373 →
+   **10-20 / 20 763** ([`#cpu-163`](#cpu-163)). `Stormbringer` est joué (35 fois en 26 parties).
+9. **L'analyse de deck n'est pas touchée** : les KPI 10 et 15 et le panneau `ambiguous`
+   (`document/deck-analyse/kpi-resources.md#bi-domaines`) lisent toujours le Power bi-domaine comme
+   non réparti. La phrase de `routing.md` qui disait « *le même refus que `CardCost::isRepresentable()`* » est
+   réécrite au présent ; le KPI lui-même est hors périmètre.
+10. **Aucun schéma, aucun ADR** : un coût est imprimé, jamais stocké.
+11. **L'écart n°6 de la task-161 est fermé** : `Guerilla Warfare` se joue depuis la main (quatrième témoin, ajouté
+    au cadrage au lancement) ; son test `FoxFireAndGuerillaWarfareTest` est inversé plutôt que supprimé.
+
+<a id="bilan-plan-26"></a>
+### Le bilan du plan 26 — OGN fini en couverture ET en partie
+
+| | entrée du plan (`main` `14439c8d`, task-159) | sortie (task-163) |
+|---|---|---|
+| jouables avec effet / sans effet / refusées | 160 / 667 / 353 | **168 / 696 / 316** |
+| OGN refusées | 32 impressions (22 textes) | **0** |
+| OGN bi-domaine à Power > 0 offertes en partie | 0 / 10 | **10 / 10** |
+
+OGN (353 cartes : 84 jouables avec effet, 269 sans effet, 0 refusée) est **fini à la couverture** depuis la task-162
+et **offert en partie** depuis celle-ci. Ce qu'il laisse ouvert, **par son nom** et chacun là où il est écrit :
+
+- **372** — deux Replacements sur la même mort ne sont pas ordonnés par le contrôleur de l'objet (task-160,
+  écart n°4) ;
+- **355.11.b** — un groupe de `Fox-Fire` qui ne tient plus sa somme à la résolution est ignoré en entier plutôt
+  que rechoisi (task-161, écart n°3) ;
+- **752.1** — `Mystic Reversal` refait les cibles, pas les MODES (task-162, écart n°9) ;
+- **416.5.a** — plusieurs runes recyclées ensemble rentrent dans l'ordre de la Base, pas dans l'ordre choisi
+  (task-162, écart n°4) ;
+- **un sort d'un lot n'est toujours pas offert** (`PoolCandidates` `#moins-que-la-carte`, task-161, écart n°7).
+
 ## Mesures
 
 <a id="releve-bi-domaine-163"></a>
@@ -154,3 +239,29 @@ désormais aussi depuis la main. **0 gel sur 240 parties** (120 avant, 120 aprè
 **La référence Lux/Garen du plan change donc** : 14-16 / 21 111 → **12-18 / 21 614**, et la cause en est nommée
 (`Decisive Strike`, OGS, offerte pour la première fois). Idem Endless Jinx / Garen : 11-19 / 20 373 → **10-20 /
 20 763**.
+
+<a id="gardes-163"></a>
+### Les gardes d'avant de rendre
+
+| Garde | Résultat |
+|---|---|
+| `make test` | **3 871 tests, OK** (3 notices PHPUnit préexistantes) — 3 857 à l'entrée, +14 : `BiDomainPowerTest` (9), `BiDomainOfferTest` (2), `GameSessionBiDomainPowerTest` (2), `FoxFireAndGuerillaWarfareTest` (+1) |
+| `make test-suites-check` | vert (3 871 = somme des suites) |
+| `make stan` / `make cs-check` | vert ; `phpstan-baseline.neon` inchangé |
+| `make db-e2e` + `make js-e2e` | **68 passed** (10,7 min) — aucune spec ne touche au coût bi-domaine (écart d'écran consigné) |
+| `make docs-check` / `make rules-check` / `make moteur-check GAME=riftbound` / `make check-anchors` | verts ; 1 766 ancres, 0 cassée |
+
+Rejouer la mesure : `docker compose exec -T php sh var/t163-measure.sh after` (paires CPU et jeux des bi-domaine,
+script de ce worktree, non suivi) ; `docker compose exec -T -e APP_ENV=test php php var/t163-offer.php after` (les
+41 offertes ou non).
+
+## Journal des .agent
+
+- `src/Plugin/Riftbound/.agent/moteur/15-rune-pool-et-total-cost.md` — `#le-power-bi-domaine` (neuve) ;
+- `…/moteur/08-cacher-et-face-cachee.md` — `#cacher-sans-payer` : `Guerilla Warfare` est offerte depuis la main ;
+- `…/moteur/14-couts-additionnels.md` — la liste de ce qui n'est pas offert ne porte plus « les cartes bi-domaine »,
+  seulement le Power « un de chaque » ;
+- `src/Plugin/Riftbound/.agent/routing.md` — l'attente `pay` porte `powerOneOf` ; la phrase `ambiguous` réécrite ;
+- `src/Plugin/Riftbound/.agent/plateau.md` — une remontée consignée : `#le-power-bi-domaine-au-navigateur` ;
+- `src/Plugin/Riftbound/.agent/MOTEUR_INDEX.md` et `docs/rules-citations.md` régénérés ;
+- `.agent/*.md` racine (`@`-importés) : **rien**.

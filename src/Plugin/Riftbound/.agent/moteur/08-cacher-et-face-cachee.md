@@ -156,8 +156,8 @@ close des onze, les deux paires et le verdict e2e :
 390.4, 317.2.c, task-161 — `Guerilla Warfare`). Le compilateur inscrit une entrée `DelayedInstruction::
 $hidesIgnoringCosts` au siège du contrôleur ; le site unique du coût d'un Hide la lit et met la composante
 de base à ZÉRO avant tout coût alternatif (`CostResolver` `#cacher-sans-payer`) ; l'entrée tombe au 3d.
-La carte elle-même n'est pas offerte depuis la main : son coût bi-domaine n'est pas représentable
-(`CardCost` `#domaine`). Mesure : [task-161](../../../../../docs/tasks/task-161-fox-fire-guerilla-warfare-kaisa-blind-fury-et-kings-edict.md#mesures).
+La carte est offerte depuis la main, son `[C]` payé dans l'un ou l'autre de ses domaines (135.2.e.6.c,
+[`15-rune-pool-et-total-cost.md#le-power-bi-domaine`](15-rune-pool-et-total-cost.md#le-power-bi-domaine)). Mesure : [task-161](../../../../../docs/tasks/task-161-fox-fire-guerilla-warfare-kaisa-blind-fury-et-kings-edict.md#mesures).
 
 <a id="une-carte-cachee-de-plus"></a>
 **L'OCCUPATION D'UNE FACEDOWN ZONE EST DÉRIVÉE** (107.3.b, 107.3.b.1, 190.6.d, task-159 — `Bandle Tree` :

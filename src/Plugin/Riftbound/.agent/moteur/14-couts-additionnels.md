@@ -151,10 +151,9 @@ Somme close des 36, entrantes carte par carte, couverture par Set et remesures C
   **purement permissif** (n'ajoute que des façons ou des moments de jouer, rien à la résolution) est
   ignoré, les autres refusent la carte. `quick_draw` est le contre-exemple qui fixe le critère — la
   819.1 en fait un mot-clef Permissive **et** un Triggered Ability keyword ;
-- **les cartes bi-domaine à Power non nul** : le corpus normalisé ne dit pas si `power: 1`
-  avec deux domaines veut dire « l'un ou l'autre » ou « un de chaque ». `CardCost::
-  isRepresentable()` répond `false` et la carte n'est pas offerte plutôt que jouée sur une
-  supposition. Ce qui le débloque est une lecture du coût imprimé, pas un choix dans le code ;
+- **un Power « un de chaque »** né de l'addition de deux coûts de couleurs différentes : `CardCost::
+  isRepresentable()` répond `false` et la forme n'est pas offerte. Le `[C]` d'une carte bi-domaine, lui,
+  se lit « l'un ou l'autre » (135.2.e.6.c, [`15-rune-pool-et-total-cost.md#le-power-bi-domaine`](15-rune-pool-et-total-cost.md#le-power-bi-domaine)) ;
 - **la 356.5** (« *ignoring any and all costs* ») ; la 356.1 et les **coûts non standard sur une
   CARTE** (357.2) sont écrits depuis la task-143 (`#le-cout-additionnel-dune-carte`), et ce qui reste
   de la 356.4.f.1 est sa **conséquence en instruction** — « *If you do, draw 1* » ajoute un pas que

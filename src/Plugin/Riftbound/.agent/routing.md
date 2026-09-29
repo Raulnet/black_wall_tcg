@@ -288,7 +288,8 @@ Trois choses qu'il fait autrement, et chacune pour une raison :
   vérifie l'absence de `gap`, `ratio`, `score` et `severity` dans la réponse.
 
   `ambiguous` est une ligne d'aveu et jamais un reste : une carte bi-domaine à Power non nul
-  (41 dans le corpus) n'est **pas répartie**, parce que la donnée ne distingue pas « l'un ou
-  l'autre » de « un de chaque » — le même refus que `CardCost::isRepresentable()` côté moteur.
+  (41 dans le corpus) n'est **pas répartie** — la 135.2.e.6.c la fait payer dans l'un OU l'autre
+  de ses domaines (le moteur la paie ainsi, `moteur/15-rune-pool-et-total-cost.md#le-power-bi-domaine`),
+  et un besoin par domaine ne sait pas l'attribuer à l'un plutôt qu'à l'autre.
   `outside` compte ce que la population du main deck écarte, plutôt que de le taire.
 
