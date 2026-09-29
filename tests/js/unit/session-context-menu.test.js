@@ -23,6 +23,7 @@ import {
     LABELS,
     actionIdFor,
     activateActionId,
+    declaredCost,
     destinationLabel,
     entriesFor,
 } from '../../../public/js/session/context-menu.js';
@@ -237,3 +238,46 @@ test('421 — « Cacher » compose `hide:` vers la destination servie (task-174)
     assert.equal(LABELS.hide, 'Cacher');
 });
 
+test('477.2 — une capacité EMPRUNTÉE se compose avec sa carte prêteuse, et se NOMME par elle', () => {
+    const gestures = [
+        { kind: 'activate', rule: '377', unavailable: null, abilityIndex: 0 },
+        { kind: 'activate', rule: '377', unavailable: null, abilityIndex: 0, borrowedCardId: 'ogn-011-298' },
+        { kind: 'activate', rule: '377', unavailable: null, abilityIndex: 0, borrowedCardId: 'sfd-001-221' },
+    ];
+    const entries = entriesFor(gestures, {
+        instanceId: INSTANCE,
+        cardNames: new Map([['ogn-011-298', 'Prêteuse Une']]),
+    });
+
+    assert.equal(entries[0].actionId, `activate:${INSTANCE}:0`, 'la capacité imprimée garde sa forme');
+    assert.equal(entries[1].actionId, `activate:${INSTANCE}:borrowed:ogn-011-298:0`);
+    assert.equal(entries[2].actionId, `activate:${INSTANCE}:borrowed:sfd-001-221:0`);
+    assert.equal(entries[1].label, 'Activer — capacité de Prêteuse Une', 'le nom SERVI de la prêteuse');
+    assert.equal(entries[2].label, 'Activer — capacité de sfd-001-221', 'sans nom décrit, l’identifiant, jamais un libellé');
+    assert.equal(new Set(entries.slice(0, 3).map((entry) => entry.label)).size, 3, 'deux prêteurs de même rang, deux entrées');
+    assert.equal(
+        activateActionId(INSTANCE, 2, 'ogn-011-298'),
+        `activate:${INSTANCE}:borrowed:ogn-011-298:2`,
+        'la grammaire de `RiftboundTurnActions::activateActionId()`',
+    );
+});
+
+test('chaque coût additionnel servi a son entrée — `[Repeat]` d’un sort n’a PAS de destination (820)', () => {
+    const gestures = [
+        { kind: 'play', rule: '353', unavailable: null },
+        { kind: 'play', rule: '353', unavailable: null, repeat: true },
+        { kind: 'play', rule: '353', unavailable: null, destination: 'base', additional: true },
+        { kind: 'play', rule: '353', unavailable: null, destination: 'base', futur: true },
+    ];
+    const entries = entriesFor(gestures, { instanceId: INSTANCE });
+
+    assert.equal(entries[0].actionId, `play:${INSTANCE}`);
+    assert.equal(entries[1].actionId, `play:${INSTANCE}:repeat`, 'deux segments : un sort n’entre nulle part');
+    assert.equal(entries[2].actionId, `play:${INSTANCE}:base:additional`, '356.2.b.1');
+    assert.equal(entries[3].actionId, `play:${INSTANCE}:base:futur`, 'un quatrième coût se compose sans une ligne');
+    assert.ok(entries[1].label.endsWith('[Repeat]'));
+    assert.ok(entries[2].label.endsWith('en payant son coût additionnel'));
+    assert.ok(entries[3].label.endsWith('« futur »'), 'un coût inconnu garde sa clef, jamais un silence');
+    assert.equal(new Set(entries.slice(0, 4).map((entry) => entry.label)).size, 4, 'quatre formes, quatre libellés');
+    assert.equal(declaredCost({ kind: 'play', unavailable: null, destination: 'base' }), null);
+});

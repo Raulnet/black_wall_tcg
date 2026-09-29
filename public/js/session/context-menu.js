@@ -107,8 +107,52 @@ export const RULES = { discard: '422.1.a', info: null };
  * menu ÉNUMÈRE ce que `gestures` porte (`#pourquoi`) — inventer un contrôle qui compose une
  * troisième forme serait exactement la légalité dérivée que ce module refuse.
  */
-const ACCELERATE = 'accelerate';
 const ACCELERATE_SUFFIX = ' avec [Accelerate]';
+
+/**
+ * <a id="les-couts-declares"></a>
+ * **Chaque coût additionnel que `gestures` sert a son entrée — et l'écran n'en tient aucune liste
+ * pour COMPOSER** (task-174). Le serveur sert la clef du coût par PRÉSENCE (`accelerate`, `repeat`,
+ * `additional`, `RiftboundSeatGestures` `#troisieme-segment`) : la seule valeur `true` d'une entrée
+ * est donc le coût déclaré, recopié tel quel dans l'identifiant. Un quatrième coût se compose sans
+ * une ligne d'ici.
+ *
+ * Le SUFFIXE, lui, est une décision d'écran : `[Accelerate]` (805) et `[Repeat]` (820) entre
+ * crochets parce que la carte les imprime ainsi ; le coût qu'une carte écrit elle-même (356.2.b)
+ * n'a aucun mot-clef, et l'entrée le dit sans inventer ce qu'il coûte — le montant n'est pas servi,
+ * et la règle de l'entrée est dans sa bulle. Un coût inconnu garde sa clef, jamais un silence.
+ */
+const COST_SUFFIXES = {
+    accelerate: ACCELERATE_SUFFIX,
+    repeat: ' avec [Repeat]',
+    additional: ' en payant son coût additionnel',
+};
+
+/**
+ * La clef du coût additionnel qu'une entrée DÉCLARE, ou `null` pour la forme nue
+ * (`#les-couts-declares`).
+ *
+ * @param {?object} gesture
+ * @returns {?string}
+ */
+export function declaredCost(gesture) {
+    for (const [key, value] of Object.entries(gesture ?? {})) {
+        if (value === true) {
+            return key;
+        }
+    }
+
+    return null;
+}
+
+/** Ce que l'entrée dit du coût déclaré — `#les-couts-declares`. */
+export function costSuffix(cost) {
+    if (cost === null) {
+        return '';
+    }
+
+    return COST_SUFFIXES[cost] ?? ` avec le coût « ${cost} »`;
+}
 
 /**
  * <a id="composer"></a>
@@ -138,7 +182,7 @@ export function actionIdFor(gesture, instanceId, openStepIndex = null) {
         // 356.2.b.1 — la forme DÉCLARÉE quand le serveur en sert une seconde (`#avec-accelerate`).
         // Le drapeau est servi par PRÉSENCE, donc `!== true` couvre l'absence et le `false` qu'on
         // ne sert pas — un `??` aurait fait passer une chaîne vide pour une déclaration.
-        return playActionId(instanceId, gesture.destination ?? null, gesture.accelerate === true ? ACCELERATE : null);
+        return playActionId(instanceId, gesture.destination ?? null, declaredCost(gesture));
     }
     if (kind === 'move') {
         // 144.4 — la destination est OBLIGATOIRE, la seule différence de grammaire avec `play:`.
@@ -149,8 +193,9 @@ export function actionIdFor(gesture, instanceId, openStepIndex = null) {
         return hideActionId(instanceId, gesture.destination ?? null);
     }
     if (kind === 'activate') {
+        // 477.2 — une capacité EMPRUNTÉE se désigne par la carte qui l'imprime (`#emprunter`).
         return typeof gesture.abilityIndex === 'number'
-            ? activateActionId(instanceId, gesture.abilityIndex)
+            ? activateActionId(instanceId, gesture.abilityIndex, borrowedOf(gesture))
             : null;
     }
     if (kind === 'unplay') {
@@ -187,8 +232,40 @@ export function actionIdFor(gesture, instanceId, openStepIndex = null) {
  * @param {string} instanceId
  * @param {number} abilityIndex 377.1 — laquelle des capacités du carton
  */
-export function activateActionId(instanceId, abilityIndex) {
-    return `activate:${instanceId}:${abilityIndex}`;
+export function activateActionId(instanceId, abilityIndex, borrowedCardId = null) {
+    return borrowedCardId === null
+        ? `activate:${instanceId}:${abilityIndex}`
+        : `activate:${instanceId}:borrowed:${borrowedCardId}:${abilityIndex}`;
+}
+
+/**
+ * <a id="emprunter"></a>
+ * **477.2 — la carte PRÊTEUSE d'une capacité empruntée, ou `null`** (task-174).
+ *
+ * `Heimerdinger, Inventor` active une capacité qu'une AUTRE carte imprime : l'offre porte
+ * `borrowedCardId` à côté d'`abilityIndex`, et l'identifiant devient
+ * `activate:{instance}:borrowed:{cardId}:{rang}` (`RiftboundTurnActions::activateActionId()`). Sans
+ * cette clef, le menu envoyait le rang d'une capacité que la source n'imprime pas, et `POST /action`
+ * refusait (`action_not_offered`). L'entrée se NOMME par la carte prêteuse, telle que le plateau la
+ * décrit (`borrowedLabel()`) : deux prêteurs qui portent une capacité de même rang donnent deux
+ * entrées distinctes, et aucun libellé n'est inventé.
+ *
+ * @param {?object} gesture
+ * @returns {?string}
+ */
+export function borrowedOf(gesture) {
+    return typeof gesture?.borrowedCardId === 'string' && gesture.borrowedCardId !== '' ? gesture.borrowedCardId : null;
+}
+
+/**
+ * Ce que l'entrée d'une capacité empruntée dit après son verbe : le NOM servi de la carte prêteuse,
+ * ou son identifiant de corpus quand aucune carte décrite ne le porte — jamais une phrase inventée.
+ *
+ * @param {string} cardId
+ * @param {Map<string, string>} cardNames identifiant de corpus → nom servi
+ */
+export function borrowedLabel(cardId, cardNames = new Map()) {
+    return ` — capacité de ${cardNames.get(cardId) ?? cardId}`;
 }
 
 /**
@@ -245,11 +322,13 @@ export function entriesFor(gestures, context = {}) {
         // 805 — APRÈS la destination, parce que l'entrée se lit « Jouer *où*, *comment* » : deux
         // entrées d'une même carte ne diffèrent que par ce dernier mot, donc le mettre au milieu
         // les rendrait indistinguables au premier coup d'œil.
-        const declared = gesture.accelerate === true ? ACCELERATE_SUFFIX : '';
+        const declared = costSuffix(declaredCost(gesture));
+        const borrowed = borrowedOf(gesture);
+        const lender = borrowed === null ? '' : borrowedLabel(borrowed, context.cardNames ?? new Map());
 
         return {
             kind: gesture.kind,
-            label: `${label}${suffix}${declared}`,
+            label: `${label}${lender}${suffix}${declared}`,
             rule: gesture.rule ?? null,
             actionId: verdict === null ? actionIdFor(gesture, context.instanceId, stepIndex) : null,
             // Un verdict GRISE l'entrée au lieu de la retirer : une liste ne dit jamais pourquoi
@@ -298,6 +377,8 @@ export class ContextMenu {
         this.gestures = new Map();
         /** @type {Map<number, string>} index de Battlefield → nom servi */
         this.names = new Map();
+        /** @type {Map<string, string>} identifiant de corpus → nom servi (`#emprunter`) */
+        this.cardNames = new Map();
         this.menu = null;
     }
 
@@ -315,6 +396,7 @@ export class ContextMenu {
 
         this.gestures = new Map();
         this.names = new Map();
+        this.cardNames = new Map();
 
         for (const field of projection?.battlefields ?? []) {
             if (typeof field.index === 'number' && typeof field.card?.name === 'string') {
@@ -343,6 +425,11 @@ export class ContextMenu {
                 continue;
             }
 
+            // Le nom d'une carte décrite, pour nommer la PRÊTEUSE d'une capacité empruntée (477.2) —
+            // lu là où le plateau la décrit, jamais composé.
+            if (typeof node.cardId === 'string' && typeof node.name === 'string') {
+                this.cardNames.set(node.cardId, node.name);
+            }
             if (typeof node.instanceId === 'string' && Array.isArray(node.gestures)) {
                 this.gestures.set(node.instanceId, node.gestures);
             }
@@ -455,6 +542,7 @@ export class ContextMenu {
 
         const entries = entriesFor(this.gestures.get(instanceId) ?? [], {
             names: this.names,
+            cardNames: this.cardNames,
             stepIndex: this.stepIndex,
             instanceId,
         });

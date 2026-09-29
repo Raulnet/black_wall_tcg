@@ -188,11 +188,14 @@ const HINT = 'Glisser vers une Location pour la jouer (353) — Base ou Battlefi
  * @param {string}  instanceId
  * @param {?string} destination `base`, `battlefield:{N}`, ou `null` pour une carte qui n'entre
  *                              nulle part
- * @param {?string} additionalCost `accelerate` (805), ou `null` pour la forme nue
+ * @param {?string} additionalCost la clef du coût déclaré (`accelerate`, `repeat`, `additional`), ou `null`
  */
 export function playActionId(instanceId, destination = null, additionalCost = null) {
     if (destination === null) {
-        return `${PLAY}:${instanceId}`;
+        // 820 — `[Repeat]` ne réserve rien aux unités : un SORT le déclare sans entrer nulle part,
+        // d'où `play:{instance}:repeat` à deux segments (`RiftboundTurnActions::playActionId()`).
+        // Le serveur refuse lui-même un coût d'unité sans Location ; l'écran recopie, il ne trie pas.
+        return additionalCost === null ? `${PLAY}:${instanceId}` : `${PLAY}:${instanceId}:${additionalCost}`;
     }
 
     return additionalCost === null

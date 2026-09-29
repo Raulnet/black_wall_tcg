@@ -64,9 +64,11 @@ test('un coût additionnel déclaré est un TROISIÈME segment — 356.2.b.1', (
         'play:p0:main-3:0:battlefield:2:accelerate',
     );
 
-    // Sans destination il n'y a pas de coût à déclarer : la 355.2 ne donne une Location qu'aux
-    // UNITÉS, et un `[Accelerate]` est « *a Unit ability* » (805.1). La forme reste donc nue.
-    assert.equal(playActionId(INSTANCE, null, 'accelerate'), 'play:p0:main-3:0');
+    // Sans destination, le coût est le SECOND segment (task-174) : `[Repeat]` (820) ne réserve rien
+    // aux unités et se déclare sur un sort. L'écran recopie la grammaire du serveur sans trier les
+    // coûts : un `[Accelerate]` sans Location (805.1, « *a Unit ability* ») n'est jamais SERVI, donc
+    // jamais composé par le menu — et s'il l'était, `POST /action` le refuserait.
+    assert.equal(playActionId(INSTANCE, null, 'accelerate'), 'play:p0:main-3:0:accelerate');
 });
 
 test('la Base du spectateur — 355.2.a', () => {
@@ -133,4 +135,9 @@ test('la chaîne complète : un hôte marqué et un exemplaire donnent l’ident
     assert.equal(playAction(targetOf(host(DropKind.Base)), INSTANCE), 'play:p0:main-3:0:base');
     assert.equal(playAction(targetOf(host(DropKind.Battlefield, '1')), INSTANCE), 'play:p0:main-3:0:battlefield:1');
     assert.equal(playAction(targetOf(host(DropKind.Arena)), INSTANCE), 'play:p0:main-3:0');
+});
+
+test('820 — `[Repeat]` sans destination compose `play:{instance}:repeat` (task-174)', () => {
+    assert.equal(playActionId(INSTANCE, null, 'repeat'), `play:${INSTANCE}:repeat`);
+    assert.equal(playActionId(INSTANCE, null, null), `play:${INSTANCE}`, 'la forme nue ne change pas');
 });
