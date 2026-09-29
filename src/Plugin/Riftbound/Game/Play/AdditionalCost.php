@@ -316,26 +316,23 @@ enum AdditionalCost: string
      * vivre sous `Game/`.
      *
      * <a id="deux-formes-inexprimables"></a>
-     * ## Deux formes que ce moteur ne sait PAS dire, et elles tombent sur la même garde
+     * ## Une forme que ce moteur dit, une qu'il ne dit PAS
      *
      * | La carte | Ce que la règle demande | Ce qui se passe |
      * |---|---|---|
-     * | **plusieurs** domaines | 805.1.a.1 : « *matches **one of** the domains* » | `CardCost::isRepresentable()` répond `false` — un Power « de l'un OU l'autre » est la forme que `#domaine` refuse déjà |
-     * | **aucun** domaine | 805.1.a.2 : « *can be paid with [A]* » | même `false`, et le Power Universal (163.2.b) n'a **aucun producteur** (`PaymentSolver` `#groupsPaying`) |
+     * | **plusieurs** domaines | 805.1.a.1 : « *matches **one of** the domains* » — la 135.2.e.6.c, qui cite `Tibbers` en exemple | le coût garde « l'un ou l'autre » de l'imprimé (`CardCost` `#lun-ou-lautre`), donc il est représentable et payable (task-163) |
+     * | **aucun** domaine | 805.1.a.2 : « *can be paid with [A]* » | `CardCost::isRepresentable()` répond `false`, et la forme accélérée n'est pas énumérée — offrir **moins** que la règle, ce qui est sûr |
      *
-     * Les deux rendent un coût **non représentable**, donc `PaymentSolver::options()` rend la liste
-     * vide et l'offre n'énumère pas la seconde forme. C'est offrir **moins** que la règle, ce qui
-     * est sûr ; l'inverse aurait fait payer un Power d'un domaine que la carte ne nomme pas.
-     *
-     * **Aucune des deux n'a d'occupant au corpus** : les 39 cartes à `[Accelerate]` sont des unités
-     * à **exactement un** domaine, mesuré et non supposé.
+     * **Aucune n'a d'occupant exécuté aujourd'hui** : les 39 cartes à `[Accelerate]` sont des unités
+     * à **exactement un** domaine, mesuré et non supposé — la première ligne est tenue pour le jour
+     * où un effet accorde le mot-clef à une unité bi-domaine.
      */
     public function appliedTo(CardCost $printed, ?CardCost $written = null): CardCost
     {
         return match ($this) {
             // 805.1.a — « *pay [1][C]* » : un Energy générique (163.1) et un Power (163.2). Le
             // montant est celui de la RÈGLE et pas d'une colonne, donc il est écrit ici et non lu.
-            self::Accelerate => new CardCost($printed->energy + 1, $printed->power + 1, $printed->domains),
+            self::Accelerate => $printed->withAmounts($printed->energy + 1, $printed->power + 1, $printed->anyPower),
             // 820.1.c — le montant est celui de la CARTE (`#repeat`), donc il ARRIVE. Un appelant
             // qui ne le fournirait pas chiffrerait une pose gratuite : bruyant plutôt que muet,
             // la stance de `EffectExecutor` `#suspendre`.
@@ -357,24 +354,23 @@ enum AdditionalCost: string
      * <a id="deux-domaines-ne-sont-pas-payables"></a>
      * **La somme de deux coûts, domaines COMPRIS** — et ce qu'elle rend quand ils diffèrent.
      *
-     * Les deux listes de domaines sont **fondues**, jamais choisies : un `[Repeat] [Chaos]` sur une
-     * carte de domaine Chaos rend un coût à un domaine, donc représentable et payable ; un
-     * `[Repeat]` d'un autre domaine que celui de sa carte rendrait un coût à **deux** domaines, que
-     * {@see CardCost::isRepresentable()} refuse déjà — « l'un OU l'autre » n'est pas exprimable, et
+     * Les deux listes de domaines sont **fondues**, jamais choisies (`CardCost` `#plus`) : un
+     * `[Repeat] [Chaos]` sur une carte de domaine Chaos rend un coût à un domaine, donc
+     * représentable et payable ; un `[Repeat]` d'un autre domaine que celui de sa carte rendrait un
+     * Power « un de chaque », que {@see CardCost::isRepresentable()} refuse — et
      * `PaymentSolver::options()` rend alors la liste vide, donc la forme n'est pas offerte.
      *
-     * C'est offrir **moins** que la règle, ce qui est sûr, et c'est la stance exacte des
-     * `#deux-formes-inexprimables` d'`[Accelerate]`. **Aucune carte du corpus n'y tombe** : le seul
+     * C'est offrir **moins** que la règle, ce qui est sûr, et c'est la stance de la forme sans domaine
+     * des `#deux-formes-inexprimables` d'`[Accelerate]`. **Aucune carte du corpus n'y tombe** : le seul
      * `[Repeat]` à Power du corpus (`Called Shot`, sfd-122-221) demande un Chaos sur une carte de
      * domaine Chaos, les dix-huit autres un Energy — mesuré, pas supposé.
      */
     private static function plus(CardCost $printed, CardCost $written): CardCost
     {
-        return new CardCost(
-            $printed->energy + $written->energy,
-            $printed->power + $written->power,
-            array_values(array_unique([...$printed->domains, ...$written->domains])),
-        );
+        // `CardCost` `#plus` — l'addition qui sait si « l'un ou l'autre » (135.2.e.6.c) survit. Le
+        // `[A]` n'entre pas : ni l'imprimé ni un `[Repeat]` écrit n'en portent.
+        return $printed->withAmounts($printed->energy, $printed->power, 0)
+            ->plus($written->withAmounts($written->energy, $written->power, 0));
     }
 
     /**

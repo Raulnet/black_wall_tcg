@@ -52,19 +52,56 @@ final readonly class RunePoolPayment
      */
     public function spend(Player $player, CardCost $cost, ?Payable $for = null): void
     {
-        $domain = $cost->powerDomain();
-
         // 377.2.b / 054 — les POCHES applicables paient EN PREMIER, et le joueur ne choisit pas
         // ({@see Player} `#les-poches-dabord`).
-        if (!$player->spendEnergyFor($cost->energy, $for)
-            || ($domain !== null && !$player->spendPowerFor($domain, $cost->power, $for))
-        ) {
+        if (!$player->spendEnergyFor($cost->energy, $for) || !$this->spendColored($player, $cost, $for)) {
             // Interdit d'arriver ici : l'appelant a posé la même question une ligne plus haut
             // (`#elle-ne-verifie-rien`).
             throw new \LogicException('Rule 444.1: the Rune Pool did not hold what the payment promised.');
         }
 
         $this->spendAnyPower($player, $cost->anyPower, $for);
+    }
+
+    /**
+     * **163.2 / 135.2.e.6.c** — la part du Power qui nomme ses domaines.
+     *
+     * <a id="lun-ou-lautre"></a>
+     * ## Un domaine, ou l'un OU l'autre
+     *
+     * Un coût à un domaine se paie dans ce domaine, l'universel en renfort ({@see Player}
+     * `#luniversel-en-dernier`). Le `[C]` d'une carte bi-domaine se paie dans **l'un ou l'autre**
+     * (`CardCost` `#lun-ou-lautre`) : les colonnes des domaines acceptés, **triées**, puis
+     * l'universel — l'ordre même où `PaymentSolver` `#lun-ou-lautre` compte le pool, donc la lecture
+     * et le geste ne divergent pas.
+     *
+     * **Quelle colonne quand le pool porte les deux** n'est pas une question posée, pour la raison de
+     * `#un-choix-non-offert` : le siège a CHOISI la rune au moment de la taper — c'est là que le
+     * domaine se décide —, et ne porter les deux couleurs au moment de payer veut dire qu'il en a
+     * tapé plus qu'il n'en fallait. L'ordre alphabétique tranche alors, déterministe et nommé.
+     */
+    private function spendColored(Player $player, CardCost $cost, ?Payable $for): bool
+    {
+        $domains = $cost->powerDomains();
+
+        if (count($domains) <= 1) {
+            return $domains === [] || $player->spendPowerFor($domains[0], $cost->power, $for);
+        }
+
+        $due = $cost->power;
+        $pool = $player->spendablePower($for);
+
+        foreach ([...$domains, AddAbility::UNIVERSAL_POWER] as $column) {
+            $take = min($due, $pool[$column] ?? 0);
+
+            if ($take > 0 && !$player->spendPowerFor($column, $take, $for)) {
+                return false;
+            }
+
+            $due -= $take;
+        }
+
+        return $due === 0;
     }
 
     /**

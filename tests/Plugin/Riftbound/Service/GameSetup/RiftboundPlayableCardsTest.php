@@ -711,6 +711,15 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
      * entrantes de la task n'y sont pas, chacune pour un motif déjà nommé : `Sky Splitter`
      * (ogn-014-298) imprime un Power **Fury** et CIBLE, `Drag Under` (sfd-164-221) imprime un Power
      * **Order**, et `Vaults of Helia` (unl-219-219) est un **Battlefield**, qu'aucune main ne tient.
+     *
+     * <a id="le-power-bi-domaine"></a>
+     * **ET DEUX LIGNES À LA TASK-163 — le Power d'une carte BI-DOMAINE** (135.2.e.6.c, « *any power
+     * of that card's Domains* ») : `Guerilla Warfare` (ogn-264-298, Mind / Chaos) et
+     * `Acceleration Gate` (ven-150-166, Mind / Body) entrent dans les **deux** listes, leur `[C]` se
+     * payant en Mind ; `Icathian Rain` (ogn-248-298, Fury / Mind) entre dans la **seconde** seule,
+     * parce qu'elle CIBLE — la VINGT-CINQUIÈME de cet écart. Les autres bi-domaines exécutables n'y
+     * sont pas, et le motif est déjà nommé : aucun de leurs domaines n'est Mind (164.2.b,
+     * `#liste-jouable-plateau`), ou leur cible manque sur ce plateau.
      */
     private const PLAYABLE = [
         'ogn-001-298',
@@ -881,6 +890,7 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         'ogn-242-298',
         // 355.13 / 355.11 (task-161) — « *any number* » se lit (`TargetRequirement` `#nimporte-quel-nombre`).
         'ogn-256-298',
+        'ogn-264-298',   // task-163 — bi-domaine, payée dans l'un ou l'autre (135.2.e.6.c)
         'ogs-006-024',
         'ogs-011-024',
         'ogs-014-024',
@@ -1122,6 +1132,7 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         'ven-135a-166',
         'ven-136-166',
         'ven-136a-166',
+        'ven-150-166',   // task-163 — bi-domaine, payée dans l'un ou l'autre (135.2.e.6.c)
         'ven-174-166',
         'ven-176-166',
         'ven-177-166',
@@ -1425,7 +1436,9 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         // 427 / 711 (task-158) — `Baited Hook` : « *Might up to 1 more than the killed unit* ».
         'ogn-242-298',
         // 355.13 / 355.11 (task-161) — « *any number* » se lit (`TargetRequirement` `#nimporte-quel-nombre`).
+        'ogn-248-298',   // task-163 — bi-domaine, payée dans l'un ou l'autre (135.2.e.6.c)
         'ogn-256-298',
+        'ogn-264-298',   // task-163 — bi-domaine, payée dans l'un ou l'autre (135.2.e.6.c)
         'ogs-003-024',
         'ogs-006-024',
         'ogs-011-024',
@@ -1690,6 +1703,7 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         'ven-136-166',
         'ven-136a-166',
         'ven-146-166',
+        'ven-150-166',   // task-163 — bi-domaine, payée dans l'un ou l'autre (135.2.e.6.c)
         'ven-174-166',
         'ven-176-166',
         'ven-177-166',
@@ -1769,6 +1783,7 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         'ogn-168-298',
         'ogn-207-298',   // Call to Glory — `modifier` +3, task-151
         'ogn-208-298',   // Cruel Patron — un Kill de coût OBLIGATOIRE, task-156 (pas un sort : son coût désigne)
+        'ogn-248-298',   // task-163 — bi-domaine, payée dans l'un ou l'autre (135.2.e.6.c)
         'ogs-003-024',   // Incinerate — `deal_damage`
         // **390.3 (task-142)** — les DEUX Replacements RETARDÉS : `Highlander` (« *The next time
         // it dies this turn, recall it exhausted instead* ») et `Tactical Retreat`. Les deux
@@ -1991,12 +2006,8 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
     private const TARGETED_SPELL = 'ogn-085-298';
 
     /**
-     * `Icathian Rain` — bi-domaine à Power non nul : `CardCost::isRepresentable()` refuse (163.2).
-     *
-     * **La SEULE du corpus qui aille jusque-là**, et c'est ce qui rend le test possible : les 40
-     * autres bi-domaines sont refusées plus tôt, par le compilateur, donc la couche du coût ne les
-     * voit jamais. Le jour où elle cesserait de compiler, ce test skiperait plutôt que de mentir —
-     * il n'y aurait plus de carte pour poser la question.
+     * `Icathian Rain` — bi-domaine (Fury / Mind) à Power non nul : son `[C]` se paie dans l'un OU
+     * l'autre (135.2.e.6.c, `CardCost` `#lun-ou-lautre`), ce qui ne se lisait pas avant la task-163.
      */
     private const BI_DOMAIN_CARD = 'ogn-248-298';
 
@@ -3353,13 +3364,16 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
     }
 
     /**
-     * **163.2 — un coût illisible et un coût impayé ne sont pas le même refus.**
+     * **135.2.e.6.c — le Power d'une carte bi-domaine est LISIBLE, et payé dans l'un ou l'autre.**
      *
-     * `PaymentSolver::options()` rend `[]` dans les deux cas et rien ne les distinguait ; pour un
-     * joueur, l'un s'ouvre en préparant une rune et l'autre jamais de la partie. La carte est une
-     * des 41 bi-domaines à Power non nul que `CardCost::isRepresentable()` refuse.
+     * Avant la task-163, `CardCost::isRepresentable()` refusait les 41 bi-domaines à Power non nul
+     * du corpus et cette carte tombait sous `cost_not_representable`. La 135.2.e.6.c tranche ce que
+     * la donnée normalisée ne disait pas : sur douze runes **Fury**, `Icathian Rain` (Fury / Mind)
+     * est payable, et son seul refus restant est celui de sa cible (355.8, plateau vide). Aucune
+     * carte imprimée n'a plus de coût illisible — `CostNotRepresentable` ne naît plus que d'une
+     * addition « un de chaque » (`CardCost` `#plus`), sans occupant.
      */
-    public function test_an_unreadable_cost_is_not_reported_as_an_unpaid_one(): void
+    public function test_a_bi_domain_power_is_read_either_domain_and_no_longer_unreadable(): void
     {
         $this->skipWithoutArtifacts();
 
@@ -3367,8 +3381,8 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         $verdicts = $this->playables()->verdicts($board, 0, $this->base($board));
 
         self::assertCount(1, $verdicts['unplayable']);
-        self::assertSame('cost_not_representable', $verdicts['unplayable'][0]->reason);
-        self::assertSame('163.2', $verdicts['unplayable'][0]->rule);
+        self::assertSame('no_legal_target', $verdicts['unplayable'][0]->reason);
+        self::assertSame('355.8', $verdicts['unplayable'][0]->rule);
     }
 
     /**

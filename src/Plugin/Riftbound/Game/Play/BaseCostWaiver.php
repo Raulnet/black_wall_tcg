@@ -55,8 +55,8 @@ enum BaseCostWaiver: string
     public function applyTo(CardCost $printed): CardCost
     {
         return match ($this) {
-            self::All => new CardCost(0, 0, $printed->domains, $printed->anyPower),
-            self::Energy => new CardCost(0, $printed->power, $printed->domains, $printed->anyPower),
+            self::All => $printed->withAmounts(0, 0, $printed->anyPower),
+            self::Energy => $printed->withAmounts(0, $printed->power, $printed->anyPower),
         };
     }
 }

@@ -43,9 +43,10 @@ enum UnplayableReason: string
     case NotPlayableFromHand = 'not_playable_from_hand';
 
     /**
-     * 163.2 — le coût imprimé n'est pas **lisible**, donc pas payable : un Power non nul avec deux
-     * domaines, dont le corpus normalisé ne dit pas s'il veut dire « l'un ou l'autre » ou « un de
-     * chaque » (`CardCost::isRepresentable()`, 41 cartes).
+     * 163.2 — le coût n'est pas **lisible**, donc pas payable : un Power « un de chaque » né d'une
+     * addition de deux couleurs, ou un Power sans domaine (`CardCost::isRepresentable()`). Le `[C]`
+     * d'une carte bi-domaine n'y tombe plus depuis la task-163 : la 135.2.e.6.c le lit « l'un ou
+     * l'autre » (`CardCost` `#lun-ou-lautre`), et aucune carte imprimée du corpus n'a ce motif.
      *
      * **Distinct de `CostNotPayable` exprès**, et c'est la distinction qui compte le plus pour un
      * joueur : celui-ci ne s'ouvrira jamais dans cette partie, l'autre s'ouvre en préparant une

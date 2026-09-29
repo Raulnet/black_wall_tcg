@@ -399,7 +399,7 @@ final readonly class CostResolver
             $anyPower = max(0, $anyPower - $onAnyPower);
         }
 
-        return new CardCost($energy, $power, $cost->domains, $anyPower);
+        return $cost->withAmounts($energy, $power, $anyPower);
     }
 
     /**

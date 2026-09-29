@@ -33,18 +33,35 @@ use App\Plugin\Riftbound\Game\Action\AddAbility;
  * coûts additionnels (356.2), remises (356.4) —, qui sont bien du texte et qui arriveront par lui.
  *
  * <a id="domaine"></a>
- * ## Un Power, et le domaine que le corpus ne désambiguïse pas
+ * ## Un Power, et les domaines qui peuvent le payer (135.2.e.6.c)
+ *
+ * ```
+ * 135.2.e.6.   Power of a domain corresponding to a card's own Domain is not represented by a symbol
+ *              […]. Its shorthand is [C].
+ * 135.2.e.6.c. A [C] shorthand on a card with multiple Domains is processed as any power of that
+ *              card's Domains.
+ * ```
  *
  * Le corpus normalise le coût en `energy` (un nombre) + `power` (un nombre), et les **domaines**
- * sont ceux de la carte (`Card::getDomains()`). Pour une carte mono-domaine c'est sans ambiguïté :
- * `power: 1`, `domains: [fury]` veut dire 1 Power Fury. Pour les **41 cartes bi-domaine à Power
- * non nul** du corpus, la donnée normalisée ne dit pas si le coût veut « 1 Power de l'un **ou**
- * l'autre » ou « un de chaque » — deux lectures qui ne paient pas le même prix.
+ * sont ceux de la carte (`Card::getDomains()`). Le Power imprimé est donc un nombre de `[C]`, et
+ * `$domains` dit **quels domaines paient chacun d'eux** : un seul pour une carte mono-domaine
+ * (`power: 1`, `domains: [fury]` = 1 Power Fury), **l'un ou l'autre** pour une carte bi-domaine —
+ * `Siphon Power` (Mind / Order, `[2][C]`) se paie avec 1 Power Mind **ou** 1 Power Order, et un
+ * `Stormbringer` à deux `[C]` avec n'importe quel mélange des deux (task-163).
  *
- * `isRepresentable()` répond donc `false` pour celles-là, et une carte non représentable **n'est
- * pas offerte** plutôt que jouée sur une supposition. Écarter est permis, écarter en silence ne
- * l'est pas : c'est nommé dans `.agent/roadmap.md`, et ce qui le débloque est une lecture du coût
- * imprimé (`publicCode`/l'image), pas un choix ici.
+ * <a id="lun-ou-lautre"></a>
+ * ### `$anyOfDomains` — ce que la liste veut dire, et pourquoi elle ne le dit pas seule
+ *
+ * Une liste de deux domaines a **deux lectures** qui ne paient pas le même prix : « l'un ou
+ * l'autre » (un `[C]` sur une carte bi-domaine) et « un de chaque » (deux coûts de couleurs
+ * différentes additionnés). `$anyOfDomains` porte la première, et **seul `printed()` la pose** —
+ * c'est le seul site où la 135.2.e.6.c s'applique. Toute addition qui mêlerait deux ensembles de
+ * domaines différents (`#plus`) la perd, et le coût redevient **non représentable** : un Power
+ * « un de chaque » reste la forme que ce moteur n'offre pas plutôt que de la payer au rabais.
+ *
+ * `isRepresentable()` répond donc `false` pour un Power à plusieurs domaines **sans** ce drapeau,
+ * et pour un Power sans domaine du tout (135.2.e.6.b le lirait `[A]`, sans occupant) ; une carte
+ * non représentable **n'est pas offerte** plutôt que jouée sur une supposition.
  *
  * <a id="any-power"></a>
  * ## Un TROISIÈME composant depuis la task-42 (tranche 2) — le Power SANS domaine
@@ -75,23 +92,29 @@ use App\Plugin\Riftbound\Game\Action\AddAbility;
 final readonly class CardCost
 {
     /**
-     * @param int          $energy   356/163.1 — la part générique, sans domaine
-     * @param int          $power    356/163.2 — combien de symboles de Power, du domaine de la carte
-     * @param list<string> $domains  les domaines de la carte, dont le Power tire sa couleur
-     * @param int          $anyPower 809.1.c.1 / 135.2.e.5 — combien de Power **de n'importe quel
-     *                               domaine**. Deux écritures y mènent et elles disent la même
-     *                               chose : le SURCOÛT qu'un `[Deflect]` ajoute à une cible
-     *                               (809.1.c.1), et le symbole `[A]` qu'une carte IMPRIME dans son
-     *                               coût d'activation (135.2.e.5.a, « *can be paid by Power of any
-     *                               Domain* », task-102). Un seul champ pour les deux, donc un seul
-     *                               chemin de paiement — deux auraient divergé sur la carte qui
-     *                               porterait les deux
+     * @param int          $energy       356/163.1 — la part générique, sans domaine
+     * @param int          $power        356/163.2 — combien de symboles de Power `[C]`, payés dans
+     *                                   les domaines de `$domains`
+     * @param list<string> $domains      les domaines de la carte, dont le Power tire sa couleur
+     * @param int          $anyPower     809.1.c.1 / 135.2.e.5 — combien de Power **de n'importe quel
+     *                                   domaine**. Deux écritures y mènent et elles disent la même
+     *                                   chose : le SURCOÛT qu'un `[Deflect]` ajoute à une cible
+     *                                   (809.1.c.1), et le symbole `[A]` qu'une carte IMPRIME dans son
+     *                                   coût d'activation (135.2.e.5.a, « *can be paid by Power of any
+     *                                   Domain* », task-102). Un seul champ pour les deux, donc un seul
+     *                                   chemin de paiement — deux auraient divergé sur la carte qui
+     *                                   porterait les deux
+     * @param bool         $anyOfDomains 135.2.e.6.c — chaque `[C]` se paie dans **l'un ou l'autre**
+     *                                   des `$domains` (`#lun-ou-lautre`) ; sans lui, une liste de
+     *                                   plusieurs domaines se lit « un de chaque » et n'est pas
+     *                                   représentable
      */
     public function __construct(
         public int $energy,
         public int $power,
         public array $domains = [],
         public int $anyPower = 0,
+        public bool $anyOfDomains = false,
     ) {
         if ($energy < 0 || $power < 0 || $anyPower < 0) {
             // 356.6 — « Energy and Power costs can't be reduced below 0 ». Un coût négatif serait
@@ -104,13 +127,15 @@ final readonly class CardCost
      * Le coût lu sur une carte du corpus, `null` valant zéro.
      *
      * `null` et `0` disent la même chose côté règle — la carte ne demande rien de cette
-     * ressource-là — et l'import écrit `null` quand rien n'est imprimé.
+     * ressource-là — et l'import écrit `null` quand rien n'est imprimé. **Le seul site qui pose
+     * `$anyOfDomains`** : le Power imprimé d'une carte bi-domaine est un `[C]`, que la 135.2.e.6.c
+     * lit « l'un ou l'autre » (`#lun-ou-lautre`).
      *
      * @param list<string> $domains
      */
     public static function printed(?int $energy, ?int $power, array $domains = []): self
     {
-        return new self($energy ?? 0, $power ?? 0, $domains);
+        return new self($energy ?? 0, $power ?? 0, $domains, 0, count($domains) > 1);
     }
 
     /**
@@ -119,18 +144,23 @@ final readonly class CardCost
      *
      * L'unique addition de deux coûts du dossier, et elle est indépendante de l'ordre — ce que la
      * 356.2 autorise en toutes lettres (« *in any order* »). Les deux listes de domaines sont
-     * **fondues** et jamais choisies : un coût additionnel d'un domaine que la carte ne porte pas
-     * rend un coût à **deux** domaines, que {@see self::isRepresentable()} refuse déjà — « l'un OU
-     * l'autre » n'est pas exprimable, donc `PaymentSolver::options()` rend la liste vide et la
-     * forme n'est pas offerte. C'est offrir **moins** que la règle, ce qui est sûr.
+     * **fondues** et jamais choisies. « L'un ou l'autre » (`#lun-ou-lautre`) **survit** quand toute
+     * la part colorée tient dans un même ensemble de domaines — l'`[Accelerate]` d'un `Tibbers`,
+     * que la 135.2.e.6.c cite en exemple — et **tombe** sinon : un coût additionnel d'un domaine
+     * que la carte ne porte pas rend un Power « un de chaque », que {@see self::isRepresentable()}
+     * refuse, donc `PaymentSolver::options()` rend la liste vide et la forme n'est pas offerte.
+     * C'est offrir **moins** que la règle, ce qui est sûr.
      */
     public function plus(self $other): self
     {
+        $domains = array_values(array_unique([...$this->domains, ...$other->domains]));
+
         return new self(
             $this->energy + $other->energy,
             $this->power + $other->power,
-            array_values(array_unique([...$this->domains, ...$other->domains])),
+            $domains,
             $this->anyPower + $other->anyPower,
+            $this->keepsAnyOf($domains) && $other->keepsAnyOf($domains),
         );
     }
 
@@ -148,35 +178,70 @@ final readonly class CardCost
      */
     public function withAnyPower(int $amount): self
     {
-        return $amount === 0
-            ? $this
-            : new self($this->energy, $this->power, $this->domains, $this->anyPower + $amount);
+        return $amount === 0 ? $this : $this->withAmounts($this->energy, $this->power, $this->anyPower + $amount);
     }
 
     /**
-     * Le domaine dans lequel le Power doit être payé, ou `null` quand il n'y a pas de Power.
+     * Ce coût, avec d'autres montants et les **mêmes** domaines — lus de la même façon
+     * (`#lun-ou-lautre`). Le seul chemin pour rechiffrer un coût sans perdre ce que ses domaines
+     * veulent dire : une remise (356.4), une dispense (356.1.b) ou un `[Accelerate]` (805.1.a)
+     * changent un nombre, jamais une couleur.
+     */
+    public function withAmounts(int $energy, int $power, int $anyPower): self
+    {
+        return new self($energy, $power, $this->domains, $anyPower, $this->anyOfDomains);
+    }
+
+    /**
+     * Le domaine dans lequel le Power doit être payé, ou `null` quand il n'y a pas de Power — la
+     * lecture d'un coût à **un seul** domaine.
      *
-     * @throws \LogicException si le coût n'est pas représentable — l'appelant doit l'avoir demandé
+     * @throws \LogicException si le Power a plus d'un domaine possible — l'appelant qui peut en
+     *                         rencontrer un lit {@see self::powerDomains()}
      */
     public function powerDomain(): ?string
     {
+        $domains = $this->powerDomains();
+
+        if (count($domains) > 1) {
+            throw new \LogicException('This Power cost may be paid in more than one Domain (135.2.e.6.c).');
+        }
+
+        return $domains[0] ?? null;
+    }
+
+    /**
+     * **135.2.e.6.c — les domaines dont chaque `[C]` peut être payé**, triés ; vide quand il n'y a
+     * pas de Power.
+     *
+     * @return list<string>
+     *
+     * @throws \LogicException si le coût n'est pas représentable — l'appelant doit l'avoir demandé
+     */
+    public function powerDomains(): array
+    {
         if ($this->power === 0) {
-            return null;
+            return [];
         }
 
         if (!$this->isRepresentable()) {
             throw new \LogicException(
-                'This Power cost names more than one Domain, and the normalized corpus does not say how it splits.',
+                'This Power cost names more than one Domain, one of each, and this engine does not pay that form.',
             );
         }
 
-        return $this->domains[0];
+        $domains = $this->domains;
+        sort($domains);
+
+        return $domains;
     }
 
-    /** Voir `#domaine` — un Power à plus d'un domaine n'est pas lisible depuis le corpus normalisé. */
+    /** Voir `#domaine` — un Power « un de chaque », ou sans domaine, n'est pas représentable. */
     public function isRepresentable(): bool
     {
-        return $this->power === 0 || count($this->domains) === 1;
+        return $this->power === 0
+            || count($this->domains) === 1
+            || ($this->anyOfDomains && count($this->domains) > 1);
     }
 
     /**
@@ -191,8 +256,9 @@ final readonly class CardCost
      * aurait fait diverger sur exactement le cas où la question se pose — un refus au milieu d'une
      * pose que l'offre venait d'autoriser.
      *
-     * **L'ordre du calcul est celui du paiement** (`PlayCard::payAnyPower()` `#apres-le-domaine`) :
-     * la part qui nomme un domaine se sert d'abord, le reste du pool répond du `anyPower`.
+     * **L'ordre du calcul est celui du paiement** (`RunePoolPayment` `#apres-le-domaine`) : la part
+     * qui nomme des domaines se sert d'abord — dans l'un OU l'autre de ses domaines pour un `[C]`
+     * bi-domaine (135.2.e.6.c), la somme de leurs colonnes —, le reste du pool répond du `anyPower`.
      *
      * @param array<string, int> $powerPool le Power flottant, par domaine
      */
@@ -202,21 +268,43 @@ final readonly class CardCost
             return false;
         }
 
-        $domain = $this->powerDomain();
+        $colored = 0;
+        foreach ($this->powerDomains() as $domain) {
+            $colored += $powerPool[$domain] ?? 0;
+        }
 
         // 163.2.b — **le Power UNIVERSEL sert la couleur demandée** : « *may be spent as Power of
-        // any Domain* ». Il est compté en RENFORT du domaine et jamais à sa place, ce qui est
+        // any Domain* ». Il est compté en RENFORT des domaines et jamais à leur place, ce qui est
         // l'ordre que `Player` `#luniversel-en-dernier` applique en dépensant — la lecture et le
         // geste ne peuvent donc pas diverger.
-        if ($domain !== null
-            && ($powerPool[$domain] ?? 0) + ($powerPool[AddAbility::UNIVERSAL_POWER] ?? 0) < $this->power
-        ) {
+        if ($this->power > 0 && $colored + ($powerPool[AddAbility::UNIVERSAL_POWER] ?? 0) < $this->power) {
             return false;
         }
 
         // 809.1.c.1 — ce qui reste au pool une fois la couleur servie, sans regarder laquelle.
         // `array_sum()` porte déjà l'universel : c'est une colonne du pool comme une autre, et la
         // 163.2.b en fait la plus fongible de toutes.
-        return array_sum($powerPool) - ($domain === null ? 0 : $this->power) >= $this->anyPower;
+        return array_sum($powerPool) - $this->power >= $this->anyPower;
+    }
+
+    /**
+     * `#plus` — ce côté d'une addition laisse-t-il « l'un ou l'autre » intact sur `$merged` ? Oui
+     * s'il ne demande aucun Power (ses domaines ne colorent rien), ou si sa part colorée se lit
+     * déjà dans exactement ces domaines-là : « l'un ou l'autre » posé, ou un domaine unique égal à
+     * l'ensemble fondu.
+     *
+     * @param list<string> $merged
+     */
+    private function keepsAnyOf(array $merged): bool
+    {
+        if ($this->power === 0) {
+            return true;
+        }
+
+        $own = $this->domains;
+        sort($own);
+        sort($merged);
+
+        return $own === $merged && ($this->anyOfDomains || count($own) === 1);
     }
 }

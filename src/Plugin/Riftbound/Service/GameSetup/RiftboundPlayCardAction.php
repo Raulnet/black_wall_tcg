@@ -1410,7 +1410,7 @@ final readonly class RiftboundPlayCardAction
      * couleur n'en aurait aucune, et un lecteur qui somme les valeurs compterait juste par accident.
      * C'est le refus que `CardCost` `#domaine` oppose déjà à « l'un **ou** l'autre ».
      *
-     * @return array{energy: int, power: array<string, int>, anyPower?: int, paidWith?: list<string>}|null
+     * @return array{energy: int, power: array<string, int>, powerOneOf?: array{domains: list<string>, amount: int}, anyPower?: int, paidWith?: list<string>}|null
      */
     public function remainingCost(Boardgame $board, int $seatIndex): ?array
     {
@@ -1451,9 +1451,14 @@ final readonly class RiftboundPlayCardAction
         $poolEnergy = $player->spendableEnergy($payable);
         $poolPower = $player->spendablePower($payable);
         // 163.2 / `CardCost` `#domaine` — un coût illisible n'est jamais offert, donc jamais
-        // Pending. `powerDomain()` lève plutôt que de deviner, et c'est ce qu'on veut ici.
-        $domain = $cost->powerDomain();
-        $duePower = $domain === null ? 0 : $cost->power - ($poolPower[$domain] ?? 0);
+        // Pending. `powerDomains()` lève plutôt que de deviner, et c'est ce qu'on veut ici.
+        $domains = $cost->powerDomains();
+        $domain = count($domains) === 1 ? $domains[0] : null;
+        $held = 0;
+        foreach ($domains as $each) {
+            $held += $poolPower[$each] ?? 0;
+        }
+        $duePower = $domains === [] ? 0 : $cost->power - $held;
 
         $remaining = [
             'energy' => max(0, $cost->energy - $poolEnergy),
@@ -1474,6 +1479,15 @@ final readonly class RiftboundPlayCardAction
             // **Ce sont des identifiants du moteur et jamais une phrase** (`ActivationCost`), comme
             // partout dans ce payload : l'écran imprime le mot, il ne le traduit pas.
         ];
+
+        // <a id="la-cinquieme-clef"></a>
+        // **135.2.e.6.c — `powerOneOf`, le Power d'une carte BI-DOMAINE** (task-163) : `{domains,
+        // amount}`, payable dans l'un OU l'autre (`CardCost` `#lun-ou-lautre`). Il n'entre pas dans
+        // `power` pour la raison de `#la-quatrieme-clef` : `{mind: 1, order: 1}` s'y lirait « un de
+        // chaque », le double de ce qui est dû. ABSENTE quand elle ne s'applique pas.
+        if ($domain === null && $duePower > 0) {
+            $remaining['powerOneOf'] = ['domains' => $domains, 'amount' => $duePower];
+        }
 
         // 809.1.c.1 — voir `#la-quatrieme-clef`. Le reste dû se compte sur ce que le pool porte
         // ENCORE une fois la part qui nomme un domaine servie, exactement comme le paiement le

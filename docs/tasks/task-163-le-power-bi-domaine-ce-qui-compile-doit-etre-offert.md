@@ -58,3 +58,38 @@ seule combinaison couvre (une question à réponse unique ne se pose pas, `.agen
 Zéro carte de plus à la couverture, N cartes de plus **offertes** (N relevé en T1) ; aucun schéma
 attendu (un coût est imprimé, jamais stocké) ; le plan 26 fermé, OGN fini en couverture **et** en
 partie ; le plan 27 (SFD) cadré au merge sur le relevé de la 162.
+
+## Mesures
+
+<a id="releve-bi-domaine-163"></a>
+### Le relevé d'entrée — les cartes bi-domaine à Power non nul (`main` `2cce5537`, avant toute ligne de code)
+
+Source : `cards.normalized.json` (`domains` de taille 2, `costs.power` > 0), croisé avec `var/set-coverage.json`
+(`docker compose exec -T php php var/set-coverage.php`). **41 cartes** — le « 41 » que `CardCost` `#domaine` et
+`UnplayableReason::CostNotRepresentable` citaient déjà —, toutes refusées à l'offre par `cost_not_representable`
+avant cette task : aucune n'était jamais offerte en partie. Le corpus n'a aucune carte à trois domaines ou plus
+(1 012 mono, 168 bi, dont 127 à Power nul).
+
+| Set | bi-domaine à Power > 0 | dont comptées « jouables avec effet » | dont exécutables sans effet | refusées par le compilateur |
+|---|---|---|---|---|
+| OGN | 10 | 10 | 0 | 0 |
+| OGS | 2 | 1 | 1 (`Tibbers`, une unité) | 0 |
+| SFD | 14 | 5 | 1 (`Spinning Axe`, un gear) | 8 |
+| UNL | 9 | 4 | 0 | 5 |
+| VEN | 6 | 4 | 0 | 2 |
+| **Total** | **41** | **24** | **2** | **15** |
+
+**La couverture surestimait donc 26 cartes** : 24 « jouables avec effet » et 2 « exécutables sans effet » que le
+compilateur sait jouer et que l'offre ne présentait jamais. Les 15 autres sont refusées en amont par leur texte et le
+restent — cette task ne les touche pas.
+
+- OGN (10, toutes exécutables) : `Dragon's Rage`, `Guerilla Warfare`, `Icathian Rain`, `Last Breath`,
+  `Noxian Guillotine`, `Showstopper`, `Siphon Power`, `Stormbringer`, `Super Mega Death Rocket!`, `Zenith Blade`.
+- OGS : `Decisive Strike` ; `Tibbers` (sans effet).
+- SFD exécutables : `Arcane Shift`, `Defiant Dance`, `Hostile Takeover`, `On the Hunt`, `Void Rush` ; `Spinning Axe`
+  (sans effet). Refusées : `Arise!`, `Counter Strike`, `Danger Zone`, `Forgefire Cape`, `Rabadon's Deathcrown`,
+  `Relentless Pursuit`, `Riposte`, `Shurelya's Requiem`.
+- UNL exécutables : `Keeper's Verdict`, `Lilting Lullaby`, `Thrill of the Hunt`, `Void Assault`. Refusées :
+  `Alpha Strike`, `Daisy!`, `Death from Below`, `Mirror Image`, `Moonfall`.
+- VEN exécutables : `Acceleration Gate`, `Death Mark`, `Public Execution`, `Shuriken Flip`. Refusées : `Rebuttal`,
+  `Shadow Dash`.

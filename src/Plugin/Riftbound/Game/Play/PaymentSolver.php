@@ -129,7 +129,14 @@ final readonly class PaymentSolver
      */
     private function powerPlans(CardCost $cost, array $available, array $poolPower): array
     {
-        $domain = $cost->powerDomain();
+        $accepted = $cost->powerDomains();
+
+        if (count($accepted) > 1) {
+            // 135.2.e.6.c — un `[C]` bi-domaine se paie dans l'un OU l'autre (`#lun-ou-lautre`).
+            return $this->anyOfPlans($cost, $accepted, $available, $poolPower);
+        }
+
+        $domain = $accepted[0] ?? null;
 
         // 163.2.b — **le Power UNIVERSEL du pool n'est pas un domaine**, c'est une colonne fongible
         // qui sert n'importe laquelle des autres (`#luniversel`). Il est donc retiré de la table
@@ -198,6 +205,75 @@ final readonly class PaymentSolver
 
             foreach ($merged as $plan) {
                 $plans[] = $plan;
+            }
+        }
+
+        return $plans;
+    }
+
+    /**
+     * <a id="lun-ou-lautre"></a>
+     * **135.2.e.6.c — la part colorée d'une carte BI-DOMAINE**, payée dans l'un OU l'autre.
+     *
+     * ```
+     * 135.2.e.6.c. A [C] shorthand on a card with multiple Domains is processed as any power of
+     *              that card's Domains.
+     * ```
+     *
+     * **Le pool d'abord** (`#pool-dabord`), dans l'ordre même où {@see RunePoolPayment} le dépense :
+     * les colonnes des domaines acceptés, triées, puis l'universel (163.2.b). Ce qui flotte encore
+     * ensuite est fongible pour le `anyPower` (809.1.c.1), qui s'en sert avant de réclamer une
+     * source. Le reste dû se **répartit** ensuite sur les domaines acceptés (`spreads()`) — chaque
+     * répartition est une façon de payer, et c'est ici que naît le choix de la rune : deux runes
+     * de domaines différents qui conviennent font deux options, que le siège tranche (un humain en
+     * tapant celle qu'il veut, une machine par sa politique de paiement) ; une seule qui couvre en
+     * fait une, et le moteur la prend sans rien demander.
+     *
+     * **Une branche et non une réécriture de celle d'un domaine**, délibérément : la part colorée
+     * d'un coût mono-domaine garde son énumération (la 809.1.c.1 y étale le surcoût sur les
+     * colonnes AVANT de servir la couleur, ce qui rend plus d'options), et ne rien y toucher est
+     * ce qui garantit qu'aucune partie déjà mesurée ne change de paiement.
+     *
+     * @param list<string>        $accepted au moins deux domaines, triés
+     * @param list<PaymentSource> $available
+     * @param array<string, int>  $poolPower
+     *
+     * @return list<array<string, int>>
+     */
+    private function anyOfPlans(CardCost $cost, array $accepted, array $available, array $poolPower): array
+    {
+        $due = $cost->power;
+
+        foreach ([...$accepted, AddAbility::UNIVERSAL_POWER] as $column) {
+            $take = min($due, $poolPower[$column] ?? 0);
+            $due -= $take;
+            $poolPower[$column] = ($poolPower[$column] ?? 0) - $take;
+        }
+
+        $anyDue = max(0, $cost->anyPower - array_sum($poolPower));
+        $fed = $this->payableDomains($available, [], null);
+
+        $plans = [];
+        foreach ($this->spreads($due, $accepted) as $colored) {
+            foreach ($this->spreads($anyDue, $fed) as $extra) {
+                $merged = [[]];
+
+                foreach (array_unique([...array_keys($colored), ...array_keys($extra)]) as $each) {
+                    $forDomain = $this->plansFor(
+                        ($colored[$each] ?? 0) + ($extra[$each] ?? 0),
+                        $this->groupsPaying($available, (string) $each),
+                    );
+                    $next = [];
+                    foreach ($merged as $sofar) {
+                        foreach ($forDomain as $plan) {
+                            // Deux domaines ne partagent aucune clef de groupe (`#any-power`).
+                            $next[] = $sofar + $plan;
+                        }
+                    }
+                    $merged = $next;
+                }
+
+                array_push($plans, ...$merged);
             }
         }
 

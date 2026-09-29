@@ -137,7 +137,7 @@ final class RiftboundHiddenCards
     }
 
     /**
-     * Les quatre champs d'un `CardCost`, comparés ici plutôt que par une méthode sur lui
+     * Les cinq champs d'un `CardCost`, comparés ici plutôt que par une méthode sur lui
      * (`#deux-sources-levent`) : l'égalité de deux coûts n'a **qu'un** lecteur dans tout le dépôt,
      * et l'exposer en ferait une question que trois sites poseraient de trois façons.
      */
@@ -146,7 +146,8 @@ final class RiftboundHiddenCards
         return $a->energy === $b->energy
             && $a->power === $b->power
             && $a->anyPower === $b->anyPower
-            && $a->domains === $b->domains;
+            && $a->domains === $b->domains
+            && $a->anyOfDomains === $b->anyOfDomains;
     }
 
     /**

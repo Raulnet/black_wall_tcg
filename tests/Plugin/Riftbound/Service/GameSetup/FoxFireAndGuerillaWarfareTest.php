@@ -161,25 +161,47 @@ final class FoxFireAndGuerillaWarfareTest extends KernelTestCase
     }
 
     /**
-     * **163.2 — `Guerilla Warfare` n'est PAS offerte depuis la main, et c'est un écart NOMMÉ** : son
-     * coût imprime 1 Power pour deux domaines (Mind, Chaos), que la donnée normalisée ne désambiguïse
-     * pas (`CardCost` `#domaine`). Son texte compile ; ce test rougira le jour où le coût se lira.
+     * **135.2.e.6.c — `Guerilla Warfare` est offerte depuis la main**, son `[C]` payé dans l'un OU
+     * l'autre de ses domaines (Mind, Chaos). C'était un écart nommé jusqu'à la task-163 (`CardCost`
+     * `#domaine`) ; un pool qui ne porte que du Chaos suffit, et le moteur n'a rien à demander :
+     * une seule façon de payer, l'option vide (`PaymentSolver` `#lun-ou-lautre`).
      */
-    public function test_guerilla_warfare_is_not_offered_its_bi_domain_cost_is_not_representable(): void
+    public function test_guerilla_warfare_is_offered_its_power_is_paid_by_either_domain(): void
+    {
+        $this->skipWithoutArtifacts();
+
+        foreach (['mind', 'chaos'] as $domain) {
+            $board = $this->board();
+            $board->player(0)->hand->add(new CardInstance('p0:guerilla', self::GUERILLA, 0, 0, ZoneId::Hand));
+            $board->player(0)->setEnergy(2);
+            $board->player(0)->addPower($domain);
+
+            $offer = $this->service(RiftboundSeatOffer::class)->of($board, 0);
+            $verdicts = $this->service(RiftboundPlayableCards::class)->verdicts($board, 0, $offer['base']);
+
+            self::assertCount(1, $verdicts['plays'], 'rule 135.2.e.6.c — ' . $domain);
+            self::assertCount(1, $verdicts['plays'][0]->options, 'une seule façon de payer : aucune question');
+        }
+    }
+
+    /**
+     * **Et un Power d'un domaine que la carte ne porte pas ne la paie pas** : un Fury au pool laisse
+     * `Guerilla Warfare` impayée, sous `cost_not_payable` et plus sous `cost_not_representable`.
+     */
+    public function test_guerilla_warfare_is_not_paid_by_a_domain_it_does_not_carry(): void
     {
         $this->skipWithoutArtifacts();
 
         $board = $this->board();
         $board->player(0)->hand->add(new CardInstance('p0:guerilla', self::GUERILLA, 0, 0, ZoneId::Hand));
         $board->player(0)->setEnergy(2);
-        $board->player(0)->addPower('mind');
-        $board->player(0)->addPower('chaos');
+        $board->player(0)->addPower('fury');
 
         $offer = $this->service(RiftboundSeatOffer::class)->of($board, 0);
         $verdicts = $this->service(RiftboundPlayableCards::class)->verdicts($board, 0, $offer['base']);
 
         self::assertSame([], $verdicts['plays']);
-        self::assertSame('cost_not_representable', $verdicts['unplayable'][0]->reason, 'rule 163.2');
+        self::assertSame('cost_not_payable', $verdicts['unplayable'][0]->reason);
     }
 
     /**
