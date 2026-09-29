@@ -108,7 +108,7 @@ test('un 401 est un refus de TRANSPORT, pas de règle — même forme, autre tab
     assert.match(result.message, /compte/);
 });
 
-test('les vingt-cinq codes de `RefusalCode` ont une phrase', () => {
+test('les codes de `RefusalCode` ont une phrase', () => {
     // Recopiés de l'enum au 2026-08-19. La table d'avant la suppression du JS n'en portait que
     // dix-sept et avait pris du retard sans que rien ne le dise ; ce test est ce qui l'en empêche.
     // `nothing_to_withdraw` est le vingt-cinquième, arrivé avec la reprise (444.2.a, 5.1.5).
@@ -118,7 +118,11 @@ test('les vingt-cinq codes de `RefusalCode` ont une phrase', () => {
         'card_already_empowered',
         'action_not_offered', 'added_resources_spent', 'card_adds_nothing', 'card_already_exhausted',
         'card_already_readied', 'card_not_on_board', 'chain_not_empty', 'cost_not_payable',
-        'effect_not_executable', 'illegal_location', 'listener_event_unemitted', 'no_legal_target',
+        'effect_not_executable', 'illegal_location', 'no_legal_target',
+        // task-172 — les sept que la table avait laissé passer, et `listener_event_unemitted` retiré :
+        // `RefusalCode` ne le porte plus. `SessionScreenVocabularyTest` tient désormais les deux sens.
+        'ability_already_used_this_turn', 'additional_cost_not_offered', 'no_other_card_finalized',
+        'not_during_showdown', 'not_playable_from_trash', 'source_not_at_a_battlefield', 'unit_not_controlled',
         'no_priority', 'nobody_is_awaited', 'not_a_reaction', 'not_in_hand', 'not_your_seat',
         'nothing_to_withdraw', 'recycled_rune_moved', 'rune_domain_unknown', 'rune_not_floating',
         'seat_cannot_decide', 'session_has_no_state', 'unknown_ability_verb', 'wrong_turn_position',

@@ -39,12 +39,12 @@
  * et se fait refuser. C'est le renversement que `mulligan.js` `#composer-nest-pas-decider` a écrit
  * une fois pour tout ce dossier : chercher, c'est filtrer.
  *
- * Trois refus qu'un joueur rencontrera, et c'est **le seul endroit où ils se disent** : une unité
- * épuisée (144.2 la prive de destination), un Move hors Main Phase (144.1), et surtout
- * `listener_event_unemitted` — le Move **retenu** de `src/Plugin/Riftbound/.agent/moteur/16-grain-du-refus-et-declenchements.md#grain-action`, dont le toast
- * est la seule voix depuis que `legalActions` n'est plus servi (sous-tranche 5.5). Une unité dont
- * le moteur retient le Move est dessinée, saisissable, et refusée en nommant sa carte et son
- * événement.
+ * Deux refus qu'un joueur rencontrera, et c'est **le seul endroit où ils se disent** : une unité
+ * épuisée (144.2 la prive de destination) et un Move hors Main Phase (144.1). Le troisième,
+ * `listener_event_unemitted` — le Move **retenu** de
+ * `src/Plugin/Riftbound/.agent/moteur/16-grain-du-refus-et-declenchements.md#grain-action` —, a
+ * disparu avec la retenue quand `StandardMove` a crié son événement ; `RefusalCode` ne le porte plus
+ * et `api.js` non plus (task-172).
  *
  * <a id="deux-glisses"></a>
  * ## Deux glissés sur le même plateau, et ils ne peuvent pas se marcher dessus
@@ -588,8 +588,7 @@ export class UnitMove {
         }
 
         if (result.outcome !== Outcome.Dropped) {
-            // `422` ou panne : la pile de toasts l'affiche, avec le code fermé et la règle. C'est
-            // ici que `listener_event_unemitted` se dit (`#ses-unites`).
+            // `422` ou panne : la pile de toasts l'affiche, avec le code fermé et la règle.
             this.notify(result);
         }
 

@@ -67,16 +67,18 @@ export const Outcome = {
  * Le code, lui, est stable — c'est toute la raison d'être de `RefusalCode` : « le code dit *ce qui*
  * n'allait pas, le `rule` dit *qui* l'a refusé ».
  *
- * **Vingt-quatre entrées, soit l'enum entier au 2026-08-16.** La table d'avant la suppression n'en
- * portait que dix-sept et avait pris du retard sans que rien ne le dise ; la reprise la rétablit
- * complète. Un code qu'elle ne connaîtrait pas s'affiche en forme brute (voir `raw()`) — bruyant,
- * jamais silencieux, exactement comme un `awaiting.kind` inconnu.
+ * **L'enum entier, et un test le tient** : `SessionScreenVocabularyTest` confronte ces clefs à
+ * `RefusalCode::cases()` dans les deux sens (task-172). Un code qu'elle ne connaîtrait pas s'affiche
+ * en forme brute (voir `raw()`) — bruyant, jamais silencieux, exactement comme un `awaiting.kind`
+ * inconnu.
  *
  * La phrase s'adresse à un **joueur** : elle dit ce qui bloque, pas quelle classe a levé.
  */
 const REFUSALS = {
+    ability_already_used_this_turn: 'Cette capacité a déjà été utilisée ce tour-ci.',
     action_not_offered: 'Cette action n’est plus proposée.',
     added_resources_spent: 'Impossible d’annuler : ce que cette carte avait ajouté est déjà dépensé.',
+    additional_cost_not_offered: 'Cette carte n’offre pas ce coût additionnel.',
     card_adds_nothing: 'Cette carte n’ajoute aucune ressource.',
     card_already_empowered: 'Cette carte est déjà Empowered.',
     card_already_exhausted: 'Cette carte est déjà épuisée.',
@@ -86,12 +88,14 @@ const REFUSALS = {
     cost_not_payable: 'Vous ne pouvez pas payer le coût de cette carte.',
     effect_not_executable: 'Le moteur ne sait pas exécuter l’effet de cette carte.',
     illegal_location: 'Cette carte ne peut pas entrer à cet endroit.',
-    listener_event_unemitted: 'Ce geste produirait un fait dont aucun événement n’est crié : la capacité mentirait.',
     no_legal_target: 'Aucune cible légale n’existe pour cette carte.',
+    no_other_card_finalized: 'Aucune autre carte n’a été jouée ce tour-ci : [Legion] n’est pas active.',
     no_priority: 'Vous n’avez pas la Priority.',
     nobody_is_awaited: 'La partie n’attend personne : c’est au moteur de jouer.',
     not_a_reaction: 'Seule une Reaction peut être jouée maintenant.',
+    not_during_showdown: 'Impossible pendant un Showdown.',
     not_in_hand: 'Cette carte n’est ni dans votre main ni dans votre Champion Zone.',
+    not_playable_from_trash: 'Cette carte ne peut pas être jouée depuis le Trash.',
     not_your_seat: 'Ce n’est pas à vous de décider.',
     nothing_to_withdraw: 'Il n’y a plus rien à reprendre : cette carte a fini d’être jouée.',
     recycled_rune_moved: 'Cette rune recyclée n’est plus là où elle avait été mise.',
@@ -99,6 +103,8 @@ const REFUSALS = {
     rune_not_floating: 'Cette rune n’est plus reprenable.',
     seat_cannot_decide: 'Ce siège ne sait pas décider : ni comportement, ni deck.',
     session_has_no_state: 'Cette partie n’a aucun état : son montage n’a rien écrit.',
+    source_not_at_a_battlefield: 'Cette capacité ne s’utilise que depuis un Battlefield.',
+    unit_not_controlled: 'Vous ne contrôlez pas cette unité.',
     unknown_ability_verb: 'Cette carte ne sait pas faire cela.',
     wrong_turn_position: 'Le tour n’est plus à la position que cette action supposait.',
 };
