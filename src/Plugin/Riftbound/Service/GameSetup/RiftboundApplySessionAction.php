@@ -15,6 +15,7 @@ use App\Plugin\Riftbound\Game\Action\PerformMulligan;
 use App\Plugin\Riftbound\Game\AwaitingKind;
 use App\Plugin\Riftbound\Game\Boardgame;
 use App\Plugin\Riftbound\Game\RefusalCode;
+use App\Plugin\Riftbound\Game\Replacement\ReplacementChoiceRequired;
 use App\Plugin\Riftbound\Game\Turn\RiftboundTurnEngine;
 use App\Plugin\Riftbound\Game\Turn\TurnTaskOutcome;
 use Doctrine\ORM\EntityManagerInterface;
@@ -101,6 +102,9 @@ final readonly class RiftboundApplySessionAction
         // ({@see RiftboundShowdownAction} `#un-seul-site`). Le recopier là-bas aurait donné deux
         // façons de jouer dans un Showdown, ce que la stratégie du projet refuse.
         private RiftboundShowdownAction $showdownAction,
+        // task-160 — la question d'un Replacement OPTIONNEL (371.2.a) : l'énumérateur de ses réponses
+        // et leur exécuteur, lus par le routeur ET par le chemin CPU (`#jamais-deux-listes`).
+        private RiftboundReplacementChoice $replacementChoice,
     ) {
     }
 
@@ -125,7 +129,93 @@ final readonly class RiftboundApplySessionAction
             return $this->mulligan($session, $latest, $board, $mulliganSeat, $actionId, $bySeat);
         }
 
-        return $this->discretionary($session, $latest, $board, $actionId, $bySeat);
+        return $this->performOrAsk($session, $latest, $actionId, $bySeat, false);
+    }
+
+    /**
+     * <a id="rejouer-un-geste"></a>
+     * **371.2.a (task-160) — le geste qu'une question de Replacement a interrompu, REJOUÉ** par ce
+     * même chemin (`ReplacementChoices` `#rejouer-le-pas`), ou `null` quand aucun n'attend.
+     *
+     * @throws SessionActionRefusedException
+     */
+    public function replay(GameSession $session): ?GameSnapshot
+    {
+        $latest = $this->writer->latest($session);
+        $replay = $latest === null
+            ? null
+            : Boardgame::fromArray($latest->getState())->replacementChoices()->takeReplay();
+
+        return $latest === null || $replay === null
+            ? null
+            : $this->performOrAsk($session, $latest, $replay['actionId'], $replay['seatIndex'], true);
+    }
+
+    /**
+     * <a id="un-geste-interrompu"></a>
+     * **371.2.a — le geste rencontre un Replacement OPTIONNEL sans décision** : il est abandonné, et
+     * l'état d'avant lui est réécrit avec la question — qui PORTE le geste, pour qu'il soit rejoué une
+     * fois la décision prise. Quand rien ne pourrait payer, « décliné » est retenu et le geste rejoué
+     * aussitôt ({@see RiftboundReplacementChoice} `#une-offre-doit-etre-vraie`).
+     *
+     * @throws SessionActionRefusedException
+     */
+    private function performOrAsk(
+        GameSession $session,
+        GameSnapshot $latest,
+        string $actionId,
+        int $bySeat,
+        bool $replaying,
+    ): GameSnapshot {
+        $declined = [];
+
+        while (true) {
+            $board = $this->fresh($latest, $replaying, $declined);
+
+            try {
+                return $this->discretionary($session, $latest, $board, $actionId, $bySeat);
+            } catch (ReplacementChoiceRequired $required) {
+                if (in_array($required->instanceId, $declined, true)) {
+                    throw new \LogicException(
+                        'Rule 371.2.a: a replayed gesture met a replacement it had decided.',
+                        0,
+                        $required,
+                    );
+                }
+
+                $board = $this->fresh($latest, $replaying, $declined);
+
+                if ($this->replacementChoice->pose($board, $required, $actionId, $bySeat)) {
+                    $snapshot = $this->writer->write($session, $board);
+                    $this->writer->commit($session, $board);
+
+                    return $snapshot;
+                }
+
+                $declined[] = $required->instanceId;
+            }
+        }
+    }
+
+    /**
+     * L'état d'avant le geste — sans le `replay` qu'on est en train de rejouer, avec les morts déjà
+     * déclinées sans question.
+     *
+     * @param list<string> $declined
+     */
+    private function fresh(GameSnapshot $latest, bool $replaying, array $declined): Boardgame
+    {
+        $board = Boardgame::fromArray($latest->getState());
+
+        if ($replaying) {
+            $board->replacementChoices()->takeReplay();
+        }
+
+        foreach ($declined as $instanceId) {
+            $board->replacementChoices()->decide($instanceId, false);
+        }
+
+        return $board;
     }
 
     /**
@@ -314,6 +404,10 @@ final readonly class RiftboundApplySessionAction
                 // ne bouge pas : le genre suit la QUESTION, le préfixe suit ce qu'on désigne — et
                 // ici on ne désigne **rien**, on répond oui ou non à un coût (`rescost:`).
                 AwaitingKind::Choice => match (true) {
+                    // 371.2.a (task-160) — la question d'un Replacement optionnel, et les taps de la
+                    // 444.2.c qu'elle laisse faire pour payer (`RiftboundReplacementChoice` `#deux-verbes`).
+                    $board->replacementChoices()->question() !== null
+                        => $this->replacementAnswer($board, $bySeat, $actionId),
                     str_starts_with($actionId, 'mode:') => $this->modeChoice($board, $bySeat, $actionId, $offer),
                     str_starts_with($actionId, RiftboundLocationChoice::LOCATION . ':')
                         => $this->locationChoice($board, $bySeat, $actionId, $offer),
@@ -399,6 +493,9 @@ final readonly class RiftboundApplySessionAction
     private function awaitedKind(Boardgame $board): AwaitingKind
     {
         return match (true) {
+            // 371.2.a (task-160) — plus profonde que tout ce que le pas rejoué pourrait ouvrir
+            // (`RiftboundTurnEngine::awaitedSeat()`).
+            $board->replacementChoices()->question() !== null => AwaitingKind::Choice,
             // 422.1.a — AVANT tout le reste : une résolution suspendue est plus profonde qu'un item
             // Pending, la 340.1 ne laissant rien d'autre se produire à l'intérieur d'une résolution
             // (`RiftboundTurnEngine` `#suspendue`).
@@ -487,6 +584,8 @@ final readonly class RiftboundApplySessionAction
             // l'offre ne porte `rescost:accept:` que si les trois colonnes sont payables.
             AwaitingKind::Choice => match (true) {
                 $this->playCard->pendingModes($board) !== [] => $this->playCard->pendingModes($board),
+                $board->replacementChoices()->question() !== null
+                    => $this->replacementChoice->outstanding($board)['actions'] ?? [],
                 $this->playCard->pendingLocations($board) !== [] => $this->playCard->pendingLocations($board),
                 $this->playCard->pendingResolutionCosts($board) !== []
                     => $this->playCard->pendingResolutionCosts($board),
@@ -625,6 +724,35 @@ final readonly class RiftboundApplySessionAction
             step: $board->currentStep(),
             detail: ['triggered' => $triggered],
         );
+    }
+
+    /**
+     * **371.2.a / 444.2.c — une réponse à la question d'un Replacement optionnel** : `replace:` la
+     * tranche, `add:` tape une rune pour pouvoir payer. L'appartenance est vérifiée sur la liste
+     * unique que {@see RiftboundReplacementChoice::outstanding()} énumère.
+     *
+     * @throws TurnRuleViolationException|SessionActionRefusedException
+     */
+    private function replacementAnswer(Boardgame $board, int $seat, string $actionId): TurnTaskOutcome
+    {
+        if (!str_starts_with($actionId, RiftboundReplacementChoice::PREFIX . ':')) {
+            $offered = array_column($this->replacementChoice->outstanding($board)['actions'] ?? [], 'id');
+
+            if (!in_array($actionId, $offered, true)) {
+                throw new SessionActionRefusedException(
+                    sprintf('"%s" is not a legal answer to this replacement right now.', $actionId),
+                    '371.2.a',
+                    RefusalCode::ActionNotOffered->value,
+                );
+            }
+
+            /** @var array{runes: list<array<string, mixed>>, floating: list<array<string, mixed>>, adds: list<array<string, mixed>>} $base */
+            $base = $this->seatOffer->of($board, $seat)['base'];
+
+            return $this->paymentAction->perform($board, $seat, $actionId, $base);
+        }
+
+        return $this->replacementChoice->answer($board, $seat, $actionId);
     }
 
     /**

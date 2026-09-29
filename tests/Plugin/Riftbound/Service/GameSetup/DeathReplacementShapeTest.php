@@ -29,8 +29,8 @@ use PHPUnit\Framework\TestCase;
  * | Carte | `cardId` | Verdict |
  * |---|---|---|
  * | `Zhonya's Hourglass` | ogn-077-298 | **lu** — obligatoire |
- * | `The Boss` ×3 | ogn-269-298, ogn-310-298, ogn-310-star-298 | `would_instead:die:optional` |
- * | `Altar of Blood` | unl-206-219 | `would_instead:die:optional` |
+ * | `The Boss` ×3 | ogn-269-298, ogn-310-298, ogn-310-star-298 | **lu** — optionnel, avec son coût (task-160) |
+ * | `Altar of Blood` | unl-206-219 | `would_instead:die:optional:payer:controller_of_binding` (task-160) |
  * | `Soraka, Wanderer` ×3 | sfd-173-221, sfd-239-221, sfd-239-star-221 | refusée **plus haut**, sur `unsupported_keyword:backline` |
  * | `Highlander`, `Tactical Retreat`, `Unlicensed Armory` | ogs-020-024, unl-175-219, ogn-023-298 | `delayed:replacement` — la 390.3, qui n'est pas ce lecteur |
  *
@@ -77,30 +77,44 @@ final class DeathReplacementShapeTest extends TestCase
     }
 
     /**
-     * **371.2 — « *you may pay …* » est refusé par son nom**, et c'est le chantier de la tranche 2
-     * de la task-120 ({@see DeathReplacementShape} `#loptionnel-est-refuse`).
-     *
-     * Le refus porte sur le COÛT et non sur la population : `The Boss` vise « *a **buffed** unit* »,
-     * que ce lecteur sait lire depuis le vocabulaire de {@see TargetState} — un refus qui nommerait
-     * le filtre ferait porter à cette carte un travail qui ne l'ouvrirait pas.
-     *
+     * **371.2 — « *you may pay [A] and exhaust me to … instead* » se lit avec son COÛT** (task-160,
+     * {@see DeathReplacementShape} `#loptionnel-est-refuse`) : le corps est celui de l'obligatoire,
+     * et le coût dit ce qu'appliquer fera payer — la question se pose au point d'interception.
      */
-    #[DataProvider('optionalReplacements')]
-    public function test_an_optional_replacement_is_refused_by_its_name(string $cardId): void
+    #[DataProvider('theBoss')]
+    public function test_an_optional_replacement_reads_its_cost(string $cardId): void
     {
-        $this->expectException(EffectNotCompilable::class);
-        $this->expectExceptionMessage('would_instead:die:optional');
+        $replacement = DeathReplacementShape::replacementsIn($this->abilityOf($cardId))[0];
 
-        DeathReplacementShape::replacementsIn($this->abilityOf($cardId));
+        self::assertNotNull($replacement->optionalCost, 'rule 371.2');
+        self::assertSame(1, $replacement->optionalCost->resources->anyPower, 'rule 135.2.e.5 : [A]');
+        self::assertTrue($replacement->optionalCost->exhaustsSource, 'rule 414 : « and exhaust me »');
+        self::assertSame(
+            [ReplacementVerb::SpendBuff, ReplacementVerb::Recall],
+            array_map(static fn (object $step): mixed => $step->verb, $replacement->steps),
+            'rule 702.2.b / 455',
+        );
     }
 
     /** @return iterable<string, array{0: string}> */
-    public static function optionalReplacements(): iterable
+    public static function theBoss(): iterable
     {
         yield 'The Boss' => [self::THE_BOSS];
         yield 'The Boss (ogn-310)' => ['ogn-310-298'];
         yield 'The Boss (star)' => ['ogn-310-star-298'];
-        yield 'Altar of Blood' => [self::ALTAR];
+    }
+
+    /**
+     * **« *ITS CONTROLLER may pay* »** (`Altar of Blood`) : le payeur n'est pas le contrôleur du
+     * Replacement (374), et l'artefact ne porte ni « *here* » ni « *during combat* » — refusé par
+     * son nom plutôt que lu comme la question du contrôleur de la source.
+     */
+    public function test_a_replacement_paid_by_the_dying_units_controller_is_refused_by_its_name(): void
+    {
+        $this->expectException(EffectNotCompilable::class);
+        $this->expectExceptionMessage('would_instead:die:optional:payer:controller_of_binding');
+
+        DeathReplacementShape::replacementsIn($this->abilityOf(self::ALTAR));
     }
 
     /**
@@ -112,8 +126,8 @@ final class DeathReplacementShapeTest extends TestCase
      */
     public function test_a_refused_card_replaces_nothing_at_all(): void
     {
-        self::assertSame([], $this->printed()->deathReplacements(self::THE_BOSS));
         self::assertSame([], $this->printed()->deathReplacements(self::ALTAR));
+        self::assertCount(1, $this->printed()->deathReplacements(self::THE_BOSS), 'task-160 : lue');
     }
 
     /**

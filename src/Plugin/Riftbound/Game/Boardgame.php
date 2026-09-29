@@ -15,6 +15,7 @@ use App\Plugin\Riftbound\Game\Layers\ActiveEffect;
 use App\Plugin\Riftbound\Game\Layers\EffectDuration;
 use App\Plugin\Riftbound\Game\Play\Continuations;
 use App\Plugin\Riftbound\Game\Play\SuspendedResolution;
+use App\Plugin\Riftbound\Game\Replacement\ReplacementChoices;
 use App\Plugin\Riftbound\Game\Trigger\EmittedEvent;
 use App\Plugin\Riftbound\Game\Trigger\PendingTriggers;
 use App\Plugin\Riftbound\Game\Trigger\TurnLedger;
@@ -1176,7 +1177,13 @@ final class Boardgame implements \JsonSerializable
      * spend* » — `Kraken Hunter`, `ChainItem` `#buffs-depenses-pour-payer`). Un payload 1.66 se lit
      * « ***aucun buff n'a été dépensé pour payer*** », ce qui est la lecture **EXACTE** : le
      * compilateur refusait `additional_cost:optional:spend_buff:cost_modifier`. La relecture **LÈVE**
-     * sur une valeur qui ne nomme pas une instance (`ChainItem::fromArray()`).
+     * sur une valeur qui ne nomme pas une instance (`ChainItem::fromArray()`). Elle ajoute AUSSI la clef
+     * **`replacementChoices`** (371.2.a : la question qu'un Replacement OPTIONNEL pose à son
+     * contrôleur au moment de l'événement, les décisions du pas rejoué et le geste à rejouer —
+     * `The Boss`, `Unlicensed Armory`, `ReplacementChoices` `#rejouer-le-pas`). Un payload 1.66 se lit
+     * « ***aucune question, aucune décision*** », lecture EXACTE : le compilateur refusait
+     * `would_instead:die:optional`. La relecture **LÈVE** sur une forme inconnue
+     * (`ReplacementChoices::fromArray()`).
      */
     public const SCHEMA_VERSION = '1.67';
 
@@ -1551,6 +1558,14 @@ final class Boardgame implements \JsonSerializable
     private array $turnQueue = [];
 
     /**
+     * <a id="les-remplacements-optionnels"></a>
+     * **371.2.a — la question d'un Replacement OPTIONNEL, les décisions du pas en cours et le geste
+     * à rejouer** (task-160, schéma 1.67). VIDE la quasi-totalité du temps
+     * ({@see ReplacementChoices} `#rejouer-le-pas`).
+     */
+    private ReplacementChoices $replacementChoices;
+
+    /**
      * @param list<Player> $players
      * @param list<Battlefield> $battlefields
      * @param array<string, int> $rngOperationCounts
@@ -1587,6 +1602,7 @@ final class Boardgame implements \JsonSerializable
         // `#une-pile` — vide, comme l'enregistrement plat qu'elle remplace était `null`. Elle est
         // posée ici et non en valeur par défaut de propriété : PHP n'admet pas un `new` là.
         $this->continuations = new Continuations();
+        $this->replacementChoices = new ReplacementChoices();
     }
 
     /**
@@ -2732,6 +2748,12 @@ final class Boardgame implements \JsonSerializable
         array_unshift($this->turnQueue, $seatIndex);
     }
 
+    /** 371.2.a — `#les-remplacements-optionnels`. */
+    public function replacementChoices(): ReplacementChoices
+    {
+        return $this->replacementChoices;
+    }
+
     /**
      * **736 — les sièges des tours à venir quand la file est déformée**, `[]` quand elle est la boucle.
      *
@@ -3173,6 +3195,9 @@ final class Boardgame implements \JsonSerializable
             // 735-738 — la file des tours à venir, VIDE la quasi-totalité du temps. Voir la
             // propriété `#la-file-des-tours`.
             'turnQueue' => $this->turnQueue,
+            // 371.2.a (schéma 1.67) — ABSENTE quand vide, c'est-à-dire presque toujours
+            // (`#les-remplacements-optionnels`).
+            ...($this->replacementChoices->isEmpty() ? [] : ['replacementChoices' => $this->replacementChoices]),
             // 383.1.b — les faits de CE tour, dans l'ordre. Voir la propriété
             // `#registre-du-tour` : la file d'événements, elle, n'est jamais sérialisée.
             'turnLedger' => $this->turnLedger,
@@ -3242,6 +3267,13 @@ final class Boardgame implements \JsonSerializable
         // compilateur refusait `take_additional_turn`, donc rien ne pouvait déformer la file. La
         // relecture LÈVE sur un siège qui n'en est pas un (`#la-file-des-tours`).
         $game->turnQueue = self::turnQueueFrom($data['turnQueue'] ?? [], count($game->players));
+        // Absente d'un état 1.66, et « aucune question, aucune décision » en est la lecture EXACTE :
+        // le compilateur refusait `would_instead:die:optional`. La relecture LÈVE sur une forme
+        // inconnue (`ReplacementChoices::fromArray()`).
+        $game->replacementChoices = ReplacementChoices::fromArray(
+            $data['replacementChoices'] ?? null,
+            count($game->players),
+        );
         // Absent d'un état 1.34, et « aucun événement ce tour » en est la lecture EXACTE plutôt
         // qu'un défaut : rien ne comptait avant cette tranche, donc aucun plateau antérieur ne
         // pouvait porter un ordinal. La relecture LÈVE sur un événement inconnu

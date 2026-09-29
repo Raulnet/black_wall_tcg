@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Plugin\Riftbound\Service\GameSetup;
 
+use App\Plugin\Riftbound\Game\Play\CardCost;
+use App\Plugin\Riftbound\Game\Replacement\ReplacementCost;
 use App\Plugin\Riftbound\Game\Replacement\ReplacementInstruction;
 use App\Plugin\Riftbound\Game\Replacement\ReplacementObject;
 use App\Plugin\Riftbound\Game\Replacement\ReplacementVerb;
@@ -75,6 +77,81 @@ final class ReplacementBodyShape
     }
 
     /**
+     * <a id="loptionnel"></a>
+     * **371.2 — le corps d'un Replacement OPTIONNEL, et son coût** (task-160) : « *you may pay [A] and
+     * exhaust me to spend its buff and recall it exhausted instead* » (`The Boss`), « *you may pay
+     * [Fury] to recall it exhausted instead* » (`Unlicensed Armory`). La grammaire écrit un
+     * `cost_gated` à `optional: true` ; son `then` est le corps, lu par {@see self::read()}, et son
+     * `cost` ce qu'appliquer fera payer. Tout autre nœud passe par `read()` et rend un coût `null`.
+     *
+     * @param list<mixed> $trailing
+     *
+     * @return array{0: list<ReplacementInstruction>, 1: ReplacementCost|null}
+     *
+     * @throws UnreadableReplacementBody
+     */
+    public static function readOptional(mixed $replacement, array $trailing, string $binding): array
+    {
+        if (!is_array($replacement) || ($replacement['kind'] ?? null) !== 'cost_gated'
+            || ($replacement['optional'] ?? null) !== true
+        ) {
+            return [self::read($replacement, $trailing, $binding), null];
+        }
+
+        // « *ITS CONTROLLER may pay* » (`Altar of Blood`) : le payeur est le contrôleur de l'objet et non
+        // celui du Replacement (374), et l'artefact ne porte ni « *here* » ni « *during combat* ».
+        // Refusé par son nom plutôt que lu comme la question du contrôleur de la source.
+        $payer = $replacement['payer'] ?? null;
+
+        if ($payer !== null) {
+            $role = is_array($payer) && is_string($payer['role'] ?? null) ? $payer['role'] : 'shape';
+
+            throw new UnreadableReplacementBody('optional:payer:'.$role);
+        }
+
+        return [
+            self::read($replacement['then'] ?? null, $trailing, $binding),
+            self::costOf($replacement['cost'] ?? null),
+        ];
+    }
+
+    /**
+     * **444.1 / 414 — le coût d'un Replacement optionnel** : des ressources et, au plus,
+     * l'épuisement de la source. Une autre composante n'a aucun occupant et refuse par son nom.
+     *
+     * @throws UnreadableReplacementBody
+     */
+    private static function costOf(mixed $cost): ReplacementCost
+    {
+        $parts = is_array($cost) && array_is_list($cost) ? $cost : [$cost];
+        [$energy, $power, $anyPower, $domains, $exhausts] = [0, 0, 0, [], false];
+
+        foreach ($parts as $part) {
+            $kind = is_array($part) ? ($part['kind'] ?? null) : null;
+            $amount = is_array($part) && is_int($part['amount'] ?? null) ? $part['amount'] : null;
+            $domain = is_array($part) && is_string($part['domain'] ?? null) ? $part['domain'] : null;
+            $resource = is_array($part) ? ($part['resource'] ?? null) : null;
+
+            if ($kind === 'exhaust' && ($part['target']['determiner'] ?? null) === 'self'
+                && ($part['target']['filter'] ?? []) === []
+            ) {
+                $exhausts = true;
+            } elseif ($kind === 'resource' && $amount !== null && $resource === 'energy' && $domain === null) {
+                $energy += $amount;
+            } elseif ($kind === 'resource' && $amount !== null && $resource === 'power' && $domain === null) {
+                $anyPower += $amount;
+            } elseif ($kind === 'resource' && $amount !== null && $resource === 'power' && $domain !== null) {
+                $power += $amount;
+                $domains = array_values(array_unique([...$domains, $domain]));
+            } else {
+                throw new UnreadableReplacementBody('optional:cost:'.(is_string($kind) ? $kind : 'shape'));
+            }
+        }
+
+        return new ReplacementCost(new CardCost($energy, $power, $domains, $anyPower), $exhausts);
+    }
+
+    /**
      * **Un pas du corps** — son verbe, puis l'objet qu'il vise.
      *
      * Rend une LISTE parce qu'une `sequence` peut en nicher une autre : `Tactical Retreat` écrit
@@ -104,9 +181,8 @@ final class ReplacementBodyShape
             return $flattened;
         }
 
-        // 371.2 — « *you may pay …* » : la question se poserait hors de toute résolution, au milieu
-        // de la 323.5 ({@see DeathReplacementShape} `#loptionnel-est-refuse`). Nommée AVANT le
-        // verbe, parce que le corps se lit très bien et que ce n'est pas lui qui manque.
+        // 371.2 — « *you may pay …* » ne se lit qu'en TÊTE du corps, par `readOptional()`
+        // (`#loptionnel`) : un coût NICHÉ plus loin n'a aucun occupant et garde son refus.
         if ($kind === 'cost_gated' || ($node['optional'] ?? null) === true) {
             throw new UnreadableReplacementBody('optional');
         }

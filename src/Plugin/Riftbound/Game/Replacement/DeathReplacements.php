@@ -95,7 +95,11 @@ final readonly class DeathReplacements
             foreach ($this->printed->deathReplacements($source->cardId) as $replacement) {
                 if ($this->reaches($game, $replacement, $source, $sourceLocation, $dying)) {
                     // 370.2 — un seul par événement.
-                    return new ApplicableDeathReplacement($source, $replacement);
+                    return new ApplicableDeathReplacement(
+                        $source,
+                        $replacement,
+                        controllerIndex: $source->controllerIndex(),
+                    );
                 }
             }
         }
@@ -131,8 +135,11 @@ final readonly class DeathReplacements
             // 370.2 — un seul par événement, donc la première entrée trouvée gagne.
             return new ApplicableDeathReplacement(
                 null,
-                new DeathReplacement($instruction->replacement),
+                // 371.2 (task-160) — le coût d'un Replacement retardé OPTIONNEL (`Unlicensed Armory`).
+                new DeathReplacement($instruction->replacement, optionalCost: $instruction->replacementCost),
                 $entry->id,
+                // 374 / 740.1.a — le siège dont la résolution a posé l'entrée.
+                $entry->controllerIndex,
             );
         }
 

@@ -43,6 +43,12 @@ final readonly class ApplicableDeathReplacement
          * l'APPLIQUE, et lui seul.
          */
         public ?string $delayedId = null,
+        /**
+         * **374 — le contrôleur du Replacement** : celui de sa source, ou celui de l'entrée
+         * retardée qui le porte (740.1.a). C'est LUI qui décide d'un Replacement optionnel
+         * (371.2.a), et non le contrôleur de l'objet qui allait mourir.
+         */
+        public ?int $controllerIndex = null,
     ) {
     }
 }

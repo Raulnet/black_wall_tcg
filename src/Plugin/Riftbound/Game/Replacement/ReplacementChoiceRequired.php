@@ -1,0 +1,31 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Plugin\Riftbound\Game\Replacement;
+
+/**
+ * **371.2.a — le point d'interception rencontre un Replacement OPTIONNEL sans décision** (task-160).
+ *
+ * Ce n'est ni une erreur ni un refus de règle : c'est l'ARRÊT du pas. Le moteur ne répond jamais
+ * « oui » à la place du joueur (371.2.a : le contrôleur choisit au moment de l'événement), donc le
+ * pas en cours est abandonné — son plateau n'est jamais écrit — et la session repart de l'état
+ * d'avant le pas avec la question posée ({@see ReplacementChoices} `#rejouer-le-pas`). Levée par
+ * {@see \App\Plugin\Riftbound\Game\Action\Kill::isReplaced()} et attrapée aux deux seuls points
+ * d'entrée d'un pas : `RiftboundAdvanceSession::advance()` et `RiftboundApplySessionAction::apply()`.
+ */
+final class ReplacementChoiceRequired extends \RuntimeException
+{
+    public function __construct(
+        public readonly string $instanceId,
+        public readonly int $seatIndex,
+        public readonly ReplacementCost $cost,
+        public readonly ?string $sourceInstanceId,
+    ) {
+        parent::__construct(sprintf(
+            'Rule 371.2.a: seat %d decides whether a replacement applies to the death of "%s".',
+            $seatIndex,
+            $instanceId,
+        ));
+    }
+}

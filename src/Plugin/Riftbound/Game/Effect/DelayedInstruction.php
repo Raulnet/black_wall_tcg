@@ -179,6 +179,12 @@ final readonly class DelayedInstruction implements CompiledInstruction
          * autre capacité retardée. Recompilée, jamais stockée.
          */
         public ?BoardPredicate $unless = null,
+        /**
+         * **371.2 — le coût d'un Replacement retardé OPTIONNEL** (« *you may pay [Fury] to recall it
+         * exhausted instead* », `Unlicensed Armory`, task-160), `null` partout ailleurs. Recompilé,
+         * jamais stocké : l'entrée porte une recette ({@see \App\Plugin\Riftbound\Game\Replacement\ReplacementCost}).
+         */
+        public ?\App\Plugin\Riftbound\Game\Replacement\ReplacementCost $replacementCost = null,
     ) {
         if ($excludesTokens && $costModifier === null) {
             // `#sans-les-tokens` — seul le site du coût lit ce champ.
@@ -252,6 +258,7 @@ final readonly class DelayedInstruction implements CompiledInstruction
             $this->excludesTokens,
             $this->preventsSpellAndAbilityDamage,
             $condition,
+            $this->replacementCost,
         );
     }
 
@@ -281,6 +288,7 @@ final readonly class DelayedInstruction implements CompiledInstruction
             $this->bonusDamage,
             $this->replacement,
             $this->excludesTokens,
+            replacementCost: $this->replacementCost,
         );
     }
 
@@ -306,6 +314,7 @@ final readonly class DelayedInstruction implements CompiledInstruction
             $this->bonusDamage,
             $this->replacement,
             $this->excludesTokens,
+            replacementCost: $this->replacementCost,
         );
     }
 

@@ -7,7 +7,12 @@ namespace App\Plugin\Riftbound\Game\Action;
 use App\Plugin\Riftbound\Game\Boardgame;
 use App\Plugin\Riftbound\Game\CardInstance;
 use App\Plugin\Riftbound\Game\Chain\ChainItemKind;
+use App\Plugin\Riftbound\Game\Play\Payable;
+use App\Plugin\Riftbound\Game\Play\RunePoolPayment;
+use App\Plugin\Riftbound\Game\Replacement\ApplicableDeathReplacement;
 use App\Plugin\Riftbound\Game\Replacement\DeathReplacements;
+use App\Plugin\Riftbound\Game\Replacement\ReplacementChoiceRequired;
+use App\Plugin\Riftbound\Game\Replacement\ReplacementChoices;
 use App\Plugin\Riftbound\Game\Replacement\ReplacementInstruction;
 use App\Plugin\Riftbound\Game\Replacement\ReplacementObject;
 use App\Plugin\Riftbound\Game\Replacement\ReplacementVerb;
@@ -128,9 +133,14 @@ final readonly class Kill
             return false;
         }
 
-        // 359.3.d — les pas dans l'ordre du texte. Rien ne les interrompt : un Replacement de mort
-        // ne pose aucune question (l'optionnel est refusé à la compilation, {@see
-        // \App\Plugin\Riftbound\Service\GameSetup\DeathReplacementShape} `#loptionnel-est-refuse`).
+        // 371.2 / 371.2.a (task-160) — un Replacement OPTIONNEL : le contrôleur décide AU MOMENT DE
+        // L'ÉVÉNEMENT, et le moteur ne répond jamais oui à sa place (`#le-replacement-optionnel`).
+        if ($applicable->replacement->optionalCost !== null && !$this->applies($game, $applicable, $dying)) {
+            return false;
+        }
+
+        // 359.3.d — les pas dans l'ordre du texte. Rien ne les interrompt : la question d'un
+        // Replacement optionnel a été posée AVANT ce point, et le coût vient d'être payé.
         foreach ($applicable->replacement->steps as $step) {
             $this->apply($game, $step, $applicable->source, $dying);
         }
@@ -141,6 +151,82 @@ final readonly class Kill
         // l'identifiant a déjà disparu.
         if ($applicable->delayedId !== null) {
             $game->removeDelayedAbility($applicable->delayedId);
+        }
+
+        return true;
+    }
+
+    /**
+     * <a id="la-mort-en-suspens"></a>
+     * **370.1.c / 371.2.a — cette mort attend-elle la décision de son Replacement ?** (task-160)
+     *
+     * Vrai quand la question sur CET objet est ouverte : l'événement n'a pas lieu tant que son
+     * contrôleur n'a pas tranché. Seul un tap de la 444.2.c peut courir pendant l'attente
+     * (`RiftboundReplacementChoice` `#deux-verbes`), et le ménage qu'il fait courir ne doit ni tuer ni
+     * redemander : `Cleanup` écarte la mort de son inventaire, et elle sera tranchée au pas rejoué.
+     */
+    public function isHeld(Boardgame $game, CardInstance $dying): bool
+    {
+        return $game->replacementChoices()->question()?->instanceId === $dying->instanceId;
+    }
+
+    /**
+     * <a id="le-replacement-optionnel"></a>
+     * **371.2.a — ce Replacement OPTIONNEL s'applique-t-il à cette mort ?** (task-160, `The Boss`,
+     * `Unlicensed Armory`) — et, s'il s'applique, son coût est payé ici.
+     *
+     * ```
+     * 371.2.a. When an event the Replacement Effect could apply to occurs, the player who controls the
+     *          Replacement Effect may choose to apply it to the event.
+     * 374.     A Replacement Effect's controller is the player that controls the source …
+     * ```
+     *
+     * Trois réponses, et la troisième ARRÊTE le pas :
+     *
+     * | La décision retenue ({@see ReplacementChoices}) | Ici |
+     * |---|---|
+     * | aucune, et la source ne peut pas s'épuiser (414) | la mort a lieu — rien ne pourrait payer |
+     * | aucune | {@see ReplacementChoiceRequired} : le pas est abandonné et la question posée (`#rejouer-le-pas`) |
+     * | `false` (décliné) | la mort a lieu |
+     * | `true` (accepté) | le coût est payé — pool (444.1) puis épuisement de la source — et le corps s'applique |
+     *
+     * Une décision acceptée dont le coût n'est plus payable au moment du rejeu fait mourir l'objet :
+     * l'état rejoué est celui où la réponse a été donnée, donc ce cas n'a aucun chemin qui le produise.
+     */
+    private function applies(Boardgame $game, ApplicableDeathReplacement $applicable, CardInstance $dying): bool
+    {
+        $cost = $applicable->replacement->optionalCost;
+        $seat = $applicable->controllerIndex;
+
+        if ($cost === null || $seat === null) {
+            return $cost === null;
+        }
+
+        $sourceReady = !$cost->exhaustsSource
+            || ($applicable->source !== null && !$applicable->source->isExhausted());
+        $decision = $game->replacementChoices()->consume($dying->instanceId);
+
+        if ($decision === null) {
+            if (!$sourceReady) {
+                return false;
+            }
+
+            throw new ReplacementChoiceRequired($dying->instanceId, $seat, $cost, $applicable->source?->instanceId);
+        }
+
+        $player = $game->player($seat);
+        $for = Payable::other($game->showdown() !== null);
+
+        if (!$decision || !$sourceReady
+            || !$cost->resources->coveredBy($player->spendableEnergy($for), $player->spendablePower($for))
+        ) {
+            return false;
+        }
+
+        (new RunePoolPayment())->spend($player, $cost->resources, $for);
+
+        if ($cost->exhaustsSource) {
+            $applicable->source?->setExhausted(true);
         }
 
         return true;

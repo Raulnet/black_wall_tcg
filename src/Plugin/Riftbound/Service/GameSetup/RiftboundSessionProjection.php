@@ -122,6 +122,10 @@ final readonly class RiftboundSessionProjection implements GameSessionPlayInterf
         // qui porte cette capacité » —, donc les quatre clefs de la 7a sont servies par le même
         // geste des deux côtés.
         private RiftboundCardLocator $locator,
+        // QUATORZIÈME (task-160) — ce que la question d'un Replacement optionnel DIT (371.2.a) : le
+        // même service que le routeur et le chemin CPU, pour que l'écran ne décrive pas une autre
+        // question que celle à laquelle `POST /action` répond (`#jamais-deux-listes`).
+        private RiftboundReplacementChoice $replacementChoice,
     ) {
     }
 
@@ -378,6 +382,19 @@ final readonly class RiftboundSessionProjection implements GameSessionPlayInterf
         $awaited = $this->engine->awaitedSeat($board);
         if ($awaited === null) {
             return $this->awaitsNobody();
+        }
+
+        // 371.2.a (task-160) — la question d'un Replacement OPTIONNEL, plus profonde que tout ce que
+        // le pas rejoué pourrait ouvrir. Servie aux DEUX sièges : l'objet, la source et le coût sont
+        // publics (107.1.d). Ce que l'écran en dessine est une remontée consignée, zéro JS
+        // (`src/Plugin/Riftbound/.agent/plateau.md#un-remplacement-optionnel-au-navigateur`).
+        if ($board->replacementChoices()->question() !== null) {
+            return [
+                'kind' => AwaitingKind::Choice->value,
+                'seat' => $awaited,
+                'rule' => '371.2.a',
+                'detail' => $this->replacementChoice->detail($board),
+            ];
         }
 
         // Les trois attentes se distinguent par l'état de la Chain, et l'ordre de lecture est celui

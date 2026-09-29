@@ -187,6 +187,18 @@ final readonly class RiftboundTurnEngine
             return null;
         }
 
+        // 371.2.a (task-160) — an optional Replacement's controller decides before the step that met
+        // it is replayed (`ReplacementChoices` `#rejouer-le-pas`): deeper than anything the replayed
+        // step could open. A gesture waiting to be replayed awaits the engine, not a seat.
+        $replacement = $game->replacementChoices()->question();
+        if ($replacement !== null) {
+            return $replacement->seatIndex;
+        }
+
+        if ($game->replacementChoices()->hasReplay()) {
+            return null;
+        }
+
         // 419.3 / 422.1.a — see `#suspendue`: a resolution that stopped to ask outranks everything
         // else, because 340.1 lets nothing else happen inside one. `null` once it has been answered
         // is the same `null` as 339.1's "everyone has passed": the engine has to move, not a seat.

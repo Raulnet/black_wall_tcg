@@ -22,7 +22,9 @@ use App\Plugin\Riftbound\Game\Decision\NamedPolicy;
 use App\Plugin\Riftbound\Game\Decision\OrderTriggers\OfferedOrder;
 use App\Plugin\Riftbound\Game\Decision\OrderTriggers\OrderTriggersView;
 use App\Plugin\Riftbound\Game\Decision\Scoring\ScoringPolicy;
+use App\Plugin\Riftbound\Game\Play\ActivationCosts;
 use App\Plugin\Riftbound\Game\RefusalCode;
+use App\Plugin\Riftbound\Game\Replacement\ReplacementChoiceRequired;
 use App\Plugin\Riftbound\Game\Turn\RiftboundTurnEngine;
 use App\Plugin\Riftbound\Game\Turn\TurnTaskId;
 use App\Plugin\Riftbound\Game\Turn\TurnTaskOutcome;
@@ -152,9 +154,24 @@ final readonly class RiftboundAdvanceSession
         // siège CPU y passe depuis la task-115, et lui écrire un second chemin aurait donné deux
         // façons de jouer dans un Showdown ({@see RiftboundShowdownAction} `#un-seul-site`).
         private RiftboundShowdownAction $showdownAction,
+        // QUINZIÈME et SEIZIÈME (task-160) — la question d'un Replacement OPTIONNEL (371.2.a) et le
+        // chemin de `POST /action`, par lequel le geste d'un humain que la question a interrompu est
+        // REJOUÉ (`ReplacementChoices` `#rejouer-le-pas`). Le dépassement est celui des cinq
+        // précédentes : un second chemin pour rejouer un geste en ferait deux façons de le jouer.
+        private RiftboundReplacementChoice $replacementChoice,
+        private RiftboundApplySessionAction $gestures,
     ) {
     }
 
+    /**
+     * <a id="un-pas-rejoue"></a>
+     * **371.2.a (task-160) — un pas qui rencontre un Replacement OPTIONNEL sans décision est
+     * ABANDONNÉ** : son plateau n'est jamais écrit, la session repart de l'état d'avant lui, et la
+     * question est posée — ou, quand rien ne pourrait payer, « décliné » est retenu et le MÊME pas est
+     * rejoué aussitôt ({@see RiftboundReplacementChoice} `#une-offre-doit-etre-vraie`). Rejouer est
+     * exact parce qu'un pas est une fonction de l'état d'avant lui (`ReplacementChoices`
+     * `#rejouer-le-pas`).
+     */
     public function advance(GameSession $session): ?AdvancedStep
     {
         $latest = $this->writer->latest($session);
@@ -163,6 +180,150 @@ final readonly class RiftboundAdvanceSession
         }
 
         $board = Boardgame::fromArray($latest->getState());
+        // Les morts « déclinées sans question » d'un essai précédent (`#une-offre-doit-etre-vraie`) :
+        // chaque essai repart du même état, et sans elles le même pas rencontrerait la même mort.
+        $declined = [];
+
+        while (true) {
+            try {
+                return $this->advanceOn($session, $board);
+            } catch (ReplacementChoiceRequired $required) {
+                if (in_array($required->instanceId, $declined, true)) {
+                    throw new \LogicException(
+                        'Rule 371.2.a: a replayed step met a replacement it had decided.',
+                        0,
+                        $required,
+                    );
+                }
+
+                $board = Boardgame::fromArray($latest->getState());
+
+                foreach ($declined as $instanceId) {
+                    $board->replacementChoices()->decide($instanceId, false);
+                }
+
+                if ($this->replacementChoice->pose($board, $required, null, null)) {
+                    return $this->askReplacement($session, $board, $required);
+                }
+
+                $declined[] = $required->instanceId;
+            }
+        }
+    }
+
+    /** 371.2.a — la question s'écrit comme un pas : un snapshot, aucune ligne de journal (personne n'a choisi). */
+    private function askReplacement(
+        GameSession $session,
+        Boardgame $board,
+        ReplacementChoiceRequired $required,
+    ): AdvancedStep {
+        $snapshot = $this->writer->write($session, $board);
+        $this->writer->commit($session, $board);
+
+        return new AdvancedStep(
+            snapshot: $snapshot,
+            actionId: RiftboundReplacementChoice::PREFIX . ':ask:' . $required->instanceId,
+            kind: 'turn_task',
+            rule: '371.2.a',
+            seatIndex: $required->seatIndex,
+            detail: ['instanceId' => $required->instanceId, 'sourceInstanceId' => $required->sourceInstanceId],
+        );
+    }
+
+    /**
+     * **371.2.a — un siège CPU répond à la question d'un Replacement optionnel** (task-160), par la
+     * politique du coût optionnel de son profil : la question est « veux-tu payer celui-ci ? »
+     * (`#le-meme-aveu-a-un-autre-moment`), et `declines_optional_costs` DÉCLINE — un aveu nommé dans
+     * `decided_by` (ADR 0065), le mécanisme et non la décision.
+     */
+    private function decideReplacement(
+        GameSession $session,
+        Boardgame $board,
+        int $seat,
+        ResolvedSeatProfile $profile,
+    ): AdvancedStep {
+        $outstanding = $this->replacementChoice->outstanding($board)
+            ?? throw new \LogicException('Rule 371.2.a: a replacement step was entered with nothing to decide.');
+        $question = $outstanding['question'];
+        $acceptId = RiftboundReplacementChoice::acceptActionId($question->instanceId);
+        $offered = in_array($acceptId, array_column($outstanding['actions'], 'id'), true);
+        $policy = $profile->optionalCost;
+        $cost = $this->replacementChoice->cost($board);
+        // 383.3.a / 371.2.a — la politique n'est consultée que si `accept` est offert, c'est-à-dire
+        // PAYABLE (`OptionalCostPolicy::pays()`), et reçoit le vrai coût pour sujet.
+        $actionId = $offered && $cost !== null && $policy->pays(new ActivationCosts($cost->resources))
+            ? $acceptId
+            : RiftboundReplacementChoice::declineActionId($question->instanceId);
+
+        $outcome = $this->replacementChoice->answer($board, $seat, $actionId);
+        $snapshot = $this->writer->write($session, $board);
+
+        $this->decisions->record($session, $snapshot, new RecordedDecision(
+            seatIndex: $seat,
+            controller: SeatController::Cpu,
+            kind: AwaitingKind::Choice->value,
+            rule: $outcome->rule,
+            actionId: $outcome->actionId,
+            decidedBy: $policy->name(),
+            alternatives: $outstanding['actions'],
+            detail: $outcome->detail,
+        ));
+        $this->writer->commit($session, $board);
+
+        return new AdvancedStep(
+            snapshot: $snapshot,
+            actionId: $outcome->actionId,
+            kind: AwaitingKind::Choice->value,
+            rule: $outcome->rule,
+            seatIndex: $seat,
+            decidedBy: $policy->name(),
+            detail: $outcome->detail,
+        );
+    }
+
+    /**
+     * **371.2.a — le geste d'un humain que la question a interrompu est REJOUÉ**, par le chemin de
+     * `POST /action` et lui seul (`#un-pas-rejoue`) : la même validation, le même journal.
+     */
+    private function replayGesture(GameSession $session, Boardgame $board): ?AdvancedStep
+    {
+        $seat = $board->replacementChoices()->replaySeat() ?? 0;
+        $snapshot = $this->gestures->replay($session);
+
+        if ($snapshot === null) {
+            return null;
+        }
+
+        return new AdvancedStep(
+            snapshot: $snapshot,
+            actionId: RiftboundReplacementChoice::PREFIX . ':replay',
+            kind: 'turn_task',
+            rule: '371.2.a',
+            seatIndex: $seat,
+        );
+    }
+
+    private function advanceOn(GameSession $session, Boardgame $board): ?AdvancedStep
+    {
+        // 371.2.a (task-160) — la question d'un Replacement optionnel, puis le geste à rejouer :
+        // plus profonds que tout ce que le pas rejoué pourrait ouvrir (`#un-pas-rejoue`).
+        $replacement = $board->replacementChoices()->question();
+        if ($replacement !== null) {
+            $seatRow = $this->cpuSeat($session, $replacement->seatIndex);
+
+            return $seatRow === null
+                ? null
+                : $this->decideReplacement(
+                    $session,
+                    $board,
+                    $replacement->seatIndex,
+                    $this->profileOf($board, $replacement->seatIndex, $seatRow),
+                );
+        }
+
+        if ($board->replacementChoices()->hasReplay()) {
+            return $this->replayGesture($session, $board);
+        }
 
         // 117 d'abord : rien du tour n'existe avant que le montage soit fini (118), et le moteur
         // le dit lui-même en ne rendant aucune tâche tant que la file n'est pas vide.
@@ -278,6 +439,16 @@ final readonly class RiftboundAdvanceSession
      */
     public function engineStepIsOutstanding(Boardgame $board): bool
     {
+        // 371.2.a (task-160) — une question de Replacement ouverte attend un SIÈGE, et un geste à
+        // rejouer attend le MOTEUR (`#un-pas-rejoue`). Lues avant tout : le pas rejoué n'a pas eu lieu.
+        if ($board->replacementChoices()->question() !== null) {
+            return false;
+        }
+
+        if ($board->replacementChoices()->hasReplay()) {
+            return true;
+        }
+
         // 419.3 / 340.1 — **avant tout le reste** : une résolution suspendue dont toutes les
         // désignations ont été faites reprend, et c'est un pas du moteur. Elle est lue en premier
         // parce que rien d'autre ne se produit à l'intérieur d'une résolution (340.1) — la lire

@@ -314,6 +314,7 @@ final class RefusalCodeTest extends TestCase
             'NobodyIsAwaited',        // 303
             'NotYourSeat',            // 337.1, 312.1 ou 316.5.b, selon ce qu'on attend du siège
             'propagated',             // le refus de l'action elle-même, relayé
+            'ActionNotOffered',       // 371.2.a (task-160) — un tap que la question d'un Replacement n'offre pas
             'propagated',             // le puits : il refuse avec le code qu'on lui donne
         ],
         // 422.1.a — l'appartenance d'un `choice:{rang}:{instance}` à ce que la main offrait. Même
@@ -407,6 +408,11 @@ final class RefusalCodeTest extends TestCase
             // cette couche rend la `CardInstance` que la ligne consignée nomme, donc elle doit la
             // trouver avant que la règle s'exécute.
             'ActionNotOffered',
+        ],
+        // 371.2.a (task-160) — l'appartenance d'un `replace:{verbe}:{instance}` à ce que la question
+        // d'un Replacement optionnel offre.
+        'src/Plugin/Riftbound/Service/GameSetup/RiftboundReplacementChoice.php' => [
+            'ActionNotOffered',       // 371.2.a
         ],
         // 444 — l'appartenance à ce qu'un item **Pending** laisse à son contrôleur : les capacités
         // `[Add]` que la 444.2.c ouvre (sous-tranche 5.1.2), et elles seules depuis que la 5.1.3 a

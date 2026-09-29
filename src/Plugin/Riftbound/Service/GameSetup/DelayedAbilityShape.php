@@ -241,13 +241,10 @@ final class DelayedAbilityShape
      * que ce moteur possède. Tout autre garde son refus **sous le nom de l'événement**.
      *
      * <a id="loptionnel-descend"></a>
-     * **⚠️ `Unlicensed Armory` DESCEND d'une couche et ne monte pas** (⚖️ n°3 de la task-142,
-     * option A) : son « *you may pay [Fury] to recall it exhausted instead* » est le Replacement
-     * OPTIONNEL de la 371.2, dont la question se pose hors de toute résolution, au milieu de la
-     * 323.5. Le refus qu'elle prend est celui de `The Boss` et d'`Altar of Blood` **au caractère
-     * près** — `would_instead:die:optional` —, parce que c'est le même chantier : une file de
-     * décisions demandées AVANT le Cleanup ({@see DeathReplacementShape} `#la-pile-ne-suffit-pas`).
-     * Elle sera reprise avec elles, à leur rang de pile.
+     * **371.2 — `Unlicensed Armory`, un Replacement retardé OPTIONNEL** (task-160) : « *you may pay
+     * [Fury] to recall it exhausted instead* » porte son coût (`DelayedInstruction::$replacementCost`),
+     * et son contrôleur décide au point d'interception ({@see DeathReplacementShape}
+     * `#la-pile-ne-suffit-pas`). L'ancre garde son nom d'avant, où la carte descendait d'une couche.
      *
      * @param array<string, mixed> $node
      *
@@ -280,17 +277,16 @@ final class DelayedAbilityShape
         }
 
         try {
-            $body = ReplacementBodyShape::read($applied, [], $binding);
+            // 371.2 (task-160) — `Unlicensed Armory` : « *you may pay [Fury] to … instead* » est une
+            // question posée au point d'interception (`#loptionnel-descend`).
+            [$body, $cost] = ReplacementBodyShape::readOptional($applied, [], $binding);
         } catch (UnreadableReplacementBody $refusal) {
-            if ($refusal->detail === 'optional') {
-                // 371.2 — le refus de `The Boss`, au caractère près (`#loptionnel-descend`).
-                throw new EffectNotCompilable(
-                    EffectCompilationRefusal::UnsupportedAbility,
-                    'would_instead:die:optional',
-                );
-            }
-
             throw self::refuse('replacement:'.$refusal->detail);
+        }
+
+        if ($cost?->exhaustsSource === true) {
+            // 392 — une capacité retardée n'a aucune source à épuiser. **Zéro occupant.**
+            throw self::refuse('replacement:optional:exhaust:self');
         }
 
         foreach ($body as $instruction) {
@@ -302,7 +298,14 @@ final class DelayedAbilityShape
             }
         }
 
-        return new DelayedInstruction($window, $quantifier, null, bound: true, replacement: $body);
+        return new DelayedInstruction(
+            $window,
+            $quantifier,
+            null,
+            bound: true,
+            replacement: $body,
+            replacementCost: $cost,
+        );
     }
 
     /**

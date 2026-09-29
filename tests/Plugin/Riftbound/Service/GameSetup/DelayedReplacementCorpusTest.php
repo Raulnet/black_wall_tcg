@@ -11,7 +11,6 @@ use App\Plugin\Riftbound\Game\Replacement\ReplacementObject;
 use App\Plugin\Riftbound\Game\Replacement\ReplacementVerb;
 use App\Plugin\Riftbound\Service\DeckAnalyse\RiftboundCardAstReader;
 use App\Plugin\Riftbound\Service\GameSetup\DelayedAbilityShape;
-use App\Plugin\Riftbound\Service\GameSetup\EffectCompilationRefusal;
 use App\Plugin\Riftbound\Service\GameSetup\RiftboundEffectCompiler;
 use App\Plugin\Riftbound\Service\GameSetup\RiftboundTokenIdentity;
 use PHPUnit\Framework\TestCase;
@@ -24,13 +23,11 @@ use PHPUnit\Framework\TestCase;
  * |---|---|---|
  * | `Highlander` | ogs-020-024 | **lu** — `[recall exhausted]` |
  * | `Tactical Retreat` | unl-175-219 | **lu** — `[heal, exhaust, recall]` |
- * | `Unlicensed Armory` | ogn-023-298 | `would_instead:die:optional` — le refus de `The Boss`, au caractère près |
+ * | `Unlicensed Armory` | ogn-023-298 | **lu** — `[recall exhausted]`, OPTIONNEL avec son coût `[Fury]` (task-160) |
  * | `Smite` | unl-007-219 | **lu** — `[banish]` (task-144, ⚖️ n°1 option A) |
  *
- * ⚖️ n°3 de la task-142 (option A) : la troisième **descend d'une couche** au lieu d'entrer. Son
- * « *you may pay [Fury]* » est le Replacement OPTIONNEL de la 371.2, dont la question se pose hors
- * de toute résolution — une file de décisions demandées AVANT le Cleanup, le chantier de `The Boss`
- * ({@see DelayedAbilityShape} `#loptionnel-descend`).
+ * Depuis la task-160, le « *you may pay [Fury]* » de la troisième est une question posée au point
+ * d'interception, avant le pas rejoué ({@see DelayedAbilityShape} `#loptionnel-descend`).
  */
 final class DelayedReplacementCorpusTest extends TestCase
 {
@@ -95,14 +92,19 @@ final class DelayedReplacementCorpusTest extends TestCase
         self::assertFalse($instruction->replacement[2]->exhausted, '« *recall it* », sans état');
     }
 
-    /** **371.2 — la troisième descend sur le refus de `The Boss`, au caractère près.** */
-    public function test_the_armory_falls_onto_the_optional_replacement_refusal(): void
+    /**
+     * **371.2 — la troisième se lit avec son COÛT** (task-160) : « *you may pay [Fury] to recall it
+     * exhausted instead* », la question posée au point d'interception.
+     */
+    public function test_the_armory_reads_its_optional_cost(): void
     {
-        $compiled = $this->compiler()->compile(self::ARMORY);
+        $instruction = DelayedAbilityShape::read($this->delayedNodeOf(self::ARMORY));
 
-        self::assertFalse($compiled->isExecutable);
-        self::assertSame(EffectCompilationRefusal::UnsupportedAbility, $compiled->refusal);
-        self::assertSame('would_instead:die:optional', $compiled->detail, '⚖️ n°3, option A');
+        self::assertNotNull($instruction->replacementCost, 'rule 371.2');
+        self::assertSame(1, $instruction->replacementCost->resources->power);
+        self::assertSame(['fury'], $instruction->replacementCost->resources->domains);
+        self::assertFalse($instruction->replacementCost->exhaustsSource, 'rule 392 : aucune source');
+        self::assertTrue($this->compiler()->compile(self::ARMORY)->isExecutable);
     }
 
     /** **Les trois autres COMPILENT**, et c'est ce que la couverture mesure. */

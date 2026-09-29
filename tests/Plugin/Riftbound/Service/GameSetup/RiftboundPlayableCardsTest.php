@@ -730,6 +730,8 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         // **383.1.b / 363 (task-144)** — `Raging Soul` : « *If you've discarded a card this turn, I
         // have [Assault] and [Ganking]* », une passive de SOI que `KeywordsResolver` relit.
         'ogn-019-298',
+        // 371.2 / 390 (task-160) — `Unlicensed Armory` : son Replacement retardé optionnel se lit.
+        'ogn-023-298',
         // **054.1 (task-145, schéma 1.54)** — `Brynhir Thundersong` : « *opponents can't play cards
         // this turn* », un droit retiré à un JOUEUR.
         'ogn-026-298',
@@ -1250,6 +1252,7 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         // **383.1.b / 363 (task-144)** — `Raging Soul` : « *If you've discarded a card this turn, I
         // have [Assault] and [Ganking]* », une passive de SOI que `KeywordsResolver` relit.
         'ogn-019-298',
+        'ogn-023-298',
         // **054.1 (task-145, schéma 1.54)** — `Brynhir Thundersong` : « *opponents can't play cards
         // this turn* », un droit retiré à un JOUEUR.
         'ogn-026-298',

@@ -276,6 +276,12 @@ final class Cleanup
         $this->assignCombatDesignations($game);               // 323.2
 
         $lethal = $this->outstandingBoardState($game);        // 323.3
+        // 371.2.a (task-160) — une mort dont la question de Replacement est OUVERTE est en suspens :
+        // ni tuée, ni remplacée, et pas un progrès du point fixe (`Kill` `#la-mort-en-suspens`).
+        $lethal = array_values(array_filter(
+            $lethal,
+            fn (CardInstance $card): bool => !$this->kill->isHeld($game, $card),
+        ));
         // 370.1.c — AVANT la 323.4 : un Replacement s'applique « *before any qualifying event has
         // actually occurred* », et l'annonce de 3a EST ce que la 808.1.d.2 fait de l'événement.
         $replaced = $this->replaceDeaths($game, $lethal);     // 370.1.c

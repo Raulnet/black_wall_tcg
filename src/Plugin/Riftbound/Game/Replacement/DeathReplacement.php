@@ -66,6 +66,14 @@ final readonly class DeathReplacement
         public bool $excludesSource = false,
         public bool $atSourceLocation = false,
         public array $states = [],
+        /**
+         * <a id="optionnel"></a>
+         * **371.2 — le coût d'un Replacement OPTIONNEL** (task-160, `The Boss`, `Unlicensed Armory`),
+         * `null` pour un Replacement obligatoire. Non nul, son contrôleur DÉCIDE au moment de
+         * l'événement (371.2.a) : le point d'interception s'arrête pour demander
+         * ({@see ReplacementChoices} `#rejouer-le-pas`).
+         */
+        public ?ReplacementCost $optionalCost = null,
     ) {
     }
 }
