@@ -20,6 +20,8 @@ use App\Plugin\Riftbound\Game\ZoneId;
 use App\Plugin\Riftbound\Service\DeckAnalyse\RiftboundCardAstReader;
 use App\Plugin\Riftbound\Service\GameSetup\RiftboundEffectCompiler;
 use App\Plugin\Riftbound\Service\GameSetup\RiftboundHideView;
+use App\Plugin\Riftbound\Service\GameSetup\RiftboundPlayableCards;
+use App\Plugin\Riftbound\Service\GameSetup\RiftboundSeatOffer;
 use App\Plugin\Riftbound\Service\GameSetup\RiftboundTargetView;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 
@@ -156,6 +158,28 @@ final class FoxFireAndGuerillaWarfareTest extends KernelTestCase
 
         self::assertSame(1, $this->hides()->costOf($board, 0)->anyPower, 'rule 317.2.c : « this turn » expire');
         self::assertSame([], $this->hides()->of($board, 0));
+    }
+
+    /**
+     * **163.2 — `Guerilla Warfare` n'est PAS offerte depuis la main, et c'est un écart NOMMÉ** : son
+     * coût imprime 1 Power pour deux domaines (Mind, Chaos), que la donnée normalisée ne désambiguïse
+     * pas (`CardCost` `#domaine`). Son texte compile ; ce test rougira le jour où le coût se lira.
+     */
+    public function test_guerilla_warfare_is_not_offered_its_bi_domain_cost_is_not_representable(): void
+    {
+        $this->skipWithoutArtifacts();
+
+        $board = $this->board();
+        $board->player(0)->hand->add(new CardInstance('p0:guerilla', self::GUERILLA, 0, 0, ZoneId::Hand));
+        $board->player(0)->setEnergy(2);
+        $board->player(0)->addPower('mind');
+        $board->player(0)->addPower('chaos');
+
+        $offer = $this->service(RiftboundSeatOffer::class)->of($board, 0);
+        $verdicts = $this->service(RiftboundPlayableCards::class)->verdicts($board, 0, $offer['base']);
+
+        self::assertSame([], $verdicts['plays']);
+        self::assertSame('cost_not_representable', $verdicts['unplayable'][0]->reason, 'rule 163.2');
     }
 
     /**

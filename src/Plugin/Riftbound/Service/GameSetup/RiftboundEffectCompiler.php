@@ -8258,9 +8258,10 @@ final readonly class RiftboundEffectCompiler
      * autre forme rend 0 : le lecteur ordinaire la refuse ensuite sous son nom.
      *
      * **Un sort désigné n'est pas offert** ({@see \App\Plugin\Riftbound\Game\Effect\PoolCandidates}
-     * `#moins-que-la-carte`) : le `play` de la 419.3 ne sait pas jouer un sort en résolution, donc la
+     * `#moins-que-la-carte`) : le jeu d'un lot par chaque siège ne sait pas parquer une résolution
+     * (`PlayCard` `#un-sort-joue-en-resolution` ne sert que le Trash et le Bannissement), donc la
      * désignation est bornée aux permanents — le moteur offre MOINS que la carte, et la 738 (deux
-     * `Time Warp` joués ainsi) reste hors de portée tant que `play:spell` tient.
+     * `Time Warp` joués ainsi) reste hors de portée.
      *
      * @param list<mixed>      $siblings
      * @param list<EffectStep> $steps
@@ -14464,9 +14465,10 @@ final readonly class RiftboundEffectCompiler
 
         if ($types === [] && $printedKeyword !== null && $effectId === ExecutableEffect::Play->value) {
             // <a id="un-sort-cache-nest-pas-offert"></a>
-            // 359.3 — « *a card* » couvre un SORT à `[Hidden]`, qu'un `play` en résolution ne sait
-            // pas jouer (`play:spell`, `#le-play-en-resolution`). La population est bornée aux
-            // PERMANENTS : le moteur offre MOINS que la carte, jamais plus (ADR 0006).
+            // 359.3 — « *a card* » couvre un SORT à `[Hidden]` joué depuis la MAIN, origine qu'un sort
+            // joué en résolution n'a pas (`PlayCard` `#un-sort-joue-en-resolution` : le Trash et le
+            // Bannissement). La population est bornée aux PERMANENTS : le moteur offre MOINS que la
+            // carte, jamais plus (ADR 0006).
             $types = ['unit', 'gear'];
         }
 

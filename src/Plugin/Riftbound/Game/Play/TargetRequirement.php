@@ -754,7 +754,13 @@ final readonly class TargetRequirement
      */
     public function remainingAfter(int $designated): ?int
     {
-        return $this->maximum === null ? null : max(0, $this->maximum - $designated);
+        // `#nimporte-quel-nombre` (task-161) — « *any number* » n'a aucun reste chiffrable : servir
+        // `PHP_INT_MAX - n` ferait lire un nombre que la carte n'écrit pas.
+        if ($this->maximum === null || $this->maximum === self::ANY_NUMBER) {
+            return null;
+        }
+
+        return max(0, $this->maximum - $designated);
     }
 
     /**

@@ -117,7 +117,7 @@ final readonly class PoolSelection
          * Fury`, task-161) : le lot est au dessus du deck de l'ADVERSAIRE, le choix au contrôleur. Le
          * moteur est un Duel (1v1), donc « *each opponent* » en nomme un. La carte prise quitte ce deck
          * pour le Bannissement de SON propriétaire (427.1, 108.6.a), le reste retourne sous ce même
-         * deck (416.1.b). Lu par {@see self::deckOf()}, le lecteur unique du siège dont on regarde le
+         * deck (416.1.c). Lu par {@see self::deckOf()}, le lecteur unique du siège dont on regarde le
          * deck. `false` partout ailleurs.
          */
         public bool $fromOpponent = false,

@@ -139,7 +139,7 @@ final class KingsEdictAndBlindFuryTest extends KernelTestCase
 
         self::assertNull($board->suspendedResolution(), 'rule 419.3.c : un sort n’est pas jouable en résolution — rien à choisir');
         $deck = $board->player(1)->mainDeck->cards();
-        self::assertSame('p1:top', $deck[0]->instanceId, 'rule 416.1.b : sous le deck de son propriétaire');
+        self::assertSame('p1:top', $deck[0]->instanceId, 'rule 416.1.c : sous le deck de son propriétaire');
     }
 
     /** Le siège 0 joue `Blind Fury` sur un adversaire dont le dessus du deck est `$top`. */

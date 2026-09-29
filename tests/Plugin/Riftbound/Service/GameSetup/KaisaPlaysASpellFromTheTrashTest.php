@@ -105,7 +105,7 @@ final class KaisaPlaysASpellFromTheTrashTest extends KernelTestCase
         self::assertNull($board->suspendedResolution());
         self::assertTrue($board->chainIsEmpty(), 'la capacité de Kai’Sa a fini');
         self::assertNull($board->player(0)->trash->find('p0:ray'), 'rule 416 : « Then recycle it »');
-        self::assertSame('p0:ray', $board->player(0)->mainDeck->cards()[0]->instanceId, 'rule 416.1.b : sous le deck');
+        self::assertSame('p0:ray', $board->player(0)->mainDeck->cards()[0]->instanceId, 'rule 416.1.c : sous le deck');
     }
 
     public function test_an_unpayable_spell_is_not_played_and_is_still_recycled(): void

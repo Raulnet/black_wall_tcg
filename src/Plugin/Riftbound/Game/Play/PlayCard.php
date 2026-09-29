@@ -3389,7 +3389,7 @@ final readonly class PlayCard
         PoolSelection $pool,
         ?string $taken,
     ): void {
-        // `PoolSelection` `#le-lot-dun-autre` — le reste retourne au deck d'où il vient (416.1.b).
+        // `PoolSelection` `#le-lot-dun-autre` — le reste retourne au deck d'où il vient (416.1.c).
         $player = $game->player($pool->deckOf($game, $seatIndex));
         $rest = $this->poolCandidates->rest($game, $seatIndex, $pool, $taken);
 
