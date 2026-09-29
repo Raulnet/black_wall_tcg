@@ -42,6 +42,8 @@ use App\Plugin\Riftbound\Game\Trigger\GameEvent;
  * | « *When it dies this turn, play a Gold gear token* » | `$event` + `$triggered` | {@see \App\Plugin\Riftbound\Service\GameSetup\RiftboundTriggerDetector} (390.2, 392) |
  * | « *The next time it dies this turn, recall it exhausted instead* » | `$replacement` | {@see \App\Plugin\Riftbound\Game\Replacement\DeathReplacements} (390.3, 370.1.c) |
  * | « *You can hide cards ignoring costs this turn* » | `$hidesIgnoringCosts` | {@see \App\Plugin\Riftbound\Game\Play\CostResolver} (421.2.a, 356.1.b) |
+ * | « *you may play a gear … from hand this turn, ignoring its Energy cost* » | `$waivesEnergyCost` + `$applies` | {@see \App\Plugin\Riftbound\Game\Play\CostResolver} (356.1.b.2) |
+ * | « *Give the next spell you play this turn [Repeat] equal to its cost* » | `$grantsRepeatAtItsCost` + `$applies` | {@see \App\Plugin\Riftbound\Game\Play\CostResolver} (820.1.c, 206) |
  *
  * Les deux premières sont des **passives retardées** (390.4) ; la troisième est le **déclencheur**
  * retardé de la 390.2, écrit par la task-90 ; la quatrième est le **Replacement** retardé de la
@@ -197,7 +199,33 @@ final readonly class DelayedInstruction implements CompiledInstruction
          * Recompilée, jamais stockée.
          */
         public bool $hidesIgnoringCosts = false,
+        /**
+         * <a id="jouer-sans-lenergie"></a>
+         * **356.1.b.2 / 390.4 — « *you may play a gear with Energy cost no more than [7] from hand
+         * this turn, ignoring its Energy cost* »** (`Jayce, Man of Progress`, task-166) : la
+         * HUITIÈME charge utile, une permission de coût posée pour le tour et consommée par la
+         * première carte jouée DEPUIS LA MAIN que `$applies` admet (type et coût imprimé, 206). Lue par
+         * {@see \App\Plugin\Riftbound\Game\Play\CostResolver} `#jouer-sans-lenergie`, qui met à zéro la
+         * seule composante d'Énergie de base — la Power reste due (356.1.b.2). Recompilée, jamais
+         * stockée.
+         */
+        public bool $waivesEnergyCost = false,
+        /**
+         * <a id="un-repeat-a-son-cout"></a>
+         * **820.1.c / 820.1.d / 206 / 801.3.a — « *Give the next spell you play this turn [Repeat]
+         * equal to its cost* »** (`Temporal Portal`, task-166, ⚖️ n°1 option A) : la NEUVIÈME charge
+         * utile. La carte admise reçoit un `[Repeat]` dont le coût est son propre coût IMPRIMÉ (206),
+         * un coût additionnel OPTIONNEL offert à son jeu (820.1.d) ; l'entrée est consommée par le
+         * premier sort joué que `$applies` admet, qu'il déclare la répétition ou non (« *the next
+         * spell* »). Lue par {@see \App\Plugin\Riftbound\Game\Play\CostResolver::grantedRepeatCost()}.
+         */
+        public bool $grantsRepeatAtItsCost = false,
     ) {
+        if ($waivesEnergyCost && $applies === null) {
+            // `#jouer-sans-lenergie` — la permission décrit la carte qu'elle laisse jouer (355.9.b).
+            throw new \LogicException('Rule 356.1.b.2: an energy waiver describes the card it lets be played.');
+        }
+
         if ($excludesTokens && $costModifier === null) {
             // `#sans-les-tokens` — seul le site du coût lit ce champ.
             throw new \LogicException('Rule 185.2.a: only a delayed cost modifier sets tokens aside.');
@@ -206,7 +234,7 @@ final readonly class DelayedInstruction implements CompiledInstruction
         $payloads = ($entersReady === null ? 0 : 1) + ($costModifier === null ? 0 : 1)
             + ($triggered === null ? 0 : 1) + ($bonusDamage === null ? 0 : 1)
             + ($replacement === [] ? 0 : 1) + ($preventsSpellAndAbilityDamage ? 1 : 0)
-            + ($hidesIgnoringCosts ? 1 : 0);
+            + ($hidesIgnoringCosts ? 1 : 0) + ($waivesEnergyCost ? 1 : 0) + ($grantsRepeatAtItsCost ? 1 : 0);
 
         if ($payloads !== 1) {
             // Du code moteur qui s'est trompé, jamais un joueur : le compilateur ne construit ce
@@ -273,6 +301,8 @@ final readonly class DelayedInstruction implements CompiledInstruction
             $condition,
             $this->replacementCost,
             $this->hidesIgnoringCosts,
+            $this->waivesEnergyCost,
+            $this->grantsRepeatAtItsCost,
         );
     }
 
@@ -304,6 +334,8 @@ final readonly class DelayedInstruction implements CompiledInstruction
             $this->excludesTokens,
             replacementCost: $this->replacementCost,
             hidesIgnoringCosts: $this->hidesIgnoringCosts,
+            waivesEnergyCost: $this->waivesEnergyCost,
+            grantsRepeatAtItsCost: $this->grantsRepeatAtItsCost,
         );
     }
 
@@ -331,6 +363,8 @@ final readonly class DelayedInstruction implements CompiledInstruction
             $this->excludesTokens,
             replacementCost: $this->replacementCost,
             hidesIgnoringCosts: $this->hidesIgnoringCosts,
+            waivesEnergyCost: $this->waivesEnergyCost,
+            grantsRepeatAtItsCost: $this->grantsRepeatAtItsCost,
         );
     }
 

@@ -79,9 +79,13 @@ final class PlayEffectShape
      *
      * @throws EffectNotCompilable
      */
-    public static function read(array $node, ?ExecutableEffect $boundEffect = null, array $bindings = []): LimitedPlay
-    {
-        $fromBanishment = self::assertPlayableCard($node, $boundEffect);
+    public static function read(
+        array $node,
+        ?ExecutableEffect $boundEffect = null,
+        array $bindings = [],
+        bool $boundToADesignation = false,
+    ): LimitedPlay {
+        $fromBanishment = self::assertPlayableCard($node, $boundEffect, $boundToADesignation);
         self::assertOrigin($node, $fromBanishment);
         $notedAt = self::notedReductionRank($node, $bindings);
 
@@ -203,7 +207,7 @@ final class PlayEffectShape
      *
      * @throws EffectNotCompilable
      */
-    private static function assertPlayableCard(array $node, ?ExecutableEffect $boundEffect): bool
+    private static function assertPlayableCard(array $node, ?ExecutableEffect $boundEffect, bool $boundToADesignation = false): bool
     {
         $target = is_array($node['target'] ?? null) ? $node['target'] : [];
         $reference = is_array($target['reference'] ?? null) ? $target['reference'] : [];
@@ -221,6 +225,15 @@ final class PlayEffectShape
             // personne. Le lien est donc vérifié ICI plutôt que supposé — une carte liée à un
             // `kill` se rejouerait sinon depuis le Trash sans que rien ne l'ait dit
             // ({@see LimitedPlay} `#la-quatrieme-origine`).
+            // <a id="la-carte-quune-designation-a-nommee"></a>
+            // 355.5 / 419.3 (task-166) — « *to play a Mech from your trash* » : la carte a été
+            // DÉSIGNÉE au rang lié, dans la zone même d'où elle part (`RiftboundEffectCompiler`
+            // `#la-seconde-designation`). Elle se joue de là, comme toute carte que la clause cherche
+            // dans une zone nommée ; `assertOrigin()` lit cette zone.
+            if ($boundToADesignation && $boundEffect === null) {
+                return false;
+            }
+
             if ($boundEffect !== ExecutableEffect::Banish) {
                 throw new EffectNotCompilable(
                     EffectCompilationRefusal::UnsupportedEffect,

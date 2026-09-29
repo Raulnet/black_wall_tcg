@@ -41,7 +41,7 @@ use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
  * | Carte | Texte imprimé | Ce qu'elle éprouve |
  * |---|---|---|
  * | `Grove of the God-Willow` (`ogn-280-298`) | « When you hold **here**, draw 1. » | la localité de la 359.3.f.1 |
- * | `The Academy` (`unl-216-219`) | même déclenchement, effet non exécutable | qu'un effet non exécutable **n'écoute pas** |
+ * | `Brush` (`unl-t03`) | « *When you score here* », effet non exécutable | qu'un effet non exécutable **n'écoute pas** |
  * | `Cloud Drake` (`ven-048-166`) | « When you play **me**, draw 1. » | la Play Effect de la 383.4.a |
  * | `Lady of Luminosity - Starter` (`ogs-021-024`) | « When you play a **spell with Energy cost 5 or more**, draw 1. » | un sujet **filtré** |
  *
@@ -68,10 +68,11 @@ final class GameSessionTriggerTest extends WebTestCase
     private const GROVE = 'ogn-280-298';
 
     /**
-     * `The Academy` — même événement, effet non exécutable (`delayed:applied:grant_keyword:repeat`) :
-     * elle n'écoute pas. `Hallowed Tomb` tenait ce rôle jusqu'à la task-159, qui la fait entrer.
+     * `Brush` (le Battlefield token d'UNL) — « *When you score here* », donc le même `held`, effet non
+     * exécutable (`optional:replace`) : elle n'écoute pas. `Hallowed Tomb` tenait ce rôle jusqu'à la
+     * task-159, `The Academy` jusqu'à la task-166, qui les font entrer.
      */
-    private const TOMB = 'unl-216-219';
+    private const TOMB = 'unl-t03';
 
     /** `Cloud Drake` — 6 Energy, « When you play me, draw 1 » (383.4.a). */
     private const DRAKE = 'ven-048-166';
@@ -110,7 +111,7 @@ final class GameSessionTriggerTest extends WebTestCase
      * FEPR. C'est le seul fait de ce moteur qui se produise tout seul, chaque tour, ce qui en fait
      * le meilleur témoin de « le moteur détecte, personne ne décide ».
      *
-     * **`The Academy` est le contre-exemple dans la même partie** : elle est tenue par le même
+     * **`Brush` est le contre-exemple dans la même partie** : elle est tenue par le même
      * siège, elle écoute le même `held`, et elle ne part pas — son effet n'est pas exécutable, donc
      * `RiftboundEffectCompiler::listeners()` ne la liste pas (`#ecoute`). Sans ce garde, elle
      * partirait et résoudrait à vide, en ouvrant une fenêtre de Reactions pour rien.

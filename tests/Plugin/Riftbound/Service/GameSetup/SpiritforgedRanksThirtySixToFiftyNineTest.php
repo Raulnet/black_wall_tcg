@@ -151,14 +151,12 @@ final class SpiritforgedRanksThirtySixToFiftyNineTest extends KernelTestCase
         self::assertNotNull($board->player(0)->base->find('p0:qm'), 'rule 359.2.c');
     }
 
-    /** 808.1.d.3 — la Might de l'unité recyclée se note ; le Mech à jouer DANS le `then` reste refusé. */
-    public function test_rumble_descends_to_its_second_designation(): void
+    /** 808.1.d.3 — la Might de l'unité recyclée se note ; le Mech à jouer est désigné avant la porte (task-166). */
+    public function test_rumble_enters_by_its_hoisted_second_designation(): void
     {
         $this->skipWithoutArtifacts();
 
-        $compilation = $this->compiler()->compile(self::RUMBLE);
-        self::assertFalse($compilation->isExecutable);
-        self::assertSame('cost_gated:resolution:then:play', $compilation->detail, 'écart nommé');
+        self::assertTrue($this->compiler()->compile(self::RUMBLE)->isExecutable, 'task-166 : l’écart n°3 levé');
     }
 
     /** 355.9.a.4 / 414 / 415 — « *ready or exhaust a legend* » : les DEUX modes visent n'importe quelle légende. */

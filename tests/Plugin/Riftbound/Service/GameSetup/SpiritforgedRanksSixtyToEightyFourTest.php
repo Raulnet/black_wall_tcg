@@ -12,6 +12,7 @@ use App\Plugin\Riftbound\Game\Chain\ChainItem;
 use App\Plugin\Riftbound\Game\Chain\ChainItemKind;
 use App\Plugin\Riftbound\Game\Cleanup\UnitMight;
 use App\Plugin\Riftbound\Game\Phase;
+use App\Plugin\Riftbound\Game\Play\CostResolver;
 use App\Plugin\Riftbound\Game\Play\PlayCard;
 use App\Plugin\Riftbound\Game\Trigger\GameEvent;
 use App\Plugin\Riftbound\Game\ZoneId;
@@ -35,6 +36,23 @@ final class SpiritforgedRanksSixtyToEightyFourTest extends KernelTestCase
     private const PICKPOCKET = 'sfd-074-221';
 
     private const TIANNA = 'sfd-060-221';
+
+    private const RUMBLE = 'sfd-026-221';
+
+    private const JAYCE = 'sfd-084-221';
+
+    private const TEMPORAL_PORTAL = 'sfd-078-221';
+
+    private const BARD = 'sfd-079-221';
+
+    /** `Charm` — un sort à [1] et [1 Calm], sans `[Repeat]`. */
+    private const CHARM = 'ogn-043-298';
+
+    /** `Poro Snax` — un gear à [1] et [1 Calm]. */
+    private const PORO_SNAX = 'sfd-046-221';
+
+    /** `Mega-Mech` — un Mech sans texte, [7] et 8 [M]. */
+    private const MEGA_MECH = 'ogn-088-298';
 
     /** `Doran's Ring` — un Equipment à [1] et +1 [M]. */
     private const RING = 'sfd-124-221';
@@ -148,6 +166,111 @@ final class SpiritforgedRanksSixtyToEightyFourTest extends KernelTestCase
         self::assertSame(1, $board->player(0)->points(), 'rule 469.2');
     }
 
+    /** 355.5 / 419.3 / 808.1.d.3 — le Mech se désigne au rang d'avant la porte, puis se joue remisé de la Might notée. */
+    public function test_rumble_designates_the_mech_before_its_gate_and_plays_it_reduced(): void
+    {
+        $this->skipWithoutArtifacts();
+
+        $effect = $this->compiler()->compileAbility(self::RUMBLE, 1)->effect;
+        self::assertNotNull($effect, 'écart n°1 de la task-165 levé');
+        self::assertCount(2, $effect->steps);
+        self::assertSame(\App\Plugin\Riftbound\Game\Play\TargetZone::Trash, $effect->steps[0]->requirement?->zone, 'rule 355.9.a');
+
+        $board = $this->board();
+        $board->battlefieldAt(0)->units->add(new CardInstance('p0:rumble', self::RUMBLE, 0, 0, ZoneId::Battlefield));
+        $board->battlefieldAt(0)->units->add(new CardInstance('p0:fodder', self::VANILLA, 0, 0, ZoneId::Battlefield));
+        $board->player(0)->trash->add(new CardInstance('p0:mech', self::MEGA_MECH, 0, 0, ZoneId::Trash));
+        $board->player(0)->trash->add(new CardInstance('p0:not-a-mech', self::VANILLA, 0, 0, ZoneId::Trash));
+        self::assertSame(['p0:mech'], array_column($this->view()->legalFor($board, 0, $effect->steps[0]->requirement, 'p0:rumble'), 'instanceId'), 'rule 150.2 : un Mech');
+
+        $board->player(0)->setEnergy(4);
+        $board->pushChainItem(new ChainItem('p0:rumble', 0, ChainItemKind::Ability, sourceAbilityIndex: 1));
+        $this->playCard()->resolveTopItem($board, $effect, [0 => 'p0:mech', 1 => 'p0:fodder']);
+        $this->playCard()->acceptResolutionCost($board, 0, $effect, [0 => 'p0:mech', 1 => 'p0:fodder'], null);
+        self::assertNotNull($board->player(0)->mainDeck->find('p0:fodder'), 'rule 416.1 : recyclée');
+        self::assertSame(ZoneId::Chain, $board->findCard('p0:mech')?->zone(), 'rule 419.3 / 337.2 : joué depuis le Trash, il résout au pas suivant');
+        self::assertSame(0, $board->player(0)->energy(), 'rule 356.4.a : [7] moins la Might notée (3)');
+    }
+
+    /** 205 / 356.1.b.2 / 390.4 — « *If you do* », puis une permission du tour : l'Énergie ignorée, la Power due, une fois. */
+    public function test_jayce_kills_a_friendly_gear_then_opens_an_energy_waiver_for_the_turn(): void
+    {
+        $this->skipWithoutArtifacts();
+
+        $effect = $this->compiler()->compileAbility(self::JAYCE, 0)->effect;
+        self::assertNotNull($effect);
+
+        $board = $this->board();
+        $board->player(0)->base->add(new CardInstance('p0:jayce', self::JAYCE, 0, 0, ZoneId::Base));
+        $board->player(0)->base->add(new CardInstance('p0:ring', self::RING, 0, 0, ZoneId::Base));
+        $snax = new CardInstance('p0:snax', self::PORO_SNAX, 0, 0, ZoneId::Hand);
+        $sword = new CardInstance('p0:sword', self::SWORD, 0, 0, ZoneId::Hand);
+        $board->player(0)->hand->add($snax);
+        $board->player(0)->hand->add($sword);
+
+        $board->pushChainItem(new ChainItem('p0:jayce', 0, ChainItemKind::Ability, sourceAbilityIndex: 0));
+        $this->playCard()->resolveTopItem($board, $effect, [0 => 'p0:ring']);
+        $this->playCard()->acceptResolutionCost($board, 0, $effect, [0 => 'p0:ring'], null);
+        self::assertNull($board->player(0)->base->find('p0:ring'), 'rule 428');
+        self::assertCount(1, $board->delayedAbilities(), 'rule 390.4 : la fenêtre du tour');
+
+        $printed = $this->costs()->totalFor($board, 0, new \App\Plugin\Riftbound\Game\Play\CardCost(4, 0), $sword, playedFrom: ZoneId::Hand);
+        self::assertSame(0, $printed->energy, 'rule 356.1.b.2 : [4] ≤ [7], l’Énergie ignorée');
+        $snaxCost = $this->costs()->totalFor($board, 0, new \App\Plugin\Riftbound\Game\Play\CardCost(1, 1, ['calm']), $snax, playedFrom: ZoneId::Hand);
+        self::assertSame([0, 1], [$snaxCost->energy, $snaxCost->power], 'rule 356.1.b.2 : la Power reste due');
+        $fromTrash = $this->costs()->totalFor($board, 0, new \App\Plugin\Riftbound\Game\Play\CardCost(4, 0), $sword, playedFrom: ZoneId::Trash);
+        self::assertSame(4, $fromTrash->energy, 'rule 419.1.a : « from hand »');
+
+        $this->costs()->consumeDelayedDiscounts($board, 0, $sword, ZoneId::Hand);
+        self::assertCount(0, $board->delayedAbilities(), 'rule 390.4 : « a gear », une fois');
+    }
+
+    /** 820.1.c / 206 / 390.4 — ⚖️ n°1 en A : le prochain sort reçoit un `[Repeat]` à son coût imprimé, une fois. */
+    public function test_temporal_portal_gives_the_next_spell_a_repeat_equal_to_its_cost(): void
+    {
+        $this->skipWithoutArtifacts();
+
+        $delayed = $this->compiler()->compileAbility(self::TEMPORAL_PORTAL, 0)->effect?->steps[0]->effect;
+        self::assertInstanceOf(\App\Plugin\Riftbound\Game\Effect\DelayedInstruction::class, $delayed);
+        self::assertTrue($delayed->grantsRepeatAtItsCost, 'rule 820.1.c');
+
+        $board = $this->board();
+        $charm = new CardInstance('p0:charm', self::CHARM, 0, 0, ZoneId::Hand);
+        $board->player(0)->hand->add($charm);
+        $unit = new CardInstance('p0:unit', self::VANILLA, 0, 0, ZoneId::Hand);
+        $board->player(0)->hand->add($unit);
+        $without = $this->costs()->grantedRepeatCost($board, 0, $charm);
+        self::assertNull($without, 'sans la fenêtre, rien');
+
+        $board->addDelayedAbility(
+            0,
+            new \App\Plugin\Riftbound\Game\Effect\EffectAddress(self::TEMPORAL_PORTAL, abilityIndex: 0),
+            0,
+            $delayed->window,
+            $delayed->quantifier,
+        );
+        $granted = $this->costs()->grantedRepeatCost($board, 0, $charm);
+        self::assertNotNull($granted);
+        self::assertSame([1, 1], [$granted->energy, $granted->power], 'rule 206 : le coût IMPRIMÉ');
+        self::assertNull($this->costs()->grantedRepeatCost($board, 0, $unit), 'rule 390.4 : « spell »');
+        self::assertNull($this->costs()->grantedRepeatCost($board, 1, $charm), 'rule 740.1.a : « you »');
+
+        $this->costs()->consumeDelayedDiscounts($board, 0, $charm, ZoneId::Hand);
+        self::assertSame([], $board->delayedAbilities(), 'rule 390.4 : « the next spell »');
+    }
+
+    /** 103.1 / 414.4 — « *exhaust your legend* » se lit ; la destination « *an open battlefield* » garde son refus. */
+    public function test_bard_reads_its_legend_cost_and_keeps_a_named_refusal_on_its_destination(): void
+    {
+        $this->skipWithoutArtifacts();
+
+        $cost = $this->compiler()->cardAdditionalCostOf(self::BARD);
+        self::assertNotNull($cost, 'rule 103.1 : « your legend » est LA légende');
+        self::assertTrue($cost->optional, 'rule 356.2.b.1');
+        self::assertSame(['legend'], $cost->costs->exhaust?->requirement->cardTypeIds, 'rule 414.4');
+        self::assertSame('move:to:battlefield:filter:is_open', $this->compiler()->compile(self::BARD)->detail, 'écart nommé');
+    }
+
     private function board(): Boardgame
     {
         $board = Boardgame::newDuel('m-166', 'Alice', 'Bo', rngSeed: 166, firstPlayerIndex: 0);
@@ -165,6 +288,14 @@ final class SpiritforgedRanksSixtyToEightyFourTest extends KernelTestCase
         }
 
         return $board;
+    }
+
+    private function costs(): CostResolver
+    {
+        $service = static::getContainer()->get(CostResolver::class);
+        \assert($service instanceof CostResolver);
+
+        return $service;
     }
 
     private function scoreHolds(): ScoreHolds

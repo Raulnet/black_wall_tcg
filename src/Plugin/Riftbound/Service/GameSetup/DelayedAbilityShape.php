@@ -169,6 +169,12 @@ final class DelayedAbilityShape
 
             // 713 — la TROISIÈME charge utile qui se lit : un Bonus Damage accordé à la carte que
             // la fenêtre nomme ({@see DelayedInstruction} `#le-bonus-dune-fenetre`).
+            // 820.1.c / 206 (task-166) — « *[Repeat] equal to its cost* » ({@see DelayedInstruction}
+            // `#un-repeat-a-son-cout`).
+            if ($kind === 'modifier' && self::grantsRepeat($applied)) {
+                return new DelayedInstruction($window, $quantifier, $applies, grantsRepeatAtItsCost: true);
+            }
+
             if ($kind === 'modifier') {
                 return new DelayedInstruction(
                     $window,
@@ -210,7 +216,7 @@ final class DelayedAbilityShape
         // L'attribut décide, et lui seul : un `modifier` de Might (`Rally the Troops`) s'EXÉCUTE
         // et reste un déclencheur retardé.
         if ($kind === 'modifier' && is_array($applied)) {
-            return ($applied['attribute'] ?? null) === self::BONUS_DAMAGE;
+            return ($applied['attribute'] ?? null) === self::BONUS_DAMAGE || self::grantsRepeat($applied);
         }
 
         if ($kind !== 'action' || !is_array($applied)) {
@@ -588,6 +594,24 @@ final class DelayedAbilityShape
         }
 
         return $amount['amount'];
+    }
+
+    /**
+     * **820.1.c / 206 — « *Give it [Repeat] equal to its cost* »**, exactement : un `[Repeat]` accordé
+     * à la carte de l'événement, au coût de cette même carte, sans durée propre (la fenêtre du nœud
+     * la porte). Toute autre forme reste un déclencheur, qui garde son refus.
+     *
+     * @param array<string, mixed> $applied
+     */
+    private static function grantsRepeat(array $applied): bool
+    {
+        $duration = is_array($applied['duration'] ?? null) ? $applied['duration'] : [];
+
+        return ($applied['operation'] ?? null) === 'grant_keyword'
+            && ($applied['grantedKeywordId'] ?? null) === 'repeat'
+            && ($applied['grantedCost']['role'] ?? null) === 'event_param'
+            && ($applied['target']['reference']['role'] ?? null) === 'event_param'
+            && ($duration['kind'] ?? null) === 'permanent' && ($duration['condition'] ?? null) === null;
     }
 
     private static function refuse(string $detail): EffectNotCompilable

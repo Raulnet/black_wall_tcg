@@ -682,6 +682,7 @@ final readonly class RiftboundPlayableCards
                 // 428.1.a / 414.4 (task-156) — les désignations du coût de CARTE ont-elles une
                 // candidate (`RiftboundTargetChoice` `#un-cout-qui-designe-a-de-quoi`).
                 $cardAdditional === null || $this->targets->costDesignations($board, $seatIndex, $cardAdditional->costs),
+                $this->costs->grantedRepeatCost($board, $seatIndex, $board->findCard($instanceId)),
             );
 
             $playable[] = new RiftboundPlayableCard(
@@ -1021,6 +1022,7 @@ final readonly class RiftboundPlayableCards
         int $discardable = 0,
         int $buffed = 0,
         bool $designatable = true,
+        ?CardCost $grantedRepeat = null,
     ): array {
         $isUnit = in_array(self::UNIT_TYPE, $card['types'] ?? [], true);
         $cardId = (string) $card['cardId'];
@@ -1048,7 +1050,9 @@ final readonly class RiftboundPlayableCards
                 // 820.1.c — le montant vient de la CARTE, et `null` dit ici les DEUX absences que
                 // l'offre traite pareil : la carte n'a pas de `[Repeat]`, ou son nœud n'est pas
                 // chiffrable (`RiftboundEffectCompiler` `#repeat-cost`).
-                AdditionalCost::Repeat => $this->effects->repeatCostOf($cardId),
+                // 820.1.c / 206 (task-166) — ou ACCORDÉ par une fenêtre du tour (`CostResolver`
+                // `#un-repeat-accorde`), au coût imprimé de la carte.
+                AdditionalCost::Repeat => $this->effects->repeatCostOf($cardId) ?? $grantedRepeat,
                 // 356.2.b.1 — la carte écrit son coût ET sa conséquence, donc ce qui est lu n'est
                 // pas un montant mais le coût ENTIER ({@see CardAdditionalCost} `#deux-moities`).
                 // Un OBLIGATOIRE (356.2.a.1) n'est pas déclarable : il est déjà dans `$printed`,
@@ -1669,7 +1673,8 @@ final readonly class RiftboundPlayableCards
             // 820.1.c — le montant écrit sur la carte, lu ici parce que ce site EST le seul qui
             // tienne à la fois le corpus et le plateau. `null` quand la carte n'a pas de `[Repeat]`
             // chiffrable, et `totalOn()` ne le lit que si l'item en a déclaré un.
-            writtenAdditional: $this->effects->repeatCostOf((string) $card['cardId']),
+            writtenAdditional: $this->effects->repeatCostOf((string) $card['cardId'])
+                ?? $this->costs->grantedRepeatCost($board, $seatIndex, is_string($instanceId) ? $board->findCard($instanceId) : null),
             // 419.1.a — d'OÙ cette carte partirait, pour que l'offre chiffre exactement ce que
             // `PlayCard::complete()` repaiera ({@see PlayOriginRequirement}). Elle est DÉRIVÉE de
             // la zone qui tient l'instance, et jamais supposée : l'offre traverse la main, la

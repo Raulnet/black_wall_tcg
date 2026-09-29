@@ -910,6 +910,10 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         'sfd-020-221',
         'sfd-020a-221',
         'sfd-024-221',
+        // **355.5 / 419.3 (task-166)** — `Rumble, Hotheaded` : le Mech à jouer est désigné au rang
+        // d'avant sa porte (`RiftboundEffectCompiler` `#la-seconde-designation`).
+        'sfd-026-221',
+        'sfd-026a-221',
         'sfd-028-221',
         'sfd-028a-221',
         'sfd-029-221',
@@ -946,11 +950,15 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         // **356.4.a / 150.2 (task-140)** — `Production Surge` : « *[2] less if you control a Mech* ».
         // Le Mech n'est pas là, donc elle est offerte au prix imprimé ; elle ne cible rien.
         'sfd-076-221',
+        // **820.1.c / 356.1.b.2 (task-166)** — `Temporal Portal` et `Jayce, Man of Progress` : deux
+        // fenêtres du tour (`DelayedInstruction` `#un-repeat-a-son-cout`, `#jouer-sans-lenergie`).
+        'sfd-078-221',
         'sfd-080-221',
         'sfd-082-221',
         'sfd-082a-221',
         // 204.3.b (task-158) — `Hextech Anomaly` : « *Pay any amount of [A] to [Add] that much* ».
         'sfd-083-221',
+        'sfd-084-221',
         'sfd-085-221',
         'sfd-085a-221',
         'sfd-086-221',
@@ -1156,6 +1164,7 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         'ven-136a-166',
         'ven-150-166',   // task-163 — bi-domaine, payée dans l'un ou l'autre (135.2.e.6.c)
         'ven-174-166',
+        'ven-175-166',
         'ven-176-166',
         'ven-177-166',
         'ven-182-166',
@@ -1486,6 +1495,10 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         'sfd-020-221',
         'sfd-020a-221',
         'sfd-024-221',
+        // **355.5 / 419.3 (task-166)** — `Rumble, Hotheaded` : le Mech à jouer est désigné au rang
+        // d'avant sa porte (`RiftboundEffectCompiler` `#la-seconde-designation`).
+        'sfd-026-221',
+        'sfd-026a-221',
         'sfd-028-221',
         'sfd-028a-221',
         'sfd-029-221',
@@ -1523,11 +1536,15 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         // **356.4.a / 150.2 (task-140)** — `Production Surge` : « *[2] less if you control a Mech* ».
         // Le Mech n'est pas là, donc elle est offerte au prix imprimé ; elle ne cible rien.
         'sfd-076-221',
+        // **820.1.c / 356.1.b.2 (task-166)** — `Temporal Portal` et `Jayce, Man of Progress` : deux
+        // fenêtres du tour (`DelayedInstruction` `#un-repeat-a-son-cout`, `#jouer-sans-lenergie`).
+        'sfd-078-221',
         'sfd-080-221',
         'sfd-082-221',
         'sfd-082a-221',
         // 204.3.b (task-158) — `Hextech Anomaly` : « *Pay any amount of [A] to [Add] that much* ».
         'sfd-083-221',
+        'sfd-084-221',
         'sfd-085-221',
         'sfd-085a-221',
         'sfd-086-221',
@@ -1745,6 +1762,7 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         'ven-146-166',
         'ven-150-166',   // task-163 — bi-domaine, payée dans l'un ou l'autre (135.2.e.6.c)
         'ven-174-166',
+        'ven-175-166',
         'ven-176-166',
         'ven-177-166',
         'ven-182-166',
@@ -2853,7 +2871,8 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
             // **task-158** — `Baited Hook` entre (`PoolSelection` `#une-borne-de-might`) ; `Wild Claw`
             // descend d'un cran, sur l'`[Empower]` de sa source.
             'targeting_effect:optional:choose:filter:no_type' => 1,
-            'targeting_effect:optional:choose:zone:trash' => 1,
+            // **task-166** — `Tail-Cloaked Matriarch` descend d'un cran : son Trash se désigne
+            // (`#la-seconde-designation`), et c'est le `play` de la carte liée qui bloque.
             'targeting_effect:optional:empower:determiner:self' => 1,
             // **355.8 (task-87)** — les deux `Blade Dancer` : le cri de la 355.8 les fait
             // tomber une couche plus bas, sur le « *you may exhaust me* » qu'elles enveloppent.
@@ -3029,7 +3048,7 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         // se lit (355.13), donc `optional:move:determiner:any` n'a plus d'occupant.
         // **25 → 22 le 2026-09-29 (task-161)** : `optional:play:spell` n'a plus d'occupant — les deux
         // `Kai'Sa` entrent, `Fizz` sort de l'enveloppe.
-        self::assertSame(20, $counted, 'la somme est CLOSE : 41 après la task-94, 45 depuis que la Condition composée (383.2.a) fait descendre Ivern et Ornn d\'une couche (task-95), 46 depuis que le `choose` d\'un JOUEUR compile et fait descendre Kharox d\'une couche (task-97), 51 depuis que la charge utile d\'un fait (task-98) fait descendre les trois Virtuoso et les deux Sivir, 43 depuis que « *look at the top N, you may reveal one and draw it* » compile (task-99), 42 depuis que « *channel 1 rune exhausted* » compile (task-107), 43 depuis que « *you may play me to an open battlefield* » compile (task-122), 39 depuis qu\'un `move` optionnel pose ses deux questions au même rang (task-125), 40 depuis que le filtre sur un objet LIÉ fait descendre `Veiled Temple` d\'une couche (task-127), 39 depuis qu\'un « *you may return … from your trash* » compile (task-129), 38 depuis que « *another* » est une exclusion lue (task-132), 39 depuis qu\'une carte cachée compile sa déclenchée (task-135), 35 depuis qu\'un lot regardé se choisit (task-136), 33 depuis que l\'objet du FAIT est un antécédent lisible (task-138), 34 depuis que `[Backline]` se lit et fait descendre Evelynn d\'une couche (task-148), 32 depuis que « *something … exhausted* » se borne par l\'état (task-154), 31 depuis que chaque siège peut rendre une unité, 29 depuis qu\'un « *you may* » couvre une séquence (task-155), 27 depuis qu\'une cible se borne aux Locations du fait (task-157), 28 depuis que la passive des deux camps fait descendre `Brush` d\'une couche, 27 depuis que `Hallowed Tomb` entre (task-159), 25 depuis que « *any number* » se lit (task-161), 22 depuis qu\'un sort se joue en résolution (task-161), 21 depuis que `detach` a son handler, 20 depuis qu\'une carte désignée sans zone se cherche en main (task-164)');
+        self::assertSame(19, $counted, 'la somme est CLOSE : 41 après la task-94, 45 depuis que la Condition composée (383.2.a) fait descendre Ivern et Ornn d\'une couche (task-95), 46 depuis que le `choose` d\'un JOUEUR compile et fait descendre Kharox d\'une couche (task-97), 51 depuis que la charge utile d\'un fait (task-98) fait descendre les trois Virtuoso et les deux Sivir, 43 depuis que « *look at the top N, you may reveal one and draw it* » compile (task-99), 42 depuis que « *channel 1 rune exhausted* » compile (task-107), 43 depuis que « *you may play me to an open battlefield* » compile (task-122), 39 depuis qu\'un `move` optionnel pose ses deux questions au même rang (task-125), 40 depuis que le filtre sur un objet LIÉ fait descendre `Veiled Temple` d\'une couche (task-127), 39 depuis qu\'un « *you may return … from your trash* » compile (task-129), 38 depuis que « *another* » est une exclusion lue (task-132), 39 depuis qu\'une carte cachée compile sa déclenchée (task-135), 35 depuis qu\'un lot regardé se choisit (task-136), 33 depuis que l\'objet du FAIT est un antécédent lisible (task-138), 34 depuis que `[Backline]` se lit et fait descendre Evelynn d\'une couche (task-148), 32 depuis que « *something … exhausted* » se borne par l\'état (task-154), 31 depuis que chaque siège peut rendre une unité, 29 depuis qu\'un « *you may* » couvre une séquence (task-155), 27 depuis qu\'une cible se borne aux Locations du fait (task-157), 28 depuis que la passive des deux camps fait descendre `Brush` d\'une couche, 27 depuis que `Hallowed Tomb` entre (task-159), 25 depuis que « *any number* » se lit (task-161), 22 depuis qu\'un sort se joue en résolution (task-161), 21 depuis que `detach` a son handler, 20 depuis qu\'une carte désignée sans zone se cherche en main (task-164), 19 depuis qu\'une désignation au Trash se lit (task-166)');
     }
 
     /**

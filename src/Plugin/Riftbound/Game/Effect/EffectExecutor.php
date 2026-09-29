@@ -3269,6 +3269,9 @@ final readonly class EffectExecutor
         array $targets,
         ?string $sourceInstanceId,
         EventIdentity $identity = new EventIdentity(),
+        // 390 (task-166) — l'adresse de l'effet, pour une inscription derrière la porte
+        // (`RiftboundEffectCompiler` `#une-inscription-derriere-une-porte`).
+        ?EffectAddress $address = null,
     ): void {
         $step = $effect->steps[$stepIndex] ?? null;
 
@@ -3290,13 +3293,43 @@ final readonly class EffectExecutor
         // `then` ne s'exécute pas : le coût n'a pas pu être payé, donc « *If you do* » est faux.
         // C'est la réponse de `#ignorees` partout ailleurs, lue pour un coût plutôt que pour un
         // effet.
-        $designated = $step->effect->designates;
+        if (!$this->payTheDesignation($game, $seatIndex, $effect, $stepIndex, $targets, $sourceInstanceId, $identity)) {
+            return;
+        }
+
+        foreach ($step->effect->then as $paid) {
+            $this->perform($game, $seatIndex, $paid, $stepIndex, $targets, $sourceInstanceId, $address, purpose: $effect->purpose, identity: $identity);
+        }
+    }
+
+    /**
+     * <a id="payer-la-designation"></a>
+     * **355.12 — la moitié DÉSIGNANTE d'une porte, payée seule** : `true` quand le `then` peut suivre
+     * (rien à payer par désignation, ou l'objet a payé), `false` quand l'objet est parti (359.3.e.6).
+     *
+     * Publique pour le second chemin qui en a besoin (task-166) : un `then` qui JOUE une carte n'est
+     * pas un pas de la boucle ({@see \App\Plugin\Riftbound\Game\Play\PlayCard} `#accepter-un-cout-qui-designe`),
+     * donc le Process of Play le prend APRÈS ce paiement — « *recycle a unit to play a Mech* ».
+     *
+     * @param array<int, string> $targets
+     */
+    public function payTheDesignation(
+        Boardgame $game,
+        int $seatIndex,
+        CompiledEffect $effect,
+        int $stepIndex,
+        array $targets,
+        ?string $sourceInstanceId,
+        EventIdentity $identity = new EventIdentity(),
+    ): bool {
+        $step = $effect->steps[$stepIndex] ?? null;
+        $designated = $step?->effect instanceof CostGatedInstruction ? $step->effect->designates : null;
 
         if ($designated !== null) {
             $card = $this->objectOfStep($game, $effect, $stepIndex, $targets, $sourceInstanceId, $identity);
 
             if ($card === null) {
-                return;
+                return false;
             }
 
             // 702.2.b — « *you may spend a buff to …* » (`Wildclaw Shaman`, task-151) : le MÊME geste
@@ -3305,7 +3338,7 @@ final readonly class EffectExecutor
             // pas : « *If you do* » serait faux.
             if ($designated === ExecutableEffect::SpendBuff) {
                 if (!$this->buff->spend($game, $seatIndex, $card)) {
-                    return;
+                    return false;
                 }
 
                 $designated = null;
@@ -3334,9 +3367,7 @@ final readonly class EffectExecutor
             };
         }
 
-        foreach ($step->effect->then as $paid) {
-            $this->perform($game, $seatIndex, $paid, $stepIndex, $targets, $sourceInstanceId, purpose: $effect->purpose, identity: $identity);
-        }
+        return true;
     }
 
     /**

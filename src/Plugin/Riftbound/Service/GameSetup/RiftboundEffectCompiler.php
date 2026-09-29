@@ -390,6 +390,9 @@ final readonly class RiftboundEffectCompiler
      */
     private const PAID_ADDITIONAL_COST = 'paid_additional_cost';
 
+    /** `#la-seconde-designation` — la liaison fixe de la cible hissée d'un `then` (task-166). */
+    private const BRANCH_DESIGNATION = 'gate_then_designation';
+
     /** Le seul `of.role` d'un `matches_filter` qui parle de ce qui a DÉCLENCHÉ (`#matches-filter`). */
     private const EVENT_PARAM_ROLE = 'event_param';
 
@@ -1463,6 +1466,16 @@ final readonly class RiftboundEffectCompiler
             );
 
         $step = $compilation->effect?->steps[$stepIndex] ?? null;
+
+        // <a id="une-inscription-derriere-une-porte"></a>
+        // 390 / 383.3.a.3 (task-166) — « *you may kill a friendly gear. If you do, you may play a gear
+        // … this turn* » : l'inscription est le `then` UNIQUE d'une porte, exécutée au rang de la
+        // porte (`EffectExecutor::payCostGate()`), donc c'est ce rang que la recette porte.
+        if ($step?->effect instanceof CostGatedInstruction && count($step->effect->then) === 1
+            && $step->effect->then[0]->effect instanceof DelayedInstruction
+        ) {
+            return $step->effect->then[0]->effect;
+        }
 
         return $step?->effect instanceof DelayedInstruction ? $step->effect : null;
     }
@@ -6479,6 +6492,16 @@ final readonly class RiftboundEffectCompiler
             $part['target']['determiner'] = 'a';
         }
 
+        // 103.1 / 414.4 (task-166) — « *exhaust YOUR legend* » (`Bard, Mercurial`) : la grammaire écrit
+        // `each` sur un possessif, et un joueur n'a qu'UNE Champion Legend (103.1), donc « chacune »
+        // et « la » désignent le même objet. Lu seulement sur une légende amie.
+        if (is_array($part['target'] ?? null) && ($part['target']['determiner'] ?? null) === 'each'
+            && ($part['target']['filter']['cardTypeIds'] ?? null) === ['legend']
+            && ($part['target']['filter']['controller'] ?? null) === 'friendly'
+        ) {
+            $part['target']['determiner'] = 'a';
+        }
+
         try {
             $requirement = $this->requirement($part, 'target', 'additional_cost:' . $verb);
         } catch (EffectNotCompilable) {
@@ -7221,6 +7244,17 @@ final readonly class RiftboundEffectCompiler
             // `#un-arret-par-rang`) et ne pose aucun oui/non de plus.
             if (($node['effect']['kind'] ?? null) === 'make_new_choices') {
                 $this->newChoicesInto($node['effect'], $steps, $bindings);
+
+                return;
+            }
+
+            // 356.1.b.2 / 390.4 (task-166) — « *you may play a gear … from hand THIS TURN, ignoring its
+            // Energy cost* » : une permission pour le tour, pas un jeu en résolution
+            // (`#jouer-sans-lenergie`).
+            $waiver = $this->energyWaiverForTheTurn($node['effect'] ?? null);
+
+            if ($waiver !== null) {
+                $this->push($steps, $bindings, new EffectStep($waiver), $node);
 
                 return;
             }
@@ -9450,6 +9484,14 @@ final readonly class RiftboundEffectCompiler
 
         $zoneId = is_string($zone['zoneId'] ?? null) ? $zone['zoneId'] : 'malformed';
 
+        // 355.9.a / 419.3 (task-166) — « *a Mech from YOUR trash* », désigné pour être joué
+        // (`#la-seconde-designation`) : son propre Trash, zone publique (108.6), et rien d'autre.
+        if ($zoneId === ZoneId::Trash->value
+            && (is_array($zone['owner'] ?? null) ? ($zone['owner']['role'] ?? null) : null) === self::CONTROLLER_ROLE
+        ) {
+            return [TargetZone::Trash, null];
+        }
+
         if ($zoneId !== ZoneId::Hand->value) {
             // 355.9.a — une zone que ce lecteur ne connaît pas. `targetLocationBound()` lit la
             // sienne, donc un `battlefield` continue de passer par là et n'arrive jamais ici — une
@@ -10088,7 +10130,132 @@ final readonly class RiftboundEffectCompiler
             return;
         }
 
-        $steps[] = $this->costGatedStep($node, $bindings, $looksBack, count($steps));
+        try {
+            $steps[] = $this->costGatedStep($node, $bindings, $looksBack, count($steps));
+        } catch (EffectNotCompilable $refusal) {
+            // `#la-seconde-designation` — seule la cible d'un `then` qui désignerait est hissée.
+            $hoisted = $refusal->refusal === EffectCompilationRefusal::TargetingEffect
+                && str_starts_with($refusal->detail, 'cost_gated:resolution:then:')
+                ? $this->hoistTheBranchDesignation($node, $steps, $bindings)
+                : null;
+
+            if ($hoisted === null) {
+                throw $refusal;
+            }
+
+            $steps[] = $this->costGatedStep($hoisted, $bindings, $looksBack, count($steps), $steps);
+        }
+    }
+
+    /**
+     * <a id="jouer-sans-lenergie"></a>
+     * **356.1.b.2 / 390.4 / 419.1.a — « *you may play a gear with Energy cost no more than [7] from
+     * hand this turn, ignoring its Energy cost* »** (`Jayce, Man of Progress`, task-166), ou `null`
+     * pour toute autre forme.
+     *
+     * Ce n'est pas un jeu en résolution (419.3) : « *this turn* » ouvre une FENÊTRE, et la carte se
+     * joue ensuite par le Process of Play ordinaire, depuis la main, quand son contrôleur le décide.
+     * La permission est donc une passive RETARDÉE ({@see DelayedInstruction} `#jouer-sans-lenergie`),
+     * consommée par la première carte admise — « *a gear* » en dit une (390.4, quantificateur
+     * `first`). Le « *you may* » est celui de la permission elle-même : ne pas s'en servir est ne pas
+     * jouer de gear, rien n'est demandé en résolution. **Écart nommé** : la première carte admise
+     * jouée depuis la main la consomme, même si son contrôleur aurait préféré la garder pour une
+     * autre — aucune n'y perd, puisque l'Énergie ignorée est toujours un gain.
+     *
+     * @return DelayedInstruction|null
+     */
+    private function energyWaiverForTheTurn(mixed $node): ?DelayedInstruction
+    {
+        if (!is_array($node) || ($node['kind'] ?? null) !== 'action' || ($node['effectId'] ?? null) !== ExecutableEffect::Play->value
+            || ($node['ignoresCost'] ?? null) !== 'energy' || ($node['duration']['kind'] ?? null) !== 'this_turn'
+            || ($node['fromZone']['zoneId'] ?? null) !== TargetZone::Hand->value
+            || ($node['costReduction'] ?? null) !== null || ($node['toZone'] ?? null) !== null
+        ) {
+            return null;
+        }
+
+        $target = is_array($node['target'] ?? null) ? $node['target'] : [];
+        $filter = is_array($target['filter'] ?? null) ? $target['filter'] : [];
+        $types = is_array($filter['cardTypeIds'] ?? null) ? array_values(array_map(strval(...), $filter['cardTypeIds'])) : [];
+
+        if (($target['determiner'] ?? null) !== 'a' || ($target['reference'] ?? null) !== null || $types === []) {
+            return null;
+        }
+
+        foreach ($filter as $field => $value) {
+            if (!in_array($field, ['cardTypeIds', 'statComparisons'], true) && $value !== null && $value !== []) {
+                return null;
+            }
+        }
+
+        return new DelayedInstruction(
+            DelayedWindow::ThisTurn,
+            DelayedQuantifier::First,
+            new TargetRequirement($types, costBound: $this->targetCostBound($target, ExecutableEffect::Play->value)),
+            waivesEnergyCost: true,
+        );
+    }
+
+    /**
+     * <a id="la-seconde-designation"></a>
+     * **355.5 / 359.3.e.14 — la SECONDE désignation d'une porte qui désigne déjà** (task-166) :
+     * « *you may recycle another friendly unit to play a Mech from your trash* » (`Rumble,
+     * Hotheaded`), « *you may pay [1] to ready a unit* ».
+     *
+     * Un pas de branche ne porte pas de cible (`#les-rangs-dune-branche` : il n'a pas de rang dans
+     * l'effet, donc la table de la 355.15 ne saurait où le ranger). La cible du `then` est donc
+     * DÉSIGNÉE au rang d'avant la porte, comme le Battlefield de `#pay-any-amount`, et le `then` agit
+     * sur cette liaison (359.3.e.14) : décliner la porte n'y touche pas, et un objet qui a quitté sa
+     * zone rend l'instruction ignorée (359.3.e.6). **La désignation se fait à l'étape 2 et non en
+     * résolution** — l'écart que la task-165 a nommé pour `Azir` (`#une-de-ses-armes`), et le prix
+     * de ne pas inventer un arrêt de plus. Seul un `then` d'UNE action à cible décrite est hissé ;
+     * tout le reste garde son refus. L'identifiant est un littéral fixe (`docs/CARDAST.md`
+     * `#discipline-schema`), jamais un tirage du compteur.
+     *
+     * @param array<string, mixed> $node
+     * @param list<EffectStep>     $steps
+     * @param array<string, int>   $bindings
+     *
+     * @return array<string, mixed>|null la porte réécrite, ou `null` quand rien ne se hisse
+     *
+     * @throws EffectNotCompilable
+     */
+    private function hoistTheBranchDesignation(array $node, array &$steps, array &$bindings): ?array
+    {
+        $then = is_array($node['then'] ?? null) ? $node['then'] : [];
+        $target = is_array($then['target'] ?? null) ? $then['target'] : null;
+
+        if (($then['kind'] ?? null) !== 'action' || $target === null || ($target['bindingId'] ?? null) !== null
+            || ($target['reference'] ?? null) !== null || ($target['determiner'] ?? null) !== 'a'
+            || ($target['quantity'] ?? null) !== null
+        ) {
+            return null;
+        }
+
+        // 419.3 — « *play a Mech from your trash* » : la ZONE où la carte est cherchée est celle d'où
+        // elle part, donc la désignation la porte (355.9.a) et le `then` la relit par la liaison.
+        if (($target['zone'] ?? null) === null && is_array($then['fromZone'] ?? null)) {
+            $target['zone'] = $then['fromZone'];
+        }
+
+        $designated = ['bindingId' => self::BRANCH_DESIGNATION] + $target;
+        $this->push(
+            $steps,
+            $bindings,
+            $this->designationStep(['kind' => 'choose', 'target' => $designated], $bindings, $steps),
+            ['target' => $designated],
+        );
+
+        $node['then']['target'] = [
+            'bindingId' => null,
+            'determiner' => self::SELF_DETERMINER,
+            'quantity' => null,
+            'filter' => [],
+            'zone' => null,
+            'reference' => ['role' => self::TARGET_BINDING_ROLE, 'targetBindingId' => self::BRANCH_DESIGNATION],
+        ];
+
+        return $node;
     }
 
     /**
@@ -10278,11 +10445,17 @@ final readonly class RiftboundEffectCompiler
      *
      * @param array<string, mixed> $node
      * @param array<string, int>   $bindings
+     * @param list<EffectStep>     $outer    `#la-seconde-designation` — les pas d'avant la porte
      *
      * @throws EffectNotCompilable
      */
-    private function costGatedStep(array $node, array $bindings, bool $looksBack = false, ?int $rank = null): EffectStep
-    {
+    private function costGatedStep(
+        array $node,
+        array $bindings,
+        bool $looksBack = false,
+        ?int $rank = null,
+        array $outer = [],
+    ): EffectStep {
         // 359.3.e.14 / 808.1.d.3 (task-165) — l'objet que le coût DÉSIGNE est lié au rang de la
         // porte, où la table de cibles le porte : « *the Might of the unit you recycled* »
         // (`Rumble, Hotheaded`) le relit depuis le `then` (`PlayEffectShape` `#une-remise-notee`).
@@ -10292,7 +10465,7 @@ final readonly class RiftboundEffectCompiler
             $bindings[$costBinding] = $rank;
         }
 
-        $then = $this->branchSteps($node['then'] ?? null, $bindings, 'then', $looksBack, 'cost_gated:resolution');
+        $then = $this->branchSteps($node['then'] ?? null, $bindings, 'then', $looksBack, 'cost_gated:resolution', $outer);
 
         if ($then === []) {
             // Un coût qui ne paie rien : personne n'accepterait de le payer, et l'offrir poserait
@@ -10565,10 +10738,15 @@ final readonly class RiftboundEffectCompiler
             // token* ») est devenue exécutable avec la charge utile d'un fait, et sa création de
             // token — une UNITÉ, donc une case à choisir (439.2.b.1) — vit dans la branche d'un
             // `conditional`. Trente parties `Vi / Fiora` l'ont fait planter au premier Conquer.
+            // 390 (task-166) — la SEULE inscription d'une porte de coût porte le rang de la porte, et
+            // `delayedAt()` l'y retrouve (`#une-inscription-derriere-une-porte`).
+            $soleInscription = $step->effect instanceof DelayedInstruction && count($steps) === 1
+                && $prefix === 'cost_gated:resolution';
+
             if ($step->effect->choosesFromHand()
                 || $step->effect->looksAtTheTopOfTheDeck()
                 || $step->choosesLocation
-                || $step->effect instanceof DelayedInstruction
+                || ($step->effect instanceof DelayedInstruction && !$soleInscription)
                 // 430.5 — un manque lit la boucle d'`execute()`, qu'une branche ne traverse pas.
                 || $step->effect instanceof ShortfallInstruction
             ) {
@@ -11383,6 +11561,21 @@ final readonly class RiftboundEffectCompiler
         $effect = $bound?->effect;
 
         return $effect instanceof ExecutableEffect ? $effect : null;
+    }
+
+    /**
+     * `#la-seconde-designation` — la ZONE où la désignation du rang lié a cherché, ou `null` quand le
+     * rang lié n'est pas une désignation hors Board.
+     *
+     * @param array<string, int> $bindings
+     * @param list<EffectStep>   $steps
+     */
+    private function boundDesignationZone(mixed $target, array $bindings, array $steps): ?TargetZone
+    {
+        $rank = $this->boundToStep($target, $bindings);
+        $bound = $rank === null ? null : ($steps[$rank] ?? null);
+
+        return $bound?->effect instanceof DesignationInstruction ? $bound->requirement?->zone : null;
     }
 
     /**
@@ -12429,7 +12622,14 @@ final readonly class RiftboundEffectCompiler
         // `#la-main-par-defaut`).
         $node = $effect === ExecutableEffect::Play ? PlayEffectShape::withDefaultOrigin($node) : $node;
         $limitedPlay = $effect === ExecutableEffect::Play
-            ? PlayEffectShape::read($node, $this->boundEffect($node['target'] ?? null, $bindings, $steps), $bindings)
+            ? PlayEffectShape::read(
+                $node,
+                $this->boundEffect($node['target'] ?? null, $bindings, $steps),
+                $bindings,
+                // 419.3 (task-166) — la carte qu'une DÉSIGNATION a nommée dans la zone d'où elle part
+                // (`#la-seconde-designation`).
+                $this->boundDesignationZone($node['target'] ?? null, $bindings, $steps) === PlayEffectShape::zoneOf($node),
+            )
             : null;
 
         // 355.5 / 355.9 — un effet qui cible porte désormais sa contrainte, ou fait refuser la

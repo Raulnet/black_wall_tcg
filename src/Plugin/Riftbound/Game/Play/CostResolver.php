@@ -136,6 +136,15 @@ final readonly class CostResolver
             $base = BaseCostWaiver::All->applyTo($base);
         }
 
+        // <a id="jouer-sans-lenergie"></a>
+        // 356.1.b.2 / 390.4 (task-166) — « *you may play a gear … from hand this turn, ignoring its
+        // Energy cost* » (`Jayce, Man of Progress`) : une fenêtre du tour met à zéro l'Énergie de
+        // BASE de la carte qu'elle admet, jouée depuis la main ; la Power reste due, et un surcoût
+        // de la 356.3 s'ajoute encore (356.1.b.3). Consommée par `consumeDelayedDiscounts()`.
+        if ($played !== null && $playedFrom === ZoneId::Hand && $this->energyWaivers($game, $seatIndex, $played) !== []) {
+            $base = BaseCostWaiver::Energy->applyTo($base);
+        }
+
         // <a id="le-cout-additionnel-dune-carte"></a>
         // 356.1.b / 356.2 / 356.4.f — le coût additionnel que la CARTE écrit (task-143), appliqué
         // **en entier ici** parce que ses trois parts ne se rangent pas au même étage de la chaîne :
@@ -341,6 +350,72 @@ final readonly class CostResolver
         // domaine (`CardCost` `#any-power`) : le pool y répond par sa colonne universelle en
         // dernier, et par n'importe quelle couleur avant ({@see RunePoolPayment} `#apres-le-domaine`).
         return $alternate ?? new CardCost(0, 0, [], 1);
+    }
+
+    /**
+     * <a id="un-repeat-accorde"></a>
+     * **820.1.c / 206 — le coût du `[Repeat]` qu'une fenêtre ACCORDE à cette carte**, ou `null`
+     * (`Temporal Portal`, task-166, {@see \App\Plugin\Riftbound\Game\Effect\DelayedInstruction}
+     * `#un-repeat-a-son-cout`) : « *equal to its cost* » est le coût IMPRIMÉ de la carte (206), ses
+     * deux composantes. Lu par l'offre à côté du `[Repeat]` que la carte imprime, et seulement quand
+     * elle n'en imprime aucun — l'offre ne sait énumérer qu'une instance (820.1.c.2, écart nommé).
+     */
+    public function grantedRepeatCost(Boardgame $game, int $seatIndex, ?CardInstance $played): ?CardCost
+    {
+        if ($played === null || $this->repeatGrants($game, $seatIndex, $played) === []) {
+            return null;
+        }
+
+        return $this->printed->printedCostOf($played);
+    }
+
+    /**
+     * `#un-repeat-accorde` — les fenêtres de ce siège qui accordent un `[Repeat]` à CETTE carte.
+     *
+     * @return list<DelayedAbility>
+     */
+    private function repeatGrants(Boardgame $game, int $seatIndex, CardInstance $played): array
+    {
+        $found = [];
+
+        foreach ($game->delayedAbilities() as $entry) {
+            $instruction = $entry->controllerIndex === $seatIndex ? $this->delayed->read($entry) : null;
+            $applies = $instruction?->grantsRepeatAtItsCost === true ? $instruction->applies : null;
+
+            if ($applies !== null && $applies->admitsTypes($this->printed->cardTypesOf($played))) {
+                $found[] = $entry;
+            }
+        }
+
+        return $found;
+    }
+
+    /**
+     * `#jouer-sans-lenergie` — les fenêtres de ce siège qui laissent jouer CETTE carte sans son
+     * Énergie de base : son type et son coût IMPRIMÉ (206) admis par la description de l'entrée.
+     *
+     * @return list<DelayedAbility>
+     */
+    private function energyWaivers(Boardgame $game, int $seatIndex, CardInstance $played): array
+    {
+        $found = [];
+
+        foreach ($game->delayedAbilities() as $entry) {
+            $instruction = $entry->controllerIndex === $seatIndex ? $this->delayed->read($entry) : null;
+            $applies = $instruction?->waivesEnergyCost === true ? $instruction->applies : null;
+
+            if ($applies === null || !$applies->admitsTypes($this->printed->cardTypesOf($played))) {
+                continue;
+            }
+
+            $printed = $this->printed->printedCostOf($played);
+
+            if ($applies->admitsPrintedCost($printed->energy, $printed->power)) {
+                $found[] = $entry;
+            }
+        }
+
+        return $found;
     }
 
     /** `#cacher-sans-payer` — une fenêtre du tour laisse-t-elle ce siège cacher sans rien payer ? */
@@ -561,10 +636,31 @@ final readonly class CostResolver
      * en regardant le prix. La séparer de `totalFor()` est ce qui garde ce site sans effet de bord —
      * trois lecteurs demandent le même nombre, un seul le paie.
      */
-    public function consumeDelayedDiscounts(Boardgame $game, int $seatIndex, ?CardInstance $played): void
-    {
+    public function consumeDelayedDiscounts(
+        Boardgame $game,
+        int $seatIndex,
+        ?CardInstance $played,
+        ?ZoneId $playedFrom = null,
+    ): void {
         if ($played === null) {
             return;
+        }
+
+        // `#un-repeat-accorde` — « *the next spell you play* » : jouer la carte admise consomme
+        // l'entrée, que la répétition ait été déclarée ou non.
+        foreach ($this->repeatGrants($game, $seatIndex, $played) as $entry) {
+            if ($entry->quantifier === DelayedQuantifier::First) {
+                $game->removeDelayedAbility($entry->id);
+            }
+        }
+
+        // `#jouer-sans-lenergie` — la permission du tour a servi à la carte jouée depuis la main.
+        if ($playedFrom === ZoneId::Hand) {
+            foreach ($this->energyWaivers($game, $seatIndex, $played) as $entry) {
+                if ($entry->quantifier === DelayedQuantifier::First) {
+                    $game->removeDelayedAbility($entry->id);
+                }
+            }
         }
 
         foreach ($this->delayedDiscounts($game, $seatIndex, $played) as [$entry, $modifier]) {

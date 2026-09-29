@@ -701,6 +701,7 @@ final readonly class PlayCard
             $game,
             $seatIndex,
             $game->chain()->zone->find($item->sourceInstanceId()),
+            $item->origin,
         );
         // 713 / 390.4 — et la fenêtre qui accorde du BONUS DAMAGE a servi elle aussi, au même
         // endroit et pour la même raison : « *the **next spell you play** this turn* » se dépense
@@ -1448,7 +1449,12 @@ final readonly class PlayCard
             }
 
             if (($effect->steps[$suspended->stepIndex] ?? null)?->isLimitedPlay() === true) {
-                if (!$this->limitedPlay($game, $item, $effect, $suspended->stepIndex, $targets)) {
+                // 355.12 (task-166) — « *recycle a unit TO play a Mech* » : la porte DÉSIGNE, donc son
+                // coût se paie sur l'objet du rang AVANT le Process of Play, et un objet parti fait
+                // tomber le « *If you do* » (`EffectExecutor` `#payer-la-designation`).
+                if (!$this->effects->payTheDesignation($game, $seatIndex, $effect, $suspended->stepIndex, $targets, $item->instanceId, $item->identity)
+                    || !$this->limitedPlay($game, $item, $effect, $suspended->stepIndex, $targets)
+                ) {
                     $game->answerSuspendedResolution();
                 }
 
@@ -1514,6 +1520,7 @@ final readonly class PlayCard
                     $targets,
                     $item->instanceId,
                     $item->identity,
+                    $item->effectAddress($game),
                 );
                 $game->answerSuspendedResolution();
 
@@ -1601,6 +1608,7 @@ final readonly class PlayCard
             $targets,
             $item->instanceId,
             $item->identity,
+            $item->effectAddress($game),
         );
         $game->answerSuspendedResolution();
     }
@@ -4485,12 +4493,18 @@ final readonly class PlayCard
         // 411.1 — « *its OWNER plays it* » : le siège responsable de l'acte, qui peut être
         // l'adversaire du contrôleur de la résolution ({@see LimitedPlay} `#qui-joue`).
         $seatIndex = $play->byOwner ? $card->ownerIndex() : $item->controllerIndex;
+        // 808.1.d.3 (task-166) — « *by the Might of the unit you recycled* » : la Might NOTÉE sur
+        // l'item qui résout devient la remise, comme l'offre la lit (`RiftboundPlayableCards`,
+        // `LimitedPlayCost` `#une-remise-notee`) — pour le chiffrage ET pour le paiement.
+        $terms = $play->cost->reductionNotedAt === null
+            ? $play->cost
+            : $play->cost->withNotedMight($item->notedMight($play->cost->reductionNotedAt));
         $total = $this->costs->totalFor(
             $game,
             $seatIndex,
             $this->playDestinations->printedCostOf($card),
             $card,
-            limited: $play->cost,
+            limited: $terms,
             // 419.3 / 427 — une Limited Action joue depuis le Trash, ou depuis le Bannissement
             // quand un pas LIÉ vient d'y mettre la carte (`#la-quatrieme-origine`). Ni l'une ni
             // l'autre n'est la main, ce qu'une remise de la 419.1.a interroge.
@@ -4541,7 +4555,7 @@ final readonly class PlayCard
             $seatIndex,
             $this->playDestinations->printedCostOf($card),
             isNonUnitGear: $this->playDestinations->isNonUnitGear($card),
-            limitedCost: $play->cost,
+            limitedCost: $terms,
         );
     }
 
