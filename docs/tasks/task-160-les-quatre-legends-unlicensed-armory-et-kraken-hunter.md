@@ -91,3 +91,137 @@ ligne de grammaire, puis la forme existante. `[Accelerate]` et `[Assault]` écri
 ## Sortie attendue
 
 −6 textes OGN (14 impressions) : OGN 23 → 9 ; un schéma (le remplacement optionnel).
+
+## Livrée
+
+Worktree `agent-task-160`, commits `Task-160 T1` → `T5`, **opus-moteur**, 2026-09-25 → 2026-09-29 (la T3
+interrompue par un redémarrage de la machine, reprise sur place).
+
+- **T1** — `Kraken Hunter` : « *for each buff you spend* » lié à la liaison du coût par la grammaire,
+  `ActivationSpendBuff::$anyNumber`, une clef `additional_spend_buff:{rang}` par buff sur l'item et la
+  remise multipliée au site unique du Total Cost (356.4.f, 355.13, 702.2.b — la forme de Commander Ledros).
+  `Unforgiven` : `ToOrFromBaseShape` fond les deux modes, `EffectStep::$movesToOrFromBase` — à sa Base la
+  question de la 449.1 bornée aux Battlefields, ailleurs la Base sans question (144.4.a, 144.4.b, 420.1).
+  `Nine-Tailed Fox` : CardAst **2.165** `controlled_battlefield`, le contrôle du Battlefield comparé au
+  contrôleur de la source au moment de la désignation Attacker (190.2.b, 464.2.c.3, 740.1.a).
+- **T2** — `Swift Scout` : `TargetZone::ChampionZone` (108.3.e), l'union « *or the board* »
+  (`TargetRequirement::$alsoOnBoard`, 107.1.d), « *you own* » (`TargetRequirement::$ownedByChooser`, 127.1),
+  un tag imprimé sur une cible lu (`targetTags()`, 133.8.a). Le coût de Hide alternatif était déjà écrit
+  (`HideCostShape`). Un play depuis la Champion Zone garde son refus (`PlayEffectShape`).
+- **T3** — `The Boss` / `Unlicensed Armory`, ⚖️ n°1 en **A** : `DeathReplacement::$optionalCost` et
+  `DelayedInstruction::$replacementCost` (`ReplacementCost`, lu par `ReplacementBodyShape::readOptional()`),
+  `Kill::isReplaced()` lève `ReplacementChoiceRequired` quand la décision manque ; le pas est ABANDONNÉ,
+  la question posée (`Boardgame::replacementChoices()`), et le MÊME pas REJOUÉ une fois la décision
+  retenue (`ReplacementChoices` `#rejouer-le-pas`) — le geste d'un humain par le chemin de `POST /action`.
+  `RiftboundReplacementChoice` : `replace:accept` / `replace:decline`, les taps de la 444.2.c pendant
+  l'attente, une question sans « oui » possible ne se pose pas. Le siège CPU répond par sa
+  `OptionalCostPolicy` (le vrai coût pour sujet). Décliner laisse l'entrée retardée en place (371.2.b).
+  Schéma **1.67**, [ADR 0098](../adr/0098-schema-1-67-le-remplacement-optionnel-et-les-buffs-depenses-pour-payer.md).
+- **T4** — la mesure, ci-dessous. **T5** — la documentation.
+
+### Écarts au cadrage, nommés
+
+1. **Numéros de règle corrigés** (relus au `grep` sur `main`) : pour Nine-Tailed Fox, **190.1** (« *Control
+   is established … through the course of play* ») est précisé en **190.2.b** (un Battlefield est contrôlé
+   par un joueur ou par personne) et **740.1.a** (le contrôleur de la source) ; **383.4.e.1** et
+   **464.2.c.1** restent justes mais la lecture se fait à la **464.2.c.3**. Pour Swift Scout, **108.3.d**
+   (« *can be played from here* ») n'est pas ce qui se lit — une cible dans la Champion Zone est publique,
+   **108.3.e** ; « *you own* » est **127.1** ; **421.2.a** et **811** ne demandaient rien (le coût
+   alternatif était écrit). Pour The Boss, **374** (le contrôleur du Replacement est celui de la source)
+   s'ajoute : c'est lui qui décide, pas le contrôleur de l'objet. **369.1, 370.1.b, 371.2, 371.2.a, 372,
+   455, 356.2.b, 356.4.f, 355.13, 702.2.b, 144.4.a, 144.4.b, 420.1** sont justes.
+2. **Le schéma est 1.67 et non 1.68** : la T1 avait monté 1.67 pour les buffs de Kraken Hunter, et la T3
+   y ajoute `replacementChoices` au lieu de monter une seconde fois — **un seul schéma pour la task**, comme
+   le cadrage l'annonçait (« *un schéma (le remplacement optionnel)* »), aucun payload 1.67 partiel n'ayant
+   été servi par `main`. Un seul ADR (0098) pour les deux clefs.
+3. **La `SuspensionStage` du ⚖️ n'est pas une valeur de plus de l'enum** : la mort ne suspend aucune
+   résolution, elle suspend le PAS, donc la question vit sur le plateau (`replacementChoices`) et le pas se
+   REJOUE au lieu de reprendre — l'arrêt demandé par A, avec la question au contrôleur et jamais un « oui »
+   à sa place ; le mécanisme de reprise diffère de la lettre du ⚖️ (ADR 0098).
+4. **372 n'est pas écrit** : deux Replacements sur la même mort ne sont pas ordonnés par le contrôleur de
+   l'objet — le premier trouvé (imprimés, puis retardés) est le seul offert. Une unité buffée sous `The Boss`
+   ET sous l'entrée d'`Unlicensed Armory` ne se voit offrir que `The Boss`, et le décliner ne lui offre pas
+   l'Armory. Aucune liste montable ne porte les deux.
+5. **`Altar of Blood` change de nom de refus** : `would_instead:die:optional` →
+   `would_instead:die:optional:payer:controller_of_binding` — « *its controller may pay* » fait payer le
+   contrôleur de l'objet et non celui du Replacement (374), et la carte ne l'écrit pas. Trois autres
+   descendent d'une couche (T2) : `Bubble Bot` et `Danger Zone` (`filter:tags` → `filter:no_type`), `Angle
+   Shot` (`choose:filter:tags` → `choose:filter:controllerRef`).
+6. **Pas de plateau pré-monté pour Unforgiven** : aucune des 37 listes ne porte Yasuo ni `Unforgiven`, et un
+   scénario e2e se monte sur une liste importée — en ajouter une pour lui déplacerait le corpus des decks
+   hors du périmètre. Le geste joueur est tenu par les tests de moteur de la T1
+   (`KrakenHunterUnforgivenAndNineTailedFoxTest`) ; celui de The Boss par `GameSessionOptionalReplacementTest`
+   (la question, l'acceptation après un tap, le déclin, le siège CPU, la source épuisée).
+7. **`Endless Jinx` n'a pas de mesure « avant »** : la paire n'avait jamais été mesurée sur `main`, et la
+   rejouer sur `main` depuis ce worktree demandait des artefacts CardAst d'avant la T1. Sa mesure est une
+   première référence, pas un écart.
+
+## Mesures
+
+<a id="couverture-160"></a>
+### La couverture — `make effects-coverage`, et par Set (`var/set-coverage.php`)
+
+| | avant (`main` `9df4f3e4`) | après |
+|---|---|---|
+| jouables avec effet / exécutables sans effet / refusées | 160 / 677 / 343 | **160 / 691 / 329** |
+| refusées OGN / OGS / SFD / UNL / VEN | 23 / 0 / 98 / 119 / 103 | **9 / 0 / 98 / 119 / 103** |
+
+| Carte | avant | après |
+|---|---|---|
+| `Kraken Hunter` (ogn-150-298) | `additional_cost:optional:spend_buff:cost_modifier` | **entre** (T1) |
+| `Unforgiven` ×3 (ogn-259, ogn-305, ogn-305-star) | `choice:mode:1:unsupported_effect:move:from:base` | **entrent** (T1) |
+| `Nine-Tailed Fox` ×3 (ogn-255, ogn-303, ogn-303-star) | `filtered/unrecorded` | **entrent** (T1) |
+| `Swift Scout` ×3 (ogn-263, ogn-307, ogn-307-star) | `place_in_zone:filter:tags` | **entrent** (T2) |
+| `The Boss` ×3 (ogn-269, ogn-310, ogn-310-star) | `would_instead:die:optional` | **entrent** (T3) |
+| `Unlicensed Armory` (ogn-023-298) | `would_instead:die:optional` | **entre** (T3) |
+| `Altar of Blood` (unl-206-219) | `would_instead:die:optional` | `would_instead:die:optional:payer:controller_of_binding` |
+| `Bubble Bot` (sfd-062-221), `Danger Zone` (sfd-182-221) | `…:filter:tags` | `…:filter:no_type` |
+| `Angle Shot` (sfd-011-221) | `choose:filter:tags` | `choose:filter:controllerRef` |
+
+**−6 textes OGN (14 impressions) : OGN 23 → 9**, la sortie attendue, et aucune autre carte n'entre ni ne
+sort. Les quatorze entrent au second compte (« sans effet » : Legends, une activée de Gear, une unité).
+`make ast-report` identique à `main` (7 diagnostics non résolus, tous `effect_text` ; 15 cas de lacune).
+
+<a id="cpu-160"></a>
+### Les paires CPU — `riftbound:game:measure`, 30 parties, graines 1..30, `php -d memory_limit=4G`
+
+« Avant » : la référence publiée par la task-159 sur son code final, celui de `main`.
+
+| Paire | avant (score / pas / gels) | après (score / pas / gels) |
+|---|---|---|
+| `Lux Proving Grounds` / `Garen Proving Grounds` | 14-16 / 21 111 / 0 | **14-16 / 21 111 / 0** |
+| `Teemo Turbo Tempo` / `Voilbear Dragon Storm` | 7-23 / 18 068 / 0 | **8-22 / 19 377 / 0** |
+| `Endless Jinx` / `Garen Proving Grounds` | jamais mesurée | **11-19 / 20 373 / 0** |
+
+**Lux/Garen ne bouge pas d'un pas** : aucune des six cartes n'est dans ces listes — l'écart est nul, et il
+est nommé. **Teemo/Voilbear bouge par `Swift Scout`** : **185** activations sur 30 parties (toutes), +1
+victoire, +1 309 pas. **`Unlicensed Armory`** est activée **108** fois dans **15** parties d'`Endless Jinx`.
+
+<a id="remplacements-160"></a>
+### Les Replacements optionnels proposés et acceptés
+
+| | Endless Jinx / Garen |
+|---|---|
+| questions posées (`session_decisions.rule = 371.2.a`) | **27**, dans 10 parties |
+| acceptées | **0** |
+| déclinées | **27**, toutes `decided_by = declines_optional_costs` |
+
+**L'aveu décline, et c'est le mécanisme et non la décision** (ADR 0065) : le seul `OptionalCostPolicy`
+écrit est `declines_optional_costs`, donc aucun siège CPU ne paie [Fury] pour rappeler. Une mort dont le
+coût ne pouvait pas être payé ne pose aucune question et n'est pas journalisée (`#une-offre-doit-etre-vraie`) :
+elle n'est pas comptée ici. **0 gel sur 90 parties.**
+
+<a id="e2e-160"></a>
+### Les plateaux pré-montés — `make db-e2e`, `make js-e2e`
+
+Les huit scénarios se montent (aucun ne bouge), `make js-e2e` rend **68 passed**. Aucun scénario nouveau :
+aucune liste ne porte `Unforgiven` (Livrée, écart n°6).
+
+<a id="batteries-160-fin"></a>
+### Les gardes d'avant de rendre
+
+| Garde | Résultat |
+|---|---|
+| `make test` | **3 826 tests, OK** (3 notices PHPUnit préexistantes) — 3 806 sur `main` ; `make test-suites-check` vert |
+| `make stan`, `make cs-check` | verts ; `phpstan-baseline.neon` inchangé |
+| `make db-e2e` puis `make js-e2e` | **68 passed** |
