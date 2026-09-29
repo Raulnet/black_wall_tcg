@@ -1,0 +1,794 @@
+{
+    "seed": 17491,
+    "decks": [
+        "Viktor Champion Deck",
+        "Garen Proving Grounds"
+    ],
+    "seats": [
+        {
+            "controller": "human",
+            "user": "player"
+        },
+        {
+            "controller": "cpu"
+        }
+    ],
+    "script": [
+        {
+            "advance": 40
+        },
+        {
+            "act": {
+                "seat": 0,
+                "action": "declared:1,2"
+            }
+        },
+        {
+            "advance": 400
+        },
+        {
+            "act": {
+                "seat": 0,
+                "action": "add:exhaust:p0:ven-r03:3"
+            }
+        },
+        {
+            "advance": 400
+        },
+        {
+            "act": {
+                "seat": 0,
+                "action": "add:exhaust:p0:ven-r06:3"
+            }
+        },
+        {
+            "advance": 400
+        },
+        {
+            "act": {
+                "seat": 0,
+                "action": "play:p0:ogn-101-298:0:base"
+            }
+        },
+        {
+            "advance": 400
+        },
+        {
+            "act": {
+                "seat": 0,
+                "action": "activate:p0:ogn-265-298:0:0"
+            }
+        },
+        {
+            "advance": 400
+        },
+        {
+            "act": {
+                "seat": 0,
+                "action": "add:exhaust:p0:ven-r03:5"
+            }
+        },
+        {
+            "advance": 400
+        },
+        {
+            "act": {
+                "seat": 0,
+                "action": "pass"
+            }
+        },
+        {
+            "advance": 400
+        },
+        {
+            "act": {
+                "seat": 0,
+                "action": "add:exhaust:p0:ven-r06:3"
+            }
+        },
+        {
+            "advance": 400
+        },
+        {
+            "act": {
+                "seat": 0,
+                "action": "add:exhaust:p0:ven-r06:4"
+            }
+        },
+        {
+            "advance": 400
+        },
+        {
+            "act": {
+                "seat": 0,
+                "action": "play:p0:ogn-103-298:2:base"
+            }
+        },
+        {
+            "advance": 400
+        },
+        {
+            "act": {
+                "seat": 0,
+                "action": "add:exhaust:p0:ven-r03:3"
+            }
+        },
+        {
+            "advance": 400
+        },
+        {
+            "act": {
+                "seat": 0,
+                "action": "add:exhaust:p0:ven-r03:5"
+            }
+        },
+        {
+            "advance": 400
+        },
+        {
+            "act": {
+                "seat": 0,
+                "action": "add:exhaust:p0:ven-r03:4"
+            }
+        },
+        {
+            "advance": 400
+        },
+        {
+            "act": {
+                "seat": 0,
+                "action": "play:p0:ogn-206-298:0"
+            }
+        },
+        {
+            "advance": 400
+        },
+        {
+            "act": {
+                "seat": 0,
+                "action": "target:0:t0:ogn-271-298"
+            }
+        },
+        {
+            "advance": 400
+        },
+        {
+            "act": {
+                "seat": 0,
+                "action": "target:0:p0:ogn-103-298:2"
+            }
+        },
+        {
+            "advance": 400
+        },
+        {
+            "act": {
+                "seat": 0,
+                "action": "move:t0:ogn-271-298:battlefield:0"
+            }
+        },
+        {
+            "advance": 400
+        },
+        {
+            "act": {
+                "seat": 0,
+                "action": "pass"
+            }
+        },
+        {
+            "advance": 400
+        },
+        {
+            "act": {
+                "seat": 0,
+                "action": "add:exhaust:p0:ven-r06:3"
+            }
+        },
+        {
+            "advance": 400
+        },
+        {
+            "act": {
+                "seat": 0,
+                "action": "add:exhaust:p0:ven-r06:4"
+            }
+        },
+        {
+            "advance": 400
+        },
+        {
+            "act": {
+                "seat": 0,
+                "action": "add:exhaust:p0:ven-r06:0"
+            }
+        },
+        {
+            "advance": 400
+        },
+        {
+            "act": {
+                "seat": 0,
+                "action": "play:p0:ogn-084-298:0:base"
+            }
+        },
+        {
+            "advance": 400
+        },
+        {
+            "act": {
+                "seat": 0,
+                "action": "add:exhaust:p0:ven-r03:3"
+            }
+        },
+        {
+            "advance": 400
+        },
+        {
+            "act": {
+                "seat": 0,
+                "action": "add:exhaust:p0:ven-r03:5"
+            }
+        },
+        {
+            "advance": 400
+        },
+        {
+            "act": {
+                "seat": 0,
+                "action": "add:exhaust:p0:ven-r03:4"
+            }
+        },
+        {
+            "advance": 400
+        },
+        {
+            "act": {
+                "seat": 0,
+                "action": "play:p0:ogn-206-298:1"
+            }
+        },
+        {
+            "advance": 400
+        },
+        {
+            "act": {
+                "seat": 0,
+                "action": "target:0:p0:ogn-103-298:2"
+            }
+        },
+        {
+            "advance": 400
+        },
+        {
+            "act": {
+                "seat": 0,
+                "action": "target:0:p0:ogn-084-298:0"
+            }
+        },
+        {
+            "advance": 400
+        },
+        {
+            "act": {
+                "seat": 0,
+                "action": "activate:p0:ogn-265-298:0:0"
+            }
+        },
+        {
+            "advance": 400
+        },
+        {
+            "act": {
+                "seat": 0,
+                "action": "add:exhaust:p0:ven-r03:1"
+            }
+        },
+        {
+            "advance": 400
+        },
+        {
+            "act": {
+                "seat": 0,
+                "action": "move:p0:ogn-103-298:2:battlefield:0"
+            }
+        },
+        {
+            "advance": 400
+        },
+        {
+            "act": {
+                "seat": 0,
+                "action": "pass"
+            }
+        },
+        {
+            "advance": 400
+        },
+        {
+            "act": {
+                "seat": 0,
+                "action": "add:exhaust:p0:ven-r06:3"
+            }
+        },
+        {
+            "advance": 400
+        },
+        {
+            "act": {
+                "seat": 0,
+                "action": "add:exhaust:p0:ven-r06:4"
+            }
+        },
+        {
+            "advance": 400
+        },
+        {
+            "act": {
+                "seat": 0,
+                "action": "add:exhaust:p0:ven-r06:0"
+            }
+        },
+        {
+            "advance": 400
+        },
+        {
+            "act": {
+                "seat": 0,
+                "action": "add:exhaust:p0:ven-r06:5"
+            }
+        },
+        {
+            "advance": 400
+        },
+        {
+            "act": {
+                "seat": 0,
+                "action": "play:p0:ogn-208-298:0:base"
+            }
+        },
+        {
+            "advance": 400
+        },
+        {
+            "act": {
+                "seat": 0,
+                "action": "choice:0:p0:ogn-084-298:0"
+            }
+        },
+        {
+            "advance": 400
+        },
+        {
+            "act": {
+                "seat": 0,
+                "action": "add:exhaust:p0:ven-r03:3"
+            }
+        },
+        {
+            "advance": 400
+        },
+        {
+            "act": {
+                "seat": 0,
+                "action": "add:exhaust:p0:ven-r03:5"
+            }
+        },
+        {
+            "advance": 400
+        },
+        {
+            "act": {
+                "seat": 0,
+                "action": "add:exhaust:p0:ven-r03:4"
+            }
+        },
+        {
+            "advance": 400
+        },
+        {
+            "act": {
+                "seat": 0,
+                "action": "add:exhaust:p0:ven-r06:2"
+            }
+        },
+        {
+            "advance": 400
+        },
+        {
+            "act": {
+                "seat": 0,
+                "action": "play:p0:ogn-208-298:2:base"
+            }
+        },
+        {
+            "advance": 400
+        },
+        {
+            "act": {
+                "seat": 0,
+                "action": "choice:0:t1:ogn-271-298"
+            }
+        },
+        {
+            "advance": 400
+        },
+        {
+            "act": {
+                "seat": 0,
+                "action": "activate:p0:ogn-265-298:0:0"
+            }
+        },
+        {
+            "advance": 400
+        },
+        {
+            "act": {
+                "seat": 0,
+                "action": "add:exhaust:p0:ven-r03:1"
+            }
+        },
+        {
+            "advance": 400
+        },
+        {
+            "act": {
+                "seat": 0,
+                "action": "pass"
+            }
+        },
+        {
+            "advance": 400
+        },
+        {
+            "act": {
+                "seat": 0,
+                "action": "add:exhaust:p0:ven-r06:3"
+            }
+        },
+        {
+            "advance": 400
+        },
+        {
+            "act": {
+                "seat": 0,
+                "action": "add:exhaust:p0:ven-r06:4"
+            }
+        },
+        {
+            "advance": 400
+        },
+        {
+            "act": {
+                "seat": 0,
+                "action": "add:exhaust:p0:ven-r06:0"
+            }
+        },
+        {
+            "advance": 400
+        },
+        {
+            "act": {
+                "seat": 0,
+                "action": "add:recycle:p0:ven-r03:3"
+            }
+        },
+        {
+            "advance": 400
+        },
+        {
+            "act": {
+                "seat": 0,
+                "action": "play:p0:ogn-111-298:0:base"
+            }
+        },
+        {
+            "advance": 400
+        },
+        {
+            "act": {
+                "seat": 0,
+                "action": "add:exhaust:p0:ven-r03:5"
+            }
+        },
+        {
+            "advance": 400
+        },
+        {
+            "act": {
+                "seat": 0,
+                "action": "add:exhaust:p0:ven-r03:4"
+            }
+        },
+        {
+            "advance": 400
+        },
+        {
+            "act": {
+                "seat": 0,
+                "action": "add:exhaust:p0:ven-r06:5"
+            }
+        },
+        {
+            "advance": 400
+        },
+        {
+            "act": {
+                "seat": 0,
+                "action": "add:exhaust:p0:ven-r06:2"
+            }
+        },
+        {
+            "advance": 400
+        },
+        {
+            "act": {
+                "seat": 0,
+                "action": "add:recycle:p0:ven-r03:5"
+            }
+        },
+        {
+            "advance": 400
+        },
+        {
+            "act": {
+                "seat": 0,
+                "action": "play:p0:ogn-117-298:0:base"
+            }
+        },
+        {
+            "advance": 400
+        },
+        {
+            "act": {
+                "seat": 0,
+                "action": "activate:p0:ogn-265-298:0:0"
+            }
+        },
+        {
+            "advance": 400
+        },
+        {
+            "act": {
+                "seat": 0,
+                "action": "add:exhaust:p0:ven-r03:1"
+            }
+        },
+        {
+            "advance": 400
+        },
+        {
+            "act": {
+                "seat": 0,
+                "action": "move:p0:ogn-208-298:0:battlefield:0"
+            }
+        },
+        {
+            "advance": 400
+        },
+        {
+            "act": {
+                "seat": 0,
+                "action": "showdown:pass_focus"
+            }
+        },
+        {
+            "advance": 400
+        },
+        {
+            "act": {
+                "seat": 0,
+                "action": "add:exhaust:p0:ven-r03:2"
+            }
+        },
+        {
+            "advance": 400
+        },
+        {
+            "act": {
+                "seat": 0,
+                "action": "add:exhaust:p0:ven-r03:0"
+            }
+        },
+        {
+            "advance": 400
+        },
+        {
+            "act": {
+                "seat": 0,
+                "action": "add:recycle:p0:ven-r06:3"
+            }
+        },
+        {
+            "advance": 400
+        },
+        {
+            "act": {
+                "seat": 0,
+                "action": "play:p0:ogn-213-298:1"
+            }
+        },
+        {
+            "advance": 400
+        },
+        {
+            "act": {
+                "seat": 0,
+                "action": "move:p0:ogn-208-298:2:battlefield:0"
+            }
+        },
+        {
+            "advance": 400
+        },
+        {
+            "act": {
+                "seat": 0,
+                "action": "move:t2:ogn-271-298:battlefield:0"
+            }
+        },
+        {
+            "advance": 400
+        },
+        {
+            "act": {
+                "seat": 0,
+                "action": "pass"
+            }
+        },
+        {
+            "advance": 400
+        },
+        {
+            "act": {
+                "seat": 0,
+                "action": "add:exhaust:p0:ven-r03:4"
+            }
+        },
+        {
+            "advance": 400
+        },
+        {
+            "act": {
+                "seat": 0,
+                "action": "add:exhaust:p0:ven-r06:4"
+            }
+        },
+        {
+            "advance": 400
+        },
+        {
+            "act": {
+                "seat": 0,
+                "action": "add:exhaust:p0:ven-r06:0"
+            }
+        },
+        {
+            "advance": 400
+        },
+        {
+            "act": {
+                "seat": 0,
+                "action": "add:exhaust:p0:ven-r06:5"
+            }
+        },
+        {
+            "advance": 400
+        },
+        {
+            "act": {
+                "seat": 0,
+                "action": "add:exhaust:p0:ven-r06:2"
+            }
+        },
+        {
+            "advance": 400
+        },
+        {
+            "act": {
+                "seat": 0,
+                "action": "add:exhaust:p0:ven-r06:1"
+            }
+        },
+        {
+            "advance": 400
+        },
+        {
+            "act": {
+                "seat": 0,
+                "action": "add:recycle:p0:ven-r06:4"
+            }
+        },
+        {
+            "advance": 400
+        },
+        {
+            "act": {
+                "seat": 0,
+                "action": "add:recycle:p0:ven-r06:0"
+            }
+        },
+        {
+            "advance": 400
+        },
+        {
+            "act": {
+                "seat": 0,
+                "action": "add:recycle:p0:ven-r06:5"
+            }
+        },
+        {
+            "advance": 400
+        },
+        {
+            "act": {
+                "seat": 0,
+                "action": "play:p0:ogn-233-298:0"
+            }
+        },
+        {
+            "advance": 400
+        },
+        {
+            "act": {
+                "seat": 0,
+                "action": "add:exhaust:p0:ven-r03:1"
+            }
+        },
+        {
+            "advance": 400
+        },
+        {
+            "act": {
+                "seat": 0,
+                "action": "add:exhaust:p0:ven-r03:2"
+            }
+        },
+        {
+            "advance": 400
+        },
+        {
+            "act": {
+                "seat": 0,
+                "action": "add:exhaust:p0:ven-r03:0"
+            }
+        },
+        {
+            "advance": 400
+        },
+        {
+            "act": {
+                "seat": 0,
+                "action": "play:p0:ogn-222-298:0:base"
+            }
+        },
+        {
+            "advance": 400
+        },
+        {
+            "checkpoint": {
+                "name": "capacite-empruntee",
+                "seat": 0,
+                "expect": {
+                    "lifecycle": "in_progress",
+                    "viewerSeat": 0,
+                    "turn.n": 12,
+                    "awaiting.kind": "discretionary",
+                    "awaiting.seat": 0,
+                    "state.closed": false,
+                    "chain.items": [],
+                    "seats.0.legend.instanceId": "p0:ogn-265-298:0",
+                    "seats.0.legend.name": "Herald of the Arcane",
+                    "seats.0.legend.gestures.0.kind": "activate",
+                    "seats.0.legend.gestures.0.abilityIndex": 0,
+                    "seats.0.permanents.1.instanceId": "p0:ogn-111-298:0",
+                    "seats.0.permanents.1.name": "Heimerdinger, Inventor",
+                    "seats.0.permanents.1.gestures.2.kind": "activate",
+                    "seats.0.permanents.1.gestures.2.rule": "377",
+                    "seats.0.permanents.1.gestures.2.unavailable": null,
+                    "seats.0.permanents.1.gestures.2.abilityIndex": 0,
+                    "seats.0.permanents.1.gestures.2.borrowedCardId": "ogn-265-298"
+                }
+            }
+        }
+    ]
+}

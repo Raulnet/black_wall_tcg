@@ -1,0 +1,168 @@
+{
+    "seed": 17401,
+    "decks": [
+        "Teemo Turbo Tempo",
+        "Zed Champion Deck"
+    ],
+    "seats": [
+        {
+            "controller": "human",
+            "user": "player"
+        },
+        {
+            "controller": "cpu"
+        }
+    ],
+    "script": [
+        {
+            "advance": 40
+        },
+        {
+            "act": {
+                "seat": 0,
+                "action": "declared:none"
+            }
+        },
+        {
+            "advance": 400
+        },
+        {
+            "act": {
+                "seat": 0,
+                "action": "add:exhaust:p0:ven-r05:4"
+            }
+        },
+        {
+            "act": {
+                "seat": 0,
+                "action": "add:exhaust:p0:ven-r03:3"
+            }
+        },
+        {
+            "act": {
+                "seat": 0,
+                "action": "play:p0:sfd-128-221:0:base"
+            }
+        },
+        {
+            "advance": 400
+        },
+        {
+            "act": {
+                "seat": 0,
+                "action": "pass"
+            }
+        },
+        {
+            "advance": 400
+        },
+        {
+            "act": {
+                "seat": 0,
+                "action": "move:p0:sfd-128-221:0:battlefield:0"
+            }
+        },
+        {
+            "advance": 400
+        },
+        {
+            "act": {
+                "seat": 0,
+                "action": "showdown:pass_focus"
+            }
+        },
+        {
+            "advance": 400
+        },
+        {
+            "act": {
+                "seat": 0,
+                "action": "add:exhaust:p0:ven-r03:3"
+            }
+        },
+        {
+            "act": {
+                "seat": 0,
+                "action": "add:exhaust:p0:ven-r03:1"
+            }
+        },
+        {
+            "checkpoint": {
+                "name": "cacher-offert",
+                "seat": 0,
+                "expect": {
+                    "lifecycle": "in_progress",
+                    "viewerSeat": 0,
+                    "turn.n": 3,
+                    "awaiting.kind": "discretionary",
+                    "awaiting.seat": 0,
+                    "state.closed": false,
+                    "state.showdown": false,
+                    "chain.items": [],
+                    "battlefields.0.card.name": "Bandle Tree",
+                    "battlefields.0.controller": 0,
+                    "battlefields.0.facedown": {
+                        "count": 0
+                    },
+                    "seats.0.energy": 2,
+                    "seats.0.hand.0.instanceId": "p0:ogn-094-298:2",
+                    "seats.0.hand.0.name": "Sprite Call",
+                    "seats.0.hand.0.gestures.1.kind": "hide",
+                    "seats.0.hand.0.gestures.1.rule": "421",
+                    "seats.0.hand.0.gestures.1.unavailable": null,
+                    "seats.0.hand.0.gestures.1.destination": "battlefield:0",
+                    "seats.0.hand.1.instanceId": "p0:ven-066-166:1",
+                    "seats.0.hand.1.gestures.1.kind": "hide"
+                }
+            }
+        },
+        {
+            "act": {
+                "seat": 0,
+                "action": "hide:p0:ogn-094-298:2:battlefield:0"
+            }
+        },
+        {
+            "act": {
+                "seat": 0,
+                "action": "hide:p0:ven-066-166:1:battlefield:0"
+            }
+        },
+        {
+            "act": {
+                "seat": 0,
+                "action": "pass"
+            }
+        },
+        {
+            "advance": 400
+        },
+        {
+            "checkpoint": {
+                "name": "deux-cartes-cachees",
+                "seat": 0,
+                "expect": {
+                    "lifecycle": "in_progress",
+                    "viewerSeat": 0,
+                    "battlefields.0.controller": 0,
+                    "battlefields.0.facedown.count": 2,
+                    "battlefields.0.facedown.cards.0.instanceId": "p0:ogn-094-298:2",
+                    "battlefields.0.facedown.cards.0.cardId": "ogn-094-298",
+                    "battlefields.0.facedown.cards.0.hiddenAtTurn": 3,
+                    "battlefields.0.facedown.cards.0.gestures.0.kind": "play",
+                    "battlefields.0.facedown.cards.0.gestures.0.unavailable": null,
+                    "battlefields.0.facedown.cards.0.gestures.0.destination": "battlefield:0",
+                    "battlefields.0.facedown.cards.1.instanceId": "p0:ven-066-166:1",
+                    "battlefields.0.facedown.cards.1.gestures.0.kind": "play",
+                    "battlefields.0.facedown.cards.1.gestures.0.unavailable": null,
+                    "turn.n": 5,
+                    "turn.player": 0,
+                    "awaiting.kind": "discretionary",
+                    "awaiting.seat": 0,
+                    "state.closed": false,
+                    "battlefields.0.facedown.cards.0.gestures.0.rule": "353"
+                }
+            }
+        }
+    ]
+}
