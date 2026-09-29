@@ -93,3 +93,64 @@ restent — cette task ne les touche pas.
   `Alpha Strike`, `Daisy!`, `Death from Below`, `Mirror Image`, `Moonfall`.
 - VEN exécutables : `Acceleration Gate`, `Death Mark`, `Public Execution`, `Shuriken Flip`. Refusées : `Rebuttal`,
   `Shadow Dash`.
+
+<a id="couverture-163"></a>
+### La couverture — `make effects-coverage`, et par Set (`var/set-coverage.php`)
+
+| | avant (`main` `2cce5537`) | après |
+|---|---|---|
+| jouables avec effet / exécutables sans effet / refusées | 168 / 696 / 316 | **168 / 696 / 316** |
+| OGN / OGS / SFD / UNL / VEN (avec effet · sans effet · refusées) | 84·269·0 / 9·15·0 / 29·163·95 / 25·144·119 / 21·105·102 | **identique** |
+
+**Écart nul, par construction, et nommé** : la couverture mesure ce que le COMPILATEUR sait jouer, jamais le coût.
+Aucune carte ne change de verdict ni de détail (comparaison carte à carte des deux `var/set-coverage.json`). Ce qui
+bouge est l'OFFRE, mesurée ci-dessous.
+
+<a id="offertes-163"></a>
+### Les bi-domaine OFFERTES — `var/t163-offer.php`, avant et après
+
+Chaque carte bi-domaine à Power > 0, seule en main, sur un plateau qui porte une unité amie à la Base, une amie et
+une ennemie à un Battlefield (`Altar to Unity`), 12 Energy et 3 Power d'**un** de ses domaines au pool — deux
+passes, une par domaine. Le « avant » est mesuré sur le code de `main` (`git checkout 2cce5537 -- src/Plugin/Riftbound`
+le temps de la mesure), pas supposé.
+
+| Set | bi-domaine à Power > 0 | offertes avant | offertes après (par l'un ET par l'autre domaine) | refus restant |
+|---|---|---|---|---|
+| OGN | 10 | 0 | **10** | — |
+| OGS | 2 | 0 | **2** (`Tibbers` compris) | — |
+| SFD | 14 | 0 | **6** (`Spinning Axe` compris) | 8 refusées par le compilateur |
+| UNL | 9 | 0 | **3** | `Lilting Lullaby` : `no_legal_target` (elle contre un sort, aucun sur ce plateau) ; 5 refusées par le compilateur |
+| VEN | 6 | 0 | **3** | `Public Execution` : `no_legal_target` (« *an enemy unit with less Might than it* », les deux unités du plateau sont égales) ; 2 refusées par le compilateur |
+| **Total** | **41** | **0** | **24** | 2 faute de cible sur CE plateau, 15 par le compilateur |
+
+Avant : les 26 cartes que le compilateur sait jouer tombaient **toutes** sous `cost_not_representable`, les 15 autres
+sous leur refus de compilation. Après : **plus aucune** sous `cost_not_representable` ; les 26 sont payables, 24
+offertes sur ce plateau et 2 qui attendent leur cible (la couche 355.8, qui s'ouvre avec le plateau). **N = 26 cartes
+de plus offertes**, la sortie que le cadrage attendait.
+
+<a id="cpu-163"></a>
+### Les paires CPU — `riftbound:game:measure`, 30 parties, graines 1..30, `php -d memory_limit=4G`
+
+Le « avant » est **rejoué** sur le code de `main` dans ce worktree (et retrouve les références du cadrage à l'unité près
+pour les deux paires qui en avaient une). Les jeux de cartes bi-domaine se comptent dans `session_decisions`
+(`play:` acceptés, `var/t163-measure.sh`).
+
+| Paire | avant (score / pas / gels) | après (score / pas / gels) | bi-domaine jouée après (fois / parties) | graines qui bougent |
+|---|---|---|---|---|
+| `Lux Proving Grounds` / `Garen Proving Grounds` | 14-16 / 21 111 / 0 | **12-18 / 21 614 / 0** | `Decisive Strike` (OGS, Garen) 21 / 18 | 6 (1, 4, 5, 10, 22, 27) |
+| `Voilbear Dragon Storm` / `Orn Power Nexus 9 Seals` | 17-13 / 23 894 / 0 | **15-15 / 24 970 / 0** | `Stormbringer` (OGN, Voilbear) 35 / 26 | 17 |
+| `Zed Champion Deck` / `Ambessa Fox And Wolf` | 4-26 / 15 360 / 0 | **3-27 / 15 641 / 0** | `Death Mark` (VEN, Zed) 33 / 18 — avant 13 / 13 | 6 (3, 8, 13, 14, 20, 27) |
+| `Endless Jinx` / `Garen Proving Grounds` | 11-19 / 20 373 / 0 | **10-20 / 20 763 / 0** | `Super Mega Death Rocket!` (OGN, Jinx) 33 / 25, `Decisive Strike` 19 / 16 | 16 |
+
+**Chaque déplacement a sa carte, et c'est vérifié graine par graine** : sur les quatre paires, **toute** graine dont le
+nombre de demi-tours change est une partie où la bi-domaine du deck a été jouée après ; les graines où
+elle ne l'est pas restent identiques. `Decisive Strike` (« *Give friendly units +2 Might this turn* ») renforce
+Garen : Lux perd deux parties (14-16 → 12-18). `Stormbringer` est **enfin joué** — 35 fois en 26 parties sur 30 — et
+Voilbear, qui menait 17-13, finit à 15-15 : le sort coûte 6 Energy + 2 Power, et la politique le joue dès qu'il est
+payable, au prix de ce qu'elle aurait posé à la place. `Death Mark` était déjà jouée **avant**, mais seulement depuis
+le Trash par son `[Flow]` (« *[1][A][A]* », un coût sans domaine, donc lisible) après un `[Burn 3]` ; elle se joue
+désormais aussi depuis la main. **0 gel sur 240 parties** (120 avant, 120 après).
+
+**La référence Lux/Garen du plan change donc** : 14-16 / 21 111 → **12-18 / 21 614**, et la cause en est nommée
+(`Decisive Strike`, OGS, offerte pour la première fois). Idem Endless Jinx / Garen : 11-19 / 20 373 → **10-20 /
+20 763**.
