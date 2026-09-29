@@ -1194,8 +1194,15 @@ final class Boardgame implements \JsonSerializable
      * `Mystic Reversal` — `ChainItem` `#le-controleur-change`) et la `stage` `new_choices` (751) ; un
      * payload 1.67 se lit « ***aucun sort n'a changé de contrôleur, aucune résolution n'attend de
      * nouveaux choix*** », lecture EXACTE : le compilateur refusait `gain_control:on_chain`.
+     *
+     * **1.69** (task-165, ADR 0100) — la NOTE de la 808.1.d.3 (`DepartureNote` `#une-note-deux-departs`) :
+     * la charge utile d'un `permanent_killed` gagne `might` (710, la Might courante de l'unité) et
+     * `alone` (740.2.a), et un item de la Chain les clefs `noted_might:{rang}` (la Might de l'unité
+     * qu'un coût payé en résolution a fait partir — `ChainItem` `#la-might-notee`). Un payload 1.68 se
+     * lit « ***rien n'a été noté*** », lecture **EXACTE** : le compilateur refusait `conditional:look_back`
+     * et `play:cost_reduction:stat_ref`. La relecture **LÈVE** sur une valeur du mauvais type.
      */
-    public const SCHEMA_VERSION = '1.68';
+    public const SCHEMA_VERSION = '1.69';
 
     /** @var list<Player> exactly 2 for the MVP (self::MIN_PLAYERS/MAX_PLAYERS) - kept as a list, not two named properties, so this class does not need a shape change when a later Mode of Play allows more (rule 483.1: modes range 2-4 players per GameStructure.json). */
     private array $players;

@@ -16,7 +16,7 @@
         "schemaVersion": {
             "type": "string",
             "enum": [
-                "2.165"
+                "2.166"
             ]
         },
         "cardId": {
@@ -1564,9 +1564,29 @@
                 },
                 {
                     "$ref": "#/$defs/UnresolvedCostNode"
+                },
+                {
+                    "$ref": "#/$defs/ReturnCostNode"
                 }
             ],
-            "$comment": "An ActivatedAbilityNode.costs array of these, joined implicitly by AND, is the grounded replacement for GrammarDefinition's cost_compound_list_colon_effect pattern (Assembly Rig, Garbage Grabber, Vi Destructive all compose 2-3 of these in one clause). BanishCostNode/SpendBuffCostNode added after corpus validation of Activated-ability cost clauses (The Zero Drive: 'Banish this'; Sett, Brawler: 'Spend my buff'). RecallCostNode added for the additional-cost family (Legion Quartermaster: 'return a friendly gear to its owner's hand') but DELIBERATELY NOT wired into CostClauseParser: making 'recall' a recognized cost verb there breaks a much more common pattern - 'Return it to its owner's hand instead of...' (a normal ACTION sentence, not a cost) gets mis-detected by EffectWrapperParser's 'X to Y' cost-gate heuristic as a cost 'return it' gating a bogus consequence 'to its owner's hand'. Measured regression: +24 'effect after cost gate unresolved' for a 1-card gain, reverted immediately. The node stays defined (harmless, documents the gap precisely) for if a narrower fix - scoped to PlayCostAbilityParser's own cost-parsing only, not the shared CostClauseParser used everywhere - is built later."
+            "$comment": "An ActivatedAbilityNode.costs array of these, joined implicitly by AND, is the grounded replacement for GrammarDefinition's cost_compound_list_colon_effect pattern (Assembly Rig, Garbage Grabber, Vi Destructive all compose 2-3 of these in one clause). BanishCostNode/SpendBuffCostNode added after corpus validation of Activated-ability cost clauses (The Zero Drive: 'Banish this'; Sett, Brawler: 'Spend my buff'). RecallCostNode added for the additional-cost family (Legion Quartermaster: 'return a friendly gear to its owner's hand') but DELIBERATELY NOT wired into CostClauseParser: making 'recall' a recognized cost verb there breaks a much more common pattern - 'Return it to its owner's hand instead of...' (a normal ACTION sentence, not a cost) gets mis-detected by EffectWrapperParser's 'X to Y' cost-gate heuristic as a cost 'return it' gating a bogus consequence 'to its owner's hand'. Measured regression: +24 'effect after cost gate unresolved' for a 1-card gain, reverted immediately. The node stays defined (harmless, documents the gap precisely) for if a narrower fix - scoped to PlayCostAbilityParser's own cost-parsing only, not the shared CostClauseParser used everywhere - is built later. Schema 2.166 (task-165) built that fix under its own kind, ReturnCostNode: the bounce is not a Recall (rule 455 moves to base), and 'return' is only read when the segment ENDS on 'to its owner's hand', so 'Return it to its owner's hand instead of...' still splits before the destination and is left alone."
+        },
+        "ReturnCostNode": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+                "kind",
+                "target"
+            ],
+            "properties": {
+                "kind": {
+                    "const": "return"
+                },
+                "target": {
+                    "$ref": "#/$defs/TargetNode"
+                }
+            },
+            "$comment": "Added (schema 2.166, task-165) for Legion Quartermaster (sfd-044-221): 'As an additional cost to play me, return a friendly gear to its owner's hand' - the bounce of rule 124 paid as a mandatory additional cost (356.2.a.1, 357.2). The destination is fixed by the phrase, so only the object is stored."
         },
         "RecallCostNode": {
             "type": "object",

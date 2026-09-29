@@ -94,6 +94,13 @@ final readonly class Kill
          * `null` le construit sur le même point de passage de zone, parce qu'il n'a rien d'autre.
          */
         private ?Recall $recall = null,
+        /**
+         * 808.1.d.3 (task-165) — la note prise sur l'unité AVANT qu'elle ne parte
+         * ({@see DepartureNote}). `null` est une déclaration, la stance de `$replacements` : un
+         * plateau monté à la main qui ne sait lire aucune Might ne note rien, et « *If I died
+         * alone* » y répond non (`EventFactIs` `#absente-repond-non`).
+         */
+        private ?DepartureNote $note = null,
     ) {
     }
 
@@ -319,6 +326,13 @@ final readonly class Kill
         // comme l'état Stunned (`EventFact` `#buffed`, schéma 1.65).
         if ($card->isBuffed()) {
             $facts = $facts->with(EventFact::Buffed, true);
+        }
+
+        // 808.1.d.3 / 710 / 740.2.a (task-165) — la Might courante et la solitude, notées AVANT le
+        // déplacement : c'est ce que relit un « *If I was [Mighty]* » ou un « *If I died alone* »
+        // (`DepartureNote` `#une-note-deux-departs`, schéma 1.69).
+        if ($this->note !== null) {
+            $facts = $this->note->onto($game, $card, $facts);
         }
 
         $game->emit(new EmittedEvent(

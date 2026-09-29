@@ -1661,6 +1661,7 @@ final readonly class RiftboundPlayCardAction
                 countsTowardDiscount: $this->activationCostChoice->killsAnyNumber($board, $suspended),
             ),
             ActivationCostComponent::Exhaust => $this->playCard->exhaustForCost($board, $seatIndex, $instanceId),
+            ActivationCostComponent::Return => $this->playCard->returnForCost($board, $seatIndex, $instanceId),
             null => throw new \LogicException(
                 'Rule 416.3: an activation cost is waiting, but its cost names no component to pay.',
             ),

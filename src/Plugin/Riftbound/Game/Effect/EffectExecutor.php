@@ -13,6 +13,7 @@ use App\Plugin\Riftbound\Game\Action\Burn;
 use App\Plugin\Riftbound\Game\Action\Channel;
 use App\Plugin\Riftbound\Game\Action\Counter;
 use App\Plugin\Riftbound\Game\Action\CreateToken;
+use App\Plugin\Riftbound\Game\Action\DepartureNote;
 use App\Plugin\Riftbound\Game\Action\Discard;
 use App\Plugin\Riftbound\Game\Action\Empower;
 use App\Plugin\Riftbound\Game\Action\Kill;
@@ -1614,8 +1615,17 @@ final readonly class EffectExecutor
      * par la Game Action unique du recyclage, qui crie `recycle` (416.1). Un objet qui n'est plus sur
      * le Board n'est pas recyclé (359.3.e.6).
      */
-    private function recycleFromTheBoard(Boardgame $game, CardInstance $card): void
+    private function recycleFromTheBoard(Boardgame $game, CardInstance $card, int $stepIndex): void
     {
+        // 808.1.d.3 (task-165) — la Might de l'unité est NOTÉE avant qu'elle parte, sur l'item qui
+        // résout : c'est ce que relit une remise « *by the Might of the unit you recycled* »
+        // (`ChainItem` `#la-might-notee`, schéma 1.69).
+        $might = (new DepartureNote($this->might))->mightOf($game, $card);
+
+        if ($might !== null) {
+            $game->topChainItem()?->recordNotedMight($stepIndex, $might);
+        }
+
         foreach ($game->players() as $player) {
             if ($player->base->remove($card->instanceId) !== null) {
                 $this->recycle->toMainDeck($game, $game->player($card->ownerIndex()), [$card], 'designated');
@@ -3310,7 +3320,7 @@ final readonly class EffectExecutor
                 ExecutableEffect::Return => $this->returnToHand->perform($game, $card),
                 // 416.1 / 416.1.c (task-164) — un objet du Board recyclé sous le Main Deck de son
                 // PROPRIÉTAIRE (`#recycler-du-board`).
-                ExecutableEffect::Recycle => $this->recycleFromTheBoard($game, $card),
+                ExecutableEffect::Recycle => $this->recycleFromTheBoard($game, $card, $stepIndex),
                 // Aucun autre genre n'est compilé (`RiftboundEffectCompiler` `#designer-plutot-que-payer`),
                 // donc y arriver serait du code moteur qui a perdu le fil. Bruyant plutôt que poli.
                 default => throw new \LogicException(sprintf(

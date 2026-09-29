@@ -74,16 +74,23 @@ final class PlayEffectShape
      * **419.3.b — les termes que cette instruction impose au Process of Play**, ou un refus nommé.
      *
      * @param array<string, mixed> $node
+     * @param array<string, int>   $bindings la table des liaisons du compilateur — lue pour la seule
+     *                                       remise NOTÉE (`#une-remise-notee`)
      *
      * @throws EffectNotCompilable
      */
-    public static function read(array $node, ?ExecutableEffect $boundEffect = null): LimitedPlay
+    public static function read(array $node, ?ExecutableEffect $boundEffect = null, array $bindings = []): LimitedPlay
     {
         $fromBanishment = self::assertPlayableCard($node, $boundEffect);
         self::assertOrigin($node, $fromBanishment);
+        $notedAt = self::notedReductionRank($node, $bindings);
 
         return new LimitedPlay(
-            new LimitedPlayCost(self::waiverOf($node), self::reductionOf($node)),
+            new LimitedPlayCost(
+                self::waiverOf($node),
+                $notedAt === null ? self::reductionOf($node) : 0,
+                $notedAt,
+            ),
             self::destinationOf($node),
             $fromBanishment,
             self::byOwner($node),
@@ -437,6 +444,36 @@ final class PlayEffectShape
                 EffectCompilationRefusal::UnsupportedEffect,
                 self::PREFIX . ':ignores_cost:' . (is_string($ignores) ? $ignores : 'malformed'),
             );
+    }
+
+    /**
+     * <a id="une-remise-notee"></a>
+     * **356.4.a / 808.1.d.3 — « *Reduce its Energy cost by the Might of the unit you recycled* »**
+     * (task-165, `Rumble, Hotheaded`) : le rang dont l'unité payée a laissé sa Might NOTÉE, ou `null`.
+     *
+     * Une seule forme : `stat_ref might` d'une liaison déjà posée (359.3.e.14), sans agrégation. La
+     * valeur se lit à l'item qui résout (`ChainItem` `#la-might-notee`), la note ayant été prise AU
+     * paiement ({@see \App\Plugin\Riftbound\Game\Action\DepartureNote}) — l'unité est alors sous
+     * le Main Deck, où sa Might ne vaut plus que l'imprimée (711). Toute autre forme garde le refus de
+     * `reductionOf()`.
+     *
+     * @param array<string, mixed> $node
+     * @param array<string, int>   $bindings
+     */
+    private static function notedReductionRank(array $node, array $bindings): ?int
+    {
+        $reduction = is_array($node['costReduction'] ?? null) ? $node['costReduction'] : [];
+        $reference = is_array($reduction['of']['reference'] ?? null) ? $reduction['of']['reference'] : [];
+        $binding = $reference['targetBindingId'] ?? null;
+
+        if (($reduction['kind'] ?? null) !== 'stat_ref' || ($reduction['stat'] ?? null) !== 'might'
+            || ($reduction['aggregation'] ?? null) !== null
+            || ($reference['role'] ?? null) !== 'target_binding' || !is_string($binding)
+        ) {
+            return null;
+        }
+
+        return $bindings[$binding] ?? null;
     }
 
     /**

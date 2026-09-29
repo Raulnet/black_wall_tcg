@@ -127,6 +127,26 @@ enum EventFact: string
      */
     case ChosenAt = 'chosen_at';
 
+    /**
+     * <a id="la-note-de-depart"></a>
+     * **808.1.d.3 / 710 — la Might COURANTE de l'unité au moment où elle quitte le Board** (schéma
+     * 1.69, task-165, [ADR 0100](../../../../../docs/adr/0100-schema-1-69-la-note-prise-au-depart.md)).
+     *
+     * « *Before the card is moved to the Trash, note its location, its attributes, and any other
+     * details related to the effect of its triggered ability* » : hors du Board la Might vaut
+     * l'imprimée (711), et la 359.3.e.12 la rend indéfinie — « *If I was [Mighty]* » (`Unsung Hero`)
+     * ne se relit donc que sur la note. Posée par {@see \App\Plugin\Riftbound\Game\Action\DepartureNote},
+     * le seul écrivain, sur toute UNITÉ qui meurt ; ABSENTE pour ce qui n'est pas une unité.
+     */
+    case Might = 'might';
+
+    /**
+     * **808.1.d.3 / 740.2.a — l'unité était-elle SEULE à sa Location au moment de partir ?** (schéma
+     * 1.69, task-165) — « *If I died alone* » (`Lonely Poro`). Le jumeau de `#stunned` : posée `true`
+     * par la note de départ AVANT le déplacement, ABSENTE sinon.
+     */
+    case Alone = 'alone';
+
     /** Le numéro de règle qui fonde cette clef — cité par le journal et par un refus. */
     public function rule(): string
     {
@@ -142,6 +162,8 @@ enum EventFact: string
             self::MovedFrom => '420.1',
             self::Buffed => '705',
             self::ChosenAt => '355.8',
+            self::Might => '710',
+            self::Alone => '740.2.a',
         };
     }
 
@@ -157,7 +179,9 @@ enum EventFact: string
         return match ($this) {
             self::CauseKind => is_string($value) && ChainItemKind::tryFrom($value) !== null,
             self::EnergySpent, self::ExcessDamage, self::MightyParticipants => is_int($value) && $value >= 0,
-            self::AfterAttack, self::OpenBattlefield, self::AdditionalCostPaid, self::Stunned, self::Buffed => is_bool($value),
+            self::Might => is_int($value),
+            self::AfterAttack, self::OpenBattlefield, self::AdditionalCostPaid, self::Stunned, self::Buffed,
+            self::Alone => is_bool($value),
             // 197 — une Location : une Base (107.1.b) ou un Battlefield (107.2.b), par son rang.
             self::MovedFrom, self::ChosenAt => is_string($value) && preg_match('/^(base|battlefield):\d+$/', $value) === 1,
         };

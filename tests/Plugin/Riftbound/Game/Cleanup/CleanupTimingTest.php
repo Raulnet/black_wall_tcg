@@ -162,6 +162,9 @@ final class CleanupTimingTest extends TestCase
             // 414.4 (task-156) — un objet ami DÉSIGNÉ épuisé pour payer un coût additionnel de carte
             // (`PlayCard` `#epuiser-pour-payer`) : un statut a changé.
             'StatusChanged',      // 319.7 — 414.1
+            // 124 (task-165) — un objet ami DÉSIGNÉ rendu à la main pour payer un coût additionnel de
+            // carte (`PlayCard` `#rendre-pour-payer`) : le même déclencheur que son jumeau.
+            'StatusChanged',      // 319.7 — 124
             // 357.2 (task-29, tranche 2) — un coût NON STANDARD payé. Deux déclencheurs et pas un :
             // un `exhaust` ou un `spend_buff` change un STATUT (319.7), un `kill` retire l'objet du
             // Board (319.6). Ils sont posés ensemble parce que la liste est payée d'un bloc, et

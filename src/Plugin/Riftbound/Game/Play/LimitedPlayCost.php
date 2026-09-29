@@ -41,10 +41,28 @@ final readonly class LimitedPlayCost
     public function __construct(
         public ?BaseCostWaiver $waiver = null,
         public int $reduction = 0,
+        /**
+         * <a id="une-remise-notee"></a>
+         * 356.4.a / 808.1.d.3 (task-165) — le rang du coût payé dont l'unité partie a laissé sa
+         * Might NOTÉE, et que cette remise vaut (« *Reduce its Energy cost by the Might of the
+         * unit you recycled* »). `null` pour une remise constante. Le nombre ne vit pas ici : il
+         * est sur l'item qui résout (`ChainItem` `#la-might-notee`), et `withNotedMight()` le pose.
+         */
+        public ?int $reductionNotedAt = null,
     ) {
         if ($reduction < 0) {
             throw new \InvalidArgumentException('Rule 356.4: a cost reduction carries a magnitude, never a sign.');
         }
+    }
+
+    /**
+     * 808.1.d.3 — les termes une fois la Might notée lue ; une note absente (le coût n'a rien fait
+     * partir, 359.3.e.6) ne remise rien. Une Might négative ne remise rien non plus : 356.4 parle
+     * d'un montant.
+     */
+    public function withNotedMight(?int $might): self
+    {
+        return new self($this->waiver, max(0, $might ?? 0));
     }
 
     /** Rien à ignorer, rien à remiser : la carte se paie à son prix imprimé. */

@@ -43,6 +43,9 @@ enum ActivationCostComponent: string
     /** 414.4 (task-156) — un objet ami PRÊT, désigné puis épuisé ({@see ActivationExhaust}). */
     case Exhaust = 'exhaust';
 
+    /** 124 / 356.2.a.1 (task-165) — un objet ami du Board, désigné puis rendu à la main de son propriétaire ({@see ActivationReturn}). */
+    case Return = 'return';
+
     /**
      * **108.2.d / 108.7 — le `detail` de cette question voyage-t-il aux DEUX sièges ?**
      *
@@ -53,7 +56,7 @@ enum ActivationCostComponent: string
     public function isPublicInformation(): bool
     {
         return match ($this) {
-            self::Recycle, self::Kill, self::SpendBuff, self::Exhaust => true,
+            self::Recycle, self::Kill, self::SpendBuff, self::Exhaust, self::Return => true,
             self::Discard => false,
         };
     }

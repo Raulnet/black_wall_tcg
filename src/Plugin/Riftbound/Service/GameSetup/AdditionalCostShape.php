@@ -8,6 +8,7 @@ use App\Plugin\Riftbound\Game\Play\ActivationCosts;
 use App\Plugin\Riftbound\Game\Play\ActivationDiscard;
 use App\Plugin\Riftbound\Game\Play\ActivationExhaust;
 use App\Plugin\Riftbound\Game\Play\ActivationKill;
+use App\Plugin\Riftbound\Game\Play\ActivationReturn;
 use App\Plugin\Riftbound\Game\Play\ActivationSpendBuff;
 use App\Plugin\Riftbound\Game\Play\AdditionalCost;
 use App\Plugin\Riftbound\Game\Play\CardAdditionalCost;
@@ -333,6 +334,7 @@ final class AdditionalCostShape
         $spendBuff = null;
         $kill = null;
         $exhaust = null;
+        $returned = null;
         $parts = self::partsOf($node);
 
         if ($parts === []) {
@@ -380,17 +382,24 @@ final class AdditionalCostShape
 
             // 428.1.a / 414.4 (task-156) — `#tuer-ou-epuiser` : les deux composantes qui désignent un
             // objet du Board par un FILTRE, lu par le lecteur de cibles du compilateur.
-            if (in_array($part['kind'] ?? null, ['kill', 'exhaust'], true)) {
+            // 124 / 356.2.a.1 (task-165) — le renvoi en main, la troisième composante qui désigne par
+            // un FILTRE (`Legion Quartermaster`).
+            if (in_array($part['kind'] ?? null, ['kill', 'exhaust', 'return'], true)) {
                 $designated = self::designationOf($part, $readers);
+                $slot = match (true) {
+                    $designated instanceof ActivationKill => $kill,
+                    $designated instanceof ActivationReturn => $returned,
+                    default => $exhaust,
+                };
 
-                if ($designated === null
-                    || ($designated instanceof ActivationKill ? $kill : $exhaust) !== null
-                ) {
+                if ($designated === null || $slot !== null) {
                     return null;
                 }
 
                 if ($designated instanceof ActivationKill) {
                     $kill = $designated;
+                } elseif ($designated instanceof ActivationReturn) {
+                    $returned = $designated;
                 } else {
                     $exhaust = $designated;
                 }
@@ -448,6 +457,7 @@ final class AdditionalCostShape
             kill: $kill,
             spendBuff: $spendBuff,
             exhaust: $exhaust,
+            returned: $returned,
         );
     }
 
@@ -464,7 +474,7 @@ final class AdditionalCostShape
      *
      * @param array<string, mixed> $part
      */
-    private static function designationOf(array $part, ?AdditionalCostReaders $readers): ActivationKill|ActivationExhaust|null
+    private static function designationOf(array $part, ?AdditionalCostReaders $readers): ActivationKill|ActivationExhaust|ActivationReturn|null
     {
         $verb = $part['kind'] ?? null;
         $requirement = $readers === null || !is_string($verb) ? null : ($readers->designation)($part, $verb);
@@ -481,7 +491,11 @@ final class AdditionalCostShape
             return null;
         }
 
-        return $verb === 'kill' ? new ActivationKill($requirement, $anyNumber) : new ActivationExhaust($requirement);
+        return match ($verb) {
+            'kill' => new ActivationKill($requirement, $anyNumber),
+            'return' => new ActivationReturn($requirement),
+            default => new ActivationExhaust($requirement),
+        };
     }
 
     /**

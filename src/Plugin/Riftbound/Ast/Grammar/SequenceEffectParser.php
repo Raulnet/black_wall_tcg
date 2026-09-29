@@ -3967,8 +3967,8 @@ final class SequenceEffectParser
             return count($joined) === 1 ? $joined[0] : ['kind' => 'sequence', 'steps' => $joined];
         }
 
-        // "you may DRAW 1 OR BUFF ME" (Buhru Captain sfd-091-221), "READY a unit OR EXHAUST a
-        // legend" (Royal Entourage sfd-039-221) - the same two-clause split, joined by "or".
+        // "you may DRAW 1 OR BUFF ME" (Buhru Captain sfd-091-221), "READY OR EXHAUST a legend"
+        // (Royal Entourage sfd-039-221) - the same two-clause split, joined by "or".
         // The connector is the whole difference in meaning: "and" does both, "or" does one,
         // so this produces a ChoiceEffectNode where the branch above produces a sequence.
         // Doing them in one matcher with a flag would hide exactly the distinction that
@@ -6034,6 +6034,17 @@ final class SequenceEffectParser
         // them" does not, and the residue is what tells them apart.
         if (($first['_unparsedContext'] ?? []) !== [] || ($second['_unparsedContext'] ?? []) !== []) {
             return null;
+        }
+
+        // "READY OR EXHAUST a legend" (Royal Entourage sfd-039-221) - two verbs sharing ONE object:
+        // the first half is the bare verb, and the object printed after the second verb is the
+        // object of both (rule 355.9.a.4: the legend is what either mode acts on). Left alone,
+        // the first mode is a `ready` with no target at all. Only a first half that is exactly
+        // one verb borrows, and only an object the second half actually parsed.
+        if ($orIndex === 1 && ($first['kind'] ?? null) === 'action' && ($first['target'] ?? null) === null
+            && ($second['kind'] ?? null) === 'action' && is_array($second['target'] ?? null)
+        ) {
+            $first['target'] = $second['target'];
         }
 
         return [$first, $second];

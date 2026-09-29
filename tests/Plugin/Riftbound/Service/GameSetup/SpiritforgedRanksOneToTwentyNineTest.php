@@ -220,14 +220,14 @@ final class SpiritforgedRanksOneToTwentyNineTest extends KernelTestCase
         self::assertTrue($steps[1]->attachesChosen, 'rule 434 : à la source');
     }
 
-    /** 416 / 383.3.b — le recyclage d'une unité du Board se lit ; la remise « notée » ne se lit pas encore. */
+    /** 416 / 383.3.b — le recyclage d'une unité du Board se lit ; la task-165 lit la remise NOTÉE (808.1.d.3). */
     public function test_rumble_descends_to_the_might_it_would_have_to_remember(): void
     {
         $this->skipWithoutArtifacts();
 
         $compilation = $this->compiler()->compile(self::RUMBLE);
         self::assertFalse($compilation->isExecutable);
-        self::assertSame('play:cost_reduction:stat_ref', $compilation->detail, 'rule 808.1.d.3 : écart nommé');
+        self::assertSame('cost_gated:resolution:then:play', $compilation->detail, 'task-165 : la seconde désignation');
     }
 
     /** 805 / 419.1.a — `[Accelerate]` offert hors de la main seulement, tant que Rek'Sai est là. */

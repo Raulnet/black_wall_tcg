@@ -149,6 +149,11 @@ final readonly class ActivationCosts
          * demande pas — et « *[Exhaust]:* » n'en est pas un : c'est `ActivationCost::Exhaust`.
          */
         public ?ActivationExhaust $exhaust = null,
+        /**
+         * 124 / 356.2.a.1 (task-165) — un objet ami du Board rendu à la main de son propriétaire
+         * (`Legion Quartermaster`, {@see ActivationReturn}), `null` quand le coût n'en demande aucun.
+         */
+        public ?ActivationReturn $returned = null,
     ) {
     }
 
@@ -171,6 +176,7 @@ final readonly class ActivationCosts
             + ($this->kill === null ? 0 : 1)
             + ($this->spendBuff === null ? 0 : 1)
             + ($this->exhaust === null ? 0 : 1)
+            + ($this->returned === null ? 0 : 1)
             + ($this->recycle === null ? 0 : $this->recycle->amount);
     }
 
@@ -225,21 +231,28 @@ final readonly class ActivationCosts
         // 414.4 (task-156) — l'objet épuisé se range après le buff et avant le recyclage : la même
         // convention nommée, et aucune carte n'écrit les deux.
         $exhausted = $this->exhaust === null ? 0 : 1;
+        // 124 (task-165) — l'objet rendu se range après l'épuisement et avant le recyclage : la même
+        // convention nommée, et aucune carte n'écrit les deux.
+        $returned = $this->returned === null ? 0 : 1;
 
-        if ($this->discard !== null && $remaining > $recycled + $killed + $spent + $exhausted) {
+        if ($this->discard !== null && $remaining > $recycled + $killed + $spent + $exhausted + $returned) {
             return ActivationCostComponent::Discard;
         }
 
-        if ($this->kill !== null && $remaining > $recycled + $spent + $exhausted) {
+        if ($this->kill !== null && $remaining > $recycled + $spent + $exhausted + $returned) {
             return ActivationCostComponent::Kill;
         }
 
-        if ($this->spendBuff !== null && $remaining > $recycled + $exhausted) {
+        if ($this->spendBuff !== null && $remaining > $recycled + $exhausted + $returned) {
             return ActivationCostComponent::SpendBuff;
         }
 
-        if ($this->exhaust !== null && $remaining > $recycled) {
+        if ($this->exhaust !== null && $remaining > $recycled + $returned) {
             return ActivationCostComponent::Exhaust;
+        }
+
+        if ($this->returned !== null && $remaining > $recycled) {
+            return ActivationCostComponent::Return;
         }
 
         return $this->recycle === null ? null : ActivationCostComponent::Recycle;
@@ -260,6 +273,7 @@ final readonly class ActivationCosts
             ActivationCostComponent::Kill => $this->kill?->requirement,
             ActivationCostComponent::SpendBuff => $this->spendBuff?->requirement,
             ActivationCostComponent::Exhaust => $this->exhaust?->requirement,
+            ActivationCostComponent::Return => $this->returned?->requirement,
         };
     }
 
@@ -327,6 +341,11 @@ final readonly class ActivationCosts
             // 414.4 (task-156) — un objet DÉSIGNÉ et épuisé, jamais la source (`exhaust`, sans
             // montant, est « *[Exhaust]:* ») : la forme de `kill:1`.
             $identifiers[] = 'exhaust:1';
+        }
+
+        if ($this->returned !== null) {
+            // 124 (task-165) — un objet DÉSIGNÉ et rendu à la main : la forme de `kill:1`.
+            $identifiers[] = 'return:1';
         }
 
         if ($this->discard !== null) {

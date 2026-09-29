@@ -451,7 +451,11 @@ final readonly class RiftboundPlayableCards
 
             $effect = $this->effects->compileAt($address, $outer->delayedStepIndex)->effect;
 
-            return ($effect?->steps[$head->stepIndex] ?? null)?->limitedPlayStep()?->play?->cost;
+            $terms = ($effect?->steps[$head->stepIndex] ?? null)?->limitedPlayStep()?->play?->cost;
+
+            // 808.1.d.3 (task-165) — une remise égale à la Might NOTÉE au paiement se lit sur l'item
+            // qui résout (`LimitedPlayCost` `#une-remise-notee`).
+            return $terms?->reductionNotedAt === null ? $terms : $terms->withNotedMight($outer->notedMight($terms->reductionNotedAt));
         }
 
         return null;

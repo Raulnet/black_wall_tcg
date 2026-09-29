@@ -2546,6 +2546,39 @@ final readonly class PlayCard
     }
 
     /**
+     * <a id="rendre-pour-payer"></a>
+     * **124 / 356.2.a.1 — le contrôleur désigne UN objet ami du Board, et il retourne dans la main
+     * de son propriétaire** (task-165, `Legion Quartermaster`, {@see ActivationReturn}).
+     *
+     * Le jumeau de {@see self::exhaustForCost()} : même arrêt, même garde de siège, et la Game Action
+     * est le point de passage unique du *bounce* ({@see ReturnToHand}), qui crie `returned`.
+     *
+     * @throws TurnRuleViolationException 416.3 / 124 — rien n'attend, pas ce siège, ou pas cet objet
+     */
+    public function returnForCost(Boardgame $game, int $seatIndex, string $instanceId): CardInstance
+    {
+        $suspended = $this->assertPayingActivationCost($game, $seatIndex);
+        $card = $game->findCard($instanceId);
+
+        if ($card === null
+            || $game->locationOf($instanceId) === null
+            || $card->controllerIndex() !== $suspended->seatIndex
+        ) {
+            throw new TurnRuleViolationException(
+                sprintf('Rule 124: "%s" is not a friendly object on the board.', $instanceId),
+                '124',
+                RefusalCode::ActionNotOffered,
+            );
+        }
+
+        (new ReturnToHand(new ZoneTransfer()))->perform($game, $card);
+        $this->cleanup->becomesOutstanding($game, CleanupTrigger::StatusChanged);
+        $game->answerSuspendedResolution();
+
+        return $card;
+    }
+
+    /**
      * <a id="recycler-du-trash"></a>
      * **416.6 — le contrôleur désigne UNE carte de son Trash, et elle est recyclée** (task-156,
      * `Dr. Mundo, Expert`, {@see SuspensionStage::TrashChoice}).

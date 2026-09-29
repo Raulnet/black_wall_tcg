@@ -163,6 +163,17 @@ final class ChainItem implements \JsonSerializable
     public const ADDITIONAL_SPEND_BUFF_PREFIX = 'additional_spend_buff';
 
     /**
+     * <a id="la-might-notee"></a>
+     * **808.1.d.3 / 710 — la Might NOTÉE d'une unité qu'un coût payé en résolution a fait partir**
+     * (task-165, schéma 1.69, `Rumble, Hotheaded` : « *Reduce its Energy cost by the Might of the unit
+     * you recycled* »). Une clef par rang (`noted_might:{rang}` → entier), écrite par l'exécuteur au
+     * paiement, AVANT le départ ({@see \App\Plugin\Riftbound\Game\Action\DepartureNote}), et relue par
+     * le jeu en résolution que ce même item a parqué : l'unité est sous le Main Deck quand le prix se
+     * chiffre, et sa Might n'y vaut plus que l'imprimée (711).
+     */
+    public const NOTED_MIGHT_PREFIX = 'noted_might';
+
+    /**
      * 444.1 — voir `#lenergie-payee`. Hors du constructeur parce que ce n'est pas un fait de
      * l'étape 2 : l'item existe **avant** que quoi que ce soit soit payé (337.1).
      */
@@ -652,6 +663,20 @@ final class ChainItem implements \JsonSerializable
         $this->choose(self::ADDITIONAL_SPEND_BUFF_PREFIX . ':' . $this->buffsSpentForAdditionalCost(), $instanceId);
     }
 
+    /** 808.1.d.3 — `#la-might-notee` : la Might de l'unité partie au paiement de ce rang. */
+    public function recordNotedMight(int $rank, int $might): void
+    {
+        $this->choose(self::NOTED_MIGHT_PREFIX . ':' . $rank, $might);
+    }
+
+    /** 808.1.d.3 — `#la-might-notee`, ou `null` quand rien n'a été noté à ce rang. */
+    public function notedMight(int $rank): ?int
+    {
+        $might = $this->choices[self::NOTED_MIGHT_PREFIX . ':' . $rank] ?? null;
+
+        return is_int($might) ? $might : null;
+    }
+
     public function status(): ChainItemStatus
     {
         return $this->status;
@@ -788,6 +813,12 @@ final class ChainItem implements \JsonSerializable
             // est la lecture EXACTE : le compilateur refusait `additional_cost:optional:spend_buff:cost_modifier`.
             if (str_starts_with((string) $key, self::ADDITIONAL_SPEND_BUFF_PREFIX . ':') && !is_string($value)) {
                 throw new \UnexpectedValueException(sprintf('Rule 702.2.b: "%s" does not name a unit.', $key));
+            }
+
+            // 808.1.d.3 (schéma 1.69) — `#la-might-notee`. Absente d'un état 1.68, et « rien de
+            // noté » en est la lecture EXACTE : le compilateur refusait `play:cost_reduction:stat_ref`.
+            if (str_starts_with((string) $key, self::NOTED_MIGHT_PREFIX . ':') && !is_int($value)) {
+                throw new \UnexpectedValueException(sprintf('Rule 808.1.d.3: "%s" does not note a Might.', $key));
             }
         }
 

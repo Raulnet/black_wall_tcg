@@ -114,7 +114,7 @@ final readonly class RiftboundTargetChoice implements NewChoicesReader
      */
     public function costDesignations(Boardgame $board, int $seatIndex, ActivationCosts $costs): bool
     {
-        foreach ([$costs->kill?->requirement, $costs->spendBuff?->requirement, $costs->exhaust?->requirement] as $requirement) {
+        foreach ([$costs->kill?->requirement, $costs->spendBuff?->requirement, $costs->exhaust?->requirement, $costs->returned?->requirement] as $requirement) {
             if ($requirement !== null && $this->targets->legalFor($board, $seatIndex, $requirement) === []) {
                 return false;
             }

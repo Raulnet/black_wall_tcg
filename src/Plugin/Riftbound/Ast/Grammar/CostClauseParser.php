@@ -236,6 +236,11 @@ final class CostClauseParser
             // performed as an effect. Its own CostNode kind (schema 2.130),
             // exactly like the exhaust/kill/banish action-costs beside it.
             'disempower' => $this->parseDisempower($rest),
+            // "As an additional cost to play me, RETURN a friendly gear TO ITS OWNER'S HAND."
+            // (Legion Quartermaster sfd-044-221) - the bounce of rule 124 paid as a mandatory
+            // additional cost (356.2.a.1, 357.2). Its own CostNode kind (schema 2.166): the
+            // destination is fixed by the phrase and never varies, so only the object is stored.
+            'return' => $this->parseReturn($rest),
             default => null,
         };
 
@@ -442,6 +447,26 @@ final class CostClauseParser
         }
 
         return ['kind' => 'kill', 'target' => $target];
+    }
+
+    /**
+     * "return a friendly gear to its owner's hand" - the object, and only when the phrase ends on
+     * the owner's hand: any other destination would be a different action, left unresolved.
+     *
+     * @param list<string> $words words after "return"
+     * @return array<string, mixed>|null
+     */
+    private function parseReturn(array $words): ?array
+    {
+        $targetMatch = $this->targetParser->parse($words);
+
+        if ($targetMatch === null
+            || array_slice($words, $targetMatch['consumed']) !== ['to', 'its', "owner's", 'hand']
+        ) {
+            return null;
+        }
+
+        return ['kind' => 'return', 'target' => $targetMatch['target']];
     }
 
     /** @param list<string> $words words after "exhaust" (bare word form) */

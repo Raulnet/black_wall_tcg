@@ -9897,7 +9897,7 @@ final readonly class RiftboundEffectCompiler
             return;
         }
 
-        $steps[] = $this->costGatedStep($node, $bindings, $looksBack);
+        $steps[] = $this->costGatedStep($node, $bindings, $looksBack, count($steps));
     }
 
     /**
@@ -10090,8 +10090,17 @@ final readonly class RiftboundEffectCompiler
      *
      * @throws EffectNotCompilable
      */
-    private function costGatedStep(array $node, array $bindings, bool $looksBack = false): EffectStep
+    private function costGatedStep(array $node, array $bindings, bool $looksBack = false, ?int $rank = null): EffectStep
     {
+        // 359.3.e.14 / 808.1.d.3 (task-165) — l'objet que le coût DÉSIGNE est lié au rang de la
+        // porte, où la table de cibles le porte : « *the Might of the unit you recycled* »
+        // (`Rumble, Hotheaded`) le relit depuis le `then` (`PlayEffectShape` `#une-remise-notee`).
+        $costBinding = is_array($node['cost'] ?? null) ? ($node['cost']['target']['bindingId'] ?? null) : null;
+
+        if ($rank !== null && is_string($costBinding)) {
+            $bindings[$costBinding] = $rank;
+        }
+
         $then = $this->branchSteps($node['then'] ?? null, $bindings, 'then', $looksBack, 'cost_gated:resolution');
 
         if ($then === []) {
@@ -10421,10 +10430,11 @@ final readonly class RiftboundEffectCompiler
      * **toujours faux** (711 : hors du Board, la Might vaut l'imprimée, et 359.3.e.12 la rend
      * indéfinie), et `alone` compterait des unités à une Location que la carte a quittée.
      *
-     * Le refus est donc posé **avant** de regarder la forme, parce qu'il vaut quelle qu'elle soit —
-     * et il est nommé `conditional:look_back`, ce que le ⚖️ n°1 de la task-35 a tranché (option A).
-     * Ce qui le débloquerait est un **instantané** de l'objet pris au Kill, donc un état de plus sur
-     * le plateau : un chantier à part, avec son compte de cartes.
+     * La question est donc posée à la **note** prise au Kill et jamais au plateau (808.1.d.3,
+     * task-165) : deux formes s'y lisent — la solitude et le seuil de 708 —, lues par
+     * {@see DepartureNoteConditionShape} sur la charge utile du fait (`EventFact`
+     * `#la-note-de-depart`, schéma 1.69). Toute autre forme reste refusée **avant** d'être regardée,
+     * sous `conditional:look_back`, ce que le ⚖️ n°1 de la task-35 a tranché (option A).
      *
      * **La détection est celle de `GameEvent::looksBack()`** et jamais une lecture de temps
      * grammatical : c'est l'ÉVÉNEMENT qui dit que l'objet a pu quitter sa zone, et c'est déjà la
@@ -10446,7 +10456,10 @@ final readonly class RiftboundEffectCompiler
         // 359.3.e.13 / 808.1.d.3 — la condition d'un Deathknell parle d'un PASSÉ. Voir
         // `#look-back` : le refus est posé AVANT la forme, parce qu'il vaut quelle qu'elle soit.
         if ($looksBack) {
-            throw new EffectNotCompilable(EffectCompilationRefusal::UnsupportedNode, 'conditional:look_back');
+            // 808.1.d.3 (task-165) — la NOTE prise au départ tranche deux formes, la solitude et le
+            // seuil de 708 ({@see DepartureNoteConditionShape}) ; toute autre garde son refus.
+            return [DepartureNoteConditionShape::read($condition)
+                ?? throw new EffectNotCompilable(EffectCompilationRefusal::UnsupportedNode, 'conditional:look_back'), null];
         }
 
         $kind = is_string($condition['kind'] ?? null) ? $condition['kind'] : 'malformed';
@@ -12204,7 +12217,7 @@ final readonly class RiftboundEffectCompiler
         // `#la-main-par-defaut`).
         $node = $effect === ExecutableEffect::Play ? PlayEffectShape::withDefaultOrigin($node) : $node;
         $limitedPlay = $effect === ExecutableEffect::Play
-            ? PlayEffectShape::read($node, $this->boundEffect($node['target'] ?? null, $bindings, $steps))
+            ? PlayEffectShape::read($node, $this->boundEffect($node['target'] ?? null, $bindings, $steps), $bindings)
             : null;
 
         // 355.5 / 355.9 — un effet qui cible porte désormais sa contrainte, ou fait refuser la
