@@ -218,12 +218,20 @@ lie « *for each buff you spend* » à la liaison du coût ; `ActivationSpendBuf
 task-164 — `Rumble, Hotheaded`). L'unité se désigne à l'étape 2 et se recycle au paiement, sous le Main Deck de son
 propriétaire (`EffectExecutor` `#recycler-du-board`), et sa Might est NOTÉE avant le départ sur l'item qui résout
 (808.1.d.3, `ChainItem` `#la-might-notee`, schéma 1.69) : la remise « *by the Might of the unit you recycled* » la
-relit (`LimitedPlayCost` `#une-remise-notee`). **`Rumble` reste refusée** sous `cost_gated:resolution:then:play` :
-le Mech à jouer est une SECONDE désignation dans le `then` d'une porte qui en porte déjà une (`Jayce, Man of
-Progress` partage ce refus). Mesures : [task-164](../../../../../docs/tasks/task-164-against-the-odds-angle-shot-battering-ram-et-les-sept-suivantes-de-sfd.md#mesures), [task-165](../../../../../docs/tasks/task-165-lonely-poro-royal-entourage-emperors-divide-et-les-sept-suivantes-de-sfd.md#mesures).
+relit (`LimitedPlayCost` `#une-remise-notee`), au chiffrage comme au paiement du jeu en résolution (`PlayCard::playByEffect()`).
+Le Mech à jouer est désigné au rang d'avant la porte ([`04-cout-en-resolution.md#la-seconde-designation`](04-cout-en-resolution.md#la-seconde-designation)),
+et le recyclage se paie AVANT le Process of Play (`EffectExecutor` `#payer-la-designation`). Mesures : [task-164](../../../../../docs/tasks/task-164-against-the-odds-angle-shot-battering-ram-et-les-sept-suivantes-de-sfd.md#mesures), [task-165](../../../../../docs/tasks/task-165-lonely-poro-royal-entourage-emperors-divide-et-les-sept-suivantes-de-sfd.md#mesures), [task-166](../../../../../docs/tasks/task-166-tianna-crownguard-bubble-bot-frostcoat-cub-et-les-sept-suivantes-de-sfd.md#mesures).
 
 <a id="rendre-un-gear-en-cout"></a>
 **« *AS AN ADDITIONAL COST TO PLAY ME, RETURN A FRIENDLY GEAR TO ITS OWNER'S HAND* »** (356.2.a.1, 357.2, 203.3, 124,
 task-165 — `Legion Quartermaster`). CardAst 2.166 `ReturnCostNode` ; `ActivationReturn`, la sixième composante qui
 désigne, payée par `PlayCard::returnForCost()` au geste unique du *bounce* (`ReturnToHand`). Obligatoire : sans gear
 ami, la carte n'est pas offerte. Mesure : [task-165](../../../../../docs/tasks/task-165-lonely-poro-royal-entourage-emperors-divide-et-les-sept-suivantes-de-sfd.md#mesures).
+
+<a id="epuiser-sa-legende"></a>
+**« *YOU MAY EXHAUST YOUR LEGEND AS AN ADDITIONAL COST* » : LA légende, puisqu'un joueur n'en a qu'une** (103.1, 414.4,
+356.2.b.1, task-166 — `Bard, Mercurial`). La grammaire écrit `each` sur le possessif ; `additionalCostDesignation()` le
+lit `a` pour une légende amie, et l'épuisement désigne une légende prête (414.4). La carte descend sur la destination
+de son Move, `move:to:battlefield:filter:is_open` (170.11.c) : « *any number of your units to an open battlefield* »
+est une population dans une branche `conditional` vers une case bornée, trois choses qu'une branche ne porte pas.
+Mesure : [task-166](../../../../../docs/tasks/task-166-tianna-crownguard-bubble-bot-frostcoat-cub-et-les-sept-suivantes-de-sfd.md#mesures).

@@ -274,3 +274,18 @@ somme à celui de l'unité (814.2). Mesure : [task-159](../../../../../docs/task
 436.1, task-164 — `Void Hatchling`, `replacement:reveal`). La question du recyclage devrait s'insérer devant chaque
 révélation du Main Deck d'un AUTRE effet sans que le pas rejoué la repose ; `RiftboundPredictChoice` ne sert qu'un
 pas `predict` de l'effet qui résout. Chantier nommé : les Replacements d'un événement autre que la mort. Mesure : [task-164](../../../../../docs/tasks/task-164-against-the-odds-angle-shot-battering-ram-et-les-sept-suivantes-de-sfd.md#mesures).
+
+<a id="jouer-sans-lenergie"></a>
+**« *YOU MAY PLAY A GEAR … FROM HAND THIS TURN, IGNORING ITS ENERGY COST* » EST UNE PERMISSION DE COÛT DU TOUR** (356.1.b.2,
+390.4, 419.1.a, task-166 — `Jayce, Man of Progress`). `DelayedInstruction::$waivesEnergyCost` + `$applies` (le type et le
+coût imprimé, 206) ; `CostResolver` met l'Énergie de BASE à zéro pour une carte admise jouée depuis la main (la Power
+reste due, un surcoût s'ajoute encore) et la consomme au paiement (`first`). **Écart nommé** : la première carte admise
+jouée de la main la consomme.
+
+<a id="un-repeat-a-son-cout"></a>
+**« *GIVE THE NEXT SPELL YOU PLAY THIS TURN [REPEAT] EQUAL TO ITS COST* » EST UN `[REPEAT]` OFFERT À L'OFFRE** (820.1.c,
+820.1.d, 206, 390.4, task-166 — `Temporal Portal`, ⚖️ n°1 en A ; `The Academy`). `DelayedInstruction::$grantsRepeatAtItsCost` ;
+`CostResolver::grantedRepeatCost()` rend le coût imprimé de la carte admise, que l'offre lit à côté du `[Repeat]` imprimé ;
+déclarer la répétition déroule l'effet par la concaténation de la task-82 ; le prochain sort joué consomme l'entrée.
+**Écart nommé** : une carte qui imprime déjà un `[Repeat]` ne reçoit pas le second (820.1.c.2 — l'offre n'énumère
+qu'une instance). Mesure : [task-166](../../../../../docs/tasks/task-166-tianna-crownguard-bubble-bot-frostcoat-cub-et-les-sept-suivantes-de-sfd.md#mesures).

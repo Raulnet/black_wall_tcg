@@ -299,3 +299,16 @@ task-165 — `Jax, Unmatched`). `QuickDrawGrantShape` le lit en `GrantedPermissi
 `RiftboundEffectCompiler::wouldHaveReaction()`) et au détecteur (l'attache de la 819.1.d sur le `card_played` parti
 de la main). Écart nommé : l'accord est relu à la détection, une source partie entre le jeu et la détection ne
 l'accorde plus. Mesure : [task-165](../../../../../docs/tasks/task-165-lonely-poro-royal-entourage-emperors-divide-et-les-sept-suivantes-de-sfd.md#mesures).
+
+<a id="ne-pas-marquer"></a>
+**« *OPPONENTS CAN'T SCORE POINTS* » RETIRE LE GAIN DE LA 471.1, PAS LE SCORE** (468, 469, 471.1, 054.1, 383.4.c.2.c,
+383.4.d.2.c, task-166 — `Tianna Crownguard`). `PassivePermission::ScorePoints`, un droit retiré aux ADVERSAIRES du
+contrôleur de la source, lu par `PermissionRestrictions::forbidsSeat()` aux deux sites du Score (`ScoreHolds`,
+`CombatProcess::conquer()`) : le Conquer ou le Hold a lieu, le Battlefield est scoré (470), ses capacités partent. Un
+`gain_point` d'effet n'est pas un Score (468.1) et passe.
+
+<a id="le-facteur-des-attaches"></a>
+**« *EACH EQUIPMENT ATTACHED TO ME GIVES DOUBLE ITS BASE MIGHT BONUS* » EST UN FACTEUR SUR UN TERME** (137.1, 137.3,
+477.3.d, 718.4, task-166 — `Gearhead`). `AttachedMightBonusShape` ; `PrintedCharacteristics::attachedMightBonusFactor()`
+multiplie la valeur imprimée de chaque attaché dans `LayersResolver` `#le-facteur`, et ce terme seul — ce n'est pas la
+432. Mesure : [task-166](../../../../../docs/tasks/task-166-tianna-crownguard-bubble-bot-frostcoat-cub-et-les-sept-suivantes-de-sfd.md#mesures).

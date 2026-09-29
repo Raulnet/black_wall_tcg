@@ -197,3 +197,18 @@ l'exécuteur LEVAIT (`Rule 340.1: instruction "cost_gated" is neither a Game Act
 effect`) — trouvé par la paire `Renekton Nexus` / `Garen Proving Grounds`, qui plantait à la première
 graine. Elle garde désormais `conditional:branch:cost_gated:suspends` ; ce qui la rouvrirait est une
 continuation qui reprenne DANS une branche. Mesure : [task-159](../../../../../docs/tasks/task-159-les-neuf-battlefields-dogn.md#mesures).
+
+<a id="la-seconde-designation"></a>
+**LA SECONDE DÉSIGNATION D'UNE PORTE QUI DÉSIGNE DÉJÀ SE FAIT AU RANG D'AVANT LA PORTE** (355.5, 359.3.e.14, 419.3,
+task-166 — `Rumble, Hotheaded`). Un pas de branche ne porte pas de cible ; quand le `then` d'une porte optionnelle est
+UNE action à cible décrite, sa cible est hissée en désignation (`gate_then_designation`, un littéral) juste avant la
+porte, et le `then` agit sur cette liaison (`RiftboundEffectCompiler` `#la-seconde-designation`). Un Trash propre se
+désigne (`chooseZone()`), et `PlayEffectShape` joue la carte qu'une désignation a nommée dans la zone d'où elle part.
+**Écart nommé** : la désignation se fait à l'étape 2 et non en résolution, comme l'Equipment d'`Azir`. Une porte nichée
+dans une branche y pousse sa désignation et garde un refus (`conditional:then:choose`, `Piltover Enforcer`).
+
+<a id="une-inscription-derriere-une-porte"></a>
+**UNE INSCRIPTION SEULE DERRIÈRE UNE PORTE PORTE LE RANG DE LA PORTE** (390, 383.3.a.3, task-166 — `Jayce, Man of
+Progress`). `branchSteps()` admet une `DelayedInstruction` quand elle est le seul pas du `then` d'une porte de coût ;
+`payCostGate()` l'exécute au rang de la porte avec l'adresse de l'effet, et `delayedAt()` la retrouve à ce rang dans le
+`then`. Mesure : [task-166](../../../../../docs/tasks/task-166-tianna-crownguard-bubble-bot-frostcoat-cub-et-les-sept-suivantes-de-sfd.md#mesures).

@@ -330,3 +330,11 @@ Mesure : [task-165](../../../../../docs/tasks/task-165-lonely-poro-royal-entoura
 borne la population aux cartes attachées à l'objet du rang lié. « *If it's equipped, you may attach one of its
 Equipment to me* » compile en UNE attache vers la source d'au plus un Equipment : une unité non équipée n'offre
 aucune candidate. Écart nommé : la désignation se fait à l'étape 2. Mesure : [task-165](../../../../../docs/tasks/task-165-lonely-poro-royal-entourage-emperors-divide-et-les-sept-suivantes-de-sfd.md#mesures).
+
+<a id="le-plafond-dun-objet-du-board"></a>
+### Un objet du Board se borne aussi par son coût IMPRIMÉ (206, 185.3.a.1)
+
+« *Kill a gear with Energy cost no more than [1]* » (`Pickpocket`, task-166) : quand toutes les `statComparisons`
+d'une cible portent sur un coût, `TargetCostBound` s'applique à un objet du Board comme à une carte en zone — l'imprimé,
+et un token vaut zéro. La grammaire lit ce plafond sur un coût `kill` (`CostClauseParser::energyCeiling()`) au lieu de
+l'aveu `unrecordedRestriction`. Mesure : [task-166](../../../../../docs/tasks/task-166-tianna-crownguard-bubble-bot-frostcoat-cub-et-les-sept-suivantes-de-sfd.md#mesures).

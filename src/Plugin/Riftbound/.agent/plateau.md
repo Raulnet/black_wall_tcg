@@ -699,6 +699,16 @@ sur le plateau et non sur la pile ; un Equipment offert en `[Reaction]` par `Jax
 Reaction, et son attache de la 819.1.d pose la question de cible ordinaire. Les chemins sont tenus par le moteur
 (`SpiritforgedRanksThirtySixToFiftyNineTest`), jamais par le navigateur.
 
+<a id="deux-fenetres-du-tour-au-navigateur"></a>
+**CE QUE LA TASK-166 SERT SANS L'AVOIR JAMAIS MONTRÉ** (task-166, consigné, zéro ligne de JS). Trois formes : la carte
+du Trash que `Rumble, Hotheaded` désigne à l'étape 2 (`#la-seconde-designation`) est une candidate en zone publique,
+servie comme les autres cibles en zone, mais aucune bulle ne dit « *le Mech que vous jouerez si vous recyclez* » ; les
+deux fenêtres du tour — l'Énergie ignorée de `Jayce, Man of Progress` et le `[Repeat]` accordé par `Temporal Portal` —
+ne se voient qu'à travers le prix et la forme `repeat` que l'offre sert, sans marqueur de la fenêtre elle-même ; et un
+Score que `Tianna Crownguard` interdit n'est signalé nulle part (le Battlefield passe au contrôleur, le compteur de
+points ne bouge pas). Les chemins sont tenus par le moteur (`SpiritforgedRanksSixtyToEightyFourTest`), jamais par le
+navigateur.
+
 <a id="le-bannissement-na-aucune-case"></a>
 **LE BANNISSEMENT N'A AUCUNE CASE SUR LE PLATEAU** (task-94, **zéro ligne de JS écrite**). La 108.6
 en fait une zone **publique** — au même titre que le Trash (108.2.d), qui a son tiroir depuis la
