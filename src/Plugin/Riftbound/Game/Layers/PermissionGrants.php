@@ -6,6 +6,7 @@ namespace App\Plugin\Riftbound\Game\Layers;
 
 use App\Plugin\Riftbound\Game\Boardgame;
 use App\Plugin\Riftbound\Game\CardInstance;
+use App\Plugin\Riftbound\Game\Play\TargetTag;
 use App\Plugin\Riftbound\Game\Trigger\EventFacts;
 use App\Plugin\Riftbound\Game\ZoneId;
 
@@ -88,6 +89,21 @@ final readonly class PermissionGrants
         }
 
         return false;
+    }
+
+    /**
+     * **819 / 366.2.a — cette carte, jouée depuis cette zone, a-t-elle `[Quick-Draw]` par une
+     * passive vivante ?** (task-165, `QuickDrawGrantShape` `#un-mot-clef-lu-en-main`)
+     *
+     * Trois conditions, toutes de la carte de `Jax, Unmatched` : la carte part de la MAIN, elle porte
+     * le tag `Equipment` (133.8.a), et une passive AMIE l'accorde. Le seul lecteur des deux sites qui
+     * en ont besoin — l'offre (819.1.b) et le détecteur (819.1.d).
+     */
+    public function grantsQuickDraw(Boardgame $game, int $seatIndex, CardInstance $card, ?ZoneId $origin): bool
+    {
+        return $origin === ZoneId::Hand
+            && in_array(TargetTag::Equipment->value, $this->printed->tagsOf($card), true)
+            && $this->grantsToPlayedUnit($game, $seatIndex, GrantedPermission::QuickDrawInHand);
     }
 
     /**

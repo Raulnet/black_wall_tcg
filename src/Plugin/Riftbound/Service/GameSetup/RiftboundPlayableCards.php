@@ -708,6 +708,7 @@ final readonly class RiftboundPlayableCards
                     $seatIndex,
                     null,
                     fromFacedown: $hiddenAt !== null,
+                    quickDrawnInHand: $this->playPermissions->grantsQuickDraw($board, $seatIndex, $instanceId),
                 ),
                 // 308.1.a — la même logique, pour l'autre état : un Showdown ouvre `[Action]` et
                 // `[Reaction]`, un Closed State la seconde seule.

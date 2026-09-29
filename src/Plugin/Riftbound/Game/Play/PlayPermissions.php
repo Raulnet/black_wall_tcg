@@ -168,6 +168,15 @@ final readonly class PlayPermissions
      * `#accelerer-hors-de-la-main`). Une origine inconnue n'en satisfait aucune : le moteur offre
      * MOINS que la carte (la stance de `PlayOriginRequirement`).
      */
+    public function grantsQuickDraw(Boardgame $game, int $seatIndex, string $instanceId): bool
+    {
+        // 819 / 366.2.a (task-165) — la carte est-elle EN MAIN de ce siège, et une passive amie lui
+        // accorde-t-elle `[Quick-Draw]` ? (`PermissionGrants::grantsQuickDraw()`)
+        $card = $game->player($seatIndex)->hand->find($instanceId);
+
+        return $card !== null && $this->grants->grantsQuickDraw($game, $seatIndex, $card, ZoneId::Hand);
+    }
+
     public function grantsAccelerate(Boardgame $game, int $seatIndex, ?ZoneId $origin): bool
     {
         return $origin !== null && $origin !== ZoneId::Hand
@@ -338,7 +347,8 @@ final readonly class PlayPermissions
                 GrantedPermission::PlayToOccupiedEnemyBattlefield => $this->isAnOccupiedEnemyBattlefield($battlefield, $seatIndex),
                 GrantedPermission::PlayToOpenBattlefield => $this->isOpen($battlefield),
                 GrantedPermission::MoveHereFromAnywhere, GrantedPermission::MultipleBuffs,
-                GrantedPermission::HideAdditionalCardHere, GrantedPermission::AccelerateOutsideTheHand => throw new \LogicException(sprintf(
+                GrantedPermission::HideAdditionalCardHere, GrantedPermission::AccelerateOutsideTheHand,
+                GrantedPermission::QuickDrawInHand => throw new \LogicException(sprintf(
                     'Rule %s: "%s" is not a play permission and is not read by the play offer.',
                     $permission->rule(),
                     $permission->value,

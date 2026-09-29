@@ -175,6 +175,16 @@ final readonly class TriggerListener
          * `#le-trash-se-decrit`), le détecteur balaie les Trashes pour elle seule.
          */
         public bool $listensFromTrash = false,
+        /**
+         * <a id="lattache-a-moi"></a>
+         * **434 / 818.2.a — les TAGS que la carte ATTACHÉE doit porter** (task-165, « *When you
+         * attach an Equipment to me* »), `[]` partout ailleurs : le fait `attach` porte l'attaché en
+         * source et le Top-Most en participant, donc « *me* » se reconnaît par le participant et
+         * « *an Equipment* » se lit sur la source (`RiftboundEffectCompiler` `#lattache-a-moi`).
+         *
+         * @var list<string>
+         */
+        public array $attachedTags = [],
     ) {
     }
 

@@ -115,7 +115,7 @@ final class RiftboundUseRestrictionTest extends TestCase
     }
 
     /**
-     * **Les DEUX autres formes du corpus sont refusées PAR LEUR NOM** (377.2.b, 383.3.e).
+     * **La forme qui reste au corpus est refusée PAR SON NOM** (377.2.b) — `once_per_turn` se lit depuis la task-165.
      *
      * C'est le mouvement de la tranche 1 de la task-29 et de la task-35 : un refus opaque
      * (`activated:use_restriction`, 56 cartes) devient des lignes qui disent chacune quel travail
@@ -144,8 +144,8 @@ final class RiftboundUseRestrictionTest extends TestCase
         // aucune condition d'activation. Ce que `RiftboundPocketTest` tient est la borne elle-même ;
         // ce qui reste ici est ce que le compilateur refuse encore.
 
-        // 383.3.e — « *once each turn* » demande une mémoire de tour sur l'objet. Deux cartes.
-        yield 'once_per_turn' => ['sfd-050-221', 'activated:use_restriction:once_per_turn'];
+        // 377.2.b — « *Use only once per turn* » N'EST PLUS REFUSÉ (task-165) : le registre du tour
+        // en garde la mémoire (`ActivationRestriction` `#une-fois-par-tour`).
 
         // Un journal de tour — le ⚖️ n°2 de la task-35, qui n'avait aucun producteur à trancher.
         // Deux cartes.

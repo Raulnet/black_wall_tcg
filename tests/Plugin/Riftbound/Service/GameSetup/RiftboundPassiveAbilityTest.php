@@ -23,6 +23,7 @@ use App\Plugin\Riftbound\Service\GameSetup\EffectNotCompilable;
 use App\Plugin\Riftbound\Service\GameSetup\EmpoweredAbility;
 use App\Plugin\Riftbound\Service\GameSetup\LevelAbility;
 use App\Plugin\Riftbound\Service\GameSetup\PassiveAbility;
+use App\Plugin\Riftbound\Service\GameSetup\QuickDrawGrantShape;
 use App\Plugin\Riftbound\Service\GameSetup\RiftboundEffectCompiler;
 use App\Plugin\Riftbound\Service\GameSetup\RiftboundPrintedCharacteristics;
 use App\Plugin\Riftbound\Service\GameSetup\RiftboundTokenIdentity;
@@ -908,7 +909,9 @@ final class RiftboundPassiveAbilityTest extends TestCase
                         && !LevelAbility::isDependentAbility($ability)
                         // 805 (task-164) — `[Accelerate]` accordé hors de la main n'est pas un accord
                         // de couche : `PermissionGrants` le lit (`AccelerateGrantShape`).
-                        && !AccelerateGrantShape::isAccelerateGrant($ability));
+                        && !AccelerateGrantShape::isAccelerateGrant($ability)
+                        // 819 (task-165) — `[Quick-Draw]` accordé en main, la même stance.
+                        && !QuickDrawGrantShape::isQuickDrawGrant($ability));
             }
 
             if (!$carries || !$compiler->compile($cardId)->isExecutable) {

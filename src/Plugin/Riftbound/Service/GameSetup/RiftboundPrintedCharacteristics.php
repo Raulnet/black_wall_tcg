@@ -583,8 +583,10 @@ final class RiftboundPrintedCharacteristics implements PrintedCharacteristics
             $isNamed = PassiveAbility::isPermissionGrant($ability);
             // 805 (task-164) — la TROISIÈME grammaire d'un accord ({@see AccelerateGrantShape}).
             $accelerates = AccelerateGrantShape::isAccelerateGrant($ability);
+            // 819 (task-165) — la QUATRIÈME ({@see QuickDrawGrantShape}).
+            $quickDraws = QuickDrawGrantShape::isQuickDrawGrant($ability);
 
-            if (!$isNamed && !$accelerates && !OptionalPlayShape::isOptionalPlay($ability)) {
+            if (!$isNamed && !$accelerates && !$quickDraws && !OptionalPlayShape::isOptionalPlay($ability)) {
                 continue;
             }
 
@@ -592,6 +594,7 @@ final class RiftboundPrintedCharacteristics implements PrintedCharacteristics
                 $grants = [...$grants, ...match (true) {
                     $isNamed => PassiveAbility::permissionGrantsIn($ability, $this),
                     $accelerates => AccelerateGrantShape::permissionGrantsIn($ability),
+                    $quickDraws => QuickDrawGrantShape::permissionGrantsIn($ability),
                     default => OptionalPlayShape::permissionGrantsIn($ability),
                 }];
             } catch (EffectNotCompilable) {

@@ -109,7 +109,9 @@ final readonly class Attach
         // 434 / 818.2.a — « *This is an event other Game Effects and Triggered Abilities can
         // reference.* » L'événement porte l'objet ATTACHÉ et non le porteur, pour la raison de
         // tous les autres : c'est lui qui vient de changer d'état (718).
-        $game->emit(new EmittedEvent(GameEvent::Attached, $seatIndex, $attached->instanceId));
+        // 466.3.c par analogie (task-165) — le Top-Most voyage en PARTICIPANT : « *When you attach an
+        // Equipment to ME* » l'écoute depuis le porteur (`EmittedEvent` `#participants`).
+        $game->emit(new EmittedEvent(GameEvent::Attached, $seatIndex, $attached->instanceId, [$topMost->instanceId]));
 
         return true;
     }

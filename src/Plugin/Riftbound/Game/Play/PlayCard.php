@@ -533,7 +533,13 @@ final readonly class PlayCard
     ): ChainItem {
         $source = $this->sourceOnBoard($game, $seatIndex, $instanceId);
         $this->assertActivationTiming($game, $seatIndex, $permission);
-        $this->assertUseRestriction($game, $source, $restriction);
+        $this->assertUseRestriction($game, $source, $restriction, $abilityIndex);
+
+        // 377.2.b (task-165) — l'usage borné à une fois par tour s'inscrit AU registre dès
+        // l'activation (`ActivationRestriction` `#une-fois-par-tour`).
+        if ($restriction === ActivationRestriction::OncePerTurn) {
+            $game->turnLedger()->recordAbilityUse($instanceId, $abilityIndex);
+        }
 
         // 401.1 — « *this Chain Item will not have a card representing it* », donc AUCUNE zone
         // n'est touchée : la source reste où elle est, et c'est ce qui rend l'état Closed lisible
@@ -5451,9 +5457,13 @@ final readonly class PlayCard
      *
      * @throws TurnRuleViolationException
      */
-    private function assertUseRestriction(Boardgame $game, CardInstance $source, ?ActivationRestriction $restriction): void
-    {
-        if ($restriction === null || $restriction->satisfiedBy($game, $source)) {
+    private function assertUseRestriction(
+        Boardgame $game,
+        CardInstance $source,
+        ?ActivationRestriction $restriction,
+        int $abilityIndex = 0,
+    ): void {
+        if ($restriction === null || $restriction->satisfiedBy($game, $source, $abilityIndex)) {
             return;
         }
 
@@ -5474,6 +5484,10 @@ final readonly class PlayCard
 
         if ($restriction === ActivationRestriction::AtABattlefield) {
             throw new TurnRuleViolationException($message, $restriction->rule(), RefusalCode::SourceNotAtABattlefield);
+        }
+
+        if ($restriction === ActivationRestriction::OncePerTurn) {
+            throw new TurnRuleViolationException($message, $restriction->rule(), RefusalCode::AbilityAlreadyUsedThisTurn);
         }
 
         throw new TurnRuleViolationException($message, $restriction->rule(), RefusalCode::CardAlreadyEmpowered);

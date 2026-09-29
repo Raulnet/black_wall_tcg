@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Tests\Plugin\Riftbound\Service\GameSetup;
 
+use App\Plugin\Riftbound\Game\Action\Attach;
 use App\Plugin\Riftbound\Game\Action\Kill;
 use App\Plugin\Riftbound\Game\Battlefield;
 use App\Plugin\Riftbound\Game\Boardgame;
@@ -13,10 +14,14 @@ use App\Plugin\Riftbound\Game\Chain\ChainItemKind;
 use App\Plugin\Riftbound\Game\Effect\EffectExecutor;
 use App\Plugin\Riftbound\Game\Phase;
 use App\Plugin\Riftbound\Game\Play\ActivationCostComponent;
+use App\Plugin\Riftbound\Game\Play\ActivationRestriction;
 use App\Plugin\Riftbound\Game\Play\LimitedPlayCost;
+use App\Plugin\Riftbound\Game\Play\PlayPermissions;
+use App\Plugin\Riftbound\Game\Trigger\EmittedEvent;
 use App\Plugin\Riftbound\Game\Trigger\EventFact;
 use App\Plugin\Riftbound\Game\Trigger\EventFacts;
 use App\Plugin\Riftbound\Game\Trigger\GameEvent;
+use App\Plugin\Riftbound\Game\Trigger\TurnLedger;
 use App\Plugin\Riftbound\Game\ZoneId;
 use App\Plugin\Riftbound\Service\DeckAnalyse\RiftboundCardAstReader;
 use App\Plugin\Riftbound\Service\GameSetup\RiftboundActivationCostChoice;
@@ -25,6 +30,7 @@ use App\Plugin\Riftbound\Service\GameSetup\RiftboundPaymentAction;
 use App\Plugin\Riftbound\Service\GameSetup\RiftboundPlayCardAction;
 use App\Plugin\Riftbound\Service\GameSetup\RiftboundSeatOffer;
 use App\Plugin\Riftbound\Service\GameSetup\RiftboundTargetView;
+use App\Plugin\Riftbound\Service\GameSetup\RiftboundTriggerDetector;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 
 /**
@@ -44,6 +50,14 @@ final class SpiritforgedRanksThirtySixToFiftyNineTest extends KernelTestCase
     private const ROYAL_ENTOURAGE = 'sfd-039-221';
 
     private const NOT_SO_FAST = 'sfd-045-221';
+
+    private const APHELIOS = 'sfd-049-221';
+
+    private const AZIR = 'sfd-050-221';
+
+    private const JAX = 'sfd-054-221';
+
+    private const SVELLSONGUR = 'sfd-059-221';
 
     /** `Blind Monk` — une légende. */
     private const LEGEND = 'ogn-257-298';
@@ -203,6 +217,100 @@ final class SpiritforgedRanksThirtySixToFiftyNineTest extends KernelTestCase
         self::assertNotNull($board->player(1)->base->find('p1:source'), 'rule 425.1.a.1 : sa source ne bouge pas');
     }
 
+    /** 434 / 818.2.a — « *When you attach an Equipment to me* » : le porteur entend le fait `attach`. */
+    public function test_aphelios_hears_an_equipment_attached_to_it_and_nothing_else(): void
+    {
+        $this->skipWithoutArtifacts();
+
+        $board = $this->board();
+        $aphelios = new CardInstance('p0:aphelios', self::APHELIOS, 0, 0, ZoneId::Base);
+        $other = new CardInstance('p0:other', self::VANILLA, 0, 0, ZoneId::Base);
+        $sword = new CardInstance('p0:sword', self::EQUIPMENT, 0, 0, ZoneId::Base);
+        $board->player(0)->base->add($aphelios);
+        $board->player(0)->base->add($other);
+        $board->player(0)->base->add($sword);
+        $board->drainEvents();
+
+        $this->attach()->perform($board, 0, $sword, $other);
+        $none = $this->detector()->detect($board);
+        self::assertCount(0, $none, 'rule 383.4.a : pas « to me »');
+
+        $this->attach()->perform($board, 0, $sword, $aphelios);
+        $fired = $this->detector()->detect($board);
+        self::assertCount(1, $fired, 'rule 434 / 818.2.a');
+        self::assertSame(self::APHELIOS, $fired[0]['cardId']);
+
+        $modes = $this->compiler()->compileAbility(self::APHELIOS, 0)->mode;
+        self::assertNotNull($modes, 'rule 355.3 : trois branches, une par tour');
+    }
+
+    /** 420.1 / 377.2.b / 818.3 — l'échange, puis un de SES Equipment, une fois par tour. */
+    public function test_azir_swaps_takes_one_of_its_equipment_and_is_used_once_per_turn(): void
+    {
+        $this->skipWithoutArtifacts();
+
+        $steps = $this->compiler()->compileAbility(self::AZIR, 0)->effect->steps ?? [];
+        self::assertCount(2, $steps);
+        self::assertTrue($steps[0]->exchangesWithSource, 'rule 420.1 : deux Moves');
+        self::assertSame(0, $steps[1]->requirement?->attachedToStep, 'rule 818.3 : un de SES Equipment');
+        self::assertSame(1, $steps[1]->requirement->maximum, 'rule 355.13 : « you may »');
+        self::assertTrue($steps[1]->attachesChosen, 'rule 434 : à moi');
+
+        $board = $this->board();
+        $unit = new CardInstance('p0:unit', self::VANILLA, 0, 0, ZoneId::Battlefield);
+        $board->battlefieldAt(0)->units->add($unit);
+        $sword = new CardInstance('p0:sword', self::EQUIPMENT, 0, 0, ZoneId::Battlefield);
+        $board->battlefieldAt(0)->units->add($sword);
+        $sword->attachTo('p0:unit');
+        $board->player(0)->base->add(new CardInstance('p0:loose', self::EQUIPMENT, 0, 0, ZoneId::Base));
+        self::assertSame(
+            ['p0:sword'],
+            array_column($this->view()->legalFor($board, 0, $steps[1]->requirement, chosen: [0 => 'p0:unit']), 'instanceId'),
+            'rule 718 : attaché à l’unité choisie',
+        );
+
+        $azir = new CardInstance('p0:azir', self::AZIR, 0, 0, ZoneId::Base);
+        $board->player(0)->base->add($azir);
+        self::assertTrue(ActivationRestriction::OncePerTurn->satisfiedBy($board, $azir, 0));
+        $board->turnLedger()->recordAbilityUse('p0:azir', 0);
+        self::assertFalse(ActivationRestriction::OncePerTurn->satisfiedBy($board, $azir, 0), 'rule 377.2.b');
+
+        $read = TurnLedger::fromArray(json_decode((string) json_encode($board->turnLedger()), true));
+        self::assertTrue($read->abilityUsed('p0:azir', 0), 'schéma 1.69');
+        $board->turnLedger()->clear();
+        self::assertTrue(ActivationRestriction::OncePerTurn->satisfiedBy($board, $azir, 0), 'le tour suivant');
+    }
+
+    /** 819 / 366.2.a — `[Quick-Draw]` accordé aux Equipment EN MAIN : `[Reaction]` et l'attache à la pose. */
+    public function test_jax_grants_quick_draw_to_equipment_in_hand(): void
+    {
+        $this->skipWithoutArtifacts();
+
+        $board = $this->board();
+        $board->player(0)->hand->add(new CardInstance('p0:in-hand', self::EQUIPMENT, 0, 0, ZoneId::Hand));
+        $board->player(0)->hand->add(new CardInstance('p0:unit-in-hand', self::VANILLA, 0, 0, ZoneId::Hand));
+        self::assertFalse($this->permissions()->grantsQuickDraw($board, 0, 'p0:in-hand'), 'sans Jax, rien');
+
+        $board->player(0)->base->add(new CardInstance('p0:jax', self::JAX, 0, 0, ZoneId::Base));
+        self::assertTrue($this->permissions()->grantsQuickDraw($board, 0, 'p0:in-hand'), 'rule 819.1.b');
+        self::assertFalse($this->permissions()->grantsQuickDraw($board, 0, 'p0:unit-in-hand'), 'rule 133.8.a : un Equipment');
+        self::assertFalse($this->permissions()->grantsQuickDraw($board, 1, 'p0:in-hand'), 'rule 740.1.a : SA main');
+
+        $played = new CardInstance('p0:played', self::EQUIPMENT, 0, 0, ZoneId::Base);
+        $board->player(0)->base->add($played);
+        $board->drainEvents();
+        $board->emit(new EmittedEvent(GameEvent::CardPlayed, 0, 'p0:played', playedFrom: ZoneId::Hand));
+        self::assertSame([self::EQUIPMENT], array_column($this->detector()->detect($board), 'cardId'), 'rule 819.1.d');
+    }
+
+    /** ⚖️ n°2, option B — la copie du texte du porteur garde un refus nommé (écart écrit). */
+    public function test_svellsongur_keeps_its_named_refusal(): void
+    {
+        $this->skipWithoutArtifacts();
+
+        self::assertSame('copy_text:effect_text', $this->compiler()->compile(self::SVELLSONGUR)->detail);
+    }
+
     /** 808.1.d.3 — la Might notée voyage sur l'item et devient la remise du jeu en résolution. */
     public function test_a_noted_might_travels_on_the_item_and_becomes_the_reduction(): void
     {
@@ -287,6 +395,30 @@ final class SpiritforgedRanksThirtySixToFiftyNineTest extends KernelTestCase
         }
 
         return $board;
+    }
+
+    private function attach(): Attach
+    {
+        $service = static::getContainer()->get(Attach::class);
+        \assert($service instanceof Attach);
+
+        return $service;
+    }
+
+    private function detector(): RiftboundTriggerDetector
+    {
+        $service = static::getContainer()->get(RiftboundTriggerDetector::class);
+        \assert($service instanceof RiftboundTriggerDetector);
+
+        return $service;
+    }
+
+    private function permissions(): PlayPermissions
+    {
+        $service = static::getContainer()->get(PlayPermissions::class);
+        \assert($service instanceof PlayPermissions);
+
+        return $service;
     }
 
     private function kill(): Kill

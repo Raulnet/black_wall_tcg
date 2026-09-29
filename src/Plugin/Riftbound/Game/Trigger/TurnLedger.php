@@ -66,6 +66,7 @@ final class TurnLedger implements \JsonSerializable
     /**
      * @param list<EmittedEvent>        $entries     les faits du tour courant, dans l'ordre d'émission
      * @param array<string, list<int>>  $chosenModes `#les-modes-deja-choisis`
+     * @param list<string>              $usedAbilities `#les-capacites-utilisees`
      */
     public function __construct(
         private array $entries = [],
@@ -78,7 +79,26 @@ final class TurnLedger implements \JsonSerializable
          * avec le registre au Cleanup de fin de tour (`clear()`), jamais sur l'objet.
          */
         private array $chosenModes = [],
+        /*
+         * <a id="les-capacites-utilisees"></a>
+         * 377.2.b — les capacités activées CE tour dont l'usage est borné à une fois par tour
+         * (task-165, schéma 1.69, `Azir, Ascendant`) : « {instance source}#{rang de capacité} ». Un
+         * fait du TOUR comme `$chosenModes`, vidé par `clear()`.
+         */
+        private array $usedAbilities = [],
     ) {
+    }
+
+    /** 377.2.b — CETTE capacité vient d'être utilisée (`#les-capacites-utilisees`). */
+    public function recordAbilityUse(string $sourceInstanceId, int $abilityIndex): void
+    {
+        $this->usedAbilities[] = $sourceInstanceId . '#' . $abilityIndex;
+    }
+
+    /** 377.2.b — CETTE capacité a-t-elle déjà été utilisée ce tour-ci ? */
+    public function abilityUsed(string $sourceInstanceId, int $abilityIndex): bool
+    {
+        return in_array($sourceInstanceId . '#' . $abilityIndex, $this->usedAbilities, true);
     }
 
     /** 355.3 — CETTE capacité a retenu ce mode (`#les-modes-deja-choisis`). */
@@ -105,6 +125,7 @@ final class TurnLedger implements \JsonSerializable
     {
         $this->entries = [];
         $this->chosenModes = [];
+        $this->usedAbilities = [];
     }
 
     /** @return list<EmittedEvent> */
@@ -289,13 +310,28 @@ final class TurnLedger implements \JsonSerializable
      * près, et `{entries, chosenModes}` sinon : la clef est ABSENTE quand rien n'a été choisi, et
      * la relecture accepte les deux formes.
      *
-     * @return list<array<string, mixed>>|array{entries: list<array<string, mixed>>, chosenModes: array<string, list<int>>}
+     * @return list<array<string, mixed>>|array{entries: list<array<string, mixed>>, chosenModes?: array<string, list<int>>, usedAbilities?: list<string>}
      */
     public function jsonSerialize(): array
     {
         $entries = array_map(static fn (EmittedEvent $e): array => $e->jsonSerialize(), $this->entries);
 
-        return $this->chosenModes === [] ? $entries : ['entries' => $entries, 'chosenModes' => $this->chosenModes];
+        if ($this->chosenModes === [] && $this->usedAbilities === []) {
+            return $entries;
+        }
+
+        $payload = ['entries' => $entries];
+
+        if ($this->chosenModes !== []) {
+            $payload['chosenModes'] = $this->chosenModes;
+        }
+
+        // 1.69 (task-165) — ABSENTE quand aucune capacité bornée n'a servi (`#les-capacites-utilisees`).
+        if ($this->usedAbilities !== []) {
+            $payload['usedAbilities'] = $this->usedAbilities;
+        }
+
+        return $payload;
     }
 
     /**
@@ -314,7 +350,26 @@ final class TurnLedger implements \JsonSerializable
             }
         }
 
-        return new self($entries, $isList ? [] : self::chosenModesFrom($data['chosenModes'] ?? []));
+        return new self(
+            $entries,
+            $isList ? [] : self::chosenModesFrom($data['chosenModes'] ?? []),
+            $isList ? [] : self::usedAbilitiesFrom($data['usedAbilities'] ?? []),
+        );
+    }
+
+    /**
+     * 377.2.b (schéma 1.69) — absente d'un état 1.68, et « rien d'utilisé » en est la lecture EXACTE :
+     * le compilateur refusait `activated:use_restriction:once_per_turn`. Une valeur mal formée LÈVE.
+     *
+     * @return list<string>
+     */
+    private static function usedAbilitiesFrom(mixed $data): array
+    {
+        if (!is_array($data) || !array_is_list($data) || array_filter($data, 'is_string') !== $data) {
+            throw new \InvalidArgumentException('Rule 377.2.b: a used-ability entry is malformed.');
+        }
+
+        return $data;
     }
 
     /**

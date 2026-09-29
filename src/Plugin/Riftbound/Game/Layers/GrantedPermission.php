@@ -145,6 +145,14 @@ enum GrantedPermission: string
      */
     case AccelerateOutsideTheHand = 'accelerate_outside_the_hand';
 
+    /**
+     * 819 / 366.2.a — « *Each Equipment in your hand has [Quick-Draw]* » (`Jax, Unmatched`,
+     * sfd-054-221, task-165) : `[Reaction]` et l'attache de la 819.1.d accordés à un Equipment joué
+     * depuis la main, lus par {@see PermissionGrants::grantsQuickDraw()}
+     * (`QuickDrawGrantShape` `#un-mot-clef-lu-en-main`).
+     */
+    case QuickDrawInHand = 'quick_draw_in_hand';
+
     /** La règle dont le droit est accordé — celle qu'une offre ou un refus cite. */
     public function rule(): string
     {
@@ -156,6 +164,7 @@ enum GrantedPermission: string
             self::MultipleBuffs => '426.1.b.2',
             self::HideAdditionalCardHere => '107.3.b.1',
             self::AccelerateOutsideTheHand => '805',
+            self::QuickDrawInHand => '819',
         };
     }
 

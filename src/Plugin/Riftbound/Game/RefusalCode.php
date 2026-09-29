@@ -259,6 +259,12 @@ enum RefusalCode: string
     case SourceNotAtABattlefield = 'source_not_at_a_battlefield';
 
     /**
+     * **377.2.b** — « *Use only once per turn* » : cette capacité a déjà été utilisée ce tour-ci
+     * (task-165, `ActivationRestriction::OncePerTurn`).
+     */
+    case AbilityAlreadyUsedThisTurn = 'ability_already_used_this_turn';
+
+    /**
      * 338.1.a.2 — une Chain existe, et cette carte n'a pas `[Reaction]` (813).
      *
      * **Distinct de `ChainNotEmpty`**, qui refuse de *terminer une phase* pendant qu'un item est en

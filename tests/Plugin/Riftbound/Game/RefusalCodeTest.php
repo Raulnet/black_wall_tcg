@@ -259,6 +259,7 @@ final class RefusalCodeTest extends TestCase
             // posé avant celui de la 827.1.c.1 (`PlayCard::assertUseRestriction()`).
             'NoOtherCardFinalized',   // 377.2.b / 812.1.c
             'SourceNotAtABattlefield', // 377.2.b — « only while I'm at a battlefield » (task-148)
+            'AbilityAlreadyUsedThisTurn', // 377.2.b — « Use only once per turn » (task-165)
             'CardAlreadyEmpowered',   // 377.2.b / 827.1.c.1
             'NotYourSeat',            // 381 — « *on the Controlling Player's Turn* »
             'NotDuringShowdown',      // 145.2 / 151.2 — « *and not during a Showdown* »
@@ -533,7 +534,15 @@ final class RefusalCodeTest extends TestCase
      */
     public function test_no_code_exists_without_a_site(): void
     {
-        $used = array_unique(array_merge(...array_values(self::SITES)));
+        $used = [];
+
+        foreach (self::SITES as $codes) {
+            foreach ($codes as $code) {
+                $used[] = $code;
+            }
+        }
+
+        $used = array_unique($used);
 
         foreach (RefusalCode::cases() as $case) {
             self::assertContains($case->name, $used, sprintf(

@@ -1779,7 +1779,9 @@ final class RiftboundTriggerDetectorTest extends TestCase
         $compilation = $compiler->compile('teemo');
 
         self::assertFalse($compilation->isExecutable);
-        self::assertSame('alt:0:participant', $compilation->detail);
+        // task-165 — `participant` se lit sur « *attach … to me* » seul (`#lattache-a-moi`) : ailleurs
+        // il garde un refus nommé par sa FORME.
+        self::assertSame('alt:0:participant:shape', $compilation->detail);
     }
 
     /**

@@ -733,13 +733,15 @@ final class RiftboundEffectCompilerTest extends TestCase
      * turn* » demande une mémoire de tour que le plateau ne porte pas — mais le rapport de
      * couverture dit désormais laquelle des cinq formes retient la carte.
      */
-    public function test_an_activated_ability_with_a_frequency_restriction_is_refused(): void
+    public function test_an_activated_ability_with_an_unread_frequency_restriction_is_refused(): void
     {
+        // 377.2.b (task-165) — `once_per_turn` se lit (`ActivationRestriction` `#une-fois-par-tour`) ;
+        // une fréquence que le vocabulaire ne connaît pas garde son refus nommé.
         $ability = $this->activated([$this->resourceCost('energy', 1)], $this->action('draw', 1));
-        $ability['useRestriction'] = ['kind' => 'use_restriction', 'frequency' => 'once_per_turn'];
+        $ability['useRestriction'] = ['kind' => 'use_restriction', 'frequency' => 'twice_per_turn'];
         $this->artifact('act', [$ability]);
 
-        $this->assertRefused('act', EffectCompilationRefusal::UnsupportedAbility, 'activated:use_restriction:once_per_turn');
+        $this->assertRefused('act', EffectCompilationRefusal::UnsupportedAbility, 'activated:use_restriction:twice_per_turn');
     }
 
     /** **403.2 / 403.3** — une remise sur le coût d'activation refuse, comme la 356.4 le fait déjà. */

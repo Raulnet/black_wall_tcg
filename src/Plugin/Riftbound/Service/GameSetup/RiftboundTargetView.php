@@ -268,6 +268,18 @@ final readonly class RiftboundTargetView implements AffectedObjects
             ));
         }
 
+        $attachedTo = $requirement->attachedToStep;
+
+        if ($attachedTo !== null) {
+            // `TargetRequirement` `#attache-au-designe` — 718, lu sur la table figée (355.15).
+            $topMost = $chosen[$attachedTo] ?? null;
+            $legal = array_values(array_filter(
+                $legal,
+                static fn (array $candidate): bool => $topMost !== null
+                    && $board->findCard((string) $candidate['instanceId'])?->attachedToInstanceId() === $topMost,
+            ));
+        }
+
         $later = $requirement->colocated;
 
         if ($later === null || $later->boundRank() === null) {

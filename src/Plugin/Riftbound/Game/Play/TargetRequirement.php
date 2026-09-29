@@ -427,6 +427,13 @@ final readonly class TargetRequirement
          * N'a de sens que sur la Chain.
          */
         public ?TargetRequirement $chooses = null,
+        /**
+         * <a id="attache-au-designe"></a>
+         * **718 / 818.3 — « *one of ITS Equipment* »** (`Azir, Ascendant`, task-165) : la candidate
+         * est attachée à l'objet que le pas de ce RANG a désigné (355.15). Un rang et jamais une
+         * instance, la stance de `$controllerOfStep` ; le jumeau lié d'`$attachedToSource`.
+         */
+        public ?int $attachedToStep = null,
     ) {
         if (($includesAbilities || $chooses !== null) && !$onChain) {
             throw new \LogicException('Rule 355.9.a.2: only an item on the Chain is a spell or an ability that chooses.');
@@ -873,7 +880,7 @@ final readonly class TargetRequirement
     /**
      * Ce que la contrainte demande, dans une forme qu'un journal et un écran peuvent lire.
      *
-     * @return array{cardTypeIds: list<string>, controller: string|null, atBattlefield: bool, atSourceLocation: bool, tag: string|null, onChain: bool, state: string|null, zone: string|null, costBound: array{maxEnergy: int|null, maxPower: int|null, energyBelowChooserPoints?: true}|null, playerRole: string|null, mightBound: string|null, keyword: string|null, excludes: string|null, maximum: int|null, sameLocation: bool, minimum: int|null, inCombat: bool, attachedToSource: bool, lacksCardTypeIds: list<string>, alternativeKeyword: string|null, everyOwner?: true, atLocationOfStep?: int, colocated?: array<string, mixed>, atBase?: string, atEventLocations?: true, anyNumber?: true, totalMightAtMost?: int, controllerOfStep?: int, includesAbilities?: true, chooses?: array<string, mixed>}
+     * @return array{cardTypeIds: list<string>, controller: string|null, atBattlefield: bool, atSourceLocation: bool, tag: string|null, onChain: bool, state: string|null, zone: string|null, costBound: array{maxEnergy: int|null, maxPower: int|null, energyBelowChooserPoints?: true}|null, playerRole: string|null, mightBound: string|null, keyword: string|null, excludes: string|null, maximum: int|null, sameLocation: bool, minimum: int|null, inCombat: bool, attachedToSource: bool, lacksCardTypeIds: list<string>, alternativeKeyword: string|null, everyOwner?: true, atLocationOfStep?: int, colocated?: array<string, mixed>, atBase?: string, atEventLocations?: true, anyNumber?: true, totalMightAtMost?: int, controllerOfStep?: int, includesAbilities?: true, chooses?: array<string, mixed>, attachedToStep?: int}
      */
     public function describe(): array
     {
@@ -930,6 +937,10 @@ final readonly class TargetRequirement
 
         if ($this->chooses !== null) {
             $shape['chooses'] = $this->chooses->describe();
+        }
+
+        if ($this->attachedToStep !== null) {
+            $shape['attachedToStep'] = $this->attachedToStep;
         }
 
         // 355.13 / 355.11 (task-161) — la même stance : absentes sauf posées.

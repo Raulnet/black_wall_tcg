@@ -118,6 +118,16 @@ enum ActivationRestriction: string
      */
     case AtABattlefield = 'at_a_battlefield';
 
+    /**
+     * <a id="une-fois-par-tour"></a>
+     * **377.2.b — « *Use only once per turn* »** (`Azir, Ascendant`, task-165) : une mémoire de TOUR
+     * sur la capacité, tenue par le registre du tour ({@see \App\Plugin\Riftbound\Game\Trigger\TurnLedger}
+     * `#les-capacites-utilisees`, schéma 1.69) et inscrite à l'activation (`PlayCard::activate()`).
+     * Elle tombe avec le registre à la fin du tour ; une source qui change de zone est un nouvel
+     * objet (124), donc un nouvel identifiant d'instance qui n'a rien utilisé.
+     */
+    case OncePerTurn = 'once_per_turn';
+
     /** La règle qui fonde la restriction, pour le refus et le verdict qui la citent. */
     public function rule(): string
     {
@@ -125,6 +135,7 @@ enum ActivationRestriction: string
             self::NotEmpowered => '827.1.c.1',
             self::Legion => '812.1.c',
             self::AtABattlefield => '377.2.b',
+            self::OncePerTurn => '377.2.b',
         };
     }
 
@@ -135,9 +146,10 @@ enum ActivationRestriction: string
      * permission (806.2 / 813.2) restent à vérifier ailleurs. Il ne dit que ce que la 377.2.b
      * demande : la condition d'usage est vraie.
      */
-    public function satisfiedBy(Boardgame $game, CardInstance $source): bool
+    public function satisfiedBy(Boardgame $game, CardInstance $source, int $abilityIndex = 0): bool
     {
         return match ($this) {
+            self::OncePerTurn => !$game->turnLedger()->abilityUsed($source->instanceId, $abilityIndex),
             self::NotEmpowered => !$source->isEmpowered(),
             self::Legion => $game->turnLedger()->anotherCardFinalized($source->controllerIndex(), $source->instanceId),
             self::AtABattlefield => str_starts_with((string) $game->locationOf($source->instanceId), ZoneId::Battlefield->value.':'),

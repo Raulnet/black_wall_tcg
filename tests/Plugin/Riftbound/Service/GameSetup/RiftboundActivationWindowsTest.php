@@ -380,6 +380,9 @@ final class RiftboundActivationWindowsTest extends TestCase
         // son effet est une porte et non un Add, donc son item attend la fenêtre comme les autres.
         self::assertSame(
             [
+                // 377.2.b (task-165) — `Azir, Ascendant` ×2, `[Action]` et un échange : une fenêtre ouverte.
+                'sfd-050-221',
+                'sfd-050a-221',
                 'sfd-082-221',
                 'sfd-082a-221',
                 'sfd-083-221',

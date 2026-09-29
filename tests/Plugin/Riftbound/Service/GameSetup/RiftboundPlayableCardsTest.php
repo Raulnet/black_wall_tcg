@@ -2087,8 +2087,9 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
     private const EXECUTABLE_CHAMPION = 'ogn-194-298';
 
     /**
-     * `Azir, Ascendant` — un Chosen Champion que le compilateur **refuse** (`unsupported_ability`,
-     * `activated:use_restriction:once_per_turn`, 383.3.e).
+     * `Zilean, Time Mage` — un Chosen Champion que le compilateur **refuse** (`unsupported_ability`,
+     * `replacement:card_played`). **C'était `Azir, Ascendant` jusqu'à la task-165**, dont le « *Use only
+     * once per turn* » se lit désormais.
      *
      * **C'était `Lux, Crownguard` jusqu'à la task-104**, dont l'`[Add]` fléché se lit désormais :
      * elle compile, donc elle ne peut plus être le contre-témoin d'une carte qui ne compile pas.
@@ -2097,7 +2098,7 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
      * balayage, donc rien ne garantirait sans lui que la cascade d'`among()` s'y applique
      * réellement plutôt que d'offrir tout ce qui s'y trouve.
      */
-    private const UNEXECUTABLE_CHAMPION = 'sfd-050-221';
+    private const UNEXECUTABLE_CHAMPION = 'unl-086-219';
 
     /** Le Recycle d'une rune ne donne du Power que de sa couleur (164.2.b) — voir `boardHolding()`. */
     private const FURY_RUNE = 'ogn-007-298';
@@ -3694,12 +3695,13 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
             // composée était le SEUL obstacle —, plus les deux `Ornn` depuis la task-99 T2, plus
             // les quatre `Teemo, Strategist` depuis la task-150 : leur compte de `[Hidden]` se lit
             // sur le LOT révélé (811.5, `DerivedAmount` `#le-lot-revele`).
-            'ENTREE' => 13,
+            // … et depuis la task-165, `Aphelios, Exalted` ×3 et `Jax, Unrelenting` ×2 : « *attach an
+            // Equipment TO ME* » se lit (`RiftboundEffectCompiler` `#lattache-a-moi`).
+            'ENTREE' => 18,
             'trigger_subject_unknown:unrecorded/any' => 1,
             'unsupported_node:conditional:event_occurred:reveal' => 2,
             'unsupported_trigger:alt:0:filter.lacksNamedConditions' => 2,
             'unsupported_trigger:alt:0:filter.tags' => 1,
-            'unsupported_trigger_restriction:participant' => 5,
         ], $tally, '383.2.a — la somme des 24 est close');
     }
 

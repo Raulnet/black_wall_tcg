@@ -168,7 +168,7 @@ final readonly class RiftboundActivation
      */
     public function restrictionIsMet(Boardgame $game, CardInstance $source): bool
     {
-        return $this->restriction === null || $this->restriction->satisfiedBy($game, $source);
+        return $this->restriction === null || $this->restriction->satisfiedBy($game, $source, $this->abilityIndex);
     }
 
     /**

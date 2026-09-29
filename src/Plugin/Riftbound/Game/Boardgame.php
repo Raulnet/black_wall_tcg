@@ -1200,7 +1200,11 @@ final class Boardgame implements \JsonSerializable
      * `alone` (740.2.a), et un item de la Chain les clefs `noted_might:{rang}` (la Might de l'unité
      * qu'un coût payé en résolution a fait partir — `ChainItem` `#la-might-notee`). Un payload 1.68 se
      * lit « ***rien n'a été noté*** », lecture **EXACTE** : le compilateur refusait `conditional:look_back`
-     * et `play:cost_reduction:stat_ref`. La relecture **LÈVE** sur une valeur du mauvais type.
+     * et `play:cost_reduction:stat_ref`. La relecture **LÈVE** sur une valeur du mauvais type. Elle
+     * ajoute AUSSI `usedAbilities` au registre du tour (377.2.b : les capacités « *Use only once per
+     * turn* » déjà utilisées, `Azir, Ascendant` — `TurnLedger` `#les-capacites-utilisees`), ABSENTE
+     * quand aucune n'a servi ; un payload 1.68 se lit « ***rien d'utilisé*** », lecture EXACTE : le
+     * compilateur refusait `activated:use_restriction:once_per_turn`.
      */
     public const SCHEMA_VERSION = '1.69';
 

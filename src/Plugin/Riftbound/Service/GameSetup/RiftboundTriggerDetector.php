@@ -15,6 +15,7 @@ use App\Plugin\Riftbound\Game\Effect\Condition\EventLocatedPredicate;
 use App\Plugin\Riftbound\Game\Effect\DelayedInstruction;
 use App\Plugin\Riftbound\Game\Layers\KeywordsResolver;
 use App\Plugin\Riftbound\Game\Layers\LayersResolver;
+use App\Plugin\Riftbound\Game\Layers\PermissionGrants;
 use App\Plugin\Riftbound\Game\Layers\PrintedCharacteristics;
 use App\Plugin\Riftbound\Game\Layers\TriggeredKeyword;
 use App\Plugin\Riftbound\Game\Play\TargetRequirement;
@@ -796,8 +797,11 @@ final readonly class RiftboundTriggerDetector
 
             $played = $board->findCard($instanceId);
 
+            // 819.1.d / 366.2.a (task-165) — ou ACCORDÉ tant que la carte était en main
+            // (`QuickDrawGrantShape` `#un-mot-clef-lu-en-main`), lu sur l'origine que le cri porte.
             if ($played === null
-                || !$this->keywords->has($board, $played, TriggeredKeyword::QuickDraw)
+                || (!$this->keywords->has($board, $played, TriggeredKeyword::QuickDraw)
+                    && !(new PermissionGrants($this->printed))->grantsQuickDraw($board, $played->controllerIndex(), $played, $event->playedFrom))
             ) {
                 continue;
             }
@@ -1251,6 +1255,12 @@ final readonly class RiftboundTriggerDetector
             return [];
         }
 
+        // 434 / 818.2.a (task-165) — « *attach an Equipment TO ME* » : l'attaché est la source du
+        // fait, et c'est lui qui doit porter le tag (`TriggerListener` `#lattache-a-moi`).
+        if ($listener->attachedTags !== [] && !$this->attachedCarries($board, $event, $source['selfInstanceId'], $listener->attachedTags)) {
+            return [];
+        }
+
         // 355.8 / 359.3.f.1 (task-159) — « *chooses a friendly unit HERE* » : la Location notée par
         // le choix (`TriggerListener` `#un-choix-ici`).
         if ($listener->hearsAChoiceHere() && !$this->chosenHere($board, $source, $event)) {
@@ -1314,6 +1324,20 @@ final readonly class RiftboundTriggerDetector
             // 383.4.a — un sujet qui ne filtre rien part UNE fois, et l'objet qu'il nomme est la
             // source du fait. `null` est une réponse : un fait de phase n'a aucun objet.
             : [$event->sourceInstanceId];
+    }
+
+    /**
+     * `#lattache-a-moi` — la carte attachée n'est pas « *me* » et porte chacun des tags.
+     *
+     * @param list<string> $tags
+     */
+    private function attachedCarries(Boardgame $board, EmittedEvent $event, string $self, array $tags): bool
+    {
+        $attached = $event->sourceInstanceId === null || $event->sourceInstanceId === $self
+            ? null
+            : $board->findCard($event->sourceInstanceId);
+
+        return $attached !== null && array_diff($tags, $this->printed->tagsOf($attached)) === [];
     }
 
     /**
