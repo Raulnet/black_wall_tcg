@@ -48,6 +48,50 @@ final class OtherThanTheDesignatedShape
         return array_values($siblings);
     }
 
+    /**
+     * <a id="sur-un-sort"></a>
+     * **355.9.b — « *Deal 2 to a unit at a battlefield, then deal 2 to up to one OTHER unit* »**
+     * (`Piercing Light`, task-164) : sur un SORT, « *other* » n'a pas la source pour référent — la
+     * carte attend dans la zone de la Chain, à aucune Location du Board (`RiftboundEffectCompiler`
+     * `#another-sur-un-sort`) —, donc il désigne l'objet de l'instruction SŒUR qui précède.
+     *
+     * **La forme est exacte** : deux actions sœurs du même `effectId`, la première désigne UN objet
+     * sans liaison ni exclusion (`determiner: a`), la seconde porte `excludes: {role: self}`. Réservée
+     * à la racine d'un sort : sur une capacité, la source EST un objet du Board et « *another* » la
+     * désigne (`Ribbon Dancer`).
+     */
+    public static function rewriteOnASpell(mixed $effect): mixed
+    {
+        if (!is_array($effect) || ($effect['kind'] ?? null) !== 'sequence' || !is_array($effect['steps'] ?? null)) {
+            return $effect;
+        }
+
+        $siblings = array_values($effect['steps']);
+
+        foreach ($siblings as $at => $first) {
+            $second = $siblings[$at + 1] ?? null;
+
+            if (!is_array($first) || !is_array($second)
+                || ($first['kind'] ?? null) !== 'action' || ($second['kind'] ?? null) !== 'action'
+                || ($first['effectId'] ?? null) !== ($second['effectId'] ?? false)
+                || ($first['target']['determiner'] ?? null) !== 'a'
+                || ($first['target']['bindingId'] ?? null) !== null
+                || ($first['target']['filter']['excludes'] ?? null) !== null
+                || ($second['target']['filter']['excludes'] ?? null) !== ['role' => 'self']
+            ) {
+                continue;
+            }
+
+            $binding = self::BINDING . 'spell_' . $at;
+            $siblings[$at]['target']['bindingId'] = $binding;
+            $siblings[$at + 1]['target']['filter']['excludes'] = ['role' => 'target_binding', 'targetBindingId' => $binding];
+        }
+
+        $effect['steps'] = $siblings;
+
+        return $effect;
+    }
+
     private static function pairs(mixed $first, mixed $second): bool
     {
         if (!is_array($first) || !is_array($second)

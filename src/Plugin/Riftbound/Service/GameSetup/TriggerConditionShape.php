@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Plugin\Riftbound\Service\GameSetup;
 
 use App\Plugin\Riftbound\Game\Cleanup\UnitMight;
+use App\Plugin\Riftbound\Game\Effect\Condition\AdditionalCostWasPaid;
 use App\Plugin\Riftbound\Game\Effect\Condition\BoardPredicate;
 use App\Plugin\Riftbound\Game\Effect\Condition\Not;
 use App\Plugin\Riftbound\Game\Layers\PrintedCharacteristics;
@@ -80,6 +81,12 @@ final class TriggerConditionShape
 
         if (($node['kind'] ?? null) === 'logical') {
             return self::negated($node, $printed, $might);
+        }
+
+        if (($node['kind'] ?? null) === 'named' && ($node['conditionId'] ?? null) === TriggerEventConditionShape::PAID_ADDITIONAL_COST) {
+            // 383.2.a.1 / 356.4.f.1 — lue sur le FAIT à la détection ({@see TriggerEventConditionShape}
+            // `#le-cout-paye`).
+            return new AdditionalCostWasPaid();
         }
 
         if (ExistenceConditionShape::reads($node)) {

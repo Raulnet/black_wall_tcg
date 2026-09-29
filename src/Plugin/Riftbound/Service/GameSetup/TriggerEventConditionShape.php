@@ -48,6 +48,9 @@ final class TriggerEventConditionShape
     /** 359.3.f.1 — le rôle qui nomme le Battlefield du FAIT, et non celui de la source. */
     private const EVENT_PARAM = 'event_param';
 
+    /** 356.4.f.1 — « *if you paid the additional cost* » (`#le-cout-paye`). */
+    public const PAID_ADDITIONAL_COST = 'paid_additional_cost';
+
     /**
      * **Le `conditional` de tête à RELEVER dans la Condition**, ou `null`.
      *
@@ -76,7 +79,23 @@ final class TriggerEventConditionShape
             return null;
         }
 
-        return self::namesTheEventsBattlefield($effect['condition'] ?? null) ? $effect : null;
+        return self::namesTheEventsBattlefield($effect['condition'] ?? null)
+            || self::readsThePaidAdditionalCost($effect['condition'] ?? null) ? $effect : null;
+    }
+
+    /**
+     * <a id="le-cout-paye"></a>
+     * **383.2.a.1 / 356.4.f.1 — « *When you play me, IF YOU PAID THE ADDITIONAL COST, …* »**
+     * (`Blast Corps Cadet`, task-164) : la seconde condition qui parle du FAIT — la décision de
+     * l'étape 2, que le cri `card_played` porte ({@see \App\Plugin\Riftbound\Game\Effect\Condition\AdditionalCostWasPaid}
+     * `#pourquoi-un-fait`). Relevée dans la Condition, elle cesse d'enfermer l'effet dans une branche,
+     * et un effet qui CIBLE se choisit à la mise sur la Chain comme n'importe lequel : le refus
+     * `conditional:then:{effet}` tombe pour tous les effets déjà écrits d'un coup.
+     */
+    private static function readsThePaidAdditionalCost(mixed $condition): bool
+    {
+        return is_array($condition) && ($condition['kind'] ?? null) === 'named'
+            && ($condition['conditionId'] ?? null) === self::PAID_ADDITIONAL_COST;
     }
 
     /**

@@ -80,8 +80,13 @@ final class GameSessionUnplayableHandTest extends WebTestCase
      * (ogn-132-298) jusqu'au 2026-09-16 — son « *ready **another** unit* » est une exclusion que la
      * task-132 fait lire (355.9.b). Qu'une carte quitte ce rôle est le signal, pas le défaut.
      * L'histoire complète vit chez `RiftboundPlayableCardsTest` `#la-troisieme-porteuse`.
+     *
+     * **La QUATRIÈME depuis la task-164** : `Bubble Bot` ENTRE — un TAG borne désormais une cible
+     * sans type (150.2), donc « *another friendly Mech* » se lit. `Fate Weaver` (unl-064-219, « *…
+     * You may reveal a spell with Energy cost [4] or more …* ») tient le rôle, par un filtre du même
+     * genre : `reveal:filter:statComparisons:energy_cost`.
      */
-    private const BUBBLE_BOT = 'sfd-062-221';
+    private const FATE_WEAVER = 'unl-064-219';
 
     /** `Shipyard Skulker` — 3 Energy, aucune capacité : le témoin jouable. */
     private const VANILLA_UNIT = 'ogn-175-298';
@@ -113,13 +118,13 @@ final class GameSessionUnplayableHandTest extends WebTestCase
         [$client, $sessionId] = $this->game();
         $client->loginUser($this->seats[0]);
 
-        $card = $this->handCard($this->projection($client, $sessionId), self::BUBBLE_BOT);
+        $card = $this->handCard($this->projection($client, $sessionId), self::FATE_WEAVER);
 
         self::assertSame([
             'layer' => 'not_executable',
             'reason' => 'targeting_effect',
             'rule' => '340.1',
-            'detail' => 'ready:filter:no_type',
+            'detail' => 'reveal:filter:statComparisons:energy_cost',
         ], $card['unplayable']);
     }
 
@@ -189,7 +194,7 @@ final class GameSessionUnplayableHandTest extends WebTestCase
         self::assertIsArray($seats[0]['hand'], 'le siège qui regarde voit la sienne');
         self::assertNull($seats[1]['hand'], 'rule 108.7 : jamais celle d’en face');
         self::assertStringNotContainsString(
-            self::BUBBLE_BOT,
+            self::FATE_WEAVER,
             json_encode($seats[1], \JSON_THROW_ON_ERROR),
             'ni la carte, ni donc sa raison',
         );
@@ -318,7 +323,7 @@ final class GameSessionUnplayableHandTest extends WebTestCase
     {
         $board = Boardgame::newDuel('m-why', 'Seat zero', 'Seat one', rngSeed: 77);
 
-        foreach ([self::VANILLA_UNIT, self::BUBBLE_BOT, self::EXPENSIVE_UNIT] as $position => $cardId) {
+        foreach ([self::VANILLA_UNIT, self::FATE_WEAVER, self::EXPENSIVE_UNIT] as $position => $cardId) {
             $board->player(0)->hand->add(
                 new CardInstance(sprintf('p0:%s:%d', $cardId, $position), $cardId, 0, 0, ZoneId::Hand),
             );
@@ -379,7 +384,7 @@ final class GameSessionUnplayableHandTest extends WebTestCase
 
     private function skipWithoutCorpus(EntityManagerInterface $entityManager): void
     {
-        $ids = [self::BUBBLE_BOT, self::VANILLA_UNIT, self::EXPENSIVE_UNIT, self::FURY_RUNE];
+        $ids = [self::FATE_WEAVER, self::VANILLA_UNIT, self::EXPENSIVE_UNIT, self::FURY_RUNE];
         $found = $entityManager->getRepository(CardRiftbound::class)->findBy(['originId' => $ids]);
 
         if (count($found) !== count($ids)) {

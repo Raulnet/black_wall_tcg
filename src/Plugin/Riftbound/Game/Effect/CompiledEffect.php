@@ -95,7 +95,8 @@ final readonly class CompiledEffect
         // seul endroit où les deux rangs se voient, plutôt qu'écrit par le compilateur : un second
         // écrivain finirait par ne plus coïncider avec la borne qu'il double.
         foreach ($required as $index => $requirement) {
-            $rank = $requirement->atLocationOfStep;
+            // 740.1 (task-164) — ou à son CONTRÔLEUR (`TargetRequirement` `#le-meme-controleur`).
+            $rank = $requirement->boundRank();
 
             if ($rank !== null && $rank < $index && isset($required[$rank]) && $required[$rank]->colocated === null) {
                 $required[$rank] = $required[$rank]->withColocated($requirement);

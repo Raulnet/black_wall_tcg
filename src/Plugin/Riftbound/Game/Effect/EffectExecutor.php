@@ -727,6 +727,14 @@ final readonly class EffectExecutor
             return;
         }
 
+        // 434 / 435 (task-164) — une attache entre DEUX objets désignés : le Top-Most se lit sur la
+        // table figée, à son rang ({@see EffectStep} `#entre-deux-designes`).
+        if ($step->attachesToStep !== null) {
+            $this->linkDesignated($game, $seatIndex, $step, $chosen, $targets[$step->attachesToStep] ?? null);
+
+            return;
+        }
+
         // 054.1 — un droit retiré à un JOUEUR (schéma 1.54) : traité par son TYPE, comme la
         // désignation au-dessus ({@see PlayerRestrictionInstruction} `#pourquoi`).
         if ($step->effect instanceof PlayerRestrictionInstruction) {
@@ -1213,6 +1221,9 @@ final readonly class EffectExecutor
             ExecutableEffect::Banish => $this->banish($game, $step, $chosen, $sourceInstanceId),
             ExecutableEffect::Buff => $this->buff($game, $seatIndex, $step, $chosen, $sourceInstanceId),
             ExecutableEffect::Attach => $this->attach($game, $seatIndex, $step, $chosen, $sourceInstanceId),
+            // 435.1 — détacher de son Top-Most COURANT (« *detach it* ») ; le Top-Most nommé passe
+            // par `#lier-deux-designes`, avant ce `match`.
+            ExecutableEffect::Detach => $this->onBoard($game, $step, $chosen)?->attachTo(null),
             ExecutableEffect::Empower => $this->empower($game, $seatIndex, $step, $chosen, $sourceInstanceId),
             ExecutableEffect::Stun => $this->stun($game, $seatIndex, $step, $chosen),
 
@@ -2410,6 +2421,43 @@ final readonly class EffectExecutor
         }
 
         $this->attach->perform($game, $seatIndex, $attached, $topMost);
+    }
+
+    /**
+     * <a id="lier-deux-designes"></a>
+     * **434 / 435 — attacher ou détacher la carte désignée au rang lié, et le Top-Most désigné à un
+     * autre rang** (`Angle Shot`, task-164 — {@see EffectStep} `#entre-deux-designes`).
+     *
+     * Attacher passe par le point de passage unique ({@see \App\Plugin\Riftbound\Game\Action\Attach}),
+     * qui porte la 434.1.f (détacher d'abord de l'ancien Top-Most) et la 434.1.g. Détacher ne
+     * touche QUE le lien avec CE Top-Most : 435.1.a.1, une carte qui n'y est pas attachée ne bouge
+     * pas. La carte détachée reste où est le Top-Most (435.4) — un Gear laissé à un Battlefield est
+     * rappelé au ménage suivant (435.4.a, 149.3). Un bout qui a quitté le Board
+     * fait ignorer l'instruction (359.3.e.2), jamais une attache partielle.
+     */
+    private function linkDesignated(
+        Boardgame $game,
+        int $seatIndex,
+        EffectStep $step,
+        ?string $chosen,
+        ?string $topMostInstanceId,
+    ): void {
+        $card = $this->onBoard($game, $step, $chosen);
+        $topMost = $topMostInstanceId === null ? null : $game->findCard($topMostInstanceId);
+
+        if ($card === null || $topMost === null || !$topMost->zone()->isOnBoard()) {
+            return;
+        }
+
+        if ($step->effect === ExecutableEffect::Attach) {
+            $this->attach->perform($game, $seatIndex, $card, $topMost);
+
+            return;
+        }
+
+        if ($card->attachedToInstanceId() === $topMost->instanceId) {
+            $card->attachTo(null);
+        }
     }
 
     /**

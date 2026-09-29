@@ -523,6 +523,15 @@ final readonly class EffectStep
          * contrôleur ne choisit rien. Posé seulement avec {@see $eachSeatDesignates}.
          */
         public bool $othersChooseForTheController = false,
+        /**
+         * <a id="entre-deux-designes"></a>
+         * **434 / 435 — « *Attach THAT Equipment to THAT unit or detach that Equipment from that
+         * unit* »** (`Angle Shot`, task-164) : le TOP-MOST est l'objet que le pas de ce rang a
+         * désigné (355.15), et la carte attachée (ou détachée) est celle de `$boundToStep`. Le
+         * troisième sens d'une attache, à côté de la 818.1.b (la source s'attache) et de la 821.1.c
+         * (`$attachesChosen`, la source porte) : aucun des deux bouts n'est la source.
+         */
+        public ?int $attachesToStep = null,
     ) {
         $this->assertCoherent();
 
@@ -683,6 +692,7 @@ final readonly class EffectStep
             destinationIsBattlefield: $this->destinationIsBattlefield,
             movesToOrFromBase: $this->movesToOrFromBase,
             othersChooseForTheController: $this->othersChooseForTheController,
+            attachesToStep: $this->attachesToStep,
             discardsWholeHand: $this->discardsWholeHand,
             // 124 — la destination ne porte aucun RANG et ne dépend d'aucun montant : elle se
             // recopie telle quelle, et un pas qui la perdrait ne saurait plus où envoyer sa carte
@@ -727,13 +737,15 @@ final readonly class EffectStep
             $this->effect,
             $this->amount,
             $this->targetInstanceId,
-            $this->requirement,
+            // 820.2.a (task-164) — une exclusion ou un lieu cités par rang ({@see TargetRequirement}
+            // `#les-rangs-dune-seconde-execution`).
+            $this->requirement?->withShiftedRanks($by),
             $this->boundToStep === null ? null : $this->boundToStep + $by,
             $this->onSource,
             $this->resource,
             $this->domain,
             $this->token,
-            $this->eachRequirement,
+            $this->eachRequirement?->withShiftedRanks($by),
             $this->attachesChosen,
             $this->choosesLocation,
             $this->optional,
@@ -762,6 +774,7 @@ final readonly class EffectStep
             destinationIsBattlefield: $this->destinationIsBattlefield,
             movesToOrFromBase: $this->movesToOrFromBase,
             othersChooseForTheController: $this->othersChooseForTheController,
+            attachesToStep: $this->attachesToStep === null ? null : $this->attachesToStep + $by,
             discardsWholeHand: $this->discardsWholeHand,
             // 124 — la destination ne porte aucun RANG et ne dépend d'aucun montant : elle se
             // recopie telle quelle, et un pas qui la perdrait ne saurait plus où envoyer sa carte
@@ -817,6 +830,7 @@ final readonly class EffectStep
             destinationIsBattlefield: $this->destinationIsBattlefield,
             movesToOrFromBase: $this->movesToOrFromBase,
             othersChooseForTheController: $this->othersChooseForTheController,
+            attachesToStep: $this->attachesToStep,
             discardsWholeHand: $this->discardsWholeHand,
             // 124 — la destination ne porte aucun RANG et ne dépend d'aucun montant : elle se
             // recopie telle quelle, et un pas qui la perdrait ne saurait plus où envoyer sa carte
@@ -1176,7 +1190,9 @@ final readonly class EffectStep
             ));
         }
 
-        if ($this->attachesChosen && $this->effect !== ExecutableEffect::Attach) {
+        if (($this->attachesChosen || $this->attachesToStep !== null)
+            && !in_array($this->effect, [ExecutableEffect::Attach, ExecutableEffect::Detach], true)
+        ) {
             throw new \LogicException(sprintf(
                 'Rule 434.1: effect "%s" is not an attachment, so it has no polarity to invert.',
                 $this->effect->label(),

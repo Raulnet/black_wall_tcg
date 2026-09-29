@@ -176,6 +176,15 @@ enum ExecutableEffect: string implements CompiledInstruction
     case Attach = 'attach';
 
     /**
+     * **435 — Detach**, le geste inverse (task-164, `Angle Shot`) : délier une carte ATTACHÉE de son
+     * Top-Most. 435.1.a.1 : détacher une carte qui n'est pas attachée ne fait rien ; 435.4 : elle
+     * reste à la Location du Top-Most, et un Gear laissé à un Battlefield sera rappelé au Cleanup
+     * (435.4.a, 149.3). Il n'a d'autre forme que celle qui nomme deux objets désignés
+     * ({@see EffectStep} `#entre-deux-designes`).
+     */
+    case Detach = 'detach';
+
+    /**
      * **441 — Empower** : rendre un Game Object du Board *Empowered*, « *if it isn't already* »
      * (441.1.b).
      *
@@ -865,6 +874,7 @@ enum ExecutableEffect: string implements CompiledInstruction
             self::Discard => '422',
             self::Buff => '426',
             self::Attach => '434',
+            self::Detach => '435',
             self::Empower => '441',
             self::Stun => '423',
             self::AddResource => '429',
@@ -961,7 +971,7 @@ enum ExecutableEffect: string implements CompiledInstruction
             // `mayNameItsSource()` porte et non ce booléen.
             // 355.9.a — « *a card in a zone other than the Board* » est une famille de cibles, et
             // la 355.12 la fait choisir à l'étape 2 avec les autres (`#return-est-une-forme-de-celui-ci`).
-            self::Attach, self::Empower, self::Return, self::Move, self::Stun, self::Counter,
+            self::Attach, self::Detach, self::Empower, self::Return, self::Move, self::Stun, self::Counter,
             // 189 — le dictionnaire dit `targeting.required: true` pour les deux verbes de
             // contrôle : « *Take control of **an enemy unit at a battlefield*** » désigne un objet
             // du Board comme n'importe quelle cible de la 355.8.
@@ -1109,8 +1119,10 @@ enum ExecutableEffect: string implements CompiledInstruction
     public function targetField(): string
     {
         return match ($this) {
+            // 435 — le détaché est la `target`, le Top-Most l'`attachTo` : les deux sont LIÉS
+            // (`EffectStep` `#entre-deux-designes`), et le premier est ce qu'on désigne.
             self::Attach => 'attachTo',
-            self::Draw, self::Channel, self::Discard, self::Exhaust, self::Ready,
+            self::Detach, self::Draw, self::Channel, self::Discard, self::Exhaust, self::Ready,
             self::DealDamage, self::Heal, self::Kill, self::Buff, self::Empower,
             self::AddResource, self::Return, self::Move, self::CreateObject, self::GainXp,
             self::Predict, self::GainPoint, self::WinGame, self::Reveal, self::Counter, self::Stun,
@@ -1299,7 +1311,7 @@ enum ExecutableEffect: string implements CompiledInstruction
             // 439 — le dictionnaire ne lui donne que `objectType` et `zone` ; deux tokens sont un
             // `repeat` autour d'UN nœud, jamais une quantité (`#ce-quil-ne-cree-pas`).
             // 423.1.a — un état BINAIRE, comme Empowered : « *Stun 2* » n'existe pas.
-            self::Exhaust, self::Ready, self::Kill, self::Buff, self::Attach, self::Empower,
+            self::Exhaust, self::Ready, self::Kill, self::Buff, self::Attach, self::Detach, self::Empower,
             // 425.3 — « *Counter [a card or ability on the chain]* » : aucun paramètre au
             // dictionnaire, et deux sorts contrés seraient deux CIBLES.
             // 419.3 — « *Play 2 units* » n'existe pas : deux cartes jouées seraient deux CIBLES,
@@ -1360,7 +1372,7 @@ enum ExecutableEffect: string implements CompiledInstruction
             // (`RiftboundEffectCompiler` `#combien-de-cartes`).
             self::Predict => false,
             self::WinGame => false,
-            self::Exhaust, self::Ready, self::Heal, self::Kill, self::Buff, self::Attach,
+            self::Exhaust, self::Ready, self::Heal, self::Kill, self::Buff, self::Attach, self::Detach,
             self::Empower, self::Return, self::Move, self::CreateObject, self::Stun,
             self::GainControl, self::LoseControl, self::Recall,
             self::Counter, self::Play, self::Banish, self::PlaceInZone,

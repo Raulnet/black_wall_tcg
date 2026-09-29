@@ -111,8 +111,8 @@ final class BoundObjectMatchesTest extends KernelTestCase
                 // donc « *put it in your trash* » et « *put it in your hand* » résolvent.
                 'sfd-215-221' => null,
                 'ven-033-166' => null,
-                // DESCENDUE d'une couche, nommant l'effet SANS HANDLER qu'elle contient.
-                'sfd-221-221' => 'optional:detach',
+                // 435 — ENTRÉE à la task-164 : le `detach` qu'elle nommait a son handler.
+                'sfd-221-221' => null,
             ],
             [
                 'sfd-041-221' => $this->compilationOf(self::REVEALED, 0)->detail,
@@ -179,7 +179,9 @@ final class BoundObjectMatchesTest extends KernelTestCase
      */
     public function test_what_still_refuses_names_the_effect_and_not_the_condition(): void
     {
-        self::assertSame('optional:detach', $this->compilationOf(self::NO_HANDLER, 0)->detail);
+        // 435 — `Veiled Temple` a cessé d'être un occupant de ce paragraphe : la task-164 écrit le
+        // `detach` qu'elle nommait (`EffectStep` `#entre-deux-designes`).
+        self::assertNull($this->compilationOf(self::NO_HANDLER, 0)->detail, 'rule 435');
 
         // 124 — `Pakaa Protector` a cessé d'être un occupant de ce paragraphe : la task-129 écrit
         // le `place_in_zone` qu'elle nommait, donc la carte compile ses deux branches.

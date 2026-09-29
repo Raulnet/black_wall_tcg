@@ -6618,7 +6618,14 @@ final readonly class RiftboundEffectCompiler
             );
         }
 
-        $steps = $this->flatten($this->withoutOwnCost($ability['effect'] ?? null), false, $choices, $mode);
+        // 355.9.b (task-164) — « *other* » sur un SORT désigne la cible sœur qui précède
+        // ({@see OtherThanTheDesignatedShape} `#sur-un-sort`).
+        $steps = $this->flatten(
+            OtherThanTheDesignatedShape::rewriteOnASpell($this->withoutOwnCost($ability['effect'] ?? null)),
+            false,
+            $choices,
+            $mode,
+        );
 
         $this->assertNoSelfExclusion($steps);
         $this->assertNoReflexive($steps);
@@ -6818,11 +6825,10 @@ final readonly class RiftboundEffectCompiler
      * mode est choisi à l'annonce et que rien de plus petit n'est offert. Le motif porte le rang et
      * le refus du mode, donc il dit **lequel** rouvrira la carte.
      *
-     * **Un `choice` NICHÉ est refusé par son nom** (`choice:nested`, une carte au corpus,
-     * `Angle Shot` sfd-011-221) : la branche retenue prend la place du nœud, donc les rangs des pas
-     * qui la suivent dépendraient du mode choisi — et la table des cibles est clefée par le rang
-     * (`CompiledEffect` `#par-rang`). L'ouvrir demande de rendre cette clef composite, ce qui est
-     * un chantier à part avec sa propre mesure.
+     * **Un `choice` NICHÉ dans la séquence de racine est DISTRIBUÉ** (task-164, `Angle Shot`
+     * sfd-011-221 — {@see NestedChoiceShape} `#distribuer`) : chaque mode devient la séquence entière,
+     * donc les rangs se lisent sur l'effet retenu. Un `choice` plus profond, ou deux, garde
+     * `choice:nested`.
      *
      * @param array<string, mixed> $choices 355.15 — les choix déjà figés de l'item
      *
@@ -6833,6 +6839,10 @@ final readonly class RiftboundEffectCompiler
         // 144.4.a / 144.4.b (task-160) — « *to or from its base* » n'est pas une question de la 355.3 :
         // la direction découle de la position de l'unité (`ToOrFromBaseShape`).
         $node = ToOrFromBaseShape::merge($node);
+
+        // 355.3 (task-164) — un `choice` niché dans la séquence de racine est un mode de l'effet
+        // entier ({@see NestedChoiceShape} `#distribuer`).
+        $node = NestedChoiceShape::distribute($node);
 
         if (!is_array($node) || ($node['kind'] ?? null) !== 'choice') {
             return $node;
@@ -12126,6 +12136,15 @@ final readonly class RiftboundEffectCompiler
             throw new EffectNotCompilable(EffectCompilationRefusal::UnsupportedEffect, $effectId);
         }
 
+        // 434 / 435 (task-164) — une attache dont AUCUN bout n'est la source (`#entre-deux-designes`).
+        if ($effect === ExecutableEffect::Attach || $effect === ExecutableEffect::Detach) {
+            $link = $this->linkBetweenDesignated($node, $effect, $effectId, $bindings);
+
+            if ($link !== null) {
+                return $link;
+            }
+        }
+
         // 411.1 / 355.10.e — « *Each player kills one of their units* » (`#chaque-joueur-tue`).
         if ($effect === ExecutableEffect::Kill && ($node['source']['role'] ?? null) === self::EACH_PLAYER_ROLE) {
             return $this->killedByEachSeat($node, $effectId);
@@ -14720,9 +14739,12 @@ final readonly class RiftboundEffectCompiler
         // on the board* ») et la légende de la 355.9.a.4 (la Legend Zone est du Board, 107.4).
         // Bornée à un état sur le Board, jamais ailleurs : sans état ni zone, une absence de type
         // reste le refus nommé `{effet}:filter:no_type`.
+        // 150.2 / 133.8.a (task-164) — « *an EQUIPMENT with the same controller* » (`Angle Shot`) :
+        // un TAG borne la population comme une classification (`DerivedAmountShape`
+        // `#un-compte-par-tag`), puisqu'il n'est porté que par ses cartes.
         $anyBoardObject = $zone === null && !$onChain && $zoneOwner === null
             && ($target['filter']['cardTypeIds'] ?? []) === []
-            && $this->targetState($target, $effectId) !== null;
+            && ($this->targetState($target, $effectId) !== null || ($target['filter']['tags'] ?? []) !== []);
 
         $types = $this->targetTypes(
             $target,
@@ -14836,7 +14858,108 @@ final readonly class RiftboundEffectCompiler
             ownedByChooser: $this->targetOwnedByChooser($target, $effectId),
             // 355.11 (task-161) — `#la-somme-du-groupe`.
             totalMightAtMost: $totalMight,
+            // 740.1 (task-164) — `TargetRequirement` `#le-meme-controleur`.
+            controllerOfStep: $this->targetControllerOfStep($target, $effectId, $bindings),
         );
+    }
+
+    /**
+     * <a id="entre-deux-designes"></a>
+     * **434 / 435 — « *Attach THAT Equipment to THAT unit* », « *… and attach it to me* »**
+     * (`Angle Shot`, `Rell, Magnetic`, task-164) : la carte attachée est l'objet qu'un pas antérieur
+     * a désigné, et le Top-Most un autre désigné (`attachTo` lié) ou la SOURCE (`attachTo: self`,
+     * la polarité de `attachesChosen`, 821.1.c). Le handler est écrit une fois pour les attaches
+     * par effet des tasks suivantes (`Azir`, `Relentless Pursuit`, `Grandmaster at Arms`, `Forge of
+     * the Fluft`, `Veiled Temple`) ; une forme qui ne lie aucun des deux bouts rend `null` et suit le
+     * chemin de l'`[Equip]` (`assertAttachesSelf()`), qui la refuse par son nom.
+     *
+     * « *that Equipment* » arrive parfois SANS identifiant (`role: target_binding` nu) : l'antécédent
+     * est alors la dernière liaison posée (359.3.e.14), la lecture de `targetControllerOfStep()`.
+     *
+     * @param array<string, mixed> $node
+     * @param array<string, int>   $bindings
+     *
+     * @throws EffectNotCompilable
+     */
+    private function linkBetweenDesignated(array $node, ExecutableEffect $effect, string $effectId, array $bindings): ?EffectStep
+    {
+        $attached = $this->designatedRank($node['target'] ?? null, $bindings);
+        $onto = is_array($node['attachTo'] ?? null) ? $node['attachTo'] : null;
+        $ontoRole = is_array($onto['reference'] ?? null) ? ($onto['reference']['role'] ?? null) : null;
+
+        if ($attached !== null && $onto === null && $effect === ExecutableEffect::Detach) {
+            // 435.1 — « *you may detach IT* » (`Veiled Temple`) : de son Top-Most courant, quel
+            // qu'il soit ; 435.1.a.1 si elle n'est attachée à rien.
+            return new EffectStep($effect, boundToStep: $attached);
+        }
+
+        if ($attached === null || $onto === null) {
+            return null;
+        }
+
+        if ($ontoRole === self::SELF_ROLE && $effect === ExecutableEffect::Attach) {
+            return new EffectStep($effect, boundToStep: $attached, attachesChosen: true);
+        }
+
+        $topMost = $this->designatedRank($onto, $bindings)
+            ?? throw new EffectNotCompilable(EffectCompilationRefusal::TargetingEffect, $effectId . ':attachTo:unbound');
+
+        return new EffectStep($effect, boundToStep: $attached, attachesToStep: $topMost);
+    }
+
+    /**
+     * Le rang qu'un sélecteur LIÉ cite (`role: target_binding`, avec ou sans identifiant), ou `null`.
+     *
+     * @param array<string, int> $bindings
+     */
+    private function designatedRank(mixed $selector, array $bindings): ?int
+    {
+        $reference = is_array($selector) && is_array($selector['reference'] ?? null) ? $selector['reference'] : null;
+
+        if ($reference === null || ($reference['role'] ?? null) !== self::TARGET_BINDING_ROLE || $bindings === []) {
+            return null;
+        }
+
+        $binding = $reference['targetBindingId'] ?? null;
+
+        return is_string($binding) ? ($bindings[$binding] ?? null) : max($bindings);
+    }
+
+    /**
+     * **740.1 — « *an Equipment with the same controller* »** (`Angle Shot`, task-164) : le rang dont
+     * la cible fixe le contrôleur, ou `null` quand la clause n'en nomme aucun.
+     *
+     * La grammaire écrit `controllerRef: {role: target_binding}` et OMET l'identifiant quand la
+     * phrase compare à l'objet désigné juste avant (« *a unit and an Equipment with the same
+     * controller* ») : le référent est alors la DERNIÈRE liaison posée (359.3.e.14, l'antécédent le
+     * plus proche). Toute autre forme refuse par son nom.
+     *
+     * @param array<string, mixed> $target
+     * @param array<string, int>   $bindings
+     *
+     * @throws EffectNotCompilable
+     */
+    private function targetControllerOfStep(array $target, string $effectId, array $bindings): ?int
+    {
+        $reference = $target['filter']['controllerRef'] ?? null;
+
+        if ($reference === null) {
+            return null;
+        }
+
+        $refusal = new EffectNotCompilable(EffectCompilationRefusal::TargetingEffect, $effectId . ':filter:controllerRef');
+
+        if (!is_array($reference) || ($reference['role'] ?? null) !== self::TARGET_BINDING_ROLE) {
+            throw $refusal;
+        }
+
+        $binding = $reference['targetBindingId'] ?? null;
+
+        if (is_string($binding)) {
+            return $bindings[$binding] ?? throw $refusal;
+        }
+
+        return $bindings === [] ? throw $refusal : max($bindings);
     }
 
     /**
@@ -15635,6 +15758,12 @@ final readonly class RiftboundEffectCompiler
             // 133.8.a / 127.1 (task-160) — `targetTags()` et `targetOwnedByChooser()` lisent ces deux
             // champs : ce qui est CONSOMMÉ ailleurs n'est pas refusé ici.
             if ($field === 'tags' || $field === 'ownedBy') {
+                continue;
+            }
+
+            // 740.1 (task-164) — `targetControllerOfStep()` lit ce champ (`TargetRequirement`
+            // `#le-meme-controleur`).
+            if ($field === 'controllerRef') {
                 continue;
             }
 

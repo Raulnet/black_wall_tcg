@@ -902,6 +902,7 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         'sfd-009-221',
         'sfd-010-221',
         'sfd-012-221',
+        'sfd-013-221',
         'sfd-014-221',
         'sfd-016-221',
         'sfd-019-221',
@@ -924,9 +925,11 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         'sfd-057-221',
         'sfd-057a-221',
         'sfd-061-221',
+        'sfd-062-221',
         'sfd-063-221',
         'sfd-064-221',
         'sfd-065-221',
+        'sfd-067-221',
         'sfd-069-221',
         'sfd-071-221',
         'sfd-072-221',
@@ -983,6 +986,7 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         'sfd-156-221',
         'sfd-157-221',
         'sfd-159-221',
+        'sfd-160-221',
         'sfd-161-221',
         'sfd-169-221',
         // 355.13 / 355.11 (task-161) — « *any number* » se lit (`TargetRequirement` `#nimporte-quel-nombre`).
@@ -991,6 +995,7 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         // 383.4.a (task-138) — « *When a unit you control becomes [Mighty], … ready **it*** ».
         'sfd-180-221',
         'sfd-180a-221',
+        'sfd-182-221',
         'sfd-225-221',
         'sfd-225-star-221',
         'sfd-227-221',
@@ -1128,6 +1133,7 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         'ven-110-166',
         'ven-110a-166',
         'ven-118-166',
+        'ven-120-166',
         'ven-122-166',
         'ven-123-166',
         'ven-124-166',
@@ -1461,6 +1467,7 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         'sfd-009-221',
         'sfd-010-221',
         'sfd-012-221',
+        'sfd-013-221',
         'sfd-014-221',
         'sfd-016-221',
         'sfd-017-221',
@@ -1485,10 +1492,12 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         'sfd-057-221',
         'sfd-057a-221',
         'sfd-061-221',
+        'sfd-062-221',
         'sfd-063-221',
         'sfd-064-221',
         'sfd-065-221',
         'sfd-066-221',
+        'sfd-067-221',
         'sfd-069-221',
         'sfd-070-221',
         'sfd-071-221',
@@ -1546,6 +1555,7 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         'sfd-156-221',
         'sfd-157-221',
         'sfd-159-221',
+        'sfd-160-221',
         'sfd-161-221',
         'sfd-169-221',
         // 355.13 / 355.11 (task-161) — « *any number* » se lit (`TargetRequirement` `#nimporte-quel-nombre`).
@@ -1554,6 +1564,7 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         // 383.4.a (task-138) — « *When a unit you control becomes [Mighty], … ready **it*** ».
         'sfd-180-221',
         'sfd-180a-221',
+        'sfd-182-221',
         'sfd-225-221',
         'sfd-225-star-221',
         'sfd-227-221',
@@ -1702,6 +1713,7 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         'ven-110a-166',
         'ven-116-166',
         'ven-118-166',
+        'ven-120-166',
         'ven-122-166',
         'ven-123-166',
         'ven-124-166',
@@ -1955,7 +1967,7 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
      * direction de `#grain-action` promettait, et ce test l'a vue à chaque cran.
      *
      * Elle reste nommée ici parce que c'est elle qui raconte la demande ; ce que le test de cascade
-     * exerce est désormais {@see self::BUBBLE_BOT}, qui porte le même genre de refus.
+     * exerce est désormais {@see self::FATE_WEAVER}, qui porte le même genre de refus.
      */
     private const OVERZEALOUS_FAN = 'sfd-128-221';
 
@@ -1973,8 +1985,13 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
      *
      * **Qu'elle change de titulaire est le SIGNAL et non le défaut** : une carte qui cesse d'être
      * refusée est une mécanique de plus, et ce test le dit à chaque fois.
+     *
+     * **La QUATRIÈME depuis la task-164** : `Bubble Bot` ENTRE — un TAG borne désormais une cible
+     * sans type (150.2), donc « *another friendly Mech* » se lit. `Fate Weaver` (unl-064-219, « *…
+     * You may reveal a spell with Energy cost [4] or more …* ») tient le rôle, par un filtre du même
+     * genre : `reveal:filter:statComparisons:energy_cost`.
      */
-    private const BUBBLE_BOT = 'sfd-062-221';
+    private const FATE_WEAVER = 'unl-064-219';
 
     /**
      * `Arena Bar` — un Gear que le moteur sait poser (149.2) et dont l'EFFET le refuse.
@@ -2865,7 +2882,7 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
             // `conditional:matches_filter` — « *If it's an Equipment* », un TAG sur la cible que
             // le `ready` a désignée (150.2) —, donc son « you may » n'était pas atteint. Il l'est,
             // et ce qu'il contient est `detach` (435), un effet sans handler.
-            'unsupported_effect:optional:detach' => 1,
+            // **−1 le 2026-09-29 (task-164)** : `Veiled Temple` ENTRE — le `detach` a son handler.
             'unsupported_effect:optional:move:to:battlefield:ref:location_of_event_param' => 2,
             // 419.3 (task-88) — les DOUZE cartes qui restaient sous un `optional:play` nu se
             // lisent en trois lignes nommées, et cinq de plus sont entrées : ce qui reste dehors
@@ -2992,7 +3009,7 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         // se lit (355.13), donc `optional:move:determiner:any` n'a plus d'occupant.
         // **25 → 22 le 2026-09-29 (task-161)** : `optional:play:spell` n'a plus d'occupant — les deux
         // `Kai'Sa` entrent, `Fizz` sort de l'enveloppe.
-        self::assertSame(22, $counted, 'la somme est CLOSE : 41 après la task-94, 45 depuis que la Condition composée (383.2.a) fait descendre Ivern et Ornn d\'une couche (task-95), 46 depuis que le `choose` d\'un JOUEUR compile et fait descendre Kharox d\'une couche (task-97), 51 depuis que la charge utile d\'un fait (task-98) fait descendre les trois Virtuoso et les deux Sivir, 43 depuis que « *look at the top N, you may reveal one and draw it* » compile (task-99), 42 depuis que « *channel 1 rune exhausted* » compile (task-107), 43 depuis que « *you may play me to an open battlefield* » compile (task-122), 39 depuis qu\'un `move` optionnel pose ses deux questions au même rang (task-125), 40 depuis que le filtre sur un objet LIÉ fait descendre `Veiled Temple` d\'une couche (task-127), 39 depuis qu\'un « *you may return … from your trash* » compile (task-129), 38 depuis que « *another* » est une exclusion lue (task-132), 39 depuis qu\'une carte cachée compile sa déclenchée (task-135), 35 depuis qu\'un lot regardé se choisit (task-136), 33 depuis que l\'objet du FAIT est un antécédent lisible (task-138), 34 depuis que `[Backline]` se lit et fait descendre Evelynn d\'une couche (task-148), 32 depuis que « *something … exhausted* » se borne par l\'état (task-154), 31 depuis que chaque siège peut rendre une unité, 29 depuis qu\'un « *you may* » couvre une séquence (task-155), 27 depuis qu\'une cible se borne aux Locations du fait (task-157), 28 depuis que la passive des deux camps fait descendre `Brush` d\'une couche, 27 depuis que `Hallowed Tomb` entre (task-159), 25 depuis que « *any number* » se lit (task-161), 22 depuis qu\'un sort se joue en résolution (task-161)');
+        self::assertSame(21, $counted, 'la somme est CLOSE : 41 après la task-94, 45 depuis que la Condition composée (383.2.a) fait descendre Ivern et Ornn d\'une couche (task-95), 46 depuis que le `choose` d\'un JOUEUR compile et fait descendre Kharox d\'une couche (task-97), 51 depuis que la charge utile d\'un fait (task-98) fait descendre les trois Virtuoso et les deux Sivir, 43 depuis que « *look at the top N, you may reveal one and draw it* » compile (task-99), 42 depuis que « *channel 1 rune exhausted* » compile (task-107), 43 depuis que « *you may play me to an open battlefield* » compile (task-122), 39 depuis qu\'un `move` optionnel pose ses deux questions au même rang (task-125), 40 depuis que le filtre sur un objet LIÉ fait descendre `Veiled Temple` d\'une couche (task-127), 39 depuis qu\'un « *you may return … from your trash* » compile (task-129), 38 depuis que « *another* » est une exclusion lue (task-132), 39 depuis qu\'une carte cachée compile sa déclenchée (task-135), 35 depuis qu\'un lot regardé se choisit (task-136), 33 depuis que l\'objet du FAIT est un antécédent lisible (task-138), 34 depuis que `[Backline]` se lit et fait descendre Evelynn d\'une couche (task-148), 32 depuis que « *something … exhausted* » se borne par l\'état (task-154), 31 depuis que chaque siège peut rendre une unité, 29 depuis qu\'un « *you may* » couvre une séquence (task-155), 27 depuis qu\'une cible se borne aux Locations du fait (task-157), 28 depuis que la passive des deux camps fait descendre `Brush` d\'une couche, 27 depuis que `Hallowed Tomb` entre (task-159), 25 depuis que « *any number* » se lit (task-161), 22 depuis qu\'un sort se joue en résolution (task-161), 21 depuis que `detach` a son handler (task-164)');
     }
 
     /**
@@ -3322,7 +3339,7 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         // Trois runes : de quoi payer Shipyard Skulker (3 Energy) et pas Mountain Drake (9).
         $board = $this->boardHolding([
             'ogn-175-298',    // jouable — le témoin, sans quoi « tout est refusé » passerait
-            self::BUBBLE_BOT,
+            self::FATE_WEAVER,
             'ogn-142-298',    // Mountain Drake, 9 Energy
             self::A_RUNE,     // 351 — ni permanent ni sort, donc aucune sorte de Chain Item
         ], runes: 3);
@@ -3336,10 +3353,10 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         self::assertSame([
             // 133.8.a — un TAG du corpus sur une clause de CIBLAGE se lit depuis la task-160 ; « *another
             // friendly Mech* » ne nomme aucun TYPE, et c'est ce qui la retient (`#la-troisieme-porteuse`).
-            'p0:'.self::BUBBLE_BOT.':1' => [
+            'p0:'.self::FATE_WEAVER.':1' => [
                 'not_executable',
                 'targeting_effect',
-                'ready:filter:no_type',
+                'reveal:filter:statComparisons:energy_cost',
             ],
             'p0:ogn-142-298:2' => ['not_payable', 'cost_not_payable', null],
             // 148.2 — le `detail` porte TOUTES les classifications, `RiftboundHandView::typeIds()`
@@ -3413,7 +3430,7 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
     {
         $this->skipWithoutArtifacts();
 
-        $hand = ['ogn-175-298', self::BUBBLE_BOT, 'ogn-142-298', self::A_GEAR, self::TARGETED_SPELL, 'ogn-175-298'];
+        $hand = ['ogn-175-298', self::FATE_WEAVER, 'ogn-142-298', self::A_GEAR, self::TARGETED_SPELL, 'ogn-175-298'];
         $board = $this->boardHolding($hand, runes: 3);
 
         $verdicts = $this->playables()->verdicts($board, 0, $this->base($board));

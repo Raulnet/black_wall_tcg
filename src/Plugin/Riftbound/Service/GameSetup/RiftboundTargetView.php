@@ -255,9 +255,21 @@ final readonly class RiftboundTargetView implements AffectedObjects
             $designated,
         );
 
+        $rankOfController = $requirement->controllerOfStep;
+
+        if ($rankOfController !== null && isset($chosen[$rankOfController])) {
+            // `TargetRequirement` `#le-meme-controleur` — 740.1, lu sur la table figée (355.15).
+            $controller = $board->findCard($chosen[$rankOfController])?->controllerIndex();
+            $legal = array_values(array_filter(
+                $legal,
+                static fn (array $candidate): bool => $controller !== null
+                    && $board->findCard((string) $candidate['instanceId'])?->controllerIndex() === $controller,
+            ));
+        }
+
         $later = $requirement->colocated;
 
-        if ($later === null || $later->atLocationOfStep === null) {
+        if ($later === null || $later->boundRank() === null) {
             return $legal;
         }
 
@@ -266,7 +278,7 @@ final readonly class RiftboundTargetView implements AffectedObjects
         // encore une réponse ({@see TargetRequirement} `#le-lieu-que-la-suite-exige`). La question
         // est posée au MÊME énumérateur, la désignée supposée figée à son rang : ce qui est promis
         // ici est ce que le rang suivant offrira.
-        $rank = $later->atLocationOfStep;
+        $rank = $later->boundRank();
 
         return array_values(array_filter(
             $legal,

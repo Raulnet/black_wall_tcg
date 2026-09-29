@@ -102,19 +102,19 @@ final class TwoShapesOfTargetingTest extends KernelTestCase
 
     /**
      * <a id="un-other-sur-un-sort"></a>
-     * **Un « *other* » écrit `role: self` sur un SORT est REFUSÉ par son nom.**
+     * **Un « *other* » écrit `role: self` sur un SORT désigne la cible SŒUR qui précède** (task-164).
      *
      * Un sort n'a aucune source sur le Board — sa carte attend dans la zone de la Chain (328) —,
-     * donc l'exclusion n'écarterait personne et la clause offrirait la MÊME unité deux fois.
-     * `Defiant Dance` prouve que la grammaire sait écrire la liaison ; ici elle l'a perdue, et la
-     * deviner serait une supposition.
+     * donc « *other* » n'a pas la source pour référent : il n'en reste qu'un, l'objet que
+     * l'instruction sœur vient de désigner (`OtherThanTheDesignatedShape` `#sur-un-sort`). La
+     * grammaire a perdu la liaison que `Defiant Dance` écrit ; le compilateur la repose.
      */
-    public function test_another_on_a_spell_is_refused_by_its_name(): void
+    public function test_another_on_a_spell_excludes_the_sibling_target(): void
     {
-        $compilation = $this->compiler()->compile(self::PIERCING_LIGHT);
+        $requirements = $this->compiler()->compile(self::PIERCING_LIGHT)->effect?->targetRequirements() ?? [];
 
-        self::assertNull($compilation->effect, 'rule 355.9.b : le sort reste refusé');
-        self::assertSame('excludes:self:on_spell', $compilation->detail);
+        self::assertArrayHasKey(1, $requirements, 'rule 359.3.d : deux instructions, deux rangs');
+        self::assertSame(0, $requirements[1]->excludes?->ofStep, 'rule 355.9.b');
     }
 
     /**

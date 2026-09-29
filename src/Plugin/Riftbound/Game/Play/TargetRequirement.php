@@ -401,6 +401,16 @@ final readonly class TargetRequirement
          * sens qu'avec un `$maximum`, ce que le constructeur vérifie.
          */
         public ?int $totalMightAtMost = null,
+        /**
+         * <a id="le-meme-controleur"></a>
+         * **740.1 / 355.9.b — « *Choose a unit and an Equipment WITH THE SAME CONTROLLER* »**
+         * (`Angle Shot`, task-164) : la candidate doit être contrôlée par le contrôleur de l'objet
+         * que le pas de ce RANG a désigné (355.15). Un rang et jamais une instance, la stance de
+         * `$atLocationOfStep` ; et comme lui, il pose la 355.16 sur le rang cité
+         * (`#le-lieu-que-la-suite-exige`) : on ne désigne pas une unité dont le contrôleur n'a aucun
+         * Equipment à offrir ensuite.
+         */
+        public ?int $controllerOfStep = null,
     ) {
         if ($totalMightAtMost !== null && ($maximum === null || $totalMightAtMost < 0)) {
             // 355.11 — une borne de groupe suppose un groupe, et une somme de Might est positive ou
@@ -793,9 +803,40 @@ final readonly class TargetRequirement
      * **355.16 — la même contrainte, sachant qu'un rang suivant se bornera à la Location de la
      * désignée** (`#le-lieu-que-la-suite-exige`). Le seul écrivain est `CompiledEffect`.
      */
+    /**
+     * `#le-lieu-que-la-suite-exige` — le rang ANTÉRIEUR auquel cette clause se lie (sa Location ou
+     * son contrôleur), celui sur lequel la 355.16 pose sa contrainte ; `null` sinon.
+     */
+    public function boundRank(): ?int
+    {
+        return $this->atLocationOfStep ?? $this->controllerOfStep;
+    }
+
     public function withColocated(self $later): self
     {
         return new self(...array_merge(get_object_vars($this), ['colocated' => $later]));
+    }
+
+    /**
+     * <a id="les-rangs-dune-seconde-execution"></a>
+     * **820.2.a — la même contrainte, dont les RANGS cités sont décalés d'une exécution** (task-164,
+     * `Piercing Light`) : « *up to one OTHER unit* » exclut la cible de SA moitié du `[Repeat]`, pas
+     * celle de la première ({@see \App\Plugin\Riftbound\Game\Effect\EffectStep}
+     * `#les-rangs-dune-seconde-execution`). Rend `$this` quand aucun rang n'est cité.
+     */
+    public function withShiftedRanks(int $by): self
+    {
+        $excluded = $this->excludes?->ofStep;
+
+        if ($by === 0 || ($excluded === null && $this->atLocationOfStep === null && $this->controllerOfStep === null)) {
+            return $this;
+        }
+
+        return new self(...array_merge(get_object_vars($this), [
+            'excludes' => $excluded === null ? $this->excludes : TargetExclusion::ofStep($excluded + $by),
+            'atLocationOfStep' => $this->atLocationOfStep === null ? null : $this->atLocationOfStep + $by,
+            'controllerOfStep' => $this->controllerOfStep === null ? null : $this->controllerOfStep + $by,
+        ]));
     }
 
     /**
@@ -812,7 +853,7 @@ final readonly class TargetRequirement
     /**
      * Ce que la contrainte demande, dans une forme qu'un journal et un écran peuvent lire.
      *
-     * @return array{cardTypeIds: list<string>, controller: string|null, atBattlefield: bool, atSourceLocation: bool, tag: string|null, onChain: bool, state: string|null, zone: string|null, costBound: array{maxEnergy: int|null, maxPower: int|null, energyBelowChooserPoints?: true}|null, playerRole: string|null, mightBound: string|null, keyword: string|null, excludes: string|null, maximum: int|null, sameLocation: bool, minimum: int|null, inCombat: bool, attachedToSource: bool, lacksCardTypeIds: list<string>, alternativeKeyword: string|null, everyOwner?: true, atLocationOfStep?: int, colocated?: array<string, mixed>, atBase?: string, atEventLocations?: true, anyNumber?: true, totalMightAtMost?: int}
+     * @return array{cardTypeIds: list<string>, controller: string|null, atBattlefield: bool, atSourceLocation: bool, tag: string|null, onChain: bool, state: string|null, zone: string|null, costBound: array{maxEnergy: int|null, maxPower: int|null, energyBelowChooserPoints?: true}|null, playerRole: string|null, mightBound: string|null, keyword: string|null, excludes: string|null, maximum: int|null, sameLocation: bool, minimum: int|null, inCombat: bool, attachedToSource: bool, lacksCardTypeIds: list<string>, alternativeKeyword: string|null, everyOwner?: true, atLocationOfStep?: int, colocated?: array<string, mixed>, atBase?: string, atEventLocations?: true, anyNumber?: true, totalMightAtMost?: int, controllerOfStep?: int}
      */
     public function describe(): array
     {
@@ -866,6 +907,10 @@ final readonly class TargetRequirement
         if ($this->maximum === self::ANY_NUMBER) {
             $shape['maximum'] = null;
             $shape['anyNumber'] = true;
+        }
+
+        if ($this->controllerOfStep !== null) {
+            $shape['controllerOfStep'] = $this->controllerOfStep;
         }
 
         if ($this->totalMightAtMost !== null) {

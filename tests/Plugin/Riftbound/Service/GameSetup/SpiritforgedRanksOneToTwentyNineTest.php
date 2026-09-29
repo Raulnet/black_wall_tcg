@@ -7,7 +7,9 @@ namespace App\Tests\Plugin\Riftbound\Service\GameSetup;
 use App\Plugin\Riftbound\Game\Battlefield;
 use App\Plugin\Riftbound\Game\Boardgame;
 use App\Plugin\Riftbound\Game\CardInstance;
+use App\Plugin\Riftbound\Game\Effect\Condition\AdditionalCostWasPaid;
 use App\Plugin\Riftbound\Game\Effect\EffectExecutor;
+use App\Plugin\Riftbound\Game\Effect\ExecutableEffect;
 use App\Plugin\Riftbound\Game\Layers\LayersResolver;
 use App\Plugin\Riftbound\Game\Phase;
 use App\Plugin\Riftbound\Game\Trigger\EmittedEvent;
@@ -16,6 +18,7 @@ use App\Plugin\Riftbound\Game\ZoneId;
 use App\Plugin\Riftbound\Service\DeckAnalyse\RiftboundCardAstReader;
 use App\Plugin\Riftbound\Service\GameSetup\RiftboundEffectCompiler;
 use App\Plugin\Riftbound\Service\GameSetup\RiftboundSeatOffer;
+use App\Plugin\Riftbound\Service\GameSetup\RiftboundTargetView;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 
 /**
@@ -31,6 +34,15 @@ final class SpiritforgedRanksOneToTwentyNineTest extends KernelTestCase
     private const NEEDLESSLY_LARGE_YORDLE = 'sfd-055-221';
 
     private const LUCIAN = 'sfd-028-221';
+
+    private const ANGLE_SHOT = 'sfd-011-221';
+
+    private const BLAST_CORPS_CADET = 'sfd-013-221';
+
+    private const PIERCING_LIGHT = 'sfd-023-221';
+
+    /** `B.F. Sword` — un Equipment. */
+    private const EQUIPMENT = 'sfd-161-221';
 
     /** `Shipyard Skulker` — une unité sans texte, 3 [M]. */
     private const VANILLA = 'ogn-175-298';
@@ -111,6 +123,78 @@ final class SpiritforgedRanksOneToTwentyNineTest extends KernelTestCase
         self::assertTrue($this->compiler()->compile(self::NEEDLESSLY_LARGE_YORDLE)->isExecutable);
     }
 
+    /** 383.2.a.1 / 356.4.f.1 — « *if you paid the additional cost* » est dans la Condition, pas dans l'effet. */
+    public function test_blast_corps_cadet_listens_only_when_the_additional_cost_was_paid(): void
+    {
+        $this->skipWithoutArtifacts();
+
+        $listeners = $this->compiler()->listeners(self::BLAST_CORPS_CADET);
+        self::assertCount(1, $listeners);
+        self::assertInstanceOf(AdditionalCostWasPaid::class, $listeners[0]->condition, 'rule 383.2.a.1');
+
+        $step = $this->compiler()->compileAbility(self::BLAST_CORPS_CADET, 1)->effect?->steps[0];
+        self::assertSame(ExecutableEffect::DealDamage, $step?->effect);
+        self::assertTrue($step->requirement?->atBattlefield, 'rule 355.10.b : la cible se choisit à la mise sur la Chain');
+    }
+
+    /** 355.9.b / 355.13 / 820.2.a — « *other* » exclut la cible sœur, dans SA moitié du [Repeat]. */
+    public function test_piercing_light_excludes_its_first_target_within_each_execution(): void
+    {
+        $this->skipWithoutArtifacts();
+
+        $effect = $this->compiler()->compile(self::PIERCING_LIGHT)->effect;
+        self::assertNotNull($effect);
+        self::assertSame(0, $effect->steps[1]->requirement?->excludes?->ofStep, 'rule 355.9.b');
+
+        $board = $this->board();
+        $board->battlefieldAt(0)->units->add(new CardInstance('p1:a', self::VANILLA, 1, 1, ZoneId::Battlefield));
+        $board->player(1)->base->add(new CardInstance('p1:b', self::VANILLA, 1, 1, ZoneId::Base));
+        $second = $this->view()->legalFor($board, 0, $effect->steps[1]->requirement, chosen: [0 => 'p1:a']);
+        self::assertSame(['p1:b'], array_column($second, 'instanceId'), 'rule 355.9.b : pas deux fois la même');
+
+        $repeated = $this->compiler()->compile(self::PIERCING_LIGHT, ['repeat' => true])->effect;
+        self::assertNotNull($repeated);
+        self::assertCount(4, $repeated->steps);
+        self::assertSame(2, $repeated->steps[3]->requirement?->excludes?->ofStep, 'rule 820.2.a');
+    }
+
+    /** 740.1 / 355.16 / 434 / 435 — un contrôleur commun, puis attacher OU détacher. */
+    public function test_angle_shot_links_a_unit_and_an_equipment_of_the_same_controller(): void
+    {
+        $this->skipWithoutArtifacts();
+
+        $board = $this->board();
+        $board->player(0)->base->add(new CardInstance('p0:unit', self::VANILLA, 0, 0, ZoneId::Base));
+        $board->player(0)->base->add(new CardInstance('p0:sword', self::EQUIPMENT, 0, 0, ZoneId::Base));
+        $board->battlefieldAt(0)->units->add(new CardInstance('p1:unit', self::VANILLA, 1, 1, ZoneId::Battlefield));
+
+        $compilation = $this->compiler()->compile(self::ANGLE_SHOT);
+        self::assertTrue($compilation->isExecutable);
+        self::assertNull($compilation->effect, 'rule 355.3 : le mode se choisit d’abord');
+
+        $attach = $this->compiler()->compile(self::ANGLE_SHOT, ['mode:0' => 0])->effect;
+        self::assertNotNull($attach);
+        $requirements = $attach->targetRequirements();
+        self::assertSame(
+            ['p0:unit'],
+            array_column($this->view()->legalFor($board, 0, $requirements[0]), 'instanceId'),
+            'rule 355.16 : l’unité adverse n’a aucun Equipment de son contrôleur',
+        );
+        self::assertSame(
+            ['p0:sword'],
+            array_column($this->view()->legalFor($board, 0, $requirements[1], chosen: [0 => 'p0:unit']), 'instanceId'),
+        );
+
+        $this->executor()->execute($board, 0, $attach, [0 => 'p0:unit', 1 => 'p0:sword']);
+        self::assertSame('p0:unit', $board->findCard('p0:sword')?->attachedToInstanceId(), 'rule 434');
+        self::assertSame(1, $board->player(0)->hand->count(), 'Draw 1');
+
+        $detach = $this->compiler()->compile(self::ANGLE_SHOT, ['mode:0' => 1])->effect;
+        self::assertNotNull($detach);
+        $this->executor()->execute($board, 0, $detach, [0 => 'p0:unit', 1 => 'p0:sword']);
+        self::assertNull($board->findCard('p0:sword')->attachedToInstanceId(), 'rule 435');
+    }
+
     private function offeredEnergy(Boardgame $board, string $instanceId): ?int
     {
         foreach ($this->seatOffer()->of($board, 0)['plays'] as $play) {
@@ -161,6 +245,14 @@ final class SpiritforgedRanksOneToTwentyNineTest extends KernelTestCase
     {
         $service = static::getContainer()->get(RiftboundEffectCompiler::class);
         \assert($service instanceof RiftboundEffectCompiler);
+
+        return $service;
+    }
+
+    private function view(): RiftboundTargetView
+    {
+        $service = static::getContainer()->get(RiftboundTargetView::class);
+        \assert($service instanceof RiftboundTargetView);
 
         return $service;
     }
