@@ -282,3 +282,10 @@ n'est pas offerte quand aucun Battlefield ne porte les deux camps.
 **UNE BORNE DE MIGHT SUR UN ENSEMBLE SE LIT SUR LA TABLE FIGÉE** (355.9.b, 355.15, task-157 — `Stare Down` :
 « *with less Might than the chosen unit* »). `AffectedObjects::matching()` reçoit les cibles de l'item ;
 sans elles, la borne n'avait aucun référent et l'ensemble était vide. Mesure : [task-157](../../../../../docs/tasks/task-157-facebreaker-siphon-power-showstopper-stormbringer-imperial-decree-peak-guardian-solari-chief-symbol-of-the-solari-et-vanguard-helm.md#mesures).
+
+<a id="champion-zone-ou-board"></a>
+**UNE CIBLE PEUT VENIR DE LA CHAMPION ZONE OU DU BOARD** (108.3.e, 107.1.d, 127.1, 133.8.a, task-160 —
+`Swift Scout` : « *Put a Teemo unit you own into your hand from your Champion Zone or the board* »).
+`TargetZone::ChampionZone`, l'union « *or the board* » par `TargetRequirement::$alsoOnBoard`, « *you own* » par
+`TargetRequirement::$ownedByChooser` (le propriétaire, pas le contrôleur), et un tag imprimé se lit
+(`targetTags()`) ; une disjonction de tags garde son refus. Mesure : [task-160](../../../../../docs/tasks/task-160-les-quatre-legends-unlicensed-armory-et-kraken-hunter.md#mesures).

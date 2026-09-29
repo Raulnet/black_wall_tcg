@@ -87,3 +87,8 @@ cartes qu'aucune main ne tient : un Battlefield, une Legend (107.4.d), un **toke
 jamais passer par une main — le montage les a posés —, donc le garde n'est pas
 `RiftboundPlayableCards` mais `RiftboundEffectCompiler::listeners()`.
 
+<a id="le-remplacement-optionnel-cpu"></a>
+**UN SIÈGE CPU RÉPOND À UN REPLACEMENT OPTIONNEL PAR SA POLITIQUE DU COÛT OPTIONNEL** (371.2.a, 383.3.a,
+task-160). La question est « veux-tu payer celui-ci ? » : `OptionalCostPolicy::pays()` reçoit le vrai coût, et
+n'est consultée que si `replace:accept` est offert. `declines_optional_costs` décline, et
+`session_decisions.decided_by` le nomme (ADR 0065). Mesure : [task-160](../../../../../docs/tasks/task-160-les-quatre-legends-unlicensed-armory-et-kraken-hunter.md#mesures).

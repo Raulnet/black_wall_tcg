@@ -107,8 +107,7 @@ sur la paire de référence, qui n'en porte aucune.
 356.2.a.1 « *or another card* » — `Dragon Roost`), un `kill` ou un `exhaust` dont le lecteur de cibles
 ne lit pas la population (« *a friendly [Mighty] unit* » — `Sacrifice` ; « *your legend* », un `each` —
 les trois `Bard, Mercurial`), une conséquence d'OBLIGATOIRE (`Stalking Wolf`, `:mandatory:kill:action`),
-une remise comptée autrement que par les morts du coût (`Kraken Hunter`, « *for each buff you spend* »
-que la grammaire écrit « *for each friendly* » ; `Atakhan`, deux remises liées), et le coût
+une remise comptée autrement que par les morts ou les buffs du coût (`Atakhan`, deux remises liées), et le coût
 additionnel qu'une **passive CONDITIONNELLE** pose (`static:additional_cost`,
 `Crescent Guardian`).
 
@@ -176,8 +175,7 @@ lit `spend_buff` en `ActivationSpendBuff` (une unité buffée amie, la populatio
 question est l'arrêt de la 1.44 et la réponse `PlayCard::spendBuffForCost()`. **Une carte payable
 DÉCLARÉE seule est offerte** (`RiftboundPlayableCards` `#la-forme-declaree-seule`) : « *ignore this
 spell's cost* » rend jouable à 0 une carte que la forme nue ne permet pas, et la forme nue n'est alors
-pas énumérée. `Kraken Hunter` (« *any number* », 355.13) reste refusé : aucune valeur ne dit « sans
-borne » et la grammaire écrit « *for each buff you spend* » comme « *for each friendly* ». Somme close :
+pas énumérée. « *Any number* » (355.13, `Kraken Hunter`) est `#des-buffs-depenses-pour-payer`. Somme close :
 [task-151](../../../../../docs/tasks/task-151-herald-of-scales-pirates-haven-spoils-of-war-unyielding-spirit-wallop-wildclaw-shaman-kraken-hunter-et-overt-operation.md#mesures).
 
 <a id="tuer-ou-epuiser"></a>
@@ -209,3 +207,9 @@ Cost multiplie la remise (`CostResolver`, `CardAdditionalCost::$reducesPerKill`)
 chiffre à l'offre au prix de la forme nue** — personne n'est encore mort —, donc une carte payable
 SEULEMENT en tuant n'est pas offerte (ADR 0006). Mesure : [task-156](../../../../../docs/tasks/task-156-back-to-back-cruel-patron-ledros-meditation-clockwork-keeper-forge-sigil-dr-mundo-et-hidden-blade.md#mesures).
 
+<a id="des-buffs-depenses-pour-payer"></a>
+**« *SPEND ANY NUMBER OF BUFFS* » MULTIPLIE LA REMISE PAR LES BUFFS INSCRITS SUR L'ITEM** (356.4.f, 355.13,
+702.2.b, task-160 — `Kraken Hunter` : « *Reduce my cost by [Body] for each buff you spend* »). La grammaire
+lie « *for each buff you spend* » à la liaison du coût ; `ActivationSpendBuff::$anyNumber`, et une clef
+`additional_spend_buff:{rang}` par buff sur l'item (`ChainItem` `#buffs-depenses-pour-payer`, schéma 1.67,
+[ADR 0098](../../../../../docs/adr/0098-schema-1-67-le-remplacement-optionnel-et-les-buffs-depenses-pour-payer.md)), comptée au site unique du Total Cost — le jumeau de `additional_kill:`. Mesure : [task-160](../../../../../docs/tasks/task-160-les-quatre-legends-unlicensed-armory-et-kraken-hunter.md#mesures).

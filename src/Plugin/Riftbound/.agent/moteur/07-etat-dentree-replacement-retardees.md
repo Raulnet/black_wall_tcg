@@ -123,24 +123,19 @@ nœud byte pour byte que le « *If this kills it* » de `Disintegrate`, et sa gr
 désormais en Replacement retardé (`SequenceEffectParser::splitIfItWouldDieThisTurn()`). Son verbe est
 le **sixième** de `ReplacementVerb` — `banish` (427, la Game Action de la task-94) : ce n'est ni un
 Kill ni une défausse (427.2.a), donc la mort remplacée ne crie aucun `permanent_killed` et la carte
-ne passe pas par le Trash. `Unlicensed Armory` reste dehors sous `would_instead:die:optional`
+ne passe pas par le Trash. `Unlicensed Armory` en est le quatrième occupant, OPTIONNEL
 (`#le-replacement-optionnel`).
 
 <a id="le-replacement-optionnel"></a>
-**⚠️ LE REPLACEMENT OPTIONNEL RESTE DEHORS, et la PILE N'ÉTAIT PAS CE QUI MANQUAIT** :
-« *you may pay … instead* » (371.2, `The Boss` ×3 et `Altar of Blood`) pose une question **hors de
-toute résolution**, au milieu de la 323.5. La task-120 T2 l'avait cadrée puis arrêtée en nommant la
-pile de continuations ; celle-ci est écrite depuis le schéma 1.49, et la task-124 T3 a **mesuré**
-que la frame que la 466.1 demanderait n'en est pas une — trois choses qu'aucun enregistrement unique
-ne porte : **quel** des **29** appelants synchrones du Cleanup reprendre (et « *would die* » n'est
-pas borné au Combat), **où** dans le point fixe de la 322 (l'itération plus les sept accumulateurs du
-`CleanupReport`, dont `recalled`, que la 466.3.d relit), et **où** dans l'appelant (`resolveCombat()`
-enchaîne 466.3 → 466.5 → 466.7 après la 466.1). Ce qui le débloquerait n'est donc plus « la pile »
-mais une **file de décisions demandées AVANT le Cleanup**, que le Cleanup relirait sans jamais
-s'interrompre. Les quatre cartes gardent leur refus sous `would_instead:die:optional`, qui nomme ce
-travail-là. Somme close des sept et les deux paires CPU :
-[task-120](../../../../../docs/tasks/task-120-le-replacement-would-die-instead.md#mesures) ; les trois manques
-mot pour mot : [task-124](../../../../../docs/tasks/task-124-la-pile-de-continuations.md#tranche-3).
+**UN REPLACEMENT OPTIONNEL DE LA MORT EST UNE QUESTION À SON CONTRÔLEUR** (371.2, 371.2.a, 374, task-160 —
+`The Boss` : « *you may pay [A] and exhaust me to spend its buff and recall it exhausted instead* »,
+`Unlicensed Armory` : « *you may pay [Fury] to recall it exhausted instead* »). `DeathReplacement::$optionalCost`
+et `DelayedInstruction::$replacementCost` portent un `ReplacementCost` (ressources du Rune Pool, épuisement de
+la source), recompilé et jamais stocké ; `Kill::isReplaced()` lit la décision retenue, la consomme, paie et
+applique, ou lève `ReplacementChoiceRequired` quand elle manque (`Kill` `#le-replacement-optionnel`). Décliner
+laisse l'entrée retardée en place (371.2.b). Le « *its controller may pay* » d'`Altar of Blood` garde son
+refus par son nom. Deux Replacements sur la même mort ne sont pas ordonnés (372) : le premier trouvé est le
+seul offert. Schéma 1.67, [ADR 0098](../../../../../docs/adr/0098-schema-1-67-le-remplacement-optionnel-et-les-buffs-depenses-pour-payer.md). Mesure : [task-160](../../../../../docs/tasks/task-160-les-quatre-legends-unlicensed-armory-et-kraken-hunter.md#mesures).
 
 <a id="une-capacite-retardee"></a>
 **UNE CAPACITÉ RETARDÉE EST UNE CAPACITÉ SANS SOURCE, ET LE PLATEAU LA PORTE** (390, schéma 1.38,

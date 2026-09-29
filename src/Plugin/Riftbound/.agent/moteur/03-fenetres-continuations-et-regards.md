@@ -117,9 +117,8 @@ Chain — n'attend **personne** et laisse la Chain avoir le sol. **Mesuré sur 6
 CPU** (32 197 snapshots) : profondeur maximale **1**, aucune frame parquée, aucun payload portant
 encore la clef `suspended` ([task-124](../../../../../docs/tasks/task-124-la-pile-de-continuations.md#mesures)).
 
-**⚠️ ET LES DEUX FAMILLES QUE LA PILE DEVAIT DÉBLOQUER RESTENT DEHORS, chacune pour une raison
-MESURÉE et non pour l'absence de la pile** — c'est le résultat de la task-124, publié tel quel :
-`play:spell` (`#le-play-en-resolution`) et `would_instead:die:optional` (`#le-replacement-optionnel`).
+**Deux familles ne passent pas par la pile** : `play:spell` reste dehors (`#le-play-en-resolution`), et le
+Replacement optionnel de la mort se pose par un pas REJOUÉ et non par une frame (`#un-pas-rejoue`).
 
 <a id="reveler-une-main-un-regard"></a>
 **RÉVÉLER (424) A DEUX FORMES, ET AUCUNE DES DEUX N'EST UN ARRÊT DE PLUS** (task-99).
@@ -280,3 +279,13 @@ devant rien : le compilateur hisse le drapeau optionnel sur le pas du `condition
 n'est qu'un « *you may* » (`RiftboundEffectCompiler` `#le-you-may-dune-branche`), et l'exécuteur ne pose
 la question que si la condition tient — une question sans issue ne se pose pas. Tout autre arrêt niché
 dans une branche est refusé par son nom (`conditional:branch:{effet}:suspends`). Mesure : [task-159](../../../../../docs/tasks/task-159-les-neuf-battlefields-dogn.md#mesures).
+
+<a id="un-pas-rejoue"></a>
+**UNE QUESTION POSÉE AU MILIEU D'UN CLEANUP REJOUE LE PAS AU LIEU DE LE REPRENDRE** (371.2.a, 370.1.c,
+task-160). Aucune frame ne sait reprendre une mort au milieu du Cleanup ; un pas étant une fonction du
+plateau d'avant lui, `RiftboundAdvanceSession::advance()` et `RiftboundApplySessionAction::apply()`
+abandonnent le pas qui lève `ReplacementChoiceRequired`, réécrivent l'état d'avant lui avec la question
+(`Boardgame::replacementChoices()`), et rejouent le MÊME pas une fois la décision retenue — le geste d'un
+humain par le chemin de `POST /action` (`ReplacementChoices` `#rejouer-le-pas`). La question est plus
+profonde que tout ce que le pas rejoué ouvrirait (`RiftboundTurnEngine::awaitedSeat()`). Une question sans
+« oui » possible ne se pose pas (`RiftboundReplacementChoice` `#une-offre-doit-etre-vraie`). Mesure : [task-160](../../../../../docs/tasks/task-160-les-quatre-legends-unlicensed-armory-et-kraken-hunter.md#mesures).

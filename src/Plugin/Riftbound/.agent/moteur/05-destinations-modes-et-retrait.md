@@ -217,3 +217,9 @@ sans cible ou déjà pris n'est pas offert, et l'activation ne l'est plus quand 
 propriétaire est occupée, donc une seconde copie reste au Trash. Le Chosen Champion est un STATUT posé au
 montage sur la carte et sur ses copies du même nom (`CardInstance` `#chosen-champion`, schéma 1.66,
 ADR 0097), lu comme critère de cible (`TargetState::ChosenChampion`). Mesure : [task-159](../../../../../docs/tasks/task-159-les-neuf-battlefields-dogn.md#mesures).
+
+<a id="vers-ou-depuis-la-base"></a>
+**« *MOVE A FRIENDLY UNIT TO OR FROM ITS BASE* » EST UNE BRANCHE DÉTERMINÉE PAR L'ÉTAT** (144.4.a, 144.4.b,
+420.1, task-160 — `Unforgiven`). `ToOrFromBaseShape` fond les deux modes : l'unité seule est désignée, et
+`EffectStep::$movesToOrFromBase` la mène à sa Base quand elle est à un Battlefield, ou pose la question de la
+449.1 bornée aux Battlefields quand elle est à sa Base. Mesure : [task-160](../../../../../docs/tasks/task-160-les-quatre-legends-unlicensed-armory-et-kraken-hunter.md#mesures).

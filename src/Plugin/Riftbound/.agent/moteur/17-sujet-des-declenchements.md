@@ -275,3 +275,9 @@ ADR 0097 — `TriggerListener::hearsAChoiceHere()`). Le rang se compte **par jou
 choix passé comptant s'il remplit la même Condition, charge utile comprise
 (`RiftboundTriggerDetector` `#le-premier-choix-du-joueur`) ; « *they draw 1* » est le joueur du fait.
 Mesure : [task-159](../../../../../docs/tasks/task-159-les-neuf-battlefields-dogn.md#mesures).
+
+<a id="un-battlefield-que-vous-controlez"></a>
+**« *WHEN AN ENEMY UNIT ATTACKS A BATTLEFIELD YOU CONTROL* » COMPARE LE CONTRÔLE AU MOMENT DE LA DÉSIGNATION**
+(190.2.b, 464.2.c.3, 740.1.a, task-160 — `Nine-Tailed Fox`). Le sujet porte `controlled_battlefield`
+(CardAst 2.165) ; le contrôle du Battlefield attaqué est comparé au contrôleur de la source quand l'unité
+gagne la désignation Attacker. Mesure : [task-160](../../../../../docs/tasks/task-160-les-quatre-legends-unlicensed-armory-et-kraken-hunter.md#mesures).

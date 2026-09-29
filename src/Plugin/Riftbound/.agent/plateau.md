@@ -579,6 +579,14 @@ l'occupation maximale à deux (107.3.b.1) : l'offre `hide:` reste ouverte sur ce
 déjà cachée, et le `facedown.count` d'un Battlefield servi par la projection peut valoir deux. Ce qu'une spécification doit trancher est
 comment l'écran montre deux cartes face cachées au même lieu, et le plafond que le lieu porte.
 
+<a id="un-remplacement-optionnel-au-navigateur"></a>
+**UN REPLACEMENT OPTIONNEL ATTEND UNE RÉPONSE OUI / NON** (task-160, **zéro ligne de JS**). Quand une unité
+sous `The Boss` ou `Unlicensed Armory` allait mourir, l'attente `choice` (règle 371.2.a) sert au siège qui
+décide `replace:accept:{instance}` (offert seulement si le pool couvre le coût et que la source est prête),
+`replace:decline:{instance}` et les taps `add:` de ses runes ; `awaiting.detail.replacement` porte l'objet, la
+source et le coût. Ce qu'une spécification doit trancher est comment l'écran montre l'unité en suspens et la
+question posée à un siège qui n'a rien joué.
+
 <a id="un-montant-au-navigateur"></a>
 **« *PAY ANY AMOUNT OF [A]* » OFFRE UNE RÉPONSE PAR MONTANT** (task-158, **zéro ligne de JS**). L'attente
 `resolution_cost` d'une porte au montant choisi (`Bullet Time`, `Hextech Anomaly`) sert

@@ -225,3 +225,16 @@ aucune liste ne porte `Unforgiven` (Livrée, écart n°6).
 | `make test` | **3 826 tests, OK** (3 notices PHPUnit préexistantes) — 3 806 sur `main` ; `make test-suites-check` vert |
 | `make stan`, `make cs-check` | verts ; `phpstan-baseline.neon` inchangé |
 | `make db-e2e` puis `make js-e2e` | **68 passed** |
+
+## Journal des .agent
+
+- `src/Plugin/Riftbound/.agent/moteur/03-fenetres-continuations-et-regards.md` — `#un-pas-rejoue` (neuve) ; la phrase « *les deux familles restent dehors* » réécrite au présent ;
+- `…/05-destinations-modes-et-retrait.md` — `#vers-ou-depuis-la-base` (neuve) ;
+- `…/06-sieges-cpu-et-offre.md` — `#le-remplacement-optionnel-cpu` (neuve) ;
+- `…/07-etat-dentree-replacement-retardees.md` — `#le-replacement-optionnel` réécrite au présent (le refus mesuré par la task-124 remplacé par la question), `Unlicensed Armory` quatrième occupant du Replacement retardé ;
+- `…/10-ciblage.md` — `#champion-zone-ou-board` (neuve) ;
+- `…/14-couts-additionnels.md` — `#des-buffs-depenses-pour-payer` (neuve) ; `Kraken Hunter` retiré des deux listes « *reste refusé* » ;
+- `…/17-sujet-des-declenchements.md` — `#un-battlefield-que-vous-controlez` (neuve) ;
+- `src/Plugin/Riftbound/.agent/database.md` — la ligne **1.67** de la table des versions ;
+- `src/Plugin/Riftbound/.agent/plateau.md` — une remontée consignée : `#un-remplacement-optionnel-au-navigateur` ;
+- `.agent/*.md` racine (`@`-importés) : **rien**.
