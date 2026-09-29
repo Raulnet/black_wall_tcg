@@ -582,6 +582,9 @@ final readonly class RiftboundEffectCompiler
     /** 355.13 — le `determiner` d'une clause qui fait désigner de zéro à N objets (`#jusqu-a-n`). */
     private const UP_TO_DETERMINER = 'up_to';
 
+    /** 355.13 — « *any number* », zéro compris et sans plafond (`#jusqu-a-n`, task-161). */
+    private const ANY_DETERMINER = 'any';
+
     /** Les statistiques comparables : deux coûts **imprimés**, donc lisibles dans le corpus seul. */
     private const COMPARABLE_STATS = ['energy_cost', 'power_cost'];
 
@@ -6759,6 +6762,22 @@ final readonly class RiftboundEffectCompiler
         // seconde porte à ce niveau plutôt qu'un `effectId` de plus, que le vocabulaire fermé des
         // effets ne porte pas (`CompiledInstruction` `#pourquoi-deux`).
         if ($kind === 'modifier') {
+            // <a id="cacher-sans-payer"></a>
+            // 421.2.a / 356.1.b — « *You can hide cards ignoring costs this turn* » (`Guerilla
+            // Warfare`, task-161) : une permission de COÛT posée sur un joueur pour le tour. Ce n'est
+            // pas un effet de couche — aucun objet n'est modifié —, c'est une passive RETARDÉE
+            // (390.4) que le site du coût d'un Hide lit, la forme de `#un-surcout-pour-le-tour`.
+            if ($this->isHideIgnoringCosts($node)) {
+                $this->push($steps, $bindings, new EffectStep(new DelayedInstruction(
+                    DelayedWindow::ThisTurn,
+                    DelayedQuantifier::Each,
+                    null,
+                    hidesIgnoringCosts: true,
+                )), $node);
+
+                return;
+            }
+
             // 477.1 / 355.5 — un référent de Trait non lié est une SECONDE désignation, posée avant
             // (`#le-referent-est-une-designation`). Sans effet sur tout autre modificateur.
             $node = $this->designateTheTraitReferent($node, $steps, $bindings);
@@ -6997,6 +7016,26 @@ final readonly class RiftboundEffectCompiler
         }
 
         $steps[] = new EffectStep(new ShortfallInstruction($rank, $channel->amount, $then));
+    }
+
+    /**
+     * `#cacher-sans-payer` — la permission de la 356.1.b sur le Hide, accordée au CONTRÔLEUR pour le
+     * tour et à personne d'autre. Toute autre forme (un autre joueur, une autre durée, une condition)
+     * garde le refus `modifier:operation:grant_permission`, par son nom.
+     *
+     * @param array<string, mixed> $node
+     */
+    private function isHideIgnoringCosts(array $node): bool
+    {
+        $duration = is_array($node['duration'] ?? null) ? $node['duration'] : [];
+        $target = is_array($node['target'] ?? null) ? $node['target'] : [];
+
+        return ($node['operation'] ?? null) === 'grant_permission'
+            && ($node['permissionId'] ?? null) === 'hide_ignoring_costs'
+            && ($duration['kind'] ?? null) === 'this_turn' && ($duration['condition'] ?? null) === null
+            && ($target['determiner'] ?? null) === self::SELF_DETERMINER
+            && ($target['reference'] ?? null) === ['role' => 'controller']
+            && ($node['condition'] ?? null) === null;
     }
 
     /**
@@ -14254,6 +14293,18 @@ final readonly class RiftboundEffectCompiler
         // remisé reste contrable selon son imprimé. Un item de la Chain n'a pas de Might à borner
         // (il n'est pas un objet du Board, 711), donc `statComparisons` y est un coût ou rien.
         $boundsItsPrintedCost = $zone !== null || $onChain;
+
+        // <a id="la-somme-du-groupe"></a>
+        // 355.11 / 710 (task-161) — « *with TOTAL Might 4 or less* » borne le GROUPE et pas chaque
+        // candidate ({@see TargetRequirement} `#la-somme-du-groupe`). Lue AVANT la borne par
+        // candidate, qui refuserait l'agrégation sans savoir qu'elle est consommée ; seulement sur
+        // une clause qui désigne un groupe — ailleurs la somme n'a pas de sens et garde son refus.
+        $totalMight = $maximum === null || $boundsItsPrintedCost ? null : $this->targetTotalMight($target, $effectId);
+
+        if ($totalMight !== null) {
+            unset($target['filter']['statComparisons']);
+        }
+
         $mightBound = $boundsItsPrintedCost ? null : $this->targetMightBound($target, $effectId, $bindings);
 
         // 355.11 — un groupe suppose plusieurs désignations. `assertOnlyHere()` admet le prédicat
@@ -14375,8 +14426,13 @@ final readonly class RiftboundEffectCompiler
             // (`#combien-de-designations`). Les deux vivent dans les mêmes champs parce que la
             // question posée au contrôleur est la même à un plancher près.
             maximum: $maximum ?? $exactly,
-            // 355.11 — « *at the same location* », lu seulement là où un groupe existe.
-            sameLocation: $this->targetGroupsByLocation($target),
+            // 355.11 — « *at the same location* », lu seulement là où un groupe existe. « *Any number
+            // of units at A battlefield* » (`Fox-Fire`, task-161) est aussi un groupe au même lieu :
+            // la 355.11.b l'illustre « *at a single battlefield* ». L'artefact n'écrit pas le
+            // singulier (`#each-sans-zone`) ; le seul occupant le porte, et un pluriel lu ainsi
+            // offrirait MOINS que la carte, jamais plus.
+            sameLocation: $this->targetGroupsByLocation($target)
+                || ($maximum === TargetRequirement::ANY_NUMBER && $atBattlefield),
             // 355.14 — le PLANCHER, `null` partout sauf sur un `ready` à montant.
             minimum: $exactly,
             // 355.9 — « *a non-unit card* » (`TargetRequirement` `#le-type-exclu`).
@@ -14405,7 +14461,25 @@ final readonly class RiftboundEffectCompiler
             // 108.3.e / 127.1 (task-160) — `TargetRequirement` `#la-zone-ou-le-board`, `#que-tu-possedes`.
             alsoOnBoard: $alsoOnBoard,
             ownedByChooser: $this->targetOwnedByChooser($target, $effectId),
+            // 355.11 (task-161) — `#la-somme-du-groupe`.
+            totalMightAtMost: $totalMight,
         );
+    }
+
+    /**
+     * `#la-somme-du-groupe` — la somme de Might qu'une clause de groupe exige, ou `null`.
+     *
+     * @param array<string, mixed> $target
+     *
+     * @throws EffectNotCompilable
+     */
+    private function targetTotalMight(array $target, string $effectId): ?int
+    {
+        try {
+            return MightBoundShape::readTotal(is_array($target['filter'] ?? null) ? $target['filter'] : []);
+        } catch (UnreadableMightBound $refusal) {
+            throw new EffectNotCompilable(EffectCompilationRefusal::TargetingEffect, $effectId . ':filter:' . $refusal->detail);
+        }
     }
 
     /**
@@ -14527,8 +14601,11 @@ final readonly class RiftboundEffectCompiler
      *
      * | Ce qui reste dehors | Pourquoi |
      * |---|---|
-     * | `determiner: any` (355.11) | son unique occupant (`Fox-Fire`) borne le groupe par une **somme** de Might que rien ne lit, et un `maximum` sans borne n'aurait pas d'autre occupant |
      * | une `quantity` DÉRIVÉE du plateau | le nombre se lirait à la résolution (359.3.f.4) quand la 355.13 le demande à l'étape 2 — zéro occupant |
+     *
+     * **« *Any number* » est lu depuis la task-161** (`determiner: any`, sans `quantity`) : le
+     * plafond est {@see TargetRequirement::ANY_NUMBER} (`TargetRequirement` `#nimporte-quel-nombre`),
+     * et ce qui borne réellement le groupe est la somme de sa Might (`#la-somme-du-groupe`).
      *
      * @param array<string, mixed> $target
      *
@@ -14536,6 +14613,10 @@ final readonly class RiftboundEffectCompiler
      */
     private function targetMaximum(array $target, string $effectId, string $determiner): ?int
     {
+        if ($determiner === self::ANY_DETERMINER && ($target['quantity'] ?? null) === null) {
+            return TargetRequirement::ANY_NUMBER;
+        }
+
         if ($determiner !== self::UP_TO_DETERMINER) {
             return null;
         }

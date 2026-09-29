@@ -318,15 +318,41 @@ final readonly class CostResolver
      * ({@see \App\Plugin\Riftbound\Service\GameSetup\HideCostShape}), et la 356.6 le borne
      * comme le reste.
      *
+     * <a id="cacher-sans-payer"></a>
+     * **356.1.b — « *You can hide cards ignoring costs this turn* »** (`Guerilla Warfare`, task-161) :
+     * une fenêtre du tour posée au siège qui cache met la composante de base à ZÉRO. Elle se lit
+     * AVANT le coût alternatif et le remplace : la 356.1 applique les modifications du coût de base
+     * « *in any order* », et le contrôleur n'a aucune raison de préférer un `[1]` à rien — l'ordre
+     * qui ignore en dernier est donc le seul que la carte laisse à désirer. Aucun surcoût de la 356.3
+     * n'atteint un Hide (`#aucun-modificateur-natteint-un-hide`), donc zéro reste zéro.
+     *
      * @param CardCost|null $alternate le coût qu'une carte du Board écrit à la place du `[A]`,
      *                                 `null` quand aucune ne l'écrit
+     * @param Boardgame|null $game     le plateau dont on lit les fenêtres (`#cacher-sans-payer`) ;
+     *                                 `null` pour la valeur de règle seule
      */
-    public function totalForHide(?CardCost $alternate = null): CardCost
+    public function totalForHide(?CardCost $alternate = null, ?Boardgame $game = null, int $seatIndex = 0): CardCost
     {
+        if ($game !== null && $this->hidesIgnoringCosts($game, $seatIndex)) {
+            return new CardCost(0, 0);
+        }
+
         // 135.2.e.5 — « *[A]* », un Power de n'importe quel domaine. Ce n'est PAS un Power de
         // domaine (`CardCost` `#any-power`) : le pool y répond par sa colonne universelle en
         // dernier, et par n'importe quelle couleur avant ({@see RunePoolPayment} `#apres-le-domaine`).
         return $alternate ?? new CardCost(0, 0, [], 1);
+    }
+
+    /** `#cacher-sans-payer` — une fenêtre du tour laisse-t-elle ce siège cacher sans rien payer ? */
+    private function hidesIgnoringCosts(Boardgame $game, int $seatIndex): bool
+    {
+        foreach ($game->delayedAbilities() as $entry) {
+            if ($entry->controllerIndex === $seatIndex && $this->delayed->read($entry)?->hidesIgnoringCosts === true) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /**

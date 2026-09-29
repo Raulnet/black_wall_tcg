@@ -41,6 +41,7 @@ use App\Plugin\Riftbound\Game\Trigger\GameEvent;
  * | « *the next spell you play this turn costs 5 less* » | `$costModifier` | {@see \App\Plugin\Riftbound\Game\Play\CostResolver} (356.4) |
  * | « *When it dies this turn, play a Gold gear token* » | `$event` + `$triggered` | {@see \App\Plugin\Riftbound\Service\GameSetup\RiftboundTriggerDetector} (390.2, 392) |
  * | « *The next time it dies this turn, recall it exhausted instead* » | `$replacement` | {@see \App\Plugin\Riftbound\Game\Replacement\DeathReplacements} (390.3, 370.1.c) |
+ * | « *You can hide cards ignoring costs this turn* » | `$hidesIgnoringCosts` | {@see \App\Plugin\Riftbound\Game\Play\CostResolver} (421.2.a, 356.1.b) |
  *
  * Les deux premières sont des **passives retardées** (390.4) ; la troisième est le **déclencheur**
  * retardé de la 390.2, écrit par la task-90 ; la quatrième est le **Replacement** retardé de la
@@ -185,6 +186,17 @@ final readonly class DelayedInstruction implements CompiledInstruction
          * jamais stocké : l'entrée porte une recette ({@see \App\Plugin\Riftbound\Game\Replacement\ReplacementCost}).
          */
         public ?\App\Plugin\Riftbound\Game\Replacement\ReplacementCost $replacementCost = null,
+        /**
+         * <a id="cacher-sans-payer"></a>
+         * **421.2.a / 356.1.b — « *You can hide cards ignoring costs this turn* »** (`Guerilla Warfare`,
+         * task-161) : la SEPTIÈME charge utile, et une permission de COÛT posée sur un JOUEUR — le
+         * siège de l'entrée (740.1.a). Lue par le seul site du coût d'un Hide
+         * ({@see \App\Plugin\Riftbound\Game\Play\CostResolver} `#cacher-sans-payer`), qui met la
+         * composante de base à zéro. **`$applies` reste `null`** : la population est celle que la
+         * 421.2.a rend cachable, et la décrire une seconde fois serait une vérité à tenir d'accord.
+         * Recompilée, jamais stockée.
+         */
+        public bool $hidesIgnoringCosts = false,
     ) {
         if ($excludesTokens && $costModifier === null) {
             // `#sans-les-tokens` — seul le site du coût lit ce champ.
@@ -193,7 +205,8 @@ final readonly class DelayedInstruction implements CompiledInstruction
 
         $payloads = ($entersReady === null ? 0 : 1) + ($costModifier === null ? 0 : 1)
             + ($triggered === null ? 0 : 1) + ($bonusDamage === null ? 0 : 1)
-            + ($replacement === [] ? 0 : 1) + ($preventsSpellAndAbilityDamage ? 1 : 0);
+            + ($replacement === [] ? 0 : 1) + ($preventsSpellAndAbilityDamage ? 1 : 0)
+            + ($hidesIgnoringCosts ? 1 : 0);
 
         if ($payloads !== 1) {
             // Du code moteur qui s'est trompé, jamais un joueur : le compilateur ne construit ce
@@ -207,7 +220,7 @@ final readonly class DelayedInstruction implements CompiledInstruction
             throw new \LogicException('Rule 390.2: a delayed trigger carries both its event and its effect.');
         }
 
-        if ($triggered === null && $replacement === [] && $applies === null) {
+        if ($triggered === null && $replacement === [] && !$hidesIgnoringCosts && $applies === null) {
             // 390.4 — une passive retardée DÉCRIT la population qu'elle atteint (355.9.b) ; sans
             // elle, ses deux lecteurs ne sauraient de quel objet ils parlent. **Un Replacement
             // retardé fait exception** : la 390.3 NOMME son objet (359.3.e.14), et le décrire
@@ -259,6 +272,7 @@ final readonly class DelayedInstruction implements CompiledInstruction
             $this->preventsSpellAndAbilityDamage,
             $condition,
             $this->replacementCost,
+            $this->hidesIgnoringCosts,
         );
     }
 
@@ -289,6 +303,7 @@ final readonly class DelayedInstruction implements CompiledInstruction
             $this->replacement,
             $this->excludesTokens,
             replacementCost: $this->replacementCost,
+            hidesIgnoringCosts: $this->hidesIgnoringCosts,
         );
     }
 
@@ -315,6 +330,7 @@ final readonly class DelayedInstruction implements CompiledInstruction
             $this->replacement,
             $this->excludesTokens,
             replacementCost: $this->replacementCost,
+            hidesIgnoringCosts: $this->hidesIgnoringCosts,
         );
     }
 

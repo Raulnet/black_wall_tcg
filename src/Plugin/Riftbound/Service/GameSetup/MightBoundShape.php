@@ -100,6 +100,50 @@ final class MightBoundShape
     }
 
     /**
+     * <a id="la-somme"></a>
+     * **355.11 — « *with TOTAL Might 4 or less* »** (`Fox-Fire`, task-161) : la borne d'un GROUPE,
+     * que `read()` refuse par construction (`#assertLeftIsTheCandidateMight`). `null` quand le filtre
+     * ne porte aucune agrégation ; une seule forme est lue — la somme des Might courantes (710) des
+     * objets filtrés, « *or less* » ou « *less than* » une constante —, tout le reste lève par son nom.
+     *
+     * @param array<string, mixed> $filter le `filter` d'un nœud de cible
+     *
+     * @throws UnreadableMightBound
+     */
+    public static function readTotal(array $filter): ?int
+    {
+        $comparisons = is_array($filter['statComparisons'] ?? null) ? $filter['statComparisons'] : [];
+        $sums = array_values(array_filter(
+            $comparisons,
+            static fn (mixed $c): bool => is_array($c) && ($c['left']['aggregation'] ?? null) !== null,
+        ));
+
+        if ($sums === []) {
+            return null;
+        }
+
+        $comparison = $sums[0];
+        $left = is_array($comparison['left'] ?? null) ? $comparison['left'] : [];
+
+        if (count($comparisons) !== 1 || ($left['aggregation'] ?? null) !== 'sum'
+            || ($left['stat'] ?? null) !== self::MIGHT
+            || ($left['of']['reference']['role'] ?? null) !== 'filtered_object'
+        ) {
+            throw new UnreadableMightBound('statComparisons:sum');
+        }
+
+        $right = is_array($comparison['right'] ?? null) ? $comparison['right'] : [];
+        $amount = ($right['kind'] ?? null) === 'constant' && is_int($right['amount'] ?? null) ? $right['amount'] : null;
+
+        return match (true) {
+            $amount === null => throw new UnreadableMightBound('statComparisons:sum:bound'),
+            ($comparison['operator'] ?? null) === 'less_than_or_equal' => $amount,
+            ($comparison['operator'] ?? null) === 'less_than' && $amount > 0 => $amount - 1,
+            default => throw new UnreadableMightBound('statComparisons:sum:operator'),
+        };
+    }
+
+    /**
      * **708** — « *Mighty* » est exactement « Might ≥ 5 », donc il entre par le MÊME champ que
      * « *3 [M] or less* » plutôt que par un prédicat à lui.
      *

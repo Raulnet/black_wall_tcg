@@ -2512,8 +2512,8 @@ final class RiftboundEffectCompilerTest extends TestCase
      * **⚠️ `determiner:each` A QUITTÉ CETTE LISTE LE 2026-09-02 (task-56)** et n'y est pas remplacé
      * par un synonyme : la 355.10.d en fait un **ensemble** et non une cible, donc il compile —
      * {@see self::test_a_deal_damage_on_each_object_describes_a_set()} est sa vérification opposée.
-     * Ce qui prend sa place ici est `determiner:any` (355.11), une forme que le corpus écrit et que
-     * la contrainte ne porte toujours pas.
+     * Ce qui prend sa place ici est un `determiner:any` qui porterait un nombre : « *any number* »
+     * nu est lu depuis la task-161 (`TargetRequirement` `#nimporte-quel-nombre`).
      *
      * @param array<string, mixed> $overrides
      */
@@ -2800,11 +2800,13 @@ final class RiftboundEffectCompilerTest extends TestCase
      */
     public static function unsupportedTargetShapes(): iterable
     {
-        // 355.11 — « any number of » ne dit ni combien ni lesquels : la 355.13 pose un min/max que
-        // l'attente ne sait pas porter. C'est la ligne qui a remplacé `each` ici le 2026-09-02
-        // (task-56), le `each` ayant cessé d'être une cible pour devenir un ensemble
-        // (`#un-each-decrit-un-ensemble`).
-        yield 'any' => [['determiner' => 'any'], 'deal_damage:determiner:any'];
+        // 355.13 — « any number of » est LU depuis la task-161 (`TargetRequirement::ANY_NUMBER`,
+        // `FoxFireAndGuerillaWarfareTest`). Ce qui reste refusé est un `any` qui porterait un NOMBRE,
+        // forme qu'aucune phrase n'écrit : « any N » ne se lit ni comme un plafond ni comme un compte.
+        yield 'any with a quantity' => [
+            ['determiner' => 'any', 'quantity' => ['kind' => 'constant', 'amount' => 2]],
+            'deal_damage:determiner:any',
+        ];
 
         // 355.13 — « up to 2 » a QUITTÉ cette table le 2026-09-16 (task-132) : c'est un maximum
         // sur la contrainte, et sa vérification opposée vit dans

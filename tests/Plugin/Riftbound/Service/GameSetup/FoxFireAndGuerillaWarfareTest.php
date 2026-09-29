@@ -1,0 +1,253 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Tests\Plugin\Riftbound\Service\GameSetup;
+
+use App\Plugin\Riftbound\Game\Battlefield;
+use App\Plugin\Riftbound\Game\Boardgame;
+use App\Plugin\Riftbound\Game\CardInstance;
+use App\Plugin\Riftbound\Game\Effect\CompiledEffect;
+use App\Plugin\Riftbound\Game\Effect\EffectAddress;
+use App\Plugin\Riftbound\Game\Effect\EffectExecutor;
+use App\Plugin\Riftbound\Game\Layers\ActiveEffect;
+use App\Plugin\Riftbound\Game\Layers\EffectDuration;
+use App\Plugin\Riftbound\Game\Layers\EffectLayer;
+use App\Plugin\Riftbound\Game\Layers\ModifierOperation;
+use App\Plugin\Riftbound\Game\Phase;
+use App\Plugin\Riftbound\Game\Play\TargetRequirement;
+use App\Plugin\Riftbound\Game\ZoneId;
+use App\Plugin\Riftbound\Service\DeckAnalyse\RiftboundCardAstReader;
+use App\Plugin\Riftbound\Service\GameSetup\RiftboundEffectCompiler;
+use App\Plugin\Riftbound\Service\GameSetup\RiftboundHideView;
+use App\Plugin\Riftbound\Service\GameSetup\RiftboundTargetView;
+use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
+
+/**
+ * **task-161, T1** — `Fox-Fire` (355.11 / 355.13 / 710 : « *Kill any number of units at a battlefield
+ * with total Might 4 or less* ») et `Guerilla Warfare` (421.2.a / 356.1.b : « *You can hide cards
+ * ignoring costs this turn* »).
+ */
+final class FoxFireAndGuerillaWarfareTest extends KernelTestCase
+{
+    private const FOX_FIRE = 'ogn-256-298';
+
+    private const GUERILLA = 'ogn-264-298';
+
+    private const EMPERORS_DIVIDE = 'sfd-043-221';
+
+    /** Recrue, 1 [M], sans texte. */
+    private const ONE = 'ogn-271-298';
+
+    /** `Shipyard Skulker`, 3 [M], sans texte. */
+    private const THREE = 'ogn-175-298';
+
+    /** `Playful Phantom`, 5 [M], sans texte. */
+    private const FIVE = 'ogn-049-298';
+
+    public function test_fox_fire_compiles_an_any_number_group_bounded_by_its_total_might(): void
+    {
+        $this->skipWithoutArtifacts();
+
+        $requirement = $this->requirementOf(self::FOX_FIRE);
+
+        self::assertSame(TargetRequirement::ANY_NUMBER, $requirement->maximum, 'rule 355.13 : « any number »');
+        self::assertTrue($requirement->mayDesignateNone(), 'rule 355.13 : zéro compris');
+        self::assertSame(4, $requirement->totalMightAtMost, 'rule 355.11 : la somme du groupe');
+        self::assertNull($requirement->mightBound, 'la somme ne borne pas chaque candidate');
+        self::assertTrue($requirement->atBattlefield, 'rule 355.10.b');
+        self::assertTrue($requirement->sameLocation, 'rule 355.11.b : « at a single battlefield »');
+        self::assertTrue($requirement->describe()['anyNumber'] ?? false);
+        self::assertNull($requirement->describe()['maximum']);
+    }
+
+    public function test_the_offer_never_lets_the_group_exceed_its_total_might(): void
+    {
+        $this->skipWithoutArtifacts();
+
+        $board = $this->board();
+        $requirement = $this->requirementOf(self::FOX_FIRE);
+
+        self::assertSame(
+            ['p1:one', 'p1:three', 'p1:one-b'],
+            $this->offered($board, $requirement, []),
+            'rule 355.10.b : ni la Base, ni la Might 5 qui dépasse seule',
+        );
+
+        self::assertSame(
+            ['p1:one'],
+            $this->offered($board, $requirement, ['p1:three']),
+            'rule 355.16 : 3 + 1 = 4, et l’autre Battlefield est écarté (355.11)',
+        );
+
+        self::assertSame([], $this->offered($board, $requirement, ['p1:three', 'p1:one']), 'rule 355.11.a : la somme est atteinte');
+    }
+
+    public function test_fox_fire_kills_the_whole_group_it_designated(): void
+    {
+        $this->skipWithoutArtifacts();
+
+        $board = $this->board();
+        $this->execute($board, self::FOX_FIRE, ['p1:three', 'p1:one']);
+
+        self::assertNotNull($board->player(1)->trash->find('p1:three'), 'rule 428');
+        self::assertNotNull($board->player(1)->trash->find('p1:one'), 'rule 428');
+        self::assertNull($board->player(1)->trash->find('p1:one-b'));
+    }
+
+    public function test_a_group_that_no_longer_fits_is_ignored_rather_than_chosen_for_its_controller(): void
+    {
+        $this->skipWithoutArtifacts();
+
+        $board = $this->board();
+        $board->addActiveEffect(new ActiveEffect(null, 'p1:one', EffectLayer::Arithmetic, ModifierOperation::Increase, 1, EffectDuration::ThisTurn));
+
+        $this->execute($board, self::FOX_FIRE, ['p1:three', 'p1:one']);
+
+        self::assertNull($board->player(1)->trash->find('p1:three'), 'rule 355.11.b : l’écart nommé — ignoré en entier');
+        self::assertNull($board->player(1)->trash->find('p1:one'));
+    }
+
+    /**
+     * **355.13 — la lecture est GÉNÉRIQUE** : `Emperor's Divide` (sfd-043-221, « *Move any number of
+     * friendly units at a battlefield to their base* ») entre par la même porte, sans somme.
+     */
+    public function test_emperors_divide_moves_every_designated_unit_home(): void
+    {
+        $this->skipWithoutArtifacts();
+
+        $board = $this->board();
+        $board->battlefieldAt(0)->units->add(new CardInstance('p0:a', self::ONE, 0, 0, ZoneId::Battlefield));
+        $board->battlefieldAt(0)->units->add(new CardInstance('p0:b', self::THREE, 0, 0, ZoneId::Battlefield));
+
+        $requirement = $this->requirementOf(self::EMPERORS_DIVIDE);
+        self::assertNull($requirement->totalMightAtMost);
+        self::assertSame(['p0:a', 'p0:b'], $this->offered($board, $requirement, []), 'rule 740.1.a : les amies, au Battlefield');
+
+        $this->execute($board, self::EMPERORS_DIVIDE, ['p0:a', 'p0:b']);
+
+        self::assertNotNull($board->player(0)->base->find('p0:a'), 'rule 420.1');
+        self::assertNotNull($board->player(0)->base->find('p0:b'), 'rule 420.1');
+    }
+
+    public function test_guerilla_warfare_returns_hidden_cards_and_hides_for_free_this_turn(): void
+    {
+        $this->skipWithoutArtifacts();
+
+        self::assertTrue($this->compiler()->compile(self::GUERILLA)->isExecutable);
+
+        $board = $this->board();
+        $board->player(0)->trash->add(new CardInstance('p0:fox-a', self::FOX_FIRE, 0, 0, ZoneId::Trash));
+        $board->player(0)->trash->add(new CardInstance('p0:fox-b', self::FOX_FIRE, 0, 0, ZoneId::Trash));
+
+        self::assertSame([], $this->hides()->of($board, 0), 'rule 811.1.b : rien en main');
+
+        $this->execute($board, self::GUERILLA, ['p0:fox-a', 'p0:fox-b']);
+
+        self::assertNotNull($board->player(0)->hand->find('p0:fox-a'), 'rule 355.13 : jusqu’à deux');
+        self::assertNotNull($board->player(0)->hand->find('p0:fox-b'));
+
+        $cost = $this->hides()->costOf($board, 0);
+        self::assertSame([0, 0, 0], [$cost->energy, $cost->power, $cost->anyPower], 'rule 356.1.b : le coût de base à zéro');
+        self::assertNotSame([], $this->hides()->of($board, 0), 'rule 421.2.a : un pool vide couvre un Hide gratuit');
+        self::assertSame(1, $this->hides()->costOf($board, 1)->anyPower, 'rule 740.1.a : la permission est à son contrôleur seul');
+
+        $board->expireDelayedAbilities();
+
+        self::assertSame(1, $this->hides()->costOf($board, 0)->anyPower, 'rule 317.2.c : « this turn » expire');
+        self::assertSame([], $this->hides()->of($board, 0));
+    }
+
+    /**
+     * @param list<string> $designated
+     */
+    private function execute(Boardgame $board, string $cardId, array $designated): void
+    {
+        $compiled = $this->compiler()->compile($cardId);
+        self::assertTrue($compiled->isExecutable, (string) $compiled->detail);
+        $effect = $compiled->effect;
+        \assert($effect instanceof CompiledEffect);
+
+        $rank = (int) array_key_first(array_filter($effect->steps, static fn ($step): bool => $step->requirement !== null));
+        $effect = new CompiledEffect($effect->steps, $effect->address ?? new EffectAddress($cardId), $effect->purpose);
+
+        $this->service(EffectExecutor::class)->execute($board, 0, $effect, [$rank => $designated], sourceInstanceId: 'p0:spell');
+    }
+
+    private function requirementOf(string $cardId): TargetRequirement
+    {
+        $requirements = $this->compiler()->compile($cardId)->effect?->targetRequirements() ?? [];
+        self::assertNotSame([], $requirements);
+
+        return reset($requirements);
+    }
+
+    /**
+     * @param list<string> $designated
+     *
+     * @return list<string>
+     */
+    private function offered(Boardgame $board, TargetRequirement $requirement, array $designated): array
+    {
+        return array_map(
+            static fn (array $card): string => (string) $card['instanceId'],
+            $this->service(RiftboundTargetView::class)->legalFor($board, 0, $requirement, designated: $designated),
+        );
+    }
+
+    /**
+     * Le siège 0 contrôle le Battlefield 0 ; l'adversaire y a 3 + 1 + 5 [M], une Recrue au
+     * Battlefield 1 et une à sa Base.
+     */
+    private function board(): Boardgame
+    {
+        $board = Boardgame::newDuel('m-161-t1', 'Alice', 'Bo', rngSeed: 161, firstPlayerIndex: 0);
+        $board->markMulliganed(0);
+        $board->markMulliganed(1);
+        $board->setPhase(Phase::Main);
+        $board->openMainPhase();
+
+        $zero = new Battlefield(new CardInstance('bf:0', self::THREE, 0, 0, ZoneId::BattlefieldZone), controllerIndex: 0);
+        $zero->units->add(new CardInstance('p1:one', self::ONE, 1, 1, ZoneId::Battlefield));
+        $zero->units->add(new CardInstance('p1:three', self::THREE, 1, 1, ZoneId::Battlefield));
+        $zero->units->add(new CardInstance('p1:five', self::FIVE, 1, 1, ZoneId::Battlefield));
+        $one = new Battlefield(new CardInstance('bf:1', self::THREE, 1, 1, ZoneId::BattlefieldZone), controllerIndex: 1);
+        $one->units->add(new CardInstance('p1:one-b', self::ONE, 1, 1, ZoneId::Battlefield));
+        $board->setBattlefields([$zero, $one]);
+        $board->player(1)->base->add(new CardInstance('p1:base', self::ONE, 1, 1, ZoneId::Base));
+
+        return $board;
+    }
+
+    private function compiler(): RiftboundEffectCompiler
+    {
+        return $this->service(RiftboundEffectCompiler::class);
+    }
+
+    private function hides(): RiftboundHideView
+    {
+        return $this->service(RiftboundHideView::class);
+    }
+
+    /**
+     * @template T of object
+     *
+     * @param class-string<T> $class
+     *
+     * @return T
+     */
+    private function service(string $class): object
+    {
+        $service = static::getContainer()->get($class);
+        \assert($service instanceof $class);
+
+        return $service;
+    }
+
+    private function skipWithoutArtifacts(): void
+    {
+        if ($this->service(RiftboundCardAstReader::class)->read(self::FOX_FIRE) === null) {
+            self::markTestSkipped('Artefacts CardAst absents — `php bin/console riftbound:ast:generate` d’abord.');
+        }
+    }
+}

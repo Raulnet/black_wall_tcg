@@ -115,7 +115,7 @@ final readonly class RiftboundHideView
      */
     public function costOf(Boardgame $board, int $seatIndex): CardCost
     {
-        return $this->costs->totalForHide($this->hidden->alternateCost($board, $seatIndex));
+        return $this->costs->totalForHide($this->hidden->alternateCost($board, $seatIndex), $board, $seatIndex);
     }
 
     /**

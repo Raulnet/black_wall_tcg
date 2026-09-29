@@ -900,6 +900,13 @@ final readonly class RiftboundTargetView implements AffectedObjects
             ? $board->locationOf($designated[0])
             : null;
 
+        // <a id="la-somme-du-groupe"></a>
+        // 355.11.a / 355.16 (task-161) — « *total Might 4 or less* » : la Might COURANTE (710) déjà
+        // retenue à ce rang, pour qu'une candidate qui ferait dépasser la somme ne soit pas offerte.
+        $headroom = $requirement->totalMightAtMost === null
+            ? null
+            : $requirement->totalMightAtMost - $this->committedMight($board, $designated);
+
         $positions = [];
         foreach ($described as $position => $card) {
             $instance = $candidates[$position][0];
@@ -915,12 +922,37 @@ final readonly class RiftboundTargetView implements AffectedObjects
                 continue;
             }
 
+            if ($headroom !== null && $this->might->of($board, $instance) > $headroom) {
+                continue;
+            }
+
             if ($this->admits($requirement, $card, $instance, $chooserIndex, $board, $bounded, $excluded)) {
                 $positions[] = $position;
             }
         }
 
         return $positions;
+    }
+
+    /**
+     * `#la-somme-du-groupe` — la Might courante des objets déjà désignés à ce rang ; un désigné qui
+     * a quitté le Board ne compte plus (359.3.e.2).
+     *
+     * @param list<string> $designated
+     */
+    private function committedMight(Boardgame $board, array $designated): int
+    {
+        $total = 0;
+
+        foreach ($designated as $instanceId) {
+            $card = $board->findCard($instanceId);
+
+            if ($card !== null && $card->zone()->isOnBoard()) {
+                $total += $this->might->of($board, $card);
+            }
+        }
+
+        return $total;
     }
 
     /**

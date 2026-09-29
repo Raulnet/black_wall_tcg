@@ -832,6 +832,18 @@ final readonly class EffectExecutor
             ? [$chosen]
             : ($multi[$step->boundToStep ?? $index] ?? []);
 
+        // <a id="la-somme-relue"></a>
+        // 355.11.b (task-161) — « *If the group of targets no longer collectively fulfill the
+        // targeting restriction as the spell or ability resolves* », son contrôleur choisit un
+        // sous-ensemble qui la remplit. **Ce choix n'est pas écrit, et c'est un écart NOMMÉ** : le
+        // groupe qui ne tient plus est IGNORÉ en entier (359.3.e.6) — MOINS que la carte, jamais une
+        // réponse devinée à la place du joueur (ADR 0006). Le groupe qui tient s'applique tel quel.
+        if ($step->requirement?->totalMightAtMost !== null
+            && !$this->groupStillHolds($game, $step->requirement, $designated)
+        ) {
+            return;
+        }
+
         // 420.1 / 383.4.a — « *moved WITH IT* » : la destination est une coordonnée du FAIT, que
         // seul ce rang connaît ({@see EffectStep} `#avec-lobjet-du-fait`).
         if ($step->movesWithEventObject) {
@@ -3377,6 +3389,33 @@ final readonly class EffectExecutor
             $this->might->of($game, $target),
             $bounded === null ? null : $this->might->of($game, $bounded),
         );
+    }
+
+    /**
+     * `#la-somme-relue` — les désignés encore sur le Board tiennent-ils la somme, et au même lieu ?
+     * Un désigné parti ne compte plus (359.3.e.2) ; ceux qui restent peuvent avoir changé de
+     * Battlefield tant qu'ils sont tous au même (355.11.b).
+     *
+     * @param list<string|null> $designated
+     */
+    private function groupStillHolds(Boardgame $game, TargetRequirement $requirement, array $designated): bool
+    {
+        $total = 0;
+        $locations = [];
+
+        foreach ($designated as $instanceId) {
+            $card = $instanceId === null ? null : $game->findCard($instanceId);
+
+            if ($card === null || !$card->zone()->isOnBoard()) {
+                continue;
+            }
+
+            $total += $this->might->of($game, $card);
+            $locations[(string) $game->locationOf($card->instanceId)] = true;
+        }
+
+        return $total <= (int) $requirement->totalMightAtMost
+            && (!$requirement->sameLocation || count($locations) <= 1);
     }
 
     private function onBoard(Boardgame $game, EffectStep $step, ?string $chosen): ?CardInstance

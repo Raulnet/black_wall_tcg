@@ -222,6 +222,9 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         // case « *here* » (359.3.f.1) est la SEULE du corpus sur un `play` en résolution.
         'sfd-170-221',
         'sfd-170a-221',
+        // 355.13 (task-161) — `Azir, Sovereign` ×2 : « *you may move any number of your token units* ».
+        'sfd-177-221',
+        'sfd-177a-221',
         'sfd-215-221',
         'sfd-227-221',
         'sfd-227-star-221',
@@ -871,6 +874,8 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         'ogn-232-298',
         // 427 / 711 (task-158) — `Baited Hook` : « *Might up to 1 more than the killed unit* ».
         'ogn-242-298',
+        // 355.13 / 355.11 (task-161) — « *any number* » se lit (`TargetRequirement` `#nimporte-quel-nombre`).
+        'ogn-256-298',
         'ogs-006-024',
         'ogs-011-024',
         'ogs-014-024',
@@ -892,6 +897,8 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         'sfd-038-221',
         'sfd-041-221',
         'sfd-042-221',
+        // 355.13 / 355.11 (task-161) — « *any number* » se lit (`TargetRequirement` `#nimporte-quel-nombre`).
+        'sfd-043-221',
         'sfd-048-221',
         'sfd-051-221',
         'sfd-057-221',
@@ -958,6 +965,9 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         'sfd-159-221',
         'sfd-161-221',
         'sfd-169-221',
+        // 355.13 / 355.11 (task-161) — « *any number* » se lit (`TargetRequirement` `#nimporte-quel-nombre`).
+        'sfd-177-221',
+        'sfd-177a-221',
         // 383.4.a (task-138) — « *When a unit you control becomes [Mighty], … ready **it*** ».
         'sfd-180-221',
         'sfd-180a-221',
@@ -1405,6 +1415,8 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         'ogn-232-298',
         // 427 / 711 (task-158) — `Baited Hook` : « *Might up to 1 more than the killed unit* ».
         'ogn-242-298',
+        // 355.13 / 355.11 (task-161) — « *any number* » se lit (`TargetRequirement` `#nimporte-quel-nombre`).
+        'ogn-256-298',
         'ogs-003-024',
         'ogs-006-024',
         'ogs-011-024',
@@ -1435,6 +1447,8 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         'sfd-038-221',
         'sfd-041-221',
         'sfd-042-221',
+        // 355.13 / 355.11 (task-161) — « *any number* » se lit (`TargetRequirement` `#nimporte-quel-nombre`).
+        'sfd-043-221',
         'sfd-048-221',
         'sfd-051-221',
         'sfd-057-221',
@@ -1503,6 +1517,9 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         'sfd-159-221',
         'sfd-161-221',
         'sfd-169-221',
+        // 355.13 / 355.11 (task-161) — « *any number* » se lit (`TargetRequirement` `#nimporte-quel-nombre`).
+        'sfd-177-221',
+        'sfd-177a-221',
         // 383.4.a (task-138) — « *When a unit you control becomes [Mighty], … ready **it*** ».
         'sfd-180-221',
         'sfd-180a-221',
@@ -2788,7 +2805,8 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
             // énumération de cibles relative à un autre siège, nommée dans
             // `src/Plugin/Riftbound/.agent/moteur/17-sujet-des-declenchements.md#un-fait-de-nimporte-quel-siege`.
             'targeting_effect:optional:modifier:filter:controllerRef' => 1,
-            'targeting_effect:optional:move:determiner:any' => 2,
+            // **−2 le 2026-09-29 (task-161)** : `Azir, Sovereign` ×2 entre — « *any number* » se
+            // lit (`TargetRequirement` `#nimporte-quel-nombre`).
             // **+1 le 2026-09-23 (task-148)** : `Evelynn, Entrancing` (unl-141-219) butait sur
             // `[Backline]` (826), lu depuis ; son « *you may move* » bute sur une destination
             // « *to a different location* » qu'aucun filtre de cible ne sait lire.
@@ -2936,7 +2954,9 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         // **29 → 27 le 2026-09-24 (task-157)** : les DEUX `Akali, Deadly Weapon` ENTRENT — « *a unit
         // at a battlefield I moved to or from* » se borne aux Locations du FAIT (420.1), donc
         // `optional:deal_damage:zone:battlefield` n'a plus d'occupant.
-        self::assertSame(27, $counted, 'la somme est CLOSE : 41 après la task-94, 45 depuis que la Condition composée (383.2.a) fait descendre Ivern et Ornn d\'une couche (task-95), 46 depuis que le `choose` d\'un JOUEUR compile et fait descendre Kharox d\'une couche (task-97), 51 depuis que la charge utile d\'un fait (task-98) fait descendre les trois Virtuoso et les deux Sivir, 43 depuis que « *look at the top N, you may reveal one and draw it* » compile (task-99), 42 depuis que « *channel 1 rune exhausted* » compile (task-107), 43 depuis que « *you may play me to an open battlefield* » compile (task-122), 39 depuis qu\'un `move` optionnel pose ses deux questions au même rang (task-125), 40 depuis que le filtre sur un objet LIÉ fait descendre `Veiled Temple` d\'une couche (task-127), 39 depuis qu\'un « *you may return … from your trash* » compile (task-129), 38 depuis que « *another* » est une exclusion lue (task-132), 39 depuis qu\'une carte cachée compile sa déclenchée (task-135), 35 depuis qu\'un lot regardé se choisit (task-136), 33 depuis que l\'objet du FAIT est un antécédent lisible (task-138), 34 depuis que `[Backline]` se lit et fait descendre Evelynn d\'une couche (task-148), 32 depuis que « *something … exhausted* » se borne par l\'état (task-154), 31 depuis que chaque siège peut rendre une unité, 29 depuis qu\'un « *you may* » couvre une séquence (task-155), 27 depuis qu\'une cible se borne aux Locations du fait (task-157), 28 depuis que la passive des deux camps fait descendre `Brush` d\'une couche, 27 depuis que `Hallowed Tomb` entre (task-159)');
+        // **27 → 25 le 2026-09-29 (task-161)** : les DEUX `Azir, Sovereign` ENTRENT — « *any number* »
+        // se lit (355.13), donc `optional:move:determiner:any` n'a plus d'occupant.
+        self::assertSame(25, $counted, 'la somme est CLOSE : 41 après la task-94, 45 depuis que la Condition composée (383.2.a) fait descendre Ivern et Ornn d\'une couche (task-95), 46 depuis que le `choose` d\'un JOUEUR compile et fait descendre Kharox d\'une couche (task-97), 51 depuis que la charge utile d\'un fait (task-98) fait descendre les trois Virtuoso et les deux Sivir, 43 depuis que « *look at the top N, you may reveal one and draw it* » compile (task-99), 42 depuis que « *channel 1 rune exhausted* » compile (task-107), 43 depuis que « *you may play me to an open battlefield* » compile (task-122), 39 depuis qu\'un `move` optionnel pose ses deux questions au même rang (task-125), 40 depuis que le filtre sur un objet LIÉ fait descendre `Veiled Temple` d\'une couche (task-127), 39 depuis qu\'un « *you may return … from your trash* » compile (task-129), 38 depuis que « *another* » est une exclusion lue (task-132), 39 depuis qu\'une carte cachée compile sa déclenchée (task-135), 35 depuis qu\'un lot regardé se choisit (task-136), 33 depuis que l\'objet du FAIT est un antécédent lisible (task-138), 34 depuis que `[Backline]` se lit et fait descendre Evelynn d\'une couche (task-148), 32 depuis que « *something … exhausted* » se borne par l\'état (task-154), 31 depuis que chaque siège peut rendre une unité, 29 depuis qu\'un « *you may* » couvre une séquence (task-155), 27 depuis qu\'une cible se borne aux Locations du fait (task-157), 28 depuis que la passive des deux camps fait descendre `Brush` d\'une couche, 27 depuis que `Hallowed Tomb` entre (task-159), 25 depuis que « *any number* » se lit (task-161)');
     }
 
     /**

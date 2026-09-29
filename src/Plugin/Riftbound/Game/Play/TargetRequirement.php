@@ -102,6 +102,18 @@ use App\Plugin\Riftbound\Game\Layers\TriggeredKeyword;
 final readonly class TargetRequirement
 {
     /**
+     * <a id="nimporte-quel-nombre"></a>
+     * **355.13 — « *any number* »**, le plafond qui n'en est pas un (`Fox-Fire`, task-161).
+     *
+     * Écrit dans `$maximum` plutôt que dans un marqueur à part : tous les lecteurs de la 355.13
+     * (s'arrêter, zéro est une réponse, une désignée n'est plus offerte) posent la même question à
+     * « *up to N* » et à « *any number* », et la seule différence est qu'aucun N ne referme le rang.
+     * `describe()` le rend sous `anyNumber` pour qu'un journal ne lise pas un nombre que la carte
+     * n'écrit pas.
+     */
+    public const ANY_NUMBER = PHP_INT_MAX;
+
+    /**
      * @param list<string> $cardTypeIds les classifications acceptées (`unit`, `gear`…), dans le
      *                                 vocabulaire du corpus ; **non vide**, ce que le constructeur
      *                                 vérifie plutôt que de le promettre par une annotation
@@ -231,12 +243,10 @@ final readonly class TargetRequirement
          * réponse « je m'arrête » offerte dès la première.
          *
          * <a id="le-sans-borne-na-aucun-occupant"></a>
-         * **« *Any number* » (355.11) n'a PAS de valeur ici**, et c'est un écart nommé plutôt qu'un
-         * oubli : le cadrage proposait `null` pour l'absence de borne, or `null` dit déjà « une
-         * seule », qui est la lecture de 528 cartes. Le seul nœud `determiner: any` du corpus
-         * (`Fox-Fire`) porte en outre une contrainte de **somme** que rien ne lit, donc il reste
-         * refusé par son nom — et le jour où une carte écrira « *any number* » sans somme, elle
-         * obtiendra son propre marqueur plutôt que la valeur d'une autre question.
+         * **« *Any number* » vaut {@see self::ANY_NUMBER}** (`#nimporte-quel-nombre`) et jamais
+         * `null`, qui dit déjà « une seule » — la lecture de 528 cartes. `Fox-Fire` le borne par une
+         * somme (`#la-somme-du-groupe`), `Emperor's Divide` et `Azir, Sovereign` par rien d'autre que
+         * le plateau.
          */
         public ?int $maximum = null,
         /**
@@ -382,7 +392,22 @@ final readonly class TargetRequirement
          * propriété jamais). La restriction de la 355.9.b sur le contrôleur reste `$controller`.
          */
         public bool $ownedByChooser = false,
+        /**
+         * <a id="la-somme-du-groupe"></a>
+         * **355.11 / 710 — « *units … with TOTAL Might 4 or less* »** (`Fox-Fire`, task-161) : une
+         * borne sur la SOMME des Might courantes du groupe désigné, et non sur chaque candidate. Lue
+         * à chaque désignation (355.11.a, 355.16 : une candidate qui ferait dépasser n'est pas
+         * offerte) et relue à la résolution (355.11.b, `EffectExecutor` `#la-somme-relue`). N'a de
+         * sens qu'avec un `$maximum`, ce que le constructeur vérifie.
+         */
+        public ?int $totalMightAtMost = null,
     ) {
+        if ($totalMightAtMost !== null && ($maximum === null || $totalMightAtMost < 0)) {
+            // 355.11 — une borne de groupe suppose un groupe, et une somme de Might est positive ou
+            // nulle (une Might est un nombre du plateau, 710).
+            throw new \LogicException('Rule 355.11: a total-Might bound constrains a group of targets.');
+        }
+
         if ($alsoOnBoard && $zone === null) {
             throw new \LogicException('Rule 355.9.a: only a zone other than the Board widens to the Board.');
         }
@@ -781,7 +806,7 @@ final readonly class TargetRequirement
     /**
      * Ce que la contrainte demande, dans une forme qu'un journal et un écran peuvent lire.
      *
-     * @return array{cardTypeIds: list<string>, controller: string|null, atBattlefield: bool, atSourceLocation: bool, tag: string|null, onChain: bool, state: string|null, zone: string|null, costBound: array{maxEnergy: int|null, maxPower: int|null}|null, playerRole: string|null, mightBound: string|null, keyword: string|null, excludes: string|null, maximum: int|null, sameLocation: bool, minimum: int|null, inCombat: bool, attachedToSource: bool, lacksCardTypeIds: list<string>, alternativeKeyword: string|null, everyOwner?: true, atLocationOfStep?: int, colocated?: array<string, mixed>, atBase?: string, atEventLocations?: true}
+     * @return array{cardTypeIds: list<string>, controller: string|null, atBattlefield: bool, atSourceLocation: bool, tag: string|null, onChain: bool, state: string|null, zone: string|null, costBound: array{maxEnergy: int|null, maxPower: int|null}|null, playerRole: string|null, mightBound: string|null, keyword: string|null, excludes: string|null, maximum: int|null, sameLocation: bool, minimum: int|null, inCombat: bool, attachedToSource: bool, lacksCardTypeIds: list<string>, alternativeKeyword: string|null, everyOwner?: true, atLocationOfStep?: int, colocated?: array<string, mixed>, atBase?: string, atEventLocations?: true, anyNumber?: true, totalMightAtMost?: int}
      */
     public function describe(): array
     {
@@ -829,6 +854,16 @@ final readonly class TargetRequirement
 
         if ($this->atEventLocations) {
             $shape['atEventLocations'] = true;
+        }
+
+        // 355.13 / 355.11 (task-161) — la même stance : absentes sauf posées.
+        if ($this->maximum === self::ANY_NUMBER) {
+            $shape['maximum'] = null;
+            $shape['anyNumber'] = true;
+        }
+
+        if ($this->totalMightAtMost !== null) {
+            $shape['totalMightAtMost'] = $this->totalMightAtMost;
         }
 
         return $shape;
