@@ -123,7 +123,10 @@ export const PAID_WITH_LABEL = 'payé par la source';
  * est ce que le même nœud porte en toutes lettres pour le survol et pour un lecteur d'écran — le
  * même partage que la rangée des runes (`board.js tallyOfDomain()`).
  *
- * @param   {?{energy?: number, power?: Object<string, number>, paidWith?: Array<string>}} detail
+ * **Et un Power BI-DOMAINE depuis la task-172** : `powerOneOf: {domains, amount}` (135.2.e.6.c) devient une
+ * partie `kind: powerOneOf` sans domaine — « 1 Mind ou Order » —, jamais réparti dans `power`.
+ *
+ * @param   {?{energy?: number, power?: Object<string, number>, powerOneOf?: {domains: Array<string>, amount: number}, paidWith?: Array<string>}} detail
  * @returns {{label: string, parts: Array<{kind: string, domain: ?string, amount: number, text: string}>, paidWith: Array<string>, text: string}}
  */
 export function remainingCostLine(detail) {
@@ -144,6 +147,16 @@ export function remainingCostLine(detail) {
         }
     }
 
+    // 135.2.e.6.c (task-172) — le Power d'une carte BI-DOMAINE, payable dans l'un OU l'autre de ses
+    // domaines : servi hors de `power` (`{mind: 1, order: 1}` s'y lirait « un de chaque »), donc une
+    // partie à lui, sans symbole — `domain` reste `null`, et `chrome.js` l'écrit en toutes lettres.
+    const oneOf = detail?.powerOneOf ?? null;
+    const oneOfAmount = toCount(oneOf?.amount);
+    if (oneOfAmount > 0 && Array.isArray(oneOf?.domains) && oneOf.domains.length > 0) {
+        const domains = oneOf.domains.map(capitalise).join(POWER_ONE_OF_SEPARATOR);
+        parts.push({ kind: 'powerOneOf', domain: null, amount: oneOfAmount, text: `${oneOfAmount} ${domains}` });
+    }
+
     // 357.2 — ce que la SOURCE paie, et pas ce que le joueur doit. La clef est ABSENTE quand il n'y
     // en a aucun (jamais `[]`, `.agent/routing.md`), donc son absence n'écrit rien du tout.
     const paidWith = Array.isArray(detail?.paidWith) ? detail.paidWith.map(String) : [];
@@ -158,6 +171,9 @@ export function remainingCostLine(detail) {
     };
 }
 
+/** 135.2.e.6.c — « l'un OU l'autre », entre les domaines d'un Power bi-domaine. */
+export const POWER_ONE_OF_SEPARATOR = ' ou ';
+
 /* Un entier positif, ou zéro. Un champ que le serveur cesserait de servir vaut « rien à payer de
    ce côté-là » et non `NaN` dans une phrase — même prudence que le `=== true` d'ailleurs. */
 function toCount(value) {
@@ -166,6 +182,39 @@ function toCount(value) {
 
 function capitalise(word) {
     return String(word).charAt(0).toUpperCase() + String(word).slice(1);
+}
+
+/**
+ * <a id="les-verbes-offerts"></a>
+ * **Les libellés des réponses SANS OBJET** — une entrée par verbe du vocabulaire fermé
+ * `AnswerVerb` (`awaiting.detail.answers`, task-172, ADR 0101).
+ *
+ * Un libellé par VERBE et non par question : le bouton dit ce que le joueur répond, et la règle que
+ * la ligne d'attente porte à côté dit à quoi. « Accepter » sous un « *… unless its controller* »
+ * ÉVITE l'instruction au lieu de la débloquer (`plateau.md#unless-a-lautre-siege`) — le libellé
+ * suit le verbe servi, jamais une supposition sur ce qu'il produit.
+ *
+ * `SessionPlayPageTest` confronte ces clefs à `AnswerVerb::cases()` dans les deux sens : un verbe
+ * servi sans libellé, ou un libellé sans verbe, rougit là.
+ */
+export const ANSWER_LABELS = {
+    keep: 'Garder',
+    done: 'Arrêter là',
+    pay: 'Payer',
+    accept: 'Accepter',
+    decline: 'Décliner',
+    amount: 'Payer',
+};
+
+/**
+ * Le libellé d'un verbe — ou sa **forme brute** quand cet écran ne le connaît pas : un verbe sans
+ * entrée s'affiche plutôt que de disparaître, la stance d'un `kind` inconnu.
+ *
+ * @param   {string} verb
+ * @returns {string}
+ */
+export function answerLabel(verb) {
+    return typeof verb === 'string' && Object.hasOwn(ANSWER_LABELS, verb) ? ANSWER_LABELS[verb] : String(verb);
 }
 
 /** Ce que la ligne de ciblage DIT, quand elle dit quelque chose — voir `#qui-vise`. */

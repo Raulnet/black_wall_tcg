@@ -82,6 +82,11 @@
  *    désignation, d'où la grammaire de `declared:` plutôt que celle de `target:`
  *    (`order-triggers.js` `#la-question-est-servie`).
  *
+ * 14. **Répondre sans désigner de carte** (task-172, ⚖️ n°1 : un panneau générique d'abord) — garder,
+ *    s'arrêter, payer, accepter, décliner, un montant, un mode, une case, un joueur, une part d'une
+ *    répartition, en BOUTONS dans le bandeau d'attente (`answers.js` `#ce-quil-prend`). Les verbes
+ *    sont SERVIS (`awaiting.detail.answers`, ADR 0101) et l'identifiant reste composé ici.
+ *
  * **ET DEUX MODULES HORS TRANCHE, tous deux demandés par Raulnet** : `help.js` (2026-08-24), les
  * touches du plateau dans une modale de documentation ouverte par un second bouton de la colonne
  * d'outils, et `hands-toggle.js` (2026-08-25), la touche `F9` qui range les deux mains et le
@@ -100,6 +105,7 @@
  * route dans le navigateur en ferait une constante que rien ne mettrait à jour.
  */
 
+import { AnswerPanel } from './answers.js';
 import { CommandChannel, Outcome, readState } from './api.js';
 import { BoardView } from './board.js';
 import { ChainView } from './chain.js';
@@ -193,6 +199,17 @@ function start(board, turnHost) {
         resume: () => drive(),
         notice,
     });
+
+    /**
+     * LE PANNEAU DES RÉPONSES (task-172) — les réponses qui ne désignent aucune carte, en boutons
+     * dans le bandeau d'attente.
+     *
+     * Le **même** canal que tout le reste : un seul chemin HTTP, donc un seul garde du double envoi.
+     * Il partage l'hôte du bouton de fin de tour et se rend APRÈS lui, pour la raison qui ordonne
+     * déjà `turn.render()` après `chrome.awaiting()` : ce dernier remplace les enfants du bandeau
+     * (`answers.js` `#ce-quil-prend`).
+     */
+    const answers = new AnswerPanel(turnHost, { channel, resume: () => drive(), notice });
 
     /**
      * Taper une rune (164.2) — le premier geste de cet écran qui produise une RESSOURCE.
@@ -450,6 +467,9 @@ function start(board, turnHost) {
         // et `awaiting()` en remplace les enfants. C'est aussi l'ordre de lecture — on dit ce qu'on
         // attend, puis on offre le geste qui répond.
         turn.render(result.data);
+        // Le panneau des réponses APRÈS le bouton, qui lui sert d'ancre dans le même hôte : il se
+        // pose devant lui, et `awaiting()` venait de tout retirer.
+        answers.render(result.data);
         // La modale en dernier, pour la même raison en plus forte : elle RECOUVRE le plateau
         // qu'elle commente, et elle est branchée sur `awaiting` — donc sur ce que le chrome vient
         // d'annoncer, jamais sur une lecture du plateau qui devinerait la même chose autrement.
@@ -482,6 +502,9 @@ function start(board, turnHost) {
                 // le seul état où il compte — la boucle arrêtée, quelqu'un est attendu — serait
                 // précisément celui où il aurait disparu.
                 turn.render(data);
+                // Le panneau aussi : c'est précisément quand la boucle s'arrête sur une question
+                // que ses réponses doivent être là.
+                answers.render(data);
             }
         },
     });
