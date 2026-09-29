@@ -229,3 +229,11 @@ each card in your trash* » (`Rhasa the Sunderer`) : le `countedBy` d'une remise
 lecture de `DerivedAmountShape` `#le-trash-du-controleur`, relue à chaque calcul (358.2). Les filtres
 d'un compte de zone sont une LISTE BLANCHE (type, contrôleur) : `sharesNameWithSource` (`Shadowblade
 Lurker`) est refusé par son nom au lieu d'être ignoré. Mesure : [task-155](../../../../../docs/tasks/task-155-pack-of-wonders-treasure-trove-whirlwind-kayn-obelisk-rhasa-tideturner-zenith-blade-et-twisted-fate.md#mesures).
+
+<a id="une-remise-par-fait-du-tour"></a>
+**« *I COST [1] LESS FOR EACH CARD YOU'VE PLAYED THIS TURN* » COMPTE DES FAITS DU REGISTRE** (356.4, 419.4.b,
+356.4.e, task-164 — `Battering Ram`, `Needlessly Large Yordle`). `CostModifier::$countedEvent`
+(`#un-compte-devenements`) : le multiplicateur est un nombre de faits du tour du contrôleur de la source,
+`TurnLedger::countFor()`, relu à chaque calcul. L'événement est un paramètre (`CostModifierShape`
+`#compter-des-faits`) : `card_played` se compte en `card_finalized` (419.4.b — un sort contré compte), `held` en
+`held`. Le minimum ne vaut que pour cette remise (356.4.e, `minimumEnergy`). Mesure : [task-164](../../../../../docs/tasks/task-164-against-the-odds-angle-shot-battering-ram-et-les-sept-suivantes-de-sfd.md#mesures).

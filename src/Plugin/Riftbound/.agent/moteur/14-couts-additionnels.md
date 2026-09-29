@@ -212,3 +212,10 @@ SEULEMENT en tuant n'est pas offerte (ADR 0006). Mesure : [task-156](../../../..
 lie « *for each buff you spend* » à la liaison du coût ; `ActivationSpendBuff::$anyNumber`, et une clef
 `additional_spend_buff:{rang}` par buff sur l'item (`ChainItem` `#buffs-depenses-pour-payer`, schéma 1.67,
 [ADR 0098](../../../../../docs/adr/0098-schema-1-67-le-remplacement-optionnel-et-les-buffs-depenses-pour-payer.md)), comptée au site unique du Total Cost — le jumeau de `additional_kill:`. Mesure : [task-160](../../../../../docs/tasks/task-160-les-quatre-legends-unlicensed-armory-et-kraken-hunter.md#mesures).
+
+<a id="recycler-une-unite-en-cout"></a>
+**« *YOU MAY RECYCLE ANOTHER FRIENDLY UNIT TO …* » : LA QUATRIÈME FAMILLE DE COÛT QUI DÉSIGNE** (416.1.c, 383.3.b,
+task-164 — `Rumble, Hotheaded`). L'unité se désigne à l'étape 2 et se recycle au paiement, sous le Main Deck de son
+propriétaire (`EffectExecutor` `#recycler-du-board`). **`Rumble` reste refusée** sous
+`play:cost_reduction:stat_ref` : la remise égale à la Might de l'unité recyclée doit être notée avant son départ
+(808.1.d.3), c'est-à-dire stockée sur la frame du jeu en résolution — un schéma. Mesure : [task-164](../../../../../docs/tasks/task-164-against-the-odds-angle-shot-battering-ram-et-les-sept-suivantes-de-sfd.md#mesures).

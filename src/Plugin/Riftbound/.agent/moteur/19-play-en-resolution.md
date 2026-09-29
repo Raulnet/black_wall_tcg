@@ -149,7 +149,8 @@ une carte choisie parmi un lot que `reveal` vient de montrer a son énumérateur
 écrit pour un `fromAmong` hors de cet idiome), `play:binding:unrecorded` (**sans occupant depuis la
 task-145** : le `banish` niché de `Reinforce` et de `Void Burrower` est la PRISE d'un lot,
 `#bannir-dans-un-lot`), `play:to:battlefield:self` (« *play it here* », 1),
-`play:from:unrecorded` (1) et `play:source:controller_of_binding` (1 — « *its controller may play
+`play:from:unrecorded` (sans occupant depuis la task-164, `#la-main-par-defaut`) et
+`play:source:controller_of_binding` (1 — « *its controller may play
 this spell again* », un joueur désigné que rien ne résout). Somme close des 22, refus carte par
 carte et remesures CPU : [task-88](../../../../../docs/tasks/task-88-play-en-resolution.md#mesures) et
 [task-94](../../../../../docs/tasks/task-94-banish-puis-rejouer.md#mesures).
@@ -163,3 +164,8 @@ la borne est `PoolSelection::$mightBound` (`MightBound::$offset` pour « *1 more
 sur les Might IMPRIMÉES du lot (Main Deck) et du tué (Trash). La grammaire liait « *the killed unit* » à
 la carte banie elle-même : il vise désormais le pas du `kill`. `Wild Claw` passe par la même porte et
 bute plus loin (`[Empower]`). Mesure : [task-158](../../../../../docs/tasks/task-158-albus-ferros-fiora-relentless-storm-baited-hook-viktor-super-mega-death-rocket-monastery-bullet-time-et-noxian-guillotine.md#mesures).
+
+<a id="la-main-par-defaut"></a>
+**« *YOU MAY PLAY AN EQUIPMENT …, IGNORING ITS COST* » CHERCHE EN MAIN** (419.1.a, 419.3.c, task-164 — `Rell,
+Magnetic`). Une clause qui désigne une carte à jouer sans nommer de zone la cherche dans la main du joueur
+(`PlayEffectShape` `#la-main-par-defaut`), la forme d'`Ava Achiever`. Mesure : [task-164](../../../../../docs/tasks/task-164-against-the-odds-angle-shot-battering-ram-et-les-sept-suivantes-de-sfd.md#mesures).

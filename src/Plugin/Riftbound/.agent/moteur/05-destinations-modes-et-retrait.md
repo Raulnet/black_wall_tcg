@@ -223,3 +223,17 @@ ADR 0097), lu comme critère de cible (`TargetState::ChosenChampion`). Mesure : 
 420.1, task-160 — `Unforgiven`). `ToOrFromBaseShape` fond les deux modes : l'unité seule est désignée, et
 `EffectStep::$movesToOrFromBase` la mène à sa Base quand elle est à un Battlefield, ou pose la question de la
 449.1 bornée aux Battlefields quand elle est à sa Base. Mesure : [task-160](../../../../../docs/tasks/task-160-les-quatre-legends-unlicensed-armory-et-kraken-hunter.md#mesures).
+
+<a id="un-choix-niche"></a>
+**UN `CHOICE` NICHÉ DANS LA SÉQUENCE DE RACINE EST LE MODE DE L'EFFET ENTIER** (355.3, task-164 — `Angle Shot` :
+« *Attach that Equipment … or detach that Equipment …* »). `NestedChoiceShape` `#distribuer` : « A, (B ou C), D »
+devient « (A, B, D) ou (A, C, D) », donc les rangs se lisent sur l'effet retenu. Deux `choice`, ou un `choice` plus
+profond, gardent `choice:nested`. Mesure : [task-164](../../../../../docs/tasks/task-164-against-the-odds-angle-shot-battering-ram-et-les-sept-suivantes-de-sfd.md#mesures).
+
+<a id="attacher-entre-deux-designes"></a>
+**ATTACHER OU DÉTACHER ENTRE DEUX OBJETS DÉSIGNÉS** (434, 434.1.f, 435, 435.1.a.1, 435.4.a, task-164).
+`ExecutableEffect::Detach` et `EffectStep::$attachesToStep` (`#entre-deux-designes`) : la carte de `boundToStep`
+s'attache au Top-Most désigné à un autre rang, ou à la SOURCE (`attachesChosen`, « *attach it to me* », `Rell`) ;
+détacher ne défait que le lien avec CE Top-Most, ou le lien courant quand la carte n'en nomme aucun (`Veiled
+Temple`). `EffectExecutor` `#lier-deux-designes` passe par `Attach::perform()` (434.1.f). Écrit une fois pour
+`Azir`, `Strike Down`, `Relentless Pursuit`, `Grandmaster at Arms`, `Forge of the Fluft`. Mesure : [task-164](../../../../../docs/tasks/task-164-against-the-odds-angle-shot-battering-ram-et-les-sept-suivantes-de-sfd.md#mesures).

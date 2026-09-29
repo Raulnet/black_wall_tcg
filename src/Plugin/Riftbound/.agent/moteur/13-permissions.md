@@ -283,3 +283,11 @@ remesures CPU : [task-113](../../../../../docs/tasks/task-113-le-tag-dune-popula
 Deal et à toute assignation de combat — le létal de la 437.5.a devient hors d'atteinte. Sa condition,
 « *if I have moved twice this turn* », est le compte des Moves de la source au registre du tour
 (`SourceMovedThisTurn` `#au-moins`, `of: self` CardAst 2.164), un plancher. Mesure : [task-155](../../../../../docs/tasks/task-155-pack-of-wonders-treasure-trove-whirlwind-kayn-obelisk-rhasa-tideturner-zenith-blade-et-twisted-fate.md#mesures).
+
+<a id="accelerer-hors-de-la-main"></a>
+**`[ACCELERATE]` ACCORDÉ HORS DE LA MAIN EST UNE PERMISSION DE JEU** (805, 805.2.a, 805.3, 419.1.a, 356.1.b.3,
+task-164 — `Rek'Sai, Breacher`). Le mot-clef ne sert qu'au moment de jouer, donc l'accord n'entre dans aucune
+couche : `AccelerateGrantShape` le lit en `GrantedPermission::AccelerateOutsideTheHand`, et
+`PlayPermissions::grantsAccelerate()` l'offre au site de l'imprimé selon l'ORIGINE du jeu — Champion Zone, Trash,
+face cachée, item Pending d'un jeu en résolution (le ⚖️ n°2 : même quand la 356.1.b ignore le coût de base).
+Mesure : [task-164](../../../../../docs/tasks/task-164-against-the-odds-angle-shot-battering-ram-et-les-sept-suivantes-de-sfd.md#mesures).

@@ -204,3 +204,16 @@ ce que les passives des Battlefields ajoutent (`VictoryScoreShape`) ; le Victory
 `Cleanup::victoryScore()`), le Final Point (471.1.b), la 431.3.c.1 (`BurnOut`), le « *near victory* »
 (469.1) et la projection le lisent tous ici. `Boardgame::$victoryScore` reste le seul nombre stocké, celui
 du Mode. Mesure : [task-159](../../../../../docs/tasks/task-159-les-neuf-battlefields-dogn.md#mesures).
+
+<a id="un-modificateur-compte"></a>
+**« *+2 [M] FOR EACH ENEMY UNIT THERE* » EST UN MODIFICATEUR COMPTÉ, LU UNE FOIS PUIS RETENU** (477.3,
+477.3.b, 198.2, task-164 — `Against the Odds`). Un `modifier` dont le X est un `binary` (facteur × compte) passe
+par le lecteur des montants comptés (`RiftboundEffectCompiler` `#un-modificateur-compte`) ; « *there* » borne la
+population à la Location de la CIBLE du pas (`DerivedAmountShape` `#la-ou-est-la-cible`, `atLocationOfStep` sur un
+compte, relu dans `EffectExecutor::derived()`), et le nombre posé est retenu (477.3.b). Mesure : [task-164](../../../../../docs/tasks/task-164-against-the-odds-angle-shot-battering-ram-et-les-sept-suivantes-de-sfd.md#mesures).
+
+<a id="la-valeur-dun-mot-clef"></a>
+**« *EQUAL TO MY [ASSAULT]* » LIT LA VALEUR SOMMÉE DU MOT-CLEF** (807.1.b.2, 807.2, 809.2, task-164 — `Lucian,
+Gunslinger`). `DerivedAmount::ofKeywordValue()` sur la source, lu par `UnitMight::keywordValueOf()` : imprimé,
+effets à durée et accords continus, pour `[Assault]`, `[Shield]` et `[Deflect]` (`LayersResolver`
+`#la-valeur-dun-mot-clef`). Un constat, jamais une Might : le point fixe de la 476 ne se relance pas. Mesure : [task-164](../../../../../docs/tasks/task-164-against-the-odds-angle-shot-battering-ram-et-les-sept-suivantes-de-sfd.md#mesures).

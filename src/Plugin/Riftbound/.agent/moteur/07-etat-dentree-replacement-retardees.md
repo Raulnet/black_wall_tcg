@@ -268,3 +268,9 @@ damage this turn* » part une fois (`quantifier: first`, `GameEvent::DamageDealt
 ADR 0097) est retirée en un geste par `CombatProcess::resolveCombat()` après que les désignations
 tombent, par le même `expireActiveEffects()` que la 3d du Cleanup de fin de tour. Le Shield accordé se
 somme à celui de l'unité (814.2). Mesure : [task-159](../../../../../docs/tasks/task-159-les-neuf-battlefields-dogn.md#mesures).
+
+<a id="le-replacement-dun-reveal"></a>
+**« *IF YOU WOULD REVEAL CARDS FROM A DECK, LOOK AT THE TOP CARD FIRST …* » RESTE REFUSÉ** (369.1, 370.1.b,
+436.1, task-164 — `Void Hatchling`, `replacement:reveal`). La question du recyclage devrait s'insérer devant chaque
+révélation du Main Deck d'un AUTRE effet sans que le pas rejoué la repose ; `RiftboundPredictChoice` ne sert qu'un
+pas `predict` de l'effet qui résout. Chantier nommé : les Replacements d'un événement autre que la mort. Mesure : [task-164](../../../../../docs/tasks/task-164-against-the-odds-angle-shot-battering-ram-et-les-sept-suivantes-de-sfd.md#mesures).

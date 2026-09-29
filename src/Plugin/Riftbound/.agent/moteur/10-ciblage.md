@@ -160,12 +160,8 @@ pas une caractéristique du corpus mais un fait que la PARTIE a écrit.
 **Rien n'est stocké** : l'exclusion se recompile avec le reste de la contrainte, et ce qu'elle lit
 — la source de l'item, ou la table figée de la 355.15 — est déjà porté par le plateau.
 
-**Ce qui reste refusé porte son nom** : `excludes:self:on_spell` (`Piercing Light`), un
-« *another* » écrit `role: self` sur un SORT, qui n'a **aucune source sur le Board** — sa carte
-attend dans la zone de la Chain (328) — donc l'exclusion n'écarterait personne et la clause
-offrirait la MÊME unité deux fois. `Defiant Dance` démontre que la grammaire SAIT écrire la
-liaison (`compound_grant_first`) ; ici elle l'a perdue, et la deviner serait une supposition. Ce
-qui le débloque est la **GRAMMAIRE**, pas le moteur. Somme close des vingt entrantes et remesures
+**Sur un SORT, « *another* » écrit `role: self` désigne la cible SŒUR** (`#another-sur-un-sort`) ; toute autre
+forme garde `excludes:self:on_spell`. Somme close des vingt entrantes et remesures
 CPU : [task-132](../../../../../docs/tasks/task-132-deux-formes-de-ciblage.md#mesures).
 
 <a id="letat-dun-objet"></a>
@@ -297,3 +293,20 @@ sans elles, la borne n'avait aucun référent et l'ensemble était vide. Mesure 
 `TargetZone::ChampionZone`, l'union « *or the board* » par `TargetRequirement::$alsoOnBoard`, « *you own* » par
 `TargetRequirement::$ownedByChooser` (le propriétaire, pas le contrôleur), et un tag imprimé se lit
 (`targetTags()`) ; une disjonction de tags garde son refus. Mesure : [task-160](../../../../../docs/tasks/task-160-les-quatre-legends-unlicensed-armory-et-kraken-hunter.md#mesures).
+
+<a id="another-sur-un-sort"></a>
+**« *THEN DEAL 2 TO UP TO ONE OTHER UNIT* » : SUR UN SORT, « *OTHER* » EST LA CIBLE SŒUR** (355.9.b, 355.13,
+820.2.a, task-164 — `Piercing Light`). Un sort n'a aucune source sur le Board, donc le `role: self` que la grammaire
+écrit désigne l'objet de l'instruction sœur qui précède (`OtherThanTheDesignatedShape` `#sur-un-sort`) ; un
+`[Repeat]` décale l'exclusion dans sa moitié (`TargetRequirement` `#les-rangs-dune-seconde-execution`). Mesure : [task-164](../../../../../docs/tasks/task-164-against-the-odds-angle-shot-battering-ram-et-les-sept-suivantes-de-sfd.md#mesures).
+
+<a id="le-meme-controleur"></a>
+**« *A UNIT AND AN EQUIPMENT WITH THE SAME CONTROLLER* »** (740.1, 355.16, task-164 — `Angle Shot`).
+`TargetRequirement::$controllerOfStep` : la candidate a le contrôleur de l'objet désigné à ce rang, et le rang cité
+n'offre que ce qui laissera une réponse au suivant (`boundRank()`, la 355.16 de `#le-lieu-que-la-suite-exige`).
+Un `role: target_binding` sans identifiant cite la dernière liaison posée (359.3.e.14). Mesure : [task-164](../../../../../docs/tasks/task-164-against-the-odds-angle-shot-battering-ram-et-les-sept-suivantes-de-sfd.md#mesures).
+
+<a id="un-tag-sans-type"></a>
+**UN TAG BORNE UNE CIBLE SANS TYPE** (133.8.a, task-164 — `Bubble Bot`, `Danger Zone`, `Angle Shot`, `Rell`) :
+« *another friendly Mech* », « *an Equipment* » se lisent sur le Board comme dans une zone, la population étant
+celle des cartes qui portent le tag. Mesure : [task-164](../../../../../docs/tasks/task-164-against-the-odds-angle-shot-battering-ram-et-les-sept-suivantes-de-sfd.md#mesures).

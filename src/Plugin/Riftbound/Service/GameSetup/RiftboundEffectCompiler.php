@@ -14756,7 +14756,7 @@ final readonly class RiftboundEffectCompiler
         // on the board* ») et la légende de la 355.9.a.4 (la Legend Zone est du Board, 107.4).
         // Bornée à un état sur le Board, jamais ailleurs : sans état ni zone, une absence de type
         // reste le refus nommé `{effet}:filter:no_type`.
-        // 150.2 / 133.8.a (task-164) — « *an EQUIPMENT with the same controller* » (`Angle Shot`) :
+        // 133.8.a (task-164) — « *an EQUIPMENT with the same controller* » (`Angle Shot`) :
         // un TAG borne la population comme une classification (`DerivedAmountShape`
         // `#un-compte-par-tag`), puisqu'il n'est porté que par ses cartes.
         $anyBoardObject = $zone === null && !$onChain && $zoneOwner === null
@@ -14774,7 +14774,7 @@ final readonly class RiftboundEffectCompiler
             // top or bottom* » (`Altar of Memories`, task-129). Partout ailleurs — sur le Board, et
             // sur une zone dont l'appelant n'a pas dit que la zone bornait — une absence de type
             // reste un trou de grammaire, refusé par son nom.
-            // 150.2 (task-164) — un TAG borne la population d'une zone comme celle du Board
+            // 133.8.a (task-164) — un TAG borne la population d'une zone comme celle du Board
             // (« *play an EQUIPMENT …* », `Rell, Magnetic`).
             $zoneOwner !== null || $anyCardInZone || $printedKeyword !== null || $anyBoardObject
                 || ($zone !== null && ($target['filter']['tags'] ?? []) !== []),

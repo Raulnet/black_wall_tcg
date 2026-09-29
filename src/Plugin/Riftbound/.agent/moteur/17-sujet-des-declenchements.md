@@ -281,3 +281,11 @@ Mesure : [task-159](../../../../../docs/tasks/task-159-les-neuf-battlefields-dog
 (190.2.b, 464.2.c.3, 740.1.a, task-160 — `Nine-Tailed Fox`). Le sujet porte `controlled_battlefield`
 (CardAst 2.165) ; le contrôle du Battlefield attaqué est comparé au contrôleur de la source quand l'unité
 gagne la désignation Attacker. Mesure : [task-160](../../../../../docs/tasks/task-160-les-quatre-legends-unlicensed-armory-et-kraken-hunter.md#mesures).
+
+<a id="le-cout-paye-est-dans-la-condition"></a>
+**« *WHEN YOU PLAY ME, IF YOU PAID THE ADDITIONAL COST, …* » EST UNE CONDITION DE DÉCLENCHEMENT** (383.2.a.1,
+356.4.f.1, task-164 — `Blast Corps Cadet`, `Frostcoat Cub`, `Zaun Punk`, `Masa`, `Zed, From the Shadows`). Le
+`conditional` de tête est relevé dans la Condition (`TriggerEventConditionShape` `#le-cout-paye`) et lu sur le fait
+`card_played` à la détection (`AdditionalCostWasPaid`) ; son `then` devient l'effet, qui cible à la mise sur la
+Chain. Le relèvement reste borné aux conditions qui parlent du FAIT : `Sona, Harmonious` garde
+`conditional:then:ready`. Mesure : [task-164](../../../../../docs/tasks/task-164-against-the-odds-angle-shot-battering-ram-et-les-sept-suivantes-de-sfd.md#mesures).
