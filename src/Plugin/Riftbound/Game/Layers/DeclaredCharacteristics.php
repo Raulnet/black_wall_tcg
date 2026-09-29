@@ -252,6 +252,12 @@ final readonly class DeclaredCharacteristics implements PrintedCharacteristics
         return 0;
     }
 
+    /** 137.3 (task-166) — aucun scénario JSON ne pose une telle passive : le Might Bonus imprimé. */
+    public function attachedMightBonusFactor(string $cardId): int
+    {
+        return 1;
+    }
+
     /** 740.3.a — `PrintedCharacteristics` `#ce-quelle-remplace-sur-une-egalite`. */
     public function recallsAllUnitsOnATie(string $cardId): bool
     {

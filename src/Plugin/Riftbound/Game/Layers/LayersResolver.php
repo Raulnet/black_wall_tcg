@@ -1305,6 +1305,12 @@ final readonly class LayersResolver implements UnitMight
     private function mightBonus(Boardgame $game, CardInstance $card, ModifierOperation $operation): int
     {
         $total = 0;
+        // <a id="le-facteur"></a>
+        // 137.1 / 477.3.d (task-166) — « *Each Equipment attached to me gives double its base Might
+        // bonus* » (`Gearhead`) : la passive du PORTEUR multiplie la valeur imprimée de chaque
+        // attaché, et ce terme seul ({@see \App\Plugin\Riftbound\Service\GameSetup\AttachedMightBonusShape}
+        // `#un-facteur-sur-un-terme`). Relue à chaque calcul (363) ; `1` sans passive.
+        $factor = $this->printed->attachedMightBonusFactor($card->cardId);
 
         foreach ($game->attachedTo($card->instanceId) as $attached) {
             $bonus = $this->printed->mightBonusOf($attached);
@@ -1328,7 +1334,7 @@ final readonly class LayersResolver implements UnitMight
             };
 
             if ($applies) {
-                $total += $bonus;
+                $total += $bonus * $factor;
             }
         }
 

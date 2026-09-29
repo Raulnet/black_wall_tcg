@@ -1,0 +1,183 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Tests\Plugin\Riftbound\Service\GameSetup;
+
+use App\Plugin\Riftbound\Game\Battlefield;
+use App\Plugin\Riftbound\Game\Boardgame;
+use App\Plugin\Riftbound\Game\CardInstance;
+use App\Plugin\Riftbound\Game\Chain\ChainItem;
+use App\Plugin\Riftbound\Game\Chain\ChainItemKind;
+use App\Plugin\Riftbound\Game\Cleanup\UnitMight;
+use App\Plugin\Riftbound\Game\Phase;
+use App\Plugin\Riftbound\Game\Play\PlayCard;
+use App\Plugin\Riftbound\Game\ZoneId;
+use App\Plugin\Riftbound\Service\DeckAnalyse\RiftboundCardAstReader;
+use App\Plugin\Riftbound\Service\GameSetup\RiftboundEffectCompiler;
+use App\Plugin\Riftbound\Service\GameSetup\RiftboundTargetView;
+use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
+
+/**
+ * **Task-166 — SFD, rangs 60 à 84** : chaque texte par la forme qu'il ouvre, jamais par un cas écrit
+ * pour lui.
+ */
+final class SpiritforgedRanksSixtyToEightyFourTest extends KernelTestCase
+{
+    private const BUBBLE_BOT = 'sfd-062-221';
+
+    private const FROSTCOAT_CUB = 'sfd-067-221';
+
+    private const GEARHEAD = 'sfd-068-221';
+
+    private const PICKPOCKET = 'sfd-074-221';
+
+    /** `Doran's Ring` — un Equipment à [1] et +1 [M]. */
+    private const RING = 'sfd-124-221';
+
+    /** `B.F. Sword` — un Equipment à [4] et +3 [M]. */
+    private const SWORD = 'sfd-161-221';
+
+    /** Le Gold gear token de SFD (187.5). */
+    private const GOLD = 'sfd-t03';
+
+    /** `Shipyard Skulker` — une unité sans texte, 3 [M]. */
+    private const VANILLA = 'ogn-175-298';
+
+    /** `Bandle Tree` — un Battlefield dont le texte ne touche à rien ici. */
+    private const BATTLEFIELD = 'ogn-278-298';
+
+    /** Frostcoat Cub et Bubble Bot sont entrés par la task-164 : constaté, rien d'écrit. */
+    public function test_frostcoat_cub_and_bubble_bot_entered_before_this_task(): void
+    {
+        $this->skipWithoutArtifacts();
+
+        self::assertTrue($this->compiler()->compile(self::FROSTCOAT_CUB)->isExecutable, 'rule 356.4.f.1');
+        self::assertTrue($this->compiler()->compile(self::BUBBLE_BOT)->isExecutable, 'rule 355.9.b');
+    }
+
+    /** 206 / 185.3.a.1 — « *a gear with Energy cost no more than [1]* » : l'imprimé, et un token vaut 0. */
+    public function test_pickpocket_kills_a_gear_bounded_by_its_printed_cost_then_plays_a_gold(): void
+    {
+        $this->skipWithoutArtifacts();
+
+        $board = $this->board();
+        $board->player(0)->base->add(new CardInstance('p0:pickpocket', self::PICKPOCKET, 0, 0, ZoneId::Base));
+        $board->player(1)->base->add(new CardInstance('p1:ring', self::RING, 1, 1, ZoneId::Base));
+        $board->player(1)->base->add(new CardInstance('p1:sword', self::SWORD, 1, 1, ZoneId::Base));
+        $gold = new CardInstance('p1:gold', self::GOLD, 1, 1, ZoneId::Base);
+        $board->player(1)->base->add($gold);
+
+        $effect = $this->compiler()->compileAbility(self::PICKPOCKET, 0)->effect;
+        self::assertNotNull($effect);
+        $requirement = $effect->steps[0]->requirement;
+        self::assertNotNull($requirement, 'rule 355.12 : le coût désigne');
+        self::assertSame(1, $requirement->costBound?->maxEnergy, 'rule 206');
+
+        $legal = array_column($this->view()->legalFor($board, 0, $requirement, 'p0:pickpocket'), 'instanceId');
+        sort($legal);
+        self::assertSame(['p1:gold', 'p1:ring'], $legal, 'rule 185.3.a.1 : le token vaut 0 ; l’épée coûte 4');
+
+        $board->pushChainItem(new ChainItem('p0:pickpocket', 0, ChainItemKind::Ability, sourceAbilityIndex: 0));
+        $this->playCard()->resolveTopItem($board, $effect, [0 => 'p1:ring']);
+        self::assertNotNull($board->suspendedResolution(), 'rule 383.3.a.3 : « you may »');
+
+        $this->playCard()->acceptResolutionCost($board, 0, $effect, [0 => 'p1:ring'], null);
+        self::assertNull($board->player(1)->base->find('p1:ring'), 'rule 428');
+
+        $golds = array_values(array_filter(
+            $board->player(0)->base->cards(),
+            static fn (CardInstance $card): bool => $card->isToken,
+        ));
+        self::assertCount(1, $golds, 'rule 187.5 : un Gold, pour le contrôleur');
+        self::assertTrue($golds[0]->isExhausted(), 'rule 184.1');
+    }
+
+    /** 137.1 / 477.3.d — chaque Equipment attaché donne DEUX fois son Might Bonus imprimé. */
+    public function test_gearhead_doubles_the_might_bonus_of_each_attached_equipment(): void
+    {
+        $this->skipWithoutArtifacts();
+
+        $board = $this->board();
+        $gearhead = new CardInstance('p0:gearhead', self::GEARHEAD, 0, 0, ZoneId::Base);
+        $other = new CardInstance('p0:other', self::VANILLA, 0, 0, ZoneId::Base);
+        $board->player(0)->base->add($gearhead);
+        $board->player(0)->base->add($other);
+        $bare = $this->might()->of($board, $gearhead);
+        self::assertNotNull($bare);
+
+        foreach (['p0:ring' => self::RING, 'p0:sword' => self::SWORD] as $instanceId => $cardId) {
+            $equipment = new CardInstance($instanceId, $cardId, 0, 0, ZoneId::Base);
+            $board->player(0)->base->add($equipment);
+            $equipment->attachTo('p0:gearhead');
+        }
+
+        self::assertSame($bare + 2 * (1 + 3), $this->might()->of($board, $gearhead), 'rule 137.1 : le bonus IMPRIMÉ, doublé');
+
+        $loose = new CardInstance('p0:loose', self::RING, 0, 0, ZoneId::Base);
+        $board->player(0)->base->add($loose);
+        $loose->attachTo('p0:other');
+        self::assertSame(3 + 1, $this->might()->of($board, $other), 'rule 718.4 : sans Gearhead, le bonus tel quel');
+    }
+
+    private function board(): Boardgame
+    {
+        $board = Boardgame::newDuel('m-166', 'Alice', 'Bo', rngSeed: 166, firstPlayerIndex: 0);
+        $board->markMulliganed(0);
+        $board->markMulliganed(1);
+        $board->setPhase(Phase::Main);
+        $board->openMainPhase();
+        $board->setBattlefields([
+            new Battlefield(new CardInstance('bf:0', self::BATTLEFIELD, 0, 0, ZoneId::Battlefield)),
+            new Battlefield(new CardInstance('bf:1', self::BATTLEFIELD, 1, 1, ZoneId::Battlefield)),
+        ]);
+
+        for ($i = 0; $i < 5; ++$i) {
+            $board->player(0)->mainDeck->add(new CardInstance('p0:deck' . $i, self::VANILLA, 0, 0, ZoneId::MainDeck));
+        }
+
+        return $board;
+    }
+
+    private function might(): UnitMight
+    {
+        $service = static::getContainer()->get(UnitMight::class);
+        \assert($service instanceof UnitMight);
+
+        return $service;
+    }
+
+    private function playCard(): PlayCard
+    {
+        $service = static::getContainer()->get(PlayCard::class);
+        \assert($service instanceof PlayCard);
+
+        return $service;
+    }
+
+    private function compiler(): RiftboundEffectCompiler
+    {
+        $service = static::getContainer()->get(RiftboundEffectCompiler::class);
+        \assert($service instanceof RiftboundEffectCompiler);
+
+        return $service;
+    }
+
+    private function view(): RiftboundTargetView
+    {
+        $service = static::getContainer()->get(RiftboundTargetView::class);
+        \assert($service instanceof RiftboundTargetView);
+
+        return $service;
+    }
+
+    private function skipWithoutArtifacts(): void
+    {
+        $reader = static::getContainer()->get(RiftboundCardAstReader::class);
+        \assert($reader instanceof RiftboundCardAstReader);
+
+        if ($reader->read(self::PICKPOCKET) === null) {
+            self::markTestSkipped('Artefacts CardAst absents — `php bin/console riftbound:ast:generate` d’abord.');
+        }
+    }
+}

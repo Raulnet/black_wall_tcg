@@ -935,10 +935,14 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         'sfd-064-221',
         'sfd-065-221',
         'sfd-067-221',
+        // **137.3 / 206 (task-166)** — `Gearhead` (le Might Bonus doublé) et `Pickpocket` (le Kill
+        // borné par le coût imprimé) : ni l'un ni l'autre ne cible en jouant.
+        'sfd-068-221',
         'sfd-069-221',
         'sfd-071-221',
         'sfd-072-221',
         'sfd-073-221',
+        'sfd-074-221',
         // **356.4.a / 150.2 (task-140)** — `Production Surge` : « *[2] less if you control a Mech* ».
         // Le Mech n'est pas là, donc elle est offerte au prix imprimé ; elle ne cible rien.
         'sfd-076-221',
@@ -1509,11 +1513,13 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         'sfd-065-221',
         'sfd-066-221',
         'sfd-067-221',
+        'sfd-068-221',
         'sfd-069-221',
         'sfd-070-221',
         'sfd-071-221',
         'sfd-072-221',
         'sfd-073-221',
+        'sfd-074-221',
         // **356.4.a / 150.2 (task-140)** — `Production Surge` : « *[2] less if you control a Mech* ».
         // Le Mech n'est pas là, donc elle est offerte au prix imprimé ; elle ne cible rien.
         'sfd-076-221',

@@ -484,6 +484,30 @@ final class RiftboundPrintedCharacteristics implements PrintedCharacteristics
     }
 
     /**
+     * 137.3 (task-166) — `PrintedCharacteristics` `#le-facteur-des-attaches`, lu par le MÊME lecteur
+     * que le compilateur ({@see AttachedMightBonusShape}) : une forme refusée ne multiplie rien.
+     */
+    public function attachedMightBonusFactor(string $cardId): int
+    {
+        $artifact = $this->cardAst->read($cardId);
+        $factor = 1;
+
+        foreach (is_array($artifact['abilities'] ?? null) ? $artifact['abilities'] : [] as $ability) {
+            if (!is_array($ability) || !AttachedMightBonusShape::isAttachedMightBonus($ability)) {
+                continue;
+            }
+
+            try {
+                $factor *= AttachedMightBonusShape::factorIn($ability);
+            } catch (EffectNotCompilable) {
+                return 1;
+            }
+        }
+
+        return $factor;
+    }
+
+    /**
      * @return list<DeathReplacement>
      */
     private function readDeathReplacements(string $cardId): array

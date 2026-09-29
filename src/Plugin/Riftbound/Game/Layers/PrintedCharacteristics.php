@@ -320,6 +320,16 @@ interface PrintedCharacteristics
     public function victoryScoreIncrease(string $cardId): int;
 
     /**
+     * <a id="le-facteur-des-attaches"></a>
+     * **137.3 / 477.3.d — par combien la passive de cette carte multiplie le Might Bonus de chacune
+     * de ses cartes attachées** (`Gearhead`, task-166,
+     * {@see \App\Plugin\Riftbound\Service\GameSetup\AttachedMightBonusShape}). `1` quand elle n'en
+     * écrit aucune, ou quand sa forme n'est pas lisible — le côté sûr : le Might Bonus imprimé.
+     * Lue par {@see LayersResolver} `#le-facteur`.
+     */
+    public function attachedMightBonusFactor(string $cardId): int;
+
+    /**
      * <a id="ce-quelle-ajoute-a-un-deal"></a>
      * **713 — ce que la passive de cette carte AJOUTE aux actions de Deal**, et auxquelles.
      *

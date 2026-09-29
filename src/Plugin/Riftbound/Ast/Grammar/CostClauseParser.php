@@ -218,7 +218,7 @@ final class CostClauseParser
             // this table was already here; this one was only ever an EFFECT, so the clause
             // parsed as a bare burn and lost the purpose clause it exists for.
             'burn' => $this->parseBurn($rest),
-            'kill' => $this->parseKill($rest),
+            'kill' => $this->parseKill($rest, array_slice($segmentTokens, 1)),
             'banish' => $this->parseBanish($rest),
             'channel' => $this->parseChannel($rest),
             // "spend" canonicalizes to "lose" (Lexicon.json ACTION "lose" aliases).
@@ -430,9 +430,17 @@ final class CostClauseParser
      * raised HERE and not in the sibling cost verbs: `kill` is the only one this engine reads as a
      * target, and marking the others would rename refusals no measurement asked about.
      *
-     * @param list<string> $words words after "kill"
+     * Task-166 READS the one trailer the corpus writes there - "with Energy cost no more than
+     * [N]" (rule 206: the PRINTED cost; 185.3.a.1: a token's is 0) - into the same
+     * `statComparisons` entry `ActionEffectParser::matchCostLimit()` writes for a `play`
+     * ("a gear with Energy cost no more than [7]", Jayce). The amount lives on the SYMBOL token
+     * (`:rb_energy_1:` canonicalises to plain `energy`), hence the token slice. Any other trailer
+     * keeps the aveu.
+     *
+     * @param list<string>       $words  words after "kill"
+     * @param list<LexicalToken> $tokens the same span as tokens
      */
-    private function parseKill(array $words): ?array
+    private function parseKill(array $words, array $tokens = []): ?array
     {
         $targetMatch = $this->targetParser->parse($words);
 
@@ -441,12 +449,52 @@ final class CostClauseParser
         }
 
         $target = $targetMatch['target'];
+        $trailer = array_slice($words, $targetMatch['consumed']);
+        $ceiling = $this->energyCeiling($trailer, array_slice($tokens, $targetMatch['consumed']));
 
-        if ($targetMatch['consumed'] < count($words)) {
+        if ($ceiling !== null && is_array($target['filter'] ?? null)) {
+            $target['filter']['statComparisons'] = [
+                ...($target['filter']['statComparisons'] ?? []),
+                [
+                    'kind' => 'comparison',
+                    'operator' => 'less_than_or_equal',
+                    'left' => [
+                        'kind' => 'stat_ref',
+                        'stat' => 'energy_cost',
+                        'of' => TargetNodeFactory::forReference(['role' => 'filtered_object']),
+                        'aggregation' => null,
+                    ],
+                    'right' => ['kind' => 'constant', 'amount' => $ceiling],
+                ],
+            ];
+        } elseif ($trailer !== []) {
             $target['unrecordedRestriction'] = true;
         }
 
         return ['kind' => 'kill', 'target' => $target];
+    }
+
+    /**
+     * "with [Energy] cost no more than [N]" - exactly that trailer, or null. "no more than" is ONE
+     * `at most` Operator token (checked at the tokenizer), and the amount is the energy symbol's.
+     *
+     * @param list<string>       $trailer
+     * @param list<LexicalToken> $tokens
+     */
+    private function energyCeiling(array $trailer, array $tokens): ?int
+    {
+        $symbol = $tokens[count($trailer) - 1] ?? null;
+        $expected = count($trailer) === 5
+            ? ['with', 'energy', 'cost', 'at most', 'energy']
+            : ['with', 'cost', 'at most', 'energy'];
+
+        if ($trailer !== $expected || $symbol === null || $symbol->type !== LexicalTokenType::Symbol
+            || !str_starts_with($symbol->raw, ':rb_energy_') || $symbol->numericValue === null
+        ) {
+            return null;
+        }
+
+        return $symbol->numericValue;
     }
 
     /**

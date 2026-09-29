@@ -2331,6 +2331,15 @@ final readonly class RiftboundEffectCompiler
                 return null;
             }
 
+            // 137.3 / 477.3.d (task-166) — « *Each Equipment attached to me gives double its base
+            // Might bonus* » ({@see AttachedMightBonusShape}) : ce qui est rendu est jeté,
+            // `LayersResolver` relit l'artefact à chaque calcul de Might (363).
+            if (AttachedMightBonusShape::isAttachedMightBonus($ability)) {
+                AttachedMightBonusShape::factorIn($ability);
+
+                return null;
+            }
+
             // 054.1 / 363 — la passive qui INTERDIT, routée avant la passive amie parce qu'elle
             // n'accorde rien : `ContinuousGrantShape::grantOf()` la refuserait sous
             // `static:operation:restrict_permission`, un mot qui recouvrait 19 cartes et treize
@@ -14916,7 +14925,13 @@ final readonly class RiftboundEffectCompiler
         // Power]* » plafonne ce que le sort IMPRIME (356.1) et jamais son Total Cost — un sort
         // remisé reste contrable selon son imprimé. Un item de la Chain n'a pas de Might à borner
         // (il n'est pas un objet du Board, 711), donc `statComparisons` y est un coût ou rien.
-        $boundsItsPrintedCost = $zone !== null || $onChain;
+        // <a id="le-plafond-dun-objet-du-board"></a>
+        // 206 / 185.3.a.1 (task-166) — « *kill a gear with Energy cost no more than [1]* »
+        // (`Pickpocket`) : un objet du BOARD borné par son coût IMPRIMÉ. La 206 dit que tout effet
+        // qui lit un coût lit l'imprimé, donc le même `TargetCostBound` répond — et un token, qui n'en
+        // imprime aucun, vaut zéro (185.3.a.1, `TargetCostBound::admits()` lit `null` comme 0). Lu
+        // seulement quand TOUTES les comparaisons portent sur un coût : une Might garde sa borne.
+        $boundsItsPrintedCost = $zone !== null || $onChain || $this->comparesOnlyPrintedCosts($target);
 
         // <a id="la-somme-du-groupe"></a>
         // 355.11 / 710 (task-161) — « *with TOTAL Might 4 or less* » borne le GROUPE et pas chaque
@@ -15649,6 +15664,24 @@ final readonly class RiftboundEffectCompiler
         return $bounds === [] && !$belowPoints
             ? null
             : new TargetCostBound($bounds['energy_cost'] ?? null, $bounds['power_cost'] ?? null, $belowPoints);
+    }
+
+    /**
+     * `#le-plafond-dun-objet-du-board` — la clause ne compare-t-elle QUE des coûts imprimés ?
+     *
+     * @param array<string, mixed> $target
+     */
+    private function comparesOnlyPrintedCosts(array $target): bool
+    {
+        $comparisons = is_array($target['filter']['statComparisons'] ?? null) ? $target['filter']['statComparisons'] : [];
+
+        foreach ($comparisons as $comparison) {
+            if (!is_array($comparison) || !in_array($comparison['left']['stat'] ?? null, self::COMPARABLE_STATS, true)) {
+                return false;
+            }
+        }
+
+        return $comparisons !== [];
     }
 
     /**
