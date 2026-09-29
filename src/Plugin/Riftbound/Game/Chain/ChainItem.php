@@ -169,6 +169,12 @@ final class ChainItem implements \JsonSerializable
     private ?int $energyPaid = null;
 
     /**
+     * 419.4.a — le siège qui a JOUÉ ce sort quand son contrôle a changé (`#le-controleur-change`),
+     * `null` tant qu'il n'a pas changé — la clef `playedBy` est alors ABSENTE du payload.
+     */
+    private ?int $playedBy = null;
+
+    /**
      * @param string|null $instanceId la carte jouée, ou la **source** de la capacité activée — voir le docblock `#zone` ; **`null` pour une capacité RETARDÉE**, qui n'en a aucune (392, `#sans-source`)
      * @param int $controllerIndex 337.1 : c'est lui qui doit finir de jouer l'item, et 337.4/340.4 lui rendent Priority
      * @param array<string, mixed> $choices 355 — les choix faits à l'étape 2, immuables ensuite (355.15)
@@ -184,7 +190,13 @@ final class ChainItem implements \JsonSerializable
      */
     public function __construct(
         public readonly ?string $instanceId,
-        public readonly int $controllerIndex,
+        /**
+         * <a id="le-controleur-change"></a>
+         * **191.2 / 751 — le contrôleur d'un SORT peut changer sur la Chain** (`Mystic Reversal`,
+         * task-162, schéma 1.68) : il n'est donc plus `readonly`, et {@see self::transferControl()}
+         * est son SEUL écrivain. Le siège qui l'a JOUÉ reste lisible ({@see self::playedByIndex()}).
+         */
+        public int $controllerIndex,
         public readonly ChainItemKind $kind,
         private ChainItemStatus $status = ChainItemStatus::Pending,
         private array $choices = [],
@@ -540,6 +552,53 @@ final class ChainItem implements \JsonSerializable
         return $this->energyPaid;
     }
 
+    /**
+     * **191.2 — un autre joueur gagne le contrôle de ce sort** (`#le-controleur-change`,
+     * `Mystic Reversal`). Le premier transfert retient le siège qui l'a JOUÉ : c'est lui qui a joué
+     * la carte quand elle résout (419.4.a), pas celui qui la contrôle alors.
+     */
+    public function transferControl(int $seatIndex): void
+    {
+        if ($this->kind !== ChainItemKind::Spell) {
+            throw new \LogicException('Rule 191.2: only a spell on the Chain changes controller here.');
+        }
+
+        $this->playedBy ??= $this->controllerIndex;
+        $this->controllerIndex = $seatIndex;
+    }
+
+    /** 419.4.a — le siège qui a JOUÉ cet item, que son contrôle ait changé ou non. */
+    public function playedByIndex(): int
+    {
+        return $this->playedBy ?? $this->controllerIndex;
+    }
+
+    /**
+     * <a id="nouveaux-choix"></a>
+     * **751 / 752.1 — les CIBLES de cet item sont défaites pour être refaites** (`Mystic Reversal`).
+     *
+     * La SEULE exception à la 355.15, et c'est la 751 qui l'ouvre : « *make new choices for a
+     * finalized item* ». Seules les clefs `target:*` partent (752.1, les cibles) ; les choix « *as you
+     * play* » et les coûts additionnels optionnels restent (752.2). Rend ce qui a été retiré, que
+     * l'appelant garde pour « ne pas refaire » un rang (753).
+     *
+     * @return array<string, mixed>
+     */
+    public function forgetTargets(): array
+    {
+        $prefix = self::TARGET_CHOICE_PREFIX . ':';
+        $forgotten = [];
+
+        foreach ($this->choices as $key => $value) {
+            if (str_starts_with((string) $key, $prefix)) {
+                $forgotten[(string) $key] = $value;
+                unset($this->choices[$key]);
+            }
+        }
+
+        return $forgotten;
+    }
+
     public function choose(string $key, mixed $value): void
     {
         if (array_key_exists($key, $this->choices)) {
@@ -624,7 +683,7 @@ final class ChainItem implements \JsonSerializable
     }
 
     /**
-     * @return array{instanceId: string|null, controllerIndex: int, kind: string, status: string, choices: array<string, mixed>, sourceAbilityIndex: int|null, origin: string|null, awaitsController: bool, sourceAbilitySection: string, sourceKeyword: string|null, alternateCost: string|null, delayedCardId: string|null, delayedSection: string|null, delayedAbilityIndex: int|null, delayedChoices: array<string, mixed>|null, delayedStepIndex: int|null, energyPaid: int|null, facts?: array<string, int|bool|string>, eventSeat?: int, eventInstanceId?: string, borrowedCardId?: string, reflexiveBranch?: int}
+     * @return array{instanceId: string|null, controllerIndex: int, kind: string, status: string, choices: array<string, mixed>, sourceAbilityIndex: int|null, origin: string|null, awaitsController: bool, sourceAbilitySection: string, sourceKeyword: string|null, alternateCost: string|null, delayedCardId: string|null, delayedSection: string|null, delayedAbilityIndex: int|null, delayedChoices: array<string, mixed>|null, delayedStepIndex: int|null, energyPaid: int|null, facts?: array<string, int|bool|string>, eventSeat?: int, eventInstanceId?: string, borrowedCardId?: string, reflexiveBranch?: int, playedBy?: int}
      */
     public function jsonSerialize(): array
     {
@@ -688,6 +747,11 @@ final class ChainItem implements \JsonSerializable
         // schéma 1.68 — ABSENTE sur tout item qui n'est pas une branche réflexe (`#la-branche-reflexe`).
         if ($this->reflexiveBranch !== null) {
             $payload['reflexiveBranch'] = $this->reflexiveBranch;
+        }
+
+        // schéma 1.68 — ABSENTE tant que le contrôle du sort n'a pas changé (`#le-controleur-change`).
+        if ($this->playedBy !== null) {
+            $payload['playedBy'] = $this->playedBy;
         }
 
         return $payload;
@@ -823,6 +887,16 @@ final class ChainItem implements \JsonSerializable
         // qu'un play avait payé, donc aucune condition ne pouvait l'interroger.
         if (isset($data['energyPaid'])) {
             $item->recordEnergyPaid((int) $data['energyPaid']);
+        }
+
+        // 191.2 (schéma 1.68) — absente d'un état 1.67, et « jamais transféré » en est la lecture
+        // EXACTE : le compilateur refusait `gain_control:on_chain`. LÈVE sur ce qui n'est pas un siège.
+        if (array_key_exists('playedBy', $data)) {
+            if (!is_int($data['playedBy']) || $data['playedBy'] < 0) {
+                throw new \UnexpectedValueException('Rule 419.4.a: "playedBy" must name a seat.');
+            }
+
+            $item->playedBy = $data['playedBy'];
         }
 
         return $item;

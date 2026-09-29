@@ -40,6 +40,7 @@ use App\Plugin\Riftbound\Game\Effect\ExecutableEffect;
 use App\Plugin\Riftbound\Game\Effect\ForEachInstruction;
 use App\Plugin\Riftbound\Game\Effect\ModeQuestion;
 use App\Plugin\Riftbound\Game\Effect\ModifierInstruction;
+use App\Plugin\Riftbound\Game\Effect\NewChoicesInstruction;
 use App\Plugin\Riftbound\Game\Effect\PlayerRestrictionInstruction;
 use App\Plugin\Riftbound\Game\Effect\PoolRest;
 use App\Plugin\Riftbound\Game\Effect\PoolSelection;
@@ -7062,7 +7063,22 @@ final readonly class RiftboundEffectCompiler
         // résolution (`#optional-se-scinde`). Ce qui ne compile pas garde le nom de l'effet
         // interne, comme avant.
         if ($kind === 'optional') {
+            // 751 / 753 — « *You MAY make new choices for it* » : ne rien refaire est le sous-ensemble
+            // vide de la 753, donc le « may » vit dans l'arrêt lui-même (`NewChoicesInstruction`
+            // `#un-arret-par-rang`) et ne pose aucun oui/non de plus.
+            if (($node['effect']['kind'] ?? null) === 'make_new_choices') {
+                $this->newChoicesInto($node['effect'], $steps, $bindings);
+
+                return;
+            }
+
             $this->optionalInto($node, $steps, $bindings, $looksBack);
+
+            return;
+        }
+
+        if ($kind === 'make_new_choices') {
+            $this->newChoicesInto($node, $steps, $bindings);
 
             return;
         }
@@ -12184,7 +12200,9 @@ final readonly class RiftboundEffectCompiler
                 $effect->targetField(),
                 $effectId,
                 $onEach,
-                $effect->targetsTheChain(),
+                // 191.2 (task-162) — « *Gain control of a spell* » cherche sur la Chain (355.9.a.2).
+                $effect->targetsTheChain()
+                    || ($effect === ExecutableEffect::GainControl && ($node['target']['filter']['cardTypeIds'] ?? null) === ['spell']),
                 // 355.9.a — la zone hors Board où chercher la carte que la 419.3 fait jouer, et le
                 // seul cas où un PLAFOND DE COÛT se lise sur une cible ({@see TargetCostBound}
                 // `#imprime`). Les deux voyagent ensemble parce qu'ils naissent du même besoin.
@@ -12832,6 +12850,33 @@ final readonly class RiftboundEffectCompiler
     }
 
     /**
+     * <a id="refaire-les-choix"></a>
+     * **751 — « *make new choices for IT* »** (`Mystic Reversal`, task-162) : le pas
+     * {@see NewChoicesInstruction}, lié au rang qui a désigné l'item (359.3.e.14). Sans liaison vers un
+     * rang antérieur, refusé par son nom (`make_new_choices:unbound`).
+     *
+     * @param array<string, mixed> $node
+     * @param list<EffectStep>     $steps
+     * @param array<string, int>   $bindings
+     *
+     * @throws EffectNotCompilable
+     */
+    private function newChoicesInto(array $node, array &$steps, array $bindings): void
+    {
+        $of = is_array($node['of'] ?? null) ? $node['of'] : [];
+        $binding = ($of['reference']['role'] ?? null) === self::TARGET_BINDING_ROLE
+            ? ($of['reference']['targetBindingId'] ?? null)
+            : null;
+        $rank = is_string($binding) ? ($bindings[$binding] ?? null) : null;
+
+        if ($rank === null || ($of['determiner'] ?? null) !== self::SELF_DETERMINER) {
+            throw new EffectNotCompilable(EffectCompilationRefusal::UnsupportedNode, 'make_new_choices:unbound');
+        }
+
+        $steps[] = new EffectStep(new NewChoicesInstruction($rank));
+    }
+
+    /**
      * <a id="le-controle-dun-item-de-chain"></a>
      * **355.9.a.2 — un changement de contrôle qui vise la CHAIN est refusé par son nom** (task-130).
      *
@@ -12865,6 +12910,13 @@ final readonly class RiftboundEffectCompiler
         $target = is_array($node['target'] ?? null) ? $node['target'] : [];
         $filter = is_array($target['filter'] ?? null) ? $target['filter'] : [];
         $types = is_array($filter['cardTypeIds'] ?? null) ? $filter['cardTypeIds'] : [];
+
+        // 191.2 (task-162) — « *Gain control of a SPELL* » est écrit (`EffectExecutor`
+        // `#le-controle-dun-sort`) ; une capacité (191.4.b : son contrôle ne suit pas celui de sa
+        // source) et la perte de contrôle d'un sort gardent le refus.
+        if ($effect === ExecutableEffect::GainControl && $types === ['spell']) {
+            return;
+        }
 
         if (in_array('spell', $types, true) || in_array('ability', $types, true)) {
             throw new EffectNotCompilable(

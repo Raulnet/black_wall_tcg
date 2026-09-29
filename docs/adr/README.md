@@ -105,4 +105,4 @@ Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make ad
 | [0096](0096-schema-1-65-letat-buffe-lu-au-moment-du-fait.md) | 2026-09-24 | acceptée | Schéma 1.65 — l'état Buffed noté au moment de la mort, et les dégâts infligés comme fait du tour |
 | [0097](0097-schema-1-66-ce-combat-le-chosen-champion-et-le-lieu-dun-choix.md) | 2026-09-25 | acceptée | Schéma 1.66 — les effets « ce Combat », le Chosen Champion, et le lieu d'un choix |
 | [0098](0098-schema-1-67-le-remplacement-optionnel-et-les-buffs-depenses-pour-payer.md) | 2026-09-25 | acceptée | Schéma 1.67 — le Replacement optionnel, et les buffs dépensés pour payer |
-| [0099](0099-schema-1-68-la-branche-reflexe-et-le-controle-d-un-sort.md) | 2026-09-29 | acceptée | Schéma 1.68 — la branche réflexe d'un item de la Chain |
+| [0099](0099-schema-1-68-la-branche-reflexe-et-le-controle-d-un-sort.md) | 2026-09-29 | acceptée | Schéma 1.68 — la branche réflexe, le contrôle d'un sort et ses nouveaux choix |

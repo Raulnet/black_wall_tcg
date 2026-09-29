@@ -30,6 +30,7 @@ use App\Plugin\Riftbound\Game\Effect\EffectExecutor;
 use App\Plugin\Riftbound\Game\Effect\EffectStep;
 use App\Plugin\Riftbound\Game\Effect\ExecutableEffect;
 use App\Plugin\Riftbound\Game\Effect\ForEachInstruction;
+use App\Plugin\Riftbound\Game\Effect\NewChoicesInstruction;
 use App\Plugin\Riftbound\Game\Effect\PoolCandidates;
 use App\Plugin\Riftbound\Game\Effect\PoolRest;
 use App\Plugin\Riftbound\Game\Effect\PoolSelection;
@@ -243,6 +244,9 @@ final readonly class PlayCard
         // 419.3 / 355.8 (task-161) — un SORT que la résolution fait jouer peut-il être posé
         // ({@see LimitedSpellReader}). `null` dans un montage à la main : rien n'y est joué.
         private ?LimitedSpellReader $limitedSpells = null,
+        // 751 / 753.2 (task-162) — ce qu'il reste à refaire sur un item dont les cibles sont défaites
+        // ({@see NewChoicesReader}). `null` dans un montage à la main : rien n'y refait de choix.
+        private ?NewChoicesReader $newChoices = null,
     ) {
     }
 
@@ -949,7 +953,9 @@ final readonly class PlayCard
             $energy = $item->energyPaid();
             $game->emit(new EmittedEvent(
                 GameEvent::CardPlayed,
-                $item->controllerIndex,
+                // 419.4.a / 191.2 (task-162) — celui qui l'a JOUÉ, même si un autre la contrôle
+                // désormais (`ChainItem` `#le-controleur-change`).
+                $item->playedByIndex(),
                 $item->instanceId,
                 // 356.4.f.1 — la charge utile de l'ITEM, plus l'Energy payée : le fait du coût
                 // additionnel a été posé à la POSE (`#le-fait-du-cout-declare`) et voyage avec le
@@ -1162,6 +1168,17 @@ final readonly class PlayCard
             // posé à chaque siège tour à tour (`#chaque-siege-designe`).
             if ($effect->steps[$suspendedAt]->asksEachSeat()) {
                 if ($this->openEachSeatDesignation($game, $item, $effect->steps[$suspendedAt], $suspendedAt, false)) {
+                    return true;
+                }
+
+                $step = $suspendedAt + 1;
+
+                continue;
+            }
+
+            // 751 (task-162) — les cibles d'un item finalisé se refont (`#nouveaux-choix`).
+            if ($effect->steps[$suspendedAt]->effect instanceof NewChoicesInstruction) {
+                if ($this->openNewChoices($game, $item, $effect->steps[$suspendedAt]->effect, $suspendedAt, $single)) {
                     return true;
                 }
 
@@ -3416,6 +3433,88 @@ final readonly class PlayCard
         $game->answerSuspendedResolution();
 
         return false;
+    }
+
+    /**
+     * <a id="nouveaux-choix"></a>
+     * **751 / 752.1 / 753 — les cibles de l'item désigné sont défaites, puis refaites par son
+     * contrôleur** ({@see NewChoicesInstruction} `#un-arret-par-rang`).
+     *
+     * Les cibles d'origine sont gardées sur l'item qui RÉSOUT (`formerKey()`) pour qu'un rang puisse
+     * ne pas être refait (753) ; le lecteur du plugin garde d'office un rang sans autre candidate
+     * (753.2). Quand plus rien n'est à demander, les cibles NOUVELLES crient `chosen` (754) et
+     * `false` est rendu. Un item sorti de la Chain n'est plus refait (359.3.e.6).
+     *
+     * @param array<int, string|list<string>> $targets 355.15 — les cibles figées de l'item qui résout
+     *
+     * @return bool `true` quand une question reste et que le plateau porte l'arrêt
+     */
+    private function openNewChoices(
+        Boardgame $game,
+        ChainItem $item,
+        NewChoicesInstruction $instruction,
+        int $stepIndex,
+        array $targets,
+    ): bool {
+        $reader = $this->newChoices
+            ?? throw new \LogicException('Rule 751: no reader of what a new choice may be.');
+        $named = $targets[$instruction->ofStep] ?? null;
+        $subject = null;
+
+        foreach (is_string($named) ? $game->chain()->items() : [] as $candidate) {
+            if ($candidate->instanceId === $named && $candidate !== $item && !$candidate->isPending()) {
+                $subject = $candidate;
+            }
+        }
+
+        if ($subject === null) {
+            return false;
+        }
+
+        $former = $subject->forgetTargets();
+        $item->choose(NewChoicesInstruction::subjectKey($stepIndex), $subject->instanceId);
+        $item->choose(NewChoicesInstruction::formerKey($stepIndex), $former);
+
+        if ($reader->settle($game, $subject, $former)) {
+            $game->suspendResolution(new SuspendedResolution(
+                $item->sourceInstanceId(),
+                $subject->controllerIndex,
+                $stepIndex,
+                1,
+                SuspensionStage::NewChoices,
+            ));
+
+            return true;
+        }
+
+        self::announceNewTargets($game, $subject, $former);
+
+        return false;
+    }
+
+    /**
+     * **754 — une cible NOUVELLE crie `chosen`**, la forme de la finalisation (`ChainProcess`
+     * `#le-choix-est-un-fait`) ; une cible gardée ne crie rien, elle l'a déjà fait.
+     *
+     * @param array<string, mixed> $former
+     */
+    public static function announceNewTargets(Boardgame $game, ChainItem $subject, array $former): void
+    {
+        $facts = EventFacts::none()->with(EventFact::CauseKind, $subject->kind->value);
+
+        foreach ($subject->chosenTargets() as $chosen) {
+            if (in_array($chosen, $former, true)) {
+                continue;
+            }
+
+            $where = $game->locationOf($chosen);
+            $game->emit(new EmittedEvent(
+                GameEvent::Chosen,
+                $subject->controllerIndex,
+                $chosen,
+                facts: $where === null ? $facts : $facts->with(EventFact::ChosenAt, $where),
+            ));
+        }
     }
 
     /**

@@ -409,6 +409,12 @@ final readonly class EffectExecutor
                 return $index;
             }
 
+            // 751 (task-162) — le nouveau contrôleur refait les cibles d'un item finalisé : `PlayCard`
+            // pose les questions ({@see NewChoicesInstruction} `#un-arret-par-rang`).
+            if ($step->effect instanceof NewChoicesInstruction) {
+                return $index;
+            }
+
             // <a id="jouer-sarrete-aussi"></a>
             // 419.3 — le CINQUIÈME arrêt, et le premier dont la raison ne soit PAS une question :
             // le geste est un Process of Play entier (354-359), que seul `PlayCard` sait dérouler
@@ -2181,6 +2187,25 @@ final readonly class EffectExecutor
         ?string $sourceInstanceId,
         ?int $toSeat,
     ): void {
+        // <a id="le-controle-dun-sort"></a>
+        // 191.2 (task-162) — « *Gain control of a spell* » (`Mystic Reversal`) : la carte est sur la
+        // Chain, et c'est son ITEM qui porte le contrôleur que la résolution lira
+        // (`ChainItem` `#le-controleur-change`). Un sort sorti de la Chain est ignoré (359.3.e.6).
+        if ($step->requirement?->onChain === true) {
+            $spell = null;
+
+            foreach ($game->chain()->items() as $item) {
+                $spell = $item->instanceId === $chosen && $item->kind === ChainItemKind::Spell ? $item : $spell;
+            }
+
+            if ($spell !== null && $toSeat !== null) {
+                $spell->transferControl($toSeat);
+                $game->chain()->zone->find((string) $chosen)?->setController($toSeat);
+            }
+
+            return;
+        }
+
         $card = $this->actedUpon($game, $step, $chosen, $sourceInstanceId);
 
         $card?->setController($toSeat ?? $card->ownerIndex());

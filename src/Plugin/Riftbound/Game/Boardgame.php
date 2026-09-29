@@ -1189,7 +1189,11 @@ final class Boardgame implements \JsonSerializable
      * BRANCHE d'un Reflexive Trigger qu'il exécute, `Twisted Fate, Gambler` — `ChainItem`
      * `#la-branche-reflexe`), ABSENTE sur tout autre item. Un payload 1.67 se lit « ***aucun item
      * n'est une branche réflexe*** », lecture **EXACTE** : le compilateur refusait
-     * `reveal.target:zone:rune_deck`. La relecture **LÈVE** sur une valeur qui n'est pas un rang.
+     * `reveal.target:zone:rune_deck`. La relecture **LÈVE** sur une valeur qui n'est pas un rang. Elle
+     * ajoute AUSSI `playedBy` (191.2 / 419.4.a : le siège qui a JOUÉ un sort dont le contrôle a changé,
+     * `Mystic Reversal` — `ChainItem` `#le-controleur-change`) et la `stage` `new_choices` (751) ; un
+     * payload 1.67 se lit « ***aucun sort n'a changé de contrôleur, aucune résolution n'attend de
+     * nouveaux choix*** », lecture EXACTE : le compilateur refusait `gain_control:on_chain`.
      */
     public const SCHEMA_VERSION = '1.68';
 

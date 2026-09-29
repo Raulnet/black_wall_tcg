@@ -5953,12 +5953,11 @@ final class RiftboundEffectCompilerTest extends TestCase
     }
 
     /**
-     * **355.9.a.2 — un changement de contrôle qui vise la CHAIN est refusé par son nom**
-     * (`Mystic Reversal`, ogn-080-298) : un Chain Item a son propre contrôleur (329) et des choix
-     * FIGÉS (355.15), donc les reprendre est un chantier de Chain et non de Board
-     * ({@see RiftboundEffectCompiler} `#le-controle-dun-item-de-chain`).
+     * **355.9.a.2 / 191.2 — gagner le contrôle d'un SORT est écrit depuis la task-162** (`Mystic
+     * Reversal`), et la cible est cherchée sur la Chain ; une CAPACITÉ (191.4.b) et la perte de
+     * contrôle d'un sort gardent leur refus ({@see RiftboundEffectCompiler} `#le-controle-dun-item-de-chain`).
      */
-    public function test_gaining_control_of_a_spell_on_the_chain_is_refused_by_its_name(): void
+    public function test_gaining_control_of_a_spell_targets_the_chain_and_an_ability_is_refused(): void
     {
         $node = $this->action('gain_control', null);
         $node['target'] = [
@@ -5971,8 +5970,14 @@ final class RiftboundEffectCompilerTest extends TestCase
         ];
 
         $this->artifact('reversal', [$this->spellEffect($node)]);
+        $compiled = $this->compiler()->compile('reversal');
+        self::assertTrue($compiled->isExecutable, (string) $compiled->detail);
+        self::assertTrue($compiled->effect?->steps[0]->requirement?->onChain);
 
-        $this->assertRefused('reversal', EffectCompilationRefusal::UnsupportedEffect, 'gain_control:on_chain');
+        $node['target']['filter']['cardTypeIds'] = ['ability'];
+        $this->artifact('usurp', [$this->spellEffect($node)]);
+
+        $this->assertRefused('usurp', EffectCompilationRefusal::UnsupportedEffect, 'gain_control:on_chain');
     }
 
     /**

@@ -375,6 +375,14 @@ enum SuspensionStage: string
      */
     case TrashChoice = 'trash_choice';
 
+    /**
+     * <a id="nouveaux-choix"></a>
+     * **751 / 752.1 — « *You may make new choices for it* »** (`Mystic Reversal`, task-162, schéma
+     * 1.68) : une RÉSOLUTION arrêtée pendant que le nouveau contrôleur d'un item finalisé en refait
+     * les cibles, par la question de cible de la 355.8 (`NewChoicesInstruction` `#un-arret-par-rang`).
+     */
+    case NewChoices = 'new_choices';
+
     /** La règle qui fonde cet arrêt, pour le pas et le refus qui la citent. */
     public function rule(): string
     {
@@ -391,6 +399,7 @@ enum SuspensionStage: string
             self::Split => '355.14.e',
             self::EachSeatChoice => '411.1',
             self::TrashChoice => '416.6',
+            self::NewChoices => '751',
         };
     }
 
@@ -418,7 +427,8 @@ enum SuspensionStage: string
             // 355.10.e — « *chooses a unit to kill AS THE SPELL RESOLVES* ».
             self::EachSeatChoice => false,
             // 416.6 — « *As that ability resolves* » : une RÉSOLUTION arrêtée.
-            self::TrashChoice => false,
+            // 751 — l'item dont on refait les cibles est FINALISÉ, et c'est une résolution qui demande.
+            self::TrashChoice, self::NewChoices => false,
             // 416.3 — comme le `BaseCost` : l'item est Pending, personne n'a résolu, et la réponse
             // rend la capacité finalisable plutôt qu'elle ne reprend une exécution
             // (`#pourquoi-pas-basecost`).
@@ -456,7 +466,8 @@ enum SuspensionStage: string
             self::ResolutionCost, self::ActivationCost, self::Split => false,
             // 411.1 — un objet du BOARD que le siège contrôle, jamais une main.
             // 416.6 — et le TRASH, jamais une main (`#dans-son-trash`).
-            self::EachSeatChoice, self::TrashChoice => false,
+            // 751 — les cibles d'un item finalisé, jamais une main.
+            self::EachSeatChoice, self::TrashChoice, self::NewChoices => false,
         };
     }
 
@@ -540,5 +551,11 @@ enum SuspensionStage: string
     public function asksForASplit(): bool
     {
         return $this === self::Split;
+    }
+
+    /** 751 — le nouveau contrôleur refait les cibles d'un item finalisé (`#nouveaux-choix`). */
+    public function asksForNewChoices(): bool
+    {
+        return $this === self::NewChoices;
     }
 }

@@ -900,6 +900,13 @@ final readonly class RiftboundPlayCardAction
      */
     public function chooseTarget(Boardgame $board, int $seatIndex, string $actionId, array $base): TurnTaskOutcome
     {
+        // 751 (task-162) — sous l'arrêt `new_choices`, la réponse refait une cible d'un item FINALISÉ.
+        $subject = $this->targets->newChoicesSubject($board);
+
+        if ($subject !== null) {
+            return $this->chooseNewTarget($board, $seatIndex, $actionId, $subject['item'], $subject['former']);
+        }
+
         $outstanding = $this->targets->outstanding($board, $this->playables->pendingDeflectBudget($board))
             ?? throw new TurnRuleViolationException(
                 'Rule 355.8: there is no target left to choose.',
@@ -3061,6 +3068,63 @@ final readonly class RiftboundPlayCardAction
                 'targetInstanceId' => $targetInstanceId,
             ],
         );
+    }
+
+    /**
+     * <a id="refaire-une-cible"></a>
+     * **751 / 753 / 754 — le nouveau contrôleur refait (ou garde) une cible** (`RiftboundTargetChoice`
+     * `#nouveaux-choix`). Quand plus rien n'est à demander, les cibles NOUVELLES crient `chosen` (754)
+     * et la résolution qui a demandé reprend.
+     *
+     * @param array<string, mixed> $former
+     *
+     * @throws TurnRuleViolationException|SessionActionRefusedException
+     */
+    private function chooseNewTarget(
+        Boardgame $board,
+        int $seatIndex,
+        string $actionId,
+        ChainItem $item,
+        array $former,
+    ): TurnTaskOutcome {
+        $outstanding = $this->targets->outstanding($board)
+            ?? throw new \LogicException('Rule 751: the new choices question vanished.');
+
+        if ($item->controllerIndex !== $seatIndex) {
+            throw new TurnRuleViolationException(sprintf(
+                'Rule 751: seat %d makes the new choices, not seat %d.',
+                $item->controllerIndex,
+                $seatIndex,
+            ), '751', RefusalCode::NotYourSeat);
+        }
+
+        $stepIndex = $outstanding['stepIndex'];
+        $outcome = $this->doneOutcome($board, $seatIndex, $item->instanceId, $stepIndex);
+
+        if (RiftboundTargetActions::isKeep($actionId, $stepIndex) && $this->offers($actionId, $outstanding['actions'])) {
+            $this->targets->keepFormer($item, $stepIndex, $former);
+            $outcome = new TurnTaskOutcome(
+                actionId: $actionId,
+                rule: '753',
+                seatIndex: $seatIndex,
+                phase: $board->currentPhase(),
+                step: $board->currentStep(),
+                detail: ['instanceId' => $item->instanceId, 'stepIndex' => $stepIndex],
+            );
+        } elseif (RiftboundTargetActions::isDone($actionId, $stepIndex) && $this->offers($actionId, $outstanding['actions'])) {
+            $this->targets->recordDone($item, $stepIndex);
+        } else {
+            $instanceId = $this->targetActions->instanceFor($actionId, $outstanding['actions']);
+            $this->targets->record($item, $stepIndex, $instanceId);
+            $outcome = $this->targetOutcome($board, $seatIndex, $item->instanceId, $stepIndex, $instanceId);
+        }
+
+        if (!$this->targets->settle($board, $item, $former)) {
+            PlayCard::announceNewTargets($board, $item, $former);
+            $board->answerSuspendedResolution();
+        }
+
+        return $outcome;
     }
 
     /**

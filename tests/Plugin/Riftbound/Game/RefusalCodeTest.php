@@ -411,6 +411,9 @@ final class RefusalCodeTest extends TestCase
             // cette couche rend la `CardInstance` que la ligne consignée nomme, donc elle doit la
             // trouver avant que la règle s'exécute.
             'ActionNotOffered',
+            // 751 (task-162) — `chooseNewTarget()` : refaire les cibles est le devoir du NOUVEAU
+            // contrôleur de l'item, le même code que les choix de la 355.
+            'NotYourSeat',
         ],
         // 371.2.a (task-160) — l'appartenance d'un `replace:{verbe}:{instance}` à ce que la question
         // d'un Replacement optionnel offre.

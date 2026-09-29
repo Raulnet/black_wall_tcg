@@ -9,8 +9,10 @@ use App\Plugin\Riftbound\Game\Boardgame;
 use App\Plugin\Riftbound\Game\Chain\AbilitySection;
 use App\Plugin\Riftbound\Game\Chain\ChainItem;
 use App\Plugin\Riftbound\Game\Effect\ModeQuestion;
+use App\Plugin\Riftbound\Game\Effect\NewChoicesInstruction;
 use App\Plugin\Riftbound\Game\Play\ActivationCosts;
 use App\Plugin\Riftbound\Game\Play\DeflectBudget;
+use App\Plugin\Riftbound\Game\Play\NewChoicesReader;
 use App\Plugin\Riftbound\Game\Play\PlayLocation;
 use App\Plugin\Riftbound\Game\Play\TargetRequirement;
 use App\Plugin\Riftbound\Game\RefusalCode;
@@ -77,7 +79,7 @@ use App\Plugin\Riftbound\Game\ZoneId;
  * discipline `PlayCard` `#avant` : la 358.5 dit « défaire », ce moteur préfère ne pas faire.
  * `assertSatisfiable()` est le filet pour qui contournerait la liste.
  */
-final readonly class RiftboundTargetChoice
+final readonly class RiftboundTargetChoice implements NewChoicesReader
 {
     /**
      * 355 — le préfixe des clefs de choix d'un item (`#marque`).
@@ -164,12 +166,119 @@ final readonly class RiftboundTargetChoice
      */
     public function outstanding(Boardgame $board, ?DeflectBudget $budget = null): ?array
     {
+        // 751 (task-162) — l'arrêt `new_choices` pose la question de cible d'un item FINALISÉ
+        // (`#nouveaux-choix`), sans coût (755) et avec « garder » à chaque rang (753).
+        $subject = $this->newChoicesSubject($board);
+
+        if ($subject !== null) {
+            return $this->outstandingOn($board, $subject['item'], null, $subject['former']);
+        }
+
         $item = $board->chain()->oldestPending();
 
-        if ($item === null) {
+        return $item === null ? null : $this->outstandingOn($board, $item, $budget);
+    }
+
+    /**
+     * <a id="nouveaux-choix"></a>
+     * **751 / 753 — l'item dont les cibles se refont**, et ses cibles d'origine, quand l'arrêt
+     * `new_choices` est la question ouverte (`NewChoicesInstruction` `#un-arret-par-rang`) ; `null`
+     * sinon. L'item qui RÉSOUT porte les deux sous les clefs de ce rang.
+     *
+     * @return array{item: ChainItem, former: array<string, mixed>}|null
+     */
+    public function newChoicesSubject(Boardgame $board): ?array
+    {
+        $suspended = $board->suspendedResolution();
+        $resolving = $board->topChainItem();
+
+        if ($suspended === null || $suspended->isAnswered() || !$suspended->stage->asksForNewChoices() || $resolving === null) {
             return null;
         }
 
+        $named = $resolving->choice(NewChoicesInstruction::subjectKey($suspended->stepIndex));
+        $former = $resolving->choice(NewChoicesInstruction::formerKey($suspended->stepIndex));
+
+        foreach ($board->chain()->items() as $item) {
+            if (is_string($named) && $item->instanceId === $named && $item !== $resolving) {
+                return ['item' => $item, 'former' => is_array($former) ? $former : []];
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * **753.2 — les rangs sans autre candidate que « garder » sont gardés d'office**, et la réponse
+     * dit si une question reste ({@see NewChoicesReader}).
+     */
+    public function settle(Boardgame $game, ChainItem $item, array $former): bool
+    {
+        while (($outstanding = $this->outstandingOn($game, $item, null, $former)) !== null) {
+            // Refaire un rang vers ses cibles d'origine, c'est le garder : une question dont toutes
+            // les réponses laissent le même état ne se pose pas.
+            $kept = self::formerAt($former, $outstanding['stepIndex']);
+            $alternatives = array_filter(
+                $outstanding['actions'],
+                static fn (array $action): bool => !RiftboundTargetActions::isKeep($action['id'], $outstanding['stepIndex'])
+                    && !in_array($action['instanceId'], $kept, true),
+            );
+
+            if ($alternatives !== []) {
+                return true;
+            }
+
+            $this->keepFormer($item, $outstanding['stepIndex'], $former);
+        }
+
+        return false;
+    }
+
+    /**
+     * Les cibles d'origine d'un rang.
+     *
+     * @param array<string, mixed> $former
+     *
+     * @return list<string>
+     */
+    private static function formerAt(array $former, int $stepIndex): array
+    {
+        $rank = self::choiceKey($stepIndex);
+
+        return array_values(array_filter(
+            $former,
+            static fn (mixed $value, string $key): bool => is_string($value)
+                && ($key === $rank || str_starts_with($key, $rank . ':')),
+            ARRAY_FILTER_USE_BOTH,
+        ));
+    }
+
+    /**
+     * **753 — ce rang n'est pas refait** : ses clefs d'origine reviennent sur l'item, telles quelles.
+     *
+     * @param array<string, mixed> $former
+     */
+    public function keepFormer(ChainItem $item, int $stepIndex, array $former): void
+    {
+        $rank = self::choiceKey($stepIndex);
+
+        foreach ($former as $key => $value) {
+            if (($key === $rank || str_starts_with($key, $rank . ':')) && $item->choice($key) === null) {
+                $item->choose($key, $value);
+            }
+        }
+    }
+
+    /**
+     * La question de cible de `$item` — le corps d'`outstanding()`, pour l'item Pending de la
+     * finalisation ou, sous `$former`, pour l'item FINALISÉ dont on refait les cibles (751).
+     *
+     * @param array<string, mixed>|null $former 753 — les cibles d'origine, qui ajoutent « garder »
+     *
+     * @return array{item: ChainItem, stepIndex: int, remaining: int|null, private: bool, actions: list<array{id: string, type: string, rule: string, stepIndex: int, instanceId: string, cardId: string|null, name: string|null, location: string|null, seatIndex: int|null}>}|null
+     */
+    private function outstandingOn(Boardgame $board, ChainItem $item, ?DeflectBudget $budget, ?array $former = null): ?array
+    {
         $requirements = $this->requirementsOf($board, $item);
         $committed = $this->committedSurchargeOn($board, $item);
 
@@ -231,6 +340,8 @@ final readonly class RiftboundTargetChoice
                     // 355.14 — et jamais AVANT le plancher : « *Ready 2 runes* » n'offre aucune
                     // façon de s'arrêter à une ({@see TargetRequirement} `#le-quinzieme`).
                     $requirement->mayStopAfter(count($designated)),
+                    // 753 — « ne pas refaire ce rang », en QUEUE comme l'arrêt de la 355.13.
+                    keep: $former !== null && $designated === [],
                 ),
             ];
         }
