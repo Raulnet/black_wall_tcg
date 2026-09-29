@@ -160,9 +160,19 @@ jamais. Le rang est résolu à l'**inscription**, au seul instant où la table d
 là (392), et voyage jusqu'à la résolution par l'identité de l'item
 (`#un-fait-de-nimporte-quel-siege`).
 
-**Ce qui reste refusé porte son nom** : `gain_control:on_chain`
-(355.9.a.2 — `Mystic Reversal` vise un Chain Item, qui a son propre contrôleur (329) et des choix
-FIGÉS ; hors périmètre nommé). **Un gear ATTACHÉ qui changerait de contrôleur (718.5) a ZÉRO occupant**, mesuré :
+<a id="le-controle-dun-sort"></a>
+**LE CONTRÔLE D'UN SORT CHANGE SUR LA CHAIN, ET SES CIBLES SE REFONT** (191.2, 751-755, task-162 —
+`Mystic Reversal`, schéma 1.68, [ADR 0099](../../../../../docs/adr/0099-schema-1-68-la-branche-reflexe-et-le-controle-d-un-sort.md)).
+« *Gain control of a spell* » vise la Chain (355.9.a.2) et transfère le contrôle de l'ITEM
+(`ChainItem::transferControl()`, seul écrivain de `controllerIndex`) ; le siège qui l'a JOUÉ reste lu
+par le `card_played` de sa résolution (`playedBy`, 419.4.a). « *You may make new choices for it* » est
+l'arrêt `new_choices` (`NewChoicesInstruction` `#un-arret-par-rang`) : les cibles de l'item sont
+défaites puis reposées par la question de cible de la finalisation, sans coût (755), « garder » en queue
+de chaque rang (753), un rang sans autre candidate gardé sans question (753.2), une cible nouvelle crie
+`chosen` (754). **Les modes ne se refont pas** (752.1, écart nommé). Une capacité sur la Chain garde son
+refus, `gain_control:on_chain` (191.4.b). Mesure : [task-162](../../../../../docs/tasks/task-162-mystic-reversal-twisted-fate-et-divine-judgment.md#mesures).
+
+**Un gear ATTACHÉ qui changerait de contrôleur (718.5) a ZÉRO occupant**, mesuré :
 `Glowstone` est un gear **sans tag**, donc jamais un Equipment, et aucun chemin ne l'attache.
 
 **⚠️ AUCUNE PARTIE DU CORPUS N'EN JOUE, et c'est mesuré** : aucune des 37 listes ne porte l'une des

@@ -670,6 +670,17 @@ la carte, donc aucun plateau pré-monté. Ce qui reste à regarder est ce que la
 de l'item parqué, et si « *any number* » (`awaiting.detail`, `anyNumber`, sans `remaining`) se lit
 comme une question qu'on peut fermer à tout moment (`Fox-Fire`, `GameSessionFoxFireTest`).
 
+<a id="les-nouveaux-choix-au-navigateur"></a>
+**LES NOUVEAUX CHOIX ET LA BRANCHE RÉFLEXE N'ONT JAMAIS ÉTÉ VUS À L'ÉCRAN** (task-162, consigné, zéro ligne
+de JS). `Mystic Reversal` sert l'arrêt `new_choices` sous l'attente `target` d'un item FINALISÉ
+(`moteur/09-banish-burn-zones-controle.md#le-controle-dun-sort`) ; son offre porte, en queue de chaque rang,
+`target:{rang}:keep` (753) — une action sans instance, comme le `done` de la 355.13, que l'écran doit rendre
+en bouton « *garder* ». `Twisted Fate, Gambler` pose un item Pending AU-DESSUS de celui qui résout
+(`moteur/03-fenetres-continuations-et-regards.md#la-branche-reflexe`) ; `Divine Judgment` pose jusqu'à huit
+questions `choice` par siège, dont deux sur la MAIN, masquées au spectateur. Les chemins sont tenus par le
+moteur et par `POST /action` (`GameSessionMysticReversalTest`), jamais par le navigateur : aucune liste ne
+porte les cartes.
+
 <a id="le-bannissement-na-aucune-case"></a>
 **LE BANNISSEMENT N'A AUCUNE CASE SUR LE PLATEAU** (task-94, **zéro ligne de JS écrite**). La 108.6
 en fait une zone **publique** — au même titre que le Trash (108.2.d), qui a son tiroir depuis la

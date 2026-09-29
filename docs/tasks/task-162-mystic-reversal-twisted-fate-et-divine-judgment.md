@@ -84,6 +84,91 @@ attendu si les questions s'enchaînent dans l'arrêt existant.
 −3 textes OGN (3 impressions) : **OGN → 0**, publié tel quel s'il reste une carte refusée par son
 nom ; deux schémas probables.
 
+## Livrée
+
+Worktree `agent-task-162`, commits `Task-162 T1` → `T5`, **opus-moteur**, 2026-09-29. **OGN : 3 → 0 refusée.**
+
+- **T1** — `Divine Judgment` : le `for_each` sur `each_player` et ses quatre `recycle` « *the rest* »
+  compilent en UN pas `EachSeatKeepsInstruction` (`EachSeatKeepsShape`) ; chaque siège GARDE parmi SES
+  objets, dans l'ordre du tour à partir du Turn Player (303.2.a), une population puis l'autre, un objet à
+  la fois (`kept:{rang}:{siège}:{population}:{n}`, `PlayCard` `#chaque-siege-garde`) ; une population qui
+  n'a pas plus d'objets que son nombre est gardée entière sans question (359.3.e.11) ; la main se choisit
+  en privé (108.7, `RiftboundEachSeatChoice` `#une-main-gardee`) ; le reste est recyclé à son propriétaire
+  (416.1.c) — les runes sous le Rune Deck (416.1.b), le Board et la main sous le Main Deck en un acte par
+  propriétaire (416.5, `#le-reste-ensemble`). **Générique** : `Cataclysmic Duel` (VEN, « *Each player
+  chooses a unit they control. Kill the rest* ») entre par la même forme.
+- **T2** — `Twisted Fate, Gambler` : un **Reflexive Trigger** (387, 387.1.b, 388.1, 401.2). Le `reveal`
+  du dessus du Rune Deck, le `recycle` et le `domain_branch` compilent en UN pas
+  `ReflexiveTriggerInstruction` (`RiftboundEffectCompiler` `#la-branche-reflexe`), chaque branche aplatie
+  à part ; à la résolution la rune est révélée (424), recyclée (416.1.b), son domaine imprimé
+  (`PrintedCharacteristics::domainsOf()`, nouveau) choisit la branche (355.10.d), posée comme un NOUVEL
+  item Pending de la même capacité au-dessus de l'item qui résout — `ChainProcess::resolve()` retire
+  désormais l'item qui a résolu par son identité (`#la-branche-au-dessus`). La branche est finalisée par le
+  chemin de toute capacité déclenchée (402.2 : la cible de `[Order]`, celle de `[Fury]`), et l'adversaire
+  peut y répondre. Schéma 1.68, `ChainItem::$reflexiveBranch` ([ADR 0099](../adr/0099-schema-1-68-la-branche-reflexe-et-le-controle-d-un-sort.md)).
+  **Relevé** : aucun autre « *Do one of the following* » ni « *Do this* » au corpus.
+- **T3** — `Mystic Reversal` : « *Gain control of a spell* » vise la Chain (355.9.a.2) et transfère le
+  contrôle de l'ITEM (`EffectExecutor` `#le-controle-dun-sort`, `ChainItem::transferControl()`) ; le
+  siège qui l'a JOUÉ reste celui du `card_played` de sa résolution (`playedBy`, 419.4.a). « *You may make
+  new choices for it* » est l'arrêt `new_choices` (`NewChoicesInstruction` `#un-arret-par-rang`,
+  `SuspensionStage::NewChoices`) : les cibles de l'item sont défaites (`ChainItem::forgetTargets()`, la
+  seule exception à la 355.15, que la 751 ouvre) puis reposées par la question de cible de la
+  finalisation (`RiftboundTargetChoice` `#nouveaux-choix`, attente `target`), sans coût (755), « garder »
+  en queue de chaque rang (753, `target:{rang}:keep`) ; un rang sans autre candidate est gardé sans
+  question (753.2) ; une cible nouvelle crie `chosen` (754). Schéma 1.68 complété (`playedBy`, `stage:
+  new_choices`, même ADR 0099).
+- **T4** — la mesure (ci-dessous), dont le relevé par Set complet de fin de plan.
+- **T5** — la documentation.
+
+### Écarts au cadrage, nommés
+
+1. **Numéros corrigés** : le « *moins si moins* » de `Divine Judgment` n'est pas la 355.13 (« *any number* /
+   *up to* », que la carte n'écrit pas) mais la **359.3.e.11** (suivre une instruction autant que
+   possible) ; « *un item de la Chain peut être cible* » est la **355.9.a.2** plutôt que la 355.9.a.
+2. **`Divine Judgment` part du Turn Player (303.2.a), pas « du lanceur »** : la carte n'a ni `[Action]` ni
+   `[Reaction]`, donc son lanceur EST le Turn Player — les deux lectures coïncident, la règle citée est la
+   303.2.a.
+3. **« *2 units, 2 gear, 2 runes* » se lit « les siens »** : l'artefact ne porte le possessif (« *their* »)
+   que sur la main ; `EachSeatKeepsShape` `#leurs-objets` lit les quatre populations comme les objets du
+   siège qui choisit — garder l'unité d'un autre ne servirait qu'à perdre la sienne, et « *the rest* » est
+   le même ensemble. Une LECTURE, nommée ; un contrôleur écrit autre refuse par son nom.
+4. **Plusieurs runes recyclées ensemble rentrent dans l'ordre de la Base** : la 416.5.a laisse cet ordre à
+   leur propriétaire, une décision que ce moteur ne pose pas (la stance de `Recycle`
+   `#une-rune-sous-son-deck`).
+5. **⚖️ n°2, `reflexive_of: {itemId, branche}`** : ce moteur n'a pas d'identifiant d'item de la Chain, et
+   l'item d'origine a résolu quand la branche est finalisée ; ce qui l'identifie encore est son ADRESSE
+   (source, section, rang de capacité), que l'item créé recopie. Le champ nouveau est donc la seule
+   branche, `reflexiveBranch`. L'ordre de la 388.2 pour N items n'a pas d'occupant.
+6. **La pose n'est pas un `ExecutableEffect`** (le cadrage disait « *un `ExecutableEffect` "pose un Pending
+   Item dérivé"* ») : c'est une instruction (`CompiledInstruction`), comme `ForEachInstruction`, parce
+   qu'elle porte ses branches ; et elle ne lit que le dessus d'un **Rune Deck**, la seule forme du corpus.
+   Elle est le DERNIER pas de sa capacité (`reflexive:not_last`, la 401.2 la fait attendre la fin de la
+   résolution) ; une carte, une capacité activée ou une capacité à coût de base qui en porterait une
+   refuse par son nom (`reflexive:not_triggered`, `reflexive:base_cost`) — aucun texte du corpus.
+7. **« *all OTHER enemy units here* » (branche `[Fury]`)** : la grammaire écrit `excludes: {role: self}`
+   (la source), qui sur une population ENNEMIE n'exclut rien — l'unité désignée aurait pris 2 puis 1. Le
+   compilateur réécrit l'exclusion vers l'objet désigné juste avant (`OtherThanTheDesignatedShape`,
+   355.9.b), la stance de `#le-referent-est-une-designation` ; la grammaire ne bouge pas, et c'est la
+   seule paire de ce genre au corpus.
+8. **⚖️ n°1, `controllerSeat`** : l'item portait déjà `controllerIndex` ; il cesse d'être `readonly` (un
+   seul écrivain), et ce que le schéma apprend à porter est l'autre moitié — le siège qui a JOUÉ
+   (`playedBy`).
+9. **Les MODES ne se refont pas** (752.1 les liste) : le mode choisi est gardé, seules ses cibles se
+   refont. Les Locations (355.2) ne concernent que les permanents, et les destinations d'un sort se
+   choisissent à sa résolution (449.1), donc par son contrôleur du moment.
+10. **« *You may* » ne pose pas de oui/non** : ne rien refaire est le sous-ensemble vide de la 753, donc
+    « garder » à chaque rang EST décliner — un arrêt de moins. Un siège CPU répond par sa politique de
+    cible, « garder » étant en queue de l'offre (comme le `done` de la 355.13).
+11. **`Rebuttal`** (ven-152-166, « *gain control of it and you may make new choices for it* ») garde son
+    refus d'AMONT, `choose:unrecorded_restriction` : le moteur sait désormais faire sa seconde moitié.
+12. **Aucun plateau `app:e2e:stage`** pour `Mystic Reversal` : aucune des listes ne porte la carte ; le
+    geste joueur (répondre à un sort adverse, en refaire la cible) est rejoué par `POST /action` sur un
+    plateau monté dans le test (`GameSessionMysticReversalTest`), la forme de la task-161.
+13. **L'écart de grammaire de la 161** (la branche générique de Choose laisse tomber la fin d'une phrase
+    dont l'objet ne se lit pas) **n'a pas été croisé** sur ces trois cartes : leurs artefacts portent
+    chaque clause.
+14. **Un seul schéma pour la task, 1.68**, pour les deux ⚖️ — la forme de la 160.
+
 ## Mesures
 
 <a id="couverture-162"></a>
@@ -270,3 +355,24 @@ relève sur `main` `60203530`.
 **68 passed** (10,2 min), comme à la task-161 : aucune spec ne touche les quatre cartes (aucune liste ne les
 porte), et l'écran de l'arrêt `new_choices` est une remontée consignée
 (`src/Plugin/Riftbound/.agent/plateau.md#les-nouveaux-choix-au-navigateur`).
+
+<a id="gardes-162"></a>
+### Les gardes d'avant de rendre
+
+`make test` **3 857 tests / 61 148 assertions** (3 842 / 61 045 avant, +15 tests) ; `make stan` vert, baseline
+inchangée ; `make cs-check` vert ; `make test-suites-check`, `make docs-check`, `make rules-check`,
+`make moteur-check GAME=riftbound`, `make check-anchors` verts.
+
+## Journal des .agent
+
+- `src/Plugin/Riftbound/.agent/moteur/03-fenetres-continuations-et-regards.md` — `#chaque-siege-garde` et
+  `#la-branche-reflexe` (neuves) ; la phrase « *`Twisted Fate` est nommé `reveal.target:zone:rune_deck`* »
+  retirée ;
+- `…/09-banish-burn-zones-controle.md` — `#le-controle-dun-sort` (neuve), remplace « *ce qui reste refusé :
+  `gain_control:on_chain`* » (seule une capacité le garde) ;
+- `src/Plugin/Riftbound/.agent/plateau.md` — une remontée consignée : `#les-nouveaux-choix-au-navigateur` ;
+- `src/Plugin/Riftbound/.agent/database.md` — la ligne **1.68** de la table des versions
+  ([ADR 0099](../adr/0099-schema-1-68-la-branche-reflexe-et-le-controle-d-un-sort.md)) ;
+- `src/Plugin/Riftbound/.agent/MOTEUR_INDEX.md` et `docs/rules-citations.md` régénérés ;
+- `.agent/*.md` racine (`@`-importés) : **rien**.
+

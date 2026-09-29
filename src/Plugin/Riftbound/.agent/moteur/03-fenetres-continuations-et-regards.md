@@ -236,8 +236,19 @@ d'en face (`deckOf()`, le lecteur unique), le choix reste au contrôleur, la car
 son propriétaire et le contrôleur la joue depuis là, coût ignoré (356.1.b.1) — il en devient le
 contrôleur (191.1, `PlayCard` `#qui-joue-controle`) ; le reste retourne sous le deck adverse (416.1.c).
 Un sort révélé n'est pas offert (`PoolCandidates` `#moins-que-la-carte`) : il est recyclé. Mesure : [task-161](../../../../../docs/tasks/task-161-fox-fire-guerilla-warfare-kaisa-blind-fury-et-kings-edict.md#mesures).
-`Twisted Fate, Gambler` (la **Rune Deck**, 108.4) est nommé `reveal.target:zone:rune_deck` et non
-écrit (⚖️ n°4, option A) : une zone, un recyclage de rune et un mode DÉRIVÉ de la carte révélée.
+
+<a id="la-branche-reflexe"></a>
+**« *DO ONE OF THE FOLLOWING BASED ON ITS DOMAIN* » POSE UN CHAIN ITEM DE PLUS** (387, 387.1.b, 388.1,
+401.2, task-162 — `Twisted Fate, Gambler`, schéma 1.68, [ADR 0099](../../../../../docs/adr/0099-schema-1-68-la-branche-reflexe-et-le-controle-d-un-sort.md)).
+Le `reveal` du dessus du Rune Deck, le `recycle` qui le relit et le `domain_branch` compilent en UN pas
+`ReflexiveTriggerInstruction` (`RiftboundEffectCompiler` `#la-branche-reflexe`), le dernier de sa
+capacité ; à la résolution la rune est révélée, recyclée (416.1.b), et son domaine imprimé
+(`PrintedCharacteristics::domainsOf()`) choisit la branche (355.10.d). La branche n'est PAS exécutée :
+elle devient un item Pending de la même capacité (`ChainItem::$reflexiveBranch`), posé au-dessus de
+l'item qui résout — qui sort de la Chain par son identité (`ChainProcess` `#la-branche-au-dessus`) —
+puis finalisée comme toute capacité déclenchée (402.2) : ses cibles se choisissent là, et l'adversaire
+peut y répondre. Aucun autre « *Do one of the following* » ni « *Do this* » au corpus. Mesure :
+[task-162](../../../../../docs/tasks/task-162-mystic-reversal-twisted-fate-et-divine-judgment.md#mesures).
 
 <a id="reveler-jusqua"></a>
 **« *REVEAL UNTIL YOU REVEAL A UNIT* » EST UN LOT DONT LA TAILLE SE LIT AU DECK** (431.1.c, task-154,
@@ -256,6 +267,18 @@ servi sous l'attente `choice` avec des candidates du Board, publiques (107.1.d).
 éligible n'est pas interrogé (359.3.e.11), et les objets désignés meurent ENSEMBLE une fois le dernier
 passé. Un lecteur unique de la population (`EachSeatDesignation`) sert la boucle, l'offre et la garde
 (`PlayCard` `#chaque-siege-designe`). Mesure : [task-154](../../../../docs/tasks/task-154-sabotage-dragons-rage-udyr-warwick-dazzling-aurora-miss-fortune-stealthy-pursuer-et-cull-the-weak.md#mesures).
+
+<a id="chaque-siege-garde"></a>
+**« *EACH PLAYER CHOOSES 2 UNITS, 2 GEAR, 2 RUNES, AND 2 CARDS IN THEIR HANDS. RECYCLE THE REST* » EST LE
+MÊME ARRÊT, RETOURNÉ** (411.1, 355.10.e, 303.2.a, 359.3.e.11, 416.1.b / 416.1.c, task-162 — `Divine
+Judgment`, `Cataclysmic Duel`, aucun schéma). Le `for_each` sur `each_player` et ses N actions « *the
+rest* » compilent en UN pas `EachSeatKeepsInstruction` (`EachSeatKeepsShape`) : chaque siège GARDE parmi
+ses objets (ou sa main, choisie en privé, 108.7), dans l'ordre du tour, une population puis l'autre, un
+objet à la fois (`kept:{rang}:{siège}:{population}:{n}`) ; une population sous son nombre est gardée
+entière sans question ; le complément subit le `kill` ou le `recycle` en une instruction (`PlayCard`
+`#chaque-siege-garde` / `#le-reste-ensemble`). « *2 units* » sans possessif se lit « *les siens* »
+(`EachSeatKeepsShape` `#leurs-objets`, lecture nommée) ; plusieurs runes rentrent au Rune Deck dans
+l'ordre de la Base, sans demander l'ordre de la 416.5.a (écart nommé). Mesure : [task-162](../../../../../docs/tasks/task-162-mystic-reversal-twisted-fate-et-divine-judgment.md#mesures).
 
 <a id="les-autres-choisissent"></a>
 **« *EACH OTHER PLAYER CHOOSES A UNIT YOU DON'T CONTROL … KILL THOSE UNITS* » EST LE MÊME ARRÊT, VU DU
