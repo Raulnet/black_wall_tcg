@@ -656,6 +656,9 @@ final readonly class RiftboundPlayableCards
 
             $additional = $this->declarableAdditionalCosts(
                 $card,
+                // 805 / 419.1.a (task-164) — l'origine du jeu, pour un `[Accelerate]` ACCORDÉ
+                // (`PlayPermissions` `#accelerer-hors-de-la-main`).
+                $this->playPermissions->grantsAccelerate($board, $seatIndex, $this->originOfPlay($board, $seatIndex, $instanceId)),
                 $cost,
                 $sources,
                 $player->spendableEnergy($payable),
@@ -1003,6 +1006,7 @@ final readonly class RiftboundPlayableCards
      */
     private function declarableAdditionalCosts(
         array $card,
+        bool $acceleratesByGrant,
         CardCost $printed,
         array $sources,
         int $poolEnergy,
@@ -1033,7 +1037,9 @@ final readonly class RiftboundPlayableCards
             $amount = match ($cost) {
                 // 805.5 — « *whether or not a unit has Accelerate is a characteristic of the Unit* ».
                 // Le montant vient de la RÈGLE, donc rien à lire : `null` dit « pas de montant écrit ».
-                AdditionalCost::Accelerate => $this->effects->carriesAccelerate($cardId) ? false : null,
+                // 805 (task-164) — ou ACCORDÉ par une passive à l'origine de ce jeu
+                // (`PlayPermissions` `#accelerer-hors-de-la-main`).
+                AdditionalCost::Accelerate => $this->effects->carriesAccelerate($cardId) || $acceleratesByGrant ? false : null,
                 // 820.1.c — le montant vient de la CARTE, et `null` dit ici les DEUX absences que
                 // l'offre traite pareil : la carte n'a pas de `[Repeat]`, ou son nœud n'est pas
                 // chiffrable (`RiftboundEffectCompiler` `#repeat-cost`).
@@ -1550,6 +1556,18 @@ final readonly class RiftboundPlayableCards
         }
 
         return [];
+    }
+
+    /**
+     * **419.1.a / 419.3 — l'origine d'un jeu** : la zone qui tient la carte, ou celle que l'item
+     * PENDING qui la joue a retenue (une carte déjà sur la Chain n'est plus dans sa zone).
+     */
+    private function originOfPlay(Boardgame $board, int $seatIndex, string $instanceId): ?ZoneId
+    {
+        $item = $board->chain()->oldestPending();
+
+        return self::originOf($board, $seatIndex, $instanceId)
+            ?? ($item !== null && $item->instanceId === $instanceId ? $item->origin : null);
     }
 
     /**

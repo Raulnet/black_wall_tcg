@@ -13,6 +13,7 @@ use App\Plugin\Riftbound\Game\Layers\PermissionGrants;
 use App\Plugin\Riftbound\Game\Layers\PermissionRestrictions;
 use App\Plugin\Riftbound\Game\Layers\PrintedCharacteristics;
 use App\Plugin\Riftbound\Game\Trigger\GameEvent;
+use App\Plugin\Riftbound\Game\ZoneId;
 
 /**
  * **355.2.b — les Locations qu'une PASSIVE rend valides**, et la TROISIÈME source de la liste de
@@ -158,6 +159,19 @@ final readonly class PlayPermissions
 
         return $battlefield !== null
             && $this->opens($game, $seatIndex, $battlefield, $this->permissionsFor($game, $seatIndex, $cardId));
+    }
+
+    /**
+     * <a id="accelerer-hors-de-la-main"></a>
+     * **805 / 419.1.a — une passive vivante accorde-t-elle `[Accelerate]` à l'unité que ce siège
+     * joue depuis CETTE origine ?** (`Rek'Sai, Breacher`, task-164 — {@see GrantedPermission}
+     * `#accelerer-hors-de-la-main`). Une origine inconnue n'en satisfait aucune : le moteur offre
+     * MOINS que la carte (la stance de `PlayOriginRequirement`).
+     */
+    public function grantsAccelerate(Boardgame $game, int $seatIndex, ?ZoneId $origin): bool
+    {
+        return $origin !== null && $origin !== ZoneId::Hand
+            && $this->grants->grantsToPlayedUnit($game, $seatIndex, GrantedPermission::AccelerateOutsideTheHand);
     }
 
     /**
@@ -324,7 +338,7 @@ final readonly class PlayPermissions
                 GrantedPermission::PlayToOccupiedEnemyBattlefield => $this->isAnOccupiedEnemyBattlefield($battlefield, $seatIndex),
                 GrantedPermission::PlayToOpenBattlefield => $this->isOpen($battlefield),
                 GrantedPermission::MoveHereFromAnywhere, GrantedPermission::MultipleBuffs,
-                GrantedPermission::HideAdditionalCardHere => throw new \LogicException(sprintf(
+                GrantedPermission::HideAdditionalCardHere, GrantedPermission::AccelerateOutsideTheHand => throw new \LogicException(sprintf(
                     'Rule %s: "%s" is not a play permission and is not read by the play offer.',
                     $permission->rule(),
                     $permission->value,

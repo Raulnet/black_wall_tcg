@@ -2343,6 +2343,15 @@ final readonly class RiftboundEffectCompiler
                 return null;
             }
 
+            // 805 / 363 (task-164) — `[Accelerate]` accordé aux unités jouées hors de la main
+            // ({@see AccelerateGrantShape} `#un-mot-clef-qui-ne-sert-quau-jeu`). Ce qui est rendu est
+            // jeté — {@see \App\Plugin\Riftbound\Game\Play\PlayPermissions::grantsAccelerate()} relit.
+            if (AccelerateGrantShape::isAccelerateGrant($ability)) {
+                AccelerateGrantShape::permissionGrantsIn($ability);
+
+                return null;
+            }
+
             // 477.2 (task-149) — la passive qui EMPRUNTE des capacités (`Heimerdinger`), routée ici
             // pour le motif des précédentes : `ContinuousGrantShape` la refuserait sous
             // `static:operation:grant_ability_pool`. Ce qui est rendu est jeté —
@@ -3487,6 +3496,11 @@ final readonly class RiftboundEffectCompiler
             // 702.2.b (task-151, ⚖️ n°6) — « *you may spend a buff to …* » : la TROISIÈME famille,
             // un objet du Board désigné puis dépossédé de son buff (`Wildclaw Shaman`).
             ExecutableEffect::SpendBuff->value => ExecutableEffect::SpendBuff,
+            // 416 / 383.3.b (task-164) — « *you may recycle ANOTHER friendly unit to …* » (`Rumble,
+            // Hotheaded`) : la QUATRIÈME famille, un objet du Board désigné puis recyclé sous le Main
+            // Deck de son propriétaire (416.1.c). « *Recycle me* » est l'autre forme
+            // (`paysWithItself()`, `#recycle-me`).
+            ExecutableEffect::Recycle->value => ExecutableEffect::Recycle,
             default => null,
         };
     }
@@ -12186,6 +12200,9 @@ final readonly class RiftboundEffectCompiler
         // le ciblage, parce qu'un SORT reste dehors quelle que soit la forme de son filtre : nommer
         // `play:filter:statComparisons` sur `Fizz` ferait porter à cette carte le travail d'une
         // autre (`PlayEffectShape` `#ordre`).
+        // 419.1.a (task-164) — une carte désignée sans zone se cherche en main (`PlayEffectShape`
+        // `#la-main-par-defaut`).
+        $node = $effect === ExecutableEffect::Play ? PlayEffectShape::withDefaultOrigin($node) : $node;
         $limitedPlay = $effect === ExecutableEffect::Play
             ? PlayEffectShape::read($node, $this->boundEffect($node['target'] ?? null, $bindings, $steps))
             : null;
@@ -14757,7 +14774,10 @@ final readonly class RiftboundEffectCompiler
             // top or bottom* » (`Altar of Memories`, task-129). Partout ailleurs — sur le Board, et
             // sur une zone dont l'appelant n'a pas dit que la zone bornait — une absence de type
             // reste un trou de grammaire, refusé par son nom.
-            $zoneOwner !== null || $anyCardInZone || $printedKeyword !== null || $anyBoardObject,
+            // 150.2 (task-164) — un TAG borne la population d'une zone comme celle du Board
+            // (« *play an EQUIPMENT …* », `Rell, Magnetic`).
+            $zoneOwner !== null || $anyCardInZone || $printedKeyword !== null || $anyBoardObject
+                || ($zone !== null && ($target['filter']['tags'] ?? []) !== []),
         );
 
         if ($types === [] && $anyBoardObject) {

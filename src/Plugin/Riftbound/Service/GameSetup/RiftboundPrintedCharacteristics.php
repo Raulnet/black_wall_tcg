@@ -581,15 +581,19 @@ final class RiftboundPrintedCharacteristics implements PrintedCharacteristics
             // 355.2.b — deux grammaires pour un même droit, et le même aiguillage que le
             // compilateur fait, dans le même ordre ({@see OptionalPlayShape} `#deux-grammaires-un-fait`).
             $isNamed = PassiveAbility::isPermissionGrant($ability);
+            // 805 (task-164) — la TROISIÈME grammaire d'un accord ({@see AccelerateGrantShape}).
+            $accelerates = AccelerateGrantShape::isAccelerateGrant($ability);
 
-            if (!$isNamed && !OptionalPlayShape::isOptionalPlay($ability)) {
+            if (!$isNamed && !$accelerates && !OptionalPlayShape::isOptionalPlay($ability)) {
                 continue;
             }
 
             try {
-                $grants = [...$grants, ...($isNamed
-                    ? PassiveAbility::permissionGrantsIn($ability, $this)
-                    : OptionalPlayShape::permissionGrantsIn($ability))];
+                $grants = [...$grants, ...match (true) {
+                    $isNamed => PassiveAbility::permissionGrantsIn($ability, $this),
+                    $accelerates => AccelerateGrantShape::permissionGrantsIn($ability),
+                    default => OptionalPlayShape::permissionGrantsIn($ability),
+                }];
             } catch (EffectNotCompilable) {
                 return [];
             }

@@ -136,6 +136,35 @@ final class PlayEffectShape
     }
 
     /**
+     * <a id="la-main-par-defaut"></a>
+     * **419.1.a — « *By default, a player can only Play cards from their hand* »** (`Rell,
+     * Magnetic`, task-164 : « *you may play an Equipment with Energy cost no more than [2]* ») : une
+     * clause qui DÉSIGNE une carte à jouer sans nommer de zone la cherche dans la main de celui qui
+     * joue. La main est privée (355.10.a) : ce n'est pas une cible, et la population est celle de la
+     * zone. Les formes qui ne désignent pas — « *play me* », une liaison, un lot — gardent leur
+     * lecture (`#le-perimetre`).
+     *
+     * @param array<string, mixed> $node
+     *
+     * @return array<string, mixed>
+     */
+    public static function withDefaultOrigin(array $node): array
+    {
+        $target = is_array($node['target'] ?? null) ? $node['target'] : [];
+
+        if (($node['effectId'] ?? null) !== ExecutableEffect::Play->value || ($node['fromZone'] ?? null) !== null
+            || ($target['reference'] ?? null) !== null || ($target['determiner'] ?? null) !== 'a'
+            || ($target['fromAmong'] ?? null) !== null || ($target['zone'] ?? null) !== null
+        ) {
+            return $node;
+        }
+
+        $node['fromZone'] = ['zoneId' => TargetZone::Hand->value, 'owner' => null];
+
+        return $node;
+    }
+
+    /**
      * **355.9.a / 419.3 — la ZONE où la clause cherche la carte**, ou `null` quand elle nomme la
      * source elle-même (« *play me* »).
      *

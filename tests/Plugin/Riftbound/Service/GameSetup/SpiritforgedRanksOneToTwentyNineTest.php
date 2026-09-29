@@ -12,6 +12,8 @@ use App\Plugin\Riftbound\Game\Effect\EffectExecutor;
 use App\Plugin\Riftbound\Game\Effect\ExecutableEffect;
 use App\Plugin\Riftbound\Game\Layers\LayersResolver;
 use App\Plugin\Riftbound\Game\Phase;
+use App\Plugin\Riftbound\Game\Play\AdditionalCost;
+use App\Plugin\Riftbound\Game\Play\TargetZone;
 use App\Plugin\Riftbound\Game\Trigger\EmittedEvent;
 use App\Plugin\Riftbound\Game\Trigger\GameEvent;
 use App\Plugin\Riftbound\Game\ZoneId;
@@ -40,6 +42,14 @@ final class SpiritforgedRanksOneToTwentyNineTest extends KernelTestCase
     private const BLAST_CORPS_CADET = 'sfd-013-221';
 
     private const PIERCING_LIGHT = 'sfd-023-221';
+
+    private const RELL = 'sfd-024-221';
+
+    private const RUMBLE = 'sfd-026-221';
+
+    private const REKSAI = 'sfd-029-221';
+
+    private const VOID_HATCHLING = 'sfd-018-221';
 
     /** `B.F. Sword` — un Equipment. */
     private const EQUIPMENT = 'sfd-161-221';
@@ -193,6 +203,69 @@ final class SpiritforgedRanksOneToTwentyNineTest extends KernelTestCase
         self::assertNotNull($detach);
         $this->executor()->execute($board, 0, $detach, [0 => 'p0:unit', 1 => 'p0:sword']);
         self::assertNull($board->findCard('p0:sword')->attachedToInstanceId(), 'rule 435');
+    }
+
+    /** 419.1.a / 419.3 / 434 — « *you may play an Equipment … and attach it to me* ». */
+    public function test_rell_plays_an_equipment_from_the_hand_and_attaches_it_to_itself(): void
+    {
+        $this->skipWithoutArtifacts();
+
+        $steps = $this->compiler()->compileAbility(self::RELL, 1)->effect->steps ?? [];
+        self::assertCount(2, $steps);
+        self::assertSame(ExecutableEffect::Play, $steps[0]->effect);
+        self::assertTrue($steps[0]->isOptional(), 'rule 383.3.a');
+        self::assertSame(TargetZone::Hand, $steps[0]->requirement?->zone, 'rule 419.1.a : la main par défaut');
+        self::assertSame(ExecutableEffect::Attach, $steps[1]->effect);
+        self::assertSame(0, $steps[1]->boundToStep, 'rule 434 : la carte jouée');
+        self::assertTrue($steps[1]->attachesChosen, 'rule 434 : à la source');
+    }
+
+    /** 416 / 383.3.b — le recyclage d'une unité du Board se lit ; la remise « notée » ne se lit pas encore. */
+    public function test_rumble_descends_to_the_might_it_would_have_to_remember(): void
+    {
+        $this->skipWithoutArtifacts();
+
+        $compilation = $this->compiler()->compile(self::RUMBLE);
+        self::assertFalse($compilation->isExecutable);
+        self::assertSame('play:cost_reduction:stat_ref', $compilation->detail, 'rule 808.1.d.3 : écart nommé');
+    }
+
+    /** 805 / 419.1.a — `[Accelerate]` offert hors de la main seulement, tant que Rek'Sai est là. */
+    public function test_reksai_grants_accelerate_to_units_played_from_anywhere_but_the_hand(): void
+    {
+        $this->skipWithoutArtifacts();
+
+        $board = $this->board();
+        $board->player(0)->setEnergy(12);
+        $board->player(0)->addPower('fury', 3);
+        $board->player(0)->hand->add(new CardInstance('p0:hand', self::LUCIAN, 0, 0, ZoneId::Hand));
+        $board->player(0)->championZone->add(new CardInstance('p0:champion', self::LUCIAN, 0, 0, ZoneId::ChampionZone));
+
+        self::assertSame([], $this->declared($board, 'p0:champion'), 'sans Rek’Sai, rien');
+
+        $board->player(0)->base->add(new CardInstance('p0:reksai', self::REKSAI, 0, 0, ZoneId::Base));
+        self::assertSame([AdditionalCost::Accelerate], $this->declared($board, 'p0:champion'), 'rule 805');
+        self::assertSame([], $this->declared($board, 'p0:hand'), 'rule 419.1.a : pas depuis la main');
+    }
+
+    /** ⚖️ n°1 — le Replacement d'un `reveal` garde son refus nommé (écart écrit). */
+    public function test_void_hatchling_keeps_its_named_refusal(): void
+    {
+        $this->skipWithoutArtifacts();
+
+        self::assertSame('replacement:reveal', $this->compiler()->compile(self::VOID_HATCHLING)->detail);
+    }
+
+    /** @return list<AdditionalCost> */
+    private function declared(Boardgame $board, string $instanceId): array
+    {
+        foreach ($this->seatOffer()->of($board, 0)['plays'] as $play) {
+            if ($play->instanceId === $instanceId) {
+                return $play->additionalCosts;
+            }
+        }
+
+        return [];
     }
 
     private function offeredEnergy(Boardgame $board, string $instanceId): ?int

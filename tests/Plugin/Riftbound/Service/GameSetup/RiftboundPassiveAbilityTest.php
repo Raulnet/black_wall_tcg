@@ -15,6 +15,7 @@ use App\Plugin\Riftbound\Game\Play\AmbushPermission;
 use App\Plugin\Riftbound\Game\Play\TargetState;
 use App\Plugin\Riftbound\Game\ZoneId;
 use App\Plugin\Riftbound\Service\DeckAnalyse\RiftboundCardAstReader;
+use App\Plugin\Riftbound\Service\GameSetup\AccelerateGrantShape;
 use App\Plugin\Riftbound\Service\GameSetup\ComparisonConditionShape;
 use App\Plugin\Riftbound\Service\GameSetup\CostModifierShape;
 use App\Plugin\Riftbound\Service\GameSetup\EffectCompilationRefusal;
@@ -904,7 +905,10 @@ final class RiftboundPassiveAbilityTest extends TestCase
                 $carries = $carries
                     || ($this->carriesAGrantKeywordStep($ability)
                         && !EmpoweredAbility::isDependentAbility($ability)
-                        && !LevelAbility::isDependentAbility($ability));
+                        && !LevelAbility::isDependentAbility($ability)
+                        // 805 (task-164) — `[Accelerate]` accordé hors de la main n'est pas un accord
+                        // de couche : `PermissionGrants` le lit (`AccelerateGrantShape`).
+                        && !AccelerateGrantShape::isAccelerateGrant($ability));
             }
 
             if (!$carries || !$compiler->compile($cardId)->isExecutable) {

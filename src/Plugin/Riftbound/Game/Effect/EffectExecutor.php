@@ -1608,6 +1608,32 @@ final readonly class EffectExecutor
     }
 
     /**
+     * <a id="recycler-du-board"></a>
+     * **416.1 / 416.1.c — un objet du Board recyclé sous le Main Deck de son propriétaire**
+     * (task-164, le coût de `Rumble, Hotheaded`) : il quitte sa Base ou son Battlefield, puis passe
+     * par la Game Action unique du recyclage, qui crie `recycle` (416.1). Un objet qui n'est plus sur
+     * le Board n'est pas recyclé (359.3.e.6).
+     */
+    private function recycleFromTheBoard(Boardgame $game, CardInstance $card): void
+    {
+        foreach ($game->players() as $player) {
+            if ($player->base->remove($card->instanceId) !== null) {
+                $this->recycle->toMainDeck($game, $game->player($card->ownerIndex()), [$card], 'designated');
+
+                return;
+            }
+        }
+
+        foreach ($game->battlefields() as $battlefield) {
+            if ($battlefield->units->remove($card->instanceId) !== null) {
+                $this->recycle->toMainDeck($game, $game->player($card->ownerIndex()), [$card], 'designated');
+
+                return;
+            }
+        }
+    }
+
+    /**
      * <a id="recycler-une-cible"></a>
      * **416.1 — la carte désignée retourne sous le deck de son PROPRIÉTAIRE** (task-156, `Sigil of
      * the Storm`, `Forge of the Future`).
@@ -3282,6 +3308,9 @@ final readonly class EffectExecutor
                 // les départage. **Ce n'est PAS la 455**, malgré le `kind` que la grammaire écrit —
                 // voir `RiftboundEffectCompiler` `#deux-familles-et-un-nom-qui-ment`.
                 ExecutableEffect::Return => $this->returnToHand->perform($game, $card),
+                // 416.1 / 416.1.c (task-164) — un objet du Board recyclé sous le Main Deck de son
+                // PROPRIÉTAIRE (`#recycler-du-board`).
+                ExecutableEffect::Recycle => $this->recycleFromTheBoard($game, $card),
                 // Aucun autre genre n'est compilé (`RiftboundEffectCompiler` `#designer-plutot-que-payer`),
                 // donc y arriver serait du code moteur qui a perdu le fil. Bruyant plutôt que poli.
                 default => throw new \LogicException(sprintf(

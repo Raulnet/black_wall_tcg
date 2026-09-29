@@ -135,6 +135,16 @@ enum GrantedPermission: string
      */
     case HideAdditionalCardHere = 'hide_additional_card_here';
 
+    /**
+     * <a id="accelerer-hors-de-la-main"></a>
+     * 805 / 419.1.a — « *Friendly units played from anywhere other than a player's hand have
+     * [Accelerate]* » (`Rek'Sai, Breacher`, sfd-029-221, task-164) : le coût additionnel optionnel de
+     * la 805.1.a offert à une unité amie jouée depuis une autre zone que la main, lu par
+     * {@see \App\Plugin\Riftbound\Game\Play\PlayPermissions::grantsAccelerate()}
+     * (`AccelerateGrantShape` `#un-mot-clef-qui-ne-sert-quau-jeu`).
+     */
+    case AccelerateOutsideTheHand = 'accelerate_outside_the_hand';
+
     /** La règle dont le droit est accordé — celle qu'une offre ou un refus cite. */
     public function rule(): string
     {
@@ -145,6 +155,7 @@ enum GrantedPermission: string
             self::MoveHereFromAnywhere => '144.4',
             self::MultipleBuffs => '426.1.b.2',
             self::HideAdditionalCardHere => '107.3.b.1',
+            self::AccelerateOutsideTheHand => '805',
         };
     }
 

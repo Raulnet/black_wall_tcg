@@ -32,7 +32,7 @@ use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 final class PlayEffectShapeTest extends KernelTestCase
 {
     /**
-     * **Les DIX cartes que le compilateur refuse sur un nœud `play`, et le chantier de chacune.**
+     * **Les NEUF cartes que le compilateur refuse sur un nœud `play`, et le chantier de chacune.**
      *
      * Le détail est celui que `riftbound:effects:coverage` compte, enveloppe comprise : un « *you
      * may* » **préfixe** le refus intérieur au lieu de le remplacer
@@ -56,7 +56,8 @@ final class PlayEffectShapeTest extends KernelTestCase
 
         // 419.1.a — la grammaire n'a enregistré aucune zone et la clause décrit un FILTRE : rien
         // ne dit où chercher, donc rien ne peut ouvrir la zone.
-        yield 'Rell, Magnetic' => ['sfd-024-221', 'optional:play:from:unrecorded'];
+        // 419.1.a (task-164) — `Rell, Magnetic` est ENTRÉE : une carte désignée sans zone se cherche
+        // en main (`PlayEffectShape` `#la-main-par-defaut`).
 
         // 411.1 — « *its controller may play this spell again* » : le champ `source` est LU depuis
         // la task-94, et c'est le RÔLE qui refuse — `controller_of_binding` désigne un siège que ce
