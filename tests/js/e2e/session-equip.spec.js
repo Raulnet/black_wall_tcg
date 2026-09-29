@@ -206,6 +206,64 @@ test('818.1.b — équiper attache le gear et fait MONTER la Might servie', asyn
     await expect(page.locator(ERROR_TOAST)).toHaveCount(0);
 });
 
+/**
+ * <a id="la-question-de-la-legend-a-ses-boutons"></a>
+ * **383.3.a — la question que l'attache ouvre a enfin ses deux gestes** (task-172). Le parcours
+ * précédent s'arrêtait sur elle (`#la-chain-vide-a-cesse-detre-le-temoin`) : l'attente `pay` sert
+ * `answers` (ADR 0101), le panneau du bandeau en fait deux boutons, et l'identifiant se compose sur
+ * l'item Pending de la Chain — aucun n'est servi.
+ */
+for (const [verb, label] of [
+    ['decline', 'Décliner'],
+    ['pay', 'Payer'],
+]) {
+    test(`383.3.a — la question de la Legend se répond au bouton « ${label} »`, async ({ page }) => {
+        const { sessionId } = await resumeStaged(page, EQUIP_STATE);
+        await poseTheSword(page, sessionId);
+        await equipTheSword(page, sessionId);
+        await awaitTheAwaiting(page, sessionId, 'pay');
+
+        const asking = await projectionOf(page, sessionId);
+        const pending = asking.chain.items.find((item) => item.status === 'pending');
+        expect(asking.awaiting.detail.answers, 'ADR 0101 — les verbes offerts, et rien d’autre').toEqual([
+            'pay',
+            'decline',
+        ]);
+
+        const group = page.locator('[data-turn-actions] [data-answers]');
+        await expect(group.locator('button')).toHaveText(['Payer', 'Décliner']);
+        // Aucun bouton pré-choisi : le focus n'est posé sur aucune réponse.
+        await expect(group.locator('button:focus')).toHaveCount(0);
+
+        await group.locator(`[data-answer="basecost:${verb}:${pending.instanceId}"]`).click();
+
+        await expect
+            .poll(async () => (await projectionOf(page, sessionId)).awaiting.kind, { timeout: 30_000 })
+            .not.toBe('pay');
+        await expect(group).toHaveCount(0);
+
+        const journal = await journalOf(page, sessionId);
+        const sent = `basecost:${verb}:${pending.instanceId}`;
+        expect(
+            journal.filter((row) => row.controller === 'human' && row.sequence >= asking.seq && row.actionId === sent),
+            'le bouton a envoyé la réponse composée',
+        ).toHaveLength(1);
+        await expect(page.locator(ERROR_TOAST)).toHaveCount(0);
+    });
+}
+
+/** L'équipement entier — le menu, la rune recyclée, l'attache —, repris par la question qui suit. */
+async function equipTheSword(page, sessionId) {
+    const sword = permanent(await projectionOf(page, sessionId), SWORD);
+
+    await baseCard(page, sword.instanceId).click({ button: 'right' });
+    await page.locator('[data-context-menu] [data-menu-kind="activate"]').click();
+    await settle(page);
+    await awaitTheAwaiting(page, sessionId, 'pay');
+    await recycleAnOrderRune(page, sessionId);
+    await awaitTheAttachment(page, sessionId);
+}
+
 /** Le glissé main → Base, factorisé : les deux derniers parcours commencent par lui. */
 async function poseTheSword(page, sessionId) {
     const projection = await projectionOf(page, sessionId);
@@ -298,12 +356,9 @@ async function awaitTheAwaiting(page, sessionId, kind) {
  *
  * Cet item-là ne s'en va pas : son coût de base est **optionnel** (« *you may exhaust me to channel
  * 1 rune exhausted* », 383.3.a), donc le moteur ouvre une attente `pay` sur le siège 0 dont les
- * deux seules réponses sont `basecost:pay:` et `basecost:decline:` — et **le navigateur n'a aucune
- * ligne qui les compose**, écart daté de `.agent/routing.md` (« *cette ligne de front n'est pas
- * écrite ; il ne concerne aucun siège CPU* »). Ce plateau est le premier à l'atteindre.
- *
- * Le parcours ne le corrige pas et ne le contourne pas : il attend ce qu'il affirme prouver. La
- * Chain porte donc encore un item quand ce parcours se termine, et c'est un fait mesuré.
+ * deux seules réponses sont `basecost:pay:` et `basecost:decline:`. Ce parcours attend ce qu'il
+ * affirme prouver — l'attache — et laisse la question ouverte ; les deux parcours
+ * `#la-question-de-la-legend-a-ses-boutons` y répondent par le panneau du bandeau (task-172).
  */
 async function awaitTheAttachment(page, sessionId) {
     await expect
