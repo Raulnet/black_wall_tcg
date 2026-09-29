@@ -135,76 +135,42 @@ se lit donc en deux blocs : la **garnison** (les deux strips) et le **BF + HZ**,
 extérieur — miroir `--start`/`--end` tenu, le lieu du centre étant un `--start` comme les autres.
 
 Le motif est une règle et non un goût : la **107.3.a** associe à **chaque** Battlefield une
-**Facedown Zone**, et il n'existait aucun endroit où la poser. La case est un porte-carte 5/7
-tireté, étiqueté « Hidden », d'occupation maximale **un** (107.3.b) — donc une case et jamais un
-flux, comme une pioche vide reste une case (`pile()`).
+**Facedown Zone**. La case est un porte-carte 5/7 tireté, étiqueté « Hidden », une case et jamais un
+flux — une pioche vide reste une case (`pile()`).
 
-**⚠️ ELLE EST SERVIE, ET AUCUN PIXEL NE LA REND** (task-134) — l'hôte a son producteur, et c'est le
-sens de la case qui change, pas sa structure :
+<a id="la-case-hidden"></a>
+**LA CASE REND CE QUE `battlefields[].facedown` SERT** (`public/js/session/hidden.js`, task-174) :
 
-- **la Facedown Zone est PEUPLÉE.** La Game Action Hide (421, `src/Plugin/Riftbound/.agent/moteur/08-cacher-et-face-cachee.md#cacher-une-carte`)
-  y pose une carte depuis la main ou la Champion Zone, et l'offre de la Main Phase porte un
-  `hide:{instance}:battlefield:{n}`. Le Cleanup savait déjà en **retirer** (107.3.d) et le fait
-  désormais en **RÉVÉLANT** (421.4) ;
-- **la projection sert `battlefields[].facedown`.** `{count}` aux **deux** sièges — la zone est
-  publique (107.3.f) et `0` est un fait —, et `card` au **seul contrôleur du lieu**, la clef étant
-  **ABSENTE** pour l'autre : la même phrase de la 107.3.f coupe en deux (« *though facedown cards
-  located there are Private* »). Elle porte `instanceId`, `cardId` et `hiddenAtTurn` (811.1.b).
-
-**La branche « occupée » n'est toujours pas écrite**, et c'est désormais une remontée au design
-plutôt qu'un hôte en attente : ce qu'elle fera est documenté au point exact où le champ est lu
-(`board.js` `#la-hz-na-aucun-producteur`). Ce qu'une spécification doit trancher **en plus** de la
-règle d'affichage ci-dessous : ce que la case montre à l'**adversaire**, qui lit `count: 1` sans
-avoir droit à la carte — un dos suffit-il, ou faut-il distinguer « occupée » de « occupée et je sais
-par quoi » ?
+- **un dos officiel par carte comptée** — `public/images/game/riftbound/back-blue.png`, par une
+  `<img>` (règle d'affichage de Raulnet) : jamais l'art (la **107.3.f** fait de la zone un espace
+  **public** dont la carte est **privée**), jamais le dos CSS des pioches (`.rb-bd__face--down`),
+  jamais `face()`. Le texte alternatif ne nomme rien de la carte ;
+- **l'adversaire lit le même compte et les mêmes dos, rien de plus** : `cards` lui est absente, donc
+  aucun nœud ne porte d'instance, d'identifiant de corpus ni d'art (`session-hidden.spec.js` le
+  vérifie sur le DOM entier d'un compte sans siège) ;
+- **le contrôleur relit sa carte** (⚖️ n°1 de la task-174, A) : l'art se découvre au survol et au
+  focus, et `I` ouvre le détail — la face porte `data-card-id` pour lui seul.
 
 <a id="jouer-une-carte-cachee-au-navigateur"></a>
-**ET LA PORTE NAVIGATEUR D'UN `play:` DEPUIS LA CASE HIDDEN N'EXISTE PAS** (task-135, **zéro ligne
-de JS ni de CSS**). Le moteur offre `play:{instance}:battlefield:{n}` sur une carte cachée depuis un
-tour antérieur (811.1.b), en Main Phase **et** dans les deux fenêtres (811.6), et `gestures` porte
-l'entrée sur le nœud que `battlefields[].facedown.card` décrit — pour le **seul contrôleur du
-lieu** (107.3.f). Aucun module ne la lit : `drag.js` glisse une carte de la MAIN, `context-menu.js`
-ouvre le menu d'une face que l'écran dessine, et la HZ n'a **aucune face** rendue.
+**LES DEUX GESTES DE LA CASE, et leurs deux portes chacun :**
 
-Ce qu'une spécification doit trancher, **en plus** de la règle d'affichage ci-dessous :
+| Geste | Glissé / clic | Clavier / menu |
+|---|---|---|
+| **cacher** (421, 811.1.b) | glisser la carte de main sur la case — elle ne devient une cible qu'au glissé d'une carte que `gestures` dit cachable **là** (`drag.js` `#la-case-hidden-est-un-second-verbe`) | « Cacher vers … » au menu contextuel, qui couvre aussi la Champion Zone |
+| **jouer depuis la case** (811.1.b, 811.6) | clic sur la face, qui n'est un bouton que quand ses `gestures` portent un `play` offert | `Entrée` / `Espace` sur la face focalisée, ou « Jouer vers … » au menu |
 
-- **la case doit devenir un nœud CLIQUABLE** — c'est le premier geste de ce dossier posé sur une
-  carte que l'écran montre **dos visible** : on joue une carte dont on est le seul à savoir ce
-  qu'elle est, et le menu contextuel la nommerait à qui regarde par-dessus l'épaule ;
-- **le prix affiché est ZÉRO** (356.1.b) alors que la carte en imprime un. L'écran doit dire
-  *pourquoi* sans traduire un identifiant — la question de `#pourquoi-pas-jouable` à l'envers ;
-- **la destination n'est pas un choix** (811.1.d.1) : l'identifiant porte un `battlefield:{n}` que
-  le joueur ne décide pas. `#deplacer-une-unite` note qu'aucune affordance de destination n'existe ;
-  ici il n'en faut **aucune**, et c'est une différence à ne pas gommer ;
-- **elle est jouable dans une fenêtre** (811.6), donc la case doit rester atteignable quand
-  `[data-playable]` atténue le plateau (`#pourquoi-pas-jouable`, la remontée la plus coûteuse de
-  cette liste).
-
-**⚠️ AUCUN SIÈGE CPU N'Y MÈNERA**, et c'est mesuré : aucune politique ne cache
-([ADR 0065](../../../../docs/adr/0065-mecanique-de-jeu-et-decision-de-lia-sont-decouplees-et-balisees.md)),
-donc une partie CPU contre CPU laisse la case vide de bout en bout. Sur 30 parties d'une paire qui
-porte treize cartes `[Hidden]`, **461 `hide:` offerts et ZÉRO joué** — un parcours de navigateur ne
-verra donc jamais une HZ occupée sans un plateau monté à la main, et **jamais** un `play:` depuis
-elle.
-
-**LA RÈGLE D'AFFICHAGE EST TRANCHÉE D'AVANCE (Raulnet)** : une HZ occupée montre le **dos officiel**
-`public/images/game/riftbound/back-blue.png`, par une `<img>`. Jamais l'art — la **107.3.f** fait de
-la zone un espace **public** dont la carte est **privée** —, et jamais le dos **CSS** des pioches
-(`.rb-bd__face--down`) : le dos d'un deck est un `background`, celui-ci est une carte posée face
-cachée à un lieu. `face()` ne convient pas non plus — il décide du dos par l'**absence** de `cardId`
-(`cards.js` `#cardid-decide`) et rendrait le dos de deck principal.
+La destination d'un `play:` depuis la case **n'est pas un choix** (811.1.d.1) : l'identifiant recopie
+celle que l'offre sert, et l'écran n'en propose aucune. La bulle dit **pourquoi** le prix change
+(« sans son coût de base, 811.1.b ») sans imprimer de montant : le serveur n'en sert aucun, et ce qui
+resterait dû se lit dans le paiement comme pour toute carte. **Dans une fenêtre** (811.6), la face
+porte `data-playable` — la marque suit l'offre — et reste lisible quand le thème atténue le plateau.
 
 <a id="la-case-hidden-fermee-par-un-saboteur"></a>
-**ET UNE CASE HIDDEN PEUT ÊTRE FERMÉE PAR UNE CARTE D'EN FACE** (task-144, **zéro ligne de JS ni de
-CSS**). `Noxus Saboteur` (« *Your opponents' [Hidden] cards can't be revealed here* ») retire de
-l'offre le `play:` depuis la Facedown Zone de SON lieu (054.1, `.agent/moteur/08-cacher-et-face-cachee.md#le-saboteur`)
-— le geste est **absent**, jamais grisé, et `gestures` n'en dit rien de plus. Ce qu'une
-spécification doit trancher **en plus** de la porte ci-dessus : si la case doit **dire** qu'elle est
-fermée — le joueur voit sa carte cachée depuis un tour antérieur, qu'il avait le droit de jouer, et
-elle ne répond plus parce qu'une unité ENNEMIE se tient au même lieu. Sans marque, rien ne distingue
-« fermée par le Saboteur » de « cachée ce tour-ci » (811.1.b), deux causes qui ne s'ouvrent pas de la
-même façon — l'une au tour suivant, l'autre quand le Saboteur quitte le lieu. **Aucun siège CPU n'y
-mène** — aucune politique ne cache (ADR 0065) —, donc seul un plateau monté à la main le montre.
+**UNE CASE FERMÉE PAR `Noxus Saboteur` N'A AUCUNE MARQUE** (⚖️ n°2 de la task-174, A) : le `play:` est
+absent de l'offre (054.1, `.agent/moteur/08-cacher-et-face-cachee.md#le-saboteur`), donc la face
+n'est pas un bouton, exactement comme une carte cachée ce tour-ci (811.1.b). **Remontée ouverte (B)** :
+distinguer les deux causes demanderait un motif servi sur la carte cachée — l'équivalent
+d'`unplayable` pour une carte du Board — et rejoint `#pourquoi-pas-jouable`.
 
 ### Les remontées au design encore ouvertes
 
@@ -361,17 +327,12 @@ Le refus `source_not_at_a_battlefield` a sa phrase (`api.js`) ; le motif grisé 
 `UnplayableReason`, que l'écran **imprime** sans le traduire (`UnplayableReason` `#ferme`).
 
 <a id="emprunter-au-navigateur"></a>
-**LA PORTE NAVIGATEUR D'UNE CAPACITÉ EMPRUNTÉE N'EXISTE PAS** (task-149, **zéro ligne de JS
-écrite**). Le moteur offre `activate:{instance}:borrowed:{cardId}:{index}` sur `Heimerdinger,
-Inventor` (477.2, schéma 1.60), et `gestures` porte `borrowedCardId` à côté d'`abilityIndex`. Le menu
-contextuel compose `activate:{instance}:{index}` sans lire cette clef : il enverrait le rang d'une
-capacité que la SOURCE n'imprime pas, que `POST /action` refuse (`action_not_offered`) — un refus,
-jamais un geste faux. Ce qu'une spécification doit trancher : **comment le menu NOMME une capacité
-qu'une autre carte imprime** (le serveur ne sert aucun libellé, seulement la carte du texte), et
-**comment deux entrées de même rang se distinguent** quand deux prêteurs en portent une.
-
-**⚠️ UN SIÈGE CPU Y MÈNE** : `Viktor Champion Deck` joue `Heimerdinger`, et la politique de Main Phase
-prend l'identifiant servi par l'offre — le compte est dans la mesure de la task-149.
+**UNE CAPACITÉ EMPRUNTÉE SE NOMME PAR SA CARTE PRÊTEUSE** (477.2, `context-menu.js` `#emprunter`) :
+quand `gestures` porte `borrowedCardId`, le menu compose `activate:{instance}:borrowed:{cardId}:{rang}`
+et l'entrée dit « Activer — capacité de … » avec le nom que le plateau sert pour cette carte (son
+identifiant de corpus si aucune carte décrite ne le porte). Deux prêteurs de même rang donnent deux
+entrées distinctes. **Remontée au design** : l'entrée ne dit pas QUELLE capacité de la prêteuse — le
+serveur ne sert aucun libellé de capacité, seulement la carte du texte.
 
 <a id="un-kill-de-cout-au-navigateur"></a>
 **LE KILL QUI DÉSIGNE SE DÉSIGNE SUR LE PLATEAU** : le coût de `Malzahar, Fanatic` pose l'attente
@@ -441,10 +402,11 @@ offrir le carton d'un Battlefield (`target:{rang}:{instance}`, `location: battle
 clavier (`#designer-partout`, plateau `designer-un-battlefield`).
 
 <a id="deux-cartes-cachees-au-navigateur"></a>
-**UNE FACEDOWN ZONE PEUT PORTER DEUX CARTES** (task-159, **zéro ligne de JS**). `Bandle Tree` porte
-l'occupation maximale à deux (107.3.b.1) : l'offre `hide:` reste ouverte sur ce Battlefield avec une carte
-déjà cachée, et le `facedown.count` d'un Battlefield servi par la projection peut valoir deux. Ce qu'une spécification doit trancher est
-comment l'écran montre deux cartes face cachées au même lieu, et le plafond que le lieu porte.
+**UNE FACEDOWN ZONE QUI PORTE DEUX CARTES LES MONTRE DÉCALÉES DANS LA MÊME CASE** (107.3.b.1,
+`Bandle Tree`) : `facedown.cards` en sert une entrée par carte, chacune a sa face et ses gestes.
+**Remontée au design** : le thème n'a aucune pile de cartes dans une case — le décalage de
+`rb-bd-hz.css` (un pas de 28 % de la case) est un symptôme, et la seconde carte recouvre le centre de
+la première ; le plafond que le lieu porte n'est dit nulle part.
 
 <a id="un-remplacement-optionnel-au-navigateur"></a>
 **UN REPLACEMENT OPTIONNEL SE RÉPOND AU PANNEAU** (371.2.a, `The Boss`, `Unlicensed Armory`) : `answers` sert
@@ -598,7 +560,8 @@ doit prévoir :
   l'identifiant, et c'est ce qui garde `riftbound:effects:coverage`, la roadmap et l'écran d'accord
   sur le même mot.
 
-**`[data-playable]` N'A AUCUN PRODUCTEUR, et c'est la remontée la plus coûteuse de cette liste.** Le
+**`[data-playable]` N'A QU'UN PRODUCTEUR — la face d'une carte cachée dont `gestures` porte un `play`
+offert (`#la-case-hidden`) —, et c'est la remontée la plus coûteuse de cette liste.** Le
 thème ne connaît cette marque que sous sa forme **négative** —
 `.rb-bd[data-state^="showdown"] .rb-bd__face:not([data-playable]) { opacity: .42 }` — donc **tout le
 plateau s'atténue** dès qu'un Showdown s'ouvre ou qu'un état est Closed, pendant que la **main ne
@@ -607,7 +570,9 @@ s'atténue pas du tout** (elle est un overlay hors de `.rb-bd`, c'est-à-dire ex
 exigent en REQUIS, et une propriété de `public/css/rb-bd-target.css` la contourne pour rendre
 lisible la carte qu'on demande de désigner. **Ce qui le débloquerait n'est pas une ligne de JS mais
 une DONNÉE** : les unités du Board n'ont pas d'`unplayable`, et celui de la main n'est pas dessiné —
-reposer la marque sans elles demanderait de décider *ce qui est jouable* dans le navigateur.
+reposer la marque sans elles demanderait de décider *ce qui est jouable* dans le navigateur. La case
+Hidden y échappe parce que son seul geste est servi par carte ; le motif d'une case fermée par un
+Saboteur (`#la-case-hidden-fermee-par-un-saboteur`, B) attend la même donnée que les unités.
 
 <a id="cibler-au-clic"></a>
 **CE QUE LA CIBLE VA SUBIR N'EST PAS DIT.** L'affordance de cible existe (`.fx-target`, section 30.4)
@@ -819,61 +784,14 @@ spécification.
       **identiquement sous `deck_plan` nu**. Une tranche entre les deux mesures a donné un producteur
       à un lot de deux déclenchements, sur une paire que la mesure de l'époque ne couvrait pas
       ([task-69](../../../../docs/tasks/task-69-un-siege-cpu-qui-active.md#plateaux)).
-- [ ] **DÉCLARER un coût additionnel optionnel — et depuis la task-82 il est OFFERT dans une vraie
-      partie.** Un siège CPU ne le déclare jamais : `first_play_*` prend la forme **nue**, toujours
-      offerte en tête (`RiftboundTurnActions` `#une-action-par-forme`). Ce qui a changé est le
-      **premier terme** de l'aveu, et il est mesuré sur 60 parties CPU contre CPU
-      (`Rumble Mecha Zero Battering Ram` / `Ambessa Fox And Wolf`, plus la paire de référence) :
-
-      | Coût | Offert | Déclaré |
-      |---|---|---|
-      | `[Repeat]` (820) | **41 fois** | **0** |
-      | un coût écrit par la **CARTE** (356.2.b, `additional`) | **35 fois** | **0** |
-      | `[Accelerate]` (805) | 0 | 0 |
-      | `[Empower]` (827) | 0 | 0 |
-
-      **La troisième ligne est arrivée par la task-143**, et elle est mesurée sur une AUTRE paire —
-      `Zed Champion Deck` / `Garen Proving Grounds`, 30 parties, qui joue trois `Ruthless Strike`
-      (« *As you play me, you may discard 1 as an additional cost* »). Elle ne change rien à l'aveu :
-      la forme nue reste offerte en tête et aucune politique ne déclare.
-
-      C'est la **première** fois qu'une seconde forme de `play:` apparaît dans les `alternatives`
-      d'une partie réelle, donc la première fois qu'un plateau pré-monté n'est plus nécessaire pour
-      *voir* le geste — il l'est encore pour le **faire**, aucune politique ne déclarant. Une des 41
-      porte par ailleurs une forme que le navigateur n'a jamais rencontrée : `play:{instance}:repeat`
-      **sans destination**, la 820 ne réservant rien aux unités (`.agent/routing.md`).
-
-      Les deux gestes sont éprouvés au moteur, en unitaire côté JS, et de bout en bout sur le chemin
-      HTTP depuis un plateau monté à la main.
-
-      **Ce qui a changé pour les trois : un scénario peut enfin NOMMER la politique de son siège
-      CPU** (`seats[i].behaviour`, optionnel, task-69 T3) — le format ne portait que le contrôleur,
-      donc tout plateau pré-monté jouait le défaut du plugin et rien ne pouvait en demander un
-      autre.
-
-      **⚠️ LE MENU CONTEXTUEL N'AFFICHE PAS `gestures.repeat`, et c'est une remontée et non un
-      oubli** (task-82, **zéro ligne de JS écrite** — le périmètre l'interdisait). `context-menu.js`
-      lit `gesture.accelerate` par un **littéral**, en deux endroits : la composition de
-      l'identifiant (`#avec-accelerate`) et le suffixe affiché. Le serveur sert désormais une
-      seconde clef, `repeat`, qu'aucun des deux ne regarde — donc la seconde entrée composerait
-      l'identifiant de la **forme nue** et porterait le **même libellé** qu'elle. Deux entrées
-      identiques dont l'une envoie un geste que le joueur n'a pas demandé : c'est pire qu'une
-      absence, et ce module refuse déjà la légalité dérivée pour cette raison exacte.
-
-      Ce qu'une spécification doit trancher, et c'est le `#deux-formes-un-menu` de la task-42 rouvert
-      avec un occupant réel : **le suffixe est une décision d'écran** (` avec [Accelerate]` est
-      écrit à la main, entre crochets parce que la carte l'imprime ainsi), donc chaque coût
-      additionnel en demande un — et le serveur ne sert **aucun libellé**, seulement l'identifiant du
-      coût. Trois questions : d'où vient le mot affiché, ce que l'entrée dit du **montant** (que le
-      payload ne sert pas non plus), et comment l'écran énumère une clef de coût sans en tenir une
-      liste — le moteur en a **trois** depuis la task-143 (`accelerate`, `repeat`, `additional`) et
-      l'ajout d'un quatrième ne doit pas demander une ligne de JS.
-
-      **⚠️ ET LE TROISIÈME EST ARRIVÉ SANS QUE RIEN NE LE LISE** (task-143, **zéro ligne de JS
-      écrite**) : `gestures` porte désormais la clef `additional` par présence, servie exactement
-      comme les deux autres ({@see RiftboundTurnActions} — « *la clef est le coût LUI-MÊME et jamais
-      un littéral* »), et `context-menu.js` lit toujours `gesture.accelerate` par littéral. Ce qu'il
-      ajoute à la question ci-dessus est un **libellé que la carte n'imprime pas entre crochets** :
-      `[Accelerate]` et `[Repeat]` sont des mots-clefs imprimés, un coût de la 356.2.b n'a aucun nom
-      — l'écran devra dire « en défaussant une carte », « en payant 3 XP » ou « en tuant une unité
-      amie » à partir d'un identifiant qui ne dit que « oui ».
+- [ ] **DÉCLARER un coût additionnel optionnel — le menu en donne une entrée par forme servie**
+      (`context-menu.js` `#les-couts-declares`, task-174). La clef du coût est lue par sa valeur `true`
+      et jamais par un littéral, donc `accelerate`, `repeat`, `additional` et un quatrième à venir se
+      composent sans une ligne de JS ; `play:{instance}:repeat` part **sans destination** (820). Aucun
+      siège CPU ne déclare — la forme nue reste en tête de l'offre (`RiftboundTurnActions`
+      `#une-action-par-forme`, mesures des [task-82](../../../../docs/tasks/task-82-executer-n-fois.md) et
+      [task-143](../../../../docs/tasks/task-143-le-cout-additionnel-ecrit-sur-la-carte.md)). **Ce qui reste ouvert** : le suffixe est une décision d'écran (` avec [Accelerate]`,
+      ` avec [Repeat]`, entre crochets parce que la carte les imprime), et le coût qu'une carte écrit
+      elle-même (356.2.b) n'a aucun mot imprimé — l'entrée dit « en payant son coût additionnel » sans
+      dire ce qu'il coûte ni son montant, que le payload ne sert pas. Aucun plateau pré-monté ne
+      déclare un coût dans un navigateur : l'entrée est gardée en unitaire.

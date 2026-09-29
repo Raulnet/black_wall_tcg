@@ -262,8 +262,8 @@ final readonly class RiftboundSeatGestures
         }
 
         // 477.2 (task-149) — la carte du TEXTE d'une capacité EMPRUNTÉE, recopiée de l'offre pour
-        // composer `activate:{i}:borrowed:{cardId}:{n}` (`RiftboundTurnActions` `#emprunte`). Le
-        // navigateur ne la lit pas encore : une remontée consignée (`plateau.md`).
+        // composer `activate:{i}:borrowed:{cardId}:{n}` (`RiftboundTurnActions` `#emprunte`) ; le
+        // menu contextuel la lit et nomme l'entrée par la carte prêteuse (`context-menu.js` `#emprunter`).
         if (is_string($action['borrowedCardId'] ?? null)) {
             $gesture['borrowedCardId'] = $action['borrowedCardId'];
         }

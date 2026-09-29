@@ -81,7 +81,7 @@ source exceptée (`RiftboundActivations` `#emprunter`), et l'identifiant gagne u
 s'épuise, « *me* » la désigne, 359.3.f.1) et porte `borrowedCardId`, que `ChainItem::effectAddress()`
 lit pour recompiler le texte ; le coût, la reprise et le paiement relisent la capacité dans la liste
 de cette carte-là. **Seules les capacités IMPRIMÉES sont prêtées** : deux emprunteurs face à face ne
-se prêtent rien. Le navigateur ne compose pas encore l'identifiant emprunté — remontée consignée
+se prêtent rien. Le menu contextuel compose l'identifiant emprunté et nomme la carte prêteuse
 (`../plateau.md#emprunter-au-navigateur`).
 
 **`[Reaction]` se lit DEUX fois et c'est voulu** : `RiftboundEffectCompiler` l'**ignore** en
