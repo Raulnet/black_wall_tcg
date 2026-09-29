@@ -1984,8 +1984,15 @@ final readonly class RiftboundPlayCardAction
         string $instanceId,
     ): CardInstance {
         [$item] = $this->resolving($board);
+        $effect = $this->suspendedEffect($board) ?? throw new \LogicException(
+            'Rule 340.1: the resolving effect vanished between two reads of the same board.',
+        );
 
-        $card = $board->player($suspended->seatIndex)->mainDeck->find($instanceId)
+        // `PoolSelection` `#le-lot-dun-autre` (task-161) — le lot peut être au dessus du deck d'en face.
+        $pool = ($effect->steps[$suspended->stepIndex] ?? null)?->poolSelectionStep()?->fromPool;
+        $deck = $pool?->deckOf($board, $suspended->seatIndex) ?? $suspended->seatIndex;
+
+        $card = $board->player($deck)->mainDeck->find($instanceId)
             ?? throw new TurnRuleViolationException(
                 sprintf('Rule 436.1: "%s" is not among the cards being looked at.', $instanceId),
                 '436.1',
@@ -1996,9 +2003,7 @@ final readonly class RiftboundPlayCardAction
             $board,
             $seatIndex,
             $item,
-            $this->suspendedEffect($board) ?? throw new \LogicException(
-                'Rule 340.1: the resolving effect vanished between two reads of the same board.',
-            ),
+            $effect,
             $this->targets->chosenOn($item),
             $instanceId,
         );

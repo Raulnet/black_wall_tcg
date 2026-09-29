@@ -355,6 +355,13 @@ final readonly class PlayCard
 
         $origin->remove($instanceId);
         $card->moveTo(ZoneId::Chain);
+        // <a id="qui-joue-controle"></a>
+        // 191.1 / 191.3 (task-161) — « *When a player Plays … a Card …, they are established as that
+        // Game Object's Controller* » : le siège qui joue, pas le propriétaire. Les deux ne
+        // diffèrent que pour une carte jouée depuis la zone d'un AUTRE (`Blind Fury`, le Bannissement
+        // de l'adversaire — `PoolSelection` `#le-lot-dun-autre`) ; partout ailleurs l'écriture ne
+        // change rien.
+        $card->setController($seatIndex);
         $game->chain()->zone->add($card);
 
         // 829.1.c.1 — POUR QUOI la carte est jouée, à côté de D'OÙ elle vient : c'est ce champ
@@ -3134,12 +3141,18 @@ final readonly class PlayCard
             ?? throw new \LogicException('Rule 411.1: no reader of what each player may designate.');
         $order = $this->seatsInTurnOrder($game, $this->firstOfEachSeat($game, $item, $step));
 
+        // `EffectStep` `#les-autres-choisissent` (task-161) — « *each OTHER player* » : le contrôleur
+        // ne désigne rien.
+        if ($step->othersChooseForTheController) {
+            $order = array_values(array_filter($order, static fn (int $seat): bool => $seat !== $item->controllerIndex));
+        }
+
         foreach ($order as $seatIndex) {
             if (array_key_exists(EachSeatDesignation::key($stepIndex, $seatIndex), $item->choices())) {
                 continue;
             }
 
-            if ($eachSeat->candidates($game, $seatIndex, $requirement) === []) {
+            if ($eachSeat->candidates($game, $seatIndex, $requirement, ...self::eachSeatViewpoint($item, $step, $stepIndex)) === []) {
                 $item->choose(EachSeatDesignation::key($stepIndex, $seatIndex), '');
 
                 continue;
@@ -3177,6 +3190,19 @@ final readonly class PlayCard
         }
 
         return false;
+    }
+
+    /**
+     * `EffectStep` `#les-autres-choisissent` — d'où se lit la population d'un siège qui désigne : son
+     * propre point de vue, ou celui du contrôleur du sort sans les objets déjà désignés à ce rang.
+     *
+     * @return array{describedFor: int|null, alreadyChosen: list<string>}
+     */
+    public static function eachSeatViewpoint(ChainItem $item, EffectStep $step, int $stepIndex): array
+    {
+        return $step->othersChooseForTheController
+            ? ['describedFor' => $item->controllerIndex, 'alreadyChosen' => EachSeatDesignation::chosenAt($item->choices(), $stepIndex)]
+            : ['describedFor' => null, 'alreadyChosen' => []];
     }
 
     /**
@@ -3227,9 +3253,11 @@ final readonly class PlayCard
             ?? throw new \LogicException('Rule 411.1: this step is not designated by each player.');
         $eachSeat = $this->eachSeat
             ?? throw new \LogicException('Rule 411.1: no reader of what each player may designate.');
+        $item = $game->topChainItem()
+            ?? throw new \LogicException('Rule 340.1: there is no Chain Item to resolve.');
         $admitted = array_map(
             static fn (CardInstance $card): string => $card->instanceId,
-            $eachSeat->candidates($game, $seatIndex, $requirement),
+            $eachSeat->candidates($game, $seatIndex, $requirement, ...self::eachSeatViewpoint($item, $step, $suspended->stepIndex)),
         );
 
         // 411.1 — « *each player MAY* » : répondre « rien » est une réponse (`EffectStep`
@@ -3246,8 +3274,6 @@ final readonly class PlayCard
             );
         }
 
-        $item = $game->topChainItem()
-            ?? throw new \LogicException('Rule 340.1: there is no Chain Item to resolve.');
         $item->choose(EachSeatDesignation::key($suspended->stepIndex, $seatIndex), $instanceId);
 
         if ($this->openEachSeatDesignation($game, $item, $step, $suspended->stepIndex, true)) {
@@ -3308,7 +3334,9 @@ final readonly class PlayCard
         // Le dessus du deck est la FIN de la liste, lue à l'envers : le MÊME ordre de REGARD que
         // `EffectExecutor::reveal()` et que les candidates de l'énumérateur
         // ({@see \App\Plugin\Riftbound\Game\Effect\PoolCandidates} `#le-dessus-dabord`).
-        $revealed = $this->poolCandidates->lookedAt($game, $seatIndex, $this->poolCandidates->sizeOf($game, $seatIndex, $pool));
+        // `PoolSelection` `#le-lot-dun-autre` — c'est le propriétaire du deck qui révèle (424.1).
+        $deck = $pool->deckOf($game, $seatIndex);
+        $revealed = $this->poolCandidates->lookedAt($game, $deck, $this->poolCandidates->sizeOf($game, $seatIndex, $pool));
 
         if ($revealed === []) {
             // Un deck vide ne crie pas : un événement sans participant dirait qu'une révélation a
@@ -3318,7 +3346,7 @@ final readonly class PlayCard
 
         $game->emit(new EmittedEvent(
             GameEvent::Reveal,
-            $seatIndex,
+            $deck,
             null,
             array_map(static fn (CardInstance $card): string => $card->instanceId, $revealed),
         ));
@@ -3344,7 +3372,8 @@ final readonly class PlayCard
         PoolSelection $pool,
         ?string $taken,
     ): void {
-        $player = $game->player($seatIndex);
+        // `PoolSelection` `#le-lot-dun-autre` — le reste retourne au deck d'où il vient (416.1.b).
+        $player = $game->player($pool->deckOf($game, $seatIndex));
         $rest = $this->poolCandidates->rest($game, $seatIndex, $pool, $taken);
 
         if ($rest === []) {
@@ -3406,7 +3435,7 @@ final readonly class PlayCard
             return $this->holdFromPool($game, $seatIndex, $item, $step, $pool, $suspended->stepIndex, $instanceId);
         }
 
-        if ($instanceId !== null && $game->player($seatIndex)->mainDeck->find($instanceId) === null) {
+        if ($instanceId !== null && $game->player($pool->deckOf($game, $seatIndex))->mainDeck->find($instanceId) === null) {
             // La garde de ZONE, la stance de `takeRevealed()` : une liste peut être contournée,
             // une règle non.
             throw new TurnRuleViolationException(
@@ -4693,7 +4722,16 @@ final readonly class PlayCard
             // soient : le Bannissement n'est une origine pour PERSONNE (427.4.a), et ce qui
             // l'ouvre est le `banish` que le pas précédent vient d'exécuter sur cette carte
             // ({@see LimitedPlay} `#la-quatrieme-origine`). Aucune offre ne la porte.
+            // 427.1 / 108.6.a (task-161) — la carte est au Bannissement de son PROPRIÉTAIRE, qui
+            // n'est pas toujours le siège qui joue (`Blind Fury` joue la carte d'en face,
+            // `PoolSelection` `#le-lot-dun-autre`) : chaque Bannissement est lu, le sien d'abord.
             $zones[] = $player->banishment;
+
+            foreach ($game->players() as $owner) {
+                if ($owner->index !== $seatIndex) {
+                    $zones[] = $owner->banishment;
+                }
+            }
         }
 
         foreach ($zones as $zone) {

@@ -8,6 +8,7 @@ use App\Plugin\Riftbound\Game\Boardgame;
 use App\Plugin\Riftbound\Game\Effect\CompiledEffect;
 use App\Plugin\Riftbound\Game\Effect\EffectStep;
 use App\Plugin\Riftbound\Game\Play\EachSeatDesignation;
+use App\Plugin\Riftbound\Game\Play\PlayCard;
 use App\Plugin\Riftbound\Game\Play\SuspendedResolution;
 
 /**
@@ -50,9 +51,11 @@ final readonly class RiftboundEachSeatChoice
             return null;
         }
 
+        $item = $board->topChainItem();
+        $viewpoint = $item === null ? [] : PlayCard::eachSeatViewpoint($item, $step, $suspended->stepIndex);
         $actions = $this->actions->forHand(
             $suspended->stepIndex,
-            $this->cards->describe($this->designation->candidates($board, $suspended->seatIndex, $requirement)),
+            $this->cards->describe($this->designation->candidates($board, $suspended->seatIndex, $requirement, ...$viewpoint)),
         );
 
         // <a id="decliner"></a>

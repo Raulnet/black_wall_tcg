@@ -43,7 +43,9 @@ final class OvertOperationForEachTest extends KernelTestCase
         self::assertInstanceOf(ForEachInstruction::class, $compiled->effect->steps[0]->effect);
         self::assertCount(2, $compiled->effect->steps, '« Then buff all friendly units » est le rang suivant');
 
-        foreach (['ven-090-166' => 'each_player', 'ogn-244-298' => 'each_player', 'ogn-237-298' => 'all_opponents', 'unl-164-219' => 'each_player'] as $cardId => $role) {
+        // `King's Edict` (ogn-237-298) a quitté cette liste (task-161) : son `for_each` sur les
+        // adversaires est lu avec le `kill` qui le suit (`RiftboundEffectCompiler` `#les-autres-choisissent`).
+        foreach (['ven-090-166' => 'each_player', 'ogn-244-298' => 'each_player', 'unl-164-219' => 'each_player'] as $cardId => $role) {
             $refused = $this->compiler()->compile($cardId);
             self::assertFalse($refused->isExecutable, $cardId);
             self::assertSame(EffectCompilationRefusal::UnsupportedNode, $refused->refusal, $cardId);

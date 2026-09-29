@@ -3655,6 +3655,69 @@ final readonly class RiftboundEffectCompiler
     }
 
     /**
+     * <a id="les-autres-choisissent"></a>
+     * **411.1 / 355.10.e / 303.2.a — « *Starting with the next player, each other player chooses a
+     * unit you don't control that hasn't been chosen for this spell. Kill those units.* »**
+     * (`King's Edict`, task-161).
+     *
+     * Un `for_each` sur les ADVERSAIRES (`all_opponents`) dont le corps DÉSIGNE (`choose`), suivi
+     * d'un `kill` de cette liaison : c'est la forme de `Cull the Weak` (`#chaque-joueur-tue`) vue
+     * de l'autre côté — les autres choisissent, le contrôleur tue. Ce n'est pas une cible (355.10.e) :
+     * rien n'est demandé à l'étape 2, et le pas unique porte `eachSeatDesignates`, lu du point de vue
+     * du contrôleur (« *you don't control* », la grammaire écrit `enemy`) avec l'exclusion de ce qui a
+     * déjà été choisi pour ce sort (`EffectStep` `#les-autres-choisissent`). Toute autre forme rend
+     * zéro et garde son chemin — et son refus, `for_each:reference:{rôle}`.
+     *
+     * @param list<mixed>      $siblings
+     * @param list<EffectStep> $steps
+     */
+    private function chosenByTheOthersInto(array $siblings, int $at, array &$steps): int
+    {
+        $each = $siblings[$at] ?? null;
+        $kill = $siblings[$at + 1] ?? null;
+        $choose = is_array($each['effect'] ?? null) ? $each['effect'] : [];
+        $target = is_array($choose['target'] ?? null) ? $choose['target'] : [];
+        $binding = $target['bindingId'] ?? null;
+        $filter = is_array($target['filter'] ?? null) ? $target['filter'] : [];
+
+        if (!is_array($each) || !is_array($kill) || ($each['kind'] ?? null) !== 'for_each'
+            || ($each['each']['reference']['role'] ?? null) !== 'all_opponents'
+            || ($choose['kind'] ?? null) !== 'choose' || !is_string($binding)
+            || ($kill['effectId'] ?? null) !== ExecutableEffect::Kill->value
+            || ($kill['target']['reference']['role'] ?? null) !== 'target_binding'
+            || ($kill['target']['reference']['targetBindingId'] ?? null) !== $binding
+            || ($kill['_unparsedContext'] ?? []) !== [] || ($kill['source'] ?? null) !== null
+        ) {
+            return 0;
+        }
+
+        $types = is_array($filter['cardTypeIds'] ?? null) ? array_values(array_map(strval(...), $filter['cardTypeIds'])) : [];
+        $excludes = $filter['excludes'] ?? null;
+        unset($filter['cardTypeIds'], $filter['controller'], $filter['excludes']);
+
+        if ($types === [] || ($target['determiner'] ?? null) !== self::SUPPORTED_DETERMINER
+            || ($target['quantity'] ?? null) !== null || ($target['zone'] ?? null) !== null
+            || !in_array($target['filter']['controller'] ?? null, [null, 'enemy'], true)
+            || ($excludes !== null && $excludes !== ['role' => 'target_binding', 'targetBindingId' => $binding])
+            || array_filter($filter, static fn (mixed $value): bool => $value !== null && $value !== []) !== []
+        ) {
+            throw new EffectNotCompilable(EffectCompilationRefusal::UnsupportedField, 'for_each:all_opponents:choose');
+        }
+
+        $steps[] = new EffectStep(
+            ExecutableEffect::Kill,
+            eachSeatDesignates: new TargetRequirement(
+                $types,
+                ($target['filter']['controller'] ?? null) === 'enemy' ? TargetController::Enemy : null,
+            ),
+            startsWithNextPlayer: true,
+            othersChooseForTheController: true,
+        );
+
+        return 2;
+    }
+
+    /**
      * **702.2.b — la population d'un « *spend a buff* » qui désigne** : une unité que ce siège
      * contrôle et qui porte un buff, ce que la règle dit et que la clause n'écrit pas (`a`, filtre
      * vide). La forme est celle d'`AdditionalCostShape` `#le-buff-se-lit-ici` ; une clause qui
@@ -6714,6 +6777,9 @@ final readonly class RiftboundEffectCompiler
                 // 702.2.b / 702.3 / 355.13 — « *spend any number of buffs. For each buff spent, …* »
                 // (`Albus Ferros`, task-158, `#des-buffs-depenses`) : deux nœuds, un geste.
                 $read = $read > 0 ? $read : $this->spentBuffsInto($siblings, $taken, $steps, $bindings, $looksBack);
+                // 411.1 / 355.10.e — « *each other player chooses a unit you don't control …. Kill
+                // those units* » (`King's Edict`, task-161, `#les-autres-choisissent`) : deux nœuds, un geste.
+                $read = $read > 0 ? $read : $this->chosenByTheOthersInto($siblings, $taken, $steps);
 
                 if ($read > 0) {
                     $taken += $read;
@@ -8125,6 +8191,15 @@ final readonly class RiftboundEffectCompiler
             return 0;
         }
 
+        // `PoolSelection` `#le-lot-dun-autre` (task-161) — le deck d'en face n'est lu que si « *their* »
+        // désigne exactement la carte prise, et que la prise la BANNIT d'abord : c'est du Bannissement
+        // de son propriétaire que le contrôleur la joue (427.1). Toute autre forme garde son refus.
+        if ($look['ownerBinding'] !== null
+            && ($take['binding'] !== $look['ownerBinding'] || !$take['banishes'])
+        ) {
+            return 0;
+        }
+
         // 359.3.f.1 — « *If the played card is a unit, you may play it **here*** » (`Rek'Sai`) ne
         // rejoue pas la carte : il dit OÙ elle entre (⚖️ n°2 de la task-136). Le nœud est donc
         // consommé par la case et jamais par un second `play`, qui poserait deux fois une carte
@@ -8140,6 +8215,7 @@ final readonly class RiftboundEffectCompiler
             $rest,
             $take['types'],
             mightBound: $take['mightBound'] ?? null,
+            fromOpponent: $look['ownerBinding'] !== null,
         );
         // 383.3.a.3 — « *YOU MAY reveal the top 2* » (`Rek'Sai`) : la porte de tête est un oui/non
         // SANS coût, donc c'est le drapeau du pas et non une {@see CostGatedInstruction}. Décliner
@@ -8568,7 +8644,7 @@ final readonly class RiftboundEffectCompiler
      *
      * @param array<string, mixed> $node
      *
-     * @return array{binding: string, size: int, public: bool, optional: bool, cost: mixed}|null
+     * @return array{binding: string, size: int, public: bool, optional: bool, cost: mixed, ownerBinding: string|null}|null
      */
     private function poolLookAt(array $node): ?array
     {
@@ -8606,13 +8682,21 @@ final readonly class RiftboundEffectCompiler
         $binding = $target['bindingId'] ?? null;
         $amount = $target['quantity']['amount'] ?? null;
 
+        // `PoolSelection` `#le-lot-dun-autre` (task-161) — « *Each opponent reveals the top card of
+        // THEIR Main Deck* » : le `source` dit QUI révèle, et « *their* » est écrit par la grammaire
+        // vers la prise qui suit (la référence AVANT de `Promising Future`, `#chaque-joueur-regarde-puis-joue`).
+        // L'appelant vérifie que cette liaison est bien celle de la prise.
+        $fromOpponent = ($inner['source']['role'] ?? null) === 'all_opponents'
+            && ($zone['owner']['role'] ?? null) === self::TARGET_BINDING_ROLE
+            && is_string($zone['owner']['targetBindingId'] ?? null);
+
         if (!is_string($binding)
             || !is_int($amount)
             || $amount < 1
             || ($target['determiner'] ?? null) !== 'exactly'
             || ($target['filter']['cardTypeIds'] ?? []) !== []
             || ($zone['zoneId'] ?? null) !== ZoneId::MainDeck->value
-            || ($zone['owner']['role'] ?? null) !== self::CONTROLLER_ROLE
+            || (($zone['owner']['role'] ?? null) !== self::CONTROLLER_ROLE && !$fromOpponent)
             || ($zone['position'] ?? null) !== 'top'
         ) {
             return null;
@@ -8627,6 +8711,7 @@ final readonly class RiftboundEffectCompiler
             // candidates ({@see \App\Plugin\Riftbound\Game\Effect\PoolSelection} `#le-masquage-suit-le-regard`).
             'public' => $effectId === ExecutableEffect::Reveal->value,
             'cost' => $cost,
+            'ownerBinding' => $fromOpponent ? $zone['owner']['targetBindingId'] : null,
         ];
     }
 
@@ -8791,7 +8876,12 @@ final readonly class RiftboundEffectCompiler
         $filter = is_array($target['filter'] ?? null) ? $target['filter'] : [];
         $types = is_array($filter['cardTypeIds'] ?? null) ? array_values(array_map(strval(...), $filter['cardTypeIds'])) : [];
 
-        if (($node['optional'] ?? null) !== true
+        // 355.5 (task-161) — « *CHOOSE one and banish it, then play it* » (`Blind Fury`) n'est pas un
+        // « you may » : la même prise, obligatoire. Un « *up to one* » obligatoire ne se lit pas.
+        $optional = ($node['optional'] ?? null) === true;
+
+        if (!in_array($node['optional'] ?? null, [true, false], true)
+            || (!$optional && $determiner !== 'a')
             || ($node['else'] ?? null) !== null
             || ($cost['kind'] ?? null) !== ExecutableEffect::Banish->value
             || !is_string($binding)
@@ -8816,7 +8906,7 @@ final readonly class RiftboundEffectCompiler
         return [
             'effectId' => ExecutableEffect::Play->value,
             'node' => $then,
-            'optional' => true,
+            'optional' => $optional,
             'binding' => $binding,
             'banishes' => true,
             'types' => $types,

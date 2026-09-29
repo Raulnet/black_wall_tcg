@@ -48,10 +48,25 @@ final readonly class EachSeatDesignation
      * **Les objets du Board que ce siège peut désigner** (107.1.c, 189) — ceux qu'il CONTRÔLE quand la
      * clause le dit —, les Bases d'abord puis les Battlefields dans leur ordre.
      *
+     * **`King's Edict`** (task-161, `EffectStep` `#les-autres-choisissent`) : la population se lit
+     * depuis un AUTRE siège que celui qui désigne (« *a unit YOU don't control* », le contrôleur du
+     * sort — `$describedFor`), et un objet déjà désigné à ce rang n'est plus offert (`$alreadyChosen`).
+     *
+     * @param int|null     $describedFor  740.1.a — le siège du point de vue duquel le contrôleur se
+     *                                    lit, `null` pour le siège qui désigne
+     * @param list<string> $alreadyChosen « *that hasn't been chosen for this spell* »
+     *
      * @return list<CardInstance>
      */
-    public function candidates(Boardgame $game, int $seatIndex, TargetRequirement $requirement): array
-    {
+    public function candidates(
+        Boardgame $game,
+        int $seatIndex,
+        TargetRequirement $requirement,
+        ?int $describedFor = null,
+        array $alreadyChosen = [],
+    ): array {
+        $viewpoint = $describedFor ?? $seatIndex;
+
         $board = [];
 
         foreach ($game->players() as $player) {
@@ -66,7 +81,8 @@ final readonly class EachSeatDesignation
         // borne rien : le contrôleur se lit relativement au siège qui désigne.
         return array_values(array_filter(
             $board,
-            fn (CardInstance $card): bool => ($requirement->controller?->admits($seatIndex, $card->controllerIndex()) ?? true)
+            fn (CardInstance $card): bool => ($requirement->controller?->admits($viewpoint, $card->controllerIndex()) ?? true)
+                && !in_array($card->instanceId, $alreadyChosen, true)
                 && array_filter(
                     $this->printed->cardTypesOf($card),
                     static fn (string $type): bool => $requirement->admitsType($type),
@@ -81,5 +97,27 @@ final readonly class EachSeatDesignation
     public static function key(int $rank, int $seatIndex): string
     {
         return sprintf('designated:%d:%d', $rank, $seatIndex);
+    }
+
+    /**
+     * **« *that hasn't been chosen for this spell* »** (`King's Edict`, task-161) — les objets que les
+     * sièges ont déjà désignés à ce rang, lus sur les choix de l'item (355.15).
+     *
+     * @param array<string, mixed> $choices
+     *
+     * @return list<string>
+     */
+    public static function chosenAt(array $choices, int $rank): array
+    {
+        $prefix = sprintf('designated:%d:', $rank);
+        $chosen = [];
+
+        foreach ($choices as $key => $value) {
+            if (str_starts_with((string) $key, $prefix) && is_string($value) && $value !== '') {
+                $chosen[] = $value;
+            }
+        }
+
+        return $chosen;
     }
 }

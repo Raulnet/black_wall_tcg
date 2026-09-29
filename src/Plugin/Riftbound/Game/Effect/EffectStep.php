@@ -512,6 +512,17 @@ final readonly class EffectStep
          * fond ({@see \App\Plugin\Riftbound\Service\GameSetup\ToOrFromBaseShape}).
          */
         public bool $movesToOrFromBase = false,
+        /**
+         * <a id="les-autres-choisissent"></a>
+         * **411.1 / 355.10.e / 303.2.a — « *Starting with the next player, each OTHER player chooses a
+         * unit YOU don't control that hasn't been chosen for this spell. Kill those units* »**
+         * (`King's Edict`, task-161) : les sièges qui désignent sont les AUTRES que le contrôleur,
+         * en partant du suivant ; la population se lit du point de vue du CONTRÔLEUR (740.1.a,
+         * « *you* »), et un objet déjà désigné à ce rang n'est plus offert (« *hasn't been chosen
+         * for this spell* », une mémoire de l'item — les clefs `designated:{rang}:{siège}`). Le
+         * contrôleur ne choisit rien. Posé seulement avec {@see $eachSeatDesignates}.
+         */
+        public bool $othersChooseForTheController = false,
     ) {
         $this->assertCoherent();
 
@@ -529,6 +540,10 @@ final readonly class EffectStep
 
         if ($exchangesWithSource && ($effect !== ExecutableEffect::Move || $requirement === null)) {
             throw new \LogicException('Rule 420.1: only a Move that designates an object exchanges it with its source.');
+        }
+
+        if ($othersChooseForTheController && $eachSeatDesignates === null) {
+            throw new \LogicException('Rule 411.1: only a step each player designates lets the other players choose.');
         }
 
         if ($eachSeatMay && $eachSeatDesignates === null) {
@@ -667,6 +682,7 @@ final readonly class EffectStep
             movesToDefendedBattlefield: $this->movesToDefendedBattlefield,
             destinationIsBattlefield: $this->destinationIsBattlefield,
             movesToOrFromBase: $this->movesToOrFromBase,
+            othersChooseForTheController: $this->othersChooseForTheController,
             discardsWholeHand: $this->discardsWholeHand,
             // 124 — la destination ne porte aucun RANG et ne dépend d'aucun montant : elle se
             // recopie telle quelle, et un pas qui la perdrait ne saurait plus où envoyer sa carte
@@ -745,6 +761,7 @@ final readonly class EffectStep
             movesToDefendedBattlefield: $this->movesToDefendedBattlefield,
             destinationIsBattlefield: $this->destinationIsBattlefield,
             movesToOrFromBase: $this->movesToOrFromBase,
+            othersChooseForTheController: $this->othersChooseForTheController,
             discardsWholeHand: $this->discardsWholeHand,
             // 124 — la destination ne porte aucun RANG et ne dépend d'aucun montant : elle se
             // recopie telle quelle, et un pas qui la perdrait ne saurait plus où envoyer sa carte
@@ -799,6 +816,7 @@ final readonly class EffectStep
             movesToDefendedBattlefield: $this->movesToDefendedBattlefield,
             destinationIsBattlefield: $this->destinationIsBattlefield,
             movesToOrFromBase: $this->movesToOrFromBase,
+            othersChooseForTheController: $this->othersChooseForTheController,
             discardsWholeHand: $this->discardsWholeHand,
             // 124 — la destination ne porte aucun RANG et ne dépend d'aucun montant : elle se
             // recopie telle quelle, et un pas qui la perdrait ne saurait plus où envoyer sa carte

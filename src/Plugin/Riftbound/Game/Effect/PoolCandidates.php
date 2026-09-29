@@ -68,7 +68,8 @@ final readonly class PoolCandidates
             throw new \LogicException('Rule 436.1: this step does not select a card from a looked-at pool.');
         }
 
-        $looked = $this->lookedAt($game, $seatIndex, $this->sizeOf($game, $seatIndex, $pool));
+        // `PoolSelection` `#le-lot-dun-autre` — le deck regardé peut être celui d'en face.
+        $looked = $this->lookedAt($game, $pool->deckOf($game, $seatIndex), $this->sizeOf($game, $seatIndex, $pool));
 
         if ($step->effect !== ExecutableEffect::Play) {
             // 124 — « *Put 1 into your hand* » prend n'importe quelle carte : une zone d'arrivée
@@ -126,7 +127,7 @@ final readonly class PoolCandidates
      */
     public function rest(Boardgame $game, int $seatIndex, PoolSelection $pool, ?string $taken): array
     {
-        $looked = $this->lookedAt($game, $seatIndex, $this->sizeOf($game, $seatIndex, $pool));
+        $looked = $this->lookedAt($game, $pool->deckOf($game, $seatIndex), $this->sizeOf($game, $seatIndex, $pool));
 
         return array_values(array_filter(
             $looked,
@@ -149,7 +150,7 @@ final readonly class PoolCandidates
             return $pool->size;
         }
 
-        $fromTheTop = array_reverse($game->player($seatIndex)->mainDeck->cards());
+        $fromTheTop = array_reverse($game->player($pool->deckOf($game, $seatIndex))->mainDeck->cards());
 
         foreach ($fromTheTop as $rank => $card) {
             if (array_intersect($pool->untilCardTypeIds, $this->printed->cardTypesOf($card)) !== []) {

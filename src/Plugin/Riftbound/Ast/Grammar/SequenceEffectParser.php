@@ -113,6 +113,8 @@ final class SequenceEffectParser
         $steps = [];
         /** @var list<string> bindings minted by a Choose that picks a PLAYER, not an object */
         $playerChooseBindingIds = [];
+        /** @var list<int> steps whose pool selection a "Choose one and …" made mandatory (task-161) */
+        $choseExactlyOneAt = [];
         $i = 0;
         $count = count($sentences);
 
@@ -247,6 +249,21 @@ final class SequenceEffectParser
             if ($scoreIfTags !== null) {
                 $steps[] = $scoreIfTags;
                 $i++;
+                continue;
+            }
+
+            // "Each opponent reveals the top card of their Main Deck. CHOOSE ONE AND BANISH IT, then
+            // play it, ignoring its cost." (Blind Fury ogn-025-298, task-161) - the partitive "one" of
+            // the pool, with the verb deferred behind "and ... it". Normalised into the sentence it
+            // means ("Banish one, then play it, ...") and re-dispatched, so the pool machinery below
+            // reads it exactly as it reads Void Burrower's "banish one" - one path, not two. "Choose"
+            // is not a "may" (355.5): the partitive's up-to-one is tightened to exactly one after the
+            // loop. The generic Choose branch below used to swallow the whole clause and keep only an
+            // empty `choose`, with no diagnostic.
+            $partitive = $this->chooseOneAndActOnIt($sentence, $steps);
+            if ($partitive !== null) {
+                $sentences[$i] = $partitive;
+                $choseExactlyOneAt[] = count($steps);
                 continue;
             }
 
@@ -967,6 +984,12 @@ final class SequenceEffectParser
         // "Kill a friendly unit. ... a unit that has Might up to 1 more than THE KILLED UNIT"
         // (Baited Hook, task-158) - resolved before any pool or antecedent pass can claim it.
         $steps = $this->resolveKilledUnitReferences($steps);
+
+        foreach ($choseExactlyOneAt as $at) {
+            if (isset($steps[$at])) {
+                $steps[$at] = $this->exactlyOneFromThePool($steps[$at]);
+            }
+        }
 
         $poolAntecedentBindingId = null;
         foreach ($steps as $step) {
@@ -2024,6 +2047,81 @@ final class SequenceEffectParser
         }
 
         return [['kind' => 'choose', 'target' => $target], $action];
+    }
+
+    /**
+     * "Choose one and VERB it, …" after a pool, rewritten into "VERB one, …" (see the call site).
+     * `null` for every other sentence - including any Choose that is not the bare partitive, or
+     * one with no pool before it, so nothing but the pool's own selection is ever rewritten.
+     *
+     * @param list<LexicalToken>         $sentence
+     * @param list<array<string, mixed>> $steps
+     *
+     * @return list<LexicalToken>|null
+     */
+    private function chooseOneAndActOnIt(array $sentence, array $steps): ?array
+    {
+        $words = [];
+        foreach ($sentence as $position => $token) {
+            if ($token->type !== LexicalTokenType::Punctuation) {
+                $words[] = $position;
+            }
+        }
+
+        $canon = $this->canonicalWords($sentence);
+        if (array_slice($canon, 0, 3) !== ['chosen', 'one', 'and'] || ($canon[4] ?? null) !== 'it') {
+            return null;
+        }
+
+        $pool = null;
+        foreach ($steps as $step) {
+            $pool ??= $this->findPoolBindingId($step);
+        }
+        if ($pool === null) {
+            return null;
+        }
+
+        return [
+            $sentence[$words[3]],
+            $sentence[$words[1]],
+            ...array_slice($sentence, $words[4] + 1),
+        ];
+    }
+
+    /**
+     * The pool selection a "Choose one and …" wrote, tightened from the partitive's up-to-one to
+     * exactly one (355.5: a Choose is made, not offered). The first selection drawn FROM the pool
+     * is the one - the same shape `bindFirstPoolSelection()` recognises.
+     *
+     * @param array<string, mixed> $node
+     *
+     * @return array<string, mixed>
+     */
+    private function exactlyOneFromThePool(array $node): array
+    {
+        $target = $node['target'] ?? null;
+        if (is_array($target) && is_array($target['fromAmong'] ?? null)
+            && ($target['determiner'] ?? null) === 'up_to'
+            && ($target['quantity']['amount'] ?? null) === 1
+        ) {
+            $node['target']['determiner'] = 'a';
+            $node['target']['quantity'] = null;
+
+            return $node;
+        }
+
+        foreach ($node as $key => $value) {
+            if (is_array($value)) {
+                $tightened = $this->exactlyOneFromThePool($value);
+                if ($tightened !== $value) {
+                    $node[$key] = $tightened;
+
+                    return $node;
+                }
+            }
+        }
+
+        return $node;
     }
 
     /**

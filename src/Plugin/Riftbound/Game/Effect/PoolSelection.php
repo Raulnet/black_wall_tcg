@@ -111,10 +111,29 @@ final readonly class PoolSelection
          * {@see PoolCandidates::forStep()}. `null` partout ailleurs.
          */
         public ?MightBound $mightBound = null,
+        /**
+         * <a id="le-lot-dun-autre"></a>
+         * **424.1 / 424.1.a.2 — « *Each OPPONENT reveals the top card of THEIR Main Deck* »** (`Blind
+         * Fury`, task-161) : le lot est au dessus du deck de l'ADVERSAIRE, le choix au contrôleur. Le
+         * moteur est un Duel (1v1), donc « *each opponent* » en nomme un. La carte prise quitte ce deck
+         * pour le Bannissement de SON propriétaire (427.1, 108.6.a), le reste retourne sous ce même
+         * deck (416.1.b). Lu par {@see self::deckOf()}, le lecteur unique du siège dont on regarde le
+         * deck. `false` partout ailleurs.
+         */
+        public bool $fromOpponent = false,
     ) {
         if ($size < 1) {
             throw new \InvalidArgumentException('Rule 436.1: a looked-at pool holds at least one card.');
         }
+    }
+
+    /**
+     * **`#le-lot-dun-autre` — le siège dont le Main Deck porte ce lot**, pour le siège qui choisit.
+     * Les deux ne diffèrent que sous `$fromOpponent`.
+     */
+    public function deckOf(\App\Plugin\Riftbound\Game\Boardgame $game, int $chooserIndex): int
+    {
+        return $this->fromOpponent ? $game->opponentOf($chooserIndex)->index : $chooserIndex;
     }
 
     /** 431.1.c — la taille de ce lot se lit-elle au deck (`#jusqua-un-type`) ? */
