@@ -132,7 +132,7 @@ final class GameSessionBattlefieldsTest extends WebTestCase
      *
      * Le **compte** voyage aux deux sièges — `count: 1` est un fait qu'un adversaire a le droit de
      * lire, la zone étant publique — et la **carte** n'est posée que pour le siège qui contrôle le
-     * lieu (107.3.c le rend seul capable d'y cacher quoi que ce soit). Pour l'autre, la clef `card`
+     * lieu (107.3.c le rend seul capable d'y cacher quoi que ce soit). Pour l'autre, la clef `cards`
      * est **ABSENTE** : « pas ta question », et jamais un `null`, qui se lirait « on a regardé, il
      * n'y a rien ».
      *
@@ -148,28 +148,28 @@ final class GameSessionBattlefieldsTest extends WebTestCase
         $mine = $this->projection($client, $sessionId)['battlefields'][0]['facedown'];
 
         self::assertSame(1, $mine['count'], '107.3.f : la ZONE est publique');
-        self::assertArrayHasKey('card', $mine, '107.3.c : je contrôle le lieu');
+        self::assertArrayHasKey('cards', $mine, '107.3.c : je contrôle le lieu');
         self::assertSame(
-            [
+            [[
                 'instanceId' => 'p0:' . self::HOST_UNIT . ':9',
                 'cardId' => self::HOST_UNIT,
                 'hiddenAtTurn' => 1,
                 // `pose()` met `gestures` sur TOUT nœud à `instanceId`, sans qu'une ligne ait été
-                // écrite pour celui-ci (`.agent/routing.md`) — et il vaut `[]` parce que rien
-                // n'offre de geste sur une carte face cachée : jouer DEPUIS la face cachée
-                // (811.1.b, seconde phrase) est la task-135. Le jour où elle arrivera, c'est cette
-                // clef-là qui portera le `play:`, sans une ligne de projection de plus.
+                // écrite pour celui-ci (`.agent/routing.md`). Il vaut `[]` ici parce que la carte
+                // a été cachée CE tour-ci : jouer depuis la face cachée (811.1.b, seconde phrase)
+                // n'est offert qu'à un tour ultérieur, et c'est cette clef qui porte alors le `play:`.
                 'gestures' => [],
-            ],
-            $mine['card'],
-            'l’identifiant de corpus, le tour d’arrivée (811.1.b), et rien d’autre',
+            ]],
+            $mine['cards'],
+            'une entrée par carte (107.3.b.1) : l’identifiant de corpus, le tour d’arrivée (811.1.b)',
         );
 
         $client->loginUser($this->userAt(1));
         $theirs = $this->projection($client, $sessionId)['battlefields'][0]['facedown'];
 
         self::assertSame(1, $theirs['count'], 'le compte voyage quand même');
-        self::assertArrayNotHasKey('card', $theirs, '107.3.f : la carte est PRIVÉE');
+        self::assertArrayNotHasKey('cards', $theirs, '107.3.f : la carte est PRIVÉE');
+        self::assertSame(['count'], array_keys($theirs), 'rien d’autre que le compte ne voyage');
     }
 
     /**
@@ -696,7 +696,31 @@ final class GameSessionBattlefieldsTest extends WebTestCase
      * `hiddenAtTurn` est posé parce que la relecture **LÈVE** sans lui (schéma 1.50,
      * `CardInstance` `#une-carte-cachee-muette-leve`), et la session passe par un snapshot.
      */
-    private function boardWithAHiddenCard(): Boardgame
+    /**
+     * <a id="deux-cartes-cachees"></a>
+     * **107.3.b.1 — une zone qui porte DEUX cartes les décrit toutes deux, dans l'ordre de la zone**
+     * (task-174). `card` ne décrivait que la première : la seconde, sans instance, n'avait aucun
+     * geste servi et restait injouable depuis l'écran alors que le moteur l'offre.
+     */
+    public function test_every_facedown_card_is_described_in_zone_order(): void
+    {
+        [$client, $sessionId] = $this->game($this->boardWithAHiddenCard(second: true));
+
+        $client->loginUser($this->userAt(0));
+        $mine = $this->projection($client, $sessionId)['battlefields'][0]['facedown'];
+
+        self::assertSame(2, $mine['count']);
+        self::assertSame(
+            ['p0:' . self::HOST_UNIT . ':9', 'p0:' . self::HOST_UNIT . ':8'],
+            array_column($mine['cards'], 'instanceId'),
+            'une entrée par carte comptée, jamais un tri',
+        );
+
+        $client->loginUser($this->userAt(1));
+        self::assertSame(['count' => 2], $this->projection($client, $sessionId)['battlefields'][0]['facedown']);
+    }
+
+    private function boardWithAHiddenCard(bool $second = false): Boardgame
     {
         $board = Boardgame::newDuel('m-facedown', 'Seat zero', 'Seat one', rngSeed: 4244);
 
@@ -706,6 +730,11 @@ final class GameSessionBattlefieldsTest extends WebTestCase
         $hidden = $this->instance(0, self::HOST_UNIT, ZoneId::FacedownZone, copy: 9);
         $hidden->markHiddenAt(1);
         $battlefield->facedownZone->add($hidden);
+        if ($second) {
+            $other = $this->instance(0, self::HOST_UNIT, ZoneId::FacedownZone, copy: 8);
+            $other->markHiddenAt(1);
+            $battlefield->facedownZone->add($other);
+        }
 
         $board->setBattlefields([$battlefield]);
         $board->markMulliganed(0);

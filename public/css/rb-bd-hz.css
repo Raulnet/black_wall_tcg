@@ -158,13 +158,38 @@
    occupe la case exactement, donc elle y est centrée sur les deux axes par
    construction. `height: auto` annule le 100 % du thème, devenu inutile.
 
-   ⚠️ AUCUN NŒUD NE PORTE ENCORE CETTE RÈGLE : la branche « occupée » n'est pas écrite,
-   faute de champ servi (`board.js` `#la-hz-na-aucun-producteur`). Elle est posée avec
-   la case parce qu'elle décrit ce que la case EST, et pas ce qu'un geste y met. */
+   La face est le DOS OFFICIEL (`hidden.js` `#le-dos-officiel`), une par carte que
+   `facedown.count` compte. **Deux cartes se décalent dans la même case** (107.3.b.1,
+   `Bandle Tree`) : chacune réduite du même pas et poussée de son rang, la première
+   en haut à gauche, la dernière en bas à droite — `--hz-i` est le rang, `--hz-n` le
+   compte, posés par `board.js`. À une carte, le pas s'annule et la face occupe la
+   case. ⚠️ REMONTÉE AU DESIGN : le thème n'a aucune pile de cartes dans UNE case ;
+   ce décalage est un symptôme, et le pas (28 % de la case) une valeur d'écran. */
 .rb-bd__hz > .rb-bd__face {
     position: absolute;
-    inset: 0;
+    inset:
+        calc(var(--hz-i, 0) * 28%)
+        calc((var(--hz-n, 1) - 1 - var(--hz-i, 0)) * 28%)
+        calc((var(--hz-n, 1) - 1 - var(--hz-i, 0)) * 28%)
+        calc(var(--hz-i, 0) * 28%);
     height: auto;
+}
+
+/* LE CONTRÔLEUR RELIT SA CARTE — et lui seul (⚖️ n°1 de la task-174, `hidden.js`
+   `#le-controleur-relit-sa-carte`). L'art est une seconde `<img>` posée SOUS le dos
+   dans l'ordre de peinture inverse : invisible au repos, découverte au survol et au
+   focus clavier. Elle n'existe que dans le DOM du contrôleur — la projection ne sert
+   rien d'autre à l'adversaire —, donc aucune règle d'ici ne décide qui la voit.
+   ⚠️ REMONTÉE AU DESIGN : le thème n'a pas de « regard sur sa propre carte cachée ». */
+.rb-bd__hz-peek {
+    position: absolute;
+    inset: 0;
+    opacity: 0;
+}
+
+.rb-bd__face--hidden:hover .rb-bd__hz-peek,
+.rb-bd__face--hidden:focus-visible .rb-bd__hz-peek {
+    opacity: 1;
 }
 
 /* L'ÉTIQUETTE N'A AUCUNE SURCHARGE, et c'est mesuré plutôt que recopié. Le brouillon
@@ -174,3 +199,19 @@
    carte passe par-dessus sans une ligne : les deux enfants sont positionnés et
    peints dans l'ordre du DOM, l'étiquette d'abord. Surcharger ce que le thème dit
    déjà est exactement ce que `.agent/frontend.md` interdit. */
+
+/* 6. LA CASE REÇOIT UNE CARTE À CACHER (421, `drag.js` `#la-case-hidden-est-un-second-verbe`).
+ *    Elle ne s'allume qu'au glissé d'une carte que `gestures` dit cachable ICI, et
+ *    avec les valeurs du thème pour `.rb-bd__slot.fx-drop` (section 30), recopiées
+ *    comme `rb-bd-drop.css` les recopie pour une bande : la case est déjà tiretée,
+ *    seul l'accent change — et le survol durcit le trait, la même intensité que les
+ *    autres cibles. ⚠️ REMONTÉE AU DESIGN avec celles de `rb-bd-drop.css`. */
+.rb-bd__hz.fx-drop {
+    border-color: var(--rb-primary);
+    background: color-mix(in srgb, var(--rb-primary) 8%, transparent);
+}
+
+.rb-bd__hz.fx-drop.is-over {
+    border-style: solid;
+    background: color-mix(in srgb, var(--rb-primary) 18%, transparent);
+}

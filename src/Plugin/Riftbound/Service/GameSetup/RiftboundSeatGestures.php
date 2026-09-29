@@ -83,6 +83,12 @@ final readonly class RiftboundSeatGestures
      * **lève** — un `default` silencieux ferait disparaître un geste d'un menu sans que rien ne le
      * dise, ce qui est exactement le défaut qu'un menu existe pour éviter.
      *
+     * <a id="le-geste-de-cacher"></a>
+     * `hide:` est un geste de CARTE comme `play:` : il porte l'instance et sa `destination`
+     * (`battlefield:{n}`), que le navigateur compose au glissé vers la case Hidden ou au menu. Ce
+     * n'est pas un `play` (811.1.c.1, « *Hide is not a subset of Play* ») et il ne se range donc
+     * pas sous son `kind`.
+     *
      * `add:` se décline en quatre parce que la 164.2 en compte deux et que leurs annulations en
      * sont deux autres (`AddAbilities` `#undo`) : « épuiser » et « redresser » ne sont pas le même
      * mot à l'écran, et les confondre ferait proposer une action pour son contraire.
@@ -93,6 +99,12 @@ final readonly class RiftboundSeatGestures
         'activate' => 'activate',
         'unplay' => 'unplay',
         'target' => 'target',
+        // 421 / 811.1.b (task-174) — CACHER une carte de main ou de Champion Zone à un Battlefield
+        // contrôlé. L'offre en porte un par couple (carte, lieu) depuis la task-134, et son absence
+        // d'ici faisait LEVER la projection dès qu'un siège humain pouvait cacher : aucun siège CPU
+        // ne cache (ADR 0065), donc aucune partie mesurée ne l'avait jamais traversée
+        // (`#le-geste-de-cacher`).
+        'hide' => 'hide',
         'add:exhaust' => 'exhaust',
         'add:ready' => 'ready',
         'add:recycle' => 'recycle',

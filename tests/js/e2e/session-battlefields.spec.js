@@ -24,11 +24,10 @@
  * deux assertions ne tiennent donc pas une valeur mais une **forme** — la clef est servie, et
  * l'attribut est posé par présence.
  *
- * **Le 2026-08-29 il gagne un troisième parcours — la HiddingZone (107.3), et c'est un HÔTE** : la
- * bande se restructure en « Garnison | BF + HiddingZone », et la case de la Facedown Zone est
- * servie VIDE parce que rien ne peut la remplir (`board.js` `#la-hz-na-aucun-producteur`). Ce qu'il
- * tient est donc la FORME, exactement comme les deux assertions ci-dessus le font pour `buffed` et
- * `attachments` — à ceci près qu'il s'agit d'un nœud et non d'un attribut.
+ * **Un troisième parcours tient la HiddingZone (107.3), et c'est un HÔTE** : la bande se lit
+ * « Garnison | BF + HiddingZone », et la case de la Facedown Zone est VIDE sur ce plateau, où
+ * personne n'a caché. Ce qu'il tient est la FORME de la case vide ; la case OCCUPÉE — ses dos, ses
+ * gestes, ce que l'adversaire n'en voit pas — est éprouvée par `session-hidden.spec.js`.
  *
  * L'état repris est `showdown-focus` (task-22), le seul plateau pré-monté dont une unité soit
  * réellement **à** un Battlefield : le scénario y joue `move:p0:ogn-088-298:0:battlefield:0`.
@@ -121,11 +120,9 @@ test('chaque bande porte sa HiddingZone, et elle est VIDE', async ({ page }) => 
     await expect(zones).toHaveCount(await bands.count());
     await expect(zones.first()).toBeVisible();
 
-    // 107.3.b — occupation maximale de UN, donc une case et jamais un flux. Ce qu'on tient est la
-    // FORME et non une valeur : la case est là, elle est vide, et elle ne peut PAS être autre
-    // chose sur un plateau pré-monté — rien ne peuple une Facedown Zone (la 811.1.c, le Hide, n'a
-    // aucun handler) et la projection n'en sert aucun champ. C'est la stance de `data-attachments`
-    // ci-dessus, un cran plus loin : là c'était un attribut sans producteur, ici c'est un HÔTE.
+    // 107.3.b — une case et jamais un flux. Ce qu'on tient est la FORME : la case est là, et elle
+    // est vide parce que la projection sert `facedown: {count: 0}` sur ce plateau — aucun siège n'y
+    // a caché (les sièges CPU ne cachent jamais, ADR 0065).
     await expect(zones.first().locator('.rb-bd__face')).toHaveCount(0);
 
     // Une case vide se VOIT vide, et c'est ce que son étiquette dit — le vocabulaire du thème pour

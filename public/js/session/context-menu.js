@@ -64,6 +64,7 @@ import { unplayActionId } from './chain.js';
 import { runeActionId } from './runes.js';
 import { targetActionId } from './target.js';
 import { choiceActionId } from './discard.js';
+import { hideActionId } from './hidden.js';
 
 /** Les libellés, en français, dans le style des `HINT` des autres modules — jamais une traduction
  *  d'identifiant de moteur (`translate.js` : « le client imprime l'identifiant »), mais le nom du
@@ -71,6 +72,9 @@ import { choiceActionId } from './discard.js';
 export const LABELS = {
     play: 'Jouer',
     move: 'Déplacer',
+    // 421 — la carte part FACE CACHÉE à un Battlefield (811.1.b) ; ce n'est pas un `play`
+    // (811.1.c.1), donc pas le même mot.
+    hide: 'Cacher',
     activate: 'Activer',
     // 444.2.a et 164.2.b portent tous deux le mot « reprendre » et ne reprennent pas la même chose.
     // Les distinguer est le minimum : l'un défait une pose, l'autre ramène une rune recyclée.
@@ -139,6 +143,10 @@ export function actionIdFor(gesture, instanceId, openStepIndex = null) {
     if (kind === 'move') {
         // 144.4 — la destination est OBLIGATOIRE, la seule différence de grammaire avec `play:`.
         return gesture.destination ? moveActionId(instanceId, gesture.destination) : null;
+    }
+    if (kind === 'hide') {
+        // 421 / 811.1.b — la destination SERVIE, toujours un `battlefield:{n}` (107.3.a).
+        return hideActionId(instanceId, gesture.destination ?? null);
     }
     if (kind === 'activate') {
         return typeof gesture.abilityIndex === 'number'

@@ -457,6 +457,34 @@ final class RiftboundSeatGesturesTest extends TestCase
     }
 
     /**
+     * **421 / 811.1.b — un `hide:` offert devient un geste de CARTE, avec sa destination** (task-174).
+     *
+     * Le verbe manquait au vocabulaire fermé : `kindOf()` levait, donc la projection d'un siège
+     * HUMAIN qui pouvait cacher rendait une erreur au lieu d'un plateau. Aucun siège CPU ne cache
+     * (ADR 0065), et c'est pourquoi aucune partie mesurée ne l'avait vu. Le geste porte ce qu'il
+     * faut pour composer `hide:{instance}:battlefield:{n}` — l'instance et la destination —, un par
+     * couple (carte, lieu), et jamais un identifiant tout fait.
+     */
+    public function test_a_hide_becomes_a_card_gesture_that_names_its_battlefield(): void
+    {
+        $offered = (new RiftboundTurnActions())->forMainPhase(RiftboundTurnActions::NOTHING, [], [], [], [
+            ['instanceId' => 'p0:cachee:0', 'cardId' => 'cachee', 'battlefieldIndex' => 0],
+            ['instanceId' => 'p0:cachee:0', 'cardId' => 'cachee', 'battlefieldIndex' => 1],
+        ]);
+
+        $gestures = (new RiftboundSeatGestures())->of($offered, []);
+
+        self::assertCount(2, $gestures['p0:cachee:0'], 'rule 811.1.b — un geste par Battlefield libre');
+        self::assertSame(['hide', 'hide'], array_column($gestures['p0:cachee:0'], 'kind'));
+        self::assertSame(['421', '421'], array_column($gestures['p0:cachee:0'], 'rule'));
+        self::assertSame(
+            ['battlefield:0', 'battlefield:1'],
+            array_column($gestures['p0:cachee:0'], 'destination'),
+        );
+        self::assertSame(['kind', 'rule', 'unavailable', 'destination'], array_keys($gestures['p0:cachee:0'][0]));
+    }
+
+    /**
      * @return array{instanceId: string, cardId: string, name: string, origin: string, destinations: list<string>}
      */
     private function move(): array

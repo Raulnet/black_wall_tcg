@@ -225,3 +225,15 @@ test('la règle du GESTE est celle que le serveur sert, jamais une constante d�
 
     assert.equal(inWindow[0].rule, '338.1.a');
 });
+
+test('421 — « Cacher » compose `hide:` vers la destination servie (task-174)', () => {
+    const entries = entriesFor(
+        [{ kind: 'hide', rule: '421', unavailable: null, destination: 'battlefield:0' }],
+        { instanceId: INSTANCE, names: new Map([[0, 'Bandle Tree']]) },
+    );
+
+    assert.equal(entries[0].actionId, `hide:${INSTANCE}:battlefield:0`);
+    assert.equal(entries[0].label, 'Cacher vers Bandle Tree (Battlefield 1)');
+    assert.equal(LABELS.hide, 'Cacher');
+});
+

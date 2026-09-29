@@ -29,6 +29,16 @@
  * | la Base du spectateur | `play:{instance}:base` | 353 + 355.2.a |
  * | un Battlefield, quel qu'il soit | `play:{instance}:battlefield:{N}` | 353 + 355.2.a |
  * | **l'aire** — l'aire de jeu, hors de toute Location nommée | `play:{instance}` | 353, 359.3 |
+ * | **la case Hidden** d'un Battlefield, quand la carte y est CACHABLE | `hide:{instance}:battlefield:{N}` | 421, 811.1.b |
+ *
+ * <a id="la-case-hidden-est-un-second-verbe"></a>
+ * **La case Hidden est la seule cible qui lise l'offre, et c'est parce qu'elle change le VERBE.**
+ * Elle est posée DANS la bande du Battlefield : un dépôt sur elle composerait `hide:` là où le
+ * joueur visait peut-être `play:` vers le même lieu. Elle ne devient donc une cible qu'au glissé
+ * d'une carte dont `gestures` porte un `hide` vers CE lieu (`hidden.js` `hideDestinations()`) ;
+ * pour toute autre carte, le dépôt sur la case tombe sur la bande qui la porte, et compose le
+ * `play:` qu'il composait avant elle. Lire le verbe dans l'offre n'est pas décider la légalité :
+ * c'est refuser de deviner lequel des deux gestes d'une même case le joueur voulait.
  *
  * **Le front ne sait pas si la carte est une unité ou un sort, et il n'a pas à le savoir.** Une
  * unité posée dans l'aire, un sort posé sur la Base, une unité posée sur un Battlefield que le
@@ -115,6 +125,7 @@
  */
 
 import { Outcome } from './api.js';
+import { hideActionId, hideDestinations } from './hidden.js';
 import { sideOf } from './translate.js';
 
 /**
@@ -148,6 +159,9 @@ const GESTURE = 'playGesture';
  * la LIRE au dépôt serait accepter un identifiant venu du dehors.
  */
 const MIME = 'application/x-riftbound-play';
+
+/** La marque de dépôt d'une case Hidden — posée au seul glissé d'une carte cachable là. */
+const HIDE_DROP = 'hide';
 
 /** Ce que le survol dit d'une carte de main saisissable. */
 const HINT = 'Glisser vers une Location pour la jouer (353) — Base ou Battlefield (355.2.a), l’aire pour un sort';
@@ -304,6 +318,8 @@ export class CardDrag {
         /* L'exemplaire en vol, ou `null` hors d'un glissé — ce qui rend chaque gestionnaire
            trivialement inerte au repos. */
         this.dragged = null;
+        /** @type {Map<string, Set<string>>} carte de main → destinations d'un `hide` offert */
+        this.hides = new Map();
     }
 
     /**
@@ -344,6 +360,14 @@ export class CardDrag {
 
         this.seq = projection?.seq ?? null;
         this.side = viewer === null ? null : sideOf(viewer);
+        this.hides = new Map();
+        const hand = viewer === null ? [] : projection?.seats?.[viewer]?.hand ?? [];
+        for (const card of Array.isArray(hand) ? hand : []) {
+            const destinations = hideDestinations(card?.gestures);
+            if (typeof card?.instanceId === 'string' && destinations.size > 0) {
+                this.hides.set(card.instanceId, destinations);
+            }
+        }
 
         this.markHand();
         this.markTargets();
@@ -450,6 +474,10 @@ export class CardDrag {
         // déjà été relâchée entre-temps (`this.dragged` remis à `null` par `release()`), auquel cas
         // on ne pose rien.
         const dragged = this.dragged;
+        // Les cases Hidden de CETTE carte deviennent des cibles tout de suite : une marque de dépôt
+        // ne touche pas au pointeur, donc elle n'a pas la raison du différé ci-dessous — et le
+        // premier `dragover` doit déjà la trouver (`#la-case-hidden-est-un-second-verbe`).
+        this.markHides(dragged);
         requestAnimationFrame(() => {
             if (this.dragged !== dragged || dragged === null) {
                 return;
@@ -494,9 +522,24 @@ export class CardDrag {
         }
     }
 
+    /**
+     * Les cases Hidden où la carte saisie peut être CACHÉE — et elles seules
+     * (`#la-case-hidden-est-un-second-verbe`).
+     */
+    markHides(instanceId) {
+        const destinations = this.hides.get(instanceId ?? '') ?? new Set();
+        for (const zone of this.board.querySelectorAll('.rb-bd__hz[data-hz]')) {
+            if (destinations.has(`battlefield:${zone.dataset.hz}`)) {
+                zone.dataset.drop = HIDE_DROP;
+            }
+        }
+    }
+
     onDrop(event) {
         const host = event.target.closest?.('[data-drop]') ?? null;
         const instanceId = this.dragged;
+        // Lu AVANT `release()`, qui retire la marque des cases Hidden : c'est elle qui dit le verbe.
+        const hides = host?.dataset.drop === HIDE_DROP;
 
         // Avant tout le reste : un `drop` non refusé laisse le navigateur faire le sien, et sur un
         // plateau qui porte des images ça veut dire ouvrir l'illustration à la place de jouer.
@@ -507,6 +550,10 @@ export class CardDrag {
             // Lâcher hors d'une case n'est pas une erreur (UX §14) : la carte revient, et un
             // message le dirait à la place du plateau, qui vient de le montrer en ne bougeant pas.
             return undefined;
+        }
+
+        if (hides) {
+            return this.send(hideActionId(instanceId, `battlefield:${host.dataset.hz}`));
         }
 
         return this.send(playAction(targetOf(host), instanceId));
@@ -524,6 +571,9 @@ export class CardDrag {
     /** Fin du glissé, réussi ou non — aucune marque ne survit au geste qui l'a posée. */
     release() {
         this.dragged = null;
+        for (const zone of this.board.querySelectorAll(`[data-drop="${HIDE_DROP}"]`)) {
+            delete zone.dataset.drop;
+        }
         this.hover(null);
 
         for (const host of this.board.querySelectorAll('.fx-drop')) {

@@ -71,7 +71,7 @@ use App\Plugin\Riftbound\Game\Layers\VictoryScore;
  * ```
  *
  * La phrase coupe elle-même en deux, et le champ suit : `{count}` voyage aux **deux** sièges — `0`
- * est un fait, jamais une absence de réponse —, et `card` n'est **posée que pour le siège qui
+ * est un fait, jamais une absence de réponse —, et `cards` n'est **posée que pour le siège qui
  * contrôle le lieu** (107.3.c le rend seul capable d'y cacher quoi que ce soit). Pour l'autre, la
  * clef est **ABSENTE** : « pas ta question », la stance du `detail` d'une défausse
  * (`.agent/routing.md`) et jamais un `null`, qui se lirait « on a regardé, il n'y a rien ».
@@ -84,8 +84,8 @@ use App\Plugin\Riftbound\Game\Layers\VictoryScore;
  * carte cachée. C'est le **seul** argument de siège de cette classe, et le lecteur unique en est
  * `describeFacedown()`.
  *
- * **Aucun pixel ne le rend** (`src/Plugin/Riftbound/.agent/plateau.md#garnison-et-hiddingzone`) : la case Hidden du
- * plateau est un hôte, et la branche « occupée » est une remontée au design.
+ * **L'écran la rend** (`src/Plugin/Riftbound/.agent/plateau.md#la-case-hidden`) : un dos officiel par carte, `count`
+ * servi, et la case du contrôleur devient cliquable quand une carte porte un `play:` dans ses `gestures`.
  *
  * **Le côté d'une unité se lit sur `controller` et jamais sur sa position** dans la liste : c'est
  * ce que `board.js` fait déjà, et une convention de position serait juste jusqu'au premier Combat.
@@ -231,10 +231,16 @@ final readonly class RiftboundBattlefieldView
      * <a id="decrire-la-facedown-zone"></a>
      * **107.3.f — ce que la Facedown Zone de ce lieu dit, et à qui** (`#la-facedown-zone`).
      *
-     * `count` est servi aux deux sièges, `card` au seul contrôleur du lieu, et la clef `card` est
-     * **ABSENTE** pour l'autre. Elle porte l'identifiant de corpus et le tour d'arrivée (811.1.b,
-     * schéma 1.50) : le second est ce qui dira, le jour où jouer depuis la face cachée sera écrit
-     * (task-135), si la carte est jouable — et il est privé au même titre que le premier.
+     * `count` est servi aux deux sièges, `cards` au seul contrôleur du lieu, et la clef `cards` est
+     * **ABSENTE** pour l'autre. Chaque entrée porte l'identifiant de corpus et le tour d'arrivée
+     * (811.1.b, schéma 1.50), privé au même titre que le premier.
+     *
+     * <a id="une-liste-et-non-une-carte"></a>
+     * **Une LISTE, dans l'ordre de la zone, et non plus la seule première carte** (task-174) :
+     * `Bandle Tree` porte l'occupation maximale à deux (107.3.b.1), et une clef `card` qui ne
+     * décrivait que `$cards[0]` laissait la seconde carte cachée sans instance — donc sans geste,
+     * injouable depuis l'écran alors que le moteur l'offre. La liste suit `count` : autant
+     * d'entrées que de cartes, jamais un second champ qui répéterait la première.
      *
      * **Elle ne passe PAS par `RiftboundHandView::describe()`**, à la différence de tout le reste
      * de ce champ : cette lecture-là coûte un aller en base par lot, et la servir ici l'ajouterait
@@ -256,15 +262,13 @@ final readonly class RiftboundBattlefieldView
             return $facedown;
         }
 
-        $card = $cards[0];
-
         return [
             ...$facedown,
-            'card' => [
+            'cards' => array_map(static fn ($card): array => [
                 'instanceId' => $card->instanceId,
                 'cardId' => $card->cardId,
                 'hiddenAtTurn' => $card->hiddenAtTurn(),
-            ],
+            ], $cards),
         ];
     }
 

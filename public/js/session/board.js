@@ -37,6 +37,7 @@
 
 import { PlayerHand } from '../hand.js';
 import { SYMBOLISED, applyState, backs, domainSymbol, face, image, span } from './cards.js';
+import { facedownFaces, hiddenFace } from './hidden.js';
 import { runeTally } from './runes.js';
 import { boardState, sideOf } from './translate.js';
 
@@ -268,7 +269,7 @@ export class BoardView {
             // garnison qui lui fait face — `rb-bd-hz.css` rejoue les deux rangées de la bande.
             const column = document.createElement('div');
             column.className = 'rb-bd__bfcol';
-            column.append(card, hiddingZone());
+            column.append(card, hiddingZone(battlefield.facedown ?? null, index));
 
             // `projection.battlefields[i].units` est une LISTE de cartes décrites, là où
             // `state` servait une `Zone` sérialisée (`{cards: […]}`) d'instances nues. La clef
@@ -605,41 +606,36 @@ function strip(side, units) {
  * la raison qui garde une pioche à zéro (`pile()`) : une zone ne disparaît pas parce qu'elle n'a
  * rien, et la 107.3.a en associe une à **chaque** Battlefield.
  *
- * <a id="la-hz-na-aucun-producteur"></a>
- * **⚠️ ELLE EST SERVIE VIDE, ET C'EST MESURÉ PLUTÔT QUE PROVISOIRE.** Deux choses manquent, et
- * l'une suffirait :
+ * <a id="la-case-occupee"></a>
+ * **Elle se REMPLIT de ce que `battlefields[i].facedown` sert** (task-174) : un dos officiel par
+ * carte comptée, décrit pour le seul contrôleur du lieu (107.3.f) — le rendu et ses raisons vivent
+ * dans `hidden.js` (`#le-dos-officiel`), qui compose aussi les deux gestes que la case porte. La case
+ * garde son index servi (`data-hz`) : c'est elle que le glissé de la main vise pour CACHER, et elle
+ * ne décide pas si ce geste est offert — `drag.js` le lit dans `gestures`.
  *
- *  - **rien ne peuple une Facedown Zone.** `Battlefield::$facedownZone` existe et se sérialise
- *    dans les deux sens, et le seul appelant d'`add()` dans `src/` est sa propre relecture — la
- *    **811.1.c** (le Hide, une Discretionary Action) n'a aucun handler. Le Cleanup sait déjà en
- *    RETIRER (107.3.d), ce qui est l'autre moitié d'un mécanisme dont la première n'existe pas ;
- *  - **la projection n'en sert AUCUN champ.** `RiftboundBattlefieldView` rend `index`, `card`,
- *    `controller`, `contestedBy` et `units`, et rien d'autre. Le navigateur n'a donc pas de quoi
- *    dessiner une carte cachée, et **en inventer une serait un état que rien ne pilote** — ce que
- *    `.agent/plateau.md` refuse depuis `.rb-bd__waiting`.
- *
- * **LA BRANCHE « OCCUPÉE » N'EST DONC PAS ÉCRITE**, et ce qu'elle fera est écrit ici plutôt que
- * deviné le jour venu. Elle se lit à l'endroit marqué ci-dessous, et sa règle d'affichage est
- * tranchée (Raulnet, 2026-08-29) : une HZ occupée montre le **dos officiel**
- * `/images/game/riftbound/back-blue.png`, par une `<img>` — jamais l'art (107.3.f : la zone est
- * publique, la carte qui s'y trouve est **privée**), et jamais le dos CSS des pioches
- * (`.rb-bd__face--down`, qui le tire de `--bd-back-main`). Les deux se ressemblent aujourd'hui,
- * et ce n'est pas la même chose : le dos d'un deck est un `background`, celui-ci est une carte
- * posée face cachée à un lieu.
+ * @param {?{count?: number, cards?: Array<object>}} facedown
+ * @param {number} index l'index SERVI du Battlefield
  */
-function hiddingZone() {
+function hiddingZone(facedown, index) {
     const node = document.createElement('div');
     node.className = 'rb-bd__hz';
+    node.dataset.hz = String(index);
 
     // L'étiquette du thème (`.rb-bd__tag`), qui nomme une case vide et passe DERRIÈRE la carte
     // dès qu'il y en a une. Le mot est celui de la maquette validée ; la règle, elle, dit
     // « Facedown Zone » (107.3) — les deux nomment la même case et la carte, elle, est *Hidden*.
     node.append(span('rb-bd__tag', 'Hidden'));
 
-    // ICI se lira le champ servi, LE JOUR OÙ IL EXISTE (`#la-hz-na-aucun-producteur`) — une carte
-    // face cachée, donc `face()` ne convient pas : il décide du dos par l'ABSENCE de `cardId`
-    // (`cards.js` `#cardid-decide`) et rendrait le dos de deck principal. Ce qu'il faudra est une
-    // `<img>` sur `/images/game/riftbound/back-blue.png` dans un `.rb-bd__face--img --fill`.
+    // Autant de faces que le compte SERVI, chacune placée par son rang : sous `Bandle Tree`
+    // (107.3.b.1) deux cartes se décalent dans la même case (`rb-bd-hz.css`).
+    const faces = facedownFaces(facedown);
+    node.dataset.count = String(faces.length);
+    faces.forEach((card, rank) => {
+        const face = hiddenFace(card);
+        face.style.setProperty('--hz-i', String(rank));
+        face.style.setProperty('--hz-n', String(faces.length));
+        node.append(face);
+    });
 
     return node;
 }
