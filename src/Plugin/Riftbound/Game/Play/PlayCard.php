@@ -239,6 +239,9 @@ final readonly class PlayCard
         // ({@see EachSeatDesignation}). `null` dans un montage à la main : aucune carte n'y demande
         // « *each player kills one of their units* », et y arriver sans lui LÈVE.
         private ?EachSeatDesignation $eachSeat = null,
+        // 419.3 / 355.8 (task-161) — un SORT que la résolution fait jouer peut-il être posé
+        // ({@see LimitedSpellReader}). `null` dans un montage à la main : rien n'y est joué.
+        private ?LimitedSpellReader $limitedSpells = null,
     ) {
     }
 
@@ -1758,7 +1761,7 @@ final readonly class PlayCard
      */
     public function openBaseCost(Boardgame $game, ChainItem $item, CompiledEffect $baseCost): bool
     {
-        if ($game->suspendedResolution() !== null) {
+        if ($game->hasOpenQuestion()) {
             throw new \LogicException(sprintf(
                 'Rule 383.3.b.1: chain item "%s" cannot open its base cost while another question is open.',
                 $item->instanceId,
@@ -1866,7 +1869,7 @@ final readonly class PlayCard
      */
     public function openOptionalBaseCost(Boardgame $game, ChainItem $item, ?int $askedSeat = null): void
     {
-        if ($game->suspendedResolution() !== null) {
+        if ($game->hasOpenQuestion()) {
             throw new \LogicException(sprintf(
                 'Rule 383.3.a: chain item "%s" cannot ask for an optional cost while another question is open.',
                 $item->instanceId,
@@ -2073,7 +2076,7 @@ final readonly class PlayCard
      */
     public function openTriggeredTarget(Boardgame $game, ChainItem $item, int $stepIndex): void
     {
-        if ($game->suspendedResolution() !== null) {
+        if ($game->hasOpenQuestion()) {
             throw new \LogicException(sprintf(
                 'Rule 355.5.b: chain item "%s" cannot ask for a target while another question is open.',
                 $item->instanceId,
@@ -2109,7 +2112,7 @@ final readonly class PlayCard
      */
     public function openMode(Boardgame $game, ChainItem $item, int $stepIndex, ?int $seatIndex = null): void
     {
-        if ($game->suspendedResolution() !== null) {
+        if ($game->hasOpenQuestion()) {
             throw new \LogicException(sprintf(
                 'Rule 355.3: chain item "%s" cannot ask for a mode while another question is open.',
                 $item->instanceId,
@@ -2289,7 +2292,7 @@ final readonly class PlayCard
      */
     public function openActivationCost(Boardgame $game, ChainItem $item, ActivationCosts $costs, ?int $questions = null): void
     {
-        if ($game->suspendedResolution() !== null) {
+        if ($game->hasOpenQuestion()) {
             throw new \LogicException(sprintf(
                 'Rule 416.3: chain item "%s" cannot open its cost while another question is open.',
                 $item->instanceId,
@@ -3144,7 +3147,10 @@ final readonly class PlayCard
         // `EffectStep` `#les-autres-choisissent` (task-161) — « *each OTHER player* » : le contrôleur
         // ne désigne rien.
         if ($step->othersChooseForTheController) {
-            $order = array_values(array_filter($order, static fn (int $seat): bool => $seat !== $item->controllerIndex));
+            $order = array_values(array_filter(
+                $order,
+                static fn (int $seat): bool => $seat !== $item->controllerIndex,
+            ));
         }
 
         foreach ($order as $seatIndex) {
@@ -3152,7 +3158,9 @@ final readonly class PlayCard
                 continue;
             }
 
-            if ($eachSeat->candidates($game, $seatIndex, $requirement, ...self::eachSeatViewpoint($item, $step, $stepIndex)) === []) {
+            $viewpoint = self::eachSeatViewpoint($item, $step, $stepIndex);
+
+            if ($eachSeat->candidates($game, $seatIndex, $requirement, ...$viewpoint) === []) {
                 $item->choose(EachSeatDesignation::key($stepIndex, $seatIndex), '');
 
                 continue;
@@ -3201,7 +3209,10 @@ final readonly class PlayCard
     public static function eachSeatViewpoint(ChainItem $item, EffectStep $step, int $stepIndex): array
     {
         return $step->othersChooseForTheController
-            ? ['describedFor' => $item->controllerIndex, 'alreadyChosen' => EachSeatDesignation::chosenAt($item->choices(), $stepIndex)]
+            ? [
+                'describedFor' => $item->controllerIndex,
+                'alreadyChosen' => EachSeatDesignation::chosenAt($item->choices(), $stepIndex),
+            ]
             : ['describedFor' => null, 'alreadyChosen' => []];
     }
 
@@ -3257,7 +3268,12 @@ final readonly class PlayCard
             ?? throw new \LogicException('Rule 340.1: there is no Chain Item to resolve.');
         $admitted = array_map(
             static fn (CardInstance $card): string => $card->instanceId,
-            $eachSeat->candidates($game, $seatIndex, $requirement, ...self::eachSeatViewpoint($item, $step, $suspended->stepIndex)),
+            $eachSeat->candidates(
+                $game,
+                $seatIndex,
+                $requirement,
+                ...self::eachSeatViewpoint($item, $step, $suspended->stepIndex),
+            ),
         );
 
         // 411.1 — « *each player MAY* » : répondre « rien » est une réponse (`EffectStep`
@@ -3336,7 +3352,8 @@ final readonly class PlayCard
         // ({@see \App\Plugin\Riftbound\Game\Effect\PoolCandidates} `#le-dessus-dabord`).
         // `PoolSelection` `#le-lot-dun-autre` — c'est le propriétaire du deck qui révèle (424.1).
         $deck = $pool->deckOf($game, $seatIndex);
-        $revealed = $this->poolCandidates->lookedAt($game, $deck, $this->poolCandidates->sizeOf($game, $seatIndex, $pool));
+        $size = $this->poolCandidates->sizeOf($game, $seatIndex, $pool);
+        $revealed = $this->poolCandidates->lookedAt($game, $deck, $size);
 
         if ($revealed === []) {
             // Un deck vide ne crie pas : un événement sans participant dirait qu'une révélation a
@@ -3435,7 +3452,9 @@ final readonly class PlayCard
             return $this->holdFromPool($game, $seatIndex, $item, $step, $pool, $suspended->stepIndex, $instanceId);
         }
 
-        if ($instanceId !== null && $game->player($pool->deckOf($game, $seatIndex))->mainDeck->find($instanceId) === null) {
+        $deck = $game->player($pool->deckOf($game, $seatIndex))->mainDeck;
+
+        if ($instanceId !== null && $deck->find($instanceId) === null) {
             // La garde de ZONE, la stance de `takeRevealed()` : une liste peut être contournée,
             // une règle non.
             throw new TurnRuleViolationException(
@@ -3896,6 +3915,17 @@ final readonly class PlayCard
             return $this->limitedPlayByEachSeat($game, $item, $effect, $stepIndex, $targets);
         }
 
+        // 359.3 (task-161) — un SORT n'entre sur aucune case : il est posé sur la Chain et la
+        // résolution extérieure PARQUE (`#un-sort-joue-en-resolution`).
+        $step = ($effect->steps[$stepIndex] ?? null)?->limitedPlayStep();
+        $card = $step === null
+            ? null
+            : $this->effects->cardToPlay($game, $step, $stepIndex, $targets, $item->instanceId);
+
+        if ($card !== null && !$this->playDestinations->isPermanent($game, $card)) {
+            return $this->playSpellByEffect($game, $item, $step, $stepIndex, $card);
+        }
+
         $destinations = $this->effects->destinationsForStep(
             $game,
             $effect,
@@ -3930,6 +3960,87 @@ final readonly class PlayCard
             // 446.1 / 355.2.a — une case, une fois. Ce n'est pas un compte de cartes.
             1,
             SuspensionStage::Location,
+        ));
+
+        return true;
+    }
+
+    /**
+     * <a id="un-sort-joue-en-resolution"></a>
+     * **419.3 / 359.3 — une résolution JOUE un sort** (`Kai'Sa, Evolutionary`, task-161 ;
+     * ADR 0070, la frame parquée).
+     *
+     * ```
+     * 419.3.b. Treat all steps of Play as normal, except as noted by the game effect creating this
+     *          Limited Play Effect.
+     * 419.3.c. If there are no eligible cards to Play …, then nothing happens and resolution continues.
+     * 359.3.   (un sort finalisé reste sur la Chain jusqu'à sa résolution)
+     * ```
+     *
+     * Le sort est POSÉ (étape 1, 354) par le siège qui joue, depuis la zone que l'instruction a
+     * ouverte, et l'item reste **Pending** : ses choix d'étape 2 (355) et son paiement (356-358)
+     * suivent le Process of Play ordinaire, par les mêmes énumérateurs qu'une carte de la main — les
+     * termes de la 419.3.b se REDÉRIVENT de cette frame (`RiftboundPlayableCards` `#les-termes-dune-frame`),
+     * jamais stockés. La résolution extérieure **parque** en attendant la SORTIE de Chain du sort
+     * (`SuspendedResolution` `#parquee`), puis reprend au rang suivant — « *Then recycle it* » voit
+     * la carte là où sa résolution l'a mise.
+     *
+     * **Rien n'est posé quand rien ne peut l'être** (419.3.c) : un texte inexécutable, un sort sans
+     * cible légale (355.8) ou un pool qui ne couvre pas le reste dû (358.2) laissent la résolution
+     * continuer, la stance de `playByEffect()`.
+     *
+     * @return bool `true` quand le sort est posé et la résolution extérieure parquée
+     */
+    private function playSpellByEffect(
+        Boardgame $game,
+        ChainItem $item,
+        EffectStep $step,
+        int $stepIndex,
+        CardInstance $card,
+    ): bool {
+        $play = $step->play ?? throw new \LogicException('Rule 419.3: this step does not play a card.');
+        $seatIndex = $play->byOwner ? $card->ownerIndex() : $item->controllerIndex;
+
+        if ($this->limitedSpells === null || !$this->limitedSpells->playable($game, $seatIndex, $card)) {
+            return false;
+        }
+
+        $total = $this->costs->totalFor(
+            $game,
+            $seatIndex,
+            $this->playDestinations->printedCostOf($card),
+            $card,
+            limited: $play->cost,
+            playedFrom: $play->fromBanishment ? ZoneId::Banishment : ZoneId::Trash,
+        );
+        $player = $game->player($seatIndex);
+        $payable = Payable::playing($this->playDestinations->cardTypesOf($card), $game->showdown() !== null);
+
+        if (!$total->coveredBy($player->spendableEnergy($payable), $player->spendablePower($payable))) {
+            // 358.2 / 419.3.c — voir `#le-paiement` : rien n'est joué, et rien n'a bougé.
+            return false;
+        }
+
+        // La question qui a mené ici (le « *you may* » de la 383.3.a.3) est répondue : elle cède la
+        // place à la frame parquée, au MÊME rang. Une frame parquée d'une AUTRE résolution reste.
+        $game->clearFinishedResolution();
+
+        $this->begin(
+            $game,
+            $seatIndex,
+            $card->instanceId,
+            ChainItemKind::Spell,
+            PlayLocation::fromId(PlayLocation::BASE),
+            fromTrash: !$play->fromBanishment,
+            limited: true,
+            fromBanishment: $play->fromBanishment,
+        );
+
+        $game->parkResolution(SuspendedResolution::awaitingSpell(
+            $item->sourceInstanceId(),
+            $item->controllerIndex,
+            $stepIndex,
+            $card->instanceId,
         ));
 
         return true;

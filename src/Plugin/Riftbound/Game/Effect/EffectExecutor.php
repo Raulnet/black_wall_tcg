@@ -1555,17 +1555,25 @@ final readonly class EffectExecutor
      * task-154) : la carte désignée quitte la main de son PROPRIÉTAIRE pour le fond de son Main Deck
      * (416.1 : « *the bottom of the corresponding deck* »), par la Game Action unique du recyclage.
      * Une carte qui n'est plus dans une main est ignorée (359.3.e.6).
+     *
+     * <a id="recycler-le-sort-joue"></a>
+     * **Ou dans un Trash** (task-161, `Kai'Sa, Evolutionary`) : « *play a spell from your trash …
+     * Then recycle it* » — le sort a résolu et il est retourné au Trash de son propriétaire (359.3.d)
+     * quand la résolution extérieure reprend (`PlayCard` `#un-sort-joue-en-resolution`) ; non joué,
+     * il n'en est jamais parti. Le texte nomme la carte, et c'est là qu'elle est.
      */
     private function recycleDesignated(Boardgame $game, ?string $chosen): void
     {
         foreach ($game->players() as $player) {
-            $card = $chosen === null ? null : $player->hand->find($chosen);
+            foreach ([$player->hand, $player->trash] as $zone) {
+                $card = $chosen === null ? null : $zone->find($chosen);
 
-            if ($card !== null) {
-                $player->hand->remove($card->instanceId);
-                $this->recycle->toMainDeck($game, $player, [$card], 'designated');
+                if ($card !== null) {
+                    $zone->remove($card->instanceId);
+                    $this->recycle->toMainDeck($game, $player, [$card], 'designated');
 
-                return;
+                    return;
+                }
             }
         }
     }

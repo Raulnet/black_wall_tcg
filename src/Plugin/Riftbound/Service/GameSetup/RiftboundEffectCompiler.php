@@ -3691,7 +3691,9 @@ final readonly class RiftboundEffectCompiler
             return 0;
         }
 
-        $types = is_array($filter['cardTypeIds'] ?? null) ? array_values(array_map(strval(...), $filter['cardTypeIds'])) : [];
+        $types = is_array($filter['cardTypeIds'] ?? null)
+            ? array_values(array_map(strval(...), $filter['cardTypeIds']))
+            : [];
         $excludes = $filter['excludes'] ?? null;
         unset($filter['cardTypeIds'], $filter['controller'], $filter['excludes']);
 
@@ -14568,7 +14570,10 @@ final readonly class RiftboundEffectCompiler
         try {
             return MightBoundShape::readTotal(is_array($target['filter'] ?? null) ? $target['filter'] : []);
         } catch (UnreadableMightBound $refusal) {
-            throw new EffectNotCompilable(EffectCompilationRefusal::TargetingEffect, $effectId . ':filter:' . $refusal->detail);
+            throw new EffectNotCompilable(
+                EffectCompilationRefusal::TargetingEffect,
+                $effectId . ':filter:' . $refusal->detail,
+            );
         }
     }
 
@@ -14921,8 +14926,16 @@ final readonly class RiftboundEffectCompiler
             : [];
 
         $bounds = [];
+        $belowPoints = false;
 
         foreach ($comparisons as $comparison) {
+            if (is_array($comparison) && $this->comparesEnergyToControllerPoints($comparison)) {
+                // `TargetCostBound` `#sous-les-points` (task-161, `Kai'Sa`).
+                $belowPoints = true;
+
+                continue;
+            }
+
             if (!is_array($comparison)) {
                 throw new EffectNotCompilable(
                     EffectCompilationRefusal::TargetingEffect,
@@ -14951,9 +14964,29 @@ final readonly class RiftboundEffectCompiler
             $bounds[$stat] = $right['amount'];
         }
 
-        return $bounds === []
+        return $bounds === [] && !$belowPoints
             ? null
-            : new TargetCostBound($bounds['energy_cost'] ?? null, $bounds['power_cost'] ?? null);
+            : new TargetCostBound($bounds['energy_cost'] ?? null, $bounds['power_cost'] ?? null, $belowPoints);
+    }
+
+    /**
+     * « *with Energy cost LESS THAN YOUR POINTS* » (206, 194) — la seule comparaison DÉRIVÉE qu'un
+     * plafond de coût sache lire (`TargetCostBound` `#sous-les-points`).
+     *
+     * @param array<string, mixed> $comparison
+     */
+    private function comparesEnergyToControllerPoints(array $comparison): bool
+    {
+        $left = is_array($comparison['left'] ?? null) ? $comparison['left'] : [];
+        $right = is_array($comparison['right'] ?? null) ? $comparison['right'] : [];
+
+        return ($comparison['operator'] ?? null) === 'less_than'
+            && ($left['kind'] ?? null) === 'stat_ref' && ($left['stat'] ?? null) === 'energy_cost'
+            && ($left['aggregation'] ?? null) === null
+            && ($left['of']['reference']['role'] ?? null) === 'filtered_object'
+            && ($right['kind'] ?? null) === 'stat_ref' && ($right['stat'] ?? null) === 'points'
+            && ($right['aggregation'] ?? null) === null
+            && ($right['of']['reference']['role'] ?? null) === self::CONTROLLER_ROLE;
     }
 
     /**

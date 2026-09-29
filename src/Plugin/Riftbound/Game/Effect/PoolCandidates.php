@@ -34,11 +34,13 @@ use App\Plugin\Riftbound\Game\Layers\PrintedOnlyKeyword;
  * 359.3.   … a spell lingers on the Chain …
  * ```
  *
- * « *You may play one* » ne filtre rien au texte : un SORT du lot serait un choix légal. Ce moteur
- * ne sait pas jouer un sort en résolution ({@see \App\Plugin\Riftbound\Game\Play\LimitedPlay}
- * `#le-perimetre`), donc il ne l'offre pas — il offre **moins** que la carte, jamais plus, la
- * stance de l'ADR 0006. Le jour où `play:spell` tombera, cette ligne tombera avec lui et aucune
- * autre ne bougera.
+ * « *You may play one* » ne filtre rien au texte : un SORT du lot serait un choix légal. Il n'est
+ * pas offert, et le moteur offre **moins** que la carte, jamais plus (ADR 0006). **Un sort se joue
+ * en résolution depuis la task-161** — depuis le Trash ou le Bannissement, par une résolution
+ * PARQUÉE ({@see \App\Plugin\Riftbound\Game\Play\LimitedPlay} `#le-perimetre`) —, mais pas
+ * encore depuis un lot : le jeu d'un lot par CHAQUE siège (`PlayCard` `#chaque-siege-joue`) ne
+ * sait pas parquer, et lever ce filtre changerait ce que les parties CPU désignent. C'est cette
+ * ligne, et elle seule, qui le fera.
  */
 final readonly class PoolCandidates
 {

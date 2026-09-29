@@ -9,11 +9,10 @@ use PHPUnit\Framework\TestCase;
 /**
  * **419.3 / 359.3 — les nœuds `play` du corpus qui visent un SORT**, et il y en a trois.
  *
- * Ce fichier PIN une **mesure** et non un comportement : la task-124 T2 s'est arrêtée parce que
- * lever le refus `play:spell` n'ouvrirait **aucune** carte — les trois porteuses butent ailleurs
- * (`docs/tasks/task-124-la-pile-de-continuations.md` § « Tranche 2 »). Une mesure qui fonde un
- * arrêt doit pouvoir vieillir **bruyamment** : un set qui ajoute une quatrième carte fait rougir
- * ce test, et l'arrêt se relit.
+ * Ce fichier PIN une **mesure** et non un comportement : la task-124 T2 s'était arrêtée sur ces
+ * trois porteuses, et la task-161 a écrit le chemin (`PlayCard` `#un-sort-joue-en-resolution`) — les
+ * deux `Kai'Sa` entrent, `Fizz, Trickster` bute sur sa capacité retardée. Un set qui ajoute une
+ * quatrième carte fait rougir ce test, et le chemin se relit pour elle.
  *
  * C'est la stance d'`UnemittedEventTest` — la table fermée tenue **sur les artefacts** — appliquée
  * à un chantier plutôt qu'à un événement.

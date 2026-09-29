@@ -42,11 +42,10 @@ final class PlayEffectShapeTest extends KernelTestCase
      */
     public static function refusedOnThePlayNode(): iterable
     {
-        // 359.3 — un sort *lingers* et rendrait la parole au milieu d'un pas : le ⚖️ n°1 le laisse
-        // dehors, et ce qui le débloquerait est la pile de continuations de la task-04.
-        yield 'Fizz, Trickster' => ['sfd-140-221', 'optional:play:spell'];
-        yield 'Kai\'Sa, Evolutionary' => ['ogn-112-298', 'optional:play:spell'];
-        yield 'Kai\'Sa, Evolutionary (alt)' => ['ogn-112a-298', 'optional:play:spell'];
+        // 359.3 (task-161) — un sort joué en résolution est POSÉ et la résolution extérieure PARQUE
+        // (`PlayCard` `#un-sort-joue-en-resolution`) : les deux `Kai'Sa, Evolutionary` sont ENTRÉES.
+        // `Fizz, Trickster` bute plus loin, sur sa capacité retardée sans fenêtre (390.2).
+        yield 'Fizz, Trickster' => ['sfd-140-221', 'delayed:scope:none'];
 
         // 424 (task-136) — les QUATRE cartes qui choisissaient « *parmi un lot que `reveal` vient
         // de montrer* » sont ENTRÉES : l'énumérateur existe, et le refus `play:pool_selection`

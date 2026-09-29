@@ -131,6 +131,12 @@ final readonly class RiftboundPlayableCard
         // payant `Production Surge` (2 Energy offertes, 0 payée). `null` pour une carte que rien
         // n'a chiffrée (un double de test) : l'appelant retombe alors sur `cost`.
         public ?CardCost $baseCost = null,
+        /**
+         * 419.3.b (task-161) — les termes qu'une résolution PARQUÉE impose au prix de ce sort
+         * (`RiftboundPlayableCards` `#les-termes-dune-frame`), `null` pour une carte jouée par son
+         * contrôleur. Redérivés à chaque lecture, portés ici pour `complete()`.
+         */
+        public ?\App\Plugin\Riftbound\Game\Play\LimitedPlayCost $limitedCost = null,
     ) {
     }
 
@@ -215,6 +221,7 @@ final readonly class RiftboundPlayableCard
             alternateCost: $this->alternateCost,
             fromFacedown: $this->fromFacedown,
             baseCost: $this->baseCost,
+            limitedCost: $this->limitedCost,
         );
     }
 
@@ -366,6 +373,7 @@ final readonly class RiftboundPlayableCard
             alternateCost: $this->alternateCost,
             fromFacedown: $this->fromFacedown,
             baseCost: $this->baseCost,
+            limitedCost: $this->limitedCost,
         );
     }
 

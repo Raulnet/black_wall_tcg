@@ -34,8 +34,15 @@ final readonly class TargetCostBound
     public function __construct(
         public ?int $maxEnergy = null,
         public ?int $maxPower = null,
+        /**
+         * <a id="sous-les-points"></a>
+         * **« *a spell … with Energy cost LESS THAN YOUR POINTS* »** (`Kai'Sa, Evolutionary`,
+         * task-161) : un plafond DÉRIVÉ du plateau — les points du choisisseur (194), lus à chaque
+         * question. L'Energy imprimée (206) doit leur être strictement inférieure.
+         */
+        public bool $energyBelowChooserPoints = false,
     ) {
-        if ($maxEnergy === null && $maxPower === null) {
+        if ($maxEnergy === null && $maxPower === null && !$energyBelowChooserPoints) {
             // Une borne qui ne borne rien serait un champ posé pour rien, et `admits()` rendrait
             // `true` sans jamais lire personne — le compilateur ne construit pas cet objet dans ce
             // cas, et cette garde est ce qui le tient.
@@ -49,18 +56,29 @@ final readonly class TargetCostBound
      * `null` du côté de la CARTE vaut zéro — l'import écrit `null` quand rien n'est imprimé, et la
      * 356 ne distingue pas les deux ({@see CardCost::printed()}).
      */
-    public function admits(?int $energy, ?int $power): bool
+    public function admits(?int $energy, ?int $power, ?int $chooserPoints = null): bool
     {
         if ($this->maxEnergy !== null && ($energy ?? 0) > $this->maxEnergy) {
+            return false;
+        }
+
+        // `#sous-les-points` — sans points lus, la borne dérivée n'admet rien (moins que la carte).
+        if ($this->energyBelowChooserPoints && ($chooserPoints === null || ($energy ?? 0) >= $chooserPoints)) {
             return false;
         }
 
         return $this->maxPower === null || ($power ?? 0) <= $this->maxPower;
     }
 
-    /** @return array{maxEnergy: int|null, maxPower: int|null} */
+    /** @return array{maxEnergy: int|null, maxPower: int|null, energyBelowChooserPoints?: true} */
     public function describe(): array
     {
-        return ['maxEnergy' => $this->maxEnergy, 'maxPower' => $this->maxPower];
+        $shape = ['maxEnergy' => $this->maxEnergy, 'maxPower' => $this->maxPower];
+
+        if ($this->energyBelowChooserPoints) {
+            $shape['energyBelowChooserPoints'] = true;
+        }
+
+        return $shape;
     }
 }

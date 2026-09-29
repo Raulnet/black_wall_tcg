@@ -1087,6 +1087,8 @@ final readonly class RiftboundTargetView implements AffectedObjects
         if (!$requirement->admitsPrintedCost(
             isset($card['energy']) ? (int) $card['energy'] : null,
             isset($card['power']) ? (int) $card['power'] : null,
+            // `TargetCostBound` `#sous-les-points` (task-161) — les points du choisisseur (194).
+            $board->player($chooserIndex)->points(),
         )) {
             return false;
         }

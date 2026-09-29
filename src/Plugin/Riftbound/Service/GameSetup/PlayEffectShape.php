@@ -52,7 +52,6 @@ use App\Plugin\Riftbound\Game\ZoneId;
  * | Refus | Ce qu'il attend |
  * |---|---|
  * | `play:pool_selection` | une carte choisie parmi un lot que `reveal` (424) vient de montrer |
- * | `play:spell` | l'**étape 2 d'un sort arbitraire** (355.3, 355.5) et les termes de la 419.3.b sur le `ChainItem`. La **pile de continuations** ne manque plus — elle est écrite (schéma 1.49) — et **aucune carte n'est derrière ce refus** : les trois du corpus butent ailleurs ({@see LimitedPlay} `#le-perimetre`) |
  * | `play:from:unrecorded` | la grammaire n'a enregistré aucune zone, et rien ne peut en ouvrir une |
  * | `play:from:{zone}` | une zone que la 419.1.a n'ouvre pas |
  * | `play:to:{forme}` | une destination que la 355.2.a ne décrit pas (« *play it here* ») |
@@ -64,8 +63,12 @@ final class PlayEffectShape
     /** Le préfixe que `riftbound:effects:coverage` groupe — l'`effectId` du nœud, comme partout. */
     private const PREFIX = 'play';
 
-    /** 337.2 / 351 — les deux sortes de carte qui résolvent dès leur finalisation. */
-    private const PERMANENT_TYPES = ['unit', 'gear'];
+    /**
+     * 337.2 / 351 — les deux sortes de carte qui résolvent dès leur finalisation, et le SORT qui
+     * « *lingers* » (359.3) — joué depuis la task-161 par une résolution PARQUÉE
+     * ({@see \App\Plugin\Riftbound\Game\Play\LimitedPlay} `#le-perimetre`).
+     */
+    private const PLAYABLE_TYPES = ['unit', 'gear', 'spell'];
 
     /**
      * **419.3.b — les termes que cette instruction impose au Process of Play**, ou un refus nommé.
@@ -199,13 +202,9 @@ final class PlayEffectShape
         $types = is_array($target['filter']['cardTypeIds'] ?? null) ? $target['filter']['cardTypeIds'] : [];
 
         foreach ($types as $type) {
-            if (!in_array($type, self::PERMANENT_TYPES, true)) {
-                // 359.3 — un sort « *lingers on the Chain* » et ouvre la fenêtre de la 359.3.c au
-                // milieu d'un pas de la résolution extérieure. **La pile de continuations est
-                // écrite** depuis la task-124 (schéma 1.49) et porte la frame parquée qu'il
-                // faudrait ; ce qui reste est l'étape 2 du sort et les termes de la 419.3.b sur le
-                // `ChainItem` ({@see \App\Plugin\Riftbound\Game\Play\LimitedPlay}
-                // `#le-perimetre`). Mesuré : **aucune carte du corpus** n'est derrière ce refus.
+            if (!in_array($type, self::PLAYABLE_TYPES, true)) {
+                // 355.9.a — une classification que ce moteur ne sait pas jouer (un sort l'est depuis
+                // la task-161, {@see \App\Plugin\Riftbound\Game\Play\LimitedPlay} `#le-perimetre`).
                 throw new EffectNotCompilable(
                     EffectCompilationRefusal::UnsupportedEffect,
                     self::PREFIX . ':' . (is_string($type) ? $type : 'malformed'),

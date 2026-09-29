@@ -792,6 +792,9 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         'ogn-109-298',
         'ogn-110-298',
         'ogn-111-298',
+        // 419.3 / 359.3 (task-161) — `Kai'Sa, Evolutionary` ×2 : un sort joué en résolution.
+        'ogn-112-298',
+        'ogn-112a-298',
         'ogn-113-298',
         'ogn-114-298',
         'ogn-115-298',
@@ -1326,6 +1329,9 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         'ogn-109-298',
         'ogn-110-298',
         'ogn-111-298',
+        // 419.3 / 359.3 (task-161) — `Kai'Sa, Evolutionary` ×2 : un sort joué en résolution.
+        'ogn-112-298',
+        'ogn-112a-298',
         'ogn-113-298',
         'ogn-114-298',
         'ogn-115-298',
@@ -2845,7 +2851,9 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
             // ({@see \App\Plugin\Riftbound\Game\Effect\PoolSelection} `#un-seul-rang`). La
             // ligne disparaît de cette somme et le refus reste écrit, sans occupant.
             'unsupported_effect:optional:play:from:unrecorded' => 1,
-            'unsupported_effect:optional:play:spell' => 3,
+            // **−3 le 2026-09-29 (task-161)** : un sort se joue en résolution (`PlayCard`
+            // `#un-sort-joue-en-resolution`) — les deux `Kai'Sa, Evolutionary` ENTRENT, et `Fizz,
+            // Trickster` bute hors de l'enveloppe, sur sa capacité retardée (`delayed:scope:none`).
             // **+1 le 2026-09-25 (task-159)** : `Brush` (unl-t03) butait sur sa passive « *units here* »
             // des deux camps (`static:target:each:any`), lue depuis ; elle bute sur son « *you may
             // replace* ».
@@ -2956,7 +2964,9 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         // `optional:deal_damage:zone:battlefield` n'a plus d'occupant.
         // **27 → 25 le 2026-09-29 (task-161)** : les DEUX `Azir, Sovereign` ENTRENT — « *any number* »
         // se lit (355.13), donc `optional:move:determiner:any` n'a plus d'occupant.
-        self::assertSame(25, $counted, 'la somme est CLOSE : 41 après la task-94, 45 depuis que la Condition composée (383.2.a) fait descendre Ivern et Ornn d\'une couche (task-95), 46 depuis que le `choose` d\'un JOUEUR compile et fait descendre Kharox d\'une couche (task-97), 51 depuis que la charge utile d\'un fait (task-98) fait descendre les trois Virtuoso et les deux Sivir, 43 depuis que « *look at the top N, you may reveal one and draw it* » compile (task-99), 42 depuis que « *channel 1 rune exhausted* » compile (task-107), 43 depuis que « *you may play me to an open battlefield* » compile (task-122), 39 depuis qu\'un `move` optionnel pose ses deux questions au même rang (task-125), 40 depuis que le filtre sur un objet LIÉ fait descendre `Veiled Temple` d\'une couche (task-127), 39 depuis qu\'un « *you may return … from your trash* » compile (task-129), 38 depuis que « *another* » est une exclusion lue (task-132), 39 depuis qu\'une carte cachée compile sa déclenchée (task-135), 35 depuis qu\'un lot regardé se choisit (task-136), 33 depuis que l\'objet du FAIT est un antécédent lisible (task-138), 34 depuis que `[Backline]` se lit et fait descendre Evelynn d\'une couche (task-148), 32 depuis que « *something … exhausted* » se borne par l\'état (task-154), 31 depuis que chaque siège peut rendre une unité, 29 depuis qu\'un « *you may* » couvre une séquence (task-155), 27 depuis qu\'une cible se borne aux Locations du fait (task-157), 28 depuis que la passive des deux camps fait descendre `Brush` d\'une couche, 27 depuis que `Hallowed Tomb` entre (task-159), 25 depuis que « *any number* » se lit (task-161)');
+        // **25 → 22 le 2026-09-29 (task-161)** : `optional:play:spell` n'a plus d'occupant — les deux
+        // `Kai'Sa` entrent, `Fizz` sort de l'enveloppe.
+        self::assertSame(22, $counted, 'la somme est CLOSE : 41 après la task-94, 45 depuis que la Condition composée (383.2.a) fait descendre Ivern et Ornn d\'une couche (task-95), 46 depuis que le `choose` d\'un JOUEUR compile et fait descendre Kharox d\'une couche (task-97), 51 depuis que la charge utile d\'un fait (task-98) fait descendre les trois Virtuoso et les deux Sivir, 43 depuis que « *look at the top N, you may reveal one and draw it* » compile (task-99), 42 depuis que « *channel 1 rune exhausted* » compile (task-107), 43 depuis que « *you may play me to an open battlefield* » compile (task-122), 39 depuis qu\'un `move` optionnel pose ses deux questions au même rang (task-125), 40 depuis que le filtre sur un objet LIÉ fait descendre `Veiled Temple` d\'une couche (task-127), 39 depuis qu\'un « *you may return … from your trash* » compile (task-129), 38 depuis que « *another* » est une exclusion lue (task-132), 39 depuis qu\'une carte cachée compile sa déclenchée (task-135), 35 depuis qu\'un lot regardé se choisit (task-136), 33 depuis que l\'objet du FAIT est un antécédent lisible (task-138), 34 depuis que `[Backline]` se lit et fait descendre Evelynn d\'une couche (task-148), 32 depuis que « *something … exhausted* » se borne par l\'état (task-154), 31 depuis que chaque siège peut rendre une unité, 29 depuis qu\'un « *you may* » couvre une séquence (task-155), 27 depuis qu\'une cible se borne aux Locations du fait (task-157), 28 depuis que la passive des deux camps fait descendre `Brush` d\'une couche, 27 depuis que `Hallowed Tomb` entre (task-159), 25 depuis que « *any number* » se lit (task-161), 22 depuis qu\'un sort se joue en résolution (task-161)');
     }
 
     /**

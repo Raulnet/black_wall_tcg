@@ -413,13 +413,48 @@ final readonly class RiftboundPlayableCards
             return null;
         }
 
-        $playable = $this->among($board, $seatIndex, $base, [$card])['plays'][0] ?? null;
+        $limited = $this->limitedTermsOf($board, $item);
+        $limitedCosts = $limited === null ? [] : [$card->instanceId => $limited];
+        $playable = $this->among($board, $seatIndex, $base, [$card], limitedCosts: $limitedCosts)['plays'][0] ?? null;
 
         // 356.2.b.1 — ce que l'étape 2 a DÉCLARÉ, relu sur l'item et jamais redérivé : une
         // déclaration est un choix (355.15), donc rien du plateau ne la retrouve. Sans elle, un
         // paiement en deux temps (444) repaierait l'imprimé et l'unité entrerait épuisée
         // ({@see AdditionalCost} `#declare-jamais-derive`).
         return $playable?->withDeclared(AdditionalCost::declaredOn($item)[0] ?? null);
+    }
+
+    /**
+     * <a id="les-termes-dune-frame"></a>
+     * **419.3.b — les termes qu'une résolution PARQUÉE impose au sort qu'elle a joué** (task-161,
+     * `PlayCard` `#un-sort-joue-en-resolution`), ou `null`.
+     *
+     * Rien ne les stocke : la frame en tête nomme ce sort (`awaitsChainItem`) et le rang du pas qui
+     * l'a joué, l'item extérieur est encore sur la Chain, et son effet se RECOMPILE — le `play` de
+     * ce rang porte le prix (« *without paying its Energy cost* », 356.1.b.2). Sans frame, la carte
+     * est jouée par son contrôleur et paie son imprimé.
+     */
+    private function limitedTermsOf(Boardgame $board, ChainItem $item): ?\App\Plugin\Riftbound\Game\Play\LimitedPlayCost
+    {
+        $head = $board->suspendedResolution();
+
+        if ($head === null || $item->instanceId === null || $head->awaitsChainItem !== $item->instanceId) {
+            return null;
+        }
+
+        foreach ($board->chain()->items() as $outer) {
+            $address = $outer->instanceId === $head->instanceId ? $outer->effectAddress($board) : null;
+
+            if ($address === null) {
+                continue;
+            }
+
+            $effect = $this->effects->compileAt($address, $outer->delayedStepIndex)->effect;
+
+            return ($effect?->steps[$head->stepIndex] ?? null)?->limitedPlayStep()?->play?->cost;
+        }
+
+        return null;
     }
 
     /**
@@ -436,6 +471,8 @@ final readonly class RiftboundPlayableCards
      *                                                l'imprimé ; vide pour la main et la Champion Zone
      * @param array<string, int> $facedownAt 811.1.b — par instance, le Battlefield où la carte est
      *                                                CACHÉE ; vide pour toutes les autres origines
+     * @param array<string, \App\Plugin\Riftbound\Game\Play\LimitedPlayCost> $limitedCosts 419.3.b —
+     *                                                par instance, `#les-termes-dune-frame`
      *
      * @return array{plays: list<RiftboundPlayableCard>, unplayable: list<UnplayableHandCard>}
      */
@@ -446,6 +483,7 @@ final readonly class RiftboundPlayableCards
         array $cards,
         array $alternateCosts = [],
         array $facedownAt = [],
+        array $limitedCosts = [],
     ): array {
         $player = $board->player($seatIndex);
         $sources = $this->sourcesOn($base);
@@ -511,6 +549,7 @@ final readonly class RiftboundPlayableCards
                 $card,
                 alternate: $alternateCosts[$instanceId] ?? null,
                 declaresAdditional: $mandatory,
+                limited: $limitedCosts[$instanceId] ?? null,
             );
 
             // 377.2.b — CE que ce paiement paie, pour que les poches fléchées du pool comptent ou
@@ -710,6 +749,8 @@ final readonly class RiftboundPlayableCards
                 // 356 — l'ENTRÉE du calcul, que `PlayCard::complete()` rechiffrera au site unique
                 // ({@see RiftboundPlayableCard} `#lentree-du-calcul`).
                 baseCost: $this->baseCostOf($card, $alternateCosts[$instanceId] ?? null),
+                // 419.3.b (task-161) — `#les-termes-dune-frame`.
+                limitedCost: $limitedCosts[$instanceId] ?? null,
             );
         }
 
@@ -1585,6 +1626,7 @@ final readonly class RiftboundPlayableCards
         ?ChainItem $item = null,
         ?CardCost $alternate = null,
         bool $declaresAdditional = false,
+        ?\App\Plugin\Riftbound\Game\Play\LimitedPlayCost $limited = null,
     ): CardCost {
         // 829.1.c.1 — « *an alternative cost, **replacing** the base cost of the card* ». L'entrée
         // du calcul change, la suite ne bouge pas d'une ligne : la 356.3, la 356.4 et le plancher
@@ -1615,6 +1657,7 @@ final readonly class RiftboundPlayableCards
             // ICI parce que c'est le seul endroit qui tienne les trois faits : la carte le porte,
             // la 356.2.a.1 le rend obligatoire, et l'item dit s'il a été déclaré (355.15).
             cardAdditional: $this->appliedAdditionalCost((string) $card['cardId'], $item, $declaresAdditional),
+            limited: $limited,
         );
     }
 

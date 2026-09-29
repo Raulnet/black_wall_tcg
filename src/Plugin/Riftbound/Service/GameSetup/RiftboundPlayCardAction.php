@@ -1276,7 +1276,7 @@ final readonly class RiftboundPlayCardAction
             ? $playable->cardAdditional
             : null);
 
-        if ($cost === null || $cost->questionCount() < 1 || $board->suspendedResolution() !== null) {
+        if ($cost === null || $cost->questionCount() < 1 || $board->hasOpenQuestion()) {
             return false;
         }
 
@@ -2252,6 +2252,12 @@ final readonly class RiftboundPlayCardAction
     {
         $suspended = $board->suspendedResolution();
 
+        // 419.3 / 359.3 (task-161) — une frame PARQUÉE reprend quand le sort qu'elle a joué est SORTI
+        // de la Chain, et pas avant (`Boardgame` `#une-question-ouverte`).
+        if ($suspended?->isParked() === true) {
+            return $board->parkedResolutionIsReleased();
+        }
+
         // 383.3.b.1 / 355.5.b — un arrêt qui porte sur un item **Pending** ne REPREND rien : rien
         // n'a commencé à s'exécuter, et c'est `pendingAbility()` qui enchaîne
         // ({@see SuspensionStage} `#deux-axes`). Sans cette borne, `resumeResolution()` repartirait
@@ -2980,6 +2986,9 @@ final readonly class RiftboundPlayCardAction
             // de l'offre comme les trois champs au-dessus, et pour la même raison : les
             // classifications sont du corpus, que `Game/` ne lit pas (§7.3).
             payable: $this->playables->playingPayable($board, $playable->card),
+            // 419.3.b (task-161) — les termes d'une résolution parquée (`RiftboundPlayableCards`
+            // `#les-termes-dune-frame`), `null` pour toute carte jouée par son contrôleur.
+            limitedCost: $playable->limitedCost,
         );
 
         // 359.2.c contre 359.2.d — la règle CITÉE suit la carte, comme la règle d'un `play:` suit

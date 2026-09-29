@@ -695,9 +695,9 @@ final readonly class TargetRequirement
      * viennent du CORPUS et non du plateau ({@see TargetCostBound} `#imprime`), ce qui est ce qui
      * les rend lisibles sur une carte au Trash ou en main.
      */
-    public function admitsPrintedCost(?int $energy, ?int $power): bool
+    public function admitsPrintedCost(?int $energy, ?int $power, ?int $chooserPoints = null): bool
     {
-        return $this->costBound === null || $this->costBound->admits($energy, $power);
+        return $this->costBound === null || $this->costBound->admits($energy, $power, $chooserPoints);
     }
 
     /**
@@ -806,7 +806,7 @@ final readonly class TargetRequirement
     /**
      * Ce que la contrainte demande, dans une forme qu'un journal et un écran peuvent lire.
      *
-     * @return array{cardTypeIds: list<string>, controller: string|null, atBattlefield: bool, atSourceLocation: bool, tag: string|null, onChain: bool, state: string|null, zone: string|null, costBound: array{maxEnergy: int|null, maxPower: int|null}|null, playerRole: string|null, mightBound: string|null, keyword: string|null, excludes: string|null, maximum: int|null, sameLocation: bool, minimum: int|null, inCombat: bool, attachedToSource: bool, lacksCardTypeIds: list<string>, alternativeKeyword: string|null, everyOwner?: true, atLocationOfStep?: int, colocated?: array<string, mixed>, atBase?: string, atEventLocations?: true, anyNumber?: true, totalMightAtMost?: int}
+     * @return array{cardTypeIds: list<string>, controller: string|null, atBattlefield: bool, atSourceLocation: bool, tag: string|null, onChain: bool, state: string|null, zone: string|null, costBound: array{maxEnergy: int|null, maxPower: int|null, energyBelowChooserPoints?: true}|null, playerRole: string|null, mightBound: string|null, keyword: string|null, excludes: string|null, maximum: int|null, sameLocation: bool, minimum: int|null, inCombat: bool, attachedToSource: bool, lacksCardTypeIds: list<string>, alternativeKeyword: string|null, everyOwner?: true, atLocationOfStep?: int, colocated?: array<string, mixed>, atBase?: string, atEventLocations?: true, anyNumber?: true, totalMightAtMost?: int}
      */
     public function describe(): array
     {

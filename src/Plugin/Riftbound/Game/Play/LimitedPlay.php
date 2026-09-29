@@ -18,30 +18,19 @@ namespace App\Plugin\Riftbound\Game\Play;
  * ```
  *
  * <a id="le-perimetre"></a>
- * ## Un PERMANENT seulement, et la borne a CHANGÉ DE NATURE avec la task-124
+ * ## Un permanent en UN pas, un sort par une résolution PARQUÉE (task-161)
  *
  * La 337.2 fait résoudre une Unit ou un Gear **dès sa finalisation** : jouer un permanent est donc
  * un seul pas, qui tient tout entier dans la boucle de résolution extérieure sans rendre la main à
- * personne. Un **sort**, lui, « *lingers on the Chain* » (359.3) et ouvre la fenêtre de la 359.3.c.
+ * personne. Un **sort**, lui, « *lingers on the Chain* » (359.3) et ouvre la fenêtre de la 359.3.c :
+ * il est POSÉ Pending et la résolution extérieure **parque** ({@see SuspendedResolution} `#parquee`,
+ * ADR 0070) jusqu'à sa SORTIE de Chain (`PlayCard` `#un-sort-joue-en-resolution`).
  *
- * **Ce n'est PLUS la pile de continuations qui manque** : elle est écrite (schéma 1.49, ADR 0070),
- * et {@see SuspendedResolution} `#parquee` porte exactement la frame qu'il faudrait — une
- * résolution PARQUÉE, `remaining` à zéro, qui attend qu'un item nommé quitte la Chain. Le ⚖️ n°1 de
- * la task-88 et la task-04 nommaient cette absence-là, et elle est comblée.
- *
- * **Ce qui reste est le Process of Play du sort lui-même**, et la task-124 T2 l'a MESURÉ plutôt que
- * supposé (`docs/tasks/task-124-la-pile-de-continuations.md` § « Tranche 2 ») :
- *
- * - **l'étape 2 d'un sort ARBITRAIRE** (355.3, 355.5, 383.3.b) : un permanent joué par effet n'a
- *   aucun choix d'étape 2 — c'est pourquoi `playByEffect()` n'en résout aucun —, un sort en a la
- *   plupart du temps. Les répondre demande `RiftboundTargetChoice` et `RiftboundModeChoice`, qui
- *   vivent dans `Service/GameSetup/` et qu'une classe de `Game/` ne peut pas appeler sans faire de
- *   deux collaborateurs un cycle ;
- * - **les termes de la Limited Play ne survivent pas à la question.** Un item resté Pending le temps
- *   d'un choix est relu par `RiftboundPlayableCards::pending()`, qui rebâtit son prix **depuis la
- *   carte** : `ChainItem` porte `alternateCost` (829.1.c.1) et ne porte rien de la 419.3.b, donc un
- *   « *ignoring its Energy cost* » serait repayé au tarif imprimé. Le combler est une montée de
- *   schéma à part.
+ * - **l'étape 2 du sort** (355.3, 355.5) passe par les énumérateurs d'une carte de la main — la
+ *   frame parquée n'est pas une question ouverte (`Boardgame` `#une-question-ouverte`), donc l'item
+ *   Pending a le sol ; sa satisfiabilité est vérifiée AVANT la pose ({@see LimitedSpellReader}) ;
+ * - **les termes de la 419.3.b se redérivent** de la frame qui attend ce sort
+ *   (`RiftboundPlayableCards` `#les-termes-dune-frame`) : rien n'est stocké, aucun schéma ne monte.
  *
  * **Et il n'y a AUCUNE carte derrière ce refus**, ce qui est le résultat de la tranche : les
  * **trois** nœuds `play` du corpus qui visent un `spell` — `Fizz, Trickster` (sfd-140-221) et

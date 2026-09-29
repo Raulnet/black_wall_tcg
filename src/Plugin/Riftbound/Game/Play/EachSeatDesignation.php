@@ -81,7 +81,10 @@ final readonly class EachSeatDesignation
         // borne rien : le contrôleur se lit relativement au siège qui désigne.
         return array_values(array_filter(
             $board,
-            fn (CardInstance $card): bool => ($requirement->controller?->admits($viewpoint, $card->controllerIndex()) ?? true)
+            fn (CardInstance $card): bool => ($requirement->controller?->admits(
+                $viewpoint,
+                $card->controllerIndex(),
+            ) ?? true)
                 && !in_array($card->instanceId, $alreadyChosen, true)
                 && array_filter(
                     $this->printed->cardTypesOf($card),

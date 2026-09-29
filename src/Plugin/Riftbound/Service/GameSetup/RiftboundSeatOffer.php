@@ -574,7 +574,8 @@ final readonly class RiftboundSeatOffer
     public function smartPasses(Boardgame $board, int $seatIndex): bool
     {
         // 419.3 / 340.1 — une résolution suspendue n'est pas une fenêtre (`#ni-la-419-3`).
-        if ($board->suspendedResolution() !== null) {
+        // Une frame PARQUÉE n'en est pas une (`Boardgame` `#une-question-ouverte`, task-161).
+        if ($board->hasOpenQuestion()) {
             return false;
         }
 

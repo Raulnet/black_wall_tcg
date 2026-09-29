@@ -240,7 +240,9 @@ final readonly class ChainProcess
     public function readyToResolve(Boardgame $game): bool
     {
         return !$game->chainIsEmpty()
-            && $game->suspendedResolution() === null
+            // 419.3 / 359.3 — une frame PARQUÉE laisse la Chain résoudre le sort qu'elle a joué
+            // (`Boardgame` `#une-question-ouverte`).
+            && !$game->hasOpenQuestion()
             && $game->chain()->oldestPending() === null
             && $game->chain()->passesInSequence() >= count($game->players());
     }

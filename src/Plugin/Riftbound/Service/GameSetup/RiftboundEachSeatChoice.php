@@ -55,7 +55,9 @@ final readonly class RiftboundEachSeatChoice
         $viewpoint = $item === null ? [] : PlayCard::eachSeatViewpoint($item, $step, $suspended->stepIndex);
         $actions = $this->actions->forHand(
             $suspended->stepIndex,
-            $this->cards->describe($this->designation->candidates($board, $suspended->seatIndex, $requirement, ...$viewpoint)),
+            $this->cards->describe(
+                $this->designation->candidates($board, $suspended->seatIndex, $requirement, ...$viewpoint),
+            ),
         );
 
         // <a id="decliner"></a>

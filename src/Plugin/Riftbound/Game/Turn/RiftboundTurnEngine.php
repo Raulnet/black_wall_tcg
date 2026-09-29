@@ -203,7 +203,15 @@ final readonly class RiftboundTurnEngine
         // else, because 340.1 lets nothing else happen inside one. `null` once it has been answered
         // is the same `null` as 339.1's "everyone has passed": the engine has to move, not a seat.
         $suspended = $game->suspendedResolution();
-        if ($suspended !== null) {
+
+        // 419.3 / 359.3 (task-161) — une frame PARQUÉE n'attend personne : tant que le sort qu'elle
+        // a joué est sur la Chain, la Chain a le sol (lu ci-dessous) ; une fois sorti, le moteur
+        // reprend (`Boardgame` `#une-question-ouverte`).
+        if ($suspended !== null && $suspended->isParked()) {
+            if ($game->parkedResolutionIsReleased()) {
+                return null;
+            }
+        } elseif ($suspended !== null) {
             return $suspended->isAnswered() ? null : $suspended->seatIndex;
         }
 

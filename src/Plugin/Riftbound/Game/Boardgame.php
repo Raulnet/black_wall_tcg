@@ -2289,6 +2289,41 @@ final class Boardgame implements \JsonSerializable
     }
 
     /**
+     * <a id="une-question-ouverte"></a>
+     * **340.1 — une question est-elle OUVERTE en tête de pile ?** Une frame PARQUÉE (419.3 + 359.3,
+     * `SuspendedResolution` `#parquee`) n'en est pas une : elle laisse la Chain avoir le sol le temps
+     * que le sort qu'elle a joué soit posé, résolu et sorti (task-161, `Kai'Sa`). Les gardes « une
+     * autre question est ouverte » et « la Chain peut résoudre » lisent CE prédicat.
+     */
+    public function hasOpenQuestion(): bool
+    {
+        $head = $this->continuations->suspendedResolution();
+
+        return $head !== null && !$head->isParked();
+    }
+
+    /**
+     * `#une-question-ouverte` — la frame PARQUÉE en tête a-t-elle vu SORTIR de la Chain le sort
+     * qu'elle attendait ? C'est alors au moteur de reprendre la résolution extérieure.
+     */
+    public function parkedResolutionIsReleased(): bool
+    {
+        $head = $this->continuations->suspendedResolution();
+
+        if ($head === null || !$head->isParked()) {
+            return false;
+        }
+
+        foreach ($this->chain()->items() as $item) {
+            if ($item->instanceId === $head->awaitsChainItem) {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    /**
      * **La PILE elle-même** (`#une-pile`), pour ce qui a besoin de plus que sa tête.
      *
      * Trois lecteurs et pas un de plus : la sérialisation, `PlayCard` (qui empile et dépile), et la
