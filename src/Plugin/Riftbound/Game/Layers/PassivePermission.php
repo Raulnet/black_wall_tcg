@@ -42,8 +42,8 @@ namespace App\Plugin\Riftbound\Game\Layers;
  * ({@see \App\Plugin\Riftbound\Game\Action\Ready}).
  *
  * Les **deux** autres `permissionId` que le corpus écrit sur une passive gardent leur refus nommé
- * (`static:permission:{id}`) : `score_points` (469) et `multiple_buffs` (704). `revealed_here`
- * est LU depuis la task-144 ({@see self::RevealedHere}).
+ * (`static:permission:{id}`) : `multiple_buffs` (704). `revealed_here` est LU depuis la task-144
+ * ({@see self::RevealedHere}), `score_points` depuis la task-166 ({@see self::ScorePoints}).
  */
 enum PassivePermission: string
 {
@@ -128,6 +128,22 @@ enum PassivePermission: string
      */
     case TakeDamage = 'take_damage';
 
+    /**
+     * <a id="ne-pas-marquer"></a>
+     * **468 / 469 / 471.1 — « *While I'm at a battlefield, opponents can't score points* »**
+     * (`Tianna Crownguard`, task-166) : un droit retiré à des JOUEURS, les adversaires du contrôleur
+     * de la source (740.1.a), et non à un objet.
+     *
+     * « *score* » est le mot de la 468 : un point gagné par Conquer ou par Hold (469), jamais un point
+     * gagné autrement — la 468.1 fait de tout Score un Gain, pas l'inverse, donc un `gain_point` de
+     * sort passe. Ce qui est retiré est le Gain de la 471.1 ; le Conquer ou le Hold, lui, a lieu
+     * (466.5), le Battlefield est scoré pour la 470, et ses capacités partent quand même
+     * (383.4.c.2.c, 383.4.d.2.c : « *If the act of gaining one point … is negated … the … Effect will
+     * still trigger* »). Lu par {@see PermissionRestrictions::forbidsSeat()} aux deux sites du Score
+     * ({@see \App\Plugin\Riftbound\Game\Action\ScoreHolds}, `CombatProcess::conquer()`).
+     */
+    case ScorePoints = 'score_points';
+
     /** La règle dont le droit est retiré — celle qu'un refus ou une offre cite. */
     public function rule(): string
     {
@@ -142,6 +158,7 @@ enum PassivePermission: string
             self::RevealedHere => '811.1.b',
             self::PlayUnitsOnlyToBase => '054.2',
             self::TakeDamage => '437.1.b.1.b',
+            self::ScorePoints => '471.1',
         };
     }
 

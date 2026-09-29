@@ -148,6 +148,40 @@ final readonly class PermissionRestrictions
     }
 
     /**
+     * <a id="un-droit-de-joueur"></a>
+     * **054.1 / 740.1.a — une passive vivante retire-t-elle ce droit à ce SIÈGE ?** (task-166,
+     * {@see PassivePermission} `#ne-pas-marquer`)
+     *
+     * Le droit n'est porté par aucun objet : la question se pose au JOUEUR, et le camp se lit
+     * relativement à la source (« *opponents* » : un siège qui n'est pas son contrôleur). La
+     * condition est relue à chaque question, sur la source, comme partout dans cette classe.
+     */
+    public function forbidsSeat(Boardgame $game, int $seatIndex, PassivePermission $permission): bool
+    {
+        foreach ($this->sources($game) as [$source]) {
+            foreach ($this->printed->permissionRestrictions($source->cardId) as $restriction) {
+                if ($restriction->permission !== $permission || $restriction->sourceOnly) {
+                    continue;
+                }
+
+                if ($restriction->friendlyOnly !== null
+                    && ($source->controllerIndex() === $seatIndex) !== $restriction->friendlyOnly
+                ) {
+                    continue;
+                }
+
+                if ($restriction->condition === null
+                    || $restriction->condition->isSatisfiedBy($game, $source->controllerIndex(), $source->instanceId, EventFacts::none())
+                ) {
+                    return true;
+                }
+            }
+        }
+
+        return false;
+    }
+
+    /**
      * <a id="une-carte-en-main"></a>
      * **355.2.a / 054.1 — une passive du Board interdit-elle de jouer CETTE carte à CETTE
      * Location ?** — le pendant de {@see PermissionGrants::grantsToPlayedUnit()}, sur la question

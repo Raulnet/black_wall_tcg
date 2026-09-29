@@ -993,6 +993,10 @@ final class PassiveAbility
             return self::onlyToBase($target, $filter, $condition);
         }
 
+        if ($permission === PassivePermission::ScorePoints) {
+            return self::opponentsCannotScore($target, $filter, $condition);
+        }
+
         if ($determiner === self::SELF) {
             // Un `determiner: self` dont la référence n'est pas la source désigne quelqu'un
             // d'autre — `all_opponents` sur `Tianna Crownguard`, un JOUEUR que rien ne porte
@@ -1107,6 +1111,43 @@ final class PassiveAbility
         return new PassiveRestriction(
             PassivePermission::PlayUnitsOnlyToBase,
             unitsOnly: true,
+            friendlyOnly: false,
+            atSourceLocation: false,
+            excludesSource: false,
+            sourceOnly: false,
+            condition: $condition,
+        );
+    }
+
+    /**
+     * **468 / 740.1.a — « *opponents can't score points* »** ({@see PassivePermission}
+     * `#ne-pas-marquer`) : la restriction vise les ADVERSAIRES du contrôleur de la source. La
+     * grammaire écrit le camp sur la référence d'un JOUEUR, comme pour `#un-only-range-en-accord` ;
+     * c'est la seule forme lue, tout autre rôle ou filtre refuse par son nom.
+     *
+     * @param array<string, mixed> $target
+     * @param array<string, mixed> $filter
+     *
+     * @throws EffectNotCompilable
+     */
+    private static function opponentsCannotScore(array $target, array $filter, ?BoardPredicate $condition): PassiveRestriction
+    {
+        $role = is_array($target['reference'] ?? null) ? ($target['reference']['role'] ?? null) : null;
+        $prefix = 'permission:'.PassivePermission::ScorePoints->value.':target:';
+
+        if (($target['determiner'] ?? null) !== self::SELF || $role !== 'all_opponents') {
+            throw self::refuse($prefix.(is_string($role) ? $role : 'shape'));
+        }
+
+        foreach ($filter as $field => $value) {
+            if ($value !== null && $value !== []) {
+                throw self::refuse($prefix.'filter:'.$field);
+            }
+        }
+
+        return new PassiveRestriction(
+            PassivePermission::ScorePoints,
+            unitsOnly: false,
             friendlyOnly: false,
             atSourceLocation: false,
             excludesSource: false,

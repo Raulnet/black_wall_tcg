@@ -199,9 +199,9 @@ final class RiftboundPassiveRestrictionTest extends TestCase
      */
     public static function namedRefusals(): iterable
     {
-        // Tianna refuse sur son DROIT et non sur son joueur, et l'ordre est voulu : le droit dit
-        // quel site du moteur ouvrirait la carte, la population ne dirait que la forme du nœud.
-        yield 'Tianna — les sites de la 469' => ['sfd-060-221', 'static:permission:score_points'];
+        // **Task-166** — `Tianna Crownguard` (sfd-060-221) a quitté cette liste : `score_points` est
+        // LU aux deux sites du Score (471.1, {@see \App\Plugin\Riftbound\Game\Layers\PassivePermission}
+        // `#ne-pas-marquer`).
         yield 'le token Buff — la 704' => ['unl-t04', 'static:permission:multiple_buffs'];
         // **Task-144** — `Noxus Saboteur` (ogn-018-298) a quitté cette liste : `revealed_here` est
         // LU comme le retrait du jeu depuis la face cachée (811.1.b, ⚖️ n°3), par le filtre d'offre

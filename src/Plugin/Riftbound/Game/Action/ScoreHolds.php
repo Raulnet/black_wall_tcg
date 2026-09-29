@@ -6,6 +6,8 @@ namespace App\Plugin\Riftbound\Game\Action;
 
 use App\Plugin\Riftbound\Game\Boardgame;
 use App\Plugin\Riftbound\Game\CardInstance;
+use App\Plugin\Riftbound\Game\Layers\PassivePermission;
+use App\Plugin\Riftbound\Game\Layers\PermissionRestrictions;
 use App\Plugin\Riftbound\Game\Trigger\EmittedEvent;
 use App\Plugin\Riftbound\Game\Trigger\GameEvent;
 
@@ -45,6 +47,14 @@ final class ScoreHolds
     /** Rule 471.1: a Score gains up to one Point, and a Hold is never restricted below that. */
     private const POINTS_PER_SCORE = 1;
 
+    public function __construct(
+        // 054.1 / 471.1 (task-166) — « *opponents can't score points* » : le Gain retiré, le Hold
+        // accompli ({@see PassivePermission} `#ne-pas-marquer`). `null` : rien n'est interdit, un
+        // plateau monté à la main.
+        private readonly ?PermissionRestrictions $restrictions = null,
+    ) {
+    }
+
     /**
      * @return list<string> the cardIds of the Battlefields Held, so the turn's narration names
      *                      what scored rather than only how much
@@ -67,7 +77,12 @@ final class ScoreHolds
                 continue;
             }
 
-            $game->player($turnPlayerIndex)->addPoints(self::POINTS_PER_SCORE);
+            // 471.1 / 383.4.d.2.c — un Score interdit ne gagne rien, et le Hold reste accompli : le
+            // Battlefield est scoré (470) et ses Hold Effects partent quand même.
+            if ($this->restrictions?->forbidsSeat($game, $turnPlayerIndex, PassivePermission::ScorePoints) !== true) {
+                $game->player($turnPlayerIndex)->addPoints(self::POINTS_PER_SCORE);
+            }
+
             $game->markScoredThisTurn($index);
             $held[] = $battlefield->card->cardId;
 

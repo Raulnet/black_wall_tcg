@@ -760,7 +760,11 @@ final class CombatProcess
         $finalPointRefused = $player->points() + 1 >= $this->cleanup->victoryScore($game)
             && !$this->hasScoredEveryBattlefield($game);
 
-        if (!$finalPointRefused) {
+        // 054.1 / 471.1 (task-166) — « *opponents can't score points* » : le Gain est retiré, le
+        // Conquer a lieu et crie quand même (383.4.c.2.c, {@see PassivePermission} `#ne-pas-marquer`).
+        $scoringForbidden = $this->restrictions->forbidsSeat($game, $seatIndex, PassivePermission::ScorePoints);
+
+        if (!$finalPointRefused && !$scoringForbidden) {
             $player->addPoints(1);
         }
 
@@ -777,7 +781,7 @@ final class CombatProcess
             $this->conquerFacts($game, $battlefield, $seatIndex, $priorController),
         ));
 
-        return $finalPointRefused ? [] : [$battlefield->card->cardId];
+        return $finalPointRefused || $scoringForbidden ? [] : [$battlefield->card->cardId];
     }
 
     /**

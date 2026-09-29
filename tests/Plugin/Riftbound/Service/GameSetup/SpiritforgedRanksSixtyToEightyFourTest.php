@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Tests\Plugin\Riftbound\Service\GameSetup;
 
+use App\Plugin\Riftbound\Game\Action\ScoreHolds;
 use App\Plugin\Riftbound\Game\Battlefield;
 use App\Plugin\Riftbound\Game\Boardgame;
 use App\Plugin\Riftbound\Game\CardInstance;
@@ -12,6 +13,7 @@ use App\Plugin\Riftbound\Game\Chain\ChainItemKind;
 use App\Plugin\Riftbound\Game\Cleanup\UnitMight;
 use App\Plugin\Riftbound\Game\Phase;
 use App\Plugin\Riftbound\Game\Play\PlayCard;
+use App\Plugin\Riftbound\Game\Trigger\GameEvent;
 use App\Plugin\Riftbound\Game\ZoneId;
 use App\Plugin\Riftbound\Service\DeckAnalyse\RiftboundCardAstReader;
 use App\Plugin\Riftbound\Service\GameSetup\RiftboundEffectCompiler;
@@ -31,6 +33,8 @@ final class SpiritforgedRanksSixtyToEightyFourTest extends KernelTestCase
     private const GEARHEAD = 'sfd-068-221';
 
     private const PICKPOCKET = 'sfd-074-221';
+
+    private const TIANNA = 'sfd-060-221';
 
     /** `Doran's Ring` — un Equipment à [1] et +1 [M]. */
     private const RING = 'sfd-124-221';
@@ -120,6 +124,30 @@ final class SpiritforgedRanksSixtyToEightyFourTest extends KernelTestCase
         self::assertSame(3 + 1, $this->might()->of($board, $other), 'rule 718.4 : sans Gearhead, le bonus tel quel');
     }
 
+    /** 468 / 471.1 / 383.4.d.2.c — le Hold a lieu et crie, le point n'est pas gagné tant que Tianna est à un lieu. */
+    public function test_tianna_denies_the_point_of_a_score_but_not_the_score(): void
+    {
+        $this->skipWithoutArtifacts();
+
+        $board = $this->board();
+        $tianna = new CardInstance('p1:tianna', self::TIANNA, 1, 1, ZoneId::Battlefield);
+        $board->battlefieldAt(1)->units->add($tianna);
+        $board->battlefieldAt(0)->setController(0);
+        $board->drainEvents();
+
+        $this->scoreHolds()->forTurnPlayer($board);
+        self::assertSame(0, $board->player(0)->points(), 'rule 471.1 : aucun Gain');
+        self::assertTrue($board->hasScoredThisTurn(0), 'rule 470 : le Battlefield est scoré');
+        self::assertContains(GameEvent::Held, array_map(static fn ($event) => $event->event, $board->drainEvents()), 'rule 383.4.d.2.c');
+
+        // 363 — « *While I'm at a battlefield* » : à la Base, plus rien n'est interdit.
+        $board->battlefieldAt(1)->units->remove('p1:tianna');
+        $board->player(1)->base->add($tianna);
+        $board->battlefieldAt(1)->setController(0);
+        $this->scoreHolds()->forTurnPlayer($board);
+        self::assertSame(1, $board->player(0)->points(), 'rule 469.2');
+    }
+
     private function board(): Boardgame
     {
         $board = Boardgame::newDuel('m-166', 'Alice', 'Bo', rngSeed: 166, firstPlayerIndex: 0);
@@ -137,6 +165,14 @@ final class SpiritforgedRanksSixtyToEightyFourTest extends KernelTestCase
         }
 
         return $board;
+    }
+
+    private function scoreHolds(): ScoreHolds
+    {
+        $service = static::getContainer()->get(ScoreHolds::class);
+        \assert($service instanceof ScoreHolds);
+
+        return $service;
     }
 
     private function might(): UnitMight
