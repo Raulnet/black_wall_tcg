@@ -107,10 +107,12 @@ refus porte le **rang** de la clause qui bute (`alt:{n}:` devant le détail), sa
 chantiers distincts se compteraient sous un mot.
 
 **La septième circonstance est `participant`** (434.1.a.1) — « *When you attach an Equipment **to
-me*** » : le sujet est `self`, l'Equipment est ce **avec quoi** le fait arrive. Elle est **refusée
-par son nom**, et la mesure dit pourquoi : `Attach::perform()` crie l'objet ATTACHÉ en source et
-aucun participant, donc « *to me* » n'a rien à lire
-([task-95](../../../../../docs/tasks/task-95-les-conditions-composees-dun-declencheur.md#mesures)).
+me*** » : le sujet est `self`, l'Equipment est ce **avec quoi** le fait arrive. `Attach::perform()` crie
+l'objet ATTACHÉ en source et le Top-Most en participant, donc « *me* » se reconnaît par le participant
+et le tag se lit sur l'attaché (`TriggerListener` `#lattache-a-moi`, task-165 — `Aphelios, Exalted`,
+`Jax, Unrelenting`) ; toute autre forme garde un refus nommé (`participant:shape`). Mesures :
+[task-95](../../../../../docs/tasks/task-95-les-conditions-composees-dun-declencheur.md#mesures),
+[task-165](../../../../../docs/tasks/task-165-lonely-poro-royal-entourage-emperors-divide-et-les-sept-suivantes-de-sfd.md#mesures).
 
 **`unrecorded` reste l'aveu et il ne se dilue pas** : ce que la grammaire ne range dans aucun de ces
 quatre champs y reste, et reste tarifé dans `report-gaps`
@@ -234,3 +236,9 @@ contrôleur de l'objet que le rang PRÉCÉDENT tue, lu juste avant la mort (`Eff
 n'est pas une cible (355.10.d). Seul le rang immédiatement précédent est lu : rien ne suspend entre les
 deux. Mesure : [task-156](../../../../../docs/tasks/task-156-back-to-back-cruel-patron-ledros-meditation-clockwork-keeper-forge-sigil-dr-mundo-et-hidden-blade.md#mesures).
 
+
+<a id="une-fois-par-tour"></a>
+**« *USE ONLY ONCE PER TURN* » EST UNE QUATRIÈME CONDITION D'USAGE** (377.2.b, task-165 — `Azir, Ascendant`) :
+`ActivationRestriction::OncePerTurn`, inscrite au registre du tour à l'activation (`TurnLedger`
+`#les-capacites-utilisees`, schéma 1.69) et vidée avec lui. Verdict grisé `UnplayableReason::AlreadyUsedThisTurn`,
+refus doublé `RefusalCode::AbilityAlreadyUsedThisTurn`. Mesure : [task-165](../../../../../docs/tasks/task-165-lonely-poro-royal-entourage-emperors-divide-et-les-sept-suivantes-de-sfd.md#mesures).

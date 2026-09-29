@@ -193,7 +193,7 @@ Move ignoré (446.1, 359.3.e.6) — moins que la carte, jamais plus. Mesure :
 
 <a id="echanger-deux-places"></a>
 **« *MOVE ME TO ITS LOCATION AND IT TO MY ORIGINAL LOCATION* » EST DEUX MOVES EN UN PAS** (420.1,
-task-155). `Tideturner` s'exécute par `exchangesWithSource` (`EffectStep` `#echanger-avec-la-source`) :
+task-155 ; à la racine d'une séquence depuis la task-165, `Azir, Ascendant`). `Tideturner` s'exécute par `exchangesWithSource` (`EffectStep` `#echanger-avec-la-source`) :
 les deux Locations sont lues avant le premier Move, donc « *my original location* » n'est stockée nulle
 part, et chacun des deux Moves crie son `move_completed` (453). C'est la Game Action Move et non le Swap
 de la 433, qui échange deux valeurs numériques (`Switcheroo`) ; l'exemple de la 383.3.a est ce texte.

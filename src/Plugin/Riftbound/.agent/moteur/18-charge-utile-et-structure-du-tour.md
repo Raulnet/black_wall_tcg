@@ -22,6 +22,7 @@ l'assignation a été exacte porte `excess_damage: 0`, un fait mesuré.
 | `energy_spent` | 356.7 / 444.1 | l'étape 4, notée sur l'item et relue au cri d'un **sort** |
 | `excess_damage` | 465.2.c.4 | le Damage Step, noté sur le Showdown |
 | `after_attack`, `open_battlefield`, `mighty_participants` | 464.2.c, 170.11.c, 708 | le site du `conquered`, dernier instant où les trois sont vraies |
+| `might`, `alone` | 710, 740.2.a | `DepartureNote`, au Kill, avant le déplacement (808.1.d.3, schéma 1.69 — `11-conditions-de-plateau.md#la-note-de-depart`) |
 
 **L'IDENTITÉ du fait voyage À CÔTÉ de ses NOMBRES, et dans un autre champ** (schéma 1.52,
 `#un-fait-de-nimporte-quel-siege`) : ce vocabulaire-ci est **fermé** et sa relecture LÈVE sur une

@@ -310,3 +310,23 @@ Un `role: target_binding` sans identifiant cite la dernière liaison posée (359
 **UN TAG BORNE UNE CIBLE SANS TYPE** (133.8.a, task-164 — `Bubble Bot`, `Danger Zone`, `Angle Shot`, `Rell`) :
 « *another friendly Mech* », « *an Equipment* » se lisent sur le Board comme dans une zone, la population étant
 celle des cartes qui portent le tag. Mesure : [task-164](../../../../../docs/tasks/task-164-against-the-odds-angle-shot-battering-ram-et-les-sept-suivantes-de-sfd.md#mesures).
+
+<a id="un-sort-ou-une-capacite"></a>
+**« *COUNTER AN ENEMY SPELL OR ABILITY THAT CHOOSES A FRIENDLY UNIT OR GEAR* »** (425, 425.1.a, 355.9.a.2, 383.4.b.3,
+task-165 — `Not So Fast`). `TargetRequirement::$includesAbilities` ouvre les CAPACITÉS de la Chain, désignées par
+leur SOURCE (aucune carte ne les représente, 377.3.a.1) — sans type ni `[Deflect]` à lire sur elle ;
+`$chooses` exige que l'item visé ait désigné un objet que la seconde contrainte admet, relativement au
+choisisseur. `Counter::perform()` retire la plus haute capacité de cette source, rien ne va au Trash. Deux capacités
+d'une même source sur la Chain se désignent par le même identifiant : écart nommé, zéro occupant. `Repulse` (UNL)
+descend sur `counter:filter:lacksTargetsFilter`. Mesure : [task-165](../../../../../docs/tasks/task-165-lonely-poro-royal-entourage-emperors-divide-et-les-sept-suivantes-de-sfd.md#mesures).
+
+<a id="une-legende"></a>
+**« *READY OR EXHAUST A LEGEND* »** (355.9.a.4, 355.10.a, 414, 415, task-165 — `Royal Entourage`) : la grammaire
+partage l'objet du second verbe avec le premier, et la Legend Zone des deux sièges est balayée depuis la task-154.
+Mesure : [task-165](../../../../../docs/tasks/task-165-lonely-poro-royal-entourage-emperors-divide-et-les-sept-suivantes-de-sfd.md#mesures).
+
+<a id="attache-au-designe"></a>
+**« *ONE OF ITS EQUIPMENT* »** (718, 818.3, 355.13, task-165 — `Azir, Ascendant`) : `TargetRequirement::$attachedToStep`
+borne la population aux cartes attachées à l'objet du rang lié. « *If it's equipped, you may attach one of its
+Equipment to me* » compile en UNE attache vers la source d'au plus un Equipment : une unité non équipée n'offre
+aucune candidate. Écart nommé : la désignation se fait à l'étape 2. Mesure : [task-165](../../../../../docs/tasks/task-165-lonely-poro-royal-entourage-emperors-divide-et-les-sept-suivantes-de-sfd.md#mesures).

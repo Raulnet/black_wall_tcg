@@ -198,3 +198,16 @@ porte plus d'état (359.3.e.12) et la branche `else` vise un objet absent, donc 
 « *Then, if I am at a battlefield, buff all other friendly units there* »). `ConditionalInstruction`
 `#le-sujet-est-la-source` : sans ce champ, la condition répondait non par construction. « *there* » est
 déjà borné par `is_at_my_battlefield`, donc l'ensemble ne pose aucune question de lieu. Mesure : [task-157](../../../../../docs/tasks/task-157-facebreaker-siphon-power-showstopper-stormbringer-imperial-decree-peak-guardian-solari-chief-symbol-of-the-solari-et-vanguard-helm.md#mesures).
+
+<a id="la-note-de-depart"></a>
+**UNE CONDITION DE DEATHKNELL SE LIT SUR LA NOTE PRISE À LA MORT** (808.1.d.3, 740.2.a, 707, task-165 — `Lonely
+Poro` : « *If I died alone, draw 1* » ; `Unsung Hero` : « *If I was [Mighty], draw 2* »). `DepartureNote` note la
+Might courante (710) et la solitude de l'unité AVANT le déplacement, sur la charge utile du `permanent_killed`
+(`might`, `alone`, schéma 1.69, [ADR 0100](../../../../../docs/adr/0100-schema-1-69-la-note-prise-au-depart.md)) ;
+`DepartureNoteConditionShape` lit ces deux formes en `NotedAtDeparture`, toute autre garde `conditional:look_back`.
+Mesure : [task-165](../../../../../docs/tasks/task-165-lonely-poro-royal-entourage-emperors-divide-et-les-sept-suivantes-de-sfd.md#mesures).
+
+<a id="equipe"></a>
+**« *IF IT'S EQUIPPED* » SE LIT SUR UN RANG DÉSIGNÉ** (818.3, task-165 — `Azir, Ascendant`) : `BoundObjectIsEquipped`,
+un état dérivé des cartes attachées de l'instant et de leur tag. Sous « *you may attach one of its Equipment to me* »
+la condition est la population de l'attache (`10-ciblage.md#attache-au-designe`). Mesure : [task-165](../../../../../docs/tasks/task-165-lonely-poro-royal-entourage-emperors-divide-et-les-sept-suivantes-de-sfd.md#mesures).

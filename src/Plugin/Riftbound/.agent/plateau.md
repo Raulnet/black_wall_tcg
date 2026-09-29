@@ -689,6 +689,16 @@ L'écran ne lit que `energy` et `power` : il affichera un reste dû sans Power a
 lui, ne change pas — le joueur tape la rune qu'il veut, et le chemin est tenu par `POST /action`
 (`GameSessionBiDomainPowerTest`), jamais par le navigateur.
 
+<a id="une-fois-par-tour-au-navigateur"></a>
+**CE QUE LA TASK-165 SERT SANS L'AVOIR JAMAIS MONTRÉ** (task-165, consigné, zéro ligne de JS). Trois formes : le refus
+`ability_already_used_this_turn` (`RefusalCode`) et le motif grisé `already_used_this_turn` (`UnplayableReason`,
+couche `restricted`, 377.2.b — `Azir, Ascendant`) n'ont pas de phrase dans `public/js/session/api.js`, qui les
+affiche en forme brute ; une CAPACITÉ visée par un contre (`Not So Fast`) se désigne par sa SOURCE, donc la
+candidate servie est une carte du Board alors que ce qui sera contré est un item de la Chain — l'écran la marquera
+sur le plateau et non sur la pile ; un Equipment offert en `[Reaction]` par `Jax, Unmatched` se joue comme toute
+Reaction, et son attache de la 819.1.d pose la question de cible ordinaire. Les chemins sont tenus par le moteur
+(`SpiritforgedRanksThirtySixToFiftyNineTest`), jamais par le navigateur.
+
 <a id="le-bannissement-na-aucune-case"></a>
 **LE BANNISSEMENT N'A AUCUNE CASE SUR LE PLATEAU** (task-94, **zéro ligne de JS écrite**). La 108.6
 en fait une zone **publique** — au même titre que le Trash (108.2.d), qui a son tiroir depuis la

@@ -291,3 +291,11 @@ couche : `AccelerateGrantShape` le lit en `GrantedPermission::AccelerateOutsideT
 `PlayPermissions::grantsAccelerate()` l'offre au site de l'imprimé selon l'ORIGINE du jeu — Champion Zone, Trash,
 face cachée, item Pending d'un jeu en résolution (le ⚖️ n°2 : même quand la 356.1.b ignore le coût de base).
 Mesure : [task-164](../../../../../docs/tasks/task-164-against-the-odds-angle-shot-battering-ram-et-les-sept-suivantes-de-sfd.md#mesures).
+
+<a id="quick-draw-en-main"></a>
+**`[QUICK-DRAW]` ACCORDÉ AUX EQUIPMENT EN MAIN EST LU AUX DEUX SITES OÙ IL SERT** (819.1.b, 819.1.d, 366.2.a,
+task-165 — `Jax, Unmatched`). `QuickDrawGrantShape` le lit en `GrantedPermission::QuickDrawInHand` ;
+`PermissionGrants::grantsQuickDraw()` répond à l'offre (`[Reaction]` d'un Equipment en main,
+`RiftboundEffectCompiler::wouldHaveReaction()`) et au détecteur (l'attache de la 819.1.d sur le `card_played` parti
+de la main). Écart nommé : l'accord est relu à la détection, une source partie entre le jeu et la détection ne
+l'accorde plus. Mesure : [task-165](../../../../../docs/tasks/task-165-lonely-poro-royal-entourage-emperors-divide-et-les-sept-suivantes-de-sfd.md#mesures).

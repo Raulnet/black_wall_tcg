@@ -216,6 +216,14 @@ lie « *for each buff you spend* » à la liaison du coût ; `ActivationSpendBuf
 <a id="recycler-une-unite-en-cout"></a>
 **« *YOU MAY RECYCLE ANOTHER FRIENDLY UNIT TO …* » : LA QUATRIÈME FAMILLE DE COÛT QUI DÉSIGNE** (416.1.c, 383.3.b,
 task-164 — `Rumble, Hotheaded`). L'unité se désigne à l'étape 2 et se recycle au paiement, sous le Main Deck de son
-propriétaire (`EffectExecutor` `#recycler-du-board`). **`Rumble` reste refusée** sous
-`play:cost_reduction:stat_ref` : la remise égale à la Might de l'unité recyclée doit être notée avant son départ
-(808.1.d.3), c'est-à-dire stockée sur la frame du jeu en résolution — un schéma. Mesure : [task-164](../../../../../docs/tasks/task-164-against-the-odds-angle-shot-battering-ram-et-les-sept-suivantes-de-sfd.md#mesures).
+propriétaire (`EffectExecutor` `#recycler-du-board`), et sa Might est NOTÉE avant le départ sur l'item qui résout
+(808.1.d.3, `ChainItem` `#la-might-notee`, schéma 1.69) : la remise « *by the Might of the unit you recycled* » la
+relit (`LimitedPlayCost` `#une-remise-notee`). **`Rumble` reste refusée** sous `cost_gated:resolution:then:play` :
+le Mech à jouer est une SECONDE désignation dans le `then` d'une porte qui en porte déjà une (`Jayce, Man of
+Progress` partage ce refus). Mesures : [task-164](../../../../../docs/tasks/task-164-against-the-odds-angle-shot-battering-ram-et-les-sept-suivantes-de-sfd.md#mesures), [task-165](../../../../../docs/tasks/task-165-lonely-poro-royal-entourage-emperors-divide-et-les-sept-suivantes-de-sfd.md#mesures).
+
+<a id="rendre-un-gear-en-cout"></a>
+**« *AS AN ADDITIONAL COST TO PLAY ME, RETURN A FRIENDLY GEAR TO ITS OWNER'S HAND* »** (356.2.a.1, 357.2, 203.3, 124,
+task-165 — `Legion Quartermaster`). CardAst 2.166 `ReturnCostNode` ; `ActivationReturn`, la sixième composante qui
+désigne, payée par `PlayCard::returnForCost()` au geste unique du *bounce* (`ReturnToHand`). Obligatoire : sans gear
+ami, la carte n'est pas offerte. Mesure : [task-165](../../../../../docs/tasks/task-165-lonely-poro-royal-entourage-emperors-divide-et-les-sept-suivantes-de-sfd.md#mesures).
