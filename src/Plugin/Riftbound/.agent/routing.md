@@ -45,6 +45,18 @@ repli sur « lecture seule ».
 | `order_triggers` | `{triggers[{rank, event, abilityIndex, section, source}]}` | non (328) | l'identifiant est `order:{rangs}` — une **permutation**, pas une désignation. Des **RANGS** et non des `instanceId` : la 808.2.a décrit deux Deathknell d'un **même** permanent. `rank` est servi explicitement plutôt que déduit de la position, et `abilityIndex` voyage avec `section`, jamais seul |
 | les quatre autres | pas de `detail` | — | une attente qui n'a rien à dire n'invente pas un champ |
 
+<a id="les-reponses-sans-objet"></a>
+**`answers` — LES RÉPONSES SANS OBJET, EN VERBES** ([ADR 0101](../../../../docs/adr/0101-awaiting-detail-sert-les-reponses-sans-objet.md)).
+Sous `choice`, `target` et `pay`, le `detail` du **siège attendu** porte `answers`, la liste en vocabulaire fermé
+(`AnswerVerb` : `keep`, `done`, `pay`, `accept`, `decline`, `amount`) des réponses qui ne désignent aucun objet et que
+l'offre porte **réellement** — plus `amount: {min, max}` quand un montant est offert (204.3.b). Elle est projetée de la
+liste que `POST /action` valide (`RiftboundApplySessionAction::answers()`), **absente** quand l'offre n'en porte aucune
+et pour l'autre siège, jamais `[]`. Aucun identifiant n'est servi : le navigateur compose `predict:{rang}:keep`,
+`target:{rang}:keep|done`, `rescost:{verbe}:{membre ou source}`, `replace:{verbe}:{instance}` et
+`basecost:{verbe}:{item Pending}` depuis le verbe et ce que le `detail` ou `chain.items[]` porte déjà
+(`public/js/session/answers.js`). Les modes, les cases, les joueurs et les parts d'une répartition n'ont pas de verbe :
+leur `detail` les énumère déjà.
+
 **UNE QUESTION À RÉPONSE UNIQUE NE SE POSE PAS** — le pool qui couvre (444), une cible légale unique
 (355.10.d.2), un lot d'un seul déclenchement (383.3.d). La seule exception est le coût **optionnel**
 de la 383.3.a : payer sans demander déciderait *oui* à la place du contrôleur. Ses deux réponses
@@ -74,8 +86,9 @@ canonique du geste qu'il envoie — `declared:0,2` (117.1), `pass` (305), `add:e
 `play:` ordinaire dont la 811.1.d.1 a forcé la destination —, puis `target:`, `choice:`, `mode:`, `order:`, `basecost:`,
 `predict:{stepIndex}:keep` (436.1.a), `location:{stepIndex}:{id}` (449.1), `target:{stepIndex}:player:{siège}` (355.9.a),
 **`target:{stepIndex}:done`** (355.13) et
-`rescost:accept:{instance}` / `rescost:decline:{instance}` (383.3.a.3) —
-à partir de ce qu'il dessine déjà. **`POST /action` vérifie l'appartenance à l'offre**, donc rien ne
+`rescost:accept:{instance}` / `rescost:decline:{instance}` / `rescost:amount:{X}:{instance}` (383.3.a.3, 204.3.b),
+`replace:accept:{instance}` / `replace:decline:{instance}` (371.2.a) et `split:{stepIndex}:{instance}:{montant}`
+(355.14.e) — à partir de ce qu'il dessine déjà et des verbes que `answers` sert. **`POST /action` vérifie l'appartenance à l'offre**, donc rien ne
 devient « accepté parce que bien formé », et le refus reste un `422` au code fermé
 (`action_not_offered`). L'offre a trois lecteurs : `unplayable`, cette validation, et les
 `alternatives` du journal.
@@ -85,9 +98,8 @@ devient « accepté parce que bien formé », et le refus reste un `422` au code
 carte* », ce dont `gestures` tire le menu contextuel ; ici la carte est la **source** d'une capacité
 (400) et ce qu'on décide porte sur la **capacité**, qui quitte la Chain sans que la carte bouge
 (377.3.a.1). Les deux dernières sont **la même chose à un autre moment** : ce qu'on décide porte
-sur l'item qui RÉSOUT, jamais sur une carte. Le navigateur les compose toutes les quatre depuis
-`chain.items[]` — **cette ligne de front n'est pas écrite**, et l'écart est daté ici plutôt que
-promis ; il ne concerne aucun siège CPU.
+sur l'item qui RÉSOUT, jamais sur une carte. Le navigateur les compose toutes les quatre depuis le verbe servi
+(`#les-reponses-sans-objet`) et l'instance que le `detail` ou l'item Pending de `chain.items[]` porte.
 
 #### Ce que `projection` porte, et pourquoi chaque champ est là
 

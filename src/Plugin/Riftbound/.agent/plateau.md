@@ -264,227 +264,84 @@ fait de l'Information Publique. Ce qu'une spécification doit trancher :
   condition est une **comparaison sur ce nombre** : le jour où elle sera écrite, l'écran devra dire
   *quel seuil* est franchi, pas seulement le compteur. La donnée est là, le seuil ne l'est pas.
 
+<a id="le-panneau-des-reponses"></a>
+**LE PANNEAU DES RÉPONSES — toute réponse sans carte est un bouton du bandeau** (task-172,
+[ADR 0101](../../../../docs/adr/0101-awaiting-detail-sert-les-reponses-sans-objet.md)). `public/js/session/answers.js` rend
+dans `[data-turn-actions]`, devant le contrôle principal, un bouton par verbe que `awaiting.detail.answers` sert
+(`keep`, `done`, `pay`, `accept`, `decline`, `amount`) et par entrée que le `detail` énumère (modes, cases, joueurs,
+parts d'une répartition) ; il nomme la source et son contrôleur quand la carte est adverse. Il ne prend une question
+que si aucun module ne la prend : les candidates qui sont des cartes dessinées restent à `target.js` et `discard.js`.
+Aucun bouton n'est pré-choisi ni focalisé ; les réponses se parcourent au `Tab` et s'activent à `Entrée` / `Espace`,
+sans touche nouvelle. **Remontée au design** : le thème n'a aucun composant pour une rangée de réponses — le panneau
+emploie le bouton du bandeau (`btn-outline-light btn-sm`) et les utilitaires de Bootstrap (`d-flex flex-wrap gap-2`),
+et une borne de montant ou une répartition longue étire le bandeau (`.rb-bd-turn`, une seule ligne). Ce que la
+spécification doit trancher : une surface de réponses — sur l'item de la Chain, sous la ligne d'attente ou en panneau
+contextuel (UX §55) — et un contrôle de nombre.
+
 <a id="predire-au-navigateur"></a>
-**LA PORTE NAVIGATEUR D'UNE PRÉDICTION N'EXISTE PAS** (task-61 T3, **zéro ligne de JS écrite**). Le
-moteur sert une attente `choice` dont les candidates sont les cartes du dessus du **Main Deck**
-(436.1) et dont l'offre porte **une réponse de plus**, `predict:{rang}:keep` (436.1.a, « je garde le
-reste »). Le module qui répond aujourd'hui aux `choice:` est `discard.js`, et il ne sait faire ni
-l'un ni l'autre : il glisse une carte de la **main** vers le **Trash**, et n'a aucun geste pour une
-réponse qui ne désigne personne. Trois questions à trancher, et elles rejoignent celles de
-`#refonte-chaine-et-trash` :
-
-- **où l'on montre des cartes qu'aucune zone du plateau ne dessine.** Le dessus d'un deck n'est pas
-  une case : la pioche est un dos, et ces cartes-là sont face visible **pour le seul siège attendu**
-  (108.2.a). C'est le troisième contexte de `.fx-target` après le plateau et la main ;
-- **comment on renonce.** « Je garde le reste » est un geste **positif** que la règle écrit, pas un
-  `Échap` : le confondre avec une annulation ferait croire qu'on peut revenir en arrière ;
-- **ce que « X cartes, une à la fois » montre.** La 422.5 lue pour la 436 pose `remaining`
-  questions successives, donc l'écran doit dire combien il en reste sans redessiner la liste entière
-  à chaque réponse.
-
-**Aucun siège CPU n'y mènera jamais**, et c'est ce qui rend la remontée nécessaire :
-`keeps_top_card` répond `keep` à 100 % des prédictions (52 sur 52, mesuré) — un parcours de
-navigateur ne verra donc jamais un recyclage sans un plateau monté à la main.
-
-**ET LA MÊME PORTE MANQUE POUR UN LOT REGARDÉ** (task-136, **zéro ligne de JS écrite**). Le moteur
-sert le **même** arrêt et la **même** forme (`src/Plugin/Riftbound/.agent/moteur/03-fenetres-continuations-et-regards.md#choisir-dans-un-lot-regarde`), avec
-deux différences que l'écran devra porter :
-
-- **les candidates peuvent être PUBLIQUES.** Un lot **révélé** (424.1) est servi aux deux sièges,
-  un lot **regardé** (108.2.a) au seul siège attendu — donc la même case montre tantôt des cartes à
-  tout le monde, tantôt à un seul, et rien dans le `kind` ne le dit ;
-- **« aucune » n'est PAS toujours une réponse.** `predict:{stepIndex}:keep` est offert sur un
-  « *You may play one* » et **absent** sur un « *Put 1 into your hand* » : l'écran ne peut donc pas
-  dessiner un bouton de renoncement en dur, il doit lire l'offre.
-
-**Aucun siège CPU n'y mènera non plus** : `keeps_top_card` garde tout, donc un lot regardé se
-recycle entier sans qu'une carte en sorte jamais — et **trois des cinq cartes ne sont dans aucune
-liste du corpus** (`Rek'Sai, Swarm Queen`, `Void Burrower`, `Void Rush`).
+**UNE PRÉDICTION SE CLÔT AU PANNEAU, SES CARTES NE SE MONTRENT PAS.** « *Je garde le reste* »
+(`predict:{rang}:keep`, 436.1.a) est un bouton du panneau des réponses (`#le-panneau-des-reponses`), dessiné
+**seulement** quand l'attente sert le verbe `keep` — il l'est sur un « *You may play one* » et pas sur un « *Put 1
+into your hand* » (lot regardé, task-136), et c'est `answers` qui le dit. Ce qui reste ouvert est **où l'on montre
+les candidates** : le dessus d'un deck n'est pas une case (108.2.a — face visible pour le seul siège attendu, ou pour
+les deux après un `reveal`, 424.1), et `discard.js` ne marque que la main — la task-173 (`désigner partout`).
+**Aucun siège CPU n'y mène** : `keeps_top_card` garde tout.
 
 <a id="nommer-une-case-en-resolution"></a>
-**LA PORTE NAVIGATEUR D'UNE DESTINATION N'EXISTE PAS** (task-73 T1, **zéro ligne de JS écrite**).
-Le moteur sert une attente `choice` dont les candidates ne sont **ni des cartes ni des rangs** mais
-des **cases du Board** (449.1) — `detail = {stepIndex, source, locations[{id, index, name}]}`,
-l'action `location:{stepIndex}:{id}` —, et aucun module de cet écran ne sait y répondre :
-`discard.js` glisse une carte de la main vers le Trash, `target.js` désigne un objet, et une case
-n'est ni l'un ni l'autre. Trois questions à trancher :
-
-- **où l'on clique.** Une destination est une case que l'écran dessine déjà (`.rb-bd__bf`, la Base),
-  donc c'est la première attente de ce dossier dont les candidates sont des **conteneurs** et non
-  des cartes. `.fx-target` a été écrite pour une carte du plateau (`#cibler-au-clic`) et sert déjà
-  une carte de main : ce serait un **quatrième** contexte, et le premier sans carte du tout ;
-- **avec quoi ça se confond.** L'écran porte déjà un geste vers une case — le Standard Move
-  (`move:{instance}:{location}`, glissé et menu contextuel) — et c'est le **même vocabulaire**
-  d'identifiant pour une question qui n'est pas la même : là on choisit *quelle unité* bouge, ici
-  le moteur l'a déjà choisie et demande *où*. La discipline « la question ouverte gagne le nœud »
-  vaut donc une quatrième fois, sur une **case** au lieu d'une carte ;
-- **ce que la case dit d'elle-même.** `name` est servi pour un Battlefield et vaut `null` sur la
-  Base (141.1) : l'écran doit nommer l'une sans inventer d'étiquette pour l'autre — et
-  `#deplacer-une-unite` note déjà qu'aucune affordance de destination n'existe dans le thème.
-
-**Aucun siège CPU n'y mènera dans une partie de la paire de référence**, et c'est mesuré :
-`Lux Proving Grounds / Garen Proving Grounds` rend 24-6 et 12 645 pas **identiques graine par
-graine** avant et après la task-73 — aucune des deux listes ne porte de `move` à destination
-choisie. `first_location` prendrait de toute façon la première case offerte, donc un parcours de
-navigateur ne verra jamais une destination *choisie* sans un plateau monté à la main.
-
-**⚠️ ET UN SIÈGE CPU Y MÈNE DEPUIS LA TASK-96, sur les DEUX paires de mesure** : la 439.2.b.1 fait
-NOMMER la case d'un token créé (`src/Plugin/Riftbound/.agent/moteur/05-destinations-modes-et-retrait.md#la-destination-dun-token`), et c'est la même
-attente sous la même forme — `location:{stepIndex}:{id}`, un troisième énumérateur derrière le même
-arrêt. `create_object` est résolu **220 fois** sur `Lux Proving Grounds / Garen Proving Grounds` et
-**426 fois** sur `Viktor Champion Deck / Best Of Ivern Rqutrecht`, donc la question n'est plus
-théorique — elle est simplement répondue par `first_location`, qui prend la Base.
-
-Ce que ça change pour la spécification : la porte navigateur n'a toujours **aucune ligne**, mais le
-plateau pré-monté n'est plus nécessaire pour la voir arriver. Ce qui reste vrai est la troisième
-question ci-dessus — une case n'a pas de nom sur la Base (141.1) — et une quatrième s'y ajoute : le
-geste ne désigne **aucune carte**, puisque l'objet n'existe pas encore au moment où l'on demande.
+**UNE DESTINATION SE NOMME AU PANNEAU** (449.1). L'attente `choice` qui sert `locations[{id, index, name}]` se répond
+par un bouton par case (`location:{rang}:{id}`, `#le-panneau-des-reponses`) : le `name` servi d'un Battlefield, et
+« Base » pour la Base, qui n'en imprime aucun (141.1) — l'étiquette est une décision d'écran. Ce qui reste ouvert est le
+geste **direct** sur la case (`.rb-bd__bf`, la Base), un quatrième contexte de `.fx-target` et le premier sans carte —
+la task-173. Un siège CPU y mène sur les deux paires de mesure (la 439.2.b.1 fait nommer la case d'un token,
+`first_location` prend la Base).
 
 <a id="designer-un-joueur"></a>
-**LA PORTE NAVIGATEUR D'UNE DÉSIGNATION DE JOUEUR N'EXISTE PAS** (task-97, **zéro ligne de JS
-écrite**). Le moteur sert une attente `target` dont le `detail` porte `players[{index}]` au lieu de
-`candidates[]` (355.9.a, `.agent/routing.md`), et l'identifiant à composer est
-`target:{stepIndex}:player:{siège}`. `target.js` désigne une **carte** ; ici il n'y en a aucune —
-c'est le premier `target` de ce dossier dont la réponse ne montre rien à cliquer sur une face.
-
-Ce qu'une spécification doit trancher :
-
-- **où l'on clique.** Un siège n'est ni une carte ni une case : ce que l'écran dessine d'un joueur
-  est sa rangée, sa piste de score et son nom, et aucun de ces trois n'a d'affordance de
-  désignation. `.fx-target` a été écrite pour une carte du plateau, sert déjà une carte de main et
-  une case (`#nommer-une-case-en-resolution`) — ce serait un **cinquième** contexte, et le premier
-  sur du chrome plutôt que sur du plateau ;
-- **ce que la candidate dit d'elle-même.** `{index}` et rien d'autre : le serveur ne sert **aucun
-  nom** (un joueur n'a pas de description que le corpus puisse rendre), donc l'étiquette est une
-  décision d'écran — et « Joueur 2 » inventé côté serveur est exactement ce que la Base d'un
-  `location:` refuse déjà (141.1) ;
-- **se désigner SOI-MÊME est une réponse légale** sur « *choose a player* » (355.9.a, deux cartes du
-  corpus), et l'écran doit le rendre possible sans le suggérer. « *Choose an opponent* » n'atteint
-  jamais l'écran en Duel : une réponse unique se pose sans qu'on demande (355.10.d.2).
-
-**Aucun siège CPU n'y mènera visiblement** : la politique du genre prend la première offerte, et
-l'offre met l'adversaire en tête. Mesuré sur `Baron Do Mf Things` / `Zed Champion Deck`, 30
-parties : `Blade Twirler` désigne **204 fois** et choisit l'adversaire **204 fois**.
+**UN JOUEUR SE DÉSIGNE AU PANNEAU** (355.9.a). L'attente `target` qui sert `players[{index}]` se répond par un bouton
+par siège (`target:{rang}:player:{siège}`, `#le-panneau-des-reponses`), étiqueté du nom servi du siège et « (vous) »
+pour le sien — se désigner soi-même est légal sur « *choose a player* » et le panneau ne le suggère pas. Ce qui reste
+ouvert est une affordance de désignation sur la rangée ou la piste de score d'un joueur, un contexte de `.fx-target`
+sur du chrome. Un siège CPU prend la première offerte (l'adversaire).
 
 <a id="un-cout-de-base-optionnel-au-navigateur"></a>
-**LA PORTE NAVIGATEUR D'UN COÛT DE BASE OPTIONNEL N'EXISTE PAS, ET UN PLATEAU PRÉ-MONTÉ Y MÈNE
-DÉSORMAIS UN SIÈGE HUMAIN** (task-133, **zéro ligne de JS écrite** — décision Raulnet du 2026-09-15 :
-les remontées au design se consignent et se traitent après le moteur). `.agent/routing.md` date
-l'écart depuis la task-40 : quatre entrées d'offre ne portent pas d'`instanceId` — `basecost:pay:`,
-`basecost:decline:` (383.3.a) et `rescost:accept:`, `rescost:decline:` (383.3.a.3) — et « *le
-navigateur les compose toutes les quatre depuis `chain.items[]` — cette ligne de front n'est pas
-écrite* ». Ce qui a changé est l'**atteignabilité** : sur `equipement-offert`, équiper `B.F. Sword`
-rend `Laurent Duelist` Mighty (708), la Legend `Grand Duelist` part sur `became_mighty` avec un coût
-de base **optionnel**, et le siège humain se retrouve devant `awaiting {kind: pay, rule: 444,
-detail {energy: 0, paidWith: ["exhaust"]}}` avec un item `ability` Pending `suspended {remaining: 1}`
-sur la Chain — une question à laquelle l'écran n'offre **aucun geste**. Le parcours la contourne en
-attendant l'attache et non la Chain vide ; un joueur, lui, resterait devant.
-
-Ce qu'une spécification doit trancher :
-
-- **où se pose la question.** La surimpression de la Chain (§12.13) montre déjà l'item Pending et
-  son état suspendu ; ce qui manque est **deux boutons** sur cet item — payer, décliner — et non un
-  panneau de plus, parce que la question porte sur la CAPACITÉ (377.3.a.1) et pas sur une carte
-  qu'on pourrait glisser ;
-- **ce que « payer » montre.** Le `detail` de la 444 sert le reste-à-payer **et** `paidWith` en
-  identifiants (`exhaust`, `kill`, `xp:{n}`, `recycle:{n}`, `discard:{n}`, 357.2) : un coût de base
-  n'est pas toujours des runes, et « épuiser la source » est un mot que l'écran doit choisir ;
-- **décliner n'est PAS reprendre.** La 383.3.a.2 déclare la capacité « *to have not triggered* » ;
-  ce n'est ni un `unplay:` (444.2.a) ni un `Échap` — le confondre avec une annulation ferait croire
-  qu'on revient en arrière ;
-- **et la même réponse pour le coût EN RÉSOLUTION** (`rescost:`, 383.3.a.3) : même item, autre
-  moment, et `accept` n'est pas `pay` (⚖️ n°1 de la task-83).
-
-**Aucun siège CPU n'y mènera visiblement** : `declines_optional_costs` décline toujours (ADR 0065),
-donc une partie CPU contre CPU ne montre jamais la question. Un parcours avec un siège humain la
-rencontre dès le premier `[Equip]` sur une unité que l'attache rend Mighty.
+**UN COÛT DE BASE OPTIONNEL SE PAIE OU SE DÉCLINE AU PANNEAU** (383.3.a). L'attente `pay` sert `answers` —
+`["pay", "decline"]`, `pay` seulement si le pool couvre — et le panneau compose `basecost:{verbe}:{instance}` sur
+l'item Pending de `chain.items[]`. Décliner n'est ni un `unplay:` (444.2.a) ni `Échap` : la 383.3.a.2 déclare la
+capacité « *to have not triggered* ». Sur `equipement-offert`, équiper `B.F. Sword` ouvre la question de `Grand
+Duelist`, et deux parcours y répondent (`session-equip.spec.js` `#la-question-de-la-legend-a-ses-boutons`). Ce qui
+reste ouvert est la place : la question porte sur la CAPACITÉ (377.3.a.1), et deux boutons **sur l'item** de la
+surimpression de la Chain la diraient mieux qu'un bandeau.
 
 <a id="sarreter-de-designer"></a>
-**LA PORTE NAVIGATEUR DE « JE N'EN DÉSIGNE PAS DAVANTAGE » N'EXISTE PAS** (task-132, **zéro ligne
-de JS écrite**). Le moteur sert une attente `target` dont le `detail` porte **`remaining`** (355.13)
-et dont l'offre porte une réponse de plus, `target:{stepIndex}:done` — elle ne désigne aucune
-carte, elle n'est **pas** une candidate, et elle referme le rang avec ce qui a déjà été retenu.
-`target.js` sait marquer des candidates et envoyer `target:{stepIndex}:{instance}` ; il n'a **aucun
-geste** pour une réponse qui ne désigne personne, exactement comme `discard.js` n'en a aucun pour
-`predict:{rang}:keep` (`#predire-au-navigateur`).
-
-Ce qu'une spécification doit trancher — et les deux premières questions sont **les mêmes** que
-celles de la prédiction, ce qui est l'argument pour les traiter ensemble :
-
-- **comment on s'arrête.** « Je n'en veux pas d'autre » est un geste **positif** que la règle
-  écrit, pas un `Échap` : le confondre avec une annulation ferait croire qu'on peut revenir en
-  arrière, alors que la 355.15 fige ce qui est déjà désigné ;
-- **ce que « jusqu'à N, une à la fois » montre.** `remaining` décroît d'une question à l'autre
-  (la forme de la 422.5), donc l'écran doit dire combien il en reste **sans** redessiner la liste
-  entière à chaque réponse — et une candidate déjà retenue a QUITTÉ l'offre, donc elle cesse d'être
-  marquée alors qu'elle est toujours sur le plateau ;
-- **ce que le GROUPE dit** (355.11). Sous « *at the same location* », la première désignation
-  **retire** de l'offre toutes les candidates des autres Locations : l'écran voit des marques
-  disparaître sans qu'aucune carte n'ait bougé, ce qu'aucune autre attente ne lui fait faire.
-
-**Un siège CPU y mène sur les deux paires de mesure**, et c'est ce qui distingue cette remontée de
-`#predire-au-navigateur` : `Singularity` est dans six listes du corpus, dont `Lux Proving Grounds`
-— la paire de référence. `first_legal_target` désigne les premières candidates jusqu'à N et ne
-répond **jamais** `done` tant qu'une candidate reste, donc ce que le parcours ne verra jamais est
-le renoncement lui-même.
+**« JE N'EN DÉSIGNE PAS DAVANTAGE » EST UN BOUTON** (355.13). L'attente `target` qui désigne « *jusqu'à N* » sert
+`remaining` et le verbe `done` ; le panneau compose `target:{rang}:done` (`#le-panneau-des-reponses`). C'est un geste
+**positif**, jamais `Échap` : la 355.15 fige ce qui est déjà désigné. Ce qui reste ouvert tient au GROUPE (355.11) :
+sous « *at the same location* », la première désignation retire des marques sans qu'aucune carte ne bouge, et rien ne
+le dit. Un siège CPU y mène sur les deux paires de mesure (`Singularity`, `Lux Proving Grounds`) et ne répond jamais
+`done` tant qu'une candidate reste ; le plateau `reponse-arreter` y mène un siège humain.
 
 <a id="repartir-un-split-au-navigateur"></a>
-**LA PORTE NAVIGATEUR D'UNE RÉPARTITION N'EXISTE PAS** (task-145, **zéro ligne de JS écrite**). Le
-moteur sert une attente `choice` d'une SIXIÈME forme — `{stepIndex, source, remaining,
-candidates[{instanceId, cardId, name, min, max}]}`, `remaining` étant le MONTANT de dégâts restant à
-répartir (355.14.e) — et l'identifiant à composer est `split:{stepIndex}:{instance}:{montant}`.
-Aucun module ne sait y répondre : `target.js` désigne une carte sans nombre, et aucune réponse de ce
-dossier ne porte un MONTANT choisi.
-
-Ce qu'une spécification doit trancher :
-
-- **où se dit le montant.** C'est la première question de l'écran dont la réponse est une carte ET
-  un nombre ; un clic sur la cible ne suffit plus, et `min`/`max` sont servis par candidate pour
-  que l'écran n'ait rien à calculer (355.14.g — chaque cible au moins 1) ;
-- **une cible à la fois, et la dernière prend le reste** sans qu'on le lui demande : l'écran voit
-  donc une candidate disparaître à chaque réponse, puis la question se refermer sur la dernière ;
-- **l'entrée d'offre ne porte PAS `instanceId`** (`splitInstanceId`, `RiftboundSplitChoice`
-  `#pas-dinstanceid`) : aucun menu contextuel ne s'y pose, faute de geste de carte pour un montant.
-
-**Un siège CPU y mène sans plateau pré-monté** dès qu'une liste porte `Volibear, Furious` et qu'il
-attaque face à deux unités ennemies ou plus : l'aveu (`first_legal_target`) donne un dégât à chaque
-cible et le reste à la première.
+**UNE RÉPARTITION SE DIT AU PANNEAU** (355.14.e). L'attente `choice` qui sert `candidates[{instanceId, name, min,
+max}]` et `remaining` (le MONTANT restant) se répond par un bouton par candidate et par montant de SA borne servie
+(`split:{rang}:{instance}:{montant}`, `#le-panneau-des-reponses`) — l'écran ne calcule rien, la 355.14.g est déjà dans
+`min`. L'entrée d'offre porte `splitInstanceId` et pas `instanceId` : aucun menu contextuel ne s'y pose. Ce qui reste
+ouvert est le geste sur la carte elle-même (un nombre posé sur la cible) — la task-173. Un siège CPU y mène dès qu'une
+liste porte `Volibear, Furious`.
 
 <a id="unless-a-lautre-siege"></a>
-**« *… UNLESS ITS CONTROLLER …* » POSE LA QUESTION À L'AUTRE SIÈGE, ET L'ÉCRAN NE LE DIT PAS**
-(task-145, **zéro ligne de JS écrite**). `Shakedown` et `Hard Bargain` ouvrent l'arrêt de la
-383.3.a.3 (`rescost:accept:` / `rescost:decline:`) au CONTRÔLEUR de la cible — l'adversaire du
-lanceur, le plus souvent —, et le sens des deux réponses est INVERSÉ : accepter paie le prix
-(« *has you draw 2* », « *pays [2]* ») et SAUTE l'instruction, décliner la laisse s'exécuter. Ce
-qu'une spécification doit trancher, en plus de `#un-cout-de-base-optionnel-au-navigateur` dont la
-porte manque déjà :
-
-- **le libellé des deux gestes s'inverse** — « payer » n'y débloque rien, il évite ; l'écran imprime
-  le verbe servi (`accept`, `decline`) et doit dire ce qu'il empêche, pas ce qu'il débloque ;
-- **la question s'adresse au siège qui n'a PAS joué la carte**, pendant la résolution d'un sort
-  adverse : c'est la première fois qu'un joueur humain est interrogé au milieu d'une résolution
-  qu'il ne contrôle pas, hors d'une défausse (422.1.a).
-
-**Un siège CPU subit toujours** (`declines_optional_costs`), donc une partie CPU contre CPU ne montre
-jamais le cas « payé ».
+**« *… UNLESS ITS CONTROLLER …* » SE RÉPOND AU PANNEAU, ET LE PANNEAU NOMME LE SORT ADVERSE.** `Shakedown` et `Hard
+Bargain` ouvrent la 383.3.a.3 au contrôleur de la cible ; le panneau lui sert « Accepter » / « Décliner »
+(`rescost:{verbe}:{source}`) et nomme la source et son contrôleur — « *« Shakedown » — sort de …* » —
+(`answers.js` `sourceLine()`). Accepter y **évite** l'instruction au lieu de la débloquer : le libellé suit le verbe
+servi, jamais une supposition sur ce qu'il produit. Ce qui reste ouvert est de dire CE QUE chaque réponse empêche,
+que le serveur ne sert pas. Un siège CPU subit toujours (`declines_optional_costs`).
 
 <a id="un-mode-a-lautre-siege"></a>
-**UN MODE POSÉ À L'ADVERSAIRE N'A PAS DE PORTE NAVIGATEUR QUI LE DISE** (task-148, **zéro ligne de
-JS écrite**). « *Each other player chooses Cards or Runes* » (`Party Favors`) ouvre l'attente
-`choice` des modes (355.3, `mode:{stepIndex}:{rank}`) au siège qui n'a PAS joué la carte, pendant que
-le sort est Pending. Le `detail` est la forme connue des modes ; ce qui manque est ce que l'écran dit :
-
-- **la question s'adresse au siège d'en face, sur une carte qu'il n'a pas jouée** — la même rupture
-  que `#unless-a-lautre-siege`, à l'étape 2 plutôt qu'en résolution ;
-- **les deux branches changent AUSSI le camp de celui qui choisit** (« *you and that player each
-  draw 1* ») : le libellé d'un mode (`draw`, `channel`) ne dit pas que tout le monde en profite.
-
-**Un siège CPU répond `first_mode`** (Cards), donc une partie CPU contre CPU ne montre jamais Runes.
-
-**ET DEUX IDENTIFIANTS NEUFS N'ONT AUCUNE PHRASE À L'ÉCRAN** (task-148) : le verdict grisé
-`not_at_a_battlefield` (377.2.b, « *Use this ability only while I'm at a battlefield* ») et le refus
-`source_not_at_a_battlefield` ne sont pas dans la table de `public/js/session/api.js`, qui imprime
-alors son repli — la stance de `no_other_card_finalized` (task-144), dont la ligne manque aussi.
+**UN MODE SE CHOISIT AU PANNEAU, Y COMPRIS À L'AUTRE SIÈGE** (355.3). Les `modes[{rank, steps[]}]` servis deviennent un
+bouton chacun (`mode:{rang}:{rank}`), libellé « Mode {rank} » et ses identifiants d'instruction, et le panneau nomme
+la source et son contrôleur quand la carte est adverse (`Party Favors`). Ce qui reste ouvert : un identifiant
+d'instruction (`draw`, `channel`) ne dit pas que les deux joueurs en profitent. Un siège CPU répond `first_mode`.
+Le refus `source_not_at_a_battlefield` a sa phrase (`api.js`) ; le motif grisé `not_at_a_battlefield` est un
+`UnplayableReason`, que l'écran **imprime** sans le traduire (`UnplayableReason` `#ferme`).
 
 <a id="emprunter-au-navigateur"></a>
 **LA PORTE NAVIGATEUR D'UNE CAPACITÉ EMPRUNTÉE N'EXISTE PAS** (task-149, **zéro ligne de JS
@@ -530,11 +387,9 @@ Ce qu'une spécification doit trancher : où se lit « *prévient encore N* » s
 fenêtre « *tous les dégâts de sorts et capacités* » se montre au niveau de la partie.
 
 <a id="un-membre-demande"></a>
-**UNE QUESTION « *FOR EACH … YOU MAY* » NOMME SON MEMBRE, ET L'ÉCRAN NE LE MONTRE PAS** (task-151,
-`Overt Operation`). L'attente `rescost` porte désormais `detail.memberInstanceId` — l'unité dont on
-demande de dépenser le buff —, et les identifiants de réponse portent son instance : un écran qui
-compose `rescost:accept:{source}` ne répondra pas. Ce qu'une spécification doit trancher : comment la
-carte demandée se distingue sur le plateau pendant les N questions successives.
+**UNE QUESTION « *FOR EACH … YOU MAY* » SE RÉPOND AU PANNEAU, SUR SON MEMBRE** (702.2.b, `Overt Operation`). Le
+panneau compose `rescost:{verbe}:{memberInstanceId}` et non l'instance de la source. Ce qui reste ouvert est de
+**montrer** l'unité demandée sur le plateau pendant les N questions successives — la task-173.
 
 <a id="chaque-siege-designe-au-navigateur"></a>
 **« *EACH PLAYER KILLS ONE OF THEIR UNITS* » POSE UNE ATTENTE `choice` SUR LE BOARD, ET À L'ADVERSAIRE**
@@ -546,18 +401,15 @@ geste de `choice:` — posé à l'autre siège. Ce qu'une spécification doit tr
 « *désigne une de tes unités à tuer* » quand le sort n'est pas le tien.
 
 <a id="decliner-au-navigateur"></a>
-**« *EACH PLAYER MAY RETURN A UNIT* » AJOUTE UNE ENTRÉE SANS INSTANCE À CETTE ATTENTE** (task-155,
-**zéro ligne de JS**). `Whirlwind` sert, à côté des `choice:` du Board, l'entrée `predict:{rang}:keep`
-(règle `411.1`) : décliner. L'écran la dessine aujourd'hui pour la seule prédiction et le lot ; ce
-qu'une spécification doit trancher est son libellé quand la question porte sur le Board d'un sort
-éventuellement adverse.
+**« *EACH PLAYER MAY RETURN A UNIT* » SE DÉCLINE AU PANNEAU** (411.1, `Whirlwind`) : le verbe `keep` y est servi et le
+panneau compose `predict:{rang}:keep`, libellé « Garder » — un libellé par verbe, pas par question. Les candidates
+du Board de cette attente n'ont pas de geste de carte — `#chaque-siege-designe-au-navigateur`, la task-173.
 
 <a id="arreter-de-tuer-au-navigateur"></a>
-**« *KILL ANY NUMBER OF FRIENDLY UNITS* » AJOUTE L'ENTRÉE `keep` À L'ATTENTE D'UN COÛT** (task-156,
-**zéro ligne de JS**). `Commander Ledros` sert, à côté des `choice:{rang}:{instance}` des unités amies,
-l'entrée `choice:{rang}:keep` (règle `355.13`) : s'arrêter de tuer. L'écran la dessine pour la seule
-prédiction ; ce qu'une spécification doit trancher est son libellé sous un coût, et s'il faut montrer la
-remise déjà acquise (`detail.killed` du journal).
+**« *KILL ANY NUMBER OF FRIENDLY UNITS* » S'ARRÊTE AU PANNEAU** (355.13, `Commander Ledros`) : le verbe `keep` est
+servi sous l'attente du coût et le panneau compose `predict:{rang}:keep` — l'identifiant du moteur, qui n'est **pas**
+un `choice:{rang}:keep`. Restent ouverts la remise déjà acquise (`detail.killed` du journal, non servie) et le geste
+sur les unités du Board — `#un-kill-de-cout-au-navigateur`, la task-173.
 
 <a id="designer-dans-son-trash-au-navigateur"></a>
 **« *RECYCLE 3 FROM YOUR TRASH* » OUVRE UNE ATTENTE `choice` SUR LE TRASH** (task-156, **zéro ligne de
@@ -580,25 +432,21 @@ déjà cachée, et le `facedown.count` d'un Battlefield servi par la projection 
 comment l'écran montre deux cartes face cachées au même lieu, et le plafond que le lieu porte.
 
 <a id="un-remplacement-optionnel-au-navigateur"></a>
-**UN REPLACEMENT OPTIONNEL ATTEND UNE RÉPONSE OUI / NON** (task-160, **zéro ligne de JS**). Quand une unité
-sous `The Boss` ou `Unlicensed Armory` allait mourir, l'attente `choice` (règle 371.2.a) sert au siège qui
-décide `replace:accept:{instance}` (offert seulement si le pool couvre le coût et que la source est prête),
-`replace:decline:{instance}` et les taps `add:` de ses runes ; `awaiting.detail.replacement` porte l'objet, la
-source et le coût. Ce qu'une spécification doit trancher est comment l'écran montre l'unité en suspens et la
-question posée à un siège qui n'a rien joué.
+**UN REPLACEMENT OPTIONNEL SE RÉPOND AU PANNEAU** (371.2.a, `The Boss`, `Unlicensed Armory`) : `answers` sert
+`accept` seulement si le pool couvre et que la source est prête, `decline` toujours, et le panneau compose
+`replace:{verbe}:{replacement.instanceId}` ; les taps de la 444.2.c se font sur les runes, comme pour tout paiement. Ce
+qui reste ouvert est de montrer l'unité EN SUSPENS — elle n'est pas morte (370.1.c) et rien ne la marque.
 
 <a id="un-montant-au-navigateur"></a>
-**« *PAY ANY AMOUNT OF [A]* » OFFRE UNE RÉPONSE PAR MONTANT** (task-158, **zéro ligne de JS**). L'attente
-`resolution_cost` d'une porte au montant choisi (`Bullet Time`, `Hextech Anomaly`) sert
-`rescost:amount:{X}:{source}` pour X = 1 … ce que le pool couvre, plus `rescost:decline:{source}`, et
-aucun `accept` : l'écran ne dessine que l'acceptation et le refus. Ce qu'une spécification doit trancher
-est comment choisir un nombre sur le plateau.
+**« *PAY ANY AMOUNT OF [A]* » SE PAIE AU PANNEAU** (204.3.b, `Bullet Time`, `Hextech Anomaly`) : l'attente sert le verbe
+`amount` et la borne `amount: {min, max}` — jamais N verbes —, et le panneau dessine un bouton « Payer X » par valeur
+de la borne (`rescost:amount:{X}:{source}`), plus « Décliner ». Ce qui reste ouvert est un contrôle de nombre qui ne
+soit pas une rangée de boutons quand la borne est grande.
 
 <a id="decliner-une-defausse-de-base-au-navigateur"></a>
-**« *YOU MAY DISCARD 1 TO …* » POSE DEUX QUESTIONS À LA SUITE** (task-158, **zéro ligne de JS**).
-`Super Mega Death Rocket!` ouvre d'abord l'attente du coût optionnel (payer / décliner, sans prix), puis
-celle de la défausse de base : l'écran dessine la seconde comme une défausse ordinaire, et rien ne dit au
-joueur qu'elle suit un oui. Ce qu'une spécification doit trancher est si les deux se montrent ensemble.
+**« *YOU MAY DISCARD 1 TO …* » POSE DEUX QUESTIONS À LA SUITE** (`Super Mega Death Rocket!`) : la première se répond au
+panneau (« Accepter » / « Décliner »), la seconde est la défausse ordinaire de `discard.js`. Ce qui reste ouvert est de
+dire que la seconde suit un oui.
 
 <a id="ce-quune-revelation-montre"></a>
 **CE QU'UNE RÉVÉLATION MONTRE N'EST SERVI NULLE PART** (task-72 T2, **zéro ligne de JS écrite**).
@@ -661,43 +509,30 @@ siège tenu n'a **rien** à jouer dans une fenêtre pour la seconde. `app:e2e:st
 état (`StagedScenario` `#rien-nest-fabrique`), donc il faut les jouer.
 
 <a id="un-sort-joue-en-resolution-au-navigateur"></a>
-**UN SORT JOUÉ EN RÉSOLUTION N'A JAMAIS ÉTÉ VU À L'ÉCRAN** (task-161, consigné) : `Kai'Sa, Evolutionary` pose
-un sort Pending au-dessus d'une résolution PARQUÉE (`moteur/19-play-en-resolution.md#un-sort-joue-en-resolution`)
-— la Chain porte alors deux items, dont l'un « résout » sans rien attendre, et l'item Pending pose ses
-questions de cible et de paiement comme une carte de la main. Le chemin est tenu par le moteur et par
-`POST /action` (`GameSessionSpellPlayedInResolutionTest`), jamais par le navigateur : aucune liste ne porte
-la carte, donc aucun plateau pré-monté. Ce qui reste à regarder est ce que la surimpression de la Chain dit
-de l'item parqué, et si « *any number* » (`awaiting.detail`, `anyNumber`, sans `remaining`) se lit
-comme une question qu'on peut fermer à tout moment (`Fox-Fire`, `GameSessionFoxFireTest`).
+**UN SORT JOUÉ EN RÉSOLUTION N'A JAMAIS ÉTÉ VU À L'ÉCRAN** (task-161) : `Kai'Sa, Evolutionary` pose un sort Pending
+au-dessus d'une résolution PARQUÉE (`moteur/19-play-en-resolution.md#un-sort-joue-en-resolution`) ; le chemin est tenu
+par le moteur et par `POST /action` (`GameSessionSpellPlayedInResolutionTest`), et aucune liste ne porte la carte. Un
+« *any number* » (`Fox-Fire`) se ferme au bouton « Arrêter là » (`done`, `#sarreter-de-designer`). Ce qui reste à
+regarder est ce que la surimpression de la Chain dit de l'item parqué.
 
 <a id="les-nouveaux-choix-au-navigateur"></a>
-**LES NOUVEAUX CHOIX ET LA BRANCHE RÉFLEXE N'ONT JAMAIS ÉTÉ VUS À L'ÉCRAN** (task-162, consigné, zéro ligne
-de JS). `Mystic Reversal` sert l'arrêt `new_choices` sous l'attente `target` d'un item FINALISÉ
-(`moteur/09-banish-burn-zones-controle.md#le-controle-dun-sort`) ; son offre porte, en queue de chaque rang,
-`target:{rang}:keep` (753) — une action sans instance, comme le `done` de la 355.13, que l'écran doit rendre
-en bouton « *garder* ». `Twisted Fate, Gambler` pose un item Pending AU-DESSUS de celui qui résout
-(`moteur/03-fenetres-continuations-et-regards.md#la-branche-reflexe`) ; `Divine Judgment` pose jusqu'à huit
-questions `choice` par siège, dont deux sur la MAIN, masquées au spectateur. Les chemins sont tenus par le
-moteur et par `POST /action` (`GameSessionMysticReversalTest`), jamais par le navigateur : aucune liste ne
-porte les cartes.
+**LES NOUVEAUX CHOIX SE GARDENT AU PANNEAU** (753, `Mystic Reversal`) : l'arrêt `new_choices` sert le verbe `keep`
+sous l'attente `target`, et le panneau compose `target:{rang}:keep`. `Twisted Fate, Gambler` (un item Pending
+au-dessus de celui qui résout) et `Divine Judgment` (jusqu'à huit questions `choice` par siège, dont deux sur la MAIN)
+n'ont jamais été vus à l'écran : aucune liste ne porte ces cartes.
 
 <a id="le-power-bi-domaine-au-navigateur"></a>
-**LE POWER D'UNE CARTE BI-DOMAINE N'A JAMAIS ÉTÉ VU À L'ÉCRAN** (task-163, consigné, zéro ligne de JS). Le
-reste-à-payer de l'attente `pay` porte une clef `powerOneOf: {domains, amount}` quand la carte demande un `[C]`
-payable dans l'un OU l'autre de ses domaines (135.2.e.6.c, `routing.md`) ; `power` reste vide dans ce cas.
-L'écran ne lit que `energy` et `power` : il affichera un reste dû sans Power alors qu'un Power est dû. Le geste,
-lui, ne change pas — le joueur tape la rune qu'il veut, et le chemin est tenu par `POST /action`
-(`GameSessionBiDomainPowerTest`), jamais par le navigateur.
+**LE POWER D'UNE CARTE BI-DOMAINE SE LIT « L'UN OU L'AUTRE »** (135.2.e.6.c) : la ligne d'attente écrit `powerOneOf`
+en toutes lettres — « 1 Mind ou Order » —, sans symbole de domaine, à côté de l'Energy (`translate.js`
+`remainingCostLine()`). Le geste ne change pas : le joueur tape la rune qu'il veut.
 
 <a id="une-fois-par-tour-au-navigateur"></a>
-**CE QUE LA TASK-165 SERT SANS L'AVOIR JAMAIS MONTRÉ** (task-165, consigné, zéro ligne de JS). Trois formes : le refus
-`ability_already_used_this_turn` (`RefusalCode`) et le motif grisé `already_used_this_turn` (`UnplayableReason`,
-couche `restricted`, 377.2.b — `Azir, Ascendant`) n'ont pas de phrase dans `public/js/session/api.js`, qui les
-affiche en forme brute ; une CAPACITÉ visée par un contre (`Not So Fast`) se désigne par sa SOURCE, donc la
-candidate servie est une carte du Board alors que ce qui sera contré est un item de la Chain — l'écran la marquera
-sur le plateau et non sur la pile ; un Equipment offert en `[Reaction]` par `Jax, Unmatched` se joue comme toute
-Reaction, et son attache de la 819.1.d pose la question de cible ordinaire. Les chemins sont tenus par le moteur
-(`SpiritforgedRanksThirtySixToFiftyNineTest`), jamais par le navigateur.
+**CE QUE LA TASK-165 SERT SANS L'AVOIR JAMAIS MONTRÉ** : une CAPACITÉ visée par un contre (`Not So Fast`) se désigne
+par sa SOURCE, donc l'écran marque la candidate sur le plateau et non sur la pile ; un Equipment offert en
+`[Reaction]` par `Jax, Unmatched` se joue comme toute Reaction. Le refus `ability_already_used_this_turn` a sa phrase
+(`api.js`) ; le motif grisé `already_used_this_turn` est un `UnplayableReason`, imprimé tel quel par le menu
+contextuel (`UnplayableReason` `#ferme`). Les chemins sont tenus par le moteur
+(`SpiritforgedRanksThirtySixToFiftyNineTest`).
 
 <a id="deux-fenetres-du-tour-au-navigateur"></a>
 **CE QUE LA TASK-166 SERT SANS L'AVOIR JAMAIS MONTRÉ** (task-166, consigné, zéro ligne de JS). Trois formes : la carte

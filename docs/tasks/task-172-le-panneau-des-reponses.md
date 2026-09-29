@@ -143,3 +143,140 @@ borné par `min` / `max` servis, pour la candidate que le joueur désigne.
 Un joueur humain peut répondre à **toute** question sans objet que le moteur pose. Couverture des
 effets **inchangée** (aucune carte n'entre ni ne sort). Un ADR (`answers`). Aucun schéma d'état :
 `answers` est une projection, dérivée de l'offre à chaque lecture.
+
+## Livrée
+
+Worktree `agent-task-172`, commits `Task-172 T1` → `T6`, **opus-moteur**, 2026-09-30. **Un joueur humain répond au
+bouton à toute question sans objet que le moteur pose** : garder, s'arrêter, payer, accepter, décliner, un montant,
+un mode, une case, un joueur, une part d'une répartition. Aucune carte n'entre ni ne sort, aucun schéma ne monte
+([ADR 0101](../adr/0101-awaiting-detail-sert-les-reponses-sans-objet.md)).
+
+- **T1 — le contrat.** `AnswerVerb` (`keep`, `done`, `pay`, `accept`, `decline`, `amount`) projette la liste que
+  `POST /action` valide : `RiftboundApplySessionAction::answers()` lit `alternatives()`, la même offre que le journal
+  consigne et que chaque exécuteur vérifie (`#les-reponses-sans-objet`). La projection la pose dans le `detail` du
+  **seul siège attendu**, clef absente sinon ; un montant sert UN verbe et `amount: {min, max}`.
+- **T2-T3 — le panneau** (`public/js/session/answers.js`), branché après `turn.render()` dans `refresh()` et dans
+  `onIdle` : un bouton par verbe servi et par entrée que le `detail` énumère, l'identifiant composé à l'écran, la
+  source et son contrôleur nommés quand la carte est adverse. `ANSWER_LABELS` dans `translate.js`. Aucune touche
+  nouvelle : `Tab` puis `Entrée` / `Espace`, décrits dans `#help-modal`.
+- **T4 — le reste-à-payer bi-domaine** (« 1 Mind ou Order »), **les phrases** (sept refus, un retiré), **le garde**
+  `SessionScreenVocabularyTest` (`RefusalCode` ↔ `REFUSALS`, `AnswerVerb` ↔ `ANSWER_LABELS`, dans les deux sens).
+- **T5 — les parcours.** Trois plateaux pré-montés neufs, nés de parties réelles (les décisions d'un siège CPU,
+  rejouées une à une par le siège 0 humain) : `reponse-arreter` (`Lux Proving Grounds` / `Garen Proving Grounds`,
+  graine 38101, `Singularity` — 355.13), `case-nommee` (`Garen Proving Grounds` / `Zed Champion Deck`, graine 38111,
+  `Recruit the Vanguard` — 449.1), `remplacement-optionnel` (`Endless Jinx` / `Garen Proving Grounds`, graine 38126,
+  `Traveling Merchant` sous `Unlicensed Armory` — 371.2.a). Et `equipement-offert` (383.3.a, `Grand Duelist`). Cinq
+  parcours : `session-answers.spec.js` (trois) et `session-equip.spec.js`
+  `#la-question-de-la-legend-a-ses-boutons` (deux, « Payer » et « Décliner »).
+- **T6 — la documentation** : `plateau.md` réécrit au présent (dix-sept remontées fermées ou réduites à ce qui reste
+  ouvert, une remontée neuve `#le-panneau-des-reponses`), `routing.md` du plugin (`#les-reponses-sans-objet`).
+
+### Le vocabulaire relevé sur l'offre réelle — ce qui différait du tableau du cadrage
+
+| Verbe | Identifiant composé | Attente | Règle servie par l'offre |
+|---|---|---|---|
+| `keep` | `predict:{rang}:keep` | prédiction, lot regardé (436.1.a) ; « *each player may* » (411.1) ; « *kill any number* » d'un coût (355.13) | 436.1.a / 411.1 / 355.13 |
+| `keep` | `target:{rang}:keep` | nouveaux choix | 753 |
+| `done` | `target:{rang}:done` | « *up to N* », « *any number* » | 355.13 |
+| `pay` / `decline` | `basecost:pay:{item}` / `basecost:decline:{item}` | coût de base optionnel | 383.3.a / 383.3.a.2 |
+| `accept` / `decline` | `rescost:accept:{s}` / `rescost:decline:{s}` | « *you may* » en résolution ; `{s}` = le MEMBRE d'un « *for each* » | 383.3.a.3 (702.2.b pour un membre) / 359.3.e.6 |
+| `amount` / `decline` | `rescost:amount:{X}:{source}` / `rescost:decline:{source}` | « *pay any amount* » | 204.3.b / 444.2 |
+| `accept` / `decline` | `replace:accept:{objet}` / `replace:decline:{objet}` | remplacement optionnel | 371.2.a |
+
+Quatre écarts au tableau, nommés :
+
+1. **`choice:{rang}:keep` n'existe pas.** « *Kill any number* » (`Commander Ledros`) offre `predict:{rang}:keep`
+   sous la règle 355.13 (`RiftboundActivationCostChoice`), comme la prédiction et le « *each player may* » :
+   un seul identifiant pour trois questions. `plateau.md#arreter-de-tuer-au-navigateur` le disait faux ; réécrit.
+2. **Un montant offre aussi `decline`** (444.2, « *the instruction is ignored* ») et jamais `accept` : `answers` vaut
+   `["amount", "decline"]` avec `amount: {min: 1, max: N}` — `min` vaut 1, un X nul étant le refus.
+3. **Les règles des déclins** sont 359.3.e.6 (`rescost:`), 383.3.a.2 (`basecost:`) et 444.2 (montant), pas celle de
+   l'acceptation — `answers` ne les sert pas : le bouton porte la règle de l'ATTENTE (`awaiting.rule`).
+4. **Sur les cinq « phrases manquantes », deux ne sont pas des refus** : `not_at_a_battlefield` et
+   `already_used_this_turn` sont des `UnplayableReason`, que l'écran **imprime** sans les traduire
+   (`UnplayableReason` `#ferme`, `.agent/routing.md`) — le menu contextuel les écrit tels quels. Les trois autres
+   (`source_not_at_a_battlefield`, `no_other_card_finalized`, `ability_already_used_this_turn`) ont leur phrase, et
+   le garde en a trouvé **quatre de plus** sans phrase (`additional_cost_not_offered`, `not_during_showdown`,
+   `not_playable_from_trash`, `unit_not_controlled`) et **une sans code** (`listener_event_unemitted`, retirée).
+
+### Écarts au cadrage, nommés
+
+- **T2 et T3 sont un seul commit** : les réponses énumérées (modes, cases, joueurs, parts) passent par le même
+  rendu que les verbes, et les séparer aurait écrit deux fois la boucle de boutons. Le reste-à-payer bi-domaine de
+  T4 est entré avec lui (`translate.js`, un fichier pour deux tranches).
+- **`answers` n'est servi qu'au siège ATTENDU**, là où le cadrage disait « à ce siège » : c'est son offre, et la
+  clef absente dit « pas ta question » à l'autre, la stance d'`unplayable`.
+- **Le panneau prend le bandeau d'attente** (`[data-turn-actions]`) et non un hôte neuf : c'est le composant existant
+  que le cadrage nommait, et une remontée au design dit ce qu'il faudrait de plus (`plateau.md#le-panneau-des-reponses`).
+- **`make db-e2e` passe `--no-debug` à `app:e2e:stage`** : onze scénarios, dont `reponse-arreter` (316 pas), ont
+  épuisé les 512 Mo du conteneur en mode debug (le `#memoire` de `riftbound:game:measure`). Sans debug, la base se
+  monte entière en 51 s.
+- **Aucun parcours d'un mode, d'un joueur, d'un montant ni d'une répartition** : aucun plateau pré-monté n'y mène un
+  siège humain aujourd'hui (aucune liste ne porte `Party Favors`, `Bullet Time` ni `Volibear, Furious` du côté
+  humain d'une paire mesurée). Le rendu est éprouvé par `make js-test` (`session-answers.test.js`), l'offre par les
+  tests PHP de T1.
+
+### Ce qui reste ouvert — la 173 et la 174
+
+- **désigner une carte que l'écran ne marque pas** (173) : une unité du Board sous `choice` (le kill d'un coût,
+  « *each player kills* »), un Battlefield ou un Legend en cible, une carte du Trash, le dessus d'un deck prédit ou
+  un lot regardé — le panneau porte leur « garder », pas leurs candidates ; l'unité en suspens d'un remplacement et
+  le membre d'un « *for each* » ne sont pas marqués ;
+- **la Facedown Zone et la capacité empruntée** (174) ;
+- **la place du panneau** : sur l'item de la Chain pour un coût de capacité, un contrôle de nombre pour un montant
+  (`plateau.md#le-panneau-des-reponses`).
+
+## Mesures
+
+<a id="releve-172"></a>
+### Le relevé d'entrée — `main` `ea9f5c08`
+
+Couverture 173 / 735 / 272 ; refusées OGN 0 / OGS 0 / SFD 58 / UNL 117 / VEN 97. 3 898 tests PHP, 234 tests JS
+unitaires, js-e2e 68. Schéma d'état 1.69, dernier ADR 0100.
+
+<a id="couverture-172"></a>
+### La couverture — `make effects-coverage`, et par Set (`var/set-coverage.php`), rejouées avant et après
+
+| | avant (`ea9f5c08`, le contrat retiré) | après |
+|---|---|---|
+| jouables avec effet / exécutables sans effet / refusées | 173 / 735 / 272 | 173 / 735 / 272 |
+| refusées OGN · OGS · SFD · UNL · VEN | 0 · 0 · 58 · 117 · 97 | 0 · 0 · 58 · 117 · 97 |
+
+Comparaison carte à carte des deux `var/set-coverage.json` : **aucune carte ne change** (écart nul, attendu —
+aucune ligne du compilateur n'est touchée).
+
+<a id="cpu-172"></a>
+### La paire de référence — `riftbound:game:measure`, 30 parties, graines 1..30, `APP_DEBUG=0`
+
+| | avant | après |
+|---|---|---|
+| `Lux Proving Grounds` / `Garen Proving Grounds` | 12-18 / 21 614 pas | **12-18 / 21 614 pas** |
+| par graine | identique | identique |
+
+Écart nul, et c'est le résultat attendu : `answers` est un champ de projection, qu'aucune politique CPU ne lit.
+
+<a id="gardes-172"></a>
+### Les gardes d'avant de rendre
+
+| Garde | Résultat |
+|---|---|
+| `make test` | 3 922 tests (3 898 + 24), vert |
+| `make js-test` | 247 tests (234 + 13), vert |
+| `make db-e2e` puis `make js-e2e-full` | 11 scénarios montés en 51 s (`--no-debug`) ; **74 passed** (25,5 min), dont les 5 parcours neufs |
+| `make stan`, `make cs-check`, `make js-check` | verts ; `phpstan-baseline.neon` inchangé |
+| `make test-suites-check`, `make docs-check`, `make rules-check`, `make moteur-check GAME=riftbound` | verts — 3 922 tests dans exactement une suite, 1 834 renvois `.md#ancre` et 0 cassé, `MOTEUR_INDEX.md` à jour, `rules-check` vert après le recensement régénéré en dernier |
+
+## Journal des .agent
+
+- `src/Plugin/Riftbound/.agent/routing.md` — `#les-reponses-sans-objet` (neuf) : le champ `answers`, son site, son
+  vocabulaire, et ce que le navigateur compose ; le paragraphe « *cette ligne de front n'est pas écrite* » des quatre
+  entrées sans `instanceId` réécrit au présent ; la liste des identifiants composés complétée (`amount`, `replace:`,
+  `split:`).
+- `src/Plugin/Riftbound/.agent/plateau.md` — `#le-panneau-des-reponses` (neuf, avec sa remontée au design) ;
+  réécrits au présent : `#predire-au-navigateur`, `#nommer-une-case-en-resolution`, `#designer-un-joueur`,
+  `#un-cout-de-base-optionnel-au-navigateur`, `#sarreter-de-designer`, `#repartir-un-split-au-navigateur`,
+  `#unless-a-lautre-siege`, `#un-mode-a-lautre-siege`, `#un-membre-demande`, `#decliner-au-navigateur`,
+  `#arreter-de-tuer-au-navigateur`, `#un-remplacement-optionnel-au-navigateur`, `#un-montant-au-navigateur`,
+  `#decliner-une-defausse-de-base-au-navigateur`, `#un-sort-joue-en-resolution-au-navigateur`,
+  `#les-nouveaux-choix-au-navigateur`, `#le-power-bi-domaine-au-navigateur`, `#une-fois-par-tour-au-navigateur` —
+  chacun ne garde que ce qui reste ouvert, et le nomme.
