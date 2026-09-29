@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace App\Tests\Plugin\Riftbound\Service\GameSetup;
 
 use App\Plugin\Riftbound\Service\DeckAnalyse\RiftboundCardAstReader;
-use App\Plugin\Riftbound\Service\GameSetup\EffectCompilationRefusal;
 use App\Plugin\Riftbound\Service\GameSetup\RiftboundEffectCompiler;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 
@@ -23,16 +22,16 @@ final class RevealAnotherDeckTest extends KernelTestCase
     private const BLIND_FURY = 'ogn-025-298';
     private const TWISTED_FATE = 'ogn-200-298';
 
-    public function test_blind_fury_compiles_and_twisted_fate_keeps_the_refusal_of_its_zone(): void
+    public function test_blind_fury_and_twisted_fate_compile(): void
     {
         $this->skipWithoutArtifacts();
 
         $fury = $this->compiler()->compile(self::BLIND_FURY);
         self::assertTrue($fury->isExecutable, (string) $fury->detail);
 
+        // task-162 — le Rune Deck est lu par le Reflexive Trigger (`TwistedFateReflexiveTriggerTest`).
         $fate = $this->compiler()->compile(self::TWISTED_FATE);
-        self::assertSame(EffectCompilationRefusal::UnsupportedField, $fate->refusal);
-        self::assertSame('reveal.target:zone:rune_deck', $fate->detail, 'rule 108.4, ⚖️ n°4');
+        self::assertTrue($fate->isExecutable, (string) $fate->detail);
     }
 
     /**

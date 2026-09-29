@@ -425,6 +425,19 @@ interface PrintedCharacteristics
     public function cardTypesOf(CardInstance $card): array;
 
     /**
+     * <a id="les-domaines"></a>
+     * **163 / 387.1.b — les DOMAINES imprimés de cette carte**, en `originId` (`fury`, `mind`…).
+     *
+     * Le premier lecteur est la branche d'un Reflexive Trigger, « *Do one of the following based on
+     * its domain* » (`Twisted Fate, Gambler`, task-162) : le domaine d'une rune révélée choisit la
+     * branche (`ReflexiveTriggerInstruction`). **`[]` pour une carte inconnue**, dont le lecteur tire
+     * « aucune branche » — rien n'est posé, jamais une branche devinée.
+     *
+     * @return list<string>
+     */
+    public function domainsOf(CardInstance $card): array;
+
+    /**
      * <a id="le-cout-imprime"></a>
      * **356 / 163 — le coût IMPRIMÉ de cette carte**, tel que `CardCost::printed()` l'écrit.
      *

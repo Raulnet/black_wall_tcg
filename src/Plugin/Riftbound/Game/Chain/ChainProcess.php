@@ -262,9 +262,12 @@ final readonly class ChainProcess
      *   Priority et l'étape 2 rouvre ;
      * - **340.3** — il reste des Pending : l'appelant retourne à `finalize()`.
      */
-    public function resolve(Boardgame $game): ?ChainItem
+    public function resolve(Boardgame $game, ?ChainItem $resolved = null): ?ChainItem
     {
-        $item = $game->popChainItem();
+        // <a id="la-branche-au-dessus"></a>
+        // 388.1 / 401.2 (task-162) — une branche réflexe a été posée AU-DESSUS de l'item qui résout
+        // pendant sa résolution : c'est CET item qui sort, pas le plus récent.
+        $item = $resolved === null ? $game->popChainItem() : $game->removeChainItem($resolved);
 
         // 340.4 — un item de moins, et la parole revient au contrôleur du suivant. 340.3 (des
         // Pending subsistent) ne touche pas à Priority : c'est l'étape 1 qui reprend.

@@ -230,6 +230,16 @@ final class ChainItem implements \JsonSerializable
          * liste de CETTE carte-ci ({@see self::effectAddress()} `#ladresse`).
          */
         public readonly ?string $borrowedCardId = null,
+        /**
+         * <a id="la-branche-reflexe"></a>
+         * **387 / 388.1 — la BRANCHE d'un Reflexive Trigger que cet item exécute** (task-162, schéma
+         * 1.68, ADR 0099). Un item de capacité créé par la résolution d'une autre (« *Do one of the
+         * following based on its domain* », `Twisted Fate, Gambler`) porte la même source et le même
+         * rang de capacité que celle-ci — son ORIGINE —, et ce rang dit laquelle de ses branches il
+         * est ({@see \App\Plugin\Riftbound\Game\Effect\ReflexiveTriggerInstruction}). `null` sur tout
+         * autre item, ABSENTE du payload alors.
+         */
+        public readonly ?int $reflexiveBranch = null,
     ) {
         if (($this->delayedAddress === null) !== ($this->delayedStepIndex === null)) {
             // Une recette à moitié écrite ne se relit pas : les deux moitiés arrivent ensemble ou
@@ -241,6 +251,13 @@ final class ChainItem implements \JsonSerializable
             // 477.2 — un texte emprunté est celui d'une CAPACITÉ, à un rang : un item-carte n'en a
             // aucun (`#la-capacite-empruntee`).
             throw new \LogicException('Rule 477.2: only an activated ability item borrows the text of another card.');
+        }
+
+        if ($this->reflexiveBranch !== null
+            && ($this->kind !== ChainItemKind::Ability || $this->sourceAbilityIndex === null || $this->reflexiveBranch < 0)
+        ) {
+            // 388.1 — une branche réflexe est une capacité d'une source, à un rang (`#la-branche-reflexe`).
+            throw new \LogicException('Rule 388.1: only an ability item at a rank is a reflexive branch.');
         }
 
         if (($this->instanceId === null) !== ($this->delayedAddress !== null)) {
@@ -316,6 +333,8 @@ final class ChainItem implements \JsonSerializable
             // recompilerait sans son mode et n'aurait aucune cible à demander.
             $this->kind === ChainItemKind::Ability ? $this->sourceAbilityIndex : null,
             $this->choices,
+            // 388.1 — la branche d'un Reflexive Trigger (`#la-branche-reflexe`).
+            $this->reflexiveBranch,
         );
     }
 
@@ -605,7 +624,7 @@ final class ChainItem implements \JsonSerializable
     }
 
     /**
-     * @return array{instanceId: string|null, controllerIndex: int, kind: string, status: string, choices: array<string, mixed>, sourceAbilityIndex: int|null, origin: string|null, awaitsController: bool, sourceAbilitySection: string, sourceKeyword: string|null, alternateCost: string|null, delayedCardId: string|null, delayedSection: string|null, delayedAbilityIndex: int|null, delayedChoices: array<string, mixed>|null, delayedStepIndex: int|null, energyPaid: int|null, facts?: array<string, int|bool|string>, eventSeat?: int, eventInstanceId?: string, borrowedCardId?: string}
+     * @return array{instanceId: string|null, controllerIndex: int, kind: string, status: string, choices: array<string, mixed>, sourceAbilityIndex: int|null, origin: string|null, awaitsController: bool, sourceAbilitySection: string, sourceKeyword: string|null, alternateCost: string|null, delayedCardId: string|null, delayedSection: string|null, delayedAbilityIndex: int|null, delayedChoices: array<string, mixed>|null, delayedStepIndex: int|null, energyPaid: int|null, facts?: array<string, int|bool|string>, eventSeat?: int, eventInstanceId?: string, borrowedCardId?: string, reflexiveBranch?: int}
      */
     public function jsonSerialize(): array
     {
@@ -664,6 +683,11 @@ final class ChainItem implements \JsonSerializable
         // schéma 1.60 — ABSENTE quand le texte est celui de la source (`#la-capacite-empruntee`).
         if ($this->borrowedCardId !== null) {
             $payload['borrowedCardId'] = $this->borrowedCardId;
+        }
+
+        // schéma 1.68 — ABSENTE sur tout item qui n'est pas une branche réflexe (`#la-branche-reflexe`).
+        if ($this->reflexiveBranch !== null) {
+            $payload['reflexiveBranch'] = $this->reflexiveBranch;
         }
 
         return $payload;
@@ -789,6 +813,10 @@ final class ChainItem implements \JsonSerializable
             // `static:operation:grant_ability_pool`, donc aucune capacité n'était empruntée (ADR
             // 0083). La relecture LÈVE sur une valeur qui n'est pas un identifiant de carte.
             borrowedCardId: self::borrowedCardIdIn($data),
+            // Absente d'un état 1.67, et `null` en est la lecture EXACTE : le compilateur refusait
+            // `reveal.target:zone:rune_deck`, donc aucun Reflexive Trigger n'a créé d'item (ADR 0099).
+            // La relecture LÈVE sur une valeur qui n'est pas un rang.
+            reflexiveBranch: self::reflexiveBranchIn($data),
         );
 
         // 444.1 — absent d'un état 1.41, et `null` en est la lecture EXACTE : rien ne notait ce
@@ -798,6 +826,26 @@ final class ChainItem implements \JsonSerializable
         }
 
         return $item;
+    }
+
+    /**
+     * Le rang de branche réflexe d'un payload, ou `null` quand la clef est absente (`#la-branche-reflexe`).
+     *
+     * @param array<string, mixed> $data
+     */
+    private static function reflexiveBranchIn(array $data): ?int
+    {
+        if (!array_key_exists('reflexiveBranch', $data)) {
+            return null;
+        }
+
+        $branch = $data['reflexiveBranch'];
+
+        if (!is_int($branch) || $branch < 0) {
+            throw new \UnexpectedValueException('Rule 388.1: "reflexiveBranch" must be the rank of a branch.');
+        }
+
+        return $branch;
     }
 
     /**

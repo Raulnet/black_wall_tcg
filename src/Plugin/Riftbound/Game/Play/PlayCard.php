@@ -934,7 +934,8 @@ final readonly class PlayCard
         // `#la-frame-de-litem-qui-finit`).
         $game->clearFinishedResolution();
 
-        $this->chain->resolve($game);
+        // `ChainProcess` `#la-branche-au-dessus` — l'item qui a RÉSOLU sort, par son identité.
+        $this->chain->resolve($game, $item);
         $this->cleanup->becomesOutstanding($game, CleanupTrigger::ItemRemoved);
 
         // 419.4.a — **le cri d'un SORT part ici**, parce que « *the act of playing the card* » est

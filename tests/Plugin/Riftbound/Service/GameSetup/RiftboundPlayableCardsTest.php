@@ -197,6 +197,7 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         // task-154 T1 — `Warwick, Hunter` (« *When I attack, kill all damaged enemy units here* ») :
         // le filtre `is_damaged` (142.2) se lit, donc la carte entre.
         'ogn-159-298',
+        'ogn-200-298',
         'ogn-238-298',
         'ogn-238a-298',
         // 190.2.b (task-160) — `Nine-Tailed Fox` ×3 : « *When an enemy unit attacks a battlefield you
@@ -858,6 +859,7 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         'ogn-197-298',
         'ogn-197a-298',
         'ogn-199-298',
+        'ogn-200-298',
         'ogn-210-298',
         'ogn-211-298',
         // **416.1.c / 108.2 (task-156)** — `Forge of the Future` : « *up to 4 cards from trashes* ».
@@ -1397,6 +1399,7 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         'ogn-197-298',
         'ogn-197a-298',
         'ogn-199-298',
+        'ogn-200-298',
         // task-151 — `Call to Glory` : même forme que `Wallop`, « *+3 [M]* ».
         'ogn-207-298',
         // **204.2.a / 428.1.a (task-156)** — `Cruel Patron` : son Kill OBLIGATOIRE demande une unité

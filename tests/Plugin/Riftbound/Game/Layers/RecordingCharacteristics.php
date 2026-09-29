@@ -191,6 +191,11 @@ final class RecordingCharacteristics implements PrintedCharacteristics
         return $this->inner->cardTypesOf($card);
     }
 
+    public function domainsOf(CardInstance $card): array
+    {
+        return $this->inner->domainsOf($card);
+    }
+
     public function tagsOf(CardInstance $card): array
     {
         return $this->inner->tagsOf($card);

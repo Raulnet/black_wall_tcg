@@ -230,7 +230,20 @@ final readonly class DeclaredCharacteristics implements PrintedCharacteristics
          * @var list<string>
          */
         private array $tieReplacementCardIds = [],
+        /**
+         * 163 (task-162) — les domaines imprimés, par `cardId`. La **DIX-NEUVIÈME** map : une carte
+         * que le scénario ne nomme pas n'a aucun domaine, et une branche de la 387.1.b ne part pas.
+         *
+         * @var array<string, list<string>>
+         */
+        private array $domainsByCardId = [],
     ) {
+    }
+
+    /** `PrintedCharacteristics` `#les-domaines`. */
+    public function domainsOf(CardInstance $card): array
+    {
+        return $this->domainsByCardId[$card->cardId] ?? [];
     }
 
     /** 194.3.a (task-159) — aucun scénario JSON ne pose une telle passive : le score du Mode. */

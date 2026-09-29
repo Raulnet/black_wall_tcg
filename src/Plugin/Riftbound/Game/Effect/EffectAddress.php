@@ -44,6 +44,16 @@ final readonly class EffectAddress
         public AbilitySection $section = AbilitySection::RulesText,
         public ?int $abilityIndex = null,
         public array $choices = [],
+        /**
+         * <a id="la-branche-reflexe"></a>
+         * **387.1.b / 388.1 — la branche d'un Reflexive Trigger** que cet item exécute (task-162,
+         * schéma 1.68) : l'adresse est celle de la capacité qui l'a créé, et ce rang dit laquelle de
+         * ses branches ({@see ReflexiveTriggerInstruction}). `null` partout ailleurs.
+         */
+        public ?int $reflexiveBranch = null,
     ) {
+        if ($reflexiveBranch !== null && ($abilityIndex === null || $reflexiveBranch < 0)) {
+            throw new \LogicException('Rule 388.1: a reflexive branch belongs to an ability, at a rank.');
+        }
     }
 }

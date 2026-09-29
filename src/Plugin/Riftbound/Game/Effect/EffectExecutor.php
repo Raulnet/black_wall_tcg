@@ -26,6 +26,8 @@ use App\Plugin\Riftbound\Game\Action\Stun;
 use App\Plugin\Riftbound\Game\Action\TurnDraw;
 use App\Plugin\Riftbound\Game\Boardgame;
 use App\Plugin\Riftbound\Game\CardInstance;
+use App\Plugin\Riftbound\Game\Chain\ChainItem;
+use App\Plugin\Riftbound\Game\Chain\ChainItemKind;
 use App\Plugin\Riftbound\Game\Cleanup\UnitMight;
 use App\Plugin\Riftbound\Game\Damage\BonusDamage;
 use App\Plugin\Riftbound\Game\Damage\DamagePrevention;
@@ -698,6 +700,14 @@ final readonly class EffectExecutor
 
         if ($step->effect instanceof ConditionalInstruction) {
             $this->branch($game, $seatIndex, $step->effect, $index, $targets, $sourceInstanceId, $address, $facts, $purpose, $multi);
+
+            return;
+        }
+
+        // 387 / 388.1 (task-162) — révéler, recycler, et POSER la branche que le domaine désigne
+        // ({@see ReflexiveTriggerInstruction} `#une-branche-est-un-item`).
+        if ($step->effect instanceof ReflexiveTriggerInstruction) {
+            $this->createReflexiveBranch($game, $seatIndex, $step->effect);
 
             return;
         }
@@ -1616,6 +1626,61 @@ final readonly class EffectExecutor
                 return;
             }
         }
+    }
+
+    /**
+     * <a id="la-branche-reflexe"></a>
+     * **424 / 416.1.b / 387.1.b / 388.1 — le dessus du Rune Deck est révélé, recyclé, et son domaine
+     * pose sa branche** ({@see ReflexiveTriggerInstruction}).
+     *
+     * La rune est présentée (424.1, un cri `reveal`), passe sous le Rune Deck de son propriétaire
+     * (416.1.b — elle y était déjà : le dessus devient le fond) et son domaine imprimé désigne la
+     * branche (355.10.d). La branche devient un item Pending de la MÊME capacité, au même contrôleur
+     * (191.4.a), posé au-dessus de l'item qui résout : la 401.2 fait finir cette résolution d'abord,
+     * et `PlayCard::resolveTopItem()` retire l'item qui résout PAR SON IDENTITÉ
+     * (`PlayCard` `#la-branche-au-dessus`). Deck vide, domaine sans branche : rien n'est posé
+     * (359.3.e.11).
+     */
+    private function createReflexiveBranch(Boardgame $game, int $seatIndex, ReflexiveTriggerInstruction $reflexive): void
+    {
+        $origin = $game->topChainItem()
+            ?? throw new \LogicException('Rule 388.1: a reflexive trigger is created by a resolving ability.');
+        $player = $game->player($seatIndex);
+        $deck = $player->runeDeck->cards();
+        $top = $deck[count($deck) - 1] ?? null;
+
+        if ($top === null) {
+            return;
+        }
+
+        $game->emit(new EmittedEvent(GameEvent::Reveal, $seatIndex, null, [$top->instanceId]));
+
+        if ($reflexive->recyclesRevealed) {
+            $player->runeDeck->remove($top->instanceId);
+            $this->recycle->runeToRuneDeck($game, $game->player($top->ownerIndex()), $top);
+        }
+
+        $branch = null;
+
+        foreach ($this->printed?->domainsOf($top) ?? [] as $domain) {
+            $branch ??= $reflexive->branchFor($domain);
+        }
+
+        if ($branch === null || $origin->kind !== ChainItemKind::Ability || $origin->sourceAbilityIndex === null) {
+            return;
+        }
+
+        $game->pushChainItem(new ChainItem(
+            instanceId: $origin->instanceId,
+            controllerIndex: $origin->controllerIndex,
+            kind: ChainItemKind::Ability,
+            sourceAbilityIndex: $origin->sourceAbilityIndex,
+            sourceAbilitySection: $origin->sourceAbilitySection,
+            facts: $origin->facts,
+            identity: $origin->identity,
+            borrowedCardId: $origin->borrowedCardId,
+            reflexiveBranch: $branch,
+        ));
     }
 
     /**

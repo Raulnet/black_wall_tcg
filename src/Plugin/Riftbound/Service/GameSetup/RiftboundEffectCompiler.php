@@ -43,6 +43,7 @@ use App\Plugin\Riftbound\Game\Effect\ModifierInstruction;
 use App\Plugin\Riftbound\Game\Effect\PlayerRestrictionInstruction;
 use App\Plugin\Riftbound\Game\Effect\PoolRest;
 use App\Plugin\Riftbound\Game\Effect\PoolSelection;
+use App\Plugin\Riftbound\Game\Effect\ReflexiveTriggerInstruction;
 use App\Plugin\Riftbound\Game\Effect\ShortfallInstruction;
 use App\Plugin\Riftbound\Game\Layers\AdditionalCostKeyword;
 use App\Plugin\Riftbound\Game\Layers\EffectDuration;
@@ -1041,6 +1042,7 @@ final readonly class RiftboundEffectCompiler
                 // le pool libre au moment où elle compte.
                 $purpose = $this->activationPurpose($ability);
                 $steps = $this->flatten($this->withoutUseRestrictionStep($ability['effect'] ?? null), false, $choices, $mode);
+                $this->assertNoReflexive($steps);
             } catch (EffectNotCompilable $refusal) {
                 return EffectCompilation::refused($refusal->refusal, $refusal->detail);
             }
@@ -1089,6 +1091,12 @@ final readonly class RiftboundEffectCompiler
             // déclenchée et une carte compilent donc la même chose depuis la même méthode, et la
             // branche `activated` cesse d'être « *la seule ligne où les deux branches diffèrent* ».
             $steps = $this->flatten($effectNode, $this->looksBack($verdict), $choices, $mode);
+
+            // 388.1 / 403.1.b — la branche réflexe relit la capacité qui l'a créée : ni coût de base
+            // ni « you may » de tête ne doivent s'y relire (`#la-branche-reflexe`).
+            if (($baseCost !== null || $optionalBaseCost !== null) && self::reflexiveRank($steps) !== null) {
+                throw new EffectNotCompilable(EffectCompilationRefusal::UnsupportedNode, 'reflexive:base_cost');
+            }
         } catch (EffectNotCompilable $refusal) {
             return EffectCompilation::refused($refusal->refusal, $refusal->detail);
         }
@@ -1130,6 +1138,10 @@ final readonly class RiftboundEffectCompiler
                 : EffectCompilation::executable($triggered);
         }
 
+        if ($address->reflexiveBranch !== null) {
+            return $this->reflexiveBranchAt($address);
+        }
+
         return $address->abilityIndex === null
             ? $this->compile($address->cardId, $address->choices)
             : $this->compileAbility(
@@ -1138,6 +1150,33 @@ final readonly class RiftboundEffectCompiler
                 $address->section,
                 $address->choices,
             );
+    }
+
+    /**
+     * **388.1 — ce qu'une branche réflexe exécute** (`ChainItem` `#la-branche-reflexe`), relu dans la
+     * capacité qui l'a créée : ses pas à elle, à une adresse qui les nomme. Ni mode, ni coût de base —
+     * la capacité d'origine les a déjà tranchés (402.1, 403.1.b). **Un refus est un AVEU** : la
+     * capacité ne compile plus, ou ne porte plus de Reflexive Trigger à ce rang.
+     */
+    private function reflexiveBranchAt(EffectAddress $address): EffectCompilation
+    {
+        $origin = $this->compileAbility(
+            $address->cardId,
+            (int) $address->abilityIndex,
+            $address->section,
+        );
+
+        foreach ($origin->effect->steps ?? [] as $step) {
+            $branch = $step->effect instanceof ReflexiveTriggerInstruction
+                ? ($step->effect->branches[(int) $address->reflexiveBranch] ?? null)
+                : null;
+
+            if ($branch !== null) {
+                return EffectCompilation::executable(new CompiledEffect($branch['steps'], $address));
+            }
+        }
+
+        return EffectCompilation::refused(EffectCompilationRefusal::NoArtifact, 'reflexive:' . $address->cardId);
     }
 
     /**
@@ -3650,6 +3689,76 @@ final readonly class RiftboundEffectCompiler
             new TargetRequirement(['unit'], TargetController::Friendly, state: TargetState::Buffed),
             $then,
         ));
+
+        return 2;
+    }
+
+    /**
+     * <a id="la-branche-reflexe"></a>
+     * **387 / 387.1.b / 424 / 416.1.b — « *reveal the top rune of your rune deck, then recycle it. Do
+     * one of the following based on its domain:* »** (`Twisted Fate, Gambler`, task-162).
+     *
+     * Trois nœuds — le `reveal` du dessus du Rune Deck de son contrôleur, le `recycle` qui le relit par
+     * sa liaison, puis le `domain_branch` sur cette même liaison — compilent en UN pas
+     * {@see ReflexiveTriggerInstruction} : la carte révélée n'est lue que pour son domaine, donc rien
+     * n'est stocké. Chaque branche est aplatie À PART, dans son propre espace de rangs — elle sera les
+     * pas d'un AUTRE item (388.1). Toute autre forme rend zéro et garde son chemin — et son refus,
+     * `reveal.target:zone:rune_deck`.
+     *
+     * @param list<mixed>      $siblings
+     * @param list<EffectStep> $steps
+     *
+     * @throws EffectNotCompilable
+     */
+    private function reflexiveInto(array $siblings, int $at, array &$steps, bool $looksBack): int
+    {
+        $head = $siblings[$at] ?? null;
+        $pair = is_array($head) && ($head['kind'] ?? null) === 'sequence'
+            ? array_values(is_array($head['steps'] ?? null) ? $head['steps'] : [])
+            : [];
+        $branch = $siblings[$at + 1] ?? null;
+        $reveal = $pair[0] ?? null;
+        $recycle = $pair[1] ?? null;
+        $binding = is_array($reveal) ? ($reveal['target']['bindingId'] ?? null) : null;
+
+        if (count($pair) !== 2 || !is_array($branch) || ($branch['kind'] ?? null) !== 'domain_branch'
+            || !is_string($binding)
+            || ($reveal['effectId'] ?? null) !== ExecutableEffect::Reveal->value
+            || ($reveal['target']['zone'] ?? null) !== ['zoneId' => 'rune_deck', 'owner' => ['role' => self::CONTROLLER_ROLE], 'position' => self::PREDICT_POSITION]
+            || ($reveal['target']['quantity'] ?? null) !== ['kind' => 'constant', 'amount' => 1]
+            || ($recycle['effectId'] ?? null) !== ExecutableEffect::Recycle->value
+            || ($recycle['target']['reference'] ?? null) !== ['role' => 'target_binding', 'targetBindingId' => $binding]
+            || ($branch['of']['reference'] ?? null) !== ['role' => 'target_binding', 'targetBindingId' => $binding]
+        ) {
+            return 0;
+        }
+
+        foreach ([$reveal, $recycle] as $node) {
+            foreach ($node as $field => $value) {
+                if (!in_array($field, ['kind', 'effectId', 'target'], true) && $value !== null && $value !== []) {
+                    throw new EffectNotCompilable(EffectCompilationRefusal::UnsupportedField, 'reflexive:' . $node['effectId'] . '.' . $field);
+                }
+            }
+        }
+
+        $branches = [];
+
+        foreach (is_array($branch['branches'] ?? null) ? $branch['branches'] : [] as $printed) {
+            if (!is_string($printed['domain'] ?? null)) {
+                throw new EffectNotCompilable(EffectCompilationRefusal::UnsupportedNode, 'reflexive:domain');
+            }
+
+            $branchSteps = [];
+            $branchBindings = [];
+            $this->flattenInto($printed['effect'] ?? null, $branchSteps, $branchBindings, $looksBack);
+            $branches[] = ['domain' => $printed['domain'], 'steps' => $branchSteps];
+        }
+
+        if ($branches === []) {
+            throw new EffectNotCompilable(EffectCompilationRefusal::UnsupportedNode, 'reflexive:no_branch');
+        }
+
+        $steps[] = new EffectStep(new ReflexiveTriggerInstruction(ZoneId::RuneDeck, true, $branches));
 
         return 2;
     }
@@ -6511,6 +6620,7 @@ final readonly class RiftboundEffectCompiler
         $steps = $this->flatten($this->withoutOwnCost($ability['effect'] ?? null), false, $choices, $mode);
 
         $this->assertNoSelfExclusion($steps);
+        $this->assertNoReflexive($steps);
 
         return $steps;
     }
@@ -6649,7 +6759,46 @@ final readonly class RiftboundEffectCompiler
 
         $this->flattenInto($node, $steps, $bindings, $looksBack);
 
+        // 401.2 — une branche réflexe est posée quand la résolution FINIT : son pas est le dernier
+        // (`ReflexiveTriggerInstruction` `#une-branche-est-un-item`).
+        $reflexive = self::reflexiveRank($steps);
+
+        if ($reflexive !== null && $reflexive !== count($steps) - 1) {
+            throw new EffectNotCompilable(EffectCompilationRefusal::UnsupportedNode, 'reflexive:not_last');
+        }
+
         return $steps;
+    }
+
+    /**
+     * Le rang du pas qui crée une branche réflexe, ou `null`.
+     *
+     * @param list<EffectStep> $steps
+     */
+    private static function reflexiveRank(array $steps): ?int
+    {
+        foreach ($steps as $rank => $step) {
+            if ($step->effect instanceof ReflexiveTriggerInstruction) {
+                return $rank;
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * 387 — un Reflexive Trigger est une capacité DÉCLENCHÉE : une carte ou une capacité activée qui en
+     * porterait un le refuse par son nom (l'item créé n'aurait pas de rang de capacité à relire).
+     *
+     * @param list<EffectStep> $steps
+     *
+     * @throws EffectNotCompilable
+     */
+    private function assertNoReflexive(array $steps): void
+    {
+        if (self::reflexiveRank($steps) !== null) {
+            throw new EffectNotCompilable(EffectCompilationRefusal::UnsupportedNode, 'reflexive:not_triggered');
+        }
     }
 
     /**
@@ -6774,7 +6923,11 @@ final readonly class RiftboundEffectCompiler
         $kind = is_string($node['kind'] ?? null) ? $node['kind'] : 'malformed';
 
         if ($kind === 'sequence') {
-            $siblings = array_values(is_array($node['steps'] ?? null) ? $node['steps'] : []);
+            // 355.9.b — « *Deal 2 to an enemy unit here and 1 to all OTHER enemy units here* » : l'autre
+            // est l'objet désigné juste avant, pas la source ({@see OtherThanTheDesignatedShape}).
+            $siblings = OtherThanTheDesignatedShape::rewrite(
+                array_values(is_array($node['steps'] ?? null) ? $node['steps'] : []),
+            );
             // 424.4.a — les QUATRE premiers nœuds peuvent être un seul geste du règlement
             // (`#regarder-et-prendre`) ; quand c'est le cas ils compilent en DEUX pas et la
             // boucle reprend après eux. Sinon `$taken` vaut zéro et rien ne change.
@@ -6806,6 +6959,9 @@ final readonly class RiftboundEffectCompiler
                 // 411.1 / 355.10.e — « *each player chooses 2 units, … Recycle the rest* » (`Divine
                 // Judgment`, task-162, `EachSeatKeepsShape`) : 1 + N nœuds, un geste.
                 $read = $read > 0 ? $read : $this->keptByEachSeatInto($siblings, $taken, $steps);
+                // 387 / 387.1.b — « *reveal the top rune of your rune deck, then recycle it. Do one of
+                // the following based on its domain* » (`Twisted Fate, Gambler`, task-162) : un geste.
+                $read = $read > 0 ? $read : $this->reflexiveInto($siblings, $taken, $steps, $looksBack);
 
                 if ($read > 0) {
                     $taken += $read;

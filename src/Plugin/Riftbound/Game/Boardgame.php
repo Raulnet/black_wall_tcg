@@ -1184,8 +1184,14 @@ final class Boardgame implements \JsonSerializable
      * « ***aucune question, aucune décision*** », lecture EXACTE : le compilateur refusait
      * `would_instead:die:optional`. La relecture **LÈVE** sur une forme inconnue
      * (`ReplacementChoices::fromArray()`).
+     *
+     * **1.68** (task-162, ADR 0099) — un item de la Chain gagne `reflexiveBranch` (387 / 388.1 : la
+     * BRANCHE d'un Reflexive Trigger qu'il exécute, `Twisted Fate, Gambler` — `ChainItem`
+     * `#la-branche-reflexe`), ABSENTE sur tout autre item. Un payload 1.67 se lit « ***aucun item
+     * n'est une branche réflexe*** », lecture **EXACTE** : le compilateur refusait
+     * `reveal.target:zone:rune_deck`. La relecture **LÈVE** sur une valeur qui n'est pas un rang.
      */
-    public const SCHEMA_VERSION = '1.67';
+    public const SCHEMA_VERSION = '1.68';
 
     /** @var list<Player> exactly 2 for the MVP (self::MIN_PLAYERS/MAX_PLAYERS) - kept as a list, not two named properties, so this class does not need a shape change when a later Mode of Play allows more (rule 483.1: modes range 2-4 players per GameStructure.json). */
     private array $players;

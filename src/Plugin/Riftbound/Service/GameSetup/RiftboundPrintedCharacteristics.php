@@ -146,6 +146,9 @@ final class RiftboundPrintedCharacteristics implements PrintedCharacteristics
     /** @var array<string, list<string>> 150 — les classifications imprimées */
     private array $typeCache = [];
 
+    /** @var array<string, list<string>> 163 — les domaines imprimés, un accès par `cardId`. */
+    private array $domainCache = [];
+
     /** @var array<string, CardCost> 356 — le coût imprimé, un accès par `cardId` et pas par instance. */
     private array $printedCostCache = [];
 
@@ -716,6 +719,28 @@ final class RiftboundPrintedCharacteristics implements PrintedCharacteristics
         }
 
         return $this->typeCache[$card->cardId];
+    }
+
+    /** `PrintedCharacteristics` `#les-domaines` — la table `card_domains`, en `originId`. */
+    public function domainsOf(CardInstance $card): array
+    {
+        if (!array_key_exists($card->cardId, $this->domainCache)) {
+            $found = $this->entityManager->getRepository(CardRiftbound::class)
+                ->findOneBy(['originId' => $card->cardId]);
+
+            $domains = [];
+            foreach ($found?->getDomains() ?? [] as $domain) {
+                $originId = $domain->getOriginId();
+
+                if ($originId !== null) {
+                    $domains[] = $originId;
+                }
+            }
+
+            $this->domainCache[$card->cardId] = $domains;
+        }
+
+        return $this->domainCache[$card->cardId];
     }
 
     public function printedCostOf(CardInstance $card): CardCost
