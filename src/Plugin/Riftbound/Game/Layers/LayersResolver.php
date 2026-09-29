@@ -469,10 +469,23 @@ final readonly class LayersResolver implements UnitMight
      */
     public function deflectValueOf(Boardgame $game, CardInstance $card): int
     {
+        return $this->keywordValueOf($game, $card, AdditionalCostKeyword::Deflect);
+    }
+
+    /**
+     * <a id="la-valeur-dun-mot-clef"></a>
+     * **807.2 / 809.2 / 814.2 — la valeur SOMMÉE d'un mot-clef qui en porte une** (task-164) : la
+     * lecture de `#deflect` écrite pour X, que « *deal damage equal to my [Assault]* » (`Lucian,
+     * Gunslinger`) demande sur `[Assault]`. Même somme que la couche Ability (`#ability`) — imprimé,
+     * effets à durée, accords continus —, mais un CONSTAT et non une Might : elle ne relance pas le
+     * point fixe de la 476 (`#pas-une-might`).
+     */
+    public function keywordValueOf(Boardgame $game, CardInstance $card, MightKeyword|AdditionalCostKeyword $keyword): int
+    {
         // 809.1.b.3 — l'implicite est résolu à la couche 0, comme celui d'`[Assault]`
         // (`PrintedCharacteristics` `#mots-clefs`) : `null` veut dire « la carte ne le porte pas »,
         // et c'est le neutre de la somme de la 809.2.
-        $total = $this->printed->keywordValue($card, AdditionalCostKeyword::Deflect) ?? 0;
+        $total = $this->printed->keywordValue($card, $keyword) ?? 0;
 
         if (!$card->zone()->isOnBoard()) {
             return $total;

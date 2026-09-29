@@ -627,6 +627,8 @@ final readonly class CostResolver
         }
 
         $times = match (true) {
+            // `CostModifier` `#un-compte-devenements` — les faits du tour du contrôleur de la source.
+            $modifier->countedEvent !== null => $game->turnLedger()->countFor($modifier->countedEvent, $source->controllerIndex()),
             $modifier->countedBy === null => 1,
             // `CostModifierShape` `#compter-le-trash` — 108.2.d, le Trash du contrôleur de la source.
             $modifier->countedBy->zone === TargetZone::Trash => $this->countedInTrash($game, $modifier->countedBy, $source),

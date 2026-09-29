@@ -233,6 +233,25 @@ final class TurnLedger implements \JsonSerializable
         return false;
     }
 
+    /**
+     * <a id="compter-un-fait"></a>
+     * **Combien de fois ce siège a-t-il fait CE fait-là ce tour ?** (356.4 / 419.4.b, task-164) — le
+     * compte que `seatDid()` réduit à une existence, sur le registre ENTIER : un coût se chiffre hors
+     * de toute détection (`#la-812-1-c-hors-detection`).
+     */
+    public function countFor(GameEvent $event, int $seatIndex): int
+    {
+        $count = 0;
+
+        foreach ($this->entries as $entry) {
+            if ($entry->event === $event && $entry->seatIndex === $seatIndex) {
+                ++$count;
+            }
+        }
+
+        return $count;
+    }
+
     /** @param list<EmittedEvent> $entries */
     private static function findsAnotherFinalized(array $entries, int $seatIndex, ?string $exceptInstanceId): bool
     {

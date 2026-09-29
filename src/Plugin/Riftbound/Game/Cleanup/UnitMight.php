@@ -6,6 +6,8 @@ namespace App\Plugin\Riftbound\Game\Cleanup;
 
 use App\Plugin\Riftbound\Game\Boardgame;
 use App\Plugin\Riftbound\Game\CardInstance;
+use App\Plugin\Riftbound\Game\Layers\AdditionalCostKeyword;
+use App\Plugin\Riftbound\Game\Layers\MightKeyword;
 
 /**
  * **Combien de Might a cet objet** — la seule chose que la 142.4.b demande et que le plateau ne
@@ -135,4 +137,10 @@ interface UnitMight
      * @param Boardgame $game l'état d'où sortent les accords continus (`#hasTank`)
      */
     public function hasBackline(Boardgame $game, CardInstance $card): bool;
+
+    /**
+     * 807.2 / 809.2 / 814.2 — la VALEUR de ce mot-clef sur cet objet, toutes instances sommées, `0`
+     * quand il ne le porte pas (task-164, `LayersResolver` `#la-valeur-dun-mot-clef`).
+     */
+    public function keywordValueOf(Boardgame $game, CardInstance $card, MightKeyword|AdditionalCostKeyword $keyword): int;
 }

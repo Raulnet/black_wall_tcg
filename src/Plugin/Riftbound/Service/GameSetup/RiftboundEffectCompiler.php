@@ -7030,7 +7030,7 @@ final readonly class RiftboundEffectCompiler
             // 477.1 / 355.5 — un référent de Trait non lié est une SECONDE désignation, posée avant
             // (`#le-referent-est-une-designation`). Sans effet sur tout autre modificateur.
             $node = $this->designateTheTraitReferent($node, $steps, $bindings);
-            $this->push($steps, $bindings, $this->modifierStep($node, $bindings), $node);
+            $this->push($steps, $bindings, $this->modifierStep($node, $this->withTargetLocation($node, $bindings, count($steps))), $node);
 
             return;
         }
@@ -11528,7 +11528,54 @@ final readonly class RiftboundEffectCompiler
 
         $this->assertModifierIsRepresentable($node, self::ARITHMETIC_UNREPRESENTED_FIELDS);
 
+        if (is_array($node['amount'] ?? null) && ($node['amount']['kind'] ?? null) === 'binary') {
+            return $this->modifierOn($node, $bindings, $instruction, null, 'modifier', $this->countedModifierAmount($node, $bindings));
+        }
+
         return $this->modifierOn($node, $bindings, $instruction, $this->modifierAmount($node), 'modifier');
+    }
+
+    /**
+     * <a id="un-modificateur-compte"></a>
+     * **477.3 / 359.3.f.4 — « *Give a friendly unit … +2 [M] this turn for each enemy unit there* »**
+     * (`Against the Odds`, task-164) : le X est un PRODUIT, lu par le même lecteur que celui d'un
+     * `draw` ({@see DerivedAmountShape} `#toujours-multiply`), une fois, à l'exécution. Ce qui est
+     * posé est ensuite un NOMBRE (477.3.b, « *remembered* ») : une unité ennemie qui arrive après ne
+     * change rien, la stance du Double ({@see DerivedAmount} `#la-might-de-lobjet-modifie`).
+     *
+     * @param array<string, mixed> $node
+     * @param array<string, int>   $bindings
+     *
+     * @throws EffectNotCompilable
+     */
+    private function countedModifierAmount(array $node, array $bindings): DerivedAmount
+    {
+        try {
+            return DerivedAmountShape::read($node['amount'], allowsMight: true, bindings: $bindings);
+        } catch (UnreadableDerivedAmount $refusal) {
+            throw new EffectNotCompilable(EffectCompilationRefusal::UnsupportedNode, 'modifier:amount:' . $refusal->detail);
+        }
+    }
+
+    /**
+     * `DerivedAmountShape` `#la-ou-est-la-cible` — la liaison que la grammaire pose sur « *a
+     * battlefield* » de la cible pointe sur le RANG de ce pas : la cible est à ce Battlefield, donc
+     * « *there* » se relit comme la Location de ce qu'il désigne (199.1, 198.2).
+     *
+     * @param array<string, mixed> $node
+     * @param array<string, int>   $bindings
+     *
+     * @return array<string, int>
+     */
+    private function withTargetLocation(array $node, array $bindings, int $rank): array
+    {
+        $location = $node['target']['zone']['location'] ?? null;
+
+        if (self::isABareBattlefieldBinding($location) && is_array($location) && is_string($location['bindingId'])) {
+            $bindings[$location['bindingId']] = $rank;
+        }
+
+        return $bindings;
     }
 
     /**
@@ -15763,7 +15810,11 @@ final readonly class RiftboundEffectCompiler
 
         $bound['atBattlefield'] = true;
 
-        if ($location === null) {
+        // 355.10.b (task-164) — « *a friendly unit at A battlefield … for each enemy unit THERE* »
+        // (`Against the Odds`) : la grammaire lie « *a battlefield* » pour que « *there* » le cite,
+        // mais ce Battlefield n'est pas une cible (355.10.b, c'est une restriction). Une liaison
+        // posée sur un sélecteur « *a battlefield* » nu dit donc la même chose qu'un lieu absent.
+        if ($location === null || self::isABareBattlefieldBinding($location)) {
             return $bound;
         }
 
@@ -15796,6 +15847,31 @@ final readonly class RiftboundEffectCompiler
         }
 
         return ['atLocationOfStep' => $rank] + $bound;
+    }
+
+    /**
+     * `#la-zone-comme-perimetre` — une Location LIÉE (`bindingId`) qui ne dit rien de plus que « *a
+     * battlefield* » : aucune référence, et un filtre dont le seul champ posé est la classification
+     * `battlefield`. Toute autre forme reste au refus de l'appelant.
+     */
+    private static function isABareBattlefieldBinding(mixed $location): bool
+    {
+        if (!is_array($location) || !is_string($location['bindingId'] ?? null)
+            || ($location['reference'] ?? null) !== null || ($location['zone'] ?? null) !== null
+            || ($location['quantity'] ?? null) !== null || ($location['determiner'] ?? null) !== 'a'
+        ) {
+            return false;
+        }
+
+        $filter = is_array($location['filter'] ?? null) ? $location['filter'] : [];
+
+        foreach ($filter as $field => $value) {
+            if ($field === 'cardTypeIds' ? $value !== [self::BATTLEFIELD_ZONE] : ($value !== null && $value !== [])) {
+                return false;
+            }
+        }
+
+        return ($filter['cardTypeIds'] ?? null) === [self::BATTLEFIELD_ZONE];
     }
 
     /**

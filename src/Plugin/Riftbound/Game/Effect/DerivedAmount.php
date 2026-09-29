@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace App\Plugin\Riftbound\Game\Effect;
 
 use App\Plugin\Riftbound\Game\Effect\Condition\BoardPredicate;
+use App\Plugin\Riftbound\Game\Layers\AdditionalCostKeyword;
+use App\Plugin\Riftbound\Game\Layers\MightKeyword;
 use App\Plugin\Riftbound\Game\Layers\PrintedOnlyKeyword;
 use App\Plugin\Riftbound\Game\Play\TargetRequirement;
 
@@ -204,6 +206,14 @@ final readonly class DerivedAmount
         public ?int $lotSize = null,
         /** 811.5 — le mot-clef IMPRIMÉ que le compte d'un lot exige (`#le-lot-revele`). */
         public ?PrintedOnlyKeyword $lotKeyword = null,
+        /**
+         * <a id="la-valeur-dun-mot-clef"></a>
+         * **807.1.b.2 / 807.2 / 809.2 — la VALEUR d'un mot-clef de la SOURCE** (« *deal damage equal
+         * to my [Assault]* », `Lucian, Gunslinger`, task-164) : la somme de toutes ses instances,
+         * imprimées et accordées, lue à l'exécution (359.3.f.4). Écrite pour X — `[Assault]`,
+         * `[Shield]`, `[Deflect]` — sans cas particulier : les seules familles que la règle SOMME.
+         */
+        public MightKeyword|AdditionalCostKeyword|null $keywordValue = null,
     ) {
         if (($lotSize === null) !== ($lotKeyword === null)) {
             throw new \LogicException('Rule 424: a counted lot names its size and the keyword it counts, together.');
@@ -220,7 +230,7 @@ final readonly class DerivedAmount
         }
 
         $forms = ($stat !== null ? 1 : 0) + ($population !== null ? 1 : 0) + ($condition !== null ? 1 : 0)
-            + ($playerStat !== null ? 1 : 0) + ($lotSize !== null ? 1 : 0);
+            + ($playerStat !== null ? 1 : 0) + ($lotSize !== null ? 1 : 0) + ($keywordValue !== null ? 1 : 0);
 
         if ($forms !== 1) {
             throw new \LogicException(
@@ -240,6 +250,11 @@ final readonly class DerivedAmount
             // 355.9 — un compte décrit une POPULATION que le Board balaie ; il n'interroge aucun
             // objet désigné, donc un rang posé là ne serait lu par personne.
             throw new \LogicException('Rule 355.9: a counted population reads no designated object.');
+        }
+
+        if ($keywordValue !== null && ($subjectStep !== null || $readsSource || $readsModifiedObject)) {
+            // 359.3.f.1 — « *my [Assault]* » : la source, et rien d'autre n'a d'occupant.
+            throw new \LogicException('Rule 807.1.b.2: a keyword value is read on the source of the ability.');
         }
 
         if ($playerStat !== null && ($subjectStep !== null || $readsSource || $readsModifiedObject)) {
@@ -314,6 +329,12 @@ final readonly class DerivedAmount
     public static function ofPlayerStat(PlayerStat $stat): self
     {
         return new self(null, null, null, playerStat: $stat);
+    }
+
+    /** 807.1.b.2 / 807.2 — « *equal to my [Assault]* » (`#la-valeur-dun-mot-clef`). */
+    public static function ofKeywordValue(MightKeyword|AdditionalCostKeyword $keyword): self
+    {
+        return new self(null, null, null, keywordValue: $keyword);
     }
 
     /** 355.9 — « *for each …* », multiplié par ce que la carte imprime. */
@@ -402,6 +423,7 @@ final readonly class DerivedAmount
             $this->playerStat,
             $this->lotSize,
             $this->lotKeyword,
+            $this->keywordValue,
         );
     }
 
@@ -423,6 +445,10 @@ final readonly class DerivedAmount
 
         if ($this->playerStat !== null) {
             return 'player:' . $this->playerStat->value;
+        }
+
+        if ($this->keywordValue !== null) {
+            return 'keyword_value:' . $this->keywordValue->value;
         }
 
         if ($this->condition !== null) {

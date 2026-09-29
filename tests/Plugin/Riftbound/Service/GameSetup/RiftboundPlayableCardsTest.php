@@ -211,6 +211,8 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         'sfd-016-221',
         'sfd-020-221',
         'sfd-020a-221',
+        'sfd-028-221',
+        'sfd-028a-221',
         'sfd-082-221',
         'sfd-082a-221',
         // 466.7.c (task-159) — `Fiora, Peerless` : « *When I attack or defend one on one, … this combat* ».
@@ -899,11 +901,14 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         'sfd-008-221',
         'sfd-009-221',
         'sfd-010-221',
+        'sfd-012-221',
         'sfd-014-221',
         'sfd-016-221',
         'sfd-019-221',
         'sfd-020-221',
         'sfd-020a-221',
+        'sfd-028-221',
+        'sfd-028a-221',
         'sfd-030-221',
         'sfd-031-221',
         'sfd-033-221',
@@ -1449,17 +1454,21 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         // CIBLENT l'unité qu'elles protègent (355.8), donc elles n'entrent que dans cette liste.
         'ogs-020-024',
         'ogs-022-024',
+        'sfd-001-221',
         'sfd-003-221',
         'sfd-007-221',
         'sfd-008-221',
         'sfd-009-221',
         'sfd-010-221',
+        'sfd-012-221',
         'sfd-014-221',
         'sfd-016-221',
         'sfd-017-221',
         'sfd-019-221',
         'sfd-020-221',
         'sfd-020a-221',
+        'sfd-028-221',
+        'sfd-028a-221',
         'sfd-030-221',
         'sfd-031-221',
         'sfd-033-221',
@@ -1790,6 +1799,7 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         // CIBLENT l'unité qu'elles protègent (355.8), donc elles n'entrent que dans cette liste.
         'ogs-020-024',
         'ogs-022-024',   // Final Spark — `deal_damage`
+        'sfd-001-221',
         'sfd-003-221',   // Blood Rush — `grant_keyword` [Assault]
         // **359.3.e / 359.3.f.4 (task-116)** — les TROIS sorts dont le « *… instead* » est
         // fusionné : `Sudden Storm` (« *if it's attacking* »), `Guttural Roar` (« *if it's
@@ -1874,6 +1884,8 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         // battlefield* ». Elles rejoignent donc cette liste par leur ZONE et non par la tranche.
         'sfd-017-221', 'ven-146-166',
         'sfd-070-221',
+        // **355.10.b (task-164)** — `Against the Odds`, « *a friendly unit at a battlefield* ».
+        'sfd-001-221',
         // **356.2 / 355.10.b (task-143)** — `Boom!` : son coût additionnel se lit, et sa cible est
         // écrite « *a unit at a battlefield* ». Elle rejoint donc cette liste par sa ZONE.
         'ven-008-166',

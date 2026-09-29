@@ -6,6 +6,7 @@ namespace App\Plugin\Riftbound\Game\Play;
 
 use App\Plugin\Riftbound\Game\Effect\Condition\BoardPredicate;
 use App\Plugin\Riftbound\Game\Effect\DerivedAmount;
+use App\Plugin\Riftbound\Game\Trigger\GameEvent;
 
 /**
  * **356.3 / 356.4 — un modificateur de coût, compilé depuis une passive et RELU à chaque calcul.**
@@ -92,7 +93,20 @@ final readonly class CostModifier
         public ?BoardPredicate $condition = null,
         public ?PlayOriginRequirement $origin = null,
         public ?DerivedAmount $derivedEnergy = null,
+        /**
+         * <a id="un-compte-devenements"></a>
+         * **356.4 / 419.4.b — « *I cost [1] less for each card you've played this turn* »**
+         * (`Battering Ram`, task-164) : le multiplicateur est un nombre de FAITS du tour du
+         * contrôleur de la source, lu au registre ({@see \App\Plugin\Riftbound\Game\Trigger\TurnLedger}
+         * `#compter-un-fait`) à chaque calcul (358.2), et non une population du Board. Exclusif de
+         * `$countedBy` : une remise compte UNE chose.
+         */
+        public ?GameEvent $countedEvent = null,
     ) {
+        if ($countedEvent !== null && $countedBy !== null) {
+            throw new \LogicException('Rule 356.4: a discount counts one thing, events or objects.');
+        }
+
         if ($derivedEnergy !== null && ($energy !== 0 || !$derivedEnergy->aggregatesHighest || $countedBy !== null)) {
             // `#le-montant-derive` — la recette EST la part d'Energy, et la seule qu'un coût lise
             // est la plus haute stat d'une population. Un compte par-dessus la multiplierait par
@@ -139,6 +153,7 @@ final readonly class CostModifier
             $this->countedBy,
             $this->condition,
             $this->origin,
+            countedEvent: $this->countedEvent,
         );
     }
 }

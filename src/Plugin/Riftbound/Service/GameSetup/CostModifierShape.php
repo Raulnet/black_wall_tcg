@@ -14,6 +14,7 @@ use App\Plugin\Riftbound\Game\Play\CostModifier;
 use App\Plugin\Riftbound\Game\Play\PlayOriginRequirement;
 use App\Plugin\Riftbound\Game\Play\TargetController;
 use App\Plugin\Riftbound\Game\Play\TargetRequirement;
+use App\Plugin\Riftbound\Game\Trigger\GameEvent;
 
 /**
  * **356.3 / 356.4 — lire une passive de COÛT, ou refuser par son nom.**
@@ -431,10 +432,11 @@ final class CostModifierShape
             $domain,
             self::minimumOf($step['minimumCost'] ?? null, $direction),
             $scope === self::OWN_SCOPE ? null : self::appliesTo($step['appliesToFilter'] ?? null),
-            self::countedBy($step['countedBy'] ?? null),
+            self::countedEvent($step['countedBy'] ?? null) === null ? self::countedBy($step['countedBy'] ?? null) : null,
             $condition,
             $origin,
             $derived,
+            self::countedEvent($step['countedBy'] ?? null),
         );
     }
 
@@ -647,6 +649,43 @@ final class CostModifierShape
     }
 
     /**
+     * <a id="compter-des-faits"></a>
+     * **356.4 / 419.4.b — un multiplicateur qui compte des FAITS du tour** (`Battering Ram`,
+     * `Needlessly Large Yordle`, task-164), ou `null` quand le nœud compte autre chose.
+     *
+     * La forme est exacte : `event_count`, `scope: this_turn`, le contrôleur (« *you've* », 740.1.a).
+     * L'événement compté est un PARAMÈTRE, lu dans une table fermée :
+     *
+     * | `eventId` | Le fait compté | Règle |
+     * |---|---|---|
+     * | `card_played` | `card_finalized` — une capacité non déclenchée regarde la FINALISATION, un sort contré compte | 419.4.b |
+     * | `held` | `held` | 469.2 |
+     *
+     * Tout autre événement, portée ou joueur refuse par son nom (`countedBy:event_count:…`).
+     *
+     * @throws EffectNotCompilable
+     */
+    private static function countedEvent(mixed $counted): ?GameEvent
+    {
+        if (!is_array($counted) || ($counted['kind'] ?? null) !== 'event_count') {
+            return null;
+        }
+
+        $eventId = is_string($counted['eventId'] ?? null) ? $counted['eventId'] : 'malformed';
+        $event = match ($eventId) {
+            'card_played' => GameEvent::CardFinalized,
+            GameEvent::Held->value => GameEvent::Held,
+            default => throw self::refuse('countedBy:event_count:' . $eventId),
+        };
+
+        if (($counted['scope'] ?? null) !== 'this_turn' || ($counted['of'] ?? null) !== ['role' => 'controller']) {
+            throw self::refuse('countedBy:event_count:' . $eventId . ':scope');
+        }
+
+        return $event;
+    }
+
+    /**
      * Le multiplicateur d'un montant DÉRIVÉ — « *pour chaque …* », compté à la résolution.
      *
      * @throws EffectNotCompilable
@@ -660,7 +699,7 @@ final class CostModifierShape
         $kind = is_array($counted) ? ($counted['kind'] ?? null) : null;
 
         if ($kind !== 'count') {
-            // `event_count` demande un compteur par tour que `Boardgame` ne porte pas ;
+            // `event_count` est lu par `countedEvent()` (`#compter-des-faits`) ;
             // `tag_coverage_count` demande de compter des TAGS distincts, que `AffectedObjects`
             // ne sait pas décrire.
             throw self::refuse('countedBy:'.(is_string($kind) ? $kind : 'shape'));

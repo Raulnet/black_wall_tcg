@@ -814,6 +814,7 @@ final readonly class EffectExecutor
                 $sourceInstanceId,
                 $this->conditionSubject($step->derivedAmount, $targets, $sourceInstanceId),
                 $facts,
+                $targets,
             );
 
             if ($read === null) {
@@ -1072,6 +1073,7 @@ final readonly class EffectExecutor
                     $sourceInstanceId,
                     $card->instanceId,
                     $facts,
+                    $chosen,
                 );
 
                 if ($read === null) {
@@ -1915,6 +1917,8 @@ final readonly class EffectExecutor
      * du moteur —, ou un COMPTE, par le **même** énumérateur que les objets d'un `each`
      * (`AffectedObjects` `#le-meme-evaluateur`). Une seconde façon de dire « quelles unités amies
      * sont Mighty » aurait fini par ne plus coïncider avec la première.
+     *
+     * @param array<int, string> $targets
      */
     private function derived(
         Boardgame $game,
@@ -1923,6 +1927,9 @@ final readonly class EffectExecutor
         ?string $sourceInstanceId,
         ?string $subject = null,
         EventFacts $facts = new EventFacts(),
+        // 355.15 (task-164) — la table figée, pour un compte borné au lieu d'un désigné
+        // (`DerivedAmountShape` `#la-ou-est-la-cible`).
+        array $targets = [],
     ): ?int {
         // 359.3.e — le « *instead* » de la carte : un des deux nombres imprimés, choisi par une
         // question posée au plateau AU MOMENT de l'exécution ({@see DerivedAmount}
@@ -1946,6 +1953,16 @@ final readonly class EffectExecutor
             return $game->player($seatIndex)->points();
         }
 
+        if ($derived->keywordValue !== null) {
+            // 807.1.b.2 — la valeur sommée du mot-clef de la SOURCE, relue ici (359.3.f.4) ; une
+            // source qui a quitté le Board ne rend rien (359.3.f.2.a), l'instruction est ignorée.
+            $source = $sourceInstanceId === null ? null : $game->findCard($sourceInstanceId);
+
+            return $source === null || !$source->zone()->isOnBoard()
+                ? null
+                : $this->might->keywordValueOf($game, $source, $derived->keywordValue);
+        }
+
         if ($derived->lotSize !== null && $derived->lotKeyword !== null) {
             // 424 — le lot révélé est le PRÉFIXE du Main Deck du contrôleur, relu ICI (359.3.f.4).
             $count = $this->pool?->countWithKeyword($game, $seatIndex, $derived->lotSize, $derived->lotKeyword);
@@ -1954,9 +1971,26 @@ final readonly class EffectExecutor
         }
 
         if ($derived->population !== null) {
-            return (int) $derived->factor * count(
-                $this->affected->matching($game, $seatIndex, $derived->population, $sourceInstanceId),
-            );
+            $members = $this->affected->matching($game, $seatIndex, $derived->population, $sourceInstanceId);
+            $rank = $derived->population->atLocationOfStep;
+
+            if ($rank !== null) {
+                // `DerivedAmountShape` `#la-ou-est-la-cible` — « *there* » : la Location du désigné,
+                // relue ICI (359.3.f.4). Un désigné qui a quitté le Board n'en a plus (359.3.e.12),
+                // et le pas est ignoré plutôt que chiffré sur un lieu inventé (359.3.f.2.a).
+                $there = isset($targets[$rank]) ? $game->locationOfDesignated($targets[$rank]) : null;
+
+                if ($there === null) {
+                    return null;
+                }
+
+                $members = array_filter(
+                    $members,
+                    static fn (CardInstance $card): bool => $game->locationOf($card->instanceId) === $there,
+                );
+            }
+
+            return (int) $derived->factor * count($members);
         }
 
         // 359.3.f.1 — « *my* » désigne la source de la capacité, « *its* » l'objet DÉSIGNÉ qui

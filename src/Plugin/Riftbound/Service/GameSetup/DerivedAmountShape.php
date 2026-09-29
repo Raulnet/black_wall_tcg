@@ -7,6 +7,8 @@ namespace App\Plugin\Riftbound\Service\GameSetup;
 use App\Plugin\Riftbound\Game\Effect\DerivedAmount;
 use App\Plugin\Riftbound\Game\Effect\DerivedStat;
 use App\Plugin\Riftbound\Game\Effect\PlayerStat;
+use App\Plugin\Riftbound\Game\Layers\AdditionalCostKeyword;
+use App\Plugin\Riftbound\Game\Layers\MightKeyword;
 use App\Plugin\Riftbound\Game\Layers\PrintedOnlyKeyword;
 use App\Plugin\Riftbound\Game\Layers\TriggeredKeyword;
 use App\Plugin\Riftbound\Game\Play\MightBound;
@@ -113,7 +115,11 @@ final class DerivedAmountShape
         }
 
         if ($kind === 'binary' && is_array($amount)) {
-            return self::countedAmount($amount, $allowsMight, $revealedLot);
+            return self::countedAmount($amount, $allowsMight, $revealedLot, $bindings);
+        }
+
+        if ($kind === 'keyword_value' && is_array($amount)) {
+            return self::keywordValueAmount($amount);
         }
 
         if ($kind === 'stat_ref' && is_array($amount) && PlayerStat::tryFrom((string) ($amount['stat'] ?? '')) !== null) {
@@ -164,6 +170,30 @@ final class DerivedAmountShape
         }
 
         return DerivedAmount::ofPlayerStat($stat);
+    }
+
+    /**
+     * **807.1.b.2 — « *deal damage equal to my [Assault]* »** (`Lucian, Gunslinger`, task-164) : la
+     * valeur d'un mot-clef SOMMÉ (807.2, 809.2, 814.2) de la source ({@see DerivedAmount}
+     * `#la-valeur-dun-mot-clef`). Un mot-clef redondant (810.2 …) n'a pas de valeur, un autre
+     * référent que la source n'a aucun occupant : les deux gardent un refus par leur nom.
+     *
+     * @param array<string, mixed> $amount
+     *
+     * @throws UnreadableDerivedAmount
+     */
+    private static function keywordValueAmount(array $amount): DerivedAmount
+    {
+        $written = is_string($amount['keywordId'] ?? null) ? $amount['keywordId'] : 'malformed';
+        $keyword = MightKeyword::tryFrom($written) ?? AdditionalCostKeyword::tryFrom($written)
+            ?? throw new UnreadableDerivedAmount('keyword_value:' . $written);
+        $of = is_array($amount['of'] ?? null) ? $amount['of'] : [];
+
+        if (($of['reference']['role'] ?? null) !== 'self' || ($of['bindingId'] ?? null) !== null) {
+            throw new UnreadableDerivedAmount('keyword_value:' . $written . ':not_self');
+        }
+
+        return DerivedAmount::ofKeywordValue($keyword);
     }
 
     /**
@@ -304,11 +334,16 @@ final class DerivedAmountShape
      * **« *for each …* »** — le facteur imprimé et la population comptée (`#toujours-multiply`).
      *
      * @param array<string, mixed> $amount
+     * @param array<string, int>   $bindings 355.15 — `bindingId` → rang (`#la-ou-est-la-cible`)
      *
      * @throws UnreadableDerivedAmount
      */
-    private static function countedAmount(array $amount, bool $allowsMight, ?int $revealedLot = null): DerivedAmount
-    {
+    private static function countedAmount(
+        array $amount,
+        bool $allowsMight,
+        ?int $revealedLot = null,
+        array $bindings = [],
+    ): DerivedAmount {
         $op = is_string($amount['op'] ?? null) ? $amount['op'] : 'malformed';
 
         if ($op !== 'multiply') {
@@ -345,7 +380,7 @@ final class DerivedAmountShape
                 : DerivedAmount::ofRevealedCount($left['amount'], $revealedLot, $lotKeyword);
         }
 
-        return DerivedAmount::ofCount($left['amount'], self::population($of, $allowsMight));
+        return DerivedAmount::ofCount($left['amount'], self::population($of, $allowsMight, bindings: $bindings));
     }
 
     /**
@@ -410,11 +445,16 @@ final class DerivedAmountShape
      * qu'ignoré — un champ qu'on ne lit pas est un montant plus GRAND que la carte.
      *
      * @param array<string, mixed> $of
+     * @param array<string, int>   $bindings 355.15 — `bindingId` → rang (`#la-ou-est-la-cible`)
      *
      * @throws UnreadableDerivedAmount
      */
-    private static function population(array $of, bool $allowsMight, bool $countsAZone = false): TargetRequirement
-    {
+    private static function population(
+        array $of,
+        bool $allowsMight,
+        bool $countsAZone = false,
+        array $bindings = [],
+    ): TargetRequirement {
         // 355.10.d — « *for each* » décrit un ENSEMBLE que personne ne choisit ; tout autre
         // déterminant demanderait une désignation, qu'un montant ne fait pas.
         $determiner = $of['determiner'] ?? null;
@@ -425,6 +465,12 @@ final class DerivedAmountShape
 
         if ($countsAZone && ($of['zone'] ?? null) !== null) {
             return self::zonePopulation($of);
+        }
+
+        $there = self::thereIn($of, $bindings);
+
+        if ($there !== null) {
+            unset($of['zone']);
         }
 
         foreach (['bindingId', 'quantity', 'zone', 'reference'] as $field) {
@@ -457,7 +503,39 @@ final class DerivedAmountShape
             // 718 — « *attached to me* » (`Riven, Shattered`, task-150 — {@see TargetRequirement}
             // `#attache-a-la-source`).
             attachedToSource: $attached,
+            // `#la-ou-est-la-cible` (task-164) — « *for each enemy unit THERE* ».
+            atLocationOfStep: $there,
         );
+    }
+
+    /**
+     * <a id="la-ou-est-la-cible"></a>
+     * **198.2 / 359.3.e.14 — « *+2 [M] for each enemy unit THERE* »** (`Against the Odds`, task-164)
+     * : la population est bornée à la Location de l'objet qu'un pas a désigné, relue à l'exécution
+     * (359.3.f.4), la borne `atLocationOfStep` d'une cible ({@see TargetRequirement}
+     * `#au-lieu-dun-designe`) posée sur un compte. La grammaire écrit « *there* » comme une référence
+     * à la liaison du Battlefield de la cible ; l'appelant la fait pointer sur le RANG de ce pas, dont
+     * la cible est à ce Battlefield. Une liaison qu'aucun rang ne résout garde son refus
+     * (`count:zone`), comme toute autre zone.
+     *
+     * @param array<string, mixed> $of
+     * @param array<string, int>   $bindings
+     */
+    private static function thereIn(array $of, array $bindings): ?int
+    {
+        $zone = is_array($of['zone'] ?? null) ? $of['zone'] : null;
+
+        if ($zone === null || ($zone['zoneId'] ?? null) !== self::BATTLEFIELD || ($zone['owner'] ?? null) !== null) {
+            return null;
+        }
+
+        $location = is_array($zone['location'] ?? null) ? $zone['location'] : [];
+        $reference = is_array($location['reference'] ?? null) ? $location['reference'] : [];
+        $binding = ($reference['role'] ?? null) === 'target_binding' && is_string($reference['targetBindingId'] ?? null)
+            ? $reference['targetBindingId']
+            : null;
+
+        return $binding === null ? null : ($bindings[$binding] ?? null);
     }
 
     /**
