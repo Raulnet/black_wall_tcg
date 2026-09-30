@@ -50,10 +50,9 @@ interface GameSessionSetupInterface
      * Celui qu'un siège CPU reçoit quand personne n'en nomme — **toujours l'un de ceux
      * ci-dessus**, jamais `null`.
      *
-     * L'écran de création ne demande plus de choisir, et cette méthode est la raison pour
-     * laquelle il peut se le permettre sans que la colonne devienne nulle. Le refus que
-     * `.agent/database.md` décrit n'a pas bougé : un siège CPU sans comportement reste refusé.
-     * Ce qui a changé, c'est que le **client** n'a plus à le fournir.
+     * L'écran de création le présélectionne parmi `seatBehaviours()` (ADR 0105), et tout
+     * appelant qui ne nomme rien le reçoit — la colonne n'est donc jamais nulle pour un siège
+     * CPU, sans que le client ait à le fournir.
      */
     public function defaultSeatBehaviour(): string;
 

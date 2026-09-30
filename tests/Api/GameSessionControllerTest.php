@@ -201,9 +201,9 @@ final class GameSessionControllerTest extends WebTestCase
      *
      * Le refus qui vivait ici s'est déplacé d'un cran, il n'a pas disparu. `.agent/database.md`
      * exige qu'une partie mesurée puisse nommer la stratégie qui l'a jouée, et c'est toujours le
-     * cas : la colonne porte un identifiant nommé. Ce qui a changé, c'est **qui le fournit** — le
-     * plugin plutôt que le client, parce qu'un formulaire qui fait choisir une politique de
-     * mulligan demande au joueur d'arbitrer une décision de moteur avant d'avoir vu une carte.
+     * cas : la colonne porte un identifiant nommé. Un appelant qui n'en nomme aucun reçoit le
+     * défaut du plugin ; l'écran de création, lui, le présélectionne et laisse choisir parmi la
+     * liste offerte (ADR 0105).
      */
     public function test_a_cpu_seat_without_a_behaviour_gets_the_plugin_default(): void
     {
@@ -216,6 +216,31 @@ final class GameSessionControllerTest extends WebTestCase
 
         self::assertResponseStatusCodeSame(201);
         self::assertSame([null, 'deck_plan'], array_column($body['data']['seats'], 'behaviour'));
+    }
+
+    /**
+     * **Le second profil se demande par le payload que l'écran envoie** (task-178, entrée 3, ADR
+     * 0105) : `plays_everything` est dans la liste que le plugin offre, la route l'accepte et la
+     * colonne `game_session_seats.behaviour` le porte — lue en base, pas seulement dans la réponse.
+     */
+    public function test_a_cpu_seat_can_ask_for_plays_everything(): void
+    {
+        $client = $this->clientWithDecks();
+
+        $body = $this->post($client, ['seats' => [
+            ['deck' => $this->deckIds[0], 'controller' => 'human'],
+            ['deck' => $this->deckIds[1], 'controller' => 'cpu', 'behaviour' => 'plays_everything'],
+        ]]);
+
+        self::assertResponseStatusCodeSame(201);
+        self::assertSame([null, 'plays_everything'], array_column($body['data']['seats'], 'behaviour'));
+
+        $this->entityManager()->clear();
+        $seats = $this->entityManager()->getRepository(GameSessionSeat::class)
+            ->findBy(['session' => $body['data']['sessionId']], ['position' => 'ASC']);
+
+        self::assertNull($seats[0]->getBehaviour());
+        self::assertSame('plays_everything', $seats[1]->getBehaviour());
     }
 
     /**

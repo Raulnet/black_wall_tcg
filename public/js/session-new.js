@@ -17,11 +17,18 @@
  * enverrait serait un champ qu'on pourrait mentir — démarrer une partie au nom de quelqu'un
  * d'autre. `data-viewer` ne sert donc qu'à l'écrire à l'écran.
  *
+ * **Le comportement d'un siège CPU se choisit ici** (ADR 0105), parmi les `<option>` que le serveur
+ * sert — la liste du plugin, son défaut présélectionné, la description de chaque choix portée par
+ * l'option elle-même. Ce fichier n'écrit aucun libellé : il recopie sous le champ la description
+ * que l'option servie porte, et `seatPayload()` (`session-new-payload.js`) envoie la valeur.
+ *
  * **Un seul siège humain**, tenu ici ET refusé par la route. La règle est celle de la route
  * (voir `Api\GameSessionController`, « un seul humain ») ; ce qu'on fait ici n'est que la
  * rendre impossible à enfreindre plutôt qu'à découvrir après l'envoi — deux sièges humains
  * demanderaient soit un hotseat, soit un multijoueur, dont aucun n'existe.
  */
+
+import { seatPayload } from './session-new-payload.js';
 
 const form = document.getElementById('session-form');
 
@@ -40,6 +47,7 @@ function wire(form) {
             });
         }
 
+        seat.querySelector('[data-behaviour]')?.addEventListener('change', () => describeBehaviour(seat));
     }
 
     refresh(form);
@@ -72,16 +80,31 @@ function claimHumanSeat(form, changed) {
 function refresh(form) {
     for (const seat of form.querySelectorAll('[data-seat]')) {
         toggleBehaviour(seat);
+        describeBehaviour(seat);
         describeOwner(form, seat);
     }
 }
 
-/** Le bloc n'annonce plus un choix, il annonce ce qui décidera — donc il ne se montre qu'au CPU. */
+/** Le choix du comportement n'a de sens que pour un siège CPU — un humain décide lui-même. */
 function toggleBehaviour(seat) {
     const field = seat.querySelector('[data-behaviour-field]');
     if (field) {
         field.hidden = controllerOf(seat) !== 'cpu';
     }
+}
+
+/**
+ * La description du comportement choisi, sous le champ (§13.1) — celle que l'option SERVIE porte,
+ * jamais un texte écrit ici.
+ */
+function describeBehaviour(seat) {
+    const select = seat.querySelector('[data-behaviour]');
+    const help = seat.querySelector('[data-behaviour-description]');
+    if (!select || !help) {
+        return;
+    }
+
+    help.textContent = select.selectedOptions[0]?.dataset.description ?? '';
 }
 
 /** Qui tient ce siège, écrit là où §13.1 veut l'aide : sous le champ, avant toute erreur. */
@@ -122,19 +145,14 @@ function deckOf(seat) {
 }
 
 function payloadOf(form) {
-    const seats = [...form.querySelectorAll('[data-seat]')].map((seat) => {
-        const controller = controllerOf(seat);
-        const name = seat.querySelector('[data-name]')?.value.trim() ?? '';
-
-        return {
-            deck: deckOf(seat),
-            controller,
-            // Rien : le comportement du CPU appartient au plugin, qui le pose côté serveur.
-            // L'envoyer d'ici en ferait une valeur que le client choisit, donc une valeur dont
-            // il pourrait mentir — même raison que pour le joueur d'un siège humain.
-            name: name || null,
-        };
-    });
+    const seats = [...form.querySelectorAll('[data-seat]')].map((seat) => seatPayload({
+        deck: deckOf(seat),
+        controller: controllerOf(seat),
+        name: seat.querySelector('[data-name]')?.value ?? '',
+        // `session-new-payload.js` `#le-comportement-est-choisi` : l'une des options servies, et
+        // seulement pour un siège CPU.
+        behaviour: seat.querySelector('[data-behaviour]')?.value ?? null,
+    }));
 
     const seed = form.querySelector('#seed')?.value.trim() ?? '';
 

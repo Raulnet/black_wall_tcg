@@ -80,7 +80,7 @@
                             #}
                             <p class="form-text">
                                 A human seat is asked for its decisions; a CPU seat answers with
-                                the behaviour named below. Only one seat can be human — picking
+                                the behaviour chosen below. Only one seat can be human — picking
                                 Human here hands the other seat to a CPU.
                             </p>
                             <p class="form-text" data-seat-owner hidden></p>
@@ -102,17 +102,28 @@
                         </div>
 
                         {#
-                            Le comportement du CPU **ne se choisit plus**. Une politique de
-                            mulligan est une décision de moteur, pas une préférence de joueur :
-                            la faire choisir sur un écran de création demandait à quelqu'un
-                            d'arbitrer entre deux stratégies avant d'avoir vu une carte. Le
-                            plugin donne son défaut (`GameSessionSetupInterface`), la colonne
-                            reste nommée, et l'écran se contente de dire ce qui décidera.
+                            Le comportement du CPU **se choisit ici**, parmi la liste que le plugin
+                            offre (`GameSessionSetupInterface::seatBehaviours()`) — ADR 0105. Le
+                            défaut du plugin est présélectionné et nommé ; la description du choix
+                            courant se lit sous le champ (§13.1), et c'est le serveur qui l'écrit :
+                            chaque option porte la sienne, le JS ne fait que la recopier. Le bloc
+                            n'existe que pour un siège CPU (`toggleBehaviour`) : un humain décide
+                            lui-même.
                         #}
                         <div class="mb-3" data-behaviour-field>
-                            <span class="rb-label">CPU behaviour</span>
-                            <p class="form-text mb-0">
-                                {{ defaultBehaviour ? defaultBehaviour.label : 'Default' }} —
+                            <label class="form-label" for="behaviour-{{ seat }}">CPU behaviour</label>
+                            <select class="form-select" id="behaviour-{{ seat }}" data-behaviour
+                                    aria-describedby="behaviour-help-{{ seat }}">
+                                {% for behaviour in behaviours %}
+                                    {% set isDefault = defaultBehaviour and behaviour.id == defaultBehaviour.id %}
+                                    <option value="{{ behaviour.id }}"
+                                            data-description="{{ behaviour.description }}"
+                                            {{ isDefault ? 'selected' : '' }}>
+                                        {{ behaviour.label }}{{ isDefault ? ' (default)' : '' }}
+                                    </option>
+                                {% endfor %}
+                            </select>
+                            <p class="form-text" id="behaviour-help-{{ seat }}" data-behaviour-description>
                                 {{ defaultBehaviour ? defaultBehaviour.description : '' }}
                             </p>
                         </div>

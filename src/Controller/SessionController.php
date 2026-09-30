@@ -107,11 +107,45 @@ final class SessionController extends AbstractController
             // Null sur une liste inter-jeux — un état que cette page a légitimement, et celui que
             // le sélecteur rend en « All games ».
             'game' => $game,
+            'behaviourLabels' => $this->behaviourLabelsOf($page->items),
         ]);
     }
 
     /**
-     * L'écran de création : deux sièges, qui les contrôle, avec quelle liste.
+     * Le LIBELLÉ de chaque comportement que le plugin offre, par jeu — ce que la colonne des sièges
+     * écrit à la place de l'identifiant (ADR 0105).
+     *
+     * Par jeu et non à plat : `game_session_seats.behaviour` est un identifiant du PLUGIN, et deux
+     * jeux pourraient nommer pareil deux choses différentes. Un identifiant que la liste courante
+     * ne porte plus (un profil retiré depuis la partie) garde son identifiant brut à l'écran —
+     * il est vrai, et c'est tout ce qu'on sait de lui.
+     *
+     * @param iterable<GameSession> $sessions
+     *
+     * @return array<int, array<string, string>>
+     */
+    private function behaviourLabelsOf(iterable $sessions): array
+    {
+        $labels = [];
+        foreach ($sessions as $session) {
+            $game = $session->getGame();
+            $gameId = $game?->getId();
+            if ($game === null || $gameId === null || isset($labels[$gameId]) || !$this->sessions->supports($game)) {
+                continue;
+            }
+
+            $labels[$gameId] = [];
+            foreach ($this->sessions->seatBehaviours($game) as $behaviour) {
+                $labels[$gameId][$behaviour->id] = $behaviour->label;
+            }
+        }
+
+        return $labels;
+    }
+
+    /**
+     * L'écran de création : deux sièges, qui les contrôle, avec quelle liste — et, pour un siège
+     * CPU, quel comportement parmi ceux que le plugin offre (ADR 0105).
      *
      * Ouvrir cet écran fixe le jeu courant, exactement comme la fiche du jeu (§8.2) : on ne
      * démarre pas une partie « tous jeux confondus ».
@@ -140,9 +174,10 @@ final class SessionController extends AbstractController
         return $this->render('session/new.html.twig', [
             'game' => $currentGame->remember($game),
             'decks' => $this->decks->findByGameOrderedByName($game),
-            // Ce que le CPU fera, pas ce qu'on lui demande de faire : l'écran ne propose plus de
-            // choisir une politique de mulligan — c'est une décision de moteur, et le plugin la
-            // possède. Il reste à la dire, sans quoi le joueur ne saurait pas contre quoi il joue.
+            // La LISTE que le plugin offre, et son défaut présélectionné (ADR 0105) : l'écran ne
+            // propose que ce que `POST /api/sessions` accepte, et le serveur refuse en `422` tout
+            // identifiant qui n'y est pas — le client choisit, il n'invente rien.
+            'behaviours' => $this->sessions->seatBehaviours($game),
             'defaultBehaviour' => $this->defaultBehaviourOf($game),
         ]);
     }

@@ -10,6 +10,8 @@ use App\Core\Session\Entity\GameSession;
 use App\Core\Session\Entity\GameSessionSeat;
 use App\Core\Session\Entity\SeatController;
 use App\Core\Session\Entity\SessionStatus;
+use App\Core\Session\SeatBehaviour;
+use App\Core\Session\Service\GameSessionService;
 use App\Repository\GameRepository;
 use App\User\Entity\User;
 use Doctrine\ORM\EntityManagerInterface;
@@ -249,6 +251,64 @@ final class SessionListPageTest extends WebTestCase
         self::assertSame('lister-test', $crawler->filter('#session-form')->attr('data-viewer'));
         self::assertCount(0, $crawler->filter('#session-form input[name="user"], #session-form select[name="user"]'));
         self::assertStringContainsString('Only one seat can be human', $crawler->filter('.rb-seat')->first()->text());
+    }
+
+    /**
+     * **Le comportement d'un siège CPU se CHOISIT à la création** (task-178, entrée 3, ADR 0105) : un
+     * `<select>` par siège, une option par comportement que le plugin offre — avec son libellé et
+     * sa description servis —, le défaut du plugin présélectionné et nommé. La description du choix
+     * courant est déjà sous le champ au premier rendu, avant tout JS.
+     */
+    public function test_the_creation_screen_offers_the_plugin_behaviours_with_its_default_selected(): void
+    {
+        $client = $this->clientWithSessions();
+        $this->persistDeck();
+
+        $crawler = $client->request('GET', sprintf('/games/%d/sessions/new', $this->riftbound()->getId()));
+
+        self::assertResponseIsSuccessful();
+        $sessions = static::getContainer()->get(GameSessionService::class);
+        \assert($sessions instanceof GameSessionService);
+        $offered = array_map(
+            static fn (SeatBehaviour $behaviour): string => $behaviour->id,
+            $sessions->seatBehaviours($this->riftbound()),
+        );
+
+        foreach ([0, 1] as $seat) {
+            $select = $crawler->filter(sprintf('#behaviour-%d[data-behaviour]', $seat));
+            self::assertCount(1, $select, 'un sélecteur par siège');
+            self::assertSame($offered, $select->filter('option')->each(
+                static fn ($option): string => (string) $option->attr('value'),
+            ), 'exactement la liste que le plugin offre, dans son ordre');
+
+            $selected = $select->filter('option[selected]');
+            self::assertCount(1, $selected);
+            self::assertSame('deck_plan', $selected->attr('value'), 'le défaut du plugin est présélectionné');
+            self::assertStringContainsString('(default)', $selected->text(), 'et nommé comme tel');
+
+            $plays = $select->filter('option[value="plays_everything"]');
+            self::assertSame('Plays everything', trim($plays->text()), 'le libellé servi, jamais l\'identifiant');
+            self::assertNotSame('', (string) $plays->attr('data-description'));
+        }
+
+        self::assertStringContainsString(
+            'Suit le plan déclaré du deck',
+            $crawler->filter('#behaviour-help-1[data-behaviour-description]')->text(),
+            'la description du défaut est sous le champ dès le premier rendu',
+        );
+    }
+
+    /** La liste des parties écrit le LIBELLÉ du comportement d'un siège CPU, l'identifiant en titre. */
+    public function test_the_list_names_a_cpu_behaviour_by_its_label(): void
+    {
+        $client = $this->clientWithSessions();
+
+        $crawler = $client->request('GET', '/sessions?game=0');
+
+        self::assertResponseIsSuccessful();
+        $keywords = $crawler->filter('table.rb-table tbody .rb-keyword[title="keep"]');
+        self::assertGreaterThan(0, $keywords->count());
+        self::assertSame('Keep', trim($keywords->first()->text()));
     }
 
     /**

@@ -184,7 +184,8 @@
                                             {% endif %}
                                             {{ seat.label ?? 'Unnamed seat' }}
                                             {% if seat.behaviour %}
-                                                <span class="rb-keyword">{{ seat.behaviour }}</span>
+                                                {# Le libellé que le plugin sert, l'identifiant brut s'il ne l'offre plus (ADR 0105). #}
+                                                <span class="rb-keyword" title="{{ seat.behaviour }}">{{ behaviourLabels[session.game.id][seat.behaviour] ?? seat.behaviour }}</span>
                                             {% endif %}
                                             {% if seat.deck and seat.label != seat.deck.name %}
                                                 <a class="rb-unit" href="{{ path('app_deck_show', { id: seat.deck.id }) }}">

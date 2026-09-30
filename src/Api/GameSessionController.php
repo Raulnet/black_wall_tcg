@@ -101,8 +101,8 @@ final class GameSessionController extends AbstractController
             $seats = $this->readSeats(array_values($payload['seats']), $user);
             $game = $this->requireOneGame($seats);
             // Le comportement par défaut appartient au jeu, et le jeu se déduit des decks : il ne
-            // peut donc être appliqué qu'ici, une fois les sièges lus. C'est ce qui permet à
-            // l'écran de création de ne plus poser la question sans que la colonne devienne nulle.
+            // peut donc être appliqué qu'ici, une fois les sièges lus. C'est ce qui permet à un
+            // appelant de ne rien nommer sans que la colonne devienne nulle (ADR 0105).
             $seats = $this->applyDefaultBehaviour($game, $seats);
             $this->assertBehavioursExist($game, $seats);
 
