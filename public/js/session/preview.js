@@ -38,6 +38,7 @@
  */
 
 import { bindKey } from '../keys.js';
+import { causeLines } from './reading.js';
 
 /** Ce que `path()` laisse dans l'URL à la place de l'identifiant — voir « [la route](#la-route) ». */
 export const ORIGIN_PLACEHOLDER = '__ORIGIN__';
@@ -112,6 +113,8 @@ export class CardPreview {
         /* La carte désignée — par le pointeur ou par le focus. Un seul champ pour les deux, parce
            que c'est une seule question : « de quelle carte parle-t-on ? ». */
         this.cardId = null;
+        /* Le NŒUD désigné, pour ce que l'objet porte en plus de sa carte (task-177). */
+        this.node = null;
     }
 
     /**
@@ -132,6 +135,7 @@ export class CardPreview {
 
         document.addEventListener('pointerover', (event) => {
             this.cardId = cardIdUnder(event.target) ?? this.cardId;
+            this.node = event.target?.closest?.('[data-card-id]') ?? this.node;
         });
 
         document.addEventListener('pointerout', (event) => {
@@ -141,6 +145,7 @@ export class CardPreview {
             const left = event.target?.closest?.('[data-card-id]') ?? null;
             if (left !== null && !left.contains(event.relatedTarget)) {
                 this.cardId = null;
+                this.node = null;
             }
         });
 
@@ -150,6 +155,7 @@ export class CardPreview {
             const focused = cardIdUnder(event.target);
             if (focused !== null) {
                 this.cardId = focused;
+                this.node = event.target?.closest?.('[data-card-id]') ?? null;
             }
         });
 
@@ -182,6 +188,48 @@ export class CardPreview {
         // et `card-modal.js` corrige son titre et son pied à l'arrivée — c'est déjà écrit là-bas, et
         // une seconde ouverture aurait divergé sur le jeton de requête ou sur le repli en cas
         // d'échec.
-        preview.open({ url: previewUrl(this.template, this.cardId) });
+        preview.open({ url: previewUrl(this.template, this.cardId), extra: causesBlock(this.node) });
     }
+}
+
+/**
+ * <a id="les-causes-au-panneau"></a>
+ * ⚖️ n°1 (task-177) — les causes de la Might d'une UNITÉ du plateau, sous sa fiche de corpus. La
+ * liste est SERVIE (`units[].mightCauses`, posée par `reading.js applyUnit()`) ; une carte qui n'est
+ * pas une unité du Board n'en porte pas, et la fiche reste seule.
+ *
+ * @param {?HTMLElement} node
+ * @returns {?HTMLElement}
+ */
+function causesBlock(node) {
+    const face = node?.closest?.('[data-might-causes]') ?? null;
+    if (face === null) {
+        return null;
+    }
+
+    let causes;
+    try {
+        causes = JSON.parse(face.dataset.mightCauses ?? '[]');
+    } catch {
+        return null;
+    }
+    if (!Array.isArray(causes) || causes.length === 0) {
+        return null;
+    }
+
+    const block = document.createElement('dl');
+    block.className = 'rb-bd-causes mt-3 mb-0';
+    block.dataset.mightCausesPanel = '';
+    const title = document.createElement('dt');
+    title.className = 'rb-label';
+    title.textContent = `Might ${face.dataset.might ?? ''} — ses causes`;
+    block.append(title);
+    for (const line of causeLines(causes)) {
+        const row = document.createElement('dd');
+        row.className = 'mb-0 font-monospace';
+        row.textContent = line;
+        block.append(row);
+    }
+
+    return block;
 }

@@ -47,6 +47,7 @@ import {
 import { CHOICE } from './discard.js';
 import { TARGET } from './target.js';
 import { SYMBOLISED, domainSymbol, span } from './cards.js';
+import { turnMarker } from './reading.js';
 
 export class Chrome {
     /**
@@ -73,7 +74,7 @@ export class Chrome {
         const seats = projection.seats ?? [];
 
         text('[data-status]', data.status ?? '');
-        text('[data-turn]', `T${turn.n ?? data.turn ?? '?'}`);
+        this.turnNumber(turn, data, seats);
         // Un écran qui regarde le passé doit le dire : sans ce rang, une partie reprise depuis un
         // état ancien serait indistinguable de la partie en cours.
         text('[data-sequence]', `snapshot ${data.sequence} of ${meta?.latestSequence ?? data.sequence}`);
@@ -82,6 +83,34 @@ export class Chrome {
         this.phases(turn);
         this.state(projection.state ?? null);
         this.summarise(data, meta, seats);
+    }
+
+    /* 738 (task-177, ⚖️ n°6) — le « * » d'un tour supplémentaire et le siège qui suit, SERVIS
+       (`turn.additional`, `turn.queue`) : la file ne se déduit pas de l'alternance. « puis … » n'est
+       écrit que quand la file est déformée — sinon l'alternance se lit seule. */
+    turnNumber(turn, data, seats) {
+        const node = document.querySelector('[data-turn]');
+        if (node) {
+            const marker = turnMarker(turn);
+            node.replaceChildren(`T${turn.n ?? data.turn ?? '?'}`);
+            node.toggleAttribute('data-additional', marker.star);
+            if (marker.star) {
+                const star = document.createElement('span');
+                star.className = 'rb-turnbar__extra';
+                star.textContent = '*';
+                star.title = 'Tour supplémentaire (738)';
+                node.append(star);
+            }
+        }
+
+        const next = document.querySelector('[data-turn-next]');
+        if (next) {
+            const marker = turnMarker(turn);
+            next.hidden = marker.next === null;
+            next.textContent = marker.next === null
+                ? ''
+                : `puis ${nameOf(seats, marker.next.seat)}${marker.next.additional ? '*' : ''}`;
+        }
     }
 
     /* Rule 315+ — à qui le tour, avec la couleur de son siège. La pastille prend la teinte, mais
@@ -214,7 +243,7 @@ export class Chrome {
             `${seat.points ?? 0} point(s),`,
             `main ${seat.handCount ?? 0}, deck ${seat.mainDeckCount ?? 0},`,
             `runes ${(seat.runes ?? []).length}, deck de runes ${seat.runeDeckCount ?? 0},`,
-            `trash ${seat.trashCount ?? 0}.`,
+            `trash ${seat.trashCount ?? 0}, banni ${seat.banishmentCount ?? 0}, XP ${seat.xp ?? 0}.`,
         ].join(' ')).join(' ');
 
         this.summary.textContent = [

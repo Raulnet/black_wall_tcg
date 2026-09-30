@@ -94,6 +94,13 @@
 
                 body.innerHTML = html;
 
+                // Ce que l'appelant sait de l'OBJET et que la fiche de corpus ignore — les causes de
+                // la Might d'une unité sur le plateau (task-177, `session/preview.js`). Un nœud déjà
+                // construit, ajouté tel quel : la modale ne sait pas ce qu'il dit.
+                if (source.extra) {
+                    body.appendChild(source.extra);
+                }
+
                 // Le fragment sait ce que l'appelant ignorait. Le plateau de jeu n'a que
                 // l'identifiant de corpus du snapshot ; il ouvre donc avec lui, et le titre
                 // comme le lien de pied se corrigent dès que la fiche arrive.

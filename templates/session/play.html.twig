@@ -31,6 +31,9 @@
         {# Rule 315+ — à qui le tour, en toutes lettres. La pastille prend la couleur du siège,
            mais §17 interdit que la couleur porte seule : le nom y est écrit. #}
         <span class="rb-turnbar__who" data-turn-player hidden></span>
+        {# 738 (task-177, ⚖️ n°6) — qui joue APRÈS, dit seulement quand la file des tours est
+           déformée par un tour supplémentaire. Le « * » du tour courant est sur `[data-turn]`. #}
+        <span class="rb-turnbar__next" data-turn-next hidden></span>
         {# Rule 310 — la bande d'état, masquée par le thème tant qu'aucun modificateur ne la
            montre : Neutral Open est l'état par défaut et n'a rien à annoncer. #}
         <span class="rb-turnbar__state" data-turn-state></span>
@@ -70,6 +73,10 @@
            partie normale doit occuper l'écran (§12.9). #}
         <button class="btn btn-outline-secondary btn-sm" type="button"
                 data-bs-toggle="offcanvas" data-bs-target="#journal">Journal</button>
+        {# 108.6 (task-177, ⚖️ n°10) — le Bannissement, un tiroir À PART du Trash : « hors de la
+           partie » et « peut revenir » ne partagent pas un tiroir. Le compte est dans le bouton. #}
+        <button class="btn btn-outline-secondary btn-sm" type="button" data-banishment-open
+                data-bs-toggle="offcanvas" data-bs-target="#banishment">Bannissement · <span data-banishment-count>0</span></button>
     </header>
 
     {#
@@ -192,6 +199,13 @@
         #}
         <div class="rb-chain-veil" data-chain-veil aria-hidden="true" hidden></div>
         <aside class="rb-chain" data-chain aria-label="Chain" hidden></aside>
+        {#
+            424.1 / 427 (task-177, ⚖️ n°11) — ce que le pas vient de MONTRER et que l'état d'après ne
+            garde pas : une révélation, un aller-retour par le Bannissement. Une surimpression parente
+            de la Chain, alimentée par `projection.shown` (schéma 1.71), qui reste jusqu'au prochain
+            geste du spectateur. Vide et masquée tant que le pas n'a rien montré.
+        #}
+        <aside class="rb-shown" data-shown aria-live="polite" hidden></aside>
     </div>
 
     {#
@@ -324,6 +338,25 @@
             <button type="button" class="btn-close" data-bs-dismiss="offcanvas" aria-label="Fermer"></button>
         </div>
         <div class="offcanvas-body" data-trash></div>
+    </div>
+
+    {#
+        Le Bannissement (108.6), consultable — 108.6.e le rend public. Le MÊME composant que le
+        Trash (`offcanvas` + `.rb-kpi-drawer`) et un tiroir À PART (task-177, ⚖️ n°10) : les deux
+        sièges y sont listés, leur contenu vient de `projection.seats[].banishment`.
+    #}
+    <div class="offcanvas offcanvas-end rb-kpi-drawer" tabindex="-1" id="banishment"
+         aria-labelledby="banishmentLabel">
+        <div class="offcanvas-header">
+            <div class="rb-kpi-drawer__head">
+                <h5 class="offcanvas-title rb-label" id="banishmentLabel">Bannissement</h5>
+                <p class="rb-label mb-0 text-body-secondary">
+                    Public (108.6.e) — hors de la partie : rien n'en revient sans un effet qui le dit.
+                </p>
+            </div>
+            <button type="button" class="btn-close" data-bs-dismiss="offcanvas" aria-label="Fermer"></button>
+        </div>
+        <div class="offcanvas-body" data-banishment></div>
     </div>
 
     {#
@@ -558,6 +591,11 @@
        conteneur où l'empiler sous la carte du lieu — il en contredit même trois déclarations, que ce
        fichier reprend une par une avec sa remontée au design. Voir son en-tête. #}
     <link href="/css/rb-bd-hz.css" rel="stylesheet">
+    {# Ce que la partie servait sans le montrer (task-177) : le nombre et les mots d'une unité, les
+       onglets des attachés, la raison d'une carte grise, les conditions d'un siège, le tour inséré,
+       la surimpression de ce qu'un pas a montré. Aucun n'existe dans le thème ; chacun est nommé
+       dans `src/Plugin/Riftbound/.agent/plateau.md#unite-blessee`. #}
+    <link href="/css/rb-bd-unit.css" rel="stylesheet">
 {% endblock %}
 
 {% block javascripts %}

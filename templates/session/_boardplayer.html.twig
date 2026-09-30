@@ -17,6 +17,9 @@
 
 <section class="rb-bp rb-bp--{{ top ? 'top' : 'bottom' }}"
          aria-label="{{ top ? 'Adversaire' : 'Joueur' }}" data-seat="{{ side }}">
+    {# 471.1 et les fenêtres du tour (task-177, ⚖️ n°7 et n°8) — ce qui pèse sur ce joueur tant
+       que ça dure, en toutes lettres. Vide et masqué quand rien ne pèse. #}
+    <div class="rb-bp__conds" data-conditions="{{ side }}" hidden></div>
 
     {#
         LE COMPTEUR DE RUNE POOL A ÉTÉ RETIRÉ (décision Raulnet, 2026-08-16) — « inutile et

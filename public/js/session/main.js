@@ -131,6 +131,8 @@ import { Designation } from './designate.js';
 import { JournalDrawer } from './journal.js';
 import { Rollback } from './rollback.js';
 import { TrashDrawer } from './trash.js';
+import { BanishmentDrawer } from './banishment.js';
+import { ShownOverlay } from './shown.js';
 import { RuneGestures } from './runes.js';
 import { Toasts } from './toast.js';
 import { TurnControl } from './turn.js';
@@ -372,6 +374,18 @@ function start(board, turnHost) {
     trash.bind();
 
     /**
+     * Le tiroir du Bannissement (108.6, task-177 ⚖️ n°10) et la surimpression de ce qu'un pas a
+     * montré (424.1 / 427, ⚖️ n°11). Ni l'un ni l'autre ne poste : ils rendent ce que la projection
+     * sert (`banishment.js`, `shown.js`).
+     */
+    const banishment = new BanishmentDrawer(
+        document.getElementById('banishment'),
+        document.querySelector('[data-banishment-count]'),
+    );
+    const shown = new ShownOverlay(board, board.querySelector('[data-shown]'));
+    shown.bind();
+
+    /**
      * DÉSIGNER (task-173) — la seule désignation de l'écran, sous `target` (355.8) comme sous
      * `choice` (422.1.a et ses énumérateurs), où que la candidate soit dessinée : le plateau, la
      * main, le tiroir du Trash qu'elle ouvre quand la question le demande (`designate.js`
@@ -472,6 +486,8 @@ function start(board, turnHost) {
         // (`journal.js` `#a-louverture`, `rollback.js` `#la-liste-a-louverture`), sauf le sondage
         // qui allume le bouton de reprise et s'arrête au premier point trouvé.
         trash.render(result.data);
+        banishment.render(result.data);
+        shown.render(result.data);
         // La désignation APRÈS le plateau, la main, la Chain et le tiroir — ce sont eux qui dessinent
         // les nœuds qu'elle marque — et APRÈS le Move et le glissé de la main : une candidate peut
         // être à la fois déplaçable, jouable et désignable, et la question ouverte gagne le nœud

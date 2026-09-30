@@ -38,6 +38,7 @@
 import { PlayerHand } from '../hand.js';
 import { SYMBOLISED, applyState, backs, domainSymbol, face, image, span } from './cards.js';
 import { facedownFaces, hiddenFace } from './hidden.js';
+import { applyVerdict, attachedTabs, renderConditions } from './reading.js';
 import { runeTally } from './runes.js';
 import { boardState, sideOf } from './translate.js';
 
@@ -304,6 +305,7 @@ export class BoardView {
         this.flow(`[data-base="${side}"]`, view.permanents ?? []);
         this.flow(`[data-runes="${side}"]`, runeRow(view));
         this.runeCounters(side, view);
+        this.readings(side, view);
 
         const section = this.board.querySelector(`[data-seat="${side}"]`);
         if (!section) {
@@ -413,11 +415,13 @@ export class BoardView {
             }
         }
 
-        const rendered = cards.map((card) => {
+        const rendered = cards.flatMap((card) => {
             const node = known.get(card.instanceId) ?? face(card, { variant: 'fill' });
             applyState(node, card);
 
-            return node;
+            // ⚖️ n°3 (task-177) — les onglets des attachés suivent leur porteur, réutilisés par
+            // instance comme les faces (`reading.js attachedTabs()`).
+            return [node, ...attachedTabs(card, known)];
         });
 
         rendered.forEach((node, index) => {
@@ -452,6 +456,22 @@ export class BoardView {
      * capacités de la 164.2 ont produit, donc elle appartient au module qui les joue, et elle y est
      * une fonction pure que `make js-test` tient.
      */
+    /**
+     * ⚖️ n°5, n°7, n°8 (task-177) — l'XP du joueur, avec ses ressources, et ce qui pèse sur lui.
+     * Les deux sont publics (729.2, 740.1.a) : dessinés pour les deux sièges.
+     */
+    readings(side, view) {
+        const xp = this.board.querySelector(`[data-xp="${side}"] .rb-runes__n`);
+        if (xp) {
+            xp.textContent = String(view.xp ?? 0);
+        }
+
+        const conditions = this.board.querySelector(`[data-conditions="${side}"]`);
+        if (conditions) {
+            renderConditions(conditions, view.conditions ?? []);
+        }
+    }
+
     runeCounters(side, view) {
         const tally = runeTally(view);
 
@@ -486,6 +506,15 @@ export class BoardView {
             // survol qui soulève une carte pour la lire n'a aucun sens sur un éventail de dos.
             hand.root.classList.toggle('rb-bd-hand--interactive', described !== null);
             hand.setCards(described ?? backs(view?.handCount ?? 0));
+
+            // ⚖️ n°9 (task-177) — la raison sur la carte atténuée. Réécrite à CHAQUE état et pas à
+            // la création : `hand.js` réutilise un nœud gardé sans le re-rendre (`#rendu-stable`).
+            for (const card of described ?? []) {
+                const node = [...hand.root.children].find((child) => child.dataset.instanceId === card.instanceId);
+                if (node) {
+                    applyVerdict(node, Object.hasOwn(card, 'unplayable') ? card.unplayable : null);
+                }
+            }
         }
     }
 
@@ -544,18 +573,13 @@ function down(kind) {
  * <a id="la-garnison"></a>
  * Les unités d'un côté d'un Battlefield (141.1.a.1).
  *
- * **Quatre `data-*` DÉCRIVENT chaque unité sans qu'aucun geste ne les lise** — `damage` (143.1, les
- * dégâts marqués), `might` (142.4.b, la Might **courante** que le `LayersResolver` sert),
- * `buffed` (426/704, le compteur posé sur elle, servi depuis la tranche 3 de la task-23) et
- * `empowered` (441.1.a, le statut binaire du Board, servi depuis la task-41). C'est
- * exactement le précédent de `data-instance-id` dans `cards.js` : « posée dès maintenant parce
- * qu'elle décrit l'objet rendu, pas parce qu'un geste la lit ».
- *
- * **Rien n'est DESSINÉ avec**, et c'est une décision : le thème n'a aucun composant pour marquer
- * une unité blessée ni une Might modifiée, et l'inventer dans `app.css` est ce que
- * `.agent/frontend.md` interdit. C'est la remontée au design de la task-23 (tranche 0) ; ce que
- * l'écran porte en attendant est la donnée, qu'un parcours peut lire et qu'un composant pourra
- * accrocher sans une ligne de JS de plus.
+ * **L'état de chaque unité est DESSINÉ depuis la task-177** — un nombre au coin libre (la Might, ou
+ * le couple « dégâts / Might »), des mots courts pour ce qui ne se compte pas (stun, empowered, buff,
+ * prévient N) et un onglet par attaché. Ce n'est pas `strip()` qui les pose mais `cards.js
+ * applyState()` → `reading.js applyUnit()`, pour que la Base et la garnison se lisent pareil ; les
+ * `data-*` (`damage`, `might`, `printedMight`, `buffed`, `empowered`, `stunned`) restent posés, ce
+ * que les parcours lisent. Les composants sont nommés dans
+ * `src/Plugin/Riftbound/.agent/plateau.md#unite-blessee`.
  *
  * `might` peut être absente — le serveur rend `null` quand le corpus ne connaît pas la carte
  * (`UnitMight` `#null`), et un `0` inventé se lirait « elle meurt au premier dégât ».
@@ -564,35 +588,10 @@ function strip(side, units) {
     const node = document.createElement('div');
     node.className = `rb-bd__strip rb-bd__strip--${side}`;
     node.dataset.strip = side;
-    node.replaceChildren(...units.map((unit) => {
-        const card = face(unit, { variant: 'fill' });
-
-        if (typeof unit.damage === 'number') {
-            card.dataset.damage = String(unit.damage);
-        }
-        if (typeof unit.might === 'number') {
-            card.dataset.might = String(unit.might);
-        }
-        // 426 / 704 — l'attribut est posé par PRÉSENCE et jamais à `false` : un compteur est un
-        // objet qui est là ou n'est pas là (702.3), et `data-buffed="false"` sur chaque unité
-        // serait un fait écrit là où il n'y a rien. C'est la même lecture que `[data-playable]`,
-        // dont le thème ne connaît que la forme négative.
-        if (unit.buffed === true) {
-            card.dataset.buffed = '';
-        }
-        // 441.1.a / 441.2 — le statut Empowered, posé par PRÉSENCE pour la raison de la ligne
-        // au-dessus : la règle n'en connaît que deux états, donc `data-empowered="false"` sur
-        // chaque unité serait un fait écrit là où il n'y a rien. C'est le CINQUIÈME état de
-        // `src/Plugin/Riftbound/.agent/plateau.md#unite-blessee`, et aucun pixel ne le dessine.
-        if (unit.empowered === true) {
-            card.dataset.empowered = '';
-        }
-        // 718 / 719 — les cartes ATTACHÉES ne sont PAS posées ici : `face()` passe par
-        // `applyState()`, qui les marque pour les deux Locations du Board d'un seul endroit
-        // (`cards.js` `#la-troisieme-marque`). La Base, elle, ne passe pas par `strip()`.
-
-        return card;
-    }));
+    // Les `data-*` et les marques d'une unité sont posés par `face()` → `applyState()` →
+    // `reading.js applyUnit()`, pour les deux Locations d'un seul endroit (task-177). Les attachés
+    // suivent leur porteur (⚖️ n°3, `reading.js attachedTabs()`).
+    node.replaceChildren(...units.flatMap((unit) => [face(unit, { variant: 'fill' }), ...attachedTabs(unit)]));
 
     return node;
 }

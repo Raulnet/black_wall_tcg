@@ -301,7 +301,9 @@
        qu'elle portait avant était la façon de le demander depuis l'intérieur de
        la case. */
     display: grid;
-    grid-template-rows: repeat(3, 1fr);
+    /* QUATRE lignes depuis la task-177 (⚖️ n°5) : l'XP du joueur, une ressource qu'il dépense
+       (730.2), rejoint les deux compteurs de runes et le tri. */
+    grid-template-rows: repeat(4, 1fr);
     gap: calc(var(--bd-h) * 2 / 900);
 }
 

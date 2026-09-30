@@ -19,6 +19,8 @@
  * pas un choix de mise en page — la moitié basse du plateau est le siège 0, pas « le joueur ».
  */
 
+import { applyUnit } from './reading.js';
+
 /** Le miroir local des illustrations du corpus, servi par `public/`. */
 const CARD_IMAGE = '/images/game/riftbound/cards/';
 
@@ -161,9 +163,9 @@ export function face(card, { variant = null } = {}) {
  * ordre ne veut rien dire. Absente quand il n'y en a aucun, pour la raison qui vaut pour les deux —
  * `data-attachments="0"` écrirait un fait là où il n'y a rien.
  *
- * **Aucun pixel ne la lit**, comme les trois autres : c'est le quatrième état de la remontée
- * `src/Plugin/Riftbound/.agent/plateau.md#unite-blessee`, et le seul dont la marque soit une ou plusieurs **autres
- * cartes** plutôt qu'un nombre posé sur celle-ci.
+ * **Les attachés se DESSINENT depuis la task-177** (⚖️ n°3) : un onglet par attaché, posé à côté de
+ * son porteur par `board.js` (`reading.js attachedTabs()`), borné à deux et un « +N ». Cet attribut
+ * reste le compte, que les parcours lisent.
  *
  * @param {HTMLElement} node
  * @param {?{exhausted?: boolean, floating?: boolean, attachments?: Array<object>}} card
@@ -181,6 +183,11 @@ export function applyState(node, card) {
     } else {
         node.removeAttribute('data-attachments');
     }
+
+    // task-177 — l'état d'une UNITÉ du Board, aux deux Locations (`reading.js` `#appliquer-une-unite`).
+    // Ici et non dans `board.js strip()` pour la raison qui y a mis les attachés : la Base passe par
+    // `flow()`, et un nœud réutilisé doit se voir réécrire ce qui a bougé.
+    applyUnit(node, card);
 
     // Retiré et non vidé : un `title=""` reste un attribut, et il masquerait le titre qu'un autre
     // module a le droit de poser sur cette carte (`runes.js`).
