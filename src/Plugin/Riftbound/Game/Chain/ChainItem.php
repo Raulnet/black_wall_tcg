@@ -610,6 +610,68 @@ final class ChainItem implements \JsonSerializable
         return $forgotten;
     }
 
+    /**
+     * **355.11.b — les désignations d'UN rang sont défaites pour qu'un sous-ensemble y soit rechoisi**
+     * (task-175, `Fox-Fire`), et la seconde exception à la 355.15 après la 751 : la règle fait choisir
+     * « *a subset of the original targets* » au moment de la résolution. Les clefs `target:{rang}`,
+     * `target:{rang}:{n}` et `target:{rang}:done` partent ; rend les instances retirées, dans l'ordre
+     * de leurs ordinaux.
+     *
+     * @return list<string>
+     */
+    public function forgetTargetsAt(int $rank): array
+    {
+        $head = self::TARGET_CHOICE_PREFIX . ':' . $rank;
+        $forgotten = [];
+
+        foreach ($this->choices as $key => $value) {
+            $key = (string) $key;
+
+            if ($key !== $head && !str_starts_with($key, $head . ':')) {
+                continue;
+            }
+
+            if (is_string($value)) {
+                $forgotten[self::rankAndOrdinal(substr($key, strlen(self::TARGET_CHOICE_PREFIX) + 1))[1]] = $value;
+            }
+
+            unset($this->choices[$key]);
+        }
+
+        ksort($forgotten);
+
+        return array_values($forgotten);
+    }
+
+    /**
+     * 355.11.b — la clef qui garde les cibles d'ORIGINE d'un rang dont un sous-ensemble est rechoisi
+     * (schéma 1.70). Elle reste après la réponse : c'est elle qui dit que le rang a déjà été réduit.
+     */
+    public static function subsetKey(int $rank): string
+    {
+        return sprintf('subset:%d', $rank);
+    }
+
+    /**
+     * 416.5.a / 355.11.b (task-175) — une clef de TRAVAIL de la résolution, qu'une réponse consomme
+     * (l'ordre des runes restantes) : la seule écriture qui remplace une valeur, et elle ne porte
+     * jamais sur un choix de l'étape 2 (le préfixe `target` est refusé).
+     */
+    public function replaceWorkingChoice(string $key, mixed $value): void
+    {
+        if (str_starts_with($key, self::TARGET_CHOICE_PREFIX . ':') || $key === 'location') {
+            throw new \LogicException(sprintf('Rule 355.15: "%s" is a choice of step 2, not a working key.', $key));
+        }
+
+        if ($value === null) {
+            unset($this->choices[$key]);
+
+            return;
+        }
+
+        $this->choices[$key] = $value;
+    }
+
     public function choose(string $key, mixed $value): void
     {
         if (array_key_exists($key, $this->choices)) {
@@ -819,6 +881,16 @@ final class ChainItem implements \JsonSerializable
             // noté » en est la lecture EXACTE : le compilateur refusait `play:cost_reduction:stat_ref`.
             if (str_starts_with((string) $key, self::NOTED_MIGHT_PREFIX . ':') && !is_int($value)) {
                 throw new \UnexpectedValueException(sprintf('Rule 808.1.d.3: "%s" does not note a Might.', $key));
+            }
+
+            // 355.11.b / 416.5.a (schéma 1.70) — `#le-sous-ensemble`, `PlayCard` `#lordre-des-runes` : des
+            // instances, rien d'autre. Absentes d'un état 1.69, et « aucun sous-ensemble rechoisi, aucune
+            // rune en attente d'ordre » en est la lecture EXACTE : un groupe qui ne tenait plus était
+            // ignoré, et des runes recyclées ensemble rentraient dans l'ordre de la Base.
+            if ((str_starts_with((string) $key, 'subset:') || str_starts_with((string) $key, 'rune_order:'))
+                && (!is_array($value) || array_filter($value, static fn (mixed $id): bool => !is_string($id)) !== [])
+            ) {
+                throw new \UnexpectedValueException(sprintf('Rule 355.11.b / 416.5.a: "%s" does not list instances.', $key));
             }
         }
 

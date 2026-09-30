@@ -1206,7 +1206,7 @@ final class Boardgame implements \JsonSerializable
      * quand aucune n'a servi ; un payload 1.68 se lit « ***rien d'utilisé*** », lecture EXACTE : le
      * compilateur refusait `activated:use_restriction:once_per_turn`.
      */
-    public const SCHEMA_VERSION = '1.69';
+    public const SCHEMA_VERSION = '1.70';
 
     /** @var list<Player> exactly 2 for the MVP (self::MIN_PLAYERS/MAX_PLAYERS) - kept as a list, not two named properties, so this class does not need a shape change when a later Mode of Play allows more (rule 483.1: modes range 2-4 players per GameStructure.json). */
     private array $players;

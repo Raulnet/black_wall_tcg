@@ -907,6 +907,13 @@ final readonly class RiftboundPlayCardAction
             return $this->chooseNewTarget($board, $seatIndex, $actionId, $subject['item'], $subject['former']);
         }
 
+        // 355.11.b (task-175) — sous l'arrêt `subset`, la réponse rechoisit une cible d'origine.
+        $resolving = $this->targets->subsetSubject($board);
+
+        if ($resolving !== null) {
+            return $this->chooseSubsetTarget($board, $seatIndex, $actionId, $resolving);
+        }
+
         $outstanding = $this->targets->outstanding($board, $this->playables->pendingDeflectBudget($board))
             ?? throw new TurnRuleViolationException(
                 'Rule 355.8: there is no target left to choose.',
@@ -1843,6 +1850,8 @@ final readonly class RiftboundPlayCardAction
             $suspended->stage->asksEachSeatToChoose() => $this->designateForEachSeat($board, $seatIndex, $suspended, $instanceId),
             // 416.6 (task-156) — « *recycle 3 from your trash* » (`PlayCard` `#recycler-du-trash`).
             $suspended->stage->asksForACardInTrash() => $this->playCard->recycleFromTrash($board, $seatIndex, $instanceId),
+            // 416.5.a (task-175) — la rune désignée passe sous le Rune Deck (`PlayCard` `#lordre-des-runes`).
+            $suspended->stage->asksForARuneOrder() => $this->playCard->orderRecycledRune($board, $seatIndex, $instanceId),
             // 416.6 / 422 — la QUATRIÈME lecture de la même question : ce qu'on désigne paie un
             // COÛT (416.3), donc avant que l'item soit finalisé et non pendant une résolution. Le
             // geste dépend de la ZONE, et la zone se dérive de la composante impayée
@@ -2165,7 +2174,9 @@ final readonly class RiftboundPlayCardAction
             || ($board->suspendedResolution()?->stage->asksEachSeatToChoose() === true
                 && $this->eachSeatChoice->isPublic($board, $this->eachSeatEffect($board)))
             // 108.2.d (task-156) — le Trash est public ({@see SuspensionStage} `#dans-son-trash`).
-            || $board->suspendedResolution()?->stage->asksForACardInTrash() === true;
+            || $board->suspendedResolution()?->stage->asksForACardInTrash() === true
+            // 107.1.d (task-175) — les runes d'une Base (`PlayCard` `#lordre-des-runes`).
+            || $board->suspendedResolution()?->stage->asksForARuneOrder() === true;
     }
 
     /**
@@ -3136,6 +3147,43 @@ final readonly class RiftboundPlayCardAction
 
         if (!$this->targets->settle($board, $item, $former)) {
             PlayCard::announceNewTargets($board, $item, $former);
+            $board->answerSuspendedResolution();
+        }
+
+        return $outcome;
+    }
+
+    /**
+     * **355.11.b — le contrôleur garde une cible d'origine dans le sous-ensemble, ou s'arrête**
+     * (`RiftboundTargetChoice` `#le-sous-ensemble`). La question se referme quand plus rien ne tient ;
+     * la reprise rejoue le rang sur le sous-ensemble (`PlayCard` `#le-sous-ensemble`).
+     *
+     * @throws TurnRuleViolationException|SessionActionRefusedException
+     */
+    private function chooseSubsetTarget(Boardgame $board, int $seatIndex, string $actionId, ChainItem $item): TurnTaskOutcome
+    {
+        $outstanding = $this->targets->outstanding($board)
+            ?? throw new \LogicException('Rule 355.11.b: the subset question vanished.');
+        $stepIndex = $outstanding['stepIndex'];
+
+        if ($item->controllerIndex !== $seatIndex) {
+            throw new TurnRuleViolationException(sprintf(
+                'Rule 355.11.b: seat %d chooses the subset, not seat %d.',
+                $item->controllerIndex,
+                $seatIndex,
+            ), '355.11.b', RefusalCode::NotYourSeat);
+        }
+
+        if (RiftboundTargetActions::isDone($actionId, $stepIndex) && $this->offers($actionId, $outstanding['actions'])) {
+            $this->targets->recordDone($item, $stepIndex);
+            $outcome = $this->doneOutcome($board, $seatIndex, $item->instanceId, $stepIndex);
+        } else {
+            $instanceId = $this->targetActions->instanceFor($actionId, $outstanding['actions']);
+            $this->targets->record($item, $stepIndex, $instanceId);
+            $outcome = $this->targetOutcome($board, $seatIndex, $item->instanceId, $stepIndex, $instanceId);
+        }
+
+        if (!$this->targets->settleSubset($board, $item, $stepIndex)) {
             $board->answerSuspendedResolution();
         }
 

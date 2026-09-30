@@ -383,6 +383,24 @@ enum SuspensionStage: string
      */
     case NewChoices = 'new_choices';
 
+    /**
+     * <a id="le-sous-ensemble"></a>
+     * **355.11.b — le groupe ne tient plus sa restriction à la résolution** (`Fox-Fire`, task-175,
+     * schéma 1.70) : le contrôleur choisit un sous-ensemble des cibles d'ORIGINE qui la tient, par la
+     * question de cible de la 355.13 bornée à ces cibles (`RiftboundTargetChoice` `#le-sous-ensemble`).
+     * Zéro est une réponse. La réponse fait REJOUER le même rang, sur le sous-ensemble.
+     */
+    case Subset = 'subset';
+
+    /**
+     * <a id="lordre-des-runes"></a>
+     * **416.5.a — des runes recyclées ENSEMBLE au Rune Deck, dans l'ordre de leur propriétaire**
+     * (`Divine Judgment`, task-175, schéma 1.70) : le propriétaire désigne, une à une, la rune qui
+     * passe sous son Rune Deck. La question n'est posée qu'entre des runes de domaines DIFFÉRENTS
+     * (⚖️ n°2, option A) : deux runes identiques ne font aucune différence observable.
+     */
+    case RuneOrder = 'rune_order';
+
     /** La règle qui fonde cet arrêt, pour le pas et le refus qui la citent. */
     public function rule(): string
     {
@@ -400,6 +418,8 @@ enum SuspensionStage: string
             self::EachSeatChoice => '411.1',
             self::TrashChoice => '416.6',
             self::NewChoices => '751',
+            self::Subset => '355.11.b',
+            self::RuneOrder => '416.5.a',
         };
     }
 
@@ -429,6 +449,8 @@ enum SuspensionStage: string
             // 416.6 — « *As that ability resolves* » : une RÉSOLUTION arrêtée.
             // 751 — l'item dont on refait les cibles est FINALISÉ, et c'est une résolution qui demande.
             self::TrashChoice, self::NewChoices => false,
+            // 355.11.b / 416.5.a — une résolution arrêtée, qui reprend (task-175).
+            self::Subset, self::RuneOrder => false,
             // 416.3 — comme le `BaseCost` : l'item est Pending, personne n'a résolu, et la réponse
             // rend la capacité finalisable plutôt qu'elle ne reprend une exécution
             // (`#pourquoi-pas-basecost`).
@@ -468,6 +490,8 @@ enum SuspensionStage: string
             // 416.6 — et le TRASH, jamais une main (`#dans-son-trash`).
             // 751 — les cibles d'un item finalisé, jamais une main.
             self::EachSeatChoice, self::TrashChoice, self::NewChoices => false,
+            // 355.11.b — des cibles du Board ; 416.5.a — des runes de la Base.
+            self::Subset, self::RuneOrder => false,
         };
     }
 
@@ -557,5 +581,17 @@ enum SuspensionStage: string
     public function asksForNewChoices(): bool
     {
         return $this === self::NewChoices;
+    }
+
+    /** 355.11.b — le contrôleur rechoisit un sous-ensemble de ses cibles (`#le-sous-ensemble`). */
+    public function asksForASubset(): bool
+    {
+        return $this === self::Subset;
+    }
+
+    /** 416.5.a — le propriétaire ordonne ses runes recyclées (`#lordre-des-runes`). */
+    public function asksForARuneOrder(): bool
+    {
+        return $this === self::RuneOrder;
     }
 }

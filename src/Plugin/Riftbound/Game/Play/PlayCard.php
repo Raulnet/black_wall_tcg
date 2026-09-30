@@ -1060,6 +1060,30 @@ final readonly class PlayCard
                 return false;
             }
 
+            // <a id="le-sous-ensemble"></a>
+            // **355.11.b (task-175) — le groupe ne tient plus sa restriction** : `execute()` s'est
+            // arrêté AVANT le pas (`EffectExecutor` `#la-somme-relue`). Le rang est défait, ses cibles
+            // d'origine gardées (`ChainItem::subsetKey()`), et le contrôleur en rechoisit un
+            // sous-ensemble par la question de cible (`SuspensionStage` `#le-sous-ensemble`). Une
+            // réponse unique ne se pose pas : le sous-ensemble est alors pris d'office et le MÊME rang
+            // repart, sans arrêt.
+            if ($effect->steps[$suspendedAt]->requirement?->totalMightAtMost !== null) {
+                if ($this->openSubset($game, $item, $suspendedAt)) {
+                    return true;
+                }
+
+                $targets[$suspendedAt] = self::designationsAt($item, $suspendedAt);
+                unset($single[$suspendedAt]);
+
+                if ($targets[$suspendedAt] !== []) {
+                    $single[$suspendedAt] = $targets[$suspendedAt][0];
+                }
+
+                $step = $suspendedAt;
+
+                continue;
+            }
+
             // <a id="le-cout-en-resolution"></a>
             // **383.3.a.3 — le QUATRIÈME arrêt, lu en premier parce qu'il ne compte AUCUNE carte.**
             // Ce qu'on demande est un oui/non sur un coût (`SuspensionStage` `#resolution-cost`),
@@ -3308,9 +3332,11 @@ final readonly class PlayCard
             return true;
         }
 
-        $this->performOnTheRest($game, $keeps->rest, $eachSeat->theRest($game, $item, $keeps, $stepIndex));
+        $this->performOnTheRest($game, $item, $stepIndex, $keeps->rest, $eachSeat->theRest($game, $item, $keeps, $stepIndex));
 
-        return false;
+        // 416.5.a (task-175) — des runes de domaines différents attendent l'ordre de leur propriétaire
+        // (`#lordre-des-runes`) : l'arrêt REMPLACE celui de la dernière garde, au même rang.
+        return $this->openRuneOrder($game, $item, $stepIndex, $replacesTheOpenQuestion);
     }
 
     /**
@@ -3321,13 +3347,14 @@ final readonly class PlayCard
      * de `#chaque-siege-designe`). Un `recycle` rend chaque carte sous le deck de son PROPRIÉTAIRE
      * (416.1.c) : les runes sous le Rune Deck (416.1.b, 161.2.b), le reste — le Board et la main —
      * sous le Main Deck, EN UNE FOIS par propriétaire (416.5, l'ordre aléatoire d'un seul acte).
-     * **Les runes vont une par une, et c'est un écart nommé** : la 416.5.a laisse à leur propriétaire
-     * l'ordre de plusieurs runes recyclées ensemble, une décision que ce moteur ne pose pas
-     * (`Recycle` `#une-rune-sous-son-deck`) — elles arrivent dans l'ordre de la Base.
+     * **Les runes d'un propriétaire suivent la 416.5.a** (task-175) : de domaines différents, elles
+     * restent à la Base et leur ORDRE est demandé (`#lordre-des-runes`) ; d'un seul domaine, elles
+     * passent sous le Rune Deck dans l'ordre de la Base — aucune différence observable, aucune question
+     * (⚖️ n°2, option A).
      *
      * @param list<CardInstance> $rest
      */
-    private function performOnTheRest(Boardgame $game, ExecutableEffect $action, array $rest): void
+    private function performOnTheRest(Boardgame $game, ChainItem $item, int $stepIndex, ExecutableEffect $action, array $rest): void
     {
         $eachSeat = $this->eachSeat
             ?? throw new \LogicException('Rule 411.1: no reader of what each player may designate.');
@@ -3343,6 +3370,7 @@ final readonly class PlayCard
         }
 
         $toMainDeck = [];
+        $runes = [];
 
         foreach ($rest as $card) {
             $zone = null;
@@ -3359,20 +3387,169 @@ final readonly class PlayCard
                 continue;
             }
 
-            $zone->remove($card->instanceId);
-            $owner = $game->player($card->ownerIndex());
-
             if ($eachSeat->isRune($card)) {
-                $this->recycleAction->runeToRuneDeck($game, $owner, $card);
+                $runes[$card->ownerIndex()][] = $card;
 
                 continue;
             }
 
+            $zone->remove($card->instanceId);
             $toMainDeck[$card->ownerIndex()][] = $card;
         }
 
         foreach ($toMainDeck as $ownerIndex => $cards) {
             $this->recycleAction->toMainDeck($game, $game->player($ownerIndex), $cards, 'each_seat_keeps');
+        }
+
+        foreach ($runes as $ownerIndex => $owned) {
+            if ($eachSeat->sameDomains($owned)) {
+                $this->recycleRunes($game, $owned);
+
+                continue;
+            }
+
+            $item->replaceWorkingChoice(
+                self::runeOrderKey($stepIndex, $ownerIndex),
+                array_map(static fn (CardInstance $rune): string => $rune->instanceId, $owned),
+            );
+        }
+    }
+
+    /**
+     * <a id="lordre-des-runes"></a>
+     * **416.5.a — « *in the order of their owner's choosing* »** (task-175, schéma 1.70) : les runes
+     * d'un propriétaire, de domaines différents, attendent à sa Base sous la clef de travail du rang
+     * ({@see self::runeOrderKey()}) ; il désigne celle qui passe sous son Rune Deck, puis la suivante
+     * passe SOUS elle. Dès que celles qui restent sont d'un seul domaine, elles suivent sans question.
+     * Les propriétaires sont interrogés dans l'ordre des sièges ; `false` quand personne n'a plus rien
+     * à ordonner.
+     */
+    private function openRuneOrder(Boardgame $game, ChainItem $item, int $stepIndex, bool $replacesTheOpenQuestion): bool
+    {
+        $eachSeat = $this->eachSeat
+            ?? throw new \LogicException('Rule 411.1: no reader of what each player may designate.');
+
+        foreach ($game->players() as $ownerIndex => $player) {
+            $waiting = self::runesWaiting($game, $item, $stepIndex, $ownerIndex);
+
+            if ($waiting === []) {
+                continue;
+            }
+
+            if ($eachSeat->sameDomains($waiting)) {
+                $this->recycleRunes($game, $waiting);
+                $item->replaceWorkingChoice(self::runeOrderKey($stepIndex, $ownerIndex), null);
+
+                continue;
+            }
+
+            if ($replacesTheOpenQuestion) {
+                $game->clearSuspendedResolution();
+            }
+
+            $game->suspendResolution(new SuspendedResolution(
+                $item->sourceInstanceId(),
+                $ownerIndex,
+                $stepIndex,
+                count($waiting) - 1,
+                SuspensionStage::RuneOrder,
+            ));
+
+            return true;
+        }
+
+        return false;
+    }
+
+    /**
+     * **416.5.a — le propriétaire désigne la rune qui passe sous son Rune Deck maintenant**
+     * (`#lordre-des-runes`), et la question passe à la suivante, ou se referme.
+     *
+     * @throws TurnRuleViolationException 416.5.a / 337.1 — rien n'attend, pas ce siège, ou pas cette rune
+     */
+    public function orderRecycledRune(Boardgame $game, int $seatIndex, string $instanceId): CardInstance
+    {
+        $suspended = $game->suspendedResolution();
+        $item = $game->topChainItem();
+
+        if ($suspended === null || $item === null || $suspended->isAnswered() || !$suspended->stage->asksForARuneOrder()) {
+            throw new TurnRuleViolationException('Rule 416.5.a: no recycled runes are waiting for their order.', '416.5.a', RefusalCode::NobodyIsAwaited);
+        }
+
+        if ($suspended->seatIndex !== $seatIndex) {
+            throw new TurnRuleViolationException(sprintf('Rule 416.5.a: seat %d does not own these runes.', $seatIndex), '416.5.a', RefusalCode::NotYourSeat);
+        }
+
+        $waiting = self::runesWaiting($game, $item, $suspended->stepIndex, $seatIndex);
+        $rune = null;
+
+        foreach ($waiting as $candidate) {
+            $rune = $candidate->instanceId === $instanceId ? $candidate : $rune;
+        }
+
+        if ($rune === null) {
+            throw new TurnRuleViolationException(sprintf('Rule 416.5.a: "%s" is not a rune waiting to be recycled.', $instanceId), '416.5.a', RefusalCode::ActionNotOffered);
+        }
+
+        $this->recycleRunes($game, [$rune]);
+        $left = array_values(array_filter(
+            array_map(static fn (CardInstance $card): string => $card->instanceId, $waiting),
+            static fn (string $id): bool => $id !== $instanceId,
+        ));
+        $item->replaceWorkingChoice(self::runeOrderKey($suspended->stepIndex, $seatIndex), $left === [] ? null : $left);
+
+        if (!$this->openRuneOrder($game, $item, $suspended->stepIndex, true)) {
+            $game->keepTheRestOfTheSuspendedResolution();
+        }
+
+        return $rune;
+    }
+
+    /**
+     * `#lordre-des-runes` — les runes de ce propriétaire qui attendent encore, dans l'ordre retenu ;
+     * une rune partie entre-temps est ignorée (359.3.e.6).
+     *
+     * @return list<CardInstance>
+     */
+    public static function runesWaiting(Boardgame $game, ChainItem $item, int $stepIndex, int $ownerIndex): array
+    {
+        $ids = $item->choice(self::runeOrderKey($stepIndex, $ownerIndex));
+        $runes = [];
+
+        foreach (is_array($ids) ? $ids : [] as $id) {
+            $rune = is_string($id) ? $game->player($ownerIndex)->base->find($id) : null;
+
+            if ($rune !== null) {
+                $runes[] = $rune;
+            }
+        }
+
+        return $runes;
+    }
+
+    /** `#lordre-des-runes` — la clef de travail des runes d'un propriétaire à ce rang. */
+    public static function runeOrderKey(int $stepIndex, int $ownerIndex): string
+    {
+        return sprintf('rune_order:%d:%d', $stepIndex, $ownerIndex);
+    }
+
+    /**
+     * 416.1.b / 161.2.b — ces runes passent sous le Rune Deck de leur propriétaire, dans cet ordre.
+     *
+     * @param list<CardInstance> $runes
+     */
+    private function recycleRunes(Boardgame $game, array $runes): void
+    {
+        foreach ($runes as $rune) {
+            foreach ($game->allZones() as $zone) {
+                if ($zone->contains($rune->instanceId)) {
+                    $zone->remove($rune->instanceId);
+
+                    break;
+                }
+            }
+
+            $this->recycleAction->runeToRuneDeck($game, $game->player($rune->ownerIndex()), $rune);
         }
     }
 
@@ -3537,6 +3714,61 @@ final readonly class PlayCard
         self::announceNewTargets($game, $subject, $former);
 
         return false;
+    }
+
+    /**
+     * `#le-sous-ensemble` — le rang est défait et la question posée, ou `false` quand le lecteur a
+     * pris la seule réponse possible d'office.
+     */
+    private function openSubset(Boardgame $game, ChainItem $item, int $rank): bool
+    {
+        $reader = $this->newChoices
+            ?? throw new \LogicException('Rule 355.11.b: no reader of what a subset may be.');
+
+        $item->choose(ChainItem::subsetKey($rank), $item->forgetTargetsAt($rank));
+
+        if (!$reader->settleSubset($game, $item, $rank)) {
+            return false;
+        }
+
+        $game->suspendResolution(new SuspendedResolution(
+            $item->sourceInstanceId(),
+            $item->controllerIndex,
+            $rank,
+            1,
+            SuspensionStage::Subset,
+        ));
+
+        return true;
+    }
+
+    /**
+     * Les désignations d'un rang, dans l'ordre de leurs ordinaux (355.13).
+     *
+     * @return list<string>
+     */
+    private static function designationsAt(ChainItem $item, int $rank): array
+    {
+        $found = [];
+
+        foreach ($item->choices() as $key => $value) {
+            $key = (string) $key;
+            $prefix = ChainItem::TARGET_CHOICE_PREFIX . ':';
+
+            if (!is_string($value) || !str_starts_with($key, $prefix)) {
+                continue;
+            }
+
+            [$at, $ordinal] = ChainItem::rankAndOrdinal(substr($key, strlen($prefix)));
+
+            if ($at === $rank) {
+                $found[$ordinal] = $value;
+            }
+        }
+
+        ksort($found);
+
+        return array_values($found);
     }
 
     /**
@@ -4600,7 +4832,10 @@ final readonly class PlayCard
 
         // `#une-question-par-membre` — un « *for each* » reprend à SON rang : la boucle s'y arrête
         // et demande le membre suivant, ou repart au rang d'après quand tous ont répondu.
-        $again = ($effect?->steps[$suspended->stepIndex] ?? null)?->effect instanceof ForEachInstruction;
+        $again = ($effect?->steps[$suspended->stepIndex] ?? null)?->effect instanceof ForEachInstruction
+            // 355.11.b (task-175) — le sous-ensemble choisi, le MÊME rang s'exécute sur lui
+            // (`#le-sous-ensemble`).
+            || $suspended->stage->asksForASubset();
 
         return $this->resolveTopItem($game, $effect, $targets, $suspended->stepIndex + ($again ? 0 : 1));
     }

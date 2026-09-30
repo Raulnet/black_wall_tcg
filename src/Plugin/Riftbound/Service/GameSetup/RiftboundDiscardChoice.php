@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Plugin\Riftbound\Service\GameSetup;
 
 use App\Plugin\Riftbound\Game\Boardgame;
+use App\Plugin\Riftbound\Game\Play\PlayCard;
 use App\Plugin\Riftbound\Game\Play\SuspendedResolution;
 use App\Plugin\Riftbound\Game\Play\SuspensionStage;
 
@@ -86,6 +87,21 @@ final readonly class RiftboundDiscardChoice
                 'actions' => $this->actions->forHand(
                     $suspended->stepIndex,
                     $this->hands->describe($board->player($suspended->seatIndex)->trash->cards()),
+                ),
+            ];
+        }
+
+        // 416.5.a (task-175) — les runes recyclées ensemble qui attendent l'ordre de leur propriétaire,
+        // à sa Base, zone PUBLIQUE (107.1.d) : la même offre, une autre population
+        // (`PlayCard` `#lordre-des-runes`).
+        $resolving = $board->topChainItem();
+
+        if ($suspended->stage->asksForARuneOrder() && $resolving !== null) {
+            return [
+                'suspended' => $suspended,
+                'actions' => $this->actions->forHand(
+                    $suspended->stepIndex,
+                    $this->hands->describe(PlayCard::runesWaiting($board, $resolving, $suspended->stepIndex, $suspended->seatIndex)),
                 ),
             ];
         }

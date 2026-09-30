@@ -97,16 +97,20 @@ final class FoxFireAndGuerillaWarfareTest extends KernelTestCase
         self::assertNull($board->player(1)->trash->find('p1:one-b'));
     }
 
-    public function test_a_group_that_no_longer_fits_is_ignored_rather_than_chosen_for_its_controller(): void
+    /**
+     * **355.11.b (task-175)** — un groupe qui ne tient plus ARRÊTE la résolution au rang du pas, pour que
+     * son contrôleur rechoisisse un sous-ensemble (`GroupSubsetAndRuneOrderTest`) ; rien ne meurt avant.
+     */
+    public function test_a_group_that_no_longer_fits_stops_the_resolution_rather_than_being_chosen_for_its_controller(): void
     {
         $this->skipWithoutArtifacts();
 
         $board = $this->board();
         $board->addActiveEffect(new ActiveEffect(null, 'p1:one', EffectLayer::Arithmetic, ModifierOperation::Increase, 1, EffectDuration::ThisTurn));
 
-        $this->execute($board, self::FOX_FIRE, ['p1:three', 'p1:one']);
+        self::assertSame(0, $this->execute($board, self::FOX_FIRE, ['p1:three', 'p1:one']), 'rule 355.11.b : le rang du groupe');
 
-        self::assertNull($board->player(1)->trash->find('p1:three'), 'rule 355.11.b : l’écart nommé — ignoré en entier');
+        self::assertNull($board->player(1)->trash->find('p1:three'));
         self::assertNull($board->player(1)->trash->find('p1:one'));
     }
 
@@ -207,7 +211,7 @@ final class FoxFireAndGuerillaWarfareTest extends KernelTestCase
     /**
      * @param list<string> $designated
      */
-    private function execute(Boardgame $board, string $cardId, array $designated): void
+    private function execute(Boardgame $board, string $cardId, array $designated): ?int
     {
         $compiled = $this->compiler()->compile($cardId);
         self::assertTrue($compiled->isExecutable, (string) $compiled->detail);
@@ -217,7 +221,7 @@ final class FoxFireAndGuerillaWarfareTest extends KernelTestCase
         $rank = (int) array_key_first(array_filter($effect->steps, static fn ($step): bool => $step->requirement !== null));
         $effect = new CompiledEffect($effect->steps, $effect->address ?? new EffectAddress($cardId), $effect->purpose);
 
-        $this->service(EffectExecutor::class)->execute($board, 0, $effect, [$rank => $designated], sourceInstanceId: 'p0:spell');
+        return $this->service(EffectExecutor::class)->execute($board, 0, $effect, [$rank => $designated], sourceInstanceId: 'p0:spell');
     }
 
     private function requirementOf(string $cardId): TargetRequirement

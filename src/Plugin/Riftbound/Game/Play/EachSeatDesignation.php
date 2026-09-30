@@ -214,6 +214,26 @@ final readonly class EachSeatDesignation
     }
 
     /**
+     * **416.5.a / ⚖️ n°2 de la task-175 (option A) — ces cartes portent-elles toutes les MÊMES
+     * domaines imprimés ?** Deux runes identiques recyclées ensemble ne font aucune différence
+     * observable, donc leur ordre ne se demande pas.
+     *
+     * @param list<CardInstance> $cards
+     */
+    public function sameDomains(array $cards): bool
+    {
+        $signatures = [];
+
+        foreach ($cards as $card) {
+            $domains = $this->printed->domainsOf($card);
+            sort($domains);
+            $signatures[implode(',', $domains)] = true;
+        }
+
+        return count($signatures) <= 1;
+    }
+
+    /**
      * **355.15 — la clef sous laquelle un siège a désigné son objet.** Une chaîne vide dit « rien à
      * désigner » (359.3.e.11) : le siège a répondu, et rien ne mourra pour lui.
      */

@@ -174,6 +174,11 @@ final class RefusalCodeTest extends TestCase
             'NobodyIsAwaited',
             'NotYourSeat',
             'ActionNotOffered',
+            // 416.5.a (task-175) — `orderRecycledRune()` : aucune rune n'attend son ordre, pas son
+            // propriétaire, ou une rune qui n'attend pas (`PlayCard` `#lordre-des-runes`).
+            'NobodyIsAwaited',
+            'NotYourSeat',
+            'ActionNotOffered',
             // 411.1 (task-154) — `designateForEachSeat()` : rien n'attend que chaque siège désigne,
             // pas ce siège-là, ou un objet qu'il ne contrôle pas (une liste peut être contournée).
             'NobodyIsAwaited',
@@ -417,6 +422,9 @@ final class RefusalCodeTest extends TestCase
             'ActionNotOffered',
             // 751 (task-162) — `chooseNewTarget()` : refaire les cibles est le devoir du NOUVEAU
             // contrôleur de l'item, le même code que les choix de la 355.
+            'NotYourSeat',
+            // 355.11.b (task-175) — `chooseSubsetTarget()` : rechoisir le sous-ensemble est le devoir
+            // du contrôleur du sort qui résout (`RiftboundTargetChoice` `#le-sous-ensemble`).
             'NotYourSeat',
         ],
         // 371.2.a (task-160) — l'appartenance d'un `replace:{verbe}:{instance}` à ce que la question

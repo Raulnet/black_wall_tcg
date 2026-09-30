@@ -174,6 +174,13 @@ final readonly class RiftboundTargetChoice implements NewChoicesReader
             return $this->outstandingOn($board, $subject['item'], null, $subject['former']);
         }
 
+        // 355.11.b (task-175) — le sous-ensemble d'un groupe, sur l'item qui RÉSOUT (`#le-sous-ensemble`).
+        $resolving = $this->subsetSubject($board);
+
+        if ($resolving !== null) {
+            return $this->subsetOn($board, $resolving);
+        }
+
         $item = $board->chain()->oldestPending();
 
         return $item === null ? null : $this->outstandingOn($board, $item, $budget);
@@ -206,6 +213,70 @@ final readonly class RiftboundTargetChoice implements NewChoicesReader
         }
 
         return null;
+    }
+
+    /**
+     * <a id="le-sous-ensemble"></a>
+     * **355.11.b — l'item qui résout, quand l'arrêt `subset` est la question ouverte** ; `null` sinon.
+     */
+    public function subsetSubject(Boardgame $board): ?ChainItem
+    {
+        $suspended = $board->suspendedResolution();
+
+        if ($suspended === null || $suspended->isAnswered() || !$suspended->stage->asksForASubset()) {
+            return null;
+        }
+
+        return $board->topChainItem();
+    }
+
+    /**
+     * **355.11.b — la question de cible du rang défait, bornée aux cibles d'ORIGINE** : « *They can't
+     * choose to affect units at the same battlefield that weren't initially chosen as targets* ». La
+     * somme (`$totalMightAtMost`) et le lieu unique (355.11.a) se relisent par l'offre ordinaire du
+     * « *any number* », donc une candidate qui ferait dépasser n'est jamais servie ; « garder » n'a
+     * pas de sens (le groupe d'origine ne tient plus) et n'est pas servi.
+     *
+     * @return array{item: ChainItem, stepIndex: int, remaining: int|null, private: bool, actions: list<array{id: string, type: string, rule: string, stepIndex: int, instanceId: string, cardId: string|null, name: string|null, location: string|null, seatIndex: int|null}>}|null
+     */
+    private function subsetOn(Boardgame $board, ChainItem $item): ?array
+    {
+        $outstanding = $this->outstandingOn($board, $item, null);
+        $original = $outstanding === null ? null : $item->choice(ChainItem::subsetKey($outstanding['stepIndex']));
+
+        if ($outstanding === null || !is_array($original)) {
+            return null;
+        }
+
+        $outstanding['actions'] = array_values(array_filter(
+            $outstanding['actions'],
+            static fn (array $action): bool => RiftboundTargetActions::isDone($action['id'], $outstanding['stepIndex'])
+                || in_array($action['instanceId'], $original, true),
+        ));
+
+        return $outstanding;
+    }
+
+    /**
+     * `#le-sous-ensemble` — les réponses uniques sont prises d'office : quand plus aucune cible
+     * d'origine ne tient, « s'arrêter » est la seule réponse, et elle referme le rang.
+     */
+    public function settleSubset(Boardgame $game, ChainItem $item, int $rank): bool
+    {
+        while (($outstanding = $this->subsetOn($game, $item)) !== null && $outstanding['stepIndex'] === $rank) {
+            $designating = array_filter(
+                $outstanding['actions'],
+                static fn (array $action): bool => !RiftboundTargetActions::isDone($action['id'], $rank),
+            );
+
+            if ($designating !== []) {
+                return true;
+            }
+
+            $this->recordDone($item, $rank);
+        }
+
+        return false;
     }
 
     /**

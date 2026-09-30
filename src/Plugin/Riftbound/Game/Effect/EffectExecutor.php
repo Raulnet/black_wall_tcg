@@ -485,6 +485,15 @@ final readonly class EffectExecutor
                 continue;
             }
 
+            // 355.11.b (task-175) — un groupe qui ne tient plus sa restriction ARRÊTE la résolution :
+            // son contrôleur rechoisit un sous-ensemble des cibles d'origine (`PlayCard`
+            // `#le-sous-ensemble`), et le MÊME rang est rejoué sur ce sous-ensemble (`#la-somme-relue`).
+            if ($step->requirement?->totalMightAtMost !== null
+                && !$this->groupStillHolds($game, $step->requirement, $multi[$step->boundToStep ?? $index] ?? [])
+            ) {
+                return $index;
+            }
+
             $runesBefore = $step->effect === ExecutableEffect::Channel ? $this->runesInRuneDecks($game) : null;
 
             // 390.4 — l'adresse de CET effet accompagne chaque pas, parce qu'un `delayed` en écrit
@@ -859,11 +868,12 @@ final readonly class EffectExecutor
             : ($multi[$step->boundToStep ?? $index] ?? []);
 
         // <a id="la-somme-relue"></a>
-        // 355.11.b (task-161) — « *If the group of targets no longer collectively fulfill the
-        // targeting restriction as the spell or ability resolves* », son contrôleur choisit un
-        // sous-ensemble qui la remplit. **Ce choix n'est pas écrit, et c'est un écart NOMMÉ** : le
-        // groupe qui ne tient plus est IGNORÉ en entier (359.3.e.6) — MOINS que la carte, jamais une
-        // réponse devinée à la place du joueur (ADR 0006). Le groupe qui tient s'applique tel quel.
+        // 355.11.b — « *If the group of targets no longer collectively fulfill the targeting
+        // restriction as the spell or ability resolves* », son contrôleur choisit un sous-ensemble
+        // qui la remplit. **La boucle d'`execute()` s'arrête AVANT ce point** (task-175) et le
+        // sous-ensemble est demandé ; un groupe qui ne tiendrait toujours pas ici (un appel direct,
+        // sans item pour porter la question) est IGNORÉ en entier (359.3.e.6), jamais réduit à la
+        // place du joueur (ADR 0006).
         if ($step->requirement?->totalMightAtMost !== null
             && !$this->groupStillHolds($game, $step->requirement, $designated)
         ) {
@@ -890,6 +900,16 @@ final readonly class EffectExecutor
         // désigné ({@see EffectStep} `#la-ou-est-lobjet-designe`).
         if ($step->movesToLocationOfStep !== null) {
             $this->moveToWhereTheDesignatedIs($game, $step, $chosen, $sourceInstanceId, $targets[$step->movesToLocationOfStep] ?? null);
+
+            return;
+        }
+
+        // 416.5 (task-175) — plusieurs cartes désignées recyclées EN MÊME TEMPS : celles d'un Trash
+        // entrent sous le Main Deck de leur propriétaire en un acte, ordre aléatoire (`#recycler-une-cible`).
+        if ($step->effect === ExecutableEffect::Recycle && $step->boundToStep === null
+            && $step->requirement !== null && count($designated) > 1
+        ) {
+            $this->recycleTargets($game, $designated);
 
             return;
         }
@@ -1660,10 +1680,40 @@ final readonly class EffectExecutor
      *
      * Une rune du Board part sous le Rune Deck (161.2.b) ; une carte d'un Trash sous le Main Deck,
      * par la Game Action unique (`Recycle::toMainDeck()`). Une carte qui n'est plus où elle a été
-     * désignée est ignorée (359.3.e.6). **Un par un, et c'est un écart nommé** : « *up to 4* » en
-     * recycle plusieurs d'un coup, et la 416.5 les place dans un ordre aléatoire ; ici chacun arrive
-     * sous le précédent dans l'ordre des désignations. Aucune carte du corpus ne relit cet ordre.
+     * désignée est ignorée (359.3.e.6). Plusieurs désignations d'un Trash partent EN UN ACTE, dans
+     * l'ordre aléatoire de la 416.5 (task-175, `recycleTargets()`).
      */
+    /**
+     * `#recycler-une-cible` au pluriel — les runes une à une (une seule forme du corpus en désigne
+     * plusieurs, et aucune n'en recycle deux d'un même propriétaire), les cartes d'un Trash en UN acte
+     * par propriétaire : la 416.5 les place dans un ordre ALÉATOIRE, tiré de la graine de la partie.
+     *
+     * @param list<string|null> $designated
+     */
+    private function recycleTargets(Boardgame $game, array $designated): void
+    {
+        $toMainDeck = [];
+
+        foreach ($designated as $chosen) {
+            foreach ($game->players() as $player) {
+                $card = $chosen === null ? null : $player->trash->find($chosen);
+
+                if ($card !== null) {
+                    $player->trash->remove($card->instanceId);
+                    $toMainDeck[$card->ownerIndex()][] = $card;
+
+                    continue 2;
+                }
+            }
+
+            $this->recycleTarget($game, $chosen);
+        }
+
+        foreach ($toMainDeck as $ownerIndex => $cards) {
+            $this->recycle->toMainDeck($game, $game->player($ownerIndex), $cards, 'designated');
+        }
+    }
+
     private function recycleTarget(Boardgame $game, ?string $chosen): void
     {
         foreach ($game->players() as $player) {
@@ -3652,7 +3702,7 @@ final readonly class EffectExecutor
      *
      * @param list<string|null> $designated
      */
-    private function groupStillHolds(Boardgame $game, TargetRequirement $requirement, array $designated): bool
+    public function groupStillHolds(Boardgame $game, TargetRequirement $requirement, array $designated): bool
     {
         $total = 0;
         $locations = [];
