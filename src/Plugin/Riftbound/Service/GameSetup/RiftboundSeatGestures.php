@@ -109,6 +109,9 @@ final readonly class RiftboundSeatGestures
         'add:ready' => 'ready',
         'add:recycle' => 'recycle',
         'add:takeback' => 'takeback',
+        // 383.3.a / 419.3 (task-178) — payer le coût de base d'une capacité qui JOUE sa source : la
+        // seule réponse sans objet qui soit aussi un geste de carte (`#payer-cest-jouer`).
+        'basecost:pay' => 'basecost',
     ];
 
     /**
@@ -277,6 +280,14 @@ final readonly class RiftboundSeatGestures
         // menu contextuel la lit et nomme l'entrée par la carte prêteuse (`context-menu.js` `#emprunter`).
         if (is_string($action['borrowedCardId'] ?? null)) {
             $gesture['borrowedCardId'] = $action['borrowedCardId'];
+        }
+
+        // <a id="payer-cest-jouer"></a>
+        // 383.3.b (task-178) — le PRIX d'un `basecost:pay` qui joue sa source, recopié de l'offre :
+        // le menu le lit pour nommer l'entrée (« Jouer — payer [Fury] »), jamais pour le calculer
+        // (`RiftboundTurnActions` `#payer-cest-jouer`).
+        if (is_array($action['cost'] ?? null)) {
+            $gesture['cost'] = $action['cost'];
         }
 
         if (is_int($action['stepIndex'] ?? null)) {

@@ -656,10 +656,20 @@ question qui désigne dans CE Trash ajoute un bandeau (`.rb-trash__ask`, `trash.
 c'est ce qui distingue « je regarde » de « je choisis ». Un clic répond une fois (`remaining` décroît) ; les
 non-éligibles n'ont aucun style (§12.13).
 
+<a id="jouer-depuis-le-trash-au-menu"></a>
+**Jouer une carte du Trash en payant sa capacité** (383.3.a, 419.3, task-178) : quand l'attente `pay` d'un coût de
+base optionnel est ouverte et que payer JOUE la source (« *you may pay [Fury] to play me* », `Flame Chompers`), la
+carte du Trash — sur la case comme dans le tiroir ouvert — porte au menu contextuel « Jouer — payer 1 Fury », qui
+compose `basecost:pay:{instance}` (`context-menu.js` `#payer-cest-jouer`). Le prix est celui que `gestures` sert
+(`cost`, le coût de base), écrit comme le panneau de paiement l'écrit ; l'entrée n'existe que quand le pool couvre,
+et « Décliner » reste au panneau des réponses. Dans le tiroir, le menu est posé DANS l'`offcanvas`, qui piège le
+focus (`#dans-le-tiroir`).
+
 **Reste ouvert** : un `[Flow]` impayable est ABSENT du Trash et non grisé — une carte du Trash n'a aucun
 `unplayable`, et le servir demanderait au moteur un verdict de jeu depuis le Trash que `RiftboundPlayableCards`
-ne calcule pas aujourd'hui (une projection NON dérivée) ; `Immortal Phoenix` et `Death from Below` (419.3)
-n'ont toujours pas de producteur. Les trois composants neufs (`.rb-chain__choices`, `.rb-trash__grid`,
+ne calcule pas aujourd'hui (une projection NON dérivée) ; de même, l'entrée « Jouer — payer » est ABSENTE et non
+grisée tant que le pool ne couvre pas. `Immortal Phoenix` porte la même entrée mais n'a pas de plateau pré-monté ;
+`Death from Below` (419.3) n'a toujours pas de producteur. Les trois composants neufs (`.rb-chain__choices`, `.rb-trash__grid`,
 `.rb-trash__ask`) sont à remonter au design.
 
 ### Ce que l'écran ne sait pas encore faire

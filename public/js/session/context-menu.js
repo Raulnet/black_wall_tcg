@@ -65,6 +65,8 @@ import { runeActionId } from './runes.js';
 import { targetActionId } from './target.js';
 import { choiceActionId } from './discard.js';
 import { hideActionId } from './hidden.js';
+import { baseCostActionId } from './answers.js';
+import { remainingCostLine } from './translate.js';
 
 /** Les libellés, en français, dans le style des `HINT` des autres modules — jamais une traduction
  *  d'identifiant de moteur (`translate.js` : « le client imprime l'identifiant »), mais le nom du
@@ -88,6 +90,9 @@ export const LABELS = {
     // Trash recyclé) : le menu dit le GESTE de la question, désigner, comme `designate.js`.
     discard: 'Désigner',
     info: 'Détail de la carte',
+    // 383.3.a / 419.3 — payer le coût de base d'une capacité qui JOUE cette carte : le serveur ne
+    // sert l'entrée que dans ce cas (`#payer-cest-jouer`), donc « Jouer » est ce qu'il nomme.
+    basecost: 'Jouer — payer',
 };
 
 /** La règle de chaque geste composé par l'écran, quand `gestures` ne la sert pas (Info, défausse). */
@@ -143,6 +148,27 @@ export function declaredCost(gesture) {
     }
 
     return null;
+}
+
+/**
+ * <a id="payer-cest-jouer"></a>
+ * **Le PRIX servi d'une entrée « Jouer — payer »** (task-178) : `gesture.cost` est le coût de base de
+ * la capacité (383.3.b), `{energy, power}` dans la forme de `awaiting.detail`, et il est écrit comme
+ * le panneau de paiement l'écrit (`translate.js remainingCostLine()`) — « 1 Fury », jamais un calcul.
+ * Une entrée sans `cost` n'a pas de suffixe.
+ *
+ * @param {?object} gesture
+ * @returns {string}
+ */
+export function priceSuffix(gesture) {
+    const cost = gesture?.cost ?? null;
+    if (cost === null || typeof cost !== 'object') {
+        return '';
+    }
+
+    const parts = remainingCostLine(cost).parts.map((part) => part.text);
+
+    return parts.length === 0 ? ' 0' : ` ${parts.join(' · ')}`;
 }
 
 /** Ce que l'entrée dit du coût déclaré — `#les-couts-declares`. */
@@ -209,6 +235,10 @@ export function actionIdFor(gesture, instanceId, openStepIndex = null) {
     }
     if (['exhaust', 'ready', 'recycle', 'takeback'].includes(kind)) {
         return runeActionId(kind, instanceId);
+    }
+    if (kind === 'basecost') {
+        // `#payer-cest-jouer` — la seconde porte du `pay` du panneau des réponses (`answers.js`).
+        return baseCostActionId('pay', instanceId);
     }
     if (kind === 'info') {
         return null;
@@ -322,7 +352,7 @@ export function entriesFor(gestures, context = {}) {
         // 805 — APRÈS la destination, parce que l'entrée se lit « Jouer *où*, *comment* » : deux
         // entrées d'une même carte ne diffèrent que par ce dernier mot, donc le mettre au milieu
         // les rendrait indistinguables au premier coup d'œil.
-        const declared = costSuffix(declaredCost(gesture));
+        const declared = costSuffix(declaredCost(gesture)) + priceSuffix(gesture);
         const borrowed = borrowedOf(gesture);
         const lender = borrowed === null ? '' : borrowedLabel(borrowed, context.cardNames ?? new Map());
 
@@ -558,7 +588,12 @@ export class ContextMenu {
             menu.append(this.item(entry, node, instanceId));
         }
 
-        document.body.append(menu);
+        // <a id="dans-le-tiroir"></a>
+        // Une carte d'un TIROIR ouvert (le Trash, `trash.js`) garde son menu DANS le tiroir : un
+        // `offcanvas` de Bootstrap piège le focus (`focustrap`), donc une entrée posée hors de lui ne
+        // recevrait jamais le focus et `Entrée` n'y enverrait rien — mesuré au premier passage e2e
+        // de la task-178. Partout ailleurs, le `body`.
+        (node.closest('.offcanvas.show') ?? document.body).append(menu);
         this.menu = menu;
         this.keepInView(menu, x, y);
         menu.querySelector('button:not(:disabled)')?.focus();

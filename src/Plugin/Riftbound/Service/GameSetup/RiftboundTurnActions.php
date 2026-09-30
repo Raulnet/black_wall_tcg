@@ -460,7 +460,7 @@ final readonly class RiftboundTurnActions
      *                                               déjà filtrée par siège et par sorte d'arrêt
      *                                               ({@see RiftboundOptionalBaseCost::pendingOn()})
      *
-     * @return list<array{id: string, type: string, rule: string, instanceId?: string, cardId?: string}>
+     * @return list<array{id: string, type: string, rule: string, instanceId?: string, cardId?: string, cost?: array{energy: int, power: array<string, int>}}>
      */
     public function forPayment(
         array $base = self::NOTHING,
@@ -509,15 +509,32 @@ final readonly class RiftboundTurnActions
         // la sous-tranche 5.3. C'est l'asymétrie de `choice` (422.1.a) relue d'un cran :
         // `RiftboundSeatGestures` `#deux-questions-hors-offre` la range hors du menu parce que ses
         // candidates sont une main ; celle-ci en sort parce que sa cible n'est pas une carte.
+        //
+        // <a id="payer-cest-jouer"></a>
+        // **419.3 — sauf quand payer, c'est JOUER la source** (task-178, « *you may pay [Fury] to
+        // play me* ») : la carte n'est pas au Battlefield, elle attend au Trash que son contrôleur
+        // la joue, et la réponse `pay` la déplace. Là — et là seulement — `pay` porte l'instance et
+        // le PRIX (le coût de base, 383.3.b), ce qui en fait l'entrée « Jouer » du menu de la carte
+        // ({@see RiftboundSeatGestures} `#payer-cest-jouer`). `decline` reste sans objet.
         if ($optionalCost !== null) {
             $instanceId = $optionalCost->item->sourceInstanceId();
 
             if ($optionalCost->covered) {
-                $actions[] = [
+                $pay = [
                     'id' => self::payBaseCostActionId($instanceId),
                     'type' => AwaitingKind::Pay->value,
                     'rule' => '383.3.a',
                 ];
+
+                if ($optionalCost->playsItsSource) {
+                    $resources = $optionalCost->cost->resources;
+                    $domain = $resources->powerDomain();
+                    $power = $domain !== null && $resources->power > 0 ? [$domain => $resources->power] : [];
+                    $pay['instanceId'] = $instanceId;
+                    $pay['cost'] = ['energy' => $resources->energy, 'power' => $power];
+                }
+
+                $actions[] = $pay;
             }
 
             $actions[] = [

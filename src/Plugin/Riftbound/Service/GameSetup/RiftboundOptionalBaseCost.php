@@ -96,7 +96,39 @@ final readonly class RiftboundOptionalBaseCost
                 $item->instanceId,
             ));
 
-        return new PendingOptionalCost($item, $cost, $this->payable($board, $seatIndex, $item, $cost));
+        return new PendingOptionalCost(
+            $item,
+            $cost,
+            $this->payable($board, $seatIndex, $item, $cost),
+            $this->playsItsSource($board, $item),
+        );
+    }
+
+    /**
+     * **419.3 — la capacité de cet item JOUE-t-elle sa propre source ?** ({@see PendingOptionalCost}
+     * `#elle-joue-sa-source`) : un pas de Limited Play posé sur la source (« *play me* »).
+     */
+    private function playsItsSource(Boardgame $board, ChainItem $item): bool
+    {
+        $card = $board->findCard($item->sourceInstanceId());
+
+        if ($item->sourceAbilityIndex === null || $card === null) {
+            return false;
+        }
+
+        $effect = $this->effects->compileAbility(
+            $item->borrowedCardId ?? $card->cardId,
+            $item->sourceAbilityIndex,
+            $item->sourceAbilitySection,
+        )->effect;
+
+        foreach ($effect === null ? [] : $effect->steps as $step) {
+            if ($step->onSource && $step->isLimitedPlay()) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /**

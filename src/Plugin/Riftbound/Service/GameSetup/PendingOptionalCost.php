@@ -51,6 +51,14 @@ final readonly class PendingOptionalCost
         public ChainItem $item,
         public ActivationCosts $cost,
         public bool $covered,
+        /**
+         * <a id="elle-joue-sa-source"></a>
+         * **419.3 — le pas que ce coût débloque JOUE la source elle-même** (task-178, « *you may pay
+         * [Fury] to play me* ») : payer, c'est jouer cette carte, donc la réponse `pay` est aussi un
+         * geste SUR elle — l'entrée « Jouer » du menu contextuel de la carte au Trash
+         * ({@see RiftboundTurnActions} `#pas-un-geste-de-carte`).
+         */
+        public bool $playsItsSource = false,
     ) {
     }
 }

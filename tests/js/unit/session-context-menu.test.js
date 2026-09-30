@@ -281,3 +281,25 @@ test('chaque coût additionnel servi a son entrée — `[Repeat]` d’un sort n�
     assert.equal(new Set(entries.slice(0, 4).map((entry) => entry.label)).size, 4, 'quatre formes, quatre libellés');
     assert.equal(declaredCost({ kind: 'play', unavailable: null, destination: 'base' }), null);
 });
+
+test('383.3.a / 419.3 — « Jouer — payer » compose `basecost:pay:` et dit le PRIX servi (task-178)', () => {
+    // Le serveur ne sert `basecost` que sur la carte que payer fait JOUER (`Flame Chompers` au
+    // Trash) : le mot « Jouer » est donc ce qu'il nomme, et le prix est recopié, jamais calculé.
+    const chompers = 'p0:ogn-006-298:2';
+    const [entry] = entriesFor(
+        [{ kind: 'basecost', rule: '383.3.a', unavailable: null, cost: { energy: 0, power: { fury: 1 } } }],
+        { instanceId: chompers },
+    );
+
+    assert.equal(entry.label, 'Jouer — payer 1 Fury');
+    assert.equal(entry.actionId, `basecost:pay:${chompers}`);
+    assert.equal(entry.rule, '383.3.a');
+    assert.equal(entry.disabled, false);
+
+    // Un prix à deux colonnes (`Immortal Phoenix`, [1][Fury]) se lit comme le panneau de paiement.
+    const [phoenix] = entriesFor(
+        [{ kind: 'basecost', rule: '383.3.a', unavailable: null, cost: { energy: 1, power: { fury: 1 } } }],
+        { instanceId: 'p0:ogn-037-298:0' },
+    );
+    assert.equal(phoenix.label, 'Jouer — payer 1 Energy · 1 Fury');
+});

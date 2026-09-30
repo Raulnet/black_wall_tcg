@@ -151,7 +151,7 @@ export function verbAction(kind, verb, detail, projection) {
     if (kind === 'pay') {
         const pending = pendingInstance(projection);
 
-        return pending !== null && (verb === 'pay' || verb === 'decline') ? `basecost:${verb}:${pending}` : null;
+        return pending !== null && (verb === 'pay' || verb === 'decline') ? baseCostActionId(verb, pending) : null;
     }
 
     if (verb !== 'accept' && verb !== 'decline') {
@@ -167,6 +167,19 @@ export function verbAction(kind, verb, detail, projection) {
     const asked = detail?.memberInstanceId ?? detail?.sourceInstanceId ?? null;
 
     return typeof asked === 'string' && asked !== '' ? `rescost:${verb}:${asked}` : null;
+}
+
+/**
+ * 383.3.a — `basecost:pay:{instance}` / `basecost:decline:{instance}`, la grammaire de
+ * `RiftboundTurnActions::payBaseCostActionId()`. Exportée pour la SECONDE porte du même `pay` : le
+ * menu contextuel d'une carte que payer fait jouer (`context-menu.js` `#payer-cest-jouer`).
+ *
+ * @param {'pay'|'decline'} verb
+ * @param {string} instanceId la SOURCE de la capacité
+ * @returns {string}
+ */
+export function baseCostActionId(verb, instanceId) {
+    return `basecost:${verb}:${instanceId}`;
 }
 
 /** 204.3.b — un bouton par montant de la borne SERVIE, jamais au-delà. */

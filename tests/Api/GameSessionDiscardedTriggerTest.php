@@ -69,12 +69,23 @@ final class GameSessionDiscardedTriggerTest extends WebTestCase
             $awaiting['detail'],
             '383.3.b — le prix est [Fury] et le pool ne le couvre pas encore',
         );
-        self::assertNotNull($this->trashCard($client, $sessionId), 'la carte est au Trash pendant la question');
+        self::assertSame(
+            [],
+            $this->trashCard($client, $sessionId)['gestures'] ?? null,
+            'pas d’entrée « Jouer » tant que le pool ne couvre pas : une offre doit être vraie',
+        );
 
         // 164.2.b — recycler la rune Fury ajoute [Fury] au pool : `pay` entre dans l'offre.
         $this->act($client, $sessionId, 'add:recycle:' . self::FURY_RUNE);
         $projection = $this->projection($client, $sessionId);
         self::assertSame(['pay', 'decline'], $projection['awaiting']['detail']['answers']);
+
+        // E1-T3 — la carte du Trash porte l'entrée que le menu contextuel compose en
+        // `basecost:pay:{instance}`, avec le PRIX servi (383.3.b).
+        self::assertContains(
+            ['kind' => 'basecost', 'rule' => '383.3.a', 'unavailable' => null, 'cost' => ['energy' => 0, 'power' => ['fury' => 1]]],
+            $this->trashCard($client, $sessionId)['gestures'] ?? [],
+        );
 
         $this->act($client, $sessionId, 'basecost:pay:' . self::CHOMPERS);
 
