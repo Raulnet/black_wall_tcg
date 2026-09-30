@@ -50,10 +50,9 @@ use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
  *
  * « *When I attack, you may pay [1] to give a unit here -1 [M] this turn* » — un coût optionnel en
  * **ressources**, la seule forme que cette tranche ouvre (les autres sont refusées **par leur
- * nom**, `RiftboundEffectCompilerTest`). Sa jumelle `Mask Mother` (ven-094-166) entre dans la
- * couverture le même jour et **n'atteint pas ce chemin** : elle écoute sa propre défausse, et
- * `card_discarded` ne fait pas de *look-back* (`GameEvent::looksBack()` ne le concède qu'à
- * `permanent_killed`), donc sa capacité ne part jamais depuis le Trash.
+ * nom**, `RiftboundEffectCompilerTest`). Sa jumelle `Mask Mother` (ven-094-166) écoute sa propre
+ * défausse, donc depuis le Trash où la défausse la pose (383.2.c.1, task-178 —
+ * `DiscardedIntoTheTrashTest`).
  *
  * <a id="le-cycle"></a>
  * ## Ce que le fichier déroule

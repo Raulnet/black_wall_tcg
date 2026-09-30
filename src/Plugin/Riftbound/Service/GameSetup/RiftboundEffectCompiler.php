@@ -68,6 +68,7 @@ use App\Plugin\Riftbound\Game\Play\ActivationRecycle;
 use App\Plugin\Riftbound\Game\Play\ActivationRestriction;
 use App\Plugin\Riftbound\Game\Play\AdditionalCost;
 use App\Plugin\Riftbound\Game\Play\AmbushPermission;
+use App\Plugin\Riftbound\Game\Play\BaseCostWaiver;
 use App\Plugin\Riftbound\Game\Play\CardAdditionalCost;
 use App\Plugin\Riftbound\Game\Play\CardCost;
 use App\Plugin\Riftbound\Game\Play\LimitedPlay;
@@ -1859,11 +1860,14 @@ final readonly class RiftboundEffectCompiler
                 $listener = $listener->fromTheTrash();
             }
 
-            $listeners[] = match (true) {
-                $dependent => $listener->underEmpoweredStatus(),
-                $legion => $listener->underLegionCondition(),
-                default => $listener,
-            };
+            // 383.2.c.1 — `#elle-arrive-au-trash` : la clause dont le fait pose la source au Trash.
+            foreach ($listener->splitAtTheTrash(self::arrivingInTheTrash($listener)) as $heard) {
+                $listeners[] = match (true) {
+                    $dependent => $heard->underEmpoweredStatus(),
+                    $legion => $heard->underLegionCondition(),
+                    default => $heard,
+                };
+            }
         }
 
         return $listeners;
@@ -3122,7 +3126,7 @@ final readonly class RiftboundEffectCompiler
                 ];
             }
 
-            return [null, $this->optionalBaseCost($cost), $node['then'] ?? null];
+            return [null, $this->optionalBaseCost($cost), self::pricedByTheBaseCost($node['then'] ?? null)];
         }
 
         // 356.7 — un coût composite (« *pay [E]1 AND exhaust me* ») demanderait de payer deux
@@ -4053,6 +4057,36 @@ final readonly class RiftboundEffectCompiler
     }
 
     /**
+     * <a id="le-prix-du-jeu"></a>
+     * **419.3.b — « *you may pay [Fury] TO PLAY ME* » : le coût de base de la capacité EST le prix
+     * du jeu** (task-178). « *Treat all steps of Play as normal, except as noted by the game effect
+     * creating this Limited Play Effect* » — et l'effet le note : la capacité dit ce qu'on paie pour
+     * jouer la carte, le coût de base que la 383.3.b fait payer à la finalisation. Le Play qui suit
+     * ne fait donc pas payer une seconde fois le coût imprimé de la carte : ses coûts de base sont
+     * mis à zéro (356.1.b, `BaseCostWaiver::All`), et un coût additionnel éventuel reste dû.
+     *
+     * Lu sur la FORME : la conséquence d'un « *you may pay [ressources]* » de tête est un `play` de
+     * la source elle-même, sans « *ignoring* » déjà écrit. `Flame Chompers` (« *pay [Fury] to play
+     * me* ») et `Immortal Phoenix` (« *pay [1][Fury] to play me from your trash* ») en sont les deux
+     * occupants ; « *play me* » payé DEUX fois rendait l'un et l'autre injouables sur un pool que
+     * leur prix couvre.
+     */
+    private static function pricedByTheBaseCost(mixed $then): mixed
+    {
+        if (!is_array($then) || ($then['kind'] ?? null) !== 'action'
+            || ($then['effectId'] ?? null) !== ExecutableEffect::Play->value
+            || ($then['target']['reference']['role'] ?? null) !== self::SELF_ROLE
+            || ($then['ignoresCost'] ?? null) !== null
+        ) {
+            return $then;
+        }
+
+        $then['ignoresCost'] = BaseCostWaiver::All->value;
+
+        return $then;
+    }
+
+    /**
      * <a id="le-trash-se-decrit"></a>
      * **385.2 — « *Triggered Abilities outside of the Board will self-describe their context* »**
      * (task-158) : l'exemple de la règle est `Super Mega Death Rocket!` — « *… to return this FROM
@@ -4073,6 +4107,27 @@ final readonly class RiftboundEffectCompiler
         return ($node['kind'] ?? null) === 'action'
             && ($node['target']['reference']['role'] ?? null) === self::SELF_ROLE
             && ($node['fromZone']['zoneId'] ?? null) === 'trash';
+    }
+
+    /**
+     * <a id="elle-arrive-au-trash"></a>
+     * **383.2.c.1 — « *it is evaluated … if it enters that zone at the same time that its Trigger's
+     * condition is met* »** (task-178) : lu sur la FORME de la Condition, jamais sur un nom — un
+     * sujet `self` (« *me* », « *this* ») et un fait qui pose son objet au Trash
+     * (`GameEvent::arrivesInTheTrash()`). `Flame Chompers` (« *When you discard me* ») en est
+     * l'exemple ; la 385.2 n'y a rien à « décrire », la carte est au Trash parce que le fait l'y a
+     * mise. Une Condition à plusieurs faits n'y déplace que ceux-là
+     * (`TriggerListener` `#elle-arrive-au-trash`).
+     *
+     * @return list<GameEvent>
+     */
+    private static function arrivingInTheTrash(TriggerListener $listener): array
+    {
+        if ($listener->object !== TriggerSubject::OBJECT_SELF) {
+            return [];
+        }
+
+        return array_values(array_filter($listener->events, static fn (GameEvent $e): bool => $e->arrivesInTheTrash()));
     }
 
     /**

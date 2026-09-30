@@ -1358,6 +1358,18 @@ enum GameEvent: string
     }
 
     /**
+     * <a id="arrive-au-trash"></a>
+     * **Ce fait POSE-t-il son objet au Trash ?** (383.2.c.1, task-178) — `true` pour la seule
+     * défausse : la 422 envoie la carte de la main au Trash, et « *When you discard me* » se remplit
+     * à l'instant où elle y entre. La mort n'en est pas, bien qu'elle finisse au Trash : la 808.1.d.2
+     * pose sa capacité AVANT le déplacement, depuis le Board, et `looksBack()` la rattrape là.
+     */
+    public function arrivesInTheTrash(): bool
+    {
+        return $this === self::CardDiscarded;
+    }
+
+    /**
      * L'événement, ou `null` si aucun pas de ce moteur ne le produit.
      *
      * `tryFrom()` sous un autre nom, et il porte le sens : « ça n'arrive pas ici » est une réponse

@@ -173,6 +173,11 @@ final readonly class TriggerListener
          * its context* » : son effet agit sur « *this* » depuis le Trash, et c'est ce qui la fait
          * écouter là — le compilateur le lit sur l'effet (`RiftboundEffectCompiler`
          * `#le-trash-se-decrit`), le détecteur balaie les Trashes pour elle seule.
+         *
+         * **383.2.c.1 — et la clause dont le fait POSE la source au Trash** (task-178) : « *When
+         * you discard me* » (`Flame Chompers`) se remplit à l'instant où la carte y entre, et c'est
+         * de là qu'elle l'évalue ; le compilateur le lit sur la Condition
+         * (`RiftboundEffectCompiler` `#elle-arrive-au-trash`, `#elle-arrive-au-trash` ci-dessous).
          */
         public bool $listensFromTrash = false,
         /**
@@ -538,9 +543,44 @@ final readonly class TriggerListener
     /** La même capacité, écoutée depuis le Trash (`#depuis-le-trash`). */
     public function fromTheTrash(): self
     {
+        return $this->heardFrom($this->events, true);
+    }
+
+    /**
+     * <a id="elle-arrive-au-trash"></a>
+     * **383.2.c.1 — la clause dont le fait ENVOIE la source au Trash y est entendue** (task-178) :
+     * « *When you discard me* » se remplit à l'instant même où la carte entre au Trash, et c'est là
+     * qu'elle l'évalue. Les faits `$arriving` écoutent donc depuis le Trash, les autres de la même
+     * clause restent au Board — `Scrapheap` (« *When this is played, discarded, or killed* ») garde
+     * son jeu et sa mort où ils étaient, et seule sa défausse change de zone. Un fait ne se range
+     * jamais des deux côtés, donc la capacité ne part pas deux fois.
+     *
+     * @param list<GameEvent> $arriving
+     *
+     * @return list<self> la capacité, découpée — elle-même quand aucun de ses faits n'arrive au Trash
+     */
+    public function splitAtTheTrash(array $arriving): array
+    {
+        $trash = array_values(array_filter($this->events, static fn (GameEvent $e): bool => in_array($e, $arriving, true)));
+        if ($trash === [] || $this->listensFromTrash) {
+            return [$this];
+        }
+
+        $board = array_values(array_filter($this->events, static fn (GameEvent $e): bool => !in_array($e, $trash, true)));
+
+        return $board === []
+            ? [$this->heardFrom($trash, true)]
+            : [$this->heardFrom($board, false), $this->heardFrom($trash, true)];
+    }
+
+    /**
+     * @param list<GameEvent> $events
+     */
+    private function heardFrom(array $events, bool $fromTrash): self
+    {
         return new self(
             $this->abilityIndex,
-            $this->events,
+            $events,
             $this->role,
             $this->object,
             $this->location,
@@ -562,7 +602,8 @@ final readonly class TriggerListener
             departsFromHere: $this->departsFromHere,
             firstOfTheGame: $this->firstOfTheGame,
             lacksTags: $this->lacksTags,
-            listensFromTrash: true,
+            listensFromTrash: $fromTrash,
+            attachedTags: $this->attachedTags,
         );
     }
 
