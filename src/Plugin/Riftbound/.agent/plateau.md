@@ -180,55 +180,36 @@ composant (`.agent/frontend.md` : on surcharge ce qui n'existe nulle part, jamai
 dirait autrement).
 
 <a id="unite-blessee"></a>
-**SIX ÉTATS D'UNE UNITÉ SONT SERVIS ET AUCUN N'EST DESSINÉ — et un SEPTIÈME n'est pas même servi.** Pour les cinq premiers la donnée est
-là et l'écran la pose sur le nœud (`board.js` `#la-garnison`, `cards.js` `#la-troisieme-marque` —
-elle décrit l'objet rendu, aucun geste ne la lit) ; **aucun pixel ne la rend**. Le sixième est servi
-et **même pas posé** — la task-70 n'a écrit aucune ligne de JS :
+### L'état d'une unité se LIT sur la carte — un nombre, des mots, des onglets
 
-| État | Champ servi | Attribut posé | Ce qui le distingue des autres |
-|---|---|---|---|
-| **blessée** | `damage` (143.1) + `might` (142.4.b) | `data-damage` / `data-might` | un **couple** et pas un chiffre : 2 dégâts sur 3 de Might et 2 sur 5 ne sont pas le même état, donc servir le numérateur sans le dénominateur serait pire que rien |
-| **renforcée** | `might` seule | `data-might` | la Might bouge **sans** qu'aucun dégât soit marqué — et sous un mot-clef accordé elle ne monte que **pendant un Combat** (807.1.d.1), donc la même unité affiche 3 tout le tour puis 6 le temps d'un Showdown. **Depuis la task-64 elle monte aussi avec l'XP du contrôleur** (`[Level N]`, 824.1.c) : une unité inchangée gagne sa Might quand son joueur franchit un seuil, et la reperd s'il dépense (730.2) — la seule des causes de ce tableau qui ne soit **écrite nulle part sur la carte rendue** |
-| **porteuse d'un compteur** | `buffed` (426, 704) | `data-buffed`, par **présence** | un compteur est un **objet** posé sur la carte, pas un nombre : la 702.2.b le dépense, la 705 l'emporte, un déclenchement l'écoute. **Depuis la task-148 il peut y en avoir PLUSIEURS** (426.1.b.2, schéma 1.58, `Lee Sin, Ascetic`) et le **compte n'est servi nulle part** : `buffed` reste un booléen, donc deux unités à un et à trois compteurs se lisent pareil — une spécification doit trancher si le compte voyage (`buffs`) et ce que la carte en montre |
-| **équipée** | `attachments[]` (718, 719) avec `mightBonus` | `data-attachments="{n}"` | une ou plusieurs **autres cartes** posées dessous — la 434.1.b décrit un **empilement** dont seuls les Effect Texts et les Might Bonuses dépassent, pas une pastille ; la 434.1.b.1 ajoute qu'il peut y en avoir plusieurs et que leur ordre ne veut rien dire |
-| **Empowered** | `empowered` (441.1.a) | `data-empowered`, par **présence** | il ne pèse sur **aucun nombre servi** : ce qu'il change est ce que la carte **fait** (828.1.b.1), donc deux unités identiques sur toutes les colonnes ne jouent pas pareil — sauf quand une Empowered Ability fait monter la `might`, et alors les deux marques bougent **ensemble**, pour la même cause |
-| **Stunned** | `stunned` (423.1.a) | **aucun** — rien ne le pose | le seul dont le rendu devra dire **le contraire** du nombre servi à côté : la 423.1.b retire sa Might de la **somme** de Combat (465.2.a/b) et la 423.1.c la garde ENTIÈRE pour mourir, donc une unité Stunned de 5 Might affiche 5, ne frappe pas, et meurt toujours à 5 dégâts. Il tombe au 3d du ménage de fin de TOUR (423.1.a.2), donc il dure un tour entier et pas un Combat |
-| **interdite de Move** | **rien** — la restriction n'est dans aucun champ | **aucun** | le seul de ce tableau dont la donnée elle-même ne voyage pas : ce que l'écran voit est l'**ABSENCE** du geste — une unité sous restriction (144, task-76) n'a aucun `move:` dans son offre, absent et jamais grisé. Elle expire à la **317.2.c** quand le Stun qui l'accompagne tombe au 3d (423.1.a.2), donc les deux peuvent diverger le jour où une carte n'écrira que l'une des deux |
+**Les sept états d'une unité sont rendus aux deux Locations du Board** (task-177), par une seule fonction
+(`reading.js applyUnit()`, appelée par `cards.js applyState()`) sur ce que `RiftboundUnitState` sert à la
+garnison et à la Base (`src/Plugin/Riftbound/.agent/routing.md#ce-que-lecran-lit`). Chaque composant est
+**absent du thème** et vit dans `public/css/rb-bd-unit.css` — à remonter au design sous ces noms :
 
-**Ce qu'une spécification doit trancher** : **cinq** producteurs différents font bouger la même
-`might` (un `+X this turn` 477.3, un compteur 703, un Might Bonus d'attaché 137, une Empowered
-Ability, et depuis la task-64 un **niveau d'XP** 824.1.c), donc un écran qui les dessinerait
-séparément afficherait deux fois le même fait. Le cinquième est le seul dont la cause vive sur le
-**joueur** et non sur l'objet — l'XP est déjà servi (`seats[i].xp`) et déjà une remontée ouverte
-(`#lxp-nest-pas-dessinee`), donc « la Might a monté » et « le seuil est atteint » sont deux faits que
-l'écran devra relier sans les compter deux fois.
+| État | Rendu | Composant |
+|---|---|---|
+| Might courante, écart à l'imprimée | UN nombre au coin libre, ▲/▼ et la couleur (§17) | `.rb-bd__stat`, `.is-up` / `.is-down` |
+| blessée (143.1) | le couple « dégâts / Might » à la même place — une marque, jamais deux | `.rb-bd__stat-dmg` |
+| les causes de la Might | au panneau `I`, sous la fiche de corpus (`preview.js` `#les-causes-au-panneau`) | `.rb-bd-causes` |
+| Stunned (423.1.b) | le mot « stun · ne frappe pas », le chiffre intact (423.1.c) | `.rb-bd__mark--stun` |
+| Empowered, compteur(s) de Buff | « empowered », « buff » ou « buff ×N » (426.1.b.2) | `.rb-bd__mark--emp`, `--buff` |
+| équipée (434.1.b) | un onglet par attaché À CÔTÉ du porteur, nom et Might Bonus, borné à deux puis « +N » | `.rb-bd__attached` |
+| interdite de Move (144) | rien sur la carte : l'entrée « Déplacer » du menu, grisée avec `move_forbidden` | — |
 
-**Stunned n'est PAS un sixième producteur de `might`**, et c'est ce qui en fait un cas à part dans
-cette liste : il ne déplace aucun nombre servi, il annule une contribution que ce payload ne porte
-pas. L'écran devra donc dire « *cette unité ne frappera pas* » **sans toucher au chiffre affiché** —
-la seule marque de ce tableau dont le rendu contredirait la colonne d'à côté si on la lisait comme
-les autres.
+**Les onglets d'attachés dépassent À CÔTÉ et non dessous**, écart nommé à la maquette de la T0 : une bande
+de garnison n'a qu'une hauteur de carte. Un onglet porte l'`instanceId` de l'attaché, donc il se désigne, se
+consulte et porte ses gestes comme toute carte.
 
-**Et la SEPTIÈME ligne ne demande peut-être RIEN au serveur**, ce qu'une spécification doit trancher
-avant d'ajouter un champ : une unité interdite de Move n'a pas de `move:` dans ses `gestures`, donc
-l'écran sait déjà qu'elle ne bougera pas — ce qu'il ne sait pas est **pourquoi**, et c'est la même
-question que `#pourquoi-pas-jouable` pose pour une carte de main. Servir un motif ici demanderait
-l'équivalent d'`unplayable` sur une unité du Board, que ce payload n'a nulle part (voir
-`[data-playable]` plus bas). Elle est nommée avec les six autres parce que c'est le même écran et le
-même geste de lecture — pas parce qu'elle attend la même chose.
+**Ce qui reste ouvert** : `mightCauses` nomme l'imprimée, le Buff et chaque attaché, et sert le reste des
+couches (`+X this turn`, un mot-clef de Combat, une Empowered Ability, un `[Level N]`) en UNE entrée
+`effects` — le décomposer demande au `LayersResolver` de rendre sa trace, un chantier de moteur.
 
 <a id="lxp-nest-pas-dessinee"></a>
-**L'XP D'UN JOUEUR EST SERVI ET AUCUN PIXEL NE LE REND** (task-61 T1). `projection.seats[i].xp`
-porte l'XP marqué sur le joueur (730.1), **toujours présent** et servi aux deux sièges — la 729.2 en
-fait de l'Information Publique. Ce qu'une spécification doit trancher :
-
-- **où il se pose.** Ce n'est pas un point de victoire : la piste de score (`.rb-bd__rail`, section
-  27) compte ce qui gagne la partie (469), l'XP est une **ressource** (729) que la 317.2.d ne fait
-  pas tomber à l'Expiration Step et qui se dépense (730.2). Le poser sur le rail ferait lire « ce joueur
-  est plus proche de gagner » ;
-- **avec quoi il se lit.** Douze cartes du corpus portent `[Level X]` (824), une passive dont la
-  condition est une **comparaison sur ce nombre** : le jour où elle sera écrite, l'écran devra dire
-  *quel seuil* est franchi, pas seulement le compteur. La donnée est là, le seuil ne l'est pas.
+**L'XP D'UN JOUEUR SE POSE AVEC SES RESSOURCES** (task-177, ⚖️ n°5) : une quatrième `.rb-runes__stat`
+(`[data-xp]`) dans la colonne des compteurs de runes, aux deux sièges (729.2) — jamais sur la piste de score,
+qui compte ce qui gagne (469). Le seuil d'un `[Level N]` se lit sur l'unité qu'il fait monter, par la cause
+`effects` du panneau `I`, sans être nommé à part (voir ci-dessus).
 
 <a id="le-panneau-des-reponses"></a>
 **LE PANNEAU DES RÉPONSES — toute réponse sans carte est un bouton du bandeau** (task-172,
@@ -341,12 +322,10 @@ désignation les marque là où elles sont (`#designer-partout`). Aucune liste n
 geste est celui que `Cull the Weak` fait jouer à un humain (`tuer-une-unite`).
 
 <a id="un-tour-supplementaire"></a>
-**UN TOUR SUPPLÉMENTAIRE NE SE VOIT NULLE PART** (task-150, schéma 1.61, **zéro ligne de JS**). `Time
-Warp` insère un tour dans la file (735-738, `Boardgame` `#la-file-des-tours`), et l'écran de tour
-dessine le Turn Player et la phase — rien ne dit que ce tour-ci est un tour **inséré** ni qui joue
-après lui. `state.turnQueue` est servi brut (ADR 0012) et la projection n'en porte rien. Ce qu'une
-spécification doit trancher : où se lit « *tour supplémentaire* » (le marqueur « \* » de la 738), et
-si l'écran montre la file entière ou seulement le prochain siège.
+**UN TOUR SUPPLÉMENTAIRE SE LIT DANS LE BANDEAU** (task-177, ⚖️ n°6) : « T7\* » — l'astérisque de la 738,
+`.rb-turnbar__extra` sur `[data-turn]` — et « puis {siège} » (`.rb-turnbar__next`, `[data-turn-next]`) tant
+que la file est déformée. Le « \* » est STOCKÉ (`additionalTurn`, schéma 1.71,
+[ADR 0104](../../../../docs/adr/0104-schema-1-71-ce-que-le-pas-a-montre.md)) : la file seule ne le dit pas.
 
 <a id="chaque-joueur-regarde-au-navigateur"></a>
 **LE LOT DE L'ADVERSAIRE SE RÉPOND AU PANNEAU** (task-150, `Promising Future`) : la question de la
@@ -356,12 +335,10 @@ attente `choice` au milieu de la résolution d'un sort qui peut être ADVERSE, s
 (« *chooses one* » n'est pas un « you may ») ; le plateau `lot-regarde` y mène un humain sur sa carte.
 
 <a id="une-valeur-de-prevent"></a>
-**UNE VALEUR DE PREVENT NE SE VOIT NULLE PART** (task-151, schéma 1.62, **zéro ligne de JS**).
-`Ki Barrier` pose un `ActiveEffect` `prevent` qui décroît à chaque dégât absorbé (437.3), et
-`Unyielding Spirit` une fenêtre retardée pour le tour : l'écran ne dessine ni la valeur restante sur
-l'unité ni la fenêtre. `state.activeEffects` est servi brut (ADR 0012) et la projection n'en porte rien.
-Ce qu'une spécification doit trancher : où se lit « *prévient encore N* » sur une carte, et si la
-fenêtre « *tous les dégâts de sorts et capacités* » se montre au niveau de la partie.
+**UN PREVENT ET LES FENÊTRES DU TOUR SE LISENT LÀ OÙ ILS S'APPLIQUENT** (task-177, ⚖️ n°8) : « prévient N »
+est un mot de l'unité (`.rb-bd__mark--prev`, `units[].prevent`, 437.3) ; les fenêtres qu'un effet retardé ouvre
+à un joueur — `Jayce, Man of Progress`, `Temporal Portal`, `Guerilla Warfare`, `Unyielding Spirit` — sont des
+lignes d'état de son BoardPlayer (`.rb-bp__cond--info`, `seats[i].conditions`), avec leur source et leur règle.
 
 <a id="un-membre-demande"></a>
 **UNE QUESTION « *FOR EACH … YOU MAY* » SE RÉPOND AU PANNEAU, SUR SON MEMBRE** (702.2.b, `Overt Operation`). Le
@@ -431,35 +408,16 @@ panneau (« Accepter » / « Décliner »), la seconde est la défausse ordinair
 dire que la seconde suit un oui.
 
 <a id="ce-quune-revelation-montre"></a>
-**CE QU'UNE RÉVÉLATION MONTRE N'EST SERVI NULLE PART** (task-72 T2, **zéro ligne de JS écrite**).
-Le handler `reveal` (424) présente les N cartes du dessus du Main Deck « *to all players* » et la
-424.1.a.2 les laisse dans leur zone : rien ne bouge, rien n'est marqué, et **`projection` n'en porte
-aucun champ**. C'est le régime de la prédiction (`#predire-au-navigateur`) avec une différence qui
-change tout pour l'écran :
+**CE QU'UN PAS A MONTRÉ SE MONTRE EN SURIMPRESSION** (task-177, ⚖️ n°11, schéma 1.71,
+[ADR 0104](../../../../docs/adr/0104-schema-1-71-ce-que-le-pas-a-montre.md)) : une révélation (424.1) et un
+bannissement (427) notés par le pas qui les a produits (`shownThisStep`) sont servis en `projection.shown` et
+rendus par `shown.js` dans `.rb-shown`, parente de `.rb-chain`, jusqu'au prochain geste du spectateur. Ce n'est
+pas une décision : rien n'entre dans `session_decisions`.
 
-- une **prédiction** ouvre une attente, donc l'écran a un moment où poser la question. Une
-  révélation n'en ouvre aucune — la 424.1.b dit « *does nothing else beyond become temporarily known
-  information* », donc le fait passe **entre deux snapshots** et l'écran ne le voit jamais ;
-- ce qu'elle montre est **public** (424.1, « *to all players* ») là où le dessus d'un deck prédit
-  n'est vu que du siège attendu (108.2.a). Les deux ne se dessinent donc pas au même endroit.
-
-Ce qu'une spécification doit trancher : **où montrer une information publique et temporaire** —
-la 424.1.a.3 la borne à la résolution en cours, donc ce n'est ni un état de carte ni une zone. Le
-journal ne la porte pas non plus, et c'est nommé : une résolution est une tâche du moteur, pas une
-décision (`.agent/database.md`). **Aucun siège CPU n'y mènera** — les 15 nœuds compilables sont dans
-des cartes qu'aucune liste du corpus ne joue.
-
-**ET IL Y A UN TROISIÈME CAS DEPUIS LA TASK-99, le seul dont une PARTIE de la donnée soit servie** :
-la 424.3.a fait présenter la **main d'un autre joueur**, puis y désigner une carte. L'attente `target`
-et ses candidates — publiques, parce que la 424.1 les a présentées « *to all players* »
-(`.agent/routing.md`) — atteignent l'écran, et les candidates sont des faces du panneau des réponses
-(`#designer-partout`, plateau `main-adverse-revelee`, `Mindsplitter` dans `Baron Do Mf Things`) ; ce
-qui ne l'atteint pas est **le reste de la main**, que la révélation a rendu connu tout autant.
-
-Ce qu'une spécification doit trancher **en plus** des deux questions ci-dessus : une main d'en face
-n'a **aucune case** sur ce plateau — l'overlay de main est celui du spectateur (`#touches`, `F9`) —,
-donc la montrer ENTIÈRE, distincte de sa propre main, demande un contenant qui n'existe pas (le B du
-⚖️ n°1 de la task-173).
+**Ce qui reste ouvert** : la **main d'un autre joueur** révélée par la 424.3.a n'a toujours pas de case ; ses
+candidates atteignent le panneau des réponses (`#designer-partout`), et la surimpression montre désormais
+la main ENTIÈRE le temps du pas qui l'a révélée — le contenant durable qu'une main d'en face demanderait
+(le B du ⚖️ n°1 de la task-173) n'existe pas.
 
 <a id="la-pile-a-perdu-son-plateau"></a>
 **LA PILE MIXTE N'A PLUS DE PLATEAU PRÉ-MONTÉ** (task-86, mesuré). §12.13 promet que la
@@ -518,65 +476,32 @@ contextuel (`UnplayableReason` `#ferme`). Les chemins sont tenus par le moteur
 (`SpiritforgedRanksThirtySixToFiftyNineTest`).
 
 <a id="deux-fenetres-du-tour-au-navigateur"></a>
-**CE QUE LA TASK-166 SERT SANS L'AVOIR JAMAIS MONTRÉ** (task-166). Trois formes : la carte du Trash que `Rumble,
-Hotheaded` désigne à l'étape 2 (`#la-seconde-designation`) se désigne dans le tiroir comme toute candidate du Trash
-(`#designer-partout`), mais aucune bulle ne dit « *le Mech que vous jouerez si vous recyclez* » ; les
-deux fenêtres du tour — l'Énergie ignorée de `Jayce, Man of Progress` et le `[Repeat]` accordé par `Temporal Portal` —
-ne se voient qu'à travers le prix et la forme `repeat` que l'offre sert, sans marqueur de la fenêtre elle-même ; et un
-Score que `Tianna Crownguard` interdit n'est signalé nulle part (le Battlefield passe au contrôleur, le compteur de
-points ne bouge pas). Les chemins sont tenus par le moteur (`SpiritforgedRanksSixtyToEightyFourTest`), jamais par le
-navigateur.
+**CE QUE LA TASK-166 SERVAIT SANS LE MONTRER** : les deux fenêtres du tour (`Jayce, Man of Progress`,
+`Temporal Portal`) et le Score que `Tianna Crownguard` interdit (« ne marque pas », `.rb-bp__cond`, 471.1) se
+lisent sur le BoardPlayer depuis la task-177 (`#une-valeur-de-prevent`). **Reste ouvert** : la carte du Trash que
+`Rumble, Hotheaded` désigne à l'étape 2 se désigne dans le tiroir comme toute candidate, sans bulle qui dise
+« *le Mech que vous jouerez si vous recyclez* ».
 
 <a id="le-bannissement-na-aucune-case"></a>
-**LE BANNISSEMENT N'A AUCUNE CASE SUR LE PLATEAU** (task-94, **zéro ligne de JS écrite**). La 108.6
-en fait une zone **publique** — au même titre que le Trash (108.2.d), qui a son tiroir depuis la
-tranche 8 — et le moteur y envoie désormais des cartes par deux chemins : la sortie de Chain d'un
-`[Flow]` (829.1.b.1, task-65) et la Game Action Banish (427, task-94). **Rien ne les montre**, et
-`projection` n'en sert aucun champ.
-
-Ce qu'une spécification doit trancher :
-
-- **où la poser.** Ce n'est pas un second Trash : la 108.6 en fait une zone dont rien ne revient,
-  donc l'écran doit dire « ces cartes sont hors de la partie » là où le Trash dit « ces cartes
-  peuvent revenir » (829, 416). Les deux ne peuvent pas partager le même tiroir sans effacer cette
-  différence ;
-- **ce qu'elle montre d'un aller-retour.** Les quatre cartes de la task-94 y déposent une unité et
-  la rejouent **dans le même pas de résolution** : entre deux snapshots, le Bannissement est vide
-  avant et vide après. Un tiroir qui ne montre que l'état ne verrait donc jamais rien — c'est la
-  même question que `#ce-quune-revelation-montre` pose pour une information temporaire ;
-- **combien ça compte.** Sur 30 parties `Teemo Turbo Tempo` / `Kai'Sa`, 66 bannissements suivis de
-  66 rejeux : la zone est traversée, jamais peuplée durablement.
+**LE BANNISSEMENT A SON TIROIR** (task-177, ⚖️ n°10) : un `offcanvas` À PART du Trash (`#banishment`,
+`banishment.js`), ouvert par un bouton du bandeau qui porte le compte des deux sièges ; `seats[i].banishment`
+est servi aux deux (108.6.e). Il ne montre que l'état : un bannissement suivi d'un rejeu dans le même pas se
+voit dans la surimpression de `#ce-quune-revelation-montre`.
 
 <a id="pourquoi-pas-jouable"></a>
-**POURQUOI UNE CARTE EST GRISE — la donnée est livrée, le rendu est nommé et non rendu.** Chaque
-carte de la main du spectateur porte un `unplayable` (`null` quand le moteur l'offre, sinon
-`{layer, reason, rule, detail}`, vocabulaire fermé — `.agent/routing.md`), et le menu contextuel
-grise l'entrée avec son motif — la seule réponse qui se voie aujourd'hui. Ce que la spécification
-doit prévoir :
-
-- **une affordance de raison sur la carte atténuée** — la **couche** décide de ce qu'un joueur fait
-  ensuite : `not_executable` ne s'ouvrira pas pendant la partie, `not_payable` s'ouvre en préparant
-  une rune, `no_legal_choice` dès qu'une unité arrive, `not_now` au pas suivant, et `restricted`
-  quand l'**état de la source** change — jamais de lui-même. Les six ne se dessinent pas pareil, et
-  confondre `not_now` avec `restricted` enverrait attendre un tour qui ne changera rien ;
-- **une place pour le motif**, qui est un identifiant du moteur et non une phrase : le traduire à
-  l'écran est une décision de design, pas une décision de moteur — le serveur ne sert que
-  l'identifiant, et c'est ce qui garde `riftbound:effects:coverage`, la roadmap et l'écran d'accord
-  sur le même mot.
+**POURQUOI UNE CARTE DE LA MAIN EST GRISE SE LIT SUR ELLE** (task-177, ⚖️ n°9) : une carte que le moteur
+n'offre pas porte `.rb-bd-hand__card--unplayable` et sa COUCHE en un mot (`.rb-bd-hand__why--{layer}` : « à
+payer », « pas maintenant », « aucune cible », « interdit », « jamais », « pas depuis la main »), réécrite à
+chaque état ; le motif fin (`reason`) reste imprimé tel quel au menu contextuel.
 
 **`[data-playable]` N'A QU'UN PRODUCTEUR — la face d'une carte cachée dont `gestures` porte un `play`
-offert (`#la-case-hidden`) —, et c'est la remontée la plus coûteuse de cette liste.** Le
-thème ne connaît cette marque que sous sa forme **négative** —
-`.rb-bd[data-state^="showdown"] .rb-bd__face:not([data-playable]) { opacity: .42 }` — donc **tout le
-plateau s'atténue** dès qu'un Showdown s'ouvre ou qu'un état est Closed, pendant que la **main ne
-s'atténue pas du tout** (elle est un overlay hors de `.rb-bd`, c'est-à-dire exactement la zone où
-« laquelle puis-je jouer ? » se pose, UX §15). C'est l'inverse de ce que UX §17 et RFT-UX-003
-exigent en REQUIS, et une propriété de `public/css/rb-bd-target.css` la contourne pour rendre
-lisible la carte qu'on demande de désigner. **Ce qui le débloquerait n'est pas une ligne de JS mais
-une DONNÉE** : les unités du Board n'ont pas d'`unplayable`, et celui de la main n'est pas dessiné —
-reposer la marque sans elles demanderait de décider *ce qui est jouable* dans le navigateur. La case
-Hidden y échappe parce que son seul geste est servi par carte ; le motif d'une case fermée par un
-Saboteur (`#la-case-hidden-fermee-par-un-saboteur`, B) attend la même donnée que les unités.
+offert (`#la-case-hidden`) —, et c'est la remontée la plus coûteuse de cette liste.** Le thème ne connaît
+cette marque que sous sa forme **négative** (`.rb-bd[data-state^="showdown"] .rb-bd__face:not([data-playable])
+{ opacity: .42 }`), donc tout le plateau s'atténue dès qu'un Showdown s'ouvre ou qu'un état est Closed.
+**Ce qui le débloquerait est une DONNÉE** : les unités du Board n'ont pas d'`unplayable` — seul le Move
+restreint est servi grisé (`move_forbidden`) —, et reposer la marque sans elle demanderait de décider *ce qui
+est jouable* dans le navigateur. Le motif d'une case fermée par un Saboteur
+(`#la-case-hidden-fermee-par-un-saboteur`, B) attend la même donnée.
 
 <a id="cibler-au-clic"></a>
 **CE QUE LA CIBLE VA SUBIR N'EST PAS DIT.** L'affordance de cible existe (`.fx-target`, section 30.4)
@@ -716,50 +641,26 @@ tireté partage avec `.rb-bd__slot.is-empty` dont il emprunte le vocabulaire san
 les deux dernières questions ouvertes de cette liste.
 
 <a id="refonte-chaine-et-trash"></a>
-### À REFAIRE APRÈS LES MÉCANIQUES — le HTML de la Chain, et un Trash qu'on parcourt et où l'on choisit (décision Raulnet, 2026-09-03)
+### La Chain et le Trash, refaits sur ce que le serveur sert (task-177, ⚖️ n°12)
 
-**Deux remontées au design, datées et NON commencées** : elles attendent que les mécaniques du plan 5
-et de sa réserve soient livrées, parce que ce qu'elles doivent afficher n'a pas encore tous ses
-producteurs. Elles sont écrites ici pour que la spécification parte de ce que le moteur SERVIRA, et
-jamais d'une maquette qui devinerait.
+**La pile** garde le vocabulaire de la section 30 du thème (`.rb-chain__item/ord/name/by/state`) et gagne ce
+que `projection.chain` servait sans le montrer : `passes` dans la tête (339.1), une puce par entrée de
+`items[].choices` (`.rb-chain__choices`, `chain.js` `#les-choix-en-puces`) nommée par ce que l'écran dessine
+déjà, et au survol d'un item sa source (`.fx-chain-source`) et ses cibles (`.fx-chain-target`) marquées sur le
+plateau (`#survoler-un-item`) — deux classes à elle, parce que le survol n'a pas le droit d'effacer une
+désignation ouverte. La face d'un item est une VIGNETTE ; le mot d'état reste sur chaque item, Finalized
+compris (la table de `chain.js` `#le-sort-finalise` n'a pas bougé).
 
-**1. La surimpression de la Chain (§12.13) manque de lisibilité.** Ce qu'elle rend est juste — la
-pile entière à l'envers, « résout du haut », le nom de la source d'une capacité, l'état suspendu —
-et c'est devenu trop dense pour se lire pendant une partie : une pile de trois items dont deux sont
-des capacités synthétisées (`[Temporary]`, task-57) ou déclenchées (task-40), avec leurs cibles,
-leurs coûts de base et leurs questions ouvertes, ne se distingue plus d'un coup d'œil. Le HTML est à
-**refaire**, pas à surcharger dans `app.css` (`.agent/frontend.md`) — c'est une spécification à
-produire, avec les données que `projection.chain` sert déjà (`items[].card/source/status/
-suspended/choices`) et rien d'autre.
+**Le Trash** est une grille de faces (`.rb-trash__grid`), filtrée par type (`.rb-filter-chip`, en place) ; une
+question qui désigne dans CE Trash ajoute un bandeau (`.rb-trash__ask`, `trash.js` `#je-regarde-je-choisis`) —
+c'est ce qui distingue « je regarde » de « je choisis ». Un clic répond une fois (`remaining` décroît) ; les
+non-éligibles n'ont aucun style (§12.13).
 
-**2. Le Trash doit devenir une vue où l'on PARCOURT et où l'on CHOISIT.** Aujourd'hui le tiroir
-(`trash.js`) **liste**, et ses lignes se marquent quand une question y désigne (`#designer-partout`). Trois
-familles de cartes vont lui demander une SÉLECTION, et toutes désignent des cartes d'une zone
-**publique** (108.2.d), donc servies aux deux sièges sans le masquage de la main :
-
-| Carte | Ce que le joueur fera dans le Trash | Ce que le moteur servira |
-|---|---|---|
-| `Vi, Destructive` (ogn-036-298) — « *Recycle 1 from your trash: give me +1 [M] this turn* » | choisir UNE carte à recycler, comme COÛT d'une activation (357.2) | **SERVI depuis la task-102** : une attente `choice` dont les candidates sont le Trash — la 3ᵉ zone après la main (422.1.a) et le dessus du deck (436, task-61) —, `remaining: 1`, et **AUCUN masquage** (108.2.d). La spécification part donc du servi, comme pour le `[Flow]` ci-dessous |
-| `Last Rites` (sfd-150-221) — « *[Equip] — [Chaos], Recycle 2 cards from your trash* » | en choisir DEUX, un coût non standard à deux désignations | **SERVI par son ACTIVATION** (`remaining: 2`, 422.5 lue pour la 416.6) et **PAS par la 821** : un Weaponmaster paie ce coût « *as though that Equip ability was being activated* » **sans l'activer** (821.1.c.6), donc aucun item Pending ne porte la question et l'Equipment reste où il est (821.1.c.5) |
-| `[Flow]` (829, **15 sorts**) — jouer un sort DEPUIS le Trash | choisir la carte à jouer, puis la payer | **SERVI depuis la task-65** : `gestures` porte un `kind: play` sur les cartes du Trash qu'un `[Flow]` autorise, `[]` sur les autres, et **aucun `unplayable`** nulle part. La spécification peut donc partir de ce qui est servi ; `Immortal Phoenix` et `Death from Below` (419.3), elles, n'ont **toujours** pas de producteur — leur refus est au-dessus du nœud `play` (`src/Plugin/Riftbound/.agent/moteur/02-couts-non-standard-et-origines.md#la-troisieme-origine`) |
-
-Ce qu'une spécification devra trancher, et que le tiroir actuel ne sait pas faire : **parcourir un
-Trash grand** (trente cartes au tour 15 est ordinaire — défilement, pagination ou filtre par type,
-et la 108.2.d ne borne rien) ; **marquer les candidates** dans une liste où toutes ne le sont pas
-(le tiroir d'aujourd'hui pose `.fx-target` sur une ligne, un contexte que le thème n'a pas dessiné —
-`#designer-partout`) ; **choisir PLUSIEURS** d'un geste, là où le tiroir répond une question à la fois
-et laisse la ligne d'attente imprimer `remaining` ; et **distinguer** « je regarde le Trash » de « je
-choisis dans le Trash » (une question posée au seul siège attendu), que le tiroir ne distingue que par
-ses marques.
-
-**Ce que la remontée ne demande PAS au moteur** : rien de neuf côté données pour les deux premières
-lignes (une attente `choice` avec des candidates servies, la forme de la 7b), et la troisième a son
-producteur depuis la task-65 — le `gestures` d'une carte du Trash est servi, et **aucune ligne de
-projection n'a été écrite pour ça** (`pose()` le pose sur tout nœud à `instanceId`). Une question de
-plus lui est **propre** : une carte du Trash n'a **aucun** `unplayable`, donc l'écran ne peut pas
-dire pourquoi un `[Flow]` impayable n'est pas offert — il est absent, pas grisé. Le tiroir désigne
-une carte par question depuis la task-173 (`#designer-partout`) ; la vue qu'on parcourt attend la
-spécification.
+**Reste ouvert** : un `[Flow]` impayable est ABSENT du Trash et non grisé — une carte du Trash n'a aucun
+`unplayable`, et le servir demanderait au moteur un verdict de jeu depuis le Trash que `RiftboundPlayableCards`
+ne calcule pas aujourd'hui (une projection NON dérivée) ; `Immortal Phoenix` et `Death from Below` (419.3)
+n'ont toujours pas de producteur. Les trois composants neufs (`.rb-chain__choices`, `.rb-trash__grid`,
+`.rb-trash__ask`) sont à remonter au design.
 
 ### Ce que l'écran ne sait pas encore faire
 
