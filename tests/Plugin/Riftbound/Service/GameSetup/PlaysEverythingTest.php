@@ -80,6 +80,31 @@ final class PlaysEverythingTest extends KernelTestCase
     }
 
     /**
+     * La copie paie un jeu de Main Phase comme le siège le paie — en tapant AVANT de jouer
+     * (`RiftboundLookahead` `#taper-d-abord`). Sans ce pas, la graine 14 de cette paire s'arrêtait dans une
+     * copie sur « *Rule 444: seat 1 is a CPU seat and left a Pending Chain Item nothing can pay* ».
+     */
+    public function test_a_copy_pays_a_main_phase_play_the_way_the_seat_does(): void
+    {
+        $game = $this->game();
+        $entityManager = $this->entityManager();
+        $entityManager->beginTransaction();
+
+        try {
+            [$one, $two] = $this->import($game, 'teemo_turbo_tempo', 'voilbear_dragon_storm');
+            $match = $this->simulator()->simulate(new SimulationRequest($game, [
+                0 => SeatRequest::cpu(0, RiftboundSeatPolicyResolver::DEFAULT, $one, 'Seat zero'),
+                1 => SeatRequest::cpu(1, RiftboundSeatPolicyResolver::PLAYS_EVERYTHING, $two, 'Seat one'),
+            ], 14));
+        } finally {
+            $entityManager->rollback();
+            $entityManager->clear();
+        }
+
+        self::assertTrue($match->finished, 'graine 14 : la partie se conclut');
+    }
+
+    /**
      * Sur le chemin réel, chaque décision `best_after:` consigne la réponse au meilleur score parmi celles qu'elle a
      * comparées. Borné à {@see self::REAL_STEPS} pas : une partie entière garde tous ses snapshots dans l'unité de
      * travail d'un test, et c'est le journal que ce test lit, pas la fin.

@@ -11,6 +11,7 @@ use App\Core\Session\Exception\SessionActionRefusedException;
 use App\Plugin\Riftbound\Game\Boardgame;
 use App\Plugin\Riftbound\Game\CardInstance;
 use App\Plugin\Riftbound\Game\Cleanup\UnitMight;
+use App\Plugin\Riftbound\Game\Decision\Payment\PaymentPolicy;
 use App\Plugin\Riftbound\Game\Decision\Scoring\AfterStateView;
 use App\Plugin\Riftbound\Game\Decision\Scoring\ScoredCandidate;
 use App\Plugin\Riftbound\Game\Decision\Scoring\StateReading;
@@ -61,6 +62,9 @@ final readonly class RiftboundLookahead
         private RiftboundAdvanceSession $advance,
         private RiftboundInMemoryStateWriter $writer,
         private UnitMight $might,
+        private RiftboundSeatOffer $seatOffer,
+        private RiftboundDiscretionaryAction $discretionaryAction,
+        private PaymentPolicy $payment,
     ) {
     }
 
@@ -98,6 +102,7 @@ final readonly class RiftboundLookahead
         $copy = $this->copyOf($session, $state);
 
         try {
+            $this->tapBefore($copy, $seat, $actionId);
             $this->gestures->apply($copy, $actionId, $seat);
         } catch (SessionActionRefusedException) {
             // La réponse n'était pas légale sur cette copie : elle ne concourt pas (`AfterStateView`).
@@ -115,6 +120,35 @@ final readonly class RiftboundLookahead
         }
 
         return $this->latest($copy);
+    }
+
+    /**
+     * <a id="taper-d-abord"></a>
+     * **Un jeu de Main Phase se paie comme le siège CPU le paie** : il tape ses runes et ses capacités d'ajout
+     * AVANT de jouer ({@see RiftboundDiscretionaryAction::tapBefore()}), et c'est ce que la copie refait. Sans ce
+     * pas, la copie jouerait la carte d'abord et la paierait ensuite par la 444 — dont les options ne comptent pas
+     * une unité qui s'épuise pour de l'Energy : le siège de la copie resterait devant un item que rien ne paie,
+     * alors que la partie réelle l'aurait payé (trouvé par la mesure de sortie, `Voilbear`, graine 14).
+     */
+    private function tapBefore(GameSession $copy, int $seat, string $actionId): void
+    {
+        if (RiftboundTurnActions::parsePlay($actionId) === null) {
+            return;
+        }
+
+        for ($taps = 0; $taps < self::MAX_STEPS; ++$taps) {
+            $board = $this->latest($copy);
+            if (!$board->chainIsEmpty() || $board->showdown() !== null) {
+                return;
+            }
+
+            $tap = $this->discretionaryAction->tapBefore($this->seatOffer->of($board, $seat), $actionId, $this->payment);
+            if ($tap === null) {
+                return;
+            }
+
+            $this->gestures->apply($copy, $tap, $seat);
+        }
     }
 
     /** `#retombe`. */
