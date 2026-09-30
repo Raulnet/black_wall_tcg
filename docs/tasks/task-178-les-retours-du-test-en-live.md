@@ -55,6 +55,47 @@ donc comptée « exécutable » par `riftbound:effects:coverage` sans avoir jama
 `RiftboundSeatGestures.php`, `RiftboundSessionProjection.php` (les `gestures` du Trash),
 `public/js/session/context-menu.js`, `trash.js`, `answers.js`, `.agent/moteur/17-sujet-des-declenchements.md#depuis-le-trash`.
 
+## Entrée 2 — Gust ne peut pas se payer ni se jouer pendant un Showdown (session 303, décision 123, 2026-09-30)
+
+**Le fait.** Le CPU monte sur le Battlefield 0 avec Daring Poro (décision 121) ; un Showdown s'ouvre
+et le siège 0 humain a le Focus, Gust (ogn-169-298, `[Reaction]`, « *Return a unit at a battlefield
+with 3 [M] or less to its owner's hand* ») en main et deux runes prêtes. Trois refus consécutifs au
+même rang (123) : `add:exhaust:p0:ven-r01:1` et `add:exhaust:p0:ven-r05:4` — « *is not a legal action
+during a Showdown* » — puis `play:p0:ogn-169-298:1:battlefield:0` — même refus. Le joueur passe le
+Focus (124) sans avoir pu jouer sa Reaction.
+
+**Deux causes.**
+
+1. **Moteur — taper une rune est légal pendant un Showdown.** 164.2.a : l'Add d'une Basic Rune est
+   une capacité `[Reaction]` (« *[E]: [Reaction] — Add [1]* », 164.2.b pour le recyclage) ; 347.1 : le
+   joueur qui a le Focus peut « *Play a Card or Activated Ability that is legally timed* » ; 429.3 :
+   une capacité d'Add avec Reaction s'active à tout moment où un coût doit être payé, et 429.2 la
+   résout dès sa finalisation. `RiftboundTurnActions` (le refus « *during a Showdown* ») n'offre les
+   `add:` que sous une attente `pay` déjà ouverte ; l'ordre « taper d'abord, puis jouer », qui est
+   celui de la Main Phase (décisions 60 → 62 de la même session), est refusé ici. Relire 347, 347.1,
+   164.2, 429.2, 429.3, 167 (le Rune Pool se vide au début de la Main Phase et à la fin du tour — donc
+   pas entre deux items d'un Showdown) dans le texte, et écrire l'offre des taps dans la fenêtre
+   d'un Showdown comme dans la fenêtre de Réactions (338.1), par le même code.
+2. **Écran — un sort glissé sur une case compose une destination.** `drag.js` compose
+   `play:{instance}:{location}` depuis la case où la carte tombe (`#la-case-compose`) ; un sort n'a
+   pas de destination (355.2.a ne s'applique qu'aux permanents). En Main Phase, le refus est suivi
+   d'une seconde tentative sans destination qui passe (61 → 62) ; en Showdown, il n'y en a pas.
+   Ce qui s'écrit : l'écran compose `play:{instance}` pour un sort quelle que soit la case du
+   dépôt — la case n'est pas une destination, et le ciblage (355.8) vient ensuite par la question
+   servie ; vérifier que `gestures` de la carte dit assez pour distinguer un permanent d'un sort
+   (le type est servi), et retirer la double tentative si elle existe : un geste est composé juste
+   ou pas envoyé.
+
+**Ce qui s'écrit en plus.** Un test de session qui rejoue la partie (Daring Poro arrive au
+Battlefield, Showdown, le siège humain tape deux runes, joue Gust, cible Daring Poro, qui revient en
+main), un plateau pré-monté si une partie réelle y mène (la liste de Raulnet est celle de la session
+303 : la relever dans `game_session_seats`), et le parcours qui glisse Gust sur le battlefield
+pendant le Showdown.
+
+**Ce qui existe.** `RiftboundTurnActions.php` (`#…during a Showdown`), `RiftboundShowdownAction.php`,
+`ShowdownViewFactory.php`, `RiftboundReactionAction.php` (la fenêtre de la 338.1, le précédent),
+`RiftboundActivatedAdds.php`, `RunePoolPayment.php`, `public/js/session/drag.js` (`#la-case-compose`),
+`move.js`, `.agent/moteur/03-fenetres-continuations-et-regards.md` (`#le-smart-pass`).
 ## Entrées suivantes
 
 *(à ajouter au fil des parties, une section par défaut, avec le numéro de session et la décision)*
