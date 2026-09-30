@@ -415,7 +415,24 @@ final readonly class RiftboundPlayableCards
 
         $limited = $this->limitedTermsOf($board, $item);
         $limitedCosts = $limited === null ? [] : [$card->instanceId => $limited];
-        $playable = $this->among($board, $seatIndex, $base, [$card], limitedCosts: $limitedCosts)['plays'][0] ?? null;
+        // <a id="la-pendante-cachee"></a>
+        // 811.1.b / 811.6 (task-176) — une carte jouée depuis sa Facedown Zone se RELIT comme elle a été offerte :
+        // depuis ce Battlefield, avec `[Reaction]` et pour [0]. Relue comme depuis la main, une cachée qui cible
+        // cessait d'être jouable dès sa cible désignée (« *stopped being playable mid-choice* ») — trouvé par la
+        // mesure de sortie de la task-176, le premier siège CPU qui cache (`Rumble Champion Deck`, graine 5).
+        $hiddenAt = $item->hiddenAt();
+        $battlefield = $item->origin === ZoneId::FacedownZone && $hiddenAt !== null
+            ? PlayLocation::fromId($hiddenAt)->battlefieldIndex()
+            : null;
+        $facedownAt = $battlefield === null ? [] : [$card->instanceId => $battlefield];
+        $playable = $this->among(
+            $board,
+            $seatIndex,
+            $base,
+            [$card],
+            facedownAt: $facedownAt,
+            limitedCosts: $limitedCosts,
+        )['plays'][0] ?? null;
 
         // 356.2.b.1 — ce que l'étape 2 a DÉCLARÉ, relu sur l'item et jamais redérivé : une
         // déclaration est un choix (355.15), donc rien du plateau ne la retrouve. Sans elle, un
@@ -1588,6 +1605,22 @@ final readonly class RiftboundPlayableCards
      * aurait menti pour l'une des deux. `null` est un aveu — une carte qu'aucune zone de jeu ne
      * tient ne satisfait aucune clause d'origine, donc elle applique MOINS que la carte.
      */
+    /**
+     * 811.1.b / 421.3 (task-176) — la carte PENDANTE partie de sa Facedown Zone : elle est sur la Chain et n'est plus
+     * dans aucune zone qu'{@see self::originOf()} balaie, mais son coût reste celui d'une cachée ([0]) —
+     * `#la-pendante-cachee`. Restreint à cette origine : relire l'origine de toute pendante changerait le coût d'une
+     * carte partie de la main, ce que rien ici ne demande.
+     */
+    private static function pendingFromFacedown(Boardgame $board, mixed $instanceId): ?ZoneId
+    {
+        $item = $board->chain()->oldestPending();
+
+        return is_string($instanceId) && $item !== null && $item->instanceId === $instanceId
+            && $item->origin === ZoneId::FacedownZone
+            ? ZoneId::FacedownZone
+            : null;
+    }
+
     private static function originOf(Boardgame $board, int $seatIndex, mixed $instanceId): ?ZoneId
     {
         if (!is_string($instanceId)) {
@@ -1679,7 +1712,9 @@ final readonly class RiftboundPlayableCards
             // `PlayCard::complete()` repaiera ({@see PlayOriginRequirement}). Elle est DÉRIVÉE de
             // la zone qui tient l'instance, et jamais supposée : l'offre traverse la main, la
             // Champion Zone et le Trash dans le même passage (`#deux-origines`).
-            playedFrom: $item->origin ?? self::originOf($board, $seatIndex, $instanceId),
+            playedFrom: $item->origin
+                ?? self::originOf($board, $seatIndex, $instanceId)
+                ?? self::pendingFromFacedown($board, $instanceId),
             // 356.2 — le coût additionnel que la CARTE écrit, appliqué **en entier** par le site
             // unique (`CostResolver` `#le-cout-additionnel-dune-carte`). L'applicabilité se décide
             // ICI parce que c'est le seul endroit qui tienne les trois faits : la carte le porte,

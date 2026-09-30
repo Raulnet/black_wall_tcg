@@ -105,6 +105,31 @@ final class PlaysEverythingTest extends KernelTestCase
     }
 
     /**
+     * Une carte cachée qui cible, jouée depuis sa Facedown Zone, se relit comme une cachée une fois sa cible désignée
+     * (`RiftboundPlayableCards` `#la-pendante-cachee`) : la graine 5 de cette paire s'arrêtait sur « *Rule 337.1:
+     * the Pending Chain Item stopped being playable mid-choice* » — le premier siège CPU qui cache l'a trouvé.
+     */
+    public function test_a_hidden_card_that_targets_stays_playable_once_its_target_is_chosen(): void
+    {
+        $game = $this->game();
+        $entityManager = $this->entityManager();
+        $entityManager->beginTransaction();
+
+        try {
+            [$one, $two] = $this->import($game, 'rumble_champion_deck', 'garen_proving_grounds');
+            $match = $this->simulator()->simulate(new SimulationRequest($game, [
+                0 => SeatRequest::cpu(0, RiftboundSeatPolicyResolver::PLAYS_EVERYTHING, $one, 'Seat zero'),
+                1 => SeatRequest::cpu(1, RiftboundSeatPolicyResolver::DEFAULT, $two, 'Seat one'),
+            ], 5));
+        } finally {
+            $entityManager->rollback();
+            $entityManager->clear();
+        }
+
+        self::assertTrue($match->finished, 'graine 5 : la partie se conclut');
+    }
+
+    /**
      * Sur le chemin réel, chaque décision `best_after:` consigne la réponse au meilleur score parmi celles qu'elle a
      * comparées. Borné à {@see self::REAL_STEPS} pas : une partie entière garde tous ses snapshots dans l'unité de
      * travail d'un test, et c'est le journal que ce test lit, pas la fin.
