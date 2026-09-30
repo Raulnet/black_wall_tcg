@@ -23,6 +23,7 @@ use App\Plugin\Riftbound\Game\Layers\DeclaredCharacteristics;
 use App\Plugin\Riftbound\Game\Layers\LayersResolver;
 use App\Plugin\Riftbound\Game\Phase;
 use App\Plugin\Riftbound\Game\ZoneId;
+use App\Plugin\Riftbound\Service\GameSetup\RiftboundTurnActions;
 use App\Repository\GameRepository;
 use App\User\Entity\User;
 use Doctrine\ORM\EntityManagerInterface;
@@ -417,9 +418,13 @@ final class GameSessionPlaySpellTest extends WebTestCase
             ['play:p0:' . self::SPELL . ':0', ChainProcess::PASS_PRIORITY],
             array_column($journal, 'actionId'),
         );
+        // 429.2.a — `alternatives` porte TOUT ce qui était ouvert, les `add:` du plateau compris
+        // (task-178, entrée 4) ; les RÉPONSES que la machine a déclinées sont celles-ci.
+        /** @var list<array{id: string}> $alternatives */
+        $alternatives = $journal[1]['alternatives'];
         self::assertSame(
             [ChainProcess::PASS_PRIORITY, 'play:p1:' . self::SPELL . ':0'],
-            array_column($journal[1]['alternatives'], 'id'),
+            array_column(RiftboundTurnActions::answersIn($alternatives), 'id'),
             'rule 338.1 : ce que la machine a décliné, et non « il n’y avait que ça »',
         );
     }

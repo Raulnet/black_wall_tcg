@@ -724,18 +724,29 @@ final readonly class RiftboundTurnActions
      * plus aurait fait croire à l'écran, au journal et au moteur qu'il y a deux façons de jouer
      * une carte.
      *
+     * **Les `[Add]` du plateau y sont offerts**, après la passe et avant les cartes, par le même
+     * émetteur que la Main Phase et le Showdown, et sous la 338.1.a qui les ouvre : la fenêtre de
+     * Reactions est la seconde fenêtre de `#les-taps-du-showdown`, qui dit pourquoi un tap est
+     * légal (164.2.a, 429.3) et pourquoi il n'est pas une réponse (429.2.a).
+     *
      * @param list<RiftboundPlayableCard> $reactions   813.1.c.1 — celles que l'état Closed autorise
      * @param list<RiftboundActivation>   $activations 813.1.c.2 — et les capacités, que la 338.1.a nomme
+     * @param array{runes: list<array<string, mixed>>, floating: list<array<string, mixed>>, adds: list<array<string, mixed>>} $base
      *
      * @return non-empty-list<array{id: string, type: string, rule: string, instanceId?: string, cardId?: string, abilityIndex?: int}>
      */
-    public function forReactionWindow(array $reactions = [], array $activations = []): array
+    public function forReactionWindow(array $reactions = [], array $activations = [], array $base = self::NOTHING): array
     {
         $actions = [[
             'id' => ChainProcess::PASS_PRIORITY,
             'type' => AwaitingKind::Reaction->value,
             'rule' => '338.1.b',
         ]];
+
+        // 164.2 / 429.3 — `#les-taps-du-showdown` : le plateau avant la main, comme en Main Phase.
+        foreach ($this->addActions($base, AwaitingKind::Reaction->value, '338.1.a', '338.1.a') as $action) {
+            $actions[] = $action;
+        }
 
         // 338.1.a et non 353 : c'est le même Process of Play, offert par une autre règle. L'écran
         // affiche ce numéro dans sa puce `.rb-ruleref`, et « 353 » y dirait que la Main Phase
@@ -871,6 +882,7 @@ final readonly class RiftboundTurnActions
      *
      * @param list<RiftboundPlayableCard> $reactions
      * @param list<RiftboundActivation>   $activations
+     * @param array{runes: list<array<string, mixed>>, floating: list<array<string, mixed>>, adds: list<array<string, mixed>>} $base
      *
      * @throws SessionActionRefusedException
      */
@@ -878,8 +890,9 @@ final readonly class RiftboundTurnActions
         string $actionId,
         array $reactions = [],
         array $activations = [],
+        array $base = self::NOTHING,
     ): void {
-        foreach ($this->forReactionWindow($reactions, $activations) as $action) {
+        foreach ($this->forReactionWindow($reactions, $activations, $base) as $action) {
             if ($action['id'] === $actionId) {
                 return;
             }

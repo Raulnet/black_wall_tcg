@@ -1033,13 +1033,17 @@ final readonly class RiftboundAdvanceSession
         $notes = $profile->reaction instanceof ScoringPolicy;
         $view = $this->reactionAction->view($seat, $offer, $notes ? $board : null);
 
-        $ahead = $this->lookAhead($session, $board, $seat, $profile, $alternatives);
+        // 429.2.a — un tap offert n'est pas une réponse (`RiftboundTurnActions`
+        // `#un-tap-nest-pas-une-reponse`) : ni le regard d'un pas plus loin ni le compte de
+        // `only_legal_action` ne le voient.
+        $answers = RiftboundTurnActions::answersIn($alternatives);
+        $ahead = $this->lookAhead($session, $board, $seat, $profile, $answers);
         $chosen = $ahead === null
             ? $profile->reaction->choose($view)
             : ($ahead['id'] === ChainProcess::PASS_PRIORITY ? null : $ahead['id']);
 
         $decidedBy = match (true) {
-            count($alternatives) === 1 => RiftboundTurnActions::FORCED,
+            count($answers) === 1 => RiftboundTurnActions::FORCED,
             $ahead !== null => $ahead['by'],
             default => $profile->reaction->name(),
         };

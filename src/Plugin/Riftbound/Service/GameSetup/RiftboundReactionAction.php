@@ -31,10 +31,21 @@ use App\Plugin\Riftbound\Game\Turn\TurnTaskOutcome;
  * ## L'ordre de lecture des identifiants n'est pas indifférent
  *
  * La passe est testée en premier parce qu'elle est la seule qui ne touche aucune carte (338.1.b),
- * puis `play:` avant `activate:` — deux règles, deux processus : la 338.1.a.4 renvoie une carte au
+ * puis les `add:` du plateau (164.2, 429.3 — `RiftboundTurnActions` `#les-taps-du-showdown`), puis
+ * `play:` avant `activate:` — deux règles, deux processus : la 338.1.a.4 renvoie une carte au
  * Process of Play (349), la 338.1.a.2 fait poser à une capacité son propre item (401.1).
  * {@see ReactionViewFactory} classe dans **le même ordre**, sans quoi un geste serait classé d'un
  * côté et exécuté de l'autre.
+ *
+ * <a id="un-tap-garde-la-priority"></a>
+ * ## Un tap garde la Priority, et la vue ne le montre pas
+ *
+ * Il passe par le **même** exécuteur que la Main Phase et le Showdown ({@see RiftboundAddAbilityAction}) :
+ * la 429.2 le résout dès sa finalisation, aucun item n'entre sur la Chain, et la 429.2.a dit que la
+ * Priority ne passe pas — le siège la garde pour jouer ce qu'il vient de payer d'avance, et la suite
+ * de passes de la 339.1 n'est pas touchée. La vue d'une politique ne porte que les RÉPONSES de la
+ * fenêtre (`RiftboundTurnActions::answersIn()`) : un siège CPU ne tape jamais d'avance, il paie sous
+ * l'attente `pay`.
  *
  * <a id="deux-controles"></a>
  * ## Deux contrôles et pas un, et ils ne disent pas la même chose
@@ -59,6 +70,7 @@ final readonly class RiftboundReactionAction
         private RiftboundSeatOffer $seatOffer,
         private RiftboundPlayCardAction $playCard,
         private RiftboundActivateAction $activateAction,
+        private RiftboundAddAbilityAction $addAbility,
         private ReactionViewFactory $views,
     ) {
     }
@@ -71,7 +83,12 @@ final readonly class RiftboundReactionAction
      */
     public function view(int $seat, array $offer, ?Boardgame $scoredOn = null): ReactionView
     {
-        return $this->views->build($seat, $this->seatOffer->reactionActions($offer), $scoredOn);
+        // 429.2.a — `#un-tap-garde-la-priority` : une politique ne voit que les réponses.
+        return $this->views->build(
+            $seat,
+            RiftboundTurnActions::answersIn($this->seatOffer->reactionActions($offer)),
+            $scoredOn,
+        );
     }
 
     /**
@@ -104,6 +121,13 @@ final readonly class RiftboundReactionAction
         /** @var array{runes: list<array<string, mixed>>, floating: list<array<string, mixed>>, adds: list<array<string, mixed>>} $base */
         $base = $offer['base'];
 
+        // 164.2 / 429.3 — un `[Add]` du plateau, résolu sur-le-champ et sans toucher à la Priority
+        // (`#un-tap-garde-la-priority`).
+        $add = RiftboundTurnActions::parse($actionId);
+        if ($add !== null) {
+            return $this->addAbility->perform($board, $seat, $add['verb'], $add['instanceId'], $base);
+        }
+
         // 338.1.a — « *Play a Card **or Activated Ability** that is legally timed* ». La seconde
         // moitié se dispatche APRÈS l'appartenance, comme en Main Phase et pour la même raison :
         // `assertLegalReaction()` a déjà vérifié que la 813.1.c.2 l'y autorise.
@@ -113,8 +137,8 @@ final readonly class RiftboundReactionAction
             return $outcome;
         }
 
-        // `assertLegalReaction()` n'a laissé passer que la passe (traitée plus haut), un `play:` et
-        // un `activate:` (traité juste au-dessus), donc `$play` ne peut plus être nul. Une
+        // `assertLegalReaction()` n'a laissé passer que la passe et les `add:` (traités plus haut),
+        // un `play:` et un `activate:` (traité juste au-dessus), donc `$play` ne peut plus être nul. Une
         // `LogicException` plutôt qu'un refus : ce serait l'énumération et l'exécution qui auraient
         // cessé d'être d'accord, pas un joueur en tort.
         $play ??= throw new \LogicException('Rule 338.1: the reaction window offered an action nothing plays.');

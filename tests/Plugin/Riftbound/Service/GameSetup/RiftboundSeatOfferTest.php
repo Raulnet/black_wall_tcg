@@ -171,7 +171,9 @@ final class RiftboundSeatOfferTest extends KernelTestCase
         $this->skipWithoutArtifacts();
 
         $board = $this->boardHolding([self::REACTION_SPELL, self::PLAIN_SPELL]);
-        $actions = $this->offer()->reactionActions($this->offer()->of($board, 0));
+        // 429.2.a — les `add:` du plateau sont offerts aussi (`#les-taps-du-showdown`), et ne sont
+        // pas des réponses : ce test lit les RÉPONSES de la fenêtre.
+        $actions = RiftboundTurnActions::answersIn($this->offer()->reactionActions($this->offer()->of($board, 0)));
 
         self::assertSame(
             [ChainProcess::PASS_PRIORITY, 'play:p0:' . self::REACTION_SPELL . ':0'],
@@ -270,7 +272,7 @@ final class RiftboundSeatOfferTest extends KernelTestCase
         // 813.1 / 338.1.a — et elle reste dehors d'un état Closed, où seule une Reaction entre.
         self::assertSame(
             [ChainProcess::PASS_PRIORITY],
-            array_column($this->offer()->reactionActions($view), 'id'),
+            array_column(RiftboundTurnActions::answersIn($this->offer()->reactionActions($view)), 'id'),
             'rule 338.1.a.2 — [Action] ne dit rien d’un état Closed',
         );
     }
@@ -345,7 +347,7 @@ final class RiftboundSeatOfferTest extends KernelTestCase
         // 813.1 / 338.1.a — et elle reste dehors d'un état Closed, comme `Cleave`.
         self::assertSame(
             [ChainProcess::PASS_PRIORITY],
-            array_column($this->offer()->reactionActions($view), 'id'),
+            array_column(RiftboundTurnActions::answersIn($this->offer()->reactionActions($view)), 'id'),
             'rule 338.1.a.2 — [Action] ne dit rien d’un état Closed',
         );
 

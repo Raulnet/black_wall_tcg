@@ -387,7 +387,7 @@ final readonly class RiftboundSeatOffer
         return $this->actions->forShowdown(
             $this->showdownPlays($offer),
             $this->showdownActivations($offer),
-            $this->showdownBase($offer),
+            $this->boardBase($offer),
         );
     }
 
@@ -402,19 +402,19 @@ final readonly class RiftboundSeatOffer
             $actionId,
             $this->showdownPlays($offer),
             $this->showdownActivations($offer),
-            $this->showdownBase($offer),
+            $this->boardBase($offer),
         );
     }
 
     /**
-     * 164.2 / 429.3 — le plateau dont les `[Add]` sont offerts au Focus
-     * (`RiftboundTurnActions` `#les-taps-du-showdown`).
+     * 164.2 / 429.3 — le plateau dont les `[Add]` sont offerts au Focus d'un Showdown et à la Priority
+     * d'une fenêtre de Reactions (`RiftboundTurnActions` `#les-taps-du-showdown`).
      *
      * @param array{base: array<string, mixed>} $offer
      *
      * @return array{runes: list<array<string, mixed>>, floating: list<array<string, mixed>>, adds: list<array<string, mixed>>}
      */
-    private function showdownBase(array $offer): array
+    private function boardBase(array $offer): array
     {
         /** @var array{runes: list<array<string, mixed>>, floating: list<array<string, mixed>>, adds: list<array<string, mixed>>} $base */
         $base = $offer['base'];
@@ -431,7 +431,11 @@ final readonly class RiftboundSeatOffer
      */
     public function reactionActions(array $offer): array
     {
-        return $this->actions->forReactionWindow($this->reactions($offer), $this->reactionActivations($offer));
+        return $this->actions->forReactionWindow(
+            $this->reactions($offer),
+            $this->reactionActivations($offer),
+            $this->boardBase($offer),
+        );
     }
 
     /**
@@ -445,6 +449,7 @@ final readonly class RiftboundSeatOffer
             $actionId,
             $this->reactions($offer),
             $this->reactionActivations($offer),
+            $this->boardBase($offer),
         );
     }
 

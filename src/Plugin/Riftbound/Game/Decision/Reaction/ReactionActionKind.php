@@ -19,9 +19,12 @@ namespace App\Plugin\Riftbound\Game\Decision\Reaction;
  * La Main Phase en a six : elle n'a **aucune structure** (316.5) et tout y est discrétionnaire.
  * L'étape Execute, elle, tient en une phrase de deux alinéas — « *Play a Card **or Activated
  * Ability** that is legally timed* » (338.1.a), « *Pass Priority* » (338.1.b) —, donc il n'y a rien
- * d'autre à nommer. Ni `Move` (144.3 le réserve à la Main Phase), ni `Add` (429.2 le fait résoudre
- * hors de la Chain), ni `Undo` (aucun `add:` n'est offert ici, `RiftboundTurnActions`
- * `#fenetre`) : les trois absences sont des faits de règle et non un périmètre.
+ * d'autre à nommer. Ni `Move` (144.3 le réserve à la Main Phase), ni `Add` ni `Undo` : la fenêtre
+ * OFFRE les `add:` du plateau et leurs annulations (164.2, 429.3, `RiftboundTurnActions`
+ * `#les-taps-du-showdown`), mais la 429.2 les résout hors de la Chain et la 429.2.a ne fait pas
+ * passer la Priority — ce ne sont pas des réponses, et la vue d'une politique ne les reçoit pas
+ * (`RiftboundReactionAction` `#un-tap-garde-la-priority`). Les trois absences sont des faits de
+ * règle et non un périmètre.
  */
 enum ReactionActionKind: string
 {

@@ -98,8 +98,10 @@ final readonly class ReactionView
      * Les options telles qu'un scoreur les voit — identifiant et lectures, rien d'autre.
      *
      * **Elle ne retire RIEN**, à la différence de `MainPhaseView::candidates()`
-     * `#pas-une-annulation` : la fenêtre n'offre aucun `add:`, donc aucune **annulation** ne peut
-     * y figurer ({@see ReactionActionKind} `#trois-et-pas-six`). La passe, elle, reste candidate et
+     * `#pas-une-annulation` : la vue ne reçoit que les RÉPONSES de la fenêtre — les `add:` du
+     * plateau, offerts au siège (164.2, 429.3), en sont écartés avant elle
+     * (`RiftboundReactionAction` `#un-tap-garde-la-priority`) —, donc aucune **annulation** ne
+     * peut y figurer ({@see ReactionActionKind} `#trois-et-pas-six`). La passe, elle, reste candidate et
      * c'est ce qui donne son sens au score : `BestScoreReactionPolicy` `#passer` la note à zéro,
      * donc « répondre est pire que ne rien faire » devient exprimable.
      *
