@@ -55,6 +55,37 @@ donc comptée « exécutable » par `riftbound:effects:coverage` sans avoir jama
 `RiftboundSeatGestures.php`, `RiftboundSessionProjection.php` (les `gestures` du Trash),
 `public/js/session/context-menu.js`, `trash.js`, `answers.js`, `.agent/moteur/17-sujet-des-declenchements.md#depuis-le-trash`.
 
+<a id="mesures-178-e1"></a>
+### Entrée 1 — Mesures
+
+#### E1-T1 — le relevé, avant le code (main `f74d7bcb`)
+
+**La question** : quelles cartes du corpus portent une déclenchée qui écoute un fait envoyant **sa propre source** hors
+du Board, et laquelle de ces capacités part réellement aujourd'hui. Balayage des 1 180 artefacts CardAst, toutes les
+déclenchées de sujet `self` (Rules Text et Effect Text) dont un fait écouté déplace l'objet : `card_discarded`,
+`permanent_killed`, `left_board` — plus, pour mémoire, les deux faits `self` qui se produisent hors du Board sans
+déplacement (`card_seen_while_looking`, `reveal`). Verdict de couverture = `RiftboundEffectsCoverageMeasure`, carte et
+capacité.
+
+| Forme | Fait | Chemin du détecteur aujourd'hui | Cartes (Set) | Verdict carte / capacité | Part-elle ? |
+|---|---|---|---|---|---|
+| « *When you discard me* » | `card_discarded` | **aucun** : la carte est au Trash, et le Trash n'écoute que la 385.2 | `Flame Chompers` (OGN), `Mask Mother` (VEN) | exécutable / sans refus | **non** |
+| « *When this is played, discarded, or killed* » | `card_played` + `card_discarded` + `permanent_killed` | Board pour le jeu, *look-back* pour la mort, **aucun** pour la défausse | `Scrapheap` (OGN) | exécutable / sans refus | **à moitié** : jeu et mort oui, défausse non |
+| « *When this leaves the board* » | `left_board` | *look-back* (`GameEvent::looksBack()`, 808.1.d.2) | `Treasure Trove` (OGN) | exécutable / sans refus | oui |
+| `[Deathknell]` et « *When I die in combat* » | `permanent_killed` | *look-back* | 28 cartes : OGN 7, SFD 9 (dont `Draven, Audacious` ×2, seule forme hors Deathknell, et deux Deathknell d'Effect Text, `The Zero Drive` et `Sacred Shears`), UNL 12 | 24 exécutables ; 4 refusées pour une autre raison (`The Zero Drive`, `Scuttle Crab`, `Sprite Fountain`, `Loyal Poro`) | oui |
+| « *As I'm revealed from your deck* » | `reveal` | **aucun** : le Main Deck n'est pas une zone qui écoute (`UnemittedEvent` `#reveal-est-parti`) | `Undertitan` (SFD) | exécutable / sans refus | non — **hors périmètre**, déjà nommé |
+| « *When you look at … and see me* » | `card_seen_while_looking` | inerte (`UnemittedEvent`) | `Nocturne, Horrifying` (OGN) | exécutable — compté parmi les 4 « *déclencheur inerte* » | non — déjà nommé |
+
+**Ce que la couverture surestimait de la même façon que `Flame Chompers` : 3 cartes** — OGN 2 (`Flame Chompers`,
+`Scrapheap` pour sa défausse), VEN 1 (`Mask Mother`), OGS 0, SFD 0, UNL 0. Les trois sont comptées exécutables sans
+refus et aucune n'a jamais pu faire partir sa défausse. `Mask Mother` était déjà décrite comme telle dans le docblock
+de `GameSessionOptionalCostTest` (`#la-carte`), sans que la couverture le dise.
+
+**Une seconde surestimation, trouvée en rejouant la 303 et non par le balayage** : « *you may pay [X] to play me* »
+faisait payer le coût de base de la capacité (383.3.b) **puis** le coût imprimé de la carte au Play qui suit (419.3) —
+`Flame Chompers` (OGN, [Fury] puis 3 Energy) et `Immortal Phoenix` (OGN, [1][Fury] puis 3 Energy), exécutables et
+sans refus, n'entraient au Board que sur un pool couvrant les deux (voir Livrée, `#le-prix-du-jeu`).
+
 ## Entrée 2 — Gust ne peut pas se payer ni se jouer pendant un Showdown (session 303, décision 123, 2026-09-30)
 
 **Le fait.** Le CPU monte sur le Battlefield 0 avec Daring Poro (décision 121) ; un Showdown s'ouvre
