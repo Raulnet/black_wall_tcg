@@ -189,6 +189,43 @@ pendant le Showdown.
 `ShowdownViewFactory.php`, `RiftboundReactionAction.php` (la fenêtre de la 338.1, le précédent),
 `RiftboundActivatedAdds.php`, `RunePoolPayment.php`, `public/js/session/drag.js` (`#la-case-compose`),
 `move.js`, `.agent/moteur/03-fenetres-continuations-et-regards.md` (`#le-smart-pass`).
+## Entrée 3 — Choisir le comportement du CPU à la création d'une partie (décision Raulnet, 2026-09-30)
+
+**Le fait.** En test, le CPU par défaut (`deck_plan`) ne joue que le Battlefield 0 : sa politique de
+Main Phase, `first_play_then_first_move`, prend « le premier couple énuméré » et l'avoue
+(`FirstPlayThenFirstMovePolicy` `#aveu`). Le profil `plays_everything` (176) regarde un pas plus loin
+et évalue chaque destination, mais **rien ne permet de le choisir dans le navigateur** : l'écran de
+création a retiré le choix du comportement (`templates/session/new.html.twig`, `session-new.js`
+`payloadOf()` — « *le comportement du CPU appartient au plugin* »), décision prise quand il n'existait
+qu'un profil. `POST /api/sessions` accepte pourtant `seats[].behaviour` et le valide contre la liste
+que le plugin offre (`GameSessionController` : « *Seat %d asks for behaviour "%s"; %s offers %s* »).
+Raulnet tranche le 2026-09-30 : **le choix revient à l'écran**, maintenant qu'il y a deux profils.
+
+**Ce qui s'écrit.**
+
+1. **Un sélecteur par siège CPU** sur l'écran de création, alimenté par la liste que le plugin offre
+   (`GameSessionSetupInterface`, ce que le contrôleur affiche déjà comme `defaultBehaviour`) : une
+   option par comportement avec son `label` et sa `description`, le défaut du plugin présélectionné
+   et nommé comme tel. Le bloc reste caché pour un siège humain (`toggleBehaviour`).
+2. **`payloadOf()` envoie `behaviour`** pour un siège CPU — la crainte du commentaire (« *une valeur
+   dont il pourrait mentir* ») est déjà tenue par le serveur, qui refuse un identifiant hors de la
+   liste en `422` ; le client n'invente rien, il choisit parmi ce qui est servi. Le gabarit explique
+   ce qui change : deux profils, un choix.
+3. **La liste des parties** (`session/index.html.twig`) montre déjà `seat.behaviour` : vérifier que le
+   libellé servi (et non l'identifiant brut) s'y lit, ou consigner.
+4. **Les tests** : `SessionNewPageTest` (ou l'équivalent) tient le sélecteur et le défaut ; un test
+   d'API crée une partie avec `plays_everything` et lit `game_session_seats.behaviour` ; un parcours
+   e2e crée une partie avec le second profil depuis l'écran et la joue jusqu'au premier Move du CPU.
+5. **Le commentaire de code et le gabarit** qui disaient « ne se choisit plus » sont réécrits au
+   présent ; `.agent/database.md` (le bloc « *Ce que le client n'a plus à fournir, le plugin le
+   fournit* ») dit désormais : le plugin fournit le défaut, l'écran offre la liste. Un ADR consigne
+   le retour sur la décision d'août (`docs/adr/0105-…`), avec sa raison : un second profil existe.
+
+**Ce qui existe.** `templates/session/new.html.twig` (`data-behaviour-field`), `public/js/session-new.js`
+(`toggleBehaviour`, `payloadOf`), `src/Api/GameSessionController.php` (la validation, `defaultBehaviour`),
+`RiftboundSessionSetup.php` (`SeatBehaviour`, la liste offerte), `RiftboundSeatPolicyResolver::PLAYS_EVERYTHING`,
+`templates/session/index.html.twig`, `tests/js/e2e/session-*.spec.js`, `.agent/database.md`,
+`src/Plugin/Riftbound/.agent/database.md`.
 ## Entrées suivantes
 
 *(à ajouter au fil des parties, une section par défaut, avec le numéro de session et la décision)*
