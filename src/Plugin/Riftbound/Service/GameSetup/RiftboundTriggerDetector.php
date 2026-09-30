@@ -133,24 +133,38 @@ final readonly class RiftboundTriggerDetector
      */
     public function detect(Boardgame $board): array
     {
-        // 383.3.d — **on ne détecte pas par-dessus une question ouverte**, et c'est le seul
-        // invariant de cette file qui mérite une garde. Drainer les événements pendant qu'un lot
-        // attend son ordre écraserait ce lot avec des faits neufs, et les anciens seraient
-        // **irrécupérables** : la file d'événements n'est jamais sérialisée (`Boardgame`
-        // `#transitoire`), donc rien ne pourrait les reconstruire. Un `LogicException` et non un
-        // refus de règle, la distinction que ce dépôt tient partout.
-        if (!$board->pendingTriggers()->isEmpty()) {
-            throw new \LogicException(
-                'Rule 383.3.d: triggers are still waiting to be ordered; detecting again would lose them.',
-            );
-        }
-
+        // 383.3.d — **on ne pose rien par-dessus une question d'ordre ouverte** : un lot qui attend
+        // son ordre garde sa place, et les faits neufs s'y AJOUTENT derrière. La file d'événements
+        // n'est jamais sérialisée (`Boardgame` `#transitoire`), donc ce qui est drainé doit rester
+        // quelque part — dans `pendingTriggers`, qui l'est.
+        // <a id="pas-pendant-une-resolution"></a>
+        // 321 (task-175) — « *A cleanup cannot occur during a Resolution* » : ce qui part pendant
+        // qu'une résolution est arrêtée sur une question ATTEND dans `pendingTriggers`, sérialisé, et
+        // sera posé quand elle aura fini (`RiftboundAdvanceSession` `#les-declenchements-en-attente`).
+        // Le poser sur la Chain la ferait reprendre sur le mauvais item — la Chain rend son dessus.
+        // Mesuré : `Promising Future`, la déclenchée de pose de l'unité d'un siège pendant que l'autre
+        // nomme sa case (`Jayce Aurora Blue 1` / `Garen Proving Grounds`, graine 11).
+        //
+        // **Ce qui attend n'est jamais écrasé** : les faits neufs s'AJOUTENT derrière (383.3.d.1), là
+        // où drainer par-dessus un lot en attente d'ordre le perdrait (`Boardgame` `#transitoire`).
+        $held = $board->pendingTriggers();
         $events = $board->drainEvents();
-        if ($events === []) {
+        $pending = new PendingTriggers([
+            ...$held->triggers,
+            ...($events === [] ? [] : $this->collect($board, $events)),
+        ]);
+
+        if ($board->resolutionInProgress() || $held->awaitedSeat() !== null) {
+            $board->setPendingTriggers($pending);
+
             return [];
         }
 
-        return $this->place($board, new PendingTriggers($this->collect($board, $events)));
+        if ($pending->isEmpty()) {
+            return [];
+        }
+
+        return $this->place($board, $pending);
     }
 
     /**

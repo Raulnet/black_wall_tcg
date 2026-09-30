@@ -71,6 +71,30 @@ final class RiftboundTriggerDetectorTest extends TestCase
     }
 
     /**
+     * **321 (task-175) — ce qui part pendant qu'une résolution est arrêtée ATTEND** dans
+     * `pendingTriggers` (`#pas-pendant-une-resolution`) : posé sur la Chain, il deviendrait l'item que
+     * la reprise croirait résoudre. Il est posé une fois la résolution finie, sans être perdu.
+     */
+    public function test_a_trigger_during_a_suspended_resolution_waits_for_it(): void
+    {
+        $this->artifact('broker', $this->trigger('card_played', $this->subject('any', 'any', null, [])));
+
+        $board = $this->board();
+        $board->player(0)->base->add($this->instance('p0:broker', 'broker'));
+        $board->suspendResolution(new \App\Plugin\Riftbound\Game\Play\SuspendedResolution('p0:spell', 0, 1, 1, \App\Plugin\Riftbound\Game\Play\SuspensionStage::Location));
+        $board->emit(new EmittedEvent(GameEvent::CardPlayed, 0, 'p0:other', playedFrom: ZoneId::Hand));
+
+        self::assertSame([], $this->detector()->detect($board), 'rule 321 : rien sur la Chain pendant une résolution');
+        self::assertCount(1, $board->pendingTriggers()->triggers, 'la capacité attend, sérialisée');
+        self::assertTrue($board->chainIsEmpty());
+
+        $board->clearSuspendedResolution();
+
+        self::assertCount(1, $this->detector()->place($board, $board->pendingTriggers()), 'la résolution finie : posée');
+        self::assertTrue($board->pendingTriggers()->isEmpty());
+    }
+
+    /**
      * **419.1.a / 811 — « *when you play a card from face down* »** part quand le fait le dit, et
      * jamais autrement ({@see \App\Plugin\Riftbound\Game\Trigger\TriggerOrigin}).
      *

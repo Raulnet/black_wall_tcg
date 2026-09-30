@@ -13,6 +13,13 @@ use App\Plugin\Riftbound\Entity\CardRiftbound;
 use App\Plugin\Riftbound\Game\Battlefield;
 use App\Plugin\Riftbound\Game\Boardgame;
 use App\Plugin\Riftbound\Game\CardInstance;
+use App\Plugin\Riftbound\Game\Chain\ChainItem;
+use App\Plugin\Riftbound\Game\Chain\ChainItemKind;
+use App\Plugin\Riftbound\Game\Chain\ChainItemStatus;
+use App\Plugin\Riftbound\Game\Layers\ActiveEffect;
+use App\Plugin\Riftbound\Game\Layers\EffectDuration;
+use App\Plugin\Riftbound\Game\Layers\EffectLayer;
+use App\Plugin\Riftbound\Game\Layers\ModifierOperation;
 use App\Plugin\Riftbound\Game\Phase;
 use App\Plugin\Riftbound\Game\ZoneId;
 use App\Plugin\Riftbound\Service\GameSetup\RiftboundPlayCardAction;
@@ -54,6 +61,48 @@ final class GameSessionFoxFireTest extends WebTestCase
         self::assertContains('p1:three', $trash, 'rule 428');
         self::assertContains('p1:one', $trash, 'rule 428');
         self::assertNotContains('p1:five', $trash);
+    }
+
+    /**
+     * **355.11.b (task-175) — le sous-ensemble, par le chemin du navigateur** : `Fox-Fire` finalisé sur
+     * 3 + 1 [M], la Recrue pompée à 2 avant la résolution. L'attente est une question de CIBLE (la forme
+     * de la 355.13) : les cibles d'origine en candidates, « s'arrêter » en verbe servi.
+     */
+    public function test_a_group_that_no_longer_fits_serves_a_subset_question(): void
+    {
+        $board = $this->board();
+        $board->chain()->zone->add(new CardInstance('p0:fox', self::FOX_FIRE, 0, 0, ZoneId::Chain));
+        $board->pushChainItem(new ChainItem('p0:fox', 0, ChainItemKind::Spell, ChainItemStatus::Finalized, [
+            ChainItem::TARGET_CHOICE_PREFIX . ':0' => 'p1:three',
+            ChainItem::TARGET_CHOICE_PREFIX . ':0:1' => 'p1:one',
+            ChainItem::TARGET_CHOICE_PREFIX . ':0:done' => true,
+        ], origin: ZoneId::Hand));
+        $board->addActiveEffect(new ActiveEffect(null, 'p1:one', EffectLayer::Arithmetic, ModifierOperation::Increase, 1, EffectDuration::ThisTurn));
+        $board->grantPriorityTo(1);
+        [$client, $sessionId] = $this->game($board, [0]);
+
+        for ($i = 0; $i < 10 && ($this->projection($client, $sessionId)['awaiting']['kind'] ?? null) !== 'target'; ++$i) {
+            $awaiting = $this->projection($client, $sessionId)['awaiting'];
+            ($awaiting['kind'] ?? null) === 'reaction' && ($awaiting['seat'] ?? null) === 0
+                ? $this->act($client, $sessionId, 'chain:pass_priority')
+                : $this->advance($client, $sessionId);
+        }
+
+        $awaiting = $this->projection($client, $sessionId)['awaiting'];
+        self::assertSame('target', $awaiting['kind'], 'rule 355.11.b');
+        self::assertSame(0, $awaiting['seat']);
+        self::assertSame(['p1:one', 'p1:three'], array_column($awaiting['detail']['candidates'], 'instanceId'), 'les cibles d’origine seules');
+        self::assertSame(['done'], $awaiting['detail']['answers'], 'zéro est une réponse');
+
+        $this->act($client, $sessionId, 'target:0:p1:three');
+
+        for ($i = 0; $i < 10 && $this->state($client, $sessionId)['chain']['items'] !== []; ++$i) {
+            $this->advance($client, $sessionId);
+        }
+
+        $trash = array_keys($this->cardsIn($this->state($client, $sessionId)['players'][1]['trash']));
+        self::assertContains('p1:three', $trash, 'rule 428 : le sous-ensemble');
+        self::assertNotContains('p1:one', $trash);
     }
 
     /**

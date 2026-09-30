@@ -2289,6 +2289,47 @@ final readonly class RiftboundPlayCardAction
         return $board->chain()->oldestPending()?->awaitsItsController() === false;
     }
 
+    /**
+     * <a id="un-sort-sans-question"></a>
+     * **419.3.b / 358 (task-175) — un sort qu'une résolution a joué, qui n'a plus rien à demander et que
+     * le pool couvre, se finalise sans pas de siège.** Un sort joué de la main se finit dans le geste qui
+     * le pose ; un sort joué en résolution est posé par `PlayCard` (`#un-sort-joue-en-resolution`), qui
+     * ne sait pas finir le Process of Play, et sans cible ni coût il ne restait aucune question pour le
+     * faire avancer (mesuré : `Recruit the Vanguard` gardé par `Promising Future`, « *ignoring Energy
+     * costs* »). Une question à réponse unique ne se pose pas : c'est un pas du MOTEUR. Sonde PURE.
+     */
+    public function limitedSpellIsFinishable(Boardgame $board): bool
+    {
+        $item = $board->chain()->oldestPending();
+        $head = $board->suspendedResolution();
+
+        if ($item === null || $head === null || $head->awaitsChainItem !== $item->instanceId || $item->kind !== ChainItemKind::Spell) {
+            return false;
+        }
+
+        $playable = $this->playables->pendingForItsController($board);
+        $cost = $playable?->declaredAdditionalCost() ?? ($playable?->cardAdditional?->optional === false ? $playable->cardAdditional : null);
+
+        return $playable !== null
+            && ($cost === null || $cost->questionCount() < 1)
+            && $this->modes->outstanding($board) === null
+            && $this->targets->outstanding($board, $this->playables->pendingDeflectBudget($board)) === null
+            && $this->playables->poolCoversPending($board, $item->controllerIndex, $playable);
+    }
+
+    /** `#un-sort-sans-question` — le pas du moteur : l'étape 4 couverte, la carte finit d'être jouée. */
+    public function finishLimitedSpell(Boardgame $board): TurnTaskOutcome
+    {
+        $item = $board->chain()->oldestPending();
+        $playable = $this->playables->pendingForItsController($board);
+
+        if ($item === null || $playable === null) {
+            throw new \LogicException('Rule 358: no spell played in resolution is waiting to be finished.');
+        }
+
+        return $this->finish($board, $item->controllerIndex, $playable);
+    }
+
     public function resumableResolution(Boardgame $board): bool
     {
         $suspended = $board->suspendedResolution();

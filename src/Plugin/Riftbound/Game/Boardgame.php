@@ -1205,6 +1205,19 @@ final class Boardgame implements \JsonSerializable
      * turn* » déjà utilisées, `Azir, Ascendant` — `TurnLedger` `#les-capacites-utilisees`), ABSENTE
      * quand aucune n'a servi ; un payload 1.68 se lit « ***rien d'utilisé*** », lecture EXACTE : le
      * compilateur refusait `activated:use_restriction:once_per_turn`.
+     *
+     * **1.70** (task-175, [ADR 0102](../../../../docs/adr/0102-schema-1-70-les-regles-partielles-d-ogs-et-d-ogn.md)) —
+     * ce que les règles partielles d'OGS et d'OGN font porter à un payload : deux `stage` de résolution,
+     * `subset` (355.11.b, le sous-ensemble d'un groupe qui ne tient plus) et `rune_order` (416.5.a) ; les
+     * clefs d'item `subset:{rang}` (les cibles d'origine), `rune_order:{rang}:{siège}` (les runes qui
+     * attendent leur ordre) et `pool_rest:{rang}` (le reste d'un lot qui attend le sort joué) ; une
+     * décision de `replacementChoices` qui est une CLEF de Replacement et non plus un booléen (372) ; le
+     * fait `hidden_at` d'un `card_played` (811.1.d.2). Un payload 1.69 se lit « ***aucune de ces
+     * questions n'est ouverte*** », lecture EXACTE : un groupe qui ne tenait plus était ignoré, les runes
+     * rentraient dans l'ordre de la Base, un seul Replacement était offert, un sort d'un lot n'était pas
+     * offert et la déclenchée d'un permanent caché n'était pas bornée. La relecture **LÈVE** sur une
+     * valeur qui ne liste pas des instances, une décision qui n'est ni un booléen ni une chaîne, un
+     * `hidden_at` qui n'est pas un Battlefield.
      */
     public const SCHEMA_VERSION = '1.70';
 
@@ -2321,6 +2334,21 @@ final class Boardgame implements \JsonSerializable
         $head = $this->continuations->suspendedResolution();
 
         return $head !== null && !$head->isParked();
+    }
+
+    /**
+     * <a id="une-resolution-en-cours"></a>
+     * **321 (task-175) — une RÉSOLUTION est-elle arrêtée en tête de pile ?** Une question posée pendant
+     * qu'un effet résout (et non sur un item Pending, `SuspensionStage::onAPendingItem()`), répondue ou
+     * non : « *A cleanup cannot occur during a Resolution* », donc une capacité qui part pendant ce temps
+     * attend dans `pendingTriggers` au lieu d'être posée sur la Chain (`RiftboundTriggerDetector`
+     * `#pas-pendant-une-resolution`). Une frame PARQUÉE n'en est pas une : c'est la Chain qui a le sol.
+     */
+    public function resolutionInProgress(): bool
+    {
+        $head = $this->continuations->suspendedResolution();
+
+        return $head !== null && !$head->isParked() && !$head->stage->onAPendingItem();
     }
 
     /**

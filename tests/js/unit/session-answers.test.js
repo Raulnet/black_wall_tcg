@@ -10,6 +10,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 
 import { answerPanel, faceButtons, sourceLine, verbAction } from '../../../public/js/session/answers.js';
+import { designationAction } from '../../../public/js/session/designate.js';
 import { ANSWER_LABELS, answerLabel, remainingCostLine } from '../../../public/js/session/translate.js';
 
 const SEATS = [{ index: 0, name: 'Moi' }, { index: 1, name: 'Elle' }];
@@ -185,4 +186,41 @@ test('une candidate sans case devient une FACE du panneau, dans l’ordre servi'
     assert.deepEqual(faceButtons('target', unseen, '355.8'), []);
     assert.deepEqual(faceButtons('choice', null, '422.1.a'), []);
     assert.deepEqual(faceButtons('choice', { kind: 'choice', step: 0, cards: [] }, '422.1.a'), []);
+});
+
+/*
+ * task-175 — les questions neuves des règles partielles empruntent des formes EXISTANTES, et ce
+ * fichier le prouve sur le `detail` que le serveur sert, mot pour mot : aucune ligne de JS n'a été
+ * ajoutée pour elles.
+ */
+test('372 — l’ordre des remplacements : une face par Replacement sans case, puis « décliner »', () => {
+    const detail = {
+        replacement: { instanceId: 'p0:unit', sourceInstanceId: null, cost: null },
+        stepIndex: 0,
+        candidates: [
+            { instanceId: 'd:0', cardId: 'ogn-023-298', name: 'Unlicensed Armory' },
+            { instanceId: 'p0:boss', cardId: 'ogn-269-298', name: 'The Boss' },
+        ],
+        answers: ['decline'],
+    };
+    const awaiting = { kind: 'choice', seat: 0, rule: '372', detail };
+    // L'entrée retardée n'a aucune case : la désignation la rend en face ; The Boss se désigne au plateau.
+    const unseen = { kind: 'choice', step: 0, cards: [detail.candidates[0]] };
+
+    assert.deepEqual(ids(answerPanel(projection(awaiting), { unseen })), ['choice:0:d:0', 'replace:decline:p0:unit']);
+    assert.equal(designationAction('choice', 0, 'p0:boss'), 'choice:0:p0:boss');
+});
+
+test('355.11.b — le sous-ensemble est une question de cible : les cartes au plateau, « s’arrêter » au panneau', () => {
+    const detail = { stepIndex: 0, answers: ['done'], candidates: [{ instanceId: 'p1:one' }, { instanceId: 'p1:three' }] };
+
+    assert.deepEqual(ids(answerPanel(projection({ kind: 'target', seat: 0, rule: '355.8', detail }))), ['target:0:done']);
+    assert.equal(designationAction('target', 0, 'p1:three'), 'target:0:p1:three');
+});
+
+test('416.5.a / 752.1 — l’ordre des runes se désigne à la Base, le mode refait se choisit au panneau', () => {
+    assert.equal(designationAction('choice', 0, 'p1:fury-b'), 'choice:0:p1:fury-b');
+
+    const detail = { stepIndex: 0, sourceInstanceId: 'p1:mesmerize', modes: [{ rank: 0, steps: ['return'] }, { rank: 1, steps: ['modifier'] }] };
+    assert.deepEqual(ids(answerPanel(projection({ kind: 'choice', seat: 0, rule: '355.3', detail }))), ['mode:0:0', 'mode:0:1']);
 });

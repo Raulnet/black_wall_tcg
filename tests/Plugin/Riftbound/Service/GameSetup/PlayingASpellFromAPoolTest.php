@@ -30,6 +30,9 @@ final class PlayingASpellFromAPoolTest extends KernelTestCase
 
     private const PROMISING_FUTURE = 'ogn-115-298';
 
+    /** `Recruit the Vanguard` — [6], « *Play four 1 [M] Recruit unit tokens.* » */
+    private const RECRUIT_THE_VANGUARD = 'ogs-015-024';
+
     /** `Blast of Power` — « *Kill a unit at a battlefield.* » */
     private const BLAST = 'ogs-012-024';
 
@@ -121,6 +124,36 @@ final class PlayingASpellFromAPoolTest extends KernelTestCase
 
         self::assertTrue($board->player(1)->trash->contains('p1:unit'), 'rule 428');
         self::assertTrue($board->chainIsEmpty(), 'Promising Future a fini');
+    }
+
+    /**
+     * **`#un-sort-sans-question`** — un sort gardé sans cible et que « *ignoring Energy costs* » rend
+     * gratuit (`Recruit the Vanguard`, [6]) ne pose aucune question : le moteur le finalise seul. Le gel
+     * mesuré sur `Lux Infinite Combo` / `Garen Proving Grounds`, graine 2.
+     */
+    public function test_a_kept_spell_with_nothing_to_ask_is_finished_by_the_engine(): void
+    {
+        $this->skipWithoutArtifacts();
+
+        $board = $this->board(withRush: false);
+        $board->player(0)->setEnergy(0);
+        $board->player(0)->mainDeck->add(new CardInstance('p0:recruits', self::RECRUIT_THE_VANGUARD, 0, 0, ZoneId::MainDeck));
+        $board->player(1)->mainDeck->add(new CardInstance('p1:kept', self::UNIT, 1, 1, ZoneId::MainDeck));
+        $board->chain()->zone->add(new CardInstance('p0:future', self::PROMISING_FUTURE, 0, 0, ZoneId::Chain));
+        $board->pushChainItem(new ChainItem('p0:future', 0, ChainItemKind::Spell, ChainItemStatus::Finalized, [], origin: ZoneId::Hand));
+
+        $this->action()->resolve($board);
+        $this->action()->chooseDiscard($board, 0, RiftboundChoiceActions::actionId(0, 'p0:recruits'));
+        $this->action()->chooseDiscard($board, 1, RiftboundChoiceActions::actionId(0, 'p1:kept'));
+
+        if ($this->action()->resumableResolution($board)) {
+            $this->action()->resumeResolution($board);
+        }
+
+        self::assertTrue($this->parked($board));
+        self::assertTrue($this->action()->limitedSpellIsFinishable($board), 'rule 358 : rien à demander, le pool couvre zéro');
+        $this->action()->finishLimitedSpell($board);
+        self::assertFalse($this->stillPending($board), 'rule 359 : finalisé');
     }
 
     private function board(bool $withRush = true): Boardgame

@@ -511,12 +511,26 @@ final readonly class RiftboundAdvanceSession
             return false;
         }
 
+        // <a id="les-declenchements-en-attente"></a>
+        // 321 / 383.3 (task-175) — des capacités parties PENDANT une résolution ont attendu qu'elle
+        // finisse (`RiftboundTriggerDetector` `#pas-pendant-une-resolution`) ; elle a fini, aucun ordre
+        // n'est à demander : le moteur les pose.
+        if (!$board->pendingTriggers()->isEmpty() && !$board->resolutionInProgress()) {
+            return true;
+        }
+
         // 416.3 — un coût de recyclage entièrement DÉSIGNÉ se referme et l'activation continue.
         // Il est lu ici, avant la finalisation d'une déclenchée, parce que c'est l'arrêt le plus
         // profond des deux : un item Pending dont le coût vient d'être payé a le sol sur un item
         // Pending qui n'attend personne. Ce n'est PAS une décision — le contrôleur a déjà répondu
         // ({@see RiftboundPaymentAction::completeActivationCost()} `#le-cout-designe-est-paye`).
         if ($this->playCard->activationCostIsAnswered($board)) {
+            return true;
+        }
+
+        // 419.3.b / 358 (task-175) — un sort joué en résolution sans rien à demander se finit seul
+        // (`RiftboundPlayCardAction` `#un-sort-sans-question`).
+        if ($this->playCard->limitedSpellIsFinishable($board)) {
             return true;
         }
 
@@ -556,6 +570,14 @@ final readonly class RiftboundAdvanceSession
             return $this->engineStep($session, $board, $this->paymentAction->completeActivationCost($board));
         }
 
+        if ($this->playCard->limitedSpellIsFinishable($board)) {
+            return $this->engineStep($session, $board, $this->playCard->finishLimitedSpell($board));
+        }
+
+        if (!$board->pendingTriggers()->isEmpty() && !$board->resolutionInProgress()) {
+            return $this->placeHeldTriggers($session, $board);
+        }
+
         $finalized = $this->playCard->pendingAbility($board);
         if ($finalized !== null) {
             return $this->engineStep($session, $board, $finalized);
@@ -577,6 +599,23 @@ final readonly class RiftboundAdvanceSession
 
         throw new \LogicException(
             'engineStepIsOutstanding() announced an engine step that no branch performs.',
+        );
+    }
+
+    /** `#les-declenchements-en-attente` — le pas qui pose sur la Chain ce qu'une résolution a fait attendre. */
+    private function placeHeldTriggers(GameSession $session, Boardgame $board): AdvancedStep
+    {
+        $placed = $this->triggers->place($board, $board->pendingTriggers());
+        $snapshot = $this->writer->write($session, $board);
+        $this->writer->commit($session, $board);
+
+        return new AdvancedStep(
+            snapshot: $snapshot,
+            actionId: 'chain:place_triggers',
+            kind: 'turn_task',
+            rule: '383.3',
+            seatIndex: $board->turnPlayerIndex(),
+            detail: ['triggered' => $placed],
         );
     }
 
