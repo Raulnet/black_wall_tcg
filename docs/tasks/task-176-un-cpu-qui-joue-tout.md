@@ -98,3 +98,54 @@ de question. **A** — B ferait des seuils choisis, que `PROJECT_GUIDELINES.md` 
 Chaque genre de question a une politique qui **prend** ce qu'on lui offre quand l'état y gagne.
 Couverture des effets inchangée. Aucun schéma attendu (`decided_by` est une chaîne du plugin).
 Le défaut du plugin inchangé.
+
+## Mesures
+
+<a id="entree-176"></a>
+### T1 — la mesure d'entrée : ce que le moteur offre au siège CPU, et ce qu'il en prend
+
+Rejouée dans le worktree sur `main` `8f0ab3fd`, **avant toute ligne de code** : `riftbound:game:measure --no-debug`,
+`deck_plan` aux deux sièges, 30 parties par paire (graines 1..30), neuf paires, **270 parties, 0 gel**. Les neuf
+références se reproduisent au pas près :
+
+| Paire | score / pas |
+|---|---|
+| `Lux Proving Grounds` / `Garen Proving Grounds` | 12-18 / 21 614 |
+| `Teemo Turbo Tempo` / `Voilbear Dragon Storm` | 4-26 / 19 780 |
+| `Endless Jinx` / `Garen Proving Grounds` | 10-20 / 20 763 |
+| `Vex Spiderlings` / `Best Of Ivern Rqutrecht` | 0-30 / 9 279 |
+| `Voilbear Dragon Storm` / `Orn Power Nexus 9 Seals` | 15-15 / 24 970 |
+| `Lux Infinite Combo` / `Garen Proving Grounds` | 0-30 / 21 406 |
+| `Jayce Aurora Blue 1` / `Garen Proving Grounds` | 10-20 / 21 499 |
+| `Rumble Champion Deck` / `Garen Proving Grounds` | 25-5 / 19 027 |
+| `Ornn Poro Attack Force` / `Garen Proving Grounds` | 17-13 / 19 113 |
+
+**Offert / pris, par genre de question**, lu dans `session_decisions` (lignes CPU acceptées). « Offert » compte une
+décision où une réponse autre que celle de l'aveu existait ; « pris » compte celles où le siège l'a donnée. Pour les
+genres sans réponse « par défaut » (cible, case, mode, choix de carte, ordre), « pris » est « autre que la première
+offerte » — ce que l'aveu `first_*` ne rend jamais.
+
+| Genre | Politique (`decided_by`) | Offert | Pris |
+|---|---|---|---|
+| coût optionnel (383.3.a, `basecost:pay:`) | `declines_optional_costs` | 524 | **0** |
+| porte de résolution (383.3.a.3, `rescost:`) — Rumble, Jayce, Pickpocket | `declines_optional_costs`, `pays_all_it_can` | 285 | 140 — tous par `pays_all_it_can` (le montant le plus haut) ; **0** « *you may* » accepté |
+| remplacement optionnel (371.2, `replace:`) | `declines_optional_costs` | 24 | **0** |
+| ordre de plusieurs remplacements (372) | `first_served_replacement` | 0 | — |
+| coût additionnel déclaré (356.2.b) | `first_play_activate_move`, `pass_always` | 857 (`[Accelerate]` 547 dont Rek'Sai accordé ; `[Repeat]` 310) | **0** |
+| fenêtre de Reactions (338.1) — dont `Not So Fast` (Vex, Orn) | `pass_always` | 3 300 | **0** |
+| cacher (421) — `Sprite Call`, les `[Hidden]` | `first_play_activate_move` | 213 | **0** |
+| prédiction, lot regardé (436.1, `predict:…:keep`) | `keeps_top_card` | 68 | **0** recyclé |
+| choix de carte (422.1.a, 416.5.a l'ordre des runes, 419.3 un sort d'un lot) | `first_card_in_hand`, `keeps_top_card` | 814 | **0** autre que la première |
+| cible (355.8) | `first_legal_target` | 3 328 | **0** autre que la première |
+| cible — « done » (355.11.b, un sous-ensemble) | `first_legal_target` | 545 | 47 — quand `done` est la première offerte |
+| mode (355.3, 752.1 refaire un mode) | `first_mode` | 0 | — |
+| case (449.1) | `first_location` | 591 | **0** autre que la Base |
+| répartition (355.14.e) | `first_legal_target_split` | 0 | — |
+| Showdown (347) | `pass_focus_always` | 52 | **0** |
+| ordre des déclenchements (383.3.d) | `offer_order` | 333 | **0** autre que la première |
+| désignation de joueur | `first_legal_target` | 0 sur ces paires | — |
+
+**Lu, pas supposé** : les neuf paires n'offrent aucun mode, aucune répartition, aucun ordre de remplacements ni
+aucune désignation de joueur — ces questions existent au corpus jouable, pas dans ces listes. `Riposte` n'est pas au
+corpus jouable ; `Not So Fast` l'est (`sfd-045-221`, `counter`) et figure dans deux listes mesurées. Quick-Draw
+accordé (Jax) n'apparaît dans aucune offre de ces paires.
