@@ -253,11 +253,22 @@ au Trash. Sans ce filtre, Viktor bouclerait sur ses propres Recruits. Mesure : [
 Chain. Il survit au changement de zone (711). Mesure : [task-158](../../../../../docs/tasks/task-158-albus-ferros-fiora-relentless-storm-baited-hook-viktor-super-mega-death-rocket-monastery-bullet-time-et-noxian-guillotine.md#mesures).
 
 <a id="depuis-le-trash"></a>
-**UNE DÉCLENCHÉE QUI SE DÉCRIT DEPUIS LE TRASH Y ÉCOUTE, ET SEULEMENT LÀ** (385.1, 385.2, task-158 —
-`Super Mega Death Rocket!`, l'exemple même de la 385.2). Le compilateur lit « *return THIS from your trash* »
-sur l'effet (`RiftboundEffectCompiler` `#le-trash-se-decrit`), `TriggerListener::$listensFromTrash` le
-porte, et le détecteur balaie les Trashes (zone publique, 108.2.d) pour ces capacités seules — les autres
-n'y écoutent jamais. Mesure : [task-158](../../../../../docs/tasks/task-158-albus-ferros-fiora-relentless-storm-baited-hook-viktor-super-mega-death-rocket-monastery-bullet-time-et-noxian-guillotine.md#mesures).
+**UNE DÉCLENCHÉE ÉCOUTE DEPUIS LE TRASH QUAND ELLE S'Y DÉCRIT, OU QUAND SON FAIT L'Y POSE** (385.1, 385.2,
+383.2.c.1). Deux formes, lues par le compilateur, portées par `TriggerListener::$listensFromTrash`, et le
+détecteur balaie les Trashes (zone publique, 108.2.d) pour ces capacités seules :
+
+- **elle se décrit** (385.2, `Super Mega Death Rocket!`) : « *return THIS from your trash* » sur l'effet
+  (`RiftboundEffectCompiler` `#le-trash-se-decrit`) — elle n'écoute que là ;
+- **son fait pose sa source au Trash** (383.2.c.1, `Flame Chompers`, `Mask Mother`, `Scrapheap`) : un sujet
+  `self` et un fait dont `GameEvent::arrivesInTheTrash()` répond oui — la défausse, seule
+  (`RiftboundEffectCompiler` `#elle-arrive-au-trash`). Une Condition à plusieurs faits se découpe : la défausse
+  de `Scrapheap` s'entend du Trash, son jeu du Board, sa mort par le *look-back* (808.1.d.2), jamais deux fois
+  (`TriggerListener` `#elle-arrive-au-trash`).
+
+« *You may pay [X] to play me* » fait du coût de base (383.3.b) le prix du Limited Play qui suit : le coût
+imprimé de la carte n'est pas payé une seconde fois (419.3.b, `#le-prix-du-jeu`). Mesures :
+[task-158](../../../../../docs/tasks/task-158-albus-ferros-fiora-relentless-storm-baited-hook-viktor-super-mega-death-rocket-monastery-bullet-time-et-noxian-guillotine.md#mesures),
+[task-178](../../../../../docs/tasks/task-178-les-retours-du-test-en-live.md#mesures-178-e1).
 
 <a id="activer-les-conquer"></a>
 **« *ACTIVATE THE CONQUER EFFECTS OF UNITS HERE* » EST UNE ÉMISSION SYNTHÉTIQUE** (383.4.g, 383.4.g.1,

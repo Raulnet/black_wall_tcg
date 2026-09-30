@@ -55,6 +55,43 @@ donc comptée « exécutable » par `riftbound:effects:coverage` sans avoir jama
 `RiftboundSeatGestures.php`, `RiftboundSessionProjection.php` (les `gestures` du Trash),
 `public/js/session/context-menu.js`, `trash.js`, `answers.js`, `.agent/moteur/17-sujet-des-declenchements.md#depuis-le-trash`.
 
+<a id="livree-e1"></a>
+### Entrée 1 — Livrée (2026-09-30)
+
+`Flame Chompers` défaussée par `Chemtech Enforcer` se déclenche, demande son coût, et entre au Board :
+
+1. **la défausse pose la carte au Trash, et c'est de là qu'elle l'entend** (383.2.c.1) : le compilateur lit la
+   FORME de la Condition — un sujet `self` et un fait qui pose son objet au Trash (`GameEvent::arrivesInTheTrash()`,
+   la défausse seule) — et pose `$listensFromTrash` sur ces faits-là (`RiftboundEffectCompiler`
+   `#elle-arrive-au-trash`). Une Condition à plusieurs faits se DÉCOUPE en deux écouteurs de même rang
+   (`TriggerListener::splitAtTheTrash()`) : `Scrapheap` entend sa défausse depuis le Trash, son jeu depuis le Board,
+   sa mort par le *look-back* ;
+2. **la déclenchée est posée Pending et pose sa question** (383.3.a) : l'attente `pay` de la task-172, `answers:
+   [decline]` tant que le pool ne couvre pas, `[pay, decline]` ensuite ; le coût de base [Fury] est payé à la
+   finalisation (383.3.b) ;
+3. **« *pay [Fury] to play me* » : le coût de base EST le prix du Play** (419.3.b, `RiftboundEffectCompiler`
+   `#le-prix-du-jeu`) — le Limited Play qui suit met les coûts de base de la carte à zéro (`BaseCostWaiver::All`),
+   sans quoi la carte demandait [Fury] PUIS ses 3 Energy ; `Immortal Phoenix` en profite de la même façon ;
+4. **le geste d'écran** : quand payer JOUE la source (`PendingOptionalCost::$playsItsSource`), l'entrée d'offre
+   `basecost:pay:` porte l'instance et le prix (`RiftboundTurnActions` `#payer-cest-jouer`), donc la carte du Trash
+   sert `{kind: basecost, rule: 383.3.a, unavailable: null, cost}` dans ses `gestures`, et le clic droit — sur la
+   case comme dans le tiroir — offre « Jouer — payer 1 Fury » (`context-menu.js` `#payer-cest-jouer`). « Décliner »
+   reste au panneau. Le menu d'une carte du tiroir est posé DANS l'`offcanvas`, dont le piège à focus avalait
+   `Entrée` (`#dans-le-tiroir`) ;
+5. **la partie 303 rejouée** : `GameSessionDiscardedTriggerTest` (même graine, mêmes listes, les décisions du siège 0
+   par `POST /action`, la rune Fury recyclée comme à la décision 22 de la 303), `DiscardedIntoTheTrashTest` (les trois
+   cartes du relevé, le découpage de `Scrapheap`, le prix), le plateau pré-monté `defausse-qui-joue` et le parcours
+   `session-trash-play.spec.js` (case, puis tiroir).
+
+**Écarts au cadrage, nommés.** (a) `$listensFromTrash` n'est pas posé sur la CAPACITÉ entière mais sur les faits
+qui arrivent au Trash : `Scrapheap` l'imposait, un drapeau global lui aurait retiré son jeu et sa mort. (b) Le
+cadrage ne disait pas si le Play payait aussi le coût imprimé ; sa mesure de fin (« *paie avec une rune Fury et voit
+Flame Chompers entrer au Board* ») l'exclut, et `#le-prix-du-jeu` l'écrit. (c) La décision de `RiftboundTurnActions`
+`#pas-un-geste-de-carte` (aucune réponse sans objet n'est un geste de carte) garde son sens et gagne une exception
+bornée : `pay` seul, quand payer joue la source. (d) Le plateau pré-monté pose les deux Mulligans par
+`DeclaredMulliganPolicy` dans le test PHP (le siège CPU n'a pas de liste en base de test) ; le scénario e2e, lui,
+laisse le CPU `deck_plan` décider comme dans la 303.
+
 <a id="mesures-178-e1"></a>
 ### Entrée 1 — Mesures
 
@@ -85,6 +122,31 @@ de `GameSessionOptionalCostTest` (`#la-carte`), sans que la couverture le dise.
 faisait payer le coût de base de la capacité (383.3.b) **puis** le coût imprimé de la carte au Play qui suit (419.3) —
 `Flame Chompers` (OGN, [Fury] puis 3 Energy) et `Immortal Phoenix` (OGN, [1][Fury] puis 3 Energy), exécutables et
 sans refus, n'entraient au Board que sur un pool couvrant les deux (voir Livrée, `#le-prix-du-jeu`).
+
+#### E1-T5 — couverture et mesure CPU, rejouées
+
+| Mesure | Avant (main `f74d7bcb`) | Après (E1-T4 `09f718fe`) | Écart |
+|---|---|---|---|
+| `make effects-coverage` — jouables / sans effet / refusées | 173 / 735 / 272 (4 inertes) | 173 / 735 / 272 (4 inertes) | nul |
+| verdicts carte et capacité (`var/set-coverage.php`, 1 180 cartes) | — | — | 0 carte, 0 capacité ne change |
+| `riftbound:game:measure --no-debug`, `Lux Proving Grounds` / `Garen Proving Grounds`, 30 parties | 12-18 / 21 614 | 12-18 / 21 614, 30/30 terminées | nul, 0 gel |
+| `make test` | 3 971 | 3 979 (+8 : `DiscardedIntoTheTrashTest` 6, `GameSessionDiscardedTriggerTest` 2) | +8 |
+| `make js-test` | 281 | 282 (+1, `session-context-menu.test.js`) | +1 |
+
+**Pourquoi la couverture ne bouge pas** : les trois cartes du relevé étaient déjà comptées exécutables, sans refus —
+c'est exactement la surestimation que l'E1-T1 nomme. Ce qui a changé est que leur défausse part ; aucune colonne n'a
+de quoi le dire. **Pourquoi Lux/Garen ne bouge pas** : aucune des deux listes ne porte une carte du relevé ni
+`Immortal Phoenix`, donc aucune graine ne traverse le code touché.
+
+<a id="journal-e1"></a>
+### Entrée 1 — Journal des .agent
+
+- `src/Plugin/Riftbound/.agent/moteur/17-sujet-des-declenchements.md#depuis-le-trash` réécrit au présent : les deux
+  formes qui écoutent depuis le Trash (elle s'y décrit, son fait l'y pose) et le prix du Play ;
+- `src/Plugin/Riftbound/.agent/plateau.md#jouer-depuis-le-trash-au-menu` : le geste « Jouer — payer » au menu de la
+  carte du Trash, et ce qui reste ouvert (entrée absente plutôt que grisée tant que le pool ne couvre pas) ;
+- `src/Plugin/Riftbound/.agent/routing.md` : la ligne de projection de `gestures` sur les cartes du Trash, qui
+  n'existait pas.
 
 ## Entrée 2 — Gust ne peut pas se payer ni se jouer pendant un Showdown (session 303, décision 123, 2026-09-30)
 

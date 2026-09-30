@@ -28,7 +28,7 @@
 | [`14-couts-additionnels.md`](moteur/14-couts-additionnels.md) | 20 Ko | ~5030 | 12 |
 | [`15-rune-pool-et-total-cost.md`](moteur/15-rune-pool-et-total-cost.md) | 18 Ko | ~4441 | 10 |
 | [`16-grain-du-refus-et-declenchements.md`](moteur/16-grain-du-refus-et-declenchements.md) | 19 Ko | ~4627 | 10 |
-| [`17-sujet-des-declenchements.md`](moteur/17-sujet-des-declenchements.md) | 24 Ko | ~5964 | 19 |
+| [`17-sujet-des-declenchements.md`](moteur/17-sujet-des-declenchements.md) | 25 Ko | ~6162 | 19 |
 | [`18-charge-utile-et-structure-du-tour.md`](moteur/18-charge-utile-et-structure-du-tour.md) | 21 Ko | ~5124 | 10 |
 | [`19-play-en-resolution.md`](moteur/19-play-en-resolution.md) | 13 Ko | ~3203 | 7 |
 | [`20-chain-cleanup-et-masquage.md`](moteur/20-chain-cleanup-et-masquage.md) | 12 Ko | ~2872 | 1 |
@@ -248,7 +248,7 @@
 | `#buffed-au-moment-du-fait` | [`17-sujet-des-declenchements.md`](moteur/17-sujet-des-declenchements.md#buffed-au-moment-du-fait) | L'ÉTAT BUFFED NOTÉ AU MOMENT DE LA MORT | 359.3.f |
 | `#sans-ce-tag` | [`17-sujet-des-declenchements.md`](moteur/17-sujet-des-declenchements.md#sans-ce-tag) | « *ANOTHER NON-RECRUIT UNIT* » : UN TAG NIÉ SE LIT AU LOOK-BACK | 133.8, 187 |
 | `#mighty` | [`17-sujet-des-declenchements.md`](moteur/17-sujet-des-declenchements.md#mighty) | « *WHEN YOU PLAY A [MIGHTY] UNIT* » LIT L'IMPRIMÉE SUR LA CHAIN | 711 |
-| `#depuis-le-trash` | [`17-sujet-des-declenchements.md`](moteur/17-sujet-des-declenchements.md#depuis-le-trash) | UNE DÉCLENCHÉE QUI SE DÉCRIT DEPUIS LE TRASH Y ÉCOUTE, ET SEULEMENT LÀ | 385, 385.2, 108.2.d |
+| `#depuis-le-trash` | [`17-sujet-des-declenchements.md`](moteur/17-sujet-des-declenchements.md#depuis-le-trash) | UNE DÉCLENCHÉE ÉCOUTE DEPUIS LE TRASH QUAND ELLE S'Y DÉCRIT, OU QUAND SON FAIT L'Y POSE | 385, 383.2.c.1, 108.2.d, 383.2.c, 808.1.d.2, 383.3.b, 419.3 |
 | `#activer-les-conquer` | [`17-sujet-des-declenchements.md`](moteur/17-sujet-des-declenchements.md#activer-les-conquer) | « *ACTIVATE THE CONQUER EFFECTS OF UNITS HERE* » EST UNE ÉMISSION SYNTHÉTIQUE | 383.4, 383.4.g |
 | `#un-choix-ici` | [`17-sujet-des-declenchements.md`](moteur/17-sujet-des-declenchements.md#un-choix-ici) | « *WHEN A PLAYER CHOOSES A FRIENDLY UNIT HERE WITH A SPELL FOR THE FIRST TIME EACH TURN* » | 355, 383, 355.9.a |
 | `#un-battlefield-que-vous-controlez` | [`17-sujet-des-declenchements.md`](moteur/17-sujet-des-declenchements.md#un-battlefield-que-vous-controlez) | « *WHEN AN ENEMY UNIT ATTACKS A BATTLEFIELD YOU CONTROL* » COMPARE LE CONTRÔLE AU MOMENT DE LA DÉSIGNATION | 190.2, 464.2.c, 740.1 |
