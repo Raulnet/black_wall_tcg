@@ -103,11 +103,11 @@ Un siège CPU sans `behaviour` est refusé : une partie mesurée doit pouvoir no
 qui l'a jouée. Un siège humain a toujours `behaviour = NULL`, ce qui n'est pas un défaut manquant
 mais l'absence de la question.
 
-**Ce que le client n'a plus à fournir, le plugin le fournit** (`defaultSeatBehaviour()`). L'écran
-de création ne demande plus de choisir une politique : c'est une décision de moteur, pas une
-préférence de joueur, et la faire arbitrer avant d'avoir vu une carte n'apprenait rien à personne.
-Le refus n'a pas disparu pour autant, il a changé de responsable — la colonne porte toujours un
-identifiant nommé, jamais `NULL`, et un identifiant hors de la liste fermée reste refusé en `422`.
+**Le plugin fournit le DÉFAUT, l'écran offre la LISTE, le serveur refuse le reste** : l'écran de
+création propose à chaque siège CPU les comportements que le plugin offre (`seatBehaviours()`), son
+défaut (`defaultSeatBehaviour()`) présélectionné ; un appelant qui ne nomme rien reçoit ce défaut, et
+tout identifiant hors de la liste fermée est refusé en `422`
+([ADR 0105](../docs/adr/0105-le-comportement-du-cpu-se-choisit-a-la-creation.md)).
 
 **Le défaut d'un plugin est un `behaviour` nommé qu'il résout lui-même**, et le repli d'un défaut
 se lit dans la PARTIE (`session_decisions.decided_by`) et non dans la colonne. Celui de Riftbound —

@@ -293,6 +293,61 @@ Raulnet tranche le 2026-09-30 : **le choix revient à l'écran**, maintenant qu'
 `RiftboundSessionSetup.php` (`SeatBehaviour`, la liste offerte), `RiftboundSeatPolicyResolver::PLAYS_EVERYTHING`,
 `templates/session/index.html.twig`, `tests/js/e2e/session-*.spec.js`, `.agent/database.md`,
 `src/Plugin/Riftbound/.agent/database.md`.
+
+<a id="livree-e3"></a>
+### Entrée 3 — Livrée (2026-10-01)
+
+Le comportement d'un siège CPU se choisit à la création, parmi ce que le plugin offre
+([ADR 0105](../adr/0105-le-comportement-du-cpu-se-choisit-a-la-creation.md)) :
+
+1. **l'écran** (`templates/session/new.html.twig`) : `data-behaviour-field` porte un `<select data-behaviour>` par
+   siège, une `<option>` par comportement de `GameSessionSetupInterface::seatBehaviours()` avec son `label`, sa
+   `description` en `data-description`, le défaut du plugin présélectionné et suffixé « (default) » ; la description
+   du choix courant est sous le champ dès le premier rendu (`data-behaviour-description`), et `session-new.js` la
+   recopie de l'option servie à chaque changement (`describeBehaviour()`). Le bloc reste caché pour un siège humain
+   (`toggleBehaviour()`). `SessionController::new()` sert la liste (`behaviours`) à côté du défaut ;
+2. **le payload** : `payloadOf()` passe chaque siège à `seatPayload()` (`public/js/session-new-payload.js`, pur et
+   éprouvé par `node --test`), qui envoie `behaviour` pour un siège CPU et n'envoie **aucune** clef pour un siège
+   humain ; l'API reçoit donc `seats[].behaviour` et le valide contre la même liste, `422` hors liste ;
+3. **la liste des parties** (`session/index.html.twig`) écrit le LIBELLÉ servi (« Plays everything ») et garde
+   l'identifiant en `title` — `SessionController::behaviourLabelsOf()`, par jeu ; un identifiant que la liste
+   courante ne porte plus reste écrit brut ;
+4. **les tests** : `SessionListPageTest` (le sélecteur, sa liste exacte dans l'ordre du plugin, le défaut
+   présélectionné et nommé, la description sous le champ ; le libellé dans la liste des parties),
+   `GameSessionControllerTest::test_a_cpu_seat_can_ask_for_plays_everything` (la colonne lue en base),
+   `session-new-payload.test.js` (3 tests), et le parcours `session-new-behaviour.spec.js` — l'écran choisit
+   `plays_everything`, le payload part avec, la liste des parties le nomme, et la vue avance jusqu'au premier Move
+   (144) du siège 1.
+
+**Écarts au cadrage, nommés.** (a) **Le défaut est suffixé « (default) » et non « (défaut) »** : l'écran est en
+anglais de bout en bout (« Controlled by », « Start the game »), et un mot français y serait le seul. (b) **L'écran
+offre la liste ENTIÈRE**, les profils de mesure compris (`keep`, `unplayable_first_turn`, `best_score:*`,
+`deck_plan:*`) : la filtrer dans le gabarit ferait une seconde liste que le serveur ne tient pas, et chaque option
+dit déjà ce qu'elle est (ADR 0105, troisième conséquence). (c) **Le parcours e2e joue deux sièges CPU** : un siège
+humain n'aurait apporté qu'un Mulligan et des passes à cliquer, rien du comportement choisi. (d) Le libellé de la
+liste des parties est servi par le contrôleur et non par l'entité `GameSessionSeat` : le Core stocke le `behaviour`
+sans le lire, et un libellé est une donnée du plugin.
+
+<a id="mesures-178-e3"></a>
+### Entrée 3 — Mesures
+
+| Mesure | Avant (main `2923a96f`) | Après (E3) | Écart |
+|---|---|---|---|
+| `make effects-coverage` — jouables / sans effet / refusées | 173 / 735 / 272 (4 inertes) | 173 / 735 / 272 (4 inertes) | nul — aucun code du moteur touché |
+| `make test` | 3 985 | 3 988 (+3 : `SessionListPageTest` 2, `GameSessionControllerTest` 1) | +3 |
+| `make js-test` | 284 | 287 (+3, `session-new-payload.test.js`) | +3 |
+| `make js-e2e` | — | `session-new-behaviour.spec.js` vert (≈ 1 min) | +1 parcours |
+
+La mesure CPU contre CPU n'est pas rejouée pour cette entrée seule : aucun fichier sous `src/Plugin/` ne change, et
+`riftbound:game:measure` ne traverse ni l'écran ni le contrôleur de la page. Elle est rejouée à l'entrée 4.
+
+<a id="journal-e3"></a>
+### Entrée 3 — Journal des .agent
+
+- `.agent/database.md` (§ « Un siège dit qui décide ») : le bloc « *Ce que le client n'a plus à fournir, le plugin
+  le fournit* » réécrit au présent — le plugin fournit le défaut, l'écran offre la liste, le serveur refuse en
+  `422` —, avec le lien vers l'ADR 0105 ;
+- `docs/adr/0105-le-comportement-du-cpu-se-choisit-a-la-creation.md` (nouveau), `docs/adr/README.md` régénéré.
 ## Entrée 4 — Taper une rune dans la fenêtre de Réactions est refusé (trouvé par l'entrée 2, 2026-10-01)
 
 **Le fait.** L'entrée 2 a établi que `forReactionWindow()` (338.1) n'énumère aucun `add:` : dans la
