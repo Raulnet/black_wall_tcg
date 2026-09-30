@@ -426,6 +426,9 @@ final readonly class PlayCard
             // 419.1.a / 811 — D'OÙ elle part, porté par le fait et **jamais sérialisé**
             // ({@see EmittedEvent} `#lorigine-ne-se-stocke-pas`) : l'item aura quitté la Chain
             // (359.2) quand le détecteur drainera la file, donc le relire là serait toujours `null`.
+            // 811.1.d.2 / 811.1.d.3 (task-175) — un permanent joué depuis sa face cachée : sa déclenchée de
+            // pose borne ses choix au Battlefield où il était caché (`ChainItem` `#le-battlefield-cache`).
+            $hiddenAt = $item->hiddenAt();
             $game->emit(new EmittedEvent(
                 GameEvent::CardPlayed,
                 $seatIndex,
@@ -433,7 +436,7 @@ final readonly class PlayCard
                 // 356.4.f.1 — la DÉCISION de l'étape 2, portée par le fait jusqu'à la déclenchée de
                 // pose qui la lit (`#le-fait-du-cout-declare`). Vide quand la carte n'écrit aucun
                 // coût additionnel optionnel.
-                facts: $facts,
+                facts: $hiddenAt === null ? $facts : $facts->with(EventFact::HiddenAt, $hiddenAt),
                 playedFrom: $item->origin,
             ));
         }
@@ -2849,7 +2852,7 @@ final readonly class PlayCard
      * ```
      *
      * **Deux sorties, et la seconde n'est pas un silence** : quand aucune carte du lot n'est
-     * désignable — le deck est vide, ou le geste est un `play` et le lot ne porte que des sorts
+     * désignable — le deck est vide, ou le geste est un `play` et le lot ne porte aucune carte jouable
      * ({@see \App\Plugin\Riftbound\Game\Effect\PoolCandidates} `#moins-que-la-carte`) —, il n'y a
      * rien à demander, **mais « *the rest* » reste dû** : la carte écrit « *Then recycle the rest* »
      * hors de son « *you may* ».
@@ -4021,7 +4024,22 @@ final readonly class PlayCard
             );
         }
 
-        $this->takeTheRestOfThePool($game, $seatIndex, $pool, $instanceId);
+        // <a id="le-reste-attend-le-sort"></a>
+        // 419.3 / 359.3 (task-175) — un SORT pris dans le lot se joue par la frame PARQUÉE, et « *then
+        // recycle the rest* » vient APRÈS sa résolution : le reste est retenu par son nom et ne part
+        // qu'à la reprise (`#reprendre`), ou tout de suite si le sort n'a pas pu être joué.
+        $picked = $instanceId === null ? null : $game->findCard($instanceId);
+        $waits = $picked !== null && $step->effect === ExecutableEffect::Play
+            && !$this->playDestinations->isPermanent($game, $picked);
+
+        if ($waits) {
+            $item->replaceWorkingChoice(self::poolRestKey($suspended->stepIndex), array_map(
+                static fn (CardInstance $card): string => $card->instanceId,
+                $this->poolCandidates->rest($game, $seatIndex, $pool, $instanceId),
+            ));
+        } else {
+            $this->takeTheRestOfThePool($game, $seatIndex, $pool, $instanceId);
+        }
 
         if ($instanceId === null) {
             if (!$pool->optional) {
@@ -4079,9 +4097,60 @@ final readonly class PlayCard
             return true;
         }
 
+        // 419.3.c — le sort n'a pas pu être joué : le reste part maintenant.
+        $this->takeTheWaitingRest($game, $item, $seatIndex, $pool, $suspended->stepIndex);
         $game->answerSuspendedResolution();
 
         return false;
+    }
+
+    /** `#le-reste-attend-le-sort` — la clef de travail qui retient le reste d'un lot à ce rang. */
+    public static function poolRestKey(int $stepIndex): string
+    {
+        return sprintf('pool_rest:%d', $stepIndex);
+    }
+
+    /**
+     * `#le-reste-attend-le-sort` — le reste retenu part, par la carte (recyclé ou pioché, 416 / 413),
+     * les cartes qui ne sont plus dans le deck ignorées (359.3.e.6).
+     */
+    private function takeTheWaitingRest(Boardgame $game, ChainItem $item, int $seatIndex, PoolSelection $pool, int $stepIndex): void
+    {
+        $ids = $item->choice(self::poolRestKey($stepIndex));
+
+        if (!is_array($ids)) {
+            return;
+        }
+
+        $item->replaceWorkingChoice(self::poolRestKey($stepIndex), null);
+        $player = $game->player($pool->deckOf($game, $seatIndex));
+        $rest = [];
+
+        foreach ($ids as $id) {
+            $card = is_string($id) ? $player->mainDeck->find($id) : null;
+
+            if ($card !== null) {
+                $rest[] = $card;
+            }
+        }
+
+        if ($rest === []) {
+            return;
+        }
+
+        if ($pool->rest === PoolRest::Draw) {
+            foreach ($rest as $card) {
+                $this->drawAction->named($game, $player, $card->instanceId);
+            }
+
+            return;
+        }
+
+        foreach ($rest as $card) {
+            $player->mainDeck->remove($card->instanceId);
+        }
+
+        $this->recycleAction->toMainDeck($game, $player, $rest, 'pool_selection');
     }
 
     /**
@@ -4386,6 +4455,18 @@ final readonly class PlayCard
             }
 
             $targets[$held] = $card;
+            $instance = $game->findCard($card);
+
+            // 419.3 / 359.3 (task-175) — un SORT gardé se joue par la frame PARQUÉE ; la reprise
+            // repart au MÊME rang pour le siège suivant (`#reprendre`).
+            if ($instance !== null && !$this->playDestinations->isPermanent($game, $instance)) {
+                if ($this->playSpellByEffect($game, $item, $step, $stepIndex, $instance, $seatIndex)) {
+                    return true;
+                }
+
+                continue;
+            }
+
             $destinations = $this->effects->destinationsForStep($game, $effect, $stepIndex, $targets, $item->instanceId, $seatIndex);
 
             if ($destinations === []) {
@@ -4478,6 +4559,11 @@ final readonly class PlayCard
             $item->controllerIndex,
         );
 
+        // 811.1.d.3 — « *causes you to play a UNIT* » (`#au-battlefield-cache`).
+        if ($card !== null && in_array('unit', $this->playDestinations->cardTypesOf($card), true)) {
+            $destinations = self::hiddenBound($item, $destinations);
+        }
+
         if ($destinations === []) {
             // 419.3.c — aucune carte éligible, ou une carte que le Board n'accueille pas : « *nothing
             // happens and resolution continues* ». C'est le même silence que la 359.3.e.6 réserve à
@@ -4540,26 +4626,26 @@ final readonly class PlayCard
         EffectStep $step,
         int $stepIndex,
         CardInstance $card,
+        ?int $seat = null,
     ): bool {
         $play = $step->play ?? throw new \LogicException('Rule 419.3: this step does not play a card.');
-        $seatIndex = $play->byOwner ? $card->ownerIndex() : $item->controllerIndex;
+        $seatIndex = $seat ?? ($play->byOwner ? $card->ownerIndex() : $item->controllerIndex);
+        // 419.1.a / 424 (task-175) — la sixième origine d'un sort : le dessus du Main Deck, que le lot
+        // a regardé (`#la-sixieme`) ; le Bannissement quand la carte y a été bannie d'abord.
+        $fromPool = !$play->fromBanishment && $game->player($card->ownerIndex())->mainDeck->contains($card->instanceId);
 
         if ($this->limitedSpells === null || !$this->limitedSpells->playable($game, $seatIndex, $card)) {
             return false;
         }
 
-        $total = $this->costs->totalFor(
-            $game,
-            $seatIndex,
-            $this->playDestinations->printedCostOf($card),
-            $card,
-            limited: $play->cost,
-            playedFrom: $play->fromBanishment ? ZoneId::Banishment : ZoneId::Trash,
-        );
-        $player = $game->player($seatIndex);
-        $payable = Payable::playing($this->playDestinations->cardTypesOf($card), $game->showdown() !== null);
+        $from = match (true) {
+            $play->fromBanishment => ZoneId::Banishment,
+            $fromPool => ZoneId::MainDeck,
+            default => ZoneId::Trash,
+        };
 
-        if (!$total->coveredBy($player->spendableEnergy($payable), $player->spendablePower($payable))) {
+        // 356 / 358.2 — le prix, par son calcul unique (`LimitedSpellPrice`, que l'offre d'un lot lit aussi).
+        if (!(new LimitedSpellPrice($this->costs, $this->playDestinations))->covered($game, $seatIndex, $card, $play, $from)) {
             // 358.2 / 419.3.c — voir `#le-paiement` : rien n'est joué, et rien n'a bougé.
             return false;
         }
@@ -4574,9 +4660,10 @@ final readonly class PlayCard
             $card->instanceId,
             ChainItemKind::Spell,
             PlayLocation::fromId(PlayLocation::BASE),
-            fromTrash: !$play->fromBanishment,
+            fromTrash: !$play->fromBanishment && !$fromPool,
             limited: true,
             fromBanishment: $play->fromBanishment,
+            fromPool: $fromPool,
         );
 
         $game->parkResolution(SuspendedResolution::awaitingSpell(
@@ -4587,6 +4674,25 @@ final readonly class PlayCard
         ));
 
         return true;
+    }
+
+    /**
+     * <a id="au-battlefield-cache"></a>
+     * **811.1.d.3 (task-175) — « *If a hidden spell or a play effect of a hidden permanent causes you to
+     * play a unit, you must choose to play that unit at that battlefield.* »** La case n'est pas une
+     * question : c'est le Battlefield où la carte était cachée (`ChainItem` `#le-battlefield-cache`),
+     * pour un token comme pour une carte jouée par l'effet (`Sprite Call`). Une liste vide reste vide
+     * (419.3.c : rien d'éligible).
+     *
+     * @param list<PlayLocation> $destinations
+     *
+     * @return list<PlayLocation>
+     */
+    private static function hiddenBound(ChainItem $item, array $destinations): array
+    {
+        $at = $item->hiddenAt();
+
+        return $at === null || $destinations === [] ? $destinations : [PlayLocation::fromId($at)];
     }
 
     /**
@@ -4628,14 +4734,14 @@ final readonly class PlayCard
         int $stepIndex,
         array $targets,
     ): bool {
-        $destinations = $this->effects->destinationsForStep(
+        $destinations = self::hiddenBound($item, $this->effects->destinationsForStep(
             $game,
             $effect,
             $stepIndex,
             $targets,
             $item->instanceId,
             $item->controllerIndex,
-        );
+        ));
 
         if (count($destinations) <= 1) {
             // 355.10.d.2 — une question à réponse unique ne se pose pas. `[]` est inatteignable
@@ -4834,10 +4940,22 @@ final readonly class PlayCard
 
         // `#une-question-par-membre` — un « *for each* » reprend à SON rang : la boucle s'y arrête
         // et demande le membre suivant, ou repart au rang d'après quand tous ont répondu.
-        $again = ($effect?->steps[$suspended->stepIndex] ?? null)?->effect instanceof ForEachInstruction
+        $resumed = $effect?->steps[$suspended->stepIndex] ?? null;
+        $again = $resumed?->effect instanceof ForEachInstruction
             // 355.11.b (task-175) — le sous-ensemble choisi, le MÊME rang s'exécute sur lui
             // (`#le-sous-ensemble`).
-            || $suspended->stage->asksForASubset();
+            || $suspended->stage->asksForASubset()
+            // 419.3 / 303.2.a (task-175) — « *each player plays those cards* » : le sort d'un siège est
+            // sorti de la Chain, le siège suivant joue au MÊME rang (`#chaque-siege-joue`).
+            || ($suspended->isParked() && $resumed?->byEachSeat === true && $resumed->isLimitedPlay());
+
+        // `#le-reste-attend-le-sort` — le sort du lot a résolu : « *then recycle the rest* ».
+        $pool = $resumed?->poolSelectionStep()?->fromPool;
+        $item = $game->topChainItem();
+
+        if ($suspended->isParked() && $pool !== null && $item !== null) {
+            $this->takeTheWaitingRest($game, $item, $suspended->seatIndex, $pool, $suspended->stepIndex);
+        }
 
         return $this->resolveTopItem($game, $effect, $targets, $suspended->stepIndex + ($again ? 0 : 1));
     }

@@ -644,6 +644,29 @@ final class ChainItem implements \JsonSerializable
     }
 
     /**
+     * <a id="le-battlefield-cache"></a>
+     * **811.1.d.2 / 811.1.d.3 (task-175) — le Battlefield auquel cet item borne ses choix**, ou `null` :
+     * la carte jouée depuis sa Facedown Zone (son `origin` et sa Location, 355.15), ou la déclenchée de
+     * pose de ce permanent (« *a play effect of a hidden permanent* » : le fait qui l'a fait partir porte
+     * `hidden_at`, et c'est SA pose — l'objet du fait est la source, 383.4.a). Une autre capacité que ce
+     * `card_played` a déclenchée n'est pas bornée. Rend `battlefield:{rang}`.
+     */
+    public function hiddenAt(): ?string
+    {
+        if ($this->origin === ZoneId::FacedownZone) {
+            $location = $this->choice('location');
+
+            return is_string($location) && str_starts_with($location, ZoneId::Battlefield->value . ':') ? $location : null;
+        }
+
+        $at = $this->facts->hiddenAt();
+
+        return $at !== null && $this->kind === ChainItemKind::Ability && $this->identity->instanceId === $this->instanceId
+            ? $at
+            : null;
+    }
+
+    /**
      * **752.1 (task-175) — les MODES de cet item sont défaits pour être refaits**, avec ses cibles
      * (`#nouveaux-choix`) : les clefs `mode:*`. Un mode que la réponse ne change pas est reposé tel
      * quel ; rend ce qui a été retiré.
@@ -904,11 +927,13 @@ final class ChainItem implements \JsonSerializable
                 throw new \UnexpectedValueException(sprintf('Rule 808.1.d.3: "%s" does not note a Might.', $key));
             }
 
-            // 355.11.b / 416.5.a (schéma 1.70) — `#le-sous-ensemble`, `PlayCard` `#lordre-des-runes` : des
-            // instances, rien d'autre. Absentes d'un état 1.69, et « aucun sous-ensemble rechoisi, aucune
-            // rune en attente d'ordre » en est la lecture EXACTE : un groupe qui ne tenait plus était
-            // ignoré, et des runes recyclées ensemble rentraient dans l'ordre de la Base.
-            if ((str_starts_with((string) $key, 'subset:') || str_starts_with((string) $key, 'rune_order:'))
+            // 355.11.b / 416.5.a / 419.3 (schéma 1.70) — `#le-sous-ensemble`, `PlayCard` `#lordre-des-runes`,
+            // `#le-reste-attend-le-sort` : des instances, rien d'autre. Absentes d'un état 1.69, et « aucun
+            // sous-ensemble rechoisi, aucune rune en attente d'ordre, aucun reste de lot en attente » en est
+            // la lecture EXACTE : un groupe qui ne tenait plus était ignoré, des runes recyclées ensemble
+            // rentraient dans l'ordre de la Base, et un sort d'un lot n'était pas offert.
+            if ((str_starts_with((string) $key, 'subset:') || str_starts_with((string) $key, 'rune_order:')
+                || str_starts_with((string) $key, 'pool_rest:'))
                 && (!is_array($value) || array_filter($value, static fn (mixed $id): bool => !is_string($id)) !== [])
             ) {
                 throw new \UnexpectedValueException(sprintf('Rule 355.11.b / 416.5.a: "%s" does not list instances.', $key));

@@ -147,6 +147,15 @@ enum EventFact: string
      */
     case Alone = 'alone';
 
+    /**
+     * <a id="joue-depuis-la-face-cachee"></a>
+     * **811.1.d.2 / 811.1.d.3 — le Battlefield où un PERMANENT joué depuis sa face cachée était caché**
+     * (schéma 1.70, task-175) : posé sur le `card_played` d'un permanent dont l'item venait d'une Facedown
+     * Zone, ABSENT sinon. Sa déclenchée de pose (« *a play effect of a hidden permanent* ») le porte, et
+     * ses choix s'y bornent (`ChainItem::hiddenAt()`).
+     */
+    case HiddenAt = 'hidden_at';
+
     /** Le numéro de règle qui fonde cette clef — cité par le journal et par un refus. */
     public function rule(): string
     {
@@ -164,6 +173,7 @@ enum EventFact: string
             self::ChosenAt => '355.8',
             self::Might => '710',
             self::Alone => '740.2.a',
+            self::HiddenAt => '811.1.d.2',
         };
     }
 
@@ -184,6 +194,8 @@ enum EventFact: string
             self::Alone => is_bool($value),
             // 197 — une Location : une Base (107.1.b) ou un Battlefield (107.2.b), par son rang.
             self::MovedFrom, self::ChosenAt => is_string($value) && preg_match('/^(base|battlefield):\d+$/', $value) === 1,
+            // 811.1.d.2 — un Battlefield, jamais une Base : une carte ne se cache qu'à un Battlefield.
+            self::HiddenAt => is_string($value) && preg_match('/^battlefield:\d+$/', $value) === 1,
         };
     }
 }

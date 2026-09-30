@@ -9,6 +9,9 @@ use App\Plugin\Riftbound\Game\CardInstance;
 use App\Plugin\Riftbound\Game\Chain\ChainItem;
 use App\Plugin\Riftbound\Game\Layers\PrintedCharacteristics;
 use App\Plugin\Riftbound\Game\Layers\PrintedOnlyKeyword;
+use App\Plugin\Riftbound\Game\Play\LimitedSpellPrice;
+use App\Plugin\Riftbound\Game\Play\LimitedSpellReader;
+use App\Plugin\Riftbound\Game\ZoneId;
 
 /**
  * **424 / 436.1 — les cartes du lot qu'on a le droit de DÉSIGNER**, et le lecteur UNIQUE de cette
@@ -27,20 +30,19 @@ use App\Plugin\Riftbound\Game\Layers\PrintedOnlyKeyword;
  * afficherait « la troisième » là où le joueur regarde la première.
  *
  * <a id="moins-que-la-carte"></a>
- * ## Un `play` n'offre que les PERMANENTS, et c'est un écart NOMMÉ
+ * ## Un `play` offre les permanents ET les sorts jouables (task-175)
  *
  * ```
- * 337.2.   If, after finalizing the Chain Item, that item is a Unit, Gear … it resolves immediately.
- * 359.3.   … a spell lingers on the Chain …
+ * 419.3.   Game effects may result in cards being played as part of their resolution.
+ * 419.3.c. If there are no eligible cards to Play when instructed to Play in this manner, then
+ *          nothing happens and resolution continues.
  * ```
  *
- * « *You may play one* » ne filtre rien au texte : un SORT du lot serait un choix légal. Il n'est
- * pas offert, et le moteur offre **moins** que la carte, jamais plus (ADR 0006). **Un sort se joue
- * en résolution depuis la task-161** — depuis le Trash ou le Bannissement, par une résolution
- * PARQUÉE ({@see \App\Plugin\Riftbound\Game\Play\LimitedPlay} `#le-perimetre`) —, mais pas
- * encore depuis un lot : le jeu d'un lot par CHAQUE siège (`PlayCard` `#chaque-siege-joue`) ne
- * sait pas parquer, et lever ce filtre changerait ce que les parties CPU désignent. C'est cette
- * ligne, et elle seule, qui le fera.
+ * « *You may play one* » ne filtre rien au texte : un SORT du lot est un choix légal, et il se joue en
+ * résolution par la frame PARQUÉE (`PlayCard` `#un-sort-joue-en-resolution`, ADR 0070) — le reste du
+ * lot ATTEND sa sortie de Chain (`PlayCard` `#le-reste-attend-le-sort`). Un sort n'est offert que s'il
+ * est JOUABLE pour le siège qui le jouerait ({@see LimitedSpellReader} : texte exécutable, cibles
+ * légales — 355.8) : une offre doit être vraie. Son coût se vérifie au geste, comme depuis le Trash.
  */
 final readonly class PoolCandidates
 {
@@ -50,6 +52,11 @@ final readonly class PoolCandidates
     public function __construct(
         // §7.3 — la seule porte que `Game/` ait vers le corpus, celle de `PlayDestinations`.
         private PrintedCharacteristics $printed,
+        // 419.3 / 355.8 (task-175) — un SORT du lot est-il jouable par le siège qui le jouerait
+        // (`#moins-que-la-carte`) ? `null` dans un montage à la main : les sorts n'y sont pas offerts.
+        private ?LimitedSpellReader $spells = null,
+        // 356 / 358.2 (task-175) — et son prix est-il couvert (`LimitedSpellPrice`, le calcul du geste).
+        private ?LimitedSpellPrice $price = null,
     ) {
     }
 
@@ -81,16 +88,33 @@ final readonly class PoolCandidates
 
         return array_values(array_filter(
             $looked,
-            fn (CardInstance $card): bool => array_intersect(
-                self::PERMANENT_TYPES,
-                $this->printed->cardTypesOf($card),
-            ) !== []
+            fn (CardInstance $card): bool => $this->playable($game, $seatIndex, $step, $card)
                 // 355.9 — « *banish a UNIT from among them* » ({@see PoolSelection} `#une-prise-typee`).
                 && ($pool->cardTypeIds === []
                     || array_intersect($pool->cardTypeIds, $this->printed->cardTypesOf($card)) !== [])
                 // 711 — `PoolSelection` `#une-borne-de-might`.
                 && $this->withinTheMightBound($game, $pool, $card, $item),
         ));
+    }
+
+    /**
+     * `#moins-que-la-carte` — un permanent, ou un sort que le siège qui le JOUERAIT peut jouer (le
+     * propriétaire sous « *its owner plays it* », le siège qui désigne sinon).
+     */
+    private function playable(Boardgame $game, int $seatIndex, EffectStep $step, CardInstance $card): bool
+    {
+        $types = $this->printed->cardTypesOf($card);
+
+        if (array_intersect(self::PERMANENT_TYPES, $types) !== []) {
+            return true;
+        }
+
+        $play = $step->limitedPlayStep()?->play;
+        $player = $play?->byOwner === true ? $card->ownerIndex() : $seatIndex;
+
+        return in_array('spell', $types, true) && $play !== null
+            && $this->spells?->playable($game, $player, $card) === true
+            && $this->price?->covered($game, $player, $card, $play, $play->fromBanishment ? ZoneId::Banishment : ZoneId::MainDeck) === true;
     }
 
     /**

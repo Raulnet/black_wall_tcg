@@ -8640,11 +8640,9 @@ final readonly class RiftboundEffectCompiler
      * recyclage et le `play` sont tous deux `each_player` et visent ce lot et ce choix —, et toute
      * autre forme rend 0 : le lecteur ordinaire la refuse ensuite sous son nom.
      *
-     * **Un sort désigné n'est pas offert** ({@see \App\Plugin\Riftbound\Game\Effect\PoolCandidates}
-     * `#moins-que-la-carte`) : le jeu d'un lot par chaque siège ne sait pas parquer une résolution
-     * (`PlayCard` `#un-sort-joue-en-resolution` ne sert que le Trash et le Bannissement), donc la
-     * désignation est bornée aux permanents — le moteur offre MOINS que la carte, et la 738 (deux
-     * `Time Warp` joués ainsi) reste hors de portée.
+     * **Un sort gardé est offert quand il est jouable** ({@see \App\Plugin\Riftbound\Game\Effect\PoolCandidates}
+     * `#moins-que-la-carte`, task-175) : chaque siège le joue à son tour par la frame parquée
+     * (`PlayCard` `#chaque-siege-joue`).
      *
      * @param list<mixed>      $siblings
      * @param list<EffectStep> $steps

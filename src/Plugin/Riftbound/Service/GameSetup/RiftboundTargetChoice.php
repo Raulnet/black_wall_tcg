@@ -13,7 +13,6 @@ use App\Plugin\Riftbound\Game\Effect\NewChoicesInstruction;
 use App\Plugin\Riftbound\Game\Play\ActivationCosts;
 use App\Plugin\Riftbound\Game\Play\DeflectBudget;
 use App\Plugin\Riftbound\Game\Play\NewChoicesReader;
-use App\Plugin\Riftbound\Game\Play\PlayLocation;
 use App\Plugin\Riftbound\Game\Play\TargetRequirement;
 use App\Plugin\Riftbound\Game\RefusalCode;
 use App\Plugin\Riftbound\Game\ZoneId;
@@ -1173,21 +1172,18 @@ final readonly class RiftboundTargetChoice implements NewChoicesReader
 
     private static function facedownBound(ChainItem $item): ?string
     {
-        if ($item->origin !== ZoneId::FacedownZone) {
-            return null;
-        }
+        // 811.1.d.2 (task-175) — la carte cachée ET la déclenchée de pose d'un permanent caché
+        // (`ChainItem` `#le-battlefield-cache`), un seul lecteur.
+        $at = $item->hiddenAt();
 
-        $location = $item->choice('location');
-        $index = is_string($location) ? PlayLocation::fromId($location)->battlefieldIndex : null;
-
-        if ($index === null) {
+        if ($at === null && $item->origin === ZoneId::FacedownZone) {
             throw new \LogicException(sprintf(
                 'Rule 811.1.d.1: chain item "%s" comes from a Facedown Zone and must name its Battlefield.',
                 $item->instanceId,
             ));
         }
 
-        return RiftboundCardLocator::at(ZoneId::Battlefield, $index);
+        return $at;
     }
 
     /**

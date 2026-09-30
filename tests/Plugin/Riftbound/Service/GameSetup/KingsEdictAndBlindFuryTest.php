@@ -35,8 +35,8 @@ final class KingsEdictAndBlindFuryTest extends KernelTestCase
     /** `Shipyard Skulker`, une unité sans texte. */
     private const UNIT = 'ogn-175-298';
 
-    /** `King's Edict` lui-même : un sort, que le lot de `Blind Fury` ne sait pas jouer. */
-    private const A_SPELL = 'ogn-237-298';
+    /** `Blast of Power` — « *Kill a unit at a battlefield.* » */
+    private const BLAST = 'ogs-012-024';
 
     public function test_both_texts_compile(): void
     {
@@ -134,21 +134,61 @@ final class KingsEdictAndBlindFuryTest extends KernelTestCase
         self::assertNull($board->player(1)->mainDeck->find('p1:top'));
     }
 
-    public function test_a_revealed_spell_is_recycled_into_its_owners_deck(): void
+    /**
+     * **task-175, T4 — 419.3 / 359.3 : un SORT révélé est JOUÉ** (`PoolCandidates` `#moins-que-la-carte`),
+     * banni puis posé Pending par le lanceur, coût ignoré ; la résolution de `Blind Fury` parque
+     * jusqu'à sa sortie de Chain (ADR 0070), puis reprend.
+     */
+    public function test_a_revealed_spell_is_banished_then_played_by_the_caster(): void
     {
         $this->skipWithoutArtifacts();
 
-        $board = $this->blindFury(self::A_SPELL);
+        $board = $this->board();
+        $board->battlefieldAt(1)->units->add(new CardInstance('p1:unit', self::UNIT, 1, 1, ZoneId::Battlefield));
+        $board = $this->blindFury(self::BLAST, $board);
 
-        self::assertNull($board->suspendedResolution(), 'rule 419.3.c : un sort n’est pas jouable en résolution — rien à choisir');
+        self::assertSame(SuspensionStage::Predict, $board->suspendedResolution()?->stage);
+        self::assertContains(RiftboundChoiceActions::actionId(0, 'p1:top'), array_column($this->action()->pendingChoices($board), 'id'), 'rule 419.3 : un sort jouable est offert');
+
+        $this->action()->chooseDiscard($board, 0, RiftboundChoiceActions::actionId(0, 'p1:top'));
+
+        self::assertTrue($this->parked($board), 'rule 359.3 : Blind Fury attend le sort');
+        self::assertSame('p1:top', $board->chain()->oldestPending()?->instanceId, 'rule 419.3.b : Pending, au lanceur');
+        self::assertSame(0, $board->chain()->oldestPending()->controllerIndex, 'rule 191.1 : qui joue contrôle');
+
+        $targets = array_column($this->action()->pendingTargets($board), null, 'instanceId');
+        $this->action()->chooseTarget($board, 0, (string) $targets['p1:unit']['id'], $this->base($board));
+
+        if ($this->stillPending($board)) {
+            $this->action()->pay($board, 0, $this->base($board));
+        }
+
+        self::assertSame(4, $board->player(0)->energy(), 'rule 356.1.b.1 : rien payé pour le sort révélé');
+
+        $this->action()->resolve($board);
+        self::assertTrue($this->action()->resumableResolution($board));
+        $this->action()->resumeResolution($board);
+
+        self::assertTrue($board->player(1)->trash->contains('p1:unit'), 'rule 428 : le sort a résolu');
+        self::assertTrue($board->player(1)->trash->contains('p1:top'), 'rule 359.3.d : au Trash de son PROPRIÉTAIRE');
+        self::assertTrue($board->chainIsEmpty());
+    }
+
+    public function test_a_revealed_spell_with_no_legal_target_is_recycled(): void
+    {
+        $this->skipWithoutArtifacts();
+
+        $board = $this->blindFury(self::BLAST);
+
+        self::assertNull($board->suspendedResolution(), 'rule 419.3.c / 355.8 : un sort sans cible n’est pas jouable — rien à choisir');
         $deck = $board->player(1)->mainDeck->cards();
         self::assertSame('p1:top', $deck[0]->instanceId, 'rule 416.1.c : sous le deck de son propriétaire');
     }
 
     /** Le siège 0 joue `Blind Fury` sur un adversaire dont le dessus du deck est `$top`. */
-    private function blindFury(string $top): Boardgame
+    private function blindFury(string $top, ?Boardgame $board = null): Boardgame
     {
-        $board = $this->board();
+        $board ??= $this->board();
         $board->player(0)->hand->add(new CardInstance('p0:fury', self::BLIND_FURY, 0, 0, ZoneId::Hand));
         $board->player(0)->setEnergy(8);
         $board->player(0)->addPower('fury', 2);
@@ -188,6 +228,16 @@ final class KingsEdictAndBlindFuryTest extends KernelTestCase
     private function compiler(): RiftboundEffectCompiler
     {
         return $this->service(RiftboundEffectCompiler::class);
+    }
+
+    private function stillPending(Boardgame $board): bool
+    {
+        return $board->chain()->oldestPending() !== null;
+    }
+
+    private function parked(Boardgame $board): bool
+    {
+        return $board->suspendedResolution()?->isParked() === true;
     }
 
     private function action(): RiftboundPlayCardAction
