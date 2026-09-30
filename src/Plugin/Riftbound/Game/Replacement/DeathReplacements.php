@@ -70,41 +70,86 @@ final readonly class DeathReplacements
     }
 
     /**
-     * **370.1.c — le Replacement qui s'applique à la mort de cet objet, ou `null`.**
-     *
-     * L'objet n'est pas encore mort quand cette question est posée, et c'est tout ce que la règle
-     * demande : le point d'interception unique ({@see \App\Plugin\Riftbound\Game\Action\Kill}
-     * `#linterception`) la pose avant d'annoncer quoi que ce soit.
+     * **370.1.c — LE Replacement que la question oui/non de la 371.2.a porte, ou `null`** : le seul qui
+     * s'applique, ou le premier de ceux que le contrôleur de l'objet ordonne ({@see self::choiceFor()}).
      */
     public function applicableFor(Boardgame $game, CardInstance $dying): ?ApplicableDeathReplacement
     {
-        // <a id="le-retarde-dabord"></a>
-        // 390.3 — les entrées RETARDÉES sont consultées AVANT les passives, et c'est une
-        // **convention nommée** plutôt qu'une règle : la 370.2 laisse le contrôleur choisir quand
-        // plusieurs s'appliquent, et **aucun plateau du corpus ne cumule les deux** (mesuré — une
-        // seule passive de mort compile, `Zhonya's Hourglass`, et les deux entrantes de la 390.3
-        // ne sont dans aucune liste avec elle). Elles passent d'abord parce qu'elles sont les plus
-        // spécifiques : une entrée retardée NOMME son objet, une passive en décrit une population.
-        $delayed = $this->delayedFor($game, $dying);
+        $choice = $this->choiceFor($game, $dying);
 
-        if ($delayed !== null) {
-            return $delayed;
+        return $choice['single'] ?? $choice['ordered'][0] ?? null;
+    }
+
+    /**
+     * <a id="lordre-des-remplacements"></a>
+     * **372 / 370.2 / 374 (task-175) — les Replacements qui s'appliquent à CETTE mort, et la question
+     * qu'ils posent.**
+     *
+     * ```
+     * 372. If more than one Replacement Effect applies to the same event being executed, then the
+     *      controller of the object being acted on determines the order the Replacement Effects will apply.
+     * ```
+     *
+     * Un optionnel dont la source ne peut pas s'épuiser n'est pas applicable (414) et sort d'abord. Parmi
+     * ceux qui restent, **`ordered`** porte ceux que le contrôleur de l'objet peut faire appliquer — les
+     * obligatoires, et les optionnels qu'il contrôle lui-même (374 : l'optionnel d'un autre siège se décide
+     * par cet autre siège) — dès qu'ils sont deux ou plus : il en choisit UN, l'événement est remplacé, et
+     * les autres ne s'y appliquent plus. Sinon **`single`** porte le seul, obligatoire ou optionnel, que le
+     * chemin de la 371.2.a traite. **Un optionnel d'un autre siège n'entre dans l'ordre de personne**, et
+     * c'est un écart NOMMÉ : il n'est offert que seul, moins que la carte (ADR 0006) — aucune carte jouable
+     * du corpus ne pose un optionnel sur l'unité d'un autre.
+     *
+     * L'ordre servi est celui de la lecture : les entrées RETARDÉES d'abord (`#le-retarde-dabord`), puis les
+     * passives du Board dans l'ordre des Locations.
+     *
+     * @return array{ordered: list<ApplicableDeathReplacement>, single: ApplicableDeathReplacement|null}
+     */
+    public function choiceFor(Boardgame $game, CardInstance $dying): array
+    {
+        $usable = array_values(array_filter(
+            $this->allFor($game, $dying),
+            static fn (ApplicableDeathReplacement $applicable): bool => $applicable->sourceReady(),
+        ));
+        $mine = array_values(array_filter(
+            $usable,
+            static fn (ApplicableDeathReplacement $applicable): bool => $applicable->replacement->optionalCost === null
+                || $applicable->controllerIndex === $dying->controllerIndex(),
+        ));
+
+        if (count($mine) >= 2) {
+            return ['ordered' => $mine, 'single' => null];
         }
 
+        return ['ordered' => [], 'single' => $mine[0] ?? $usable[0] ?? null];
+    }
+
+    /**
+     * **Tous les Replacements de mort qui atteignent cet objet**, retardés puis imprimés (`#le-retarde-dabord`).
+     *
+     * @return list<ApplicableDeathReplacement>
+     */
+    private function allFor(Boardgame $game, CardInstance $dying): array
+    {
+        // <a id="le-retarde-dabord"></a>
+        // 390.3 — les entrées RETARDÉES sont LUES avant les passives : une entrée NOMME son objet, une
+        // passive en décrit une population. C'est l'ordre SERVI de la question de la 372, jamais une
+        // décision à la place du contrôleur de l'objet.
+        $all = $this->delayedFor($game, $dying);
+
         foreach ($this->sources($game) as [$source, $sourceLocation]) {
-            foreach ($this->printed->deathReplacements($source->cardId) as $replacement) {
+            foreach ($this->printed->deathReplacements($source->cardId) as $rank => $replacement) {
                 if ($this->reaches($game, $replacement, $source, $sourceLocation, $dying)) {
-                    // 370.2 — un seul par événement.
-                    return new ApplicableDeathReplacement(
+                    $all[] = new ApplicableDeathReplacement(
                         $source,
                         $replacement,
                         controllerIndex: $source->controllerIndex(),
+                        printedIndex: $rank,
                     );
                 }
             }
         }
 
-        return null;
+        return $all;
     }
 
     /**
@@ -115,11 +160,16 @@ final readonly class DeathReplacements
      * unit* » a déjà été résolu à l'étape 2, et une unité qui change de contrôleur (189) garde le
      * Replacement que le sort a posé sur elle.
      */
-    private function delayedFor(Boardgame $game, CardInstance $dying): ?ApplicableDeathReplacement
+    /**
+     * @return list<ApplicableDeathReplacement>
+     */
+    private function delayedFor(Boardgame $game, CardInstance $dying): array
     {
         if ($this->delayed === null) {
-            return null;
+            return [];
         }
+
+        $found = [];
 
         foreach ($game->delayedAbilities() as $entry) {
             if ($entry->boundToInstanceId !== $dying->instanceId) {
@@ -132,8 +182,8 @@ final readonly class DeathReplacements
                 continue;
             }
 
-            // 370.2 — un seul par événement, donc la première entrée trouvée gagne.
-            return new ApplicableDeathReplacement(
+            // 372 (task-175) — TOUTES les entrées qui nomment l'objet : l'ordre est à son contrôleur.
+            $found[] = new ApplicableDeathReplacement(
                 null,
                 // 371.2 (task-160) — le coût d'un Replacement retardé OPTIONNEL (`Unlicensed Armory`).
                 new DeathReplacement($instruction->replacement, optionalCost: $instruction->replacementCost),
@@ -143,7 +193,7 @@ final readonly class DeathReplacements
             );
         }
 
-        return null;
+        return $found;
     }
 
     /**

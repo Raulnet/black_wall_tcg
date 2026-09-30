@@ -134,7 +134,12 @@ final readonly class Kill
      */
     public function isReplaced(Boardgame $game, CardInstance $dying): bool
     {
-        $applicable = $this->replacements?->applicableFor($game, $dying);
+        $choice = $this->replacements?->choiceFor($game, $dying) ?? ['ordered' => [], 'single' => null];
+        // 372 (task-175) — plusieurs s'appliquent : le contrôleur de l'objet choisit CELUI qui
+        // s'applique (`#lordre-des-remplacements`) ; l'événement remplacé, les autres n'y ont plus prise.
+        $applicable = $choice['ordered'] === []
+            ? $choice['single']
+            : $this->chosen($game, $choice['ordered'], $dying);
 
         if ($applicable === null) {
             return false;
@@ -142,7 +147,10 @@ final readonly class Kill
 
         // 371.2 / 371.2.a (task-160) — un Replacement OPTIONNEL : le contrôleur décide AU MOMENT DE
         // L'ÉVÉNEMENT, et le moteur ne répond jamais oui à sa place (`#le-replacement-optionnel`).
-        if ($applicable->replacement->optionalCost !== null && !$this->applies($game, $applicable, $dying)) {
+        // Retenu par l'ordre de la 372, il a été choisi : il ne reste qu'à le payer.
+        if ($applicable->replacement->optionalCost !== null
+            && !($choice['ordered'] === [] ? $this->applies($game, $applicable, $dying) : $this->pays($game, $applicable))
+        ) {
             return false;
         }
 
@@ -158,6 +166,75 @@ final readonly class Kill
         // l'identifiant a déjà disparu.
         if ($applicable->delayedId !== null) {
             $game->removeDelayedAbility($applicable->delayedId);
+        }
+
+        return true;
+    }
+
+    /**
+     * <a id="lordre-des-remplacements"></a>
+     * **372 (task-175) — le Replacement que le contrôleur de l'objet a retenu parmi plusieurs**, ou
+     * `null` quand il les a tous déclinés (371.2.b : un optionnel décliné n'est pas consommé).
+     *
+     * Sans décision, le pas S'ARRÊTE ({@see ReplacementChoiceRequired}, ses `options` en ordre servi) :
+     * la question est posée au contrôleur de l'objet (372), jamais tranchée à sa place. Une décision
+     * qui ne nomme plus rien d'applicable retombe sur le premier obligatoire — la règle en impose un.
+     *
+     * @param list<ApplicableDeathReplacement> $ordered
+     */
+    private function chosen(Boardgame $game, array $ordered, CardInstance $dying): ?ApplicableDeathReplacement
+    {
+        $decision = $game->replacementChoices()->consume($dying->instanceId);
+
+        if ($decision === null) {
+            throw new ReplacementChoiceRequired(
+                $dying->instanceId,
+                $dying->controllerIndex(),
+                null,
+                null,
+                array_map(static fn (ApplicableDeathReplacement $applicable): string => $applicable->key(), $ordered),
+            );
+        }
+
+        $mandatory = null;
+
+        foreach ($ordered as $applicable) {
+            if ($decision !== false && $applicable->key() === $decision) {
+                return $applicable;
+            }
+
+            $mandatory ??= $applicable->replacement->optionalCost === null ? $applicable : null;
+        }
+
+        return $mandatory;
+    }
+
+    /**
+     * 444.1 / 414 — payer le coût d'un Replacement optionnel retenu : le pool, puis l'épuisement de la
+     * source. `false` quand le pool ne le couvre plus, et l'objet meurt (`#le-replacement-optionnel`).
+     */
+    private function pays(Boardgame $game, ApplicableDeathReplacement $applicable): bool
+    {
+        $cost = $applicable->replacement->optionalCost;
+        $seat = $applicable->controllerIndex;
+
+        if ($cost === null || $seat === null) {
+            return $cost === null;
+        }
+
+        $player = $game->player($seat);
+        $for = Payable::other($game->showdown() !== null);
+
+        if (!$applicable->sourceReady()
+            || !$cost->resources->coveredBy($player->spendableEnergy($for), $player->spendablePower($for))
+        ) {
+            return false;
+        }
+
+        (new RunePoolPayment())->spend($player, $cost->resources, $for);
+
+        if ($cost->exhaustsSource) {
+            $applicable->source?->setExhausted(true);
         }
 
         return true;
@@ -221,22 +298,7 @@ final readonly class Kill
             throw new ReplacementChoiceRequired($dying->instanceId, $seat, $cost, $applicable->source?->instanceId);
         }
 
-        $player = $game->player($seat);
-        $for = Payable::other($game->showdown() !== null);
-
-        if (!$decision || !$sourceReady
-            || !$cost->resources->coveredBy($player->spendableEnergy($for), $player->spendablePower($for))
-        ) {
-            return false;
-        }
-
-        (new RunePoolPayment())->spend($player, $cost->resources, $for);
-
-        if ($cost->exhaustsSource) {
-            $applicable->source?->setExhausted(true);
-        }
-
-        return true;
+        return $decision === true && $this->pays($game, $applicable);
     }
 
     /**

@@ -430,7 +430,8 @@ final readonly class RiftboundSessionProjection implements GameSessionPlayInterf
             return [
                 'kind' => AwaitingKind::Choice->value,
                 'seat' => $awaited,
-                'rule' => '371.2.a',
+                // 372 (task-175) — une question d'ORDRE entre plusieurs Replacements cite la 372.
+                'rule' => $this->replacementChoice->rule($board),
                 'detail' => $this->replacementChoice->detail($board),
             ];
         }

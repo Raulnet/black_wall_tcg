@@ -7,6 +7,7 @@ namespace App\Plugin\Riftbound\Service\GameSetup;
 use App\Core\Session\Exception\SessionActionRefusedException;
 use App\Plugin\Riftbound\Game\AwaitingKind;
 use App\Plugin\Riftbound\Game\Boardgame;
+use App\Plugin\Riftbound\Game\CardInstance;
 use App\Plugin\Riftbound\Game\Play\Payable;
 use App\Plugin\Riftbound\Game\Play\PaymentSolver;
 use App\Plugin\Riftbound\Game\RefusalCode;
@@ -16,6 +17,7 @@ use App\Plugin\Riftbound\Game\Replacement\ReplacementChoiceRequired;
 use App\Plugin\Riftbound\Game\Replacement\ReplacementCost;
 use App\Plugin\Riftbound\Game\Replacement\ReplacementQuestion;
 use App\Plugin\Riftbound\Game\Turn\TurnTaskOutcome;
+use App\Plugin\Riftbound\Game\ZoneId;
 
 /**
  * **371.2.a — la question d'un Replacement OPTIONNEL, posée à son contrôleur** (task-160, `The Boss`,
@@ -58,8 +60,28 @@ final readonly class RiftboundReplacementChoice
         // 444.2.c — la base MARQUÉE (`undoable`), celle que l'attente de paiement lit aussi
         // (`RiftboundSeatOffer` `#annulation-offerte`) : un seul écrivain des taps offerts.
         private RiftboundSeatOffer $seatOffer,
+        // 372 (task-175) — les Replacements parmi lesquels on choisit se servent en CANDIDATES
+        // (`#lordre-des-remplacements`), décrites comme toute carte désignable.
+        private RiftboundHandView $hands,
     ) {
     }
+
+    /**
+     * <a id="lordre-des-remplacements"></a>
+     * **372 (task-175) — la question d'ORDRE : laquelle de ces candidates s'applique.** La même
+     * question que la 371.2.a (`replacementChoices`, ⚖️ n°1 option A) avec N réponses au lieu de deux :
+     * une candidate par Replacement (`choice:{rang}:{clef}`, le rang {@see self::ORDER_RANK}) — sa source
+     * quand elle est sur le Board, l'entrée retardée sinon —, plus `decline` quand tous sont optionnels.
+     * Un optionnel n'est servi que quand le pool le couvre (les taps de la 444.2.c restent offerts), la
+     * stance d'`accept`.
+     */
+    public const ORDER_RANK = 0;
+
+    /**
+     * `decided_by` d'un siège CPU qui applique la PREMIÈRE candidate servie d'une question d'ordre sans
+     * « décliner » possible — un aveu nommé (ADR 0065), l'ordre de lecture et non un choix.
+     */
+    public const ORDER_POLICY = 'first_served_replacement';
 
     public static function acceptActionId(string $instanceId): string
     {
@@ -81,8 +103,10 @@ final readonly class RiftboundReplacementChoice
         ?string $replayActionId,
         ?int $replaySeat,
     ): bool {
-        if (!$this->couldPay($board, $required)) {
-            $board->replacementChoices()->decide($required->instanceId, false);
+        $decided = $this->decisionWithoutQuestion($board, $required);
+
+        if ($decided !== null) {
+            $board->replacementChoices()->decide($required->instanceId, $decided);
 
             return false;
         }
@@ -95,6 +119,31 @@ final readonly class RiftboundReplacementChoice
         ));
 
         return true;
+    }
+
+    /**
+     * **La décision que le moteur retient SANS question** (`#une-offre-doit-etre-vraie`), ou `null`
+     * quand il faut demander : `false` quand rien ne pourrait payer ; sur une question d'ordre (372),
+     * la clef du seul Replacement applicable quand il est obligatoire (une réponse unique ne se pose
+     * pas), `false` quand aucun ne l'est.
+     */
+    public function decisionWithoutQuestion(Boardgame $board, ReplacementChoiceRequired $required): bool|string|null
+    {
+        if ($required->options === []) {
+            return $this->couldPay($board, $required) ? null : false;
+        }
+
+        $possible = $this->possibleOrder($board, $required->instanceId, $required->seatIndex);
+
+        if ($possible === []) {
+            return false;
+        }
+
+        if (count($possible) === 1 && $possible[0]->replacement->optionalCost === null) {
+            return $possible[0]->key();
+        }
+
+        return null;
     }
 
     /**
@@ -112,9 +161,13 @@ final readonly class RiftboundReplacementChoice
             return null;
         }
 
-        /** @var array{runes: list<array<string, mixed>>, floating: list<array<string, mixed>>, adds: list<array<string, mixed>>} $base */
         $base = $this->seatOffer->of($board, $question->seatIndex)['base'];
         $actions = $this->turnActions->forPayment($base);
+        $ordered = $this->ordered($board, $question->instanceId);
+
+        if ($ordered !== []) {
+            return ['question' => $question, 'actions' => [...$actions, ...$this->orderActions($board, $question, $ordered)]];
+        }
 
         if ($this->covered($board, $question)) {
             $actions[] = $this->action(self::acceptActionId($question->instanceId), '371.2.a');
@@ -126,11 +179,66 @@ final readonly class RiftboundReplacementChoice
     }
 
     /**
-     * **371.2.a — le contrôleur tranche.** La décision est retenue et le pas sera rejoué
-     * (`#rejouer-le-pas`) ; rien ne meurt ni ne se paie ici.
+     * `#lordre-des-remplacements` — une candidate par Replacement que le pool peut honorer maintenant,
+     * puis `decline` quand aucun n'est obligatoire.
      *
-     * @throws SessionActionRefusedException
+     * @param list<ApplicableDeathReplacement> $ordered
+     *
+     * @return list<array<string, mixed>>
      */
+    private function orderActions(Boardgame $board, ReplacementQuestion $question, array $ordered): array
+    {
+        $offered = array_values(array_filter(
+            $ordered,
+            fn (ApplicableDeathReplacement $applicable): bool => $this->honoured($board, $applicable, $question->seatIndex),
+        ));
+        $actions = [];
+
+        foreach ($offered as $position => $applicable) {
+            $described = $this->hands->describe([$this->candidateOf($board, $applicable)])[0];
+            $actions[] = [
+                'id' => RiftboundChoiceActions::actionId(self::ORDER_RANK, $applicable->key()),
+                'type' => AwaitingKind::Choice->value,
+                'rule' => '372',
+                'stepIndex' => self::ORDER_RANK,
+                'instanceId' => $applicable->key(),
+                'cardId' => (string) $described['cardId'],
+                'name' => (string) $described['name'],
+                'position' => $position,
+            ];
+        }
+
+        $mandatory = array_filter(
+            $ordered,
+            static fn (ApplicableDeathReplacement $applicable): bool => $applicable->replacement->optionalCost === null,
+        );
+
+        if ($mandatory === []) {
+            $actions[] = $this->action(self::declineActionId($question->instanceId), '371.2.b');
+        }
+
+        return $actions;
+    }
+
+    /**
+     * La carte qu'une candidate montre : la source sur le Board, ou — pour une entrée retardée, qui n'en a
+     * aucune (392) — la carte qui l'a posée, sous la clef de l'entrée (le panneau la rend en face).
+     */
+    private function candidateOf(Boardgame $board, ApplicableDeathReplacement $applicable): CardInstance
+    {
+        if ($applicable->delayedId === null && $applicable->source !== null) {
+            return $applicable->source;
+        }
+
+        $cardId = null;
+
+        foreach ($board->delayedAbilities() as $entry) {
+            $cardId = $entry->id === $applicable->delayedId ? $entry->address->cardId : $cardId;
+        }
+
+        return new CardInstance($applicable->key(), (string) $cardId, (int) $applicable->controllerIndex, (int) $applicable->controllerIndex, ZoneId::Base);
+    }
+
     public function answer(Boardgame $board, int $seatIndex, string $actionId): TurnTaskOutcome
     {
         $outstanding = $this->outstanding($board);
@@ -147,12 +255,19 @@ final readonly class RiftboundReplacementChoice
         }
 
         $question = $outstanding['question'];
-        $applies = $actionId === self::acceptActionId($question->instanceId);
+        $chosen = null;
+
+        foreach ($outstanding['actions'] as $action) {
+            $chosen = $action['id'] === $actionId && ($action['rule'] ?? null) === '372' ? (string) $action['instanceId'] : $chosen;
+        }
+
+        // 372 — la clef du Replacement retenu ; 371.2.a — oui ou non.
+        $applies = $chosen ?? $actionId === self::acceptActionId($question->instanceId);
         $board->replacementChoices()->answer($applies);
 
         return new TurnTaskOutcome(
             actionId: $actionId,
-            rule: '371.2.a',
+            rule: $chosen === null ? '371.2.a' : '372',
             seatIndex: $seatIndex,
             phase: $board->currentPhase(),
             step: $board->currentStep(),
@@ -160,15 +275,46 @@ final readonly class RiftboundReplacementChoice
         );
     }
 
+    /** La règle que la question ouverte cite : la 372 sur une question d'ordre, la 371.2.a sinon. */
+    public function rule(Boardgame $board): string
+    {
+        $question = $board->replacementChoices()->question();
+
+        return $question !== null && $this->ordered($board, $question->instanceId) !== [] ? '372' : '371.2.a';
+    }
+
     /**
-     * **Ce que l'attente DIT** — l'objet qui allait mourir, la source du Replacement et le coût. Rien
-     * de privé : l'objet et la source sont sur le Board (107.1.d), le pool est public.
+     * Ce que l'attente SERT : l'objet, la source et le coût d'un Replacement optionnel (371.2.a) ; sur
+     * une question d'ORDRE (372), le rang et les candidates — la forme de toute désignation, que
+     * `designate.js` marque sur le plateau ou rend en faces (`#lordre-des-remplacements`).
      *
      * @return array<string, mixed>
      */
     public function detail(Boardgame $board): array
     {
         $question = $board->replacementChoices()->question();
+        $ordered = $question === null ? [] : $this->ordered($board, $question->instanceId);
+
+        if ($question !== null && $ordered !== []) {
+            $candidates = array_values(array_filter(
+                $this->outstanding($board)['actions'] ?? [],
+                static fn (array $action): bool => ($action['rule'] ?? null) === '372',
+            ));
+
+            return [
+                'replacement' => ['instanceId' => $question->instanceId, 'sourceInstanceId' => null, 'cost' => null],
+                'stepIndex' => self::ORDER_RANK,
+                'candidates' => array_map(
+                    static fn (array $action): array => [
+                        'instanceId' => $action['instanceId'],
+                        'cardId' => $action['cardId'],
+                        'name' => $action['name'],
+                    ],
+                    $candidates,
+                ),
+            ];
+        }
+
         $applicable = $question === null ? null : $this->applicable($board, $question->instanceId);
         $cost = $applicable?->replacement->optionalCost;
 
@@ -187,56 +333,103 @@ final readonly class RiftboundReplacementChoice
         ];
     }
 
-    /** 371.2 — le coût du Replacement sur lequel la question est ouverte, `null` sans question. */
+    /**
+     * 371.2.a — le coût que la politique CPU lit ; sur une question d'ordre, celui du premier optionnel
+     * servi (`RiftboundAdvanceSession` `#lordre-des-remplacements`).
+     */
     public function cost(Boardgame $board): ?ReplacementCost
     {
         $question = $board->replacementChoices()->question();
 
-        return $question === null ? null : $this->applicable($board, $question->instanceId)?->replacement->optionalCost;
+        if ($question === null) {
+            return null;
+        }
+
+        foreach ($this->ordered($board, $question->instanceId) as $applicable) {
+            if ($applicable->replacement->optionalCost !== null) {
+                return $applicable->replacement->optionalCost;
+            }
+        }
+
+        return $this->applicable($board, $question->instanceId)?->replacement->optionalCost;
     }
 
-    /** 444.1 / 414 — le pool couvre-t-il MAINTENANT, et la source peut-elle s'épuiser ? */
     private function covered(Boardgame $board, ReplacementQuestion $question): bool
     {
         $applicable = $this->applicable($board, $question->instanceId);
-        $cost = $applicable?->replacement->optionalCost;
 
-        if ($applicable === null || $cost === null || !$this->sourceReady($applicable)) {
-            return false;
-        }
-
-        $player = $board->player($question->seatIndex);
-        $for = Payable::other($board->showdown() !== null);
-
-        return $cost->resources->coveredBy($player->spendableEnergy($for), $player->spendablePower($for));
+        return $applicable !== null && $applicable->replacement->optionalCost !== null
+            && $this->honoured($board, $applicable, $question->seatIndex);
     }
 
-    /** `#une-offre-doit-etre-vraie` — le pool, ou les runes que la 444.2.c laisse taper, suffiraient-ils ? */
+    /** 444.1 / 414 — le pool couvre-t-il MAINTENANT ce Replacement (vrai pour un obligatoire) ? */
+    private function honoured(Boardgame $board, ApplicableDeathReplacement $applicable, int $seatIndex): bool
+    {
+        $cost = $applicable->replacement->optionalCost;
+
+        if ($cost === null) {
+            return true;
+        }
+
+        $player = $board->player($seatIndex);
+        $for = Payable::other($board->showdown() !== null);
+
+        return $applicable->sourceReady()
+            && $cost->resources->coveredBy($player->spendableEnergy($for), $player->spendablePower($for));
+    }
+
     private function couldPay(Boardgame $board, ReplacementChoiceRequired $required): bool
     {
         $applicable = $this->applicable($board, $required->instanceId);
 
-        if ($applicable === null || !$this->sourceReady($applicable)) {
-            return false;
+        return $applicable !== null && $required->cost !== null && $this->couldEverPay($board, $applicable, $required->seatIndex);
+    }
+
+    /** `#une-offre-doit-etre-vraie` — ce Replacement pourrait-il être payé, runes à taper comprises ? */
+    private function couldEverPay(Boardgame $board, ApplicableDeathReplacement $applicable, int $seatIndex): bool
+    {
+        $cost = $applicable->replacement->optionalCost;
+
+        if ($cost === null) {
+            return true;
         }
 
-        $player = $board->player($required->seatIndex);
+        $player = $board->player($seatIndex);
         $for = Payable::other($board->showdown() !== null);
 
-        return $this->solver->isPayable(
-            $required->cost->resources,
-            $this->sources->on($this->baseView->of($board, $required->seatIndex)),
+        return $applicable->sourceReady() && $this->solver->isPayable(
+            $cost->resources,
+            $this->sources->on($this->baseView->of($board, $seatIndex)),
             $player->spendableEnergy($for),
             $player->spendablePower($for),
         );
     }
 
-    private function sourceReady(ApplicableDeathReplacement $applicable): bool
+    /**
+     * 372 — les Replacements que la question d'ordre pourrait appliquer : les obligatoires, et les
+     * optionnels que le siège pourrait payer.
+     *
+     * @return list<ApplicableDeathReplacement>
+     */
+    private function possibleOrder(Boardgame $board, string $instanceId, int $seatIndex): array
     {
-        $cost = $applicable->replacement->optionalCost;
+        return array_values(array_filter(
+            $this->ordered($board, $instanceId),
+            fn (ApplicableDeathReplacement $applicable): bool => $this->couldEverPay($board, $applicable, $seatIndex),
+        ));
+    }
 
-        return $cost === null || !$cost->exhaustsSource
-            || ($applicable->source !== null && !$applicable->source->isExhausted());
+    /**
+     * 372 — les Replacements que le contrôleur de cet objet ordonne, ou `[]` (`DeathReplacements`
+     * `#lordre-des-remplacements`).
+     *
+     * @return list<ApplicableDeathReplacement>
+     */
+    private function ordered(Boardgame $board, string $instanceId): array
+    {
+        $card = $board->findCard($instanceId);
+
+        return $card === null ? [] : $this->replacements->choiceFor($board, $card)['ordered'];
     }
 
     private function applicable(Boardgame $board, string $instanceId): ?ApplicableDeathReplacement

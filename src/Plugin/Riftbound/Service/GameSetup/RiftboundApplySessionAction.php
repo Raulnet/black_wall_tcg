@@ -175,7 +175,7 @@ final readonly class RiftboundApplySessionAction
             try {
                 return $this->discretionary($session, $latest, $board, $actionId, $bySeat);
             } catch (ReplacementChoiceRequired $required) {
-                if (in_array($required->instanceId, $declined, true)) {
+                if (array_key_exists($required->instanceId, $declined)) {
                     throw new \LogicException(
                         'Rule 371.2.a: a replayed gesture met a replacement it had decided.',
                         0,
@@ -192,7 +192,9 @@ final readonly class RiftboundApplySessionAction
                     return $snapshot;
                 }
 
-                $declined[] = $required->instanceId;
+                // 372 (task-175) — la décision retenue sans question : `false`, ou la clef du seul
+                // Replacement obligatoire (`RiftboundReplacementChoice::decisionWithoutQuestion()`).
+                $declined[$required->instanceId] = $board->replacementChoices()->consume($required->instanceId) ?? false;
             }
         }
     }
@@ -201,7 +203,7 @@ final readonly class RiftboundApplySessionAction
      * L'état d'avant le geste — sans le `replay` qu'on est en train de rejouer, avec les morts déjà
      * déclinées sans question.
      *
-     * @param list<string> $declined
+     * @param array<string, bool|string> $declined
      */
     private function fresh(GameSnapshot $latest, bool $replaying, array $declined): Boardgame
     {
@@ -211,8 +213,8 @@ final readonly class RiftboundApplySessionAction
             $board->replacementChoices()->takeReplay();
         }
 
-        foreach ($declined as $instanceId) {
-            $board->replacementChoices()->decide($instanceId, false);
+        foreach ($declined as $instanceId => $decision) {
+            $board->replacementChoices()->decide($instanceId, $decision);
         }
 
         return $board;
@@ -764,7 +766,11 @@ final readonly class RiftboundApplySessionAction
      */
     private function replacementAnswer(Boardgame $board, int $seat, string $actionId): TurnTaskOutcome
     {
-        if (!str_starts_with($actionId, RiftboundReplacementChoice::PREFIX . ':')) {
+        // 372 (task-175) — une candidate de la question d'ORDRE est une désignation (`choice:`), et c'est
+        // la question du Replacement qui y répond (`RiftboundReplacementChoice` `#lordre-des-remplacements`).
+        if (!str_starts_with($actionId, RiftboundReplacementChoice::PREFIX . ':')
+            && !str_starts_with($actionId, RiftboundChoiceActions::CHOICE . ':')
+        ) {
             $offered = array_column($this->replacementChoice->outstanding($board)['actions'] ?? [], 'id');
 
             if (!in_array($actionId, $offered, true)) {

@@ -49,6 +49,34 @@ final readonly class ApplicableDeathReplacement
          * (371.2.a), et non le contrôleur de l'objet qui allait mourir.
          */
         public ?int $controllerIndex = null,
+        /** Le rang de ce Replacement parmi ceux que la carte de la source imprime (`#la-clef`). */
+        public int $printedIndex = 0,
     ) {
+    }
+
+    /**
+     * <a id="la-clef"></a>
+     * **372 (task-175) — ce qui distingue ce Replacement des autres qui s'appliquent à la même mort** :
+     * l'entrée retardée qui le porte, ou l'instance de sa source (suivie de son rang quand la carte en
+     * imprime plus d'un). C'est ce que la question d'ordre sert comme candidate et ce que la décision
+     * retient (`ReplacementChoices`, schéma 1.70).
+     */
+    public function key(): string
+    {
+        if ($this->delayedId !== null) {
+            return $this->delayedId;
+        }
+
+        $source = $this->source === null ? '' : $this->source->instanceId;
+
+        return $this->printedIndex === 0 ? $source : $source . '#' . $this->printedIndex;
+    }
+
+    /** 371.2 — le contrôleur PEUT-il l'appliquer : sa source n'a pas à s'épuiser, ou elle est prête (414). */
+    public function sourceReady(): bool
+    {
+        $cost = $this->replacement->optionalCost;
+
+        return $cost === null || !$cost->exhaustsSource || ($this->source !== null && !$this->source->isExhausted());
     }
 }

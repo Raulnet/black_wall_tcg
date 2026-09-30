@@ -19,11 +19,22 @@ final class ReplacementChoiceRequired extends \RuntimeException
     public function __construct(
         public readonly string $instanceId,
         public readonly int $seatIndex,
-        public readonly ReplacementCost $cost,
+        /** 371.2.a — le coût du Replacement optionnel ; `null` sur une question d'ORDRE (372). */
+        public readonly ?ReplacementCost $cost,
         public readonly ?string $sourceInstanceId,
+        /**
+         * **372 (task-175) — les Replacements parmi lesquels le contrôleur de l'objet choisit celui qui
+         * s'applique**, par leur clef ({@see ApplicableDeathReplacement::key()}) ; vide sur la question
+         * oui/non d'un seul Replacement optionnel.
+         *
+         * @var list<string>
+         */
+        public readonly array $options = [],
     ) {
         parent::__construct(sprintf(
-            'Rule 371.2.a: seat %d decides whether a replacement applies to the death of "%s".',
+            $options === []
+                ? 'Rule 371.2.a: seat %d decides whether a replacement applies to the death of "%s".'
+                : 'Rule 372: seat %d decides which replacement applies to the death of "%s".',
             $seatIndex,
             $instanceId,
         ));

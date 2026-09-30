@@ -51,7 +51,7 @@ final class OptionalDeathReplacementTest extends TestCase
         } catch (ReplacementChoiceRequired $required) {
             self::assertSame($unit->instanceId, $required->instanceId);
             self::assertSame(0, $required->seatIndex, 'rule 374 : le contrôleur du Replacement');
-            self::assertSame(['fury'], $required->cost->resources->domains);
+            self::assertSame(['fury'], $required->cost?->resources->domains);
         }
 
         self::assertTrue($game->battlefieldAt(0)->units->contains($unit->instanceId), 'rule 370.1.c : rien n’a eu lieu');
@@ -112,7 +112,7 @@ final class OptionalDeathReplacementTest extends TestCase
         self::assertTrue(ReplacementChoices::fromArray(null, 2)->isEmpty(), 'un état 1.66 : aucune question');
 
         $this->expectException(\UnexpectedValueException::class);
-        ReplacementChoices::fromArray(['decisions' => ['p0:unit' => 'yes']], 2);
+        ReplacementChoices::fromArray(['decisions' => ['p0:unit' => 3]], 2); // 1.70 : un booléen ou une clef (372), jamais autre chose
     }
 
     public function test_answering_retains_the_decision_and_hands_over_the_gesture_to_replay(): void

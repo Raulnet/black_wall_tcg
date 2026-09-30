@@ -188,7 +188,7 @@ final readonly class RiftboundAdvanceSession
             try {
                 return $this->advanceOn($session, $board);
             } catch (ReplacementChoiceRequired $required) {
-                if (in_array($required->instanceId, $declined, true)) {
+                if (array_key_exists($required->instanceId, $declined)) {
                     throw new \LogicException(
                         'Rule 371.2.a: a replayed step met a replacement it had decided.',
                         0,
@@ -198,15 +198,17 @@ final readonly class RiftboundAdvanceSession
 
                 $board = Boardgame::fromArray($latest->getState());
 
-                foreach ($declined as $instanceId) {
-                    $board->replacementChoices()->decide($instanceId, false);
+                foreach ($declined as $instanceId => $decision) {
+                    $board->replacementChoices()->decide($instanceId, $decision);
                 }
 
                 if ($this->replacementChoice->pose($board, $required, null, null)) {
                     return $this->askReplacement($session, $board, $required);
                 }
 
-                $declined[] = $required->instanceId;
+                // 372 (task-175) — la décision retenue sans question : `false`, ou la clef du seul
+                // Replacement obligatoire (`RiftboundReplacementChoice::decisionWithoutQuestion()`).
+                $declined[$required->instanceId] = $board->replacementChoices()->consume($required->instanceId) ?? false;
             }
         }
     }
@@ -249,11 +251,24 @@ final readonly class RiftboundAdvanceSession
         $offered = in_array($acceptId, array_column($outstanding['actions'], 'id'), true);
         $policy = $profile->optionalCost;
         $cost = $this->replacementChoice->cost($board);
+        // <a id="lordre-des-remplacements"></a>
+        // 372 (task-175) — la question d'ORDRE : la PREMIÈRE candidate servie (l'ordre de lecture, un
+        // aveu nommé) — obligatoire, elle s'applique ; optionnelle, la politique du coût optionnel
+        // décide de la payer ou de tout décliner. La politique qui choisit bien est celle de la 176.
+        $candidates = array_values(array_filter(
+            $outstanding['actions'],
+            static fn (array $action): bool => ($action['rule'] ?? null) === '372',
+        ));
+        $declines = in_array(RiftboundReplacementChoice::declineActionId($question->instanceId), array_column($outstanding['actions'], 'id'), true);
         // 383.3.a / 371.2.a — la politique n'est consultée que si `accept` est offert, c'est-à-dire
         // PAYABLE (`OptionalCostPolicy::pays()`), et reçoit le vrai coût pour sujet.
-        $actionId = $offered && $cost !== null && $policy->pays(new ActivationCosts($cost->resources))
-            ? $acceptId
-            : RiftboundReplacementChoice::declineActionId($question->instanceId);
+        $pays = $cost !== null && $policy->pays(new ActivationCosts($cost->resources));
+        $actionId = match (true) {
+            $candidates !== [] && (!$declines || $pays) => (string) $candidates[0]['id'],
+            $offered && $pays => $acceptId,
+            default => RiftboundReplacementChoice::declineActionId($question->instanceId),
+        };
+        $decidedBy = $candidates !== [] && !$declines ? RiftboundReplacementChoice::ORDER_POLICY : $policy->name();
 
         $outcome = $this->replacementChoice->answer($board, $seat, $actionId);
         $snapshot = $this->writer->write($session, $board);
@@ -264,7 +279,7 @@ final readonly class RiftboundAdvanceSession
             kind: AwaitingKind::Choice->value,
             rule: $outcome->rule,
             actionId: $outcome->actionId,
-            decidedBy: $policy->name(),
+            decidedBy: $decidedBy,
             alternatives: $outstanding['actions'],
             detail: $outcome->detail,
         ));
@@ -276,7 +291,7 @@ final readonly class RiftboundAdvanceSession
             kind: AwaitingKind::Choice->value,
             rule: $outcome->rule,
             seatIndex: $seat,
-            decidedBy: $policy->name(),
+            decidedBy: $decidedBy,
             detail: $outcome->detail,
         );
     }

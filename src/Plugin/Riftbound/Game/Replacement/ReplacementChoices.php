@@ -37,7 +37,8 @@ namespace App\Plugin\Riftbound\Game\Replacement;
 final class ReplacementChoices implements \JsonSerializable
 {
     /**
-     * @param array<string, bool> $decisions instance → « appliquer » (371.2.a)
+     * @param array<string, bool|string> $decisions instance → « appliquer » (371.2.a), ou le Replacement
+     *                                           retenu parmi plusieurs (372, schéma 1.70 : sa clef)
      */
     public function __construct(
         private ?ReplacementQuestion $question = null,
@@ -65,7 +66,7 @@ final class ReplacementChoices implements \JsonSerializable
      * **371.2.a — le contrôleur tranche** : la décision est retenue pour le pas rejoué, et le geste
      * que la question portait devient le `replay`.
      */
-    public function answer(bool $applies): ReplacementQuestion
+    public function answer(bool|string $applies): ReplacementQuestion
     {
         $question = $this->question ?? throw new \LogicException('Rule 371.2.a: no replacement question is open.');
 
@@ -81,13 +82,13 @@ final class ReplacementChoices implements \JsonSerializable
     }
 
     /** Une décision prise sans question — `false` quand rien ne pourrait payer (`#une-offre-doit-etre-vraie`). */
-    public function decide(string $instanceId, bool $applies): void
+    public function decide(string $instanceId, bool|string $applies): void
     {
         $this->decisions[$instanceId] = $applies;
     }
 
     /** La décision retenue pour cette mort, CONSOMMÉE — `null` quand personne n'a tranché. */
-    public function consume(string $instanceId): ?bool
+    public function consume(string $instanceId): bool|string|null
     {
         $decision = $this->decisions[$instanceId] ?? null;
         unset($this->decisions[$instanceId]);
@@ -155,14 +156,14 @@ final class ReplacementChoices implements \JsonSerializable
         $decisions = $data['decisions'] ?? [];
         $replay = $data['replay'] ?? null;
 
-        if (!is_array($decisions) || array_filter($decisions, static fn (mixed $v): bool => !is_bool($v)) !== []
+        if (!is_array($decisions) || array_filter($decisions, static fn (mixed $v): bool => !is_bool($v) && !is_string($v)) !== []
             || ($replay !== null && (!is_array($replay) || !is_string($replay['actionId'] ?? null)
                 || !is_int($replay['seatIndex'] ?? null)))
         ) {
             throw new \UnexpectedValueException('Rule 371.2.a: replacement choices are malformed.');
         }
 
-        /** @var array<string, bool> $decisions */
+        /** @var array<string, bool|string> $decisions */
         return new self(
             is_array($data['question'] ?? null) ? ReplacementQuestion::fromArray($data['question'], $seats) : null,
             $decisions,

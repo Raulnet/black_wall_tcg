@@ -14,9 +14,14 @@ use App\Plugin\Riftbound\Entity\CardRiftbound;
 use App\Plugin\Riftbound\Game\Battlefield;
 use App\Plugin\Riftbound\Game\Boardgame;
 use App\Plugin\Riftbound\Game\CardInstance;
+use App\Plugin\Riftbound\Game\Chain\AbilitySection;
 use App\Plugin\Riftbound\Game\Decision\OptionalCost\DeclinesOptionalCostsPolicy;
+use App\Plugin\Riftbound\Game\Delayed\DelayedQuantifier;
+use App\Plugin\Riftbound\Game\Delayed\DelayedWindow;
+use App\Plugin\Riftbound\Game\Effect\EffectAddress;
 use App\Plugin\Riftbound\Game\Phase;
 use App\Plugin\Riftbound\Game\ZoneId;
+use App\Plugin\Riftbound\Service\GameSetup\RiftboundChoiceActions;
 use App\Plugin\Riftbound\Service\GameSetup\RiftboundReplacementChoice;
 use App\Plugin\Riftbound\Service\GameSetup\RiftboundTurnActions;
 use App\Repository\GameRepository;
@@ -144,12 +149,79 @@ final class GameSessionOptionalReplacementTest extends WebTestCase
         self::assertContains(self::DOOMED, $this->zone($client, $sessionId, 'trash'), 'rule 414 : rien ne pourrait payer');
     }
 
+    /**
+     * **372 (task-175) — deux Replacements sur la même mort : la question d'ORDRE au contrôleur de
+     * l'objet.** `Tactical Retreat` (obligatoire, retardé) et `The Boss` (optionnel) : une candidate
+     * par Replacement (`choice:0:{clef}`), l'optionnel servi seulement quand le pool le couvre, et
+     * aucun `decline` puisqu'un obligatoire est là.
+     */
+    public function test_two_replacements_ask_the_controller_of_the_unit_which_applies(): void
+    {
+        [$client, $sessionId] = $this->game($this->combatBoard(retreat: true), [0]);
+        $awaiting = $this->advanceUntilReplacement($client, $sessionId);
+
+        self::assertSame('372', $awaiting['rule']);
+        self::assertSame(0, $awaiting['stepIndex'] ?? $awaiting['detail']['stepIndex']);
+        self::assertSame(['d:0'], array_column($awaiting['detail']['candidates'], 'instanceId'), 'le pool est vide : The Boss attend un tap');
+        self::assertSame('unl-175-219', $awaiting['detail']['candidates'][0]['cardId'], 'la carte qui a posé l’entrée, rendue en face');
+        self::assertArrayNotHasKey('answers', $awaiting['detail'], 'aucun `decline` : un obligatoire est là');
+
+        $this->act($client, $sessionId, RiftboundTurnActions::actionId('recycle', 'p0:' . self::RUNE . ':0'));
+        self::assertSame(
+            ['d:0', 'p0:' . self::THE_BOSS . ':0'],
+            array_column($this->projection($client, $sessionId)['awaiting']['detail']['candidates'], 'instanceId'),
+            'la rune tapée couvre : The Boss entre dans l’offre',
+        );
+
+        $this->act($client, $sessionId, RiftboundChoiceActions::actionId(0, 'd:0'));
+        $this->advanceUntilGone($client, $sessionId);
+
+        $state = $this->state($client, $sessionId);
+        self::assertArrayHasKey(self::DOOMED, $this->cardsIn($state['players'][0]['base']), 'rule 455 : la Retraite');
+        self::assertFalse($this->cardsIn($state['players'][0]['legendZone'])['p0:' . self::THE_BOSS . ':0']['exhausted'], 'rule 372 : The Boss ne s’est pas appliqué');
+    }
+
+    public function test_the_controller_may_choose_the_optional_one(): void
+    {
+        [$client, $sessionId] = $this->game($this->combatBoard(retreat: true), [0]);
+        $this->advanceUntilReplacement($client, $sessionId);
+
+        $this->act($client, $sessionId, RiftboundTurnActions::actionId('recycle', 'p0:' . self::RUNE . ':0'));
+        $this->act($client, $sessionId, RiftboundChoiceActions::actionId(0, 'p0:' . self::THE_BOSS . ':0'));
+        $this->advanceUntilGone($client, $sessionId);
+
+        $state = $this->state($client, $sessionId);
+        self::assertTrue($this->cardsIn($state['players'][0]['base'])[self::DOOMED]['exhausted'], 'rule 414 : The Boss');
+        self::assertTrue($this->cardsIn($state['players'][0]['legendZone'])['p0:' . self::THE_BOSS . ':0']['exhausted']);
+        self::assertCount(1, $state['delayedAbilities'] ?? [], 'rule 371.2.b : la Retraite n’a pas servi');
+    }
+
+    public function test_a_cpu_seat_applies_the_first_served_replacement(): void
+    {
+        [$client, $sessionId] = $this->game($this->combatBoard(retreat: true), []);
+
+        for ($i = 0; $i < 60 && $this->onTheBattlefield($client, $sessionId, self::DOOMED); ++$i) {
+            $this->advance($client, $sessionId);
+        }
+
+        self::assertArrayHasKey(self::DOOMED, $this->cardsIn($this->state($client, $sessionId)['players'][0]['base']));
+
+        $entityManager = static::getContainer()->get(EntityManagerInterface::class);
+        \assert($entityManager instanceof EntityManagerInterface);
+        $decision = $entityManager->getRepository(SessionDecision::class)->findOneBy([
+            'session' => $sessionId,
+            'actionId' => RiftboundChoiceActions::actionId(0, 'd:0'),
+        ]);
+        self::assertNotNull($decision, 'le journal consigne la réponse');
+        self::assertSame(RiftboundReplacementChoice::ORDER_POLICY, $decision->getDecidedBy(), 'ADR 0065 : l’aveu est nommé');
+    }
+
     /** @return array<string, mixed> */
     private function advanceUntilReplacement(KernelBrowser $client, int $sessionId): array
     {
         for ($i = 0; $i < 60; ++$i) {
             $awaiting = $this->projection($client, $sessionId)['awaiting'];
-            if (($awaiting['rule'] ?? null) === '371.2.a') {
+            if (in_array($awaiting['rule'] ?? null, ['371.2.a', '372'], true)) {
                 /** @var array<string, mixed> $awaiting */
                 return $awaiting;
             }
@@ -259,7 +331,7 @@ final class GameSessionOptionalReplacementTest extends WebTestCase
      * Le siège 0 conteste un Battlefield que le siège 1 tient avec une unité à 3 Might ; son unité
      * buffée (2 Might) y mourra. `The Boss` est prêt dans sa Legend Zone, quatre runes à sa Base.
      */
-    private function combatBoard(): Boardgame
+    private function combatBoard(bool $retreat = false): Boardgame
     {
         $board = Boardgame::newDuel('m-optional-replacement', 'Seat zero', 'Seat one', rngSeed: 160);
 
@@ -288,6 +360,11 @@ final class GameSessionOptionalReplacementTest extends WebTestCase
         $board->setBattlefields([$contested, $far]);
         $board->setPhase(Phase::Main);
         $board->openMainPhase();
+
+        if ($retreat) {
+            // `Tactical Retreat` (unl-175-219) déjà résolu sur l'unité : son entrée retardée, rang 1.
+            $board->addDelayedAbility(0, new EffectAddress('unl-175-219', AbilitySection::RulesText), 1, DelayedWindow::ThisTurn, DelayedQuantifier::First, $doomed->instanceId);
+        }
 
         return $board;
     }
