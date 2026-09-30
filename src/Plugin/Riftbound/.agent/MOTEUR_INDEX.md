@@ -14,7 +14,7 @@
 |---|---|---|---|
 | [`01-cycle-de-vie-et-contrat-detat.md`](moteur/01-cycle-de-vie-et-contrat-detat.md) | 8 Ko | ~1965 | 2 |
 | [`02-couts-non-standard-et-origines.md`](moteur/02-couts-non-standard-et-origines.md) | 15 Ko | ~3778 | 9 |
-| [`03-fenetres-continuations-et-regards.md`](moteur/03-fenetres-continuations-et-regards.md) | 29 Ko | ~7181 | 22 |
+| [`03-fenetres-continuations-et-regards.md`](moteur/03-fenetres-continuations-et-regards.md) | 29 Ko | ~7222 | 22 |
 | [`04-cout-en-resolution.md`](moteur/04-cout-en-resolution.md) | 18 Ko | ~4445 | 11 |
 | [`05-destinations-modes-et-retrait.md`](moteur/05-destinations-modes-et-retrait.md) | 19 Ko | ~4842 | 15 |
 | [`06-sieges-cpu-et-offre.md`](moteur/06-sieges-cpu-et-offre.md) | 7 Ko | ~1788 | 4 |
@@ -51,7 +51,7 @@
 | `#lannulation-suit-la-ressource` | [`02-couts-non-standard-et-origines.md`](moteur/02-couts-non-standard-et-origines.md#lannulation-suit-la-ressource) | L'ANNULATION SUIT LA RESSOURCE. | 377.2 |
 | `#429-1-nautorise-rien` | [`02-couts-non-standard-et-origines.md`](moteur/02-couts-non-standard-et-origines.md#429-1-nautorise-rien) | LA 429.1 N'AUTORISE AUCUNE ANNULATION | 429.1 |
 | `#le-smart-pass` | [`03-fenetres-continuations-et-regards.md`](moteur/03-fenetres-continuations-et-regards.md#le-smart-pass) | LE SMART PASS | 338.1, 347, 354.1, 337.1, 312.1.b, 419.3, 338.1.a, 347.1, 429.2, 338.1.b, 347.2, 310 (+4) |
-| `#les-taps-du-showdown` | [`03-fenetres-continuations-et-regards.md`](moteur/03-fenetres-continuations-et-regards.md#les-taps-du-showdown) | LE SIÈGE QUI A LE FOCUS TAPE SES RUNES PENDANT UN SHOWDOWN | 164, 347, 429.3, 347.1, 347.1.b, 429.2, 429.2.a, 347.2.a, 338.1 |
+| `#les-taps-du-showdown` | [`03-fenetres-continuations-et-regards.md`](moteur/03-fenetres-continuations-et-regards.md#les-taps-du-showdown) | LE SIÈGE QUI TIENT LA FENÊTRE TAPE SES RUNES — LE FOCUS D'UN SHOWDOWN COMME LA PRIORITY D'UNE CHAIN | 164, 347, 338.1, 429.3, 347.1, 338.1.a, 429.2, 429.2.a, 347.2.a, 339.1 |
 | `#un-lot-nest-pas-un-pas` | [`03-fenetres-continuations-et-regards.md`](moteur/03-fenetres-continuations-et-regards.md#un-lot-nest-pas-un-pas) | UN LOT DE DÉCLENCHEMENTS QUI ATTEND SON ORDRE N'EST PAS UN PAS DU MOTEUR | 383.3.d, 315, 317 |
 | `#showdown-ne-se-refermait-pas` | [`03-fenetres-continuations-et-regards.md`](moteur/03-fenetres-continuations-et-regards.md#showdown-ne-se-refermait-pas) | IL N'EXISTE QU'UNE LISTE DE PAS DE MOTEUR | 117 |
 | `#long-etait-vert-sur-un-gel` | [`03-fenetres-continuations-et-regards.md`](moteur/03-fenetres-continuations-et-regards.md#long-etait-vert-sur-un-gel) | — | 401, 406, 338.1.a, 347.1, 806, 813.2 |

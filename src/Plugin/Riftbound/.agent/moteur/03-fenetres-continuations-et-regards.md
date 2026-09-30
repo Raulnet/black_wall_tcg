@@ -38,17 +38,18 @@ phase (305), `chain:pass_priority` rend la parole sur la Chain (339), `showdown:
 tourner le Focus — et c'est elle seule que la 347.2.a compte pour fermer la fenêtre.
 
 <a id="les-taps-du-showdown"></a>
-**LE SIÈGE QUI A LE FOCUS TAPE SES RUNES PENDANT UN SHOWDOWN** (164.2, 347.1, 429.3). Les deux
-capacités d'une rune sont `[Reaction]`, donc legally timed, et la 429.3 les ouvre avant l'annonce
-d'une carte : `forShowdown()` offre les quatre `add:` du plateau (épuiser, recycler, et les deux
-annulations) par l'émetteur de la Main Phase (`#un-seul-emetteur-add`), juste après la passe, sous la
-347.1 ; `RiftboundShowdownAction` les exécute par `RiftboundAddAbilityAction`, et `ShowdownViewFactory`
-les classe `Add`. **Un tap n'est pas un « Play » de la 347.1.b** : la 429.2 le résout sur-le-champ,
-aucune Chain ne s'ouvre, la 429.2.a garde le Focus au siège et la suite de passes de la 347.2.a ne
-bouge pas. **Aucune politique ne tape d'avance** : `ShowdownView::firstAnswer()` saute le genre `Add`,
-et un CPU paie sous l'attente `pay` (`most_runes_ready`). La fenêtre de Reactions de la 338.1 n'offre
-pas encore les taps — le même défaut, nommé et ouvert :
-[task-178](../../../../../docs/tasks/task-178-les-retours-du-test-en-live.md#livree-e2).
+**LE SIÈGE QUI TIENT LA FENÊTRE TAPE SES RUNES — LE FOCUS D'UN SHOWDOWN COMME LA PRIORITY D'UNE CHAIN**
+(164.2, 347.1, 338.1.a, 429.3). Les deux capacités d'une rune sont `[Reaction]`, donc legally timed, et
+la 429.3 les ouvre avant l'annonce d'une carte : `forShowdown()` (sous la 347.1) et `forReactionWindow()`
+(sous la 338.1.a) offrent les quatre `add:` du plateau (épuiser, recycler, et les deux annulations) par
+l'émetteur de la Main Phase (`#un-seul-emetteur-add`), juste après la passe ; `RiftboundShowdownAction`
+et `RiftboundReactionAction` les exécutent par `RiftboundAddAbilityAction`. **Un tap n'est pas un
+« Play »** : la 429.2 le résout sur-le-champ, aucun item ne se pose, la 429.2.a garde le Focus ou la
+Priority au siège, et ni la suite de passes de la 347.2.a ni celle de la 339.1 ne bougent. **Aucune
+politique ne tape d'avance** : `ShowdownView::firstAnswer()` saute le genre `Add`, la vue d'une fenêtre
+de Reactions ne reçoit que ses réponses (`RiftboundTurnActions::answersIn()`, le regard d'un pas plus
+loin compris), et un CPU paie sous l'attente `pay` (`most_runes_ready`). Récit et mesures :
+[task-178](../../../../../docs/tasks/task-178-les-retours-du-test-en-live.md#livree-e4).
 
 <a id="un-lot-nest-pas-un-pas"></a>
 **UN LOT DE DÉCLENCHEMENTS QUI ATTEND SON ORDRE N'EST PAS UN PAS DU MOTEUR** (383.3.d).

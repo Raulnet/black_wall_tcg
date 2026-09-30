@@ -364,6 +364,56 @@ n'entre pas dans le compte que lisent le Smart Pass et `only_legal_action`, et
 une Reaction ; Lux/Garen et Lux/Annie identiques attendus (le CPU ne tape jamais d'avance).
 `#les-taps-du-showdown` réécrit au présent pour les deux fenêtres.
 
+<a id="livree-e4"></a>
+### Entrée 4 — Livrée (2026-10-01)
+
+Le siège qui a la Priority tape ses runes dans la fenêtre de Reactions, puis joue sa Reaction :
+
+1. **le moteur offre les taps sous la 338.1.a** (164.2.a, 164.2.b, 429.3) : `RiftboundTurnActions::forReactionWindow()`
+   énumère les quatre `add:` du plateau par l'émetteur de la Main Phase et du Showdown (`addActions`), après la
+   passe et avant la main ; `RiftboundSeatOffer` lui passe le plateau (`boardBase()`, qui s'appelait
+   `showdownBase()`), et `RiftboundReactionAction` les exécute par `RiftboundAddAbilityAction`
+   (`#un-tap-garde-la-priority`) — la 429.2 les résout sur-le-champ, la 429.2.a garde la Priority au siège, et la
+   suite de passes de la 339.1 n'est pas touchée ;
+2. **un tap n'est pas une réponse** : la vue d'une politique de Reaction est construite sur
+   `RiftboundTurnActions::answersIn()` — `ReactionView`, `FirstReactionPolicy`, `BestScoreReactionPolicy` et les
+   lectures d'`ActionFeature` ne voient jamais un `add:`, et `ReactionActionKind` garde ses trois valeurs ;
+   `RiftboundAdvanceSession::reactionWindow()` compte `only_legal_action` et passe au regard d'un pas plus loin
+   (`plays_everything`) les seules réponses ; le Smart Pass lisait déjà `answersIn()` (entrée 2) ;
+3. **le test de session** `GameSessionReactionTapsTest` : `Consult the Past` joué en face, le siège 1 tape deux
+   runes Calm (la fenêtre reste ouverte, la Priority à lui, la Chain inchangée), joue `Wind Wall` sur le pool
+   qu'elles ont rempli, et contre le sort ; un tap que l'offre ne porte pas (une rune épuisée) reste refusé en
+   `422`. `ReactionWindowRuneTapsTest` tient l'offre (ordre, règles citées, type) et le compte des réponses.
+
+**Écarts au cadrage, nommés.** (a) **Le journal d'un siège CPU porte les taps dans `alternatives`** : c'est tout ce
+qui était ouvert, comme au Showdown depuis l'entrée 2 ; `GameSessionPlaySpellTest` lit désormais les réponses
+déclinées par `answersIn()`, et trois assertions de `RiftboundSeatOfferTest` aussi. (b) **La vue est filtrée en
+amont plutôt que de gagner un genre `Add`** : le Showdown a reçu `ShowdownActionKind::Add` parce que sa vue classe
+tout ce que l'offre porte ; ici la vue sert aussi de liste de candidates notées (`candidates()`), et y laisser des
+taps les aurait fait noter par `best_score:*`. (c) Aucun parcours e2e ni plateau pré-monté : le cadrage n'en demande
+pas, et le clic sur une rune compose un `add:` depuis ce que l'offre sert, sans rien savoir de la fenêtre.
+
+<a id="mesures-178-e4"></a>
+### Entrée 4 — Mesures
+
+| Mesure | Avant (main `2923a96f`, publiée à l'entrée 2) | Après (E4) | Écart |
+|---|---|---|---|
+| `make effects-coverage` — jouables / sans effet / refusées | 173 / 735 / 272 (4 inertes) | 173 / 735 / 272 (4 inertes) | nul — le compilateur n'est pas touché |
+| `riftbound:game:measure --no-debug`, `Lux Proving Grounds` / `Garen Proving Grounds`, 30 parties | 12-18 / 21 614, taps 5 441, 30/30 | 12-18 / 21 614, taps 5 441, 30/30 | nul, 0 gel |
+| `riftbound:game:measure --no-debug`, `Lux Proving Grounds` / `Annie Proving Grounds`, 30 parties | 22-8 / 25 927, taps 5 728, 30/30 | 22-8 / 25 927, taps 5 728, 30/30 | nul, 0 gel |
+| `make test` | 3 988 | 3 993 (+5 : `ReactionWindowRuneTapsTest` 3, `GameSessionReactionTapsTest` 2) | +5 |
+
+**Pourquoi rien ne bouge** : `deck_plan` joue `pass_always` en fenêtre de Reactions, et aucune politique ne voit un
+tap ; `only_legal_action` compte les mêmes réponses qu'avant. Demi-tours par graine, Lux/Garen :
+21,25,28,18,20,25,23,29,29,33,27,21,22,22,22,19,31,33,19,29,19,20,23,29,19,23,22,33,25,23 ; Lux/Annie :
+36,27,17,22,33,26,32,23,29,21,16,25,31,25,27,28,18,29,30,26,37,21,30,40,19,22,31,23,22,25.
+
+<a id="journal-e4"></a>
+### Entrée 4 — Journal des .agent
+
+- `src/Plugin/Riftbound/.agent/moteur/03-fenetres-continuations-et-regards.md#les-taps-du-showdown` réécrit au
+  présent pour les deux fenêtres (le Focus d'un Showdown, la Priority d'une Chain) ; `MOTEUR_INDEX.md` régénéré.
+
 ## Entrée 5 — Un gel sur main : Lux Proving Grounds / Jinx Champion Deck Origin, graine 18 (trouvé par l'entrée 2, 2026-10-01)
 
 **Le fait.** « *Rule 444: seat 1 is a CPU seat and left a Pending Chain Item nothing can pay* » sur
