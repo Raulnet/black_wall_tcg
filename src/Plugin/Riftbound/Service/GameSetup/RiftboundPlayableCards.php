@@ -1159,10 +1159,19 @@ final readonly class RiftboundPlayableCards
         $instanceId = (string) $card['instanceId'];
         $discardable = max(0, $player->hand->count() - ($player->hand->find($instanceId) === null ? 0 : 1));
 
-        if ($additional->costs->xp > $player->xp()
+        // <a id="un-cout-deja-paye"></a>
+        // 356.4.f.1 (task-178, entrée 5) — « *An optional additional cost was "paid" if the player
+        // made the decision to pay it* » : l'item Pending qui l'a DÉCLARÉ ne se voit pas redemander
+        // ce qu'il a payé. Sans cette garde, une défausse qui a vidé la main (357.2, 422.1) rendait
+        // la carte injouable à sa relecture par `pending()` — l'item restait Pending sur un pool qui
+        // le couvre (`Lux Proving Grounds` / `Jinx Champion Deck Origin`, graine 18). C'est la garde
+        // que le coût OBLIGATOIRE porte dans `among()` depuis la task-156, posée sur la forme déclarée.
+        $paid = $this->declaredOnItsPendingItem($board, $instanceId);
+
+        if (!$paid && ($additional->costs->xp > $player->xp()
             || ($additional->costs->discard === null ? 0 : $additional->costs->discard->amount) > $discardable
             || ($additional->costs->spendBuff !== null && $this->buffedUnitsOf($board, $seatIndex) === 0)
-            || !$this->targets->costDesignations($board, $seatIndex, $additional->costs)
+            || !$this->targets->costDesignations($board, $seatIndex, $additional->costs))
         ) {
             return null;
         }
@@ -1171,6 +1180,20 @@ final readonly class RiftboundPlayableCards
         $options = $this->solver->options($total, $sources, $player->spendableEnergy($payable), $player->spendablePower($payable));
 
         return $options === [] ? null : $total;
+    }
+
+    /**
+     * `#un-cout-deja-paye` — cette carte est-elle l'item Pending de la Chain, qui a DÉCLARÉ son coût
+     * additionnel de carte à l'étape 2 (356.2.b.1) ? La déclaration se relit sur l'item et jamais sur
+     * le plateau (`AdditionalCost` `#declare-jamais-derive`).
+     */
+    private function declaredOnItsPendingItem(Boardgame $board, string $instanceId): bool
+    {
+        $item = $board->chain()->oldestPending();
+
+        return $item !== null
+            && $item->instanceId === $instanceId
+            && in_array(AdditionalCost::Card, AdditionalCost::declaredOn($item), true);
     }
 
     /**

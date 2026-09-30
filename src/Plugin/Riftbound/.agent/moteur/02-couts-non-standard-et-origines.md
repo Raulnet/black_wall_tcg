@@ -58,6 +58,15 @@ jour venu est un rang sur chaque composante, pas un arrêt de plus.
 contrôleur a répondu à toutes les questions, donc ce qui reste — refermer, puis finaliser si le pool
 couvre — ne décide plus rien.
 
+<a id="un-cout-paye-ne-se-redemande-pas"></a>
+**UN COÛT ADDITIONNEL PAYÉ NE SE REDEMANDE PAS À LA RELECTURE DE SON ITEM** (356.4.f.1, « *An optional
+additional cost was "paid" if the player made the decision to pay it* »). `RiftboundPlayableCards::pending()`
+relit l'item Pending par l'énumération de l'offre ; elle ne revérifie ni la désignation d'un coût
+OBLIGATOIRE déjà sur la Chain, ni la forme DÉCLARÉE d'un coût optionnel que l'item porte
+(`declaredOnlyTotal()` `#un-cout-deja-paye`) — sans quoi une défausse qui a vidé la main rendait la carte
+injouable à sa relecture, et l'arrêt se refermait sur un item Pending que le pool couvre :
+[task-178](../../../../../docs/tasks/task-178-les-retours-du-test-en-live.md#mesures-178-e5).
+
 **Ce qui reste refusé porte son nom**, zéro occupant chacun : un montant de défausse que le plateau
 DÉRIVE (`activated_cost:discard:amount:{forme}`) et une seconde défausse sur la même capacité
 (`activated_cost:discard:twice`). Somme close des six, la carte que le **Replacement retardé** (390.3)

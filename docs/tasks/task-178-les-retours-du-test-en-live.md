@@ -472,6 +472,46 @@ carte déjà sur la Chain (« *Une carte déjà sur la Chain a PAYÉ sa désigna
 cumulent : la forme nue n'est pas payable (sinon `among()` rend la carte par elle, `#le-total-survit-a-l-offre`) et
 payer le coût additionnel a épuisé ce qu'il demandait (la dernière carte de la main, l'XP, la dernière unité
 buffée).
+
+#### E5-T2 — le correctif, rejoué
+
+| Mesure | Avant (main `2923a96f`) | Après (E5-T2) | Écart |
+|---|---|---|---|
+| `make effects-coverage` — jouables / sans effet / refusées | 173 / 735 / 272 (4 inertes) | 173 / 735 / 272 (4 inertes) | nul — sortie identique ligne à ligne (263 lignes) |
+| `riftbound:game:measure --no-debug`, `Lux Proving Grounds` / `Jinx Champion Deck Origin`, 30 parties | **lève à la graine 18** (« *Rule 444* »), aucune référence | **9-21 / 23 403**, taps 5 134, défausses (422.1.a) 424, 30/30 terminées | la paire entre aux références, 0 gel |
+| `riftbound:game:measure --no-debug`, `Lux Proving Grounds` / `Garen Proving Grounds`, 30 parties | 12-18 / 21 614, taps 5 441 | 12-18 / 21 614, taps 5 441, 30/30 | nul, demi-tours par graine identiques à l'entrée 4 |
+| `riftbound:game:measure --no-debug`, `Lux Proving Grounds` / `Annie Proving Grounds`, 30 parties | 22-8 / 25 927, taps 5 728 | 22-8 / 25 927, taps 5 728, 30/30 | nul, demi-tours par graine identiques à l'entrée 4 |
+| `make test` | 3 993 | 3 995 (+2 : `RiftboundPlayCardActionTest` 1, `MeasuredSeedReplayTest` 1 graine) | +2 |
+
+Demi-tours par graine, Lux/Jinx : 31,26,21,21,20,21,26,23,20,31,20,28,22,20,18,17,26,18,23,30,27,19,19,19,26,17,20,30,19,23.
+**Pourquoi la couverture ne bouge pas** : `Brazen Buccaneer` était déjà comptée exécutable, sans refus ; ce qui a
+changé est que sa forme déclarée finit quand la défausse vide la main. **Pourquoi Lux/Garen ne bouge pas** : aucune
+des deux listes ne porte de coût additionnel optionnel de carte.
+
+<a id="livree-e5"></a>
+### Entrée 5 — Livrée (2026-10-01)
+
+1. **Le correctif, dans le moteur** : `RiftboundPlayableCards::declaredOnlyTotal()` ne revérifie plus la
+   payabilité d'un coût additionnel optionnel quand la carte est l'item Pending qui l'a DÉCLARÉ (356.4.f.1,
+   `#un-cout-deja-paye`, `declaredOnItsPendingItem()` lit la déclaration sur l'item) — la garde que le coût
+   OBLIGATOIRE portait déjà dans `among()` depuis la task-156. Aucune politique n'est touchée : le CPU jouait un
+   coup légal, c'est la relecture de l'item qui le perdait ;
+2. **les tests** : `RiftboundPlayCardActionTest::test_a_paid_optional_additional_cost_is_not_asked_again_when_the_pending_item_is_read`
+   (le plateau réduit : 4 Energy, la forme nue impayable, la défausse vide la main, la carte finit à 0 Energy) et la
+   graine 18 ajoutée à `MeasuredSeedReplayTest` (la partie rejouée par le simulateur sans base, jusqu'à sa fin) —
+   les deux rouges avant le correctif, pour la raison nommée ;
+3. **la paire `Lux Proving Grounds` / `Jinx Champion Deck Origin` entre aux références** : 9-21 / 23 403, 30/30.
+
+**Ce qui différait du diagnostic du cadrage** : ce n'est aucune des deux formes des 175 et 176 — ni un Limited Play
+sans cible ni coût, ni une copie qui paie après avoir joué —, mais une troisième, dans le Process of Play d'une
+carte jouée depuis la main : un coût additionnel payé, redemandé à la relecture de l'item.
+
+<a id="journal-e5"></a>
+### Entrée 5 — Journal des .agent
+
+- `src/Plugin/Riftbound/.agent/moteur/02-couts-non-standard-et-origines.md#un-cout-paye-ne-se-redemande-pas`
+  (nouvelle ancre) : la relecture d'un item Pending ne redemande pas un coût additionnel payé ;
+  `MOTEUR_INDEX.md` régénéré.
 ## Entrées suivantes
 
 *(à ajouter au fil des parties, une section par défaut, avec le numéro de session et la décision)*

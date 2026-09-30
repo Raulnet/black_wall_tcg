@@ -625,6 +625,46 @@ final class RiftboundPlayCardActionTest extends KernelTestCase
     }
 
     /**
+     * **356.4.f.1 — un coût additionnel optionnel PAYÉ ne se redemande pas** (task-178, entrée 5).
+     *
+     * ```
+     * 356.4.f.1. An optional additional cost was "paid" if the player made the decision to pay it.
+     * ```
+     *
+     * Le gel de `Lux Proving Grounds` / `Jinx Champion Deck Origin`, graine 18, réduit à son plateau :
+     * le pool porte **quatre** Energy — la forme nue (six) n'est pas payable, seule la déclarée (quatre)
+     * l'est —, et la défausse désigne la **dernière** carte de la main. La relecture de l'item Pending
+     * redemandait alors une carte à défausser, ne la trouvait plus, et `pending()` rendait `null` :
+     * l'arrêt se refermait sans achever la carte, et l'item restait Pending sur un pool qui le couvre.
+     */
+    public function test_a_paid_optional_additional_cost_is_not_asked_again_when_the_pending_item_is_read(): void
+    {
+        $this->skipWithoutArtifacts();
+
+        $board = $this->boardWithABrazenBuccaneer(energy: 4);
+        $offer = $this->seatOffer()->of($board, 0);
+        /** @var array{runes: list<array<string, mixed>>, floating: list<array<string, mixed>>, adds: list<array<string, mixed>>} $base */
+        $base = $offer['base'];
+        /** @var list<\App\Plugin\Riftbound\Service\GameSetup\RiftboundPlayableCard> $plays */
+        $plays = $offer['plays'];
+        $ids = array_column($this->turnActions()->forMainPhase($base, $plays), 'id');
+
+        self::assertNotContains('play:p0:brazen:base', $ids, 'rule 357.1 : la forme nue coûte six, le pool en porte quatre');
+        self::assertContains('play:p0:brazen:base:additional', $ids, 'rule 356.4.f : la déclarée en coûte quatre');
+
+        $this->action()->play($board, 0, 'p0:brazen', $base, 'base', 'additional');
+        $this->action()->chooseDiscard($board, 0, 'choice:0:p0:spare');
+
+        self::assertSame(0, $board->player(0)->hand->count(), 'rule 422.1 : la défausse a vidé la main');
+
+        $this->payment()->completeActivationCost($board);
+
+        self::assertSame([], $board->chain()->items(), 'rule 356.4.f.1 : le coût payé ne se redemande pas, la carte finit');
+        self::assertNotNull($board->player(0)->base->find('p0:brazen'), 'rule 359.2 : l’unité est posée');
+        self::assertSame(0, $board->player(0)->energy(), 'rule 357.1 : quatre Energy payées');
+    }
+
+    /**
      * **La forme NUE reste offerte à côté**, et c'est ce qui distingue un coût OPTIONNEL d'un
      * obligatoire : `play:{instance}:base` et `play:{instance}:base:additional` sont deux entrées
      * de la même offre, et seule la seconde demande une défausse.
@@ -645,8 +685,8 @@ final class RiftboundPlayCardActionTest extends KernelTestCase
         self::assertContains('play:p0:brazen:base:additional', $ids, 'rule 356.2.b.1 : et la déclarée');
     }
 
-    /** Un plateau en Main Phase, `Brazen Buccaneer` en main, une carte à défausser, QUATRE runes. */
-    private function boardWithABrazenBuccaneer(): Boardgame
+    /** Un plateau en Main Phase, `Brazen Buccaneer` en main, une carte à défausser, `$energy` Energy au pool. */
+    private function boardWithABrazenBuccaneer(int $energy = 6): Boardgame
     {
         $board = Boardgame::newDuel('m-brazen', 'Alice', 'Bo', rngSeed: 11);
         $board->markMulliganed(0);
@@ -659,7 +699,7 @@ final class RiftboundPlayCardActionTest extends KernelTestCase
 
         // 166.3 — le pool porte SIX Energy : la forme nue en coûte six et la forme déclarée quatre,
         // donc les deux sont offertes et l'écart de deux est exactement ce que la 356.4.f retire.
-        $board->player(0)->setEnergy(6);
+        $board->player(0)->setEnergy($energy);
 
         return $board;
     }

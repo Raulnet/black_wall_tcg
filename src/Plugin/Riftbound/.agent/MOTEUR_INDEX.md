@@ -13,7 +13,7 @@
 | Fichier | Taille | Tokens | Ancres |
 |---|---|---|---|
 | [`01-cycle-de-vie-et-contrat-detat.md`](moteur/01-cycle-de-vie-et-contrat-detat.md) | 8 Ko | ~1965 | 2 |
-| [`02-couts-non-standard-et-origines.md`](moteur/02-couts-non-standard-et-origines.md) | 15 Ko | ~3778 | 9 |
+| [`02-couts-non-standard-et-origines.md`](moteur/02-couts-non-standard-et-origines.md) | 16 Ko | ~3962 | 10 |
 | [`03-fenetres-continuations-et-regards.md`](moteur/03-fenetres-continuations-et-regards.md) | 29 Ko | ~7222 | 22 |
 | [`04-cout-en-resolution.md`](moteur/04-cout-en-resolution.md) | 18 Ko | ~4445 | 11 |
 | [`05-destinations-modes-et-retrait.md`](moteur/05-destinations-modes-et-retrait.md) | 19 Ko | ~4842 | 15 |
@@ -42,7 +42,8 @@
 | `#plus-de-legalactions` | [`01-cycle-de-vie-et-contrat-detat.md`](moteur/01-cycle-de-vie-et-contrat-detat.md#plus-de-legalactions) | `legalActions` N'EST PAS SERVI | 436.1.a, 355 |
 | `#gagner-par-une-instruction` | [`01-cycle-de-vie-et-contrat-detat.md`](moteur/01-cycle-de-vie-et-contrat-detat.md#gagner-par-une-instruction) | UNE INSTRUCTION FAIT GAGNER PAR LE CHEMIN DE LA 472 | 472, 199 |
 | `#les-couts-non-standard` | [`02-couts-non-standard-et-origines.md`](moteur/02-couts-non-standard-et-origines.md#les-couts-non-standard) | IL Y A SEPT FORMES DE COÛT NON STANDARD (357.2), ET TROIS NE SONT PAS DANS L'ÉNUMÉRATION. | 357.2, 414, 428, 702.2.b, 442.1.a.1, 730.2, 416.6, 422 |
-| `#deux-couts-qui-demandent` | [`02-couts-non-standard-et-origines.md`](moteur/02-couts-non-standard-et-origines.md#deux-couts-qui-demandent) | DEUX DES SEPT POSENT UNE QUESTION, ET ELLES PARTAGENT L'ARRÊT. | 416, 422.1, 416.3, 402.3, 383.3.b.1, 422.4, 416.6, 355.15, 108.2.d, 108.7, 422.1.a, 390.3 |
+| `#deux-couts-qui-demandent` | [`02-couts-non-standard-et-origines.md`](moteur/02-couts-non-standard-et-origines.md#deux-couts-qui-demandent) | DEUX DES SEPT POSENT UNE QUESTION, ET ELLES PARTAGENT L'ARRÊT. | 416, 422.1, 416.3, 402.3, 383.3.b.1, 422.4, 416.6, 355.15, 108.2.d, 108.7, 422.1.a |
+| `#un-cout-paye-ne-se-redemande-pas` | [`02-couts-non-standard-et-origines.md`](moteur/02-couts-non-standard-et-origines.md#un-cout-paye-ne-se-redemande-pas) | UN COÛT ADDITIONNEL PAYÉ NE SE REDEMANDE PAS À LA RELECTURE DE SON ITEM | 356.4.f, 390.3 |
 | `#un-kill-qui-designe` | [`02-couts-non-standard-et-origines.md`](moteur/02-couts-non-standard-et-origines.md#un-kill-qui-designe) | UNE TROISIÈME COMPOSANTE DEMANDE DEPUIS LA TASK-149 — un KILL qui DÉSIGNE sur le Board | 149, 357, 428.1.a, 370.1.a.1, 414.4, 429.2, 444.2.c |
 | `#recycler-la-source` | [`02-couts-non-standard-et-origines.md`](moteur/02-couts-non-standard-et-origines.md#recycler-la-source) | « *RECYCLE ME* » EST UN COÛT DE BASE QUI NE DEMANDE RIEN | 383.3, 416, 383.3.b, 808.1, 428.2, 416.1, 383.3.b.1, 415, 730.2, 729.1, 731, 821.1.c.6 (+4) |
 | `#la-troisieme-origine` | [`02-couts-non-standard-et-origines.md`](moteur/02-couts-non-standard-et-origines.md#la-troisieme-origine) | LA 419.1.a A UNE TROISIÈME ORIGINE DEPUIS LA TASK-65, ET ELLE EST CONDITIONNELLE. | 419.1.a, 829.1.b, 419.3.a, 355.9, 355.12 |
