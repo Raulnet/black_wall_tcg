@@ -26,8 +26,8 @@ final class DomainOrderTest extends KernelTestCase
     /**
      * Les six de la 164.1 dans l'ordre du règlement, puis `colorless`.
      *
-     * `Sans couleur` ferme la liste **parce que sa position est `null`**, pas parce que son nom
-     * commence par un S : le règlement l'appelle « *no domain* » (163.1.a) et la 164.1 ne
+     * `Neutral` ferme la liste **parce que sa position est `null`**, pas parce que son nom
+     * commence par un N : le règlement l'appelle « *no domain* » (163.1.a) et la 164.1 ne
      * l'énumère nulle part, donc il n'a pas de rang — et DQL ne connaissant pas `NULLS LAST`,
      * un `ORDER BY position` naïf l'aurait mis **en tête** sur PostgreSQL.
      */

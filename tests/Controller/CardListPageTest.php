@@ -80,7 +80,7 @@ final class CardListPageTest extends WebTestCase
             static fn ($node): string => trim($node->text()),
         );
         self::assertSame(
-            ['Fury', 'Calm', 'Mind', 'Body', 'Chaos', 'Order', 'Sans couleur'],
+            ['Fury', 'Calm', 'Mind', 'Body', 'Chaos', 'Order', 'Neutral'],
             $rendered,
             '164.1 — l’ordre du règlement, et le domaine sans rang en dernier.',
         );
