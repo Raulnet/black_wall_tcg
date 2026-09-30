@@ -134,8 +134,12 @@ et `DelayedInstruction::$replacementCost` portent un `ReplacementCost` (ressourc
 la source), recompilé et jamais stocké ; `Kill::isReplaced()` lit la décision retenue, la consomme, paie et
 applique, ou lève `ReplacementChoiceRequired` quand elle manque (`Kill` `#le-replacement-optionnel`). Décliner
 laisse l'entrée retardée en place (371.2.b). Le « *its controller may pay* » d'`Altar of Blood` garde son
-refus par son nom. Deux Replacements sur la même mort ne sont pas ordonnés (372) : le premier trouvé est le
-seul offert. Schéma 1.67, [ADR 0098](../../../../../docs/adr/0098-schema-1-67-le-remplacement-optionnel-et-les-buffs-depenses-pour-payer.md). Mesure : [task-160](../../../../../docs/tasks/task-160-les-quatre-legends-unlicensed-armory-et-kraken-hunter.md#mesures).
+refus par son nom. **Plusieurs Replacements sur la même mort** (372, task-175) : le contrôleur de l'objet
+choisit celui qui s'applique, par la MÊME question avec N réponses (`DeathReplacements`
+`#lordre-des-remplacements`) — une candidate par Replacement (sa source, ou l'entrée retardée rendue en
+face), `decline` quand tous sont optionnels ; un optionnel d'un autre siège n'est offert que seul (374). Sur deux
+morts SIMULTANÉES, l'ordre des événements de la 373 n'est pas demandé : la première du ménage prend le Replacement.
+Schémas 1.67 et 1.70 ([ADR 0102](../../../../../docs/adr/0102-schema-1-70-les-regles-partielles-d-ogs-et-d-ogn.md)), [ADR 0098](../../../../../docs/adr/0098-schema-1-67-le-remplacement-optionnel-et-les-buffs-depenses-pour-payer.md). Mesure : [task-160](../../../../../docs/tasks/task-160-les-quatre-legends-unlicensed-armory-et-kraken-hunter.md#mesures).
 
 <a id="une-capacite-retardee"></a>
 **UNE CAPACITÉ RETARDÉE EST UNE CAPACITÉ SANS SOURCE, ET LE PLATEAU LA PORTE** (390, schéma 1.38,

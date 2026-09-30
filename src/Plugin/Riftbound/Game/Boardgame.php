@@ -2340,7 +2340,7 @@ final class Boardgame implements \JsonSerializable
      * <a id="une-resolution-en-cours"></a>
      * **321 (task-175) — une RÉSOLUTION est-elle arrêtée en tête de pile ?** Une question posée pendant
      * qu'un effet résout (et non sur un item Pending, `SuspensionStage::onAPendingItem()`), répondue ou
-     * non : « *A cleanup cannot occur during a Resolution* », donc une capacité qui part pendant ce temps
+     * non : « *while Chain Items are Resolving, a Cleanup cannot occur* », donc une capacité qui part pendant ce temps
      * attend dans `pendingTriggers` au lieu d'être posée sur la Chain (`RiftboundTriggerDetector`
      * `#pas-pendant-une-resolution`). Une frame PARQUÉE n'en est pas une : c'est la Chain qui a le sol.
      */

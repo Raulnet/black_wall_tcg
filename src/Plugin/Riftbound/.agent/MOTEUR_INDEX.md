@@ -14,14 +14,14 @@
 |---|---|---|---|
 | [`01-cycle-de-vie-et-contrat-detat.md`](moteur/01-cycle-de-vie-et-contrat-detat.md) | 8 Ko | ~1965 | 2 |
 | [`02-couts-non-standard-et-origines.md`](moteur/02-couts-non-standard-et-origines.md) | 15 Ko | ~3778 | 9 |
-| [`03-fenetres-continuations-et-regards.md`](moteur/03-fenetres-continuations-et-regards.md) | 27 Ko | ~6628 | 20 |
+| [`03-fenetres-continuations-et-regards.md`](moteur/03-fenetres-continuations-et-regards.md) | 28 Ko | ~6870 | 21 |
 | [`04-cout-en-resolution.md`](moteur/04-cout-en-resolution.md) | 18 Ko | ~4445 | 11 |
 | [`05-destinations-modes-et-retrait.md`](moteur/05-destinations-modes-et-retrait.md) | 19 Ko | ~4842 | 15 |
 | [`06-sieges-cpu-et-offre.md`](moteur/06-sieges-cpu-et-offre.md) | 7 Ko | ~1788 | 4 |
-| [`07-etat-dentree-replacement-retardees.md`](moteur/07-etat-dentree-replacement-retardees.md) | 23 Ko | ~5833 | 18 |
-| [`08-cacher-et-face-cachee.md`](moteur/08-cacher-et-face-cachee.md) | 13 Ko | ~3252 | 6 |
-| [`09-banish-burn-zones-controle.md`](moteur/09-banish-burn-zones-controle.md) | 13 Ko | ~3317 | 5 |
-| [`10-ciblage.md`](moteur/10-ciblage.md) | 27 Ko | ~6860 | 25 |
+| [`07-etat-dentree-replacement-retardees.md`](moteur/07-etat-dentree-replacement-retardees.md) | 24 Ko | ~5961 | 18 |
+| [`08-cacher-et-face-cachee.md`](moteur/08-cacher-et-face-cachee.md) | 13 Ko | ~3256 | 8 |
+| [`09-banish-burn-zones-controle.md`](moteur/09-banish-burn-zones-controle.md) | 14 Ko | ~3416 | 5 |
+| [`10-ciblage.md`](moteur/10-ciblage.md) | 28 Ko | ~6912 | 25 |
 | [`11-conditions-de-plateau.md`](moteur/11-conditions-de-plateau.md) | 19 Ko | ~4643 | 13 |
 | [`12-montants-derives.md`](moteur/12-montants-derives.md) | 18 Ko | ~4459 | 14 |
 | [`13-permissions.md`](moteur/13-permissions.md) | 25 Ko | ~6197 | 16 |
@@ -57,7 +57,8 @@
 | `#les-capacites-empruntees` | [`03-fenetres-continuations-et-regards.md`](moteur/03-fenetres-continuations-et-regards.md#les-capacites-empruntees) | UNE SOURCE PEUT JOUER LE TEXTE D'UNE AUTRE CARTE | 477, 359.3.f.1, 813, 822.1.b, 811.6, 811.3 |
 | `#la-pile-de-continuations` | [`03-fenetres-continuations-et-regards.md`](moteur/03-fenetres-continuations-et-regards.md#la-pile-de-continuations) | Une résolution SAIT S'ARRÊTER pour demander | 419.3, 340.1, 321, 359.3, 359.3.c |
 | `#reveler-une-main-un-regard` | [`03-fenetres-continuations-et-regards.md`](moteur/03-fenetres-continuations-et-regards.md#reveler-une-main-un-regard) | RÉVÉLER (424) A DEUX FORMES, ET AUCUNE DES DEUX N'EST UN ARRÊT DE PLUS | 424, 424.3.a, 485, 424.1, 424.4.a, 436.1, 383.3.a, 355.15, 416 |
-| `#choisir-dans-un-lot-regarde` | [`03-fenetres-continuations-et-regards.md`](moteur/03-fenetres-continuations-et-regards.md#choisir-dans-un-lot-regarde) | ET LA COMPOSITION A DEUX SORTIES DE PLUS — JOUER, ou METTRE EN MAIN | 424.4, 419.3, 124, 424.1, 108.2.a, 419.3.b, 356.4.a, 359.3.f.1, 359.2.d, 359.3 |
+| `#choisir-dans-un-lot-regarde` | [`03-fenetres-continuations-et-regards.md`](moteur/03-fenetres-continuations-et-regards.md#choisir-dans-un-lot-regarde) | ET LA COMPOSITION A DEUX SORTIES DE PLUS — JOUER, ou METTRE EN MAIN | 424.4, 419.3, 124, 424.1, 108.2.a, 419.3.b, 356.4.a, 359.3.f.1, 359.2.d |
+| `#un-sort-du-lot` | [`03-fenetres-continuations-et-regards.md`](moteur/03-fenetres-continuations-et-regards.md#un-sort-du-lot) | UN SORT DU LOT EST OFFERT QUAND IL EST JOUABLE ET PAYABLE | 419, 359, 355.8, 419.1 |
 | `#chaque-joueur-regarde` | [`03-fenetres-continuations-et-regards.md`](moteur/03-fenetres-continuations-et-regards.md#chaque-joueur-regarde) | — | 136, 436, 419, 303.2, 355.15, 303.2.a, 356.1.b, 738 |
 | `#bannir-dans-un-lot` | [`03-fenetres-continuations-et-regards.md`](moteur/03-fenetres-continuations-et-regards.md#bannir-dans-un-lot) | ET UNE TROISIÈME SORTIE : BANNIR, PUIS JOUER | 419.3, 356.4.a |
 | `#le-lot-dun-autre` | [`03-fenetres-continuations-et-regards.md`](moteur/03-fenetres-continuations-et-regards.md#le-lot-dun-autre) | LE LOT D'UN AUTRE JOUEUR EST LE LOT DE LA 136, AU DESSUS DU DECK ADVERSE | 424, 424.1.a, 427, 108.6, 355, 356.1.b.1, 191, 416.1.c |
@@ -106,7 +107,7 @@
 | `#le-manque-dun-channel` | [`07-etat-dentree-replacement-retardees.md`](moteur/07-etat-dentree-replacement-retardees.md#le-manque-dun-channel) | « *IF YOU COULDN'T CHANNEL N RUNES THIS WAY, DRAW 1* » COMPARE LE DEMANDÉ AU FAIT | 430, 430.3 |
 | `#un-replacement-de-mort` | [`07-etat-dentree-replacement-retardees.md`](moteur/07-etat-dentree-replacement-retardees.md#un-replacement-de-mort) | UNE MORT PEUT NE PAS AVOIR LIEU (370), ET LE POINT D'INTERCEPTION EST UNIQUE | 370, 428.1.a, 323, 323.4, 370.2, 363, 370.1.a.1, 808.1.d, 330.1, 454, 458, 702.2.b (+2) |
 | `#le-replacement-retarde` | [`07-etat-dentree-replacement-retardees.md`](moteur/07-etat-dentree-replacement-retardees.md#le-replacement-retarde) | UN REPLACEMENT PEUT ÊTRE RETARDÉ (390.3), ET IL PASSE PAR LE MÊME POINT D'INTERCEPTION | 390.3, 359.3.e.14, 427.2.a |
-| `#le-replacement-optionnel` | [`07-etat-dentree-replacement-retardees.md`](moteur/07-etat-dentree-replacement-retardees.md#le-replacement-optionnel) | UN REPLACEMENT OPTIONNEL DE LA MORT EST UNE QUESTION À SON CONTRÔLEUR | 371, 371.2, 371.2.b, 372 |
+| `#le-replacement-optionnel` | [`07-etat-dentree-replacement-retardees.md`](moteur/07-etat-dentree-replacement-retardees.md#le-replacement-optionnel) | UN REPLACEMENT OPTIONNEL DE LA MORT EST UNE QUESTION À SON CONTRÔLEUR | 371, 371.2, 371.2.b, 374, 373 |
 | `#une-capacite-retardee` | [`07-etat-dentree-replacement-retardees.md`](moteur/07-etat-dentree-replacement-retardees.md#une-capacite-retardee) | UNE CAPACITÉ RETARDÉE EST UNE CAPACITÉ SANS SOURCE, ET LE PLATEAU LA PORTE | 390, 390.4 |
 | `#un-surcout-pour-le-tour` | [`07-etat-dentree-replacement-retardees.md`](moteur/07-etat-dentree-replacement-retardees.md#un-surcout-pour-le-tour) | UN SURCOÛT « *THIS TURN* » QU'UNE DÉCLENCHÉE POSE EST CETTE MÊME PASSIVE | 390, 185.2.a, 350.2 |
 | `#un-declencheur-retarde` | [`07-etat-dentree-replacement-retardees.md`](moteur/07-etat-dentree-replacement-retardees.md#un-declencheur-retarde) | Le DÉCLENCHEUR retardé (390.2) pose un Chain Item SANS source | 390.2, 392, 419.3 |
@@ -122,14 +123,16 @@
 | `#cacher-une-carte` | [`08-cacher-et-face-cachee.md`](moteur/08-cacher-et-face-cachee.md#cacher-une-carte) | CACHER UNE CARTE (421) EST ÉCRIT, ET CE N'EST NI JOUER NI DÉPLACER | 421, 811.1.c.1, 811.1.c.2, 429.2, 107.3.a, 811.1.b, 402.3, 310, 421.2.a, 107.3.c, 107.3.b, 811.5 (+12) |
 | `#jouer-depuis-la-face-cachee` | [`08-cacher-et-face-cachee.md`](moteur/08-cacher-et-face-cachee.md#jouer-depuis-la-face-cachee) | ET LA SECONDE MOITIÉ EST ÉCRITE : ON JOUE DEPUIS LA FACE CACHÉE | 811.1, 107.3.c, 419.1.a, 356.1, 419.3, 356.3, 809.1.c, 811.1.d.1, 811.1.d.1.a, 822.1.b, 054.1, 359.3.d (+10) |
 | `#la-borne-dune-carte-cachee` | [`08-cacher-et-face-cachee.md`](moteur/08-cacher-et-face-cachee.md#la-borne-dune-carte-cachee) | Les CIBLES sont bornées au Battlefield où la carte était cachée | 811.1.d.2, 811.1.d.2.a, 355.15, 355.9.a.2, 355.9.a |
-| `#le-saboteur` | [`08-cacher-et-face-cachee.md`](moteur/08-cacher-et-face-cachee.md#le-saboteur) | UNE PASSIVE PEUT RETIRER CE GESTE À SON LIEU | 054, 811.1, 421.4, 107.3.d, 740.1.a, 811.1.d.2, 419.1.a, 124.1, 359.3.f.1, 811.1.d.3, 811 |
+| `#le-saboteur` | [`08-cacher-et-face-cachee.md`](moteur/08-cacher-et-face-cachee.md#le-saboteur) | UNE PASSIVE PEUT RETIRER CE GESTE À SON LIEU | 054, 811.1, 421.4, 107.3.d, 740.1.a |
+| `#la-declenchee-dun-permanent-cache` | [`08-cacher-et-face-cachee.md`](moteur/08-cacher-et-face-cachee.md#la-declenchee-dun-permanent-cache) | LA DÉCLENCHÉE DE POSE D'UN PERMANENT CACHÉ EST BORNÉE AUSSI | 811.1.d, 383.4.a |
+| `#au-battlefield-cache` | [`08-cacher-et-face-cachee.md`](moteur/08-cacher-et-face-cachee.md#au-battlefield-cache) | L'UNITÉ QU'UNE CARTE CACHÉE FAIT JOUER VA À SON BATTLEFIELD, SANS QUESTION | 811.1.d, 811 |
 | `#cacher-sans-payer` | [`08-cacher-et-face-cachee.md`](moteur/08-cacher-et-face-cachee.md#cacher-sans-payer) | « *YOU CAN HIDE CARDS IGNORING COSTS THIS TURN* » EST UNE PASSIVE RETARDÉE DU TOUR | 421.2, 356.1, 390, 317.2, 135.2.e.6 |
 | `#une-carte-cachee-de-plus` | [`08-cacher-et-face-cachee.md`](moteur/08-cacher-et-face-cachee.md#une-carte-cachee-de-plus) | L'OCCUPATION D'UNE FACEDOWN ZONE EST DÉRIVÉE | 107.3, 107.3.b, 190.6, 107.3.b.2 |
 | `#le-banish` | [`09-banish-burn-zones-controle.md`](moteur/09-banish-burn-zones-controle.md#le-banish) | LE BANISH (427) EST ÉCRIT, ET CE N'EST NI UN KILL NI UNE DÉFAUSSE | 427, 427.2.a, 427.2.b, 808.1.d, 428.2.a, 427.1, 359.3.d, 829.1.b.1 |
 | `#le-burn` | [`09-banish-burn-zones-controle.md`](moteur/09-banish-burn-zones-controle.md#le-burn) | LE BURN (440) EST ÉCRIT, ET IL PORTE SON PROPRE BURN OUT | 440, 127.1, 440.4, 431.1.b, 431.2.b, 431.2.c, 431.3, 440.1, 440.2, 411.1, 002, 166 |
 | `#une-carte-change-de-zone` | [`09-banish-burn-zones-controle.md`](moteur/09-banish-burn-zones-controle.md#une-carte-change-de-zone) | UNE CARTE CHANGE DE ZONE PAR INSTRUCTION, ET AUCUNE GAME ACTION NE LE NOMME | 422, 427, 124, 108.7, 108.2, 124.1, 186.1, 127.1, 355.9.a, 355, 427.2.a, 355.15 (+1) |
 | `#le-controle-qui-change` | [`09-banish-burn-zones-controle.md`](moteur/09-banish-burn-zones-controle.md#le-controle-qui-change) | LE CONTRÔLE D'UN OBJET CHANGE, ET TOUT LE RESTE SE RELIT | 127, 455, 189, 127.1, 740.1.a, 190.3, 464.2.c.3, 323.2, 190.4, 323.6, 428.2, 411.1 (+11) |
-| `#le-controle-dun-sort` | [`09-banish-burn-zones-controle.md`](moteur/09-banish-burn-zones-controle.md#le-controle-dun-sort) | LE CONTRÔLE D'UN SORT CHANGE SUR LA CHAIN, ET SES CIBLES SE REFONT | 191, 751, 355.9.a.2, 419.4.a, 755, 753, 753.2, 754, 752, 191.4.b, 718.5 |
+| `#le-controle-dun-sort` | [`09-banish-burn-zones-controle.md`](moteur/09-banish-burn-zones-controle.md#le-controle-dun-sort) | LE CONTRÔLE D'UN SORT CHANGE SUR LA CHAIN, ET SES CIBLES SE REFONT | 191, 751, 355.9.a.2, 419.4.a, 755, 753, 753.2, 754, 752, 355.3, 753.1, 449.1 (+2) |
 | `#choisir-un-joueur` | [`10-ciblage.md`](moteur/10-ciblage.md#choisir-un-joueur) | UN JOUEUR EST UNE CIBLE, ET LE SIÈGE DÉSIGNÉ ACCOMPLIT L'ACTION | 355.9, 411, 740.2.a, 355.10.d, 355.15, 422, 440, 194.1.c, 439, 413.1, 426, 420.2.a (+4) |
 | `#jusqu-a-n-objets` — ### « *Up to N* » est une réponse de plus dans la même offre (355.13, 355.11) | [`10-ciblage.md`](moteur/10-ciblage.md#jusqu-a-n-objets) | LA 355.8 NE S'APPLIQUE PAS À CETTE CLAUSE | 355.13, 422.5, 355.8, 355.10.d.2, 809.1.c, 355 |
 | `#nimporte-quel-nombre` | [`10-ciblage.md`](moteur/10-ciblage.md#nimporte-quel-nombre) | « *ANY NUMBER* » (355.13) VAUT `TargetRequirement::ANY_NUMBER` | 355.13, 710, 355.11, 355.16, 355.11.b, 359.3.f.4 |

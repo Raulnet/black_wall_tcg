@@ -164,6 +164,28 @@ test('811.1.b — cacher, passer le tour, puis JOUER depuis la case, sans choisi
 
     const after = await projectionOf(page, sessionId);
     expect(after.battlefields[0].facedown.count).toBe(1);
+
+    // 811.1.d.3 (task-175) — le token de Sprite Call naît au Battlefield où la carte était cachée : la
+    // résolution ne pose AUCUNE question de case (`PlayCard` `#au-battlefield-cache`).
+    const mine = (projection) => projection.battlefields[0].units.filter((unit) => unit.controller === 0).length;
+    const before = mine(after);
+    for (let pass = 0; pass < 6; pass += 1) {
+        const projection = await projectionOf(page, sessionId);
+        expect(projection.awaiting?.detail?.locations ?? []).toEqual([]);
+        if ((projection.chain?.items ?? []).length === 0) {
+            break;
+        }
+
+        if (projection.awaiting?.seat === projection.viewerSeat && projection.awaiting.kind === 'reaction') {
+            await page.locator('[data-end-turn]').click();
+        }
+
+        await settle(page);
+    }
+
+    const resolved = await projectionOf(page, sessionId);
+    expect(resolved.chain.items).toHaveLength(0);
+    expect(mine(resolved)).toBe(before + 1);
     await expect(page.locator(ERROR_TOAST)).toHaveCount(0);
 });
 

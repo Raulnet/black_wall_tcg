@@ -135,21 +135,20 @@ here* » : le camp relativement au siège qui JOUE (740.1.a), le « *here* » à
 Un geste retiré n'est pas offert et n'a **aucun verdict**. **Aucun siège CPU n'y mène** — aucune
 politique ne cache (ADR 0065) —, donc la mesure est un plateau monté à la main.
 
-**⚠️ ELLE NE COUVRE PAS LA DÉCLENCHÉE DE POSE D'UN PERMANENT CACHÉ, et c'est un écart NOMMÉ.** La
-811.1.d.2 dit « *a hidden spell or **a play effect of a hidden permanent*** » ; la seconde moitié
-vit dans un `ChainItem` de **capacité**, dont l'`origin` est `null` (419.1.a n'a pas de sujet) et
-dont la source est déjà sur le Board sans son tour d'arrivée (124.1). Le porter demanderait un champ
-sur `PendingTrigger` (1.24), donc une **seconde** montée de schéma. Quatre cartes du corpus y
-tombent — `Blastcone Fae`, `Windsinger`, `Mischievous Marai`, `Edge of Night` —, dont **trois**
-bornent déjà leur cible par un « *here* » (359.3.f.1) ou par le lieu de l'attache, et c'est donc
-`Blastcone Fae` (« *give a unit -2 [M]* ») qui fait offrir **plus** que la carte. Aucun siège CPU n'y
-mène : aucune politique ne cache (ADR 0065).
+<a id="la-declenchee-dun-permanent-cache"></a>
+**LA DÉCLENCHÉE DE POSE D'UN PERMANENT CACHÉ EST BORNÉE AUSSI** (811.1.d.2, task-175) : le `card_played`
+d'un permanent joué depuis sa Facedown Zone porte le fait `hidden_at`, et SA déclenchée de pose — l'objet du
+fait est sa source (383.4.a) — borne ses cibles au même Battlefield ; une autre capacité partie du même fait
+ne l'est pas. Un seul lecteur : `ChainItem::hiddenAt()` (`#le-battlefield-cache`). `Blastcone Fae`,
+`Windsinger`, `Mischievous Marai`, `Edge of Night` en sont les occupants.
 
-**Ce qui reste refusé porte son nom** : la 811.1.d.3 (« *causes you to play a unit … at that
-battlefield* ») n'a **aucun occupant exécutable** — aucun sort `[Hidden]` du corpus ne compile
-aujourd'hui —, et le `[Hidden]` **imprimé** reste ignoré à la compilation (811.3, ADR 0006). Somme
-close des onze, les deux paires et le verdict e2e :
-[task-135](../../../../../docs/tasks/task-135-jouer-depuis-la-face-cachee.md#mesures).
+<a id="au-battlefield-cache"></a>
+**L'UNITÉ QU'UNE CARTE CACHÉE FAIT JOUER VA À SON BATTLEFIELD, SANS QUESTION** (811.1.d.3, task-175) : le
+token de `Sprite Call` joué depuis Hidden, comme une unité qu'un sort caché ou la déclenchée d'un permanent
+caché fait jouer, entre au Battlefield où la carte était cachée (`PlayCard` `#au-battlefield-cache`). Le
+`[Hidden]` **imprimé** reste ignoré à la compilation (811.3, ADR 0006). Schéma 1.70, [ADR 0102](../../../../../docs/adr/0102-schema-1-70-les-regles-partielles-d-ogs-et-d-ogn.md).
+Mesures : [task-135](../../../../../docs/tasks/task-135-jouer-depuis-la-face-cachee.md#mesures),
+[task-175](../../../../../docs/tasks/task-175-les-regles-partielles-d-ogs-et-d-ogn.md#mesures).
 
 <a id="cacher-sans-payer"></a>
 **« *YOU CAN HIDE CARDS IGNORING COSTS THIS TURN* » EST UNE PASSIVE RETARDÉE DU TOUR** (421.2.a, 356.1.b,

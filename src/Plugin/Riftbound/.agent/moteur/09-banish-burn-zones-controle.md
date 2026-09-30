@@ -169,7 +169,11 @@ par le `card_played` de sa résolution (`playedBy`, 419.4.a). « *You may make n
 l'arrêt `new_choices` (`NewChoicesInstruction` `#un-arret-par-rang`) : les cibles de l'item sont
 défaites puis reposées par la question de cible de la finalisation, sans coût (755), « garder » en queue
 de chaque rang (753), un rang sans autre candidate gardé sans question (753.2), une cible nouvelle crie
-`chosen` (754). **Les modes ne se refont pas** (752.1, écart nommé). Une capacité sur la Chain garde son
+`chosen` (754). **Le MODE se refait aussi** (752.1, task-175, `RiftboundModeChoice` `#refaire-le-mode`) : il
+part avec les cibles, le nouveau contrôleur le rechoisit par la question de la 355.3 (reprendre l'ancien
+est une réponse, 753) parmi les modes qui gardent des cibles légales (753.1) ; sous un autre mode, rien
+n'est gardé. Un mode choisi par un AUTRE joueur (`Party Favors`) n'est pas refait, et les destinations
+se choisissent déjà à la résolution (449.1). Une capacité sur la Chain garde son
 refus, `gain_control:on_chain` (191.4.b). Mesure : [task-162](../../../../../docs/tasks/task-162-mystic-reversal-twisted-fate-et-divine-judgment.md#mesures).
 
 **Un gear ATTACHÉ qui changerait de contrôleur (718.5) a ZÉRO occupant**, mesuré :

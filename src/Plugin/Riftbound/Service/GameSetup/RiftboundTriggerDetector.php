@@ -138,7 +138,7 @@ final readonly class RiftboundTriggerDetector
         // n'est jamais sérialisée (`Boardgame` `#transitoire`), donc ce qui est drainé doit rester
         // quelque part — dans `pendingTriggers`, qui l'est.
         // <a id="pas-pendant-une-resolution"></a>
-        // 321 (task-175) — « *A cleanup cannot occur during a Resolution* » : ce qui part pendant
+        // 321 (task-175) — « *while Chain Items are Resolving, a Cleanup cannot occur* » : ce qui part pendant
         // qu'une résolution est arrêtée sur une question ATTEND dans `pendingTriggers`, sérialisé, et
         // sera posé quand elle aura fini (`RiftboundAdvanceSession` `#les-declenchements-en-attente`).
         // Le poser sur la Chain la ferait reprendre sur le mauvais item — la Chain rend son dessus.

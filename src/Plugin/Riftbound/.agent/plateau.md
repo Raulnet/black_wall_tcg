@@ -414,6 +414,10 @@ la première ; le plafond que le lieu porte n'est dit nulle part.
 `replace:{verbe}:{replacement.instanceId}` ; les taps de la 444.2.c se font sur les runes, comme pour tout paiement.
 L'unité EN SUSPENS — elle n'est pas morte (370.1.c) — est marquée `.fx-select` pendant la question
 (`#designer-partout`).
+Plusieurs Replacements sur la même mort (372) posent la MÊME question avec N réponses : chacun est une
+candidate (`detail.candidates`, rang 0) — sa source sur le plateau se désigne, une entrée retardée devient une
+face du panneau (`answers.js` `#les-faces-sans-case`) — et `decline` reste un verbe quand tous sont optionnels ; aucun JS
+propre ([ADR 0102](../../../../docs/adr/0102-schema-1-70-les-regles-partielles-d-ogs-et-d-ogn.md)).
 
 <a id="un-montant-au-navigateur"></a>
 **« *PAY ANY AMOUNT OF [A]* » SE PAIE AU PANNEAU** (204.3.b, `Bullet Time`, `Hextech Anomaly`) : l'attente sert le verbe

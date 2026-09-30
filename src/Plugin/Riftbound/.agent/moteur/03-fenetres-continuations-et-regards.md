@@ -185,9 +185,14 @@ de la 356.4.a (« *reducing its cost by [2]* ») était déjà lue, et `LimitedP
 unit* » est **vérifiée à la compilation** plutôt que portée jusqu'à l'exécution : la 359.2.d la rend
 vraie — seule une unité choisit une Location, un Gear non-Unit entrant à la Base quoi qu'il arrive.
 
-**Un SORT du lot n'est jamais offert** (359.3) : un sort se joue en résolution depuis le Trash ou le
-Bannissement, pas depuis un lot (`PoolCandidates` `#moins-que-la-carte`) — le moteur offre **moins** que la
-carte, jamais plus.
+<a id="un-sort-du-lot"></a>
+**UN SORT DU LOT EST OFFERT QUAND IL EST JOUABLE ET PAYABLE** (419.3, 359.3, task-175 —
+`PoolCandidates` `#moins-que-la-carte`) : pour le siège qui le jouerait, texte exécutable, cibles légales
+(355.8) et prix couvert (`LimitedSpellPrice`, le calcul que le geste lit aussi). Choisi, il est posé
+Pending depuis le dessus du Main Deck (419.1.a, `#la-sixieme`) ou le Bannissement, et la résolution se
+PARQUE jusqu'à sa sortie de Chain (ADR 0070) ; « *the rest* » attend cette sortie (`pool_rest:{rang}`,
+`PlayCard` `#le-reste-attend-le-sort`), et « *each player plays those cards* » reprend au même rang pour le
+siège suivant (`#chaque-siege-joue`). Schéma 1.70, [ADR 0102](../../../../../docs/adr/0102-schema-1-70-les-regles-partielles-d-ogs-et-d-ogn.md). Mesure : [task-175](../../../../../docs/tasks/task-175-les-regles-partielles-d-ogs-et-d-ogn.md#mesures).
 
 **La politique CPU GARDE TOUT** (`keeps_top_card`) : un siège CPU ne joue ni ne prend jamais une
 carte d'un lot, ce qui est l'aveu et non une stratégie
@@ -235,7 +240,7 @@ grammaire en « *Banish one, then play it* » avec une prise OBLIGATOIRE (355.5,
 d'en face (`deckOf()`, le lecteur unique), le choix reste au contrôleur, la carte part au Bannissement de
 son propriétaire et le contrôleur la joue depuis là, coût ignoré (356.1.b.1) — il en devient le
 contrôleur (191.1, `PlayCard` `#qui-joue-controle`) ; le reste retourne sous le deck adverse (416.1.c).
-Un sort révélé n'est pas offert (`PoolCandidates` `#moins-que-la-carte`) : il est recyclé. Mesure : [task-161](../../../../../docs/tasks/task-161-fox-fire-guerilla-warfare-kaisa-blind-fury-et-kings-edict.md#mesures).
+Un sort révélé est joué par le contrôleur quand il est jouable (`#un-sort-du-lot`), recyclé sinon. Mesure : [task-161](../../../../../docs/tasks/task-161-fox-fire-guerilla-warfare-kaisa-blind-fury-et-kings-edict.md#mesures).
 
 <a id="la-branche-reflexe"></a>
 **« *DO ONE OF THE FOLLOWING BASED ON ITS DOMAIN* » POSE UN CHAIN ITEM DE PLUS** (387, 387.1.b, 388.1,
@@ -277,8 +282,10 @@ ses objets (ou sa main, choisie en privé, 108.7), dans l'ordre du tour, une pop
 objet à la fois (`kept:{rang}:{siège}:{population}:{n}`) ; une population sous son nombre est gardée
 entière sans question ; le complément subit le `kill` ou le `recycle` en une instruction (`PlayCard`
 `#chaque-siege-garde` / `#le-reste-ensemble`). « *2 units* » sans possessif se lit « *les siens* »
-(`EachSeatKeepsShape` `#leurs-objets`, lecture nommée) ; plusieurs runes rentrent au Rune Deck dans
-l'ordre de la Base, sans demander l'ordre de la 416.5.a (écart nommé). Mesure : [task-162](../../../../../docs/tasks/task-162-mystic-reversal-twisted-fate-et-divine-judgment.md#mesures).
+(`EachSeatKeepsShape` `#leurs-objets`, lecture nommée). Les runes recyclées ensemble suivent la 416.5.a
+(task-175, `PlayCard` `#lordre-des-runes`) : de domaines différents, leur propriétaire désigne celle qui
+passe sous son Rune Deck, puis la suivante sous elle (`stage` `rune_order`, `choice:{rang}:{instance}`) ;
+d'un seul domaine, aucune question (⚖️ n°2 de la task-175, A — [ADR 0102](../../../../../docs/adr/0102-schema-1-70-les-regles-partielles-d-ogs-et-d-ogn.md)). Mesure : [task-162](../../../../../docs/tasks/task-162-mystic-reversal-twisted-fate-et-divine-judgment.md#mesures).
 
 <a id="les-autres-choisissent"></a>
 **« *EACH OTHER PLAYER CHOOSES A UNIT YOU DON'T CONTROL … KILL THOSE UNITS* » EST LE MÊME ARRÊT, VU DU

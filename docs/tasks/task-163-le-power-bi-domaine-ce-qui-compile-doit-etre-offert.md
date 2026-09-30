@@ -133,16 +133,18 @@ couverture, 26 de plus OFFERTES** (0 → 24 sur un plateau générique, plus 2 q
 | OGN bi-domaine à Power > 0 offertes en partie | 0 / 10 | **10 / 10** |
 
 OGN (353 cartes : 84 jouables avec effet, 269 sans effet, 0 refusée) est **fini à la couverture** depuis la task-162
-et **offert en partie** depuis celle-ci. Ce qu'il laisse ouvert, **par son nom** et chacun là où il est écrit :
+et **offert en partie** depuis celle-ci. **Les cinq règles qu'il appliquait moins que la carte sont écrites** depuis la
+[task-175](task-175-les-regles-partielles-d-ogs-et-d-ogn.md#livree) — 372 (les remplacements ordonnés), 355.11.b (le
+sous-ensemble de `Fox-Fire`), 752.1 (le mode refait par `Mystic Reversal`), 416.5.a (l'ordre des runes recyclées),
+419.3 (un sort d'un lot joué) —, et la 811.1.d.3 avec elles. Ce qui reste ouvert, **par son nom** et là où il est
+écrit :
 
-- **372** — deux Replacements sur la même mort ne sont pas ordonnés par le contrôleur de l'objet (task-160,
-  écart n°4) ;
-- **355.11.b** — un groupe de `Fox-Fire` qui ne tient plus sa somme à la résolution est ignoré en entier plutôt
-  que rechoisi (task-161, écart n°3) ;
-- **752.1** — `Mystic Reversal` refait les cibles, pas les MODES (task-162, écart n°9) ;
-- **416.5.a** — plusieurs runes recyclées ensemble rentrent dans l'ordre de la Base, pas dans l'ordre choisi
-  (task-162, écart n°4) ;
-- **un sort d'un lot n'est toujours pas offert** (`PoolCandidates` `#moins-que-la-carte`, task-161, écart n°7).
+- un Replacement **optionnel d'un autre siège** que le contrôleur de l'objet n'entre dans aucun ordre : il n'est
+  offert que seul (374, `DeathReplacements` `#lordre-des-remplacements`, aucun occupant jouable) ;
+- un **mode choisi par un autre joueur** (`Party Favors`, « *Each other player chooses* ») n'est pas refait par la
+  751 (`RiftboundTargetChoice` `#refaire-le-mode`) ;
+- la **373** : sur deux morts simultanées qu'un même Replacement pourrait remplacer, l'ordre des événements n'est pas
+  demandé, la première du ménage le prend ([task-175](task-175-les-regles-partielles-d-ogs-et-d-ogn.md#livree), écart n°1).
 
 ## Mesures
 

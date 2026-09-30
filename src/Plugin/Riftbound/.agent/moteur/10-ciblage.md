@@ -103,9 +103,10 @@ le traitent comme un « *up to N* » qu'aucun N ne referme. **« *with TOTAL Mig
 borne le GROUPE et non la candidate (`TargetRequirement::$totalMightAtMost`, 710) : l'offre n'admet jamais
 une candidate qui ferait dépasser la somme (355.11.a, 355.16), et « *any number of units at a battlefield* »
 lie le groupe au Battlefield de la première désignée (355.11.b). La somme est RELUE à la résolution
-(`EffectExecutor` `#la-somme-relue`) ; **un groupe qui ne la tient plus est ignoré en entier** — le
-sous-ensemble que la 355.11.b fait choisir n'est pas demandé, un écart nommé qui applique moins que la
-carte. `Emperor's Divide` et `Azir, Sovereign` entrent par la même lecture. Mesure : [task-161](../../../../../docs/tasks/task-161-fox-fire-guerilla-warfare-kaisa-blind-fury-et-kings-edict.md#mesures).
+(`EffectExecutor` `#la-somme-relue`) ; **un groupe qui ne la tient plus ARRÊTE la résolution** (task-175) :
+son contrôleur rechoisit un sous-ensemble des cibles d'origine par la question de cible (`stage` `subset`,
+`RiftboundTargetChoice` `#le-sous-ensemble`), zéro compris, et le même rang est rejoué sur lui (schéma
+1.70, [ADR 0102](../../../../../docs/adr/0102-schema-1-70-les-regles-partielles-d-ogs-et-d-ogn.md)). `Emperor's Divide` et `Azir, Sovereign` entrent par la même lecture. Mesure : [task-161](../../../../../docs/tasks/task-161-fox-fire-guerilla-warfare-kaisa-blind-fury-et-kings-edict.md#mesures).
 
 **Ce qui reste refusé porte son nom** : un `determiner:any` qui porterait un nombre ; un `up_to` dont la quantité est DÉRIVÉE du plateau (zéro
 occupant — la 355.13 demande le nombre à l'étape 2, la 359.3.f.4 le lirait à l'exécution) ; et une
