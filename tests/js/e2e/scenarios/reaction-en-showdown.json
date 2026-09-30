@@ -1,0 +1,149 @@
+{
+    "seed": 362722959,
+    "decks": [
+        "Jinx Champion Deck Origin",
+        "Garen Proving Grounds"
+    ],
+    "seats": [
+        {
+            "controller": "human",
+            "user": "player"
+        },
+        {
+            "controller": "cpu"
+        }
+    ],
+    "script": [
+        {
+            "advance": 40
+        },
+        {
+            "act": {
+                "seat": 0,
+                "action": "declared:0,1"
+            }
+        },
+        {
+            "advance": 400
+        },
+        {
+            "act": {
+                "seat": 0,
+                "action": "add:exhaust:p0:ven-r01:0"
+            }
+        },
+        {
+            "act": {
+                "seat": 0,
+                "action": "add:exhaust:p0:ven-r05:4"
+            }
+        },
+        {
+            "act": {
+                "seat": 0,
+                "action": "play:p0:ogn-003-298:1:base"
+            }
+        },
+        {
+            "advance": 400
+        },
+        {
+            "act": {
+                "seat": 0,
+                "action": "choice:0:p0:ogn-006-298:2"
+            }
+        },
+        {
+            "advance": 400
+        },
+        {
+            "act": {
+                "seat": 0,
+                "action": "basecost:decline:p0:ogn-006-298:2"
+            }
+        },
+        {
+            "advance": 400
+        },
+        {
+            "act": {
+                "seat": 0,
+                "action": "add:recycle:p0:ven-r01:0"
+            }
+        },
+        {
+            "act": {
+                "seat": 0,
+                "action": "add:takeback:p0:ven-r01:0"
+            }
+        },
+        {
+            "act": {
+                "seat": 0,
+                "action": "pass"
+            }
+        },
+        {
+            "advance": 400
+        },
+        {
+            "act": {
+                "seat": 0,
+                "action": "move:p0:ogn-003-298:1:battlefield:0"
+            }
+        },
+        {
+            "advance": 400
+        },
+        {
+            "act": {
+                "seat": 0,
+                "action": "showdown:pass_focus"
+            }
+        },
+        {
+            "advance": 400
+        },
+        {
+            "act": {
+                "seat": 0,
+                "action": "choice:0:p0:ogn-008-298:1"
+            }
+        },
+        {
+            "advance": 400
+        },
+        {
+            "act": {
+                "seat": 0,
+                "action": "chain:pass_priority"
+            }
+        },
+        {
+            "advance": 400
+        },
+        {
+            "act": {
+                "seat": 0,
+                "action": "pass"
+            }
+        },
+        {
+            "advance": 400
+        },
+        {
+            "checkpoint": {
+                "name": "reaction-en-showdown",
+                "seat": 0,
+                "expect": {
+                    "lifecycle": "in_progress",
+                    "viewerSeat": 0,
+                    "turn.n": 4,
+                    "awaiting.kind": "showdown",
+                    "awaiting.seat": 0,
+                    "turn.player": 1
+                }
+            }
+        }
+    ]
+}
