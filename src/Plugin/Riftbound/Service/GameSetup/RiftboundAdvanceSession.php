@@ -926,7 +926,9 @@ final readonly class RiftboundAdvanceSession
         $view = $this->showdownAction->view($board, $seat, $offer);
         $chosen = $profile->showdown->choose($view);
 
-        $decidedBy = count($alternatives) === 1
+        // 429.2.a — un tap offert n'est pas une réponse (`RiftboundTurnActions`
+        // `#un-tap-nest-pas-une-reponse`) : la passe seule reste « la seule action légale ».
+        $decidedBy = count(RiftboundTurnActions::answersIn($alternatives)) === 1
             ? RiftboundTurnActions::FORCED
             : $profile->showdown->name();
 

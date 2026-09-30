@@ -18,6 +18,7 @@ use App\Plugin\Riftbound\Game\Phase;
 use App\Plugin\Riftbound\Game\ZoneId;
 use App\Plugin\Riftbound\Service\DeckAnalyse\RiftboundCardAstReader;
 use App\Plugin\Riftbound\Service\GameSetup\RiftboundSeatOffer;
+use App\Plugin\Riftbound\Service\GameSetup\RiftboundTurnActions;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 
 /**
@@ -203,7 +204,11 @@ final class RiftboundSeatOfferTest extends KernelTestCase
 
         // Une main sans aucune permission : exactement ce que le plateau de `GameSessionShowdownTest`
         // tient, et la passe est tout ce qui reste.
-        $plain = $this->offer()->showdownActions($this->offer()->of($this->boardHolding([self::PLAIN_SPELL]), 0));
+        // Les RÉPONSES de la fenêtre : les taps de la Base y sont offerts aussi (429.3), et
+        // `ShowdownRuneTapsTest` les tient (`RiftboundTurnActions` `#les-taps-du-showdown`).
+        $plain = RiftboundTurnActions::answersIn(
+            $this->offer()->showdownActions($this->offer()->of($this->boardHolding([self::PLAIN_SPELL]), 0)),
+        );
         self::assertSame(['showdown:pass_focus'], array_column($plain, 'id'), 'rule 347.2');
         self::assertSame('347.2', $plain[0]['rule']);
 
@@ -213,7 +218,7 @@ final class RiftboundSeatOfferTest extends KernelTestCase
             self::OTHER_REACTION_SPELL,
             self::UNIT,
         ]);
-        $actions = $this->offer()->showdownActions($this->offer()->of($board, 0));
+        $actions = RiftboundTurnActions::answersIn($this->offer()->showdownActions($this->offer()->of($board, 0)));
 
         self::assertSame(
             ['showdown:pass_focus', 'play:p0:'.self::REACTION_SPELL.':0', 'play:p0:'.self::OTHER_REACTION_SPELL.':0'],
@@ -254,10 +259,13 @@ final class RiftboundSeatOfferTest extends KernelTestCase
 
         self::assertSame(
             ['showdown:pass_focus', 'play:p0:' . self::ACTION_SPELL . ':0'],
-            array_column($this->offer()->showdownActions($view), 'id'),
+            array_column(RiftboundTurnActions::answersIn($this->offer()->showdownActions($view)), 'id'),
             'rule 308.1.a — un [Action] est jouable dans un Showdown State',
         );
-        self::assertSame(['347.2', '347.1'], array_column($this->offer()->showdownActions($view), 'rule'));
+        self::assertSame(
+            ['347.2', '347.1'],
+            array_column(RiftboundTurnActions::answersIn($this->offer()->showdownActions($view)), 'rule'),
+        );
 
         // 813.1 / 338.1.a — et elle reste dehors d'un état Closed, où seule une Reaction entre.
         self::assertSame(
@@ -326,10 +334,13 @@ final class RiftboundSeatOfferTest extends KernelTestCase
 
         self::assertSame(
             ['showdown:pass_focus', 'play:p0:' . self::OTHER_ACTION_SPELL . ':0'],
-            array_column($this->offer()->showdownActions($view), 'id'),
+            array_column(RiftboundTurnActions::answersIn($this->offer()->showdownActions($view)), 'id'),
             'rule 308.1.a — un [Action] de la task-16 est jouable dans un Showdown State',
         );
-        self::assertSame(['347.2', '347.1'], array_column($this->offer()->showdownActions($view), 'rule'));
+        self::assertSame(
+            ['347.2', '347.1'],
+            array_column(RiftboundTurnActions::answersIn($this->offer()->showdownActions($view)), 'rule'),
+        );
 
         // 813.1 / 338.1.a — et elle reste dehors d'un état Closed, comme `Cleave`.
         self::assertSame(

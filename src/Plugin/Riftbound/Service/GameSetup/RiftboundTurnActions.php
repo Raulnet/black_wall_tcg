@@ -773,18 +773,51 @@ final readonly class RiftboundTurnActions
      * la 347.2 fait tourner le **Focus**, dont la 347.2.a compte les tours pour fermer la fenêtre.
      * Les confondre ferait qu'une passe de Priority pendant un Showdown fermerait le Showdown.
      *
+     * <a id="les-taps-du-showdown"></a>
+     * ## Les `[Add]` du plateau y sont offerts, et ils ne sont pas un « Play » de la 347.1.b
+     *
+     * ```
+     * 164.2.a. [E]: [Reaction] — Add [1].
+     * 164.2.b. Recycle this: [Reaction] — Add [C].
+     * 429.2.   Triggered and activated abilities that Add resources resolve as soon as they are finalized.
+     * 429.2.a. Priority and Focus will not pass from Add abilities being finalized or resolving, [...]
+     * 429.3.   Activated abilities that Add resources and have the Reaction tag can be activated at any
+     *          time that spells or abilities require resources be paid. Example: A player can add
+     *          Energy and Power through any means before initiating the process of playing a spell.
+     * ```
+     *
+     * Les deux capacités d'une rune sont `[Reaction]`, donc « *legally timed* » au sens de la 347.1 :
+     * le siège qui a le Focus peut taper **avant** d'annoncer sa carte, l'ordre de la Main Phase
+     * (task-178, entrée 2 — la session 303 refusait les deux taps puis Gust). Ils viennent du
+     * **même** émetteur que la Main Phase et le paiement (`#un-seul-emetteur-add`), juste après la
+     * passe et avant les cartes, l'ordre de `forMainPhase()`, et citent la 347.1 comme `play:` —
+     * la permission qui les ouvre ici ; les deux annulations gardent le numéro de la capacité
+     * qu'elles défont (`#type-et-regle`).
+     *
+     * **Un tap n'est ni une carte jouée ni une Chain ouverte** : la 429.2 le résout dès sa
+     * finalisation et la 429.2.a dit que le Focus ne passe pas. Il ne remet donc pas à zéro la
+     * suite de passes de la 347.2.a (`RiftboundShowdownAction` `#un-tap-nest-pas-un-play`), et il
+     * n'est pas une RÉPONSE à la fenêtre : `answersIn()` l'écarte du compte que le Smart Pass et
+     * `only_legal_action` lisent.
+     *
      * @param list<RiftboundPlayableCard> $actions     308.1.a — celles que le Showdown State autorise
      * @param list<RiftboundActivation>   $activations 308.1.a — et les capacités, que la 347.1 nomme
+     * @param array{runes: list<array<string, mixed>>, floating: list<array<string, mixed>>, adds: list<array<string, mixed>>} $base
      *
      * @return non-empty-list<array{id: string, type: string, rule: string, instanceId?: string, cardId?: string, abilityIndex?: int}>
      */
-    public function forShowdown(array $actions = [], array $activations = []): array
+    public function forShowdown(array $actions = [], array $activations = [], array $base = self::NOTHING): array
     {
         $offered = [[
             'id' => self::PASS_FOCUS,
             'type' => AwaitingKind::Showdown->value,
             'rule' => '347.2',
         ]];
+
+        // 164.2 / 429.3 — `#les-taps-du-showdown` : le plateau avant la main, comme en Main Phase.
+        foreach ($this->addActions($base, AwaitingKind::Showdown->value, '347.1', '347.1') as $offer) {
+            $offered[] = $offer;
+        }
 
         // 347.1 et non 353 : c'est le même geste, offert par la règle du Showdown.
         foreach ($this->playActions($actions, AwaitingKind::Showdown->value, '347.1') as $offer) {
@@ -804,12 +837,17 @@ final readonly class RiftboundTurnActions
     /**
      * @param list<RiftboundPlayableCard> $actions
      * @param list<RiftboundActivation>   $activations
+     * @param array{runes: list<array<string, mixed>>, floating: list<array<string, mixed>>, adds: list<array<string, mixed>>} $base
      *
      * @throws SessionActionRefusedException
      */
-    public function assertLegalInShowdown(string $actionId, array $actions = [], array $activations = []): void
-    {
-        foreach ($this->forShowdown($actions, $activations) as $action) {
+    public function assertLegalInShowdown(
+        string $actionId,
+        array $actions = [],
+        array $activations = [],
+        array $base = self::NOTHING,
+    ): void {
+        foreach ($this->forShowdown($actions, $activations, $base) as $action) {
             if ($action['id'] === $actionId) {
                 return;
             }
@@ -1265,6 +1303,29 @@ final readonly class RiftboundTurnActions
     public static function actionId(string $verb, string $instanceId): string
     {
         return sprintf('%s:%s:%s', self::ADD, $verb, $instanceId);
+    }
+
+    /**
+     * **Les RÉPONSES d'une fenêtre** — son offre moins les `[Add]` du plateau.
+     *
+     * <a id="un-tap-nest-pas-une-reponse"></a>
+     * La 429.2.a dit que le Focus et la Priority ne passent pas sur un `[Add]` : taper une rune
+     * prépare une réponse, il n'en est pas une. Une fenêtre qui n'offre que sa passe et des taps
+     * n'a donc **rien à répondre**, et c'est ce que le Smart Pass (`RiftboundSeatOffer`
+     * `#la-liste-entiere`) et `only_legal_action` comptent (`#les-taps-du-showdown`).
+     *
+     * @template T of array{id: string}
+     *
+     * @param list<T> $actions
+     *
+     * @return list<T>
+     */
+    public static function answersIn(array $actions): array
+    {
+        return array_values(array_filter(
+            $actions,
+            static fn (array $action): bool => self::parse($action['id']) === null,
+        ));
     }
 
     /**

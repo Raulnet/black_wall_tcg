@@ -97,6 +97,8 @@ final readonly class ShowdownViewFactory
     private function kindOf(string $actionId): ShowdownActionKind
     {
         return match (true) {
+            // `RiftboundShowdownAction` `#lordre` — la passe, les `add:`, puis `play:` et `activate:`.
+            RiftboundTurnActions::parse($actionId) !== null => ShowdownActionKind::Add,
             RiftboundTurnActions::parsePlay($actionId) !== null => ShowdownActionKind::Play,
             RiftboundTurnActions::parseActivate($actionId) !== null => ShowdownActionKind::Activate,
             default => ShowdownActionKind::Pass,

@@ -66,7 +66,8 @@ final readonly class ShowdownView
      *                                                      dont l'ordre est lui-même un engagement
      *                                                      pour que deux journaux se comparent ligne
      *                                                      à ligne : la passe d'abord (347.2), puis
-     *                                                      les cartes, puis les capacités
+     *                                                      les taps du plateau (429.3), puis les
+     *                                                      cartes, puis les capacités
      * @param int                         $battlefieldIndex 335 / 347 — le lieu où ce Showdown se tient
      * @param int                         $friendlyUnits    190.3.a.1 — la garnison de CE siège à ce lieu
      * @param int                         $enemyUnits       190.3.a.1 — celle des autres sièges, additionnée :
@@ -93,7 +94,8 @@ final readonly class ShowdownView
     public function firstAnswer(): ?string
     {
         foreach ($this->actions as $action) {
-            if ($action->kind !== ShowdownActionKind::Pass) {
+            // 429.2.a — ni la passe, ni un tap ({@see ShowdownActionKind::Add}) : une réponse.
+            if ($action->kind !== ShowdownActionKind::Pass && $action->kind !== ShowdownActionKind::Add) {
                 return $action->id;
             }
         }

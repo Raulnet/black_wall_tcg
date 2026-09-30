@@ -14,7 +14,7 @@ namespace App\Plugin\Riftbound\Game\Decision\Showdown;
  * {@see \App\Plugin\Riftbound\Service\GameSetup\ShowdownViewFactory} est l'unique traducteur.
  *
  * <a id="trois-comme-la-338-1"></a>
- * ## Trois valeurs, parce que la 347 n'en écrit que trois
+ * ## Trois gestes, parce que la 347 n'en écrit que trois — et les taps qui les préparent
  *
  * ```
  * 347.   During a Showdown, the player with Focus may do one of the following:
@@ -27,8 +27,14 @@ namespace App\Plugin\Riftbound\Game\Decision\Showdown;
  * genre des gestes mais ce qu'on rend en passant (Priority là-bas, le **Focus** ici) et ce que la
  * fenêtre a autour d'elle ({@see ShowdownView} `#la-fenetre-est-un-lieu`).
  *
- * Ni `Move` (144.3 le réserve à la Main Phase), ni `Add` (429.2 le fait résoudre hors de la Chain),
- * ni `Undo` (aucun `add:` n'est offert ici) : les trois absences sont des faits de règle et non un
+ * **Une quatrième valeur qui n'est pas un geste de la 347 : `Add`.** Les deux capacités d'une rune
+ * sont `[Reaction]` (164.2.a, 164.2.b), donc la 347.1 les ouvre au Focus, et la 429.3 permet de les
+ * activer avant d'annoncer une carte ; mais la 429.2 les résout hors de la Chain et la 429.2.a ne
+ * fait pas passer le Focus. Le genre existe pour que la vue CLASSE ce que l'offre porte — une
+ * politique ne le choisit jamais ({@see ShowdownView::firstAnswer()}), et les annulations `ready` /
+ * `takeback` y tombent avec les deux activations, puisqu'elles partagent le préfixe.
+ *
+ * Ni `Move` (144.3 le réserve à la Main Phase) : cette absence est un fait de règle et non un
  * périmètre.
  */
 enum ShowdownActionKind: string
@@ -41,6 +47,13 @@ enum ShowdownActionKind: string
      * rend la parole sur la Chain, et les confondre est une faute de règle.
      */
     case Pass = 'pass';
+
+    /**
+     * 164.2 / 429.3 — un `[Add]` du plateau, tapé avant d'annoncer une carte. **Ce n'est pas une
+     * réponse** (429.2.a : le Focus ne passe pas), donc {@see ShowdownView::firstAnswer()} ne le
+     * rend jamais : une politique de Showdown ne tape pas d'avance, elle paie sous l'attente `pay`.
+     */
+    case Add = 'add';
 
     /** 347.1 / 806.1.c.2 — jouer une carte que le Showdown State autorise, par le Process of Play (349). */
     case Play = 'play';
