@@ -423,6 +423,10 @@ final class RefusalCodeTest extends TestCase
             // 751 (task-162) — `chooseNewTarget()` : refaire les cibles est le devoir du NOUVEAU
             // contrôleur de l'item, le même code que les choix de la 355.
             'NotYourSeat',
+            // 752.1 (task-175) — `chooseNewMode()` : aucun mode n'attend d'être refait, ou pas le siège
+            // qui refait les choix (`RiftboundModeChoice` `#refaire-le-mode`).
+            'NobodyIsAwaited',
+            'NotYourSeat',
             // 355.11.b (task-175) — `chooseSubsetTarget()` : rechoisir le sous-ensemble est le devoir
             // du contrôleur du sort qui résout (`RiftboundTargetChoice` `#le-sous-ensemble`).
             'NotYourSeat',

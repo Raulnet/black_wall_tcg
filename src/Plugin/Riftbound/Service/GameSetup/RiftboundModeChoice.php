@@ -65,6 +65,14 @@ final readonly class RiftboundModeChoice
      */
     public function outstanding(Boardgame $board): ?array
     {
+        // 752.1 (task-175) — sous l'arrêt `new_choices`, le mode d'un item FINALISÉ se refait
+        // (`#refaire-le-mode`).
+        $subject = $this->targets->newChoicesSubject($board);
+
+        if ($subject !== null) {
+            return $this->remakeOn($board, $subject['item']);
+        }
+
         $item = $board->chain()->oldestPending();
 
         if ($item === null) {
@@ -87,6 +95,38 @@ final readonly class RiftboundModeChoice
             'actions' => $this->actions->forModes(
                 $question->stepIndex,
                 $this->playableModes($board, $item, $question),
+            ),
+        ];
+    }
+
+    /**
+     * <a id="refaire-le-mode"></a>
+     * **752.1 / 753 — le mode d'un item dont on refait les choix**, demandé à son NOUVEAU contrôleur
+     * tant qu'il n'est pas reposé (`RiftboundTargetChoice` `#refaire-le-mode`). Les modes offerts sont
+     * ceux qui gardent des cibles légales (753.1), sans coût (755) ; reprendre le mode d'origine est
+     * l'une des réponses. La forme est celle de la 355.3 (`mode:{rang}:{rank}`, `detail.modes`).
+     *
+     * @return array{item: ChainItem, stepIndex: int, seat: int, actions: list<array{id: string, type: string, rule: string, stepIndex: int, rank: int, steps: list<string>}>}|null
+     */
+    private function remakeOn(Boardgame $board, ChainItem $item): ?array
+    {
+        $question = $this->questionOn($board, $item);
+
+        if ($question === null
+            || $item->choice(RiftboundEffectCompiler::MODE_CHOICE_KEY . $question->stepIndex) !== null
+        ) {
+            return null;
+        }
+
+        $ranks = $this->targets->remakeableModes($board, $item);
+
+        return [
+            'item' => $item,
+            'stepIndex' => $question->stepIndex,
+            'seat' => $item->controllerIndex,
+            'actions' => $this->actions->forModes(
+                $question->stepIndex,
+                array_filter($question->modes, static fn (int $rank): bool => in_array($rank, $ranks, true), ARRAY_FILTER_USE_KEY),
             ),
         ];
     }

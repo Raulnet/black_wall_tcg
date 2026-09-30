@@ -3695,7 +3695,9 @@ final readonly class PlayCard
             return false;
         }
 
-        $former = $subject->forgetTargets();
+        // 752.1 (task-175) — les MODES se refont aussi : ils partent avec les cibles, et le lecteur
+        // repose d'office ceux qui n'ont qu'une réponse (`RiftboundTargetChoice` `#refaire-le-mode`).
+        $former = [...$subject->forgetTargets(), ...$subject->forgetModes()];
         $item->choose(NewChoicesInstruction::subjectKey($stepIndex), $subject->instanceId);
         $item->choose(NewChoicesInstruction::formerKey($stepIndex), $former);
 

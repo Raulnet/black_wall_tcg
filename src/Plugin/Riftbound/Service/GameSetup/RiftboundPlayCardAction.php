@@ -631,6 +631,13 @@ final readonly class RiftboundPlayCardAction
      */
     public function chooseMode(Boardgame $board, int $seatIndex, string $actionId, array $base): TurnTaskOutcome
     {
+        // 752.1 (task-175) — sous l'arrêt `new_choices`, la réponse refait le MODE d'un item finalisé.
+        $subject = $this->targets->newChoicesSubject($board);
+
+        if ($subject !== null) {
+            return $this->chooseNewMode($board, $seatIndex, $actionId, $subject['item'], $subject['former']);
+        }
+
         $outstanding = $this->modes->outstanding($board)
             ?? throw new TurnRuleViolationException(
                 'Rule 355.3: no chain item is waiting for a mode to be chosen.',
@@ -3151,6 +3158,41 @@ final readonly class RiftboundPlayCardAction
         }
 
         return $outcome;
+    }
+
+    /**
+     * **752.1 / 753 — le nouveau contrôleur refait le MODE** (`RiftboundModeChoice` `#refaire-le-mode`) :
+     * le rang est posé, puis les cibles du mode se refont par la question de cible (`#nouveaux-choix`).
+     *
+     * @param array<string, mixed> $former
+     *
+     * @throws TurnRuleViolationException|SessionActionRefusedException
+     */
+    private function chooseNewMode(Boardgame $board, int $seatIndex, string $actionId, ChainItem $item, array $former): TurnTaskOutcome
+    {
+        $outstanding = $this->modes->outstanding($board)
+            ?? throw new TurnRuleViolationException('Rule 752.1: no mode is waiting to be remade.', '752.1', RefusalCode::NobodyIsAwaited);
+
+        if ($outstanding['seat'] !== $seatIndex) {
+            throw new TurnRuleViolationException(sprintf('Rule 751: seat %d makes the new choices, not seat %d.', $outstanding['seat'], $seatIndex), '751', RefusalCode::NotYourSeat);
+        }
+
+        $rank = $this->modeActions->rankFor($actionId, $outstanding['actions']);
+        $item->choose(RiftboundEffectCompiler::MODE_CHOICE_KEY . $outstanding['stepIndex'], $rank);
+
+        if (!$this->targets->settle($board, $item, $former)) {
+            PlayCard::announceNewTargets($board, $item, $former);
+            $board->answerSuspendedResolution();
+        }
+
+        return new TurnTaskOutcome(
+            actionId: RiftboundModeActions::actionId($outstanding['stepIndex'], $rank),
+            rule: '752.1',
+            seatIndex: $seatIndex,
+            phase: $board->currentPhase(),
+            step: $board->currentStep(),
+            detail: ['instanceId' => $item->instanceId, 'stepIndex' => $outstanding['stepIndex'], 'mode' => $rank],
+        );
     }
 
     /**

@@ -644,6 +644,27 @@ final class ChainItem implements \JsonSerializable
     }
 
     /**
+     * **752.1 (task-175) — les MODES de cet item sont défaits pour être refaits**, avec ses cibles
+     * (`#nouveaux-choix`) : les clefs `mode:*`. Un mode que la réponse ne change pas est reposé tel
+     * quel ; rend ce qui a été retiré.
+     *
+     * @return array<string, mixed>
+     */
+    public function forgetModes(): array
+    {
+        $forgotten = [];
+
+        foreach ($this->choices as $key => $value) {
+            if (str_starts_with((string) $key, 'mode:')) {
+                $forgotten[(string) $key] = $value;
+                unset($this->choices[$key]);
+            }
+        }
+
+        return $forgotten;
+    }
+
+    /**
      * 355.11.b — la clef qui garde les cibles d'ORIGINE d'un rang dont un sous-ensemble est rechoisi
      * (schéma 1.70). Elle reste après la réponse : c'est elle qui dit que le rang a déjà été réduit.
      */
