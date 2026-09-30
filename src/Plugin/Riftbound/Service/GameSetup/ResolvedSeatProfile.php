@@ -16,6 +16,7 @@ use App\Plugin\Riftbound\Game\Decision\OrderTriggers\OrderTriggersPolicy;
 use App\Plugin\Riftbound\Game\Decision\Payment\PaymentPolicy;
 use App\Plugin\Riftbound\Game\Decision\Predict\PredictPolicy;
 use App\Plugin\Riftbound\Game\Decision\Reaction\ReactionPolicy;
+use App\Plugin\Riftbound\Game\Decision\Scoring\BestAfterStatePolicy;
 use App\Plugin\Riftbound\Game\Decision\Showdown\ShowdownPolicy;
 use App\Plugin\Riftbound\Game\Decision\Split\FirstLegalTargetSplitPolicy;
 use App\Plugin\Riftbound\Game\Decision\Split\SplitPolicy;
@@ -105,6 +106,13 @@ final readonly class ResolvedSeatProfile
         // Un défaut plutôt qu'un argument de plus à chaque construction : l'aveu est le seul
         // répondeur écrit, et aucun `behaviour` ne le nomme ([ADR 0065](../../../../../docs/adr/0065-mecanique-de-jeu-et-decision-de-lia-sont-decouplees-et-balisees.md)).
         public SplitPolicy $split = new FirstLegalTargetSplitPolicy(),
+        // task-176 — **regarder un pas plus loin** : quand elle est posée, l'arbitre joue chaque
+        // réponse offerte sur une copie et lui tend l'état qui suit, pour le coût optionnel, la
+        // porte de résolution, le remplacement, la forme d'un jeu, la fenêtre de Reactions, la
+        // prédiction, le choix de carte, la cible, le mode et la case ({@see BestAfterStatePolicy}
+        // `#une-politique-pour-tous-les-genres`). `null` pour tout profil sauf `plays_everything` :
+        // le défaut ne regarde pas plus loin.
+        public ?BestAfterStatePolicy $lookahead = null,
     ) {
     }
 

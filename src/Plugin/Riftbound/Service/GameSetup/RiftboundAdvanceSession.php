@@ -21,6 +21,7 @@ use App\Plugin\Riftbound\Game\Decision\Mode\ModeView;
 use App\Plugin\Riftbound\Game\Decision\NamedPolicy;
 use App\Plugin\Riftbound\Game\Decision\OrderTriggers\OfferedOrder;
 use App\Plugin\Riftbound\Game\Decision\OrderTriggers\OrderTriggersView;
+use App\Plugin\Riftbound\Game\Decision\Scoring\BestAfterStatePolicy;
 use App\Plugin\Riftbound\Game\Decision\Scoring\ScoringPolicy;
 use App\Plugin\Riftbound\Game\Play\ActivationCosts;
 use App\Plugin\Riftbound\Game\RefusalCode;
@@ -160,6 +161,11 @@ final readonly class RiftboundAdvanceSession
         // précédentes : un second chemin pour rejouer un geste en ferait deux façons de le jouer.
         private RiftboundReplacementChoice $replacementChoice,
         private RiftboundApplySessionAction $gestures,
+        // task-176 — le DIX-SEPTIÈME collaborateur, et le seul facultatif : la copie d'un pas pour
+        // un profil qui regarde plus loin (`plays_everything`). `null` sur l'avance qui JOUE cette
+        // copie (`riftbound.lookahead.advance_session`), sans quoi elle se regarderait elle-même.
+        // Au-delà des dix de `.agent/conventions.md`, comme les seize d'avant : c'est l'arbitre.
+        private ?RiftboundLookahead $lookahead = null,
     ) {
     }
 
@@ -270,6 +276,11 @@ final readonly class RiftboundAdvanceSession
         };
         $decidedBy = $candidates !== [] && !$declines ? RiftboundReplacementChoice::ORDER_POLICY : $policy->name();
 
+        // task-176 — un profil qui regarde plus loin répond à l'ordre (372) comme à l'optionnel (371.2).
+        $ahead = $this->lookAhead($session, $board, $seat, $profile, $outstanding['actions']);
+        $actionId = $ahead['id'] ?? $actionId;
+        $decidedBy = $ahead['by'] ?? $decidedBy;
+
         $outcome = $this->replacementChoice->answer($board, $seat, $actionId);
         $snapshot = $this->writer->write($session, $board);
 
@@ -281,7 +292,7 @@ final readonly class RiftboundAdvanceSession
             actionId: $outcome->actionId,
             decidedBy: $decidedBy,
             alternatives: $outstanding['actions'],
-            detail: $outcome->detail,
+            detail: [...$outcome->detail, ...($ahead['scores'] ?? [])],
         ));
         $this->writer->commit($session, $board);
 
@@ -1448,6 +1459,11 @@ final readonly class RiftboundAdvanceSession
             $decidedBy = self::PAYS_ALL_IT_CAN;
         }
 
+        // task-176 — un profil qui regarde plus loin remplace les deux aveux ci-dessus.
+        $ahead = $this->lookAhead($session, $board, $seat, $profile, $alternatives);
+        $actionId = $ahead['id'] ?? $actionId;
+        $decidedBy = $ahead['by'] ?? $decidedBy;
+
         $outcome = $this->playCard->decideResolutionCost($board, $seat, $actionId);
 
         // 321 — AUCUN drain ici, la stance de `chooseLocation()` `#ne-pas-drainer-ici` : la
@@ -1463,7 +1479,7 @@ final readonly class RiftboundAdvanceSession
             actionId: $outcome->actionId,
             decidedBy: $decidedBy,
             alternatives: $alternatives,
-            detail: $outcome->detail,
+            detail: [...$outcome->detail, ...($ahead['scores'] ?? [])],
         ));
         $this->writer->commit($session, $board);
 
@@ -1672,6 +1688,14 @@ final readonly class RiftboundAdvanceSession
 
         $chosen = $profile->mainPhase->choose($view);
 
+        // task-176 — les FORMES d'un même jeu (356.2.b : nue, `[Accelerate]`, `[Repeat]`, un coût écrit
+        // par la carte, et chaque Location) sont des actions distinctes, notées sur l'état qu'elles
+        // laissent quand le profil regarde plus loin ; la carte, elle, reste celle de la politique.
+        $ahead = $chosen === null
+            ? null
+            : $this->lookAhead($session, $board, $seat, $profile, self::formsOf($alternatives, $chosen));
+        $chosen = $ahead['id'] ?? $chosen;
+
         // 357.1.a / 444.2.c (`RiftboundDiscretionaryAction` `#tape-puis-pose`) — quand le Rune
         // Pool ne couvre pas encore la carte retenue, le pas de ce siège est le **tap** que la
         // politique de paiement nomme, et non la carte. Le pas suivant rechoisira ; rien n'est
@@ -1697,7 +1721,7 @@ final readonly class RiftboundAdvanceSession
 
         $decidedBy = count($alternatives) === 1
             ? RiftboundTurnActions::FORCED
-            : $profile->mainPhase->name();
+            : ($ahead['by'] ?? $profile->mainPhase->name());
 
         // `null` veut dire « finir la phase » et jamais « rien à faire » : la politique le distingue
         // à dessein (`MainPhasePolicy::choose()` `#null`), et c'est ici que la 305 reprend son nom.
@@ -1712,8 +1736,78 @@ final readonly class RiftboundAdvanceSession
             $outcome,
             $decidedBy,
             $alternatives,
-            $this->scoresOf($profile->mainPhase, $view->candidates()),
+            $ahead['scores'] ?? $this->scoresOf($profile->mainPhase, $view->candidates()),
         );
+    }
+
+    /**
+     * <a id="regarder-un-pas-plus-loin"></a>
+     * **task-176 — la réponse d'un profil qui regarde un pas plus loin**, ou `null` pour tout autre
+     * profil, et quand moins de deux réponses restent à comparer.
+     *
+     * Chaque réponse offerte est jouée sur une copie ({@see RiftboundLookahead} `#le-meme-pas`), et la
+     * politique du profil ({@see BestAfterStatePolicy}) garde celle dont l'état score le mieux. Le
+     * journal porte son nom et `detail.scores`, une entrée par réponse — « s'arrêter » compris.
+     *
+     * @param list<array<string, mixed>> $alternatives
+     *
+     * @return array{id: string, by: string, scores: array{scores: array<string, array{score: float, decisive: ?string}>}}|null
+     */
+    private function lookAhead(
+        GameSession $session,
+        Boardgame $board,
+        int $seat,
+        ResolvedSeatProfile $profile,
+        array $alternatives,
+    ): ?array {
+        $policy = $profile->lookahead;
+        if ($policy === null || $this->lookahead === null) {
+            return null;
+        }
+
+        $ids = [];
+        foreach ($alternatives as $alternative) {
+            if (is_string($alternative['id'] ?? null)) {
+                $ids[] = $alternative['id'];
+            }
+        }
+
+        $view = $this->lookahead->view($session, $board, $seat, $ids);
+
+        return $view === null
+            ? null
+            : ['id' => $policy->choose($view), 'by' => $policy->name(), 'scores' => [
+                'scores' => $policy->explain($view->candidates),
+            ]];
+    }
+
+    /**
+     * Les `play:` offerts pour la MÊME instance que `$chosen` — ses formes (356.2.b) et ses Locations ;
+     * vide si `$chosen` n'est pas un jeu.
+     *
+     * @param list<array<string, mixed>> $alternatives
+     *
+     * @return list<array<string, mixed>>
+     */
+    private static function formsOf(array $alternatives, string $chosen): array
+    {
+        $instance = null;
+        foreach ($alternatives as $alternative) {
+            if (($alternative['id'] ?? null) === $chosen && RiftboundTurnActions::parsePlay($chosen) !== null) {
+                $instance = $alternative['instanceId'] ?? null;
+            }
+        }
+
+        if (!is_string($instance)) {
+            return [];
+        }
+
+        return array_values(array_filter(
+            $alternatives,
+            static fn (array $alternative): bool => ($alternative['instanceId'] ?? null) === $instance
+                && is_string($alternative['id'] ?? null)
+                && RiftboundTurnActions::parsePlay($alternative['id']) !== null,
+        ));
     }
 
     /**
@@ -1786,9 +1880,14 @@ final readonly class RiftboundAdvanceSession
     ): AdvancedStep {
         $pays = $optionalCost->covered && $profile->optionalCost->pays($optionalCost->cost);
 
-        $actionId = $pays
-            ? RiftboundTurnActions::payBaseCostActionId($optionalCost->item->sourceInstanceId())
-            : RiftboundTurnActions::declineBaseCostActionId($optionalCost->item->sourceInstanceId());
+        $payId = RiftboundTurnActions::payBaseCostActionId($optionalCost->item->sourceInstanceId());
+        $declineId = RiftboundTurnActions::declineBaseCostActionId($optionalCost->item->sourceInstanceId());
+        // task-176 — seulement quand le pool couvre : sinon décliner est la seule réponse offerte.
+        $ahead = $optionalCost->covered
+            ? $this->lookAhead($session, $board, $seat, $profile, [['id' => $payId], ['id' => $declineId]])
+            : null;
+        $actionId = $ahead['id'] ?? ($pays ? $payId : $declineId);
+        $decidedBy = $ahead['by'] ?? $profile->optionalCost->name();
 
         $this->seatOffer->assertLegalPayment($actionId, $offer);
 
@@ -1802,6 +1901,7 @@ final readonly class RiftboundAdvanceSession
 
         $detail = [
             ...$outcome->detail,
+            ...($ahead['scores'] ?? []),
             ...($triggered === [] ? [] : ['triggered' => $triggered]),
         ];
 
@@ -1811,7 +1911,7 @@ final readonly class RiftboundAdvanceSession
             kind: AwaitingKind::Pay->value,
             rule: $outcome->rule,
             actionId: $outcome->actionId,
-            decidedBy: $profile->optionalCost->name(),
+            decidedBy: $decidedBy,
             alternatives: $this->seatOffer->paymentActions($offer),
             detail: $detail,
         ));
@@ -1823,7 +1923,7 @@ final readonly class RiftboundAdvanceSession
             kind: AwaitingKind::Pay->value,
             rule: $outcome->rule,
             seatIndex: $seat,
-            decidedBy: $profile->optionalCost->name(),
+            decidedBy: $decidedBy,
             detail: $detail,
         );
     }

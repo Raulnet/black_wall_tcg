@@ -1,0 +1,221 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Plugin\Riftbound\Service\GameSetup;
+
+use App\Core\Session\Entity\GameSession;
+use App\Core\Session\Entity\GameSessionSeat;
+use App\Core\Session\Entity\SeatController;
+use App\Core\Session\Exception\SessionActionRefusedException;
+use App\Plugin\Riftbound\Game\Boardgame;
+use App\Plugin\Riftbound\Game\CardInstance;
+use App\Plugin\Riftbound\Game\Cleanup\UnitMight;
+use App\Plugin\Riftbound\Game\Decision\Scoring\AfterStateView;
+use App\Plugin\Riftbound\Game\Decision\Scoring\ScoredCandidate;
+use App\Plugin\Riftbound\Game\Decision\Scoring\StateReading;
+use App\Plugin\Riftbound\Service\Simulation\RiftboundInMemoryStateWriter;
+use Symfony\Component\DependencyInjection\Attribute\Autowire;
+
+/**
+ * **Jouer une réponse sur une COPIE, et lire l'état qu'elle laisse** — le ⚖️ n°2 de la task-176, option A.
+ *
+ * <a id="le-meme-pas"></a>
+ * ## Le même pas, sur une copie qui n'écrit rien
+ *
+ * Chaque réponse offerte est appliquée par le chemin de `POST /action` ({@see RiftboundApplySessionAction}) sur
+ * une session EN MÉMOIRE dont le seul snapshot est l'état courant, recopié ; puis la partie avance
+ * ({@see RiftboundAdvanceSession}) jusqu'à ce que le pas soit **retombé** (`#retombe`). Ce sont les deux services
+ * du chemin réel, câblés sur l'écrivain en mémoire et le journal jeté (`config/services.yaml`,
+ * `#le-troisieme-advance`) — la stance de la task-36 : « une seconde façon de jouer un pas est interdite ; une
+ * seconde façon de NE PAS ÉCRIRE ne l'est pas ». Le plateau réel n'est jamais touché : la copie a sa propre
+ * graine consommée, donc la partie réelle tire ce qu'elle aurait tiré.
+ *
+ * <a id="les-deux-sieges"></a>
+ * **Dans la copie, les deux sièges jouent le défaut du plugin** (`deck_plan`) : une copie qui rejouerait
+ * `plays_everything` regarderait un pas plus loin à chaque pas — une récursion sans fond. Le défaut rend la
+ * parole et le Focus sans regarder, donc l'adversaire de la copie ne joue aucune carte de sa main.
+ *
+ * <a id="retombe"></a>
+ * ## Le pas est retombé quand le siège de tour retrouve sa Main Phase
+ *
+ * Chain vide, aucune question ouverte, aucun Showdown, aucun déclenchement en attente et aucun pas du moteur dû —
+ * ou la partie finie. Un sort joué a donc résolu, un Showdown ouvert s'est joué jusqu'au bout, une cible a produit
+ * son effet. Un garde de {@see self::MAX_STEPS} pas protège d'une copie qui ne retomberait jamais : il lit l'état
+ * où elle s'est arrêtée, et ce n'est pas un seuil de décision mais la borne d'une boucle.
+ *
+ * <a id="ce-quelle-sait"></a>
+ * **Ce que la copie sait et que le siège ne sait pas** : l'ordre du deck. Les lectures sont des COMPTES publics
+ * (points, taille de main, Might et unités du Board), mais un effet qui pioche puis joue ce qu'il a pioché
+ * produirait dans la copie ce que le vrai deck contient. C'est nommé ici plutôt que caché.
+ */
+final readonly class RiftboundLookahead
+{
+    /** La borne de la boucle de `#retombe` — jamais atteinte par une mesure de la task-176. */
+    public const MAX_STEPS = 400;
+
+    public function __construct(
+        #[Autowire(service: 'riftbound.lookahead.apply_action')]
+        private RiftboundApplySessionAction $gestures,
+        #[Autowire(service: 'riftbound.lookahead.advance_session')]
+        private RiftboundAdvanceSession $advance,
+        private RiftboundInMemoryStateWriter $writer,
+        private UnitMight $might,
+    ) {
+    }
+
+    /**
+     * Les lectures de l'état que laisse chaque réponse, dans l'ordre de l'offre ; `null` s'il reste moins de deux
+     * réponses à comparer (rien à décider).
+     *
+     * @param list<string> $actionIds
+     */
+    public function view(GameSession $session, Boardgame $board, int $seat, array $actionIds): ?AfterStateView
+    {
+        $actionIds = array_values(array_unique($actionIds));
+        if (count($actionIds) < 2) {
+            return null;
+        }
+
+        $state = json_decode(json_encode($board, \JSON_THROW_ON_ERROR), true, 512, \JSON_THROW_ON_ERROR);
+
+        $candidates = [];
+        foreach ($actionIds as $actionId) {
+            $after = $this->after($session, $state, $seat, $actionId);
+            if ($after !== null) {
+                $candidates[] = new ScoredCandidate($actionId, $this->readings($after, $seat));
+            }
+        }
+
+        return count($candidates) < 2 ? null : new AfterStateView($seat, $candidates);
+    }
+
+    /**
+     * @param array<string, mixed> $state
+     */
+    private function after(GameSession $session, array $state, int $seat, string $actionId): ?Boardgame
+    {
+        $copy = $this->copyOf($session, $state);
+
+        try {
+            $this->gestures->apply($copy, $actionId, $seat);
+        } catch (SessionActionRefusedException) {
+            // La réponse n'était pas légale sur cette copie : elle ne concourt pas (`AfterStateView`).
+            return null;
+        }
+
+        for ($steps = 0; $steps < self::MAX_STEPS; ++$steps) {
+            if ($this->settled($this->latest($copy))) {
+                break;
+            }
+
+            if ($this->advance->advance($copy) === null) {
+                break;
+            }
+        }
+
+        return $this->latest($copy);
+    }
+
+    /** `#retombe`. */
+    private function settled(Boardgame $board): bool
+    {
+        return $board->isGameOver()
+            || (
+                $board->replacementChoices()->question() === null
+                && !$board->replacementChoices()->hasReplay()
+                && $board->seatsAwaitingMulligan() === []
+                && $board->chainIsEmpty()
+                && $board->showdown() === null
+                && !$board->resolutionInProgress()
+                && $board->pendingTriggers()->isEmpty()
+                && !$this->advance->engineStepIsOutstanding($board)
+            );
+    }
+
+    /**
+     * {@see StateReading} — ce que le siège a, moins ce qu'a son adversaire.
+     *
+     * @return array<string, float>
+     */
+    private function readings(Boardgame $board, int $seat): array
+    {
+        $opponent = $board->opponentOf($seat)->index;
+        [$myMight, $myUnits] = $this->unitsOf($board, $seat);
+        [$theirMight, $theirUnits] = $this->unitsOf($board, $opponent);
+
+        return [
+            StateReading::Points->value => (float) ($board->player($seat)->points() - $board->player($opponent)->points()),
+            StateReading::Hand->value => (float) ($board->player($seat)->hand->count() - $board->player($opponent)->hand->count()),
+            StateReading::Might->value => (float) ($myMight - $theirMight),
+            StateReading::OnBoard->value => (float) ($myUnits - $theirUnits),
+        ];
+    }
+
+    /**
+     * La Might totale et le nombre des unités qu'un siège contrôle sur le Board — une carte sans Might (une rune, un
+     * équipement) n'est pas une unité (142.4.b).
+     *
+     * @return array{int, int}
+     */
+    private function unitsOf(Boardgame $board, int $seat): array
+    {
+        $cards = array_filter(
+            $board->player($seat)->base->cards(),
+            static fn (CardInstance $card): bool => $card->controllerIndex() === $seat,
+        );
+        foreach ($board->battlefields() as $battlefield) {
+            $cards = [...$cards, ...$battlefield->unitsOf($seat)];
+        }
+
+        $might = 0;
+        $units = 0;
+        foreach ($cards as $card) {
+            $value = $this->might->of($board, $card);
+            if ($value !== null) {
+                $might += $value;
+                ++$units;
+            }
+        }
+
+        return [$might, $units];
+    }
+
+    /**
+     * @param array<string, mixed> $state
+     */
+    private function copyOf(GameSession $session, array $state): GameSession
+    {
+        $copy = (new GameSession())
+            ->setMode((string) $session->getMode())
+            ->setRngSeed($session->getRngSeed())
+            ->setStatus($session->getStatus())
+        ;
+        $game = $session->getGame();
+        if ($game !== null) {
+            $copy->setGame($game);
+        }
+
+        foreach ($session->getSeats() as $seat) {
+            $copy->addSeat(
+                (new GameSessionSeat())
+                    ->setPosition($seat->getPosition())
+                    ->setController(SeatController::Cpu)
+                    ->setBehaviour(RiftboundSeatPolicyResolver::DEFAULT)
+                    ->setDeck($seat->getDeck()),
+            );
+        }
+
+        $this->writer->write($copy, Boardgame::fromArray($state));
+
+        return $copy;
+    }
+
+    private function latest(GameSession $copy): Boardgame
+    {
+        $snapshot = $this->writer->latest($copy)
+            ?? throw new \LogicException('A look-ahead copy lost its only state.');
+
+        return Boardgame::fromArray($snapshot->getState());
+    }
+}

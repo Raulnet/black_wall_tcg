@@ -95,6 +95,15 @@ final readonly class RiftboundSessionSetup implements GameSessionSetupInterface
             // client peut demander est exactement ce que `heuristic_weights` porte, donc un profil
             // retiré de `DesignedProfiles` cesse d'être offert au passage d'import suivant — il n'y
             // a pas deux listes à tenir d'accord.
+            new SeatBehaviour(
+                RiftboundSeatPolicyResolver::PLAYS_EVERYTHING,
+                'Plays everything',
+                'Le profil « Deck plan », qui regarde en plus un pas plus loin : sur chaque question où '
+                .'le moteur offre plusieurs réponses (coût optionnel, forme d\'un jeu, Reaction, cible, '
+                .'mode, case, prédiction…), il joue chacune sur une copie de la partie et garde celle '
+                .'dont l\'état score le mieux — poids `uniform`, aucun réglé. '
+                .'Un profil de mesure : le défaut reste « Deck plan ».',
+            ),
             ...$this->scoredBehaviours(),
             // task-69, ⚖️ n°2 — le MÊME profil `deck_plan` avec sa politique de Main Phase nommée
             // (`RiftboundSeatPolicyResolver` `#pourquoi-un-prefixe`). Ce sont des `behaviour` de

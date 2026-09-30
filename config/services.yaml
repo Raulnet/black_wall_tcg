@@ -89,6 +89,25 @@ services:
             $decisions: '@App\Core\Session\Service\DiscardedDecisionJournal'
             $policies: '@riftbound.simulation.seat_policies'
 
+    # <a id="le-troisieme-advance"></a>
+    # LA COPIE D'UN PAS (task-176, ⚖️ n°2 option A) — un profil qui regarde un pas plus loin joue chaque
+    # réponse offerte sur une session EN MÉMOIRE (`RiftboundLookahead`). Les deux services du chemin réel,
+    # `POST /action` puis `advance`, avec les deux mêmes collaborateurs remplacés que le simulateur — et
+    # SANS regard plus loin (`$lookahead: ~`) : une copie qui regarderait elle-même plus loin ne finirait pas.
+    riftbound.lookahead.apply_action:
+        class: App\Plugin\Riftbound\Service\GameSetup\RiftboundApplySessionAction
+        arguments:
+            $writer: '@App\Plugin\Riftbound\Service\Simulation\RiftboundInMemoryStateWriter'
+            $decisions: '@App\Core\Session\Service\DiscardedDecisionJournal'
+
+    riftbound.lookahead.advance_session:
+        class: App\Plugin\Riftbound\Service\GameSetup\RiftboundAdvanceSession
+        arguments:
+            $writer: '@App\Plugin\Riftbound\Service\Simulation\RiftboundInMemoryStateWriter'
+            $decisions: '@App\Core\Session\Service\DiscardedDecisionJournal'
+            $gestures: '@riftbound.lookahead.apply_action'
+            $lookahead: ~
+
     # <a id="le-catalogue-mutable"></a>
     # LE VECTEUR QU'UN OPTIMISEUR FAIT JOUER (task-36, tranche 2) — la SEULE mutabilité de ce
     # dossier, et elle tient parce qu'elle n'est PAS dans le graphe HTTP : ce catalogue n'est câblé

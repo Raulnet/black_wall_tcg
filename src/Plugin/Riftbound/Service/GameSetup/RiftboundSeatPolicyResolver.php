@@ -29,6 +29,7 @@ use App\Plugin\Riftbound\Game\Decision\Reaction\PassAlwaysPolicy;
 use App\Plugin\Riftbound\Game\Decision\Reaction\ReactionPolicy;
 use App\Plugin\Riftbound\Game\Decision\Reaction\ReactionPolicyCatalog;
 use App\Plugin\Riftbound\Game\Decision\Scoring\ActionScoring;
+use App\Plugin\Riftbound\Game\Decision\Scoring\BestAfterStatePolicy;
 use App\Plugin\Riftbound\Game\Decision\Scoring\SeatWeights;
 use App\Plugin\Riftbound\Game\Decision\Scoring\SeatWeightsCatalog;
 use App\Plugin\Riftbound\Game\Decision\Showdown\PassFocusAlwaysPolicy;
@@ -142,6 +143,15 @@ final readonly class RiftboundSeatPolicyResolver
      */
     public const PLAN = self::DEFAULT.':';
 
+    /**
+     * <a id="plays-everything"></a>
+     * **Le profil qui prend ce qu'on lui offre** (task-176, ⚖️ n°1 option A) : le défaut `deck_plan`, plus une
+     * politique qui regarde un pas plus loin ({@see BestAfterStatePolicy}) sur chaque question où le moteur offre
+     * plus d'une réponse. Un
+     * profil de PLUS, jamais le défaut : en faire le défaut est un ⚖️ posé à Raulnet avec la mesure de la task.
+     */
+    public const PLAYS_EVERYTHING = 'plays_everything';
+
     public function __construct(
         private DeckPlaybookLoader $playbooks,
         private ChainCriteriaFactory $chains,
@@ -199,6 +209,10 @@ final readonly class RiftboundSeatPolicyResolver
             // task-115 — le MÊME préfixe, un troisième genre qui varie.
             return $this->fromPlan($deck, $onThePlay, showdown: $showdown)
                 ?? $this->profile(new UnplayableFirstTurnPolicy(), showdown: $showdown);
+        }
+
+        if ($behaviour === self::PLAYS_EVERYTHING) {
+            return $this->playsEverything($deck, $onThePlay);
         }
 
         if ($behaviour !== self::DEFAULT) {
@@ -483,6 +497,30 @@ final readonly class RiftboundSeatPolicyResolver
      * Le préfixe qu'un critère de chaîne porte, exposé pour que l'écran puisse dire *pourquoi* un
      * siège a gardé sans réinterpréter un nom.
      */
+    /** `#plays-everything` — le défaut, et le regard d'un pas plus loin. */
+    private function playsEverything(?Deck $deck, bool $onThePlay): ResolvedSeatProfile
+    {
+        $base = $this->fromPlan($deck, $onThePlay) ?? $this->profile(new UnplayableFirstTurnPolicy());
+
+        return new ResolvedSeatProfile(
+            mulligan: $base->mulligan,
+            mainPhase: $base->mainPhase,
+            payment: $base->payment,
+            reaction: $base->reaction,
+            showdown: $base->showdown,
+            target: $base->target,
+            choice: $base->choice,
+            orderTriggers: $base->orderTriggers,
+            optionalCost: $base->optionalCost,
+            mode: $base->mode,
+            predict: $base->predict,
+            location: $base->location,
+            planSlug: $base->planSlug,
+            planVersion: $base->planVersion,
+            lookahead: BestAfterStatePolicy::uniform(),
+        );
+    }
+
     public function chainCriterionPrefix(): string
     {
         return ChainDistanceCriterion::NAME;
