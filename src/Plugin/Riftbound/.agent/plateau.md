@@ -45,6 +45,14 @@ qu'il dessine déjà (une instance, une case, un rang servi) ; `POST /action` v�
   menu est une **seconde porte**, jamais un remplacement : un parcours vérifie que les deux chemins
   écrivent la même ligne de journal.
 
+<a id="un-sort-glisse-sur-une-case"></a>
+**Un sort glissé sur une case part sans destination** (355.2, task-178) : quand `gestures` de la carte de main porte
+un `play` offert SANS `destination` — la forme que le serveur donne à un sort —, le dépôt compose `play:{instance}`
+quelle que soit la case (`drag.js` `#un-sort-na-pas-de-case`) ; la case n'est pas une Location, le ciblage (355.8)
+vient par la question servie. Une carte que l'offre ne porte pas compose depuis la case et le moteur dit pourquoi il
+refuse ; aucun dépôt ne retente une seconde forme. Le menu contextuel compose la même chose depuis
+`gesture.destination`.
+
 **Une inversion est nommée, isolée et éprouvée dans les deux sens** — la seule du dossier où le
 front **convertit** ce qu'il envoie : la liste des déclenchements est en ordre de **RÉSOLUTION**
 (340.1 résout du plus récent) et l'identifiant `order:{rangs}` en ordre de **PLACEMENT** (383.3.d).

@@ -189,6 +189,73 @@ pendant le Showdown.
 `ShowdownViewFactory.php`, `RiftboundReactionAction.php` (la fenêtre de la 338.1, le précédent),
 `RiftboundActivatedAdds.php`, `RunePoolPayment.php`, `public/js/session/drag.js` (`#la-case-compose`),
 `move.js`, `.agent/moteur/03-fenetres-continuations-et-regards.md` (`#le-smart-pass`).
+
+<a id="livree-e2"></a>
+### Entrée 2 — Livrée (2026-09-30)
+
+`Gust` se paie et se joue pendant le Showdown du rang 123, et renvoie `Daring Poro` dans la main de son propriétaire :
+
+1. **le moteur offre les taps au Focus** (164.2.a, 164.2.b, 347.1, 429.3) : `RiftboundTurnActions::forShowdown()`
+   énumère les quatre `add:` du plateau par l'émetteur de la Main Phase et du paiement (`#un-seul-emetteur-add`),
+   après la passe et avant la main, sous la règle 347.1 (`#les-taps-du-showdown`) ; `RiftboundShowdownAction` les
+   exécute par `RiftboundAddAbilityAction`, lu dans le même ordre que `ShowdownViewFactory` les classe (genre `Add`,
+   `#lordre`). Au texte : la 429.2 résout un Add dès sa finalisation et la 429.2.a ne fait passer ni Priority ni
+   Focus — **un tap n'est pas un « Play » de la 347.1.b**, il n'appelle pas `somethingWasPlayed()`
+   (`#un-tap-nest-pas-un-play`) ;
+2. **un tap n'est pas une réponse** : `RiftboundTurnActions::answersIn()` retire les `add:` du compte que le Smart Pass
+   (`nothingButThePass()`) et `only_legal_action` (`RiftboundAdvanceSession::showdownWindow()`) lisent, et
+   `ShowdownView::firstAnswer()` saute le genre `Add` — le CPU ne tape jamais d'avance, sa politique de Showdown est
+   inchangée ;
+3. **l'écran** : un sort que l'offre joue sans Location compose `play:{instance}` quelle que soit la case du dépôt
+   (`drag.js` `#un-sort-na-pas-de-case`, `unlocatedPlay()`), et le ciblage (355.8) vient par la question servie. Le
+   menu contextuel composait déjà la même chose depuis `gesture.destination` ;
+4. **la partie 303 rejouée** : `GameSessionShowdownGustTest` (deux taps, `play:` sans destination, cible, Daring Poro
+   renvoyé ; et `play:…:battlefield:0` reste refusé — le moteur est strict, l'écran compose juste), le trait
+   `ReplaysSession303` que l'entrée 1 partage désormais, le plateau pré-monté `reaction-en-showdown` et le parcours
+   `session-showdown-reaction.spec.js` (clic sur deux runes, glissé de Gust sur le Battlefield 0, clic sur la cible).
+
+**Écarts au diagnostic et au cadrage, nommés.** (a) **La fenêtre de Réactions de la 338.1 n'offre pas les taps
+non plus** : `forReactionWindow()` n'a jamais énuméré les `add:`, le « précédent » n'existait pas. Le cadrage borne
+l'entrée au Showdown ; la 338.1 garde le même défaut (taper puis jouer une Reaction en réponse à un sort est refusé,
+jouer puis payer sous l'attente `pay` passe), **ouvert et nommé** — sa correction toucherait `BestScoreReactionPolicy`,
+qui note chaque candidate. (b) **Aucune double tentative n'existe dans `drag.js`** : les paires 61 → 62 et 231 → 232
+de la 303 sont Raulnet qui relâche la carte ailleurs ; rien à retirer, et le docblock dit désormais qu'un dépôt
+compose UN identifiant. (c) **Le sort se reconnaît à l'OFFRE, pas au type** : le champ servi sur la carte de main est
+`types` (les classifications, `RiftboundHandView`), mais en tirer « pas de Location » ferait appliquer la 355.2 au
+navigateur ; `gestures` porte déjà un `play` offert sans `destination` exactement pour un sort. Une carte non offerte
+compose depuis la case et le refus dit pourquoi. (d) **La 303 porte un retour arrière** : les rangs 49 à 69 sont une
+branche reprise (le snapshot 72 recopie le 26, `rolled_back_from`), exclue du rejeu ; la défausse de `Flame Chompers`
+ouvre maintenant sa question (entrée 1), déclinée pour retrouver l'état de la 303. (e) Le CPU passe le Focus le
+premier au rang 123 (`only_legal_action`), le siège humain le reçoit ensuite — la chronologie du diagnostic tient.
+
+<a id="mesures-178-e2"></a>
+### Entrée 2 — Mesures
+
+| Mesure | Avant (main `e7851392`) | Après (E2-T1 `79828c17`, `src/` identique à E2-T3 `6946df44`) | Écart |
+|---|---|---|---|
+| `make effects-coverage` — jouables / sans effet / refusées | 173 / 735 / 272 (4 inertes) | 173 / 735 / 272 (4 inertes) | nul — sortie identique ligne à ligne (263 lignes) |
+| `riftbound:game:measure --no-debug`, `Lux Proving Grounds` / `Garen Proving Grounds`, 30 parties | 12-18 / 21 614, taps 5 441, 30/30 | 12-18 / 21 614, taps 5 441, 30/30 | nul, 0 gel, demi-tours par graine identiques |
+| `riftbound:game:measure --no-debug`, `Lux Proving Grounds` / `Annie Proving Grounds`, 30 parties | 22-8 / 25 927, taps 5 728, 30/30 | 22-8 / 25 927, taps 5 728, 30/30 | nul, 0 gel, demi-tours par graine identiques |
+| `make test` | 3 979 | 3 985 (+6 : `ShowdownRuneTapsTest` 4, `GameSessionShowdownGustTest` 2) | +6 |
+| `make js-test` | 282 | 284 (+2, `session-drag.test.js`) | +2 |
+
+**Pourquoi rien ne bouge** : aucune carte ne change de verdict (le compilateur n'est pas touché), et le CPU ne tape
+jamais dans un Showdown — `firstAnswer()` saute le genre `Add` et `answersIn()` garde `only_legal_action` et le Smart
+Pass sur le même compte qu'avant. La seconde paire est `Lux` / `Annie` parce qu'`Annie Proving Grounds` porte `Gust`
+et que `Lux` porte deux `Stupefy` jouables en Showdown.
+
+**Trouvé en choisissant la seconde paire, hors périmètre** : `Lux Proving Grounds` / `Jinx Champion Deck Origin` (la
+liste de la 303) GÈLE sur main `e7851392`, graine 18 — « *Rule 444: seat 1 is a CPU seat and left a Pending Chain
+Item nothing can pay* » (`RiftboundAdvanceSession`), rejouable par `riftbound:game:measure --deck1="Lux Proving
+Grounds" --deck2="Jinx Champion Deck Origin" --seed=18`. Il précède cette entrée ; non diagnostiqué ici.
+
+<a id="journal-e2"></a>
+### Entrée 2 — Journal des .agent
+
+- `src/Plugin/Riftbound/.agent/moteur/03-fenetres-continuations-et-regards.md#les-taps-du-showdown` (nouvelle ancre)
+  et `#le-smart-pass` réécrit au présent : le Showdown offre les taps, et le Smart Pass lit les réponses ;
+- `src/Plugin/Riftbound/.agent/plateau.md#un-sort-glisse-sur-une-case` : le glissé d'un sort sur une case.
+
 ## Entrée 3 — Choisir le comportement du CPU à la création d'une partie (décision Raulnet, 2026-09-30)
 
 **Le fait.** En test, le CPU par défaut (`deck_plan`) ne joue que le Battlefield 0 : sa politique de

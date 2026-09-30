@@ -17,9 +17,11 @@ et le Showdown (347.2, Focus). Quatre bornes :
   aussi l'état (354.1) et n'est pas une fenêtre — c'est un DEVOIR (337.1), et personne n'y détient
   Priority (312.1.b). Une **résolution suspendue** (419.3) n'en est pas une non plus
   (`RiftboundSeatOffer::smartPasses()` `#ni-la-419-3`) ;
-- **il lit la LISTE ENTIÈRE de la fenêtre**, pas une liste de cartes : la 338.1.a et la 347.1
-  écrivent « *Play a Card **or Activated Ability*** », donc « une seule action, la passe » se lit
-  « rien à répondre » **quel que soit le genre de la réponse** ;
+- **il lit les RÉPONSES de la fenêtre**, pas une liste de cartes : la 338.1.a et la 347.1
+  écrivent « *Play a Card **or Activated Ability*** », donc « une seule réponse, la passe » se lit
+  « rien à répondre » **quel que soit le genre de la réponse**. Les taps de la Base n'en sont pas
+  (429.2.a, `#les-taps-du-showdown`) : `RiftboundTurnActions::answersIn()` les écarte, et
+  `only_legal_action` compte la même liste ;
 - **il ne juge aucune réponse**, et **il ne regarde pas le contrôleur du siège** — ça se lit dans
   `game_session_seats`, pas sur un plateau. Un siège CPU garde son chemin **et sa ligne de journal**,
   dont `alternatives` porte ce qu'il a **décliné** ;
@@ -34,6 +36,19 @@ fuite d'information du §47, sans objet en solo contre un CPU, à rouvrir le jou
 **Trois passes, trois identifiants, et les confondre est une faute de règle** : `pass` finit une
 phase (305), `chain:pass_priority` rend la parole sur la Chain (339), `showdown:pass_focus` fait
 tourner le Focus — et c'est elle seule que la 347.2.a compte pour fermer la fenêtre.
+
+<a id="les-taps-du-showdown"></a>
+**LE SIÈGE QUI A LE FOCUS TAPE SES RUNES PENDANT UN SHOWDOWN** (164.2, 347.1, 429.3). Les deux
+capacités d'une rune sont `[Reaction]`, donc legally timed, et la 429.3 les ouvre avant l'annonce
+d'une carte : `forShowdown()` offre les quatre `add:` du plateau (épuiser, recycler, et les deux
+annulations) par l'émetteur de la Main Phase (`#un-seul-emetteur-add`), juste après la passe, sous la
+347.1 ; `RiftboundShowdownAction` les exécute par `RiftboundAddAbilityAction`, et `ShowdownViewFactory`
+les classe `Add`. **Un tap n'est pas un « Play » de la 347.1.b** : la 429.2 le résout sur-le-champ,
+aucune Chain ne s'ouvre, la 429.2.a garde le Focus au siège et la suite de passes de la 347.2.a ne
+bouge pas. **Aucune politique ne tape d'avance** : `ShowdownView::firstAnswer()` saute le genre `Add`,
+et un CPU paie sous l'attente `pay` (`most_runes_ready`). La fenêtre de Reactions de la 338.1 n'offre
+pas encore les taps — le même défaut, nommé et ouvert :
+[task-178](../../../../../docs/tasks/task-178-les-retours-du-test-en-live.md#livree-e2).
 
 <a id="un-lot-nest-pas-un-pas"></a>
 **UN LOT DE DÉCLENCHEMENTS QUI ATTEND SON ORDRE N'EST PAS UN PAS DU MOTEUR** (383.3.d).
