@@ -87,6 +87,9 @@ Chaque profil modifie le comportement global de l'arbre :
 trois colonnes n'existent pas en base, faute de `BehaviorTree` pour les lire
 (`src/Core/AI/Entity/AiProfile.php` `#ce-qu-elle-ne-porte-pas`) — [task-31](../docs/tasks/task-31-card-scorer.md#journal-des-agent).
 
+**Un profil de plus regarde un pas plus loin** : `plays_everything` joue chaque réponse offerte sur une copie de la
+partie et la note par des lectures d'état, poids `uniform` — [ADR 0103](../docs/adr/0103-un-profil-regarde-un-pas-plus-loin-sur-une-copie.md).
+
 ## DeckProfile
 
 Calculé une fois avant la partie par `DeckAnalyzer` (implémenté par chaque plugin).

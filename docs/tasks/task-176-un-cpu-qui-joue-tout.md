@@ -316,6 +316,21 @@ tableau d'entrée (`#entree-176`), score et pas.
 **Ce que le regard coûte** : une partie où un siège regarde plus loin prend ~1,5× le temps d'une référence (Lux /
 Garen : 413 s contre 272 s pour 30 parties, `--no-debug`).
 
+<a id="defaut-176"></a>
+### ⚖️ du défaut — posé à Raulnet, non tranché
+
+**Faut-il faire de `plays_everything` le défaut du plugin ?** Les chiffres sont ceux de `#sortie-176`, sans verdict :
+
+- **A — garder `deck_plan`** : les références et les plateaux e2e ne bougent pas ; `plays_everything` reste un
+  profil de mesure, sélectionnable par `cpu:plays_everything` et à l'écran de création.
+- **B — `plays_everything` devient le défaut** : sur les mêmes decks aux mêmes sièges, le siège 1 passe de 93 à 122
+  victoires sur 270, le siège 2 de 177 à 176 ; `Lux Proving Grounds` passe de 12-18 à 28-2, `Endless Jinx` de 10-20
+  à 19-11, `Voilbear` (contre `Orn`) de 15-15 à 21-9, `Jayce` de 10-20 à 8-22. **Ce que B coûte** : ~1,5× le temps
+  d'une partie CPU ; neuf références CPU et les plateaux e2e à re-dériver ; des poids `uniform` qui n'ont jamais été
+  réglés ; une copie qui connaît l'ordre du deck (`RiftboundLookahead` `#ce-quelle-sait`). **Ce que B ne heurte PAS** :
+  l'[ADR 0090](../adr/0090-le-defaut-ne-nomme-pas-un-profil-measured.md) — `plays_everything` n'est pas un profil
+  `measured`, il existe dans toute base fraîche.
+
 <a id="couverture-176"></a>
 ### La couverture — `make effects-coverage` et par Set, rejouées après
 
