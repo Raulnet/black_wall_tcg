@@ -427,6 +427,51 @@ dans une politique), et ajouter la paire aux références (30 parties, 0 gel). L
 ont eu deux causes déjà vues : un Limited Play resté Pending sans cible ni coût (Promising Future), et
 une copie qui payait après avoir joué. Vérifier d'abord si celui-ci en est une troisième forme ou l'une
 des deux.
+
+<a id="mesures-178-e5"></a>
+### Entrée 5 — Mesures
+
+#### E5-T1 — le diagnostic, avant le correctif (branche à `e888cfbc`, `src/` du moteur de Play identique à main `2923a96f`)
+
+**Rejoué** : `riftbound:game:measure --no-debug --deck1="Lux Proving Grounds" --deck2="Jinx Champion Deck Origin"
+--seed=18` lève « *Rule 444: seat 1 is a CPU seat and left a Pending Chain Item nothing can pay* »
+(`RiftboundAdvanceSession`, attente `pay`) au rang 485 de la session, tour 16, Main Phase du siège 1.
+
+**Ce que le dernier snapshot (rang 484) et le journal portent** :
+
+| Rang | Ce qui s'est passé |
+|---|---|
+| 478-481 | le siège 1 tape quatre runes (`add:exhaust:p1:ven-r05:0/5/3/1`) : Rune Pool **4 Energy**, une rune encore prête (`p1:ven-r05:2`) ; la main porte **deux** cartes, `Brazen Buccaneer` (ogn-002-298) et `Void Seeker` (ogn-024-298) |
+| 482 | `play:p1:ogn-002-298:1:base:additional` — la forme DÉCLARÉE : « *As you play me, you may discard 1 as an additional cost. If you do, reduce my cost by [2]* » (356.2.b.1, 356.4.f), 6 Energy → **4** ; l'item est Pending, l'arrêt du coût additionnel s'ouvre (416.3) |
+| 483 | `choice:0:p1:ogn-024-298:1` — la défausse désigne `Void Seeker` (422.1.a) : la main est **vide**, le coût additionnel est payé (357.2), `facts.additional_cost_paid: true` |
+| 484 | le pas du moteur `chain:activation_cost_paid` referme l'arrêt et **laisse l'item Pending** |
+| 485 | l'attente `pay` du siège CPU : `pendingPaymentOptions()` rend `[{sources: []}]` — « le pool couvre déjà » —, donc aucune rune à taper, et le pas lève |
+
+L'item : `p1:ogn-002-298:1`, `status: pending`, `choices: {location: base, additional: true}`,
+`facts: {additional_cost_paid: true}`. `pendingCost()` le chiffre à **4 Energy** (domaine Fury, 0 Power) ; le pool
+porte **4 Energy** : il couvre.
+
+**La cause** : `RiftboundPaymentAction::completeActivationCost()` (`#une-carte-aussi`) n'achève la carte que si
+`RiftboundPlayableCards::pending()` la relit JOUABLE ; `pending()` la ré-énumère par `among()`, qui la chiffre
+d'abord NUE — **6 Energy**, que 4 Energy et une rune prête ne couvrent pas — puis sous sa forme déclarée par
+`declaredOnlyTotal()`, qui **revérifie que le coût additionnel est payable** : « *discard 1* » demande une carte
+en main hors la carte jouée, et la main est vide… **parce que la défausse vient d'être payée**. `pending()` rend
+donc `null`, l'arrêt se referme sans rien achever, et l'item reste Pending sur un pool qui le couvre — ni le
+chemin de la 444 (plus rien à taper) ni celui du pas du moteur (qui ne repasse pas) ne le finalisent.
+
+Règles, relues dans le texte : 356.2.b.1 (un optionnel se paie parce qu'il a été choisi à l'étape 2), **356.4.f.1**
+(« *An optional additional cost was "paid" if the player made the decision to pay it* »), 357.2 (les coûts non
+standard se paient à l'étape 4), 422.1 (la défausse part de la main), 444 / 444.2.c (le pool couvre, rien à taper).
+Le coût payé est redemandé comme s'il ne l'était pas.
+
+**Une troisième forme**, ni le Limited Play Pending sans cible ni coût (175), ni la copie qui payait après avoir joué
+(176) : **un coût additionnel optionnel déjà PAYÉ, revérifié à la relecture de son item Pending**. Le précédent
+exact est dans le même fichier : pour un coût additionnel OBLIGATOIRE qui désigne, `among()` ne revérifie pas une
+carte déjà sur la Chain (« *Une carte déjà sur la Chain a PAYÉ sa désignation* », task-156) — le chemin optionnel
+(`declaredOnlyTotal()`, task-151) n'a pas reçu la même garde. Il ne se voit que quand les deux conditions se
+cumulent : la forme nue n'est pas payable (sinon `among()` rend la carte par elle, `#le-total-survit-a-l-offre`) et
+payer le coût additionnel a épuisé ce qu'il demandait (la dernière carte de la main, l'XP, la dernière unité
+buffée).
 ## Entrées suivantes
 
 *(à ajouter au fil des parties, une section par défaut, avec le numéro de session et la décision)*
