@@ -58,6 +58,7 @@
  * geste reste celui de la désignation : ce module ne compose ni n'envoie aucun identifiant.
  */
 
+import { face } from './cards.js';
 import { seatName } from './translate.js';
 
 /** Les touches qui activent un `role="button"` — la promesse que le gabarit a posée. */
@@ -94,6 +95,10 @@ export class TrashDrawer {
         /* Les sièges du dernier état, et le siège que le tiroir montre (`#on-y-designe`). */
         this.seats = [];
         this.shown = null;
+        /* La question qui désigne dans un Trash, servie (`#je-regarde-je-choisis`), ou `null`. */
+        this.question = null;
+        /* Le filtre par type — une commodité d'AFFICHAGE, jamais un état de partie. */
+        this.filter = null;
     }
 
     /** Les deux écoutes, déléguées depuis `#board` : les cases sont reconstruites à chaque état. */
@@ -117,6 +122,7 @@ export class TrashDrawer {
      */
     render(data) {
         this.seats = data?.projection?.seats ?? [];
+        this.question = trashQuestion(data?.projection ?? null);
 
         // Le tiroir ouvert suit l'état : sa liste est celle du Trash SERVI, pas celle de l'ouverture.
         if (this.shown !== null && this.host?.classList.contains('show')) {
@@ -158,6 +164,23 @@ export class TrashDrawer {
         }
     }
 
+    /**
+     * Filtrer EN PLACE : les nœuds gardent les marques que la désignation vient de poser, là où un
+     * rendu neuf les effacerait jusqu'à l'état suivant.
+     */
+    applyFilter(type) {
+        this.filter = type;
+        for (const item of this.body?.querySelectorAll('.rb-trash__item') ?? []) {
+            const types = JSON.parse(item.dataset.types ?? '[]');
+            item.hidden = type !== null && !types.includes(type);
+        }
+        for (const chip of this.body?.querySelectorAll('[data-trash-filter]') ?? []) {
+            const active = (chip.dataset.trashFilter || null) === type;
+            chip.classList.toggle('is-active', active);
+            chip.setAttribute('aria-pressed', String(active));
+        }
+    }
+
     /** Poser le Trash servi d'un siège dans le tiroir, sans l'ouvrir. */
     fill(seatIndex) {
         const seat = this.seats.find((row) => row?.index === seatIndex) ?? null;
@@ -169,20 +192,68 @@ export class TrashDrawer {
             this.title.textContent = `Trash — ${seatName(this.seats, seatIndex)}`;
         }
 
-        this.body?.replaceChildren(cards.length === 0 ? empty() : list(cards));
+        if (cards.length === 0) {
+            this.body?.replaceChildren(empty());
+
+            return;
+        }
+
+        const candidates = new Set(this.question?.candidates ?? []);
+        const asked = cards.some((card) => candidates.has(card.instanceId));
+        this.body?.replaceChildren(
+            ...(asked ? [askBand(this.question)] : []),
+            filters(cards, this.filter, (type) => this.applyFilter(type)),
+            list(cards, this.filter),
+        );
     }
 }
 
 /**
- * La liste, **du dessus vers le fond**.
+ * <a id="je-regarde-je-choisis"></a>
+ * **Ce que la question ouverte demande dans un Trash** (task-177, ⚖️ n°12 Trash A) — lu sur
+ * `awaiting` SERVI, jamais deviné : les candidates d'une attente `choice` ou `target`, sa règle et ce
+ * qui reste. `null` quand aucune question n'est ouverte. Le bandeau n'existe qu'avec une question qui
+ * désigne dans CE Trash : c'est ce qui distingue « je regarde » de « je choisis ».
  *
- * Un `<ol>` sans marqueur : l'ordre du Trash est une information (359.3.d y empile les sorts
- * résolus) et le balisage doit le dire, mais un numéro affiché se lirait comme un rang de jeu qu'il
- * n'est pas — c'est le commentaire que `rb-bd-play.css` porte déjà sur `.rb-trash__list`.
+ * @param   {?object} projection
+ * @returns {?{candidates: Array<string>, rule: ?string, remaining: ?number}}
  */
-function list(cards) {
+export function trashQuestion(projection) {
+    const awaiting = projection?.awaiting ?? null;
+    const candidates = awaiting?.detail?.candidates;
+    if (!Array.isArray(candidates) || awaiting?.seat !== projection?.viewerSeat) {
+        return null;
+    }
+
+    return {
+        candidates: candidates.map((candidate) => candidate?.instanceId).filter((id) => typeof id === 'string'),
+        rule: awaiting.rule ?? null,
+        remaining: typeof awaiting.detail.remaining === 'number' ? awaiting.detail.remaining : null,
+    };
+}
+
+/**
+ * Les types présents dans ce Trash, dans l'ordre où ils apparaissent — les chips du filtre.
+ *
+ * @param   {Array<{types?: Array<string>}>} cards
+ * @returns {Array<string>}
+ */
+export function trashTypes(cards) {
+    return [...new Set((cards ?? []).flatMap((card) => (Array.isArray(card?.types) ? card.types : [])))];
+}
+
+/**
+ * La GRILLE, **du dessus vers le fond** (task-177, ⚖️ n°12 Trash A).
+ *
+ * Une face par carte (on parcourt un Trash de trente à l'image, pas à la ligne) et son nom dessous.
+ * L'élément porte l'instance — c'est lui que la désignation marque (`#on-y-designe`) — et la face ne
+ * la porte PAS : deux nœuds de la même instance feraient désigner deux fois. Un `<ol>` : l'ordre du
+ * Trash est une information (359.3.d), la première carte est celle du dessus. Les non-éligibles n'ont
+ * aucun style (§12.13, décision 4).
+ */
+function list(cards, filter) {
     const node = document.createElement('ol');
-    node.className = 'rb-trash__list';
+    node.className = 'rb-trash__list rb-trash__grid';
 
     node.append(...[...cards].reverse().map((card) => {
         const item = document.createElement('li');
@@ -197,13 +268,46 @@ function list(cards) {
         if (typeof card?.name === 'string') {
             item.dataset.cardName = card.name;
         }
+        item.dataset.types = JSON.stringify(Array.isArray(card?.types) ? card.types : []);
+        item.hidden = filter !== null && !(card?.types ?? []).includes(filter);
+        const { instanceId: _instance, ...pictured } = card ?? {};
         item.append(
+            face(pictured),
             text('rb-trash__name', card?.name ?? card?.cardId ?? '—'),
-            text('rb-trash__id', card?.cardId ?? ''),
         );
 
         return item;
     }));
+
+    return node;
+}
+
+/** Les chips du filtre par type (`.rb-filter-chip`, §15.7) — « tout » d'abord. */
+function filters(cards, active, choose) {
+    const types = trashTypes(cards);
+    const node = document.createElement('div');
+    node.className = 'rb-trash__filters';
+    for (const type of [null, ...types]) {
+        const chip = document.createElement('button');
+        chip.type = 'button';
+        chip.className = `rb-filter-chip${type === active ? ' is-active' : ''}`;
+        chip.dataset.trashFilter = type ?? '';
+        chip.setAttribute('aria-pressed', String(type === active));
+        chip.append(text('rb-filter-chip__key', 'type'), ' ', type ?? 'tout');
+        chip.addEventListener('click', () => choose(type));
+        node.append(chip);
+    }
+
+    return node;
+}
+
+/** Le bandeau de la question : on CHOISIT ici, une carte par clic, et il en reste N. */
+function askBand(question) {
+    const node = document.createElement('p');
+    node.className = 'rb-trash__ask';
+    node.dataset.trashAsk = '';
+    const remaining = question.remaining === null ? '' : ` — reste ${question.remaining}`;
+    node.append(`Désignez une carte${remaining} · un clic répond une fois `, text('rb-ruleref', question.rule ?? ''));
 
     return node;
 }

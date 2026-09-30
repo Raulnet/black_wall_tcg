@@ -233,6 +233,51 @@ const KINDS = {
 export const HEAD = { title: 'Chain', order: 'résout du haut' };
 
 /**
+ * <a id="les-choix-en-puces"></a>
+ * **Les choix d'un item, une puce chacun** (task-177, ⚖️ n°12 pile A). `items[].choices` est servi
+ * depuis toujours (355) et ne se voyait nulle part : « qui vise quoi » ne se lisait que dans le
+ * journal. La puce NOMME ce que l'écran dessine déjà — `nameOf(instanceId)` lit le `data-card-name`
+ * du nœud de l'instance, `placeOf(id)` le nom du Battlefield —, jamais une description composée ici.
+ * Une clef que ce module ne connaît pas s'imprime telle quelle : un identifiant du moteur, jamais
+ * un mot inventé.
+ *
+ * Pure et exportée : les deux lectures du DOM sont injectées.
+ *
+ * @param   {?Object<string, *>} choices `items[].choices`
+ * @param   {(instanceId: string) => string} nameOf
+ * @param   {(location: string) => string} placeOf
+ * @returns {Array<{key: string, label: string, value: string, targets: Array<string>}>}
+ */
+export function choiceChips(choices, nameOf = (id) => id, placeOf = (id) => id) {
+    if (choices === null || typeof choices !== 'object') {
+        return [];
+    }
+
+    return Object.entries(choices).flatMap(([key, value]) => {
+        const verb = key.split(':')[0];
+        const ids = typeof value === 'string' ? [value] : (Array.isArray(value) ? value.filter((v) => typeof v === 'string') : []);
+
+        if (verb === 'target') {
+            return ids.length === 0 ? [] : [{ key, label: 'cible', value: ids.map(nameOf).join(', '), targets: ids }];
+        }
+        if (verb === 'location') {
+            return typeof value === 'string' ? [{ key, label: 'lieu', value: placeOf(value), targets: [] }] : [];
+        }
+        if (verb === 'mode') {
+            return [{ key, label: 'mode', value: String(typeof value === 'number' ? value + 1 : value), targets: [] }];
+        }
+        if (value === true) {
+            return [{ key, label: '+', value: `[${key.charAt(0).toUpperCase()}${key.slice(1)}]`, targets: [] }];
+        }
+        if (value === false || value === null) {
+            return [];
+        }
+
+        return [{ key, label: key, value: ids.length > 0 ? ids.map(nameOf).join(', ') : String(value), targets: ids }];
+    });
+}
+
+/**
  * Ce que dit une résolution ARRÊTÉE — voir « [la résolution arrêtée](#la-resolution-arretee) ».
  *
  * La règle est la **419.3**, celle qui permet à une résolution de s'arrêter ; la 422.1.a est celle
@@ -523,7 +568,7 @@ export class ChainView {
             return;
         }
 
-        this.draw(items, viewer, projection?.seats ?? []);
+        this.draw(items, viewer, projection?.seats ?? [], projection?.chain?.passes ?? 0);
     }
 
     /** L'hôte redevient vide et `hidden`, et le voile s'éteint avec lui (330.1). */
@@ -545,18 +590,22 @@ export class ChainView {
      * réponse de la 422.1.a fait descendre `remaining` sans rien changer d'autre, et la ligne
      * doit suivre.
      */
-    draw(items, viewer, seats) {
+    draw(items, viewer, seats, passes = 0) {
+        this.seats = seats;
         this.host.hidden = false;
         this.veil(true);
 
+        // task-177 — la clef porte aussi les CHOIX : un item Pending gagne sa cible pendant qu'il
+        // attend (355.8), et la puce doit suivre (`#les-choix-en-puces`).
         const keys = items.map(
-            (item) => `${item.instanceId}|${item.status}|${item.suspended?.remaining ?? ''}`,
+            (item) => `${item.instanceId}|${item.status}|${item.suspended?.remaining ?? ''}|${JSON.stringify(item.choices ?? {})}`,
         );
+        keys.push(`passes:${passes}`);
 
         if (this.rendered === null || keys.join('\n') !== this.rendered.join('\n')) {
             this.rendered = keys;
             this.host.replaceChildren(
-                head(),
+                head(passes),
                 ...displayOrder(items).map((row) => this.entry(row, seats)),
             );
         }
@@ -583,6 +632,58 @@ export class ChainView {
 
         if (node !== null) {
             node.hidden = !shown;
+        }
+    }
+
+    /** Le nom qu'un nœud du plateau porte pour cette instance, ou l'instance elle-même. */
+    nameOfInstance(instanceId) {
+        // 355.9.a — un JOUEUR désigné (`player:{siège}`) se nomme par son siège servi.
+        const seat = /^player:(\d+)$/.exec(instanceId)?.[1] ?? null;
+        if (seat !== null) {
+            return seatName(this.seats ?? [], Number(seat));
+        }
+
+        for (const node of this.board.querySelectorAll('[data-instance-id]')) {
+            if (node.dataset.instanceId === instanceId && node.dataset.cardName) {
+                return node.dataset.cardName;
+            }
+        }
+
+        return instanceId;
+    }
+
+    /** Le nom d'une Location : `base`, ou le Battlefield que la case nomme. */
+    nameOfPlace(location) {
+        if (location === 'base') {
+            return 'Base';
+        }
+        const index = /^battlefield:(\d+)$/.exec(location)?.[1] ?? null;
+        const field = index === null ? null : this.board.querySelector(`[data-battlefield="${index}"]`);
+
+        return field?.dataset.battlefieldName ?? location;
+    }
+
+    /**
+     * <a id="survoler-un-item"></a>
+     * Survoler un item marque sa SOURCE (`.fx-source`, §12.13 : elle explique) et ses CIBLES
+     * (`.fx-chain-target`) sur le plateau. Une classe à elle pour les cibles et non `.fx-target`,
+     * que la désignation pose et retire : le survol n'a pas le droit d'effacer une question ouverte.
+     */
+    highlight(source, targets) {
+        for (const node of this.board.querySelectorAll('[data-chain-hover]')) {
+            node.classList.remove('fx-chain-source', 'fx-chain-target');
+            delete node.dataset.chainHover;
+        }
+
+        for (const node of this.board.querySelectorAll('[data-instance-id]')) {
+            if (node.closest('[data-chain]') !== null) {
+                continue;
+            }
+            const id = node.dataset.instanceId;
+            if (id === source || targets.includes(id)) {
+                node.classList.add(id === source ? 'fx-chain-source' : 'fx-chain-target');
+                node.dataset.chainHover = '';
+            }
         }
     }
 
@@ -618,7 +719,28 @@ export class ChainView {
             + (next ? ' is-next' : '');
 
         node.append(span('rb-chain__ord', String(ordinal)), this.identity(item, seats));
+
+        // ⚖️ n°12 (task-177) — ce que l'item a choisi, en puces (`#les-choix-en-puces`).
+        const chips = choiceChips(item.choices, (id) => this.nameOfInstance(id), (id) => this.nameOfPlace(id));
+        if (chips.length > 0) {
+            const row = document.createElement('div');
+            row.className = 'rb-chain__choices';
+            row.append(...chips.map((chip) => {
+                const node = span('rb-chain__choice', '');
+                node.dataset.choice = chip.key;
+                node.append(span('rb-chain__choice-k', chip.label), ' ', chip.value);
+
+                return node;
+            }));
+            node.append(row);
+        }
         node.append(state(status.word, status.rule));
+
+        // Au survol, la source et les cibles se marquent SUR LE PLATEAU (`#survoler-un-item`).
+        const targets = chips.flatMap((chip) => chip.targets);
+        const source = item.source?.instanceId ?? null;
+        node.addEventListener('pointerenter', () => this.highlight(source, targets));
+        node.addEventListener('pointerleave', () => this.highlight(null, []));
 
         if (suspended !== null) {
             // Une SECONDE ligne et pas un mot qui remplacerait le premier : les deux faits sont
@@ -752,10 +874,12 @@ export class ChainView {
  * « résout du haut » est écrit **en toutes lettres** parce que §12.13 refuse la flèche seule : elle
  * se lit aussi bien « A puis B » que « B nourrit A », et la 340.1 n'a qu'une réponse.
  */
-function head() {
+function head(passes = 0) {
     const node = document.createElement('div');
     node.className = 'rb-chain__head';
-    node.append(span('', HEAD.title), span('rb-chain__order', HEAD.order));
+    // 339.1 (task-177) — combien ont passé d'affilée : ce qui dit que la résolution est proche.
+    const title = passes > 0 ? `${HEAD.title} · ${passes} passe${passes > 1 ? 's' : ''}` : HEAD.title;
+    node.append(span('', title), span('rb-chain__order', HEAD.order));
 
     return node;
 }

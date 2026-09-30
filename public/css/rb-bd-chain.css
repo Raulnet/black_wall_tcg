@@ -176,7 +176,9 @@
  */
 .rb-chain .rb-bd__face {
     align-self: start;
-    height: var(--bd-card-h);
+    /* task-177 (⚖️ n°12, pile A) — une VIGNETTE et non la carte entière : une pile de trois items ne
+       se distinguait plus d'un coup d'œil. La face entière est au panneau `I`, sur la vignette même. */
+    height: calc(var(--bd-card-h) * .45);
 }
 
 /* LA RÈGLE DE MARGE DU MOT A ÉTÉ RETIRÉE PAR LA TRANCHE 8, et c'est la
@@ -253,3 +255,32 @@
     gap: var(--rb-sp-2);
     min-width: 0;
 }
+
+/* ---- 5. La pile refaite — task-177 (⚖️ n°12, pile A) ----------------------
+ * Ce que `projection.chain` servait sans le montrer : les CHOIX d'un item (355),
+ * une puce chacun, et le lien item → plateau au survol. Composants absents du
+ * thème (§12.13 n'a que la ligne, l'ordinal et l'état) — à remonter au design
+ * sous `.rb-chain__choices`. La puce reprend la découpe et le fond de
+ * `.rb-filter-chip` (§15.7), en plus petit. */
+.rb-chain__choices {
+    grid-column: 2;
+    display: flex; flex-wrap: wrap; gap: 3px;
+}
+.rb-chain__choice {
+    padding: 0 5px;
+    font-size: var(--rb-fs-label);
+    color: var(--rb-text);
+    background: var(--rb-surface-3);
+    border: 1px solid var(--rb-line-strong);
+    clip-path: var(--rb-cut-path-sm);
+}
+.rb-chain__choice-k {
+    font-family: var(--rb-font-chrome);
+    text-transform: uppercase; letter-spacing: var(--rb-track-label);
+    color: var(--rb-text-muted);
+}
+/* Le survol d'un item marque sa source (l'accent qui EXPLIQUE, `--rb-info`, comme
+   `.fx-source`) et ses cibles (l'accent d'action, en tireté : ce n'est pas une
+   question ouverte, que `.fx-target` garde pour lui). */
+.fx-chain-source { outline: 2px solid var(--rb-info); outline-offset: 2px; }
+.fx-chain-target { outline: 2px dashed var(--rb-primary); outline-offset: 2px; }

@@ -225,3 +225,38 @@
 .rb-bd-turn .rb-pay__runes {
     padding: 0;
 }
+
+/* ---- Le Trash qu'on PARCOURT et où l'on CHOISIT — task-177 (⚖️ n°12, Trash A)
+ * Une grille de faces au lieu d'une liste : un Trash de trente cartes au tour 15
+ * se parcourt à l'image. Le filtre est `.rb-filter-chip` (§15.7) tel quel ; le
+ * bandeau de question et la grille sont absents du thème, à remonter au design.
+ * Les candidates portent `.fx-target` (la désignation), les autres AUCUN style
+ * (§12.13, décision 4). */
+.rb-trash__grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(84px, 1fr));
+    gap: var(--rb-sp-2);
+}
+.rb-trash__grid .rb-trash__item {
+    flex-direction: column;
+    align-items: stretch;
+    gap: var(--rb-sp-1);
+    padding: var(--rb-sp-1);
+}
+.rb-trash__grid .rb-trash__item[hidden] { display: none; }
+.rb-trash__grid .rb-bd__face { width: 100%; height: auto; }
+.rb-trash__grid .rb-trash__name {
+    font-size: var(--rb-fs-label);
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.rb-trash__filters { display: flex; flex-wrap: wrap; gap: var(--rb-sp-1); margin-bottom: var(--rb-sp-3); }
+.rb-trash__filters .rb-filter-chip { cursor: pointer; }
+.rb-trash__filters .rb-filter-chip.is-active { border-color: var(--rb-primary); }
+.rb-trash__ask {
+    margin: 0 0 var(--rb-sp-3);
+    padding: var(--rb-sp-2) var(--rb-sp-3);
+    font-size: var(--rb-fs-sm);
+    color: var(--rb-text);
+    background: var(--rb-surface-2);
+    border-left: 3px solid var(--rb-primary);
+}
