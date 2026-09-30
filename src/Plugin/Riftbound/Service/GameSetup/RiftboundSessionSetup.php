@@ -101,8 +101,8 @@ final readonly class RiftboundSessionSetup implements GameSessionSetupInterface
                 'Le profil « Deck plan », qui regarde en plus un pas plus loin : sur chaque question où '
                 .'le moteur offre plusieurs réponses (coût optionnel, forme d\'un jeu, Reaction, cible, '
                 .'mode, case, prédiction…), il joue chacune sur une copie de la partie et garde celle '
-                .'dont l\'état score le mieux — poids `uniform`, aucun réglé. '
-                .'Un profil de mesure : le défaut reste « Deck plan ».',
+                .'dont l\'état score le mieux — poids `uniform`, aucun réglé. Il cache aussi ce qu\'il '
+                .'ne peut pas jouer ce tour. Un profil de mesure : le défaut reste « Deck plan ».',
             ),
             ...$this->scoredBehaviours(),
             // task-69, ⚖️ n°2 — le MÊME profil `deck_plan` avec sa politique de Main Phase nommée

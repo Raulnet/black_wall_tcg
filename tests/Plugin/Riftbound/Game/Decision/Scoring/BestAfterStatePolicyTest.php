@@ -4,6 +4,11 @@ declare(strict_types=1);
 
 namespace App\Tests\Plugin\Riftbound\Game\Decision\Scoring;
 
+use App\Plugin\Riftbound\Game\Decision\MainPhase\HidesWhatItCannotPlayPolicy;
+use App\Plugin\Riftbound\Game\Decision\MainPhase\MainPhaseActionKind;
+use App\Plugin\Riftbound\Game\Decision\MainPhase\MainPhaseView;
+use App\Plugin\Riftbound\Game\Decision\MainPhase\OfferedAction;
+use App\Plugin\Riftbound\Game\Decision\MainPhase\OrderedMainPhasePolicy;
 use App\Plugin\Riftbound\Game\Decision\Scoring\AfterStateView;
 use App\Plugin\Riftbound\Game\Decision\Scoring\BestAfterStatePolicy;
 use App\Plugin\Riftbound\Game\Decision\Scoring\ScoredCandidate;
@@ -56,5 +61,29 @@ final class BestAfterStatePolicyTest extends TestCase
         $this->expectException(\LogicException::class);
 
         new AfterStateView(0, []);
+    }
+
+    public function test_the_main_phase_hides_what_no_play_offers_once_the_base_would_pass(): void
+    {
+        $policy = new HidesWhatItCannotPlayPolicy(OrderedMainPhasePolicy::activateBeforeMove());
+        $view = new MainPhaseView(0, [
+            new OfferedAction('pass', MainPhaseActionKind::Pass, '305'),
+            new OfferedAction('hide:p0:a:battlefield:0', MainPhaseActionKind::Hide, '421', [], 'p0:a'),
+        ]);
+
+        self::assertSame('hide:p0:a:battlefield:0', $policy->choose($view));
+        self::assertSame('first_play_activate_move+hides_what_it_cannot_play', $policy->name());
+    }
+
+    public function test_a_card_it_can_play_is_played_and_never_hidden(): void
+    {
+        $policy = new HidesWhatItCannotPlayPolicy(OrderedMainPhasePolicy::activateBeforeMove());
+        $view = new MainPhaseView(0, [
+            new OfferedAction('pass', MainPhaseActionKind::Pass, '305'),
+            new OfferedAction('hide:p0:a:battlefield:0', MainPhaseActionKind::Hide, '421', [], 'p0:a'),
+            new OfferedAction('play:p0:a', MainPhaseActionKind::Play, '353', [], 'p0:a'),
+        ]);
+
+        self::assertSame('play:p0:a', $policy->choose($view));
     }
 }

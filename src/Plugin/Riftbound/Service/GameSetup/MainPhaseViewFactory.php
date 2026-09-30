@@ -72,6 +72,7 @@ final readonly class MainPhaseViewFactory
                 $this->kindOf($action['id']),
                 $action['rule'],
                 $features[$action['id']] ?? [],
+                is_string($action['instanceId'] ?? null) ? $action['instanceId'] : null,
             );
         }
 

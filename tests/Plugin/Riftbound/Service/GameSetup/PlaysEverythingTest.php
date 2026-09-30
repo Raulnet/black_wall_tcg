@@ -9,6 +9,7 @@ use App\Core\Game\Entity\Game;
 use App\Core\Session\SeatRequest;
 use App\Core\Simulation\Service\GameSimulatorService;
 use App\Core\Simulation\SimulationRequest;
+use App\Plugin\Riftbound\Game\Decision\MainPhase\HidesWhatItCannotPlayPolicy;
 use App\Plugin\Riftbound\Service\DeckImport\RiftboundDeckImporter;
 use App\Plugin\Riftbound\Service\DeckImport\RiftboundDeckListParser;
 use App\Plugin\Riftbound\Service\GameSetup\RiftboundSeatPolicyResolver;
@@ -34,6 +35,7 @@ final class PlaysEverythingTest extends KernelTestCase
 
         $profile = $resolver->resolve(RiftboundSeatPolicyResolver::PLAYS_EVERYTHING, null, 0, true);
         self::assertSame('best_after:uniform', $profile->lookahead?->name());
+        self::assertInstanceOf(HidesWhatItCannotPlayPolicy::class, $profile->mainPhase);
     }
 
     public function test_the_profile_is_offered_at_creation_and_is_not_the_default(): void

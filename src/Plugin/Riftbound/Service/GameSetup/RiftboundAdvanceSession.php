@@ -15,6 +15,7 @@ use App\Core\Session\Service\DecisionJournal;
 use App\Plugin\Riftbound\Game\AwaitingKind;
 use App\Plugin\Riftbound\Game\Boardgame;
 use App\Plugin\Riftbound\Game\Chain\ChainItem;
+use App\Plugin\Riftbound\Game\Chain\ChainProcess;
 use App\Plugin\Riftbound\Game\Combat\CombatProcess;
 use App\Plugin\Riftbound\Game\Combat\CombatTaskId;
 use App\Plugin\Riftbound\Game\Decision\Mode\ModeView;
@@ -1030,11 +1031,16 @@ final readonly class RiftboundAdvanceSession
         $notes = $profile->reaction instanceof ScoringPolicy;
         $view = $this->reactionAction->view($seat, $offer, $notes ? $board : null);
 
-        $chosen = $profile->reaction->choose($view);
+        $ahead = $this->lookAhead($session, $board, $seat, $profile, $alternatives);
+        $chosen = $ahead === null
+            ? $profile->reaction->choose($view)
+            : ($ahead['id'] === ChainProcess::PASS_PRIORITY ? null : $ahead['id']);
 
-        $decidedBy = count($alternatives) === 1
-            ? RiftboundTurnActions::FORCED
-            : $profile->reaction->name();
+        $decidedBy = match (true) {
+            count($alternatives) === 1 => RiftboundTurnActions::FORCED,
+            $ahead !== null => $ahead['by'],
+            default => $profile->reaction->name(),
+        };
 
         // `null` veut dire « rendre Priority » et jamais « rien à faire » : la politique le
         // distingue à dessein (`ReactionPolicy::choose()` `#null`), et c'est ici que la 338.1.b
@@ -1057,7 +1063,7 @@ final readonly class RiftboundAdvanceSession
             ...$outcome->detail,
             // `#scores-au-journal` — la clef est ABSENTE quand la politique ne note pas, jamais un
             // tableau vide : un `scores: {}` se lirait « on a évalué et tout valait zéro ».
-            ...$this->scoresOf($profile->reaction, $view->candidates()),
+            ...($ahead['scores'] ?? $this->scoresOf($profile->reaction, $view->candidates())),
             ...($triggered === [] ? [] : ['triggered' => $triggered]),
         ];
 

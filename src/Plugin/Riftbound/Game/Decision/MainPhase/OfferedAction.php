@@ -48,6 +48,14 @@ final readonly class OfferedAction
          * @var array<string, float>
          */
         public array $features = [],
+        /**
+         * L'instance que l'action désigne (`play:`, `hide:`, `move:`…), servie À CÔTÉ de l'identifiant et jamais
+         * découpée dedans — un identifiant d'instance contient lui-même des deux-points
+         * (`RiftboundTurnActions` `#decoupe`). `null` pour une action qui ne désigne aucune carte (305). Elle
+         * permet à une politique de reconnaître deux formes d'un même jeu, et une carte cachable qu'aucun `play:`
+         * n'offre (task-176, {@see HidesWhatItCannotPlayPolicy}).
+         */
+        public ?string $instanceId = null,
     ) {
     }
 }
