@@ -14,9 +14,10 @@
  *
  *  - **la cible décide de la destination, et rien d'autre ne la décide.** Le front ne lit ni le
  *    type de la carte, ni son coût, ni le contrôleur du Battlefield : il compose depuis la case où
- *    la carte tombe (`drag.js` `#la-case-compose`). Un sort posé sur une Base compose donc
- *    `play:…:base`, et c'est le MOTEUR qui refuse — c'est le renversement de `mulligan.js`
- *    `#composer-nest-pas-decider`, et le seul endroit où le joueur apprend pourquoi ;
+ *    la carte tombe (`drag.js` `#la-case-compose`) — sauf quand l'OFFRE nomme la carte jouable
+ *    sans Location (un sort, `#un-sort-na-pas-de-case`) : la case n'est alors pas une destination.
+ *    Une carte que l'offre ne porte pas compose depuis la case, et c'est le MOTEUR qui refuse —
+ *    le renversement de `mulligan.js` `#composer-nest-pas-decider` ;
  *  - **l'aire ne porte AUCUNE destination.** `null` et non `'base'` par défaut, exactement comme
  *    `RiftboundTurnActions::playActionId()` : « cette carte n'entre nulle part » et « elle entre à
  *    la Base » sont deux choses différentes, et la 355.2 ne parle que des unités ;
@@ -32,7 +33,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 
-import { DropKind, playAction, playActionId, targetOf } from '../../../public/js/session/drag.js';
+import { DropKind, playAction, playActionId, targetOf, unlocatedPlay } from '../../../public/js/session/drag.js';
 
 /** Un hôte de dépôt tel que `markTargets()` le marque — un `dataset` et rien de plus. */
 function host(drop, battlefield = undefined) {
@@ -140,4 +141,29 @@ test('la chaîne complète : un hôte marqué et un exemplaire donnent l’ident
 test('820 — `[Repeat]` sans destination compose `play:{instance}:repeat` (task-174)', () => {
     assert.equal(playActionId(INSTANCE, null, 'repeat'), `play:${INSTANCE}:repeat`);
     assert.equal(playActionId(INSTANCE, null, null), `play:${INSTANCE}`, 'la forme nue ne change pas');
+});
+
+test('un sort OFFERT sans Location se joue sans destination, quelle que soit la case — 355.2 (task-178)', () => {
+    // La session 303 : Gust glissé sur le Battlefield 0 pendant un Showdown partait en
+    // `play:…:battlefield:0`, refusé, et rien ne se retentait. L'offre sert un `play` sans
+    // `destination` : la case ne nomme rien, le ciblage (355.8) vient après.
+    const spell = [{ kind: 'play', rule: '347.1', unavailable: null }];
+    assert.equal(unlocatedPlay(spell), true);
+
+    for (const target of [host('base'), host('battlefield', '0'), host('arena')]) {
+        assert.equal(playAction(targetOf(target), INSTANCE, unlocatedPlay(spell)), 'play:p0:main-3:0');
+    }
+});
+
+test('une unité offerte, une carte non offerte : la case compose — l’offre seule nomme l’absence de Location', () => {
+    const unit = [
+        { kind: 'play', rule: '353', unavailable: null, destination: 'base' },
+        { kind: 'play', rule: '353', unavailable: null, destination: 'battlefield:0' },
+    ];
+    const refused = [{ kind: 'play', rule: '353', unavailable: { code: 'cannot_afford', rule: '356' } }];
+
+    assert.equal(unlocatedPlay(unit), false);
+    assert.equal(unlocatedPlay(refused), false, 'une carte que le moteur ne porte pas : il dira pourquoi');
+    assert.equal(unlocatedPlay(undefined), false);
+    assert.equal(playAction(targetOf(host('base')), INSTANCE, unlocatedPlay(unit)), 'play:p0:main-3:0:base');
 });

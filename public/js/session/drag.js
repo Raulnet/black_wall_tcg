@@ -29,6 +29,7 @@
  * | la Base du spectateur | `play:{instance}:base` | 353 + 355.2.a |
  * | un Battlefield, quel qu'il soit | `play:{instance}:battlefield:{N}` | 353 + 355.2.a |
  * | **l'aire** — l'aire de jeu, hors de toute Location nommée | `play:{instance}` | 353, 359.3 |
+ * | **n'importe quelle case**, pour une carte que l'offre joue SANS Location (un sort) | `play:{instance}` | 355.2, 355.8 |
  * | **la case Hidden** d'un Battlefield, quand la carte y est CACHABLE | `hide:{instance}:battlefield:{N}` | 421, 811.1.b |
  *
  * <a id="la-case-hidden-est-un-second-verbe"></a>
@@ -40,13 +41,26 @@
  * `play:` qu'il composait avant elle. Lire le verbe dans l'offre n'est pas décider la légalité :
  * c'est refuser de deviner lequel des deux gestes d'une même case le joueur voulait.
  *
- * **Le front ne sait pas si la carte est une unité ou un sort, et il n'a pas à le savoir.** Une
- * unité posée dans l'aire, un sort posé sur la Base, une unité posée sur un Battlefield que le
- * spectateur ne contrôle pas : le moteur refuse (`422`, code fermé, règle) et le refus s'affiche
- * dans la boîte du plateau, exactement comme une rune tapée hors de son tour à la tranche 4. C'est
- * le renversement que `mulligan.js` `#composer-nest-pas-decider` a écrit une fois pour tout ce
- * dossier : **chercher, c'est filtrer**, et un geste qui ne part pas parce qu'il n'a rien trouvé
- * applique la règle par la bande sans jamais laisser le moteur la dire.
+ * <a id="un-sort-na-pas-de-case"></a>
+ * **Un sort OFFERT n'a pas de case, et c'est le serveur qui le nomme** (task-178, entrée 2). La
+ * 355.2 ne donne une Location qu'aux permanents ; un sort glissé sur une case la désigne pour le
+ * joueur, jamais pour la règle — son ciblage (355.8) vient après, par la question servie. Le
+ * serveur sert dans `gestures` de la carte de main une entrée `play` offerte **sans**
+ * `destination` exactement quand l'offre l'annonce sans Location (`RiftboundSeatGestures`
+ * `offered()`), donc un dépôt de cette carte compose `play:{instance}` **quelle que soit la case**
+ * (`unlocatedPlay()`). Le front ne lit pas le type de la carte : il lit ce que l'offre dit.
+ * Pendant un Showdown, `play:{instance}:battlefield:0` était refusé et rien ne se retentait — la
+ * session 303 a perdu sa Reaction (Gust) sur ce refus.
+ *
+ * **Pour toute autre carte, le front ne sait pas si elle est une unité ou un sort, et il n'a pas à
+ * le savoir.** Une unité posée dans l'aire, une carte que l'offre ne porte pas, une unité posée sur
+ * un Battlefield que le spectateur ne contrôle pas : le moteur refuse (`422`, code fermé, règle) et
+ * le refus s'affiche dans la boîte du plateau, exactement comme une rune tapée hors de son tour à
+ * la tranche 4. C'est le renversement que `mulligan.js` `#composer-nest-pas-decider` a écrit une
+ * fois pour tout ce dossier : **chercher, c'est filtrer**, et un geste qui ne part pas parce qu'il
+ * n'a rien trouvé applique la règle par la bande sans jamais laisser le moteur la dire. **Un dépôt
+ * compose UN identifiant et n'en retente aucun autre** : un geste est composé juste, ou il revient
+ * refusé.
  *
  * <a id="ce-quil-ne-fait-pas"></a>
  * ## Ce qu'il ne fait pas — et c'est le critère de recette
@@ -214,14 +228,37 @@ export function playActionId(instanceId, destination = null, additionalCost = nu
  *
  * @param   {?{kind?: string, index?: number}} target la cible, telle que `targetOf()` la décrit
  * @param   {?string} instanceId l'exemplaire saisi
+ * @param   {boolean} unlocated  l'offre joue cette carte sans Location (`unlocatedPlay()`)
  * @returns {?string}
  */
-export function playAction(target, instanceId) {
+export function playAction(target, instanceId, unlocated = false) {
     if (typeof instanceId !== 'string' || instanceId === '') {
         return null;
     }
 
-    return playActionId(instanceId, destinationOf(target));
+    // `#un-sort-na-pas-de-case` — la case ne nomme rien pour une carte que l'offre joue sans Location,
+    // mais une cible inconnue lève quand même : elle reste un défaut de ce fichier.
+    const destination = destinationOf(target);
+
+    return playActionId(instanceId, unlocated ? null : destination);
+}
+
+/**
+ * **Cette carte de main est-elle OFFERTE sans Location ?** — `#un-sort-na-pas-de-case`.
+ *
+ * Vrai quand `gestures` porte au moins un `play` offert (`unavailable: null`) et qu'aucun ne porte
+ * de `destination` : c'est la forme que le serveur donne à un sort (355.2 ne vise que les
+ * permanents). Une carte sans `play` offert rend `false` — le dépôt compose alors depuis la case, et
+ * le moteur dit pourquoi il refuse.
+ *
+ * @param   {?Array<{kind?: string, unavailable?: ?object, destination?: string}>} gestures
+ * @returns {boolean}
+ */
+export function unlocatedPlay(gestures) {
+    const plays = (Array.isArray(gestures) ? gestures : [])
+        .filter((gesture) => gesture?.kind === PLAY && gesture.unavailable === null);
+
+    return plays.length > 0 && plays.every((gesture) => typeof gesture.destination !== 'string');
 }
 
 /**
@@ -323,6 +360,8 @@ export class CardDrag {
         this.dragged = null;
         /** @type {Map<string, Set<string>>} carte de main → destinations d'un `hide` offert */
         this.hides = new Map();
+        /** @type {Set<string>} les cartes de main que l'offre joue sans Location (`#un-sort-na-pas-de-case`) */
+        this.unlocated = new Set();
     }
 
     /**
@@ -364,11 +403,15 @@ export class CardDrag {
         this.seq = projection?.seq ?? null;
         this.side = viewer === null ? null : sideOf(viewer);
         this.hides = new Map();
+        this.unlocated = new Set();
         const hand = viewer === null ? [] : projection?.seats?.[viewer]?.hand ?? [];
         for (const card of Array.isArray(hand) ? hand : []) {
             const destinations = hideDestinations(card?.gestures);
             if (typeof card?.instanceId === 'string' && destinations.size > 0) {
                 this.hides.set(card.instanceId, destinations);
+            }
+            if (typeof card?.instanceId === 'string' && unlocatedPlay(card?.gestures)) {
+                this.unlocated.add(card.instanceId);
             }
         }
 
@@ -559,7 +602,7 @@ export class CardDrag {
             return this.send(hideActionId(instanceId, `battlefield:${host.dataset.hz}`));
         }
 
-        return this.send(playAction(targetOf(host), instanceId));
+        return this.send(playAction(targetOf(host), instanceId, this.unlocated.has(instanceId)));
     }
 
     /** La case survolée, et elle seule : `null` efface la marque forte partout. */
