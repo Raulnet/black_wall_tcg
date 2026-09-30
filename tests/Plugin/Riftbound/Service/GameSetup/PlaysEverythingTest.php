@@ -6,7 +6,10 @@ namespace App\Tests\Plugin\Riftbound\Service\GameSetup;
 
 use App\Core\Deck\Entity\Deck;
 use App\Core\Game\Entity\Game;
+use App\Core\Session\Entity\GameSession;
+use App\Core\Session\Entity\SessionDecision;
 use App\Core\Session\SeatRequest;
+use App\Core\Session\Service\GameSessionPlayService;
 use App\Core\Simulation\Service\GameSimulatorService;
 use App\Core\Simulation\SimulationRequest;
 use App\Plugin\Riftbound\Game\Decision\MainPhase\HidesWhatItCannotPlayPolicy;
@@ -14,6 +17,7 @@ use App\Plugin\Riftbound\Service\DeckImport\RiftboundDeckImporter;
 use App\Plugin\Riftbound\Service\DeckImport\RiftboundDeckListParser;
 use App\Plugin\Riftbound\Service\GameSetup\RiftboundSeatPolicyResolver;
 use App\Plugin\Riftbound\Service\GameSetup\RiftboundSessionSetup;
+use App\Plugin\Riftbound\Service\GameSetup\RiftboundStartGameSession;
 use App\Repository\GameRepository;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
@@ -25,6 +29,8 @@ use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 final class PlaysEverythingTest extends KernelTestCase
 {
     private const DECKS = '/src/Plugin/Riftbound/Resources/Decks/';
+
+    private const REAL_STEPS = 300;
 
     public function test_the_default_does_not_look_ahead_and_the_new_profile_does(): void
     {
@@ -74,6 +80,26 @@ final class PlaysEverythingTest extends KernelTestCase
     }
 
     /**
+     * Sur le chemin réel, chaque décision `best_after:` consigne la réponse au meilleur score parmi celles qu'elle a
+     * comparées. Borné à {@see self::REAL_STEPS} pas : une partie entière garde tous ses snapshots dans l'unité de
+     * travail d'un test, et c'est le journal que ce test lit, pas la fin.
+     */
+    public function test_the_real_path_journals_the_best_scoring_answer(): void
+    {
+        $game = $this->game();
+        $entityManager = $this->entityManager();
+        $entityManager->beginTransaction();
+
+        try {
+            $session = $this->playForReal($game, $this->seats($game));
+            $this->assertEveryLookAheadKeptTheBestScore($session);
+        } finally {
+            $entityManager->rollback();
+            $entityManager->clear();
+        }
+    }
+
+    /**
      * @return array<int, SeatRequest>
      */
     private function seats(Game $game): array
@@ -84,6 +110,49 @@ final class PlaysEverythingTest extends KernelTestCase
             0 => SeatRequest::cpu(0, RiftboundSeatPolicyResolver::PLAYS_EVERYTHING, $one, 'Seat zero'),
             1 => SeatRequest::cpu(1, RiftboundSeatPolicyResolver::DEFAULT, $two, 'Seat one'),
         ];
+    }
+
+    private function assertEveryLookAheadKeptTheBestScore(GameSession $session): void
+    {
+        $decisions = $this->entityManager()->getRepository(SessionDecision::class)->findBy([
+            'session' => $session,
+            'decidedBy' => 'best_after:uniform',
+        ]);
+
+        self::assertNotEmpty($decisions, 'le profil a regardé plus loin au moins une fois');
+
+        foreach ($decisions as $decision) {
+            $scores = $decision->getDetail()['scores'] ?? null;
+            self::assertIsArray($scores);
+            self::assertGreaterThanOrEqual(2, count($scores), 'une comparaison porte au moins deux réponses');
+
+            $best = null;
+            foreach ($scores as $id => $entry) {
+                if ($best === null || $entry['score'] > $scores[$best]['score']) {
+                    $best = $id;
+                }
+            }
+
+            self::assertSame($best, $decision->getActionId(), 'la réponse consignée est celle du meilleur score');
+        }
+    }
+
+    /**
+     * @param array<int, SeatRequest> $seats
+     */
+    private function playForReal(Game $game, array $seats): GameSession
+    {
+        $start = static::getContainer()->get(RiftboundStartGameSession::class);
+        \assert($start instanceof RiftboundStartGameSession);
+        $play = static::getContainer()->get(GameSessionPlayService::class);
+        \assert($play instanceof GameSessionPlayService);
+
+        $session = $start->start($game, $seats, 1, sprintf('plays-everything:%s', uniqid()))->session;
+
+        for ($steps = 0; $steps < self::REAL_STEPS && $play->advance($session) !== null; ++$steps) {
+        }
+
+        return $session;
     }
 
     /**

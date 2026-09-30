@@ -1121,8 +1121,10 @@ final readonly class RiftboundAdvanceSession
         $view = $this->playCard->targetViewFor($board, $seat, $profile->target instanceof ScoringPolicy)
             ?? throw new \LogicException('Rule 355.8: a target step was entered with nothing to choose.');
 
-        $outcome = $this->playCard->chooseTarget($board, $seat, $profile->target->choose($view), $base);
-        $scores = $this->scoresOf($profile->target, $view->candidates());
+        $ahead = $this->lookAhead($session, $board, $seat, $profile, $actions);
+        $decidedBy = $ahead['by'] ?? $profile->target->name();
+        $outcome = $this->playCard->chooseTarget($board, $seat, $ahead['id'] ?? $profile->target->choose($view), $base);
+        $scores = $ahead['scores'] ?? $this->scoresOf($profile->target, $view->candidates());
 
         // Le drain habituel : rien n'émet en choisissant une cible aujourd'hui, et un pas qui ne
         // draine pas la file laisse mourir en silence ce que son travail émettra un jour.
@@ -1135,7 +1137,7 @@ final readonly class RiftboundAdvanceSession
             kind: AwaitingKind::Target->value,
             rule: $outcome->rule,
             actionId: $outcome->actionId,
-            decidedBy: $profile->target->name(),
+            decidedBy: $decidedBy,
             alternatives: $actions,
             detail: [...$outcome->detail, ...$scores],
         ));
@@ -1147,7 +1149,7 @@ final readonly class RiftboundAdvanceSession
             kind: AwaitingKind::Target->value,
             rule: $outcome->rule,
             seatIndex: $seat,
-            decidedBy: $profile->target->name(),
+            decidedBy: $decidedBy,
             detail: $triggered === []
                 ? [...$outcome->detail, ...$scores]
                 : [...$outcome->detail, ...$scores, 'triggered' => $triggered],
@@ -1177,7 +1179,9 @@ final readonly class RiftboundAdvanceSession
             ?? throw new \LogicException('Rule 355.3: a mode step was entered with nothing to choose.');
 
         $view = new ModeView($seat, $detail['stepIndex'], $detail['modes']);
-        $rank = $profile->mode->choose($view);
+        $ahead = $this->lookAhead($session, $board, $seat, $profile, $alternatives);
+        $decidedBy = $ahead['by'] ?? $profile->mode->name();
+        $actionId = $ahead['id'] ?? RiftboundModeActions::actionId($detail['stepIndex'], $profile->mode->choose($view));
 
         /** @var array{runes: list<array<string, mixed>>, floating: list<array<string, mixed>>, adds: list<array<string, mixed>>} $base */
         $base = $this->seatOffer->of($board, $seat)['base'];
@@ -1185,7 +1189,7 @@ final readonly class RiftboundAdvanceSession
         $outcome = $this->playCard->chooseMode(
             $board,
             $seat,
-            RiftboundModeActions::actionId($detail['stepIndex'], $rank),
+            $actionId,
             $base,
         );
 
@@ -1197,9 +1201,9 @@ final readonly class RiftboundAdvanceSession
             kind: AwaitingKind::Choice->value,
             rule: $outcome->rule,
             actionId: $outcome->actionId,
-            decidedBy: $profile->mode->name(),
+            decidedBy: $decidedBy,
             alternatives: $alternatives,
-            detail: $outcome->detail,
+            detail: [...$outcome->detail, ...($ahead['scores'] ?? [])],
         ));
         $this->writer->commit($session, $board);
 
@@ -1209,7 +1213,7 @@ final readonly class RiftboundAdvanceSession
             kind: AwaitingKind::Choice->value,
             rule: $outcome->rule,
             seatIndex: $seat,
-            decidedBy: $profile->mode->name(),
+            decidedBy: $decidedBy,
             detail: $outcome->detail,
         );
     }
@@ -1248,8 +1252,10 @@ final readonly class RiftboundAdvanceSession
         $view = $this->playCard->choiceViewFor($board, $policy instanceof ScoringPolicy)
             ?? throw new \LogicException('Rule 422.1.a: a discard step was entered with nothing to choose.');
 
-        $outcome = $this->playCard->chooseDiscard($board, $seat, $policy->choose($view));
-        $scores = $this->scoresOf($policy, $view->candidates());
+        $ahead = $this->lookAhead($session, $board, $seat, $profile, $alternatives);
+        $decidedBy = $ahead['by'] ?? $policy->name();
+        $outcome = $this->playCard->chooseDiscard($board, $seat, $ahead['id'] ?? $policy->choose($view));
+        $scores = $ahead['scores'] ?? $this->scoresOf($policy, $view->candidates());
 
         // 422.1.b — la défausse ÉMET (`GameEvent::CardDiscarded`), donc ce drain-là n'est pas
         // écrit d'avance : c'est le premier de ce moteur dont on sait qu'il a une file à vider.
@@ -1262,7 +1268,7 @@ final readonly class RiftboundAdvanceSession
             kind: AwaitingKind::Choice->value,
             rule: $outcome->rule,
             actionId: $outcome->actionId,
-            decidedBy: $policy->name(),
+            decidedBy: $decidedBy,
             alternatives: $alternatives,
             detail: [...$outcome->detail, ...$scores],
         ));
@@ -1274,7 +1280,7 @@ final readonly class RiftboundAdvanceSession
             kind: AwaitingKind::Choice->value,
             rule: $outcome->rule,
             seatIndex: $seat,
-            decidedBy: $policy->name(),
+            decidedBy: $decidedBy,
             detail: $triggered === []
                 ? [...$outcome->detail, ...$scores]
                 : [...$outcome->detail, ...$scores, 'triggered' => $triggered],
@@ -1356,7 +1362,9 @@ final readonly class RiftboundAdvanceSession
         $view = $this->playCard->locationViewFor($board)
             ?? throw new \LogicException('Rule 449.1: a Destination step was entered with nothing to choose.');
 
-        $outcome = $this->playCard->chooseLocation($board, $seat, $policy->choose($view));
+        $ahead = $this->lookAhead($session, $board, $seat, $profile, $alternatives);
+        $decidedBy = $ahead['by'] ?? $policy->name();
+        $outcome = $this->playCard->chooseLocation($board, $seat, $ahead['id'] ?? $policy->choose($view));
 
         // <a id="ne-pas-drainer-ici"></a>
         // **321 — AUCUN drain de déclenchements ici, et c'est la règle qui l'interdit** : « *A
@@ -1382,9 +1390,9 @@ final readonly class RiftboundAdvanceSession
             kind: AwaitingKind::Choice->value,
             rule: $outcome->rule,
             actionId: $outcome->actionId,
-            decidedBy: $policy->name(),
+            decidedBy: $decidedBy,
             alternatives: $alternatives,
-            detail: $outcome->detail,
+            detail: [...$outcome->detail, ...($ahead['scores'] ?? [])],
         ));
         $this->writer->commit($session, $board);
 
@@ -1394,7 +1402,7 @@ final readonly class RiftboundAdvanceSession
             kind: AwaitingKind::Choice->value,
             rule: $outcome->rule,
             seatIndex: $seat,
-            decidedBy: $policy->name(),
+            decidedBy: $decidedBy,
             detail: $outcome->detail,
         );
     }
