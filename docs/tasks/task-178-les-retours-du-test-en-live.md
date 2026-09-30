@@ -293,6 +293,35 @@ Raulnet tranche le 2026-09-30 : **le choix revient à l'écran**, maintenant qu'
 `RiftboundSessionSetup.php` (`SeatBehaviour`, la liste offerte), `RiftboundSeatPolicyResolver::PLAYS_EVERYTHING`,
 `templates/session/index.html.twig`, `tests/js/e2e/session-*.spec.js`, `.agent/database.md`,
 `src/Plugin/Riftbound/.agent/database.md`.
+## Entrée 4 — Taper une rune dans la fenêtre de Réactions est refusé (trouvé par l'entrée 2, 2026-10-01)
+
+**Le fait.** L'entrée 2 a établi que `forReactionWindow()` (338.1) n'énumère aucun `add:` : dans la
+fenêtre de Réactions, « taper puis jouer une Reaction » est refusé, « jouer puis payer sous l'attente
+`pay` » passe. C'est le même défaut que le Showdown, borné à une autre fenêtre, et le même argument de
+règle : 164.2.a (l'Add d'une Basic Rune est `[Reaction]`), 338.1 (ce que la fenêtre offre), 429.2 /
+429.2.a (un Add se résout à la finalisation, ni Priority ni Focus ne passent), 429.3.
+
+**Ce qui s'écrit.** La fenêtre offre les quatre `add:` du plateau par le MÊME émetteur que le
+Showdown (`addActions`, `#les-taps-du-showdown`) ; un tap n'est pas une réponse à la fenêtre : il
+n'entre pas dans le compte que lisent le Smart Pass et `only_legal_action`, et
+`BestScoreReactionPolicy` / `FirstReactionPolicy` ne le voient pas comme une Reaction (vérifier
+`ReactionView` et `ReactionActionKind`). Un test de session tape deux runes dans la fenêtre puis joue
+une Reaction ; Lux/Garen et Lux/Annie identiques attendus (le CPU ne tape jamais d'avance).
+`#les-taps-du-showdown` réécrit au présent pour les deux fenêtres.
+
+## Entrée 5 — Un gel sur main : Lux Proving Grounds / Jinx Champion Deck Origin, graine 18 (trouvé par l'entrée 2, 2026-10-01)
+
+**Le fait.** « *Rule 444: seat 1 is a CPU seat and left a Pending Chain Item nothing can pay* » sur
+`Lux Proving Grounds` / `Jinx Champion Deck Origin`, graine 18, `deck_plan` des deux côtés. Le gel
+existe sur `main` avant l'entrée 2 et n'est pas diagnostiqué.
+
+**Ce qui s'écrit.** Rejouer la graine (`riftbound:game:measure --deck1="Lux Proving Grounds"
+--deck2="Jinx Champion Deck Origin" --seed=18`), lire le dernier snapshot (l'item Pending, son coût,
+le pool du siège 1, ses runes, l'offre), nommer la cause avec sa règle, corriger dans le moteur (jamais
+dans une politique), et ajouter la paire aux références (30 parties, 0 gel). Les gels des 175 et 176
+ont eu deux causes déjà vues : un Limited Play resté Pending sans cible ni coût (Promising Future), et
+une copie qui payait après avoir joué. Vérifier d'abord si celui-ci en est une troisième forme ou l'une
+des deux.
 ## Entrées suivantes
 
 *(à ajouter au fil des parties, une section par défaut, avec le numéro de session et la décision)*
