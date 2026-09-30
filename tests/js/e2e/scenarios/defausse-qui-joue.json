@@ -1,0 +1,82 @@
+{
+    "seed": 362722959,
+    "decks": [
+        "Jinx Champion Deck Origin",
+        "Garen Proving Grounds"
+    ],
+    "seats": [
+        {
+            "controller": "human",
+            "user": "player"
+        },
+        {
+            "controller": "cpu"
+        }
+    ],
+    "script": [
+        {
+            "advance": 40
+        },
+        {
+            "act": {
+                "seat": 0,
+                "action": "declared:0,1"
+            }
+        },
+        {
+            "advance": 400
+        },
+        {
+            "act": {
+                "seat": 0,
+                "action": "add:exhaust:p0:ven-r01:0"
+            }
+        },
+        {
+            "act": {
+                "seat": 0,
+                "action": "add:exhaust:p0:ven-r05:4"
+            }
+        },
+        {
+            "act": {
+                "seat": 0,
+                "action": "play:p0:ogn-003-298:1:base"
+            }
+        },
+        {
+            "advance": 400
+        },
+        {
+            "act": {
+                "seat": 0,
+                "action": "choice:0:p0:ogn-006-298:2"
+            }
+        },
+        {
+            "advance": 400
+        },
+        {
+            "checkpoint": {
+                "name": "defausse-qui-joue",
+                "seat": 0,
+                "expect": {
+                    "lifecycle": "in_progress",
+                    "viewerSeat": 0,
+                    "awaiting.kind": "pay",
+                    "awaiting.seat": 0,
+                    "awaiting.detail.energy": 0,
+                    "awaiting.detail.power.fury": 1,
+                    "awaiting.detail.answers": [
+                        "decline"
+                    ],
+                    "chain.items.0.instanceId": "p0:ogn-006-298:2",
+                    "chain.items.0.kind": "ability",
+                    "chain.items.0.status": "pending",
+                    "seats.0.trash.0.instanceId": "p0:ogn-006-298:2",
+                    "seats.0.trash.0.gestures": []
+                }
+            }
+        }
+    ]
+}
