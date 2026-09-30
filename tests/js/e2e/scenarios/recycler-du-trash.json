@@ -252,6 +252,16 @@
             "advance": 100
         },
         {
+            "checkpoint": {
+                "name": "revelation-montree",
+                "seat": 0,
+                "expect": {
+                    "lifecycle": "in_progress",
+                    "viewerSeat": 0
+                }
+            }
+        },
+        {
             "act": {
                 "seat": 0,
                 "action": "add:exhaust:p0:ven-r03:3"

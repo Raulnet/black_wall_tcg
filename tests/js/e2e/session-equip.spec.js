@@ -197,6 +197,15 @@ test('818.1.b — équiper attache le gear et fait MONTER la Might servie', asyn
     // Base comme sur une garnison. C'est le premier plateau du dossier à le porter.
     await expect(baseCard(page, DUELIST)).toHaveAttribute('data-attachments', '1');
 
+    // task-177 (⚖️ n°3 et n°1) — l'attaché se DESSINE à côté de son porteur, son Might Bonus écrit, et la
+    // Might montée se lit au-dessus de l'imprimée (▲), sans que l'écran l'ait calculée.
+    const tab = page.locator(`#board [data-attached-to="${DUELIST}"]`);
+    await expect(tab).toHaveCount(1);
+    await expect(tab).toHaveAttribute('data-instance-id', bearer.attachments[0].instanceId);
+    await expect(tab.locator('.rb-bd__attached-bonus')).toHaveText('+3');
+    await expect(baseCard(page, DUELIST).locator('.rb-bd__stat')).toHaveClass(/is-up/);
+    await expect(baseCard(page, DUELIST).locator('.rb-bd__stat')).toContainText(String(printed + 3));
+
     const journal = await journalOf(page, sessionId);
     expect(
         journal.filter((row) => row.actionId === `activate:${sword.instanceId}:0`),
