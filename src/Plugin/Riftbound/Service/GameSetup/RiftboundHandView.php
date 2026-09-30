@@ -67,6 +67,26 @@ final readonly class RiftboundHandView
     }
 
     /**
+     * Le NOM de chaque carte de corpus demandée, en une requête — pour une source qui n'a aucune
+     * instance à décrire (une fenêtre posée par un sort résolu, task-177). Une carte inconnue du
+     * corpus garde son identifiant, la stance de `describe()`.
+     *
+     * @param list<string> $cardIds
+     *
+     * @return array<string, string>
+     */
+    public function namesOf(array $cardIds): array
+    {
+        $known = $this->resolve($cardIds);
+        $names = [];
+        foreach ($cardIds as $cardId) {
+            $names[$cardId] = ($known[$cardId] ?? null)?->getName() ?? $cardId;
+        }
+
+        return $names;
+    }
+
+    /**
      * @param list<string> $originIds
      *
      * @return array<string, CardRiftbound>

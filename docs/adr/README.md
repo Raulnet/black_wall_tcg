@@ -2,7 +2,7 @@
 
 Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make adr-index`). Un ADR par décision, numéroté chronologiquement par date de décision, corps mot pour mot — la forme est décrite dans [0000](0000-format-des-adr.md).
 
-**104 ADR.**
+**105 ADR.**
 
 | N° | Date | Statut | Titre |
 |---|---|---|---|
@@ -110,3 +110,4 @@ Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make ad
 | [0101](0101-awaiting-detail-sert-les-reponses-sans-objet.md) | 2026-09-30 | acceptée | `awaiting.detail` sert les réponses sans objet, jamais leur identifiant |
 | [0102](0102-schema-1-70-les-regles-partielles-d-ogs-et-d-ogn.md) | 2026-09-30 | acceptée | Schéma 1.70 — les règles partielles d'OGS et d'OGN |
 | [0103](0103-un-profil-regarde-un-pas-plus-loin-sur-une-copie.md) | 2026-09-30 | acceptée | Un profil de plus regarde un pas plus loin, sur une copie de la partie |
+| [0104](0104-schema-1-71-ce-que-le-pas-a-montre.md) | 2026-09-30 | acceptée | Schéma 1.71 — ce que le pas a montré, et le « * » d'un tour inséré |

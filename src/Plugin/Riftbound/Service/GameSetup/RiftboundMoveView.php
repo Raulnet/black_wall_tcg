@@ -105,6 +105,29 @@ final readonly class RiftboundMoveView
     }
 
     /**
+     * **144 — les unités de ce siège dont la restriction est le seul obstacle au Move**, par
+     * instance (task-177, `StandardMove` `#grisee-par-sa-restriction`). Elles ne nourrissent ni
+     * `POST /action` ni le journal : seulement l'entrée grisée que `gestures` sert.
+     *
+     * @return list<string>
+     */
+    public function restricted(Boardgame $board, int $seatIndex): array
+    {
+        if (!$this->move->isLegallyTimed($board, $seatIndex)) {
+            return [];
+        }
+
+        $restricted = [];
+        foreach ($this->unitsOnBoard($board, $seatIndex) as $unit) {
+            if ($this->move->isRestricted($board, $seatIndex, $unit)) {
+                $restricted[] = $unit->instanceId;
+            }
+        }
+
+        return $restricted;
+    }
+
+    /**
      * Toutes les cartes que ce siège contrôle **sur une Location** (141.1.a.1) : sa Base, puis
      * chaque Battlefield, dans l'ordre du plateau.
      *

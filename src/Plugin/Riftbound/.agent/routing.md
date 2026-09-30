@@ -314,3 +314,19 @@ Trois choses qu'il fait autrement, et chacune pour une raison :
   et un besoin par domaine ne sait pas l'attribuer à l'un plutôt qu'à l'autre.
   `outside` compte ce que la population du main deck écarte, plutôt que de le taire.
 
+
+<a id="ce-que-lecran-lit"></a>
+#### Ce que l'écran lit d'une unité, d'un joueur et du tour (task-177)
+
+Neuf champs de `projection`, tous **publics** et servis identiques aux deux sièges et au spectateur ; huit
+sont des **projections dérivées** (aucun schéma), un seul est adossé au schéma 1.71
+([ADR 0104](../../../../docs/adr/0104-schema-1-71-ce-que-le-pas-a-montre.md)).
+
+| Champ | Règle | Siège | Ce qu'il dit, et ce qu'il ne faut pas défaire |
+|---|---|---|---|
+| `units[].damage`, `buffed`, `buffs`, `printedMight`, `mightCauses[]`, `prevent` — garnison **et** Base | 143.1, 426.1.b.2, 703, 142.4.b, 437.3 | les deux | une seule source pour les deux Locations (`RiftboundUnitState` `#une-seule-source`). À la Base, posés sur une Unit seule (`might` non nulle). `mightCauses` nomme l'imprimée, le Buff et chaque attaché, et sert le **reste** des couches en une entrée `effects` — jamais une cause inventée (`#les-causes`). `prevent` vaut `null` quand aucun Prevent n'est suivi |
+| `gestures[]` d'une unité, `kind: move` avec `unavailable` | 144 | le spectateur | une unité que SEULE sa restriction empêche de bouger porte l'entrée grisée, motif `move_forbidden` (couche `restricted`) ; l'offre ne change pas (`StandardMove` `#grisee-par-sa-restriction`) |
+| `turn.additional`, `turn.queue[{seat, additional}]` | 735-738 | les deux | le « * » du tour courant (stocké, 1.71) et la file des tours à venir ; tout élément de la file sauf le dernier est inséré (`RiftboundSeatStateView` `#le-tour`) |
+| `seats[i].conditions[{id, rule, source}]` | 471.1, 356.1.b.2, 820.1.c, 421.2.a, 437 | les deux | ce qui pèse sur ce joueur tant que ça dure : `score_points` (une passive lui retire le Score), et les fenêtres du tour que ses effets retardés lui ouvrent. Un identifiant, jamais une phrase ; `[]` quand rien ne pèse (`#les-conditions`) |
+| `seats[i].banishment`, `banishmentCount` | 108.6.e | les deux | décrit comme `trash` ; 108.6.d — la zone n'est pas ordonnée |
+| `shown[{kind, seat, rule, cards[]}]` | 424.1, 427, 108.6.c | les deux | ce que le pas qui a ÉCRIT ce snapshot a montré (schéma 1.71), `[]` sinon ; relire l'état suivant ne le reporte jamais (`#ce-que-le-pas-a-montre`) |

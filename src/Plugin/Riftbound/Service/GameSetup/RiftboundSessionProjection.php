@@ -126,6 +126,10 @@ final readonly class RiftboundSessionProjection implements GameSessionPlayInterf
         // même service que le routeur et le chemin CPU, pour que l'écran ne décrive pas une autre
         // question que celle à laquelle `POST /action` répond (`#jamais-deux-listes`).
         private RiftboundReplacementChoice $replacementChoice,
+        // QUINZIÈME (task-177) — ce qui vit sur un JOUEUR et sur le TOUR : les conditions, le
+        // Bannissement, le « * » de la 738 et ce que le pas a montré. Une vue de plus plutôt que
+        // cinq méthodes ici : chacune est une lecture du plateau que ce fichier ne ferait que relayer.
+        private RiftboundSeatStateView $seatState,
     ) {
     }
 
@@ -160,7 +164,7 @@ final readonly class RiftboundSessionProjection implements GameSessionPlayInterf
         // ÉCARTÉ : une activation dont la condition d'usage est le seul obstacle se sert grisée
         // avec son motif (`RiftboundSeatGestures` `#restriction`). Elle est vide pour un
         // spectateur, comme le reste — il n'a aucun geste, donc aucun verdict à lire.
-        $gestures = $this->gestures->of($offered, $blocks, $offer['restricted'] ?? []);
+        $gestures = $this->gestures->of($offered, $blocks, $offer['restricted'] ?? [], $offer['restrictedMoves'] ?? []);
 
         // <a id="pas-dans-awaiting"></a>
         // **Les TROIS surfaces de cartes, et `awaiting` n'en est pas une.** Le `detail` d'une
@@ -316,6 +320,8 @@ final readonly class RiftboundSessionProjection implements GameSessionPlayInterf
                 // **six** et non sept : `Cleanup` (318) n'est pas un `case` de l'enum, ce que
                 // l'épreuve de design suppose. Servir l'enum plutôt que la maquette.
                 'phases' => array_map(static fn (Phase $phase): string => $phase->value, Phase::cases()),
+                // 735-738 (task-177) — `additional` et `queue` (`RiftboundSeatStateView` `#le-tour`).
+                ...$this->seatState->turn($board),
             ],
             // 194.3 — le seuil de victoire, servi ici parce que la piste de score en tire sa
             // longueur. Il vit dans le snapshot depuis toujours, et le servir dans la projection
@@ -330,6 +336,9 @@ final readonly class RiftboundSessionProjection implements GameSessionPlayInterf
             // champ à la tranche qui pose enfin quelque chose dessus). Elle est publique : voir
             // `RiftboundChainView` `#public`.
             'chain' => $this->chainView->of($board),
+            // 424.1 / 427 (task-177, schéma 1.71) — ce que le pas qui a écrit ce snapshot a MONTRÉ,
+            // public et identique aux deux sièges (`RiftboundSeatStateView` `#ce-que-le-pas-a-montre`).
+            'shown' => $this->seatState->shown($board),
             // 107.1.d / 141.1.a.1 / 190 — les Battlefields, leur contrôleur, qui les conteste et
             // la garnison présente. Servi depuis la task-23 (⚖️ n°3, tranche 0) : c'est la dette
             // que `.agent/moteur.md` nommait depuis le 2026-08-16, le plateau lisant
@@ -1269,6 +1278,11 @@ final readonly class RiftboundSessionProjection implements GameSessionPlayInterf
             // Step que l'Energy et le Power — l'XP est un compteur qui monte et ne redescend qu'en
             // étant dépensé (730.2).
             'xp' => $player->xp(),
+            // 471.1 / les fenêtres du tour (task-177) — ce qui pèse sur ce joueur tant que ça dure
+            // (`RiftboundSeatStateView` `#les-conditions`). Public, aux deux sièges, `[]` compris.
+            'conditions' => $this->seatState->conditions($board, $index),
+            // 108.6.e (task-177) — le Bannissement, décrit comme le Trash et pour les deux sièges.
+            ...$this->seatState->banishment($board, $index),
             'handCount' => $player->hand->count(),
             'mainDeckCount' => $player->mainDeck->count(),
             'runeDeckCount' => $player->runeDeck->count(),

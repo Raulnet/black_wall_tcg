@@ -41,6 +41,9 @@ final readonly class RiftboundBaseView
         private RiftboundActivatedAdds $adds,
         private PrintedCharacteristics $printed,
         private UnitMight $might,
+        // task-177 — `damage`, `buffed`, `buffs`, `printedMight`, `mightCauses`, `prevent` : la même
+        // source qu'à la garnison (`RiftboundUnitState` `#une-seule-source`).
+        private RiftboundUnitState $state,
     ) {
     }
 
@@ -233,16 +236,9 @@ final readonly class RiftboundBaseView
      * défaut que `#might-a-la-base` a coûté une fois.
      *
      * <a id="le-buff-manque-ici"></a>
-     * **⚠️ ET `buffed` N'EST PAS SERVI ICI, ce qui est un défaut ANTÉRIEUR à cette task** —
-     * trouvé en écrivant la ligne ci-dessus, nommé et **non corrigé**. `RiftboundBattlefieldView`
-     * `#buffed` le sert depuis la tranche 3 de la task-23 ; la Base ne l'a jamais servi, donc une
-     * unité buffée **à sa Base** est décrite comme si elle ne l'était pas. C'est la même famille
-     * que `#might-a-la-base` : un champ que la garnison sert et que la Base a oublié.
-     *
-     * Il est **inatteignable aujourd'hui** — aucune carte du corpus ne compile un `buff`
-     * (`.agent/mesures.md#buff-sans-carte`) —, et le corriger déplacerait un payload servi pour une
-     * raison sans rapport avec l'Empower. Le jour où une carte buffe, c'est cette ligne-ci qu'il
-     * faudra relire.
+     * **`buffed`, `buffs` et `damage` sont servis ici comme à la garnison** : la Base et le Battlefield
+     * lisent la même source (`RiftboundUnitState` `#une-seule-source`, task-177), donc une unité
+     * buffée ou blessée à sa Base se décrit comme ailleurs.
      *
      * <a id="might-a-la-base"></a>
      * ## La Might servie ici était l'IMPRIMÉE, et c'était faux — trouvé par la task-30
@@ -312,6 +308,15 @@ final readonly class RiftboundBaseView
             // `[]` compris : ici « rien n'est attaché » et « la question ne se pose pas » sont la
             // même chose, comme pour `chain.items[].suspended`.
             $described[$position]['attachments'] = $this->describeAttachments($board, $instances[$position]);
+            // task-177 — les clefs d'UNITÉ, posées sur une Unit seule (`might` non nulle) : une rune
+            // ou un gear n'a ni dégâts ni Might à expliquer (`RiftboundUnitState` `#une-seule-source`).
+            // C'est ce qui ferme `#le-buff-manque-ici`.
+            if ($described[$position]['might'] !== null) {
+                $described[$position] = [
+                    ...$described[$position],
+                    ...$this->state->of($board, $instances[$position], $described[$position]['might'], $described[$position]['attachments']),
+                ];
+            }
 
             $adds = $this->addsOf($card);
             if ($adds !== null) {

@@ -106,7 +106,7 @@ final readonly class RiftboundSeatOffer
      * l'appartenance), et trois calculs séparés finiraient par diverger sur exactement la question
      * qu'un joueur remarque — une reprise offerte à l'écran et refusée par le serveur.
      *
-     * @return array{base: array{runes: list<array<string, mixed>>, permanents: list<array<string, mixed>>, floating: list<array<string, mixed>>, adds: list<array<string, mixed>>}, plays: list<RiftboundPlayableCard>, unplayable: list<UnplayableHandCard>, moves: list<array{instanceId: string, cardId: string, name: string, origin: string, destinations: list<string>}>, activations: list<RiftboundActivation>, restricted: list<RiftboundActivation>, pending: ChainItem|null, optionalCost: PendingOptionalCost|null, hides: list<array{instanceId: string, cardId: string, battlefieldIndex: int}>}
+     * @return array{base: array{runes: list<array<string, mixed>>, permanents: list<array<string, mixed>>, floating: list<array<string, mixed>>, adds: list<array<string, mixed>>}, plays: list<RiftboundPlayableCard>, unplayable: list<UnplayableHandCard>, moves: list<array{instanceId: string, cardId: string, name: string, origin: string, destinations: list<string>}>, activations: list<RiftboundActivation>, restricted: list<RiftboundActivation>, restrictedMoves: list<string>, pending: ChainItem|null, optionalCost: PendingOptionalCost|null, hides: list<array{instanceId: string, cardId: string, battlefieldIndex: int}>}
      */
     public function of(Boardgame $board, int $seatIndex): array
     {
@@ -132,6 +132,10 @@ final readonly class RiftboundSeatOffer
             // `gestures` sert, seul endroit où un joueur peut lire pourquoi son `[Empower]` a
             // disparu.
             'restricted' => $activations['restricted'],
+            // 144 (task-177) — les unités dont la restriction est le seul obstacle au Move : même
+            // statut que `restricted`, un verdict grisé et jamais une alternative
+            // (`StandardMove` `#grisee-par-sa-restriction`).
+            'restrictedMoves' => $this->moves->restricted($board, $seatIndex),
             'pending' => $this->pendingOf($board, $seatIndex),
             // 383.3.a — la HUITIÈME clef, et la seule qui décrive une **question ouverte** plutôt
             // que ce qu'un siège tient : le « you may » d'une capacité déclenchée attend son

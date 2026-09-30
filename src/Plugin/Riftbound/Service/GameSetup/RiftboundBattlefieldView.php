@@ -168,6 +168,9 @@ final readonly class RiftboundBattlefieldView
         private RiftboundHandView $cards,
         private UnitMight $might,
         private PrintedCharacteristics $printed,
+        // task-177 — ce qu'une unité porte, servi par la même source qu'à la Base
+        // (`RiftboundUnitState` `#une-seule-source`).
+        private RiftboundUnitState $state,
     ) {
     }
 
@@ -308,6 +311,9 @@ final readonly class RiftboundBattlefieldView
                 continue;
             }
 
+            $attachments = $this->describeAttachments($board, $unit, $described);
+            $might = $this->might->of($board, $unit);
+
             $units[] = [
                 ...($described[$unit->instanceId] ?? []),
                 // 141.1.a.1 / 190 — à qui elle appartient, ce qui décide du côté du plateau où
@@ -317,13 +323,12 @@ final readonly class RiftboundBattlefieldView
                 // `RiftboundBaseView::describe()`. Sans lui, une unité épuisée à un Battlefield
                 // se dessinerait droite.
                 'exhausted' => $unit->isExhausted(),
-                // 143.1 — les dégâts marqués. 0 est un fait, pas une absence de réponse.
-                'damage' => $unit->damage(),
                 // 142.4.b / 473-480 — la Might COURANTE, servie par le résolveur (`#might`).
-                'might' => $this->might->of($board, $unit),
-                // 426 / 703 — le compteur de Buff (`#buffed`). Un booléen, parce que la 702.3 en
-                // borne le compte à un.
-                'buffed' => $unit->isBuffed(),
+                'might' => $might,
+                // 143.1, 426/703 (`#buffed`), 142.4.b, 437.3 — `damage`, `buffed`, `buffs`,
+                // `printedMight`, `mightCauses`, `prevent` : la même source qu'à la Base
+                // (`RiftboundUnitState` `#une-seule-source`, task-177).
+                ...$this->state->of($board, $unit, $might, $attachments),
                 // 441.1.a / 441.2 — le statut Empowered (`#empowered`). Un booléen, parce que la
                 // règle écrit « *binary state* ».
                 'empowered' => $unit->isEmpowered(),
@@ -331,7 +336,7 @@ final readonly class RiftboundBattlefieldView
                 // écrit « *binary state* », et TOUJOURS servi : `false` est un fait.
                 'stunned' => $unit->isStunned(),
                 // 718 / 719 — ce qui lui est ATTACHÉ, décrit (`#attachments`).
-                'attachments' => $this->describeAttachments($board, $unit, $described),
+                'attachments' => $attachments,
             ];
         }
 

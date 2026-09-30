@@ -158,6 +158,18 @@ final readonly class PermissionRestrictions
      */
     public function forbidsSeat(Boardgame $game, int $seatIndex, PassivePermission $permission): bool
     {
+        return $this->forbiddingSource($game, $seatIndex, $permission) !== null;
+    }
+
+    /**
+     * <a id="qui-retire-le-droit"></a>
+     * **La SOURCE qui retire ce droit à ce siège**, `null` quand aucune — la même lecture que
+     * `forbidsSeat()`, qui n'en garde que la réponse. L'écran a besoin du NOM de la carte
+     * (`RiftboundSeatStateView` `#les-conditions`, task-177) : dire « ne marque pas » sans dire
+     * qui l'interdit ferait chercher la cause sur deux Boards.
+     */
+    public function forbiddingSource(Boardgame $game, int $seatIndex, PassivePermission $permission): ?CardInstance
+    {
         foreach ($this->sources($game) as [$source]) {
             foreach ($this->printed->permissionRestrictions($source->cardId) as $restriction) {
                 if ($restriction->permission !== $permission || $restriction->sourceOnly) {
@@ -173,12 +185,12 @@ final readonly class PermissionRestrictions
                 if ($restriction->condition === null
                     || $restriction->condition->isSatisfiedBy($game, $source->controllerIndex(), $source->instanceId, EventFacts::none())
                 ) {
-                    return true;
+                    return $source;
                 }
             }
         }
 
-        return false;
+        return null;
     }
 
     /**

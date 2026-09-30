@@ -151,6 +151,8 @@ Lu dans le code (`RiftboundSessionProjection.php`, `RiftboundBattlefieldView.php
 
 ## T0 — les ⚖️ posés
 
+**Tranchés par Raulnet le 2026-09-30 : les douze recommandations, telles quelles.**
+
 Maquettes **hors dépôt**, une page par question, dans le worktree de la task : `var/design-177/` (index
 `00-index.html`). Composants réels du thème et des feuilles `rb-bd-*.css` liés tels quels ; ce qui manque au thème
 est dessiné sous un nom `.mq-p-*` (`_mq.css`, section 2) et nommé dans la planche avec la classe qu'il deviendrait.

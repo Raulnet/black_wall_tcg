@@ -149,6 +149,13 @@ enum UnplayableReason: string
     case PlayForbidden = 'play_forbidden';
 
     /**
+     * **144 — « *They can't move it this turn* »** (`Vex, Apathetic`, task-177) : le verdict d'un
+     * geste `move` que la restriction seule retire (`StandardMove` `#grisee-par-sa-restriction`).
+     * Couche `restricted` : ce qui la rouvre est la fin du tour (317.2.c), jamais le pas suivant.
+     */
+    case MoveForbidden = 'move_forbidden';
+
+    /**
      * **Le motif que porte une condition d'usage non satisfaite** (377.2.b).
      *
      * La traduction vit ici et non sur {@see ActivationRestriction}, pour la raison qui garde
@@ -178,7 +185,7 @@ enum UnplayableReason: string
             self::CostNotRepresentable, self::CostNotPayable => UnplayableLayer::NotPayable,
             self::NoLegalTarget, self::NoLegalLocation => UnplayableLayer::NoLegalChoice,
             self::AlreadyEmpowered, self::NoOtherCardPlayed, self::NotAtABattlefield, self::AlreadyUsedThisTurn,
-            self::PlayForbidden => UnplayableLayer::Restricted,
+            self::PlayForbidden, self::MoveForbidden => UnplayableLayer::Restricted,
             default => UnplayableLayer::NotNow,
         };
     }
@@ -208,6 +215,7 @@ enum UnplayableReason: string
             self::NoOtherCardPlayed => '812.1.c',
             self::NotAtABattlefield, self::AlreadyUsedThisTurn => '377.2.b',
             self::PlayForbidden => '054.1',
+            self::MoveForbidden => '144',
         };
     }
 }

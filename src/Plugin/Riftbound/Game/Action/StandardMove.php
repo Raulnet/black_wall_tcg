@@ -601,6 +601,24 @@ final class StandardMove
             || $this->restrictions->forbid($game, $unit, PassivePermission::MoveFromHereToBase);
     }
 
+    /**
+     * <a id="grisee-par-sa-restriction"></a>
+     * **144 — la restriction est-elle le SEUL obstacle au Move de cette unité ?** (task-177, ⚖️ n°4)
+     *
+     * Le pendant de `RiftboundActivations::restrictedOn()` pour le Move : le moment est légal
+     * (144.1), l'unité est à ce siège, prête et sur le Board — et « *They can't move it this turn* »
+     * vide la liste. L'écran grise alors l'entrée « Déplacer » avec son motif au lieu de la taire ;
+     * l'offre, elle, ne change pas d'une ligne (`destinations()` reste vide).
+     */
+    public function isRestricted(Boardgame $game, int $seatIndex, CardInstance $unit): bool
+    {
+        return $this->isLegallyTimed($game, $seatIndex)
+            && !$unit->isExhausted()
+            && $unit->controllerIndex() === $seatIndex
+            && $this->isForbiddenToMove($game, $unit)
+            && $this->origin($game, $unit) !== null;
+    }
+
     private function isForbiddenToMove(Boardgame $game, CardInstance $unit): bool
     {
         return $this->restrictions->forbiddenByEffect($game, $unit->instanceId, RestrictedPermission::Move);

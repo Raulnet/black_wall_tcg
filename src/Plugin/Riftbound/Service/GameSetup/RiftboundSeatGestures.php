@@ -122,10 +122,11 @@ final readonly class RiftboundSeatGestures
      * @param list<array<string, mixed>>                 $offeredActions l'offre du moteur pour ce siège, telle que `POST /action` la vérifie
      * @param array<string, array<string, mixed>>        $blocks         les verdicts par instance (`RiftboundSessionProjection::handBlocks()`)
      * @param list<RiftboundActivation>                  $restricted     377.2.b — les activations que SEULE leur condition d'usage retire (`#restriction`)
+     * @param list<string>                               $restrictedMoves 144 — les unités que SEULE leur restriction empêche de bouger (task-177)
      *
      * @return array<string, list<array<string, mixed>>>
      */
-    public function of(array $offeredActions, array $blocks, array $restricted = []): array
+    public function of(array $offeredActions, array $blocks, array $restricted = [], array $restrictedMoves = []): array
     {
         $gestures = [];
 
@@ -162,6 +163,16 @@ final readonly class RiftboundSeatGestures
 
         foreach ($restricted as $activation) {
             $gestures[$activation->instanceId][] = $this->restrictedActivation($activation);
+        }
+
+        // 144 (task-177) — le troisième producteur de verdict, et le premier qui grise un DÉPLACEMENT :
+        // l'entrée « Déplacer » dit pourquoi elle est fermée (`StandardMove` `#grisee-par-sa-restriction`).
+        foreach ($restrictedMoves as $instanceId) {
+            $gestures[$instanceId][] = [
+                'kind' => self::KINDS['move'],
+                'rule' => '144',
+                'unavailable' => UnplayableHandCard::because($instanceId, UnplayableReason::MoveForbidden)->describe(),
+            ];
         }
 
         return $gestures;

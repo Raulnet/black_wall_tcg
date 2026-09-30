@@ -17,6 +17,7 @@ use App\Plugin\Riftbound\Game\Play\Continuations;
 use App\Plugin\Riftbound\Game\Play\SuspendedResolution;
 use App\Plugin\Riftbound\Game\Replacement\ReplacementChoices;
 use App\Plugin\Riftbound\Game\Trigger\EmittedEvent;
+use App\Plugin\Riftbound\Game\Trigger\GameEvent;
 use App\Plugin\Riftbound\Game\Trigger\PendingTriggers;
 use App\Plugin\Riftbound\Game\Trigger\TurnLedger;
 use Random\Engine\Mt19937;
@@ -1218,8 +1219,18 @@ final class Boardgame implements \JsonSerializable
      * offert et la déclenchée d'un permanent caché n'était pas bornée. La relecture **LÈVE** sur une
      * valeur qui ne liste pas des instances, une décision qui n'est ni un booléen ni une chaîne, un
      * `hidden_at` qui n'est pas un Battlefield.
+     *
+     * **1.71** (task-177, [ADR 0104](../../../../docs/adr/0104-schema-1-71-ce-que-le-pas-a-montre.md)) —
+     * ce qu'un PAS a montré et que l'état d'après ne garde pas : `shownThisStep`, la liste des cartes
+     * révélées (424.1) et bannies (427, 108.6) pendant le pas qui a écrit ce payload
+     * (`#ce-que-le-pas-a-montre`), ABSENTE quand il n'a rien montré ; et `additionalTurn`, le « * »
+     * de la 738 sur le tour COURANT (`#le-tour-insere`), ABSENT sur un tour régulier. Un payload
+     * 1.70 se lit « ***ce pas n'a rien montré, ce tour est régulier*** » : EXACT pour la première
+     * clef (rien ne la lisait), INEXACT pour la seconde pendant un tour inséré — la seule lecture
+     * inexacte de la table, et elle ne touche que l'écran (aucune règle ne lit le « * »). La relecture
+     * **LÈVE** sur une sorte inconnue, un siège hors de la partie, une carte sans identifiant.
      */
-    public const SCHEMA_VERSION = '1.70';
+    public const SCHEMA_VERSION = '1.71';
 
     /** @var list<Player> exactly 2 for the MVP (self::MIN_PLAYERS/MAX_PLAYERS) - kept as a list, not two named properties, so this class does not need a shape change when a later Mode of Play allows more (rule 483.1: modes range 2-4 players per GameStructure.json). */
     private array $players;
@@ -1590,6 +1601,37 @@ final class Boardgame implements \JsonSerializable
      * @var list<int>
      */
     private array $turnQueue = [];
+
+    /**
+     * <a id="le-tour-insere"></a>
+     * **738 — le tour COURANT est-il un tour supplémentaire ?** (schéma 1.71, task-177)
+     *
+     * La file ne le dit pas : pendant le tour où `Time Warp` est joué elle vaut `[A*, B]`, et pendant
+     * le premier de deux tours insérés elle vaut… `[A*, B]` aussi. C'est donc un fait STOCKÉ, posé
+     * par `advanceToNextTurn()` au moment où le tour est tiré de la file : un élément tiré d'une file
+     * d'au moins deux est inséré, le dernier élément étant toujours le tour régulier repoussé
+     * (`insertAdditionalTurn()`). Aucune règle ne le lit — seul l'écran l'imprime.
+     */
+    private bool $additionalTurn = false;
+
+    /**
+     * <a id="ce-que-le-pas-a-montre"></a>
+     * **424.1 / 108.6.c — ce que le pas en cours a MONTRÉ** (schéma 1.71, task-177,
+     * [ADR 0104](../../../../docs/adr/0104-schema-1-71-ce-que-le-pas-a-montre.md)).
+     *
+     * Une révélation (424.1.a.3 la borne à la résolution) et un aller-retour par le Bannissement se
+     * produisent ENTRE deux snapshots : l'état d'après ne les garde pas. Le pas les note donc, par
+     * `emit()` — le seul site d'émission du moteur —, et le payload qu'il écrit les porte. **Deux
+     * champs et non un** : `$shownRecorded` est ce que CE pas note et sérialise, `$shownLoaded` ce que
+     * le payload relu avait noté. Relire un état ne reporte jamais le fait au pas suivant, et aucun
+     * site n'a à « vider » quoi que ce soit.
+     *
+     * @var list<array{kind: string, seat: int, cards: list<array{instanceId: string, cardId: string}>}>
+     */
+    private array $shownRecorded = [];
+
+    /** @var list<array{kind: string, seat: int, cards: list<array{instanceId: string, cardId: string}>}> */
+    private array $shownLoaded = [];
 
     /**
      * <a id="les-remplacements-optionnels"></a>
@@ -2612,10 +2654,38 @@ final class Boardgame implements \JsonSerializable
     public function emit(EmittedEvent $event): void
     {
         $this->events[] = $event;
+        // 424.1 / 427 — `#ce-que-le-pas-a-montre`.
+        $this->noteShown($event);
         // 383.1 — le registre du tour compte des FAITS, donc il se remplit ici et jamais au
         // placement du déclenchement (`TurnLedger` `#a-lemission`). C'est le seul site d'émission
         // du moteur, ce qui est ce qui rend le compte complet sans qu'aucun appelant y pense.
         $this->turnLedger->append($event);
+    }
+
+    /** `#ce-que-le-pas-a-montre` — une révélation ou un bannissement, noté pour le payload du pas. */
+    private function noteShown(EmittedEvent $event): void
+    {
+        $kind = match ($event->event) {
+            GameEvent::Reveal => 'reveal',
+            GameEvent::Banish => 'banish',
+            default => null,
+        };
+        if ($kind === null) {
+            return;
+        }
+
+        $ids = $kind === 'reveal' ? $event->participantInstanceIds : [$event->sourceInstanceId];
+        $cards = [];
+        foreach ($ids as $instanceId) {
+            $card = $instanceId === null ? null : $this->findCard($instanceId);
+            if ($card !== null) {
+                $cards[] = ['instanceId' => $card->instanceId, 'cardId' => $card->cardId];
+            }
+        }
+
+        if ($cards !== []) {
+            $this->shownRecorded[] = ['kind' => $kind, 'seat' => $event->seatIndex, 'cards' => $cards];
+        }
     }
 
     /**
@@ -2794,6 +2864,8 @@ final class Boardgame implements \JsonSerializable
     {
         // 737 — un tour inséré passe devant l'alternance ; la file épuisée, la boucle de la 736
         // reprend depuis le dernier tour pris (`#la-file-des-tours`).
+        // 738 — `#le-tour-insere` : tiré d'une file d'au moins deux, le tour est inséré.
+        $this->additionalTurn = count($this->turnQueue) >= 2;
         $this->turnPlayerIndex = $this->turnQueue === []
             ? 1 - $this->turnPlayerIndex
             : array_shift($this->turnQueue);
@@ -2846,6 +2918,22 @@ final class Boardgame implements \JsonSerializable
     public function turnQueue(): array
     {
         return $this->turnQueue;
+    }
+
+    /** 738 — `#le-tour-insere`. */
+    public function isAdditionalTurn(): bool
+    {
+        return $this->additionalTurn;
+    }
+
+    /**
+     * `#ce-que-le-pas-a-montre` — ce que le pas qui a ÉCRIT ce payload a montré.
+     *
+     * @return list<array{kind: string, seat: int, cards: list<array{instanceId: string, cardId: string}>}>
+     */
+    public function shownByTheStep(): array
+    {
+        return $this->shownLoaded;
     }
 
     /**
@@ -3279,6 +3367,10 @@ final class Boardgame implements \JsonSerializable
             // 735-738 — la file des tours à venir, VIDE la quasi-totalité du temps. Voir la
             // propriété `#la-file-des-tours`.
             'turnQueue' => $this->turnQueue,
+            // 738 (schéma 1.71) — ABSENT sur un tour régulier (`#le-tour-insere`).
+            ...($this->additionalTurn ? ['additionalTurn' => true] : []),
+            // 424.1 / 427 (schéma 1.71) — ABSENTE quand le pas n'a rien montré (`#ce-que-le-pas-a-montre`).
+            ...($this->shownRecorded === [] ? [] : ['shownThisStep' => $this->shownRecorded]),
             // 371.2.a (schéma 1.67) — ABSENTE quand vide, c'est-à-dire presque toujours
             // (`#les-remplacements-optionnels`).
             ...($this->replacementChoices->isEmpty() ? [] : ['replacementChoices' => $this->replacementChoices]),
@@ -3351,6 +3443,10 @@ final class Boardgame implements \JsonSerializable
         // compilateur refusait `take_additional_turn`, donc rien ne pouvait déformer la file. La
         // relecture LÈVE sur un siège qui n'en est pas un (`#la-file-des-tours`).
         $game->turnQueue = self::turnQueueFrom($data['turnQueue'] ?? [], count($game->players));
+        // Absents d'un état 1.70 : « tour régulier, rien de montré » (`SCHEMA_VERSION`, 1.71). La
+        // relecture LÈVE sur une forme inconnue (`shownFrom()`).
+        $game->additionalTurn = ($data['additionalTurn'] ?? false) === true;
+        $game->shownLoaded = self::shownFrom($data['shownThisStep'] ?? [], count($game->players));
         // Absente d'un état 1.66, et « aucune question, aucune décision » en est la lecture EXACTE :
         // le compilateur refusait `would_instead:die:optional`. La relecture LÈVE sur une forme
         // inconnue (`ReplacementChoices::fromArray()`).
@@ -3466,6 +3562,39 @@ final class Boardgame implements \JsonSerializable
         );
 
         return $game;
+    }
+
+    /**
+     * `#ce-que-le-pas-a-montre` — relu, ou un refus.
+     *
+     * @return list<array{kind: string, seat: int, cards: list<array{instanceId: string, cardId: string}>}>
+     */
+    private static function shownFrom(mixed $raw, int $seats): array
+    {
+        if (!is_array($raw)) {
+            throw new \InvalidArgumentException('Rule 424.1: what a step showed is a list.');
+        }
+
+        $shown = [];
+        foreach ($raw as $entry) {
+            $kind = is_array($entry) ? ($entry['kind'] ?? null) : null;
+            $seat = is_array($entry) ? ($entry['seat'] ?? null) : null;
+            if (!in_array($kind, ['reveal', 'banish'], true) || !is_int($seat) || $seat < 0 || $seat >= $seats) {
+                throw new \InvalidArgumentException(sprintf('Rule 424.1: "%s" is not something a step shows.', json_encode($entry)));
+            }
+
+            $cards = [];
+            foreach (is_array($entry['cards'] ?? null) ? $entry['cards'] : [] as $card) {
+                if (!is_array($card) || !is_string($card['instanceId'] ?? null) || !is_string($card['cardId'] ?? null)) {
+                    throw new \InvalidArgumentException(sprintf('Rule 424.1: "%s" does not name a card.', json_encode($card)));
+                }
+                $cards[] = ['instanceId' => $card['instanceId'], 'cardId' => $card['cardId']];
+            }
+
+            $shown[] = ['kind' => $kind, 'seat' => $seat, 'cards' => $cards];
+        }
+
+        return $shown;
     }
 
     /**
