@@ -132,8 +132,9 @@ export async function startGame(page, { label, seed, controllers = ['cpu', 'cpu'
                 name: `${TAG}${label} ${controller}${index}`,
             })),
             // Une graine fixée rend la partie rejouable à l'identique ; `undefined` laisse le Core
-            // en tirer une. Le `behaviour` d'un siège CPU n'est pas envoyé : c'est une décision de
-            // moteur et le plugin sert son défaut (`.agent/database.md`).
+            // en tirer une. Le `behaviour` d'un siège CPU n'est pas envoyé : le plugin sert son
+            // défaut (`.agent/database.md`) ; l'écran, lui, le choisit (ADR 0105,
+            // `session-new-behaviour.spec.js`).
             seed,
             matchId: `${TAG}${label}`,
         },
