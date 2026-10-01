@@ -321,3 +321,12 @@ contrôleur de la source, lu par `PermissionRestrictions::forbidsSeat()` aux deu
 477.3.d, 718.4, task-166 — `Gearhead`). `AttachedMightBonusShape` ; `PrintedCharacteristics::attachedMightBonusFactor()`
 multiplie la valeur imprimée de chaque attaché dans `LayersResolver` `#le-facteur`, et ce terme seul — ce n'est pas la
 432. Mesure : [task-166](../../../../../docs/tasks/task-166-tianna-crownguard-bubble-bot-frostcoat-cub-et-les-sept-suivantes-de-sfd.md#mesures).
+
+<a id="ne-pas-marquer-ici"></a>
+**« *PLAYERS CAN'T SCORE HERE UNTIL THEIR THIRD TURN* » EST UN SCORE RETIRÉ À UN LIEU, PAR JOUEUR** (468, 470, 471.1,
+115.1.c, task-171 — `Forgotten Monument`, ⚖️ n°1 en A). `PassivePermission::ScoreHere` borné à la Location de la source,
+chaque joueur visé tant qu'il n'a pas commencé son troisième tour (`PassiveRestriction::$untilOwnTurn`), compte DÉRIVÉ du
+numéro de tour et du premier joueur (`Boardgame::turnsStartedBy()`) ; lu par `PermissionRestrictions::forbidsSeat()`
+quand le Score nomme son lieu (`#un-score-a-un-lieu`). Le Conquer ou le Hold a lieu, le lieu est scoré (470) et ses
+capacités partent (383.4.c.2.c, 383.4.d.2.c). Un Additional Turn (737, `Time Warp`) n'est pas vu
+(`Boardgame` `#lecart-du-tour-additionnel`). Mesure : [task-171](../../../../../docs/tasks/task-171-les-six-battlefields-de-sfd-et-la-fin-du-set.md#mesures).

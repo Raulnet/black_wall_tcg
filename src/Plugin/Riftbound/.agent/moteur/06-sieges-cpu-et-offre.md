@@ -92,3 +92,11 @@ jamais passer par une main — le montage les a posés —, donc le garde n'est 
 task-160). La question est « veux-tu payer celui-ci ? » : `OptionalCostPolicy::pays()` reçoit le vrai coût, et
 n'est consultée que si `replace:accept` est offert. `declines_optional_costs` décline, et
 `session_decisions.decided_by` le nomme (ADR 0065). Mesure : [task-160](../../../../../docs/tasks/task-160-les-quatre-legends-unlicensed-armory-et-kraken-hunter.md#mesures).
+
+<a id="la-capacite-accordee"></a>
+**UNE CAPACITÉ ACTIVÉE ACCORDÉE PAR UNE PASSIVE EST EMPRUNTÉE PAR L'OBJET QUI LA REÇOIT** (477.2.a, 174.8, 190.6.a,
+task-171 — `Forge of the Fluft`). `RiftboundActivations` `#accordees` demande à chaque objet du Board et à chaque carton de
+Battlefield si sa passive atteint l'objet (`GrantedActivationShape` : des types, le camp ami de SON contrôleur, sa
+condition relue) ; la capacité est offerte en `activate:{objet}:{n}:borrowed:{carte}:{rang}`, payée par l'objet, et
+`compileAbility()` déballe le rang de la passive en la capacité qu'elle accorde. Rien n'est stocké. Mesure :
+[task-171](../../../../../docs/tasks/task-171-les-six-battlefields-de-sfd-et-la-fin-du-set.md#mesures).

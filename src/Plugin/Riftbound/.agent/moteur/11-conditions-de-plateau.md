@@ -223,3 +223,12 @@ registre du tour ; `PowerSpentThisTurn` le lit sans lire de Might. Mesure : [tas
 `Prodigal Explorer`) : `ActivationRestriction::TurnHistory` porte un prédicat (`EventOccurredThisTurn`
 `#un-fait-du-siege`) posé à l'offre. Une carte jouée se lit à sa FINALISATION ; un choix se compte par cible, borné à
 la sorte de l'item qui a choisi (le fait `cause_unit`, schéma 1.74). Mesure : [task-170](../../../../../docs/tasks/task-170-rabadons-deathcrown-grandmaster-at-arms-counter-strike-et-les-sept-suivantes-de-sfd.md#mesures).
+
+<a id="while-you-control-this-battlefield"></a>
+**« *WHILE YOU CONTROL THIS BATTLEFIELD* » EST LA 190.6, DÉJÀ PORTÉE PAR LA RÈGLE** (190.6.a, 190.6.d, task-171 —
+`Forge of the Fluft`, `Marai Spire`, `Ornn's Forge` ; `Forgotten Library` et `Piltovan Forge` la portent aussi, refusées
+plus loin).
+La grammaire l'écrit en existence de la source (`determiner: self`, filtre vide) ; `ControlledBattlefieldShape` la lit en
+`ThisBattlefieldIsControlled` — vrai quand le lieu a un contrôleur, le siège reçu n'étant jamais comparé (l'instance du
+carton garde son propriétaire). Le camp des populations se lit sur le contrôleur du lieu, par chaque collecteur.
+Mesure : [task-171](../../../../../docs/tasks/task-171-les-six-battlefields-de-sfd-et-la-fin-du-set.md#mesures).

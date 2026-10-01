@@ -360,3 +360,10 @@ profonde que tout ce que le pas rejoué ouvrirait (`RiftboundTurnEngine::awaited
 — `Guards!`). La liaison d'un `create_token` cité entre dans la table du compilateur (`#le-token-cite`) ; l'exécuteur note
 l'instance créée sur une clef de travail de l'item (`ChainItem::createdKey()`), que `RiftboundTargetChoice::designationsOn()`
 rend au rang du `create_token` — la table qu'une reprise d'après le « *you may pay* » relit. Aucun schéma. Mesure : [task-168](../../../../../docs/tasks/task-168-temptation-ancient-warmonger-beast-below-et-les-sept-suivantes-de-sfd.md#mesures).
+
+<a id="chaque-siege-peut-jouer"></a>
+**« *YOU AND EACH OPPONENT MAY PLAY A GOLD GEAR TOKEN … FOR EACH OPPONENT WHO DID, YOU PLAY ONE* » EST UN OUI/NON PAR
+SIÈGE** (383.3.a.3, 411.1, 303.2.a, task-171 — `Card Sharp`, schéma 1.75). `EachSeatMayInstruction` : la question de
+l'arrêt `resolution_cost` posée à chaque siège dans l'ordre du tour (`rescost:accept` / `rescost:decline` sur la source),
+la réponse figée sous `eachseat:{rang}:{siège}` ; le « oui » d'un adversaire rapporte aussitôt son jeton au contrôleur.
+« *opponent* » est lu sur la convention du parseur, l'artefact ne le portant pas. Mesure : [task-171](../../../../../docs/tasks/task-171-les-six-battlefields-de-sfd-et-la-fin-du-set.md#mesures).

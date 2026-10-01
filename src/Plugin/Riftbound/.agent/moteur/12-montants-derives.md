@@ -246,3 +246,9 @@ d'assignation du Conquer (`DerivedAmount` `#le-nombre-du-fait`) ; la condition d
 **« *YOUR GOLD [ADD] AN ADDITIONAL [1]* »** (429, 365.1, task-170 — `Chem-Baroness`) : une passive du Board ajoute son
 supplément à chaque `[Add]` dont la source admet sa population (`ResourceBonus` `#une-analogie-nommee`, `EffectExecutor`
 `#ladd-et-son-bonus`). Mesure : [task-170](../../../../../docs/tasks/task-170-rabadons-deathcrown-grandmaster-at-arms-counter-strike-et-les-sept-suivantes-de-sfd.md#mesures).
+
+<a id="les-autres-battlefields"></a>
+**« *DRAW 1 FOR EACH OTHER BATTLEFIELD YOU OR ALLIES CONTROL* » EST UN FAIT DU JOUEUR** (190.2, 483.2.a, task-171 —
+`Seat of Power`). Un Battlefield est une case du Board, aucun balayage de population ne le compte :
+`PlayerStat::OtherBattlefieldsControlled` compte les lieux du contrôleur de la résolution hors la source, relu à
+l'exécution ; « *or allies* » n'a aucun référent en Duel. Mesure : [task-171](../../../../../docs/tasks/task-171-les-six-battlefields-de-sfd-et-la-fin-du-set.md#mesures).

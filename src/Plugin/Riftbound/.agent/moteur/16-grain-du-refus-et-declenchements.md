@@ -45,7 +45,11 @@ retenue ; un recyclage crie par **ACTE** (416.1, « *one or more cards* ») et u
 **CARTE** (413.1, « *a single card* »), parce que `Frigid Jewel` compte « *your second card each
 turn* » et que le registre du tour compte des **faits**.
 
-**Il en reste un, `ability_activated` (399).** `left_board` est crié au point commun des changements
+<a id="une-activee-a-resolu"></a>
+**Il n'en reste aucun : `ability_activated` est crié à la RÉSOLUTION d'une capacité activée posée sur la Chain** (377.2.a,
+task-171 — `Prize of Progress`, schéma 1.75), avec le fait `of_gear` ; un `[Add]` ne le crie pas — il résout hors Chain
+(429.2) et un Add défait par la 444.2.a n'a pas été utilisé (`GameEvent` `#pas-un-add`). Mesure :
+[task-171](../../../../../docs/tasks/task-171-les-six-battlefields-de-sfd-et-la-fin-du-set.md#mesures). `left_board` est crié au point commun des changements
 de zone (`ZoneTransfer` `#quitter-le-board`, 319.6 / 124.1), après le déplacement, et il regarde en
 arrière comme la mort (`GameEvent::LeftBoard` `#quitter-regarde-en-arriere`) — une carte face cachée
 qui quitte sa Facedown Zone ne crie rien (421.3, 107.3.e). Mesure : [task-155](../../../../../docs/tasks/task-155-pack-of-wonders-treasure-trove-whirlwind-kayn-obelisk-rhasa-tideturner-zenith-blade-et-twisted-fate.md#mesures). Somme close des 16 écoutantes et remesures :

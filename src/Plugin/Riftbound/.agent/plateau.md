@@ -734,3 +734,15 @@ coût AVANT la remise. Consigné, zéro ligne de JS ([task-168](../../../../docs
 damage this turn, prevent it* ») vit sur une entrée retardée et non sur un effet actif, donc `units[].prevent` ne le
 compte pas — et sa valeur « *All* » n'a pas de chiffre à afficher. La partie le tient ; l'écran ne le dit pas. Consigné,
 zéro ligne de JS ([task-170](../../../../docs/tasks/task-170-rabadons-deathcrown-grandmaster-at-arms-counter-strike-et-les-sept-suivantes-de-sfd.md#mesures)).
+
+<a id="le-montant-dun-add"></a>
+**CE QUE LA TASK-171 SERT SANS LE MONTRER (1/2)** : l'`[Add]` à montant choisi d'`Ancient Henge` est offert en
+`add:amount:{X}:{instance}`, SANS `instanceId` — le menu contextuel lève sur un geste de carte qu'il ne sait pas composer,
+et composer un montant demande un sélecteur (la forme `amount: {min, max}` du panneau des réponses). Un siège CPU peut le
+jouer ; un humain ne le voit pas. Consigné, zéro ligne de JS ([task-171](../../../../docs/tasks/task-171-les-six-battlefields-de-sfd-et-la-fin-du-set.md#mesures)).
+
+<a id="ne-pas-marquer-ici-a-lecran"></a>
+**CE QUE LA TASK-171 SERT SANS LE MONTRER (2/2)** : l'interdiction de `Forgotten Monument` (« *can't score here until their
+third turn* ») est bornée à UN lieu, et `RiftboundSeatStateView` `#les-conditions` ne sert que les interdictions d'un
+joueur entier (`score_points`) — la bande du Battlefield ne dit pas qu'on n'y marque pas. La partie la tient ; l'écran ne
+la montre pas. Consigné, zéro ligne de JS ([task-171](../../../../docs/tasks/task-171-les-six-battlefields-de-sfd-et-la-fin-du-set.md#mesures)).

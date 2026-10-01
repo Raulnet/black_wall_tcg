@@ -262,3 +262,28 @@ en main, sans item, chiffre sans la remise.
 356.4.f.1, task-168 — `Ezreal, Prodigy`). Chaque coût additionnel optionnel déclaré sur l'item (`[Accelerate]`, `[Repeat]`,
 celui qu'une carte écrit) est remisé avant les remises du total, par chaque source du siège (`CostResolver`
 `#les-couts-optionnels`). Mesure : [task-168](../../../../../docs/tasks/task-168-temptation-ancient-warmonger-beast-below-et-les-sept-suivantes-de-sfd.md#mesures).
+
+<a id="le-carton-dun-lieu"></a>
+**LE CARTON D'UN BATTLEFIELD CONTRÔLÉ EST UNE SOURCE DE COÛT DE SON CONTRÔLEUR** (199.1, 190.6.a, 190.6.d, task-171 —
+`Marai Spire`, `Ornn's Forge`). `CostResolver` le balaie avec les objets des deux Boards et lit « *friendly* » sur le
+contrôleur du LIEU (`#le-carton-dun-lieu`), jamais sur l'instance (son propriétaire) ; un lieu sans contrôleur n'est pas
+balayé. Mesure : [task-171](../../../../../docs/tasks/task-171-les-six-battlefields-de-sfd-et-la-fin-du-set.md#mesures).
+
+<a id="un-seul-mot-clef"></a>
+**« *FRIENDLY [REPEAT] COSTS COST [1] LESS* » EST LA REMISE DE COMPOSANTE BORNÉE À UN MOT-CLEF** (356.4.c, 820.1.c.1,
+task-171 — `Marai Spire`). `CostModifier::$onlyOnAdditionalCost` : la remise ne touche que la composante du `[Repeat]`
+déclaré, et en ressources écrites (« *[1] less* » retire l'Energy, jamais le Power). Les `[Repeat]` de capacité n'ont
+aucun chemin de paiement dans ce moteur : la remise porte sur ceux des sorts. Mesure : [task-171](../../../../../docs/tasks/task-171-les-six-battlefields-de-sfd-et-la-fin-du-set.md#mesures).
+
+<a id="le-premier-du-tour"></a>
+**« *THE FIRST FRIENDLY NON-TOKEN GEAR PLAYED EACH TURN COSTS [1] LESS* » SE LIT AU REGISTRE DU TOUR** (419.4.b, 185.1,
+task-171 — `Ornn's Forge`). `CostModifier::$firstEachTurn` : aucune AUTRE carte que la remise admet n'a été finalisée par
+ce siège ce tour (`CostResolver` `#le-premier-du-tour`) ; un sort contré a consommé le rang, un jeton ne le consomme pas.
+Mesure : [task-171](../../../../../docs/tasks/task-171-les-six-battlefields-de-sfd-et-la-fin-du-set.md#mesures).
+
+<a id="un-add-a-montant"></a>
+**« *[E]: PAY ANY AMOUNT OF ENERGY TO [ADD] THAT MUCH [A]* » EST UN GESTE QUI PORTE SON MONTANT** (204.3.b, 429.2,
+task-171 — `Ancient Henge`). `add:amount:{X}:{instance}`, un geste par X de 1 au pool d'Energy (`RiftboundTurnActions`
+`#un-add-a-montant`), hors Chain et sans annulation (`AddAbilities` `#payer-pour-ajouter`) ; la capacité n'est jamais
+offerte en `activate:`. Servi sans `instanceId` : l'écran ne le compose pas (`plateau.md` `#le-montant-dun-add`).
+Mesure : [task-171](../../../../../docs/tasks/task-171-les-six-battlefields-de-sfd-et-la-fin-du-set.md#mesures).
