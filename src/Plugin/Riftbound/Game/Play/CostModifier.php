@@ -125,7 +125,29 @@ final readonly class CostModifier
          * `#les-couts-optionnels`). Elle ne porte jamais sur la carte qui l'imprime.
          */
         public bool $onOptionalAdditionalCosts = false,
+        /**
+         * <a id="un-seul-mot-clef"></a>
+         * **356.4.c / 820.1.c.1 — « *friendly [Repeat] costs cost [1] less* »** (`Marai Spire`,
+         * task-171) : la remise de COMPOSANTE de `#les-couts-optionnels` restreinte au coût
+         * additionnel d'UN mot-clef. `null` partout ailleurs — Ezreal remise tous les coûts
+         * optionnels. N'a de sens qu'avec `$onOptionalAdditionalCosts`.
+         */
+        public ?AdditionalCost $onlyOnAdditionalCost = null,
+        /**
+         * <a id="le-premier-du-tour"></a>
+         * **419.4.b — « *the FIRST friendly non-token gear played each turn costs [1] less* »**
+         * (`Ornn's Forge`, task-171) : la remise ne vaut que si aucune AUTRE carte que `$appliesTo`
+         * admet n'a été finalisée par ce siège ce tour (le registre, `TurnLedger`), relu à chaque
+         * calcul (358.2). Un sort contré a été finalisé, donc il a consommé le rang (419.4.b).
+         */
+        public bool $firstEachTurn = false,
+        /** 185.1 — « *non-token* » : la carte jouée n'est pas un jeton (`CardInstance::$isToken`). */
+        public bool $excludesTokens = false,
     ) {
+        if ($onlyOnAdditionalCost !== null && !$onOptionalAdditionalCosts) {
+            throw new \LogicException('Rule 356.4.c: a keyword component discount is an optional cost discount.');
+        }
+
         if ($countedEvent !== null && $countedBy !== null) {
             throw new \LogicException('Rule 356.4: a discount counts one thing, events or objects.');
         }
@@ -180,6 +202,9 @@ final readonly class CostModifier
             eitherEnergyOrPower: $this->eitherEnergyOrPower,
             onlyIfItChoosesTheSource: $this->onlyIfItChoosesTheSource,
             onOptionalAdditionalCosts: $this->onOptionalAdditionalCosts,
+            onlyOnAdditionalCost: $this->onlyOnAdditionalCost,
+            firstEachTurn: $this->firstEachTurn,
+            excludesTokens: $this->excludesTokens,
         );
     }
 }

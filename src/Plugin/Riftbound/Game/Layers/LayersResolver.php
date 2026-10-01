@@ -773,7 +773,7 @@ final readonly class LayersResolver implements UnitMight
                 $grant->layer,
                 $grant->operation,
                 $grant->keyword,
-                $grant->amount * $game->player($source->controllerIndex())->points(),
+                $grant->amount * $grant->playerStat->valueFor($game, $source->controllerIndex(), $source->instanceId),
             );
         }
 

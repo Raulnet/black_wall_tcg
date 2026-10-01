@@ -144,6 +144,19 @@ enum PassivePermission: string
      */
     case ScorePoints = 'score_points';
 
+    /**
+     * <a id="ne-pas-marquer-ici"></a>
+     * **468 / 469 / 470 — « *Players can't score HERE until their third turn* »** (`Forgotten
+     * Monument`, task-171) : le droit de {@see self::ScorePoints} borné à la Location de la source
+     * (199.1, un Battlefield est sa propre Location) et retiré à CHAQUE joueur, aucun camp n'étant
+     * nommé. Lu par {@see PermissionRestrictions::forbidsSeat()} quand le Score a un lieu — le
+     * Conquer et le Hold en ont toujours un. Le Conquer ou le Hold a lieu quand même (466.5), le
+     * lieu est scoré pour la 470 et ses capacités partent (383.4.c.2.c, 383.4.d.2.c), exactement
+     * comme sous {@see self::ScorePoints}. Sa durée « *until their third turn* » est portée par
+     * {@see PassiveRestriction::$untilOwnTurn}.
+     */
+    case ScoreHere = 'score_here';
+
     /** La règle dont le droit est retiré — celle qu'un refus ou une offre cite. */
     public function rule(): string
     {
@@ -159,6 +172,7 @@ enum PassivePermission: string
             self::PlayUnitsOnlyToBase => '054.2',
             self::TakeDamage => '437.1.b.1.b',
             self::ScorePoints => '471.1',
+            self::ScoreHere => '470',
         };
     }
 
@@ -226,6 +240,7 @@ enum PassivePermission: string
      */
     public function impliesSourceLocation(): bool
     {
-        return $this === self::MoveFromHereToBase || $this === self::PlayedHere || $this === self::RevealedHere;
+        return $this === self::MoveFromHereToBase || $this === self::PlayedHere || $this === self::RevealedHere
+            || $this === self::ScoreHere;
     }
 }

@@ -2020,6 +2020,36 @@ final class Boardgame implements \JsonSerializable
         return $this->firstPlayerIndex;
     }
 
+    /**
+     * <a id="les-tours-dun-joueur"></a>
+     * **115.1.c — combien de tours ce siège a COMMENCÉS**, le tour courant compris (task-171).
+     *
+     * ```
+     * 115.1.c. The Turn Order generates a looping queue of turns, starting with the First Player
+     *          and repeating until the game ends.
+     * ```
+     *
+     * **DÉRIVÉ, jamais stocké** (⚖️ n°1 de la task-171, option A — « on ne stocke que ce que rien ne
+     * redérive ») : la file de la 115.1.c est fixée par le premier joueur, et `turnNumber` compte
+     * les tours de la partie depuis le premier. Le siège en position `p` dans la file (0 pour le
+     * premier joueur) a commencé les tours `p + 1`, `p + 1 + n`, …
+     *
+     * <a id="lecart-du-tour-additionnel"></a>
+     * **L'écart est NOMMÉ : un Additional Turn (737, `Time Warp`) n'est pas vu.** La file de la 737
+     * ne garde aucun historique (`$turnQueue` se vide en se jouant), donc le tour inséré compte pour
+     * l'alternance : le siège qui l'a pris est crédité d'un tour de MOINS, son adversaire d'un de
+     * PLUS. Le seul lecteur (`Forgotten Monument`, « *until their third turn* ») interdit donc un tour
+     * de trop au premier et un de moins au second dans une partie où `Time Warp` a résolu. Le
+     * fermer demanderait de stocker le compte de chaque siège — l'option B que le ⚖️ a écartée.
+     */
+    public function turnsStartedBy(int $seatIndex): int
+    {
+        $seats = count($this->players);
+        $position = ($seatIndex - $this->firstPlayerIndex + $seats) % $seats;
+
+        return $this->turnNumber - 1 < $position ? 0 : intdiv($this->turnNumber - 1 - $position, $seats) + 1;
+    }
+
     public function turnPlayer(): Player
     {
         return $this->player($this->turnPlayerIndex);

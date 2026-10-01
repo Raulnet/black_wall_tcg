@@ -1063,6 +1063,14 @@ final readonly class RiftboundEffectCompiler
             }
         }
 
+        // 477.2.a (task-171) — le rang d'une passive qui ACCORDE une capacité activée désigne cette
+        // capacité-là ({@see GrantedActivationShape} `#la-capacite-accordee`) : c'est l'adresse que
+        // l'offre a posée sur l'item, comme pour une Dependent Ability juste au-dessus.
+        if (is_array($ability) && GrantedActivationShape::isGrant($ability)) {
+            $ability = GrantedActivationShape::grantedIn($ability);
+            $kind = 'activated';
+        }
+
         if ($kind !== 'triggered' && $kind !== 'activated') {
             return EffectCompilation::refused(
                 EffectCompilationRefusal::UnsupportedAbility,
@@ -2335,6 +2343,16 @@ final readonly class RiftboundEffectCompiler
         // passive : c'est la condition d'usage de chaque capacité activée de la carte, posée par
         // `activations()` ({@see UseMyAbilitiesShape} `#toutes-mes-capacites`). Rien à exécuter ici.
         if (UseMyAbilitiesShape::isUseRestriction($ability)) {
+            return null;
+        }
+
+        // 477.2.a (task-171) — une passive qui ACCORDE une capacité activée ({@see
+        // GrantedActivationShape} `#la-capacite-accordee`) : la population se lit, et la capacité
+        // accordée doit être activable par ce moteur, sans quoi l'offre la sauterait en silence.
+        if (GrantedActivationShape::isGrant($ability)) {
+            GrantedActivationShape::populationIn($ability);
+            $this->assertActivatable(GrantedActivationShape::grantedIn($ability));
+
             return null;
         }
 
@@ -5746,59 +5764,163 @@ final readonly class RiftboundEffectCompiler
                 continue;
             }
 
-            try {
-                // 377.2.b — la condition d'usage voyage AVEC la capacité, et l'offre la
-                // confrontera au plateau (`RiftboundActivations` `#restriction`). Elle est lue ici
-                // parce que c'est un fait de la CARTE, comme le coût et les permissions
-                // (`RiftboundActivation` `#deux-temps`).
-                // 812.1 — un `[Legion]` rangé parmi les « permissive » n'en est PAS un : c'est la
-                // condition d'usage de la 377.2.b (`#un-legion-nest-pas-permissif`).
-                $restriction = $this->activationRestriction($ability);
+            $activation = $this->activationOf($cardId, $instanceId, (int) $index, $ability, $cardWide);
 
-                if ($cardWide !== null && $restriction !== null && $restriction !== $cardWide) {
-                    // Deux conditions d'usage sur une capacité : `RiftboundActivation` n'en porte
-                    // qu'une. Zéro occupant au corpus — la capacité n'est pas offerte.
-                    continue;
-                }
-
-                $restriction ??= $cardWide;
-                // 377.2.b — la BORNE d'usage de ce que la capacité AJOUTE (`#la-poche-dune-activee`).
-                $purpose = $this->activationPurpose($ability);
-                $costs = $this->activationCost($ability);
-                // 356.4.a — la remise que la capacité écrit sur SON PROPRE coût, lue ici parce que
-                // c'est un fait de la CARTE comme le coût lui-même (`RiftboundActivation`
-                // `#deux-temps`) ; le nombre, lui, se calcule sur le plateau
-                // ({@see CostResolver} `#la-remise-imprimee`).
-                $discount = ActivationDiscountShape::discountIn($ability, $this->printed);
-                $steps = $this->flatten($this->withoutUseRestrictionStep($ability['effect'] ?? null));
-            } catch (EffectNotCompilable) {
-                continue;
+            if ($activation !== null) {
+                $activations[] = $activation;
             }
-
-            $permissive = is_array($ability['permissiveKeywordIds'] ?? null)
-                ? array_map(strval(...), $ability['permissiveKeywordIds'])
-                : [];
-
-            $activations[] = new RiftboundActivation(
-                $instanceId,
-                $cardId,
-                (int) $index,
-                $costs,
-                $steps === [] ? null : new CompiledEffect($steps, purpose: $purpose),
-                // 813.1 / 806.1 — la permission se lit sur la CAPACITÉ et non sur la carte, à la
-                // différence d'`isReaction()`/`isAction()` : la 377.1 met le mot-clef après le
-                // « : », donc deux capacités d'une même source n'ont pas la même fenêtre. Les deux
-                // restent `false` en pratique jusqu'à la tranche 3, qui les lit.
-                in_array(self::REACTION_KEYWORD, $permissive, true),
-                in_array(self::ACTION_KEYWORD, $permissive, true)
-                    || in_array(self::REACTION_KEYWORD, $permissive, true),
-                restriction: $restriction,
-                discount: $discount,
-                condition: $restriction === ActivationRestriction::TurnHistory ? $this->activationCondition($ability) : null,
-            );
         }
 
         return $activations;
+    }
+
+    /**
+     * <a id="la-capacite-accordee"></a>
+     * **477.2.a — les capacités activées que les passives de cette carte ACCORDENT**, chacune
+     * adressée par le rang de sa passive, prêtes à être empruntées par l'objet qui les reçoit
+     * ({@see GrantedActivationShape} `#la-capacite-accordee`, task-171). `$instanceId` est l'objet
+     * qui active — le Legend de `Forge of the Fluft` —, et l'appelant le dit par `borrowedBy()`.
+     *
+     * @return list<RiftboundActivation>
+     */
+    public function grantedActivations(string $granterCardId, string $instanceId): array
+    {
+        $activations = [];
+
+        foreach ($this->grantingPassives($granterCardId) as $index => $ability) {
+            $activation = $this->activationOf(
+                $granterCardId,
+                $instanceId,
+                $index,
+                GrantedActivationShape::grantedIn($ability),
+                null,
+            );
+
+            if ($activation !== null) {
+                $activations[] = $activation;
+            }
+        }
+
+        return $activations;
+    }
+
+    /**
+     * `#la-capacite-accordee` — QUI reçoit chaque capacité accordée par cette carte, par le rang de
+     * sa passive ; une passive que ce moteur ne lit pas n'accorde rien (la carte est refusée).
+     *
+     * @return array<int, GrantedActivationPopulation>
+     */
+    public function grantedActivationPopulations(string $granterCardId): array
+    {
+        $populations = [];
+
+        foreach ($this->grantingPassives($granterCardId) as $index => $ability) {
+            try {
+                $populations[$index] = GrantedActivationShape::populationIn($ability);
+            } catch (EffectNotCompilable) {
+                continue;
+            }
+        }
+
+        return $populations;
+    }
+
+    /**
+     * Les capacités qu'un item ADRESSE sur cette carte : les siennes, et celles que ses passives
+     * accordent (`#la-capacite-accordee`) — les deux rangs ne se recouvrent jamais, une capacité étant
+     * soit activée, soit passive.
+     *
+     * @return list<RiftboundActivation>
+     */
+    public function addressedActivations(string $cardId, string $instanceId): array
+    {
+        return [...$this->activations($cardId, $instanceId), ...$this->grantedActivations($cardId, $instanceId)];
+    }
+
+    /**
+     * `#la-capacite-accordee` — les passives de cette carte qui accordent une capacité activée, par
+     * leur rang dans `abilities`.
+     *
+     * @return array<int, array<string, mixed>>
+     */
+    private function grantingPassives(string $cardId): array
+    {
+        $artifact = $this->ast->read($cardId);
+        $found = [];
+
+        foreach (is_array($artifact['abilities'] ?? null) ? $artifact['abilities'] : [] as $index => $ability) {
+            if (is_array($ability) && GrantedActivationShape::isGrant($ability)) {
+                $found[(int) $index] = $ability;
+            }
+        }
+
+        return $found;
+    }
+
+    /**
+     * Une capacité ACTIVÉE de cette carte, prête à l'offre, ou `null` quand ce moteur ne saurait pas
+     * l'activer (`#activations` : SAUTÉE, jamais refusée). Partagée par les capacités que la carte
+     * imprime et par celles qu'une de ses passives ACCORDE (`#la-capacite-accordee`).
+     *
+     * @param array<string, mixed> $ability
+     */
+    private function activationOf(
+        string $cardId,
+        string $instanceId,
+        int $index,
+        array $ability,
+        ?ActivationRestriction $cardWide,
+    ): ?RiftboundActivation {
+        try {
+            // 377.2.b — la condition d'usage voyage AVEC la capacité, et l'offre la
+            // confrontera au plateau (`RiftboundActivations` `#restriction`). Elle est lue ici
+            // parce que c'est un fait de la CARTE, comme le coût et les permissions
+            // (`RiftboundActivation` `#deux-temps`).
+            // 812.1 — un `[Legion]` rangé parmi les « permissive » n'en est PAS un : c'est la
+            // condition d'usage de la 377.2.b (`#un-legion-nest-pas-permissif`).
+            $restriction = $this->activationRestriction($ability);
+
+            if ($cardWide !== null && $restriction !== null && $restriction !== $cardWide) {
+                // Deux conditions d'usage sur une capacité : `RiftboundActivation` n'en porte
+                // qu'une. Zéro occupant au corpus — la capacité n'est pas offerte.
+                return null;
+            }
+
+            $restriction ??= $cardWide;
+            // 377.2.b — la BORNE d'usage de ce que la capacité AJOUTE (`#la-poche-dune-activee`).
+            $purpose = $this->activationPurpose($ability);
+            $costs = $this->activationCost($ability);
+            // 356.4.a — la remise que la capacité écrit sur SON PROPRE coût, lue ici parce que
+            // c'est un fait de la CARTE comme le coût lui-même (`RiftboundActivation`
+            // `#deux-temps`) ; le nombre, lui, se calcule sur le plateau
+            // ({@see CostResolver} `#la-remise-imprimee`).
+            $discount = ActivationDiscountShape::discountIn($ability, $this->printed);
+            $steps = $this->flatten($this->withoutUseRestrictionStep($ability['effect'] ?? null));
+        } catch (EffectNotCompilable) {
+            return null;
+        }
+
+        $permissive = is_array($ability['permissiveKeywordIds'] ?? null)
+            ? array_map(strval(...), $ability['permissiveKeywordIds'])
+            : [];
+
+        return new RiftboundActivation(
+            $instanceId,
+            $cardId,
+            $index,
+            $costs,
+            $steps === [] ? null : new CompiledEffect($steps, purpose: $purpose),
+            // 813.1 / 806.1 — la permission se lit sur la CAPACITÉ et non sur la carte, à la
+            // différence d'`isReaction()`/`isAction()` : la 377.1 met le mot-clef après le
+            // « : », donc deux capacités d'une même source n'ont pas la même fenêtre. Les deux
+            // restent `false` en pratique jusqu'à la tranche 3, qui les lit.
+            in_array(self::REACTION_KEYWORD, $permissive, true),
+            in_array(self::ACTION_KEYWORD, $permissive, true)
+                || in_array(self::REACTION_KEYWORD, $permissive, true),
+            restriction: $restriction,
+            discount: $discount,
+            condition: $restriction === ActivationRestriction::TurnHistory ? $this->activationCondition($ability) : null,
+        );
     }
 
     /**

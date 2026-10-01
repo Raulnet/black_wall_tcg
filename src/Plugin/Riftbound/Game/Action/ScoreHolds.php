@@ -79,7 +79,7 @@ final class ScoreHolds
 
             // 471.1 / 383.4.d.2.c — un Score interdit ne gagne rien, et le Hold reste accompli : le
             // Battlefield est scoré (470) et ses Hold Effects partent quand même.
-            if ($this->restrictions?->forbidsSeat($game, $turnPlayerIndex, PassivePermission::ScorePoints) !== true) {
+            if ($this->restrictions?->forbidsSeat($game, $turnPlayerIndex, PassivePermission::ScorePoints, $index) !== true) {
                 $game->player($turnPlayerIndex)->addPoints(self::POINTS_PER_SCORE);
             }
 

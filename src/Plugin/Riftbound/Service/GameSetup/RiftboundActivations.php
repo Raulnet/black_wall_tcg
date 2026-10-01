@@ -15,6 +15,7 @@ use App\Plugin\Riftbound\Game\Play\CostResolver;
 use App\Plugin\Riftbound\Game\Play\Payable;
 use App\Plugin\Riftbound\Game\Play\PaymentSolver;
 use App\Plugin\Riftbound\Game\Player;
+use App\Plugin\Riftbound\Game\Trigger\EventFacts;
 
 /**
  * **376-381** — les capacités activées qu'un siège peut DÉCLARER maintenant, sur son plateau.
@@ -343,7 +344,7 @@ final readonly class RiftboundActivations
         // reste celle qui paie (`ChainItem` `#la-capacite-empruntee`).
         $text = $item->borrowedCardId ?? $source->cardId;
 
-        foreach ($this->effects->activations($text, $item->sourceInstanceId()) as $activation) {
+        foreach ($this->effects->addressedActivations($text, $item->sourceInstanceId()) as $activation) {
             if ($activation->abilityIndex !== $item->sourceAbilityIndex) {
                 continue;
             }
@@ -560,7 +561,10 @@ final readonly class RiftboundActivations
      */
     private function activationsOf(Boardgame $board, int $seatIndex, CardInstance $card): array
     {
-        $activations = $this->effects->activations($card->cardId, $card->instanceId);
+        $activations = [
+            ...$this->effects->activations($card->cardId, $card->instanceId),
+            ...$this->grantedTo($board, $seatIndex, $card),
+        ];
         $lenders = $this->effects->lendersOf($card->cardId);
 
         if ($lenders === null) {
@@ -594,6 +598,74 @@ final readonly class RiftboundActivations
         }
 
         return $activations;
+    }
+
+    /**
+     * <a id="accordees"></a>
+     * **477.2.a — les capacités activées que les passives du Board ACCORDENT à cet objet**
+     * (`Forge of the Fluft`, task-171 — {@see GrantedActivationShape} `#la-capacite-accordee`).
+     *
+     * Chaque objet des deux Boards et chaque carton de Battlefield est interrogé : la passive vise
+     * des objets AMIS de son contrôleur (740.1.a) — celui d'un Battlefield se lit sur le lieu
+     * (190.6.a), et un lieu sans contrôleur n'a pas d'ami (190.6.d) —, de ses types, sous sa
+     * condition relue maintenant (363). La capacité est EMPRUNTÉE par l'objet (`borrowedBy()`) : il
+     * la paie et l'active, le texte reste sur la carte qui l'accorde, à son rang.
+     *
+     * @return list<RiftboundActivation>
+     */
+    private function grantedTo(Boardgame $board, int $seatIndex, CardInstance $card): array
+    {
+        $granted = [];
+
+        foreach ($this->granters($board) as [$granter, $controller]) {
+            if ($controller !== $seatIndex) {
+                continue;
+            }
+
+            foreach ($this->effects->grantedActivationPopulations($granter->cardId) as $index => $population) {
+                if (!$population->admitsTypes($this->typesOf($card))
+                    || ($population->condition !== null
+                        && !$population->condition->isSatisfiedBy($board, $controller, $granter->instanceId, EventFacts::none()))
+                ) {
+                    continue;
+                }
+
+                foreach ($this->effects->grantedActivations($granter->cardId, $card->instanceId) as $activation) {
+                    if ($activation->abilityIndex === $index) {
+                        $granted[] = $activation->borrowedBy($card->instanceId);
+                    }
+                }
+            }
+        }
+
+        return $granted;
+    }
+
+    /**
+     * `#accordees` — les objets du Board avec leur contrôleur ; un Battlefield sans contrôleur rend
+     * `null` (190.6.d).
+     *
+     * @return list<array{0: CardInstance, 1: int|null}>
+     */
+    private function granters(Boardgame $board): array
+    {
+        $granters = [];
+
+        foreach ($board->players() as $player) {
+            foreach ([...$player->base->cards(), ...$player->legendZone->cards()] as $object) {
+                $granters[] = [$object, $object->controllerIndex()];
+            }
+        }
+
+        foreach ($board->battlefields() as $battlefield) {
+            foreach ($battlefield->units->cards() as $unit) {
+                $granters[] = [$unit, $unit->controllerIndex()];
+            }
+
+            $granters[] = [$battlefield->card, $battlefield->controllerIndex()];
+        }
+
+        return $granters;
     }
 
     /**

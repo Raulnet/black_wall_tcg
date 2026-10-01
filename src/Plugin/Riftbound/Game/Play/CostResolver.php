@@ -15,6 +15,7 @@ use App\Plugin\Riftbound\Game\Effect\AffectedObjects;
 use App\Plugin\Riftbound\Game\Effect\DerivedAmount;
 use App\Plugin\Riftbound\Game\Layers\PrintedCharacteristics;
 use App\Plugin\Riftbound\Game\Trigger\EventFacts;
+use App\Plugin\Riftbound\Game\Trigger\GameEvent;
 use App\Plugin\Riftbound\Game\ZoneId;
 
 /**
@@ -516,9 +517,9 @@ final readonly class CostResolver
         ?CardCost $written,
         ?CardAdditionalCost $cardAdditional,
     ): CardCost {
-        $sources = $item === null ? 0 : $this->optionalCostSources($game, $seatIndex);
+        $sources = $item === null ? [] : $this->optionalCostSources($game, $seatIndex);
 
-        if ($sources === 0) {
+        if ($sources === []) {
             return $total;
         }
 
@@ -527,24 +528,35 @@ final readonly class CostResolver
 
         foreach (AdditionalCost::declaredOn($item) as $declared) {
             if ($declared !== AdditionalCost::Card) {
-                $components[] = $declared->appliedTo($zero, $declared->writtenOnTheCard() ? $written : null);
+                $components[] = [$declared, $declared->appliedTo($zero, $declared->writtenOnTheCard() ? $written : null)];
             }
         }
 
         if ($cardAdditional !== null && $cardAdditional->optional) {
-            $components[] = $cardAdditional->costs->resources;
+            $components[] = [AdditionalCost::Card, $cardAdditional->costs->resources];
         }
 
         [$energyCut, $powerCut, $either] = [0, 0, 0];
 
-        foreach ($components as $component) {
-            $energy = $component->energy;
-            $power = $component->power + $component->anyPower;
+        foreach ($components as [$kind, $component]) {
+            // `CostModifier` `#un-seul-mot-clef` (task-171) — les remises d'UN mot-clef d'abord, en
+            // ressources écrites ; la 356.4.c.1 laisse l'ordre libre entre remises d'une composante.
+            [$energy, $power, $cut] = $this->keywordCuts($sources, $kind, $component);
+            $energyCut += $cut[0];
+            $powerCut += $cut[1];
+            $general = count(array_filter(
+                $sources,
+                static fn (CostModifier $modifier): bool => $modifier->onlyOnAdditionalCost === null,
+            ));
 
-            if ($energy === 0 || $power === 0 || $sources >= $energy + $power) {
-                $onEnergy = min($sources, $energy);
+            if ($general === 0) {
+                continue;
+            }
+
+            if ($energy === 0 || $power === 0 || $general >= $energy + $power) {
+                $onEnergy = min($general, $energy);
                 $energyCut += $onEnergy;
-                $powerCut += min($sources - $onEnergy, $power);
+                $powerCut += min($general - $onEnergy, $power);
 
                 continue;
             }
@@ -552,7 +564,7 @@ final readonly class CostResolver
             // Les deux ressources, et moins de remises que d'unités : la première se choisit au
             // paiement ; les suivantes retirent de l'Energy tant qu'il en reste à retirer.
             ++$either;
-            $energyCut += min($sources - 1, $energy - 1);
+            $energyCut += min($general - 1, $energy - 1);
         }
 
         $onAnyPower = max(0, $powerCut - $total->power);
@@ -564,13 +576,47 @@ final readonly class CostResolver
         )->withEitherDiscount($either);
     }
 
-    /** `#les-couts-optionnels` — combien d'objets du siège remisent ses coûts optionnels. */
-    private function optionalCostSources(Boardgame $game, int $seatIndex): int
+    /**
+     * `CostModifier` `#un-seul-mot-clef` — ce que les remises de CE mot-clef retirent de sa
+     * composante, et ce qu'il en reste pour les remises générales.
+     *
+     * @param list<CostModifier> $sources
+     *
+     * @return array{0: int, 1: int, 2: array{0: int, 1: int}} l'Energy et le Power restants, puis
+     *                                                          les deux parts retirées
+     */
+    private function keywordCuts(array $sources, AdditionalCost $kind, CardCost $component): array
     {
-        $count = 0;
+        $energy = $component->energy;
+        $power = $component->power + $component->anyPower;
+        [$energyCut, $powerCut] = [0, 0];
+
+        foreach ($sources as $modifier) {
+            if ($modifier->onlyOnAdditionalCost !== $kind) {
+                continue;
+            }
+
+            $onEnergy = min($modifier->energy, $energy - $energyCut);
+            $energyCut += $onEnergy;
+            $powerCut += min($modifier->power, $power - $powerCut);
+        }
+
+        return [$energy - $energyCut, $power - $powerCut, [$energyCut, $powerCut]];
+    }
+
+    /**
+     * `#les-couts-optionnels` — les remises de composante que les objets du siège écrivent, condition
+     * relue (131.4). Un carton de Battlefield en est une source pour son CONTRÔLEUR
+     * (`#le-carton-dun-lieu`).
+     *
+     * @return list<CostModifier>
+     */
+    private function optionalCostSources(Boardgame $game, int $seatIndex): array
+    {
+        $found = [];
 
         foreach ($this->boardObjects($game) as $source) {
-            if ($source->controllerIndex() !== $seatIndex) {
+            if ($this->controllerOf($game, $source) !== $seatIndex) {
                 continue;
             }
 
@@ -579,12 +625,12 @@ final readonly class CostResolver
                     && ($modifier->condition === null
                         || $modifier->condition->isSatisfiedBy($game, $seatIndex, $source->instanceId, EventFacts::none()))
                 ) {
-                    ++$count;
+                    $found[] = $modifier;
                 }
             }
         }
 
-        return $count;
+        return $found;
     }
 
     /**
@@ -817,13 +863,27 @@ final readonly class CostResolver
             return null;
         }
 
+        // 190.2 / 190.6.a — le contrôleur de la SOURCE, celui d'un carton de Battlefield se lisant
+        // sur le lieu (`#le-carton-dun-lieu`).
+        $controller = $this->controllerOf($game, $source);
+
         // 131.4 — la condition de la passive se relit ICI, sur sa source, à chaque calcul.
         if ($modifier->condition !== null
-            && !$modifier->condition->isSatisfiedBy($game, $source->controllerIndex(), $source->instanceId, EventFacts::none())) {
+            && !$modifier->condition->isSatisfiedBy($game, $controller, $source->instanceId, EventFacts::none())) {
             return null;
         }
 
-        if ($modifier->appliesTo !== null && !$this->admits($modifier->appliesTo, $source, $played, $seatIndex)) {
+        if ($modifier->appliesTo !== null && !$this->admits($modifier->appliesTo, $controller, $played, $seatIndex)) {
+            return null;
+        }
+
+        // 185.1 — « *non-token* » (`CostModifier::$excludesTokens`, task-171).
+        if ($modifier->excludesTokens && $played->isToken) {
+            return null;
+        }
+
+        // 419.4.b — « *the first … played each turn* » (`CostModifier` `#le-premier-du-tour`).
+        if ($modifier->firstEachTurn && $this->anotherAdmittedFinalized($game, $modifier, $controller, $played)) {
             return null;
         }
 
@@ -835,7 +895,7 @@ final readonly class CostResolver
         // lit comme la 106 la lit sur une cible ({@see DerivedAmount} `#la-plus-haute`). Une
         // population vide rend zéro, et une remise nulle ne s'applique pas.
         if ($modifier->derivedEnergy !== null) {
-            $amount = $this->highestOf($game, $modifier->derivedEnergy, $source);
+            $amount = $this->highestOf($game, $modifier->derivedEnergy, $source, $controller);
 
             if ($amount === 0) {
                 return null;
@@ -846,13 +906,13 @@ final readonly class CostResolver
 
         $times = match (true) {
             // `CostModifier` `#un-compte-devenements` — les faits du tour du contrôleur de la source.
-            $modifier->countedEvent !== null => $game->turnLedger()->countFor($modifier->countedEvent, $source->controllerIndex()),
+            $modifier->countedEvent !== null => $game->turnLedger()->countFor($modifier->countedEvent, $controller),
             $modifier->countedBy === null => 1,
             // `CostModifierShape` `#compter-le-trash` — 108.2.d, le Trash du contrôleur de la source.
-            $modifier->countedBy->zone === TargetZone::Trash => $this->countedInTrash($game, $modifier->countedBy, $source),
+            $modifier->countedBy->zone === TargetZone::Trash => $this->countedInTrash($game, $modifier->countedBy, $controller),
             // 355.10.d — le MÊME évaluateur que les candidates d'un ciblage : « *pour chaque unité
             // amie à un battlefield* » est la même description, comptée au lieu d'être offerte.
-            default => count($this->affected->matching($game, $source->controllerIndex(), $modifier->countedBy, $source->instanceId)),
+            default => count($this->affected->matching($game, $controller, $modifier->countedBy, $source->instanceId)),
         };
 
         return $times === 0 ? null : [$modifier, $times];
@@ -862,11 +922,11 @@ final readonly class CostResolver
      * **356.4 / 108.2.d — « *for each card in your trash* »** (`Rhasa the Sunderer`) : les cartes du
      * Trash du contrôleur de la source que la classification admet, relues à chaque calcul (358.2).
      */
-    private function countedInTrash(Boardgame $game, TargetRequirement $counted, CardInstance $source): int
+    private function countedInTrash(Boardgame $game, TargetRequirement $counted, int $controller): int
     {
         $count = 0;
 
-        foreach ($game->player($source->controllerIndex())->trash->cards() as $card) {
+        foreach ($game->player($controller)->trash->cards() as $card) {
             if ($counted->admitsTypes($this->printed->cardTypesOf($card))) {
                 ++$count;
             }
@@ -878,7 +938,7 @@ final readonly class CostResolver
     /**
      * `#la-plus-haute-might` — la plus haute Might COURANTE (142.4.b) des membres de la population.
      */
-    private function highestOf(Boardgame $game, DerivedAmount $derived, CardInstance $source): int
+    private function highestOf(Boardgame $game, DerivedAmount $derived, CardInstance $source, int $controller): int
     {
         if ($derived->population === null) {
             throw new \LogicException('Rule 356.4.a: the highest stat reads a population.');
@@ -886,7 +946,7 @@ final readonly class CostResolver
 
         $highest = 0;
 
-        foreach ($this->affected->matching($game, $source->controllerIndex(), $derived->population, $source->instanceId) as $member) {
+        foreach ($this->affected->matching($game, $controller, $derived->population, $source->instanceId) as $member) {
             $might = $this->might->of($game, $member);
 
             if ($might !== null && $might > $highest) {
@@ -905,7 +965,7 @@ final readonly class CostResolver
      */
     private function admits(
         TargetRequirement $requirement,
-        CardInstance $source,
+        int $sourceController,
         CardInstance $played,
         int $seatIndex,
     ): bool {
@@ -927,10 +987,71 @@ final readonly class CostResolver
         }
 
         return match ($requirement->controller) {
-            TargetController::Friendly => $seatIndex === $source->controllerIndex(),
-            TargetController::Enemy => $seatIndex !== $source->controllerIndex(),
+            TargetController::Friendly => $seatIndex === $sourceController,
+            TargetController::Enemy => $seatIndex !== $sourceController,
             null => true,
         };
+    }
+
+    /**
+     * <a id="le-premier-du-tour"></a>
+     * **419.4.b — une AUTRE carte que cette remise admet a-t-elle déjà été jouée ce tour ?**
+     * (`CostModifier` `#le-premier-du-tour`, task-171)
+     *
+     * ```
+     * 419.4.b. Non-triggered abilities that check cards being played do so by means of referencing
+     *          whether said cards have been Finalized.
+     * ```
+     *
+     * Le registre du tour porte chaque finalisation ({@see \App\Plugin\Riftbound\Game\Trigger\GameEvent::CardFinalized}),
+     * et la carte finalisée est redécrite par le **même** prédicat que la carte qu'on chiffre — la
+     * stance du rang filtré de la task-150. La carte chiffrée ne se compte pas elle-même (un item
+     * Pending relu après sa finalisation). Une carte finalisée introuvable n'existe plus que comme
+     * jeton cessé (185.1) : elle ne compte pas, ce qui est exactement « *non-token* ».
+     */
+    private function anotherAdmittedFinalized(
+        Boardgame $game,
+        CostModifier $modifier,
+        int $controller,
+        CardInstance $played,
+    ): bool {
+        foreach ($game->turnLedger()->entries() as $entry) {
+            if ($entry->event !== GameEvent::CardFinalized || $entry->seatIndex !== $controller
+                || $entry->sourceInstanceId === null || $entry->sourceInstanceId === $played->instanceId
+            ) {
+                continue;
+            }
+
+            $card = $game->findCard($entry->sourceInstanceId);
+
+            if ($card === null || ($modifier->excludesTokens && $card->isToken)) {
+                continue;
+            }
+
+            if ($modifier->appliesTo === null || $this->admits($modifier->appliesTo, $controller, $card, $controller)) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /**
+     * <a id="le-carton-dun-lieu"></a>
+     * **190.2 / 190.6.a — le contrôleur d'un objet du Board**, celui d'un carton de Battlefield se
+     * lisant sur le LIEU (task-171) : l'instance du carton garde le siège de son propriétaire, or
+     * « *you* » dans ses capacités est le contrôleur du lieu (190.6.d). Même lecture que
+     * `PermissionGrants::controllerOf()`.
+     */
+    private function controllerOf(Boardgame $game, CardInstance $source): int
+    {
+        foreach ($game->battlefields() as $battlefield) {
+            if ($battlefield->card->instanceId === $source->instanceId) {
+                return $battlefield->controllerIndex() ?? $source->controllerIndex();
+            }
+        }
+
+        return $source->controllerIndex();
     }
 
     /**
@@ -939,6 +1060,11 @@ final readonly class CostResolver
      * Les trois zones de la 107 qu'une passive peut occuper — la Base (107.1.c), la Legend Zone
      * (107.4) et les garnisons (141.1.a.1) —, exactement celles que `LayersResolver` balaie ; la
      * Champion Zone en est dehors pour la même raison (108.3 la met hors du Board).
+     *
+     * **Et le carton d'un Battlefield CONTRÔLÉ** (199.1, task-171, `#le-carton-dun-lieu`) : « *While
+     * you control this battlefield, …* » (`Marai Spire`, `Ornn's Forge`). Un lieu sans contrôleur
+     * n'est pas balayé — « *you* » n'y désigne personne et l'instruction est ignorée (190.6.d) ;
+     * aucune remise du corpus n'est écrite sans « *you* » sur un Battlefield.
      *
      * @return list<CardInstance>
      */
@@ -955,6 +1081,10 @@ final readonly class CostResolver
         foreach ($game->battlefields() as $battlefield) {
             foreach ($battlefield->units->cards() as $unit) {
                 $objects[] = $unit;
+            }
+
+            if ($battlefield->controllerIndex() !== null) {
+                $objects[] = $battlefield->card;
             }
         }
 

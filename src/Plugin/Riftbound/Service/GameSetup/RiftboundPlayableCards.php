@@ -1357,7 +1357,7 @@ final readonly class RiftboundPlayableCards
                 return null;
             }
 
-            foreach ($this->effects->activations($item->borrowedCardId ?? $source->cardId, $item->sourceInstanceId()) as $activation) {
+            foreach ($this->effects->addressedActivations($item->borrowedCardId ?? $source->cardId, $item->sourceInstanceId()) as $activation) {
                 if ($activation->abilityIndex !== $item->sourceAbilityIndex) {
                     continue;
                 }
@@ -1590,7 +1590,7 @@ final readonly class RiftboundPlayableCards
             return [];
         }
 
-        foreach ($this->effects->activations($item->borrowedCardId ?? $source->cardId, $item->sourceInstanceId()) as $activation) {
+        foreach ($this->effects->addressedActivations($item->borrowedCardId ?? $source->cardId, $item->sourceInstanceId()) as $activation) {
             if ($activation->abilityIndex === $item->sourceAbilityIndex) {
                 $paid = array_map(
                     static fn (ActivationCost $cost): string => $cost->value,

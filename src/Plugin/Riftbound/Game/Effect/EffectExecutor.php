@@ -2151,8 +2151,9 @@ final readonly class EffectExecutor
         }
 
         if ($derived->playerStat !== null) {
-            // 194 / 740.1.a — une ressource du contrôleur de la résolution (`#une-ressource-du-joueur`).
-            return $game->player($seatIndex)->points();
+            // 194 / 740.1.a — une ressource du contrôleur de la résolution (`#une-ressource-du-joueur`) ;
+            // 190.2 (task-171) — les AUTRES lieux qu'il contrôle ({@see PlayerStat} `#les-autres-battlefields`).
+            return $derived->playerStat->valueFor($game, $seatIndex, $sourceInstanceId);
         }
 
         if ($derived->keywordValue !== null) {

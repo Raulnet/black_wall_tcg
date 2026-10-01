@@ -762,7 +762,7 @@ final class CombatProcess
 
         // 054.1 / 471.1 (task-166) — « *opponents can't score points* » : le Gain est retiré, le
         // Conquer a lieu et crie quand même (383.4.c.2.c, {@see PassivePermission} `#ne-pas-marquer`).
-        $scoringForbidden = $this->restrictions->forbidsSeat($game, $seatIndex, PassivePermission::ScorePoints);
+        $scoringForbidden = $this->restrictions->forbidsSeat($game, $seatIndex, PassivePermission::ScorePoints, $battlefieldIndex);
 
         if (!$finalPointRefused && !$scoringForbidden) {
             $player->addPoints(1);

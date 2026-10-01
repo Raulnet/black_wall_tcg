@@ -89,6 +89,15 @@ final readonly class PassiveRestriction
          * @var list<string>
          */
         public array $cardTypes = [],
+        /**
+         * <a id="jusqua-son-tour"></a>
+         * **115.1.c — « *until THEIR third turn* »** (`Forgotten Monument`, task-171, ⚖️ n°1 en A) :
+         * la restriction vise un joueur tant qu'il n'a pas COMMENCÉ ce tour-là — son propre compte,
+         * DÉRIVÉ du numéro du tour et du premier joueur ({@see \App\Plugin\Riftbound\Game\Boardgame::turnsStartedBy()}),
+         * jamais stocké. `null` partout ailleurs : une passive n'a pas de durée (363), celle-ci est
+         * une borne sur la population.
+         */
+        public ?int $untilOwnTurn = null,
     ) {
     }
 }

@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Plugin\Riftbound\Game\Effect;
 
+use App\Plugin\Riftbound\Game\Boardgame;
+
 /**
  * <a id="pourquoi"></a>
  * **Une ressource du JOUEUR qu'un montant lit** — la cinquième forme de {@see DerivedAmount}, et la
@@ -28,11 +30,44 @@ enum PlayerStat: string
     /** 194 — les points du contrôleur de la source. */
     case Points = 'points';
 
+    /**
+     * <a id="les-autres-battlefields"></a>
+     * **190.2 — « *draw 1 for each OTHER battlefield you or allies control* »** (`Seat of Power`,
+     * task-171) : un Battlefield est une CASE du Board et non un objet posé dessus (141.1.a.1), donc
+     * aucun balayage de population ne le compte (`OpponentControlsABattlefield`
+     * `#pourquoi-pas-un-comptage`) ; c'est un fait du JOUEUR — les lieux qu'il contrôle —, lu ici,
+     * hors la source. « *or allies* » n'a aucun référent en Duel (485, pas d'équipe) : le compte est
+     * celui du seul contrôleur.
+     */
+    case OtherBattlefieldsControlled = 'other_battlefields_controlled';
+
     /** La règle qui fonde cette lecture. */
     public function rule(): string
     {
         return match ($this) {
             self::Points => '194',
+            self::OtherBattlefieldsControlled => '190.2',
         };
+    }
+
+    /**
+     * La valeur de cette ressource pour ce siège, relue maintenant (359.3.f.4) — `$sourceInstanceId`
+     * est la source de la capacité, que « *other* » exclut.
+     */
+    public function valueFor(Boardgame $game, int $seatIndex, ?string $sourceInstanceId): int
+    {
+        if ($this === self::Points) {
+            return $game->player($seatIndex)->points();
+        }
+
+        $count = 0;
+
+        foreach ($game->battlefields() as $battlefield) {
+            if ($battlefield->controllerIndex() === $seatIndex && $battlefield->card->instanceId !== $sourceInstanceId) {
+                ++$count;
+            }
+        }
+
+        return $count;
     }
 }

@@ -9,6 +9,7 @@ use App\Plugin\Riftbound\Game\Effect\Condition\SourceIsAtABattlefield;
 use App\Plugin\Riftbound\Game\Effect\DerivedAmount;
 use App\Plugin\Riftbound\Game\Effect\DerivedStat;
 use App\Plugin\Riftbound\Game\Layers\PrintedCharacteristics;
+use App\Plugin\Riftbound\Game\Play\AdditionalCost;
 use App\Plugin\Riftbound\Game\Play\CostDirection;
 use App\Plugin\Riftbound\Game\Play\CostModifier;
 use App\Plugin\Riftbound\Game\Play\PlayOriginRequirement;
@@ -55,7 +56,10 @@ final class CostModifierShape
     private const KIND = 'cost_modifier';
 
     /** 356.4.a — les deux moitiés que ce moteur sait lire (`CostModifier` `#deux-sources`). */
-    private const READ_SCOPES = ['own_play_cost', 'matching_play_cost', self::OPTIONAL_COSTS_SCOPE];
+    private const READ_SCOPES = ['own_play_cost', 'matching_play_cost', self::OPTIONAL_COSTS_SCOPE, self::KEYWORD_COST_SCOPE];
+
+    /** 356.4.c / 820.1.c.1 (task-171) — « *friendly [Repeat] costs* » (`CostModifier` `#un-seul-mot-clef`). */
+    private const KEYWORD_COST_SCOPE = 'matching_keyword_additional_cost';
 
     /** 356.4.c (task-168) — « *Optional additional costs you pay* » (`CostModifier` `#les-couts-optionnels`). */
     private const OPTIONAL_COSTS_SCOPE = 'optional_additional_costs_paid';
@@ -390,19 +394,14 @@ final class CostModifierShape
             throw self::refuse('duration');
         }
 
-        if (($step['appliesToOrdinal'] ?? null) !== null) {
-            // <a id="ordinal-sans-occupant"></a>
-            // « *le PREMIER Gear ami joué chaque tour coûte 1 de moins* » — le compte, lui, existe
-            // depuis la task-75 : `Boardgame::turnLedger()` porte les faits du tour (383.1.b), et
-            // le résolveur de coût relit tout à chaque calcul (`CostModifier`
-            // `#derive-jamais-stocke`), donc rien ne serait stocké de plus.
-            //
-            // **Ce qui manque est un OCCUPANT, et c'est mesuré** : les deux seules cartes du corpus
-            // qui portent ce champ — `Ornn's Forge` (sfd-213-221) et `Piltovan Forge` (ven-161-166)
-            // — sont refusées plus haut, sur la condition de leur passive
-            // (`condition:existence`). Écrire ce lecteur n'ouvrirait donc **personne**, et un
-            // lecteur qu'aucune carte n'exerce est ce que ce dossier refuse partout ailleurs. Le
-            // refus reste, et ce qui le débloquerait est la condition, pas le compteur.
+        // <a id="le-premier-du-tour"></a>
+        // 419.4.b (task-171) — « *the FIRST friendly non-token gear played each turn* » (`Ornn's
+        // Forge`) : le rang 1 d'un fait `card_played` du tour, relu au registre à chaque calcul
+        // (`CostModifier` `#le-premier-du-tour`). Rien n'est stocké — `Boardgame::turnLedger()`
+        // porte les finalisations du tour depuis la task-75. Toute autre forme garde son refus.
+        $first = self::isFirstPlayedEachTurn($step['appliesToOrdinal'] ?? null);
+
+        if (($step['appliesToOrdinal'] ?? null) !== null && (!$first || $scope !== 'matching_play_cost')) {
             throw self::refuse('ordinal');
         }
 
@@ -446,10 +445,27 @@ final class CostModifierShape
             $filter['namedConditions'] = [];
         }
 
-        $optional = $scope === self::OPTIONAL_COSTS_SCOPE;
+        $keyword = $scope === self::KEYWORD_COST_SCOPE ? self::keywordCostOf($step) : null;
+
+        if ($keyword !== null) {
+            // `CostModifier` `#un-seul-mot-clef` — « *friendly* » est le seul mot du filtre, et il
+            // est déjà dit par la collecte : seules les sources du siège qui PAIE remisent ses
+            // coûts optionnels (`CostResolver` `#les-couts-optionnels`).
+            $filter = self::friendlyOnly($filter);
+        }
+
+        // 185.1 — « *non-token* » (`Ornn's Forge`) : retiré du filtre et porté à part, la carte
+        // jouée disant elle-même si elle est un jeton (`CostModifier::$excludesTokens`).
+        $excludesTokens = is_array($filter) && ($filter['lacksNamedConditions'] ?? null) === ['is_token'];
+
+        if ($excludesTokens) {
+            $filter['lacksNamedConditions'] = [];
+        }
+
+        $optional = $scope === self::OPTIONAL_COSTS_SCOPE || $keyword !== null;
 
         if ($optional && ($filter !== null || ($step['countedBy'] ?? null) !== null)) {
-            throw self::refuse('appliesTo:'.self::OPTIONAL_COSTS_SCOPE.':shape');
+            throw self::refuse('appliesTo:'.$scope.':shape');
         }
 
         return new CostModifier(
@@ -467,7 +483,56 @@ final class CostModifierShape
             eitherEnergyOrPower: $either,
             onlyIfItChoosesTheSource: $choosesMe,
             onOptionalAdditionalCosts: $optional,
+            onlyOnAdditionalCost: $keyword,
+            firstEachTurn: $first,
+            excludesTokens: $excludesTokens,
         );
+    }
+
+    /** `#le-premier-du-tour` — « *the first … played each turn* », et aucune autre forme d'ordinal. */
+    private static function isFirstPlayedEachTurn(mixed $ordinal): bool
+    {
+        return is_array($ordinal) && ($ordinal['kind'] ?? null) === 'ordinal_occurrence'
+            && ($ordinal['ordinal'] ?? null) === 1 && ($ordinal['scope'] ?? null) === 'this_turn'
+            && ($ordinal['eventId'] ?? null) === 'card_played' && ($ordinal['phase'] ?? null) === null;
+    }
+
+    /**
+     * `CostModifier` `#un-seul-mot-clef` — le coût additionnel que la remise vise, ou un refus qui
+     * nomme le mot-clef. Seul `[Repeat]` (820.1) est un coût additionnel optionnel que ce moteur
+     * déclare et que la grammaire nomme ici ; `[Accelerate]` n'a aucun occupant.
+     *
+     * @param array<string, mixed> $step
+     *
+     * @throws EffectNotCompilable
+     */
+    private static function keywordCostOf(array $step): AdditionalCost
+    {
+        $id = $step['appliesToKeywordId'] ?? null;
+        $cost = is_string($id) ? AdditionalCost::tryFrom($id) : null;
+
+        if ($cost !== AdditionalCost::Repeat) {
+            throw self::refuse('appliesTo:'.self::KEYWORD_COST_SCOPE.':'.(is_string($id) ? $id : 'none'));
+        }
+
+        return $cost;
+    }
+
+    /**
+     * `#un-seul-mot-clef` — un filtre qui ne dit que « *friendly* », rendu `null` ; tout autre champ
+     * renseigné refuse par son nom.
+     *
+     * @throws EffectNotCompilable
+     */
+    private static function friendlyOnly(mixed $filter): null
+    {
+        foreach (is_array($filter) ? $filter : [] as $field => $value) {
+            if ($field === 'controller' ? $value !== 'friendly' && $value !== null : ($value !== null && $value !== [])) {
+                throw self::refuse('appliesTo:'.self::KEYWORD_COST_SCOPE.':filter:'.(is_string($field) ? $field : 'shape'));
+            }
+        }
+
+        return null;
     }
 
     /** `#un-ou-l-autre` — « [1] or [A] » : une Energy et un Power sans domaine, et rien d'autre. */
@@ -880,6 +945,13 @@ final class CostModifierShape
         // propriété du site unique qui joue : le lecteur a appris à compter pour le `conditional`,
         // et ce modificateur de coût en hérite sans une ligne (`ExistenceConditionShape`
         // `#deux-questions-un-lecteur`).
+        // 190.6.a / 190.6.d (task-171) — « *While you control this battlefield* » (`Marai Spire`,
+        // `Ornn's Forge`) : la condition que la règle porte déjà ({@see ControlledBattlefieldShape}
+        // `#while-you-control-this-battlefield`). Lue AVANT l'existence générale, qui la refuserait.
+        if (ControlledBattlefieldShape::reads(is_array($condition) ? $condition : null)) {
+            return ControlledBattlefieldShape::read();
+        }
+
         if (ExistenceConditionShape::reads(is_array($condition) ? $condition : null)) {
             try {
                 return ExistenceConditionShape::read(is_array($condition) ? $condition : [], $printed);

@@ -156,9 +156,13 @@ final readonly class PermissionRestrictions
      * relativement à la source (« *opponents* » : un siège qui n'est pas son contrôleur). La
      * condition est relue à chaque question, sur la source, comme partout dans cette classe.
      */
-    public function forbidsSeat(Boardgame $game, int $seatIndex, PassivePermission $permission): bool
-    {
-        return $this->forbiddingSource($game, $seatIndex, $permission) !== null;
+    public function forbidsSeat(
+        Boardgame $game,
+        int $seatIndex,
+        PassivePermission $permission,
+        ?int $battlefieldIndex = null,
+    ): bool {
+        return $this->forbiddingSource($game, $seatIndex, $permission, $battlefieldIndex) !== null;
     }
 
     /**
@@ -167,23 +171,30 @@ final readonly class PermissionRestrictions
      * `forbidsSeat()`, qui n'en garde que la réponse. L'écran a besoin du NOM de la carte
      * (`RiftboundSeatStateView` `#les-conditions`, task-177) : dire « ne marque pas » sans dire
      * qui l'interdit ferait chercher la cause sur deux Boards.
+     *
+     * <a id="un-score-a-un-lieu"></a>
+     * **Un Score a un LIEU** (469, task-171) : quand l'appelant le nomme, la question du Score lit
+     * aussi les restrictions bornées à ce Battlefield ({@see PassivePermission} `#ne-pas-marquer-ici`)
+     * — la source doit être à cette Location, et un joueur qui a commencé son tour N n'est plus visé
+     * par un « *until their Nth turn* » (`PassiveRestriction` `#jusqua-son-tour`). Sans lieu, seules
+     * les restrictions sans lieu répondent : une question posée hors d'un Score ne sait pas où.
      */
-    public function forbiddingSource(Boardgame $game, int $seatIndex, PassivePermission $permission): ?CardInstance
-    {
-        foreach ($this->sources($game) as [$source]) {
+    public function forbiddingSource(
+        Boardgame $game,
+        int $seatIndex,
+        PassivePermission $permission,
+        ?int $battlefieldIndex = null,
+    ): ?CardInstance {
+        $here = $battlefieldIndex === null ? null : ZoneId::Battlefield->value.':'.$battlefieldIndex;
+
+        foreach ($this->sources($game) as [$source, $sourceLocation]) {
             foreach ($this->printed->permissionRestrictions($source->cardId) as $restriction) {
-                if ($restriction->permission !== $permission || $restriction->sourceOnly) {
+                if (!$this->forbidsThisSeat($game, $restriction, $source, $seatIndex, $permission)) {
                     continue;
                 }
 
-                if ($restriction->friendlyOnly !== null
-                    && ($source->controllerIndex() === $seatIndex) !== $restriction->friendlyOnly
-                ) {
-                    continue;
-                }
-
-                if ($restriction->condition === null
-                    || $restriction->condition->isSatisfiedBy($game, $source->controllerIndex(), $source->instanceId, EventFacts::none())
+                if ($restriction->permission === $permission
+                    || ($permission === PassivePermission::ScorePoints && $here !== null && $sourceLocation === $here)
                 ) {
                     return $source;
                 }
@@ -191,6 +202,36 @@ final readonly class PermissionRestrictions
         }
 
         return null;
+    }
+
+    /**
+     * `#un-score-a-un-lieu` — le droit, le camp, la borne de tour et la condition de CETTE
+     * restriction visent-ils ce siège ? Le lieu est confronté par l'appelant.
+     */
+    private function forbidsThisSeat(
+        Boardgame $game,
+        PassiveRestriction $restriction,
+        CardInstance $source,
+        int $seatIndex,
+        PassivePermission $permission,
+    ): bool {
+        $asked = $restriction->permission === $permission
+            || ($permission === PassivePermission::ScorePoints && $restriction->permission === PassivePermission::ScoreHere);
+
+        if (!$asked || $restriction->sourceOnly) {
+            return false;
+        }
+
+        if ($restriction->friendlyOnly !== null && ($source->controllerIndex() === $seatIndex) !== $restriction->friendlyOnly) {
+            return false;
+        }
+
+        if ($restriction->untilOwnTurn !== null && $game->turnsStartedBy($seatIndex) >= $restriction->untilOwnTurn) {
+            return false;
+        }
+
+        return $restriction->condition === null
+            || $restriction->condition->isSatisfiedBy($game, $source->controllerIndex(), $source->instanceId, EventFacts::none());
     }
 
     /**

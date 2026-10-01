@@ -89,6 +89,13 @@ final class TriggerConditionShape
             return new AdditionalCostWasPaid();
         }
 
+        // 190.6.a / 190.6.d (task-171) — « *While you control this battlefield, when you play a
+        // spell…* » (`Forgotten Library`) : {@see ControlledBattlefieldShape}
+        // `#while-you-control-this-battlefield`, relue à la détection comme toute condition ici.
+        if (ControlledBattlefieldShape::reads($node)) {
+            return ControlledBattlefieldShape::read();
+        }
+
         if (ExistenceConditionShape::reads($node)) {
             // 383.2.a — une déclenchée est le SEUL appelant qui puisse lire « *that battlefield* » :
             // elle est évaluée à la détection, l'instant où le fait est sous la main
@@ -154,10 +161,8 @@ final class TriggerConditionShape
         }
 
         if ($kind === 'existence') {
-            // La grammaire écrit une existence dont le déterminant est `self` pour « *while you
-            // control this battlefield* » (`Forgotten Library`, unl-211-219) : elle ne porte NI le
-            // contrôleur NI le lieu que la carte nomme, donc la lire ferait partir la capacité
-            // quand la carte dit qu'elle dort. Le déterminant est dans le refus parce que c'est lui
+            // Une existence dont le déterminant est `self` et que {@see ControlledBattlefieldShape}
+            // ne lit pas (niée, ou filtrée) : le déterminant est dans le refus parce que c'est lui
             // qui dit ce qui manque.
             $determiner = ($node['target'] ?? [])['determiner'] ?? null;
 

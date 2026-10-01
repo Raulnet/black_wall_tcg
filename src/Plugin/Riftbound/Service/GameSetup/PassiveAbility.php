@@ -934,12 +934,19 @@ final class PassiveAbility
         // ignorée ferait expirer à la 317.2.c une interdiction que rien n'a posée.
         $duration = $step['duration'] ?? null;
         $durationKind = is_array($duration) ? ($duration['kind'] ?? null) : null;
+        $id = $step['permissionId'] ?? null;
+        // 115.1.c (task-171) — « *until their third turn* » n'est pas une durée mais une borne sur
+        // la population (`PassiveRestriction` `#jusqua-son-tour`), lue pour le seul droit du corpus
+        // qui l'écrit ; toute autre durée garde son refus.
+        $untilOwnTurn = $durationKind === 'until_turn' && $id === PassivePermission::ScoreHere->value
+            && is_int($duration['ordinal'] ?? null) && $duration['ordinal'] > 1 && ($duration['condition'] ?? null) === null
+            ? $duration['ordinal']
+            : null;
 
-        if ($durationKind !== 'permanent' || ($duration['condition'] ?? null) !== null) {
+        if ($untilOwnTurn === null && ($durationKind !== 'permanent' || ($duration['condition'] ?? null) !== null)) {
             throw self::refuse('permission:duration:'.(is_string($durationKind) ? $durationKind : 'none'));
         }
 
-        $id = $step['permissionId'] ?? null;
         $permission = self::isAnOnlyRestriction($step)
             ? PassivePermission::PlayUnitsOnlyToBase
             : (is_string($id) ? PassivePermission::tryFrom($id) : null);
@@ -958,7 +965,22 @@ final class PassiveAbility
             throw self::refuse('permission:'.$permission->value.':condition');
         }
 
-        return self::restrictedPopulation($step, $permission, $condition);
+        $restriction = self::restrictedPopulation($step, $permission, $condition);
+
+        if ($untilOwnTurn === null) {
+            return $restriction;
+        }
+
+        return new PassiveRestriction(
+            $restriction->permission,
+            $restriction->unitsOnly,
+            $restriction->friendlyOnly,
+            $restriction->atSourceLocation,
+            $restriction->excludesSource,
+            $restriction->sourceOnly,
+            $restriction->condition,
+            untilOwnTurn: $untilOwnTurn,
+        );
     }
 
     /**
@@ -995,6 +1017,10 @@ final class PassiveAbility
 
         if ($permission === PassivePermission::ScorePoints) {
             return self::opponentsCannotScore($target, $filter, $condition);
+        }
+
+        if ($permission === PassivePermission::ScoreHere) {
+            return self::playersCannotScoreHere($target, $filter, $condition);
         }
 
         if ($determiner === self::SELF) {
@@ -1157,6 +1183,43 @@ final class PassiveAbility
     }
 
     /**
+     * **468 / 470 — « *Players can't score here* »** ({@see PassivePermission} `#ne-pas-marquer-ici`,
+     * task-171) : CHAQUE joueur (`each` + `each_player`), aucun camp — la 190.6.b ne dit rien d'une
+     * interdiction qui n'instruit personne, donc elle vaut aussi sur un lieu non contrôlé. Tout
+     * autre rôle ou filtre refuse par son nom.
+     *
+     * @param array<string, mixed> $target
+     * @param array<string, mixed> $filter
+     *
+     * @throws EffectNotCompilable
+     */
+    private static function playersCannotScoreHere(array $target, array $filter, ?BoardPredicate $condition): PassiveRestriction
+    {
+        $role = is_array($target['reference'] ?? null) ? ($target['reference']['role'] ?? null) : null;
+        $prefix = 'permission:'.PassivePermission::ScoreHere->value.':target:';
+
+        if (($target['determiner'] ?? null) !== self::EACH || $role !== 'each_player') {
+            throw self::refuse($prefix.(is_string($role) ? $role : 'shape'));
+        }
+
+        foreach ($filter as $field => $value) {
+            if ($value !== null && $value !== []) {
+                throw self::refuse($prefix.'filter:'.$field);
+            }
+        }
+
+        return new PassiveRestriction(
+            PassivePermission::ScoreHere,
+            unitsOnly: false,
+            friendlyOnly: null,
+            atSourceLocation: true,
+            excludesSource: false,
+            sourceOnly: false,
+            condition: $condition,
+        );
+    }
+
+    /**
      * « *units and gear* » — les deux classifications, dans n'importe quel ordre, et rien d'autre.
      *
      * @param array<string, mixed> $filter
@@ -1258,6 +1321,12 @@ final class PassiveAbility
         // (qui refuse `negated`) ni {@see SourceConditionShape} ne lisent (`#alone`).
         if (self::looksAlone($node, $binding)) {
             return self::aloneOrRefuse($node ?? [], $printed);
+        }
+
+        // 190.6.a / 190.6.d (task-171) — « *While you control this battlefield* » (`Forge of the
+        // Fluft`) : {@see ControlledBattlefieldShape} `#while-you-control-this-battlefield`.
+        if (ControlledBattlefieldShape::reads($node)) {
+            return ControlledBattlefieldShape::read();
         }
 
         try {
