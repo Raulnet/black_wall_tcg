@@ -37,6 +37,7 @@ use App\Plugin\Riftbound\Game\Effect\DelayedInstruction;
 use App\Plugin\Riftbound\Game\Effect\DerivedAmount;
 use App\Plugin\Riftbound\Game\Effect\DerivedStat;
 use App\Plugin\Riftbound\Game\Effect\DesignationInstruction;
+use App\Plugin\Riftbound\Game\Effect\EachSeatMayInstruction;
 use App\Plugin\Riftbound\Game\Effect\EffectAddress;
 use App\Plugin\Riftbound\Game\Effect\EffectStep;
 use App\Plugin\Riftbound\Game\Effect\ExecutableEffect;
@@ -4052,6 +4053,43 @@ final readonly class RiftboundEffectCompiler
     }
 
     /**
+     * <a id="chaque-siege-peut"></a>
+     * **383.3.a.3 / 411.1 — « *You and each opponent may play a Gold gear token exhausted. For each
+     * opponent who did, you play a Gold gear token exhausted.* »** (`Card Sharp`, task-171) — un
+     * `each_player_optional` suivi du `for_each_choice` (`did`) qui compte ses « oui », compilés en UN
+     * pas {@see EachSeatMayInstruction} (`#un-oui-par-siege`). Toute autre forme rend zéro et garde
+     * son refus — `each_player_optional` seul, ou un `for_each_choice` sur un autre nœud.
+     *
+     * @param list<mixed>        $siblings
+     * @param list<EffectStep>   $steps
+     * @param array<string, int> $bindings
+     *
+     * @throws EffectNotCompilable
+     */
+    private function eachSeatMayInto(array $siblings, int $at, array &$steps, array &$bindings): int
+    {
+        $optional = $siblings[$at] ?? null;
+        $counted = $siblings[$at + 1] ?? null;
+
+        if (!is_array($optional) || !is_array($counted) || ($optional['kind'] ?? null) !== 'each_player_optional'
+            || ($optional['chooser']['role'] ?? null) !== 'each_player'
+            || ($counted['kind'] ?? null) !== 'for_each_choice' || ($counted['matchingOption'] ?? null) !== 'did'
+            || !is_string($optional['bindingId'] ?? null) || ($counted['choiceBindingId'] ?? null) !== $optional['bindingId']
+        ) {
+            return 0;
+        }
+
+        $then = [];
+        $this->flattenInto($optional['action'] ?? null, $then, $bindings);
+        $forEachWhoDid = [];
+        $this->flattenInto($counted['effect'] ?? null, $forEachWhoDid, $bindings);
+
+        $steps[] = new EffectStep(new EachSeatMayInstruction($then, $forEachWhoDid));
+
+        return 2;
+    }
+
+    /**
      * <a id="les-autres-choisissent"></a>
      * **411.1 / 355.10.e / 303.2.a — « *Starting with the next player, each other player chooses a
      * unit you don't control that hasn't been chosen for this spell. Kill those units.* »**
@@ -5871,6 +5909,11 @@ final readonly class RiftboundEffectCompiler
         array $ability,
         ?ActivationRestriction $cardWide,
     ): ?RiftboundActivation {
+        // `#un-add-a-montant-choisi` — un `[Add]` à montant choisi résout hors Chain (429.2).
+        if (RiftboundActivatedAdds::paysAnyAmountToAdd($ability)) {
+            return null;
+        }
+
         try {
             // 377.2.b — la condition d'usage voyage AVEC la capacité, et l'offre la
             // confrontera au plateau (`RiftboundActivations` `#restriction`). Elle est lue ici
@@ -5962,6 +6005,15 @@ final readonly class RiftboundEffectCompiler
      */
     private function assertActivatable(array $ability): void
     {
+        // <a id="un-add-a-montant-choisi"></a>
+        // 204.3.b / 429.2 (task-171) — « *[E]: Pay any amount of Energy to [Add] that much [A]* »
+        // (`Ancient Henge`) : servi par le geste `add:amount:{X}:{instance}` hors de la Chain
+        // ({@see RiftboundActivatedAdds} `#un-montant-choisi`), donc ni aplati ni offert en
+        // `activate:` (`activationOf()` le saute) — la forme est toute la vérification.
+        if (RiftboundActivatedAdds::paysAnyAmountToAdd($ability)) {
+            return;
+        }
+
         $this->activationRestriction($ability);
         $this->activationCost($ability);
         // 356.4.a — une remise que ce moteur ne sait pas chiffrer rend la capacité **injouable**
@@ -7540,6 +7592,9 @@ final readonly class RiftboundEffectCompiler
                 // original location* » (`Azir, Ascendant`, task-165) : l'échange de `Tideturner`
                 // (`#echanger-deux-places`) posé à la racine d'une séquence et non sous un « *you may* ».
                 $read = $read > 0 ? $read : $this->exchangeSiblingsInto($siblings, $taken, $steps, $bindings);
+                // 383.3.a.3 / 411.1 — « *you and each opponent may … For each opponent who did, you …* »
+                // (`Card Sharp`, task-171, {@see EachSeatMayInstruction}) : deux nœuds, un geste.
+                $read = $read > 0 ? $read : $this->eachSeatMayInto($siblings, $taken, $steps, $bindings);
 
                 if ($read > 0) {
                     $taken += $read;
@@ -11053,15 +11108,15 @@ final readonly class RiftboundEffectCompiler
             return;
         }
 
-        // <a id="un-add-a-montant-choisi"></a>
         // 204.3.b / 429.2 / 429.3.a (task-167) — « *Pay any amount of Energy to [Add] that much [A]* »
         // (`Ancient Henge`) : la forme de `#pay-any-amount`, mais son `then` AJOUTE. Un `[Add]`
         // activé résout dès qu'il est finalisé, hors Chain et sans Priority (429.2, 429.2.a), et
         // s'active pendant un paiement (429.3) — par le geste `add:exhaust:` de
         // `RiftboundActivatedAdds`, qui ne pose aucune question. La porte au montant choisi est une
         // question en RÉSOLUTION, posée par un item de la Chain : la servir par la Chain ferait
-        // passer la Priority (contre la 429.2.a) et l'interdirait pendant un paiement. Refusé par
-        // son nom tant que le geste `add:` ne porte pas de montant.
+        // passer la Priority (contre la 429.2.a) et l'interdirait pendant un paiement. Le geste
+        // `add:` porte son montant depuis la task-171 (`#un-add-a-montant-choisi`), donc cette porte
+        // n'est atteinte que par une forme que ce lecteur-là ne reconnaît pas : le refus reste.
         if ($this->addsAnyAmount($node)) {
             throw new EffectNotCompilable(EffectCompilationRefusal::UnsupportedNode, 'cost_gated:any_amount:add');
         }

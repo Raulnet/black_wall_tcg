@@ -63,6 +63,16 @@ final class TriggerSubjectClassifier
     private const SELF_WORDS = ['me', 'this', "i'm", 'i'];
 
     /**
+     * "an activated ability" as the lexer writes it - the NOUN of `ability_activated` itself
+     * (rule 377.2: "Card text will refer to activating Activated Abilities with the word use").
+     * The event IS the use of an activated ability, so naming it again restricts nothing: the
+     * object is `any`, and what the clause adds ("of a gear") is the qualifier peeled before it.
+     * Task-171, Prize of Progress (sfd-075-221) - the one card the journal priced as "an object
+     * this grammar cannot say".
+     */
+    private const ACTIVATED_ABILITY_WORDS = ['a', 'activate', 'ability'];
+
+    /**
      * Words that name a place. Only the bare "here" is REPRESENTED (359.3.f.1); the rest are
      * recognised solely so a place is reported as an unrecorded LOCATION rather than being
      * read as part of the object phrase - "When I move TO A BATTLEFIELD" restricts where, not
@@ -129,8 +139,8 @@ final class TriggerSubjectClassifier
      *                                          location" (2), "the board", "to a player's"
      *      5  a condition on the SOURCE        "while I'm at a battlefield" (4),
      *                                          "while your units have all 4 tags"
-     *      1  an object this grammar cannot say "an activated ability of a gear" - its
-     *                                          qualifier IS recorded, the ability is not
+     *      1  an object this grammar could not say "an activated ability of a gear" -
+     *                                          read since task-171 (ACTIVATED_ABILITY_WORDS)
      *
      * IT WAS 38 UNTIL SCHEMA 2.159, and the two families that left are the two this class named
      * as out of its reach:
@@ -326,10 +336,9 @@ final class TriggerSubjectClassifier
         }
 
         // STILL PRICED, and this is the half of the change that must not be lost: a circumstance
-        // read does not make the OBJECT read. "an activated ability of a gear" (Prize of Progress
-        // sfd-075-221) now carries its qualifier and still cannot say what the ability was, so it
-        // is `unrecorded` and it stays in the journal - docs/CARDAST.md §2's "consuming without
-        // representing is worse than leaving it visible", applied to half a clause.
+        // read does not make the OBJECT read - docs/CARDAST.md §2's "consuming without
+        // representing is worse than leaving it visible", applied to half a clause. (Prize of
+        // Progress, its first occupant, left with task-171: see ACTIVATED_ABILITY_WORDS.)
         return [TriggerSubject::unrecorded($location, $direction, $restrictions), true];
     }
 
@@ -540,6 +549,10 @@ final class TriggerSubjectClassifier
 
         if (count($words) === 1 && in_array($words[0], self::SELF_WORDS, true)) {
             return TriggerSubject::self($location, $direction, $restrictions);
+        }
+
+        if ($words === self::ACTIVATED_ABILITY_WORDS) {
+            return TriggerSubject::any($location, $direction, $restrictions);
         }
 
         $match = $this->targetParser->parse($words);

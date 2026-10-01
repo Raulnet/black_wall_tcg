@@ -1337,14 +1337,16 @@ final class RiftboundEffectCompilerTest extends TestCase
      * chose — **un test qui garde un exemple périmé mesure la mauvaise chose sans le dire**.
      * **ET `draw` A CÉDÉ À SON TOUR le 2026-09-06** (task-87, tranche 2), qui lui a donné son cri
      * (413.1) : troisième remplacement de cette famille, même raison à chaque fois.
-     * `ability_activated` (399) prend la place depuis la task-155, qui a donné son cri à
-     * `left_board` : c'est le dernier `EngineFact` de la table.
+     * `ability_activated` (399) a pris la place à la task-155, qui a donné son cri à `left_board`, et
+     * l'a rendue à la task-171 (377.2.a) : c'était le dernier `EngineFact` de la table. L'exemple est
+     * désormais `cleanup_started`, un identifiant du dictionnaire qu'aucune des deux tables ne
+     * connaît — le refus historique (`UnemittedEvent` `#cleanup-started-est-parti`), la même réponse.
      */
     public function test_a_trigger_on_an_event_this_engine_never_emits_is_refused(): void
     {
-        $this->artifact('sortie', [$this->triggered('ability_activated', $this->action('draw', 1))]);
+        $this->artifact('sortie', [$this->triggered('cleanup_started', $this->action('draw', 1))]);
 
-        $this->assertRefused('sortie', EffectCompilationRefusal::UnemittedEvent, 'ability_activated');
+        $this->assertRefused('sortie', EffectCompilationRefusal::UnemittedEvent, 'cleanup_started');
     }
 
     /**
@@ -2185,19 +2187,20 @@ final class RiftboundEffectCompilerTest extends TestCase
      *
      * **Le muet était `draw` jusqu'au 2026-09-06** (task-87, tranche 2), qui lui a donné son cri
      * (413.1) : `left_board` l'a remplacé, puis `ability_activated` (399) quand la task-155 a donné
-     * son cri à `left_board`.
+     * son cri à `left_board`, puis `cleanup_started` quand la task-171 a donné le sien à
+     * `ability_activated`.
      * Ce couple-là est par ailleurs celui des cinq `Irelia, Fervent`, que la tranche 1 a fait
      * entrer en donnant un émetteur aux DEUX moitiés d'un `or`.
      */
     public function test_an_or_with_one_unemitted_event_is_refused_on_that_event(): void
     {
         $ability = $this->triggered('card_played', $this->action('draw', 1));
-        $ability['trigger']['events'] = ['ability_activated', 'card_played'];
+        $ability['trigger']['events'] = ['cleanup_started', 'card_played'];
         $ability['trigger']['logic'] = 'or';
 
         $this->artifact('ou-muet', [$ability]);
 
-        $this->assertRefused('ou-muet', EffectCompilationRefusal::UnemittedEvent, 'ability_activated');
+        $this->assertRefused('ou-muet', EffectCompilationRefusal::UnemittedEvent, 'cleanup_started');
     }
 
     /**

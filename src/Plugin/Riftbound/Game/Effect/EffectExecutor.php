@@ -389,6 +389,12 @@ final readonly class EffectExecutor
                 return $index;
             }
 
+            // 383.3.a.3 / 411.1 (task-171) — « *you and each opponent may …* » : une question par
+            // siège à ce rang, posée par `PlayCard` ({@see EachSeatMayInstruction} `#un-oui-par-siege`).
+            if ($step->effect instanceof EachSeatMayInstruction) {
+                return $index;
+            }
+
             // 383.3.a.3 — le « *you may* » NU s'arrête au MÊME endroit et pour la même raison : ce
             // que le pas demande est un oui/non, et le geste de la réponse est ce pas-là même
             // ({@see EffectStep} `#le-you-may-est-un-drapeau`). `performOptionalStep()` l'exécute
@@ -3736,6 +3742,41 @@ final readonly class EffectExecutor
 
         foreach ($step->effect->then as $paid) {
             $this->perform($game, $seatIndex, $paid, $stepIndex, $targets, $sourceInstanceId, purpose: $effect->purpose, identity: $identity);
+        }
+    }
+
+    /**
+     * {@see EachSeatMayInstruction} `#pour-chaque-adversaire-qui-la-fait` — le « oui » d'UN siège : ce
+     * qu'il fait à son nom, puis, quand il n'est pas le contrôleur, ce qu'il rapporte au contrôleur.
+     *
+     * @param array<int, string> $targets
+     */
+    public function performEachSeatMay(
+        Boardgame $game,
+        int $seatIndex,
+        int $controllerIndex,
+        CompiledEffect $effect,
+        int $stepIndex,
+        array $targets,
+        ?string $sourceInstanceId,
+        EventIdentity $identity = new EventIdentity(),
+    ): void {
+        $step = $effect->steps[$stepIndex] ?? null;
+
+        if ($step === null || !$step->effect instanceof EachSeatMayInstruction) {
+            throw new \LogicException(sprintf('Rule 383.3.a.3: step %d is not an "each player may".', $stepIndex));
+        }
+
+        foreach ($step->effect->then as $done) {
+            $this->perform($game, $seatIndex, $done, $stepIndex, $targets, $sourceInstanceId, purpose: $effect->purpose, identity: $identity);
+        }
+
+        if ($seatIndex === $controllerIndex) {
+            return;
+        }
+
+        foreach ($step->effect->forEachOpponentWhoDid as $earned) {
+            $this->perform($game, $controllerIndex, $earned, $stepIndex, $targets, $sourceInstanceId, purpose: $effect->purpose, identity: $identity);
         }
     }
 

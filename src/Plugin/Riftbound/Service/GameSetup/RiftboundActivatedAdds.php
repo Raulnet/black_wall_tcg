@@ -76,6 +76,64 @@ final readonly class RiftboundActivatedAdds
     }
 
     /**
+     * <a id="un-montant-choisi"></a>
+     * **204.3.b / 429.2 — « *[E]: Pay any amount of Energy to [Add] that much [A]* »** (`Ancient
+     * Henge`, task-171) : ce que la capacité ajoute PAR Energy payée, ou `null`.
+     *
+     * Le montant est CHOISI au geste (`add:amount:{X}:{instance}`, `RiftboundTurnActions`
+     * `#un-add-a-montant`) : la 429.2 fait résoudre un `[Add]` dès qu'il est finalisé, hors Chain
+     * et sans Priority (429.2.a), donc le montant ne se demande pas en résolution comme celui de
+     * `Bullet Time` (204.3.b) — il fait partie du geste qui l'active. L'objet rendu porte le montant
+     * `1`, l'unité que le geste multiplie.
+     */
+    public function anyAmountForCard(string $cardId): ?AddAbility
+    {
+        $artifact = $this->ast->read($cardId);
+
+        foreach ($artifact['abilities'] ?? [] as $ability) {
+            if (!is_array($ability) || !self::paysAnyAmountToAdd($ability)) {
+                continue;
+            }
+
+            $then = $ability['effect']['then'];
+            $resource = $then['resource'] ?? null;
+
+            if ($resource !== AddAbility::POWER && $resource !== AddAbility::ENERGY) {
+                return null;
+            }
+
+            return new AddAbility($resource, $resource === AddAbility::POWER ? ($then['domain'] ?? null) : null);
+        }
+
+        return null;
+    }
+
+    /**
+     * `#un-montant-choisi` — la forme exacte : une activée dont le seul coût est `[E]` sur elle-même,
+     * et dont l'effet est un `cost_gated` qui paie un montant CHOISI d'Energy pour ajouter « *that
+     * much* ». Le compilateur la reconnaît par la même fonction (`RiftboundEffectCompiler`
+     * `#un-add-a-montant-choisi`).
+     *
+     * @param array<string, mixed> $ability
+     */
+    public static function paysAnyAmountToAdd(array $ability): bool
+    {
+        $costs = is_array($ability['costs'] ?? null) ? $ability['costs'] : [];
+        $effect = is_array($ability['effect'] ?? null) ? $ability['effect'] : [];
+        $cost = is_array($effect['cost'] ?? null) ? $effect['cost'] : [];
+        $then = is_array($effect['then'] ?? null) ? $effect['then'] : [];
+
+        return ($ability['kind'] ?? null) === self::KIND
+            && count($costs) === 1 && (($costs[0] ?? [])['kind'] ?? null) === self::COST
+            && (($costs[0] ?? [])['target']['determiner'] ?? null) === 'self'
+            && ($ability['useRestriction'] ?? null) === null
+            && ($effect['kind'] ?? null) === 'cost_gated' && ($effect['optional'] ?? null) === false
+            && ($cost['kind'] ?? null) === 'resource' && ($cost['resource'] ?? null) === AddAbility::ENERGY
+            && ($cost['amount']['kind'] ?? null) === 'chosen_amount'
+            && ($then['effectId'] ?? null) === self::EFFECT && ($then['amount']['kind'] ?? null) === 'chosen_amount';
+    }
+
+    /**
      * @param array<string, mixed> $ability
      */
     private function abilityOf(array $ability): ?AddAbility

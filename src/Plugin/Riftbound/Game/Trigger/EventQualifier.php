@@ -45,6 +45,9 @@ enum EventQualifier: string
     /** 708 — « *When you conquer here **with one or more [Mighty] units*** » (`Sunken Temple`). */
     case WithMightyUnits = 'with_mighty_units';
 
+    /** 377.2.a (task-171) — « *an activated ability OF A GEAR* » (`Prize of Progress`). */
+    case OfGear = 'of_gear';
+
     /** Le numéro de règle que ce qualifier lit — cité par le journal comme par un refus. */
     public function rule(): string
     {
@@ -53,6 +56,7 @@ enum EventQualifier: string
             self::AfterAttack => '464.2.c',
             self::OpenBattlefield => '170.11.c',
             self::WithMightyUnits => '708',
+            self::OfGear => '377.2.a',
         };
     }
 
@@ -71,6 +75,7 @@ enum EventQualifier: string
             // « *one or more* » — un COMPTE lu par `>= 1`, ce qui laisse une carte qui dirait
             // « *two or more* » se lire sans un mot de plus au vocabulaire.
             self::WithMightyUnits => ($facts->count(EventFact::MightyParticipants) ?? 0) >= 1,
+            self::OfGear => $facts->flag(EventFact::OfGear) === true,
         };
     }
 }

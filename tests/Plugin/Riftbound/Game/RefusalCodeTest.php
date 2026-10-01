@@ -40,6 +40,8 @@ final class RefusalCodeTest extends TestCase
     private const SITES = [
         'src/Plugin/Riftbound/Game/Action/AddAbilities.php' => [
             'CardAlreadyExhausted',   // 415.1
+            'CardAlreadyExhausted',   // 415.1 — le geste à montant (task-171, `#payer-pour-ajouter`)
+            'CostNotPayable',         // 204.3.b — un montant que le pool ne paie pas
             'CardAlreadyReadied',     // 415.1
             'AddedResourcesSpent',    // 429.1
             'RuneNotFloating',        // 416.1
@@ -310,6 +312,7 @@ final class RefusalCodeTest extends TestCase
             'CardNotOnBoard',         // 107.1.c
             'UnknownAbilityVerb',     // 316.5.a
             'CardAddsNothing',        // 429.2
+            'CardAddsNothing',        // 204.3.b — la carte ne paie aucun montant pour ajouter (task-171)
             'RuneDomainUnknown',      // 164.2.b.1
         ],
         // 117 — le siège CPU qu'on ne peut pas faire décider. Le site a QUITTÉ

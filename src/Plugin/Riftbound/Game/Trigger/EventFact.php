@@ -167,6 +167,13 @@ enum EventFact: string
      */
     case HiddenAt = 'hidden_at';
 
+    /**
+     * **377.2.a — la capacité activée qui a résolu appartenait à un GEAR** (task-171, schéma 1.75) :
+     * `true` sur un `ability_activated` dont la source est un gear à la résolution, ABSENT sinon.
+     * Noté par l'émetteur parce que le qualifier ne lit que le fait (`EventQualifier::OfGear`).
+     */
+    case OfGear = 'of_gear';
+
     /** Le numéro de règle qui fonde cette clef — cité par le journal et par un refus. */
     public function rule(): string
     {
@@ -186,6 +193,7 @@ enum EventFact: string
             self::Might => '710',
             self::Alone => '740.2.a',
             self::HiddenAt => '811.1.d.2',
+            self::OfGear => '377.2.a',
         };
     }
 
@@ -203,7 +211,7 @@ enum EventFact: string
             self::EnergySpent, self::ExcessDamage, self::MightyParticipants => is_int($value) && $value >= 0,
             self::Might => is_int($value),
             self::AfterAttack, self::OpenBattlefield, self::AdditionalCostPaid, self::Stunned, self::Buffed,
-            self::Alone, self::CauseUnit => is_bool($value),
+            self::Alone, self::CauseUnit, self::OfGear => is_bool($value),
             // 197 — une Location : une Base (107.1.b) ou un Battlefield (107.2.b), par son rang.
             self::MovedFrom, self::ChosenAt => is_string($value) && preg_match('/^(base|battlefield):\d+$/', $value) === 1,
             // 811.1.d.2 — un Battlefield, jamais une Base : une carte ne se cache qu'à un Battlefield.

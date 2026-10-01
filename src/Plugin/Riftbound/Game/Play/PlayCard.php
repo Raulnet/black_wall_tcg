@@ -26,6 +26,7 @@ use App\Plugin\Riftbound\Game\Damage\BonusDamage;
 use App\Plugin\Riftbound\Game\Effect\CompiledEffect;
 use App\Plugin\Riftbound\Game\Effect\CostGatedInstruction;
 use App\Plugin\Riftbound\Game\Effect\EachSeatKeepsInstruction;
+use App\Plugin\Riftbound\Game\Effect\EachSeatMayInstruction;
 use App\Plugin\Riftbound\Game\Effect\EffectExecutor;
 use App\Plugin\Riftbound\Game\Effect\EffectStep;
 use App\Plugin\Riftbound\Game\Effect\ExecutableEffect;
@@ -986,6 +987,13 @@ final readonly class PlayCard
             ));
         }
 
+        // 377.2.a (task-171) — « *use an activated ability* » se remplit à la RÉSOLUTION
+        // (`GameEvent::AbilityActivated` `#une-activee-a-resolu`) ; un `[Add]` ne passe pas par ici
+        // (429.2, `#pas-un-add`).
+        if ($item->isAnActivation() && $item->instanceId !== null) {
+            $this->emitActivatedAbility($game, $item);
+        }
+
         // 383.3 / 400 — voir `#capacite` : la source ne quitte pas sa zone.
         $card = $item->kind === ChainItemKind::Ability ? null : $this->leavesChain($game, $item);
 
@@ -993,6 +1001,21 @@ final readonly class PlayCard
         $this->cleanup->becomesOutstanding($game, CleanupTrigger::StateChanged);
 
         return $card;
+    }
+
+    /**
+     * 377.2.a — le cri d'une capacité activée qui a résolu, la source en `sourceInstanceId` et le fait
+     * `of_gear` quand elle est un gear (`EventFact::OfGear`). Une source qui a quitté le Board reste
+     * nommée (377.3.a.1 : l'item ne dépend plus d'elle) et n'est un gear que si on la retrouve.
+     */
+    private function emitActivatedAbility(Boardgame $game, ChainItem $item): void
+    {
+        $source = $game->findCard((string) $item->instanceId);
+        $facts = $source !== null && in_array('gear', $this->playDestinations->cardTypesOf($source), true)
+            ? (new EventFacts())->with(EventFact::OfGear, true)
+            : new EventFacts();
+
+        $game->emit(new EmittedEvent(GameEvent::AbilityActivated, $item->controllerIndex, $item->instanceId, facts: $facts));
     }
 
     /**
@@ -1120,6 +1143,29 @@ final readonly class PlayCard
                 $game->suspendResolution(new SuspendedResolution(
                     $item->sourceInstanceId(),
                     $item->controllerIndex,
+                    $suspendedAt,
+                    1,
+                    SuspensionStage::ResolutionCost,
+                ));
+
+                return true;
+            }
+
+            // 383.3.a.3 / 411.1 (task-171) — la question du PREMIER siège qui n'a pas répondu, au
+            // siège qui décide ({@see EachSeatMayInstruction} `#un-oui-par-siege`). Tous ont
+            // répondu : le rang est fait, la boucle repart au suivant.
+            if ($effect->steps[$suspendedAt]->effect instanceof EachSeatMayInstruction) {
+                $seat = EachSeatMayInstruction::nextSeat($game, $item, $suspendedAt);
+
+                if ($seat === null) {
+                    $step = $suspendedAt + 1;
+
+                    continue;
+                }
+
+                $game->suspendResolution(new SuspendedResolution(
+                    $item->sourceInstanceId(),
+                    $seat,
                     $suspendedAt,
                     1,
                     SuspensionStage::ResolutionCost,
@@ -1447,6 +1493,24 @@ final readonly class PlayCard
             return;
         }
 
+        // `EachSeatMayInstruction` `#un-oui-par-siege` (task-171) — le « oui » du siège demandé.
+        if ($gate instanceof EachSeatMayInstruction) {
+            $item->choose(EachSeatMayInstruction::choiceKey($suspended->stepIndex, $seatIndex), 'accepted');
+            $this->effects->performEachSeatMay(
+                $game,
+                $seatIndex,
+                $item->controllerIndex,
+                $effect,
+                $suspended->stepIndex,
+                $targets,
+                $item->instanceId,
+                $item->identity,
+            );
+            $game->answerSuspendedResolution();
+
+            return;
+        }
+
         if ($gate instanceof CostGatedInstruction && $gate->punitive) {
             $this->payTheUnlessPrice($game, $seatIndex, $item, $effect, $suspended->stepIndex, $targets, $gate);
             $game->answerSuspendedResolution();
@@ -1689,6 +1753,10 @@ final readonly class PlayCard
             $member = $this->nextForEachMember($game, $item, $effect, $suspended->stepIndex)
                 ?? throw new \LogicException('Rule 383.3.a.3: a "for each" is open with no member to ask.');
             $item->choose(ForEachInstruction::choiceKey($suspended->stepIndex, $member->instanceId), 'declined');
+        }
+
+        if ($gate instanceof EachSeatMayInstruction) {
+            $item->choose(EachSeatMayInstruction::choiceKey($suspended->stepIndex, $seatIndex), 'declined');
         }
 
         if ($gate instanceof CostGatedInstruction && $gate->punitive && $effect !== null) {
@@ -5067,6 +5135,8 @@ final readonly class PlayCard
         // et demande le membre suivant, ou repart au rang d'après quand tous ont répondu.
         $resumed = $effect?->steps[$suspended->stepIndex] ?? null;
         $again = $resumed?->effect instanceof ForEachInstruction
+            // 383.3.a.3 (task-171) — le siège suivant répond au MÊME rang (`EachSeatMayInstruction`).
+            || $resumed?->effect instanceof EachSeatMayInstruction
             // 355.11.b (task-175) — le sous-ensemble choisi, le MÊME rang s'exécute sur lui
             // (`#le-sous-ensemble`).
             || $suspended->stage->asksForASubset()

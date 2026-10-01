@@ -104,6 +104,7 @@ final class CleanupTimingTest extends TestCase
         // un ménage que le même geste d'une machine ne devait pas (`AddAbilities` `#menage`).
         'src/Plugin/Riftbound/Game/Action/AddAbilities.php' => [
             'StatusChanged',      // 319.7 — 164.2.a, la carte est épuisée
+            'StatusChanged',      // 319.7 — 204.3.b, épuisée en payant un montant (task-171, `#payer-pour-ajouter`)
             'StatusChanged',      // 319.7 — l'annulation, qui la rend prête (`#undo`)
             'BoardChanged',       // 319.6 — 164.2.b / 416.1.b, la rune quitte le Board
             'BoardChanged',       // 319.6 — l'annulation, qui l'y ramène

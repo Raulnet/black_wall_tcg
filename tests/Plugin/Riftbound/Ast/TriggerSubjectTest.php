@@ -201,10 +201,15 @@ final class TriggerSubjectTest extends TestCase
     }
 
     /**
-     * The value that keeps the field honest. `Prize of Progress` (sfd-075-221) reads "an activated
-     * ability OF A GEAR", whose object this grammar cannot say. Reporting `any` there would claim
-     * the trigger fires on every activation, which is the class of wrong answer the whole change
+     * The value that keeps the field honest. `Ripper's Bay` (unl-214-219) reads "When a unit here is
+     * returned TO A PLAYER'S HAND", a place this grammar does not say. Reporting `any` there would
+     * claim the trigger fires on every return, which is the class of wrong answer the whole change
      * exists to stop; `unrecorded` says so instead, and the loss stays priced in `AstDiscardJournal`.
+     *
+     * `Prize of Progress` (sfd-075-221) stood here until task-171: "an activated ability of a gear"
+     * now reads `any` WITH its `of_gear` qualifier - the ability is the event's own noun (377.2), so
+     * naming it again restricts nothing, and the gear is the circumstance already recorded. It is
+     * asserted from the other side below.
      *
      * THIS TEST HAS NAMED FOUR CARDS AND THE MOVES ARE THE POINT. `Treasure Trove` (ogn-186-298)
      * stood here until task-155: "When this leaves THE BOARD" read "the board" (the tokenizer's
@@ -219,7 +224,8 @@ final class TriggerSubjectTest extends TestCase
      */
     public function test_a_restriction_this_grammar_cannot_read_says_so(): void
     {
-        self::assertSame('unrecorded', $this->subjectOf('sfd-075-221')['object']);
+        self::assertSame('unrecorded', $this->subjectOf('unl-214-219')['object']);
+        self::assertSame('any', $this->subjectOf('sfd-075-221')['object'], '« an activated ability » est le nom de l’événement (377.2)');
         self::assertSame('self', $this->subjectOf('ogn-186-298')['object'], '« leave the board » est un verbe (319.6)');
 
         // And the two cards that used to stand here, asserted from the other side: both are read
@@ -429,9 +435,11 @@ final class TriggerSubjectTest extends TestCase
 
     /**
      * FAMILY F - a parameter of the event itself. `Prize of Progress` (sfd-075-221) - "When you use
-     * an activated ability OF A GEAR". The card that shows the two halves are independent: the
-     * qualifier is recorded and the OBJECT is not, because 417.6.b.2.a makes an ability not a card
-     * and no `TargetNode` can say it. A circumstance read does not make the object read.
+     * an activated ability OF A GEAR". The two halves are independent: the qualifier is recorded,
+     * and the OBJECT - "an activated ability", which 417.6.b.2.a keeps from being a card and no
+     * `TargetNode` can say - is the noun of `ability_activated` itself (377.2), so it restricts
+     * nothing and reads `any` (task-171). Until then a circumstance read did not make the object
+     * read, and the object stayed `unrecorded`.
      */
     public function test_an_event_qualifier_is_recorded_without_claiming_the_object(): void
     {
@@ -441,7 +449,7 @@ final class TriggerSubjectTest extends TestCase
             [['kind' => 'event_qualifier', 'qualifier' => 'of_gear']],
             $subject['restrictions'],
         );
-        self::assertSame('unrecorded', $subject['object']);
+        self::assertSame('any', $subject['object']);
     }
 
     /**

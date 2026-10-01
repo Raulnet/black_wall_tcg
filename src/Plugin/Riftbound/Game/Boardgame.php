@@ -1258,8 +1258,17 @@ final class Boardgame implements \JsonSerializable
      * rang*** », lecture EXACTE : le compilateur refusait `activated_cost:banish`,
      * `activated:use_restriction:event_occurred` et `repeat:times:for_each`. La relecture **LÈVE** sur
      * un `banishedBy` qui n'est pas un identifiant, un `cause_unit` qui n'est pas un booléen.
+     *
+     * **1.75** (task-171, [ADR 0109](../../../../docs/adr/0109-schema-1-75-la-capacite-activee-utilisee-et-le-oui-de-chaque-siege.md)) —
+     * `turnLedger[].event` gagne `ability_activated` (377.2.a, crié à la résolution d'une capacité
+     * activée posée sur la Chain, `Prize of Progress`) avec le fait `of_gear` (sa source est un gear),
+     * ABSENT sinon ; les clefs d'item `eachseat:{rang}:{siège}` (383.3.a.3 / 411.1, le oui ou le non
+     * d'un siège, `Card Sharp`). Un payload 1.74 se lit « ***aucune capacité activée n'a résolu, aucun
+     * siège n'a répondu*** », lecture EXACTE : le compilateur refusait `unemitted_event:ability_activated`
+     * et `each_player_optional`. La relecture **LÈVE** sur un événement inconnu et sur un `of_gear` qui
+     * n'est pas un booléen.
      */
-    public const SCHEMA_VERSION = '1.74';
+    public const SCHEMA_VERSION = '1.75';
 
     /** @var list<Player> exactly 2 for the MVP (self::MIN_PLAYERS/MAX_PLAYERS) - kept as a list, not two named properties, so this class does not need a shape change when a later Mode of Play allows more (rule 483.1: modes range 2-4 players per GameStructure.json). */
     private array $players;

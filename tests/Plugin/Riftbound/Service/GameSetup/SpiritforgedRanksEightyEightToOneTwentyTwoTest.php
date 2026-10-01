@@ -276,12 +276,16 @@ final class SpiritforgedRanksEightyEightToOneTwentyTwoTest extends KernelTestCas
         }
     }
 
-    /** 204.3.b / 429.2 — l'`[Add]` au montant choisi garde un refus NOMMÉ (écart au cadrage). */
-    public function test_ancient_henge_keeps_a_named_refusal(): void
+    /**
+     * 204.3.b / 429.2 — l'`[Add]` au montant choisi, refusé par la 167 (écart au cadrage), est entré
+     * par la task-171 : le geste `add:amount:{X}:{instance}` porte le montant, hors Chain
+     * (`SpiritforgedBattlefieldsTest` le joue).
+     */
+    public function test_ancient_henge_entered_with_the_task_171(): void
     {
         $this->skipWithoutArtifacts();
 
-        self::assertSame('cost_gated:any_amount:add', $this->compiler()->compile(self::ANCIENT_HENGE)->detail);
+        self::assertTrue($this->compiler()->compile(self::ANCIENT_HENGE)->isExecutable);
     }
 
     private function board(): Boardgame

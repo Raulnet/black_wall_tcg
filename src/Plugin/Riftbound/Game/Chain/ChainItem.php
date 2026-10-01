@@ -415,6 +415,19 @@ final class ChainItem implements \JsonSerializable
      * `kind` qui décide et surtout pas `sourceAbilityIndex`* » —, appliquée ici pour la seconde
      * fois de cette task après `RiftboundPlayCardAction::resolving()`.
      */
+    /**
+     * <a id="une-activation"></a>
+     * **401.1 — cet item est-il une capacité ACTIVÉE ?** (377.2.a, task-171) — un item de capacité
+     * que `PlayCard::activate()` a posé, le SEUL producteur d'un `awaitsController` à `true`. Une
+     * déclenchée n'en porte jamais (383.3), une capacité retardée ni une synthétisée non plus. Le jour
+     * où une déclenchée attendrait son contrôleur (`#capacite-attendue`, troisième ligne), il faudrait
+     * stocker la distinction plutôt que la lire ici.
+     */
+    public function isAnActivation(): bool
+    {
+        return $this->kind === ChainItemKind::Ability && $this->awaitsController;
+    }
+
     public function awaitsItsController(): bool
     {
         return $this->kind !== ChainItemKind::Ability || $this->awaitsController;

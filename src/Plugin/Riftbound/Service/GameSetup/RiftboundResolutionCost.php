@@ -8,6 +8,7 @@ use App\Plugin\Riftbound\Game\AwaitingKind;
 use App\Plugin\Riftbound\Game\Boardgame;
 use App\Plugin\Riftbound\Game\Effect\CompiledEffect;
 use App\Plugin\Riftbound\Game\Effect\CostGatedInstruction;
+use App\Plugin\Riftbound\Game\Effect\EachSeatMayInstruction;
 use App\Plugin\Riftbound\Game\Effect\ForEachInstruction;
 use App\Plugin\Riftbound\Game\Play\ActivationCosts;
 use App\Plugin\Riftbound\Game\Play\CardCost;
@@ -162,6 +163,27 @@ final readonly class RiftboundResolutionCost
         }
 
         $gate = $step?->effect instanceof CostGatedInstruction ? $step->effect : null;
+
+        // 383.3.a.3 / 411.1 (task-171) — « *you and each opponent may …* » : rien à payer, le siège
+        // demandé répond oui ou non ({@see EachSeatMayInstruction} `#un-oui-par-siege`). Les
+        // identifiants portent la SOURCE, comme un « *you may* » nu ; c'est le siège attendu qui
+        // dit qui répond.
+        if ($step?->effect instanceof EachSeatMayInstruction) {
+            return ['suspended' => $suspended, 'cost' => null, 'actions' => [
+                [
+                    'id' => self::acceptActionId($suspended->sourceInstanceId()),
+                    'type' => AwaitingKind::Choice->value,
+                    'rule' => '383.3.a.3',
+                    'stepIndex' => $suspended->stepIndex,
+                ],
+                [
+                    'id' => self::declineActionId($suspended->sourceInstanceId()),
+                    'type' => AwaitingKind::Choice->value,
+                    'rule' => '359.3.e.6',
+                    'stepIndex' => $suspended->stepIndex,
+                ],
+            ]];
+        }
 
         if ($step === null || ($gate === null && !$step->isOptional())) {
             // Le plateau porte un arrêt dont le rang ne pose aucune des deux questions de la

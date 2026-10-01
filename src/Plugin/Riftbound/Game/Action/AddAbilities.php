@@ -162,6 +162,46 @@ final class AddAbilities
     }
 
     /**
+     * <a id="payer-pour-ajouter"></a>
+     * **204.3.b / 429.2 — « *[E]: Pay any amount of Energy to [Add] that much [A]* »** (`Ancient
+     * Henge`, task-171) : épuiser la carte, retirer `$amount` Energy du pool LIBRE (une poche fléchée
+     * n'a pas été écrite pour payer ce coût, 377.2.b), puis ajouter `$amount` fois ce que `$unit`
+     * décrit. Aucune annulation n'existe : ce qui a été payé n'est pas un produit d'`[Add]` à reprendre
+     * (`#undo`), donc l'offre ne propose jamais de défaire ce geste.
+     *
+     * @throws TurnRuleViolationException
+     */
+    public function exhaustPaying(Boardgame $game, int $seatIndex, string $instanceId, int $amount, AddAbility $unit): CardInstance
+    {
+        $card = $this->onBoard($game, $seatIndex, $instanceId);
+        $player = $game->player($seatIndex);
+
+        if ($card->isExhausted()) {
+            throw new TurnRuleViolationException(
+                'Rule 415.1: this card is already exhausted, so an exhaust cost cannot be paid with it.',
+                '415.1',
+                RefusalCode::CardAlreadyExhausted,
+            );
+        }
+
+        if ($amount < 1 || $player->energy() < $amount) {
+            throw new TurnRuleViolationException(
+                sprintf('Rule 204.3.b: %d Energy cannot be paid from a pool of %d.', $amount, $player->energy()),
+                '204.3.b',
+                RefusalCode::CostNotPayable,
+            );
+        }
+
+        $card->setExhausted(true);
+        $player->setEnergy($player->energy() - $amount);
+        $this->add($game, $seatIndex, new AddAbility($unit->resource, $unit->domain, $amount));
+        // 319.7 — the status of a Game Object just changed (415). See `#menage`.
+        $this->cleanup->becomesOutstanding($game, CleanupTrigger::StatusChanged);
+
+        return $card;
+    }
+
+    /**
      * The undo of an exhaust — see the class docblock: this is not a rule.
      *
      * The guard is the resource itself. Spending is what makes a gesture irreversible, so what

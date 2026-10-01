@@ -8,6 +8,7 @@ use App\Plugin\Riftbound\Exception\TurnRuleViolationException;
 use App\Plugin\Riftbound\Game\Action\AddAbilities;
 use App\Plugin\Riftbound\Game\Action\AddAbility;
 use App\Plugin\Riftbound\Game\Boardgame;
+use App\Plugin\Riftbound\Game\CardInstance;
 use App\Plugin\Riftbound\Game\RefusalCode;
 use App\Plugin\Riftbound\Game\Turn\TurnTaskOutcome;
 
@@ -36,7 +37,7 @@ final readonly class RiftboundAddAbilityAction
     /**
      * L'une des deux capacités de la 164.2, ou l'annulation de l'une d'elles.
      *
-     * @param array{runes: list<array<string, mixed>>, floating: list<array<string, mixed>>, adds: list<array<string, mixed>>} $base
+     * @param array{runes: list<array<string, mixed>>, floating: list<array<string, mixed>>, adds: list<array<string, mixed>>, permanents?: list<array<string, mixed>>} $base
      *
      * @throws TurnRuleViolationException
      */
@@ -52,23 +53,25 @@ final readonly class RiftboundAddAbilityAction
             );
         }
 
-        $outcome = match ($verb) {
-            'exhaust' => $this->abilities->exhaust($board, $seat, $instanceId, $this->adds($card)),
-            'ready' => $this->abilities->readyBack($board, $seat, $instanceId, $this->adds($card)),
-            'recycle' => $this->abilities->recycle($board, $seat, $instanceId, $this->domain($card)),
-            'takeback' => $this->abilities->takeBack($board, $seat, $instanceId, $this->domain($card)),
-            default => throw new TurnRuleViolationException(
-                sprintf('"%s" is not something a card on the board can do.', $verb),
-                '316.5.a',
-                RefusalCode::UnknownAbilityVerb,
+        $outcome = match (true) {
+            // `RiftboundTurnActions` `#un-add-a-montant` (task-171) — `amount:{X}`, payé puis ajouté.
+            str_starts_with($verb, RiftboundTurnActions::AMOUNT_VERB . ':') => $this->abilities->exhaustPaying(
+                $board,
+                $seat,
+                $instanceId,
+                (int) substr($verb, strlen(RiftboundTurnActions::AMOUNT_VERB) + 1),
+                $this->anyAmount($card),
             ),
+            default => $this->byVerb($board, $seat, $verb, $instanceId, $card),
         };
 
         $player = $board->player($seat);
 
         return new TurnTaskOutcome(
             actionId: RiftboundTurnActions::actionId($verb, $instanceId),
-            rule: $verb === 'exhaust' || $verb === 'ready' ? '429.2' : '164.2.b',
+            rule: $verb === 'exhaust' || $verb === 'ready' || str_starts_with($verb, RiftboundTurnActions::AMOUNT_VERB . ':')
+                ? '429.2'
+                : '164.2.b',
             seatIndex: $seat,
             phase: $board->currentPhase(),
             step: $board->currentStep(),
@@ -84,6 +87,50 @@ final readonly class RiftboundAddAbilityAction
                 'floating' => $board->isFloatingRune($seat, $instanceId),
             ],
         );
+    }
+
+    /**
+     * Les quatre gestes d'une capacité qui ajoute sans rien payer (164.2, 429.2).
+     *
+     * @param array<string, mixed> $card
+     *
+     * @throws TurnRuleViolationException
+     */
+    private function byVerb(Boardgame $board, int $seat, string $verb, string $instanceId, array $card): CardInstance
+    {
+        return match ($verb) {
+            'exhaust' => $this->abilities->exhaust($board, $seat, $instanceId, $this->adds($card)),
+            'ready' => $this->abilities->readyBack($board, $seat, $instanceId, $this->adds($card)),
+            'recycle' => $this->abilities->recycle($board, $seat, $instanceId, $this->domain($card)),
+            'takeback' => $this->abilities->takeBack($board, $seat, $instanceId, $this->domain($card)),
+            default => throw new TurnRuleViolationException(
+                sprintf('"%s" is not something a card on the board can do.', $verb),
+                '316.5.a',
+                RefusalCode::UnknownAbilityVerb,
+            ),
+        };
+    }
+
+    /**
+     * `RiftboundActivatedAdds` `#un-montant-choisi` — l'unité que le geste multiplie.
+     *
+     * @param array<string, mixed> $card
+     *
+     * @throws TurnRuleViolationException
+     */
+    private function anyAmount(array $card): AddAbility
+    {
+        $adds = is_array($card['addsAnyAmount'] ?? null) ? $card['addsAnyAmount'] : null;
+
+        if ($adds === null) {
+            throw new TurnRuleViolationException(
+                sprintf('Rule 204.3.b: card "%s" cannot pay any amount to add.', $card['cardId'] ?? '?'),
+                '204.3.b',
+                RefusalCode::CardAddsNothing,
+            );
+        }
+
+        return new AddAbility((string) $adds['resource'], isset($adds['domain']) ? (string) $adds['domain'] : null);
     }
 
     /**
@@ -139,13 +186,13 @@ final readonly class RiftboundAddAbilityAction
     }
 
     /**
-     * @param array{runes: list<array<string, mixed>>, floating: list<array<string, mixed>>, adds: list<array<string, mixed>>} $base
+     * @param array{runes: list<array<string, mixed>>, floating: list<array<string, mixed>>, adds: list<array<string, mixed>>, permanents?: list<array<string, mixed>>} $base
      *
      * @return array<string, mixed>|null
      */
     private function cardFor(array $base, string $instanceId): ?array
     {
-        foreach ([...$base['adds'], ...$base['runes'], ...$base['floating']] as $card) {
+        foreach ([...$base['adds'], ...$base['runes'], ...$base['floating'], ...($base['permanents'] ?? [])] as $card) {
             if (($card['instanceId'] ?? null) === $instanceId) {
                 return $card;
             }

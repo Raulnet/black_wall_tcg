@@ -318,6 +318,20 @@ final readonly class RiftboundBaseView
                 ];
             }
 
+            // 204.3.b / 429.2 (task-171) — « *Pay any amount of Energy to [Add] that much* »
+            // (`RiftboundActivatedAdds` `#un-montant-choisi`) : la ressource ajoutée par Energy
+            // payée, et le plus grand montant que le pool de son contrôleur paie maintenant. ABSENTE
+            // partout ailleurs ; la carte n'entre pas dans `adds` — elle ne s'épuise pas sans payer,
+            // donc ni le paiement d'une carte ni l'annulation ne la lisent.
+            $anyAmount = $this->isRune($card) ? null : $this->adds->anyAmountForCard((string) $card['cardId']);
+            if ($anyAmount !== null) {
+                $described[$position]['addsAnyAmount'] = [
+                    'resource' => $anyAmount->resource,
+                    'domain' => $anyAmount->domain,
+                    'max' => $board->player($instances[$position]->controllerIndex())->energy(),
+                ];
+            }
+
             $adds = $this->addsOf($card);
             if ($adds !== null) {
                 // Servi à l'écran autant qu'au moteur : une carte qui donne du Power Chaos doit

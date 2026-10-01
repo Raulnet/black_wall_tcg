@@ -125,6 +125,9 @@ final readonly class RiftboundTurnActions
      */
     public const ADD = 'add';
 
+    /** 204.3.b / 429.2 (task-171) — le verbe d'un `[Add]` à montant choisi (`#un-add-a-montant`). */
+    public const AMOUNT_VERB = 'amount';
+
     /**
      * Le préfixe de « jouer cette carte de ma main » (353).
      *
@@ -632,11 +635,11 @@ final readonly class RiftboundTurnActions
      * `RiftboundSeatGestures::KINDS` — un vocabulaire fermé se garde par une exception, pas par un
      * défaut. `self::NOTHING` reste valide : ses trois listes sont vides.
      *
-     * @param array{runes: list<array<string, mixed>>, floating: list<array<string, mixed>>, adds: list<array<string, mixed>>} $base
+     * @param array{runes: list<array<string, mixed>>, floating: list<array<string, mixed>>, adds: list<array<string, mixed>>, permanents?: list<array<string, mixed>>} $base
      * @param string $exhaustRule la règle citée par l'activation de la 164.2.a / 429.2
      * @param string $recycleRule la règle citée par l'activation de la 164.2.b
      *
-     * @return list<array{id: string, type: string, rule: string, instanceId: string, cardId: string}>
+     * @return list<array{id: string, type: string, rule: string, instanceId?: string, cardId: string, amount?: int}>
      */
     private function addActions(array $base, string $type, string $exhaustRule, string $recycleRule): array
     {
@@ -656,6 +659,33 @@ final readonly class RiftboundTurnActions
 
             if ($this->undoable($card)) {
                 $actions[] = $this->cardAction($card, 'ready', '429.2', $type);
+            }
+        }
+
+        // <a id="un-add-a-montant"></a>
+        // 204.3.b / 429.2 (task-171) — `add:amount:{X}:{instance}`, un geste par montant de 1 au
+        // pool d'Energy (`RiftboundActivatedAdds` `#un-montant-choisi`). Le montant est AVANT
+        // l'instance parce qu'un identifiant d'instance porte des deux-points (`#troisieme-segment`).
+        // **Servi SANS `instanceId`**, et c'est nommé : le menu contextuel lève sur un geste de
+        // carte qu'il ne sait pas composer (`context-menu.js` `actionIdFor`), et composer un
+        // montant demande un écran que cette task n'écrit pas (`.agent/plateau.md`
+        // `#le-montant-dun-add`). Le moteur l'offre, un siège CPU peut le jouer, l'écran ne le
+        // dessine pas encore. Aucune annulation : ce qui a été payé n'est pas un `[Add]` à reprendre.
+        foreach ($base['permanents'] ?? [] as $card) {
+            $anyAmount = is_array($card['addsAnyAmount'] ?? null) ? $card['addsAnyAmount'] : null;
+
+            if ($anyAmount === null || ($card['exhausted'] ?? null) === true) {
+                continue;
+            }
+
+            for ($amount = 1; $amount <= (int) $anyAmount['max']; ++$amount) {
+                $actions[] = [
+                    'id' => self::actionId(self::AMOUNT_VERB . ':' . $amount, (string) $card['instanceId']),
+                    'type' => $type,
+                    'rule' => $exhaustRule,
+                    'cardId' => (string) $card['cardId'],
+                    'amount' => $amount,
+                ];
             }
         }
 
@@ -1356,6 +1386,16 @@ final readonly class RiftboundTurnActions
 
         if (count($parts) !== 3 || $parts[0] !== self::ADD) {
             return null;
+        }
+
+        // `#un-add-a-montant` — `add:amount:{X}:{instance}` : le verbe garde son montant
+        // (`amount:{X}`), l'instance reste entière.
+        if ($parts[1] === self::AMOUNT_VERB) {
+            $amount = explode(':', $parts[2], 2);
+
+            return count($amount) === 2 && ctype_digit($amount[0])
+                ? ['verb' => self::AMOUNT_VERB . ':' . $amount[0], 'instanceId' => $amount[1]]
+                : null;
         }
 
         return ['verb' => $parts[1], 'instanceId' => $parts[2]];

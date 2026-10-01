@@ -947,6 +947,7 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         'sfd-072-221',
         'sfd-073-221',
         'sfd-074-221',
+        'sfd-075-221',
         // **356.4.a / 150.2 (task-140)** — `Production Surge` : « *[2] less if you control a Mech* ».
         // Le Mech n'est pas là, donc elle est offerte au prix imprimé ; elle ne cible rien.
         'sfd-076-221',
@@ -955,6 +956,7 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         'sfd-078-221',
         'sfd-079-221', // task-169
         'sfd-080-221',
+        'sfd-081-221',
         'sfd-082-221',
         'sfd-082a-221',
         // 204.3.b (task-158) — `Hextech Anomaly` : « *Pay any amount of [A] to [Add] that much* ».
@@ -1556,6 +1558,7 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         'sfd-072-221',
         'sfd-073-221',
         'sfd-074-221',
+        'sfd-075-221',
         // **356.4.a / 150.2 (task-140)** — `Production Surge` : « *[2] less if you control a Mech* ».
         // Le Mech n'est pas là, donc elle est offerte au prix imprimé ; elle ne cible rien.
         'sfd-076-221',
@@ -1564,6 +1567,7 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         'sfd-078-221',
         'sfd-079-221', // task-169
         'sfd-080-221',
+        'sfd-081-221',
         'sfd-082-221',
         'sfd-082a-221',
         // 204.3.b (task-158) — `Hextech Anomaly` : « *Pay any amount of [A] to [Add] that much* ».

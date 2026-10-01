@@ -17,6 +17,7 @@ use App\Plugin\Riftbound\Game\Layers\PermissionRestrictions;
 use App\Plugin\Riftbound\Game\Phase;
 use App\Plugin\Riftbound\Game\Play\CardCost;
 use App\Plugin\Riftbound\Game\Play\CostResolver;
+use App\Plugin\Riftbound\Game\Play\PlayCard;
 use App\Plugin\Riftbound\Game\Trigger\EmittedEvent;
 use App\Plugin\Riftbound\Game\Trigger\GameEvent;
 use App\Plugin\Riftbound\Game\ZoneId;
@@ -24,8 +25,11 @@ use App\Plugin\Riftbound\Service\DeckAnalyse\RiftboundCardAstReader;
 use App\Plugin\Riftbound\Service\GameSetup\RiftboundActivateAction;
 use App\Plugin\Riftbound\Service\GameSetup\RiftboundActivation;
 use App\Plugin\Riftbound\Service\GameSetup\RiftboundActivations;
+use App\Plugin\Riftbound\Service\GameSetup\RiftboundAddAbilityAction;
 use App\Plugin\Riftbound\Service\GameSetup\RiftboundBaseView;
 use App\Plugin\Riftbound\Service\GameSetup\RiftboundEffectCompiler;
+use App\Plugin\Riftbound\Service\GameSetup\RiftboundTriggerDetector;
+use App\Plugin\Riftbound\Service\GameSetup\RiftboundTurnActions;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 
 /**
@@ -44,6 +48,12 @@ final class SpiritforgedBattlefieldsTest extends KernelTestCase
     private const FORGE_OF_THE_FLUFT = 'sfd-208-221';
 
     private const FORGOTTEN_MONUMENT = 'sfd-209-221';
+
+    private const PRIZE_OF_PROGRESS = 'sfd-075-221';
+
+    private const ANCIENT_HENGE = 'sfd-117-221';
+
+    private const CARD_SHARP = 'sfd-081-221';
 
     /** `Battle Mistress` — un Legend sans capacité activée. */
     private const LEGEND = 'sfd-203-221';
@@ -225,6 +235,112 @@ final class SpiritforgedBattlefieldsTest extends KernelTestCase
         self::assertFalse($forbids(1, 0), 'rule 470 : son troisième tour à lui');
     }
 
+    /** 377.2.a — « *When you use an activated ability of a gear* » : crié à la résolution, d'un gear. */
+    public function test_prize_of_progress_hears_the_resolution_of_a_gears_activated_ability(): void
+    {
+        $this->skipWithoutArtifacts();
+
+        self::assertTrue($this->compiler()->compile(self::PRIZE_OF_PROGRESS)->isExecutable, 'rule 377.2.a : le cri existe');
+
+        $board = $this->board(self::BATTLEFIELD);
+        $board->player(0)->base->add(new CardInstance('p0:prize', self::PRIZE_OF_PROGRESS, 0, 0, ZoneId::Base));
+        $board->player(0)->base->add(new CardInstance('p0:gear', self::GEAR, 0, 0, ZoneId::Base));
+        $board->player(0)->base->add(new CardInstance('p0:unit', self::VANILLA, 0, 0, ZoneId::Base));
+        $heard = fn (): array => array_column($this->detector()->detect($board), 'cardId');
+
+        $board->pushChainItem(new ChainItem('p0:unit', 0, ChainItemKind::Ability, ChainItemStatus::Finalized, sourceAbilityIndex: 0, awaitsController: true));
+        $this->playCard()->resolveTopItem($board, null);
+        self::assertSame([], $heard(), 'rule 377.2.a : « of a gear » — une unité ne compte pas');
+
+        $board->pushChainItem(new ChainItem('p0:gear', 0, ChainItemKind::Ability, ChainItemStatus::Finalized, sourceAbilityIndex: 0));
+        $this->playCard()->resolveTopItem($board, null);
+        self::assertSame([], $heard(), 'rule 383.3 : une déclenchée ne s’« utilise » pas');
+
+        $board->pushChainItem(new ChainItem('p0:gear', 1, ChainItemKind::Ability, ChainItemStatus::Finalized, sourceAbilityIndex: 0, awaitsController: true));
+        $this->playCard()->resolveTopItem($board, null);
+        self::assertSame([], $heard(), 'rule 740.1.a : « you » — l’activation de l’adversaire ne compte pas');
+
+        $board->pushChainItem(new ChainItem('p0:gear', 0, ChainItemKind::Ability, ChainItemStatus::Finalized, sourceAbilityIndex: 0, awaitsController: true));
+        $this->playCard()->resolveTopItem($board, null);
+        self::assertSame([self::PRIZE_OF_PROGRESS], $heard(), 'rule 377.2.a : la capacité du gear a résolu');
+    }
+
+    /** 204.3.b / 429.2 — « *Pay any amount of Energy to [Add] that much [A]* » : un geste par montant. */
+    public function test_ancient_henge_pays_a_chosen_amount_of_energy_for_as_much_universal_power(): void
+    {
+        $this->skipWithoutArtifacts();
+
+        self::assertTrue($this->compiler()->compile(self::ANCIENT_HENGE)->isExecutable, 'rule 429.2 : le geste porte le montant');
+        self::assertSame([], $this->compiler()->activations(self::ANCIENT_HENGE, 'p0:henge'), 'rule 429.2 : jamais posé sur la Chain');
+
+        $board = $this->board(self::BATTLEFIELD);
+        $board->player(0)->base->add(new CardInstance('p0:henge', self::ANCIENT_HENGE, 0, 0, ZoneId::Base));
+        $board->player(0)->setEnergy(2);
+        $base = $this->service(RiftboundBaseView::class)->of($board, 0);
+        $ids = array_column($this->service(RiftboundTurnActions::class)->forMainPhase($base), 'id');
+
+        self::assertContains('add:amount:1:p0:henge', $ids, 'rule 204.3.b : « any amount »');
+        self::assertContains('add:amount:2:p0:henge', $ids, 'rule 204.3.b : jusqu’au pool');
+        self::assertNotContains('add:amount:3:p0:henge', $ids, 'rule 444 : pas plus que le pool ne paie');
+        self::assertSame(['verb' => 'amount:2', 'instanceId' => 'p0:henge'], RiftboundTurnActions::parse('add:amount:2:p0:henge'));
+
+        $this->service(RiftboundAddAbilityAction::class)->perform($board, 0, 'amount:2', 'p0:henge', $base);
+        self::assertSame(0, $board->player(0)->energy(), 'rule 204.3.b : les 2 Energy payées');
+        self::assertSame(2, $board->player(0)->powerPool()['universal'] ?? 0, 'rule 163.2.b : « that much [A] »');
+        self::assertTrue($board->findCard('p0:henge')?->isExhausted() ?? false, 'rule 414 : « [E] »');
+    }
+
+    /** 383.3.a.3 / 411.1 / 303.2.a — un oui/non par siège, et un jeton de plus par adversaire qui a dit oui. */
+    public function test_card_sharp_asks_each_seat_and_pays_its_controller_for_each_opponent_who_did(): void
+    {
+        $this->skipWithoutArtifacts();
+
+        self::assertTrue($this->compiler()->compile(self::CARD_SHARP)->isExecutable, 'rule 383.3.a.3 : la question par siège existe');
+        $effect = $this->compiler()->compileAbility(self::CARD_SHARP, 0)->effect;
+        self::assertNotNull($effect);
+
+        foreach ([[true, true, 2, 1], [true, false, 1, 0], [false, true, 1, 1]] as [$mine, $theirs, $myTokens, $theirTokens]) {
+            $board = $this->board(self::BATTLEFIELD);
+            $board->player(0)->base->add(new CardInstance('p0:sharp', self::CARD_SHARP, 0, 0, ZoneId::Base));
+            $board->pushChainItem(new ChainItem('p0:sharp', 0, ChainItemKind::Ability, ChainItemStatus::Finalized, sourceAbilityIndex: 0));
+
+            $this->playCard()->resolveTopItem($board, $effect);
+            self::assertSame(0, $board->suspendedResolution()?->seatIndex, 'rule 303.2.a : le Turn Player répond d’abord');
+            $this->answer($board, 0, $mine, $effect);
+
+            $this->playCard()->resumeResolution($board, $effect);
+            self::assertSame(1, $board->suspendedResolution()?->seatIndex, 'rule 411.1 : l’adversaire répond pour lui');
+            $this->answer($board, 1, $theirs, $effect);
+
+            $this->playCard()->resumeResolution($board, $effect);
+            self::assertNull($board->suspendedResolution(), 'tous les sièges ont répondu');
+            self::assertSame(
+                [$myTokens, $theirTokens],
+                [$this->goldTokens($board, 0), $this->goldTokens($board, 1)],
+                'rule 383.3.a.3 : « for each opponent who did, you play a Gold gear token »',
+            );
+        }
+    }
+
+    private function answer(Boardgame $board, int $seat, bool $yes, \App\Plugin\Riftbound\Game\Effect\CompiledEffect $effect): void
+    {
+        if ($yes) {
+            $this->playCard()->acceptResolutionCost($board, $seat, $effect, [], null);
+
+            return;
+        }
+
+        $this->playCard()->declineResolutionCost($board, $seat, $effect);
+    }
+
+    private function goldTokens(Boardgame $board, int $seat): int
+    {
+        return count(array_filter(
+            $board->player($seat)->base->cards(),
+            static fn (CardInstance $card): bool => $card->isToken && $card->isExhausted(),
+        ));
+    }
+
     /** @phpstan-impure — l'offre se relit sur le plateau courant, qui change entre deux appels. */
     private function granted(Boardgame $board, int $seatIndex): ?RiftboundActivation
     {
@@ -238,6 +354,16 @@ final class SpiritforgedBattlefieldsTest extends KernelTestCase
         }
 
         return null;
+    }
+
+    private function detector(): RiftboundTriggerDetector
+    {
+        return $this->service(RiftboundTriggerDetector::class);
+    }
+
+    private function playCard(): PlayCard
+    {
+        return $this->service(PlayCard::class);
     }
 
     private function activateAction(): RiftboundActivateAction

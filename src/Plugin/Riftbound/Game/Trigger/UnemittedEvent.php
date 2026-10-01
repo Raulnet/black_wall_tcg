@@ -147,8 +147,9 @@ namespace App\Plugin\Riftbound\Game\Trigger;
  * card each turn* », ce qu'un cri par acte ne saurait pas dire. Les deux raisonnements sont sur
  * `GameEvent::Recycle` `#un-cri-par-acte` et `GameEvent::Draw` `#un-cri-par-carte`.
  *
- * **Il reste UN `EngineFact`** — `ability_activated` (399). `left_board` a son cri au point commun des
- * changements de zone depuis la task-155 (`GameEvent::LeftBoard` `#un-seul-point`).
+ * **Il ne reste AUCUN `EngineFact`** depuis la task-171 — `ability_activated` est parti
+ * (`#lactivee-est-partie`). `left_board` a son cri au point commun des changements de zone depuis
+ * la task-155 (`GameEvent::LeftBoard` `#un-seul-point`).
  *
  * <a id="date"></a>
  * ## Chaque verdict est daté du moteur qui le porte
@@ -182,21 +183,15 @@ namespace App\Plugin\Riftbound\Game\Trigger;
  * chaque Move, résolution et transition, donc un cri y produirait des dizaines de faits par tour que
  * rien n'entend. `EventProducer` `#vacuite` demande de re-mesurer cette vacuité au prochain
  * chantier d'émetteurs plutôt que de la tenir pour acquise.
+ *
+ * <a id="lactivee-est-partie"></a>
+ * **⚠️ Et `ability_activated` est parti le 2026-10-01 (task-171)** : il est crié à la résolution
+ * d'une capacité activée posée sur la Chain (377.2.a, `GameEvent::AbilityActivated`
+ * `#une-activee-a-resolu`), l'ambiguïté de la 429.2 tranchée par son nom — un `[Add]` ne le crie
+ * pas (`#pas-un-add`). Il était le dernier `EngineFact` de ce fichier.
  */
 enum UnemittedEvent: string
 {
-    /**
-     * 399 / 429 — une capacité activée est posée sur la Chain et traitée.
-     *
-     * **Ambigu, donc refusé** (`EventProducer` `#conservateur`). Les seules capacités activées de ce
-     * moteur sont les deux de la 164.2 que porte toute rune de base, et la 429.2 les fait résoudre
-     * **hors** de la Chain — sous la lettre du dictionnaire (« *put on the Chain and processed* »),
-     * aucune n'est donc produite. Mais le fait « un joueur a activé une capacité » se produit bel et
-     * bien à chaque Main Phase, et trancher que non pour une seule carte du corpus ne vaut pas le
-     * risque.
-     */
-    case AbilityActivated = 'ability_activated';
-
     /**
      * Une carte est vue en regardant le dessus du deck sans la piocher.
      *
@@ -255,8 +250,6 @@ enum UnemittedEvent: string
         return match ($this) {
             self::CardSeenWhileLooking,
             self::MightChanged => EventProducer::NoProducer,
-
-            self::AbilityActivated => EventProducer::EngineFact,
         };
     }
 
@@ -264,7 +257,6 @@ enum UnemittedEvent: string
     public function rule(): string
     {
         return match ($this) {
-            self::AbilityActivated => '399',
             self::CardSeenWhileLooking => '—',
             self::MightChanged => '710',
         };

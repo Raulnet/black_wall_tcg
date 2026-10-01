@@ -1299,6 +1299,33 @@ enum GameEvent: string
      */
     case DamageDealt = 'deal_damage';
 
+    /**
+     * <a id="une-activee-a-resolu"></a>
+     * **377.2.a — « *When you use an activated ability of a gear* »** (`Prize of Progress`, task-171).
+     *
+     * ```
+     * 377.2.   Card text will refer to activating Activated Abilities with the word "use" or "play."
+     * 377.2.a. If "using" or "playing" an Activated Ability is part of a trigger condition, that
+     *          condition is fulfilled when the Activated Ability resolves.
+     * 429.2.   Triggered and activated abilities that Add resources resolve as soon as they are
+     *          finalized.
+     * ```
+     *
+     * **Crié à la RÉSOLUTION**, par `PlayCard::resolveTopItem()`, le site unique où un item de la
+     * Chain résout — la source en `sourceInstanceId`, et le fait `of_gear` quand elle est un gear
+     * ({@see EventFact::OfGear}). Seul un item que la 401.1 a posé (`ChainItem::isAnActivation()`)
+     * le crie : une déclenchée ne s'« utilise » pas.
+     *
+     * <a id="pas-un-add"></a>
+     * **Une capacité d'`[Add]` ne le crie PAS, et c'est nommé** : la 429.2 la fait résoudre hors de la
+     * Chain, dès la finalisation, et la 444.2.a laisse défaire un paiement — rune tapée comprise
+     * (`AddAbilities` `#undo`) —, donc un Add défait n'a « pas été utilisé » et le crier
+     * déclencherait une capacité sur un fait que la règle reprend. Le moteur ne le crie donc que pour
+     * les capacités qui passent par la Chain ; une activée d'Add d'un gear (`Ancient Henge`) ne fait
+     * pas grandir `Prize of Progress`, soit MOINS que la carte, jamais plus.
+     */
+    case AbilityActivated = 'ability_activated';
+
     public function rule(): string
     {
         return match ($this) {
@@ -1338,6 +1365,7 @@ enum GameEvent: string
             self::Banish => '427',
             self::LeftBoard => '319.6',
             self::DamageDealt => '417',
+            self::AbilityActivated => '377.2.a',
         };
     }
 
