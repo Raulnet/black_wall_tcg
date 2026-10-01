@@ -177,7 +177,10 @@ final readonly class CostResolver
         // comme les autres.
         $discount = $limited?->discount();
 
-        $modifiers = $played === null ? [] : $this->modifiersReaching($game, $seatIndex, $played, $playedFrom);
+        // 356.4.c (task-168) — les remises de COMPOSANTE d'abord (`#les-couts-optionnels`).
+        $total = $this->optionalCostDiscounts($game, $seatIndex, $total, $base, $item, $writtenAdditional, $cardAdditional);
+
+        $modifiers = $played === null ? [] : $this->modifiersReaching($game, $seatIndex, $played, $playedFrom, $item);
 
         if ($discount !== null) {
             $modifiers[] = [$discount, 1];
@@ -450,8 +453,17 @@ final readonly class CostResolver
         // cette méthode ({@see self::totalFor()}) et donc jamais visible ici. Aucun nombre déjà
         // publié ne bouge — c'est ce que la remesure de la task-102 vérifie.
         $anyPower = $cost->anyPower;
+        $either = 0;
 
         foreach ($this->inRuleOrder($modifiers) as [$modifier, $times]) {
+            // 356.4 (task-168) — « *cost [1] or [A] less* » : un choix que le paiement tranche
+            // (`CardCost` `#un-ou-l-autre-en-moins`), jamais une somme des deux branches.
+            if ($modifier->eitherEnergyOrPower && $modifier->direction === CostDirection::Decrease) {
+                $either += $times;
+
+                continue;
+            }
+
             $energyPart = $modifier->energy * $times;
             $powerPart = $this->powerPartOf($modifier, $cost) * $times;
 
@@ -474,7 +486,105 @@ final readonly class CostResolver
             $anyPower = max(0, $anyPower - $onAnyPower);
         }
 
-        return $cost->withAmounts($energy, $power, $anyPower);
+        return $cost->withAmounts($energy, $power, $anyPower)->withEitherDiscount($either);
+    }
+
+    /**
+     * <a id="les-couts-optionnels"></a>
+     * **356.4.c / 356.4.f / 356.4.f.1 — « *Optional additional costs you pay cost [1] or [A] less* »**
+     * (`Ezreal, Prodigy`, task-168).
+     *
+     * ```
+     * 356.4.c.   Discounts that only apply to a component of the cost will be applied when that
+     *            component is added to the cost of the spell and before any other discounts.
+     * 356.4.f.   Discounts can reduce additional costs, including to 0.
+     * 356.4.f.1. An optional additional cost was "paid" if the player made the decision to pay it.
+     * ```
+     *
+     * Chaque coût additionnel OPTIONNEL que l'item a déclaré est une composante, remisée par chaque
+     * source du siège qui l'écrit, avant toute remise du total. Une composante qui ne porte qu'une
+     * ressource perd une unité de celle-là ; une composante qui porte les deux laisse le choix au
+     * paiement (`CardCost` `#un-ou-l-autre-en-moins`). **Sans item, rien n'est déclaré** : l'offre
+     * d'une carte en main ne remise rien, ce qui chiffre au plus cher et jamais en dessous.
+     */
+    private function optionalCostDiscounts(
+        Boardgame $game,
+        int $seatIndex,
+        CardCost $total,
+        CardCost $base,
+        ?ChainItem $item,
+        ?CardCost $written,
+        ?CardAdditionalCost $cardAdditional,
+    ): CardCost {
+        $sources = $item === null ? 0 : $this->optionalCostSources($game, $seatIndex);
+
+        if ($sources === 0) {
+            return $total;
+        }
+
+        $zero = new CardCost(0, 0, $base->domains, 0, $base->anyOfDomains);
+        $components = [];
+
+        foreach (AdditionalCost::declaredOn($item) as $declared) {
+            if ($declared !== AdditionalCost::Card) {
+                $components[] = $declared->appliedTo($zero, $declared->writtenOnTheCard() ? $written : null);
+            }
+        }
+
+        if ($cardAdditional !== null && $cardAdditional->optional) {
+            $components[] = $cardAdditional->costs->resources;
+        }
+
+        [$energyCut, $powerCut, $either] = [0, 0, 0];
+
+        foreach ($components as $component) {
+            $energy = $component->energy;
+            $power = $component->power + $component->anyPower;
+
+            if ($energy === 0 || $power === 0 || $sources >= $energy + $power) {
+                $onEnergy = min($sources, $energy);
+                $energyCut += $onEnergy;
+                $powerCut += min($sources - $onEnergy, $power);
+
+                continue;
+            }
+
+            // Les deux ressources, et moins de remises que d'unités : la première se choisit au
+            // paiement ; les suivantes retirent de l'Energy tant qu'il en reste à retirer.
+            ++$either;
+            $energyCut += min($sources - 1, $energy - 1);
+        }
+
+        $onAnyPower = max(0, $powerCut - $total->power);
+
+        return $total->withAmounts(
+            max(0, $total->energy - $energyCut),
+            max(0, $total->power - $powerCut),
+            max(0, $total->anyPower - $onAnyPower),
+        )->withEitherDiscount($either);
+    }
+
+    /** `#les-couts-optionnels` — combien d'objets du siège remisent ses coûts optionnels. */
+    private function optionalCostSources(Boardgame $game, int $seatIndex): int
+    {
+        $count = 0;
+
+        foreach ($this->boardObjects($game) as $source) {
+            if ($source->controllerIndex() !== $seatIndex) {
+                continue;
+            }
+
+            foreach ($this->printed->costModifiers($source) as $modifier) {
+                if ($modifier->onOptionalAdditionalCosts
+                    && ($modifier->condition === null
+                        || $modifier->condition->isSatisfiedBy($game, $seatIndex, $source->instanceId, EventFacts::none()))
+                ) {
+                    ++$count;
+                }
+            }
+        }
+
+        return $count;
     }
 
     /**
@@ -531,6 +641,7 @@ final readonly class CostResolver
         int $seatIndex,
         CardInstance $played,
         ?ZoneId $playedFrom = null,
+        ?ChainItem $item = null,
     ): array {
         $reaching = [];
 
@@ -541,7 +652,7 @@ final readonly class CostResolver
                 continue;
             }
 
-            $entry = $this->reaches($game, $modifier, $played, $played, $seatIndex, $playedFrom);
+            $entry = $this->reaches($game, $modifier, $played, $played, $seatIndex, $playedFrom, $item);
 
             if ($entry !== null) {
                 $reaching[] = $entry;
@@ -566,11 +677,13 @@ final readonly class CostResolver
         // 356.4.a, seconde moitié — « any other card or effect », sur les DEUX Boards.
         foreach ($this->boardObjects($game) as $source) {
             foreach ($this->printed->costModifiers($source) as $modifier) {
-                if ($modifier->isOwnCost() || $source->instanceId === $played->instanceId) {
+                if ($modifier->isOwnCost() || $modifier->onOptionalAdditionalCosts
+                    || $source->instanceId === $played->instanceId
+                ) {
                     continue;
                 }
 
-                $entry = $this->reaches($game, $modifier, $source, $played, $seatIndex, $playedFrom);
+                $entry = $this->reaches($game, $modifier, $source, $played, $seatIndex, $playedFrom, $item);
 
                 if ($entry !== null) {
                     $reaching[] = $entry;
@@ -682,8 +795,17 @@ final readonly class CostResolver
         CardInstance $played,
         int $seatIndex,
         ?ZoneId $playedFrom = null,
+        ?ChainItem $item = null,
     ): ?array {
         if ($modifier->isNeutral()) {
+            return null;
+        }
+
+        // 355.6 / 356.4.d (task-168) — « *that choose me* » : la carte jouée a désigné la SOURCE à
+        // l'étape 2 (`CostModifier` `#qui-me-choisit`). Sans item, rien n'est encore choisi.
+        if ($modifier->onlyIfItChoosesTheSource
+            && ($item === null || !in_array($source->instanceId, $item->chosenTargets(), true))
+        ) {
             return null;
         }
 

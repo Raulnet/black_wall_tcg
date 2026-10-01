@@ -115,8 +115,18 @@ final readonly class CardCost
         public array $domains = [],
         public int $anyPower = 0,
         public bool $anyOfDomains = false,
+        /**
+         * <a id="un-ou-l-autre-en-moins"></a>
+         * **356.4 — « *cost [1] or [A] less* »** (`Irelia, Graceful`, `Ezreal, Prodigy`, task-168) :
+         * combien de remises « une Energy OU un Power » restent à placer. Le choix est celui du
+         * joueur, et il le fait en PAYANT : {@see self::variants()} rend chaque répartition, le
+         * `PaymentSolver` offre la réunion de leurs options, et le paiement retient la première que
+         * le pool couvre ({@see self::settledBy()}). Une remise de Power tombe sur le `[C]` avant
+         * le `[A]` : retirer la part colorée domine (un `[A]` se paie de toute rune).
+         */
+        public int $eitherDiscount = 0,
     ) {
-        if ($energy < 0 || $power < 0 || $anyPower < 0) {
+        if ($energy < 0 || $power < 0 || $anyPower < 0 || $eitherDiscount < 0) {
             // 356.6 — « Energy and Power costs can't be reduced below 0 ». Un coût négatif serait
             // une remise mal appliquée, pas une carte qui rapporte.
             throw new \InvalidArgumentException('Rule 356.6: a cost cannot be negative.');
@@ -161,12 +171,74 @@ final readonly class CardCost
             $domains,
             $this->anyPower + $other->anyPower,
             $this->keepsAnyOf($domains) && $other->keepsAnyOf($domains),
+            $this->eitherDiscount + $other->eitherDiscount,
         );
     }
 
     public function isFree(): bool
     {
-        return $this->energy === 0 && $this->power === 0 && $this->anyPower === 0;
+        foreach ($this->variants() as $variant) {
+            if ($variant->energy === 0 && $variant->power === 0 && $variant->anyPower === 0) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /** `#un-ou-l-autre-en-moins` — ce coût, avec `$count` remises « [1] or [A] » de plus. */
+    public function withEitherDiscount(int $count): self
+    {
+        return $count === 0
+            ? $this
+            : new self($this->energy, $this->power, $this->domains, $this->anyPower, $this->anyOfDomains, $this->eitherDiscount + $count);
+    }
+
+    /**
+     * `#un-ou-l-autre-en-moins` — chaque répartition des remises « [1] or [A] » entre l'Energy et le
+     * Power, l'Energy d'abord, sans doublon ; `[$this]` quand il n'y en a aucune.
+     *
+     * @return list<self>
+     */
+    public function variants(): array
+    {
+        if ($this->eitherDiscount === 0) {
+            return [$this];
+        }
+
+        $variants = [];
+
+        for ($onEnergy = $this->eitherDiscount; $onEnergy >= 0; --$onEnergy) {
+            $onPower = $this->eitherDiscount - $onEnergy;
+            $power = max(0, $this->power - $onPower);
+            $variant = new self(
+                max(0, $this->energy - $onEnergy),
+                $power,
+                $this->domains,
+                max(0, $this->anyPower - max(0, $onPower - $this->power)),
+                $this->anyOfDomains,
+            );
+            $variants[$variant->energy . '/' . $variant->power . '/' . $variant->anyPower] = $variant;
+        }
+
+        return array_values($variants);
+    }
+
+    /**
+     * `#un-ou-l-autre-en-moins` — le coût que CE pool paie : la première répartition qu'il couvre
+     * (l'Energy d'abord), ou ce coût tel quel quand aucune ne l'est — la 358.2 refusera alors.
+     *
+     * @param array<string, int> $powerPool
+     */
+    public function settledBy(int $energy, array $powerPool): self
+    {
+        foreach ($this->variants() as $variant) {
+            if ($variant->coveredBy($energy, $powerPool)) {
+                return $variant;
+            }
+        }
+
+        return $this;
     }
 
     /**
@@ -189,7 +261,7 @@ final readonly class CardCost
      */
     public function withAmounts(int $energy, int $power, int $anyPower): self
     {
-        return new self($energy, $power, $this->domains, $anyPower, $this->anyOfDomains);
+        return new self($energy, $power, $this->domains, $anyPower, $this->anyOfDomains, $this->eitherDiscount);
     }
 
     /**
@@ -264,6 +336,11 @@ final readonly class CardCost
      */
     public function coveredBy(int $energy, array $powerPool): bool
     {
+        // `#un-ou-l-autre-en-moins` — couvert si UNE répartition l'est.
+        if ($this->eitherDiscount > 0) {
+            return $this->settledBy($energy, $powerPool) !== $this;
+        }
+
         if (!$this->isRepresentable() || $energy < $this->energy) {
             return false;
         }

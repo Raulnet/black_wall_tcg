@@ -55,7 +55,13 @@ final class CostModifierShape
     private const KIND = 'cost_modifier';
 
     /** 356.4.a — les deux moitiés que ce moteur sait lire (`CostModifier` `#deux-sources`). */
-    private const READ_SCOPES = ['own_play_cost', 'matching_play_cost'];
+    private const READ_SCOPES = ['own_play_cost', 'matching_play_cost', self::OPTIONAL_COSTS_SCOPE];
+
+    /** 356.4.c (task-168) — « *Optional additional costs you pay* » (`CostModifier` `#les-couts-optionnels`). */
+    private const OPTIONAL_COSTS_SCOPE = 'optional_additional_costs_paid';
+
+    /** 355.6 / 383.4.b.3 (task-168) — « *that choose me* » (`CostModifier` `#qui-me-choisit`). */
+    private const TARGETS_ME = 'targets_me';
 
     /** 419.1.a — le nom que la grammaire donne à l'origine d'un jeu (`#lorigine-nest-pas-un-predicat`). */
     private const FROM_HAND = 'was_played_from_hand';
@@ -404,9 +410,14 @@ final class CostModifierShape
             throw self::refuse('linked_cost_binding');
         }
 
-        if (($step['reductionIsChoice'] ?? null) === true) {
-            // « *cost [1] or [A] less* » — c'est le joueur qui tranche quelle composante baisse, et
-            // aucune attente de ce moteur ne pose cette question au moment du calcul du coût.
+        // <a id="un-ou-l-autre"></a>
+        // 356.4 (task-168) — « *cost [1] or [A] less* » : c'est le joueur qui tranche quelle composante
+        // baisse, et il le fait en PAYANT (`CardCost` `#un-ou-l-autre-en-moins`). Seule la forme du
+        // corpus est lue — une Energy contre un Power sans domaine, une fois chacun ; toute autre
+        // paire garde son refus.
+        $either = ($step['reductionIsChoice'] ?? null) === true;
+
+        if ($either && !self::isOneEnergyOrOnePower($step['reductionPerMatch'] ?? null)) {
             throw self::refuse('reduction:choice');
         }
 
@@ -425,19 +436,53 @@ final class CostModifierShape
             throw self::refuse('amount:stat_ref:'.(($step['countedBy'] ?? null) !== null ? 'counted' : $scope));
         }
 
+        // 355.6 / 383.4.b.3 (task-168) — « *that choose me* » est une condition sur l'ITEM et non une
+        // description de la carte jouée : elle est retirée du filtre et portée à part
+        // (`CostModifier` `#qui-me-choisit`).
+        $filter = $step['appliesToFilter'] ?? null;
+        $choosesMe = is_array($filter) && ($filter['namedConditions'] ?? null) === [self::TARGETS_ME];
+
+        if ($choosesMe) {
+            $filter['namedConditions'] = [];
+        }
+
+        $optional = $scope === self::OPTIONAL_COSTS_SCOPE;
+
+        if ($optional && ($filter !== null || ($step['countedBy'] ?? null) !== null)) {
+            throw self::refuse('appliesTo:'.self::OPTIONAL_COSTS_SCOPE.':shape');
+        }
+
         return new CostModifier(
             $direction,
             $energy,
             $power,
             $domain,
             self::minimumOf($step['minimumCost'] ?? null, $direction),
-            $scope === self::OWN_SCOPE ? null : self::appliesTo($step['appliesToFilter'] ?? null),
+            $scope === self::OWN_SCOPE || $optional ? null : self::appliesTo($filter),
             self::countedEvent($step['countedBy'] ?? null) === null ? self::countedBy($step['countedBy'] ?? null) : null,
             $condition,
             $origin,
             $derived,
             self::countedEvent($step['countedBy'] ?? null),
+            eitherEnergyOrPower: $either,
+            onlyIfItChoosesTheSource: $choosesMe,
+            onOptionalAdditionalCosts: $optional,
         );
+    }
+
+    /** `#un-ou-l-autre` — « [1] or [A] » : une Energy et un Power sans domaine, et rien d'autre. */
+    private static function isOneEnergyOrOnePower(mixed $parts): bool
+    {
+        if (!is_array($parts) || count($parts) !== 2) {
+            return false;
+        }
+
+        [$first, $second] = array_values($parts);
+
+        return is_array($first) && is_array($second)
+            && ($first['resource'] ?? null) === 'energy' && ($first['amount'] ?? null) === 1
+            && ($second['resource'] ?? null) === 'power' && ($second['amount'] ?? null) === 1
+            && ($second['domain'] ?? null) === null;
     }
 
     /**

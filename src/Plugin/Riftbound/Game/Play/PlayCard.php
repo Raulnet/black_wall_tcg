@@ -688,6 +688,13 @@ final readonly class PlayCard
         // Les DEUX familles de la 356.7 sont vérifiées avant qu'aucune ne soit payée, pour cette
         // raison-là exactement : un `exhaust` réussi suivi d'un `spend_buff` refusé laisserait la
         // source épuisée pour rien (`#deux-familles`).
+        // 356.4 (task-168) — « *cost [1] or [A] less* » : la répartition que le pool du siège couvre,
+        // fixée AVANT la 358.2 pour que le montant payé et celui noté sur l'item soient le même
+        // (`CardCost` `#un-ou-l-autre-en-moins`).
+        $total = $total->settledBy(
+            $game->player($seatIndex)->spendableEnergy($payable),
+            $game->player($seatIndex)->spendablePower($payable),
+        );
         $this->assertCovers($game, $seatIndex, $total, $payable);
         $this->assertNonStandardCostsPayable($game, $seatIndex, $item, $nonStandardCosts);
         $this->assertXpPayable($game, $seatIndex, $xpCost);

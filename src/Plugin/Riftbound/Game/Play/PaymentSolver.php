@@ -54,6 +54,22 @@ final readonly class PaymentSolver
      */
     public function options(CardCost $cost, array $available, int $poolEnergy = 0, array $poolPower = []): array
     {
+        // <a id="un-ou-l-autre-en-moins"></a>
+        // 356.4 (task-168) — « *cost [1] or [A] less* » : le joueur choisit la remise en choisissant
+        // ce qu'il paie, donc l'offre est la RÉUNION des options de chaque répartition, sans doublon
+        // ({@see CardCost} `#un-ou-l-autre-en-moins`).
+        if ($cost->eitherDiscount > 0) {
+            $options = [];
+
+            foreach ($cost->variants() as $variant) {
+                foreach ($this->options($variant, $available, $poolEnergy, $poolPower) as $option) {
+                    $options[$option->signature()] ??= $option;
+                }
+            }
+
+            return array_values($options);
+        }
+
         if (!$cost->isRepresentable()) {
             // Voir `CardCost` `#domaine` : ce coût n'est pas lisible, donc il n'est pas payable —
             // et surtout pas payable « au mieux ».

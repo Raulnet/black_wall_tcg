@@ -102,6 +102,29 @@ final readonly class CostModifier
          * `$countedBy` : une remise compte UNE chose.
          */
         public ?GameEvent $countedEvent = null,
+        /**
+         * <a id="un-ou-l-autre"></a>
+         * **356.4 — « *cost [1] or [A] less* »** (task-168) : `$energy` et `$power` sont les DEUX
+         * branches d'un choix, jamais une somme ; le choix se fait au paiement
+         * ({@see CardCost} `#un-ou-l-autre-en-moins`).
+         */
+        public bool $eitherEnergyOrPower = false,
+        /**
+         * <a id="qui-me-choisit"></a>
+         * **355.6 / 383.4.b.3 — « *Your spells that CHOOSE ME* »** (`Irelia, Graceful`, task-168) :
+         * la remise ne vaut que si la carte jouée a désigné la SOURCE à l'étape 2, lue sur l'item
+         * (356.4.d : le Total Cost se calcule après les choix). Sans item — l'offre chiffre une
+         * carte en main, rien n'est encore choisi —, elle ne s'applique pas.
+         */
+        public bool $onlyIfItChoosesTheSource = false,
+        /**
+         * <a id="les-couts-optionnels"></a>
+         * **356.4.c / 356.4.f.1 — « *Optional additional costs you pay cost [1] or [A] less* »**
+         * (`Ezreal, Prodigy`, task-168) : une remise de COMPOSANTE, appliquée à chaque coût
+         * additionnel optionnel déclaré avant toute remise du total (`CostResolver`
+         * `#les-couts-optionnels`). Elle ne porte jamais sur la carte qui l'imprime.
+         */
+        public bool $onOptionalAdditionalCosts = false,
     ) {
         if ($countedEvent !== null && $countedBy !== null) {
             throw new \LogicException('Rule 356.4: a discount counts one thing, events or objects.');
@@ -129,7 +152,7 @@ final readonly class CostModifier
     /** 356.4.a — ce modificateur porte-t-il sur la carte qui l'imprime ? (`#deux-sources`) */
     public function isOwnCost(): bool
     {
-        return $this->appliesTo === null;
+        return $this->appliesTo === null && !$this->onOptionalAdditionalCosts;
     }
 
     /** Rien à retrancher ni à ajouter : la compilation l'a lu, il ne pèse sur aucune composante. */
@@ -154,6 +177,9 @@ final readonly class CostModifier
             $this->condition,
             $this->origin,
             countedEvent: $this->countedEvent,
+            eitherEnergyOrPower: $this->eitherEnergyOrPower,
+            onlyIfItChoosesTheSource: $this->onlyIfItChoosesTheSource,
+            onOptionalAdditionalCosts: $this->onOptionalAdditionalCosts,
         );
     }
 }

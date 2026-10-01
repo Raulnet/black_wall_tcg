@@ -52,6 +52,9 @@ final readonly class RunePoolPayment
      */
     public function spend(Player $player, CardCost $cost, ?Payable $for = null): void
     {
+        // 356.4 (task-168) — `CardCost` `#un-ou-l-autre-en-moins` : la répartition que ce pool couvre.
+        $cost = $cost->settledBy($player->spendableEnergy($for), $player->spendablePower($for));
+
         // 377.2.b / 054 — les POCHES applicables paient EN PREMIER, et le joueur ne choisit pas
         // ({@see Player} `#les-poches-dabord`).
         if (!$player->spendEnergyFor($cost->energy, $for) || !$this->spendColored($player, $cost, $for)) {

@@ -17,6 +17,8 @@ use App\Plugin\Riftbound\Game\Layers\LayersResolver;
 use App\Plugin\Riftbound\Game\Layers\MightKeyword;
 use App\Plugin\Riftbound\Game\Layers\MoveKeyword;
 use App\Plugin\Riftbound\Game\Phase;
+use App\Plugin\Riftbound\Game\Play\CardCost;
+use App\Plugin\Riftbound\Game\Play\CostResolver;
 use App\Plugin\Riftbound\Game\Player;
 use App\Plugin\Riftbound\Game\Trigger\EmittedEvent;
 use App\Plugin\Riftbound\Game\Trigger\EventFact;
@@ -55,6 +57,10 @@ final class SpiritforgedRanksOneTwentyNineToOneFiftyFourTest extends KernelTestC
     private const HARPOON_SQUAD = 'sfd-137-221';
 
     private const SIVIR = 'sfd-143-221';
+
+    private const IRELIA = 'sfd-141-221';
+
+    private const EZREAL = 'sfd-149-221';
 
     /** `Hextech Ray` — 1 Energy, 1 [Fury] : « *Deal 3 to a unit at a battlefield.* » */
     private const RAY = 'ogn-009-298';
@@ -320,6 +326,63 @@ final class SpiritforgedRanksOneTwentyNineToOneFiftyFourTest extends KernelTestC
         self::assertSame(6, $this->might()->of($board, $sivir), 'rule 167 : le pool se vide, le dépensé reste');
     }
 
+    /** 356.4 / 356.4.d / 383.4.b.3 — « *Your spells that choose me cost [1] or [A] less* » : le payeur tranche. */
+    public function test_irelia_discounts_a_spell_that_chooses_her_by_one_energy_or_one_power(): void
+    {
+        $this->skipWithoutArtifacts();
+
+        foreach ([self::IRELIA, 'sfd-141a-221'] as $cardId) {
+            self::assertTrue($this->compiler()->compile($cardId)->isExecutable, $cardId);
+        }
+
+        $board = $this->board();
+        $board->battlefieldAt(0)->units->add(new CardInstance('p0:irelia', self::IRELIA, 0, 0, ZoneId::Battlefield));
+        $board->battlefieldAt(0)->units->add(new CardInstance('p1:unit', self::VANILLA, 1, 1, ZoneId::Battlefield));
+        $ray = new CardInstance('p0:ray', self::RAY, 0, 0, ZoneId::Chain);
+        $board->chain()->zone->add($ray);
+        $printed = new CardCost(1, 1, ['fury']);
+
+        $other = new ChainItem('p0:ray', 0, ChainItemKind::Spell, ChainItemStatus::Pending, [ChainItem::TARGET_CHOICE_PREFIX . ':0' => 'p1:unit']);
+        self::assertSame(0, $this->costs()->totalFor($board, 0, $printed, $ray, $other)->eitherDiscount, 'rule 383.4.b.3 : elle n’est pas choisie');
+        self::assertSame(0, $this->costs()->totalFor($board, 0, $printed, $ray)->eitherDiscount, 'rule 356.4.d : rien n’est encore choisi');
+
+        $item = new ChainItem('p0:ray', 0, ChainItemKind::Spell, ChainItemStatus::Pending, [ChainItem::TARGET_CHOICE_PREFIX . ':0' => 'p0:irelia']);
+        $total = $this->costs()->totalFor($board, 0, $printed, $ray, $item);
+        self::assertSame(1, $total->eitherDiscount, 'rule 356.4 : « that choose me »');
+        self::assertTrue($total->coveredBy(0, ['fury' => 1]), 'rule 356.4 : [1] de moins');
+        self::assertTrue($total->coveredBy(1, []), 'rule 356.4 : [A] de moins');
+        self::assertFalse($total->coveredBy(0, []), 'rule 356.6 : une seule remise');
+        $settled = $total->settledBy(1, []);
+        self::assertSame([1, 0], [$settled->energy, $settled->power], 'le pool dit laquelle');
+    }
+
+    /** 356.4.c / 356.4.f.1 — la remise porte sur le coût OPTIONNEL déclaré, et sur lui seul. */
+    public function test_ezreal_discounts_each_optional_additional_cost_paid(): void
+    {
+        $this->skipWithoutArtifacts();
+
+        foreach ([self::EZREAL, 'sfd-149a-221', 'ven-sp5-006'] as $cardId) {
+            self::assertTrue($this->compiler()->compile($cardId)->isExecutable, $cardId);
+        }
+
+        $board = $this->board();
+        $board->player(0)->base->add(new CardInstance('p0:ezreal', self::EZREAL, 0, 0, ZoneId::Base));
+        $sivir = new CardInstance('p0:sivir', self::SIVIR, 0, 0, ZoneId::Chain);
+        $board->chain()->zone->add($sivir);
+        $printed = new CardCost(3, 1, ['chaos']);
+
+        $plain = new ChainItem('p0:sivir', 0, ChainItemKind::Permanent, ChainItemStatus::Pending);
+        $total = $this->costs()->totalFor($board, 0, $printed, $sivir, $plain);
+        self::assertSame([3, 1, 0], [$total->energy, $total->power, $total->eitherDiscount], 'rule 356.4.f.1 : rien de déclaré');
+
+        $accelerated = new ChainItem('p0:sivir', 0, ChainItemKind::Permanent, ChainItemStatus::Pending, ['accelerate' => true]);
+        $total = $this->costs()->totalFor($board, 0, $printed, $sivir, $accelerated);
+        self::assertSame([4, 2, 1], [$total->energy, $total->power, $total->eitherDiscount], 'rule 356.4.c : [1][C] remisé de [1] ou [A]');
+
+        $board->player(1)->base->add(new CardInstance('p1:ezreal', self::EZREAL, 1, 1, ZoneId::Base));
+        self::assertSame(1, $this->costs()->totalFor($board, 0, $printed, $sivir, $accelerated)->eitherDiscount, 'rule 356.4.c : « you pay »');
+    }
+
     private function fizzBoard(): Boardgame
     {
         $board = $this->board();
@@ -399,6 +462,11 @@ final class SpiritforgedRanksOneTwentyNineToOneFiftyFourTest extends KernelTestC
     private function might(): UnitMight
     {
         return $this->service(UnitMight::class);
+    }
+
+    private function costs(): CostResolver
+    {
+        return $this->service(CostResolver::class);
     }
 
     private function layers(): LayersResolver
