@@ -9,6 +9,7 @@ use App\Plugin\Riftbound\Game\Action\AddAbility;
 use App\Plugin\Riftbound\Game\Boardgame;
 use App\Plugin\Riftbound\Game\Chain\AbilitySection;
 use App\Plugin\Riftbound\Game\Cleanup\UnitMight;
+use App\Plugin\Riftbound\Game\Damage\DamagePrevention;
 use App\Plugin\Riftbound\Game\DeclaredTokenCharacteristics;
 use App\Plugin\Riftbound\Game\Delayed\DelayedQuantifier;
 use App\Plugin\Riftbound\Game\Delayed\DelayedWindow;
@@ -73,6 +74,7 @@ use App\Plugin\Riftbound\Game\Play\BaseCostWaiver;
 use App\Plugin\Riftbound\Game\Play\CardAdditionalCost;
 use App\Plugin\Riftbound\Game\Play\CardCost;
 use App\Plugin\Riftbound\Game\Play\LimitedPlay;
+use App\Plugin\Riftbound\Game\Play\LimitedPlayCost;
 use App\Plugin\Riftbound\Game\Play\MightBound;
 use App\Plugin\Riftbound\Game\Play\PlayLocation;
 use App\Plugin\Riftbound\Game\Play\PurposeClause;
@@ -328,6 +330,9 @@ final readonly class RiftboundEffectCompiler
      */
     public const ANY_PLAYER_ROLE = 'any_player';
 
+    /** `#toi-ou-un-allie` — « *you or an ally* », réduit à « *you* » en Duel. */
+    private const SELF_OR_TEAMMATE_ROLE = 'self_or_teammate';
+
     public const MATCHABLE_ROLES = [
         self::CONTROLLER_ROLE,
         self::SELF_ROLE,
@@ -493,6 +498,12 @@ final readonly class RiftboundEffectCompiler
      * elle-même sans qu'on ait rien à lui demander.
      */
     private const SELF_DETERMINER = 'self';
+
+    /** 150.2 / 818.1.a — le tag que porte un Equipment (`#attacher-deux-objets-decrits`). */
+    private const EQUIPMENT_TAG = 'Equipment';
+
+    /** 355.8 — la liaison au nom fixe du Top-Most désigné (`#attacher-deux-objets-decrits`, `#liaisons`). */
+    private const TOP_MOST_BINDING = 'attach_top_most_1';
 
     /**
      * **355.10.d** — le déterminant qui décrit TOUS les objets satisfaisant un filtre, plutôt que
@@ -1021,6 +1032,8 @@ final readonly class RiftboundEffectCompiler
         }
 
         $ability = $abilities[$abilityIndex] ?? null;
+        // 136.2.d / 808.1.c (task-170) — `#me-est-le-porteur`.
+        $ability = $section === AbilitySection::EffectText ? self::meIsTheDyingBearer($ability) : $ability;
         $kind = is_array($ability) ? ($ability['kind'] ?? null) : null;
 
         // 828.1.b.1 — le rang d'une Dependent Ability désigne le déclenchement qu'elle niche, et
@@ -1783,9 +1796,64 @@ final readonly class RiftboundEffectCompiler
     {
         $artifact = $this->ast->read($cardId);
 
-        return $this->listenersIn(
+        return $this->listenersIn(array_map(
+            self::meIsTheDyingBearer(...),
             is_array($artifact['effectTextAbilities'] ?? null) ? $artifact['effectTextAbilities'] : [],
-        );
+        ));
+    }
+
+    /**
+     * <a id="me-est-le-porteur"></a>
+     * **136.2.c / 136.2.d / 808.1.c — « *[Deathknell] — Banish ME* » dans un Effect Text** (`The Zero
+     * Drive`, task-170) : la capacité est appendue au Rules Text du PORTEUR (718.3), donc « *me* » est
+     * le porteur et non l'attaché (136.2.d réserve « *this* » à l'attaché). L'item d'une oreille
+     * d'Effect Text porte l'ATTACHÉ en source (`RiftboundTriggerDetector` `#je-suis-le-porteur` —
+     * c'est l'artefact qu'il relit, et « *banished with this* » le nomme) ; pour sa PROPRE mort,
+     * le porteur est l'objet du fait (808.1.c, « *When I die* » — 383.4.a), et l'antécédent est
+     * réécrit vers lui.
+     *
+     * **Écart nommé** : seule la mort du porteur est lue ainsi — c'est le seul fait dont l'objet
+     * EST le porteur sans ambiguïté. Un « *me* » d'Effect Text sous un autre fait (« *When I
+     * conquer, buff me* », `sfd-108-221`) vise encore l'attaché : un défaut antérieur, nommé et non
+     * corrigé ici (il demanderait que l'item porte le porteur, un champ d'état).
+     */
+    private static function meIsTheDyingBearer(mixed $ability): mixed
+    {
+        $trigger = is_array($ability) && ($ability['kind'] ?? null) === 'triggered' && is_array($ability['trigger'] ?? null)
+            ? $ability['trigger']
+            : null;
+
+        if ($trigger === null || ($trigger['events'] ?? null) !== [GameEvent::PermanentKilled->value]
+            || ($trigger['subject']['object'] ?? null) !== self::SELF_ROLE
+        ) {
+            return $ability;
+        }
+
+        $ability['effect'] = self::withMeAsTheEventObject($ability['effect'] ?? null);
+
+        return $ability;
+    }
+
+    /** `#me-est-le-porteur` — chaque `target` « *me* » devient l'objet du fait. */
+    private static function withMeAsTheEventObject(mixed $node): mixed
+    {
+        if (!is_array($node)) {
+            return $node;
+        }
+
+        foreach ($node as $key => $child) {
+            $node[$key] = self::withMeAsTheEventObject($child);
+        }
+
+        $target = is_array($node['target'] ?? null) ? $node['target'] : null;
+
+        if ($target !== null && ($target['determiner'] ?? null) === self::SELF_DETERMINER
+            && is_array($target['reference'] ?? null) && ($target['reference']['role'] ?? null) === self::SELF_ROLE
+        ) {
+            $node['target']['reference'] = ['role' => self::EVENT_PARAM_ROLE, 'eventParam' => 'object'];
+        }
+
+        return $node;
     }
 
     /**
@@ -1808,14 +1876,16 @@ final readonly class RiftboundEffectCompiler
      * <a id="le-critere"></a>
      * ## Le critère est « chaque capacité de la section ÉCOUTE », et il est volontairement strict
      *
-     * Une capacité de la section 136 n'a qu'une façon d'agir dans ce moteur : **écouter** (718.3).
-     * Le critère est donc « toutes les capacités de la section sont des écouteurs valides », et
-     * tout le reste est refusé sans qu'il y ait un jugement à porter :
+     * Une capacité de la section 136 a deux façons d'agir dans ce moteur : **écouter** (718.3), ou
+     * être une passive qu'un lecteur APPLIQUE sous attachement ({@see EffectTextPassive}, task-170 —
+     * le Bonus Damage, une passive amie). Le critère est donc « chaque capacité de la section est un
+     * écouteur valide ou une passive appliquée », et tout le reste est refusé :
      *
      * - un `keyword` (`[Tank]`, `[Assault 2]`) n'est pas un écouteur, et surtout aucun lecteur ne
      *   l'applique — `RiftboundPrintedCharacteristics::readKeywords()` écarte cette section
      *   **exprès** (136.2.b), donc l'honorer demanderait d'abord un applicateur ;
-     * - un `static` (479) n'a pas de producteur, un `unresolved` est un trou de grammaire ;
+     * - un autre `static` (un « *I have* », une condition sur le porteur) n'a pas de lecteur, un
+     *   `unresolved` est un trou de grammaire ;
      * - un `triggered` dont l'événement n'a pas d'émetteur est **inerte**, donc pas un écouteur —
      *   et c'est exactement ce qu'on veut : équiper une carte dont le déclenchement ne partira
      *   jamais est le mensonge que ce garde existe pour empêcher.
@@ -1830,7 +1900,17 @@ final readonly class RiftboundEffectCompiler
             ? $artifact['effectTextAbilities']
             : [];
 
-        return count($abilities) === count($this->listenersIn($abilities));
+        // <a id="ou-une-passive-appliquee"></a>
+        // 718.3 (task-170) — une passive de la section est honorée quand un lecteur l'APPLIQUE sous
+        // attachement ({@see EffectTextPassive} `#lue-depuis-lattache`) : le Bonus Damage de
+        // `Rabadon's Deathcrown`, la passive amie de `Shurelya's Requiem`. Les autres gardent le
+        // critère de l'écoute.
+        $listening = array_values(array_filter(
+            array_map(self::meIsTheDyingBearer(...), $abilities),
+            fn (mixed $ability): bool => !is_array($ability) || !EffectTextPassive::isApplied($ability, $this->printed),
+        ));
+
+        return count($listening) === count($this->listenersIn($listening));
     }
 
     /**
@@ -2352,8 +2432,9 @@ final readonly class RiftboundEffectCompiler
             // unit, copy that unit's text to this Equipment's effect text* » (`Svellsongur`) : le
             // texte copié est appendu au porteur, qui a alors CHACUNE de ses capacités deux fois. Le
             // doublement ne se dérive pas de l'attache pour trois des quatre familles — ce moteur
-            // n'honore un Effect Text que s'il n'écoute (`#effect-text-honore`), aucune couche
-            // n'applique un mot-clef ni une passive d'Effect Text — et une déclenchée copiée devrait
+            // n'honore un Effect Text qu'écouté ou appliqué par deux familles de passives
+            // (`#effect-text-honore`, {@see EffectTextPassive}), aucune couche n'applique un mot-clef
+            // d'Effect Text — et une déclenchée copiée devrait
             // porter jusqu'à sa résolution la carte dont le TEXTE part, donc un stockage. Refusé par
             // son nom, dossier à part.
             if (($ability['modifier']['operation'] ?? null) === 'become_copy_of'
@@ -2364,6 +2445,14 @@ final readonly class RiftboundEffectCompiler
 
             if (BonusDamageShape::isBonusDamage($ability)) {
                 BonusDamageShape::modifiersIn($ability);
+
+                return null;
+            }
+
+            // 363 / 429 (task-170) — « *Your Gold [Add] an additional [1]* » ({@see ResourceBonusShape}) :
+            // jeté ici, relu à chaque `[Add]` par `EffectExecutor` `#ladd-et-son-bonus`.
+            if (ResourceBonusShape::isResourceBonus($ability)) {
+                ResourceBonusShape::read($ability, $this->printed, $this->tokens);
 
                 return null;
             }
@@ -3035,7 +3124,51 @@ final readonly class RiftboundEffectCompiler
      */
     private function triggeredEffectOf(array $ability): mixed
     {
-        return TriggerEventConditionShape::hoistable($ability)['then'] ?? $ability['effect'] ?? null;
+        return self::withTheMayCostJoined(TriggerEventConditionShape::hoistable($ability)['then'] ?? $ability['effect'] ?? null);
+    }
+
+    /**
+     * <a id="le-may-porte-les-deux-couts"></a>
+     * **383.3.a / 383.3.b / 356.7 — « *you may EXHAUST ME AND PAY [A] to ready it* »** (`Blade Dancer`,
+     * task-170) : le « *you may* » porte le coût ENTIER, et les deux parts sont le coût de BASE de la
+     * capacité (383.3.b, « *immediately following the "you may"* »). La grammaire écrit
+     * `sequence[optional(exhaust me), cost_gated{pay [A], optional: false}]` — un épuisement facultatif
+     * puis un paiement obligatoire, c'est-à-dire une autre capacité. La forme est relue ici en un
+     * `cost_gated` optionnel au coût composé (`#un-composite-est-une-somme`) ; seul l'épuisement de
+     * SOI est replié (414.4 — impossible s'il est déjà épuisé, ce que le payable dit), tout autre « *may* »
+     * rend le nœud intact. `Deceiver` (« *you may discard 1 and exhaust me* ») garde sa forme : la
+     * défausse n'est pas un épuisement de soi, et sa suite (la copie) est refusée par ailleurs.
+     */
+    private static function withTheMayCostJoined(mixed $effect): mixed
+    {
+        $steps = is_array($effect) && ($effect['kind'] ?? null) === 'sequence' && is_array($effect['steps'] ?? null)
+            ? array_values($effect['steps'])
+            : [];
+        $may = is_array($steps[0] ?? null) ? $steps[0] : [];
+        $gate = is_array($steps[1] ?? null) ? $steps[1] : [];
+        $action = is_array($may['effect'] ?? null) ? $may['effect'] : [];
+        $target = is_array($action['target'] ?? null) ? $action['target'] : [];
+
+        if (($may['kind'] ?? null) !== 'optional' || ($gate['kind'] ?? null) !== 'cost_gated'
+            || ($gate['optional'] ?? null) !== false || ($gate['else'] ?? null) !== null
+            || ($action['kind'] ?? null) !== 'action' || ($action['effectId'] ?? null) !== ExecutableEffect::Exhaust->value
+            || ($target['determiner'] ?? null) !== self::SELF_DETERMINER
+            || (is_array($target['reference'] ?? null) ? ($target['reference']['role'] ?? null) : self::SELF_ROLE) !== self::SELF_ROLE
+        ) {
+            return $effect;
+        }
+
+        $paid = $gate['cost'] ?? null;
+        $then = $gate['then'] ?? null;
+        $rest = array_slice($steps, 2);
+
+        return [
+            'kind' => 'cost_gated',
+            'cost' => [['kind' => ExecutableEffect::Exhaust->value, 'target' => $target], ...(is_array($paid) && array_is_list($paid) ? $paid : [$paid])],
+            'then' => $rest === [] ? $then : ['kind' => 'sequence', 'steps' => [$then, ...$rest]],
+            'optional' => true,
+            'else' => null,
+        ];
     }
 
     /**
@@ -4288,7 +4421,12 @@ final readonly class RiftboundEffectCompiler
         }
 
         if (isset($reference['role'])) {
-            return $reference['role'];
+            // <a id="toi-ou-un-allie"></a>
+            // 383.4.d / 483.2.a (task-170) — « *When you OR AN ALLY hold* » (`Chem-Baroness`) : ce
+            // moteur ne joue que le Duel (`CLAUDE.md`, aucun mode d'équipe), où le joueur n'a pas
+            // d'allié. Le rôle se réduit donc à « *you* » — l'écart est NOMMÉ, et il redeviendrait
+            // un refus le jour où un mode Team existerait.
+            return $reference['role'] === self::SELF_OR_TEAMMATE_ROLE ? self::CONTROLLER_ROLE : $reference['role'];
         }
 
         $inner = $reference['reference'] ?? null;
@@ -5656,6 +5794,7 @@ final readonly class RiftboundEffectCompiler
                     || in_array(self::REACTION_KEYWORD, $permissive, true),
                 restriction: $restriction,
                 discount: $discount,
+                condition: $restriction === ActivationRestriction::TurnHistory ? $this->activationCondition($ability) : null,
             );
         }
 
@@ -5933,6 +6072,15 @@ final readonly class RiftboundEffectCompiler
             return ActivationRestriction::NotEmpowered;
         }
 
+        // 377.2.b / 383.1.b (task-170) — « *Use only if you've played an Equipment this turn* » :
+        // une condition sur le registre du tour (`ActivationRestriction` `#un-fait-du-tour`), dont
+        // le prédicat est lu par `activationCondition()`.
+        if (EventOccurredConditionShape::reads($condition)) {
+            $this->activationCondition($ability);
+
+            return ActivationRestriction::TurnHistory;
+        }
+
         // Le motif nomme la FORME de la condition et jamais la carte, comme les onze lignes de
         // `conditional:` que la task-35 a écrites.
         $kind = $condition['kind'] ?? null;
@@ -5941,6 +6089,32 @@ final readonly class RiftboundEffectCompiler
             EffectCompilationRefusal::UnsupportedAbility,
             'activated:use_restriction:'.(is_string($kind) ? $kind : 'shape'),
         );
+    }
+
+    /**
+     * **377.2.b / 383.1.b — le prédicat d'une condition d'usage sur le registre du tour**
+     * (`ActivationRestriction` `#un-fait-du-tour`, task-170), `null` pour toute autre condition.
+     *
+     * @param array<string, mixed> $ability
+     *
+     * @throws EffectNotCompilable
+     */
+    private function activationCondition(array $ability): ?BoardPredicate
+    {
+        $condition = is_array($ability['useRestriction'] ?? null) ? ($ability['useRestriction']['condition'] ?? null) : null;
+
+        if (!is_array($condition) || !EventOccurredConditionShape::reads($condition)) {
+            return null;
+        }
+
+        try {
+            return EventOccurredConditionShape::read($condition, $this->printed);
+        } catch (UnreadableExistence $refusal) {
+            throw new EffectNotCompilable(
+                EffectCompilationRefusal::UnsupportedAbility,
+                'activated:use_restriction:'.$refusal->detail,
+            );
+        }
     }
 
     /**
@@ -7473,6 +7647,14 @@ final readonly class RiftboundEffectCompiler
             return;
         }
 
+        // 437.7 / 390.3 (task-170) — « *The next time that unit would be dealt damage this turn,
+        // prevent it* » (`#le-prochain-degat-previent`).
+        if ($kind === 'would_instead') {
+            $this->push($steps, $bindings, $this->nextDamagePrevented($node, $bindings), $node);
+
+            return;
+        }
+
         if ($kind !== 'action') {
             throw new EffectNotCompilable(EffectCompilationRefusal::UnsupportedNode, $kind);
         }
@@ -7485,8 +7667,118 @@ final readonly class RiftboundEffectCompiler
             return;
         }
 
+        // 419.3 / 427.3 (task-170) — `#jouer-ce-quelle-a-banni`.
+        $banished = self::playEachBanishedWithMe($node);
+
+        if ($banished !== null) {
+            $this->push($steps, $bindings, $banished, []);
+
+            return;
+        }
+
+        // 359.3.e.14 (task-170) — `#n-des-tokens-crees`.
+        $created = $this->amongTheCreated($node, $steps, $bindings);
+
+        if ($created !== null) {
+            $this->push($steps, $bindings, $created, []);
+
+            return;
+        }
+
         $node = $this->designateTheBattlefield($node, $steps, $bindings);
+        $node = $this->designateTheTopMost($node, $steps, $bindings);
         $this->push($steps, $bindings, $this->step($node, $bindings, $steps), $node);
+    }
+
+    /**
+     * <a id="le-prochain-degat-previent"></a>
+     * **437 / 437.7 / 390.3 — « *The next time THAT UNIT would be dealt damage THIS TURN, prevent it* »**
+     * (`Counter Strike`, task-170, ⚖️ n°1 option A) : un Replacement RETARDÉ (437.7 — « *Prevent is a
+     * Delayed Replacement Effect* ») sur l'objet qu'un rang antérieur a désigné, inscrit pour le tour
+     * et consommé par le premier dégât ({@see DelayedInstruction} `#prevenir-le-prochain-degat`).
+     *
+     * La grammaire écrit un nœud `would_instead` — sujet lié, événement `be_dealt_damage`, portée
+     * `this_turn`, remplacement `prevent_damage` du même objet. Sa Prevent Value est le montant
+     * imprimé, ou « *All* » quand la phrase dit « *prevent it* » (437.1.b.1.b) — un entier OU All.
+     * Toute autre forme (un autre événement, une condition, une portée, un remplacement qui ne
+     * prévient pas) garde le refus `would_instead` et son nom.
+     *
+     * @param array<string, mixed> $node
+     * @param array<string, int>   $bindings
+     *
+     * @throws EffectNotCompilable
+     */
+    private function nextDamagePrevented(array $node, array $bindings): EffectStep
+    {
+        $subject = $this->referencedBinding(is_array($node['subject'] ?? null) ? ($node['subject']['reference'] ?? null) : null, self::TARGET_BINDING_ROLE);
+        $replacement = is_array($node['replacement'] ?? null) ? $node['replacement'] : [];
+        $replaced = $this->referencedBinding(is_array($replacement['target'] ?? null) ? ($replacement['target']['reference'] ?? null) : null, self::TARGET_BINDING_ROLE);
+        $rank = $subject === null ? null : ($bindings[$subject] ?? null);
+        $amount = $replacement['amount'] ?? null;
+
+        if (($node['event'] ?? null) !== 'be_dealt_damage' || ($node['scope'] ?? null) !== 'this_turn'
+            || ($node['condition'] ?? null) !== null || ($replacement['effectId'] ?? null) !== ExecutableEffect::PreventDamage->value
+            || $rank === null || $replaced !== $subject
+            || ($amount !== null && (($amount['kind'] ?? null) !== 'constant' || !is_int($amount['amount'] ?? null)))
+        ) {
+            throw new EffectNotCompilable(EffectCompilationRefusal::UnsupportedNode, 'would_instead');
+        }
+
+        $instruction = (new DelayedInstruction(
+            DelayedWindow::ThisTurn,
+            DelayedQuantifier::First,
+            null,
+            bound: true,
+            preventsNextDamage: is_array($amount) ? (int) $amount['amount'] : DamagePrevention::ALL,
+        ))->watching($rank);
+
+        return new EffectStep($instruction);
+    }
+
+    /**
+     * <a id="attacher-deux-objets-decrits"></a>
+     * **434 / 434.3 / 718.1 — « *Attach a detached Equipment you control to a unit you control* »**
+     * (`Grandmaster at Arms`, task-170) : les DEUX bouts de l'attache sont décrits, aucun n'est lié.
+     * La 434.3 laisse l'effet choisir ; le Top-Most est désigné par un pas à lui (355.8, une
+     * liaison au nom fixe — `#liaisons` : aucun compteur partagé n'est consommé), puis la carte
+     * attachée par le pas d'attache lui-même ({@see attachAnEquipmentTo()} `#attacher-un-equipment-decrit`).
+     * Tout autre bout décrit rend le nœud intact et garde le refus du chemin de l'`[Equip]`.
+     *
+     * @param array<string, mixed> $node
+     * @param list<EffectStep>     $steps
+     * @param array<string, int>   $bindings
+     *
+     * @return array<string, mixed>
+     *
+     * @throws EffectNotCompilable
+     */
+    private function designateTheTopMost(array $node, array &$steps, array &$bindings): array
+    {
+        $target = is_array($node['target'] ?? null) ? $node['target'] : [];
+        $onto = is_array($node['attachTo'] ?? null) ? $node['attachTo'] : null;
+
+        if (($node['effectId'] ?? null) !== ExecutableEffect::Attach->value || $onto === null
+            || ($target['determiner'] ?? null) !== 'a' || ($target['reference'] ?? null) !== null
+            || ($target['filter']['tags'] ?? null) !== [self::EQUIPMENT_TAG]
+            || ($onto['determiner'] ?? null) !== 'a' || ($onto['reference'] ?? null) !== null
+            || ($onto['bindingId'] ?? null) !== null || ($onto['quantity'] ?? null) !== null
+        ) {
+            return $node;
+        }
+
+        $designated = [...$onto, 'bindingId' => self::TOP_MOST_BINDING];
+        $this->push($steps, $bindings, $this->designationStep(['kind' => 'choose', 'target' => $designated], $bindings, $steps), ['target' => $designated]);
+
+        $node['attachTo'] = [
+            'bindingId' => null,
+            'determiner' => self::SELF_DETERMINER,
+            'quantity' => null,
+            'filter' => [],
+            'zone' => null,
+            'reference' => ['role' => self::TARGET_BINDING_ROLE, 'targetBindingId' => self::TOP_MOST_BINDING],
+        ];
+
+        return $node;
     }
 
     /**
@@ -7727,6 +8019,16 @@ final readonly class RiftboundEffectCompiler
 
         $timesKind = is_string($times['kind'] ?? null) ? $times['kind'] : 'malformed';
 
+        // 439 / 359.3.f.4 (task-170) — « *Play a 2 [M] Sand Soldier unit token for each Equipment
+        // you control* » (`Arise!`) : `#des-tokens-comptes`.
+        if ($timesKind !== 'constant' && $this->countsTheBoard($times)
+            && is_array($node['effect'] ?? null) && ($node['effect']['kind'] ?? null) === 'create_token'
+        ) {
+            $this->countedTokensInto($node['effect'], $times, $steps, $bindings);
+
+            return;
+        }
+
         if ($timesKind !== 'constant') {
             throw new EffectNotCompilable(
                 EffectCompilationRefusal::UnsupportedNode,
@@ -7745,6 +8047,117 @@ final readonly class RiftboundEffectCompiler
         for ($i = 0; $i < $amount; ++$i) {
             $this->flattenInto($node['effect'] ?? null, $steps, $bindings, $looksBack);
         }
+    }
+
+    /**
+     * <a id="des-tokens-comptes"></a>
+     * **439 / 359.3.f.4 — « *Play a … token FOR EACH Equipment you control* »** (`Arise!`, task-170) :
+     * le nombre de tokens est un compte lu à l'EXÉCUTION, jamais déroulé à la compilation
+     * (`#repeat-se-deroule` ne le peut pas). Un seul pas `create_object` porte la recette
+     * ({@see DerivedAmount}) ; l'exécuteur crée N objets au même rang et les note tous
+     * (`EffectExecutor` `#le-token-cite`). **Écart nommé** : la 439.2.b.1 pose la case de CHAQUE
+     * token ; ici une seule question sert les N, la stance de la 355.13 que la 169 a prise pour
+     * `Bard` (`#n-objets-une-case`) — les N objets sont identiques.
+     *
+     * @param array<string, mixed> $token
+     * @param array<string, mixed> $times
+     * @param list<EffectStep>     $steps
+     * @param array<string, int>   $bindings
+     *
+     * @throws EffectNotCompilable
+     */
+    private function countedTokensInto(array $token, array $times, array &$steps, array &$bindings): void
+    {
+        try {
+            $count = DerivedAmountShape::read($times, allowsMight: true, bindings: $bindings);
+        } catch (UnreadableDerivedAmount $refusal) {
+            throw new EffectNotCompilable(EffectCompilationRefusal::UnsupportedNode, 'repeat:times:for_each:' . $refusal->detail);
+        }
+
+        $this->push($steps, $bindings, $this->createTokenStep($token)->withConditionalAmount($count), $token);
+
+        if (is_string($token['bindingId'] ?? null)) {
+            $bindings[$token['bindingId']] = count($steps) - 1;
+        }
+    }
+
+    /**
+     * <a id="jouer-ce-quelle-a-banni"></a>
+     * **419.3 / 427.3 / 356.1.b.1 / 397 — « *Play all units banished with this, ignoring their costs* »**
+     * (`The Zero Drive`, task-170, ⚖️ n°1 de la 167 option A). La population est celle que la SOURCE a
+     * bannie (`namedConditions: is_banished_with_me` — `CardInstance` `#banni-par`), lue au
+     * Bannissement en résolution, et chacune se joue par le Process of Play limité au même rang
+     * ({@see LimitedPlay} `#chaque-carte-bannie-avec`), sa case demandée (355.2.a). Seule cette forme
+     * est lue — un type, la condition, « *ignoring their costs* » (356.1.b.1) ; toute autre rend `null`
+     * et garde le refus de `PlayEffectShape`.
+     *
+     * @param array<string, mixed> $node
+     */
+    private static function playEachBanishedWithMe(array $node): ?EffectStep
+    {
+        $target = is_array($node['target'] ?? null) ? $node['target'] : [];
+        $filter = is_array($target['filter'] ?? null) ? $target['filter'] : [];
+
+        foreach ($filter as $field => $value) {
+            if (!in_array($field, ['cardTypeIds', 'namedConditions'], true) && $value !== null && $value !== []) {
+                return null;
+            }
+        }
+
+        foreach (['zone', 'reference', 'quantity'] as $field) {
+            if (($target[$field] ?? null) !== null) {
+                return null;
+            }
+        }
+
+        foreach (['fromZone', 'toZone', 'costReduction', 'source'] as $field) {
+            if (($node[$field] ?? null) !== null) {
+                return null;
+            }
+        }
+
+        if (($node['effectId'] ?? null) !== ExecutableEffect::Play->value || ($target['determiner'] ?? null) !== self::EACH_DETERMINER
+            || ($filter['namedConditions'] ?? null) !== ['is_banished_with_me'] || ($filter['cardTypeIds'] ?? null) !== ['unit']
+            || ($node['ignoresCost'] ?? null) !== BaseCostWaiver::All->value
+        ) {
+            return null;
+        }
+
+        return new EffectStep(
+            ExecutableEffect::Play,
+            play: new LimitedPlay(new LimitedPlayCost(BaseCostWaiver::All), fromBanishment: true, eachBanishedWithTheSource: true),
+        );
+    }
+
+    /**
+     * <a id="n-des-tokens-crees"></a>
+     * **359.3.e.14 / 355.10.d — « *Then ready TWO OF THEM* »** (`Arise!`, task-170) : `fromAmong`
+     * cite les objets qu'un rang antérieur vient de CRÉER (`#des-tokens-comptes`). Ils n'existaient
+     * pas à l'étape 2, donc ce ne sont pas des cibles (355.8) : le pas est LIÉ à ce rang et porte le
+     * nombre en `atMostOfBound` ({@see EffectStep} `#n-des-crees`), lu comme « *jusqu'à N d'entre eux* »
+     * par l'exécuteur. **Écart nommé** : les objets créés par une même instruction
+     * sont identiques, donc les N premiers servent ; aucune question n'est posée. Seul `ready` est lu
+     * (l'unique occupant) ; tout autre effet rend le nœud intact.
+     *
+     * @param array<string, mixed> $node
+     * @param list<EffectStep>     $steps
+     * @param array<string, int>   $bindings
+     */
+    private function amongTheCreated(array $node, array $steps, array $bindings): ?EffectStep
+    {
+        $target = is_array($node['target'] ?? null) ? $node['target'] : [];
+        $among = $this->referencedBinding($target['fromAmong'] ?? null, 'target_binding');
+        $rank = is_string($among) ? ($bindings[$among] ?? null) : null;
+        $quantity = is_array($target['quantity'] ?? null) ? $target['quantity'] : [];
+
+        if (($node['effectId'] ?? null) !== ExecutableEffect::Ready->value || $rank === null
+            || ($steps[$rank]->token ?? null) === null || ($target['determiner'] ?? null) !== 'up_to'
+            || ($quantity['kind'] ?? null) !== 'constant' || !is_int($quantity['amount'] ?? null)
+        ) {
+            return null;
+        }
+
+        return new EffectStep(ExecutableEffect::Ready, boundToStep: $rank, atMostOfBound: $quantity['amount']);
     }
 
     /**
@@ -7953,6 +8366,7 @@ final readonly class RiftboundEffectCompiler
             // Pursuit`, dont l'attache partait sans Top-Most), et trois autres, recopiés pour la
             // raison du paragraphe d'en haut.
             attachesToStep: $step->attachesToStep,
+            atMostOfBound: $step->atMostOfBound,
             movesToOrFromBase: $step->movesToOrFromBase,
             othersChooseForTheController: $step->othersChooseForTheController,
             splitsItsAmount: $step->splitsItsAmount,
@@ -11769,6 +12183,35 @@ final readonly class RiftboundEffectCompiler
     }
 
     /**
+     * <a id="le-type-qui-departage"></a>
+     * **359.3.e.14 — « *give THAT UNIT +[M]* » : une liaison qui recopie le SEUL type de son antécédent**
+     * (`Riposte`, task-170). Deux `choose` précèdent — une unité, un sort — et chaque pronom porte le
+     * type qui départage (`docs/CARDAST.md` « Deux `Choose` ne sont pas forcément ambigus »). Un filtre
+     * qui ne dit QUE des types redit l'objet lié sans rien ajouter ; tout autre champ rend `null` et
+     * garde le refus `:reference`.
+     *
+     * @param array<string, int> $bindings
+     */
+    private function typedBinding(mixed $target, array $bindings): ?int
+    {
+        if (!is_array($target) || ($target['determiner'] ?? null) !== self::SUPPORTED_DETERMINER
+            || ($target['quantity'] ?? null) !== null || ($target['zone'] ?? null) !== null
+        ) {
+            return null;
+        }
+
+        foreach (is_array($target['filter'] ?? null) ? $target['filter'] : [] as $field => $value) {
+            if ($field !== 'cardTypeIds' && $value !== null && $value !== []) {
+                return null;
+            }
+        }
+
+        $bindingId = $this->referencedBinding($target['reference'] ?? null, self::TARGET_BINDING_ROLE);
+
+        return $bindingId === null ? null : ($bindings[$bindingId] ?? null);
+    }
+
+    /**
      * <a id="quelle-action-a-produit-la-liaison"></a>
      * **La Game Action du pas LIÉ**, ou `null` quand il n'y a aucune liaison.
      *
@@ -12400,7 +12843,10 @@ final readonly class RiftboundEffectCompiler
         // Foresight`, task-145) : le troisième antécédent que `#lobjet-du-fait-est-lantecedent`
         // lit pour une action, lu ici pour un modificateur par le MÊME prédicat.
         $onEventObject = !$onSource && $this->targetsTheEventObject($node['target'] ?? null);
-        $bound = $onSource || $onEventObject ? null : $this->boundToStep($node['target'] ?? null, $bindings);
+        $bound = $onSource || $onEventObject ? null : (
+            $this->boundToStep($node['target'] ?? null, $bindings)
+                ?? $this->typedBinding($node['target'] ?? null, $bindings)
+        );
         $onEach = !$onSource && !$onEventObject && $bound === null && $this->namesEachObject($node, 'target');
 
         $described = !$onSource && !$onEventObject && $bound === null
@@ -14000,8 +14446,8 @@ final readonly class RiftboundEffectCompiler
      * serait une seconde contrainte appliquée à un objet déjà figé (355.15), c'est-à-dire un filtre
      * que personne ne vérifierait jamais. Chaque forme refusée porte son nom.
      *
-     * **Bornée à `lose_control`**, la stance de `redescribesTheRevealed()` : un effet y entre le
-     * jour où une carte du corpus l'écrit, jamais avant.
+     * **Bornée à `lose_control` et `counter`** (task-170, `Riposte`), la stance de
+     * `redescribesTheRevealed()` : un effet y entre le jour où une carte du corpus l'écrit, jamais avant.
      *
      * @param array<string, mixed> $node
      * @param array<string, int>   $bindings
@@ -14016,7 +14462,9 @@ final readonly class RiftboundEffectCompiler
         array $bindings,
         array $steps,
     ): ?int {
-        if ($effect !== ExecutableEffect::LoseControl) {
+        // 425 (task-170) — « *Choose … a spell. COUNTER THAT SPELL …* » (`Riposte`) redit le sort
+        // désigné au rang de son `choose`, avec sa classification : la même lecture.
+        if ($effect !== ExecutableEffect::LoseControl && $effect !== ExecutableEffect::Counter) {
             return null;
         }
 
@@ -16057,15 +16505,29 @@ final readonly class RiftboundEffectCompiler
         $filter = is_array($target['filter'] ?? null) ? $target['filter'] : [];
         $topMost = $this->designatedRank($onto, $bindings);
 
+        $read = ['tags', 'controllerRef', 'controller', 'namedConditions', 'lacksNamedConditions'];
+
         foreach ($filter as $field => $value) {
-            if ($field !== 'tags' && $field !== 'controllerRef' && $value !== null && $value !== []) {
+            if (!in_array($field, $read, true) && $value !== null && $value !== []) {
                 return null;
             }
         }
 
+        // 718.1 (task-170, `Grandmaster at Arms`) — « *a DETACHED / an ATTACHED Equipment you
+        // control* » : un état binaire de la candidate (`TargetState::Attached` / `Detached`) et le
+        // camp du choisisseur (740.1.a). Toute autre condition garde le refus.
+        $state = match (true) {
+            ($filter['namedConditions'] ?? []) === [] && ($filter['lacksNamedConditions'] ?? []) === [] => null,
+            ($filter['namedConditions'] ?? []) === ['is_attached'] && ($filter['lacksNamedConditions'] ?? []) === [] => TargetState::Attached,
+            ($filter['lacksNamedConditions'] ?? []) === ['is_attached'] && ($filter['namedConditions'] ?? []) === [] => TargetState::Detached,
+            default => false,
+        };
+        $controller = $filter['controller'] ?? null;
+
         if ($topMost === null || ($target['determiner'] ?? null) !== 'a' || ($filter['tags'] ?? null) !== ['Equipment']
             || ($target['zone'] ?? null) !== null || ($target['reference'] ?? null) !== null
-            || ($target['quantity'] ?? null) !== null
+            || ($target['quantity'] ?? null) !== null || $state === false
+            || ($controller !== null && $controller !== TargetController::Friendly->value)
         ) {
             return null;
         }
@@ -16074,7 +16536,9 @@ final readonly class RiftboundEffectCompiler
             ExecutableEffect::Attach,
             requirement: new TargetRequirement(
                 ['gear'],
+                $controller === null ? null : TargetController::Friendly,
                 tag: TargetTag::Equipment,
+                state: $state,
                 controllerOfStep: $this->targetControllerOfStep($target, $effectId, $bindings),
             ),
             attachesToStep: $topMost,

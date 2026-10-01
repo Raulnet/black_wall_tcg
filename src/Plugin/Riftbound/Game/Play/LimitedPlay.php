@@ -116,6 +116,16 @@ final readonly class LimitedPlay
          * ne la porte, seul le pas qui a ouvert le lot l'ouvre.
          */
         public bool $fromPool = false,
+        /**
+         * <a id="chaque-carte-bannie-avec"></a>
+         * **419.3 / 427.3 / 397 — « *Play ALL units banished with this* »** (`The Zero Drive`,
+         * task-170) : le pas joue CHAQUE carte que la source de la résolution a bannie
+         * (`CardInstance` `#banni-par`), une à une et au MÊME rang, chacune avec sa case (355.2.a) —
+         * la boucle de `#chaque-siege-joue` posée sur les cartes plutôt que sur les sièges
+         * (`PlayCard` `#chaque-carte-bannie`). Aucune n'est une cible (355.10.d : « *all* » sélectionne,
+         * ne choisit pas).
+         */
+        public bool $eachBanishedWithTheSource = false,
     ) {
     }
 }

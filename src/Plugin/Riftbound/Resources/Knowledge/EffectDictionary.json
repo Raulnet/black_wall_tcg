@@ -435,6 +435,11 @@
                     "name": "zone",
                     "type": "string",
                     "required": false
+                },
+                {
+                    "name": "amount",
+                    "type": "number",
+                    "required": false
                 }
             ],
             "targeting": {

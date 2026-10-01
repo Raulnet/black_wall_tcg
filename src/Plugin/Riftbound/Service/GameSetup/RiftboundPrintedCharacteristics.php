@@ -23,6 +23,7 @@ use App\Plugin\Riftbound\Game\Layers\PlayKeyword;
 use App\Plugin\Riftbound\Game\Layers\PrintedCharacteristics;
 use App\Plugin\Riftbound\Game\Layers\PrintedOnlyKeyword;
 use App\Plugin\Riftbound\Game\Layers\ReadsDeclaredCharacteristics;
+use App\Plugin\Riftbound\Game\Layers\ResourceBonus;
 use App\Plugin\Riftbound\Game\Layers\TriggeredKeyword;
 use App\Plugin\Riftbound\Game\Play\CardCost;
 use App\Plugin\Riftbound\Game\Play\CostModifier;
@@ -140,6 +141,15 @@ final class RiftboundPrintedCharacteristics implements PrintedCharacteristics
     /** @var array<string, list<BonusDamageModifier>> 713 — `#ce-quelle-ajoute-a-un-deal` */
     private array $bonusDamageCache = [];
 
+    /** @var array<string, list<BonusDamageModifier>> 136.2.b — le Bonus Damage de l'Effect Text (task-170) */
+    private array $effectTextBonusDamageCache = [];
+
+    /** @var array<string, list<ResourceBonus>> 429 — `resourceBonuses()` (task-170) */
+    private array $resourceBonusCache = [];
+
+    /** @var array<string, list<FriendlyGrant>> 136.2.b — les passives amies de l'Effect Text (task-170) */
+    private array $effectTextFriendlyCache = [];
+
     /** @var array<string, list<TriggerAmplifier>> 383.1 — ce que la passive ajoute au compte des départs. */
     private array $amplifierCache = [];
 
@@ -164,7 +174,41 @@ final class RiftboundPrintedCharacteristics implements PrintedCharacteristics
     public function __construct(
         private readonly EntityManagerInterface $entityManager,
         private readonly RiftboundCardAstReader $cardAst,
+        // 187.5 (task-170) — « *your Gold* » nomme un token (`ResourceBonusShape`) ; `null` dans
+        // les montages à la main, où un tel filtre ne se lit pas (rien n'est ajouté).
+        private readonly ?RiftboundTokenIdentity $tokens = null,
     ) {
+    }
+
+    /**
+     * **363 / 429 — ce que la passive de cette carte ajoute à l'`[Add]` d'autres objets** (task-170),
+     * lu par le MÊME lecteur que le compilateur ({@see ResourceBonusShape}) ; une passive illisible
+     * n'ajoute rien.
+     *
+     * @return list<ResourceBonus>
+     */
+    public function resourceBonuses(string $cardId): array
+    {
+        if (array_key_exists($cardId, $this->resourceBonusCache)) {
+            return $this->resourceBonusCache[$cardId];
+        }
+
+        $artifact = $this->cardAst->read($cardId);
+        $bonuses = [];
+
+        foreach (is_array($artifact['abilities'] ?? null) ? $artifact['abilities'] : [] as $ability) {
+            if (!is_array($ability) || ($ability['kind'] ?? null) !== 'static' || !ResourceBonusShape::isResourceBonus($ability)) {
+                continue;
+            }
+
+            try {
+                $bonuses[] = ResourceBonusShape::read($ability, $this, $this->tokens);
+            } catch (EffectNotCompilable) {
+                return $this->resourceBonusCache[$cardId] = [];
+            }
+        }
+
+        return $this->resourceBonusCache[$cardId] = $bonuses;
     }
 
     protected function printedMightOf(CardInstance $card): ?int
@@ -330,7 +374,22 @@ final class RiftboundPrintedCharacteristics implements PrintedCharacteristics
      */
     public function friendlyGrants(CardInstance $card): array
     {
-        return $this->friendlyCache[$card->cardId] ??= $this->readFriendlyGrants($card->cardId);
+        $grants = $this->friendlyCache[$card->cardId] ??= $this->readFriendlyGrants($card->cardId);
+
+        // 136.2.b / 718.3 (task-170) — l'Effect Text d'un objet ATTACHÉ porte ses passives amies pour
+        // le porteur, lues depuis l'attaché qui partage sa Location (434.4) — `EffectTextPassive`
+        // `#lue-depuis-lattache`. Hors attachement la section est inactive et rien n'est rendu.
+        if ($card->attachedToInstanceId() === null) {
+            return $grants;
+        }
+
+        $artifact = $this->cardAst->read($card->cardId);
+        $effectText = $this->effectTextFriendlyCache[$card->cardId] ??= EffectTextPassive::friendlyGrantsIn(
+            is_array($artifact['effectTextAbilities'] ?? null) ? array_values($artifact['effectTextAbilities']) : [],
+            $this,
+        );
+
+        return [...$grants, ...$effectText];
     }
 
     /**
@@ -391,18 +450,24 @@ final class RiftboundPrintedCharacteristics implements PrintedCharacteristics
      *
      * @return list<BonusDamageModifier>
      */
-    public function bonusDamageModifiers(string $cardId): array
+    public function bonusDamageModifiers(string $cardId, bool $effectText = false): array
     {
+        if ($effectText) {
+            return $this->effectTextBonusDamageCache[$cardId] ??= $this->readBonusDamage($cardId, 'effectTextAbilities');
+        }
+
         return $this->bonusDamageCache[$cardId] ??= $this->readBonusDamage($cardId);
     }
 
     /**
+     * @param 'abilities'|'effectTextAbilities' $section 136 — la liste lue (`EffectTextPassive`)
+     *
      * @return list<BonusDamageModifier>
      */
-    private function readBonusDamage(string $cardId): array
+    private function readBonusDamage(string $cardId, string $section = 'abilities'): array
     {
         $artifact = $this->cardAst->read($cardId);
-        $abilities = is_array($artifact['abilities'] ?? null) ? $artifact['abilities'] : [];
+        $abilities = is_array($artifact[$section] ?? null) ? $artifact[$section] : [];
 
         $modifiers = [];
         foreach ($abilities as $ability) {

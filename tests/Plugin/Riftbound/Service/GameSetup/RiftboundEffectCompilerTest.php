@@ -679,8 +679,8 @@ final class RiftboundEffectCompilerTest extends TestCase
      * **Un coût `self` d'une famille SANS ACTION refuse quand même**, et le détail le dit.
      *
      * Ce test s'éprouvait sur `disempower` jusqu'à la task-102, qui lui a donné son geste (442) :
-     * il s'éprouve désormais sur `banish`, la dernière famille `self` du corpus qu'aucun coût ne
-     * sait payer. Ce qui est vérifié n'a pas bougé d'un mot — un coût qui vise bien `self` passe le
+     * il s'éprouvait sur `banish` jusqu'à la task-170 (`The Zero Drive`, `ActivationCost::Banish`) et
+     * s'éprouve désormais sur `recall`, une famille qu'aucun coût ne sait payer. Ce qui est vérifié n'a pas bougé d'un mot — un coût qui vise bien `self` passe le
      * contrôle de FORME et refuse quand même, sans `:not_self` —, et c'est ce qui empêche les deux
      * moitiés du contrôle de se confondre.
      *
@@ -692,11 +692,11 @@ final class RiftboundEffectCompilerTest extends TestCase
     public function test_a_self_cost_of_a_family_with_no_action_is_still_refused(): void
     {
         $this->artifact('act', [$this->activated(
-            [['kind' => 'banish', 'target' => self::selfTarget()]],
+            [['kind' => 'recall', 'target' => self::selfTarget()]],
             $this->action('draw', 1),
         )]);
 
-        $this->assertRefused('act', EffectCompilationRefusal::UnsupportedAbility, 'activated_cost:banish');
+        $this->assertRefused('act', EffectCompilationRefusal::UnsupportedAbility, 'activated_cost:recall');
     }
 
     /**
@@ -856,9 +856,9 @@ final class RiftboundEffectCompilerTest extends TestCase
     public function test_an_unactivatable_ability_is_skipped_rather_than_refused(): void
     {
         $this->artifact('mix', [
-            // `banish` n'a aucun coût qui sache le payer : la capacité est sautée, pas refusée.
-            // (Elle s'éprouvait sur `disempower` avant la task-102, qui lui a donné son geste.)
-            $this->activated([['kind' => 'banish', 'target' => self::selfTarget()]], $this->action('draw', 1)),
+            // `recall` n'a aucun coût qui sache le payer : la capacité est sautée, pas refusée.
+            // (Elle s'éprouvait sur `disempower` avant la task-102, sur `banish` avant la task-170.)
+            $this->activated([['kind' => 'recall', 'target' => self::selfTarget()]], $this->action('draw', 1)),
             $this->activated([$this->resourceCost('energy', 2)], $this->action('draw', 1)),
         ]);
 
@@ -1626,7 +1626,8 @@ final class RiftboundEffectCompilerTest extends TestCase
      */
     public function test_a_trigger_referencing_something_other_than_the_controller_is_refused(): void
     {
-        foreach (['self_or_teammate', 'each_player'] as $role) {
+        // `self_or_teammate` compile depuis la task-170 (`RiftboundEffectCompiler` `#toi-ou-un-allie`).
+        foreach (['each_player'] as $role) {
             $ability = $this->triggered('card_played', $this->action('draw', 1));
             $ability['trigger']['reference'] = ['role' => $role];
 
@@ -2775,13 +2776,14 @@ final class RiftboundEffectCompilerTest extends TestCase
      */
     public function test_a_set_whose_filter_is_unreadable_is_refused_on_its_filter(): void
     {
-        // 718 — `is_attached` n'a aucun lecteur de ciblage. Ce test portait `excludes` jusqu'au
+        // 349 — `was_played_from_hand` n'a aucun lecteur de ciblage (`is_attached` en a un depuis la
+        // task-170, `TargetState::Attached`). Ce test portait `excludes` jusqu'au
         // 2026-09-16 (task-132), puis `is_token` jusqu'à la task-145, qui l'a fait entrer dans
         // `TargetState` (185.1) : la propriété affirmée n'a pas changé, seule la forme illisible a
         // dû l'être.
         $target = array_merge($this->targetNode(), [
             'determiner' => 'each',
-            'filter' => [...self::plainFilter(), 'namedConditions' => ['is_attached']],
+            'filter' => [...self::plainFilter(), 'namedConditions' => ['was_played_from_hand']],
         ]);
         $this->artifact('sweeper-but-me', [$this->spellEffect(
             array_merge($this->action('deal_damage', 1), ['target' => $target]),
@@ -2790,7 +2792,7 @@ final class RiftboundEffectCompilerTest extends TestCase
         $this->assertRefused(
             'sweeper-but-me',
             EffectCompilationRefusal::TargetingEffect,
-            'deal_damage:filter:namedConditions:is_attached',
+            'deal_damage:filter:namedConditions:was_played_from_hand',
         );
     }
 
@@ -2886,21 +2888,22 @@ final class RiftboundEffectCompilerTest extends TestCase
      *
      * **⚠️ ET `is_token` A CESSÉ DE L'ÊTRE AVEC LA TASK-145** (185.1) : la nature de token est
      * stockée sur l'instance (schéma 1.28), et `TargetState` la porte depuis qu'une population de
-     * passive la DEMANDE (`Lillia`). Le témoin passe à `is_attached`, une relation que ce prédicat
-     * ne sait pas lire.
+     * passive la DEMANDE (`Lillia`). Le témoin est passé à `is_attached`, puis à `was_played_from_hand`
+     * quand la task-170 a fait lire l'Attachement (`TargetState::Attached`) : une origine que ce
+     * prédicat ne sait pas lire.
      */
     public function test_the_other_named_conditions_are_refused_by_their_own_name(): void
     {
         $this->artifact('token', [$this->spellEffect(array_merge($this->action('deal_damage', 1), [
             'target' => array_merge($this->targetNode(), [
-                'filter' => [...self::plainFilter(), 'namedConditions' => ['is_attached']],
+                'filter' => [...self::plainFilter(), 'namedConditions' => ['was_played_from_hand']],
             ]),
         ]))]);
 
         $this->assertRefused(
             'token',
             EffectCompilationRefusal::TargetingEffect,
-            'deal_damage:filter:namedConditions:is_attached',
+            'deal_damage:filter:namedConditions:was_played_from_hand',
         );
     }
 
@@ -5043,9 +5046,9 @@ final class RiftboundEffectCompilerTest extends TestCase
             'cost_gated:optional:kill:several',
         ];
 
-        yield "un banish, une famille qu'aucune action ne paie" => [
+        yield "un recall, une famille qu'aucune action ne paie" => [
             'banisseur',
-            ['kind' => 'banish', 'target' => [
+            ['kind' => 'recall', 'target' => [
                 'bindingId' => null,
                 'determiner' => 'self',
                 'quantity' => null,
@@ -5053,7 +5056,7 @@ final class RiftboundEffectCompilerTest extends TestCase
                 'zone' => null,
                 'reference' => ['role' => 'self'],
             ]],
-            'cost_gated:optional:banish',
+            'cost_gated:optional:recall',
         ];
 
         yield "de l'XP à laquelle un domaine est accolé (729.1)" => [

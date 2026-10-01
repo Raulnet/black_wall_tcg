@@ -95,6 +95,13 @@ enum ActivationCost: string
      */
     case Disempower = 'disempower';
 
+    /**
+     * **427 / 357.2 — « *Banish this* »** (`The Zero Drive`, task-170) : la source se bannit pour
+     * payer sa propre capacité. Comme le Kill, elle ne peut pas échouer sur un objet du Board (427.2 :
+     * « *placed directly into the Banishment zone from its origin* »).
+     */
+    case Banish = 'banish';
+
     /** La règle qui fonde ce coût, pour le refus qui le cite. */
     public function rule(): string
     {
@@ -104,6 +111,7 @@ enum ActivationCost: string
             self::SpendBuff => '702.2.b.1',
             // 442.1.a.1 — « *will do nothing* », donc le coût ne serait pas payé.
             self::Disempower => '442.1.a.1',
+            self::Banish => '427.2',
         };
     }
 }

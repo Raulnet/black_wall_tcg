@@ -38,6 +38,7 @@ use App\Plugin\Riftbound\Game\Layers\EffectLayer;
 use App\Plugin\Riftbound\Game\Layers\KeywordsResolver;
 use App\Plugin\Riftbound\Game\Layers\ModifierOperation;
 use App\Plugin\Riftbound\Game\Layers\PrintedCharacteristics;
+use App\Plugin\Riftbound\Game\Layers\ResourceBonus;
 use App\Plugin\Riftbound\Game\Play\PlayDestinations;
 use App\Plugin\Riftbound\Game\Play\PlayLocation;
 use App\Plugin\Riftbound\Game\Play\ResourcePurpose;
@@ -506,9 +507,14 @@ final readonly class EffectExecutor
             // 359.3.e.14 — `#le-token-cite` : l'instance créée à ce rang est NOTÉE, et lue par les
             // rangs suivants de cette même boucle comme par une reprise.
             if ($tokensBefore !== null && $game->tokensCreated() > $tokensBefore) {
-                $created = CreateToken::instanceIdFor($tokensBefore, $step->token->cardId);
-                $this->noteCreated($game, $index, $created, $step);
-                $targets[$index] = $created;
+                // `#n-tokens` — un rang peut créer N objets ; tous sont notés, dans l'ordre.
+                $multi[$index] = [];
+                for ($ordinal = 0; $tokensBefore + $ordinal < $game->tokensCreated(); ++$ordinal) {
+                    $created = CreateToken::instanceIdFor($tokensBefore + $ordinal, $step->token->cardId);
+                    $this->noteCreated($game, $index, $created, $step, $ordinal);
+                    $multi[$index][] = $created;
+                }
+                $targets[$index] = $multi[$index][0];
             }
 
             if ($runesBefore !== null) {
@@ -883,6 +889,14 @@ final readonly class EffectExecutor
         $designated = $step->requirement?->maximum === null
             ? [$chosen]
             : ($multi[$step->boundToStep ?? $index] ?? []);
+
+        // <a id="n-des-crees"></a>
+        // 359.3.e.14 / 355.10.d (task-170) — « *ready TWO OF THEM* » : jusqu'à `amount` des objets
+        // que le rang lié a CRÉÉS (`RiftboundEffectCompiler` `#n-des-tokens-crees`), identiques, donc
+        // les premiers.
+        if ($step->atMostOfBound !== null && $step->boundToStep !== null) {
+            $designated = array_slice($multi[$step->boundToStep] ?? [], 0, $step->atMostOfBound);
+        }
 
         // <a id="la-somme-relue"></a>
         // 355.11.b — « *If the group of targets no longer collectively fulfill the targeting
@@ -1329,24 +1343,20 @@ final readonly class EffectExecutor
                 ),
                 // 439.2.b — rien n'est spécifié, ou la carte écrit la Base : la zone que le type
                 // appelle (359.2.d).
-                default => $this->createToken->forSeat(
-                    $game,
-                    $seatIndex,
-                    $this->describedToken($step),
-                    PlayLocation::base(),
-                ),
+                default => $this->createTokens($game, $seatIndex, $step, PlayLocation::base()),
             },
 
             // 429.1 — voir `EffectStep` `#resource` : le nombre est `$step->amount`, la ressource
             // et son domaine (`null` pour de l'Energy) sont les deux champs que ce seul effet
             // porte. `RiftboundEffectCompiler::addResourceCredit()` a déjà validé le couple, donc
             // le constructeur d'`AddAbility` ne peut pas lever ici.
-            ExecutableEffect::AddResource => $this->addAbilities->add(
+            ExecutableEffect::AddResource => $this->addWithItsBonus(
                 $game,
                 $seatIndex,
                 // 377.2.b — la borne voyage avec le crédit : un `[Add]` fléché écrit dans une
                 // POCHE et jamais dans le pool libre ({@see CompiledEffect} `#la-poche`).
                 new AddAbility((string) $step->resource, $step->domain, (int) $step->amount, $purpose),
+                $sourceInstanceId,
             ),
 
             // 422 — **inatteignable, et bruyant plutôt que muet.** `execute()` s'arrête avant
@@ -2135,6 +2145,11 @@ final readonly class EffectExecutor
             throw new \LogicException('Rule 356.4.a: the highest stat of a population is read at the cost site only.');
         }
 
+        if ($derived->fact !== null) {
+            // {@see DerivedAmount} `#le-nombre-du-fait` — le nombre que le fait a NOTÉ.
+            return $facts->count($derived->fact);
+        }
+
         if ($derived->playerStat !== null) {
             // 194 / 740.1.a — une ressource du contrôleur de la résolution (`#une-ressource-du-joueur`).
             return $game->player($seatIndex)->points();
@@ -2542,7 +2557,8 @@ final readonly class EffectExecutor
         $card = $instanceId === null ? null : $game->findCard($instanceId);
 
         if ($card !== null) {
-            $this->banish->byInstruction($game, $card);
+            // 427.3 / 395 (task-170) — l'objet dont la capacité bannit : « *banished with this* ».
+            $this->banish->byInstruction($game, $card, $sourceInstanceId);
         }
     }
 
@@ -3250,12 +3266,17 @@ final readonly class EffectExecutor
             $stepIndex,
         ));
 
-        $this->noteCreated($game, $stepIndex, $this->createToken->forSeat(
-            $game,
-            $seatIndex,
-            $this->describedToken($step),
-            $destination,
-        )->instanceId, $step);
+        // `#n-tokens` — le compte d'une recette se lit ICI, à la réponse : la boucle s'est arrêtée
+        // avant ce rang, donc rien ne l'a encore résolu (359.3.f.4).
+        if ($step->derivedAmount !== null) {
+            $item = $game->topChainItem();
+            $read = $this->derived($game, $seatIndex, $step->derivedAmount, $item?->instanceId, null, new EventFacts(), []);
+            $step = $step->withResolvedAmount($read ?? 0);
+        }
+
+        foreach ($this->createTokens($game, $seatIndex, $step, $destination) as $ordinal => $created) {
+            $this->noteCreated($game, $stepIndex, $created, $step, $ordinal);
+        }
     }
 
     /**
@@ -3280,7 +3301,26 @@ final readonly class EffectExecutor
             return;
         }
 
-        $this->createToken->forSeat($game, $seatIndex, $this->describedToken($step), PlayLocation::fromId($here));
+        $this->createTokens($game, $seatIndex, $step, PlayLocation::fromId($here));
+    }
+
+    /**
+     * <a id="n-tokens"></a>
+     * **439 / 359.3.f.4 — autant d'objets que le pas en dit** (`Arise!`, task-170 —
+     * `RiftboundEffectCompiler` `#des-tokens-comptes`) : un pas sans nombre en crée UN, un nombre
+     * résolu (le compte de la recette, lu à ce rang) en crée autant, zéro aucun.
+     *
+     * @return list<string> les instances créées, dans l'ordre
+     */
+    private function createTokens(Boardgame $game, int $seatIndex, EffectStep $step, PlayLocation $location): array
+    {
+        $created = [];
+
+        for ($i = 0; $i < ($step->amount ?? 1); ++$i) {
+            $created[] = $this->createToken->forSeat($game, $seatIndex, $this->describedToken($step), $location)->instanceId;
+        }
+
+        return $created;
     }
 
     /**
@@ -3293,10 +3333,10 @@ final readonly class EffectExecutor
      * `create_token` — la table que lisent les reprises d'après une question (le « *you may pay* »
      * en est une). Seul un descripteur `cited` est noté : aucun autre token n'écrit rien.
      */
-    private function noteCreated(Boardgame $game, int $index, string $created, EffectStep $step): void
+    private function noteCreated(Boardgame $game, int $index, string $created, EffectStep $step, int $ordinal = 0): void
     {
         if ($step->token?->cited === true) {
-            $game->topChainItem()?->replaceWorkingChoice(ChainItem::createdKey($index), $created);
+            $game->topChainItem()?->replaceWorkingChoice(ChainItem::createdKey($index, $ordinal), $created);
         }
     }
 
@@ -4004,5 +4044,75 @@ final readonly class EffectExecutor
         $card = $game->findCard((string) ($step->targetInstanceId ?? $chosen));
 
         return $card !== null && $card->zone()->isOnBoard() ? $card : null;
+    }
+
+    /**
+     * <a id="ladd-et-son-bonus"></a>
+     * **429 / 363 — l'`[Add]` d'un objet, puis ce que les passives du Board y ajoutent** (`Chem-Baroness`,
+     * task-170, {@see ResourceBonus} `#une-analogie-nommee`) : chaque passive amie dont la population
+     * admet la SOURCE de l'`[Add]` et dont la condition tient au moment de l'`[Add]` crédite son
+     * supplément, sous la même borne d'usage (377.2.b).
+     */
+    private function addWithItsBonus(Boardgame $game, int $seatIndex, AddAbility $adds, ?string $sourceInstanceId): void
+    {
+        $this->addAbilities->add($game, $seatIndex, $adds);
+
+        $source = $sourceInstanceId === null ? null : $game->findCard($sourceInstanceId);
+
+        if ($source === null || $this->printed === null) {
+            return;
+        }
+
+        foreach ($this->bonusSources($game, $seatIndex) as $object) {
+            foreach ($this->printed->resourceBonuses($object->cardId) as $bonus) {
+                if ($this->bonusReaches($game, $bonus, $object, $source)) {
+                    $this->addAbilities->add($game, $seatIndex, new AddAbility($bonus->resource, $bonus->domain, $bonus->amount, $adds->purpose));
+                }
+            }
+        }
+    }
+
+    /**
+     * 363 — les objets du Board de ce siège qui peuvent porter une passive (Base, Legend Zone,
+     * garnisons) — la collecte de `BonusDamage::sources()`, bornée au camp de la passive (740.1.a).
+     *
+     * @return list<CardInstance>
+     */
+    private function bonusSources(Boardgame $game, int $seatIndex): array
+    {
+        $player = $game->player($seatIndex);
+        $objects = [...$player->base->cards(), ...$player->legendZone->cards()];
+
+        foreach ($game->battlefields() as $battlefield) {
+            foreach ($battlefield->units->cards() as $unit) {
+                if ($unit->controllerIndex() === $seatIndex) {
+                    $objects[] = $unit;
+                }
+            }
+        }
+
+        return $objects;
+    }
+
+    /** `#ladd-et-son-bonus` — la population nomme-t-elle cette source, et la condition tient-elle ? */
+    private function bonusReaches(Boardgame $game, ResourceBonus $bonus, CardInstance $holder, CardInstance $source): bool
+    {
+        if ($bonus->tokenCardId !== null && $source->cardId !== $bonus->tokenCardId) {
+            return false;
+        }
+
+        if (($bonus->source->controller !== null
+                && !$bonus->source->controller->admits($holder->controllerIndex(), $source->controllerIndex()))
+            || !$bonus->source->admitsTags($this->printed?->tagsOf($source) ?? [])
+        ) {
+            return false;
+        }
+
+        if ($bonus->source->cardTypeIds !== [] && !$bonus->source->admitsTypes($this->printed?->cardTypesOf($source) ?? [])) {
+            return false;
+        }
+
+        return $bonus->condition === null
+            || $bonus->condition->isSatisfiedBy($game, $holder->controllerIndex(), $holder->instanceId);
     }
 }

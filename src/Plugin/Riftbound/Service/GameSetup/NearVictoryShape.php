@@ -46,7 +46,8 @@ final class NearVictoryShape
         $of = is_array($value['of'] ?? null) ? $value['of'] : [];
         $role = is_array($of['reference'] ?? null) ? ($of['reference']['role'] ?? null) : null;
 
-        if (($value['stat'] ?? null) !== 'points' || $role !== 'all_opponents') {
+        // `OpponentIsNearVictory` `#ton-score` (task-170) — « *your score* » : le siège qui demande.
+        if (($value['stat'] ?? null) !== 'points' || ($role !== 'all_opponents' && $role !== 'controller')) {
             throw new UnreadableExistence(is_string($value['stat'] ?? null) ? $value['stat'] : 'shape');
         }
 
@@ -62,6 +63,10 @@ final class NearVictoryShape
 
         // 194.3.a (task-159) — la distance se lit contre le Victory Score COURANT
         // ({@see VictoryScore} `#le-score-courant`), jamais contre celui du Mode seul.
-        return new OpponentIsNearVictory($range['amount'], $printed === null ? null : new VictoryScore($printed));
+        return new OpponentIsNearVictory(
+            $range['amount'],
+            $printed === null ? null : new VictoryScore($printed),
+            $role === 'controller',
+        );
     }
 }

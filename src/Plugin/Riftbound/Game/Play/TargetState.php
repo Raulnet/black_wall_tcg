@@ -178,6 +178,18 @@ enum TargetState: string
      */
     case ChosenChampion = 'is_chosen_champion';
 
+    /**
+     * <a id="attache-ou-detache"></a>
+     * **718 / 718.1 — « *an ATTACHED Equipment* », « *a DETACHED Equipment* »** (`Grandmaster at
+     * Arms`, task-170) : l'état d'Attachement de la candidate. Le corpus écrit le premier en
+     * `namedConditions: ["is_attached"]` et le second en `lacksNamedConditions` ; la valeur
+     * `is_detached` n'est donc jamais lue d'un artefact — c'est le compilateur qui la pose
+     * (`RiftboundEffectCompiler` `#attacher-un-equipment-decrit`).
+     */
+    case Attached = 'is_attached';
+
+    case Detached = 'is_detached';
+
     /** La règle qui fonde cet état comme critère de désignation. */
     public function rule(): string
     {
@@ -191,6 +203,7 @@ enum TargetState: string
             self::Token => '185.1',
             self::Damaged => '142.2',
             self::ChosenChampion => '103.2.a.3',
+            self::Attached, self::Detached => '718.1',
         };
     }
 
@@ -224,6 +237,9 @@ enum TargetState: string
             // 142.2 / 143.3.a — des dégâts MARQUÉS, lus tels que le plateau les porte.
             self::Damaged => $instance->damage() > 0,
             self::ChosenChampion => $instance->isChosenChampion,
+            // 718 / 718.1 — le lien est porté par l'attaché (`Boardgame::attachedTo()`), lu tel quel.
+            self::Attached => $instance->attachedToInstanceId() !== null,
+            self::Detached => $instance->attachedToInstanceId() === null,
         };
     }
 }

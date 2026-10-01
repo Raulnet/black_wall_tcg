@@ -505,14 +505,28 @@ final class ComparisonConditionShape
      */
     private static function excessDamage(array $left, StatComparison $comparison, int $quantity): EventFactIs
     {
+        self::assertReadableExcess($left);
+
+        return new EventFactIs(EventFact::ExcessDamage, $comparison, $quantity);
+    }
+
+    /**
+     * 465.2.c.4 — « *the excess damage YOU assigned TO ENEMY UNITS* » : la seule forme que le fait note
+     * (`CombatProcess` `#lexcedent-du-siege`). Partagé avec `DerivedAmountShape` (task-170, « *that
+     * much* ») : la valeur se lit sous les mêmes deux clauses que la comparaison.
+     *
+     * @param array<string, mixed> $left
+     *
+     * @throws UnreadableExistence
+     */
+    public static function assertReadableExcess(array $left): void
+    {
         $role = is_array($left['by'] ?? null) ? ($left['by']['role'] ?? null) : null;
         if ($role !== self::CONTROLLER) {
             throw new UnreadableExistence(self::EXCESS_DAMAGE . ':by:' . (is_string($role) ? $role : 'none'));
         }
 
         self::assertRedundantTarget($left['to'] ?? null);
-
-        return new EventFactIs(EventFact::ExcessDamage, $comparison, $quantity);
     }
 
     /**

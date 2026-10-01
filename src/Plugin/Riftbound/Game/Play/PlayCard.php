@@ -4307,6 +4307,11 @@ final readonly class PlayCard
             $targets[$played->boundToStep] = (string) $item->choice(PoolSelection::heldKey($played->boundToStep, $seatIndex));
         }
 
+        if ($played?->play?->eachBanishedWithTheSource === true) {
+            // `#chaque-carte-bannie` — la carte dont la case est demandée est celle que le rang joue.
+            $targets[$suspended->stepIndex] = (string) $item->choice(self::banishedPlayingKey($suspended->stepIndex));
+        }
+
         $legal = array_map(
             static fn (PlayLocation $location): string => $location->id(),
             $this->effects->destinationsForStep(
@@ -4336,6 +4341,17 @@ final readonly class PlayCard
         $step = $effect->steps[$suspended->stepIndex] ?? null;
 
         if ($step !== null && $step->isLimitedPlay()) {
+            if ($step->play?->eachBanishedWithTheSource === true) {
+                // `#chaque-carte-bannie` — la question passe ensuite à la carte suivante, au même rang.
+                $this->playByEffect($game, $item, $effect, $suspended->stepIndex, $targets, $destination);
+
+                if (!$this->limitedPlayEachBanished($game, $item, $effect, $suspended->stepIndex, $targets)) {
+                    $game->answerSuspendedResolution();
+                }
+
+                return;
+            }
+
             if ($step->byEachSeat && $step->boundToStep !== null) {
                 // `#chaque-siege-joue` — la question passe ensuite au siège suivant, au même rang.
                 $this->playByEffect($game, $item, $effect, $suspended->stepIndex, $targets, $destination);
@@ -4515,6 +4531,84 @@ final readonly class PlayCard
     }
 
     /**
+     * <a id="chaque-carte-bannie"></a>
+     * **419.3 / 427.3 / 397 — « *Play all units banished with this* »** (`The Zero Drive`, task-170) :
+     * chaque carte que la SOURCE de la résolution a bannie (`CardInstance` `#banni-par`) est jouée
+     * à son tour, au MÊME rang, par le Process of Play limité — la boucle de `#chaque-siege-joue`
+     * posée sur les cartes. Chacune est marquée jouée AVANT que sa case soit demandée, donc la reprise
+     * après la réponse passe à la suivante ; une carte à une seule case entre sans question
+     * (355.10.d.2) ; une carte qui n'a plus de case est passée (419.3.c).
+     *
+     * **L'ordre est celui des Bannissements** (siège 0 puis 1, ordre de la zone) : la règle n'en écrit
+     * aucun et les cartes jouées résolvent chacune sur-le-champ (337.2), donc l'ordre ne change que
+     * l'ordre des déclenchements de pose. Écart nommé.
+     *
+     * @param array<int, string> $targets
+     *
+     * @return bool `true` quand une carte a une case à nommer
+     */
+    private function limitedPlayEachBanished(
+        Boardgame $game,
+        ChainItem $item,
+        CompiledEffect $effect,
+        int $stepIndex,
+        array $targets,
+    ): bool {
+        foreach ($game->players() as $player) {
+            foreach ($player->banishment->cards() as $card) {
+                $played = self::banishedPlayedKey($stepIndex, $card->instanceId);
+
+                if ($card->banishedBy() === null || $card->banishedBy() !== $item->instanceId
+                    || array_key_exists($played, $item->choices())
+                    || !in_array('unit', $this->playDestinations->cardTypesOf($card), true)
+                ) {
+                    continue;
+                }
+
+                $item->replaceWorkingChoice($played, true);
+                $item->replaceWorkingChoice(self::banishedPlayingKey($stepIndex), $card->instanceId);
+                $targets[$stepIndex] = $card->instanceId;
+                $destinations = $this->effects->destinationsForStep($game, $effect, $stepIndex, $targets, $item->instanceId, $item->controllerIndex);
+
+                if ($destinations === []) {
+                    continue;
+                }
+
+                if (count($destinations) === 1) {
+                    $this->playByEffect($game, $item, $effect, $stepIndex, $targets, $destinations[0]);
+
+                    continue;
+                }
+
+                $game->clearSuspendedResolution();
+                $game->suspendResolution(new SuspendedResolution(
+                    $item->sourceInstanceId(),
+                    $item->controllerIndex,
+                    $stepIndex,
+                    1,
+                    SuspensionStage::Location,
+                ));
+
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /** `#chaque-carte-bannie` — la clef de travail qui marque cette carte jouée à ce rang. */
+    public static function banishedPlayedKey(int $stepIndex, string $instanceId): string
+    {
+        return sprintf('banished_played:%d:%s', $stepIndex, $instanceId);
+    }
+
+    /** `#chaque-carte-bannie` — la clef de travail qui retient la carte dont la case est demandée. */
+    public static function banishedPlayingKey(int $stepIndex): string
+    {
+        return sprintf('banished_playing:%d', $stepIndex);
+    }
+
+    /**
      * <a id="la-limited-action"></a>
      * **419.3 — le pas JOUE une carte : ou bien il le fait, ou bien il demande la case.**
      *
@@ -4557,6 +4651,10 @@ final readonly class PlayCard
     ): bool {
         if (($effect->steps[$stepIndex] ?? null)?->byEachSeat === true) {
             return $this->limitedPlayByEachSeat($game, $item, $effect, $stepIndex, $targets);
+        }
+
+        if (($effect->steps[$stepIndex] ?? null)?->play?->eachBanishedWithTheSource === true) {
+            return $this->limitedPlayEachBanished($game, $item, $effect, $stepIndex, $targets);
         }
 
         // 359.3 (task-161) — un SORT n'entre sur aucune case : il est posé sur la Chain et la
@@ -5622,6 +5720,8 @@ final readonly class PlayCard
                 ActivationCost::SpendBuff => $source->isBuffed(),
                 // 428.1.a.1 — rien n'empêche un objet du Board de mourir.
                 ActivationCost::Kill => true,
+                // 427.2 — rien n'empêche un objet du Board d'être banni.
+                ActivationCost::Banish => true,
                 // 442.1.a.1 — « *will do nothing* » sur un objet qui n'est pas Empowered, donc le
                 // coût ne serait pas payé (`ActivationCost` `#completable`).
                 ActivationCost::Disempower => $source->isEmpowered(),
@@ -5704,6 +5804,9 @@ final readonly class PlayCard
                 ActivationCost::Exhaust => $source->setExhausted(true),
                 ActivationCost::SpendBuff => $this->buff->spend($game, $seatIndex, $source),
                 ActivationCost::Kill => $this->kill->byInstruction($game, $source),
+                // 427.2 (task-170) — « *Banish this* » : la source part au Bannissement de son
+                // propriétaire, sans provenance (`CardInstance` `#banni-par` : un coût, pas « *with this* »).
+                ActivationCost::Banish => $this->effects->banishForPlay($game, $source),
                 // 442.1 — le statut part, et RIEN n'est crié : la 442 ne nomme aucun événement
                 // ({@see \App\Plugin\Riftbound\Game\Action\Disempower}
                 // `#la-441-a-lenvers-sauf-sur-un-point`). Le booléen rendu est ignoré ici pour la

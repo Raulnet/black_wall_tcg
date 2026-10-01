@@ -464,6 +464,8 @@ final readonly class RiftboundActivations
                 ActivationCost::SpendBuff => $source->isBuffed(),
                 // 428.1.a.1 — un objet du Board peut toujours mourir.
                 ActivationCost::Kill => true,
+                // 427.2 — rien n'empêche un objet du Board d'être banni.
+                ActivationCost::Banish => true,
                 // 442.1.a.1 — « *will do nothing* » sur un objet qui n'est pas Empowered, donc le
                 // coût ne serait pas payé (`ActivationCost` `#completable`).
                 ActivationCost::Disempower => $source->isEmpowered(),

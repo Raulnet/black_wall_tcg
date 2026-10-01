@@ -45,9 +45,14 @@ final class RecordingCharacteristics implements PrintedCharacteristics
     }
 
     /** 713 — déléguée comme le reste de la couche 0 : cet espion ne compte que les mots-clefs. */
-    public function bonusDamageModifiers(string $cardId): array
+    public function resourceBonuses(string $cardId): array
     {
-        return $this->inner->bonusDamageModifiers($cardId);
+        return $this->inner->resourceBonuses($cardId);
+    }
+
+    public function bonusDamageModifiers(string $cardId, bool $effectText = false): array
+    {
+        return $this->inner->bonusDamageModifiers($cardId, $effectText);
     }
 
     public function keywordValue(CardInstance $card, MightKeyword|AdditionalCostKeyword $keyword): ?int

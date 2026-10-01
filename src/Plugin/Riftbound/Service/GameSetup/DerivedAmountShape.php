@@ -16,6 +16,7 @@ use App\Plugin\Riftbound\Game\Play\TargetController;
 use App\Plugin\Riftbound\Game\Play\TargetRequirement;
 use App\Plugin\Riftbound\Game\Play\TargetState;
 use App\Plugin\Riftbound\Game\Play\TargetZone;
+use App\Plugin\Riftbound\Game\Trigger\EventFact;
 
 /**
  * <a id="pourquoi"></a>
@@ -116,6 +117,18 @@ final class DerivedAmountShape
 
         if ($kind === 'binary' && is_array($amount)) {
             return self::countedAmount($amount, $allowsMight, $revealedLot, $bindings);
+        }
+
+        // 465.2.c.4 (task-170) — « *deal THAT MUCH* » : l'excédent noté sur le fait déclencheur
+        // ({@see DerivedAmount} `#le-nombre-du-fait`).
+        if ($kind === 'excess_damage_assigned' && is_array($amount)) {
+            try {
+                ComparisonConditionShape::assertReadableExcess($amount);
+            } catch (UnreadableExistence $refusal) {
+                throw new UnreadableDerivedAmount($refusal->detail);
+            }
+
+            return DerivedAmount::ofEventFact(EventFact::ExcessDamage);
         }
 
         if ($kind === 'keyword_value' && is_array($amount)) {

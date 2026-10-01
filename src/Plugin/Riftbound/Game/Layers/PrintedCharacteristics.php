@@ -347,9 +347,23 @@ interface PrintedCharacteristics
      * **`[]` pour une carte inconnue ou dont une passive ne se lit pas** — n'ajouter aucun Bonus
      * est le côté sûr : le Deal inflige ce que la carte imprime, ce qui est le défaut de la 417.
      *
+     * <a id="ou-dans-leffect-text"></a>
+     * **`$effectText` (task-170) — la section 136 de la carte**, active sous attachement seulement
+     * (136.2.b) : `Rabadon's Deathcrown` y imprime « *Your spells and abilities deal 3 Bonus Damage* ».
+     * C'est l'APPELANT qui sait si la carte est attachée ; la source rend ce qui est imprimé.
+     *
      * @return list<\App\Plugin\Riftbound\Game\Damage\BonusDamageModifier>
      */
-    public function bonusDamageModifiers(string $cardId): array;
+    public function bonusDamageModifiers(string $cardId, bool $effectText = false): array;
+
+    /**
+     * **363 / 429 — ce que la passive de cette carte ajoute à l'`[Add]` d'AUTRES objets**
+     * (`Chem-Baroness`, task-170, {@see ResourceBonus} `#une-analogie-nommee`), `[]` quand elle n'en
+     * a pas ou qu'elle ne se lit pas — ne rien ajouter est le côté sûr.
+     *
+     * @return list<ResourceBonus>
+     */
+    public function resourceBonuses(string $cardId): array;
 
     /**
      * <a id="ce-quelle-amplifie"></a>

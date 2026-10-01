@@ -564,8 +564,20 @@ final readonly class EffectStep
          * (`$attachesChosen`, la source porte) : aucun des deux bouts n'est la source.
          */
         public ?int $attachesToStep = null,
+        /**
+         * <a id="n-des-crees"></a>
+         * **359.3.e.14 / 355.10.d — « *ready TWO OF THEM* »** (`Arise!`, task-170) : jusqu'à N des
+         * objets que le rang `$boundToStep` a CRÉÉS (`RiftboundEffectCompiler` `#n-des-tokens-crees`).
+         * Ce n'est ni un montant de l'action (415 n'en a pas) ni une cible de l'étape 2 (355.8 — ils
+         * n'existaient pas encore) : un plafond sur la liaison. Posé seulement avec `$boundToStep`.
+         */
+        public ?int $atMostOfBound = null,
     ) {
         $this->assertCoherent();
+
+        if ($atMostOfBound !== null && ($boundToStep === null || $atMostOfBound < 1)) {
+            throw new \LogicException('Rule 355.10.d: "N of them" caps a binding, and needs one.');
+        }
 
         if ($movesToLocationOfStep !== null && ($effect !== ExecutableEffect::Move || $choosesLocation
             || $derivesLocationFromSource || $movesToDefendedBattlefield || $movesWithEventObject)
@@ -729,6 +741,7 @@ final readonly class EffectStep
             movesToOrFromBase: $this->movesToOrFromBase,
             othersChooseForTheController: $this->othersChooseForTheController,
             attachesToStep: $this->attachesToStep,
+            atMostOfBound: $this->atMostOfBound,
             discardsWholeHand: $this->discardsWholeHand,
             // 124 — la destination ne porte aucun RANG et ne dépend d'aucun montant : elle se
             // recopie telle quelle, et un pas qui la perdrait ne saurait plus où envoyer sa carte
@@ -815,6 +828,7 @@ final readonly class EffectStep
             movesToOrFromBase: $this->movesToOrFromBase,
             othersChooseForTheController: $this->othersChooseForTheController,
             attachesToStep: $this->attachesToStep === null ? null : $this->attachesToStep + $by,
+            atMostOfBound: $this->atMostOfBound,
             discardsWholeHand: $this->discardsWholeHand,
             // 124 — la destination ne porte aucun RANG et ne dépend d'aucun montant : elle se
             // recopie telle quelle, et un pas qui la perdrait ne saurait plus où envoyer sa carte
@@ -875,6 +889,7 @@ final readonly class EffectStep
             movesToOrFromBase: $this->movesToOrFromBase,
             othersChooseForTheController: $this->othersChooseForTheController,
             attachesToStep: $this->attachesToStep,
+            atMostOfBound: $this->atMostOfBound,
             discardsWholeHand: $this->discardsWholeHand,
             // 124 — la destination ne porte aucun RANG et ne dépend d'aucun montant : elle se
             // recopie telle quelle, et un pas qui la perdrait ne saurait plus où envoyer sa carte
@@ -1340,9 +1355,12 @@ final readonly class EffectStep
         // l'y écrit ({@see PoolSelection} `#le-lot-est-un-prefixe`).
         // 411.1 / 355.10.e — la HUITIÈME : chaque siège désigne en résolution (task-154), donc rien
         // n'est nommé à la compilation (`#chaque-siege-designe`).
+        // 419.3 / 427.3 (task-170) — la NEUVIÈME : chaque carte que la source a bannie, relue en
+        // résolution ({@see \App\Plugin\Riftbound\Game\Play\LimitedPlay} `#chaque-carte-bannie-avec`).
         $expected = $this->fromPool !== null
             || ($this->placement !== null && $this->placement->fromTopOfMainDeck)
             || $this->eachSeatDesignates !== null
+            || $this->play?->eachBanishedWithTheSource === true
             ? 0
             : 1;
 

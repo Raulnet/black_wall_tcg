@@ -45,6 +45,12 @@ final readonly class OpponentIsNearVictory implements BoardPredicate
         private int $range,
         /** 194.3.a (task-159) — le Victory Score courant ; `null` : celui du Mode (un plateau monté à la main). */
         private ?VictoryScore $victoryScore = null,
+        /**
+         * <a id="ton-score"></a>
+         * 194.3.a (task-170) — « *While YOUR score is within 3 points of the Victory Score* »
+         * (`Chem-Baroness`) : la même distance, lue sur le siège qui demande et non sur son adversaire.
+         */
+        private bool $ofTheAsker = false,
     ) {
     }
 
@@ -56,7 +62,7 @@ final readonly class OpponentIsNearVictory implements BoardPredicate
 
     public function label(): string
     {
-        return 'opponent_near_victory:' . $this->range;
+        return ($this->ofTheAsker ? 'near_victory:' : 'opponent_near_victory:') . $this->range;
     }
 
     /** Le sujet n'est jamais lu : des points appartiennent à un JOUEUR et non à un objet. */
@@ -64,6 +70,8 @@ final readonly class OpponentIsNearVictory implements BoardPredicate
     {
         $score = $this->victoryScore?->of($game) ?? $game->victoryScore;
 
-        return $game->opponentOf($seatIndex)->points() >= $score - $this->range;
+        $player = $this->ofTheAsker ? $game->player($seatIndex) : $game->opponentOf($seatIndex);
+
+        return $player->points() >= $score - $this->range;
     }
 }

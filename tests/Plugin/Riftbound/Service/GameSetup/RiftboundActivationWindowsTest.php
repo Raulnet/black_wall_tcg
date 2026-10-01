@@ -386,6 +386,10 @@ final class RiftboundActivationWindowsTest extends TestCase
                 'sfd-082-221',
                 'sfd-082a-221',
                 'sfd-083-221',
+                // 377.2.b / 419.4.b (task-170) — `Prodigal Explorer` ×2, `[Reaction]` et une condition
+                // sur le registre du tour (`ActivationRestriction` `#un-fait-du-tour`).
+                'sfd-199-221',
+                'sfd-248-221',
                 'unl-161-219',
                 'unl-194-219',
                 'ven-147-166',

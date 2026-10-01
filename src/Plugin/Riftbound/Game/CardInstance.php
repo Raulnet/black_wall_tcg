@@ -257,6 +257,32 @@ final class CardInstance implements \JsonSerializable
     private ?string $boardLocationBeforeLeaving = null;
 
     /**
+     * <a id="banni-par"></a>
+     * **427.3 / 427.3.a / 395 / 397 — l'OBJET qui a banni cette carte** (schéma 1.74, task-170,
+     * ⚖️ n°1 de la 167 option A) : « *Play all units banished WITH THIS* » (`The Zero Drive`) ne
+     * peut jouer que les cartes que CE MÊME objet — ou une capacité qui lui est liée (397) — a
+     * bannies, jamais un autre exemplaire du même nom (427.3.a).
+     *
+     * Posée par {@see \App\Plugin\Riftbound\Game\Action\Banish::byInstruction()} quand l'instruction
+     * nomme son objet, effacée par le changement de zone suivant (la 124 fait de la carte un nouvel
+     * objet). Sérialisée, ABSENTE quand `null` — un snapshot sans bannissement attribué reste byte
+     * pour byte celui d'un moteur 1.73.
+     */
+    private ?string $banishedBy = null;
+
+    /** `#banni-par` — l'objet qui a banni cette carte, ou `null`. */
+    public function banishedBy(): ?string
+    {
+        return $this->banishedBy;
+    }
+
+    /** `#banni-par` — appelée par le seul `Banish`, sur une carte DÉJÀ au Bannissement. */
+    public function markBanishedBy(?string $instanceId): void
+    {
+        $this->banishedBy = $instanceId;
+    }
+
+    /**
      * <a id="le-tour-ou-elle-a-ete-cachee"></a>
      * **811.1.b — le NUMÉRO DE TOUR où cette carte a été cachée** (421.1), `null` partout ailleurs.
      *
@@ -475,6 +501,9 @@ final class CardInstance implements \JsonSerializable
      */
     public function moveTo(ZoneId $zone): void
     {
+        // 124 / 427.3 — `#banni-par` : une carte qui change de zone est un nouvel objet.
+        $this->banishedBy = null;
+
         if (!$this->zone->isOnBoard() || !$zone->isOnBoard()) {
             $this->damage = 0;
             // 705 — voir `#705-ici`.
@@ -949,6 +978,8 @@ final class CardInstance implements \JsonSerializable
             ...($this->hiddenAtTurn === null ? [] : ['hiddenAtTurn' => $this->hiddenAtTurn]),
             // 103.2.a.3 (schéma 1.66) — ABSENT quand faux (`#chosen-champion`).
             ...($this->isChosenChampion ? ['chosenChampion' => true] : []),
+            // 427.3 (schéma 1.74) — ABSENT quand `null` (`#banni-par`).
+            ...($this->banishedBy === null ? [] : ['banishedBy' => $this->banishedBy]),
         ];
     }
 
@@ -1039,6 +1070,15 @@ final class CardInstance implements \JsonSerializable
         $instance->lastObservedMight = $stored === null ? null : (int) $stored;
 
         $instance->hiddenAtTurn = self::hiddenAtTurnIn($data);
+
+        // 427.3 (schéma 1.74) — un payload 1.73 n'a pas la clef et se lit « personne ne l'a bannie
+        // AVEC un objet », ce qui est la lecture EXACTE : rien n'écrivait la provenance. Une valeur
+        // qui n'est pas une chaîne LÈVE (`#banni-par`).
+        $banishedBy = $data['banishedBy'] ?? null;
+        if ($banishedBy !== null && !is_string($banishedBy)) {
+            throw new \InvalidArgumentException('Schema 1.74: "banishedBy" is an instance identifier.');
+        }
+        $instance->banishedBy = $banishedBy;
 
         return $instance;
     }

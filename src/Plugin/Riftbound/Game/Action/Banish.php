@@ -120,11 +120,18 @@ final readonly class Banish
      * les deux réponses viennent de règles différentes, et l'atomicité de la 340.1 interdit qu'autre
      * chose se glisse entre les deux lignes.
      */
-    public function byInstruction(Boardgame $game, CardInstance $card): bool
+    public function byInstruction(Boardgame $game, CardInstance $card, ?string $byInstanceId = null): bool
     {
         $this->announce($game, $card);
 
-        return $this->toBanishment($game, $card);
+        if (!$this->toBanishment($game, $card)) {
+            return false;
+        }
+
+        // 427.3 / 395 (task-170) — `CardInstance` `#banni-par` : l'objet dont l'instruction bannit.
+        $card->markBanishedBy($byInstanceId);
+
+        return true;
     }
 
     /**

@@ -263,23 +263,16 @@ final class SpiritforgedRanksEightyEightToOneTwentyTwoTest extends KernelTestCas
     }
 
     /**
-     * Les quatre textes de la tranche 3 et le reliquat de la 166 gardent un refus NOMMÉ (écarts au
-     * cadrage, `docs/tasks/task-167-*.md` « Livrée ») : chacun dit le travail qui l'ouvrirait.
+     * Les textes de la tranche 3 qui gardaient un refus NOMMÉ (écarts au cadrage, `docs/tasks/task-167-*.md`
+     * « Livrée ») ont été levés par la task-170 : `The Zero Drive` (427.3, `CardInstance` `#banni-par`) et
+     * `Sivir, Ambitious` ×2 (465.2.c.4, « *that much* ») compilent.
      */
     public function test_the_third_slice_keeps_its_refusals_by_name(): void
     {
         $this->skipWithoutArtifacts();
 
-        $expected = [
-            // 427.3 / 357.2 — le coût « Banish this » (⚖️ n°1, la provenance, non posée).
-            'sfd-090-221' => 'activated_cost:banish',
-            // 465.2.c.4 — l'excès noté à l'assignation (⚖️ n°3), et « that much » lu chosen_amount.
-            'sfd-120-221' => 'optional:deal_damage',
-            'sfd-120a-221' => 'optional:deal_damage',
-        ];
-
-        foreach ($expected as $cardId => $detail) {
-            self::assertSame($detail, $this->compiler()->compile($cardId)->detail, $cardId);
+        foreach (['sfd-090-221', 'sfd-120-221', 'sfd-120a-221'] as $cardId) {
+            self::assertTrue($this->compiler()->compile($cardId)->isExecutable, $cardId);
         }
     }
 

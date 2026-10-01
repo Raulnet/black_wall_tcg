@@ -190,7 +190,12 @@ final class RiftboundConditionalAmountTest extends TestCase
      */
     public function test_tools_of_empire_stops_on_its_target_shape_and_not_on_the_instead(): void
     {
-        $this->assertRefusal('ven-077-166', EffectCompilationRefusal::TargetingEffect, 'modifier:reference');
+        // **Levé par la task-170** : le lecteur de cibles admet désormais une liaison dont le filtre
+        // ne recopie QUE le type de son antécédent (`RiftboundEffectCompiler` `#le-type-qui-departage`),
+        // donc la carte compile — et l'« *instead* » est bien un montant conditionnel 4/2.
+        $compiled = $this->compiler()->compile('ven-077-166');
+
+        self::assertTrue($compiled->isExecutable);
     }
 
     private function assertRefusal(string $cardId, EffectCompilationRefusal $refusal, string $detail): void

@@ -832,8 +832,8 @@ final class RiftboundPassiveAbilityTest extends TestCase
 
         // 359.3.f.1 — « *here* » est la seule `namedCondition` que ce moteur relise.
         yield 'filter:namedConditions' => [
-            self::passive([], ['target' => self::target(['namedConditions' => ['is_attached']])]),
-            'static:target:filter:namedConditions:is_attached',
+            self::passive([], ['target' => self::target(['namedConditions' => ['was_played_from_hand']])]),
+            'static:target:filter:namedConditions:was_played_from_hand',
         ];
     }
 

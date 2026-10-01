@@ -1642,6 +1642,14 @@ final class StaticAbilityParser
     private function tryParseBonusDamageModifier(array $canon): ?array
     {
         $bonusDamage = null;
+        // 136.2.b / 718.3 (task-170) — « *(while this is attached)* » (`Rabadon's Deathcrown`,
+        // sfd-191-221) ne fait que redire la règle de l'Effect Text : la section n'est active que
+        // sous attachement. La parenthèse tombe AVANT le point, donc le segmenteur ne la retire pas
+        // comme un rappel ; elle est consommée ici parce que la section la porte déjà — aucune
+        // information n'est perdue, l'artefact la range dans `effectTextAbilities`.
+        if (count($canon) === 12 && array_slice($canon, 8, 4) === ['while', 'this', 'is', 'attach']) {
+            $canon = array_slice($canon, 0, 8);
+        }
         if (count($canon) === 8
             && array_slice($canon, 0, 4) === ['your', 'spell', 'and', 'ability']
             && ($canon[4] ?? null) === 'deal' && ctype_digit($canon[5])

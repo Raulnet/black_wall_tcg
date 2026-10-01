@@ -220,6 +220,18 @@ final readonly class DelayedInstruction implements CompiledInstruction
          * spell* »). Lue par {@see \App\Plugin\Riftbound\Game\Play\CostResolver::grantedRepeatCost()}.
          */
         public bool $grantsRepeatAtItsCost = false,
+        /**
+         * <a id="prevenir-le-prochain-degat"></a>
+         * **437 / 437.1.b.2 / 437.7 / 390.3 — « *The next time that unit would be dealt damage this
+         * turn, prevent it* »** (`Counter Strike`, task-170, ⚖️ n°1 option A) : la DIXIÈME charge
+         * utile, un Replacement retardé (437.7) que le PREMIER dégât infligé à l'objet surveillé
+         * consomme, quelle que soit sa quantité. Le nombre est la Prevent Value (437.1.b.1.a) :
+         * un entier, ou `DamagePrevention::ALL` pour « *All* » (437.1.b.1.b) — « *prevent it* »
+         * prévient tout ce dégât-là. Lue par {@see \App\Plugin\Riftbound\Game\Damage\DamagePrevention}
+         * `#le-prochain-degat` ; l'objet est NOMMÉ (`$bound`), jamais décrit. Recompilée, jamais
+         * stockée : l'entrée retardée existe depuis la 1.38.
+         */
+        public ?int $preventsNextDamage = null,
     ) {
         if ($waivesEnergyCost && $applies === null) {
             // `#jouer-sans-lenergie` — la permission décrit la carte qu'elle laisse jouer (355.9.b).
@@ -234,7 +246,8 @@ final readonly class DelayedInstruction implements CompiledInstruction
         $payloads = ($entersReady === null ? 0 : 1) + ($costModifier === null ? 0 : 1)
             + ($triggered === null ? 0 : 1) + ($bonusDamage === null ? 0 : 1)
             + ($replacement === [] ? 0 : 1) + ($preventsSpellAndAbilityDamage ? 1 : 0)
-            + ($hidesIgnoringCosts ? 1 : 0) + ($waivesEnergyCost ? 1 : 0) + ($grantsRepeatAtItsCost ? 1 : 0);
+            + ($hidesIgnoringCosts ? 1 : 0) + ($waivesEnergyCost ? 1 : 0) + ($grantsRepeatAtItsCost ? 1 : 0)
+            + ($preventsNextDamage === null ? 0 : 1);
 
         if ($payloads !== 1) {
             // Du code moteur qui s'est trompé, jamais un joueur : le compilateur ne construit ce
@@ -248,7 +261,9 @@ final readonly class DelayedInstruction implements CompiledInstruction
             throw new \LogicException('Rule 390.2: a delayed trigger carries both its event and its effect.');
         }
 
-        if ($triggered === null && $replacement === [] && !$hidesIgnoringCosts && $applies === null) {
+        if ($triggered === null && $replacement === [] && !$hidesIgnoringCosts && $preventsNextDamage === null
+            && $applies === null
+        ) {
             // 390.4 — une passive retardée DÉCRIT la population qu'elle atteint (355.9.b) ; sans
             // elle, ses deux lecteurs ne sauraient de quel objet ils parlent. **Un Replacement
             // retardé fait exception** : la 390.3 NOMME son objet (359.3.e.14), et le décrire
@@ -303,6 +318,7 @@ final readonly class DelayedInstruction implements CompiledInstruction
             $this->hidesIgnoringCosts,
             $this->waivesEnergyCost,
             $this->grantsRepeatAtItsCost,
+            $this->preventsNextDamage,
         );
     }
 
@@ -336,6 +352,7 @@ final readonly class DelayedInstruction implements CompiledInstruction
             hidesIgnoringCosts: $this->hidesIgnoringCosts,
             waivesEnergyCost: $this->waivesEnergyCost,
             grantsRepeatAtItsCost: $this->grantsRepeatAtItsCost,
+            preventsNextDamage: $this->preventsNextDamage,
         );
     }
 
@@ -365,6 +382,7 @@ final readonly class DelayedInstruction implements CompiledInstruction
             hidesIgnoringCosts: $this->hidesIgnoringCosts,
             waivesEnergyCost: $this->waivesEnergyCost,
             grantsRepeatAtItsCost: $this->grantsRepeatAtItsCost,
+            preventsNextDamage: $this->preventsNextDamage,
         );
     }
 

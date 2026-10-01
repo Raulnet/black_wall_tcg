@@ -366,9 +366,15 @@ final readonly class DeclaredCharacteristics implements PrintedCharacteristics
      * 713 — les Bonus Damage déclarés, `[]` pour une carte que le scénario n'a pas nommée
      * (`PrintedCharacteristics` `#ce-quelle-ajoute-a-un-deal`).
      */
-    public function bonusDamageModifiers(string $cardId): array
+    /** 429 (task-170) — aucun scénario ne déclare de bonus d'`[Add]`. */
+    public function resourceBonuses(string $cardId): array
     {
-        return $this->bonusDamageByCardId[$cardId] ?? [];
+        return [];
+    }
+
+    public function bonusDamageModifiers(string $cardId, bool $effectText = false): array
+    {
+        return $effectText ? [] : $this->bonusDamageByCardId[$cardId] ?? [];
     }
 
     /**

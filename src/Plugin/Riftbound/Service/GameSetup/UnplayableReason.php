@@ -140,6 +140,9 @@ enum UnplayableReason: string
     /** 377.2.b (task-165) — « *Use only once per turn* » : la capacité a déjà servi ce tour. */
     case AlreadyUsedThisTurn = 'already_used_this_turn';
 
+    /** 377.2.b / 419.4.b (task-170) — le fait que la capacité exige n'a pas eu lieu ce tour. */
+    case TurnHistoryNotMet = 'turn_history_not_met';
+
     /**
      * **054.1 — ce JOUEUR s'est vu retirer le droit de jouer cette carte** (schéma 1.54, task-145) :
      * « *opponents can't play cards this turn* » (`Brynhir Thundersong`). Couche `restricted` —
@@ -171,6 +174,7 @@ enum UnplayableReason: string
             ActivationRestriction::Legion => self::NoOtherCardPlayed,
             ActivationRestriction::AtABattlefield => self::NotAtABattlefield,
             ActivationRestriction::OncePerTurn => self::AlreadyUsedThisTurn,
+            ActivationRestriction::TurnHistory => self::TurnHistoryNotMet,
         };
     }
 
@@ -185,6 +189,7 @@ enum UnplayableReason: string
             self::CostNotRepresentable, self::CostNotPayable => UnplayableLayer::NotPayable,
             self::NoLegalTarget, self::NoLegalLocation => UnplayableLayer::NoLegalChoice,
             self::AlreadyEmpowered, self::NoOtherCardPlayed, self::NotAtABattlefield, self::AlreadyUsedThisTurn,
+            self::TurnHistoryNotMet,
             self::PlayForbidden, self::MoveForbidden => UnplayableLayer::Restricted,
             default => UnplayableLayer::NotNow,
         };
@@ -213,7 +218,7 @@ enum UnplayableReason: string
             // celle-ci dit LAQUELLE — et c'est celle que le joueur doit pouvoir chercher.
             self::AlreadyEmpowered => '827.1.c.1',
             self::NoOtherCardPlayed => '812.1.c',
-            self::NotAtABattlefield, self::AlreadyUsedThisTurn => '377.2.b',
+            self::NotAtABattlefield, self::AlreadyUsedThisTurn, self::TurnHistoryNotMet => '377.2.b',
             self::PlayForbidden => '054.1',
             self::MoveForbidden => '144',
         };

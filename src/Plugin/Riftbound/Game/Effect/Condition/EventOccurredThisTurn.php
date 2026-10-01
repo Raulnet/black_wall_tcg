@@ -5,9 +5,11 @@ declare(strict_types=1);
 namespace App\Plugin\Riftbound\Game\Effect\Condition;
 
 use App\Plugin\Riftbound\Game\Boardgame;
+use App\Plugin\Riftbound\Game\Chain\ChainItemKind;
 use App\Plugin\Riftbound\Game\Layers\PrintedCharacteristics;
 use App\Plugin\Riftbound\Game\Play\TargetController;
 use App\Plugin\Riftbound\Game\Play\TargetRequirement;
+use App\Plugin\Riftbound\Game\Trigger\EventFact;
 use App\Plugin\Riftbound\Game\Trigger\EventFacts;
 use App\Plugin\Riftbound\Game\Trigger\GameEvent;
 
@@ -37,13 +39,28 @@ use App\Plugin\Riftbound\Game\Trigger\GameEvent;
  * question, la même réponse.
  *
  * **Elle ne lit aucune Might**, donc la borne de la 476 ne la concerne pas.
+ *
+ * <a id="un-fait-du-siege"></a>
+ * ## Trois champs de plus depuis la task-170, et chacun est une clause du corpus
+ *
+ * | Champ | La clause | Occupant |
+ * |---|---|---|
+ * | `$bySeat` | « ***you've** played* », « ***you've** chosen* » — le fait est celui du siège qui demande (le choisisseur d'un `chosen`, `GameEvent` `#un-cri-par-cible`) | `Emperor of the Sands`, `Prodigal Explorer` |
+ * | `$atLeast` | « *… **twice** this turn* » — un COMPTE de faits, une cible ennemie choisie deux fois comptant deux (355.6) | `Prodigal Explorer` |
+ * | `$causes` | « *with spells or **unit** abilities* » — la sorte de l'item qui a choisi (`EventFact` `#la-capacite-dune-unite`) | `Prodigal Explorer` |
  */
 final readonly class EventOccurredThisTurn implements BoardPredicate
 {
+    /**
+     * @param list<'spell'|'unit'> $causes `#un-fait-du-siege` — vide : toute cause
+     */
     public function __construct(
         private GameEvent $event,
         private TargetRequirement $filter,
         private PrintedCharacteristics $printed,
+        private bool $bySeat = false,
+        private int $atLeast = 1,
+        private array $causes = [],
     ) {
     }
 
@@ -63,12 +80,17 @@ final readonly class EventOccurredThisTurn implements BoardPredicate
         ?string $subject,
         EventFacts $facts = new EventFacts(),
     ): bool {
+        $count = 0;
+
         foreach ($game->turnLedger()->entries() as $entry) {
-            if ($entry->event !== $this->event || $entry->sourceInstanceId === null) {
+            if ($entry->event !== $this->event || $entry->sourceInstanceId === null
+                || ($this->bySeat && $entry->seatIndex !== $seatIndex)
+                || !$this->causedAsWritten($entry->facts)
+            ) {
                 continue;
             }
 
-            if ($this->admits($game, $seatIndex, $entry->sourceInstanceId)) {
+            if ($this->admits($game, $seatIndex, $entry->sourceInstanceId) && ++$count >= $this->atLeast) {
                 return true;
             }
         }
@@ -101,5 +123,18 @@ final readonly class EventOccurredThisTurn implements BoardPredicate
         }
 
         return false;
+    }
+
+    /** `#un-fait-du-siege` — un sort (`cause_kind: spell`) ou la capacité d'une unité (`cause_unit`). */
+    private function causedAsWritten(EventFacts $facts): bool
+    {
+        if ($this->causes === []) {
+            return true;
+        }
+
+        $spell = in_array('spell', $this->causes, true) && $facts->causeKind() === ChainItemKind::Spell;
+        $unit = in_array('unit', $this->causes, true) && $facts->flag(EventFact::CauseUnit) === true;
+
+        return $spell || $unit;
     }
 }

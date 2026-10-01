@@ -1247,6 +1247,7 @@ final class AstAssembler
         // resolveSelfPronouns() for what happened when it ran earlier.
         $effect = $this->resolveSelfPronouns($effect);
         $effect = self::foldPaidCostCondition($effect);
+        $effect = self::thatMuchIsTheComparedAmount($effect);
 
         $node = [
             'kind' => 'triggered',
@@ -2253,5 +2254,64 @@ final class AstAssembler
         $head['then'] = ['kind' => 'sequence', 'steps' => [...$folded, ...array_slice($steps, 1)]];
 
         return $head;
+    }
+
+    /**
+     * Rule 465.2.c.4 / 359.3.e.14 (task-170) - "if you assigned 5 or more EXCESS DAMAGE to enemy units,
+     * you may deal THAT MUCH to an enemy unit" (Sivir, Ambitious): "that much" is the quantity the
+     * condition has just compared, not the ChosenAmountValueNode of a "pay any amount" cost - there is
+     * no such cost on the card. ActionEffectParser writes `chosen_amount` for every "that much" (Bullet
+     * Time is its first occupant); this replaces it, inside the conditional's branch, by the compared
+     * value node itself.
+     *
+     * Restricted to `excess_damage_assigned` - the only compared quantity a "that much" follows in the
+     * corpus (measured: Sivir, Ambitious x2) - and to a branch with no cost_gated, so Bullet Time's
+     * chosen amount can never be reached.
+     *
+     * @param mixed $effect
+     *
+     * @return mixed
+     */
+    private static function thatMuchIsTheComparedAmount(mixed $effect): mixed
+    {
+        $left = is_array($effect) && ($effect['kind'] ?? null) === 'conditional'
+            && ($effect['condition']['kind'] ?? null) === 'comparison'
+            ? ($effect['condition']['left'] ?? null)
+            : null;
+
+        if (!is_array($left) || ($left['kind'] ?? null) !== 'excess_damage_assigned'
+            || str_contains((string) json_encode($effect['then'] ?? null), '"cost_gated"')
+        ) {
+            return $effect;
+        }
+
+        $effect['then'] = self::replaceChosenAmount($effect['then'] ?? null, $left);
+
+        return $effect;
+    }
+
+    /**
+     * @param mixed                $node
+     * @param array<string, mixed> $value
+     *
+     * @return mixed
+     */
+    private static function replaceChosenAmount(mixed $node, array $value): mixed
+    {
+        if (!is_array($node)) {
+            return $node;
+        }
+
+        if (($node['amount']['kind'] ?? null) === 'chosen_amount') {
+            $node['amount'] = $value;
+        }
+
+        foreach ($node as $key => $child) {
+            if ($key !== 'amount' && is_array($child)) {
+                $node[$key] = self::replaceChosenAmount($child, $value);
+            }
+        }
+
+        return $node;
     }
 }

@@ -128,6 +128,19 @@ enum ActivationRestriction: string
      */
     case OncePerTurn = 'once_per_turn';
 
+    /**
+     * <a id="un-fait-du-tour"></a>
+     * **377.2.b / 419.4.b — « *Use only if you've played an Equipment this turn* »** (`Emperor of the
+     * Sands`), « *… if you've chosen enemy units and/or gear twice this turn* » (`Prodigal Explorer`,
+     * task-170) : une condition sur le registre du tour dont le FILTRE est un fait du corpus — un
+     * tag, une sorte d'item — que `Game/` ne lit pas (§7.3). Le prédicat voyage donc avec la capacité
+     * ({@see \App\Plugin\Riftbound\Service\GameSetup\RiftboundActivation} `$condition`), qui le pose
+     * à l'offre ; `satisfiedBy()` répond `true` parce que la question n'est pas la sienne, et la
+     * revérification de l'activation est l'offre elle-même (`RiftboundActivateAction::among()` ne
+     * trouve pas une activation retenue).
+     */
+    case TurnHistory = 'turn_history';
+
     /** La règle qui fonde la restriction, pour le refus et le verdict qui la citent. */
     public function rule(): string
     {
@@ -136,6 +149,7 @@ enum ActivationRestriction: string
             self::Legion => '812.1.c',
             self::AtABattlefield => '377.2.b',
             self::OncePerTurn => '377.2.b',
+            self::TurnHistory => '377.2.b',
         };
     }
 
@@ -153,6 +167,8 @@ enum ActivationRestriction: string
             self::NotEmpowered => !$source->isEmpowered(),
             self::Legion => $game->turnLedger()->anotherCardFinalized($source->controllerIndex(), $source->instanceId),
             self::AtABattlefield => str_starts_with((string) $game->locationOf($source->instanceId), ZoneId::Battlefield->value.':'),
+            // `#un-fait-du-tour` — posée par le prédicat que la capacité porte, jamais ici.
+            self::TurnHistory => true,
         };
     }
 }

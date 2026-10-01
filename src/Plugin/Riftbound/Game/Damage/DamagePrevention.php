@@ -82,6 +82,13 @@ final readonly class DamagePrevention
             return 0;
         }
 
+        // `#le-prochain-degat` — le premier dégât consomme l'entrée, quelle que soit sa quantité.
+        $amount = $this->nextDamagePassing($game, $target, $amount);
+
+        if ($amount === 0) {
+            return 0;
+        }
+
         foreach ($game->activeEffectsOn($target->instanceId) as $effect) {
             if ($effect->operation !== ModifierOperation::Prevent) {
                 continue;
@@ -127,6 +134,12 @@ final readonly class DamagePrevention
             }
         }
 
+        // 437.5.b — « *No amount of damage is ever considered lethal if the Prevent Value is "All"* » :
+        // une entrée `#le-prochain-degat` compte pour sa valeur, plafonnée à ALL.
+        foreach ($this->nextDamageEntries($game, $unit) as [, $prevented]) {
+            $value = min(self::ALL, $value + $prevented);
+        }
+
         return $value;
     }
 
@@ -151,5 +164,53 @@ final readonly class DamagePrevention
         }
 
         return false;
+    }
+
+    /**
+     * <a id="le-prochain-degat"></a>
+     * **437.1.b.2 / 437.7 — « *The next time that unit would be dealt damage this turn, prevent it* »**
+     * (`Counter Strike`, task-170) : une entrée retardée `first` qui surveille CETTE unité
+     * ({@see \App\Plugin\Riftbound\Game\Effect\DelayedInstruction} `#prevenir-le-prochain-degat`).
+     * Le premier dégât la CONSOMME — la 437.1.b.2 l'applique « *to the next damage* » —, et ce qui passe
+     * est ce dégât moins sa Prevent Value, jamais négatif (437.2.a). « *All* » ne laisse rien passer, et un
+     * dégât entièrement prévenu n'est pas infligé (437.4) : l'appelant ne marque rien.
+     *
+     * **Écart nommé** : plusieurs Prevent sur une même unité s'appliqueraient dans l'ordre que le joueur
+     * affecté choisit (370.2) ; ce moteur applique d'abord l'entrée retardée, puis les Prevent Values
+     * suivies dans l'ordre de pose. Aucune carte du corpus ne pose les deux sur une unité.
+     */
+    private function nextDamagePassing(Boardgame $game, CardInstance $target, int $amount): int
+    {
+        foreach ($this->nextDamageEntries($game, $target) as [$entry, $prevented]) {
+            $game->removeDelayedAbility($entry->id);
+
+            return max(0, $amount - $prevented);
+        }
+
+        return $amount;
+    }
+
+    /**
+     * Les entrées `#le-prochain-degat` qui surveillent cette unité, avec leur Prevent Value.
+     *
+     * @return list<array{0: \App\Plugin\Riftbound\Game\Delayed\DelayedAbility, 1: int}>
+     */
+    private function nextDamageEntries(Boardgame $game, CardInstance $unit): array
+    {
+        $entries = [];
+
+        foreach ($game->delayedAbilities() as $entry) {
+            if ($entry->boundToInstanceId !== $unit->instanceId) {
+                continue;
+            }
+
+            $prevented = $this->delayed->read($entry)?->preventsNextDamage;
+
+            if ($prevented !== null) {
+                $entries[] = [$entry, $prevented];
+            }
+        }
+
+        return $entries;
     }
 }

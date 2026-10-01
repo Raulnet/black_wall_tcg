@@ -80,7 +80,21 @@ final class TriggerEventConditionShape
         }
 
         return self::namesTheEventsBattlefield($effect['condition'] ?? null)
-            || self::readsThePaidAdditionalCost($effect['condition'] ?? null) ? $effect : null;
+            || self::readsThePaidAdditionalCost($effect['condition'] ?? null)
+            || self::readsTheExcessDamage($effect['condition'] ?? null) ? $effect : null;
+    }
+
+    /**
+     * <a id="lexcedent-assigne"></a>
+     * **383.2.a.1 / 465.2.c.4 — « *When I conquer after an attack, IF YOU ASSIGNED 5 OR MORE EXCESS
+     * DAMAGE to enemy units, …* »** (`Sivir, Ambitious`, task-170) : la TROISIÈME condition qui parle du
+     * FAIT — l'excédent que l'assignation a noté sur le Conquer (`EventFact::ExcessDamage`). Relevée,
+     * elle laisse « *an enemy unit* » se choisir à la mise sur la Chain (355.8), comme `#le-cout-paye`.
+     */
+    private static function readsTheExcessDamage(mixed $condition): bool
+    {
+        return is_array($condition) && ($condition['kind'] ?? null) === 'comparison'
+            && is_array($condition['left'] ?? null) && ($condition['left']['kind'] ?? null) === 'excess_damage_assigned';
     }
 
     /**

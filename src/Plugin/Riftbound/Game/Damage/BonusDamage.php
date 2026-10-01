@@ -107,7 +107,16 @@ final readonly class BonusDamage
         $bonus = $this->granted($game, $sourceInstanceId);
 
         foreach ($this->sources($game) as [$source, $sourceLocation]) {
-            foreach ($this->printed->bonusDamageModifiers($source->cardId) as $modifier) {
+            // 136.2.b / 718.3 (task-170) — un objet ATTACHÉ ajoute le Bonus de son Effect Text, lu
+            // depuis lui (`EffectTextPassive` `#lue-depuis-lattache`) ; détaché, la section dort.
+            $modifiers = $source->attachedToInstanceId() === null
+                ? $this->printed->bonusDamageModifiers($source->cardId)
+                : [
+                    ...$this->printed->bonusDamageModifiers($source->cardId),
+                    ...$this->printed->bonusDamageModifiers($source->cardId, effectText: true),
+                ];
+
+            foreach ($modifiers as $modifier) {
                 if ($this->reaches($game, $modifier, $source, $sourceLocation, $seatIndex, $target)) {
                     // 714 — « *all instances are summed and applied once* » : deux `Annie, Fiery`
                     // donnent 2, et le premier trouvé ne gagne pas (la stance opposée à celle de

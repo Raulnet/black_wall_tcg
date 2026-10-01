@@ -128,6 +128,17 @@ enum EventFact: string
     case ChosenAt = 'chosen_at';
 
     /**
+     * <a id="la-capacite-dune-unite"></a>
+     * **355.6 / 141 — l'item qui a CHOISI est-il la capacité d'une UNITÉ ?** (schéma 1.74, task-170,
+     * `Prodigal Explorer` : « *… with spells or UNIT abilities* »). `cause_kind` dit `ability` sans
+     * dire de quel objet ; la source d'une capacité peut quitter le Board avant qu'on relise le
+     * registre, donc la sorte se note au moment du choix. Posée `true` par `ChainProcess::finalize()`
+     * sur chaque `chosen` d'une capacité dont la source est une unité, ABSENTE sinon — la stance de
+     * `#stunned`.
+     */
+    case CauseUnit = 'cause_unit';
+
+    /**
      * <a id="la-note-de-depart"></a>
      * **808.1.d.3 / 710 — la Might COURANTE de l'unité au moment où elle quitte le Board** (schéma
      * 1.69, task-165, [ADR 0100](../../../../../docs/adr/0100-schema-1-69-la-note-prise-au-depart.md)).
@@ -171,6 +182,7 @@ enum EventFact: string
             self::MovedFrom => '420.1',
             self::Buffed => '705',
             self::ChosenAt => '355.8',
+            self::CauseUnit => '355.6',
             self::Might => '710',
             self::Alone => '740.2.a',
             self::HiddenAt => '811.1.d.2',
@@ -191,7 +203,7 @@ enum EventFact: string
             self::EnergySpent, self::ExcessDamage, self::MightyParticipants => is_int($value) && $value >= 0,
             self::Might => is_int($value),
             self::AfterAttack, self::OpenBattlefield, self::AdditionalCostPaid, self::Stunned, self::Buffed,
-            self::Alone => is_bool($value),
+            self::Alone, self::CauseUnit => is_bool($value),
             // 197 — une Location : une Base (107.1.b) ou un Battlefield (107.2.b), par son rang.
             self::MovedFrom, self::ChosenAt => is_string($value) && preg_match('/^(base|battlefield):\d+$/', $value) === 1,
             // 811.1.d.2 — un Battlefield, jamais une Base : une carte ne se cache qu'à un Battlefield.

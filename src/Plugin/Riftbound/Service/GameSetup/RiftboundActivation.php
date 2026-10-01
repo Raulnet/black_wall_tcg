@@ -7,6 +7,7 @@ namespace App\Plugin\Riftbound\Service\GameSetup;
 use App\Plugin\Riftbound\Game\Boardgame;
 use App\Plugin\Riftbound\Game\CardInstance;
 use App\Plugin\Riftbound\Game\Effect\CompiledEffect;
+use App\Plugin\Riftbound\Game\Effect\Condition\BoardPredicate;
 use App\Plugin\Riftbound\Game\Play\ActivationCost;
 use App\Plugin\Riftbound\Game\Play\ActivationCosts;
 use App\Plugin\Riftbound\Game\Play\ActivationDiscount;
@@ -91,6 +92,11 @@ final readonly class RiftboundActivation
          * (`activate:{instance}:borrowed:{cardId}:{index}`, `RiftboundTurnActions` `#emprunte`).
          */
         public bool $borrowed = false,
+        /**
+         * 377.2.b / 383.1.b (task-170) — le prédicat d'`ActivationRestriction::TurnHistory`
+         * (`ActivationRestriction` `#un-fait-du-tour`), `null` pour toute autre restriction.
+         */
+        public ?BoardPredicate $condition = null,
     ) {
     }
 
@@ -109,6 +115,7 @@ final readonly class RiftboundActivation
             $this->restriction,
             $this->discount,
             true,
+            $this->condition,
         );
     }
 
@@ -148,6 +155,7 @@ final readonly class RiftboundActivation
             $this->restriction,
             $this->discount,
             $this->borrowed,
+            $this->condition,
         );
     }
 
@@ -168,6 +176,11 @@ final readonly class RiftboundActivation
      */
     public function restrictionIsMet(Boardgame $game, CardInstance $source): bool
     {
+        if ($this->restriction === ActivationRestriction::TurnHistory) {
+            // `ActivationRestriction` `#un-fait-du-tour` — « *you've …* » : le siège de la source.
+            return $this->condition?->isSatisfiedBy($game, $source->controllerIndex(), $source->instanceId) ?? false;
+        }
+
         return $this->restriction === null || $this->restriction->satisfiedBy($game, $source, $this->abilityIndex);
     }
 
@@ -198,6 +211,7 @@ final readonly class RiftboundActivation
             $this->restriction,
             $this->discount,
             $this->borrowed,
+            $this->condition,
         );
     }
 

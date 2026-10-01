@@ -1308,8 +1308,6 @@ enum ExecutableEffect: string implements CompiledInstruction
             // serait un nombre de cibles (`#sa-propre-source`).
             // Le dictionnaire ne leur donne qu'un paramètre `destination` : « *Return 2* » et
             // « *Move 2* » n'existent pas, et deux objets déplacés sont deux CIBLES.
-            // 439 — le dictionnaire ne lui donne que `objectType` et `zone` ; deux tokens sont un
-            // `repeat` autour d'UN nœud, jamais une quantité (`#ce-quil-ne-cree-pas`).
             // 423.1.a — un état BINAIRE, comme Empowered : « *Stun 2* » n'existe pas.
             self::Exhaust, self::Ready, self::Kill, self::Buff, self::Attach, self::Detach, self::Empower,
             // 425.3 — « *Counter [a card or ability on the chain]* » : aucun paramètre au
@@ -1321,7 +1319,7 @@ enum ExecutableEffect: string implements CompiledInstruction
             // 189 / 455 — le dictionnaire ne donne de paramètre à aucun des trois : deux objets
             // pris ou renvoyés sont deux CIBLES, jamais une quantité.
             self::GainControl, self::LoseControl, self::Recall,
-            self::Return, self::Move, self::CreateObject, self::Stun, self::Counter,
+            self::Return, self::Move, self::Stun, self::Counter,
             // 735 — « *take a turn* » n'a pas de quantité : deux tours sont deux instructions (738).
             self::Play, self::Banish, self::TakeAdditionalTurn => false,
             // 195 — gagner n'a pas de quantité (`#win-game`).
@@ -1329,6 +1327,11 @@ enum ExecutableEffect: string implements CompiledInstruction
             // 702.2.b — le dictionnaire donne un `amount` facultatif (« *spend buffs* »).
             // 437.1.b.1.a — « *The X is referred to as the Prevent Value* » : le nombre EST le paramètre.
             self::SpendBuff, self::PreventDamage => true,
+            // 439 / 359.3.f.4 (task-170) — le dictionnaire lui donne un `amount` FACULTATIF (« *one or
+            // more game objects* ») : un N LU au plateau (« *a token for each Equipment you control* »,
+            // `RiftboundEffectCompiler` `#des-tokens-comptes`). Un N imprimé reste un `repeat` déroulé
+            // autour d'UN nœud (`#ce-quil-ne-cree-pas`) ; `needsAmount()` reste faux (un).
+            self::CreateObject => true,
             // 422.5 — « *This action is formatted as "Discard X."* » : le nombre EST le paramètre.
             // 429.5 — « *Add [2]* » veut dire 2 Energy : le nombre est le montant crédité.
             // 823.1.c.1 / 730.1 — « *gains X XP* » : le nombre EST le paramètre.

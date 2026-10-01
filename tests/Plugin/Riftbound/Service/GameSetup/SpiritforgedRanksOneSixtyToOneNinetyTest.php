@@ -74,8 +74,10 @@ final class SpiritforgedRanksOneSixtyToOneNinetyTest extends KernelTestCase
         }
 
         self::assertTrue($this->compiler()->effectTextIsHonoured(self::FORGEFIRE), 'rule 718.3 : « When I attack or defend »');
-        self::assertFalse($this->compiler()->effectTextIsHonoured(self::RABADON), 'rule 136.2.b : son [Equip] reste refusé');
-        self::assertFalse($this->compiler()->effectTextIsHonoured(self::SHURELYA), 'rule 136.2.b : son [Equip] reste refusé');
+        // task-170 — leur Effect Text est appliqué sous attachement (`EffectTextPassive`), donc leur
+        // `[Equip]` est offert (`SpiritforgedRanksOneNinetyOneToTwoHundredSixTest`).
+        self::assertTrue($this->compiler()->effectTextIsHonoured(self::RABADON), 'rule 718.3 : 713');
+        self::assertTrue($this->compiler()->effectTextIsHonoured(self::SHURELYA), 'rule 718.3 : 810');
     }
 
     /** 369.3 / 141.1.a.1 — « *if you have two or more other units in your base* », lu à l'entrée. */

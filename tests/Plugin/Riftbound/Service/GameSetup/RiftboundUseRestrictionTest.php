@@ -19,7 +19,6 @@ use App\Plugin\Riftbound\Service\GameSetup\RiftboundSeatGestures;
 use App\Plugin\Riftbound\Service\GameSetup\RiftboundTokenIdentity;
 use App\Plugin\Riftbound\Service\GameSetup\UnplayableLayer;
 use App\Plugin\Riftbound\Service\GameSetup\UnplayableReason;
-use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -115,41 +114,15 @@ final class RiftboundUseRestrictionTest extends TestCase
     }
 
     /**
-     * **La forme qui reste au corpus est refusée PAR SON NOM** (377.2.b) — `once_per_turn` se lit depuis la task-165.
-     *
-     * C'est le mouvement de la tranche 1 de la task-29 et de la task-35 : un refus opaque
-     * (`activated:use_restriction`, 56 cartes) devient des lignes qui disent chacune quel travail
-     * les rouvrirait. Le test porte sur le **motif** et non sur un booléen, parce que c'est le
-     * motif que `riftbound:effects:coverage` publie et qu'un joueur imprime.
-     *
+     * **Aucune forme ne reste refusée au corpus** (377.2.b) — `once_per_turn` se lit depuis la
+     * task-165, `event_occurred` depuis la task-170 (`ActivationRestriction` `#un-fait-du-tour`). Le
+     * dernier témoin, `Prodigal Explorer`, compile.
      */
-    #[DataProvider('unreadableRestrictions')]
-    public function test_the_other_forms_are_refused_under_their_own_name(string $cardId, string $detail): void
+    public function test_the_last_corpus_form_now_compiles(): void
     {
         $this->skipWithoutCorpus();
 
-        self::assertSame($detail, $this->compiler()->compile($cardId)->detail);
-    }
-
-    /**
-     * Une carte réelle par forme — voir `#rien-nest-synthetique`.
-     *
-     * @return iterable<string, array{string, string}>
-     */
-    public static function unreadableRestrictions(): iterable
-    {
-        // **`purposes` N'EST PLUS REFUSÉ** (task-104) : « *Use only to play spells* » borne la
-        // DÉPENSE et non l'activation, donc la borne voyage jusqu'à une POCHE du Rune Pool
-        // ({@see \App\Plugin\Riftbound\Game\RunePocket} `#une-poche`) et cette capacité n'a
-        // aucune condition d'activation. Ce que `RiftboundPocketTest` tient est la borne elle-même ;
-        // ce qui reste ici est ce que le compilateur refuse encore.
-
-        // 377.2.b — « *Use only once per turn* » N'EST PLUS REFUSÉ (task-165) : le registre du tour
-        // en garde la mémoire (`ActivationRestriction` `#une-fois-par-tour`).
-
-        // Un journal de tour — le ⚖️ n°2 de la task-35, qui n'avait aucun producteur à trancher.
-        // Deux cartes.
-        yield 'event_occurred' => ['sfd-199-221', 'activated:use_restriction:event_occurred'];
+        self::assertTrue($this->compiler()->compile('sfd-199-221')->isExecutable, 'rule 377.2.b');
     }
 
     /**
@@ -273,6 +246,10 @@ final class RiftboundUseRestrictionTest extends TestCase
             'ven-054-166',
             'ven-057-166',
             'ven-070-166',
+            // 359.3.e.14 (task-170) — `Tools of Empire` : son `[Empower]` était offrable, et c'est
+            // « *give THAT UNIT +4 instead* » qui la retenait — une liaison qui recopie le seul type
+            // de son antécédent (`RiftboundEffectCompiler` `#le-type-qui-departage`).
+            'ven-077-166',
             // 430.2 (task-107) — `Baccai Witherclaw` : « *[Empowered] [Deathknell] Channel 2 runes
             // exhausted* ». Son `[Empower]` était offrable et c'est la clause de son `channel` qui
             // la retenait ; la 430.1 nomme l'objet de l'action, donc il n'y avait rien à désigner.

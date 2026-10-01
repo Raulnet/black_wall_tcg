@@ -704,9 +704,13 @@ final class ChainItem implements \JsonSerializable
      * cité vient de produire (`EffectExecutor` `#le-token-cite`) : une clef de travail et non une
      * désignation, parce que la 439.2 crée sans désigner et qu'un `[Repeat]` en recrée un autre.
      */
-    public static function createdKey(int $rank): string
+    public static function createdKey(int $rank, int $ordinal = 0): string
     {
-        return sprintf('%s:%d', self::CREATED_KEY_PREFIX, $rank);
+        // 439 (task-170) — un rang qui crée N objets les note `created:{rang}`, puis
+        // `created:{rang}:{n}` (`EffectExecutor` `#n-tokens`) ; le premier garde la clef d'avant.
+        return $ordinal === 0
+            ? sprintf('%s:%d', self::CREATED_KEY_PREFIX, $rank)
+            : sprintf('%s:%d:%d', self::CREATED_KEY_PREFIX, $rank, $ordinal);
     }
 
     /**
@@ -721,13 +725,19 @@ final class ChainItem implements \JsonSerializable
     /** Le rang d'une clef {@see self::createdKey()}, ou `null` pour toute autre clef. */
     public static function createdRank(string $key): ?int
     {
+        return self::createdRankAndOrdinal($key)[0];
+    }
+
+    /**
+     * Le rang et l'ordinal d'une clef {@see self::createdKey()}, `[null, 0]` pour toute autre clef.
+     *
+     * @return array{0: int|null, 1: int}
+     */
+    public static function createdRankAndOrdinal(string $key): array
+    {
         $prefix = self::CREATED_KEY_PREFIX . ':';
 
-        if (!str_starts_with($key, $prefix) || !ctype_digit(substr($key, strlen($prefix)))) {
-            return null;
-        }
-
-        return (int) substr($key, strlen($prefix));
+        return str_starts_with($key, $prefix) ? self::rankAndOrdinal(substr($key, strlen($prefix))) : [null, 0];
     }
 
     /**

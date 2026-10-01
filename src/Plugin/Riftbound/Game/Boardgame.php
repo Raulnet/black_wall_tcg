@@ -1246,8 +1246,20 @@ final class Boardgame implements \JsonSerializable
      * capacité accordée*** », lecture EXACTE : le compilateur refusait `move:to:base:owner:controller` et
      * `modifier:operation:grant_ability`. La relecture **LÈVE** sur une opération, une durée ou une section
      * inconnues.
+     *
+     * **1.74** (task-170, [ADR 0108](../../../../docs/adr/0108-schema-1-74-banni-avec-et-la-capacite-d-une-unite.md)) —
+     * `banishedBy` sur une carte du Bannissement (427.3 / 395 / 397, `CardInstance` `#banni-par` : l'objet
+     * dont l'instruction l'a bannie, « *banished with this* », `The Zero Drive`), ABSENT sinon ; le fait
+     * `cause_unit` d'un `chosen` (355.6, `EventFact` `#la-capacite-dune-unite` : la capacité qui a choisi
+     * est celle d'une unité, `Prodigal Explorer`), ABSENT sinon ; les clefs d'item `created:{rang}:{n}`
+     * (439, les N objets qu'un rang a créés, `Arise!`), `banished_played:{rang}:{instance}` et
+     * `banished_playing:{rang}` (419.3, la carte bannie qu'un rang joue). Un payload 1.73 se lit
+     * « ***rien n'a été banni avec un objet, aucun choix par la capacité d'une unité, un objet créé par
+     * rang*** », lecture EXACTE : le compilateur refusait `activated_cost:banish`,
+     * `activated:use_restriction:event_occurred` et `repeat:times:for_each`. La relecture **LÈVE** sur
+     * un `banishedBy` qui n'est pas un identifiant, un `cause_unit` qui n'est pas un booléen.
      */
-    public const SCHEMA_VERSION = '1.73';
+    public const SCHEMA_VERSION = '1.74';
 
     /** @var list<Player> exactly 2 for the MVP (self::MIN_PLAYERS/MAX_PLAYERS) - kept as a list, not two named properties, so this class does not need a shape change when a later Mode of Play allows more (rule 483.1: modes range 2-4 players per GameStructure.json). */
     private array $players;

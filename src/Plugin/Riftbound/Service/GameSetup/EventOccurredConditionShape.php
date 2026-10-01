@@ -33,7 +33,7 @@ final class EventOccurredConditionShape
 {
     public const KIND = 'event_occurred';
 
-    private const READ_EVENTS = [GameEvent::PermanentKilled];
+    private const READ_EVENTS = [GameEvent::PermanentKilled, GameEvent::CardPlayed, GameEvent::Chosen];
 
     private const SURVIVING_FILTERS = ['cardTypeIds', 'controller', 'tags'];
 
@@ -61,13 +61,62 @@ final class EventOccurredConditionShape
             throw new UnreadableExistence('event_occurred:scope');
         }
 
-        foreach (['count', 'sourceCardTypeIds', 'phase'] as $field) {
-            if (($condition[$field] ?? null) !== null) {
-                throw new UnreadableExistence('event_occurred:' . $field);
-            }
+        if (($condition['phase'] ?? null) !== null) {
+            throw new UnreadableExistence('event_occurred:phase');
         }
 
-        return new EventOccurredThisTurn($event, self::filterOf($condition['filter'] ?? null), $printed);
+        // <a id="un-fait-du-siege"></a>
+        // task-170 — « *you've played* » / « *you've chosen* » : un fait du SIÈGE qui demande
+        // (`EventOccurredThisTurn` `#un-fait-du-siege`). Un `card_played` se lit sur sa FINALISATION
+        // (419.4.b : « *Non-triggered abilities that check cards being played do so by means of
+        // referencing whether said cards have been Finalized* ») ; un `chosen` se compte (« *twice* »)
+        // et se borne à la sorte de l'item qui a choisi (355.6, « *with spells or unit abilities* »).
+        $bySeat = $event !== GameEvent::PermanentKilled;
+        $read = $event === GameEvent::CardPlayed ? GameEvent::CardFinalized : $event;
+        $count = self::countOf($condition['count'] ?? null, $event);
+        $causes = self::causesOf($condition['sourceCardTypeIds'] ?? null, $event);
+
+        return new EventOccurredThisTurn($read, self::filterOf($condition['filter'] ?? null), $printed, $bySeat, $count, $causes);
+    }
+
+    /** « *twice* » — un compte constant, lu sur un `chosen` seulement (`#un-fait-du-siege`). */
+    private static function countOf(mixed $count, GameEvent $event): int
+    {
+        if ($count === null) {
+            return 1;
+        }
+
+        if ($event !== GameEvent::Chosen || !is_array($count) || ($count['kind'] ?? null) !== 'constant'
+            || !is_int($count['amount'] ?? null) || $count['amount'] < 1
+        ) {
+            throw new UnreadableExistence('event_occurred:count');
+        }
+
+        return $count['amount'];
+    }
+
+    /**
+     * « *with spells or unit abilities* » — la sorte de l'item qui a choisi (`#un-fait-du-siege`).
+     *
+     * @return list<'spell'|'unit'>
+     */
+    private static function causesOf(mixed $types, GameEvent $event): array
+    {
+        if ($types === null) {
+            return [];
+        }
+
+        $causes = [];
+
+        foreach (is_array($types) && $event === GameEvent::Chosen ? $types : [false] as $type) {
+            $causes[] = match ($type) {
+                'spell' => 'spell',
+                'unit' => 'unit',
+                default => throw new UnreadableExistence('event_occurred:sourceCardTypeIds'),
+            };
+        }
+
+        return $causes;
     }
 
     /**

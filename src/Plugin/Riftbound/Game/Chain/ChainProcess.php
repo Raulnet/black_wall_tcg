@@ -6,6 +6,7 @@ namespace App\Plugin\Riftbound\Game\Chain;
 
 use App\Plugin\Riftbound\Exception\TurnRuleViolationException;
 use App\Plugin\Riftbound\Game\Boardgame;
+use App\Plugin\Riftbound\Game\Layers\PrintedCharacteristics;
 use App\Plugin\Riftbound\Game\RefusalCode;
 use App\Plugin\Riftbound\Game\Trigger\EmittedEvent;
 use App\Plugin\Riftbound\Game\Trigger\EventFact;
@@ -53,6 +54,16 @@ use App\Plugin\Riftbound\Game\Trigger\GameEvent;
  */
 final readonly class ChainProcess
 {
+    public function __construct(
+        /**
+         * 355.6 / 141 (task-170) — la sorte de la SOURCE d'une capacité qui choisit
+         * (`EventFact` `#la-capacite-dune-unite`). `null` est le régime des montages à la main : le
+         * fait est alors absent, ce qui le lit « pas une unité ».
+         */
+        private ?PrintedCharacteristics $printed = null,
+    ) {
+    }
+
     /**
      * RFT-GAME-016 — passer Priority est une **Command**, donc une ligne de `session_decisions`,
      * jamais une absence de réponse.
@@ -126,6 +137,9 @@ final readonly class ChainProcess
         // se lisent sur le même item, donc le second est gratuit — l'étape 4 vient d'avoir lieu
         // ({@see \App\Plugin\Riftbound\Game\Trigger\EventFacts}).
         $facts = EventFacts::none()->with(EventFact::CauseKind, $item->kind->value);
+        if ($this->causeIsAUnit($game, $item)) {
+            $facts = $facts->with(EventFact::CauseUnit, true);
+        }
         $energy = $item->energyPaid();
         if ($energy !== null) {
             $facts = $facts->with(EventFact::EnergySpent, $energy);
@@ -462,5 +476,17 @@ final readonly class ChainProcess
                 'Rule 337.3: a Chain Item is still Pending, so the process is at step 1, not step 2.',
             );
         }
+    }
+
+    /** `EventFact` `#la-capacite-dune-unite` — une capacité dont la source est une unité (141). */
+    private function causeIsAUnit(Boardgame $game, ChainItem $item): bool
+    {
+        if ($this->printed === null || $item->kind !== ChainItemKind::Ability || $item->instanceId === null) {
+            return false;
+        }
+
+        $source = $game->findCard($item->instanceId);
+
+        return $source !== null && in_array('unit', $this->printed->cardTypesOf($source), true);
     }
 }

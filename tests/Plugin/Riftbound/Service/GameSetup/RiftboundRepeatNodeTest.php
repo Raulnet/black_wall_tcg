@@ -126,7 +126,7 @@ final class RiftboundRepeatNodeTest extends TestCase
      *
      * | Forme | Ce qu'il faudrait |
      * |---|---|
-     * | « *for each Equipment you control* » (`Arise!`, sfd-198-221) | un N **lu au plateau** à la résolution |
+     * | « *for each Equipment you control* » hors d'un token (`Arise!` compile, task-170) | un N **lu au plateau** à la résolution |
      * | « *until you reveal a unit* » (`Dazzling Aurora`, ogn-160-298) | une boucle à **condition** |
      *
      * @param array<string, mixed> $node
@@ -151,7 +151,9 @@ final class RiftboundRepeatNodeTest extends TestCase
     public static function namedRefusals(): iterable
     {
         // `Arise!` (sfd-198-221) : la grammaire enveloppe le `count` dans une arithmétique, et ce
-        // qui bloque est le `count` — jamais la multiplication.
+        // qui bloque est le `count` — jamais la multiplication. **Autour d'un `create_token` il
+        // compile depuis la task-170** (`RiftboundEffectCompiler` `#des-tokens-comptes`) ; autour de
+        // toute autre instruction il garde son nom, et c'est ce que ce témoin tient désormais.
         $forEach = [
             'kind' => 'repeat',
             'times' => [
@@ -160,9 +162,9 @@ final class RiftboundRepeatNodeTest extends TestCase
                 'left' => ['kind' => 'constant', 'amount' => 1],
                 'right' => ['kind' => 'count', 'of' => ['determiner' => 'each', 'filter' => ['tags' => ['Equipment']]]],
             ],
-            'effect' => self::staticRecruit(),
+            'effect' => ['kind' => 'action', 'effectId' => 'draw', 'amount' => ['kind' => 'constant', 'amount' => 1]],
         ];
-        yield '« for each Equipment » (sfd-198-221)' => [$forEach, 'repeat:times:for_each'];
+        yield '« for each Equipment », hors d’un token' => [$forEach, 'repeat:times:for_each'];
 
         // `Dazzling Aurora` (ogn-160-298) : `times` est NUL et la condition vit à côté.
         $until = [
