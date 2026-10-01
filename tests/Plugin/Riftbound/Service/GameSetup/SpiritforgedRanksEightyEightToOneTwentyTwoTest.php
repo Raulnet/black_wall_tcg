@@ -262,6 +262,31 @@ final class SpiritforgedRanksEightyEightToOneTwentyTwoTest extends KernelTestCas
         self::assertSame(1, $this->layers()->keywordValueOf($board, $kato, AdditionalCostKeyword::Deflect), 'aucune somme croisée');
     }
 
+    /**
+     * Les quatre textes de la tranche 3 et le reliquat de la 166 gardent un refus NOMMÉ (écarts au
+     * cadrage, `docs/tasks/task-167-*.md` « Livrée ») : chacun dit le travail qui l'ouvrirait.
+     */
+    public function test_the_third_slice_keeps_its_refusals_by_name(): void
+    {
+        $this->skipWithoutArtifacts();
+
+        $expected = [
+            // 427.3 / 357.2 — le coût « Banish this » (⚖️ n°1, la provenance, non posée).
+            'sfd-090-221' => 'activated_cost:banish',
+            // 191.3 / 390.5.b — « to your base » d'un gear ennemi, puis le contrôle borné (⚖️ n°2).
+            'sfd-109-221' => 'move:to:base:owner:controller',
+            // 465.2.c.4 — l'excès noté à l'assignation (⚖️ n°3), et « that much » lu chosen_amount.
+            'sfd-120-221' => 'optional:deal_damage',
+            'sfd-120a-221' => 'optional:deal_damage',
+            // 170.11.c — « any number of your units » vers un Battlefield open, dans une branche.
+            'sfd-079-221' => 'move:to:battlefield:filter:is_open',
+        ];
+
+        foreach ($expected as $cardId => $detail) {
+            self::assertSame($detail, $this->compiler()->compile($cardId)->detail, $cardId);
+        }
+    }
+
     /** 204.3.b / 429.2 — l'`[Add]` au montant choisi garde un refus NOMMÉ (écart au cadrage). */
     public function test_ancient_henge_keeps_a_named_refusal(): void
     {
