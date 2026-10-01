@@ -251,3 +251,9 @@ deux. Mesure : [task-156](../../../../../docs/tasks/task-156-back-to-back-cruel-
 `ActivationRestriction::OncePerTurn`, inscrite au registre du tour à l'activation (`TurnLedger`
 `#les-capacites-utilisees`, schéma 1.69) et vidée avec lui. Verdict grisé `UnplayableReason::AlreadyUsedThisTurn`,
 refus doublé `RefusalCode::AbilityAlreadyUsedThisTurn`. Mesure : [task-165](../../../../../docs/tasks/task-165-lonely-poro-royal-entourage-emperors-divide-et-les-sept-suivantes-de-sfd.md#mesures).
+
+<a id="depuis-un-battlefield"></a>
+**« *WHEN I MOVE FROM A BATTLEFIELD* » LIT L'ORIGINE** (447.1, 456.1, task-168 — `Harpoon Squad`). Un sujet `direction:
+from` au lieu `battlefield` compare la Location QUITTÉE que le cri `move_completed` porte (`TriggerListener` `#depuis-ici`) :
+elle doit être un Battlefield, la destination ne compte pas. Un Recall n'est pas un Move et ne crie rien ici. Mesure :
+[task-168](../../../../../docs/tasks/task-168-temptation-ancient-warmonger-beast-below-et-les-sept-suivantes-de-sfd.md#mesures).

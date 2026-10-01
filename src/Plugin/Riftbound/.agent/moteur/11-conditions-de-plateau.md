@@ -211,3 +211,9 @@ Mesure : [task-165](../../../../../docs/tasks/task-165-lonely-poro-royal-entoura
 **« *IF IT'S EQUIPPED* » SE LIT SUR UN RANG DÉSIGNÉ** (818.3, task-165 — `Azir, Ascendant`) : `BoundObjectIsEquipped`,
 un état dérivé des cartes attachées de l'instant et de leur tag. Sous « *you may attach one of its Equipment to me* »
 la condition est la population de l'attache (`10-ciblage.md#attache-au-designe`). Mesure : [task-165](../../../../../docs/tasks/task-165-lonely-poro-royal-entourage-emperors-divide-et-les-sept-suivantes-de-sfd.md#mesures).
+
+<a id="le-power-du-tour"></a>
+**« *IF YOU'VE SPENT AT LEAST [A][A] THIS TURN* » LIT LE COMPTE DU JOUEUR** (444.1, 364.3.a, 167, task-168, schéma
+1.72, [ADR 0106](../../../../../docs/adr/0106-schema-1-72-le-power-depense-ce-tour.md) — `Sivir, Mercenary`).
+`Player::$powerSpentThisTurn` est tenu par le seul geste qui paie du Power (`spendPowerFor()`) et remis à zéro avec le
+registre du tour ; `PowerSpentThisTurn` le lit sans lire de Might. Mesure : [task-168](../../../../../docs/tasks/task-168-temptation-ancient-warmonger-beast-below-et-les-sept-suivantes-de-sfd.md#mesures).

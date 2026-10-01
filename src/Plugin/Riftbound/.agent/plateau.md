@@ -723,3 +723,8 @@ grisée tant que le pool ne couvre pas. `Immortal Phoenix` porte la même entré
       elle-même (356.2.b) n'a aucun mot imprimé — l'entrée dit « en payant son coût additionnel » sans
       dire ce qu'il coûte ni son montant, que le payload ne sert pas. Aucun plateau pré-monté ne
       déclare un coût dans un navigateur : l'entrée est gardée en unitaire.
+
+<a id="le-reste-a-payer-dune-remise-au-choix"></a>
+**CE QUE LA TASK-168 SERT SANS LE MONTRER** : « *cost [1] or [A] less* » (`Irelia, Graceful`, `Ezreal, Prodigy`) se
+choisit en payant — les options de paiement sont la réunion des deux répartitions —, mais le reste-à-payer affiché est le
+coût AVANT la remise. Consigné, zéro ligne de JS ([task-168](../../../../docs/tasks/task-168-temptation-ancient-warmonger-beast-below-et-les-sept-suivantes-de-sfd.md#mesures)).

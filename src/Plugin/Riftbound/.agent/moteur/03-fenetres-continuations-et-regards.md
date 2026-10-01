@@ -354,3 +354,9 @@ abandonnent le pas qui lève `ReplacementChoiceRequired`, réécrivent l'état d
 humain par le chemin de `POST /action` (`ReplacementChoices` `#rejouer-le-pas`). La question est plus
 profonde que tout ce que le pas rejoué ouvrirait (`RiftboundTurnEngine::awaitedSeat()`). Une question sans
 « oui » possible ne se pose pas (`RiftboundReplacementChoice` `#une-offre-doit-etre-vraie`). Mesure : [task-160](../../../../../docs/tasks/task-160-les-quatre-legends-unlicensed-armory-et-kraken-hunter.md#mesures).
+
+<a id="le-token-cite"></a>
+**« *PLAY A TOKEN. YOU MAY PAY [Y] TO READY IT* » : L'OBJET CRÉÉ EST NOTÉ À SON RANG** (359.3.e.14, 439.2, 415, task-168
+— `Guards!`). La liaison d'un `create_token` cité entre dans la table du compilateur (`#le-token-cite`) ; l'exécuteur note
+l'instance créée sur une clef de travail de l'item (`ChainItem::createdKey()`), que `RiftboundTargetChoice::designationsOn()`
+rend au rang du `create_token` — la table qu'une reprise d'après le « *you may pay* » relit. Aucun schéma. Mesure : [task-168](../../../../../docs/tasks/task-168-temptation-ancient-warmonger-beast-below-et-les-sept-suivantes-de-sfd.md#mesures).

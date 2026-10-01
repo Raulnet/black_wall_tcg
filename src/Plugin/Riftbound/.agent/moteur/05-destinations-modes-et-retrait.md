@@ -244,3 +244,15 @@ un `detach` dont la cible est « *an Equipment* » et le Top-Most un rang lié d
 `attachedToStep` (`10-ciblage.md#attache-au-designe`), faite à l'étape 2 et non à la résolution (écart nommé,
 celui d'`Azir`) ; une unité qui n'en porte plus à la résolution ne détache rien (435.1.a.1). Mesure :
 [task-167](../../../../../docs/tasks/task-167-renata-glasc-the-zero-drive-jaull-fish-et-les-sept-suivantes-de-sfd.md#mesures).
+
+<a id="la-ou-sont-les-siens"></a>
+**« *MOVE AN ENEMY UNIT TO A LOCATION WHERE THERE'S A UNIT WITH THE SAME CONTROLLER* » BORNE LA QUESTION DE LA 449.1**
+(449.1, 198.1, 446.1, task-168 — `Temptation`). `EffectStep::$destinationHoldsAFellow` : `destinationsForStep()` ne garde
+que les Locations — un Battlefield ou la Base de ce contrôleur (198.1) — où une AUTRE unité du contrôleur de l'objet
+déplacé se trouve, sur le Board de l'instant ; l'origine n'en est jamais (446.1). La grammaire écrit le lieu
+`battlefield` pour le mot « *location* » : la Base est lue par la règle. Mesure : [task-168](../../../../../docs/tasks/task-168-temptation-ancient-warmonger-beast-below-et-les-sept-suivantes-de-sfd.md#mesures).
+
+<a id="leurs-proprietaires"></a>
+**« *RETURN X AND Y TO THEIR OWNERS' HANDS* » : CHACUN CHEZ LE SIEN** (056, 056.2, 186.1, task-168 — `Beast Below`,
+`Star-Crossed`). La grammaire donne à la seconde moitié sa propre liaison (`ActionEffectParser::rebindSharedOwner()`)
+au lieu de recopier celle de la première ; un token renvoyé cesse d'exister (186.1). Mesure : [task-168](../../../../../docs/tasks/task-168-temptation-ancient-warmonger-beast-below-et-les-sept-suivantes-de-sfd.md#mesures).

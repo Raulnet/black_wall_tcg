@@ -169,3 +169,11 @@ bute plus loin (`[Empower]`). Mesure : [task-158](../../../../../docs/tasks/task
 **« *YOU MAY PLAY AN EQUIPMENT …, IGNORING ITS COST* » CHERCHE EN MAIN** (419.1.a, 419.3.c, task-164 — `Rell,
 Magnetic`). Une clause qui désigne une carte à jouer sans nommer de zone la cherche dans la main du joueur
 (`PlayEffectShape` `#la-main-par-defaut`), la forme d'`Ava Achiever`. Mesure : [task-164](../../../../../docs/tasks/task-164-against-the-odds-angle-shot-battering-ram-et-les-sept-suivantes-de-sfd.md#mesures).
+
+<a id="apres-lavoir-joue"></a>
+**« *RECYCLE THAT SPELL AFTER YOU PLAY IT* » EST LE RECYCLAGE LIÉ DE KAI'SA, SOUS CONDITION** (390.3.a, 419.3,
+359.3.e.14.a, task-168 — `Fizz, Trickster`). La grammaire écrit une capacité retardée sans fenêtre sur le `card_played`
+de la carte liée ; le compilateur la relit (`RiftboundEffectCompiler` `#apres-lavoir-joue`) comme le « *Then recycle
+it* » de `Kai'Sa` — le sort va au Trash à sa sortie (359.3.d) et le rang suivant l'en recycle —, borné par
+`LimitedPlayWasMade` : le rang a JOUÉ sa carte, noté sur l'item qui résout (`PlayCard` `#note-le-jeu`). Décliné, impayable
+ou sans cible (419.3.c), rien n'est recyclé. Mesure : [task-168](../../../../../docs/tasks/task-168-temptation-ancient-warmonger-beast-below-et-les-sept-suivantes-de-sfd.md#mesures).

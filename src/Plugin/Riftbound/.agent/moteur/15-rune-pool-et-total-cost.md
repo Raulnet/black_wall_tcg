@@ -244,3 +244,21 @@ relue à chaque calcul du coût. Tout autre nom garde son refus (`countedBy:coun
 `TurnLedger::countFor()`, relu à chaque calcul. L'événement est un paramètre (`CostModifierShape`
 `#compter-des-faits`) : `card_played` se compte en `card_finalized` (419.4.b — un sort contré compte), `held` en
 `held`. Le minimum ne vaut que pour cette remise (356.4.e, `minimumEnergy`). Mesure : [task-164](../../../../../docs/tasks/task-164-against-the-odds-angle-shot-battering-ram-et-les-sept-suivantes-de-sfd.md#mesures).
+
+<a id="un-ou-l-autre-en-moins"></a>
+**« *COST [1] OR [A] LESS* » : LE PAYEUR CHOISIT EN PAYANT** (356.4, 356.4.d, 356.6, task-168 — `Irelia, Graceful`,
+`Ezreal, Prodigy`). `CardCost::$eitherDiscount` compte les remises non placées ; `variants()` rend chaque répartition,
+`PaymentSolver` offre la réunion de leurs options, et `PlayCard` fixe avant la 358.2 la première que le pool couvre
+(l'Energy d'abord, `settledBy()`) — le montant payé et celui noté sur l'item sont le même. Une remise de Power tombe sur
+le `[C]` avant le `[A]`.
+
+<a id="qui-me-choisit"></a>
+**« *YOUR SPELLS THAT CHOOSE ME* » SE LIT SUR L'ITEM** (355.6, 383.4.b.3, 356.4.d, task-168 — `Irelia, Graceful`).
+`CostModifier::$onlyIfItChoosesTheSource` : la source doit être parmi les désignations de l'étape 2 ; l'offre d'une carte
+en main, sans item, chiffre sans la remise.
+
+<a id="les-couts-optionnels"></a>
+**« *OPTIONAL ADDITIONAL COSTS YOU PAY COST [1] OR [A] LESS* » EST UNE REMISE DE COMPOSANTE** (356.4.c, 356.4.f,
+356.4.f.1, task-168 — `Ezreal, Prodigy`). Chaque coût additionnel optionnel déclaré sur l'item (`[Accelerate]`, `[Repeat]`,
+celui qu'une carte écrit) est remisé avant les remises du total, par chaque source du siège (`CostResolver`
+`#les-couts-optionnels`). Mesure : [task-168](../../../../../docs/tasks/task-168-temptation-ancient-warmonger-beast-below-et-les-sept-suivantes-de-sfd.md#mesures).

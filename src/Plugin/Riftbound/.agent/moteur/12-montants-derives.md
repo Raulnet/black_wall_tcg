@@ -217,3 +217,17 @@ compte, relu dans `EffectExecutor::derived()`), et le nombre posé est retenu (4
 Gunslinger`). `DerivedAmount::ofKeywordValue()` sur la source, lu par `UnitMight::keywordValueOf()` : imprimé,
 effets à durée et accords continus, pour `[Assault]`, `[Shield]` et `[Deflect]` (`LayersResolver`
 `#la-valeur-dun-mot-clef`). Un constat, jamais une Might : le point fixe de la 476 ne se relance pas. Mesure : [task-164](../../../../../docs/tasks/task-164-against-the-odds-angle-shot-battering-ram-et-les-sept-suivantes-de-sfd.md#mesures).
+
+<a id="echanger"></a>
+**« *SWAP THE MIGHT OF TWO UNITS* » EST DEUX EFFETS DE LA COUCHE ARITHMETIC** (433.1.a, 433.1.b, 433.1.c, 477.3.b,
+task-168 — `Switcheroo`). Deux désignations à un rang, bornées à une même Location (355.11) ; la différence des Mights
+COURANTES est arrêtée à l'application et retenue : un Increase sur la plus basse, un Decrease sur la plus haute, de la
+durée écrite (`ModifierInstruction::$swapsTheTwo`, `EffectExecutor` `#echanger`). Égales, rien n'est posé (433.1.c) ; une
+cible partie, rien non plus. Aucun schéma. Mesure : [task-168](../../../../../docs/tasks/task-168-temptation-ancient-warmonger-beast-below-et-les-sept-suivantes-de-sfd.md#mesures).
+
+<a id="un-x-compte"></a>
+**« *I HAVE [ASSAULT] EQUAL TO THE NUMBER OF ENEMY UNITS HERE* » : LE X D'UN MOT-CLEF EST UN COMPTE** (807.1.b, 807.2,
+364.2, task-168 — `Ancient Warmonger`, `Repair Specialist`). La grammaire lit le compte (`ModifierGrantParser`), et
+`ContinuousGrant` accepte une population sur un mot-clef à X (`ContinuousGrantShape` `#un-x-compte`) : le produit est
+refait à chaque lecture (`LayersResolver` `#le-compte-dune-passive`), jamais mémorisé — une passive (477.3.b). Mesure :
+[task-168](../../../../../docs/tasks/task-168-temptation-ancient-warmonger-beast-below-et-les-sept-suivantes-de-sfd.md#mesures).
