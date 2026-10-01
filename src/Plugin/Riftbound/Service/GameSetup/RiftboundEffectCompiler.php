@@ -2214,6 +2214,13 @@ final readonly class RiftboundEffectCompiler
      */
     private function assertStaticAbility(array $ability, int $abilityIndex): ?InertTrigger
     {
+        // 377.2.b (task-167) — « *Use my abilities only while I'm at a battlefield* » n'est pas une
+        // passive : c'est la condition d'usage de chaque capacité activée de la carte, posée par
+        // `activations()` ({@see UseMyAbilitiesShape} `#toutes-mes-capacites`). Rien à exécuter ici.
+        if (UseMyAbilitiesShape::isUseRestriction($ability)) {
+            return null;
+        }
+
         if (!EmpoweredAbility::isDependentAbility($ability)) {
             // 356.3 / 356.4 — une passive qui ne dit pas ce qu'une carte FAIT mais ce qu'elle
             // COÛTE. C'est une famille à part et pas un accord continu : elle ne pèse sur aucune
@@ -5535,6 +5542,9 @@ final readonly class RiftboundEffectCompiler
         $activations = [];
 
         $effectTextIsHonoured = $this->effectTextIsHonoured($cardId);
+        // 377.2.b (task-167) — la condition d'usage que la carte écrit pour TOUTES ses capacités
+        // ({@see UseMyAbilitiesShape} `#toutes-mes-capacites`).
+        $cardWide = UseMyAbilitiesShape::restrictionIn($abilities);
 
         foreach ($abilities as $index => $ability) {
             if (!is_array($ability) || ($ability['kind'] ?? null) !== 'activated') {
@@ -5566,6 +5576,14 @@ final readonly class RiftboundEffectCompiler
                 // 812.1 — un `[Legion]` rangé parmi les « permissive » n'en est PAS un : c'est la
                 // condition d'usage de la 377.2.b (`#un-legion-nest-pas-permissif`).
                 $restriction = $this->activationRestriction($ability);
+
+                if ($cardWide !== null && $restriction !== null && $restriction !== $cardWide) {
+                    // Deux conditions d'usage sur une capacité : `RiftboundActivation` n'en porte
+                    // qu'une. Zéro occupant au corpus — la capacité n'est pas offerte.
+                    continue;
+                }
+
+                $restriction ??= $cardWide;
                 // 377.2.b — la BORNE d'usage de ce que la capacité AJOUTE (`#la-poche-dune-activee`).
                 $purpose = $this->activationPurpose($ability);
                 $costs = $this->activationCost($ability);
@@ -9128,6 +9146,11 @@ final readonly class RiftboundEffectCompiler
             );
         }
 
+        if ($take['effectId'] === ExecutableEffect::Draw->value) {
+            // `#piocher-dans-un-lot` — une carte, désignée à ce rang.
+            return new EffectStep(ExecutableEffect::Draw, 1, optional: $optional, fromPool: $pool);
+        }
+
         return new EffectStep(
             ExecutableEffect::PlaceInZone,
             optional: $optional,
@@ -9265,6 +9288,10 @@ final readonly class RiftboundEffectCompiler
             ];
         }
 
+        if ($effectId === ExecutableEffect::Draw->value) {
+            return $this->poolDrawsOne($inner, $target, $looked, $optional);
+        }
+
         if ($effectId !== ExecutableEffect::PlaceInZone->value) {
             return null;
         }
@@ -9277,6 +9304,48 @@ final readonly class RiftboundEffectCompiler
 
         return [
             'effectId' => $effectId,
+            'node' => $inner,
+            'optional' => $optional,
+            'binding' => null,
+            'banishes' => false,
+            'types' => [],
+        ];
+    }
+
+    /**
+     * <a id="piocher-dans-un-lot"></a>
+     * **413.1 — « *Look at the top 2 cards of your Main Deck. Draw one and recycle the other* »**
+     * (`Called Shot`, task-167) : la PRISE du lot est une pioche, la troisième forme de l'idiome
+     * après le jeu (419.3) et la mise en main (124).
+     *
+     * ```
+     * 413.1. Drawing a card takes a single card from a zone and adds it to the player's Hand.
+     * ```
+     *
+     * La 413.1 ne lie pas la pioche au dessus du deck — la 413.1.a n'en fait que le défaut (« *Unless
+     * specified otherwise* ») —, donc piocher LA carte désignée dans le lot est une pioche (l'événement
+     * `draw` crie), et pas une mise en main. La grammaire écrit « *one* » `up_to 1` ; la prise n'est
+     * pas un « you may » (aucune porte), donc l'offre ne porte aucun `keep`
+     * (`PlayCard::takeFromPool()`, 355.13 lue à l'envers). Toute autre forme rend `null`.
+     *
+     * @param array<string, mixed>      $inner
+     * @param array<string, mixed>|null $target
+     *
+     * @return array{effectId: string, node: array<string, mixed>, optional: bool, binding: ?string, banishes: bool, types: list<string>}|null
+     */
+    private function poolDrawsOne(array $inner, ?array $target, string $looked, bool $optional): ?array
+    {
+        if ($target === null
+            || ($target['determiner'] ?? null) !== 'up_to'
+            || ($target['quantity']['amount'] ?? null) !== 1
+            || ($target['filter'] ?? []) !== []
+            || $this->referencedBinding($target['fromAmong'] ?? null, 'target_binding') !== $looked
+        ) {
+            return null;
+        }
+
+        return [
+            'effectId' => ExecutableEffect::Draw->value,
             'node' => $inner,
             'optional' => $optional,
             'binding' => null,
@@ -10375,6 +10444,19 @@ final readonly class RiftboundEffectCompiler
             return;
         }
 
+        // <a id="un-add-a-montant-choisi"></a>
+        // 204.3.b / 429.2 / 429.3.a (task-167) — « *Pay any amount of Energy to [Add] that much [A]* »
+        // (`Ancient Henge`) : la forme de `#pay-any-amount`, mais son `then` AJOUTE. Un `[Add]`
+        // activé résout dès qu'il est finalisé, hors Chain et sans Priority (429.2, 429.2.a), et
+        // s'active pendant un paiement (429.3) — par le geste `add:exhaust:` de
+        // `RiftboundActivatedAdds`, qui ne pose aucune question. La porte au montant choisi est une
+        // question en RÉSOLUTION, posée par un item de la Chain : la servir par la Chain ferait
+        // passer la Priority (contre la 429.2.a) et l'interdirait pendant un paiement. Refusé par
+        // son nom tant que le geste `add:` ne porte pas de montant.
+        if ($this->addsAnyAmount($node)) {
+            throw new EffectNotCompilable(EffectCompilationRefusal::UnsupportedNode, 'cost_gated:any_amount:add');
+        }
+
         $this->flattenInto($this->costAsInstruction($node['cost'] ?? null), $steps, $bindings, $looksBack);
         $this->flattenInto($node['then'] ?? null, $steps, $bindings, $looksBack);
     }
@@ -10413,6 +10495,21 @@ final readonly class RiftboundEffectCompiler
             && ($cost['amount']['kind'] ?? null) === 'chosen_amount'
             && ($then['kind'] ?? null) === 'action'
             && ($then['amount']['kind'] ?? null) === 'chosen_amount';
+    }
+
+    /**
+     * `#un-add-a-montant-choisi` — un coût de ressource au montant choisi dont le `then` ajoute.
+     *
+     * @param array<string, mixed> $node
+     */
+    private function addsAnyAmount(array $node): bool
+    {
+        $cost = is_array($node['cost'] ?? null) ? $node['cost'] : [];
+        $then = is_array($node['then'] ?? null) ? $node['then'] : [];
+
+        return ($cost['kind'] ?? null) === 'resource'
+            && ($cost['amount']['kind'] ?? null) === 'chosen_amount'
+            && ($then['effectId'] ?? null) === ExecutableEffect::AddResource->value;
     }
 
     /**

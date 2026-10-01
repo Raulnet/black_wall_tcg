@@ -715,7 +715,43 @@ final class CostModifierShape
             return self::countedInTrash($of);
         }
 
+        if (($of['filter']['namedConditions'] ?? []) !== []) {
+            return self::countedByName($of);
+        }
+
         return self::appliesTo($of['filter'] ?? null);
+    }
+
+    /**
+     * <a id="compter-les-mighty"></a>
+     * **356.4.a / 708 / 710 — « *I cost [2] less for each of your [Mighty] units* »** (`Jaull-Fish`,
+     * task-167) : une population bornée par un prédicat NOMMÉ, que `appliesTo()` refuse par
+     * construction (`#le-filtre` : une remise qui ignorerait la borne remiserait PLUS que la carte).
+     *
+     * La population est lue par `DerivedAmountShape` `#la-borne-de-la-476` — le lecteur de tout
+     * « *for each* » du moteur —, Might permise : « *Mighty* » est la Might COURANTE sur le Board
+     * (710), relue à chaque calcul du coût par le balayage qui compte déjà les autres remises
+     * ({@see \App\Plugin\Riftbound\Game\Play\CostResolver}), donc une unité qui cesse d'être Mighty
+     * cesse de remiser. Tout autre nom lève sous le motif que ce lecteur lui donne.
+     *
+     * @param array<string, mixed> $of
+     *
+     * @throws EffectNotCompilable
+     */
+    private static function countedByName(array $of): TargetRequirement
+    {
+        try {
+            // `countsAZone` ouvre la seule porte `count` du lecteur ; la zone est nulle ici, donc c'est le
+            // Board qui est balayé.
+            return DerivedAmountShape::read(
+                ['kind' => 'count', 'of' => $of],
+                allowsMight: true,
+                countsAZone: true,
+            )->population
+                ?? throw self::refuse('countedBy:filter:namedConditions');
+        } catch (UnreadableDerivedAmount $refusal) {
+            throw self::refuse('countedBy:' . $refusal->detail);
+        }
     }
 
     /**

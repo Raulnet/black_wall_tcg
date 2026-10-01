@@ -649,6 +649,14 @@ final class RiftboundPrintedCharacteristics implements PrintedCharacteristics
                 continue;
             }
 
+            // 377.2.b — « *Use my abilities only while I'm at a battlefield* » n'interdit rien à
+            // personne : c'est la condition d'usage des activées de la carte, posée à leur offre
+            // ({@see UseMyAbilitiesShape} `#toutes-mes-capacites`), le même aiguillage que le
+            // compilateur.
+            if (UseMyAbilitiesShape::isUseRestriction($ability)) {
+                continue;
+            }
+
             try {
                 // 824 — un `[Level N]` qui interdit porte sa condition d'XP, que `conditionOf()`
                 // refuserait : c'est {@see LevelAbility::restrictionsIn()} qui la lit, et le même

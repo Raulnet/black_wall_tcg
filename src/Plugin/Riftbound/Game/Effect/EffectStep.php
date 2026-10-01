@@ -1267,6 +1267,8 @@ final readonly class EffectStep
         if ($this->fromPool !== null
             && !($this->effect === ExecutableEffect::Play && $this->play !== null)
             && !($this->effect === ExecutableEffect::PlaceInZone && $this->placement !== null)
+            // 413.1 — « *Draw one* » (`Called Shot`, task-167) : piocher une carte DÉSIGNÉE du lot.
+            && $this->effect !== ExecutableEffect::Draw
         ) {
             throw new \LogicException(sprintf(
                 'Rule 436.1: effect "%s" cannot take a card out of a looked-at pool.',

@@ -4058,6 +4058,15 @@ final readonly class PlayCard
             return false;
         }
 
+        if ($step->effect === ExecutableEffect::Draw) {
+            // 413.1 — « *Draw one* » (`Called Shot`, task-167) : la carte désignée est PIOCHÉE, et
+            // l'événement `draw` crie (`RiftboundEffectCompiler` `#piocher-dans-un-lot`).
+            $this->drawAction->named($game, $game->player($pool->deckOf($game, $seatIndex)), $instanceId);
+            $game->answerSuspendedResolution();
+
+            return false;
+        }
+
         if ($step->effect === ExecutableEffect::PlaceInZone) {
             // 124 — « *Put 1 into your hand* » : la carte change de zone, et rien d'autre.
             $card = $game->findCard($instanceId);

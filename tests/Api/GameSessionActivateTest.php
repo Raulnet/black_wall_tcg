@@ -11,6 +11,7 @@ use App\Core\Session\Entity\SeatController;
 use App\Core\Session\Entity\SessionStatus;
 use App\Plugin\Riftbound\Entity\CardRiftbound;
 use App\Plugin\Riftbound\Game\AwaitingKind;
+use App\Plugin\Riftbound\Game\Battlefield;
 use App\Plugin\Riftbound\Game\Boardgame;
 use App\Plugin\Riftbound\Game\CardInstance;
 use App\Plugin\Riftbound\Game\Phase;
@@ -43,9 +44,10 @@ use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
  * **Aucune carte du corpus ne devient jouable avec la tranche 1**, et c'est mesuré plutôt que
  * supposé : sur les 242 capacités activées des artefacts, **97 ont un coût standard** (Energy /
  * Power seuls) et **deux seulement** portent un effet que ce moteur compile — les deux capacités de
- * `Renata Glasc, Mastermind` (sfd-088-221) et de son tirage jumeau. Or cette carte porte une
- * **troisième** capacité, `static` (« *Use my abilities only while I'm at a battlefield* », une
- * 377.2.b), donc `#tout-ou-rien` la refuse entière et rien ne l'amène sur un plateau.
+ * `Renata Glasc, Mastermind` (sfd-088-221) et de son tirage jumeau. Cette carte porte une
+ * **troisième** ligne (« *Use my abilities only while I'm at a battlefield* », une 377.2.b), lue
+ * depuis la task-167 comme la condition d'usage de ses deux activées (`UseMyAbilitiesShape`
+ * `#toutes-mes-capacites`) : la source est donc posée à un **Battlefield**.
  *
  * Ce fichier la **pose** donc directement à la Base, comme `GameSessionChoiceTest` pose sa
  * résolution suspendue. Ce que ça mesure reste réel : la capacité activée est celle du corpus, son
@@ -166,7 +168,7 @@ final class GameSessionActivateTest extends WebTestCase
         self::assertNull($item['card'], 'rule 401.1 : « *no card to represent it* »');
         self::assertNotNull($item['source'], 'la carte qui la PORTE, elle, est nommée');
         self::assertSame(self::SOURCE, $item['source']['cardId']);
-        self::assertSame('base:0', $item['source']['location'], 'elle n’a pas bougé (377.3.a.1)');
+        self::assertSame('battlefield:0', $item['source']['location'], 'elle n’a pas bougé (377.3.a.1)');
         self::assertSame('pending', $item['status'], 'rule 400 / 329.1');
 
         // 403.1.a — le reste-à-payer est celui du texte de la capacité, pas celui de la carte.
@@ -227,7 +229,7 @@ final class GameSessionActivateTest extends WebTestCase
      * La reprise passe par le **même** `unplay:{instance}` qu'une carte, et la garde par ressource
      * d'`AddAbilities` `#undo` s'y applique telle quelle — c'est ce que le ⚖️ demandait de vérifier
      * plutôt que de supposer : les runes tapées reviennent parce que leur produit est encore dans le
-     * pool, et la source n'a jamais bougé de la Base.
+     * pool, et la source n'a jamais bougé de son Battlefield.
      */
     public function test_declining_to_pay_undoes_the_activation_and_returns_the_runes(): void
     {
@@ -246,8 +248,11 @@ final class GameSessionActivateTest extends WebTestCase
         self::assertSame(AwaitingKind::Discretionary->value, $projection['awaiting']['kind'], 'la Main Phase revient');
         self::assertFalse($projection['state']['closed'], 'rule 310.1');
 
-        $source = $this->cardOnBase($projection, self::SOURCE);
-        self::assertNotNull($source, 'rule 377.3.a.1 : la source n’a jamais quitté la Base');
+        self::assertStringContainsString(
+            sprintf('"cardId":"%s"', self::SOURCE),
+            (string) json_encode($projection['battlefields']),
+            'rule 377.3.a.1 : la source n’a jamais quitté son Battlefield',
+        );
 
         $rune = $this->cardOnBase($projection, self::RUNE);
         self::assertNotNull($rune);
@@ -851,8 +856,13 @@ final class GameSessionActivateTest extends WebTestCase
     {
         $board = Boardgame::newDuel('m-activate-http', 'Seat zero', 'Seat one', rngSeed: 909);
 
-        // 380 — la source est sur le Board, à la Base. C'est ce que le montage simule.
-        $board->player(0)->base->add($this->instance(0, self::SOURCE, ZoneId::Base));
+        // 380 / 377.2.b — la source est sur le Board, à un Battlefield : « *Use my abilities only
+        // while I'm at a battlefield* » (task-167). C'est ce que le montage simule.
+        $board->setBattlefields([
+            new Battlefield(new CardInstance('bf:0', 'ogn-278-298', 0, 0, ZoneId::Battlefield)),
+            new Battlefield(new CardInstance('bf:1', 'ogn-278-298', 1, 1, ZoneId::Battlefield)),
+        ]);
+        $board->battlefieldAt(0)->units->add($this->instance(0, self::SOURCE, ZoneId::Battlefield));
 
         // Assez de runes Mind pour payer 1 Energy + 1 Power Mind, et une de plus pour que la
         // reprise ait quelque chose à rendre.
