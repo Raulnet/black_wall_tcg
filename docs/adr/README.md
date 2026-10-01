@@ -2,7 +2,7 @@
 
 Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make adr-index`). Un ADR par décision, numéroté chronologiquement par date de décision, corps mot pour mot — la forme est décrite dans [0000](0000-format-des-adr.md).
 
-**108 ADR.**
+**109 ADR.**
 
 | N° | Date | Statut | Titre |
 |---|---|---|---|
@@ -114,3 +114,4 @@ Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make ad
 | [0105](0105-le-comportement-du-cpu-se-choisit-a-la-creation.md) | 2026-09-30 | acceptée | Le comportement du CPU se choisit à la création d'une partie |
 | [0106](0106-schema-1-72-le-power-depense-ce-tour.md) | 2026-10-01 | acceptée | Schéma 1.72 — le Power dépensé ce tour |
 | [0107](0107-schema-1-73-le-controle-borne-par-la-source-et-la-capacite-accordee.md) | 2026-10-01 | acceptée | Schéma 1.73 — le contrôle borné par la source et la capacité accordée |
+| [0108](0108-schema-1-74-banni-avec-et-la-capacite-d-une-unite.md) | 2026-10-01 | acceptée | Schéma 1.74 — banni avec, et la capacité d'une unité |

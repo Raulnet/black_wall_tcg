@@ -193,3 +193,10 @@ quatre, les deux paires et le verdict e2e :
 retire quand la source n'est plus sur le Board et rend le contrôle, puis la 323.7 rappelle l'objet chez son
 contrôleur. Une source partie avant la résolution ne prend rien. Schéma 1.73, [ADR 0107](../../../../../docs/adr/0107-schema-1-73-le-controle-borne-par-la-source-et-la-capacite-accordee.md).
 Mesure : [task-169](../../../../../docs/tasks/task-169-zaun-punk-deathgrip-rally-the-troops-et-les-sept-suivantes-de-sfd.md#mesures).
+
+<a id="banni-avec"></a>
+**« *BANISHED WITH THIS* » EST UNE PROVENANCE** (427.3, 427.3.a, 395, 397, task-170 — `The Zero Drive`). Toute instruction
+de bannissement note l'objet dont elle vient sur la carte bannie (`CardInstance` `#banni-par`, schéma 1.74) ; un
+changement de zone l'efface. « *Banish this* » est un coût de la source (`ActivationCost::Banish`, sans provenance).
+« *Play all units banished with this* » joue chacune au même rang, une case par carte, dans l'ordre des Bannissements
+(`PlayCard` `#chaque-carte-bannie`). Mesure : [task-170](../../../../../docs/tasks/task-170-rabadons-deathcrown-grandmaster-at-arms-counter-strike-et-les-sept-suivantes-de-sfd.md#mesures).

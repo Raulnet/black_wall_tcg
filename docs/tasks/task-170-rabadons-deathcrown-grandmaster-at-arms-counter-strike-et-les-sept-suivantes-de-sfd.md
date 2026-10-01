@@ -129,3 +129,181 @@ suivante. `[Reaction]` écrit.
 ## Sortie attendue
 
 −10 textes SFD (13 impressions). Un schéma possible (le Prevent, ⚖️ n°1).
+
+## Livrée
+
+Worktree `agent-task-170`, **opus-moteur**, 2026-10-01. **Les dix textes du dossier entrent, et le reliquat de la 167
+avec eux** (`The Zero Drive`, `Sivir, Ambitious` ×2) ; `Rabadon's Deathcrown` et `Shurelya's Requiem` sont réellement
+équipables. SFD refusées 25 → **10**, couverture 182 / 763 / 235 → **185 / 784 / 211** ([`#couverture-170`](#couverture-170)).
+Schéma d'état **1.74** ([ADR 0108](../adr/0108-schema-1-74-banni-avec-et-la-capacite-d-une-unite.md)) ; CardAst inchangé
+(2.167), trois artefacts changent ; `EffectDictionary` : `amount` facultatif sur `create_object`.
+
+- **T1 — les Equipment.** `Rabadon's Deathcrown`, `Shurelya's Requiem` : un Effect Text est honoré quand chaque capacité
+  écoute OU est une passive appliquée sous attachement (`EffectTextPassive` `#lue-depuis-lattache`, 136.2.b, 718.3, 434.4)
+  — le Bonus Damage (713, 714 : `BonusDamage` lit la section d'un objet attaché) et une passive amie sans « *I* » ni
+  condition (`RiftboundPrintedCharacteristics::friendlyGrants()`, `[Ganking]` 810 aux unités « *here* ») ; la grammaire
+  consomme « *(while this is attached)* », qui redit la 136.2.b. `Grandmaster at Arms` : les deux bouts d'une attache
+  décrits (434.3), le Top-Most désigné à un rang propre, l'Equipment par son état d'Attachement (`TargetState::Attached`
+  / `Detached`, 718.1 ; 434.1.f par `Attach`).
+- **T2 — les Legends et leurs jetons.** `Emperor of the Sands`, `Prodigal Explorer` : une condition d'usage sur le
+  registre du tour (`ActivationRestriction::TurnHistory`, 377.2.b ; une carte jouée se lit à sa finalisation, 419.4.b ;
+  deux ciblages ennemis par des sorts ou des capacités d'UNITÉS, 355.6, le fait `cause_unit`). `Arise!` : un token par
+  Equipment, compté à l'exécution (`#des-tokens-comptes`), puis « *ready two of them* » parmi les créés
+  (`#n-des-tokens-crees`, 359.3.e.14). `Chem-Baroness` : « *you or an ally* » se lit « *you* » en Duel (483.2.a,
+  `#toi-ou-un-allie`), « *your Gold [Add] an additional [1]* » près du Victory Score (`ResourceBonus`,
+  `#ladd-et-son-bonus`, 194.3.a — « *your score* » `OpponentIsNearVictory` `#ton-score`). `Blade Dancer` : « *you may
+  exhaust me and pay [A]* » est UN coût de base optionnel composé (383.3.b, 356.7, `#le-may-porte-les-deux-couts`).
+- **T3 — Riposte, Counter Strike et le reliquat.** `Riposte` : « *counter that spell* » / « *give that unit* »
+  redisent leur antécédent par son type (`#redit-lobjet-lie`, `#le-type-qui-departage`) ; le montant est le coût
+  d'Énergie imprimé du sort lié (206), lu après le contre. `Counter Strike` (⚖️ n°1 en A) : un Replacement retardé
+  consommé au premier dégât (`DelayedInstruction` `#prevenir-le-prochain-degat`, `DamagePrevention` `#le-prochain-degat`
+  — 437.7, 437.1.b.2, 437.4, 437.5.b), Prevent Value entière ou All. `The Zero Drive` (⚖️ n°1 de la 167 en A) : la
+  provenance d'un bannissement (`CardInstance` `#banni-par`, 427.3, 427.3.a, 395, 397), « *Banish this* » en coût
+  (`ActivationCost::Banish`), « *Banish me* » visant le porteur mort (`#me-est-le-porteur`, 136.2.d, 808.1.c), le jeu de
+  chaque unité bannie avec lui en ignorant ses coûts (`PlayCard` `#chaque-carte-bannie`, 419.3, 356.1.b.1). `Sivir,
+  Ambitious` (⚖️ n°3 de la 167 en A) : « *that much* » est l'excédent noté au Conquer (465.2.c.4, `DerivedAmount`
+  `#le-nombre-du-fait`) — la grammaire le réécrit (`AstAssembler::thatMuchIsTheComparedAmount()`) —, la condition
+  d'excédent relevée dans la Condition (383.2.a.1, `#lexcedent-assigne`).
+- **T4 — la mesure** ([`#cpu-170`](#cpu-170)) : 0 gel sur 210 parties.
+- **T5 — la documentation.** Schéma 1.74 et ADR 0108 ; `.agent/` du plugin par ancre ; aucun JS.
+
+<a id="ecarts-170"></a>
+### Écarts au cadrage, nommés
+
+1. **Un seul commit de code pour T1 → T3** : le compilateur, l'exécuteur et `PlayCard` portent les trois tranches.
+2. **Numéros** : relus au `grep -nE "^NNN\."`. Le cadrage cite **103** pour le Duel de `Chem-Baroness` (c'est le
+   contenu d'un deck) : la règle est la **483.2.a** (« *if a player is alone or on a team* »). Le dépôt cite **383.1.b**
+   pour « *events that have occurred earlier in the turn* » (`EventOccurredThisTurn`, `EventOccurredConditionShape`) :
+   la 383.1.b de ce règlement parle de « *the [Nth] time* », et aucune règle ne porte la phrase citée — ce que la task
+   écrit cite la **377.2.b** et la **419.4.b** ; l'existant est **nommé et non réécrit**. De même, la phrase que le dépôt
+   cite sous **363** (« *Passive Abilities are Abilities that apply as long as their source is on the board* ») n'existe
+   pas : la 363 est un titre, la règle est la **365.1** (citée par `ResourceBonus`).
+3. **⚖️ n°1 (Counter Strike) ne monte aucun schéma** : l'entrée retardée `first` / `this_turn` existe depuis la 1.38 et sa
+   charge utile se recompile depuis la carte. Le schéma 1.74 vient de la provenance d'un bannissement, du fait
+   `cause_unit` et des clefs d'item `created:{rang}:{n}` / `banished_*`.
+4. **Entrées en avance ou par ricochet** : `Emperor of the Sands` sfd-247 (171) — « *Sand Soldiers you play have
+   [Weaponmaster]* » et « *Your Sand Soldiers have* » sont équivalents, la 821.2 ne donnant au mot-clef aucune fonction
+   hors du jeu ; `Gloomist` ×3 (« *you or an ally hold* ») ; `Piltover Enforcer` ×3 et `Trapping Grounds` (la condition
+   d'excédent relevée — 383.2.a.1, la déclenchée ne part plus quand elle est fausse) ; `Ravenbloom Prefect` (« *you may
+   banish me* », `ActivationCost::Banish`) ; `Tools of Empire` (« *that unit* », `#le-type-qui-departage`).
+5. **Effect Text — lu depuis l'attaché** (`EffectTextPassive` `#deux-controleurs`) : un attaché qui change de contrôleur
+   sans son porteur (718.5.e, 718.5.f) lirait « *your* » sur le mauvais siège ; aucune carte ne les sépare après un
+   `[Equip]`. « *Me* » d'Effect Text n'est le porteur que pour sa propre mort ; « *When I conquer, buff me* »
+   (`sfd-108-221`) vise encore l'attaché — un défaut antérieur, nommé, qui demanderait que l'item porte le porteur.
+6. **`Grandmaster at Arms` attache un Equipment dont l'Effect Text n'est pas honoré** : le garde `#effect-text-honore`
+   vise l'`[Equip]`, pas une attache par effet (`Relentless Pursuit`, `Azir` l'ont déjà). Nommé.
+7. **`Arise!`** : une seule case pour les N tokens (la 439.2.b.1 en pose une par objet ; les N sont identiques, la
+   stance de `Bard` à la 169) ; « *ready two of them* » prépare les deux premiers créés (identiques), sans question.
+8. **`The Zero Drive`** : les unités bannies avec lui se jouent dans l'ordre des Bannissements, la règle n'en écrivant
+   aucun. **Le CPU rejoue un `[Equip]` sans effet** (434.1.g, l'Equipment déjà sur son porteur) : 274 activations
+   d'`[Equip]` du Zero Drive en 24 parties, 58 de `Shurelya's Requiem` en 6 — une décision de `deck_plan`, consignée et
+   non corrigée (ADR 0065 : la politique vient du plan, pas d'une task de mécanique).
+9. **`Counter Strike`** : l'entrée retardée s'applique avant les Prevent Values suivies (la 370.2 laisserait choisir) ;
+   elle n'est pas comptée dans `units[].prevent` (`plateau.md` `#le-prochain-degat-a-lecran`).
+10. **`Chem-Baroness`** : le Bonus d'`[Add]` est une analogie nommée (`ResourceBonus` `#une-analogie-nommee`, la 712-715
+    étant réservée au Deal) ; « *Gold* » est un NOM de token (187.5), reconnu par la carte du corpus qui le décrit.
+11. **`Prodigal Explorer`** : un choix re-posé par la 754 (`ChainProcess::announceNewTargets()`) ne porte pas `cause_unit`.
+12. **`Blade Dancer`** : seul l'épuisement de SOI est replié dans le coût ; `Deceiver` (« *you may discard 1 and exhaust
+    me* ») garde sa forme.
+13. **Vocabulaire** : `EffectDictionary.create_object` gagne un `amount` facultatif (« *one or more game objects* ») —
+    l'`ExecutableEffectTest` tient l'accord entre le dictionnaire et `takesAmount()`.
+14. **Écran** : aucune question neuve — la case des tokens et des unités rejouées est l'arrêt `location`, le coût de
+    `Blade Dancer` un oui/non. Zéro ligne de JS ; une remontée dans `plateau.md`.
+15. **Les listes** : `Riposte` est au main deck de `Fiora Champion Deck` et n'y est jamais jouée par `deck_plan` (mesure
+    identique) ; `Arise!` ×3 et `Emperor of the Sands` (Legend) dans `Azir Emperor` ; `Shurelya's Requiem` dans `Ornn
+    Poro Attack Force` ; `The Zero Drive` ×3 dans `Rumble Mecha Zero Battering Ram` (paire ajoutée à la mesure).
+
+## Mesures
+
+<a id="releve-170"></a>
+### Le relevé d'entrée — `main` `c6f622c8`, avant toute ligne de code
+
+Couverture 182 / 763 / 235 ; refusées OGN 0 / OGS 0 / SFD 25 / UNL 115 / VEN 95 ; les dix textes du dossier sous les
+refus que le cadrage nomme, `Rabadon` et `Shurelya` exécutables avec leur `[Equip]` refusé. 4 022 tests PHP, schéma 1.73.
+
+<a id="couverture-170"></a>
+### La couverture — `make effects-coverage`, et par Set (`var/set-coverage.php`)
+
+| | avant (`main` `c6f622c8`) | après |
+|---|---|---|
+| jouables avec effet / exécutables sans effet / refusées | 182 / 763 / 235 | **185 / 784 / 211** |
+| OGN (avec effet · sans effet · refusées) | 84 · 269 · 0 | 84 · 269 · 0 |
+| OGS | 9 · 15 · 0 | 9 · 15 · 0 |
+| SFD | 42 · 220 · 25 | **45 · 232 · 10** |
+| UNL | 26 · 147 · 115 | **26 · 154 · 108** |
+| VEN | 21 · 112 · 95 | **21 · 114 · 93** |
+
+Comparaison carte à carte des deux `var/set-coverage.json` — **24 cartes entrent** :
+
+| Set | Cartes |
+|---|---|
+| SFD (avec effet) | `Arise!`, `Counter Strike`, `Riposte` |
+| SFD (sans effet) | `Grandmaster at Arms`, `Blade Dancer` ×2, `Emperor of the Sands` ×2, `Prodigal Explorer` ×2, `Chem-Baroness` ×2, `The Zero Drive`, `Sivir, Ambitious` ×2 |
+| UNL | `Gloomist` ×3, `Piltover Enforcer` ×3, `Trapping Grounds` |
+| VEN | `Ravenbloom Prefect`, `Tools of Empire` |
+
+`Rabadon's Deathcrown` et `Shurelya's Requiem` restent « exécutables sans effet » (leur effet vit sous attachement) ;
+leur Effect Text est désormais honoré. **CardAst** : 3 artefacts sur 1 180 changent (`sfd-191-221`, `sfd-120-221`,
+`sfd-120a-221`) ; `make ast-report` : un `UNRESOLVED_NODE` d'Effect Text de moins (7 → 6, `Rabadon's Deathcrown`), aucun
+contexte perdu. Les 10 SFD qui restent sont hors de ce dossier.
+
+<a id="cpu-170"></a>
+### Les sept paires CPU — `riftbound:game:measure --no-debug`, `deck_plan`, 30 parties, graines 1..30
+
+Le « avant » est **rejoué** sur le code de `main` `c6f622c8` dans ce worktree, depuis une copie figée (`var/base170`,
+ses artefacts compris). Les jeux se comptent dans `session_decisions` (`play:` / `activate:` acceptés).
+
+| Paire | avant (score / pas / gels) | après (score / pas / gels) | cartes de la task après (fois / parties) |
+|---|---|---|---|
+| `Lux Proving Grounds` / `Garen Proving Grounds` | 12-18 / 21 614 / 0 | **12-18 / 21 614 / 0** — identique | aucune |
+| `Azir Emperor Of The Sands Germany Rocklho` / `Garen` | 0-30 / 13 150 / 0 | **0-30 / 14 030 / 0** | `Emperor of the Sands` activée 116 / 30, `Arise!` 33 / 25 |
+| `Fiora Champion Deck` / `Garen` | 8-22 / 17 607 / 0 | **8-22 / 17 607 / 0** — identique | `Riposte` 0 |
+| `Ornn Poro Attack Force` / `Garen` | 13-17 / 18 542 / 0 | **12-18 / 18 453 / 0** | `Shurelya's Requiem` joué 6 / 6, équipé 58 |
+| `Lux Infinite Combo` / `Garen` | 0-30 / 22 127 / 0 | **0-30 / 22 127 / 0** — identique | aucune |
+| `Leblanc Tempo Primer` / `Garen` | 6-24 / 18 184 / 0 | **6-24 / 18 184 / 0** — identique | aucune |
+| `Rumble Mecha Zero Battering Ram` / `Garen` | 19-11 / 16 688 / 0 | **27-3 / 19 764 / 0** | `The Zero Drive` joué 45 / 26, équipé 274, activée 3 |
+
+**Chaque déplacement a sa carte**, graine par graine :
+
+- **Lux/Garen**, **Fiora/Garen**, **Lux Infinite Combo/Garen**, **Leblanc/Garen** : identiques à l'unité près ; `Riposte`
+  n'est jamais jouée par `deck_plan`.
+- **Azir Emperor/Garen** : même score, aucune graine ne change de vainqueur ; l'activée d'`Emperor of the Sands` (116 fois)
+  et `Arise!` (33) — 880 pas de plus.
+- **Ornn Poro Attack Force/Garen** : 13-17 → 12-18 ; la seule graine déplacée (6, passée à Garen) joue `Shurelya's
+  Requiem` et l'équipe (15 gestes).
+- **Rumble Mecha Zero Battering Ram/Garen** : 19-11 → 27-3 ; les graines 1, 2, 13, 21, 22, 23, 25 et 29 passent à Rumble,
+  toutes avec `The Zero Drive` joué et équipé (10 à 21 gestes) — le porteur est banni à sa mort et rejoué.
+
+**0 gel sur les 210 parties « après »** (et 0 sur les 210 « avant »). **La référence Lux/Garen du plan reste 12-18 /
+21 614.**
+
+<a id="gardes-170"></a>
+### Les gardes d'avant de rendre
+
+| Garde | Résultat |
+|---|---|
+| `make test` | **4 034 tests, OK** (3 notices PHPUnit préexistantes) — 4 022 à l'entrée, +12 (`SpiritforgedRanksOneNinetyOneToTwoHundredSixTest`) ; un test de `RiftboundUseRestrictionTest` remplacé (la forme refusée n'a plus d'occupant) |
+| `make stan` / `make cs-check` | verts ; `phpstan-baseline.neon` inchangé |
+| `make js-check` / `make js-test` | verts (287 tests) ; aucun JS touché |
+| `make test-suites-check` | vert (4 034 = somme des suites) |
+| `make docs-check` / `make moteur-check GAME=riftbound` / `make check-anchors` / `make adr-index` | verts ; 1 947 références, 0 cassée ; pire répertoire 106 709 / 150 000 ; index des ADR régénéré (ADR 0108) |
+| `make rules-check` | vert APRÈS le dernier commit (recensement des citations régénéré en dernier) |
+| `make db-e2e` + `make js-e2e` | **98 passed** (13,2 min) ; `js-e2e-full` non rejoué — aucun plateau pré-monté, aucun JS ne bouge |
+
+Rejouer la mesure : `riftbound:game:measure --no-debug --deck1=… --deck2="Garen Proving Grounds" --runs=30` sur la base de
+dev (`make db`, puis `cache:clear --no-debug`), `docker compose exec -T php php var/set-coverage.php` (la couverture par Set).
+
+## Journal des .agent
+
+- `src/Plugin/Riftbound/.agent/moteur/07-etat-dentree-replacement-retardees.md` — `#le-prochain-degat` (neuve) ;
+- `…/moteur/09-banish-burn-zones-controle.md` — `#banni-avec` (neuve) ;
+- `…/moteur/10-ciblage.md` — `#attacher-deux-decrits`, `#le-type-qui-departage` (neuves) ;
+- `…/moteur/11-conditions-de-plateau.md` — `#un-fait-du-tour` (neuve) ;
+- `…/moteur/12-montants-derives.md` — `#des-tokens-comptes`, `#le-nombre-du-fait`, `#un-add-augmente` (neuves) ;
+- `…/moteur/14-couts-additionnels.md` — `#le-may-porte-les-deux-couts` (neuve) ;
+- `…/moteur/16-grain-du-refus-et-declenchements.md` — `#effect-text-applique`, `#toi-ou-un-allie` (neuves),
+  `#unique-sans-effet` réécrite au présent (l'`[Equip]` de `Rabadon` et `Shurelya` est offert) ;
+- `src/Plugin/Riftbound/.agent/plateau.md` — `#le-prochain-degat-a-lecran` (remontée, zéro JS) ;
+- `src/Plugin/Riftbound/.agent/database.md` — la ligne **1.74** de la table des versions ([ADR 0108](../adr/0108-schema-1-74-banni-avec-et-la-capacite-d-une-unite.md)) ;
+- `src/Plugin/Riftbound/.agent/MOTEUR_INDEX.md`, `docs/adr/README.md` et `docs/rules-citations.md` régénérés ;
+  `.agent/*.md` racine (`@`-importés) : **rien**.

@@ -728,3 +728,9 @@ grisée tant que le pool ne couvre pas. `Immortal Phoenix` porte la même entré
 **CE QUE LA TASK-168 SERT SANS LE MONTRER** : « *cost [1] or [A] less* » (`Irelia, Graceful`, `Ezreal, Prodigy`) se
 choisit en payant — les options de paiement sont la réunion des deux répartitions —, mais le reste-à-payer affiché est le
 coût AVANT la remise. Consigné, zéro ligne de JS ([task-168](../../../../docs/tasks/task-168-temptation-ancient-warmonger-beast-below-et-les-sept-suivantes-de-sfd.md#mesures)).
+
+<a id="le-prochain-degat-a-lecran"></a>
+**CE QUE LA TASK-170 SERT SANS LE MONTRER** : le Prevent de `Counter Strike` (« *the next time that unit would be dealt
+damage this turn, prevent it* ») vit sur une entrée retardée et non sur un effet actif, donc `units[].prevent` ne le
+compte pas — et sa valeur « *All* » n'a pas de chiffre à afficher. La partie le tient ; l'écran ne le dit pas. Consigné,
+zéro ligne de JS ([task-170](../../../../docs/tasks/task-170-rabadons-deathcrown-grandmaster-at-arms-counter-strike-et-les-sept-suivantes-de-sfd.md#mesures)).

@@ -242,3 +242,8 @@ Mesure : [task-166](../../../../../docs/tasks/task-166-tianna-crownguard-bubble-
 Condition, pas de l'Effet ; la grammaire n'en entourait que la première phrase. `AstAssembler::foldPaidCostCondition()`
 replie les suivantes dans la branche, pour `paid_additional_cost` seule (la seule tête qui précède plusieurs phrases au
 corpus : Akshan). Mesure : [task-169](../../../../../docs/tasks/task-169-zaun-punk-deathgrip-rally-the-troops-et-les-sept-suivantes-de-sfd.md#mesures).
+
+<a id="le-may-porte-les-deux-couts"></a>
+**« *YOU MAY EXHAUST ME AND PAY [A] TO …* » EST UN SEUL COÛT DE BASE OPTIONNEL** (383.3.a, 383.3.b, 356.7, task-170 —
+`Blade Dancer`) : la séquence que la grammaire écrit est relue en `cost_gated` optionnel au coût composé
+(`RiftboundEffectCompiler` `#le-may-porte-les-deux-couts`). Mesure : [task-170](../../../../../docs/tasks/task-170-rabadons-deathcrown-grandmaster-at-arms-counter-strike-et-les-sept-suivantes-de-sfd.md#mesures).

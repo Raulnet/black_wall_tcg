@@ -271,5 +271,16 @@ Schéma 1.73, [ADR 0107](../../../../../docs/adr/0107-schema-1-73-le-controle-bo
 **`[UNIQUE]` N'A AUCUN EFFET EN PARTIE** (825.3.a, 825.4, task-169 — `Forgefire Cape`, `Rabadon's Deathcrown`,
 `Shurelya's Requiem`). Le mot-clef rejoint les ignorés du compilateur (`RiftboundEffectCompiler`
 `#unique-est-une-contrainte-de-deck`) ; la contrainte de construction est tenue par `RiftboundDeckLegality`. Les trois
-cartes entrent ; l'`[Equip]` des deux dernières reste refusé tant que leur Effect Text n'est pas honoré
-(`#effect-text-honore`). Mesure : [task-169](../../../../../docs/tasks/task-169-zaun-punk-deathgrip-rally-the-troops-et-les-sept-suivantes-de-sfd.md#mesures).
+cartes entrent avec leur `[Equip]`, leur Effect Text étant honoré (`#effect-text-applique`). Mesure : [task-169](../../../../../docs/tasks/task-169-zaun-punk-deathgrip-rally-the-troops-et-les-sept-suivantes-de-sfd.md#mesures).
+
+<a id="effect-text-applique"></a>
+**UN EFFECT TEXT EST HONORÉ QUAND CHAQUE CAPACITÉ ÉCOUTE OU EST UNE PASSIVE APPLIQUÉE** (136.2.b, 718.3, 434.4, task-170 —
+`Rabadon's Deathcrown`, `Shurelya's Requiem`). Deux familles de passives sont lues depuis l'attaché, qui partage la
+Location du porteur : le Bonus Damage (713) et une passive amie sans « *I* », sans « *other* » et sans condition
+(`EffectTextPassive` `#lue-depuis-lattache`) ; tout autre `static` garde le refus de l'`[Equip]`. « *Me* » dans un
+Effect Text est le porteur pour sa propre mort (136.2.d, 808.1.c — `RiftboundEffectCompiler` `#me-est-le-porteur`) ;
+sous un autre fait il vise encore l'attaché, un écart nommé. Mesure : [task-170](../../../../../docs/tasks/task-170-rabadons-deathcrown-grandmaster-at-arms-counter-strike-et-les-sept-suivantes-de-sfd.md#mesures).
+
+<a id="toi-ou-un-allie"></a>
+**« *YOU OR AN ALLY* » SE LIT « *YOU* »** (383.4.d, 483.2.a, task-170 — `Chem-Baroness`, `Gloomist`) : le moteur ne
+joue que le Duel, où le joueur n'a pas d'allié (`RiftboundEffectCompiler` `#toi-ou-un-allie`). Mesure : [task-170](../../../../../docs/tasks/task-170-rabadons-deathcrown-grandmaster-at-arms-counter-strike-et-les-sept-suivantes-de-sfd.md#mesures).

@@ -217,3 +217,9 @@ la condition est la population de l'attache (`10-ciblage.md#attache-au-designe`)
 1.72, [ADR 0106](../../../../../docs/adr/0106-schema-1-72-le-power-depense-ce-tour.md) — `Sivir, Mercenary`).
 `Player::$powerSpentThisTurn` est tenu par le seul geste qui paie du Power (`spendPowerFor()`) et remis à zéro avec le
 registre du tour ; `PowerSpentThisTurn` le lit sans lire de Might. Mesure : [task-168](../../../../../docs/tasks/task-168-temptation-ancient-warmonger-beast-below-et-les-sept-suivantes-de-sfd.md#mesures).
+
+<a id="un-fait-du-tour"></a>
+**UNE CONDITION D'USAGE PEUT LIRE LE REGISTRE DU TOUR** (377.2.b, 419.4.b, 355.6, task-170 — `Emperor of the Sands`,
+`Prodigal Explorer`) : `ActivationRestriction::TurnHistory` porte un prédicat (`EventOccurredThisTurn`
+`#un-fait-du-siege`) posé à l'offre. Une carte jouée se lit à sa FINALISATION ; un choix se compte par cible, borné à
+la sorte de l'item qui a choisi (le fait `cause_unit`, schéma 1.74). Mesure : [task-170](../../../../../docs/tasks/task-170-rabadons-deathcrown-grandmaster-at-arms-counter-strike-et-les-sept-suivantes-de-sfd.md#mesures).

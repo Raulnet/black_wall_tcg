@@ -231,3 +231,18 @@ cible partie, rien non plus. Aucun schéma. Mesure : [task-168](../../../../../d
 `ContinuousGrant` accepte une population sur un mot-clef à X (`ContinuousGrantShape` `#un-x-compte`) : le produit est
 refait à chaque lecture (`LayersResolver` `#le-compte-dune-passive`), jamais mémorisé — une passive (477.3.b). Mesure :
 [task-168](../../../../../docs/tasks/task-168-temptation-ancient-warmonger-beast-below-et-les-sept-suivantes-de-sfd.md#mesures).
+
+<a id="des-tokens-comptes"></a>
+**« *A TOKEN FOR EACH EQUIPMENT YOU CONTROL* » CRÉE N OBJETS À UN RANG** (439, 359.3.f.4, 355.10.d, task-170 — `Arise!`) : le
+compte se lit à l'exécution, une seule case sert les N (écart nommé), tous sont notés au rang ; « *ready two of them* »
+lit les premiers (`RiftboundEffectCompiler` `#des-tokens-comptes`, `#n-des-tokens-crees`). Mesure : [task-170](../../../../../docs/tasks/task-170-rabadons-deathcrown-grandmaster-at-arms-counter-strike-et-les-sept-suivantes-de-sfd.md#mesures).
+
+<a id="le-nombre-du-fait"></a>
+**« *DEAL THAT MUCH* » LIT LE NOMBRE NOTÉ SUR LE FAIT** (465.2.c.4, 383.2.a.1, task-170 — `Sivir, Ambitious`) : l'excédent
+d'assignation du Conquer (`DerivedAmount` `#le-nombre-du-fait`) ; la condition d'excédent est relevée dans la Condition
+(`TriggerEventConditionShape` `#lexcedent-assigne` — `Piltover Enforcer`, `Trapping Grounds` en profitent). Mesure : [task-170](../../../../../docs/tasks/task-170-rabadons-deathcrown-grandmaster-at-arms-counter-strike-et-les-sept-suivantes-de-sfd.md#mesures).
+
+<a id="un-add-augmente"></a>
+**« *YOUR GOLD [ADD] AN ADDITIONAL [1]* »** (429, 365.1, task-170 — `Chem-Baroness`) : une passive du Board ajoute son
+supplément à chaque `[Add]` dont la source admet sa population (`ResourceBonus` `#une-analogie-nommee`, `EffectExecutor`
+`#ladd-et-son-bonus`). Mesure : [task-170](../../../../../docs/tasks/task-170-rabadons-deathcrown-grandmaster-at-arms-counter-strike-et-les-sept-suivantes-de-sfd.md#mesures).

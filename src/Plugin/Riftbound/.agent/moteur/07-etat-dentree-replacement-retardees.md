@@ -314,3 +314,10 @@ mort à la fois, et une source déjà partie n'est plus balayée. Mesure : [task
 419.4.a, task-169 — `Rally the Troops`, `Nami, Headstrong` en avance). La grammaire écrit `{role: event_param}` sans
 `eventParam` ; le compilateur le lit comme l'objet du fait (`RiftboundEffectCompiler` `#le-it-nu`), celui que
 l'entrée a admis et que l'item porte. Mesure : [task-169](../../../../../docs/tasks/task-169-zaun-punk-deathgrip-rally-the-troops-et-les-sept-suivantes-de-sfd.md#mesures).
+
+<a id="le-prochain-degat"></a>
+**« *THE NEXT TIME THAT UNIT WOULD BE DEALT DAMAGE THIS TURN, PREVENT IT* » EST UN REPLACEMENT RETARDÉ** (437.7, 437.1.b.2,
+437.1.b.1.b, 437.5.b, task-170 — `Counter Strike`). Une entrée retardée `first` / `this_turn` surveille l'unité ; sa
+charge utile est une Prevent Value, entière ou All (`DelayedInstruction` `#prevenir-le-prochain-degat`). Le premier
+dégât la consomme, quelle que soit sa quantité ; une valeur All rend aucune assignation de Combat létale
+(`DamagePrevention` `#le-prochain-degat`). Aucun schéma : l'entrée existe depuis la 1.38. Mesure : [task-170](../../../../../docs/tasks/task-170-rabadons-deathcrown-grandmaster-at-arms-counter-strike-et-les-sept-suivantes-de-sfd.md#mesures).

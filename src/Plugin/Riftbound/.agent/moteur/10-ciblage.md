@@ -362,3 +362,13 @@ restait Pending sans rien à payer (le gel de la graine 1 d'`Azir Emperor`/`Gare
 (`RiftboundEffectCompiler` `#attacher-un-equipment-decrit`), la relation « *same controller* » est celle d'`Angle Shot`,
 et le « you may » se décide à la résolution. Le pas optionnel recopie désormais `attachesToStep` et trois autres champs
 qu'il laissait tomber (`#ce-que-le-you-may-perdait`). Mesure : [task-169](../../../../../docs/tasks/task-169-zaun-punk-deathgrip-rally-the-troops-et-les-sept-suivantes-de-sfd.md#mesures).
+
+<a id="attacher-deux-decrits"></a>
+**« *ATTACH A DETACHED EQUIPMENT YOU CONTROL TO A UNIT YOU CONTROL* »** (434.3, 718.1, task-170 — `Grandmaster at Arms`) :
+le Top-Most est désigné par un pas propre, l'Equipment par le pas d'attache, son état d'Attachement par
+`TargetState::Attached` / `Detached` (`RiftboundEffectCompiler` `#attacher-deux-objets-decrits`). Mesure : [task-170](../../../../../docs/tasks/task-170-rabadons-deathcrown-grandmaster-at-arms-counter-strike-et-les-sept-suivantes-de-sfd.md#mesures).
+
+<a id="le-type-qui-departage"></a>
+**« *COUNTER THAT SPELL AND GIVE THAT UNIT* » REDISENT LEUR ANTÉCÉDENT PAR SON TYPE** (359.3.e.14, 425, task-170 —
+`Riposte`, `Tools of Empire`) : une liaison dont le filtre ne porte que des types est lue comme la liaison seule
+(`RiftboundEffectCompiler` `#le-type-qui-departage`, `#redit-lobjet-lie`). Mesure : [task-170](../../../../../docs/tasks/task-170-rabadons-deathcrown-grandmaster-at-arms-counter-strike-et-les-sept-suivantes-de-sfd.md#mesures).
