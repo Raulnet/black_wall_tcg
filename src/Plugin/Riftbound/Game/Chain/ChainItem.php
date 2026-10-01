@@ -136,6 +136,9 @@ final class ChainItem implements \JsonSerializable
      */
     public const TARGET_CHOICE_PREFIX = 'target';
 
+    /** 359.3.e.14 — {@see self::createdKey()}. */
+    private const CREATED_KEY_PREFIX = 'created';
+
     /**
      * <a id="tues-pour-payer"></a>
      * **356.2.b / 356.4.f — le préfixe des objets TUÉS pour payer un coût additionnel « *any number* »**
@@ -694,6 +697,37 @@ final class ChainItem implements \JsonSerializable
     public static function subsetKey(int $rank): string
     {
         return sprintf('subset:%d', $rank);
+    }
+
+    /**
+     * 359.3.e.14 (task-168) — la clef de TRAVAIL où la résolution NOTE l'objet qu'un `create_token`
+     * cité vient de produire (`EffectExecutor` `#le-token-cite`) : une clef de travail et non une
+     * désignation, parce que la 439.2 crée sans désigner et qu'un `[Repeat]` en recrée un autre.
+     */
+    public static function createdKey(int $rank): string
+    {
+        return sprintf('%s:%d', self::CREATED_KEY_PREFIX, $rank);
+    }
+
+    /**
+     * 390.3.a (task-168) — la clef de TRAVAIL où la résolution NOTE que le rang a JOUÉ sa carte
+     * (419.3, `PlayCard` `#note-le-jeu`), lue par {@see \App\Plugin\Riftbound\Game\Effect\Condition\LimitedPlayWasMade}.
+     */
+    public static function playedKey(int $rank): string
+    {
+        return sprintf('played:%d', $rank);
+    }
+
+    /** Le rang d'une clef {@see self::createdKey()}, ou `null` pour toute autre clef. */
+    public static function createdRank(string $key): ?int
+    {
+        $prefix = self::CREATED_KEY_PREFIX . ':';
+
+        if (!str_starts_with($key, $prefix) || !ctype_digit(substr($key, strlen($prefix)))) {
+            return null;
+        }
+
+        return (int) substr($key, strlen($prefix));
     }
 
     /**

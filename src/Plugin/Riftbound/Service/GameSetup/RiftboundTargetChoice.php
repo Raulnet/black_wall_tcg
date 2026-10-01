@@ -790,6 +790,17 @@ final readonly class RiftboundTargetChoice implements NewChoicesReader
             }
         }
 
+        // 359.3.e.14 (task-168) — l'objet qu'un `create_token` CITÉ vient de produire est rendu au
+        // rang qui l'a créé (`EffectExecutor` `#le-token-cite`) : ce n'est pas une désignation de
+        // l'étape 2, donc il ne remplace jamais une désignation du même rang — aucun rang n'a les deux.
+        foreach ($item->choices() as $key => $value) {
+            $rank = ChainItem::createdRank((string) $key);
+
+            if ($rank !== null && is_string($value) && !isset($byRank[$rank])) {
+                $byRank[$rank] = [$value];
+            }
+        }
+
         $designations = [];
         foreach ($byRank as $rank => $values) {
             ksort($values);

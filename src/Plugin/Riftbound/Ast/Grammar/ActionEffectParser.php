@@ -1631,6 +1631,7 @@ final class ActionEffectParser
             // half twice over; keeping it on the first node alone is what makes
             // report-unparsed count the sentence once.
             $secondAction['_unparsedContext'] = [];
+            $secondAction = $this->rebindSharedOwner($firstAction, $secondAction);
 
             return ['kind' => 'sequence', 'steps' => [$firstAction, $secondAction]];
         }
@@ -2921,5 +2922,36 @@ final class ActionEffectParser
                 ? null
                 : (str_starts_with($symbolToken->canonical, 'rune_') ? substr($symbolToken->canonical, 5) : null),
         ];
+    }
+
+    /**
+     * "Return a friendly unit and an enemy unit to THEIR OWNERS' hands" (Beast Below sfd-132-221,
+     * Star-Crossed unl-128-219, task-168) - the shared trailer is plural: each half goes to the hand
+     * of ITS OWN owner (056.2), so the copied `owner_of_binding` must name the second half's binding,
+     * not the first's. Copying it verbatim sent the enemy unit to the friendly unit's owner.
+     *
+     * @param array<string, mixed> $first
+     * @param array<string, mixed> $second
+     *
+     * @return array<string, mixed>
+     */
+    private function rebindSharedOwner(array $first, array $second): array
+    {
+        $owner = $first['toZone']['owner'] ?? null;
+        $firstBinding = $first['target']['bindingId'] ?? null;
+
+        if (!is_array($owner) || !is_string($firstBinding)
+            || !in_array($owner['role'] ?? null, ['owner_of_binding', 'controller_of_binding'], true)
+            || ($owner['targetBindingId'] ?? null) !== $firstBinding
+            || ($second['target']['bindingId'] ?? null) !== null
+        ) {
+            return $second;
+        }
+
+        $secondBinding = preg_replace('/_1$/', '_2', $firstBinding);
+        $second['target']['bindingId'] = $secondBinding === $firstBinding ? $firstBinding . '_2' : $secondBinding;
+        $second['toZone']['owner']['targetBindingId'] = $second['target']['bindingId'];
+
+        return $second;
     }
 }

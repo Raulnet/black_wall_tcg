@@ -44,8 +44,9 @@ final class PlayEffectShapeTest extends KernelTestCase
     {
         // 359.3 (task-161) — un sort joué en résolution est POSÉ et la résolution extérieure PARQUE
         // (`PlayCard` `#un-sort-joue-en-resolution`) : les deux `Kai'Sa, Evolutionary` sont ENTRÉES.
-        // `Fizz, Trickster` bute plus loin, sur sa capacité retardée sans fenêtre (390.2).
-        yield 'Fizz, Trickster' => ['sfd-140-221', 'delayed:scope:none'];
+        // 390.3.a (task-168) — `Fizz, Trickster` est ENTRÉE : « *Recycle that spell after you play it* »
+        // est la forme de Kai'Sa, sous la condition que le rang ait joué (`RiftboundEffectCompiler`
+        // `#apres-lavoir-joue`).
 
         // 424 (task-136) — les QUATRE cartes qui choisissaient « *parmi un lot que `reveal` vient
         // de montrer* » sont ENTRÉES : l'énumérateur existe, et le refus `play:pool_selection`

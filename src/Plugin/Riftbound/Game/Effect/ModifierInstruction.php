@@ -102,7 +102,19 @@ final readonly class ModifierInstruction implements CompiledInstruction
          * (`KeywordsResolver` `#tous-ses-mots-clefs`). `$keyword` est alors `null`.
          */
         public bool $keywordsOfSource = false,
+        /**
+         * <a id="echanger"></a>
+         * **433 — l'ÉCHANGE de la Might des DEUX objets désignés à ce rang** (`Switcheroo`,
+         * task-168) : la différence est arrêtée à l'application, un Increase va à la plus basse et
+         * un Decrease à la plus haute (433.1.b), deux `ActiveEffect` ordinaires
+         * (`EffectExecutor` `#echanger`). `$operation` vaut alors `Increase` par convention.
+         */
+        public bool $swapsTheTwo = false,
     ) {
+        if ($swapsTheTwo && ($layer !== EffectLayer::Arithmetic || $operation !== ModifierOperation::Increase)) {
+            throw new \LogicException('Rule 433.1.a: a swap is two arithmetic effects.');
+        }
+
         if ($keywordsOfSource && ($operation !== ModifierOperation::GrantKeyword || $keyword !== null)) {
             throw new \LogicException('Rule 477.2.a: the keywords of the source are granted, never a named one.');
         }
@@ -134,6 +146,7 @@ final readonly class ModifierInstruction implements CompiledInstruction
             'modifier:%s:%s',
             match (true) {
                 $this->keywordsOfSource => $this->operation->value . ':of_source',
+                $this->swapsTheTwo => 'might:swap',
                 $this->keyword === null => 'might:' . $this->operation->value,
                 default => $this->operation->value . ':' . $this->keyword->value,
             },

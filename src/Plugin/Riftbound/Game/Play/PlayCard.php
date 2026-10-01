@@ -4663,6 +4663,13 @@ final readonly class PlayCard
         // place à la frame parquée, au MÊME rang. Une frame parquée d'une AUTRE résolution reste.
         $game->clearFinishedResolution();
 
+        // <a id="note-le-jeu"></a>
+        // 390.3.a (task-168) — le rang a JOUÉ sa carte, et « *Recycle that spell after you play it* »
+        // le lit ({@see \App\Plugin\Riftbound\Game\Effect\Condition\LimitedPlayWasMade}). Noté au
+        // moment où le sort est posé, sur l'item qui résout : un « *you may* » décliné ou un sort
+        // impayable (419.3.c) ne passent jamais ici.
+        $item->replaceWorkingChoice(ChainItem::playedKey($stepIndex), true);
+
         $this->begin(
             $game,
             $seatIndex,

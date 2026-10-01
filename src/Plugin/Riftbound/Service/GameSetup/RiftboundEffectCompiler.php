@@ -24,6 +24,7 @@ use App\Plugin\Riftbound\Game\Effect\Condition\BoundObjectHasLethalDamage;
 use App\Plugin\Riftbound\Game\Effect\Condition\BoundObjectIsEquipped;
 use App\Plugin\Riftbound\Game\Effect\Condition\BoundObjectMatches;
 use App\Plugin\Riftbound\Game\Effect\Condition\ChampionZoneIsEmpty;
+use App\Plugin\Riftbound\Game\Effect\Condition\LimitedPlayWasMade;
 use App\Plugin\Riftbound\Game\Effect\Condition\OpponentIsNearVictory;
 use App\Plugin\Riftbound\Game\Effect\Condition\SubjectHasState;
 use App\Plugin\Riftbound\Game\Effect\Condition\UnitExists;
@@ -585,6 +586,9 @@ final readonly class RiftboundEffectCompiler
      * `#le-quatorzieme`). Un seul occupant au corpus, `Bellows Breath`.
      */
     private const TARGET_SAME_LOCATION = 'is_at_same_location';
+
+    /** 433 — l'échange (`#echanger`). */
+    private const SWAP_EFFECT = 'swap_values';
 
     /** 464.2.c.3 — « *in combat* », une dérivation et non un état ({@see TargetRequirement} `#en-combat`). */
     private const TARGET_IN_COMBAT = 'is_in_combat';
@@ -1230,6 +1234,15 @@ final readonly class RiftboundEffectCompiler
      */
     private function delayedInto(array $node, string $kind, array &$steps, array &$bindings): void
     {
+        // 390.3.a (task-168) — « *Recycle that spell after you play it* » (`#apres-lavoir-joue`).
+        $recycle = $this->recycleAfterPlay($node, $steps, $bindings);
+
+        if ($recycle !== null) {
+            $this->push($steps, $bindings, $recycle, $node);
+
+            return;
+        }
+
         // <a id="la-liaison-du-dehors"></a>
         // 359.3.e.14 / 392 — « *Take control of an enemy unit … **Lose control of that unit** …
         // at end of turn* » (`Hostile Takeover`) : l'effet retardé nomme l'objet que le SORT a
@@ -7313,6 +7326,15 @@ final readonly class RiftboundEffectCompiler
         if ($kind === 'create_token') {
             $this->push($steps, $bindings, $this->createTokenStep($node), $node);
 
+            // <a id="le-token-cite"></a>
+            // 359.3.e.14 (task-168) — « *Play a … token. You may pay [Y] to ready **it*** » (`Guards!`) :
+            // la liaison du descripteur nomme l'objet que ce rang PRODUIT, et une instruction
+            // suivante la cite. Elle entre dans la table comme celle d'une cible, et l'exécuteur
+            // note l'instance créée à ce rang (`EffectExecutor` `#le-token-cite`).
+            if (is_string($node['bindingId'] ?? null)) {
+                $bindings[$node['bindingId']] = count($steps) - 1;
+            }
+
             return;
         }
 
@@ -7432,6 +7454,14 @@ final readonly class RiftboundEffectCompiler
 
         if ($kind !== 'action') {
             throw new EffectNotCompilable(EffectCompilationRefusal::UnsupportedNode, $kind);
+        }
+
+        // 433 (task-168) — « *Swap the Might of two units …* » n'est pas une Game Action du
+        // vocabulaire des handlers : ce sont DEUX effets de la couche 477.3 (`#echanger`).
+        if (($node['effectId'] ?? null) === self::SWAP_EFFECT) {
+            $this->push($steps, $bindings, $this->swapStep($node, $bindings), $node);
+
+            return;
         }
 
         $node = $this->designateTheBattlefield($node, $steps, $bindings);
@@ -7997,10 +8027,9 @@ final readonly class RiftboundEffectCompiler
      * ## Le `bindingId` du nœud n'entre PAS dans la table des liaisons
      *
      * `push()` ne retient que le `bindingId` d'un **sélecteur de cible** (`#liaisons`), et un
-     * `create_token` n'en porte aucun : le sien nomme l'objet qu'il vient de **produire**, ce qui
-     * n'est pas la cible désignée d'un pas antérieur que la 359.3.e.14 décrit. Une instruction
-     * suivante qui le citerait retombe donc sur le refus ordinaire (`targeting_effect: …:reference`),
-     * c'est-à-dire un refus nommé et jamais un silence.
+     * `create_token` n'en porte aucun : le sien nomme l'objet qu'il vient de **produire**. Il entre
+     * dans la table À PART, par la porte du `create_token` (`#le-token-cite`, task-168), et le pas
+     * le dit à l'exécuteur (`CreatedToken::$cited`).
      *
      * @param array<string, mixed> $node
      *
@@ -8109,6 +8138,8 @@ final readonly class RiftboundEffectCompiler
                 // 439.2 — `null` quand le corpus décrit l'objet : c'est lui qui répond alors, et
                 // deux sources pour une même caractéristique n'auraient aucun arbitre.
                 declared: $declared,
+                // 359.3.e.14 (task-168) — `#le-token-cite`.
+                cited: is_string($node['bindingId'] ?? null),
             ),
             // 439.2.b.1 — la case est une QUESTION (`#ou-le-token-arrive`), et l'arrêt qui la pose
             // est celui de la 449.1 réemployé : même `stage`, même identifiant, aucun schéma.
@@ -12086,6 +12117,118 @@ final readonly class RiftboundEffectCompiler
     }
 
     /**
+     * <a id="echanger"></a>
+     * **433 — « *Swap the Might of two units at the same battlefield this turn* »** (`Switcheroo`,
+     * task-168).
+     *
+     * ```
+     * 433.1.a. Swapping creates two different effects … One that Increases one value and one that
+     *          Decreases the other. These effects last for the duration specified by the effect.
+     * 433.1.b. … determine the difference between these values and then apply an Increase for that
+     *          amount to the lower value … and a Decrease of that amount to the higher value.
+     * ```
+     *
+     * Deux désignations à UN rang (355.14, `#exactement-n`) bornées à une même Location (355.11),
+     * et une instruction de la couche Arithmetic qui les lit ENSEMBLE : la différence est arrêtée à
+     * l'application et retenue (477.3.b) — deux `ActiveEffect` ordinaires, aucun schéma
+     * (`EffectExecutor` `#echanger`). Seule la Might est lue (477.3.a nomme aussi deux coûts) ;
+     * tout autre attribut est refusé par son nom.
+     *
+     * @param array<string, mixed> $node
+     * @param array<string, int>   $bindings
+     *
+     * @throws EffectNotCompilable
+     */
+    private function swapStep(array $node, array $bindings): EffectStep
+    {
+        if (($node['attribute'] ?? null) !== self::MIGHT_ATTRIBUTE || ($node['attributeB'] ?? null) !== null) {
+            throw new EffectNotCompilable(
+                EffectCompilationRefusal::UnsupportedNode,
+                self::SWAP_EFFECT . ':attribute:' . (is_string($node['attribute'] ?? null) ? $node['attribute'] : 'none'),
+            );
+        }
+
+        foreach (['amount', 'source', 'fromZone', 'toZone', 'resource', 'domain'] as $field) {
+            if (($node[$field] ?? null) !== null) {
+                throw new EffectNotCompilable(EffectCompilationRefusal::UnsupportedField, self::SWAP_EFFECT . '.' . $field);
+            }
+        }
+
+        if (($node['_unparsedContext'] ?? []) !== []) {
+            throw new EffectNotCompilable(EffectCompilationRefusal::UnparsedContext, self::SWAP_EFFECT);
+        }
+
+        $quantity = $node['target']['quantity'] ?? null;
+
+        if (($node['target']['determiner'] ?? null) !== 'exactly' || !is_array($quantity) || ($quantity['amount'] ?? null) !== 2) {
+            throw new EffectNotCompilable(EffectCompilationRefusal::TargetingEffect, self::SWAP_EFFECT . ':target:not_two');
+        }
+
+        $instruction = new ModifierInstruction(
+            EffectLayer::Arithmetic,
+            ModifierOperation::Increase,
+            $this->modifierDuration($node, self::SWAP_EFFECT),
+            swapsTheTwo: true,
+        );
+
+        return $this->modifierOn($node, $bindings, $instruction, 0, self::SWAP_EFFECT);
+    }
+
+    /**
+     * <a id="apres-lavoir-joue"></a>
+     * **390.3.a — « *you may play a spell from your trash … **Recycle that spell after you play it*** »**
+     * (`Fizz, Trickster`, task-168).
+     *
+     * ```
+     * 390.3.a. Some Delayed Replacements take the form "then recycle it," or "then banish it," in
+     *          reference to chain items being played by linked abilities or instructions. These are
+     *          short for "if it would leave the chain after becoming a finalized chain item, and
+     *          leaving the chain wasn't instructed by its own execution, perform the specified game
+     *          action instead."
+     * ```
+     *
+     * La grammaire l'écrit comme une capacité retardée sans fenêtre (`delayed`, `scope: null`) sur
+     * le `card_played` de la carte liée. C'est la forme de `Kai'Sa` (`#recycler-le-sort-joue`, 161) :
+     * la frame parquée attend la SORTIE du sort, qui va au Trash (359.3.d), et le rang suivant l'en
+     * recycle — même état final, aucun champ sur le `ChainItem`. Ce que « *after you play it* » ajoute
+     * est une condition : le rang lié doit avoir JOUÉ (359.3.e.14.a, {@see LimitedPlayWasMade}).
+     * Toute autre forme rend `null` et garde le refus de la fenêtre non dite.
+     *
+     * @param array<string, mixed> $node
+     * @param list<EffectStep>     $steps
+     * @param array<string, int>   $bindings
+     *
+     * @throws EffectNotCompilable
+     */
+    private function recycleAfterPlay(array $node, array $steps, array $bindings): ?EffectStep
+    {
+        $bindingId = $this->referencedBinding($node['boundTo'] ?? null, 'target_binding');
+        $rank = $bindingId === null ? null : ($bindings[$bindingId] ?? null);
+        $applied = is_array($node['appliedEffect'] ?? null) ? $node['appliedEffect'] : [];
+
+        if ($rank === null || ($steps[$rank] ?? null)?->effect !== ExecutableEffect::Play
+            || ($node['scope'] ?? null) !== null || ($node['eventId'] ?? null) !== 'card_played'
+            || ($node['quantifier'] ?? null) !== 'first' || ($node['replacesEvent'] ?? null) !== false
+            || ($applied['kind'] ?? null) !== 'action' || ($applied['effectId'] ?? null) !== 'recycle'
+            || $this->referencedBinding($applied['target']['reference'] ?? null, 'target_binding') !== $bindingId
+        ) {
+            return null;
+        }
+
+        // « *that spell* » redit la carte liée : sa description (`cardTypeIds: [spell]`) n'est pas
+        // une restriction de plus, donc le nœud est relu comme le « *Then recycle it* » de Kai'Sa.
+        $applied['target'] = [
+            'bindingId' => null, 'determiner' => self::SELF_DETERMINER, 'quantity' => null, 'filter' => [],
+            'zone' => null, 'reference' => ['role' => 'target_binding', 'targetBindingId' => $bindingId],
+        ];
+
+        return new EffectStep(new ConditionalInstruction(
+            new LimitedPlayWasMade($rank),
+            [$this->step($applied, $bindings, $steps)],
+        ));
+    }
+
+    /**
      * **477.3** — « *A unit gets +N [M] [this turn]* » (`#modifier`).
      *
      * @param array<string, mixed> $node
@@ -15354,7 +15497,7 @@ final readonly class RiftboundEffectCompiler
         // pour tous les nœuds de cible, donc c'est ici qu'un `each` ou une cible unique qui le
         // porterait est refusé par son nom : l'ignorer appliquerait l'instruction à des objets de
         // Locations différentes, c'est-à-dire PLUS que la carte. **Zéro occupant au corpus.**
-        if ($maximum === null && $this->targetGroupsByLocation($target)) {
+        if ($maximum === null && $exactly === null && $this->targetGroupsByLocation($target)) {
             throw new EffectNotCompilable(
                 EffectCompilationRefusal::TargetingEffect,
                 $effectId . ':filter:namedConditions:' . self::TARGET_SAME_LOCATION,

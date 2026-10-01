@@ -2171,6 +2171,12 @@ final class Boardgame implements \JsonSerializable
      * croiseraient au premier token que les deux créeraient (`Recruit` est dans onze listes du
      * corpus). Un compteur unique n'a pas cette question à se poser.
      */
+    /** 439.2 — combien de tokens la partie a créés, sans en consommer un ordinal. */
+    public function tokensCreated(): int
+    {
+        return $this->tokensCreated;
+    }
+
     public function nextTokenOrdinal(): int
     {
         return $this->tokensCreated++;

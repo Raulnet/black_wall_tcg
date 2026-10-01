@@ -183,12 +183,8 @@ final class TheIdentityOfAFactTest extends KernelTestCase
             'unl-215-219' => [EffectCompilationRefusal::UnsupportedTrigger, 'filter.lacksNamedConditions'],
             // **Task-159** — `The Dreaming Tree` (ogn-292-298) a quitté cette liste et ENTRE : le choix
             // note la Location de l'objet (`EventFact` `#le-lieu-du-choix`, schéma 1.66).
-            // 439.2 + 359.3.e.14 — « *Play a token. You may pay [Order] to ready **it*** » : « it »
-            // est l'objet d'un pas antérieur qui le **CRÉE**, et un `create_token` n'inscrit rien
-            // dans la table de la 355.15 — il n'a désigné personne. Ce qui le débloquerait est une
-            // liaison vers un objet créé À L'EXÉCUTION, qui doit de surcroît survivre à l'arrêt de
-            // la 383.3.a.3 posé au rang suivant.
-            'sfd-154-221' => [EffectCompilationRefusal::TargetingEffect, 'ready:determiner:self'],
+            // **Task-168** — `Guards!` (sfd-154-221) a quitté cette liste et ENTRE : l'objet qu'un
+            // `create_token` cité vient de produire est NOTÉ à son rang (`EffectExecutor` `#le-token-cite`).
         ];
 
         foreach ($expected as $cardId => [$refusal, $detail]) {

@@ -107,6 +107,12 @@ final readonly class CreateToken
      * @param PlayLocation $location 439.2.b — la case où l'objet naît. `PlayLocation::base()` est
      *                               le défaut de la 439.2.b pour tout ce que l'effet ne place pas
      */
+    /** 439.2 — l'identifiant d'un token créé, son ordinal dans la partie et la carte qui le décrit. */
+    public static function instanceIdFor(int $ordinal, string $cardId): string
+    {
+        return sprintf('t%d:%s', $ordinal, $cardId);
+    }
+
     public function forSeat(
         Boardgame $game,
         int $seatIndex,
@@ -114,7 +120,7 @@ final readonly class CreateToken
         PlayLocation $location,
     ): CardInstance {
         $card = new CardInstance(
-            instanceId: sprintf('t%d:%s', $game->nextTokenOrdinal(), $token->cardId),
+            instanceId: self::instanceIdFor($game->nextTokenOrdinal(), $token->cardId),
             cardId: $token->cardId,
             ownerIndex: $seatIndex,
             controllerIndex: $seatIndex,

@@ -157,6 +157,11 @@ final readonly class CreatedToken
         public bool $entersReady,
         public array $grantedKeywords = [],
         public ?DeclaredTokenCharacteristics $declared = null,
+        /**
+         * 359.3.e.14 (task-168) — une instruction suivante CITE l'objet créé (« *ready it* »,
+         * `Guards!`) : l'exécuteur note l'instance au rang (`EffectExecutor` `#le-token-cite`).
+         */
+        public bool $cited = false,
     ) {
     }
 }

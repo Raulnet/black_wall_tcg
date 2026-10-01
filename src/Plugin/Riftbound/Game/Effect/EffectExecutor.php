@@ -496,11 +496,20 @@ final readonly class EffectExecutor
             }
 
             $runesBefore = $step->effect === ExecutableEffect::Channel ? $this->runesInRuneDecks($game) : null;
+            $tokensBefore = $step->token?->cited === true ? $game->tokensCreated() : null;
 
             // 390.4 — l'adresse de CET effet accompagne chaque pas, parce qu'un `delayed` en écrit
             // la recette ({@see EffectAddress} `#pourquoi`). Elle est portée par le `CompiledEffect`
             // et non par ce service, qui est `readonly` et réentrant.
             $this->perform($game, $seatIndex, $step, $index, $targets, $sourceInstanceId, $effect->address, $facts, $effect->purpose, $multi, $identity);
+
+            // 359.3.e.14 — `#le-token-cite` : l'instance créée à ce rang est NOTÉE, et lue par les
+            // rangs suivants de cette même boucle comme par une reprise.
+            if ($tokensBefore !== null && $game->tokensCreated() > $tokensBefore) {
+                $created = CreateToken::instanceIdFor($tokensBefore, $step->token->cardId);
+                $this->noteCreated($game, $index, $created, $step);
+                $targets[$index] = $created;
+            }
 
             if ($runesBefore !== null) {
                 // 430.3 — « *as many as possible* » : ce qui a quitté les Rune Decks est ce qui a été
@@ -864,6 +873,13 @@ final readonly class EffectExecutor
         // population que le contrôleur a choisie au lieu d'une que le filtre décrit. Zéro objet
         // fait donc exactement ce que le texte dit — rien, sans erreur —, et le pas n'est pas
         // « ignoré » au sens de la 359.3.e.6 : il n'avait aucune cible à perdre.
+        // 433 (task-168) — les DEUX désignations se lisent ensemble (`#echanger`).
+        if ($step->effect instanceof ModifierInstruction && $step->effect->swapsTheTwo) {
+            $this->swap($game, $step, $step->effect, $multi[$step->boundToStep ?? $index] ?? [], $sourceInstanceId);
+
+            return;
+        }
+
         $designated = $step->requirement?->maximum === null
             ? [$chosen]
             : ($multi[$step->boundToStep ?? $index] ?? []);
@@ -3140,7 +3156,12 @@ final readonly class EffectExecutor
             $stepIndex,
         ));
 
-        $this->createToken->forSeat($game, $seatIndex, $this->describedToken($step), $destination);
+        $this->noteCreated($game, $stepIndex, $this->createToken->forSeat(
+            $game,
+            $seatIndex,
+            $this->describedToken($step),
+            $destination,
+        )->instanceId, $step);
     }
 
     /**
@@ -3166,6 +3187,23 @@ final readonly class EffectExecutor
         }
 
         $this->createToken->forSeat($game, $seatIndex, $this->describedToken($step), PlayLocation::fromId($here));
+    }
+
+    /**
+     * <a id="le-token-cite"></a>
+     * **359.3.e.14 — « *Play a 2 [M] Sand Soldier unit token. You may pay [Y] to ready **it*** »**
+     * (`Guards!`, task-168) : une instruction suivante cite l'objet que ce rang vient de CRÉER. Ce
+     * n'est ni une cible (439.2 crée sans désigner) ni la source, donc le rang lié n'a rien dans la
+     * table figée de l'étape 2 : l'instance créée y est NOTÉE, sur une clef de travail de l'item qui
+     * résout ({@see ChainItem::createdKey()}), et `RiftboundTargetChoice::designationsOn()` la rend au rang du
+     * `create_token` — la table que lisent les reprises d'après une question (le « *you may pay* »
+     * en est une). Seul un descripteur `cited` est noté : aucun autre token n'écrit rien.
+     */
+    private function noteCreated(Boardgame $game, int $index, string $created, EffectStep $step): void
+    {
+        if ($step->token?->cited === true) {
+            $game->topChainItem()?->replaceWorkingChoice(ChainItem::createdKey($index), $created);
+        }
     }
 
     /**
@@ -3759,6 +3797,61 @@ final readonly class EffectExecutor
 
         return $total <= (int) $requirement->totalMightAtMost
             && (!$requirement->sameLocation || count($locations) <= 1);
+    }
+
+    /**
+     * <a id="echanger"></a>
+     * **433 — échanger la Might de deux objets** (`Switcheroo`, task-168).
+     *
+     * ```
+     * 433.1.b. … determine the difference between these values and then apply an Increase for that
+     *          amount to the lower value of the two attributes, and a Decrease of that amount to the
+     *          higher value of the two attributes.
+     * 433.1.c. If both attributes are the same numeric value, Swapping has no effect.
+     * ```
+     *
+     * La différence est lue sur la Might COURANTE (710) au moment d'appliquer et retenue
+     * (477.3.b) : deux `ActiveEffect` ordinaires de la durée écrite, aucun schéma. Un échange suppose
+     * DEUX objets : si l'un a quitté le Board (359.3.e.2), il n'y a plus rien à échanger et
+     * l'instruction est ignorée (359.3.e.6) plutôt qu'appliquée à moitié.
+     *
+     * @param list<string> $designated
+     */
+    private function swap(
+        Boardgame $game,
+        EffectStep $step,
+        ModifierInstruction $instruction,
+        array $designated,
+        ?string $sourceInstanceId,
+    ): void {
+        $cards = array_values(array_filter(array_map(
+            fn (string $id): ?CardInstance => $this->onBoard($game, $step, $id),
+            $designated,
+        )));
+
+        if (count($cards) !== 2) {
+            return;
+        }
+
+        $mights = [$this->might->of($game, $cards[0]) ?? 0, $this->might->of($game, $cards[1]) ?? 0];
+        $difference = abs($mights[0] - $mights[1]);
+
+        if ($difference === 0) {
+            return;
+        }
+
+        [$lower, $higher] = $mights[0] < $mights[1] ? [$cards[0], $cards[1]] : [$cards[1], $cards[0]];
+
+        foreach ([[$lower, ModifierOperation::Increase], [$higher, ModifierOperation::Decrease]] as [$card, $operation]) {
+            $game->addActiveEffect(new ActiveEffect(
+                $sourceInstanceId,
+                $card->instanceId,
+                EffectLayer::Arithmetic,
+                $operation,
+                $difference,
+                $instruction->duration,
+            ));
+        }
     }
 
     private function onBoard(Boardgame $game, EffectStep $step, ?string $chosen): ?CardInstance
