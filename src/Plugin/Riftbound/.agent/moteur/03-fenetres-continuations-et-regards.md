@@ -248,6 +248,13 @@ lot (bornée par « *a unit* », `PoolSelection::$cardTypeIds`), la carte est ba
 Game Action de la task-94, puis jouée depuis le Bannissement (`LimitedPlay::$fromBanishment`, la
 quatrième origine) avec la remise de la 356.4.a. **La grammaire ne bouge pas.**
 
+<a id="piocher-dans-un-lot"></a>
+**ET UNE QUATRIÈME SORTIE : PIOCHER LA CARTE DÉSIGNÉE** (413.1, 416, 108.2.a, task-167 — `Called Shot`) :
+« *Look at the top 2 cards of your Main Deck. Draw one and recycle the other* ». La prise du lot est une pioche — la
+413.1 ne lie la pioche au dessus du deck que par défaut (413.1.a) —, donc `PlayCard::takeFromPool()` la fait par
+`Draw::named()` et l'événement `draw` crie ; ce n'est pas un « you may », l'offre ne porte aucun `keep`
+(`RiftboundEffectCompiler` `#piocher-dans-un-lot`). Mesure : [task-167](../../../../../docs/tasks/task-167-renata-glasc-the-zero-drive-jaull-fish-et-les-sept-suivantes-de-sfd.md#mesures).
+
 <a id="le-lot-dun-autre"></a>
 **LE LOT D'UN AUTRE JOUEUR EST LE LOT DE LA 136, AU DESSUS DU DECK ADVERSE** (424.1, 424.1.a.2, 427.1,
 108.6.a, task-161 — `Blind Fury`). « *Choose one and banish it, then play it* » est normalisé par la

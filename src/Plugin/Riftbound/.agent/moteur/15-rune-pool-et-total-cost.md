@@ -230,6 +230,13 @@ lecture de `DerivedAmountShape` `#le-trash-du-controleur`, relue à chaque calcu
 d'un compte de zone sont une LISTE BLANCHE (type, contrôleur) : `sharesNameWithSource` (`Shadowblade
 Lurker`) est refusé par son nom au lieu d'être ignoré. Mesure : [task-155](../../../../../docs/tasks/task-155-pack-of-wonders-treasure-trove-whirlwind-kayn-obelisk-rhasa-tideturner-zenith-blade-et-twisted-fate.md#mesures).
 
+<a id="compter-les-mighty"></a>
+**UNE REMISE PEUT COMPTER LES UNITÉS [MIGHTY] DU CONTRÔLEUR** (356.4.a, 708, 710, task-167 — `Jaull-Fish`) :
+« *I cost [2] less for each of your [Mighty] units* ». Un `countedBy` dont le filtre porte un prédicat nommé est lu
+par `DerivedAmountShape` (`CostModifierShape` `#compter-les-mighty`), Might permise : la Might COURANTE du Board,
+relue à chaque calcul du coût. Tout autre nom garde son refus (`countedBy:count:filter:named:…`). Mesure :
+[task-167](../../../../../docs/tasks/task-167-renata-glasc-the-zero-drive-jaull-fish-et-les-sept-suivantes-de-sfd.md#mesures).
+
 <a id="une-remise-par-fait-du-tour"></a>
 **« *I COST [1] LESS FOR EACH CARD YOU'VE PLAYED THIS TURN* » COMPTE DES FAITS DU REGISTRE** (356.4, 419.4.b,
 356.4.e, task-164 — `Battering Ram`, `Needlessly Large Yordle`). `CostModifier::$countedEvent`

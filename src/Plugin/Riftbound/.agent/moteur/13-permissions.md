@@ -267,6 +267,15 @@ Seer` prédit donc une fois. Écart nommé, `#817-2-na-pas-doccupant` chez le d�
 son obstacle suivant (`activated:use_restriction:event_occurred`). Somme close et remesures :
 [task-149](../../../../../docs/tasks/task-149-gemcraft-seer-mushroom-pouch-ava-achiever-convergent-mutation-dr-mundo-ekko-heimerdinger-et-malzahar.md#mesures).
 
+<a id="mes-mots-clefs"></a>
+**« *GIVE A FRIENDLY UNIT MY KEYWORDS* » ACCORDE CE QUE LA SOURCE A À L'APPLICATION** (477.2.a, 809.2,
+task-167 — `Kato the Arm`) : ce n'est pas une copie (477.1.b) ; CardAst 2.167 l'écrit `grant_keywords_of`, et
+`ModifierInstruction::$keywordsOfSource` pose un `grant_keyword` ordinaire par mot-clef que
+`KeywordsResolver::grantableKeywordsOf()` rend — imprimé, accordé à durée ou continu, la valeur sommée
+recopiée. Un mot-clef hors de `GrantableKeywords` n'est pas transmis (zéro occupant). « *and +[M] equal to my
+Might this turn* » vise la MÊME unité et retient la Might courante de la source (477.3.b). Mesure :
+[task-167](../../../../../docs/tasks/task-167-renata-glasc-the-zero-drive-jaull-fish-et-les-sept-suivantes-de-sfd.md#mesures).
+
 <a id="une-passive-de-soi"></a>
 **UNE PASSIVE QUI NE VISE QUE SA SOURCE A UN LECTEUR** (363, task-144) : « *If you've discarded a
 card this turn, I have [Assault] and [Ganking]* » (`Raging Soul`) s'accorde une permission de Move,

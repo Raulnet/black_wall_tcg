@@ -190,6 +190,13 @@ et le `then` s'exécute avec X dans le geste même, donc rien n'est stocké. Le 
 X offert : l'aveu `pays_all_it_can` (`RiftboundAdvanceSession` `#payer-tout-ce-quil-peut`, ADR 0065).
 Mesure : [task-158](../../../../../docs/tasks/task-158-albus-ferros-fiora-relentless-storm-baited-hook-viktor-super-mega-death-rocket-monastery-bullet-time-et-noxian-guillotine.md#mesures).
 
+<a id="un-add-a-montant-choisi"></a>
+**UN `[ADD]` AU MONTANT CHOISI RESTE REFUSÉ** (204.3.b, 429.2, 429.2.a, 429.3, task-167 — `Ancient Henge`) :
+« *Pay any amount of Energy to [Add] that much [A]* » a la forme de `#un-montant-choisi`, mais un `[Add]` activé
+résout hors Chain, sans Priority, et s'active pendant un paiement par le geste `add:` qui ne pose aucune question.
+Le servir par la Chain contredirait la 429.2.a : refus `cost_gated:any_amount:add`, jusqu'à ce que le geste
+`add:` porte un montant. Mesure : [task-167](../../../../../docs/tasks/task-167-renata-glasc-the-zero-drive-jaull-fish-et-les-sept-suivantes-de-sfd.md#mesures).
+
 <a id="une-porte-dans-une-branche"></a>
 **UNE PORTE DE COÛT DANS UNE BRANCHE EST REFUSÉE PAR SON NOM** (383.3.a.3, task-159). `Protective Sands`
 (ven-162-166) compilait une porte de coût dans le `then` d'un `conditional`, que `branch()` n'arrête pas :

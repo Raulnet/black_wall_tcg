@@ -14,20 +14,20 @@
 |---|---|---|---|
 | [`01-cycle-de-vie-et-contrat-detat.md`](moteur/01-cycle-de-vie-et-contrat-detat.md) | 8 Ko | ~1965 | 2 |
 | [`02-couts-non-standard-et-origines.md`](moteur/02-couts-non-standard-et-origines.md) | 16 Ko | ~3962 | 10 |
-| [`03-fenetres-continuations-et-regards.md`](moteur/03-fenetres-continuations-et-regards.md) | 29 Ko | ~7222 | 22 |
-| [`04-cout-en-resolution.md`](moteur/04-cout-en-resolution.md) | 18 Ko | ~4445 | 11 |
-| [`05-destinations-modes-et-retrait.md`](moteur/05-destinations-modes-et-retrait.md) | 19 Ko | ~4842 | 15 |
+| [`03-fenetres-continuations-et-regards.md`](moteur/03-fenetres-continuations-et-regards.md) | 30 Ko | ~7387 | 23 |
+| [`04-cout-en-resolution.md`](moteur/04-cout-en-resolution.md) | 19 Ko | ~4606 | 12 |
+| [`05-destinations-modes-et-retrait.md`](moteur/05-destinations-modes-et-retrait.md) | 20 Ko | ~4992 | 16 |
 | [`06-sieges-cpu-et-offre.md`](moteur/06-sieges-cpu-et-offre.md) | 7 Ko | ~1788 | 4 |
 | [`07-etat-dentree-replacement-retardees.md`](moteur/07-etat-dentree-replacement-retardees.md) | 24 Ko | ~5961 | 18 |
 | [`08-cacher-et-face-cachee.md`](moteur/08-cacher-et-face-cachee.md) | 13 Ko | ~3256 | 8 |
 | [`09-banish-burn-zones-controle.md`](moteur/09-banish-burn-zones-controle.md) | 14 Ko | ~3416 | 5 |
-| [`10-ciblage.md`](moteur/10-ciblage.md) | 28 Ko | ~6912 | 25 |
+| [`10-ciblage.md`](moteur/10-ciblage.md) | 28 Ko | ~7062 | 26 |
 | [`11-conditions-de-plateau.md`](moteur/11-conditions-de-plateau.md) | 19 Ko | ~4643 | 13 |
 | [`12-montants-derives.md`](moteur/12-montants-derives.md) | 18 Ko | ~4459 | 14 |
-| [`13-permissions.md`](moteur/13-permissions.md) | 25 Ko | ~6197 | 16 |
+| [`13-permissions.md`](moteur/13-permissions.md) | 26 Ko | ~6391 | 17 |
 | [`14-couts-additionnels.md`](moteur/14-couts-additionnels.md) | 20 Ko | ~5030 | 12 |
-| [`15-rune-pool-et-total-cost.md`](moteur/15-rune-pool-et-total-cost.md) | 18 Ko | ~4441 | 10 |
-| [`16-grain-du-refus-et-declenchements.md`](moteur/16-grain-du-refus-et-declenchements.md) | 19 Ko | ~4627 | 10 |
+| [`15-rune-pool-et-total-cost.md`](moteur/15-rune-pool-et-total-cost.md) | 18 Ko | ~4593 | 11 |
+| [`16-grain-du-refus-et-declenchements.md`](moteur/16-grain-du-refus-et-declenchements.md) | 19 Ko | ~4828 | 11 |
 | [`17-sujet-des-declenchements.md`](moteur/17-sujet-des-declenchements.md) | 25 Ko | ~6162 | 19 |
 | [`18-charge-utile-et-structure-du-tour.md`](moteur/18-charge-utile-et-structure-du-tour.md) | 21 Ko | ~5124 | 10 |
 | [`19-play-en-resolution.md`](moteur/19-play-en-resolution.md) | 13 Ko | ~3203 | 7 |
@@ -63,6 +63,7 @@
 | `#un-sort-du-lot` | [`03-fenetres-continuations-et-regards.md`](moteur/03-fenetres-continuations-et-regards.md#un-sort-du-lot) | UN SORT DU LOT EST OFFERT QUAND IL EST JOUABLE ET PAYABLE | 419, 359, 355.8, 419.1 |
 | `#chaque-joueur-regarde` | [`03-fenetres-continuations-et-regards.md`](moteur/03-fenetres-continuations-et-regards.md#chaque-joueur-regarde) | — | 136, 436, 419, 303.2, 355.15, 303.2.a, 356.1.b, 738 |
 | `#bannir-dans-un-lot` | [`03-fenetres-continuations-et-regards.md`](moteur/03-fenetres-continuations-et-regards.md#bannir-dans-un-lot) | ET UNE TROISIÈME SORTIE : BANNIR, PUIS JOUER | 419.3, 356.4.a |
+| `#piocher-dans-un-lot` | [`03-fenetres-continuations-et-regards.md`](moteur/03-fenetres-continuations-et-regards.md#piocher-dans-un-lot) | ET UNE QUATRIÈME SORTIE : PIOCHER LA CARTE DÉSIGNÉE | 413, 108.2, 413.1, 413.1.a |
 | `#le-lot-dun-autre` | [`03-fenetres-continuations-et-regards.md`](moteur/03-fenetres-continuations-et-regards.md#le-lot-dun-autre) | LE LOT D'UN AUTRE JOUEUR EST LE LOT DE LA 136, AU DESSUS DU DECK ADVERSE | 424, 424.1.a, 427, 108.6, 355, 356.1.b.1, 191, 416.1.c |
 | `#la-branche-reflexe` | [`03-fenetres-continuations-et-regards.md`](moteur/03-fenetres-continuations-et-regards.md#la-branche-reflexe) | « *DO ONE OF THE FOLLOWING BASED ON ITS DOMAIN* » POSE UN CHAIN ITEM DE PLUS | 387.1, 388, 401, 416.1.b, 355.10.d, 402.2 |
 | `#reveler-jusqua` | [`03-fenetres-continuations-et-regards.md`](moteur/03-fenetres-continuations-et-regards.md#reveler-jusqua) | « *REVEAL UNTIL YOU REVEAL A UNIT* » EST UN LOT DONT LA TAILLE SE LIT AU DECK | 431.1, 416.5, 419, 356.1.b.1 |
@@ -81,6 +82,7 @@
 | `#depenser-un-buff-en-resolution` | [`04-cout-en-resolution.md`](moteur/04-cout-en-resolution.md#depenser-un-buff-en-resolution) | « *YOU MAY SPEND A BUFF TO BUFF ME AND READY ME* » : LA TROISIÈME FAMILLE QUI DÉSIGNE | 702.2, 355 |
 | `#des-buffs-depenses` | [`04-cout-en-resolution.md`](moteur/04-cout-en-resolution.md#des-buffs-depenses) | — | 702.2.b, 702, 355 |
 | `#un-montant-choisi` | [`04-cout-en-resolution.md`](moteur/04-cout-en-resolution.md#un-montant-choisi) | « *PAY ANY AMOUNT OF [A] TO DEAL THAT MUCH* » EST UNE PORTE AU MONTANT CHOISI | 204.3, 444, 135.2.e.5, 444.2 |
+| `#un-add-a-montant-choisi` | [`04-cout-en-resolution.md`](moteur/04-cout-en-resolution.md#un-add-a-montant-choisi) | UN `[ADD]` AU MONTANT CHOISI RESTE REFUSÉ | 204.3, 429, 429.2, 429.2.a |
 | `#une-porte-dans-une-branche` | [`04-cout-en-resolution.md`](moteur/04-cout-en-resolution.md#une-porte-dans-une-branche) | UNE PORTE DE COÛT DANS UNE BRANCHE EST REFUSÉE PAR SON NOM | 383.3.a, 162, 166, 340.1 |
 | `#la-seconde-designation` | [`04-cout-en-resolution.md`](moteur/04-cout-en-resolution.md#la-seconde-designation) | LA SECONDE DÉSIGNATION D'UNE PORTE QUI DÉSIGNE DÉJÀ SE FAIT AU RANG D'AVANT LA PORTE | 355, 359.3.e, 419 |
 | `#une-inscription-derriere-une-porte` | [`04-cout-en-resolution.md`](moteur/04-cout-en-resolution.md#une-inscription-derriere-une-porte) | UNE INSCRIPTION SEULE DERRIÈRE UNE PORTE PORTE LE RANG DE LA PORTE | 383.3.a |
@@ -99,6 +101,7 @@
 | `#vers-ou-depuis-la-base` | [`05-destinations-modes-et-retrait.md`](moteur/05-destinations-modes-et-retrait.md#vers-ou-depuis-la-base) | « *MOVE A FRIENDLY UNIT TO OR FROM ITS BASE* » EST UNE BRANCHE DÉTERMINÉE PAR L'ÉTAT | 144.4, 420, 449.1 |
 | `#un-choix-niche` | [`05-destinations-modes-et-retrait.md`](moteur/05-destinations-modes-et-retrait.md#un-choix-niche) | UN `CHOICE` NICHÉ DANS LA SÉQUENCE DE RACINE EST LE MODE DE L'EFFET ENTIER | 355 |
 | `#attacher-entre-deux-designes` | [`05-destinations-modes-et-retrait.md`](moteur/05-destinations-modes-et-retrait.md#attacher-entre-deux-designes) | ATTACHER OU DÉTACHER ENTRE DEUX OBJETS DÉSIGNÉS | 434.1, 435.1.a, 435.4, 434.1.f |
+| `#detacher-une-de-ses-armes` | [`05-destinations-modes-et-retrait.md`](moteur/05-destinations-modes-et-retrait.md#detacher-une-de-ses-armes) | « *THEN DETACH AN EQUIPMENT FROM IT* » DÉSIGNE UN DE SES EQUIPMENT | 435, 435.1.a.1 |
 | `#un-siege-qui-joue-dans-un-showdown` | [`06-sieges-cpu-et-offre.md`](moteur/06-sieges-cpu-et-offre.md#un-siege-qui-joue-dans-un-showdown) | ET IL JOUE DANS UN SHOWDOWN, PAR LE MÊME CHEMIN | 338.1, 347.2, 347.1.a, 355, 355.8, 444, 347 |
 | `#un-siege-qui-repond` | [`06-sieges-cpu-et-offre.md`](moteur/06-sieges-cpu-et-offre.md#un-siege-qui-repond) | UN SIÈGE CPU RÉPOND DANS LA FENÊTRE, ET IL JOUE PAR LE CHEMIN DE L'HUMAIN. | 338.1.a.4, 355.8, 444, 813.1.c.1, 336, 310.2, 425, 355.9.a, 355.9.c, 330.1 |
 | ### Ce que l'OFFRE porte, et ce qu'elle refuse | [`06-sieges-cpu-et-offre.md`](moteur/06-sieges-cpu-et-offre.md) | exécuter | 353, 340 |
@@ -159,6 +162,7 @@
 | `#un-sort-ou-une-capacite` | [`10-ciblage.md`](moteur/10-ciblage.md#un-sort-ou-une-capacite) | « *COUNTER AN ENEMY SPELL OR ABILITY THAT CHOOSES A FRIENDLY UNIT OR GEAR* » | 425.1, 355.9.a, 383.4.b, 377.3.a.1 |
 | `#une-legende` | [`10-ciblage.md`](moteur/10-ciblage.md#une-legende) | « *READY OR EXHAUST A LEGEND* » | 355.9.a, 355.10 |
 | `#attache-au-designe` | [`10-ciblage.md`](moteur/10-ciblage.md#attache-au-designe) | « *ONE OF ITS EQUIPMENT* » | 818, 355 |
+| `#equipee` | [`10-ciblage.md`](moteur/10-ciblage.md#equipee) | « *CHOOSE AN EQUIPPED FRIENDLY UNIT* » | 818 |
 | `#le-plafond-dun-objet-du-board` — ### Un objet du Board se borne aussi par son coût IMPRIMÉ (206, 185.3.a.1) | [`10-ciblage.md`](moteur/10-ciblage.md#le-plafond-dun-objet-du-board) | — | — |
 | `#compter-comparer-exister` — ### Une condition de plateau COMPTE, COMPARE, CONSTATE — ou QUALIFIE un objet LIÉ (task-84, task-127) | [`11-conditions-de-plateau.md`](moteur/11-conditions-de-plateau.md#compter-comparer-exister) | Une existence EST un compte `≥ 1` | 430.1, 476, 355.9, 108.7, 142.4.b, 355, 740.1.a, 444, 356.7, 419.4, 383.1.b, 812.1.c (+1) |
 | `#une-carte-face-cachee` | [`11-conditions-de-plateau.md`](moteur/11-conditions-de-plateau.md#une-carte-face-cachee) | ET UNE EXISTENCE PEUT PORTER SUR UNE FACEDOWN ZONE | 107.3, 107.3.e, 190.2, 107.3.c, 107.3.f |
@@ -197,6 +201,7 @@
 | `#une-population-bornee-par-un-etat` | [`13-permissions.md`](moteur/13-permissions.md#une-population-bornee-par-un-etat) | ET UNE POPULATION DE PASSIVE SE BORNE PAR UN ÉTAT | 185, 185.1, 476 |
 | `#le-tag-dune-population` | [`13-permissions.md`](moteur/13-permissions.md#le-tag-dune-population) | ET UNE POPULATION DE PASSIVE SE BORNE PAR UN TAG | 150, 363, 821.1.c, 137.3, 137.3.a, 807.2, 718.5.f, 476 |
 | `#un-mot-clef-accorde-a-une-population` | [`13-permissions.md`](moteur/13-permissions.md#un-mot-clef-accorde-a-une-population) | UN MOT-CLEF ACCORDÉ À UNE POPULATION A UN LECTEUR | 477, 477.2.b, 817, 810, 822, 108.7, 476, 817.2 |
+| `#mes-mots-clefs` | [`13-permissions.md`](moteur/13-permissions.md#mes-mots-clefs) | « *GIVE A FRIENDLY UNIT MY KEYWORDS* » ACCORDE CE QUE LA SOURCE A À L'APPLICATION | 477.2, 809, 477.1.b, 477.3.b |
 | `#une-passive-de-soi` | [`13-permissions.md`](moteur/13-permissions.md#une-passive-de-soi) | UNE PASSIVE QUI NE VISE QUE SA SOURCE A UN LECTEUR | — |
 | `#ne-pas-subir-de-degats` | [`13-permissions.md`](moteur/13-permissions.md#ne-pas-subir-de-degats) | « *I DON'T TAKE DAMAGE* » EST UN PREVENT « *ALL* » TENU PAR UNE PASSIVE | 437.1.b.1, 437.5.a |
 | `#accelerer-hors-de-la-main` | [`13-permissions.md`](moteur/13-permissions.md#accelerer-hors-de-la-main) | `[ACCELERATE]` ACCORDÉ HORS DE LA MAIN EST UNE PERMISSION DE JEU | 805.2, 805, 419.1, 356.1.b |
@@ -224,6 +229,7 @@
 | `#la-remise-imprimee-sur-une-activation` | [`15-rune-pool-et-total-cost.md`](moteur/15-rune-pool-et-total-cost.md#la-remise-imprimee-sur-une-activation) | ET LA CAPACITÉ REMISE SON PROPRE COÛT | 356.4, 356.4.a, 131, 358.2, 809.1.c, 402.2, 355.15, 476, 821.1.c.2 |
 | `#une-remise-par-tag` | [`15-rune-pool-et-total-cost.md`](moteur/15-rune-pool-et-total-cost.md#une-remise-par-tag) | UNE REMISE PAR TAG, ET UNE REMISE SOUS UN FAIT DU TOUR | 150, 356.4, 383.1 |
 | `#compter-le-trash` | [`15-rune-pool-et-total-cost.md`](moteur/15-rune-pool-et-total-cost.md#compter-le-trash) | UNE REMISE PEUT COMPTER LE TRASH DU CONTRÔLEUR | 356, 108.2, 358.2 |
+| `#compter-les-mighty` | [`15-rune-pool-et-total-cost.md`](moteur/15-rune-pool-et-total-cost.md#compter-les-mighty) | UNE REMISE PEUT COMPTER LES UNITÉS [MIGHTY] DU CONTRÔLEUR | 356.4 |
 | `#une-remise-par-fait-du-tour` | [`15-rune-pool-et-total-cost.md`](moteur/15-rune-pool-et-total-cost.md#une-remise-par-fait-du-tour) | « *I COST [1] LESS FOR EACH CARD YOU'VE PLAYED THIS TURN* » COMPTE DES FAITS DU REGISTRE | 356, 419.4, 356.4, 419.4.b |
 | `#grain-action` — ### Le grain d'un refus est l'ACTION, jamais la carte | [`16-grain-du-refus-et-declenchements.md`](moteur/16-grain-du-refus-et-declenchements.md#grain-action) | « Jamais silencieusement faux » est le principe | 351.1 |
 | `#trois-engine-facts-de-moins` | [`16-grain-du-refus-et-declenchements.md`](moteur/16-grain-du-refus-et-declenchements.md#trois-engine-facts-de-moins) | IL RESTE DEUX `EngineFact`, et la task-87 en a retiré TROIS le même jour | 355.8, 416, 413, 809.1.c, 356.2, 399, 319.6, 124.1, 421, 107.3.e, 424, 440 (+3) |
@@ -232,6 +238,7 @@
 | `#le-legion` | [`16-grain-du-refus-et-declenchements.md`](moteur/16-grain-du-refus-et-declenchements.md#le-legion) | `[Legion]` (812) EST LA TROISIÈME DEPENDENT ABILITY, ET SA CONDITION SE LIT AU REGISTRE DU TOUR | 812, 812.1.c, 812.2, 419.4, 425, 329, 329.3, 400, 812.3 |
 | `#le-legion-hors-dune-declenchee` | [`16-grain-du-refus-et-declenchements.md`](moteur/16-grain-du-refus-et-declenchements.md#le-legion-hors-dune-declenchee) | LE MÊME PRÉDICAT SERT UNE REMISE ET UNE ACTIVÉE | 812.1, 356.4.a, 377.2.b |
 | `#la-borne-en-queue-deffet` | [`16-grain-du-refus-et-declenchements.md`](moteur/16-grain-du-refus-et-declenchements.md#la-borne-en-queue-deffet) | « *USE THIS ABILITY ONLY WHILE I'M AT A BATTLEFIELD* » EST UNE TROISIÈME CONDITION D'USAGE | 377.2, 390.4, 812.3 |
+| `#toutes-mes-capacites` | [`16-grain-du-refus-et-declenchements.md`](moteur/16-grain-du-refus-et-declenchements.md#toutes-mes-capacites) | « *USE MY ABILITIES ONLY WHILE I'M AT A BATTLEFIELD* » BORNE TOUTES LES ACTIVÉES DE LA CARTE | 377.2 |
 | `#lamplificateur` | [`16-grain-du-refus-et-declenchements.md`](moteur/16-grain-du-refus-et-declenchements.md#lamplificateur) | UNE PASSIVE PEUT AJOUTER UN DÉPART, ET C'EST UN `PendingTrigger` DE PLUS | 383, 383.3.d, 363, 808.1.d, 469.2, 469.1, 740.1.a, 383.3, 808.2.a |
 | `#au-dela-du-plafond` | [`16-grain-du-refus-et-declenchements.md`](moteur/16-grain-du-refus-et-declenchements.md#au-dela-du-plafond) | AU-DELÀ DU PLAFOND, L'OFFRE SE RÉDUIT ET NE LÈVE PLUS | 383.3.d |
 | `#le-controleur-de-lobjet-tue` | [`16-grain-du-refus-et-declenchements.md`](moteur/16-grain-du-refus-et-declenchements.md#le-controleur-de-lobjet-tue) | « *KILL A UNIT AT A BATTLEFIELD. ITS CONTROLLER DRAWS 2* » : DEUX INSTRUCTIONS LIÉES | 359.3.e, 359.3.e.14, 355.10, 355.10.d |

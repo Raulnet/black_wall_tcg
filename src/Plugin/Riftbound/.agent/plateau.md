@@ -490,6 +490,11 @@ lisent sur le BoardPlayer depuis la task-177 (`#une-valeur-de-prevent`). **Reste
 `Rumble, Hotheaded` désigne à l'étape 2 se désigne dans le tiroir comme toute candidate, sans bulle qui dise
 « *le Mech que vous jouerez si vous recyclez* ».
 
+<a id="piocher-dans-un-lot-au-navigateur"></a>
+**CE QUE LA TASK-167 SERT SANS LE MONTRER** : la prise de `Called Shot` est une PIOCHE dans le lot regardé — la
+question est servie sous la forme existante du choix dans un lot, sans libellé qui dise « *piocher* » plutôt que
+« *jouer* ». Consigné, zéro ligne de JS ([task-167](../../../../docs/tasks/task-167-renata-glasc-the-zero-drive-jaull-fish-et-les-sept-suivantes-de-sfd.md#mesures)).
+
 <a id="le-bannissement-na-aucune-case"></a>
 **LE BANNISSEMENT A SON TIROIR** (task-177, ⚖️ n°10) : un `offcanvas` À PART du Trash (`#banishment`,
 `banishment.js`), ouvert par un bouton du bandeau qui porte le compte des deux sièges ; `seats[i].banishment`

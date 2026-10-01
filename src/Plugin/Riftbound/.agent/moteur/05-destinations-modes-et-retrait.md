@@ -237,3 +237,10 @@ s'attache au Top-Most désigné à un autre rang, ou à la SOURCE (`attachesChos
 détacher ne défait que le lien avec CE Top-Most, ou le lien courant quand la carte n'en nomme aucun (`Veiled
 Temple`). `EffectExecutor` `#lier-deux-designes` passe par `Attach::perform()` (434.1.f). Écrit une fois pour
 `Azir`, `Strike Down`, `Relentless Pursuit`, `Grandmaster at Arms`, `Forge of the Fluft`. Mesure : [task-164](../../../../../docs/tasks/task-164-against-the-odds-angle-shot-battering-ram-et-les-sept-suivantes-de-sfd.md#mesures).
+
+<a id="detacher-une-de-ses-armes"></a>
+**« *THEN DETACH AN EQUIPMENT FROM IT* » DÉSIGNE UN DE SES EQUIPMENT** (435, 435.3, task-167 — `Strike Down`) :
+un `detach` dont la cible est « *an Equipment* » et le Top-Most un rang lié devient une désignation bornée par
+`attachedToStep` (`10-ciblage.md#attache-au-designe`), faite à l'étape 2 et non à la résolution (écart nommé,
+celui d'`Azir`) ; une unité qui n'en porte plus à la résolution ne détache rien (435.1.a.1). Mesure :
+[task-167](../../../../../docs/tasks/task-167-renata-glasc-the-zero-drive-jaull-fish-et-les-sept-suivantes-de-sfd.md#mesures).

@@ -136,3 +136,152 @@ Ornn, Blacksmith (« reveal a gear from among them and draw it »), sans le reve
 
 −10 textes SFD (13 impressions). Un schéma probable (la provenance d'un bannissement, ⚖️ n°1 ; la
 durée liée à une source, ⚖️ n°2), un seul ADR pour la task si les deux montent ensemble.
+
+## Livrée
+
+Worktree `agent-task-167`, commits `Task-167 T1` → `T5`, **opus-moteur**, 2026-10-01. **Six textes sur dix entrent
+(sept impressions sur treize) — dont un déjà entré au lancement** ; les quatre textes de la tranche 3 et le reliquat de
+la 166 gardent un refus NOMMÉ : SFD refusées 58 → **52**, couverture 173 / 735 / 272 → **175 / 739 / 266**
+([`#couverture-167`](#couverture-167)).
+
+- **Au lancement** (`main` `7ad5d7eb`), `Jax, Unrelenting` ×2 était entré par la task-165 : constaté, et l'attache de
+  son `[Weaponmaster]` crie bien vers sa déclenchée (`SpiritforgedRanksEightyEightToOneTwentyTwoTest`).
+- **T1 — Renata, Jaull-Fish, Called Shot.** `Renata Glasc, Mastermind` ×2 : « *Use my abilities only while I'm at a
+  battlefield* » n'est pas une passive mais la condition d'usage de ses deux activées (`UseMyAbilitiesShape`,
+  `ActivationRestriction::AtABattlefield`, 377.2.b). `Jaull-Fish` : la remise compte « *your [Mighty] units* » par
+  `DerivedAmountShape` (`CostModifierShape` `#compter-les-mighty`, 708, 710). `Called Shot` : la prise du lot regardé est
+  une pioche de la carte désignée (`#piocher-dans-un-lot`, 413.1).
+- **T2 — l'équipement.** `Strike Down` : la grammaire lit « *an equipped unit* » `is_equipped`
+  (`TargetRequirement::$equipped`, 818.3), l'unité frappe de sa Might (417.6.b.3, déjà lu par `DerivedAmountShape`),
+  puis un de SES Equipment est détaché (`#detacher-une-de-ses-armes`, 435). `Kato the Arm` : CardAst **2.167**,
+  `grant_keywords_of` remplace `become_copy_of`/`keywords_only` (477.1.b contre 477.2.a), les deux moitiés visent la
+  même unité, et chaque mot-clef que la source a à l'application devient un `grant_keyword`
+  (`KeywordsResolver::grantableKeywordsOf()`) ; « *+[M] equal to my Might* » se lit par `DerivedAmountShape`.
+- **T3 — rien n'entre** : `The Zero Drive`, `Akshan, Mischievous`, `Sivir, Ambitious` ×2 et `Bard, Mercurial` ×3
+  gardent leur refus, tenu par un test (écarts n° 3 à 6).
+- **T4 — la mesure** ([`#couverture-167`](#couverture-167), [`#cpu-167`](#cpu-167), [`#gardes-167`](#gardes-167)).
+- **T5 — la documentation.** Aucun schéma d'état, aucun ADR : ce qui est posé est un `ActiveEffect` `grant_keyword`
+  ordinaire, une condition d'usage recompilée et un drapeau de ciblage. Le CardAst monte à 2.167 (une opération).
+
+### Écarts au cadrage, nommés
+
+1. **Numéros** : tous relus au `grep -nE "^NNN\."`. La 471.1 lue au texte : « *Score 1 point* » de Renata est un Gain
+   de la 194.1.c par une activée — la 469 ne connaît que deux Scores (Conquer, Hold) —, donc `Tianna Crownguard`
+   (`PassivePermission::ScorePoints`, 166) ne l'interdit pas et la 471.1.a.1 l'exempte des restrictions du Final Point.
+2. **`Ancient Henge` garde un refus, renommé** `cost_gated:sequence:resource` → `cost_gated:any_amount:add`
+   (`#un-add-a-montant-choisi`) : la porte de `Bullet Time` est une question posée par un item de la Chain, or un
+   `[Add]` activé résout dès sa finalisation, hors Chain et sans Priority (429.2, 429.2.a), et s'active pendant un
+   paiement par le geste `add:` (429.3), qui ne pose aucune question. Le servir par la Chain contredirait la 429.2.a.
+3. **`The Zero Drive` garde `activated_cost:banish`** — ⚖️ n°1 tranché en A, **non posé** : la provenance d'un
+   bannissement (427.3, un champ d'état et son ADR), le coût « *Banish this* », le jeu de CHAQUE unité bannie par cet
+   objet en ignorant ses coûts (une question de Location par unité) et le `[Deathknell]` de l'Effect Text qui bannit le
+   porteur au nom du gear sont quatre chantiers ; aucun n'est écrit à moitié.
+4. **`Akshan, Mischievous` garde `move:to:base:owner:controller`** — ⚖️ n°2 tranché en A, **non posé** : le Move d'un
+   gear ENNEMI vers la Base du lanceur (`MoveZoneShape` ne dépose qu'à la Base du contrôleur de l'objet), le contrôle
+   borné par la présence de la source (390.5.b, un champ d'état), et la grammaire range la condition « *if you paid
+   the additional cost* » autour du seul Move alors qu'elle porte sur les trois instructions.
+5. **`Sivir, Ambitious` ×2 garde `optional:deal_damage`** — ⚖️ n°3 tranché en A, **non posé** : l'excès (465.2.c.4)
+   n'est noté nulle part à l'assignation, et la grammaire écrit « *that much* » `chosen_amount` au lieu du montant noté.
+6. **`Bard, Mercurial` ×3 garde `move:to:battlefield:filter:is_open`** (reliquat de la 166) : une population
+   « *any number of your units* » dans la branche d'un `conditional`, vers une case bornée par la 170.11.c.
+7. **Deux défauts antérieurs, trouvés et corrigés** : `BoundObjectIsEquipped` (165) comparait le tag `'Equipment'`
+   à l'`originId` `equipment` que `PrintedCharacteristics::tagsOf()` rend — « *If it's equipped* » d'`Azir` ne répondait
+   jamais oui ; `LayersResolver::keywordValueOf()` ne sommait que les `[Deflect]` accordés, quel que soit le mot-clef
+   demandé (un `[Assault]` accordé n'entrait pas dans « *equal to my [Assault]* », 164).
+8. **Strike Down — l'Equipment détaché se désigne à l'étape 2**, pas à la résolution (435.3) : l'écart d'`Azir` et
+   de `Rumble`.
+9. **Kato — un mot-clef imprimé hors de `GrantableKeywords` ne serait pas transmis** : Kato n'imprime que `[Deflect]`,
+   accordable (809.2). Zéro occupant.
+10. **Descend d'une couche** : `Deathgrip` (SFD, `modifier:amount:stat_ref` → `targeting_effect excludes:self:on_spell`),
+    parce qu'un montant `stat_ref` d'un `modifier` est désormais lu.
+11. **Les listes du cadrage** : `Lux Infinite 1` porte Renata au SIDEBOARD — la paire mesurée est `Lux Infinite Combo`.
+    Le CPU `deck_plan` ne lance jamais `Strike Down` (0 sur 30) ; aucune liste ne porte `Kato`, `Called Shot` ni
+    `Ancient Henge` : leur chemin est tenu par le test de moteur.
+12. **Écrans** : la pioche du lot de `Called Shot` est servie sous la forme existante du choix dans un lot
+    (`plateau.md#piocher-dans-un-lot-au-navigateur`, zéro ligne de JS).
+
+## Mesures
+
+<a id="releve-167"></a>
+### Le relevé d'entrée — `main` `7ad5d7eb`, avant toute ligne de code
+
+Couverture 173 / 735 / 272 ; refusées OGN 0 / OGS 0 / SFD 58 / UNL 117 / VEN 97. `Jax, Unrelenting` ×2 exécutable ;
+les neuf autres textes et `Bard, Mercurial` ×3 sous le refus que le lancement nommait. 3 995 tests PHP.
+
+<a id="couverture-167"></a>
+### La couverture — `make effects-coverage`, et par Set (`var/set-coverage.php`)
+
+| | avant (`main` `7ad5d7eb`) | après |
+|---|---|---|
+| jouables avec effet / exécutables sans effet / refusées | 173 / 735 / 272 | **175 / 739 / 266** |
+| OGN (avec effet · sans effet · refusées) | 84 · 269 · 0 | 84 · 269 · 0 |
+| OGS | 9 · 15 · 0 | 9 · 15 · 0 |
+| SFD | 34 · 195 · 58 | **36 · 199 · 52** |
+| UNL | 25 · 146 · 117 | 25 · 146 · 117 |
+| VEN | 21 · 110 · 97 | 21 · 110 · 97 |
+
+Comparaison carte à carte des deux `var/set-coverage.json` — **8 cartes changent**, toutes nommées :
+
+| Verdict | Cartes |
+|---|---|
+| entrent (6 impressions) | `Renata Glasc, Mastermind` ×2, `Jaull-Fish`, `Called Shot`, `Strike Down`, `Kato the Arm` |
+| change de nom de refus | `Ancient Henge` (`cost_gated:sequence:resource` → `cost_gated:any_amount:add`) |
+| descend d'une couche | `Deathgrip` (`modifier:amount:stat_ref` → `excludes:self:on_spell`) |
+| gardent leur refus | `The Zero Drive`, `Akshan, Mischievous`, `Sivir, Ambitious` ×2, `Bard, Mercurial` ×3 |
+
+**CardAst** : 2 artefacts sur 1 180 changent (`sfd-107-221`, `sfd-112-221`), aucune renumérotation ; `make ast-report`
+identique.
+
+<a id="cpu-167"></a>
+### Les paires CPU — `riftbound:game:measure --no-debug`, `deck_plan`, 30 parties, graines 1..30
+
+Le « avant » est **rejoué** sur le code de `main` `7ad5d7eb` dans ce worktree. Les jeux et les activations se comptent
+dans `session_decisions` (`play:` / `activate:` acceptés).
+
+| Paire | avant (score / pas / gels) | après (score / pas / gels) | cartes de la task après (fois / parties) |
+|---|---|---|---|
+| `Lux Proving Grounds` / `Garen Proving Grounds` | 12-18 / 21 614 / 0 | **12-18 / 21 614 / 0** — identique | aucune |
+| `Lux Infinite Combo` / `Garen Proving Grounds` | 0-30 / 21 406 / 0 | **0-30 / 21 480 / 0** | `Renata` jouée 29 / 29, activée 1 / 1 |
+| `Fiora Champion Deck` / `Garen Proving Grounds` | 10-20 / 17 536 / 0 | **8-22 / 17 607 / 0** | `Jaull-Fish` 6 / 6, `Strike Down` 0 |
+
+**Chaque déplacement a sa carte.** Lux/Garen ne joue aucune carte que la task ouvre : identique à l'unité près. Dans
+`Lux Infinite Combo`, `Renata` — refusée avant, **jouée 29 fois** après — n'est activée qu'une fois, à un Battlefield
+(377.2.b). Avant, aucune décision `play:` ne la nomme, et trois activations sont pourtant relevées dans une partie :
+le chemin qui l'a posée sur le Board n'est pas identifié ici — nommé, non creusé (hors périmètre). Dans `Fiora Champion Deck`,
+`Jaull-Fish` entre six fois ; `Strike Down` n'est jamais lancé par `deck_plan`. **0 gel sur 180 parties** (30/30
+terminées partout).
+
+**La référence Lux/Garen du plan reste 12-18 / 21 614.** `Lux Infinite Combo`/Garen devient 0-30 / 21 480,
+`Fiora Champion Deck`/Garen 8-22 / 17 607.
+
+<a id="gardes-167"></a>
+### Les gardes d'avant de rendre
+
+| Garde | Résultat |
+|---|---|
+| `make test` | **4 004 tests, OK** (3 notices PHPUnit préexistantes) — 3 995 à l'entrée, +9 : `SpiritforgedRanksEightyEightToOneTwentyTwoTest` |
+| `make stan` / `make cs-check` | verts ; `phpstan-baseline.neon` inchangé |
+| `make js-check` / `make js-test` | verts (287 tests) ; aucun JS touché |
+| `make ast-report` | identique : 2 artefacts changent |
+| `make test-suites-check` | vert (4 004 = somme des suites) |
+| `make db-e2e` + `make js-e2e` | **98 passed** (13,5 min) — aucune spec ne touche aux cartes de la task |
+| `make docs-check` / `make moteur-check GAME=riftbound` / `make check-anchors` / `make adr-index` | verts ; 0 ancre cassée ; index des ADR sans diff |
+| `make rules-check` | vert APRÈS le dernier commit (recensement des citations régénéré en dernier) |
+
+Rejouer la mesure : `riftbound:game:measure --no-debug --deck1=… --deck2=… --runs=30` sur la base de dev (`make db`,
+puis `cache:clear --no-debug`), `docker compose exec -T php php var/set-coverage.php` (la couverture par Set).
+
+## Journal des .agent
+
+- `src/Plugin/Riftbound/.agent/moteur/16-grain-du-refus-et-declenchements.md` — `#toutes-mes-capacites` (neuve) ;
+- `…/moteur/15-rune-pool-et-total-cost.md` — `#compter-les-mighty` (neuve) ;
+- `…/moteur/03-fenetres-continuations-et-regards.md` — `#piocher-dans-un-lot` (neuve) ;
+- `…/moteur/10-ciblage.md` — `#equipee` (neuve) ;
+- `…/moteur/05-destinations-modes-et-retrait.md` — `#detacher-une-de-ses-armes` (neuve) ;
+- `…/moteur/13-permissions.md` — `#mes-mots-clefs` (neuve) ;
+- `…/moteur/04-cout-en-resolution.md` — `#un-add-a-montant-choisi` (neuve) ;
+- `src/Plugin/Riftbound/.agent/plateau.md` — `#piocher-dans-un-lot-au-navigateur` (neuve, consignée, zéro JS) ;
+- `src/Plugin/Riftbound/.agent/database.md` : **rien** — aucun schéma d'état ne monte (1.71) ; CardAst 2.167 ;
+- `src/Plugin/Riftbound/.agent/MOTEUR_INDEX.md` et `docs/rules-citations.md` régénérés ;
+- `.agent/*.md` racine (`@`-importés) : **rien**.
+

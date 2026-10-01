@@ -332,6 +332,13 @@ borne la population aux cartes attachées à l'objet du rang lié. « *If it's e
 Equipment to me* » compile en UNE attache vers la source d'au plus un Equipment : une unité non équipée n'offre
 aucune candidate. Écart nommé : la désignation se fait à l'étape 2. Mesure : [task-165](../../../../../docs/tasks/task-165-lonely-poro-royal-entourage-emperors-divide-et-les-sept-suivantes-de-sfd.md#mesures).
 
+<a id="equipee"></a>
+**« *CHOOSE AN EQUIPPED FRIENDLY UNIT* »** (818.3, task-167 — `Strike Down`) : `TargetRequirement::$equipped`,
+lu par `RiftboundTargetView` sur les cartes attachées de l'instant et leur tag (`equipment`, l'`originId`). La
+grammaire écrit « *equipped* » `is_equipped` sur une population d'unités (le lexique fond « *equipped* » et
+« *attached* » en un seul token ; le type de la tête les sépare), `is_attached` sur une population de gears.
+Mesure : [task-167](../../../../../docs/tasks/task-167-renata-glasc-the-zero-drive-jaull-fish-et-les-sept-suivantes-de-sfd.md#mesures).
+
 <a id="le-plafond-dun-objet-du-board"></a>
 ### Un objet du Board se borne aussi par son coût IMPRIMÉ (206, 185.3.a.1)
 

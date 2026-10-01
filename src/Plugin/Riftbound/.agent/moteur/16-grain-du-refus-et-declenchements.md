@@ -178,6 +178,15 @@ une autre condition d'usage est refusée sous `activated:dependent_keyword:legio
 n'a aucun occupant lisible. Somme close des huit et remesures CPU :
 [task-111](../../../../../docs/tasks/task-111-legion.md#mesures).
 
+<a id="toutes-mes-capacites"></a>
+**« *USE MY ABILITIES ONLY WHILE I'M AT A BATTLEFIELD* » BORNE TOUTES LES ACTIVÉES DE LA CARTE** (377.2.b,
+task-167 — `Renata Glasc, Mastermind`) : la grammaire l'écrit en passive (`restrict_permission:
+activate_my_abilities`, `while_condition: is_at_battlefield` sur la source) ; ce n'est pas une passive mais la
+condition d'usage de chaque activée, posée en `ActivationRestriction::AtABattlefield` par `activations()`
+(`UseMyAbilitiesShape`). Le compilateur et `RiftboundPrintedCharacteristics::readRestrictions()` l'écartent des
+passives ; une capacité qui porterait déjà une autre condition n'est pas offerte (zéro occupant). Mesure :
+[task-167](../../../../../docs/tasks/task-167-renata-glasc-the-zero-drive-jaull-fish-et-les-sept-suivantes-de-sfd.md#mesures).
+
 <a id="lamplificateur"></a>
 **UNE PASSIVE PEUT AJOUTER UN DÉPART, ET C'EST UN `PendingTrigger` DE PLUS** (383.1, task-122,
 ⚖️ n°2 option A) : « *Your [Deathknell] effects trigger an additional time* » (`Karthus, Eternal`),
