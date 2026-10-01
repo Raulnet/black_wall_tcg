@@ -55,4 +55,15 @@ enum AbilitySection: string
      * doit relire.
      */
     case EffectText = 'effect_text';
+
+    /**
+     * <a id="accordee"></a>
+     * **477.2.a — une capacité ACCORDÉE, écrite entre guillemets dans le texte d'une autre carte**
+     * (« *This turn, that unit has "When I conquer, you may move me to my base"* », `Relentless
+     * Pursuit`, task-169, schéma 1.73). L'item porte l'`instanceId` de l'objet qui A la capacité —
+     * sa source (383.4) — et le TEXTE se relit sur la carte qui l'a accordée (`borrowedCardId`) ; le
+     * rang est celui du pas qui l'accorde dans l'effet de cette carte
+     * ({@see \App\Plugin\Riftbound\Service\GameSetup\RiftboundEffectCompiler} `#accordee`).
+     */
+    case Granted = 'granted';
 }

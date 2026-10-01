@@ -511,6 +511,7 @@ final readonly class RiftboundPlayCardAction
             ),
             $this->targets->chosenOn($item),
             $destination,
+            $this->targets->designationsOn($item),
         );
 
         return new TurnTaskOutcome(

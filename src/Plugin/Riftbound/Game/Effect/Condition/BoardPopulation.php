@@ -167,11 +167,22 @@ final readonly class BoardPopulation
         $candidates = [];
 
         if (!$requirement->atBattlefield) {
-            foreach ($game->players() as $player) {
+            foreach ($game->players() as $owner => $player) {
+                // 141.1.a.1 / 740.1.a (task-169) — « *in your base* » : la Base du siège qui pose
+                // la question ({@see TargetRequirement} `#dans-une-base`).
+                if ($requirement->baseOwner?->admits($seatIndex, $owner) === false) {
+                    continue;
+                }
+
                 foreach ($player->base->cards() as $card) {
                     $candidates[] = $card;
                 }
             }
+        }
+
+        // 141.1.a.1 — une population bornée aux Bases ne balaie aucun Battlefield.
+        if ($requirement->atBase) {
+            return $candidates;
         }
 
         foreach ($game->battlefields() as $battlefield) {

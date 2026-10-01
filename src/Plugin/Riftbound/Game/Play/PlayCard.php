@@ -4282,7 +4282,8 @@ final readonly class PlayCard
      * liste peut être contournée, une règle non. La destination doit appartenir à ce que la 446.1
      * laisse viser depuis l'origine COURANTE de l'unité.
      *
-     * @param array<int, string> $targets 355.15 — les cibles figées, comme pour une reprise
+     * @param array<int, string>       $targets      355.15 — les cibles figées, comme pour une reprise
+     * @param array<int, list<string>> $designations 355.13 — toutes les désignations, par rang
      *
      * @throws TurnRuleViolationException 449.1 / 446.1 — rien n'attend, pas ce siège, ou une case
      *                                    que la 446.1 n'autorise pas
@@ -4293,6 +4294,8 @@ final readonly class PlayCard
         CompiledEffect $effect,
         array $targets,
         PlayLocation $destination,
+        // 355.13 (task-169) — toutes les désignations, par rang (`EffectExecutor` `#n-objets-une-case`).
+        array $designations = [],
     ): void {
         $suspended = $this->assertNamingALocation($game, $seatIndex);
         $item = $game->topChainItem()
@@ -4393,6 +4396,7 @@ final readonly class PlayCard
             $targets,
             $item->instanceId,
             $destination,
+            $designations,
         );
         $game->answerSuspendedResolution();
     }

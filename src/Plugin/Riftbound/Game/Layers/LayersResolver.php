@@ -1330,7 +1330,7 @@ final readonly class LayersResolver implements UnitMight
                 // pour la raison d'`arithmetic()` : le jour où `ModifierOperation` gagne un `case`,
                 // c'est ici que l'analyse statique le dit — et elle l'a fait, à la task-76.
                 ModifierOperation::GrantKeyword, ModifierOperation::RestrictPermission, ModifierOperation::SetTrait,
-                ModifierOperation::Prevent => false,
+                ModifierOperation::Prevent, ModifierOperation::GainControl, ModifierOperation::GrantAbility => false,
             };
 
             if ($applies) {

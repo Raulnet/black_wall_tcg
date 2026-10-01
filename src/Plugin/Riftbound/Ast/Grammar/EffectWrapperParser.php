@@ -2459,9 +2459,19 @@ final class EffectWrapperParser
         $killTarget['bindingId'] = $bindingId;
         $ofKilledUnit = TargetNodeFactory::forReference(['role' => 'target_binding', 'targetBindingId' => $bindingId]);
 
+        // 355.16 (task-169) - "Kill a friendly unit to give +[M] equal to its Might to ANOTHER
+        // friendly unit" (Deathgrip): "another" is relative to the unit this same sentence kills,
+        // not to the spell's source - a spell has no source on the Board (740.1.a), and the
+        // TargetPhraseParser's default 'self' would exclude nothing. The relation is the one
+        // Dragon's Rage already writes: target_binding to the earlier object.
+        $target = $targetMatch['target'];
+        if (($target['filter']['excludes'] ?? null) === ['role' => 'self']) {
+            $target['filter']['excludes'] = ['role' => 'target_binding', 'targetBindingId' => $bindingId];
+        }
+
         $effect = [
             'kind' => 'modifier', 'layer' => 'arithmetic', 'operation' => 'increase',
-            'target' => $targetMatch['target'], 'attribute' => $stat,
+            'target' => $target, 'attribute' => $stat,
             'amount' => ['kind' => 'stat_ref', 'stat' => $stat, 'of' => $ofKilledUnit, 'aggregation' => null],
             'grantedKeywordId' => null,
             'duration' => $duration,

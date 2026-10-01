@@ -5551,8 +5551,9 @@ final class RiftboundEffectCompilerTest extends TestCase
      * **740.1.a — « *move a friendly unit … to base* » se dérive**, le contrôleur de l'unité amie
      * et celui de la capacité étant le même siège (task-83 T2, `#a-base-est-la-sienne`).
      *
-     * **Et une cible qui n'est PAS amie garde son refus** : « base » y aurait deux lectures, et le
-     * corpus écrit `controller_of_binding` quand il veut nommer celle de l'objet déplacé.
+     * **Et une cible qui n'est PAS amie va à la Base du LANCEUR** (task-169, `Akshan, Mischievous`) :
+     * le corpus écrit `controller_of_binding` quand il veut nommer celle de l'objet déplacé, donc
+     * `controller` n'a plus qu'une lecture, « *your base* » (`#vers-ta-base`).
      */
     public function test_a_move_to_base_derives_only_when_the_moved_unit_is_friendly(): void
     {
@@ -5573,11 +5574,9 @@ final class RiftboundEffectCompilerTest extends TestCase
 
         $this->artifact('movebaseenemy', [$this->spellEffect($enemy)]);
 
-        $this->assertRefused(
-            'movebaseenemy',
-            EffectCompilationRefusal::UnsupportedEffect,
-            'move:to:base:owner:controller',
-        );
+        $effect = $this->compiler()->compile('movebaseenemy')->effect;
+        self::assertNotNull($effect, '449.1 — « *to your base* »');
+        self::assertTrue($effect->steps[0]->movesToControllersBase);
     }
 
     /**

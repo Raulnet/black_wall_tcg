@@ -144,6 +144,14 @@ final readonly class ActiveEffect implements \JsonSerializable
         public EffectDuration $duration,
         public ?GrantableKeyword $keyword = null,
         public ?RestrictedPermission $permission = null,
+        /**
+         * <a id="la-capacite-accordee"></a>
+         * **477.2.a — la capacité ACCORDÉE, adressée** (`ModifierOperation` `#grant-ability`,
+         * task-169, schéma 1.73) : la carte dont le texte la porte et le rang du pas qui l'accorde
+         * dans l'effet de cette carte. `null` partout ailleurs ; les deux vont ensemble.
+         */
+        public ?string $grantedCardId = null,
+        public ?int $grantedIndex = null,
     ) {
         $this->assertCoherent();
 
@@ -217,6 +225,16 @@ final readonly class ActiveEffect implements \JsonSerializable
             ));
         }
 
+        // 477.2.a (task-169) — une capacité accordée est ADRESSÉE, et seule cette opération l'est.
+        if (($this->operation === ModifierOperation::GrantAbility)
+            !== ($this->grantedCardId !== null && $this->grantedIndex !== null)
+        ) {
+            throw new \LogicException(sprintf(
+                'Rule 477.2.a: operation "%s" and a granted ability address do not describe the same effect.',
+                $this->operation->value,
+            ));
+        }
+
         if (($this->operation === ModifierOperation::GrantKeyword) !== ($this->keyword instanceof GrantableKeyword)) {
             throw new \LogicException(sprintf(
                 'Rule 477.2: operation "%s" and keyword "%s" do not describe the same effect.',
@@ -274,6 +292,11 @@ final readonly class ActiveEffect implements \JsonSerializable
             // 144 — `null` partout sauf sur la troisième sorte, ce que **tout** effet écrit avant
             // le schéma 1.36 était : rien ne pouvait poser une restriction.
             'permission' => $this->permission?->value,
+            // 477.2.a (schéma 1.73) — ABSENTES hors d'une capacité accordée (`#la-capacite-accordee`).
+            ...($this->grantedCardId === null ? [] : [
+                'grantedCardId' => $this->grantedCardId,
+                'grantedIndex' => $this->grantedIndex,
+            ]),
         ];
     }
 
@@ -298,6 +321,10 @@ final readonly class ActiveEffect implements \JsonSerializable
             // `modifier:operation:restrict_permission`, donc rien ne pouvait en poser une. La
             // relecture **LÈVE** sur une valeur inconnue, la stance de `GrantableKeywords::from()`.
             isset($data['permission']) ? RestrictedPermission::from((string) $data['permission']) : null,
+            // Un payload 1.72 n'a pas ces clefs : aucune capacité n'était accordée, le compilateur
+            // refusant `modifier:operation:grant_ability`. La lecture est EXACTE.
+            isset($data['grantedCardId']) ? (string) $data['grantedCardId'] : null,
+            isset($data['grantedIndex']) ? (int) $data['grantedIndex'] : null,
         );
     }
 }

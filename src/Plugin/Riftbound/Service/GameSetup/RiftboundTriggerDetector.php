@@ -15,6 +15,7 @@ use App\Plugin\Riftbound\Game\Effect\Condition\EventLocatedPredicate;
 use App\Plugin\Riftbound\Game\Effect\DelayedInstruction;
 use App\Plugin\Riftbound\Game\Layers\KeywordsResolver;
 use App\Plugin\Riftbound\Game\Layers\LayersResolver;
+use App\Plugin\Riftbound\Game\Layers\ModifierOperation;
 use App\Plugin\Riftbound\Game\Layers\PermissionGrants;
 use App\Plugin\Riftbound\Game\Layers\PrintedCharacteristics;
 use App\Plugin\Riftbound\Game\Layers\TriggeredKeyword;
@@ -217,6 +218,8 @@ final readonly class RiftboundTriggerDetector
                 // schéma 1.52 — et son IDENTITÉ, recopiée telle quelle : ce que le fait ÉTAIT ne se
                 // relit plus une fois la file drainée ({@see EventIdentity} `#a-cote-des-nombres`).
                 identity: $trigger->identity,
+                // 477.2.a (task-169) — le TEXTE d'une capacité accordée (`AbilitySection` `#accordee`).
+                borrowedCardId: $trigger->borrowedCardId,
             ));
 
             $placed[] = [
@@ -290,8 +293,29 @@ final readonly class RiftboundTriggerDetector
             $listeners = $section === AbilitySection::EffectText
                 ? $this->effects->effectTextListeners($source['cardId'])
                 : $this->effects->listeners($source['cardId']);
+            $heard = array_map(
+                static fn (TriggerListener $listener): array => [$listener, $section, null],
+                $listeners,
+            );
 
-            foreach ($listeners as $listener) {
+            // <a id="accordee"></a>
+            // 477.2.a (task-169) — les capacités ACCORDÉES à cet objet par un effet actif (`Relentless
+            // Pursuit`) écoutent comme les siennes, leur texte relu sur la carte qui les accorde
+            // (`AbilitySection` `#accordee`).
+            foreach ($board->activeEffects() as $effect) {
+                if ($effect->operation !== ModifierOperation::GrantAbility
+                    || $effect->targetInstanceId !== $source['instanceId']
+                    || $effect->grantedCardId === null || $effect->grantedIndex === null
+                ) {
+                    continue;
+                }
+
+                foreach ($this->effects->grantedListeners($effect->grantedCardId, $effect->grantedIndex) as $granted) {
+                    $heard[] = [$granted, AbilitySection::Granted, $effect->grantedCardId];
+                }
+            }
+
+            foreach ($heard as [$listener, $section, $borrowedCardId]) {
                 // 385.2 — une capacité qui se décrit depuis le Trash n'écoute que là, et les autres
                 // jamais de là (`TriggerListener` `#depuis-le-trash`).
                 if ($listener->listensFromTrash !== ($source['fromTrash'] ?? false)) {
@@ -334,6 +358,7 @@ final readonly class RiftboundTriggerDetector
                             // voyagent pour la même raison que `facts` — le fait ne se relit plus à
                             // la résolution ({@see EventIdentity} `#a-cote-des-nombres`).
                             identity: new EventIdentity($event->seatIndex, $object),
+                            borrowedCardId: $borrowedCardId,
                         );
 
                         $triggered[] = $trigger;

@@ -259,8 +259,8 @@ final class SpiritforgedRanksSixtyToEightyFourTest extends KernelTestCase
         self::assertSame([], $board->delayedAbilities(), 'rule 390.4 : « the next spell »');
     }
 
-    /** 103.1 / 414.4 — « *exhaust your legend* » se lit ; la destination « *an open battlefield* » garde son refus. */
-    public function test_bard_reads_its_legend_cost_and_keeps_a_named_refusal_on_its_destination(): void
+    /** 103.1 / 414.4 — « *exhaust your legend* » se lit ; la destination « *an open battlefield* » aussi (task-169). */
+    public function test_bard_reads_its_legend_cost_and_its_open_destination(): void
     {
         $this->skipWithoutArtifacts();
 
@@ -268,7 +268,7 @@ final class SpiritforgedRanksSixtyToEightyFourTest extends KernelTestCase
         self::assertNotNull($cost, 'rule 103.1 : « your legend » est LA légende');
         self::assertTrue($cost->optional, 'rule 356.2.b.1');
         self::assertSame(['legend'], $cost->costs->exhaust?->requirement->cardTypeIds, 'rule 414.4');
-        self::assertSame('move:to:battlefield:filter:is_open', $this->compiler()->compile(self::BARD)->detail, 'écart nommé');
+        self::assertTrue($this->compiler()->compile(self::BARD)->isExecutable, 'rule 170.11.c (task-169)');
     }
 
     private function board(): Boardgame

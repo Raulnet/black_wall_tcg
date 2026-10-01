@@ -229,6 +229,7 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         // 355.13 (task-161) — `Azir, Sovereign` ×2 : « *you may move any number of your token units* ».
         'sfd-177-221',
         'sfd-177a-221',
+        'sfd-190-221', // task-169 — 825.4, [Unique] sans effet
         'sfd-215-221',
         'sfd-227-221',
         'sfd-227-star-221',
@@ -953,6 +954,7 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         // **820.1.c / 356.1.b.2 (task-166)** — `Temporal Portal` et `Jayce, Man of Progress` : deux
         // fenêtres du tour (`DelayedInstruction` `#un-repeat-a-son-cout`, `#jouer-sans-lenergie`).
         'sfd-078-221',
+        'sfd-079-221', // task-169
         'sfd-080-221',
         'sfd-082-221',
         'sfd-082a-221',
@@ -982,6 +984,7 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         'sfd-104-221',
         'sfd-105-221',
         'sfd-108-221',
+        'sfd-109-221', // task-169
         'sfd-113-221',
         'sfd-113a-221',
         'sfd-115-221',
@@ -1010,6 +1013,7 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         'sfd-159-221',
         'sfd-160-221',
         'sfd-161-221',
+        'sfd-166-221', // task-169
         'sfd-167-221',
         'sfd-169-221',
         // 355.13 / 355.11 (task-161) — « *any number* » se lit (`TargetRequirement` `#nimporte-quel-nombre`).
@@ -1019,10 +1023,15 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         'sfd-180-221',
         'sfd-180a-221',
         'sfd-182-221',
+        'sfd-190-221', // task-169
+        'sfd-191-221', // task-169
+        'sfd-192-221', // task-169
         'sfd-225-221',
         'sfd-225-star-221',
         'sfd-227-221',
         'sfd-227-star-221',
+        'sfd-228-221', // task-169
+        'sfd-228-star-221', // task-169
         'sfd-229-221',
         'sfd-230-221',
         'sfd-230-star-221',
@@ -1048,6 +1057,7 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         'unl-041-219',
         'unl-043-219', // task-148
         'unl-048-219',
+        'unl-052-219', // task-169
         // **185.1 (task-145)** — `Lillia` : « *Your token units have [Tank]* », `is_token` lu comme état.
         'unl-058-219',
         'unl-058a-219',
@@ -1545,6 +1555,7 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         // **820.1.c / 356.1.b.2 (task-166)** — `Temporal Portal` et `Jayce, Man of Progress` : deux
         // fenêtres du tour (`DelayedInstruction` `#un-repeat-a-son-cout`, `#jouer-sans-lenergie`).
         'sfd-078-221',
+        'sfd-079-221', // task-169
         'sfd-080-221',
         'sfd-082-221',
         'sfd-082a-221',
@@ -1574,6 +1585,7 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         'sfd-104-221',
         'sfd-105-221',
         'sfd-108-221',
+        'sfd-109-221', // task-169
         'sfd-113-221',
         'sfd-113a-221',
         'sfd-115-221',
@@ -1602,6 +1614,8 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         'sfd-159-221',
         'sfd-160-221',
         'sfd-161-221',
+        'sfd-163-221', // task-169
+        'sfd-166-221', // task-169
         'sfd-167-221',
         'sfd-169-221',
         // 355.13 / 355.11 (task-161) — « *any number* » se lit (`TargetRequirement` `#nimporte-quel-nombre`).
@@ -1611,10 +1625,15 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         'sfd-180-221',
         'sfd-180a-221',
         'sfd-182-221',
+        'sfd-190-221', // task-169
+        'sfd-191-221', // task-169
+        'sfd-192-221', // task-169
         'sfd-225-221',
         'sfd-225-star-221',
         'sfd-227-221',
         'sfd-227-star-221',
+        'sfd-228-221', // task-169
+        'sfd-228-star-221', // task-169
         'sfd-229-221',
         'sfd-230-221',
         'sfd-230-star-221',
@@ -1641,6 +1660,7 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         'unl-041-219',
         'unl-043-219', // task-148
         'unl-048-219',
+        'unl-052-219', // task-169
         'unl-058-219',
         'unl-058a-219',
         'unl-061-219',
@@ -1870,6 +1890,7 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         'sfd-034-221', // Feral Strength — `modifier` +2
         'sfd-066-221',   // Frigid Touch — `modifier` -1
         'sfd-070-221',   // Wages of Pain — `create_token` puis `deal_damage`, task-55
+        'sfd-163-221',   // Deathgrip — « another » que l'unité tuée (355.16), task-169
         'unl-009-219',   // Upstage Comedy — `ready`, task-82 T2
         'unl-063-219',   // task-61 T3 — `predict` compile (436.1 / 817)
         'unl-066-219',   // Moonlight Affliction — `modifier` -1
@@ -2957,7 +2978,8 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
             // `conditional` (`RiftboundEffectCompiler` `#le-you-may-dune-branche`).
             // `unsupported_effect:optional:sequence` a disparu le 2026-09-24 (task-155) : `Tideturner`
             // échange deux places en un pas (`EffectStep` `#echanger-avec-la-source`, 420.1).
-            'unsupported_field:optional:attach' => 1,
+            // `unsupported_field:optional:attach` a disparu le 2026-10-01 (task-169) : `Relentless Pursuit`
+            // attache un Equipment DÉCRIT au rang lié (`#attacher-un-equipment-decrit`) et ENTRE.
             // **−1 le 2026-09-12 (task-107)** : `Startipped Peak` (« *you may channel 1 rune
             // exhausted* ») quitte cette somme et ENTRE. **−1 le 2026-09-24 (task-155)** :
             // `Whirlwind` (« *each player may return a unit* ») aussi — le « *may* » est celui de
@@ -3060,7 +3082,7 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         // se lit (355.13), donc `optional:move:determiner:any` n'a plus d'occupant.
         // **25 → 22 le 2026-09-29 (task-161)** : `optional:play:spell` n'a plus d'occupant — les deux
         // `Kai'Sa` entrent, `Fizz` sort de l'enveloppe.
-        self::assertSame(19, $counted, 'la somme est CLOSE : 41 après la task-94, 45 depuis que la Condition composée (383.2.a) fait descendre Ivern et Ornn d\'une couche (task-95), 46 depuis que le `choose` d\'un JOUEUR compile et fait descendre Kharox d\'une couche (task-97), 51 depuis que la charge utile d\'un fait (task-98) fait descendre les trois Virtuoso et les deux Sivir, 43 depuis que « *look at the top N, you may reveal one and draw it* » compile (task-99), 42 depuis que « *channel 1 rune exhausted* » compile (task-107), 43 depuis que « *you may play me to an open battlefield* » compile (task-122), 39 depuis qu\'un `move` optionnel pose ses deux questions au même rang (task-125), 40 depuis que le filtre sur un objet LIÉ fait descendre `Veiled Temple` d\'une couche (task-127), 39 depuis qu\'un « *you may return … from your trash* » compile (task-129), 38 depuis que « *another* » est une exclusion lue (task-132), 39 depuis qu\'une carte cachée compile sa déclenchée (task-135), 35 depuis qu\'un lot regardé se choisit (task-136), 33 depuis que l\'objet du FAIT est un antécédent lisible (task-138), 34 depuis que `[Backline]` se lit et fait descendre Evelynn d\'une couche (task-148), 32 depuis que « *something … exhausted* » se borne par l\'état (task-154), 31 depuis que chaque siège peut rendre une unité, 29 depuis qu\'un « *you may* » couvre une séquence (task-155), 27 depuis qu\'une cible se borne aux Locations du fait (task-157), 28 depuis que la passive des deux camps fait descendre `Brush` d\'une couche, 27 depuis que `Hallowed Tomb` entre (task-159), 25 depuis que « *any number* » se lit (task-161), 22 depuis qu\'un sort se joue en résolution (task-161), 21 depuis que `detach` a son handler, 20 depuis qu\'une carte désignée sans zone se cherche en main (task-164), 19 depuis qu\'une désignation au Trash se lit (task-166)');
+        self::assertSame(18, $counted, 'la somme est CLOSE : 41 après la task-94, 45 depuis que la Condition composée (383.2.a) fait descendre Ivern et Ornn d\'une couche (task-95), 46 depuis que le `choose` d\'un JOUEUR compile et fait descendre Kharox d\'une couche (task-97), 51 depuis que la charge utile d\'un fait (task-98) fait descendre les trois Virtuoso et les deux Sivir, 43 depuis que « *look at the top N, you may reveal one and draw it* » compile (task-99), 42 depuis que « *channel 1 rune exhausted* » compile (task-107), 43 depuis que « *you may play me to an open battlefield* » compile (task-122), 39 depuis qu\'un `move` optionnel pose ses deux questions au même rang (task-125), 40 depuis que le filtre sur un objet LIÉ fait descendre `Veiled Temple` d\'une couche (task-127), 39 depuis qu\'un « *you may return … from your trash* » compile (task-129), 38 depuis que « *another* » est une exclusion lue (task-132), 39 depuis qu\'une carte cachée compile sa déclenchée (task-135), 35 depuis qu\'un lot regardé se choisit (task-136), 33 depuis que l\'objet du FAIT est un antécédent lisible (task-138), 34 depuis que `[Backline]` se lit et fait descendre Evelynn d\'une couche (task-148), 32 depuis que « *something … exhausted* » se borne par l\'état (task-154), 31 depuis que chaque siège peut rendre une unité, 29 depuis qu\'un « *you may* » couvre une séquence (task-155), 27 depuis qu\'une cible se borne aux Locations du fait (task-157), 28 depuis que la passive des deux camps fait descendre `Brush` d\'une couche, 27 depuis que `Hallowed Tomb` entre (task-159), 25 depuis que « *any number* » se lit (task-161), 22 depuis qu\'un sort se joue en résolution (task-161), 21 depuis que `detach` a son handler, 20 depuis qu\'une carte désignée sans zone se cherche en main (task-164), 19 depuis qu\'une désignation au Trash se lit (task-166), 18 depuis qu\'un Equipment décrit s\'attache au rang lié (task-169)');
     }
 
     /**

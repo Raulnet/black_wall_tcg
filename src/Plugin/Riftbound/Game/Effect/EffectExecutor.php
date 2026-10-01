@@ -933,7 +933,7 @@ final readonly class EffectExecutor
 
         foreach ($this->responsibleSeats($game, $seatIndex, $step, $targets, $identity) as $seat) {
             foreach ($designated as $object) {
-                $this->apply($game, $seat, $step, $object, $sourceInstanceId, $purpose);
+                $this->apply($game, $seat, $step, $object, $sourceInstanceId, $purpose, $address, $index);
             }
         }
     }
@@ -1169,12 +1169,15 @@ final readonly class EffectExecutor
         ?string $sourceInstanceId,
         // 377.2.b — la borne d'usage du `[Add]` que ce pas porte, `null` partout ailleurs.
         ?ResourcePurpose $purpose = null,
+        // 477.2.a (task-169) — l'adresse et le rang d'une capacité ACCORDÉE (`#accordee`).
+        ?EffectAddress $address = null,
+        int $index = 0,
     ): void {
         // 473 / 477.3 — un effet de couche ne « s'effectue » pas, il commence à s'appliquer
         // (`#modifier`). Le `instanceof` plutôt qu'un `case` de plus : les deux natures
         // d'instruction sont deux types, et un `match` sur l'une ne peut pas voir l'autre.
         if ($step->effect instanceof ModifierInstruction) {
-            $this->modify($game, $step, $step->effect, $chosen, $sourceInstanceId);
+            $this->modify($game, $step, $step->effect, $chosen, $sourceInstanceId, $address, $index);
 
             return;
         }
@@ -1281,6 +1284,8 @@ final readonly class EffectExecutor
                 // 144.4.b (task-160) — « *to or from its base* » depuis un Battlefield : la Base, sans
                 // question (`#vers-ou-depuis-sa-base`).
                 $step->movesToOrFromBase => $this->moveToBase($game, $step, $chosen, $sourceInstanceId),
+                // 449.1 (task-169) — « *to YOUR base* » (`EffectStep` `#vers-ta-base`).
+                $step->movesToControllersBase => $this->moveToBase($game, $step, $chosen, $sourceInstanceId, $seatIndex),
                 $step->choosesLocation => throw new \LogicException(
                     'Rule 449.1: a Move with no written Destination suspends, it is never performed by the loop.',
                 ),
@@ -1961,6 +1966,9 @@ final readonly class EffectExecutor
         ModifierInstruction $instruction,
         ?string $chosen,
         ?string $sourceInstanceId,
+        // 477.2.a (task-169) — l'adresse d'une capacité ACCORDÉE (`#accordee`).
+        ?EffectAddress $address = null,
+        int $index = 0,
     ): void {
         // <a id="une-passive-sur-soi"></a>
         // 355.10.d — « *I get +2 [M] this turn* » ne désigne PERSONNE : son objet est la SOURCE
@@ -1979,6 +1987,29 @@ final readonly class EffectExecutor
 
         if ($instruction->keywordsOfSource) {
             $this->grantTheSourceKeywords($game, $instruction, $target, $sourceInstanceId);
+
+            return;
+        }
+
+        if ($instruction->grantedAbility !== null) {
+            // <a id="accordee"></a>
+            // 477.2.a (task-169) — la capacité accordée est ADRESSÉE par la carte dont l'effet résout
+            // et le rang de ce pas ({@see \App\Plugin\Riftbound\Game\Chain\AbilitySection}
+            // `#accordee`) ; seul l'effet d'une carte en porte, le compilateur refusant les autres.
+            if ($address === null || $address->abilityIndex !== null) {
+                throw new \LogicException('Rule 477.2.a: a granted ability is addressed by the step of a card effect.');
+            }
+
+            $game->addActiveEffect(new ActiveEffect(
+                $sourceInstanceId,
+                $target->instanceId,
+                EffectLayer::Ability,
+                ModifierOperation::GrantAbility,
+                0,
+                $instruction->duration,
+                grantedCardId: $address->cardId,
+                grantedIndex: $index,
+            ));
 
             return;
         }
@@ -2398,6 +2429,27 @@ final readonly class EffectExecutor
 
         $card = $this->actedUpon($game, $step, $chosen, $sourceInstanceId);
 
+        if ($card !== null && $step->controlsWhileSourceOnBoard) {
+            // <a id="tant-que-la-source"></a>
+            // 390.5.b / 477.1.a (task-169) — « *until I leave the board* » : une source déjà partie a
+            // fermé la fenêtre avant qu'elle s'ouvre, donc rien ne change de mains. Sinon l'effet
+            // porte le siège d'AVANT, que le ménage rendra (`#rendre-le-controle`, 323.3).
+            $source = $sourceInstanceId === null ? null : $game->findCard($sourceInstanceId);
+
+            if ($source === null || !$source->zone()->isOnBoard()) {
+                return;
+            }
+
+            $game->addActiveEffect(new ActiveEffect(
+                $sourceInstanceId,
+                $card->instanceId,
+                EffectLayer::Trait,
+                ModifierOperation::GainControl,
+                $card->controllerIndex(),
+                EffectDuration::WhileSourceOnBoard,
+            ));
+        }
+
         $card?->setController($toSeat ?? $card->ownerIndex());
     }
 
@@ -2764,11 +2816,12 @@ final readonly class EffectExecutor
         EffectStep $step,
         ?string $chosen,
         ?string $sourceInstanceId,
+        ?int $baseSeat = null,
     ): void {
         $card = $this->actedUpon($game, $step, $chosen, $sourceInstanceId);
 
         if ($card !== null) {
-            $this->standardMove->byInstruction($game, $card, PlayLocation::base());
+            $this->standardMove->byInstruction($game, $card, PlayLocation::base(), $baseSeat);
         }
     }
 
@@ -3094,6 +3147,17 @@ final readonly class EffectExecutor
             ));
         }
 
+        if ($step?->destinationIsOpen === true) {
+            // <a id="un-battlefield-open"></a>
+            // 170.11.c (task-169) — « *open* » : aucune unité présente, aucun contrôleur.
+            $destinations = array_values(array_filter(
+                $destinations,
+                static fn (PlayLocation $location): bool => $location->battlefieldIndex !== null
+                    && $game->battlefieldAt($location->battlefieldIndex)->units->cards() === []
+                    && $game->battlefieldAt($location->battlefieldIndex)->controllerIndex() === null,
+            ));
+        }
+
         return $step?->destinationIsBattlefield === true
             ? array_values(array_filter(
                 $destinations,
@@ -3354,7 +3418,8 @@ final readonly class EffectExecutor
      * **Le booléen de `byInstruction()` est ignoré**, comme partout ici : une unité qui a quitté le
      * Board entre la question et la réponse est une instruction que la 359.3.e.5 laisse tomber.
      *
-     * @param array<int, string> $targets 355.15 — les cibles figées, clefées par le rang du pas
+     * @param array<int, string>       $targets      355.15 — les cibles figées, clefées par le rang du pas
+     * @param array<int, list<string>> $designations 355.13 — toutes les désignations, par rang
      */
     public function moveToChosenLocation(
         Boardgame $game,
@@ -3363,10 +3428,60 @@ final readonly class EffectExecutor
         array $targets,
         ?string $sourceInstanceId,
         PlayLocation $destination,
+        // 355.13 (task-169) — les désignations du rang quand il en porte plusieurs (`#n-objets-une-case`).
+        array $designations = [],
     ): void {
+        $many = $designations[$stepIndex] ?? [];
+
+        if (count($many) > 1) {
+            $this->moveEachToChosenLocation($game, $effect, $stepIndex, $targets, $sourceInstanceId, $destination, $many);
+
+            return;
+        }
+
         $card = $this->objectOfStep($game, $effect, $stepIndex, $targets, $sourceInstanceId);
 
         if ($card !== null) {
+            $this->standardMove->byInstruction($game, $card, $destination);
+        }
+    }
+
+    /**
+     * <a id="n-objets-une-case"></a>
+     * **355.13 / 449.1 — « *move ANY NUMBER of your units to an open battlefield* »** (`Bard,
+     * Mercurial`, task-169) : UNE case pour tous les objets du rang. La légalité de chacun est lue
+     * AVANT le premier déplacement — la case était open quand elle a été nommée, et le premier arrivé
+     * ne la ferme pas pour les suivants ; un objet pour lequel elle n'est pas une destination légale
+     * (parti du Board, déjà là) est ignoré seul (359.3.e.6).
+     *
+     * @param array<int, string> $targets
+     * @param list<string>       $many
+     */
+    private function moveEachToChosenLocation(
+        Boardgame $game,
+        CompiledEffect $effect,
+        int $stepIndex,
+        array $targets,
+        ?string $sourceInstanceId,
+        PlayLocation $destination,
+        array $many,
+    ): void {
+        $legal = [];
+
+        foreach ($many as $instanceId) {
+            $targets[$stepIndex] = $instanceId;
+            $reachable = array_map(
+                static fn (PlayLocation $location): string => $location->id(),
+                $this->destinationsForStep($game, $effect, $stepIndex, $targets, $sourceInstanceId),
+            );
+            $card = $game->findCard($instanceId);
+
+            if ($card !== null && in_array($destination->id(), $reachable, true)) {
+                $legal[] = $card;
+            }
+        }
+
+        foreach ($legal as $card) {
             $this->standardMove->byInstruction($game, $card, $destination);
         }
     }

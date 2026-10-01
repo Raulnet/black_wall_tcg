@@ -377,6 +377,30 @@ final readonly class EffectStep
          */
         public bool $destinationHoldsAFellow = false,
         /**
+         * <a id="un-battlefield-open"></a>
+         * **170.11.c / 449.1 — la question de la 449.1 bornée aux Battlefields OPEN** (`Bard,
+         * Mercurial`, task-169) : « *unoccupied and uncontrolled* », lu sur le Board de l'instant par
+         * le seul lecteur de destinations. Aucun Battlefield open, aucune réponse : le Move n'a pas
+         * lieu (359.3.e.6). Il n'a de sens qu'avec `$choosesLocation`.
+         */
+        public bool $destinationIsOpen = false,
+        /**
+         * <a id="vers-ta-base"></a>
+         * **449.1 — « *move an enemy gear to YOUR base* »** (`Akshan, Mischievous`, task-169) : la
+         * Base du siège qui accomplit l'instruction, et non celle du contrôleur de l'objet
+         * ({@see \App\Plugin\Riftbound\Game\Action\StandardMove} `#la-base-dun-autre`).
+         */
+        public bool $movesToControllersBase = false,
+        /**
+         * <a id="tant-que-la-source"></a>
+         * **390.5.b / 477.1.a — un changement de contrôle borné par la présence de la SOURCE sur le
+         * Board** (`Akshan, Mischievous`, task-169) : l'exécuteur pose un effet actif
+         * `gain_control` / `while_source_on_board`, que le Cleanup retire en rendant le contrôle
+         * (`Cleanup` `#rendre-le-controle`). `false` partout ailleurs : un `gain_control` sans durée
+         * est permanent, celui de `Hostile Takeover` se rend par une capacité retardée.
+         */
+        public bool $controlsWhileSourceOnBoard = false,
+        /**
          * <a id="la-main-entiere"></a>
          * **422.1 / 107 — la défausse porte-t-elle sur la MAIN ENTIÈRE ?** (task-127)
          *
@@ -699,6 +723,9 @@ final readonly class EffectStep
             movesToDefendedBattlefield: $this->movesToDefendedBattlefield,
             destinationIsBattlefield: $this->destinationIsBattlefield,
             destinationHoldsAFellow: $this->destinationHoldsAFellow,
+            destinationIsOpen: $this->destinationIsOpen,
+            movesToControllersBase: $this->movesToControllersBase,
+            controlsWhileSourceOnBoard: $this->controlsWhileSourceOnBoard,
             movesToOrFromBase: $this->movesToOrFromBase,
             othersChooseForTheController: $this->othersChooseForTheController,
             attachesToStep: $this->attachesToStep,
@@ -782,6 +809,9 @@ final readonly class EffectStep
             movesToDefendedBattlefield: $this->movesToDefendedBattlefield,
             destinationIsBattlefield: $this->destinationIsBattlefield,
             destinationHoldsAFellow: $this->destinationHoldsAFellow,
+            destinationIsOpen: $this->destinationIsOpen,
+            movesToControllersBase: $this->movesToControllersBase,
+            controlsWhileSourceOnBoard: $this->controlsWhileSourceOnBoard,
             movesToOrFromBase: $this->movesToOrFromBase,
             othersChooseForTheController: $this->othersChooseForTheController,
             attachesToStep: $this->attachesToStep === null ? null : $this->attachesToStep + $by,
@@ -839,6 +869,9 @@ final readonly class EffectStep
             movesToDefendedBattlefield: $this->movesToDefendedBattlefield,
             destinationIsBattlefield: $this->destinationIsBattlefield,
             destinationHoldsAFellow: $this->destinationHoldsAFellow,
+            destinationIsOpen: $this->destinationIsOpen,
+            movesToControllersBase: $this->movesToControllersBase,
+            controlsWhileSourceOnBoard: $this->controlsWhileSourceOnBoard,
             movesToOrFromBase: $this->movesToOrFromBase,
             othersChooseForTheController: $this->othersChooseForTheController,
             attachesToStep: $this->attachesToStep,

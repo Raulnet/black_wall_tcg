@@ -9,6 +9,7 @@ use App\Plugin\Riftbound\Game\Boardgame;
 use App\Plugin\Riftbound\Game\CardInstance;
 use App\Plugin\Riftbound\Game\Combat\Showdown;
 use App\Plugin\Riftbound\Game\Layers\EffectDuration;
+use App\Plugin\Riftbound\Game\Layers\ModifierOperation;
 use App\Plugin\Riftbound\Game\Layers\PrintedCharacteristics;
 use App\Plugin\Riftbound\Game\Layers\VictoryScore;
 use App\Plugin\Riftbound\Game\Trigger\EmittedEvent;
@@ -289,6 +290,7 @@ final class Cleanup
         $deaths = $this->deathTriggers($game, $lethal);       // 323.4 — 3a
         $killed = $this->killLethallyDamaged($game, $lethal); // 323.5 — 3b
         $this->dropEffectsOnAbsentObjects($game);             // 323.3 (fin) — 124.1
+        $this->returnControlOfAbsentSources($game);           // 323.3 (fin) — 390.5.b
         $orphaned = $this->detachFromAbsentTopMost($game);    // 323.3 (fin) — 719.5
 
         $healed = $pools = [];
@@ -845,6 +847,38 @@ final class Cleanup
 
         foreach (array_keys($absent) as $instanceId) {
             $game->dropActiveEffectsOn($instanceId);
+        }
+    }
+
+    /**
+     * <a id="rendre-le-controle"></a>
+     * **390.5.b / 477.1.a — « *You control it until I leave the board* »** (`Akshan, Mischievous`,
+     * task-169) : un effet de durée `while_source_on_board` dont la source n'est plus sur le Board a
+     * vécu sa fenêtre. Il est retiré, et un changement de contrôle RENDU au siège qu'il porte
+     * (`ModifierOperation` `#gain-control`). La 323.7, deux sous-étapes plus bas, rappelle ensuite
+     * l'objet s'il est dans une Base qui n'est plus celle de son contrôleur — dans la même passe.
+     *
+     * Le siège d'un Cleanup et non de chaque `moveTo()`, pour la raison de `#effets-tombes` : la 319
+     * en fait suivre chaque Move, résolution et transition.
+     */
+    private function returnControlOfAbsentSources(Boardgame $game): void
+    {
+        foreach ($game->activeEffects() as $effect) {
+            if ($effect->duration !== EffectDuration::WhileSourceOnBoard) {
+                continue;
+            }
+
+            $source = $effect->sourceInstanceId === null ? null : $game->findCard($effect->sourceInstanceId);
+
+            if ($source !== null && $source->zone()->isOnBoard()) {
+                continue;
+            }
+
+            $game->replaceActiveEffect($effect, null);
+
+            if ($effect->operation === ModifierOperation::GainControl) {
+                $game->findCard($effect->targetInstanceId)?->setController($effect->amount);
+            }
         }
     }
 

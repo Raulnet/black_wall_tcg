@@ -7,6 +7,7 @@ namespace App\Plugin\Riftbound\Game\Replacement;
 use App\Plugin\Riftbound\Game\Boardgame;
 use App\Plugin\Riftbound\Game\CardInstance;
 use App\Plugin\Riftbound\Game\Delayed\DelayedAbilityReader;
+use App\Plugin\Riftbound\Game\Layers\LayersResolver;
 use App\Plugin\Riftbound\Game\Layers\PrintedCharacteristics;
 use App\Plugin\Riftbound\Game\ZoneId;
 
@@ -57,6 +58,9 @@ use App\Plugin\Riftbound\Game\ZoneId;
  */
 final readonly class DeathReplacements
 {
+    /** 370.4 (task-169) — la Might courante, `#moins-de-might-que-moi`. */
+    private LayersResolver $might;
+
     public function __construct(
         private PrintedCharacteristics $printed,
         /**
@@ -67,6 +71,9 @@ final readonly class DeathReplacements
          */
         private ?DelayedAbilityReader $delayed = null,
     ) {
+        // Construit ici plutôt qu'injecté, la stance de `LayersResolver` envers `BoardPopulation` :
+        // le résolveur ne lit que la couche 0 et les effets stockés, rien qui repasse par ici.
+        $this->might = new LayersResolver($printed);
     }
 
     /**
@@ -233,6 +240,19 @@ final readonly class DeathReplacements
         // auraient divergé au premier état ajouté.
         foreach ($replacement->states as $state) {
             if (!$state->admits($dying)) {
+                return false;
+            }
+        }
+
+        // <a id="moins-de-might-que-moi"></a>
+        // 370.4 / 370.1.c (task-169) — « *if it has less Might than me* » (`Soraka, Wanderer`) : les
+        // deux Might COURANTES, lues avant l'événement. Une source qui n'a plus de Might (elle n'est
+        // plus une unité) n'est plus « plus forte » que personne.
+        if ($replacement->belowSourceMight) {
+            $mine = $this->might->of($game, $source);
+            $its = $this->might->of($game, $dying);
+
+            if ($mine === null || $its === null || $its >= $mine) {
                 return false;
             }
         }

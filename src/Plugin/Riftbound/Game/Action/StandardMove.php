@@ -498,8 +498,16 @@ final class StandardMove
         return $destinations;
     }
 
-    public function byInstruction(Boardgame $game, CardInstance $unit, PlayLocation $destination): bool
-    {
+    public function byInstruction(
+        Boardgame $game,
+        CardInstance $unit,
+        PlayLocation $destination,
+        // <a id="la-base-dun-autre"></a>
+        // 449.1 (task-169) — « *move an enemy gear to YOUR base* » (`Akshan, Mischievous`) : la Base
+        // nommée est celle du siège de l'instruction, pas celle du contrôleur de l'objet ; `null`
+        // garde la lecture de toujours (la Base du contrôleur, 141.1.a.1).
+        ?int $baseSeat = null,
+    ): bool {
         if ($this->origin($game, $unit) === null) {
             return false;
         }
@@ -507,7 +515,7 @@ final class StandardMove
         // 189 / 383.4.a — le siège responsable du Move est le CONTRÔLEUR de l'objet déplacé, et
         // jamais celui de l'instruction : la 411.4 attribue un Game Action à qui le performe, et
         // c'est ce siège que Contested (450) et le cri (453) portent.
-        $this->complete($game, $unit->controllerIndex(), $unit, $destination);
+        $this->complete($game, $unit->controllerIndex(), $unit, $destination, $baseSeat);
 
         return true;
     }
@@ -523,12 +531,13 @@ final class StandardMove
         int $seatIndex,
         CardInstance $unit,
         PlayLocation $destination,
+        ?int $baseSeat = null,
     ): array {
         // 420.1 — la Location QUITTÉE, lue avant que `relocate()` ne l'efface du plateau
         // (`EventFact` `#dou-part-le-move`). `null` pour une unité qui n'était à aucune Location,
         // ce que `origin()` a déjà refusé en amont : le fait reste alors sans charge utile.
         $from = $game->locationOf($unit->instanceId);
-        $this->relocate($game, $unit, $destination);
+        $this->relocate($game, $unit, $destination, $baseSeat);
 
         // 450 — « *The Destination becomes Contested if it is an Uncontested Battlefield not
         // controlled by the controller of the Unit or Units that moved.* » La 190.3.a.1 ajoute la
@@ -727,7 +736,7 @@ final class StandardMove
      * frontière qui en ferait un nouvel objet. Une unité blessée reste blessée en changeant de
      * Location — ce qui est exactement ce que la 458.1 réaffirme pour les Recalls.
      */
-    private function relocate(Boardgame $game, CardInstance $unit, PlayLocation $destination): void
+    private function relocate(Boardgame $game, CardInstance $unit, PlayLocation $destination, ?int $baseSeat = null): void
     {
         // 719.3.a — « *When the Top-Most Card changes locations, all Attached cards change
         // locations with it.* » La liste est prise AVANT le déplacement : `attachedTo()` retrouve
@@ -737,7 +746,7 @@ final class StandardMove
         $carried = $game->attachedTo($unit->instanceId);
 
         foreach ([$unit, ...$carried] as $card) {
-            $this->place($game, $card, $destination, $unit->controllerIndex());
+            $this->place($game, $card, $destination, $baseSeat ?? $unit->controllerIndex());
         }
     }
 

@@ -55,6 +55,14 @@ enum EffectDuration: string
      */
     case ThisCombat = 'this_combat';
 
+    /**
+     * <a id="tant-que-la-source"></a>
+     * **390.5.b — « *until I leave the board* »** (task-169, schéma 1.73) : la fenêtre dure tant que
+     * la SOURCE de l'effet est sur le Board. Retiré par le Cleanup quand elle n'y est plus
+     * (`Cleanup` `#rendre-le-controle`), jamais par la 3d.
+     */
+    case WhileSourceOnBoard = 'while_source_on_board';
+
     /** La règle qui la termine, ou `null` quand rien ne la termine. */
     public function expiryRule(): ?string
     {
@@ -62,6 +70,7 @@ enum EffectDuration: string
             self::ThisTurn => '317.2.c',
             self::Permanent => null,
             self::ThisCombat => '466.7.c',
+            self::WhileSourceOnBoard => '390.5.b',
         };
     }
 }

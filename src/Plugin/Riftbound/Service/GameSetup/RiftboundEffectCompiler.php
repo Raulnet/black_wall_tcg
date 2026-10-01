@@ -124,7 +124,7 @@ use App\Plugin\Riftbound\Service\DeckAnalyse\RiftboundCardAstReader;
  * <a id="permissifs"></a>
  * ## Les mots-clefs ignorés, et pourquoi ce n'est pas « ceux marqués Permissive »
  *
- * Trois mots-clefs sont ignorés plutôt que de rendre la carte injouable, et le critère n'est pas
+ * Quatre mots-clefs sont ignorés plutôt que de rendre la carte injouable, et le critère n'est pas
  * l'étiquette du règlement mais une garantie qu'il donne : **le mot-clef n'ajoute que des façons ou
  * des moments de jouer la carte, et n'ajoute rien à sa résolution.** Ne pas l'implémenter retire
  * donc des coups légaux, sans jamais rendre une résolution fausse.
@@ -134,6 +134,15 @@ use App\Plugin\Riftbound\Service\DeckAnalyse\RiftboundCardAstReader;
  * | `action` (806.1) | Permissive — « *can be played during showdowns on any player's turn* » |
  * | `reaction` (813.1) | Permissive — 813.3 : « *does not alter the function of any instruction… It is **only** Permission* » |
  * | `hidden` (811) | 811.3 : « *Instead of being hidden, a card with Hidden may be played for its cost as normal, at its normal timing with no restrictions on targeting.* » |
+ * | `unique` (825) | 825.4 : « *Cards with Unique have no additional effects during gameplay.* » |
+ *
+ * <a id="unique-est-une-contrainte-de-deck"></a>
+ * **`unique` (task-169) n'est pas une permission non plus, et la 825 le range ici par une garantie
+ * plus forte encore** : la 825.3 en fait une restriction de CONSTRUCTION (« *A deck can contain only
+ * one card of a given name* », 825.3.a), et la 825.4 dit qu'il n'ajoute RIEN en partie. Ce qui le
+ * lit n'est pas le moteur mais la validation d'une liste (`RiftboundDeckLegality`), qui le tient déjà.
+ * La 825.5 — « *whether or not a Card has Unique … may be checked or referenced by other Game
+ * Effects* » — n'a aucun lecteur : aucune carte du corpus ne le nomme dans un filtre.
  *
  * **`hidden` n'est pas qualifié de Permissive par le règlement**, et il est quand même ici : la
  * 811.3 donne la même garantie sous une autre forme. Ce qui manque est l'action discrétionnaire
@@ -222,10 +231,10 @@ final readonly class RiftboundEffectCompiler
     public const ACTION_KEYWORD = 'action';
 
     /**
-     * Voir `#permissifs`. Trois valeurs, chacune avec la règle qui la justifie, et le critère écrit
+     * Voir `#permissifs`. Quatre valeurs, chacune avec la règle qui la justifie, et le critère écrit
      * à côté pour qu'une quatrième ne s'ajoute pas par ressemblance.
      */
-    private const IGNORED_KEYWORDS = [self::ACTION_KEYWORD, self::REACTION_KEYWORD, 'hidden'];
+    private const IGNORED_KEYWORDS = [self::ACTION_KEYWORD, self::REACTION_KEYWORD, 'hidden', 'unique'];
 
     /**
      * 383 — « l'événement est-il arrivé au **contrôleur** de la capacité ? ». Le rôle de la grande
@@ -432,6 +441,9 @@ final readonly class RiftboundEffectCompiler
      * (`#trois-destinations-de-plus`).
      */
     private const DIFFERENT_LOCATION = 'is_different_location';
+
+    /** 170.11.c — « *open* » : inoccupé et non contrôlé (`#un-battlefield-open`). */
+    private const OPEN_BATTLEFIELD = 'is_open';
 
     /**
      * Les charges utiles d'événement qu'un `matches_filter` puisse nommer sans qu'`EmittedEvent`
@@ -796,8 +808,7 @@ final readonly class RiftboundEffectCompiler
         AbilitySection $section = AbilitySection::RulesText,
     ): EffectCompilation {
         $artifact = $this->ast->read($cardId);
-        $key = $section === AbilitySection::EffectText ? 'effectTextAbilities' : 'abilities';
-        $abilities = is_array($artifact[$key] ?? null) ? $artifact[$key] : null;
+        $abilities = $this->abilitiesOf($artifact, $section, $cardId);
 
         if ($abilities === null || !array_key_exists($abilityIndex, $abilities)) {
             return EffectCompilation::refused(
@@ -1003,8 +1014,7 @@ final readonly class RiftboundEffectCompiler
         // 136 — le rang seul avait cessé d'être une adresse (`AbilitySection`
         // `#un-rang-ne-suffit-plus`) : les deux listes se numérotent à partir de zéro, donc c'est
         // la section qui dit laquelle relire.
-        $key = $section === AbilitySection::EffectText ? 'effectTextAbilities' : 'abilities';
-        $abilities = is_array($artifact[$key] ?? null) ? $artifact[$key] : null;
+        $abilities = $this->abilitiesOf($artifact, $section, $cardId);
 
         if ($abilities === null) {
             return EffectCompilation::refused(EffectCompilationRefusal::NoArtifact, $cardId);
@@ -1118,6 +1128,14 @@ final readonly class RiftboundEffectCompiler
             }
         } catch (EffectNotCompilable $refusal) {
             return EffectCompilation::refused($refusal->refusal, $refusal->detail);
+        }
+
+        // 477.2.a (task-169) — une capacité accordée s'adresse par le rang d'un pas de l'effet de la
+        // CARTE (`#accordee`) : celle qu'une capacité accorderait n'aurait pas d'adresse.
+        foreach ($steps as $step) {
+            if ($step->effect instanceof ModifierInstruction && $step->effect->grantedAbility !== null) {
+                return EffectCompilation::refused(EffectCompilationRefusal::UnsupportedNode, 'grant_ability:in_ability');
+            }
         }
 
         return EffectCompilation::executable(
@@ -7915,6 +7933,9 @@ final readonly class RiftboundEffectCompiler
             movesToDefendedBattlefield: $step->movesToDefendedBattlefield,
             destinationIsBattlefield: $step->destinationIsBattlefield,
             destinationHoldsAFellow: $step->destinationHoldsAFellow,
+            destinationIsOpen: $step->destinationIsOpen,
+            movesToControllersBase: $step->movesToControllersBase,
+            controlsWhileSourceOnBoard: $step->controlsWhileSourceOnBoard,
             // 422.1 / 124 — les deux derniers écrits depuis, recopiés pour la raison que le
             // paragraphe ci-dessus donne : un pas qui perdrait sa destination ne saurait plus où
             // envoyer sa carte, et `EffectStep` `#coherence` le refuse à la construction.
@@ -7926,6 +7947,15 @@ final readonly class RiftboundEffectCompiler
             // `null` et serait ignoré en silence (359.3.e.6).
             onEventObject: $step->onEventObject,
             byPlayerOfEvent: $step->byPlayerOfEvent,
+            // <a id="ce-que-le-you-may-perdait"></a>
+            // 434 (task-169) — quatre champs écrits depuis cette énumération et qu'elle laissait
+            // tomber : `attachesToStep` (« *You may attach an Equipment … to it* », `Relentless
+            // Pursuit`, dont l'attache partait sans Top-Most), et trois autres, recopiés pour la
+            // raison du paragraphe d'en haut.
+            attachesToStep: $step->attachesToStep,
+            movesToOrFromBase: $step->movesToOrFromBase,
+            othersChooseForTheController: $step->othersChooseForTheController,
+            splitsItsAmount: $step->splitsItsAmount,
         );
     }
 
@@ -11620,8 +11650,15 @@ final readonly class RiftboundEffectCompiler
             return ($reference['targetBindingId'] ?? null) === self::TRIGGER_SUBJECT_BINDING;
         }
 
+        // <a id="le-it-nu"></a>
+        // 390.2 / 359.3.f.3 (task-169) — « *When a friendly unit is played this turn, buff IT* »
+        // (`Rally the Troops`) : la grammaire écrit l'antécédent d'un déclencheur RETARDÉ sans
+        // `eventParam` — `{role: event_param}` nu, « l'objet auquel le fait surveillé est arrivé »
+        // (`ReplacementAbilityParser`). C'est l'objet que l'entrée a admis et que l'item porte
+        // (`RiftboundTriggerDetector::delayedFirings()`), le même que `card` nomme.
         return $role === self::EVENT_PARAM_ROLE
-            && in_array($reference['eventParam'] ?? null, self::EVENT_OBJECT_PARAMS, true);
+            && (!array_key_exists('eventParam', $reference)
+                || in_array($reference['eventParam'], self::EVENT_OBJECT_PARAMS, true));
     }
 
     /**
@@ -12463,6 +12500,108 @@ final readonly class RiftboundEffectCompiler
     }
 
     /**
+     * <a id="accordee"></a>
+     * **477.2.a — « *This turn, that unit has "When I conquer, you may move me to my base"* »**
+     * (`Relentless Pursuit`, task-169, schéma 1.73) : une capacité DÉCLENCHÉE écrite entre
+     * guillemets, accordée à l'objet pour la durée. Le pas pose un effet actif `grant_ability` qui
+     * l'ADRESSE (la carte, le rang de ce pas) ; le détecteur l'écoute comme une capacité de l'objet
+     * ({@see AbilitySection} `#accordee`), et `compileAbility()` la relit sous la section `granted`.
+     *
+     * Ce qui est vérifié ici est ce que la 477.2.a demande d'une capacité pour qu'elle AGISSE : un
+     * déclencheur que ce moteur entend et un effet qu'il exécute — la discipline de `#ecoute`. Une
+     * capacité accordée d'un autre genre (activée, passive) garde son refus par son nom.
+     *
+     * @param array<string, mixed> $node
+     * @param array<string, int>   $bindings
+     *
+     * @throws EffectNotCompilable
+     */
+    private function grantedAbilityModifier(array $node, array $bindings): EffectStep
+    {
+        $granted = is_array($node['grantedAbility'] ?? null) ? $node['grantedAbility'] : null;
+        $kind = is_string($granted['kind'] ?? null) ? $granted['kind'] : 'none';
+
+        if ($granted === null || $kind !== 'triggered') {
+            throw new EffectNotCompilable(EffectCompilationRefusal::UnsupportedNode, 'grant_ability:' . $kind);
+        }
+
+        if ($this->listenersIn([$granted]) === []) {
+            throw new EffectNotCompilable(EffectCompilationRefusal::UnsupportedNode, 'grant_ability:triggered:unheard');
+        }
+
+        foreach (['attribute', 'grantedKeywordId', 'amount'] as $field) {
+            if (($node[$field] ?? null) !== null) {
+                throw new EffectNotCompilable(EffectCompilationRefusal::UnsupportedNode, 'grant_ability:' . $field);
+            }
+        }
+
+        $instruction = new ModifierInstruction(
+            EffectLayer::Ability,
+            ModifierOperation::GrantAbility,
+            $this->modifierDuration($node),
+            grantedAbility: $granted,
+        );
+
+        $this->assertModifierIsRepresentable($node, array_values(array_filter(
+            self::MODIFIER_UNREPRESENTED_FIELDS,
+            static fn (string $field): bool => $field !== 'grantedAbility',
+        )));
+
+        // `0` : une capacité accordée n'a aucune grandeur, la stance d'une restriction.
+        return $this->modifierOn($node, $bindings, $instruction, 0, 'grant_ability');
+    }
+
+    /**
+     * **477.2.a — les capacités que cette carte ACCORDE, par le rang du pas qui les accorde dans
+     * l'effet de la carte** (`#accordee`). Seul l'effet d'une CARTE (un sort) est relu — un pas d'une
+     * capacité refuse sa compilation (`grant_ability:in_ability`) —, sans choix : une carte modale
+     * qui accorderait déplacerait ses rangs, et aucune ne le fait au corpus.
+     *
+     * @return array<int, array<string, mixed>>
+     */
+    private function grantedAbilitiesOf(string $cardId): array
+    {
+        $granted = [];
+
+        foreach ($this->compile($cardId)->effect->steps ?? [] as $rank => $step) {
+            if ($step->effect instanceof ModifierInstruction && $step->effect->grantedAbility !== null) {
+                $granted[$rank] = $step->effect->grantedAbility;
+            }
+        }
+
+        return $granted;
+    }
+
+    /**
+     * **477.2.a — les écouteurs d'UNE capacité accordée** (`#accordee`), au rang qui l'adresse.
+     *
+     * @return list<TriggerListener>
+     */
+    public function grantedListeners(string $cardId, int $index): array
+    {
+        $granted = $this->grantedAbilitiesOf($cardId)[$index] ?? null;
+
+        return $granted === null ? [] : $this->listenersIn([$index => $granted]);
+    }
+
+    /**
+     * La liste de capacités qu'une SECTION désigne (`AbilitySection`), `null` quand l'artefact n'en
+     * porte aucune.
+     *
+     * @param array<string, mixed>|null $artifact
+     *
+     * @return array<mixed>|null
+     */
+    private function abilitiesOf(?array $artifact, AbilitySection $section, string $cardId): ?array
+    {
+        return match ($section) {
+            AbilitySection::RulesText => is_array($artifact['abilities'] ?? null) ? $artifact['abilities'] : null,
+            AbilitySection::EffectText => is_array($artifact['effectTextAbilities'] ?? null) ? $artifact['effectTextAbilities'] : null,
+            AbilitySection::Granted => $artifact === null ? null : $this->grantedAbilitiesOf($cardId),
+        };
+    }
+
+    /**
      * **054.1 / 317.2.c — « *Opponents can't play cards this turn* »** (`Brynhir`, task-145) : un
      * droit retiré à un JOUEUR, qui dure le tour et rien d'autre ({@see PlayerRestriction}).
      *
@@ -12540,6 +12679,10 @@ final readonly class RiftboundEffectCompiler
 
         if ($operation === ModifierOperation::RestrictPermission) {
             return $this->restrictionModifier($node, $bindings, $operation);
+        }
+
+        if ($operation === ModifierOperation::GrantAbility) {
+            return $this->grantedAbilityModifier($node, $bindings);
         }
 
         if ($operation !== ModifierOperation::GrantKeyword) {
@@ -13046,6 +13189,8 @@ final readonly class RiftboundEffectCompiler
         // un objet du Board : le contrôleur d'un item finalisé (329) et ses choix figés (355.15)
         // sont un chantier de Chain, pas de Board (`#le-controle-dun-item-de-chain`).
         $this->assertControlsABoardObject($node, $effect, $effectId);
+        // 390.5.b (task-169) — `#tant-que-la-source`.
+        $controlWhileSource = $this->controlWhileSourceOnBoard($node, $effect, $effectId);
 
         // <a id="combien-de-designations"></a>
         // 415 / 355.9.a.1 — « *Ready 2 runes* » : le nombre écrit sur un `ready` dit combien
@@ -13337,6 +13482,14 @@ final readonly class RiftboundEffectCompiler
                 continue;
             }
 
+            // 189 / 740.1.a (task-169) — « *YOU control it* » : `source: {role: controller}` nomme le
+            // siège que `setController()` reçoit déjà (`#tant-que-la-source`), tout autre rôle refuse.
+            if ($field === 'source' && $effect === ExecutableEffect::GainControl
+                && ($node['source']['role'] ?? null) === self::CONTROLLER_ROLE
+            ) {
+                continue;
+            }
+
             // 127.1 — « *its owner places it* » : `source` est CONSOMMÉ ici pour ce seul effet, la
             // discipline du `channel` juste au-dessus (`#changer-de-zone`).
             if ($field === 'source' && $placement !== null) {
@@ -13458,6 +13611,12 @@ final readonly class RiftboundEffectCompiler
             destinationIsBattlefield: $zones->battlefieldsOnly,
             // 449.1 / 198.1 (task-168) — `#la-ou-sont-les-siens`.
             destinationHoldsAFellow: $zones->toAFellowsLocation,
+            // 170.11.c (task-169) — `EffectStep` `#un-battlefield-open`.
+            destinationIsOpen: $zones->toOpenBattlefield,
+            // 449.1 (task-169) — `EffectStep` `#vers-ta-base`.
+            movesToControllersBase: $zones->toControllersBase,
+            // 390.5.b (task-169) — `EffectStep` `#tant-que-la-source`.
+            controlsWhileSourceOnBoard: $controlWhileSource,
             // 144.4.a / 144.4.b (task-160) — `EffectStep` `#vers-ou-depuis-sa-base`.
             movesToOrFromBase: $zones->toOrFromBase,
             // 422.1 — « *discards their hand* » : rien à choisir, donc rien à demander
@@ -13735,6 +13894,38 @@ final readonly class RiftboundEffectCompiler
         }
 
         $steps[] = new EffectStep(new NewChoicesInstruction($rank));
+    }
+
+    /**
+     * <a id="tant-que-la-source"></a>
+     * **390.5.b / 477.1.a — « *You control it UNTIL I LEAVE THE BOARD* »** (`Akshan, Mischievous`,
+     * task-169) : la durée d'un changement de contrôle, lue sur le nœud. Sans durée, `false` ;
+     * `while_source_on_board` rend `true` ({@see EffectStep} `#tant-que-la-source`) ; toute autre
+     * durée sur un `gain_control` REFUSE par son nom plutôt que d'être tue — le contrôle deviendrait
+     * permanent en silence.
+     *
+     * @param array<string, mixed> $node
+     *
+     * @throws EffectNotCompilable
+     */
+    private function controlWhileSourceOnBoard(array $node, ExecutableEffect $effect, string $effectId): bool
+    {
+        $duration = $node['duration'] ?? null;
+
+        // La durée d'un autre effet est lue par son propre site (`preventionWindow()` pour la 437).
+        if ($duration === null || $effect !== ExecutableEffect::GainControl) {
+            return false;
+        }
+
+        $kind = is_array($duration) && is_string($duration['kind'] ?? null) ? $duration['kind'] : 'malformed';
+
+        if ($kind !== EffectDuration::WhileSourceOnBoard->value
+            || ($duration['condition'] ?? null) !== null
+        ) {
+            throw new EffectNotCompilable(EffectCompilationRefusal::UnsupportedNode, $effectId . ':duration:' . $kind);
+        }
+
+        return true;
     }
 
     /**
@@ -14530,6 +14721,16 @@ final readonly class RiftboundEffectCompiler
             return new MoveZoneShape(false, $origin->fromBattlefield, $origin->fromSourceLocation);
         }
 
+        // <a id="vers-ta-base"></a>
+        // 449.1 (task-169) — « *move an ENEMY gear to YOUR base* » (`Akshan, Mischievous`) : `role:
+        // controller` sur une cible qui n'est pas amie nomme la Base du siège de l'instruction, la
+        // seule lecture que « *your* » ait (740.1.a) ({@see EffectStep} `#vers-ta-base`).
+        if ($effect === ExecutableEffect::Move && $role === 'controller'
+            && ($node['target']['filter']['controller'] ?? null) === 'enemy'
+        ) {
+            return new MoveZoneShape(false, $origin->fromBattlefield, $origin->fromSourceLocation, toControllersBase: true);
+        }
+
         if ($role !== $bound) {
             throw new EffectNotCompilable(
                 EffectCompilationRefusal::UnsupportedEffect,
@@ -14744,15 +14945,20 @@ final readonly class RiftboundEffectCompiler
             \ARRAY_FILTER_USE_BOTH,
         );
 
+        // <a id="un-battlefield-open"></a>
+        // 170.11.c (task-169) — « *to an OPEN battlefield* » (`Bard, Mercurial`) : la même question,
+        // bornée aux Battlefields inoccupés ET non contrôlés, lus sur le Board de l'instant
+        // ({@see \App\Plugin\Riftbound\Game\Effect\EffectStep} `#un-battlefield-open`).
         if (($filter['cardTypeIds'] ?? null) === [self::BATTLEFIELD_ZONE]
             && $rest === []
-            && array_diff($conditions, [self::DIFFERENT_LOCATION]) === []
+            && array_diff($conditions, [self::DIFFERENT_LOCATION, self::OPEN_BATTLEFIELD]) === []
         ) {
             return new MoveZoneShape(
                 true,
                 $origin->fromBattlefield,
                 $origin->fromSourceLocation,
                 battlefieldsOnly: true,
+                toOpenBattlefield: in_array(self::OPEN_BATTLEFIELD, $conditions, true),
             );
         }
 
@@ -15808,6 +16014,14 @@ final readonly class RiftboundEffectCompiler
             return $this->detachOneOfItsEquipment($node, $onto, $bindings);
         }
 
+        if ($attached === null && $effect === ExecutableEffect::Attach && $onto !== null) {
+            $described = $this->attachAnEquipmentTo($node, $onto, $effectId, $bindings);
+
+            if ($described !== null) {
+                return $described;
+            }
+        }
+
         if ($attached === null || $onto === null) {
             return null;
         }
@@ -15820,6 +16034,51 @@ final readonly class RiftboundEffectCompiler
             ?? throw new EffectNotCompilable(EffectCompilationRefusal::TargetingEffect, $effectId . ':attachTo:unbound');
 
         return new EffectStep($effect, boundToStep: $attached, attachesToStep: $topMost);
+    }
+
+    /**
+     * <a id="attacher-un-equipment-decrit"></a>
+     * **434 / 740.1 — « *You may attach AN EQUIPMENT WITH THE SAME CONTROLLER to IT* »**
+     * (`Relentless Pursuit`, task-169) : la carte attachée est DÉCRITE et désignée à l'étape 2
+     * (355.8), le Top-Most est l'objet qu'un rang antérieur a désigné. La relation « *same
+     * controller* » est celle d'`Angle Shot` (`TargetRequirement` `#le-meme-controleur`). Le « *may* »
+     * qui l'enveloppe est décidé à la résolution (383.3.a.3) ; la désignation, elle, est indépendante
+     * de cette décision (355.12). Tout autre filtre rend `null` et garde le refus du chemin de l'`[Equip]`.
+     *
+     * @param array<string, mixed> $node
+     * @param array<string, mixed> $onto
+     * @param array<string, int>   $bindings
+     *
+     * @throws EffectNotCompilable
+     */
+    private function attachAnEquipmentTo(array $node, array $onto, string $effectId, array $bindings): ?EffectStep
+    {
+        $target = is_array($node['target'] ?? null) ? $node['target'] : [];
+        $filter = is_array($target['filter'] ?? null) ? $target['filter'] : [];
+        $topMost = $this->designatedRank($onto, $bindings);
+
+        foreach ($filter as $field => $value) {
+            if ($field !== 'tags' && $field !== 'controllerRef' && $value !== null && $value !== []) {
+                return null;
+            }
+        }
+
+        if ($topMost === null || ($target['determiner'] ?? null) !== 'a' || ($filter['tags'] ?? null) !== ['Equipment']
+            || ($target['zone'] ?? null) !== null || ($target['reference'] ?? null) !== null
+            || ($target['quantity'] ?? null) !== null
+        ) {
+            return null;
+        }
+
+        return new EffectStep(
+            ExecutableEffect::Attach,
+            requirement: new TargetRequirement(
+                ['gear'],
+                tag: TargetTag::Equipment,
+                controllerOfStep: $this->targetControllerOfStep($target, $effectId, $bindings),
+            ),
+            attachesToStep: $topMost,
+        );
     }
 
     /**

@@ -98,6 +98,10 @@ final readonly class MoveZoneShape
         public bool $toOrFromBase = false,
         /** 449.1 / 198.1 (task-168) — « *to a location where there's a unit with the same controller* » (`#la-ou-sont-les-siens`). */
         public bool $toAFellowsLocation = false,
+        // 170.11.c (task-169) — « *to an open battlefield* » (`EffectStep` `#un-battlefield-open`).
+        public bool $toOpenBattlefield = false,
+        // 449.1 (task-169) — « *to YOUR base* » sur un objet adverse (`EffectStep` `#vers-ta-base`).
+        public bool $toControllersBase = false,
     ) {
     }
 

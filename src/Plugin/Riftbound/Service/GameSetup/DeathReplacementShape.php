@@ -78,6 +78,9 @@ final class DeathReplacementShape
     /** Les champs de `filter` que cette lecture SAIT honorer ; tout autre non vide refuse. */
     private const READ_FILTERS = ['cardTypeIds', 'controller', 'excludes', 'namedConditions'];
 
+    /** 359.3.f.1 — « *here* », écrit en prédicat par la grammaire. */
+    private const HERE = 'is_at_my_battlefield';
+
     /** 141.1 — le seul type que le corpus écrive sur cette famille. */
     private const UNIT = 'unit';
 
@@ -134,9 +137,8 @@ final class DeathReplacementShape
             throw self::refuse(self::DEATH.':scope:'.(is_string($head['scope']) ? $head['scope'] : 'shape'));
         }
 
-        if (($head['condition'] ?? null) !== null) {
-            throw self::refuse(self::DEATH.':condition');
-        }
+        // 370.4 / 373.2 (task-169) — `#moins-de-might-que-moi` : la seule condition lue.
+        $belowSourceMight = self::belowSourceMight($head['condition'] ?? null, $head['subject']['bindingId'] ?? null);
 
         $subject = $head['subject'] ?? null;
 
@@ -152,7 +154,7 @@ final class DeathReplacementShape
             throw self::refuse(self::DEATH.':subject:unbound');
         }
 
-        [$friendlyOnly, $excludesSource, $states] = self::population($subject);
+        [$friendlyOnly, $excludesSource, $states, $here] = self::population($subject);
 
         [$body, $optionalCost] = self::body($head, array_slice($steps, 1), $binding);
 
@@ -164,10 +166,53 @@ final class DeathReplacementShape
             $friendlyOnly,
             unitsOnly: true,
             excludesSource: $excludesSource,
+            atSourceLocation: $here,
             states: $states,
             // 371.2 (task-160) — `#loptionnel-est-refuse`, devenu une question.
             optionalCost: $optionalCost,
+            belowSourceMight: $belowSourceMight,
         )];
+    }
+
+    /**
+     * <a id="moins-de-might-que-moi"></a>
+     * **370.4 / 373.2 — « *If another unit you control here would die, IF IT HAS LESS MIGHT THAN
+     * ME, instead …* »** (`Soraka, Wanderer`, task-169) : la Might de l'objet qui allait mourir
+     * comparée à celle de la SOURCE, strictement. C'est la seule condition que ce lecteur sache
+     * évaluer — deux Might courantes, lues par le point d'interception au moment de l'événement
+     * (370.1.c) ; toute autre forme garde le refus `die:condition`.
+     *
+     * @throws EffectNotCompilable
+     */
+    private static function belowSourceMight(mixed $condition, mixed $binding): bool
+    {
+        if ($condition === null) {
+            return false;
+        }
+
+        $bound = ['role' => 'target_binding', 'targetBindingId' => $binding];
+
+        if (!is_array($condition) || ($condition['kind'] ?? null) !== 'comparison'
+            || ($condition['operator'] ?? null) !== 'less_than'
+            || !self::mightOf($condition['left'] ?? null, $bound)
+            || !self::mightOf($condition['right'] ?? null, ['role' => 'self'])
+        ) {
+            throw self::refuse(self::DEATH.':condition');
+        }
+
+        return true;
+    }
+
+    /**
+     * Le côté d'une comparaison est-il la Might COURANTE de l'objet que `$reference` nomme ?
+     *
+     * @param array<string, mixed> $reference
+     */
+    private static function mightOf(mixed $side, array $reference): bool
+    {
+        return is_array($side) && ($side['kind'] ?? null) === 'stat_ref' && ($side['stat'] ?? null) === 'might'
+            && ($side['aggregation'] ?? null) === null
+            && ($side['of']['reference'] ?? null) === $reference;
     }
 
     /**
@@ -176,7 +221,7 @@ final class DeathReplacementShape
      *
      * @param array<string, mixed> $subject
      *
-     * @return array{0: bool|null, 1: bool, 2: list<TargetState>}
+     * @return array{0: bool|null, 1: bool, 2: list<TargetState>, 3: bool}
      *
      * @throws EffectNotCompilable
      */
@@ -225,7 +270,14 @@ final class DeathReplacementShape
             throw self::refuse(self::DEATH.':filter:excludes');
         }
 
-        return [$friendlyOnly, $excludes !== null, self::states($filter)];
+        // 359.3.f.1 (task-169) — « *another unit you control HERE* » (`Soraka, Wanderer`) : la Location
+        // de la source, que `DeathReplacements::reaches()` compare déjà. Retiré des états avant
+        // `states()`, qui ne lit que le vocabulaire d'une cible.
+        $named = is_array($filter['namedConditions'] ?? null) ? $filter['namedConditions'] : [];
+        $here = in_array(self::HERE, $named, true);
+        $filter['namedConditions'] = array_values(array_filter($named, static fn (mixed $n): bool => $n !== self::HERE));
+
+        return [$friendlyOnly, $excludes !== null, self::states($filter), $here];
     }
 
     /**

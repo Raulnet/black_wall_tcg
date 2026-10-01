@@ -1236,8 +1236,18 @@ final class Boardgame implements \JsonSerializable
      * (`Sivir, Mercenary`) lit ; ABSENT à zéro. Un payload 1.71 se lit « ***rien de dépensé ce tour*** »,
      * lecture EXACTE : le compilateur refusait `resource_spent:power`. La relecture **LÈVE** sur une
      * valeur qui n'est pas un entier positif.
+     *
+     * **1.73** (task-169, [ADR 0107](../../../../docs/adr/0107-schema-1-73-le-controle-borne-par-la-source-et-la-capacite-accordee.md)) —
+     * deux formes d'effet actif : `gain_control` / `while_source_on_board` (477.1.a, 390.5.b, `Akshan,
+     * Mischievous`), `amount` portant le siège qui contrôlait avant, rendu quand la source quitte le
+     * Board ; `grant_ability` (477.2.a, `Relentless Pursuit`), adressée par `grantedCardId` et
+     * `grantedIndex`, ABSENTES ailleurs. La section `granted` sur un item et un déclenchement en attente,
+     * avec `borrowedCardId` sur ce dernier. Un payload 1.72 se lit « ***aucun contrôle borné, aucune
+     * capacité accordée*** », lecture EXACTE : le compilateur refusait `move:to:base:owner:controller` et
+     * `modifier:operation:grant_ability`. La relecture **LÈVE** sur une opération, une durée ou une section
+     * inconnues.
      */
-    public const SCHEMA_VERSION = '1.72';
+    public const SCHEMA_VERSION = '1.73';
 
     /** @var list<Player> exactly 2 for the MVP (self::MIN_PLAYERS/MAX_PLAYERS) - kept as a list, not two named properties, so this class does not need a shape change when a later Mode of Play allows more (rule 483.1: modes range 2-4 players per GameStructure.json). */
     private array $players;

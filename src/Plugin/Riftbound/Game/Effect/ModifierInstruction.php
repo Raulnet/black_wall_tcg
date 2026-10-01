@@ -110,7 +110,21 @@ final readonly class ModifierInstruction implements CompiledInstruction
          * (`EffectExecutor` `#echanger`). `$operation` vaut alors `Increase` par convention.
          */
         public bool $swapsTheTwo = false,
+        /**
+         * <a id="la-capacite-accordee"></a>
+         * **477.2.a — le nœud `triggered` qu'une couche Ability ACCORDE** (`Relentless Pursuit`,
+         * task-169), `null` partout ailleurs. Il est porté jusqu'ici pour que la RECOMPILATION de
+         * l'effet le retrouve à son rang ({@see \App\Plugin\Riftbound\Game\Chain\AbilitySection}
+         * `#accordee`) : l'effet actif n'en garde que l'adresse.
+         *
+         * @var array<string, mixed>|null
+         */
+        public ?array $grantedAbility = null,
     ) {
+        if (($operation === ModifierOperation::GrantAbility) !== ($grantedAbility !== null)) {
+            throw new \LogicException('Rule 477.2.a: a granted ability is the payload of grant_ability alone.');
+        }
+
         if ($swapsTheTwo && ($layer !== EffectLayer::Arithmetic || $operation !== ModifierOperation::Increase)) {
             throw new \LogicException('Rule 433.1.a: a swap is two arithmetic effects.');
         }
@@ -147,6 +161,7 @@ final readonly class ModifierInstruction implements CompiledInstruction
             match (true) {
                 $this->keywordsOfSource => $this->operation->value . ':of_source',
                 $this->swapsTheTwo => 'might:swap',
+                $this->grantedAbility !== null => $this->operation->value,
                 $this->keyword === null => 'might:' . $this->operation->value,
                 default => $this->operation->value . ':' . $this->keyword->value,
             },

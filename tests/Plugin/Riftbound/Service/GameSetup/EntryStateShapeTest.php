@@ -209,7 +209,6 @@ final class EntryStateShapeTest extends KernelTestCase
         yield 'Shadow Assassin' => ['ven-013-166', 'condition:zone:trash'];
         // « *if you have two or more other units in your base* » — la ZONE nommée, que le balayage
         // du Board ne borne pas.
-        yield 'Xin Zhao, Vigilant' => ['sfd-176-221', 'condition:zone:base'];
         // « *if a friendly unit died during your Beginning Phase this turn* » — un fait de tour,
         // que le registre de la task-75 porte SANS la phase ni les caractéristiques de l'objet mort.
         yield 'Shadow Watcher' => ['unl-037-219', 'condition:event_occurred'];

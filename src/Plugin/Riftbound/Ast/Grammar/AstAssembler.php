@@ -1246,6 +1246,7 @@ final class AstAssembler
         // last if everything the trigger can answer has already been asked. See
         // resolveSelfPronouns() for what happened when it ran earlier.
         $effect = $this->resolveSelfPronouns($effect);
+        $effect = self::foldPaidCostCondition($effect);
 
         $node = [
             'kind' => 'triggered',
@@ -2213,5 +2214,44 @@ final class AstAssembler
         }
 
         return $trigger;
+    }
+
+    /**
+     * Rule 383.2.a.1 (task-169) - "When you play me, IF YOU PAID THE ADDITIONAL COST, move an enemy
+     * gear to your base. You control it until I leave the board. If it's an Equipment, attach it to
+     * me." (Akshan, Mischievous): a conditional statement immediately after the Condition "is part
+     * of the Trigger Condition and not the Effect", so it governs EVERY instruction of the effect,
+     * not only the sentence it is printed in. The sequence parser wraps the first sentence alone
+     * (it knows nothing of the trigger); this folds the sentences that follow into that branch.
+     *
+     * Restricted to `paid_additional_cost` - the only leading condition the corpus prints in front
+     * of more than one sentence (measured: Akshan alone) - so no other card's artifact moves.
+     *
+     * @param mixed $effect
+     *
+     * @return mixed
+     */
+    private static function foldPaidCostCondition(mixed $effect): mixed
+    {
+        if (!is_array($effect) || ($effect['kind'] ?? null) !== 'sequence' || !is_array($effect['steps'] ?? null)) {
+            return $effect;
+        }
+
+        $steps = array_values($effect['steps']);
+        $head = $steps[0] ?? null;
+
+        if (count($steps) < 2 || !is_array($head) || ($head['kind'] ?? null) !== 'conditional'
+            || ($head['else'] ?? null) !== null
+            || ($head['condition']['kind'] ?? null) !== 'named'
+            || ($head['condition']['conditionId'] ?? null) !== 'paid_additional_cost'
+        ) {
+            return $effect;
+        }
+
+        $then = $head['then'] ?? null;
+        $folded = is_array($then) && ($then['kind'] ?? null) === 'sequence' ? array_values($then['steps'] ?? []) : [$then];
+        $head['then'] = ['kind' => 'sequence', 'steps' => [...$folded, ...array_slice($steps, 1)]];
+
+        return $head;
     }
 }

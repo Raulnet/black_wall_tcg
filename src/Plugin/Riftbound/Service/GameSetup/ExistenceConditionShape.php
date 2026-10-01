@@ -198,6 +198,14 @@ final class ExistenceConditionShape
         // 383.2.a — « *that battlefield* » n'est lisible qu'à la DÉTECTION, et son appelant le dit
         // (`#la-location-dun-evenement`). Partout ailleurs le refus est inchangé.
         $atEventLocation = $readsTheEventsLocation && self::zoneNamesTheEvent($target);
+        // `#dans-ta-base` (task-169) — la Base nommée se lit AVANT `hereIn()`, qui refuse toute zone
+        // autre qu'un Battlefield ; elle est retirée de la cible une fois lue.
+        $base = self::baseIn($target);
+
+        if ($base !== null) {
+            unset($target['zone']);
+        }
+
         $here = $atEventLocation ? false : self::hereIn($target, $filter);
         $determiner = $target['determiner'] ?? null;
 
@@ -213,6 +221,8 @@ final class ExistenceConditionShape
             atSourceLocation: $here,
             state: self::stateIn($filter),
             tags: self::tagsIn($filter),
+            atBase: $base !== null,
+            baseOwner: $base === null ? null : $base[0],
         );
 
         $excludes = self::excludesSubjectIn($filter);
@@ -530,6 +540,44 @@ final class ExistenceConditionShape
         }
 
         return $zoneSaysHere || $here;
+    }
+
+    /**
+     * <a id="dans-ta-base"></a>
+     * **141.1.a.1 / 198.1 — « *two or more other units IN YOUR BASE* »** (`Xin Zhao, Vigilant`,
+     * task-169) : la population est bornée aux Bases, la seconde Location d'une unité
+     * ({@see TargetRequirement} `#dans-une-base`), et « *your* » nomme celle du contrôleur de la
+     * capacité (740.1.a). Rend `null` quand la zone n'est pas une Base, `[null]` pour « *a base* »,
+     * `[Friendly]` pour « *your base* » ; un autre possesseur LÈVE par son nom — aucune carte ne
+     * l'écrit, et le lire comme « n'importe laquelle » compterait des unités que la carte ne nomme pas.
+     *
+     * @param array<string, mixed> $target
+     *
+     * @return array{0: TargetController|null}|null
+     *
+     * @throws UnreadableExistence
+     */
+    private static function baseIn(array $target): ?array
+    {
+        $zone = $target['zone'] ?? null;
+
+        if (!is_array($zone) || ($zone['zoneId'] ?? null) !== ZoneId::Base->value) {
+            return null;
+        }
+
+        $owner = $zone['owner'] ?? null;
+
+        if ($owner === null) {
+            return [null];
+        }
+
+        $role = is_array($owner) ? ($owner['role'] ?? null) : null;
+
+        if ($role !== 'controller' || ($zone['location'] ?? null) !== null) {
+            throw new UnreadableExistence('zone:base:owner:' . (is_string($role) ? $role : 'shape'));
+        }
+
+        return [TargetController::Friendly];
     }
 
     /**

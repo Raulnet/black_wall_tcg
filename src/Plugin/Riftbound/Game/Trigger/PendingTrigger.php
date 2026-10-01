@@ -92,6 +92,13 @@ final readonly class PendingTrigger implements \JsonSerializable
          * lecteur serait un champ que personne ne saurait relire.
          */
         public EventIdentity $identity = new EventIdentity(),
+        /**
+         * <a id="accordee"></a>
+         * **477.2.a — la carte dont le texte porte une capacité ACCORDÉE** (`AbilitySection`
+         * `#accordee`, task-169, schéma 1.73) : `$section` vaut alors `granted` et `$abilityIndex` le
+         * rang du pas qui l'accorde. `null` partout ailleurs, ABSENTE du payload.
+         */
+        public ?string $borrowedCardId = null,
     ) {
         if (($this->instanceId === null) !== ($this->delayedAddress !== null)) {
             // 392 — une capacité SANS source est une retardée, et rien d'autre
@@ -101,11 +108,11 @@ final readonly class PendingTrigger implements \JsonSerializable
     }
 
     /**
-     * @return array{instanceId: string|null, seatIndex: int, abilityIndex: int|null, section: string, event: string, facts: array<string, int|bool|string>, keyword: string|null, delayedCardId: string|null, delayedSection: string|null, delayedAbilityIndex: int|null, delayedChoices: array<string, mixed>|null, delayedStepIndex: int|null, eventSeat?: int, eventInstanceId?: string}
+     * @return array{instanceId: string|null, seatIndex: int, abilityIndex: int|null, section: string, event: string, facts: array<string, int|bool|string>, keyword: string|null, delayedCardId: string|null, delayedSection: string|null, delayedAbilityIndex: int|null, delayedChoices: array<string, mixed>|null, delayedStepIndex: int|null, eventSeat?: int, eventInstanceId?: string, borrowedCardId?: string}
      */
     public function jsonSerialize(): array
     {
-        return [
+        $payload = [
             'instanceId' => $this->instanceId,
             'seatIndex' => $this->seatIndex,
             'abilityIndex' => $this->abilityIndex,
@@ -130,6 +137,13 @@ final readonly class PendingTrigger implements \JsonSerializable
             // celles-ci sont des valeurs, et un `null` servi affirmerait un siège qu'on aurait lu.
             ...$this->identity->jsonSerialize(),
         ];
+
+        // 477.2.a (schéma 1.73) — `#accordee`, ABSENTE ailleurs.
+        if ($this->borrowedCardId !== null) {
+            $payload['borrowedCardId'] = $this->borrowedCardId;
+        }
+
+        return $payload;
     }
 
     /**
@@ -170,6 +184,8 @@ final readonly class PendingTrigger implements \JsonSerializable
             // capacité ne lisait le siège ni l'objet de son fait (ADR 0073). La relecture LÈVE sur
             // un `eventInstanceId` qui ne désigne rien ({@see EventIdentity} `#ce-que-la-leve-controle`).
             identity: EventIdentity::fromArray($data),
+            // Absente d'un état 1.72 : aucune capacité n'était accordée. Lecture EXACTE.
+            borrowedCardId: isset($data['borrowedCardId']) ? (string) $data['borrowedCardId'] : null,
         );
     }
 }

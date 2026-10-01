@@ -39,8 +39,9 @@ namespace App\Plugin\Riftbound\Game\Replacement;
  * `friendlyOnly` est la 740.1.a lue dans les deux sens (`null` = la carte ne nomme aucun camp),
  * `excludesSource` porte le « *another* », `atSourceLocation` porte le « *here* » de la 359.3.f.1.
  * Ce qui manque à cette liste est nommé par le lecteur plutôt que porté ici : une condition
- * d'état, une borne de Might et une circonstance (« *during combat* ») refusent la carte **par
- * leur nom**, parce qu'aucune n'a de population à décrire mais un prédicat à évaluer.
+ * d'état et une circonstance (« *during combat* ») refusent la carte **par leur nom**, parce
+ * qu'aucune n'a de population à décrire mais un prédicat à évaluer. La comparaison de Might à la
+ * source (`#moins-de-might-que-moi`, task-169) est le seul prédicat écrit.
  */
 final readonly class DeathReplacement
 {
@@ -74,6 +75,14 @@ final readonly class DeathReplacement
          * ({@see ReplacementChoices} `#rejouer-le-pas`).
          */
         public ?ReplacementCost $optionalCost = null,
+        /**
+         * <a id="moins-de-might-que-moi"></a>
+         * **370.4 / 373.2 — « *if it has LESS MIGHT THAN ME* »** (`Soraka, Wanderer`, task-169) : la
+         * Might COURANTE de l'objet qui allait mourir, strictement inférieure à celle de la SOURCE,
+         * lues toutes deux au moment de l'événement (370.1.c). Un prédicat et non une population,
+         * donc un booléen à part plutôt qu'une borne de `$states`.
+         */
+        public bool $belowSourceMight = false,
     ) {
     }
 }

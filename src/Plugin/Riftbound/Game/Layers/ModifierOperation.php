@@ -97,6 +97,27 @@ enum ModifierOperation: string
      */
     case Prevent = 'prevent';
 
+    /**
+     * <a id="gain-control"></a>
+     * **477.1.a / 390.5.b — « *You control it until I leave the board* »** (`Akshan, Mischievous`,
+     * task-169, schéma 1.73) : le Controller est un TRAIT (477.1.a), et cet effet le tient tant que sa
+     * SOURCE est sur le Board. Le contrôle lui-même est écrit sur l'objet au moment de l'application
+     * (`CardInstance::setController()`, que tout le moteur lit) ; l'effet ne porte que ce qu'il faut
+     * pour le RENDRE — `amount` est le siège qui contrôlait avant, rendu par le Cleanup quand la
+     * source a quitté le Board ({@see \App\Plugin\Riftbound\Game\Cleanup\Cleanup} `#rendre-le-controle`).
+     */
+    case GainControl = 'gain_control';
+
+    /**
+     * <a id="grant-ability"></a>
+     * **477.2.a — « *that unit has "When I conquer, …"* »** (`Relentless Pursuit`, task-169, schéma
+     * 1.73) : une capacité ÉCRITE entre guillemets accordée à l'objet pour sa durée. L'effet ne porte
+     * aucun montant (`0`) ; ce qu'il accorde est adressé par `ActiveEffect::$grantedCardId` et
+     * `$grantedIndex`, et le détecteur de déclenchements l'écoute comme une capacité de l'objet
+     * ({@see \App\Plugin\Riftbound\Game\Chain\AbilitySection} `#accordee`).
+     */
+    case GrantAbility = 'grant_ability';
+
     /** La sous-couche de la 477.3.e qui la porte, ou la couche elle-même quand il n'y en a pas. */
     public function rule(): string
     {
@@ -110,6 +131,8 @@ enum ModifierOperation: string
             self::RestrictPermission => '144',
             self::SetTrait => '477.1.a.1',
             self::Prevent => '437.3',
+            self::GainControl => '477.1.a',
+            self::GrantAbility => '477.2.a',
         };
     }
 
@@ -119,8 +142,8 @@ enum ModifierOperation: string
         return match ($this) {
             self::Increase, self::Decrease => EffectLayer::Arithmetic,
             // 437 — `#prevent` : rangé avec la restriction, hors des couches qui calculent.
-            self::GrantKeyword, self::RestrictPermission, self::Prevent => EffectLayer::Ability,
-            self::SetTrait => EffectLayer::Trait,
+            self::GrantKeyword, self::RestrictPermission, self::Prevent, self::GrantAbility => EffectLayer::Ability,
+            self::SetTrait, self::GainControl => EffectLayer::Trait,
         };
     }
 
@@ -135,7 +158,8 @@ enum ModifierOperation: string
         return match ($this) {
             self::Increase => $amount,
             self::Decrease => -$amount,
-            self::GrantKeyword, self::RestrictPermission, self::SetTrait, self::Prevent => throw new \LogicException(
+            self::GrantKeyword, self::RestrictPermission, self::SetTrait, self::Prevent, self::GainControl,
+            self::GrantAbility => throw new \LogicException(
                 'Rule 477.2: granting, restricting or setting is not arithmetic — it has no signed amount.',
             ),
         };

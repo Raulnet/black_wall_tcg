@@ -273,13 +273,9 @@ final class SpiritforgedRanksEightyEightToOneTwentyTwoTest extends KernelTestCas
         $expected = [
             // 427.3 / 357.2 — le coût « Banish this » (⚖️ n°1, la provenance, non posée).
             'sfd-090-221' => 'activated_cost:banish',
-            // 191.3 / 390.5.b — « to your base » d'un gear ennemi, puis le contrôle borné (⚖️ n°2).
-            'sfd-109-221' => 'move:to:base:owner:controller',
             // 465.2.c.4 — l'excès noté à l'assignation (⚖️ n°3), et « that much » lu chosen_amount.
             'sfd-120-221' => 'optional:deal_damage',
             'sfd-120a-221' => 'optional:deal_damage',
-            // 170.11.c — « any number of your units » vers un Battlefield open, dans une branche.
-            'sfd-079-221' => 'move:to:battlefield:filter:is_open',
         ];
 
         foreach ($expected as $cardId => $detail) {

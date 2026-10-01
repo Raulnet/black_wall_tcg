@@ -344,7 +344,10 @@ final class ReplacementAbilityParser
                 'bindingId' => $subjectBindingId, 'determiner' => 'a', 'quantity' => null,
                 'filter' => [
                     'cardTypeIds' => ['unit'], 'tags' => [], 'lacksTags' => [],
-                    'controller' => 'friendly', 'namedConditions' => [], 'lacksNamedConditions' => [],
+                    // 359.3.f.1 (task-169) - "another unit you control HERE": the word was
+                    // matched by the skeleton above and dropped; it bounds the population to
+                    // the source's Location, the same named condition every other "here" writes.
+                    'controller' => 'friendly', 'namedConditions' => ['is_at_my_battlefield'], 'lacksNamedConditions' => [],
                     'hasKeywordIds' => [], 'excludes' => ['role' => 'self'],
                 ],
                 'zone' => null, 'reference' => null,
