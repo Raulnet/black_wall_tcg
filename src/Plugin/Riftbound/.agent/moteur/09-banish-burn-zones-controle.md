@@ -185,3 +185,11 @@ propriétaire — les chiffres sont identiques avant et après, graine par grain
 quatre, les deux paires et le verdict e2e :
 [task-130](../../../../../docs/tasks/task-130-le-controle-qui-change.md#mesures).
 
+
+<a id="tant-que-la-source"></a>
+**« *YOU CONTROL IT UNTIL I LEAVE THE BOARD* » : UN CONTRÔLE BORNÉ PAR LA SOURCE** (477.1.a, 390.5.b, 323.7, task-169
+— `Akshan, Mischievous`, ⚖️ n°2 de la task-167 en A). L'exécuteur écrit le contrôle sur l'objet et pose un effet actif
+`gain_control` / `while_source_on_board` dont `amount` est le siège d'avant ; le Cleanup (`#rendre-le-controle`) le
+retire quand la source n'est plus sur le Board et rend le contrôle, puis la 323.7 rappelle l'objet chez son
+contrôleur. Une source partie avant la résolution ne prend rien. Schéma 1.73, [ADR 0107](../../../../../docs/adr/0107-schema-1-73-le-controle-borne-par-la-source-et-la-capacite-accordee.md).
+Mesure : [task-169](../../../../../docs/tasks/task-169-zaun-punk-deathgrip-rally-the-troops-et-les-sept-suivantes-de-sfd.md#mesures).

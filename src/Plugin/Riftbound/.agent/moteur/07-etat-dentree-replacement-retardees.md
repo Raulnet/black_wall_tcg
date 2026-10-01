@@ -293,3 +293,24 @@ jouée de la main la consomme.
 déclarer la répétition déroule l'effet par la concaténation de la task-82 ; le prochain sort joué consomme l'entrée.
 **Écart nommé** : une carte qui imprime déjà un `[Repeat]` ne reçoit pas le second (820.1.c.2 — l'offre n'énumère
 qu'une instance). Mesure : [task-166](../../../../../docs/tasks/task-166-tianna-crownguard-bubble-bot-frostcoat-cub-et-les-sept-suivantes-de-sfd.md#mesures).
+
+<a id="dans-ta-base"></a>
+**« *I ENTER READY IF YOU HAVE TWO OR MORE OTHER UNITS IN YOUR BASE* » : UNE PRÉSENCE BORNÉE À LA BASE** (369.3,
+141.1.a.1, 740.1.a, task-169 — `Xin Zhao, Vigilant`). `ExistenceConditionShape` `#dans-ta-base` lit la zone `base`
+(`owner: controller`) en `TargetRequirement::$atBase` / `$baseOwner`, et `BoardPopulation` ne balaie alors que la Base
+du siège qui pose la question ; « *other* » exclut l'objet qui entre. La condition se lit au moment où il entre. Mesure :
+[task-169](../../../../../docs/tasks/task-169-zaun-punk-deathgrip-rally-the-troops-et-les-sept-suivantes-de-sfd.md#mesures).
+
+<a id="moins-de-might-que-moi"></a>
+**« *IF ANOTHER UNIT YOU CONTROL HERE WOULD DIE, IF IT HAS LESS MIGHT THAN ME, INSTEAD …* » : UN REMPLACEMENT DE MORT
+CONDITIONNEL** (370.1.c, 370.4, 359.3.f.1, task-169 — `Soraka, Wanderer` ×3). `DeathReplacement::$belowSourceMight` :
+`DeathReplacements::reaches()` compare les deux Might COURANTES avant l'événement, strictement ; « *here* » est
+`atSourceLocation`, que la grammaire perdait et écrit désormais. Deux écarts nommés : la 370.4 (le remplacement d'une
+source qui meurt EN MÊME TEMPS) et la séquence unique de la 373.2 ne sont pas tenues — le point d'interception voit une
+mort à la fois, et une source déjà partie n'est plus balayée. Mesure : [task-169](../../../../../docs/tasks/task-169-zaun-punk-deathgrip-rally-the-troops-et-les-sept-suivantes-de-sfd.md#mesures).
+
+<a id="le-it-nu"></a>
+**« *WHEN A FRIENDLY UNIT IS PLAYED THIS TURN, BUFF IT* » : L'ANTÉCÉDENT NU D'UN DÉCLENCHEUR RETARDÉ** (390.2, 359.3.f.3,
+419.4.a, task-169 — `Rally the Troops`, `Nami, Headstrong` en avance). La grammaire écrit `{role: event_param}` sans
+`eventParam` ; le compilateur le lit comme l'objet du fait (`RiftboundEffectCompiler` `#le-it-nu`), celui que
+l'entrée a admis et que l'item porte. Mesure : [task-169](../../../../../docs/tasks/task-169-zaun-punk-deathgrip-rally-the-troops-et-les-sept-suivantes-de-sfd.md#mesures).

@@ -257,3 +257,19 @@ refus doublé `RefusalCode::AbilityAlreadyUsedThisTurn`. Mesure : [task-165](../
 from` au lieu `battlefield` compare la Location QUITTÉE que le cri `move_completed` porte (`TriggerListener` `#depuis-ici`) :
 elle doit être un Battlefield, la destination ne compte pas. Un Recall n'est pas un Move et ne crie rien ici. Mesure :
 [task-168](../../../../../docs/tasks/task-168-temptation-ancient-warmonger-beast-below-et-les-sept-suivantes-de-sfd.md#mesures).
+
+<a id="accordee"></a>
+**« *THIS TURN, THAT UNIT HAS "WHEN I CONQUER, YOU MAY MOVE ME TO MY BASE"* » : UNE CAPACITÉ DÉCLENCHÉE ACCORDÉE**
+(477.2.a, 383.4.c, task-169 — `Relentless Pursuit`). Un effet actif `grant_ability` l'adresse (la carte, le rang du pas
+qui l'accorde) ; le détecteur l'écoute comme une capacité de l'objet, et l'item porte la section `granted`, le rang et
+`borrowedCardId` — la forme de la capacité empruntée, donc chaque site qui recompile un item la relit sans changer.
+L'objet est la source : « *me* » et l'arrêt du « *you may* » (419.3) sont les siens. Seul l'effet d'une carte en accorde
+(`grant_ability:in_ability`), et une capacité accordée autre que déclenchée garde son refus (`grant_ability:activated`).
+Schéma 1.73, [ADR 0107](../../../../../docs/adr/0107-schema-1-73-le-controle-borne-par-la-source-et-la-capacite-accordee.md). Mesure : [task-169](../../../../../docs/tasks/task-169-zaun-punk-deathgrip-rally-the-troops-et-les-sept-suivantes-de-sfd.md#mesures).
+
+<a id="unique-sans-effet"></a>
+**`[UNIQUE]` N'A AUCUN EFFET EN PARTIE** (825.3.a, 825.4, task-169 — `Forgefire Cape`, `Rabadon's Deathcrown`,
+`Shurelya's Requiem`). Le mot-clef rejoint les ignorés du compilateur (`RiftboundEffectCompiler`
+`#unique-est-une-contrainte-de-deck`) ; la contrainte de construction est tenue par `RiftboundDeckLegality`. Les trois
+cartes entrent ; l'`[Equip]` des deux dernières reste refusé tant que leur Effect Text n'est pas honoré
+(`#effect-text-honore`). Mesure : [task-169](../../../../../docs/tasks/task-169-zaun-punk-deathgrip-rally-the-troops-et-les-sept-suivantes-de-sfd.md#mesures).

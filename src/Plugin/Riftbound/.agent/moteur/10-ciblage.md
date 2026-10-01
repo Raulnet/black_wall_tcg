@@ -346,3 +346,19 @@ Mesure : [task-167](../../../../../docs/tasks/task-167-renata-glasc-the-zero-dri
 d'une cible portent sur un coût, `TargetCostBound` s'applique à un objet du Board comme à une carte en zone — l'imprimé,
 et un token vaut zéro. La grammaire lit ce plafond sur un coût `kill` (`CostClauseParser::energyCeiling()`) au lieu de
 l'aveu `unrecordedRestriction`. Mesure : [task-166](../../../../../docs/tasks/task-166-tianna-crownguard-bubble-bot-frostcoat-cub-et-les-sept-suivantes-de-sfd.md#mesures).
+
+<a id="another-que-lunite-tuee"></a>
+**« *KILL A FRIENDLY UNIT TO GIVE +[M] EQUAL TO ITS MIGHT TO ANOTHER FRIENDLY UNIT* » : « ANOTHER » QUE L'UNITÉ TUÉE**
+(355.16, 808.1.d.3, task-169 — `Deathgrip`). La grammaire écrivait l'exclusion de la SOURCE, qu'un sort n'a pas sur le
+Board (`excludes:self:on_spell`) ; elle lie désormais l'exclusion à l'unité que la même phrase tue
+(`EffectWrapperParser::tryParseKillToGiveEqualToItsStat()`), la relation de `Dragon's Rage`. La 355.16 la tient à la
+désignation : une clause obligatoire d'un objet qui exclut celui d'un rang antérieur lie ce rang
+(`TargetRequirement` `#lautre-que-celui-la`), donc la seule unité amie ne se désigne pas au premier — sans quoi l'item
+restait Pending sans rien à payer (le gel de la graine 1 d'`Azir Emperor`/`Garen`, trouvé par la mesure). Mesure : [task-169](../../../../../docs/tasks/task-169-zaun-punk-deathgrip-rally-the-troops-et-les-sept-suivantes-de-sfd.md#mesures).
+
+<a id="attacher-un-equipment-decrit"></a>
+**« *YOU MAY ATTACH AN EQUIPMENT WITH THE SAME CONTROLLER TO IT* » : L'ATTACHÉ DÉCRIT, LE TOP-MOST LIÉ** (434, 740.1,
+383.3.a.3, 355.12, task-169 — `Relentless Pursuit`). La carte attachée est désignée à l'étape 2
+(`RiftboundEffectCompiler` `#attacher-un-equipment-decrit`), la relation « *same controller* » est celle d'`Angle Shot`,
+et le « you may » se décide à la résolution. Le pas optionnel recopie désormais `attachesToStep` et trois autres champs
+qu'il laissait tomber (`#ce-que-le-you-may-perdait`). Mesure : [task-169](../../../../../docs/tasks/task-169-zaun-punk-deathgrip-rally-the-troops-et-les-sept-suivantes-de-sfd.md#mesures).

@@ -235,3 +235,10 @@ lit `a` pour une légende amie, et l'épuisement désigne une légende prête (4
 de son Move, `move:to:battlefield:filter:is_open` (170.11.c) : « *any number of your units to an open battlefield* »
 est une population dans une branche `conditional` vers une case bornée, trois choses qu'une branche ne porte pas.
 Mesure : [task-166](../../../../../docs/tasks/task-166-tianna-crownguard-bubble-bot-frostcoat-cub-et-les-sept-suivantes-de-sfd.md#mesures).
+
+<a id="la-condition-couvre-tout-leffet"></a>
+**« *WHEN YOU PLAY ME, IF YOU PAID THE ADDITIONAL COST, X. Y. Z.* » : LA CONDITION COUVRE TOUTES LES INSTRUCTIONS**
+(383.2.a.1, task-169 — `Akshan, Mischievous`). Une condition écrite juste après la Condition fait partie de la Trigger
+Condition, pas de l'Effet ; la grammaire n'en entourait que la première phrase. `AstAssembler::foldPaidCostCondition()`
+replie les suivantes dans la branche, pour `paid_additional_cost` seule (la seule tête qui précède plusieurs phrases au
+corpus : Akshan). Mesure : [task-169](../../../../../docs/tasks/task-169-zaun-punk-deathgrip-rally-the-troops-et-les-sept-suivantes-de-sfd.md#mesures).

@@ -256,3 +256,17 @@ déplacé se trouve, sur le Board de l'instant ; l'origine n'en est jamais (446.
 **« *RETURN X AND Y TO THEIR OWNERS' HANDS* » : CHACUN CHEZ LE SIEN** (056, 056.2, 186.1, task-168 — `Beast Below`,
 `Star-Crossed`). La grammaire donne à la seconde moitié sa propre liaison (`ActionEffectParser::rebindSharedOwner()`)
 au lieu de recopier celle de la première ; un token renvoyé cesse d'exister (186.1). Mesure : [task-168](../../../../../docs/tasks/task-168-temptation-ancient-warmonger-beast-below-et-les-sept-suivantes-de-sfd.md#mesures).
+
+<a id="un-battlefield-open"></a>
+**« *MOVE ANY NUMBER OF YOUR UNITS TO AN OPEN BATTLEFIELD* » : LA QUESTION DE LA 449.1 BORNÉE AUX BATTLEFIELDS OPEN**
+(170.11.c, 449.1, 355.13, task-169 — `Bard, Mercurial` ×3). `EffectStep::$destinationIsOpen` : `destinationsForStep()`
+ne garde que les Battlefields sans unité ni contrôleur ; aucun, aucun Move (359.3.e.6). UNE case pour toutes les
+unités du rang (`EffectExecutor` `#n-objets-une-case`) : la légalité de chacune est lue AVANT le premier départ, la
+case était open quand elle a été nommée. Mesure : [task-169](../../../../../docs/tasks/task-169-zaun-punk-deathgrip-rally-the-troops-et-les-sept-suivantes-de-sfd.md#mesures).
+
+<a id="vers-ta-base"></a>
+**« *MOVE AN ENEMY GEAR TO YOUR BASE* » : LA BASE DU SIÈGE DE L'INSTRUCTION** (449.1, 740.1.a, task-169 — `Akshan,
+Mischievous`). `role: controller` sur une cible ennemie n'a qu'une lecture — le corpus écrit `controller_of_binding`
+pour « *their base* » — donc `EffectStep::$movesToControllersBase` et `StandardMove` `#la-base-dun-autre`. L'objet
+peut se trouver un instant dans une Base qui n'est pas celle de son contrôleur ; la 323.7 l'en rappelle au ménage.
+Mesure : [task-169](../../../../../docs/tasks/task-169-zaun-punk-deathgrip-rally-the-troops-et-les-sept-suivantes-de-sfd.md#mesures).

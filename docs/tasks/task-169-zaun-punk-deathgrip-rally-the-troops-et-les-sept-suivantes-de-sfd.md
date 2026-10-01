@@ -126,3 +126,179 @@ Effect Text compile : celui-ci est un déclencheur « attack or defend » à dé
 −10 textes SFD (13 impressions), et deux de plus si `[Unique]` fait entrer les cartes de la 170 en
 avance. Un schéma possible (la capacité accordée pour le tour de Relentless Pursuit, si
 `ActiveEffect` ne sait porter qu'un mot-clef).
+
+## Livrée
+
+Worktree `agent-task-169`, **opus-moteur**, 2026-10-01. **Les dix textes du dossier sont entrés, et le reliquat de la 167
+avec eux** : quatre l'étaient à l'entrée (constatés), les six autres entrent, `Akshan, Mischievous` et `Bard, Mercurial` ×3
+aussi, et `[Unique]` fait entrer `Rabadon's Deathcrown` et `Shurelya's Requiem` (170) en avance. SFD refusées 39 → **25**,
+couverture 179 / 751 / 250 → **182 / 763 / 235** ([`#couverture-169`](#couverture-169)). Schéma d'état **1.73**
+([ADR 0107](../adr/0107-schema-1-73-le-controle-borne-par-la-source-et-la-capacite-accordee.md)) ; CardAst inchangé
+(2.167), cinq artefacts changent.
+
+- **T1 — constats et petites formes.** `Zaun Punk`, `Unsung Hero`, `Danger Zone`, `Azir, Sovereign` ×2 : entrés à
+  l'entrée (164, 165, 166), constatés. `[Unique]` rejoint les mots-clefs ignorés du compilateur (825.3.a, 825.4,
+  `RiftboundEffectCompiler` `#unique-est-une-contrainte-de-deck`) : la contrainte de construction est déjà tenue par
+  `RiftboundDeckLegality`. `Forgefire Cape` entre avec son `[Equip]` (son Effect Text écoute) ; `Rabadon's Deathcrown` et
+  `Shurelya's Requiem` entrent, leur `[Equip]` reste refusé tant que leur Effect Text n'est pas honoré
+  (`#effect-text-honore`). `Xin Zhao, Vigilant` : « *two or more other units in your base* » est une présence bornée à
+  la Base du contrôleur (`ExistenceConditionShape` `#dans-ta-base`, `BoardPopulation`, 369.3, 141.1.a.1).
+- **T2 — Deathgrip, Rally the Troops, Akshan, Bard.** `Deathgrip` : la grammaire lie « *another* » à l'unité que la
+  phrase tue (`EffectWrapperParser`, 355.16) ; le montant noté (165) était déjà lu. `Rally the Troops` : l'antécédent
+  nu d'un déclencheur retardé (`{role: event_param}` sans `eventParam`) est l'objet du fait (`#le-it-nu`, 390.2,
+  359.3.f.3) ; `Nami, Headstrong` (UNL) entre par la même forme. `Akshan, Mischievous` (⚖️ n°2 de la 167, en A) : la
+  condition « *if you paid the additional cost* » couvre les trois instructions (383.2.a.1,
+  `AstAssembler::foldPaidCostCondition()`), le Move va à la Base du LANCEUR (`#vers-ta-base`, 449.1), le contrôle est
+  borné par la présence d'Akshan sur le Board (`#tant-que-la-source`, 477.1.a, 390.5.b — `Cleanup`
+  `#rendre-le-controle`, puis la 323.7), l'Equipment s'attache à lui. `Bard, Mercurial` ×3 : la question de la 449.1
+  bornée aux Battlefields open (`#un-battlefield-open`, 170.11.c), UNE case pour toutes les unités du rang
+  (`#n-objets-une-case`, 355.13).
+- **T3 — Soraka, Relentless Pursuit.** `Soraka, Wanderer` ×3 : « *I must be assigned combat damage last* » était déjà
+  `[Backline]` (826, forme longue) ; le remplacement de mort conditionnel compare les deux Might courantes avant
+  l'événement (`DeathReplacement` `#moins-de-might-que-moi`, 370.1.c), « *here* » rendu à la grammaire. `Relentless
+  Pursuit` : l'attache optionnelle d'un Equipment DÉCRIT au rang lié (`#attacher-un-equipment-decrit`, 434, 740.1) et
+  la capacité déclenchée accordée pour le tour (`#accordee`, 477.2.a) — un effet actif `grant_ability` adressé, écouté
+  par le détecteur comme une capacité de l'unité, relu sous la section `granted`.
+- **T4 — la mesure, et le gel qu'elle a trouvé** ([`#cpu-169`](#cpu-169)) : 355.16 tenue sur l'exclusion d'un rang
+  antérieur (`TargetRequirement` `#lautre-que-celui-la`).
+- **T5 — la documentation.** Schéma 1.73 et ADR 0107 ; `.agent/` du plugin par ancre ; aucun JS.
+
+<a id="ecarts-169"></a>
+### Écarts au cadrage, nommés
+
+1. **Numéros** : relus au `grep -nE "^NNN\."`. La **390.4** citée pour `Relentless Pursuit` est la Delayed Passive
+   Ability ; « *This turn, that unit has "…"* » est un effet de la couche Ability (477.2.a) avec une durée, lu comme
+   tel. La **805.6** citée pour `Xin Zhao` est `[Accelerate]` (l'analogue « *enters ready* »), sans rôle ici. Le dépôt
+   cite **383.4.a** (les Play Effects) pour « l'objet auquel le fait est arrivé » depuis la task-138
+   (`#lobjet-du-fait-est-lantecedent`) ; la règle qui le dit est la **359.3.f.3** — corrigé dans ce que la task écrit,
+   **nommé et non réécrit** ailleurs (une passe de citations, pas un effet de bord).
+2. **Un seul commit de code pour T1 → T3** (`Task-169 T1-T3`) : le compilateur, `EffectStep` et l'exécuteur portent
+   les trois tranches, et les scinder aurait demandé des états intermédiaires écrits à la main. Le gel trouvé en T4 a
+   son propre commit.
+3. **Le gel de la mesure** : la graine 1 d'`Azir Emperor Of The Sands`/`Garen` laissait `Deathgrip` Pending sans rien
+   à payer — la seule unité amie désignée au premier rang, le second sans réponse. La 355.16 lie désormais le rang
+   exclu (comme la Location et le contrôleur) ; « *up to one other* » ne contraint rien. **`Convergent Mutation`**
+   (ogn-108-298) n'est plus offerte avec une seule unité amie : elle l'était, un gel latent du même ordre, antérieur.
+4. **Le « you may » perdait des champs** : la reconstruction d'un pas optionnel n'énumérait ni `attachesToStep` ni
+   trois autres champs écrits depuis (`#ce-que-le-you-may-perdait`) — l'attache de `Relentless Pursuit` partait sans
+   Top-Most. Corrigé ; aucune carte du corpus ne change de verdict.
+5. **Akshan — « *move an ENEMY unit to base* » n'est plus refusé** : `RiftboundEffectCompilerTest` tenait le refus de
+   `role: controller` sur une cible ennemie (task-83, « deux lectures de base »). Le corpus écrit `controller_of_binding`
+   pour « *their base* », donc `controller` n'a qu'une lecture, « *your base* » ; le test l'affirme désormais.
+6. **Akshan — le contrôle reste un état de l'objet** : l'effet actif porte la fenêtre et le siège d'avant, pas une
+   couche recalculée (ADR 0107). Un second changement de contrôle posé par-dessus rendrait, au départ d'Akshan, le
+   siège noté au premier ; aucune carte ne pose les deux.
+7. **Relentless Pursuit — la section `granted` et `borrowedCardId`** plutôt qu'un champ d'adresse neuf sur l'item :
+   chaque site qui recompile un item par `borrowedCardId ?? cardId` la relit sans changer. Seul l'effet d'une carte
+   adresse une capacité accordée (`grant_ability:in_ability`), et une capacité accordée autre que déclenchée garde son
+   refus (`Dominus` passe de `modifier:operation:grant_ability` à `grant_ability:activated`, VEN, toujours refusée).
+8. **Soraka — 370.4 et 373.2 non tenues** : le point d'interception voit une mort à la fois, et une source qui meurt
+   en même temps n'est plus balayée ; la séquence unique de la 373.2 n'a pas d'occupant mesuré. Nommé dans
+   `#moins-de-might-que-moi`.
+9. **Deathgrip — 740.4.a.1** : le kill est le premier rang et le montant la Might notée à son départ (165) ; un kill
+   ignoré (cible partie) ne note rien et le second rang ne donne rien de plus.
+10. **Akshan — la condition repliée** ne l'est que pour `paid_additional_cost`, la seule tête qui précède plusieurs
+    phrases au corpus ; la 383.2.a.1 vaut pour toute condition qui suit la Condition, et une autre forme se lira le
+    jour où une carte l'écrira.
+11. **Écran** : aucune question neuve — la case de `Bard` est l'arrêt `location`, l'attache et le « *move me* » de
+    `Relentless Pursuit` des « you may » ; l'ordre des déclenchements imprime `granted[N]` comme `rules_text[N]`. Zéro
+    ligne de JS, rien à consigner dans `plateau.md`.
+12. **Entrées en avance** : `Rabadon's Deathcrown`, `Shurelya's Requiem` (170) ; `Nami, Headstrong` (UNL).
+13. **Les listes** : `Rally the Troops` est au SIDEBOARD de `Lux Infinite 1` et au MAIN DECK de `Lux Infinite Combo`
+    (paire mesurée) ; `Akshan` au SIDEBOARD d'`Ambessa Fox And Wolf` (mesurée quand même, identique) ; `Deathgrip` au
+    main deck d'`Azir Emperor` (jamais joué par `deck_plan` en 30 parties) et de `Leblanc Tempo Primer` ; `Forgefire
+    Cape` et `Shurelya's Requiem` au main deck d'`Ornn Poro Attack Force`.
+
+## Mesures
+
+<a id="releve-169"></a>
+### Le relevé d'entrée — `main` `3c46a794`, avant toute ligne de code
+
+Couverture 179 / 751 / 250 ; refusées OGN 0 / OGS 0 / SFD 39 / UNL 116 / VEN 95. Quatre cartes du dossier entrées (`Zaun
+Punk`, `Unsung Hero`, `Azir, Sovereign` ×2, `Danger Zone`), six sous les refus que le lancement nommait. 4 015 tests PHP,
+schéma 1.72.
+
+<a id="couverture-169"></a>
+### La couverture — `make effects-coverage`, et par Set (`var/set-coverage.php`)
+
+| | avant (`main` `3c46a794`) | après |
+|---|---|---|
+| jouables avec effet / exécutables sans effet / refusées | 179 / 751 / 250 | **182 / 763 / 235** |
+| OGN (avec effet · sans effet · refusées) | 84 · 269 · 0 | 84 · 269 · 0 |
+| OGS | 9 · 15 · 0 | 9 · 15 · 0 |
+| SFD | 39 · 209 · 39 | **42 · 220 · 25** |
+| UNL | 26 · 146 · 116 | **26 · 147 · 115** |
+| VEN | 21 · 112 · 95 | 21 · 112 · 95 |
+
+Comparaison carte à carte des deux `var/set-coverage.json` — **15 cartes entrent**, une change de nom de refus :
+
+| Set | Cartes |
+|---|---|
+| SFD (avec effet) | `Deathgrip`, `Rally the Troops`, `Relentless Pursuit` |
+| SFD (sans effet) | `Soraka, Wanderer` ×3, `Xin Zhao, Vigilant`, `Forgefire Cape`, `Akshan, Mischievous`, `Bard, Mercurial` ×3, `Rabadon's Deathcrown`, `Shurelya's Requiem` |
+| UNL | `Nami, Headstrong` |
+| VEN (nom du refus) | `Dominus` : `modifier:operation:grant_ability` → `grant_ability:activated` |
+
+**CardAst** : 5 artefacts sur 1 180 changent (`sfd-109-221`, `sfd-163-221`, `sfd-173-221`, `sfd-239-221`,
+`sfd-239-star-221`), `make ast-report` identique avant/après (7 `UNRESOLVED_NODE`, aucun contexte perdu). Les 25 SFD qui
+restent sont hors de ce dossier (rangs 18 à 249).
+
+<a id="cpu-169"></a>
+### Les six paires CPU — `riftbound:game:measure --no-debug`, `deck_plan`, 30 parties, graines 1..30
+
+Le « avant » est **rejoué** sur le code de `main` `3c46a794` dans ce worktree, depuis une copie figée (`var/base169`, ses
+artefacts compris). Les jeux se comptent dans `session_decisions` (`play:` acceptés).
+
+| Paire | avant (score / pas / gels) | après (score / pas / gels) | cartes de la task après (fois / parties) |
+|---|---|---|---|
+| `Lux Proving Grounds` / `Garen Proving Grounds` | 12-18 / 21 614 / 0 | **12-18 / 21 614 / 0** — identique | aucune |
+| `Azir Emperor Of The Sands Germany Rocklho` / `Garen` | 0-30 / 13 150 / 0 | **0-30 / 13 150 / 0** — identique | `Deathgrip` 0 |
+| `Lux Infinite Combo` / `Garen` | 0-30 / 21 480 / 0 | **0-30 / 22 127 / 0** | `Rally the Troops` 25 / 25 |
+| `Ornn Poro Attack Force` / `Garen` | 17-13 / 19 113 / 0 | **13-17 / 18 542 / 0** | `Forgefire Cape` 12 / 12, `Shurelya's Requiem` 6 / 6 |
+| `Leblanc Tempo Primer` / `Garen` | 8-22 / 17 400 / 0 | **6-24 / 18 184 / 0** | `Deathgrip` 27 / 21 |
+| `Ambessa Fox And Wolf` / `Garen` | 9-21 / 16 348 / 0 | **9-21 / 16 348 / 0** — identique | aucune (`Akshan` au sideboard) |
+
+**Chaque déplacement a sa carte**, graine par graine :
+
+- **Lux/Garen**, **Azir Emperor/Garen**, **Ambessa/Garen** : identiques à l'unité près. `Deathgrip` n'est jamais joué
+  par `deck_plan` dans la paire Azir.
+- **Lux Infinite Combo/Garen** : même score, aucune graine ne change de vainqueur ; `Rally the Troops` joué 25 fois (un
+  buff par unité jouée ensuite ce tour) — 647 pas de plus.
+- **Ornn Poro Attack Force/Garen** : 17-13 → 13-17 ; les graines 14, 15, 20, 23, 28 passent à Garen et la 19 à Ornn,
+  toutes avec `Forgefire Cape` ou `Shurelya's Requiem` joué.
+- **Leblanc Tempo Primer/Garen** : 8-22 → 6-24 ; les graines 4, 5, 10 passent à Garen et la 27 à Leblanc, toutes avec
+  `Deathgrip` joué (une unité amie tuée pour en grandir une autre).
+
+**Un gel trouvé, corrigé, et la mesure rejouée** : la première passe « après » s'est arrêtée à la graine 1
+d'`Azir Emperor`/`Garen` (« *left a Pending Chain Item nothing can pay* » — `Deathgrip` sur la seule unité amie,
+[écart 3](#ecarts-169)). Les six paires ont été rejouées après le correctif : **0 gel sur les 180 parties « après »** (et 0 sur les 180 « avant »).
+**La référence Lux/Garen du plan reste 12-18 / 21 614.**
+
+<a id="gardes-169"></a>
+### Les gardes d'avant de rendre
+
+| Garde | Résultat |
+|---|---|
+| `make test` | **4 022 tests, OK** (3 notices PHPUnit préexistantes) — 4 015 à l'entrée, +8 (`SpiritforgedRanksOneSixtyToOneNinetyTest`), −1 (la ligne `Xin Zhao` d'`EntryStateShapeTest`) |
+| `make stan` / `make cs-check` | verts ; `phpstan-baseline.neon` inchangé |
+| `make js-check` / `make js-test` | verts (287 tests) ; aucun JS touché |
+| `make ast-report` | identique : 5 artefacts changent |
+| `make test-suites-check` | vert (4 022 = somme des suites) |
+| `make db-e2e` + `make js-e2e` | **98 passed** (13,6 min) ; `js-e2e-full` non rejoué — aucun plateau pré-monté, aucun JS ne bouge |
+| `make docs-check` / `make moteur-check GAME=riftbound` / `make check-anchors` / `make adr-index` | verts ; 1 924 références, 0 cassée ; pire répertoire 106 709 / 150 000 ; index des ADR régénéré (ADR 0107) |
+| `make rules-check` | vert APRÈS le dernier commit (recensement des citations régénéré en dernier) |
+
+Rejouer la mesure : `riftbound:game:measure --no-debug --deck1=… --deck2=… --runs=30` sur la base de dev (`make db`,
+puis `cache:clear --no-debug`), `docker compose exec -T php php var/set-coverage.php` (la couverture par Set).
+
+## Journal des .agent
+
+- `src/Plugin/Riftbound/.agent/moteur/05-destinations-modes-et-retrait.md` — `#un-battlefield-open`, `#vers-ta-base` (neuves) ;
+- `…/moteur/07-etat-dentree-replacement-retardees.md` — `#dans-ta-base`, `#moins-de-might-que-moi`, `#le-it-nu` (neuves) ;
+- `…/moteur/09-banish-burn-zones-controle.md` — `#tant-que-la-source` (neuve) ;
+- `…/moteur/10-ciblage.md` — `#another-que-lunite-tuee`, `#attacher-un-equipment-decrit` (neuves) ;
+- `…/moteur/14-couts-additionnels.md` — `#la-condition-couvre-tout-leffet` (neuve) ;
+- `…/moteur/16-grain-du-refus-et-declenchements.md` — `#accordee`, `#unique-sans-effet` (neuves) ;
+- `src/Plugin/Riftbound/.agent/database.md` — la ligne **1.73** de la table des versions ([ADR 0107](../adr/0107-schema-1-73-le-controle-borne-par-la-source-et-la-capacite-accordee.md)) ;
+- `src/Plugin/Riftbound/.agent/MOTEUR_INDEX.md`, `docs/adr/README.md` et `docs/rules-citations.md` régénérés ;
+- `src/Plugin/Riftbound/.agent/plateau.md` : rien (aucune question neuve) ; `.agent/*.md` racine (`@`-importés) : **rien**.
