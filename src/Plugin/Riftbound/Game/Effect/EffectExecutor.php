@@ -3083,12 +3083,42 @@ final readonly class EffectExecutor
         // les réponses, et ce que la 446.1 offre en plus est la **Base**. La retirer est le seul
         // endroit où cette borne se lit — celui qui répond à « où ce Move peut-il envoyer ? », donc
         // l'offre, l'arrêt et la garde à la fois (`#ou-ce-pas-peut-envoyer`).
+        if ($step?->destinationHoldsAFellow === true) {
+            // <a id="la-ou-sont-les-siens"></a>
+            // 449.1 / 198.1 (task-168) — « *to a location where there's a unit with the same
+            // controller* » (`Temptation`) : une Location — un Battlefield ou la Base de ce
+            // contrôleur — où une AUTRE de ses unités se trouve déjà, lue sur le Board de l'instant.
+            $destinations = array_values(array_filter(
+                $destinations,
+                fn (PlayLocation $location): bool => $this->holdsAFellowOf($game, $location, $object),
+            ));
+        }
+
         return $step?->destinationIsBattlefield === true
             ? array_values(array_filter(
                 $destinations,
                 static fn (PlayLocation $location): bool => $location->battlefieldIndex !== null,
             ))
             : $destinations;
+    }
+
+    /** `#la-ou-sont-les-siens` — une autre unité contrôlée par le contrôleur de `$moved` est-elle là ? */
+    private function holdsAFellowOf(Boardgame $game, PlayLocation $location, CardInstance $moved): bool
+    {
+        $seat = $moved->controllerIndex();
+        $there = $location->battlefieldIndex === null
+            ? $game->player($seat)->base->cards()
+            : $game->battlefieldAt($location->battlefieldIndex)->units->cards();
+
+        foreach ($there as $card) {
+            if ($card->instanceId !== $moved->instanceId && $card->controllerIndex() === $seat
+                && in_array('unit', $this->playDestinations->cardTypesOf($card), true)
+            ) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /**

@@ -73,6 +73,21 @@ final class Player implements \JsonSerializable
      */
     private array $restrictions = [];
 
+    /**
+     * <a id="le-power-depense"></a>
+     * **444.1 — le Power que ce joueur a RETIRÉ de son Rune Pool depuis le début du tour** (schéma
+     * 1.72, task-168, [ADR 0106](../../../../docs/adr/0106-schema-1-72-le-power-depense-ce-tour.md)),
+     * tous domaines confondus, pour quoi que ce soit — un sort, une unité, une activation, un coût
+     * payé en résolution. Le pool se vide (167, 316.3) ; ce qui en a été DÉPENSÉ reste un fait du tour,
+     * que « *If you've spent at least [A][A] this turn* » (`Sivir, Mercenary`) lit.
+     *
+     * Tenu au SEUL geste qui paie du Power ({@see self::spendPowerFor()}, que `RunePoolPayment`
+     * appelle pour tout paiement) et remis à zéro avec le registre du tour (`Boardgame`
+     * `#le-power-depense`). Retirer un `[Add]` annulé (`AddAbilities` `#lannulation-suit-la-ressource`)
+     * n'est pas une dépense et n'y entre pas. ABSENT du payload à zéro.
+     */
+    private int $powerSpentThisTurn = 0;
+
     public function __construct(
         public readonly int $index,
         public readonly string $displayName,
@@ -307,8 +322,22 @@ final class Player implements \JsonSerializable
         $this->takePowerFor($domainId, $fromDomain, $for);
         // `#luniversel-en-dernier` — ce que le domaine ne couvrait pas, et rien de plus.
         $this->takePowerFor(AddAbility::UNIVERSAL_POWER, $amount - $fromDomain, $for);
+        // 444.1 — `#le-power-depense`.
+        $this->powerSpentThisTurn += max(0, $amount);
 
         return true;
+    }
+
+    /** 444.1 — `#le-power-depense`. */
+    public function powerSpentThisTurn(): int
+    {
+        return $this->powerSpentThisTurn;
+    }
+
+    /** 444.1 — le tour change : `#le-power-depense` repart de zéro (`Boardgame` `#le-power-depense`). */
+    public function forgetPowerSpent(): void
+    {
+        $this->powerSpentThisTurn = 0;
     }
 
     /**
@@ -465,6 +494,8 @@ final class Player implements \JsonSerializable
                 ],
                 $this->restrictions,
             )]),
+            // Schéma 1.72 — `#le-power-depense`, ABSENT à zéro.
+            ...($this->powerSpentThisTurn === 0 ? [] : ['powerSpentThisTurn' => $this->powerSpentThisTurn]),
             'points' => $this->points,
             'xp' => $this->xp,
             'hand' => $this->hand,
@@ -510,6 +541,17 @@ final class Player implements \JsonSerializable
 
             $player->restrict(PlayerRestriction::from((string) ($restriction['permission'] ?? '')));
         }
+        // Schéma 1.72 — un payload 1.71 n'a pas la clef et se lit « ***rien de dépensé ce tour*** »,
+        // lecture EXACTE : le compilateur refusait `resource_spent:power`, rien ne lisait ce fait. Une
+        // valeur qui n'est pas un entier positif LÈVE.
+        $spent = $data['powerSpentThisTurn'] ?? 0;
+
+        if (!is_int($spent) || $spent < 0) {
+            throw new \InvalidArgumentException('Rule 444.1: the Power spent this turn is a count.');
+        }
+
+        $player->powerSpentThisTurn = $spent;
+
         foreach (['hand', 'mainDeck', 'runeDeck', 'trash', 'base', 'legendZone', 'championZone', 'banishment'] as $zoneName) {
             foreach (Zone::fromArray($data[$zoneName])->cards() as $card) {
                 $player->{$zoneName}->add($card);

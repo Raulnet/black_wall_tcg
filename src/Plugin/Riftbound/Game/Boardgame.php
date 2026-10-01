@@ -1229,8 +1229,15 @@ final class Boardgame implements \JsonSerializable
      * clef (rien ne la lisait), INEXACT pour la seconde pendant un tour inséré — la seule lecture
      * inexacte de la table, et elle ne touche que l'écran (aucune règle ne lit le « * »). La relecture
      * **LÈVE** sur une sorte inconnue, un siège hors de la partie, une carte sans identifiant.
+     *
+     * **1.72** (task-168, [ADR 0106](../../../../docs/adr/0106-schema-1-72-le-power-depense-ce-tour.md)) —
+     * `powerSpentThisTurn` sur un joueur (444.1, `Player` `#le-power-depense`) : le Power qu'il a retiré
+     * de son Rune Pool depuis le début du tour, que « *If you've spent at least [A][A] this turn* »
+     * (`Sivir, Mercenary`) lit ; ABSENT à zéro. Un payload 1.71 se lit « ***rien de dépensé ce tour*** »,
+     * lecture EXACTE : le compilateur refusait `resource_spent:power`. La relecture **LÈVE** sur une
+     * valeur qui n'est pas un entier positif.
      */
-    public const SCHEMA_VERSION = '1.71';
+    public const SCHEMA_VERSION = '1.72';
 
     /** @var list<Player> exactly 2 for the MVP (self::MIN_PLAYERS/MAX_PLAYERS) - kept as a list, not two named properties, so this class does not need a shape change when a later Mode of Play allows more (rule 483.1: modes range 2-4 players per GameStructure.json). */
     private array $players;
@@ -2885,6 +2892,13 @@ final class Boardgame implements \JsonSerializable
         // endroit et pour la MÊME raison. Les deux ardoises ont le même cycle de vie, donc les
         // séparer ferait deux endroits à tenir d'accord (`TurnLedger` `#pourquoi-stocke`).
         $this->turnLedger->clear();
+
+        // <a id="le-power-depense"></a>
+        // 444.1 (schéma 1.72) — le Power dépensé « *this turn* » a le cycle de vie du registre
+        // (`Player` `#le-power-depense`), et se vide au même endroit pour la même raison.
+        foreach ($this->players as $player) {
+            $player->forgetPowerSpent();
+        }
     }
 
     /**

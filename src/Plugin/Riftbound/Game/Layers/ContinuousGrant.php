@@ -135,11 +135,14 @@ final readonly class ContinuousGrant
             throw new \LogicException('Rule 477.3: a derived grant counts a population OR reads a player stat, never both.');
         }
 
-        if (($this->population !== null || $this->playerStat !== null) && $this->layer !== EffectLayer::Arithmetic) {
-            // 477.2 — un mot-clef accordé porte un X que la 807.1 écrit sur la carte : aucune
-            // famille n'en dérive un du plateau, et un compte y serait un nombre que rien ne lit.
+        if (($this->population !== null || $this->playerStat !== null) && $this->layer !== EffectLayer::Arithmetic
+            && ($this->keyword === null || !GrantableKeywords::carriesAValue($this->keyword))
+        ) {
+            // 477.2 / 807.1.b — un mot-clef accordé peut porter un X COMPTÉ (« *[Assault] equal to the
+            // number of enemy units here* », task-168, `ContinuousGrantShape` `#un-x-compte`), mais
+            // seulement une famille à X : un mot-clef redondant n'a aucun nombre à recevoir.
             throw new \LogicException(
-                'Rule 477.3: only an arithmetic grant derives its amount from a counted population.',
+                'Rule 477.3: only an arithmetic grant or a valued keyword derives its amount from a counted population.',
             );
         }
 

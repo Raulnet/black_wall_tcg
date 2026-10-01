@@ -143,6 +143,12 @@ final readonly class TriggerListener
          * (`requiresTheSource()` ne le demande plus) mais à la Location qu'il a quittée, que le
          * cri porte (`EventFact` `#dou-part-le-move`). Deux occupants au corpus : `Back-Alley Bar`
          * (un Battlefield, « *here* ») et `Stealthy Pursuer` (une unité, « *my location* »).
+         *
+         * **Le lieu dit QUELLE Origine** (447.1, task-168) : « *here* » compare la Location quittée à
+         * celle de la source, « *a battlefield* » (`Harpoon Squad`, « *When I move from a
+         * battlefield* ») demande seulement qu'elle soit un Battlefield (`requiresABattlefield()`,
+         * lu sur l'Origine et non sur la Destination). Un Recall n'est pas un Move (456.1) et ne
+         * crie rien ici.
          */
         public bool $departsFromHere = false,
         /**

@@ -198,6 +198,32 @@ final class ContinuousGrantShape
             throw self::refuse($prefix, 'grant_keyword:'.$keyword->value.':dependent');
         }
 
+        // <a id="un-x-compte"></a>
+        // 807.1.b / 807.2 (task-168) — « *I have [Assault] equal to the number of enemy units here* »
+        // (`Ancient Warmonger`, `Repair Specialist`) : le X du mot-clef est un COMPTE, la réciproque
+        // de la lecture d'une valeur de mot-clef (164). Il suit le régime d'un +X [M] compté
+        // (`#le-montant-compte`) : le facteur reste le montant, la population part sur l'accord, et
+        // le résolveur fait le produit à chaque passe (`LayersResolver` `#le-compte-dune-passive`).
+        // Une passive n'est jamais « snapshottée » (477.3.b ne vaut que hors passive).
+        $amount = $step['amount'] ?? null;
+
+        if (is_array($amount) && ($amount['kind'] ?? null) !== 'constant' && GrantableKeywords::carriesAValue($keyword)) {
+            try {
+                $derived = DerivedAmountShape::read($amount, allowsMight: false, allowsStat: false, countsAZone: true);
+            } catch (UnreadableDerivedAmount $refusal) {
+                throw self::refuse($prefix, 'grant_keyword:amount:'.$refusal->detail);
+            }
+
+            return new ContinuousGrant(
+                EffectLayer::Ability,
+                $operation,
+                $keyword,
+                $derived->playerStat !== null ? 1 : (int) $derived->factor,
+                $derived->population,
+                $derived->playerStat,
+            );
+        }
+
         return new ContinuousGrant(
             EffectLayer::Ability,
             $operation,

@@ -105,7 +105,7 @@ final class RiftboundPassiveAbilityTest extends TestCase
     private const SPIRITS_REFUGE = 'ogn-063-298';
 
     /** `Ancient Warmonger` — « *I have [Assault]* », portée `self` et condition nulle. */
-    private const ANCIENT_WARMONGER = 'sfd-131-221';
+    private const DISCIPLE_OF_SHEN = 'ven-117-166';
 
     /** `Rumble, Hotheaded` — « *Your **Mechs** each have [Assault]* », le tag que la 113 a ouvert. */
     private const RUMBLE_HOTHEADED = 'sfd-026-221';
@@ -391,8 +391,9 @@ final class RiftboundPassiveAbilityTest extends TestCase
      * **La portée `self` refuse un mot-clef accordé comme elle refuse un montant** — même contrôle,
      * même motif (`PassiveAbility` `#pas-la-portee-self-non-plus-pour-un-mot-clef`).
      *
-     * `Ancient Warmonger` imprime « *I have [Assault]* », à condition nulle et portée `self` : la
-     * mesure du corpus le confirme comme un des trois seuls cas de cette forme.
+     * `Disciple of Shen` imprime « *I have [Shield]* », à condition nulle, portée `self` et X constant.
+     * `Ancient Warmonger` et `Repair Specialist` ont quitté ce cas le 2026-10-01 (task-168) : leur X
+     * est un COMPTE, et la portée `self` s'ouvre pour un montant dérivé (`#self-avec-un-montant-compte`).
      */
     public function test_a_self_scoped_granted_keyword_is_refused_like_a_self_scoped_amount(): void
     {
@@ -401,7 +402,7 @@ final class RiftboundPassiveAbilityTest extends TestCase
         $this->expectException(EffectNotCompilable::class);
         $this->expectExceptionMessage('static:target:self');
 
-        PassiveAbility::friendlyGrantsIn($this->staticAbilityAt(self::ANCIENT_WARMONGER, 0), new DeclaredCharacteristics());
+        PassiveAbility::friendlyGrantsIn($this->staticAbilityAt(self::DISCIPLE_OF_SHEN, 0), new DeclaredCharacteristics());
     }
 
     /**
@@ -730,10 +731,8 @@ final class RiftboundPassiveAbilityTest extends TestCase
      */
     public static function taskOneThirtyOneRefusals(): iterable
     {
-        yield 'le POWER dépensé, qu’aucune charge utile ne porte' => [
-            ['sfd-143-221', 'sfd-143a-221'],
-            'static:condition:resource_spent:power',
-        ];
+        // `Sivir, Mercenary` ×2 a QUITTÉ cette table le 2026-10-01 (task-168) : le Power dépensé ce
+        // tour est tenu par le joueur (schéma 1.72, `PowerSpentThisTurn`).
         yield 'un « alone » relatif à l’unité VISÉE, dans les deux camps' => [
             ['unl-210-219'],
             'static:condition:alone:controller:any',

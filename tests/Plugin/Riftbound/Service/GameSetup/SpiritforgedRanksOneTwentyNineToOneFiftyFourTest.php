@@ -12,12 +12,22 @@ use App\Plugin\Riftbound\Game\Chain\ChainItemKind;
 use App\Plugin\Riftbound\Game\Chain\ChainItemStatus;
 use App\Plugin\Riftbound\Game\Cleanup\UnitMight;
 use App\Plugin\Riftbound\Game\Effect\EffectExecutor;
+use App\Plugin\Riftbound\Game\Layers\KeywordsResolver;
+use App\Plugin\Riftbound\Game\Layers\LayersResolver;
+use App\Plugin\Riftbound\Game\Layers\MightKeyword;
+use App\Plugin\Riftbound\Game\Layers\MoveKeyword;
 use App\Plugin\Riftbound\Game\Phase;
+use App\Plugin\Riftbound\Game\Player;
+use App\Plugin\Riftbound\Game\Trigger\EmittedEvent;
+use App\Plugin\Riftbound\Game\Trigger\EventFact;
+use App\Plugin\Riftbound\Game\Trigger\EventFacts;
+use App\Plugin\Riftbound\Game\Trigger\GameEvent;
 use App\Plugin\Riftbound\Game\ZoneId;
 use App\Plugin\Riftbound\Service\DeckAnalyse\RiftboundCardAstReader;
 use App\Plugin\Riftbound\Service\GameSetup\RiftboundEffectCompiler;
 use App\Plugin\Riftbound\Service\GameSetup\RiftboundPlayCardAction;
 use App\Plugin\Riftbound\Service\GameSetup\RiftboundSeatOffer;
+use App\Plugin\Riftbound\Service\GameSetup\RiftboundTriggerDetector;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 
 /**
@@ -35,6 +45,16 @@ final class SpiritforgedRanksOneTwentyNineToOneFiftyFourTest extends KernelTestC
     private const SWITCHEROO = 'sfd-145-221';
 
     private const GUARDS = 'sfd-154-221';
+
+    private const TEMPTATION = 'sfd-129-221';
+
+    private const WARMONGER = 'sfd-131-221';
+
+    private const REPAIR_SPECIALIST = 'ven-076-166';
+
+    private const HARPOON_SQUAD = 'sfd-137-221';
+
+    private const SIVIR = 'sfd-143-221';
 
     /** `Hextech Ray` — 1 Energy, 1 [Fury] : « *Deal 3 to a unit at a battlefield.* » */
     private const RAY = 'ogn-009-298';
@@ -206,6 +226,100 @@ final class SpiritforgedRanksOneTwentyNineToOneFiftyFourTest extends KernelTestC
         self::assertNotNull($board->player(0)->trash->find('p0:ray'), 'rule 359.3.e.14.a : le sort reste au Trash');
     }
 
+    /** 449.1 / 198.1 — la destination est une Location où une AUTRE unité du même contrôleur se trouve. */
+    public function test_temptation_moves_an_enemy_unit_only_where_its_controller_has_another_unit(): void
+    {
+        $this->skipWithoutArtifacts();
+
+        $effect = $this->compiler()->compile(self::TEMPTATION)->effect;
+        self::assertNotNull($effect);
+        self::assertTrue($effect->steps[0]->destinationHoldsAFellow, 'rule 449.1');
+
+        $board = $this->board();
+        $board->battlefieldAt(0)->units->add(new CardInstance('p1:moved', self::VANILLA, 1, 1, ZoneId::Battlefield));
+        $board->battlefieldAt(1)->units->add(new CardInstance('p0:mine', self::VANILLA, 0, 0, ZoneId::Battlefield));
+        $board->player(1)->base->add(new CardInstance('p1:home', self::VANILLA, 1, 1, ZoneId::Base));
+
+        $where = array_map(
+            static fn ($location): string => $location->id(),
+            $this->executor()->destinationsForStep($board, $effect, 0, [0 => 'p1:moved'], 'p0:temptation', 0),
+        );
+        self::assertSame(['base'], $where, 'rule 198.1 : sa Base porte une autre de ses unités ; le Battlefield 1 n’a que les miennes');
+
+        $board->battlefieldAt(1)->units->add(new CardInstance('p1:there', self::VANILLA, 1, 1, ZoneId::Battlefield));
+        $where = array_map(
+            static fn ($location): string => $location->id(),
+            $this->executor()->destinationsForStep($board, $effect, 0, [0 => 'p1:moved'], 'p0:temptation', 0),
+        );
+        sort($where);
+        self::assertSame(['base', 'battlefield:1'], $where, 'rule 446.1 : l’origine n’en est pas');
+    }
+
+    /** 807.1.b / 807.2 — le X d'[Assault] est un compte relu à chaque lecture. */
+    public function test_ancient_warmonger_has_assault_equal_to_the_enemy_units_here(): void
+    {
+        $this->skipWithoutArtifacts();
+
+        foreach ([self::WARMONGER, self::REPAIR_SPECIALIST] as $cardId) {
+            self::assertTrue($this->compiler()->compile($cardId)->isExecutable, $cardId);
+        }
+
+        $board = $this->board();
+        $warmonger = new CardInstance('p0:warmonger', self::WARMONGER, 0, 0, ZoneId::Battlefield);
+        $board->battlefieldAt(0)->units->add($warmonger);
+        self::assertSame(0, $this->layers()->keywordValueOf($board, $warmonger, MightKeyword::Assault), 'rule 807.1.b : aucun ennemi');
+
+        $board->battlefieldAt(0)->units->add(new CardInstance('p1:a', self::VANILLA, 1, 1, ZoneId::Battlefield));
+        $board->battlefieldAt(0)->units->add(new CardInstance('p1:b', self::VANILLA, 1, 1, ZoneId::Battlefield));
+        $board->battlefieldAt(1)->units->add(new CardInstance('p1:elsewhere', self::VANILLA, 1, 1, ZoneId::Battlefield));
+        self::assertSame(2, $this->layers()->keywordValueOf($board, $warmonger, MightKeyword::Assault), 'rule 807.1.b : « here »');
+    }
+
+    /** 447.1 / 456.1 — l'ORIGINE du Move est un Battlefield ; la destination ne compte pas. */
+    public function test_harpoon_squad_hears_a_move_from_a_battlefield_only(): void
+    {
+        $this->skipWithoutArtifacts();
+
+        self::assertTrue($this->compiler()->compile(self::HARPOON_SQUAD)->isExecutable, 'rule 447.1');
+
+        $board = $this->board();
+        $board->player(0)->base->add(new CardInstance('p0:harpoon', self::HARPOON_SQUAD, 0, 0, ZoneId::Base));
+        $board->drainEvents();
+
+        $board->emit(new EmittedEvent(GameEvent::MoveCompleted, 0, 'p0:harpoon', facts: EventFacts::none()->with(EventFact::MovedFrom, 'battlefield:0')));
+        self::assertSame([self::HARPOON_SQUAD], array_column($this->detector()->detect($board), 'cardId'), 'rule 447.1');
+
+        $board->player(0)->base->remove('p0:harpoon');
+        $board->battlefieldAt(0)->units->add(new CardInstance('p0:harpoon', self::HARPOON_SQUAD, 0, 0, ZoneId::Battlefield));
+        $board->emit(new EmittedEvent(GameEvent::MoveCompleted, 0, 'p0:harpoon', facts: EventFacts::none()->with(EventFact::MovedFrom, 'base:0')));
+        self::assertSame([], $this->detector()->detect($board), 'rule 447.1 : parti de la Base');
+    }
+
+    /** 444.1 / 364.3.a — deux Power dépensés ce tour, de n'importe quel domaine, et Sivir a +2 [M] et [Ganking]. */
+    public function test_sivir_mercenary_reads_the_power_spent_this_turn(): void
+    {
+        $this->skipWithoutArtifacts();
+
+        $board = $this->board();
+        $sivir = new CardInstance('p0:sivir', self::SIVIR, 0, 0, ZoneId::Base);
+        $board->player(0)->base->add($sivir);
+        $board->player(0)->addPower('fury', 1);
+        $board->player(0)->addPower('order', 1);
+
+        self::assertTrue($board->player(0)->spendPowerFor('fury', 1, null));
+        self::assertSame(4, $this->might()->of($board, $sivir), 'rule 364.3.a : un seul Power');
+        self::assertFalse($this->keywords()->has($board, $sivir, MoveKeyword::Ganking));
+
+        self::assertTrue($board->player(0)->spendPowerFor('order', 1, null));
+        self::assertSame(6, $this->might()->of($board, $sivir), 'rule 444.1 : deux, de deux domaines');
+        self::assertTrue($this->keywords()->has($board, $sivir, MoveKeyword::Ganking), 'rule 810');
+
+        $read = Player::fromArray(json_decode((string) json_encode($board->player(0)), true));
+        self::assertSame(2, $read->powerSpentThisTurn(), 'schéma 1.72 : relu');
+        $board->player(0)->clearExpiringResources();
+        self::assertSame(6, $this->might()->of($board, $sivir), 'rule 167 : le pool se vide, le dépensé reste');
+    }
+
     private function fizzBoard(): Boardgame
     {
         $board = $this->board();
@@ -285,6 +399,21 @@ final class SpiritforgedRanksOneTwentyNineToOneFiftyFourTest extends KernelTestC
     private function might(): UnitMight
     {
         return $this->service(UnitMight::class);
+    }
+
+    private function layers(): LayersResolver
+    {
+        return $this->service(LayersResolver::class);
+    }
+
+    private function keywords(): KeywordsResolver
+    {
+        return $this->service(KeywordsResolver::class);
+    }
+
+    private function detector(): RiftboundTriggerDetector
+    {
+        return $this->service(RiftboundTriggerDetector::class);
     }
 
     private function action(): RiftboundPlayCardAction

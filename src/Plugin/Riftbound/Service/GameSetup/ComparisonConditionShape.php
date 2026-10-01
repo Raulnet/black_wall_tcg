@@ -10,6 +10,7 @@ use App\Plugin\Riftbound\Game\Effect\Condition\BoardPredicate;
 use App\Plugin\Riftbound\Game\Effect\Condition\CountsCompare;
 use App\Plugin\Riftbound\Game\Effect\Condition\EventFactIs;
 use App\Plugin\Riftbound\Game\Effect\Condition\HandSizeIs;
+use App\Plugin\Riftbound\Game\Effect\Condition\PowerSpentThisTurn;
 use App\Plugin\Riftbound\Game\Effect\Condition\ResourceSpentThisTurn;
 use App\Plugin\Riftbound\Game\Effect\Condition\StatComparison;
 use App\Plugin\Riftbound\Game\Effect\Condition\TotalMightIs;
@@ -48,7 +49,7 @@ use App\Plugin\Riftbound\Game\Trigger\EventFact;
  * | `stat_ref: might`, `aggregation: sum` sur une population | 1 | **LUE** (142.4.b) |
  * | `resource_spent`, portée `triggering_play` | 7 | **LUE** (444.1, task-98) |
  * | `resource_spent`, portée `this_turn`, `energy` | 3 | **LUE** (task-131, {@see ResourceSpentThisTurn}) |
- * | `resource_spent`, `power` | 2 | `resource_spent:power` — la charge utile ne porte PAS le Power (`#le-power-nest-pas-mesure`) |
+ * | `resource_spent`, portée `this_turn`, `power` | 2 | **LUE** (task-168, {@see PowerSpentThisTurn}, `#le-power-du-tour`) |
  * | `excess_damage_assigned` | 9 | `comparison:excess_damage_assigned` — **⚖️ n°2, hors périmètre** |
  * | `stat_ref: might` sur une **liaison** | 6 | `comparison:stat:might:binding` — un *look-back* (`#le-look-back-na-pas-de-memoire`) |
  * | `count` contre `count` | 2 | **LUE** depuis la task-118 (355.9) — deux populations, `#deux-comptes` |
@@ -411,12 +412,26 @@ final class ComparisonConditionShape
         // le cri d'un permanent part à la POSE (419.4.a) et ne porte aucune charge utile. Il
         // faudrait donc une clef ET un second site d'émission. Refusé par son nom, avec ces deux
         // travaux nommés.
+        $role = is_array($left['of'] ?? null) ? ($left['of']['role'] ?? null) : null;
+
+        // <a id="le-power-du-tour"></a>
+        // **444.1 (task-168, schéma 1.72)** — « *If you've spent at least [A][A] this turn* » (`Sivir,
+        // Mercenary` ×2) : le Power retiré du Rune Pool depuis le début du tour, tous domaines et
+        // toutes activités, que le joueur tient au geste qui paie ({@see PowerSpentThisTurn}). Ce que
+        // le paragraphe ci-dessus nommait — une clef et un site — est le compteur du joueur ; le
+        // Power d'UN play (`triggering_play`) et un domaine nommé restent refusés par leur nom.
+        if (($left['resource'] ?? null) === 'power' && ($left['domain'] ?? null) === null
+            && ($left['scope'] ?? null) === self::THIS_TURN && ($left['activityCardTypeIds'] ?? null) === null
+            && $role === self::CONTROLLER
+        ) {
+            return new PowerSpentThisTurn($comparison, $quantity);
+        }
+
         if (($left['resource'] ?? null) !== 'energy' || ($left['domain'] ?? null) !== null) {
             throw new UnreadableExistence(self::RESOURCE_SPENT . ':'
                 . (is_string($left['resource'] ?? null) ? $left['resource'] : 'none'));
         }
 
-        $role = is_array($left['of'] ?? null) ? ($left['of']['role'] ?? null) : null;
         if ($role !== self::CONTROLLER) {
             throw new UnreadableExistence(self::RESOURCE_SPENT . ':of:' . (is_string($role) ? $role : 'none'));
         }

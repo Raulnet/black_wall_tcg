@@ -1287,7 +1287,9 @@ final readonly class RiftboundTriggerDetector
 
         // 420.1 — « *moves FROM here* » : la Location QUITTÉE est celle de la source
         // ({@see TriggerListener} `#depuis-ici`).
-        if ($listener->departsFromHere && !$this->departedFromTheSource($board, $source, $event)) {
+        if ($listener->departsFromHere && !$listener->requiresABattlefield()
+            && !$this->departedFromTheSource($board, $source, $event)
+        ) {
             return [];
         }
 
@@ -1515,7 +1517,13 @@ final readonly class RiftboundTriggerDetector
         EmittedEvent $event,
     ): bool {
         $prefix = ZoneId::Battlefield->value . ':';
-        $where = $event->sourceInstanceId === null ? null : $board->locationOf($event->sourceInstanceId);
+        // 447.1 (task-168) — « *moves FROM a battlefield* » : le Battlefield est l'ORIGINE du Move,
+        // que le cri porte (`TriggerListener` `#depuis-ici`) ; l'unité n'y est plus.
+        $where = match (true) {
+            $listener->departsFromHere => $event->facts->movedFrom(),
+            $event->sourceInstanceId === null => null,
+            default => $board->locationOf($event->sourceInstanceId),
+        };
 
         if ($where === null || !str_starts_with($where, $prefix)) {
             return false;

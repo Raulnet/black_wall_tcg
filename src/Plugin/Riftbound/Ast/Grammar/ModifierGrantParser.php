@@ -871,13 +871,26 @@ final class ModifierGrantParser
                 $value = (int) $words[$i]->raw;
                 $i++;
             }
+            // "I have [Assault] EQUAL TO THE NUMBER OF enemy units here" (Ancient Warmonger
+            // sfd-131-221, Repair Specialist ven-076-166, task-168) - the keyword's X (807.1.b) is
+            // a COUNT, read off the board on every read. The whole rest of the sentence is the
+            // counted population; before this branch it was dropped with no trace, and the grant
+            // read as a plain [Assault] (X = 1, 807.1.b.3) - less than the card on a crowded
+            // battlefield, more than it on an empty one.
+            $countedValue = null;
+            if ($grantedCost === null && $value === null) {
+                $countedValue = $this->matchEqualToTheNumberOf($words, $i);
+                if ($countedValue !== null) {
+                    $i = $count;
+                }
+            }
             $grants[] = [
                 'kind' => 'modifier',
                 'layer' => 'ability',
                 'operation' => 'grant_keyword',
                 'target' => $target,
                 'attribute' => null,
-                'amount' => $value !== null ? ['kind' => 'constant', 'amount' => $value] : null,
+                'amount' => $value !== null ? ['kind' => 'constant', 'amount' => $value] : $countedValue,
                 'grantedKeywordId' => $normalized,
                 'grantedCost' => $grantedCost,
                 'duration' => $duration,
@@ -1052,6 +1065,36 @@ final class ModifierGrantParser
         }
 
         return 0;
+    }
+
+    /**
+     * "[Assault] EQUAL TO THE NUMBER OF enemy units here" - the rest of the sentence, from
+     * $start, read as a CountValueNode over the population the target parser describes, or null
+     * when it is not exactly that phrase (the whole remainder must be consumed).
+     *
+     * @param list<LexicalToken> $words
+     *
+     * @return array<string, mixed>|null
+     */
+    private function matchEqualToTheNumberOf(array $words, int $start): ?array
+    {
+        $canon = array_map(
+            static fn (LexicalToken $t): string => mb_strtolower($t->canonical ?? $t->raw),
+            array_slice($words, $start),
+        );
+
+        if (array_slice($canon, 0, 5) !== ['equal', 'to', 'the', 'number', 'of']) {
+            return null;
+        }
+
+        $phrase = array_slice($canon, 5);
+        $match = $phrase === [] ? null : $this->targetParser->parse($phrase);
+
+        if ($match === null || $match['consumed'] !== count($phrase)) {
+            return null;
+        }
+
+        return ['kind' => 'count', 'of' => $match['target']];
     }
 
     /**

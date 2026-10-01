@@ -4452,7 +4452,10 @@ final readonly class RiftboundEffectCompiler
         // pareil), et le fait doit être un Move (le seul qui porte une origine).
         $departsFromHere = ($subject['direction'] ?? null) === TriggerSubject::DIRECTION_FROM;
 
-        if ($departsFromHere && $location !== TriggerSubject::LOCATION_HERE) {
+        // <a id="depuis-un-battlefield"></a>
+        // 447.1 (task-168) — « *When I move FROM A BATTLEFIELD* » (`Harpoon Squad`) : l'Origine est
+        // n'importe quel Battlefield, lue sur la même charge utile (`TriggerListener` `#depuis-ici`).
+        if ($departsFromHere && !in_array($location, [TriggerSubject::LOCATION_HERE, TriggerSubject::LOCATION_BATTLEFIELD], true)) {
             throw new EffectNotCompilable(EffectCompilationRefusal::UnsupportedTrigger, 'direction:from:location:' . $location);
         }
 
@@ -7911,6 +7914,7 @@ final readonly class RiftboundEffectCompiler
             recyclesFromTrash: $step->recyclesFromTrash,
             movesToDefendedBattlefield: $step->movesToDefendedBattlefield,
             destinationIsBattlefield: $step->destinationIsBattlefield,
+            destinationHoldsAFellow: $step->destinationHoldsAFellow,
             // 422.1 / 124 — les deux derniers écrits depuis, recopiés pour la raison que le
             // paragraphe ci-dessus donne : un pas qui perdrait sa destination ne saurait plus où
             // envoyer sa carte, et `EffectStep` `#coherence` le refuse à la construction.
@@ -13452,6 +13456,8 @@ final readonly class RiftboundEffectCompiler
             // 446.1 / 355.15 — « *at its destination* » ({@see EffectStep} `#la-ou-est-lobjet-designe`).
             movesToLocationOfStep: $zones->toLocationOfStep,
             destinationIsBattlefield: $zones->battlefieldsOnly,
+            // 449.1 / 198.1 (task-168) — `#la-ou-sont-les-siens`.
+            destinationHoldsAFellow: $zones->toAFellowsLocation,
             // 144.4.a / 144.4.b (task-160) — `EffectStep` `#vers-ou-depuis-sa-base`.
             movesToOrFromBase: $zones->toOrFromBase,
             // 422.1 — « *discards their hand* » : rien à choisir, donc rien à demander
@@ -14489,7 +14495,7 @@ final readonly class RiftboundEffectCompiler
         // et jamais un refus ; ce qui n'est aucune des trois retombe sur la ligne d'après, qui
         // nomme ce qui a bloqué.
         if ($effect === ExecutableEffect::Move && $zoneId === self::BATTLEFIELD_ZONE) {
-            $derived = $this->derivedBattlefield($to, $origin, $bindings);
+            $derived = $this->derivedBattlefield($to, $origin, $bindings, $this->ownBindingOf($node));
 
             if ($derived !== null) {
                 return $derived;
@@ -14617,9 +14623,27 @@ final readonly class RiftboundEffectCompiler
      * @param array<string, mixed> $to
      * @param array<string, int>   $bindings 359.3.e.14 — les liaisons connues (`#la-ou-est-le-designe`)
      */
-    private function derivedBattlefield(array $to, MoveZoneShape $origin, array $bindings = []): ?MoveZoneShape
-    {
+    private function derivedBattlefield(
+        array $to,
+        MoveZoneShape $origin,
+        array $bindings = [],
+        ?string $moved = null,
+    ): ?MoveZoneShape {
         $location = $to['location'] ?? null;
+
+        // <a id="la-ou-sont-les-siens"></a>
+        // 449.1 / 198.1 (task-168) — « *Move an enemy unit to a location where there's a unit with
+        // the same controller* » (`Temptation`) : la question de la 449.1, bornée par une RELATION
+        // entre la destination et l'objet déplacé — un lieu où une autre unité du même contrôleur
+        // se trouve déjà (`EffectStep` `#la-ou-sont-les-siens`).
+        if ($moved !== null && is_array($location) && $this->holdsAFellowOf($location, $moved)) {
+            return new MoveZoneShape(
+                true,
+                $origin->fromBattlefield,
+                $origin->fromSourceLocation,
+                toAFellowsLocation: true,
+            );
+        }
 
         // <a id="vers-un-battlefield"></a>
         // 449.1 / 355.10.b (task-157) — « *then move it to A battlefield* » (`Showstopper`) : la
@@ -14733,6 +14757,47 @@ final readonly class RiftboundEffectCompiler
         }
 
         return null;
+    }
+
+    /**
+     * `#la-ou-sont-les-siens` — la Location est-elle décrite par « *where there's a unit with the
+     * same controller* » que l'objet LIÉ `$moved`, et par rien d'autre ?
+     *
+     * La grammaire écrit le lieu `cardTypeIds: [battlefield]` pour le mot « *location* », que la 198.1
+     * définit comme « *the Battlefields and the Bases* » : la Base du contrôleur de l'objet est donc
+     * une réponse comme une autre, et c'est le contrôleur des unités présentes qui borne la liste.
+     *
+     * @param array<string, mixed> $location
+     */
+    private function holdsAFellowOf(array $location, string $moved): bool
+    {
+        $filter = is_array($location['filter'] ?? null) ? $location['filter'] : [];
+        $contains = is_array($filter['containsFilter'] ?? null) ? $filter['containsFilter'] : null;
+
+        if ($contains === null || ($filter['cardTypeIds'] ?? null) !== [self::BATTLEFIELD_ZONE]
+            || ($location['reference'] ?? null) !== null || ($location['quantity'] ?? null) !== null
+            || ($location['determiner'] ?? null) !== 'a'
+        ) {
+            return false;
+        }
+
+        $reference = is_array($contains['controllerRef'] ?? null) ? $contains['controllerRef'] : [];
+        $rest = array_filter(
+            $contains,
+            static fn (mixed $value, string $key): bool => !in_array($key, ['cardTypeIds', 'controllerRef'], true)
+                && $value !== null && $value !== [],
+            \ARRAY_FILTER_USE_BOTH,
+        );
+        $outer = array_filter(
+            $filter,
+            static fn (mixed $value, string $key): bool => !in_array($key, ['cardTypeIds', 'containsFilter'], true)
+                && $value !== null && $value !== [],
+            \ARRAY_FILTER_USE_BOTH,
+        );
+
+        return ($contains['cardTypeIds'] ?? null) === ['unit'] && $rest === [] && $outer === []
+            && ($reference['role'] ?? null) === self::TARGET_BINDING_ROLE
+            && ($reference['targetBindingId'] ?? null) === $moved;
     }
 
     /**

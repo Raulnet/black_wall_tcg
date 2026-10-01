@@ -2,7 +2,7 @@
 
 Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make adr-index`). Un ADR par décision, numéroté chronologiquement par date de décision, corps mot pour mot — la forme est décrite dans [0000](0000-format-des-adr.md).
 
-**106 ADR.**
+**107 ADR.**
 
 | N° | Date | Statut | Titre |
 |---|---|---|---|
@@ -112,3 +112,4 @@ Index **généré**, jamais tenu à la main (`tools/docs/adr_index.py`, `make ad
 | [0103](0103-un-profil-regarde-un-pas-plus-loin-sur-une-copie.md) | 2026-09-30 | acceptée | Un profil de plus regarde un pas plus loin, sur une copie de la partie |
 | [0104](0104-schema-1-71-ce-que-le-pas-a-montre.md) | 2026-09-30 | acceptée | Schéma 1.71 — ce que le pas a montré, et le « * » d'un tour inséré |
 | [0105](0105-le-comportement-du-cpu-se-choisit-a-la-creation.md) | 2026-09-30 | acceptée | Le comportement du CPU se choisit à la création d'une partie |
+| [0106](0106-schema-1-72-le-power-depense-ce-tour.md) | 2026-10-01 | acceptée | Schéma 1.72 — le Power dépensé ce tour |

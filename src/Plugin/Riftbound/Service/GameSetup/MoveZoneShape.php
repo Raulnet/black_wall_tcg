@@ -96,6 +96,8 @@ final readonly class MoveZoneShape
         public ?int $toLocationOfStep = null,
         // 144.4.a / 144.4.b (task-160) — « *to or from its base* » (`EffectStep` `#vers-ou-depuis-sa-base`).
         public bool $toOrFromBase = false,
+        /** 449.1 / 198.1 (task-168) — « *to a location where there's a unit with the same controller* » (`#la-ou-sont-les-siens`). */
+        public bool $toAFellowsLocation = false,
     ) {
     }
 

@@ -369,6 +369,14 @@ final readonly class EffectStep
          */
         public bool $destinationIsBattlefield = false,
         /**
+         * <a id="la-ou-sont-les-siens"></a>
+         * **449.1 / 198.1 — la question de la 449.1 bornée aux Locations où une AUTRE unité du
+         * contrôleur de l'objet déplacé se trouve déjà** (`Temptation`, task-168). Lu par le seul
+         * lecteur de destinations ({@see \App\Plugin\Riftbound\Game\Effect\EffectExecutor::destinationsForStep()}),
+         * la Base comprise (198.1). Il n'a de sens qu'avec `$choosesLocation`.
+         */
+        public bool $destinationHoldsAFellow = false,
+        /**
          * <a id="la-main-entiere"></a>
          * **422.1 / 107 — la défausse porte-t-elle sur la MAIN ENTIÈRE ?** (task-127)
          *
@@ -690,6 +698,7 @@ final readonly class EffectStep
             // sa destination ou la main qu'il vide mentirait sur ce qu'il fait.
             movesToDefendedBattlefield: $this->movesToDefendedBattlefield,
             destinationIsBattlefield: $this->destinationIsBattlefield,
+            destinationHoldsAFellow: $this->destinationHoldsAFellow,
             movesToOrFromBase: $this->movesToOrFromBase,
             othersChooseForTheController: $this->othersChooseForTheController,
             attachesToStep: $this->attachesToStep,
@@ -772,6 +781,7 @@ final readonly class EffectStep
             // raison qui nomme les deux du dessus.
             movesToDefendedBattlefield: $this->movesToDefendedBattlefield,
             destinationIsBattlefield: $this->destinationIsBattlefield,
+            destinationHoldsAFellow: $this->destinationHoldsAFellow,
             movesToOrFromBase: $this->movesToOrFromBase,
             othersChooseForTheController: $this->othersChooseForTheController,
             attachesToStep: $this->attachesToStep === null ? null : $this->attachesToStep + $by,
@@ -828,6 +838,7 @@ final readonly class EffectStep
             // sa destination ou la main qu'il vide mentirait sur ce qu'il fait.
             movesToDefendedBattlefield: $this->movesToDefendedBattlefield,
             destinationIsBattlefield: $this->destinationIsBattlefield,
+            destinationHoldsAFellow: $this->destinationHoldsAFellow,
             movesToOrFromBase: $this->movesToOrFromBase,
             othersChooseForTheController: $this->othersChooseForTheController,
             attachesToStep: $this->attachesToStep,
