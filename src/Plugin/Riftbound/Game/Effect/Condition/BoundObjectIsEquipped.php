@@ -25,7 +25,12 @@ use App\Plugin\Riftbound\Game\Trigger\EventFacts;
  */
 final readonly class BoundObjectIsEquipped implements BoardPredicate
 {
-    private const EQUIPMENT = 'Equipment';
+    /**
+     * 133.8.a — le tag tel que `PrintedCharacteristics::tagsOf()` le rend : son `originId`
+     * (`equipment`), jamais l'étiquette imprimée. Écrit `'Equipment'` jusqu'à la task-167, la
+     * condition ne répondait jamais oui (défaut antérieur trouvé par `Strike Down`).
+     */
+    private const EQUIPMENT = 'equipment';
 
     public function __construct(private PrintedCharacteristics $printed)
     {

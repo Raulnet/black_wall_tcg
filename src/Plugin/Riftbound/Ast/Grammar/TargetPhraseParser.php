@@ -2229,6 +2229,22 @@ final class TargetPhraseParser
             : (in_array($determinerWord, ['target', 'any', 'exactly', 'at_least', 'at_most', 'the'], true) ? $determinerWord
                 : ($quantity !== null ? 'up_to' : 'a'));
 
+        // "Choose an EQUIPPED friendly unit" (Strike Down sfd-107-221, task-167) - 'equipped'
+        // canonicalizes to the SAME Action token 'attach' as 'attached' (the shared-canonical-token
+        // ambiguity InEffectConditionParser names for "If it's equipped"), so the adjective pass
+        // writes is_attached. Rule 818.3 makes the two different states of two different objects:
+        // a card is Attached (718), the Top-Most card it is attached to is EQUIPPED. Disambiguated
+        // here by the head noun's own card type, as that comment asked: a UNIT population is never
+        // the attached card in this corpus ("an attached unit" is printed nowhere), so on a filter
+        // whose only type is 'unit' the state is is_equipped. A gear population ("an attached
+        // Equipment", Grandmaster at Arms) keeps is_attached.
+        if ($cardTypeIds === ['unit'] && in_array('is_attached', $namedConditions, true)) {
+            $namedConditions = array_map(
+                static fn (string $condition): string => $condition === 'is_attached' ? 'is_equipped' : $condition,
+                $namedConditions,
+            );
+        }
+
         $filter = [
             'cardTypeIds' => $cardTypeIds,
             'tags' => $tags,

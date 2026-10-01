@@ -35,6 +35,9 @@ use App\Plugin\Riftbound\Ast\Segmentation\KeywordIdLookupInterface;
  */
 final class ModifierGrantParser
 {
+    /** Kato the Arm's chosen unit, named by both halves of its grant (task-167). */
+    private const GRANTED_UNIT_BINDING = 'granted_unit_1';
+
     /**
      * Identifiant LITTÉRAL et fixe du premier `+N` d'une phrase « *…, then an additional…* »,
      * pour que la seconde instruction puisse le désigner. Jamais tiré de `$nextBindingId` :
@@ -520,10 +523,12 @@ final class ModifierGrantParser
      * "give a friendly unit my keywords and +[Might] equal to my Might this
      * turn." (Kato the Arm, sfd-112-221, the only corpus card with this
      * shape) - a COMPOUND grant joining two entirely different mechanisms
-     * with "and": copying all of the source's currently-active KEYWORDS
-     * (become_copy_of, copyScope='keywords_only', schema 2.77 - distinct
-     * from grant_ability_pool, which is scoped to Exhaust-cost Activated
-     * Abilities specifically, not printed keywords) and a dynamic Might
+     * with "and": granting all of the source's currently-active KEYWORDS
+     * (grant_keywords_of, schema 2.167 - rule 477.2.a, a layer-2 grant and
+     * NOT a copy: rule 477.1.b makes "becomes a copy" a layer-1 change of
+     * every trait, which is what the earlier become_copy_of/keywords_only
+     * reading claimed (task-167); distinct from grant_ability_pool, which is
+     * scoped to Exhaust-cost Activated Abilities) and a dynamic Might
      * buff sized by the source's OWN current Might (a StatRefValueNode, not
      * a printed number). Neither tryParseArithmetic (expects a leading
      * sign/number) nor tryParseKeywordGrants (expects a leading known
@@ -543,17 +548,27 @@ final class ModifierGrantParser
         }
 
         $selfTarget = TargetNodeFactory::forReference(['role' => 'self']);
+        // ONE unit receives both halves ("give A friendly unit my keywords AND +[M]"): the second
+        // node names the first one's choice instead of describing a second "a friendly unit",
+        // which a reader would offer as a second, independent target. A fixed literal id, never
+        // the shared binding counter (docs/CARDAST.md#discipline-schema).
+        $chosen = $target;
+        $chosen['bindingId'] = self::GRANTED_UNIT_BINDING;
+        $sameUnit = TargetNodeFactory::forReference([
+            'role' => 'target_binding',
+            'targetBindingId' => self::GRANTED_UNIT_BINDING,
+        ]);
 
         return [
             [
-                'kind' => 'modifier', 'layer' => 'ability', 'operation' => 'become_copy_of',
-                'target' => $target, 'attribute' => null, 'amount' => null, 'grantedKeywordId' => null,
-                'copySource' => $selfTarget, 'copyScope' => 'keywords_only',
+                'kind' => 'modifier', 'layer' => 'ability', 'operation' => 'grant_keywords_of',
+                'target' => $chosen, 'attribute' => null, 'amount' => null, 'grantedKeywordId' => null,
+                'copySource' => $selfTarget,
                 'duration' => $duration,
             ],
             [
                 'kind' => 'modifier', 'layer' => 'arithmetic', 'operation' => 'increase',
-                'target' => $target, 'attribute' => 'might',
+                'target' => $sameUnit, 'attribute' => 'might',
                 'amount' => ['kind' => 'stat_ref', 'stat' => 'might', 'of' => $selfTarget, 'aggregation' => null],
                 'grantedKeywordId' => null,
                 'duration' => $duration,

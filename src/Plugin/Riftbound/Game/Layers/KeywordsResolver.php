@@ -252,4 +252,52 @@ final readonly class KeywordsResolver
 
         return $this->layers->grantsKeywordFromAPassive($game, $card, $keyword);
     }
+
+    /**
+     * <a id="tous-ses-mots-clefs"></a>
+     * **477.2.a — tous les mots-clefs accordables que cette carte A maintenant**, avec leur valeur
+     * sommée (807.2, 809.2) ou `0` pour un mot-clef redondant (810.2, 815.2, 816.2) — « *give a
+     * friendly unit MY keywords* » (`Kato the Arm`, task-167).
+     *
+     * Chaque famille est demandée à SON lecteur, le même que le moteur interroge partout : la somme
+     * de `LayersResolver::keywordValueOf()` pour une famille qui porte un X, `hasTank()` /
+     * `hasBackline()` pour l'assignation, `has()` pour les permissions et les déclenchés. Imprimé,
+     * accordé à durée ou continu, la réponse est la même que celle d'une lecture isolée.
+     *
+     * **Ce qu'elle ne rend pas** : un mot-clef hors de {@see GrantableKeywords} (un `[Hidden]`, un
+     * `[Accelerate]` — 805.3) ne s'accorde pas dans ce moteur, donc il n'est pas transmis. Le seul
+     * occupant n'imprime que `[Deflect]`, accordable (809.2).
+     *
+     * @return list<array{0: GrantableKeyword, 1: int}>
+     */
+    public function grantableKeywordsOf(Boardgame $game, CardInstance $card): array
+    {
+        $held = [];
+
+        foreach (GrantableKeywords::all() as $keyword) {
+            if ($keyword instanceof MightKeyword || $keyword instanceof AdditionalCostKeyword) {
+                $value = $this->layers->keywordValueOf($game, $card, $keyword);
+
+                if ($value > 0) {
+                    $held[] = [$keyword, $value];
+                }
+
+                continue;
+            }
+
+            $has = match (true) {
+                $keyword === AssignmentKeyword::Tank => $this->layers->hasTank($game, $card),
+                $keyword === AssignmentKeyword::Backline => $this->layers->hasBackline($game, $card),
+                $keyword instanceof MoveKeyword, $keyword instanceof PlayKeyword,
+                $keyword instanceof TriggeredKeyword => $this->has($game, $card, $keyword),
+                default => false,
+            };
+
+            if ($has) {
+                $held[] = [$keyword, 0];
+            }
+        }
+
+        return $held;
+    }
 }

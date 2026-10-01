@@ -18,6 +18,7 @@ use App\Plugin\Riftbound\Game\Play\DeflectBudget;
 use App\Plugin\Riftbound\Game\Play\PlayerTarget;
 use App\Plugin\Riftbound\Game\Play\TargetController;
 use App\Plugin\Riftbound\Game\Play\TargetRequirement;
+use App\Plugin\Riftbound\Game\Play\TargetTag;
 use App\Plugin\Riftbound\Game\Play\TargetZone;
 use App\Plugin\Riftbound\Game\ZoneId;
 
@@ -1190,6 +1191,11 @@ final readonly class RiftboundTargetView implements AffectedObjects
             return false;
         }
 
+        // 818.3 (task-167) — `TargetRequirement` `#equipee` : un Equipment attaché, lu à l'instant.
+        if ($requirement->equipped && !$this->isEquipped($board, $instance)) {
+            return false;
+        }
+
         // <a id="untargetable-se-lit-en-dernier"></a>
         // 757-758 — l'Untargetability, en DERNIER et pour la raison qui met l'état binaire avant
         // elle : c'est le seul critère de cette méthode qui balaie le PLATEAU ENTIER (une passive
@@ -1210,5 +1216,17 @@ final readonly class RiftboundTargetView implements AffectedObjects
         // 809 a quitté cette méthode avec la task-42 (tranche 2) : ce n'est pas une restriction de
         // ciblage (355.9) mais un coût (358.2), donc il se lit dans `affordable()` (`#trop-chere`).
         return true;
+    }
+
+    /** **818.3.b** — au moins une carte attachée à cette instance porte le tag `Equipment` (133.8.a). */
+    private function isEquipped(Boardgame $board, CardInstance $instance): bool
+    {
+        foreach ($board->attachedTo($instance->instanceId) as $attached) {
+            if (in_array(TargetTag::Equipment->value, $this->printed->tagsOf($attached), true)) {
+                return true;
+            }
+        }
+
+        return false;
     }
 }

@@ -9,9 +9,21 @@ use App\Plugin\Riftbound\Game\Boardgame;
 use App\Plugin\Riftbound\Game\CardInstance;
 use App\Plugin\Riftbound\Game\Chain\ChainItem;
 use App\Plugin\Riftbound\Game\Chain\ChainItemKind;
+use App\Plugin\Riftbound\Game\Cleanup\UnitMight;
+use App\Plugin\Riftbound\Game\Effect\Condition\BoundObjectIsEquipped;
+use App\Plugin\Riftbound\Game\Effect\EffectExecutor;
 use App\Plugin\Riftbound\Game\Effect\ExecutableEffect;
 use App\Plugin\Riftbound\Game\Effect\PoolCandidates;
 use App\Plugin\Riftbound\Game\Effect\PoolRest;
+use App\Plugin\Riftbound\Game\Layers\ActiveEffect;
+use App\Plugin\Riftbound\Game\Layers\AdditionalCostKeyword;
+use App\Plugin\Riftbound\Game\Layers\EffectDuration;
+use App\Plugin\Riftbound\Game\Layers\EffectLayer;
+use App\Plugin\Riftbound\Game\Layers\LayersResolver;
+use App\Plugin\Riftbound\Game\Layers\MightKeyword;
+use App\Plugin\Riftbound\Game\Layers\ModifierOperation;
+use App\Plugin\Riftbound\Game\Layers\PrintedCharacteristics;
+use App\Plugin\Riftbound\Game\Layers\TriggeredKeyword;
 use App\Plugin\Riftbound\Game\Phase;
 use App\Plugin\Riftbound\Game\Play\ActivationRestriction;
 use App\Plugin\Riftbound\Game\Play\CardCost;
@@ -21,6 +33,8 @@ use App\Plugin\Riftbound\Game\Trigger\GameEvent;
 use App\Plugin\Riftbound\Game\ZoneId;
 use App\Plugin\Riftbound\Service\DeckAnalyse\RiftboundCardAstReader;
 use App\Plugin\Riftbound\Service\GameSetup\RiftboundEffectCompiler;
+use App\Plugin\Riftbound\Service\GameSetup\RiftboundTargetView;
+use App\Plugin\Riftbound\Service\GameSetup\RiftboundTriggerDetector;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 
 /**
@@ -38,6 +52,16 @@ final class SpiritforgedRanksEightyEightToOneTwentyTwoTest extends KernelTestCas
     private const ANCIENT_HENGE = 'sfd-117-221';
 
     private const JAX = 'sfd-119-221';
+
+    private const STRIKE_DOWN = 'sfd-107-221';
+
+    private const KATO = 'sfd-112-221';
+
+    /** `Doran's Ring` — un Equipment à [1] et +1 [M]. */
+    private const RING = 'sfd-124-221';
+
+    /** `B.F. Sword` — un Equipment à [4] et +3 [M]. */
+    private const SWORD = 'sfd-161-221';
 
     /** `Mega-Mech` — un Mech sans texte, [7] et 8 [M] : Mighty (708). */
     private const MEGA_MECH = 'ogn-088-298';
@@ -140,6 +164,104 @@ final class SpiritforgedRanksEightyEightToOneTwentyTwoTest extends KernelTestCas
         self::assertSame($looked[1]->instanceId, $deck[0]->instanceId, 'rule 416.1 : sous le deck');
     }
 
+    /** 818.3 / 417.6.b.3 / 435 — l'unité ÉQUIPÉE frappe de sa Might, puis perd l'Equipment désigné. */
+    public function test_strike_down_lets_an_equipped_unit_strike_then_detaches_one_of_its_equipment(): void
+    {
+        $this->skipWithoutArtifacts();
+
+        $effect = $this->compiler()->compile(self::STRIKE_DOWN)->effect;
+        self::assertNotNull($effect);
+        self::assertCount(3, $effect->steps);
+        self::assertTrue($effect->steps[0]->requirement?->equipped, 'rule 818.3');
+        self::assertSame(0, $effect->steps[2]->requirement?->attachedToStep, 'rule 435 : un de SES Equipment');
+
+        $board = $this->board();
+        $equipped = new CardInstance('p0:equipped', self::VANILLA, 0, 0, ZoneId::Base);
+        $bare = new CardInstance('p0:bare', self::VANILLA, 0, 0, ZoneId::Base);
+        $ring = new CardInstance('p0:ring', self::RING, 0, 0, ZoneId::Base);
+        $sword = new CardInstance('p0:sword', self::SWORD, 0, 0, ZoneId::Base);
+        $enemy = new CardInstance('p1:enemy', self::MEGA_MECH, 1, 1, ZoneId::Base);
+        foreach ([$equipped, $bare, $ring, $sword] as $card) {
+            $board->player(0)->base->add($card);
+        }
+        $board->player(1)->base->add($enemy);
+        $ring->attachTo('p0:equipped');
+        $sword->attachTo('p0:equipped');
+
+        $printed = static::getContainer()->get(PrintedCharacteristics::class);
+        \assert($printed instanceof PrintedCharacteristics);
+        $isEquipped = new BoundObjectIsEquipped($printed);
+        self::assertTrue($isEquipped->isSatisfiedBy($board, 0, 'p0:equipped'), 'rule 818.3.b — le défaut d’Azir, levé');
+        self::assertFalse($isEquipped->isSatisfiedBy($board, 0, 'p0:bare'));
+
+        $legal = array_column($this->view()->legalFor($board, 0, $effect->steps[0]->requirement, 'p0:strike'), 'instanceId');
+        self::assertSame(['p0:equipped'], $legal, 'rule 818.3.b : au moins un Equipment attaché');
+        $detachable = array_column(
+            $this->view()->legalFor($board, 0, $effect->steps[2]->requirement, 'p0:strike', chosen: [0 => 'p0:equipped']),
+            'instanceId',
+        );
+        sort($detachable);
+        self::assertSame(['p0:ring', 'p0:sword'], $detachable, 'rule 435.3 : l’effet choisit lequel');
+
+        $this->executor()->execute($board, 0, $effect, [0 => 'p0:equipped', 1 => 'p1:enemy', 2 => 'p0:sword'], sourceInstanceId: 'p0:strike');
+        self::assertSame(3 + 1 + 3, $enemy->damage(), 'rule 417.6.b.3 : la Might de l’unité, Equipment compris (718.4)');
+        self::assertNull($sword->attachedToInstanceId(), 'rule 435.1');
+        self::assertSame('p0:equipped', $ring->attachedToInstanceId(), 'rule 435 : UN Equipment');
+    }
+
+    /** 821.1.c / 434 / 383.3.b — l'attache de `[Weaponmaster]` crie, et Jax l'entend. */
+    public function test_jax_hears_the_attach_its_own_weaponmaster_makes(): void
+    {
+        $this->skipWithoutArtifacts();
+
+        $board = $this->board();
+        $jax = new CardInstance('p0:jax', self::JAX, 0, 0, ZoneId::Base);
+        $sword = new CardInstance('p0:sword', self::SWORD, 0, 0, ZoneId::Base);
+        $board->player(0)->base->add($jax);
+        $board->player(0)->base->add($sword);
+        $board->drainEvents();
+
+        $weaponmaster = $this->compiler()->compileKeywordAbility(TriggeredKeyword::Weaponmaster, self::JAX)->effect;
+        self::assertNotNull($weaponmaster);
+        $this->executor()->execute($board, 0, $weaponmaster, [0 => 'p0:sword'], sourceInstanceId: 'p0:jax');
+        self::assertSame('p0:jax', $sword->attachedToInstanceId(), 'rule 821.1.c');
+
+        $fired = $this->detector()->detect($board);
+        self::assertSame([self::JAX], array_column($fired, 'cardId'), 'rule 434 : « When you attach an Equipment to me »');
+    }
+
+    /** 477.2.a / 477.3.b / 809.2 — les mots-clefs que Kato A, et +[M] égal à sa Might, à la MÊME unité. */
+    public function test_kato_gives_one_friendly_unit_its_current_keywords_and_its_might(): void
+    {
+        $this->skipWithoutArtifacts();
+
+        $effect = $this->compiler()->compileAbility(self::KATO, 1)->effect;
+        self::assertNotNull($effect);
+        self::assertSame(0, $effect->steps[1]->boundToStep, 'rule 477 : « a friendly unit » est UNE unité');
+
+        $board = $this->board();
+        $kato = new CardInstance('p0:kato', self::KATO, 0, 0, ZoneId::Base);
+        $unit = new CardInstance('p0:unit', self::VANILLA, 0, 0, ZoneId::Base);
+        $board->player(0)->base->add($kato);
+        $board->player(0)->base->add($unit);
+        $board->addActiveEffect(new ActiveEffect(
+            null,
+            'p0:kato',
+            EffectLayer::Ability,
+            ModifierOperation::GrantKeyword,
+            2,
+            EffectDuration::ThisTurn,
+            MightKeyword::Assault,
+        ));
+
+        $this->executor()->execute($board, 0, $effect, [0 => 'p0:unit'], sourceInstanceId: 'p0:kato');
+
+        self::assertSame(1, $this->layers()->keywordValueOf($board, $unit, AdditionalCostKeyword::Deflect), 'rule 809.1.b.3 : l’imprimé');
+        self::assertSame(2, $this->layers()->keywordValueOf($board, $unit, MightKeyword::Assault), 'rule 477.2.a : l’accordé, sa valeur');
+        self::assertSame(3 + 3, $this->might()->of($board, $unit), 'rule 477.3.b : +[M] égal à la Might de Kato');
+        self::assertSame(1, $this->layers()->keywordValueOf($board, $kato, AdditionalCostKeyword::Deflect), 'aucune somme croisée');
+    }
+
     /** 204.3.b / 429.2 — l'`[Add]` au montant choisi garde un refus NOMMÉ (écart au cadrage). */
     public function test_ancient_henge_keeps_a_named_refusal(): void
     {
@@ -165,6 +287,46 @@ final class SpiritforgedRanksEightyEightToOneTwentyTwoTest extends KernelTestCas
         }
 
         return $board;
+    }
+
+    private function view(): RiftboundTargetView
+    {
+        $service = static::getContainer()->get(RiftboundTargetView::class);
+        \assert($service instanceof RiftboundTargetView);
+
+        return $service;
+    }
+
+    private function executor(): EffectExecutor
+    {
+        $service = static::getContainer()->get(EffectExecutor::class);
+        \assert($service instanceof EffectExecutor);
+
+        return $service;
+    }
+
+    private function detector(): RiftboundTriggerDetector
+    {
+        $service = static::getContainer()->get(RiftboundTriggerDetector::class);
+        \assert($service instanceof RiftboundTriggerDetector);
+
+        return $service;
+    }
+
+    private function layers(): LayersResolver
+    {
+        $service = static::getContainer()->get(LayersResolver::class);
+        \assert($service instanceof LayersResolver);
+
+        return $service;
+    }
+
+    private function might(): UnitMight
+    {
+        $service = static::getContainer()->get(UnitMight::class);
+        \assert($service instanceof UnitMight);
+
+        return $service;
     }
 
     private function costs(): CostResolver

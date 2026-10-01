@@ -35,6 +35,7 @@ use App\Plugin\Riftbound\Game\Damage\DamagePrevention;
 use App\Plugin\Riftbound\Game\Layers\ActiveEffect;
 use App\Plugin\Riftbound\Game\Layers\EffectDuration;
 use App\Plugin\Riftbound\Game\Layers\EffectLayer;
+use App\Plugin\Riftbound\Game\Layers\KeywordsResolver;
 use App\Plugin\Riftbound\Game\Layers\ModifierOperation;
 use App\Plugin\Riftbound\Game\Layers\PrintedCharacteristics;
 use App\Plugin\Riftbound\Game\Play\PlayDestinations;
@@ -1960,6 +1961,12 @@ final readonly class EffectExecutor
             return;
         }
 
+        if ($instruction->keywordsOfSource) {
+            $this->grantTheSourceKeywords($game, $instruction, $target, $sourceInstanceId);
+
+            return;
+        }
+
         $game->addActiveEffect(new ActiveEffect(
             $sourceInstanceId,
             $target->instanceId,
@@ -1980,6 +1987,38 @@ final readonly class EffectExecutor
             // rien, et `ActiveEffect` `#coherence` refuse une combinaison illisible.
             $instruction->permission,
         ));
+    }
+
+    /**
+     * **477.2.a — « *give a friendly unit MY keywords* »** (`ModifierInstruction`
+     * `#les-mots-clefs-de-la-source`) : un `grant_keyword` par mot-clef que la source a À CET
+     * INSTANT (359.3.f.4), sa valeur sommée recopiée. Une source introuvable n'accorde rien
+     * (359.3.f.2.a) ; un plateau monté sans corpus non plus (`$printed` nul, la stance de
+     * `#un-plateau-monte`).
+     */
+    private function grantTheSourceKeywords(
+        Boardgame $game,
+        ModifierInstruction $instruction,
+        CardInstance $target,
+        ?string $sourceInstanceId,
+    ): void {
+        $source = $sourceInstanceId === null ? null : $game->findCard($sourceInstanceId);
+
+        if ($source === null || $this->printed === null) {
+            return;
+        }
+
+        foreach ((new KeywordsResolver($this->printed))->grantableKeywordsOf($game, $source) as [$keyword, $amount]) {
+            $game->addActiveEffect(new ActiveEffect(
+                $sourceInstanceId,
+                $target->instanceId,
+                EffectLayer::Ability,
+                ModifierOperation::GrantKeyword,
+                $amount,
+                $instruction->duration,
+                $keyword,
+            ));
+        }
     }
 
     /**

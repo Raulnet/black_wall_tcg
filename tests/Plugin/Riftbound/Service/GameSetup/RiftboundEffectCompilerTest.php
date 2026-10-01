@@ -3771,9 +3771,11 @@ final class RiftboundEffectCompilerTest extends TestCase
         yield 'attribut absent' => [['attribute' => null], 'modifier:attribute:none'];
 
         // Un montant dérivé du plateau ou d'un autre objet — même refus que celui d'un `draw`.
+        // 477.3.b (task-167) — un `stat_ref` est LU depuis `Kato the Arm` (« *+[M] equal to my
+        // Might* ») ; celui-ci n'écrit pas de `stat`, et le lecteur le refuse sous ce nom.
         yield 'montant stat_ref' => [
             ['amount' => ['kind' => 'stat_ref', 'attribute' => 'might']],
-            'modifier:amount:stat_ref',
+            'modifier:amount:stat_ref:malformed',
         ];
 
         // 477 — une durée qui se réévalue, donc une relecture à chaque lecture de la Might.

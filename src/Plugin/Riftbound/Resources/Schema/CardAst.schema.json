@@ -16,7 +16,7 @@
         "schemaVersion": {
             "type": "string",
             "enum": [
-                "2.166"
+                "2.167"
             ]
         },
         "cardId": {
@@ -3222,9 +3222,10 @@
                         "grant_ability_pool",
                         "double_attribute",
                         "grant_tag",
-                        "ignore_keyword"
+                        "ignore_keyword",
+                        "grant_keywords_of"
                     ],
-                    "$comment": "'double_attribute' added (schema 2.73) for Gearhead (sfd-068-221): 'Each Equipment attached to me gives double its base Might bonus.' - a MULTIPLICATIVE (x2) continuous modifier, unlike increase/decrease which are additive deltas via 'amount'. Deliberately a fixed x2 operation rather than a generic 'multiply by N' (no corpus evidence of any other multiplier, e.g. no 'triple its X' card) - narrower than a general concept would be, matching the project's own stated preference for evidenced scope over speculative generality. 'amount' is unused (null) for this operation; the x2 factor is implicit in the operation name itself. 'grant_tag' added (schema 2.119) for Ivern, Friend to All (unl-177-219/unl-177a-219): 'As you play me, choose Bird, Cat, Dog, or Poro. I gain that tag.' - rule 477.1.a lists Tags among the Trait-Altering Effects layer's own inherent traits (alongside Name/Super Type/Type/Cost/Domain), so this is layer='trait' like set_trait, but ADDITIVE (gains a tag alongside existing ones) rather than a replace/assignment - see grantedTag's own $comment for the value itself."
+                    "$comment": "'grant_keywords_of' added (schema 2.167, task-167) for Kato the Arm (sfd-112-221): 'give a friendly unit my keywords and +[M] equal to my Might this turn' - rule 477.2.a, the keywords the copySource HAS when the ability resolves are granted to the target (printed and granted alike, a valued keyword keeping its value); NOT become_copy_of, which rule 477.1.b makes a layer-1 copy of every trait. 'double_attribute' added (schema 2.73) for Gearhead (sfd-068-221): 'Each Equipment attached to me gives double its base Might bonus.' - a MULTIPLICATIVE (x2) continuous modifier, unlike increase/decrease which are additive deltas via 'amount'. Deliberately a fixed x2 operation rather than a generic 'multiply by N' (no corpus evidence of any other multiplier, e.g. no 'triple its X' card) - narrower than a general concept would be, matching the project's own stated preference for evidenced scope over speculative generality. 'amount' is unused (null) for this operation; the x2 factor is implicit in the operation name itself. 'grant_tag' added (schema 2.119) for Ivern, Friend to All (unl-177-219/unl-177a-219): 'As you play me, choose Bird, Cat, Dog, or Poro. I gain that tag.' - rule 477.1.a lists Tags among the Trait-Altering Effects layer's own inherent traits (alongside Name/Super Type/Type/Cost/Domain), so this is layer='trait' like set_trait, but ADDITIVE (gains a tag alongside existing ones) rather than a replace/assignment - see grantedTag's own $comment for the value itself."
                 },
                 "target": {
                     "$ref": "#/$defs/TargetNode"
@@ -3332,22 +3333,21 @@
                             "type": "null"
                         }
                     ],
-                    "$comment": "Required (non-null) only when operation is become_copy_of - rule 472.1.b: 'becomes a copy of another unit there' (Deceiver), 'becomes a copy of that unit' (Mirror Image, where 'that' resolves via TargetNode.reference to the unit chosen earlier in the same ability). 'target' is who becomes the copy (self, typically the pronoun-subject already resolved by EffectSubjectParser); copySource is what it copies."
+                    "$comment": "Required (non-null) only when operation is become_copy_of or grant_keywords_of (schema 2.167: the object whose keywords are granted, Kato the Arm's 'my keywords' - rule 477.2.a). For become_copy_of - rule 472.1.b: 'becomes a copy of another unit there' (Deceiver), 'becomes a copy of that unit' (Mirror Image, where 'that' resolves via TargetNode.reference to the unit chosen earlier in the same ability). 'target' is who becomes the copy (self, typically the pronoun-subject already resolved by EffectSubjectParser); copySource is what it copies."
                 },
                 "copyScope": {
                     "anyOf": [
                         {
                             "type": "string",
                             "enum": [
-                                "text_only",
-                                "keywords_only"
+                                "text_only"
                             ]
                         },
                         {
                             "type": "null"
                         }
                     ],
-                    "$comment": "Added (schema 2.72) for Svellsongur (sfd-059-221, the only corpus card with this shape): 'As this is attached to a unit, copy that unit's text to this Equipment's effect text for as long as this is attached to it.' - unlike Deceiver/Mirror Image (become a FULL copy of the source: Might, cost, type, everything), this Equipment copies ONLY the attached unit's rules text onto its own Effect Text (rule 719.1 already defines the OPPOSITE direction - an Attached card's OWN Effect Text is appended to its Top-Most Card's Rules Text by default; this card additionally does the reverse). Null (the default, existing behavior for every prior become_copy_of use) means a full copy, matching Deceiver/Mirror Image's own established meaning - this field only narrows that for the one corpus card that needs it, rather than retrofitting a required field onto every existing construction site with a new meaning. 'keywords_only' added (schema 2.77) for Kato the Arm (sfd-112-221): 'give a friendly unit my keywords...' - copies ONLY the currently-active KEYWORDS off the source (self here) onto the target, not its rules text/Might/cost/type - a third narrowing sibling to 'text_only', not a generalized 'copy layer X' enum, since only these two scopes are evidenced."
+                    "$comment": "Added (schema 2.72) for Svellsongur (sfd-059-221, the only corpus card with this shape): 'As this is attached to a unit, copy that unit's text to this Equipment's effect text for as long as this is attached to it.' - unlike Deceiver/Mirror Image (become a FULL copy of the source: Might, cost, type, everything), this Equipment copies ONLY the attached unit's rules text onto its own Effect Text (rule 719.1 already defines the OPPOSITE direction - an Attached card's OWN Effect Text is appended to its Top-Most Card's Rules Text by default; this card additionally does the reverse). Null (the default, existing behavior for every prior become_copy_of use) means a full copy, matching Deceiver/Mirror Image's own established meaning - this field only narrows that for the one corpus card that needs it, rather than retrofitting a required field onto every existing construction site with a new meaning. 'keywords_only' (schema 2.77, Kato the Arm) was REMOVED in schema 2.167 (task-167): 'give a friendly unit my keywords' is not a copy (rule 477.1.b) but a layer-2 grant (477.2.a), now written ModifierEffectNode.operation='grant_keywords_of'."
                 },
                 "permissionId": {
                     "anyOf": [

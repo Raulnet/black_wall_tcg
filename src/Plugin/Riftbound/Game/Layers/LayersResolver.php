@@ -496,14 +496,14 @@ final readonly class LayersResolver implements UnitMight
         // schéma 1.40 rend le payload portable et qu'un lecteur manquant serait le silence que
         // `#un-seul-lecteur` refuse.
         foreach ($game->activeEffectsOn($card->instanceId) as $effect) {
-            if ($effect->layer === EffectLayer::Ability && $effect->keyword === AdditionalCostKeyword::Deflect) {
+            if ($effect->layer === EffectLayer::Ability && $effect->keyword === $keyword) {
                 $total += $effect->amount;
             }
         }
 
         // 363 / 824 / 828 — les trois lecteurs continus, dans la même liste que la Might et Tank.
         foreach ($this->settledGrants($game, $card) as $grant) {
-            if ($grant->layer === EffectLayer::Ability && $grant->keyword === AdditionalCostKeyword::Deflect) {
+            if ($grant->layer === EffectLayer::Ability && $grant->keyword === $keyword) {
                 $total += $grant->amount;
             }
         }

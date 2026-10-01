@@ -94,7 +94,18 @@ final readonly class ModifierInstruction implements CompiledInstruction
          * renforcée après coup verrait la baisse regrandir.
          */
         public ?int $minimum = null,
+        /**
+         * <a id="les-mots-clefs-de-la-source"></a>
+         * **477.2.a — « *give a friendly unit MY keywords* »** (`Kato the Arm`, task-167) : le mot-clef
+         * accordé n'est pas écrit sur la carte, il est LU sur la source à l'application — chacun de
+         * ceux qu'elle a alors devient un `ActiveEffect` `grant_keyword` ordinaire
+         * (`KeywordsResolver` `#tous-ses-mots-clefs`). `$keyword` est alors `null`.
+         */
+        public bool $keywordsOfSource = false,
     ) {
+        if ($keywordsOfSource && ($operation !== ModifierOperation::GrantKeyword || $keyword !== null)) {
+            throw new \LogicException('Rule 477.2.a: the keywords of the source are granted, never a named one.');
+        }
     }
 
     /** La couche, et non une Game Action — c'est ce que `#pas-un-effet` dit en un numéro. */
@@ -121,9 +132,11 @@ final readonly class ModifierInstruction implements CompiledInstruction
     {
         return sprintf(
             'modifier:%s:%s',
-            $this->keyword === null
-                ? 'might:' . $this->operation->value
-                : $this->operation->value . ':' . $this->keyword->value,
+            match (true) {
+                $this->keywordsOfSource => $this->operation->value . ':of_source',
+                $this->keyword === null => 'might:' . $this->operation->value,
+                default => $this->operation->value . ':' . $this->keyword->value,
+            },
             $this->duration->value,
         );
     }

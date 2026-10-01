@@ -434,6 +434,15 @@ final readonly class TargetRequirement
          * instance, la stance de `$controllerOfStep` ; le jumeau lié d'`$attachedToSource`.
          */
         public ?int $attachedToStep = null,
+        /**
+         * <a id="equipee"></a>
+         * **818.3 — « *Choose an EQUIPPED friendly unit* »** (`Strike Down`, task-167) : la candidate
+         * est un Top-Most auquel au moins un Equipment est attaché (818.3.b). Un état DÉRIVÉ et jamais
+         * stocké, la lecture de `BoundObjectIsEquipped` posée sur une candidate : les cartes attachées
+         * de l'instant (`Boardgame::attachedTo()`) et leur tag imprimé (133.8.a), que seul l'appelant
+         * sait lire — d'où un drapeau et non un {@see TargetState}, dont `admits()` ne lit que l'instance.
+         */
+        public bool $equipped = false,
     ) {
         if (($includesAbilities || $chooses !== null) && !$onChain) {
             throw new \LogicException('Rule 355.9.a.2: only an item on the Chain is a spell or an ability that chooses.');
@@ -505,7 +514,7 @@ final readonly class TargetRequirement
                 // il ne peut pas arriver seul.
                 || $excludes !== null || $maximum !== null || $minimum !== null
                 // 464.2.c.3 / 718 — deux critères d'OBJET de plus (task-150).
-                || $inCombat || $attachedToSource
+                || $inCombat || $attachedToSource || $equipped
             ) {
                 throw new \LogicException('Rule 355.9.a: a player target carries no object criterion.');
             }
@@ -880,7 +889,7 @@ final readonly class TargetRequirement
     /**
      * Ce que la contrainte demande, dans une forme qu'un journal et un écran peuvent lire.
      *
-     * @return array{cardTypeIds: list<string>, controller: string|null, atBattlefield: bool, atSourceLocation: bool, tag: string|null, onChain: bool, state: string|null, zone: string|null, costBound: array{maxEnergy: int|null, maxPower: int|null, energyBelowChooserPoints?: true}|null, playerRole: string|null, mightBound: string|null, keyword: string|null, excludes: string|null, maximum: int|null, sameLocation: bool, minimum: int|null, inCombat: bool, attachedToSource: bool, lacksCardTypeIds: list<string>, alternativeKeyword: string|null, everyOwner?: true, atLocationOfStep?: int, colocated?: array<string, mixed>, atBase?: string, atEventLocations?: true, anyNumber?: true, totalMightAtMost?: int, controllerOfStep?: int, includesAbilities?: true, chooses?: array<string, mixed>, attachedToStep?: int}
+     * @return array{cardTypeIds: list<string>, controller: string|null, atBattlefield: bool, atSourceLocation: bool, tag: string|null, onChain: bool, state: string|null, zone: string|null, costBound: array{maxEnergy: int|null, maxPower: int|null, energyBelowChooserPoints?: true}|null, playerRole: string|null, mightBound: string|null, keyword: string|null, excludes: string|null, maximum: int|null, sameLocation: bool, minimum: int|null, inCombat: bool, attachedToSource: bool, lacksCardTypeIds: list<string>, alternativeKeyword: string|null, everyOwner?: true, atLocationOfStep?: int, colocated?: array<string, mixed>, atBase?: string, atEventLocations?: true, anyNumber?: true, totalMightAtMost?: int, controllerOfStep?: int, includesAbilities?: true, chooses?: array<string, mixed>, attachedToStep?: int, equipped?: true}
      */
     public function describe(): array
     {
@@ -941,6 +950,11 @@ final readonly class TargetRequirement
 
         if ($this->attachedToStep !== null) {
             $shape['attachedToStep'] = $this->attachedToStep;
+        }
+
+        // 818.3 (task-167) — absente sauf posée.
+        if ($this->equipped) {
+            $shape['equipped'] = true;
         }
 
         // 355.13 / 355.11 (task-161) — la même stance : absentes sauf posées.

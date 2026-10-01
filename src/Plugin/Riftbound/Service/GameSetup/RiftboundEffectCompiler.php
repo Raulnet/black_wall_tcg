@@ -589,6 +589,12 @@ final readonly class RiftboundEffectCompiler
     /** 464.2.c.3 — « *in combat* », une dérivation et non un état ({@see TargetRequirement} `#en-combat`). */
     private const TARGET_IN_COMBAT = 'is_in_combat';
 
+    /** 477.2.a (task-167) — « *give … my keywords* » (`#mes-mots-clefs`). */
+    private const GRANT_KEYWORDS_OF = 'grant_keywords_of';
+
+    /** 818.3 (task-167) — « *an equipped unit* » ({@see TargetRequirement} `#equipee`). */
+    private const TARGET_EQUIPPED = 'is_equipped';
+
     /** 355.13 — le `determiner` d'une clause qui fait désigner de zéro à N objets (`#jusqu-a-n`). */
     private const UP_TO_DETERMINER = 'up_to';
 
@@ -6406,6 +6412,7 @@ final readonly class RiftboundEffectCompiler
             tags: $requirement->tags,
             excludes: TargetExclusion::source(),
             inCombat: $requirement->inCombat,
+            equipped: $requirement->equipped,
         ));
     }
 
@@ -6596,6 +6603,7 @@ final readonly class RiftboundEffectCompiler
             tags: $requirement->tags,
             excludes: TargetExclusion::source(),
             inCombat: $requirement->inCombat,
+            equipped: $requirement->equipped,
         );
     }
 
@@ -12120,7 +12128,10 @@ final readonly class RiftboundEffectCompiler
 
         $this->assertModifierIsRepresentable($node, self::ARITHMETIC_UNREPRESENTED_FIELDS);
 
-        if (is_array($node['amount'] ?? null) && ($node['amount']['kind'] ?? null) === 'binary') {
+        // 477.3.b / 710 (task-167) — « *+[M] equal to my Might this turn* » (`Kato the Arm`) : une
+        // Might COURANTE lue par le même lecteur qu'un compte, une fois, à l'application, puis
+        // retenue comme un nombre (`#un-modificateur-compte`).
+        if (is_array($node['amount'] ?? null) && in_array($node['amount']['kind'] ?? null, ['binary', 'stat_ref'], true)) {
             return $this->modifierOn($node, $bindings, $instruction, null, 'modifier', $this->countedModifierAmount($node, $bindings));
         }
 
@@ -12374,6 +12385,10 @@ final readonly class RiftboundEffectCompiler
      */
     private function abilityModifier(array $node, array $bindings = []): EffectStep
     {
+        if (($node['operation'] ?? null) === self::GRANT_KEYWORDS_OF) {
+            return $this->keywordsOfSourceModifier($node, $bindings);
+        }
+
         $operation = $this->modifierOperation($node);
 
         if ($operation === ModifierOperation::RestrictPermission) {
@@ -12418,6 +12433,44 @@ final readonly class RiftboundEffectCompiler
             $instruction,
             $this->grantedKeywordValue($node, $keyword),
             'grant_keyword',
+        );
+    }
+
+    /**
+     * <a id="mes-mots-clefs"></a>
+     * **477.2.a — « *give a friendly unit my keywords … this turn* »** (`Kato the Arm`, task-167) :
+     * un accord de la couche 2 dont le mot-clef n'est pas imprimé mais LU sur la source à
+     * l'application ({@see ModifierInstruction} `#les-mots-clefs-de-la-source`). La grammaire
+     * l'écrivait `become_copy_of` (`keywords_only`) jusqu'au CardAst 2.167 : la 477.1.b fait d'une
+     * copie un changement de TOUS les traits en couche 1, ce que la carte ne dit pas. La seule
+     * source lue est la source de la capacité (« *my* », 359.3.f.1) ; toute autre forme refuse par
+     * son nom.
+     *
+     * @param array<string, mixed> $node
+     * @param array<string, int>   $bindings
+     *
+     * @throws EffectNotCompilable
+     */
+    private function keywordsOfSourceModifier(array $node, array $bindings): EffectStep
+    {
+        if (($node['copySource']['reference']['role'] ?? null) !== self::SELF_ROLE) {
+            throw new EffectNotCompilable(EffectCompilationRefusal::UnsupportedNode, 'grant_keywords_of:source');
+        }
+
+        $node['copySource'] = null;
+        $this->assertModifierIsRepresentable($node, self::MODIFIER_UNREPRESENTED_FIELDS);
+
+        return $this->modifierOn(
+            $node,
+            $bindings,
+            new ModifierInstruction(
+                EffectLayer::Ability,
+                ModifierOperation::GrantKeyword,
+                $this->modifierDuration($node),
+                keywordsOfSource: true,
+            ),
+            0,
+            self::GRANT_KEYWORDS_OF,
         );
     }
 
@@ -13049,6 +13102,7 @@ final readonly class RiftboundEffectCompiler
                 // rien de l'état, donc l'oublier ici l'effacerait en silence.
                 $requirement->state,
                 inCombat: $requirement->inCombat,
+                equipped: $requirement->equipped,
             );
         }
 
@@ -15465,6 +15519,12 @@ final readonly class RiftboundEffectCompiler
             // 355.9.a.2 / 383.4.b.3 (task-165) — `TargetRequirement` `#un-sort-ou-une-capacite`.
             includesAbilities: $onChain && ($target['filter']['includesAbilities'] ?? null) === true,
             chooses: $onChain ? $this->chainItemChooses($target, $effectId) : null,
+            // 818.3 (task-167) — `TargetRequirement` `#equipee`.
+            equipped: in_array(
+                self::TARGET_EQUIPPED,
+                is_array($target['filter']['namedConditions'] ?? null) ? $target['filter']['namedConditions'] : [],
+                true,
+            ),
         );
     }
 
@@ -15536,6 +15596,10 @@ final readonly class RiftboundEffectCompiler
             return new EffectStep($effect, boundToStep: $attached);
         }
 
+        if ($attached === null && $effect === ExecutableEffect::Detach && $onto !== null) {
+            return $this->detachOneOfItsEquipment($node, $onto, $bindings);
+        }
+
         if ($attached === null || $onto === null) {
             return null;
         }
@@ -15548,6 +15612,44 @@ final readonly class RiftboundEffectCompiler
             ?? throw new EffectNotCompilable(EffectCompilationRefusal::TargetingEffect, $effectId . ':attachTo:unbound');
 
         return new EffectStep($effect, boundToStep: $attached, attachesToStep: $topMost);
+    }
+
+    /**
+     * <a id="detacher-une-de-ses-armes"></a>
+     * **435 / 435.3 / 818.3 — « *Then detach an Equipment from it* »** (`Strike Down`, task-167) : la
+     * carte détachée est UN Equipment attaché à l'objet qu'un rang antérieur a désigné, la population
+     * d'`attachOneOfItsEquipment()` (`TargetRequirement` `#attache-au-designe`) sous le verbe inverse.
+     * La 435.3 laisse l'effet choisir ; **écart nommé**, celui d'`Azir` et de `Rumble` : la
+     * désignation se fait à l'étape 2 (355.8) et non à la résolution. Une unité qui n'a plus
+     * d'Equipment à la résolution ne détache rien (435.1.a.1). Tout autre filtre rend `null` et le
+     * nœud garde le refus du chemin de l'`[Equip]`.
+     *
+     * @param array<string, mixed> $node
+     * @param array<string, mixed> $onto
+     * @param array<string, int>   $bindings
+     */
+    private function detachOneOfItsEquipment(array $node, array $onto, array $bindings): ?EffectStep
+    {
+        $target = is_array($node['target'] ?? null) ? $node['target'] : [];
+        $filter = is_array($target['filter'] ?? null) ? $target['filter'] : [];
+        $topMost = $this->designatedRank($onto, $bindings);
+
+        foreach ($filter as $field => $value) {
+            if ($field !== 'tags' && $value !== null && $value !== []) {
+                return null;
+            }
+        }
+
+        if ($topMost === null || ($target['determiner'] ?? null) !== 'a' || ($filter['tags'] ?? null) !== ['Equipment']
+            || ($target['zone'] ?? null) !== null || ($target['reference'] ?? null) !== null
+        ) {
+            return null;
+        }
+
+        return new EffectStep(
+            ExecutableEffect::Detach,
+            requirement: new TargetRequirement(['gear'], tag: TargetTag::Equipment, attachedToStep: $topMost),
+        );
     }
 
     /**
@@ -16077,7 +16179,7 @@ final readonly class RiftboundEffectCompiler
     {
         foreach ($conditions as $condition) {
             if ($condition === self::TARGET_HERE || $condition === self::TARGET_SAME_LOCATION
-                || $condition === self::TARGET_IN_COMBAT
+                || $condition === self::TARGET_IN_COMBAT || $condition === self::TARGET_EQUIPPED
             ) {
                 continue;
             }
