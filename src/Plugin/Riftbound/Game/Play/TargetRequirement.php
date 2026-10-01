@@ -840,12 +840,24 @@ final readonly class TargetRequirement
      * désignée** (`#le-lieu-que-la-suite-exige`). Le seul écrivain est `CompiledEffect`.
      */
     /**
-     * `#le-lieu-que-la-suite-exige` — le rang ANTÉRIEUR auquel cette clause se lie (sa Location ou
-     * son contrôleur), celui sur lequel la 355.16 pose sa contrainte ; `null` sinon.
+     * `#le-lieu-que-la-suite-exige` — le rang ANTÉRIEUR auquel cette clause se lie (sa Location, son
+     * contrôleur, ou l'objet qu'elle exclut), celui sur lequel la 355.16 pose sa contrainte ; `null`
+     * sinon.
+     *
+     * <a id="lautre-que-celui-la"></a>
+     * **355.16 (task-169) — « *… to ANOTHER friendly unit* » exclut l'objet d'un rang antérieur**
+     * (`Deathgrip`) : désigner au premier rang la seule unité amie laisserait le second sans réponse,
+     * et la carte resterait Pending sans rien à payer — le gel que la mesure CPU a trouvé. L'exclusion
+     * ne lie que la clause OBLIGATOIRE d'UN objet : « *up to one other unit* » (`Piercing Light`)
+     * peut répondre zéro, et ne contraint donc rien.
      */
     public function boundRank(): ?int
     {
-        return $this->atLocationOfStep ?? $this->controllerOfStep;
+        $excluded = $this->maximum === null && $this->minimum === null
+            ? $this->excludes?->ofStep
+            : null;
+
+        return $this->atLocationOfStep ?? $this->controllerOfStep ?? $excluded;
     }
 
     public function withColocated(self $later): self

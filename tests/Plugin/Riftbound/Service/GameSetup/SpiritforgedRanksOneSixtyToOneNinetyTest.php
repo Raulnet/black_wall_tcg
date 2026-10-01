@@ -104,6 +104,7 @@ final class SpiritforgedRanksOneSixtyToOneNinetyTest extends KernelTestCase
         $effect = $this->compiler()->compile(self::DEATHGRIP)->effect;
         self::assertNotNull($effect);
         self::assertSame(0, $effect->steps[1]->requirement?->excludes?->ofStep, 'rule 355.16 : « another » que l’unité tuée');
+        self::assertNotNull($effect->targetRequirements()[0]->colocated, 'rule 355.16 : la seule unité amie ne se désigne pas au premier rang');
 
         $board = $this->board();
         $board->player(0)->base->add(new CardInstance('p0:big', self::MEGA_MECH, 0, 0, ZoneId::Base));

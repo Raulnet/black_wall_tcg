@@ -1384,7 +1384,9 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         'ogn-105-298',
         'ogn-106-298',
         'ogn-107-298',
-        'ogn-108-298',
+        // **355.16 (task-169)** — `Convergent Mutation` (ogn-108-298) a QUITTÉ cette liste : « *the Might of
+        // ANOTHER friendly unit* » lie le premier rang (`TargetRequirement` `#lautre-que-celui-la`), et une
+        // seule unité amie ne lui laisse personne. Elle était offerte, et son item restait Pending.
         // **416.6 (task-156)** — `Dr. Mundo, Expert` : « *recycle 3 from your trash* », l'arrêt `trash_choice`.
         'ogn-109-298',
         'ogn-110-298',
@@ -1614,7 +1616,7 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         'sfd-159-221',
         'sfd-160-221',
         'sfd-161-221',
-        'sfd-163-221', // task-169
+        // `Deathgrip` (sfd-163-221, task-169) n'y entre pas : il lui faut DEUX unités amies (355.16).
         'sfd-166-221', // task-169
         'sfd-167-221',
         'sfd-169-221',
@@ -1868,7 +1870,7 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         // **411.1 (task-107)** — `Retreat` : « *Its owner channels 1 rune exhausted* ». Elle cible
         // l'unité qu'elle rend, donc elle est la VINGT-CINQUIÈME de cet écart.
         'ogn-104-298',
-        'ogn-108-298',
+        // `Convergent Mutation` (ogn-108-298) sort avec la task-169 (355.16, `PLAYABLE_WITH_A_UNIT_ON_THE_BOARD`).
         'ogn-146-298',   // Wallop — `ready`, task-151
         'ogn-168-298',
         'ogn-207-298',   // Call to Glory — `modifier` +3, task-151
@@ -1890,7 +1892,6 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         'sfd-034-221', // Feral Strength — `modifier` +2
         'sfd-066-221',   // Frigid Touch — `modifier` -1
         'sfd-070-221',   // Wages of Pain — `create_token` puis `deal_damage`, task-55
-        'sfd-163-221',   // Deathgrip — « another » que l'unité tuée (355.16), task-169
         'unl-009-219',   // Upstage Comedy — `ready`, task-82 T2
         'unl-063-219',   // task-61 T3 — `predict` compile (436.1 / 817)
         'unl-066-219',   // Moonlight Affliction — `modifier` -1
