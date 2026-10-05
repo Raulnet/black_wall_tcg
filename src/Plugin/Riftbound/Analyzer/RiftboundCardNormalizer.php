@@ -170,7 +170,7 @@ final class RiftboundCardNormalizer
     public function normalize(array $source): array
     {
         $id = $this->requiredString($source, 'id');
-        $name = $this->requiredString($source, 'name');
+        $name = $this->fullName($source);
         return [
             'id' => $id,
             'collectorNumber' => $this->nullableInt($source['collectorNumber'] ?? null),
@@ -334,6 +334,52 @@ final class RiftboundCardNormalizer
         }
 
         return $declared;
+    }
+
+    /**
+     * <a id="le-nom-complet"></a>
+     * **Le nom COMPLET d'une carte : « Akali, Brash », jamais « Akali ».**
+     *
+     * La galerie officielle a changé de forme (constaté le 2026-10-05, au Set Radiance) : là où elle
+     * écrivait `name: "Ahri, Alluring"`, elle écrit désormais `name: "Ahri"` et `subtitle:
+     * "Alluring"`. Tout ce dépôt nomme une carte par l'ancienne forme — les listes de decks
+     * (`Resources/Decks/*.txt`), les tests, les dossiers de task — donc le nom se RECOMPOSE ici, au
+     * seul point où le corpus entre dans le pipeline, et rien en aval n'a à connaître `subtitle`.
+     *
+     * **Seule une unité Champion se recompose**, et c'est mesuré sur les 351 cartes à `subtitle` de
+     * la galerie contre le corpus suivi : 292 unités Champion redonnent leur nom suivi à
+     * l'identique. Ailleurs le `subtitle` n'est PAS une partie du nom : sur une carte Signature
+     * c'est le Champion auquel elle appartient (« Final Spark » / « Lux »), sur une Legend de
+     * démarrage c'est « Starter », que le corpus suivi écrit « Lady of Luminosity - Starter ». Les
+     * recomposer inventerait un nom qu'aucune liste ne porte ; ils gardent leur `name` tel quel.
+     *
+     * Une entrée de l'ancienne forme n'a pas de `subtitle` et passe inchangée : les deux formes
+     * cohabitent dans `cards.json` tant que les cartes déjà suivies n'y sont pas réécrites
+     * (`riftbound:cards:fetch --update-existing`).
+     *
+     * @param array<string, mixed> $source
+     */
+    private function fullName(array $source): string
+    {
+        $name = $this->requiredString($source, 'name');
+        $subtitle = $this->nullableString($source['subtitle'] ?? null);
+
+        if ($subtitle === null || !$this->isChampionUnit($source)) {
+            return $name;
+        }
+
+        return $name . ', ' . $subtitle;
+    }
+
+    /**
+     * @param array<string, mixed> $source
+     */
+    private function isChampionUnit(array $source): bool
+    {
+        $ids = static fn (mixed $values): array => array_column(\is_array($values) ? $values : [], 'id');
+
+        return \in_array('unit', $ids($source['cardType']['type'] ?? []), true)
+            && \in_array('champion', $ids($source['cardType']['superType'] ?? []), true);
     }
 
     /**
