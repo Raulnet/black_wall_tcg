@@ -401,6 +401,24 @@ final class EntryStateShape
             if (($node['kind'] ?? null) === NearVictoryShape::KIND) {
                 return NearVictoryShape::read($node, $printed);
             }
+
+            // <a id="un-fait-du-tour"></a> 369.3 / 370.3 — « *If a unit died this turn, I enter
+            // ready* » (`Towering Pairofant`, task-179) : un FAIT DU TOUR, relu au registre à
+            // l'instant de l'entrée par le lecteur de la task-151 ({@see EventOccurredConditionShape}),
+            // le même qu'un `conditional` et qu'un modificateur de coût interrogent. Ce qu'il ne
+            // sait pas lire (une phase, un état) garde son refus par son nom.
+            if ($node !== null && EventOccurredConditionShape::reads($node)) {
+                return EventOccurredConditionShape::read($node, $printed);
+            }
+
+            // <a id="un-seuil-dxp"></a> 824.1.b.1 / 370.3 — « *[Level 3][>] I have +1 [M] and
+            // enter ready* » (`Scorchclaw`, task-179) : la Dependent Ability porte DEUX effets, et le
+            // second est un Replacement d'entrée dont la condition est l'XP du CONTRÔLEUR, lue au
+            // moment où la carte entre (370.3) — par le lecteur unique des `[Level N]`
+            // ({@see XpConditionShape}).
+            if (XpConditionShape::isXpCondition($node)) {
+                return XpConditionShape::predicateFor($node, self::PREFIX.self::ENTERED.':condition:xp:');
+            }
         } catch (UnreadableExistence $refusal) {
             throw self::refuse('condition:'.$refusal->detail);
         }

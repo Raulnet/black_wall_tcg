@@ -105,6 +105,12 @@ final class EntryStateShapeTest extends KernelTestCase
         // 469.1 (task-148) — « *If an opponent's score is within 3 points of the Victory Score, I
         // enter ready* » : le TROISIÈME appelant de `NearVictoryShape`.
         yield 'Leona, Zealot' => ['ogn-079-298'];
+        // 369.3 / 370.3 (task-179) — « *If a unit died this turn, I enter ready* » : un fait du tour,
+        // lu par le lecteur de la task-151 (`EntryStateShape` `#un-fait-du-tour`).
+        yield 'Towering Pairofant' => ['unl-008-219'];
+        // 824.1.b.1 (task-179) — le Replacement d'entrée d'un `[Level 3]`, lu par le lecteur unique des
+        // seuils d'XP (`EntryStateShape` `#un-seuil-dxp`).
+        yield 'Scorchclaw' => ['unl-016-219'];
     }
 
     /**
@@ -209,15 +215,10 @@ final class EntryStateShapeTest extends KernelTestCase
         yield 'Shadow Assassin' => ['ven-013-166', 'condition:zone:trash'];
         // « *if you have two or more other units in your base* » — la ZONE nommée, que le balayage
         // du Board ne borne pas.
-        // « *if a friendly unit died during your Beginning Phase this turn* » — un fait de tour,
-        // que le registre de la task-75 porte SANS la phase ni les caractéristiques de l'objet mort.
-        yield 'Shadow Watcher' => ['unl-037-219', 'condition:event_occurred'];
-        // « *if a unit died this turn* » — le même registre, et le même manque : `EmittedEvent` ne
-        // porte que des identifiants, donc « c'était une unité » n'est plus lisible après coup.
-        yield 'Towering Pairofant' => ['unl-008-219', 'condition:event_occurred'];
-        // `[Level 3]` écrit en comparaison d'XP : c'est `LevelAbility` qui lit cette forme, et lui
-        // reprendre ferait deux grammaires (`ComparisonConditionShape::reads()`).
-        yield 'Scorchclaw' => ['unl-016-219', 'condition:comparison'];
+        // « *if a friendly unit died during your Beginning Phase this turn* » — un fait de tour borné
+        // à une PHASE, que le lecteur de la task-151 refuse par son nom (task-179 : `Towering
+        // Pairofant` et `Scorchclaw` ont quitté cette liste).
+        yield 'Shadow Watcher' => ['unl-037-219', 'condition:event_occurred:phase'];
     }
 
     #[DataProvider('refusedConditions')]

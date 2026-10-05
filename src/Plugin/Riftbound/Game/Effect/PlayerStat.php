@@ -41,12 +41,20 @@ enum PlayerStat: string
      */
     case OtherBattlefieldsControlled = 'other_battlefields_controlled';
 
+    /**
+     * <a id="tous-les-battlefields"></a>
+     * **190.2 — « *draw 1 for each battlefield you or allies control* »** (`Right of Conquest`,
+     * task-179) : la lecture de `#les-autres-battlefields` sans exclure la source — un sort n'est
+     * pas un lieu. « *or allies* » sans référent en Duel, la lecture de la 171.
+     */
+    case BattlefieldsControlled = 'battlefields_controlled';
+
     /** La règle qui fonde cette lecture. */
     public function rule(): string
     {
         return match ($this) {
             self::Points => '194',
-            self::OtherBattlefieldsControlled => '190.2',
+            self::OtherBattlefieldsControlled, self::BattlefieldsControlled => '190.2',
         };
     }
 
@@ -63,7 +71,10 @@ enum PlayerStat: string
         $count = 0;
 
         foreach ($game->battlefields() as $battlefield) {
-            if ($battlefield->controllerIndex() === $seatIndex && $battlefield->card->instanceId !== $sourceInstanceId) {
+            $excluded = $this === self::OtherBattlefieldsControlled
+                && $battlefield->card->instanceId === $sourceInstanceId;
+
+            if ($battlefield->controllerIndex() === $seatIndex && !$excluded) {
                 ++$count;
             }
         }

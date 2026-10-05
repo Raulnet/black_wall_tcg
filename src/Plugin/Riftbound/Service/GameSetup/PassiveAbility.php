@@ -910,10 +910,55 @@ final class PassiveAbility
 
         $restrictions = [];
         foreach ($steps as $step) {
+            if ($condition === null && self::restatesTheBuffRule($step)) {
+                continue;
+            }
+
             $restrictions[] = self::restrictionOf($step, $condition);
         }
 
         return $restrictions;
+    }
+
+    /**
+     * <a id="le-rappel-de-la-702-3"></a>
+     * **« *A unit may have no more than one buff at a time* » EST la 702.3** (`Buff`, unl-t04,
+     * task-179) — le carton-rappel du compteur, mot pour mot :
+     *
+     * ```
+     * 702.3.   There can only be one Buff on a Unit at a time.
+     * 702.3.a. If a Buff is added, or instructed to be added, on a Unit that already has a Buff, it
+     *          is not placed instead.
+     * ```
+     *
+     * Le moteur l'applique déjà, au seul site de pose ({@see \App\Plugin\Riftbound\Game\Action\Buff}
+     * `#plusieurs`, `CardInstance::placeBuff()`), donc ce pas n'ajoute AUCUNE restriction : la
+     * carte entre comme une passive sans effet propre, la stance de `[Unique]` (169). La forme est
+     * bornée exactement — toute unité, aucune condition, aucune durée — et toute autre population
+     * de `multiple_buffs` garde son refus par son nom : celle-là dirait autre chose que la règle.
+     *
+     * @param array<string, mixed> $step
+     */
+    private static function restatesTheBuffRule(array $step): bool
+    {
+        $target = $step['target'] ?? null;
+        $filter = is_array($target) ? ($target['filter'] ?? null) : null;
+        $duration = $step['duration'] ?? null;
+
+        if (($step['permissionId'] ?? null) !== 'multiple_buffs' || !is_array($filter)
+            || !is_array($duration) || ($duration['kind'] ?? null) !== 'permanent'
+            || ($duration['condition'] ?? null) !== null || ($target['reference'] ?? null) !== null) {
+            return false;
+        }
+
+        foreach ($filter as $field => $value) {
+            $expected = $field === 'cardTypeIds' ? ['unit'] : null;
+            if ($value !== $expected && $value !== [] && $value !== null) {
+                return false;
+            }
+        }
+
+        return ($filter['cardTypeIds'] ?? null) === ['unit'];
     }
 
     /**

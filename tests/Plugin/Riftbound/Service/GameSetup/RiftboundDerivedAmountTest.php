@@ -136,13 +136,16 @@ final class RiftboundDerivedAmountTest extends TestCase
      * **141.1.a.1 — un Battlefield est une CASE et non un objet posé dessus**, donc le balayage du
      * Board ne le trouverait pas : le compte vaudrait zéro en silence.
      *
-     * `Right of Conquest` (unl-015-219) et `Seat of Power` (sfd-217-221) sont ses deux occupants.
+     * `Right of Conquest` (unl-015-219, task-179) et `Seat of Power` (sfd-217-221) l'ont quittée
+     * pour un fait du JOUEUR (`PlayerStat` `#tous-les-battlefields`) ; une population de lieux SANS
+     * camp — « *each battlefield* » — garde le refus du type.
      */
     public function test_a_population_of_battlefields_is_refused_by_its_type(): void
     {
         $node = self::mightyUnits(1);
         $node['right']['of']['filter']['cardTypeIds'] = ['battlefield'];
         $node['right']['of']['filter']['namedConditions'] = [];
+        $node['right']['of']['filter']['controller'] = null;
 
         $this->assertRefusal('count:filter:type:battlefield', $node, allowsMight: true);
     }

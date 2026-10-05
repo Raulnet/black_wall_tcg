@@ -393,11 +393,14 @@ final class DerivedAmountShape
                 : DerivedAmount::ofRevealedCount($left['amount'], $revealedLot, $lotKeyword);
         }
 
-        if (self::countsOtherControlledBattlefields($of)) {
-            // `PlayerStat` `#les-autres-battlefields` (task-171) — un fait du joueur, pas une
-            // population : le facteur imprimé est un, toute autre valeur garde le refus du type.
+        $controlledBattlefields = self::controlledBattlefieldsStat($of);
+
+        if ($controlledBattlefields !== null) {
+            // `PlayerStat` `#les-autres-battlefields` (task-171) et `#tous-les-battlefields`
+            // (task-179) — un fait du joueur, pas une population : le facteur imprimé est un, toute
+            // autre valeur garde le refus du type.
             return $left['amount'] === 1
-                ? DerivedAmount::ofPlayerStat(PlayerStat::OtherBattlefieldsControlled)
+                ? DerivedAmount::ofPlayerStat($controlledBattlefields)
                 : throw new UnreadableDerivedAmount('count:filter:type:' . self::BATTLEFIELD . ':factor');
         }
 
@@ -405,35 +408,37 @@ final class DerivedAmountShape
     }
 
     /**
-     * `PlayerStat` `#les-autres-battlefields` — « *each other battlefield you control* » : `each`,
-     * le seul type `battlefield`, le contrôleur ami, la source exclue, et rien d'autre. Toute autre
-     * population de Battlefields reste au lecteur de population, qui la refuse par son nom.
+     * `PlayerStat` `#les-autres-battlefields` / `#tous-les-battlefields` — « *each (other)
+     * battlefield you control* » : `each`, le seul type `battlefield`, le contrôleur ami, la source
+     * exclue ou rien, et rien d'autre. Toute autre population de Battlefields reste au lecteur de
+     * population, qui la refuse par son nom.
      *
      * @param array<string, mixed> $of
      */
-    private static function countsOtherControlledBattlefields(array $of): bool
+    private static function controlledBattlefieldsStat(array $of): ?PlayerStat
     {
         $filter = is_array($of['filter'] ?? null) ? $of['filter'] : [];
+        $excludes = $filter['excludes'] ?? null;
 
         if (($of['determiner'] ?? null) !== 'each' || ($filter['cardTypeIds'] ?? null) !== [self::BATTLEFIELD]
-            || ($filter['controller'] ?? null) !== 'friendly' || ($filter['excludes'] ?? null) !== ['role' => 'self']
+            || ($filter['controller'] ?? null) !== 'friendly' || ($excludes !== null && $excludes !== ['role' => 'self'])
         ) {
-            return false;
+            return null;
         }
 
         foreach (['bindingId', 'quantity', 'zone', 'reference'] as $field) {
             if (($of[$field] ?? null) !== null) {
-                return false;
+                return null;
             }
         }
 
         foreach ($filter as $field => $value) {
             if (!in_array($field, ['cardTypeIds', 'controller', 'excludes'], true) && $value !== null && $value !== []) {
-                return false;
+                return null;
             }
         }
 
-        return true;
+        return $excludes === null ? PlayerStat::BattlefieldsControlled : PlayerStat::OtherBattlefieldsControlled;
     }
 
     /**

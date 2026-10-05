@@ -35,7 +35,6 @@ use App\Plugin\Riftbound\Game\Trigger\EmittedEvent;
 use App\Plugin\Riftbound\Game\Trigger\GameEvent;
 use App\Plugin\Riftbound\Game\ZoneId;
 use App\Plugin\Riftbound\Service\DeckAnalyse\RiftboundCardAstReader;
-use App\Plugin\Riftbound\Service\GameSetup\EffectNotCompilable;
 use App\Plugin\Riftbound\Service\GameSetup\LevelAbility;
 use App\Plugin\Riftbound\Service\GameSetup\PassiveAbility;
 use App\Plugin\Riftbound\Service\GameSetup\RiftboundPrintedCharacteristics;
@@ -202,24 +201,27 @@ final class RiftboundPassiveRestrictionTest extends TestCase
         // **Task-166** — `Tianna Crownguard` (sfd-060-221) a quitté cette liste : `score_points` est
         // LU aux deux sites du Score (471.1, {@see \App\Plugin\Riftbound\Game\Layers\PassivePermission}
         // `#ne-pas-marquer`).
-        yield 'le token Buff — la 704' => ['unl-t04', 'static:permission:multiple_buffs'];
+        // **Task-179** — le token `Buff` a quitté cette liste : son texte EST la 702.3, que le moteur
+        // applique déjà (`PassiveAbility` `#le-rappel-de-la-702-3`).
         // **Task-144** — `Noxus Saboteur` (ogn-018-298) a quitté cette liste : `revealed_here` est
         // LU comme le retrait du jeu depuis la face cachée (811.1.b, ⚖️ n°3), par le filtre d'offre
         // de la 135 ({@see \App\Tests\Plugin\Riftbound\Service\GameSetup\PlayingFromFacedownTest}
         // `#revealed-here`).
         // **Task-148** — `Mageseeker Warden` (ogn-070-298) a quitté cette liste : une population de
         // `be_readied` est LUE sous un effet ({@see PassivePermission} `#seulement-sur-soi`).
+        // La liste est donc VIDE depuis la task-179, et le test qui la lisait est devenu celui du
+        // dernier sorti : `Buff` ne pose AUCUNE restriction.
+        yield 'le token Buff — la 702.3' => ['unl-t04', 'static:permission:multiple_buffs'];
     }
 
     #[DataProvider('namedRefusals')]
-    public function test_a_right_without_a_reader_is_refused_by_its_name(string $cardId, string $detail): void
+    public function test_the_buff_reminder_card_restates_the_rule_and_restricts_nothing(string $cardId, string $formerDetail): void
     {
-        try {
-            PassiveAbility::restrictionsIn($this->restrictionAbility($cardId), $this->printed());
-            self::fail($cardId . ' devait être refusée : ' . $detail);
-        } catch (EffectNotCompilable $refusal) {
-            self::assertSame($detail, $refusal->detail);
-        }
+        self::assertSame(
+            [],
+            PassiveAbility::restrictionsIn($this->restrictionAbility($cardId), $this->printed()),
+            $cardId . ' : rule 702.3, appliquée au site de pose — ex-' . $formerDetail,
+        );
     }
 
     /**
