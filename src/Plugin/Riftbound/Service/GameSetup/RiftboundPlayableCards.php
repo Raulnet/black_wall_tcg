@@ -8,6 +8,7 @@ use App\Plugin\Riftbound\Game\Boardgame;
 use App\Plugin\Riftbound\Game\CardInstance;
 use App\Plugin\Riftbound\Game\Chain\ChainItem;
 use App\Plugin\Riftbound\Game\Chain\ChainItemKind;
+use App\Plugin\Riftbound\Game\Effect\Condition\AnotherCardFinalizedThisTurn;
 use App\Plugin\Riftbound\Game\Play\ActivationCost;
 use App\Plugin\Riftbound\Game\Play\AdditionalCost;
 use App\Plugin\Riftbound\Game\Play\AlternatePlayCost;
@@ -268,19 +269,35 @@ final readonly class RiftboundPlayableCards
         $costs = [];
 
         foreach ($board->player($seatIndex)->trash->cards() as $card) {
-            $flow = $this->effects->flowCostOf($card->cardId);
+            $cost = $this->effects->flowCostOf($card->cardId) ?? $this->legionCostOf($board, $seatIndex, $card);
 
-            if ($flow === null) {
+            if ($cost === null) {
                 continue;
             }
 
             $cards[] = $card;
-            $costs[$card->instanceId] = $flow;
+            $costs[$card->instanceId] = $cost;
         }
 
         return $cards === []
             ? []
             : $this->among($board, $seatIndex, $base, $cards, $costs)['plays'];
+    }
+
+    /**
+     * **366.1 / 812.1.c — le coût d'une Legion Ability qui ouvre le Trash** (`Undying Legion`,
+     * task-179), ou `null` quand la carte n'en porte pas ou que la condition ne tient pas : une
+     * AUTRE carte finalisée par ce siège ce tour, relue au registre du tour
+     * ({@see AlternatePlayCost} `#legion`). Une condition fausse n'est pas un verdict — c'est
+     * l'absence de question, `#pas-de-verdict-au-trash`.
+     */
+    private function legionCostOf(Boardgame $board, int $seatIndex, CardInstance $card): ?CardCost
+    {
+        $cost = $this->effects->legionTrashCostOf($card->cardId);
+
+        return $cost !== null && (new AnotherCardFinalizedThisTurn())->isSatisfiedBy($board, $seatIndex, $card->instanceId)
+            ? $cost
+            : null;
     }
 
     /**
@@ -768,7 +785,11 @@ final readonly class RiftboundPlayableCards
                 // 829.1.c.1 — POUR QUOI cette carte est offerte. `null` partout ailleurs, et c'est
                 // ce champ que `PlayCard::begin()` inscrira sur l'item pour décider de sa sortie de
                 // Chain (829.1.b.1) — jamais l'origine, que trois familles partagent.
-                alternateCost: isset($alternateCosts[$instanceId]) ? AlternatePlayCost::Flow : null,
+                alternateCost: match (true) {
+                    !isset($alternateCosts[$instanceId]) => null,
+                    $this->effects->flowCostOf((string) $card['cardId']) !== null => AlternatePlayCost::Flow,
+                    default => AlternatePlayCost::Legion,
+                },
                 // 811.1.b / 419.1.a — D'OÙ cette carte est offerte, et c'est ce champ seul que
                 // `PlayCard::begin()` lira pour ouvrir la CINQUIÈME zone (`#cinquieme-origine`).
                 fromFacedown: $hiddenAt !== null,

@@ -112,9 +112,7 @@ final class RiftboundOptionalPlayGrantTest extends TestCase
      */
     public static function namedRefusals(): iterable
     {
-        yield 'Undying Legion — un coût ALTERNATIF sous [Legion] (812.1.c)' => [
-            'unl-025-219', 'static:optional:alternate_cost:legion',
-        ];
+        // **Task-179** : `Undying Legion` a quitté cette liste (`OptionalPlayShape` `#legion-depuis-le-trash`).
         yield 'Endless Riches — une permission de JOUEUR, pas de la source' => [
             'ven-022-166', 'static:optional:from:trash',
         ];

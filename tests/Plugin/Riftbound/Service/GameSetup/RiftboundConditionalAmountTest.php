@@ -159,19 +159,14 @@ final class RiftboundConditionalAmountTest extends TestCase
     }
 
     /**
-     * **811 — une carte CACHÉE n'a aucun producteur**, donc `Monster Harpoon` (unl-014-219) reste
-     * refusée : « *Deal 2. If you control a facedown card, deal 4 instead.* »
-     *
-     * Le refus porte le NOM de la condition qui bute et la FAMILLE qui la demandait, ce qui le
-     * garde compté par `riftbound:effects:coverage` — un Hide écrit rouvrirait cette ligne seule.
+     * **107.3.a — `Monster Harpoon` (unl-014-219) ENTRE depuis la task-179** : « *Deal 2. If you
+     * control a facedown card, deal 4 instead.* » — une carte face cachée ne vit que dans une
+     * Facedown Zone, donc le lecteur de la 149 (`ExistenceConditionShape` `#une-carte-face-cachee`)
+     * lit aussi la forme sans zone écrite.
      */
-    public function test_a_facedown_card_keeps_its_refusal(): void
+    public function test_a_facedown_card_condition_is_read_without_a_written_zone(): void
     {
-        $this->assertRefusal(
-            'unl-014-219',
-            EffectCompilationRefusal::UnsupportedNode,
-            'conditional:replaces_previous:existence:named_conditions',
-        );
+        self::assertTrue($this->compiler()->compile('unl-014-219')->isExecutable);
     }
 
     /**

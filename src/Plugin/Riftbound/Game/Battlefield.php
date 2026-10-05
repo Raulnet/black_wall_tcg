@@ -193,6 +193,29 @@ final class Battlefield implements \JsonSerializable
         return $this->contestedBy !== null && count($this->occupyingSeats()) >= 2;
     }
 
+    /**
+     * <a id="le-meme-objet"></a>
+     * **438.1.a — le même Battlefield, sous une autre carte** (task-179) : « *The replacing token is
+     * treated as the same Game Object as the card or token it replaced* ». Le contrôle, Contested,
+     * les unités présentes et la Facedown Zone sont ceux du LIEU et voyagent tels quels ; seule la
+     * carte change, et `{@see \App\Plugin\Riftbound\Game\Action\Replace}` lui garde l'identifiant
+     * d'instance — c'est ce qui fait hériter les effets et statuts posés sur elle (438.1, 438.7.b).
+     */
+    public function withCard(CardInstance $card): self
+    {
+        $replaced = new self($card, $this->controllerIndex, $this->contestedBy);
+
+        foreach ($this->facedownZone->cards() as $hidden) {
+            $replaced->facedownZone->add($hidden);
+        }
+
+        foreach ($this->units->cards() as $unit) {
+            $replaced->units->add($unit);
+        }
+
+        return $replaced;
+    }
+
     public function jsonSerialize(): array
     {
         return [

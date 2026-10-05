@@ -1267,8 +1267,18 @@ final class Boardgame implements \JsonSerializable
      * siège n'a répondu*** », lecture EXACTE : le compilateur refusait `unemitted_event:ability_activated`
      * et `each_player_optional`. La relecture **LÈVE** sur un événement inconnu et sur un `of_gear` qui
      * n'est pas un booléen.
+     *
+     * **1.76** (task-179, [ADR 0110](../../../../docs/adr/0110-schema-1-76-replace-et-le-trash-ouvert-par-legion.md)) —
+     * `replacedBy` sur une carte du Bannissement (438.5.a, `CardInstance` `#remplace-par` : le jeton qui
+     * l'a remplacée, dont l'instance est celle du Game Object qu'elle était — 438.1.a, `Green Father`,
+     * `Brush`), ABSENT sinon ; `chain.items[].alternateCost` gagne `legion` (366.1 / 812.1.c, une carte
+     * jouée depuis le Trash pour le coût qu'une Legion Ability écrit, `Undying Legion`). Un payload 1.75
+     * se lit « ***rien n'a été remplacé, aucune carte jouée pour un coût de Legion*** », lecture EXACTE :
+     * le compilateur refusait `replace`, `optional:replace` et `static:optional:alternate_cost:legion`.
+     * La relecture **LÈVE** sur un `replacedBy` qui n'est pas un identifiant et sur un coût alternatif
+     * inconnu.
      */
-    public const SCHEMA_VERSION = '1.75';
+    public const SCHEMA_VERSION = '1.76';
 
     /** @var list<Player> exactly 2 for the MVP (self::MIN_PLAYERS/MAX_PLAYERS) - kept as a list, not two named properties, so this class does not need a shape change when a later Mode of Play allows more (rule 483.1: modes range 2-4 players per GameStructure.json). */
     private array $players;

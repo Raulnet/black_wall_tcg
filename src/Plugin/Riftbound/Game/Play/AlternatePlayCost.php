@@ -35,4 +35,13 @@ enum AlternatePlayCost: string
 {
     /** 829 — le mot-clef `[Flow]`, 15 sorts du corpus, tous à `thenBanish: true`. */
     case Flow = 'flow';
+
+    /**
+     * <a id="legion"></a>
+     * **366.1 / 812.1.c — « *[Legion][>] You may play me from your trash for [3][C]* »**
+     * (`Undying Legion`, task-179, schéma 1.76) : un coût qui remplace l'imprimé, ouvert depuis le
+     * Trash tant que la Legion Ability est Active. Il ne bannit RIEN — la 829.1.b.1 est le texte du
+     * seul `[Flow]` —, donc {@see \App\Plugin\Riftbound\Game\Action\LeaveChain} ne le lit pas.
+     */
+    case Legion = 'legion';
 }

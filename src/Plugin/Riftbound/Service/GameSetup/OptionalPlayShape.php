@@ -6,6 +6,7 @@ namespace App\Plugin\Riftbound\Service\GameSetup;
 
 use App\Plugin\Riftbound\Game\Layers\GrantedPermission;
 use App\Plugin\Riftbound\Game\Layers\PassiveGrant;
+use App\Plugin\Riftbound\Game\Play\CardCost;
 use App\Plugin\Riftbound\Game\ZoneId;
 
 /**
@@ -102,6 +103,13 @@ final class OptionalPlayShape
 
         if (($effect['kind'] ?? null) !== 'action' || ($effect['effectId'] ?? null) !== 'play') {
             throw self::refuse('effect:'.(is_string($effect['effectId'] ?? null) ? $effect['effectId'] : 'shape'));
+        }
+
+        // 366.1 / 812.1.c (task-179) — la forme LUE de `Undying Legion` n'accorde aucun droit de
+        // Location : c'est une ORIGINE et un coût, que l'offre du Trash relit par
+        // `legionTrashCostOf()`. Elle ne rend donc rien ici.
+        if (self::legionTrashCostOf($ability) !== null) {
+            return [];
         }
 
         if (($effect['alternateCost'] ?? null) !== null) {
@@ -231,6 +239,68 @@ final class OptionalPlayShape
                 throw self::refuse('target:self:filter:'.(is_string($field) ? $field : 'shape'));
             }
         }
+    }
+
+    /**
+     * <a id="legion-depuis-le-trash"></a>
+     * **366.1 / 812.1.c — « *[Legion][>] You may play me from your trash for [X]* »**
+     * (`Undying Legion`, task-179) : le coût qui REMPLACE l'imprimé quand la carte est au Trash, ou
+     * `null` quand la capacité n'a pas exactement cette forme.
+     *
+     * ```
+     * 366.1.   Passive Abilities of cards in zones that are outside of the Board will self-describe
+     *          their context. … Undying Legion … only applies while that card is in the trash.
+     * 812.1.c. As long as a card different than the one with the Legion ability has been Finalized
+     *          by you on the same turn then the Dependent Ability is Active on the card with Legion.
+     * ```
+     *
+     * La forme est exacte : la Legion Ability ({@see LegionAbility::isDependentAbility()}), un
+     * « *you may play ME* », depuis le Trash de son contrôleur, et un coût fait de ressources seules.
+     * La CONDITION n'est pas lue ici : elle se relit au registre du tour, à l'offre
+     * ({@see \App\Plugin\Riftbound\Game\Effect\Condition\AnotherCardFinalizedThisTurn}).
+     *
+     * @param array<string, mixed> $ability
+     */
+    public static function legionTrashCostOf(array $ability): ?CardCost
+    {
+        $modifier = is_array($ability['modifier'] ?? null) ? $ability['modifier'] : [];
+        $effect = is_array($modifier['effect'] ?? null) ? $modifier['effect'] : [];
+        $from = is_array($effect['fromZone'] ?? null) ? $effect['fromZone'] : [];
+        $target = is_array($effect['target'] ?? null) ? $effect['target'] : [];
+        $reference = is_array($target['reference'] ?? null) ? $target['reference'] : [];
+        $costs = $effect['alternateCost'] ?? null;
+
+        if (!LegionAbility::isDependentAbility($ability) || ($modifier['kind'] ?? null) !== 'optional'
+            || ($effect['effectId'] ?? null) !== 'play' || ($from['zoneId'] ?? null) !== ZoneId::Trash->value
+            || ($from['owner'] ?? null) !== ['role' => 'controller'] || !is_array($costs) || $costs === []
+            || ($reference['role'] ?? null) !== 'self' || ($effect['toZone'] ?? null) !== null
+        ) {
+            return null;
+        }
+
+        $energy = 0;
+        $power = 0;
+        $domains = [];
+
+        foreach ($costs as $cost) {
+            $amount = is_array($cost) ? ($cost['amount'] ?? null) : null;
+            $domain = is_array($cost) ? ($cost['domain'] ?? null) : null;
+
+            if (!is_array($cost) || ($cost['kind'] ?? null) !== 'resource' || !is_int($amount)) {
+                return null;
+            }
+
+            if (($cost['resource'] ?? null) === 'energy' && $domain === null) {
+                $energy += $amount;
+            } elseif (($cost['resource'] ?? null) === 'power' && is_string($domain)) {
+                $power += $amount;
+                $domains[$domain] = true;
+            } else {
+                return null;
+            }
+        }
+
+        return new CardCost($energy, $power, array_keys($domains));
     }
 
     /**

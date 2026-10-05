@@ -697,6 +697,15 @@ enum ExecutableEffect: string implements CompiledInstruction
     case Banish = 'banish';
 
     /**
+     * <a id="replace"></a>
+     * **438 — Replace, et son Swap Back** (task-179) : un jeton de Battlefield prend la place d'un
+     * lieu sous la MÊME instance (438.1.a), ou rend sa place à la carte qu'il avait remplacée
+     * (438.7.b). Le pas porte le jeton dans `token` ; `null` y dit le Swap Back. Le geste est celui
+     * de {@see \App\Plugin\Riftbound\Game\Action\Replace}.
+     */
+    case Replace = 'replace';
+
+    /**
      * <a id="recycle"></a>
      * **416 — placer une carte SOUS son Main Deck**, et le vingt-cinquième mot de ce vocabulaire.
      *
@@ -901,6 +910,7 @@ enum ExecutableEffect: string implements CompiledInstruction
             self::Play => '419.3',
             // 427.1 — « *placing a card from any other zone into Banishment* ».
             self::Banish => '427',
+            self::Replace => '438',
             // 416.1 — « *placing a card on the bottom of its owner's Main Deck* ».
             self::Recycle => '416',
             // 189 — le contrôle est décrit dans les Game Concepts, hors du bloc 4xx : ce n'est pas
@@ -979,7 +989,7 @@ enum ExecutableEffect: string implements CompiledInstruction
             // formes `self` des deux (« *gain control of **this*** », « *recall **it*** ») nomment
             // leur propre source, ce que `mayNameItsSource()` porte et non ce booléen.
             self::GainControl, self::LoseControl, self::Recall,
-            self::Play, self::Banish, self::PlaceInZone => true,
+            self::Play, self::Banish, self::PlaceInZone, self::Replace => true,
         };
     }
 
@@ -1128,7 +1138,7 @@ enum ExecutableEffect: string implements CompiledInstruction
             self::Predict, self::GainPoint, self::WinGame, self::Reveal, self::Counter, self::Stun,
             self::Burn, self::Play, self::Banish, self::Recycle, self::PlaceInZone,
             self::GainControl, self::LoseControl, self::Recall, self::TakeAdditionalTurn,
-            self::SpendBuff, self::PreventDamage => 'target',
+            self::SpendBuff, self::PreventDamage, self::Replace => 'target',
         };
     }
 
@@ -1203,6 +1213,8 @@ enum ExecutableEffect: string implements CompiledInstruction
     public function mayNameItsSource(): bool
     {
         return $this === self::Empower
+            // 438.7 (task-179) — « *replace THIS with the battlefield it replaced* » (`Brush`).
+            || $this === self::Replace
             // 355.10.d / 355.10.d.1 — « *programmatically selected … rather than chosen* », borné
             // aux objets « *for which no choice is ever possible* ». « Return ME to my owner's
             // hand » et « move ME to my base » n'en offrent aucun (task-53, `Return`
@@ -1321,7 +1333,7 @@ enum ExecutableEffect: string implements CompiledInstruction
             self::GainControl, self::LoseControl, self::Recall,
             self::Return, self::Move, self::Stun, self::Counter,
             // 735 — « *take a turn* » n'a pas de quantité : deux tours sont deux instructions (738).
-            self::Play, self::Banish, self::TakeAdditionalTurn => false,
+            self::Play, self::Banish, self::TakeAdditionalTurn, self::Replace => false,
             // 195 — gagner n'a pas de quantité (`#win-game`).
             self::WinGame => false,
             // 702.2.b — le dictionnaire donne un `amount` facultatif (« *spend buffs* »).
@@ -1380,7 +1392,7 @@ enum ExecutableEffect: string implements CompiledInstruction
             self::GainControl, self::LoseControl, self::Recall,
             self::Counter, self::Play, self::Banish, self::PlaceInZone,
             // 735 — aucun nombre (`#un-tour-apres-celui-ci`).
-            self::TakeAdditionalTurn, self::SpendBuff => false,
+            self::TakeAdditionalTurn, self::SpendBuff, self::Replace => false,
             // 437.1.b.1.a — le dictionnaire l'exige : un Prevent sans valeur n'absorbe rien.
             self::PreventDamage => true,
         };

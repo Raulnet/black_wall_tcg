@@ -1457,7 +1457,9 @@ final readonly class EffectStep
             ));
         }
 
-        if (!$isCreate && $this->token !== null) {
+        // 438.1 (task-179) — Replace CRÉE aussi un jeton, à la place d'un objet ; son pas sans jeton
+        // est le Swap Back (`ExecutableEffect` `#replace`).
+        if (!$isCreate && $this->token !== null && $this->effect !== ExecutableEffect::Replace) {
             throw new \LogicException(sprintf(
                 'Rule %s: effect "%s" creates nothing, yet a token was described.',
                 $this->effect->rule(),

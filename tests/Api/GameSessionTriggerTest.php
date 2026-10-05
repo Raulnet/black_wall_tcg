@@ -41,7 +41,7 @@ use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
  * | Carte | Texte imprimé | Ce qu'elle éprouve |
  * |---|---|---|
  * | `Grove of the God-Willow` (`ogn-280-298`) | « When you hold **here**, draw 1. » | la localité de la 359.3.f.1 |
- * | `Brush` (`unl-t03`) | « *When you score here* », effet non exécutable | qu'un effet non exécutable **n'écoute pas** |
+ * | `Bandle Tree` (`ogn-278-298`) | aucune capacité qui écoute un Score | qu'un lieu tenu sans écouteur ne fait rien partir |
  * | `Cloud Drake` (`ven-048-166`) | « When you play **me**, draw 1. » | la Play Effect de la 383.4.a |
  * | `Lady of Luminosity - Starter` (`ogs-021-024`) | « When you play a **spell with Energy cost 5 or more**, draw 1. » | un sujet **filtré** |
  *
@@ -68,11 +68,13 @@ final class GameSessionTriggerTest extends WebTestCase
     private const GROVE = 'ogn-280-298';
 
     /**
-     * `Brush` (le Battlefield token d'UNL) — « *When you score here* », donc le même `held`, effet non
-     * exécutable (`optional:replace`) : elle n'écoute pas. `Hallowed Tomb` tenait ce rôle jusqu'à la
-     * task-159, `The Academy` jusqu'à la task-166, qui les font entrer.
+     * `Bandle Tree` — un Battlefield qui n'écoute aucun Score. Le rôle était « *un effet non exécutable
+     * n'écoute pas* », tenu par `Hallowed Tomb` jusqu'à la task-159, `The Academy` jusqu'à la task-166
+     * et `Brush` jusqu'à la task-179, qui les font entrer : plus aucun Battlefield refusé du corpus
+     * n'écoute `held` ni `conquered`, donc la moitié « non exécutable » n'a plus d'occupant et ce
+     * siège garde la seule moitié qui en ait un — un lieu tenu sans écouteur.
      */
-    private const TOMB = 'unl-t03';
+    private const TOMB = 'ogn-278-298';
 
     /** `Cloud Drake` — 6 Energy, « When you play me, draw 1 » (383.4.a). */
     private const DRAKE = 'ven-048-166';

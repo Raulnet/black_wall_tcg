@@ -6508,6 +6508,91 @@ final readonly class RiftboundEffectCompiler
     }
 
     /**
+     * **366.1 / 812.1.c — le coût pour lequel une Legion Ability fait jouer cette carte depuis le
+     * Trash** (`Undying Legion`, task-179), ou `null` — le jumeau de `flowCostOf()`, par le même
+     * lecteur que la compilation ({@see OptionalPlayShape::legionTrashCostOf()}).
+     */
+    public function legionTrashCostOf(string $cardId): ?CardCost
+    {
+        $artifact = $this->ast->read($cardId);
+
+        foreach (is_array($artifact['abilities'] ?? null) ? $artifact['abilities'] : [] as $ability) {
+            $cost = is_array($ability) ? OptionalPlayShape::legionTrashCostOf($ability) : null;
+
+            if ($cost !== null) {
+                return $cost;
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * <a id="replace"></a>
+     * **438.3 / 438.7 — « *replace that battlefield with a Brush battlefield token* » et « *replace
+     * this with the battlefield it replaced* »** (`Green Father`, `Brush`, task-179) : un pas
+     * `Replace`, ou un refus qui nomme la forme.
+     *
+     * Deux sujets, chacun une LECTURE et jamais une question : la source (« *this* », 359.3.f.1) et
+     * l'objet du fait (« *that battlefield* », 383.4.a — le lieu conquis ou tenu). Deux
+     * remplaçants : un jeton de Battlefield que le corpus décrit (439.2, `RiftboundTokenIdentity`),
+     * ou « *the battlefield it replaced* » — le Swap Back de la 438.7, qui ne vise que la source.
+     * Tout le reste refuse par son nom, zéro occupant chacun.
+     *
+     * @param array<string, mixed> $node
+     *
+     * @throws EffectNotCompilable
+     */
+    private function replaceStep(array $node): EffectStep
+    {
+        $target = is_array($node['target'] ?? null) ? $node['target'] : [];
+        $reference = is_array($target['reference'] ?? null) ? $target['reference'] : [];
+        $role = $reference['role'] ?? null;
+        $onEventObject = $role === 'event_param' && ($reference['eventParam'] ?? null) === 'battlefield'
+            && ($target['filter']['cardTypeIds'] ?? null) === ['battlefield'];
+        $onSource = $role === 'self';
+
+        if (!$onSource && !$onEventObject) {
+            throw new EffectNotCompilable(
+                EffectCompilationRefusal::UnsupportedEffect,
+                'replace:target:' . (is_string($role) ? $role : 'none'),
+            );
+        }
+
+        $replacement = is_array($node['replacement'] ?? null) ? $node['replacement'] : [];
+
+        // 438.7 — « *the battlefield it replaced* » : le Swap Back, de la source seulement.
+        if (($replacement['reference']['role'] ?? null) === 'replaced_by_self') {
+            if (!$onSource) {
+                throw new EffectNotCompilable(EffectCompilationRefusal::UnsupportedEffect, 'replace:swap_back:target');
+            }
+
+            return new EffectStep(ExecutableEffect::Replace, onSource: true);
+        }
+
+        $types = array_values(array_filter(
+            is_array($replacement['cardTypeIds'] ?? null) ? $replacement['cardTypeIds'] : [],
+            is_string(...),
+        ));
+        $name = $replacement['name'] ?? null;
+        $cardId = is_string($name) && $types === ['battlefield'] ? $this->tokens->cardIdFor($name, $types, null) : null;
+
+        if ($cardId === null) {
+            throw new EffectNotCompilable(
+                EffectCompilationRefusal::UnsupportedEffect,
+                'replace:with:' . ($types === [] ? 'undescribed' : implode('+', $types)),
+            );
+        }
+
+        return new EffectStep(
+            ExecutableEffect::Replace,
+            onSource: $onSource,
+            token: new CreatedToken($cardId, entersReady: true),
+            onEventObject: $onEventObject,
+        );
+    }
+
+    /**
      * <a id="repeat-cost"></a>
      * **820.1.c — le coût que le `[Repeat]` de cette carte demande**, ou `null` quand elle n'en
      * porte pas — ou quand ce moteur ne sait pas le chiffrer.
@@ -13672,6 +13757,10 @@ final readonly class RiftboundEffectCompiler
         // de cible, pour dire la même chose que `modify()` dit déjà (⚖️ n°1 de la task-119).
         if ($effectId === self::DOUBLE_EFFECT) {
             return $this->doubleStep($node, $bindings);
+        }
+
+        if ($effectId === ExecutableEffect::Replace->value) {
+            return $this->replaceStep($node);
         }
 
         $effect = ExecutableEffect::handlerFor($effectId);

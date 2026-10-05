@@ -270,6 +270,30 @@ final class CardInstance implements \JsonSerializable
      */
     private ?string $banishedBy = null;
 
+    /**
+     * <a id="remplace-par"></a>
+     * **438.5 / 438.5.a / 438.7.b — le jeton qui a REMPLACÉ cette carte** (schéma 1.76, task-179) :
+     * une carte remplacée est au Bannissement « *considered to have been Replaced and not Banished* »,
+     * et c'est ce champ qui le dit — l'identifiant du jeton, qui est aussi celui du Game Object que la
+     * carte était (438.1.a). Il est le seul lecteur du Swap Back (438.7.b, {@see
+     * \App\Plugin\Riftbound\Game\Action\Replace}) : sans lui, rien ne dirait quelle carte bannie
+     * revient à quelle place. Sérialisé, ABSENT quand `null`, effacé par tout changement de zone
+     * (124, `moveTo()`).
+     */
+    private ?string $replacedBy = null;
+
+    /** `#remplace-par` — le jeton qui a remplacé cette carte, ou `null`. */
+    public function replacedBy(): ?string
+    {
+        return $this->replacedBy;
+    }
+
+    /** `#remplace-par` — appelée par le seul `Replace`, sur une carte DÉJÀ au Bannissement. */
+    public function markReplacedBy(string $tokenInstanceId): void
+    {
+        $this->replacedBy = $tokenInstanceId;
+    }
+
     /** `#banni-par` — l'objet qui a banni cette carte, ou `null`. */
     public function banishedBy(): ?string
     {
@@ -503,6 +527,8 @@ final class CardInstance implements \JsonSerializable
     {
         // 124 / 427.3 — `#banni-par` : une carte qui change de zone est un nouvel objet.
         $this->banishedBy = null;
+        // 124 / 438.5.a — `#remplace-par`, pour la même raison.
+        $this->replacedBy = null;
 
         if (!$this->zone->isOnBoard() || !$zone->isOnBoard()) {
             $this->damage = 0;
@@ -980,6 +1006,8 @@ final class CardInstance implements \JsonSerializable
             ...($this->isChosenChampion ? ['chosenChampion' => true] : []),
             // 427.3 (schéma 1.74) — ABSENT quand `null` (`#banni-par`).
             ...($this->banishedBy === null ? [] : ['banishedBy' => $this->banishedBy]),
+            // 438.5.a (schéma 1.76) — ABSENT quand `null` (`#remplace-par`).
+            ...($this->replacedBy === null ? [] : ['replacedBy' => $this->replacedBy]),
         ];
     }
 
@@ -1079,6 +1107,15 @@ final class CardInstance implements \JsonSerializable
             throw new \InvalidArgumentException('Schema 1.74: "banishedBy" is an instance identifier.');
         }
         $instance->banishedBy = $banishedBy;
+
+        // 438.5.a (schéma 1.76) — un payload 1.75 n'a pas la clef et se lit « rien n'a été
+        // remplacé », la lecture EXACTE : aucun moteur antérieur ne remplaçait. Une valeur qui n'est
+        // pas une chaîne LÈVE (`#remplace-par`).
+        $replacedBy = $data['replacedBy'] ?? null;
+        if ($replacedBy !== null && !is_string($replacedBy)) {
+            throw new \InvalidArgumentException('Schema 1.76: "replacedBy" is an instance identifier.');
+        }
+        $instance->replacedBy = $replacedBy;
 
         return $instance;
     }

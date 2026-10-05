@@ -152,7 +152,11 @@ final class ExistenceConditionShape
         // **Une zone NOMMÉE ouvre aussi la porte**, et c'est ce qui rend son refus lisible : sans
         // elle, « *a card with my name in your trash* » retomberait sur le mot `existence` d'une
         // famille entière au lieu de nommer le balayage qui lui manque (`#la-zone-nest-pas-le-board`).
+        // 107.3.a (task-179) — « *if you control a facedown card* » (`Monster Harpoon`) : une carte
+        // face cachée ne vit que dans une Facedown Zone, donc le critère suffit à borner la
+        // population, zone écrite ou non (`#une-carte-face-cachee`).
         return self::stateIn($filter) !== null
+            || in_array(self::FACEDOWN, self::namedConditionsIn($filter), true)
             || in_array(self::HERE, self::namedConditionsIn($filter), true)
             || self::printedTagsIn($filter) !== []
             || ($filter['cardTypeIds'] ?? null) === [self::BATTLEFIELD]
@@ -287,7 +291,12 @@ final class ExistenceConditionShape
 
         $zone = $target['zone'] ?? null;
 
-        if (!is_array($zone) || ($zone['zoneId'] ?? null) !== ZoneId::Battlefield->value || ($zone['location'] ?? null) !== null) {
+        // 107.3.a — sans zone écrite (« *a facedown card* », `Monster Harpoon`, task-179), la
+        // population est la même : une carte face cachée n'est que dans une Facedown Zone, et toute
+        // Facedown Zone est celle d'un Battlefield.
+        if ($zone !== null
+            && (!is_array($zone) || ($zone['zoneId'] ?? null) !== ZoneId::Battlefield->value || ($zone['location'] ?? null) !== null)
+        ) {
             throw new UnreadableExistence('facedown:zone');
         }
 

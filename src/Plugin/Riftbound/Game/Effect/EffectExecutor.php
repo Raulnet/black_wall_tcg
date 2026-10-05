@@ -21,6 +21,7 @@ use App\Plugin\Riftbound\Game\Action\PlaceInZone;
 use App\Plugin\Riftbound\Game\Action\Ready;
 use App\Plugin\Riftbound\Game\Action\Recall;
 use App\Plugin\Riftbound\Game\Action\Recycle;
+use App\Plugin\Riftbound\Game\Action\Replace;
 use App\Plugin\Riftbound\Game\Action\ReturnToHand;
 use App\Plugin\Riftbound\Game\Action\StandardMove;
 use App\Plugin\Riftbound\Game\Action\Stun;
@@ -693,6 +694,18 @@ final readonly class EffectExecutor
         return $targets[$step->boundToStep ?? $index] ?? null;
     }
 
+    /** `ExecutableEffect` `#replace` — 438.3 ou 438.7.b selon que le pas porte un jeton. */
+    private function replace(Boardgame $game, int $seatIndex, EffectStep $step, ?string $target): void
+    {
+        if ($target === null) {
+            return;
+        }
+
+        $step->token === null
+            ? (new Replace())->swapBack($game, $target)
+            : (new Replace())->replace($game, $seatIndex, $target, $step->token->cardId);
+    }
+
     /**
      * @param array<int, string>       $targets 355.15 — les cibles figées, clefées par le rang du pas
      * @param array<int, list<string>> $multi   355.13 — les désignations de CHAQUE rang, quand il
@@ -1280,6 +1293,10 @@ final readonly class EffectExecutor
             // 427.4.a — « *only … when Game Effects direct them to do so* » : ce bras EST la seule
             // direction que ce moteur connaisse.
             ExecutableEffect::Banish => $this->banish($game, $step, $chosen, $sourceInstanceId),
+            // 438 / 438.7.b (task-179) — `ExecutableEffect` `#replace` : la source (« *replace THIS* »)
+            // ou l'objet du fait (« *replace THAT battlefield* »), et un pas sans jeton est le Swap
+            // Back. Un objet parti, ou qui n'est pas un lieu, ignore l'instruction (359.3.e.6).
+            ExecutableEffect::Replace => $this->replace($game, $seatIndex, $step, $step->onSource ? $sourceInstanceId : $chosen),
             ExecutableEffect::Buff => $this->buff($game, $seatIndex, $step, $chosen, $sourceInstanceId),
             ExecutableEffect::Attach => $this->attach($game, $seatIndex, $step, $chosen, $sourceInstanceId),
             // 435.1 — détacher de son Top-Most COURANT (« *detach it* ») ; le Top-Most nommé passe

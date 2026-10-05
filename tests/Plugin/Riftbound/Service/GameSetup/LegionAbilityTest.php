@@ -63,7 +63,7 @@ final class LegionAbilityTest extends KernelTestCase
      * `static:legion:{forme}` : le nom qu'elles portent dit déjà le travail que leur forme demande,
      * là où le mot-clef qui les enveloppe ne dirait que l'enveloppe.
      *
-     * @return iterable<string, array{string, int, string}>
+     * @return iterable<string, array{string, int}>
      */
     public static function otherLegions(): iterable
     {
@@ -80,7 +80,12 @@ final class LegionAbilityTest extends KernelTestCase
         // est passé d'un mot de forme (`static:optional`) au CHANTIER qu'il demande : un coût
         // ALTERNATIF (829.1.c.1) sous la condition d'un `[Legion]` (812.1.c), qu'aucun
         // `AlternatePlayCost` ne sait porter.
-        yield 'Undying Legion' => ['unl-025-219', 0, 'static:optional:alternate_cost:legion'];
+        // **Task-179** : `Undying Legion` ENTRE à son tour — le Trash s'ouvre à son coût
+        // (`OptionalPlayShape` `#legion-depuis-le-trash`, schéma 1.76). Les trois formes hors
+        // déclenchée sont donc LUES, chacune par le lecteur de sa forme, et cette liste les garde
+        // pour le dire.
+        yield 'Noxus Hopeful' => ['ogn-012-298', 0];
+        yield 'Undying Legion' => ['unl-025-219', 0];
     }
 
     /**
@@ -114,15 +119,13 @@ final class LegionAbilityTest extends KernelTestCase
      * **Le `[Text]` qui n'est pas une déclenchée garde son refus, et ce refus NOMME son travail.**
      */
     #[DataProvider('otherLegions')]
-    public function test_a_legion_whose_text_is_not_a_trigger_keeps_its_own_refusal(
+    public function test_a_legion_whose_text_is_not_a_trigger_is_read_by_its_own_form(
         string $cardId,
         int $abilityIndex,
-        string $expected,
     ): void {
         $compilation = $this->compiler()->inspectAbility($cardId, $abilityIndex);
 
-        self::assertNotNull($compilation->refusal, $cardId);
-        self::assertSame($expected, $compilation->detail, $cardId);
+        self::assertNull($compilation->refusal, $cardId . ' : ' . $compilation->detail);
     }
 
     /**
