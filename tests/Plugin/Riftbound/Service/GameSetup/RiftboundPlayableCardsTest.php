@@ -1059,9 +1059,11 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         'unl-035-219',
         'unl-036-219',
         'unl-039-219',
+        'unl-040-219', // task-180
         'unl-041-219',
         'unl-043-219', // task-148
         'unl-048-219',
+        'unl-049-219', // task-180
         'unl-052-219', // task-169
         // **185.1 (task-145)** — `Lillia` : « *Your token units have [Tank]* », `is_token` lu comme état.
         'unl-058-219',
@@ -1669,14 +1671,17 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         'unl-028a-219',
         'unl-030-219',
         'unl-030a-219',
+        'unl-031-219', // task-180
         'unl-032-219',
         'unl-033-219',
         'unl-035-219',
         'unl-036-219',
         'unl-039-219',
+        'unl-040-219', // task-180
         'unl-041-219',
         'unl-043-219', // task-148
         'unl-048-219',
+        'unl-049-219', // task-180
         'unl-052-219', // task-169
         'unl-058-219',
         'unl-058a-219',
@@ -1911,6 +1916,9 @@ final class RiftboundPlayableCardsTest extends KernelTestCase
         'sfd-066-221',   // Frigid Touch — `modifier` -1
         'sfd-070-221',   // Wages of Pain — `create_token` puis `deal_damage`, task-55
         'unl-009-219',   // Upstage Comedy — `ready`, task-82 T2
+        // 824.1.c / 158.2 (task-180) — `Combat Experience` : « *+1 [M]. [Level 6] +3 instead* », le
+        // nombre du pas choisi à la résolution. Elle CIBLE, donc la seconde liste seule.
+        'unl-031-219',
         'unl-063-219',   // task-61 T3 — `predict` compile (436.1 / 817)
         'unl-066-219',   // Moonlight Affliction — `modifier` -1
         // 390.2 (task-90) — le DÉCLENCHEUR retardé que ce balayage rend jouable : « *Give a

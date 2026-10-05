@@ -6,6 +6,7 @@ namespace App\Plugin\Riftbound\Service\GameSetup;
 
 use App\Plugin\Riftbound\Ast\Grammar\TriggerSubject;
 use App\Plugin\Riftbound\Game\CardInstance;
+use App\Plugin\Riftbound\Game\Effect\Condition\AllOf;
 use App\Plugin\Riftbound\Game\Effect\Condition\BoardPredicate;
 use App\Plugin\Riftbound\Game\Play\TargetController;
 use App\Plugin\Riftbound\Game\Trigger\EventFacts;
@@ -663,6 +664,22 @@ final readonly class TriggerListener
             lacksTags: $this->lacksTags,
             listensFromTrash: $this->listensFromTrash,
         );
+    }
+
+    /**
+     * <a id="le-seuil-dun-niveau"></a>
+     * **824.1.c / 383.2.c.1 — la même oreille, sous le seuil d'un `[Level N]`** (task-180).
+     *
+     * Le seuil est une condition d'activité comme le « *if* » de la capacité (`#la-condition`) : le
+     * détecteur la lit au même endroit, avant toute clause, sur le contrôleur de la SOURCE
+     * (824.1.c.1). Une condition déjà posée ne s'efface pas — les deux se conjuguent (`AllOf`),
+     * aucune carte du corpus n'en portant deux aujourd'hui.
+     */
+    public function underLevelThreshold(BoardPredicate $threshold): self
+    {
+        return $this->withCondition($this->condition === null
+            ? $threshold
+            : new AllOf([$this->condition, $threshold]));
     }
 
     /**

@@ -744,7 +744,18 @@ final class ModifierGrantParser
         // devinée — la règle n°1 de `docs/CARDAST.md` §2.
         $tailIsIncludingMe = $restWords === ['including', 'me'];
 
-        if ($restWords !== [] && !$tailIsIncludingMe
+        // "[Level 6][>] Give it +3 [M] this turn INSTEAD." (Combat Experience unl-031-219) - rule
+        // 158.2: a later part of a spell that REPLACES an earlier instruction rather than adding
+        // to it. The word used to be the whole tail this journal recorded, so the node read "+1
+        // and +3" (4) where the card gives 3. It is RECORDED (schema 2.168) on the model of
+        // ActionEffectNode.replacesPrevious (2.137, "[Legion] - Kill it now instead"), claimed
+        // only as the WHOLE remaining tail for the same reason that site gives: an "instead"
+        // mid-clause belongs to a replacement construct with its own parsers. The conditional
+        // shape ("If X, give it +3 instead") never reaches here - SequenceEffectParser strips the
+        // word and flags the ConditionalEffectNode itself.
+        $replacesPrevious = $restWords === ['instead'];
+
+        if ($restWords !== [] && !$tailIsIncludingMe && !$replacesPrevious
             && $minimum === null && $maximum === null && $forEachScale === null
         ) {
             $this->discardJournal?->record(
@@ -760,7 +771,7 @@ final class ModifierGrantParser
                 ? ['kind' => 'binary', 'op' => 'multiply', 'left' => ['kind' => 'constant', 'amount' => $amount], 'right' => $forEachScale]
                 : ['kind' => 'constant', 'amount' => $amount]);
 
-        return [
+        $node = [
             'kind' => 'modifier',
             'layer' => 'arithmetic',
             'operation' => $isDecrease ? 'decrease' : 'increase',
@@ -770,6 +781,14 @@ final class ModifierGrantParser
             'grantedKeywordId' => null,
             'duration' => $duration,
         ];
+
+        // Optional-key discipline of ActionEffectNode.replacesPrevious: only a grant that says
+        // "instead" carries it, so every other modifier node stays byte-for-byte unchanged.
+        if ($replacesPrevious) {
+            $node['replacesPrevious'] = true;
+        }
+
+        return $node;
     }
 
     /**

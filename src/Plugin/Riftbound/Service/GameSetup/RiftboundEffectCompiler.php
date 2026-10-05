@@ -835,7 +835,7 @@ final readonly class RiftboundEffectCompiler
         // 812.1.b.1 (task-158) — un `[Legion] — … instead` de sort est le `[Text]` de l'effet du sort
         // ({@see LegionAbility} `#kill-it-now-instead`) : son verdict est celui de l'effet qu'il
         // rejoint.
-        $rewritten = LegionAbility::insteadOnASpell($abilities);
+        $rewritten = LevelAbility::instructionsOnASpell(LegionAbility::insteadOnASpell($abilities));
         if (!array_key_exists($abilityIndex, $rewritten)) {
             $abilityIndex = (int) array_search('spell_effect', array_map(
                 static fn (mixed $ability): mixed => is_array($ability) ? ($ability['kind'] ?? null) : null,
@@ -1062,6 +1062,13 @@ final readonly class RiftboundEffectCompiler
                 $ability = $nested;
                 $kind = 'triggered';
             }
+        }
+
+        // 824.1.b.1 (task-180) — la même chose sous un `[Level N]` : le rang désigne le déclenchement
+        // niché. Le seuil ne se relit PAS ici, pour la raison de la 812 juste au-dessus (383.2.c.1).
+        if (is_array($ability) && LevelAbility::triggeredIn($ability) !== null) {
+            $ability = LevelAbility::triggeredIn($ability);
+            $kind = 'triggered';
         }
 
         // 477.2.a (task-171) — le rang d'une passive qui ACCORDE une capacité activée désigne cette
@@ -1947,9 +1954,14 @@ final readonly class RiftboundEffectCompiler
             // l'écouteur est le même avec une condition d'activité de plus ({@see LegionAbility}
             // `#ou-la-condition-se-lit`). Il garde le rang de la capacité englobante.
             $legion = !$dependent && LegionAbility::isDependentAbility($ability);
+            // 824.1.b.1 (task-180) — la TROISIÈME enveloppe qui niche un déclenchement : un `[Level N]`,
+            // dont le seuil devient la condition de l'oreille ({@see LevelAbility}
+            // `#une-declenchee-sous-un-niveau`).
+            $level = !$dependent && !$legion && LevelAbility::triggeredIn($ability) !== null;
             $node = match (true) {
                 $dependent => EmpoweredAbility::triggeredIn($ability),
                 $legion => LegionAbility::triggeredIn($ability),
+                $level => LevelAbility::triggeredIn($ability),
                 default => $ability,
             };
 
@@ -1986,11 +1998,18 @@ final readonly class RiftboundEffectCompiler
                 $listener = $listener->fromTheTrash();
             }
 
+            try {
+                $threshold = $level ? LevelAbility::conditionOf($ability) : null;
+            } catch (EffectNotCompilable) {
+                continue;
+            }
+
             // 383.2.c.1 — `#elle-arrive-au-trash` : la clause dont le fait pose la source au Trash.
             foreach ($listener->splitAtTheTrash(self::arrivingInTheTrash($listener)) as $heard) {
                 $listeners[] = match (true) {
                     $dependent => $heard->underEmpoweredStatus(),
                     $legion => $heard->underLegionCondition(),
+                    $level && $threshold !== null => $heard->underLevelThreshold($threshold),
                     default => $heard,
                 };
             }
@@ -2014,7 +2033,7 @@ final readonly class RiftboundEffectCompiler
 
         // 812.1.b.1 (task-158) — « *[Legion] — Kill it now instead* » sur un sort
         // ({@see LegionAbility} `#kill-it-now-instead`) : le `[Text]` remplace la dernière instruction.
-        $abilities = LegionAbility::insteadOnASpell($abilities);
+        $abilities = LevelAbility::instructionsOnASpell(LegionAbility::insteadOnASpell($abilities));
 
         foreach ($abilities as $index => $ability) {
             $steps = [...$steps, ...$this->assertOneAbility($ability, (int) $index, $choices, $mode, $inert)];
@@ -2380,6 +2399,36 @@ final readonly class RiftboundEffectCompiler
             // `static:condition:comparison` — un motif qui dit la forme du nœud et pas le travail.
             // Ce qui est rendu ici est jeté, comme pour les deux autres passives.
             if (LevelAbility::isDependentAbility($ability)) {
+                // 824.1.b.1 / 383.2.c.1 (task-180) — un `[Text]` DÉCLENCHÉ : le chemin de `[Legion]`
+                // mot pour mot, le seuil posé sur l'oreille par `listenersIn()`
+                // ({@see LevelAbility} `#une-declenchee-sous-un-niveau`).
+                $triggered = LevelAbility::triggeredIn($ability);
+
+                if ($triggered !== null) {
+                    LevelAbility::conditionOf($ability);
+                    $verdict = $this->assertTriggerable($triggered, $abilityIndex);
+
+                    if ($verdict instanceof InertTrigger) {
+                        return $verdict;
+                    }
+
+                    [, , $effectNode] = $this->triggeredBaseCost($this->triggeredEffectOf($triggered));
+                    $this->flatten($effectNode, $this->looksBack($verdict));
+
+                    return null;
+                }
+
+                // 824.1.b.1 / 429.2 (task-180) — un `[Text]` qui est une capacité d'`[Add]` : servi
+                // par le geste `add:` de sa source sous le seuil ({@see RiftboundActivatedAdds}
+                // `#un-add-de-niveau`). Toute autre activée garde son refus par sa sorte.
+                $activated = LevelAbility::activatedIn($ability);
+
+                if ($activated !== null && RiftboundActivatedAdds::addOf($activated) !== null) {
+                    LevelAbility::conditionOf($ability);
+
+                    return null;
+                }
+
                 // 054.1 / 824 — un niveau qui INTERDIT au lieu d'accorder (`Master Yi,
                 // Unstoppable`). Le même aiguillage qu'un cran plus bas, posé une couche plus
                 // haut : `grantsIn()` le refuserait sous `static:level:operation:
@@ -7633,6 +7682,15 @@ final readonly class RiftboundEffectCompiler
 
         $kind = is_string($node['kind'] ?? null) ? $node['kind'] : 'malformed';
 
+        // 824.1.c (task-180, ⚖️ n°1 en A) — l'instruction qu'un `[Level N]` ajoute à un SORT
+        // ({@see LevelAbility} `#un-sort-lit-son-niveau`) : ses pas sont ceux de son `[Text]`, chacun
+        // GARDÉ par le seuil (`EffectStep` `#garde-par-un-seuil`).
+        if ($kind === LevelAbility::GATED) {
+            $this->levelGatedInto($node, $steps, $bindings, $looksBack);
+
+            return;
+        }
+
         if ($kind === 'sequence') {
             // 355.9.b — « *Deal 2 to an enemy unit here and 1 to all OTHER enemy units here* » : l'autre
             // est l'objet désigné juste avant, pas la source ({@see OtherThanTheDesignatedShape}).
@@ -10557,6 +10615,42 @@ final readonly class RiftboundEffectCompiler
     }
 
     /**
+     * <a id="une-instruction-gardee"></a>
+     * **824.1.c (task-180, ⚖️ n°1 en A) — les pas qu'un `[Level N]` ajoute à un SORT, gardés par
+     * son seuil** ({@see LevelAbility} `#un-sort-lit-son-niveau`).
+     *
+     * Le `[Text]` s'aplatit comme n'importe quelle instruction, avec la MÊME table de liaisons — il
+     * est un pas de l'effet et non une branche, donc sa cible a un rang à elle (355.15) — et chaque
+     * pas produit porte le seuil (`EffectStep` `#garde-par-un-seuil`). Un refus garde sa famille et
+     * gagne le préfixe `level:`, pour qu'un chantier de niveau se lise comme tel.
+     *
+     * @param array<string, mixed> $node
+     * @param list<EffectStep>     $steps
+     * @param array<string, int>   $bindings
+     *
+     * @param-out list<EffectStep> $steps
+     *
+     * @throws EffectNotCompilable
+     */
+    private function levelGatedInto(array $node, array &$steps, array &$bindings, bool $looksBack): void
+    {
+        $gate = XpConditionShape::predicateFor($node['condition'] ?? null, LevelAbility::PREFIX . 'condition:');
+        $before = count($steps);
+
+        try {
+            $this->flattenInto($node['then'] ?? null, $steps, $bindings, $looksBack);
+        } catch (EffectNotCompilable $refusal) {
+            throw new EffectNotCompilable($refusal->refusal, 'level:' . $refusal->detail);
+        }
+
+        foreach ($steps as $rank => $step) {
+            if ($rank >= $before) {
+                $steps[$rank] = $step->withActiveWhile($gate);
+            }
+        }
+    }
+
+    /**
      * **`#le-nombre-seul` — le nombre IMPRIMÉ d'une branche qui ne redit que lui**, ou `null`.
      *
      * Une action du MÊME effet, un montant constant, et aucun autre champ posé — ni cible, ni
@@ -10606,6 +10700,14 @@ final readonly class RiftboundEffectCompiler
     private function replacementCondition(array $node, array $bindings, bool $looksBack): array
     {
         $condition = is_array($node['condition'] ?? null) ? $node['condition'] : [];
+
+        // 824.1.c (task-180) — le seuil d'un `[Level N]` qui REMPLACE le nombre d'une instruction de
+        // sort (« *[Level 6][>] Give it +3 [M] this turn instead* », {@see LevelAbility}
+        // `#un-sort-lit-son-niveau`) : une ressource du JOUEUR, sans sujet et sans source — lue à
+        // l'exécution du pas (⚖️ n°1 de la task-180, option A), et aussi vraie après une mort.
+        if (XpConditionShape::isXpCondition($condition)) {
+            return [XpConditionShape::predicateFor($condition, 'conditional:replaces_previous:xp:'), null, false];
+        }
 
         if (ConditionalAmountShape::reads($condition)) {
             try {

@@ -71,7 +71,7 @@ final class AstAssembler
     // et `Kennen, Storm of Shuriken` seraient indistinguables, et un chantier ne se suivrait pas
     // au grep. **Le texte n'a pas changé**, donc `computedFromRulesTextHash` ne bouge pas : c'est
     // la version du schéma qui dit que l'artefact a changé.
-    private const SCHEMA_VERSION = '2.167';
+    private const SCHEMA_VERSION = '2.168';
 
     /**
      * The two lists an artifact carries, and the value `DiagnosticNode.section` takes for each.

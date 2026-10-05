@@ -390,6 +390,8 @@ final class AddAbilities
         }
 
         $player->addPower($adds->poolKey(), $adds->amount);
+        // 429.5 (task-180) — l'Energy qu'un même geste ajoute à côté (`AddAbility` `#deux-ressources`).
+        $player->setEnergy($player->energy() + $adds->energyAlongside);
     }
 
     /**
@@ -434,6 +436,7 @@ final class AddAbilities
         }
 
         $player->spendPower($adds->poolKey(), $adds->amount);
+        $player->setEnergy($player->energy() - $adds->energyAlongside);
 
         return true;
     }

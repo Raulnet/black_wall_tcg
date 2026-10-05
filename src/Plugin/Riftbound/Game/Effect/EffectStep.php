@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Plugin\Riftbound\Game\Effect;
 
+use App\Plugin\Riftbound\Game\Boardgame;
+use App\Plugin\Riftbound\Game\Effect\Condition\BoardPredicate;
 use App\Plugin\Riftbound\Game\Play\LimitedPlay;
 use App\Plugin\Riftbound\Game\Play\PlayerTarget;
 use App\Plugin\Riftbound\Game\Play\TargetRequirement;
@@ -572,6 +574,28 @@ final readonly class EffectStep
          * n'existaient pas encore) : un plafond sur la liaison. Posé seulement avec `$boundToStep`.
          */
         public ?int $atMostOfBound = null,
+        /**
+         * <a id="garde-par-un-seuil"></a>
+         * **824.1.c — ce pas n'existe que tant que le contrôleur a N XP** (task-180, ⚖️ n°1 en A).
+         *
+         * ```
+         * 824.1.c. As long as the controlling player has [N] XP, then the Dependent Ability will be
+         *          Active on the card with Level
+         * 824.1.d. The Dependent Ability will be Inactive as soon as the controlling player has
+         *          less than [N] XP.
+         * ```
+         *
+         * « *Move an enemy unit. [Level 6][>] [Stun] an enemy unit.* » (`Skyward Strike`) : le
+         * `[Text]` d'un `[Level N]` de SORT est une instruction de plus
+         * ({@see \App\Plugin\Riftbound\Service\GameSetup\LevelAbility} `#un-sort-lit-son-niveau`),
+         * et ce prédicat est lu DEUX fois, aux deux moments que le ⚖️ nomme : à l'étape des choix
+         * (sa cible n'est demandée que s'il tient — `CompiledEffect::targetRequirements()`), et à la
+         * résolution (le pas est ignoré s'il ne tient plus, 359.3.e.6). Un seuil atteint APRÈS le
+         * jeu n'ouvre donc aucune cible : le pas résout sans désignation, donc ignoré.
+         *
+         * `null` partout ailleurs. Il ne porte aucun RANG et se recopie tel quel.
+         */
+        public ?BoardPredicate $activeWhile = null,
     ) {
         $this->assertCoherent();
 
@@ -748,6 +772,7 @@ final readonly class EffectStep
             // (`#ou-la-carte-va`).
             placement: $this->placement,
             splitsItsAmount: $this->splitsItsAmount,
+            activeWhile: $this->activeWhile,
         );
     }
 
@@ -835,7 +860,76 @@ final readonly class EffectStep
             // (`#ou-la-carte-va`).
             placement: $this->placement,
             splitsItsAmount: $this->splitsItsAmount,
+            activeWhile: $this->activeWhile,
         );
+    }
+
+    /**
+     * `#garde-par-un-seuil` — le même pas, n'existant que tant que `$gate` tient (824.1.c). Un pas
+     * déjà gardé est refusé plutôt que d'empiler deux seuils : aucun `[Level]` n'en niche un autre.
+     */
+    public function withActiveWhile(BoardPredicate $gate): self
+    {
+        if ($this->activeWhile !== null) {
+            throw new \LogicException('Rule 824.1.c: a Dependent Ability is gated by one Level, never two.');
+        }
+
+        return new self(
+            $this->effect,
+            $this->amount,
+            $this->targetInstanceId,
+            $this->requirement,
+            $this->boundToStep,
+            $this->onSource,
+            $this->resource,
+            $this->domain,
+            $this->token,
+            $this->eachRequirement,
+            $this->attachesChosen,
+            $this->choosesLocation,
+            $this->optional,
+            $this->derivesLocationFromSource,
+            $this->play,
+            $this->actorStep,
+            $this->amongRequirement,
+            derivedAmount: $this->derivedAmount,
+            entersExhausted: $this->entersExhausted,
+            ownerOfStep: $this->ownerOfStep,
+            byEachSeat: $this->byEachSeat,
+            startsWithNextPlayer: $this->startsWithNextPlayer,
+            movesWithEventObject: $this->movesWithEventObject,
+            eachSeatDesignates: $this->eachSeatDesignates,
+            movesToLocationOfStep: $this->movesToLocationOfStep,
+            eachSeatMay: $this->eachSeatMay,
+            exchangesWithSource: $this->exchangesWithSource,
+            controllerOfStep: $this->controllerOfStep,
+            recyclesFromTrash: $this->recyclesFromTrash,
+            onEventObject: $this->onEventObject,
+            byPlayerOfEvent: $this->byPlayerOfEvent,
+            movesToDefendedBattlefield: $this->movesToDefendedBattlefield,
+            destinationIsBattlefield: $this->destinationIsBattlefield,
+            destinationHoldsAFellow: $this->destinationHoldsAFellow,
+            destinationIsOpen: $this->destinationIsOpen,
+            movesToControllersBase: $this->movesToControllersBase,
+            controlsWhileSourceOnBoard: $this->controlsWhileSourceOnBoard,
+            movesToOrFromBase: $this->movesToOrFromBase,
+            othersChooseForTheController: $this->othersChooseForTheController,
+            attachesToStep: $this->attachesToStep,
+            atMostOfBound: $this->atMostOfBound,
+            discardsWholeHand: $this->discardsWholeHand,
+            placement: $this->placement,
+            splitsItsAmount: $this->splitsItsAmount,
+            activeWhile: $gate,
+        );
+    }
+
+    /**
+     * `#garde-par-un-seuil` — ce pas existe-t-il sur ce plateau, pour ce contrôleur ? Toujours
+     * `true` quand aucun seuil ne le garde.
+     */
+    public function isActiveOn(Boardgame $game, int $seatIndex): bool
+    {
+        return $this->activeWhile === null || $this->activeWhile->isSatisfiedBy($game, $seatIndex, null);
     }
 
     public function withResolvedAmount(int $amount): self
@@ -896,6 +990,7 @@ final readonly class EffectStep
             // (`#ou-la-carte-va`).
             placement: $this->placement,
             splitsItsAmount: $this->splitsItsAmount,
+            activeWhile: $this->activeWhile,
         );
     }
 

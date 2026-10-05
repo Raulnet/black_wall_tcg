@@ -956,11 +956,18 @@ final class RiftboundPassiveAbilityTest extends TestCase
                 // `PermissionRestrictions`, exactement comme la passive de coût ci-dessus.
                 // `Master Yi, Unstoppable` (unl-059-219) est ce cas — elle compile, et
                 // `levelGrants()` rend `[]` **à raison**.
+                // 824.1.b.1 (task-180) — ni un niveau qui GAGNE une déclenchée ou un `[Add]` (lus par
+                // l'oreille et par le geste `add:`), ni celui d'un SORT, dont le `[Text]` est une
+                // instruction de son effet (`LevelAbility` `#un-sort-lit-son-niveau`) : aucun n'accorde
+                // rien à une couche, et `levelGrants()` rend `[]` **à raison**.
                 $carries = $carries
                     || (is_array($ability)
                         && LevelAbility::isDependentAbility($ability)
                         && !CostModifierShape::isCostAbility($ability)
-                        && !PassiveAbility::isRestriction($ability));
+                        && !PassiveAbility::isRestriction($ability)
+                        && LevelAbility::triggeredIn($ability) === null
+                        && LevelAbility::activatedIn($ability) === null
+                        && !self::isSpell($this->artifact($cardId)));
             }
 
             if (!$carries || !$compiler->compile($cardId)->isExecutable) {
@@ -1162,6 +1169,20 @@ final class RiftboundPassiveAbilityTest extends TestCase
         $raw = json_decode((string) file_get_contents(self::CORPUS.'/'.$cardId.'.json'), true);
 
         return is_array($raw) ? $raw : [];
+    }
+
+    /**
+     * @param array<string, mixed> $artifact
+     */
+    private static function isSpell(array $artifact): bool
+    {
+        foreach (is_array($artifact['abilities'] ?? null) ? $artifact['abilities'] : [] as $ability) {
+            if (is_array($ability) && ($ability['kind'] ?? null) === 'spell_effect') {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     private function unit(string $cardId): CardInstance

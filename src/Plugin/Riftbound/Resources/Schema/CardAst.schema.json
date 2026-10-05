@@ -16,7 +16,7 @@
         "schemaVersion": {
             "type": "string",
             "enum": [
-                "2.167"
+                "2.168"
             ]
         },
         "cardId": {
@@ -3408,6 +3408,10 @@
                 },
                 "duration": {
                     "$ref": "#/$defs/DurationNode"
+                },
+                "replacesPrevious": {
+                    "type": "boolean",
+                    "$comment": "OPTIONAL (schema 2.168, task-180), the discipline of ActionEffectNode.replacesPrevious (2.137): emitted only when the grant says 'instead', so every other modifier node stays byte-for-byte unchanged. True means this grant REPLACES the instruction the card gave before it rather than adding to it - rule 158.2. Introduced for '[Level 6][>] Give it +3 [M] this turn INSTEAD.' (Combat Experience unl-031-219): the Dependent Ability's [Text] (824.1.b.1) restates the spell's base '+1 [M]' with another number, and without the flag the two read as both applying (+4 where the card gives +3). The word was previously consumed and recorded only as ModifierGrantParser::trailingClause."
                 }
             },
             "$comment": "This is the node the rejected schema's generic modifierValueNode was gesturing at, but grounded in the actual Layers system rather than free-standing amount/property fields. 'increase'/'decrease' order (all increases before decreases, rule 472.3.d) is an EXECUTION-time rule the LayersResolver enforces; it is not encoded per-node here since it's a property of the whole layer, not of one modifier. grant_permission/restrict_permission added for the 'can'/'can't'/'must'/'don't' family of Static abilities (rule 472.2's Ability layer covers this: these modify what a permanent CAN or CANNOT do, conceptually parallel to granting/removing a keyword, just not a named one from KeywordDictionary)."

@@ -334,6 +334,10 @@ final class RiftboundActivationWindowsTest extends TestCase
                 'sfd-238-221',
                 'sfd-244-221',
                 'sfd-t03',
+                // 824.1.b.1 (task-180) — `Honeyfruit` : « *[Reaction][>] [E]: [Add] [A]* », sa capacité de
+                // BASE ; celle de son `[Level 6]` est un static servi par le geste `add:` et n'est pas
+                // une activée de la liste.
+                'unl-049-219',
                 'unl-093-219',
                 'unl-197-219',
                 'unl-234-219',

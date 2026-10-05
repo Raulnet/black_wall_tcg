@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Plugin\Riftbound\Game\Effect;
 
+use App\Plugin\Riftbound\Game\Boardgame;
 use App\Plugin\Riftbound\Game\Play\ResourcePurpose;
 use App\Plugin\Riftbound\Game\Play\TargetRequirement;
 
@@ -77,13 +78,23 @@ final readonly class CompiledEffect
      * **Une liste vide veut dire « rien à choisir »**, ce qui est le cas de la quasi-totalité du
      * corpus exécutable : la 355.8 ne demande alors aucune décision et le Process of Play enchaîne.
      *
+     * <a id="un-pas-garde"></a>
+     * **824.1.c (task-180, ⚖️ n°1 en A) — un pas GARDÉ par un seuil n'a de cible à choisir que si
+     * le seuil tient**, lu sur `$board` pour le contrôleur `$seatIndex` (`EffectStep`
+     * `#garde-par-un-seuil`). Sans plateau, la liste est celle de la carte imprimée — tous les pas
+     * gardés compris —, ce qui est la réponse de toute lecture qui ne sait pas encore qui joue.
+     *
      * @return array<int, TargetRequirement>
      */
-    public function targetRequirements(): array
+    public function targetRequirements(?Boardgame $board = null, ?int $seatIndex = null): array
     {
         $required = [];
 
         foreach ($this->steps as $index => $step) {
+            if ($board !== null && $seatIndex !== null && !$step->isActiveOn($board, $seatIndex)) {
+                continue;
+            }
+
             if ($step->requirement !== null) {
                 $required[$index] = $step->requirement;
             }

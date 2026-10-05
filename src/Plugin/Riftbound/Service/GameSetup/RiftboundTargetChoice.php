@@ -881,7 +881,9 @@ final readonly class RiftboundTargetChoice implements NewChoicesReader
 
         $cheapest = 0;
 
-        foreach ($compilation->effect?->targetRequirements() ?? [] as $requirement) {
+        // 824.1.c — le seuil d'un `[Level N]` de sort est lu sur le plateau de la question
+        // (`CompiledEffect` `#un-pas-garde`) : sous le seuil, son instruction n'a rien à désigner.
+        foreach ($compilation->effect?->targetRequirements($board, $seatIndex) ?? [] as $requirement) {
             // <a id="ici-sans-carte"></a>
             // **Aucune source n'est passée, et c'est exact** : la question porte sur une carte
             // **en main**, qui n'a ni instance sur le Board ni Location (108.7). Un « *here* » y
@@ -954,7 +956,9 @@ final readonly class RiftboundTargetChoice implements NewChoicesReader
         $choices = [RiftboundEffectCompiler::MODE_CHOICE_KEY . RiftboundEffectCompiler::ROOT_MODE_STEP => $rank];
         $cheapest = 0;
 
-        foreach ($this->effects->compile($cardId, $choices)->effect?->targetRequirements() ?? [] as $requirement) {
+        $requirements = $this->effects->compile($cardId, $choices)->effect?->targetRequirements($board, $seatIndex);
+
+        foreach ($requirements ?? [] as $requirement) {
             // 355.13 — voir `#jusqu-a-n-nest-jamais-injouable` : une clause « *up to N* » ne rend
             // aucun mode injouable, la 355.8 ne s'appliquant pas à elle. Un PLANCHER (355.14) en
             // rend un injouable comme n'importe quelle cible unique.
@@ -1261,7 +1265,9 @@ final readonly class RiftboundTargetChoice implements NewChoicesReader
             return [];
         }
 
+        // 824.1.c (task-180, ⚖️ n°1 en A) — un pas gardé par un `[Level N]` n'est demandé que si son
+        // contrôleur tient le seuil à l'instant de la question (`CompiledEffect` `#un-pas-garde`).
         return $this->effects->compileAt($address, $item->delayedStepIndex)
-            ->effect?->targetRequirements() ?? [];
+            ->effect?->targetRequirements($board, $item->controllerIndex) ?? [];
     }
 }

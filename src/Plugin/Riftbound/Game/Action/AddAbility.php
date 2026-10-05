@@ -53,13 +53,23 @@ final readonly class AddAbility
      *                                      qu'elle ajoute (« *Use only to play spells* »), `null`
      *                                      pour une ressource librement dépensable — ce que la 166
      *                                      décrit et ce que fait toute rune (164.2)
+     * @param int                  $energyAlongside <a id="deux-ressources"></a> 429.1 / 429.5 (task-180) —
+     *                                      l'Energy qu'un même geste ajoute À CÔTÉ d'un Power :
+     *                                      « *[Add] [1][A]* » (`Honeyfruit`, sous `[Level 6]`) met
+     *                                      les deux dans le pool d'une seule capacité. `0` partout
+     *                                      ailleurs ; jamais avec une borne d'usage, aucune carte
+     *                                      n'écrivant les deux ensemble
      */
     public function __construct(
         public string $resource,
         public ?string $domain,
         public int $amount = 1,
         public ?ResourcePurpose $purpose = null,
+        public int $energyAlongside = 0,
     ) {
+        if ($energyAlongside < 0 || ($energyAlongside > 0 && ($resource !== self::POWER || $purpose !== null))) {
+            throw new \InvalidArgumentException('Rule 429.5: only an unbounded Power add carries Energy alongside it.');
+        }
         if ($resource !== self::ENERGY && $resource !== self::POWER) {
             throw new \InvalidArgumentException(sprintf('"%s" is neither Energy nor Power.', $resource));
         }
@@ -112,6 +122,8 @@ final readonly class AddAbility
             // 377.2.b — la borne voyage AVEC le reste, pour la raison que ce docblock donne : la
             // recomposer ailleurs serait la quatrième occasion d'oublier un champ.
             isset($adds['purpose']) ? ResourcePurpose::fromArray($adds['purpose']) : null,
+            // 429.5 (task-180) — `#deux-ressources` : la clef est ABSENTE quand rien ne l'accompagne.
+            (int) ($adds['energyAlongside'] ?? 0),
         );
     }
 
@@ -174,6 +186,7 @@ final readonly class AddAbility
 
         return $this->isEnergy()
             ? $player->energy() >= $this->amount
-            : $player->powerAvailable($this->poolKey()) >= $this->amount;
+            : $player->powerAvailable($this->poolKey()) >= $this->amount
+                && $player->energy() >= $this->energyAlongside;
     }
 }

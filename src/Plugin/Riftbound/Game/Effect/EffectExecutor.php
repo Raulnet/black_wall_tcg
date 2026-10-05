@@ -338,6 +338,13 @@ final readonly class EffectExecutor
                 continue;
             }
 
+            // 824.1.d / 359.3.e.6 (task-180, ⚖️ n°1 en A) — un pas qu'un `[Level N]` de sort garde
+            // n'existe plus quand le contrôleur est repassé sous le seuil : il est ignoré, sa cible
+            // éventuelle avec (`EffectStep` `#garde-par-un-seuil`).
+            if (!$step->isActiveOn($game, $seatIndex)) {
+                continue;
+            }
+
             if (in_array($index, $readControllers, true)) {
                 $controllers[$index] = $this->onBoard($game, $step, $targets[$index] ?? null)?->controllerIndex();
             }

@@ -194,13 +194,15 @@ final readonly class RiftboundBaseView
      *
      * @param array<string, mixed> $card
      */
-    private function addsOf(array $card): ?AddAbility
+    private function addsOf(array $card, Boardgame $board, int $controllerIndex): ?AddAbility
     {
         if ($this->isRune($card)) {
             return AddAbility::ruleGrantedRuneEnergy();
         }
 
-        return $this->adds->forCard((string) $card['cardId']);
+        // 824.1.c (task-180) — le plateau et le contrôleur voyagent : un `[Add]` de `[Level N]` n'existe
+        // que sous le seuil de CE siège (`RiftboundActivatedAdds` `#un-add-de-niveau`).
+        return $this->adds->forCard((string) $card['cardId'], $board, $controllerIndex);
     }
 
     /**
@@ -332,7 +334,7 @@ final readonly class RiftboundBaseView
                 ];
             }
 
-            $adds = $this->addsOf($card);
+            $adds = $this->addsOf($card, $board, $instances[$position]->controllerIndex());
             if ($adds !== null) {
                 // Servi à l'écran autant qu'au moteur : une carte qui donne du Power Chaos doit
                 // pouvoir le dire avant qu'on clique dessus.
@@ -345,6 +347,8 @@ final readonly class RiftboundBaseView
                     // toujours été : une clef posée à `null` se lirait « on a regardé » sur les
                     // 99 % de cartes qui ne bornent rien.
                     ...($adds->purpose === null ? [] : ['purpose' => $adds->purpose->jsonSerialize()]),
+                    // 429.5 — ABSENTE quand rien ne l'accompagne (`AddAbility` `#deux-ressources`).
+                    ...($adds->energyAlongside === 0 ? [] : ['energyAlongside' => $adds->energyAlongside]),
                 ];
             }
         }

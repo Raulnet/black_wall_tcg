@@ -794,6 +794,14 @@ final class RiftboundPrintedCharacteristics implements PrintedCharacteristics
                 continue;
             }
 
+            // 824.1.b.1 (task-180) — un niveau qui GAGNE une capacité déclenchée ou un `[Add]`
+            // n'accorde rien à une couche : ses lecteurs sont l'oreille et le geste `add:`
+            // (`LevelAbility` `#une-declenchee-sous-un-niveau`, `RiftboundActivatedAdds`
+            // `#un-add-de-niveau`). Le lire ici ferait lever `grantsIn()` et vider les accords de la carte.
+            if (LevelAbility::triggeredIn($ability) !== null || LevelAbility::activatedIn($ability) !== null) {
+                continue;
+            }
+
             try {
                 $grants = [...$grants, ...LevelAbility::grantsIn($ability)];
             } catch (EffectNotCompilable) {

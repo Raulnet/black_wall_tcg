@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Plugin\Riftbound\Service\GameSetup;
 
 use App\Plugin\Riftbound\Game\Action\AddAbility;
+use App\Plugin\Riftbound\Game\Boardgame;
 use App\Plugin\Riftbound\Game\Play\PurposeClause;
 use App\Plugin\Riftbound\Game\Play\ResourcePurpose;
 use App\Plugin\Riftbound\Service\DeckAnalyse\RiftboundCardAstReader;
@@ -61,18 +62,87 @@ final readonly class RiftboundActivatedAdds
      * La **première** si une carte en portait deux : aucune du corpus n'en a deux aujourd'hui, et
      * choisir laquelle activer serait une décision de joueur (750) que rien ne sait poser.
      */
-    public function forCard(string $cardId): ?AddAbility
+    public function forCard(string $cardId, ?Boardgame $board = null, ?int $seatIndex = null): ?AddAbility
     {
         $artifact = $this->ast->read($cardId);
+        $abilities = is_array($artifact['abilities'] ?? null) ? $artifact['abilities'] : [];
 
-        foreach ($artifact['abilities'] ?? [] as $ability) {
-            $adds = $this->abilityOf($ability);
+        // <a id="un-add-de-niveau"></a>
+        // 824.1.b.1 / 824.1.c / 377.2.b (task-180) — « *[Level 6][>] [>>][Reaction][>] [E]: [Add]
+        // [1][A]* » (`Honeyfruit`) : une SECONDE capacité d'`[Add]`, Active tant que le contrôleur
+        // tient le seuil, relu au plateau de la question. Sous le seuil elle n'existe pas (824.1.d) ;
+        // au-dessus, c'est elle qui est servie, et c'est un écart NOMMÉ (task-180) : ce pipeline sert
+        // UN `[Add]` par carte (`#thesis`), donc la capacité de base — même coût, une ressource de
+        // moins — n'est pas offerte à côté. Le moteur offre moins que la règle, jamais plus.
+        if ($board !== null && $seatIndex !== null) {
+            foreach ($abilities as $ability) {
+                $nested = is_array($ability) ? LevelAbility::activatedIn($ability) : null;
+                $adds = $nested === null ? null : self::addOf($nested);
+
+                if ($adds !== null && self::thresholdHolds($ability, $board, $seatIndex)) {
+                    return $adds;
+                }
+            }
+        }
+
+        foreach ($abilities as $ability) {
+            $adds = is_array($ability) ? self::abilityOf($ability) : null;
             if ($adds !== null) {
                 return $adds;
             }
         }
 
         return null;
+    }
+
+    /**
+     * **429.2 / 429.5 — ce qu'une capacité ACTIVÉE ajoute**, ou `null` quand elle n'est pas un
+     * `[Add]` que ce pipeline sert : la forme de `#thesis`, ou « *[Add] [N][X]* » écrit en DEUX pas
+     * (une Energy et un Power, 429.5 — « *"Add [1][G]." means "Add 1 Energy and 1 Power of the Calm
+     * domain."* »), servi par un seul geste (`AddAbility` `#deux-ressources`).
+     *
+     * @param array<string, mixed> $ability
+     */
+    public static function addOf(array $ability): ?AddAbility
+    {
+        $single = self::abilityOf($ability);
+
+        if ($single !== null) {
+            return $single;
+        }
+
+        $effect = is_array($ability['effect'] ?? null) ? $ability['effect'] : [];
+        $steps = ($effect['kind'] ?? null) === 'sequence' && is_array($effect['steps'] ?? null)
+            ? array_values($effect['steps'])
+            : [];
+
+        if (count($steps) !== 2 || ($ability['useRestriction'] ?? null) !== null) {
+            return null;
+        }
+
+        $energy = self::abilityOf([...$ability, 'effect' => $steps[0]]);
+        $power = self::abilityOf([...$ability, 'effect' => $steps[1]]);
+
+        if ($energy === null || $power === null || !$energy->isEnergy() || $power->isEnergy()) {
+            return null;
+        }
+
+        return new AddAbility(AddAbility::POWER, $power->domain, $power->amount, null, $energy->amount);
+    }
+
+    /**
+     * 824.1.c — le seuil de la Level Ability tient-il pour ce siège ? Une condition illisible ne tient
+     * pas : la carte a déjà été refusée par son nom au compilateur.
+     *
+     * @param array<string, mixed> $ability
+     */
+    private static function thresholdHolds(array $ability, Boardgame $board, int $seatIndex): bool
+    {
+        try {
+            return LevelAbility::conditionOf($ability)->isSatisfiedBy($board, $seatIndex, null);
+        } catch (EffectNotCompilable) {
+            return false;
+        }
     }
 
     /**
@@ -136,7 +206,7 @@ final readonly class RiftboundActivatedAdds
     /**
      * @param array<string, mixed> $ability
      */
-    private function abilityOf(array $ability): ?AddAbility
+    private static function abilityOf(array $ability): ?AddAbility
     {
         if (($ability['kind'] ?? null) !== self::KIND) {
             return null;
@@ -173,7 +243,7 @@ final readonly class RiftboundActivatedAdds
         $purpose = null;
 
         if ($purposes !== null) {
-            $purpose = $this->purposeOf(is_array($purposes) ? array_values($purposes) : []);
+            $purpose = self::purposeOf(is_array($purposes) ? array_values($purposes) : []);
 
             if ($purpose === null) {
                 return null;
@@ -201,7 +271,7 @@ final readonly class RiftboundActivatedAdds
      *
      * @param list<mixed> $purposes
      */
-    private function purposeOf(array $purposes): ?ResourcePurpose
+    private static function purposeOf(array $purposes): ?ResourcePurpose
     {
         $clauses = [];
 

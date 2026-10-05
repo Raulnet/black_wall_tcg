@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Plugin\Riftbound\Service\GameSetup;
 
+use App\Plugin\Riftbound\Game\Effect\Condition\BoardPredicate;
 use App\Plugin\Riftbound\Game\Layers\LevelGrant;
 use App\Plugin\Riftbound\Game\Layers\PassiveRestriction;
 use App\Plugin\Riftbound\Game\Layers\PermissionRestrictions;
@@ -62,7 +63,10 @@ use App\Plugin\Riftbound\Game\Layers\PermissionRestrictions;
  * | `modifier` arithmétique, `might`, `self`, montant **constant** (477.3) | oui |
  * | `modifier` de couche Ability, `grant_keyword`, `self` (477.2) | selon la **famille** — `GrantableKeywords` décide |
  * | `modifier` sur `each` (« *Your units have +1 [M]* », `Wuju Master`) | non — `static:level:target:each` |
- * | `replacement`, `activated`, `action`, `triggered`, `restrict_permission` | non, chacune par sa SORTE (`static:level:{kind}`) |
+ * | une INSTRUCTION sur un SORT (`Combat Experience`, `Skyward Strike`) | oui depuis la task-180 — `#un-sort-lit-son-niveau` |
+ * | `triggered` (`Wuju Apprentice`) | oui depuis la task-180 — `#une-declenchee-sous-un-niveau` |
+ * | `activated` qui n'ajoute que des ressources (`Honeyfruit`) | oui depuis la task-180 — `RiftboundActivatedAdds` `#un-add-de-niveau` |
+ * | `replacement`, toute autre `activated`, `restrict_permission` | non, chacune par sa SORTE (`static:level:{kind}`) |
  *
  * **Une capacité GAGNÉE sous condition est un mécanisme à part**, et c'est ce que le hors-périmètre
  * de la task-64 nomme : la 824.1.b.2 autorise n'importe quel `[Text]`, mais un `replacement` ou un
@@ -188,4 +192,162 @@ final class LevelAbility
             );
         }
     }
+
+    /**
+     * <a id="le-seuil"></a>
+     * **824.1.c — le seuil de CETTE Level Ability**, lu par le lecteur partagé (`XpConditionShape`).
+     *
+     * @param array<string, mixed> $ability
+     *
+     * @throws EffectNotCompilable
+     */
+    public static function conditionOf(array $ability): BoardPredicate
+    {
+        return XpConditionShape::predicateFor($ability['condition'] ?? null, self::PREFIX.'condition:');
+    }
+
+    /**
+     * <a id="une-declenchee-sous-un-niveau"></a>
+     * **824.1.b.1 / 383.2.c.1 — le déclenchement NICHÉ sous le `[Level N]`**, ou `null` quand le
+     * `[Text]` n'en est pas un (`Wuju Apprentice`, unl-040-219, « *[Level 6][>] When you play me,
+     * draw 1* »).
+     *
+     * La forme de `LegionAbility::triggeredIn()` mot pour mot : la Dependent Ability inactive n'a pas
+     * d'oreille (383.2.c.1), donc le seuil se pose sur le `TriggerListener` comme sa condition
+     * (`#la-condition`) — lu par le détecteur à l'instant du fait, sur le contrôleur de la source
+     * (824.1.c, 824.1.c.1). Le rang reste celui de la capacité englobante, un `static` ne portant
+     * qu'un `modifier`.
+     *
+     * @param array<string, mixed> $ability
+     *
+     * @return array<string, mixed>|null
+     */
+    public static function triggeredIn(array $ability): ?array
+    {
+        if (!self::isDependentAbility($ability)) {
+            return null;
+        }
+
+        $modifier = $ability['modifier'] ?? null;
+
+        return is_array($modifier) && ($modifier['kind'] ?? null) === 'triggered' ? $modifier : null;
+    }
+
+    /**
+     * **824.1.b.1 / 429.2 — la capacité activée d'`[Add]` NICHÉE sous le `[Level N]`**, ou `null`
+     * (`Honeyfruit`, unl-049-219, « *[Level 6][>] [>>][Reaction][>] [E]: [Add] [1][A]* »).
+     *
+     * Elle n'est rendue que si le `[Text]` EST une capacité activée ; c'est
+     * {@see RiftboundActivatedAdds} qui dit si elle n'ajoute que des ressources, et le compilateur
+     * qui refuse le reste par son nom (`static:level:activated`).
+     *
+     * @param array<string, mixed> $ability
+     *
+     * @return array<string, mixed>|null
+     */
+    public static function activatedIn(array $ability): ?array
+    {
+        if (!self::isDependentAbility($ability)) {
+            return null;
+        }
+
+        $modifier = $ability['modifier'] ?? null;
+
+        return is_array($modifier) && ($modifier['kind'] ?? null) === 'activated' ? $modifier : null;
+    }
+
+    /**
+     * <a id="un-sort-lit-son-niveau"></a>
+     * **824.1.b.1 sur un SORT — le `[Text]` est une INSTRUCTION, et il rejoint l'effet du sort**
+     * (⚖️ n°1 de la task-180, option A, tranché par Raulnet le 2026-10-05).
+     *
+     * ```
+     * 824.1.c. As long as the controlling player has [N] XP, then the Dependent Ability will be
+     *          Active on the card with Level
+     * 158.2.   If a later part of a spell applies a Replacement Effect that alters earlier parts of
+     *          the spell, apply those replacement effects as appropriate.
+     * ```
+     *
+     * Un sort n'est jamais sur le Board : « *this card gains [Text]* » y veut dire que l'effet du sort
+     * gagne une instruction. La forme est celle de `LegionAbility::insteadOnASpell()` — la capacité
+     * `static` est retirée et son `[Text]` rejoint le `spell_effect` en dernier rang, les rangs des
+     * autres capacités ne bougeant pas. Deux formes, et ce qui les sépare est ce que la grammaire
+     * ÉCRIT (schéma 2.168), jamais une ressemblance :
+     *
+     * | Le `[Text]` | Devient | Lu quand |
+     * |---|---|---|
+     * | `replacesPrevious` (« *Give it +3 [M] this turn instead* », `Combat Experience`) | un `conditional` à `replacesPrevious` : le NOMBRE du pas d'avant se choisit à l'exécution (`#fusionner` du compilateur) | à la résolution |
+     * | une instruction neuve (« *[Stun] an enemy unit* », `Skyward Strike`) | un pas GARDÉ par le seuil (`EffectStep::$activeWhile`) | sa cible n'est demandée que si le seuil tient au choix (355.8), et le pas ne s'exécute que s'il tient encore à la résolution (359.3.e.6) |
+     *
+     * Toute autre forme (une déclenchée, une activée, un remplacement d'entrée) n'est pas une
+     * instruction : les capacités sont rendues telles quelles, et leurs refus avec.
+     *
+     * @param array<int|string, mixed> $abilities
+     *
+     * @return array<int|string, mixed>
+     */
+    public static function instructionsOnASpell(array $abilities): array
+    {
+        $spell = null;
+
+        foreach ($abilities as $index => $ability) {
+            if (is_array($ability) && ($ability['kind'] ?? null) === 'spell_effect') {
+                $spell = $spell === null ? $index : false;
+            }
+        }
+
+        if ($spell === null || $spell === false || !is_array($abilities[$spell]['effect'] ?? null)) {
+            return $abilities;
+        }
+
+        $effect = $abilities[$spell]['effect'];
+        $steps = ($effect['kind'] ?? null) === 'sequence' && is_array($effect['steps'] ?? null)
+            ? array_values($effect['steps'])
+            : [$effect];
+        $moved = false;
+
+        foreach ($abilities as $index => $ability) {
+            if (!is_array($ability) || !self::isDependentAbility($ability)) {
+                continue;
+            }
+
+            $text = $ability['modifier'] ?? null;
+
+            if (!is_array($text) || !in_array($text['kind'] ?? null, self::INSTRUCTION_KINDS, true)) {
+                continue;
+            }
+
+            if (($text['replacesPrevious'] ?? false) === true) {
+                unset($text['replacesPrevious']);
+                $steps[] = [
+                    'kind' => 'conditional',
+                    'condition' => $ability['condition'],
+                    'then' => $text,
+                    'else' => null,
+                    'replacesPrevious' => true,
+                ];
+            } else {
+                $steps[] = ['kind' => self::GATED, 'condition' => $ability['condition'], 'then' => $text];
+            }
+
+            unset($abilities[$index]);
+            $moved = true;
+        }
+
+        if ($moved) {
+            $abilities[$spell]['effect'] = ['kind' => 'sequence', 'steps' => $steps];
+        }
+
+        return $abilities;
+    }
+
+    /**
+     * Le nœud INTERNE qu'`instructionsOnASpell()` écrit pour une instruction neuve sous un seuil
+     * (`#un-sort-lit-son-niveau`). Aucun artefact ne le porte — il n'existe qu'entre cette réécriture
+     * et `RiftboundEffectCompiler::flattenInto()`, d'où le préfixe qu'aucun `kind` du schéma n'a.
+     */
+    public const GATED = '_level_gated';
+
+    /** Les formes de `[Text]` qu'un sort exécute comme une instruction (`#un-sort-lit-son-niveau`). */
+    private const INSTRUCTION_KINDS = ['action', 'modifier', 'sequence'];
 }
