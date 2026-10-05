@@ -321,3 +321,10 @@ l'entrée a admis et que l'item porte. Mesure : [task-169](../../../../../docs/t
 charge utile est une Prevent Value, entière ou All (`DelayedInstruction` `#prevenir-le-prochain-degat`). Le premier
 dégât la consomme, quelle que soit sa quantité ; une valeur All rend aucune assignation de Combat létale
 (`DamagePrevention` `#le-prochain-degat`). Aucun schéma : l'entrée existe depuis la 1.38. Mesure : [task-170](../../../../../docs/tasks/task-170-rabadons-deathcrown-grandmaster-at-arms-counter-strike-et-les-sept-suivantes-de-sfd.md#mesures).
+
+<a id="un-fait-du-tour-a-lentree"></a>
+**L'ÉTAT D'ENTRÉE LIT UN FAIT DU TOUR ET UN SEUIL D'XP** (369.3, 370.3, 824.1.b.1, task-179) : « *If a unit died this
+turn, I enter ready* » (`Towering Pairofant`) par le lecteur de la 151 (`EventOccurredConditionShape`), « *[Level 3][>]
+… enter ready* » (`Scorchclaw`) par le lecteur unique des seuils d'XP (`XpConditionShape`), tous deux relus à l'instant
+de l'entrée (`EntryStateShape` `#un-fait-du-tour`, `#un-seuil-dxp`). Une phase (`Shadow Watcher`) garde son refus par
+son nom. Mesure : [task-179](../../../../../docs/tasks/task-179-unl-rangs-3-a-25-de-brush-a-undying-legion.md#mesures).

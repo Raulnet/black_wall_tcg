@@ -200,3 +200,12 @@ de bannissement note l'objet dont elle vient sur la carte bannie (`CardInstance`
 changement de zone l'efface. « *Banish this* » est un coût de la source (`ActivationCost::Banish`, sans provenance).
 « *Play all units banished with this* » joue chacune au même rang, une case par carte, dans l'ordre des Bannissements
 (`PlayCard` `#chaque-carte-bannie`). Mesure : [task-170](../../../../../docs/tasks/task-170-rabadons-deathcrown-grandmaster-at-arms-counter-strike-et-les-sept-suivantes-de-sfd.md#mesures).
+
+<a id="replace"></a>
+**REMPLACER (438) N'EST PAS BANNIR** (438.4, task-179 — `Green Father`, `Brush`). `Game/Action/Replace` pose un jeton
+de Battlefield à la place d'un lieu sous la MÊME instance (438.1.a) : ce qui visait le lieu le vise encore, les effets
+sont hérités, et le contrôle, Contested, les unités et la Facedown Zone restent ceux du lieu (`Battlefield::withCard()`).
+Le remplacé part au Bannissement de son propriétaire sous une instance neuve marquée `replacedBy` (438.5.a, schéma
+1.76) ; le Swap Back (438.7.b) le rend à sa place sous l'instance du jeton, rien à échanger ne fait rien (438.7.c), un
+jeton remplacé cesse d'exister (438.6). Seul un lieu se remplace — les quatre impressions du corpus. Mesure :
+[task-179](../../../../../docs/tasks/task-179-unl-rangs-3-a-25-de-brush-a-undying-legion.md#mesures).

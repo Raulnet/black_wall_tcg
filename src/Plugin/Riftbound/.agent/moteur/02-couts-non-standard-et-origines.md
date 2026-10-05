@@ -207,3 +207,9 @@ comme la règle de la **capacité défaite**, exactement comme `add:ready:` port
 et `stillInPool()` ne cite **aucun** numéro — c'est la borne qu'une annulation d'écran se donne, pas
 une règle du jeu (`AddAbilities` `#undo`).
 
+
+<a id="legion-depuis-le-trash"></a>
+**UNE LEGION ABILITY OUVRE LE TRASH** (366.1, 812.1.c, task-179 — `Undying Legion`) : « *You may play me from your
+trash for [X]* » est un coût qui remplace l'imprimé (`AlternatePlayCost::Legion`, schéma 1.76), offert au Trash tant
+qu'une AUTRE carte a été finalisée par ce siège ce tour (`AnotherCardFinalizedThisTurn`), par le même balayage que le
+`[Flow]` (`RiftboundPlayableCards::fromTrash()`). Il ne bannit rien à la sortie de Chain. Mesure : [task-179](../../../../../docs/tasks/task-179-unl-rangs-3-a-25-de-brush-a-undying-legion.md#mesures).

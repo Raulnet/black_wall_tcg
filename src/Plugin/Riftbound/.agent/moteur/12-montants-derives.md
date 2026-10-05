@@ -252,3 +252,8 @@ supplément à chaque `[Add]` dont la source admet sa population (`ResourceBonus
 `Seat of Power`). Un Battlefield est une case du Board, aucun balayage de population ne le compte :
 `PlayerStat::OtherBattlefieldsControlled` compte les lieux du contrôleur de la résolution hors la source, relu à
 l'exécution ; « *or allies* » n'a aucun référent en Duel. Mesure : [task-171](../../../../../docs/tasks/task-171-les-six-battlefields-de-sfd-et-la-fin-du-set.md#mesures).
+
+<a id="tous-les-battlefields"></a>
+**« *FOR EACH BATTLEFIELD YOU CONTROL* »** (190.2, task-179 — `Right of Conquest`) : `PlayerStat::BattlefieldsControlled`,
+la lecture de `#les-autres-battlefields` sans exclure la source ; une population de lieux sans camp garde le refus du
+type. Mesure : [task-179](../../../../../docs/tasks/task-179-unl-rangs-3-a-25-de-brush-a-undying-legion.md#mesures).

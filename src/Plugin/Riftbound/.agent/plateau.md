@@ -746,3 +746,10 @@ jouer ; un humain ne le voit pas. Consigné, zéro ligne de JS ([task-171](../..
 third turn* ») est bornée à UN lieu, et `RiftboundSeatStateView` `#les-conditions` ne sert que les interdictions d'un
 joueur entier (`score_points`) — la bande du Battlefield ne dit pas qu'on n'y marque pas. La partie la tient ; l'écran ne
 la montre pas. Consigné, zéro ligne de JS ([task-171](../../../../docs/tasks/task-171-les-six-battlefields-de-sfd-et-la-fin-du-set.md#mesures)).
+
+<a id="un-lieu-remplace-a-lecran"></a>
+**UN LIEU REMPLACÉ NE SE VOIT QUE PAR SA CARTE** (438, task-179) : quand `Green Father` remplace un Battlefield par
+`Brush`, la bande garde son index et change de carton ; rien ne dit qu'un lieu a été REMPLACÉ ni lequel attend au
+Bannissement (`replacedBy`, que le Bannissement — sans case à l'écran, `#le-bannissement-na-aucune-case` — porte). La
+partie le tient ; l'écran ne le montre pas. Consigné, zéro ligne de JS
+([task-179](../../../../docs/tasks/task-179-unl-rangs-3-a-25-de-brush-a-undying-legion.md#mesures)).
